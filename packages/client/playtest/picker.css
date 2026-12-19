@@ -19,7 +19,7 @@ button:focus-visible{outline:3px solid #9adcfb;outline-offset:4px}
 .portrait img{position:absolute;width:113%;left:-2%;top:-1%}
 #archer{width:130%;left:-13%;top:-11%;background:radial-gradient(ellipse at 50% 25%,#50653f,#141e20 51%)}
 @media(max-width:660px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}main{max-width:440px;padding:12px 0}.portrait{max-width:79px}}
-#mage{width:154%;left:-28%;top:-11%;background:radial-gradient(ellipse at 50% 25%,#605d8d,#19192c 48%)}
+#mage{width:132%;left:-19%;top:-9%;background:radial-gradient(ellipse at 50% 25%,#605d8d,#19192c 48%)}
 [aria-pressed=true] .portrait{border-color:#d2a962}
 .cards strong{display:block;font-size:clamp(14px,3vw,20px);margin:10px 0 2px;font-weight:400}
 .cards button>span:not(.portrait),small{color:#c0c6d7;font-weight:500;font-size:clamp(10px,2vw,14px)}

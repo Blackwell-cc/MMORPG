@@ -4,12 +4,30 @@ import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import type { WarriorView } from "./warrior.ts";
 import type { SlimeView } from "./slime.ts";
 import type { WorldImages } from "./assets.ts";
-import { focus, hug } from "./meadow-hands.mjs";
+import { at, focus, hug } from "./meadow-hands.mjs";
 import { outfitLayers } from "./outfit-layers.ts";
 import { warriorKit } from "./warrior-rig.ts";
 import { evaluate } from "./codex/warrior-v99g/warrior-rig-v99b/motion.mjs";
 import { UNIT } from "./units.ts";
-import { draw, sets, skeleton, scale, charge, bolt, impact, arrive, destination } from "./codex/mage/mage.mjs";
+import { draw, skeleton, scale, charge, bolt, impact, arrive, destination } from "./codex/mage/mage.mjs";
+
+import idle from "../../../playtest/mage-03.png?url";
+import face from "./codex/mage/scholar.webp?url";
+import coat from "./codex/mage/atlas-jacket.webp?url";
+import hat from "./codex/mage/atlas-sky.webp?url";
+import hands from "./codex/mage/atlas-focus.webp?url";
+
+type Studio = typeof import("./codex/archer/archer.mjs");
+function texture(src: string) {
+  const image = new Image();
+  image.src = src;
+  return image;
+}
+async function loadScholar() {
+  const layers = { scholar: texture(face), "atlas-jacket": texture(coat), "atlas-sky": texture(hat), "atlas-focus": texture(hands) };
+  const [studio] = await Promise.all([import("./codex/archer/archer.mjs"), ...Object.values(layers).map(image => image.decode())]);
+  return { studio, layers: { ...layers, tailor: studio.prepare(layers, "robe") } };
+}
 
 type Point = { x: number; y: number };
 interface Body {
@@ -26,34 +44,49 @@ type Ctx = CanvasRenderingContext2D;
 export class MageArt {
   private portraitCache?: { url: string; canvas: HTMLCanvasElement };
 
-  private kit(bits: number) {
-    const kit = sets().mage;
-    if (bits & 1) kit.body = "wolf";
-    if (bits & 2) kit.legs = "wolf";
+  private stand?: HTMLImageElement;
+  private art?: Awaited<ReturnType<typeof loadScholar>>;
+  private pending = false;
+  private load() {
+    this.stand ??= texture(idle);
+    if (this.art || this.pending) return;
+    this.pending = true;
+    void loadScholar().then(art => { this.art = art; })
+      .catch(err => console.warn("Mage 03 layers unavailable", err))
+      .finally(() => { this.pending = false; });
+  }
+  private kit(studio: Studio, bits: number) {
+    const kit = { ...studio.defaults.mage };
+    if (bits & 1) { kit.body = "wolf"; kit.shoulders = "none"; kit.wrists = "steel"; }
+    if (bits & 2) { kit.legs = "wolf"; kit.feet = "wolf"; }
     if (bits & 4) kit["right-hand"] = "wolf";
     if (bits & 8) kit["left-hand"] = "wolf";
     return kit;
   }
-
   drawPortrait(c: Ctx, img: WorldImages, bits: number, mage: boolean) {
-    const kit = mage ? this.kit(bits) : warriorKit(bits);
-    const rig = mage ? skeleton({kit,moving:false,time:0,gait:"walk",walked:0,cast:false},0) : evaluate("idle",0);
     const outfit03 = outfitLayers(img,bits);
-    if (mage && outfit03?.book) hug(rig);
-    draw(c,{face:img.idle,parts:img.rig,shield:img.wolfShield,outfit03},
-      mage ? "mage" : "warrior",kit,rig,204,498,1,1);
+    const base = { face:img.idle, parts:img.rig, shield:img.wolfShield, outfit03 };
+    if (!mage) {
+      draw(c,base,"warrior",warriorKit(bits),evaluate("idle",0),204,498,1,1);
+      return true;
+    }
+    if (!this.art) return false;
+    const {studio,layers} = this.art;
+    const kit = this.kit(studio,bits);
+    const pose = studio.rig(kit,{walk:false,ms:0,distance:0});
+    if (outfit03?.book) hug(pose);
+    studio.actor(c,{...layers,...base},"mage",kit,204,507,1,1,false,{pose});
+    return true;
   }
-
-  portrait(img: WorldImages) {
+  portrait() {
     if (!this.portraitCache) {
+      const stand = this.stand ??= texture(idle);
+      if (!stand.complete || !stand.naturalWidth) return;
       const canvas = document.createElement("canvas");
       canvas.width = 388;
       canvas.height = 524;
-      const c = canvas.getContext("2d")!;
-      const kit = sets().mage;
-      const rig = skeleton({kit,moving:false,time:0,gait:"walk",walked:0,cast:false},0);
-      draw(c,{face:img.idle,parts:img.rig,shield:img.wolfShield,shadow:img.shadow},"mage",kit,rig,204,498,1,1);
-      this.portraitCache = { canvas, url: canvas.toDataURL() };
+      canvas.getContext("2d")!.drawImage(stand,0,0);
+      this.portraitCache = { canvas, url: idle };
     }
     return this.portraitCache;
   }
@@ -67,7 +100,10 @@ export class MageArt {
       if (this.bodies.delete(id)) {
         for (const [k,b] of this.shots) if (b.actorId === id) this.shots.delete(k);
       }
-    } else if (!this.bodies.has(id)) this.bodies.set(id, { walked: 0 });
+    } else if (!this.bodies.has(id)) {
+      this.load();
+      this.bodies.set(id, { walked: 0 });
+    }
   }
 
   has(id: string) { return this.bodies.has(id); }
@@ -79,7 +115,7 @@ export class MageArt {
 
   cast(e: ActionEvent, start: number) {
     const body = this.bodies.get(e.actorId);
-    if (body) body.cast = { start, target: e.targetId, id: e.actionId };
+    if (body) { delete body.tip; body.cast = { start, target: e.targetId, id: e.actionId }; }
   }
 
   launch(e: MageBoltEvent, start: number) {
@@ -102,7 +138,7 @@ export class MageArt {
 
   draw(ctx: Ctx, img: WorldImages, p: WarriorView, now: number, calm: boolean, monsters: Map<string, SlimeView>) {
     const body = this.bodies.get(p.id)!;
-    const kit = this.kit(p.rigBits);
+
     const alive = p.life.kind === "alive";
     if (body.cast && (!alive || (now-body.cast.start)*1000 >= MAGE_PERIOD_MS || (p.rigBits & 4))) body.cast = undefined;
     const target = body.cast?.target ? monsters.get(body.cast.target) : undefined;
@@ -114,23 +150,37 @@ export class MageArt {
     }
     body.prev = { x:p.wx, y:p.wy };
     const ms = body.cast ? Math.max(0, (now-body.cast.start)*1000*MAGE_RATE) : 0;
-    const r = skeleton({kit, moving, time: now*1000, gait:"jog", walked:body.walked, cast:!!body.cast},ms);
+
     // The art surface is in demo units. Positions in messages stay in world pixels.
     ctx.save();
     ctx.translate(p.x,p.y);
     if (!alive) { ctx.rotate(-side*1.13); ctx.globalAlpha *= .68; }
     if (!calm && p.hurt && now-p.hurt.time < .1) ctx.filter = "brightness(1.45)";
+    if (!this.art) {
+      if (this.stand?.complete && this.stand.naturalWidth) {
+        ctx.scale(side*scale/UNIT,scale/UNIT);
+        ctx.drawImage(this.stand,-204,-507);
+      }
+      ctx.restore();
+      return;
+    }
+    const {studio,layers} = this.art;
+    const kit = this.kit(studio,p.rigBits);
+    const castPose = (phase: number) => skeleton({kit, moving, time:now*1000, gait:"jog", walked:body.walked, cast:true},phase);
+    const r = body.cast ? castPose(ms) : studio.rig(kit,{walk:moving,ms:now*1000,distance:body.walked});
     const outfit03 = outfitLayers(img,p.rigBits);
     if (outfit03?.book) hug(r);
-    if (outfit03?.staff) r.crystal = focus(r);
-    draw(ctx,{outfit03,face:img.idle,parts:img.rig,shield:img.wolfShield,shadow:img.shadow},"mage",kit,r,0,0,scale/UNIT,side);
+    studio.actor(ctx,{...layers,outfit03,face:img.idle,parts:img.rig,shield:img.wolfShield,shadow:img.shadow},
+      "mage",kit,0,0,scale/UNIT,side,true,{pose:r});
     if (body.cast && r.crystal) {
+      // The star staff's crystal is 111 rig units above the hand. Equipped staves use their own socket.
+      const socket = outfit03?.staff ? (outfit03.focus ?? focus)
+        : (pose: typeof r) => at(pose.right.hand,0,-111*(pose.projection ?? 1));
+      r.crystal = socket(r);
       ctx.scale(side*scale/UNIT,scale/UNIT);
       charge(ctx,r,ms,calm);
-      // Use the exact release frame even if the last painted frame was early.
-      const release = skeleton({kit,moving,time:now*1000,gait:"jog",walked:body.walked,cast:true},500);
-      const tip = outfit03?.staff ? focus(release) : release.tip;
-      if (tip) body.tip = { x:p.wx+side*tip.x*scale, y:p.wy+tip.y*scale };
+      const tip = socket(castPose(500));
+      body.tip = { x:p.wx+side*tip.x*scale, y:p.wy+tip.y*scale };
     }
     ctx.restore();
   }

@@ -23,6 +23,10 @@ import { MEADOW_01, TOWN_01, type MapLayout } from "@upclass/shared/data/maps.ts
 import { NPC_BY_ID, TALK_RANGE } from "@upclass/shared/data/npcs.ts";
 import { FIRST_STEPS_QUEST } from "@upclass/shared/data/quests.ts";
 import { ROOM_TOWN, TOWN_MAP_ID, TRANSFER_TICKET_MS } from "@upclass/shared/data/world.ts";
+// Exercise first-steps on a server without the replacement tutorial.
+// The tutorial-enabled journey is tested in tutorial-room.test.ts.
+function legacyQuests({ tutorial: _tutorial, ...rest }: DurableServices) { return rest; }
+
 import { createServer } from "../../src/app.ts";
 import { setServices } from "../../src/services.ts";
 import { createDurableServices, type DurableServices } from "../../src/persistence/index.ts";
@@ -42,7 +46,7 @@ before(async () => {
   resetTransferDesk();
   resetPresence();
   services = createDurableServices(file);
-  colyseus = await bootFreePort(createServer(services));
+  colyseus = await bootFreePort(createServer(legacyQuests(services)));
 });
 after(async () => {
   resetTownRoomConfig();
@@ -238,7 +242,7 @@ test("ปิดเปิดเซิร์ฟเวอร์แล้วภา�
   await colyseus.cleanup();
   await services.save.close();
   services = createDurableServices(file);
-  setServices(services);
+  setServices(legacyQuests(services));
 
   ({ room } = await makeTown({ layout: near }));
   p = await enter(room, key);

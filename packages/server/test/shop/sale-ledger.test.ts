@@ -1,3 +1,4 @@
+import { FOREST_ITEMS } from "@upclass/shared/data/forest-loot.generated.ts";
 // ร้านรับซื้อระดับบริการ + ระบบบันทึก SQLite จริง (ไม่ผ่านห้อง) · เจ้าของไฟล์: ลูกทีม ข (เพิ่ม 13 ธันวาคม 2026 รอบ 8)
 // ราคา เงินตรง ขายไม่ได้ไม่เปลี่ยนอะไร คำขอซ้ำ ขายพร้อมเก็บของ กระเป๋าเต็ม ปิดเปิด ไฟล์รุ่น 2 → กระเป๋าเงิน และรายการเดียว (ล้มกลางทางไม่เหลือครึ่ง)
 // เส้นทางผ่านห้องเมืองจริงอยู่ใน sell-room.test.ts
@@ -46,10 +47,10 @@ test("ราคาที่เสนอ: เยลลี่ชิ้นละ 2 
   assert.deepEqual(
     // (G7.21 แชมป์ 15 ธ.ค. แก้ตั้งใจ) ของดรอปทุ่งใบอ่อน 26 ชิ้นตรวจราคาเทียบ JSON ของ Codex ใน test/youngleaf/youngleaf-data.test.ts
     Object.fromEntries(Object.entries(SELL_PRICES).filter(([id]) => !EQUIPMENT_ITEM_IDS.includes(id) && !MEADOW_LOOT_ITEM_IDS.includes(id))),
-    // (ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP ขายคืน 6/15/37 (ค่าทดลอง)
-    { [JELLY]: 2, [ITEM.hpPotionS]: 6, [ITEM.hpPotionM]: 15, [ITEM.hpPotionL]: 37, [ITEM.mpPotionS]: 6, [ITEM.mpPotionM]: 15, [ITEM.mpPotionL]: 37 },
+    // (รวมราคาของป่า G6.39) (ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP ขายคืน 6/15/37 (ค่าทดลอง)
+    { ...Object.fromEntries(FOREST_ITEMS.filter(i => !EQUIPMENT_ITEM_IDS.includes(i.id)).map(i => [i.id, i.sell])), [JELLY]: 2, [ITEM.hpPotionS]: 6, [ITEM.hpPotionM]: 15, [ITEM.hpPotionL]: 37, [ITEM.mpPotionS]: 6, [ITEM.mpPotionM]: 15, [ITEM.mpPotionL]: 37 },
   );
-  assert.equal(Object.keys(SELL_PRICES).length, 7 + EQUIPMENT_ITEM_IDS.length + 26);
+  assert.equal(Object.keys(SELL_PRICES).length, 7 + new Set([...EQUIPMENT_ITEM_IDS, ...MEADOW_LOOT_ITEM_IDS, ...FOREST_ITEMS.map(i => i.id)]).size);
   assert.equal(sellPriceOf(JELLY), 2);
   for (const id of [COIN, "toString", "__proto__", "constructor", "mat.unknown", ""]) assert.equal(sellPriceOf(id), undefined, id);
 });

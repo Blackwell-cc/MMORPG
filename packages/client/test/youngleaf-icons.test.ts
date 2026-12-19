@@ -1,3 +1,5 @@
+import { FOREST_ITEMS } from "@upclass/shared/data/forest-loot.generated.ts";
+import { forestIcons } from "../src/art/ui/forest-icons.ts";
 // ไอคอนดรอปทุ่งใบอ่อน (G6.23) · ภาพบนพื้นของยาและอุปกรณ์
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -69,6 +71,12 @@ test("ไฟล์ภาพในเกมตรง sha256 ใน SOURCE.json �
 });
 
 test("ยาและอุปกรณ์มีภาพบนพื้น (เดิมตกเป็นวุ้น) · สัดส่วนความสูงตรงไฟล์จริง", () => {
+  for (const {id} of FOREST_ITEMS) {
+    const url = forestIcons[id]!;
+    assert.ok(url && existsSync(new URL(url)), id);
+    assert.deepEqual(itemWorldArt(id), { url, content: .87 }, id);
+    assert.deepEqual(pickItemIcon(id, 48), { kind: "art", url }, id);
+  }
   for (const [id, url] of Object.entries(EXTRA_ITEM_ICONS)) {
     const file = url.slice(url.lastIndexOf("/") + 1, -4);
     const measured = contentHeight(readFileSync(pub(url.slice(1))));

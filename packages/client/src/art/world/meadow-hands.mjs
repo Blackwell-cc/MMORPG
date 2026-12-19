@@ -5,26 +5,29 @@ export function focus(r){
   const h=r.right.hand,p=r.projection??1
   return at(h,4.6,-168*p)
 }
-function makeBow(img){
+export function makeBow(img, fitted=false){
+  const width=fitted?160:108
   // Clip out the printed string. Bend only the limbs, keeping the wrapped grip rigid.
   const limb=document.createElement('canvas')
-  limb.width=324;limb.height=984
+  limb.width=width*3;limb.height=984
   const ctx=limb.getContext('2d')
   ctx.scale(3,3)
-  ctx.drawImage(img.bow,0,0,108,328)
-  ctx.clearRect(0,49,29.5,230)
-  ctx.clearRect(0,64,34,200)
+  ctx.drawImage(img.bow,0,0,width,328)
+  if(!fitted){
+    ctx.clearRect(0,49,29.5,230)
+    ctx.clearRect(0,64,34,200)
+  }
   const mesh=new Map()
   function flexed(v){
     const key=Math.round(v*48)
     if(mesh.has(key))return mesh.get(key)
     const k=key/48,tex=document.createElement('canvas')
-    tex.width=432;tex.height=984
+    tex.width=limb.width+108;tex.height=984
     const g=tex.getContext('2d')
     for(let i=0;i<984;i++){
       const y=i/3-164,u=Math.max(0,(Math.abs(y)-20)/144)
       const x=108-100*k*u*u
-      g.drawImage(limb,0,i,324,1,x,i,324,1)
+      g.drawImage(limb,0,i,limb.width,1,x,i,limb.width,1)
     }
     if(mesh.size>=8)mesh.delete(mesh.keys().next().value)
     mesh.set(key,tex)
@@ -32,7 +35,7 @@ function makeBow(img){
   }
   return function bow(c,r){
       const depth=Math.max(35,-(r.string?.x??-35))
-      const flex=(depth-35)/113
+      const flex=Math.min(1,(depth-35)/113)
       const tipX=-34.7-33.33*flex*(96/144)**2
       const vy=1-.12*flex
       const age=r.shot-444
@@ -41,10 +44,10 @@ function makeBow(img){
       c.moveTo(tipX,-116*vy);c.lineTo(-depth+vibrate,-24);c.lineTo(tipX,116*vy)
       c.strokeStyle='#351c1a';c.lineWidth=2.35;c.stroke()
       c.strokeStyle='#bf8961';c.lineWidth=.8;c.stroke()
-      c.drawImage(flexed(flex),-96,-164*vy,144,328*vy)
+      c.drawImage(flexed(flex),-96,-164*vy,width+36,328*vy)
     }
 }
-function makeBook(img){
+export function makeBook(img, drawCover){
   return function book(c,{elbow:e,hand:h,cover:b}){
       const path=(s,fill,edge='#351e21',width=2.8)=>{
         const p=new Path2D(s)
@@ -58,17 +61,20 @@ function makeBook(img){
       }
       c.save()
       c.translate(b.x,b.y);c.rotate(b.a*rad);c.transform(.97,0,-.14,.85,0,0)
-      path('M-29 -36 H25 Q31 -36 31 -30 V32 Q31 37 26 37 H-28Z','#341a1870',null)
-      path('M-28 -36 Q-26 -39 -20 -39 H21 V34 H-27Z','#673823')
-      path('M-24 -33 H-13 V28 H-25Z','#ffe6b2','#5d3224',1.8)
-      path('M-21 -30 V23',null,'#cc8e53',1.3)
-      c.beginPath();c.roundRect(-19,-37,49,70,4)
-      c.fillStyle='#76252e';c.fill()
-      c.save();c.clip()
-      const {book}=img
-      c.drawImage(book,book.width*.305,book.height*.106,book.width*.505,book.height*.682,-19,-37,49,70)
-      c.restore()
-      c.strokeStyle='#381b20';c.lineWidth=2.8;c.stroke()
+      if(drawCover)drawCover(c)
+      else {
+        path('M-29 -36 H25 Q31 -36 31 -30 V32 Q31 37 26 37 H-28Z','#341a1870',null)
+        path('M-28 -36 Q-26 -39 -20 -39 H21 V34 H-27Z','#673823')
+        path('M-24 -33 H-13 V28 H-25Z','#ffe6b2','#5d3224',1.8)
+        path('M-21 -30 V23',null,'#cc8e53',1.3)
+        c.beginPath();c.roundRect(-19,-37,49,70,4)
+        c.fillStyle='#76252e';c.fill()
+        c.save();c.clip()
+        const {book}=img
+        c.drawImage(book,book.width*.305,book.height*.106,book.width*.505,book.height*.682,-19,-37,49,70)
+        c.restore()
+        c.strokeStyle='#381b20';c.lineWidth=2.8;c.stroke()
+      }
       c.restore()
       // Forearm passes in front of the lower cover. Point from the wrist to the outside elbow.
       c.save();c.translate(h.x,h.y);c.rotate(Math.atan2(e.y-h.y,e.x-h.x))

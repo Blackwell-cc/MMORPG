@@ -1,0 +1,11 @@
+const {chromium}=require('C:/Users/Phanu/.codex/worktrees/visual-team-v71/MMORPG/previews/npc-motion-v71/node_modules/playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+(async()=>{const b=await chromium.launch({channel:'chrome',args:['--mute-audio']});try{const ctx=await b.newContext({viewport:{width:1366,height:900}});await ctx.addInitScript(()=>localStorage.setItem('upclass.playerKey','ui-episode-1'));const p=await ctx.newPage();await p.goto('http://localhost:5179/?mute=1&port=2779');
+await p.waitForFunction(()=>window.__upclass?.tutorial()?.flow?.event?.step==='report-guild');
+const nav=p.getByRole('button',{name:'นำทาง',exact:true});if(await nav.isVisible())await nav.click();await p.waitForTimeout(2200);
+await p.keyboard.press('e');await p.waitForSelector('.tdlg:not([hidden])');const act=p.getByRole('button',{name:'ส่งเควส',exact:true});for(let i=0;i<25&&!await act.isVisible();i++)await p.locator('.tdlg-next').click();await act.click();
+await p.waitForFunction(()=>window.__upclass.tutorial().flow.event.step==='done');await p.waitForFunction(()=>window.__upclass.mainQuest().view.status==='available');
+await p.screenshot({path:path.join(__dirname,'real-episode-1-submitted.jpg'),quality:85});
+await p.reload();await p.waitForFunction(()=>window.__upclass?.tutorial()?.flow?.event?.step==='done');assert.equal(await p.evaluate(()=>window.__upclass.mainQuest().view.episode),2);
+fs.writeFileSync(path.join(__dirname,'first-checks.json'),JSON.stringify({kind:'real-room-seeded-bought-hunt-jelly-picked-sold-counters-actual-tutorial-turnin',turnin:true,reloadDone:true,nextEpisode:2},null,2));console.log('episode1 seeded post-jelly turnin + reload PASS');
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

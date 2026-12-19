@@ -91,7 +91,7 @@ export type AllocateDecision =
  * ผิดรูป (ไม่ใช่วัตถุ จำนวนไม่ใช่จำนวนเต็มตั้งแต่ 0) = bad-request · รหัสที่ไม่รู้จัก = unknown-stat
  * รวมแล้วเป็น 0 = nothing-to-add · เกินแต้มที่มี = not-enough-points · ค่าใดเกินเพดาน = over-cap (บอก stat)
  */
-export function decideAllocate(level: number, statsAdded: StatBlock, add: unknown): AllocateDecision {
+export function decideAllocate(level: number, statsAdded: StatBlock, add: unknown, base: StatBlock = GROWTH.stats.base): AllocateDecision {
   if (typeof add !== "object" || add === null || Array.isArray(add)) return { ok: false, reason: "bad-request" };
   const entries = Object.entries(add as Record<string, unknown>);
   const clean: Partial<StatBlock> = {};
@@ -110,7 +110,7 @@ export function decideAllocate(level: number, statsAdded: StatBlock, add: unknow
     const plus = clean[id] ?? 0;
     if (plus === 0) continue;
     next[id] = whole(statsAdded[id]) + plus;
-    if (GROWTH.stats.base[id] + next[id] > GROWTH.stats.max) return { ok: false, reason: "over-cap", stat: id };
+    if (base[id] + next[id] > GROWTH.stats.max) return { ok: false, reason: "over-cap", stat: id };
   }
   return { ok: true, statsAdded: next, added: clean, spent };
 }
