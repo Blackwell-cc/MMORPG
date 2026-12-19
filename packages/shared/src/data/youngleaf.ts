@@ -82,7 +82,7 @@ const gearDrop = (id: string, chance: number) => row(id, chance, 1, 1, "equipmen
 const ring = row(ITEM.amberRing, 0.0005, 1, 1, "mapRare");
 
 /** ตารางดรอปต่อชนิด คีย์ = รหัสของ Codex (ชื่อไฟล์ data/Monster/<key>.json) · 7 แถว เรียง material herb trade collectible treasure equipment mapRare */
-export const MEADOW_DROPS: Readonly<Record<string, readonly DropChance[]>> = {
+export const MEADOW_BASE_DROPS: Readonly<Record<string, readonly DropChance[]>> = {
   "leaf-slime": [
     row(ITEM.slimeJelly, 0.8, 1, 2, "material"), row(ITEM.hibiscus, 0.22, 1, 1, "herb"), row(ITEM.clearSeed, 0.15, 1, 1, "trade"),
     row(ITEM.dew, 0.03, 1, 1, "collectible"), row(ITEM.jellyPearl, 0.003, 1, 1, "treasure"), row(ITEM.leatherCap, 0.005, 1, 1, "equipment"), ring,
@@ -122,9 +122,58 @@ export const PROPOSED_GEAR_DROPS: Readonly<Record<string, readonly DropChance[]>
     gearDrop(ITEM.azureWolfShield, 0.001), gearDrop(ITEM.azureWolfPants, 0.001),
     gearDrop(ITEM.moonAlphaShield, 0.0002), gearDrop(ITEM.moonAlphaPants, 0.0002),
   ],
-  "acorn-beetle": [gearDrop(ITEM.acornBow, 0.005), gearDrop(ITEM.azureWolfOutfit, 0.001), gearDrop(ITEM.moonAlphaOutfit, 0.0002)],
-  "rookie-goblin": [gearDrop(ITEM.leafStaff, 0.005), gearDrop(ITEM.azureWolfSword, 0.001), gearDrop(ITEM.moonAlphaSword, 0.0002)],
+  "acorn-beetle": [gearDrop(ITEM.azureWolfOutfit, 0.001), gearDrop(ITEM.moonAlphaOutfit, 0.0002)],
+  "rookie-goblin": [gearDrop(ITEM.azureWolfSword, 0.001), gearDrop(ITEM.moonAlphaSword, 0.0002)],
 };
+
+// G7.68 paired. The original G7.62 rows define the baseline odds for non-hand
+// items. Keep them available to reproduce the historical comparison.
+const mainHands = [ITEM.trackerSword, ITEM.acornBow, ITEM.leafStaff];
+const offHands = [ITEM.travelerShield, ITEM.trackerShield, ITEM.puffcapBook];
+const initialHands: Record<string, DropChance> = {
+  "leaf-slime": row(ITEM.leafStaff, .008, 1, 1, "equipment"),
+  puffcap: row(ITEM.puffcapBook, .008, 1, 1, "equipment"),
+  "acorn-beetle": row(ITEM.acornBow, .012, 1, 1, "equipment"),
+};
+const baseExp: Record<string, number> = {
+  "leaf-slime": 12, puffcap: 15, "sprout-bun": 17, "pebble-crab": 21, "acorn-beetle": 23, "rookie-goblin": 28,
+};
+function pairedDrops(key: string, original: readonly DropChance[]): DropChance[] {
+  const extra = initialHands[key];
+  const ordered = extra ? [...original, extra] : [...original];
+  // Independent checks in rollDrops. The lowest successful chance wins, ties go to the first.
+  let available = 1, offhand = 0;
+  const winners: DropChance[] = [];
+  for (const item of ordered.sort((a,b) => a.chance - b.chance)) {
+    const chance = available * item.chance;
+    available *= 1 - item.chance;
+    if (offHands.some(id => id === item.itemTypeId)) offhand += chance;
+    else if (!mainHands.some(id => id === item.itemTypeId)) winners.push({ ...item, chance });
+  }
+  const each = -Math.expm1(Math.log1p(-.18) * baseExp[key]! / 2460);
+  for (const id of mainHands) winners.push(row(id, each, 1, 1, "equipment"));
+  if (offhand) {
+    winners.push(row(ITEM.travelerShield, offhand * 4/13, 1, 1, "equipment"));
+    winners.push(row(ITEM.trackerShield, offhand * 2.5/13, 1, 1, "equipment"));
+    winners.push(row(ITEM.puffcapBook, offhand / 2, 1, 1, "equipment"));
+  }
+  // Convert desired final shares back to rolls, rarest first. Each successive
+  // chance is larger so the existing winner rule keeps exactly this priority.
+  available = 1;
+  for (const item of winners.sort((a,b) => a.chance - b.chance)) {
+    const chance = item.chance / available;
+    if (!(chance > 0 && chance <= 1)) throw Error("Invalid meadow rate: " + key);
+    available -= item.chance;
+    item.winnerChance = item.chance;
+    item.chance = chance;
+  }
+  // Preserve the original presentation order, including the single rare ring at the end.
+  const order = [...original.map(d => d.itemTypeId), ...mainHands, ...offHands].filter(id => id !== ITEM.amberRing);
+  order.push(ITEM.amberRing);
+  return winners.sort((a,b) => order.indexOf(a.itemTypeId) - order.indexOf(b.itemTypeId));
+}
+export const MEADOW_DROPS: Readonly<Record<string, readonly DropChance[]>> =
+  Object.fromEntries(Object.entries(MEADOW_BASE_DROPS).map(([key, table]) => [key, pairedDrops(key, table)]));
 
 // ---------- ชนิดมอน ----------
 

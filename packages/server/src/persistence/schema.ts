@@ -347,6 +347,13 @@ const MIGRATIONS: readonly string[] = [
   ) STRICT;
   CREATE INDEX chat_blocks_blocked ON chat_blocks (blocked_id);
   `,
+  // v12. NULL is a pre-quality or shop item. Moving a piece copies the same snapshot atomically.
+  `
+  ALTER TABLE item_stacks ADD COLUMN quality_json TEXT;
+  ALTER TABLE equipped_items ADD COLUMN quality_json TEXT;
+  ALTER TABLE storage_stacks ADD COLUMN quality_json TEXT;
+  ALTER TABLE buyback_entries ADD COLUMN quality_json TEXT;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

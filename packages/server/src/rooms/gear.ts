@@ -1,4 +1,4 @@
-import { BONUS_KEYS, gearBonusTotals } from "@upclass/shared/data/training.ts";
+import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import type { GrowthSeat } from "../growth/room-growth.ts";
 import { seatCombatStats } from "../growth/combat-stats.ts";
 // (G7.16 · แชมป์ 15 ธ.ค. 2026) ของที่สวมให้ผู้เล่นอื่นเห็น: PlayerState.gear (คีย์ = ช่อง EquipSlot ค่า = itemTypeId)
@@ -12,7 +12,9 @@ import type { ServerServices } from "../services.ts";
 import type { PlayerState } from "./state.ts";
 
 /** ทำให้ gear ตรงกับของที่สวม: ช่องที่ไม่ได้สวมลบคีย์ทิ้ง · ตั้งเฉพาะช่องที่เปลี่ยน (ไม่มีอะไรเปลี่ยน = ไม่ส่งอะไรเพิ่ม) */
+const privateEquipment = new WeakMap<MapSchema<string>, readonly EquippedItem[]>();
 export function syncGear(gear: MapSchema<string>, equipped: readonly EquippedItem[], role: EquipmentClass): void {
+  privateEquipment.set(gear, equipped);
   const want = new Map<string, string>();
   for (const e of equipped) if (isEquipSlot(e.slot) && e.itemTypeId && activeEquipment(e.slot, e.itemTypeId, role)) want.set(e.slot, e.itemTypeId);
   for (const slot of [...gear.keys()]) if (!want.has(slot)) gear.delete(slot);
@@ -21,7 +23,7 @@ export function syncGear(gear: MapSchema<string>, equipped: readonly EquippedIte
 
 /** เปิดหน้าใหม่รับช่วงตัวละคร (PlayerState ตัวใหม่): ลอกของที่สวมจากตัวเดิม */
 export function copyGear(from: PlayerState, to: PlayerState): void {
-  syncGear(to.gear, [...from.gear.entries()].map(([slot, itemTypeId]) => ({ slot, itemTypeId, stackId: "" }) as EquippedItem), equipmentClassOf(to));
+  syncGear(to.gear, privateEquipment.get(from.gear) ?? [...from.gear.entries()].map(([slot, itemTypeId]) => ({ slot, itemTypeId, stackId: "" }) as EquippedItem), equipmentClassOf(to));
 }
 
 /**
@@ -55,11 +57,11 @@ export async function loadEquipped(services: ServerServices, playerId: string): 
 // (G7.75 แชมป์ ทีม H) ทางเดียวของค่าจากอุปกรณ์ทุกชิ้น (ของฝึกหัดและของเดิม G7.66) · PlayerState.gear มีแต่ของที่ใช้ได้ (syncGear)
 // HP สูงสุดคิดใหม่ทั้งก้อนจาก seatCombatStats (สูตรเดียวกับตอนเข้าห้องและเลื่อนเลเวล) · HP ปัจจุบันไม่เพิ่ม ลดเมื่อเกินเท่านั้น
 // คิดจากของที่สวมล้วน: อ่านซ้ำ ส่งคำขอซ้ำ หรือถอดสวมวนได้ค่าเดิม ไม่สะสม · คืน true เมื่อค่าเปลี่ยน
-export function syncGearBonus(p: PlayerState, seat: GrowthSeat): boolean {
-  const next = gearBonusTotals(p.gear.values());
-  const prev = seat.gearBonus;
-  if (BONUS_KEYS.every((k) => next[k] === prev[k])) return false;
-  seat.gearBonus = next;
+export function syncGearBonus(p: PlayerState, seat: GrowthSeat, initial = false): boolean {
+  const worn = privateEquipment.get(p.gear) ?? [...p.gear.entries()].map(([slot,itemTypeId]) => ({slot,itemTypeId}));
+  const next = activeGearTotals(worn, equipmentClassOf(p));
+  if (JSON.stringify(next) === JSON.stringify(seat.worn)) return false;
+  seat.setGear(next, initial);
   seat.markDirty();
   const max = seatCombatStats(seat, p.level).maxHp;
   p.hp = Math.min(p.hp, max);

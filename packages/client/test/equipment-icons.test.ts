@@ -46,9 +46,15 @@ const manifestPath = fileURLToPath(new URL("../../../art/final/items-v93/manifes
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { items: { id: string; label: string; status: string; sha256: string; cell: number[] }[] };
 
 test("(อุปกรณ์ ขั้น B) ไอคอน 17 ชิ้น: ไบต์ตรง manifest (sha256) ขนาดตาม manifest ชื่อไทยตรง label · เลือกด้วยรหัสไอเทมจริง", () => {
-  assert.equal(EQUIPMENT_ITEM_IDS.length, 25);
+  assert.equal(EQUIPMENT_ITEM_IDS.length, 26);
   for (const type of EQUIPMENT_ITEM_IDS) {
     const id = equipmentIconFile(type);
+    if (["acorn-bow","leaf-staff","puffcap-book"].includes(id)) {
+      const url = "/art/meadow-hands/"+id+".png";
+      assert.deepEqual(pickItemIcon(type,64),{kind:"art",url});
+      assert.ok(readFileSync(new URL("../public"+url,import.meta.url)).readUInt32BE(16)>=128);
+      continue;
+    }
     if (EXTRA_ITEM_ICONS[type]?.includes("/art/bron/")) {
       const url = "/art/bron/" + id + ".png";
       assert.deepEqual(pickItemIcon(type, 48), {kind: "art", url});

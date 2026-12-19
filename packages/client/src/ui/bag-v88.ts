@@ -1,4 +1,9 @@
-import { trainingOf, bonusLines, gearBonusOf } from "@upclass/shared/data/training.ts";
+import { smoothPanels } from "./panel-surface.ts";
+import { ITEM } from "@upclass/shared/data/items.ts";
+import { paintQuality, LORE } from "./gear-quality.ts";
+import { MEADOW_GRADES, meadowLevel, optionText } from "@upclass/shared/data/meadow-quality.ts";
+import { MEADOW_ATTRIBUTES } from "@upclass/shared/data/training.ts";
+import { trainingOf, gearBonusOf } from "@upclass/shared/data/training.ts";
 // หน้าต่างตัวละคร + กระเป๋า V88 ที่เปิดจากเมนู (ลูกทีม ค รอบ 12)
 // ผังตาม coord/screens-v93/V88-shield.png (ผังเท่านั้น) · วาดด้วยชิ้น V86/V71 ที่คัดไว้แล้ว ไม่มีภาพใหม่
 // ข้อมูลจริงเท่านั้น: ของ เงิน และสถานะล็อกมาจากเซิร์ฟเวอร์ · ชื่อ ราคา ที่มา มาจาก packages/shared (logic/bag-v88.ts)
@@ -20,10 +25,8 @@ import { D2_BOARD_IMAGE, D2_CLOSE, D2_COLORS as C, D2_CREST, D2_TYPE as T, d2Art
 import { V97_BAG_ICON, V97_EMPTY_SLOT, V97_GLADE, V97_POINTER, V97_SHADOW, V97_STEP_ICON, loadV97Art, v97Art } from "../art/ui/v97-art.ts";
 import {
   barFraction,
-  chanceText,
   itemInfo,
   placePopup,
-  rangeText,
   V88_CATEGORIES,
   V88_EQUIP_SLOTS,
   V88_GRID,
@@ -87,6 +90,8 @@ interface PopUi {
   name: HTMLElement;
   sub: HTMLElement;
   desc: HTMLElement;
+  rule: HTMLElement;
+  fromLabel: HTMLElement;
   from: HTMLElement;
   sell: HTMLElement;
   sellLabel: HTMLElement;
@@ -137,6 +142,7 @@ interface StatUi {
 export class V88Windows {
   private readonly root: HTMLDivElement;
   private readonly stage: HTMLDivElement;
+  private readonly stopSmoothing: () => void;
   private readonly panels: Record<PanelKey, HTMLElement>;
   /** ภาพที่หน้าต่างใช้ (โหลดไว้ตั้งแต่เริ่ม) · ภาพ V97 โหลดตอนเปิดครั้งแรก (loadV97Art) · read().artReady */
   private readonly preload: HTMLImageElement[] = [...d2ArtUrls(), ...statChrome.map(v109Art), HUD_ASSETS.hero.url, HUD_ASSETS.icons.url].map((url) => {
@@ -189,6 +195,7 @@ export class V88Windows {
     this.root = el("div", "d2 v88", host);
     this.root.hidden = true;
     this.stage = el("div", "d2-stage", this.root);
+    this.stopSmoothing = smoothPanels(this.stage);
     const mk = (key: PanelKey, label: string) => {
       const p = el("section", `d2-panel v88-${key}`, this.stage);
       const [x, y, w, h] = V88_PANELS[key];
@@ -293,6 +300,7 @@ export class V88Windows {
   }
 
   destroy(): void {
+    this.stopSmoothing();
     this.removeListeners();
     this.root.remove();
   }
@@ -780,7 +788,7 @@ export class V88Windows {
     equipBtn.hidden = true;
     equipBtn.addEventListener("click", () => this.pressEquipButton());
     const equipNote = el("span", "v88-pop-note d2-abs", pop);
-    return { pop, arrow, ico, name, sub, desc, from, sell, sellLabel, lockBtn, lockNote, equipBtn, equipNote };
+    return { pop, arrow, ico, name, sub, desc, rule, fromLabel, from, sell, sellLabel, lockBtn, lockNote, equipBtn, equipNote };
   }
 
   private slotOf(stackId: string): HTMLElement | undefined {
@@ -819,14 +827,19 @@ export class V88Windows {
     // ขอบหน้าต่างที่ช่องอยู่ (เว้นกรอบ 14 หน่วย) ใช้บีบกล่องแนวนอน
     const panel = within.getBoundingClientRect();
     const bounds = { x: (panel.left - root.left - this.fit.x) / s + 14, w: panel.width / s - 28 };
-    const type = who.equippedSlot ? this.equipped.find((e) => e.slot === who.equippedSlot)?.itemTypeId : this.bag.find((l) => l.stackId === who.stackId)?.itemTypeId;
-    // Each monster has a name and an odds line. Equipment also has the smith line.
+    const entry = who.equippedSlot ? this.equipped.find(e=>e.slot===who.equippedSlot) : this.bag.find(l=>l.stackId===who.stackId);
+    const type = entry?.itemTypeId;
     const equipment = !!who.equippedSlot || equipStateOf(type, this.stats?.level).kind !== "none";
-    const sourceRows = itemInfo(type ?? "", "").sources.length * 2 + Number(equipment);
-    const extra = Math.max(0, sourceRows - 2) * 22;
+    const n = entry?.quality?.options.length ?? 0;
+    const details = entry?.quality ? 65 + (n ? 36 + 22*n : 0) : type && gearBonusOf(type) ? 34 : 0;
+    const moreNames = (itemInfo(type ?? "", "").sources.length > 4) ? 24 : 0;
+    const extra = details + moreNames;
     const h = V88_POPUP.h + extra + (equipment ? POPUP_EQUIP_EXTRA : 0);
     const pu = this.pu;
-    place(pu.from, 110, 140, 228, 44 + extra);
+    place(pu.desc, 22, 83, 316, 43 + details);
+    place(pu.rule,26,132 + details,308,1);
+    place(pu.fromLabel,22,140 + details,66,22);
+    place(pu.from, 88, 140 + details, 250, 44 + moreNames);
     place(pu.sellLabel, 22, 190 + extra, 88, 24);
     place(pu.sell, 110, 190 + extra, 228, 24);
     place(pu.lockBtn, 22, 234 + extra, 160, 34);
@@ -861,34 +874,49 @@ export class V88Windows {
     if (!d) return;
     const worn = d.equippedSlot ? this.equipped.find((e) => e.slot === d.equippedSlot) : undefined;
     if (d.equippedSlot && !worn) return this.closeDetail();
-    const line: BagLine | undefined = worn ? { stackId: worn.stackId, name: worn.name, qty: 1, itemTypeId: worn.itemTypeId } : this.bag.find((l) => l.stackId === d.stackId);
+    const line: BagLine | undefined = worn ? { ...worn, qty: 1 } : this.bag.find((l) => l.stackId === d.stackId);
     if (!line) return this.closeDetail();
     const info = itemInfo(line.itemTypeId ?? "", line.name);
     const pu = this.pu;
-    const eq = equipStateOf(line.itemTypeId, this.stats?.level, this.stats?.equipmentClass);
+    const eq = equipStateOf(line.itemTypeId, this.stats?.level, this.stats?.equipmentClass, !!line.quality);
     const key = `${line.stackId}|${line.qty}|${line.locked ? 1 : 0}|${this.lockPending.has(line.stackId) ? 1 : 0}|${this.lockAvailable ? 1 : 0}|${d.equippedSlot ?? ""}|${eq.kind}|${this.actions?.equip ? 1 : 0}`;
     if (pu.pop.dataset.key === key) return;
     pu.pop.dataset.key = key;
     pu.pop.dataset.stack = line.stackId;
     pu.pop.setAttribute("aria-label", info.name);
     pu.ico.replaceChildren();
+    paintQuality(pu.ico,line);
     itemIcon(line.itemTypeId, pu.ico, 44, "v88-pop-item", 48);
     pu.name.textContent = info.name;
     pu.sub.textContent = `${TH.v88.categories[info.category] ?? ""} · ${TH.v88.qty(formatCount(line.qty))}`;
-    const training = trainingOf(info.itemTypeId);
-    // (G7.75 ทีม H) ค่าจากอุปกรณ์มาจากตารางเดียวกับเซิร์ฟเวอร์ (gearBonusOf) · ของเดิมแสดงคำอธิบายเดิมแล้วต่อด้วยค่า
-    const bonus = gearBonusOf(info.itemTypeId);
-    const said = training ? undefined : TH.v88.describe[info.itemTypeId];
-    const parts = [...(said ? [said] : []), ...(bonus ? bonusLines(bonus).map(([name, value]) => name + " +" + value) : [])];
-    pu.desc.textContent = parts.length > 0 ? parts.join(" · ") : TH.v88.describeNone;
-    pu.from.replaceChildren();
-    if (training) pu.from.textContent = "ซื้อที่บรอน · " + training.role;
-    else if (info.sources.length === 0) pu.from.textContent = TH.v88.noSource;
-    for (const src of info.sources) {
-      const where = src.mapIds.map((m) => TH.mapNames[m] ?? m).join(", ");
-      el("div", "v88-pop-where", pu.from).textContent = where ? TH.v88.sourceWhere(src.monsterName, where) : src.monsterName;
-      el("div", "v88-pop-odds", pu.from).textContent = TH.v88.sourceOdds(chanceText(src.chance), rangeText(src.min, src.max));
+    const id = info.itemTypeId;
+    const training = trainingOf(id);
+    const q = line.quality;
+    const grade = q && MEADOW_GRADES[q.grade];
+    pu.sub.style.color = grade?.color ?? "";
+    if (q && grade) pu.sub.textContent = grade.name + "  ·  Lv." + meadowLevel(id) + "  ·  " + (training?.role ?? (id===ITEM.acornBow ? "Archer" : id===ITEM.leafStaff || id===ITEM.puffcapBook ? "Mage" : meadowLevel(id)===10 ? "Warrior" : "ทุกอาชีพ"));
+    pu.desc.replaceChildren();
+    const lore = el("span","gear-lore",pu.desc);
+    lore.textContent = LORE[id] ?? training?.lore ?? TH.v88.describe[id] ?? TH.v88.describeNone;
+    const row = (name:string, text:string) => {
+      const r = el("span","gear-detail-row",pu.desc);
+      el("span","",r).textContent = name;
+      el("b","",r).textContent = text;
+    };
+    const format = (data:object) => Object.entries(data).map(([k,v])=>k.toUpperCase()+" +"+v).join("   ·   ");
+    if (q) row("ค่าสเตตัส", format(MEADOW_ATTRIBUTES[id] ?? {}));
+    const base = gearBonusOf(id);
+    if (base) row("พลังต่อสู้",format(base));
+    if (q?.options.length) {
+      const opts = el("span","gear-options",pu.desc);
+      el("b","",opts).textContent = "ออปชันสุ่ม";
+      for (const o of q.options) el("span","",opts).textContent = optionText(o);
     }
+    const names = [...new Set(info.sources.map(src=>src.monsterName))];
+    pu.from.replaceChildren();
+    pu.from.classList.toggle("gear-sources",names.length>1);
+    if (training || !names.length) pu.from.textContent = training ? "บรอน" : TH.v88.noSource;
+    else for(const name of names) el("span","",pu.from).textContent = name;
     pu.sell.replaceChildren();
     if (info.sellPrice !== undefined) {
       coin(pu.sell, 22);
@@ -1039,10 +1067,10 @@ export class V88Windows {
     const gear = this.wornGear();
     // (G4.22) แต้มที่จัดไว้ + แต้มที่กำลังชี้ + (ยังไม่กด) → ค่าพลังที่จะเปลี่ยน · คิดด้วยสูตรเดียวกับเซิร์ฟเวอร์
     const preview = this.previewSource(gear);
-    const hover = this.hoverStat && !busy && canAdd(src, this.plan, this.hoverStat) ? this.hoverStat : undefined;
+    const hover = !Object.values(this.plan).some(Boolean) && this.hoverStat && !busy && canAdd(src, this.plan, this.hoverStat) ? this.hoverStat : undefined;
     const planned = planToAdd(this.plan);
     const lines = statPreview(preview, hover ? { ...planned, [hover]: (planned[hover] ?? 0) + 1 } : planned);
-    const GEAR_ROW: Partial<Record<CombatRowId, number>> = { "stat-atk": gear.atk, "stat-def": gear.def, "stat-matk": gear.matk, "stat-maxhp": gear.hp };
+    const GEAR_ROW: Partial<Record<CombatRowId, number>> = { "stat-atk": gear.atk, "stat-def": gear.def, "stat-matk": gear.matk, "stat-maxhp": gear.hp, "stat-crit": (gear.bonus?.crit ?? 0) / 100 };
     for (const r of combatRows(this.growth?.combat, this.stats?.maxHp)) {
       const b = st.combat[r.id];
       b.textContent = r.value;
@@ -1056,7 +1084,7 @@ export class V88Windows {
       else b.parentElement!.removeAttribute("title");
     }
     // พลังป้องกันเวทและ MP ยังไม่มีแถวของตัวเอง: ส่วนจากอุปกรณ์บอกในคำแนะนำของหัวข้อ
-    const extra = [gear.mdef ? `พลังป้องกันเวท ${signed(gear.mdef)}` : "", gear.mp ? `MP ${signed(gear.mp)}` : ""].filter(Boolean).join(" · ");
+    const extra = [...(["damage","guard","break"] as const).map(id=>gear.bonus?.[id]?optionText({id,value:gear.bonus[id]}):""),gear.mdef ? `พลังป้องกันเวท ${signed(gear.mdef)}` : "", gear.mp ? `MP ${signed(gear.mp)}` : ""].filter(Boolean).join(" · ");
     if (extra) st.combatHead.title = fromGearText(extra);
     else st.combatHead.removeAttribute("title");
     st.left.textContent = src ? TH.v88.statLeft(planLeft(src, this.plan)) : "";
@@ -1093,6 +1121,7 @@ export class V88Windows {
       if (slot.dataset.key === key) continue;
       slot.dataset.key = key;
       slot.replaceChildren();
+      paintQuality(slot, item);
       slot.style.setProperty("--d2-skin", d2BorderImage(item ? (open ? "slot-selected" : "slot-item") : "slot-empty"));
       slot.classList.toggle("filled", item !== undefined);
       // V97: ช่องว่างใช้ภาพ empty-<ช่อง> (ไม่มีกรอบ D2) · สวมของแล้วเอาภาพช่องว่างออก ใช้กรอบ D2 slot-item / slot-selected
@@ -1173,6 +1202,7 @@ export class V88Windows {
     if (slot.dataset.key === key) return;
     slot.dataset.key = key;
     slot.replaceChildren();
+    paintQuality(slot, line);
     if (!line) {
       delete slot.dataset.stack;
       delete slot.dataset.item;
@@ -1186,7 +1216,7 @@ export class V88Windows {
     slot.className = `v88-slot d2-skin${line.locked ? " locked" : ""}${pending ? " pending" : ""}${open ? " open" : ""}`;
     slot.style.setProperty("--d2-skin", d2BorderImage(open ? "slot-selected" : "slot-item"));
     itemIcon(line.itemTypeId, slot, 52, "v88-ico", 64);
-    el("span", "v88-qty", slot).textContent = formatCount(line.qty);
+    if (!line.quality) el("span", "v88-qty", slot).textContent = formatCount(line.qty);
     if (line.locked) sprite("badge-locked", slot, 49, -4, "d2-badge");
     slot.setAttribute("aria-label", `${line.name} ${formatCount(line.qty)}${line.locked ? ` ${TH.v88.lockedTag}` : ""}`);
   }
@@ -1367,9 +1397,16 @@ export function ensureStyle(): void {
 .v88-pop-ico{display:grid;place-items:center}
 .v88-pop-name{font:${T.emphasis} 20px/28px ${font};color:${C.text};white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v88-pop-sub{font:${T.regular} 15px/22px ${font};color:#e9dcae;white-space:nowrap}
+.gear-sources{display:grid;grid-template-columns:1fr 1fr;column-gap:4px}
+.gear-sources span{white-space:nowrap}
+.gear-lore{display:block;height:46px;overflow:auto;line-height:21px}
+.gear-detail-row{display:flex;align-items:center;justify-content:space-between;height:29px;color:#765130}
+.gear-detail-row b{font-size:16px;color:#105446;white-space:pre}
+.gear-options{display:grid;margin-top:6px;padding:5px 12px;border-radius:7px;background:#e1eff5;color:#164d78;border-left:4px solid #2e82b5;line-height:22px}
+.gear-options b{color:#125888}
 .v88-pop-desc{margin:0;font:${T.regular} 15px/21px ${font};color:${C.ink}}
 .v88-pop-label{font:${T.emphasis} 15px/22px ${font};color:${C.sub};white-space:nowrap}
-.v88-pop-value{font:${T.regular} 15px/22px ${font};color:${C.ink}}
+.v88-pop-value{overflow:auto;font:${T.regular} 15px/22px ${font};color:${C.ink}}
 .v88-pop-odds{color:${C.sub};font-size:14px}
 .v88-pop-sell{display:flex;align-items:center;gap:6px}
 .v88-pop-lock{font-size:15px}
@@ -1403,6 +1440,7 @@ export function ensureStyle(): void {
 .v88-stat-left{font:${T.emphasis} 16px/32px ${font};color:${C.sub}}
 .v88-stat-key{font:${T.emphasis} 17px/34px ${font};color:#2d6b52}
 .v88-stat-name{font:${T.regular} 16px/34px ${font};color:${C.ink}}
+.v88-stat-value:has(.v88-gear:not(:empty)):has(.v88-gain:not(:empty)){font-size:15px}
 .v88-stat-value{font:${T.emphasis} 17px/34px ${font};color:${C.ink};text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .v88-gain{color:#2f8a3e}
 .v88-gain.preview{opacity:.62}

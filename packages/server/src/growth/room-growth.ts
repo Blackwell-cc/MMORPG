@@ -1,4 +1,5 @@
-import { seatCombatStats } from "./combat-stats.ts";
+import { emptyGearTotals, type GearTotals } from "@upclass/shared/rules/gear-stats.ts";
+import { seatCombatStats, gearEffectsOn, GearFractions, equippedStats } from "./combat-stats.ts";
 import { noBonus, type BonusTotals } from "@upclass/shared/data/training.ts";
 // ระบบเติบโตในห้องแมพ (ทุ่งและเมืองใช้ชุดเดียวกัน) · เจ้าของไฟล์: ลูกทีม ข (14 ธ.ค. 2026)
 //
@@ -80,6 +81,16 @@ export class GrowthSeat {
   trialRanged = false;
   /** (G8.33 · G7.75) ค่าจากอุปกรณ์ที่สวมและใช้ได้จริง · ห้องตั้งผ่าน rooms/gear.ts syncGearBonus เท่านั้น */
   gearBonus: BonusTotals = noBonus();
+  worn = emptyGearTotals();
+  fractions = new GearFractions();
+
+  setGear(next: GearTotals, initial = false) {
+    this.maxMp += next.mp - this.worn.mp;
+    this.mp = initial ? this.maxMp : Math.min(this.mp,this.maxMp);
+    this.worn = next;
+    this.gearBonus = {atk:next.atk,matk:next.matk,def:next.def,hp:next.hp};
+    this.fractions = new GearFractions();
+  }
   /** งานลงแต้มต่อ "ชนิด:requestId" */
   readonly jobs = new Map<string, Promise<Decided>>();
 
@@ -95,6 +106,7 @@ export class GrowthSeat {
 
   snapshot(level: number): GrowthSnapshot {
     const result = growthSnapshot({ level, jobId: this.jobId, jobLevel: this.jobLevel, jobExp: this.jobExp, mp: this.mp, maxMp: this.maxMp, record: this.record, combatLive: this.combatLive });
+    if (gearEffectsOn()) result.stats = equippedStats(this);
     result.combat = seatCombatStats(this, level);
     return result;
   }

@@ -8,8 +8,8 @@ import { ITEM_TYPES } from "../../src/data/items.ts";
 import { NPC_BY_ID } from "../../src/data/npcs.ts";
 import { SELL_PRICES, SHOP_BUYS, SHOP_STOCK, buyPriceOf, sellPriceAt } from "../../src/data/shop.ts";
 
-test("อุปกรณ์ 25 ชิ้น: ชนิดไอเทม ซ้อนไม่ได้ · ช่อง · เลเวลต่ำสุดตามลุค · สถานะทดลอง", () => {
-  assert.equal(EQUIPMENT_ITEM_IDS.length, 25);
+test("อุปกรณ์ 26 ชิ้น: ชนิดไอเทม ซ้อนไม่ได้ · ช่อง · เลเวลต่ำสุดตามลุค · สถานะทดลอง", () => {
+  assert.equal(EQUIPMENT_ITEM_IDS.length, 26);
   const slotOf = { sword: "right-hand", shield: "left-hand", outfit: "body", pants: "legs", cap: "head" } as const;
   const levelOf = { traveler: 1, tracker: 5, "azure-wolf": 10, "moon-alpha": 15 } as const;
   for (const id of EQUIPMENT_ITEM_IDS) {
@@ -17,7 +17,7 @@ test("อุปกรณ์ 25 ชิ้น: ชนิดไอเทม ซ้�
     const def = equipmentOf(id)!;
     assert.equal(def.status, "experimental", id);
     const t = TRAINING.find(x => x.id === id);
-    if (t || id === "weapon.leaf-staff" || id === "weapon.acorn-bow") {
+    if (t || id === "offhand.puffcap-book" || id === "weapon.leaf-staff" || id === "weapon.acorn-bow") {
       assert.equal(def.minLevel, t?.level ?? 10);
       continue;
     }
@@ -29,7 +29,7 @@ test("อุปกรณ์ 25 ชิ้น: ชนิดไอเทม ซ้�
   }
   assert.equal(equipmentOf("mat.slime-jelly"), undefined);
   assert.equal(equipmentOf("toString"), undefined);
-  assert.equal(Object.keys(EQUIPMENT).length, 25);
+  assert.equal(Object.keys(EQUIPMENT).length, 26);
 });
 
 test("ช่างตีเหล็ก: NPC ร้านในเมือง · ขายเฉพาะ 6 ราคาตามที่ตั้ง · รับซื้อครึ่งราคาปัดลง · รับเฉพาะอุปกรณ์", () => {

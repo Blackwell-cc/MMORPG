@@ -32,6 +32,7 @@ export interface BagRules {
 
 /** ของ 1 ชิ้นที่ระบบของจองจากพื้นแล้ว รอบันทึกเข้ากระเป๋า */
 export interface PickupCommit {
+  quality?: import("@upclass/shared/data/meadow-quality.ts").Quality;
   requestId: string;
   playerId: string;
   dropId: string;
@@ -298,7 +299,7 @@ export interface ItemLedger {
  * (อุปกรณ์ขั้น B รุ่น 8) ห้องตัดสินว่าชนิดนี้สวมได้ไหมและลงช่องไหน (ตาราง EQUIPMENT + เลเวลผู้เล่น) · ต้องเป็นงาน synchronous
  * คืนช่อง = สวมได้ · คืนเหตุ = ไม่สวม (ไม่มีอะไรเปลี่ยน)
  */
-export type EquipJudge = (itemTypeId: string) => EquipSlot | "not-equippable" | "level-too-low";
+export type EquipJudge = (itemTypeId: string, quality?: import("@upclass/shared/data/meadow-quality.ts").Quality) => EquipSlot | "not-equippable" | "level-too-low";
 
 /** (อุปกรณ์ขั้น B รุ่น 8) สวมกอง stackId จากกระเป๋า · ช่องมีของ = สลับ ของเดิมกลับกระเป๋าด้วยรหัสกองเดิม */
 export interface EquipCommit {

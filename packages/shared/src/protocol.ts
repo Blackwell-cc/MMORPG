@@ -527,6 +527,7 @@ export interface InventorySnapshot {
 
 /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ของ 1 ชิ้นที่สวมอยู่ · stackId = รหัสกองเดิมตอนอยู่ในกระเป๋า */
 export interface EquippedItem {
+  quality?: import("./data/meadow-quality.ts").Quality;
   slot: EquipSlot;
   stackId: string;
   itemTypeId: string;
@@ -568,6 +569,7 @@ export interface InteractionEvent {
 
 /** (will เพิ่ม 14 ธ.ค. คลัง N10) ของ 1 ช่องในคลัง · slot = เลขช่อง 0 ถึง maxSlots - 1 */
 export interface StoredStack {
+  quality?: import("./data/meadow-quality.ts").Quality;
   slot: number;
   itemTypeId: string;
   qty: number;
@@ -661,6 +663,7 @@ export interface SellCartResult {
  * จำนวนรายการ เวลาที่เก็บ และราคา: BUYBACK_RULES ใน data/shop.ts (ข้อเสนอ รอเจ้าของ)
  */
 export interface BuybackEntry {
+  quality?: import("./data/meadow-quality.ts").Quality;
   entryId: string;
   itemTypeId: string;
   /** จำนวนที่ยังซื้อคืนได้ */
@@ -918,6 +921,7 @@ export interface GrowthSnapshot {
  * (ATK ตามเลเวล · DEF ยังไม่ลดดาเมจ · แต้มสเตตัสยังไม่มีผล) · live = true: สูตร G4.20 เต็ม มีผลกับดาเมจและ HP จริง
  */
 export interface CombatStatsView {
+  progression?: "level" | "full";
   /** พลังโจมตี · ดาเมจ = ดาเมจท่า × atk ÷ ATK ตัวอ้างอิง (50) */
   atk: number;
   /** พลังป้องกัน · ดาเมจที่รับ = ดาเมจมอน × (100 + 10) ÷ (100 + def) */
