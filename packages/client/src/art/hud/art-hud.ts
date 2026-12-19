@@ -889,12 +889,12 @@ export class ArtHud implements HudView {
         this.v88.toggle();
         return;
       case "skills":
-        if (this.stats?.rangedPortrait) return this.notice(this.stats.rangedPortrait.job + " · คลิกมอนสเตอร์เพื่อยิง หรือกด Q เลือกตัวใกล้สุด", "info");
+        if (this.stats?.equipmentClass === "mage" || this.stats?.rangedPortrait?.job === "Mage") return this.notice("Mage · คลิกมอนสเตอร์เพื่อยิง หรือกด Q เลือกตัวใกล้สุด", "info");
         // ผังสกิลกว้างเกือบเต็มจอ: ปิดหน้าต่างอื่นก่อน (ร้านที่เปิดอยู่ปิดด้วย เหมือนตั้งค่า)
         this.settingsWindow.close();
         this.shopD2.close();
         this.v88.close();
-        this.skillWindow.toggle();
+        this.skillWindow.toggle(this.stats?.equipmentClass === "archer" || this.stats?.rangedPortrait?.job === "Archer");
         return;
       case "settings":
         if (this.settingsWindow.isOpen) this.settingsWindow.close();
