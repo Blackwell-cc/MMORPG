@@ -491,6 +491,7 @@ export class FieldScene extends Phaser.Scene {
       if (!this.auto.open) this.mapClick = p;
     };
     this.talk = new TalkDialog(host);
+    this.talk.onButton = () => this.uiSound("click");
     this.board = new QuestBoard(host);
     this.transferScreen = new TransferScreen(host);
     this.naming = new NameControl(host, {
@@ -1531,8 +1532,10 @@ export class FieldScene extends Phaser.Scene {
       this.closeShop();
     }
     if (this.keyTaps.take("E")) {
-      if (this.talk?.isOpen) this.talk.next();
-      else if (near) this.requestInteract(near.id, now, connected);
+      if (this.talk?.isOpen) {
+        this.uiSound("click");
+        this.talk.next();
+      } else if (near) this.requestInteract(near.id, now, connected);
       else this.hud.notice(TH.town.nothingNear, "info");
     }
     if (now - this.basicQueuedAt <= CLICK_BUFFER_MS) {
@@ -1586,6 +1589,8 @@ export class FieldScene extends Phaser.Scene {
     if (this.storage.onInteraction(e)) return this.openStorage();
     const shop = readShop(e);
     if (shop) return this.openShop(shop);
+    // (G16.43) เปิดหน้าคุยหรือกระดานภารกิจ = เสียงพลิกหน้ากระดาษ k2
+    this.uiSound("talk");
     if (e.kind === "board") {
       this.talk?.close();
       this.board?.open(this.trackerLines, "board");
