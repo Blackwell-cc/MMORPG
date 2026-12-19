@@ -69,7 +69,7 @@ export class TalkDialog {
   private readonly nextLabel: HTMLSpanElement;
   private readonly page: HTMLSpanElement;
   private readonly hint: HTMLSpanElement;
-  /** (แชมป์ G10.19) ปุ่มยืนยันในบรรทัดสุดท้าย (สมัครสมาชิก / ส่งเควส) · ปิดเฉย ๆ ไม่ยืนยันอะไร */
+  /** (แชมป์ G10.19) ปุ่มยืนยันในบรรทัดสุดท้าย (รับเควส / ส่งเควส) · ปิดเฉย ๆ ไม่ยืนยันอะไร */
   private readonly actBtn: HTMLButtonElement;
   private action?: { label: string; onPress: () => void };
   private readonly portrait: HTMLCanvasElement;

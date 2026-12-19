@@ -1,16 +1,17 @@
 // G10.39 / G10.43 on the central board. Presentation only.
+import { TUTORIAL_GOALS as goals, TUTORIAL_COMPLETION_REWARD as reward } from "@upclass/shared/data/tutorial.ts";
 import { TUTORIAL_TEXT } from "./tutorial.ts";
 import type { TutorialEvent } from "../net/tutorial-protocol.ts";
 
 export function clerkDialogue(step: TutorialEvent["step"] | undefined): readonly string[] | undefined {
   if (!step || step === "done") return undefined;
   if (step === "join-guild") return [
-    "ยินดีต้อนรับค่ะ ฉันชื่อมีนา ดูแลการสมัครสมาชิกกิลด์ที่นี่ค่ะ",
-    "อยากออกล่าครั้งแรกไหมคะ? ลงชื่อสมัครได้เลย กิลด์มีดาบกับเงินซื้อยาให้ค่ะ",
+    `สวัสดีค่ะ ฉันมีนา เควสแรกของคุณคือฝึกออกล่าที่ทุ่งใบอ่อน ลองกำจัดสไลม์ใบไม้ ${goals.defeat} ตัวนะคะ`,
+    `เก็บเยลลี่สไลม์ไปขายให้โทบี้ ${goals.sell} ชิ้น แล้วกลับมาส่งเควสกับฉันเพื่อรับรางวัลค่ะ`,
   ];
   if (step === "report-guild") return [
     "กลับมาแล้ว! เป็นยังไงบ้างคะ สไลม์ที่ทุ่งใบอ่อนรับมือยากไหม?",
-    "ขายของที่ล่ามาได้แล้วด้วย เก่งมากค่ะ พร้อมส่งรายงานการล่าครั้งแรกหรือยังคะ?",
+    `ส่งเควสเพื่อรับ ${reward.baseExp} EXP, ${reward.jobExp} Job EXP, ${reward.coins} เหรียญ และยาฟื้นพลังขวดเล็ก ${reward.items[0].qty} ขวดค่ะ`,
   ];
   if (step === "collect-loot") return ["เก็บเยลลี่จากสไลม์ที่ทุ่งใบอ่อน แล้วเอามาขายที่ตลาดนะคะ"];
   return [TUTORIAL_TEXT[step].hint];

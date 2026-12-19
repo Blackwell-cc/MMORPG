@@ -35,6 +35,10 @@ import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import { TOWN_01_SPOTS } from "@upclass/shared/data/town-01.ts";
 import { ROOM_TOWN, TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
+// Exercise first-steps on a server without the replacement tutorial.
+// The tutorial-enabled journey is tested in tutorial-room.test.ts.
+function legacyQuests({ tutorial: _tutorial, ...rest }: DurableServices) { return rest; }
+
 import { createServer } from "../../src/app.ts";
 import { setServices } from "../../src/services.ts";
 import { createDurableServices, type DurableServices } from "../../src/persistence/index.ts";
@@ -54,7 +58,7 @@ let services: DurableServices;
 
 before(async () => {
   services = createDurableServices(file);
-  colyseus = await bootFreePort(createServer(services));
+  colyseus = await bootFreePort(createServer(legacyQuests(services)));
 });
 after(async () => {
   await colyseus.shutdown();
@@ -87,7 +91,7 @@ beforeEach(() => {
   configureTownRoom({ manualClock: clock, random: () => 0.5, playerSpawnJitter: 0 });
 });
 afterEach(async () => {
-  setServices(services);
+  setServices(legacyQuests(services));
   for (const r of opened) await r.disconnect().catch(() => {});
   opened = [];
   resetFieldRoomConfig();
@@ -234,7 +238,7 @@ function slowSaves(names: { save?: string[]; loot?: string[]; world?: string[] }
       },
     });
   setServices({
-    ...services,
+    ...legacyQuests(services),
     save: wrap(services.save, names.save ?? []),
     loot: wrap(services.loot, names.loot ?? []),
     world: wrap(services.world, names.world ?? []),
@@ -258,7 +262,7 @@ async function restartWhileSaving(gate: Gate, order: string[] = gate.names) {
   resetTransferDesk();
   resetPresence();
   services = createDurableServices(file);
-  setServices(services);
+  setServices(legacyQuests(services));
 }
 
 test("ทุ่ง ฆ่าสไลม์ เก็บของ → เมือง คุยเจ้าหน้าที่ → ปิดเซิร์ฟเวอร์ตอนภารกิจยังบันทึก → เปิดใหม่: กลับเมือง EXP ของ ภารกิจครบ ไม่ซ้ำ", async () => {
@@ -393,7 +397,7 @@ test("ตายกะทันหัน (ฆ่าโปรเซส ไม่�
   // เปิดไฟล์ที่ไม่ได้ปิด (มี -wal ค้าง) ด้วยเซิร์ฟเวอร์ตัวนี้
   services.save.close();
   services = createDurableServices(crashFile);
-  setServices(services);
+  setServices(legacyQuests(services));
   try {
     const { field, town } = await openRooms();
     assert.deepEqual(await redirected(enter(field, KEY)), TO_TOWN, "แมพล่าสุด = เมือง");
@@ -417,7 +421,7 @@ test("ตายกะทันหัน (ฆ่าโปรเซส ไม่�
     opened = [];
     await services.save.close();
     services = createDurableServices(file);
-    setServices(services);
+    setServices(legacyQuests(services));
   }
 });
 
@@ -427,7 +431,7 @@ test("ตายกะทันหันทันทีหลังจดแม�
   const done = await crashChild(crashFile, KEY, "map-last");
   services.save.close();
   services = createDurableServices(crashFile);
-  setServices(services);
+  setServices(legacyQuests(services));
   try {
     assert.equal(await services.world.getLastMap(done.playerId), FIRST_MAP.id, "แมพล่าสุด = ทุ่ง (รายการสุดท้ายก่อนตาย)");
     const { field, town } = await openRooms();
@@ -443,7 +447,7 @@ test("ตายกะทันหันทันทีหลังจดแม�
     opened = [];
     await services.save.close();
     services = createDurableServices(file);
-    setServices(services);
+    setServices(legacyQuests(services));
   }
 });
 
@@ -480,7 +484,7 @@ test("ปิดจริงแบบ Ctrl+C (gracefullyShutdown แล้ว onS
 
   // เปิดไฟล์ใหม่เหมือนเปิดโปรเซสใหม่: ทุกงานที่ค้างตอนกดปิดอยู่ครบ
   services = createDurableServices(file);
-  setServices(services);
+  setServices(legacyQuests(services));
   const hunterNow = await services.save.loadOrCreatePlayer("restart-key-shutdown-1", "Restart");
   const expected = applyExpGain(1, 0, SLIME_LEAF.exp);
   assert.deepEqual({ id: hunterNow.playerId, level: hunterNow.level, exp: hunterNow.exp }, { id: hunterId, level: expected.level, exp: expected.exp });

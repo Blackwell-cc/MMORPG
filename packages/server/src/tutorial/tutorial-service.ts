@@ -1,8 +1,5 @@
 // (G10.2 แชมป์ 16 ธ.ค. 2026) บริการบทสอนตาม coord/quest-flow-v110.md · ตรรกะงานปัจจุบันอยู่ใน shared/data/tutorial.ts (tutorialObjective)
-// ห้องส่ง "ข้อเท็จจริง" ที่ยืนยันแล้ว (ยืนยันกับกิลด์ สวม ซื้อ ล่า เก็บ ขาย) เข้ามา บริการบันทึกยอดแล้วคำนวณงานปัจจุบันใหม่จากยอดล่าสุด
-// - หลักชัย สมัคร → สวม → ส่ง: commitQuestStep (เลื่อนแถวภารกิจหลักพร้อมของเริ่มต้นในรายการเดียว ส่งซ้ำ/สองหน้าต่างได้ครั้งเดียว)
-// - ยอดซื้อ ล่า เก็บ ขาย: advanceQuest บนตัวนับย่อย กันนับซ้ำด้วยรหัสเหตุการณ์ ไม่เกินเป้า (หยุดเขียนเมื่อครบ)
-// - นับตั้งแต่สมัครแล้วจนส่งเควส · ลำดับที่ทำไม่สำคัญ งานปัจจุบันคำนวณจากยอดเสมอ (เก็บเยลลี่ระหว่างล่า ซื้อยาหลังล่า ได้ทั้งหมด)
+// นับล่า เก็บ ขายหลังรับเควส ใช้รหัสเหตุการณ์กันซ้ำ และให้รางวัลในธุรกรรมส่งเควสเท่านั้น
 import type { ItemStack, TutorialEvent, TutorialPassed, WorldStore } from "@upclass/shared";
 import { TOWN_01 } from "@upclass/shared/data/town-01.ts";
 import {
@@ -11,11 +8,8 @@ import {
   TUTORIAL_LOOT_ITEM,
   TUTORIAL_MILESTONES,
   TUTORIAL_QUEST_ID,
-  TUTORIAL_REWARD,
   TUTORIAL_STEPS,
   TUTORIAL_TARGETS,
-  isStarterGear,
-  isTutorialPotion,
   tutorialCounterId,
   tutorialObjective,
   tutorialStepIndex,
@@ -35,7 +29,7 @@ export type TutorialApply =
   | { kind: "counted"; view: TutorialEvent }
   /** ผ่านงาน (อาจหลายงานติดกัน) · passed = ยอดของงานที่ผ่าน · granted = ได้ของเริ่มต้น (กระเป๋าเปลี่ยน) · completedNow = ส่งเควสจบ */
   | { kind: "advanced"; view: TutorialEvent; passed: TutorialPassed[]; granted: boolean; completedNow: boolean }
-  /** ให้ของเริ่มต้นไม่ได้เพราะกระเป๋าเต็ม ไม่สมัคร */
+  /** กระเป๋าเต็มตอนส่งเควส จัดของแล้วส่งอีกครั้งได้ */
   | { kind: "bag-full" };
 
 export interface TutorialService {
@@ -49,7 +43,7 @@ export interface TutorialService {
 
 const TOTAL = TUTORIAL_STEPS.length;
 /** งานที่ติ๊ก ✓ เมื่อผ่าน (ออกประตู/กลับเมืองเป็นงานตามตำแหน่ง ไม่ส่งใน passed) */
-const PASSABLE = new Set<TutorialStepId>(["join-guild", "equip-sword", "buy-potion", "hunt-slime", "collect-loot", "sell-loot", "report-guild"]);
+const PASSABLE = new Set<TutorialStepId>(["join-guild", "hunt-slime", "collect-loot", "sell-loot", "report-guild"]);
 
 interface Snapshot {
   milestone: number;
@@ -67,7 +61,6 @@ export function createTutorialService(
     const value = (questId: string) => quests.find((q) => q.questId === questId)?.progress ?? 0;
     const milestone = Math.min(TUTORIAL_MILESTONES, value(TUTORIAL_QUEST_ID));
     const counters = {
-      bought: value(tutorialCounterId("bought")),
       defeats: value(tutorialCounterId("defeats")),
       picked: value(tutorialCounterId("picked")),
       sold: value(tutorialCounterId("sold")),
@@ -83,9 +76,7 @@ export function createTutorialService(
       counters,
       state: {
         accepted: milestone >= 1,
-        equippedOnce: milestone >= 2,
         reported: milestone >= TUTORIAL_MILESTONES,
-        bought: counters.bought,
         defeats: counters.defeats,
         available,
         sold: counters.sold,
@@ -142,8 +133,7 @@ export function createTutorialService(
     for (let i = from; i < to; i++) {
       const step = TUTORIAL_STEPS[i]!;
       if (!PASSABLE.has(step)) continue;
-      if (step === "buy-potion") passed.push({ step, progress: Math.min(s.bought, TUTORIAL_GOALS.buy), goal: TUTORIAL_GOALS.buy });
-      else if (step === "hunt-slime") passed.push({ step, progress: Math.min(s.defeats, TUTORIAL_GOALS.defeat), goal: TUTORIAL_GOALS.defeat });
+      if (step === "hunt-slime") passed.push({ step, progress: Math.min(s.defeats, TUTORIAL_GOALS.defeat), goal: TUTORIAL_GOALS.defeat });
       else if (step === "collect-loot") {
         if (remaining > 0) passed.push({ step, progress: Math.min(s.available, remaining), goal: remaining });
       } else if (step === "sell-loot") passed.push({ step, progress: Math.min(s.sold, TUTORIAL_GOALS.sell), goal: TUTORIAL_GOALS.sell });
@@ -160,19 +150,18 @@ export function createTutorialService(
       case "confirm": {
         if (fact.step === "join-guild") {
           if (milestone !== 0) return false;
-          const r = await commit(playerId, 0, "step:join-guild", TUTORIAL_REWARD);
+          const r = await commit(playerId, 0, "step:join-guild");
           return r === "bag-full" ? "bag-full" : r === "advanced";
         }
-        if (milestone !== 2 || tutorialObjective(state)?.step !== "report-guild") return false;
+        if (!state.accepted || tutorialObjective(state)?.step !== "report-guild") return false;
+        // Keep completion at 3 for existing saves and the main story. Old saves may already be at 2.
+        if (milestone === 1) await commit(playerId, 1, "step:hunt-ready");
         const r=await commit(playerId,2,"step:report-guild",TUTORIAL_COMPLETION_REWARD);
         return r==="bag-full"?"bag-full":r==="advanced";
       }
       case "equip":
-        if (milestone !== 1 || !isStarterGear(fact.itemTypeId)) return false;
-        return (await commit(playerId, 1, "step:equip-sword")) === "advanced";
       case "buy":
-        if (!state.accepted || !isTutorialPotion(fact.itemTypeId)) return false;
-        return count(playerId, "bought", counters.bought, TUTORIAL_GOALS.buy, `buy:${fact.key}`, fact.qty);
+        return false;
       case "kill":
         if (!state.accepted || fact.typeId !== SLIME_LEAF.typeId) return false;
         return count(playerId, "defeats", counters.defeats, TUTORIAL_GOALS.defeat, `kill:${fact.key}`, 1);
@@ -203,7 +192,7 @@ export function createTutorialService(
       kind: "advanced",
       view: event,
       passed,
-      granted: (before.milestone === 0 && after.milestone >= 1) || (!before.state.reported && after.state.reported),
+      granted: !before.state.reported && after.state.reported,
       completedNow: !before.state.reported && after.state.reported,
     };
   }

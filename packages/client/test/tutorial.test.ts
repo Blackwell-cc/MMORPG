@@ -9,16 +9,16 @@ import type { TutorialEvent, TutorialStepId } from "../src/net/tutorial-protocol
 // รูปเดียวกับเซิร์ฟเวอร์ G10.2 ของทีม A (claude/tutorial-chain)
 const ev = (step: TutorialEvent["step"], progress = 0, goal = 1, justFinished = false): TutorialEvent => ({
   step,
-  stepIndex: step === "done" ? 9 : TUTORIAL_ORDER.indexOf(step),
-  totalSteps: 9,
+  stepIndex: step === "done" ? TUTORIAL_ORDER.length : TUTORIAL_ORDER.indexOf(step),
+  totalSteps: TUTORIAL_ORDER.length,
   progress,
   goal: step === "done" ? 0 : goal,
-  target: step === "done" ? null : step === "equip-sword" ? { kind: "bag", itemTypeId: "weapon.traveler-sword" } : { kind: "npc", mapId: "town-01", npcId: "guild-clerk" },
+  target: step === "done" ? null : { kind: "npc", mapId: "town-01", npcId: "guild-clerk" },
   ...(justFinished ? { justFinished: true as const } : {}),
 });
 
-test("ลำดับ 9 ขั้นตาม G10-c1: สมัครกิลด์ → สวมดาบ → ซื้อยา → ออกทุ่ง → ล่า → เก็บ → กลับเมือง → ขาย → ส่งเควส", () => {
-  assert.deepEqual(TUTORIAL_ORDER, ["join-guild", "equip-sword", "buy-potion", "go-field", "hunt-slime", "collect-loot", "return-town", "sell-loot", "report-guild"]);
+test("เควสแรกมี 7 ขั้น รับแล้วไปทุ่งใบอ่อนทันที", () => {
+  assert.deepEqual(TUTORIAL_ORDER, ["join-guild", "go-field", "hunt-slime", "collect-loot", "return-town", "sell-loot", "report-guild"]);
   for (const s of TUTORIAL_ORDER) {
     const t = TUTORIAL_TEXT[s];
     assert.ok(t.title && t.place && t.say && t.hint, s);
@@ -36,7 +36,7 @@ test("ตัวติดตามเดิม: บรรทัดเดียว
     goal: 1,
     completed: false,
   });
-  assert.equal(tutorialQuestLine(ev("buy-potion"))?.unit, "ขวด");
+  assert.equal(TUTORIAL_TEXT["join-guild"].title, "รับเควสจากมีนา");
   const h = tutorialQuestLine(ev("hunt-slime", 2, 3));
   assert.equal(`${h?.progress}/${h?.goal} ${h?.unit}`, "2/3 ตัว");
   // ค่าเกินช่วงไม่ทำตัวเลขล้น
@@ -72,12 +72,12 @@ test("การ์ดคำแนะนำเปิดเมื่อขั้�
   assert.equal(f.update(ev("collect-loot", 0, 1)).prompt, "collect-loot");
 });
 
-test("สวมดาบระหว่างเปิดกระเป๋า: การ์ดขั้นซื้อยารอจนปิดกระเป๋า (V109b)", () => {
+test("การ์ดเป้าหมายรอให้ปิดกระเป๋าก่อน", () => {
   const f = new TutorialFlow();
-  f.update(ev("equip-sword"));
+  f.update(ev("join-guild"));
   f.setBagOpen(true);
-  assert.equal(f.update(ev("buy-potion")).prompt, undefined);
-  assert.equal(f.setBagOpen(false).prompt, "buy-potion");
+  assert.equal(f.update(ev("go-field")).prompt, undefined);
+  assert.equal(f.setBagOpen(false).prompt, "go-field");
   assert.equal(f.setBagOpen(true).prompt, undefined);
   assert.equal(f.setBagOpen(false).prompt, undefined); // ไม่ค้างแสดงซ้ำ
 });
@@ -114,11 +114,11 @@ test("ธงรอกระเป๋าปิดก่อน (G10.2: แสด�
   assert.equal(f.setBagOpen(false).flag, false);
 });
 
-test("ยืนยันได้เฉพาะขั้นสมัครสมาชิกและส่งเควส", () => {
+test("ยืนยันได้เฉพาะขั้นรับเควสและส่งเควส", () => {
   const f = new TutorialFlow();
   const steps: Array<[TutorialStepId, string | undefined]> = [
     ["join-guild", "join-guild"],
-    ["equip-sword", undefined],
+    ["go-field", undefined],
     ["sell-loot", undefined],
     ["report-guild", "report-guild"],
   ];
@@ -136,8 +136,8 @@ test("ตรากิลด์ของธง A มีในเกมแล้�
 test("สถานะเหนือหัว: ! ที่ NPC เป้าหมาย · ? ตอนส่งเควส · ไม่มีเมื่อเป้าหมายไม่ใช่ NPC หรือจบแล้ว", () => {
   assert.deepEqual(questMark(ev("join-guild")), { npcId: "guild-clerk", kind: "accept" });
   assert.deepEqual(questMark(ev("report-guild")), { npcId: "guild-clerk", kind: "report" });
-  assert.deepEqual(questMark({ ...ev("buy-potion"), target: { kind: "npc", mapId: "town-01", npcId: "potion-seller" } }), { npcId: "potion-seller", kind: "accept" });
-  assert.equal(questMark(ev("equip-sword")), undefined);
+  assert.deepEqual(questMark({ ...ev("sell-loot"), target: { kind: "npc", mapId: "town-01", npcId: "town-buyer" } }), { npcId: "town-buyer", kind: "accept" });
+  assert.equal(questMark({ ...ev("go-field"), target: null }), undefined);
   assert.equal(questMark({ ...ev("hunt-slime", 0, 9), target: { kind: "monster", mapId: "meadow-01", typeId: "slime.leaf" } }), undefined);
   assert.equal(questMark(ev("done")), undefined);
   assert.equal(questMark(undefined), undefined);
@@ -165,25 +165,24 @@ test("ทีม ก passed: ใช้ตัวเลขเซิร์ฟเว�
   assert.equal(end.completed, undefined);
   assert.equal(end.flag, true);
   const g = new TutorialFlow();
-  g.update(ev("buy-potion"));
+  g.update(ev("join-guild"));
   assert.equal(g.update({ ...ev("go-field"), passed: [] }).completed, undefined);
   // รูปผิดตัดทิ้ง
   const h = new TutorialFlow();
-  h.update(ev("buy-potion"));
-  const bad = h.update({ ...ev("go-field"), passed: [{ step: "nope" as TutorialStepId, progress: 1, goal: 1 }, { step: "buy-potion", progress: Number.NaN, goal: 1 }] });
+  h.update(ev("join-guild"));
+  const bad = h.update({ ...ev("go-field"), passed: [{ step: "nope" as TutorialStepId, progress: 1, goal: 1 }, { step: "join-guild", progress: Number.NaN, goal: 1 }] });
   assert.equal(bad.completed, undefined);
 });
 
 test("ขั้นย้อนได้ (ออกทุ่งระหว่างขั้นในเมือง = return-town): ไม่มี passed = ไม่ขึ้น ✓ เอง · คำแนะนำขึ้นตามขั้นใหม่", () => {
   const f = new TutorialFlow();
-  f.update(ev("buy-potion"));
+  f.update(ev("join-guild"));
   const out = f.update(ev("return-town"));
   assert.equal(out.completed, undefined);
   assert.equal(out.prompt, "return-town");
-  const back = f.update(ev("buy-potion"));
+  const back = f.update(ev("join-guild"));
   assert.equal(back.completed, undefined);
-  assert.equal(back.prompt, "buy-potion");
-  // ทำหลายขั้นในครั้งเดียว (สวมดาบตอนซื้อยาไว้แล้ว)
-  const two = f.update({ ...ev("go-field"), passed: [{ step: "equip-sword", progress: 1, goal: 1 }, { step: "buy-potion", progress: 1, goal: 1 }] });
-  assert.deepEqual(two.completed?.map((p) => p.step), ["equip-sword", "buy-potion"]);
+  assert.equal(back.prompt, "join-guild");
+  const two = f.update({ ...ev("return-town"), passed: [{ step: "hunt-slime", progress: 3, goal: 3 }, { step: "collect-loot", progress: 1, goal: 1 }] });
+  assert.deepEqual(two.completed?.map((p) => p.step), ["hunt-slime", "collect-loot"]);
 });

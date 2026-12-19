@@ -8,8 +8,6 @@ const join={kind:"confirm",step:"join-guild"} as const;
 const report={kind:"confirm",step:"report-guild"} as const;
 async function start(s:any,key="one"){const p=(await s.save.loadOrCreatePlayer(key,"A")).playerId;await s.tutorial.apply(p,join,town);return p;}
 async function ready(s:any,p:string){
- await s.tutorial.apply(p,{kind:"equip",itemTypeId:ITEM.travelerSword},town);
- await s.tutorial.apply(p,{kind:"buy",itemTypeId:ITEM.hpPotionS,qty:1,key:"buy"},town);
  for(let i=1;i<=3;i++)await s.tutorial.apply(p,{kind:"kill",typeId:"slime.leaf",key:"kill"+i},field);
  await s.save.commitPickup({playerId:p,requestId:"jelly",dropId:"jelly",itemTypeId:ITEM.slimeJelly,qty:1},{maxBagStacks:40,maxStackQty:99,stackable:true});
  await s.tutorial.apply(p,{kind:"pickup",itemTypeId:ITEM.slimeJelly,qty:1,key:"jelly"},field);
@@ -21,12 +19,12 @@ test("approved rewards persist once under simultaneous turn-ins and restart",asy
  const results=await Promise.all([s.tutorial.apply(p,report,town),s.tutorial.apply(p,report,town)]);
  assert.equal(results.filter(x=>x.kind==="advanced").length,1);
  const state=await s.tutorial.progress(p);assert.deepEqual(state,{level:1,exp:30,jobLevel:1,jobExp:15});
- const bag=await s.save.getInventory(p);assert.equal(qty(bag,ITEM.coin),20);assert.equal(qty(bag,ITEM.hpPotionS),2);
+ const bag=await s.save.getInventory(p);assert.equal(qty(bag,ITEM.coin),8);assert.equal(qty(bag,ITEM.hpPotionS),2);
  await s.save.close();s=db.open();assert.equal((await s.tutorial.apply(p,report,town)).kind,"none");
  assert.deepEqual(await s.tutorial.progress(p),state);assert.deepEqual(await s.save.getInventory(p),bag);
 });
 test("full bag rolls back coins EXP and completion; free capacity then retry once",async t=>{
- const db=tempSaves(t);const s=db.open({loot:{maxBagStacks:2}}),p=await start(s);await ready(s,p);
+ const db=tempSaves(t);const s=db.open({loot:{maxBagStacks:1}}),p=await start(s);await ready(s,p);
  const before=await s.tutorial.progress(p),bag=await s.save.getInventory(p);
  assert.equal((await s.tutorial.apply(p,report,town)).kind,"bag-full");
  assert.deepEqual(await s.tutorial.progress(p),before);assert.deepEqual(await s.save.getInventory(p),bag);
@@ -60,7 +58,7 @@ for(const naturalAt of [0,1,3])test("guarantee with natural at "+naturalAt+" cre
  assert.equal(qty(await s.save.getInventory(p),ITEM.slimeJelly),drop.qty);
  assert.equal((await s.tutorial.killLoot(p,"kill4",0)).pending,undefined);
 });
-test("before signup and duplicate kills cannot advance first three",async t=>{
+test("before acceptance and duplicate kills cannot advance first three",async t=>{
  const s=memorySaves(t),p=(await s.save.loadOrCreatePlayer("p","A")).playerId;
  assert.equal((await s.tutorial.killLoot(p,"old",2)).pending,undefined);
  await s.tutorial.apply(p,join,town);
@@ -71,6 +69,7 @@ test("before signup and duplicate kills cannot advance first three",async t=>{
 });
 test("full bag pickup retains original entitlement across restart and rollback",async t=>{
  const db=tempSaves(t);let s=db.open({loot:{maxBagStacks:1}}),p=await start(s);
+ assert.equal((await s.save.commitPickup({playerId:p,requestId:"full-bag",dropId:"filler",itemTypeId:ITEM.hpPotionS,qty:1},{maxBagStacks:1,maxStackQty:99,stackable:true})).ok,true);
  for(let i=0;i<3;i++)await s.tutorial.killLoot(p,"k"+i,0);
  const d=(await s.tutorial.pendingLoot(p))!;
  s.loot.spawnDrops({monsterId:"x",x:0,y:0,topDamagePlayerId:p,now:0,drops:[{itemTypeId:ITEM.slimeJelly,qty:d.qty,persistentId:d.dropId,exclusive:true}]});

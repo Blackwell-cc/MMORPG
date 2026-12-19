@@ -1,20 +1,9 @@
 // (แชมป์ G10.19) บทสอนฝั่งหน้าจอ: คำแนะนำแต่ละขั้น บรรทัดในตัวติดตามภารกิจเดิม เครื่องหมายเหนือหัว NPC และธงจบ A
-// ลำดับตาม G10-c1 · วิธีรับและส่งเควสตาม G10-c6 (coord/quest-flow-v110.md) ใช้ส่วนเดิมของเกม ไม่ยกหน้าจอ V109
-// คำพูดจากตัวอย่าง V109b (previews/hud-v109/journey.mjs) ยังรอตรวจคำ
+import { TUTORIAL_STEPS } from "@upclass/shared/data/tutorial.ts";
 // ไม่ตัดสินอะไรเอง: ขั้น ความคืบหน้า และการจบมาจากเซิร์ฟเวอร์ (S2C.tutorial) เท่านั้น
 import type { TutorialEvent, TutorialStepId } from "../net/tutorial-protocol.ts";
 
-export const TUTORIAL_ORDER: readonly TutorialStepId[] = [
-  "join-guild",
-  "equip-sword",
-  "buy-potion",
-  "go-field",
-  "hunt-slime",
-  "collect-loot",
-  "return-town",
-  "sell-loot",
-  "report-guild",
-];
+export const TUTORIAL_ORDER: readonly TutorialStepId[] = TUTORIAL_STEPS;
 
 export interface TutorialStepText {
   title: string;
@@ -29,25 +18,11 @@ const CLERK_NAME = "เจ้าหน้าที่กิลด์";
 
 export const TUTORIAL_TEXT: Readonly<Record<TutorialStepId, TutorialStepText>> = {
   "join-guild": {
-    title: "สมัครสมาชิกกิลด์",
+    title: "รับเควสจากมีนา",
     place: "หน้ากิลด์นักผจญภัย",
     speaker: CLERK_NAME,
     say: "ยินดีต้อนรับสู่หมู่บ้านค่ะ",
-    hint: "กดนำทางแล้วมาคุยกับฉันที่หน้ากิลด์นะคะ",
-  },
-  "equip-sword": {
-    title: "สวมดาบนักเดินทาง",
-    place: "กระเป๋า",
-    speaker: CLERK_NAME,
-    say: "ได้รับดาบและเงินแล้วค่ะ",
-    hint: "เปิดกระเป๋าด้วยปุ่ม I เลือกดาบแล้วกดสวมใส่",
-  },
-  "buy-potion": {
-    title: "ซื้อยาฟื้นพลัง",
-    place: "ร้านน้ำยา · ตลาดกลาง",
-    speaker: CLERK_NAME,
-    say: "เตรียมยาไว้ก่อนออกล่านะคะ",
-    hint: "ไปหาแม่ค้าน้ำยา แล้วซื้อยาขวดเล็ก 1 ขวดค่ะ",
+    hint: "กดนำทางไปหามีนาที่หน้ากิลด์ แล้วเลือก “รับเควส”",
   },
   "go-field": {
     title: "ไปทุ่งใบอ่อน",
@@ -68,7 +43,7 @@ export const TUTORIAL_TEXT: Readonly<Record<TutorialStepId, TutorialStepText>> =
     place: "ทุ่งใบอ่อน",
     speaker: CLERK_NAME,
     say: "อย่าลืมเก็บของที่ดรอปนะคะ",
-    hint: "กด F เก็บเยลลี่ไปขายที่ตลาดค่ะ",
+    hint: "เก็บเยลลี่ที่สไลม์ทิ้งไว้ แล้วนำไปขายที่ตลาดค่ะ",
   },
   "return-town": {
     title: "กลับหมู่บ้าน",
@@ -81,21 +56,21 @@ export const TUTORIAL_TEXT: Readonly<Record<TutorialStepId, TutorialStepText>> =
     title: "ขายเยลลี่สไลม์",
     place: "ร้านรับซื้อ · ตลาดกลาง",
     speaker: CLERK_NAME,
-    say: "พ่อค้าคนนี้รับซื้อเยลลี่ค่ะ",
+    say: "โทบี้รับซื้อเยลลี่ที่ตลาดค่ะ",
     hint: "เลือกจำนวนที่ต้องการขาย แล้วตรวจยอดเงินก่อนยืนยัน",
   },
   "report-guild": {
-    title: "ส่งเควสที่กิลด์",
+    title: "ส่งเควสกับมีนา",
     place: "หน้ากิลด์นักผจญภัย",
     speaker: CLERK_NAME,
     say: "ขายของสำเร็จแล้วค่ะ",
-    hint: "กลับมารายงานผลการล่ากับฉันที่กิลด์นะคะ",
+    hint: "กลับมาส่งเควสกับฉันที่หน้ากิลด์เพื่อรับรางวัลค่ะ",
   },
 };
 
 /** ขั้นที่ต้องกดยืนยันกับเจ้าหน้าที่กิลด์ (ปิดบทสนทนาเฉย ๆ ไม่ได้อะไร) */
 export const CONFIRM_LABEL: Readonly<Partial<Record<TutorialStepId, string>>> = {
-  "join-guild": "สมัครสมาชิก",
+  "join-guild": "รับเควส",
   "report-guild": "ส่งเควส",
 };
 
@@ -135,9 +110,8 @@ export function isTutorialEvent(e: unknown): e is TutorialEvent {
 /** ชื่อภารกิจบทสอนในตัวติดตาม (ชื่อเดิมของ G10.1) */
 export const TUTORIAL_QUEST_TITLE = "ก้าวแรกของนักผจญภัย";
 
-/** หน่วยท้ายจำนวน (V110: "ซื้อยา 0/1 ขวด" "ล่า 4/9 ตัว") · ขั้นครั้งเดียวไม่มีหน่วย */
+/** หน่วยท้ายจำนวน */
 export const TUTORIAL_UNIT: Readonly<Partial<Record<TutorialStepId, string>>> = {
-  "buy-potion": "ขวด",
   "hunt-slime": "ตัว",
   "collect-loot": "ชิ้น",
   "sell-loot": "ชิ้น",
@@ -203,7 +177,7 @@ export interface TutorialUpdate {
 /**
  * สถานะหน้าจอบทสอน (ไม่มี DOM) · เซิร์ฟเวอร์ส่ง S2C.tutorial มาซ้ำได้ (เข้าใหม่ ต่อใหม่ ความคืบหน้าเปลี่ยน)
  * - การ์ดคำแนะนำเปิดเมื่อขั้นเปลี่ยน (รวมครั้งแรกที่เห็นขั้นในรอบนี้) ไม่เปิดซ้ำเมื่อแค่ความคืบหน้าเปลี่ยน
- * - ระหว่างเปิดกระเป๋า เก็บการ์ดไว้ก่อน ปิดกระเป๋าแล้วจึงเปิด (V109b: สวมดาบ → ปิดกระเป๋า → เป้าหมายใหม่)
+ * - ระหว่างเปิดกระเป๋า เก็บการ์ดไว้ก่อน ปิดกระเป๋าแล้วจึงเปิด (V109b: เก็บของ → ปิดกระเป๋า → เป้าหมายใหม่)
  * - ธงจบ A ขึ้นครั้งเดียว เฉพาะข้อความที่มี justFinished (เซิร์ฟเวอร์ส่งครั้งเดียวหลังรับการส่งเควสครั้งแรก)
  *   ไม่ขึ้นตอนสวมของ โหลดเซฟ หรือต่อใหม่ที่ได้ done เปล่า (G10-c6) · ถ้ากระเป๋าเปิดอยู่ รอปิดก่อน
  */

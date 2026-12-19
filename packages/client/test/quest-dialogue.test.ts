@@ -8,9 +8,10 @@ import { TUTORIAL_ORDER } from "../src/logic/tutorial.ts";
 test("G10.39 clerk invites before joining, collects the report only at the end", () => {
   const welcome = clerkDialogue("join-guild")!.join(" ");
   const report = clerkDialogue("report-guild")!.join(" ");
-  assert.match(welcome, /สมัคร/);
-  assert.doesNotMatch(welcome, /เรียบร้อย|ส่งรายงาน/);
-  assert.match(report, /ส่งรายงาน/);
+  assert.match(welcome, /สไลม์ใบไม้ 3 ตัว/);
+  assert.match(welcome, /โทบี้ 1 ชิ้น/);
+  assert.doesNotMatch(welcome, /สมัคร|ลงชื่อ|ดาบ|เงินซื้อยา/);
+  assert.match(report, /ส่งเควสเพื่อรับ 30 EXP, 15 Job EXP, 8 เหรียญ/);
   assert.doesNotMatch(report, /สมัคร/);
   for (const step of TUTORIAL_ORDER) {
     const script = clerkDialogue(step)!;

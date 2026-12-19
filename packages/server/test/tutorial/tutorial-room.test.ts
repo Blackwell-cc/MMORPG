@@ -1,6 +1,5 @@
-// (G10.2 แชมป์ 16 ธ.ค. 2026) บทสอนต่อกัน 9 ขั้นผ่านห้องจริง + SQLite จริง ครบเส้นทาง G10-c1 / V109b
-// เมือง: สมัคร (ระยะ ขั้น ส่งซ้ำ) → สวมดาบ → ซื้อยา · ทุ่ง: เข้าแมพ → ล่าสไลม์ 3 → เก็บเยลลี่ · เมือง: กลับถึง → ขาย → ส่งเควส (ธง A ครั้งเดียว)
-// ทุกขั้นส่ง S2C.tutorial พร้อมจุดหมาย · เข้าใหม่ได้ขั้นเดิม ไม่มี justFinished ซ้ำ · ภารกิจแรก first-steps คงเดิม
+// G10.2 ทดสอบเควสแรกในห้องจริงและ SQLite
+// รับเควสที่เมือง ออกล่าได้ทันที ไม่ขึ้นเควสคุยซ้ำ เก็บของ ขาย แล้วส่งรับรางวัล
 // ตัวเลข (เงิน 12 ยา 12 สไลม์ 3) ค่าทดลอง ยังไม่อนุมัติ
 import { test, after, before, afterEach } from "node:test";
 import assert from "node:assert/strict";
@@ -60,7 +59,6 @@ after(async () => {
 });
 
 const CLERK = NPC_BY_ID.get("guild-clerk")!;
-const POTIONS = NPC_BY_ID.get("potion-seller")!;
 const BUYER = NPC_BY_ID.get("town-buyer")!;
 
 interface Client {
@@ -162,12 +160,25 @@ async function killSlime(room: FieldRoom, c: Client, n: number) {
   await until(() => c.rewards.length === before + 1, `ฆ่าสไลม์ ${n}`);
 }
 
-test("G10.2 ครบ 9 ขั้น: สมัคร → สวมดาบ → ซื้อยา → ออกทุ่ง → ล่า 3 → เก็บเยลลี่ → กลับเมือง → ขาย → ส่งเควส · เซิร์ฟเวอร์ยืนยันทุกขั้นและบอกจุดหมาย", async () => {
+test("ซ่อนเควสคุยเก่าที่เคยจบแล้วโดยไม่ลบประวัติ", async () => {
+  const key = "tutorial-legacy-first-steps";
+  const { playerId } = await services.save.loadOrCreatePlayer(key, "Novice");
+  const questId = FIRST_STEPS_QUEST.id;
+  await services.world.advanceQuest({ playerId, questId, eventId: "legacy-talk", goal: FIRST_STEPS_QUEST.goal });
+  const { c } = await enterTown(key);
+  await until(() => c.quests.length > 0, "ได้รับรายการเควส");
+  assert.equal(tutorialOf(c)?.step, "join-guild");
+  assert.ok(!c.quests.at(-1)!.quests.some(q => q.questId === questId));
+  assert.ok((await services.save.getQuests(playerId)).some(q => q.questId === questId && q.completed));
+  await leave(c);
+});
+
+test("G10.2 รับเควส → ออกทุ่ง → ล่า 3 → เก็บเยลลี่ → กลับเมือง → ขาย → ส่งเควส", async () => {
   const KEY = "tutorial-journey";
-  // ---------- เมือง: สมัคร ----------
+  // ---------- เมือง: รับเควส ----------
   let { room: town, c } = await enterTown(KEY);
   let t = tutorialOf(c)!;
-  assert.deepEqual(t, { step: "join-guild", stepIndex: 0, totalSteps: 9, progress: 0, goal: 1, target: { kind: "npc", mapId: TOWN_MAP_ID, npcId: "guild-clerk", x: CLERK.x, y: CLERK.y } });
+  assert.deepEqual(t, { step: "join-guild", stepIndex: 0, totalSteps: 7, progress: 0, goal: 1, target: { kind: "npc", mapId: TOWN_MAP_ID, npcId: "guild-clerk", x: CLERK.x, y: CLERK.y } });
   assert.equal(qty(c, ITEM.coin), 0, "เริ่มมือเปล่า ไม่มีเงิน");
 
   teleport(town, c, { x: CLERK.x + 400, y: CLERK.y });
@@ -176,41 +187,23 @@ test("G10.2 ครบ 9 ขั้น: สมัคร → สวมดาบ →
   assert.deepEqual(await confirm(town, c, "report-guild", "report-early"), { requestId: "report-early", step: "report-guild", ok: false, reason: "wrong-step" });
   assert.deepEqual(await confirm(town, c, "dance" as any, "bad-step"), { requestId: "bad-step", reason: "bad-request" });
 
-  // ภารกิจแรกเดิม: คุยกับเจ้าหน้าที่ = first-steps ครบ (ไม่ทำให้บทสอนผ่านขั้นสมัคร)
   await send(town, c, C2S.interact, { requestId: "talk-clerk", targetId: "guild-clerk" });
-  await until(() => c.quests.at(-1)?.quests.find((q) => q.questId === FIRST_STEPS_QUEST.id)?.completed === true, "first-steps ครบตามเดิม");
-  assert.equal(tutorialOf(c)!.step, "join-guild", "คุยเฉย ๆ ยังไม่สมัคร");
+  await until(() => c.other.some((o) => o.type === S2C.interaction && o.msg.requestId === "talk-clerk"));
+  assert.ok(!c.quests.at(-1)?.quests.some((q) => q.questId === FIRST_STEPS_QUEST.id));
+  assert.ok(!(await services.save.getQuests(c.playerId)).some(q => q.questId === FIRST_STEPS_QUEST.id));
+  assert.equal(tutorialOf(c)!.step, "join-guild", "คุยเฉย ๆ ยังไม่รับเควส");
 
   const join = await confirm(town, c, "join-guild", "join-1");
   assert.ok("ok" in join && join.ok && join.reason === undefined);
-  assert.deepEqual(
-    [join.inventory?.stacks.filter((s) => s.itemTypeId === ITEM.travelerSword).length, join.inventory?.stacks.find((s) => s.itemTypeId === ITEM.coin)?.qty],
-    [1, 12],
-    "คำตอบสมัครมีกระเป๋าใหม่ (ดาบ เงิน 12)",
-  );
-  t = await waitStep(c, "equip-sword", "หลังสมัคร");
-  assert.deepEqual(t.target, { kind: "bag", itemTypeId: ITEM.travelerSword });
-  assert.deepEqual([qty(c, ITEM.travelerSword), qty(c, ITEM.coin)], [1, 12], "S2C.inventory ตามมา");
+  assert.equal(join.inventory, undefined);
+  t = await waitStep(c, "go-field", "หลังรับเควส");
   for (const id of ["join-1", "join-2"]) {
     const again = await confirm(town, c, "join-guild", id);
-    assert.deepEqual(again, { requestId: id, step: "join-guild", ok: true }, `สมัครซ้ำ ${id} = ok ไม่มีของ`);
+    assert.deepEqual(again, { requestId: id, step: "join-guild", ok: true }, `รับเควสซ้ำ ${id} = ok ไม่มีของ`);
   }
-  assert.deepEqual([qty(c, ITEM.travelerSword), qty(c, ITEM.coin)], [1, 12], "ไม่ได้ของซ้ำ");
-
-  // ---------- สวมดาบ ----------
-  const sword = bag(c).stacks.find((s) => s.itemTypeId === ITEM.travelerSword)!;
-  await send(town, c, C2S.equip, { requestId: "equip-sword", stackId: sword.stackId });
-  t = await waitStep(c, "buy-potion", "หลังสวมดาบ");
-  assert.deepEqual(t.target, { kind: "npc", mapId: TOWN_MAP_ID, npcId: "potion-seller", x: POTIONS.x, y: POTIONS.y });
-
-  // ---------- ซื้อยา ----------
-  teleport(town, c, { x: POTIONS.x + 40, y: POTIONS.y });
-  await send(town, c, C2S.buy, { requestId: "buy-potion", npcId: "potion-seller", itemTypeId: ITEM.hpPotionS, qty: 1 });
-  t = await waitStep(c, "go-field", "หลังซื้อยา");
-  assert.deepEqual(t.passed, [{ step: "buy-potion", progress: 1, goal: 1 }], "V109c: ซื้อยา 1/1");
+  assert.deepEqual([qty(c, ITEM.travelerSword), qty(c, ITEM.coin)], [0, 0], "ไม่ได้ของซ้ำ");
   assert.deepEqual(t.target, { kind: "gate", mapId: TOWN_MAP_ID, toMapId: FIRST_MAP.id, linkId: "meadow-gate", x: 6060, y: 550 });
-  await until(() => qty(c, ITEM.hpPotionS) === 1);
-  assert.equal(qty(c, ITEM.coin), 0, "หักเงิน 12 ครั้งเดียว");
+  assert.equal(qty(c, ITEM.hpPotionS), 0);
   await leave(c);
 
   // ---------- ทุ่ง: เข้าแมพ ล่า เก็บ ----------
@@ -255,7 +248,7 @@ test("G10.2 ครบ 9 ขั้น: สมัคร → สวมดาบ →
   const done = await confirm(town, c, "report-guild", "report-1");
   assert.ok("ok" in done && done.ok);
   assert.ok("inventory" in done && done.inventory);
-  assert.equal(done.inventory.stacks.filter(s=>s.itemTypeId===ITEM.hpPotionS).reduce((n,s)=>n+s.qty,0),3,"ยาเดิม1 + รางวัล2");
+  assert.equal(done.inventory.stacks.filter(s=>s.itemTypeId===ITEM.hpPotionS).reduce((n,s)=>n+s.qty,0),2);
   await until(()=>town.state.players.get(c.sdk.sessionId)?.level===2,"persisted quest EXP refresh");
   const progress=await services.tutorial.progress(c.playerId);
   assert.equal(town.state.players.get(c.sdk.sessionId)!.exp,progress.exp);
@@ -263,7 +256,7 @@ test("G10.2 ครบ 9 ขั้น: สมัคร → สวมดาบ →
   const finished = await waitStep(c, "done", "จบ");
   assert.deepEqual(
     finished,
-    { step: "done", stepIndex: 9, totalSteps: 9, progress: 0, goal: 0, target: null, passed: [{ step: "report-guild", progress: 1, goal: 1 }], justFinished: true },
+    { step: "done", stepIndex: 7, totalSteps: 7, progress: 0, goal: 0, target: null, passed: [{ step: "report-guild", progress: 1, goal: 1 }], justFinished: true },
     "ข้อความหลังส่งเควสมี justFinished (ธง A) และยอดขั้นส่งเควส",
   );
   const again = await confirm(town, c, "report-guild", "report-2");
@@ -273,9 +266,9 @@ test("G10.2 ครบ 9 ขั้น: สมัคร → สวมดาบ →
 
   // ---------- เข้าใหม่หลังจบ: จบอยู่ ไม่มี justFinished ----------
   ({ room: town, c } = await enterTown(KEY));
-  assert.deepEqual(tutorialOf(c), { step: "done", stepIndex: 9, totalSteps: 9, progress: 0, goal: 0, target: null }, "เข้าใหม่ไม่แสดงธงซ้ำ");
+  assert.deepEqual(tutorialOf(c), { step: "done", stepIndex: 7, totalSteps: 7, progress: 0, goal: 0, target: null }, "เข้าใหม่ไม่แสดงธงซ้ำ");
   const swords = qty(c, ITEM.travelerSword) + (bag(c).equipped?.filter((e) => e.itemTypeId === ITEM.travelerSword).length ?? 0);
-  assert.equal(swords, 1, "ดาบชิ้นเดียว (สวมอยู่)");
+  assert.equal(swords, 0);
   await leave(c);
 });
 
@@ -284,7 +277,7 @@ test("G10.2 ต่อใหม่ระหว่างขั้น: ได้ข
   const { room, c } = await enterTown(KEY);
   teleport(room, c, { x: CLERK.x + 60, y: CLERK.y });
   await confirm(room, c, "join-guild", "rc-join");
-  await waitStep(c, "equip-sword", "สมัครแล้ว");
+  await waitStep(c, "go-field", "รับเควสแล้ว");
 
   const token = c.sdk.reconnectionToken;
   (c.sdk as any).reconnection.enabled = false;
@@ -293,12 +286,12 @@ test("G10.2 ต่อใหม่ระหว่างขั้น: ได้ข
   const sdk = (await colyseus.sdk.reconnect(token)) as SdkRoom;
   const back = watch(sdk, c.playerId);
   await until(() => back.tutorials.length > 0, "ได้บทสอนหลังต่อใหม่");
-  assert.deepEqual([tutorialOf(back)!.step, tutorialOf(back)!.justFinished], ["equip-sword", undefined]);
+  assert.deepEqual([tutorialOf(back)!.step, tutorialOf(back)!.justFinished], ["go-field", undefined]);
   // ส่งคำขอเดิมซ้ำหลังต่อใหม่ (เครื่องผู้เล่นไม่รู้ว่าสำเร็จ) ยืนไกลแล้วก็ตาม
   teleport(room, back, { x: CLERK.x + 900, y: CLERK.y });
   assert.deepEqual(await confirm(room, back, "join-guild", "rc-join"), { requestId: "rc-join", step: "join-guild", ok: true });
   const bagNow = await services.save.getInventory(c.playerId);
-  assert.equal(bagNow.filter((s) => s.itemTypeId === ITEM.travelerSword).length, 1, "ดาบชิ้นเดียว");
+  assert.equal(bagNow.filter((s) => s.itemTypeId === ITEM.travelerSword).length, 0);
   await leave(back);
 });
 
@@ -313,7 +306,7 @@ test("G10.2 หัวหน้าตัดสิน: เกมจริงให
   await services.save.loadOrCreatePlayer("tutorial-newbie", "Newbie");
   await assert.rejects(colyseus.sdk.joinById(field.roomId, { playerKey: "tutorial-newbie", name: "Newbie" }), /wrong-map.*town-01/);
 
-  // เข้าเมือง: ยืนหน้ากิลด์ ขั้นแรกคือสมัคร
+  // เข้าเมือง: ยืนหน้ากิลด์ ขั้นแรกคือรับเควส
   configureTownRoom({ manualClock: { t: 3_000_000 }, random: () => 0.5, playerSpawnJitter: 0 });
   const town = (await colyseus.createRoom(ROOM_TOWN, {})) as unknown as TownRoom;
   const { playerId } = await services.save.loadOrCreatePlayer("tutorial-newbie", "Newbie");
@@ -349,28 +342,15 @@ async function reconnect(room: TownRoom | FieldRoom, c: Client): Promise<Client>
 const counter = async (playerId: string, name: "bought" | "defeats" | "picked" | "sold") =>
   (await services.save.getQuests(playerId)).find((q) => q.questId === `guild-journey.${name}`)?.progress ?? 0;
 
-test("V110 ตรวจรับในห้องจริง: ต่อใหม่ก่อน/หลังซื้อ ล่า เก็บ ขาย ส่ง · ส่ง requestId เดิมซ้ำหลังต่อใหม่ไม่เพิ่มยอด ไม่มี ✓ ซ้ำ · ธง A ครั้งเดียว", async () => {
+test("ต่อใหม่หลังรับเควส ล่า เก็บ ขาย และส่งเควส", async () => {
   const KEY = "tutorial-v110-reconnect";
   let { room: town, c } = await enterTown(KEY);
   teleport(town, c, { x: CLERK.x + 60, y: CLERK.y });
   await confirm(town, c, "join-guild", "v-join");
-  const sword = bag(c).stacks.find((s) => s.itemTypeId === ITEM.travelerSword)!;
-  await send(town, c, C2S.equip, { requestId: "v-equip", stackId: sword.stackId });
-  await waitStep(c, "buy-potion", "สวมแล้ว");
+  await waitStep(c, "go-field", "หลังรับเควส");
   c = await reconnect(town, c);
-  assert.deepEqual([tutorialOf(c)!.step, tutorialOf(c)!.progress, tutorialOf(c)!.goal], ["buy-potion", 0, 1], "ก่อนซื้อ: ต่อใหม่ได้งานเดิม");
-
-  teleport(town, c, { x: POTIONS.x + 40, y: POTIONS.y });
-  const buyMsg = { requestId: "v-buy", npcId: "potion-seller", itemTypeId: ITEM.hpPotionS, qty: 1 };
-  await send(town, c, C2S.buy, buyMsg);
-  await waitStep(c, "go-field", "ซื้อแล้ว");
-  c = await reconnect(town, c);
-  assert.equal(tutorialOf(c)!.step, "go-field", "หลังซื้อ: ต่อใหม่ได้งานเดิม");
-  const seen = c.tutorials.length;
-  await send(town, c, C2S.buy, buyMsg);
-  await until(() => c.other.some((o) => o.type === S2C.buyResult && o.msg.requestId === "v-buy"), "ได้ผลซื้อเดิม");
-  assert.equal(await counter(c.playerId, "bought"), 1, "ส่งซื้อเดิมซ้ำไม่เพิ่มยอด");
-  assert.equal(c.tutorials.length, seen, "ไม่มีข้อความบทสอนซ้ำ");
+  assert.equal(tutorialOf(c)!.step, "go-field");
+  assert.equal(await counter(c.playerId, "bought"), 0);
   await leave(c);
 
   const field = await enterField(KEY);
@@ -416,7 +396,7 @@ test("V110 ตรวจรับในห้องจริง: ต่อให�
   const finished = await waitStep(c, "done", "ส่งแล้ว");
   assert.equal(finished.justFinished, true);
   c = await reconnect(town, c);
-  assert.deepEqual(tutorialOf(c), { step: "done", stepIndex: 9, totalSteps: 9, progress: 0, goal: 0, target: null }, "หลังส่ง: ต่อใหม่ไม่มีธงซ้ำ");
+  assert.deepEqual(tutorialOf(c), { step: "done", stepIndex: 7, totalSteps: 7, progress: 0, goal: 0, target: null }, "หลังส่ง: ต่อใหม่ไม่มีธงซ้ำ");
   assert.deepEqual(await confirm(town, c, "report-guild", "v-report"), { requestId: "v-report", step: "report-guild", ok: true });
   assert.equal(c.tutorials.filter((e) => e.justFinished).length, 0, "ส่งซ้ำหลังต่อใหม่ไม่มีธง");
   await leave(c);

@@ -79,7 +79,7 @@ export const NPCS: readonly NpcDef[] = [
     mapId: TOWN_MAP_ID,
     ...spot(TOWN_01_SPOTS.clerk),
     role: "talk",
-    lines: ["ยินดีต้อนรับสู่กิลด์นักผจญภัย", "ลงชื่อเรียบร้อยแล้ว ไปดูงานที่กระดานภารกิจได้เลย"],
+    lines: ["ยินดีต้อนรับสู่กิลด์นักผจญภัย", "มีเควสใหม่เมื่อไหร่ แวะมาคุยกันได้เลยค่ะ"],
   },
   {
     id: "quest-board",

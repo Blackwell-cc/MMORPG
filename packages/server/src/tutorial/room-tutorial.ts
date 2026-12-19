@@ -1,6 +1,6 @@
 // (G10.2 แชมป์ 16 ธ.ค. 2026) ตัวช่วยบทสอนที่ห้องเรียก · ห้องเรียกหลังทำรายการสำเร็จเท่านั้น (ไม่เคยทำให้รายการเดิมล้ม)
 // - tutorialFact: ส่งข้อเท็จจริงที่ยืนยันแล้ว (สวม ซื้อ ย้ายแมพ ล่า เก็บ ขาย) ขั้นหรือตัวนับเปลี่ยน = ส่ง S2C.tutorial ให้ผู้เล่นคนนั้น
-// - handleTutorialConfirm: C2S.tutorialConfirm (สมัคร/ส่งเควสที่เจ้าหน้าที่กิลด์) ตรวจขั้น ระยะ แล้วตอบ S2C.tutorialResult
+// - handleTutorialConfirm: C2S.tutorialConfirm (รับ/ส่งเควสที่เจ้าหน้าที่กิลด์) ตรวจขั้น ระยะ แล้วตอบ S2C.tutorialResult
 import {
   S2C,
   type InventorySnapshot,
@@ -78,7 +78,7 @@ export async function handleTutorialConfirm(
   const services = getServices();
   const tutorial = services.tutorial;
   if (!tutorial) return answer(false, "unavailable");
-  // ผ่านไปแล้ว: สมัครแล้ว (ในเมือง งานไม่ใช่สมัคร) · ส่งแล้ว (จบ) · คุยหรือปิดหน้าต่างไม่เคยสมัครหรือส่งแทน ต้องยืนยันด้วยข้อความนี้
+  // ยืนยันซ้ำได้โดยไม่แจกของซ้ำ การเปิดหรือปิดหน้าต่างไม่รับหรือส่งเควสแทนผู้เล่น
   const passed = (v: TutorialEvent) => (msg.step === "join-guild" ? v.step !== "join-guild" : v.step === "done");
   try {
     const before = await tutorial.view(ctx.playerId, ctx.mapId);

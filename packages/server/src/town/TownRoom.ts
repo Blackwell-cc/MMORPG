@@ -48,7 +48,7 @@ import { sellOffersAt, shopStockOf } from "@upclass/shared/data/shop.ts";
 import { NPC_BY_ID, TALK_RANGE } from "@upclass/shared/data/npcs.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { expToNextLevel } from "@upclass/shared/data/progression.ts";
-import { questsForTalk, talkEventId } from "@upclass/shared/data/quests.ts";
+import { FIRST_STEPS_QUEST, questsForTalk, talkEventId } from "@upclass/shared/data/quests.ts";
 import type { TutorialFact } from "@upclass/shared/data/tutorial.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { moveBody, nearestFree } from "@upclass/shared/rules/collision.ts";
@@ -531,6 +531,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
       try {
         let changed = false;
         for (const quest of questsForTalk(npc.id)) {
+          // Opening the tutorial dialogue is not a quest completion.
+          if (getServices().tutorial && quest.id === FIRST_STEPS_QUEST.id) continue;
           const r = await worldStore().advanceQuest({
             playerId: rt.playerId,
             questId: quest.id,

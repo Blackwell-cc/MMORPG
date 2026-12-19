@@ -83,8 +83,6 @@ const FAKE_TUTORIAL = new URLSearchParams(globalThis.location?.search ?? "").get
 const FAKE_TUTORIAL_GOAL: Partial<Record<TutorialStepId, number>> = { "hunt-slime": 3 };
 const FAKE_TUTORIAL_TARGET: Partial<Record<TutorialStepId, TutorialTarget>> = {
   "join-guild": { kind: "npc", mapId: "town-01", npcId: "guild-clerk" },
-  "equip-sword": { kind: "bag", itemTypeId: "weapon.traveler-sword" },
-  "buy-potion": { kind: "npc", mapId: "town-01", npcId: "potion-seller" },
   "hunt-slime": { kind: "monster", mapId: "meadow-01", typeId: "slime.leaf" },
   "sell-loot": { kind: "npc", mapId: "town-01", npcId: "town-buyer" },
   "report-guild": { kind: "npc", mapId: "town-01", npcId: "guild-clerk" },
@@ -1142,7 +1140,7 @@ export class FakeLink implements GameLink {
           r = { requestId: msg.requestId, step: msg.step, ok: true };
           this.tutorialGrants += 1;
           finished = msg.step === "report-guild";
-          this.tutorialState = fakeTutorialEvent(finished ? "done" : "equip-sword");
+          this.tutorialState = fakeTutorialEvent(finished ? "done" : "go-field");
         } else r = { requestId: msg.requestId, step: msg.step, ok: false, reason: "wrong-step" };
         this.tutorialAnswers.set(msg.requestId, r);
         this.emitter.emit("tutorialResult", { ...r });

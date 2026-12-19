@@ -4,8 +4,6 @@
 
 export type TutorialStepId =
   | "join-guild"
-  | "equip-sword"
-  | "buy-potion"
   | "go-field"
   | "hunt-slime"
   | "collect-loot"
@@ -51,7 +49,7 @@ export interface TutorialResult {
   step?: string;
   ok: boolean;
   reason?: TutorialConfirmFailReason;
-  /** มีเฉพาะคำตอบที่ให้ของจริง (สมัครกิลด์) · S2C.inventory ตามมาอีกครั้ง หน้าจอจึงไม่ใช้ค่านี้ */
+  /** มีเฉพาะคำตอบที่ให้ของจริง (ส่งเควส) · S2C.inventory ตามมาอีกครั้ง หน้าจอจึงไม่ใช้ค่านี้ */
   inventory?: unknown;
 }
 

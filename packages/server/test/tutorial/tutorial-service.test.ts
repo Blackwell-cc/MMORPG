@@ -1,6 +1,4 @@
-// (G10.2 แชมป์ 16 ธ.ค. 2026) บริการบทสอนตาม coord/quest-flow-v110.md บน SQLite จริง (ไม่ผ่านห้อง)
-// งานปัจจุบันคำนวณจากยอดที่ยืนยันแล้ว · คุยไม่ใช่สมัคร · ของเริ่มต้นครั้งเดียว · ยอดซื้อสะสมแม้ดื่ม · เก็บของระหว่างล่าได้ · ยอดขายไม่ย้อน
-// · ส่งเควสครั้งแรกเท่านั้นที่จบ · ปิดเปิดเซิร์ฟเวอร์ก่อน/หลังทุกหลักชัยยอดไม่ซ้ำ · ตัวเลขทั้งหมด ค่าทดลอง ยังไม่อนุมัติ
+// เควสแรก · รับแล้วออกล่าได้ทันที ให้รางวัลตอนส่งเท่านั้น
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FIRST_MAP } from "@upclass/shared";
@@ -9,7 +7,6 @@ import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import {
   TUTORIAL_GOALS,
   TUTORIAL_QUEST_ID,
-  TUTORIAL_REWARD,
   TUTORIAL_STEPS,
   tutorialCounterId,
   tutorialObjective,
@@ -50,70 +47,69 @@ const stepAt = async (s: DurableServices, playerId: string, mapId: string) => {
   return [v.step, v.progress, v.goal] as const;
 };
 
-test("ตรรกะงานปัจจุบันเหมือน coord/quest-flow-v110/objective.mjs: ลำดับหลักชัย · งานเมืองตอนอยู่ทุ่ง = กลับเมือง · ขายบางส่วน/ดื่มยาไม่ย้อน", () => {
-  const goals = { buy: 1, defeat: 9, sell: 1 };
-  const start: TutorialState = { where: "town", accepted: false, equippedOnce: false, bought: 0, defeats: 0, available: 0, sold: 0, reported: false };
+test("ขั้นเควสตามตำแหน่ง ยอดล่าและของที่เก็บได้", () => {
+  const goals = { defeat: 9, sell: 1 };
+  const start: TutorialState = { where: "town", accepted: false, defeats: 0, available: 0, sold: 0, reported: false };
   let s = start;
   for (const [patch, expected] of [
-    [{}, "join-guild"], [{ accepted: true }, "equip-sword"], [{ equippedOnce: true }, "buy-potion"],
-    [{ bought: 1 }, "go-field"], [{ where: "field" }, "hunt-slime"], [{ defeats: 9 }, "collect-loot"],
+    [{}, "join-guild"], [{ accepted: true }, "go-field"],
+    [{ where: "field" }, "hunt-slime"], [{ defeats: 9 }, "collect-loot"],
     [{ available: 2 }, "return-town"], [{ where: "town" }, "sell-loot"], [{ sold: 1, available: 1 }, "report-guild"],
     [{ reported: true }, undefined],
   ] as const) {
     s = { ...s, ...patch };
     assert.equal(tutorialObjective(s, goals)?.step, expected);
   }
-  const ready: TutorialState = { ...start, accepted: true, equippedOnce: true, bought: 1 };
+  const ready: TutorialState = { ...start, accepted: true };
   assert.deepEqual(tutorialObjective({ ...ready, where: "field", defeats: 4, available: 1 }, goals), { step: "hunt-slime", progress: 4, goal: 9 });
   assert.equal(tutorialObjective({ ...ready, defeats: 4, available: 1 }, goals)?.step, "go-field");
-  assert.equal(tutorialObjective({ ...start, where: "field" }, goals)?.step, "return-town", "ยังไม่สมัครแต่อยู่ทุ่ง = กลับเมือง");
+  assert.equal(tutorialObjective({ ...start, where: "field" }, goals)?.step, "return-town", "ยังไม่รับเควสแต่อยู่ทุ่ง = กลับเมือง");
   assert.deepEqual(tutorialObjective({ ...ready, defeats: 12, sold: 1, available: 2 }, { ...goals, sell: 3 }), { step: "sell-loot", progress: 1, goal: 3 });
   assert.equal(tutorialObjective({ ...ready, defeats: 12, sold: 1, available: 0 }, goals)?.step, "report-guild", "ขายแล้วไม่ย้อนเป็นขาดของ");
-  assert.deepEqual(TUTORIAL_STEPS, ["join-guild", "equip-sword", "buy-potion", "go-field", "hunt-slime", "collect-loot", "return-town", "sell-loot", "report-guild"]);
-  assert.deepEqual(TUTORIAL_GOALS, { buy: 1, defeat: 3, sell: 1 }, "ค่าทดลองอยู่ตารางเดียว");
+  assert.deepEqual(TUTORIAL_STEPS, ["join-guild", "go-field", "hunt-slime", "collect-loot", "return-town", "sell-loot", "report-guild"]);
+  assert.deepEqual(TUTORIAL_GOALS, { defeat: 3, sell: 1 }, "ค่าทดลองอยู่ตารางเดียว");
 });
 
-test("ก่อนสมัครไม่มีอะไรนับ · สมัคร = ยืนยันเท่านั้น ได้ดาบ 1 เงิน 12 ครั้งเดียว · สวมของอื่นไม่นับ", async (t) => {
+test("รับเควสแล้วออกล่าได้เลย โดยไม่แจกเงินหรือดาบ", async (t) => {
   const s = memorySaves(t);
   const playerId = await player(s, "tut-accept");
   assert.deepEqual(await s.tutorial.view(playerId, TOWN), {
-    step: "join-guild", stepIndex: 0, totalSteps: 9, progress: 0, goal: 1,
+    step: "join-guild", stepIndex: 0, totalSteps: 7, progress: 0, goal: 1,
     target: { kind: "npc", mapId: TOWN, npcId: "guild-clerk", x: 4055, y: 1206 },
   });
   for (const f of [EQUIP, buy("early"), kill("early"), REPORT]) assert.deepEqual(await s.tutorial.apply(playerId, f, TOWN), { kind: "none" });
-  assert.deepEqual(await s.save.getQuests(playerId), [], "ไม่มีแถวบทสอนก่อนสมัคร");
+  assert.deepEqual(await s.save.getQuests(playerId), [], "ไม่มีแถวบทสอนก่อนรับเควส");
   const r = await s.tutorial.apply(playerId, JOIN, TOWN);
   assert.ok(r.kind === "advanced");
-  assert.deepEqual([r.granted, r.passed, r.view.step], [true, [{ step: "join-guild", progress: 1, goal: 1 }], "equip-sword"]);
-  assert.deepEqual(await s.tutorial.apply(playerId, JOIN, TOWN), { kind: "none" }, "สมัครซ้ำไม่ได้ของ");
+  assert.deepEqual([r.granted, r.passed, r.view.step], [false, [{ step: "join-guild", progress: 1, goal: 1 }], "go-field"]);
+  assert.deepEqual(await s.tutorial.apply(playerId, JOIN, TOWN), { kind: "none" }, "รับเควสซ้ำไม่ได้ของ");
   const bag = await s.save.getInventory(playerId);
-  assert.equal(qtyOf(bag, ITEM.travelerSword), 1);
-  assert.equal(qtyOf(bag, ITEM.coin), TUTORIAL_REWARD.coins);
-  assert.deepEqual(await s.tutorial.apply(playerId, { kind: "equip", itemTypeId: ITEM.travelerShield }, TOWN), { kind: "none" });
-  const equipped = await s.tutorial.apply(playerId, EQUIP, TOWN);
-  assert.ok(equipped.kind === "advanced");
-  assert.deepEqual([equipped.view.step, equipped.view.progress, equipped.view.goal], ["buy-potion", 0, 1]);
+  assert.equal(qtyOf(bag, ITEM.travelerSword), 0);
+  assert.equal(qtyOf(bag, ITEM.coin), 0);
+  for (const f of [EQUIP, buy("after"), REPORT]) assert.deepEqual(await s.tutorial.apply(playerId, f, TOWN), { kind: "none" });
+  assert.deepEqual(await stepAt(s, playerId, FIELD), ["hunt-slime", 0, 3]);
 });
 
-test("ยอดซื้อ: ยืนยันแล้วเท่านั้น ยาทุกชนิด requestId เดิมไม่นับซ้ำ · ยอดสะสมไม่ดูยาที่เหลือ · ซื้อก่อนสวมก็นับ", async (t) => {
+test("เซฟเก่าเคยสวมดาบแล้ว เล่นต่อได้โดยไม่ต้องซื้อยาและไม่เสียของเดิม", async (t) => {
   const s = memorySaves(t);
-  const playerId = await player(s, "tut-buy");
-  await s.tutorial.apply(playerId, JOIN, TOWN);
-  assert.deepEqual(await s.tutorial.apply(playerId, buy("b1"), TOWN), { kind: "none" }, "ซื้อก่อนสวม: นับแต่ยังแสดงงานสวม");
-  assert.deepEqual(await s.tutorial.apply(playerId, buy("b1"), TOWN), { kind: "none" });
-  const eq = await s.tutorial.apply(playerId, EQUIP, TOWN);
-  assert.ok(eq.kind === "advanced");
-  assert.deepEqual(eq.passed, [{ step: "equip-sword", progress: 1, goal: 1 }, { step: "buy-potion", progress: 1, goal: 1 }], "สวมแล้วข้ามงานซื้อที่ทำไว้แล้ว");
-  assert.equal(eq.view.step, "go-field");
-  const q = (await s.save.getQuests(playerId)).find((x) => x.questId === tutorialCounterId("bought"))!;
-  assert.equal(q.progress, 1, "ยอดซื้อสะสมในตารางภารกิจ (ไม่ดูยาที่เหลือในกระเป๋า)");
+  const p = await player(s, "legacy");
+  await s.tutorial.apply(p, JOIN, TOWN);
+  await s.save.advanceQuest({ playerId: p, questId: TUTORIAL_QUEST_ID, eventId: "step:equip-sword", goal: 3 });
+  await s.save.commitPickup({ playerId:p, requestId:"old", dropId:"legacy", itemTypeId:ITEM.travelerSword, qty:1 }, { maxBagStacks:40, maxStackQty:1, stackable:false });
+  assert.deepEqual(await stepAt(s, p, TOWN), ["go-field", 0, 1]);
+  assert.deepEqual(await s.tutorial.apply(p, REPORT, TOWN), { kind: "none" });
+  for (const k of ["1","2","3"]) await s.tutorial.apply(p, kill(k), FIELD);
+  await pickJelly(s, p, "legacy-jelly");
+  await sellJelly(s, p, "legacy-sale");
+  assert.equal((await s.tutorial.apply(p, REPORT, TOWN)).kind, "advanced");
+  assert.equal(qtyOf(await s.save.getInventory(p), ITEM.travelerSword), 1);
 });
 
 test("ล่า: นับเฉพาะสไลม์ใบไม้ที่ได้เครดิต (รหัสรางวัลเดิมไม่นับซ้ำ) · ล่าครบแล้วไม่มีเยลลี่ = เก็บ 0/1 · เก็บระหว่างล่า = ล่าครบแล้วกลับเมืองทันที", async (t) => {
   const s = memorySaves(t);
   const a = await player(s, "tut-hunt-a");
   const b = await player(s, "tut-hunt-b");
-  for (const p of [a, b]) for (const f of [JOIN, EQUIP, buy(`b-${p}`)]) await s.tutorial.apply(p, f, TOWN);
+  for (const p of [a, b]) await s.tutorial.apply(p, JOIN, TOWN);
   assert.deepEqual(await stepAt(s, a, FIELD), ["hunt-slime", 0, 3]);
   assert.deepEqual(await s.tutorial.apply(a, kill("other", "slime.rock"), FIELD), { kind: "none" });
   const one = await s.tutorial.apply(a, kill("k1"), FIELD);
@@ -143,12 +139,12 @@ test("ล่า: นับเฉพาะสไลม์ใบไม้ที่
   assert.deepEqual(await stepAt(s, b, TOWN), ["sell-loot", 0, 1], "ถึงเมือง = ขาย");
 });
 
-test("ของที่มีอยู่ = เยลลี่ที่เก็บระหว่างภารกิจและยังอยู่ในกระเป๋า · เยลลี่เก่าก่อนสมัครไม่นับ · ขายแล้วไม่ย้อนเป็นขาดของ · ขายของอื่นไม่นับ", async (t) => {
+test("ของที่มีอยู่ = เยลลี่ที่เก็บระหว่างภารกิจและยังอยู่ในกระเป๋า · เยลลี่เก่าก่อนรับเควสไม่นับ · ขายแล้วไม่ย้อนเป็นขาดของ · ขายของอื่นไม่นับ", async (t) => {
   const s = memorySaves(t);
   const p = await player(s, "tut-loot");
   await pickJelly(s, p, "before-join", TOWN);
-  for (const f of [JOIN, EQUIP, buy("b"), kill("1"), kill("2"), kill("3")]) await s.tutorial.apply(p, f, FIELD);
-  assert.deepEqual(await stepAt(s, p, FIELD), ["collect-loot", 0, 1], "เยลลี่ก่อนสมัครไม่นับ");
+  for (const f of [JOIN, kill("1"), kill("2"), kill("3")]) await s.tutorial.apply(p, f, FIELD);
+  assert.deepEqual(await stepAt(s, p, FIELD), ["collect-loot", 0, 1], "เยลลี่ก่อนรับเควสไม่นับ");
   await pickJelly(s, p, "during");
   assert.deepEqual(await stepAt(s, p, TOWN), ["sell-loot", 0, 1]);
   assert.deepEqual(await s.tutorial.apply(p, { kind: "sell", itemTypeId: ITEM.hpPotionS, qty: 1, key: "pot" }, TOWN), { kind: "none" });
@@ -165,7 +161,7 @@ test("ของที่มีอยู่ = เยลลี่ที่เก�
 test("ส่งเควส: เฉพาะในเมืองเมื่อพร้อมส่ง · ครั้งแรกเท่านั้น completedNow · หลังจบไม่มีอะไรนับ", async (t) => {
   const s = memorySaves(t);
   const p = await player(s, "tut-report");
-  for (const f of [JOIN, EQUIP, buy("b"), kill("1"), kill("2"), kill("3")]) await s.tutorial.apply(p, f, FIELD);
+  for (const f of [JOIN, kill("1"), kill("2"), kill("3")]) await s.tutorial.apply(p, f, FIELD);
   assert.deepEqual(await s.tutorial.apply(p, REPORT, TOWN), { kind: "none" }, "ยังไม่ขาย ส่งไม่ได้");
   await pickJelly(s, p, "j");
   await sellJelly(s, p, "s");
@@ -173,33 +169,29 @@ test("ส่งเควส: เฉพาะในเมืองเมื่อ
   const done = await s.tutorial.apply(p, REPORT, TOWN);
   assert.ok(done.kind === "advanced");
   assert.deepEqual([done.completedNow, done.granted, done.passed], [true, true, [{ step: "report-guild", progress: 1, goal: 1 }]]);
-  assert.deepEqual(done.view, { step: "done", stepIndex: 9, totalSteps: 9, progress: 0, goal: 0, target: null });
+  assert.deepEqual(done.view, { step: "done", stepIndex: 7, totalSteps: 7, progress: 0, goal: 0, target: null });
   for (const f of [REPORT, JOIN, EQUIP, buy("again"), kill("4")]) assert.deepEqual(await s.tutorial.apply(p, f, TOWN), { kind: "none" });
   const main = (await s.save.getQuests(p)).find((q) => q.questId === TUTORIAL_QUEST_ID)!;
   assert.deepEqual([main.progress, main.goal, main.completed], [3, 3, true]);
 });
 
-test("กระเป๋าเต็มตอนสมัคร: bag-full ไม่สมัคร ไม่ได้เงินครึ่งทาง · มีที่แล้วสมัครได้ของครบครั้งเดียว", async (t) => {
+test("กระเป๋าเต็มยังรับเควสได้ ไม่มีของเพิ่ม", async (t) => {
   const s = memorySaves(t, { loot: { maxBagStacks: 1 } });
   const p = await player(s, "tut-full");
   const [drop] = s.loot.spawnDrops({ monsterId: "m", x: 0, y: 0, topDamagePlayerId: p, now: 0, drops: [{ itemTypeId: ITEM.slimeJelly, qty: 1 }] });
   assert.equal((await s.loot.pickup({ requestId: "fill", playerId: p, playerX: 0, playerY: 0, dropId: drop!.dropId, now: 1 })).ok, true);
-  assert.deepEqual(await s.tutorial.apply(p, JOIN, TOWN), { kind: "bag-full" });
-  assert.equal((await s.tutorial.view(p, TOWN)).step, "join-guild");
-  assert.equal(qtyOf(await s.save.getInventory(p), ITEM.coin), 0, "ไม่ได้เงินครึ่งทาง");
-  await s.shop.sell({ requestId: "make-room", playerId: p, npcId: "town-buyer", itemTypeId: ITEM.slimeJelly, qty: 1 });
+  const before = await s.save.getInventory(p);
   assert.equal((await s.tutorial.apply(p, JOIN, TOWN)).kind, "advanced");
-  assert.equal(qtyOf(await s.save.getInventory(p), ITEM.travelerSword), 1);
+  assert.deepEqual(await s.save.getInventory(p), before);
 });
 
-test("พร้อมกัน (สองหน้าต่าง/กดรัว): สมัคร 5 คำขอได้ของครั้งเดียว · ล่าตัวเดียวกันพร้อมกันนับ 1 · ส่ง 3 คำขอจบครั้งเดียว", async (t) => {
+test("รับพร้อมกัน 5 ครั้ง ล่าตัวเดิม ส่งซ้ำ 3 ครั้ง นับครั้งเดียว", async (t) => {
   const s = memorySaves(t);
   const p = await player(s, "tut-race");
   const joins = await Promise.all(Array.from({ length: 5 }, () => s.tutorial.apply(p, JOIN, TOWN)));
   assert.equal(joins.filter((r) => r.kind === "advanced").length, 1);
   const bag = await s.save.getInventory(p);
-  assert.deepEqual([qtyOf(bag, ITEM.travelerSword), qtyOf(bag, ITEM.coin)], [1, 12]);
-  for (const f of [EQUIP, buy("b")]) await s.tutorial.apply(p, f, TOWN);
+  assert.deepEqual([qtyOf(bag, ITEM.travelerSword), qtyOf(bag, ITEM.coin)], [0, 0]);
   await Promise.all(Array.from({ length: 4 }, () => s.tutorial.apply(p, kill("same"), FIELD)));
   assert.deepEqual(await stepAt(s, p, FIELD), ["hunt-slime", 1, 3]);
   for (const k of ["2", "3"]) await s.tutorial.apply(p, kill(k), FIELD);
@@ -209,7 +201,7 @@ test("พร้อมกัน (สองหน้าต่าง/กดรั�
   assert.equal(reports.filter((r) => r.kind === "advanced" && r.completedNow).length, 1, "จบครั้งเดียว");
 });
 
-test("ตรวจรับ V110: ปิดเปิดเซิร์ฟเวอร์ก่อนและหลังทุกหลักชัย (สมัคร ซื้อ ล่า เก็บ ขาย ส่ง) ส่งเหตุการณ์เดิมซ้ำแล้วยอดไม่ซ้ำ งานตรงเดิม", async (t) => {
+test("ตรวจรับ V110: ปิดเปิดเซิร์ฟเวอร์ก่อนและหลังทุกหลักชัย (รับเควส ล่า เก็บ ขาย ส่ง) ส่งเหตุการณ์เดิมซ้ำแล้วยอดไม่ซ้ำ งานตรงเดิม", async (t) => {
   const saves = tempSaves(t);
   let s = saves.open();
   const p = await player(s, "tut-restart");
@@ -223,13 +215,9 @@ test("ตรวจรับ V110: ปิดเปิดเซิร์ฟเว�
     for (const f of replay) assert.deepEqual(await s.tutorial.apply(p, f, mapId), { kind: "none" }, `${label}: ส่งซ้ำ ${f.kind}`);
     assert.deepEqual(await stepAt(s, p, mapId), expected, `${label}: ส่งซ้ำแล้วยังเดิม`);
   };
-  await restart(TOWN, ["join-guild", 0, 1], [], "ก่อนสมัคร");
+  await restart(TOWN, ["join-guild", 0, 1], [], "ก่อนรับเควส");
   await s.tutorial.apply(p, JOIN, TOWN);
-  await restart(TOWN, ["equip-sword", 0, 1], [JOIN], "หลังสมัคร");
-  await s.tutorial.apply(p, EQUIP, TOWN);
-  await restart(TOWN, ["buy-potion", 0, 1], [JOIN, EQUIP], "ก่อนซื้อ");
-  await s.tutorial.apply(p, buy("buy-1"), TOWN);
-  await restart(TOWN, ["go-field", 0, 1], [buy("buy-1")], "หลังซื้อ");
+  await restart(TOWN, ["go-field", 0, 1], [JOIN], "หลังรับเควส");
   await s.tutorial.apply(p, kill("k1"), FIELD);
   await restart(FIELD, ["hunt-slime", 1, 3], [kill("k1")], "ระหว่างล่า");
   await s.tutorial.apply(p, kill("k2"), FIELD);
@@ -244,9 +232,9 @@ test("ตรวจรับ V110: ปิดเปิดเซิร์ฟเว�
   assert.ok(done.kind === "advanced" && done.completedNow);
   await restart(TOWN, ["done", 0, 0], [REPORT], "หลังส่ง");
   const bag = await s.save.getInventory(p);
-  assert.deepEqual([qtyOf(bag, ITEM.travelerSword), qtyOf(bag, ITEM.coin)], [1, 12 + 2 + 8], "ของเริ่มต้นครั้งเดียวตลอดการปิดเปิด (เงิน 12 จากกิลด์ + 2 จากขายเยลลี่ 1 ชิ้น การซื้อในเทสต์นี้เป็นข้อเท็จจริงจำลอง ไม่หักเงิน)");
+  assert.deepEqual([qtyOf(bag, ITEM.travelerSword), qtyOf(bag, ITEM.coin)], [0, 2 + 8], "ขายเยลลี่และส่งเควส");
   const counters = (await s.save.getQuests(p)).filter((q) => q.questId.startsWith(`${TUTORIAL_QUEST_ID}.`)).map((q) => [q.questId, q.progress]);
   assert.deepEqual(new Map(counters as [string, number][]), new Map([
-    [tutorialCounterId("bought"), 1], [tutorialCounterId("defeats"), 3], [tutorialCounterId("picked"), 1], [tutorialCounterId("sold"), 1], ["guild-journey.jelly-received",1],
+    [tutorialCounterId("defeats"), 3], [tutorialCounterId("picked"), 1], [tutorialCounterId("sold"), 1], ["guild-journey.jelly-received",1],
   ]));
 });
