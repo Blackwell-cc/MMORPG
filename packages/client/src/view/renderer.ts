@@ -80,6 +80,8 @@ export interface DashFx {
 }
 
 export interface MonsterSprite {
+  /** Authoritative instance level; absent on legacy rooms. */
+  setLevel?(level: number | undefined): void;
   setPosition(x: number, y: number): void;
   setFacing(angle: number): void;
   setHp(hp: number, maxHp: number): void;
@@ -218,6 +220,10 @@ export interface WorldRenderer {
   setMapLayout?(layout: MapLayout, opts: { collision: CollisionWorld; showColliders: boolean }): void;
   /** (ลูกทีม ค เพิ่ม 12 ธ.ค.) NPC ในเมือง ฉากสร้างเมื่อเข้าแมพและลบเมื่อออกแมพ · ตัวที่อยู่ล่างจอบังตัวที่อยู่บน (เรียงกับผู้เล่นตามเท้า) */
   createNpc?(init: NpcInit): NpcSprite;
+  /** (แชมป์ G10.19) เครื่องหมายเควสเหนือป้าย NPC: accept = ! ทอง · report = ? เขียว · undefined = ไม่มี (ตัวที่มีเครื่องหมายไม่แสดงปุ่ม E) */
+  setQuestMark?(mark: { npcId: string; kind: "accept" | "report" } | undefined): void;
+  /** (แชมป์ G10.19) จุดในพิกัดโลกโดนเครื่องหมายเควสที่วาดล่าสุดไหม · คืนรหัส NPC */
+  questMarkAt?(p: { x: number; y: number }): string | undefined;
   /**
    * (ลูกทีม ค เพิ่ม 13 ธ.ค. v72) ภาพผู้พูด: ภาพนิ่งของคนในฉากที่ยืนตรงจุดนี้ + ทิศของตัวนั้น
    * "loading" = กำลังเตรียม (ถามใหม่เฟรมถัดไป) · undefined = ไม่มีภาพ (ตัววาดแบบไม่มีภาพ หรือไม่มีคนยืนตรงจุด)
@@ -315,6 +321,8 @@ export interface QuestLine {
   progress: number;
   goal: number;
   completed: boolean;
+  /** (แชมป์ G10.19) หน่วยท้ายจำนวน เช่น "ขวด" "ตัว" (V110: ซื้อยา 0/1 ขวด) */
+  unit?: string;
 }
 
 /** (ลูกทีม ค เพิ่ม r8) ชนิดบรรทัดแชทระบบ: ระบบ (เข้าแมพ ภารกิจ) · ได้รับ (เก็บของ) · ต่อสู้ (EXP) · ขาย · (G11.4) chat = ข้อความผู้เล่น */
@@ -448,6 +456,14 @@ export interface HudView {
   setCombatAvailable?(available: boolean): void;
   /** (ลูกทีม ค เพิ่ม 13 ธ.ค. v71) แตะตัวติดตามภารกิจ = เปิดรายการภารกิจแบบอ่านอย่างเดียว (ฉากเปิดแผง ไม่ส่งคำขอ) */
   onTrackerOpen?(handler: () => void): void;
+  /**
+   * (แชมป์ G10.19) ปุ่มใต้ตัวติดตามภารกิจระหว่างบทสอน: "นำทาง" / "หยุด" (เดินอัตโนมัติของทีมควบคุม) หรือ "กระเป๋า"
+   * undefined = ซ่อน · ปุ่มนี้ไม่ยืนยันอะไรแทนผู้เล่น
+   */
+  setQuestGuide?(guide: { label: string; walking: boolean; onPress: () => void } | undefined): void;
+  /** (แชมป์ G10.19) กระเป๋า V88 เปิดอยู่ไหม · เปิดกระเป๋าจากปุ่มในตัวติดตามขั้นสวมดาบ */
+  bagOpen?(): boolean;
+  openBag?(): void;
   /**
    * (r8 13 ธ.ค. หัวหน้ากำหนดชื่อ) Dash บนช่องลัดช่องแรก: เวลาพร้อมใช้และคูลดาวน์รวม เป็นมิลลิวินาทีของ performance.now() ในเครื่อง
    * null = ยังไม่มีข้อมูล Dash (ช่องแสดงพร้อมใช้ไม่มีเงา) · ลูกทีม ง เป็นผู้เรียก

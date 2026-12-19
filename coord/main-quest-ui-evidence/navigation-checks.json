@@ -1,0 +1,8 @@
+{
+  "kind": "real-room-normal-cross-map-navigation-plus-explicit-transfer-state-fixture",
+  "wasdCancel": true,
+  "hudStop": true,
+  "crossMapArrival": true,
+  "noAutomaticProgress": true,
+  "transferCancel": true
+}

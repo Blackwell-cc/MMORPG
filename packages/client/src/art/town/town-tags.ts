@@ -7,13 +7,53 @@ import type { MarkerKind } from "../../logic/town-markers.ts";
 
 const FONT = '"Prompt", "Leelawadee UI", "Noto Sans Thai", Tahoma, sans-serif';
 
-/** วาดป้าย 1 ป้ายในพิกัดโลก (x, y = กลางป้าย) · current = กดใช้ได้ตอนนี้ (แสดงปุ่ม key ข้างป้าย) */
+/** (แชมป์ G10.19) ขนาดกรอบคลิกของเครื่องหมายเควส (พิกเซลจอ ก่อนชดเชยซูม) ใหญ่กว่าตัวชิปเล็กน้อยให้กดง่าย */
+export const QUEST_MARK_HIT = { w: 46, h: 46 } as const;
+const MARK_GAP = 6;
+const MARK_SIZE = 34;
+
+/** กลางเครื่องหมายเควส (พิกเซลจอ) เหนือป้ายที่มีกลางอยู่ที่ y */
+export function questMarkCenter(y: number): number {
+  return y - 18 - MARK_GAP - MARK_SIZE / 2;
+}
+
+/**
+ * (แชมป์ G10.19) สถานะเควสเหนือป้าย ภาษาภาพเดิมของเกม (G10-c6 ไม่ใช้หน้าตา V109c):
+ * ชิปมนแบบเดียวกับปุ่ม E ข้างป้าย ขอบเข้ม กะพริบเบา ๆ เท่ากัน · ! พื้นทอง (สีเพชรของป้ายกระดาน) = รับได้
+ * ? พื้นเขียว (สีฟองคำพูดของป้ายคน) = ส่งได้ · ตัวอักษร Prompt สีเดียวกับตัว E
+ */
+function drawQuestMark(c: CanvasRenderingContext2D, x: number, y: number, kind: "accept" | "report", now: number): void {
+  const report = kind === "report";
+  const cy = questMarkCenter(y);
+  const left = x - MARK_SIZE / 2;
+  c.save();
+  c.globalAlpha = 0.82 + 0.18 * Math.sin(now * 5);
+  c.beginPath();
+  c.roundRect(left, cy - MARK_SIZE / 2, MARK_SIZE, MARK_SIZE, 8);
+  c.fillStyle = report ? "#91ecb5" : "#ffda78";
+  c.fill();
+  c.strokeStyle = "#3f311c";
+  c.lineWidth = 2.5;
+  c.stroke();
+  c.fillStyle = "#173b31";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.font = `700 22px ${FONT}`;
+  c.fillText(report ? "?" : "!", x, cy + 1);
+  c.restore();
+}
+
+/**
+ * วาดป้าย 1 ป้ายในพิกัดโลก (x, y = กลางป้าย) · current = กดใช้ได้ตอนนี้ (แสดงปุ่ม key ข้างป้าย)
+ * mark (G10.19) = สถานะเควสเหนือป้าย คลิกได้ · ปุ่ม key ข้างป้ายยังขึ้นตามเดิมเมื่ออยู่ในระยะ
+ */
 export function drawTownTag(
   c: CanvasRenderingContext2D,
   tag: { kind: MarkerKind; label: string; x: number; y: number },
   current: boolean,
   now: number,
   key: string,
+  mark?: "accept" | "report",
 ): void {
   const person = tag.kind === "talk";
   const { x, y } = tag;
@@ -56,6 +96,7 @@ export function drawTownTag(
     c.lineTo(left + 12, y);
     c.fill();
   }
+  if (mark) drawQuestMark(c, x, y, mark, now);
   if (current) {
     // ปุ่มกดข้างป้าย กะพริบเบา ๆ ให้รู้ว่ากดได้ (แบบเดียวกับป้าย v68 ของเกม)
     const kx = left + width + 8;
