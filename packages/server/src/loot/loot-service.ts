@@ -75,7 +75,7 @@ export function createLootService(ledger: PickupLedger, options: LootOptions = {
     let result: PickupResult;
     try {
       result = await ledger.commitPickup(
-        { requestId, playerId, dropId, itemTypeId: drop.itemTypeId, qty: drop.qty },
+        { requestId, playerId, dropId, itemTypeId: drop.itemTypeId, qty: drop.qty, ...(drop.quality && { quality: drop.quality }) },
         { maxBagStacks, maxStackQty: maxStackQty(drop.itemTypeId), stackable: isStackable(drop.itemTypeId) },
       );
     } catch (err) {
@@ -107,6 +107,7 @@ export function createLootService(ledger: PickupLedger, options: LootOptions = {
         const expiresAt = now + DROP_LIFETIME_MS;
         const record: DropRecord = {
           dropId: randomUUID(),
+          ...(spec.quality && { quality: spec.quality }),
           itemTypeId: spec.itemTypeId,
           qty: spec.qty,
           // (G7.21) ห้องส่งตำแหน่งที่วางแล้วมาได้ · ไม่ส่ง = เรียงแบบเดิม

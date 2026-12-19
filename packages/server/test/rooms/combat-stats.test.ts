@@ -14,7 +14,7 @@ import { bootFreePort } from "./boot-free-port.ts";
 import { createServer } from "../../src/app.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
-import { combatStatsFromEnv, combatStatsOn, setCombatStats } from "../../src/growth/combat-stats.ts";
+import { setClassTrial, setGearEffects, combatStatsFromEnv, combatStatsOn, setCombatStats } from "../../src/growth/combat-stats.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { join, makeRoom, newRequestId, sendAndWait, until, watch, type TestPlayer } from "./helpers.ts";
 
@@ -164,4 +164,45 @@ test("Archer ทดลอง: สวิตช์ค่าพลังเปิ�
   } finally {
     setPlaytest(false);
   }
+});
+
+test("G4.25 three classes break the same slime and earn identical Base and Job EXP",async()=>{
+  setPlaytest(true);
+  const old = setGearEffects(true);
+  setClassTrial(true);
+  try {
+    let warrior!: TestPlayer;
+    const damage = await killSlime(true, async (_room,p) => {warrior=p;});
+    await until(()=>warrior.rewards.length>0,"warrior kill reward");
+    assert.equal(warrior.rewards[0]!.expGained,12);
+    assert.equal(warrior.rewards[0]!.jobExpGained,7);
+    assert.deepEqual(damage.slice(0,2),[18,24]);
+    assert.equal(damage.length,6);
+    await colyseus.cleanup();
+    for(const role of ["mage","archer"] as const) {
+      const {room} = await makeRoom(colyseus,{
+        slimes:[{x:1200,y:800}],spawn:{x:1000,y:800},monsterBreak:true,
+        sight:emptyCollisionWorld(FIRST_MAP.width,FIRST_MAP.height)
+      });
+      const sdk = await colyseus.sdk.joinById(room.roomId,{
+        playerKey:"key-cs-"+(++keySeq), name:role, mageTrial:role==="mage", archerTrial:role==="archer"
+      }) as SdkRoom;
+      const p = watch(sdk);
+      await until(()=>p.growths.length>0,"initial class stats");
+      assert.equal(p.growths[0]!.combat!.openingClass,role);
+      const hits=role==="mage"?2:3;
+      for(let i=0;i<hits;i++){
+        await sendAndWait(room,p,C2S.attack,{requestId:newRequestId("hunt"),kind:"basic",aimX:1200,aimY:800,targetId:SLIME});
+        room.advance(role==="mage"?1100:680);
+      }
+      await until(()=>p.rewards.length>0,"kill reward");
+      const results=p.hits.filter(h=>h.targetKind==="monster");
+      assert.equal(results[0]!.damage,role==="mage"?93:56);
+      assert.equal(results[0]!.broke,true);
+      assert.equal(results.length,hits);
+      assert.equal(p.rewards[0]!.expGained,12);
+      assert.equal(p.rewards[0]!.jobExpGained,7);
+      await colyseus.cleanup();
+    }
+  }finally{setPlaytest(false);setClassTrial(false);setGearEffects(old);}
 });

@@ -4,16 +4,17 @@
 // แสดงเฉพาะเมื่อเซิร์ฟเวอร์ใช้สูตรนี้อยู่ (combat.live: สวิตช์ UPCLASS_COMBAT_STATS เปิด และไม่ใช่ Mage/Archer ทดลอง)
 // และเมื่อค่าปัจจุบันที่คิดในเครื่องตรงกับที่เซิร์ฟเวอร์ส่งมา ไม่ตรง = ไม่แสดง (กันตัวเลขคลาดจากของจริง)
 
-import { warriorCombatStats, type CombatStatsView, type GearStats } from "@upclass/shared/rules/derived-stats.ts";
+import { progressionCombat, warriorCombatStats, type CombatStatsView, type GearStats } from "@upclass/shared/rules/derived-stats.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import type { StatBlock, StatId } from "@upclass/shared";
 import { COMBAT_ROW_LABELS, type CombatRowId } from "./combat-stats-view.ts";
 
-export type PreviewKey = "atk" | "def" | "matk" | "mdef" | "maxHp";
-const KEYS: readonly PreviewKey[] = ["atk", "def", "matk", "mdef", "maxHp"];
+export type PreviewKey = "atk" | "def" | "matk" | "mdef" | "maxHp" | "critPct";
+const KEYS: readonly PreviewKey[] = ["atk", "def", "matk", "mdef", "maxHp", "critPct"];
 
 /** แถวในหน้าต่าง (MDEF ยังไม่มีแถว แสดงในคำแนะนำของปุ่ม + เท่านั้น) */
 export const PREVIEW_ROW: Readonly<Record<PreviewKey, CombatRowId | undefined>> = {
+  critPct: "stat-crit",
   atk: "stat-atk",
   def: "stat-def",
   matk: "stat-matk",
@@ -22,6 +23,7 @@ export const PREVIEW_ROW: Readonly<Record<PreviewKey, CombatRowId | undefined>> 
 };
 
 const LABEL: Record<PreviewKey, string> = {
+  critPct: "โอกาสคริติคอล",
   atk: COMBAT_ROW_LABELS["stat-atk"],
   def: COMBAT_ROW_LABELS["stat-def"],
   matk: COMBAT_ROW_LABELS["stat-matk"],
@@ -49,6 +51,7 @@ export interface PreviewLine {
 }
 
 function calc(src: PreviewSource, stats: StatBlock): CombatStatsView {
+  if (src.combat.progression) return progressionCombat({ ...src, stats }, src.combat.progression);
   return warriorCombatStats({ level: src.level, jobId: src.jobId, stats, skillRanks: src.skillRanks, gear: src.gear }, true);
 }
 
@@ -76,7 +79,7 @@ export function statPreview(src: PreviewSource | undefined, add: StatAdd, planne
   const from = plus(src.stats, planned);
   const before = calc(src, from);
   const after = calc(src, plus(from, add));
-  return KEYS.flatMap((key) => (after[key] !== before[key] ? [{ key, label: LABEL[key], delta: after[key] - before[key] }] : []));
+  return KEYS.flatMap((key) => (after[key] !== before[key] ? [{ key, label: LABEL[key], delta: Math.round((after[key] - before[key]) * 100) / 100 }] : []));
 }
 
 /** ข้อความคำแนะนำของปุ่ม + เช่น "STR +1 → พลังโจมตี +1" · ไม่มีอะไรเปลี่ยน = "" */

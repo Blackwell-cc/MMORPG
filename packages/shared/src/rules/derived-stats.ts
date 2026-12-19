@@ -22,7 +22,7 @@ import type { StatBlock } from "../services.ts";
 export type { CombatStatsView } from "../protocol.ts";
 
 /** ค่าที่ได้จากอุปกรณ์ที่สวม (G7.13 ยังไม่มีค่า ผู้เรียกไม่ต้องใส่) */
-export type GearStats = Partial<CombatStatBlock>;
+export type GearStats = Partial<CombatStatBlock> & {mp?:number; bonus?:import("./gear-stats.ts").GearTotals["bonus"]};
 
 export interface DerivedStatsInput {
   /** เลเวลตัวละคร */
@@ -153,4 +153,30 @@ export function defenseFactor(def: number): number {
 export function defendedDamage(damage: number, def: number): number {
   if (!(damage > 0)) return 0;
   return Math.max(1, Math.round(damage * defenseFactor(def)));
+}
+
+
+// G7.86 • Use the same rounded deltas on the server and on the allocation screen.
+// stats includes worn attributes exactly once. Combat gear contains only direct bonuses.
+export function progressionCombat(input: DerivedStatsInput & {stats:StatBlock}, mode: "level"|"full"): CombatStatsView {
+  const full = mode === "full";
+  const base = GROWTH.stats.base;
+  const stats = input.stats;
+  const out = warriorCombatStats(input, full);
+  const g = input.gear;
+  if (!full) {
+    const f = formula(input);
+    const ref = formula({...input, stats:base, gear:{}});
+    out.atk += Math.round(f.atk - ref.atk);
+    out.matk += Math.round(f.matk - ref.matk);
+    out.def += Math.round(f.def - ref.def);
+    out.mdef += Math.round(f.mdef - ref.mdef);
+    out.maxHp += Math.round((f.hp - ref.hp) * heartFactor(input.skillRanks));
+  }
+  out.atk += stats.dex - base.dex;
+  out.def += Math.round((stats.agi - base.agi) / 2);
+  out.critPct = Math.min(100, (Math.round(out.critPct * 100) + (g?.bonus?.crit ?? 0) + (stats.luk - base.luk) * 10) / 100);
+  out.progression = mode;
+  out.live = true;
+  return out;
 }

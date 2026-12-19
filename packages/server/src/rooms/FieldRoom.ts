@@ -1,3 +1,11 @@
+import { randomUUID as newGearId } from "node:crypto";
+import { rollMeadowQuality } from "@upclass/shared/data/meadow-quality.ts";
+import { MEADOW_ATTRIBUTES } from "@upclass/shared/data/training.ts";
+import { MEADOW_DROPS } from "@upclass/shared/data/youngleaf.ts";
+import { basicPower, openingFactor, openingJobExp, dodgePct } from "@upclass/shared/rules/class-opening.ts";
+import { openingClass, equippedStats, classTrialOn, gearEffectsOn, meadowAttackFactor } from "../growth/combat-stats.ts";
+import { warriorCombatStats } from "@upclass/shared/rules/derived-stats.ts";
+import { GROWTH as STAT_GROWTH } from "@upclass/shared/data/growth.ts";
 // ห้องแมพทุ่งล่า วง 1 · เจ้าของไฟล์: ลูกทีม ก (ต่อจากฐานของหัวหน้า)
 // เซิร์ฟเวอร์ตัดสินทุกอย่าง: การเดิน การโดน ดาเมจ EXP เลเวล ของดรอป และการเก็บของ
 // เวลาทุกค่าเป็นมิลลิวินาทีตามนาฬิกาเซิร์ฟเวอร์ (state.serverTime) ตารางท่าและตัวเลขอยู่ใน @upclass/shared/data
@@ -469,9 +477,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     st.exp = progress.exp;
     st.expToNext = expToNextLevel(progress.level);
     const growth = new GrowthSeat(progress.growth, progress.level);
-    growth.trialRanged = rangedTrial(progress);
-    syncGearBonus(st, growth);
-    growth.archerTrial = progress.archerTrial;
+    growth.configureTrial(rangedTrial(progress),progress.archerTrial);
+    syncGearBonus(st, growth, true);
     st.maxHp = maxWarriorHp(progress.level, growth);
     st.hp = st.maxHp;
     const at = this.spawnPoint();
@@ -1123,16 +1130,24 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const vulnerable = fracture && fracture.spawn === m.spawnSeq && fracture.until > h.at;
     let banner = 0;
     for (const b of rt.banners.values()) if (b.until > h.at) banner = Math.max(banner, b.pct);
+    const effects = gearEffectsOn();
+    const stats = seatCombatStats(rt.growth, rt.state.level);
+    const bonus = effects ? rt.growth.worn.bonus : undefined;
+    const baseline = warriorCombatStats({level:rt.state.level, jobId:rt.growth.jobId, stats:STAT_GROWTH.stats.base},false);
+    const role = stats.openingClass;
+    const power = h.baseDamage ?? (role ? basicPower(role, h.move.moveId, h.beat.damage) : h.beat.damage);
     const roll = rollPlayerDamage({
-      baseDamage: Math.round((h.baseDamage ?? h.beat.damage) * factor * (execute ? 1 + B.cleave.executePct / 100 : 1) * (1 + (counter + banner) / 100) * (vulnerable ? 1.1 : 1)),
+      baseDamage: Math.round(power * factor * (execute ? 1 + B.cleave.executePct / 100 : 1) * (1 + (counter + banner) / 100) * (vulnerable ? 1.1 : 1)),
       level: rt.state.level,
       rng: this.rng,
-      criticalChance: WARRIOR_COMBAT.criticalChance,
+      criticalChance: effects ? stats.critPct / 100 : WARRIOR_COMBAT.criticalChance,
       criticalMultiplier: WARRIOR_COMBAT.criticalMultiplier,
       // (G4.20 ทีม H) สวิตช์ค่าพลังเปิด: ดาเมจตาม ATK (STR เลเวล อาชีพ) แทนตัวคูณเลเวล · ปิดหรือ Mage ทดลอง = เท่าเดิม
-      attackFactor: rt.growth.combatLive ? attackFactor(seatCombatStats(rt.growth, rt.state.level).atk)
+      attackFactor: role ? openingFactor(role,rt.state.level,stats) : rt.growth.combatLive ? attackFactor(stats.atk)
+        : effects ? meadowAttackFactor(rt.state.level, rt.state.mageTrial, {atk:stats.atk-baseline.atk,matk:stats.matk-baseline.matk})
         : playerAttackMultiplier(rt.state.level) + (rt.state.mageTrial ? rt.growth.gearBonus.matk : rt.growth.gearBonus.atk) / referenceCombatStats().atk,
     });
+    roll.damage += rt.growth.fractions.take("damage",roll.damage,bonus?.damage ?? 0);
     const s = m.state;
     const hit: HitEvent = { actionId: h.actionId, hitIndex: h.hitIndex, targetId: m.id, targetKind: "monster", damage: 0, critical: roll.critical, hpAfter: 0, killed: false };
     if (factor !== 1) hit.side = true;
@@ -1150,8 +1165,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
     let killed: boolean;
     if (shieldDef) {
+      const extra = s.shield > 0 ? rt.growth.fractions.take("break",roll.damage,bonus?.break ?? 0) : 0;
       const r = applyShieldHit({ hp: s.hp, shield: s.shield, stunUntil: s.stunUntil }, shieldDef, roll.damage, h.at,
-        h.move.moveId === "warrior.bash" && h.cast.tier ? B.bash.breakPct / 100 : 0);
+        (h.move.moveId === "warrior.bash" && h.cast.tier ? B.bash.breakPct / 100 : 0) + extra / Math.max(1,roll.damage));
       s.hp = r.hpAfter;
       s.shield = r.shieldAfter;
       if (r.broke && !r.killed) m.stun(r.stunUntil);
@@ -1313,7 +1329,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // (ลูกทีม ก 14 ธ.ค. ขั้น 2) Job EXP: ก้อนของมอน = EXP × อัตราในตาราง (ปัดลง) แล้วแบ่งตามดาเมจด้วยฟังก์ชันเดียวกับ EXP
     // (G11.3) ปาร์ตี้: ส่วนของปาร์ตี้แบ่งตามกติกา EXP ของปาร์ตี้ · ไม่มีปาร์ตี้ = แบ่งตามดาเมจแบบเดิมทุกประการ
     const partyOf = this.party?.killPartyOf() ?? (() => undefined);
-    const jobShare = new Map(splitKillExp(jobExpFromBaseExp(m.def.exp), shares, partyOf, killerId).map((r) => [r.playerId, r.exp]));
+    const meadowTrial = classTrialOn() && this.state.mapId === "meadow-01" && m.def.codexKey && MEADOW_DROPS[m.def.codexKey];
+    const jobPool = meadowTrial ? openingJobExp(m.def.exp) : jobExpFromBaseExp(m.def.exp);
+    const jobShare = new Map(splitKillExp(jobPool, shares, partyOf, killerId).map((r) => [r.playerId, r.exp]));
     for (const row of splitKillExp(m.def.exp, shares, partyOf, killerId)) {
       const job = jobShare.get(row.playerId) ?? 0;
       if (row.exp <= 0 && job <= 0) continue;
@@ -1329,7 +1347,12 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // (G11.3) สิทธิ์เก็บต่อกองตามกติกาของปาร์ตี้ที่ทำดาเมจรวมมากที่สุด · กลุ่มเดี่ยว = สุ่มครั้งเดียว คนทำดาเมจมากสุดเก็บก่อนแบบเดิม
     const rolled = planKillDrops({ table: m.def.drops, shares, partyOf, rng: this.rng, stackCap: itemStackCap });
     const spots = layoutDrops(this.cfg.collision, at, rolled.length);
-    const drops = rolled.map((d, i) => ({ ...d, x: spots[i]!.x, y: spots[i]!.y }));
+    const drops = rolled.map((d, i) => {
+      const quality = this.fieldLayout.id === MEADOW_01.id && d.qty === 1 && Object.hasOwn(MEADOW_ATTRIBUTES, d.itemTypeId)
+        ? rollMeadowQuality(d.itemTypeId, newGearId(), this.rng) : undefined;
+      return { ...d, ...(quality && {quality}), x: spots[i]!.x, y: spots[i]!.y };
+    });
+
     if (drops.length > 0) {
       const records = getServices().loot.spawnDrops({
         monsterId: m.id,
@@ -1419,6 +1442,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         s = new DropState();
         s.id = d.dropId;
         s.itemTypeId = d.itemTypeId;
+        s.grade = d.quality?.grade ?? "";
         s.qty = d.qty;
         s.x = d.x;
         s.y = d.y;
@@ -1708,7 +1732,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private hitPlayer(sid: string, rt: PlayerRuntime, attack: PendingAttack, damage: number, from: Point) {
     const p = rt.state;
     // (ลูกทีม ก 13 ธ.ค.) ช่วงหลบของ Dash: ท่าพลาด ดาเมจ 0 ไม่ตัดการฟื้นเลือด ทุกคนเห็นว่าหลบ
-    if (rt.dash.dodging(this.now)) {
+    if (rt.dash.dodging(this.now) || (damage > 0 && openingClass(rt.growth) && this.rng() < dodgePct(equippedStats(rt.growth).agi) / 100)) {
       const miss: HitEvent = { actionId: attack.actionId, hitIndex: 0, targetId: sid, targetKind: "player", damage: 0, critical: false, hpAfter: p.hp, killed: false, dodged: true };
       this.broadcast(S2C.hit, miss);
       return;
@@ -1723,8 +1747,13 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const bonusDef = heart && p.hp * 100 < p.maxHp * (heart === 2 ? B.heart.maxBelow : B.heart.below) ? B.heart.defPct : 0;
     const def = (guarded ? p.guardDefPct : 0) + bonusDef;
     // (G4.20 ทีม H) สวิตช์ค่าพลังเปิด: DEF ของตัวละครลดดาเมจก่อน แล้วบัฟตั้งโล่/หัวใจเหล็กคูณต่อเหมือนเดิม (ปัดครั้งเดียวท้ายสุด)
-    const raw = rt.growth.combatLive || rt.growth.gearBonus.def > 0 ? damage * defenseFactor(seatCombatStats(rt.growth, p.level).def) : damage;
-    const amount = damage > 0 ? Math.max(1, Math.round(guardedDamage(raw, def) * (1 - resistance / 100))) : 0;
+    const defense = (gearEffectsOn() || rt.growth.combatLive || rt.growth.gearBonus.def > 0) ? defenseFactor(seatCombatStats(rt.growth, p.level).def) : 1;
+    const raw = damage * (rt.growth.combatLive ? defense : 1);
+    let amount = damage > 0 ? Math.max(1, Math.round(guardedDamage(raw, def) * (1 - resistance / 100))) : 0;
+    if ((gearEffectsOn() || rt.growth.combatLive || rt.growth.gearBonus.def > 0) && amount > 1) {
+      if (!rt.growth.combatLive) amount -= rt.growth.fractions.take("defense", amount, Math.round((1 - defense) * 10000));
+      amount = Math.max(1, amount - rt.growth.fractions.take("guard", amount, rt.growth.worn.bonus?.guard ?? 0));
+    }
     const absorbed = rt.rallyUntil > this.now ? Math.min(p.rallyShield, amount) : 0;
     p.rallyShield -= absorbed;
     const dealt = Math.min(amount - absorbed, p.hp);
