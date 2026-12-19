@@ -161,3 +161,13 @@ test("Burst uses both fire prerequisites, five durations and the shared explosio
   assert.deepEqual([1,2,3,4,5].map(ARCHER_SKILLS.burst.value),
     ["5 วิ · ระเบิด 35%","6 วิ · ระเบิด 50%","7 วิ · ระเบิด 65%","8 วิ · ระเบิด 65%","10 วิ · ระเบิด 65%"]);
 });
+
+test("Thorns matches the live prerequisite, cooldown and both damage curves",()=>{
+  const skill=ARCHER_SKILLS.thorns;
+  assert.equal(available(initialPlan(),"thorns"),false);
+  assert.equal(available({...initialPlan(),seed:2},"thorns"),true);
+  assert.equal(skill.cooldown,1.2);
+  assert.equal(skill.cost,10);
+  assert.match(skill.value(1),/63%.*98%/);
+  assert.match(skill.value(10),/90%.*125%/);
+});

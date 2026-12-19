@@ -435,9 +435,13 @@ export class ArtWorld implements WorldRenderer {
     this.burst.ignite(toDemo(origin.x),toDemo(origin.y),nowS());
     if (this.nearSelf(origin.x,origin.y)) this.cue("sweep",0,false,"",{wx:origin.x,wy:origin.y});
   }
-  rangedImpact(actionId: string, hitIndex = 0, targetId?: string, brand?:import("./archer-fire.ts").FireContact, seed?:import("./archer-seed.ts").SeedContact): void {
+  rangedImpact(actionId: string, hitIndex = 0, targetId?: string, brand?:import("./archer-fire.ts").FireContact, seed?:import("./archer-seed.ts").SeedContact, thorns?:import("@upclass/shared").HitEvent["thorns"]): void {
     this.mage.contact(actionId, nowS(), this.monsters);
-    this.archer.contact(actionId, nowS(), this.monsters, hitIndex, targetId, brand, seed);
+    this.archer.contact(actionId, nowS(), this.monsters, hitIndex, targetId, brand, seed, thorns,
+      !!thorns && !!this.players.get(thorns.casterId)?.isSelf);
+    if (thorns?.combo && hitIndex===0 && this.nearSelf(thorns.x,thorns.y)) {
+      this.cue("sweep",0,false,"",{wx:thorns.x,wy:thorns.y});
+    }
   }
   cancelRanged(id: string): void { this.mage.cancel(id); this.archer.cancel(id); }
 

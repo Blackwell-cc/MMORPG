@@ -119,8 +119,20 @@ export const ARCHER_SEED = {
 export const SEED_POD = {radius:145, targets:3, splashPct:50, markMs:3000} as const;
 export const seedPercent = (rank:number) => 80+2*Math.max(1,Math.min(rank,SEED.maxRank));
 
+// G5.64 • One normal-arrow roll per victim. The main target supplies one seed for the whole cast.
+export const THORNS = {
+  id:"archer.thorns", codexId:"thorns", name:"หนามบานสะพรั่ง", kind:"active",
+  startRank:0, maxRank:10, needs:{skillId:SEED.id,rank:2}, mpCost:10, inGame:true,
+} as const satisfies SkillDef;
+export const ARCHER_THORNS = {
+  ...ARCHER_SEED, moveId:THORNS.id, name:THORNS.name, cooldownMs:1200,
+} as const satisfies MoveDef;
+export const THORN_BLOOM = {radius:190, targets:4} as const;
+export const thornPercent = (rank:number,combo:boolean) =>
+  (combo ? 95 : 60) + 3 * Math.max(1,Math.min(rank,THORNS.maxRank));
+
 export const ARCHER_SKILL_BOOK: ReadonlyMap<string, SkillDef> = new Map<string, SkillDef>([
-  [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE], [WING.id, WING], [TEMPEST.id, TEMPEST], [BRAND.id, BRAND], [RAIN.id, RAIN], [EMBER.id, EMBER], [BURST.id, BURST], [SEED.id, SEED],
+  [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE], [WING.id, WING], [TEMPEST.id, TEMPEST], [BRAND.id, BRAND], [RAIN.id, RAIN], [EMBER.id, EMBER], [BURST.id, BURST], [SEED.id, SEED], [THORNS.id, THORNS],
 ]);
 export const ARCHER_VOLLEY = {
   ...ARCHER_BASIC, moveId: VOLLEY.id, name: VOLLEY.name, durationMs: 600, cooldownMs: 0,

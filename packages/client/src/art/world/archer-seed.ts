@@ -75,6 +75,7 @@ export class SeedArt {
   private sprouts=new Map<string,{at:number;end:number}>();
   get active(){ return this.petals.length>0 || this.sprouts.size>0; }
 
+  consume(id:string){ this.sprouts.delete(id); }
   clearMarks(){ this.sprouts.clear(); }
 
   impact(id:string, p:Point|undefined, seed:SeedContact, now:number, side:boolean) {

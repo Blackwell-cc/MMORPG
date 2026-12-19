@@ -51,7 +51,7 @@ import { D2Shop } from "../../ui/shop-d2.ts";
 import { HotbarDrag, isItemSource, itemIconImage, type DragSource } from "../../ui/hotbar-drag.ts";
 import { ART as archerArt, liveSkills as archerSkills, setArcherIcon } from "../../ui/archer-skill-board.ts";
 import { buffTime } from "../../logic/buff-time.ts";
-import { SEED, SEED_POD, burstDurationMs, BURST, FIRE_BURST, burstPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, BRAND, ARCHER_BRAND, FIRE_BRAND, WING, WING_TIME, wingPercent, TEMPEST, ARCHER_TEMPEST, STORM, VOLLEY, PIERCE, PIERCE_PATH, ARCHER_PIERCE } from "@upclass/shared/data/archer.ts";
+import { THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, burstDurationMs, BURST, FIRE_BURST, burstPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, BRAND, ARCHER_BRAND, FIRE_BRAND, WING, WING_TIME, wingPercent, TEMPEST, ARCHER_TEMPEST, STORM, VOLLEY, PIERCE, PIERCE_PATH, ARCHER_PIERCE } from "@upclass/shared/data/archer.ts";
 import { canAssign, HOTBAR_KEYS, type ItemSlotFace, type SkillSlotFace } from "../../logic/hotbar-items.ts";
 import { HUD_ASSETS, ensureHudStyle, hudFontsReady, hudImage, mapArt, type HudAsset } from "./assets.ts";
 import { mapPictureBitmap, hasMapPicture } from "../ui/map-picture.ts";
@@ -1475,6 +1475,7 @@ export class ArtHud implements HudView {
         const rank = this.archerRanks[def.id] ?? 0;
         const info = def.id===WING.id ? `ระยะยิงและความเร็วเดิน +${wingPercent(rank)}% นาน ${WING_TIME.durationMs/1000} วิ`
           : def.id===BURST.id ? `ยิงปกติ +${FIRE_BURST.basicBonusPct}% · ยิงมอนตาย ระเบิด ${burstPercent(rank)}% · ${burstDurationMs(rank)/1000} วิ`
+          : def.id===THORNS.id ? `สูงสุด ${THORN_BLOOM.targets} ตัว · ปกติ ${thornPercent(rank,false)}% · ใช้เมล็ด ${thornPercent(rank,true)}% · รอ ${ARCHER_THORNS.cooldownMs/1000} วิ`
           : def.id===SEED.id ? `ฝังเมล็ด ${SEED_POD.markMs/1000} วิ · สูงสุด ${SEED_POD.targets} ตัว · กดค้างยิงซ้ำ`
           : def.id===TEMPEST.id ? `พายุสูงสุด ${STORM.targets} ตัว · รอ ${ARCHER_TEMPEST.cooldownMs/1000} วิ`
           : def.id===PIERCE.id ? `ทะลุ ${PIERCE_PATH.targets} ตัว · รอ ${ARCHER_PIERCE.cooldownMs/1000} วิ`

@@ -1,5 +1,5 @@
 // G5.34 · only server-backed skills may be learned. The full G5.39 planner is isolated.
-import { SEED, BURST, EMBER, RAIN, BRAND, WING, PIERCE, TEMPEST, VOLLEY } from "@upclass/shared/data/archer.ts";
+import { THORNS, SEED, BURST, EMBER, RAIN, BRAND, WING, PIERCE, TEMPEST, VOLLEY } from "@upclass/shared/data/archer.ts";
 import type { GrowthView } from "../view/renderer.ts";
 import {
   ARCHER_IDS, ARCHER_PATHS, ARCHER_SHARED, ARCHER_SKILLS, archerElement, available,
@@ -12,7 +12,7 @@ import { createSkillFrame, createSkillNode, drawSkillLink } from "./skill-frame.
 import { el } from "./town-panels.ts";
 import "./archer-skill-board.css";
 
-export const liveSkills = [VOLLEY, PIERCE, WING, TEMPEST, BRAND, RAIN, EMBER, BURST, SEED] as const;
+export const liveSkills = [VOLLEY, PIERCE, WING, TEMPEST, BRAND, RAIN, EMBER, BURST, SEED, THORNS] as const;
 type LiveId = typeof liveSkills[number]["codexId"];
 const isLive = (id: ArcherId) => liveSkills.some(s => s.codexId === id);
 
@@ -84,7 +84,7 @@ export class ArcherSkillBoard {
   private readonly liveNote: HTMLElement;
   private preview = false;
   private pending = false;
-  private ranks: Record<LiveId, number> = { seed: SEED.startRank, burst: BURST.startRank, ember: EMBER.startRank, rain: RAIN.startRank, brand: BRAND.startRank, volley: VOLLEY.startRank, pierce: PIERCE.startRank, tempest: TEMPEST.startRank, wing: WING.startRank };
+  private ranks: Record<LiveId, number> = { thorns: THORNS.startRank, seed: SEED.startRank, burst: BURST.startRank, ember: EMBER.startRank, rain: RAIN.startRank, brand: BRAND.startRank, volley: VOLLEY.startRank, pierce: PIERCE.startRank, tempest: TEMPEST.startRank, wing: WING.startRank };
   private submitted: LiveId = "volley";
   private points = 0;
   private previewState = { plan:initialPlan(), accepted:initialPlan(), budget:budgets[0]! };
@@ -92,7 +92,7 @@ export class ArcherSkillBoard {
   sync(g?: GrowthView) {
     const rank = g?.skillRanks?.[VOLLEY.id];
     if (rank === undefined || g?.skillPoints === undefined) return;
-    const ranks = { seed:g.skillRanks?.[SEED.id] ?? 0, burst:g.skillRanks?.[BURST.id] ?? 0, ember:g.skillRanks?.[EMBER.id] ?? 0, rain:g.skillRanks?.[RAIN.id] ?? 0, brand:g.skillRanks?.[BRAND.id] ?? 0, volley: rank, pierce: g.skillRanks?.[PIERCE.id] ?? 0, tempest: g.skillRanks?.[TEMPEST.id] ?? 0, wing: g.skillRanks?.[WING.id] ?? 0 };
+    const ranks = { thorns:g.skillRanks?.[THORNS.id] ?? 0, seed:g.skillRanks?.[SEED.id] ?? 0, burst:g.skillRanks?.[BURST.id] ?? 0, ember:g.skillRanks?.[EMBER.id] ?? 0, rain:g.skillRanks?.[RAIN.id] ?? 0, brand:g.skillRanks?.[BRAND.id] ?? 0, volley: rank, pierce: g.skillRanks?.[PIERCE.id] ?? 0, tempest: g.skillRanks?.[TEMPEST.id] ?? 0, wing: g.skillRanks?.[WING.id] ?? 0 };
     const changed = liveSkills.some(s => this.ranks[s.codexId] !== ranks[s.codexId]);
     if (!changed && this.points === g.skillPoints) return;
     const reset = changed || spent(this.plan) - spent(this.accepted) > g.skillPoints;
@@ -399,7 +399,7 @@ export class ArcherSkillBoard {
     dt.mana.textContent = passive ? "ไม่ใช้" : TH.skills.manaValue(skill.cost);
     dt.cooldown.textContent = passive ? "—" : skill.cooldown ? `${skill.cooldown} วินาที` : "ไม่มี";
     dt.cast.textContent = passive ? "อัตโนมัติ" : skill.kind === "บัฟ" ? "ทันที"
-      : id === "pierce" || id === "tempest" || id === "brand" || id === "seed" ? "0.60 วิ/ดอก"
+      : id === "pierce" || id === "tempest" || id === "brand" || id === "seed" || id === "thorns" ? "0.60 วิ/ดอก"
       : skill.kind === "กดใช้" && id !== "roots" ? "0.60 วิ/ชุด" : "—";
 
     levels.replaceChildren();
@@ -468,6 +468,7 @@ export class ArcherSkillBoard {
       : available(plan,id) ? "กด + เพื่อเรียน"+skill.name
       : id === BURST.codexId ? "ต้องมีฝนศรสีชาดและเชื้อใต้เถ้าอย่างละ Lv. 1"
       : id === EMBER.codexId ? `อัป${BRAND.name}เป็น Lv. ${EMBER.needs.rank} ก่อน · ยืนยันพร้อมกันได้`
+      : id === THORNS.codexId ? `อัป${SEED.name}เป็น Lv. ${THORNS.needs.rank} ก่อน · ยืนยันพร้อมกันได้`
       : id === "rain" ? `อัป${BRAND.name}เป็น Lv. ${RAIN.needs.rank} ก่อน · ยืนยันพร้อมกันได้`
       : id === "tempest" ? "ต้องมีศรผ่าแนวและปีกหนุนศรอย่างละ Lv. 1"
       : "อัปสามศรไล่เงาเป็น Lv. " + (id==="wing" ? 3 : 2) + " ก่อน · ยืนยันพร้อมกันได้");

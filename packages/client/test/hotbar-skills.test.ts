@@ -230,3 +230,26 @@ test("Seed starts in 8 and sync never overwrites an existing binding",()=>{
   assert.equal(moved.keyOfSkill("archer.brand"),"8");
   assert.ok(moved.keyOfSkill("archer.seed"));
 });
+
+test("Thorns pairs with Seed without replacing Burst, a potion or a full bar",()=>{
+  const db=memory();
+  const ranks={"archer.volley":1,"archer.brand":1,"archer.seed":2,"archer.thorns":1};
+  const h=new HotbarItems(db,"archer.thorns");
+  h.syncArcher(ranks);
+  assert.equal(h.keyOfSkill("archer.seed"),"8");
+  assert.equal(h.keyOfSkill("archer.thorns"),"7");
+  const reload=new HotbarItems(db,"archer.thorns");
+  reload.syncArcher({...ranks,"archer.burst":1});
+  assert.equal(reload.keyOfSkill("archer.thorns"),"7");
+  assert.equal(reload.keyOfSkill("archer.burst"),"6");
+  const reserved=new HotbarItems(db,"archer.forest");
+  reserved.assign("7",S);
+  reserved.syncArcher(ranks);
+  assert.equal(reserved.keyOfSkill("archer.thorns"),"6");
+  assert.equal(reserved.get("7"),S);
+  const full=new HotbarItems(db,"archer.everything");
+  full.syncArcher({...ranks,"archer.pierce":1,"archer.wing":1,"archer.tempest":1,"archer.rain":1,"archer.burst":1});
+  assert.equal(full.keyOfSkill("archer.thorns"),undefined);
+  assert.equal(full.keyOfSkill("archer.burst"),"7");
+  assert.equal(full.keyOfSkill("archer.seed"),"8");
+});

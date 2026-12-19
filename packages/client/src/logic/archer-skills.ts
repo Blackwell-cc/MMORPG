@@ -1,5 +1,5 @@
 // G5.34 • The planner and the live board share the first skill and its rank curve.
-import { SEED, SEED_POD, seedPercent, burstDurationMs, BURST, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainPercent, ARCHER_BRAND, BRAND, FIRE_BRAND, brandPercent, WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, TEMPEST, ARCHER_TEMPEST, STORM, tempestPercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
+import { THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, seedPercent, burstDurationMs, BURST, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainPercent, ARCHER_BRAND, BRAND, FIRE_BRAND, brandPercent, WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, TEMPEST, ARCHER_TEMPEST, STORM, tempestPercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
 
 export const ARCHER_PATHS = [
   ["volley", "pierce", "wing", "tempest"],
@@ -70,9 +70,9 @@ export const ARCHER_SKILLS: Record<ArcherId, ArcherSkill> = {
   seed: { ...main, name: SEED.name, cost:SEED.mpCost, max:SEED.maxRank,
     effect: `แตกใส่ศัตรูใกล้เป้าอีก ${SEED_POD.targets-1} ตัว ฝังเมล็ด ${SEED_POD.markMs/1000} วิ ยิงซ้ำต่อเวลาได้ เมล็ดของผู้ยิงคนเดียวกันไม่ซ้อน`,
     value: r => `เป้าหลัก ${seedPercent(r)}% · รอบข้าง ${seedPercent(r)*SEED_POD.splashPct/100}%` },
-  thorns: { ...group, name: "หนามบานสะพรั่ง",
-    effect: "ยิงหนามรอบเป้า สูงสุด 4 ตัว หากเป้าหลักมีเมล็ดของเรา จะใช้เมล็ดเพิ่มดาเมจให้ทั้งวง",
-    value: r => `ตัวละ ${60+3*r}%  ·  มีเมล็ด ${95+3*r}%` },
+  thorns: { ...group, name:THORNS.name, cost:THORNS.mpCost, max:THORNS.maxRank, cooldown:ARCHER_THORNS.cooldownMs/1000,
+    effect: `หนามแตกใส่ศัตรูรวมสูงสุด ${THORN_BLOOM.targets} ตัว ใช้เมล็ดของเราบนเป้าหลัก 1 เมล็ดเพิ่มดาเมจทั้งกลุ่ม`,
+    value: r => `ปกติ ${thornPercent(r,false)}% · มีเมล็ด ${thornPercent(r,true)}%` },
   dew: { ...passive, name: "น้ำค้างเลี้ยงชีพ",
     effect: "โจมตีด้วยสกิลในสายนี้โดนอย่างน้อย 1 ตัว นับ 1 ชุด เมื่อครบฟื้น 1% ของ HP สูงสุดและ 1 MP",
     value: r => `ฟื้นทุก ${11-2*r} ชุดที่โดน` },
@@ -119,7 +119,7 @@ export function requirements(id: ArcherId, plan: ArcherPlan): Requirement[] {
     some(supports, 2, "สกิลเสริม"),
   ];
   for (const [first, area, supportId, special] of ARCHER_PATHS) {
-    if (id === area) return [at(first, id === RAIN.codexId ? RAIN.needs.rank : 2)];
+    if (id === area) return [at(first, id === RAIN.codexId ? RAIN.needs.rank : id === THORNS.codexId ? THORNS.needs.rank : PIERCE.needs.rank)];
     if (id === supportId) return [at(first, id === WING.codexId ? WING.needs.rank : id === EMBER.codexId ? EMBER.needs.rank : 3)];
     if (id === BURST.codexId) return [at("rain",BURST.needs.rank), at("ember",BURST.alsoNeeds.rank)];
     if (id === special) return id === TEMPEST.codexId ? [at(area,TEMPEST.needs.rank), at(supportId,TEMPEST.alsoNeeds.rank)] : [at(area, 1), at(supportId, 1)];

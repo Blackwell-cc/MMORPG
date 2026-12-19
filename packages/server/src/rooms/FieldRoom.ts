@@ -81,7 +81,7 @@ import type { GrowthLoad } from "../persistence/types.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
 import { firePierce, pierceContacts, type PierceFlight } from "./pierce.ts";
 import { handsAllowCast } from "@upclass/shared/data/equipment.ts";
-import { SEED, ARCHER_SEED, SEED_POD, seedPercent, BURST, burstDurationMs, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
+import { THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, ARCHER_SEED, SEED_POD, seedPercent, BURST, burstDurationMs, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
 import { playtestIdentity, canCast, releaseArrow, releaseBolt, advanceBolt, type MageFlight } from "./mage.ts";
 import { DashMotor } from "./dash.ts";
@@ -202,6 +202,8 @@ interface PendingHit {
   cast: CastProgress;
   mage?: MageFlight;
   windRank?: number;
+  thornRank?: number;
+  thornOrigin?: Point & {combo:boolean};
   seedRank?: number;
   seedOrigin?: Point;
   fireRank?: number;
@@ -908,6 +910,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const volley = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === VOLLEY.id;
     const pierce = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === PIERCE.id;
     const rain = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === RAIN.id;
+    const thorns = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === THORNS.id;
     const seed = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === SEED.id;
     const brand = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === BRAND.id;
     const tempest = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === TEMPEST.id;
@@ -941,7 +944,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
     if (rangedTrial(p)) {
       const m = target!;
-      const move = seed ? ARCHER_SEED : rain ? ARCHER_RAIN : brand ? ARCHER_BRAND : tempest ? ARCHER_TEMPEST : pierce ? ARCHER_PIERCE : volley ? ARCHER_VOLLEY : p.archerTrial ? ARCHER_BASIC : MAGE_BASIC;
+      const move = thorns ? ARCHER_THORNS : seed ? ARCHER_SEED : rain ? ARCHER_RAIN : brand ? ARCHER_BRAND : tempest ? ARCHER_TEMPEST : pierce ? ARCHER_PIERCE : volley ? ARCHER_VOLLEY : p.archerTrial ? ARCHER_BASIC : MAGE_BASIC;
       const rank = volley || pierce || tempest ? this.skillRank(rt, move.moveId) : 0;
       if (msg.kind === "skill" && move.cooldownMs > 0) rt.skillReadyAt.set(move.moveId, startAt + move.cooldownMs);
       p.facing = angleTo(p, m.state);
@@ -954,6 +957,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       move.beats.forEach((beat, hitIndex) => this.pendingHits.push({
         at: startAt + beat.atMs, sessionId: rt.sessionId, actionId, hitIndex, targetId: m.id,
         move, beat, angle: p.facing, cast, mage: { spawn: m.spawnSeq },
+        thornRank: thorns ? this.skillRank(rt, THORNS.id) : undefined,
         seedRank: seed ? this.skillRank(rt, SEED.id) : undefined,
         emberPct: brand || rain ? emberPercent(this.skillRank(rt,EMBER.id)) : undefined,
         fireRank: brand || rain ? this.skillRank(rt,move.moveId) : undefined,
@@ -1066,7 +1070,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   }
 
   private spreadArrow(rt:PlayerRuntime, lock:MonsterBrain, h:PendingHit) {
-    const area = h.seedRank ? SEED_POD : FIRE_BRAND;
+    const area = h.thornRank ? THORN_BLOOM : h.seedRank ? SEED_POD : FIRE_BRAND;
+    // Snapshot before dealing any damage. Only the shooter's current lock can empower the group.
+    const pod = h.thornRank ? rt.seeds.get(lock.id) : undefined;
+    const combo = !!pod && pod.spawn === lock.spawnSeq && pod.until > this.now;
     const origin = {x:lock.state.x,y:lock.state.y};
     // Lock the blast centre and all victims on impact, before the first kill or knockback.
     const nearby = [...this.monsterBrains.values()].filter(m =>
@@ -1074,7 +1081,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       lineOfSight(this.cfg.sight,origin,m.state))
       .sort((a,b) => distance(origin,a.state)-distance(origin,b.state) || a.id.localeCompare(b.id));
     [lock,...nearby.slice(0,area.targets-1)].forEach((m,hitIndex) => {
-      const hit = h.seedRank ? {seedOrigin:origin} : {fireOrigin:origin,baseDamage:brandDamage(h.fireRank!,hitIndex>0)};
+      const hit = h.thornRank ? {thornOrigin:{...origin,combo}}
+        : h.seedRank ? {seedOrigin:origin}
+        : {fireOrigin:origin,baseDamage:brandDamage(h.fireRank!,hitIndex>0)};
       this.hitMonster(rt,m,{...h,hitIndex,targetId:m.id,...hit});
     });
     this.finishArrowBeat(rt,h);
@@ -1092,7 +1101,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       .sort((a,b) => distance(origin,a.state)-distance(origin,b.state) || a.id.localeCompare(b.id))
       .slice(0,FIRE_BURST.targets);
     // Reserve the full primary index range, including the two late Volley echoes.
-    const hitIndex = Math.max(SEED_POD.targets, FIRE_BRAND.targets, FIRE_RAIN.waves, STORM.pulses + 1,
+    const hitIndex = Math.max(THORN_BLOOM.targets, SEED_POD.targets, FIRE_BRAND.targets, FIRE_RAIN.waves, STORM.pulses + 1,
       PIERCE_PATH.targets, ARCHER_VOLLEY.beats.length + VOLLEY_ECHO.targets) + h.hitIndex;
     for (const m of targets) this.hitMonster(rt,m,{
       cast:h.cast, sessionId:h.sessionId, actionId:h.actionId, hitIndex, targetId:m.id,
@@ -1184,6 +1193,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
           actionId: h.actionId, actorId: rt.sessionId, targetId: m.id, x: shot.x, y: shot.y, launchedAt: h.at,
           ...(p.archerTrial ? { projectile: "arrow" as const } : {}),
           ...(h.fireRank ? { fireArrow:true } : {}),
+          ...(h.thornRank ? { thornArrow:true } : {}),
           ...(h.seedRank ? { seedArrow:true } : {}),
           ...(h.windRank ? { arrowIndex: h.hitIndex } : {}),
         } satisfies import("@upclass/shared").MageBoltEvent);
@@ -1192,7 +1202,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       h.at = this.now;
       if (result === "fly") this.pendingHits.push(h);
       if (result === "hit") {
-        if (h.fireRank || h.seedRank) return this.spreadArrow(rt,m,h);
+        if (h.thornRank || h.fireRank || h.seedRank) return this.spreadArrow(rt,m,h);
         if (h.windRank && h.hitIndex === 0) this.splitVolley(rt, m, h, h.windRank);
         this.hitMonster(rt, m, h);
         if (p.archerTrial) this.finishArrowBeat(rt,h);
@@ -1261,6 +1271,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // Rain uses the same roll as the shooter's basic attack, then takes one share.
     let damage = h.move.moveId === RAIN.id && h.fireRank
       ? rainDamage(h.fireRank, h.hitIndex, roll.damage) : roll.damage;
+    if (h.thornRank && h.thornOrigin) {
+      damage=Math.round(roll.damage * thornPercent(h.thornRank,h.thornOrigin.combo) / 100);
+    }
     if (h.seedRank) {
       const share=h.hitIndex===0 ? 1 : SEED_POD.splashPct/100;
       damage=Math.round(roll.damage*seedPercent(h.seedRank)*share/100);
@@ -1321,6 +1334,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (emberPct && hit.damage>0) {
       (h.cast.emberTargets ??= new Set()).add(m.id);
       hit.emberPct = emberPct;
+    }
+    if (h.thornOrigin && hit.damage>0) {
+      if (h.hitIndex===0 && h.thornOrigin.combo) rt.seeds.delete(m.id);
+      hit.thorns={...h.thornOrigin,tx:s.x,ty:s.y,casterId:rt.sessionId};
     }
     if (h.seedOrigin && hit.damage>0) {
       const until=killed ? 0 : this.now+SEED_POD.markMs;

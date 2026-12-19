@@ -4,6 +4,7 @@ import { FIRE_RAIN, STORM } from "@upclass/shared/data/archer.ts";
 import { BurstArt, fireOrbit } from "../src/art/world/archer-burst.ts";
 import { EmberArt } from "../src/art/world/archer-fire.ts";
 import { SeedArt } from "../src/art/world/archer-seed.ts";
+import { ThornArt, thornDraw, thornFlight } from "../src/art/world/archer-thorns.ts";
 import { drawRain } from "../src/art/world/archer-rain.ts";
 import { drawTempest } from "../src/art/world/archer-wind.ts";
 
@@ -175,5 +176,42 @@ for (const calm of [false,true]) {
     art.impact("slime",point,seed,10,false);
     art.clearMarks();
     assert.equal(frame(10.6),false);
+  });
+}
+
+for (const calm of [false,true]) {
+  test(`Thorns links only confirmed victims, keeps a soft footprint and cleans up (calm=${calm})`,()=>{
+    const art=new ThornArt();
+    let depth=0,stems=0,flowers=0;
+    const c=new Proxy({
+      globalAlpha:1,
+      save(){depth++;}, restore(){depth--;},
+      set strokeStyle(value:string){ if(value==="#073e34") stems++; },
+      set fillStyle(value:string){ if(value==="#c52459") flowers++; },
+      arc(){assert.fail("No hard target radius");},
+      createRadialGradient(){return {addColorStop(){}};},
+      createLinearGradient(){return {addColorStop(){}};},
+    },{get:(obj,key)=>Reflect.get(obj,key) ?? (()=>{})}) as unknown as CanvasRenderingContext2D;
+    const draw=(at:number)=>{
+      stems=flowers=0;
+      art.ground(c,at,calm); art.draw(c,at,calm);
+      assert.equal(depth,0);
+    };
+    thornDraw(c,.5);
+    thornFlight(c,260,.17,calm);
+    const lock={x:180,y:210,tx:180,ty:210,casterId:"owner",combo:true};
+    art.impact(lock,0,1);
+    art.impact({...lock,tx:310},1,1);
+    art.impact({...lock,ty:300},2,1);
+    draw(1.22);
+    assert.equal(stems,2);
+    assert.ok(flowers>0);
+    draw(1.85);
+    assert.equal(art.active,false);
+    art.impact({...lock,combo:false},0,2);
+    draw(2.15);
+    assert.equal(stems+flowers,0);
+    draw(3);
+    assert.equal(art.active,false);
   });
 }

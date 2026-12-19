@@ -2,7 +2,7 @@ import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, FIRST_MAP, type LearnSkillsResult, type MageBoltEvent } from "@upclass/shared";
-import { SEED, SEED_POD, burstDurationMs, BURST, FIRE_BURST, EMBER, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, rainPercent, ARCHER_BASIC, ARCHER_BRAND, BRAND, FIRE_BRAND, brandDamage, PIERCE, PIERCE_PATH, VOLLEY, WING, WING_TIME, TEMPEST, STORM, ARCHER_TEMPEST, tempestDamage, tempestPercent, pierceDamage, piercePercent, volleyDamage } from "@upclass/shared/data/archer.ts";
+import { THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, burstDurationMs, BURST, FIRE_BURST, EMBER, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, rainPercent, ARCHER_BASIC, ARCHER_BRAND, BRAND, FIRE_BRAND, brandDamage, PIERCE, PIERCE_PATH, VOLLEY, WING, WING_TIME, TEMPEST, STORM, ARCHER_TEMPEST, tempestDamage, tempestPercent, pierceDamage, piercePercent, volleyDamage } from "@upclass/shared/data/archer.ts";
 import { emptyCollisionWorld, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { createServer } from "../../src/app.ts";
 import { referenceCombatStats } from "@upclass/shared/rules/derived-stats.ts";
@@ -59,7 +59,7 @@ test("Pierce requires volley 2. Atomic learning and replay keep the same points 
   const ok=await p.learn(ranks,id);
   assert.equal(ok.spent,2);
   assert.equal(ok.growth.skillPoints,start.skillPoints-2);
-  assert.deepEqual(ok.growth.skillRanks,{...ranks,[SEED.id]:1,[BURST.id]:0,[EMBER.id]:0,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0,[WING.id]:0});
+  assert.deepEqual(ok.growth.skillRanks,{...ranks,[THORNS.id]:0,[SEED.id]:1,[BURST.id]:0,[EMBER.id]:0,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0,[WING.id]:0});
   const again=await p.learn(ranks,id);
   assert.equal(again.repeated,true);
   assert.equal(again.growth.skillPoints,ok.growth.skillPoints);
@@ -218,7 +218,7 @@ test("Wing is self-only, requires Volley 3 and never stacks or double-charges",a
   assert.equal(me.wingUntil,start+121_000);
   const fresh=new GrowthSeat(await services.save.loadGrowth(room["runtimes"].get(p.sessionId)!.playerId),me.level);
   fresh.archerTrial=true;
-  assert.deepEqual(fresh.snapshot(me.level).skillRanks,{...wingRanks,[SEED.id]:1,[BURST.id]:0,[EMBER.id]:0,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0});
+  assert.deepEqual(fresh.snapshot(me.level).skillRanks,{...wingRanks,[THORNS.id]:0,[SEED.id]:1,[BURST.id]:0,[EMBER.id]:0,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0});
 });
 
 test("Wing takes a rank snapshot and extends acquisition + pierce flight, then expires",async()=>{
@@ -927,5 +927,116 @@ test("Seed costs and class gates are authoritative, and a seed kill can trigger 
   assert.ok(p.hits[0]!.burst);
   assert.equal(p.hits[1]!.burstHit,true);
   assert.equal(p.hits[1]!.seed,undefined);
+  assert.equal(rt.seeds.size,0);
+});
+
+const garden={[SEED.id]:2,[THORNS.id]:1};
+const bloom=(room:FieldRoom,p:TestPlayer,targetId="slime-1",requestId=newRequestId())=>
+  sendAndWait(room,p,C2S.attack,{kind:"skill",skillId:THORNS.id,requestId,targetId,aimX:0,aimY:0});
+
+test("Thorns requires Seed 2, charges once and respects cooldown, walls and the exact edge",async()=>{
+  const sight={width:FIRST_MAP.width,height:FIRST_MAP.height,circles:[],rects:[{x0:1400,x1:1425,y0:700,y1:920}]};
+  const {room,p}=await field([at(1340),at(1430),{x:1340,y:991},{x:1340,y:990}],sight);
+  const rt=room["runtimes"].get(p.sessionId)!;
+  await bloom(room,p); await until(()=>p.rejected.length===1);
+  assert.equal(p.rejected[0]!.reason,"not-learned");
+  assert.equal((await p.learn({[THORNS.id]:1})).reason,"needs-prerequisite");
+  assert.equal((await p.learn(garden)).spent,2);
+  const other=await join(room,false);
+  await bloom(room,other); await until(()=>other.rejected.length===1);
+  assert.equal(other.rejected[0]!.reason,"unknown-skill");
+  rt.growth.mp=9;
+  await bloom(room,p); await until(()=>p.rejected.length===2);
+  assert.equal(p.rejected[1]!.reason,"no-mp");
+  rt.growth.mp=80;
+  const id=newRequestId();
+  await bloom(room,p,"slime-1",id); await bloom(room,p,"slime-1",id);
+  assert.equal(rt.growth.mp,70);
+  room.advance(650);
+  await until(()=>p.hits.length>=2);
+  assert.equal(p.bolts.length,1);
+  assert.equal(p.bolts[0]!.thornArrow,true);
+  assert.equal(p.bolts[0]!.launchedAt-p.actions[0]!.startedAt,ARCHER_THORNS.beats[0].atMs);
+  assert.deepEqual(p.hits.map(h=>[h.targetId,h.damage,h.thorns?.combo]),[["slime-1",11,false],["slime-4",11,false]]);
+  await bloom(room,p); await until(()=>p.rejected.length===3);
+  assert.equal(p.rejected[2]!.reason,"cooldown");
+  room.advance(550);
+  await bloom(room,p); room.advance(650);
+  await until(()=>p.bolts.length>=2);
+  assert.equal(p.actions[1]!.startedAt-p.actions[0]!.startedAt,1200);
+});
+
+test("A single lock seed boosts all four hits, even on a lethal opener. Adjacent seeds stay on survivors",async()=>{
+  const {room,p}=await field([1340,1450,1410,1370,1490].map(at));
+  const other=await join(room);
+  assert.ok((await p.learn(garden)).ok);
+  const rt=room["runtimes"].get(p.sessionId)!;
+  await plant(room,p); room.advance(650);
+  await until(()=>p.hits.length>=3);
+  assert.equal(rt.seeds.size,3);
+  room.monster("slime-1")!.state.hp=1;
+  await bloom(room,p); room.advance(650);
+  await until(()=>other.hits.length>=7);
+  const hits=p.hits.filter(h=>h.thorns);
+  assert.equal(hits.length,THORN_BLOOM.targets);
+  assert.equal(hits[0]!.killed,true);
+  assert.deepEqual(hits.map(h=>h.damage),[1,17,17,17]);
+  assert.equal(new Set(hits.map(h=>h.targetId)).size,4);
+  assert.ok(hits.every(h=>h.thorns!.combo && h.thorns!.casterId===p.sessionId && !h.seed));
+  assert.deepEqual(hits,other.hits.filter(h=>h.thorns));
+  assert.equal(rt.seeds.has("slime-1"),false);
+  assert.deepEqual([...rt.seeds.keys()].sort(),["slime-3","slime-4"]);
+});
+
+test("Thorns consumes only the shooter's seed and does not reuse it or borrow a neighbouring seed",async()=>{
+  const {room,p}=await field([1340,1420].map(at));
+  const other=await join(room);
+  assert.ok((await p.learn(garden)).ok);
+  assert.ok((await other.learn(garden)).ok);
+  const rt=room["runtimes"].get(p.sessionId)!;
+  for(const id of ["slime-1","slime-2"]) room.monster(id)!.state.hp=300;
+  await plant(room,p); room.advance(650);
+  await bloom(room,other); room.advance(650);
+  assert.ok(rt.seeds.has("slime-1"));
+  await bloom(room,p); room.advance(650);
+  assert.ok(!rt.seeds.has("slime-1") && rt.seeds.has("slime-2"));
+  room.advance(550);
+  await bloom(room,p); room.advance(650);
+  await until(()=>p.hits.length>=8);
+  assert.deepEqual(p.hits.filter(h=>h.thorns).map(h=>h.thorns!.combo),[false,false,true,true,false,false]);
+});
+
+test("Thorns checks a pod at impact, never at cast or on a recycled spawn",async()=>{
+  const {room,p}=await field([at(1340)]);
+  assert.ok((await p.learn(garden)).ok);
+  const rt=room["runtimes"].get(p.sessionId)!;
+  const m=room.monster("slime-1")!;
+  rt.seeds.set(m.id,{until:room["now"]+400,spawn:m.spawnSeq});
+  await bloom(room,p); room.advance(1200);
+  rt.seeds.set(m.id,{until:room["now"]+3000,spawn:m.spawnSeq-1});
+  await bloom(room,p); room.advance(650);
+  await until(()=>p.hits.length>=2);
+  assert.deepEqual(p.hits.map(h=>h.thorns?.combo),[false,false]);
+  assert.deepEqual([thornPercent(10,false),thornPercent(10,true)],[90,125]);
+});
+
+test("Cancel before release preserves the seed. A launched arrow still blooms after unlocking",async()=>{
+  const {room,p}=await field([at(1390)]);
+  const rt=room["runtimes"].get(p.sessionId)!;
+  assert.ok((await p.learn(garden)).ok);
+  await plant(room,p); room.advance(650);
+  await until(()=>p.hits.length===1);
+  const expires=rt.seeds.get("slime-1")!.until;
+  await bloom(room,p); room.advance(150);
+  await sendAndWait(room,p,C2S.mageCancel,{});
+  room.advance(1050);
+  assert.equal(p.bolts.length,1);
+  assert.equal(rt.seeds.get("slime-1")!.until,expires);
+  await bloom(room,p); room.advance(350);
+  await until(()=>p.bolts.length>=2);
+  await sendAndWait(room,p,C2S.mageCancel,{});
+  room.advance(350);
+  await until(()=>p.hits.length===2);
+  assert.equal(p.hits[1]!.thorns?.combo,true);
   assert.equal(rt.seeds.size,0);
 });

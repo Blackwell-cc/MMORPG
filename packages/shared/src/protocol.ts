@@ -413,6 +413,7 @@ export interface MageBoltEvent {
   arrowIndex?: number;
   fireArrow?: boolean;
   seedArrow?: boolean;
+  thornArrow?: boolean;
   /** Frozen destination or ray at release. The existing x/y are still the bow grip. */
   tempest?: { x: number; y: number; flightMs: number };
   rain?: { x: number; y: number; flightMs: number };
@@ -459,6 +460,8 @@ export interface HitEvent {
   /** G5.57 • Only the lethal hit carries the origin. Splash contacts have their own hit keys. */
   burst?: {x:number; y:number};
   burstHit?: true;
+  /** Centre and actual contact, fixed in world space when the arrow lands. */
+  thorns?: {x:number; y:number; tx:number; ty:number; combo:boolean; casterId:string};
   /** Centre of the initial pod and personal mark expiry. */
   seed?: {x:number; y:number; casterId:string; until:number};
   /** Fire impact origin and authoritative expiry. No damage is computed from this on the client. */
