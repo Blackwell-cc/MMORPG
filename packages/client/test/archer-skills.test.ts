@@ -134,3 +134,14 @@ test("Rain shows three strikes and the combined arrow multiplier on the skill bo
   assert.match(rain.value(2),/3 × 30%.*90%/);
   assert.match(rain.value(10),/3 × 46%.*138%/);
 });
+
+test("Ember matches the live skill book and requires the third Brand rank",()=>{
+  const ember=ARCHER_SKILL_BOOK.get("archer.ember")!;
+  assert.equal(ember.kind,"passive");
+  assert.equal(ember.mpCost,0);
+  assert.equal(ember.maxRank,3);
+  assert.deepEqual(ember.needs,{skillId:BRAND.id,rank:3});
+  assert.equal(available({...initialPlan(),brand:2},"ember"),false);
+  assert.equal(available({...initialPlan(),brand:3},"ember"),true);
+  assert.deepEqual([1,2,3].map(ARCHER_SKILLS.ember.value),["บวก 5% ของศรปกติ","บวก 10% ของศรปกติ","บวก 15% ของศรปกติ"]);
+});

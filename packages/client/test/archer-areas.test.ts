@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { FIRE_RAIN, STORM } from "@upclass/shared/data/archer.ts";
+import { EmberArt } from "../src/art/world/archer-fire.ts";
 import { drawRain } from "../src/art/world/archer-rain.ts";
 import { drawTempest } from "../src/art/world/archer-wind.ts";
 
@@ -37,4 +38,43 @@ for (const calm of [false, true]) {
       assert.ok(lights>0);
     });
   }
+}
+
+for (const calm of [false,true]) {
+  test(`Ember shows one local cue, no percentage with numbers off, and expires (calm=${calm})`, () => {
+    const art=new EmberArt();
+    const labels:string[]=[];
+    let lights=0, depth=0;
+    const ctx=new Proxy({
+      globalAlpha:1,
+      save(){ depth++; },
+      restore(){ depth--; },
+      measureText(){ return {width:48}; },
+      fillText(text:string){ labels.push(text); },
+      createRadialGradient(){ lights++; return {addColorStop(){}}; },
+    },{get:(obj,key)=>Reflect.get(obj,key) ?? (()=>{})}) as unknown as CanvasRenderingContext2D;
+    const cue=(now:number,numbers=true)=>{
+      labels.length=0;
+      art.caption(ctx,now,calm,{x:250,y:190},"sans-serif",numbers);
+      assert.equal(depth,0);
+      return labels.join("");
+    };
+    art.ignite("ally",15,false,42,0,1);
+    art.draw(ctx,1.2,calm);
+    assert.equal(lights,1);
+    assert.equal(cue(1.2),"");
+    art.ignite("own",10,true,55,5,2);
+    art.ignite("own",10,true,89,0,2);
+    lights=0;
+    art.draw(ctx,2.1,calm);
+    assert.equal(lights,2);
+    assert.equal(cue(2.1),"เชื้อใต้เถ้า +10%");
+    assert.equal(cue(2.2,false),"เชื้อใต้เถ้า");
+    art.ignite("own",10,true,110,0,2.76);
+    assert.equal(cue(3.1),"");
+    lights=0;
+    art.draw(ctx,3.4,calm);
+    assert.equal(lights,0);
+    assert.equal(depth,0);
+  });
 }

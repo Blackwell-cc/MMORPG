@@ -2,7 +2,7 @@ import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, FIRST_MAP, type LearnSkillsResult, type MageBoltEvent } from "@upclass/shared";
-import { RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, rainPercent, ARCHER_BASIC, ARCHER_BRAND, BRAND, FIRE_BRAND, brandDamage, PIERCE, PIERCE_PATH, VOLLEY, WING, WING_TIME, TEMPEST, STORM, ARCHER_TEMPEST, tempestDamage, tempestPercent, pierceDamage, piercePercent, volleyDamage } from "@upclass/shared/data/archer.ts";
+import { EMBER, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, rainPercent, ARCHER_BASIC, ARCHER_BRAND, BRAND, FIRE_BRAND, brandDamage, PIERCE, PIERCE_PATH, VOLLEY, WING, WING_TIME, TEMPEST, STORM, ARCHER_TEMPEST, tempestDamage, tempestPercent, pierceDamage, piercePercent, volleyDamage } from "@upclass/shared/data/archer.ts";
 import { emptyCollisionWorld, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { createServer } from "../../src/app.ts";
 import { referenceCombatStats } from "@upclass/shared/rules/derived-stats.ts";
@@ -59,7 +59,7 @@ test("Pierce requires volley 2. Atomic learning and replay keep the same points 
   const ok=await p.learn(ranks,id);
   assert.equal(ok.spent,2);
   assert.equal(ok.growth.skillPoints,start.skillPoints-2);
-  assert.deepEqual(ok.growth.skillRanks,{...ranks,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0,[WING.id]:0});
+  assert.deepEqual(ok.growth.skillRanks,{...ranks,[EMBER.id]:0,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0,[WING.id]:0});
   const again=await p.learn(ranks,id);
   assert.equal(again.repeated,true);
   assert.equal(again.growth.skillPoints,ok.growth.skillPoints);
@@ -217,7 +217,7 @@ test("Wing is self-only, requires Volley 3 and never stacks or double-charges",a
   assert.equal(me.wingUntil,start+16000);
   const fresh=new GrowthSeat(await services.save.loadGrowth(room["runtimes"].get(p.sessionId)!.playerId),me.level);
   fresh.archerTrial=true;
-  assert.deepEqual(fresh.snapshot(me.level).skillRanks,{...wingRanks,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0});
+  assert.deepEqual(fresh.snapshot(me.level).skillRanks,{...wingRanks,[EMBER.id]:0,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0});
 });
 
 test("Wing takes a rank snapshot and extends acquisition + pierce flight, then expires",async()=>{
@@ -587,4 +587,92 @@ test("Rain finishes all three beats when the next draw starts during the last fa
   for(const shot of p.bolts){
     assert.deepEqual(p.hits.filter(h=>h.actionId===shot.actionId).map(h=>h.hitIndex),[0,1,2]);
   }
+});
+
+const emberRanks = { [BRAND.id]:3, [RAIN.id]:2, [EMBER.id]:3 };
+
+test("Ember needs Brand 3, survives a save, costs no MP and cannot be cast",async()=>{
+  const {room,p}=await field([at(1340)]);
+  const rt=room["runtimes"].get(p.sessionId)!;
+  assert.equal((await p.learn({[BRAND.id]:2,[EMBER.id]:1})).reason,"needs-prerequisite");
+  assert.equal((await p.learn({...emberRanks,[EMBER.id]:4})).reason,"over-cap");
+  const id=newRequestId(), initial=rt.growth.mp;
+  const result=await p.learn(emberRanks,id);
+  assert.equal(result.spent,7);
+  assert.equal((await p.learn(emberRanks,id)).repeated,true);
+  const fresh=new GrowthSeat(await services.save.loadGrowth(rt.playerId),rt.state.level);
+  fresh.archerTrial=true;
+  assert.equal(fresh.snapshot(rt.state.level).skillRanks[EMBER.id],3);
+  assert.equal(fresh.snapshot(rt.state.level).skillPoints,result.growth.skillPoints);
+  await sendAndWait(room,p,C2S.attack,{kind:"skill",skillId:EMBER.id,requestId:newRequestId(),targetId:"slime-1",aimX:0,aimY:0});
+  await until(()=>p.rejected.length===1);
+  assert.equal(p.rejected[0]!.reason,"unknown-skill");
+  assert.equal(p.actions.length,0);
+  assert.equal(rt.growth.mp,initial);
+});
+
+test("Ember ignites the owner's marked victims once per Rain cast, including overlapping casts",async()=>{
+  const {room,p}=await field([1340,1370,1400,1470].map(at));
+  const viewer=await join(room,false);
+  await p.learn(emberRanks);
+  const rt=room["runtimes"].get(p.sessionId)!;
+  await fireBrand(room,p);
+  room.advance(650);
+  await until(()=>p.hits.length>=3);
+  assert.equal(p.hits.length,3);
+  assert.ok(p.hits.every(h=>h.brand && !h.emberPct));
+  const before=rt.growth.mp;
+  const req=newRequestId();
+  await rainShot(room,p,req); await rainShot(room,p,req);
+  assert.equal(rt.growth.mp,before-RAIN.mpCost);
+  room.advance(ARCHER_RAIN.cooldownMs);
+  await rainShot(room,p);
+  room.advance(1650);
+  await until(()=>p.hits.length>=27 && viewer.hits.length>=27);
+  assert.equal(p.hits.length,27);
+  assert.deepEqual(p.hits,viewer.hits);
+  for(const shot of p.bolts.filter(b=>b.rain)){
+    const hits=p.hits.filter(h=>h.actionId===shot.actionId);
+    const bonus=hits.filter(h=>h.emberPct);
+    assert.equal(hits.length,12);
+    assert.deepEqual(bonus.map(h=>h.targetId).sort(),["slime-1","slime-2","slime-3"]);
+    assert.ok(bonus.every(h=>h.emberPct===15 && h.hitIndex===0 && h.damage===8));
+    assert.ok(hits.filter(h=>!h.emberPct).every(h=>h.damage===5));
+    assert.ok(hits.every(h=>!h.brand));
+  }
+});
+
+test("Ember checks each Archer's own brand, excludes wind and expired marks",async()=>{
+  const {room,p}=await field([at(1340)]);
+  const other=await join(room);
+  await p.learn(emberRanks);
+  await other.learn(emberRanks);
+  await fireBrand(room,p); room.advance(650);
+  await rainShot(room,other);
+  await fireVolley(room,p);
+  room.advance(1700);
+  await until(()=>p.hits.length>=7);
+  assert.ok(p.hits.every(h=>!h.emberPct));
+  room.advance(1400);
+  await rainShot(room,p); room.advance(1650);
+  await until(()=>p.hits.length>=10);
+  assert.ok(p.hits.every(h=>!h.emberPct));
+});
+
+test("Ember adds a normal-arrow share to repeat Brand before refresh, never to a fresh spawn",async()=>{
+  const {room,p}=await field([at(1340),at(1380)]);
+  await p.learn(emberRanks);
+  const rt=room["runtimes"].get(p.sessionId)!;
+  rt.growth.gearBonus={...rt.growth.gearBonus,atk:referenceCombatStats().atk};
+  for(const id of ["slime-1","slime-2"]) room.monster(id)!.state.hp=1000;
+  await fireBrand(room,p); room.advance(2000);
+  const first=rt.brands.get("slime-1")!.until;
+  room.monster("slime-2")!.spawnSeq++;
+  await fireBrand(room,p); room.advance(700);
+  await until(()=>p.hits.length>=4);
+  assert.equal(p.hits[2]!.damage,brandDamage(3)*2+5);
+  assert.equal(p.hits[2]!.emberPct,15);
+  assert.ok(p.hits[2]!.brand!.until>first);
+  assert.equal(p.hits[3]!.damage,brandDamage(3,true)*2);
+  assert.equal(p.hits[3]!.emberPct,undefined);
 });

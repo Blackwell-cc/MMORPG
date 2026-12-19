@@ -90,8 +90,15 @@ export function rainDamage(rank:number, index:number, arrowDamage:number) {
   return Math.round(scaled * (index+1) / 100) - Math.round(scaled * index / 100);
 }
 
+// G5.55 • Reignite a pre-existing personal brand once per victim per cast.
+export const EMBER = {
+  id:"archer.ember", codexId:"ember", name:"เชื้อใต้เถ้า", kind:"passive",
+  startRank:0, maxRank:3, needs:{skillId:BRAND.id,rank:3}, mpCost:0, inGame:true,
+} as const satisfies SkillDef;
+export const emberPercent = (rank:number) => 5 * Math.max(0,Math.min(rank,EMBER.maxRank));
+
 export const ARCHER_SKILL_BOOK: ReadonlyMap<string, SkillDef> = new Map<string, SkillDef>([
-  [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE], [WING.id, WING], [TEMPEST.id, TEMPEST], [BRAND.id, BRAND], [RAIN.id, RAIN],
+  [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE], [WING.id, WING], [TEMPEST.id, TEMPEST], [BRAND.id, BRAND], [RAIN.id, RAIN], [EMBER.id, EMBER],
 ]);
 export const ARCHER_VOLLEY = {
   ...ARCHER_BASIC, moveId: VOLLEY.id, name: VOLLEY.name, durationMs: 600, cooldownMs: 0,

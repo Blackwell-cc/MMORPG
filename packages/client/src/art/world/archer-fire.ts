@@ -1,5 +1,5 @@
 // Fire is drawn in world pixels. Damage, affected actors and expiry come from the room.
-import { FIRE_BRAND, SHAFT } from "@upclass/shared/data/archer.ts";
+import { EMBER, FIRE_BRAND, SHAFT } from "@upclass/shared/data/archer.ts";
 
 type Ctx = CanvasRenderingContext2D;
 type Point = {x:number; y:number};
@@ -188,5 +188,82 @@ export class FireArt {
       c.globalAlpha*=Math.min(1,(m.end-now)*5);
       halo(c,23,"#ffdc37"); flame(c,0,0,.82+pulse*.055,pulse*.095); c.restore();
     }
+  }
+}
+
+// These overlays use the world's actor coordinates, like the damage numbers.
+// A confirmed hit ignites its own victim. The archer gets one cue for the cast.
+export class EmberArt {
+  private flares:Burst[]=[];
+  private cue?:{action:string; at:number; percent:number};
+
+  ignite(action:string, percent:number, self:boolean, x:number, y:number, now:number) {
+    this.flares.push({x,y,at:now});
+    if(self && this.cue?.action!==action) this.cue={action,percent,at:now};
+  }
+
+  draw(c:Ctx, now:number, calm:boolean) {
+    if(!this.flares.length) return;
+    this.flares=this.flares.filter(f=>now-f.at<.58);
+    for(const f of this.flares){
+      const u=Math.max(0,(now-f.at)/.58);
+      const lift=calm?0:1-(1-u)**3;
+      c.save();
+      c.translate(f.x,f.y-14-16*lift);
+      c.globalAlpha*=Math.min(1,(1-u)*2.4);
+      halo(c,calm?23:38,"#ffc536c9");
+      if(!calm){
+        // Bright split sparks rise from the flanks, clear of the monster's bar.
+        for(const side of [-1,1]){
+          c.save(); c.scale(side,1);
+          for(let i=0;i<3;i++){
+            const d=lift*(44-7*i);
+            c.save(); c.translate(5+d,-lift*(14+14*i)+12*u*u);
+            c.rotate(.31+i*.18);
+            c.beginPath(); c.moveTo(0,-9); c.lineTo(3,0); c.lineTo(-3,13); c.lineTo(-3,0);
+            c.fillStyle=i===1?"#fff9b9":"#ffb21f"; c.fill(); c.restore();
+          }
+          c.restore();
+        }
+      }
+      // A golden split flame reads differently from the small red brand mark.
+      const k=calm?1:1.1+Math.sin(Math.PI*Math.min(1,u*2))*.43;
+      c.scale(k,k);
+      c.beginPath(); c.moveTo(0,15);
+      c.bezierCurveTo(-21,5,-13,-2,-17,-13);
+      c.quadraticCurveTo(-8,-10,-7,-3);
+      c.bezierCurveTo(-11,-15,2,-16,-2,-26);
+      c.quadraticCurveTo(10,-18,6,-4);
+      c.quadraticCurveTo(13,-6,16,-15);
+      c.bezierCurveTo(19,-4,15,9,0,15);
+      c.lineJoin="round"; c.lineWidth=3; c.strokeStyle="#912709"; c.stroke();
+      c.fillStyle="#ff7815"; c.fill();
+      c.lineWidth=1.6; c.strokeStyle="#ffe473"; c.stroke();
+      c.beginPath(); c.moveTo(0,12); c.quadraticCurveTo(-11,6,1,-13);
+      c.quadraticCurveTo(1,-3,6,-3); c.quadraticCurveTo(10,4,0,12);
+      c.fillStyle="#fffbd0"; c.fill();
+      c.restore();
+    }
+  }
+
+  caption(c:Ctx, now:number, calm:boolean, actor:Point, font:string, numbers:boolean) {
+    if(!this.cue) return;
+    const u=Math.max(0,(now-this.cue.at)/1.05);
+    if(u>=1){ this.cue=undefined; return; }
+    c.save();
+    c.translate(actor.x,actor.y+23+(calm?0:10*(1-u)**3));
+    c.globalAlpha*=Math.min(1,(1-u)*4);
+    c.font="700 16px "+font;
+    c.textAlign="left"; c.textBaseline="middle"; c.lineJoin="round";
+    const name=EMBER.name;
+    const pct=numbers ? " +"+this.cue.percent+"%" : "";
+    const x=10-c.measureText(name+pct).width/2;
+    c.save(); c.translate(x-15,0); halo(c,22,"#ffba52b5");
+    flame(c,0,0,calm ? .84 : .88+.18*Math.sin(u*TAU),0); c.restore();
+    c.lineWidth=4.5; c.strokeStyle="#492013";
+    c.strokeText(name+pct,x,0);
+    c.fillStyle="#fff3b3"; c.fillText(name,x,0);
+    c.fillStyle="#ffb431"; c.fillText(pct,x+c.measureText(name).width,0);
+    c.restore();
   }
 }

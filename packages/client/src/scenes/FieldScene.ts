@@ -206,6 +206,7 @@ const ACTION_ACTORS_MAX = 256;
 
 /** บันทึกการโดนที่ได้จากเซิร์ฟเวอร์ ใช้เทียบกับตัวเลขบนจอ (เกณฑ์ข้อ 2) */
 export interface HitLogEntry {
+  emberPct?: number;
   receivedAt: number;
   actionId: string;
   hitIndex: number;
@@ -1229,7 +1230,8 @@ export class FieldScene extends Phaser.Scene {
 
   private queueArcher(id:string) {
     if (this.town || this.hud.windowOpen?.() || document.hidden) return;
-    if (!ARCHER_SKILL_BOOK.has(id) || !this.knownSkillRanks?.[id]) return;
+    const skill = ARCHER_SKILL_BOOK.get(id);
+    if (!skill || skill.kind === "passive" || !this.knownSkillRanks?.[id]) return;
     if (id === WING.id) {
       const me = this.rangedPlayer();
       if (!me?.archerTrial || me.hp <= 0 || (me.dashUntil ?? 0) > this.serverNow) return;
@@ -1249,8 +1251,12 @@ export class FieldScene extends Phaser.Scene {
     }
     this.tempestQueuedUntil = id === TEMPEST.id ? now + 850 : 0;
     this.pierceQueuedUntil = id === PIERCE.id ? now + ARCHER_PIERCE.cooldownMs + 100 : 0;
-    this.rainQueuedUntil = id === RAIN.id ? now+850 : 0;
-    this.brandQueuedUntil = id === BRAND.id ? now+850 : 0;
+    // A basic shot may already be in flight when Brand lands. Allow one
+    // recovery period before the tap expires, even if the next frame is late.
+    // A new selection, Esc or loss of lock still clears the pending fire skill.
+    const recovery = this.rangedRequest || this.serverNow < this.rangedReady ? ARCHER_BASIC.durationMs : 0;
+    this.rainQueuedUntil = id === RAIN.id ? now + recovery + 850 : 0;
+    this.brandQueuedUntil = id === BRAND.id ? now + recovery + 850 : 0;
     this.volleyQueuedUntil = id === VOLLEY.id ? now + 850 : 0;
   }
   private rangedLock?: string;
@@ -1895,6 +1901,7 @@ export class FieldScene extends Phaser.Scene {
       hpAfter: e.hpAfter,
       killed: e.killed,
       shown: at !== undefined,
+      ...(e.emberPct ? { emberPct: e.emberPct } : {}),
       ...(e.dodged ? { dodged: true } : {}),
       // (G6.23 e2e) ส่วนโล่ โล่แตก โบนัส สตัน ตามที่ห้องส่ง
       ...(e.absorbed !== undefined ? { absorbed: e.absorbed } : {}),
@@ -1916,6 +1923,7 @@ export class FieldScene extends Phaser.Scene {
     this.world.showDamage({
       at,
       amount: e.damage,
+      ...(e.emberPct ? { ember: { actionId:e.actionId, percent:e.emberPct } } : {}),
       critical: e.critical,
       targetKind: e.targetKind,
       onSelf,

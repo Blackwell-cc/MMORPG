@@ -81,7 +81,7 @@ import type { GrowthLoad } from "../persistence/types.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
 import { firePierce, pierceContacts, type PierceFlight } from "./pierce.ts";
 import { handsAllowCast } from "@upclass/shared/data/equipment.ts";
-import { RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
+import { EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
 import { playtestIdentity, canCast, releaseArrow, releaseBolt, advanceBolt, type MageFlight } from "./mage.ts";
 import { DashMotor } from "./dash.ts";
@@ -172,6 +172,7 @@ interface PlayerRuntime {
 /** (G5.13) แทงเปิดทาง 1 ครั้ง: ทางพุ่งตัดสินตอนเริ่มท่า (หยุดที่กำแพงแล้ว) ตัวเคลื่อนตามเวลา โดนตัวที่ทางพุ่งผ่าน */
 // Shared only by beats of one accepted cast. Collision retries never increment it.
 class CastProgress {
+  emberTargets?: Set<string>;
   contacts = 0;
   kills = 0;
   interrupted = false;
@@ -199,6 +200,7 @@ interface PendingHit {
   mage?: MageFlight;
   windRank?: number;
   fireRank?: number;
+  emberPct?: number;
   fireOrigin?: {x:number; y:number};
   storm?: { x:number; y:number; targets?: Map<string,number> };
   pierce?: PierceFlight;
@@ -938,6 +940,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       move.beats.forEach((beat, hitIndex) => this.pendingHits.push({
         at: startAt + beat.atMs, sessionId: rt.sessionId, actionId, hitIndex, targetId: m.id,
         move, beat, angle: p.facing, cast, mage: { spawn: m.spawnSeq },
+        emberPct: brand || rain ? emberPercent(this.skillRank(rt,EMBER.id)) : undefined,
         fireRank: brand || rain ? this.skillRank(rt,move.moveId) : undefined,
         windRank: rank, baseDamage: pierce ? pierceDamage(rank) : volley ? volleyDamage(rank,hitIndex) : undefined,
       }));
@@ -1202,19 +1205,30 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const vulnerable = fracture && fracture.spawn === m.spawnSeq && fracture.until > h.at;
     let banner = 0;
     for (const b of rt.banners.values()) if (b.until > h.at) banner = Math.max(banner, b.pct);
+    // (G4.20 ทีม H) สวิตช์ค่าพลังเปิด: ดาเมจตาม ATK (STR เลเวล อาชีพ) แทนตัวคูณเลเวล · ปิดหรือ Mage ทดลอง = เท่าเดิม
+    const power = rt.growth.combatLive ? attackFactor(seatCombatStats(rt.growth, rt.state.level).atk)
+      : playerAttackMultiplier(rt.state.level) + (rt.state.mageTrial ? rt.growth.gearBonus.matk : rt.growth.gearBonus.atk) / referenceCombatStats().atk;
     const roll = rollPlayerDamage({
       baseDamage: Math.round((h.baseDamage ?? h.beat.damage) * factor * (execute ? 1 + B.cleave.executePct / 100 : 1) * (1 + (counter + banner) / 100) * (vulnerable ? 1.1 : 1)),
       level: rt.state.level,
       rng: this.rng,
       criticalChance: WARRIOR_COMBAT.criticalChance,
       criticalMultiplier: WARRIOR_COMBAT.criticalMultiplier,
-      // (G4.20 ทีม H) สวิตช์ค่าพลังเปิด: ดาเมจตาม ATK (STR เลเวล อาชีพ) แทนตัวคูณเลเวล · ปิดหรือ Mage ทดลอง = เท่าเดิม
-      attackFactor: rt.growth.combatLive ? attackFactor(seatCombatStats(rt.growth, rt.state.level).atk)
-        : playerAttackMultiplier(rt.state.level) + (rt.state.mageTrial ? rt.growth.gearBonus.matk : rt.growth.gearBonus.atk) / referenceCombatStats().atk,
+      attackFactor: power,
     });
     // Rain uses the same roll as the shooter's basic attack, then takes one share.
-    const damage = h.move.moveId === RAIN.id && h.fireRank
+    let damage = h.move.moveId === RAIN.id && h.fireRank
       ? rainDamage(h.fireRank, h.hitIndex, roll.damage) : roll.damage;
+    // Check before Brand applies/refreshes its mark. Rain's three beats share
+    // CastProgress, while overlapping casts have independent victim sets.
+    const mark = h.emberPct ? rt.brands.get(m.id) : undefined;
+    const emberPct = mark && mark.spawn === m.spawnSeq && mark.until > this.now
+      && !h.cast.emberTargets?.has(m.id) ? h.emberPct : 0;
+    if (emberPct) {
+      // A fixed share of a noncritical arrow, independent of splash, hit count and crit.
+      const arrow = Math.round(ARCHER_BASIC.beats[0].damage * power);
+      damage += Math.round(arrow * emberPct / 100);
+    }
     const s = m.state;
     const hit: HitEvent = { actionId: h.actionId, hitIndex: h.hitIndex, targetId: m.id, targetKind: "monster", damage: 0, critical: roll.critical, hpAfter: 0, killed: false };
     if (factor !== 1) hit.side = true;
@@ -1252,6 +1266,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       m.onDamaged(rt.playerId, rt.sessionId, dealt, rt.state, h.beat.push);
       hit.damage = dealt;
       killed = s.hp <= 0;
+    }
+    if (emberPct && hit.damage>0) {
+      (h.cast.emberTargets ??= new Set()).add(m.id);
+      hit.emberPct = emberPct;
     }
     if (h.fireOrigin && hit.damage>0) {
       const until = killed ? 0 : h.at + FIRE_BRAND.markMs;

@@ -457,6 +457,8 @@ export interface ActionEvent {
 export interface HitEvent {
   /** Fire impact origin and authoritative expiry. No damage is computed from this on the client. */
   brand?: { x:number; y:number; until:number; casterId:string };
+  /** G5.55 • Percentage of a normal arrow added by Ember. Already included in damage. */
+  emberPct?: number;
   actionId: string;
   /** ลำดับจังหวะในท่า เริ่มที่ 0 */
   hitIndex: number;

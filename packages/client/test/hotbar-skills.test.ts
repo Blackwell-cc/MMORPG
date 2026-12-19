@@ -163,7 +163,10 @@ test("Archer learns into free slots, keeps potions, swaps keys and remembers rem
   const slot="archer.hunter";
   const ranks={"archer.volley":1,"archer.pierce":1,"archer.wing":1,"archer.tempest":1,"archer.brand":2,"archer.rain":1};
   const h=new HotbarItems(db,slot);
-  h.syncArcher(ranks);
+  const learned={...ranks,"archer.ember":3};
+  h.syncArcher(learned);
+  assert.equal(h.keyOfSkill("archer.ember"),undefined);
+  assert.equal(h.placeSkill("7","archer.ember",learned),false);
   assert.deepEqual(HOTBAR_KEYS.slice(0,6).map(k=>h.entry(k)?.id),Object.keys(ranks));
   assert.ok(h.move("3","1"));
   assert.ok(h.clear("4"));

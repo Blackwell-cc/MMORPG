@@ -1,5 +1,5 @@
 // G5.34 • The planner and the live board share the first skill and its rank curve.
-import { RAIN, ARCHER_RAIN, FIRE_RAIN, rainPercent, ARCHER_BRAND, BRAND, FIRE_BRAND, brandPercent, WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, TEMPEST, ARCHER_TEMPEST, STORM, tempestPercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
+import { EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainPercent, ARCHER_BRAND, BRAND, FIRE_BRAND, brandPercent, WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, TEMPEST, ARCHER_TEMPEST, STORM, tempestPercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
 
 export const ARCHER_PATHS = [
   ["volley", "pierce", "wing", "tempest"],
@@ -61,9 +61,9 @@ export const ARCHER_SKILLS: Record<ArcherId, ArcherSkill> = {
   rain: { ...group, name:RAIN.name, max:RAIN.maxRank, cost:RAIN.mpCost, cooldown:ARCHER_RAIN.cooldownMs/1000,
     effect: `ฝนศรตก ${FIRE_RAIN.waves} ระลอก ห่างกัน ${FIRE_RAIN.intervalMs/1000} วิ ณ จุดเล็ง รัศมี ${FIRE_RAIN.radius} หน่วย สูงสุด ${FIRE_RAIN.targets} ตัว คิดจากศรปกติ`,
     value: r => `${FIRE_RAIN.waves} × ${rainPercent(r)}%  ·  รวม ${FIRE_RAIN.waves*rainPercent(r)}% ต่อเป้า` },
-  ember: { ...passive, name: "เชื้อใต้เถ้า",
-    effect: "เมื่อท่าโจมตีในสายนี้โดนเป้าที่มีรอยไหม้อยู่ก่อน เพิ่มดาเมจครั้งเดียวต่อเป้าต่อชุด",
-    value: r => `บวก ${5*r}% ของศรปกติ` },
+  ember: { ...passive, name: EMBER.name, max: EMBER.maxRank, cost: EMBER.mpCost,
+    effect: "ศรตีตราหรือฝนศรสีชาดโดนเป้าที่มีรอยไหม้ของเราอยู่ก่อน เพิ่มดาเมจ 1 ครั้งต่อเป้าต่อชุด",
+    value: r => `บวก ${emberPercent(r)}% ของศรปกติ` },
   burst: { ...buff, name: "เพลิงส่งท้าย",
     effect: "นาน 6 วินาที เมื่อศรในสายนี้ล้มศัตรู จะระเบิดใส่ตัวใกล้เคียงสูงสุด 3 ตัว ไม่เกิน 1 ครั้งต่อวินาที ไม่ระเบิดซ้อน",
     value: r => `ดาเมจระเบิด ${20+15*r}% ต่อเป้า` },
@@ -120,7 +120,7 @@ export function requirements(id: ArcherId, plan: ArcherPlan): Requirement[] {
   ];
   for (const [first, area, supportId, special] of ARCHER_PATHS) {
     if (id === area) return [at(first, id === RAIN.codexId ? RAIN.needs.rank : 2)];
-    if (id === supportId) return [at(first, id === WING.codexId ? WING.needs.rank : 3)];
+    if (id === supportId) return [at(first, id === WING.codexId ? WING.needs.rank : id === EMBER.codexId ? EMBER.needs.rank : 3)];
     if (id === special) return id === TEMPEST.codexId ? [at(area,TEMPEST.needs.rank), at(supportId,TEMPEST.alsoNeeds.rank)] : [at(area, 1), at(supportId, 1)];
   }
   return [];

@@ -153,6 +153,7 @@ export interface SwingSpec {
 }
 
 export interface DamageSpec {
+  ember?: { actionId:string; percent:number };
   at: Vec2;
   amount: number;
   critical: boolean;
