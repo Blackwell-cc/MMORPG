@@ -1,0 +1,562 @@
+{
+  "mapId": "caravan-camp-01",
+  "version": 1,
+  "approval": {
+    "design": "approved",
+    "scale": "approved",
+    "balance": "proposed",
+    "live": false
+  },
+  "proposedExpToNext": {
+    "27": 4150,
+    "28": 4450,
+    "29": 4760,
+    "30": 5080,
+    "31": 5410
+  },
+  "species": [
+    {
+      "key": "provision-rat",
+      "name": "หนูฉกเสบียง",
+      "element": "normal",
+      "habitat": "ริมลานหน้าเกวียนฝั่งหอคอย",
+      "visual": {
+        "heightVsWarrior": 0.72,
+        "lift": 0
+      },
+      "lore": "ตามรอยเมล็ดข้าวที่หล่นจากเกวียนได้ถึงรังของมัน",
+      "combat": {
+        "aggroRadius": 0,
+        "chaseSpeed": 142,
+        "respawnMs": 8000,
+        "windupMs": 700,
+        "attackPeriodMs": 2650,
+        "shield": {
+          "stunMs": 1250,
+          "bonusPct": 40
+        }
+      },
+      "move": {
+        "id": "sack-swipe",
+        "name": "เหวี่ยงถุงเสบียง",
+        "shape": "cone",
+        "reach": 118,
+        "spreadDeg": 95
+      },
+      "ability": {
+        "missDelayMs": 550,
+        "description": "กัดปากถุงแล้วเหวี่ยงเป็นวงสั้น ถอยให้พ้นจะทำถุงหล่น ต้องเสียเวลาเก็บเพิ่ม 0.55 วิ ไม่ขโมยของผู้เล่น"
+      },
+      "levels": [
+        {
+          "level": 26,
+          "maxHp": 1140,
+          "maxShield": 278,
+          "basicDamage": 50,
+          "followupDamage": 0,
+          "exp": 94,
+          "jobExp": 47,
+          "stats": {
+            "str": 40,
+            "agi": 57,
+            "vit": 33,
+            "int": 19,
+            "dex": 49,
+            "luk": 32
+          }
+        },
+        {
+          "level": 27,
+          "maxHp": 1198,
+          "maxShield": 288,
+          "basicDamage": 52,
+          "followupDamage": 0,
+          "exp": 97,
+          "jobExp": 48,
+          "stats": {
+            "str": 41,
+            "agi": 58,
+            "vit": 34,
+            "int": 20,
+            "dex": 50,
+            "luk": 32
+          }
+        },
+        {
+          "level": 28,
+          "maxHp": 1257,
+          "maxShield": 298,
+          "basicDamage": 54,
+          "followupDamage": 0,
+          "exp": 100,
+          "jobExp": 50,
+          "stats": {
+            "str": 42,
+            "agi": 59,
+            "vit": 35,
+            "int": 21,
+            "dex": 51,
+            "luk": 33
+          }
+        }
+      ]
+    },
+    {
+      "key": "undertow",
+      "name": "ภูตหมัดคลื่น",
+      "element": "water",
+      "habitat": "รางน้ำในลานหญ้าขาว",
+      "visual": {
+        "heightVsWarrior": 0.84,
+        "lift": 18
+      },
+      "lore": "ทุกครั้งที่คนค่ายวิดน้ำจนเห็นก้นราง น้ำที่เหลือจะรวมตัวกันชกถังให้หลุดมือ",
+      "combat": {
+        "aggroRadius": 0,
+        "chaseSpeed": 116,
+        "respawnMs": 8000,
+        "windupMs": 800,
+        "attackPeriodMs": 2300,
+        "shield": {
+          "stunMs": 1200,
+          "bonusPct": 40
+        }
+      },
+      "move": {
+        "id": "twin-surge",
+        "name": "หมัดคลื่นคู่",
+        "shape": "rect",
+        "reach": 225,
+        "width": 86
+      },
+      "ability": {
+        "requiresFirstHit": true,
+        "followupAfterMs": 550,
+        "lockDirection": true,
+        "description": "คลื่นแยกเป็นสองกำปั้น ถ้าหมัดแรกโดน หมัดที่สองจะตามแนวเดิมใน 0.55 วิ หลบข้างหรือตีให้ BREAK ก่อนหมัดสองได้"
+      },
+      "levels": [
+        {
+          "level": 26,
+          "maxHp": 1154,
+          "maxShield": 299,
+          "basicDamage": 35,
+          "followupDamage": 19,
+          "exp": 97,
+          "jobExp": 48,
+          "stats": {
+            "str": 27,
+            "agi": 44,
+            "vit": 38,
+            "int": 56,
+            "dex": 50,
+            "luk": 23
+          }
+        },
+        {
+          "level": 27,
+          "maxHp": 1212,
+          "maxShield": 310,
+          "basicDamage": 36,
+          "followupDamage": 20,
+          "exp": 100,
+          "jobExp": 50,
+          "stats": {
+            "str": 28,
+            "agi": 45,
+            "vit": 39,
+            "int": 57,
+            "dex": 51,
+            "luk": 23
+          }
+        },
+        {
+          "level": 28,
+          "maxHp": 1271,
+          "maxShield": 321,
+          "basicDamage": 37,
+          "followupDamage": 21,
+          "exp": 103,
+          "jobExp": 51,
+          "stats": {
+            "str": 29,
+            "agi": 46,
+            "vit": 40,
+            "int": 58,
+            "dex": 52,
+            "luk": 24
+          }
+        },
+        {
+          "level": 29,
+          "maxHp": 1331,
+          "maxShield": 332,
+          "basicDamage": 38,
+          "followupDamage": 22,
+          "exp": 106,
+          "jobExp": 53,
+          "stats": {
+            "str": 30,
+            "agi": 47,
+            "vit": 41,
+            "int": 59,
+            "dex": 53,
+            "luk": 24
+          }
+        }
+      ]
+    },
+    {
+      "key": "pollen-maw",
+      "name": "บุปผางับเหยื่อ",
+      "element": "plant",
+      "habitat": "กองฟางทางตะวันตกเฉียงใต้",
+      "visual": {
+        "heightVsWarrior": 0.83,
+        "lift": 0
+      },
+      "lore": "มันซ่อนตัวในกองฟาง เหลือแค่เกสรที่ดูคล้ายเมล็ดข้าว ก่อนงับเมื่อมีใครเอื้อมมาหยิบ",
+      "combat": {
+        "aggroRadius": 0,
+        "chaseSpeed": 96,
+        "respawnMs": 8000,
+        "windupMs": 850,
+        "attackPeriodMs": 2400,
+        "shield": {
+          "stunMs": 1250,
+          "bonusPct": 40
+        }
+      },
+      "move": {
+        "id": "pollen-snap",
+        "name": "งับพ่นเกสร",
+        "shape": "cone",
+        "reach": 156,
+        "spreadDeg": 105
+      },
+      "ability": {
+        "slowPct": 18,
+        "slowMs": 1250,
+        "stackable": false,
+        "description": "เกสรสว่างก่อนงับเป็นพัดด้านหน้า ถ้าโดนจะเดินช้าลง 18% นาน 1.25 วิ ไม่ซ้อนและไม่ลดความเร็วโจมตี อ้อมหลังได้ตอนอ้าปาก"
+      },
+      "levels": [
+        {
+          "level": 27,
+          "maxHp": 1248,
+          "maxShield": 302,
+          "basicDamage": 56,
+          "followupDamage": 0,
+          "exp": 102,
+          "jobExp": 51,
+          "stats": {
+            "str": 49,
+            "agi": 30,
+            "vit": 50,
+            "int": 41,
+            "dex": 47,
+            "luk": 23
+          }
+        },
+        {
+          "level": 28,
+          "maxHp": 1308,
+          "maxShield": 313,
+          "basicDamage": 58,
+          "followupDamage": 0,
+          "exp": 105,
+          "jobExp": 52,
+          "stats": {
+            "str": 50,
+            "agi": 31,
+            "vit": 51,
+            "int": 42,
+            "dex": 48,
+            "luk": 23
+          }
+        },
+        {
+          "level": 29,
+          "maxHp": 1369,
+          "maxShield": 324,
+          "basicDamage": 60,
+          "followupDamage": 0,
+          "exp": 108,
+          "jobExp": 54,
+          "stats": {
+            "str": 51,
+            "agi": 32,
+            "vit": 52,
+            "int": 43,
+            "dex": 49,
+            "luk": 24
+          }
+        }
+      ]
+    },
+    {
+      "key": "coal-pot",
+      "name": "หม้อเขมือบถ่าน",
+      "element": "fire",
+      "habitat": "ขอบลานหน้ากระโจมฝั่งกองไฟ",
+      "visual": {
+        "heightVsWarrior": 0.87,
+        "lift": 0
+      },
+      "lore": "ยิ่งกินถ่านใต้เตามาก ฝาหม้อยิ่งกระเด้งแรง",
+      "combat": {
+        "aggroRadius": 0,
+        "chaseSpeed": 104,
+        "respawnMs": 8000,
+        "windupMs": 950,
+        "attackPeriodMs": 2400,
+        "shield": {
+          "stunMs": 1250,
+          "bonusPct": 45
+        }
+      },
+      "move": {
+        "id": "coal-vent",
+        "name": "เปิดฝาพ่นถ่าน",
+        "shape": "cone",
+        "reach": 180,
+        "spreadDeg": 115
+      },
+      "ability": {
+        "lockDirection": true,
+        "missRecoveryMs": 1200,
+        "missShieldBonusPct": 30,
+        "description": "ฝาสั่นก่อนพ่นถ่านเป็นพัด ถ้าพ่นพลาดจะเปิดฝาค้าง 1.2 วิ ตีเกราะแรงขึ้น 30% เฉพาะหลอด BREAK ไม่มีดาเมจเผาซ้ำ"
+      },
+      "levels": [
+        {
+          "level": 28,
+          "maxHp": 1278,
+          "maxShield": 374,
+          "basicDamage": 61,
+          "followupDamage": 0,
+          "exp": 108,
+          "jobExp": 54,
+          "stats": {
+            "str": 41,
+            "agi": 29,
+            "vit": 55,
+            "int": 54,
+            "dex": 42,
+            "luk": 20
+          }
+        },
+        {
+          "level": 29,
+          "maxHp": 1339,
+          "maxShield": 386,
+          "basicDamage": 63,
+          "followupDamage": 0,
+          "exp": 111,
+          "jobExp": 55,
+          "stats": {
+            "str": 42,
+            "agi": 30,
+            "vit": 56,
+            "int": 55,
+            "dex": 43,
+            "luk": 20
+          }
+        },
+        {
+          "level": 30,
+          "maxHp": 1401,
+          "maxShield": 398,
+          "basicDamage": 65,
+          "followupDamage": 0,
+          "exp": 114,
+          "jobExp": 57,
+          "stats": {
+            "str": 43,
+            "agi": 31,
+            "vit": 57,
+            "int": 56,
+            "dex": 44,
+            "luk": 21
+          }
+        }
+      ]
+    },
+    {
+      "key": "gale-wheel",
+      "name": "กงล้อวายุ",
+      "element": "wind",
+      "habitat": "ลานเกวียนหักทางตะวันออกเฉียงเหนือ",
+      "visual": {
+        "heightVsWarrior": 0.9,
+        "lift": 9
+      },
+      "lore": "ลมที่ติดอยู่ในซี่ล้อปลุกมันขึ้นมา ชาวค่ายรู้ว่ามันกำลังพุ่งเข้าหาเมื่อได้ยินเสียงผ้าสะบัด",
+      "combat": {
+        "aggroRadius": 0,
+        "chaseSpeed": 151,
+        "respawnMs": 8000,
+        "windupMs": 800,
+        "attackPeriodMs": 2100,
+        "shield": {
+          "stunMs": 1200,
+          "bonusPct": 40
+        }
+      },
+      "move": {
+        "id": "ribbon-roll",
+        "name": "พุ่งตัดลม",
+        "shape": "rect",
+        "reach": 315,
+        "width": 92
+      },
+      "ability": {
+        "lockDirection": true,
+        "chargeDistance": 265,
+        "chargeMs": 390,
+        "missDelayMs": 750,
+        "description": "ริ้วผ้าเหยียดตรงก่อนล้อพุ่ง 265 หน่วยใน 0.39 วิ ล็อกแนวไว้ตั้งแต่เริ่มง้าง ก้าวออกข้างให้พลาดจะได้เวลาสวนเพิ่ม 0.75 วิ"
+      },
+      "levels": [
+        {
+          "level": 29,
+          "maxHp": 1388,
+          "maxShield": 324,
+          "basicDamage": 60,
+          "followupDamage": 0,
+          "exp": 110,
+          "jobExp": 55,
+          "stats": {
+            "str": 47,
+            "agi": 65,
+            "vit": 36,
+            "int": 28,
+            "dex": 60,
+            "luk": 25
+          }
+        },
+        {
+          "level": 30,
+          "maxHp": 1450,
+          "maxShield": 335,
+          "basicDamage": 62,
+          "followupDamage": 0,
+          "exp": 113,
+          "jobExp": 56,
+          "stats": {
+            "str": 48,
+            "agi": 66,
+            "vit": 37,
+            "int": 29,
+            "dex": 61,
+            "luk": 25
+          }
+        },
+        {
+          "level": 31,
+          "maxHp": 1513,
+          "maxShield": 346,
+          "basicDamage": 64,
+          "followupDamage": 0,
+          "exp": 116,
+          "jobExp": 58,
+          "stats": {
+            "str": 49,
+            "agi": 67,
+            "vit": 38,
+            "int": 30,
+            "dex": 62,
+            "luk": 26
+          }
+        }
+      ]
+    },
+    {
+      "key": "red-bluff-bison",
+      "name": "กระทิงผาแดง",
+      "element": "earth",
+      "habitat": "ทุ่งชายผาทางตะวันออกเฉียงใต้",
+      "visual": {
+        "heightVsWarrior": 1.1,
+        "lift": 0
+      },
+      "lore": "เคยลากเกวียนข้ามผา ก่อนหลุดจากแอกและกลับมาเฝ้าทุ่งเดิม",
+      "combat": {
+        "aggroRadius": 0,
+        "chaseSpeed": 99,
+        "respawnMs": 8000,
+        "windupMs": 1150,
+        "attackPeriodMs": 2450,
+        "shield": {
+          "stunMs": 1450,
+          "bonusPct": 45
+        }
+      },
+      "move": {
+        "id": "sandstone-sweep",
+        "name": "กวาดเขาผาแดง",
+        "shape": "cone",
+        "reach": 185,
+        "spreadDeg": 135
+      },
+      "ability": {
+        "shieldScaleIncluded": 1.3,
+        "lockDirection": true,
+        "description": "แอกหินเพิ่มเกราะ 30% รวมไว้ในตารางแล้ว ขูดกีบก่อนกวาดเขาเป็นพัดกว้าง อ้อมหลังหรือทำ BREAK เพื่อตัดท่าและเปิดช่องสวน 1.45 วิ"
+      },
+      "levels": [
+        {
+          "level": 30,
+          "maxHp": 1424,
+          "maxShield": 468,
+          "basicDamage": 68,
+          "followupDamage": 0,
+          "exp": 119,
+          "jobExp": 59,
+          "stats": {
+            "str": 64,
+            "agi": 32,
+            "vit": 67,
+            "int": 20,
+            "dex": 53,
+            "luk": 24
+          }
+        },
+        {
+          "level": 31,
+          "maxHp": 1488,
+          "maxShield": 484,
+          "basicDamage": 70,
+          "followupDamage": 0,
+          "exp": 122,
+          "jobExp": 61,
+          "stats": {
+            "str": 65,
+            "agi": 33,
+            "vit": 68,
+            "int": 21,
+            "dex": 54,
+            "luk": 24
+          }
+        },
+        {
+          "level": 32,
+          "maxHp": 1553,
+          "maxShield": 499,
+          "basicDamage": 72,
+          "followupDamage": 0,
+          "exp": 125,
+          "jobExp": 62,
+          "stats": {
+            "str": 66,
+            "agi": 34,
+            "vit": 69,
+            "int": 22,
+            "dex": 55,
+            "luk": 25
+          }
+        }
+      ]
+    }
+  ]
+}
