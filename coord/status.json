@@ -31,13 +31,13 @@
   "localMultiplayerVerified": true,
   "verificationReport": "coord/codex-main-check-2026-12-13.md",
   "friendBeta": {
-    "task": "G5.43",
-    "version": "10015807",
+    "task": "G10.51",
+    "version": "60d9b85c",
     "verifiedOn": "2026-12-20",
     "deployed": true,
     "onlineVerified": true,
-    "scope": "Invite-only temporary HTTPS. Mage 03 selector, five Mage asset hashes and invite gate verified. Field casting, HUD and equipment checked on separate QA data.",
+    "scope": "Invite-only temporary HTTPS. Public character select, extra Mage slot to invite gate and build assets verified. Name, delayed map, first quest and resume checked in all three classes with isolated saves.",
     "externalFriendPlaytestVerified": false,
-    "report": "coord/star-mage-543.md"
+    "report": "coord/first-quest-1051.md"
   }
 }
