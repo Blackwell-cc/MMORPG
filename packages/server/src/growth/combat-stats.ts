@@ -31,7 +31,13 @@ export function combatStatsFromEnv(env: NodeJS.ProcessEnv = process.env): boolea
  * ห้องเรียกตอนตี ตอนโดนตี และตอนตั้ง HP สูงสุด (คิดใหม่ทุกครั้ง ไม่เก็บ จึงตรงกับแต้มและเลเวลล่าสุดเสมอ)
  */
 export function seatCombatStats(seat: GrowthSeat, level: number, gear?: GearStats): CombatStatsView {
-  const base = warriorCombatStats({ level, jobId: seat.jobId, stats: effectiveStats(seat.record.statsAdded), skillRanks: skillRanksOf(seat.record.skillsLearned), gear }, seat.combatLive);
-  const bonus = seat.training;
+  const bonus = seat.gearBonus;
+  // (G7.75 ทีม H) สวิตช์เปิด (Warrior): ค่าจากอุปกรณ์เข้าสูตร G4.20 ทาง input.gear (HP จากอุปกรณ์ได้ % หัวใจเหล็กด้วย)
+  // เหมือนที่หน้าตัวละครคิดดูผลก่อนกด + (stat-preview) จึงตรงกันทุกตัวเลข · สวิตช์ปิดหรือ Mage/Archer ทดลอง: บวกบนค่าตามเลเวล (G8.33)
+  if (seat.combatLive) {
+    const own = gear ?? { atk: bonus.atk, def: bonus.def, matk: bonus.matk, hp: bonus.hp };
+    return warriorCombatStats({ level, jobId: seat.jobId, stats: effectiveStats(seat.record.statsAdded), skillRanks: skillRanksOf(seat.record.skillsLearned), gear: own }, true);
+  }
+  const base = warriorCombatStats({ level, jobId: seat.jobId, stats: effectiveStats(seat.record.statsAdded), skillRanks: skillRanksOf(seat.record.skillsLearned), gear }, false);
   return { ...base, atk: base.atk + bonus.atk, matk: base.matk + bonus.matk, def: base.def + bonus.def, maxHp: base.maxHp + bonus.hp };
 }

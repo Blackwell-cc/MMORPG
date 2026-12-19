@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ITEM } from "@upclass/shared/data/items.ts";
-import { gearOfEquipped, gearOfRemote, lookBits, LOOK_BIT } from "../src/logic/warrior-look.ts";
+import { gearOfEquipped, gearOfRemote, lookBits, TRACKER, LOOK_BIT } from "../src/logic/warrior-look.ts";
 
 test("ไม่ได้สวม / ไม่รู้ = ชุดเริ่มต้นทุกช่อง", () => {
   assert.equal(lookBits(undefined), 0);
@@ -76,4 +76,21 @@ test("G7.61 โล่นักเดินทางใช้มือซ้า�
   assert.equal(lookBits({"left-hand": ITEM.travelerShield}), 128);
   assert.equal(lookBits({"right-hand": ITEM.travelerShield}), 0);
   assert.equal(lookBits({"left-hand": ITEM.travelerShield, body: ITEM.travelerOutfit, legs: ITEM.travelerPants, head: ITEM.leatherCap}), 240);
+});
+
+test("G7.72 tracker hands survive local/remote swaps independently of outfit or direction", () => {
+  for (const [sword,r] of [[ITEM.trackerSword, TRACKER.sword], [ITEM.azureWolfSword,4], [ITEM.travelerSword,0], [undefined,0]] as const) {
+    for (const [shield,l] of [[ITEM.trackerShield, TRACKER.shield], [ITEM.azureWolfShield,8], [ITEM.travelerShield,128], [undefined,0]] as const) {
+      const items = [
+        ...(sword ? [{slot:"right-hand",itemTypeId:sword}] : []),
+        ...(shield ? [{slot:"left-hand",itemTypeId:shield}] : []),
+      ];
+      const gear = gearOfEquipped(items);
+      const remote = gearOfRemote({ gear: new Map(items.map(e => [e.slot,e.itemTypeId])) } as Parameters<typeof gearOfRemote>[0]);
+      assert.equal(lookBits(gear),r|l);
+      assert.equal(lookBits(remote),r|l);
+      assert.equal(lookBits({...gear,head:ITEM.leatherCap,body:ITEM.travelerOutfit,legs:ITEM.travelerPants}),112|r|l);
+    }
+  }
+  assert.equal(lookBits({"right-hand":ITEM.trackerShield,"left-hand":ITEM.trackerSword}),0);
 });

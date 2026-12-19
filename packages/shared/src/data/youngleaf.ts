@@ -77,43 +77,104 @@ export const YOUNGLEAF_MOVE_KEYS: Readonly<Record<string, string>> = {
 // (G6.46 เจ้าของสั่ง 19 ธ.ค. 2026) ได้หลายแถวเก็บแถวที่หายากสุดแถวเดียว จำนวน 1 (rules/combat.ts rollDrops) · ตัวเลขในตารางไม่เปลี่ยน
 
 const row = (itemTypeId: string, chance: number, min: number, max: number, pool: string): DropChance => ({ itemTypeId, chance, min, max, pool });
-// G8.33 · เพิ่มแหล่งทดลองเฉพาะของที่ยังไม่มีแหล่งในเกม โดยคงแถวเดิมและกฎดรอปเดียว
+// G8.33 · เพิ่มแหล่งทดลองเฉพาะของที่ยังไม่มีแหล่งในเกม โดยคงแถวเดิมและกฎดรอปเดียว (แยกเป็นข้อเสนอ PROPOSED_GEAR_DROPS ด้านล่าง)
 const gearDrop = (id: string, chance: number) => row(id, chance, 1, 1, "equipment");
 const ring = row(ITEM.amberRing, 0.0005, 1, 1, "mapRare");
 
-/** ตารางดรอปต่อชนิด คีย์ = รหัสของ Codex (ชื่อไฟล์ data/Monster/<key>.json) · 7 แถวแรกเรียง material herb trade collectible treasure equipment mapRare */
-export const MEADOW_DROPS: Readonly<Record<string, readonly DropChance[]>> = {
+/** ตารางดรอปต่อชนิด คีย์ = รหัสของ Codex (ชื่อไฟล์ data/Monster/<key>.json) · 7 แถว เรียง material herb trade collectible treasure equipment mapRare */
+export const MEADOW_BASE_DROPS: Readonly<Record<string, readonly DropChance[]>> = {
   "leaf-slime": [
     row(ITEM.slimeJelly, 0.8, 1, 2, "material"), row(ITEM.hibiscus, 0.22, 1, 1, "herb"), row(ITEM.clearSeed, 0.15, 1, 1, "trade"),
     row(ITEM.dew, 0.03, 1, 1, "collectible"), row(ITEM.jellyPearl, 0.003, 1, 1, "treasure"), row(ITEM.leatherCap, 0.005, 1, 1, "equipment"), ring,
-    gearDrop(ITEM.travelerSword, 0.005),
   ],
   puffcap: [
     row(ITEM.purpleMushroom, 0.8, 1, 2, "material"), row(ITEM.bluebell, 0.28, 1, 1, "herb"), row(ITEM.capChip, 0.15, 1, 1, "trade"),
     row(ITEM.spores, 0.03, 1, 1, "collectible"), row(ITEM.glassShroom, 0.003, 1, 1, "treasure"), row(ITEM.travelerPants, 0.006, 1, 1, "equipment"), ring,
-    gearDrop(ITEM.trackerPants, 0.003),
   ],
   "sprout-bun": [
     row(ITEM.youngLeaf, 0.85, 1, 1, "material"), row(ITEM.hibiscus, 0.26, 1, 1, "herb"), row(ITEM.fluff, 0.15, 1, 1, "trade"),
     row(ITEM.grassBraid, 0.03, 1, 1, "collectible"), row(ITEM.clover, 0.003, 1, 1, "treasure"), row(ITEM.travelerOutfit, 0.006, 1, 1, "equipment"), ring,
-    gearDrop(ITEM.trackerOutfit, 0.003),
   ],
   "pebble-crab": [
     row(ITEM.shellShard, 0.76, 1, 1, "material"), row(ITEM.hibiscus, 0.3, 1, 1, "herb"), row(ITEM.wavePebble, 0.15, 1, 1, "trade"),
     row(ITEM.rainbowShell, 0.03, 1, 1, "collectible"), row(ITEM.streamPearl, 0.003, 1, 1, "treasure"), row(ITEM.travelerShield, 0.008, 1, 1, "equipment"), ring,
-    gearDrop(ITEM.azureWolfShield, 0.001), gearDrop(ITEM.azureWolfPants, 0.001),
-    gearDrop(ITEM.moonAlphaShield, 0.0002), gearDrop(ITEM.moonAlphaPants, 0.0002),
   ],
   "acorn-beetle": [
     row(ITEM.acornHusk, 0.78, 1, 1, "material"), row(ITEM.bluebell, 0.32, 1, 1, "herb"), row(ITEM.resin, 0.15, 1, 1, "trade"),
     row(ITEM.jadeWing, 0.03, 1, 1, "collectible"), row(ITEM.goldAcorn, 0.003, 1, 1, "treasure"), row(ITEM.trackerShield, 0.005, 1, 1, "equipment"), ring,
-    gearDrop(ITEM.acornBow, 0.005), gearDrop(ITEM.azureWolfOutfit, 0.001), gearDrop(ITEM.moonAlphaOutfit, 0.0002),
   ],
   "rookie-goblin": [
     row(ITEM.oldCloth, 0.8, 1, 1, "material"), row(ITEM.bluebell, 0.36, 1, 1, "herb"), row(ITEM.copperButton, 0.15, 1, 1, "trade"),
     row(ITEM.campPin, 0.03, 1, 1, "collectible"), row(ITEM.silverBadge, 0.003, 1, 1, "treasure"), row(ITEM.trackerSword, 0.005, 1, 1, "equipment"), ring,
-    gearDrop(ITEM.leafStaff, 0.005), gearDrop(ITEM.azureWolfSword, 0.001), gearDrop(ITEM.moonAlphaSword, 0.0002),
   ],
+};
+
+
+// G7.68 paired. The original G7.62 rows define the baseline odds for non-hand
+// items. Keep them available to reproduce the historical comparison.
+const mainHands = [ITEM.trackerSword, ITEM.acornBow, ITEM.leafStaff];
+const offHands = [ITEM.travelerShield, ITEM.trackerShield, ITEM.puffcapBook];
+const initialHands: Record<string, DropChance> = {
+  "leaf-slime": row(ITEM.leafStaff, .008, 1, 1, "equipment"),
+  puffcap: row(ITEM.puffcapBook, .008, 1, 1, "equipment"),
+  "acorn-beetle": row(ITEM.acornBow, .012, 1, 1, "equipment"),
+};
+const baseExp: Record<string, number> = {
+  "leaf-slime": 12, puffcap: 15, "sprout-bun": 17, "pebble-crab": 21, "acorn-beetle": 23, "rookie-goblin": 28,
+};
+function pairedDrops(key: string, original: readonly DropChance[]): DropChance[] {
+  const extra = initialHands[key];
+  const ordered = extra ? [...original, extra] : [...original];
+  // Independent checks in rollDrops. The lowest successful chance wins, ties go to the first.
+  let available = 1, offhand = 0;
+  const winners: DropChance[] = [];
+  for (const item of ordered.sort((a,b) => a.chance - b.chance)) {
+    const chance = available * item.chance;
+    available *= 1 - item.chance;
+    if (offHands.some(id => id === item.itemTypeId)) offhand += chance;
+    else if (!mainHands.some(id => id === item.itemTypeId)) winners.push({ ...item, chance });
+  }
+  const each = -Math.expm1(Math.log1p(-.18) * baseExp[key]! / 2460);
+  for (const id of mainHands) winners.push(row(id, each, 1, 1, "equipment"));
+  if (offhand) {
+    winners.push(row(ITEM.travelerShield, offhand * 4/13, 1, 1, "equipment"));
+    winners.push(row(ITEM.trackerShield, offhand * 2.5/13, 1, 1, "equipment"));
+    winners.push(row(ITEM.puffcapBook, offhand / 2, 1, 1, "equipment"));
+  }
+  // Convert desired final shares back to rolls, rarest first. Each successive
+  // chance is larger so the existing winner rule keeps exactly this priority.
+  available = 1;
+  for (const item of winners.sort((a,b) => a.chance - b.chance)) {
+    const chance = item.chance / available;
+    if (!(chance > 0 && chance <= 1)) throw Error("Invalid meadow rate: " + key);
+    available -= item.chance;
+    item.winnerChance = item.chance;
+    item.chance = chance;
+  }
+  // Preserve the original presentation order, including the single rare ring at the end.
+  const order = [...original.map(d => d.itemTypeId), ...mainHands, ...offHands].filter(id => id !== ITEM.amberRing);
+  order.push(ITEM.amberRing);
+  return winners.sort((a,b) => order.indexOf(a.itemTypeId) - order.indexOf(b.itemTypeId));
+}
+export const MEADOW_DROPS: Readonly<Record<string, readonly DropChance[]>> =
+  Object.fromEntries(Object.entries(MEADOW_BASE_DROPS).map(([key, table]) => [key, pairedDrops(key, table)]));
+
+/**
+ * (แชมป์ G7.80 · 19 ธ.ค. ตามหัวหน้า) ตัดแถวธนูลูกโอ๊กและคทาใบอ่อนออกจากข้อเสนอนี้: ทั้งสองชิ้นดรอปจริงตาม G7.68 paired ใน MEADOW_DROPS ด้านบนแล้ว
+ * (G8.33 Codex · แยกโดยแชมป์ ทีม H 19 ธ.ค. 2026 ตามหัวหน้า) **ข้อเสนอ ยังไม่เปิดในเกมจริง** แหล่งดรอปของเดิมที่ร้านบรอนเลิกขาย
+ * 13 แถว (ของเดิม 11 ชิ้น + ธนูลูกโอ๊ก + คทาใบอ่อน) · ทุกแถวที่เพิ่มลดโอกาสของแถวที่พบบ่อยกว่าในมอนตัวนั้นเล็กน้อย (ได้หลายแถวเก็บแถวที่หายากสุด)
+ * รอเจ้าของตัดสิน (หัวหน้าถาม) · เปิด = ต่อท้ายแถวของแต่ละชนิดใน MEADOW_DROPS (เช่น [...แถวเดิม, ...PROPOSED_GEAR_DROPS[key]])
+ */
+export const PROPOSED_GEAR_DROPS: Readonly<Record<string, readonly DropChance[]>> = {
+  "leaf-slime": [gearDrop(ITEM.travelerSword, 0.005)],
+  puffcap: [gearDrop(ITEM.trackerPants, 0.003)],
+  "sprout-bun": [gearDrop(ITEM.trackerOutfit, 0.003)],
+  "pebble-crab": [
+    gearDrop(ITEM.azureWolfShield, 0.001), gearDrop(ITEM.azureWolfPants, 0.001),
+    gearDrop(ITEM.moonAlphaShield, 0.0002), gearDrop(ITEM.moonAlphaPants, 0.0002),
+  ],
+  "acorn-beetle": [gearDrop(ITEM.azureWolfOutfit, 0.001), gearDrop(ITEM.moonAlphaOutfit, 0.0002)],
+  "rookie-goblin": [gearDrop(ITEM.azureWolfSword, 0.001), gearDrop(ITEM.moonAlphaSword, 0.0002)],
 };
 
 // ---------- ชนิดมอน ----------

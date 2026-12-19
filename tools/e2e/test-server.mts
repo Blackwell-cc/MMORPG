@@ -72,13 +72,17 @@ if (args.includes("open-links") || args.includes("--open-links")) {
 
 if (args.includes("--outfit-drops")) {
   // ตารางเดิมที่มอนแต่ละตัวอ้างถึงอยู่ (รวมตัวแปรเลเวล) จึงแก้ในอาร์เรย์เดิม
-  for (const [species, id] of Object.entries({ "leaf-slime": ITEM.leatherCap, puffcap: ITEM.travelerPants, "sprout-bun": ITEM.travelerOutfit })) {
-    const rows = MEADOW_DROPS[species];
-    const gear = rows?.find((row) => row.itemTypeId === id);
-    if (!rows || !gear) throw new Error("ไม่มีแถวดรอป " + id);
+  // (G7.77) ทุกชนิดในทุ่งดรอปชุด 03 หนึ่งชิ้นทุกครั้ง แบ่งเป็นคู่ (บางรอบมีแค่บางชนิดเกิดใกล้จุดเริ่ม)
+  const pieces = [ITEM.leatherCap, ITEM.travelerPants, ITEM.travelerOutfit];
+  const rowOf = Object.fromEntries(pieces.map((id) => [id, Object.values(MEADOW_DROPS).flat().find((row) => row.itemTypeId === id)]));
+  const plan: Record<string, string> = { "leaf-slime": ITEM.leatherCap, puffcap: ITEM.travelerPants, "sprout-bun": ITEM.travelerOutfit, "pebble-crab": ITEM.leatherCap, "acorn-beetle": ITEM.travelerPants, "rookie-goblin": ITEM.travelerOutfit };
+  for (const [species, rows] of Object.entries(MEADOW_DROPS)) {
+    const id = plan[species] ?? pieces[0]!;
+    const gear = rowOf[id];
+    if (!gear) throw new Error("ไม่มีแถวดรอป " + id);
     Array.prototype.splice.call(rows, 0, rows.length, { ...gear, chance: 1 });
   }
-  console.log("ทดสอบ: ชุด 03 ดรอปทุกครั้งจากสไลม์ใบไม้ เห็ดปุ๊กปิ๊ก กระต่ายใบอ่อน (เฉพาะโปรเซสนี้)");
+  console.log("ทดสอบ: ชุด 03 ดรอปทุกครั้งจากสไลม์ใบไม้ เห็ดปุ๊กปิ๊ก กระต่ายใบอ่อน (ปู ด้วง ก็อบลินดรอปผ้าคาดหัว กางเกง เสื้อ) เฉพาะโปรเซสนี้");
 }
 
 const playtest = args.includes("--playtest");

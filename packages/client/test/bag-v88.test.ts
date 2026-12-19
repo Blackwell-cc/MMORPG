@@ -90,8 +90,8 @@ test("item info comes from real data: jelly name, stack size, sell price and sou
   assert.equal(info.sellPrice, SELL_PRICES[ITEM.slimeJelly]);
   assert.equal(info.sellPrice, 2);
   const drop = SLIME_LEAF.drops.find((d) => d.itemTypeId === ITEM.slimeJelly)!;
-  assert.deepEqual(info.sources, [{ monsterTypeId: SLIME_LEAF.typeId, monsterName: SLIME_LEAF.name, mapIds: [FIRST_MAP.id], chance: drop.chance, min: drop.min, max: drop.max }]);
-  assert.equal(chanceText(drop.chance), "80%");
+  assert.deepEqual(info.sources, [{ monsterTypeId: SLIME_LEAF.typeId, monsterName: SLIME_LEAF.name, mapIds: [FIRST_MAP.id], chance: drop.winnerChance, min: 1, max: 1 }]);
+  assert.equal(chanceText(.0005), "0.05%");
   assert.equal(rangeText(drop.min, drop.max), "1–2");
   assert.equal(rangeText(3, 3), "3");
   // ของที่ไม่มีใครดรอปและร้านไม่รับซื้อ

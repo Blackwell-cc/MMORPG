@@ -866,6 +866,8 @@ export class ArtHud implements HudView {
   }
 
   pressShortcut(action: MenuShortcut): void {
+    // (G15.30) C = the same as clicking the portrait (its own guards: settings and shops)
+    if (action === "character") return this.pressPortrait();
     if (this.settingsWindow.isOpen || (this.shopD2.shopOpen && action !== "bag")) return;
     this.itemDrag.cancel();
     this.pressMenu(MENU.findIndex(m => m.action === action));

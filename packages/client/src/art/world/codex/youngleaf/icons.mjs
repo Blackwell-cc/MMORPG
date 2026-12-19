@@ -1,4 +1,4 @@
-// สร้างโดย tools/sync-visual-youngleaf.mjs จาก c2d4bbc · ห้ามแก้มือ
+// สร้างโดย tools/sync-visual-youngleaf.mjs ดูที่มาใน SOURCE.json · ห้ามแก้มือ
 /** ไอคอนดรอปทุ่งใบอ่อน (อนุมัติแล้ว) · ชื่อไทย = label ใน manifest · content = สัดส่วนความสูงตัวภาพต่อขนาดไฟล์ */
 export const ICONS = [
   {
@@ -138,20 +138,23 @@ export const ICONS = [
     "label": "เห็ดม่วง",
     "file": "violet.png",
     "content": 0.742
-  }
-];
-/** ป้ายชั่วคราวของ Codex (previews/youngleaf-hunt/loot-art.mjs) สำหรับของที่ยังไม่มีภาพ · SVG viewBox 64 */
-export const BADGES = [
+  },
   {
+    "id": "shell-shard",
     "label": "เศษกระดองหิน",
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><g stroke=\"#392738\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path fill=\"#74738c\" d=\"M6 41L17 20 35 9 52 18 59 40 43 55 20 53Z\"/><path fill=\"#bbbcca\" d=\"M6 41L17 20 35 9 52 18 40 38 26 44Z\"/><path fill=\"#92cae2\" d=\"M40 38L52 18 59 40Z\"/><path d=\"M17 20L31 25 26 44 20 53M31 25L35 9M26 44L43 55\" fill=\"none\"/><path d=\"M20 17L33 10\" stroke=\"#ffefbb\"/></g></svg>"
+    "file": "shell-shard.png",
+    "content": 0.84
   },
   {
+    "id": "acorn-husk",
     "label": "เปลือกลูกโอ๊ก",
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><g stroke=\"#392738\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path fill=\"#a2572d\" d=\"M7 25Q29 40 54 13L57 24Q56 46 34 54L28 59 25 52Q10 49 7 25Z\"/><path fill=\"#ffbc59\" d=\"M7 25L15 18 22 20 25 12 39 17 46 10 54 13Q39 38 7 25Z\"/><path fill=\"none\" stroke=\"#e99641\" d=\"M14 32Q18 42 27 46M48 28Q45 41 37 45\"/></g></svg>"
+    "file": "acorn-husk.png",
+    "content": 0.852
   },
   {
+    "id": "old-cloth",
     "label": "เศษผ้าเก่า",
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><g stroke=\"#392738\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path fill=\"#b85846\" d=\"M8 18L44 7 57 36 52 50 44 44 34 56 28 49 17 54Z\"/><path fill=\"#e68960\" d=\"M8 18L44 7 30 27 17 54Z\"/><path d=\"M21 37L38 24 51 27M35 34L39 39M38 31L43 35\" stroke=\"#ffe3ac\" fill=\"none\"/></g></svg>"
+    "file": "old-cloth.png",
+    "content": 0.785
   }
 ];

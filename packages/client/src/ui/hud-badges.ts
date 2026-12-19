@@ -5,6 +5,7 @@
 
 import type { Box } from "../art/hud/v34-layout.ts";
 import { HUD_POINTS_TH, type PointBadges } from "../logic/hud-points.ts";
+import { MENU_KEYS } from "../logic/menu-shortcuts.ts";
 
 const STYLE_ID = "upclass-hud-badge-style";
 
@@ -35,6 +36,8 @@ export class HudBadges {
     this.portrait = deps.portraitHit(PORTRAIT_BOX, HUD_POINTS_TH.portrait);
     this.portrait.classList.add("ahud-portrait");
     this.portrait.dataset.hud = "portrait";
+    // (G15.30) C opens the same page: shown in the hint like the menu buttons
+    this.portrait.setAttribute("aria-keyshortcuts", MENU_KEYS.character);
     this.portrait.addEventListener("click", () => deps.onPortrait());
     // คลิกขวาที่รูป: ไม่เปิดเมนูเบราว์เซอร์ ไม่ส่งให้เกม (คลิกขวาที่พื้น = เดิน)
     this.portrait.addEventListener("contextmenu", (e) => {
@@ -55,7 +58,8 @@ export class HudBadges {
     this.now = { ...p };
     show(this.stat, p.stat);
     show(this.skill, p.skill);
-    this.portrait.title = p.stat ? `${HUD_POINTS_TH.portrait} · ${HUD_POINTS_TH.statLeft(p.stat)}` : HUD_POINTS_TH.portrait;
+    const name = `${HUD_POINTS_TH.portrait} (${MENU_KEYS.character})`;
+    this.portrait.title = p.stat ? `${name} · ${HUD_POINTS_TH.statLeft(p.stat)}` : name;
   }
 
   /** สำหรับสคริปต์ทดสอบ: ตัวเลขที่แสดงและกล่องบนจอ */

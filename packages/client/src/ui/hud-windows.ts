@@ -398,7 +398,7 @@ export class SettingsWindow extends HudWindow {
       }
     }
     const menuKeys = el("div", "set-menu-keys", controls);
-    for (const [label, key] of [["กระเป๋า", MENU_KEYS.bag], ["สกิล", MENU_KEYS.skills],
+    for (const [label, key] of [["ตัวละคร", MENU_KEYS.character], ["กระเป๋า", MENU_KEYS.bag], ["สกิล", MENU_KEYS.skills],
       ["ภารกิจ", MENU_KEYS.quest], ["ปาร์ตี้", MENU_KEYS.party], ["เพื่อน", "O"]] as const) {
       const item = el("span", "", menuKeys);
       this.keys(item, key);

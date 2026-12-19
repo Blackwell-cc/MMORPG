@@ -1,5 +1,5 @@
-import { forgeStat } from "@upclass/shared/data/forge.ts";
-import { trainingOf, bonusLines } from "@upclass/shared/data/training.ts";
+import { forgeBonusLine } from "@upclass/shared/data/forge.ts";
+import { trainingOf, bonusLines, gearBonusOf } from "@upclass/shared/data/training.ts";
 // หน้าต่างตัวละคร + กระเป๋า V88 ที่เปิดจากเมนู (ลูกทีม ค รอบ 12)
 // ผังตาม coord/screens-v93/V88-shield.png (ผังเท่านั้น) · วาดด้วยชิ้น V86/V71 ที่คัดไว้แล้ว ไม่มีภาพใหม่
 // ข้อมูลจริงเท่านั้น: ของ เงิน และสถานะล็อกมาจากเซิร์ฟเวอร์ · ชื่อ ราคา ที่มา มาจาก packages/shared (logic/bag-v88.ts)
@@ -12,6 +12,7 @@ import { trainingOf, bonusLines } from "@upclass/shared/data/training.ts";
 // (G15.26 G15.27 · แชมป์ 19 ธ.ค. ทีม G) สองหน้าต่างเปิดปิดแยกกัน: รูปโปรไฟล์ซ้ายบน = ตัวละคร · ปุ่มกระเป๋า (I) = กระเป๋า
 //   ย่อ 20% ทั้งชุด ตัวละครชิดซ้าย กระเป๋าชิดขวา ขอบล่างอยู่เหนือแถบลัด (logic v88Fit)
 
+import { buyPriceOf } from "@upclass/shared/data/shop.ts";
 import { formatCount } from "../art/hud/hud-math.ts";
 import { COMBAT_ROW_LABELS, combatRows, type CombatRowId } from "../logic/combat-stats-view.ts";
 import { HUD_ASSETS } from "../art/hud/assets.ts";
@@ -45,6 +46,8 @@ import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import type { StatId } from "@upclass/shared";
 import { equipStateOf } from "../logic/equip.ts";
 import { addPoint, canAdd, canRemove, emptyPlan, fitPlan, planLeft, planToAdd, planTotal, removePoint, type StatPlan, type StatSource } from "../logic/stat-plan.ts";
+import { fromGearText, PREVIEW_ROW, previewText, signed, statPreview, type PreviewSource } from "../logic/stat-preview.ts";
+import { activeGearTotals, gearCombat, type GearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { BAG_CAPACITY, bagSlotCount } from "../logic/shop-cart.ts";
 import { TH } from "../logic/text-th.ts";
 import type { BagLine, EquippedLine, GrowthOutcome, GrowthView, NoticeTone, PlayerStats, ShopActions, ShopOutcome } from "../view/renderer.ts";
@@ -122,8 +125,12 @@ interface CharUi {
 interface StatUi {
   /** (G4.20) ค่าในแถวพลังต่อสู้ ตามไอคอน V109 */
   combat: Record<CombatRowId, HTMLElement>;
+  /** (G4.22) ค่าที่จะเปลี่ยนจากแต้มที่จัดไว้หรือแต้มที่กำลังชี้ + · (G7.77) ส่วนจากอุปกรณ์ */
+  combatGain: Record<CombatRowId, HTMLElement>;
+  combatGear: Record<CombatRowId, HTMLElement>;
+  combatHead: HTMLElement;
   left: HTMLElement;
-  rows: Array<{ id: StatId; value: HTMLElement; gain: HTMLElement; minus: HTMLButtonElement; plus: HTMLButtonElement }>;
+  rows: Array<{ id: StatId; value: HTMLElement; gain: HTMLElement; gear: HTMLElement; minus: HTMLButtonElement; plus: HTMLButtonElement }>;
   reset: HTMLButtonElement;
   confirm: HTMLButtonElement;
   confirmText: HTMLElement;
@@ -153,6 +160,8 @@ export class V88Windows {
   private plan: StatPlan = emptyPlan();
   /** (G4.4) ส่งยืนยันแล้ว รอผล (ปุ่มทั้งหมดในครึ่งขวากดไม่ได้) */
   private statPending = false;
+  /** (G4.22) ปุ่ม + ที่เมาส์ชี้หรือโฟกัสอยู่ (ยังไม่กด) · กดแล้วล้าง จนชี้ใหม่ */
+  private hoverStat: StatId | undefined;
   private category: V88Category = "all";
   private query = "";
   private sort: V88Sort = "bag";
@@ -256,6 +265,7 @@ export class V88Windows {
     const d = this.detail;
     if (d && (key === "character") === (d.equippedSlot !== undefined)) this.closeDetail();
     if (key === "bag") this.lockMode = false;
+    if (key === "character") this.hoverStat = undefined;
     this.shown[key] = false;
     this.panels[key].hidden = true;
     if (!PANEL_KEYS.some((k) => this.shown[k])) return this.close();
@@ -267,6 +277,8 @@ export class V88Windows {
     this.closeDetail();
     this.opened = false;
     this.lockMode = false;
+    // (G4.22) ปิดตอนเมาส์ยังชี้ + อยู่ ไม่มี pointerleave: ล้างที่ชี้ไว้ เปิดใหม่ไม่ค้างผลดูก่อนกด
+    this.hoverStat = undefined;
     for (const k of PANEL_KEYS) {
       this.shown[k] = false;
       this.panels[k].hidden = true;
@@ -330,6 +342,19 @@ export class V88Windows {
     this.statPending = false;
     if (o.ok) this.plan = emptyPlan();
     if (this.opened) this.renderCharacter();
+  }
+
+  /** (G7.75 ทีม H) ค่าจากของที่สวมและใช้ได้จริง (ตรงกับเซิร์ฟเวอร์) */
+  private wornGear(): GearTotals {
+    return activeGearTotals(this.equipped, this.stats?.equipmentClass ?? "warrior");
+  }
+
+  /** (G4.22) ข้อมูลที่การดูผลก่อนกด + ใช้ · ไม่ครบ = ไม่แสดง */
+  private previewSource(gear: GearTotals): PreviewSource | undefined {
+    const g = this.growth;
+    const s = this.stats;
+    if (!g?.combat || !g.stats || !g.jobId || !s) return undefined;
+    return { level: s.level, jobId: g.jobId, stats: g.stats, skillRanks: g.skillRanks ?? {}, combat: g.combat, gear: gearCombat(gear) };
   }
 
   private statSource(): StatSource | undefined {
@@ -543,13 +568,25 @@ export class V88Windows {
       place(n, R.name, top, 90, R.h);
       n.textContent = TH.v88.statNames[id] ?? id;
       const v = el("span", "v88-stat-value d2-abs", p);
-      place(v, R.valueRight - 70, top, 70, R.h);
+      // (G7.77) กว้างขึ้นทางซ้ายเผื่อส่วนจากอุปกรณ์ ขอบขวาเท่าเดิม
+      place(v, R.valueRight - 92, top, 92, R.h);
       const value = el("span", "", v);
       const gain = el("span", "v88-gain", v);
+      const gear = el("span", "v88-gear", v);
       const minus = this.statButton(p, "less", R.minus, top, TH.v88.statLess(key), () => this.changePlan(removePoint(this.plan, id)));
       const plus = this.statButton(p, "more", R.plus, top, TH.v88.statMore(key), () => this.changePlan(addPoint(this.statSource(), this.plan, id)));
       minus.dataset.stat = plus.dataset.stat = id;
-      return { id, value, gain, minus, plus };
+      // (G4.22) ชี้หรือโฟกัส + = ดูผลก่อนกด · กดแล้วเลิกดู (แสดงเป็นแต้มที่จัดไว้แทน)
+      const hover = (on: boolean) => {
+        const next = on ? id : this.hoverStat === id ? undefined : this.hoverStat;
+        if (next !== this.hoverStat) (this.hoverStat = next), this.renderStats();
+      };
+      plus.addEventListener("pointerenter", () => hover(true));
+      plus.addEventListener("pointerleave", () => hover(false));
+      plus.addEventListener("focus", () => hover(true));
+      plus.addEventListener("blur", () => hover(false));
+      plus.addEventListener("click", () => hover(false));
+      return { id, value, gain, gear, minus, plus };
     });
     // คืนแต้ม = ล้างที่จัดไว้ (ยังไม่ส่ง)
     const reset = el("button", "d2-abs v88-stat-reset", p);
@@ -564,9 +601,12 @@ export class V88Windows {
     confirm.addEventListener("click", () => this.confirmStats());
     const combat = el("section", "v88-combat d2-abs", p);
     place(combat, S.head.x, 467, S.head.w, 270);
-    el("div", "v88-section", combat).textContent = "พลังต่อสู้";
+    const combatHead = el("div", "v88-section", combat);
+    combatHead.textContent = "พลังต่อสู้";
     // (G4.20) ค่าจาก S2C.growth.combat ผ่าน combatRows · HP สูงสุดจากแถบตัวละคร
     const values = {} as StatUi["combat"];
+    const gains = {} as StatUi["combatGain"];
+    const gears = {} as StatUi["combatGear"];
     for (const key of combatIcons) {
       const row = el("div", "v88-combat-row", combat);
       row.dataset.combat = key;
@@ -574,8 +614,10 @@ export class V88Windows {
       el("span", "", row).textContent = COMBAT_ROW_LABELS[key];
       values[key] = el("b", "", row);
       values[key].textContent = "—";
+      gains[key] = el("span", "v88-gain", row);
+      gears[key] = el("span", "v88-gear", row);
     }
-    return { left, rows, reset, confirm, confirmText, combat: values };
+    return { left, rows, reset, confirm, confirmText, combat: values, combatGain: gains, combatGear: gears, combatHead };
   }
 
   /** ปุ่ม − / + ของแถวสเตตัส: พื้น V109 กับภาพ V97 minus/plus 14 × 14 (เหมือนตะกร้าร้าน) */
@@ -780,9 +822,9 @@ export class V88Windows {
     const panel = within.getBoundingClientRect();
     const bounds = { x: (panel.left - root.left - this.fit.x) / s + 14, w: panel.width / s - 28 };
     const type = who.equippedSlot ? this.equipped.find((e) => e.slot === who.equippedSlot)?.itemTypeId : this.bag.find((l) => l.stackId === who.stackId)?.itemTypeId;
-    // Each monster has a name and an odds line. Equipment also has the smith line.
+    // Only items stocked by the smith have an additional purchase source.
     const equipment = !!who.equippedSlot || equipStateOf(type, this.stats?.level).kind !== "none";
-    const sourceRows = itemInfo(type ?? "", "").sources.length * 2 + Number(equipment);
+    const sourceRows = itemInfo(type ?? "", "").sources.length * 2 + Number(buyPriceOf("smith", type ?? "") !== undefined);
     const extra = Math.max(0, sourceRows - 2) * 22;
     const h = V88_POPUP.h + extra + (equipment ? POPUP_EQUIP_EXTRA : 0);
     const pu = this.pu;
@@ -836,9 +878,14 @@ export class V88Windows {
     pu.name.textContent = line.forgeLevel ? line.name : info.name;
     pu.sub.textContent = `${TH.v88.categories[info.category] ?? ""} · ${TH.v88.qty(formatCount(line.qty))}`;
     const training = trainingOf(info.itemTypeId);
-    pu.desc.textContent = training ? bonusLines(training).map(([name, value]) => name + " +" + value).join(" · ") : TH.v88.describe[info.itemTypeId] ?? TH.v88.describeNone;
-    const upgrade = forgeStat(info.itemTypeId);
-    if (upgrade && line.forgeLevel) pu.desc.textContent += " · ตีบวกเพิ่ม" + upgrade.label + " +" + line.forgeLevel;
+    // (G7.75 ทีม H) ค่าจากอุปกรณ์มาจากตารางเดียวกับเซิร์ฟเวอร์ (gearBonusOf) · ของเดิมแสดงคำอธิบายเดิมแล้วต่อด้วยค่า
+    const bonus = gearBonusOf(info.itemTypeId);
+    const said = training ? undefined : TH.v88.describe[info.itemTypeId];
+    const parts = [...(said ? [said] : []), ...(bonus ? bonusLines(bonus).map(([name, value]) => name + " +" + value) : [])];
+    // (G8.35) ตีบวก: ค่า +ระดับจาก forge.ts ตัวเดียวกับที่ syncGearBonus และหน้าตัวละครใช้
+    const forged = forgeBonusLine(info.itemTypeId, line.forgeLevel);
+    if (forged) parts.push(forged);
+    pu.desc.textContent = parts.length > 0 ? parts.join(" · ") : TH.v88.describeNone;
     pu.from.replaceChildren();
     if (training) pu.from.textContent = "ซื้อที่บรอน · " + training.role;
     else if (info.sources.length === 0) pu.from.textContent = TH.v88.noSource;
@@ -977,6 +1024,9 @@ export class V88Windows {
     const g = this.growth;
     cu.mpFill.style.width = `${barFraction(g?.mp ?? 0, g?.maxMp ?? 0) * 100}%`;
     cu.mpText.textContent = g ? `${formatCount(Math.max(0, Math.round(g.mp)))} / ${formatCount(g.maxMp)}` : "—";
+    const mpGear = this.wornGear().mp;
+    if (mpGear) cu.mpText.title = fromGearText(signed(mpGear));
+    else cu.mpText.removeAttribute("title");
     const job = barFraction(g?.jobExp ?? 0, g?.jobExpToNext ?? 0);
     cu.jobLv.textContent = g ? TH.v88.jobLv(g.jobLevel) : TH.v88.jobLvUnknown;
     cu.jobPct.textContent = !g ? "" : g.jobExpToNext > 0 ? `${(Math.floor(job * 1000) / 10).toFixed(1)}%` : TH.v88.maxLevel;
@@ -990,19 +1040,46 @@ export class V88Windows {
     const st = this.cu.stat;
     const src = this.statSource();
     const busy = this.statPending || !src;
+    // (G7.77 · G7.75) ส่วนจากอุปกรณ์ที่สวม: ตารางเดียวกับเซิร์ฟเวอร์ เฉพาะของที่ใช้ได้กับอาชีพนี้ · 0 = ซ่อน
+    const gear = this.wornGear();
+    // (G4.22) แต้มที่จัดไว้ + แต้มที่กำลังชี้ + (ยังไม่กด) → ค่าพลังที่จะเปลี่ยน · คิดด้วยสูตรเดียวกับเซิร์ฟเวอร์
+    const preview = this.previewSource(gear);
+    const hover = this.hoverStat && !busy && canAdd(src, this.plan, this.hoverStat) ? this.hoverStat : undefined;
+    const planned = planToAdd(this.plan);
+    const lines = statPreview(preview, hover ? { ...planned, [hover]: (planned[hover] ?? 0) + 1 } : planned);
+    const GEAR_ROW: Partial<Record<CombatRowId, number>> = { "stat-atk": gear.atk, "stat-def": gear.def, "stat-matk": gear.matk, "stat-maxhp": gear.hp };
     for (const r of combatRows(this.growth?.combat, this.stats?.maxHp)) {
       const b = st.combat[r.id];
       b.textContent = r.value;
-      if (r.hint) b.parentElement!.title = r.hint;
+      const line = lines.find((l) => PREVIEW_ROW[l.key] === r.id);
+      st.combatGain[r.id].textContent = line ? ` ${signed(line.delta)}` : "";
+      st.combatGain[r.id].classList.toggle("preview", !!line && !!hover);
+      const fromGear = GEAR_ROW[r.id] ?? 0;
+      st.combatGear[r.id].textContent = fromGear ? `(${signed(fromGear)})` : "";
+      const hint = [r.hint, fromGear ? fromGearText(signed(fromGear)) : ""].filter(Boolean).join(" · ");
+      if (hint) b.parentElement!.title = hint;
       else b.parentElement!.removeAttribute("title");
     }
+    // พลังป้องกันเวทและ MP ยังไม่มีแถวของตัวเอง: ส่วนจากอุปกรณ์บอกในคำแนะนำของหัวข้อ
+    const extra = [gear.mdef ? `พลังป้องกันเวท ${signed(gear.mdef)}` : "", gear.mp ? `MP ${signed(gear.mp)}` : ""].filter(Boolean).join(" · ");
+    if (extra) st.combatHead.title = fromGearText(extra);
+    else st.combatHead.removeAttribute("title");
     st.left.textContent = src ? TH.v88.statLeft(planLeft(src, this.plan)) : "";
     for (const r of st.rows) {
-      const planned = this.plan[r.id];
+      const n = this.plan[r.id] + (hover === r.id ? 1 : 0);
       r.value.textContent = src ? `${src.stats[r.id]}` : "—";
-      r.gain.textContent = planned > 0 ? ` +${planned}` : "";
+      r.gain.textContent = n > 0 ? ` +${n}` : "";
+      r.gain.classList.toggle("preview", hover === r.id);
+      const fromGear = gear.stats[r.id];
+      r.gear.textContent = fromGear ? ` (${signed(fromGear)})` : "";
+      if (fromGear) r.value.parentElement!.title = fromGearText(signed(fromGear));
+      else r.value.parentElement!.removeAttribute("title");
       r.minus.disabled = busy || !canRemove(this.plan, r.id);
       r.plus.disabled = busy || !canAdd(src, this.plan, r.id);
+      // + ชี้แล้วบอกผลของแต้มถัดไป (ไม่มีอะไรเปลี่ยน = ไม่มีคำแนะนำ)
+      const next = r.plus.disabled ? "" : previewText(r.id, statPreview(preview, { [r.id]: 1 }, planned));
+      if (next) r.plus.title = next;
+      else r.plus.removeAttribute("title");
     }
     const none = planTotal(this.plan) === 0;
     st.reset.disabled = busy || none;
@@ -1247,10 +1324,21 @@ export class V88Windows {
             id: r.id,
             value: r.value.textContent ?? "",
             gain: r.gain.textContent ?? "",
+            gainPreview: r.gain.classList.contains("preview"),
+            gear: r.gear.textContent ?? "",
+            plusTitle: r.plus.title,
             minus: { disabled: r.minus.disabled, box: boxOf(r.minus) },
             plus: { disabled: r.plus.disabled, box: boxOf(r.plus) },
             icons: [...r.minus.querySelectorAll("img"), ...r.plus.querySelectorAll("img")].every((i) => i.complete && i.naturalWidth > 0),
           })),
+          hover: this.hoverStat ?? null,
+          // (G4.22 G7.77) ค่าพลังต่อสู้ต่อแถว: ค่า ส่วนที่จะเปลี่ยน ส่วนจากอุปกรณ์
+          combat: Object.fromEntries((Object.keys(this.cu.stat.combat) as CombatRowId[]).map((id) => [id, {
+            value: this.cu.stat.combat[id].textContent ?? "",
+            gain: this.cu.stat.combatGain[id].textContent ?? "",
+            preview: this.cu.stat.combatGain[id].classList.contains("preview"),
+            gear: this.cu.stat.combatGear[id].textContent ?? "",
+          }])),
           reset: { disabled: this.cu.stat.reset.disabled, text: this.cu.stat.reset.textContent ?? "", box: boxOf(this.cu.stat.reset) },
           confirm: { disabled: this.cu.stat.confirm.disabled, text: this.cu.stat.confirmText.textContent ?? "", box: boxOf(this.cu.stat.confirm) },
         },
@@ -1323,6 +1411,10 @@ export function ensureStyle(): void {
 .v88-stat-name{font:${T.regular} 16px/34px ${font};color:${C.ink}}
 .v88-stat-value{font:${T.emphasis} 17px/34px ${font};color:${C.ink};text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .v88-gain{color:#2f8a3e}
+.v88-gain.preview{opacity:.62}
+.v88-gear{color:#3f6f9a;font-size:.86em}
+.v88-combat-row .v88-gain:empty,.v88-combat-row .v88-gear:empty{display:none}
+.v88-combat-row .v88-gain{margin-left:-5px;font-weight:600}
 .v88-stat-btn,.v88-stat-reset,.v88-stat-confirm{display:grid;place-items:center;cursor:pointer;border:0;padding:0;background:transparent center/100% 100% no-repeat;font:${T.emphasis} 16px/1.25 ${font};color:${C.ink}}
 .v88-stat-btn{background-image:url("${v109Art("stat-btn")}");background-size:34px 34px}
 .v88-stat-btn:disabled{cursor:default;background-image:url("${v109Art("stat-btn-off")}")}

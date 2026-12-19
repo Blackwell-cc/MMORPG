@@ -1059,6 +1059,7 @@ function sleeve2(c, b, kind, holding = false) {
     p("M-3 -20 Q-22 -13 -14 8 Q-7 19 10 21 L47 20 Q65 14 64 -6 Q61 -21 45 -21Z", ivory(22, -26, 22, 25));
     f("M14 18 Q23 10 38 1 L29 17Z", "#be8869a0");
   });
+  if (b.cover) return;
   joint(c, b.elbow, () => {
     if (holding) c.scale(1, 0.84);
     p("M-10 -20 Q0 -21 8 -18 L38 -20 Q44 2 38 19 L-1 20 Q-13 16 -14 9 Q-8 0 -10 -20Z", ivory(15, -26, 21, 22));
@@ -1106,11 +1107,23 @@ function draw(c, img, actor, kit, r, x, y, size, side = 1, guide = false) {
   if (actor === "warrior" && layers?.shield) {
     item(c, img, r, "none");
     layers.shield(c, r);
-  } else item(c, img, r, kit["left-hand"]);
+  } else if (actor === "mage" && layers?.book && r.left.cover) layers.book(c, r.left);
+  else item(c, img, r, kit["left-hand"]);
   if (layers?.arm) layers.arm(c, r, "right");
   else if (!robe) sleeve2(c, r.right, kit.body);
   const k = kit["right-hand"];
-  if (k === "staff") staff2(c, r.right.hand, r.projection);
+  if (actor === "warrior" && layers?.sword) {
+    layers.sword(c, r);
+    joint(c, r.right.hand, () => glove(c), layers.gripAngle);
+  } else if (actor === "mage" && layers?.staff) {
+    joint(c, r.right.hand, () => {
+      c.save();
+      c.scale(1, r.projection ?? 1);
+      layers.staff(c);
+      c.restore();
+      hand(c, true);
+    });
+  } else if (k === "staff") staff2(c, r.right.hand, r.projection);
   else joint(c, r.right.hand, () => k === "none" ? glove(c) : sword(c, k === "wolf"));
   if (guide) bones(c, { ...r, orb: r.crystal, base: r.butt });
   c.restore();

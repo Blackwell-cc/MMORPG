@@ -1,6 +1,6 @@
 import { equipmentOf } from "./equipment.ts";
 import { ITEM } from "./items.ts";
-import { trainingOf } from "./training.ts";
+import { BONUS_KEYS, gearBonusTotals, trainingOf, type Bonus, type BonusTotals } from "./training.ts";
 
 // G8.10 Trial tuning: index is the CURRENT level. The server alone rolls and spends.
 // [success %, fee, shell shards, spores] · see tools/bron-forge-balance.mts
@@ -28,6 +28,36 @@ export function forgeStat(id: string) {
     : def.hand === "bow" || def.hand === "sword" ? "atk" : "def";
   const label = { atk: "พลังโจมตีกายภาพ", matk: "พลังโจมตีเวท", def: "พลังป้องกัน" }[stat];
   return { stat, label, base: trainingOf(id)?.[stat] ?? 0, weapon: stat !== "def" } as const;
+}
+
+/** (G8.35) ตีบวกเพิ่มค่าต่อขั้นนี้ในสถิติของชิ้น (forgeStat) · โบนัสพิเศษ +10 ยังเป็นข้อเสนอ ไม่อยู่ที่นี่ */
+export const FORGE_STEP_BONUS = 1;
+
+/** (G8.35) ค่าที่ได้จากระดับตีบวกของชิ้นหนึ่ง · ระดับไม่ถูกต้องหรือ 0 = ไม่มี */
+export function forgeBonusOf(id: string, level: number | undefined): Bonus | undefined {
+  if (!level || !Number.isInteger(level) || level < 1 || level > FORGE_MAX) return;
+  const stat = forgeStat(id);
+  return stat ? { [stat.stat]: level * FORGE_STEP_BONUS } : undefined;
+}
+
+/** (G8.35) ข้อความในกระเป๋า เช่น "ตีบวกเพิ่มพลังโจมตีกายภาพ +6" */
+export function forgeBonusLine(id: string, level: number | undefined): string | undefined {
+  const bonus = forgeBonusOf(id, level), stat = forgeStat(id);
+  return bonus && stat ? "ตีบวกเพิ่ม" + stat.label + " +" + bonus[stat.stat] : undefined;
+}
+
+/**
+ * (G8.35) ผลรวมเดียวของค่าจากอุปกรณ์ที่สวมและใช้ได้: ค่าของชิ้น (gearBonusOf) + ค่าตีบวก
+ * เซิร์ฟเวอร์ (rooms/gear.ts syncGearBonus) และหน้าตัวละคร (rules/gear-stats.ts activeGearTotals) ใช้ทางนี้
+ */
+export function wornBonusTotals(worn: Iterable<{ itemTypeId: string; forgeLevel?: number }>): BonusTotals {
+  const list = [...worn];
+  const t = gearBonusTotals(list.map(w => w.itemTypeId));
+  for (const w of list) {
+    const b = forgeBonusOf(w.itemTypeId, w.forgeLevel);
+    if (b) for (const k of BONUS_KEYS) t[k] += b[k] ?? 0;
+  }
+  return t;
 }
 
 export interface ForgeMessage {

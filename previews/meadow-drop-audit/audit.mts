@@ -5,7 +5,6 @@ import {ITEM,ITEM_TYPES} from '../../packages/shared/src/data/items.ts'
 import {EQUIPMENT,allowsEquipment} from '../../packages/shared/src/data/equipment.ts'
 import {sellPriceAt} from '../../packages/shared/src/data/shop.ts'
 import {itemWorldArt,pickItemIcon} from '../../packages/client/src/art/ui/item-art.ts'
-import {youngleafArt} from '../../packages/client/src/art/ui/youngleaf-icons.ts'
 import {lookBits} from '../../packages/client/src/logic/warrior-look.ts'
 import {candidates} from '../meadow-class-drops/drops.ts'
 
@@ -18,7 +17,7 @@ const mobs=FIELD_MONSTER_TYPE_IDS.map(k=>MONSTER_TYPES[k]!)
 assert.deepEqual(mobs.map(m=>m.name),data.names)
 const catalog:{id:string,icon:string,level:number}[]=JSON.parse(read('../meadow-equip-levels/catalog.js').replace(/^const drops = /,''))
 const bytes=(path:string)=>readFileSync(new URL(path,import.meta.url))
-const url=(src:string)=>src.startsWith('data:')?src:'../../packages/client/public'+src
+const url=(src:string)=>'../../packages/client/public'+src
 const png=(path:string)=>{
   const b=bytes(path)
   assert.equal(b.subarray(0,8).toString('hex'),'89504e470d0a1a0a',path)
@@ -30,7 +29,7 @@ const entries=data.items.map(item=>{
   const proposed=data.names.filter((_,i)=>trials[i]![id]!>0)
   const known=ITEM_TYPES[id],gear=EQUIPMENT[id],art=itemWorldArt(id)
   const bag=pickItemIcon(id,48,64),shop=pickItemIcon(id,48,48)
-  const temporary=!!youngleafArt(id)?.temporary
+  const material=[ITEM.shellShard,ITEM.acornHusk,ITEM.oldCloth].some(k=>k===id)
   const g=catalog.find(g=>g.id===id)
   const candidate=candidates.find(c=>c.item.itemTypeId===id)
   const inTable=sources.length>0
@@ -44,23 +43,23 @@ const entries=data.items.map(item=>{
   for(const src of current){
     assert.equal(!!src,inTable,id)
     if(!src)continue
-    if(temporary)assert.ok(src.startsWith('data:image/svg+xml'))
-    else png(url(src))
+    png(url(src))
+    if(material)assert.equal(src,'/art/youngleaf/icons/'+id.slice(7)+'.png')
   }
-  const file=temporary?'../../art/proposals/meadow-materials/'+id.split('.')[1]+'.png':g?.icon??url(art!.url)
+  const file=material?'../../art/final/meadow-materials/png/'+id.split('.')[1]+'.png':g?.icon??url(art!.url)
   png(file)
-  if(g&&art)assert.ok(bytes(file).equals(bytes(url(art.url))),id)
+  if((g||material)&&art)assert.ok(bytes(file).equals(bytes(url(art.url))),id)
   const bits=gear?lookBits({[gear.slot]:id}):null
   return {...item,sources,proposed,file,images:current.map(s=>s?url(s):null),
-    status:temporary?'badge':!inTable?'trial':'ready',bits,level:g?.level??null,liveLevel:gear?.minLevel??null,
+    material,status:!inTable?'trial':'ready',bits,level:g?.level??null,liveLevel:gear?.minLevel??null,
     novice:gear?allowsEquipment(gear,'hunter-trainee'):null}
 })
 assert.equal(entries.length,36)
 assert.equal(new Set(entries.map(r=>r.id)).size,36)
 assert.equal(new Set(entries.map(r=>r.file)).size,36)
 assert.ok(mobs.every(m=>m.drops.every(d=>entries.some(r=>r.id===d.itemTypeId))))
-assert.equal(entries.filter(r=>r.status==='ready').length,30)
-assert.deepEqual(entries.filter(r=>r.status==='badge').map(r=>r.id).sort(),[ITEM.shellShard,ITEM.acornHusk,ITEM.oldCloth].sort())
+assert.equal(entries.filter(r=>r.status==='ready').length,33)
+assert.deepEqual(entries.filter(r=>r.material).map(r=>r.id).sort(),[ITEM.shellShard,ITEM.acornHusk,ITEM.oldCloth].sort())
 assert.equal(entries.filter(r=>r.status==='trial').length,3)
 assert.deepEqual(entries.filter(r=>r.bits===0).map(r=>r.id).sort(),[ITEM.trackerShield,ITEM.trackerSword].sort())
 assert.equal(EQUIPMENT[ITEM.amberRing],undefined)

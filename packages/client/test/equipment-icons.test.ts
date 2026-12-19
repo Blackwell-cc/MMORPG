@@ -17,10 +17,22 @@ const approved: Record<string, [string, string]> = {
 type Shrunk = { file: string; source: string; sourceSha256: string; sourceSize: number[]; size: number[]; sha256: string };
 const shrunk = (JSON.parse(readFileSync(new URL("../public/art/outfit03/SOURCE.json", import.meta.url), "utf8")) as { files: Shrunk[] }).files;
 const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
+const approved03 = JSON.parse(readFileSync(new URL("../../../art/final/outfit03/manifest.json", import.meta.url), "utf8")) as {
+  status: string;
+  files: { file: string; source: string; sha256: string; dimensions: number[] }[];
+};
 function checkShrunk(file: string, source: string, size?: number[]) {
   const row = shrunk.find((r) => r.file === file);
   assert.ok(row, file + " ไม่มีใน SOURCE.json");
-  assert.equal(row.source, source, file);
+  const original = approved03.files.find((item) => item.file === file);
+  assert.ok(original, file);
+  assert.equal(original.source, source, file);
+  assert.equal(row.source, "art/final/outfit03/" + file);
+  assert.equal(row.sourceSha256, original.sha256, file);
+  assert.deepEqual(row.sourceSize, original.dimensions, file);
+  const master = readFileSync(new URL("../../../" + row.source, import.meta.url));
+  assert.deepEqual([master.readUInt32BE(16), master.readUInt32BE(20)], row.sourceSize, file);
+  assert.equal(sha(master), original.sha256, file);
   assert.equal(sha(readFileSync(new URL("../../../" + source, import.meta.url))), row.sourceSha256, file + " ต้นฉบับเปลี่ยน");
   const png = readFileSync(new URL("../public/art/outfit03/" + file, import.meta.url));
   assert.equal(sha(png), row.sha256, file);
@@ -30,13 +42,41 @@ function checkShrunk(file: string, source: string, size?: number[]) {
   assert.ok(row.size[0]! <= row.sourceSize[0]! && row.size[1]! <= row.sourceSize[1]!, file);
   assert.ok(Math.abs(row.size[1]! - (row.size[0]! * row.sourceSize[1]!) / row.sourceSize[0]!) <= 1, file);
 }
+/** (G7.81) ขนาดใหญ่สุดที่ meadow-hands.mjs วาด (รูปมุมจอ 1 px ต่อหน่วย · ธนูคงแผ่นงอ 3 px ต่อหน่วย) */
+const heldSize: Record<string, number[]> = { "acorn-bow": [328, 984], "leaf-staff": [134, 402], "puffcap-book": [104, 104] };
+const held = (JSON.parse(readFileSync(new URL("../public/art/meadow-hands/held/SOURCE.json", import.meta.url), "utf8")) as { files: Shrunk[] }).files;
 const manifestPath = fileURLToPath(new URL("../../../art/final/items-v93/manifest.json", import.meta.url));
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { items: { id: string; label: string; status: string; sha256: string; cell: number[] }[] };
 
-test("(อุปกรณ์ ขั้น B) ไอคอน 17 ชิ้น: ไบต์ตรง manifest (sha256) ขนาดตาม manifest ชื่อไทยตรง label · เลือกด้วยรหัสไอเทมจริง", () => {
-  assert.equal(EQUIPMENT_ITEM_IDS.length, 25);
+test("(อุปกรณ์ ขั้น B) ไอคอน 26 ชิ้น: ไบต์ตรง manifest (sha256) ขนาดตาม manifest ชื่อไทยตรง label · เลือกด้วยรหัสไอเทมจริง", () => {
+  assert.equal(EQUIPMENT_ITEM_IDS.length, 26);
   for (const type of EQUIPMENT_ITEM_IDS) {
     const id = equipmentIconFile(type);
+    if (["acorn-bow", "leaf-staff", "puffcap-book"].includes(id)) {
+      const url = "/art/meadow-hands/" + id + ".png";
+      for (const size of [48, 64]) assert.deepEqual(pickItemIcon(type, size), { kind: "art", url });
+      const root = new URL("../../../art/final/meadow-hands/", import.meta.url);
+      const source = JSON.parse(readFileSync(new URL("manifest.json", root), "utf8")) as { files: {name: string; sha256: string}[] };
+      const icon = readFileSync(new URL("../public/art/meadow-hands/" + id + ".png", import.meta.url));
+      assert.ok(icon.equals(readFileSync(new URL(id + ".png", root))));
+      assert.equal(sha(icon), source.files.find(f => f.name === id + ".png")?.sha256);
+      // (G7.81) ภาพในมือย่อจากต้นฉบับ art/final ให้เท่าขนาดที่วาด: ต้นฉบับตรง manifest ไฟล์ในเกมตรง SOURCE.json
+      const row = held.find((r) => r.file === id + ".png");
+      assert.ok(row, id + " ไม่มีใน held/SOURCE.json");
+      assert.equal(row.source, "art/final/meadow-hands/held/" + id + ".png");
+      const master = readFileSync(new URL("held/" + id + ".png", root));
+      assert.equal(sha(master), row.sourceSha256, id + " ต้นฉบับเปลี่ยน");
+      assert.equal(source.files.find(f => f.name === "held/" + id + ".png")?.sha256, row.sourceSha256, id);
+      assert.deepEqual([master.readUInt32BE(16), master.readUInt32BE(20)], row.sourceSize, id);
+      const png = readFileSync(new URL("../public/art/meadow-hands/held/" + id + ".png", import.meta.url));
+      assert.equal(sha(png), row.sha256, id);
+      assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], row.size, id);
+      assert.deepEqual(row.size, heldSize[id], id);
+      // ย่อ ไม่ขยาย และคงสัดส่วน (ต่างไม่เกิน 1 พิกเซล)
+      assert.ok(row.size[0]! < row.sourceSize[0]! && row.size[1]! < row.sourceSize[1]!, id);
+      assert.ok(Math.abs(row.size[1]! - (row.size[0]! * row.sourceSize[1]!) / row.sourceSize[0]!) <= 1, id);
+      continue;
+    }
     if (EXTRA_ITEM_ICONS[type]?.includes("/art/bron/")) {
       const url = "/art/bron/" + id + ".png";
       assert.deepEqual(pickItemIcon(type, 48), {kind: "art", url});
@@ -74,4 +114,6 @@ test("outfit 03: each rig uses the approved transparent layers (G7.59 ย่อ�
   };
   for (const [key, path] of Object.entries(sources)) checkShrunk(key + ".png", "previews/" + path + ".png", key === "oakBand" ? [250, 125] : [285, 328]);
   assert.equal(shrunk.length, 7);
+  assert.equal(approved03.status, "approved");
+  assert.equal(approved03.files.length, 7);
 });

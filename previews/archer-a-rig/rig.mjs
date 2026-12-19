@@ -81,7 +81,7 @@ export function actor(c,img,id,k,x,y,size,side=1,shadow=true,motion){
  joint(c,r.neck,()=>{portrait(c,img,id,k,r);layers?.head?.(c)})
  if(r.string){
   c.save();c.globalAlpha*=1-.64*Math.min(1,r.string.flex/18)
-  a.bow(c,r,true);c.restore()
+  if(!layers?.bow)a.bow(c,r,true);c.restore()
  }
  if(drawing)projected(r.right.elbow,r.right.hand,47,()=>{
   fit.under(c,r.right,'lower');t.sleeve(c,r.right,k.wrists)
@@ -94,7 +94,11 @@ export function actor(c,img,id,k,x,y,size,side=1,shadow=true,motion){
   })
  }
  const left=k['left-hand'],right=k['right-hand']
- if(left==='bow'){a.bow(c,r);glove(r.left,true,true)}
+ if(left==='bow'){
+   if(layers?.bow)joint(c,r.left.hand,()=>layers.bow(c,r))
+   else a.bow(c,r)
+   glove(r.left,true,true)
+ }
  else if(left==='book'){fit.book(c,img,r.left);t.cradled(c,r.left,k.wrists)}
  else{
   if(left==='shield'||left==='wolf')joint(c,r.left.hand,()=>w.shield(c,img,left==='wolf'))

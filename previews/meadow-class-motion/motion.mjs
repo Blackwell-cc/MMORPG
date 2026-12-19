@@ -2,7 +2,7 @@ import * as archer from '../../packages/client/src/art/world/codex/archer/archer
 import * as mage from '../../packages/client/src/art/world/codex/mage/mage.mjs'
 import {MAGE_RATE,MAGE_SPEED} from '../../packages/shared/src/data/mage.ts'
 import {ARCHER_SPEED} from '../../packages/shared/src/data/archer.ts'
-import {at,focus} from './grip.mjs'
+import {at,focus,hug} from './grip.mjs'
 export const stages=[0,1800,4400,6700],duration=10100,attacks=[7100,8650]
 const clamp=u=>Math.min(1,Math.max(0,u))
 const ease=x=>clamp(x)**2*(3-2*clamp(x))
@@ -41,19 +41,6 @@ function blend(r,from,f){
 }
 // Anchor the book and the wrist to the ribcage AFTER the locomotion/cast blend.
 // Solve the elbow outwards at the original 50/47 lengths so it follows the shoulder.
-function hug(r){
-  const {chest,left}=r,s=left.shoulder
-  // Roll the book-side shoulder forward to keep the pauldron clear of the spine.
-  const offset=at(chest,9,0)
-  s.x+=offset.x-chest.x;s.y+=offset.y-chest.y
-  const h=left.hand={...at(chest,17,-38),a:chest.a}
-  const dx=h.x-s.x,dy=h.y-s.y,d=Math.hypot(dx,dy)
-  const bend=Math.atan2(dy,dx)-Math.acos(Math.min(1,(50*50+d*d-47*47)/(100*d)))
-  s.a=bend*180/Math.PI
-  const e=left.elbow={x:s.x+50*Math.cos(bend),y:s.y+50*Math.sin(bend)}
-  e.a=Math.atan2(h.y-e.y,h.x-e.x)*180/Math.PI
-  left.cover={...at(chest,27,-59),a:chest.a+3}
-}
 export function sample(t,id,book=true){
   const i=stages.findLastIndex(n=>t>=n)
   const start=attacks.findLast(n=>t>=n),age=start===undefined?-1:t-start

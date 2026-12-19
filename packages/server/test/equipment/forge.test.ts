@@ -8,7 +8,7 @@ import { ITEM } from "@upclass/shared/data/items.ts";
 import { forgeStep, forgeStat } from "@upclass/shared/data/forge.ts";
 import { createDurableServices } from "../../src/persistence/index.ts";
 import { migrate } from "../../src/persistence/schema.ts";
-import { syncGear, syncTraining } from "../../src/rooms/gear.ts";
+import { syncGear, syncGearBonus } from "../../src/rooms/gear.ts";
 import { GrowthSeat } from "../../src/growth/room-growth.ts";
 import { PlayerState } from "../../src/rooms/state.ts";
 
@@ -91,8 +91,8 @@ test("G8.10 v11 upgrade, ownership, materials, durable replay, wear, storage and
     assert.equal(worn[0]?.forgeLevel, 2);
     const p = new PlayerState(), seat = new GrowthSeat(await s.save.loadGrowth(playerId), 10);
     syncGear(p.gear, worn, "warrior", p.forgeLevels);
-    syncTraining(p, seat);
-    assert.equal(seat.training.atk, 6);
+    syncGearBonus(p, seat);
+    assert.equal(seat.gearBonus.atk, 6); // (G8.35) ดาบฝึกหัด ATK 4 + ตีบวก +2 ทางเดียว
     await s.save.commitUnequip({ playerId, requestId: "ue", slot: "right-hand", maxBagStacks: 20 });
     await s.save.commitDeposit({ playerId, requestId: "in", stackId, qty: 1, maxSlots: 4, stackCap: () => 1 });
     const stored = (await s.save.getStorage(playerId))[0]!;

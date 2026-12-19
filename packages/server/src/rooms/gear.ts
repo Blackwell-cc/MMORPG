@@ -1,6 +1,7 @@
-import { forgeStat } from "@upclass/shared/data/forge.ts";
-import { trainingOf } from "@upclass/shared/data/training.ts";
+import { BONUS_KEYS } from "@upclass/shared/data/training.ts";
+import { wornBonusTotals } from "@upclass/shared/data/forge.ts";
 import type { GrowthSeat } from "../growth/room-growth.ts";
+import { seatCombatStats } from "../growth/combat-stats.ts";
 // (G7.16 · แชมป์ 15 ธ.ค. 2026) ของที่สวมให้ผู้เล่นอื่นเห็น: PlayerState.gear (คีย์ = ช่อง EquipSlot ค่า = itemTypeId)
 // เซิร์ฟเวอร์เป็นคนเขียนคนเดียว เอามาจากของที่สวมที่บันทึกไว้ (equipped_items) ไม่มีข้อความให้ผู้เล่นตั้งค่าเอง
 // ใช้ทั้งห้องทุ่ง (FieldRoom) และเมือง (TownRoom): ตอนเข้าห้อง (onAuth อ่านมาก่อน) และทุกครั้งที่อ่านกระเป๋า (InventorySnapshot มี equipped)
@@ -60,22 +61,18 @@ export async function loadEquipped(services: ServerServices, playerId: string): 
 }
 
 // G8.33 Read only the server's active loadout. Equipping HP gear must never heal on swap.
-export function syncTraining(p: PlayerState, seat: GrowthSeat): void {
-  const next = { atk: 0, matk: 0, def: 0, hp: 0 };
-  for (const [slot, id] of p.gear) {
-    const forge = forgeStat(id);
-    if (forge) next[forge.stat] += p.forgeLevels.get(slot) ?? 0;
-    const item = trainingOf(id);
-    if (!item) continue;
-    next.atk += item.atk ?? 0;
-    next.matk += item.matk ?? 0;
-    next.hp += item.hp ?? 0;
-    next.def += item.def ?? 0;
-  }
-  const prev = seat.training;
-  if (next.hp === prev.hp && next.atk === prev.atk && next.matk === prev.matk && next.def === prev.def) return;
-  p.maxHp = Math.max(1, p.maxHp + next.hp - prev.hp);
-  p.hp = Math.min(p.hp, p.maxHp);
-  seat.training = next;
-  seat.dirty = true;
+// (G7.75 แชมป์ ทีม H) ทางเดียวของค่าจากอุปกรณ์ทุกชิ้น (ของฝึกหัดและของเดิม G7.66) · PlayerState.gear มีแต่ของที่ใช้ได้ (syncGear)
+// HP สูงสุดคิดใหม่ทั้งก้อนจาก seatCombatStats (สูตรเดียวกับตอนเข้าห้องและเลื่อนเลเวล) · HP ปัจจุบันไม่เพิ่ม ลดเมื่อเกินเท่านั้น
+// คิดจากของที่สวมล้วน: อ่านซ้ำ ส่งคำขอซ้ำ หรือถอดสวมวนได้ค่าเดิม ไม่สะสม · คืน true เมื่อค่าเปลี่ยน
+export function syncGearBonus(p: PlayerState, seat: GrowthSeat): boolean {
+  // (G8.35) ค่าตีบวกเข้าผลรวมเดียวกัน: ช่องละ +ระดับ ตามสถิติตีบวกของชิ้นนั้น (forge.ts)
+  const next = wornBonusTotals([...p.gear.entries()].map(([slot, itemTypeId]) => ({ itemTypeId, forgeLevel: p.forgeLevels.get(slot) })));
+  const prev = seat.gearBonus;
+  if (BONUS_KEYS.every((k) => next[k] === prev[k])) return false;
+  seat.gearBonus = next;
+  seat.markDirty();
+  const max = seatCombatStats(seat, p.level).maxHp;
+  p.hp = Math.min(p.hp, max);
+  p.maxHp = max;
+  return true;
 }

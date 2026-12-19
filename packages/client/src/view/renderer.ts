@@ -380,6 +380,8 @@ export interface ShopOutcome {
  * หน้าต่างสเตตัส V88 ใช้ stats statsAdded statPoints · หน้าต่างสกิลใช้ skillRanks skillPoints
  */
 export interface GrowthView {
+  /** (G4.22 ทีม G) อาชีพจาก S2C.growth · หน้าตัวละครใช้ดูผลแต้มก่อนกด + */
+  jobId?: string;
   mp: number;
   maxMp: number;
   jobLevel: number;
