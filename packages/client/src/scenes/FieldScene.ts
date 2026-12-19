@@ -7,6 +7,7 @@
 // - เลขดาเมจขึ้นครั้งเดียวต่อ (actionId, hitIndex, targetId)
 // - ทุกภาพผูกกับรหัสในสถานะ และสร้างใหม่จากสถานะทุกเฟรม จึงไม่วาดซ้ำแม้ต่อใหม่
 import Phaser from "phaser";
+import { startArrival } from "../ui/loading.ts";
 import { AutoControl } from "./auto-control.ts";
 import { distance as huntDistance, type HuntOrder } from "../logic/auto-hunt.ts";
 import {
@@ -485,11 +486,20 @@ export class FieldScene extends Phaser.Scene {
     this.preloadRenderer = deps.preloadRenderer;
   }
 
+  private arrival: ReturnType<typeof startArrival>;
+
   preload(): void {
+    this.arrival = startArrival();
+    if (this.arrival) this.load.on("progress", this.arrival.assets);
     this.preloadRenderer?.(this);
   }
 
   create(): void {
+    if (this.arrival) {
+      this.load.off("progress", this.arrival.assets);
+      this.arrival.assets(1);
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.arrival.close);
+    }
     const r = this.createRenderer(this);
     this.world = r.world;
     this.hud = r.hud;
@@ -878,6 +888,11 @@ export class FieldScene extends Phaser.Scene {
       this.stepDashTrails(state, now);
       this.syncMonsters(state, now);
       this.syncDrops(state, serverNow, now, connected);
+    }
+    if (this.arrival) {
+      const map = this.self && state?.mapId;
+      const coverage = map ? (this.world.arrivalCoverage?.() ?? 1) : undefined;
+      if (this.arrival.tick(this.link.status, map ? mapNameOf(map) : undefined, coverage)) this.arrival = undefined;
     }
     this.playQueuedSwing(now);
     this.updateTelegraphs(serverNow, now);

@@ -392,6 +392,10 @@ export class ArtWorld implements WorldRenderer {
   }
 
   /** ตัวเลขการโหลดพื้นแบบเป็นชิ้น (ไว้ตรวจ FPS และหน่วยความจำ) */
+  arrivalCoverage(): number {
+    return this.props?.art?.arrivalCoverage() ?? 1;
+  }
+
   mapArtStats(): MapArtStats | undefined {
     return this.props?.art?.stats();
   }
