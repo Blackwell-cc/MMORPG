@@ -34,6 +34,9 @@ export const PlayerState = schema({
   gear: t.map("string"),
   mageTrial: t.boolean().default(false),
   archerTrial: t.boolean().default(false),
+  wingUntil: t.number().default(0),
+  wingReadyAt: t.number().default(0),
+  wingRank: t.number().default(0),
 });
 export type PlayerState = SchemaType<typeof PlayerState>;
 

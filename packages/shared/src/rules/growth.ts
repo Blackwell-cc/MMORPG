@@ -160,8 +160,10 @@ export function decideLearn(
   if (spent > skillPointsLeft(jobLevel, learned)) return { ok: false, reason: "not-enough-points" };
   const after = skillRanksOf(next, skills.values());
   for (const skillId of Object.keys(changed)) {
-    const need = skills.get(skillId)!.needs;
-    if (need && (after[need.skillId] ?? 0) < need.rank) return { ok: false, reason: "needs-prerequisite", skillId };
+    const skill = skills.get(skillId)!;
+    for (const need of [skill.needs, skill.alsoNeeds]) {
+      if (need && (after[need.skillId] ?? 0) < need.rank) return { ok: false, reason: "needs-prerequisite", skillId };
+    }
   }
   return { ok: true, skillsLearned: next, ranks: changed, spent };
 }

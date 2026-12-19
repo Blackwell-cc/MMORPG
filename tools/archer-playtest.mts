@@ -11,30 +11,44 @@ import { resolvePlaytestSaveFile, setPlaytest, withPlaytestStart } from "../pack
 import { combatStatsFromEnv, setCombatStats } from "../packages/server/src/growth/combat-stats.ts";
 
 if (process.env.UPCLASS_ENV === "production") throw Error("Local playtest only");
-const pierce = process.argv.includes("--pierce");
+const ember = process.argv.includes("--ember");
+const downpour = ember || process.argv.includes("--downpour");
+const rain = downpour || process.argv.includes("--rain");
+const blast = rain || process.argv.includes("--blast");
+const brand = blast || process.argv.includes("--brand");
+const tempest = brand || process.argv.includes("--tempest");
+const wing = tempest || process.argv.includes("--wing");
+const stride = wing || process.argv.includes("--stride");
+const wind = stride || process.argv.includes("--wind");
+const pierce = wind || process.argv.includes("--pierce");
 const line = pierce && process.argv.includes("--line");
 const volley = process.argv.includes("--volley");
-const host = "127.0.0.1", port = line ? 2581 : pierce ? 2580 : volley ? 2578 : 2576;
+const host = "127.0.0.1";
+const offset = pierce ? (ember ? 22 : downpour ? 20 : rain ? 18 : blast ? 16 : brand ? 14 : tempest ? 12 : wing ? 10 : stride ? 8 : wind ? 6 : 4) + Number(line) : volley ? 2 : 0;
+const port = 2576 + offset;
+const trial = ember ? (line ? "ember-line" : "ember") : downpour ? (line ? "downpour-line" : "downpour") : rain ? (line ? "rain-line" : "rain") : blast ? (line ? "blast-line" : "blast") : brand ? (line ? "brand-line" : "brand") : tempest ? (line ? "tempest-line" : "tempest") : wing ? (line ? "wing-line" : "wing") : stride ? (line ? "stride-line" : "stride") : wind ? (line ? "wind-line" : "wind") : line ? "line" : pierce ? "pierce" : volley ? "volley" : "shared";
 const path = (part: string) => fileURLToPath(new URL("../" + part, import.meta.url));
 process.env.UPCLASS_PLAYTEST = "1";
 process.env.UPCLASS_PLAYTEST_PORT = String(port);
 setPlaytest(true);
 setCombatStats(combatStatsFromEnv());
 const file = resolvePlaytestSaveFile({
-  ...process.env, UPCLASS_PLAYTEST_SAVE_FILE:path(line ? "packages/server/data/archer-line.sqlite" : pierce ? "packages/server/data/archer-pierce.sqlite" : volley ? "packages/server/data/archer-volley.sqlite" : "packages/server/data/archer-shared.sqlite"),
+  ...process.env, UPCLASS_PLAYTEST_SAVE_FILE:path(`packages/server/data/archer-${trial}.sqlite`),
 }, DEFAULT_SAVE_FILE);
 const services = withPlaytestStart(createDurableServices(file));
 // Optional, separate local process. Only the initial approach is staged.
 if (line) {
   configureFieldRoom({
     playerSpawn:{x:4000,y:2160}, playerSpawnJitter:0, youngleafSites:[],
-    slimeSpawns:[155,285,415,545].map(d => ({x:4000-d,y:2160})),
+    // Wing: even the closest lock is beyond 500. Rank 1 reaches 525 / 798 with pierce.
+    // 3 targets in the 90-unit burst, 4 in the larger shower, two outside the cap.
+    slimeSpawns:rain ? [[305,0],[343,62],[343,-62],[418,0],[448,88],[510,-75]].map(([dx,dy])=>({x:4000-dx!,y:2160+dy!})) : brand ? [[305,0],[355,100],[365,-100],[445,-10],[blast ? 468 : 530,-95],[blast ? 478 : 555,105]].map(([dx,dy])=>({x:4000-dx!,y:2160+dy!})) : tempest ? [[260,0],[330,-90],[375,45],[265,96],[410,-42],[225,-60]].map(([dx,dy]) => ({x:4000-dx!,y:2160+dy!})) : (wing ? [520,620,720,792] : [155,285,415,545]).map((d,i) => ({x:4000-d,y:2160+(wind ? [0,-68,68,0][i]! : 0)})),
   });
   // Keep the row while the skill window is open. Aggro, attacks, damage and respawn are normal.
   SLIME_LEAF.wanderSpeed = 0;
 }
 const game = createServer(services);
-const client = await vite({ root:path("packages/client"), server:{ host, port:line ? 5335 : pierce ? 5334 : volley ? 5332 : 5330, strictPort:true } });
+const client = await vite({ root:path("packages/client"), server:{ host, port:5330+offset, strictPort:true } });
 game.onShutdown(async () => { await client.close(); await services.save.close(); });
 await game.listen(port,host);
 await client.listen();
