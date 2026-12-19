@@ -4,7 +4,9 @@
 
 ## 19 ธ.ค. 2026 · ผังสกิลคลาส 1
 
-**รอบล่าสุด G5-c49–51** [ศรระเบิดและมานา](archer-blast.md) · `01f29f9c` · [คลิป](../previews/archer-blast/blast.mp4) · รอเจ้าของลองและ Claude ตรวจรวม
+**รอบล่าสุด G5-c52–54** [ศรตีตราวงเล็กและฝนศรสีชาด](archer-rain.md) · `aa9109b5` · [เทียบสองท่า](../previews/archer-rain/compare.mp4) · รอเจ้าของลองและ Claude ตรวจรวม
+
+**รุ่นก่อน G5-c49–51** [ศรระเบิดและมานา](archer-blast.md) · `01f29f9c` · [คลิป](../previews/archer-blast/blast.mp4) · ลดวงและดาเมจตาม G5-c52
 
 **รุ่นก่อน G5-c48** [ศรตีตราและย้ายท่าลงแถบลัด](archer-brand.md) · `f8ec0e3b` · [คลิป](../previews/archer-brand/brand.mp4) · ปรับศรไฟและมานาใน G5-c49–51
 
