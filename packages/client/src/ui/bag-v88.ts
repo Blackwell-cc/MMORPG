@@ -122,7 +122,7 @@ interface CharUi {
 interface StatUi {
   /** (G4.20) ค่าในแถวพลังต่อสู้ ตามไอคอน V109 */
   combat: Record<CombatRowId, HTMLElement>;
-  /** (G4.22) ค่าที่จะเปลี่ยนจากแต้มที่จัดไว้หรือแต้มที่กำลังชี้ + · (G7.72) ส่วนจากอุปกรณ์ */
+  /** (G4.22) ค่าที่จะเปลี่ยนจากแต้มที่จัดไว้หรือแต้มที่กำลังชี้ + · (G7.77) ส่วนจากอุปกรณ์ */
   combatGain: Record<CombatRowId, HTMLElement>;
   combatGear: Record<CombatRowId, HTMLElement>;
   combatHead: HTMLElement;
@@ -560,7 +560,7 @@ export class V88Windows {
       place(n, R.name, top, 90, R.h);
       n.textContent = TH.v88.statNames[id] ?? id;
       const v = el("span", "v88-stat-value d2-abs", p);
-      // (G7.72) กว้างขึ้นทางซ้ายเผื่อส่วนจากอุปกรณ์ ขอบขวาเท่าเดิม
+      // (G7.77) กว้างขึ้นทางซ้ายเผื่อส่วนจากอุปกรณ์ ขอบขวาเท่าเดิม
       place(v, R.valueRight - 92, top, 92, R.h);
       const value = el("span", "", v);
       const gain = el("span", "v88-gain", v);
@@ -1024,7 +1024,7 @@ export class V88Windows {
     const st = this.cu.stat;
     const src = this.statSource();
     const busy = this.statPending || !src;
-    // (G7.72) ส่วนจากอุปกรณ์ที่สวม (ฟังก์ชันกลาง shared · วันนี้ 0 ทุกค่า จึงซ่อน)
+    // (G7.77) ส่วนจากอุปกรณ์ที่สวม (ฟังก์ชันกลาง shared · วันนี้ 0 ทุกค่า จึงซ่อน)
     const gear = gearStatTotals(this.equipped);
     // (G4.22) แต้มที่จัดไว้ + แต้มที่กำลังชี้ + (ยังไม่กด) → ค่าพลังที่จะเปลี่ยน · คิดด้วยสูตรเดียวกับเซิร์ฟเวอร์
     const preview = this.previewSource(gear);
@@ -1315,7 +1315,7 @@ export class V88Windows {
             icons: [...r.minus.querySelectorAll("img"), ...r.plus.querySelectorAll("img")].every((i) => i.complete && i.naturalWidth > 0),
           })),
           hover: this.hoverStat ?? null,
-          // (G4.22 G7.72) ค่าพลังต่อสู้ต่อแถว: ค่า ส่วนที่จะเปลี่ยน ส่วนจากอุปกรณ์
+          // (G4.22 G7.77) ค่าพลังต่อสู้ต่อแถว: ค่า ส่วนที่จะเปลี่ยน ส่วนจากอุปกรณ์
           combat: Object.fromEntries((Object.keys(this.cu.stat.combat) as CombatRowId[]).map((id) => [id, {
             value: this.cu.stat.combat[id].textContent ?? "",
             gain: this.cu.stat.combatGain[id].textContent ?? "",
