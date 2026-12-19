@@ -15,7 +15,7 @@ import { noBonus, type BonusTotals } from "@upclass/shared/data/training.ts";
 // ทีม ก (ขั้น 2) ใช้ GrowthSeat: mp / maxMp / jobExp / jobLevel แล้วเรียก markDirty() ห้องส่ง S2C.growth ให้เองไม่เกินรอบละครั้ง (flushGrowth)
 
 import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
-import { skillRanksOf } from "@upclass/shared/rules/growth.ts";
+import { skillRanksOf, skillPointsLeft } from "@upclass/shared/rules/growth.ts";
 import { REJECT_TRANSFERRING, S2C, type AllocateStatsResult, type GrowthSnapshot, type LearnSkillsResult, type RejectedEvent } from "@upclass/shared";
 import {
   decideAllocate,
@@ -99,7 +99,10 @@ export class GrowthSeat {
   snapshot(level: number): GrowthSnapshot {
     const result = growthSnapshot({ level, jobId: this.jobId, jobLevel: this.jobLevel, jobExp: this.jobExp, mp: this.mp, maxMp: this.maxMp, record: this.record, combatLive: this.combatLive });
     result.combat = seatCombatStats(this, level);
-    if (this.archerTrial) result.skillRanks = skillRanksOf(this.record.skillsLearned, ARCHER_SKILL_BOOK.values());
+    if (this.archerTrial) {
+      result.skillRanks = skillRanksOf(this.record.skillsLearned, ARCHER_SKILL_BOOK.values());
+      result.skillPoints = skillPointsLeft(this.jobLevel, archerLearned(this.record.skillsLearned));
+    }
     return result;
   }
 
@@ -217,7 +220,7 @@ async function decideGrowth(
     if (!d.ok) return { type: S2C.allocateStatsResult, ok: false, payload: { requestId, ok: false, reason: d.reason, ...(d.stat ? { stat: d.stat } : {}), spent: 0 } };
     return { type: S2C.allocateStatsResult, ok: true, payload: { requestId, ok: true, added: d.added, spent: d.spent } };
   }
-  const out = await ledger.commitSkills({ playerId: ctx.playerId, requestId, decide: (cur) => decideLearn(jobLevel, cur.skillsLearned, raw["ranks"], seat.archerTrial ? ARCHER_SKILL_BOOK : undefined) });
+  const out = await ledger.commitSkills({ playerId: ctx.playerId, requestId, decide: (cur) => decideLearn(jobLevel, seat.archerTrial ? archerLearned(cur.skillsLearned) : cur.skillsLearned, raw["ranks"], seat.archerTrial ? ARCHER_SKILL_BOOK : undefined) });
   seat.record = out.record;
   if (out.repeated) return { type: S2C.learnSkillsResult, ok: true, payload: { requestId, ok: true, ranks: out.applied, spent: out.spent, repeated: true } };
   const d = out.decision;
@@ -229,4 +232,10 @@ function reject(client: Sendable, requestId: string | undefined, reason: string)
   const payload: RejectedEvent = { reason };
   if (requestId !== undefined) payload.requestId = requestId;
   client.send(S2C.rejected, payload);
+}
+
+// Retired experimental ranks must not consume points. No write on login or on a rejected request.
+function archerLearned(learned: Readonly<Record<string,number>>) {
+  const { "archer.stride": retired, ...current } = learned;
+  return current;
 }
