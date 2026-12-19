@@ -1,4 +1,4 @@
-import { OUTFIT_03 } from "../../logic/warrior-look.ts";
+import { OUTFIT_03, TRACKER } from "../../logic/warrior-look.ts";
 import { cutOutfit, oak } from "./outfit03.mjs";
 import type { WorldImages } from "./assets.ts";
 import type { Rig } from "./codex/warrior-v99g/warrior-rig-v99/skeleton.mjs";
@@ -9,7 +9,8 @@ type Ctx = CanvasRenderingContext2D;
 // wearing a piece never downloads or decodes its image. Files are downscaled to the largest
 // size they are drawn at (the 388 x 524 portrait, 1 px per art unit); see coord/outfit03-size.md.
 const LAYER_DIR = `${import.meta.env?.BASE_URL ?? "/"}art/outfit03/`;
-const LAYER_FILES = { oakBand: "oakBand.png", travelBody: "travelBody.png", travelLegs: "travelLegs.png", travelAtlas: "travelAtlas.png" } as const;
+const HAND_DIR = `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/`;
+const LAYER_FILES = { trackerSword: "tracker-sword.png", trackerShield: "tracker-shield.png", oakBand: "oakBand.png", travelBody: "travelBody.png", travelLegs: "travelLegs.png", travelAtlas: "travelAtlas.png" } as const;
 type Layer = keyof typeof LAYER_FILES;
 const loaded: Partial<Record<Layer, HTMLImageElement>> = {};
 const loading = new Map<Layer, HTMLImageElement>();
@@ -27,7 +28,7 @@ function layer(name: Layer): HTMLImageElement | undefined {
   image.onload = () => { loading.delete(name); failedAt.delete(name); loaded[name] = image; };
   image.onerror = () => { loading.delete(name); failedAt.set(name, performance.now()); };
   loading.set(name, image);
-  image.src = LAYER_DIR + LAYER_FILES[name];
+  image.src = (name === "trackerSword" || name === "trackerShield" ? HAND_DIR : LAYER_DIR) + LAYER_FILES[name];
   return undefined;
 }
 const sheetsFor = () => {
@@ -40,7 +41,9 @@ let cutParts: ReturnType<typeof cutOutfit> | undefined;
 export function outfitReady(bits: number): boolean {
   const head = !(bits & OUTFIT_03.head) || !!layer("oakBand");
   const cloth = !(bits & (OUTFIT_03.body | OUTFIT_03.legs)) || !!sheetsFor();
-  return head && cloth;
+  const sword = !(bits & TRACKER.sword) || !!layer("trackerSword");
+  const shield = !(bits & TRACKER.shield) || !!layer("trackerShield");
+  return head && cloth && sword && shield;
 }
 
 // G7.57 accepted face. Bake the foreshortened edge once, then follow the left wrist.
@@ -72,22 +75,80 @@ function woodenShield(image: WorldImages["travelerShield"]) {
   };
 }
 
+// G7.71 approved grip. Keep the back and front cuts hidden inside the glove.
+// The hand pose stays immutable for the other painters and for skill sampling.
+const gripAngle = -7;
+function trackerSword(image: HTMLImageElement) {
+  return (c: Ctx, r: Rig) => {
+    const h = r.right.hand;
+    c.save();
+    c.translate(h.x,h.y);
+    c.rotate((h.a + gripAngle) * Math.PI / 180);
+    const half = (x: number, width: number, offset: number) => {
+      c.save();
+      c.beginPath();
+      c.rect(x,-60,width,120);
+      c.clip();
+      c.translate(offset,0);
+      c.rotate(Math.atan2(195,176));
+      c.scale(.815,.815);
+      c.drawImage(image,-70,-192);
+      c.restore();
+    };
+    half(-85,85,-11);
+    half(0,250,8);
+    c.restore();
+  };
+}
+
+// Keep the shaded rim on the back face. Bake once at 2x instead of filtering every frame.
+function trackerShield(image: HTMLImageElement) {
+  let sheet = shields.get(image);
+  if (!sheet) {
+    sheet = document.createElement("canvas");
+    sheet.width = 448;
+    sheet.height = 400;
+    const c = sheet.getContext("2d")!;
+    c.scale(2,2);
+    c.imageSmoothingQuality = "high";
+    c.filter = "brightness(.49)";
+    for (let i = -9; i < 0; i += 2) c.drawImage(image,12+i,0,200,200);
+    c.filter = "none";
+    c.drawImage(image,12,0,200,200);
+    shields.set(image,sheet);
+  }
+  return (c: Ctx, r: Rig) => {
+    const h = r.left.hand;
+    c.save();
+    c.translate(h.x,h.y);
+    c.rotate(h.a * Math.PI / 180);
+    c.translate(30,0);
+    c.scale(.805,1);
+    c.drawImage(sheet,-112,-100,224,200);
+    c.restore();
+  };
+}
+
 /** Images the caller still supplies (the shield is shared with other gear and preloaded). */
 export type OutfitImages = Pick<WorldImages, "travelerShield">;
 export function outfitLayers(images: Partial<OutfitImages>, bits: number) {
   const head = !!(bits & OUTFIT_03.head);
   const top = !!(bits & OUTFIT_03.body);
   const pants = !!(bits & OUTFIT_03.legs);
-  const shield = bits & OUTFIT_03.shield && images.travelerShield ? woodenShield(images.travelerShield) : undefined;
+  const blade = bits & TRACKER.sword ? layer("trackerSword") : undefined;
+  const guard = bits & TRACKER.shield ? layer("trackerShield") : undefined;
+  const sword = blade ? trackerSword(blade) : undefined;
+  const shield = guard ? trackerShield(guard)
+    : bits & OUTFIT_03.shield && images.travelerShield ? woodenShield(images.travelerShield) : undefined;
   // Draw each piece once its image is ready; until then that slot keeps the base look.
   const oakBand = head ? layer("oakBand") : undefined;
   const sheets = top || pants ? sheetsFor() : undefined;
-  if (!oakBand && !sheets && !shield) return;
+  if (!oakBand && !sheets && !shield && !sword) return;
   if (sheets) cutParts ??= cutOutfit(sheets);
   const parts = sheets ? cutParts : undefined;
   const { lower, pelvis, arm, chest } = parts ?? {};
   return {
-    shield,
+    sword, gripAngle, shield,
     head: oakBand ? (c: Ctx) => oak(c, oakBand) : undefined,
     legs: pants && lower && pelvis ? (c: Ctx, r: Rig) => {
       lower(c, r.far, 1, true);

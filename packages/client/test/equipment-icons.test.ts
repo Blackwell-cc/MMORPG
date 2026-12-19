@@ -17,10 +17,22 @@ const approved: Record<string, [string, string]> = {
 type Shrunk = { file: string; source: string; sourceSha256: string; sourceSize: number[]; size: number[]; sha256: string };
 const shrunk = (JSON.parse(readFileSync(new URL("../public/art/outfit03/SOURCE.json", import.meta.url), "utf8")) as { files: Shrunk[] }).files;
 const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
+const approved03 = JSON.parse(readFileSync(new URL("../../../art/final/outfit03/manifest.json", import.meta.url), "utf8")) as {
+  status: string;
+  files: { file: string; source: string; sha256: string; dimensions: number[] }[];
+};
 function checkShrunk(file: string, source: string, size?: number[]) {
   const row = shrunk.find((r) => r.file === file);
   assert.ok(row, file + " ไม่มีใน SOURCE.json");
-  assert.equal(row.source, source, file);
+  const original = approved03.files.find((item) => item.file === file);
+  assert.ok(original, file);
+  assert.equal(original.source, source, file);
+  assert.equal(row.source, "art/final/outfit03/" + file);
+  assert.equal(row.sourceSha256, original.sha256, file);
+  assert.deepEqual(row.sourceSize, original.dimensions, file);
+  const master = readFileSync(new URL("../../../" + row.source, import.meta.url));
+  assert.deepEqual([master.readUInt32BE(16), master.readUInt32BE(20)], row.sourceSize, file);
+  assert.equal(sha(master), original.sha256, file);
   assert.equal(sha(readFileSync(new URL("../../../" + source, import.meta.url))), row.sourceSha256, file + " ต้นฉบับเปลี่ยน");
   const png = readFileSync(new URL("../public/art/outfit03/" + file, import.meta.url));
   assert.equal(sha(png), row.sha256, file);
@@ -74,4 +86,6 @@ test("outfit 03: each rig uses the approved transparent layers (G7.59 ย่อ�
   };
   for (const [key, path] of Object.entries(sources)) checkShrunk(key + ".png", "previews/" + path + ".png", key === "oakBand" ? [250, 125] : [285, 328]);
   assert.equal(shrunk.length, 7);
+  assert.equal(approved03.status, "approved");
+  assert.equal(approved03.files.length, 7);
 });

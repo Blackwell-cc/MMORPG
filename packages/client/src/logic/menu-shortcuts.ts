@@ -1,5 +1,5 @@
-/** Physical keys also work while the OS keyboard layout is Thai. */
-export const MENU_KEYS = { bag: "I", skills: "K", quest: "J", map: "M", party: "P" } as const;
+/** Physical keys also work while the OS keyboard layout is Thai. · (G15.30) C = character page, same as clicking the portrait */
+export const MENU_KEYS = { bag: "I", skills: "K", quest: "J", map: "M", party: "P", character: "C" } as const;
 export type MenuShortcut = keyof typeof MENU_KEYS;
 const actions = new Map((Object.keys(MENU_KEYS) as MenuShortcut[]).map(action => ["Key" + MENU_KEYS[action], action]));
 

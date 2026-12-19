@@ -18,7 +18,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const PINNED = "5c24a0119067fab16954d1082f66c8ad7e55995f";
-const MAIN = "origin/main";
+// G7.72: only the attachment module changes. --candidate checks the review branch before merge.
+const TRACKER = "40ec711c80d89d1152360992bf950a46719d4dbc";
+const revisionOf = (rel) => rel === "warrior-play-v99f/poses.mjs" ? TRACKER : PINNED;
+const MAIN = process.argv.includes("--candidate") ? "HEAD" : "origin/main";
 export const MODULES = [
   "warrior-rig-v99/skeleton.mjs",
   "warrior-rig-v99/rise.mjs",
@@ -39,7 +42,7 @@ const IMAGES = [
   { src: "art/final/warrior-v8/idle.png", out: "packages/client/public/art/v62/warrior/idle.png", copy: false },
   { src: "art/final/items-v93/png/azure-wolf-shield.png", out: "packages/client/public/art/v93-extra/azure-wolf-shield.png", copy: false },
 ];
-const header = (rel) => `// คัดจาก previews/${rel} @ 5c24a01 (Codex V99g · เจ้าของรับ 15 ธ.ค. 2026) · tools/sync-visual-v99g.mjs · ห้ามแก้มือ\n`;
+const header = (rel) => `// คัดจาก previews/${rel} @ ${revisionOf(rel).slice(0, 7)} (Codex V99g · เจ้าของรับ 15 ธ.ค. 2026) · tools/sync-visual-v99g.mjs · ห้ามแก้มือ\n`;
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const OUT = path.join(root, "packages/client/src/art/world/codex/warrior-v99g/");
@@ -67,12 +70,13 @@ if (manifest.status !== "approved") fail(`manifest V99g ใน ${MAIN} สถา
 const files = [];
 for (const rel of MODULES) {
   const src = `previews/${rel}`;
-  const pinned = show(PINNED, src);
-  if (!pinned) fail(`ไม่มี ${src} ที่ ${PINNED.slice(0, 7)} (git fetch origin ก่อน)`);
+  const revision = revisionOf(rel);
+  const pinned = show(revision, src);
+  if (!pinned) fail(`ไม่มี ${src} ที่ ${revision.slice(0, 7)} (git fetch origin ก่อน)`);
   if (pinned.includes(13)) fail(`${src} ใน git มี CR (ต้องเป็น LF)`);
   const main = show(MAIN, src);
   if (!main) problems.push(`${src} ไม่มีใน ${MAIN}`);
-  else if (!main.equals(pinned)) problems.push(`${src} ใน ${MAIN} (${sha256(main).slice(0, 12)}) ไม่ตรง ${PINNED.slice(0, 7)} (${sha256(pinned).slice(0, 12)}) · Codex แก้ไฟล์นี้แล้ว ต้องคัดใหม่และตรวจภาพ`);
+  else if (!main.equals(pinned)) problems.push(`${src} ใน ${MAIN} (${sha256(main).slice(0, 12)}) ไม่ตรง ${revision.slice(0, 7)} (${sha256(pinned).slice(0, 12)}) · Codex แก้ไฟล์นี้แล้ว ต้องคัดใหม่และตรวจภาพ`);
   files.push({ rel, src, pinned });
 }
 for (const img of IMAGES) {
@@ -107,7 +111,7 @@ if (CHECK) {
     for (const p of problems) console.error(`ไม่ผ่าน: ${p}`);
     process.exit(1);
   }
-  console.log(`ตรวจผ่าน: ${files.length} โมดูล + ${IMAGES.length} ภาพ ตรง ${PINNED.slice(0, 7)} และ ${MAIN} (sha256) · manifest approved ${manifest.approval?.revision?.slice(0, 8)}`);
+  console.log(`ตรวจผ่าน: ${files.length} โมดูล + ${IMAGES.length} ภาพ ตรง ต้นฉบับที่ระบุและ ${MAIN} (sha256) · manifest approved ${manifest.approval?.revision?.slice(0, 8)}`);
   process.exit(0);
 }
 
@@ -141,8 +145,8 @@ const record = {
   manifestStatus: manifest.status,
   approval: { by: "owner", date: manifest.approval?.date, revision: manifest.approval?.revision, scope: manifest.approval?.scope },
   rollback: "ลบ codex/warrior-v99g/ public/art/v99g/ art/world/warrior-rig.ts แล้วถอดจุดเรียกใน warrior.ts และ world.ts · หรือเปิดเกมด้วย ?warrior=old",
-  modules: files.map((f) => ({ path: f.rel, source: f.src, bytes: f.pinned.length, sha256: sha256(f.pinned) })),
+  modules: files.map((f) => ({ path: f.rel, source: f.src, ...(revisionOf(f.rel) !== PINNED ? { commit: TRACKER } : {}), bytes: f.pinned.length, sha256: sha256(f.pinned) })),
   images: IMAGES.map((i) => ({ source: i.src, served: i.out.replace("packages/client/public/", ""), bytes: i.pinned.length, sha256: sha256(i.pinned), copied: i.copy })),
 };
 writeFileSync(path.join(OUT, "SOURCE.json"), JSON.stringify(record, null, 2) + "\n");
-console.log(`คัด ${files.length} โมดูลและ rig.png จาก ${PINNED.slice(0, 7)} ไปที่ ${OUT}`);
+console.log(`คัด ${files.length} โมดูลและ rig.png จากต้นฉบับที่ระบุไปที่ ${OUT}`);

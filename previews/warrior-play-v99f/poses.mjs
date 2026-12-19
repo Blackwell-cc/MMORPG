@@ -72,6 +72,12 @@ export function poseAt(a,ms){
 export const strike=(a,now)=>poseAt(a,motionMs(a,now));
 export function socket(rig,bits){
   const hand=rig.right.hand;
+  // G7.72 tracker: visual attachment only. Match the grip and the tip in tracker-fitting.
+  if(bits&256){
+    const grip={...hand,a:hand.a-7};
+    const point=n=>{const p=at(grip,n,0);return [p.x,p.y]};
+    return {root:point(45),tip:point(195)};
+  }
   const point=n=>{const p=at(hand,n,0);return [p.x,p.y]};
   return {root:point(28),tip:point(bits&4?150.76:132)};
 }

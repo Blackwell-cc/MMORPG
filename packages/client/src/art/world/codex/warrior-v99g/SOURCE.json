@@ -57,8 +57,9 @@
     {
       "path": "warrior-play-v99f/poses.mjs",
       "source": "previews/warrior-play-v99f/poses.mjs",
-      "bytes": 4013,
-      "sha256": "26212acfbca8f15d7d43c72164e231300088ddcc92eeafd46745bb5b72f4bb43"
+      "commit": "40ec711c80d89d1152360992bf950a46719d4dbc",
+      "bytes": 4265,
+      "sha256": "0741d0d03d55ec1131ba58f8fa899feff82c831b3981c67eca0e0873c7a2e6ea"
     },
     {
       "path": "warrior-play-v99f/ink.mjs",
