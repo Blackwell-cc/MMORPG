@@ -10,6 +10,8 @@ export interface MainQuestHost {
  send(action:MainQuestAction):boolean;
  requestId():string;
  talk(id:string,title:string,lines:string[],action?:TalkAction):void;
+ /** (G16.43) เสียงของตัวเรา: questAccept ตอนรับเควสสำเร็จ · deny ตอนยืนยันไม่ได้ */
+ sound?(kind:string):void;
  notice(text:string):void;
 }
 /** Presents server snapshots. Navigation and dialogue never advance objectives. */
@@ -31,6 +33,8 @@ export class MainQuestControl {
   if(result.ok&&action.action==="submit"&&result.completedDialogue?.length){
    this.host.talk("main-quest-completed",this.pendingTitle??"ภารกิจสำเร็จ",result.completedDialogue.map(l=>l.speaker+" — "+l.text));
   }
+  if(result.ok&&action.action==="accept")this.host.sound?.("questAccept");
+  if(!result.ok)this.host.sound?.("deny");
   if(!result.ok)this.host.notice(result.reason==="too-far"?"เข้าไปใกล้จุดหมายอีกนิดนะ":"ยังยืนยันไม่ได้ ลองตรวจภารกิจแล้วกดอีกครั้ง");
  }
  reconnect():void { if(this.pending)this.host.send(this.pending); }

@@ -57,6 +57,8 @@ export function soundGroup(kind: string): SoundGroup {
   if (kind === "collect" || kind === "softDrop" || kind === "levelUp") return "pickup";
   // (G16.40) เสียงร้านค้า ยา ภารกิจ ทำไม่ได้ วาร์ป อยู่กลุ่มเดียวกับเก็บของ · Dash อยู่กลุ่มต่อสู้
   if (kind === "buy" || kind === "sell" || kind === "potion" || kind === "quest" || kind === "deny" || kind === "warp") return "pickup";
+  // (G16.43) เสียงคุย รับภารกิจ กดปุ่มในหน้าคุย กลุ่มเดียวกับเก็บของ
+  if (kind === "talk" || kind === "questAccept" || kind === "click") return "pickup";
   return "combat";
 }
 

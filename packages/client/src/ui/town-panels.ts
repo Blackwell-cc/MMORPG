@@ -65,6 +65,8 @@ function keyChip(parent: HTMLElement, key = "E"): HTMLElement {
  * ภาพผู้พูด = คนในฉากที่ยืนตรงจุด NPC ที่เซิร์ฟเวอร์ยืนยัน (ฉากส่งมาทาง setSpeaker) วาดครั้งเดียวต่อผู้พูด
  */
 export class TalkDialog {
+  /** (G16.43) กดปุ่มใดก็ได้ในกล่องคุย (ต่อไป ปิด ปุ่มเควส) · ฉากเล่นเสียงคลิก */
+  onButton?: () => void;
   private readonly root: HTMLElement;
   private readonly name: HTMLSpanElement;
   private readonly text: HTMLParagraphElement;
@@ -97,6 +99,9 @@ export class TalkDialog {
     this.root.hidden = true;
     this.root.setAttribute("role", "dialog");
     keepFromGame(this.root);
+    this.root.addEventListener("click", (e) => {
+      if ((e.target as Element | null)?.closest?.("button")) this.onButton?.();
+    });
     const port = el("div", "tdlg-portrait", this.root);
     this.portrait = el("canvas", "", port);
     this.portrait.width = PORTRAIT_CANVAS.width;

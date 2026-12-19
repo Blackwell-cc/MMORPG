@@ -527,6 +527,7 @@ export class FieldScene extends Phaser.Scene {
       if (!me) return undefined;
       return this.world.outfitPortrait?.()?.url ?? (rangedTrial(me) ? this.world.rangedPortrait?.(!!me.archerTrial)?.url : undefined);
     });
+    this.talk.onButton = () => this.uiSound("click");
     this.board = new QuestBoard(host, () => journalEntries(this.tutorial?.flow.event, this.mainQuest?.view));
     this.transferScreen = new TransferScreen(host);
     this.naming = new NameControl(host, {
@@ -555,7 +556,9 @@ export class FieldScene extends Phaser.Scene {
       stopNavigation:()=>this.cancelMainNavigation(),
       navigate:p=>this.navigateMainQuest(p),send:a=>this.link.sendMainQuestAction?.(a)??false,
       requestId:()=>this.newRequestId(),notice:t=>this.hud.notice(t,"warn"),
-      talk:(id,title,lines,action)=>this.talk?.open(id,title,lines,action),
+      // (G16.43) เปิดหน้าคุยเควสหลัก = เสียงพลิกหน้า k2 · รับเควสสำเร็จ = a10 · ไม่สำเร็จ = เสียงทำไม่ได้
+      talk:(id,title,lines,action)=>{this.uiSound("talk");this.talk?.open(id,title,lines,action);},
+      sound:k=>this.uiSound(k),
     });
     if (this.hud.chat) {
       this.chat = new ChatControl({
@@ -1576,7 +1579,10 @@ export class FieldScene extends Phaser.Scene {
     }
     if (this.board?.isOpen) return;
     if (this.keyTaps.take("E") && !esc) {
-      if (this.talk?.isOpen) this.talk.next();
+      if (this.talk?.isOpen) {
+        this.uiSound("click");
+        this.talk.next();
+      }
       else if (this.mainQuest?.near) this.mainQuest.press();
       else if (near) this.requestInteract(near.id, now, connected);
       else this.hud.notice(TH.town.nothingNear, "info");
@@ -1638,6 +1644,8 @@ export class FieldScene extends Phaser.Scene {
     if (this.storage.onInteraction(e)) return this.openStorage();
     const shop = readShop(e);
     if (shop) return this.openShop(shop);
+    // (G16.43) เปิดหน้าคุยหรือกระดานภารกิจ = เสียงพลิกหน้ากระดาษ k2
+    this.uiSound("talk");
     if (e.kind === "board") {
       this.talk?.close();
       this.board?.open(this.questTrackerLines(), "board");
