@@ -1110,7 +1110,10 @@ function draw(c, img, actor, kit, r, x, y, size, side = 1, guide = false) {
   if (layers?.arm) layers.arm(c, r, "right");
   else if (!robe) sleeve2(c, r.right, kit.body);
   const k = kit["right-hand"];
-  if (k === "staff") staff2(c, r.right.hand, r.projection);
+  if (actor === "warrior" && layers?.sword) {
+    layers.sword(c, r);
+    joint(c, r.right.hand, () => glove(c), layers.gripAngle);
+  } else if (k === "staff") staff2(c, r.right.hand, r.projection);
   else joint(c, r.right.hand, () => k === "none" ? glove(c) : sword(c, k === "wolf"));
   if (guide) bones(c, { ...r, orb: r.crystal, base: r.butt });
   c.restore();

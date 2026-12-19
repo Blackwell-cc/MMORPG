@@ -1,4 +1,4 @@
-// คัดจาก previews/warrior-play-v101/motion.mjs @ b077d28 (Codex V100–V103 · ทดลองเล่นตามที่เจ้าของขอ ยังไม่อนุมัติ) · tools/sync-visual-v103.mjs · ห้ามแก้มือ
+// คัดจาก previews/warrior-play-v101/motion.mjs @ 40ec711 (Codex V100–V103 · ทดลองเล่นตามที่เจ้าของขอ ยังไม่อนุมัติ) · tools/sync-visual-v103.mjs · ห้ามแก้มือ
 import {REST,at,solve,track} from '../warrior-rig-v99/skeleton.mjs';
 import {ease} from '../warrior-play-v99f/ink.mjs';
 
@@ -44,6 +44,8 @@ export function bashPose(time,dy=0,hit=false){
 // Keep their anchors in local art space. Mirroring and world scale happen once.
 export function shieldSocket(rig,bits){
   const hand=rig.left.hand,wolf=!!(bits&8);
+  // G7.72 tracker shield, in hand space after foreshortening.
+  if(bits&512)return {center:at(hand,30,0),rim:at(hand,82,0),angle:hand.a*Math.PI/180,rx:52,ry:80};
   const center=at(hand,wolf?36:22,0),rim=at(hand,wolf?86:65,0);
   return {center,rim,angle:hand.a*Math.PI/180,rx:wolf?59:44,ry:wolf?83:69};
 }
