@@ -1,0 +1,128 @@
+{
+  "license": "UPCLASS Online original project art and project-generated artwork",
+  "source": "Image Gen based on owner-approved Wind Rise study. See coord/wind-rise.md",
+  "technical_checks_passed": true,
+  "inputs": [
+    "selected.png",
+    "landmarks.png",
+    "details.png",
+    "chimes.png",
+    "../six-fields/sources/6.png"
+  ],
+  "files": [
+    {
+      "file": "props/chimes.webp",
+      "source": "chimes.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/kite.webp",
+      "source": "landmarks.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/compass.webp",
+      "source": "landmarks.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/pillar.webp",
+      "source": "details.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/jade.webp",
+      "source": "landmarks.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/banner.webp",
+      "source": "../six-fields/props/banner.webp",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/flag.webp",
+      "source": "../six-fields/props/flag.webp",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/post.webp",
+      "source": "details.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/slab.webp",
+      "source": "details.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/oats.webp",
+      "source": "details.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/bush.png",
+      "source": "../six-fields/props/bush.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/daisy.png",
+      "source": "../six-fields/props/daisy.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/buttercups.png",
+      "source": "../six-fields/props/buttercups.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/fern.png",
+      "source": "../six-fields/props/fern.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/blossoms.png",
+      "source": "../six-fields/props/blossoms.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/rock.png",
+      "source": "../six-fields/props/rock.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/spruce.png",
+      "source": "../six-fields/props/spruce.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/elm.png",
+      "source": "../six-fields/props/elm.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/moss.webp",
+      "source": "../six-fields/props/moss.webp",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    }
+  ]
+}
