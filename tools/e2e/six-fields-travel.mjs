@@ -14,7 +14,7 @@
 //   --mode pines-off (แชมป์ G9.59) ปิดทุกสวิตช์: ด่านเหนือปิด ช่อง n-05 n-04 เป็นเขตรอบนอกที่ล็อก ไม่โหลดภาพหุบสนและเนินเหมย · เริ่ม meadow-01
 //   --mode wildwood (แชมป์ G9.67) ซากนคร ↔ ป่าพฤกษาบรรพกาล รีโหลด เดินถึงกวาง ทางเสาเถาวัลย์ปิด และคลิกขวาบนแผนที่โลก w-01 w-02 · เปิด HOLLOWWOOD BELL_PINES PLUM_RIDGE SUN_RUINS WILDWOOD · เริ่ม sun-ruins-01
 //   --mode sun     (แชมป์ G9.65) เนินเหมย ↔ ซากนครสุริยศิลา รีโหลด ลานสุริยัน ทางตะวันตกปิด และคลิกขวาบนแผนที่โลก w-02 n-04 · เปิด HOLLOWWOOD BELL_PINES PLUM_RIDGE SUN_RUINS · เริ่ม plum-ridge-01
-//   --mode pollen  (แชมป์ G9.72) บันไดป่า ↔ ทุ่งกระดิ่งเกสร (w-05) รีโหลด เดินถึงดอกกระดิ่ง ทางเหนือ/ใต้ปิด และคลิกขวาบนแผนที่โลก · เปิด HOLLOWWOOD WEST_FIELDS POLLEN_BELLS · เริ่ม forest-stairs-01
+//   --mode pollen  (แชมป์ G9.74) บันไดป่า ↔ ทุ่งกระดิ่งเกสร (w-05) รีโหลด เดินถึงดอกกระดิ่ง ทางเหนือ/ใต้ปิด และคลิกขวาบนแผนที่โลก · เปิด HOLLOWWOOD WEST_FIELDS POLLEN_BELLS · เริ่ม forest-stairs-01
 //   --mode plum    (แชมป์ G9.61) หุบสน ↔ เนินเหมยชายสน ↔ ป่าโพรงไม้ รีโหลด และคลิกขวาบนแผนที่โลก · เปิด HOLLOWWOOD BELL_PINES PLUM_RIDGE · เริ่ม bell-pines-01
 // วิธีรัน (สคริปต์พิมพ์คำสั่งที่ตรงโหมดให้ด้วย --print):
 //   (packages/client) <สวิตช์> node ../../node_modules/vite/bin/vite.js --port 5231 --strictPort
@@ -202,7 +202,7 @@ async function walk(page, x, y, timeoutMs = 40_000) {
 
 // ---------- โหมดและสวิตช์ (ฝั่งสคริปต์ต้องตรงกับเซิร์ฟเวอร์และ vite) ----------
 // (แชมป์ G9.59) BELL_PINES ต่อท้าย: โหมดเดิมนับ on ไม่ถึงตัวนี้จึงปิดเสมอ · โหมด pines ใช้ only (สวิตช์อิสระ ไม่ต่อลำดับ)
-// (แชมป์ G9.72) POLLEN_BELLS ต่อท้าย: โหมดที่นับ on ไม่ถึง จึงปิดเสมอ (โหมด west = บันไดป่าแบบเดิม ไม่มีทางทุ่งกระดิ่งเกสร)
+// (แชมป์ G9.74) POLLEN_BELLS ต่อท้าย: โหมดที่นับ on ไม่ถึง จึงปิดเสมอ (โหมด west = บันไดป่าแบบเดิม ไม่มีทางทุ่งกระดิ่งเกสร)
 const KEYS = ["HOLLOWWOOD", "WEST_FIELDS", "CARAVAN_CAMP", "WINDMILL", "AMBER_BRIDGE", "CRYSTAL_CAVERN", "BELL_PINES", "PLUM_RIDGE", "SUN_RUINS", "WILDWOOD", "POLLEN_BELLS"];
 const MODES = {
   layers: { on: 6, start: "crystal-cavern-01" },
@@ -222,7 +222,7 @@ const MODES = {
   sun: { only: ["HOLLOWWOOD", "BELL_PINES", "PLUM_RIDGE", "SUN_RUINS"], start: "plum-ridge-01" },
   // (แชมป์ G9.67) ป่าพฤกษาบรรพกาล: เปิด HOLLOWWOOD BELL_PINES PLUM_RIDGE SUN_RUINS WILDWOOD · ซากนคร ↔ ป่าพฤกษา และเดินจากแผนที่โลก · เริ่ม sun-ruins-01
   wildwood: { only: ["HOLLOWWOOD", "BELL_PINES", "PLUM_RIDGE", "SUN_RUINS", "WILDWOOD"], start: "sun-ruins-01" },
-  // (แชมป์ G9.72) ทุ่งกระดิ่งเกสร: เปิดขั้นต่ำ HOLLOWWOOD WEST_FIELDS POLLEN_BELLS · บันไดป่า ↔ ทุ่งกระดิ่งเกสร และเดินจากแผนที่โลก · เริ่ม forest-stairs-01
+  // (แชมป์ G9.74) ทุ่งกระดิ่งเกสร: เปิดขั้นต่ำ HOLLOWWOOD WEST_FIELDS POLLEN_BELLS · บันไดป่า ↔ ทุ่งกระดิ่งเกสร และเดินจากแผนที่โลก · เริ่ม forest-stairs-01
   pollen: { only: ["HOLLOWWOOD", "WEST_FIELDS", "POLLEN_BELLS"], start: "forest-stairs-01" },
 };
 const MODE = opt("mode", "");
@@ -524,7 +524,7 @@ try {
           `ป้าย "${z.label}" · การ์ด "${card.replace(/\s+/g, " ").slice(0, 80)}" · แถบ ${route} · ขยับ ${Math.round(dist(p0, p1))} · ตั๋ว ${t0}→${t1}`];
       });
       if (MODE === "pollen") {
-        // (แชมป์ G9.72) บันไดป่า pollen-path ↔ ทุ่งกระดิ่งเกสร stair-return · ทางเหนือ wind-pennants และใต้ mill-lights ยังไม่มีปลายทาง
+        // (แชมป์ G9.74) บันไดป่า pollen-path ↔ ทุ่งกระดิ่งเกสร stair-return · ทางเหนือ wind-pennants และใต้ mill-lights ยังไม่มีปลายทาง
         const PB = L.POLLEN;
         const path = S.links.find((g) => g.id === "pollen-path");
         const back = PB.links.find((g) => g.id === "stair-return");
