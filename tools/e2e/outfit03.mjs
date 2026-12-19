@@ -487,7 +487,7 @@ async function main() {
         const other = vb?.players.find((p) => p.name === NAMES.a);
         const self = me(vb);
         // ตัววาดของ ข วาด ก (ไม่ใช่ตัวเอง) ด้วยบิตชุด 03 ครบ เพิ่งวาดภายใน 1 วินาที และ ข โหลดชั้นบนตัวแล้ว
-        const r = (await rigs(b)).find((x) => !x.isSelf && (x.bits & OUTFIT_BITS) === OUTFIT_BITS && x.drawnAgoMs < 1000);
+        const r = (await rigs(b)).find((x) => !x.isSelf && x.id === other?.key && (x.bits & OUTFIT_BITS) === OUTFIT_BITS && x.drawnAgoMs < 1000);
         const layers = layersFetched(await resources(b));
         if (r && layers.length === 4) {
           seen = { bits: r.bits, drawnAgoMs: r.drawnAgoMs, layers, gap: other?.drawn && self?.drawn ? Math.round(dist(other.drawn, self.drawn)) : null };
@@ -524,12 +524,40 @@ async function main() {
         if (!st) throw new Error("ไม่มี " + itemTypeId + " ในกระเป๋า");
         await page.eval(`__upclass.link.sendEquip({ requestId: "${tag}-${RUN}", stackId: ${JSON.stringify(st.stackId)} })`);
       };
-      const bitsOf = async (page, self) => ((await rigs(page)).find((x) => x.isSelf === self && x.drawnAgoMs < 1000) ?? {}).bits;
+      // ระบุตัว ก ด้วยรหัสผู้เล่น (ในแผนที่อาจมีผู้เล่นอื่นอยู่ด้วย)
+      const aId = async (page) => (await page.view())?.players.find((p) => p.name === NAMES.a)?.key;
+      const bitsOf = async (page, self) => {
+        const id = await aId(page);
+        return ((await rigs(page)).find((x) => x.isSelf === self && (self || x.id === id) && x.drawnAgoMs < 1000) ?? {}).bits;
+      };
       const both = async (want, mask) => waitFor("บิตตรงทั้งสองจอ", async () => {
         const [ba, bb] = [await bitsOf(a, true), await bitsOf(b, false)];
         return ba !== undefined && bb !== undefined && (ba & mask) === want && (bb & mask) === want ? { a: ba, b: bb } : undefined;
       }, 20_000).catch(async () => ({ timeout: true, a: await bitsOf(a, true), b: await bitsOf(b, false) }));
       const trackerFiles = async (page) => (await resources(page)).filter((u) => /tracker-(sword|shield)[.]png/.test(u)).map((u) => u.slice(u.lastIndexOf("/") + 1));
+
+      // ของพรานป่าใส่ได้ตั้งแต่เลเวล 5 (equipment.ts LOOK_MIN_LEVEL.tracker) · ล่าจนถึงก่อน แล้วให้ ข เดินกลับมาหา ก
+      await check("t0", "ก ล่าจนถึงเลเวล 5 (ใส่ของพรานป่าได้) แล้ว ข เดินมาอยู่ใกล้ ก", async () => {
+        const end = Date.now() + 360_000;
+        let kills = 0;
+        while (Date.now() < end && (me(await a.view())?.level ?? 0) < 5) {
+          if (await killOne(a)) kills++;
+          await sleep(300);
+        }
+        const level = me(await a.view())?.level;
+        const near = await waitFor("ข อยู่ใกล้ ก", async () => {
+          const vb = await b.view();
+          const other = vb?.players.find((p) => p.name === NAMES.a);
+          const self = me(vb);
+          if (!other?.drawn || !self?.drawn) return undefined;
+          const gap = dist(other.drawn, self.drawn);
+          if (gap < 260) return Math.round(gap);
+          if (other.screen) await b.click(other.screen.x, other.screen.y + 30, "right");
+          else await b.click(W / 2 + Math.sign(other.drawn.x - self.drawn.x) * 300, H / 2 + Math.sign(other.drawn.y - self.drawn.y) * 200, "right");
+          return undefined;
+        }, 120_000, 1500).catch(() => undefined);
+        return { pass: level >= 5 && near !== undefined, detail: { kills, level, gap: near } };
+      });
 
       await check("t1", "ก สวมดาบและโล่พรานป่า: ตัววาดของ ก และของ ข เห็นบิตดาบ+โล่ · ภาพพรานป่าไม่โหลดตอนเปิดเกม", async () => {
         await equipId(a, "weapon.tracker-sword", "t1s");
