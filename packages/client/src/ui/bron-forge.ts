@@ -1,4 +1,8 @@
-import { forgeMotion, FORGE_MOTION_SECONDS } from "./bron-motion.ts";
+// (G8.36 แชมป์) ภาพชาร์จตีบวกโหลดตอนเปิดแท็บตีบวกครั้งแรก ไม่อยู่ในไฟล์เริ่มเกม · โหลดไม่ได้ = แสดงภาพนิ่ง ตีบวกได้ตามปกติ
+type Motion = typeof import("./bron-motion.ts");
+let motion: Motion | undefined;
+let loading: Promise<unknown> | undefined;
+const loadMotion = () => loading ??= import("./bron-motion.ts").then(m => { motion = m; }, () => undefined);
 import { forgeStat, forgeStep, FORGE_MAX, type ForgeDecision, type ForgeFailure } from "@upclass/shared/data/forge.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import type { ShopView } from "../view/renderer.ts";
@@ -28,7 +32,7 @@ export class BronForge {
   private main: HTMLElement;
   private side: HTMLElement;
   private frame?: number;
-  private draw?: ReturnType<typeof forgeMotion>;
+  private draw?: ReturnType<Motion["forgeMotion"]>;
   get busy() { return this.frame !== undefined; }
   private view?: ShopView;
 
@@ -62,6 +66,7 @@ export class BronForge {
     this.mode();
     if (!this.active) return;
     this.view = v;
+    if (!motion) void loadMotion().then(() => { if (motion && this.active && !this.busy && this.view) this.render(this.view); });
     if (this.busy) return;
     const out = v.forgeOutcome;
     if (out && out.requestId !== this.last) {
@@ -118,12 +123,12 @@ export class BronForge {
     stage.setAttribute("role", "img");
     stage.setAttribute("aria-label", step ? "จาก +" + lv + " เป็น +" + target : "สูงสุด +" + lv);
     this.draw = undefined;
-    if (step) {
+    if (step && motion) {
       const canvas = add(stage, "canvas", "bf-motion");
       canvas.width = 1050;
       canvas.height = 450;
       const icon = itemIcon(id, canvas, 100) as HTMLImageElement;
-      const draw = this.draw = forgeMotion(canvas, icon);
+      const draw = this.draw = motion.forgeMotion(canvas, icon);
       const preview = () => {
         if (this.draw === draw && !this.busy) draw(0, true, lv, lv, true);
       };
@@ -210,7 +215,7 @@ export class BronForge {
     }
     const tick = (now: number) => {
       const t = Math.max(0, (now - start) / 1000);
-      if (t >= FORGE_MOTION_SECONDS) {
+      if (t >= motion!.FORGE_MOTION_SECONDS) {
         this.frame = undefined;
         if (this.view) this.render(this.view);
         return;
