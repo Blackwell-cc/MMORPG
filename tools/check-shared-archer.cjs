@@ -86,7 +86,7 @@ async function run() {
     assert.ok((await position()) > startY + 10, "Archer moves while shooting");
     const hit = await a.p.waitForFunction(id=>{
       const s=window.__upclassGame.scene.scenes[0];
-      return s.hitLog.find(h=>s.swingLog.some(act=>act.actorId===id && act.actionId===h.actionId && act.moveId==="archer.basic"));
+      return s.hitLog.find(h=>s.swingLog.some(act=>act.actorId===id && act.actionId===h.actionId && act.moveId==="archer.volley"));
     },a.id);
     const {actionId,targetId,hpAfter}=await hit.jsonValue();
     for(const {p} of [w,m]) await p.waitForFunction(([id,t,hp])=>window.__upclassGame.scene.scenes[0].hitLog.some(h=>

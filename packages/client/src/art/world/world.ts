@@ -421,10 +421,16 @@ export class ArtWorld implements WorldRenderer {
     (this.archer.has(e.actorId) ? this.archer : this.mage).cast(e, nowS()-elapsed/1000);
   }
   rangedBolt(e: import("@upclass/shared").MageBoltEvent, elapsed: number): void {
-    if (e.projectile === "arrow") this.archer.launch(e, nowS()-elapsed/1000, this.monsters);
+    if (e.projectile === "arrow") {
+      this.archer.launch(e, nowS()-elapsed/1000, this.monsters);
+      if (this.players.get(e.actorId)?.isSelf && (e.arrowIndex ?? 0) < 3) this.cue("bow", e.arrowIndex ?? 0);
+    }
     else this.mage.launch(e, nowS()-elapsed/1000);
   }
-  rangedImpact(actionId: string): void { this.mage.contact(actionId, nowS(), this.monsters); this.archer.contact(actionId,nowS(),this.monsters); }
+  rangedImpact(actionId: string, hitIndex = 0, targetId?: string): void {
+    this.mage.contact(actionId, nowS(), this.monsters);
+    this.archer.contact(actionId, nowS(), this.monsters, hitIndex, targetId);
+  }
   cancelRanged(id: string): void { this.mage.cancel(id); this.archer.cancel(id); }
 
   createPlayer(init: { id: string; isSelf: boolean }): PlayerSprite {
@@ -701,7 +707,7 @@ export class ArtWorld implements WorldRenderer {
         a.holdUntil = now + (a.move.beats[0]?.hitStopMs ?? 30) / 1000;
       }
       if (attacker?.isSelf) {
-        if (now - this.lastImpactSound > 0.047) {
+        if (now - this.lastImpactSound > (this.archer.has(attacker.id) ? .14 : .047)) {
           this.cue(kind === "sweep" ? "sweepHit" : "basicHit", attacker.action?.combo ?? 0, spec.critical, m ? monsterTag(m.typeId) : "", m);
           this.lastImpactSound = now;
         }
@@ -776,6 +782,20 @@ export class ArtWorld implements WorldRenderer {
     if (!out || groupVolume(soundSettings.get(), group) <= 0) return;
     try {
       // (G16.33) เสียงจริงที่ผสมแล้วก่อน · ยังไม่มีไฟล์/ยังโหลดไม่เสร็จ = เสียงสังเคราะห์ของ Codex
+      if (kind === "bow") {
+        // A short string pluck per release. No extra layers for the secondary hits.
+        const t = a.currentTime, voice = a.createOscillator(), level = a.createGain();
+        voice.type = "triangle";
+        voice.frequency.setValueAtTime(810 + 95*index, t);
+        voice.frequency.exponentialRampToValueAtTime(155 + 18*index, t + .084);
+        level.gain.setValueAtTime(0, t);
+        level.gain.linearRampToValueAtTime(index ? .045 : .075, t + .003);
+        level.gain.exponentialRampToValueAtTime(.0001, t + .106);
+        voice.connect(level).connect(out.gain);
+        voice.start(t);
+        voice.stop(t + .11);
+        return;
+      }
       const real = sfxFor(kind, index, critical, tag);
       if (real && SFX.play(a, out.gain, real, Math.random, at ? this.placeOf(at.wx, at.wy) : CENTER)) return;
       playWarriorSound(out.audio, kind, index, critical);
@@ -1056,6 +1076,10 @@ export class ArtWorld implements WorldRenderer {
 
     // ชั้นพื้น: รอยแตกและตราดาบกวาด วงเตือน วงใต้เท้า เงา ของบนพื้น
     const rigCalm = REDUCED_MOTION ? REDUCED_MOTION.matches : CALM;
+    for (const p of this.players.values()) {
+      if (this.archer.has(p.id) && p.wx>=view.x-150 && p.wx<=view.right+150 && p.wy>=view.y-85 && p.wy<=view.bottom+85)
+        this.archer.ground(ctx,p,now,rigCalm);
+    }
     if (RIG_ON) this.drawRigGround(ctx, view, now, rigCalm, img as unknown as RigArt);
     else {
       const charging = [...this.players.values()].filter((p) => p.action?.kind === "skill" && !p.action.contacted && now >= p.action.startAt);
@@ -1121,7 +1145,7 @@ export class ArtWorld implements WorldRenderer {
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) a.draw();
     this.mage.front(ctx, now, CALM, this.monsters);
-    this.archer.front(ctx, now, CALM, this.monsters);
+    this.archer.front(ctx, now, rigCalm, this.monsters);
     // ?debug=collide: เส้นขอบชนทับภาพทุกอย่าง จะได้เทียบกับภาพได้ชัด
     if (this.props) {
       ctx.save();

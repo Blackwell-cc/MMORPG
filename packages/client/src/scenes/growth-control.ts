@@ -3,6 +3,7 @@
 // ค่าจริงมาจาก AllocateStatsResult.growth เสมอ (ผ่านหรือไม่ผ่าน) · ส่งซ้ำด้วยรหัสเดิมได้ผลเดิม ไม่หักแต้มซ้ำ (coord/growth-contract.md)
 // (G4.6) หน้าต่างสกิลเรียก ShopActions.learnSkills → C2S.learnSkills ครั้งละ 1 คำขอ กติกาเดียวกัน แยกคิวจากสเตตัส
 import type { AllocateStatsResult, GrowthSnapshot, LearnSkillsResult, RejectedEvent, StatBlock } from "@upclass/shared";
+import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { TUNING } from "../config/tuning.ts";
 import { SeenOnce } from "../logic/dedupe.ts";
@@ -135,7 +136,7 @@ export class GrowthControl {
       return;
     }
     const [skillId, lv] = entries[0] ?? [];
-    if (skillId !== undefined && lv !== undefined) hud.notice(TH.skills.learned(SKILL_BY_ID.get(skillId)?.name ?? skillId, lv), "good");
+    if (skillId !== undefined && lv !== undefined) hud.notice(TH.skills.learned(SKILL_BY_ID.get(skillId)?.name ?? ARCHER_SKILL_BOOK.get(skillId)?.name ?? skillId, lv), "good");
   }
 
   // ---------- ร่วมกัน ----------
