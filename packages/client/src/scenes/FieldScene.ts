@@ -45,7 +45,7 @@ import { FpsBox } from "../debug/fps-box.ts";
 import { ActionGate, type ActionPlan } from "../logic/action-gate.ts";
 import { CLICK_STOP, ClickMover, type ClickMoveTarget } from "../logic/click-move.ts";
 import { WalkMarkers } from "../logic/walk-marker.ts";
-import { equipmentClassOf, activeEquipment } from "@upclass/shared/data/equipment.ts";
+import { equipmentClassOf, activeEquipment, handsAllowCast } from "@upclass/shared/data/equipment.ts";
 import { gearOfEquipped, gearOfRemote } from "../logic/warrior-look.ts";
 import { KeyTaps } from "../logic/key-taps.ts";
 import { facesNearest, isSkillMove, SKILL_KEYS, thrustPoint, wardRankOf, type ThrustPath } from "../logic/warrior-skills.ts";
@@ -1264,9 +1264,10 @@ export class FieldScene extends Phaser.Scene {
     if (d > 1100) return this.releaseRanged();
     this.selfFacing = Math.atan2(dy,dx);
     if (d > reach) { hint("เข้าใกล้เป้าหมายอีกนิดเพื่อยิง"); return; }
-    const gear = this.activeGear();
-    if (gear["right-hand"] || (archer && gear["left-hand"])) {
-      hint(archer ? "ถอดของทั้งสองมือเพื่อกลับไปใช้ธนู" : "ถอดอาวุธมือขวาเพื่อกลับไปถือคทาทดลอง");
+    // (G7.64) ถืออาวุธของอาชีพตัวเองได้ · กฎเดียวกับเซิร์ฟเวอร์ (canCast → handsAllowCast)
+    const gear: Partial<Record<string, string>> = this.activeGear();
+    if (!handsAllowCast(this.rangedPlayer() ?? {}, { get: (slot) => gear[slot] })) {
+      hint(archer ? "ถอดของที่ Archer ใช้ไม่ได้ออกจากมือก่อนใช้ธนู" : "ถอดของที่ Mage ใช้ไม่ได้ออกจากมือก่อนใช้คทา");
       return this.releaseRanged();
     }
     if (this.serverNow < this.rangedReady) return;

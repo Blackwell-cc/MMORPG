@@ -36,3 +36,9 @@ test("auto-control.ts ใช้ handsAllowCast ทั้งตอนเริ่
   assert.equal(src.match(/handsAllowCast\(me, me\.gear\)/g)?.length, 2);
   assert.doesNotMatch(src, /gear\?\.get\("(right|left)-hand"\)/);
 });
+
+test("FieldScene.ts (โจมตีระยะไกลด้วยมือ) ใช้ handsAllowCast ไม่บังคับมือว่างแล้ว", () => {
+  const src = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
+  assert.match(src, /handsAllowCast\(this\.rangedPlayer\(\)/);
+  assert.doesNotMatch(src, /gear\["right-hand"\] \|\| \(archer && gear\["left-hand"\]\)/);
+});

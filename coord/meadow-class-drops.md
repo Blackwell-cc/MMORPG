@@ -5,7 +5,7 @@ Codex · 19 ธ.ค. 2026 · G7.61 รวมเข้า main ที่ 25ec9883
 <a id="inventory"></a>
 ## บัญชีอุปกรณ์ดรอปทุ่งใบอ่อน · 19 ธันวาคม 2026
 
-**เกณฑ์ล่าสุด G7.65** [ดูเกณฑ์สวมและวิธีตรวจ](visual-handoff-meadow-levels.md) ของทั่วไปเริ่ม Lv.5 ของเฉพาะทางเริ่ม Lv.10 หลังเลือกคลาส [ลองทั้งเก้าชิ้น](../previews/meadow-equip-levels/index.html) ตัวเลขหกชิ้นด้านล่างคือโค้ดก่อนใช้เกณฑ์ใหม่ ใช้เพื่อเทียบเท่านั้น
+**เกณฑ์ล่าสุด G7.66** [ดูเกณฑ์สวมและวิธีตรวจ](visual-handoff-meadow-levels.md) ของทั่วไปเริ่ม Lv.5 ของเฉพาะทางเริ่ม Lv.10 หลังเลือกคลาส [ลองทั้งเก้าชิ้น](../previews/meadow-equip-levels/index.html) ตัวเลขหกชิ้นด้านล่างคือโค้ดก่อนใช้เกณฑ์ใหม่ ใช้เพื่อเทียบเท่านั้น
 
 [ตารางดรอป](../packages/shared/src/data/youngleaf.ts) · [ชื่อไอเทม](../packages/shared/src/data/items.ts) · [สิทธิ์และเลเวลสวม](../packages/shared/src/data/equipment.ts) · [ราคาขาย](../packages/shared/src/data/shop.ts) · [ค่าทดลองสามชิ้น](../previews/meadow-class-drops/drops.ts)
 
