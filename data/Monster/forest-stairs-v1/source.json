@@ -1,5 +1,7 @@
 {
-  "status": "proposed",
+  "status": "approved",
+  "scope": "art and scale only",
+  "scaleFile": "field-review/sizes.json",
   "map": "forest-stairs-01",
   "refs": [
     "data/Monster/hollowwood-shapes/lineup.png",
