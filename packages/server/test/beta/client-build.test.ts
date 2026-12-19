@@ -27,7 +27,7 @@ function openMaps(env: Record<string, string>): { maps: string[]; pines: string;
 
 test("ชื่อสวิตช์ที่หน้าเกมฝังอ่านจาก define ใน vite.config.ts จริง (มีแผนที่ใหม่ทั้งสอง)", () => {
   const names = clientSwitchNames(viteConfig);
-  for (const n of ["UPCLASS_HOLLOWWOOD", "UPCLASS_BELL_PINES", "UPCLASS_PLUM_RIDGE", "UPCLASS_SUN_RUINS", "UPCLASS_WILDWOOD"]) assert.ok(names.includes(n), n);
+  for (const n of ["UPCLASS_HOLLOWWOOD", "UPCLASS_BELL_PINES", "UPCLASS_PLUM_RIDGE", "UPCLASS_SUN_RUINS", "UPCLASS_WILDWOOD", "UPCLASS_POLLEN_BELLS", "UPCLASS_WIND_RISE"]) assert.ok(names.includes(n), n);
   assert.deepEqual(names, [...new Set(names)].sort(), "ไม่ซ้ำ เรียงแล้ว");
   assert.deepEqual(clientSwitchNames('define: { "process.env.UPCLASS_A": 1, x: process.env.UPCLASS_A }'), ["UPCLASS_A"]);
 });
@@ -79,4 +79,17 @@ test("Wildwood requires the complete upstream gate chain", () => {
   const all = { UPCLASS_HOLLOWWOOD:"1", UPCLASS_BELL_PINES:"1", UPCLASS_PLUM_RIDGE:"1", UPCLASS_SUN_RUINS:"1", UPCLASS_WILDWOOD:"1" };
   assert.ok(openMaps(all).maps.includes("wildwood-01"));
   for (const k of Object.keys(all)) assert.ok(!openMaps({...all,[k]:"0"}).maps.includes("wildwood-01"),k);
+});
+
+test("Pollen Bells opens only with both western approaches", () => {
+  const all = { UPCLASS_HOLLOWWOOD:"1", UPCLASS_WEST_FIELDS:"1", UPCLASS_POLLEN_BELLS:"1" };
+  assert.ok(openMaps(all).maps.includes("pollen-bells-01"));
+  for (const k of Object.keys(all)) assert.ok(!openMaps({...all,[k]:"0"}).maps.includes("pollen-bells-01"),k);
+});
+
+test("Wind Rise requires all routes, independently of Wildwood",()=>{
+  const all = {UPCLASS_HOLLOWWOOD:"1",UPCLASS_WEST_FIELDS:"1",UPCLASS_POLLEN_BELLS:"1",
+    UPCLASS_BELL_PINES:"1",UPCLASS_PLUM_RIDGE:"1",UPCLASS_SUN_RUINS:"1",UPCLASS_WIND_RISE:"1"};
+  assert.ok(openMaps(all).maps.includes("wind-rise-01"));
+  for (const k of Object.keys(all)) assert.ok(!openMaps({...all,[k]:"0"}).maps.includes("wind-rise-01"),k);
 });

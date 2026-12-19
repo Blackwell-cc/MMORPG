@@ -42,14 +42,14 @@ const sell = (s: DurableServices, playerId: string, requestId: string, itemTypeI
   s.shop.sell({ requestId, playerId, npcId: BUYER, itemTypeId, qty });
 
 test("ราคาที่เสนอ: เยลลี่ชิ้นละ 2 (รอบ 2 ยา HP 6/15/37 ค่าทดลอง) · เหรียญและชื่อแปลก ๆ ขายไม่ได้", () => {
-  // (อุปกรณ์ ขั้น B 14 ธ.ค.) อุปกรณ์ 17 ชิ้นรับซื้อครึ่งราคาซื้อปัดลง (ราคาทดลอง · ตรวจรายตัวใน shared/test/rules/equipment-data.test.ts)
+  // (อุปกรณ์ ขั้น B 14 ธ.ค.) อุปกรณ์ฝึกหัดรับซื้อครึ่งราคาซื้อปัดลง ของเก่าคงราคารับซื้อ (ราคาทดลอง · ตรวจรายตัวใน shared/test/rules/equipment-data.test.ts)
   assert.deepEqual(
     // (G7.21 แชมป์ 15 ธ.ค. แก้ตั้งใจ) ของดรอปทุ่งใบอ่อน 26 ชิ้นตรวจราคาเทียบ JSON ของ Codex ใน test/youngleaf/youngleaf-data.test.ts
     Object.fromEntries(Object.entries(SELL_PRICES).filter(([id]) => !EQUIPMENT_ITEM_IDS.includes(id) && !MEADOW_LOOT_ITEM_IDS.includes(id))),
     // (ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP ขายคืน 6/15/37 (ค่าทดลอง)
     { [JELLY]: 2, [ITEM.hpPotionS]: 6, [ITEM.hpPotionM]: 15, [ITEM.hpPotionL]: 37, [ITEM.mpPotionS]: 6, [ITEM.mpPotionM]: 15, [ITEM.mpPotionL]: 37 },
   );
-  assert.equal(Object.keys(SELL_PRICES).length, 7 + 20 + 26);
+  assert.equal(Object.keys(SELL_PRICES).length, 7 + EQUIPMENT_ITEM_IDS.length + 26);
   assert.equal(sellPriceOf(JELLY), 2);
   for (const id of [COIN, "toString", "__proto__", "constructor", "mat.unknown", ""]) assert.equal(sellPriceOf(id), undefined, id);
 });

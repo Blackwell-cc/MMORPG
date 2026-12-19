@@ -13,8 +13,8 @@ article{padding:15px 18px;background:#1a3c36;border:1px solid #345851;border-rad
 .compare{display:flex;align-items:center;justify-content:space-evenly;gap:10px;margin:4px 0 0}
 figure{margin:0;text-align:center;font-size:13px;color:#c4d9d3}
 img{background:#f8eed6;border-radius:10px;object-fit:contain;padding:4px;width:50px;height:50px;vertical-align:middle}
-figure img{width:118px;height:118px;padding:6px;display:block;margin:5px auto}
-figure:first-child img{width:66px;height:66px}
+figure img{width:76px;height:76px;padding:6px;display:block;margin:5px auto}
+figure:first-child img{width:46px;height:46px}figure:last-child img{width:60px;height:60px}
 .gear{display:flex;gap:13px;align-items:center;padding:12px} .gear img{width:64px;height:64px}.gear small{display:block}
 .note{background:#16342f;border-radius:10px;padding:10px 14px;margin:8px 0 18px}
 details{border-top:1px solid #4b6b60;padding:15px 0}summary{cursor:pointer;font-size:17px}nav{padding:12px 0}
@@ -23,23 +23,23 @@ button{background:#ffda95;color:#3e2b14}table{border-collapse:collapse;width:100
 th{color:#b5d9c6;font-size:13px}th:first-child,td:first-child{text-align:left}td small{display:block}
 #roll{min-height:55px}footer{font-size:13px}
 @media(max-width:940px){main{padding:14px 10px}h1{font-size:23px}h2{font-size:17px}body{font-size:13px}section{grid-template-columns:1fr;gap:8px}
-article{padding:10px}figure img{width:96px;height:96px}article strong{font-size:16px}.wide{display:none}th,td{font-size:11px;padding:5px 2px}td img{width:36px;height:36px}}
+article{padding:10px}figure img{width:70px;height:70px}article strong{font-size:16px}.wide{display:none}th,td{font-size:11px;padding:5px 2px}td img{width:36px;height:36px}}
 </style>
 <main>
 <div id="overview">
 <header><div><b>UPCLASS ONLINE　/　ทุ่งใบอ่อน</b><h1>ตรวจภาพของดรอป 36 ชิ้น</h1></div>
-<div>ในเกมมีไอคอนจริง <b>33</b>　ป้ายชั่วคราว <b>3</b>　เชื่อมของเฉพาะอาชีพเพิ่ม <b>3</b></div></header>
-<h2>วัตถุดิบที่ยังใช้ป้ายชั่วคราว</h2>
-<section id="badges"></section>
-<h2>Archer และ Mage · ดรอปและสวมได้ในเกมทดสอบ</h2>
+<div>ในสาขาทดสอบมีไอคอนจริง <b>33</b>　ป้ายชั่วคราว <b>0</b>　อยู่ในชุดทดลอง <b>3</b></div></header>
+<h2>วัตถุดิบที่เปลี่ยนเป็นไอคอนใหม่แล้ว</h2>
+<section id="materials"></section>
+<h2>มีไอคอนและภาพสวมในชุดทดลองแล้ว รอเชื่อมกับเกม</h2>
 <section id="trial"></section>
-<h2>Warrior · ดาบและโล่พรานป่า</h2>
+<h2>มีไอคอนในเกมแล้ว แต่ภาพตอนสวมยังใช้ของพื้นฐาน</h2>
 <section id="tracker"></section>
 <p class="note">แหวนอำพันมีภาพและดรอปได้แล้ว ส่วนช่องสวมแหวนยังไม่เปิดใช้</p>
 </div>
 <details><summary>ตรวจภาพรายชิ้นและลองสุ่มตามเรทที่รับแล้ว</summary>
 <nav><label>แหล่งดรอป <select id="source"></select></label>
-<label>แสดง <select id="filter"><option>ทั้งหมด</option><option>ป้ายชั่วคราว</option><option>ธนู คทา ตำรา</option><option>อุปกรณ์ 9 ชิ้น</option></select></label>
+<label>แสดง <select id="filter"><option>ทั้งหมด</option><option>ภาพใหม่</option><option>ชุดทดลอง</option><option>อุปกรณ์ 9 ชิ้น</option></select></label>
 <button>ลองล่า 100 ตัว</button></nav>
 <p id="roll" aria-live="polite">เลือกมอนสเตอร์แล้วกดลองล่าเพื่อดูของที่สุ่มได้จากตารางทดลอง</p>
 <table><thead><tr><th>ไอเทม</th><th>ต้นฉบับ</th><th>พื้น</th><th>กระเป๋า</th><th class="wide">ร้าน</th><th>แบบทดลอง</th><th class="wide">ขาย</th></tr></thead>
@@ -52,20 +52,19 @@ article{padding:10px}figure img{width:96px;height:96px}article strong{font-size:
 <script>
 const $=q=>document.querySelector(q)
 const img=p=>p?'<img alt="" src="'+p+'">':'—'
-const badge=r=>'<article><strong>'+r.name+'</strong><p>'+r.sources[0]+' · ขาย '+r.sell+' เหรียญ</p><div class="compare"><figure>'+img(r.images[1])+'ในเกม</figure><b>→</b><figure>'+img(r.file)+'แบบที่รับแล้ว</figure></div></article>'
-const newHand=r=>['weapon.acorn-bow','weapon.leaf-staff','offhand.puffcap-book'].includes(r.id)
-const card=r=>'<article class="gear">'+img(r.file)+'<div>'+r.name+'<small>'+(r.id.endsWith('bow')?'Archer':newHand(r)?'Mage':'Warrior')+' · Lv.'+r.liveLevel+' ในเกมทดสอบ</small></div></article>'
-$('#badges').innerHTML=audit.filter(r=>r.status==='badge').map(badge).join('')
-$('#trial').innerHTML=audit.filter(newHand).map(card).join('')
-$('#tracker').innerHTML=audit.filter(r=>r.id.includes('tracker-')).map(card).join('')
+const materialCard=r=>'<article><strong>'+r.name+'</strong><p>'+r.sources[0]+' · ขาย '+r.sell+' เหรียญ</p><div class="compare">'+r.images.map((src,i)=>'<figure>'+img(src)+['ตกพื้น','กระเป๋า','ร้านค้า'][i]+'</figure>').join('')+'</div></article>'
+const card=r=>'<article class="gear">'+img(r.file)+'<div>'+r.name+'<small>'+(r.id.endsWith('bow')?'Archer':r.status==='trial'?'Mage':'Warrior')+' · Lv.'+r.level+' ตามแบบทดลอง</small></div></article>'
+$('#materials').innerHTML=audit.filter(r=>r.material).map(materialCard).join('')
+$('#trial').innerHTML=audit.filter(r=>r.status==='trial').map(card).join('')
+$('#tracker').innerHTML=audit.filter(r=>r.bits===0).map(card).join('')
 const {names,policies:{paired}}=review
 $('#source').innerHTML=['ทั้งแมพ',...names].map(n=>'<option>'+n+'</option>').join('')
 const index=()=>$('#source').selectedIndex-1
 function show(){
  const i=index(),f=$('#filter').selectedIndex
- $('tbody').innerHTML=audit.filter(r=>(i<0||paired[i][r.id]>0)&&[true,r.status==='badge',newHand(r),r.level][f]).map(r=>{
+ $('tbody').innerHTML=audit.filter(r=>(i<0||paired[i][r.id]>0)&&[true,r.material,r.status==='trial',r.level][f]).map(r=>{
  const rate=i<0?r.proposed.length+' ชนิด':(paired[i][r.id]*100).toFixed(5)+'%'
- return '<tr><td>'+r.name+'<small>'+(r.status==='badge'?'ป้ายชั่วคราว':r.status==='trial'?'รอเชื่อม':r.bits===0?'ภาพสวมพื้นฐาน':'มีไอคอน')+'</small></td><td>'+img(r.file)+'</td>'+r.images.map((s,k)=>'<td class="'+(k===2?'wide':'')+'">'+img(s)+'</td>').join('')+'<td>'+rate+'</td><td class="wide">'+r.sell+'</td></tr>'
+ return '<tr><td>'+r.name+'<small>'+(r.material?'ภาพใหม่':r.status==='trial'?'รอเชื่อม':r.bits===0?'ภาพสวมพื้นฐาน':'มีไอคอน')+'</small></td><td>'+img(r.file)+'</td>'+r.images.map((s,k)=>'<td class="'+(k===2?'wide':'')+'">'+img(s)+'</td>').join('')+'<td>'+rate+'</td><td class="wide">'+r.sell+'</td></tr>'
  }).join('')||'<tr><td colspan="7">ไม่มีรายการในกลุ่มนี้</td></tr>'
  $('#roll').textContent=i<0?'ทั้งแมพจะสุ่มมอนสเตอร์ทั้งหกชนิดด้วยโอกาสเท่ากัน':'เลือก '+names[i]+' แล้ว การสุ่มรวมของทุกกลุ่ม'
 }

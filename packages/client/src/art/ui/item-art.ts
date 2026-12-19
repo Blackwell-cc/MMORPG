@@ -1,3 +1,4 @@
+import { trainingOf } from "@upclass/shared/data/training.ts";
 // ไอคอนไอเทม V93 ของ Codex (art/final/items-v93 · approved 13 ธ.ค. 2026) · ลูกทีม ค รอบ 12
 // คัดด้วย tools/sync-visual-v93.mjs → public/art/v93/items/ (ไบต์ตรงต้นฉบับ ดู SOURCE.json)
 // เลือกภาพด้วยรหัสไอเทมจริงเท่านั้น: เยลลี่มีภาพ · เหรียญใช้ภาพเหรียญเดิมของ HUD · รหัสอื่นได้ภาพสำรองกลาง ๆ (ไม่ใช่เยลลี่)
@@ -48,7 +49,7 @@ export const EXTRA_ITEM_ICONS: Readonly<Record<string, string>> = {
   // ชุด 03 ใช้ PNG ที่รับแล้วในทางเดินใหม่เพื่อหลีกเลี่ยงแคช V93
   ...Object.fromEntries(
     EQUIPMENT_ITEM_IDS.map((type) => {
-      const folder = type === ITEM.acornBow || type === ITEM.leafStaff || type === ITEM.puffcapBook ? "meadow-hands"
+      const folder = trainingOf(type) ? "bron" : type === ITEM.acornBow || type === ITEM.leafStaff || type === ITEM.puffcapBook ? "meadow-hands"
         : type === ITEM.leatherCap || type === ITEM.travelerOutfit || type === ITEM.travelerPants ? "outfit03" : "v93-extra";
       return [type, `${import.meta.env?.BASE_URL ?? "/"}art/${folder}/${equipmentIconFile(type)}.png`];
     }),
@@ -69,7 +70,7 @@ export function pickItemIcon(itemTypeId: string | undefined, size: number, prefe
     // (อุปกรณ์/ยา) ภาพที่คัดมือไว้ก่อน · ไม่มีทั้งคู่: รหัสที่มีข้อมูลจริง = ป้าย unknown ของ V97 · ไม่มีข้อมูล = วงกลมเส้นประ
     const extra = itemTypeId && Object.hasOwn(EXTRA_ITEM_ICONS, itemTypeId) ? EXTRA_ITEM_ICONS[itemTypeId] : undefined;
     if (extra) return { kind: "art", url: extra };
-    // (G6.23 ทดลองเล่น) ของดรอปทุ่งใบอ่อน 23 ภาพ + ป้ายชั่วคราว 3 ชิ้น (art/ui/youngleaf-icons.ts)
+    // (G6.23 ทดลองเล่น) ของดรอปทุ่งใบอ่อน 26 ภาพ PNG (art/ui/youngleaf-icons.ts)
     const leaf = youngleafArt(itemTypeId);
     if (leaf) return { kind: "art", url: leaf.url };
   }
@@ -89,6 +90,8 @@ export const EXTRA_ITEM_CONTENT: Readonly<Record<string, number>> = {
   "moon-alpha-outfit": 0.898, "moon-alpha-pants": 0.852, "moon-alpha-shield": 0.891, "moon-alpha-sword": 0.922,
   "mp-l": 0.883, "mp-m": 0.789, "mp-s": 0.664,
   "tracker-outfit": 0.766, "tracker-pants": 0.797, "tracker-shield": 0.797, "tracker-sword": 0.844,
+  "training-bow": .867, "training-cap": .799,
+  "training-pants": .838, "training-shirt": .846, "training-staff": .859, "training-sword": .84,
   "traveler-outfit": 0.789, "traveler-pants": 0.805, "traveler-shield": 0.711, "traveler-sword": 0.746,
 };
 

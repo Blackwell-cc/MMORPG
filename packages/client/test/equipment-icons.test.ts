@@ -45,8 +45,8 @@ function checkShrunk(file: string, source: string, size?: number[]) {
 const manifestPath = fileURLToPath(new URL("../../../art/final/items-v93/manifest.json", import.meta.url));
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { items: { id: string; label: string; status: string; sha256: string; cell: number[] }[] };
 
-test("(อุปกรณ์ ขั้น B) ไอคอน 20 ชิ้น: ไบต์ตรง manifest (sha256) ขนาดตาม manifest ชื่อไทยตรง label · เลือกด้วยรหัสไอเทมจริง", () => {
-  assert.equal(EQUIPMENT_ITEM_IDS.length, 20);
+test("(อุปกรณ์ ขั้น B) ไอคอน 26 ชิ้น: ไบต์ตรง manifest (sha256) ขนาดตาม manifest ชื่อไทยตรง label · เลือกด้วยรหัสไอเทมจริง", () => {
+  assert.equal(EQUIPMENT_ITEM_IDS.length, 26);
   for (const type of EQUIPMENT_ITEM_IDS) {
     const id = equipmentIconFile(type);
     if (["acorn-bow", "leaf-staff", "puffcap-book"].includes(id)) {
@@ -59,6 +59,13 @@ test("(อุปกรณ์ ขั้น B) ไอคอน 20 ชิ้น: �
         assert.ok(png.equals(readFileSync(new URL(name, root))));
         assert.equal(createHash("sha256").update(png).digest("hex"), source.files.find(f => f.name === name)?.sha256);
       }
+      continue;
+    }
+    if (EXTRA_ITEM_ICONS[type]?.includes("/art/bron/")) {
+      const url = "/art/bron/" + id + ".png";
+      assert.deepEqual(pickItemIcon(type, 48), {kind: "art", url});
+      const bytes = readFileSync(new URL("../public" + url, import.meta.url));
+      assert.ok(bytes.readUInt32BE(16) >= 128);
       continue;
     }
     const selected = approved[type];
