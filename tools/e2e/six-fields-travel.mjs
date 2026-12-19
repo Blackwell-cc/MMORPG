@@ -586,6 +586,8 @@ try {
         await reload(SU, plumArch.arrive, "reconnect");
         await reach(SU.landmarks.find((l) => l.id === "plaza"), "plaza");
         await locked(SU.links.find((g) => g.id === "wildwood"), "wildwood-closed");
+        // (แชมป์ G9.76) WIND_RISE ปิด: ด่านธงสุริยันฝั่งใต้ยังชื่อ caravan และปิดเหมือนเดิม
+        await locked(SU.links.find((g) => g.id === "caravan"), "caravan-closed");
         // (แชมป์ G9.67) ป่าพฤกษาปิด: ช่อง w-01 ยังล็อก
         await lockedZone("w-01", /พฤกษา/, "เขตรอบนอกตะวันตก");
         await transfer(plumArch, ruins, "ridge-from-sun");
