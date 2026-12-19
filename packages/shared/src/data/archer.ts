@@ -21,17 +21,37 @@ export const VOLLEY = {
 // G5.34 • One cast, one straight wind arrow. Only the acquisition uses the lock range.
 export const PIERCE = {
   id: "archer.pierce", codexId: "pierce", name: "ศรผ่าแนว", kind: "active",
-  startRank: 0, maxRank: 10, needs: {skillId: VOLLEY.id, rank: 2}, mpCost: 2, inGame: true,
+  startRank: 0, maxRank: 10, needs: {skillId: VOLLEY.id, rank: 2}, mpCost: 8, inGame: true,
 } as const satisfies SkillDef;
+export const STRIDE = {
+  id: "archer.stride", codexId: "stride", name: "ก้าวเก็บแรง", kind: "passive",
+  startRank: 0, maxRank: 3, needs: {skillId: VOLLEY.id, rank: 3}, mpCost: 0, inGame: true,
+} as const satisfies SkillDef;
+export const STRIDE_DISTANCE = 100;
+export const stridePercent = (rank: number) => 5 * Math.max(0, Math.min(rank, STRIDE.maxRank));
+
+// G5-c46 • self buff, independent of an arrow already being drawn.
+export const WING = {
+  id:"archer.wing", codexId:"wing", name:"ปีกหนุนศร", kind:"buff",
+  startRank:0, maxRank:3, needs:{skillId:PIERCE.id,rank:1}, alsoNeeds:{skillId:STRIDE.id,rank:1},
+  mpCost:3, inGame:true,
+} as const satisfies SkillDef;
+export const WING_TIME = { durationMs:6000, cooldownMs:10000 } as const;
+export const wingPercent = (rank:number) => 5 * Math.max(0, Math.min(rank,WING.maxRank));
+export function wingFactor(p:{wingUntil?:number; wingRank?:number}, now:number) {
+  return (p.wingUntil ?? 0) > now ? 1 + wingPercent(p.wingRank ?? 0) / 100 : 1;
+}
+export const archerRange = (p:Parameters<typeof wingFactor>[0], now:number) => Math.round(ARCHER_RANGE * wingFactor(p,now));
+
 export const ARCHER_PIERCE = {
   ...ARCHER_BASIC, moveId: PIERCE.id, name: PIERCE.name, durationMs: 600, cooldownMs: 1200,
   beats: [{ ...ARCHER_BASIC.beats[0], atMs: 305, reach: 760 }],
 } as const satisfies MoveDef;
-export const PIERCE_PATH = { speed: 1770, halfWidth: 32, targets: 4, height: 34 } as const;
-export const piercePercent = (rank: number) => 75 + 4 * Math.max(1, Math.min(rank, PIERCE.maxRank));
-export const pierceDamage = (rank: number) => Math.round(ARCHER_BASIC.beats[0].damage * piercePercent(rank) / 100);
+export const PIERCE_PATH = { speed: 1770, halfWidth: 72, nose: 32, targets: 4, height: 34 } as const;
+export const piercePercent = (rank: number) => 170 + 10 * Math.max(1, Math.min(rank, PIERCE.maxRank));
+export const pierceDamage = (rank: number, boost = 0) => Math.round(ARCHER_BASIC.beats[0].damage * piercePercent(rank) / 100 * (1 + boost / 100));
 export const ARCHER_SKILL_BOOK: ReadonlyMap<string, SkillDef> = new Map<string, SkillDef>([
-  [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE],
+  [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE], [STRIDE.id, STRIDE], [WING.id, WING],
 ]);
 export const ARCHER_VOLLEY = {
   ...ARCHER_BASIC, moveId: VOLLEY.id, name: VOLLEY.name, durationMs: 600, cooldownMs: 0,
@@ -41,8 +61,8 @@ export const ARCHER_VOLLEY = {
 export const VOLLEY_ECHO = { reach: 320, targets: 2, fraction: .65 } as const;
 export const volleyPercent = (rank: number) => 30 + Math.max(1, Math.min(rank, VOLLEY.maxRank));
 // Round the whole salvo instead of three identical rounded hits at low ranks.
-export function volleyDamage(rank: number, index: number) {
-  const each = ARCHER_BASIC.beats[0].damage * volleyPercent(rank) / 100;
+export function volleyDamage(rank: number, index: number, boost = 0) {
+  const each = ARCHER_BASIC.beats[0].damage * volleyPercent(rank) / 100 * (1 + boost / 100);
   if (index >= ARCHER_VOLLEY.beats.length) return Math.round(each * 3 * VOLLEY_ECHO.fraction);
   return Math.round(each * (index + 1)) - Math.round(each * index);
 }

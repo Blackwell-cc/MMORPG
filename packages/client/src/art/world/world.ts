@@ -57,6 +57,7 @@ import { paintDash, durationS as DASH_FX_S } from "./codex/dash-v82/paint-dash.m
 import { paintWalkMarker, durationS as WALK_FX_S } from "./codex/walk-marker-v96/paint-walk-marker.mjs";
 import { ICON_COIN, iconRect, worldImages, type WorldImages } from "./assets.ts";
 import { ArcherArt } from "./archer-art.ts";
+import { windReady } from "./archer-wind.ts";
 import { MageArt } from "./mage-art.ts";
 import { makeAction, poseTime, WarriorView } from "./warrior.ts";
 import { RIG_ON, type RigArt } from "./warrior-rig.ts";
@@ -438,7 +439,7 @@ export class ArtWorld implements WorldRenderer {
     this.players.set(init.id, view);
     const world = this;
     return {
-      setArcherTrial: (enabled) => this.archer.set(init.id,enabled),
+      setArcherTrial: (enabled,wingMs) => this.archer.set(init.id,enabled,wingMs),
       setMageTrial: (enabled) => this.mage.set(init.id, enabled),
       setPosition: (x, y) => view.moveTo(x, y, nowS()),
       setFacing: (angle) => view.setFacingAngle(angle),
@@ -813,6 +814,15 @@ export class ArtWorld implements WorldRenderer {
 
   /** (U8 ข้อเสนอ) มานาตัวเรา ใช้วาดหลอด MP เหนือหัวเฉพาะตัวเรา */
   private ownMp?: OwnMp;
+  private ownStrideReady = false;
+
+  setOwnStride(ready: boolean): void {
+    this.ownStrideReady = ready;
+  }
+
+  private showsStride(p: WarriorView): boolean {
+    return p.isSelf && this.ownStrideReady && p.hp > 0 && this.archer.has(p.id);
+  }
 
   setOwnMp(mp: number, maxMp: number): void {
     this.ownMp = { mp, maxMp };
@@ -1076,6 +1086,10 @@ export class ArtWorld implements WorldRenderer {
 
     // ชั้นพื้น: รอยแตกและตราดาบกวาด วงเตือน วงใต้เท้า เงา ของบนพื้น
     const rigCalm = REDUCED_MOTION ? REDUCED_MOTION.matches : CALM;
+    for (const p of this.players.values()) {
+      if (this.archer.has(p.id) && p.wx>=view.x-150 && p.wx<=view.right+150 && p.wy>=view.y-85 && p.wy<=view.bottom+85)
+        this.archer.ground(ctx,p,now,rigCalm);
+    }
     if (RIG_ON) this.drawRigGround(ctx, view, now, rigCalm, img as unknown as RigArt);
     else {
       const charging = [...this.players.values()].filter((p) => p.action?.kind === "skill" && !p.action.contacted && now >= p.action.startAt);
@@ -1141,7 +1155,7 @@ export class ArtWorld implements WorldRenderer {
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) a.draw();
     this.mage.front(ctx, now, CALM, this.monsters);
-    this.archer.front(ctx, now, CALM, this.monsters);
+    this.archer.front(ctx, now, rigCalm, this.monsters);
     // ?debug=collide: เส้นขอบชนทับภาพทุกอย่าง จะได้เทียบกับภาพได้ชัด
     if (this.props) {
       ctx.save();
@@ -1744,6 +1758,7 @@ export class ArtWorld implements WorldRenderer {
     }
     const mpFrac = p.isSelf ? overheadMpFraction(this.ownMp) : undefined;
     if (mpFrac !== undefined) vitalMeter(ctx, -50, -132, 100, 7, mpFrac, "mana");
+    if (this.showsStride(p)) windReady(ctx, 68, -136);
     ctx.restore();
   }
 
@@ -1769,7 +1784,7 @@ export class ArtWorld implements WorldRenderer {
         id: String(i),
         x: p.x,
         top: p.y - 132 * k - 38 * k * s - rigLift(p),
-        width: Math.max(103 * k, ctx.measureText(nameplateText(p)).width + 10 * k) * s,
+        width: Math.max((this.showsStride(p) ? 168 : 103) * k, ctx.measureText(nameplateText(p)).width + 10 * k) * s,
         height: (38 + (p.isSelf && overheadMpFraction(this.ownMp) !== undefined ? 8 : 0)) * k * s,
         depth: p.y,
         self: p.isSelf,

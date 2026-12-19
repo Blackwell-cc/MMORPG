@@ -908,6 +908,8 @@ export interface GrowthSnapshot {
   statPoints: number;
   /** ระดับจริงของทุกสกิลใน SKILLS (data/growth.ts) รวมระดับเริ่มต้น */
   skillRanks: Record<string, number>;
+  /** ระยะสะสมก้าวเก็บแรงของเจ้าของตัวละครในห้องนี้ (เฉพาะ Archer ที่เรียนแล้ว) */
+  archerStride?: number;
   /** แต้มสกิลที่ยังลงได้ */
   skillPoints: number;
   /**

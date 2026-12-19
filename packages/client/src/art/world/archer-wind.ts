@@ -1,0 +1,290 @@
+import { WING_TIME, ARCHER_PIERCE, ARCHER_VOLLEY, PIERCE_PATH, SHAFT } from "@upclass/shared/data/archer.ts";
+import { durationS, paintCast, sealAngle } from "./codex/warrior-v99g/warrior-play-v99f/cast.mjs";
+import { TAU, clamp, ease } from "./codex/warrior-v99g/warrior-play-v99f/ink.mjs";
+
+type Ctx = CanvasRenderingContext2D;
+const white = "#fffaff", lilac = "#e3caff", violet = "#af6aff";
+
+function bloom(c: Ctx, x: number, y: number, w: number, h: number, color: string) {
+  c.save();
+  c.translate(x,y);
+  c.scale(w,h);
+  const g=c.createRadialGradient(0,0,0,0,0,1);
+  g.addColorStop(0,color); g.addColorStop(1,"#8c39ff00");
+  c.fillStyle=g; c.fillRect(-1,-1,2,2);
+  c.restore();
+}
+
+function star(c: Ctx, x: number, y: number, size: number) {
+  c.save(); c.translate(x,y); c.scale(size,size);
+  c.beginPath();
+  c.moveTo(0,-1); c.quadraticCurveTo(.09,-.12,.75,0);
+  c.quadraticCurveTo(.09,.12,0,1); c.quadraticCurveTo(-.09,.12,-.75,0);
+  c.quadraticCurveTo(-.09,-.12,0,-1);
+  c.fillStyle=white; c.fill(); c.restore();
+}
+
+// The ground pass sits behind the actor, so the bow and target remain readable.
+export function wingGust(c: Ctx, remainingMs: number, calm: boolean, moving: boolean, shooting: boolean) {
+  const t = Math.max(0, (WING_TIME.durationMs - remainingMs)/1000);
+  const fade = ease(remainingMs/320);
+  const open = calm ? 1 : ease(t/.26);
+  const pulse = calm ? 0 : Math.sin(t * (moving ? 9 : 5));
+  const flare = calm ? 0 : open * (1-ease((t-.36)/.54));
+  if (!shooting && t < .6) windSeal(c,t,false,calm);
+  c.save();
+  c.globalAlpha *= fade * open;
+  // A low pair of wind currents follow the moving feet for the full buff.
+  c.save();
+  c.scale(1,.42);
+  c.rotate(calm ? 0 : -t*2.8);
+  for (let i=0; i<2; i++) {
+    c.rotate(Math.PI);
+    c.beginPath(); c.arc(0,0,50+flare*13,0,2.2);
+    c.strokeStyle="#9b6dffbb"; c.lineWidth=7; c.stroke();
+    c.strokeStyle="#fffaffee"; c.lineWidth=2.5; c.stroke();
+    star(c,50+flare*13,0,8);
+  }
+  c.restore();
+  for (const side of [-1,1]) {
+    c.save();
+    c.scale(side,1);
+    c.translate(14,-57+2*pulse);
+    c.rotate(.38*(1-open)-.19*flare-.055*pulse);
+    const size = .78 + .36*flare + (moving ? .08 : 0);
+    c.scale(size,size);
+    bloom(c,36,-15,57,42,"#9e4dffbb");
+    const plume = c.createLinearGradient(8,8,69,-36);
+    plume.addColorStop(0,"#8749e0b0"); plume.addColorStop(.62,"#c697fff5"); plume.addColorStop(1,white);
+    // Taper the four primaries individually and let the tips lag behind the leading edge.
+    for(let j=3; j>=0; j--) {
+      c.save(); c.rotate(j*(.236+.025*flare));
+      const span = 84-j*10;
+      c.beginPath(); c.moveTo(0,7);
+      c.bezierCurveTo(15,-25,49-j*5,-9,span,-49+j*3);
+      c.bezierCurveTo(span-10,-16,35,-2,0,15);
+      c.closePath();
+      c.fillStyle=plume; c.fill();
+      c.lineJoin="round"; c.strokeStyle="#6638c5"; c.lineWidth=3.6; c.stroke();
+      c.strokeStyle=white; c.lineWidth=1.65; c.stroke();
+      c.restore();
+    }
+    c.beginPath(); c.moveTo(6,4); c.quadraticCurveTo(33,-18,55,-15);
+    c.quadraticCurveTo(33,-10,6,14); c.fillStyle="#fff9e8"; c.fill();
+    star(c,46,-13,7+3*flare);
+    if (!calm) for(let j=0;j<4;j++) {
+      const u = (j*.25+t*(moving?1.27:.72))%1;
+      star(c,38+54*u,-15-42*u+9*Math.sin(j*5+t*3),Math.sin(Math.PI*u)*5);
+    }
+    c.restore();
+  }
+  c.restore();
+}
+
+// Own nameplate only. A small arrowhead and paired fletching stay legible at field zoom.
+export function windReady(c: Ctx, x: number, y: number) {
+  c.save();
+  c.translate(x, y);
+  bloom(c, 0, 0, 21, 21, "#f1d8ff");
+  c.beginPath();
+  c.arc(0, 0, 12, 0, TAU);
+  c.fillStyle = "#50268d";
+  c.fill();
+  c.lineWidth = 4; c.strokeStyle = "#251633"; c.stroke();
+  c.lineWidth = 2; c.strokeStyle = "#ffe09b"; c.stroke();
+  c.rotate(Math.PI / 4);
+  c.beginPath();
+  c.moveTo(0, -9); c.lineTo(6, 2); c.lineTo(0, -1); c.lineTo(-6, 2); c.closePath();
+  c.fillStyle = white; c.fill();
+  c.beginPath();
+  c.moveTo(-5, 6); c.lineTo(0, 3); c.lineTo(5, 6);
+  c.lineWidth = 2.5; c.strokeStyle = lilac; c.stroke();
+  c.restore();
+}
+
+// Use the actual V99g compass and its counter-rotating bands. Tint only its
+// isolated pixels so neither the floor nor another class's seal changes colour.
+let stamp: Ctx | undefined;
+export function windSeal(c: Ctx, t: number, pierce: boolean, calm: boolean) {
+  const move=pierce ? ARCHER_PIERCE : ARCHER_VOLLEY;
+  const release=move.beats[0]!.atMs/1000;
+  const tail=move.durationMs/1000-release;
+  if (t<0 || t>=move.durationMs/1000) return;
+  if (!stamp) {
+    const layer=document.createElement("canvas");
+    layer.width=512; layer.height=288;
+    stamp=layer.getContext("2d")!;
+    stamp.setTransform(2,0,0,2,256,144);
+  }
+  const g=stamp;
+  g.clearRect(-128,-72,256,144);
+  // Fit V99g's tail to the recovery of this skill, with no residual ring on a basic.
+  const clock=t<=release ? t : release+(t-release)*durationS/tail;
+  paintCast(g,clock,{x:0,y:0,contactS:release},calm);
+  g.save();
+  g.globalCompositeOperation="source-in";
+  const tint=g.createLinearGradient(-45,-57,35,57);
+  tint.addColorStop(0,"#9341ff"); tint.addColorStop(.21,white);
+  tint.addColorStop(.49,"#ad71ff"); tint.addColorStop(.68,"#fbf4ff");
+  tint.addColorStop(1,"#a353ff");
+  g.fillStyle=tint; g.fillRect(-128,-72,256,144);
+  g.restore();
+
+  const alpha=ease(t/.095)*(1-ease((t-release-.08)/(tail-.08)));
+  const burst=calm ? 0 : ease((t-release+.07)/.09)*(1-ease((t-release)/.21));
+  const k=pierce ? 1.08 : .81;
+  c.save(); c.scale(k,k);
+  c.globalAlpha*=pierce ? 1 : .79;
+  bloom(c,0,0,124,64,`rgba(116,48,239,${alpha*(.46+.32*burst)})`);
+  c.drawImage(g.canvas,-128,-72,256,144);
+  c.globalAlpha*=alpha;
+  c.save(); c.scale(1,.53); c.rotate(sealAngle(clock,calm));
+  for(let i=0;i<4;i++) {
+    c.rotate(TAU/4);
+    c.beginPath(); c.moveTo(47,-5);
+    c.bezierCurveTo(68,8,64,46,9,60);
+    c.quadraticCurveTo(51,40,47,-5);
+    c.fillStyle="#f5dcffdc"; c.fill();
+    c.beginPath(); c.arc(0,0,106+burst*8,.09,1.13);
+    c.strokeStyle=violet; c.lineWidth=3; c.stroke();
+    c.strokeStyle=white; c.lineWidth=1.3; c.stroke();
+    star(c,96+burst*9,0,12);
+  }
+  c.restore();
+  if(!calm) for(let i=0;i<10;i++){
+    const u=(i*.373+t*1.7)%1, a=i*2.4+t*2.4;
+    const x=Math.cos(a)*(85+burst*18), y=Math.sin(a)*43-65*u;
+    c.save(); c.globalAlpha*=Math.sin(Math.PI*u);
+    c.strokeStyle=lilac; c.lineWidth=1.6;
+    c.beginPath(); c.moveTo(x,y+8); c.lineTo(x+3,y-3); c.stroke();
+    star(c,x+3,y-3,3+i%5); c.restore();
+  }
+  c.restore();
+}
+
+// Local to the current serving (after walking, aiming and mirroring the rig).
+export function windDraw(c: Ctx, progress: number, calm: boolean) {
+  const u=ease((progress-.29)/.67);
+  if (!u) return;
+  c.save();
+  c.globalAlpha*=u*(calm ? .56 : 1);
+  c.translate(SHAFT*.9,0);
+  bloom(c,-6,0,36,13+u*15,"#ae64ffed");
+  c.strokeStyle=white; c.lineWidth=2.4;
+  c.beginPath(); c.moveTo(-SHAFT*.57,0); c.lineTo(10,0); c.stroke();
+  if (!calm) for (const sign of [-1,1]) {
+    c.save(); c.scale(1,sign);
+    c.beginPath(); c.moveTo(-33,44-30*u);
+    c.bezierCurveTo(-12,18+24*(1-u),1,19*(1-u),9,0);
+    c.quadraticCurveTo(-14,20-20*u,-33,44-30*u);
+    c.fillStyle=lilac; c.fill();
+    for (let i=0;i<4;i++){
+      const q=(i*.25+progress*1.5)%1;
+      star(c,-q*30,Math.sin(q*2.8)*31*(1-.5*u),2+i);
+    }
+    c.restore();
+  }
+  star(c,2,0,7+13*u);
+  c.restore();
+}
+
+// In the direction of flight, at the bow or the actual server-confirmed target.
+export function windBurst(c: Ctx, t: number, launch: boolean, calm: boolean) {
+  if (t<0 || t>=1) return;
+  c.save();
+  const u=1-(1-t)**3;
+  c.globalAlpha*=(1-t)**1.45*(calm ? .55 : 1);
+  bloom(c,0,0,launch ? 58 : 44,44,"#c084ffef");
+  if (!calm) {
+    const radius=(launch ? 60 : 47)*(.28+.72*u);
+    c.beginPath();
+    c.ellipse(u*10,0,radius*.4,radius,-.2,0,TAU);
+    c.strokeStyle=violet; c.lineWidth=6*(1-t); c.stroke();
+    c.strokeStyle=white; c.lineWidth=2.3*(1-t); c.stroke();
+    for(let i=0;i<10;i++){
+      const a=i*2.4, l=(.45+u)*radius*(.62+(i%3)*.26);
+      const x=Math.cos(a)*l+u*20, y=Math.sin(a)*l;
+      c.beginPath(); c.moveTo(.38*x,.38*y);
+      c.lineTo(x+2,y-1); c.lineTo(x-2,y+1);
+      c.fillStyle=i%2 ? white : lilac; c.fill();
+      if(i%3===0) star(c,x,y,5);
+    }
+  }
+  star(c,0,0,(launch ? 31 : 24)*(1-t));
+  c.restore();
+}
+
+// World pixels, origin at the tip. The two swept wing tips describe the same
+// transverse reach as the server. Only the trailing edge moves during fade.
+export function windFlight(c: Ctx, length: number, age: number, fade: number, calm: boolean) {
+  const half=PIERCE_PATH.halfWidth;
+  const n=Math.min(length,calm ? 220 : 530);
+  const head=Math.min(114,n);
+  const beat=calm ? 0 : Math.sin(age*29);
+  c.save();
+  c.beginPath(); c.rect(-n,-half-5,n,2*half+10); c.clip();
+  c.globalAlpha*=(1-fade)**1.6*(calm ? .75 : 1);
+  const gradient=(a:string,b:string) => {
+    const g=c.createLinearGradient(-n,0,0,0);
+    g.addColorStop(0,"#8730fc00"); g.addColorStop(.53,a); g.addColorStop(1,b);
+    return g;
+  };
+  const vapor=gradient("#8c39fb44","#bb8affbb");
+  const satin=gradient("#bd83ff91","#faf2ff");
+  const silver=gradient("#f6ddffd0","#ffffff");
+  bloom(c,-n*.39,0,n*.67,half,"#8934f399");
+  c.lineJoin="round"; c.lineCap="round";
+  for(const side of [-1,1]){
+    c.save(); c.scale(1,side);
+    const phase=beat*side;
+    // Two outer sails taper towards the archer, with a moving fold inside.
+    c.beginPath(); c.moveTo(-n,0);
+    c.bezierCurveTo(-n*.7,6,-n*.59,half*.94,-head*.88,half*.97);
+    c.quadraticCurveTo(-head*.24,half*.41,0,0);
+    c.closePath(); c.fillStyle=vapor; c.fill();
+    c.beginPath(); c.moveTo(-n,5);
+    c.bezierCurveTo(-n*.64,12+phase*18,-n*.56,half+phase*13,-head*.86,half*.92);
+    c.bezierCurveTo(-n*.49,half*.59,-n*.63,phase*22,-n,5);
+    c.fillStyle=satin; c.fill();
+    c.beginPath(); c.moveTo(-n*.93,6);
+    c.bezierCurveTo(-n*.55,half*(.57+phase*.17),-n*.4,-13,-head*.14,10);
+    c.lineWidth=calm ? 2 : 4; c.strokeStyle=satin; c.stroke();
+    if(!calm) {
+      for(let i=0;i<9;i++) {
+        const q=(i*.211+age*2.2+side*.12+1)%1;
+        const y=10+(i%4)*13+Math.sin(q*6+i)*7;
+        const x=-q*n;
+        c.fillStyle=i%3 ? silver : satin;
+        c.beginPath(); c.moveTo(x,y); c.lineTo(x-14-i*3,y+2); c.lineTo(x-6,y-2); c.fill();
+        if(i%3===0) star(c,x,y,4+i*.65);
+      }
+    }
+    c.restore();
+  }
+  c.beginPath(); c.moveTo(-n,0); c.lineTo(-head*.16,0);
+  c.strokeStyle=vapor; c.lineWidth=27; c.stroke();
+  c.strokeStyle=satin; c.lineWidth=13; c.stroke();
+  c.strokeStyle=silver; c.lineWidth=5; c.stroke();
+
+  // Faceted broadhead with a white cutting edge.
+  c.scale(head/110,half/72);
+  const facet=c.createLinearGradient(0,-72,0,72);
+  facet.addColorStop(0,"#9a5bff"); facet.addColorStop(.34,"#8148ed");
+  facet.addColorStop(.5,"#e5d8ff"); facet.addColorStop(.8,"#a86fff"); facet.addColorStop(1,"#5727bd");
+  c.fillStyle=facet;
+  c.beginPath(); c.moveTo(0,0); c.quadraticCurveTo(-19,-42,-108,-72);
+  c.lineTo(-65,-22); c.lineTo(-104,0); c.lineTo(-65,22);
+  c.lineTo(-108,72); c.quadraticCurveTo(-19,42,0,0); c.closePath();
+  c.fill(); c.strokeStyle=white; c.lineWidth=2.8; c.stroke();
+  for(const dir of [-1,1]){
+    c.save(); c.scale(1,dir);
+    c.beginPath(); c.moveTo(-1,0); c.quadraticCurveTo(-18,38,-105,70);
+    c.quadraticCurveTo(-57,38,-47,22); c.lineTo(-70,23); c.closePath();
+    c.fillStyle=white; c.fill();
+    c.beginPath(); c.moveTo(-32,16); c.lineTo(-84,53); c.lineTo(-54,23);
+    c.fillStyle="#ca9cff"; c.fill(); c.restore();
+  }
+  c.beginPath(); c.moveTo(0,0); c.lineTo(-70,-11); c.lineTo(-120,0); c.lineTo(-70,11);
+  c.fillStyle=white; c.fill();
+  star(c,-33,0,18+beat*4); c.restore();
+}
