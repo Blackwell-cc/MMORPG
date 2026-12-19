@@ -49,15 +49,14 @@ test("sfxFor: เหตุการณ์หลักไปชุดเสีย
   assert.equal(sfxFor("sweep", 0, false)?.pool, "skillBurst");
   assert.equal(sfxFor("step", 1, false)?.pool, "step");
   assert.equal(sfxFor("collect", 0, false, "coin")?.pool, "coin");
-  // (G16.40) แชมป์เลือกจากหน้ารอบ 7 · เก็บของอื่นที่ไม่ใช่เงิน = i1
-  assert.equal(sfxFor("collect", 0, false, "")?.pool, "pickup");
+  // (G16.41) เก็บไอเท็มที่ไม่ใช่เงิน = เสียงสังเคราะห์เดิม (แชมป์เลือกแทน i1)
+  assert.equal(sfxFor("collect", 0, false, ""), undefined);
   const r7 = { dash: "dash_d7", buy: "coin_m1", sell: "coin_m1", potion: "potion_p1", quest: "quest_q1", deny: "deny_x3", warp: "warp_t3" };
   for (const [kind, file] of Object.entries(r7)) {
     const c = sfxFor(kind, 0, false);
     assert.ok(c, kind);
     assert.deepEqual(SFX_POOLS[c.pool], [file], kind);
   }
-  assert.deepEqual(SFX_POOLS.pickup, ["pickup_i1"]);
   // เลเวลอัป: แชมป์ให้ใช้เสียงสังเคราะห์เดิม · ไม่มีเสียงกดปุ่ม
   assert.equal(sfxFor("levelUp", 0, false), undefined);
   assert.equal(sfxFor("click", 0, false), undefined);
