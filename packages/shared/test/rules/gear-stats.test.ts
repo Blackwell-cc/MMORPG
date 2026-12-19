@@ -2,13 +2,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EQUIPMENT_ITEM_IDS } from "../../src/data/equipment.ts";
+import { MEADOW_GEAR_STATS } from "../../src/data/gear-stats.ts";
 import { STAT_IDS } from "../../src/data/growth.ts";
 import { emptyGearTotals, gearCombat, gearStatTotals, GEAR_STATS, hasGearStats } from "../../src/rules/gear-stats.ts";
 import { warriorCombatStats } from "../../src/rules/derived-stats.ts";
 
-test("today no equipment gives stats: every equippable item sums to zero", () => {
-  assert.deepEqual(GEAR_STATS, {}, "fill only with owner-approved numbers (G7.13, G7.66)");
-  const all = gearStatTotals(EQUIPMENT_ITEM_IDS.map((itemTypeId) => ({ itemTypeId })));
+test("only owner-approved numbers: GEAR_STATS is the G7.66 meadow table (G7.75), every other equippable item sums to zero", () => {
+  assert.equal(GEAR_STATS, MEADOW_GEAR_STATS, "fill only with owner-approved numbers (G7.13, G7.66)");
+  const others = EQUIPMENT_ITEM_IDS.filter((id) => !Object.hasOwn(GEAR_STATS, id));
+  const all = gearStatTotals(others.map((itemTypeId) => ({ itemTypeId })));
   assert.deepEqual(all, emptyGearTotals());
   assert.equal(hasGearStats(all), false);
   assert.deepEqual(gearStatTotals([]), emptyGearTotals());

@@ -4,6 +4,10 @@
 import type { MapSchema } from "@colyseus/schema";
 import { isEquipSlot, type EquippedItem, type InventorySnapshot } from "@upclass/shared";
 import { activeEquipment, equipmentClassOf, type EquipmentClass } from "@upclass/shared/data/equipment.ts";
+import type { GearStats } from "@upclass/shared/rules/derived-stats.ts";
+import { activeGearTotals, gearCombat } from "@upclass/shared/rules/gear-stats.ts";
+import { seatCombatStats } from "../growth/combat-stats.ts";
+import type { GrowthSeat } from "../growth/room-growth.ts";
 import { inventorySnapshot } from "../items/inventory-snapshot.ts";
 import type { ServerServices } from "../services.ts";
 import type { PlayerState } from "./state.ts";
@@ -46,4 +50,33 @@ export class GearReads {
 /** ตอนเข้าห้อง (onAuth): ของที่สวมที่บันทึกไว้ · ไม่มีบริการสวมใส่ (ตัวจำลอง) = ว่าง */
 export async function loadEquipped(services: ServerServices, playerId: string): Promise<EquippedItem[]> {
   return (await services.equipment?.getEquipped(playerId)) ?? [];
+}
+
+// ---------- (G7.75 · แชมป์ ทีม H 19 ธ.ค. 2026) ค่าพลังจากอุปกรณ์ ----------
+
+/** ค่าจากของที่สวมตอนนี้ (PlayerState.gear มีแต่ของที่ใช้ได้แล้ว · กรอง activeEquipment ซ้ำอีกชั้น) */
+export function gearStatsOf(state: PlayerState): GearStats {
+  const worn = [...state.gear.entries()].map(([slot, itemTypeId]) => ({ slot, itemTypeId }));
+  return gearCombat(activeGearTotals(worn, equipmentClassOf(state)));
+}
+
+const GEAR_KEYS = ["atk", "def", "matk", "mdef", "hp"] as const;
+const sameGear = (a: GearStats, b: GearStats) => GEAR_KEYS.every((k) => (a[k] ?? 0) === (b[k] ?? 0));
+
+/**
+ * ของที่สวมเปลี่ยน (หรือเข้าห้อง): ตั้ง seat.gear ใหม่จาก PlayerState.gear · ส่ง S2C.growth รอบหน้า · HP สูงสุดตาม
+ * HP ไม่ฟื้นจากการสวม: เต็มอยู่ = เต็มต่อ · ไม่เต็ม = เท่าเดิม (ไม่เกินสูงสุดใหม่) · ถอดสวมวนจึงไม่ได้ HP เพิ่ม
+ * คิดจากของที่สวมล้วน ไม่สะสม: สวมซ้ำ ส่งซ้ำ หรือรับช่วงตัวละครได้ค่าเดิม · สวิตช์ปิดหรือ Mage/Archer ทดลอง HP สูงสุดไม่เปลี่ยน
+ * คืน true เมื่อค่าพลังที่ใช้จริงเปลี่ยน (สวิตช์ปิดหรือ Mage/Archer ทดลอง: เก็บค่าไว้เฉย ๆ ไม่แตะ HP ไม่ส่งอะไร = เกมวันนี้)
+ */
+export function refreshSeatGear(seat: GrowthSeat, state: PlayerState): boolean {
+  const gear = gearStatsOf(state);
+  if (sameGear(seat.gear, gear)) return false;
+  seat.gear = gear;
+  if (!seat.combatLive) return false;
+  seat.markDirty();
+  const max = seatCombatStats(seat, state.level).maxHp;
+  if (state.hp > 0) state.hp = state.hp >= state.maxHp ? max : Math.min(max, state.hp);
+  state.maxHp = max;
+  return true;
 }

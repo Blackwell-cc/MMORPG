@@ -27,9 +27,9 @@ export function combatStatsFromEnv(env: NodeJS.ProcessEnv = process.env): boolea
 }
 
 /**
- * ค่าพลังของผู้เล่นตอนนี้ (สวิตช์ปิดหรือ Mage ทดลอง = ค่าที่เกมใช้วันนี้) · อุปกรณ์ยังไม่มีค่า G7.13 ส่ง gear เมื่อมีแล้ว
+ * ค่าพลังของผู้เล่นตอนนี้ (สวิตช์ปิดหรือ Mage/Archer ทดลอง = ค่าที่เกมใช้วันนี้) · (G7.75) อุปกรณ์ = seat.gear ที่ห้องตั้งจากของที่สวม
  * ห้องเรียกตอนตี ตอนโดนตี และตอนตั้ง HP สูงสุด (คิดใหม่ทุกครั้ง ไม่เก็บ จึงตรงกับแต้มและเลเวลล่าสุดเสมอ)
  */
-export function seatCombatStats(seat: GrowthSeat, level: number, gear?: GearStats): CombatStatsView {
+export function seatCombatStats(seat: GrowthSeat, level: number, gear: GearStats = seat.gear): CombatStatsView {
   return warriorCombatStats({ level, jobId: seat.jobId, stats: effectiveStats(seat.record.statsAdded), skillRanks: skillRanksOf(seat.record.skillsLearned), gear }, seat.combatLive);
 }

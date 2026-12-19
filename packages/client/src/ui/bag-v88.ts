@@ -44,7 +44,7 @@ import type { StatId } from "@upclass/shared";
 import { equipStateOf } from "../logic/equip.ts";
 import { addPoint, canAdd, canRemove, emptyPlan, fitPlan, planLeft, planToAdd, planTotal, removePoint, type StatPlan, type StatSource } from "../logic/stat-plan.ts";
 import { fromGearText, PREVIEW_ROW, previewText, signed, statPreview, type PreviewSource } from "../logic/stat-preview.ts";
-import { gearCombat, gearStatTotals, type GearTotals } from "@upclass/shared/rules/gear-stats.ts";
+import { appliedGearTotals, gearCombat, type GearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { BAG_CAPACITY, bagSlotCount } from "../logic/shop-cart.ts";
 import { TH } from "../logic/text-th.ts";
 import type { BagLine, EquippedLine, GrowthOutcome, GrowthView, NoticeTone, PlayerStats, ShopActions, ShopOutcome } from "../view/renderer.ts";
@@ -342,6 +342,11 @@ export class V88Windows {
   }
 
   /** (G4.22) ข้อมูลที่การดูผลก่อนกด + ใช้ · ไม่ครบ = ไม่แสดง */
+  /** (G7.75 ทีม H) ส่วนจากอุปกรณ์ที่เซิร์ฟเวอร์ใช้จริง: ของที่ใช้ได้ตามอาชีพ · สวิตช์ค่าพลังปิดหรือ Mage/Archer ทดลอง = 0 */
+  private appliedGear(): GearTotals {
+    return appliedGearTotals(this.equipped, this.stats?.equipmentClass ?? "warrior", this.growth?.combat?.live === true);
+  }
+
   private previewSource(gear: GearTotals): PreviewSource | undefined {
     const g = this.growth;
     const s = this.stats;
@@ -1008,7 +1013,7 @@ export class V88Windows {
     const g = this.growth;
     cu.mpFill.style.width = `${barFraction(g?.mp ?? 0, g?.maxMp ?? 0) * 100}%`;
     cu.mpText.textContent = g ? `${formatCount(Math.max(0, Math.round(g.mp)))} / ${formatCount(g.maxMp)}` : "—";
-    const mpGear = gearStatTotals(this.equipped).mp;
+    const mpGear = this.appliedGear().mp;
     if (mpGear) cu.mpText.title = fromGearText(signed(mpGear));
     else cu.mpText.removeAttribute("title");
     const job = barFraction(g?.jobExp ?? 0, g?.jobExpToNext ?? 0);
@@ -1024,8 +1029,8 @@ export class V88Windows {
     const st = this.cu.stat;
     const src = this.statSource();
     const busy = this.statPending || !src;
-    // (G7.77) ส่วนจากอุปกรณ์ที่สวม (ฟังก์ชันกลาง shared · วันนี้ 0 ทุกค่า จึงซ่อน)
-    const gear = gearStatTotals(this.equipped);
+    // (G7.72) ส่วนจากอุปกรณ์ที่สวม (ฟังก์ชันกลาง shared · วันนี้ 0 ทุกค่า จึงซ่อน)
+    const gear = this.appliedGear();
     // (G4.22) แต้มที่จัดไว้ + แต้มที่กำลังชี้ + (ยังไม่กด) → ค่าพลังที่จะเปลี่ยน · คิดด้วยสูตรเดียวกับเซิร์ฟเวอร์
     const preview = this.previewSource(gear);
     const hover = this.hoverStat && !busy && canAdd(src, this.plan, this.hoverStat) ? this.hoverStat : undefined;
