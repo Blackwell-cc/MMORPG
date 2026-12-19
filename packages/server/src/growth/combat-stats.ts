@@ -31,5 +31,7 @@ export function combatStatsFromEnv(env: NodeJS.ProcessEnv = process.env): boolea
  * ห้องเรียกตอนตี ตอนโดนตี และตอนตั้ง HP สูงสุด (คิดใหม่ทุกครั้ง ไม่เก็บ จึงตรงกับแต้มและเลเวลล่าสุดเสมอ)
  */
 export function seatCombatStats(seat: GrowthSeat, level: number, gear?: GearStats): CombatStatsView {
-  return warriorCombatStats({ level, jobId: seat.jobId, stats: effectiveStats(seat.record.statsAdded), skillRanks: skillRanksOf(seat.record.skillsLearned), gear }, seat.combatLive);
+  const base = warriorCombatStats({ level, jobId: seat.jobId, stats: effectiveStats(seat.record.statsAdded), skillRanks: skillRanksOf(seat.record.skillsLearned), gear }, seat.combatLive);
+  const bonus = seat.training;
+  return { ...base, atk: base.atk + bonus.atk, matk: base.matk + bonus.matk, def: base.def + bonus.def, maxHp: base.maxHp + bonus.hp };
 }

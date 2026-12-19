@@ -11,7 +11,8 @@ function piece(icon: string, itemTypeId: string, name: string, hand: HandKind, p
   const minLevel = minimumLevel(previousLevel, true);
   const equipment: EquipmentDef = {itemTypeId, hand, slot, minLevel, status: "experimental"};
   const drop: DropChance = {itemTypeId, pool: "equipment", min: 1, max: 1, chance};
-  const original = MEADOW_DROPS[monster];
+  // G8.33 The live table can already contain this candidate. Keep the preview single-row.
+  const original = MEADOW_DROPS[monster]?.filter(d => d.itemTypeId !== itemTypeId);
   if (!original || original.some(d=>d.itemTypeId===itemTypeId)) throw Error(monster);
   // rollDrops gives precedence to the earlier row on a tie. Preserve all existing priorities.
   const table = [...original, drop];

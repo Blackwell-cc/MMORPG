@@ -1,3 +1,5 @@
+import { trainingOf } from "@upclass/shared/data/training.ts";
+import type { GrowthSeat } from "../growth/room-growth.ts";
 // (G7.16 · แชมป์ 15 ธ.ค. 2026) ของที่สวมให้ผู้เล่นอื่นเห็น: PlayerState.gear (คีย์ = ช่อง EquipSlot ค่า = itemTypeId)
 // เซิร์ฟเวอร์เป็นคนเขียนคนเดียว เอามาจากของที่สวมที่บันทึกไว้ (equipped_items) ไม่มีข้อความให้ผู้เล่นตั้งค่าเอง
 // ใช้ทั้งห้องทุ่ง (FieldRoom) และเมือง (TownRoom): ตอนเข้าห้อง (onAuth อ่านมาก่อน) และทุกครั้งที่อ่านกระเป๋า (InventorySnapshot มี equipped)
@@ -46,4 +48,23 @@ export class GearReads {
 /** ตอนเข้าห้อง (onAuth): ของที่สวมที่บันทึกไว้ · ไม่มีบริการสวมใส่ (ตัวจำลอง) = ว่าง */
 export async function loadEquipped(services: ServerServices, playerId: string): Promise<EquippedItem[]> {
   return (await services.equipment?.getEquipped(playerId)) ?? [];
+}
+
+// G8.33 Read only the server's active loadout. Equipping HP gear must never heal on swap.
+export function syncTraining(p: PlayerState, seat: GrowthSeat): void {
+  const next = { atk: 0, matk: 0, def: 0, hp: 0 };
+  for (const id of p.gear.values()) {
+    const item = trainingOf(id);
+    if (!item) continue;
+    next.atk += item.atk ?? 0;
+    next.matk += item.matk ?? 0;
+    next.hp += item.hp ?? 0;
+    next.def += item.def ?? 0;
+  }
+  const prev = seat.training;
+  if (next.hp === prev.hp && next.atk === prev.atk && next.matk === prev.matk && next.def === prev.def) return;
+  p.maxHp = Math.max(1, p.maxHp + next.hp - prev.hp);
+  p.hp = Math.min(p.hp, p.maxHp);
+  seat.training = next;
+  seat.dirty = true;
 }

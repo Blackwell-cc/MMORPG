@@ -1,3 +1,4 @@
+import { bronHeader, bronGroup, bronInfo } from "./bron-shop.ts";
 // ร้านค้า D2 และกระเป๋าแบบ D2 · เจ้าของไฟล์: ลูกทีม ค (รอบ 11 · 13 ธ.ค. 2026)
 // แบบที่เจ้าของเลือก: coord/visual-handoff-v86.md + coord/screens-v86/D2-{sell,buy,buyback}.png (สาขา codex/visual-team-v71)
 // ภาพทุกชิ้นมาจากชุดที่อนุมัติ (public/art/v86/shop · v71/quest · v62/hud/icons.png) ตัวอักษร ตัวเลข และพื้นที่กดวางด้วยโค้ด
@@ -230,6 +231,7 @@ export class D2Shop {
   private readonly prim: PrimBrew;
   private brewing = false;
   private buyQty = 1;
+  private get isBron() { return this.npcId === "smith"; }
   private get isPrim() { return this.npcId === "potion-seller"; }
   private mode: Mode = "closed";
   private bagShown = false;
@@ -333,6 +335,7 @@ export class D2Shop {
     this.bagPanel.setAttribute("aria-label", TH.d2.bagTitle);
     this.shopPanel.setAttribute("aria-label", TH.d2.shopTitle);
     this.el = { ...this.buildBag(), ...this.buildShop() };
+    bronHeader(this.shopPanel);
     this.prim = new PrimBrew(this.shopPanel, (brew) => {
       if (brew === this.brewing) return;
       this.setPopover(false);
@@ -405,6 +408,7 @@ export class D2Shop {
   close(): void {
     if (this.mode === "closed") return;
     this.cancelDrag();
+    this.stage.querySelector(".bron-tip")?.remove();
     this.prim.dismiss();
     this.setPopover(false);
     this.mode = "closed";
@@ -1031,10 +1035,10 @@ export class D2Shop {
     if (shop) {
       this.el.merchantName.textContent = this.view?.npcName || this.view?.title || "";
       const prim = this.isPrim;
-      this.el.merchant.classList.toggle("prim-merchant", prim);
-      const url = prim ? "/art/v81/npc/portraits/potion-seller.webp" : d2Art("merchant");
+      this.el.merchant.classList.toggle("prim-merchant", prim || this.isBron);
+      const url = this.isBron ? "/art/v81/npc/portraits/smith.webp" : prim ? "/art/v81/npc/portraits/potion-seller.webp" : d2Art("merchant");
       if (this.el.portrait.getAttribute("src") !== url) this.el.portrait.src = url;
-      const lines = !prim ? TH.d2.merchantSays[this.tab] ?? [] : this.brewing
+      const lines = this.isBron ? ["อาวุธต้องเลือกให้ถนัดมือ", "ชุดฝึกหัดใช้ได้ทุกอาชีพ!"] : !prim ? TH.d2.merchantSays[this.tab] ?? [] : this.brewing
         ? ["มีสมุนไพรติดกระเป๋ามาไหมคะ", "เลือกสูตรแล้วมาปรุงยากันค่ะ"]
         : this.tab === "buy" ? ["ลองดูสรรพคุณก่อนได้นะคะ", "ถูกใจแล้วค่อยใส่ตะกร้าค่ะ"]
         : this.tab === "sell" ? ["พริมรับซื้อยาทั้งหกชนิดค่ะ", "เลือกขวดที่อยากขายได้เลยนะคะ"]
@@ -1104,6 +1108,10 @@ export class D2Shop {
     if (!v || this.mode !== "shop") return;
     const tab = this.tab;
     const prim = this.isPrim;
+    this.shopPanel.classList.toggle("bron", this.isBron);
+    this.shopPanel.classList.toggle("bron-buy", this.isBron && tab === "buy");
+    this.el.section.parentElement!.classList.toggle("bron-hide", this.isBron);
+    this.el.sectionRight.classList.toggle("bron-hide", this.isBron);
     this.shopPanel.classList.toggle("prim", prim);
     this.shopPanel.classList.toggle("buying", prim && tab === "buy");
     this.shopPanel.classList.toggle("selling", prim && tab === "sell");
@@ -1114,7 +1122,7 @@ export class D2Shop {
     this.el.search.placeholder = prim ? this.brewing ? "ค้นหาสูตรยา" : "ค้นหาชื่อยา" : TH.d2.search;
     this.el.search.setAttribute("aria-label", this.el.search.placeholder);
     this.prim.show(prim, this.brewing);
-    this.el.title.textContent = prim ? "ร้านน้ำยาของพริม" : TH.d2.shopTitle;
+    this.el.title.textContent = prim ? "ร้านน้ำยาของพริม" : this.isBron ? "โรงตีเหล็กของบรอน" : TH.d2.shopTitle;
     setWallet(this.el.wallet, "shop", this.wallet === undefined ? "—" : formatCount(this.wallet));
     if (this.brewing) {
       this.prim.render(this.bag, this.query, !!v.canBrew && !this.pending(), (id, qty) => {
@@ -1163,13 +1171,14 @@ export class D2Shop {
     if (!v || this.mode !== "shop") return;
     const tab = this.tab;
     const all = this.sources(tab);
-    const list = sortSources(filterSources(all, this.category, this.query), this.sorts[tab]);
+    const list = this.isBron && tab === "buy" ? all : sortSources(filterSources(all, this.category, this.query), this.sorts[tab]);
     const cart = this.carts[tab];
     const preview = this.isPrim && tab === "buy";
     if (preview && !list.some(s => s.key === this.selected.buy)) {
       this.selected.buy = list[0]?.key;
       this.buyQty = 1;
     }
+    this.stage.querySelector(".bron-tip")?.remove();
     const grid = this.el.catalog;
     grid.replaceChildren();
     for (const c of ["all", ...CATEGORIES] as CategoryFilter[]) this.el.cats[c].classList.toggle("on", c === this.category);
@@ -1179,9 +1188,15 @@ export class D2Shop {
       empty.textContent =
         all.length > 0 ? TH.d2.noMatch : tab === "buy" ? TH.d2.buyEmpty : tab === "buyback" ? (v.cart ? TH.d2.buybackEmpty : TH.d2.buybackOff) : TH.d2.sellEmpty;
     }
+    let lastGroup: boolean | undefined;
     for (const s of list) {
       const inCart = cart.get(s.key);
       const state = cardState(s, inCart);
+      if (this.isBron && tab === "buy") {
+        const weapon = s.itemTypeId.startsWith("weapon.");
+        if (weapon !== lastGroup) bronGroup(grid, weapon);
+        lastGroup = weapon;
+      }
       const card = el("button", `d2-card ${state}`, grid);
       card.type = "button";
       card.dataset.key = s.key;
@@ -1190,7 +1205,8 @@ export class D2Shop {
       el("span", "d2-card-qty", card).textContent = tab === "buy" ? "" : `×${formatCount(s.max)}`;
       if (state === "locked") sprite("badge-locked", card, 97.5, 5.5, "d2-badge");
       else if (inCart) sprite("badge-checked", card, 97.5, 5.5, "d2-badge");
-      itemIcon(s.itemTypeId, card, this.isPrim ? 61 : 48, "d2-card-ico", 48);
+      if (this.isBron) bronInfo(this.stage, card, s.itemTypeId, s.price, tab !== "sell");
+      itemIcon(s.itemTypeId, card, this.isBron ? (tab === "buy" ? 72 : 61) : this.isPrim ? 61 : 48, "d2-card-ico", 48);
       if (preview) {
         const active = s.key === this.selected.buy;
         card.classList.toggle("preview", active);
@@ -1240,7 +1256,8 @@ export class D2Shop {
     const s = all.find((x) => x.key === key) ?? all.find((x) => cart.has(x.key)) ?? all[0];
     const d = this.el.detail;
     d.replaceChildren();
-    d.hidden = !s;
+    d.hidden = this.isBron || !s;
+    if (this.isBron) return;
     const preview = this.isPrim && tab === "buy";
     d.classList.toggle("prim-buy", preview);
     if (!s) return;

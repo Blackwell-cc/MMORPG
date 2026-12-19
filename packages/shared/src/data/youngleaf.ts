@@ -77,33 +77,42 @@ export const YOUNGLEAF_MOVE_KEYS: Readonly<Record<string, string>> = {
 // (G6.46 เจ้าของสั่ง 19 ธ.ค. 2026) ได้หลายแถวเก็บแถวที่หายากสุดแถวเดียว จำนวน 1 (rules/combat.ts rollDrops) · ตัวเลขในตารางไม่เปลี่ยน
 
 const row = (itemTypeId: string, chance: number, min: number, max: number, pool: string): DropChance => ({ itemTypeId, chance, min, max, pool });
+// G8.33 · เพิ่มแหล่งทดลองเฉพาะของที่ยังไม่มีแหล่งในเกม โดยคงแถวเดิมและกฎดรอปเดียว
+const gearDrop = (id: string, chance: number) => row(id, chance, 1, 1, "equipment");
 const ring = row(ITEM.amberRing, 0.0005, 1, 1, "mapRare");
 
-/** ตารางดรอปต่อชนิด คีย์ = รหัสของ Codex (ชื่อไฟล์ data/Monster/<key>.json) · 7 แถว เรียง material herb trade collectible treasure equipment mapRare */
+/** ตารางดรอปต่อชนิด คีย์ = รหัสของ Codex (ชื่อไฟล์ data/Monster/<key>.json) · 7 แถวแรกเรียง material herb trade collectible treasure equipment mapRare */
 export const MEADOW_DROPS: Readonly<Record<string, readonly DropChance[]>> = {
   "leaf-slime": [
     row(ITEM.slimeJelly, 0.8, 1, 2, "material"), row(ITEM.hibiscus, 0.22, 1, 1, "herb"), row(ITEM.clearSeed, 0.15, 1, 1, "trade"),
     row(ITEM.dew, 0.03, 1, 1, "collectible"), row(ITEM.jellyPearl, 0.003, 1, 1, "treasure"), row(ITEM.leatherCap, 0.005, 1, 1, "equipment"), ring,
+    gearDrop(ITEM.travelerSword, 0.005),
   ],
   puffcap: [
     row(ITEM.purpleMushroom, 0.8, 1, 2, "material"), row(ITEM.bluebell, 0.28, 1, 1, "herb"), row(ITEM.capChip, 0.15, 1, 1, "trade"),
     row(ITEM.spores, 0.03, 1, 1, "collectible"), row(ITEM.glassShroom, 0.003, 1, 1, "treasure"), row(ITEM.travelerPants, 0.006, 1, 1, "equipment"), ring,
+    gearDrop(ITEM.trackerPants, 0.003),
   ],
   "sprout-bun": [
     row(ITEM.youngLeaf, 0.85, 1, 1, "material"), row(ITEM.hibiscus, 0.26, 1, 1, "herb"), row(ITEM.fluff, 0.15, 1, 1, "trade"),
     row(ITEM.grassBraid, 0.03, 1, 1, "collectible"), row(ITEM.clover, 0.003, 1, 1, "treasure"), row(ITEM.travelerOutfit, 0.006, 1, 1, "equipment"), ring,
+    gearDrop(ITEM.trackerOutfit, 0.003),
   ],
   "pebble-crab": [
     row(ITEM.shellShard, 0.76, 1, 1, "material"), row(ITEM.hibiscus, 0.3, 1, 1, "herb"), row(ITEM.wavePebble, 0.15, 1, 1, "trade"),
     row(ITEM.rainbowShell, 0.03, 1, 1, "collectible"), row(ITEM.streamPearl, 0.003, 1, 1, "treasure"), row(ITEM.travelerShield, 0.008, 1, 1, "equipment"), ring,
+    gearDrop(ITEM.azureWolfShield, 0.001), gearDrop(ITEM.azureWolfPants, 0.001),
+    gearDrop(ITEM.moonAlphaShield, 0.0002), gearDrop(ITEM.moonAlphaPants, 0.0002),
   ],
   "acorn-beetle": [
     row(ITEM.acornHusk, 0.78, 1, 1, "material"), row(ITEM.bluebell, 0.32, 1, 1, "herb"), row(ITEM.resin, 0.15, 1, 1, "trade"),
     row(ITEM.jadeWing, 0.03, 1, 1, "collectible"), row(ITEM.goldAcorn, 0.003, 1, 1, "treasure"), row(ITEM.trackerShield, 0.005, 1, 1, "equipment"), ring,
+    gearDrop(ITEM.acornBow, 0.005), gearDrop(ITEM.azureWolfOutfit, 0.001), gearDrop(ITEM.moonAlphaOutfit, 0.0002),
   ],
   "rookie-goblin": [
     row(ITEM.oldCloth, 0.8, 1, 1, "material"), row(ITEM.bluebell, 0.36, 1, 1, "herb"), row(ITEM.copperButton, 0.15, 1, 1, "trade"),
     row(ITEM.campPin, 0.03, 1, 1, "collectible"), row(ITEM.silverBadge, 0.003, 1, 1, "treasure"), row(ITEM.trackerSword, 0.005, 1, 1, "equipment"), ring,
+    gearDrop(ITEM.leafStaff, 0.005), gearDrop(ITEM.azureWolfSword, 0.001), gearDrop(ITEM.moonAlphaSword, 0.0002),
   ],
 };
 
