@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ทุ่งใบอ่อน • โอกาสสะสมและมูลค่าของดรอป</title>
+<style>
+@font-face{font-family:Prompt;src:url(../field-hud/prompt/Prompt-Medium.ttf)}
+@font-face{font-family:Prompt;src:url(../field-hud/prompt/Prompt-SemiBold.ttf);font-weight:700}
+*{box-sizing:border-box}body{margin:0;background:#0b2321;color:#ecf5e9;font:15px/1.55 Prompt,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1090px;margin:auto;padding:26px 18px}header,nav,.flex{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+b,summary,td:last-child{color:#ffda96}small,footer,p{color:#b9d7cf}p{margin:6px 0 16px}h1{margin:6px 0;font-size:28px}h2{font-size:18px;margin:18px 0 6px}strong{font-size:31px;color:#623718;display:block}
+nav{border-block:1px solid #49665d;padding:12px 0}select{font:inherit;color:inherit;background:#1c413b;border:1px solid #51766a;padding:8px 10px;border-radius:8px;max-width:100%;cursor:pointer}
+section{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:10px 0 14px}article{display:flex;align-items:center;gap:18px;background:#ffefce;color:#432b16;border-radius:12px;padding:15px}
+img{width:74px;height:74px;object-fit:contain}article small{color:#755535}
+table{border-collapse:collapse;width:100%}th,td{padding:7px;text-align:right;border-bottom:1px solid #30524a}
+th{color:#b5d9c6;font-size:13px}th:first-child,td:first-child{text-align:left}td:last-child{font-weight:bold}
+footer{font-size:13px;margin-top:16px}summary{cursor:pointer;padding:14px 0}details{margin-top:12px;border-top:1px solid #49665d}
+#side{background:#193b36;border-radius:10px;padding:10px 15px}#note{font-size:14px}
+@media(max-width:800px){
+main{padding:16px 10px}h1{font-size:22px}body{font-size:13px}
+section{gap:5px}article{display:block;padding:8px 3px;text-align:center;font-size:12px}img{width:44px;height:44px}strong{font-size:21px}article small{font-size:11px}
+td,th{padding:6px 2px;font-size:11px}select{width:100%}.wide{display:none}#side{font-size:12px}#note{font-size:12px}
+}
+</style>
+<main>
+<header><div><b>UPCLASS ONLINE　 /　 ทุ่งใบอ่อน</b><h1>โอกาสได้อาวุธหลักของแต่ละคลาส</h1></div><small>แบบจำลอง • 6 มอนสเตอร์ • 36 ไอเทม</small></header>
+<nav>
+<select id="path" aria-label="เส้นทาง"></select>
+<select id="policy" aria-label="วิธีคำนวณ">
+<option value="paired">ปรับอาวุธหลักและมือรอง</option>
+<option value="proposed">ปรับเฉพาะอาวุธหลักตาม EXP</option>
+<option value="split">แบ่งโอกาสอาวุธหลักเดิมสามส่วน</option>
+<option value="base">แบบเดิมที่อนุมัติ 9 ชิ้น</option></select>
+<b id="total"></b></nav>
+<p id="note"></p>
+<section></section>
+<div class="flex" id="side"></div>
+<h2>ของดรอปตลอดเส้นทาง</h2>
+<table><thead><tr><th>ประเภท</th><th>จำนวนเฉลี่ย<br>เดิม</th><th>จำนวนเฉลี่ย<br>แบบที่เลือก</th><th>ได้อย่างน้อย<br>1 ชิ้น</th><th>มูลค่าเฉลี่ย<br>เหรียญ</th></tr></thead>
+<tbody id="types"></tbody></table>
+<p id="money"></p>
+<details><summary>ดูรายชิ้นทั้ง 36 ชิ้นและโอกาสต่อมอนสเตอร์หนึ่งตัว</summary>
+<select id="mob" aria-label="มอนสเตอร์"></select>
+<table><thead><tr><th>ไอเทม</th><th class="wide">ราคาขาย</th><th>ต่อครั้ง<br>เดิม</th><th>ต่อครั้ง<br>แบบที่เลือก</th><th>สะสม<br>เดิม</th><th>สะสม<br>แบบที่เลือก</th></tr></thead><tbody id="list"></tbody></table></details>
+<footer>สมมติเล่นเดี่ยว รับ EXP เต็ม เก็บครบ และไม่มีโบนัสหรือเควสต์ มูลค่าเฉลี่ยคิดกรณีขายทุกชิ้นตามราคาทดลอง รวมของแรร์<br>
+โอกาสสะสมนับการได้รับอย่างน้อยหนึ่งครั้งจนถึงเลเวลที่เลือก อุปกรณ์เฉพาะสายต้องเลือกคลาสแล้วและถึง Lv.10 จึงใส่ได้<br>
+ตัวเลขต่อครั้งเป็นผลหลังตัดสินผู้ชนะหนึ่งชิ้นต่อมอนสเตอร์ สะสมตามเส้นทางด้านบน แบบคำนวณยังไม่ได้เปิดใช้ในเกม</footer>
+</main>
+<script src="../meadow-equip-levels/catalog.js"></script>
+<script src="results.js"></script>
+<script>
+const $=q=>document.querySelector(q), pct=(p,n=2)=>(p*100).toFixed(n)+'%',num=x=>x.toFixed(2)
+const {paths,names,items,policies,weapons}=review
+const groups={main:'อาวุธหลัก',support:'โล่และตำรา',clothes:'ชุดทั่วไป',material:'วัตถุดิบ',herb:'สมุนไพร',trade:'ของขาย',collectible:'ของสะสม',treasure:'สมบัติ',mapRare:'แหวนอำพัน'}
+const note={
+ paired:'มอนสเตอร์ทั้งหกชนิดดรอปอาวุธหลักได้เท่ากันทั้งสามสายตาม EXP ส่วนเห็ด ปู และด้วง แบ่งโอกาสมือรองเดิมให้โล่กับตำราอย่างละครึ่ง',
+ proposed:'มอนสเตอร์ทั้งหกชนิดมีโอกาสให้อาวุธหลักตาม EXP ของแต่ละตัว อีก 33 ชิ้นคงเดิม',
+ split:'สไลม์ ด้วง และกอบลินแบ่งโอกาสอาวุธหลักเดิมเท่ากันทั้งสามสาย อีกสามชนิดไม่มีอาวุธหลัก',
+ base:'กอบลินให้ดาบ สไลม์ให้คทา ด้วงให้ธนู ตามตารางอุปกรณ์เก้าชิ้นที่อนุมัติ'}
+$('#path').innerHTML=paths.map(t=>'<option>Lv.'+t.lv+' · '+t.label+'</option>').join('')
+$('#mob').innerHTML=names.map((n,i)=>'<option>'+n+' · '+review.exp[i]+' EXP</option>').join('')
+function render(){
+ const t=paths[$('#path').selectedIndex],mode=$('#policy').value,b=t[mode],a=t.base,i=$('#mob').selectedIndex
+ $('#total').textContent=t.n+' ตัว　·　'+t.earned.toLocaleString('en-US')+' EXP'
+ $('#note').textContent=note[mode]
+ $('section').innerHTML=weapons.map((id,j)=>{
+   const g=drops.find(x=>x.id===id)
+   return '<article><img alt="" src="'+g.icon+'"><div>'+['ดาบ Warrior','คทา Mage','ธนู Archer'][j]+'<strong>'+pct(b.primary[j])+'</strong><small>เดิม '+pct(a.primary[j])+'</small></div></article>'
+ }).join('')
+ $('#side').innerHTML='โล่ Warrior รวมสองแบบ <b>'+pct(b.shield)+'</b> ตำรา Mage <b>'+pct(b.book)+'</b> Archer ไม่มีมือรอง'
+ $('#types').innerHTML=Object.entries(groups).map(([k,name])=>{
+   const c=b.categories[k]
+   return '<tr><td>'+name+'</td><td>'+a.categories[k].mean.toFixed(3)+'</td><td>'+c.mean.toFixed(3)+'</td><td>'+(c.chance>=.99995?'≈100%':pct(c.chance))+'</td><td>'+num(c.value)+'</td></tr>'
+ }).join('')
+ $('#money').innerHTML='มูลค่าขายรวมเฉลี่ย <b>'+num(a.value)+' → '+num(b.value)+' เหรียญ</b>　•　จำนวนดรอปเฉลี่ย '+num(a.total)+' → '+num(b.total)+' ชิ้น'
+ const cumulative=(key,id)=>1-policies[key].reduce((p,r,j)=>p*(1-r[id])**t.counts[j],1)
+ $('#list').innerHTML=items.map(({name,id,sell})=>'<tr><td>'+name+'</td><td class="wide">'+sell+'</td><td>'+pct(policies.base[i][id],4)+'</td><td>'+pct(policies[mode][i][id],4)+'</td><td>'+pct(cumulative('base',id))+'</td><td>'+pct(cumulative(mode,id))+'</td></tr>').join('')
+}
+document.querySelectorAll('select').forEach(s=>s.onchange=render)
+render()
+</script></html>
