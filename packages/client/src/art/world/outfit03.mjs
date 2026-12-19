@@ -24,12 +24,16 @@ function ramp(c,x,y,u,v,...stops){
  return g
 }
 // Cache each cut once. All coordinates on the approved 1169 x 1345 sheet.
+// (G7.59) The game ships the sheets downscaled to the largest size they are drawn at;
+// cut at the image's own resolution and keep the art-space placement unchanged.
+const SHEET_W=1169,SHEET_H=1345
 function cut(src,x,y,w,h,ox,oy,mask){
- const cv=document.createElement('canvas');cv.width=w;cv.height=h
- const k=cv.getContext('2d',{willReadFrequently:true});k.translate(-x,-y)
+ const f=(src.naturalWidth||src.width)/SHEET_W
+ const cv=document.createElement('canvas');cv.width=Math.max(1,Math.ceil(w*f));cv.height=Math.max(1,Math.ceil(h*f))
+ const k=cv.getContext('2d',{willReadFrequently:true});k.scale(f,f);k.translate(-x,-y)
  if(mask)k.clip(new Path2D(mask))
- k.drawImage(src,0,0)
- return c=>c.drawImage(cv,(x-ox)*unit,(y-oy)*unit,w*unit,h*unit)
+ k.drawImage(src,0,0,SHEET_W,SHEET_H)
+ return c=>c.drawImage(cv,0,0,w*f,h*f,(x-ox)*unit,(y-oy)*unit,w*unit,h*unit)
 }
 export function cutOutfit(img){
  const {body,legs,atlas}=img
