@@ -11,7 +11,9 @@ import { resolvePlaytestSaveFile, setPlaytest, withPlaytestStart } from "../pack
 import { combatStatsFromEnv, setCombatStats } from "../packages/server/src/growth/combat-stats.ts";
 
 if (process.env.UPCLASS_ENV === "production") throw Error("Local playtest only");
-const roots = process.argv.includes("--roots");
+const sight = process.argv.includes("--sight");
+const trained = sight && process.argv.includes("--trained");
+const roots = sight || process.argv.includes("--roots");
 const dew = roots || process.argv.includes("--dew");
 const thorns = dew || process.argv.includes("--thorns");
 const burst = thorns || process.argv.includes("--burst");
@@ -29,9 +31,9 @@ const pierce = wind || process.argv.includes("--pierce");
 const line = pierce && process.argv.includes("--line");
 const volley = process.argv.includes("--volley");
 const host = "127.0.0.1";
-const offset = pierce ? (roots ? (qa ? 52 : 50) : dew ? (qa ? 42 : 40) : thorns ? (qa ? 32 : 30) : burst ? (qa ? 28 : 26) : ember ? 22 : downpour ? 20 : rain ? 18 : blast ? 16 : brand ? 14 : tempest ? 12 : wing ? 10 : stride ? 8 : wind ? 6 : 4) + Number(line) : volley ? 2 : 0;
+const offset = pierce ? (sight ? (qa ? 64 : 60) + Number(line && trained) : roots ? (qa ? 52 : 50) : dew ? (qa ? 42 : 40) : thorns ? (qa ? 32 : 30) : burst ? (qa ? 28 : 26) : ember ? 22 : downpour ? 20 : rain ? 18 : blast ? 16 : brand ? 14 : tempest ? 12 : wing ? 10 : stride ? 8 : wind ? 6 : 4) + Number(line) : volley ? 2 : 0;
 const port = 2576 + offset;
-const trial = roots ? (line ? "roots-line" : "roots") : dew ? (line ? "dew-line" : "dew") : thorns ? (line ? "thorns-line" : "thorns") : burst ? (line ? "burst-line" : "burst") : ember ? (line ? "ember-line" : "ember") : downpour ? (line ? "downpour-line" : "downpour") : rain ? (line ? "rain-line" : "rain") : blast ? (line ? "blast-line" : "blast") : brand ? (line ? "brand-line" : "brand") : tempest ? (line ? "tempest-line" : "tempest") : wing ? (line ? "wing-line" : "wing") : stride ? (line ? "stride-line" : "stride") : wind ? (line ? "wind-line" : "wind") : line ? "line" : pierce ? "pierce" : volley ? "volley" : "shared";
+const trial = sight ? (line ? (trained ? "sight-after" : "sight-before") : "sight-field") : roots ? (line ? "roots-line" : "roots") : dew ? (line ? "dew-line" : "dew") : thorns ? (line ? "thorns-line" : "thorns") : burst ? (line ? "burst-line" : "burst") : ember ? (line ? "ember-line" : "ember") : downpour ? (line ? "downpour-line" : "downpour") : rain ? (line ? "rain-line" : "rain") : blast ? (line ? "blast-line" : "blast") : brand ? (line ? "brand-line" : "brand") : tempest ? (line ? "tempest-line" : "tempest") : wing ? (line ? "wing-line" : "wing") : stride ? (line ? "stride-line" : "stride") : wind ? (line ? "wind-line" : "wind") : line ? "line" : pierce ? "pierce" : volley ? "volley" : "shared";
 const path = (part: string) => fileURLToPath(new URL("../" + part, import.meta.url));
 process.env.UPCLASS_PLAYTEST = "1";
 process.env.UPCLASS_PLAYTEST_PORT = String(port);
@@ -49,7 +51,8 @@ if (line) {
     // 3 targets in the 90-unit burst, 4 in the larger shower, two outside the cap.
     // First slime can reach the Archer and take a little HP before the fifth shot.
     // Four in reach on opposite sides and two controls beyond the roots.
-    slimeSpawns:roots ? [[175,28],[-175,28],[174,-128],[-174,-128],[345,58],[-345,58]]
+    // Sight: a fixed 520-unit lock in both rooms, between base and trained reach.
+    slimeSpawns:sight ? [{x:3480,y:2160}] : roots ? [[175,28],[-175,28],[174,-128],[-174,-128],[345,58],[-345,58]]
       .map(([dx,dy])=>({x:4000+dx!,y:2160+dy!})) : dew ? [[125,0],[239,72],[238,-76],[430,132],[435,-132],[510,0]]
       .map(([dx,dy])=>({x:4000-dx!,y:2160+dy!})) : thorns ? [[340,0],[436,94],[408,-118],[314,158],[570,133],[565,-157]]
       .map(([dx,dy])=>({x:4000-dx!,y:2160+dy!})) : burst ? [[285,0],[365,102],[365,-102],[437,0],[500,110],[505,-125]].map(([dx,dy])=>({x:4000-dx!,y:2160+dy!})) : rain ? [[305,0],[343,62],[343,-62],[418,0],[448,88],[510,-75]].map(([dx,dy])=>({x:4000-dx!,y:2160+dy!})) : brand ? [[305,0],[355,100],[365,-100],[445,-10],[blast ? 468 : 530,-95],[blast ? 478 : 555,105]].map(([dx,dy])=>({x:4000-dx!,y:2160+dy!})) : tempest ? [[260,0],[330,-90],[375,45],[265,96],[410,-42],[225,-60]].map(([dx,dy]) => ({x:4000-dx!,y:2160+dy!})) : (wing ? [520,620,720,792] : [155,285,415,545]).map((d,i) => ({x:4000-d,y:2160+(wind ? [0,-68,68,0][i]! : 0)})),

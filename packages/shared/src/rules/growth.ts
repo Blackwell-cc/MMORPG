@@ -161,6 +161,10 @@ export function decideLearn(
   const after = skillRanksOf(next, skills.values());
   for (const skillId of Object.keys(changed)) {
     const skill = skills.get(skillId)!;
+    const any = skill.needsAny;
+    if (any && !any.skillIds.some(id => (after[id] ?? 0) >= any.rank)) {
+      return { ok:false, reason:"needs-prerequisite", skillId };
+    }
     for (const need of [skill.needs, skill.alsoNeeds]) {
       if (need && (after[need.skillId] ?? 0) < need.rank) return { ok: false, reason: "needs-prerequisite", skillId };
     }

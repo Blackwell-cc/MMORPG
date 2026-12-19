@@ -2,7 +2,7 @@ import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, FIRST_MAP, type LearnSkillsResult, type MageBoltEvent } from "@upclass/shared";
-import { ROOTS, ROOT_GUARD, DEW, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, burstDurationMs, BURST, FIRE_BURST, EMBER, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, rainPercent, ARCHER_BASIC, ARCHER_BRAND, BRAND, FIRE_BRAND, brandDamage, PIERCE, PIERCE_PATH, VOLLEY, WING, WING_TIME, TEMPEST, STORM, ARCHER_TEMPEST, tempestDamage, tempestPercent, pierceDamage, piercePercent, volleyDamage } from "@upclass/shared/data/archer.ts";
+import { SIGHT, archerRange, wingFactor, ROOTS, ROOT_GUARD, DEW, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, burstDurationMs, BURST, FIRE_BURST, EMBER, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, rainPercent, ARCHER_BASIC, ARCHER_BRAND, BRAND, FIRE_BRAND, brandDamage, PIERCE, PIERCE_PATH, VOLLEY, WING, WING_TIME, TEMPEST, STORM, ARCHER_TEMPEST, tempestDamage, tempestPercent, pierceDamage, piercePercent, volleyDamage } from "@upclass/shared/data/archer.ts";
 import { emptyCollisionWorld, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { createServer } from "../../src/app.ts";
 import { referenceCombatStats } from "@upclass/shared/rules/derived-stats.ts";
@@ -59,7 +59,7 @@ test("Pierce requires volley 2. Atomic learning and replay keep the same points 
   const ok=await p.learn(ranks,id);
   assert.equal(ok.spent,2);
   assert.equal(ok.growth.skillPoints,start.skillPoints-2);
-  assert.deepEqual(ok.growth.skillRanks,{...ranks,[ROOTS.id]:0,[DEW.id]:0,[THORNS.id]:0,[SEED.id]:1,[BURST.id]:0,[EMBER.id]:0,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0,[WING.id]:0});
+  assert.deepEqual(ok.growth.skillRanks,{...ranks,[SIGHT.id]:0,[ROOTS.id]:0,[DEW.id]:0,[THORNS.id]:0,[SEED.id]:1,[BURST.id]:0,[EMBER.id]:0,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0,[WING.id]:0});
   const again=await p.learn(ranks,id);
   assert.equal(again.repeated,true);
   assert.equal(again.growth.skillPoints,ok.growth.skillPoints);
@@ -218,7 +218,7 @@ test("Wing is self-only, requires Volley 3 and never stacks or double-charges",a
   assert.equal(me.wingUntil,start+121_000);
   const fresh=new GrowthSeat(await services.save.loadGrowth(room["runtimes"].get(p.sessionId)!.playerId),me.level);
   fresh.archerTrial=true;
-  assert.deepEqual(fresh.snapshot(me.level).skillRanks,{...wingRanks,[ROOTS.id]:0,[DEW.id]:0,[THORNS.id]:0,[SEED.id]:1,[BURST.id]:0,[EMBER.id]:0,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0});
+  assert.deepEqual(fresh.snapshot(me.level).skillRanks,{...wingRanks,[SIGHT.id]:0,[ROOTS.id]:0,[DEW.id]:0,[THORNS.id]:0,[SEED.id]:1,[BURST.id]:0,[EMBER.id]:0,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0});
 });
 
 test("Wing takes a rank snapshot and extends acquisition + pierce flight, then expires",async()=>{
@@ -1241,3 +1241,97 @@ for(const [rank,shield] of [[1,4],[2,6],[3,8]] as const){
     assert.equal(rt.state.hp,100-12+shield);
   });
 }
+
+test("Sight is a passive gated by any starter 2, saves only ranks, never spends stat points",async()=>{
+  const {room,p}=await field([]);
+  const start=p.growths[0]!;
+  assert.equal((await p.learn({[SIGHT.id]:1})).reason,"needs-prerequisite");
+  assert.equal((await p.learn({[SIGHT.id]:6})).reason,"over-cap");
+  const warrior=await join(room,false);
+  assert.equal((await warrior.learn({[SIGHT.id]:1})).reason,"unknown-skill");
+  for (const main of [VOLLEY,BRAND,SEED]) {
+    const archer=main===VOLLEY ? p : await join(room);
+    const id=newRequestId(), plan={[SIGHT.id]:5,[main.id]:2};
+    const result=await archer.learn(plan,id);
+    assert.equal(result.spent,6);
+    assert.equal(result.growth.stats.dex,start.stats.dex+5);
+    assert.equal(result.growth.statPoints,start.statPoints);
+    assert.deepEqual(result.growth.statsAdded,start.statsAdded);
+    assert.equal(result.growth.skillPoints,start.skillPoints-6);
+    assert.equal(result.growth.mp,start.mp);
+    const repeat=await archer.learn(plan,id);
+    assert.equal(repeat.repeated,true);
+    assert.equal(repeat.growth.stats.dex,start.stats.dex+5);
+    const rt=room["runtimes"].get(archer.sessionId)!;
+    const fresh=new GrowthSeat(await services.save.loadGrowth(rt.playerId),rt.state.level);
+    assert.equal(fresh.snapshot(rt.state.level).stats.dex,start.stats.dex);
+    fresh.archerTrial=true;
+    assert.equal(fresh.sightRank,5);
+    assert.equal(fresh.snapshot(rt.state.level).stats.dex,start.stats.dex+5);
+    assert.equal(fresh.snapshot(rt.state.level).stats.dex,start.stats.dex+5);
+  }
+  await sendAndWait(room,p,C2S.attack,{kind:"skill",skillId:SIGHT.id,requestId:newRequestId(),targetId:"slime-1",aimX:0,aimY:0});
+  await until(()=>p.rejected.length>0);
+  assert.equal(p.rejected[0]!.reason,"unknown-skill");
+});
+
+test("Sight extends Seed at 520 with unchanged damage and no Wing movement bonus",async()=>{
+  const {room,p}=await field([at(1520),at(474)]);
+  const me=room.state.players.get(p.sessionId)!;
+  assert.ok((await p.learn({[VOLLEY.id]:2})).ok);
+  assert.equal(archerRange(me,room["now"]),500);
+  await plant(room,p);
+  await until(()=>p.rejected.length===1);
+  assert.equal(p.rejected[0]!.reason,"mage-no-target");
+  for(let rank=1;rank<=5;rank++){
+    const r=await p.learn({[SIGHT.id]:rank});
+    assert.equal(r.growth.stats.dex,p.growths[0]!.stats.dex+rank);
+    assert.equal(me.sightRank,rank);
+    assert.equal(archerRange(me,room["now"]),500+5*rank);
+    assert.equal(wingFactor(me,room["now"]),1);
+  }
+  await plant(room,p,newRequestId(),"slime-2");
+  await until(()=>p.rejected.length===2);
+  assert.equal(p.rejected[1]!.reason,"mage-no-target");
+  await plant(room,p);
+  room.advance(900);
+  await until(()=>p.hits.length>=1);
+  assert.deepEqual(p.hits.map(h=>h.targetId),["slime-1"]);
+  assert.ok(p.hits[0]!.seed?.until);
+  assert.equal(p.hits[0]!.damage,14);
+});
+
+test("Sight + Wing range is additive and does not change Wing speed or Pierce width",async()=>{
+  const {room,p}=await field([at(1550),at(1834),at(1845),{x:1390,y:1010}]);
+  const me=room.state.players.get(p.sessionId)!;
+  assert.ok((await p.learn({...wingRanks,[WING.id]:1,[SIGHT.id]:5})).ok);
+  await castWing(room,p);
+  assert.equal(archerRange(me,room["now"]),550);
+  assert.equal(wingFactor(me,room["now"]),1.05);
+  await shoot(room,p);
+  room.advance(1050);
+  await until(()=>p.hits.length>=2);
+  assert.equal(p.bolts[0]!.pierce!.length,836);
+  assert.deepEqual(p.hits.map(h=>h.targetId),["slime-1","slime-2"]);
+  assert.equal(archerRange(me,me.wingUntil),525);
+});
+
+test("Sight basic lock accepts the exact new boundary, separately from stat allocation",async()=>{
+  const {room,p}=await field([at(1525)]);
+  const fire=()=>sendAndWait(room,p,C2S.attack,{kind:"basic",requestId:newRequestId(),targetId:"slime-1",aimX:0,aimY:0});
+  await p.learn({[BRAND.id]:2,[SIGHT.id]:4});
+  await fire();
+  await until(()=>p.rejected.length===1);
+  assert.equal(p.rejected[0]!.reason,"mage-no-target");
+  await p.learn({[SIGHT.id]:5});
+  await sendAndWait(room,p,C2S.allocateStats,{requestId:newRequestId(),add:{dex:1}});
+  await until(()=>p.growths.some(g=>g.statsAdded.dex===1));
+  const g=p.growths.at(-1)!;
+  assert.equal(g.stats.dex,p.growths[0]!.stats.dex+6);
+  assert.equal(g.statPoints,p.growths[0]!.statPoints-1);
+  await fire();
+  room.advance(900);
+  await until(()=>p.hits.length>0);
+  assert.equal(p.hits[0]!.damage,ARCHER_BASIC.beats[0].damage);
+  assert.equal(p.bolts[0]!.projectile,"arrow");
+});

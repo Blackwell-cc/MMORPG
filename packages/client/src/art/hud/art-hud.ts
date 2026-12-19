@@ -51,7 +51,7 @@ import { D2Shop } from "../../ui/shop-d2.ts";
 import { HotbarDrag, isItemSource, itemIconImage, type DragSource } from "../../ui/hotbar-drag.ts";
 import { ART as archerArt, liveSkills as archerSkills, setArcherIcon } from "../../ui/archer-skill-board.ts";
 import { buffTime } from "../../logic/buff-time.ts";
-import { ROOTS, ROOT_GUARD, rootShieldPct, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, burstDurationMs, BURST, FIRE_BURST, burstPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, BRAND, ARCHER_BRAND, FIRE_BRAND, WING, WING_TIME, wingPercent, TEMPEST, ARCHER_TEMPEST, STORM, VOLLEY, PIERCE, PIERCE_PATH, ARCHER_PIERCE } from "@upclass/shared/data/archer.ts";
+import { SIGHT, archerRange, ROOTS, ROOT_GUARD, rootShieldPct, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, burstDurationMs, BURST, FIRE_BURST, burstPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, BRAND, ARCHER_BRAND, FIRE_BRAND, WING, WING_TIME, wingPercent, TEMPEST, ARCHER_TEMPEST, STORM, VOLLEY, PIERCE, PIERCE_PATH, ARCHER_PIERCE } from "@upclass/shared/data/archer.ts";
 import { canAssign, HOTBAR_KEYS, type ItemSlotFace, type SkillSlotFace } from "../../logic/hotbar-items.ts";
 import { HUD_ASSETS, ensureHudStyle, hudFontsReady, hudImage, mapArt, type HudAsset } from "./assets.ts";
 import { mapPictureBitmap, hasMapPicture } from "../ui/map-picture.ts";
@@ -1473,7 +1473,9 @@ export class ArtHud implements HudView {
     }
     if (this.stats?.rangedPortrait && (d.kind === "basic" || (d.kind === "slot" && this.skillFaces.has(d.key)))) {
       name.textContent = this.stats.rangedPortrait.job === "Archer" ? "ลูกศรแสงขาว" : "ลูกพลังเวท";
-      hint.textContent = "คลิกมอนสเตอร์เพื่อล็อกยิง · Q เลือกตัวใกล้ · Esc เลิกล็อก";
+      hint.textContent = this.volleyRank && d.kind === "basic"
+        ? `ระยะยิงก่อนบัฟ ${archerRange({sightRank:this.archerRanks[SIGHT.id] ?? 0},0)} · คลิกล็อกเป้า · Esc เลิกล็อก`
+        : "คลิกมอนสเตอร์เพื่อล็อกยิง · Q เลือกตัวใกล้ · Esc เลิกล็อก";
     }
     if (this.volleyRank && d.kind === "slot") {
       const skill = this.skillFaces.get(d.key);

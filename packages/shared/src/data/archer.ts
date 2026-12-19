@@ -34,7 +34,6 @@ export const wingPercent = (rank:number) => 5 * Math.max(0, Math.min(rank,WING.m
 export function wingFactor(p:{wingUntil?:number; wingRank?:number}, now:number) {
   return (p.wingUntil ?? 0) > now ? 1 + wingPercent(p.wingRank ?? 0) / 100 : 1;
 }
-export const archerRange = (p:Parameters<typeof wingFactor>[0], now:number) => Math.round(ARCHER_RANGE * wingFactor(p,now));
 
 export const ARCHER_PIERCE = {
   ...ARCHER_BASIC, moveId: PIERCE.id, name: PIERCE.name, durationMs: 600, cooldownMs: 1200,
@@ -148,8 +147,21 @@ export const ROOTS = {
 export const ROOT_GUARD = {radius:220, targets:4, holdMs:1500, shieldMs:4000, cooldownMs:10000} as const;
 export const rootShieldPct = (rank:number) => rank>0 ? 2+2*Math.min(rank,ROOTS.maxRank) : 0;
 
+// G5.68 • One investment in any starter unlocks Sight. Only Wing changes movement speed.
+export const SIGHT = {
+  id:"archer.sight", codexId:"sight", name:"เนตรเวหา", kind:"passive",
+  startRank:0, maxRank:5, needs:null, needsAny:{skillIds:[VOLLEY.id,BRAND.id,SEED.id],rank:2},
+  mpCost:0, inGame:true,
+} as const satisfies SkillDef;
+export const sightBonus = (rank:number) => Math.max(0, Math.min(SIGHT.maxRank, Math.trunc(rank)));
+type BowStats = Parameters<typeof wingFactor>[0] & {sightRank?:number};
+export const archerRangeFactor = (p:BowStats, now:number) =>
+  (Math.round(100 * wingFactor(p, now)) + sightBonus(p.sightRank ?? 0)) / 100;
+export const archerRange = (p:BowStats, now:number) => Math.round(ARCHER_RANGE * archerRangeFactor(p, now));
+
 export const ARCHER_SKILL_BOOK: ReadonlyMap<string, SkillDef> = new Map<string, SkillDef>([
   [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE], [WING.id, WING], [TEMPEST.id, TEMPEST], [BRAND.id, BRAND], [RAIN.id, RAIN], [EMBER.id, EMBER], [BURST.id, BURST], [SEED.id, SEED], [THORNS.id, THORNS], [DEW.id, DEW], [ROOTS.id, ROOTS],
+  [SIGHT.id, SIGHT],
 ]);
 export const ARCHER_VOLLEY = {
   ...ARCHER_BASIC, moveId: VOLLEY.id, name: VOLLEY.name, durationMs: 600, cooldownMs: 0,

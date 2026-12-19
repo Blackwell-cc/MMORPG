@@ -36,6 +36,7 @@ import { pickNearestInReach, skillReach } from "@upclass/shared/rules/combat.ts"
 import { WARRIOR_THRUST } from "@upclass/shared/data/warrior.ts";
 import { canPayMp, REJECT_NO_MP } from "@upclass/shared/rules/mana.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
+import { ArcherSightMeter } from "../ui/archer-sight.ts";
 import { ROOTS, ROOT_GUARD, THORNS, ARCHER_THORNS, SEED, ARCHER_SEED, BURST, FIRE_BURST, ARCHER_RAIN, RAIN, BRAND, ARCHER_BRAND, ARCHER_SKILL_BOOK, WING_TIME, ARCHER_PIERCE, PIERCE, ARCHER_BASIC, WING, archerRange, wingFactor, ARCHER_VOLLEY, VOLLEY, TEMPEST, ARCHER_TEMPEST, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC, MAGE_PERIOD_MS, MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import { GAME_RULES, TUNING } from "../config/tuning.ts";
@@ -416,6 +417,7 @@ export class FieldScene extends Phaser.Scene {
   /** (ลูกทีม ก 14 ธ.ค.) มานาล่าสุดจาก S2C.growth · ยังไม่รู้ = ไม่ทาย ให้เซิร์ฟเวอร์ตัดสิน (แถบมานาเป็นงานทีม ค) */
   private knownMp: number | undefined;
   /** (ลูกทีม ง เฟส 2) ระดับสกิลจาก S2C.growth ล่าสุด · ยังไม่ได้ = ไม่ตัดสิน */
+  private sightMeter?: ArcherSightMeter;
   private knownSkillRanks: Record<string, number> | undefined;
   /**
    * (แชมป์ 1.2.8) การกดปุ่มทุกปุ่มที่ทำงานครั้งต่อการกด (แถบลัด 1–8 Q Esc E M Shift F8 F9) · จำจากเหตุการณ์กดลง ไม่ใช้ JustDown
@@ -482,6 +484,9 @@ export class FieldScene extends Phaser.Scene {
     const r = this.createRenderer(this);
     this.world = r.world;
     this.hud = r.hud;
+    if (import.meta.env?.DEV && new URLSearchParams(location.search).get("sight") === "1") {
+      this.sightMeter = new ArcherSightMeter();
+    }
     const host = this.game.canvas.parentElement ?? document.body;
     this.worldMap = new WorldMap(host);
     this.worldMap.onTravel = path => this.beginJourney(path);
@@ -725,6 +730,8 @@ export class FieldScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       window.removeEventListener("keydown", this.onMenuKey);
       this.unsubscribe.splice(0).forEach((u) => u());
+      this.sightMeter?.destroy();
+      this.sightMeter = undefined;
       this.auto.destroy();
       this.world.destroy?.();
       this.hud.destroy?.();
@@ -1349,15 +1356,19 @@ export class FieldScene extends Phaser.Scene {
       const nearest = this.rangedNearest;
       this.rangedNearest = false;
       let selected: string | undefined;
+      let closest = Infinity;
       let best = nearest ? reach + .01 : 54;
       for (const t of this.targetCandidates()) {
         if (!t.alive) continue;
         const d = nearest ? Math.hypot(t.x-me.x,t.y-me.y) : Math.hypot(t.x-mouse.x,(t.y-33-mouse.y)*.88);
+        if (nearest) closest = Math.min(closest, d);
         if (d < best) { best = d; selected = t.id; }
       }
       if (this.rangedLock && selected !== this.rangedLock) this.releaseRanged();
       this.rangedLock = selected;
-      if (nearest && !selected) hint("ยังไม่มีมอนสเตอร์ในระยะยิง");
+      if (nearest && !selected) hint(archer && Number.isFinite(closest)
+        ? `เป้าใกล้สุด ${Math.ceil(closest)} · ระยะยิง ${reach} · ขยับอีก ${Math.ceil(closest-reach)}`
+        : "ยังไม่มีมอนสเตอร์ในระยะยิง");
     }
     const id = this.rangedLock;
     if (!id) return;
@@ -1369,7 +1380,10 @@ export class FieldScene extends Phaser.Scene {
     const d = Math.hypot(dx,dy);
     if (d > 1100) return this.releaseRanged();
     this.selfFacing = Math.atan2(dy,dx);
-    if (d > reach) { hint("เข้าใกล้เป้าหมายอีกนิดเพื่อยิง"); return; }
+    if (d > reach) {
+      hint(archer ? `ระยะยิง ${reach} · ขยับอีก ${Math.ceil(d-reach)} เพื่อยิง` : "เข้าใกล้เป้าหมายอีกนิดเพื่อยิง");
+      return;
+    }
     // (G7.64) ถืออาวุธของอาชีพตัวเองได้ · กฎเดียวกับเซิร์ฟเวอร์ (canCast → handsAllowCast)
     const gear: Partial<Record<string, string>> = this.activeGear();
     if (!handsAllowCast(this.rangedPlayer() ?? {}, { get: (slot) => gear[slot] })) {
@@ -2036,6 +2050,7 @@ export class FieldScene extends Phaser.Scene {
     this.maxMp = g.maxMp;
     this.knownMp = g.mp;
     // (ลูกทีม ง เฟส 2) ระดับสกิลใช้ตัดสินว่าสกิลไหนวางบนแถบลัดได้ (เรียนแล้ว)
+    if (this.sightMeter) this.sightMeter.dex = g.stats.dex;
     this.knownSkillRanks = { ...g.skillRanks };
     this.potions.slots.syncArcher(this.knownSkillRanks);
     this.hud.setGrowth?.(g);
@@ -2251,6 +2266,9 @@ export class FieldScene extends Phaser.Scene {
     }
     const left = Math.max(0, this.gate.skillReadyAtServer() - this.serverNow);
     this.hud.setSkillText(left > 0 ? TH.skillWait(formatSeconds(left)) : TH.skillReady, left === 0);
+    this.sightMeter?.update(now, this.serverNow,
+      mine?.archerTrial && !this.town && !this.naming?.open && !this.hud.windowOpen?.() ? mine : undefined,
+      this.selfPos(), this.targetCandidates(), this.rangedLock);
     this.hud.setRootsStatus?.(mine?.archerTrial && !this.town ? this.knownSkillRanks?.[ROOTS.id] ?? 0 : 0,
       (mine?.rootShieldUntil ?? 0)-this.serverNow,mine?.rootShield ?? 0);
     this.hud.setBurstStatus?.(mine?.archerTrial && !this.town ? mine.burstRank ?? 0 : 0,(mine?.burstUntil ?? 0)-this.serverNow);

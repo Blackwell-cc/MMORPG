@@ -1,5 +1,5 @@
 // G5.34 • The planner and the live board share the first skill and its rank curve.
-import { ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, seedPercent, burstDurationMs, BURST, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainPercent, ARCHER_BRAND, BRAND, FIRE_BRAND, brandPercent, WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, TEMPEST, ARCHER_TEMPEST, STORM, tempestPercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
+import { SIGHT, ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, seedPercent, burstDurationMs, BURST, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainPercent, ARCHER_BRAND, BRAND, FIRE_BRAND, brandPercent, WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, TEMPEST, ARCHER_TEMPEST, STORM, tempestPercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
 
 export const ARCHER_PATHS = [
   ["volley", "pierce", "wing", "tempest"],
@@ -34,7 +34,7 @@ const buff = { kind: "บัฟ", max: 3, cost: WING.mpCost, cooldown: 10 } as c
 
 // Same rank curves as the G5.37 planner. Percent damage uses one normal white arrow as its base.
 export const ARCHER_SKILLS: Record<ArcherId, ArcherSkill> = {
-  sight: { ...passive, name: "เนตรเวหา", max: 5,
+  sight: { ...passive, name: SIGHT.name, max: SIGHT.maxRank,
     effect: "เมื่อถือธนู เพิ่ม DEX และระยะยิงของศรปกติกับทุกสกิลโจมตี โดยไม่ขยายวงโจมตี",
     value: r => `DEX +${r}  ·  ระยะยิง +${r}%` },
   mark: { ...passive, name: "หมายหัว",
@@ -108,7 +108,7 @@ export function requirements(id: ArcherId, plan: ArcherPlan): Requirement[] {
   const some = (keys: readonly ArcherId[], n: number, kind: string): Requirement => ({
     label: `${kind} Lv.${n}`, text: `${kind}ใดก็ได้ Lv.${n}`, met: keys.some(key => plan[key] >= n), candidates: keys,
   });
-  if (id === "sight") return [some(ARCHER_BASES, 2, "ท่าหลัก")];
+  if (id === "sight") return [some(ARCHER_BASES, SIGHT.needsAny.rank, "ท่าหลัก")];
   if (id === "mark") return [at("sight", 3), {
     label: "หลัก 5 หรือ 3+3", text: "ท่าหลัก 1 สาย Lv.5 หรือ 2 สายอย่างละ Lv.3",
     met: ARCHER_BASES.some(key => plan[key] >= 5) || ARCHER_BASES.filter(key => plan[key] >= 3).length >= 2,

@@ -14,7 +14,7 @@ import { noBonus, type BonusTotals } from "@upclass/shared/data/training.ts";
 //
 // ทีม ก (ขั้น 2) ใช้ GrowthSeat: mp / maxMp / jobExp / jobLevel แล้วเรียก markDirty() ห้องส่ง S2C.growth ให้เองไม่เกินรอบละครั้ง (flushGrowth)
 
-import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
+import { ARCHER_SKILL_BOOK, SIGHT, sightBonus } from "@upclass/shared/data/archer.ts";
 import { skillRanksOf, skillPointsLeft } from "@upclass/shared/rules/growth.ts";
 import { REJECT_TRANSFERRING, S2C, type AllocateStatsResult, type GrowthSnapshot, type LearnSkillsResult, type RejectedEvent } from "@upclass/shared";
 import {
@@ -96,10 +96,16 @@ export class GrowthSeat {
     this.mp = this.maxMp;
   }
 
+  get sightRank(): number {
+    return this.archerTrial ? sightBonus(this.record.skillsLearned[SIGHT.id] ?? 0) : 0;
+  }
+
   snapshot(level: number): GrowthSnapshot {
     const result = growthSnapshot({ level, jobId: this.jobId, jobLevel: this.jobLevel, jobExp: this.jobExp, mp: this.mp, maxMp: this.maxMp, record: this.record, combatLive: this.combatLive });
     result.combat = seatCombatStats(this, level);
     if (this.archerTrial) {
+      // Derived every snapshot. Never persist the passive as an allocated stat.
+      result.stats.dex += this.sightRank;
       result.skillRanks = skillRanksOf(this.record.skillsLearned, ARCHER_SKILL_BOOK.values());
       result.skillPoints = skillPointsLeft(this.jobLevel, archerLearned(this.record.skillsLearned));
     }

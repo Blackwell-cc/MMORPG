@@ -43,6 +43,7 @@ export const PlayerState = schema({
   rootShield: t.number().default(0),
   rootShieldUntil: t.number().default(0),
   rootsReadyAt: t.number().default(0),
+  sightRank: t.number().default(0),
 });
 export type PlayerState = SchemaType<typeof PlayerState>;
 

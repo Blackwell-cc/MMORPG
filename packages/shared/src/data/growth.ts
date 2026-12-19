@@ -31,6 +31,8 @@ export interface SkillDef {
   needs: { skillId: string; rank: number } | null;
   /** Additional branches required in the same final allocation, e.g. Archer Wing. */
   alsoNeeds?: { skillId: string; rank: number };
+  /** One of these alternatives must meet the given rank, in addition to any required skills. */
+  needsAny?: { skillIds: readonly string[]; rank: number };
   /** มานาที่ใช้ต่อครั้ง (ทีม ก ใช้ในขั้น 2) · 0 = ติดตัว ไม่ใช้มานา */
   mpCost: number;
   /**

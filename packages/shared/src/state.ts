@@ -53,6 +53,7 @@ export interface PlayerView {
   rootShield?: number;
   rootShieldUntil?: number;
   rootsReadyAt?: number;
+  sightRank?: number;
   rallyShield?: number;
   /**
    * (ลูกทีม ข เพิ่ม 14 ธ.ค.) เลเวลอาชีพ (Job Lv) ทุกคนเห็น · ค่าอื่นของระบบเติบโต (มานา สเตตัส แต้ม Job EXP)

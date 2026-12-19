@@ -918,7 +918,7 @@ export interface GrowthSnapshot {
   jobExpToNext: number;
   mp: number;
   maxMp: number;
-  /** ค่าจริงบนจอ = ค่าเริ่มต้น + ที่ลง */
+  /** ค่าจริงบนจอ = ค่าเริ่มต้น + ที่ลง + พาสซีฟ (ไม่รวมอุปกรณ์) */
   stats: StatBlock;
   /** แต้มที่ผู้เล่นลงไปแล้วในแต่ละค่า (ใช้แสดงว่าลงไปเท่าไร และตอนรีเซ็ตภายหลัง) */
   statsAdded: StatBlock;

@@ -81,7 +81,7 @@ import type { GrowthLoad } from "../persistence/types.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
 import { firePierce, pierceContacts, type PierceFlight } from "./pierce.ts";
 import { handsAllowCast } from "@upclass/shared/data/equipment.ts";
-import { ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, ARCHER_SEED, SEED_POD, seedPercent, BURST, burstDurationMs, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
+import { ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, ARCHER_SEED, SEED_POD, seedPercent, BURST, burstDurationMs, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, archerRangeFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
 import { playtestIdentity, canCast, releaseArrow, releaseBolt, advanceBolt, type MageFlight } from "./mage.ts";
 import { DashMotor } from "./dash.ts";
@@ -489,6 +489,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     growth.trialRanged = rangedTrial(progress);
     syncGearBonus(st, growth);
     growth.archerTrial = progress.archerTrial;
+    st.sightRank = growth.sightRank;
     st.maxHp = maxWarriorHp(progress.level, growth);
     st.hp = st.maxHp;
     const at = this.spawnPoint();
@@ -532,6 +533,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     st.y = o.y;
     st.mageTrial = o.mageTrial;
     st.archerTrial = o.archerTrial;
+    st.sightRank = old.growth.sightRank;
     st.facing = o.facing;
     st.hp = o.hp;
     st.maxHp = o.maxHp;
@@ -1170,7 +1172,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         if (!canCast(p, lock, this.cfg.sight, this.now) || lock.spawnSeq !== h.mage.spawn) return;
         p.facing = angleTo(p, lock.state);
         const grip = h.mage.shot = releaseArrow(p, lock, h.at);
-        h.pierce = firePierce(p,lock.state,this.cfg.sight,h.at,wingFactor(p,this.now));
+        h.pierce = firePierce(p,lock.state,this.cfg.sight,h.at,archerRangeFactor(p,this.now));
         this.broadcast(S2C.mageBolt, {
           actionId:h.actionId, actorId:rt.sessionId, targetId:lock.id, projectile:"arrow",
           x:grip.x, y:grip.y, launchedAt:h.at, pierce:h.pierce.ray,
@@ -1835,6 +1837,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     });
     // หัวใจเหล็ก (สกิล) และ VIT (G4.20 เมื่อสวิตช์เปิด) เปลี่ยน HP สูงสุด: HP ปัจจุบันเพิ่มเท่าที่สูงสุดเพิ่ม
     const p = rt.state;
+    p.sightRank = rt.growth.sightRank;
     const max = maxWarriorHp(p.level, rt.growth);
     if (p.hp > 0) p.hp = Math.min(max, p.hp + Math.max(0, max - p.maxHp));
     p.maxHp = max;
