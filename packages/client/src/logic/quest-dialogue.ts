@@ -1,13 +1,12 @@
 // G10.39 / G10.43 on the central board. Presentation only.
-import { TUTORIAL_GOALS as goals, TUTORIAL_COMPLETION_REWARD as reward } from "@upclass/shared/data/tutorial.ts";
+import { TUTORIAL_COMPLETION_REWARD as reward } from "@upclass/shared/data/tutorial.ts";
 import { TUTORIAL_TEXT } from "./tutorial.ts";
 import type { TutorialEvent } from "../net/tutorial-protocol.ts";
 
 export function clerkDialogue(step: TutorialEvent["step"] | undefined): readonly string[] | undefined {
   if (!step || step === "done") return undefined;
   if (step === "join-guild") return [
-    `สวัสดีค่ะ ฉันมีนา เควสแรกของคุณคือฝึกออกล่าที่ทุ่งใบอ่อน ลองกำจัดสไลม์ใบไม้ ${goals.defeat} ตัวนะคะ`,
-    `เก็บเยลลี่สไลม์ไปขายให้โทบี้ ${goals.sell} ชิ้น แล้วกลับมาส่งเควสกับฉันเพื่อรับรางวัลค่ะ`,
+    "สวัสดีค่ะ ฉันมีนา มีเควสฝึกออกล่าที่ทุ่งใบอ่อนให้ลองค่ะ สนใจดูรายละเอียดไหมคะ?",
   ];
   if (step === "report-guild") return [
     "กลับมาแล้ว! เป็นยังไงบ้างคะ สไลม์ที่ทุ่งใบอ่อนรับมือยากไหม?",

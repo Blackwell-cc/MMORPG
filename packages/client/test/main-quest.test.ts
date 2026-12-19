@@ -1,10 +1,12 @@
+import type {TalkAction} from "../src/logic/quest-offer.ts";
+import {MAIN_QUEST_DATA} from "@upclass/shared/data/main-quests.ts";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {MainQuestControl,type MainQuestHost} from "../src/scenes/main-quest-control.ts";
 import type {MainQuestAction,MainQuestView} from "@upclass/shared/data/main-quests.ts";
 function fixture(){
  let position={x:50,y:50},map="town-01",connected=true;
- const sent:MainQuestAction[]=[],walks:unknown[]=[],talks:Array<{lines:string[];action?:{label:string;onPress:()=>void}}>=[];
+ const sent:MainQuestAction[]=[],walks:unknown[]=[],talks:Array<{lines:string[];action?:TalkAction}>=[];
  const notices:string[]=[];
  const host:MainQuestHost={connected:()=>connected,position:()=>position,mapId:()=>map,
  navigate:p=>walks.push(p),send:a=>{sent.push(a);return connected},requestId:()=>String(sent.length+1),
@@ -21,7 +23,11 @@ const view=(episode:number,status:MainQuestView["status"]="available"):MainQuest
 for(let ep=2;ep<=6;ep++)test("ตอน "+ep+" snapshots do not advance; accept and submit need explicit confirmation",()=>{
  const f=fixture(),c=f.control;c.receive(view(ep));
  assert.equal(f.sent.length,0);assert.equal(f.talks.length,0);c.press();
- assert.equal(f.sent.length,0);assert.equal(f.talks[0]!.action!.label,"รับภารกิจ");
+ assert.equal(f.sent.length,0);assert.equal(f.talks[0]!.action!.label,"เควส");
+ const offer=f.talks[0]!.action!.offer!,q=MAIN_QUEST_DATA[ep-2]!;
+ assert.equal(offer.title,q.title);assert.equal(offer.goals.length,q.objectives.length);
+ assert.equal(offer.goals[0]!.count,q.objectives[0].target.quantity+" ตัว");
+ assert.deepEqual(offer.reward,{baseExp:q.reward.experience,jobExp:q.reward.jobExperience,coins:q.reward.coins,items:q.reward.items});
  f.talks[0]!.action!.onPress();f.talks[0]!.action!.onPress();assert.equal(f.sent.length,1);
  assert.equal(f.sent[0]!.action,"accept");
  c.receive(view(ep,"active"));assert.equal(f.talks.length,1);assert.equal(c.line?.progress,0);
@@ -65,4 +71,16 @@ test("reconnect retains request identity; authoritative state clears stale pendi
  c.result({requestId:f.sent.at(-1)!.requestId,ok:false,reason:"too-far"});
  assert.match(f.notices[0]!,/ใกล้/);assert.equal(c.read().pending,undefined);
  f.disconnect();c.press();assert.equal(f.sent.length,3);
+});
+
+test("ไม่มีข้อมูลเควสหรือสถานะเปลี่ยนระหว่างดูรายละเอียด ต้องไม่ส่งคำขอรับ",()=>{
+ const f=fixture(),c=f.control;
+ c.receive({...view(2),questId:"unavailable"});
+ c.press();
+ assert.equal(f.talks.length,0);
+ assert.equal(f.notices.length,1);
+ c.receive(view(2));c.press();
+ c.receive(view(2,"active"));
+ f.talks[0]!.action!.onPress();
+ assert.equal(f.sent.length,0);
 });
