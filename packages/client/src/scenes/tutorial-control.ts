@@ -2,6 +2,7 @@
 // และส่งคำขอยืนยันกับเจ้าหน้าที่กิลด์ (สมัครสมาชิก / ส่งเควส) · ไม่ให้ของ ไม่เปลี่ยนขั้นเอง
 // ส่งซ้ำหลังต่อใหม่ด้วย requestId เดิม เซิร์ฟเวอร์ตอบผลเดิม ไม่ให้ของซ้ำ
 // G10-c6 (coord/quest-flow-v110.md): ใช้ส่วนเดิมของเกม (ตัวติดตาม ประกาศ กล่องสนทนา) ไม่มีหน้าจอ V109
+import { clerkDialogue } from "../logic/quest-dialogue.ts";
 import {
   CONFIRM_LABEL,
   isTutorialEvent,
@@ -133,6 +134,10 @@ export class TutorialControl {
   }
 
   /** ปุ่มยืนยันในบทสนทนากับเจ้าหน้าที่กิลด์ (ขั้นสมัครสมาชิก / ส่งเควส เท่านั้น) · ปิดบทสนทนาเฉย ๆ ไม่ได้อะไร */
+  dialogue(npcId: string) {
+    return npcId === "guild-clerk" ? clerkDialogue(this.flow.event?.step) : undefined;
+  }
+
   talkAction(npcId: string): { label: string; onPress: () => void } | undefined {
     if (npcId !== "guild-clerk" || !this.deps.link.sendTutorialConfirm) return undefined;
     const step = this.flow.confirmStep();

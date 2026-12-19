@@ -480,7 +480,8 @@ export class FieldScene extends Phaser.Scene {
     this.hud = r.hud;
     const host = this.game.canvas.parentElement ?? document.body;
     this.worldMap = new WorldMap(host);
-    this.talk = new TalkDialog(host);
+    this.talk = new TalkDialog(host, () =>
+      this.link.state?.players.get(this.link.sessionId)?.mageTrial ? this.world.magePortrait?.()?.url : undefined);
     this.board = new QuestBoard(host);
     this.transferScreen = new TransferScreen(host);
     this.naming = new NameControl(host, {
@@ -1436,7 +1437,7 @@ export class FieldScene extends Phaser.Scene {
       return;
     }
     this.board?.close();
-    this.talk?.open(e.targetId, NPC_BY_ID.get(e.targetId)?.name ?? e.targetId, e.lines ?? [], this.tutorial?.talkAction(e.targetId));
+    this.talk?.open(e.targetId, NPC_BY_ID.get(e.targetId)?.name ?? e.targetId, this.tutorial?.dialogue(e.targetId) ?? e.lines ?? [], this.tutorial?.talkAction(e.targetId));
   }
 
   /** ความคืบหน้าภารกิจจากเซิร์ฟเวอร์ (ส่งตอนเข้าห้องและเมื่อเปลี่ยน) ตัวติดตามและกระดานแสดงตามนี้อย่างเดียว */
