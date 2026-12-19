@@ -29,5 +29,15 @@
   "defaultBranch": "main",
   "teamOverview": "coord/README.md",
   "localMultiplayerVerified": true,
-  "verificationReport": "coord/codex-main-check-2026-12-13.md"
+  "verificationReport": "coord/codex-main-check-2026-12-13.md",
+  "friendBeta": {
+    "task": "G17.28",
+    "version": "1ac7f992",
+    "verifiedOn": "2026-12-20",
+    "deployed": true,
+    "onlineVerified": true,
+    "scope": "Invite-only temporary HTTPS. Public client files, class picker and invitation gate verified. Playthrough tested on an isolated QA save.",
+    "externalFriendPlaytestVerified": false,
+    "report": "coord/friend-full-952.md"
+  }
 }
