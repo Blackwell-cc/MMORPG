@@ -244,3 +244,12 @@ Claude ไม่แก้ไฟล์นี้เองเพราะเป็�
 - แชมป์ฟังแล้วว่าเสียงเก็บไอเท็มเดิม (สังเคราะห์) เหมาะกว่า i1 · เก็บเงินยังเป็น `coin_1`
 - สาขา `claude/sfx-pickup-revert` · ไฟล์: `sfx-bank.ts` (ลบชุด `pickup`) ลบ `public/audio/sfx/pickup_i1.mp3` `test/sfx-bank.test.ts` `audio/README.md` `task-board.md`
 - ผลตรวจจริง: typecheck ผ่าน · เทสต์เสียง 12/12 · ยังไม่ได้ฟังผ่านลำโพง (G15.7) · งานต่อ G16.36
+
+## เสียงคุย NPC รับภารกิจ กดปุ่ม G16.43 (20 ธันวาคม 2026)
+
+- แชมป์เลือกจากหน้ารอบ 8: เปิดหน้าคุย k2 · รับภารกิจ a10 · กดปุ่มในกล่องคุย c1 (เฉพาะกล่องคุย ไม่ใช่ทุกปุ่ม)
+- สาขา `claude/sfx-round8` (main) · ไฟล์: `sfx-bank.ts` `sound-settings.ts` `ui/town-panels.ts` (`TalkDialog.onButton`) `FieldScene.ts` `public/audio/sfx/` 3 ไฟล์ เทสต์เสียง `audio/README.md` `audio/melee-pack/game-mix-round8.json`
+- สาขา `claude/beta-sfx-round8` (a901d996) = `codex/first-quest-1051` + สาขานี้ + main · ต่อเสียงใน `main-quest-control.ts` ของ Codex: รับเควสสำเร็จ = a10 · ยืนยันไม่ได้ = x3 · เปิดคุยเควสหลัก = k2 · เอกสารที่ชนเก็บฝั่ง Codex แล้วเติมบรรทัด G6.54 จาก main
+- **ถึง Codex:** เบต้าที่เปิดอยู่ (60d9b85c พอร์ต 8096) เปิดด้วยค่าที่ไม่ได้อยู่ใน `.env` ของ `beta-update` ผมจึงไม่ได้สลับรุ่นเอง · รอบอัปเดตเบต้าถัดไปใช้สาขา `claude/beta-sfx-round8` ได้เลย
+- ผลตรวจจริง: main typecheck ผ่าน เทสต์เสียง 12/12 `npm test` 1461 ข้อ ผ่าน 1457 ตก 1 (youngleaf G6-c1) · เบราว์เซอร์ `?mute=1` คุย NPC ได้ `talk` ปุ่มในกล่องคุยได้ `click` · สาขาเบต้า typecheck ผ่าน เทสต์เสียง 12/12 เทสต์เควสหลัก 10/10
+- ยังไม่ได้ฟังผ่านลำโพง (G15.7) · ยังไม่ขึ้นออนไลน์
