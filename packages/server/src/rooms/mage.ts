@@ -1,4 +1,4 @@
-import { ARCHER_RANGE, ARCHER_SPEED, ARCHER_SCALE, SHAFT } from "@upclass/shared/data/archer.ts";
+import { archerRange, ARCHER_RANGE, ARCHER_SPEED, ARCHER_SCALE, SHAFT } from "@upclass/shared/data/archer.ts";
 import { createHash } from "node:crypto";
 import { AIM_HEIGHT, MAGE_RANGE, MAGE_SPEED, MAGE_TIP } from "@upclass/shared/data/mage.ts";
 import { distance, type Point } from "@upclass/shared/rules/geometry.ts";
@@ -34,7 +34,7 @@ export function canCast(p: PlayerState, m: MonsterBrain | undefined, sight: Coll
   return !!m && m.alive && !m.shielded && !p.disconnected && p.hp > 0 &&
     // (G7.64) ถืออาวุธของอาชีพตัวเองได้ (คทา ตำรา ธนู) · ของอาชีพอื่นในมือ = ร่าย/ยิงไม่ได้
     p.dashUntil <= now && handsAllowCast(p, p.gear) &&
-    distance(p, m.state) <= (p.archerTrial ? ARCHER_RANGE : MAGE_RANGE) && lineOfSight(sight, p, m.state);
+    distance(p, m.state) <= (p.archerTrial ? archerRange(p, now) : MAGE_RANGE) && lineOfSight(sight, p, m.state);
 }
 
 export function releaseBolt(p: Point, m: MonsterBrain, at: number): NonNullable<MageFlight["shot"]> {

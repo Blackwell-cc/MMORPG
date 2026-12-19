@@ -3,7 +3,7 @@ import { equipmentOf, handsAllowCast } from "@upclass/shared/data/equipment.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { skillReach } from "@upclass/shared/rules/combat.ts";
 import { canPayMp } from "@upclass/shared/rules/mana.ts";
-import { rangedTrial } from "@upclass/shared/data/archer.ts";
+import { archerRange, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { distance, huntSupplies, autoChoice, autoLoad, autoSaved, canHunt, huntOrder, huntingSkills,
   type AutoChoice, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
@@ -155,7 +155,7 @@ export class AutoControl {
       return move && h.available(id) && mp !== undefined && canPayMp(mp,id) ? [{id,reach:skillReach(move)}] : [];
     });
     for (const [key,until] of this.avoid) if (until <= now) this.avoid.delete(key);
-    const order = huntOrder({me,anchor,config:c,mage:!!me.mageTrial,archer:!!me.archerTrial,mobs,drops,ready,focus:r.focus,
+    const order = huntOrder({me,anchor,config:c,mage:!!me.mageTrial,archer:!!me.archerTrial,archerReach:archerRange(me,serverNow),mobs,drops,ready,focus:r.focus,
       avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(this.sight,me,p)});
     if (order.kind === "attack") r.focus = order.target.id;
     else if (r.focus && !mobs.some(m=>m.id===r.focus)) delete r.focus;

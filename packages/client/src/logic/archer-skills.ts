@@ -1,8 +1,8 @@
 // G5.34 • The planner and the live board share the first skill and its rank curve.
-import { ARCHER_PIERCE, PIERCE, piercePercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
+import { BRAND, FIRE_BRAND, brandPercent, WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, TEMPEST, ARCHER_TEMPEST, STORM, tempestPercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
 
 export const ARCHER_PATHS = [
-  ["volley", "pierce", "stride", "wing"],
+  ["volley", "pierce", "wing", "tempest"],
   ["brand", "rain", "ember", "burst"],
   ["seed", "thorns", "dew", "roots"],
 ] as const;
@@ -47,17 +47,17 @@ export const ARCHER_SKILLS: Record<ArcherId, ArcherSkill> = {
     effect: `ยิง 3 ดอก ศรแรกแตกใส่อีก ${VOLLEY_ECHO.targets} ตัวในระยะ ${VOLLEY_ECHO.reach} ที่ยิงถึง ตัวละ ${VOLLEY_ECHO.fraction*100}% ของทั้งชุด`,
     value: r => `ดอกละ ${volleyPercent(r)}%  ·  รวม ${volleyPercent(r)*3}%` },
   pierce: { ...group, name: PIERCE.name, max: PIERCE.maxRank, cost: PIERCE.mpCost, cooldown: ARCHER_PIERCE.cooldownMs / 1000,
-    effect: "ยิงศรลมเป็นเส้นตรงทะลุศัตรูสูงสุด 4 ตัว โดนตัวละ 1 ครั้ง หยุดเมื่อชนกำแพง",
+    effect: `ยิงศรลมกว้าง ${PIERCE_PATH.halfWidth*2} หน่วย ทะลุสูงสุด ${PIERCE_PATH.targets} ตัว โดนตัวละ 1 ครั้ง หยุดเมื่อชนกำแพง`,
     value: r => `ดาเมจ ${piercePercent(r)}% ต่อเป้า` },
-  stride: { ...passive, name: "ก้าวเก็บแรง",
-    effect: "เดินสะสม 100 หน่วย เพิ่มดาเมจท่าโจมตีชุดถัดไปในสายนี้ เก็บได้ 1 ครั้ง ไม่นับระยะพุ่ง",
-    value: r => `ดาเมจชุดถัดไป +${r*5}%` },
-  wing: { ...buff, name: "ปีกหนุนศร",
-    effect: "เพิ่มระยะยิงและความเร็วเดิน 6 วินาที ใช้ร่วมกับเนตรเวหาได้",
-    value: r => `ระยะยิงและความเร็วเดิน +${5*r}%` },
-  brand: { ...main, name: "ศรตีตรา",
-    effect: "ยิงเป้าเดียวและฝากรอยไหม้ไว้ 3 วินาที ยิงซ้ำเพื่อต่อเวลา รอยไหม้ใช้คู่กับเชื้อใต้เถ้า",
-    value: r => `ดาเมจ ${90+2*r}% ต่อชุด` },
+  wing: { ...buff, name: WING.name, max: WING.maxRank, cost: WING.mpCost, cooldown: WING_TIME.cooldownMs/1000,
+    effect: `เพิ่มระยะยิงและความเร็วเดิน ${WING_TIME.durationMs/1000} วินาที กดระหว่างยิงได้โดยไม่เสียจังหวะ`,
+    value: r => `ระยะยิงและความเร็วเดิน +${wingPercent(r)}%` },
+  tempest: { ...group, name:TEMPEST.name, max:TEMPEST.maxRank, cost:TEMPEST.mpCost, cooldown:ARCHER_TEMPEST.cooldownMs/1000,
+    effect: `ยิงศรสร้างพายุ ณ จุดที่เล็ง รัศมี ${STORM.radius} หน่วย โจมตีสูงสุด ${STORM.targets} ตัว 3 ระลอกแล้วระเบิดปิดท้าย ออกจากวงจะหลบได้`,
+    value: r => `${tempestPercent(r,0)}% × 3 + ${tempestPercent(r,STORM.pulses)}%` },
+  brand: { ...main, name:BRAND.name, max:BRAND.maxRank, cost:BRAND.mpCost,
+    effect: `ศรไฟลามไปอีกสูงสุด ${FIRE_BRAND.targets-1} ตัวในรัศมี ${FIRE_BRAND.radius} หน่วย โดนไฟลาม ${FIRE_BRAND.splashPct}% ของดอกหลัก ติดรอยไหม้ 3 วิ ยิงซ้ำต่อเวลา`,
+    value: r => `เป้าหลัก ${brandPercent(r)}% · ไฟลาม ${+(brandPercent(r)*FIRE_BRAND.splashPct/100).toFixed(1)}%` },
   rain: { ...group, name: "ฝนศรสีชาด",
     effect: "ยิงศรตกเป็นวงตรงจุดที่เป้ายืนตอนปล่อย โจมตี 2 ระลอก สูงสุด 4 ตัว",
     value: r => `2 × ${30+2*r}%  ·  รวม ${60+4*r}% ต่อเป้า` },
@@ -106,7 +106,7 @@ export function requirements(id: ArcherId, plan: ArcherPlan): Requirement[] {
     label: `Lv. ${n}`, text: `${ARCHER_SKILLS[key].name} Lv.${n}`, met: plan[key] >= n, candidates: [key],
   });
   const some = (keys: readonly ArcherId[], n: number, kind: string): Requirement => ({
-    label: `${kind} Lv.${n}`, text: `${kind === "ติดตัว" ? "พาสซีฟประจำสาย" : kind}ใดก็ได้ Lv.${n}`, met: keys.some(key => plan[key] >= n), candidates: keys,
+    label: `${kind} Lv.${n}`, text: `${kind}ใดก็ได้ Lv.${n}`, met: keys.some(key => plan[key] >= n), candidates: keys,
   });
   if (id === "sight") return [some(ARCHER_BASES, 2, "ท่าหลัก")];
   if (id === "mark") return [at("sight", 3), {
@@ -116,12 +116,12 @@ export function requirements(id: ArcherId, plan: ArcherPlan): Requirement[] {
   }];
   if (id === "quiver") return [
     some(areas, 3, "ท่าหมู่"),
-    some(supports, 2, "ติดตัว"),
+    some(supports, 2, "สกิลเสริม"),
   ];
-  for (const [first, area, passiveId, special] of ARCHER_PATHS) {
+  for (const [first, area, supportId, special] of ARCHER_PATHS) {
     if (id === area) return [at(first, 2)];
-    if (id === passiveId) return [at(first, 3)];
-    if (id === special) return [at(area, 1), at(passiveId, 1)];
+    if (id === supportId) return [at(first, id === WING.codexId ? WING.needs.rank : 3)];
+    if (id === special) return id === TEMPEST.codexId ? [at(area,TEMPEST.needs.rank), at(supportId,TEMPEST.alsoNeeds.rank)] : [at(area, 1), at(supportId, 1)];
   }
   return [];
 }
