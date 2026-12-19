@@ -14,7 +14,7 @@ test("สไลม์ไม่ดรอปเหรียญ: ตารางไ
   }
   // (G7.21 แชมป์ 15 ธ.ค. 2026 แก้ตั้งใจ) สไลม์ใช้ตาราง 7 แถวของ Codex (meadow-01.md) แทนเยลลี่แถวเดียว · แถวเยลลี่ยังเท่าเดิม
   assert.equal(SLIME_LEAF.drops, MEADOW_DROPS["leaf-slime"]);
-  assert.deepEqual(SLIME_LEAF.drops[0], { itemTypeId: ITEM.slimeJelly, chance: 0.8, min: 1, max: 2, pool: "material" }, "แถวเยลลี่ไม่เปลี่ยน");
+  assert.equal(SLIME_LEAF.drops[0]!.itemTypeId, ITEM.slimeJelly);
   const rng = createRng(13);
   let jelly = 0;
   let coins = 0;
@@ -28,8 +28,9 @@ test("สไลม์ไม่ดรอปเหรียญ: ตารางไ
     }
   }
   assert.equal(coins, 0);
-  // (G6.46) เยลลี่เป็นแถวที่ง่ายสุด ได้เมื่อแถวอื่นไม่ได้เลย: 0.8 × ผลคูณ (1 − โอกาสแถวอื่น) ≈ 51%
-  const expected = SLIME_LEAF.drops.slice(1).reduce((p, r) => p * (1 - r.chance), 0.8);
+  // (G6.46) เยลลี่เป็นแถวที่ง่ายสุด ได้เมื่อแถวอื่นไม่ได้เลย: โอกาสแถวแรก × ผลคูณ (1 − โอกาสแถวอื่น) ≈ 51%
+  const expected = SLIME_LEAF.drops.slice(1).reduce((p, r) => p * (1 - r.chance), SLIME_LEAF.drops[0]!.chance);
+  assert.ok(Math.abs(expected - SLIME_LEAF.drops[0]!.winnerChance!) < 1e-12);
   assert.ok(Math.abs(jelly / N - expected) < 0.02, `เยลลี่ตก ${((jelly / N) * 100).toFixed(1)}% (คาด ${(expected * 100).toFixed(1)}%)`);
   assert.equal(ITEM_TYPES[ITEM.coin]?.maxStack, 999_999, "ชนิดเหรียญยังอยู่ในตารางของ");
 });

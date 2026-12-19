@@ -98,6 +98,7 @@ export const EQUIPMENT: Readonly<Record<string, EquipmentDef>> = Object.fromEntr
     piece(ITEM.leatherCap, "head", 1),
     held(ITEM.leafStaff, "staff", 10),
     held(ITEM.acornBow, "bow", 10),
+    held(ITEM.puffcapBook, "spellbook", 10),
     ...TRAINING.map(item => "hand" in item
       ? held(item.id, item.hand, item.level)
       : piece(item.id, item.slot, item.level)),

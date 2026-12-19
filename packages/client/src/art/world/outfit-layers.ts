@@ -1,4 +1,5 @@
-import { OUTFIT_03, TRACKER } from "../../logic/warrior-look.ts";
+import { equipment } from "./meadow-hands.mjs";
+import { MEADOW_HANDS, OUTFIT_03, TRACKER } from "../../logic/warrior-look.ts";
 import { cutOutfit, oak } from "./outfit03.mjs";
 import type { WorldImages } from "./assets.ts";
 import type { Rig } from "./codex/warrior-v99g/warrior-rig-v99/skeleton.mjs";
@@ -10,7 +11,7 @@ type Ctx = CanvasRenderingContext2D;
 // size they are drawn at (the 388 x 524 portrait, 1 px per art unit); see coord/outfit03-size.md.
 const LAYER_DIR = `${import.meta.env?.BASE_URL ?? "/"}art/outfit03/`;
 const HAND_DIR = `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/`;
-const LAYER_FILES = { trackerSword: "tracker-sword.png", trackerShield: "tracker-shield.png", oakBand: "oakBand.png", travelBody: "travelBody.png", travelLegs: "travelLegs.png", travelAtlas: "travelAtlas.png" } as const;
+const LAYER_FILES = { bow: "acorn-bow.png", staff: "leaf-staff.png", book: "puffcap-book.png", trackerSword: "tracker-sword.png", trackerShield: "tracker-shield.png", oakBand: "oakBand.png", travelBody: "travelBody.png", travelLegs: "travelLegs.png", travelAtlas: "travelAtlas.png" } as const;
 type Layer = keyof typeof LAYER_FILES;
 const loaded: Partial<Record<Layer, HTMLImageElement>> = {};
 const loading = new Map<Layer, HTMLImageElement>();
@@ -28,7 +29,9 @@ function layer(name: Layer): HTMLImageElement | undefined {
   image.onload = () => { loading.delete(name); failedAt.delete(name); loaded[name] = image; };
   image.onerror = () => { loading.delete(name); failedAt.set(name, performance.now()); };
   loading.set(name, image);
-  image.src = (name === "trackerSword" || name === "trackerShield" ? HAND_DIR : LAYER_DIR) + LAYER_FILES[name];
+  const held = name === "bow" || name === "staff" || name === "book";
+  image.src = held ? (import.meta.env?.BASE_URL ?? "/") + "art/meadow-hands/held/" + LAYER_FILES[name]
+    : (name === "trackerSword" || name === "trackerShield" ? HAND_DIR : LAYER_DIR) + LAYER_FILES[name];
   return undefined;
 }
 const sheetsFor = () => {
@@ -43,7 +46,10 @@ export function outfitReady(bits: number): boolean {
   const cloth = !(bits & (OUTFIT_03.body | OUTFIT_03.legs)) || !!sheetsFor();
   const sword = !(bits & TRACKER.sword) || !!layer("trackerSword");
   const shield = !(bits & TRACKER.shield) || !!layer("trackerShield");
-  return head && cloth && sword && shield;
+  const bow = !(bits & MEADOW_HANDS.bow) || !!layer("bow");
+  const staff = !(bits & MEADOW_HANDS.staff) || !!layer("staff");
+  const book = !(bits & MEADOW_HANDS.book) || !!layer("book");
+  return head && cloth && sword && shield && bow && staff && book;
 }
 
 // G7.57 accepted face. Bake the foreshortened edge once, then follow the left wrist.
@@ -143,11 +149,15 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number) {
   // Draw each piece once its image is ready; until then that slot keeps the base look.
   const oakBand = head ? layer("oakBand") : undefined;
   const sheets = top || pants ? sheetsFor() : undefined;
-  if (!oakBand && !sheets && !shield && !sword) return;
+  const bow = bits & MEADOW_HANDS.bow ? layer("bow") : undefined;
+  const staff = bits & MEADOW_HANDS.staff ? layer("staff") : undefined;
+  const book = bits & MEADOW_HANDS.book ? layer("book") : undefined;
+  if (!oakBand && !sheets && !shield && !sword && !bow && !staff && !book) return;
   if (sheets) cutParts ??= cutOutfit(sheets);
   const parts = sheets ? cutParts : undefined;
   const { lower, pelvis, arm, chest } = parts ?? {};
   return {
+    ...equipment({bow, staff, book}),
     sword, gripAngle, shield,
     head: oakBand ? (c: Ctx) => oak(c, oakBand) : undefined,
     legs: pants && lower && pelvis ? (c: Ctx, r: Rig) => {

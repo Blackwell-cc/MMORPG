@@ -8,7 +8,7 @@ import { getMove, MOVES } from "@upclass/shared/data/moves.ts";
 import { SELL_PRICES, sellPriceAt } from "@upclass/shared/data/shop.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES, SLIME_LEAF, type MonsterTypeDef } from "@upclass/shared/data/slime.ts";
 import {
-  MEADOW_DROPS,
+  MEADOW_BASE_DROPS, MEADOW_DROPS,
   PROPOSED_GEAR_DROPS,
   YOUNGLEAF_BODY_RADIUS,
   YOUNGLEAF_MOVE_KEYS,
@@ -34,10 +34,10 @@ const codex = (key: string): CodexMonster =>
 const KEYS = ["leaf-slime", "puffcap", "sprout-bun", "pebble-crab", "acorn-beetle", "rookie-goblin"];
 const byKey = (key: string): MonsterTypeDef => Object.values(MONSTER_TYPES).find((t) => t.codexKey === key)!;
 
-test("ตารางดรอป 6 ชนิดตรงกับ JSON ของ Codex: ของ โอกาส จำนวน กลุ่ม และราคารับซื้อ · รหัส null ใช้ชื่อเทียบ", () => {
+test("ตารางต้นทางก่อนปรับเรท G7.68 ทั้ง 6 ชนิดตรงกับ JSON ของ Codex: ของ โอกาส จำนวน กลุ่ม และราคารับซื้อ · รหัส null ใช้ชื่อเทียบ", () => {
   for (const key of KEYS) {
     const rows = codex(key).design.drops;
-    const ours = MEADOW_DROPS[key]!;
+    const ours = MEADOW_BASE_DROPS[key]!;
     // (G7.75 ทีม H) ตารางจริงตรง JSON ของ Codex ทุกแถว · แถวของเดิมที่ G8.33 เสนอแยกไว้ (PROPOSED_GEAR_DROPS) ยังไม่เปิด
     assert.equal(ours.length, rows.length, key);
     for (const extra of PROPOSED_GEAR_DROPS[key] ?? []) {
@@ -45,7 +45,7 @@ test("ตารางดรอป 6 ชนิดตรงกับ JSON ขอ�
       assert.ok(extra.chance > 0 && extra.chance <= .005);
       assert.deepEqual([extra.min, extra.max], [1, 1]);
     }
-    assert.deepEqual(byKey(key).drops, ours, `${key} ใช้ตารางนี้`);
+    assert.deepEqual(byKey(key).drops, MEADOW_DROPS[key], `${key} ใช้ตารางนี้ (G7.68 paired จาก MEADOW_BASE_DROPS)`);
     rows.forEach((d, i) => {
       const o = ours[i]!;
       if (d.itemTypeId) assert.equal(o.itemTypeId, d.itemTypeId, `${key} แถว ${i}`);
@@ -59,7 +59,7 @@ test("ตารางดรอป 6 ชนิดตรงกับ JSON ขอ�
     assert.deepEqual(ours.filter((r) => r.pool === "mapRare").map((r) => [r.itemTypeId, r.chance]), [[ITEM.amberRing, 0.0005]]);
   }
   // แถวเยลลี่ของสไลม์เท่าเดิม
-  assert.deepEqual(SLIME_LEAF.drops[0], { itemTypeId: ITEM.slimeJelly, chance: 0.8, min: 1, max: 2, pool: "material" });
+  assert.deepEqual(MEADOW_BASE_DROPS["leaf-slime"]![0], { itemTypeId: ITEM.slimeJelly, chance: 0.8, min: 1, max: 2, pool: "material" });
 });
 
 test("รหัสของใหม่ 26 ชิ้น: ภาษาอังกฤษแบบทะเบียน Codex ไม่ซ้ำ มีชื่อ ราคา และอยู่ในตารางดรอป · ไอคอนอนุมัติ 20 ชิ้นตรงชื่อไฟล์", () => {

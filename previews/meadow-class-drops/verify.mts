@@ -8,7 +8,7 @@ import {ITEM_TYPES, ITEM} from '../../packages/shared/src/data/items.ts'
 import {createDurableServices} from '../../packages/server/src/persistence/index.ts'
 import {bagRulesOf} from '../../packages/server/src/shop/shop-service.ts'
 
-// Register the candidate records only in this isolated test process. No player saves.
+// Recheck the G7.62 examples against the live catalog without mutating it.
 const s=createDurableServices(':memory:',{sqlite:{checkpointWorker:false}})
 let seq=0
 const request=()=> 'g762-'+(++seq)
@@ -21,9 +21,8 @@ try {
     const role = row.icon==='bow'?'archer':'mage'
     assert.deepEqual(row.roles,[role])
     assert.equal(equipment.slot,row.icon==='staff'?'right-hand':'left-hand')
-    assert.ok(!ITEM_TYPES[id]&&!EQUIPMENT[id])
-    Object.assign(ITEM_TYPES,{[id]:item})
-    Object.assign(EQUIPMENT,{[id]:equipment})
+    assert.deepEqual(ITEM_TYPES[id],item)
+    assert.deepEqual(EQUIPMENT[id],equipment)
     const ring=table.find(r=>r.pool==='mapRare')!
     assert.equal(ring.chance,.0005)
     const draw=(hits:string[])=>{

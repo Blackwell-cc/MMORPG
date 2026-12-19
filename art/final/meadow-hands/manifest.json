@@ -1,0 +1,35 @@
+{
+  "status": "approved",
+  "files": [
+    {
+      "name": "acorn-bow.png",
+      "source": "previews/meadow-class-drops/icon-bow.png",
+      "sha256": "948b5c895f5f7f75397f89f9f8a5d14de0caf70819a30827067d517bed49bce6"
+    },
+    {
+      "name": "held/acorn-bow.png",
+      "source": "art/proposals/meadow-class-drops/bow.png",
+      "sha256": "82f24950c112d5dae6237d5cd994f49785d611876fe0ff25651e076a431d1201"
+    },
+    {
+      "name": "leaf-staff.png",
+      "source": "previews/meadow-class-drops/icon-staff.png",
+      "sha256": "08a0d265c5933902f51b414324f57e3ee80b087f5edb182cc446f7aa245c0b0a"
+    },
+    {
+      "name": "held/leaf-staff.png",
+      "source": "art/proposals/meadow-class-drops/staff.png",
+      "sha256": "f3c30818bb4415e6ca4796fa582fe76445f5816e59b6f49a51a057d8bd77e650"
+    },
+    {
+      "name": "puffcap-book.png",
+      "source": "previews/meadow-class-drops/icon-book.png",
+      "sha256": "d7a0c9028b50a68866c6cabc7921a53c2ca7f825a557d1f251a92990925a69df"
+    },
+    {
+      "name": "held/puffcap-book.png",
+      "source": "art/proposals/meadow-class-drops/book.png",
+      "sha256": "e9161c8ebc6d5717ed80b414a5200ff6510d368dc6a9e67e7b4a05f561700abc"
+    }
+  ]
+}
