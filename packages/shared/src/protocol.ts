@@ -460,6 +460,8 @@ export interface HitEvent {
   /** G5.57 • Only the lethal hit carries the origin. Splash contacts have their own hit keys. */
   burst?: {x:number; y:number};
   burstHit?: true;
+  /** One confirmed cast, actual gains after capping each resource independently. */
+  dew?: {casterId:string; hp:number; mp:number};
   /** Centre and actual contact, fixed in world space when the arrow lands. */
   thorns?: {x:number; y:number; tx:number; ty:number; combo:boolean; casterId:string};
   /** Centre of the initial pod and personal mark expiry. */

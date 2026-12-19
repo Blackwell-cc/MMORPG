@@ -81,7 +81,7 @@ import type { GrowthLoad } from "../persistence/types.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
 import { firePierce, pierceContacts, type PierceFlight } from "./pierce.ts";
 import { handsAllowCast } from "@upclass/shared/data/equipment.ts";
-import { THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, ARCHER_SEED, SEED_POD, seedPercent, BURST, burstDurationMs, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
+import { DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, ARCHER_SEED, SEED_POD, seedPercent, BURST, burstDurationMs, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
 import { playtestIdentity, canCast, releaseArrow, releaseBolt, advanceBolt, type MageFlight } from "./mage.ts";
 import { DashMotor } from "./dash.ts";
@@ -133,6 +133,7 @@ interface PlayerRuntime {
   lastAttack: number;
   burstNextAt?: number;
   brands: Map<string, {spawn:number; until:number}>;
+  dewShots: number;
   seeds: Map<string, {spawn:number; until:number}>;
   banners: Map<string, { pct: number; until: number }>;
   sessionId: string;
@@ -174,6 +175,7 @@ interface PlayerRuntime {
 /** (G5.13) แทงเปิดทาง 1 ครั้ง: ทางพุ่งตัดสินตอนเริ่มท่า (หยุดที่กำแพงแล้ว) ตัวเคลื่อนตามเวลา โดนตัวที่ทางพุ่งผ่าน */
 // Shared only by beats of one accepted cast. Collision retries never increment it.
 class CastProgress {
+  dewEvery = 0;
   emberTargets?: Set<string>;
   burst?: Point & {rank:number};
   contacts = 0;
@@ -506,7 +508,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       lastDamagedAt: 0,
       respawnAt: 0,
       regenCarry: 0,
-      swordHits: 0, sweeps: 0, counters: 0, guardEndedAt: -Infinity, rallyUntil: 0, counterUntil: 0, lastBreath: this.now, lastAttack: this.now, banners: new Map(), brands: new Map(), seeds: new Map(),
+      swordHits: 0, sweeps: 0, counters: 0, guardEndedAt: -Infinity, rallyUntil: 0, counterUntil: 0, lastBreath: this.now, lastAttack: this.now, banners: new Map(), brands: new Map(), seeds: new Map(), dewShots: 0,
       reconnection: null,
       saves: Promise.resolve(),
       dash: new DashMotor(this.cfg.dash),
@@ -954,6 +956,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       event.angle = p.facing;
       event.resolvesAt = startAt + move.beats[0]!.atMs;
       const cast = new CastProgress(0);
+      if (seed || thorns) cast.dewEvery = dewInterval(this.skillRank(rt,DEW.id));
       move.beats.forEach((beat, hitIndex) => this.pendingHits.push({
         at: startAt + beat.atMs, sessionId: rt.sessionId, actionId, hitIndex, targetId: m.id,
         move, beat, angle: p.facing, cast, mage: { spawn: m.spawnSeq },
@@ -1335,6 +1338,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       (h.cast.emberTargets ??= new Set()).add(m.id);
       hit.emberPct = emberPct;
     }
+    if (hit.damage > 0 && h.cast.dewEvery && !h.burstRank) this.applyDew(rt,h.cast,hit);
     if (h.thornOrigin && hit.damage>0) {
       if (h.hitIndex===0 && h.thornOrigin.combo) rt.seeds.delete(m.id);
       hit.thorns={...h.thornOrigin,tx:s.x,ty:s.y,casterId:rt.sessionId};
@@ -1582,6 +1586,19 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       rt.state.hp = Math.min(rt.state.maxHp, rt.state.hp + Math.ceil(rt.state.maxHp * B.hunt.hpPct / 100));
     }
     this.restoreMp(rt, huntRefund(ranks) + (triple ? B.hunt.mp : 0));
+  }
+
+  private applyDew(rt:PlayerRuntime, cast:CastProgress, hit:HitEvent) {
+    const every=cast.dewEvery;
+    cast.dewEvery=0; // The same cast is shared by every splash contact.
+    const p=rt.state;
+    if (!p.archerTrial || p.hp<=0 || p.disconnected) return;
+    if (++rt.dewShots < every) return;
+    rt.dewShots=0;
+    const hp=p.hp, mp=rt.growth.mp;
+    p.hp=Math.min(p.maxHp,hp+Math.ceil(p.maxHp*DEW_RESTORE.hpPct/100));
+    this.restoreMp(rt,DEW_RESTORE.mp);
+    hit.dew={casterId:rt.sessionId,hp:p.hp-hp,mp:rt.growth.mp-mp};
   }
 
   private restoreMp(rt: PlayerRuntime, amount: number) {
@@ -1841,6 +1858,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // วง 1 ตายไม่มีโทษ (ฮันเตอร์ฝึกหัด เลเวล 1–10) ล้มลง แล้วฟื้นที่จุดเกิดหลัง PLAYER.respawnMs
     rt.brands.clear();
     rt.seeds.clear();
+    rt.dewShots=0;
     // Clear both Archer buff timers on death so they can be renewed after respawn.
     rt.state.wingReadyAt = rt.state.wingUntil = rt.state.wingRank = 0;
     rt.state.burstReadyAt = rt.state.burstUntil = rt.state.burstRank = 0;

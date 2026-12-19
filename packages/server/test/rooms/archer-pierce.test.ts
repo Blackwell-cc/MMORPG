@@ -2,7 +2,7 @@ import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, FIRST_MAP, type LearnSkillsResult, type MageBoltEvent } from "@upclass/shared";
-import { THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, burstDurationMs, BURST, FIRE_BURST, EMBER, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, rainPercent, ARCHER_BASIC, ARCHER_BRAND, BRAND, FIRE_BRAND, brandDamage, PIERCE, PIERCE_PATH, VOLLEY, WING, WING_TIME, TEMPEST, STORM, ARCHER_TEMPEST, tempestDamage, tempestPercent, pierceDamage, piercePercent, volleyDamage } from "@upclass/shared/data/archer.ts";
+import { DEW, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, burstDurationMs, BURST, FIRE_BURST, EMBER, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, rainPercent, ARCHER_BASIC, ARCHER_BRAND, BRAND, FIRE_BRAND, brandDamage, PIERCE, PIERCE_PATH, VOLLEY, WING, WING_TIME, TEMPEST, STORM, ARCHER_TEMPEST, tempestDamage, tempestPercent, pierceDamage, piercePercent, volleyDamage } from "@upclass/shared/data/archer.ts";
 import { emptyCollisionWorld, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { createServer } from "../../src/app.ts";
 import { referenceCombatStats } from "@upclass/shared/rules/derived-stats.ts";
@@ -59,7 +59,7 @@ test("Pierce requires volley 2. Atomic learning and replay keep the same points 
   const ok=await p.learn(ranks,id);
   assert.equal(ok.spent,2);
   assert.equal(ok.growth.skillPoints,start.skillPoints-2);
-  assert.deepEqual(ok.growth.skillRanks,{...ranks,[THORNS.id]:0,[SEED.id]:1,[BURST.id]:0,[EMBER.id]:0,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0,[WING.id]:0});
+  assert.deepEqual(ok.growth.skillRanks,{...ranks,[DEW.id]:0,[THORNS.id]:0,[SEED.id]:1,[BURST.id]:0,[EMBER.id]:0,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0,[WING.id]:0});
   const again=await p.learn(ranks,id);
   assert.equal(again.repeated,true);
   assert.equal(again.growth.skillPoints,ok.growth.skillPoints);
@@ -218,7 +218,7 @@ test("Wing is self-only, requires Volley 3 and never stacks or double-charges",a
   assert.equal(me.wingUntil,start+121_000);
   const fresh=new GrowthSeat(await services.save.loadGrowth(room["runtimes"].get(p.sessionId)!.playerId),me.level);
   fresh.archerTrial=true;
-  assert.deepEqual(fresh.snapshot(me.level).skillRanks,{...wingRanks,[THORNS.id]:0,[SEED.id]:1,[BURST.id]:0,[EMBER.id]:0,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0});
+  assert.deepEqual(fresh.snapshot(me.level).skillRanks,{...wingRanks,[DEW.id]:0,[THORNS.id]:0,[SEED.id]:1,[BURST.id]:0,[EMBER.id]:0,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0});
 });
 
 test("Wing takes a rank snapshot and extends acquisition + pierce flight, then expires",async()=>{
@@ -1039,4 +1039,95 @@ test("Cancel before release preserves the seed. A launched arrow still blooms af
   await until(()=>p.hits.length===2);
   assert.equal(p.hits[1]!.thorns?.combo,true);
   assert.equal(rt.seeds.size,0);
+});
+
+const grove = {[SEED.id]:3,[THORNS.id]:1,[DEW.id]:3};
+
+test("Dew requires Seed 3, saves its rank and rejects manual casts",async()=>{
+  const {room,p}=await field([at(1340)]);
+  const rt=room["runtimes"].get(p.sessionId)!;
+  assert.equal((await p.learn({[SEED.id]:2,[DEW.id]:1})).reason,"needs-prerequisite");
+  assert.equal((await p.learn({...grove,[DEW.id]:4})).reason,"over-cap");
+  const result=await p.learn(grove);
+  assert.equal(result.spent,6);
+  const seat=new GrowthSeat(await services.save.loadGrowth(rt.playerId),rt.state.level);
+  seat.archerTrial=true;
+  assert.equal(seat.snapshot(rt.state.level).skillRanks[DEW.id],3);
+  const before=rt.growth.mp;
+  await sendAndWait(room,p,C2S.attack,{kind:"skill",skillId:DEW.id,requestId:newRequestId(),targetId:"slime-1",aimX:0,aimY:0});
+  await until(()=>p.rejected.length===1);
+  assert.equal(p.rejected[0]!.reason,"unknown-skill");
+  assert.equal(rt.growth.mp,before);
+  assert.equal(rt.dewShots,0);
+});
+
+for(const [rank,count] of [[1,9],[2,7],[3,5]] as const){
+  test(`Dew rank ${rank} heals once in ${count} plant casts across many targets, counting a lethal final shot`,async()=>{
+    const {room,p}=await field([1340,1370,1400,1410].map(at));
+    const rt=room["runtimes"].get(p.sessionId)!;
+    const ally=await join(room);
+    assert.ok((await p.learn({...grove,[DEW.id]:rank})).ok);
+    for(const id of ["slime-1","slime-2","slime-3","slime-4"]) {
+      const mob=room.monster(id)!;
+      mob.state.hp=1000;
+      mob.stun(room["now"]+10000); // Isolate the heal from simultaneous retaliation.
+    }
+    for(let i=1;i<count;i++){
+      if(i%2) await plant(room,p);
+      else await bloom(room,p);
+      room.advance(650);
+      assert.equal(rt.dewShots,i);
+    }
+    assert.equal(dewInterval(rank),count);
+    assert.ok(!p.hits.some(h=>h.dew));
+    rt.state.maxHp=150;
+    rt.state.hp=123;
+    rt.lastDamagedAt=room["now"];
+    rt.growth.mp=60;
+    room.monster("slime-1")!.state.hp=1;
+    const id=newRequestId();
+    await plant(room,p,id); await plant(room,p,id);
+    room.advance(650);
+    await until(()=>p.hits.some(h=>h.dew)&&ally.hits.some(h=>h.dew));
+    assert.equal(rt.dewShots,0);
+    const procs=p.hits.filter(h=>h.dew);
+    assert.equal(procs.length,1);
+    assert.equal(procs[0]!.killed,true);
+    assert.deepEqual(procs[0]!.dew,{casterId:p.sessionId,hp:2,mp:1});
+    assert.deepEqual(ally.hits.filter(h=>h.dew),procs);
+    assert.equal(rt.state.hp,125);
+    assert.equal(room["runtimes"].get(ally.sessionId)!.dewShots,0);
+  });
+}
+
+test("Dew skips unrelated and cancelled casts, reports actual capped gains and resets on death",async()=>{
+  const {room,p}=await field([at(1340)]);
+  const rt=room["runtimes"].get(p.sessionId)!;
+  await plant(room,p); room.advance(650);
+  assert.equal(rt.dewShots,0);
+  assert.ok((await p.learn(grove)).ok);
+  await sendAndWait(room,p,C2S.attack,{kind:"skill",skillId:BRAND.id,requestId:newRequestId(),targetId:"slime-1",aimX:0,aimY:0});
+  room.advance(650);
+  await sendAndWait(room,p,C2S.attack,{kind:"basic",requestId:newRequestId(),targetId:"slime-1",aimX:0,aimY:0});
+  room.advance(700);
+  assert.equal(rt.dewShots,0);
+  rt.dewShots=4;
+  await plant(room,p); room.advance(100);
+  await sendAndWait(room,p,C2S.mageCancel,{});
+  room.advance(550);
+  assert.equal(rt.dewShots,4);
+  rt.state.hp=rt.state.maxHp;
+  await bloom(room,p); room.advance(650);
+  await until(()=>p.hits.some(h=>h.dew));
+  assert.deepEqual(p.hits.find(h=>h.dew)!.dew,{casterId:p.sessionId,hp:0,mp:1});
+  assert.equal(rt.dewShots,0);
+  rt.dewShots=4; rt.state.maxHp=220; rt.state.hp=219; rt.lastDamagedAt=room["now"];
+  await plant(room,p); rt.growth.mp=rt.growth.maxMp;
+  room.advance(650);
+  await until(()=>p.hits.filter(h=>h.dew).length===2);
+  assert.deepEqual(p.hits.filter(h=>h.dew)[1]!.dew,{casterId:p.sessionId,hp:1,mp:0});
+  assert.equal(rt.state.hp,rt.state.maxHp);
+  assert.equal(rt.growth.mp,rt.growth.maxMp);
+  rt.dewShots=3; rt.state.hp=0; room["onPlayerKilled"](rt);
+  assert.equal(rt.dewShots,0);
 });

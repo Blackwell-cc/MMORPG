@@ -131,8 +131,16 @@ export const THORN_BLOOM = {radius:190, targets:4} as const;
 export const thornPercent = (rank:number,combo:boolean) =>
   (combo ? 95 : 60) + 3 * Math.max(1,Math.min(rank,THORNS.maxRank));
 
+// G5.65 • Count confirmed plant casts, not individual monsters.
+export const DEW = {
+  id:"archer.dew", codexId:"dew", name:"น้ำค้างเลี้ยงชีพ", kind:"passive",
+  startRank:0, maxRank:3, needs:{skillId:SEED.id,rank:3}, mpCost:0, inGame:true,
+} as const satisfies SkillDef;
+export const DEW_RESTORE = {hpPct:1,mp:1} as const;
+export const dewInterval = (rank:number) => rank>0 ? 11-2*Math.min(rank,DEW.maxRank) : 0;
+
 export const ARCHER_SKILL_BOOK: ReadonlyMap<string, SkillDef> = new Map<string, SkillDef>([
-  [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE], [WING.id, WING], [TEMPEST.id, TEMPEST], [BRAND.id, BRAND], [RAIN.id, RAIN], [EMBER.id, EMBER], [BURST.id, BURST], [SEED.id, SEED], [THORNS.id, THORNS],
+  [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE], [WING.id, WING], [TEMPEST.id, TEMPEST], [BRAND.id, BRAND], [RAIN.id, RAIN], [EMBER.id, EMBER], [BURST.id, BURST], [SEED.id, SEED], [THORNS.id, THORNS], [DEW.id, DEW],
 ]);
 export const ARCHER_VOLLEY = {
   ...ARCHER_BASIC, moveId: VOLLEY.id, name: VOLLEY.name, durationMs: 600, cooldownMs: 0,

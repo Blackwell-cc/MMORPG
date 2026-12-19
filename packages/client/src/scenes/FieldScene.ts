@@ -208,6 +208,7 @@ const ACTION_ACTORS_MAX = 256;
 export interface HitLogEntry {
   burst?: {x:number; y:number};
   burstHit?:true;
+  dew?:HitEvent["dew"];
   thornCombo?:boolean;
   seedUntil?:number;
   emberPct?: number;
@@ -1907,6 +1908,7 @@ export class FieldScene extends Phaser.Scene {
       this.duplicateHitsIgnored++;
       return;
     }
+    if (e.dew && !document.hidden) this.world.dewRestore?.(e.dew);
     if (e.burst && !document.hidden) this.world.fireBurst?.(e.burst);
     if (!e.burstHit) this.world.rangedImpact?.(e.actionId, e.hitIndex, e.targetId, e.brand ? { ...e.brand, finisher:!!e.burst, remaining:Math.max(0,e.brand.until-this.serverNow) } : undefined,
       e.seed ? {...e.seed, remaining:Math.max(0,e.seed.until-this.serverNow), own:e.seed.casterId===this.link.sessionId} : undefined, e.thorns);
@@ -1928,6 +1930,7 @@ export class FieldScene extends Phaser.Scene {
       hpAfter: e.hpAfter,
       killed: e.killed,
       shown: at !== undefined,
+      ...(e.dew ? {dew:e.dew} : {}),
       ...(e.thorns ? {thornCombo:e.thorns.combo} : {}),
       ...(e.seed ? {seedUntil:e.seed.until} : {}),
       ...(e.burst ? {burst:e.burst} : {}),

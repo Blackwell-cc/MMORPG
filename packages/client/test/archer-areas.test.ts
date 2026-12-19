@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { FIRE_RAIN, STORM } from "@upclass/shared/data/archer.ts";
 import { BurstArt, fireOrbit } from "../src/art/world/archer-burst.ts";
+import { DewArt } from "../src/art/world/archer-dew.ts";
 import { EmberArt } from "../src/art/world/archer-fire.ts";
 import { SeedArt } from "../src/art/world/archer-seed.ts";
 import { ThornArt, thornDraw, thornFlight } from "../src/art/world/archer-thorns.ts";
@@ -213,5 +214,49 @@ for (const calm of [false,true]) {
     assert.equal(stems+flowers,0);
     draw(3);
     assert.equal(art.active,false);
+  });
+}
+
+for(const calm of [false,true]){
+  test(`Dew follows the caster, separates actual gains from caps and clears on exit (calm=${calm})`,()=>{
+    const labels:string[]=[], anchors:number[][]=[];
+    let depth=0;
+    const ctx=new Proxy({
+      globalAlpha:1,
+      save(){ depth++; },
+      restore(){ depth--; },
+      translate(x:number,y:number){ if(depth===1) anchors.push([x,y]); },
+      fillText(s:string){ labels.push(s); },
+      measureText(s:string){ return {width:s.length*8}; },
+      createRadialGradient(){ return {addColorStop(){}}; },
+      createLinearGradient(){ return {addColorStop(){}}; },
+    },{get:(obj,key)=>Reflect.get(obj,key) ?? (()=>{})}) as unknown as CanvasRenderingContext2D;
+    const fx=new DewArt();
+    const actor={id:"me",x:200,y:100,life:{kind:"alive"}};
+    const actors=new Map([[actor.id,actor]]);
+    fx.restore({casterId:"me",hp:2,mp:1},1);
+    fx.draw(ctx,1.3,calm,actors,true);
+    actor.x+=44;
+    fx.draw(ctx,1.4,calm,actors,false);
+    assert.deepEqual(anchors,[[200,100],[244,100]]);
+    fx.caption(ctx,1.4,calm,{...actor,id:"other"},"sans-serif",true,false);
+    assert.deepEqual(labels.splice(0),[]);
+    fx.caption(ctx,1.4,calm,actor,"sans-serif",true,true);
+    assert.deepEqual(labels.splice(0),["น้ำค้างเลี้ยงชีพ","HP +2","MP +1"]);
+    assert.ok(anchors.at(-1)![1]!>180);
+    fx.caption(ctx,1.5,calm,actor,"sans-serif",false,false);
+    assert.deepEqual(labels.splice(0),["น้ำค้างเลี้ยงชีพ"]);
+    fx.restore({casterId:"me",hp:0,mp:1},3);
+    fx.caption(ctx,3.5,calm,actor,"sans-serif",true,false);
+    assert.deepEqual(labels.splice(0),["น้ำค้างเลี้ยงชีพ","HP เต็ม","MP +1"]);
+    actor.life.kind="dead";
+    fx.draw(ctx,3.6,calm,actors,true);
+    actor.life.kind="alive";
+    fx.caption(ctx,3.7,calm,actor,"sans-serif",true,false);
+    fx.restore({casterId:"me",hp:2,mp:0},4);
+    fx.draw(ctx,5.6,calm,actors,true);
+    fx.caption(ctx,5.6,calm,actor,"sans-serif",true,false);
+    assert.deepEqual(labels,[]);
+    assert.equal(depth,0);
   });
 }

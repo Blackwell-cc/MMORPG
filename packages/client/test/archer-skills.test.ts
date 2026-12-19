@@ -171,3 +171,14 @@ test("Thorns matches the live prerequisite, cooldown and both damage curves",()=
   assert.match(skill.value(1),/63%.*98%/);
   assert.match(skill.value(10),/90%.*125%/);
 });
+
+test("Dew requires Seed 3, costs no MP and restores more often at each rank",()=>{
+  const passive=ARCHER_SKILL_BOOK.get("archer.dew")!;
+  assert.equal(passive.kind,"passive");
+  assert.equal(passive.mpCost,0);
+  assert.equal(passive.maxRank,3);
+  assert.deepEqual(passive.needs,{skillId:"archer.seed",rank:3});
+  assert.equal(available({...initialPlan(),seed:2},"dew"),false);
+  assert.equal(available({...initialPlan(),seed:3},"dew"),true);
+  assert.deepEqual([1,2,3].map(ARCHER_SKILLS.dew.value),["ฟื้นทุก 9 ชุดที่โดน","ฟื้นทุก 7 ชุดที่โดน","ฟื้นทุก 5 ชุดที่โดน"]);
+});

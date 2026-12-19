@@ -58,6 +58,7 @@ import { paintWalkMarker, durationS as WALK_FX_S } from "./codex/walk-marker-v96
 import { ICON_COIN, iconRect, worldImages, type WorldImages } from "./assets.ts";
 import { ArcherArt } from "./archer-art.ts";
 import { BurstArt } from "./archer-burst.ts";
+import { DewArt, type DewGain } from "./archer-dew.ts";
 import { EmberArt } from "./archer-fire.ts";
 import { MageArt } from "./mage-art.ts";
 import { makeAction, poseTime, WarriorView } from "./warrior.ts";
@@ -244,6 +245,7 @@ export class ArtWorld implements WorldRenderer {
   private readonly archer = new ArcherArt();
   private readonly burst = new BurstArt();
   private readonly ember = new EmberArt();
+  private readonly dew = new DewArt();
   private isRanged(id: string) { return this.mage.has(id) || this.archer.has(id); }
   private readonly players = new Map<string, WarriorView>();
   /** ภาพท่าพุ่ง V82 ต่อผู้เล่น (ฉากส่งทุกเฟรมผ่าน PlayerSprite.setDash) · ชั้นท่าพุ่งของลูกทีม ง รอบ 11 */
@@ -421,6 +423,8 @@ export class ArtWorld implements WorldRenderer {
     const face = archer ? this.archer.portrait() : img && this.mage.portrait(img);
     return face ? { ...face, job: archer ? "Archer" as const : "Mage" as const } : undefined;
   }
+  dewRestore(event:DewGain) { this.dew.restore(event,nowS()); }
+
   rangedCast(e: import("@upclass/shared").ActionEvent, elapsed: number): void {
     (this.archer.has(e.actorId) ? this.archer : this.mage).cast(e, nowS()-elapsed/1000);
   }
@@ -1091,6 +1095,7 @@ export class ArtWorld implements WorldRenderer {
     const rigCalm = REDUCED_MOTION ? REDUCED_MOTION.matches : CALM;
     this.archer.stormGround(ctx,now,rigCalm);
     this.burst.ground(ctx,now,rigCalm);
+    this.dew.draw(ctx,now,rigCalm,this.players,true);
     for (const p of this.players.values()) {
       if (this.archer.has(p.id) && p.wx>=view.x-150 && p.wx<=view.right+150 && p.wy>=view.y-85 && p.wy<=view.bottom+85)
         this.archer.ground(ctx,p,now,rigCalm);
@@ -1163,6 +1168,7 @@ export class ArtWorld implements WorldRenderer {
     this.archer.front(ctx, now, rigCalm, this.monsters);
     this.ember.draw(ctx, now, rigCalm);
     this.burst.draw(ctx,now,rigCalm);
+    this.dew.draw(ctx,now,rigCalm,this.players,false);
     // ?debug=collide: เส้นขอบชนทับภาพทุกอย่าง จะได้เทียบกับภาพได้ชัด
     if (this.props) {
       ctx.save();
@@ -1243,6 +1249,7 @@ export class ArtWorld implements WorldRenderer {
     }
     if (local && this.archer.has(local.id) && local.life.kind === "alive") {
       this.ember.caption(ctx, now, rigCalm, local, NAME_FONT, displaySettings.on("damageNumbers"));
+      this.dew.caption(ctx, now, rigCalm, local, NAME_FONT, displaySettings.on("damageNumbers"), lowered.size>0);
     }
     this.drawDodges(ctx, now);
     this.drawPickups(ctx, now);
