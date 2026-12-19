@@ -23,6 +23,7 @@ import { stormFront } from "./codex/warrior-v99g/warrior-play-v103/effects.mjs";
 import { UNIT } from "./units.ts";
 import { paintShell, paintSigil, type WardParams } from "./codex/warrior-v99g/warrior-play-v108/aegis.mjs";
 import { StrikeRun, strikeOf, type StrikePathView } from "./warrior-strikes.ts";
+import { paintShieldOrbit } from "./warrior-shield-orbit.ts";
 
 /** วาด Warrior ด้วยโครง V99g (ค่าเริ่ม) · ?warrior=old = ภาพเดิม */
 export const RIG_ON: boolean = typeof location === "undefined" || new URLSearchParams(location.search).get("warrior") !== "old";
@@ -178,6 +179,17 @@ export class RigState {
       if (!layers) return dress(ctx, parts, pose, bits);
       drawLayers(ctx, { ...parts, outfit03: layers }, "warrior", warriorKit(bits), pose, 0, 0, 1, 1);
     };
+    // Anchor to the interpolated feet. Keep the orbit outside the mirrored/rolling rig.
+    const orbit = (front: boolean) => {
+      const ward = alive && this.ward;
+      if (!ward) return;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(1 / UNIT, 1 / UNIT);
+      paintShieldOrbit(ctx, now - ward.start, ward.until - now, calm, front, now - this.block);
+      ctx.restore();
+    };
+    orbit(false);
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(RIG_SCALE * face * ((pose as { mirror?: number }).mirror ?? 1), RIG_SCALE);
@@ -200,6 +212,7 @@ export class RigState {
       paintEdge(ctx, t, fx, calm);
     } else paintBody();
     ctx.restore();
+    orbit(true);
     if (run?.def.id === "storm") {
       ctx.save();
       ctx.translate(x, y);
