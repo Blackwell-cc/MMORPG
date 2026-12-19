@@ -15,6 +15,7 @@
 //   --mode wildwood (แชมป์ G9.67) ซากนคร ↔ ป่าพฤกษาบรรพกาล รีโหลด เดินถึงกวาง ทางเสาเถาวัลย์ปิด และคลิกขวาบนแผนที่โลก w-01 w-02 · เปิด HOLLOWWOOD BELL_PINES PLUM_RIDGE SUN_RUINS WILDWOOD · เริ่ม sun-ruins-01
 //   --mode sun     (แชมป์ G9.65) เนินเหมย ↔ ซากนครสุริยศิลา รีโหลด ลานสุริยัน ทางตะวันตกปิด และคลิกขวาบนแผนที่โลก w-02 n-04 · เปิด HOLLOWWOOD BELL_PINES PLUM_RIDGE SUN_RUINS · เริ่ม plum-ridge-01
 //   --mode pollen  (แชมป์ G9.74) บันไดป่า ↔ ทุ่งกระดิ่งเกสร (w-05) รีโหลด เดินถึงดอกกระดิ่ง ทางเหนือ/ใต้ปิด และคลิกขวาบนแผนที่โลก · เปิด HOLLOWWOOD WEST_FIELDS POLLEN_BELLS · เริ่ม forest-stairs-01
+//   --mode wind    (แชมป์ G9.76) เนินรวงลม (w-03) กับสามประตู: ทุ่งกระดิ่งเกสร ซากนคร ป่าโพรงไม้ ไปและกลับ รีโหลด เดินถึงศิลากระดิ่งลม และคลิกขวาบนแผนที่โลก · เปิด 7 สวิตช์ · เริ่ม pollen-bells-01
 //   --mode plum    (แชมป์ G9.61) หุบสน ↔ เนินเหมยชายสน ↔ ป่าโพรงไม้ รีโหลด และคลิกขวาบนแผนที่โลก · เปิด HOLLOWWOOD BELL_PINES PLUM_RIDGE · เริ่ม bell-pines-01
 // วิธีรัน (สคริปต์พิมพ์คำสั่งที่ตรงโหมดให้ด้วย --print):
 //   (packages/client) <สวิตช์> node ../../node_modules/vite/bin/vite.js --port 5231 --strictPort
@@ -203,7 +204,7 @@ async function walk(page, x, y, timeoutMs = 40_000) {
 // ---------- โหมดและสวิตช์ (ฝั่งสคริปต์ต้องตรงกับเซิร์ฟเวอร์และ vite) ----------
 // (แชมป์ G9.59) BELL_PINES ต่อท้าย: โหมดเดิมนับ on ไม่ถึงตัวนี้จึงปิดเสมอ · โหมด pines ใช้ only (สวิตช์อิสระ ไม่ต่อลำดับ)
 // (แชมป์ G9.74) POLLEN_BELLS ต่อท้าย: โหมดที่นับ on ไม่ถึง จึงปิดเสมอ (โหมด west = บันไดป่าแบบเดิม ไม่มีทางทุ่งกระดิ่งเกสร)
-const KEYS = ["HOLLOWWOOD", "WEST_FIELDS", "CARAVAN_CAMP", "WINDMILL", "AMBER_BRIDGE", "CRYSTAL_CAVERN", "BELL_PINES", "PLUM_RIDGE", "SUN_RUINS", "WILDWOOD", "POLLEN_BELLS"];
+const KEYS = ["HOLLOWWOOD", "WEST_FIELDS", "CARAVAN_CAMP", "WINDMILL", "AMBER_BRIDGE", "CRYSTAL_CAVERN", "BELL_PINES", "PLUM_RIDGE", "SUN_RUINS", "WILDWOOD", "POLLEN_BELLS", "WIND_RISE"];
 const MODES = {
   layers: { on: 6, start: "crystal-cavern-01" },
   crystal: { on: 6, start: "crystal-cavern-01" },
@@ -224,6 +225,8 @@ const MODES = {
   wildwood: { only: ["HOLLOWWOOD", "BELL_PINES", "PLUM_RIDGE", "SUN_RUINS", "WILDWOOD"], start: "sun-ruins-01" },
   // (แชมป์ G9.74) ทุ่งกระดิ่งเกสร: เปิดขั้นต่ำ HOLLOWWOOD WEST_FIELDS POLLEN_BELLS · บันไดป่า ↔ ทุ่งกระดิ่งเกสร และเดินจากแผนที่โลก · เริ่ม forest-stairs-01
   pollen: { only: ["HOLLOWWOOD", "WEST_FIELDS", "POLLEN_BELLS"], start: "forest-stairs-01" },
+  // (แชมป์ G9.76) เนินรวงลม: ต้องเปิดครบ 7 สวิตช์ (ทางทุ่งกระดิ่งเกสร + ทางซากนคร) · ไม่เปิด WILDWOOD · เริ่ม pollen-bells-01
+  wind: { only: ["HOLLOWWOOD", "WEST_FIELDS", "POLLEN_BELLS", "BELL_PINES", "PLUM_RIDGE", "SUN_RUINS", "WIND_RISE"], start: "pollen-bells-01" },
 };
 const MODE = opt("mode", "");
 if (!MODES[MODE]) {
@@ -447,7 +450,7 @@ try {
       await transfer(road, caravan, "tower-east");
       await transfer(caravan, road, "camp-west");
       await locked(cliff, "cliff-locked");
-    } else if (MODE === "pines" || MODE === "pines-off" || MODE === "plum" || MODE === "sun" || MODE === "wildwood" || MODE === "pollen") {
+    } else if (MODE === "pines" || MODE === "pines-off" || MODE === "plum" || MODE === "sun" || MODE === "wildwood" || MODE === "pollen" || MODE === "wind") {
       // (แชมป์ G9.59) หุบสนระฆังเก่า · แผนที่โลก: M → ปุ่มแผนที่โลก → ช่อง .ua-zone[data-key] · คลิกด้วยเมาส์จริงผ่าน DevTools
       const P = L.BELL_PINES, R = L.PLUM_RIDGE, SU = L.SUN_RUINS, W = L.WILDWOOD;
       const reserve = M.links.find((g) => g.id === "reserve-gate");
@@ -523,7 +526,27 @@ try {
         return [z.label === `${want} · ยังไม่เปิด` && card.includes(want) && !secret.test(z.label + card) && !route && dist(p0, p1) < 5 && t1 === t0,
           `ป้าย "${z.label}" · การ์ด "${card.replace(/\s+/g, " ").slice(0, 80)}" · แถบ ${route} · ขยับ ${Math.round(dist(p0, p1))} · ตั๋ว ${t0}→${t1}`];
       });
-      if (MODE === "pollen") {
+      if (MODE === "wind") {
+        // (แชมป์ G9.76) เนินรวงลม 3 คู่ประตู: bells-path ↔ ทุ่งกระดิ่งเกสร wind-pennants · sun-banners ↔ ซากนคร wind-descent · forest-lamps ↔ ป่าโพรงไม้ wind-lamps
+        const WR = L.WIND_RISE, PB = L.POLLEN, SU = L.SUN_RUINS, HW = L.HOLLOWWOOD_01;
+        const pennants = PB.links.find((g) => g.id === "wind-pennants"), bells = WR.links.find((g) => g.id === "bells-path");
+        const descent = SU.links.find((g) => g.id === "wind-descent"), banners = WR.links.find((g) => g.id === "sun-banners");
+        const lamps = HW.links.find((g) => g.id === "wind-lamps"), forest = WR.links.find((g) => g.id === "forest-lamps");
+        await inspect(PB, PB.links.filter((g) => !g.to).length);
+        await transfer(pennants, bells, "wind-from-pollen");
+        await artReady(WR);
+        await inspect(WR, 0);
+        await reload(WR, bells.arrive, "reconnect");
+        await reach(WR.landmarks.find((l) => l.id === "chimes"), "chimes");
+        await transfer(banners, descent, "sun-from-wind");
+        await transfer(descent, banners, "wind-from-sun");
+        await transfer(forest, lamps, "hollowwood-from-wind");
+        await reach({ x: lamps.x + 150, y: lamps.y }, "west-lamps");
+        await transfer(lamps, forest, "wind-from-hollowwood");
+        await transfer(bells, pennants, "pollen-from-wind");
+        await atlasWalk("w-03", WR, bells.arrive, "atlas-to-wind");
+        await atlasWalk("w-05", PB, pennants.arrive, "atlas-to-pollen");
+      } else if (MODE === "pollen") {
         // (แชมป์ G9.74) บันไดป่า pollen-path ↔ ทุ่งกระดิ่งเกสร stair-return · ทางเหนือ wind-pennants และใต้ mill-lights ยังไม่มีปลายทาง
         const PB = L.POLLEN;
         const path = S.links.find((g) => g.id === "pollen-path");
@@ -613,7 +636,7 @@ try {
         await lockedZone("w-01", /พฤกษา/, "เขตรอบนอกตะวันตก");
         await locked(reserve, "reserve-closed");
         await step("ไม่โหลดภาพหุบสนและเนินเหมย (art/…bell-pines-01 meadow-pines plum-ridge-01 hollowwood-plum) ตอนสวิตช์ปิด · vite dev ส่งไฟล์ผังเป็นโมดูลอยู่แล้ว ชุด build ตรวจใน bundle-locked-maps", async () => {
-          const hits = await page.eval(`performance.getEntriesByType("resource").map((r) => r.name).filter((u) => u.includes("/art/") && /bell-pines|meadow-pines|plum-ridge|hollowwood-plum|sun-ruins|wildwood|pollen-bells|atlas\/pollen/.test(u))`);
+          const hits = await page.eval(`performance.getEntriesByType("resource").map((r) => r.name).filter((u) => u.includes("/art/") && /bell-pines|meadow-pines|plum-ridge|hollowwood-plum|sun-ruins|wildwood|pollen-bells|atlas\/pollen|wind-rise/.test(u))`);
           return [hits.length === 0, hits.slice(0, 3).join(" | ") || "ไม่มี"];
         });
       }
