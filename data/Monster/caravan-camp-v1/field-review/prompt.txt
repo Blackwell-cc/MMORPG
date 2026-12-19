@@ -1,0 +1,10 @@
+ImageGen · concept.png + revision-02.png at 8c0603b2
+
+Perform a strict asset cutout edit of the two supplied approved monster sheets. Build one 1536x1024 transparent PNG sprite sheet, exactly 3 columns and 2 rows on transparent alpha. Retain the existing drawings precisely with no redesign, exactly the original pose, saturated local colors, expression, dark ink outlines, anatomy and facing. Each isolated and centered within its own 512x512 cell with at least 25px transparent padding on ALL sides, especially between neighbors. Each subject fully visible. Remove cream backgrounds, all contact shadows, floor, text, frames and outlines around the cells. Clear alpha through the empty areas between fingers, roots, spokes etc. No floor anywhere. No extra monsters.
+TOP LEFT: sheet 1 top left, the original grey thief rat facing RIGHT with red scarf, curved tail and grain sack.
+TOP CENTER: sheet 2 LEFT, the original floating blue water spirit with white foam breaking wave crest, two bright golden eyes, tapered water tail and both detached water fists. Keep it facing right.
+TOP RIGHT: sheet 2 MIDDLE, the original red and golden snapping flower with a huge mouth, teeth, yellow pollen tongue, green sepals and root feet. Facing right.
+BOTTOM LEFT: sheet 1 bottom left, the black and copper cauldron monster with raised lid, both flame fists and coal feet. Facing right.
+BOTTOM CENTER: sheet 2 RIGHT, the wooden wind wagon wheel with one golden eye, metal bands and red ivory striped ribbons streaming to its left. Keep its mint wind trails, remove the tan ground shadow.
+BOTTOM RIGHT: sheet 1 bottom right, the golden shaggy sandstone bison facing RIGHT with huge rust rock horns and broken yoke on the neck, no pebbles on the floor.
+This is only a cutout and repacking of the six given assets. No new poses. Exclude newt, porcupine and bird. No labels. Transparent background.
