@@ -35,5 +35,5 @@ figure div{height:100%;aspect-ratio:1;background:url('concept.png') var(--pos) /
 </style>
 <main><header><div><small>UPCLASS ONLINE　 /　 FIELD 06</small><h1>${title}</h1></div><aside><strong>Lv. 31–37</strong>ต่อจากค่ายกระโจม　·　มอนสเตอร์ทั่วไป 6 ชนิด</aside></header>
 <section>${species.map((m,i)=>`<article style="--color:${hues[i]}"><figure><div role="img" aria-label="${m.name}" style="--pos:${i%3*50}% ${i>=3?100:0}%"></div><b>0${i+1}</b></figure><div class="info"><div class="profile"><h2>${m.name}</h2><span>Lv. ${m.min}–${m.max}</span></div><div class="stats"><b><i></i>${m.element}</b>·<span>${m.habitat}</span></div></div></article>`).join("")}</section>
-<footer><strong>เจ้าของเลือก V1　·　รอตรวจขนาด</strong><span><a style="color:inherit" href="field-review/index.html">เทียบขนาดกับ Warrior ในแมพ</a></span></footer></main></html>`;
+<footer><strong>ภาพและขนาด V1 ผ่านแล้ว　·　<a style="color:inherit" href="stats.html">ดูค่าสู้แยกเลเวล</a></strong><span><a style="color:inherit" href="field-review/index.html">เทียบขนาดกับ Warrior ในแมพ</a></span></footer></main></html>`;
 write(file('index.html'),html);
