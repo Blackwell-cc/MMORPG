@@ -12,7 +12,7 @@ const label={all:'ทุกอาชีพ',warrior:'Warrior',mage:'Mage',archer
 const stats=i=>Object.entries(i.stats||{}).map(([k,v])=>k.toUpperCase()+' +'+v).join(' · ');
 const roles=Object.keys(a.roles);
 const md=['# ป่ารากอำพัน · ของดรอปและชุดผู้เฝ้ารากแก้ว G6.72',
-'[ภาพ ขนาด และค่าสู้ที่ผ่านแล้ว](../../amber-grove-v1/levels.md) · ของดรอปเสนอให้ตรวจ ยังไม่เปิดออนไลน์',
+'[ภาพ ขนาด และค่าสู้ที่ผ่านแล้ว](../../amber-grove-v1/levels.md) · รับของดรอปและไอคอนแล้ว · [ภาพสวม G6.73](fitting/) รอตรวจ ยังไม่เปิดดรอปออนไลน์',
 '[ดาวน์โหลดสมุดแล้วเปิดในเบราว์เซอร์](index.html) · [ทุกแหล่งดรอป CSV](drops.csv) · [ข้อมูล JSON](catalog.json) · [ผลคำนวณ](report.json) · [ทดลองคราฟต์](craft-checks.json) · [กังหันกลางผา](../windmill-bluff-01/)',
 '![อุปกรณ์](equipment.jpg)',
 '## ผู้เฝ้ารากแก้ว Lv.40',

@@ -73,7 +73,7 @@
     "unique": true
   },
   "mapId": "amber-root-01",
-  "status": "proposed",
+  "status": "approved",
   "betaEnabled": false,
   "policy": "one-final-winner-per-eligible-kill",
   "unitDenominator": 100000,
