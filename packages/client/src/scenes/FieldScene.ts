@@ -78,6 +78,7 @@ import { gateLegs, WorldJourney } from "../logic/world-journey.ts";
 import { worldMapMarkers } from "../logic/world-map.ts";
 import { isTownMap, nearestInteractable, newlyCompleted, npcAt, questLines, townNpcs, withinTalkRange, type TrackerLine } from "../logic/town.ts";
 import { QuestBoard, TalkDialog, TransferScreen } from "../ui/town-panels.ts";
+import { UiSounds } from "../ui/ui-sounds.ts";
 import { dropClaim, dropHidden } from "../logic/world-rules.ts";
 import { MainQuestControl } from "./main-quest-control.ts";
 import type { MainQuestPoint } from "@upclass/shared/data/main-quests.ts";
@@ -445,6 +446,7 @@ export class FieldScene extends Phaser.Scene {
   /** NPC ที่กด E แล้วจะคุย (อยู่ในระยะ ใกล้ที่สุด) */
   private npcInRange: string | undefined;
   private talk: TalkDialog | undefined;
+  private uiSounds: UiSounds | undefined;
   private board: QuestBoard | undefined;
   private transferScreen: TransferScreen | undefined;
   /** แมพปลายทางระหว่างย้ายแมพ (จอเปลี่ยนแมพแสดงอยู่) */
@@ -528,7 +530,8 @@ export class FieldScene extends Phaser.Scene {
       if (!me) return undefined;
       return this.world.outfitPortrait?.()?.url ?? (rangedTrial(me) ? this.world.rangedPortrait?.(!!me.archerTrial)?.url : undefined);
     });
-    this.talk.onButton = () => this.uiSound("click");
+    // (G16.48) เสียงปุ่ม หน้าต่าง แท็บ ทั้งเกม (ปุ่มในกล่องคุยก็ใช้ตัวนี้)
+    this.uiSounds = new UiSounds((k) => this.uiSound(k));
     this.board = new QuestBoard(host, () => journalEntries(this.tutorial?.flow.event, this.mainQuest?.view));
     this.transferScreen = new TransferScreen(host);
     this.naming = new NameControl(host, {
@@ -603,6 +606,7 @@ export class FieldScene extends Phaser.Scene {
       applyInventory: (s) => this.onInventory(s),
       bagItemType: (stackId) => this.bag.get(stackId)?.itemTypeId,
       equippedType: (slot) => this.equipped.find((e) => e.slot === slot)?.itemTypeId,
+      sound: (k) => this.uiSound(k),
     });
     this.growthReq = new GrowthControl({
       link: this.link,
@@ -803,6 +807,8 @@ export class FieldScene extends Phaser.Scene {
     );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       window.removeEventListener("keydown", this.onMenuKey);
+      this.uiSounds?.destroy();
+      this.uiSounds = undefined;
       this.unsubscribe.splice(0).forEach((u) => u());
       this.auto.destroy();
       this.world.destroy?.();

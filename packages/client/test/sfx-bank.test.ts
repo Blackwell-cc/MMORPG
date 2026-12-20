@@ -53,7 +53,9 @@ test("sfxFor: เหตุการณ์หลักไปชุดเสีย
   assert.equal(sfxFor("collect", 0, false, ""), undefined);
   const r7 = { dash: "dash_d7", buy: "coin_m1", sell: "coin_m1", potion: "potion_p1", quest: "quest_q1", deny: "deny_x3", warp: "warp_t3",
     // (G16.43) รอบ 8
-    talk: "talk_k2", questAccept: "accept_a10", click: "click_c1" };
+    talk: "talk_k2", questAccept: "accept_a10", click: "click_c1",
+    // (G16.48) รอบ 9
+    uiOpen: "open_o4", uiClose: "close_x2", uiTab: "tab_t3", equip: "equip_e4" };
   for (const [kind, file] of Object.entries(r7)) {
     const c = sfxFor(kind, 0, false);
     assert.ok(c, kind);

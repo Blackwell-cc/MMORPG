@@ -31,6 +31,8 @@ export const SFX_POOLS = {
   quest: ["quest_q1"], deny: ["deny_x3"], warp: ["warp_t3"],
   // (G16.43) แชมป์เลือกจากหน้ารอบ 8: เปิดหน้าคุย k2 · รับภารกิจ a10 · กดปุ่มในหน้าคุย c1
   talk: ["talk_k2"], questAccept: ["accept_a10"], click: ["click_c1"],
+  // (G16.48) แชมป์เลือกจากหน้ารอบ 9: ปุ่มทั่วไป u1 (= c1) · เปิดหน้าต่าง o4 · ปิดหน้าต่าง x2 · แท็บและช่อง t3 · สวมอุปกรณ์ e4
+  uiOpen: ["open_o4"], uiClose: ["close_x2"], uiTab: ["tab_t3"], equip: ["equip_e4"],
 } as const satisfies Record<string, readonly string[]>;
 export type SfxPool = keyof typeof SFX_POOLS;
 
@@ -53,6 +55,10 @@ const MAX_VOICES: Partial<Record<SfxPool, number>> = {
   talk: 1,
   questAccept: 1,
   click: 2,
+  uiOpen: 1,
+  uiClose: 1,
+  uiTab: 2,
+  equip: 1,
 };
 const DEFAULT_VOICES = 3;
 
@@ -158,6 +164,14 @@ export function sfxFor(kind: string, index: number, critical: boolean, tag = "")
       return pick("questAccept", 0.9, 1, 0);
     case "click":
       return pick("click", 0.6, 1, 0.02);
+    case "uiOpen":
+      return pick("uiOpen", 0.7, 1, 0);
+    case "uiClose":
+      return pick("uiClose", 0.7, 1, 0);
+    case "uiTab":
+      return pick("uiTab", 0.55, 1, 0.03);
+    case "equip":
+      return pick("equip", 0.85, 1, 0.02);
     default:
       return undefined;
   }
