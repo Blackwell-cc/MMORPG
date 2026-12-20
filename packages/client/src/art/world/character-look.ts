@@ -13,14 +13,17 @@ export interface CharacterHead {
 
 // Resolve the local or remote head slot at draw time. A cached face can
 // be worn by several actors with different headgear at the same time.
-export function fittedHead(head: CharacterHead | undefined, outfit?: { headId?: string }, training: Hat = "steel") {
+export function fittedHead(head: CharacterHead | undefined, outfit?: { headId?: string; headBack?: (c: Context) => void }, training: Hat = "steel") {
   const id = outfit?.headId;
   const cover = id === TRAINING_CAP ? training :
     id==="hw-slate-helm" || id==="hw-maple-helm" ? "hat.hw-helm" :
     id==="hw-slate-hood" || id==="hw-maple-hood" ? "hat.hw-hood" :
-    id==="hw-slate-hat" || id==="hw-maple-hat" ? "hat.spore-sage" :
+    id==="hw-slate-hat" || id==="hw-maple-hat" ? "hat.hw-mage" :
     id === "hat.oak-guard" || id === "hat.spore-sage" || id === "hat.ranger-leaf" || id === "ag-crest" || id === "wt-crest" || id === "wb-crest" || id === "fs-slate-helm" ? id : undefined;
-  return cover && head?.fit ? head.fit(cover) : head;
+  const fitted = cover && head?.fit ? head.fit(cover) : head;
+  const rear = outfit?.headBack;
+  if (!rear || !fitted) return fitted;
+  return { ...fitted, back(c: Context) { rear(c); fitted.back(c); } };
 }
 
 async function bake(key: string): Promise<CharacterHead> {

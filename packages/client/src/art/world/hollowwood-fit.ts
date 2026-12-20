@@ -87,13 +87,54 @@ function crimsonCrest(img: HTMLImageElement) {
 // Cut out only the void; the actor's fitted hair, eyes and expression stay on the rig.
 const covers:Record<string,[number,number,number,number,string?]>={
   "hw-maple-helm":[-213,-218,345,265,"M235 331 Q250 254 358 285 L388 308 Q430 247 443 329 L413 359 L411 494 H306 V358Z"],
-  "hw-slate-helm":[-208,-225,371,263,"M186 270 L323 268 L326 307 L347 320 L361 308 L362 269 L399 253 L388 289 L358 310 L355 475 H280 L277 316Z"],
-  "hw-maple-hat":[-151,-245,315,211],
-  "hw-slate-hat":[-152,-249,318,218],
   "hw-slate-hood":[-158,-207,300,265,"M131 309 Q159 247 223 198 Q307 124 326 149 L362 205 Q321 281 329 318 L251 368 Q228 350 177 342 Q136 332 131 309Z"],
   "hw-maple-hood":[-172,-216,332,285,"M158 327 Q185 257 245 226 Q364 170 413 202 Q333 242 362 312 L361 341 Q326 359 292 387 L218 377 Q164 348 158 327Z"],
 };
+// The inner edge of each gold brim in native sprite pixels. Keep the lining
+// behind the head, including the high, upturned tip on the far side.
+const mageBrims:Record<string,[number,number,number,number,string]>={
+  "hw-maple-hat":[-151,-234,315,211,"M0 0H512V291L481 290 C466 222 397 274 336 324 S231 408 139 395 Q66 385 42 403 H0Z"],
+  "hw-slate-hat":[-152,-239,318,218,"M0 0H418V235L389 233 C381 165 329 214 281 265 Q202 332 55 329 L37 332H0Z"],
+};
+export function forestHatBack(crown:Sprite){
+  const brim=mageBrims[crown.id];
+  if(crown.id==="hw-slate-helm")return (c:Ctx)=>fill(c,"M-54 -87 Q0 -117 98 -94 L87 -65 L61 -31 L-34 -47Z","#291915",false);
+  if(!brim)return;
+  const [x,y,w,h]=brim;
+  return (c:Ctx)=>{
+    // Only the underside needs the rear pass. Overlap beneath the solid trim.
+    const cut = Math.floor(crown.image.naturalHeight * .43);
+    const hBack = h * (1 - cut / crown.image.naturalHeight);
+    c.drawImage(crown.image,0,cut,crown.image.naturalWidth,crown.image.naturalHeight-cut,x,y+h-hBack,w,hBack);
+  };
+}
+// Seat the brow on the rig, then fit each cheek plate at its own hinge.
+// Uniform scaling of the inventory drawing would cover the near eye.
+function slateHelm(c:Ctx, image:HTMLImageElement){
+  function plate(x:number,sx:number,d:string){
+    c.save();
+    c.translate(x,-202);
+    c.scale(sx,.46);
+    c.clip(new Path2D(d));
+    c.drawImage(image,0,0);
+    c.restore();
+  }
+  plate(-164,.548,"M0 140 H144 L186 202 L196 270 L286 313 L282 365 L287 460 H0Z");
+  plate(-178,.687,"M0 0 H480 V460 H347 L358 310 L391 283 L396 253 L357 269 L355 311 L345 324 L321 310 L318 270 L197 244 L128 251 Q88 266 59 298 H0Z");
+}
 export function forestCrown(c:Ctx, crown:Sprite) {
+  if(crown.id==="hw-slate-helm")return slateHelm(c,crown.image);
+  const brim=mageBrims[crown.id];
+  if(brim){
+    const [x,y,w,h,edge]=brim;
+    c.save();
+    c.translate(x,y);
+    c.scale(w/crown.image.naturalWidth,h/crown.image.naturalHeight);
+    c.clip(new Path2D(edge));
+    c.drawImage(crown.image,0,0);
+    c.restore();
+    return;
+  }
   const cover=covers[crown.id];
   if(cover){
     const [x,y,w,h,opening]=cover;

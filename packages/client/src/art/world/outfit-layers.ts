@@ -1,5 +1,5 @@
 import { gripAngle, heldForestItem } from "./hollowwood-hands.ts";
-import { forestCrown, forestFitUrl, forestJacket, forestTrousers } from "./hollowwood-fit.ts";
+import { forestCrown, forestHatBack, forestFitUrl, forestJacket, forestTrousers } from "./hollowwood-fit.ts";
 import { FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
 import { forestIcons } from "../ui/forest-icons.ts";
 import { equipment } from "./meadow-hands.mjs";
@@ -205,6 +205,7 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number) {
     sword, gripAngle, shield,
     headId: hatArt ? hat : training ? TRAINING_CAP : worn.head?.id,
     quiver,
+    headBack: !hatArt && worn.head ? forestHatBack(worn.head) : undefined,
     head: hatArt ? (c:Ctx) => {
       if (hat === "hat.oak-guard") c.drawImage(hatArt,-136,-204,288,231);
       else if (hat === "hat.ranger-leaf") c.drawImage(hatArt,-142,-242,301,212);
