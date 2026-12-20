@@ -73,8 +73,8 @@
     "unique": true
   },
   "mapId": "caravan-camp-01",
-  "status": "proposed",
-  "betaEnabled": false,
+  "status": "approved",
+  "betaEnabled": true,
   "policy": "one-final-winner-per-eligible-kill",
   "unitDenominator": 100000,
   "grades": {

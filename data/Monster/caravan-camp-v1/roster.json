@@ -1,12 +1,13 @@
 {
   "mapId": "caravan-camp-01",
-  "status": "balance-approved-loot-proposed",
+  "status": "approved",
   "approval": {
     "design": "approved",
     "scale": "approved",
-    "balance": "approved"
+    "balance": "approved",
+    "loot": "approved"
   },
-  "live": false,
+  "live": true,
   "previousMap": "watchtower-01",
   "species": [
     {

@@ -5,7 +5,8 @@
     "design": "approved",
     "scale": "approved",
     "balance": "approved",
-    "live": false
+    "loot": "approved",
+    "live": true
   },
   "proposedExpToNext": {
     "27": 4150,
