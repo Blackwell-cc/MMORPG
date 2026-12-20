@@ -1,0 +1,59 @@
+{
+  "task": "G5.73",
+  "files": [
+    {
+      "file": "skill-sweep.png",
+      "source": "packages/client/public/art/v109/skill-sweep.png",
+      "note": "Existing Warrior game icon, unchanged",
+      "sha256": "5728cf6845db4d8b350a238b2f09f4c3514822c3fd04b129a94ce9228a076bfe"
+    },
+    {
+      "file": "skill-bash.png",
+      "source": "packages/client/public/art/v109/skill-bash.png",
+      "note": "Existing Warrior game icon, unchanged",
+      "sha256": "ec5f74e75eb44fe7e3129b802daa8847173f1d2120d20f9c792cb0cd405d44ba"
+    },
+    {
+      "file": "skill-guard.png",
+      "source": "packages/client/public/art/v109/skill-guard.png",
+      "note": "Existing Warrior game icon, unchanged",
+      "sha256": "08f876c5c38bd3334f116d20b26922ccb48111e32f47a5f0017ec0f7c2d1203f"
+    },
+    {
+      "file": "skill-volley.png",
+      "source": "packages/client/public/art/archer-skills/board.png",
+      "note": "Crop using existing Archer board ART coordinates; no redraw",
+      "sha256": "f062e75e55a3d53297bdffa62164e5cef98f646f2e33189c9390e3b156e57a08"
+    },
+    {
+      "file": "skill-pierce.png",
+      "source": "packages/client/public/art/archer-skills/board.png",
+      "note": "Crop using existing Archer board ART coordinates; no redraw",
+      "sha256": "aefd64a92ae34070e9b587d69d8be28a72e824c72a5edffe467bf44ffd9c96c0"
+    },
+    {
+      "file": "skill-brand.png",
+      "source": "packages/client/public/art/archer-skills/board.png",
+      "note": "Crop using existing Archer board ART coordinates; no redraw",
+      "sha256": "f6d83dd6ee2ddacadb5837819b906afcecff0a2559b9f895f3fda35b3639c4e4"
+    },
+    {
+      "file": "skill-mage-fire.svg",
+      "source": "Original SVG in build-skill-assets.mjs",
+      "note": "Provisional Mage pictogram, not approved G5.23 skill art",
+      "sha256": "0c46603b7452317cd06661c01540794e8b5ca6711b3ea23473257229092b6597"
+    },
+    {
+      "file": "skill-mage-ice.svg",
+      "source": "Original SVG in build-skill-assets.mjs",
+      "note": "Provisional Mage pictogram, not approved G5.23 skill art",
+      "sha256": "2a41de5daf1edfc45560a85f5e7abdc3848e388ce5bc92a5b114aa0b12509001"
+    },
+    {
+      "file": "skill-mage-lightning.svg",
+      "source": "Original SVG in build-skill-assets.mjs",
+      "note": "Provisional Mage pictogram, not approved G5.23 skill art",
+      "sha256": "f6edad1f4a14b358104a955eab4d6f6d9e8a34753e269e5c758b9b745db5fa4e"
+    }
+  ]
+}
