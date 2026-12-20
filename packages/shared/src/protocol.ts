@@ -72,6 +72,8 @@ export const C2S = {
   /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) ซื้อทั้งตะกร้า (หลายชนิด) ครั้งเดียว ได้ครบหรือไม่ได้เลย · คำตอบ S2C.buyCartResult · ดู BuyCartMessage */
   buyCart: "buyCart",
   forgeItem: "forgeItem",
+  /** (G8.18) วาร์ปไปแมพที่เปิดแล้วจากหน้าแผนที่โลก · เสียเหรียญ WARP_COST · ตอบ S2C.warpResult แล้ว S2C.transfer */
+  warp: "warp",
   brewPotion: "brewPotion",
   /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) สวมของ 1 ชิ้นจากกระเป๋า · เซิร์ฟเวอร์หาช่องจากชนิดเอง · คำตอบ S2C.equipResult · ดู EquipMessage */
   equip: "equip",
@@ -375,6 +377,8 @@ export const S2C = {
   /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) คำตอบของ C2S.buyCart · ดู BuyCartResult */
   buyCartResult: "buyCartResult",
   forgeResult: "forgeResult",
+  /** (G8.18) ผลวาร์ป · สำเร็จแล้วตามด้วย S2C.transfer */
+  warpResult: "warpResult",
   brewPotionResult: "brewPotionResult",
   /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) คำตอบของ C2S.equip และ C2S.unequip · ดู EquipResult */
   equipResult: "equipResult",

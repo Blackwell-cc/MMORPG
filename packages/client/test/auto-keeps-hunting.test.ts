@@ -90,8 +90,27 @@ test("G12.10 only walking takes control back from AUTO", () => {
   assert.match(field, /const skillPressed = this\.readHotbarKeys\(\);/, "the bar is read during AUTO");
   assert.match(field, /if \(!this\.castDuringAuto\(now, connected, skillPressed\)\) this\.auto\.tick\(now\);/);
   assert.doesNotMatch(control, /stop\("มานาไม่พอ"\)/);
-  assert.match(control, /this\.config = autoLoad\(JSON\.parse\(localStorage\.getItem/, "saved settings load through autoLoad");
-  assert.match(control, /localStorage\.setItem\(this\.key, JSON\.stringify\(autoSaved\(config\)\)\)/, "saves carry the version");
+  assert.match(control, /this\.config = autoLoad\(JSON\.parse\(localStorage\.getItem/, "saved settings load through autoLoad, per map");
+  assert.match(control, /localStorage\.setItem\(this\.keyOf\(mapId\), JSON\.stringify\(autoSaved\(config\)\)\)/, "saves carry the version");
   for (const reason of ["ตัวละครล้ม", "ออกจากพื้นที่ล่า", "หยุดล่าแล้ว", "กระเป๋าเต็ม"]) assert.ok(control.includes(`"${reason}"`), reason);
   for (const reason of ["เปลี่ยนแผนที่", "ขาดการเชื่อมต่อ"]) assert.ok(field.includes(`this.auto.stop("${reason}")`), reason);
+});
+
+test("21 ธ.ค. AUTO settings are per map: targets come from the map, default ticks every type there", () => {
+  const forest = ["hollow.a.1", "hollow.a.2", "hollow.b.1"];
+  assert.deepEqual(autoChoice(null, forest).targets, forest);
+  // เป้าที่บันทึกไว้ของแมพอื่น (ชนิดมอนทุ่ง) ไม่ปนเข้ามา และชนิดที่เลือกเองยังอยู่
+  assert.deepEqual(autoChoice({ targets: ["slime.leaf", "hollow.b.1"] }, forest).targets, ["hollow.b.1"]);
+  assert.deepEqual(autoChoice({ targets: ["slime.leaf"] }, forest).targets, forest, "nothing valid for this map → all of this map");
+  assert.deepEqual(autoLoad(null, forest).targets, forest);
+  assert.deepEqual(autoChoice(null).targets, FIELD_MONSTER_TYPE_IDS, "default map unchanged");
+});
+
+test("21 ธ.ค. fair play only skips damaged monsters other players are near; ones we left damaged are hunted", () => {
+  const hurt = { ...mob, hp: 40 };
+  const fair = { ...scene, config: { ...AUTO_DEFAULT, fair: true, targets: [mob.typeId] }, mobs: [hurt] };
+  assert.equal(huntOrder(fair).kind, "wait", "without the callback every damaged monster is skipped (old behaviour)");
+  assert.equal(huntOrder({ ...fair, contested: () => true }).kind, "wait", "another player is fighting it");
+  assert.equal(huntOrder({ ...fair, contested: () => false }).kind, "attack", "nobody else near: finish it instead of standing still");
+  assert.equal(huntOrder({ ...fair, mobs: [mob], contested: () => true }).kind, "attack", "an untouched monster is always fair game");
 });
