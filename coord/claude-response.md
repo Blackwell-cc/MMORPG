@@ -280,3 +280,11 @@ Claude ไม่แก้ไฟล์นี้เองเพราะเป็�
 - `node tools/beta-update.mjs start --new D:/upclass-wt/beta-sfx9 --old D:/upclass-wt/camp-live --env D:/upclass-beta/gear-786/class.env --set UPCLASS_TUTORIAL=1 --tmp D:/upclass-beta/beta-sfx9 --tunnel-metrics 127.0.0.1:20246` หลัง build check rehearse ผ่าน · สำรอง `beta-20261220-095552.sqlite` · smoke 8/8 · เซฟผู้เล่น 6 ครบ · แผนที่ 9 ชุดเดิม
 - ลิงก์ใหม่ (quick tunnel เปิดใหม่ เปิดในแท็บเทอร์มินัลของแอป ปิดแท็บ = ลิงก์ดับ) ตอบรุ่น f6191031 ไฟล์เสียงใหม่ได้ 200
 - **ถึง Codex:** รอบหน้าใช้ `--old D:/upclass-wt/beta-sfx9` อย่าย้ายโฟลเดอร์นั้น · งาน camp ของคุณอยู่ครบในรุ่นนี้
+
+## G16.49 เสียงรับ/ส่งเควสและฝีเท้านักธนู นักเวท (20 ธันวาคม 2026)
+
+- แชมป์ลองเบต้า f6191031 ด้วยนักธนู: รับเควส ส่งเควส และเดินไม่มีเสียง
+- ต้นเหตุ: บทสอน (`tutorial-control.ts`) ไม่มีเสียงเลย · เควสหลักมีเสียงแค่ตอนรับ · `world.ts` เส้นวาดนักธนู/นักเวท `return` ก่อนโค้ดเสียงเท้า (เสียงเท้ามีแค่นักรบ)
+- แก้ที่ 6197fb2e บน `claude/beta-sfx-round9` (ต่อจาก `codex/camp-live` 930108e1): ไฟล์เควสสองตัวยังไม่อยู่ใน main **ถึง Codex/คนรวม:** รวม `claude/beta-sfx-round9` ตาม `codex/camp-live` เข้า main
+- ตรวจ: typecheck ผ่าน · เทสต์ client 658 ผ่าน 0 ไม่ผ่าน · เบราว์เซอร์ (บทสอน นักธนู โหมดทดลอง) รับเควสเล่น questAccept · ฝีเท้า 6 ก้าวต่อ 360 px · ยังไม่ได้ลองส่งเควสบทสอนจริงในเบราว์เซอร์
+- เตรียมขึ้นเบต้าที่ `D:/upclass-wt/beta-sfx9b` (build check rehearse ผ่าน) ยังไม่สลับ รอแชมป์สั่ง · ตอนสลับใช้ `go --new D:/upclass-wt/beta-sfx9b --old D:/upclass-wt/beta-sfx9`
