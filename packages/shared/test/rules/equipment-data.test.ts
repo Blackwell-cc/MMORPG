@@ -9,24 +9,31 @@ import { MEADOW_DROPS, PROPOSED_GEAR_DROPS } from "../../src/data/youngleaf.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EQUIPMENT, EQUIPMENT_ITEM_IDS, equipmentOf } from "../../src/data/equipment.ts";
-import { ITEM_TYPES } from "../../src/data/items.ts";
+import { ITEM, ITEM_TYPES } from "../../src/data/items.ts";
 import { NPC_BY_ID } from "../../src/data/npcs.ts";
 import { SELL_PRICES, SHOP_BUYS, SHOP_STOCK, buyPriceOf, sellPriceAt } from "../../src/data/shop.ts";
 
-test("อุปกรณ์ 74 ชิ้น: ชนิดไอเทม ซ้อนไม่ได้ · ช่อง · เลเวลต่ำสุดตามลุค · สถานะทดลอง", () => {
-  assert.equal(EQUIPMENT_ITEM_IDS.length, 74);
+test("อุปกรณ์ 85 ชิ้น: ชนิดไอเทม ซ้อนไม่ได้ · ช่อง · เลเวลต่ำสุดตามลุค · สถานะทดลอง", () => {
+  assert.equal(EQUIPMENT_ITEM_IDS.length, 85);
+
   const slotOf = { sword: "right-hand", shield: "left-hand", outfit: "body", pants: "legs", cap: "head" } as const;
   const levelOf = { traveler: 1, tracker: 5, "azure-wolf": 10, "moon-alpha": 15 } as const;
   for (const id of EQUIPMENT_ITEM_IDS) {
     assert.equal(ITEM_TYPES[id]?.maxStack, 1, id);
     const def = equipmentOf(id)!;
     assert.equal(def.status, "experimental", id);
+    if(id===ITEM.noviceShirt||id===ITEM.novicePants){
+      assert.equal(def.minLevel,1);assert.equal(def.slot,id===ITEM.noviceShirt?'body':'legs');
+      assert.equal(buyPriceOf('smith',id),undefined);assert.equal(sellPriceAt('smith',id),undefined);
+      continue;
+    }
     const forest=FOREST_GEAR.find(i=>i.id===id);
     if(forest){
       assert.equal(def.slot,forest.slot);
       assert.equal(def.minLevel,forest.level);
       assert.equal(def.hand??null,forest.kind);
       assert.equal(sellPriceAt("smith",id),SELL_PRICES[id]);
+
       continue;
     }
     const t = TRAINING.find(x => x.id === id);
@@ -49,7 +56,8 @@ test("อุปกรณ์ 74 ชิ้น: ชนิดไอเทม ซ้�
   }
   assert.equal(equipmentOf("mat.slime-jelly"), undefined);
   assert.equal(equipmentOf("toString"), undefined);
-  assert.equal(Object.keys(EQUIPMENT).length, 74);
+  assert.equal(Object.keys(EQUIPMENT).length, 85);
+
 });
 
 test("ช่างตีเหล็ก: NPC ร้านในเมือง · ขายเฉพาะ 6 ราคาตามที่ตั้ง · รับซื้อครึ่งราคาปัดลง · รับเฉพาะอุปกรณ์", () => {
@@ -65,7 +73,8 @@ test("ช่างตีเหล็ก: NPC ร้านในเมือง �
   const drops = new Set([...live, ...proposed,...[...FOREST_SPECIES,...STAIRS_SPECIES,...TOWER_SPECIES,...CAMP_SPECIES].flatMap(s=>s.drops.map(d=>d.itemTypeId))]);
   for (const id of EQUIPMENT_ITEM_IDS) {
     const training = TRAINING.some(t => t.id === id);
-    assert.equal(drops.has(id), !training, id);
+    const starter=id===ITEM.noviceShirt||id===ITEM.novicePants;
+    assert.equal(drops.has(id), !training&&!starter, id);
     assert.equal(buyPriceOf("smith", id) !== undefined, training, id);
   }
   for (const s of SHOP_STOCK.smith!) {

@@ -134,6 +134,7 @@ export class WarriorView {
   name = "";
   level = 1;
   disconnected = false;
+  starterOutfit = false;
   /** ท่าล้มและลุกที่ฉากส่งมา (setLifePose) */
   life: LifePose = { kind: "alive" };
   action: WarriorAction | undefined;

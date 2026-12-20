@@ -127,7 +127,7 @@ export async function createFitting(key: string, base: Portrait): Promise<Charac
     if (known) return known;
     const item = hat === "wizard" || hat === "steel" || hat === "hood" ? items[hat] : null;
     if (item && !image.naturalWidth) return fit("bare");
-    const external = !!item === false && hat !== "bare";
+    const external = !item && hat !== "bare";
     const bounds = hat === "bare" ? null : windows[hat];
     const rearHair: Pass = (c) => {
       if (!bounds) {

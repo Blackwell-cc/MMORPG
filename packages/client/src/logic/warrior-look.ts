@@ -6,6 +6,7 @@ import { FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { EQUIP_SLOTS, equipmentOf, type EquipSlot } from "@upclass/shared/data/equipment.ts";
 import type { PlayerView } from "@upclass/shared";
+import {NOVICE_LOOK} from "../art/world/novice-equipment-flags.mjs";
 
 /** ช่องสวม → รหัสไอเทมที่สวมอยู่ (ไม่มี = ไม่ได้สวม) */
 export type WornGear = Partial<Record<EquipSlot, string>>;
@@ -27,17 +28,18 @@ export const MEADOW_HAND_MASK = MEADOW_HANDS.bow | MEADOW_HANDS.staff | MEADOW_H
 export const TRACKER = { sword: 256, shield: 512 } as const;
 export const OUTFIT_03_MASK = OUTFIT_03.head | OUTFIT_03.body | OUTFIT_03.legs | OUTFIT_03.shield;
 
-// The low 13 flags still feed the shared rig. Number each slot independently
+// Reserve the low 16 bits for the shared rig and Novice flags. Number each slot independently
 // (including empty), using a mixed radix so a new head or bow cannot alias its neighbour.
 const fields = ["head","body","legs","right-hand","left-hand"] as const;
-let stride = 2 ** 13;
+export const FIELD_STRIDE = 2 ** 16;
+let stride = FIELD_STRIDE;
 const slotCodes = new Map<string,{stride:number;radix:number}>();
 for(const slot of fields){
   const radix=(slot === "head" ? 2 : 1)+FOREST_GEAR.filter(i=>i.slot===slot).length;
   slotCodes.set(slot,{stride,radix});
   stride*=radix;
 }
-if(stride>2**31)throw Error("Equipment art fields exceed the signed rig mask");
+if(!Number.isSafeInteger(stride))throw Error("Equipment art fields exceed safe integer range");
 // Last head digit belongs to Bron's padded cap. Other slots retain their own radix.
 const headCode = slotCodes.get("head")!;
 export const TRAINING_CAP = "hat.training-cap";
@@ -52,7 +54,8 @@ export const fieldCodes = FOREST_GEAR.map((i,j)=>{
 /** ของที่สวม → บิตชุด V99g · ไอเทมที่ไม่ใช่อุปกรณ์ของช่องนั้นไม่นับ */
 export function lookBits(gear: WornGear | undefined): number {
   if (!gear) return 0;
-  let bits = 0;
+  // Only use bitwise operators on low flags. Slot indices may exceed 32 bits.
+  let bits = 0, fieldsValue = 0;
   for (const slot of Object.keys(LOOK_BIT) as (keyof typeof LOOK_BIT)[]) {
     const id = gear[slot];
     if (!id || equipmentOf(id)?.slot !== slot) continue;
@@ -64,13 +67,13 @@ export function lookBits(gear: WornGear | undefined): number {
   if (gear["right-hand"] === ITEM.trackerSword) bits |= TRACKER.sword;
   if (gear["left-hand"] === ITEM.trackerShield) bits |= TRACKER.shield;
   if (gear["left-hand"] === ITEM.travelerShield) bits |= OUTFIT_03.shield;
-  if (gear.head === TRAINING_CAP) bits += (headCode.radix - 1) * headCode.stride + OUTFIT_03.head;
+  if (gear.head === TRAINING_CAP) { fieldsValue += (headCode.radix - 1) * headCode.stride; bits |= OUTFIT_03.head; }
   if (gear.head === ITEM.leatherCap) bits |= OUTFIT_03.head;
   if (gear.body === ITEM.travelerOutfit) bits |= OUTFIT_03.body;
   if (gear.legs === ITEM.travelerPants) bits |= OUTFIT_03.legs;
   FOREST_GEAR.forEach((item,index)=>{
     if (gear[item.slot] !== item.id) return;
-    bits += fieldCodes[index]!.value;
+    fieldsValue += fieldCodes[index]!.value;
     switch(item.kind){
       case "sword": bits |= TRACKER.sword;break;
       case "shield": bits |= TRACKER.shield;break;
@@ -80,7 +83,11 @@ export function lookBits(gear: WornGear | undefined): number {
       default: bits |= OUTFIT_03[item.slot];break;
     }
   });
-  return bits;
+
+  if (gear.body === ITEM.noviceShirt) bits |= NOVICE_LOOK.body;
+  if (gear.legs === ITEM.novicePants) bits |= NOVICE_LOOK.legs;
+
+  return fieldsValue + bits;
 }
 
 /** ของที่สวมของเรา (equipped จาก InventorySnapshot) → ช่อง → รหัส */

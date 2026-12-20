@@ -7,6 +7,7 @@ import type { WorldImages } from "./assets.ts";
 import { at, focus, hug } from "./meadow-hands.mjs";
 import { fittedHead } from "./character-look.ts";
 import { outfitLayers } from "./outfit-layers.ts";
+import { noviceLayers } from "./novice-outfit.mjs";
 import { warriorKit } from "./warrior-rig.ts";
 import { evaluate } from "./codex/warrior-v99g/warrior-rig-v99b/motion.mjs";
 import { UNIT } from "./units.ts";
@@ -64,8 +65,8 @@ export class MageArt {
     if (bits & 8) kit["left-hand"] = "wolf";
     return kit;
   }
-  drawPortrait(c: Ctx, img: WorldImages, bits: number, mage: boolean, customHead?: import("./character-look.ts").CharacterHead) {
-    const outfit03 = outfitLayers(img,bits);
+  drawPortrait(c: Ctx, img: WorldImages, bits: number, mage: boolean, customHead?: import("./character-look.ts").CharacterHead, starter=false) {
+    const outfit03 = noviceLayers(outfitLayers(img,bits),bits,starter);
     const base = { customHead: fittedHead(customHead, outfit03, mage ? "wizard" : "steel"), face:img.idle, parts:img.rig, shield:img.wolfShield, outfit03 };
     if (!mage) {
       draw(c,base,"warrior",warriorKit(bits),evaluate("idle",0),204,498,1,1);
@@ -79,6 +80,7 @@ export class MageArt {
     if (outfit03?.book) hug(pose);
     studio.actor(c,{...layers,...base},"mage",kit,204,507,1,1,false,{pose});
     return true;
+
   }
   portrait() {
     if (!this.portraitCache) {
@@ -171,7 +173,8 @@ export class MageArt {
     if (p.look.head) kit.head = "none";
     const castPose = (phase: number) => skeleton({kit, moving, time:now*1000, gait:"jog", walked:body.walked, cast:true},phase);
     const r = body.cast ? castPose(ms) : studio.rig(kit,{walk:moving,ms:now*1000,distance:body.walked});
-    const outfit03 = outfitLayers(img,p.rigBits);
+    const outfit03 = noviceLayers(outfitLayers(img,p.rigBits),p.rigBits,p.starterOutfit);
+
     if (outfit03?.book) hug(r);
     studio.actor(ctx,{...layers,outfit03,customHead:fittedHead(p.look.head, outfit03, "wizard"),face:img.idle,parts:img.rig,shield:img.wolfShield,shadow:img.shadow},
       "mage",kit,0,0,scale/UNIT,side,true,{pose:r});

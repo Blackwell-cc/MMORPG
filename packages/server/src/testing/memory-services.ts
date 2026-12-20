@@ -46,14 +46,14 @@ export function createMemoryServices(): ServerServices {
       players.set(progress.playerId, progress);
       return { ...progress };
     },
-    async applyKillReward({ rewardId, playerId, newLevel, newExp, newJobLevel, newJobExp }) {
+    async applyKillReward({ rewardId, playerId, newLevel, newExp, newJobLevel, newJobExp, rewardJobId }) {
       const p = players.get(playerId);
       if (!p) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
       if (!rewards.has(rewardId)) {
         rewards.add(rewardId);
         p.level = newLevel;
         p.exp = newExp;
-        if (newJobLevel !== undefined && newJobExp !== undefined) growth.recordJob(playerId, newJobLevel, newJobExp);
+        if (newJobLevel !== undefined && newJobExp !== undefined) growth.recordJob(playerId, newJobLevel, newJobExp, rewardJobId);
       }
       return { ...p };
     },

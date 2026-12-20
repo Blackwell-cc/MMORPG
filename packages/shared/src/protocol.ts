@@ -28,6 +28,9 @@ export interface JoinOptions {
 // ---------- เครื่องผู้เล่น → เซิร์ฟเวอร์ ----------
 
 export const C2S = {
+  changeJob: "changeJob",
+  /** G4.25 isolated loopback playtest only; normal rooms do not register this message. */
+  noviceLab: "noviceLab",
   input: "input",
   attack: "attack",
   mageCancel: "mageCancel",
@@ -326,6 +329,7 @@ export interface UseItemMessage {
 // ---------- เซิร์ฟเวอร์ → เครื่องผู้เล่น (นอกจากสถานะที่ซิงก์เอง) ----------
 
 export const S2C = {
+  changeJobResult: "changeJobResult",
   action: "action",
   mageBolt: "mageBolt",
   hit: "hit",
@@ -937,6 +941,11 @@ export interface GrowthSnapshot {
 export interface CombatStatsView {
   openingClass?: import("./rules/class-opening.ts").OpeningClass;
   progression?: "level" | "full";
+
+  /** G4.25: opt-in Novice formula; omitted on legacy servers. */
+  profile?: "novice";
+  maxMp?: number;
+
   /** พลังโจมตี · ดาเมจ = ดาเมจท่า × atk ÷ ATK ตัวอ้างอิง (50) */
   atk: number;
   /** พลังป้องกัน · ดาเมจที่รับ = ดาเมจมอน × (100 + 10) ÷ (100 + def) */
@@ -950,6 +959,23 @@ export interface CombatStatsView {
   /** โอกาสคริติคอลเป็นเปอร์เซ็นต์ */
   critPct: number;
   live: boolean;
+}
+
+export interface NoviceLabMessage {
+  requestId: string;
+  action: "level" | "to10";
+}
+
+export interface ChangeJobMessage {
+  requestId: string;
+  jobId: import("./data/novice.ts").FirstClass;
+}
+export interface ChangeJobResult {
+  requestId: string;
+  ok: boolean;
+  reason?: "not-ready" | "not-next" | "unknown-job" | "busy" | "transferring" | "dead" | "save-error";
+  repeated?: boolean;
+  growth: GrowthSnapshot;
 }
 
 /**

@@ -7,6 +7,7 @@ import type { SlimeView } from "./slime.ts";
 import type { WorldImages } from "./assets.ts";
 import { fittedHead } from "./character-look.ts";
 import { outfitLayers } from "./outfit-layers.ts";
+import { noviceLayers } from "./novice-outfit.mjs";
 import { UNIT } from "./units.ts";
 
 import archer from "../../../../../previews/archer-stills-v1/a.png?url";
@@ -174,12 +175,13 @@ export class ArcherArt {
     if (bits & 8) kit["left-hand"]="wolf";
     return kit;
   }
-  drawPortrait(c: Ctx, img: WorldImages, bits: number, customHead?: import("./character-look.ts").CharacterHead) {
+  drawPortrait(c: Ctx, img: WorldImages, bits: number, customHead?: import("./character-look.ts").CharacterHead, starter=false) {
+
     const art = this.textures;
     if (!rig || !art?.archer.naturalWidth || !art.hunter.naturalWidth || !art.mantles.naturalWidth) return false;
     const kit = this.kit(rig.defaults.archer, bits);
     art.tailor ??= rig.prepare(art,"forest");
-    const outfit03 = outfitLayers(img, bits);
+    const outfit03 = noviceLayers(outfitLayers(img,bits),bits,starter);
     const images = { ...art, customHead:fittedHead(customHead, outfit03, "hood"), face:img.idle, parts:img.rig, shield:img.wolfShield, outfit03 };
     const pose = rig.skeleton({kit, hero:{x:0,y:0,side:1}, targets:[], moving:false, time:0, gait:"jog", walked:0},0);
     rig.actor(c,images,"archer",kit,194,498,1,1,false,{pose});
@@ -281,7 +283,7 @@ export class ArcherArt {
     if (!alive) { c.rotate(-side*1.13); c.globalAlpha *= .68; }
     if (!calm && p.hurt && now-p.hurt.time < .1) c.filter="brightness(1.45)";
     art.tailor ??= prepare(art,"forest");
-    const outfit03 = outfitLayers(img, p.rigBits);
+    const outfit03 = noviceLayers(outfitLayers(img,p.rigBits),p.rigBits,p.starterOutfit);
     const images = { ...art, customHead:fittedHead(p.look.head, outfit03, "hood"), face:img.idle, parts:img.rig, shield:img.wolfShield, shadow:img.shadow, outfit03 };
     const ms = b.cast ? poseAt(Math.max(0,(now-b.cast.start)*1000), b.cast.volley, b.cast.pierce) : 0;
     const targets = target && b.cast ? [{id:b.cast.target,x:target.wx,cy:aim(target).y}] : [];

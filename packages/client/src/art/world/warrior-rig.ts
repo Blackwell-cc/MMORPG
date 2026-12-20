@@ -11,6 +11,7 @@ import type { LifePose } from "../../view/renderer.ts";
 import { evaluate } from "./codex/warrior-v99g/warrior-rig-v99b/motion.mjs";
 import { fittedHead } from "./character-look.ts";
 import { outfitLayers, type OutfitImages } from "./outfit-layers.ts";
+import { noviceLayers } from "./novice-outfit.mjs";
 import { draw as drawLayers } from "./codex/mage/mage.mjs";
 import { dress, type WardrobeImages } from "./codex/warrior-v99g/warrior-rig-v99b/wardrobe.mjs";
 import { at, sizes, solve, type Joint, type Rig } from "./codex/warrior-v99g/warrior-rig-v99/skeleton.mjs";
@@ -56,6 +57,7 @@ export interface RigArt extends Partial<OutfitImages> {
 
 /** สิ่งที่ตัววาดโครงอ่านจาก WarriorView */
 export interface RigActor {
+  readonly starterOutfit?: boolean;
   readonly wx: number;
   readonly wy: number;
   readonly facing: 1 | -1;
@@ -173,7 +175,7 @@ export class RigState {
     this.drawnFace = face;
     this.drawnBits = bits;
 
-    const layers = outfitLayers(art, bits);
+    const layers = noviceLayers(outfitLayers(art, bits), bits, v.starterOutfit);
     const parts = { customHead: fittedHead(v.look?.head, layers), face: art.idle, parts: art.rig, shield: art.wolfShield };
     // The shared wardrobe delegates armor, linen and both hands to the V99g painters.
     const paintBody = () => {
