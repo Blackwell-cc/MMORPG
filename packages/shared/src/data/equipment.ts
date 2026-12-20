@@ -34,6 +34,7 @@ const MEADOW_HATS = {
 } as const;
 export const CLASS_HATS = {
   ...MEADOW_HATS,
+  "cc-guard-helm":"warrior","cc-guard-hat":"mage","cc-guard-hood":"archer",
   "wt-guard-helm":"warrior","wt-guard-hat":"mage","wt-guard-hood":"archer",
   "fs-ember-helm":"warrior","fs-ember-hat":"mage","fs-ember-hood":"archer",
   "fs-solar-helm":"warrior","fs-solar-hat":"mage","fs-solar-hood":"archer",

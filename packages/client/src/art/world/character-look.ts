@@ -16,9 +16,9 @@ export interface CharacterHead {
 export function fittedHead(head: CharacterHead | undefined, outfit?: { headId?: string; headBack?: (c: Context) => void }, training: Hat = "steel") {
   const id = outfit?.headId;
   const cover = id === TRAINING_CAP ? training :
-    id==="hw-slate-helm" || id==="hw-maple-helm" || id==="fs-ember-helm" || id==="fs-solar-helm" || id==="wt-guard-helm" ? "hat.hw-helm" :
-    id==="hw-slate-hood" || id==="hw-maple-hood" || id==="fs-ember-hood" || id==="fs-solar-hood" || id==="wt-guard-hood" ? "hat.hw-hood" :
-    id==="hw-slate-hat" || id==="hw-maple-hat" || id==="fs-ember-hat" || id==="fs-solar-hat" || id==="wt-guard-hat" ? "hat.hw-mage" :
+    id==="hw-slate-helm" || id==="hw-maple-helm" || id==="fs-ember-helm" || id==="fs-solar-helm" || id==="wt-guard-helm" || id==="cc-guard-helm" ? "hat.hw-helm" :
+    id==="hw-slate-hood" || id==="hw-maple-hood" || id==="fs-ember-hood" || id==="fs-solar-hood" || id==="wt-guard-hood" || id==="cc-guard-hood" ? "hat.hw-hood" :
+    id==="hw-slate-hat" || id==="hw-maple-hat" || id==="fs-ember-hat" || id==="fs-solar-hat" || id==="wt-guard-hat" || id==="cc-guard-hat" ? "hat.hw-mage" :
     id === "hat.oak-guard" || id === "hat.spore-sage" || id === "hat.ranger-leaf" || id === "ag-crest" || id === "wt-crest" || id === "wb-crest" || id === "fs-slate-helm" ? id : undefined;
   const fitted = cover && head?.fit ? head.fit(cover) : head;
   const rear = outfit?.headBack;

@@ -34,7 +34,7 @@ test("G6.59 sites, drops, prices and level cap",()=>{
  const world=compileCollision(CARAVAN_CAMP);
  for(const p of plans)assert.ok(!isBlocked(world,p.home.x,p.home.y,p.def.bodyRadius));
  assert.equal(CAMP_TYPES.length,19);
- assert.equal(CAMP_GEAR.length,9);
+ assert.equal(CAMP_GEAR.length,13);
  const found=new Set<string>();
  for(const def of CAMP_TYPES){
    const table=def.drops;
@@ -48,7 +48,7 @@ test("G6.59 sites, drops, prices and level cap",()=>{
    }
    assert.ok(cursor<1);assert.deepEqual(rollDrops(table,()=>.99999),[]);
  }
- assert.equal(found.size,36);
+ assert.equal(found.size,40);
  for(const i of CAMP_ITEMS)assert.equal(SELL_PRICES[i.id],i.sell);
  if(CAMP_OPEN){
    assert.equal(applyExpGain(27,0,23849).level,31);
@@ -106,7 +106,7 @@ test("Camp combined hand group, alternative helm and threshold bonuses",()=>{
  }
 });
 
-test("G6.59 all nine equipment types use 60/25/15 grades, distinct affixes and level 30",()=>{
+test("G6.59 all thirteen equipment types use 60/25/15 grades, distinct affixes and level 30",()=>{
  for(const item of CAMP_GEAR){
    assert.equal(meadowLevel(item.id),30);
    for(const [index,grade] of ["common","uncommon","rare"].entries()){
@@ -125,7 +125,7 @@ test("G6.59 all nine equipment types use 60/25/15 grades, distinct affixes and l
 test("Caravan set pays HP, MP, damage and gauge bonus exactly once with either head",()=>{
  for(const role of ["warrior","mage","archer"] as const){
    for(const head of ["crest","diadem"]){
-     const gear=CAMP_GEAR.filter(i=>i.id!=="cc-"+(head==="crest"?"diadem":"crest")&&
+     const gear=CAMP_GEAR.filter(i=>!i.id.startsWith("cc-guard-")&&i.id!=="cc-"+(head==="crest"?"diadem":"crest")&&
       (!i.kind||(role==="mage"?["staff","spellbook"]:role==="archer"?["bow"]:["sword","shield"]).includes(i.kind)))
       .map(i=>({slot:i.slot,itemTypeId:i.id}));
      const worn=activeGearTotals(gear,role);
@@ -138,4 +138,64 @@ test("Caravan set pays HP, MP, damage and gauge bonus exactly once with either h
      assert.deepEqual(activeGearTotals(clothing.slice(0,2),role).bonus,{hp:15,mp:10});
    }
  }
+});
+
+test("G7.95 class headwear and independent quiver contribute to Caravan combat and bonuses",()=>{
+ const p=(slot:string,itemTypeId:string)=>({slot,itemTypeId,quality:rollForestQuality(itemTypeId,itemTypeId,()=>0)!});
+ for(const [role,head,primary,secondary,stat] of [
+  ["warrior","cc-guard-helm","cc-saber","cc-wall","str"],
+  ["mage","cc-guard-hat","cc-staff","cc-book","int"],
+  ["archer","cc-guard-hood","cc-bow","cc-guard-quiver","dex"],
+ ] as const){
+  assert.equal(activeGearTotals([p("head",head)],role).stats[stat],4);
+  for(const other of ["warrior","mage","archer"] as const)if(other!==role)assert.equal(activeGearTotals([p("head",head)],other).stats[stat],0);
+  const hands=[p("right-hand",primary),p("left-hand",secondary)];
+  assert.equal(gearSets(hands,"caravan",role).active,null);
+  const two=[...hands,p("head",head)];
+  assert.deepEqual(activeGearTotals(two,role).bonus,{hp:15,mp:10});
+  assert.deepEqual(activeGearTotals([...two,p("body","cc-coat")],role).bonus,{hp:15,mp:10,damage:150,break:150});
+ }
+ const q=p("left-hand","cc-guard-quiver");
+ assert.equal(activeGearTotals([q],"archer").hp,22);
+ assert.equal(activeGearTotals([q],"mage").hp,0);
+ assert.equal(activeGearTotals([q],"warrior").hp,0);
+ assert.equal(activeGearTotals([p("right-hand","cc-bow"),q],"archer").atk,24);
+ assert.equal(activeGearTotals([p("right-hand","cc-bow")],"archer").atk,24);
+});
+test("G7.95 real room: new helmet kill, collect, equip and respawn",{skip:!CAMP_OPEN},async()=>{
+ const dir=mkdtempSync(path(tmpdir(),"forest-room-"));
+ const services=createDurableServices(path(dir,"room.sqlite"),{sqlite:{checkpointWorker:false}});
+ const key="forest-trial-warrior";
+ const {playerId}=await services.save.loadOrCreatePlayer(key,"Hunter");
+ await services.world.setLastMap(playerId,CARAVAN_CAMP.id);
+ const server=await bootFreePort(createServer(services));
+ try{
+   configureFieldRoom({manualClock:{t:1_000_000},random:()=>{const ds=CAMP_TYPES.find(t=>t.typeId==="hollow.camp-red-bluff-bison.30")?.drops ?? CAMP_TYPES.find(t=>t.typeId.includes("red-bluff-bison"))!.drops;const at=ds.findIndex(d=>d.itemTypeId==="cc-guard-helm");return ds.slice(0,at).reduce((s,d)=>s+d.chance,0)+ds[at]!.chance/2},monsterBreak:true});
+   const room=await server.createRoom(ROOM_CAMP,{}) as unknown as FieldRoom;
+   const a=await join(server,room,key,"Hunter");
+   const p=room.state.players.get(a.sessionId)!;
+   p.level=30;
+   assert.equal(room.state.monsters.size,38);
+   const m=room.monster("hollow.camp-red-bluff-bison.30-1")!;
+   m.state.hp=1; // Isolate the authoritative reward/pickup/equip flow from combat balance.
+   let broke=false;
+   for(let attack=0;attack<40&&m.alive;attack++){
+     p.x=m.state.x+48;p.y=m.state.y;
+     await sendAndWait(room,a,C2S.attack,{requestId:newRequestId(),kind:"basic",targetId:m.id,aimX:m.state.x,aimY:m.state.y});
+     for(let n=0;n<36;n++){room.advance(25);if(m.state.stunUntil>room.now)broke=true;}
+   }
+
+   assert.equal(m.alive,false);
+   assert.equal(room.state.drops.size,1);
+   const drop=[...room.state.drops.values()][0]!;
+   p.x=drop.x;p.y=drop.y;
+   await sendAndWait(room,a,C2S.pickup,{requestId:newRequestId(),dropId:drop.id});
+   const bag=await services.save.getInventory(playerId);
+   const hat=bag.find(i=>i.itemTypeId==="cc-guard-helm")!;
+   assert.ok(hat.quality);
+   await sendAndWait(room,a,C2S.equip,{requestId:newRequestId(),stackId:hat.stackId});
+   assert.ok((await services.equipment.getEquipped(playerId)).some(w=>w.itemTypeId===hat.itemTypeId));
+   for(let n=0;n<520;n++)room.advance(25);
+   assert.ok(m.alive && m.state.shield===m.def.shield?.max);
+ }finally{resetFieldRoomConfig();await server.cleanup();await server.shutdown();await services.save.close();rmSync(dir,{recursive:true,force:true});}
 });

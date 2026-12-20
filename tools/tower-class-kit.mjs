@@ -21,7 +21,7 @@ export function addTowerKit(c) {
 }
 // Flood only exterior ivory. Keep interior lining and light metal intact.
 // Resample each isolated silhouette into a centered 464 px inventory sprite.
-export function packTowerKit(PNG,src) {
+export function packTowerKit(PNG,src,kit=towerKit) {
  const {width:w,height:h,data}=src,n=w*h,mark=new Uint8Array(n),q=new Int32Array(n);
  let end=0;
  function visit(i,outside) {
@@ -59,6 +59,6 @@ export function packTowerKit(PNG,src) {
   }
   pieces.set(index,png);
  }
- if(pieces.size!==towerKit.length)throw Error("sprite count "+pieces.size);
- return new Map(towerKit.map(([id],i)=>[id,pieces.get(i)]));
+ if(pieces.size!==kit.length)throw Error("sprite count "+pieces.size);
+ return new Map(kit.map(([id],i)=>[id,pieces.get(i)]));
 }
