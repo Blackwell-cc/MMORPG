@@ -17,6 +17,8 @@ import type { HudView } from "../view/renderer.ts";
 import type { PartyControl } from "./party-control.ts";
 import type { PotionControl } from "./potion-control.ts";
 
+/** ผู้เล่นอื่นอยู่ใกล้มอนเท่านี้ (หน่วยโลก) ถึงนับว่ากำลังสู้ตัวนั้นอยู่ */
+const CONTEST_RADIUS = 420;
 interface Situation {
   state?: FieldStateLike | undefined;
   me?: PlayerView | undefined;
@@ -182,7 +184,10 @@ export class AutoControl {
       return move && h.available(id) && mp !== undefined && canPayMp(mp,id) ? [{id,reach:skillReach(move)}] : [];
     });
     for (const [key,until] of this.avoid) if (until <= now) this.avoid.delete(key);
-    const order = huntOrder({me,anchor,config:c,mage:!!me.mageTrial,archer:!!me.archerTrial,mobs,drops,ready,focus:r.focus,
+    // ข้ามมอนที่ถูกตีแล้ว "เฉพาะ" ตัวที่มีผู้เล่นอื่นอยู่ใกล้ (ผู้เล่นอื่นกำลังสู้อยู่) · มอนที่เราเองตีทิ้งไว้หรือที่สกิลกวาดโดนเพิ่ม ต้องไม่ถูกทิ้งให้ยืนนิ่ง
+    const others: Point[] = [];
+    state.players?.forEach((q) => { if (q.id !== me.id && q.hp > 0) others.push({x:q.x,y:q.y}); });
+    const order = huntOrder({me,anchor,config:c,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,archer:!!me.archerTrial,mobs,drops,ready,focus:r.focus,
       avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(this.sightOf(r.mapId),me,p)});
     if (order.kind === "attack") r.focus = order.target.id;
     else if (r.focus && !mobs.some(m=>m.id===r.focus)) delete r.focus;

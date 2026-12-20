@@ -105,3 +105,12 @@ test("21 ธ.ค. AUTO settings are per map: targets come from the map, default 
   assert.deepEqual(autoLoad(null, forest).targets, forest);
   assert.deepEqual(autoChoice(null).targets, FIELD_MONSTER_TYPE_IDS, "default map unchanged");
 });
+
+test("21 ธ.ค. fair play only skips damaged monsters other players are near; ones we left damaged are hunted", () => {
+  const hurt = { ...mob, hp: 40 };
+  const fair = { ...scene, config: { ...AUTO_DEFAULT, fair: true, targets: [mob.typeId] }, mobs: [hurt] };
+  assert.equal(huntOrder(fair).kind, "wait", "without the callback every damaged monster is skipped (old behaviour)");
+  assert.equal(huntOrder({ ...fair, contested: () => true }).kind, "wait", "another player is fighting it");
+  assert.equal(huntOrder({ ...fair, contested: () => false }).kind, "attack", "nobody else near: finish it instead of standing still");
+  assert.equal(huntOrder({ ...fair, mobs: [mob], contested: () => true }).kind, "attack", "an untouched monster is always fair game");
+});

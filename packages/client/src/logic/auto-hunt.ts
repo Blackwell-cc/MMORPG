@@ -102,6 +102,8 @@ type PlanInput = {
   me: Point; anchor: Point; mage: boolean; archer?: boolean; focus?: string | undefined; config: AutoChoice;
   mobs: Mob[]; drops: Drop[]; ready: {id:string; reach:number}[];
   avoid: (id:string) => boolean; clear: (p:Point) => boolean;
+  /** มอนที่ถูกตีไปแล้วนี้มีผู้เล่นอื่นกำลังสู้อยู่ด้วยไหม · ไม่ส่งมา = นับว่ามี (ข้ามทุกตัวที่ไม่เต็ม เหมือนเดิม) */
+  contested?: (m:Mob) => boolean;
 };
 export type HuntOrder =
   | {kind:"pickup"; id:string}
@@ -120,7 +122,7 @@ export function huntOrder(input: PlanInput): HuntOrder {
   if (drop && distance(me, drop) <= CONTACT_RADIUS) return { kind:"pickup", id:drop.id };
   const candidates = input.mobs.filter(m => m.hp > 0 && inside(m) && !avoid(m.id) &&
     config.targets.includes(m.typeId) && (!config.fair || m.id === focus ||
-    (m.hp === m.maxHp && (m.shield ?? 0) >= (m.shieldMax ?? 0))));
+    (m.hp === m.maxHp && (m.shield ?? 0) >= (m.shieldMax ?? 0)) || !(input.contested?.(m) ?? true)));
   const mob = candidates.find(m => m.id === focus) ?? candidates.sort(nearest)[0];
   if (drop && (!mob || mob.id !== focus) && distance(me,drop) < 500)
     return {kind:"approach",id:drop.id, point:drop,gap:CONTACT_RADIUS * .6};
