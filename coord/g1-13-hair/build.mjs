@@ -10,9 +10,9 @@ const {chromium}=require('playwright')
 const read=p=>fs.readFileSync(p,'utf8')
 const url=(p,mime='image/png')=>'data:'+mime+';base64,'+fs.readFileSync(p).toString('base64')
 const art='packages/client/public/art/'
-const images={parts:url(art+'v99g/rig.png'),band:url(art+'outfit03/oakBand.png')}
+const images={atlas:url(here+'source/portraits.png'),parts:url(art+'v99g/rig.png'),band:url(art+'outfit03/oakBand.png')}
 for(const id of fs.readdirSync(here+'source').sort()) if(/^[MF]0[1-9]\.png$/.test(id))images[id.slice(0,3)]=url(here+'source/'+id)
-assert.equal(Object.keys(images).length,20)
+assert.equal(Object.keys(images).length,21)
 // Inject two head slots only in this disposable preview bundle. Keep the shipped rig untouched.
 const adapter={name:'try-on',setup(b){
  b.onLoad({filter:/wardrobe\.mjs$/},({path})=>{
