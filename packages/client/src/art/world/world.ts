@@ -59,6 +59,7 @@ import { ICON_COIN, iconRect, worldImages, type WorldImages } from "./assets.ts"
 import { ArcherArt } from "./archer-art.ts";
 import { BurstArt } from "./archer-burst.ts";
 import { RootArt } from "./archer-roots.ts";
+import { HunterPulseArt, type PulseStep } from "./archer-pulse.ts";
 import { DewArt, type DewGain } from "./archer-dew.ts";
 import { EmberArt } from "./archer-fire.ts";
 import { MageArt } from "./mage-art.ts";
@@ -247,6 +248,7 @@ export class ArtWorld implements WorldRenderer {
   private readonly archer = new ArcherArt();
   private readonly burst = new BurstArt();
   private readonly ember = new EmberArt();
+  private readonly pulse = new HunterPulseArt();
   private readonly dew = new DewArt();
   private readonly mark = new MarkArt();
   private readonly roots = new RootArt();
@@ -431,6 +433,7 @@ export class ArtWorld implements WorldRenderer {
   confirmMark(id:string,event:NonNullable<import("@upclass/shared").HitEvent["huntMark"]>) {
     this.mark.confirm(id,event,this.monsters.get(id),nowS());
   }
+  hunterPulse(event:PulseStep) { this.pulse.confirm(event,nowS()); }
   dewRestore(event:DewGain) { this.dew.restore(event,nowS()); }
 
   rangedCast(e: import("@upclass/shared").ActionEvent, elapsed: number): void {
@@ -1275,8 +1278,10 @@ export class ArtWorld implements WorldRenderer {
     }
     if (local && this.archer.has(local.id) && local.life.kind === "alive") {
       this.mark.label(ctx,this.monsters,now,rigCalm,this.labelZoom,NAME_FONT,local,displaySettings.on("damageNumbers"));
-      this.ember.caption(ctx, now, rigCalm, local, NAME_FONT, displaySettings.on("damageNumbers"));
-      this.dew.caption(ctx, now, rigCalm, local, NAME_FONT, displaySettings.on("damageNumbers"), lowered.size>0);
+      const numbers = displaySettings.on("damageNumbers");
+      const fire = this.ember.caption(ctx, now, rigCalm, local, NAME_FONT, numbers);
+      const dew = this.dew.caption(ctx, now, rigCalm, local, NAME_FONT, numbers, lowered.size>0);
+      this.pulse.draw(ctx,now,rigCalm,local,NAME_FONT,numbers,Math.max(lowered.size ? 84 : 24,fire ?? 0,dew ?? 0));
     }
     this.drawDodges(ctx, now);
     this.drawPickups(ctx, now);

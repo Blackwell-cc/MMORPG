@@ -1,4 +1,5 @@
-import { ARCHER_SKILL_BOOK, ARCHER_BRAND, ARCHER_VOLLEY, VOLLEY, BRAND } from "@upclass/shared/data/archer.ts";
+import { PULSE, ARCHER_SKILL_BOOK, ARCHER_BRAND, ARCHER_VOLLEY, VOLLEY, BRAND } from "@upclass/shared/data/archer.ts";
+import { decideLearn } from "@upclass/shared/rules/growth.ts";
 import { regenMp, skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { GROWTH } from "@upclass/shared/data/growth.ts";
 import { buffTime } from "../src/logic/buff-time.ts";
@@ -76,6 +77,12 @@ test("ชีพจรนักล่า • all nine pairs, mixing paths and ret
     add(first,2); add(area,3); add(other,3); add(passive,1);
     assert.ok(!available(plan,"quiver"));
     add(passive,2); add("quiver",1);
+    const ranks = Object.fromEntries(ARCHER_IDS.filter(id=>plan[id]>0).map(id=>["archer."+id,plan[id]]));
+    assert.ok(decideLearn(10,{},ranks,ARCHER_SKILL_BOOK).ok);
+    for (const [id,value] of [[area,2],[passive,1]] as const) {
+      const bad = decideLearn(10,{},{...ranks,["archer."+id]:value},ARCHER_SKILL_BOOK);
+      assert.ok(!bad.ok && bad.reason==="needs-prerequisite" && bad.skillId===PULSE.id);
+    }
     assert.equal(spent(plan), first === other ? 8 : 9);
     assert.ok(planBlock(plan,passive,-1,12));
     assert.ok(planBlock(plan,area,-1,12));
@@ -104,6 +111,9 @@ test("Buff time fits a square, counts down and disappears on expiry",()=>{
 });
 
 test("Archer MP • board follows server costs, passives and normal arrows stay free",()=>{
+  assert.equal(ARCHER_SKILL_BOOK.size,ARCHER_IDS.length);
+  assert.equal(ARCHER_SKILLS.quiver.name,PULSE.name);
+  assert.deepEqual([1,2,3].map(ARCHER_SKILLS.quiver.value),[4,3,2].map(n=>"คืน 1 MP ทุก "+n+" ชุดที่เข้าเงื่อนไข"));
   for(const skill of ARCHER_SKILL_BOOK.values()){
     const id=skill.codexId as ArcherId;
     assert.equal(ARCHER_SKILLS[id].cost, skillMpCost(skill.id));

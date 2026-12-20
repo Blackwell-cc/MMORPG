@@ -464,6 +464,8 @@ export interface HitEvent {
   dew?: {casterId:string; hp:number; mp:number};
   /** G5.70 • Confirmed primary contact. Bonus is already part of this hit. */
   huntMark?: {casterId:string; count:number; bonusPct:number; x:number; y:number};
+  /** Confirmed third distinct victim of one area cast. mp is the actual capped gain. */
+  hunterPulse?: {casterId:string; count:number; every:number; mp:number};
   /** Centre and actual contact, fixed in world space when the arrow lands. */
   thorns?: {x:number; y:number; tx:number; ty:number; combo:boolean; casterId:string};
   /** Centre of the initial pod and personal mark expiry. */

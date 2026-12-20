@@ -155,5 +155,6 @@ export class DewArt {
       c.fillStyle=gain.mp?"#7beaff":"#bddbe5"; c.fillText(mp,left+w+12,22);
     }
     c.restore();
+    return (gain.belowBars ? 88 : 24) + (numbers ? 52 : 30);
   }
 }

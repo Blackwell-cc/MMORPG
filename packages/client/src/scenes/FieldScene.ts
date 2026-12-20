@@ -210,6 +210,7 @@ const ACTION_ACTORS_MAX = 256;
 export interface HitLogEntry {
   burst?: {x:number; y:number};
   burstHit?:true;
+  hunterPulse?:HitEvent["hunterPulse"];
   dew?:HitEvent["dew"];
   huntMark?:HitEvent["huntMark"];
   thornCombo?:boolean;
@@ -1941,6 +1942,9 @@ export class FieldScene extends Phaser.Scene {
     if (e.huntMark && e.huntMark.casterId === this.link.sessionId && !document.hidden) {
       this.world.confirmMark?.(e.targetId,e.huntMark);
     }
+    if (e.hunterPulse && e.hunterPulse.casterId === this.link.sessionId && !document.hidden) {
+      this.world.hunterPulse?.(e.hunterPulse);
+    }
     if (e.dew && !document.hidden) this.world.dewRestore?.(e.dew);
     if (e.burst && !document.hidden) this.world.fireBurst?.(e.burst);
     if (!e.burstHit) this.world.rangedImpact?.(e.actionId, e.hitIndex, e.targetId, e.brand ? { ...e.brand, finisher:!!e.burst, remaining:Math.max(0,e.brand.until-this.serverNow) } : undefined,
@@ -1964,6 +1968,7 @@ export class FieldScene extends Phaser.Scene {
       killed: e.killed,
       shown: at !== undefined,
       ...(e.huntMark ? {huntMark:e.huntMark} : {}),
+      ...(e.hunterPulse ? {hunterPulse:e.hunterPulse} : {}),
       ...(e.dew ? {dew:e.dew} : {}),
       ...(e.thorns ? {thornCombo:e.thorns.combo} : {}),
       ...(e.seed ? {seedUntil:e.seed.until} : {}),

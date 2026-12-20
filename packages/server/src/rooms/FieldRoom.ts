@@ -81,8 +81,9 @@ import type { GrowthLoad } from "../persistence/types.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
 import { firePierce, pierceContacts, type PierceFlight } from "./pierce.ts";
 import { handsAllowCast } from "@upclass/shared/data/equipment.ts";
+import { countPulse, startPulse, type PulseSeries, type PulseShot } from "./archer-pulse.ts";
 import { aimMark, contactMark, missMark, resetMark, type MarkAttempt, type MarkFocus } from "./archer-mark.ts";
-import { MARK, ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, ARCHER_SEED, SEED_POD, seedPercent, BURST, burstDurationMs, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, archerRangeFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
+import { PULSE, PULSE_MOVES, PULSE_MP, MARK, ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, ARCHER_SEED, SEED_POD, seedPercent, BURST, burstDurationMs, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, archerRangeFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
 import { playtestIdentity, canCast, releaseArrow, releaseBolt, advanceBolt, type MageFlight } from "./mage.ts";
 import { DashMotor } from "./dash.ts";
@@ -135,6 +136,7 @@ interface PlayerRuntime {
   burstNextAt?: number;
   brands: Map<string, {spawn:number; until:number}>;
   dewShots: number;
+  pulse?: PulseSeries;
   markFocus?: MarkFocus;
   seeds: Map<string, {spawn:number; until:number}>;
   banners: Map<string, { pct: number; until: number }>;
@@ -178,6 +180,7 @@ interface PlayerRuntime {
 // Shared only by beats of one accepted cast. Collision retries never increment it.
 class CastProgress {
   dewEvery = 0;
+  pulse?: PulseShot;
   hunt?: MarkAttempt;
   emberTargets?: Set<string>;
   burst?: Point & {rank:number};
@@ -384,6 +387,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
     resetMark(rt);
+    delete rt.pulse;
     rt.state.disconnected = true;
     rt.move = { x: 0, y: 0 };
     rt.buffered = null;
@@ -532,6 +536,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private takeOver(old: PlayerRuntime, sessionId: string): PlayerRuntime {
     const st = new PlayerState();
     resetMark(old);
+    delete old.pulse;
     const o = old.state;
     st.id = o.id;
     st.name = o.name;
@@ -583,6 +588,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (!rt) return inventorySnapshot(getServices(), playerId);
     return rt.gearReads.snapshot(getServices(), playerId, () => this.runtimeByPlayerId(playerId)?.state).then(inventory => {
       const current = this.runtimeByPlayerId(playerId);
+      if (current?.pulse && current.pulse.bow !== current.state.gear.get("left-hand")) delete current.pulse;
       if (current?.markFocus && current.markFocus.bow !== current.state.gear.get("left-hand")) resetMark(current);
       if (current) syncGearBonus(current.state, current.growth);
       return inventory;
@@ -977,6 +983,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       event.resolvesAt = startAt + move.beats[0]!.atMs;
       const cast = new CastProgress(0);
       if (p.archerTrial) aimMark(rt,cast,m.id,m.spawnSeq,move.moveId,this.skillRank(rt,MARK.id));
+      if (PULSE_MOVES.has(move.moveId)) cast.pulse = startPulse(rt,this.skillRank(rt,PULSE.id));
       if (seed || thorns) cast.dewEvery = dewInterval(this.skillRank(rt,DEW.id));
       move.beats.forEach((beat, hitIndex) => this.pendingHits.push({
         at: startAt + beat.atMs, sessionId: rt.sessionId, actionId, hitIndex, targetId: m.id,
@@ -1377,6 +1384,14 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       hit.emberPct = emberPct;
     }
     if (hit.damage > 0 && h.cast.dewEvery && !h.burstRank) this.applyDew(rt,h.cast,hit);
+    if (hit.damage > 0 && h.cast.pulse && !h.burstRank) {
+      const step = countPulse(rt,h.cast,m.id);
+      if (step) {
+        const mp = rt.growth.mp;
+        if (step.count === step.every) this.restoreMp(rt,PULSE_MP);
+        hit.hunterPulse = {casterId:rt.sessionId,...step,mp:rt.growth.mp-mp};
+      }
+    }
     if (h.thornOrigin && hit.damage>0) {
       if (h.hitIndex===0 && h.thornOrigin.combo) rt.seeds.delete(m.id);
       hit.thorns={...h.thornOrigin,tx:s.x,ty:s.y,casterId:rt.sessionId};
@@ -1873,10 +1888,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // หัวใจเหล็ก (สกิล) และ VIT (G4.20 เมื่อสวิตช์เปิด) เปลี่ยน HP สูงสุด: HP ปัจจุบันเพิ่มเท่าที่สูงสุดเพิ่ม
     const p = rt.state;
     p.sightRank = rt.growth.sightRank;
-    if (rt.markFocus && kind === "skills") {
+    if ((rt.markFocus || rt.pulse) && kind === "skills") {
       const learned = rt.growth.record.skillsLearned;
       for (const id of ARCHER_SKILL_BOOK.keys()) if (previous[id] !== learned[id]) {
         resetMark(rt);
+        delete rt.pulse;
         break;
       }
     }
@@ -1922,6 +1938,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     rt.brands.clear();
     resetMark(rt);
     rt.seeds.clear();
+    delete rt.pulse;
     rt.dewShots=0;
     rt.state.rootsReadyAt = rt.state.rootShieldUntil = rt.state.rootShield = 0;
     // Clear Archer buff timers on death so they can be renewed after respawn.

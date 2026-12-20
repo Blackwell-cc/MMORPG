@@ -2,7 +2,7 @@ import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, FIRST_MAP, type LearnSkillsResult, type MageBoltEvent } from "@upclass/shared";
-import { MARK, SIGHT, archerRange, wingFactor, ROOTS, ROOT_GUARD, DEW, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, burstDurationMs, BURST, FIRE_BURST, EMBER, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, rainPercent, ARCHER_BASIC, ARCHER_BRAND, BRAND, FIRE_BRAND, brandDamage, PIERCE, PIERCE_PATH, VOLLEY, WING, WING_TIME, TEMPEST, STORM, ARCHER_TEMPEST, tempestDamage, tempestPercent, pierceDamage, piercePercent, volleyDamage } from "@upclass/shared/data/archer.ts";
+import { PULSE, MARK, SIGHT, archerRange, wingFactor, ROOTS, ROOT_GUARD, DEW, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, burstDurationMs, BURST, FIRE_BURST, EMBER, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, rainPercent, ARCHER_BASIC, ARCHER_BRAND, BRAND, FIRE_BRAND, brandDamage, PIERCE, PIERCE_PATH, VOLLEY, WING, WING_TIME, TEMPEST, STORM, ARCHER_TEMPEST, tempestDamage, tempestPercent, pierceDamage, piercePercent, volleyDamage } from "@upclass/shared/data/archer.ts";
 import { emptyCollisionWorld, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { createServer } from "../../src/app.ts";
 import { referenceCombatStats } from "@upclass/shared/rules/derived-stats.ts";
@@ -59,7 +59,7 @@ test("Pierce requires volley 2. Atomic learning and replay keep the same points 
   const ok=await p.learn(ranks,id);
   assert.equal(ok.spent,2);
   assert.equal(ok.growth.skillPoints,start.skillPoints-2);
-  assert.deepEqual(ok.growth.skillRanks,{...ranks,[MARK.id]:0,[SIGHT.id]:0,[ROOTS.id]:0,[DEW.id]:0,[THORNS.id]:0,[SEED.id]:1,[BURST.id]:0,[EMBER.id]:0,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0,[WING.id]:0});
+  assert.deepEqual(ok.growth.skillRanks,{...ranks,[PULSE.id]:0,[MARK.id]:0,[SIGHT.id]:0,[ROOTS.id]:0,[DEW.id]:0,[THORNS.id]:0,[SEED.id]:1,[BURST.id]:0,[EMBER.id]:0,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0,[WING.id]:0});
   const again=await p.learn(ranks,id);
   assert.equal(again.repeated,true);
   assert.equal(again.growth.skillPoints,ok.growth.skillPoints);
@@ -218,7 +218,7 @@ test("Wing is self-only, requires Volley 3 and never stacks or double-charges",a
   assert.equal(me.wingUntil,start+121_000);
   const fresh=new GrowthSeat(await services.save.loadGrowth(room["runtimes"].get(p.sessionId)!.playerId),me.level);
   fresh.archerTrial=true;
-  assert.deepEqual(fresh.snapshot(me.level).skillRanks,{...wingRanks,[MARK.id]:0,[SIGHT.id]:0,[ROOTS.id]:0,[DEW.id]:0,[THORNS.id]:0,[SEED.id]:1,[BURST.id]:0,[EMBER.id]:0,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0});
+  assert.deepEqual(fresh.snapshot(me.level).skillRanks,{...wingRanks,[PULSE.id]:0,[MARK.id]:0,[SIGHT.id]:0,[ROOTS.id]:0,[DEW.id]:0,[THORNS.id]:0,[SEED.id]:1,[BURST.id]:0,[EMBER.id]:0,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0});
 });
 
 test("Wing takes a rank snapshot and extends acquisition + pierce flight, then expires",async()=>{
@@ -1463,4 +1463,102 @@ test("Mark does not carry three sets over a respawn or an ally's kill",async()=>
   await plant(room,ally); room.advance(750);
   assert.equal(me.markCount,0);
   assert.equal(me.markTargetId,"");
+});
+
+const pulseBuild = {[BRAND.id]:3,[RAIN.id]:3,[EMBER.id]:2,[PULSE.id]:1};
+async function pulsePack() {
+  const pack = await field([1260,1280,1300,1320].map(at));
+  for (let i=1; i<=4; i++) {
+    const m = pack.room.monster("slime-"+i)!;
+    m.state.hp=1000;
+    m.stun(pack.room["now"]+25000);
+  }
+  return {...pack,rt:pack.room["runtimes"].get(pack.p.sessionId)!};
+}
+
+test("Hunter Pulse checks both gates, accepts mixed paths, saves ranks only and rejects manual casts",async()=>{
+  const {room,p,rt}=await pulsePack();
+  assert.equal((await p.learn({...pulseBuild,[RAIN.id]:2})).reason,"needs-prerequisite");
+  assert.equal((await p.learn({...pulseBuild,[EMBER.id]:1})).reason,"needs-prerequisite");
+  assert.equal((await p.learn({[PULSE.id]:4})).reason,"over-cap");
+  const id=newRequestId();
+  const mixed={[SEED.id]:2,[THORNS.id]:3,[VOLLEY.id]:3,[WING.id]:2,[PULSE.id]:1};
+  assert.equal((await p.learn(mixed,id)).spent,9);
+  assert.equal((await p.learn(mixed,id)).repeated,true);
+  const seat=new GrowthSeat(await services.save.loadGrowth(rt.playerId),rt.state.level);
+  seat.archerTrial=true;
+  assert.equal(seat.snapshot(rt.state.level).skillRanks[PULSE.id],1);
+  const before=rt.growth.mp;
+  await sendAndWait(room,p,C2S.attack,{kind:"skill",skillId:PULSE.id,requestId:newRequestId(),targetId:"slime-1",aimX:0,aimY:0});
+  await until(()=>p.rejected.length===1);
+  assert.equal(p.rejected[0]!.reason,"unknown-skill");
+  assert.equal(rt.growth.mp,before);
+  assert.equal(rt.pulse,undefined);
+});
+
+test("Hunter Pulse counts one set per Rain, ignores duplicates, partial packs and starter splash, pays on the fourth",async()=>{
+  const {room,p,rt}=await pulsePack();
+  const viewer=await join(room);
+  assert.ok((await p.learn(pulseBuild)).ok);
+  await plant(room,p); room.advance(750);
+  await until(()=>p.hits.length>=3);
+  assert.ok(!p.hits.some(h=>h.hunterPulse));
+  const id=newRequestId();
+  await rainShot(room,p,id); await rainShot(room,p,id);
+  room.advance(1650);
+  assert.equal(rt.pulse?.count,1);
+  for(const i of [3,4]) room.monster("slime-"+i)!.state.y+=300;
+  await rainShot(room,p); room.advance(1650);
+  assert.equal(rt.pulse?.count,1);
+  for(const i of [3,4]) room.monster("slime-"+i)!.state.y-=300;
+  for(let i=0;i<3;i++){ await rainShot(room,p); room.advance(1650); }
+  await until(()=>viewer.hits.some(h=>h.hunterPulse?.mp===1));
+  const events=viewer.hits.filter(h=>h.hunterPulse);
+  assert.equal(new Set(events.map(h=>h.actionId)).size,4);
+  assert.deepEqual(events.map(h=>h.hunterPulse),[1,2,3,4].map(count=>({
+    casterId:p.sessionId,count,every:4,mp:count===4?1:0,
+  })));
+  assert.equal(rt.pulse?.count,0);
+  assert.equal(room["runtimes"].get(viewer.sessionId)!.pulse,undefined);
+});
+
+test("Hunter Pulse can alternate Thorns and Pierce, pays once and reports a full mana pool honestly",async()=>{
+  const {room,p,rt}=await pulsePack();
+  assert.ok((await p.learn({[SEED.id]:3,[DEW.id]:2,[THORNS.id]:3,[PULSE.id]:2})).ok);
+  // Exercise a mixed late build independently of the current Job cap.
+  rt.growth.record.skillsLearned[PIERCE.id]=1;
+  await bloom(room,p); room.advance(1300);
+  await shoot(room,p); room.advance(1300);
+  assert.equal(rt.pulse?.count,2);
+  await bloom(room,p); rt.growth.mp=rt.growth.maxMp; room.advance(1300);
+  await until(()=>p.hits.some(h=>h.hunterPulse?.count===3));
+  assert.equal(rt.growth.mp,rt.growth.maxMp);
+  assert.deepEqual(p.hits.flatMap(h=>h.hunterPulse?[h.hunterPulse.mp]:[]),[0,0,0]);
+  assert.equal(rt.dewShots,2);
+  assert.equal(rt.pulse?.count,0);
+});
+
+test("Hunter Pulse ignores death blasts and clears on gear change and death",async()=>{
+  const {room,p,rt}=await pulsePack();
+  assert.ok((await p.learn({...pulseBuild,[BURST.id]:1})).ok);
+  rt.state.burstUntil=room["now"]+4000;
+  rt.state.burstRank=1;
+  room.monster("slime-1")!.state.hp=1;
+  // Only two within the rain. The other two are hit by a secondary blast.
+  for(const i of [3,4]) room.monster("slime-"+i)!.state.y+=187;
+  await rainShot(room,p); room.advance(1650);
+  await until(()=>p.hits.some(h=>h.burstHit));
+  assert.equal(rt.pulse?.count,0);
+  for(const i of [3,4]) room.monster("slime-"+i)!.state.y-=187;
+  await rainShot(room,p,newRequestId(),"slime-2"); room.advance(1650);
+  assert.equal(rt.pulse?.count,1);
+  await rainShot(room,p,newRequestId(),"slime-2"); room.advance(400);
+  rt.state.gear.set("left-hand","other-bow");
+  room.advance(1300);
+  assert.equal(rt.pulse,undefined);
+  rt.state.gear.delete("left-hand");
+  await rainShot(room,p,newRequestId(),"slime-2"); room.advance(1650);
+  assert.equal(room["runtimes"].get(p.sessionId)!.pulse?.count,1);
+  rt.state.hp=0; room["onPlayerKilled"](rt);
+  assert.equal(rt.pulse,undefined);
 });

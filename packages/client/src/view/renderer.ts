@@ -190,6 +190,7 @@ export interface WorldRenderer {
   rangedCast?(e: import("@upclass/shared").ActionEvent, elapsed: number): void;
   rangedBolt?(e: import("@upclass/shared").MageBoltEvent, elapsed: number): void;
   fireBurst?(origin: {x:number; y:number}):void;
+  hunterPulse?(event:NonNullable<import("@upclass/shared").HitEvent["hunterPulse"]>):void;
   dewRestore?(event:NonNullable<import("@upclass/shared").HitEvent["dew"]>): void;
   trackMark?(targetId:string | undefined, count:number):void;
   confirmMark?(targetId:string, event:NonNullable<import("@upclass/shared").HitEvent["huntMark"]>):void;

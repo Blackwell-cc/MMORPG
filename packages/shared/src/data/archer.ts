@@ -170,9 +170,21 @@ export const MARK_SETS = 4;
 export const markPercent = (rank:number) => 15 * Math.max(0, Math.min(rank, MARK.maxRank));
 export const MARK_MOVES: ReadonlySet<string> = new Set([...MARK.mastery.skillIds, PIERCE.id, RAIN.id, THORNS.id]);
 
+// G5.73 • One area skill and one support, from any two paths or the same path.
+export const PULSE = {
+  id:"archer.quiver", codexId:"quiver", name:"ชีพจรนักล่า", kind:"passive",
+  startRank:0, maxRank:3, needs:null, mpCost:0, inGame:true,
+  needsAny:{skillIds:[PIERCE.id,RAIN.id,THORNS.id],rank:3},
+  mastery:{skillIds:[WING.id,EMBER.id,DEW.id],paths:[{count:1,rank:2}]},
+} as const satisfies SkillDef;
+export const PULSE_TARGETS = 3;
+export const PULSE_MP = 1;
+export const pulseInterval = (rank:number) => rank>0 ? 5-Math.min(rank,PULSE.maxRank) : 0;
+export const PULSE_MOVES: ReadonlySet<string> = new Set(PULSE.needsAny.skillIds);
+
 export const ARCHER_SKILL_BOOK: ReadonlyMap<string, SkillDef> = new Map<string, SkillDef>([
   [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE], [WING.id, WING], [TEMPEST.id, TEMPEST], [BRAND.id, BRAND], [RAIN.id, RAIN], [EMBER.id, EMBER], [BURST.id, BURST], [SEED.id, SEED], [THORNS.id, THORNS], [DEW.id, DEW], [ROOTS.id, ROOTS],
-  [SIGHT.id, SIGHT], [MARK.id, MARK],
+  [SIGHT.id, SIGHT], [MARK.id, MARK], [PULSE.id, PULSE],
 ]);
 export const ARCHER_VOLLEY = {
   ...ARCHER_BASIC, moveId: VOLLEY.id, name: VOLLEY.name, durationMs: 600, cooldownMs: 0,

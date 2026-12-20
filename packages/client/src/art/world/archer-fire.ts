@@ -265,5 +265,6 @@ export class EmberArt {
     c.fillStyle="#fff3b3"; c.fillText(name,x,0);
     c.fillStyle="#ffb431"; c.fillText(pct,x+c.measureText(name).width,0);
     c.restore();
+    return 54;
   }
 }
