@@ -1,0 +1,103 @@
+[
+  {
+    "id": "wt-guard-helm",
+    "name": "หมวกเกราะเชิงเทิน",
+    "description": "เกราะกระเบื้องโค้งรับยอดหอคอย แซมผลึกตาน้ำตรงหน้าผาก",
+    "family": "pennant",
+    "slot": "head",
+    "kind": "head",
+    "classes": [
+      "warrior"
+    ],
+    "minLevel": 25,
+    "stats": {
+      "str": 3,
+      "vit": 1,
+      "dex": 1,
+      "def": 4
+    },
+    "sellPrice": 450,
+    "maxStack": 1,
+    "pool": "equipment",
+    "role": "armor",
+    "icon": "data/Monster/loot/watchtower-01/icons/wt-guard-helm.png",
+    "monster": "ตุ่นเกราะกระเบื้อง",
+    "perKill": 0.00233825211108718
+  },
+  {
+    "id": "wt-guard-hat",
+    "name": "หมวกเวทโคมยาม",
+    "description": "โคมเล็กข้างปีกหมวกส่องอักษรในตำราของผู้เฝ้าบ่อ",
+    "family": "pennant",
+    "slot": "head",
+    "kind": "head",
+    "classes": [
+      "mage"
+    ],
+    "minLevel": 25,
+    "stats": {
+      "int": 3,
+      "dex": 1,
+      "luk": 1,
+      "def": 4
+    },
+    "sellPrice": 450,
+    "maxStack": 1,
+    "pool": "equipment",
+    "role": "armor",
+    "icon": "data/Monster/loot/watchtower-01/icons/wt-guard-hat.png",
+    "monster": "คางคกบ่อหิน",
+    "perKill": 0.00233825211108718
+  },
+  {
+    "id": "wt-guard-hood",
+    "name": "ฮู้ดลาดตระเวนปีกชาด",
+    "description": "ฮู้ดของหน่วยลาดตระเวน ตราปีกธงเขี้ยวงาส่งสัญญาณเหนือแนวไม้",
+    "family": "pennant",
+    "slot": "head",
+    "kind": "head",
+    "classes": [
+      "archer"
+    ],
+    "minLevel": 25,
+    "stats": {
+      "dex": 3,
+      "agi": 1,
+      "vit": 1,
+      "def": 4
+    },
+    "sellPrice": 450,
+    "maxStack": 1,
+    "pool": "equipment",
+    "role": "armor",
+    "icon": "data/Monster/loot/watchtower-01/icons/wt-guard-hood.png",
+    "monster": "ค้างคาวปีกธง",
+    "perKill": 0.002499309196937527
+  },
+  {
+    "id": "wt-guard-quiver",
+    "name": "ซองลูกธนูปีกเขี้ยวเพลิง",
+    "description": "ซองหนังบุผ้านุ่มแต่งตราปีกชาด เขี้ยวหมูเพลิงค้ำปากซองให้คงรูป",
+    "family": "pennant",
+    "slot": "left-hand",
+    "kind": "quiver",
+    "classes": [
+      "archer"
+    ],
+    "minLevel": 25,
+    "stats": {
+      "vit": 3,
+      "dex": 2,
+      "agi": 1,
+      "hp": 18,
+      "def": 4
+    },
+    "sellPrice": 575,
+    "maxStack": 1,
+    "pool": "equipment",
+    "role": "secondary",
+    "icon": "data/Monster/loot/watchtower-01/icons/wt-guard-quiver.png",
+    "monster": "หมูป่าแผงเพลิง",
+    "perKill": 0.0034999999999999476
+  }
+]

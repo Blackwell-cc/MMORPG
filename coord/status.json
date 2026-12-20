@@ -71,20 +71,21 @@
     "report": "coord/novice-progression.md"
   },
   "friendBeta": {
-    "task": "G7.93",
-    "version": "8ec8c0c3",
+    "task": "G7.94",
+    "version": "f9e822d6",
     "verifiedOn": "2026-12-21",
     "deployed": true,
     "onlineVerified": true,
-    "scope": "Invite-only beta over 49eb18b5. G7.93 Forest Stairs gear. Public version, nine maps, ten characters, schema v12 and automatic invitation gate without joining. No gameplay or animation QA this round.",
+    "scope": "Invite-only beta over 8ec8c0c3. G7.94 Watchtower headwear and quiver. Four logic checks passed. Public version, nine maps, ten saved characters, schema v12 and automatic invitation gate without joining. No animation or visual gameplay QA this round.",
     "externalFriendPlaytestVerified": false,
-    "report": "coord/stairs-class-kit/live.md",
-    "frontendVersion": "8ec8c0c3",
-    "frontendReport": "coord/stairs-class-kit/live.md",
+    "report": "coord/tower-class-kit/live.md",
+    "frontendVersion": "f9e822d6",
+    "frontendReport": "coord/tower-class-kit/live.md",
     "tasks": [
       "G7.91",
       "G7.92",
-      "G7.93"
+      "G7.93",
+      "G7.94"
     ]
   }
 }
