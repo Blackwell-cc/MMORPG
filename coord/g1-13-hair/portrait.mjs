@@ -1,0 +1,75 @@
+// Texture regions in the owner's 1536 x 1024 portrait sheet. Paths are in atlas
+// space. Neither the examples with headgear nor the outfits are baked into hair.
+export const cuts={
+ M01:[135,65,`M162 197 Q174 205 196 193 Q203 165 222 147 Q201 156 183 174
+ C191 139 221 120 247 123 Q237 106 254 91 Q259 106 280 105 Q326 95 348 114
+ Q328 87 289 87 C326 63 390 88 382 125 Q412 117 417 153 Q439 166 448 149
+ Q454 177 425 187 Q464 219 438 245 L436 231 Q427 262 406 272
+ Q415 234 400 204 Q391 229 354 252 Q363 232 354 201 Q331 222 307 232 L315 224
+ Q301 230 289 230 Q289 253 299 269 L289 267 L295 279 Q276 273 263 249
+ Q237 239 236 266 Q237 285 259 291 L247 289 L239 287 L239 295 Q216 287 217 269
+ Q207 274 206 284 Q191 275 196 254 Q174 255 164 239 Q181 241 193 224 Q170 225 162 197Z`],
+ M08:[137,373,`M172 515 Q180 519 191 517 C193 436 272 372 334 401 Q358 382 391 410
+ Q414 423 432 463 Q472 502 460 542 Q457 524 448 517 Q451 552 418 571
+ Q407 604 439 598 Q430 612 406 608 Q416 616 417 628 Q399 615 377 607
+ L401 583 L405 565 Q420 527 401 488 Q382 485 374 492 Q362 484 347 485
+ Q333 517 311 532 L317 502 Q305 523 290 533 Q293 558 308 570 L295 566 L302 578
+ Q278 573 265 546 Q240 538 240 562 Q242 588 285 587 L294 592 L264 597
+ L261 611 Q225 607 205 636 Q189 634 181 624 Q196 626 205 611 Q182 614 170 597
+ Q196 604 203 571 Q179 576 168 557 Q186 562 198 544 Q174 542 172 515Z`],
+ F05:[91,667,`M124 833 Q150 845 161 819 C134 781 157 733 196 710 C217 682 259 674 288 691
+ Q323 693 317 726 Q374 711 414 751 Q436 756 446 778 Q486 819 471 863 L464 870
+ L464 851 Q456 879 438 888 Q468 915 443 930 Q423 952 445 953 Q429 964 423 944
+ Q420 934 431 925 Q445 915 422 904 L420 891 Q441 839 424 812 Q416 805 405 809
+ Q394 839 370 861 Q378 839 376 820 Q353 842 325 853 L336 845 L309 850
+ Q307 872 325 891 L315 889 Q323 906 311 915 Q294 931 310 945 Q319 952 316 963
+ L306 954 Q292 948 286 936 Q282 925 297 910 Q307 905 287 889 L280 865
+ Q255 856 255 881 Q258 904 285 907 L262 901 L257 898 Q272 921 254 939
+ Q259 929 250 919 Q254 942 233 953 Q220 958 218 979 L211 973 Q191 995 207 1006
+ Q164 1004 171 975 Q137 985 129 951 Q151 974 163 948 Q167 940 156 929
+ Q142 919 146 901 Q133 918 147 933 C102 921 118 881 161 859 Q129 858 124 833Z`]
+}
+export function hairTile(sheet,key){
+ const [x,y,outline]=cuts[key],tile=document.createElement('canvas')
+ tile.width=tile.height=418
+ const c=tile.getContext('2d')
+ c.translate(-x,-y);c.clip(new Path2D(outline));c.drawImage(sheet,0,0)
+ return tile
+}
+// One independently articulated face plate. Never put a full-height orange
+// gradient under the parting. Use the illustrated brow, lids, irises and mouth.
+// Brows sit in their own sockets, outside the silhouettes of the original
+// bangs. Sampling just the features lets a new cut expose the entire forehead.
+function socket(c,sheet,x,y,path){
+ c.save();c.transform(.8,0,0,.8,x,y)
+ c.clip(new Path2D(path));c.drawImage(sheet,0,0);c.restore()
+}
+export function features(c,sheet,female){
+ // The parting originally covered a corner of the brow. Continue its
+ // curve on transparent skin so short styles can expose it completely.
+ c.fillStyle='#2a110e'
+ c.fill(new Path2D('M138 133 Q145 127 154 131 Q175 138 182 147 Q162 136 138 133Z M198 148 Q211 131 220 130 L222 134 Q212 135 198 148Z'))
+ c.fill(new Path2D('M175 181 C180 185 190 186 195 182 Q194 186 185 186 Q175 186 175 181Z'))
+ c.fillStyle='#a15736'
+ c.fill(new Path2D('M196 168 Q202 172 197 176 Q199 172 196 168Z'))
+ if(female){
+  socket(c,sheet,-118.6,-543.8,
+    'M313 860 Q334 848 355 857 L372 868 Q362 899 341 893 Q320 887 313 860Z M395 874 Q405 851 424 854 L417 887 Q401 900 395 874Z')
+ }else{
+  socket(c,sheet,-105,-284,
+   'M298 539 Q322 528 344 539 L356 546 Q352 577 327 571 Q308 568 298 539Z M377 550 Q388 531 405 533 L399 566 Q383 578 377 550Z')
+ }
+}
+export function ear(c,sheet){
+ c.save();c.transform(.8,0,0,.8,-105,-284)
+ c.clip(new Path2D('M264 544 Q266 558 282 570 L287 582 C277 596 238 581 239 562 Q240 539 264 544Z'))
+ c.drawImage(sheet,0,0);c.restore()
+}
+// One helmet sprite, separately swappable on all styles.
+export function steel(c,sheet){
+ c.save();c.translate(-147,-187);c.transform(.8,0,0,.8,-874,-49)
+ c.clip(new Path2D(`M1154 204 C1160 136 1214 91 1278 88 Q1380 85 1406 182 Q1416 194 1410 213
+ Q1389 198 1380 198 L1377 197 Q1295 176 1225 201 Q1224 270 1260 279 L1260 303
+ Q1192 298 1189 215 Q1154 227 1156 251 Q1134 229 1154 204Z M1386 265 Q1382 295 1370 302 L1359 302 L1365 279Z`))
+ c.drawImage(sheet,0,0);c.restore()
+}
