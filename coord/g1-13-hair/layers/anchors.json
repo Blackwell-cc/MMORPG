@@ -1,14 +1,16 @@
 {
+  "atlas": "source/portraits.png",
   "joint": "neck",
   "resolution": 418,
   "origin": "top-left relative to V99g neck before rotation",
   "units": "art pixels",
   "styles": {
     "M01": {
-      "x": -145,
-      "y": -215,
-      "width": 271.7,
-      "height": 249.546,
+      "source": "portraits.png",
+      "x": -141,
+      "y": -184,
+      "width": 334.40000000000003,
+      "height": 334.40000000000003,
       "layers": [
         "M01-back.png",
         "M01-side.png",
@@ -17,10 +19,11 @@
       ]
     },
     "M02": {
-      "x": -149,
-      "y": -231,
-      "width": 284.24,
-      "height": 259.16,
+      "source": "M02.png",
+      "x": -157,
+      "y": -239,
+      "width": 295.94399999999996,
+      "height": 273.372,
       "layers": [
         "M02-back.png",
         "M02-side.png",
@@ -29,10 +32,11 @@
       ]
     },
     "M03": {
-      "x": -137,
-      "y": -213,
-      "width": 280.06,
-      "height": 263.34,
+      "source": "M03.png",
+      "x": -142,
+      "y": -220,
+      "width": 291.76399999999995,
+      "height": 280.06,
       "layers": [
         "M03-back.png",
         "M03-side.png",
@@ -41,10 +45,11 @@
       ]
     },
     "M04": {
-      "x": -155,
-      "y": -211,
-      "width": 284.24,
-      "height": 269.61,
+      "source": "M04.png",
+      "x": -154,
+      "y": -212,
+      "width": 286.74800000000005,
+      "height": 275.88,
       "layers": [
         "M04-back.png",
         "M04-side.png",
@@ -53,10 +58,11 @@
       ]
     },
     "M05": {
-      "x": -138,
-      "y": -215,
-      "width": 267.52,
-      "height": 250.79999999999998,
+      "source": "M05.png",
+      "x": -144,
+      "y": -214,
+      "width": 282.56800000000004,
+      "height": 249.964,
       "layers": [
         "M05-back.png",
         "M05-side.png",
@@ -65,10 +71,11 @@
       ]
     },
     "M06": {
-      "x": -132,
-      "y": -217,
-      "width": 267.52,
-      "height": 249.128,
+      "source": "M06.png",
+      "x": -139,
+      "y": -222,
+      "width": 274.208,
+      "height": 259.16,
       "layers": [
         "M06-back.png",
         "M06-side.png",
@@ -77,10 +84,11 @@
       ]
     },
     "M07": {
-      "x": -171,
-      "y": -199,
-      "width": 298.452,
-      "height": 268.356,
+      "source": "M07.png",
+      "x": -176,
+      "y": -202,
+      "width": 305.976,
+      "height": 269.192,
       "layers": [
         "M07-back.png",
         "M07-side.png",
@@ -89,10 +97,11 @@
       ]
     },
     "M08": {
-      "x": -145,
-      "y": -190,
-      "width": 284.24,
-      "height": 265.848,
+      "source": "portraits.png",
+      "x": -142.4,
+      "y": -186,
+      "width": 334.40000000000003,
+      "height": 356.13599999999997,
       "layers": [
         "M08-back.png",
         "M08-side.png",
@@ -101,10 +110,11 @@
       ]
     },
     "M09": {
-      "x": -159,
-      "y": -203,
-      "width": 286.74800000000005,
-      "height": 269.192,
+      "source": "M09.png",
+      "x": -156,
+      "y": -201,
+      "width": 282.56800000000004,
+      "height": 278.38800000000003,
       "layers": [
         "M09-back.png",
         "M09-side.png",
@@ -113,10 +123,11 @@
       ]
     },
     "F01": {
-      "x": -148,
-      "y": -202,
-      "width": 286.33000000000004,
-      "height": 255.816,
+      "source": "F01.png",
+      "x": -149,
+      "y": -209,
+      "width": 291.76399999999995,
+      "height": 267.52,
       "layers": [
         "F01-back.png",
         "F01-side.png",
@@ -125,10 +136,11 @@
       ]
     },
     "F02": {
-      "x": -131,
-      "y": -205,
-      "width": 284.658,
-      "height": 256.234,
+      "source": "F02.png",
+      "x": -138,
+      "y": -215,
+      "width": 295.108,
+      "height": 271.7,
       "layers": [
         "F02-back.png",
         "F02-side.png",
@@ -137,10 +149,11 @@
       ]
     },
     "F03": {
-      "x": -125,
-      "y": -203,
-      "width": 265.848,
-      "height": 240.76799999999997,
+      "source": "F03.png",
+      "x": -133,
+      "y": -205,
+      "width": 268.356,
+      "height": 242.43999999999997,
       "layers": [
         "F03-back.png",
         "F03-side.png",
@@ -149,10 +162,11 @@
       ]
     },
     "F04": {
-      "x": -161,
-      "y": -193,
-      "width": 349.03,
-      "height": 265.43,
+      "source": "F04.png",
+      "x": -164,
+      "y": -199,
+      "width": 351.12,
+      "height": 271.282,
       "layers": [
         "F04-back.png",
         "F04-side.png",
@@ -161,10 +175,11 @@
       ]
     },
     "F05": {
-      "x": -170,
-      "y": -195,
-      "width": 307.23,
-      "height": 286.33000000000004,
+      "source": "portraits.png",
+      "x": -192.8,
+      "y": -197.2,
+      "width": 334.40000000000003,
+      "height": 334.40000000000003,
       "layers": [
         "F05-back.png",
         "F05-side.png",
@@ -173,10 +188,11 @@
       ]
     },
     "F06": {
-      "x": -139,
-      "y": -193,
-      "width": 303.88599999999997,
-      "height": 257.906,
+      "source": "F06.png",
+      "x": -142,
+      "y": -195,
+      "width": 309.738,
+      "height": 262.504,
       "layers": [
         "F06-back.png",
         "F06-side.png",
@@ -185,10 +201,11 @@
       ]
     },
     "F07": {
-      "x": -150,
-      "y": -186,
-      "width": 320.606,
-      "height": 282.56800000000004,
+      "source": "F07.png",
+      "x": -152,
+      "y": -189,
+      "width": 319.35200000000003,
+      "height": 285.076,
       "layers": [
         "F07-back.png",
         "F07-side.png",
@@ -197,10 +214,11 @@
       ]
     },
     "F08": {
-      "x": -168,
-      "y": -201,
-      "width": 325.204,
-      "height": 284.24,
+      "source": "F08.png",
+      "x": -165,
+      "y": -204,
+      "width": 320.188,
+      "height": 291.76399999999995,
       "layers": [
         "F08-back.png",
         "F08-side.png",
@@ -209,10 +227,11 @@
       ]
     },
     "F09": {
-      "x": -149,
-      "y": -197,
-      "width": 316.008,
-      "height": 262.504,
+      "source": "F09.png",
+      "x": -153,
+      "y": -201,
+      "width": 316.844,
+      "height": 268.356,
       "layers": [
         "F09-back.png",
         "F09-side.png",

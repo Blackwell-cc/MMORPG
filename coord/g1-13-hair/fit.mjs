@@ -1,3 +1,4 @@
+import {cuts,hairTile,features,ear,steel} from './portrait.mjs'
 import {dress} from '../../packages/client/src/art/world/codex/warrior-v99g/warrior-rig-v99b/wardrobe.mjs'
 import {evaluate} from '../../packages/client/src/art/world/codex/warrior-v99g/warrior-rig-v99b/motion.mjs'
 import {oak} from '../../packages/client/src/art/world/outfit03.mjs'
@@ -5,24 +6,24 @@ import {hood} from '../../packages/client/src/art/world/codex/mage/mage.mjs'
 // Relative to the V8 portrait origin, (147,187) at the V99g neck.
 // Offset, scale, trailing hair cut (drawn behind the torso), lower section used for tucked hair.
 const settings={
- M01:[2,-28,.65,.597,172],
- M02:[-2,-44,.68,.62,170],
- M03:[10,-26,.67,.63,161],
- M04:[-8,-24,.68,.645,161],
- M05:[9,-28,.64,.60,171],
- M06:[15,-30,.64,.596,158],
- M07:[-24,-12,.714,.642,159,80],
- M08:[2,-3,.68,.636,158],
- M09:[-12,-16,.686,.644,155],
- F01:[-1,-15,.685,.612,170],
- F02:[16,-18,.681,.613,165],
- F03:[22,-16,.636,.576,158],
- F04:[-14,-6,.835,.635,166],
- F05:[-23,-8,.735,.685,157,83],
- F06:[8,-6,.727,.617,166],
- F07:[-3,1,.767,.676,162],
- F08:[-21,-14,.778,.68,167],
- F09:[-2,-10,.756,.628,165]
+ M01:[6,3,.8,.8,172],
+ M02:[-10,-52,.708,.654,170],
+ M03:[5,-33,.698,.67,161],
+ M04:[-7,-25,.686,.66,161],
+ M05:[3,-27,.676,.598,171],
+ M06:[8,-35,.656,.62,158],
+ M07:[-29,-15,.732,.644,159,80],
+ M08:[4.6,1,.8,.852,158],
+ M09:[-9,-14,.676,.666,155],
+ F01:[-2,-22,.698,.64,170],
+ F02:[9,-28,.706,.65,165],
+ F03:[14,-18,.642,.58,158],
+ F04:[-17,-12,.84,.649,166],
+ F05:[-45.8,-10.2,.8,.8,157,83],
+ F06:[5,-8,.741,.628,166],
+ F07:[-5,-2,.764,.682,162],
+ F08:[-18,-17,.766,.698,167],
+ F09:[-6,-14,.758,.642,165]
 }
 const styles=Object.keys(settings)
 const names=['นักผจญภัย','แสกกลาง','ครอปสั้น','เสยเปิดหน้าผาก','ซอยฟู','วูล์ฟคัต','หางม้าสูง','ยาวประบ่า','มวยรวบตึง','พิกซี','บ๊อบหน้าม้า','ประบ่าปลายสะบัด','ยาวตรง','หางม้าลอนสูง','ลอนยาว','เปียข้าง','มวยสูง','แกละคู่']
@@ -60,34 +61,25 @@ function split(id){
  }
  return out
 }
-let features
+const line='#2b1410'
 function base(c,id){
- if(['M07','F04','F05','F06','F07','F03'].includes(id)){
-  path(c,'M81 152 Q55 65 139 52 Q228 26 237 116 Q240 150 214 180 L100 161Z','#623021','#341a19',3)
- }
- const ink='#311918',skin=shade(c,80,179,['#df8f68','#ffd1b1','#ffdabd','#ffddc2'])
- path(c,'M94 151 Q74 92 110 63 Q155 30 199 72 Q225 93 222 142 L219 171 Q217 201 174 197 Q141 193 112 177Z',skin,ink,3)
- path(c,'M117 180 Q102 186 92 170 Q86 154 99 149 Q111 144 118 159 L119 172','#ffe1ca',ink,2.5)
- clip(c,'M93 161 Q95 149 109 153 L116 164 L120 175 L110 180 Q94 178 93 161',()=>c.drawImage(art.face,0,0))
- // Keep just the actual expressive features and avoid the original fringe.
- if(!features){
-  features=canvas(270,211)
-  const f=features.getContext('2d')
-  f.filter='blur(2px)'
-  const mask='M134 142 Q157 136 180 150 L182 176 L143 175Z M199 151 L217 141 L220 156 L217 175 L199 176Z M170 177 L196 175 L204 189 L173 193Z M196 164 L202 164 L202 175 L196 175Z'
-  path(f,mask,'#111')
-  f.filter='none';f.globalCompositeOperation='source-in';f.drawImage(art.face,0,0)
- }
- c.drawImage(features,0,0)
- path(c,'M142 129 Q164 130 179 148 Q156 133 142 129 M201 147 Q212 132 218 132Z',ink,ink,1.2)
-}
-function helmet(c){
- const ink='#372936',steel=shade(c,-195,-81,['#fff7e7','#c2bed2','#74748b','#4c4b62'])
- path(c,'M-99 -89 Q-98 -190 0 -190 Q100 -194 102 -95 Q-10 -112 -99 -72Z',steel,ink,3.4)
- path(c,'M-83 -80 L-82 -37 Q-81 -6 -44 -6 L-39 -23 Q-67 -24 -62 -83Z M84 -88 L86 -45 L77 -21 Q97 -21 98 -48 L97 -99Z',shade(c,-95,-10,["#594e60","#ccc5ce","#807781"]),ink,3)
- path(c,'M-20 -187 Q-3 -192 8 -190 Q41 -175 47 -102 L27 -102 Q25 -169 -20 -187Z',steel,ink,2)
- path(c,'M-101 -92 Q-41 -135 94 -116 L104 -98 Q-27 -112 -100 -69Z',shade(c,-126,-70,['#fff8ef','#9296b1','#5b556b']),ink,3)
- for(const [x,y] of [[-88,-88],[-34,-107],[36,-112],[86,-108]]){c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.fillStyle='#fac058';c.fill();c.strokeStyle=ink;c.lineWidth=2;c.stroke()}
+ // Dark undercut fills the hollow where the back sprite passes behind the ear.
+ const short=['M03','M04','M09','F08'].includes(id)
+ const back=short?'M65 116 Q58 50 141 44 Q210 33 226 108 Q230 145 207 174 L110 179 Q75 172 65 116Z':
+ 'M63 119 Q58 46 139 44 Q229 24 235 116 Q237 168 209 180 Q157 184 103 183 Q58 176 63 119Z'
+ path(c,back,shade(c,115,185,['#7e3e29','#552719','#361a19']),line,3.4)
+ const jaw='M99 151 C93 77 124 57 157 57 C206 55 231 93 221 148 L218 176 C216 192 196 204 169 202 Q138 201 111 182Z'
+ path(c,jaw,shade(c,90,205,['#ffdec5','#ffe1c9','#ffdac1']),line,3.3)
+ clip(c,jaw,()=>{
+  path(c,'M95 140 Q114 181 158 200 Q112 196 95 176Z','#f4ac86')
+  for(const x of [141,211]){
+   const blush=c.createRadialGradient(x,173,0,x,173,14)
+   blush.addColorStop(0,'#fea08366');blush.addColorStop(1,'#ff997700')
+   c.fillStyle=blush;c.fillRect(x-14,159,28,28)
+  }
+  features(c,art.atlas,id[0]==='F')
+ })
+ c.strokeStyle=line;c.lineWidth=3.3;c.stroke(new Path2D(jaw))
 }
 // Assemble adjoining PNG layers at native resolution before scaling, avoiding sampling seams.
 const joined={}
@@ -100,37 +92,78 @@ function merge(id,keys){
  }
  return joined[key]
 }
+// The front edge follows the ear opening of each cut. Everything below the nape
+// continues behind the collar, except F07's over-shoulder braid.
+const temple={
+ M01:[109,136,124,165],M02:[106,132,121,165],M03:[111,133,116,159],
+ M04:[104,129,114,158],M05:[108,134,124,166],M06:[104,135,119,166],
+ M07:[103,134,120,168],M08:[106,132,131,172],M09:[107,130,112,155],
+ F01:[107,137,121,167],F03:[112,135,127,175],F05:[111,131,131,174],
+ F06:[108,136,128,165],F07:[106,134,120,165],F08:[107,132,118,161],F09:[109,135,123,168]
+}
 function hair(c,id,gear,behind){
  const [x,y,w,h,,tail]=settings[id],closed=gear>1
- const full=merge(id,behind || !closed ? ['back','side','front','crown'] : ['back','side','front'])
+ const full=merge(id,['back','side','front','crown'])
  const put=()=>c.drawImage(full,x,y,w*418,h*418)
+ const front=()=>c.drawImage(closed?merge(id,['front','side','back']):full,x,y,w*418,h*418)
  c.save();c.translate(-147,-187)
  if(behind){
   if(closed&&tail){
-   c.translate(47,62);c.scale(.82,.76)
-   clip(c,'M112 20 Q52 42 32 74 Q14 114 -44 145 L-60 370 H106Z',put)
-  }else if(!tail || !closed){
-   clip(c,closed?'M51 104 Q70 83 200 80 Q242 74 250 112 L315 210 V370 H-75 V208Z':'M-75 110 H318 V370 H-75Z',()=>c.drawImage(parts[id].back,x,y,w*418,h*418))
+   c.translate(35,id==='F05'?79:64);c.scale(.92,id==='F05' ? .69 : .78)
+   clip(c,'M118 20 Q23 42 19 77 Q17 96 -10 109 L-44 139 V351 H112Z',put)
+  }else if(!closed){
+   clip(c,'M-72 82 H315 V350 H-72Z',put)
+  }else{
+   clip(c,'M48 115 Q135 66 239 97 Q249 156 281 182 L310 310 H-60 L15 158 Q43 147 48 115Z',put)
   }
  }else{
+  if(gear===2){
+   // The right cheek plate passes behind long locks, with the tip in front.
+   path(c,'M218 92 L244 99 Q242 157 222 187 L210 181Z',shade(c,98,187,['#58465a','#aea6b7','#f2eff7']),line,3)
+  }
   base(c,id)
   const show=()=>{
-   // Hair extends to the jaw and flows behind the shoulders. The braid falls on top.
-   if(['F01','F02','F03','F04','F06','F07','F08','F09','M08'].includes(id)){
-    clip(c,'M-65 -35 H320 V209 H220 Q222 175 222 156 Q223 146 221 132 L191 125 L165 130 L149 145 Q158 167 146 202 H-65Z',put)
+   // Hair immediately above the ear sits over the skin, with the lower
+   // lengths behind the jawline. Keep each tip's original painted contour.
+   if(temple[id]){
+    path(c,'M85 116 Q99 118 109 122 Q106 141 119 155 Q105 145 88 152Z',shade(c,118,152,['#783923','#441e16']))
+    ear(c,art.atlas)
    }
-   else clip(c,'M-65 -35H320V205H216Q173 182 102 190L-65 191Z',put)
+   if(cuts[id]){
+    // The three portrait hairstyles already have the ear and face openings.
+    // Keep the dropped hair behind the collar, bring only the curls forward.
+    clip(c,'M-55 -38 H315 V168 H227 L218 174 H126 L112 157 Q100 144 91 150 Q80 161 91 177 L54 180 H-55Z',front)
+    if(id==='F05'){
+     clip(c,'M103 125 H148 V239 L112 239 L110 182Z M224 126 H279 V244 H224Z',put)
+    }
+    return
+   }
+   const [a,b,d,e]=temple[id]||[72,140,66,202]
+   const earLine='L'+(d+11)+' '+(e+1)+' Q'+(a-4)+' '+(e-7)+' '+(a-6)+' '+b+' Q86 123 75 160 L54 164'
+   const curtain=id==='F04'?'L135 168 L108 190 H36':
+    'L148 182 Q125 200 65 196 H33'
+   const left=temple[id]?earLine:curtain
+   const right='V198 H228 Q218 168 220 134 L208 114'
+   clip(c,'M-55 -38H315'+right+' L194 152 L180 152 L151 135 L136 147 '+left+' H-55Z',front)
+   if(id==='F04'){
+    c.strokeStyle=line;c.lineWidth=2.7;c.lineCap='round'
+    c.stroke(new Path2D('M135 168 L117 183'))
+   }
+   // The face-framing curl travels in front of the collar.
+   if(id==='F08'){
+    clip(c,'M107 125 L152 135 L147 245 L106 245 L111 182Z',put)
+   }
   }
   if(closed){
-   const brim=gear===2?'M49 102 Q123 68 241 82':'M33 112 Q58 78 106 80 Q157 78 193 57 L260 71'
-   const shape=tail?' L285 246 L87 234 Q63 162 78 118 L85 78Z': ' Q251 98 284 177 L313 236 H-56 L-40 146 Q32 144 43 110Z'
+   const brim=gear===2?'M57 105 Q125 62 237 85':'M36 113 Q60 78 103 82 Q150 76 190 57 L257 72'
+   const shape=id==='M08'?' Q265 103 283 159 L310 240 H-45 L26 148 L54 124 L58 104Z':tail?' Q269 148 286 154 L287 244 H83 Q69 149 73 117 L65 87Z': ' Q262 137 283 178 L310 240 H-45 L23 143 Q48 127 52 101Z'
    clip(c,brim+shape,show)
   }else show()
  }
  c.restore()
  if(!behind){
   if(gear===1)oak(c,art.band)
-  if(gear===2)helmet(c)
+  if(gear===2)steel(c,art.atlas)
   if(gear===3)hood(c)
  }
 }
@@ -142,7 +175,7 @@ function actor(c,id,gear,x,y,scale,side=1,walk=-1){
   if(id!=='F07')return
   ctx.translate(-147,-187)
   const [x,y,w,h]=settings[id]
-  clip(ctx,'M0 177 L120 177 L137 320 H0Z',()=>ctx.drawImage(parts[id].back,x,y,w*418,h*418))
+  clip(ctx,'M0 150 H80 Q85 185 122 184 L137 320 H0Z',()=>ctx.drawImage(parts[id].back,x,y,w*418,h*418))
  }},rig,0)
  c.restore()
 }
@@ -155,25 +188,29 @@ function bg(c,w,h){
 }
 function sheet(key){
  const hats=key==='hats',all=key==='allHats',show=key==='layers'
- const cols=hats?4:all?6:show?5:3,rows=all?6:3
- const w=all?215:hats?320:show?277:362,h=all?200:hats?301:show?270:444
+ const real=key==='actual'
+ const cols=all||real?6:show?5:3,rows=all?6:3
+ const w=real?168:all?215:hats?512:show?277:362,h=real?157:all?200:hats?340:show?270:444
  const t=canvas(cols*w,rows*h+76),c=t.getContext('2d')
  c.fillStyle='#153d36';c.fillRect(0,0,t.width,76)
- if(hats||show)(hats?gears:['ผมด้านหลัง','ปอยข้าง','หน้าม้า','ผมด้านบน','ประกอบ']).forEach((s,i)=>text(c,s,w*(i+.5),49,23,'#ffedc6'))
+ if(hats||show)(hats?gears.slice(0,3):['ผมด้านหลัง','ปอยข้าง','หน้าม้า','ผมด้านบน','ประกอบ']).forEach((s,i)=>text(c,s,w*(i+.5),49,23,'#ffedc6'))
  else{
-  text(c,all?'ตรวจหมวกเหล็กและหมวกเวท':key==='M'?'ทรงผมชาย  /  09':'ทรงผมหญิง  /  09',31,49,26,'#fff3d3','left')
+  text(c,real?'ขนาดในเกม  /  Warrior × '+RIG_SCALE:all?'ตรวจหมวกเหล็กและหมวกเวท':key==='M'?'ทรงผมชาย  /  09':'ทรงผมหญิง  /  09',31,49,26,'#fff3d3','left')
   text(c,'UPCLASS ONLINE     /     G1.13',t.width-31,48,18,'#f7d386','right')
  }
  c.translate(0,76)
  for(let n=0;n<cols*rows;n++){
   const col=n%cols,row=Math.floor(n/cols)
-  const id=hats||show?['M01','M08','F05'][row]:all?styles[Math.floor(n/2)]:styles[n+(key==='M'?0:9)]
+  const id=hats||show?['M01','M08','F05'][row]:all?styles[Math.floor(n/2)]:real?styles[n]:styles[n+(key==='M'?0:9)]
   c.save();c.translate(col*w,row*h);bg(c,w,h);c.beginPath();c.rect(0,0,w,h);c.clip()
-  if(hats||all||show){
-   const g=hats?col:all?2+n%2:0,s=all?.78:hats?.93:.85
+  if(real){
+   actor(c,id,0,w/2,117,RIG_SCALE)
+   text(c,id,w/2,143,16)
+  }else if(hats||all||show){
+   const g=hats?col:all?2+n%2:0,s=all?.78:hats?1.24:.85
    if(show&&col<4){
     const [x,y,a,b]=settings[id]; c.drawImage(parts[id][['back','side','front','crown'][col]],w/2+(x-133)*.83,23+y*.83,a*418*.83,b*418*.83)
-   }else actor(c,id,g,w/2, h*.53+355*s,s)
+   }else actor(c,id,g,w/2, (hats?143:h*.53)+355*s,s)
    if(col===0||all)text(c,id,12,26,16,'#90613a','left')
   }else{
    actor(c,id,0,w/2,372,.727)
@@ -183,7 +220,7 @@ function sheet(key){
  }
  return t.toDataURL()
 }
-let detail=0,id='M01',gear=0,walk=false,side=1
+let detail=4,id='M08',gear=0,walk=false,side=1
 function buttons(el,labels,current,fn){
  const bar=$(el);bar.replaceChildren()
  labels.forEach((label,i)=>{
@@ -194,13 +231,20 @@ function controls(){
  const index=styles.indexOf(id),offset=index<9?0:9
  buttons('sets',['ชาย','หญิง'],offset/9,i=>id=styles[i*9])
  buttons('grid',styles.slice(offset,offset+9).map(k=>'<img alt="" src="'+images[k]+'"><span>'+k+' '+names[styles.indexOf(k)]+'</span>'),index%9,i=>id=styles[offset+i])
- buttons('gear',gears,gear,i=>gear=i)
+ buttons('gear',gears,detail===4||detail===2?-1:gear,i=>{gear=i;if(detail===4||detail===2)detail=3})
  buttons('motion',['ยืน','เดิน'],Number(walk),i=>walk=!!i)
- buttons('detail',['ขยาย','ขนาดในเกม','แยกชั้น'],detail,i=>detail=i)
+ buttons('detail',['เต็มตัว','ขนาดในเกม','แยกชั้น','ดูใบหน้า','เทียบหมวก'],detail,i=>detail=i)
  buttons('turn',['หันซ้าย','หันขวา'],side===1?1:0,i=>side=i?1:-1)
 }
 function frame(time){
- const c=$('view').getContext('2d');bg(c,960,1090)
+ const view=$('view'),rect=view.getBoundingClientRect()
+ const displayW=Math.max(1,Math.min(rect.width,rect.height*960/1090))
+ const width=detail===1?Math.round(displayW*devicePixelRatio):960,height=Math.round(width*1090/960)
+ if(view.width!==width||view.height!==height){view.width=width;view.height=height}
+ const c=view.getContext('2d')
+ c.setTransform(width/960,0,0,height/1090,0,0)
+ bg(c,960,1090)
+ const t=walk?time:-1
  if(detail===2){
   const [x,y,a,b]=settings[id]
   ;['back','side','front','crown'].forEach((k,i)=>{
@@ -208,16 +252,31 @@ function frame(time){
    c.drawImage(parts[id][k],cx+(x-137)*1.35,cy+y*1.35,a*418*1.35,b*418*1.35)
    text(c,['ผมด้านหลัง','ปอยข้าง','หน้าม้า','ผมด้านบน'][i],cx,cy+408,30)
   })
+ }else if(detail===4){
+  for(let g=0;g<4;g++){
+   c.save();c.translate(g%2*480,Math.floor(g/2)*545)
+   c.beginPath();c.rect(0,0,480,545);c.clip();bg(c,480,545)
+   c.save();c.beginPath();c.rect(0,0,480,476);c.clip()
+   actor(c,id,g,240,251+355*1.32,1.32,side,t);c.restore()
+   c.fillStyle='#153d36';c.fillRect(0,476,480,69)
+   text(c,id+'   '+gears[g],240,522,31,'#fff3d3')
+   c.strokeStyle='#bd9e60';c.lineWidth=2;c.strokeRect(0,0,480,545);c.restore()
+  }
+ }else if(detail===3){
+  actor(c,id,gear,480,510+355*2.68,2.68,side,t)
  }else{
-  const scale=detail===1?.228*960/$('view').getBoundingClientRect().width:1.75
-  actor(c,id,gear,480,detail===1?495+scale*210:923,scale,side,walk?time:-1)
+  const scale=detail===1?RIG_SCALE*960/displayW:1.75
+  actor(c,id,gear,480,detail===1?495+scale*210:923,scale,side,t)
  }
- text(c,id+'   '+names[styles.indexOf(id)]+'   /   '+(detail===2?'ชิ้นผม':gears[gear]),480,1030,38)
+ if(detail!==4){
+  c.fillStyle='#153d36';c.fillRect(0,975,960,115)
+  text(c,id+'   '+names[styles.indexOf(id)]+'   /   '+(detail===2?'ชิ้นผม':gears[gear]),480,1047,38,'#fff3d3')
+ }
  requestAnimationFrame(frame)
 }
 function validate(){
  const t=canvas(330,512);const c=t.getContext("2d",{willReadFrequently:true})
- let checks=0
+ let checks=0,skinChecks=0
  for(const k of styles){
   const a=canvas(418,418).getContext('2d',{willReadFrequently:true})
   a.drawImage(art[k],0,0)
@@ -226,6 +285,16 @@ function validate(){
   for(const layer of Object.values(parts[k]))a.drawImage(layer,0,0)
   const merged=a.getImageData(0,0,418,418).data
   if(merged.some((v,i)=>i%4===3&&v!==raw[i]))throw Error('hair mask '+k)
+ }
+ // Probe the exposed parting under each cut without letting the hair
+ // or a hat hide regressions in the shared skin material.
+ for(const k of styles){
+  c.reset();base(c,k)
+  for(const y of [94,103,112,121]){
+   const [r,g,b,a]=c.getImageData(183,y,1,1).data
+   if(a!==255||r<248||g<215||b<186)throw Error('forehead tint '+k+' '+y)
+   skinChecks++
+  }
  }
  for(const k of styles)for(const dir of [1,-1])for(const time of [-1,130,410,640]){
   let before
@@ -239,17 +308,20 @@ function validate(){
    checks++
   }
  }
- return {checks,alphaReassembled:styles.length}
+ return {checks,skinChecks,alphaReassembled:styles.length}
 }
 async function start(){
  await document.fonts.load('22px Prompt')
  await Promise.all(Object.entries(images).map(async ([k,url])=>{const img=new Image();img.src=url;await img.decode();art[k]=img}))
- for(const k of styles)parts[k]=split(k)
+ for(const k of styles){
+  if(cuts[k]){art[k]=hairTile(art.atlas,k);images[k]=art[k].toDataURL()}
+  parts[k]=split(k)
+ }
  controls();frame(0)
- const hairInfo={joint:'neck',resolution:418,origin:'top-left relative to V99g neck before rotation',units:'art pixels',styles:{}}
+ const hairInfo={atlas:'source/portraits.png',joint:'neck',resolution:418,origin:'top-left relative to V99g neck before rotation',units:'art pixels',styles:{}}
  for(const id of styles){
   const [dx,dy,sx,sy]=settings[id]
-  hairInfo.styles[id]={x:dx-147,y:dy-187,width:sx*418,height:sy*418,layers:Object.keys(parts[id]).map(k=>id+'-'+k+'.png')}
+  hairInfo.styles[id]={source:cuts[id]?'portraits.png':id+'.png',x:dx-147,y:dy-187,width:sx*418,height:sy*418,layers:Object.keys(parts[id]).map(k=>id+'-'+k+'.png')}
  }
  Object.assign(window,{sheet,validate,hairInfo,fitReady:true,exportHair:k=>Object.fromEntries(Object.entries(parts[k]).map(([k,t])=>[k,t.toDataURL()]))})
 }
