@@ -33,7 +33,7 @@ return c.toDataURL("image/webp",.96).split(",")[1];
 const bytes=Buffer.from(buffer,"base64");
 fs.writeFileSync(root+"world-v2.webp",bytes);fs.writeFileSync(dst,bytes);
 });
-const names=new Set(),manifest={version:2,artStatus:"owner-review",worldSize:[1672,941],
+const names=new Set(),manifest={version:2,artStatus:"owner-approved",worldSize:[1672,941],
 source:"world-v2.png",method:"Image Gen using original atlas, fixed geometry and the approved nineteen field pictures",
 license:"UPCLASS Online original project artwork",
 geometry:"packages/client/src/ui/atlas-geometry.ts",file:dst,
