@@ -9,7 +9,7 @@ export function spiritRoad(base:MapLayout, side:"south"|"east"):MapLayout {
     : p.x<6780 || Math.abs(p.y-y)>245);
   const post=south?"wreck-wheat":"wreck-lamp";
   const trail=south?"wreck-trail":"wreck-track";
-  props.push(south?{id:trail,x:x+48,y:2670}:{id:trail,x:7150,y});
+  props.push(south?{id:trail,x,y:2670}:{id:trail,x:7150,y});
   for(const sign of [-1,1])props.push(south
     ? {id:post,x:x+sign*175,y:y+55,flip:sign===1}
     : {id:post,x:x+54,y:y+sign*215,flip:sign===1});
