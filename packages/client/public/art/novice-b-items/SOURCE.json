@@ -1,0 +1,96 @@
+{
+  "task": "G7.89",
+  "source": "art/raw/novice-b-equipment-v1/atlas.png",
+  "sourceSha256": "78830d9e3a988f09a7de52a777339fc805df0ca76282c6f1de43b8dc5cd26a04",
+  "method": "Deterministic alpha crop and joint-local assembly; icons use the live equipment painter",
+  "files": [
+    {
+      "file": "torso.png",
+      "size": [
+        329,
+        428
+      ],
+      "sha256": "684f83a57c9a981af01b971b34375b1897c929ddf06cabd5d9e0109540e863ee"
+    },
+    {
+      "file": "upperNear.png",
+      "size": [
+        229,
+        318
+      ],
+      "sha256": "88e1e1b975ceafac1491f5dd3c185fa53705b5836e83f28b00292e86fb826ad2"
+    },
+    {
+      "file": "upperFar.png",
+      "size": [
+        228,
+        320
+      ],
+      "sha256": "89fa7c1c544c40b9c9214e1f8333e39585e6ac553806ab8a9605d04268b404f6"
+    },
+    {
+      "file": "forearm.png",
+      "size": [
+        186,
+        302
+      ],
+      "sha256": "fec096f0c11af6d536df7ad2247770fd36ea7212eff7c20a71d0d65a12313ead"
+    },
+    {
+      "file": "thighNear.png",
+      "size": [
+        230,
+        388
+      ],
+      "sha256": "ef8817e27277a734d35755c8f27aab5912dd9b33c7e7c8c6011ba24cfe561e84"
+    },
+    {
+      "file": "thighFar.png",
+      "size": [
+        219,
+        388
+      ],
+      "sha256": "3ab7916109628a3bd454d6cb63b12efec3cf103e39eeef7cc3bc1cd9e4d07ffa"
+    },
+    {
+      "file": "bootNear.png",
+      "size": [
+        270,
+        309
+      ],
+      "sha256": "356ab1071ec6fa0cdec735271399bbb86194fc4af3047f7f8c3df37cc76f9cbe"
+    },
+    {
+      "file": "bootFar.png",
+      "size": [
+        278,
+        311
+      ],
+      "sha256": "c6d0461ddb979958797fd4ce304a41bc4ae1f649f83fbf5c2e9322372449a562"
+    },
+    {
+      "file": "pelvis.png",
+      "size": [
+        361,
+        259
+      ],
+      "sha256": "1800e7cad97f3cf3cd676a533107ab43f27108172d0b10ac37deb30cd283362d"
+    },
+    {
+      "file": "novice-b-shirt.png",
+      "size": [
+        256,
+        256
+      ],
+      "sha256": "474fc3d697c8eb65eb2f9b406f0f4e04324278e8c72195afab029112e3325682"
+    },
+    {
+      "file": "novice-b-pants.png",
+      "size": [
+        256,
+        256
+      ],
+      "sha256": "35a326fb1de33ba3f02d2f4ea9a3c26330504b1307d82b5ca982adcfdd182201"
+    }
+  ]
+}

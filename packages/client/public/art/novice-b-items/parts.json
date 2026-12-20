@@ -1,0 +1,200 @@
+[
+  {
+    "name": "torso",
+    "cell": [
+      0,
+      0,
+      431,
+      458
+    ],
+    "alpha_box": [
+      76,
+      24,
+      405,
+      452
+    ],
+    "size": [
+      329,
+      428
+    ],
+    "sha256": "684f83a57c9a981af01b971b34375b1897c929ddf06cabd5d9e0109540e863ee",
+    "source": "image_gen atlas.png",
+    "technical_checks_passed": true
+  },
+  {
+    "name": "upperNear",
+    "cell": [
+      431,
+      0,
+      828,
+      458
+    ],
+    "alpha_box": [
+      83,
+      36,
+      312,
+      439
+    ],
+    "size": [
+      229,
+      318
+    ],
+    "sha256": "88e1e1b975ceafac1491f5dd3c185fa53705b5836e83f28b00292e86fb826ad2",
+    "source": "image_gen atlas.png",
+    "technical_checks_passed": true
+  },
+  {
+    "name": "upperFar",
+    "cell": [
+      828,
+      0,
+      1254,
+      458
+    ],
+    "alpha_box": [
+      119,
+      36,
+      347,
+      441
+    ],
+    "size": [
+      228,
+      320
+    ],
+    "sha256": "89fa7c1c544c40b9c9214e1f8333e39585e6ac553806ab8a9605d04268b404f6",
+    "source": "image_gen atlas.png",
+    "technical_checks_passed": true
+  },
+  {
+    "name": "forearm",
+    "cell": [
+      0,
+      458,
+      431,
+      883
+    ],
+    "alpha_box": [
+      126,
+      50,
+      312,
+      397
+    ],
+    "size": [
+      186,
+      302
+    ],
+    "sha256": "fec096f0c11af6d536df7ad2247770fd36ea7212eff7c20a71d0d65a12313ead",
+    "source": "image_gen atlas.png",
+    "technical_checks_passed": true
+  },
+  {
+    "name": "thighNear",
+    "cell": [
+      431,
+      458,
+      828,
+      883
+    ],
+    "alpha_box": [
+      72,
+      20,
+      302,
+      408
+    ],
+    "size": [
+      230,
+      388
+    ],
+    "sha256": "ef8817e27277a734d35755c8f27aab5912dd9b33c7e7c8c6011ba24cfe561e84",
+    "source": "image_gen atlas.png",
+    "technical_checks_passed": true
+  },
+  {
+    "name": "thighFar",
+    "cell": [
+      828,
+      458,
+      1254,
+      883
+    ],
+    "alpha_box": [
+      111,
+      20,
+      330,
+      408
+    ],
+    "size": [
+      219,
+      388
+    ],
+    "sha256": "3ab7916109628a3bd454d6cb63b12efec3cf103e39eeef7cc3bc1cd9e4d07ffa",
+    "source": "image_gen atlas.png",
+    "technical_checks_passed": true
+  },
+  {
+    "name": "bootNear",
+    "cell": [
+      0,
+      883,
+      431,
+      1254
+    ],
+    "alpha_box": [
+      67,
+      37,
+      337,
+      346
+    ],
+    "size": [
+      270,
+      309
+    ],
+    "sha256": "356ab1071ec6fa0cdec735271399bbb86194fc4af3047f7f8c3df37cc76f9cbe",
+    "source": "image_gen atlas.png",
+    "technical_checks_passed": true
+  },
+  {
+    "name": "bootFar",
+    "cell": [
+      431,
+      883,
+      828,
+      1254
+    ],
+    "alpha_box": [
+      42,
+      35,
+      320,
+      346
+    ],
+    "size": [
+      278,
+      311
+    ],
+    "sha256": "c6d0461ddb979958797fd4ce304a41bc4ae1f649f83fbf5c2e9322372449a562",
+    "source": "image_gen atlas.png",
+    "technical_checks_passed": true
+  },
+  {
+    "name": "pelvis",
+    "cell": [
+      828,
+      883,
+      1254,
+      1254
+    ],
+    "alpha_box": [
+      34,
+      65,
+      395,
+      324
+    ],
+    "size": [
+      361,
+      259
+    ],
+    "sha256": "1800e7cad97f3cf3cd676a533107ab43f27108172d0b10ac37deb30cd283362d",
+    "source": "image_gen atlas.png",
+    "technical_checks_passed": true
+  }
+]

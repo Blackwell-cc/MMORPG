@@ -5,6 +5,7 @@
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { EQUIP_SLOTS, equipmentOf, type EquipSlot } from "@upclass/shared/data/equipment.ts";
 import type { PlayerView } from "@upclass/shared";
+import {NOVICE_LOOK} from "../art/world/novice-equipment-flags.mjs";
 
 /** ช่องสวม → รหัสไอเทมที่สวมอยู่ (ไม่มี = ไม่ได้สวม) */
 export type WornGear = Partial<Record<EquipSlot, string>>;
@@ -44,6 +45,8 @@ export function lookBits(gear: WornGear | undefined): number {
   if (gear.head === ITEM.leatherCap) bits |= OUTFIT_03.head;
   if (gear.body === ITEM.travelerOutfit) bits |= OUTFIT_03.body;
   if (gear.legs === ITEM.travelerPants) bits |= OUTFIT_03.legs;
+  if (gear.body === ITEM.noviceShirt) bits |= NOVICE_LOOK.body;
+  if (gear.legs === ITEM.novicePants) bits |= NOVICE_LOOK.legs;
   return bits;
 }
 

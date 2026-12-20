@@ -79,6 +79,8 @@ const T = LOOK_MIN_LEVEL;
 
 export const EQUIPMENT: Readonly<Record<string, EquipmentDef>> = Object.fromEntries(
   [
+    piece(ITEM.noviceShirt,"body",1),
+    piece(ITEM.novicePants,"legs",1),
     held(ITEM.travelerSword, "sword", T.traveler),
     held(ITEM.travelerShield, "shield", T.traveler),
     piece(ITEM.travelerOutfit, "body", T.traveler),

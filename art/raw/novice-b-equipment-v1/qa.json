@@ -1,0 +1,225 @@
+{
+  "ok": true,
+  "assets": [
+    {
+      "path": "D:/upclass-wt/novice-starter-outfit/packages/client/public/art/novice-b-items/bootFar.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 278,
+      "height": 311,
+      "bytes": 100853,
+      "color_count": 10963,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 22019,
+      "content_bounds": [
+        0,
+        0,
+        278,
+        311
+      ],
+      "problems": []
+    },
+    {
+      "path": "D:/upclass-wt/novice-starter-outfit/packages/client/public/art/novice-b-items/bootNear.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 270,
+      "height": 309,
+      "bytes": 98593,
+      "color_count": 10474,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 20109,
+      "content_bounds": [
+        0,
+        0,
+        270,
+        309
+      ],
+      "problems": []
+    },
+    {
+      "path": "D:/upclass-wt/novice-starter-outfit/packages/client/public/art/novice-b-items/forearm.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 186,
+      "height": 302,
+      "bytes": 72045,
+      "color_count": 8463,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 7521,
+      "content_bounds": [
+        0,
+        0,
+        186,
+        302
+      ],
+      "problems": []
+    },
+    {
+      "path": "D:/upclass-wt/novice-starter-outfit/packages/client/public/art/novice-b-items/novice-b-pants.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 256,
+      "height": 256,
+      "bytes": 47890,
+      "color_count": 9282,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 36875,
+      "content_bounds": [
+        16,
+        28,
+        241,
+        228
+      ],
+      "problems": []
+    },
+    {
+      "path": "D:/upclass-wt/novice-starter-outfit/packages/client/public/art/novice-b-items/novice-b-shirt.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 256,
+      "height": 256,
+      "bytes": 57026,
+      "color_count": 10510,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 35659,
+      "content_bounds": [
+        16,
+        33,
+        241,
+        223
+      ],
+      "problems": []
+    },
+    {
+      "path": "D:/upclass-wt/novice-starter-outfit/packages/client/public/art/novice-b-items/pelvis.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 361,
+      "height": 259,
+      "bytes": 101334,
+      "color_count": 5210,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 12117,
+      "content_bounds": [
+        0,
+        0,
+        361,
+        259
+      ],
+      "problems": []
+    },
+    {
+      "path": "D:/upclass-wt/novice-starter-outfit/packages/client/public/art/novice-b-items/thighFar.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 219,
+      "height": 388,
+      "bytes": 87680,
+      "color_count": 5090,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 13599,
+      "content_bounds": [
+        0,
+        0,
+        219,
+        388
+      ],
+      "problems": []
+    },
+    {
+      "path": "D:/upclass-wt/novice-starter-outfit/packages/client/public/art/novice-b-items/thighNear.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 230,
+      "height": 388,
+      "bytes": 89861,
+      "color_count": 5551,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 17156,
+      "content_bounds": [
+        0,
+        0,
+        230,
+        388
+      ],
+      "problems": []
+    },
+    {
+      "path": "D:/upclass-wt/novice-starter-outfit/packages/client/public/art/novice-b-items/torso.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 329,
+      "height": 428,
+      "bytes": 175811,
+      "color_count": 17741,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 32942,
+      "content_bounds": [
+        0,
+        0,
+        329,
+        428
+      ],
+      "problems": []
+    },
+    {
+      "path": "D:/upclass-wt/novice-starter-outfit/packages/client/public/art/novice-b-items/upperFar.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 228,
+      "height": 320,
+      "bytes": 82180,
+      "color_count": 8146,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 19375,
+      "content_bounds": [
+        0,
+        0,
+        228,
+        320
+      ],
+      "problems": []
+    },
+    {
+      "path": "D:/upclass-wt/novice-starter-outfit/packages/client/public/art/novice-b-items/upperNear.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 229,
+      "height": 318,
+      "bytes": 82268,
+      "color_count": 8317,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 19784,
+      "content_bounds": [
+        0,
+        0,
+        229,
+        318
+      ],
+      "problems": []
+    }
+  ]
+}
