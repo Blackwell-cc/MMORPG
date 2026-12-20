@@ -41,6 +41,7 @@ test("ฐานข้อมูลรุ่นล่าสุด (12 · 5 ระ�
       "item_use_requests",
       "name_requests",
       "pickup_requests",
+      "player_appearance",
       "players",
       "quest_events",
       "quest_progress",

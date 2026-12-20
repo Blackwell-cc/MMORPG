@@ -63,9 +63,9 @@ export class MageArt {
     if (bits & 8) kit["left-hand"] = "wolf";
     return kit;
   }
-  drawPortrait(c: Ctx, img: WorldImages, bits: number, mage: boolean) {
+  drawPortrait(c: Ctx, img: WorldImages, bits: number, mage: boolean, customHead?: import("./character-look.ts").CharacterHead) {
     const outfit03 = outfitLayers(img,bits);
-    const base = { face:img.idle, parts:img.rig, shield:img.wolfShield, outfit03 };
+    const base = { customHead, face:img.idle, parts:img.rig, shield:img.wolfShield, outfit03 };
     if (!mage) {
       draw(c,base,"warrior",warriorKit(bits),evaluate("idle",0),204,498,1,1);
       return true;
@@ -170,7 +170,7 @@ export class MageArt {
     const r = body.cast ? castPose(ms) : studio.rig(kit,{walk:moving,ms:now*1000,distance:body.walked});
     const outfit03 = outfitLayers(img,p.rigBits);
     if (outfit03?.book) hug(r);
-    studio.actor(ctx,{...layers,outfit03,face:img.idle,parts:img.rig,shield:img.wolfShield,shadow:img.shadow},
+    studio.actor(ctx,{...layers,outfit03,customHead:p.look.head,face:img.idle,parts:img.rig,shield:img.wolfShield,shadow:img.shadow},
       "mage",kit,0,0,scale/UNIT,side,true,{pose:r});
     if (body.cast && r.crystal) {
       // The star staff's crystal is 111 rig units above the hand. Equipped staves use their own socket.

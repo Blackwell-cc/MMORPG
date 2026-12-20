@@ -66,6 +66,7 @@ export interface RigActor {
   /** ตัวเรา: มีคำสั่งเดินในเฟรมนี้ (ฉากส่งมา) */
   readonly walkIntent: boolean;
   /** บิตชุด V99g (logic/warrior-look.ts) */
+  readonly look?: import("./character-look.ts").CharacterLook;
   readonly rigBits: number;
 }
 
@@ -171,7 +172,7 @@ export class RigState {
     this.drawnFace = face;
     this.drawnBits = bits;
 
-    const parts: WardrobeImages = { face: art.idle, parts: art.rig, shield: art.wolfShield };
+    const parts = { customHead: v.look?.head, face: art.idle, parts: art.rig, shield: art.wolfShield };
     const layers = outfitLayers(art, bits);
     // The shared wardrobe delegates armor, linen and both hands to the V99g painters.
     const paintBody = () => {
@@ -326,7 +327,7 @@ export class RigState {
         const contact = run.contact;
         // จุดกำเนิดแสงตรึงในโลกตอนโดน (เปลี่ยนชุดทีหลังก็ไม่เลื่อน) · พิกเซลโลกต่อพิกเซลโครง = RIG_SCALE·UNIT
         if (contact && !contact.point) contact.point = run.def.point(run.cast, v.rigBits, RIG_SCALE * UNIT);
-        const images: WardrobeImages = { face: art.idle, parts: art.rig, shield: art.wolfShield };
+        const images: WardrobeImages = { customHead: v.look?.head, face: art.idle, parts: art.rig, shield: art.wolfShield };
         run.def.ground(ctx, t, { cast: run.cast, contact, images, bits: v.rigBits }, calm);
       }
     }

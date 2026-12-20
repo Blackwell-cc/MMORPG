@@ -1355,9 +1355,9 @@ var defaults = {
 
 // previews/archer-a-rig/rig.mjs
 function portrait(c, img, id, k, r) {
-  const draw = () => id === "mage" ? scholar(c, img) : id === "archer" ? hunter(c, img, r) : head(c, img);
+  const draw = () => img.customHead ? img.customHead.front(c) : id === "mage" ? scholar(c, img) : id === "archer" ? hunter(c, img, r) : head(c, img);
   const capped = k.head === "atlas" && !img.outfit03?.head;
-  const face2 = id === "mage" && img.tailor[capped ? "capped" : "bare"];
+  const face2 = !img.customHead && id === "mage" && img.tailor[capped ? "capped" : "bare"];
   if (face2) c.drawImage(face2, -160, -256);
   else if (capped) cap(c, img, draw);
   else draw();
@@ -1427,6 +1427,7 @@ function actor(c, img, id, k, x, y, size, side = 1, shadow = true, motion2) {
   if (!layers?.chest && k.shoulders === "moss") cape(c, r);
   if (!layers?.chest && k.shoulders === "indigo") cloak(c, r);
   if (k.back === "arrows") quiver(c, r);
+  if (img.customHead) joint(c, r.neck, () => img.customHead.back(c));
   if (layers?.legs) layers.legs(c, r);
   else {
     leg2(r.far, false);

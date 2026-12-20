@@ -156,3 +156,31 @@ test("โหมดทดลองเล่น: ตัวละครใหม่
   assert.equal(again.name, "ทดลอง");
   assert.deepEqual(await s.save.getInventory(first.playerId), bagAfterGrant, "เข้าใหม่ไม่ได้ของซ้ำ");
 });
+
+for (const [kind, make] of kinds) {
+  test(kind + " G1.12 only commit appearance on first successful name", async () => {
+    const save = make();
+    const { playerId } = await save.loadOrCreatePlayer("first", "One");
+    const choice = { playerId, requestId: "create", name: "Ember", appearance: "F05:6:2" };
+    await assert.rejects(save.chooseName({ ...choice, appearance: "F05:6:7" }), RangeError);
+    assert.equal((await save.nameChoice(playerId)).chosen, false);
+    const expected = { ok: true, name: choice.name, appearance: choice.appearance };
+    assert.deepEqual(await save.chooseName(choice), expected);
+    assert.deepEqual(await save.chooseName({ ...choice, requestId: "retry", appearance: "M01:0:0" }), expected);
+    assert.equal((await save.loadOrCreatePlayer("first", "ignored")).appearance, choice.appearance);
+  });
+}
+test("G1.12 SQLite reopen preserves customization and legacy characters", async () => {
+  const file = joinPath(dir, "looks.sqlite");
+  const one = sqlite(file).save as SaveStore & Save;
+  const a = await one.loadOrCreatePlayer("old", "Old");
+  await one.chooseName({ playerId: a.playerId, requestId: "original", name: "Elder" });
+  const b = await one.loadOrCreatePlayer("new", "New");
+  const request = { playerId: b.playerId, requestId: "new", name: "Jade", appearance: "F09:9:4" };
+  await one.chooseName(request);
+  await one.close();
+  const two = sqlite(file).save as Save;
+  assert.deepEqual(await two.loadOrCreatePlayer("old", "ignored"), { ...a, name: "Elder" });
+  assert.deepEqual(await two.loadOrCreatePlayer("new", "ignored"), { ...b, name: "Jade", appearance: request.appearance });
+  assert.equal((await two.chooseName({ ...request, appearance: "M01:0:0" })).appearance, request.appearance);
+});

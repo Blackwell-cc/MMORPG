@@ -11,6 +11,7 @@ import { GEAR_RECIPES } from "@upclass/shared/data/workshop.ts";
 //   ไม่มีผลกับตัวละครซ้ำ (ทะเบียนห้องอยู่ในหน่วยความจำ เริ่มใหม่ว่าง) และไม่แตะของหรือ EXP (WAL ไม่เสียรูป เสียได้แค่รายการท้าย)
 // - อ่านอย่างเดียว (โหลดตัวละครเดิม กระเป๋า ภารกิจ แมพล่าสุด) ไม่รอดิสก์
 // ที่ยังรอดิสก์บนเธรดเกม: รายการ FULL ข้างบน และ checkpoint อัตโนมัติ (ทุก ~1000 หน้า WAL ทำในรายการที่ข้ามเกณฑ์ รายการไหนก็ได้)
+import { isAppearance, appearanceFields } from "@upclass/shared/rules/appearance.ts";
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -244,13 +245,15 @@ class SqliteSaveBackend implements SaveBackend {
     return { name: str(row, "name"), chosen: int(row, "name_chosen") === 1 };
   }
 
-  async chooseName(input: { requestId: string; playerId: string; name: string }): Promise<Omit<NameResult, "requestId">> {
+  async chooseName(input: { requestId: string; playerId: string; name: string; appearance?: string }): Promise<Omit<NameResult, "requestId">> {
     const { requestId, playerId } = input;
     assertText(requestId, "requestId");
     assertText(playerId, "playerId");
+    if (input.appearance !== undefined && !isAppearance(input.appearance)) throw new RangeError("Invalid appearance");
     return this.#transaction("chooseName", () => {
+      const saved = () => appearanceFields(this.#q.appearanceOf.get(playerId)?.look);
       const prior = this.#q.nameRequestOf.get(playerId, requestId);
-      if (prior) return { ok: true, name: str(prior, "name") };
+      if (prior) return { ok: true, name: str(prior, "name"), ...saved() };
       const row = this.#q.nameOf.get(playerId);
       if (!row) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
       const decision = decideName({ name: str(row, "name"), chosen: int(row, "name_chosen") === 1 }, input.name, (key) => {
@@ -259,9 +262,12 @@ class SqliteSaveBackend implements SaveBackend {
       });
       if (!decision.ok) return { ok: false, reason: decision.reason, name: decision.name };
       const now = Date.now();
-      if (decision.write) this.#q.setChosenName.run(decision.name, decision.key, now, playerId);
+      if (decision.write) {
+        this.#q.setChosenName.run(decision.name, decision.key, now, playerId);
+        if (input.appearance) this.#q.insertAppearance.run(playerId, input.appearance);
+      }
       this.#q.insertNameRequest.run(playerId, requestId, decision.name, now);
-      return { ok: true, name: decision.name };
+      return { ok: true, name: decision.name, ...saved() };
     });
   }
 
@@ -1283,6 +1289,8 @@ interface Statements {
   addStorageQty: StatementSync;
   deleteStorage: StatementSync;
   storageById: Query;
+  appearanceOf: Query;
+  insertAppearance: StatementSync;
   nameOf: Query;
   nameKeyOwner: Query;
   nameRequestOf: Query;
@@ -1313,8 +1321,8 @@ interface Query {
 function prepareStatements(db: DatabaseSync): Statements {
   const q = (sql: string) => db.prepare(sql) as unknown as Query;
   return {
-    playerByKey: q("SELECT player_id, name, level, exp FROM players WHERE player_key = ?"),
-    playerById: q("SELECT player_id, name, level, exp FROM players WHERE player_id = ?"),
+    playerByKey: q("SELECT player_id, name, level, exp, look FROM players LEFT JOIN player_appearance USING(player_id) WHERE player_key = ?"),
+    playerById: q("SELECT player_id, name, level, exp, look FROM players LEFT JOIN player_appearance USING(player_id) WHERE player_id = ?"),
     insertPlayer: db.prepare(
       "INSERT INTO players (player_id, player_key, name, level, exp, created_at, updated_at) VALUES (?, ?, ?, 1, 0, ?, ?)",
     ),
@@ -1424,6 +1432,8 @@ function prepareStatements(db: DatabaseSync): Statements {
     deleteStorage: db.prepare("DELETE FROM storage_stacks WHERE player_id = ? AND slot = ?"),
     storageById: q("SELECT result_json FROM storage_requests WHERE player_id = ? AND request_id = ?"),
     // (รุ่น 10 G1.2) ตั้งชื่อ
+    appearanceOf: q("SELECT look FROM player_appearance WHERE player_id = ?"),
+    insertAppearance: db.prepare("INSERT INTO player_appearance (player_id, look) VALUES (?, ?)"),
     nameOf: q("SELECT name, name_chosen FROM players WHERE player_id = ?"),
     nameKeyOwner: q("SELECT player_id FROM players WHERE name_key = ?"),
     nameRequestOf: q("SELECT name FROM name_requests WHERE player_id = ? AND request_id = ?"),
@@ -1474,7 +1484,7 @@ function isAhead(level: number, exp: number, oldLevel: number, oldExp: number): 
 }
 
 function toProgress(row: Row): PlayerProgress {
-  return { playerId: str(row, "player_id"), name: str(row, "name"), level: int(row, "level"), exp: int(row, "exp") };
+  return { ...appearanceFields(row.look), playerId: str(row, "player_id"), name: str(row, "name"), level: int(row, "level"), exp: int(row, "exp") };
 }
 
 function toQuest(row: Row): QuestRecord {

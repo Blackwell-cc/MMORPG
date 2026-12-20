@@ -75,10 +75,10 @@ async function enter(roomId: string, playerKey: string, name: string, mapId = TO
   return s;
 }
 
-async function choose(s: Seat, requestId: unknown, name: unknown): Promise<NameResult | RejectedEvent> {
+async function choose(s: Seat, requestId: unknown, name: unknown, appearance?: unknown): Promise<NameResult | RejectedEvent> {
   const r = s.results.length;
   const j = s.rejected.length;
-  s.sdk.send(C2S.chooseName, { requestId, name });
+  s.sdk.send(C2S.chooseName, { requestId, name, appearance });
   await until(() => s.results.length > r || s.rejected.length > j, "คำตอบตั้งชื่อ");
   return s.results.length > r ? s.results[r]! : s.rejected[j]!;
 }
@@ -110,6 +110,9 @@ test("เมือง: รูปข้อความผิด = rejected bad-re
   assert.deepEqual(await choose(a, "", "Aster"), { reason: "bad-request" });
   assert.deepEqual(await choose(a, "r-1", 5), { requestId: "r-1", reason: "bad-request" });
   assert.deepEqual(await choose(a, "r-2", "a".repeat(300)), { requestId: "r-2", reason: "bad-request" });
+  for (const look of ["M00:0:0", "F10:1:1", "F03:10:0", "M08:1:5", "F03:0:0\n", {}, null, 3]) {
+    assert.deepEqual(await choose(a, "bad-look", "Aster", look), { requestId: "bad-look", reason: "bad-request" });
+  }
   const { playerId } = await services.save.loadOrCreatePlayer("name-bad", "Hunter");
   assert.deepEqual(await services.save.nameChoice(playerId), { name: "Hunter", chosen: false });
 });
@@ -127,8 +130,8 @@ test("ทุ่ง: ได้ nameRequired · หลุดแล้วต่อ�
   await until(() => back.required.length === 1, "ต่อใหม่แล้วได้หน้าตั้งชื่ออีก");
   assert.deepEqual(back.required[0], { current: "นักล่า-ffff", maxLength: 16 });
 
-  assert.deepEqual(await choose(back, "f-1", "Meadow"), { requestId: "f-1", ok: true, name: "Meadow" });
-  assert.deepEqual(await choose(back, "f-1", "Meadow"), { requestId: "f-1", ok: true, name: "Meadow" }, "ส่งซ้ำ (เช่นหลุดก่อนได้คำตอบ) = ผลเดิม");
+  assert.deepEqual(await choose(back, "f-1", "Meadow", "M08:3:0"), { requestId: "f-1", ok: true, name: "Meadow", appearance: "M08:3:0" });
+  assert.deepEqual(await choose(back, "f-1", "Meadow", "M08:3:0"), { requestId: "f-1", ok: true, name: "Meadow", appearance: "M08:3:0" }, "ส่งซ้ำ (เช่นหลุดก่อนได้คำตอบ) = ผลเดิม");
   assert.equal(nameOnHead(room, back.sdk.sessionId), "Meadow");
   await back.sdk.leave(true);
   await until(() => (room.state as any).players.size === 0, "ออกจากทุ่ง");
@@ -138,5 +141,18 @@ test("ทุ่ง: ได้ nameRequired · หลุดแล้วต่อ�
   const again = await enter(next.roomId, "name-field", "นักล่า-ffff", FIRST_MAP.id);
   await until(() => nameOnHead(next, again.sdk.sessionId) === "Meadow", "เข้าใหม่ได้ชื่อจากเซฟ");
   await until(() => again.checked, "แจ้งหน้าจอว่าชื่อพร้อมแล้ว");
+  assert.equal((next.state as any).players.get(again.sdk.sessionId).appearance, "M08:3:0");
   assert.equal(again.required.length, 0, "ตั้งแล้วไม่ได้หน้าตั้งชื่อ");
+});
+
+test("G1.12 town broadcasts committed appearance, even when a retry supplies a different look", async () => {
+  const room = await townRoom();
+  const a = await enter(room.roomId, "appearance-town-a", "One");
+  const b = await enter(room.roomId, "appearance-town-b", "Two");
+  const saved = { requestId: "look-1", ok: true, name: "Maple", appearance: "F03:5:1" };
+  assert.deepEqual(await choose(a, "look-1", "Maple", saved.appearance), saved);
+  assert.deepEqual(await choose(a, "look-1", "Other", "M01:0:0"), saved);
+  await until(() => (b.sdk.state as any).players.get(a.sdk.sessionId)?.appearance === saved.appearance, "B sees A's appearance");
+  await choose(b, "look-2", "Maple", "F09:9:4");
+  assert.equal((room.state as any).players.get(b.sdk.sessionId).appearance, "");
 });

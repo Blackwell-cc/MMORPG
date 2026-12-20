@@ -873,6 +873,7 @@ export interface NameRequiredEvent {
 
 /** ตั้งชื่อ · requestId ใหม่ต่อการกดหนึ่งครั้ง ต่อใหม่แล้วส่งรหัสเดิมซ้ำ · name = ข้อความในช่อง (เซิร์ฟเวอร์จัดรูปเอง) */
 export interface ChooseNameMessage {
+  appearance?: string;
   requestId: string;
   name: string;
 }
@@ -888,6 +889,7 @@ export type NameFailReason = "empty" | "too-long" | "bad-chars" | "taken" | "alr
  * requestId ที่สำเร็จแล้วส่งซ้ำ = ผลเดิม ไม่บันทึกซ้ำ · ตั้งชื่อเดิมซ้ำ (รหัสใหม่) = สำเร็จ
  */
 export interface NameResult {
+  appearance?: string;
   requestId: string;
   ok: boolean;
   reason?: NameFailReason;
