@@ -41,6 +41,13 @@ function fill(c:Ctx, shape:string, color:string, outline=true) {
   }
 }
 export function forestCrown(c:Ctx, crown:Sprite) {
+  if(crown.id==="cc-crest"){
+    // Place the knot behind the fringe, keeping both tails clear of the eyes.
+    c.save();c.scale(-1,1);c.drawImage(crown.image,11,46,326,255,-119,-154,237,118);c.restore();return;
+  }
+  if(crown.id==="cc-diadem"){
+    c.drawImage(crown.image,12,69,356,239,-117,-154,234,110);return;
+  }
   if(crown.id==="wt-crest"){
     c.save();
     // Mirror the open face to the same direction as the base rig.
@@ -71,6 +78,7 @@ export function forestCrown(c:Ctx, crown:Sprite) {
 }
 
 export function forestJacket(top:Sprite, base:Base) {
+  if(top.id==="cc-coat")return caravanCoat(top.image,base);
   if(top.id==="wt-coat")return towerCoat(top.image,base);
   if(top.id==="fs-slate-vest")return slateTorso(top.image,base);
   const fit=jacket[top.id as keyof typeof jacket];
@@ -114,7 +122,7 @@ export function forestJacket(top:Sprite, base:Base) {
 }
 
 export function forestTrousers(legs:Sprite,base:Base,top:boolean) {
-  if(legs.id.startsWith("fs-")||legs.id==="wt-legs")return stairsLegs(legs,base,top);
+  if(legs.id==="cc-legs"||legs.id.startsWith("fs-")||legs.id==="wt-legs")return stairsLegs(legs,base,top);
   const fit=pants[legs.id as keyof typeof pants];
   return (c:Ctx,r:Rig) => {
     for (const j of [1,0] as const) {
@@ -169,21 +177,24 @@ function slateTorso(image:HTMLImageElement,base:Base){
   };
 }
 function stairsLegs(piece:Sprite,base:Base,top:boolean){
+  const camp=piece.id==="cc-legs";
   const tower=piece.id==="wt-legs";
-  const slate=tower||piece.id==="fs-slate-legs";
+  const slate=camp||tower||piece.id==="fs-slate-legs";
   return (c:Ctx,r:Rig)=>{
     for(const j of [1,0] as const){
       const leg=j?r.far:r.near;
       base.lower(c,leg,j,false);
       pivot(c,leg.hip,90);
       fill(c,"M-21 2 Q-9 -15 21 3 L25 54 Q20 70 0 71 Q-22 70 -25 54Z",slate?"#51362d":"#702a23");
-      if(tower)c.drawImage(piece.image,j?199:41,80,157,290,-34,-7,68,93);
+      if(camp)c.drawImage(piece.image,j?186:43,80,j?135:143,259,-34,-7,68,93);
+      else if(tower)c.drawImage(piece.image,j?199:41,80,157,290,-34,-7,68,93);
       else c.drawImage(piece.image,j*162,54,162,slate?244:257,-38,-6,78,91);
       c.restore();
     }
     pivot(c,r.root);
     fill(c,"M-44 0 Q0 -24 44 0 L44 15 H-44Z",slate?"#51362d":"#702a23",false);
-    if(!top&&tower)c.drawImage(piece.image,108,18,180,61,-46,-12,92,30);
+    if(!top&&camp)c.drawImage(piece.image,92,16,196,65,-46,-12,92,30);
+    else if(!top&&tower)c.drawImage(piece.image,108,18,180,61,-46,-12,92,30);
     else if(!top)c.drawImage(piece.image,65,10,195,66,-49,-15,98,34);
     c.restore();
   };
@@ -210,6 +221,32 @@ function towerCoat(image:HTMLImageElement,base:Base){
       base.arm(c,r[side],side==="left"?1:0,false);
       pivot(c,r[side].shoulder);
       fill(c,"M-7 -16 L34 -16 L32 17 H-6Z","#403436");c.restore();
+      if(side==="right")pad(c,r,false);
+    }
+  };
+}
+
+// G6.59 · scarf and wheel buckle travel with the torso. Sleeves pivot at their own shoulder.
+function caravanCoat(image:HTMLImageElement,base:Base){
+  const shoulder=new Path2D("M8 207 L29 120 L49 67 L124 48 L150 119 L107 149 L109 202 L73 252 L7 226Z");
+  const chest=new Path2D("M76 78 L139 10 H255 L287 81 L257 135 L269 223 L315 319 L194 351 L60 320 L120 226 L110 155 L147 122Z");
+  function pad(c:Ctx,r:Rig,far:boolean){
+    const joint=far?r.left.shoulder:r.right.shoulder;
+    c.save();c.translate(joint.x,joint.y);c.rotate(r.chest.a*deg);
+    c.scale(far?-.44:.50,.44);c.translate(-93,-116);
+    c.clip(shoulder);c.drawImage(image,0,0);c.restore();
+  }
+  return {
+    chest(c:Ctx,r:Rig){
+      pad(c,r,true);pivot(c,r.chest);
+      fill(c,"M-40 -68 L-31 -100 H32 L41 -69 L39 15 H-38Z","#522e21");
+      c.scale(.50,.48);c.translate(-194,-250);
+      c.clip(chest);c.drawImage(image,0,0);c.restore();
+    },
+    arm(c:Ctx,r:Rig,side:"left"|"right"){
+      base.arm(c,r[side],side==="left"?1:0,false);
+      pivot(c,r[side].shoulder);
+      fill(c,"M-6 -16 L33 -16 L32 17 H-6Z","#693820");c.restore();
       if(side==="right")pad(c,r,false);
     }
   };

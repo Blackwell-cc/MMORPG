@@ -169,7 +169,7 @@ export function topDamagePlayer(shares: readonly DamageShare[]): string | null {
  */
 export function rollDrops(table: readonly DropChance[], rng: Rng): DropSpec[] {
   // Stairs tables store mutually exclusive final probabilities, including an empty tail.
-  if (table[0]?.itemTypeId.startsWith("fs-") || table[0]?.itemTypeId.startsWith("wt-")) {
+  if (table[0]?.itemTypeId.startsWith("fs-") || table[0]?.itemTypeId.startsWith("wt-") || table[0]?.itemTypeId.startsWith("cc-")) {
     let u=rng();
     for(const row of table) if((u-=row.chance)<0)return [{itemTypeId:row.itemTypeId,qty:1}];
     return [];

@@ -100,6 +100,7 @@ export function activeGearTotals(worn: Iterable<WornGear>, role: EquipmentClass,
     const rolled = out.bonus ?? {};
     const combined = combineSetOptions(rolled, set.bonus);
     out.hp += (combined.hp ?? 0) - (rolled.hp ?? 0);
+    out.mp = (out.mp ?? 0) + (combined.mp ?? 0) - (rolled.mp ?? 0);
     out.bonus = combined;
   }
   return out;

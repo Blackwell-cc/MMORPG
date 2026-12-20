@@ -6,14 +6,14 @@ export type SetKey = keyof typeof SETS;
 type Bonuses = Partial<Record<Quality["options"][number]["id"],number>>;
 // Caller has already resolved class restrictions and reduced equipment to one instance per slot.
 export function gearSets(worn:readonly {slot:string;itemTypeId:string}[], prefer:SetKey="maple", role?:EquipmentClass){
-  const groups={pennant:new Set<string>(),maple:new Set<string>(),slate:new Set<string>()};
+  const groups={caravan:new Set<string>(),pennant:new Set<string>(),maple:new Set<string>(),slate:new Set<string>()};
   for(const {itemTypeId:id,slot} of worn){
     const family=Object.hasOwn(SET_BY_ID,id)?SET_BY_ID[id]:undefined;
     if(equipmentOf(id)?.slot!==slot || (role && !activeEquipment(slot,id,role)))continue;
     if(family)groups[family].add(slot.endsWith("-hand")?"hand":slot);
   }
-  const counts={pennant:groups.pennant.size,maple:groups.maple.size,slate:groups.slate.size};
-  const keys:SetKey[]=["maple","slate","pennant"];
+  const counts={caravan:groups.caravan.size,pennant:groups.pennant.size,maple:groups.maple.size,slate:groups.slate.size};
+  const keys:SetKey[]=["maple","slate","pennant","caravan"];
   const best=Math.min(3,Math.max(...Object.values(counts)));
   const active=best<2?null:counts[prefer]>=best?prefer:keys.find(k=>counts[k]>=best)!;
   const bonus:Bonuses={};

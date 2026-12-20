@@ -700,3 +700,38 @@ test("G6.55 tower crafting uses server prices, atomic inputs and unique common e
    }
  }finally{await c.sdk.leave()}
 });
+
+import { CAMP_RECIPES } from "@upclass/shared/data/camp.generated.ts";
+import { CAMP_OPEN } from "@upclass/shared/data/west-access.ts";
+
+test("G6.59 camp crafting uses server prices, atomic inputs and unique common equipment",{skip:!CAMP_OPEN},async()=>{
+ const {c}=await enterTown("camp-craft-near",{layout:NEAR_BUYER});
+ const craft=(itemTypeId:string,requestId:string,qty=1)=>ask<BrewPotionResult>(c,C2S.brewPotion,
+   {npcId:BUYER.id,requestId,itemTypeId,qty,fee:0,ingredients:[],grade:"rare"});
+ try{
+   assert.equal((await craft("cc-diadem","locked")).msg.reason,"unknown-recipe");
+   assert.equal((await craft("cc-coat","multi",2)).msg.reason,"bad-qty");
+   assert.equal((await craft("cc-coat","empty")).msg.reason,"not-enough");
+   for(const r of CAMP_RECIPES){
+     const [first,...rest]=r.ingredients;
+     await give(c.playerId,COIN,r.fee);
+     await give(c.playerId,first.id,first.qty);
+     const prior=await bagOf(c.playerId);
+     assert.equal((await craft(r.output,"missing-"+r.output)).msg.reason,"not-enough");
+     assert.deepEqual(await bagOf(c.playerId),prior);
+     for(const part of rest)await give(c.playerId,part.id,part.qty);
+     const reply=await craft(r.output,"ok-"+r.output);
+     assert.ok(reply.msg.ok);
+     const bag=reply.msg.inventory.stacks;
+     assert.equal(qtyOf(bag,COIN),qtyOf(prior,COIN)-r.fee);
+     assert.equal(qtyOf(bag,first.id),0);
+     for(const part of rest)assert.equal(qtyOf(bag,part.id),0);
+     const item=bag.find(i=>i.itemTypeId===r.output)!;
+     assert.equal(item.quality?.grade,"common");
+     assert.ok(item.quality?.instanceId);
+     assert.deepEqual(item.quality?.options,[]);
+     assert.deepEqual(await craft(r.output,"ok-"+r.output),reply);
+     assert.equal(qtyOf(await bagOf(c.playerId),r.output),1);
+   }
+ }finally{await c.sdk.leave()}
+});

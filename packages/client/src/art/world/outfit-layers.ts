@@ -55,7 +55,7 @@ function forestParts(bits:number){
   let ready=true;
   if((bits>>>13) && typeof Image!=="undefined") FOREST_GEAR.forEach((i,j)=>{
     const code=fieldCodes[j]!;
-    if((bits & code.mask)!==code.value)return;
+    if(!code.matches(bits))return;
     if(i.kind)selected.add(i.kind);
     let img=forestCache.get(i.id);
     if(!img){

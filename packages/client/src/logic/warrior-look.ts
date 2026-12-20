@@ -27,13 +27,21 @@ export const MEADOW_HAND_MASK = MEADOW_HANDS.bow | MEADOW_HANDS.staff | MEADOW_H
 export const TRACKER = { sword: 256, shield: 512 } as const;
 export const OUTFIT_03_MASK = OUTFIT_03.head | OUTFIT_03.body | OUTFIT_03.legs | OUTFIT_03.shield;
 
-// Disjoint per-slot fields above the 13 existing flags. One-hot bits would overflow JS bit 31.
-const fieldOffsets = {head:13,body:16,legs:19,"right-hand":22,"left-hand":26} as const;
+// The low 13 flags still feed the shared rig. Number each slot independently
+// (including empty), using a mixed radix so a new head or bow cannot alias its neighbour.
+const fields = ["head","body","legs","right-hand","left-hand"] as const;
+let stride = 2 ** 13;
+const slotCodes = new Map<string,{stride:number;radix:number}>();
+for(const slot of fields){
+  const radix=1+FOREST_GEAR.filter(i=>i.slot===slot).length;
+  slotCodes.set(slot,{stride,radix});
+  stride*=radix;
+}
+if(stride>2**31)throw Error("Equipment art fields exceed the signed rig mask");
 export const fieldCodes = FOREST_GEAR.map((i,j)=>{
-  const shift=fieldOffsets[i.slot], mask=(i.kind?15:7)<<shift;
-  const n=FOREST_GEAR.slice(0,j).filter(other=>other.slot===i.slot).length+1;
-  if(n>(mask>>>shift)) throw new Error("Equipment art slot overflow "+i.slot);
-  return {mask,value:n<<shift};
+  const {stride,radix}=slotCodes.get(i.slot)!;
+  const index=1+FOREST_GEAR.slice(0,j).filter(other=>other.slot===i.slot).length;
+  return {value:index*stride, matches:(bits:number)=>Math.floor(bits/stride)%radix===index};
 });
 
 /** ของที่สวม → บิตชุด V99g · ไอเทมที่ไม่ใช่อุปกรณ์ของช่องนั้นไม่นับ */
@@ -56,7 +64,7 @@ export function lookBits(gear: WornGear | undefined): number {
   if (gear.legs === ITEM.travelerPants) bits |= OUTFIT_03.legs;
   FOREST_GEAR.forEach((item,index)=>{
     if (gear[item.slot] !== item.id) return;
-    bits |= fieldCodes[index]!.value;
+    bits += fieldCodes[index]!.value;
     switch(item.kind){
       case "sword": bits |= TRACKER.sword;break;
       case "shield": bits |= TRACKER.shield;break;

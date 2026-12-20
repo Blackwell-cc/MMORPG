@@ -48,9 +48,9 @@ test("อุปกรณ์ทุกชิ้น ยา และเหรีย
 test("จำนวนตามข้อเสนอ: เขียว 24 ฟ้า 26 ม่วง 1 ที่เหลือธรรมดา", () => {
   const count = new Map<ItemGrade, number>();
   for (const id of Object.keys(ITEM_TYPES)) count.set(itemGrade(id), (count.get(itemGrade(id)) ?? 0) + 1);
-  assert.equal(count.get("uncommon"), 24);
-  assert.equal(count.get("rare"), 26);
+  assert.equal(count.get("uncommon"), 30);
+  assert.equal(count.get("rare"), 33);
   assert.equal(count.get("epic"), 1);
   assert.equal(itemGrade(ITEM.amberRing), "epic");
-  assert.equal(count.get("common"), Object.keys(ITEM_TYPES).length - 51);
+  assert.equal(count.get("common"), Object.keys(ITEM_TYPES).length - 64);
 });

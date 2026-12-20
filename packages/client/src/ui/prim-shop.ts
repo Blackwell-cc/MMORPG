@@ -1,5 +1,6 @@
 import {WORKSHOP,type WorkshopRecipe} from "@upclass/shared/data/workshop.ts";
-import {TOWER_TYPES} from "@upclass/shared/data/forest-monsters.ts";
+import {CAMP_TYPES,TOWER_TYPES} from "@upclass/shared/data/forest-monsters.ts";
+const campMobs=CAMP_TYPES.filter((m,i)=>CAMP_TYPES.findIndex(t=>t.codexKey===m.codexKey)===i);
 const towerMobs=TOWER_TYPES.filter((m,i)=>TOWER_TYPES.findIndex(t=>t.codexKey===m.codexKey)===i);
 import { consumableOf } from "@upclass/shared/data/consumables.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
@@ -141,20 +142,21 @@ export class PrimBrew {
     text(desc, name(id), "prim-sub", "b");
     text(desc, `มีพร้อมใช้ ${have} ชิ้น`, "", "small");
     const title = el("div", "prim-flex", dialog);
-    const tower=id.startsWith("wt-");
-    text(title, tower?"หอคอย":"ทุ่งใบอ่อน", "", "b");
+    const camp=id.startsWith("cc-"), tower=id.startsWith("wt-");
+    text(title, camp?"ค่ายกระโจม":tower?"หอคอย":"ทุ่งใบอ่อน", "", "b");
     text(title, "โอกาสดรอป", "", "small");
-    (tower?towerMobs:monsters).forEach((mon, index) => {
+    (camp?campMobs:tower?towerMobs:monsters).forEach((mon, index) => {
       const drop = mon.drops.find(d => d.itemTypeId === id);
       if (!drop) return;
       const row = el("div", "prim-row prim-tile", dialog);
       const icon = el("div", "prim-mon", row);
+      if(camp)icon.style.backgroundImage="url("+new URL("../../../../data/Monster/caravan-camp-v1/field-review/atlas.png",import.meta.url).href+")";
       if(tower)icon.style.backgroundImage="url("+new URL("../../../../data/Monster/watchtower-v1/field-review/atlas.png",import.meta.url).href+")";
       icon.style.backgroundPosition = `${(index % 3) * 50}% ${index < 3 ? 0 : 100}%`;
       const labels = el("div", "", row);
       text(labels, mon.name, "", "b");
       const qty = drop.min === drop.max ? String(drop.min) : `${drop.min}–${drop.max}`;
-      text(labels, `Lv. ${mon.level} · ครั้งละ ${qty} ชิ้น`, "", "small");
+      text(labels, `Lv. ${mon.level}${camp?"–"+Math.max(...CAMP_TYPES.filter(t=>t.codexKey===mon.codexKey).map(t=>t.level!)):""} · ครั้งละ ${qty} ชิ้น`, "", "small");
       text(row, `${Number((drop.chance * 100).toFixed(3))}%`, "prim-tag", "b");
     });
     const back = button(dialog, "กลับ", "prim-btn gold", () => this.dismiss());
@@ -204,7 +206,7 @@ export class PrimBrew {
       itemIcon(recipe.itemTypeId, pick, 66);
       const detail = el("div", "", pick);
       text(detail, name(recipe.itemTypeId), "", "b");
-      if(recipe.fee)text(detail,"Lv.25 · "+recipe.fee+" เหรียญ","","small");
+      if(recipe.fee)text(detail,(recipe.itemTypeId.startsWith("cc-")?"Lv.30":"Lv.25")+" · "+recipe.fee+" เหรียญ","","small");
       else potionEffect(detail, recipe.itemTypeId);
       const available = max(recipe);
       text(pick, recipe.fee?(available?"พร้อมคราฟต์":wallet<recipe.fee?"เหรียญไม่พอ":"วัตถุดิบไม่พอ"):available ? `ปรุงได้ ${available} ขวด` : "วัตถุดิบไม่พอ", available ? "prim-tag" : "prim-tag short");
@@ -226,7 +228,7 @@ export class PrimBrew {
     this.qty = Math.max(1, Math.min(this.qty, available));
     const amount = this.qty;
     const gear=!!recipe.fee;
-    text(right, gear?"อุปกรณ์ Lv.25 · เกรดธรรมดา":"ยาที่จะปรุง", "prim-sub", "b");
+    text(right, gear?"อุปกรณ์ "+(recipe.itemTypeId.startsWith("cc-")?"Lv.30":"Lv.25")+" · เกรดธรรมดา":"ยาที่จะปรุง", "prim-sub", "b");
     info(el("div", "prim-tile", right), recipe.itemTypeId);
     const row = el("div", "prim-flex", right);
     text(row, gear?"จำนวนที่คราฟต์":"จำนวนที่ปรุง", "", "b");

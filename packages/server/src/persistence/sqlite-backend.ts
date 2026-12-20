@@ -1,4 +1,4 @@
-import { TOWER_RECIPES } from "@upclass/shared/data/tower.generated.ts";
+import { GEAR_RECIPES } from "@upclass/shared/data/workshop.ts";
 // การบันทึกถาวรด้วย SQLite ที่มากับ Node (node:sqlite) เจ้าของไฟล์: ลูกทีม ข
 // node:sqlite ทำงานแบบ synchronous ทุกรายการจึงจบในจังหวะเดียว ไม่มีคำขออื่นแทรกกลางรายการ
 // ไฟล์เดียวใช้ได้กับเซิร์ฟเวอร์ตัวเดียวเท่านั้น หลายเครื่องพร้อมกันต้องรอตัว PostgreSQL (ราววง 4)
@@ -638,7 +638,7 @@ class SqliteSaveBackend implements SaveBackend {
       return this.#transaction("commitBrew", () => {
         const prior = this.#brewOf(playerId, requestId);
         if (prior) return prior;
-        const gear = TOWER_RECIPES.find(r=>r.output===itemTypeId);
+        const gear = GEAR_RECIPES.find(r=>r.output===itemTypeId);
         if (gear && (qty !== 1 || this.#coinsOf(playerId)<gear.fee)) throw new Abort("not-enough");
         // Consume small unlocked stacks first so an exhausted stack can free a slot.
         // Reject through Abort to undo all earlier deductions if a later step fails.
