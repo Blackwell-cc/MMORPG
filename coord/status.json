@@ -71,18 +71,19 @@
     "report": "coord/novice-progression.md"
   },
   "friendBeta": {
-    "task": "G7.91",
-    "version": "26f82ec8",
+    "task": "G7.92",
+    "version": "eb217560",
     "verifiedOn": "2026-12-20",
     "deployed": true,
     "onlineVerified": true,
-    "scope": "Invite-only beta over 6a05472d. HTTPS health, invitation gate, maps and seven client hashes verified. Test saves only for drop, equip, legacy bow migration and three local clients.",
+    "scope": "Invite-only beta over 26f82ec8. All 22 icons and three client files verified over HTTPS. Drop, gear, save and login checks on isolated clients.",
     "externalFriendPlaytestVerified": false,
-    "report": "coord/meadow-class-kit/README.md",
-    "frontendVersion": "26f82ec8",
-    "frontendReport": "coord/meadow-class-kit/README.md",
+    "report": "coord/hollowwood-class-kit/live.md",
+    "frontendVersion": "eb217560",
+    "frontendReport": "coord/hollowwood-class-kit/live.md",
     "tasks": [
-      "G7.91"
+      "G7.91",
+      "G7.92"
     ]
   }
 }
