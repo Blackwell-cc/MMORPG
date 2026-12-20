@@ -1,3 +1,4 @@
+import {cuts,hairTile,features,ear,steel} from './portrait.mjs'
 import {dress} from '../../packages/client/src/art/world/codex/warrior-v99g/warrior-rig-v99b/wardrobe.mjs'
 import {evaluate} from '../../packages/client/src/art/world/codex/warrior-v99g/warrior-rig-v99b/motion.mjs'
 import {oak} from '../../packages/client/src/art/world/outfit03.mjs'
@@ -5,20 +6,20 @@ import {hood} from '../../packages/client/src/art/world/codex/mage/mage.mjs'
 // Relative to the V8 portrait origin, (147,187) at the V99g neck.
 // Offset, scale, trailing hair cut (drawn behind the torso), lower section used for tucked hair.
 const settings={
- M01:[-5,-28,.658,.594,172],
+ M01:[6,3,.8,.8,172],
  M02:[-10,-52,.708,.654,170],
  M03:[5,-33,.698,.67,161],
  M04:[-7,-25,.686,.66,161],
  M05:[3,-27,.676,.598,171],
  M06:[8,-35,.656,.62,158],
  M07:[-29,-15,.732,.644,159,80],
- M08:[1,-1,.687,.595,158],
+ M08:[4.6,1,.8,.852,158],
  M09:[-9,-14,.676,.666,155],
  F01:[-2,-22,.698,.64,170],
  F02:[9,-28,.706,.65,165],
  F03:[14,-18,.642,.58,158],
  F04:[-17,-12,.84,.649,166],
- F05:[-30,-8,.762,.668,157,83],
+ F05:[-45.8,-10.2,.8,.8,157,83],
  F06:[5,-8,.741,.628,166],
  F07:[-5,-2,.764,.682,162],
  F08:[-18,-17,.766,.698,167],
@@ -60,69 +61,25 @@ function split(id){
  }
  return out
 }
-// Shared, high-resolution facial geometry in the original head coordinate system.
-// Fixed landmarks from the approved portrait: eyes (163,157) and (210,157);
-// the ear goes between the nape and the front lock, not under the entire wig.
 const line='#2b1410'
-function oval(c,x,y,rx,ry,color){
- c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill()
-}
-function eye(c,far){
- c.save()
- if(far){c.translate(209,157);c.transform(-.695,0,-.055,1,0,0);c.translate(-163,-157)}
- const white='M138 147 Q152 136 180 151 Q182 170 166 171 Q145 173 138 147Z'
- path(c,white,shade(c,141,167,['#b48d80','#fff7f2','#fff8f1']))
- clip(c,white,()=>{
-  oval(c,163,156,10.6,15.6,'#2e1711')
-  oval(c,163,156,9.1,14.4,shade(c,145,169,['#2f1411','#743116','#c56a26']))
-  oval(c,163.4,153.7,5.2,9.9,'#27110e')
-  oval(c,168,150,2.5,2.9,'#fffdf3')
-  oval(c,160,166,2.6,1.2,'#f09e4c66')
- })
- path(c,'M133 143 Q152 132 181 150 Q165 143 151 145 L140 148 Q143 160 148 164 Q138 158 136 147Z',line)
- path(c,'M142 130 Q150 125 166 135 L182 145 Q161 133 142 130Z',line,line,1.25)
- c.restore()
-}
-function ear(c){
- path(c,'M128 174 C111 190 84 177 88 159 Q91 141 109 149 Q115 151 122 162',shade(c,149,181,['#ed9a72','#ffdfc5','#ffd6b5']),line,3)
- path(c,'M95 164 C95 152 109 151 114 165 Q104 162 112 173 Q101 175 95 164Z',shade(c,154,174,['#873821','#d57854','#fcb28c']))
- path(c,'M96 164 Q94 151 111 156 Q101 149 95 156Z','#ffe8c8')
-}
 function base(c,id){
  // Dark undercut fills the hollow where the back sprite passes behind the ear.
  const short=['M03','M04','M09','F08'].includes(id)
  const back=short?'M65 116 Q58 50 141 44 Q210 33 226 108 Q230 145 207 174 L110 179 Q75 172 65 116Z':
  'M63 119 Q58 46 139 44 Q229 24 235 116 Q237 168 209 180 Q157 184 103 183 Q58 176 63 119Z'
  path(c,back,shade(c,115,185,['#7e3e29','#552719','#361a19']),line,3.4)
- const jaw='M98 148 C87 75 124 58 159 58 C211 58 228 93 222 141 L219 167 C219 186 205 196 187 198 Q150 200 112 177Z'
- path(c,jaw,shade(c,94,193,['#df8058','#ffc9a7','#ffdbbf','#ffe1c8']),line,3.2)
+ const jaw='M99 151 C93 77 124 57 157 57 C206 55 231 93 221 148 L218 176 C216 192 196 204 169 202 Q138 201 111 182Z'
+ path(c,jaw,shade(c,90,205,['#ffdec5','#ffe1c9','#ffdac1']),line,3.3)
  clip(c,jaw,()=>{
-  path(c,'M98 103 Q115 144 147 182 L126 174 Q149 194 189 199 L89 202Z','#e1926f66')
-  for(const x of [143,213]){
-   const glow=c.createRadialGradient(x,172,0,x,172,13)
-   glow.addColorStop(0,'#f68f7040');glow.addColorStop(1,'#f78a6600')
-   oval(c,x,172,13,10,glow)
+  path(c,'M95 140 Q114 181 158 200 Q112 196 95 176Z','#f4ac86')
+  for(const x of [141,211]){
+   const blush=c.createRadialGradient(x,173,0,x,173,14)
+   blush.addColorStop(0,'#fea08366');blush.addColorStop(1,'#ff997700')
+   c.fillStyle=blush;c.fillRect(x-14,159,28,28)
   }
+  features(c,art.atlas,id[0]==='F')
  })
- eye(c,false);eye(c,true)
- path(c,'M196 164 Q202 168 197 172 Q199 168 196 164Z','#7c3c20')
- path(c,'M177 181 Q185 186 195 181 Q190 188 177 182Z',line,line,.85)
-}
-function helmet(c){
- // The cheek plates follow the ear and leave the temples inside the brow.
- const steel=shade(c,-180,-77,['#fffaf0','#d9d4df','#a6a2b9','#73718e','#cbc5cd'])
- const metal=shade(c,-111,-5,['#615673','#9991ad','#e4dce0','#817990'])
- path(c,'M-105 -74 C-107 -133 -68 -179 -9 -181 C65 -185 101 -129 102 -78 Q34 -106 -105 -74Z',steel,line,3.4)
- path(c,'M-91 -113 Q-67 -163 -21 -170 Q-59 -158 -72 -120Z M47 -161 Q76 -140 86 -110 L75 -112Z','#fff9eebb')
- path(c,'M-32 -178 Q-14 -183 3 -181 Q41 -169 49 -100 L21 -102 Q20 -155 -32 -178Z',shade(c,-180,-96,['#fff8ed','#b9b6c6','#8e8aa4']),line,2.4)
- path(c,'M-23 -178 Q7 -169 20 -115 L26 -117 Q12 -165 -15 -178Z','#fff9f0')
- path(c,'M-78 -81 Q-72 -29 -58 -17 Q-43 -5 -21 -3 L-20 -21 Q-48 -32 -48 -91Z M86 -85 Q89 -35 72 -19 L74 -4 Q99 -14 100 -77Z',metal,line,3)
- path(c,'M-74 -77 Q-71 -23 -28 -10 Q-65 -28 -66 -78Z M-43 -38 Q-38 -28 -23 -23 L-23 -18Z M94 -72 L97 -72 Q98 -33 83 -19Z','#fff8ef')
- path(c,'M-106 -74 C-101 -111 -8 -132 70 -114 Q107 -105 105 -73 L101 -67 Q77 -93 18 -92 Q-52 -91 -102 -56 Q-109 -59 -106 -74Z',shade(c,-118,-55,['#fff9f1','#c5c1d1','#918da6','#d1c3bd']),line,3)
- path(c,'M-98 -83 C-65 -118 57 -129 89 -99 C40 -121 -56 -110 -98 -83Z','#fffdf7')
- for(const [x,y] of [[-101,-72],[-58,-95],[1,-106],[56,-105],[98,-85]]){
-  oval(c,x,y,6.3,6.5,line);oval(c,x,y,4.7,5,shade(c,y-4,y+4,['#ffec83','#ec972b','#9f4e1a']));oval(c,x-1,y-2,1.8,2,'#fffbe2')
- }
+ c.strokeStyle=line;c.lineWidth=3.3;c.stroke(new Path2D(jaw))
 }
 // Assemble adjoining PNG layers at native resolution before scaling, avoiding sampling seams.
 const joined={}
@@ -152,21 +109,34 @@ function hair(c,id,gear,behind){
  c.save();c.translate(-147,-187)
  if(behind){
   if(closed&&tail){
-   c.translate(35,64);c.scale(.92,.78)
-   clip(c,'M118 20 Q20 42 16 77 Q12 96 -10 109 L-44 139 V351 H112Z',put)
+   c.translate(35,id==='F05'?79:64);c.scale(.92,id==='F05' ? .69 : .78)
+   clip(c,'M118 20 Q23 42 19 77 Q17 96 -10 109 L-44 139 V351 H112Z',put)
   }else if(!closed){
    clip(c,'M-72 82 H315 V350 H-72Z',put)
   }else{
-   clip(c,'M48 115 Q135 66 239 97 Q243 145 280 157 L310 310 H-60 L15 158 Q43 147 48 115Z',put)
+   clip(c,'M48 115 Q135 66 239 97 Q249 156 281 182 L310 310 H-60 L15 158 Q43 147 48 115Z',put)
   }
  }else{
+  if(gear===2){
+   // The right cheek plate passes behind long locks, with the tip in front.
+   path(c,'M218 92 L244 99 Q242 157 222 187 L210 181Z',shade(c,98,187,['#58465a','#aea6b7','#f2eff7']),line,3)
+  }
   base(c,id)
   const show=()=>{
    // Hair immediately above the ear sits over the skin, with the lower
    // lengths behind the jawline. Keep each tip's original painted contour.
    if(temple[id]){
     path(c,'M85 116 Q99 118 109 122 Q106 141 119 155 Q105 145 88 152Z',shade(c,118,152,['#783923','#441e16']))
-    ear(c)
+    ear(c,art.atlas)
+   }
+   if(cuts[id]){
+    // The three portrait hairstyles already have the ear and face openings.
+    // Keep the dropped hair behind the collar, bring only the curls forward.
+    clip(c,'M-55 -38 H315 V168 H227 L218 174 H126 L112 157 Q100 144 91 150 Q80 161 91 177 L54 180 H-55Z',front)
+    if(id==='F05'){
+     clip(c,'M103 125 H148 V239 L112 239 L110 182Z M224 126 H279 V244 H224Z',put)
+    }
+    return
    }
    const [a,b,d,e]=temple[id]||[72,140,66,202]
    const earLine='L'+(d+11)+' '+(e+1)+' Q'+(a-4)+' '+(e-7)+' '+(a-6)+' '+b+' Q86 123 75 160 L54 164'
@@ -174,27 +144,26 @@ function hair(c,id,gear,behind){
     'L148 182 Q125 200 65 196 H33'
    const left=temple[id]?earLine:curtain
    const right='V198 H228 Q218 168 220 134 L208 114'
-   clip(c,'M-55 -38H315'+right+' L195 154 L180 152 L151 135 L136 147 '+left+' H-55Z',front)
+   clip(c,'M-55 -38H315'+right+' L194 152 L180 152 L151 135 L136 147 '+left+' H-55Z',front)
    if(id==='F04'){
     c.strokeStyle=line;c.lineWidth=2.7;c.lineCap='round'
     c.stroke(new Path2D('M135 168 L117 183'))
    }
    // The face-framing curl travels in front of the collar.
-   if(id==='F05')clip(c,'M224 134 L275 131 L274 235 H224Z',put)
-   if(id==='F05'||id==='F08'){
-    clip(c,'M107 125 L152 135 L147 226 L109 226 L113 178Z',put)
+   if(id==='F08'){
+    clip(c,'M107 125 L152 135 L147 245 L106 245 L111 182Z',put)
    }
   }
   if(closed){
-   const brim=gear===2?'M56 104 Q125 62 237 85':'M36 113 Q60 78 103 82 Q150 76 190 57 L257 72'
-   const shape=tail?' Q269 148 286 154 L287 244 H83 Q69 149 73 117 L65 87Z': ' Q248 118 280 160 L310 240 H-45 L23 143 Q48 127 52 101Z'
+   const brim=gear===2?'M57 105 Q125 62 237 85':'M36 113 Q60 78 103 82 Q150 76 190 57 L257 72'
+   const shape=id==='M08'?' Q265 103 283 159 L310 240 H-45 L26 148 L54 124 L58 104Z':tail?' Q269 148 286 154 L287 244 H83 Q69 149 73 117 L65 87Z': ' Q262 137 283 178 L310 240 H-45 L23 143 Q48 127 52 101Z'
    clip(c,brim+shape,show)
   }else show()
  }
  c.restore()
  if(!behind){
   if(gear===1)oak(c,art.band)
-  if(gear===2)helmet(c)
+  if(gear===2)steel(c,art.atlas)
   if(gear===3)hood(c)
  }
 }
@@ -221,7 +190,7 @@ function sheet(key){
  const hats=key==='hats',all=key==='allHats',show=key==='layers'
  const real=key==='actual'
  const cols=all||real?6:show?5:3,rows=all?6:3
- const w=real?168:all?215:hats?512:show?277:362,h=real?157:all?200:hats?320:show?270:444
+ const w=real?168:all?215:hats?512:show?277:362,h=real?157:all?200:hats?340:show?270:444
  const t=canvas(cols*w,rows*h+76),c=t.getContext('2d')
  c.fillStyle='#153d36';c.fillRect(0,0,t.width,76)
  if(hats||show)(hats?gears.slice(0,3):['ผมด้านหลัง','ปอยข้าง','หน้าม้า','ผมด้านบน','ประกอบ']).forEach((s,i)=>text(c,s,w*(i+.5),49,23,'#ffedc6'))
@@ -241,7 +210,7 @@ function sheet(key){
    const g=hats?col:all?2+n%2:0,s=all?.78:hats?1.24:.85
    if(show&&col<4){
     const [x,y,a,b]=settings[id]; c.drawImage(parts[id][['back','side','front','crown'][col]],w/2+(x-133)*.83,23+y*.83,a*418*.83,b*418*.83)
-   }else actor(c,id,g,w/2, (hats?141:h*.53)+355*s,s)
+   }else actor(c,id,g,w/2, (hats?143:h*.53)+355*s,s)
    if(col===0||all)text(c,id,12,26,16,'#90613a','left')
   }else{
    actor(c,id,0,w/2,372,.727)
@@ -251,7 +220,7 @@ function sheet(key){
  }
  return t.toDataURL()
 }
-let detail=4,id='M01',gear=0,walk=false,side=1
+let detail=4,id='M08',gear=0,walk=false,side=1
 function buttons(el,labels,current,fn){
  const bar=$(el);bar.replaceChildren()
  labels.forEach((label,i)=>{
@@ -307,7 +276,7 @@ function frame(time){
 }
 function validate(){
  const t=canvas(330,512);const c=t.getContext("2d",{willReadFrequently:true})
- let checks=0
+ let checks=0,skinChecks=0
  for(const k of styles){
   const a=canvas(418,418).getContext('2d',{willReadFrequently:true})
   a.drawImage(art[k],0,0)
@@ -316,6 +285,16 @@ function validate(){
   for(const layer of Object.values(parts[k]))a.drawImage(layer,0,0)
   const merged=a.getImageData(0,0,418,418).data
   if(merged.some((v,i)=>i%4===3&&v!==raw[i]))throw Error('hair mask '+k)
+ }
+ // Probe the exposed parting under each cut without letting the hair
+ // or a hat hide regressions in the shared skin material.
+ for(const k of styles){
+  c.reset();base(c,k)
+  for(const y of [94,103,112,121]){
+   const [r,g,b,a]=c.getImageData(183,y,1,1).data
+   if(a!==255||r<248||g<215||b<186)throw Error('forehead tint '+k+' '+y)
+   skinChecks++
+  }
  }
  for(const k of styles)for(const dir of [1,-1])for(const time of [-1,130,410,640]){
   let before
@@ -329,17 +308,20 @@ function validate(){
    checks++
   }
  }
- return {checks,alphaReassembled:styles.length}
+ return {checks,skinChecks,alphaReassembled:styles.length}
 }
 async function start(){
  await document.fonts.load('22px Prompt')
  await Promise.all(Object.entries(images).map(async ([k,url])=>{const img=new Image();img.src=url;await img.decode();art[k]=img}))
- for(const k of styles)parts[k]=split(k)
+ for(const k of styles){
+  if(cuts[k]){art[k]=hairTile(art.atlas,k);images[k]=art[k].toDataURL()}
+  parts[k]=split(k)
+ }
  controls();frame(0)
- const hairInfo={joint:'neck',resolution:418,origin:'top-left relative to V99g neck before rotation',units:'art pixels',styles:{}}
+ const hairInfo={atlas:'source/portraits.png',joint:'neck',resolution:418,origin:'top-left relative to V99g neck before rotation',units:'art pixels',styles:{}}
  for(const id of styles){
   const [dx,dy,sx,sy]=settings[id]
-  hairInfo.styles[id]={x:dx-147,y:dy-187,width:sx*418,height:sy*418,layers:Object.keys(parts[id]).map(k=>id+'-'+k+'.png')}
+  hairInfo.styles[id]={source:cuts[id]?'portraits.png':id+'.png',x:dx-147,y:dy-187,width:sx*418,height:sy*418,layers:Object.keys(parts[id]).map(k=>id+'-'+k+'.png')}
  }
  Object.assign(window,{sheet,validate,hairInfo,fitReady:true,exportHair:k=>Object.fromEntries(Object.entries(parts[k]).map(([k,t])=>[k,t.toDataURL()]))})
 }
