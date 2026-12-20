@@ -886,7 +886,7 @@ export class FieldScene extends Phaser.Scene {
     this.lastBackgroundAt = now;
     const state = this.link.state;
     if (!state?.players || !state.monsters || !state.drops || this.link.status !== "connected" ||
-        this.transferTo !== undefined || state.mapId !== FIRST_MAP.id) {
+        this.transferTo !== undefined) {
       this.auto.stop("ออกจากพื้นที่ล่า");
       return;
     }

@@ -36,7 +36,7 @@ interface Host {
   cancel():void;
   act(order:HuntOrder,now:number):boolean;
 }
-type Run = { origin:Point; party:string|undefined; following:string|undefined; focus?:string; next:number };
+type Run = { mapId:string; origin:Point; party:string|undefined; following:string|undefined; focus?:string; next:number };
 
 /** ผู้ช่วยส่งคำสั่งผ่านเส้นทางเดียวกับผู้เล่น ไม่มี timer ทำงานหลังปิดฉาก */
 export class AutoControl {
@@ -45,7 +45,13 @@ export class AutoControl {
   private config = autoChoice(null);
   private run: Run | undefined;
   private readonly avoid = new Map<string,number>();
-  private readonly sight = collisionFor(FIRST_MAP.id, FIRST_MAP);
+  // ข้อมูลการชนต่อแมพ (AUTO ใช้ได้ทุกแมพ · โหลดครั้งแรกที่ใช้แล้วจำไว้)
+  private readonly sights = new Map<string,ReturnType<typeof collisionFor>>();
+  private sightOf(mapId:string) {
+    let s = this.sights.get(mapId);
+    if (!s) this.sights.set(mapId, s = collisionFor(mapId, FIRST_MAP));
+    return s;
+  }
 
   constructor(el:HTMLElement,private readonly host:Host) {
     this.win = new AutoWindow(el);
@@ -62,7 +68,7 @@ export class AutoControl {
       if (!settings) return;
     }
     const s = h.read();
-    if (s.state?.mapId !== FIRST_MAP.id) return h.hud.notice("ใช้ AUTO ได้ในทุ่งใบอ่อน", "info");
+    if (!s.state?.mapId) return h.hud.notice("รอเข้าแมพก่อน", "info");
     if (!s.connected || !s.me || s.me.hp <= 0 || s.blocked) return h.hud.notice("ปิดหน้าต่างอื่นและรอตัวละครพร้อมก่อน", "info");
     h.cancel();
     const submit = (draft: AutoChoice, start:boolean) => {
@@ -71,7 +77,7 @@ export class AutoControl {
       const { me } = cur;
       const mage = rangedTrial(me);
       const skills = huntingSkills(config,h.potions.slots.entries(),cur.ranks);
-      if (!me || !cur.connected || cur.state?.mapId !== FIRST_MAP.id || me.hp <= 0 || cur.blocked)
+      if (!me || !cur.connected || !cur.state?.mapId || me.hp <= 0 || cur.blocked)
         return "ตัวละครยังไม่พร้อม";
       if (start) {
         const error = canHunt(config, mage, skills);
@@ -86,7 +92,7 @@ export class AutoControl {
       catch { h.hud.notice("ใช้การตั้งค่าได้เฉพาะหน้านี้", "info"); }
       if (start) {
         h.cancel();
-        this.run = {origin:{x:me.x,y:me.y},party:h.party.partyId(),following:h.party.followingId(),next:0};
+        this.run = {mapId:cur.state.mapId,origin:{x:me.x,y:me.y},party:h.party.partyId(),following:h.party.followingId(),next:0};
         this.avoid.clear();
         h.hud.setAuto?.(true);
         h.hud.notice("AUTO เริ่มล่า · เดินเองหรือกด AUTO เพื่อหยุด", "info");
@@ -125,7 +131,7 @@ export class AutoControl {
     if (!r) return;
     const h = this.host, c = this.config;
     const {state,me,connected,bag,ranks,serverNow,mp,maxMp} = h.read();
-    if (!state || !me || !connected || state.mapId !== FIRST_MAP.id) return this.stop("ออกจากพื้นที่ล่า");
+    if (!state || !me || !connected || state.mapId !== r.mapId) return this.stop("ออกจากพื้นที่ล่า");
     if (me.hp <= 0) return this.stop("ตัวละครล้ม");
     if (layoutFor(state.mapId)?.links?.some(link=>link.to && distance(me,link) < link.radius+75))
       return this.stop("อยู่ใกล้ประตูย้ายแผนที่");
@@ -156,7 +162,7 @@ export class AutoControl {
     });
     for (const [key,until] of this.avoid) if (until <= now) this.avoid.delete(key);
     const order = huntOrder({me,anchor,config:c,mage:!!me.mageTrial,archer:!!me.archerTrial,mobs,drops,ready,focus:r.focus,
-      avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(this.sight,me,p)});
+      avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(this.sightOf(r.mapId),me,p)});
     if (order.kind === "attack") r.focus = order.target.id;
     else if (r.focus && !mobs.some(m=>m.id===r.focus)) delete r.focus;
     if (!h.act(order,now) && order.kind === "approach") this.avoid.set(order.id,now+3500);
