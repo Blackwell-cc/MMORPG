@@ -14,6 +14,11 @@ type HandFit =
   | { kind:"bow"; grip:Point; top:Point; bottom:Point; clip:string; offset?:number };
 
 export const FOREST_HAND_FITS: Record<string,HandFit> = {
+  "ag-saber":{kind:"sword",hilt:[73,326],angle:46,scale:.45},
+  "ag-wall":{kind:"shield",size:210},
+  "ag-book":{kind:"spellbook",angle:-6,width:98,height:115},
+  "ag-staff":{kind:"staff",grip:[136,252],jewel:[315,76],angle:-46,width:.74,length:.89},
+  "ag-bow":{kind:"bow",grip:[187,172],top:[357,40],bottom:[57,363],offset:60,clip:"M0 0H400V54H343L289 85L101 291L75 341L85 371V411H0Z"},
   "wb-saber":{kind:"sword",hilt:[93,345],angle:46,scale:.425},
   "wb-wall":{kind:"shield",size:201},
   "wb-book":{kind:"spellbook",angle:-6,width:98,height:113},
@@ -39,6 +44,12 @@ export const FOREST_HAND_FITS: Record<string,HandFit> = {
     offset:60,clip:"M0 0 H324 V65 H278 L124 232 L94 282 L116 324 H0Z"},
   "fs-solar-bow": {kind:"bow",grip:[111,147],top:[260,69],bottom:[93,286],
     offset:60,clip:"M0 0 H324 V66 H250 L138 180 L71 260 L110 303 V345 H0Z"},
+  "hw-maple-wall": {kind:"shield",size:188},
+  "hw-maple-book": {kind:"spellbook",angle:-4,width:98,height:105},
+  "hw-slate-saber": {kind:"sword",hilt:[107,316],angle:46,scale:.52},
+  "hw-slate-staff": {kind:"staff",grip:[148,275],jewel:[323,76],angle:-41,width:.53,length:.78},
+  "hw-slate-bow": {kind:"bow",grip:[258,213],top:[159,48],bottom:[159,370],offset:60,
+    clip:"M0 0H418V418H0V368H172V51H0Z"},
   "hw-wasp-foil": {kind:"sword",hilt:[96,280],angle:47,scale:.544},
   "hw-maple-saber": {kind:"sword",hilt:[84,275],angle:44,scale:.553},
   "hw-log-buckler": {kind:"shield",size:183},
@@ -50,7 +61,7 @@ export const FOREST_HAND_FITS: Record<string,HandFit> = {
   "hw-slate-book": {kind:"spellbook",angle:-4,width:81,height:87},
   "hw-amberwing-bow": {kind:"bow",grip:[358,612],top:[1023,161],bottom:[414,1129],
     clip:"M0 0 H1254 V166 H1051 L1028 190 L989 172 L694 340 L381 1059 L426 1095 L452 1103 V1254 H0 Z"},
-  "hw-maple-bow": {kind:"bow",grip:[394,596],top:[1062,184],bottom:[262,1161],
+  "hw-maple-bow": {kind:"bow",offset:60,grip:[394,596],top:[1062,184],bottom:[262,1161],
     clip:"M0 0 H1254 V200 H1065 L1037 191 L864 282 L391 974 L260 1110 L306 1157 V1254 H0 Z"},
 };
 const rad=Math.PI/180;

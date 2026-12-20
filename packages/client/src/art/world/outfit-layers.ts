@@ -1,9 +1,9 @@
 import { gripAngle, heldForestItem } from "./hollowwood-hands.ts";
-import { forestCrown, forestFitUrl, forestJacket, forestTrousers } from "./hollowwood-fit.ts";
+import { forestCrown, forestHatBack, forestFitUrl, forestJacket, forestTrousers } from "./hollowwood-fit.ts";
 import { FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
 import { forestIcons } from "../ui/forest-icons.ts";
 import { equipment } from "./meadow-hands.mjs";
-import { fieldCodes, MEADOW_HANDS, OUTFIT_03, TRACKER } from "../../logic/warrior-look.ts";
+import { meadowHatOn, quiverOn, trainingCapOn, TRAINING_CAP, fieldCodes, MEADOW_HANDS, OUTFIT_03, TRACKER } from "../../logic/warrior-look.ts";
 import { cutOutfit, oak } from "./outfit03.mjs";
 import type { WorldImages } from "./assets.ts";
 import type { Rig } from "./codex/warrior-v99g/warrior-rig-v99/skeleton.mjs";
@@ -15,7 +15,7 @@ type Ctx = CanvasRenderingContext2D;
 // size they are drawn at (the 388 x 524 portrait, 1 px per art unit); see coord/outfit03-size.md.
 const LAYER_DIR = `${import.meta.env?.BASE_URL ?? "/"}art/outfit03/`;
 const HAND_DIR = `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/`;
-const LAYER_FILES = { bow: "acorn-bow.png", staff: "leaf-staff.png", book: "puffcap-book.png", trackerSword: "tracker-sword.png", trackerShield: "tracker-shield.png", oakBand: "oakBand.png", travelBody: "travelBody.png", travelLegs: "travelLegs.png", travelAtlas: "travelAtlas.png" } as const;
+const LAYER_FILES = { "hat.oak-guard":"oak-guard.png", "hat.spore-sage":"spore-sage.png", "hat.ranger-leaf":"ranger-leaf.png", quiver:"oakwing-quiver.png", bow: "acorn-bow.png", staff: "leaf-staff.png", book: "puffcap-book.png", trackerSword: "tracker-sword.png", trackerShield: "tracker-shield.png", oakBand: "oakBand.png", travelBody: "travelBody.png", travelLegs: "travelLegs.png", travelAtlas: "travelAtlas.png" } as const;
 type Layer = keyof typeof LAYER_FILES;
 const loaded: Partial<Record<Layer, HTMLImageElement>> = {};
 const loading = new Map<Layer, HTMLImageElement>();
@@ -34,7 +34,7 @@ function layer(name: Layer): HTMLImageElement | undefined {
   image.onerror = () => { loading.delete(name); failedAt.set(name, performance.now()); };
   loading.set(name, image);
   const held = name === "bow" || name === "staff" || name === "book";
-  image.src = held ? (import.meta.env?.BASE_URL ?? "/") + "art/meadow-hands/held/" + LAYER_FILES[name]
+  image.src = name.startsWith("hat.") || name === "quiver" ? (import.meta.env?.BASE_URL ?? "/") + "art/meadow-kit/" + LAYER_FILES[name] : held ? (import.meta.env?.BASE_URL ?? "/") + "art/meadow-hands/held/" + LAYER_FILES[name]
     : (name === "trackerSword" || name === "trackerShield" ? HAND_DIR : LAYER_DIR) + LAYER_FILES[name];
   return undefined;
 }
@@ -53,7 +53,7 @@ function forestParts(bits:number){
   const selected=new Set<string>();
   const worn:Record<string,{image:HTMLImageElement;id:string}>={};
   let ready=true;
-  if((bits>>>13) && typeof Image!=="undefined") FOREST_GEAR.forEach((i,j)=>{
+  if(bits>=8192 && typeof Image!=="undefined") FOREST_GEAR.forEach((i,j)=>{
     const code=fieldCodes[j]!;
     if(!code.matches(bits))return;
     if(i.kind)selected.add(i.kind);
@@ -68,7 +68,8 @@ function forestParts(bits:number){
       forestCache.set(i.id,img);
     }
     if(img.complete && img.naturalWidth){
-      if(i.kind) Object.assign(result,heldForestItem(i.id,img));
+      if(i.kind==="quiver") worn.quiver={image:img,id:i.id};
+      else if(i.kind) Object.assign(result,heldForestItem(i.id,img));
       else worn[i.slot]={image:img,id:i.id};
     }
     else ready=false;
@@ -77,14 +78,15 @@ function forestParts(bits:number){
 }
 export function outfitReady(bits: number): boolean {
   const forest=forestParts(bits);
-  const head = !(bits & OUTFIT_03.head) || !!forest.worn.head || !!layer("oakBand");
+  const head = !(bits & OUTFIT_03.head) || trainingCapOn(bits) || !!forest.worn.head || !!layer("oakBand");
   const cloth = !(bits & (OUTFIT_03.body | OUTFIT_03.legs)) || !!sheetsFor();
   const sword = forest.selected.has("sword") || !(bits & TRACKER.sword) || !!layer("trackerSword");
   const shield = forest.selected.has("shield") || !(bits & TRACKER.shield) || !!layer("trackerShield");
   const bow = forest.selected.has("bow") || !(bits & MEADOW_HANDS.bow) || !!layer("bow");
   const staff = forest.selected.has("staff") || !(bits & MEADOW_HANDS.staff) || !!layer("staff");
   const book = forest.selected.has("spellbook") || !(bits & MEADOW_HANDS.book) || !!layer("book");
-  return forest.ready && head && cloth && sword && shield && bow && staff && book;
+  const hat = meadowHatOn(bits);
+  return (!hat || !!layer(hat)) && (!quiverOn(bits) || !!layer("quiver")) && forest.ready && head && cloth && sword && shield && bow && staff && book;
 }
 
 // G7.57 accepted face. Bake the foreshortened edge once, then follow the left wrist.
@@ -173,7 +175,7 @@ function trackerShield(image: HTMLImageElement) {
 /** Images the caller still supplies (the shield is shared with other gear and preloaded). */
 export type OutfitImages = Pick<WorldImages, "travelerShield">;
 export function outfitLayers(images: Partial<OutfitImages>, bits: number) {
-  const {parts:f,worn,selected}=forestParts(bits);
+  const {parts:f,worn,selected,ready}=forestParts(bits);
   const head = !!(bits & OUTFIT_03.head);
   const top = !!(bits & OUTFIT_03.body);
   const pants = !!(bits & OUTFIT_03.legs);
@@ -183,12 +185,16 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number) {
   const shield = f.shield ?? (guard ? trackerShield(guard)
     : bits & OUTFIT_03.shield && images.travelerShield ? woodenShield(images.travelerShield) : undefined);
   // Draw each piece once its image is ready; until then that slot keeps the base look.
-  const oakBand = head && !worn.head ? layer("oakBand") : undefined;
+  const training = trainingCapOn(bits);
+  const oakBand = head && !training && ready && !worn.head ? layer("oakBand") : undefined;
   const sheets = top || pants ? sheetsFor() : undefined;
   const bow = !selected.has("bow") && bits & MEADOW_HANDS.bow ? layer("bow") : undefined;
   const staff = !selected.has("staff") && bits & MEADOW_HANDS.staff ? layer("staff") : undefined;
   const book = !selected.has("spellbook") && bits & MEADOW_HANDS.book ? layer("book") : undefined;
-  if (!selected.size && !oakBand && !worn.head && !sheets && !shield && !sword && !bow && !staff && !book) return;
+  const hat = meadowHatOn(bits);
+  const hatArt = hat && layer(hat);
+  const quiver = worn.quiver?.image ?? (quiverOn(bits) ? layer("quiver") : undefined);
+  if (!hatArt && !quiver && !training && !selected.size && !oakBand && !worn.head && !sheets && !shield && !sword && !bow && !staff && !book) return;
   if (sheets) cutParts ??= cutOutfit(sheets);
   const parts = sheets ? cutParts : undefined;
   const { lower, pelvis, arm, chest } = parts ?? {};
@@ -197,7 +203,15 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number) {
     ...equipment({bow,staff,book}),
     ...f,
     sword, gripAngle, shield,
-    head: worn.head ? (c:Ctx)=>forestCrown(c,worn.head!) : oakBand ? (c:Ctx)=>oak(c,oakBand) : undefined,
+    headId: hatArt ? hat : training ? TRAINING_CAP : worn.head?.id,
+    quiver,
+    stairsQuiver: worn.quiver?.id.startsWith("fs-") || worn.quiver?.id === "wt-guard-quiver",
+    headBack: !hatArt && worn.head ? forestHatBack(worn.head) : undefined,
+    head: hatArt ? (c:Ctx) => {
+      if (hat === "hat.oak-guard") c.drawImage(hatArt,-136,-204,288,231);
+      else if (hat === "hat.ranger-leaf") c.drawImage(hatArt,-142,-242,301,212);
+      else c.drawImage(hatArt,-154,-242,326,202);
+    } : worn.head ? (c:Ctx)=>forestCrown(c,worn.head!) : oakBand ? (c:Ctx)=>oak(c,oakBand) : undefined,
     legs: worn.legs && parts ? forestTrousers(worn.legs,parts,top) :
       pants && lower && pelvis ? (c:Ctx,r:Rig) => {
         lower(c,r.far,1,true);
