@@ -2,7 +2,9 @@
 
 ข้อเสนอรอเจ้าของเลือก · สาขา codex/meadow-class-kit-791 ดูแลเฉพาะ coord/meadow-class-kit/ กับกระดาน · เทียบ [เบต้า bb3292c7](https://github.com/Blackwell-cc/MMORPG/commit/bb3292c7b061d32098ada0e6581a68f94c6fb35b) ข้อมูลนี้ยังไม่เปิดในเกม
 
-## ภาพสวมชุด 03 · รอเจ้าของตรวจ
+## ภาพสวมชุด 03 · เจ้าของรับทั้งสามอาชีพโดยขอให้ลดสีตัดกันของหมวก Mage
+
+จอง G7.91 codex/meadow-kit-live-791 พื้นที่ packages/shared, client, server และ tools ใช้เซฟ v12 และข้อความเดิม สงวนรหัส offhand.oakwing-quiver, hat.oak-guard, hat.spore-sage, hat.ranger-leaf ตาม proposal.json ย้ายธนูทุกระดับเมื่อโหลดแบบไม่ลบของ
 
 ![Warrior Mage Archer ชุด 03](fitting-v1/outfit03.png)
 
