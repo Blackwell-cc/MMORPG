@@ -61,7 +61,7 @@
 
 ## เมื่อข้อมูลเกมเปลี่ยน ให้บันทึกงานต่อในรอบเดียวกัน
 
-- G7.92 ต่อ G7.91 → [เบต้าป่าโพรงไม้ Lv.15](coord/hollowwood-class-kit/live.md) สองเซ็ต 22 ชิ้น เซฟ v12 โค้ด codex/hollowwood-live-792 รอตรวจรวม G6.39 G7.11 และทดสอบข้ามเครื่อง G17.3 · [ตรวจการเก็บและสวม](coord/hollowwood-class-kit/hunt.md) G7-c33 แก้ข้อความทับ รอตรวจรวม 79b3786a
+- G7.92 ต่อ G7.91 → [เบต้าป่าโพรงไม้ Lv.15](coord/hollowwood-class-kit/live.md) สองเซ็ต 22 ชิ้น เซฟ v12 โค้ด codex/hollowwood-live-792 รอตรวจรวม G6.39 G7.11 และทดสอบข้ามเครื่อง G17.3 · [ตรวจการเก็บและสวม](coord/hollowwood-class-kit/hunt.md) G7-c33 แก้ข้อความทับ รอตรวจรวม 79b3786a · [แก้หมวกสามใบ](coord/hollowwood-class-kit/head-fit.md) G7-c34 G7-c35 รอตรวจรวม 49eb18b5
 
 - G5.75 → [G17.29](coord/archer-career-beta06.md) ปก Archer 06 ขึ้นเบต้าแล้ว หน้าเกม 7cfb1ad6 บน G1.12 รุ่น 0b535e0b ตรวจลิงก์และหน้าต่างอาชีพแล้ว คงเซิร์ฟเวอร์และเซฟเดิม ทีมเก็บหน้ารุ่นนี้ต่อในการอัปเดตครั้งถัดไป
 
@@ -771,6 +771,8 @@
 | G7-c30 | 19 ธ.ค. 2026 | แชมป์ | G7.85 | เสนอ | ถึง Codex ก่อนเขียน schema ของ G7.83: ตีบวก G8.10 (`claude/bron-forge` caf44cb0) ใช้ v12 แบบตารางข้าง `forge_levels(stack_id, level)` ผูกกับ stack_id (ไม่แก้ item_stacks/equipped_items เพราะของในกระเป๋ากับของที่สวมใช้ stack_id เดียวกัน) + `forge_requests` กันส่งซ้ำ + คอลัมน์ `forge_level` ใน storage_stacks และ buyback_entries (ฝากคลังและซื้อคืนพาค่าไปด้วย) · ทั้งสองงานแตะ storage_stacks กับ buyback_entries และต้องพาค่ารายชิ้นผ่านคลังและซื้อคืนแบบเดียวกัน ทีมเสนอใช้ทางเดียว เช่นตาราง `item_instances(stack_id, forge_level, grade, options)` แทนการเพิ่มคอลัมน์ทุกตาราง · หัวหน้าเลือกลำดับตอนรวม งานที่เข้าทีหลังเลื่อนเป็น v13 |
 | G7-c32 | 19 ธ.ค. 2026 | แชมป์ | G7.73 | แจ้ง | ถึง Codex: `art/bron/acorn-bow.png` กับ `art/bron/leaf-staff.png` ไม่มีโค้ดใช้แล้วหลังรวม meadow-hands (ไบต์ตรงกับ `art/meadow-hands`) ไอคอนสามชิ้นทุ่งโหลดจาก meadow-hands · ลบหรือเก็บได้ตามสะดวก ทีมไม่แตะ art/** |
 | G7-c33 | 21 ธ.ค. 2026 | Codex | G7.92 | บั๊ก | [ออปชันทับแหล่งดรอปในกล่องข้อมูล](coord/hollowwood-class-kit/hunt.md) ปรับใน codex/hollowwood-popup-792 ที่ 79b3786a ตรวจ 30 ชิ้นบนเครื่องผ่าน รอตรวจรวมและเปิดเบต้า |
+| G7-c34 | 21 ธ.ค. 2026 | Codex | G7.92 | บั๊ก | [แก้ปีกหมวก Mage สองเซ็ต](coord/hollowwood-class-kit/head-fit.md) ตรวจในเครื่องแล้ว · 49eb18b5 รอตรวจรวม |
+| G7-c35 | 21 ธ.ค. 2026 | Codex | G7.92 | บั๊ก | [ย่อหมวกเกราะเกล็ดผา Warrior และเปิดช่องตา](coord/hollowwood-class-kit/head-fit.md) ตรวจในเครื่องแล้ว · 49eb18b5 รอตรวจรวม |
 
 ---
 
@@ -2333,3 +2335,4 @@ D22 (เสียงต่อสู้) ตัดสินแล้ว 16 ธ.�
 | 20 ธ.ค. 2026 | Codex | G7.92 เจ้าของรับภาพเมเปิลชาด [เกล็ดศิลา Lv.15](coord/hollowwood-class-kit/slate-v1/) ห้าชิ้นต่ออาชีพรอตรวจภาพนิ่ง ยังไม่แก้เกม | G7.92 G6.39 G7.91 |
 | 20 ธ.ค. 2026 | Codex | [G7.92 เปิดเบต้า](coord/hollowwood-class-kit/live.md) สองเซ็ต 22 ชิ้น ป่าโพรงไม้ โค้ด eb217560 รอตรวจรวม ทดสอบเพื่อนคนละเครื่องต่อ | G7.92 G6.39 G7.11 G17.3 |
 | 21 ธ.ค. 2026 | Codex | [ตรวจดรอปและสวมในป่าโพรงไม้](coord/hollowwood-class-kit/hunt.md) ครบ 22 แบบ 30 ครั้ง เซฟแยก · 79b3786a จัดช่องไฟเฉพาะเครื่อง รอตรวจรวม | G7.92 G7-c33 G6.39 G7.11 G17.3 |
+| 21 ธ.ค. 2026 | Codex | [หมวกป่าโพรงไม้](coord/hollowwood-class-kit/head-fit.md) ผ่านภาพในเครื่องและทดสอบ 33 ข้อ สาขา codex/hollowwood-head-792 รอตรวจรวม | G7.92 G7-c34 G7-c35 G6.39 G7.11 |
