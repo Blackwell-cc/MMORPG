@@ -1,3 +1,4 @@
+import type { ForgeResult, ForgeMessage } from "@upclass/shared/data/forge.ts";
 // ช่องทางคุยกับเซิร์ฟเวอร์ที่ฉากใช้ มีสองตัว: ColyseusLink (ของจริง) และ FakeLink (โหมดจำลอง ?fake=1)
 // ฉากอ่านสถานะผ่าน state เท่านั้น และอ่านใหม่ทุกเฟรมด้วยรหัส ไม่เก็บอ้างอิงวัตถุในสถานะไว้ข้ามเฟรม
 // จึงไม่วาดซ้ำแม้สถานะถูกส่งมาใหม่ทั้งก้อนตอนต่อใหม่
@@ -98,6 +99,7 @@ export interface LinkEvents {
   useItemResult: (e: UseItemResult) => void;
   /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) ผลการซื้อทั้งตะกร้า (S2C.buyCartResult) */
   buyCartResult: (e: BuyCartResult) => void;
+  forgeResult: (e: ForgeResult) => void;
   brewPotionResult: (e: BrewPotionResult) => void;
   /** (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ผลการสวม/ถอด (S2C.equipResult) */
   equipResult: (e: EquipResult) => void;
@@ -170,6 +172,7 @@ export interface GameLink {
   sendUseItem?(msg: UseItemMessage): boolean;
   /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) ซื้อทั้งตะกร้า (เมืองเท่านั้น) · requestId เดิมได้ผลเดิม ไม่หักเงินซ้ำ */
   sendBuyCart?(msg: BuyCartMessage): boolean;
+  sendForge?(msg: ForgeMessage): boolean;
   sendBrewPotion?(msg: BrewPotionMessage): boolean;
   /** (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) สวม/ถอด (เมืองและทุ่ง) · requestId เดิมได้ผลเดิม ไม่สวม/ถอดซ้ำ */
   sendEquip?(msg: EquipMessage): boolean;

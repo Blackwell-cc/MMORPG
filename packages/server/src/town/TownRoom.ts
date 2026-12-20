@@ -1,4 +1,5 @@
 import { handleMainQuest, sendMainQuest } from "../main-quest/room-main-quest.ts";
+import type { ForgeDecision } from "@upclass/shared/data/forge.ts";
 // ห้องเมือง "town-01" (ลานกิลด์ ฉากทดสอบ 1 จอ) · เจ้าของไฟล์: ลูกทีม ข (เพิ่ม 12 ธันวาคม 2026 งานหมู่บ้าน v68)
 // ไม่มีมอน ไม่มีการต่อสู้ เดินด้วยกติกาเดียวกับทุ่ง (moveBody / nearestFree) เซิร์ฟเวอร์ตัดสินทุกอย่าง
 // สถานะใช้ FieldState ชุดเดียวกับทุ่ง (monsters และ drops ว่างเสมอ) เครื่องผู้เล่นจึงอ่านได้ทันที
@@ -138,6 +139,7 @@ interface TownRuntime {
   buys: Map<string, Promise<BuyDecision>>;
   /** (ร้านยารอบ 2) ผลซื้อทั้งตะกร้าล่าสุดต่อ requestId · กติกาเดียวกับ sales */
   buyCarts: Map<string, Promise<BuyCartDecision>>;
+  forges: Map<string, Promise<ForgeDecision>>;
   brews: Map<string, Promise<BrewDecision>>;
   /** (อุปกรณ์ขั้น B) ผลสวม/ถอดล่าสุดต่อ requestId (equip และ unequip ใช้ชุดเดียว) · กติกาเดียวกับ sales */
   equips: Map<string, Promise<EquipDecision>>;
@@ -191,6 +193,15 @@ export class TownRoom extends Room<{ state: FieldState }> {
       this.handleShopJob(client, msg, "ซื้อคืน", (rt) => rt.buybacks, (rt, shop, raw, id) => this.answerBuyback(rt, shop, raw, id),
         (c, d, inventory, buyback) => c.send(S2C.buybackResult, { ...d, inventory, buyback } satisfies BuybackResult)),
     [C2S.buy]: (client: Client, msg: unknown) => this.handleBuy(client, msg),
+    [C2S.forgeItem]: (client: Client, msg: unknown) =>
+      this.handleShopJob<ForgeDecision>(client, msg, "ตีบวก", rt => rt.forges, async (rt, _shop, raw, requestId) => {
+        const forge = getServices().forge;
+        if (raw.npcId !== "smith" || !forge) return { ok: false, requestId, reason: "not-shop" };
+        const npc = this.shopNear(rt, raw.npcId);
+        if (typeof npc === "string") return { ok: false, requestId, reason: npc };
+        if (typeof raw.stackId !== "string" || typeof raw.level !== "number") return { ok: false, requestId, reason: "invalid" };
+        return forge.commitForge(rt.playerId, { requestId, npcId: "smith", stackId: raw.stackId, level: raw.level });
+      }, (c, d, inventory) => c.send(S2C.forgeResult, { ...d, inventory })),
     [C2S.brewPotion]: (client: Client, msg: unknown) => this.handleBrew(client, msg),
     [C2S.buyCart]: (client: Client, msg: unknown) => this.handleBuyCart(client, msg),
     // (อุปกรณ์ขั้น B) สวม/ถอดได้ในเมือง (ไม่ต้องอยู่ใกล้ร้าน)
@@ -277,7 +288,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       rt.state.starterOutfit = noviceModeOn();
       rt.state.novice = rt.state.starterOutfit && noviceClassOf(growth.jobId) === "novice";
       rt.state.archerTrial = archerTrial;
-      syncGear(rt.state.gear, equipped, equipmentClassOf(rt.state));
+      syncGear(rt.state.gear, equipped, equipmentClassOf(rt.state), rt.state.forgeLevels);
       rt.growth.configureTrial(rangedTrial(rt.state),!!rt.state.archerTrial);
       syncGearBonus(rt.state, rt.growth, true);
       // (G4.20 G4.21 ทีม H) HP สูงสุดสูตรเดียวกับห้องทุ่งเสมอ: นับหัวใจเหล็ก · สวิตช์ค่าพลังเปิด = นับ VIT และอาชีพด้วย
@@ -398,7 +409,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     st.y = at.y;
     return {
       sessionId, playerId: progress.playerId, state: st, move: { x: 0, y: 0 }, reconnection: null, answers: new Map(), dash: new DashMotor(),
-      saves: Promise.resolve(), sales: new Map(), locks: new Map(), carts: new Map(), buybacks: new Map(), buys: new Map(), buyCarts: new Map(), brews: new Map(), equips: new Map(),
+      saves: Promise.resolve(), sales: new Map(), locks: new Map(), carts: new Map(), buybacks: new Map(), buys: new Map(), buyCarts: new Map(), brews: new Map(), forges: new Map(), equips: new Map(),
       stores: new Map(), gearReads: new GearReads(), growth: new GrowthSeat(growth, progress.level),
     };
   }
@@ -1028,7 +1039,7 @@ function settleAnswers(rt: TownRuntime): Promise<void> {
     ...rt.buybacks.values(),
     ...rt.buys.values(),
     ...rt.buyCarts.values(),
-    ...rt.brews.values(),
+    ...rt.brews.values(), ...rt.forges.values(),
     ...rt.equips.values(),
     ...rt.stores.values(),
     rt.growth.settle(),
