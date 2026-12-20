@@ -57,7 +57,7 @@ function cover(parent: HTMLElement, job: Job) {
   parent.dataset.branch = job.branch;
   const scene = el("div", "ac-cover", parent);
   scene.setAttribute("aria-hidden", "true");
-  scene.style.backgroundImage = 'url("' + art + (job.tier === 1 ? "woodland" : "kingdoms") + '.webp")';
+  scene.style.backgroundImage = 'url("' + art + (job.tier === 1 ? "woodland" : "kingdoms") + '.webp?v=5")';
   const [width, height, center, eye, floor] = job.portrait;
   const hero = el("img", "", scene);
   hero.alt = "";

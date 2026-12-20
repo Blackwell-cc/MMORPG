@@ -3,13 +3,13 @@
 .ac-map [data-branch=forest],.ac-page [data-branch=forest],.ac-page[data-branch=forest]{--ink:#175549;--tint:#edf2d8;--edge:#789454}
 .ac-map [data-branch=dragon],.ac-page [data-branch=dragon],.ac-page[data-branch=dragon]{--ink:#154884;--tint:#e5f1ff;--edge:#5883bb}
 .ac-map [data-branch=night],.ac-page [data-branch=night],.ac-page[data-branch=night]{--ink:#8c3037;--tint:#f9e2d7;--edge:#b36659}
-.ac-cover{position:relative;flex:none;aspect-ratio:3/4;overflow:hidden;background-color:var(--tint);background-size:201% 201%;background-position:.25% .25%;background-repeat:no-repeat;isolation:isolate}
-[data-career=archer]>.ac-cover{background-size:cover;background-position:center}
-[data-career=dragonbane]>.ac-cover{background-position:99.75% .25%}
-[data-career=nightstalker]>.ac-cover{background-position:.25% 99.75%}
-[data-career=eclipse]>.ac-cover{background-position:99.75% 99.75%}
-.ac-cover::before{content:"";position:absolute;inset:88% 15% 4%;background:radial-gradient(closest-side,#36172378,transparent)}
-.ac-cover img{display:block;position:absolute;left:50%;max-width:none;width:auto;pointer-events:none;filter:drop-shadow(0 1px 2px #fff3cfab)}
+.ac-cover{--rim:#d6e2f0a1;position:relative;flex:none;aspect-ratio:3/4;overflow:hidden;background-color:#19191f;background-size:201% 201%;background-position:.25% .25%;background-repeat:no-repeat;isolation:isolate}
+[data-career=archer]>.ac-cover{--rim:#ffdf93a1;background-size:cover;background-position:center}
+[data-career=dragonbane]>.ac-cover{--rim:#7ed6ffbd;background-position:99.75% .25%}
+[data-career=nightstalker]>.ac-cover{--rim:#ced6ffad;background-position:.25% 99.75%}
+[data-career=eclipse]>.ac-cover{--rim:#ffab67b8;background-position:99.75% 99.75%}
+.ac-cover::before{content:"";position:absolute;inset:89% 14% 5%;background:radial-gradient(closest-side,#08040ae0,#09060c9c 48%,transparent)}
+.ac-cover img{display:block;position:absolute;left:50%;max-width:none;width:auto;pointer-events:none;filter:drop-shadow(0 -1px 2px var(--rim))}
 .ac-card{position:relative;display:flex;align-items:center;color:var(--ink);border:2px solid var(--edge);border-radius:14px;background:linear-gradient(135deg,var(--tint),#fff9e9 80%);box-shadow:0 3px #80653b33}
 .ac-card>.ac-cover{height:100%;border-radius:12px 0 0 12px;box-shadow:1px 0 #a57b4270}
 .ac-card[data-career=archer]{grid-row:2/4;flex-direction:column}
