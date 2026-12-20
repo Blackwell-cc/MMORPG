@@ -549,9 +549,9 @@
     }
   ],
   "forestFollowUps": {
-    "status": "sequence-and-counts-accepted; rewards-not-designed; later-phase",
+    "status": "sequence-and-counts-accepted; story-drafted-G10.54; rewards-proposed; runtime-pending-G10.55",
     "source": "../../Monster/hollowwood-levels/index.json",
-    "rewardStatus": "not-designed",
+    "rewardStatus": "designed-proposal-G10.54",
     "requires": [
       "G6.25",
       "G6.35",
@@ -606,7 +606,8 @@
         "targetLevel": 15,
         "count": 2
       }
-    ]
+    ],
+    "package": "../hollowwood-story/quests.json"
   },
   "canonical": "quests.json",
   "approval": {
