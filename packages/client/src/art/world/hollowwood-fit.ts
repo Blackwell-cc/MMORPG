@@ -86,6 +86,11 @@ function crimsonCrest(img: HTMLImageElement) {
 // Each opening is traced in the inventory sprite's own pixel coordinates.
 // Cut out only the void; the actor's fitted hair, eyes and expression stay on the rig.
 const covers:Record<string,[number,number,number,number,string?]>={
+  "fs-ember-helm":[-207,-213,366,248,"M243 260 Q280 224 359 268 Q399 217 408 260 Q393 295 368 305 L360 433 H278 L277 311 Q233 302 243 260Z"],
+  "fs-solar-helm":[-161,-201,347,243,"M197 249 Q221 195 312 245 Q351 197 359 244 Q354 270 331 285 L326 423 H236 L236 289 Q199 277 197 249Z"],
+  // The ranger and mage icons face left. Mirror in local space so the cutout and lining stay registered.
+  "fs-ember-hood":[122,-219,-304,275,"M60 282 Q83 229 124 200 Q137 196 218 244 Q258 268 258 300 Q258 318 222 345 Q191 379 141 410 L128 381 Q137 344 94 317 Q64 302 60 282Z"],
+  "fs-solar-hood":[145,-214,-310,273,"M77 300 Q142 235 221 177 L236 199 L249 181 Q355 274 318 310 Q312 319 265 331 Q226 351 178 409 L148 397 Q173 350 121 325 Q86 312 77 300Z"],
   "hw-maple-helm":[-213,-218,345,265,"M235 331 Q250 254 358 285 L388 308 Q430 247 443 329 L413 359 L411 494 H306 V358Z"],
   "hw-slate-hood":[-158,-207,300,265,"M131 309 Q159 247 223 198 Q307 124 326 149 L362 205 Q321 281 329 318 L251 368 Q228 350 177 342 Q136 332 131 309Z"],
   "hw-maple-hood":[-172,-216,332,285,"M158 327 Q185 257 245 226 Q364 170 413 202 Q333 242 362 312 L361 341 Q326 359 292 387 L218 377 Q164 348 158 327Z"],
@@ -93,6 +98,8 @@ const covers:Record<string,[number,number,number,number,string?]>={
 // The inner edge of each gold brim in native sprite pixels. Keep the lining
 // behind the head, including the high, upturned tip on the far side.
 const mageBrims:Record<string,[number,number,number,number,string]>={
+  "fs-ember-hat":[162,-234,-327,191,"M0 0H464V346L443 345 Q437 333 409 348 C283 414 198 255 99 267 Q47 270 29 315 H0Z"],
+  "fs-solar-hat":[158,-235,-320,190,"M0 0H464V356L455 356 C289 422 215 238 44 306 Q26 313 18 336 H0Z"],
   "hw-maple-hat":[-151,-234,315,211,"M0 0H512V291L481 290 C466 222 397 274 336 324 S231 408 139 395 Q66 385 42 403 H0Z"],
   "hw-slate-hat":[-152,-239,318,218,"M0 0H418V235L389 233 C381 165 329 214 281 265 Q202 332 55 329 L37 332H0Z"],
 };
@@ -105,7 +112,11 @@ export function forestHatBack(crown:Sprite){
     // Only the underside needs the rear pass. Overlap beneath the solid trim.
     const cut = Math.floor(crown.image.naturalHeight * .43);
     const hBack = h * (1 - cut / crown.image.naturalHeight);
-    c.drawImage(crown.image,0,cut,crown.image.naturalWidth,crown.image.naturalHeight-cut,x,y+h-hBack,w,hBack);
+    c.save();
+    c.translate(x,y+h-hBack);
+    if(w<0)c.scale(-1,1);
+    c.drawImage(crown.image,0,cut,crown.image.naturalWidth,crown.image.naturalHeight-cut,0,0,Math.abs(w),hBack);
+    c.restore();
   };
 }
 // Seat the brow on the rig, then fit each cheek plate at its own hinge.
