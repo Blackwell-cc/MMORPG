@@ -37,6 +37,8 @@ export interface TutorialControlDeps {
   openBag: () => void;
   notice: (text: string, tone: NoticeTone) => void;
   autoWalk?: AutoWalk;
+  /** (G16.49) เสียงตอนเจ้าหน้าที่กิลด์ตอบ: รับเควส a10 · ส่งเควส q1 · ไม่สำเร็จ = เสียงทำไม่ได้ */
+  sound?: (kind: "questAccept" | "quest" | "deny") => void;
 }
 
 /** ปุ่มนำทางใต้ตัวติดตามภารกิจ */
@@ -111,7 +113,9 @@ export class TutorialControl {
   onResult(r: TutorialResult): void {
     if (!this.pending || r.requestId !== this.pending.requestId) return;
     this.log.push({ at: performance.now(), kind: "result", requestId: r.requestId, ok: r.ok, reason: r.reason });
+    const step = this.pending.step;
     this.pending = undefined;
+    this.deps.sound?.(!r.ok ? "deny" : step === "join-guild" ? "questAccept" : "quest");
     if (!r.ok) this.deps.notice((r.reason && REASON_TEXT[r.reason]) || REASON_TEXT.unavailable, "warn");
   }
 

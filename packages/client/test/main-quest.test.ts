@@ -7,11 +7,11 @@ import type {MainQuestAction,MainQuestView} from "@upclass/shared/data/main-ques
 function fixture(){
  let position={x:50,y:50},map="town-01",connected=true;
  const sent:MainQuestAction[]=[],walks:unknown[]=[],talks:Array<{lines:string[];action?:TalkAction}>=[];
- const notices:string[]=[];
+ const notices:string[]=[],sounds:string[]=[];
  const host:MainQuestHost={connected:()=>connected,position:()=>position,mapId:()=>map,
  navigate:p=>walks.push(p),send:a=>{sent.push(a);return connected},requestId:()=>String(sent.length+1),
- talk:(_id,_title,lines,action)=>talks.push({lines,action}),notice:t=>notices.push(t)};
- return {control:new MainQuestControl(host),sent,walks,talks,notices,
+ talk:(_id,_title,lines,action)=>talks.push({lines,action}),notice:t=>notices.push(t),sound:k=>sounds.push(k)};
+ return {control:new MainQuestControl(host),sent,walks,talks,notices,sounds,
  move:(x:number,y:number)=>position={x,y},map:(v:string)=>map=v,disconnect:()=>connected=false};
 }
 const view=(episode:number,status:MainQuestView["status"]="available"):MainQuestView=>({
@@ -54,6 +54,7 @@ test("submit result freezes completion dialogue across next snapshot and reconne
  c.receive(view(3));c.reconnect();assert.equal(f.talks.at(-1),completion);
  c.result({requestId,ok:true,completedDialogue:[{speaker:"ไค",text:"ขอบใจนะ"}]});
  assert.equal(f.talks.length,2);assert.equal(c.view?.episode,3);
+ assert.deepEqual(f.sounds,["quest"],"ส่งเควสสำเร็จเล่น q1 ครั้งเดียว");
 });
 
 test("an old inspection dialogue cannot confirm a newer objective",()=>{
@@ -69,7 +70,7 @@ test("reconnect retains request identity; authoritative state clears stale pendi
  c.receive(view(2,"active"));assert.equal(c.read().pending,undefined);
  c.receive(view(2,"ready"));c.press();f.talks.at(-1)!.action!.onPress();
  c.result({requestId:f.sent.at(-1)!.requestId,ok:false,reason:"too-far"});
- assert.match(f.notices[0]!,/ใกล้/);assert.equal(c.read().pending,undefined);
+ assert.match(f.notices[0]!,/ใกล้/);assert.deepEqual(f.sounds,["deny"]);assert.equal(c.read().pending,undefined);
  f.disconnect();c.press();assert.equal(f.sent.length,3);
 });
 

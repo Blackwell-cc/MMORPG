@@ -61,6 +61,11 @@ import { ArcherArt } from "./archer-art.ts";
 import { MageArt } from "./mage-art.ts";
 import { makeAction, poseTime, WarriorView } from "./warrior.ts";
 import { RIG_ON, type RigArt } from "./warrior-rig.ts";
+import { profiles as GAIT, scale as GAIT_SCALE } from "./codex/warrior-v99g/warrior-gait-v99c/gait.mjs";
+
+/** (G16.49) ฝีเท้านักธนู/นักเวท: ครึ่งรอบก้าววิ่งเท่านักรบ (พิกเซลโลก) · ขยับเกินนี้ในเฟรมเดียว = วาร์ป ไม่ใช่ก้าว */
+const RANGED_HALF_STRIDE = (GAIT.jog.stride * GAIT_SCALE) / 2;
+const RANGED_JUMP_PX = 65;
 import { IMPACT_GRACE_S, strikeOf, type StrikeRun } from "./warrior-strikes.ts";
 import { markers as rallyMarkers } from "./codex/warrior-v99g/warrior-play-v103/effects.mjs";
 import { lookBits, MEADOW_HAND_MASK, OUTFIT_03_MASK, TRACKER, type WornGear } from "../../logic/warrior-look.ts";
@@ -1446,6 +1451,24 @@ export class ArtWorld implements WorldRenderer {
     ctx.restore();
   }
 
+  private readonly rangedWalk = { x: Number.NaN, y: Number.NaN, walked: 0 };
+
+  /** (G16.49) เสียงเท้าของเราเองตอนเป็นนักธนูหรือนักเวท (เดิมมีแค่นักรบ): นับระยะเดินจริง ก้าวละครึ่งรอบ */
+  private rangedSteps(p: WarriorView): void {
+    const w = this.rangedWalk;
+    const d = Math.hypot(p.wx - w.x, p.wy - w.y);
+    w.x = p.wx;
+    w.y = p.wy;
+    if (!(d < RANGED_JUMP_PX) || p.life.kind !== "alive" || !p.walkIntent || !p.moving) {
+      p.lastFoot = -1;
+      return;
+    }
+    w.walked += d;
+    const foot = Math.floor(w.walked / RANGED_HALF_STRIDE) % 2;
+    if (foot !== p.lastFoot) this.cue("step", foot);
+    p.lastFoot = foot;
+  }
+
   private drawWarrior(ctx: CanvasRenderingContext2D, img: WorldImages, p: WarriorView, now: number, calm: boolean): void {
     this.drawLevelUp(ctx, p, now, false);
     if (this.isRanged(p.id)) {
@@ -1453,6 +1476,7 @@ export class ArtWorld implements WorldRenderer {
       if (p.disconnected) ctx.globalAlpha *= .4;
       (this.archer.has(p.id) ? this.archer : this.mage).draw(ctx, img, p, now, calm, this.monsters);
       ctx.restore();
+      if (p.isSelf) this.rangedSteps(p);
       return;
     }
     const frame = p.frame(now);

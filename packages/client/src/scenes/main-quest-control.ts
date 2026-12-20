@@ -34,6 +34,8 @@ export class MainQuestControl {
    this.host.talk("main-quest-completed",this.pendingTitle??"ภารกิจสำเร็จ",result.completedDialogue.map(l=>l.speaker+" — "+l.text));
   }
   if(result.ok&&action.action==="accept")this.host.sound?.("questAccept");
+  // (G16.49) ส่งเควสสำเร็จ = q1 (หน้าคำขอบคุณที่เปิดตามมาไม่เล่นเสียงพลิกหน้าซ้อน)
+  if(result.ok&&action.action==="submit")this.host.sound?.("quest");
   if(!result.ok)this.host.sound?.("deny");
   if(!result.ok)this.host.notice(result.reason==="too-far"?"เข้าไปใกล้จุดหมายอีกนิดนะ":"ยังยืนยันไม่ได้ ลองตรวจภารกิจแล้วกดอีกครั้ง");
  }

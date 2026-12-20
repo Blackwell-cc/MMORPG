@@ -547,6 +547,7 @@ export class FieldScene extends Phaser.Scene {
         autoWalk: this.autoWalk,
         bagOpen: () => !!this.arrival || (this.hud.bagOpen?.() ?? false),
         openBag: () => this.hud.openBag?.(),
+        sound: (k) => this.uiSound(k),
         notice: (t, tone) => {
           if (!this.canMeetClerk || tone !== "info") this.hud.notice(t, tone);
         },
@@ -561,7 +562,7 @@ export class FieldScene extends Phaser.Scene {
       navigate:p=>this.navigateMainQuest(p),send:a=>this.link.sendMainQuestAction?.(a)??false,
       requestId:()=>this.newRequestId(),notice:t=>this.hud.notice(t,"warn"),
       // (G16.43) เปิดหน้าคุยเควสหลัก = เสียงพลิกหน้า k2 · รับเควสสำเร็จ = a10 · ไม่สำเร็จ = เสียงทำไม่ได้
-      talk:(id,title,lines,action)=>{this.uiSound("talk");this.talk?.open(id,title,lines,action);},
+      talk:(id,title,lines,action)=>{if(id!=="main-quest-completed")this.uiSound("talk");this.talk?.open(id,title,lines,action);},
       sound:k=>this.uiSound(k),
     });
     if (this.hud.chat) {
