@@ -1,0 +1,1268 @@
+{
+  "affixes": {
+    "weights": {
+      "primary": {
+        "damage": 35,
+        "crit": 30,
+        "break": 25,
+        "mp": 10
+      },
+      "secondary": {
+        "hp": 35,
+        "guard": 35,
+        "break": 20,
+        "mp": 10
+      },
+      "head": {
+        "mp": 30,
+        "hp": 30,
+        "crit": 25,
+        "damage": 15
+      },
+      "body": {
+        "hp": 40,
+        "guard": 30,
+        "mp": 20,
+        "damage": 10
+      },
+      "legs": {
+        "hp": 30,
+        "crit": 30,
+        "guard": 20,
+        "mp": 20
+      }
+    },
+    "tiers": [
+      65,
+      30,
+      5
+    ],
+    "values": {
+      "hp": [
+        4,
+        6,
+        8
+      ],
+      "mp": [
+        3,
+        4,
+        5
+      ],
+      "damage": [
+        35,
+        55,
+        75
+      ],
+      "crit": [
+        25,
+        40,
+        55
+      ],
+      "break": [
+        60,
+        90,
+        120
+      ],
+      "guard": [
+        20,
+        30,
+        40
+      ]
+    },
+    "levelMultiplier": 1.5,
+    "unique": true
+  },
+  "mapId": "windmill-bluff-01",
+  "status": "proposed",
+  "betaEnabled": false,
+  "policy": "one-final-winner-per-eligible-kill",
+  "unitDenominator": 100000,
+  "grades": {
+    "common": {
+      "probability": 0.6,
+      "options": 0
+    },
+    "uncommon": {
+      "probability": 0.25,
+      "options": 1
+    },
+    "rare": {
+      "probability": 0.15,
+      "options": 2
+    }
+  },
+  "caps": {
+    "hp": 100,
+    "mp": 65,
+    "crit": 400,
+    "damage": 500,
+    "break": 650,
+    "guard": 300
+  },
+  "items": {
+    "wb-flour-mimic-material": {
+      "id": "wb-flour-mimic-material",
+      "name": "ผ้ากระสอบปะชาด",
+      "pool": "material",
+      "sellPrice": 15,
+      "maxStack": 99,
+      "icon": 0,
+      "sheet": "mat"
+    },
+    "wb-flour-mimic-trade": {
+      "id": "wb-flour-mimic-trade",
+      "name": "ปมเชือกรุ่ย",
+      "pool": "trade",
+      "sellPrice": 12,
+      "maxStack": 99,
+      "icon": 6,
+      "sheet": "mat"
+    },
+    "wb-flour-mimic-collectible": {
+      "id": "wb-flour-mimic-collectible",
+      "name": "ถุงแป้งโรงโม่",
+      "pool": "collectible",
+      "sellPrice": 39,
+      "maxStack": 99,
+      "icon": 12,
+      "sheet": "mat"
+    },
+    "wb-flour-mimic-treasure": {
+      "id": "wb-flour-mimic-treasure",
+      "name": "ไข่มุกรวงข้าว",
+      "pool": "treasure",
+      "sellPrice": 220,
+      "maxStack": 99,
+      "icon": 18,
+      "sheet": "mat"
+    },
+    "wb-shale-gecko-material": {
+      "id": "wb-shale-gecko-material",
+      "name": "แผ่นหินชั้นผา",
+      "pool": "material",
+      "sellPrice": 16,
+      "maxStack": 99,
+      "icon": 1,
+      "sheet": "mat"
+    },
+    "wb-shale-gecko-trade": {
+      "id": "wb-shale-gecko-trade",
+      "name": "ปุ่มเท้าสีอำพัน",
+      "pool": "trade",
+      "sellPrice": 13,
+      "maxStack": 99,
+      "icon": 7,
+      "sheet": "mat"
+    },
+    "wb-shale-gecko-collectible": {
+      "id": "wb-shale-gecko-collectible",
+      "name": "ปลายหางลายชั้น",
+      "pool": "collectible",
+      "sellPrice": 41,
+      "maxStack": 99,
+      "icon": 13,
+      "sheet": "mat"
+    },
+    "wb-shale-gecko-treasure": {
+      "id": "wb-shale-gecko-treasure",
+      "name": "โมราผาแดง",
+      "pool": "treasure",
+      "sellPrice": 235,
+      "maxStack": 99,
+      "icon": 19,
+      "sheet": "mat"
+    },
+    "wb-samara-scorpion-material": {
+      "id": "wb-samara-scorpion-material",
+      "name": "คมก้ามเมเปิล",
+      "pool": "material",
+      "sellPrice": 16,
+      "maxStack": 99,
+      "icon": 2,
+      "sheet": "mat"
+    },
+    "wb-samara-scorpion-trade": {
+      "id": "wb-samara-scorpion-trade",
+      "name": "กระดองบิ่น",
+      "pool": "trade",
+      "sellPrice": 13,
+      "maxStack": 99,
+      "icon": 8,
+      "sheet": "mat"
+    },
+    "wb-samara-scorpion-collectible": {
+      "id": "wb-samara-scorpion-collectible",
+      "name": "เมล็ดเมเปิลคู่",
+      "pool": "collectible",
+      "sellPrice": 43,
+      "maxStack": 99,
+      "icon": 14,
+      "sheet": "mat"
+    },
+    "wb-samara-scorpion-treasure": {
+      "id": "wb-samara-scorpion-treasure",
+      "name": "ทับทิมใบชาด",
+      "pool": "treasure",
+      "sellPrice": 245,
+      "maxStack": 99,
+      "icon": 20,
+      "sheet": "mat"
+    },
+    "wb-wind-kite-material": {
+      "id": "wb-wind-kite-material",
+      "name": "ผ้าใบลายลม",
+      "pool": "material",
+      "sellPrice": 17,
+      "maxStack": 99,
+      "icon": 3,
+      "sheet": "mat"
+    },
+    "wb-wind-kite-trade": {
+      "id": "wb-wind-kite-trade",
+      "name": "ซี่ว่าวงอ",
+      "pool": "trade",
+      "sellPrice": 14,
+      "maxStack": 99,
+      "icon": 9,
+      "sheet": "mat"
+    },
+    "wb-wind-kite-collectible": {
+      "id": "wb-wind-kite-collectible",
+      "name": "ริบบิ้นลมแดง",
+      "pool": "collectible",
+      "sellPrice": 46,
+      "maxStack": 99,
+      "icon": 15,
+      "sheet": "mat"
+    },
+    "wb-wind-kite-treasure": {
+      "id": "wb-wind-kite-treasure",
+      "name": "ผลึกวายุ",
+      "pool": "treasure",
+      "sellPrice": 255,
+      "maxStack": 99,
+      "icon": 21,
+      "sheet": "mat"
+    },
+    "wb-dew-lynx-material": {
+      "id": "wb-dew-lynx-material",
+      "name": "หยดหมอกกลั่น",
+      "pool": "material",
+      "sellPrice": 18,
+      "maxStack": 99,
+      "icon": 4,
+      "sheet": "mat"
+    },
+    "wb-dew-lynx-trade": {
+      "id": "wb-dew-lynx-trade",
+      "name": "ปุยขนสีน้ำเงิน",
+      "pool": "trade",
+      "sellPrice": 15,
+      "maxStack": 99,
+      "icon": 10,
+      "sheet": "mat"
+    },
+    "wb-dew-lynx-collectible": {
+      "id": "wb-dew-lynx-collectible",
+      "name": "หนวดหยาดน้ำ",
+      "pool": "collectible",
+      "sellPrice": 48,
+      "maxStack": 99,
+      "icon": 16,
+      "sheet": "mat"
+    },
+    "wb-dew-lynx-treasure": {
+      "id": "wb-dew-lynx-treasure",
+      "name": "ไพลินตาแมว",
+      "pool": "treasure",
+      "sellPrice": 270,
+      "maxStack": 99,
+      "icon": 22,
+      "sheet": "mat"
+    },
+    "wb-mill-fist-material": {
+      "id": "wb-mill-fist-material",
+      "name": "แกนไม้หุ้มทองเหลือง",
+      "pool": "material",
+      "sellPrice": 19,
+      "maxStack": 99,
+      "icon": 5,
+      "sheet": "mat"
+    },
+    "wb-mill-fist-trade": {
+      "id": "wb-mill-fist-trade",
+      "name": "หมุดทองแดงคด",
+      "pool": "trade",
+      "sellPrice": 16,
+      "maxStack": 99,
+      "icon": 11,
+      "sheet": "mat"
+    },
+    "wb-mill-fist-collectible": {
+      "id": "wb-mill-fist-collectible",
+      "name": "กำปั้นไม้แกะ",
+      "pool": "collectible",
+      "sellPrice": 51,
+      "maxStack": 99,
+      "icon": 17,
+      "sheet": "mat"
+    },
+    "wb-mill-fist-treasure": {
+      "id": "wb-mill-fist-treasure",
+      "name": "ใบพัดทองฝังพลอย",
+      "pool": "treasure",
+      "sellPrice": 290,
+      "maxStack": 99,
+      "icon": 23,
+      "sheet": "mat"
+    },
+    "hw-starbloom": {
+      "id": "hw-starbloom",
+      "name": "ดอกดาวชาด",
+      "pool": "herb",
+      "sellPrice": 2,
+      "maxStack": 99,
+      "reuse": true,
+      "sheet": "herb"
+    },
+    "hw-falls-orchid": {
+      "id": "hw-falls-orchid",
+      "name": "กล้วยไม้ม่านธาร",
+      "pool": "herb",
+      "sellPrice": 2,
+      "maxStack": 99,
+      "reuse": true,
+      "sheet": "herb"
+    },
+    "wb-crest": {
+      "id": "wb-crest",
+      "name": "หมวกพรานรวงทอง",
+      "family": "windmill",
+      "slot": "head",
+      "kind": "head",
+      "classes": "all",
+      "minLevel": 35,
+      "stats": {
+        "agi": 4,
+        "vit": 2,
+        "luk": 1,
+        "def": 6
+      },
+      "sellPrice": 660,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 0,
+      "sheet": "gear-v2",
+      "role": "armor",
+      "description": "ช่างโรงสีอัดเส้นใยกระสอบเป็นหมวกทรงสูง เสริมปีกด้วยผ้าใบกันลม ติดรวงข้าวคู่ขนนกเหนือขอบปีก"
+    },
+    "wb-coat": {
+      "id": "wb-coat",
+      "name": "เกราะลาดตระเวน",
+      "family": "windmill",
+      "slot": "body",
+      "kind": "body",
+      "classes": "all",
+      "minLevel": 35,
+      "stats": {
+        "vit": 6,
+        "agi": 2,
+        "luk": 1,
+        "def": 11
+      },
+      "sellPrice": 840,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 1,
+      "sheet": "gear-v2",
+      "role": "armor",
+      "description": "เกราะหนังคาดสายเฉียง เสริมบ่าด้วยแผ่นไม้หุ้มโลหะ ฝั่งตรงข้ามคลุมผ้ากันลมปักตราสันผา"
+    },
+    "wb-legs": {
+      "id": "wb-legs",
+      "name": "กางเกงนักไต่ผา",
+      "family": "windmill",
+      "slot": "legs",
+      "kind": "legs",
+      "classes": "all",
+      "minLevel": 35,
+      "stats": {
+        "agi": 5,
+        "vit": 2,
+        "dex": 2,
+        "def": 6
+      },
+      "sellPrice": 700,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 2,
+      "sheet": "gear-v2",
+      "role": "armor",
+      "description": "กางเกงทรงตรงมีกระเป๋าข้าง แผ่นหินสามชั้นรัดต้นขาด้วยตะขอจากก้ามเมเปิล ปลายขามีปลอกหนังแยกจากรองเท้า"
+    },
+    "wb-saber": {
+      "id": "wb-saber",
+      "name": "ดาบใหญ่ผ่าเมเปิล",
+      "family": "windmill",
+      "slot": "right-hand",
+      "kind": "sword",
+      "classes": [
+        "warrior"
+      ],
+      "minLevel": 35,
+      "stats": {
+        "str": 8,
+        "dex": 4,
+        "vit": 1,
+        "atk": 29
+      },
+      "sellPrice": 1020,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 3,
+      "sheet": "gear-v2",
+      "role": "primary",
+      "description": "ใบดาบหน้ากว้างปลายตัดเฉียง มีร่องชาดตามแนวสัน โกร่งก้ามเมเปิลกันคมที่ไถลลงหามือ"
+    },
+    "wb-staff": {
+      "id": "wb-staff",
+      "name": "คทากิ่งหมอก",
+      "family": "windmill",
+      "slot": "right-hand",
+      "kind": "staff",
+      "classes": [
+        "mage"
+      ],
+      "minLevel": 35,
+      "stats": {
+        "int": 11,
+        "dex": 2,
+        "matk": 40
+      },
+      "sellPrice": 1020,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 4,
+      "sheet": "gear-v2",
+      "role": "primary",
+      "description": "แกนไม้โรงสีแกะเป็นกิ่งแยกสองง่าม โอบผลึกจากหยดหมอกที่เกาะหางแมวป่า"
+    },
+    "wb-bow": {
+      "id": "wb-bow",
+      "name": "ธนูไม้โค้งคู่",
+      "family": "windmill",
+      "slot": "left-hand",
+      "kind": "bow",
+      "classes": [
+        "archer"
+      ],
+      "minLevel": 35,
+      "stats": {
+        "dex": 12,
+        "agi": 6,
+        "vit": 3,
+        "atk": 29
+      },
+      "sellPrice": 1020,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 5,
+      "sheet": "gear-v2",
+      "role": "primary",
+      "description": "นำซี่ว่าวไม้ไผ่มาดัดขึ้นรูป ประกบกับไม้จากแกนโม่เป็นปีกธนูคืนตัวเร็ว ปลายทั้งสองขึงสายเส้นเดียว"
+    },
+    "wb-wall": {
+      "id": "wb-wall",
+      "name": "โล่สันผารวงทอง",
+      "family": "windmill",
+      "slot": "left-hand",
+      "kind": "shield",
+      "classes": [
+        "warrior"
+      ],
+      "minLevel": 35,
+      "stats": {
+        "vit": 6,
+        "dex": 1,
+        "str": 1,
+        "def": 21
+      },
+      "sellPrice": 840,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 6,
+      "sheet": "gear-v2",
+      "role": "secondary",
+      "description": "ไม้แกนโม่เรียงเป็นแผงทรงว่าวปลายแหลม หุ้มขอบเหล็กและบุด้านจับด้วยผ้าใบ ตรารวงข้าวใต้ยอดผาเป็นเครื่องหมายของหน่วยยาม"
+    },
+    "wb-book": {
+      "id": "wb-book",
+      "name": "ตำราเนตรผลึก",
+      "family": "windmill",
+      "slot": "left-hand",
+      "kind": "spellbook",
+      "classes": [
+        "mage"
+      ],
+      "minLevel": 35,
+      "stats": {
+        "vit": 4,
+        "dex": 3,
+        "luk": 1,
+        "mp": 42,
+        "def": 5,
+        "matk": 10
+      },
+      "sellPrice": 840,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 7,
+      "sheet": "gear-v2",
+      "role": "secondary",
+      "description": "เล่มหนังเขียวเข้มเข้ามุมทองเหลือง ปกฝังผลึกทรงตาแมวที่กลั่นจากหมอก เส้นใยกระสอบใช้เย็บสันตำรา"
+    },
+    "wb-diadem": {
+      "id": "wb-diadem",
+      "name": "หน้ากากฮูกตะวัน",
+      "family": "windmill",
+      "slot": "head",
+      "kind": "head",
+      "classes": "all",
+      "minLevel": 35,
+      "stats": {
+        "vit": 2,
+        "agi": 3,
+        "luk": 2,
+        "hp": 24,
+        "mp": 18
+      },
+      "sellPrice": 1250,
+      "maxStack": 1,
+      "pool": "mapRare",
+      "icon": 8,
+      "sheet": "gear-v2",
+      "role": "armor",
+      "description": "หน้ากากของยามกลางคืนประจำโรงสี ขอบทองเป็นรูปขนปีกนกฮูก สวมช่องศีรษะแทนหมวกพรานได้ แลก DEF กับ HP และ MP"
+    },
+    "wb-mill": {
+      "id": "wb-mill",
+      "name": "กังหันจิ๋วยอดผา",
+      "pool": "mapRare",
+      "sellPrice": 2400,
+      "maxStack": 99,
+      "icon": 9,
+      "sheet": "gear",
+      "description": "แบบจำลองโรงสีหลังแรกบนหน้าผา ใบพัดทั้งสี่ทำจากผ้าใบผืนเดียวกับโรงสีจริง ของสะสมสำหรับขาย ไม่มีค่าสู้"
+    }
+  },
+  "legacy": {},
+  "sets": {
+    "windmill": {
+      "name": "ผู้พิทักษ์ช่องผา",
+      "legacy": [],
+      "tiers": [
+        {
+          "count": 2,
+          "bonus": {
+            "hp": 20,
+            "break": 200
+          }
+        },
+        {
+          "count": 3,
+          "bonus": {
+            "damage": 175,
+            "guard": 75
+          }
+        }
+      ]
+    }
+  },
+  "tables": [
+    {
+      "key": "flour-mimic",
+      "name": "กระสอบงับแป้ง",
+      "kills": 28,
+      "levels": [
+        31,
+        32,
+        33
+      ],
+      "rows": [
+        {
+          "itemTypeId": "wb-mill",
+          "pool": "mapRare",
+          "units": 10,
+          "winnerChance": 0.0001,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-diadem",
+          "pool": "mapRare",
+          "units": 50,
+          "winnerChance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-crest",
+          "pool": "equipment",
+          "units": 680,
+          "winnerChance": 0.0068,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-flour-mimic-material",
+          "pool": "material",
+          "units": 38000,
+          "winnerChance": 0.38,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-flour-mimic-trade",
+          "pool": "trade",
+          "units": 14000,
+          "winnerChance": 0.14,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-flour-mimic-collectible",
+          "pool": "collectible",
+          "units": 3000,
+          "winnerChance": 0.03,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-flour-mimic-treasure",
+          "pool": "treasure",
+          "units": 300,
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "hw-starbloom",
+          "pool": "herb",
+          "units": 30000,
+          "winnerChance": 0.3,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "none": 0.1396
+    },
+    {
+      "key": "shale-gecko",
+      "name": "ตุ๊กแกหางผา",
+      "kills": 41,
+      "levels": [
+        31,
+        32,
+        33,
+        34
+      ],
+      "rows": [
+        {
+          "itemTypeId": "wb-mill",
+          "pool": "mapRare",
+          "units": 10,
+          "winnerChance": 0.0001,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-diadem",
+          "pool": "mapRare",
+          "units": 50,
+          "winnerChance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-legs",
+          "pool": "equipment",
+          "units": 460,
+          "winnerChance": 0.0046,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-shale-gecko-material",
+          "pool": "material",
+          "units": 38000,
+          "winnerChance": 0.38,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-shale-gecko-trade",
+          "pool": "trade",
+          "units": 14000,
+          "winnerChance": 0.14,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-shale-gecko-collectible",
+          "pool": "collectible",
+          "units": 3000,
+          "winnerChance": 0.03,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-shale-gecko-treasure",
+          "pool": "treasure",
+          "units": 300,
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "hw-falls-orchid",
+          "pool": "herb",
+          "units": 30000,
+          "winnerChance": 0.3,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "none": 0.1418
+    },
+    {
+      "key": "samara-scorpion",
+      "name": "แมงป่องก้ามเมเปิล",
+      "kills": 40,
+      "levels": [
+        32,
+        33,
+        34
+      ],
+      "rows": [
+        {
+          "itemTypeId": "wb-mill",
+          "pool": "mapRare",
+          "units": 10,
+          "winnerChance": 0.0001,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-diadem",
+          "pool": "mapRare",
+          "units": 50,
+          "winnerChance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-saber",
+          "pool": "equipment",
+          "units": 290,
+          "winnerChance": 0.0029,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-samara-scorpion-material",
+          "pool": "material",
+          "units": 38000,
+          "winnerChance": 0.38,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-samara-scorpion-trade",
+          "pool": "trade",
+          "units": 14000,
+          "winnerChance": 0.14,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-samara-scorpion-collectible",
+          "pool": "collectible",
+          "units": 3000,
+          "winnerChance": 0.03,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-samara-scorpion-treasure",
+          "pool": "treasure",
+          "units": 300,
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "hw-starbloom",
+          "pool": "herb",
+          "units": 30000,
+          "winnerChance": 0.3,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "none": 0.1435
+    },
+    {
+      "key": "wind-kite",
+      "name": "กระเบนว่าว",
+      "kills": 41,
+      "levels": [
+        33,
+        34,
+        35
+      ],
+      "rows": [
+        {
+          "itemTypeId": "wb-mill",
+          "pool": "mapRare",
+          "units": 10,
+          "winnerChance": 0.0001,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-diadem",
+          "pool": "mapRare",
+          "units": 50,
+          "winnerChance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-bow",
+          "pool": "equipment",
+          "units": 283,
+          "winnerChance": 0.00283,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-coat",
+          "pool": "equipment",
+          "units": 215,
+          "winnerChance": 0.00215,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-wind-kite-material",
+          "pool": "material",
+          "units": 38000,
+          "winnerChance": 0.38,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-wind-kite-trade",
+          "pool": "trade",
+          "units": 14000,
+          "winnerChance": 0.14,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-wind-kite-collectible",
+          "pool": "collectible",
+          "units": 3000,
+          "winnerChance": 0.03,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-wind-kite-treasure",
+          "pool": "treasure",
+          "units": 300,
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "hw-falls-orchid",
+          "pool": "herb",
+          "units": 30000,
+          "winnerChance": 0.3,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "none": 0.14142
+    },
+    {
+      "key": "dew-lynx",
+      "name": "แมวป่าหยาดหมอก",
+      "kills": 55,
+      "levels": [
+        34,
+        35,
+        36
+      ],
+      "rows": [
+        {
+          "itemTypeId": "wb-mill",
+          "pool": "mapRare",
+          "units": 10,
+          "winnerChance": 0.0001,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-diadem",
+          "pool": "mapRare",
+          "units": 50,
+          "winnerChance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-staff",
+          "pool": "equipment",
+          "units": 211,
+          "winnerChance": 0.00211,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-book",
+          "pool": "equipment",
+          "units": 198,
+          "winnerChance": 0.00198,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-dew-lynx-material",
+          "pool": "material",
+          "units": 38000,
+          "winnerChance": 0.38,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-dew-lynx-trade",
+          "pool": "trade",
+          "units": 14000,
+          "winnerChance": 0.14,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-dew-lynx-collectible",
+          "pool": "collectible",
+          "units": 3000,
+          "winnerChance": 0.03,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-dew-lynx-treasure",
+          "pool": "treasure",
+          "units": 300,
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "hw-falls-orchid",
+          "pool": "herb",
+          "units": 30000,
+          "winnerChance": 0.3,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "none": 0.14231
+    },
+    {
+      "key": "mill-fist",
+      "name": "หุ่นกังหันหมัดไม้",
+      "kills": 41,
+      "levels": [
+        35,
+        36,
+        37
+      ],
+      "rows": [
+        {
+          "itemTypeId": "wb-mill",
+          "pool": "mapRare",
+          "units": 10,
+          "winnerChance": 0.0001,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-diadem",
+          "pool": "mapRare",
+          "units": 50,
+          "winnerChance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-saber",
+          "pool": "equipment",
+          "units": 231,
+          "winnerChance": 0.00231,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-staff",
+          "pool": "equipment",
+          "units": 231,
+          "winnerChance": 0.00231,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-bow",
+          "pool": "equipment",
+          "units": 231,
+          "winnerChance": 0.00231,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-wall",
+          "pool": "equipment",
+          "units": 265,
+          "winnerChance": 0.00265,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-coat",
+          "pool": "equipment",
+          "units": 245,
+          "winnerChance": 0.00245,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-mill-fist-material",
+          "pool": "material",
+          "units": 38000,
+          "winnerChance": 0.38,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-mill-fist-trade",
+          "pool": "trade",
+          "units": 14000,
+          "winnerChance": 0.14,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-mill-fist-collectible",
+          "pool": "collectible",
+          "units": 3000,
+          "winnerChance": 0.03,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wb-mill-fist-treasure",
+          "pool": "treasure",
+          "units": 300,
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "hw-starbloom",
+          "pool": "herb",
+          "units": 30000,
+          "winnerChance": 0.3,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "none": 0.13437
+    }
+  ],
+  "recipes": [
+    {
+      "output": "wb-crest",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "wb-flour-mimic-material",
+          "qty": 8
+        },
+        {
+          "id": "wb-wind-kite-material",
+          "qty": 5
+        }
+      ],
+      "fee": 545
+    },
+    {
+      "output": "wb-coat",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "wb-mill-fist-material",
+          "qty": 17
+        },
+        {
+          "id": "wb-wind-kite-material",
+          "qty": 10
+        },
+        {
+          "id": "wb-flour-mimic-material",
+          "qty": 4
+        }
+      ],
+      "fee": 675
+    },
+    {
+      "output": "wb-legs",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "wb-shale-gecko-material",
+          "qty": 11
+        },
+        {
+          "id": "wb-samara-scorpion-material",
+          "qty": 4
+        }
+      ],
+      "fee": 560
+    },
+    {
+      "output": "wb-saber",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "wb-samara-scorpion-material",
+          "qty": 10
+        },
+        {
+          "id": "wb-mill-fist-material",
+          "qty": 14
+        }
+      ],
+      "fee": 840
+    },
+    {
+      "output": "wb-staff",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "wb-dew-lynx-material",
+          "qty": 15
+        },
+        {
+          "id": "wb-mill-fist-material",
+          "qty": 14
+        }
+      ],
+      "fee": 840
+    },
+    {
+      "output": "wb-bow",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "wb-wind-kite-trade",
+          "qty": 2
+        },
+        {
+          "id": "wb-mill-fist-material",
+          "qty": 14
+        }
+      ],
+      "fee": 840
+    },
+    {
+      "output": "wb-wall",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "wb-mill-fist-material",
+          "qty": 11
+        },
+        {
+          "id": "wb-wind-kite-material",
+          "qty": 7
+        }
+      ],
+      "fee": 680
+    },
+    {
+      "output": "wb-book",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "wb-dew-lynx-material",
+          "qty": 15
+        },
+        {
+          "id": "wb-flour-mimic-material",
+          "qty": 5
+        }
+      ],
+      "fee": 680
+    }
+  ],
+  "stages": [
+    {
+      "from": 32,
+      "need": 5750,
+      "kills": 48,
+      "carry": 122
+    },
+    {
+      "from": 33,
+      "need": 6100,
+      "kills": 48,
+      "carry": 70
+    },
+    {
+      "from": 34,
+      "need": 6460,
+      "kills": 49,
+      "carry": 15
+    },
+    {
+      "from": 35,
+      "need": 6830,
+      "kills": 50,
+      "carry": 31
+    },
+    {
+      "from": 36,
+      "need": 7210,
+      "kills": 51,
+      "carry": 35
+    }
+  ]
+}
