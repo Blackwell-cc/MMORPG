@@ -3,6 +3,7 @@
 // ?slot=2   ใช้ตัวละครแยกในเบราว์เซอร์เดียวกัน ไว้ทดสอบสองคน
 // ?name=... ตั้งชื่อบนหัว
 // ?art=0   ใช้รูปทรงชั่วคราวแทนภาพจริง
+import { requireAccount, accountStatus } from "./logic/account.ts";
 import Phaser from "phaser";
 import { FieldScene } from "./scenes/FieldScene.ts";
 import { createPlaceholderRenderer } from "./placeholder/index.ts";
@@ -29,8 +30,10 @@ async function createLink(): Promise<GameLink> {
   }
   // (G17.2 แชมป์ ทีม F) เซิร์ฟเวอร์ที่ต้องใช้รหัสเชิญ: ขึ้นหน้าใส่รหัสก่อนเปิดเกม (ก่อนหน้าตั้งชื่อ) · ไม่ต้องใช้ = ข้ามไปทันที
   // ตอนพัฒนาไม่ถาม /beta (เซิร์ฟเวอร์ dev ไม่มี = 404 ในคอนโซล) ใช้รหัสที่จำไว้ถ้ามี เหมือนตอนถามเซิร์ฟเวอร์ไม่ได้ · ?beta=1 = ถามตามปกติ
+  const signedIn = await accountStatus();
+  const connectionSlot = (signedIn?.authenticated ? "account."+signedIn.username+"." : "")+slot;
   const inviteCode = betaUiEnabled(import.meta.env.PROD, location.search) ? await runBetaGate(defaultEndpoint()) : loadInviteCode() || undefined;
-  return new ColyseusLink({ playerKey, name, slot, inviteCode });
+  return new ColyseusLink({ playerKey, name, slot: connectionSlot, inviteCode });
 }
 
 /**
@@ -46,6 +49,7 @@ async function goPickClass(): Promise<boolean> {
 }
 
 async function boot(): Promise<void> {
+  if (!(import.meta.env.DEV && new URLSearchParams(location.search).get("fake")==="1") && !(await requireAccount())) return;
   if (await goPickClass()) return;
   // (G17.6 แชมป์ ทีม F) ไฟล์ build จริงบอกตรง ๆ ว่ายังเป็นเบต้า (ตอนพัฒนาดูได้ด้วย ?beta=1)
   if (betaUiEnabled(import.meta.env.PROD, location.search)) {

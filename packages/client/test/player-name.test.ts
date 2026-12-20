@@ -193,7 +193,7 @@ test("maxLength จากเซิร์ฟเวอร์ใช้แสดง�
 
 test("ภาพที่หน้าตั้งชื่อใช้ตรงกับต้นฉบับ Codex (sha256)", () => {
   const pairs: Array<[string, string]> = [
-    ["art/final/quest-ui-v71/quest-board.png", "packages/client/public/art/v71/quest/quest-board.png"],
+    ["art/final/quest-ui-v71/clean-2026-12-21/quest-board.png", "packages/client/public/art/v71/quest/quest-board.png"],
     ["art/final/quest-ui-v71/guild-crest.png", "packages/client/public/art/v71/quest/guild-crest.png"],
     ["art/final/warrior-v8/idle.png", "packages/client/public/art/v62/warrior/idle.png"],
     ["art/proposals/bag-shop-v97/glade.png", "packages/client/public/art/v97/glade.png"],

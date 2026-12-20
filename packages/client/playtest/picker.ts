@@ -1,3 +1,4 @@
+import { accountStatus, accountHref, accountPost } from "../src/logic/account.ts";
 import archer from "./archer.png?url";
 import mage from "./mage-03.png?url";
 import { classGameHref } from "../src/logic/class-pick.ts";
@@ -79,6 +80,17 @@ enter.onclick = () => launch(card === "extra" ? extra : card);
 lab.onclick = () => launch("lab");
 window.addEventListener("pageshow", () => select(card));
 select("warrior");
+void accountStatus().then(status=>{
+ if(!status?.enabled)return;
+ if(!status.authenticated){location.replace(accountHref());return}
+ const line=document.createElement("p");
+ line.className="account-line";
+ const label=document.createElement("span");label.textContent="บัญชี "+status.username+" · ";
+ const logout=document.createElement("button");logout.type="button";logout.textContent="ออกจากระบบ";
+ logout.onclick=()=>{logout.disabled=true;void accountPost("logout").then(()=>location.assign(accountHref())).catch(()=>{logout.disabled=false;logout.textContent="ลองออกจากระบบอีกครั้ง"})};
+ line.append(label,logout);document.querySelector("main")!.append(line);
+}).catch(()=>{note.textContent="ติดต่อระบบบัญชีไม่ได้ กรุณาโหลดใหม่";enter.disabled=true});
+
 if (online) {
   // ถามเซิร์ฟเวอร์ก่อนให้กดเข้าเกม: ปิดคลาสทดลองหรือถามไม่ได้ = หน้าเกม Warrior แบบเดิม
   enter.disabled = true;
