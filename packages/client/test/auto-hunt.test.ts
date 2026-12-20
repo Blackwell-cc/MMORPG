@@ -63,7 +63,8 @@ test("stop at 90% of real stack capacity, exclude wallet and handle both potion 
   assert.equal(huntSupplies(AUTO_DEFAULT,p,10,100,[coins,...Array(AUTO_FULL-1).fill(hp)]).use,hp.itemTypeId);
   assert.equal(huntSupplies(AUTO_DEFAULT,{...p,hp:55},29,100,[mp]).use,mp.itemTypeId);
   assert.equal(huntSupplies(AUTO_DEFAULT,{...p,hp:55},29,100,[mp,{itemTypeId:ITEM.mpPotionS,qty:1}]).use,ITEM.mpPotionS);
-  assert.ok(huntSupplies(AUTO_DEFAULT,p,10,100,[mp]).stop);
+  // (21 ธ.ค.) HP ต่ำและไม่มียา HP ไม่หยุดแล้ว (ใช้ยามานาตามปกติเมื่อมานาต่ำ)
+  assert.deepEqual(huntSupplies(AUTO_DEFAULT,p,100,100,[mp]),{});
   assert.deepEqual(huntSupplies(AUTO_DEFAULT,{...p,hp:100},10,100,[hp]),{});
   assert.deepEqual(huntSupplies({...AUTO_DEFAULT,hp:0,mp:0},p,0,100,[]),{});
 });

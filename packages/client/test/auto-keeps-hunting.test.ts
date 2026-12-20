@@ -47,6 +47,15 @@ test("G12.9 the old preset (slime + puffcap, saved before G12.9) loads as all si
     "settings in memory (the AUTO page) are never converted");
 });
 
+test("21 ธ.ค. the default ticks the damage skills; old unversioned empty saves upgrade, a v3 empty choice stays", () => {
+  assert.ok(AUTO_DEFAULT.skills.includes("warrior.skill1"), "ดาบกวาด");
+  assert.ok(AUTO_DEFAULT.skills.every(id => id !== "warrior.rally" && id !== "warrior.guard" && id !== "warrior.steadfast"), "no buff or passive");
+  assert.deepEqual(autoLoad(null).skills, AUTO_DEFAULT.skills);
+  assert.deepEqual(autoLoad({ skills: [], v: 2 }).skills, AUTO_DEFAULT.skills, "saved before v3 with nothing ticked");
+  assert.deepEqual(autoLoad({ skills: [], v: 3 }).skills, [], "v3 empty = chosen by the player");
+  assert.deepEqual(autoLoad({ skills: ["warrior.bash"], v: 2 }).skills, ["warrior.bash"], "a real choice is kept");
+});
+
 test("G12.9 the default attacks any type, an unticked type is still skipped", () => {
   for (const typeId of FIELD_MONSTER_TYPE_IDS) assert.equal(huntOrder({ ...scene, mobs: [{ ...mob, typeId }] }).kind, "attack", typeId);
   assert.equal(huntOrder({ ...scene, config: { ...AUTO_DEFAULT, targets: ["slime.leaf"] } }).kind, "wait");
@@ -58,8 +67,9 @@ test("G12.10 running out of MP or MP potions never stops AUTO", () => {
   assert.deepEqual(huntSupplies(AUTO_DEFAULT, full, 0, 100, []), {}, "no MP and no potions at all");
   assert.deepEqual(huntSupplies(AUTO_DEFAULT, full, 5, 100, [hp]), {}, "HP potions are not used for MP");
   assert.equal(huntSupplies(AUTO_DEFAULT, full, 5, 100, [{ itemTypeId: ITEM.mpPotionM, qty: 1 }]).use, ITEM.mpPotionM, "MP potions are still used");
-  // HP ต่ำแล้วไม่มียา HP ยังหยุดเพื่อกันล้ม (ไม่ใช่เรื่องมานา)
-  assert.deepEqual(huntSupplies(AUTO_DEFAULT, { hp: 20, maxHp: 100 }, 0, 100, []), { stop: "ยาฟื้น HP หมด" });
+  // (เจ้าของสั่ง 21 ธ.ค.) HP ต่ำแล้วไม่มียา HP ก็ไม่หยุด ล่าต่อจนกว่าจะล้ม
+  assert.deepEqual(huntSupplies(AUTO_DEFAULT, { hp: 20, maxHp: 100 }, 0, 100, []), {});
+  assert.equal(huntSupplies(AUTO_DEFAULT, { hp: 20, maxHp: 100 }, 0, 100, [hp]).use, ITEM.hpPotionS, "ยา HP ยังถูกใช้ถ้ามี");
   // ไม่มีมานาพอสำหรับสกิล (ready ว่าง): ตีธรรมดาต่อ · ปิดตีธรรมดา = รอมานา
   const order = huntOrder(scene);
   assert.equal(order.kind === "attack" && order.skill, undefined);
