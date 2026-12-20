@@ -59,6 +59,14 @@ export function combatRows(combat: CombatStatsView | undefined, maxHp?: number):
     id,
     label: COMBAT_ROW_LABELS[id],
     value: values[id],
-    hint: !combat ? "" : combat.live || id === "stat-hit" || id === "stat-aspd" || id === "stat-crit" ? LIVE_HINT[id] : COMBAT_OFF_HINT,
+    hint: !combat ? "" : combat.profile === "novice" ? ({
+      "stat-atk":"STR เพิ่มโจมตีประชิด · DEX เพิ่มโจมตีธนู · +1 ต่อแต้ม",
+      "stat-def":"คะแนนลดดาเมจตามสัดส่วน · VIT +1 → DEF +1",
+      "stat-matk":"INT +1 → MATK +1 และ MP สูงสุด +2",
+      "stat-hit":"สูตรความแม่นยำยังไม่เปิดในรุ่นทดลองนี้",
+      "stat-crit":"ตีแรง ×1.5 · สูตรโบนัส LUK ยังไม่เปิดในรุ่นทดลองนี้",
+      "stat-aspd":"สูตรความเร็วจาก AGI ยังไม่เปิดในรุ่นทดลองนี้",
+      "stat-maxhp":"VIT +1 → HP สูงสุด +4 · เลเวลขึ้น HP +6",
+    })[id] : combat.live || id === "stat-hit" || id === "stat-aspd" || id === "stat-crit" ? LIVE_HINT[id] : COMBAT_OFF_HINT,
   }));
 }

@@ -10,12 +10,12 @@ import { ITEM } from "./items.ts";
 export { EQUIP_SLOTS, type EquipSlot } from "../protocol.ts";
 
 // G7.61 · Clothing fits every role. Hand slots use explicit categories, never a file or item name.
-export type EquipmentClass = "hunter-trainee" | "warrior" | "mage" | "archer";
+export type EquipmentClass = "hunter-trainee" | "novice" | "warrior" | "mage" | "archer";
 export type HandKind = "sword" | "shield" | "staff" | "spellbook" | "bow";
 
 export const HAND_RULES = {
-  sword: { slot: "right-hand", roles: ["hunter-trainee", "warrior"] },
-  shield: { slot: "left-hand", roles: ["warrior"] },
+  sword: { slot: "right-hand", roles: ["hunter-trainee", "novice", "warrior"] },
+  shield: { slot: "left-hand", roles: ["novice", "warrior"] },
   staff: { slot: "right-hand", roles: ["mage"] },
   spellbook: { slot: "left-hand", roles: ["mage"] },
   bow: { slot: "left-hand", roles: ["archer"] },
@@ -23,8 +23,8 @@ export const HAND_RULES = {
 
 // G18.29: the current playable roles are Warrior by default, Mage and Archer.
 // All three share a provisional growth jobId. G5.1 must supply the actual role once enabled.
-export function equipmentClassOf(player: { mageTrial?: boolean; archerTrial?: boolean }): EquipmentClass {
-  return player.mageTrial ? "mage" : player.archerTrial ? "archer" : "warrior";
+export function equipmentClassOf(player: { novice?: boolean; mageTrial?: boolean; archerTrial?: boolean }): EquipmentClass {
+  return player.novice ? "novice" : player.mageTrial ? "mage" : player.archerTrial ? "archer" : "warrior";
 }
 
 export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { itemTypeId?: string }, role: EquipmentClass): boolean {
@@ -79,6 +79,8 @@ const T = LOOK_MIN_LEVEL;
 
 export const EQUIPMENT: Readonly<Record<string, EquipmentDef>> = Object.fromEntries(
   [
+    piece(ITEM.noviceShirt,"body",1),
+    piece(ITEM.novicePants,"legs",1),
     held(ITEM.travelerSword, "sword", T.traveler),
     held(ITEM.travelerShield, "shield", T.traveler),
     piece(ITEM.travelerOutfit, "body", T.traveler),

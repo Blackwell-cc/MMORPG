@@ -3,16 +3,18 @@
 
 import type { GrowthRecord } from "@upclass/shared";
 import { GROWTH } from "@upclass/shared/data/growth.ts";
+import { FIRST_CLASSES, NOVICE } from "@upclass/shared/data/novice.ts";
 import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/growth.ts";
 import { freshGrowth } from "@upclass/shared/rules/growth.ts";
 import type { GrowthCommit, GrowthLedger, GrowthLoad, GrowthOutcome } from "../persistence/types.ts";
 
 export interface MemoryGrowthLedger extends GrowthLedger {
   /** ระบบบันทึกในหน่วยความจำเรียกเมื่อบันทึกรางวัลที่มี Job EXP (ไม่ถอยหลัง) */
-  recordJob(playerId: string, jobLevel: number, jobExp: number): void;
+  recordJob(playerId: string, jobLevel: number, jobExp: number, rewardJobId?: string): void;
 }
 
 interface Entry {
+  jobId: string;
   jobLevel: number;
   jobExp: number;
   record: GrowthRecord;
@@ -26,7 +28,7 @@ export function createMemoryGrowthLedger(): MemoryGrowthLedger {
   const entry = (playerId: string): Entry => {
     let e = players.get(playerId);
     if (!e) {
-      e = { jobLevel: 1, jobExp: 0, record: freshGrowth() };
+      e = { jobId:GROWTH.job.startJobId, jobLevel: 1, jobExp: 0, record: freshGrowth() };
       players.set(playerId, e);
     }
     return e;
@@ -49,7 +51,17 @@ export function createMemoryGrowthLedger(): MemoryGrowthLedger {
   return {
     async loadGrowth(playerId): Promise<GrowthLoad> {
       const e = entry(playerId);
-      return { jobId: GROWTH.job.startJobId, jobLevel: e.jobLevel, jobExp: e.jobExp, record: copy(e.record) };
+      return { jobId: e.jobId, jobLevel: e.jobLevel, jobExp: e.jobExp, record: copy(e.record) };
+    },
+    async changeFirstClass(input) {
+      const e=entry(input.playerId);
+      const load=():GrowthLoad=>({jobId:e.jobId,jobLevel:e.jobLevel,jobExp:e.jobExp,record:copy(e.record)});
+      if(!FIRST_CLASSES.includes(input.jobId))return{ok:false,reason:"unknown-job",growth:load()};
+      if(e.jobId===input.jobId)return{ok:true,repeated:true,growth:load()};
+      if(e.jobId!=="hunter-trainee"&&e.jobId!=="novice")return{ok:false,reason:"not-next",growth:load()};
+      if(input.level<NOVICE.changeLevel)return{ok:false,reason:"not-ready",growth:load()};
+      e.jobId=input.jobId;e.jobLevel=1;e.jobExp=0;
+      return{ok:true,repeated:false,growth:load()};
     },
     async commitStats(input: GrowthCommit<AllocateDecision>) {
       return commit("stats", input, (e, d) => {
@@ -65,8 +77,9 @@ export function createMemoryGrowthLedger(): MemoryGrowthLedger {
         return { applied: { ...d.ranks }, spent: d.spent };
       });
     },
-    recordJob(playerId, jobLevel, jobExp) {
+    recordJob(playerId, jobLevel, jobExp, rewardJobId) {
       const e = entry(playerId);
+      if(rewardJobId!==undefined&&rewardJobId!==e.jobId)return;
       if (jobLevel > e.jobLevel || (jobLevel === e.jobLevel && jobExp >= e.jobExp)) {
         e.jobLevel = jobLevel;
         e.jobExp = jobExp;

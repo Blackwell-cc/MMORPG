@@ -1073,7 +1073,7 @@ export class ArtHud implements HudView {
     P.num(lv, 353, 51, 22, GOLD, "right");
     const nameMax = 353 - P.measure(lv, 22) - 12 - 145;
     P.num(P.fit(s.name, 26, nameMax), 145, 51, 26, WHITE, "left");
-    P.txt(this.stats?.rangedPortrait?.job ?? TH.r8.className, 145, 79, 15, "#cde6d6", "left");
+    P.txt(this.stats?.jobLabel ?? this.stats?.rangedPortrait?.job ?? TH.r8.className, 145, 79, 15, "#cde6d6", "left");
     // (ค่าชั่วคราว รอเจ้าของ) Job Lv / MP / Job EXP ใช้รูปแบบเดียวกับ Lv / HP / Base EXP · ยังไม่มี growth = "—" จาง ๆ
     const g = this.growth;
     if (g) P.num(`${TH.r8.jobLv} ${g.jobLevel}`, 353, 79, 16, "#cde6d6", "right");

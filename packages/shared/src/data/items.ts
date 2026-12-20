@@ -4,6 +4,8 @@
 import { TRAINING } from "./training.ts";
 
 export const ITEM = {
+  noviceShirt: "top.novice-b-shirt",
+  novicePants: "bottom.novice-b-pants",
   leafStaff: "weapon.leaf-staff",
   acornBow: "weapon.acorn-bow",
   slimeJelly: "mat.slime-jelly",
@@ -95,6 +97,8 @@ export interface ItemTypeDef {
 }
 
 export const ITEM_TYPES: Readonly<Record<string, ItemTypeDef>> = {
+  [ITEM.noviceShirt]: {itemTypeId:ITEM.noviceShirt,name:"เสื้อผ้านักผจญภัยใหม่",maxStack:1},
+  [ITEM.novicePants]: {itemTypeId:ITEM.novicePants,name:"กางเกงนักผจญภัยใหม่",maxStack:1},
   ...Object.fromEntries(TRAINING.map(({ id, name }) => [id, { itemTypeId: id, name, maxStack: 1 }])),
   [ITEM.leafStaff]: { itemTypeId: ITEM.leafStaff, name: "คทาหยดใบอ่อน", maxStack: 1 },
   [ITEM.acornBow]: { itemTypeId: ITEM.acornBow, name: "ธนูปีกด้วงลูกโอ๊ก", maxStack: 1 },

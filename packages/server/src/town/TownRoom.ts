@@ -58,6 +58,9 @@ import { FieldState, PlayerState } from "../rooms/state.ts";
 import { DashMotor } from "../rooms/dash.ts";
 import { rangedTrial } from "@upclass/shared/data/archer.ts";
 import { playtestIdentity } from "../rooms/mage.ts";
+import { noviceModeOn } from "../growth/novice-mode.ts";
+import { noviceClassOf } from "@upclass/shared/rules/novice.ts";
+import { changeFirstClass } from "../growth/change-job.ts";
 import { checkJoinOptions, dashSeqOf, parseDash, parseInput } from "../rooms/validate.ts";
 import { getServices } from "../services.ts";
 import { admitToMap } from "../world/entry.ts";
@@ -192,6 +195,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     [C2S.storageWithdraw]: (client: Client, msg: unknown) => this.handleStorage(client, msg, "withdraw"),
     // (14 ธ.ค.) ลงแต้มสเตตัส/สกิล ใช้ได้ทั้งเมืองและทุ่ง
     [C2S.allocateStats]: (client: Client, msg: unknown) => this.handleGrowth("stats", client, msg),
+    [C2S.changeJob]: (client: Client, msg: unknown) => this.handleClassChange(client,msg),
     [C2S.learnSkills]: (client: Client, msg: unknown) => this.handleGrowth("skills", client, msg),
     // (แชมป์ 16 ธ.ค. G1.2) ตั้งชื่อตอนเข้าเกมครั้งแรก ทั้งเมืองและทุ่ง
     [C2S.chooseName]: (client: Client, msg: unknown) => this.handleName(client, msg),
@@ -237,7 +241,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const released = await admitToMap({ playerId: progress.playerId, mapId: TOWN_MAP_ID, roomId: this.roomId, ticketId: ticket, now: this.readClock() });
     // ห้องเก่าเพิ่งปล่อยตัวละคร (บันทึกที่ค้างเสร็จแล้ว): อ่านค่าล่าสุดอีกครั้ง
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
-    return { progress, ticket, mageTrial, archerTrial, growth: await loadGrowthFor(progress.playerId), equipped: await loadEquipped(getServices(), progress.playerId) };
+    const growth=await loadGrowthFor(progress.playerId),job=noviceClassOf(growth.jobId);
+    return { progress, ticket, mageTrial:noviceModeOn()?job==="mage":mageTrial, archerTrial:noviceModeOn()?job==="archer":archerTrial, growth, equipped: await loadEquipped(getServices(), progress.playerId) };
   }
 
   override async onJoin(client: Client) {
@@ -257,6 +262,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     } else {
       rt = this.createRuntime(client.sessionId, progress, ticket, growth);
       rt.state.mageTrial = mageTrial;
+      rt.state.starterOutfit = noviceModeOn();
+      rt.state.novice = rt.state.starterOutfit && noviceClassOf(growth.jobId) === "novice";
       rt.state.archerTrial = archerTrial;
       syncGear(rt.state.gear, equipped, equipmentClassOf(rt.state));
       rt.growth.trialRanged = rangedTrial(rt.state);
@@ -383,6 +390,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const o = old.state;
     st.id = o.id;
     st.mageTrial = o.mageTrial;
+    st.novice = o.novice;
+    st.starterOutfit = o.starterOutfit;
     st.archerTrial = o.archerTrial;
     st.name = o.name;
     st.x = o.x;
@@ -574,6 +583,13 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const max = seatCombatStats(rt.growth, p.level).maxHp;
     if (p.hp > 0) p.hp = Math.min(max, p.hp + Math.max(0, max - p.maxHp));
     p.maxHp = max;
+  }
+
+  private handleClassChange(client:Client,raw:unknown):void {
+    const rt=this.runtimes.get(client.sessionId);if(!rt)return;
+    rt.growth.classWork=rt.growth.classWork.then(()=>changeFirstClass(client,rt.growth,rt.state,raw,{
+      playerId:rt.playerId,frozen:this.exits.isFrozen(rt.playerId,this.readClock()),busy:false,
+    })).catch(err=>console.error("[TownRoom] class change failed",err));
   }
 
   private async handleSell(client: Client, raw: unknown) {

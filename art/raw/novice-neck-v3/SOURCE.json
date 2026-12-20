@@ -1,0 +1,28 @@
+{
+  "task": "G18.42",
+  "source": "art/raw/novice-neck-v3/retouch.png",
+  "sourceSize": [
+    1079,
+    1457
+  ],
+  "crop": [
+    365,
+    570,
+    310,
+    230
+  ],
+  "registration": {
+    "portrait": [
+      388,
+      524
+    ],
+    "chestAnchor": [
+      194,
+      347
+    ]
+  },
+  "target": "packages/client/public/art/novice-b-items/neckCollar.png",
+  "sourceSha256": "ca753be856984e93f9fbaac0650c33b68b57bc66a92ffcab311a2989aa9c5205",
+  "sha256": "abdb60324ca7ab26654def2dda6638f358daa26212a95f36c26a1ce566af5162",
+  "scope": "Only neck and collar within the local mask. Original body, face and all other equipment are rendered unchanged."
+}

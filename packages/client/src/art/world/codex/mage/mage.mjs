@@ -350,7 +350,7 @@ function glove(c) {
   outline(c, "M-18 -3 Q-13 -16 -2 -17 Q11 -18 17 -9 L11 3 Q-7 6 -18 -3Z", "#965437", "#573225", 2.3);
   outline(c, "M-14 -8 Q-5 -17 9 -11 L1 -10 L-6 -8Z", "#c57c55", null);
 }
-function sword(c, wolf) {
+function sword(c, wolf, drawHand = glove) {
   disk(c, -32, 0, 11, 13, wolf ? bright(c) : "#efb444", dark, 3.4);
   outline(c, "M-27 -8 H34 V9 H-27Z", "#66372b", dark, 3);
   if (wolf) blade(c, [28, 0, 127, 0, 13]);
@@ -359,18 +359,18 @@ function sword(c, wolf) {
     outline(c, "M31 -9 L97 -8 L121 -1 L33 -1Z", sheen, null);
     outline(c, "M21 -25 Q27 -34 34 -26 L32 25 Q27 33 20 25Z", ramp(c, 20, 0, 34, 0, "#a0682f", "#ffde71", "#bc7b24"), dark, 3);
   }
-  glove(c);
+  drawHand(c);
 }
-function shield(c, img, wolf) {
+function shield(c, img, wolf, drawHand = glove) {
   if (wolf) {
-    glove(c);
+    drawHand(c);
     c.drawImage(img.shield, -30, -81, 131, 171);
     return;
   }
   disk(c, 22, 1, 43, 69, ramp(c, -14, -53, 54, 77, "#978490", "#fff6f6", "#a398a4", "#635567"), dark, 4);
   disk(c, 17, 1, 34, 58, ramp(c, -12, 1, 43, 6, "#34201e", "#6c463a", "#45271f"), dark, 3);
   for (let i = -1; i <= 1; i++) disk(c, i ? 17 : 37, i * 42 + 1, 5, 7, "#f5ad3f", dark, 2.6);
-  glove(c);
+  drawHand(c);
 }
 
 // previews/warrior-gait-v99c/gait.mjs
@@ -1071,9 +1071,16 @@ function sleeve2(c, b, kind, holding = false) {
     }
   });
 }
-function item(c, img, r, k) {
+function item(c, img, r, k, drawHand = glove) {
   if (k === "book") return grimoire(c, r.left);
-  joint(c, r.left.hand, () => k === "none" ? glove(c) : shield(c, img, k === "wolf"));
+  joint(c, r.left.hand, () => {
+    if (k === "none") return drawHand(c, false);
+    if (drawHand !== glove) {
+      drawHand(c);
+      shield(c, img, k === "wolf", () => {
+      });
+    } else shield(c, img, k === "wolf");
+  });
 }
 function draw(c, img, actor, kit, r, x, y, size, side = 1, guide = false) {
   c.save();
@@ -1083,6 +1090,8 @@ function draw(c, img, actor, kit, r, x, y, size, side = 1, guide = false) {
   c.imageSmoothingQuality = "high";
   if (img.shadow) c.drawImage(img.shadow, -171, -34, 355, 69);
   const layers = img.outfit03;
+  const drawHand = actor === "warrior" && layers?.hand ? layers.hand : glove;
+  const leftHand = actor === "warrior" && layers?.hand ? (c2, holding = true) => layers.hand(c2, "left", holding) : glove;
   const robe = !layers?.chest && kit.body === "robe";
   if (robe) cloak(c, r);
   if (layers?.legs) layers.legs(c, r);
@@ -1104,17 +1113,17 @@ function draw(c, img, actor, kit, r, x, y, size, side = 1, guide = false) {
     head2(c, img, actor, layers?.head ? { ...kit, head: "none" } : kit, r);
     layers?.head?.(c);
   });
-  if (actor === "warrior" && layers?.shield) {
-    item(c, img, r, "none");
+  if (actor === "warrior" && layers?.shield && kit["left-hand"] !== "none") {
+    item(c, img, r, "none", (c2) => leftHand(c2, true));
     layers.shield(c, r);
   } else if (actor === "mage" && layers?.book && r.left.cover) layers.book(c, r.left);
-  else item(c, img, r, kit["left-hand"]);
+  else item(c, img, r, kit["left-hand"], leftHand);
   if (layers?.arm) layers.arm(c, r, "right");
   else if (!robe) sleeve2(c, r.right, kit.body);
   const k = kit["right-hand"];
-  if (actor === "warrior" && layers?.sword) {
+  if (actor === "warrior" && layers?.sword && k !== "none") {
     layers.sword(c, r);
-    joint(c, r.right.hand, () => glove(c), layers.gripAngle);
+    joint(c, r.right.hand, () => drawHand(c), layers.gripAngle);
   } else if (actor === "mage" && layers?.staff) {
     joint(c, r.right.hand, () => {
       c.save();
@@ -1124,7 +1133,7 @@ function draw(c, img, actor, kit, r, x, y, size, side = 1, guide = false) {
       hand(c, true);
     });
   } else if (k === "staff") staff2(c, r.right.hand, r.projection);
-  else joint(c, r.right.hand, () => k === "none" ? glove(c) : sword(c, k === "wolf"));
+  else joint(c, r.right.hand, () => k === "none" ? drawHand(c, "right", false) : sword(c, k === "wolf", drawHand));
   if (guide) bones(c, { ...r, orb: r.crystal, base: r.butt });
   c.restore();
 }
