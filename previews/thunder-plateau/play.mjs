@@ -39,7 +39,8 @@ try{
  await page.fill("#bg-input",code);await page.click(".bg-submit");
  await page.fill("#nm-input","AtlasHero");await page.click(".nm-submit");
  await page.waitForSelector(".nm-root",{state:"hidden"});
- await page.waitForTimeout(2800);
+ await page.waitForSelector(".ahud-mini-title",{state:"visible"});
+ await page.waitForTimeout(4500);
 
 
  const room=()=>page.locator(".ahud-mini-title").innerText();
@@ -47,7 +48,7 @@ try{
  const zone=k=>page.locator('.ua-zone[data-key="'+k+'"]');
  const self=()=>page.locator(".wmap-self").evaluate(e=>[e.style.left,e.style.top]);
  const clickAtlas=async()=>{await page.click(".wmap-continent");await zone("ne").waitFor()};
- const openM=async()=>{await page.waitForTimeout(450);await page.keyboard.press("m",{delay:90});await page.waitForSelector(".wmap-continent");await page.waitForTimeout(300)};
+ const openM=async()=>{await page.waitForTimeout(450);await page.keyboard.press("m",{delay:90});await page.waitForTimeout(750);if(!await page.locator(".wmap-continent").isVisible())await page.mouse.click(1270,147);await page.waitForSelector(".wmap-continent");await page.waitForTimeout(300)};
  const closeM=async()=>{await page.keyboard.press("Escape",{delay:80});await page.waitForSelector(".wmap",{state:"hidden"})};
 
  const go=async (key,match)=>{
