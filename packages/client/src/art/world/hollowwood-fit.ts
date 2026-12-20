@@ -59,7 +59,10 @@ export function forestCrown(c:Ctx, crown:Sprite) {
     // Mirror the open face to the same direction as the base rig.
     c.scale(-.88,.87); c.translate(-198,-332);
     c.clip(new Path2D("M0 0 H420 V420 H250 L247 321 L265 266 Q193 219 127 244 L108 259 L119 310 L105 420 H0 Z"));
-    c.drawImage(crown.image,0,0);c.restore();return;
+    // Keep the bat-wing crest inside the shared portrait while retaining the cheek anchors.
+    c.drawImage(crown.image,0,0,420,146,0,82,420,64);
+    c.drawImage(crown.image,0,146,420,274,0,146,420,274);
+    c.restore();return;
   }
   if(crown.id==="wt-diadem"){
     c.drawImage(crown.image,0,68,crown.image.width,166,-117,-156,234,105);return;
@@ -68,15 +71,21 @@ export function forestCrown(c:Ctx, crown:Sprite) {
     c.drawImage(crown.image,-111,-179,222,143);
     return;
   }
-  if(crown.id==="fs-maple-band" || crown.id==="fs-slate-helm"){
-    const helm=crown.id==="fs-slate-helm";
+  if(crown.id==="fs-slate-helm"){
+    // This sprite includes a painted face. Use only the horns, metal and visor.
     c.save();
-    c.translate(-259,helm?-675:-172);
-    const mask=new Path2D(helm
-      ?"M145 571 Q142 528 191 525 Q224 525 235 547 Q260 531 297 548 C311 514 366 519 364 587 L375 587 Q371 623 341 622 L331 646 L319 608 Q309 590 293 610 L269 603 L254 609 Q226 650 192 639 L202 671 L180 684 L155 670 L163 607 Q144 599 145 571Z"
-      :"M139 106 L157 100 L148 88 L187 91 L175 71 L199 79 L201 53 L217 78 L235 67 L235 84 Q300 66 354 116 L359 138 Q327 100 233 118 L214 142 L199 119 L169 131 L177 114Z");
+    c.translate(-125,-165);
+    c.clip(new Path2D("M31 100 C11 96 4 55 27 31 C46 10 77 8 102 36 Q132 21 158 38 C188 -2 231 28 229 77 L237 77 Q235 96 215 99 Q204 84 183 83 L166 100 L142 87 Q112 91 94 111 Q84 123 73 124 L66 152 L56 174 L38 160 L31 163 L38 111Z"));
+    c.drawImage(crown.image,0,0);
+    c.restore();
+    return;
+  }
+  if(crown.id==="fs-maple-band"){
+    c.save();
+    c.translate(-259,-172);
+    const mask=new Path2D("M139 106 L157 100 L148 88 L187 91 L175 71 L199 79 L201 53 L217 78 L235 67 L235 84 Q300 66 354 116 L359 138 Q327 100 233 118 L214 142 L199 119 L169 131 L177 114Z");
     c.clip(mask);
-    c.drawImage(crown.image,134,helm?510:45);
+    c.drawImage(crown.image,134,45);
     c.restore();
     return;
   }
