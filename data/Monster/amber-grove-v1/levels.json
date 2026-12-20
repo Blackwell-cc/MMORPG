@@ -6,7 +6,7 @@
     "scale": "approved",
     "balance": "approved",
     "loot": "approved",
-    "live": false
+    "live": true
   },
   "proposedExpToNext": {
     "37": 7600,

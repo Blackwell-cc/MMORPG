@@ -74,7 +74,7 @@
   },
   "mapId": "amber-root-01",
   "status": "approved",
-  "betaEnabled": false,
+  "betaEnabled": true,
   "policy": "one-final-winner-per-eligible-kill",
   "unitDenominator": 100000,
   "grades": {
