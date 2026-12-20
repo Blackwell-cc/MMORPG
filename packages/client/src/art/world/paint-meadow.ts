@@ -1,3 +1,4 @@
+import { hunts } from "../../logic/hunt-index.ts";
 import type { MapLink } from "@upclass/shared/data/maps.ts";
 import { ring, gateStatus, type Range, type GateView, type SignAvoid } from "./paint-village.ts";
 import { dodgeSign, signBox } from "./sign-dodge.ts";
@@ -6,7 +7,7 @@ import { dodgeSign, signBox } from "./sign-dodge.ts";
 export const suggested: Record<string,Range | undefined> = {
   "wind-rise-01":[10,14], "pollen-bells-01":[8,12], "wildwood-01":[16,20], "sun-ruins-01":[14,18], "plum-ridge-01":[12,16], "bell-pines-01":[11,15],
   "windmill-bluff-01":[7,10], "amber-root-01":[7,10], "crystal-cavern-01":[8,10],
-  "forest-stairs-01":[16,22], "watchtower-01":[21,27], "caravan-camp-01":[6,9], "hollowwood-01":[10,17],
+  ...Object.fromEntries([...hunts].map(([id,field])=>[id,field.range])),
 };
 const clamp = (x:number, lo:number, hi:number) => Math.max(lo, Math.min(x, hi));
 

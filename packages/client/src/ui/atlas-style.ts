@@ -63,4 +63,51 @@ export const css=`
 .u-atlas header{gap:5px;padding:5px 7px}.u-atlas header img{display:none}.u-atlas h2{font-size:16px}.u-atlas .ua-close{width:30px;height:30px;font-size:20px}.u-atlas .ua-whole,.u-atlas .ua-back{font-size:12px;padding:6px}.ua-key{display:none}
 }
 @media(max-width:374px){.u-atlas h2{display:none}}
+
+.u-atlas .ua-hunts{background:#0d2626;border-top:1px solid #9c8457;padding:11px 16px 14px}
+.ua-tally,.ua-picks{display:flex;align-items:center;gap:9px}
+.ua-tally{justify-content:space-between;margin-bottom:8px;font-size:14px;color:#ffdc98}
+.ua-tally span{font-size:13px;color:#b5d1c4}
+.u-atlas .ua-picks button{flex:1;min-width:0;text-align:left;overflow:hidden;padding:20px 10px 7px;border:1px solid #61776b;border-radius:9px;background:linear-gradient(#0e1b2414,#092022e6 65%),var(--scene) center/cover;text-shadow:0 1px 3px #041312}
+.ua-picks b,.ua-picks span{display:block;white-space:nowrap;line-height:1.45}
+.ua-picks b{font-size:15px;color:#ffefd1}.ua-picks span{font:600 12px/1.5 Tahoma;color:#a6e6cc}
+.u-atlas .ua-picks button:is([aria-pressed=true],:hover){border-color:#ffe6a1;box-shadow:inset 0 0 0 1px #f5c35c}
+.u-atlas .ua-picks [aria-pressed=true] span{color:#ffda80}
+.u-atlas .ua-field #catalog{color:#f6d69a;margin-top:12px;font-size:14px}
+#catalog summary{background:#254841;border:1px solid #72816a;border-radius:9px;cursor:pointer;padding:10px 12px}
+#catalog summary b{float:right;color:#b0eed7}
+#catalog input{width:100%;border-radius:8px;background:#081f1f;color:#fff2ce;font:inherit;padding:8px 12px;border:1px solid #64867e;margin:10px 0}
+#catalog input::placeholder{color:#b7c7be}
+.ua-filters{display:flex;gap:5px;align-items:center;flex-wrap:wrap;font-size:13px}
+.ua-filters button{border-radius:7px;border:1px solid #667d6d;color:#c4e3d0;padding:4px 9px}
+.ua-filters [aria-pressed=true]{background:#f6d499;color:#211b10}
+.ua-filters small{margin-left:auto;color:#b7dfcd}
+.ua-source{display:grid;grid-template-columns:42px 1fr;padding:12px 0;column-gap:10px;border-bottom:1px solid #56766a6e;color:#f9e5bd}
+.u-atlas .ua-field #loot.ua-eight{grid-template-columns:repeat(8,minmax(0,1fr))}
+.ua-source img{width:42px;height:42px;object-fit:contain;background:#0b2424;border-radius:7px}
+.ua-source small,.ua-origins{display:block;font-size:13px;color:#afccbf}
+.ua-origins{grid-column:2}
+.u-atlas .ua-field .ua-source b{font-size:16px}
+.u-atlas .ua-field #catalog input:focus-visible,.u-atlas .ua-field #catalog summary:focus-visible{outline:2px solid #94ebd4}
+.u-atlas .ua-field #catalog[open] .ua-filters{margin-bottom:7px}
+.ua-origins span{display:flex;justify-content:space-between;gap:8px;margin:3px 0;color:#f2eddb}
+.ua-origins strong{color:#98efd0}
+.u-atlas .ua-field #roster .copy b{white-space:normal;line-height:1.25;display:block}
+.u-atlas .ua-field #roster button[aria-pressed=true]:after{width:6px;height:6px;top:5px;right:5px}
+.u-atlas .ua-field .chance{flex:none}
+.u-atlas .ua-field .fire{color:#ffa579}
+@media(max-width:1200px),(max-height:730px){
+  .u-atlas .ua-hunts{padding:7px}.ua-picks{gap:5px}.ua-tally{margin-bottom:5px}
+  .u-atlas .ua-picks button{padding:12px 6px 5px}.ua-picks b{font-size:13px}
+}
+@media(max-width:930px){
+  .ua-picks{overflow:auto;scrollbar-width:thin;scrollbar-color:#a18450 #153232}.u-atlas .ua-picks button{min-width:95px}
+}
+@media(max-height:520px){.ua-tally{display:none}.u-atlas .ua-picks button{padding-top:4px}}
+@media(max-width:720px) and (orientation:portrait){
+  .u-atlas .ua-window{aspect-ratio:2.05}.ua-tally,.u-atlas footer{display:none}
+  .u-atlas .ua-picks button{padding:6px}.u-atlas .ua-body{grid-template-rows:min-content minmax(0,1fr)}
+  .ua-left{align-self:start}.u-atlas .ua-field #hero h2{display:block}
+}
+@container(max-width:405px){.u-atlas .ua-field .props{flex-wrap:wrap}.u-atlas .ua-field .props .el{padding-right:3px}.u-atlas .ua-field #detail{flex-wrap:wrap}.u-atlas .ua-field .line h3{font-size:15px}}
 `;

@@ -1,6 +1,5 @@
 import { layoutForMap, roomForMap } from "@upclass/shared/data/world.ts";
-import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
-import { YOUNGLEAF_TYPES } from "@upclass/shared/data/youngleaf.ts";
+import { hunts } from "../logic/hunt-index.ts";
 import { TH } from "../logic/text-th.ts";
 import { mapPicture, MAP_UI_ART } from "../art/ui/v71-art.ts";
 import { suggested } from "../art/world/paint-meadow.ts";
@@ -28,16 +27,16 @@ const outside = g.outer.filter(o=>!core.some(k=>k===o.id));
 const zonePath = (k:Key)=>k===wind?windZone.d:k===pollen?pollenZone.d:k===wild?wildZone.d:k===sun?sunZone.d:k===pine?pineZone.d:k===plum?plumZone.d:g.zones[k];
 const anchors:Record<Key,number[]> = {[wind]:[...windZone.anchor],[pollen]:[402,500],[wild]:[...wildZone.anchor],[sun]:[sunZone.anchor[0]+10,sunZone.anchor[1]+16],[plum]:[...plumZone.anchor],[pine]:[pineZone.anchor[0],pineZone.anchor[1]+12],n:[620,357],ne:[831,347],e:[1042,356],nw:[596,472],c:[819,482],
  se:[1045,479],w:[599,578],sw:[810,610],s:[1033,580]};
-const beasts = [SLIME_LEAF,...YOUNGLEAF_TYPES];
-const range = (k:Key):Range|undefined => k==="n" ? [10,17] : k==="ne" ? [Math.min(...beasts.map(m=>m.level!)),Math.max(...beasts.map(m=>m.level!))] : suggested[ids[k]];
+const range = (k:Key):Range|undefined => hunts.get(ids[k])?.range ?? suggested[ids[k]];
 const name = (k:Key)=>TH.mapNames[ids[k]]!;
 const live = (k:Key)=>!!roomForMap(ids[k]);
+const hunting = [...hunts.keys()].flatMap(id=>core.filter(k=>ids[k]===id&&live(k)));
 const outer = (key:string)=>g.outer.find(z=>z.id===key);
 // (แชมป์ G9.59 G9.61) ช่องวงนอก (n-05 หุบสน n-04 เนินเหมย และช่องที่จะเพิ่ม) นับเป็นแมพเฉพาะเมื่อห้องเปิด
 // สวิตช์ปิด = เขตรอบนอกที่ล็อกเหมือนเดิม ไม่โชว์ชื่อแมพที่ยังไม่เปิด
 const inside = (key:string):key is Key=>Object.hasOwn(ids,key)&&(!outer(key)||live(key as Key));
 const title = (key:string)=>inside(key)?name(key):"เขตรอบนอก"+({n:"เหนือ",s:"ใต้",e:"ตะวันออก",w:"ตะวันตก"}[key[0]!]??"");
-const caption = (k:Key)=>k==="c"?"เขตปลอดภัย":(k==="ne"?"มอนสเตอร์":"แนะนำ")+" Lv. "+range(k)?.join("–");
+const caption = (k:Key)=>k==="c"?"เขตปลอดภัย":(hunts.has(ids[k])?"มอนสเตอร์":"แนะนำ")+" Lv. "+range(k)?.join("–");
 const sides = ["เหนือ","ตะวันออก","ใต้","ตะวันตก"];
 function exits(k:Key){
   const links=layoutForMap(ids[k])?.links;
@@ -88,6 +87,10 @@ export class Atlas {
       </header>
       <div class="ua-body"><div class="ua-left">
         <div class="ua-window"><svg class="ua-land far" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="เลือกเขตบนแผนที่"></svg></div>
+        <nav class="ua-hunts" aria-label="พื้นที่ล่า" ${hunting.length?"":"hidden"}>
+          <div class="ua-tally"><b>พื้นที่ล่า · ${hunting.length} แมพ</b><span>มอนสเตอร์ ${hunting.reduce((n,k)=>n+hunts.get(ids[k])!.species.length,0)} ชนิด</span></div>
+          <div class="ua-picks">${hunting.map(k=>`<button type="button" data-key="${k}" style="--scene:url('${mapPicture(ids[k])}')"><b>${name(k)}</b><span>Lv. ${range(k)!.join("–")}</span></button>`).join("")}</div>
+        </nav>
         <footer><button class="ua-home">◎ <span></span></button><span class="ua-key">คลิกขวาที่เขตเพื่อเดินไป　<img src="${MAP_UI_ART}lock.png" alt=""> ยังไม่เปิด</span></footer>
       </div><aside aria-live="polite"></aside></div><div class="ua-tip" hidden></div>`;
     host.append(el);
@@ -129,7 +132,7 @@ export class Atlas {
         e.preventDefault();this.pick(key);
       }
       if(e.key==="Tab"){
-        const all=[...el.querySelectorAll<HTMLElement>('button,[tabindex="0"]')].filter(n=>n.getClientRects().length);
+        const all=[...el.querySelectorAll<HTMLElement>('button,summary,input,[tabindex="0"]')].filter(n=>n.getClientRects().length);
         if(document.activeElement===(e.shiftKey?all[0]:all.at(-1))){
           e.preventDefault();(e.shiftKey?all.at(-1):all[0])?.focus();
         }
@@ -191,6 +194,8 @@ export class Atlas {
     this.get(".ua-hero").textContent=this.level>0?"ตัวละคร Lv. "+this.level:"";
     const k=this.selected,box=this.get("aside");
     box.scrollTop=0;
+    for(const b of this.panel.querySelectorAll<HTMLButtonElement>(".ua-picks button"))b.setAttribute("aria-pressed",String(b.dataset.key===k));
+    this.get(".ua-picks [aria-pressed=true]")?.scrollIntoView({inline:"nearest",block:"nearest"});
     if(!inside(k)||!live(k)){
       const o=outer(k);
       const [x,y]=o?.anchor??anchors[k as Key];
@@ -206,8 +211,8 @@ export class Atlas {
     const row=routes.map(({next,label,side})=>`<button class="ua-row" data-key="${next}"><i>${["↑","→","↓","←"][side]}</i><span>${name(next)}<small>${sides[side]} · ${label}</small></span><b>›</b></button>`).join("");
     const spots=layout.landmarks?.filter(l=>!layout.links?.some(gate=>!gate.to&&gate.label===l.name)).slice(0,3).map(l=>l.name).join(" · ");
     const route=path.length>1?`<h4>เส้นทางจากจุดที่อยู่ · ${path.length-1} ประตู</h4><p>${path.map(p=>p==="c"?"หมู่บ้าน":name(p)).join("  →  ")}</p>`:"";
-    if(k==="ne" || k==="n" || k==="nw" || k==="w" || k==="sw"){
-      meadowCard(box,this.current===k,risk,route,spots??"",row,routes.length,k==="n"||k==="nw"||k==="w"||k==="sw",k==="nw",k==="w",k==="sw");
+    if(hunts.has(ids[k])){
+      meadowCard(box,this.current===k,risk,route,spots??"",row,routes.length,ids[k]);
       return;
     }
     const picture=mapPicture(ids[k]);
@@ -215,7 +220,7 @@ export class Atlas {
         <strong class="ua-tag">${this.current===k?"◎ คุณอยู่ที่นี่":"✓ เปิดแล้ว"}</strong></div>
       <div class="ua-info"><h3>${name(k)}</h3><div class="ua-lv"><b>${caption(k)}</b>${risk}</div>
       ${route}<h4>จุดสำคัญ</h4><p>${spots??"กำลังสำรวจ"}</p>
-      ${k==="c"?"":k===wind?"<p class='ua-note'>ธาตุเด่น · ลม</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===pollen?"<p class='ua-note'>ธาตุเด่น · แฟรี่</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":"<p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>"}
+      ${k==="c"?"":k===wind?"<p class='ua-note'>ธาตุเด่น · ลม</p><p class='ua-note'>ยังไม่มีมอนสเตอร์และของดรอปประจำพื้นที่</p>":k===pollen?"<p class='ua-note'>ธาตุเด่น · แฟรี่</p><p class='ua-note'>ยังไม่มีมอนสเตอร์และของดรอปประจำพื้นที่</p>":"<p class='ua-note'>ยังไม่มีมอนสเตอร์และของดรอปประจำพื้นที่</p>"}
       <h4>ทางเชื่อม · ${routes.length} ประตู</h4>${row}</div>`;
   }
 }
