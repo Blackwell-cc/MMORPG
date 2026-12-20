@@ -26,6 +26,8 @@ test("(G16.48) หน้าต่างที่ไม่มีเสียง�
   assert.equal(quietDialog("tboard-frame v71-skin"), true);
   assert.equal(quietDialog("tboard-frame hwin-frame v71-skin"), false);
   assert.equal(quietDialog("v88-pop"), true);
+  assert.equal(quietDialog("nm-root"), true, "หน้าตั้งชื่อ");
+  assert.equal(quietDialog("bg-root"), true, "หน้ารหัสเชิญ");
   assert.equal(quietDialog("d2-panel v88-bag"), false);
   assert.equal(quietDialog("wmap", true), true);
 });
