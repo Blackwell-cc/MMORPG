@@ -536,6 +536,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const o = old.state;
     st.id = o.id;
     st.name = o.name;
+    st.appearance = o.appearance;
     st.x = o.x;
     st.y = o.y;
     st.mageTrial = o.mageTrial;
