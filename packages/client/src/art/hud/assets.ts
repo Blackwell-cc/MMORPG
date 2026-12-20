@@ -129,7 +129,7 @@ function hudCss(): string {
 .ahud-card small span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ahud-card small b{font-weight:600;color:#21614c}
 .ahud-tracker{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-around;gap:2px;min-height:75px;width:100%;padding:7px 15px 8px;margin:0;border:0;background:none;text-align:left;font:500 14px/1.35 Prompt,Tahoma,sans-serif;color:#39291f;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 4px 5px #11282266)}
-.ahud-tracker::before{content:"";position:absolute;inset:0;z-index:-1;border:1px solid transparent;border-image:${borderImage(questArt(QUEST_UI.tracker), QUEST_UI.tracker.nineSlice)}}
+.ahud-tracker::before{content:"";position:absolute;inset:0;z-index:-1;border:1px solid transparent;background:url("${questArt(QUEST_UI.tracker)}") 0 0/100% 100% no-repeat;border-image:${borderImage(questArt(QUEST_UI.tracker), QUEST_UI.tracker.nineSlice)}}
 .ahud-tracker:hover{filter:drop-shadow(0 4px 5px #11282266) brightness(1.05)}
 .ahud-tracker:focus-visible{outline:3px solid #fff2ad;outline-offset:2px;border-radius:10px}
 .ahud-tracker-title{display:flex;align-items:center;gap:7px;font-weight:600;font-size:16px;color:#164239;white-space:nowrap;min-width:0}
