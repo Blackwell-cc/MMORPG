@@ -206,8 +206,8 @@ export class Atlas {
     const row=routes.map(({next,label,side})=>`<button class="ua-row" data-key="${next}"><i>${["↑","→","↓","←"][side]}</i><span>${name(next)}<small>${sides[side]} · ${label}</small></span><b>›</b></button>`).join("");
     const spots=layout.landmarks?.filter(l=>!layout.links?.some(gate=>!gate.to&&gate.label===l.name)).slice(0,3).map(l=>l.name).join(" · ");
     const route=path.length>1?`<h4>เส้นทางจากจุดที่อยู่ · ${path.length-1} ประตู</h4><p>${path.map(p=>p==="c"?"หมู่บ้าน":name(p)).join("  →  ")}</p>`:"";
-    if(k==="ne" || k==="n" || k==="nw" || k==="w" || k==="sw" || k==="s"){
-      meadowCard(box,this.current===k,risk,route,spots??"",row,routes.length,k==="n"||k==="nw"||k==="w"||k==="sw"||k==="s",k==="nw",k==="w",k==="sw",k==="s");
+    if(k==="ne" || k==="n" || k==="nw" || k==="w" || k==="sw" || k==="s" || k==="se"){
+      meadowCard(box,this.current===k,risk,route,spots??"",row,routes.length,k==="n"||k==="nw"||k==="w"||k==="sw"||k==="s"||k==="se",k==="nw",k==="w",k==="sw",k==="s",k==="se");
       return;
     }
     const picture=mapPicture(ids[k]);

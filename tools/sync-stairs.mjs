@@ -20,7 +20,7 @@ for(const i of Object.values(c.items)){
  if(i.slot){
    const stats={str:0,agi:0,vit:0,int:0,dex:0,luk:0},bonus={};
    for(const [k,n] of Object.entries(i.stats))(Object.hasOwn(stats,k)?stats:bonus)[k]=n;
-   gear.push({id,slot:i.slot,kind:i.role==='armor'?null:i.kind,level:i.minLevel,stats,bonus});
+   gear.push({id,slot:i.kind==='bow'?'right-hand':i.slot,kind:i.role==='armor'?null:i.kind,level:i.minLevel,stats,bonus});
  }
  const j=icon??(specs.findIndex(s=>id.startsWith('fs-'+s.key+'-'))+6*['material','trade','collectible','treasure'].indexOf(pool));
  const src=icon==null?mats:atlas,cols=icon==null?6:5;

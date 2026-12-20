@@ -13,9 +13,9 @@ import { createDurableServices } from "../../src/persistence/index.ts";
 import { GearFractions, meadowAttackFactor, setGearEffects } from "../../src/growth/combat-stats.ts";
 import { GrowthSeat } from "../../src/growth/room-growth.ts";
 
-test("G7.83 nine items, exact conditional grade bands, distinct options and equal weapon budget", () => {
+test("G7.83 thirteen items, exact conditional grade bands, distinct options and equal weapon budget", () => {
   const items = Object.keys(MEADOW_GEAR_STATS);
-  assert.equal(items.length, 9);
+  assert.equal(items.length, 13);
   assert.equal(rollMeadowQuality(ITEM.coin,"coin",()=>0), undefined);
   for (const id of items) {
     const counts = { common:0, uncommon:0, rare:0 };
@@ -30,7 +30,7 @@ test("G7.83 nine items, exact conditional grade bands, distinct options and equa
   const damage = (factor:number) => rollPlayerDamage({level:10, rng:()=>0.9, baseDamage:50,
     criticalChance:0.1, criticalMultiplier:1.5, attackFactor:factor}).damage;
   const base = damage(meadowAttackFactor(10,false));
-  for (const [role,slot,itemTypeId] of [["mage","right-hand",ITEM.leafStaff],["warrior","right-hand",ITEM.trackerSword],["archer","left-hand",ITEM.acornBow]] as const) {
+  for (const [role,slot,itemTypeId] of [["mage","right-hand",ITEM.leafStaff],["warrior","right-hand",ITEM.trackerSword],["archer","right-hand",ITEM.acornBow]] as const) {
     const q = rollMeadowQuality(itemTypeId,role,()=>.99)!;
     assert.deepEqual(q.options.map(o=>o.id),["mp","break"]);
     const gear = activeGearTotals([{slot,itemTypeId,quality:q}],role);

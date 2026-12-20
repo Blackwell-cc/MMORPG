@@ -114,5 +114,5 @@ test("G6.55 all nine equipment types use 60/25/15 grades, distinct affixes and l
  const piece=(slot:string,itemTypeId:string)=>({slot,itemTypeId,quality:rollForestQuality(itemTypeId,itemTypeId,()=>0)!});
  const mage=activeGearTotals([piece("right-hand","wt-staff"),piece("left-hand","wt-book")],"mage");
  assert.equal(mage.matk,25);assert.equal(mage.mp,30);assert.equal(mage.stats.int,7);
- assert.equal(activeGearTotals([{slot:"left-hand",itemTypeId:"wt-bow"}],"archer").atk,20);
+ assert.equal(activeGearTotals([{slot:"right-hand",itemTypeId:"wt-bow"}],"archer").atk,20);
 });

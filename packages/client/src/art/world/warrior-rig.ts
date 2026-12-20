@@ -9,6 +9,7 @@
 // ?warrior=old = ภาพ Warrior เดิม (warrior-v8 + wide-sweep) ไว้เทียบ
 import type { LifePose } from "../../view/renderer.ts";
 import { evaluate } from "./codex/warrior-v99g/warrior-rig-v99b/motion.mjs";
+import { fittedHead } from "./character-look.ts";
 import { outfitLayers, type OutfitImages } from "./outfit-layers.ts";
 import { noviceLayers } from "./novice-outfit.mjs";
 import { draw as drawLayers } from "./codex/mage/mage.mjs";
@@ -174,9 +175,8 @@ export class RigState {
     this.drawnFace = face;
     this.drawnBits = bits;
 
-    const parts: WardrobeImages = { customHead: v.look?.head, face: art.idle, parts: art.rig, shield: art.wolfShield };
     const layers = noviceLayers(outfitLayers(art, bits), bits, v.starterOutfit);
-
+    const parts = { customHead: fittedHead(v.look?.head, layers), face: art.idle, parts: art.rig, shield: art.wolfShield };
     // The shared wardrobe delegates armor, linen and both hands to the V99g painters.
     const paintBody = () => {
       if (!layers) return dress(ctx, parts, pose, bits);

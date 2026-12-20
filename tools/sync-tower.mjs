@@ -20,7 +20,7 @@ for(const i of Object.values(c.items)){
  if(i.slot){
    const stats={str:0,agi:0,vit:0,int:0,dex:0,luk:0},bonus={};
    for(const [k,n] of Object.entries(i.stats))(Object.hasOwn(stats,k)?stats:bonus)[k]=n;
-   gear.push({id,slot:i.slot,kind:i.role==='armor'?null:i.kind,level:i.minLevel,stats,bonus});
+   gear.push({id,slot:i.kind==='bow'?'right-hand':i.slot,kind:i.role==='armor'?null:i.kind,level:i.minLevel,stats,bonus});
  }
  icons.push('  "' + id + '": new URL("../../../../../'+art+id+'.png",import.meta.url).href,');
 }

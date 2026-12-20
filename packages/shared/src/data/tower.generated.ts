@@ -41,7 +41,7 @@ export const TOWER_GEAR = [
   {"id":"wt-legs","slot":"legs","kind":null,"level":25,"stats":{"str":0,"agi":3,"vit":2,"int":0,"dex":1,"luk":0},"bonus":{"def":4}},
   {"id":"wt-saber","slot":"right-hand","kind":"sword","level":25,"stats":{"str":6,"agi":0,"vit":1,"int":0,"dex":2,"luk":0},"bonus":{"atk":20}},
   {"id":"wt-staff","slot":"right-hand","kind":"staff","level":25,"stats":{"str":0,"agi":0,"vit":0,"int":7,"dex":2,"luk":0},"bonus":{"matk":21}},
-  {"id":"wt-bow","slot":"left-hand","kind":"bow","level":25,"stats":{"str":0,"agi":4,"vit":3,"int":0,"dex":8,"luk":0},"bonus":{"atk":20}},
+  {"id":"wt-bow","slot":"right-hand","kind":"bow","level":25,"stats":{"str":0,"agi":4,"vit":3,"int":0,"dex":8,"luk":0},"bonus":{"atk":20}},
   {"id":"wt-wall","slot":"left-hand","kind":"shield","level":25,"stats":{"str":1,"agi":0,"vit":4,"int":0,"dex":1,"luk":0},"bonus":{"def":15}},
   {"id":"wt-book","slot":"left-hand","kind":"spellbook","level":25,"stats":{"str":0,"agi":0,"vit":3,"int":0,"dex":2,"luk":1},"bonus":{"mp":30,"def":3,"matk":4}},
   {"id":"wt-diadem","slot":"head","kind":null,"level":25,"stats":{"str":0,"agi":1,"vit":2,"int":0,"dex":0,"luk":2},"bonus":{"hp":16,"mp":12}},
