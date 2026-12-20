@@ -287,4 +287,4 @@ Claude ไม่แก้ไฟล์นี้เองเพราะเป็�
 - ต้นเหตุ: บทสอน (`tutorial-control.ts`) ไม่มีเสียงเลย · เควสหลักมีเสียงแค่ตอนรับ · `world.ts` เส้นวาดนักธนู/นักเวท `return` ก่อนโค้ดเสียงเท้า (เสียงเท้ามีแค่นักรบ)
 - แก้ที่ 6197fb2e บน `claude/beta-sfx-round9` (ต่อจาก `codex/camp-live` 930108e1): ไฟล์เควสสองตัวยังไม่อยู่ใน main **ถึง Codex/คนรวม:** รวม `claude/beta-sfx-round9` ตาม `codex/camp-live` เข้า main
 - ตรวจ: typecheck ผ่าน · เทสต์ client 658 ผ่าน 0 ไม่ผ่าน · เบราว์เซอร์ (บทสอน นักธนู โหมดทดลอง) รับเควสเล่น questAccept · ฝีเท้า 6 ก้าวต่อ 360 px · ยังไม่ได้ลองส่งเควสบทสอนจริงในเบราว์เซอร์
-- เตรียมขึ้นเบต้าที่ `D:/upclass-wt/beta-sfx9b` (build check rehearse ผ่าน) ยังไม่สลับ รอแชมป์สั่ง · ตอนสลับใช้ `go --new D:/upclass-wt/beta-sfx9b --old D:/upclass-wt/beta-sfx9`
+- **ขึ้นออนไลน์แล้ว** (แชมป์สั่ง): เบต้ารุ่น 6197fb2e เปิดจาก `D:/upclass-wt/beta-sfx9b` · สำรอง `beta-20261220-103713.sqlite` · เซฟผู้เล่น 7 ครบ · smoke 8/8 · ลิงก์เดิม · **ถึง Codex:** รอบหน้าใช้ `--old D:/upclass-wt/beta-sfx9b` อย่าลบโฟลเดอร์นี้
