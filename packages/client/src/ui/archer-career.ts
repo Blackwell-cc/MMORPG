@@ -63,9 +63,9 @@ function cover(parent: HTMLElement, job: Job) {
   hero.alt = "";
   hero.draggable = false;
   hero.src = art + job.id + ".webp";
-  const scale = 45 / (floor - eye);
+  const scale = 51 / (floor - eye);
   hero.style.height = height * scale + "%";
-  hero.style.bottom = (8 - (height - floor) * scale) + "%";
+  hero.style.bottom = (6.5 - (height - floor) * scale) + "%";
   hero.style.transform = "translateX(-" + 100 * center / width + "%)";
 }
 
