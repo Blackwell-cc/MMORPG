@@ -40,7 +40,59 @@ function fill(c:Ctx, shape:string, color:string, outline=true) {
     c.stroke(p);
   }
 }
+// Build one transparent wearable per source image, not four clips per actor and frame.
+const crestCache = new WeakMap<HTMLImageElement, HTMLCanvasElement>();
+function crimsonCrest(img: HTMLImageElement) {
+  const cached = crestCache.get(img);
+  if (cached) return cached;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 480;
+  const c = canvas.getContext("2d")!;
+  c.scale(2, 2);
+  c.translate(120, 220);
+  // Share the steel helm's brow line. Mirror the item art to face the rig.
+  // Each section overlaps under the metal trim, never across the open face.
+  c.save();
+  c.scale(-1,1);
+  c.save();
+  c.translate(-107,-217);
+  c.scale(.52,.37);
+  c.clip(new Path2D("M0 0H420V183L228 154H174L0 183Z"));
+  c.drawImage(img,0,0);
+  c.restore();
+  // The cheek plates taper towards the jaw, leaving the collar free.
+  c.save();
+  c.translate(-158,-214);
+  c.scale(.78,.55);
+  c.clip(new Path2D("M34 244H99Q97 285 111 308L113 410H30Z"));
+  c.drawImage(img,0,0);
+  c.restore();
+  c.save();
+  c.translate(-89,-216);
+  c.scale(.57,.56);
+  c.clip(new Path2D("M232 237L276 253L300 291L328 362V410H173L198 308Q230 288 232 258Z"));
+  c.drawImage(img,0,0);
+  c.restore();
+  // Follow the underside of the gold band and the outline of its mount.
+  c.translate(-158,-285);
+  c.scale(.78,.82);
+  c.clip(new Path2D("M55 236Q92 172 174 152L183 133L223 134L232 151Q312 179 331 260L342 318L266 290L258 264Q224 246 180 237L147 250L124 237Q88 247 84 279H48Z"));
+  c.drawImage(img,0,0);
+  c.restore();
+  crestCache.set(img, canvas);
+  return canvas;
+}
+
 export function forestCrown(c:Ctx, crown:Sprite) {
+  if(crown.id==="ag-crest"){
+    // The painted inner lining is removed so each player's own face and fringe show.
+    c.save();c.translate(146,-215);c.scale(-.82,.725);
+    c.clip(new Path2D("M0 0H400V400H0Z M45 275 Q46 256 68 249 Q99 236 101 190 Q102 164 110 158 Q138 119 157 132 Q210 164 232 191 Q273 251 239 271 L183 311 L142 313 Q60 303 45 275Z"),"evenodd");
+    c.drawImage(crown.image,0,0);c.restore();return;
+  }
+  if(crown.id==="ag-diadem"){
+    c.drawImage(crown.image,-73,-205,201,227);return;
+  }
   if(crown.id==="wb-crest"){
     c.drawImage(crown.image,18,60,388,303,-147,-218,284,173);return;
   }
@@ -55,11 +107,8 @@ export function forestCrown(c:Ctx, crown:Sprite) {
     c.drawImage(crown.image,12,69,356,239,-117,-154,234,110);return;
   }
   if(crown.id==="wt-crest"){
-    c.save();
-    // Mirror the open face to the same direction as the base rig.
-    c.scale(-.88,.87); c.translate(-198,-332);
-    c.clip(new Path2D("M0 0 H420 V420 H250 L247 321 L265 266 Q193 219 127 244 L108 259 L119 310 L105 420 H0 Z"));
-    c.drawImage(crown.image,0,0);c.restore();return;
+    c.drawImage(crimsonCrest(crown.image),-120,-220,240,240);
+    return;
   }
   if(crown.id==="wt-diadem"){
     c.drawImage(crown.image,0,68,crown.image.width,166,-117,-156,234,105);return;
@@ -68,15 +117,21 @@ export function forestCrown(c:Ctx, crown:Sprite) {
     c.drawImage(crown.image,-111,-179,222,143);
     return;
   }
-  if(crown.id==="fs-maple-band" || crown.id==="fs-slate-helm"){
-    const helm=crown.id==="fs-slate-helm";
+  if(crown.id==="fs-slate-helm"){
+    // This sprite includes a painted face. Use only the horns, metal and visor.
     c.save();
-    c.translate(-259,helm?-675:-172);
-    const mask=new Path2D(helm
-      ?"M145 571 Q142 528 191 525 Q224 525 235 547 Q260 531 297 548 C311 514 366 519 364 587 L375 587 Q371 623 341 622 L331 646 L319 608 Q309 590 293 610 L269 603 L254 609 Q226 650 192 639 L202 671 L180 684 L155 670 L163 607 Q144 599 145 571Z"
-      :"M139 106 L157 100 L148 88 L187 91 L175 71 L199 79 L201 53 L217 78 L235 67 L235 84 Q300 66 354 116 L359 138 Q327 100 233 118 L214 142 L199 119 L169 131 L177 114Z");
+    c.translate(-125,-165);
+    c.clip(new Path2D("M31 100 C11 96 4 55 27 31 C46 10 77 8 102 36 Q132 21 158 38 C188 -2 231 28 229 77 L237 77 Q235 96 215 99 Q204 84 183 83 L166 100 L142 87 Q112 91 94 111 Q84 123 73 124 L66 152 L56 174 L38 160 L31 163 L38 111Z"));
+    c.drawImage(crown.image,0,0);
+    c.restore();
+    return;
+  }
+  if(crown.id==="fs-maple-band"){
+    c.save();
+    c.translate(-259,-172);
+    const mask=new Path2D("M139 106 L157 100 L148 88 L187 91 L175 71 L199 79 L201 53 L217 78 L235 67 L235 84 Q300 66 354 116 L359 138 Q327 100 233 118 L214 142 L199 119 L169 131 L177 114Z");
     c.clip(mask);
-    c.drawImage(crown.image,134,helm?510:45);
+    c.drawImage(crown.image,134,45);
     c.restore();
     return;
   }
@@ -84,6 +139,7 @@ export function forestCrown(c:Ctx, crown:Sprite) {
 }
 
 export function forestJacket(top:Sprite, base:Base) {
+  if(top.id==="ag-coat")return rootwatchCoat(top.image,base);
   if(top.id==="wb-coat")return wardenCoat(top.image,base);
   if(top.id==="cc-coat")return caravanCoat(top.image,base);
   if(top.id==="wt-coat")return towerCoat(top.image,base);
@@ -129,7 +185,7 @@ export function forestJacket(top:Sprite, base:Base) {
 }
 
 export function forestTrousers(legs:Sprite,base:Base,top:boolean) {
-  if(legs.id==="wb-legs"||legs.id==="cc-legs"||legs.id.startsWith("fs-")||legs.id==="wt-legs")return stairsLegs(legs,base,top);
+  if(legs.id==="ag-legs"||legs.id==="wb-legs"||legs.id==="cc-legs"||legs.id.startsWith("fs-")||legs.id==="wt-legs")return stairsLegs(legs,base,top);
   const fit=pants[legs.id as keyof typeof pants];
   return (c:Ctx,r:Rig) => {
     for (const j of [1,0] as const) {
@@ -184,17 +240,19 @@ function slateTorso(image:HTMLImageElement,base:Base){
   };
 }
 function stairsLegs(piece:Sprite,base:Base,top:boolean){
+  const amber=piece.id==="ag-legs";
   const mill=piece.id==="wb-legs";
   const camp=piece.id==="cc-legs";
   const tower=piece.id==="wt-legs";
-  const slate=mill||camp||tower||piece.id==="fs-slate-legs";
+  const slate=amber||mill||camp||tower||piece.id==="fs-slate-legs";
   return (c:Ctx,r:Rig)=>{
     for(const j of [1,0] as const){
       const leg=j?r.far:r.near;
       base.lower(c,leg,j,false);
       pivot(c,leg.hip,90);
       fill(c,"M-21 2 Q-9 -15 21 3 L25 54 Q20 70 0 71 Q-22 70 -25 54Z",slate?"#51362d":"#702a23");
-      if(mill)c.drawImage(piece.image,j?214:73,56,140,344,-34,-7,68,90);
+      if(amber)c.drawImage(piece.image,j?204:59,70,143,310,-33,-6,66,94);
+      else if(mill)c.drawImage(piece.image,j?214:73,56,140,344,-34,-7,68,90);
       else if(camp)c.drawImage(piece.image,j?186:43,80,j?135:143,259,-34,-7,68,93);
       else if(tower)c.drawImage(piece.image,j?199:41,80,157,290,-34,-7,68,93);
       else c.drawImage(piece.image,j*162,54,162,slate?244:257,-38,-6,78,91);
@@ -202,7 +260,8 @@ function stairsLegs(piece:Sprite,base:Base,top:boolean){
     }
     pivot(c,r.root);
     fill(c,"M-44 0 Q0 -24 44 0 L44 15 H-44Z",slate?"#51362d":"#702a23",false);
-    if(!top&&mill)c.drawImage(piece.image,114,16,196,67,-46,-12,92,30);
+    if(!top&&amber)c.drawImage(piece.image,125,19,153,56,-46,-12,92,28);
+    else if(!top&&mill)c.drawImage(piece.image,114,16,196,67,-46,-12,92,30);
     else if(!top&&camp)c.drawImage(piece.image,92,16,196,65,-46,-12,92,30);
     else if(!top&&tower)c.drawImage(piece.image,108,18,180,61,-46,-12,92,30);
     else if(!top)c.drawImage(piece.image,65,10,195,66,-49,-15,98,34);
@@ -282,6 +341,32 @@ function wardenCoat(image:HTMLImageElement,base:Base){
       base.arm(c,r[side],side==="left"?1:0,false);
       pivot(c,r[side].shoulder);
       fill(c,"M-6 -16 L33 -16 L32 17 H-6Z","#f3d6a5");c.restore();
+      if(side==="right")pad(c,r,false);
+    }
+  };
+}
+
+// G6.74. Separate the birch pauldrons from the belted torso and leave the hands on the class rig.
+function rootwatchCoat(image:HTMLImageElement,base:Base){
+  const padClip=new Path2D("M22 34H138L180 91L114 149L103 209L23 188Z");
+  const front=new Path2D("M150 10H254V52L286 116L263 153L272 248L326 347L238 393L201 316L159 393L79 350L128 240L134 151L113 127L149 66Z");
+  function pad(c:Ctx,r:Rig,far:boolean){
+    const joint=far?r.left.shoulder:r.right.shoulder;
+    c.save();c.translate(joint.x,joint.y);c.rotate(r.chest.a*deg);
+    c.scale(far?-.47:.52,.42);c.translate(-111,-112);
+    c.clip(padClip);c.drawImage(image,0,0);c.restore();
+  }
+  return {
+    chest(c:Ctx,r:Rig){
+      pad(c,r,true);pivot(c,r.chest);
+      fill(c,"M-41 -64 L-30 -98 H31 L41 -64 L36 12 H-38Z","#10483e");
+      c.scale(.49,.412);c.translate(-201,-286);
+      c.clip(front);c.drawImage(image,0,0);c.restore();
+    },
+    arm(c:Ctx,r:Rig,side:"left"|"right"){
+      base.arm(c,r[side],side==="left"?1:0,false);
+      pivot(c,r[side].shoulder);
+      fill(c,"M-6 -16 L33 -16 L32 17 H-6Z","#17453d");c.restore();
       if(side==="right")pad(c,r,false);
     }
   };

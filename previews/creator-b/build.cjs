@@ -28,7 +28,7 @@ esbuild
         },
       },
     ],
-    loader: { ".png": "dataurl" },
+    loader: { ".png": "dataurl", ".webp": "dataurl" },
   })
   .then((out) => {
     fs.writeFileSync(

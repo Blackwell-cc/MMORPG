@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join as path } from "node:path";
 import {ROOM_MILL} from "@upclass/shared/data/world.ts";
 import { C2S } from "@upclass/shared";
-import { MILL_OPEN } from "@upclass/shared/data/west-access.ts";
+import { AMBER_OPEN,MILL_OPEN } from "@upclass/shared/data/west-access.ts";
 import { WINDMILL_BLUFF } from "@upclass/shared/data/maps.ts";
 import { MILL_GEAR, MILL_ITEMS } from "@upclass/shared/data/windmill.generated.ts";
 
@@ -64,7 +64,7 @@ test("G6.68 sites, drops, prices and level cap",()=>{
  if(MILL_OPEN){
    assert.equal(applyExpGain(32,0,32349).level,36);
    assert.equal(applyExpGain(32,0,32350).level,37);
-   assert.equal(applyExpGain(32,0,50000).level,37);
+   if(!AMBER_OPEN)assert.equal(applyExpGain(32,0,50000).level,37);
  }
 });
 test("real room: kill, break, collect, equip and respawn at windmill",{skip:!MILL_OPEN},async()=>{
