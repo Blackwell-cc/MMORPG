@@ -258,7 +258,7 @@ export class ColyseusLink implements GameLink {
   private readonly client: JoinClient;
   private readonly emitter = new LinkEmitter();
   private readonly tokens: TokenStore;
-  private readonly joinOptions: BetaJoinOptions;
+  private readonly joinOptions: BetaJoinOptions & {accountTicket?:string;accountSlot?:string};
   private rtt: number = TUNING.rttFallbackMs;
   private pingTimer: ReturnType<typeof setInterval> | undefined;
   private everJoined = false;
@@ -611,6 +611,16 @@ export class ColyseusLink implements GameLink {
   }
 
   private async open(tryToken: boolean): Promise<Room> {
+    if (typeof location !== "undefined") {
+      const {accountStatus,accountPost,accountHref} = await import("../logic/account.ts");
+      const status=await accountStatus();
+      if(status?.enabled) {
+        if(!status.authenticated){this.moved=true;location.assign(accountHref());throw new Error("กรุณาเข้าสู่ระบบ")}
+        const response=await accountPost("ticket");
+        this.joinOptions.accountTicket=response.ticket;
+        this.joinOptions.accountSlot=new URLSearchParams(location.search).get("slot")==="picker-extra"?"extra":"main";
+      }
+    }
     const token = tryToken ? this.tokens.load() : undefined;
     if (token) {
       try {

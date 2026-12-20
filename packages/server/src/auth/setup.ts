@@ -1,0 +1,78 @@
+import type {IncomingMessage,ServerResponse} from "node:http";
+import {Room,ServerError} from "colyseus";
+import type {CreateServerOptions} from "../app.ts";
+import {Accounts,AccountError} from "./accounts.ts";
+type Middleware=(req:IncomingMessage,res:ServerResponse,next:()=>void)=>void;
+const cookieName="upclass_account";
+function cookie(req:IncomingMessage){const m=(req.headers.cookie??"").match(/(?:^|;\s*)upclass_account=([A-Za-z0-9_-]{43})(?:;|$)/);return m?.[1]}
+async function body(req:IncomingMessage){
+ let text="",large=false;
+ for await(const chunk of req){if(!large){text+=String(chunk);if(Buffer.byteLength(text)>4096){large=true;text=""}}}
+ if(large)throw new AccountError(413,"คำขอยาวเกินไป");
+ try{return JSON.parse(text||"{}")}catch{throw new AccountError(400,"คำขอไม่ถูกต้อง")}
+}
+export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:string,secure:boolean):CreateServerOptions{
+ const allowed=new URL(origin).origin;
+ if(secure&&!allowed.startsWith("https://"))throw new Error("Account origin must use HTTPS in production");
+ const rates=new Map<string,{count:number;until:number}>();
+ const send=(res:ServerResponse,status:number,data:unknown)=>{res.writeHead(status,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","Referrer-Policy":"no-referrer"});res.end(JSON.stringify(data))};
+ const middleware:Middleware=(req,res,next)=>{
+  const path=(req.url??"").split("?")[0]!;
+  if(!path.startsWith("/account-api/"))return next();
+  const incoming=req.headers.origin;
+  if(incoming&&incoming!==allowed){send(res,403,{message:"ไม่อนุญาตคำขอจากเว็บไซต์นี้"});return}
+  res.setHeader("Access-Control-Allow-Origin",allowed);res.setHeader("Access-Control-Allow-Credentials","true");res.setHeader("Vary","Origin");
+  if(req.method==="OPTIONS"){res.setHeader("Access-Control-Allow-Headers","Content-Type");res.setHeader("Access-Control-Allow-Methods","GET,POST,OPTIONS");res.statusCode=204;res.end();return}
+  void (async()=>{
+   try{
+    if(req.method==="GET"&&path==="/account-api/status"){
+     const session=accounts.session(cookie(req));return send(res,200,{enabled:true,authenticated:!!session,username:session?.username});
+    }
+    if(req.method!=="POST"||incoming!==allowed||!req.headers["content-type"]?.startsWith("application/json"))throw new AccountError(403,"คำขอไม่ถูกต้อง");
+    const now=Date.now();for(const [key,v]of rates)if(v.until<=now)rates.delete(key);
+    const remote=req.socket.remoteAddress??"local";
+    const forwarded=req.headers["cf-connecting-ip"];
+    const ip=(remote==="127.0.0.1"||remote==="::1"||remote==="::ffff:127.0.0.1")&&typeof forwarded==="string"?forwarded:remote;
+    const key=ip+":"+path,rate=rates.get(key)??{count:0,until:now+60000};rates.set(key,rate);
+    if(++rate.count>(path.endsWith("ticket")?120:20)||rates.size>2000)throw new AccountError(429,"คำขอมากเกินไป กรุณารอสักครู่");
+    if(path==="/account-api/login"||path==="/account-api/register"){
+     const input=await body(req);
+     const result=path.endsWith("register")?await accounts.register(input.username,input.password,input.legacy):await accounts.login(input.username,input.password);
+     res.setHeader("Set-Cookie",cookieName+"="+result.token+"; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800"+(secure?"; Secure":""));
+     return send(res,200,{username:result.username});
+    }
+    const token=cookie(req);if(!token||!accounts.session(token))throw new AccountError(401,"กรุณาเข้าสู่ระบบ");
+    if(path==="/account-api/ticket")return send(res,200,{ticket:accounts.ticket(token)});
+    if(path==="/account-api/logout"){accounts.logout(token);res.setHeader("Set-Cookie",cookieName+"=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"+(secure?"; Secure":""));return send(res,200,{ok:true})}
+    throw new AccountError(404,"ไม่พบคำสั่ง");
+   }catch(e){send(res,e instanceof AccountError?e.status:500,{message:e instanceof AccountError?e.message:"ระบบบัญชีไม่พร้อม กรุณาลองใหม่"})}
+  })();
+ };
+ const previous=base.server?.express;
+ return {...base,server:{...base.server,express:app=>{app.use(middleware);previous?.(app)}},wrapRoom:<T extends new(...a:any[])=>Room>(klass:T,name:string)=>{
+  const Base=base.wrapRoom?.(klass,name)??klass;
+  const Guard=class extends (Base as new(...a:any[])=>Room){
+   private readonly accountSessions=new Map<string,string>();
+   override async onCreate(options:any){
+    await Base.prototype.onCreate?.call(this,options);
+    this.clock.setInterval(()=>{for(const client of this.clients){if(!accounts.activeSessionHash(this.accountSessions.get(client.sessionId)))client.leave(4214,"Session expired")}},30000);
+   }
+   override async onReconnect(client:any){
+    if(!accounts.activeSessionHash(this.accountSessions.get(client.sessionId))){client.leave(4214,"Session expired");return}
+    return Base.prototype.onReconnect?.call(this,client);
+   }
+   override async onLeave(client:any,code?:number){
+    await Base.prototype.onLeave?.call(this,client,code);
+    if(!this.clients.some(c=>c.sessionId===client.sessionId))this.accountSessions.delete(client.sessionId);
+   }
+   override async onAuth(client:any,options:any,context:any){
+    let key:string;try{key=accounts.player(options?.accountTicket,options?.accountSlot,options?.mageTrial===true?"mage":options?.archerTrial===true?"archer":"warrior")}catch{throw new ServerError(4214,"กรุณาเข้าสู่ระบบ")}
+    this.accountSessions.set(client.sessionId,accounts.admission(options.accountTicket)!);
+    const safe={...options,playerKey:key};
+    const parent=Base.prototype.onAuth;
+    return parent?await parent.call(this,client,safe,context):true;
+   }
+  };
+  return Guard as unknown as T;
+ }};
+}

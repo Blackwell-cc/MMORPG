@@ -1,5 +1,7 @@
 // เปิดเซิร์ฟเวอร์ในเครื่อง เจ้าของไฟล์: หัวหน้า
 // ใช้ระบบบันทึกจริงของลูกทีม ข (SQLite ไฟล์ packages/server/data/upclass.sqlite หรือ UPCLASS_SAVE_FILE)
+import { Accounts } from "./auth/accounts.ts";
+import { accountSetup } from "./auth/setup.ts";
 import { GAME_PORT } from "@upclass/shared";
 import { createServer } from "./app.ts";
 import { createDurableServices, resolveSaveFile } from "./persistence/index.ts";
@@ -41,11 +43,17 @@ if (beta.production) guardSaveOrExit(saveFile);
 const noviceStarterKit = process.env.UPCLASS_NOVICE_STARTER_KIT === "1";
 const durable = createDurableServices(saveFile, { sqlite: { noviceStarterKit } });
 const services = tutorialServices(playtest ? withPlaytestStart(durable) : durable, tutorial);
-const server = createServer(services, betaOn ? betaServerSetup(beta) : undefined);
+const authOn = process.env.UPCLASS_ACCOUNTS === "1";
+const accountOrigin = process.env.UPCLASS_ACCOUNT_ORIGIN;
+if (authOn && !accountOrigin) throw new Error("UPCLASS_ACCOUNT_ORIGIN is required with UPCLASS_ACCOUNTS");
+const accounts = authOn ? new Accounts(saveFile) : undefined;
+const baseOptions = betaOn ? betaServerSetup(beta) : {};
+const server = createServer(services, accounts ? accountSetup(baseOptions, accounts, accountOrigin!, beta.production) : baseOptions);
 const stopBeta = beta.production ? startBetaRuntime(beta, saveFile) : async () => {};
 // ปิดเซิร์ฟเวอร์ (Ctrl+C) แล้วปิดไฟล์บันทึกให้เรียบร้อย (โหมดจริงรอไฟล์บันทึกเหตุการณ์นานสุด 2 วินาที)
 server.onShutdown(async () => {
   await stopBeta();
+  accounts?.close();
   await services.save.close();
 });
 const port = beta.production ? beta.port : GAME_PORT;
