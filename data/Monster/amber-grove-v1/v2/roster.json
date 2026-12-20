@@ -2,7 +2,7 @@
   "mapId": "amber-root-01",
   "previousMap": "windmill-bluff-01",
   "source": "b5526d36",
-  "status": "design-and-scale-approved",
+  "status": "design-scale-and-balance-approved",
   "live": false,
   "revision": 2,
   "species": [
@@ -112,8 +112,8 @@
   "approval": {
     "design": "approved",
     "scale": "approved",
-    "balance": "proposed",
-    "loot": "pending",
+    "balance": "approved",
+    "loot": "proposed",
     "live": false
   }
 }
