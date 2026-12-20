@@ -1,4 +1,5 @@
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
+import { forestIcon } from "../art/world/forest-view.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { skillArt } from "../art/ui/v109-art.ts";
@@ -122,7 +123,7 @@ export class AutoWindow {
     if (this.isOpen) return;
     const d = this.dialog;
     const find = <T extends HTMLElement = HTMLElement>(q:string) => d.querySelector<T>(q)!;
-    const draft = autoChoice(ctx.config);
+    const draft = autoChoice(ctx.config, ctx.types);
     if (!ctx.following || !ctx.inParty) draft.follow = false;
     const message = find("footer span");
     const note = (text:string, error = false) => {
@@ -149,7 +150,14 @@ export class AutoWindow {
       const b = el("button", "", targets);
       const def = MONSTER_TYPES[id];
       const name = def?.name ?? id;
-      if (!ctx.isField) b.textContent = def?.level ? `${name} Lv.${def.level}` : name;
+      if (!ctx.isField) {
+        const icon = forestIcon(id, 76);
+        if (icon) {
+          b.classList.add("au-pic");
+          b.append(icon);
+        } else b.textContent = def?.level ? `${name} Lv.${def.level}` : name;
+        if (def?.level) el("small", "", b).textContent = "Lv." + def.level;
+      }
       b.title = name;
       b.setAttribute("aria-label", name);
       b.setAttribute("aria-pressed", String(draft.targets.includes(id)));
