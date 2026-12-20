@@ -4,6 +4,8 @@ import { alignHead, chin, Portrait, sheet, type Slot } from "../../ui/creator-ar
 type Context = CanvasRenderingContext2D;
 export interface CharacterHead {
   key: string;
+  /** A paper-doll head can supply its own hat, including an explicit bare head. */
+  replacesClassHat?: boolean;
   back(c: Context): void;
   front(c: Context): void;
 }

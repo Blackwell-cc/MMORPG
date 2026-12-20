@@ -1,0 +1,269 @@
+{
+  "width": 800,
+  "height": 640,
+  "neck": [
+    400,
+    460
+  ],
+  "pixelsPerUnit": 2,
+  "looks": {
+    "M08:9:0": {
+      "bare": [
+        {
+          "file": "M08-bare-rear-hair.png",
+          "joint": "behind"
+        },
+        {
+          "file": "M08-face.png",
+          "joint": "above"
+        },
+        {
+          "file": "M08-bare-fringe.png",
+          "joint": "above"
+        }
+      ],
+      "wizard": [
+        {
+          "file": "wizard-lining.png",
+          "joint": "behind"
+        },
+        {
+          "file": "M08-wizard-rear-hair.png",
+          "joint": "behind"
+        },
+        {
+          "file": "M08-face.png",
+          "joint": "above"
+        },
+        {
+          "file": "M08-wizard-fringe.png",
+          "joint": "above"
+        },
+        {
+          "file": "wizard-rim.png",
+          "joint": "above"
+        }
+      ],
+      "steel": [
+        {
+          "file": "steel-lining.png",
+          "joint": "behind"
+        },
+        {
+          "file": "M08-steel-rear-hair.png",
+          "joint": "behind"
+        },
+        {
+          "file": "M08-face.png",
+          "joint": "above"
+        },
+        {
+          "file": "M08-steel-fringe.png",
+          "joint": "above"
+        },
+        {
+          "file": "steel-rim.png",
+          "joint": "above"
+        }
+      ],
+      "hood": [
+        {
+          "file": "hood-lining.png",
+          "joint": "behind"
+        },
+        {
+          "file": "M08-hood-tucked.png",
+          "joint": "above"
+        },
+        {
+          "file": "M08-face.png",
+          "joint": "above"
+        },
+        {
+          "file": "M08-hood-fringe.png",
+          "joint": "above"
+        },
+        {
+          "file": "hood-rim.png",
+          "joint": "above"
+        }
+      ]
+    },
+    "M01:3:0": {
+      "bare": [
+        {
+          "file": "M01-bare-rear-hair.png",
+          "joint": "behind"
+        },
+        {
+          "file": "M01-face.png",
+          "joint": "above"
+        },
+        {
+          "file": "M01-bare-fringe.png",
+          "joint": "above"
+        }
+      ],
+      "wizard": [
+        {
+          "file": "wizard-lining.png",
+          "joint": "behind"
+        },
+        {
+          "file": "M01-wizard-rear-hair.png",
+          "joint": "behind"
+        },
+        {
+          "file": "M01-face.png",
+          "joint": "above"
+        },
+        {
+          "file": "M01-wizard-fringe.png",
+          "joint": "above"
+        },
+        {
+          "file": "wizard-rim.png",
+          "joint": "above"
+        }
+      ],
+      "steel": [
+        {
+          "file": "steel-lining.png",
+          "joint": "behind"
+        },
+        {
+          "file": "M01-steel-rear-hair.png",
+          "joint": "behind"
+        },
+        {
+          "file": "M01-face.png",
+          "joint": "above"
+        },
+        {
+          "file": "M01-steel-fringe.png",
+          "joint": "above"
+        },
+        {
+          "file": "steel-rim.png",
+          "joint": "above"
+        }
+      ],
+      "hood": [
+        {
+          "file": "hood-lining.png",
+          "joint": "behind"
+        },
+        {
+          "file": "M01-hood-tucked.png",
+          "joint": "above"
+        },
+        {
+          "file": "M01-face.png",
+          "joint": "above"
+        },
+        {
+          "file": "M01-hood-fringe.png",
+          "joint": "above"
+        },
+        {
+          "file": "hood-rim.png",
+          "joint": "above"
+        }
+      ]
+    },
+    "F05:3:0": {
+      "bare": [
+        {
+          "file": "F05-bare-rear-hair.png",
+          "joint": "behind"
+        },
+        {
+          "file": "F05-face.png",
+          "joint": "above"
+        },
+        {
+          "file": "F05-bare-fringe.png",
+          "joint": "above"
+        },
+        {
+          "file": "F05-bare-curls.png",
+          "joint": "above"
+        }
+      ],
+      "wizard": [
+        {
+          "file": "wizard-lining.png",
+          "joint": "behind"
+        },
+        {
+          "file": "F05-wizard-rear-hair.png",
+          "joint": "behind"
+        },
+        {
+          "file": "F05-face.png",
+          "joint": "above"
+        },
+        {
+          "file": "F05-wizard-fringe.png",
+          "joint": "above"
+        },
+        {
+          "file": "F05-wizard-curls.png",
+          "joint": "above"
+        },
+        {
+          "file": "wizard-rim.png",
+          "joint": "above"
+        }
+      ],
+      "steel": [
+        {
+          "file": "steel-lining.png",
+          "joint": "behind"
+        },
+        {
+          "file": "F05-steel-rear-hair.png",
+          "joint": "behind"
+        },
+        {
+          "file": "F05-face.png",
+          "joint": "above"
+        },
+        {
+          "file": "F05-steel-fringe.png",
+          "joint": "above"
+        },
+        {
+          "file": "F05-steel-curls.png",
+          "joint": "above"
+        },
+        {
+          "file": "steel-rim.png",
+          "joint": "above"
+        }
+      ],
+      "hood": [
+        {
+          "file": "hood-lining.png",
+          "joint": "behind"
+        },
+        {
+          "file": "F05-face.png",
+          "joint": "above"
+        },
+        {
+          "file": "F05-hood-fringe.png",
+          "joint": "above"
+        },
+        {
+          "file": "hood-rim.png",
+          "joint": "above"
+        },
+        {
+          "file": "F05-hood-curls.png",
+          "joint": "above"
+        }
+      ]
+    }
+  }
+}

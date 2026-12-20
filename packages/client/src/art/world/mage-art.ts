@@ -73,6 +73,7 @@ export class MageArt {
     if (!this.art) return false;
     const {studio,layers} = this.art;
     const kit = this.kit(studio,bits);
+    if (customHead?.replacesClassHat) kit.head = "none";
     const pose = studio.rig(kit,{walk:false,ms:0,distance:0});
     if (outfit03?.book) hug(pose);
     studio.actor(c,{...layers,...base},"mage",kit,204,507,1,1,false,{pose});
@@ -166,6 +167,7 @@ export class MageArt {
     }
     const {studio,layers} = this.art;
     const kit = this.kit(studio,p.rigBits);
+    if (p.look.head?.replacesClassHat) kit.head = "none";
     const castPose = (phase: number) => skeleton({kit, moving, time:now*1000, gait:"jog", walked:body.walked, cast:true},phase);
     const r = body.cast ? castPose(ms) : studio.rig(kit,{walk:moving,ms:now*1000,distance:body.walked});
     const outfit03 = outfitLayers(img,p.rigBits);
