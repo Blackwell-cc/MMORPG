@@ -2,6 +2,7 @@
 // ใช้แถบเดียวกับยา (PotionControl.slots ของทีม จ) ไม่ทำระบบที่สอง · ยายังไปทางเดิมของร้านยา (onItemSlotDrop)
 // ที่นี่ทำแค่: รับสกิลที่ลากวาง/ย้าย/ลากออก (onSkillSlotDrop) บอกผู้เล่น และส่งหน้าช่องสกิลให้ HUD ทุกเฟรม
 // การกดปุ่ม 1–8 / Q อยู่ใน FieldScene (สกิลใช้ทางเดียวกับ Q: attack kind "skill" + skillId เซิร์ฟเวอร์ตัดสินแต้ม มานา คูลดาวน์)
+import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import type { CooldownFace } from "../art/hud/hud-math.ts";
 import { isPlaceableSkill, type HotbarItems } from "../logic/hotbar-items.ts";
@@ -42,7 +43,7 @@ export class HotbarControl {
   usableSkill(id: string): string | undefined {
     const ranks = this.host.skillRanks();
     if (ranks !== undefined && (ranks[id] ?? 0) <= 0) {
-      this.host.hud.notice(TH.hotbar.notLearned(SKILL_BY_ID.get(id)?.name ?? id), "warn");
+      this.host.hud.notice(TH.hotbar.notLearned(SKILL_BY_ID.get(id)?.name ?? ARCHER_SKILL_BOOK.get(id)?.name ?? id), "warn");
       return undefined;
     }
     return id;
@@ -52,9 +53,9 @@ export class HotbarControl {
   place(key: string, skillId: string): boolean {
     const { hud, slots } = this.host;
     const ranks = this.host.skillRanks();
-    const name = SKILL_BY_ID.get(skillId)?.name ?? skillId;
-    if (!isPlaceableSkill(skillId, ranks)) {
-      hud.notice(isPlaceableSkill(skillId) ? TH.hotbar.notLearned(name) : TH.hotbar.skillCannot, "warn");
+    const name = SKILL_BY_ID.get(skillId)?.name ?? ARCHER_SKILL_BOOK.get(skillId)?.name ?? skillId;
+    if (!isPlaceableSkill(skillId,ranks,slots.archer)) {
+      hud.notice(isPlaceableSkill(skillId,undefined,slots.archer) ? TH.hotbar.notLearned(name) : TH.hotbar.skillCannot, "warn");
       return false;
     }
     if (!slots.placeSkill(key, skillId, ranks)) {

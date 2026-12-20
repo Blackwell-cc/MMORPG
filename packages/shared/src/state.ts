@@ -43,6 +43,19 @@ export interface PlayerView {
   /** (G5.16 V108) DEF ที่เพิ่มจากบัฟตั้งโล่ (เปอร์เซ็นต์ ตามระดับตอนร่าย) · 0 = ไม่มีบัฟ */
   guardDefPct?: number;
   paceUntil?: number;
+  /** Archer Wing on server time, with its rank locked at activation. */
+  wingUntil?: number;
+  wingReadyAt?: number;
+  wingRank?: number;
+  burstUntil?: number;
+  burstReadyAt?: number;
+  burstRank?: number;
+  rootShield?: number;
+  rootShieldUntil?: number;
+  rootsReadyAt?: number;
+  sightRank?: number;
+  markTargetId?: string;
+  markCount?: number;
   rallyShield?: number;
   /**
    * (ลูกทีม ข เพิ่ม 14 ธ.ค.) เลเวลอาชีพ (Job Lv) ทุกคนเห็น · ค่าอื่นของระบบเติบโต (มานา สเตตัส แต้ม Job EXP)
@@ -85,6 +98,8 @@ export interface MonsterView {
   tauntUntil?: number;
   /** (G5.16) รหัสในห้องของผู้เล่นที่เรียก (เครื่องหมายเหนือมอน) · "" = ไม่มี */
   tauntBy?: string;
+  /** Anchored in place, still able to attack. */
+  rootUntil?: number;
 }
 
 export interface DropView {

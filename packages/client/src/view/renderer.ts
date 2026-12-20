@@ -47,7 +47,8 @@ export type LifePose = { kind: "alive" } | { kind: "down"; elapsedMs: number } |
 
 export interface PlayerSprite {
   setMageTrial?(enabled: boolean): void;
-  setArcherTrial?(enabled: boolean): void;
+  setRootShield?(remainingMs:number, shield:number): void;
+  setArcherTrial?(enabled: boolean, wingMs?: number, burstMs?:number, burstRank?:number): void;
   setPosition(x: number, y: number): void;
   /** ทิศที่หัน เรเดียน */
   setFacing(angle: number): void;
@@ -91,6 +92,7 @@ export interface MonsterSprite {
   /** (G5.19 แชมป์) มอนถูกคำรามเรียก (MonsterView.tauntUntil > เวลาเซิร์ฟเวอร์) ส่งทุกเฟรม · ภาพเครื่องหมายเหนือหัว */
   setTaunted?(taunted: boolean): void;
   /** (G6.10 แชมป์ เพิ่ม) โล่จาก MonsterView.shield/shieldMax · shieldMax 0 = ไม่มีโล่ */
+  setRoot?(remainingMs:number): void;
   setShield?(shield: number, shieldMax: number): void;
   /** (G6.10 แชมป์ เพิ่ม) สตันที่เหลือ (ms) = MonsterView.stunUntil - เวลาเซิร์ฟเวอร์ตอนนี้ · 0 = ไม่สตัน */
   setStun?(leftMs: number): void;
@@ -153,6 +155,8 @@ export interface SwingSpec {
 }
 
 export interface DamageSpec {
+  burstHit?:boolean;
+  ember?: { actionId:string; percent:number };
   at: Vec2;
   amount: number;
   critical: boolean;
@@ -185,7 +189,12 @@ export interface WorldRenderer {
   rangedPortrait?(archer: boolean): PlayerStats["rangedPortrait"];
   rangedCast?(e: import("@upclass/shared").ActionEvent, elapsed: number): void;
   rangedBolt?(e: import("@upclass/shared").MageBoltEvent, elapsed: number): void;
-  rangedImpact?(actionId: string, hitIndex?: number, targetId?: string): void;
+  fireBurst?(origin: {x:number; y:number}):void;
+  hunterPulse?(event:NonNullable<import("@upclass/shared").HitEvent["hunterPulse"]>):void;
+  dewRestore?(event:NonNullable<import("@upclass/shared").HitEvent["dew"]>): void;
+  trackMark?(targetId:string | undefined, count:number):void;
+  confirmMark?(targetId:string, event:NonNullable<import("@upclass/shared").HitEvent["huntMark"]>):void;
+  rangedImpact?(actionId: string, hitIndex?: number, targetId?: string, brand?: {x:number;y:number;remaining:number;casterId:string;finisher?:boolean}, seed?: {x:number;y:number;remaining:number;own:boolean}, thorns?:import("@upclass/shared").HitEvent["thorns"]): void;
   cancelRanged?(id: string): void;
   createGround(width: number, height: number): void;
   /** (G9.25) ให้ป้ายในโลกอ่านกรอบ HUD บนจอเพื่อหลบ */
@@ -488,7 +497,10 @@ export interface HudView {
   /** (ลูกทีม ง เพิ่ม 14 ธ.ค. เฟส 2) หน้าช่องสกิลบนแถบลัด 1–8 (ไอคอน ชื่อ จาง คูลดาวน์) · ช่องที่ไม่อยู่ในรายการ = ไม่มีสกิล */
   setSkillSlots?(faces: SkillSlotFace[]): void;
   /** (ลูกทีม ง เฟส 2) ผู้เล่นลากสกิลลงช่อง/ออกจากช่อง · from "skill" = จากหน้าต่างสกิล · อื่น ๆ = ปุ่มช่องเดิม · to undefined = ปล่อยนอกช่อง */
-  onArcherSkill?(handler: (key: "1" | "2") => void): void;
+  onArcherSkill?(handler: (skillId:string) => void): void;
+  setRootsStatus?(rank:number, activeMs:number, shield:number): void;
+  setBurstStatus?(rank:number, activeMs:number): void;
+  setWingStatus?(rank:number, activeMs:number): void;
   onSkillSlotDrop?(handler: (drop: { from: string; skillId: string; to: string | undefined }) => void): void;
   /** (ลูกทีม ง เฟส 2) เริ่มลากสกิลจาก pointerdown นี้ (หน้าต่างสกิลของทีม ค และ hook ทดสอบตอน dev) */
   beginSkillDrag?(skillId: string, e: PointerEvent): void;
