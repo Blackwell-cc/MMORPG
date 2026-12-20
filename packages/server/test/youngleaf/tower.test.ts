@@ -34,7 +34,7 @@ test("G6.55 sites, drops, prices and level cap",()=>{
  const world=compileCollision(WATCHTOWER);
  for(const p of plans)assert.ok(!isBlocked(world,p.home.x,p.home.y,p.def.bodyRadius));
  assert.equal(TOWER_TYPES.length,19);
- assert.equal(TOWER_GEAR.length,9);
+ assert.equal(TOWER_GEAR.length,13);
  const found=new Set<string>();
  for(const def of TOWER_TYPES){
    const table=def.drops;
@@ -48,7 +48,7 @@ test("G6.55 sites, drops, prices and level cap",()=>{
    }
    assert.ok(cursor<1);assert.deepEqual(rollDrops(table,()=>.99999),[]);
  }
- assert.equal(found.size,36);
+ assert.equal(found.size,40);
  for(const i of TOWER_ITEMS)assert.equal(SELL_PRICES[i.id],i.sell);
  if(WEST_OPEN)assert.equal(applyExpGain(22,0,16600).level,27);
 });
@@ -101,7 +101,7 @@ test("Tower combined hand group, alternative helm and threshold bonuses",()=>{
  }
 });
 
-test("G6.55 all nine equipment types use 60/25/15 grades, distinct affixes and level 25",()=>{
+test("G6.55 all thirteen equipment types use 60/25/15 grades, distinct affixes and level 25",()=>{
  for(const item of TOWER_GEAR){
    assert.equal(meadowLevel(item.id),25);
    for(const [index,grade] of ["common","uncommon","rare"].entries()){
@@ -115,4 +115,30 @@ test("G6.55 all nine equipment types use 60/25/15 grades, distinct affixes and l
  const mage=activeGearTotals([piece("right-hand","wt-staff"),piece("left-hand","wt-book")],"mage");
  assert.equal(mage.matk,25);assert.equal(mage.mp,30);assert.equal(mage.stats.int,7);
  assert.equal(activeGearTotals([{slot:"right-hand",itemTypeId:"wt-bow"}],"archer").atk,20);
+});
+
+test("G7.94 class headwear and independent quiver contribute to pennant set and combat",()=>{
+ const p=(slot:string,itemTypeId:string)=>({slot,itemTypeId});
+ for(const [role,head,primary,secondary,stat] of [
+  ["warrior","wt-guard-helm","wt-saber","wt-wall","str"],
+  ["mage","wt-guard-hat","wt-staff","wt-book","int"],
+  ["archer","wt-guard-hood","wt-bow","wt-guard-quiver","dex"],
+ ] as const){
+  const headOnly=activeGearTotals([p("head",head)],role);
+  assert.ok(headOnly.stats[stat]>=3);
+  for(const other of ["warrior","mage","archer"] as const)if(other!==role){
+   assert.equal(activeGearTotals([p("head",head)],other).stats[stat],0);
+  }
+  const hands=[p("right-hand",primary),p("left-hand",secondary)];
+  assert.equal(gearSets(hands,"pennant",role).active,null);
+  const two=[...hands,p("head",head)];
+  assert.deepEqual(activeGearTotals(two,role).bonus,{break:200});
+  assert.deepEqual(activeGearTotals([...two,p("body","wt-coat")],role).bonus,{break:200,damage:125,guard:75});
+ }
+ const q=p("left-hand","wt-guard-quiver");
+ assert.equal(activeGearTotals([q],"archer").hp,18);
+ assert.equal(activeGearTotals([q],"mage").hp,0);
+ assert.equal(activeGearTotals([q],"warrior").hp,0);
+ assert.equal(activeGearTotals([p("right-hand","wt-bow"),q],"archer").atk,20);
+ assert.equal(activeGearTotals([p("right-hand","wt-bow")],"archer").atk,20);
 });

@@ -86,6 +86,8 @@ function crimsonCrest(img: HTMLImageElement) {
 // Each opening is traced in the inventory sprite's own pixel coordinates.
 // Cut out only the void; the actor's fitted hair, eyes and expression stay on the rig.
 const covers:Record<string,[number,number,number,number,string?]>={
+  "wt-guard-helm":[-193,-216,340,252,"M195 229 Q184 199 222 185 Q273 167 341 213 Q387 165 408 197 Q417 251 376 285 L378 443 H255 L246 298 Q187 283 195 229Z"],
+  "wt-guard-hood":[135,-217,-297,273,"M36 205 Q72 166 130 154 L192 184 Q204 225 258 269 L237 303 Q210 324 179 369 L144 431 L126 409 Q125 349 54 325 L65 276 Q32 236 36 205Z"],
   "fs-ember-helm":[-207,-213,366,248,"M243 260 Q280 224 359 268 Q399 217 408 260 Q393 295 368 305 L360 433 H278 L277 311 Q233 302 243 260Z"],
   "fs-solar-helm":[-161,-201,347,243,"M197 249 Q221 195 312 245 Q351 197 359 244 Q354 270 331 285 L326 423 H236 L236 289 Q199 277 197 249Z"],
   // The ranger and mage icons face left. Mirror in local space so the cutout and lining stay registered.
@@ -98,6 +100,7 @@ const covers:Record<string,[number,number,number,number,string?]>={
 // The inner edge of each gold brim in native sprite pixels. Keep the lining
 // behind the head, including the high, upturned tip on the far side.
 const mageBrims:Record<string,[number,number,number,number,string]>={
+  "wt-guard-hat":[164,-242,-330,220,"M0 0H464V315L443 316 Q435 330 409 340 L398 375 L370 401 L356 357 Q286 392 211 349 C144 310 93 261 44 281 L30 299H0Z"],
   "fs-ember-hat":[162,-234,-327,191,"M0 0H464V346L443 345 Q437 333 409 348 C283 414 198 255 99 267 Q47 270 29 315 H0Z"],
   "fs-solar-hat":[158,-235,-320,190,"M0 0H464V356L455 356 C289 422 215 238 44 306 Q26 313 18 336 H0Z"],
   "hw-maple-hat":[-151,-234,315,211,"M0 0H512V291L481 290 C466 222 397 274 336 324 S231 408 139 395 Q66 385 42 403 H0Z"],
