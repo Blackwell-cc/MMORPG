@@ -65,6 +65,12 @@ for(const r of c.recipes){
  assert.ok(r.fee+price>c.items[r.output].sellPrice,r.output);
  assert.ok(r.grade==='common'&&!r.options.length&&!c.items[r.output].pool.includes('Rare'));
 }
+assert.deepEqual(c.recipes.find(r=>r.output==='wb-bow').ingredients,[
+ {id:'wb-wind-kite-trade',qty:2},{id:'wb-mill-fist-material',qty:14}
+]);
+assert.equal(c.items['wb-mill'].slot,undefined);
+assert.deepEqual(Object.values(c.items).filter(i=>i.slot).map(i=>[i.sheet,i.icon]),Array.from({length:9},(_,i)=>['gear-v2',i]));
+assert.equal(c.items['wb-diadem'].slot,'head');
 function economy(db,counts=db.tables.map(t=>t.kills)){
  const kinds=db.tables.map(t=>t.rows.map(r=>[db.items[r.itemTypeId],r.winnerChance]));
  const expected=f=>sum(kinds.map((rows,i)=>counts[i]*sum(rows.map(([it,p])=>p*f(it)))));
@@ -112,7 +118,9 @@ assert.ok(Math.abs(current.roles.warrior.secondary-current.roles.mage.secondary)
 assert.equal(current.roles.archer.secondary,0);
 assert.equal(new Set(c.recipes.map(r=>r.output)).size,8);
 for(const {ingredients} of c.recipes)for(const {id,qty} of ingredients){
-  assert.equal(c.items[id].pool,'material');assert.ok(Number.isInteger(qty)&&qty>0);
+  if(id==='wb-wind-kite-trade')assert.equal(c.items[id].name,'ซี่ว่าวงอ');
+  else assert.equal(c.items[id].pool,'material');
+  assert.ok(Number.isInteger(qty)&&qty>0);
 }
 for(const i of Object.values(c.items).filter(i=>i.slot)){
   const weights=c.affixes.weights[i.role==='armor'?i.slot:i.role];

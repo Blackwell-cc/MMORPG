@@ -18,7 +18,7 @@ for(const [level,need] of Object.entries(proposedExpToNext)){
  carry-=need;stages.push({from:+level,need,kills:n,carry});
 }
 const grades=prior.grades,caps=prior.caps;
-const sets={windmill:{name:'ปีกกังหัน',legacy:[],tiers:[
+const sets={windmill:{name:'ผู้พิทักษ์ช่องผา',legacy:[],tiers:[
  {count:2,bonus:{hp:20,break:200}},{count:3,bonus:{damage:175,guard:75}}]}};
 const items={},recipes=[];
 const add=i=>{assert.ok(!items[i.id]);items[i.id]=i};
@@ -37,21 +37,21 @@ for(const [i,v] of resources.entries())for(const [j,pool] of pools.entries()){
 }
 for(const id of ['hw-starbloom','hw-falls-orchid'])add({...prior.items[id],sheet:'herb'});
 const gear=[
- ['crest','ผ้าคาดหัวรวงลม','head','all',{agi:4,vit:2,luk:1,def:6},660,[[0,8],[3,5]],545,'ผ้ากระสอบทอซ้ำกับผ้าใบของกระเบนว่าว กลัดรวงข้าวไว้เหนือตะเข็บสีแดง'],
- ['coat','เสื้อเกราะใบกังหัน','body','all',{vit:6,agi:2,luk:1,def:11},840,[[5,17],[3,10],[0,4]],675,'แผ่นไม้จากโม่รองใต้ผ้าใบ ป้องกันไหล่ขณะทำงานใกล้ใบพัด'],
- ['legs','กางเกงสนับผาแดง','legs','all',{agi:5,vit:2,dex:2,def:6},700,[[1,11],[2,4]],560,'ช่างเย็บแผ่นหินบางซ้อนตรงเข่าให้ยืดตามขาได้ ใช้ขอบก้ามล็อกเข้ากับสนับ'],
- ['saber','ดาบก้ามเมเปิล','sword','warrior',{str:8,dex:4,vit:1,atk:29},1020,[[2,10],[5,14]],840,'โกร่งดาบหล่อจากก้ามหยัก ด้ามไม้แกนโม่ช่วยถ่วงน้ำหนักคมดาบ'],
- ['staff','คทาหยาดหมอก','staff','mage',{int:11,dex:2,matk:40},1020,[[4,15],[5,14]],840,'แกนไม้บ่มหมอกเก็บหยดน้ำจากหางแมวป่าไว้ในลูกแก้วประดับหูแมว'],
- ['bow','ธนูปีกกระเบน','bow','archer',{dex:12,agi:6,vit:3,atk:29},1020,[[3,11],[5,14]],840,'ผ้าใบสองปีกขึงกับไม้แกนกังหัน ริบบิ้นที่ปลายคันช่วยอ่านทิศลม'],
- ['wall','โล่ดุมกังหัน','shield','warrior',{vit:6,dex:1,str:1,def:21},840,[[5,11],[3,7]],680,'แผ่นไม้ประกบผ้าใบสี่แฉก ป้องกันแรงกระแทกที่ดุมกลาง'],
- ['book','ตำราเนตรหมอก','spellbook','mage',{vit:4,dex:3,luk:1,mp:42,def:5,matk:10},840,[[4,15],[0,5]],680,'เส้นใยหยาบอุ้มหยดหมอกไว้ในปก ตราแมวป่าจะปรากฏเมื่อเปิดตำรารับลม'],
- ['diadem','รัดเกล้ารวงสุริยัน','head','all',{vit:2,agi:3,luk:2,hp:24,mp:18},1250,null,0,'เครื่องหมายเจ้าของโรงสีคนแรกประดับรวงทอง ใช้แทนผ้าคาดหัว แลก DEF กับ HP และ MP']
+ ['crest','หมวกพรานรวงทอง','head','all',{agi:4,vit:2,luk:1,def:6},660,[[0,8],[3,5]],545,'ช่างโรงสีอัดเส้นใยกระสอบเป็นหมวกทรงสูง เสริมปีกด้วยผ้าใบกันลม ติดรวงข้าวคู่ขนนกเหนือขอบปีก'],
+ ['coat','เกราะลาดตระเวน','body','all',{vit:6,agi:2,luk:1,def:11},840,[[5,17],[3,10],[0,4]],675,'เกราะหนังคาดสายเฉียง เสริมบ่าด้วยแผ่นไม้หุ้มโลหะ ฝั่งตรงข้ามคลุมผ้ากันลมปักตราสันผา'],
+ ['legs','กางเกงนักไต่ผา','legs','all',{agi:5,vit:2,dex:2,def:6},700,[[1,11],[2,4]],560,'กางเกงทรงตรงมีกระเป๋าข้าง แผ่นหินสามชั้นรัดต้นขาด้วยตะขอจากก้ามเมเปิล ปลายขามีปลอกหนังแยกจากรองเท้า'],
+ ['saber','ดาบใหญ่ผ่าเมเปิล','sword','warrior',{str:8,dex:4,vit:1,atk:29},1020,[[2,10],[5,14]],840,'ใบดาบหน้ากว้างปลายตัดเฉียง มีร่องชาดตามแนวสัน โกร่งก้ามเมเปิลกันคมที่ไถลลงหามือ'],
+ ['staff','คทากิ่งหมอก','staff','mage',{int:11,dex:2,matk:40},1020,[[4,15],[5,14]],840,'แกนไม้โรงสีแกะเป็นกิ่งแยกสองง่าม โอบผลึกจากหยดหมอกที่เกาะหางแมวป่า'],
+ ['bow','ธนูไม้โค้งคู่','bow','archer',{dex:12,agi:6,vit:3,atk:29},1020,[[3,2,1],[5,14]],840,'นำซี่ว่าวไม้ไผ่มาดัดขึ้นรูป ประกบกับไม้จากแกนโม่เป็นปีกธนูคืนตัวเร็ว ปลายทั้งสองขึงสายเส้นเดียว'],
+ ['wall','โล่สันผารวงทอง','shield','warrior',{vit:6,dex:1,str:1,def:21},840,[[5,11],[3,7]],680,'ไม้แกนโม่เรียงเป็นแผงทรงว่าวปลายแหลม หุ้มขอบเหล็กและบุด้านจับด้วยผ้าใบ ตรารวงข้าวใต้ยอดผาเป็นเครื่องหมายของหน่วยยาม'],
+ ['book','ตำราเนตรผลึก','spellbook','mage',{vit:4,dex:3,luk:1,mp:42,def:5,matk:10},840,[[4,15],[0,5]],680,'เล่มหนังเขียวเข้มเข้ามุมทองเหลือง ปกฝังผลึกทรงตาแมวที่กลั่นจากหมอก เส้นใยกระสอบใช้เย็บสันตำรา'],
+ ['diadem','หน้ากากฮูกตะวัน','head','all',{vit:2,agi:3,luk:2,hp:24,mp:18},1250,null,0,'หน้ากากของยามกลางคืนประจำโรงสี ขอบทองเป็นรูปขนปีกนกฮูก สวมช่องศีรษะแทนหมวกพรานได้ แลก DEF กับ HP และ MP']
 ];
 for(const [icon,[key,name,kind,cls,stats,sellPrice,parts,fee,description]] of gear.entries()){
  const id='wb-'+key,role=cls==='all'?'armor':['shield','spellbook'].includes(kind)?'secondary':'primary';
  const slot=cls==='all'?kind:kind==='sword'||kind==='staff'?'right-hand':'left-hand';
- add({id,name,family:'windmill',slot,kind,classes:cls==='all'?'all':[cls],minLevel:35,stats,sellPrice,maxStack:1,pool:parts?'equipment':'mapRare',icon,sheet:'gear',role,description});
- if(parts)recipes.push({output:id,quantity:1,grade:'common',options:[],ingredients:parts.map(([i,qty])=>({id:rid(i,0),qty})),fee});
+ add({id,name,family:'windmill',slot,kind,classes:cls==='all'?'all':[cls],minLevel:35,stats,sellPrice,maxStack:1,pool:parts?'equipment':'mapRare',icon,sheet:'gear-v2',role,description});
+ if(parts)recipes.push({output:id,quantity:1,grade:'common',options:[],ingredients:parts.map(([i,qty,poolIndex=0])=>({id:rid(i,poolIndex),qty})),fee});
 }
 add({id:'wb-mill',name:'กังหันจิ๋วยอดผา',pool:'mapRare',sellPrice:2400,maxStack:99,icon:9,sheet:'gear',description:'แบบจำลองโรงสีหลังแรกบนหน้าผา ใบพัดทั้งสี่ทำจากผ้าใบผืนเดียวกับโรงสีจริง ของสะสมสำหรับขาย ไม่มีค่าสู้'});
 // unit = 0.001 percentage point. Common paths and gear are one mutually exclusive table.

@@ -336,7 +336,7 @@
     },
     "wb-crest": {
       "id": "wb-crest",
-      "name": "ผ้าคาดหัวรวงลม",
+      "name": "หมวกพรานรวงทอง",
       "family": "windmill",
       "slot": "head",
       "kind": "head",
@@ -352,13 +352,13 @@
       "maxStack": 1,
       "pool": "equipment",
       "icon": 0,
-      "sheet": "gear",
+      "sheet": "gear-v2",
       "role": "armor",
-      "description": "ผ้ากระสอบทอซ้ำกับผ้าใบของกระเบนว่าว กลัดรวงข้าวไว้เหนือตะเข็บสีแดง"
+      "description": "ช่างโรงสีอัดเส้นใยกระสอบเป็นหมวกทรงสูง เสริมปีกด้วยผ้าใบกันลม ติดรวงข้าวคู่ขนนกเหนือขอบปีก"
     },
     "wb-coat": {
       "id": "wb-coat",
-      "name": "เสื้อเกราะใบกังหัน",
+      "name": "เกราะลาดตระเวน",
       "family": "windmill",
       "slot": "body",
       "kind": "body",
@@ -374,13 +374,13 @@
       "maxStack": 1,
       "pool": "equipment",
       "icon": 1,
-      "sheet": "gear",
+      "sheet": "gear-v2",
       "role": "armor",
-      "description": "แผ่นไม้จากโม่รองใต้ผ้าใบ ป้องกันไหล่ขณะทำงานใกล้ใบพัด"
+      "description": "เกราะหนังคาดสายเฉียง เสริมบ่าด้วยแผ่นไม้หุ้มโลหะ ฝั่งตรงข้ามคลุมผ้ากันลมปักตราสันผา"
     },
     "wb-legs": {
       "id": "wb-legs",
-      "name": "กางเกงสนับผาแดง",
+      "name": "กางเกงนักไต่ผา",
       "family": "windmill",
       "slot": "legs",
       "kind": "legs",
@@ -396,13 +396,13 @@
       "maxStack": 1,
       "pool": "equipment",
       "icon": 2,
-      "sheet": "gear",
+      "sheet": "gear-v2",
       "role": "armor",
-      "description": "ช่างเย็บแผ่นหินบางซ้อนตรงเข่าให้ยืดตามขาได้ ใช้ขอบก้ามล็อกเข้ากับสนับ"
+      "description": "กางเกงทรงตรงมีกระเป๋าข้าง แผ่นหินสามชั้นรัดต้นขาด้วยตะขอจากก้ามเมเปิล ปลายขามีปลอกหนังแยกจากรองเท้า"
     },
     "wb-saber": {
       "id": "wb-saber",
-      "name": "ดาบก้ามเมเปิล",
+      "name": "ดาบใหญ่ผ่าเมเปิล",
       "family": "windmill",
       "slot": "right-hand",
       "kind": "sword",
@@ -420,13 +420,13 @@
       "maxStack": 1,
       "pool": "equipment",
       "icon": 3,
-      "sheet": "gear",
+      "sheet": "gear-v2",
       "role": "primary",
-      "description": "โกร่งดาบหล่อจากก้ามหยัก ด้ามไม้แกนโม่ช่วยถ่วงน้ำหนักคมดาบ"
+      "description": "ใบดาบหน้ากว้างปลายตัดเฉียง มีร่องชาดตามแนวสัน โกร่งก้ามเมเปิลกันคมที่ไถลลงหามือ"
     },
     "wb-staff": {
       "id": "wb-staff",
-      "name": "คทาหยาดหมอก",
+      "name": "คทากิ่งหมอก",
       "family": "windmill",
       "slot": "right-hand",
       "kind": "staff",
@@ -443,13 +443,13 @@
       "maxStack": 1,
       "pool": "equipment",
       "icon": 4,
-      "sheet": "gear",
+      "sheet": "gear-v2",
       "role": "primary",
-      "description": "แกนไม้บ่มหมอกเก็บหยดน้ำจากหางแมวป่าไว้ในลูกแก้วประดับหูแมว"
+      "description": "แกนไม้โรงสีแกะเป็นกิ่งแยกสองง่าม โอบผลึกจากหยดหมอกที่เกาะหางแมวป่า"
     },
     "wb-bow": {
       "id": "wb-bow",
-      "name": "ธนูปีกกระเบน",
+      "name": "ธนูไม้โค้งคู่",
       "family": "windmill",
       "slot": "left-hand",
       "kind": "bow",
@@ -467,13 +467,13 @@
       "maxStack": 1,
       "pool": "equipment",
       "icon": 5,
-      "sheet": "gear",
+      "sheet": "gear-v2",
       "role": "primary",
-      "description": "ผ้าใบสองปีกขึงกับไม้แกนกังหัน ริบบิ้นที่ปลายคันช่วยอ่านทิศลม"
+      "description": "นำซี่ว่าวไม้ไผ่มาดัดขึ้นรูป ประกบกับไม้จากแกนโม่เป็นปีกธนูคืนตัวเร็ว ปลายทั้งสองขึงสายเส้นเดียว"
     },
     "wb-wall": {
       "id": "wb-wall",
-      "name": "โล่ดุมกังหัน",
+      "name": "โล่สันผารวงทอง",
       "family": "windmill",
       "slot": "left-hand",
       "kind": "shield",
@@ -491,13 +491,13 @@
       "maxStack": 1,
       "pool": "equipment",
       "icon": 6,
-      "sheet": "gear",
+      "sheet": "gear-v2",
       "role": "secondary",
-      "description": "แผ่นไม้ประกบผ้าใบสี่แฉก ป้องกันแรงกระแทกที่ดุมกลาง"
+      "description": "ไม้แกนโม่เรียงเป็นแผงทรงว่าวปลายแหลม หุ้มขอบเหล็กและบุด้านจับด้วยผ้าใบ ตรารวงข้าวใต้ยอดผาเป็นเครื่องหมายของหน่วยยาม"
     },
     "wb-book": {
       "id": "wb-book",
-      "name": "ตำราเนตรหมอก",
+      "name": "ตำราเนตรผลึก",
       "family": "windmill",
       "slot": "left-hand",
       "kind": "spellbook",
@@ -517,13 +517,13 @@
       "maxStack": 1,
       "pool": "equipment",
       "icon": 7,
-      "sheet": "gear",
+      "sheet": "gear-v2",
       "role": "secondary",
-      "description": "เส้นใยหยาบอุ้มหยดหมอกไว้ในปก ตราแมวป่าจะปรากฏเมื่อเปิดตำรารับลม"
+      "description": "เล่มหนังเขียวเข้มเข้ามุมทองเหลือง ปกฝังผลึกทรงตาแมวที่กลั่นจากหมอก เส้นใยกระสอบใช้เย็บสันตำรา"
     },
     "wb-diadem": {
       "id": "wb-diadem",
-      "name": "รัดเกล้ารวงสุริยัน",
+      "name": "หน้ากากฮูกตะวัน",
       "family": "windmill",
       "slot": "head",
       "kind": "head",
@@ -540,9 +540,9 @@
       "maxStack": 1,
       "pool": "mapRare",
       "icon": 8,
-      "sheet": "gear",
+      "sheet": "gear-v2",
       "role": "armor",
-      "description": "เครื่องหมายเจ้าของโรงสีคนแรกประดับรวงทอง ใช้แทนผ้าคาดหัว แลก DEF กับ HP และ MP"
+      "description": "หน้ากากของยามกลางคืนประจำโรงสี ขอบทองเป็นรูปขนปีกนกฮูก สวมช่องศีรษะแทนหมวกพรานได้ แลก DEF กับ HP และ MP"
     },
     "wb-mill": {
       "id": "wb-mill",
@@ -558,7 +558,7 @@
   "legacy": {},
   "sets": {
     "windmill": {
-      "name": "ปีกกังหัน",
+      "name": "ผู้พิทักษ์ช่องผา",
       "legacy": [],
       "tiers": [
         {
@@ -1188,8 +1188,8 @@
       "options": [],
       "ingredients": [
         {
-          "id": "wb-wind-kite-material",
-          "qty": 11
+          "id": "wb-wind-kite-trade",
+          "qty": 2
         },
         {
           "id": "wb-mill-fist-material",
