@@ -40,6 +40,49 @@ function fill(c:Ctx, shape:string, color:string, outline=true) {
     c.stroke(p);
   }
 }
+// Build one transparent wearable per source image, not four clips per actor and frame.
+const crestCache = new WeakMap<HTMLImageElement, HTMLCanvasElement>();
+function crimsonCrest(img: HTMLImageElement) {
+  const cached = crestCache.get(img);
+  if (cached) return cached;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 480;
+  const c = canvas.getContext("2d")!;
+  c.scale(2, 2);
+  c.translate(120, 220);
+  // Share the steel helm's brow line. Mirror the item art to face the rig.
+  // Each section overlaps under the metal trim, never across the open face.
+  c.save();
+  c.scale(-1,1);
+  c.save();
+  c.translate(-107,-217);
+  c.scale(.52,.37);
+  c.clip(new Path2D("M0 0H420V183L228 154H174L0 183Z"));
+  c.drawImage(img,0,0);
+  c.restore();
+  // The cheek plates taper towards the jaw, leaving the collar free.
+  c.save();
+  c.translate(-158,-214);
+  c.scale(.78,.55);
+  c.clip(new Path2D("M34 244H99Q97 285 111 308L113 410H30Z"));
+  c.drawImage(img,0,0);
+  c.restore();
+  c.save();
+  c.translate(-89,-216);
+  c.scale(.57,.56);
+  c.clip(new Path2D("M232 237L276 253L300 291L328 362V410H173L198 308Q230 288 232 258Z"));
+  c.drawImage(img,0,0);
+  c.restore();
+  // Follow the underside of the gold band and the outline of its mount.
+  c.translate(-158,-285);
+  c.scale(.78,.82);
+  c.clip(new Path2D("M55 236Q92 172 174 152L183 133L223 134L232 151Q312 179 331 260L342 318L266 290L258 264Q224 246 180 237L147 250L124 237Q88 247 84 279H48Z"));
+  c.drawImage(img,0,0);
+  c.restore();
+  crestCache.set(img, canvas);
+  return canvas;
+}
+
 export function forestCrown(c:Ctx, crown:Sprite) {
   if(crown.id==="wb-crest"){
     c.drawImage(crown.image,18,60,388,303,-147,-218,284,173);return;
@@ -55,11 +98,8 @@ export function forestCrown(c:Ctx, crown:Sprite) {
     c.drawImage(crown.image,12,69,356,239,-117,-154,234,110);return;
   }
   if(crown.id==="wt-crest"){
-    c.save();
-    // Mirror the open face to the same direction as the base rig.
-    c.scale(-.88,.87); c.translate(-198,-332);
-    c.clip(new Path2D("M0 0 H420 V420 H250 L247 321 L265 266 Q193 219 127 244 L108 259 L119 310 L105 420 H0 Z"));
-    c.drawImage(crown.image,0,0);c.restore();return;
+    c.drawImage(crimsonCrest(crown.image),-120,-220,240,240);
+    return;
   }
   if(crown.id==="wt-diadem"){
     c.drawImage(crown.image,0,68,crown.image.width,166,-117,-156,234,105);return;
@@ -68,15 +108,21 @@ export function forestCrown(c:Ctx, crown:Sprite) {
     c.drawImage(crown.image,-111,-179,222,143);
     return;
   }
-  if(crown.id==="fs-maple-band" || crown.id==="fs-slate-helm"){
-    const helm=crown.id==="fs-slate-helm";
+  if(crown.id==="fs-slate-helm"){
+    // This sprite includes a painted face. Use only the horns, metal and visor.
     c.save();
-    c.translate(-259,helm?-675:-172);
-    const mask=new Path2D(helm
-      ?"M145 571 Q142 528 191 525 Q224 525 235 547 Q260 531 297 548 C311 514 366 519 364 587 L375 587 Q371 623 341 622 L331 646 L319 608 Q309 590 293 610 L269 603 L254 609 Q226 650 192 639 L202 671 L180 684 L155 670 L163 607 Q144 599 145 571Z"
-      :"M139 106 L157 100 L148 88 L187 91 L175 71 L199 79 L201 53 L217 78 L235 67 L235 84 Q300 66 354 116 L359 138 Q327 100 233 118 L214 142 L199 119 L169 131 L177 114Z");
+    c.translate(-125,-165);
+    c.clip(new Path2D("M31 100 C11 96 4 55 27 31 C46 10 77 8 102 36 Q132 21 158 38 C188 -2 231 28 229 77 L237 77 Q235 96 215 99 Q204 84 183 83 L166 100 L142 87 Q112 91 94 111 Q84 123 73 124 L66 152 L56 174 L38 160 L31 163 L38 111Z"));
+    c.drawImage(crown.image,0,0);
+    c.restore();
+    return;
+  }
+  if(crown.id==="fs-maple-band"){
+    c.save();
+    c.translate(-259,-172);
+    const mask=new Path2D("M139 106 L157 100 L148 88 L187 91 L175 71 L199 79 L201 53 L217 78 L235 67 L235 84 Q300 66 354 116 L359 138 Q327 100 233 118 L214 142 L199 119 L169 131 L177 114Z");
     c.clip(mask);
-    c.drawImage(crown.image,134,helm?510:45);
+    c.drawImage(crown.image,134,45);
     c.restore();
     return;
   }
