@@ -4,7 +4,7 @@
   "runtimeEnabled": false,
   "status": {
     "authoring": "created-under-owner-direction",
-    "sequenceAndCounts": "existing-owner-accepted-G10.28",
+    "sequenceAndCounts": "sequence-owner-approved-G10.28; revised-counts-proposed-G10.56",
     "dialogue": "new-author-draft",
     "rewards": "designer-proposed-requires-balance-validation",
     "integration": "pending-G10.55"
@@ -72,7 +72,7 @@
             "monsterName": "เกาลัดหนาม",
             "minLevel": 10,
             "maxLevel": 10,
-            "quantity": 4
+            "quantity": 10
           },
           "credit": "server-confirmed-after-accept-only"
         },
@@ -124,7 +124,7 @@
           "id": "E7-03",
           "stage": "accept",
           "speaker": "mina",
-          "text": "ใช่ ช่วยจัดการเกาลัดหนามสี่ตัวแถวนั้น แล้วดูรอยบากบนป้ายให้หน่อย ไม่ต้องเก็บของอะไรเพิ่ม"
+          "text": "ใช่ ช่วยจัดการเกาลัดหนามสิบตัวแถวนั้น แล้วดูรอยบากบนป้ายให้หน่อย ไม่ต้องเก็บของอะไรเพิ่ม"
         },
         {
           "id": "E7-04",
@@ -187,7 +187,7 @@
             "monsterName": "แตนปีกยาว",
             "minLevel": 11,
             "maxLevel": 11,
-            "quantity": 4
+            "quantity": 15
           },
           "credit": "server-confirmed-after-accept-only"
         },
@@ -239,7 +239,7 @@
           "id": "E8-03",
           "stage": "accept",
           "speaker": "kai",
-          "text": "ใช่เลย จัดการแตนปีกยาวสี่ตัว แล้วดูต้นเบิร์ชข้างทางหน่อย มองจากพื้นก็พอ ไม่ต้องตามมันเข้าไปกลางฝูง"
+          "text": "ใช่เลย จัดการแตนปีกยาวสิบห้าตัว แล้วดูต้นเบิร์ชข้างทางหน่อย มองจากพื้นก็พอ ไม่ต้องตามมันเข้าไปกลางฝูง"
         },
         {
           "id": "E8-04",
@@ -302,7 +302,7 @@
             "monsterName": "ปลาครีบค้ำ",
             "minLevel": 12,
             "maxLevel": 12,
-            "quantity": 4
+            "quantity": 20
           },
           "credit": "server-confirmed-after-accept-only"
         },
@@ -354,7 +354,7 @@
           "id": "E9-03",
           "stage": "accept",
           "speaker": "luna",
-          "text": "ดูจากฝั่งก็พอ จัดการปลาครีบค้ำสี่ตัวแถวนั้น แล้วดูแนวหินกับเครื่องหมายข้างทาง ไม่ต้องลงน้ำ"
+          "text": "ดูจากฝั่งก็พอ จัดการปลาครีบค้ำยี่สิบตัวแถวนั้น แล้วดูแนวหินกับเครื่องหมายข้างทาง ไม่ต้องลงน้ำ"
         },
         {
           "id": "E9-04",
@@ -417,7 +417,7 @@
             "monsterName": "หนอนขอนไม้",
             "minLevel": 13,
             "maxLevel": 13,
-            "quantity": 3
+            "quantity": 10
           },
           "credit": "server-confirmed-after-accept-only"
         },
@@ -469,7 +469,7 @@
           "id": "E10-03",
           "stage": "accept",
           "speaker": "mina",
-          "text": "อาจเป็นขอนไม้ที่ล้มลง ช่วยจัดการหนอนขอนไม้สามตัว แล้วดูด้านหลังขอนจากทางที่เดินถึงได้ ไม่ต้องย้ายหรือทำลายขอน"
+          "text": "อาจเป็นขอนไม้ที่ล้มลง ช่วยจัดการหนอนขอนไม้สิบตัว แล้วดูด้านหลังขอนจากทางที่เดินถึงได้ ไม่ต้องย้ายหรือทำลายขอน"
         },
         {
           "id": "E10-04",
@@ -532,7 +532,7 @@
             "monsterName": "ตัวนิ่มเกล็ดหิน",
             "minLevel": 14,
             "maxLevel": 14,
-            "quantity": 3
+            "quantity": 10
           },
           "credit": "server-confirmed-after-accept-only"
         },
@@ -584,7 +584,7 @@
           "id": "E11-03",
           "stage": "accept",
           "speaker": "kai",
-          "text": "น่าจะมี ช่วยจัดการตัวนิ่มเกล็ดหินสามตัว แล้วดูโขดหินก่อนบันไดก็พอ ยังไม่ต้องขึ้นไปพื้นที่อื่น"
+          "text": "น่าจะมี ช่วยจัดการตัวนิ่มเกล็ดหินสิบตัว แล้วดูโขดหินก่อนบันไดก็พอ ยังไม่ต้องขึ้นไปพื้นที่อื่น"
         },
         {
           "id": "E11-04",
@@ -647,7 +647,7 @@
             "monsterName": "เขี้ยวเมเปิล",
             "minLevel": 15,
             "maxLevel": 15,
-            "quantity": 2
+            "quantity": 10
           },
           "credit": "server-confirmed-after-accept-only"
         },
@@ -703,7 +703,7 @@
           "id": "E12-03",
           "stage": "accept",
           "speaker": "luna",
-          "text": "ใช่ เขี้ยวเมเปิลอยู่แถวนั้น จัดการสองตัวแล้วค่อยดูรอยบนขอน อย่าคิดว่ามันจบท่าแล้วทันทีนะ ดูจังหวะต่อให้ดี"
+          "text": "ใช่ เขี้ยวเมเปิลอยู่แถวนั้น จัดการสิบตัวแล้วค่อยดูรอยบนขอน อย่าคิดว่ามันจบท่าแล้วทันทีนะ ดูจังหวะต่อให้ดี"
         },
         {
           "id": "E12-04",
@@ -762,5 +762,6 @@
         }
       ]
     }
-  ]
+  ],
+  "pacingRevision": "../quest-pacing-revision.json"
 }
