@@ -1,0 +1,100 @@
+{
+  "license": "UPCLASS Online original project art and project-generated artwork",
+  "source": "Image Gen based on the approved Moon Mirror A study. See coord/moon-mirror.md",
+  "technical_checks_passed": true,
+  "inputs": [
+    "selected.png",
+    "grove.png",
+    "shore.png",
+    "relics.png",
+    "materials.png",
+    "../six-fields/props/lantern.png",
+    "../six-fields/props/daisy.png"
+  ],
+  "files": [
+    {
+      "file": "props/harp.webp",
+      "source": "grove.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/bloom.webp",
+      "source": "grove.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/pine.webp",
+      "source": "grove.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/arch.webp",
+      "source": "grove.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/reeds.webp",
+      "source": "shore.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/iris.webp",
+      "source": "shore.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/rock.webp",
+      "source": "shore.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/lily.webp",
+      "source": "shore.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/boat.webp",
+      "source": "relics.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/crystal.webp",
+      "source": "relics.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/lamp.webp",
+      "source": "relics.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/post.webp",
+      "source": "relics.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/pool.webp",
+      "source": "materials.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/water.webp",
+      "source": "materials.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    }
+  ]
+}
