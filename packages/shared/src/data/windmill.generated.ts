@@ -41,7 +41,7 @@ export const MILL_GEAR = [
   {"id":"wb-legs","slot":"legs","kind":null,"level":35,"stats":{"str":0,"agi":5,"vit":2,"int":0,"dex":2,"luk":0},"bonus":{"def":6}},
   {"id":"wb-saber","slot":"right-hand","kind":"sword","level":35,"stats":{"str":8,"agi":0,"vit":1,"int":0,"dex":4,"luk":0},"bonus":{"atk":29}},
   {"id":"wb-staff","slot":"right-hand","kind":"staff","level":35,"stats":{"str":0,"agi":0,"vit":0,"int":11,"dex":2,"luk":0},"bonus":{"matk":40}},
-  {"id":"wb-bow","slot":"left-hand","kind":"bow","level":35,"stats":{"str":0,"agi":6,"vit":3,"int":0,"dex":12,"luk":0},"bonus":{"atk":29}},
+  {"id":"wb-bow","slot":"right-hand","kind":"bow","level":35,"stats":{"str":0,"agi":6,"vit":3,"int":0,"dex":12,"luk":0},"bonus":{"atk":29}},
   {"id":"wb-wall","slot":"left-hand","kind":"shield","level":35,"stats":{"str":1,"agi":0,"vit":6,"int":0,"dex":1,"luk":0},"bonus":{"def":21}},
   {"id":"wb-book","slot":"left-hand","kind":"spellbook","level":35,"stats":{"str":0,"agi":0,"vit":4,"int":0,"dex":3,"luk":1},"bonus":{"mp":42,"def":5,"matk":10}},
   {"id":"wb-diadem","slot":"head","kind":null,"level":35,"stats":{"str":0,"agi":3,"vit":2,"int":0,"dex":0,"luk":2},"bonus":{"hp":24,"mp":18}},

@@ -24,7 +24,7 @@
   position: absolute;
   inset: 0;
 }
-.arrival-landscape img {
+.arrival-scene {
   display: block;
   width: 100%;
   height: 100%;
@@ -149,36 +149,41 @@
     content: "";
     position: absolute;
     inset: -24px;
-    background: url("/art/loading/village-full.webp") center / cover;
+    background: url("/art/loading/village-clean.webp") center / cover;
     filter: blur(16px) brightness(.65);
   }
-  .arrival-landscape img {
+  .arrival-scene {
     position: relative;
     margin: auto;
     width: 205vh;
     mask-image: linear-gradient(to right, transparent, black 3%, black 97%, transparent);
   }
 }
-/* Frame the hero on narrow screens. Reuse the same artwork for the uncut crest. */
+.arrival-logo {
+  position: absolute;
+  width: min(31vw, 60vh);
+  height: auto;
+  left: max(1.6vw, calc(50vw - 99vh));
+  top: 1.5vh;
+  filter: drop-shadow(0 2px 4px #201204) drop-shadow(0 0 10px #1a1705);
+}
+#arrival.naming .arrival-logo { display: none }
+#arrival.checking-name .arrival-logo {
+  width: min(58vw, 34vh);
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -100%);
+}
 @media (max-aspect-ratio: 31/20) {
-  .arrival-landscape img { object-position: right top }
-  .arrival-landscape::before {
-    content: "";
-    position: absolute;
-    inset: 0 auto auto 0;
-    width: min(96vw, 70vh);
-    aspect-ratio: 2.32;
-    background: url("/art/loading/village-full.webp") left top / 252% auto;
-    mask-image: linear-gradient(black 80%, transparent), linear-gradient(to right, black 80%, transparent);
-    mask-composite: intersect;
-  }
+  .arrival-scene { object-position: right top }
+  .arrival-logo { width: min(76vw, 49vh); left: 3vw; top: 2vh }
   .arrival-landscape::after {
     background: radial-gradient(ellipse 60% 20% at 50% 93%, #241304ab, transparent);
   }
   .arrival-caption { width: min(450px,78vw) }
 }
 @media (orientation: portrait) {
-  .arrival-landscape img { object-position: 95% top }
+  .arrival-scene { object-position: 95% top }
   .arrival-caption { bottom: max(6vh, env(safe-area-inset-bottom)); width: 76vw }
   .arrival-caption h1::before, .arrival-caption h1::after { display:none }
 }
@@ -200,4 +205,4 @@
 #arrival.checking-name:not(.naming) .arrival-landscape { visibility: hidden }
 #arrival.checking-name .arrival-caption { bottom: 47% }
 #arrival.checking-name h1 { font-size: clamp(15px, 1.3vw, 21px) }
-#arrival.naming .arrival-landscape img { filter: blur(4px) brightness(.7) }
+#arrival.naming .arrival-scene { filter: blur(4px) brightness(.7) }

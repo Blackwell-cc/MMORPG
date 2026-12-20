@@ -53,7 +53,7 @@ test("G6.53 sites, drops, prices and level cap",()=>{
 });
 test("G6.53 legacy items combine, two hands count once, no stacking or off-class bonuses",()=>{
  const worn=(slot:string,itemTypeId:string)=>({slot,itemTypeId});
- const maple=[worn("head","fs-maple-band"),worn("body","hw-scarlet-mantle"),worn("left-hand","hw-maple-bow")];
+ const maple=[worn("head","fs-maple-band"),worn("body","hw-scarlet-mantle"),worn("right-hand","hw-maple-bow")];
  assert.deepEqual(activeGearTotals(maple,"archer").bonus,{damage:100,crit:75,break:150});
  assert.deepEqual(activeGearTotals(maple,"mage").bonus,{damage:100});
  const slate=[worn("right-hand","fs-solar-blade"),worn("left-hand","hw-shale-wall"),worn("legs","fs-slate-legs"),worn("body","fs-slate-vest")];

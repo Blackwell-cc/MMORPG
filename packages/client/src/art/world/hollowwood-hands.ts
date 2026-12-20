@@ -14,6 +14,11 @@ type HandFit =
   | { kind:"bow"; grip:Point; top:Point; bottom:Point; clip:string; offset?:number };
 
 export const FOREST_HAND_FITS: Record<string,HandFit> = {
+  "ag-saber":{kind:"sword",hilt:[73,326],angle:46,scale:.45},
+  "ag-wall":{kind:"shield",size:210},
+  "ag-book":{kind:"spellbook",angle:-6,width:98,height:115},
+  "ag-staff":{kind:"staff",grip:[136,252],jewel:[315,76],angle:-46,width:.74,length:.89},
+  "ag-bow":{kind:"bow",grip:[187,172],top:[357,40],bottom:[57,363],offset:60,clip:"M0 0H400V54H343L289 85L101 291L75 341L85 371V411H0Z"},
   "wb-saber":{kind:"sword",hilt:[93,345],angle:46,scale:.425},
   "wb-wall":{kind:"shield",size:201},
   "wb-book":{kind:"spellbook",angle:-6,width:98,height:113},

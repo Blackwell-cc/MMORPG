@@ -14,7 +14,7 @@ for(const [id,i] of Object.entries(items)){
     pool:i.pool,sources:i.sources.map(s=>monsters.find(m=>m.key===s.monster).name)});
   if(i.slot){
     assert.deepEqual(i.grades,FieldGrades.probabilities('hollowwood-01',i));
-    gear.push({id,slot:i.slot,kind:i.kind??null,level:i.minLevel,stats:i.stats,bonus:i.bonus??{}});
+    gear.push({id,slot:i.kind==='bow'?'right-hand':i.slot,kind:i.kind??null,level:i.minLevel,stats:i.stats,bonus:i.bonus??{}});
   }
   icons.push('  "' + id + '": new URL("../../../../../'+src+i.icon+'", import.meta.url).href,');
 }

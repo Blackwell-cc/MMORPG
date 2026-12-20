@@ -1,0 +1,250 @@
+import { type Portrait, alignHead, type Slot } from "../../ui/creator-art.ts";
+import type { CharacterHead } from "./character-look.ts";
+import url from "./headwear.png?url";
+
+export const hats = ["wizard", "steel", "hood"] as const;
+export type Hat = (typeof hats)[number];
+export type Cover = Hat | "hat.oak-guard" | "hat.spore-sage" | "hat.ranger-leaf" | "ag-crest" | "wt-crest" | "wb-crest" | "fs-slate-helm";
+type C = CanvasRenderingContext2D;
+type Pass = (c: C) => void;
+const image = new Image();
+image.src = url;
+const ready = image.decode().catch(() => undefined);
+
+// Authored in texture space. The rear lining is behind the face. The front
+// edge and the guards occlude the fringe. Keep the original texture immutable.
+const pieces = {
+  wizard: {
+    rect: [350, 0, 840, 490],
+    anchor: [792, 454],
+    scale: [0.37, 0.365],
+    open: "M419 450 C391 360 585 338 755 299 C964 249 1162 188 1169 279 L1181 489 H400Z",
+  },
+  steel: {
+    rect: [170, 510, 490, 460],
+    anchor: [408, 934],
+    scale: [0.459, 0.392],
+    open: "M327 731 C408 701 512 693 593 724 Q610 872 566 898 L546 967 L367 966 L365 899 C305 879 313 826 327 731Z M194 828 Q193 792 246 763 L242 895 L184 901Z",
+  },
+  hood: {
+    rect: [842, 490, 518, 528],
+    anchor: [1117, 845],
+    scale: [0.47, 0.46],
+    open: "M970 803 C1034 684 1148 603 1241 619 C1290 627 1347 681 1323 723 Q1284 779 1306 822 C1322 863 1248 847 1213 882 L1160 913 C1108 876 950 865 970 803Z",
+  },
+} as const;
+
+// Narrow the cloth below the jaw so its ends follow the shoulders instead of floating.
+const collar = new Path2D(
+  "M902 876 Q946 885 944 896 Q906 925 918 954 M1260 878 Q1284 886 1284 910 Q1302 928 1281 968",
+);
+const drape = new Path2D(
+  "M820 460 H1360 V867 L1260 878 Q1284 886 1284 910 Q1302 928 1281 968 V1024 H918 V954 Q906 925 944 896 Q946 885 902 876 L820 874Z",
+);
+function equipment(kind: keyof typeof pieces) {
+  const {
+    rect: [x, y, w, h],
+    anchor: [ax, ay],
+    scale: [sx, sy],
+    open,
+  } = pieces[kind];
+  const hole = new Path2D(open);
+  const front = new Path2D();
+  front.rect(0, 0, 1536, 1024);
+  front.addPath(hole);
+  const pass = (top: boolean) => (c: C) => {
+    c.save();
+    c.scale(sx, sy);
+    c.translate(-ax, -ay);
+    if (top) c.clip(front, "evenodd");
+    if (kind === "hood") c.clip(drape);
+    c.drawImage(image, x, y, w, h, x, y, w, h);
+    if (kind === "hood") {
+      c.strokeStyle = "#271a11";
+      c.lineWidth = 13;
+      c.stroke(collar);
+    }
+    c.restore();
+  };
+  return { back: pass(false), front: pass(true) };
+}
+const items = { wizard: equipment("wizard"), steel: equipment("steel"), hood: equipment("hood") };
+// The crimson crest and steel helmet expose the same hair at the temples and nape.
+const steelOpening = new Path2D("M-98 -57 Q-40 -124 85 -105 Q94 -74 93 -40 Q84 -5 62 34 L-84 35 Q-106 -11 -98 -57Z");
+const windows = {
+  "hat.oak-guard": new Path2D("M-85 -81 Q-60 -133 66 -100 L86 -27 L53 0 H-83Z"),
+  "hat.spore-sage": new Path2D("M-116 -72 L38 -132 L102 -90 L103 -15 L50 33 H-109Z"),
+  "hat.ranger-leaf": new Path2D("M-105 -68 L48 -135 L104 -89 L106 -28 L76 21 H-105Z"),
+  "ag-crest": new Path2D("M-104 -56 Q-104 -170 -39 -178 Q25 -147 74 -99 Q100 -65 107 -40 L93 -3 L47 20 H-65Z"),
+  "wt-crest": steelOpening,
+  "wb-crest": new Path2D("M-110 -85 Q-10 -168 85 -119 L98 -18 L80 30 H-100Z"),
+  "fs-slate-helm": new Path2D("M-74 -78 Q-14 -134 72 -109 Q104 -66 76 -30 Q71 -15 56 5 L20 24 L-47 16 Q-64 -2 -74 -78Z"),
+  wizard: new Path2D(
+    "M-110 -24 Q-92 -48 -52 -69 L66 -99 L90 -88 Q127 -37 90 1 Q71 40 54 36 H-80 Q-130 15 -125 -26Z",
+  ),
+  steel: steelOpening,
+  hood: new Path2D(
+    "M-89 -42 Q-26 -133 65 -121 Q121 -90 98 -47 Q80 -26 95 -10 L78 15 L29 50 L-66 30 Q-86 6 -89 -42Z",
+  ),
+};
+
+export function surface(draw: Pass) {
+  const el = document.createElement("canvas");
+  el.width = 800;
+  el.height = 640;
+  const c = el.getContext("2d")!;
+  c.scale(2, 2);
+  c.translate(200, 230);
+  draw(c);
+  return el;
+}
+function bake(draw: Pass): Pass {
+  const el = surface(draw);
+  // The field normally reduces this 2x layer to about 10%. Filtering it
+  // once preserves the light rim, eyes and hair at normal playing scale.
+  const small = document.createElement("canvas");
+  small.width = 120;
+  small.height = 96;
+  const down = small.getContext("2d")!;
+  down.imageSmoothingQuality = "high";
+  down.drawImage(el, 0, 0, small.width, small.height);
+  return (c) => {
+    const { a, b } = c.getTransform();
+    c.save();
+    c.imageSmoothingEnabled = true;
+    c.drawImage(Math.hypot(a,b) < 0.3 ? small : el, -200, -230, 400, 320);
+    c.restore();
+  };
+}
+
+// Keep a bounded cache across actors, not a single last hat per hair style.
+// Two players with the same appearance can wear different covers every frame.
+const worn = new Map<string, CharacterHead>();
+
+export async function createFitting(key: string, base: Portrait): Promise<CharacterHead> {
+  await ready;
+  const id = key.slice(0, 3);
+  const long = ["F01", "F04", "F05", "F06", "F07", "F09", "M07"].includes(id);
+  function hair(c: C, ...slots: Slot[]) {
+    c.save();
+    alignHead(c);
+    for (const slot of slots) base.layer(c, slot);
+    c.restore();
+  }
+  let bare: CharacterHead;
+  function fit(hat: Cover | "bare"): CharacterHead {
+    if (hat === "bare" && bare) return bare;
+    const cacheKey = key + "/" + hat;
+    const known = worn.get(cacheKey);
+    if (known) {
+      worn.delete(cacheKey);
+      worn.set(cacheKey, known);
+      return known;
+    }
+    const item = hat === "wizard" || hat === "steel" || hat === "hood" ? items[hat] : null;
+    if (item && !image.naturalWidth) return fit("bare");
+    const external = hat.startsWith("hat.") || hat === "ag-crest" || hat === "wb-crest" || hat === "fs-slate-helm";
+    const bounds = hat === "bare" ? null : windows[hat];
+    const rearHair: Pass = (c) => {
+      if (!bounds) {
+        hair(c, "back");
+        return;
+      }
+      if (hat === "hood") return;
+      if (external) {
+        c.save();
+        c.clip(bounds);
+        hair(c, "back");
+        c.restore();
+        return;
+      }
+      if (long) {
+        // Retie the same long hair at the nape, behind the collar.
+        c.save();
+        c.translate(id === "F05" ? -12 : 0, 40);
+        c.scale(0.76, 0.53);
+        hair(c, "back");
+        c.restore();
+      } else {
+        c.save();
+        c.beginPath();
+        c.rect(-133, hat === "wizard" ? -40 : -51, 261, 103);
+        c.clip();
+        if (id === "M08" || id === "F03" || id === "F02") {
+          c.translate(0, -18);
+          c.scale(0.78, 0.7);
+        } else {
+          c.translate(-1, 0);
+          c.scale(1, 0.83);
+        }
+        hair(c, "back");
+        c.restore();
+      }
+    };
+    const tucked: Pass = (c) => {
+      if (hat === "hood" && !long) {
+        c.save();
+        c.translate(-6, -11);
+        c.scale(0.74, 0.67);
+        hair(c, "back");
+        c.restore();
+      }
+    };
+    const fringe: Pass = (c) => {
+      c.save();
+      if (bounds) {
+        c.clip(bounds);
+        if (id === "M01") c.scale(0.94, 1);
+      }
+      hair(c, "crown", "front");
+      c.restore();
+    };
+    const side: Pass = (c) => {
+      c.save();
+      if (external && bounds) c.clip(bounds);
+      hair(c, "side");
+      c.restore();
+    };
+    type Layer = { pass: Pass; joint: "behind" | "above" };
+    const layers: Layer[] = [];
+    function add(pass: Pass, joint: Layer["joint"] = "above") {
+      layers.push({ pass, joint });
+    }
+    if (item) add(item.back, "behind");
+    if (hat !== "hood") add(rearHair, "behind");
+    if (hat === "hood" && !long) add(tucked);
+    add((c) => {
+      c.save();
+      if (external && bounds) c.clip(bounds);
+      else if (item || hat === "wt-crest") { c.beginPath(); c.rect(-150,-120,300,190); c.clip(); }
+      hair(c, "face");
+      c.restore();
+    });
+    add(fringe);
+    if (hat !== "hood" && base.has("side")) add(side);
+    if (item)
+      add((c) => {
+        c.save();
+        c.shadowColor = "#39121365";
+        c.shadowOffsetY = 5;
+        c.shadowBlur = 7;
+        item.front(c);
+        c.restore();
+      });
+    if (hat === "hood" && base.has("side")) add(side);
+    const group = (joint: Layer["joint"]) =>
+      bake((c) => {
+        for (const layer of layers) if (layer.joint === joint) layer.pass(c);
+      });
+    const back = group("behind"),
+      front = group("above");
+    const result = { key, back, front, fit };
+    if (hat === "bare") bare = result;
+    else {
+      worn.set(cacheKey, result);
+      if (worn.size > 24) worn.delete(worn.keys().next().value!);
+    }
+    return result;
+  }
+  return fit("bare");
+}
