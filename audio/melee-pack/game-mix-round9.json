@@ -1,0 +1,62 @@
+{
+ "base": "(scratchpad)",
+ "note": "G16.48 รอบ 9: สูตรผสมของเสียงที่แชมป์เลือก (ต้นฉบับ Kenney CC0)",
+ "recipes": [
+  {
+   "id": "open_o4",
+   "group": "open",
+   "th": "o4 · ปัดขึ้นใส",
+   "note": "Kenney maximize_007",
+   "len": 0.22,
+   "loud": -22,
+   "layers": [
+    {
+     "src": "cc0/kenney-if/x/Audio/maximize_007.ogg"
+    }
+   ],
+   "fadeOut": 0.11
+  },
+  {
+   "id": "close_x2",
+   "group": "close",
+   "th": "x2 · วางกระเป๋า",
+   "note": "Kenney handleSmallLeather2",
+   "len": 0.35,
+   "loud": -21,
+   "layers": [
+    {
+     "src": "cc0/kenney-rpg/x/Audio/handleSmallLeather2.ogg"
+    }
+   ],
+   "fadeOut": 0.175
+  },
+  {
+   "id": "tab_t3",
+   "group": "tab",
+   "th": "t3 · พลิกหน้าสั้น",
+   "note": "Kenney bookFlip3",
+   "len": 0.25,
+   "loud": -23,
+   "layers": [
+    {
+     "src": "cc0/kenney-rpg/x/Audio/bookFlip3.ogg"
+    }
+   ],
+   "fadeOut": 0.125
+  },
+  {
+   "id": "equip_e4",
+   "group": "equip",
+   "th": "e4 · ชักดาบ",
+   "note": "Kenney drawKnife1",
+   "len": 0.4,
+   "loud": -20,
+   "layers": [
+    {
+     "src": "cc0/kenney-rpg/x/Audio/drawKnife1.ogg"
+    }
+   ],
+   "fadeOut": 0.2
+  }
+ ]
+}
