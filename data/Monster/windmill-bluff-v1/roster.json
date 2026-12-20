@@ -1,0 +1,130 @@
+{
+  "mapId": "windmill-bluff-01",
+  "previousMap": "caravan-camp-01",
+  "source": "fd632543",
+  "status": "proposed",
+  "live": false,
+  "revision": 1,
+  "species": [
+    {
+      "number": 1,
+      "key": "flour-mimic",
+      "name": "กระสอบงับแป้ง",
+      "element": "ธรรมดา",
+      "min": 31,
+      "max": 33,
+      "habitat": "ทางเกวียนฝั่งค่าย",
+      "move": "กระโดดงับ",
+      "tell": "แกล้งนอนเป็นกระสอบรั่ว พอเชือกกระตุกจะกระโจนงับ",
+      "concept": {
+        "file": "concept.png",
+        "rect": [
+          0,
+          0,
+          512,
+          512
+        ]
+      }
+    },
+    {
+      "number": 2,
+      "key": "shale-gecko",
+      "name": "ตุ๊กแกหางผา",
+      "element": "ดิน",
+      "min": 31,
+      "max": 34,
+      "habitat": "ลานผาแดง",
+      "move": "หางหินกวาด",
+      "tell": "ยึดพื้นด้วยปุ่มเท้าแล้วกวาดหางหินเป็นครึ่งวง",
+      "concept": {
+        "file": "concept.png",
+        "rect": [
+          512,
+          0,
+          512,
+          512
+        ]
+      }
+    },
+    {
+      "number": 3,
+      "key": "samara-scorpion",
+      "name": "แมงป่องก้ามเมเปิล",
+      "element": "พืช",
+      "min": 32,
+      "max": 34,
+      "habitat": "ลานต้นเมเปิล",
+      "move": "ก้ามใบหนีบ",
+      "tell": "พรางก้ามในกองใบไม้ ก่อนกางออกแล้วหนีบเข้าหากัน",
+      "concept": {
+        "file": "concept.png",
+        "rect": [
+          1024,
+          0,
+          512,
+          512
+        ]
+      }
+    },
+    {
+      "number": 4,
+      "key": "wind-kite",
+      "name": "กระเบนว่าว",
+      "element": "ลม",
+      "min": 33,
+      "max": 35,
+      "habitat": "ทุ่งรวงทอง",
+      "move": "โฉบตัดรวง",
+      "tell": "ริบบิ้นจะเหยียดตึงก่อนโฉบตัดเป็นเส้นตรง",
+      "concept": {
+        "file": "concept.png",
+        "rect": [
+          0,
+          512,
+          512,
+          512
+        ]
+      }
+    },
+    {
+      "number": 5,
+      "key": "dew-lynx",
+      "name": "แมวป่าหยาดหมอก",
+      "element": "น้ำ",
+      "min": 34,
+      "max": 36,
+      "habitat": "ชายหญ้าใกล้สะพานแขวน",
+      "move": "ตะปบหยดน้ำ",
+      "tell": "รวมหยดน้ำที่ปลายหางแล้วพุ่งตะปบจุดที่เล็งไว้",
+      "concept": {
+        "file": "concept.png",
+        "rect": [
+          512,
+          512,
+          512,
+          512
+        ]
+      }
+    },
+    {
+      "number": 6,
+      "key": "mill-fist",
+      "name": "หุ่นกังหันหมัดไม้",
+      "element": "ลม",
+      "min": 35,
+      "max": 37,
+      "habitat": "ลานข้างกังหันลม",
+      "move": "หมัดอัดลม",
+      "tell": "ใบพัดเร่งรอบแล้วปล่อยหมัดลมระยะสั้นไปข้างหน้า",
+      "concept": {
+        "file": "concept.png",
+        "rect": [
+          1024,
+          512,
+          512,
+          512
+        ]
+      }
+    }
+  ]
+}
