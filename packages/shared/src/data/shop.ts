@@ -29,6 +29,10 @@ export const SELL_PRICES: Readonly<Record<string, number>> = {
   ...Object.fromEntries(TRAINING.map(({ id, price }) => [id, Math.floor(price / 2)])),
   [ITEM.leafStaff]: 30, [ITEM.acornBow]: 50,
   [ITEM.slimeJelly]: 2,
+  [ITEM.oakQuiver]: 25,
+  [ITEM.oakGuard]: 40,
+  [ITEM.sporeSage]: 40,
+  [ITEM.rangerLeaf]: 40,
   [ITEM.puffcapBook]: 25,
   // (ร้านยารอบ 2 · เจ้าของเลือก 14 ธ.ค.) ขายคืนครึ่งราคาปัดลง · ค่าทดลอง ยังไม่อนุมัติ
   [ITEM.hpPotionS]: 6,

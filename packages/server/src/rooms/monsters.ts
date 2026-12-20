@@ -95,7 +95,7 @@ export class MonsterBrain {
   private flareCount = 0;
   private offBalanceUntil = 0;
   shieldFactor(now:number) {
-    if(this.def.codexKey==="mill-shale-gecko")return now<this.offBalanceUntil ? 1.25 : 1;
+    if(this.def.codexKey==="grove-amber-cleft" || this.def.codexKey==="mill-shale-gecko")return now<this.offBalanceUntil ? 1.25 : 1;
     if(this.def.codexKey==="camp-coal-pot")return now<this.offBalanceUntil ? 1.30 : 1;
     if(this.def.codexKey==="tower-hearth-boar")return now<this.offBalanceUntil ? 1.35 : 1;
     if(this.def.codexKey==="stairs-sunhorn-ram")return now<this.offBalanceUntil ? 1.3 : 1;
@@ -393,13 +393,13 @@ export class MonsterBrain {
         this.returnDive=key==="tower-pennant-bat" && !!attack.landed;
         const miss=!attack.landed && attack.move!==this.def.followup?.move;
         if(miss && (key==="camp-coal-pot" || key==="mill-shale-gecko"))this.offBalanceUntil=now+1200;
-        if(miss && key==="tower-hearth-boar")this.offBalanceUntil=now+1300;
+        if(miss && (key==="grove-amber-cleft" || key==="tower-hearth-boar"))this.offBalanceUntil=now+1300;
         if(miss && (key==="slate-pangolin" || key==="stairs-sunhorn-ram"))this.offBalanceUntil=now+1200;
         this.recoverUntil = Math.max(attack.resolvesAt, attack.startedAt + attack.move.durationMs);
         if(miss && key==="stairs-hidden-pear")this.recoverUntil=Math.max(this.recoverUntil,now+800);
         if(miss && (key==="stairs-gale-hawk" || key==="maple-fang"))this.recoverUntil=Math.max(this.recoverUntil,now+1000);
         this.recoverUntil=Math.max(this.recoverUntil,this.offBalanceUntil);
-        this.attackReadyAt = attack.startedAt + attack.move.cooldownMs + (miss ? (key==="tower-blossom-mantis" || key==="mill-flour-mimic"?650:key==="camp-provision-rat" || key==="mill-wind-kite"?550:key==="camp-gale-wheel"?750:0) : 0);
+        this.attackReadyAt = attack.startedAt + attack.move.cooldownMs + (miss ? (key==="grove-timber-sawyer"?700:key==="grove-cinder-stag"?950:key==="tower-blossom-mantis" || key==="mill-flour-mimic"?650:key==="camp-provision-rat" || key==="mill-wind-kite"?550:key==="camp-gale-wheel"?750:0) : 0);
         this.setMode("idle");
         if (attack.motion?.kind === "charge" && attack.angle !== undefined) this.startCharge(attack.motion, attack.angle, now);
       } else if (this.attack.motion?.kind === "hop-back") {
