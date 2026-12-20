@@ -43,3 +43,5 @@ Codex จอง codex/amber-grove-v2-669 เฉพาะ data/Monster/amber-grov
 ## G6.74 · เบต้า G6.22 หลังรับภาพ G6.73
 
 Codex จอง codex/amber-root-live-674 สำหรับ amber-root-01, ag-*, เลเวล 42, packages/{shared,client,server}, tools และภาพเฉพาะชุดผู้เฝ้ารากแก้ว ใช้ช่องอุปกรณ์เดิม คงการแก้ G7.86 และ G7.90 ไม่เปลี่ยนป้ายชื่อโปรโตคอล
+
+เจ้าของรับฮู้ดและหน้ากากทั้งสามอาชีพแล้ว [ผลเปิดเบต้าและวิธีตรวจ G6.74](amber-root-live.md) ใช้แทนสถานะรอด้านบน

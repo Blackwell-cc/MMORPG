@@ -3,7 +3,7 @@
   "previousMap": "windmill-bluff-01",
   "source": "b5526d36",
   "status": "design-scale-and-balance-approved",
-  "live": false,
+  "live": true,
   "revision": 2,
   "species": [
     {
@@ -114,6 +114,6 @@
     "scale": "approved",
     "balance": "approved",
     "loot": "approved",
-    "live": false
+    "live": true
   }
 }
