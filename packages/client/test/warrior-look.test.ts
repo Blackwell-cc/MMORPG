@@ -116,3 +116,17 @@ test("G7.86 padded cap and forest gear survive swaps and remote slot decoding", 
     assert.equal(values.size, heads.length);
   }
 });
+
+test("Novice shirt and legs never alias the training cap or field hats with high slot indices", () => {
+  const last = (slot: string) => FOREST_GEAR.filter(g => g.slot === slot).at(-1)!.id;
+  for (const head of [TRAINING_CAP, ITEM.leatherCap, ...FOREST_GEAR.filter(g => g.slot === "head").map(g=>g.id)]) {
+    for (const body of [ITEM.noviceShirt, last("body")]) for (const legs of [ITEM.novicePants, last("legs")]) {
+      const worn = { head, body, legs, "right-hand":last("right-hand"), "left-hand":last("left-hand") };
+      const bits = lookBits(worn);
+      assert.equal(trainingCapOn(bits),head === TRAINING_CAP);
+      assert.equal(!!(bits & 16384),body === ITEM.noviceShirt);
+      assert.equal(!!(bits & 32768),legs === ITEM.novicePants);
+      assert.deepEqual(FOREST_GEAR.filter((_,i)=>fieldCodes[i]!.matches(bits)), FOREST_GEAR.filter(g=>Object.values(worn).includes(g.id)));
+    }
+  }
+});

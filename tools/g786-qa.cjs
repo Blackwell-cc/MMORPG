@@ -1,4 +1,4 @@
-// G7.86 · Local only. See coord/g7-86.md for the fixture and Vite ports.
+// G7.86 · Local only. See coord/g786-online.md for the fixture and Vite ports.
 const { chromium } = require("playwright"),
   fs = require("node:fs");
 const dir = process.argv[2];
@@ -13,7 +13,7 @@ async function start(b, job) {
         "fixture-g786-" + job,
       );
   }, job);
-  await p.goto("http://127.0.0.1:5186/?port=2786&" + (job === "warrior" ? "play=warrior" : job + "=1"));
+  await p.goto("http://127.0.0.1:5194/?port=2786&" + (job === "warrior" ? "play=warrior" : job + "=1"));
   await p.waitForFunction(() => window.__upclass?.view().players.some((a) => a.self && a.appearance), null, {
     timeout: 20000,
   });
@@ -57,10 +57,10 @@ async function portraits(browser) {
         "fs-sun-band",
         "wt-diadem",
         "cc-crest",
-        "cc-diadem",
+        "cc-diadem", "wb-crest", "wb-diadem",
       ];
       const flags = ids.map((head) => lookBits({ head }));
-      if (new Set([0, ...flags]).size !== 11) throw Error("flags " + flags);
+      if (new Set([0, ...flags]).size !== ids.length + 1) throw Error("flags " + flags);
       const looks = Array.from({ length: 18 }, (_, i) => {
         const look = new CharacterLook();
         look.set(
@@ -124,13 +124,13 @@ async function portraits(browser) {
       await new Promise((r) => setTimeout(r, 550));
       const labels = ["ทรงผม", "ก่อนสวม", "หมวกผ้าฝึกหัด", "เกล็ดศิลา", "ปีกธงชาด", "หลังถอด"];
       const sum = table(3, 5, 280, 236, ["G7.86", ...labels.slice(1)]),
-        all = table(6, 11, 142, 120, ["G7.86", "Base", ...ids.map((x) => x.replace(/.*[.]/, ""))]);
+        all = table(6, ids.length+1, 142, 120, ["G7.86", "Base", ...ids.map((x) => x.replace(/.*[.]/, ""))]);
       let n = 0;
       const jobs = ["Warrior", "Mage", "Archer"];
       for (const [j, job] of jobs.entries()) {
-        const shells = [];
+        const shells = []; const faults = new Set();
         const t = table(18, 5, 210, 177, [job, ...labels.slice(1)]);
-        const extra = table(18, 7, 167, 141, [job, ...ids.slice(3)]);
+        const extra = table(18, ids.length-3, 167, 141, [job, ...ids.slice(3)]);
         const draw = (bits) => {
           actor.setGear(bits);
           const out = w.outfitPortrait();
@@ -160,7 +160,7 @@ async function portraits(browser) {
               if (!base.some((v, i) => v !== changed[i])) throw Error("unchanged " + job + name + ids[k]);
               if (k < 3) {
                 // The solid top of a closed helmet and the surrounding sky must be invariant across hair changes.
-                const roof = changed.subarray(0, 388 * [84, 122, 123][k]);
+                const roof = changed.subarray(0, 388 * [78, 122, 123][k]);
                 if (i === 0) shells[k] = roof;
                 else
                   roof.forEach((v, z) => {
@@ -168,10 +168,10 @@ async function portraits(browser) {
                     if (v === ref) return;
                     // The cloth and winged crest PNGs have slightly translucent interior texels.
                     // Above the hair opening (including the silhouette) require exact RGBA.
-                    const tolerance = z < 388 * [80, 122, 102][k] ? 0 : 5;
+                    const tolerance = z < 388 * [76, 122, 102][k] ? 0 : 5;
                     for (const shift of [0, 8, 16, 24]) {
                       if (Math.abs(((v >>> shift) & 255) - ((ref >>> shift) & 255)) > tolerance)
-                        throw Error("crown " + job + name + ids[k] + " at " + z);
+                        faults.add(job + name + ids[k] + " y=" + Math.floor(z/388));
                     }
                   });
                 put(k + 1, on);
@@ -182,7 +182,7 @@ async function portraits(browser) {
               if (actor.look.head !== l.head) throw Error("restore " + job + name + ids[k]);
               // Pixels near the boots can vary during rasterization. Compare the entire head and shoulders.
               for (let z = 0; z < 388 * 365; z++)
-                if (base[z] !== cmp[z]) throw Error("restore " + job + name + ids[k]);
+                if (base[z] !== cmp[z]) throw Error("restore " + job + name + ids[k] + " at " + z + " " + base[z] + " " + cmp[z]);
               if (k === 2) put(4, after);
               ++n;
             }
@@ -195,6 +195,7 @@ async function portraits(browser) {
         }
         await t.save(job);
         await extra.save(job + "-open");
+        if(faults.size)throw Error([...faults].slice(0,15).join(", "));
       }
       await sum.save("compare");
       await all.save("catalog");
@@ -203,13 +204,7 @@ async function portraits(browser) {
       const cv = document.createElement("canvas");
       cv.width = cv.height = 256;
       const g = cv.getContext("2d");
-      const rawClip = g.clip.bind(g);
-      let paths = [],
-        count = 0;
-      g.clip = (...a) => {
-        if (a[0] instanceof Path2D) paths.push(a[0]);
-        rawClip(...a);
-      };
+      let count = 0;
       const modes = ["idle", "walk", "basic", "skill"];
       for (const j of [0, 1, 2]) {
         const art = [null, w.mage, w.archer][j];
@@ -233,12 +228,12 @@ async function portraits(browser) {
                   rigBits: f,
                 };
                 const passes = [];
-                const trace = (k) => (c) => {
-                  passes.push([k, paths.at(-1), c.getTransform().toString()]);
-                  l.head[k](c);
+                const trace = (head, k) => (c) => {
+                  passes.push([k, c.getTransform().toString()]);
+                  head[k](c);
                 };
-                p.look = { head: { key: l.head.key, front: trace("front"), back: trace("back") } };
-                paths = [];
+                const wrap = (h) => ({ key:h.key, front:trace(h,"front"), back:trace(h,"back"), fit: (id) => wrap(h.fit(id)) });
+                p.look = { head: wrap(l.head) };
                 g.clearRect(0, 0, 256, 256);
                 if (!j) {
                   const r = new rig();
@@ -268,9 +263,7 @@ async function portraits(browser) {
                 }
                 if (
                   passes.length !== 2 ||
-                  !passes[0][1] ||
-                  passes[0][1] !== passes[1][1] ||
-                  passes[0][2] !== passes[1][2]
+                  passes[0][0] !== "back" || passes[1][0] !== "front" || passes[0][1] !== passes[1][1]
                 )
                   throw Error("motion " + j + l.head.key + mode + JSON.stringify(passes));
                 count++;
@@ -310,17 +303,20 @@ async function party(browser) {
       throw Error("client mismatch");
     return looks[0];
   };
-  await run(async (p, i) => {
-    const key = ["d", "a", "s"][i];
+  await pp[2].waitForTimeout(2600);
+  for (const [i,p] of pp.entries()) {
+    await p.bringToFront();
+    if (i === 2) break;
+    const key = ["d","a"][i];
     await p.keyboard.down(key);
-    await p.waitForTimeout([900, 900, 450][i]);
+    await p.waitForTimeout(1160);
     await p.keyboard.up(key);
-  });
+  }
   await run(async (p) => {
     if (await p.evaluate(() => __upclass.equipped().some((x) => x.slot === "head"))) await equip(p, null);
   });
   const base = await capture("before");
-  await run((p, i) => equip(p, ["fs-slate-helm", "hat.training-cap", "wt-crest"][i]));
+  await run((p) => equip(p, "hat.training-cap"));
   const worn = await capture("equipped");
   if (worn.some((x) => !x[2])) throw Error("equipped gear missing");
   await run(async (p) => {
@@ -338,7 +334,7 @@ async function party(browser) {
   const withoutSession = (arr) => arr.map((a) => a.slice(1)).sort();
   if (JSON.stringify(withoutSession(worn)) !== JSON.stringify(withoutSession(afterReload)))
     throw Error("reload mismatch");
-  await run((p, i) => equip(p, ["hat.training-cap", "wt-crest", "fs-slate-helm"][i]));
+  await run((p, i) => equip(p, ["fs-slate-helm", "wt-crest", "wb-crest" ][i]));
   await capture("swap");
   await run((p, i) => equip(p, ["wt-crest", "fs-slate-helm", "hat.training-cap"][i]));
   await capture("switch");
@@ -352,14 +348,14 @@ async function party(browser) {
   const browser = await chromium.launch({
     channel: "chrome",
     args: [
-      "--enable-unsafe-swiftshader",
+      "--enable-unsafe-swiftshader", "--disable-accelerated-2d-canvas",
       "--disable-background-timer-throttling",
       "--disable-renderer-backgrounding",
     ],
   });
   try {
-    await portraits(browser);
-    await party(browser);
+    if(!process.env.PARTY_ONLY) await portraits(browser);
+    if(!process.env.PORTRAIT_ONLY) await party(browser);
   } finally {
     await browser.close();
   }

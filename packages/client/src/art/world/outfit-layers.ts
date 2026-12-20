@@ -173,7 +173,7 @@ function trackerShield(image: HTMLImageElement) {
 /** Images the caller still supplies (the shield is shared with other gear and preloaded). */
 export type OutfitImages = Pick<WorldImages, "travelerShield">;
 export function outfitLayers(images: Partial<OutfitImages>, bits: number) {
-  const {parts:f,worn,selected}=forestParts(bits);
+  const {parts:f,worn,selected,ready}=forestParts(bits);
   const head = !!(bits & OUTFIT_03.head);
   const top = !!(bits & OUTFIT_03.body);
   const pants = !!(bits & OUTFIT_03.legs);
@@ -184,7 +184,7 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number) {
     : bits & OUTFIT_03.shield && images.travelerShield ? woodenShield(images.travelerShield) : undefined);
   // Draw each piece once its image is ready; until then that slot keeps the base look.
   const training = trainingCapOn(bits);
-  const oakBand = head && !training && forest.ready && !worn.head ? layer("oakBand") : undefined;
+  const oakBand = head && !training && ready && !worn.head ? layer("oakBand") : undefined;
   const sheets = top || pants ? sheetsFor() : undefined;
   const bow = !selected.has("bow") && bits & MEADOW_HANDS.bow ? layer("bow") : undefined;
   const staff = !selected.has("staff") && bits & MEADOW_HANDS.staff ? layer("staff") : undefined;

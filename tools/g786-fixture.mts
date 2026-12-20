@@ -25,9 +25,9 @@ const headwear = [
   ...FOREST_GEAR.filter((x) => x.slot === "head").map((x) => x.id),
 ];
 for (const [job, name, appearance] of [
-  ["warrior", "Ember", "F05:3:0"],
-  ["mage", "Snow", "M08:7:2"],
-  ["archer", "Ivy", "F03:3:1"],
+  ["warrior", "Ember", "M01:3:0"],
+  ["mage", "Snow", "M08:9:0"],
+  ["archer", "Ivy", "F05:3:0"],
 ]) {
   const who = playtestIdentity("fixture-g786-" + job, {
     mageTrial: job === "mage",

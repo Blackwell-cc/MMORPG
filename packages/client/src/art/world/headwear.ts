@@ -111,20 +111,30 @@ function bake(draw: Pass): Pass {
   };
 }
 
+// Keep a bounded cache across actors, not a single last hat per hair style.
+// Two players with the same appearance can wear different covers every frame.
+const worn = new Map<string, CharacterHead>();
+
 export async function createFitting(key: string, base: Portrait): Promise<CharacterHead> {
   await ready;
   const id = key.slice(0, 3);
-  const long = ["F01", "F04", "F05", "F06", "F07", "F09", "M09"].includes(id);
+  const long = ["F01", "F04", "F05", "F06", "F07", "F09", "M07"].includes(id);
   function hair(c: C, ...slots: Slot[]) {
     c.save();
     alignHead(c);
     for (const slot of slots) base.layer(c, slot);
     c.restore();
   }
-  const cache = new Map<Cover | "bare", CharacterHead>();
+  let bare: CharacterHead;
   function fit(hat: Cover | "bare"): CharacterHead {
-    const known = cache.get(hat);
-    if (known) return known;
+    if (hat === "bare" && bare) return bare;
+    const cacheKey = key + "/" + hat;
+    const known = worn.get(cacheKey);
+    if (known) {
+      worn.delete(cacheKey);
+      worn.set(cacheKey, known);
+      return known;
+    }
     const item = hat === "wizard" || hat === "steel" || hat === "hood" ? items[hat] : null;
     if (item && !image.naturalWidth) return fit("bare");
     const external = !item && hat !== "bare";
@@ -197,7 +207,13 @@ export async function createFitting(key: string, base: Portrait): Promise<Charac
     if (item) add(item.back, "behind");
     if (hat !== "hood") add(rearHair, "behind");
     if (hat === "hood" && !long) add(tucked);
-    add((c) => hair(c, "face"));
+    add((c) => {
+      c.save();
+      if (external && bounds) c.clip(bounds);
+      else if (item) { c.beginPath(); c.rect(-150,-120,300,190); c.clip(); }
+      hair(c, "face");
+      c.restore();
+    });
     add(fringe);
     if (hat !== "hood" && base.has("side")) add(side);
     if (item)
@@ -217,10 +233,10 @@ export async function createFitting(key: string, base: Portrait): Promise<Charac
     const back = group("behind"),
       front = group("above");
     const result = { key, back, front, fit };
-    cache.set(hat, result);
-    // Retain only bare and the most recent cover per look.
-    if (cache.size > 2) {
-      for (const id of cache.keys()) if (id !== "bare" && id !== hat) cache.delete(id);
+    if (hat === "bare") bare = result;
+    else {
+      worn.set(cacheKey, result);
+      if (worn.size > 24) worn.delete(worn.keys().next().value!);
     }
     return result;
   }
