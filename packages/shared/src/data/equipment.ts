@@ -30,7 +30,7 @@ export function equipmentClassOf(player: { mageTrial?: boolean; archerTrial?: bo
 
 export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { itemTypeId?: string }, role: EquipmentClass): boolean {
   if (def.slot !== "left-hand" && def.slot !== "right-hand") return !def.hand;
-  if (role === "hunter-trainee" && (def.itemTypeId?.startsWith("hw-") || def.itemTypeId?.startsWith("fs-") || def.itemTypeId?.startsWith("wt-") || def.itemTypeId?.startsWith("cc-"))) return false;
+  if (role === "hunter-trainee" && (def.itemTypeId?.startsWith("hw-") || def.itemTypeId?.startsWith("fs-") || def.itemTypeId?.startsWith("wt-") || def.itemTypeId?.startsWith("cc-") || def.itemTypeId?.startsWith("wb-"))) return false;
   if (!def.hand || (role === "hunter-trainee" && def.itemTypeId === "weapon.training-sword")) return false;
   const rule = HAND_RULES[def.hand];
   return rule.slot === def.slot && (rule.roles as readonly EquipmentClass[]).includes(role);

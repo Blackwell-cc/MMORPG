@@ -2012,4 +2012,4 @@ class DashLayerLog {
 }
 
 // Meadow uses live monster data. The three other gate signs mark their ranges as provisional.
-const VILLAGE_RANGES = { "amber-gate": [7,10] as const, "camp-gate": [6,9] as const, "steps-gate": [3,5] as const, "meadow-gate": fieldRange(FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES) };
+const VILLAGE_RANGES = { "amber-gate": [7,10] as const, "camp-gate": [26,32] as const, "steps-gate": [16,22] as const, "meadow-gate": fieldRange(FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES) };

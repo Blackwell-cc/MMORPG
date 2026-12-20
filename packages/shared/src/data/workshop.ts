@@ -1,9 +1,10 @@
+import { MILL_RECIPES } from "./windmill.generated.ts";
 import { POTION_RECIPES, type PotionRecipe } from "./recipes.ts";
 import { TOWER_RECIPES } from "./tower.generated.ts";
 import { CAMP_RECIPES } from "./camp.generated.ts";
-import { CAMP_OPEN, WEST_OPEN } from "./west-access.ts";
+import { MILL_OPEN, CAMP_OPEN, WEST_OPEN } from "./west-access.ts";
 
-export const GEAR_RECIPES = [...(WEST_OPEN ? TOWER_RECIPES : []), ...(CAMP_OPEN ? CAMP_RECIPES : [])];
+export const GEAR_RECIPES = [...(WEST_OPEN ? TOWER_RECIPES : []), ...(CAMP_OPEN ? CAMP_RECIPES : []), ...(MILL_OPEN ? MILL_RECIPES : [])];
 
 // Use the existing inventory transaction and replay key. Fees never come from clients.
 export type WorkshopRecipe = PotionRecipe & { readonly fee?:number };

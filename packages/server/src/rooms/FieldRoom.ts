@@ -1,4 +1,4 @@
-import { FOREST_SITES,STAIRS_SITES,TOWER_SITES,CAMP_SITES } from "@upclass/shared/data/forest-monsters.ts";
+import { FOREST_SITES,STAIRS_SITES,TOWER_SITES,CAMP_SITES,MILL_SITES } from "@upclass/shared/data/forest-monsters.ts";
 import { randomUUID as newGearId } from "node:crypto";
 import { rollForestQuality, rollMeadowQuality } from "@upclass/shared/data/meadow-quality.ts";
 import { MEADOW_ATTRIBUTES } from "@upclass/shared/data/training.ts";
@@ -1460,7 +1460,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         if (remaining.length === 0) return;
         const spots = layoutDrops(this.cfg.collision, at, remaining.length);
         const drops = remaining.map((d, i) => {
-          const quality = (this.fieldLayout.id===HOLLOWWOOD_01.id || this.fieldLayout.id===FOREST_STAIRS.id || this.fieldLayout.id===WATCHTOWER.id || this.fieldLayout.id===CARAVAN_CAMP.id) && d.qty===1 ? rollForestQuality(d.itemTypeId,newGearId(),this.rng) : this.fieldLayout.id === MEADOW_01.id && d.qty === 1 && Object.hasOwn(MEADOW_ATTRIBUTES, d.itemTypeId)
+          const quality = (this.fieldLayout.id===HOLLOWWOOD_01.id || this.fieldLayout.id===FOREST_STAIRS.id || this.fieldLayout.id===WATCHTOWER.id || this.fieldLayout.id===CARAVAN_CAMP.id || this.fieldLayout.id===WINDMILL_BLUFF.id) && d.qty===1 ? rollForestQuality(d.itemTypeId,newGearId(),this.rng) : this.fieldLayout.id === MEADOW_01.id && d.qty === 1 && Object.hasOwn(MEADOW_ATTRIBUTES, d.itemTypeId)
             ? rollMeadowQuality(d.itemTypeId, newGearId(), this.rng) : undefined;
           return { ...d, ...(quality && {quality}), x: spots[i]!.x, y: spots[i]!.y };
         });
@@ -1854,7 +1854,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // (G5.16 V108) บัฟตั้งโล่: DEF +guardDefPct ทุกทิศ → ดาเมจ × 100 ÷ (100 + DEF%) (ขั้นต่ำ 1)
     attack.landed = true;
     if(sourceKey==="tower-cistern-toad")this.monsterSlow.set(rt,{until:this.now+1200,factor:.85});
-    if(sourceKey==="camp-pollen-maw")this.monsterSlow.set(rt,{until:this.now+1250,factor:.82});
+    if(sourceKey==="camp-pollen-maw" || sourceKey==="mill-samara-scorpion")this.monsterSlow.set(rt,{until:this.now+1250,factor:.82});
     const guarded = p.guardUntil > this.now && p.guardDefPct > 0 && damage > 0;
     const steadfast = this.skillRank(rt, "warrior.steadfast");
     const afterGuard = bonusTier(steadfast) === 2 ? B.steadfast.maxReduction : B.steadfast.reduction;
@@ -1938,6 +1938,7 @@ export class CaravanCampRoom extends EmptyHuntingField {
 
 export class WindmillBluffRoom extends EmptyHuntingField {
   protected override readonly fieldLayout = WINDMILL_BLUFF;
+  protected override fieldConfig() { return {...super.fieldConfig(), youngleafSites:MILL_SITES}; }
 }
 
 export class AmberRootRoom extends EmptyHuntingField {

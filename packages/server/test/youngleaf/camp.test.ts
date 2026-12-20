@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join as path } from "node:path";
 import {ROOM_CAMP} from "@upclass/shared/data/world.ts";
 import { C2S } from "@upclass/shared";
-import { CAMP_OPEN } from "@upclass/shared/data/west-access.ts";
+import { CAMP_OPEN,MILL_OPEN } from "@upclass/shared/data/west-access.ts";
 import { CARAVAN_CAMP } from "@upclass/shared/data/maps.ts";
 import { CAMP_GEAR, CAMP_ITEMS } from "@upclass/shared/data/camp.generated.ts";
 
@@ -53,7 +53,7 @@ test("G6.59 sites, drops, prices and level cap",()=>{
  if(CAMP_OPEN){
    assert.equal(applyExpGain(27,0,23849).level,31);
    assert.equal(applyExpGain(27,0,23850).level,32);
-   assert.equal(applyExpGain(32,0,50000).level,32);
+   if(!MILL_OPEN)assert.equal(applyExpGain(32,0,50000).level,32);
  }
 });
 test("real room: kill, break, collect, equip and respawn in camp",{skip:!CAMP_OPEN},async()=>{

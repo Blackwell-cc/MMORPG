@@ -1,4 +1,4 @@
-import { FOREST_TYPES,STAIRS_TYPES,TOWER_TYPES,CAMP_TYPES } from "./forest-monsters.ts";
+import { FOREST_TYPES,STAIRS_TYPES,TOWER_TYPES,CAMP_TYPES,MILL_TYPES } from "./forest-monsters.ts";
 // สไลม์ใบไม้ มอนชนิดเดียวของวง 1 · เจ้าของไฟล์: ลูกทีม ก
 // ค่าทุกตัวเป็น **ค่าทดลอง** ระยะเป็นพิกเซลในโลก เวลาเป็นมิลลิวินาที
 // อ้างอิง: sim.mjs ของ Codex (commit 825ab39) สไลม์เดินเข้าหา 67 หน่วยต่อวินาที เตือน 0.6 วินาที ทุบ 8 ดาเมจ
@@ -166,7 +166,7 @@ export const SLIME_LEAF: MonsterTypeDef = {
 export const MONSTER_TYPES: Readonly<Record<string, MonsterTypeDef>> = {
   [SLIME_LEAF.typeId]: SLIME_LEAF,
   // (G6.3 แชมป์ 15 ธ.ค.) มอนทุ่งใบอ่อน 5 ชนิด · data/youngleaf.ts
-  ...Object.fromEntries([...YOUNGLEAF_TYPES,...FOREST_TYPES,...STAIRS_TYPES,...TOWER_TYPES,...CAMP_TYPES].map((t) => [t.typeId, t])),
+  ...Object.fromEntries([...YOUNGLEAF_TYPES,...FOREST_TYPES,...STAIRS_TYPES,...TOWER_TYPES,...CAMP_TYPES,...MILL_TYPES].map((t) => [t.typeId, t])),
 };
 
 /** (G6.3) ชนิดมอนที่ห้องทุ่ง (meadow-01) วาง: สไลม์ FIELD_SLIME_COUNT ตัว + มอนทุ่งใบอ่อนชนิดละ 3 (YOUNGLEAF_SITES) */
