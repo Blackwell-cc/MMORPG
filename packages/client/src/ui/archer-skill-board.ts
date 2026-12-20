@@ -1,6 +1,6 @@
 // G5.34 · only server-backed skills may be learned. The full G5.39 planner is isolated.
 import { GROWTH } from "@upclass/shared/data/growth.ts";
-import { SIGHT, archerRange, ROOTS, DEW, THORNS, SEED, BURST, EMBER, RAIN, BRAND, WING, PIERCE, TEMPEST, VOLLEY } from "@upclass/shared/data/archer.ts";
+import { MARK, SIGHT, archerRange, ROOTS, DEW, THORNS, SEED, BURST, EMBER, RAIN, BRAND, WING, PIERCE, TEMPEST, VOLLEY } from "@upclass/shared/data/archer.ts";
 import type { GrowthView } from "../view/renderer.ts";
 import {
   ARCHER_IDS, ARCHER_PATHS, ARCHER_SHARED, ARCHER_SKILLS, archerElement, available,
@@ -13,7 +13,7 @@ import { createSkillFrame, createSkillNode, drawSkillLink } from "./skill-frame.
 import { el } from "./town-panels.ts";
 import "./archer-skill-board.css";
 
-export const liveSkills = [VOLLEY, PIERCE, WING, TEMPEST, BRAND, RAIN, EMBER, BURST, SEED, THORNS, DEW, ROOTS, SIGHT] as const;
+export const liveSkills = [VOLLEY, PIERCE, WING, TEMPEST, BRAND, RAIN, EMBER, BURST, SEED, THORNS, DEW, ROOTS, SIGHT, MARK] as const;
 type LiveId = typeof liveSkills[number]["codexId"];
 const isLive = (id: ArcherId) => liveSkills.some(s => s.codexId === id);
 
@@ -86,7 +86,7 @@ export class ArcherSkillBoard {
   private preview = false;
   private pending = false;
   private baseDex: number = GROWTH.stats.base.dex;
-  private ranks: Record<LiveId, number> = { sight: SIGHT.startRank, roots: ROOTS.startRank, dew: DEW.startRank, thorns: THORNS.startRank, seed: SEED.startRank, burst: BURST.startRank, ember: EMBER.startRank, rain: RAIN.startRank, brand: BRAND.startRank, volley: VOLLEY.startRank, pierce: PIERCE.startRank, tempest: TEMPEST.startRank, wing: WING.startRank };
+  private ranks: Record<LiveId, number> = { mark: MARK.startRank, sight: SIGHT.startRank, roots: ROOTS.startRank, dew: DEW.startRank, thorns: THORNS.startRank, seed: SEED.startRank, burst: BURST.startRank, ember: EMBER.startRank, rain: RAIN.startRank, brand: BRAND.startRank, volley: VOLLEY.startRank, pierce: PIERCE.startRank, tempest: TEMPEST.startRank, wing: WING.startRank };
   private submitted: LiveId = "volley";
   private points = 0;
   private previewState = { plan:initialPlan(), accepted:initialPlan(), budget:budgets[0]! };
@@ -94,7 +94,7 @@ export class ArcherSkillBoard {
   sync(g?: GrowthView) {
     const rank = g?.skillRanks?.[VOLLEY.id];
     if (rank === undefined || g?.skillPoints === undefined) return;
-    const ranks = { sight:g.skillRanks?.[SIGHT.id] ?? 0, roots:g.skillRanks?.[ROOTS.id] ?? 0, dew:g.skillRanks?.[DEW.id] ?? 0, thorns:g.skillRanks?.[THORNS.id] ?? 0, seed:g.skillRanks?.[SEED.id] ?? 0, burst:g.skillRanks?.[BURST.id] ?? 0, ember:g.skillRanks?.[EMBER.id] ?? 0, rain:g.skillRanks?.[RAIN.id] ?? 0, brand:g.skillRanks?.[BRAND.id] ?? 0, volley: rank, pierce: g.skillRanks?.[PIERCE.id] ?? 0, tempest: g.skillRanks?.[TEMPEST.id] ?? 0, wing: g.skillRanks?.[WING.id] ?? 0 };
+    const ranks = { mark:g.skillRanks?.[MARK.id] ?? 0, sight:g.skillRanks?.[SIGHT.id] ?? 0, roots:g.skillRanks?.[ROOTS.id] ?? 0, dew:g.skillRanks?.[DEW.id] ?? 0, thorns:g.skillRanks?.[THORNS.id] ?? 0, seed:g.skillRanks?.[SEED.id] ?? 0, burst:g.skillRanks?.[BURST.id] ?? 0, ember:g.skillRanks?.[EMBER.id] ?? 0, rain:g.skillRanks?.[RAIN.id] ?? 0, brand:g.skillRanks?.[BRAND.id] ?? 0, volley: rank, pierce: g.skillRanks?.[PIERCE.id] ?? 0, tempest: g.skillRanks?.[TEMPEST.id] ?? 0, wing: g.skillRanks?.[WING.id] ?? 0 };
     const changed = liveSkills.some(s => this.ranks[s.codexId] !== ranks[s.codexId]);
     const dex = g.stats ? g.stats.dex - ranks.sight : this.baseDex;
     if (!changed && this.points === g.skillPoints && dex === this.baseDex) return;
@@ -119,7 +119,8 @@ export class ArcherSkillBoard {
     this.pending = false;
     this.loadLive();
     const id = this.submitted;
-    const hint = id === SIGHT.codexId ? "ติดตัวทันที · ดูค่า DEX ในหน้าตัวละคร"
+    const hint = id === MARK.codexId ? "เล็งตัวเดิมแล้วกดสกิลหลักค้าง 4 ชุด"
+      : id === SIGHT.codexId ? "ติดตัวทันที · ดูค่า DEX ในหน้าตัวละคร"
       : id === ROOTS.codexId ? "กดได้ทันทีรอบตัว · ไม่ต้องเลือกเป้า"
       : id === DEW.codexId ? "ติดตัวอัตโนมัติ · ยิงศรฝังเมล็ดหรือหนามบานสะพรั่ง"
       : id === EMBER.codexId ? "ติดตัวอัตโนมัติ · ยิงไฟซ้ำขณะมีรอยไหม้" : "ลากไอคอนที่เรียนแล้วไปวางช่อง 1–8 ได้";
@@ -480,12 +481,14 @@ export class ArcherSkillBoard {
       "ทดลองวางแต้มเท่านั้น · ไม่มีผลต่อการต่อสู้หรือเซฟ");
     if (!this.preview) dt.status.textContent = this.feedback || (closed ? `เปิดแล้ว ${liveSkills.length} สกิล · กด ลองผัง เพื่อดูอีก ${ARCHER_IDS.length-liveSkills.length} ท่า`
       : rank > this.accepted[id] ? "กดยืนยันเพื่อใช้แต้มของตัวละคร · เมื่อยืนยันแล้วคืนไม่ได้"
+      : id === MARK.codexId && rank ? "กดสกิลหลักค้าง · ศรปกติไม่เพิ่มจำนวนชุด"
       : id === SIGHT.codexId && rank ? "ติดตัวตลอดเวลาที่ใช้ธนู · ไม่ต้องใส่แถบลัด"
       : id === DEW.codexId && rank ? "ทำงานอัตโนมัติ · นับเฉพาะชุดที่ยิงโดน"
       : passive && rank ? "ทำงานอัตโนมัติ · ยิงศรตีตราแล้วตามด้วยฝนศรสีชาด"
       : id === ROOTS.codexId && rank ? "ลากไอคอนไปช่อง 1–8 ได้ · กดได้ทันทีรอบตัว"
       : rank ? "ลากไอคอนไปช่อง 1–8 ได้ · Q ใช้ช่อง 1" + (skill.kind==="บัฟ" ? " · บัฟไม่ต้องเลือกเป้า" : id==="tempest" ? "" : " · กดค้างยิงต่อเนื่อง")
       : available(plan,id) ? "กด + เพื่อเรียน"+skill.name
+      : id === MARK.codexId ? "เนตรเวหา Lv.3 และท่าหลัก Lv.5 หรือสองสาย Lv.3"
       : id === SIGHT.codexId ? "อัปท่าหลักสายใดก็ได้ถึง Lv. 2 · ยืนยันพร้อมกันได้"
       : id === ROOTS.codexId ? "ต้องมีหนามบานสะพรั่งและน้ำค้างเลี้ยงชีพอย่างละ Lv. 1"
       : id === BURST.codexId ? "ต้องมีฝนศรสีชาดและเชื้อใต้เถ้าอย่างละ Lv. 1"

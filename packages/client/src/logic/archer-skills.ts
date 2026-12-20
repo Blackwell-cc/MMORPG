@@ -1,5 +1,6 @@
 // G5.34 • The planner and the live board share the first skill and its rank curve.
-import { SIGHT, ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, seedPercent, burstDurationMs, BURST, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainPercent, ARCHER_BRAND, BRAND, FIRE_BRAND, brandPercent, WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, TEMPEST, ARCHER_TEMPEST, STORM, tempestPercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
+import { meetsMastery } from "@upclass/shared/rules/growth.ts";
+import { MARK, markPercent, SIGHT, ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, seedPercent, burstDurationMs, BURST, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainPercent, ARCHER_BRAND, BRAND, FIRE_BRAND, brandPercent, WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, TEMPEST, ARCHER_TEMPEST, STORM, tempestPercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
 
 export const ARCHER_PATHS = [
   ["volley", "pierce", "wing", "tempest"],
@@ -37,9 +38,9 @@ export const ARCHER_SKILLS: Record<ArcherId, ArcherSkill> = {
   sight: { ...passive, name: SIGHT.name, max: SIGHT.maxRank,
     effect: "เมื่อถือธนู เพิ่ม DEX และระยะยิงของศรปกติกับทุกสกิลโจมตี โดยไม่ขยายวงโจมตี",
     value: r => `DEX +${r}  ·  ระยะยิง +${r}%` },
-  mark: { ...passive, name: "หมายหัว",
-    effect: "ยิงท่าหลักหรือหมู่โดนเป้าเดิมครบ 4 ชุด ชุดที่ 4 แรงขึ้นเฉพาะเป้าหลัก เปลี่ยนเป้าหรือพลาดจะเริ่มนับใหม่",
-    value: r => `ชุดที่ 4 บวก ${15*r}% ของศรปกติ` },
+  mark: { ...passive, name: MARK.name, max: MARK.maxRank,
+    effect: "ยิงสกิลหลักหรือหมู่ใส่ตัวเดิม ชุดที่ 4 แรงขึ้นเฉพาะเป้าหลัก เปลี่ยนเป้าหรือพลาดเริ่มใหม่",
+    value: r => `ชุดที่ 4 บวก ${markPercent(r)}% ของศรปกติ` },
   quiver: { ...passive, name: "ชีพจรนักล่า",
     effect: "ท่าหมู่โดนศัตรูอย่างน้อย 3 ตัวในชุดเดียว นับ 1 ครั้ง สลับสายสะสมต่อได้ โดนซ้ำตัวเดิมนับตัวเดียว",
     value: r => `คืน 1 MP ทุก ${5-r} ชุดที่เข้าเงื่อนไข` },
@@ -109,9 +110,9 @@ export function requirements(id: ArcherId, plan: ArcherPlan): Requirement[] {
     label: `${kind} Lv.${n}`, text: `${kind}ใดก็ได้ Lv.${n}`, met: keys.some(key => plan[key] >= n), candidates: keys,
   });
   if (id === "sight") return [some(ARCHER_BASES, SIGHT.needsAny.rank, "ท่าหลัก")];
-  if (id === "mark") return [at("sight", 3), {
+  if (id === "mark") return [at("sight", MARK.needs.rank), {
     label: "หลัก 5 หรือ 3+3", text: "ท่าหลัก 1 สาย Lv.5 หรือ 2 สายอย่างละ Lv.3",
-    met: ARCHER_BASES.some(key => plan[key] >= 5) || ARCHER_BASES.filter(key => plan[key] >= 3).length >= 2,
+    met: meetsMastery(MARK.mastery.paths, ARCHER_BASES.map(key => plan[key])),
     candidates: ARCHER_BASES,
   }];
   if (id === "quiver") return [

@@ -81,7 +81,8 @@ import type { GrowthLoad } from "../persistence/types.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
 import { firePierce, pierceContacts, type PierceFlight } from "./pierce.ts";
 import { handsAllowCast } from "@upclass/shared/data/equipment.ts";
-import { ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, ARCHER_SEED, SEED_POD, seedPercent, BURST, burstDurationMs, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, archerRangeFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
+import { aimMark, contactMark, missMark, resetMark, type MarkAttempt, type MarkFocus } from "./archer-mark.ts";
+import { MARK, ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, ARCHER_SEED, SEED_POD, seedPercent, BURST, burstDurationMs, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, archerRangeFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
 import { playtestIdentity, canCast, releaseArrow, releaseBolt, advanceBolt, type MageFlight } from "./mage.ts";
 import { DashMotor } from "./dash.ts";
@@ -134,6 +135,7 @@ interface PlayerRuntime {
   burstNextAt?: number;
   brands: Map<string, {spawn:number; until:number}>;
   dewShots: number;
+  markFocus?: MarkFocus;
   seeds: Map<string, {spawn:number; until:number}>;
   banners: Map<string, { pct: number; until: number }>;
   sessionId: string;
@@ -176,6 +178,7 @@ interface PlayerRuntime {
 // Shared only by beats of one accepted cast. Collision retries never increment it.
 class CastProgress {
   dewEvery = 0;
+  hunt?: MarkAttempt;
   emberTargets?: Set<string>;
   burst?: Point & {rank:number};
   contacts = 0;
@@ -277,6 +280,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const rt = this.runtimes.get(client.sessionId);
       if (!rt || !rangedTrial(rt.state)) return;
       rt.buffered = null;
+      resetMark(rt);
       this.cancelWindup(rt);
     },
     [C2S.pickup]: (client: Client, msg: unknown) => this.handlePickup(client, msg),
@@ -379,6 +383,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   override onDrop(client: Client) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
+    resetMark(rt);
     rt.state.disconnected = true;
     rt.move = { x: 0, y: 0 };
     rt.buffered = null;
@@ -526,6 +531,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   private takeOver(old: PlayerRuntime, sessionId: string): PlayerRuntime {
     const st = new PlayerState();
+    resetMark(old);
     const o = old.state;
     st.id = o.id;
     st.name = o.name;
@@ -577,6 +583,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (!rt) return inventorySnapshot(getServices(), playerId);
     return rt.gearReads.snapshot(getServices(), playerId, () => this.runtimeByPlayerId(playerId)?.state).then(inventory => {
       const current = this.runtimeByPlayerId(playerId);
+      if (current?.markFocus && current.markFocus.bow !== current.state.gear.get("left-hand")) resetMark(current);
       if (current) syncGearBonus(current.state, current.growth);
       return inventory;
     });
@@ -636,7 +643,15 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   }
 
   private cancelWindup(rt: PlayerRuntime) {
-    this.pendingHits = this.pendingHits.filter((h) => h.sessionId !== rt.sessionId || !!h.mage?.shot);
+    const cancelled = new Set<CastProgress>();
+    this.pendingHits = this.pendingHits.filter(h => {
+      if (h.sessionId !== rt.sessionId || h.mage?.shot) return true;
+      if (h.cast.hunt) cancelled.add(h.cast);
+      return false;
+    });
+    for (const cast of cancelled) {
+      if (!this.pendingHits.some(h => h.cast === cast)) missMark(rt,cast);
+    }
   }
 
   private handleAttack(client: Client, raw: unknown) {
@@ -961,6 +976,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       event.angle = p.facing;
       event.resolvesAt = startAt + move.beats[0]!.atMs;
       const cast = new CastProgress(0);
+      if (p.archerTrial) aimMark(rt,cast,m.id,m.spawnSeq,move.moveId,this.skillRank(rt,MARK.id));
       if (seed || thorns) cast.dewEvery = dewInterval(this.skillRank(rt,DEW.id));
       move.beats.forEach((beat, hitIndex) => this.pendingHits.push({
         at: startAt + beat.atMs, sessionId: rt.sessionId, actionId, hitIndex, targetId: m.id,
@@ -1054,6 +1070,16 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.pendingHits = later;
     due.sort((a, b) => a.at - b.at || a.hitIndex - b.hitIndex);
     for (const h of due) this.resolveHit(h);
+    // A cast can have several arrows still in flight. An area selects all its
+    // victims on landing, so an absent lock is already a miss on that wave.
+    if (due.some(h => h.cast.hunt)) {
+      const flying = new Set(this.pendingHits.filter(h => h.cast.hunt).map(h => h.cast));
+      for (const h of due) {
+        if (!h.cast.hunt || (!h.storm && flying.has(h.cast))) continue;
+        const owner = this.runtimes.get(h.sessionId);
+        if (owner) missMark(owner,h.cast);
+      }
+    }
   }
 
   // The lead arrow sends two wind trails through the pack. Each follows one
@@ -1303,6 +1329,13 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
     const s = m.state;
     const hit: HitEvent = { actionId: h.actionId, hitIndex: h.hitIndex, targetId: m.id, targetKind: "monster", damage: 0, critical: roll.critical, hpAfter: 0, killed: false };
+    if (h.cast.hunt && !h.burstRank && !m.shielded && damage > 0) {
+      const hunt = contactMark(rt,h.cast,m.id,m.spawnSeq,power);
+      if (hunt) {
+        damage += hunt.bonus;
+        hit.huntMark = {casterId:rt.sessionId,count:hunt.count,bonusPct:hunt.bonusPct,x:s.x,y:s.y};
+      }
+    }
     if (factor !== 1) hit.side = true;
     const shieldDef = m.shielded ? undefined : m.shieldDef;
     // BREAK can clear the windup, so resolve an interrupt before draining the shield.
@@ -1503,6 +1536,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const life = m.spawnSeq;
     const at = { x: m.state.x, y: m.state.y };
     m.die(this.now);
+    for (const owner of this.runtimes.values()) if (owner.markFocus?.id === m.id) resetMark(owner);
 
     // กติกาทดลอง: แบ่ง EXP ตามสัดส่วนดาเมจ คนที่ออกจากห้องไปแล้วไม่ได้ส่วนของตัวเอง
     // (ลูกทีม ก 14 ธ.ค. ขั้น 2) Job EXP: ก้อนของมอน = EXP × อัตราในตาราง (ปัดลง) แล้วแบ่งตามดาเมจด้วยฟังก์ชันเดียวกับ EXP
@@ -1829,6 +1863,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const id = (raw as { requestId?: unknown } | null)?.requestId;
       return this.reject(client, typeof id === "string" ? id : undefined, "unknown-skill");
     }
+    const previous = rt.growth.record.skillsLearned;
     await handleGrowthRequest(kind, client, rt.growth, raw, {
       playerId: rt.playerId,
       level: rt.state.level,
@@ -1838,6 +1873,13 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // หัวใจเหล็ก (สกิล) และ VIT (G4.20 เมื่อสวิตช์เปิด) เปลี่ยน HP สูงสุด: HP ปัจจุบันเพิ่มเท่าที่สูงสุดเพิ่ม
     const p = rt.state;
     p.sightRank = rt.growth.sightRank;
+    if (rt.markFocus && kind === "skills") {
+      const learned = rt.growth.record.skillsLearned;
+      for (const id of ARCHER_SKILL_BOOK.keys()) if (previous[id] !== learned[id]) {
+        resetMark(rt);
+        break;
+      }
+    }
     const max = maxWarriorHp(p.level, rt.growth);
     if (p.hp > 0) p.hp = Math.min(max, p.hp + Math.max(0, max - p.maxHp));
     p.maxHp = max;
@@ -1878,6 +1920,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private onPlayerKilled(rt: PlayerRuntime) {
     // วง 1 ตายไม่มีโทษ (ฮันเตอร์ฝึกหัด เลเวล 1–10) ล้มลง แล้วฟื้นที่จุดเกิดหลัง PLAYER.respawnMs
     rt.brands.clear();
+    resetMark(rt);
     rt.seeds.clear();
     rt.dewShots=0;
     rt.state.rootsReadyAt = rt.state.rootShieldUntil = rt.state.rootShield = 0;

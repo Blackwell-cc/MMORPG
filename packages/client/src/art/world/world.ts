@@ -67,6 +67,7 @@ import { RIG_ON, type RigArt } from "./warrior-rig.ts";
 import { IMPACT_GRACE_S, strikeOf, type StrikeRun } from "./warrior-strikes.ts";
 import { markers as rallyMarkers } from "./codex/warrior-v99g/warrior-play-v103/effects.mjs";
 import { lookBits, MEADOW_HAND_MASK, OUTFIT_03_MASK, TRACKER, type WornGear } from "../../logic/warrior-look.ts";
+import { MarkArt } from "./archer-mark.ts";
 import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
 import { YoungleafView } from "./youngleaf-view.ts";
 import { splitDamage, YOUNGLEAF_LOOKS, youngleafKey } from "./youngleaf-look.ts";
@@ -247,6 +248,7 @@ export class ArtWorld implements WorldRenderer {
   private readonly burst = new BurstArt();
   private readonly ember = new EmberArt();
   private readonly dew = new DewArt();
+  private readonly mark = new MarkArt();
   private readonly roots = new RootArt();
   private isRanged(id: string) { return this.mage.has(id) || this.archer.has(id); }
   private readonly players = new Map<string, WarriorView>();
@@ -424,6 +426,10 @@ export class ArtWorld implements WorldRenderer {
     const img = this.ensureArt();
     const face = archer ? this.archer.portrait() : img && this.mage.portrait(img);
     return face ? { ...face, job: archer ? "Archer" as const : "Mage" as const } : undefined;
+  }
+  trackMark(id:string|undefined,count:number) { this.mark.track(id,count); }
+  confirmMark(id:string,event:NonNullable<import("@upclass/shared").HitEvent["huntMark"]>) {
+    this.mark.confirm(id,event,this.monsters.get(id),nowS());
   }
   dewRestore(event:DewGain) { this.dew.restore(event,nowS()); }
 
@@ -699,7 +705,8 @@ export class ArtWorld implements WorldRenderer {
       // Only the text moves. Leave the spark and hit coordinates on the mob.
       const hero = this.selfView();
       const close = hero && this.isRanged(hero.id) && Math.abs(x-hero.x) < 86 && Math.abs(y-hero.y) < 115;
-      const readout = close ? hero.x + (x < hero.x ? -82 : 82) : undefined;
+      const lane = hero && this.mark.numberLane(spec.targetId,x,y,hero,this.labelZoom);
+      const readout = lane ?? (close ? hero.x + (x < hero.x ? -82 : 82) : undefined);
       if (showMain) {
         this.effects.push({
           type: "hit",
@@ -718,7 +725,7 @@ export class ArtWorld implements WorldRenderer {
         });
       }
       if (part.shield > 0) this.shieldNumbers.push({ time: now, x: readout === undefined ? x : readout + 26, y, amount: part.shield });
-      if (part.bonusPct > 0 && part.hp > 0) this.bonusTags.push({ time: now, x, y, pct: part.bonusPct });
+      if (part.bonusPct > 0 && part.hp > 0) this.bonusTags.push({ time: now, x: lane === undefined ? x : lane - 58, y: lane === undefined ? y : y-38, pct: part.bonusPct });
       if (this.shieldNumbers.length > 24) this.shieldNumbers.shift();
       if (this.bonusTags.length > 24) this.bonusTags.shift();
       // ภาพค้างชั่วครู่ตอนท่าโดนครั้งแรก ใช้เวลา hitStopMs จากตารางท่า (ภาพเท่านั้น)
@@ -1185,6 +1192,7 @@ export class ArtWorld implements WorldRenderer {
     this.mage.front(ctx, now, CALM, this.monsters);
     this.archer.front(ctx, now, rigCalm, this.monsters);
     this.ember.draw(ctx, now, rigCalm);
+    this.mark.impact(ctx,this.monsters,now,rigCalm);
     this.burst.draw(ctx,now,rigCalm);
     this.dew.draw(ctx,now,rigCalm,this.players,false);
     // ?debug=collide: เส้นขอบชนทับภาพทุกอย่าง จะได้เทียบกับภาพได้ชัด
@@ -1266,6 +1274,7 @@ export class ArtWorld implements WorldRenderer {
       this.drawShieldNumbers(ctx, now);
     }
     if (local && this.archer.has(local.id) && local.life.kind === "alive") {
+      this.mark.label(ctx,this.monsters,now,rigCalm,this.labelZoom,NAME_FONT,local,displaySettings.on("damageNumbers"));
       this.ember.caption(ctx, now, rigCalm, local, NAME_FONT, displaySettings.on("damageNumbers"));
       this.dew.caption(ctx, now, rigCalm, local, NAME_FONT, displaySettings.on("damageNumbers"), lowered.size>0);
     }

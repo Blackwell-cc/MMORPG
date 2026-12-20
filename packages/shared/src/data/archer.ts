@@ -159,9 +159,20 @@ export const archerRangeFactor = (p:BowStats, now:number) =>
   (Math.round(100 * wingFactor(p, now)) + sightBonus(p.sightRank ?? 0)) / 100;
 export const archerRange = (p:BowStats, now:number) => Math.round(ARCHER_RANGE * archerRangeFactor(p, now));
 
+// G5.70 • Each main or area skill counts once, independent of projectiles and victims.
+export const MARK = {
+  id:"archer.mark", codexId:"mark", name:"หมายหัว", kind:"passive",
+  startRank:0, maxRank:3, needs:{skillId:SIGHT.id,rank:3},
+  mastery:{skillIds:SIGHT.needsAny.skillIds,paths:[{count:1,rank:5},{count:2,rank:3}]},
+  mpCost:0, inGame:true,
+} as const satisfies SkillDef;
+export const MARK_SETS = 4;
+export const markPercent = (rank:number) => 15 * Math.max(0, Math.min(rank, MARK.maxRank));
+export const MARK_MOVES: ReadonlySet<string> = new Set([...MARK.mastery.skillIds, PIERCE.id, RAIN.id, THORNS.id]);
+
 export const ARCHER_SKILL_BOOK: ReadonlyMap<string, SkillDef> = new Map<string, SkillDef>([
   [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE], [WING.id, WING], [TEMPEST.id, TEMPEST], [BRAND.id, BRAND], [RAIN.id, RAIN], [EMBER.id, EMBER], [BURST.id, BURST], [SEED.id, SEED], [THORNS.id, THORNS], [DEW.id, DEW], [ROOTS.id, ROOTS],
-  [SIGHT.id, SIGHT],
+  [SIGHT.id, SIGHT], [MARK.id, MARK],
 ]);
 export const ARCHER_VOLLEY = {
   ...ARCHER_BASIC, moveId: VOLLEY.id, name: VOLLEY.name, durationMs: 600, cooldownMs: 0,

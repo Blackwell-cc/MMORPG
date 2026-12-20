@@ -37,7 +37,7 @@ import { WARRIOR_THRUST } from "@upclass/shared/data/warrior.ts";
 import { canPayMp, REJECT_NO_MP } from "@upclass/shared/rules/mana.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { ArcherSightMeter } from "../ui/archer-sight.ts";
-import { ROOTS, ROOT_GUARD, THORNS, ARCHER_THORNS, SEED, ARCHER_SEED, BURST, FIRE_BURST, ARCHER_RAIN, RAIN, BRAND, ARCHER_BRAND, ARCHER_SKILL_BOOK, WING_TIME, ARCHER_PIERCE, PIERCE, ARCHER_BASIC, WING, archerRange, wingFactor, ARCHER_VOLLEY, VOLLEY, TEMPEST, ARCHER_TEMPEST, rangedTrial } from "@upclass/shared/data/archer.ts";
+import { MARK, ROOTS, ROOT_GUARD, THORNS, ARCHER_THORNS, SEED, ARCHER_SEED, BURST, FIRE_BURST, ARCHER_RAIN, RAIN, BRAND, ARCHER_BRAND, ARCHER_SKILL_BOOK, WING_TIME, ARCHER_PIERCE, PIERCE, ARCHER_BASIC, WING, archerRange, wingFactor, ARCHER_VOLLEY, VOLLEY, TEMPEST, ARCHER_TEMPEST, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC, MAGE_PERIOD_MS, MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import { GAME_RULES, TUNING } from "../config/tuning.ts";
 import { reviveView } from "../logic/field-revive.ts";
@@ -210,6 +210,7 @@ export interface HitLogEntry {
   burst?: {x:number; y:number};
   burstHit?:true;
   dew?:HitEvent["dew"];
+  huntMark?:HitEvent["huntMark"];
   thornCombo?:boolean;
   seedUntil?:number;
   emberPct?: number;
@@ -1931,6 +1932,9 @@ export class FieldScene extends Phaser.Scene {
       this.duplicateHitsIgnored++;
       return;
     }
+    if (e.huntMark && e.huntMark.casterId === this.link.sessionId && !document.hidden) {
+      this.world.confirmMark?.(e.targetId,e.huntMark);
+    }
     if (e.dew && !document.hidden) this.world.dewRestore?.(e.dew);
     if (e.burst && !document.hidden) this.world.fireBurst?.(e.burst);
     if (!e.burstHit) this.world.rangedImpact?.(e.actionId, e.hitIndex, e.targetId, e.brand ? { ...e.brand, finisher:!!e.burst, remaining:Math.max(0,e.brand.until-this.serverNow) } : undefined,
@@ -1953,6 +1957,7 @@ export class FieldScene extends Phaser.Scene {
       hpAfter: e.hpAfter,
       killed: e.killed,
       shown: at !== undefined,
+      ...(e.huntMark ? {huntMark:e.huntMark} : {}),
       ...(e.dew ? {dew:e.dew} : {}),
       ...(e.thorns ? {thornCombo:e.thorns.combo} : {}),
       ...(e.seed ? {seedUntil:e.seed.until} : {}),
@@ -2266,6 +2271,9 @@ export class FieldScene extends Phaser.Scene {
     }
     const left = Math.max(0, this.gate.skillReadyAtServer() - this.serverNow);
     this.hud.setSkillText(left > 0 ? TH.skillWait(formatSeconds(left)) : TH.skillReady, left === 0);
+    const marked = mine?.archerTrial && mine.hp>0 && !this.town && this.knownSkillRanks?.[MARK.id]
+      ? this.rangedLock : undefined;
+    this.world.trackMark?.(marked, marked && mine?.markTargetId===marked ? mine.markCount ?? 0 : 0);
     this.sightMeter?.update(now, this.serverNow,
       mine?.archerTrial && !this.town && !this.naming?.open && !this.hud.windowOpen?.() ? mine : undefined,
       this.selfPos(), this.targetCandidates(), this.rangedLock);

@@ -191,6 +191,8 @@ export interface WorldRenderer {
   rangedBolt?(e: import("@upclass/shared").MageBoltEvent, elapsed: number): void;
   fireBurst?(origin: {x:number; y:number}):void;
   dewRestore?(event:NonNullable<import("@upclass/shared").HitEvent["dew"]>): void;
+  trackMark?(targetId:string | undefined, count:number):void;
+  confirmMark?(targetId:string, event:NonNullable<import("@upclass/shared").HitEvent["huntMark"]>):void;
   rangedImpact?(actionId: string, hitIndex?: number, targetId?: string, brand?: {x:number;y:number;remaining:number;casterId:string;finisher?:boolean}, seed?: {x:number;y:number;remaining:number;own:boolean}, thorns?:import("@upclass/shared").HitEvent["thorns"]): void;
   cancelRanged?(id: string): void;
   createGround(width: number, height: number): void;
