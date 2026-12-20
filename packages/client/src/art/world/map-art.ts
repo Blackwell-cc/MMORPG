@@ -1,3 +1,4 @@
+import { cartOffset, paintSparks, railAngle } from "./paint-iron.ts";
 import { floatShard, paintCharge } from "./paint-thunder.ts";
 import { WIND_GATE_SPRITES } from "@upclass/shared/data/wind-gates.ts";
 import { GROVE_SPRITES } from "@upclass/shared/data/plum-gates.ts";
@@ -38,6 +39,7 @@ const MAP_ART_DIRS: Readonly<Record<string, string>> = {
   "hollowwood-01": "art/hollowwood/",
   "forest-stairs-01": "art/forest-stairs-01/",
   "windmill-bluff-01": "art/windmill-bluff-01/",
+  "ironwhorl-quarry-01": "art/ironwhorl-quarry-01/",
   "thunder-plateau-01": "art/thunder-plateau-01/",
   "moon-mirror-01": "art/moon-mirror-01/",
   "wind-rise-01": "art/wind-rise-01/",
@@ -317,6 +319,12 @@ export class MapArt {
       const field = this.layout.id === "meadow-01";
       if (field) Object.assign(m.sprites, FIELD_SPRITES);
       if (this.layout.id === "hollowwood-01") Object.assign(m.sprites, GROVE_SPRITES);
+      if (this.layout.defs?.["iron-banner"]) Object.assign(m.sprites, {
+        "iron-trail":{id:"iron-trail",file:"../v64/gates/path-south.webp",cell:[220,960],
+          anchor:[110,480],worldHeight:1120,worldWidth:115,layer:"water"},
+        "iron-banner":{id:"iron-banner",file:"../ironwhorl-quarry-01/props/banner.webp",cell:[366,518],
+          anchor:[289,466],worldHeight:214,worldWidth:214*366/518,layer:"depth",shadow:[39,11]},
+      });
       if (this.layout.defs?.["thunder-post"]) Object.assign(m.sprites, {
         "thunder-road":{id:"thunder-road",file:"../v64/gates/path-south.webp",cell:[220,960],
           anchor:[110,480],worldHeight:550,worldWidth:98,layer:"water"},
@@ -340,7 +348,7 @@ export class MapArt {
       }
       // One cache entry per file. Tiny meadow blooms must not set the
       // decode resolution of the same flower used as the main landmark.
-      if (this.layout.id === "thunder-plateau-01" || this.layout.id === "moon-mirror-01" || this.layout.id === "wind-rise-01" || this.layout.id === "pollen-bells-01") {
+      if (this.layout.id === "ironwhorl-quarry-01" || this.layout.id === "thunder-plateau-01" || this.layout.id === "moon-mirror-01" || this.layout.id === "wind-rise-01" || this.layout.id === "pollen-bells-01") {
         for (const spec of Object.values(m.sprites)) {
           const largest = this.decodeSize.get(spec.file);
           if (!largest || largest.worldHeight < spec.worldHeight) this.decodeSize.set(spec.file, spec);
@@ -728,7 +736,14 @@ export class MapArt {
     const dt = Math.min(0.1, Math.max(0, (nowMs - this.lastFadeAt) / 1000));
     this.lastFadeAt = nowMs;
     const step = dt * 6;
-    for (const o of this.depth) {
+    const mine = this.layout.id === "ironwhorl-quarry-01";
+    for (const placed of this.depth) {
+      let o=placed;
+      if(mine && placed.spec.file==="props/cart.webp"){
+        const {dx,dy}=cartOffset(nowMs,CALM);
+        o={...placed,p:{...placed.p,x:placed.p.x+dx,y:placed.p.y+dy},
+          left:placed.left+dx-45,right:placed.right+dx+45,top:placed.top+dy-45,bottom:placed.bottom+dy+45};
+      }
       if (!intersects(view, o.left, o.top, o.right, o.bottom, 12)) {
         this.fade.delete(o.index);
         continue;
@@ -839,6 +854,12 @@ export class MapArt {
     ctx.save();
     if (alpha < 1) ctx.globalAlpha = alpha;
     ctx.translate(o.p.x, o.p.y);
+    const mine = this.layout.id === "ironwhorl-quarry-01";
+    if(mine && s.file==="props/cart.webp"){
+      ctx.rotate(railAngle);
+      ctx.fillStyle="#28140869";
+      ctx.beginPath();ctx.ellipse(0,3,s.worldWidth*.43,21,0,0,2*Math.PI);ctx.fill();
+    }
     const plateau = this.layout.id === "thunder-plateau-01" && s.layer==="depth";
     const seconds = plateau ? performance.now()/1000 : 0;
     if (plateau && o.p.id.startsWith("shard-")) floatShard(ctx,o.p.x,seconds);
@@ -858,6 +879,7 @@ export class MapArt {
       const ky = img.height / (Math.ceil(sheet.frames / sheet.columns) * sheet.cell[1]);
       ctx.drawImage(img, f.sx * kx, f.sy * ky, f.sw * kx, f.sh * ky, -o.ax, -o.ay, s.worldWidth, s.worldHeight);
     } else ctx.drawImage(img, -o.ax, -o.ay, s.worldWidth, s.worldHeight);
+    if(mine && s.file==="props/anvil.webp" && !CALM)paintSparks(ctx,s.worldHeight,performance.now());
     if (plateau) paintCharge(ctx,o.p.id,o.p.x,s.worldHeight,seconds);
     ctx.restore();
   }
