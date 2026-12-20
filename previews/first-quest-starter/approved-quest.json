@@ -1,0 +1,37 @@
+{
+  "status": "owner-approved-preview-handoff-not-runtime",
+  "approvalDate": "2026-12-20",
+  "task": "G10.52",
+  "runtimeFollowUp": "G10.53",
+  "questId": "main-return-01",
+  "title": "ชื่อแรกในสมุด",
+  "grant": "once-on-submit-replace-old-reward",
+  "goals": {
+    "slimeKills": 3,
+    "jellySold": 1
+  },
+  "reward": {
+    "baseExp": 30,
+    "jobExp": 15,
+    "coins": 60,
+    "items": [
+      {
+        "itemTypeId": "potion.hp-s",
+        "qty": 10
+      },
+      {
+        "itemTypeId": "potion.mp-s",
+        "qty": 10
+      }
+    ]
+  },
+  "episodes2to6": "unchanged",
+  "sixEpisodeRewardTotals": {
+    "baseExp": 800,
+    "jobExp": 400,
+    "coins": 180,
+    "hpPotionS": 20,
+    "mpPotionS": 10
+  },
+  "existingCompletedPlayers": "policy-required-do-not-auto-grant-retroactively"
+}
