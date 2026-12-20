@@ -19,7 +19,7 @@ const QUIET_PRESS = /(^|\s)(ahud-hotbar)(\s|$)/;
 /** แท็บ หมวด และช่องไอเทม: ชื่อคลาสที่ลงท้าย -tab -cat -slot -cell */
 const TAB_CLASS = /(^|\s)[\w-]+-(tab|cat|slot|cell)(\s|$)/;
 /** หน้าต่างที่มีเสียงของตัวเองหรือเด้งบ่อย: กล่องคุย กระดานภารกิจ (k2) ป๊อปรายละเอียดไอเทม หน้าตั้งชื่อ ประตูรหัสเชิญ */
-const QUIET_DIALOG = /(^|\s)(tdlg|v88-pop|name-screen|beta-gate)(\s|$)/;
+const QUIET_DIALOG = /(^|\s)(tdlg|v88-pop|nm-root|bg-root)(\s|$)/;
 
 /** เสียงของการคลิก · chain = จากตัวที่โดนคลิกขึ้นไปหาพ่อแม่ */
 export function pressSound(chain: readonly PressNode[]): "click" | "uiTab" | undefined {
