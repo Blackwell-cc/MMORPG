@@ -2,6 +2,8 @@
 
 [โค้ดเกม eb217560](https://github.com/Blackwell-cc/MMORPG/commit/eb21756063133bd051921d628f55a75b9c17540b) บน codex/hollowwood-live-792 ต่อจากเบต้า 26f82ec8 และ main bea048d3 · รอหัวหน้า Claude ตรวจรวมโค้ดเข้า main
 
+[ผลตรวจดรอป เก็บ สวม และเปิดเซฟใหม่ 21 ธ.ค.](hunt.md)
+
 ## ภาพสวมจากไคลเอนต์บนเซฟทดสอบ
 
 | เซ็ต | Warrior | Mage | Archer |
