@@ -57,7 +57,8 @@ export const TUTORIAL_GOALS = { defeat: 3, sell: 1 } as const;
 /** ของที่ล่าแล้วเก็บไปขาย (ร้านรับซื้อรับ) */
 export const TUTORIAL_LOOT_ITEM = ITEM.slimeJelly;
 /** รางวัลตอนส่งเควสเท่านั้น */
-export const TUTORIAL_COMPLETION_REWARD = {coins:8, baseExp:30, jobExp:15, items:[{itemTypeId:ITEM.hpPotionS,qty:2}]} as const;
+/** G10.53 owner-approved: replace the old completion grant; existing completion ledger stays final. */
+export const TUTORIAL_COMPLETION_REWARD = {coins:60, baseExp:30, jobExp:15, items:[{itemTypeId:ITEM.hpPotionS,qty:10},{itemTypeId:ITEM.mpPotionS,qty:10}]} as const;
 
 /** ลำดับงานบนตัวติดตาม (stepIndex) · ออกประตู/กลับเมืองเป็นงานตามตำแหน่ง ไม่บันทึก */
 export const TUTORIAL_STEPS: readonly TutorialStepId[] = [
