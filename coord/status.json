@@ -72,15 +72,15 @@
   },
   "friendBeta": {
     "task": "G7.92",
-    "version": "eb217560",
-    "verifiedOn": "2026-12-20",
+    "version": "49eb18b5",
+    "verifiedOn": "2026-12-21",
     "deployed": true,
     "onlineVerified": true,
-    "scope": "Invite-only beta over 26f82ec8. All 22 icons and three client files verified over HTTPS. Drop, gear, save and login checks on isolated clients.",
+    "scope": "Invite-only beta over eb217560. G7-c33 through G7-c36. Nine maps and 10 saved characters, schema v12. Verified invitation gate without joining and matched 26 public files including headwear and 22 icons. Local fitting checks only.",
     "externalFriendPlaytestVerified": false,
-    "report": "coord/hollowwood-class-kit/live.md",
-    "frontendVersion": "eb217560",
-    "frontendReport": "coord/hollowwood-class-kit/live.md",
+    "report": "coord/hollowwood-class-kit/head-fit.md",
+    "frontendVersion": "49eb18b5",
+    "frontendReport": "coord/hollowwood-class-kit/head-fit.md",
     "tasks": [
       "G7.91",
       "G7.92"
