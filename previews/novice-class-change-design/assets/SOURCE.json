@@ -1,0 +1,33 @@
+{
+  "task": "G5.73",
+  "purpose": "Existing game portraits as class illustrations; no outfit redesign or game integration",
+  "warrior": "Approved V99g idle, rendered by the shared game painter with its default equipment",
+  "copied": {
+    "mage.png": "art/proposals/mage-b-fit/idle.png",
+    "archer.png": "packages/client/playtest/archer.png",
+    "Prompt-Medium.ttf": "packages/client/public/art/v62/fonts/Prompt-Medium.ttf",
+    "Prompt-OFL.txt": "packages/client/public/art/v62/fonts/Prompt-OFL.txt"
+  },
+  "files": [
+    {
+      "file": "warrior.png",
+      "sha256": "1fca20168206c57f1fd2d204a00cd4893aee5e94e0da24cfd11a75cef6c5875b"
+    },
+    {
+      "file": "mage.png",
+      "sha256": "c2d046923829bfa0f09cb7934ba4f04004784d238d1b470d464df5fe4c462f58"
+    },
+    {
+      "file": "archer.png",
+      "sha256": "65d30cd12e66232c1355575571bdd35ce4253075184c0622ea903feb071c5d91"
+    },
+    {
+      "file": "Prompt-Medium.ttf",
+      "sha256": "6a42451be692eba473c639f4bcdc6c6d9160a3d632319a64287e3ed1fae15d6b"
+    },
+    {
+      "file": "Prompt-OFL.txt",
+      "sha256": "3125e8472da007fa353495f8086b6370fe0acf8541cc481d3806bc1d3aaabf75"
+    }
+  ]
+}

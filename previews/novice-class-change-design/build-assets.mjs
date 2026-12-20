@@ -1,0 +1,17 @@
+import {createRequire} from 'node:module';
+import {copyFileSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {pathToFileURL,fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
+const source=resolve(process.argv[2]||process.env.UPCLASS_GAME_ROOT||fileURLToPath(new URL('../../',import.meta.url)));
+const out=fileURLToPath(new URL('./assets/',import.meta.url));mkdirSync(out,{recursive:true});
+const require=createRequire(source+'/previews/npc-motion-v71/package.json');
+const {createCanvas,loadImage,Path2D}=require('@napi-rs/canvas');globalThis.Path2D=Path2D;
+const {draw}=await import(pathToFileURL(source+'/packages/client/src/art/world/codex/mage/mage.mjs'));
+const {evaluate}=await import(pathToFileURL(source+'/packages/client/src/art/world/codex/warrior-v99g/warrior-rig-v99b/motion.mjs'));
+const img=Object.fromEntries(await Promise.all(Object.entries({face:'art/final/warrior-v8/idle.png',parts:'art/raw/warrior-v2/rig.png',shield:'art/final/items-v93/png/azure-wolf-shield.png'}).map(async([k,p])=>[k,await loadImage(source+'/'+p)])));
+const c=createCanvas(388,524);draw(c.getContext('2d'),img,'warrior',{head:'none',body:'armor',legs:'linen','right-hand':'blade','left-hand':'shield'},evaluate('idle',0),194,498,1,1);
+writeFileSync(out+'warrior.png',c.toBuffer('image/png'));
+const copies={'mage.png':'art/proposals/mage-b-fit/idle.png','archer.png':'packages/client/playtest/archer.png','Prompt-Medium.ttf':'packages/client/public/art/v62/fonts/Prompt-Medium.ttf','Prompt-OFL.txt':'packages/client/public/art/v62/fonts/Prompt-OFL.txt'};
+for(const [name,path]of Object.entries(copies))copyFileSync(source+'/'+path,out+name);
+writeFileSync(out+'SOURCE.json',JSON.stringify({task:'G5.73',purpose:'Existing game portraits as class illustrations; no outfit redesign or game integration',warrior:'Approved V99g idle, rendered by the shared game painter with its default equipment',copied:copies,files:['warrior.png',...Object.keys(copies)].map(file=>({file,sha256:createHash('sha256').update(readFileSync(out+file)).digest('hex')}))},null,2)+'\n');
