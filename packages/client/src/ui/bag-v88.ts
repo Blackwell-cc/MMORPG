@@ -954,7 +954,7 @@ export class V88Windows {
     const owner=forest?(!forest.kind?"ทุกอาชีพ":forest.kind==="bow"?"Archer":["staff","spellbook"].includes(forest.kind)?"Mage":"Warrior"):undefined;
     const grade = q && MEADOW_GRADES[q.grade];
     pu.sub.style.color = grade?.color ?? "";
-    if (q && grade) pu.sub.textContent = grade.name + "  ·  Lv." + meadowLevel(id) + "  ·  " + (owner ?? training?.role ?? (id===ITEM.acornBow ? "Archer" : id===ITEM.leafStaff || id===ITEM.puffcapBook ? "Mage" : meadowLevel(id)===10 ? "Warrior" : "ทุกอาชีพ"));
+    if (q && grade) pu.sub.textContent = grade.name + "  ·  Lv." + meadowLevel(id) + "  ·  " + (owner ?? training?.role ?? (id===ITEM.acornBow || id===ITEM.oakQuiver || id===ITEM.rangerLeaf ? "Archer" : id===ITEM.sporeSage || id===ITEM.leafStaff || id===ITEM.puffcapBook ? "Mage" : meadowLevel(id)===10 ? "Warrior" : "ทุกอาชีพ"));
     pu.desc.replaceChildren();
     const lore = el("span","gear-lore",pu.desc);
     lore.textContent = FOREST_ITEMS.find(i=>i.id===id)?.description ?? LORE[id] ?? training?.lore ?? TH.v88.describe[id] ?? TH.v88.describeNone;

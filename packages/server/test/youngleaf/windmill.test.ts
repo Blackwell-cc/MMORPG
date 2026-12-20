@@ -134,7 +134,7 @@ test("G6.68 all nine equipment types use 60/25/15 grades, distinct affixes and l
  const piece=(slot:string,itemTypeId:string)=>({slot,itemTypeId,quality:rollForestQuality(itemTypeId,itemTypeId,()=>0)!});
  const mage=activeGearTotals([piece("right-hand","wb-staff"),piece("left-hand","wb-book")],"mage");
  assert.equal(mage.matk,50);assert.equal(mage.mp,42);assert.equal(mage.stats.int,11);
- assert.equal(activeGearTotals([{slot:"left-hand",itemTypeId:"wb-bow"}],"archer").atk,29);
+ assert.equal(activeGearTotals([{slot:"right-hand",itemTypeId:"wb-bow"}],"archer").atk,29);
 });
 
 test("Windmill set pays HP, guard, damage and gauge bonus exactly once with either head",()=>{

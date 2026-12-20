@@ -41,7 +41,7 @@ export const AMBER_GEAR = [
   {"id":"ag-legs","slot":"legs","kind":null,"level":40,"stats":{"str":0,"agi":5,"vit":3,"int":0,"dex":2,"luk":0},"bonus":{"def":7}},
   {"id":"ag-saber","slot":"right-hand","kind":"sword","level":40,"stats":{"str":9,"agi":0,"vit":2,"int":0,"dex":4,"luk":0},"bonus":{"atk":37}},
   {"id":"ag-staff","slot":"right-hand","kind":"staff","level":40,"stats":{"str":0,"agi":0,"vit":0,"int":12,"dex":3,"luk":0},"bonus":{"matk":46}},
-  {"id":"ag-bow","slot":"left-hand","kind":"bow","level":40,"stats":{"str":0,"agi":6,"vit":4,"int":0,"dex":14,"luk":0},"bonus":{"atk":33}},
+  {"id":"ag-bow","slot":"right-hand","kind":"bow","level":40,"stats":{"str":0,"agi":6,"vit":4,"int":0,"dex":14,"luk":0},"bonus":{"atk":33}},
   {"id":"ag-wall","slot":"left-hand","kind":"shield","level":40,"stats":{"str":1,"agi":0,"vit":7,"int":0,"dex":1,"luk":0},"bonus":{"def":24}},
   {"id":"ag-book","slot":"left-hand","kind":"spellbook","level":40,"stats":{"str":0,"agi":0,"vit":4,"int":0,"dex":4,"luk":1},"bonus":{"mp":48,"def":6,"matk":11}},
   {"id":"ag-diadem","slot":"head","kind":null,"level":40,"stats":{"str":0,"agi":4,"vit":2,"int":0,"dex":0,"luk":2},"bonus":{"hp":28,"mp":20}},

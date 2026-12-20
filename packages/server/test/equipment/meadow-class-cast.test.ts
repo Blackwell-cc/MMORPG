@@ -23,7 +23,7 @@ function canShoot(p: PlayerState): boolean {
 }
 const role = (r: "mage" | "archer") => { const p = new PlayerState(); p.mageTrial = r === "mage"; p.archerTrial = r === "archer"; return p; };
 
-test("ของ 3 ชิ้นตรงกับ HAND_RULES: ธนูมือซ้าย Archer · คทามือขวา Mage · ตำรามือซ้าย Mage · Warrior ใช้ไม่ได้", () => {
+test("ของ 3 ชิ้นตรงกับ HAND_RULES: ธนูช่องหลัก Archer · คทามือขวา Mage · ตำรามือซ้าย Mage · Warrior ใช้ไม่ได้", () => {
   assert.deepEqual([BOW, STAFF, BOOK], ["weapon.acorn-bow", "weapon.leaf-staff", "offhand.puffcap-book"]);
   for (const item of [BOW, STAFF, BOOK]) {
     const def = EQUIPMENT[item]!;
@@ -35,7 +35,7 @@ test("ของ 3 ชิ้นตรงกับ HAND_RULES: ธนูมือ�
     assert.equal(allowsEquipment(def, "mage"), item !== BOW);
     assert.equal(allowsEquipment(def, "archer"), item === BOW);
   }
-  assert.equal(HAND_RULES.bow.slot, "left-hand");
+  assert.equal(HAND_RULES.bow.slot, "right-hand");
   assert.equal(HAND_RULES.staff.slot, "right-hand");
   assert.equal(HAND_RULES.spellbook.slot, "left-hand");
 });
@@ -51,8 +51,8 @@ test("G7.73 six main weapon sources and three book sources", () => {
 
 test("canCast กับของจริง: Archer ถือธนูยิงได้ · Mage ถือคทาและตำราร่ายได้ · ผ่าน syncGear (ของแสดงบนตัว)", () => {
   const archer = role("archer");
-  syncGear(archer.gear, [worn("left-hand", BOW), worn("head", ITEM.leatherCap)], equipmentClassOf(archer));
-  assert.equal(archer.gear.get("left-hand"), BOW);
+  syncGear(archer.gear, [worn("right-hand", BOW), worn("head", ITEM.leatherCap)], equipmentClassOf(archer));
+  assert.equal(archer.gear.get("right-hand"), BOW);
   assert.equal(canShoot(archer), true, "Archer + ธนู");
 
   const mage = role("mage");
@@ -71,15 +71,15 @@ test("ของสลับอาชีพ: syncGear กรองออก (ไ�
   assert.equal(canShoot(archer), false, "Archer + คทา");
 
   const mage = role("mage");
-  syncGear(mage.gear, [worn("left-hand", BOW)], equipmentClassOf(mage));
+  syncGear(mage.gear, [worn("right-hand", BOW)], equipmentClassOf(mage));
   assert.equal(mage.gear.size, 0);
-  mage.gear.set("left-hand", BOW);
+  mage.gear.set("right-hand", BOW);
   assert.equal(canShoot(mage), false, "Mage + ธนู");
 });
 
 // (แชมป์ G7.74) ผ่านบริการสวมของเซิร์ฟเวอร์จริง: judge ใช้ EQUIPMENT + allowsEquipment + minLevel
 // ledger ปลอมแค่หาของจาก stackId แล้วเรียก judge ตามที่ ledger จริงทำ
-test("บริการสวม: Warrior สวม 3 ชิ้นไม่ได้ · Lv.9 ต่ำไป · Archer ธนู Lv.10 สวมได้ซ้าย · Mage คทาขวา ตำราซ้าย", async () => {
+test("บริการสวม: Warrior สวม 3 ชิ้นไม่ได้ · Lv.9 ต่ำไป · Archer ธนู Lv.10 สวมได้ขวา · Mage คทาขวา ตำราซ้าย", async () => {
   const ledger: EquipLedger = {
     getEquipped: async () => [],
     findEquip: async () => undefined,
@@ -99,7 +99,7 @@ test("บริการสวม: Warrior สวม 3 ชิ้นไม่ไ�
   assert.deepEqual(await ask("archer", STAFF, 50), { requestId: "r" + n, ok: false, reason: "not-equippable" });
   assert.deepEqual(await ask("mage", BOW, 50), { requestId: "r" + n, ok: false, reason: "not-equippable" });
   assert.deepEqual(await ask("archer", BOW, 9), { requestId: "r" + n, ok: false, reason: "level-too-low" });
-  assert.deepEqual(await ask("archer", BOW, 10), { requestId: "r" + n, ok: true, slot: "left-hand" });
+  assert.deepEqual(await ask("archer", BOW, 10), { requestId: "r" + n, ok: true, slot: "right-hand" });
   assert.deepEqual(await ask("mage", STAFF, 10), { requestId: "r" + n, ok: true, slot: "right-hand" });
   assert.deepEqual(await ask("mage", BOOK, 10), { requestId: "r" + n, ok: true, slot: "left-hand" });
 });

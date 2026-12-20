@@ -41,6 +41,11 @@ for(const slot of fields){
 if(stride>2**32)throw Error("Equipment art fields exceed the 32-bit wardrobe space");
 // Last head digit belongs to Bron's padded cap. Other slots retain their own radix.
 const headCode = slotCodes.get("head")!;
+// Above the two novice flags. Keep these out of signed bitwise operations.
+const meadowHats = [ITEM.oakGuard, ITEM.sporeSage, ITEM.rangerLeaf] as const;
+const headUnit = 2 ** 34, quiverUnit = 2 ** 36;
+export const meadowHatOn = (bits:number) => meadowHats[Math.floor(bits / headUnit) % 4 - 1];
+export const quiverOn = (bits:number) => Math.floor(bits / quiverUnit) % 2 === 1;
 export const TRAINING_CAP = "hat.training-cap";
 export const trainingCapOn = (bits: number) =>
   Math.floor((bits >>> 0) / headCode.stride) % headCode.radix === headCode.radix - 1;
@@ -59,7 +64,7 @@ export function lookBits(gear: WornGear | undefined): number {
     if (!id || equipmentOf(id)?.slot !== slot) continue;
     if (WOLF_PIECE[slot] === id) bits |= LOOK_BIT[slot];
   }
-  if (gear["left-hand"] === ITEM.acornBow) bits |= MEADOW_HANDS.bow;
+  if (gear["right-hand"] === ITEM.acornBow) bits |= MEADOW_HANDS.bow;
   if (gear["right-hand"] === ITEM.leafStaff) bits |= MEADOW_HANDS.staff;
   if (gear["left-hand"] === ITEM.puffcapBook) bits |= MEADOW_HANDS.book;
   if (gear["right-hand"] === ITEM.trackerSword) bits |= TRACKER.sword;
@@ -87,6 +92,8 @@ export function lookBits(gear: WornGear | undefined): number {
   if (gear.body === ITEM.noviceShirt) bits += NOVICE_LOOK.body;
   if (gear.legs === ITEM.novicePants) bits += NOVICE_LOOK.legs;
 
+  bits += headUnit * (1 + meadowHats.findIndex(id => id === gear.head));
+  if (gear["left-hand"] === ITEM.oakQuiver) bits += quiverUnit;
   return bits;
 }
 

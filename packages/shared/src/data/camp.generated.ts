@@ -41,7 +41,7 @@ export const CAMP_GEAR = [
   {"id":"cc-legs","slot":"legs","kind":null,"level":30,"stats":{"str":0,"agi":4,"vit":2,"int":0,"dex":1,"luk":0},"bonus":{"def":5}},
   {"id":"cc-saber","slot":"right-hand","kind":"sword","level":30,"stats":{"str":7,"agi":0,"vit":1,"int":0,"dex":3,"luk":0},"bonus":{"atk":24}},
   {"id":"cc-staff","slot":"right-hand","kind":"staff","level":30,"stats":{"str":0,"agi":0,"vit":0,"int":9,"dex":2,"luk":0},"bonus":{"matk":25}},
-  {"id":"cc-bow","slot":"left-hand","kind":"bow","level":30,"stats":{"str":0,"agi":5,"vit":3,"int":0,"dex":10,"luk":0},"bonus":{"atk":24}},
+  {"id":"cc-bow","slot":"right-hand","kind":"bow","level":30,"stats":{"str":0,"agi":5,"vit":3,"int":0,"dex":10,"luk":0},"bonus":{"atk":24}},
   {"id":"cc-wall","slot":"left-hand","kind":"shield","level":30,"stats":{"str":1,"agi":0,"vit":5,"int":0,"dex":1,"luk":0},"bonus":{"def":18}},
   {"id":"cc-book","slot":"left-hand","kind":"spellbook","level":30,"stats":{"str":0,"agi":0,"vit":3,"int":0,"dex":3,"luk":1},"bonus":{"mp":36,"def":4,"matk":5}},
   {"id":"cc-diadem","slot":"head","kind":null,"level":30,"stats":{"str":0,"agi":2,"vit":2,"int":0,"dex":0,"luk":2},"bonus":{"hp":20,"mp":15}},

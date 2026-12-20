@@ -134,7 +134,7 @@ test("G6.74 all nine equipment types use 60/25/15 grades, distinct affixes and l
  const piece=(slot:string,itemTypeId:string)=>({slot,itemTypeId,quality:rollForestQuality(itemTypeId,itemTypeId,()=>0)!});
  const mage=activeGearTotals([piece("right-hand","ag-staff"),piece("left-hand","ag-book")],"mage");
  assert.equal(mage.matk,57);assert.equal(mage.mp,48);assert.equal(mage.stats.int,12);
- assert.equal(activeGearTotals([{slot:"left-hand",itemTypeId:"ag-bow"}],"archer").atk,33);
+ assert.equal(activeGearTotals([{slot:"right-hand",itemTypeId:"ag-bow"}],"archer").atk,33);
 });
 
 test("Amber set pays HP, MP, damage and gauge bonus exactly once with either head",()=>{

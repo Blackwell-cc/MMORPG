@@ -20,6 +20,10 @@ export const trainingOf = (id: string): Training | undefined => TRAINING.find(ro
  * รหัสเขียนเป็นข้อความตรง เพราะ items.ts import ไฟล์นี้ (import กลับจะวนกัน) · เทสต์ตรวจว่าตรงกับ ITEM และ EQUIPMENT ทุกตัว
  */
 export const LEGACY_GEAR_BONUS: Readonly<Record<string, Bonus>> = {
+  "offhand.oakwing-quiver": {"hp":6},
+  "hat.oak-guard": {"def":2},
+  "hat.spore-sage": {"mp":8},
+  "hat.ranger-leaf": {"hp":6},
   "hat.leather-cap": { hp: 10 },
   "bottom.traveler-pants": { def: 2 },
   "top.traveler-outfit": { def: 3, hp: 5 },
@@ -69,6 +73,10 @@ export function bonusLines(item: Bonus): [string, number][] {
 
 // G7.86 • Attribute budget applies only to identified meadow drops, never shop/tutorial copies.
 export const MEADOW_ATTRIBUTES: Record<string, Partial<import("../services.ts").StatBlock>> = {
+  "offhand.oakwing-quiver": {"agi":1},
+  "hat.oak-guard": {"vit":2},
+  "hat.spore-sage": {"int":2},
+  "hat.ranger-leaf": {"dex":1,"agi":1},
   "hat.leather-cap": { luk: 1 },
   "top.traveler-outfit": { vit: 1 },
   "bottom.traveler-pants": { agi: 1 },

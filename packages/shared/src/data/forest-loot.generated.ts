@@ -54,10 +54,10 @@ export const FOREST_GEAR = [
   {"id":"hw-shale-wall","slot":"left-hand","kind":"shield","level":15,"stats":{"str":1,"agi":0,"vit":3,"int":0,"dex":0,"luk":0},"bonus":{"def":9}},
   {"id":"hw-maple-saber","slot":"right-hand","kind":"sword","level":15,"stats":{"str":3,"agi":1,"vit":0,"int":0,"dex":1,"luk":0},"bonus":{"atk":12}},
   {"id":"hw-scarlet-mantle","slot":"body","kind":null,"level":15,"stats":{"str":0,"agi":1,"vit":2,"int":0,"dex":0,"luk":1},"bonus":{}},
-  {"id":"hw-amberwing-bow","slot":"left-hand","kind":"bow","level":10,"stats":{"str":0,"agi":2,"vit":1,"int":0,"dex":3,"luk":0},"bonus":{"atk":8}},
+  {"id":"hw-amberwing-bow","slot":"right-hand","kind":"bow","level":10,"stats":{"str":0,"agi":2,"vit":1,"int":0,"dex":3,"luk":0},"bonus":{"atk":8}},
   {"id":"hw-mossring-book","slot":"left-hand","kind":"spellbook","level":10,"stats":{"str":0,"agi":0,"vit":1,"int":0,"dex":1,"luk":1},"bonus":{"mp":15}},
   {"id":"hw-fin-staff","slot":"right-hand","kind":"staff","level":10,"stats":{"str":0,"agi":0,"vit":0,"int":2,"dex":1,"luk":0},"bonus":{"matk":7}},
-  {"id":"hw-maple-bow","slot":"left-hand","kind":"bow","level":15,"stats":{"str":0,"agi":3,"vit":2,"int":0,"dex":4,"luk":0},"bonus":{"atk":12}},
+  {"id":"hw-maple-bow","slot":"right-hand","kind":"bow","level":15,"stats":{"str":0,"agi":3,"vit":2,"int":0,"dex":4,"luk":0},"bonus":{"atk":12}},
   {"id":"hw-slate-book","slot":"left-hand","kind":"spellbook","level":15,"stats":{"str":0,"agi":0,"vit":2,"int":0,"dex":1,"luk":1},"bonus":{"mp":21,"def":2}},
   {"id":"hw-maple-staff","slot":"right-hand","kind":"staff","level":15,"stats":{"str":0,"agi":0,"vit":0,"int":4,"dex":1,"luk":0},"bonus":{"matk":11}},
 ] as const;
