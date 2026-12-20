@@ -27,7 +27,7 @@ Rootจะsync canonicalและเอกสารตามผล ผู้ท�
 - serverfocused67/67หลังcanonical+regen ผ่านrequestเดิม/ใหม่/พร้อมกัน/restart/re-entry/ก่อนครบ/fullbag/rollbackMPที่เป็นไอเทมที่สอง/ผู้จบเก่ารับเพิ่มไม่ได้ ไม่มีschemaหรือledgerใหม่
 - clienttypecheck/sourcebuildและfocused38/38ผ่าน หน้ารับ/ส่ง/สมุด/คำพูดมีนาใช้rewardconstantเดียวกัน ชื่อแรกในสมุดตรงที่รับแล้ว UIใช้5ช่องเดิมภาพเดิม
 - actual-client-component browserfixture12กรณี รับ/ส่ง/สมุดพร้อมส่ง/ประวัติ×1366/1920/390ผ่าน เปิด/ปิด/Eค้างไม่ส่ง ยืนยันexplicitครั้งเดียว ไม่มีpageerror ส่วนนี้ไม่ใช่browserจ่ายจริงใช้ผลnetworkSQLiteประกอบ
-- fullserver807ก่อนregen: ผ่าน796 fail2 skip7 TODO2 ไม่อ้างว่าทั้งชุดผ่าน failmanifestที่sparseขาดเติมแล้วyoungleafผ่านใน67ล่าสุด อีกfailอัตราno-dropของmimicLv31ยืนยันซ้ำบนฐานdcfb5881เองได้14.3%คาด35.8% ติดตามG6.74/G6-c2 ไม่เกี่ยวการเปลี่ยนรางวัล
+- fullserver807ก่อนregen: ผ่าน796 fail2 skip7 TODO2 ไม่อ้างว่าทั้งชุดผ่าน failmanifestที่sparseขาดเติมแล้วyoungleafผ่านใน67ล่าสุด อีกfailอัตราno-dropของmimicLv31ยืนยันซ้ำบนฐานdcfb5881เองได้14.3%คาด35.8% ติดตามG6.75/G6-c2 ไม่เกี่ยวการเปลี่ยนรางวัล
 - sourcebuildที่sparseมีwarningpublicURLบางภาพและchunkเดิม ไม่ใช้artifactนั้นdeploy ต้องbuildกับassetsครบตามขั้นตอนทีม ปิดChrome/Viteที่เปิดเพื่อทดสอบแล้ว ไม่เปลี่ยนเสียงระบบ
 
 [รายงานbackendและคำสั่ง](https://github.com/Blackwell-cc/MMORPG/blob/89e6b6bd6278278179a427a28f431072e7fd3881/coord/quest-starter-reward-backend-result.md) · [รายงานUI/fixture/ภาพ](https://github.com/Blackwell-cc/MMORPG/blob/89e6b6bd6278278179a427a28f431072e7fd3881/coord/starter-reward-ui/README.md)
@@ -38,4 +38,4 @@ G10.54 [รอยทางในป่าโพรงไม้ ตอน7–12](
 
 ตรวจข้อมูลด้วยnode data/Quest/main-story/export-dialogue.mjs --check, verify.mjs, progression-revision.verify.mjs และnode data/Quest/hollowwood-story/verify.mjs ผ่าน คง189คิวเดิมและรางวัลตอน2–6เดิม แพ็กเกจบทป่าruntimeEnabled=false และยังไม่มีtypeId/พิกัดที่ผูกกับเซิร์ฟเวอร์ จึงแยกงานG10.55ไว้ก่อน
 
-ส่งต่อG10.53ให้Claudeตรวจรวมcanonicalกับruntime/generatedพร้อมกัน ห้ามรวมdataรางวัลหรือคิวใหม่ขึ้นmainเดี่ยว ๆ ให้testparityล้ม ส่วนเอกสาร/บทต่อที่ยังไม่เปิดruntimeเผยแพร่แยกได้ ติดตามG10.55 G10.2 G10.27 G10.39 G10.44 G18.5/G18.7 และbaselineG6.74 ไม่มีการแจกย้อนหลังหรือเปลี่ยนข้อมูลผู้เล่นจริงจากงานนี้
+ส่งต่อG10.53ให้Claudeตรวจรวมcanonicalกับruntime/generatedพร้อมกัน ห้ามรวมdataรางวัลหรือคิวใหม่ขึ้นmainเดี่ยว ๆ ให้testparityล้ม ส่วนเอกสาร/บทต่อที่ยังไม่เปิดruntimeเผยแพร่แยกได้ ติดตามG10.55 G10.2 G10.27 G10.39 G10.44 G18.5/G18.7 และbaselineG6.75 ไม่มีการแจกย้อนหลังหรือเปลี่ยนข้อมูลผู้เล่นจริงจากงานนี้

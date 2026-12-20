@@ -71,15 +71,15 @@
     "report": "coord/novice-progression.md"
   },
   "friendBeta": {
-    "task": "G1.16",
-    "version": "81168883",
+    "task": "G6.74",
+    "version": "bb3292c7",
     "verifiedOn": "2026-12-20",
     "deployed": true,
     "onlineVerified": true,
-    "scope": "Invite-only beta. HTTPS health, client assets and nine maps verified. Session takeover preserves appearance for self and observers in isolated field and town tests.",
+    "scope": "Invite-only beta. Verified HTTPS build, maps, 34 icons, monster atlas and invite gate. Tested loot, level 42 and equipment with isolated saves and three local clients.",
     "externalFriendPlaytestVerified": false,
-    "report": "coord/g786-beta/README.md",
-    "frontendVersion": "81168883",
-    "frontendReport": "coord/g786-beta/README.md"
+    "report": "coord/amber-root-live.md",
+    "frontendVersion": "bb3292c7",
+    "frontendReport": "coord/amber-root-live.md"
   }
 }

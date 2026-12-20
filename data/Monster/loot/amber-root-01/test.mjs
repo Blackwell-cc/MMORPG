@@ -1,4 +1,4 @@
-// Run from a data checkout with UPCLASS_GAME_ROOT pointing to the beta checkout (a1563900).
+// Run from a data checkout with UPCLASS_GAME_ROOT pointing to the beta checkout (bb3292c7).
 import {readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -132,7 +132,7 @@ assert.ok(current.perKill>prior.perKill&&current.perKill<prior.perKill*1.25);
 assert.ok(current.nonGearPerKill>prior.nonGearPerKill&&current.nonGearPerKill<prior.nonGearPerKill*1.3);
 for(const role of roles)assert.ok(Math.abs(current.roles[role].primary-prior.roles[role].primary)<.001);
 assert.equal(c.status,'approved');
-assert.equal(c.betaEnabled,false);
+assert.equal(c.betaEnabled,true);
 assert.equal(c.mapId,read('../../amber-grove-v1/levels.json').mapId);
 const mainRates=roles.map(k=>current.roles[k].primary);
 assert.ok(Math.max(...mainRates)-Math.min(...mainRates)<0.0001);
