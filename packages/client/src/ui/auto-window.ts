@@ -143,30 +143,38 @@ export class AutoWindow {
     const bar = find(".au-bar");
     targets.replaceChildren();
     bar.replaceChildren();
-    const count = () => find(".au-count").textContent = `เลือก ${draft.targets.length} / ${ctx.types.length}`;
+    // แมพอื่นรวมมอนชนิดเดียวกันต่างเลเวลเป็นปุ่มเดียว (กดแล้วติ๊กทุกเลเวลของชนิดนั้น) · ทุ่งใบอ่อนหนึ่งชนิดหนึ่งปุ่มอยู่แล้ว
+    const groups: { key: string; ids: string[] }[] = [];
+    for (const id of ctx.types) {
+      const key = ctx.isField ? id : (MONSTER_TYPES[id]?.codexKey ?? id);
+      const g = groups.find(x => x.key === key);
+      if (g) g.ids.push(id);
+      else groups.push({ key, ids: [id] });
+    }
+    const on = (g: { ids: string[] }) => g.ids.some(id => draft.targets.includes(id));
+    const count = () => find(".au-count").textContent = `เลือก ${groups.filter(on).length} / ${groups.length}`;
     count();
     targets.classList.toggle("au-chips", !ctx.isField);
-    for (const [i, id] of ctx.types.entries()) {
+    for (const [i, g] of groups.entries()) {
       const b = el("button", "", targets);
-      const def = MONSTER_TYPES[id];
-      const name = def?.name ?? id;
+      const first = g.ids[0]!;
+      const name = MONSTER_TYPES[first]?.name ?? first;
       if (!ctx.isField) {
-        const icon = forestIcon(id, 76);
+        const icon = forestIcon(first, 76);
         if (icon) {
           b.classList.add("au-pic");
           b.append(icon);
-        } else b.textContent = def?.level ? `${name} Lv.${def.level}` : name;
-        if (def?.level) el("small", "", b).textContent = "Lv." + def.level;
+        } else b.textContent = name;
       }
       b.title = name;
       b.setAttribute("aria-label", name);
-      b.setAttribute("aria-pressed", String(draft.targets.includes(id)));
+      b.setAttribute("aria-pressed", String(on(g)));
       if (ctx.isField) b.style.backgroundPosition = `${(i % 3) * 50}% ${Math.floor(i / 3) * 100}%`;
       b.onclick = () => {
         // (G12.9) ติ๊กได้ทุกชนิด ไม่จำกัดจำนวน
-        if (draft.targets.includes(id)) draft.targets = draft.targets.filter(t => t !== id);
-        else draft.targets = ctx.types.filter(t => t === id || draft.targets.includes(t));
-        b.setAttribute("aria-pressed", String(draft.targets.includes(id)));
+        const turnOn = !on(g);
+        draft.targets = ctx.types.filter(x => g.ids.includes(x) ? turnOn : draft.targets.includes(x));
+        b.setAttribute("aria-pressed", String(turnOn));
         count();
         note(name);
       };
