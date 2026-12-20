@@ -1,0 +1,31 @@
+{
+  "trials": 20000,
+  "seed": 667,
+  "goals": {
+    "two": [
+      "crest",
+      "legs"
+    ],
+    "three": [
+      "crest",
+      "coat",
+      "legs"
+    ],
+    "warrior": [
+      "saber"
+    ],
+    "mage": [
+      "staff"
+    ],
+    "archer": [
+      "bow"
+    ]
+  },
+  "odds": {
+    "two": 0.8879,
+    "three": 0.27465,
+    "warrior": 0.78035,
+    "mage": 0.7768,
+    "archer": 0.7858
+  }
+}
