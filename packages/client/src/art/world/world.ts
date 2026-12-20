@@ -72,7 +72,7 @@ import {noviceReady} from "./novice-outfit.mjs";
 
 import { IMPACT_GRACE_S, strikeOf, type StrikeRun } from "./warrior-strikes.ts";
 import { markers as rallyMarkers } from "./codex/warrior-v99g/warrior-play-v103/effects.mjs";
-import { lookBits, MEADOW_HAND_MASK, OUTFIT_03_MASK, TRACKER, type WornGear } from "../../logic/warrior-look.ts";
+import { trainingCapOn, lookBits, MEADOW_HAND_MASK, OUTFIT_03_MASK, TRACKER, type WornGear } from "../../logic/warrior-look.ts";
 import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
 import { YoungleafView } from "./youngleaf-view.ts";
 import { splitDamage, YOUNGLEAF_LOOKS, youngleafKey } from "./youngleaf-look.ts";
@@ -457,13 +457,17 @@ export class ArtWorld implements WorldRenderer {
     const view = new WarriorView(init.id, init.isSelf);
     this.players.set(init.id, view);
     const world = this;
+    let appearance: string | undefined;
+    // Legacy characters have no saved hair. Use a visual default only while
+    // wearing a closed cap, without writing it back to their character.
+    const syncLook = () => view.look.set(appearance || (trainingCapOn(view.rigBits)
+      ? this.mage.has(init.id) ? "M08:9:0" : this.archer.has(init.id) ? "F05:3:0" : "M01:3:0"
+      : undefined));
     return {
-      setArcherTrial: (enabled) => this.archer.set(init.id,enabled),
-      setAppearance: (value) => view.look.set(value),
-
+      setArcherTrial: (enabled) => { this.archer.set(init.id,enabled); syncLook(); },
       setStarterOutfit: (enabled) => { view.starterOutfit=enabled; },
-
-      setMageTrial: (enabled) => this.mage.set(init.id, enabled),
+      setAppearance: (value) => { appearance = value; syncLook(); },
+      setMageTrial: (enabled) => { this.mage.set(init.id, enabled); syncLook(); },
       setPosition: (x, y) => view.moveTo(x, y, nowS()),
       setFacing: (angle) => view.setFacingAngle(angle),
       setHp: (hp, maxHp) => {
@@ -493,7 +497,7 @@ export class ArtWorld implements WorldRenderer {
         view.walkIntent = on;
       },
       // (G16.8) ของที่สวม → ชุดบนโครง V99g
-      setGear: (gear: WornGear | undefined) => view.setGear(lookBits(gear)),
+      setGear: (gear: WornGear | undefined) => { view.setGear(lookBits(gear)); syncLook(); },
       // (G5.19) ตั้งโล่ตามเซิร์ฟเวอร์
       setWard: (leftMs: number, rank: number) => view.rig.setWard(leftMs / 1000, rank, nowS()),
       destroy: () => {

@@ -1,4 +1,4 @@
-import { FOREST_SITES,STAIRS_SITES,TOWER_SITES,CAMP_SITES,MILL_SITES } from "@upclass/shared/data/forest-monsters.ts";
+import { FOREST_SITES,STAIRS_SITES,TOWER_SITES,CAMP_SITES,MILL_SITES,AMBER_SITES } from "@upclass/shared/data/forest-monsters.ts";
 import { randomUUID as newGearId } from "node:crypto";
 import { rollForestQuality, rollMeadowQuality } from "@upclass/shared/data/meadow-quality.ts";
 import { MEADOW_ATTRIBUTES } from "@upclass/shared/data/training.ts";
@@ -251,6 +251,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     return this.cfg.collision;
   }
   private readonly runtimes = new Map<string, PlayerRuntime>();
+  private readonly grovePush = new WeakMap<PlayerRuntime,{start:number;x:number;y:number;distance:number}>();
   private readonly monsterSlow = new WeakMap<PlayerRuntime,{until:number;factor:number}>();
   private readonly fractured = new WeakMap<MonsterBrain, { spawn: number; until: number }>();
   private readonly monsterBrains = new Map<string, MonsterBrain>();
@@ -544,6 +545,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const o = old.state;
     st.id = o.id;
     st.name = o.name;
+    st.appearance = o.appearance;
     st.x = o.x;
     st.y = o.y;
     st.mageTrial = o.mageTrial;
@@ -1472,7 +1474,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         if (remaining.length === 0) return;
         const spots = layoutDrops(this.cfg.collision, at, remaining.length);
         const drops = remaining.map((d, i) => {
-          const quality = (this.fieldLayout.id===HOLLOWWOOD_01.id || this.fieldLayout.id===FOREST_STAIRS.id || this.fieldLayout.id===WATCHTOWER.id || this.fieldLayout.id===CARAVAN_CAMP.id || this.fieldLayout.id===WINDMILL_BLUFF.id) && d.qty===1 ? rollForestQuality(d.itemTypeId,newGearId(),this.rng) : this.fieldLayout.id === MEADOW_01.id && d.qty === 1 && Object.hasOwn(MEADOW_ATTRIBUTES, d.itemTypeId)
+          const quality = (this.fieldLayout.id===HOLLOWWOOD_01.id || this.fieldLayout.id===FOREST_STAIRS.id || this.fieldLayout.id===WATCHTOWER.id || this.fieldLayout.id===CARAVAN_CAMP.id || this.fieldLayout.id===WINDMILL_BLUFF.id || this.fieldLayout.id===AMBER_ROOT.id) && d.qty===1 ? rollForestQuality(d.itemTypeId,newGearId(),this.rng) : this.fieldLayout.id === MEADOW_01.id && d.qty === 1 && Object.hasOwn(MEADOW_ATTRIBUTES, d.itemTypeId)
             ? rollMeadowQuality(d.itemTypeId, newGearId(), this.rng) : undefined;
           return { ...d, ...(quality && {quality}), x: spots[i]!.x, y: spots[i]!.y };
         });
@@ -1646,6 +1648,22 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // (ลูกทีม ก) กำลัง Dash: พุ่งแทนการเดินรอบนี้ (ทิศเดินที่กดค้างยังจำไว้ พุ่งจบแล้วเดินต่อ)
     // (G5.13) แทงเปิดทาง: เซิร์ฟเวอร์ขยับตัวเองแทนการเดินรอบนี้
     const dashed = this.stepThrust(rt) || rt.dash.step(this.cfg.collision, p, this.now);
+    const gust=this.grovePush.get(rt);
+    if(gust){
+      if(dashed || this.isGettingUp(p) || this.exits.isFrozen(rt.playerId,this.now) || this.now-gust.start>350){
+        this.grovePush.delete(rt);
+      }else{
+        const distance=54*Math.min(1,(this.now-gust.start)/180);
+        // Stop at the first obstacle, even on a long server tick.
+        while(gust.distance<distance){
+          const step=Math.min(3,distance-gust.distance);
+          const x=p.x+step*gust.x, y=p.y+step*gust.y;
+          if(isBlocked(this.cfg.collision,x,y,PLAYER.bodyRadius)){this.grovePush.delete(rt);break;}
+          p.x=x; p.y=y; gust.distance+=step;
+        }
+        if(distance>=54)this.grovePush.delete(rt);
+      }
+    }
     if (!dashed && len > 0 && !this.isGettingUp(p) && !this.exits.isFrozen(rt.playerId, this.now)) {
       const attacking = this.now < rt.actionEndsAt;
       const pace = rt.growth.record.skillsLearned["warrior.pace"] ?? 0;
@@ -1878,7 +1896,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
     // (G5.16 V108) บัฟตั้งโล่: DEF +guardDefPct ทุกทิศ → ดาเมจ × 100 ÷ (100 + DEF%) (ขั้นต่ำ 1)
     attack.landed = true;
-    if(sourceKey==="tower-cistern-toad")this.monsterSlow.set(rt,{until:this.now+1200,factor:.85});
+    if(sourceKey==="grove-birch-whistler"){
+      const angle=Math.atan2(p.y-from.y,p.x-from.x);
+      this.grovePush.set(rt,{start:this.now,x:Math.cos(angle),y:Math.sin(angle),distance:0});
+    }
+    if(sourceKey==="grove-goldfish-bell" || sourceKey==="tower-cistern-toad")this.monsterSlow.set(rt,{until:this.now+1200,factor:.85});
     if(sourceKey==="camp-pollen-maw" || sourceKey==="mill-samara-scorpion")this.monsterSlow.set(rt,{until:this.now+1250,factor:.82});
     const guarded = p.guardUntil > this.now && p.guardDefPct > 0 && damage > 0;
     const steadfast = this.skillRank(rt, "warrior.steadfast");
@@ -1969,6 +1991,7 @@ export class WindmillBluffRoom extends EmptyHuntingField {
 
 export class AmberRootRoom extends EmptyHuntingField {
   protected override readonly fieldLayout = AMBER_ROOT;
+  protected override fieldConfig() { return {...super.fieldConfig(), youngleafSites:AMBER_SITES}; }
 }
 
 export class WildwoodRoom extends EmptyHuntingField {

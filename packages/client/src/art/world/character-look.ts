@@ -1,34 +1,33 @@
 import { isAppearance } from "@upclass/shared/rules/appearance.ts";
-import { alignHead, chin, Portrait, sheet, type Slot } from "../../ui/creator-art.ts";
+import { Portrait, sheet } from "../../ui/creator-art.ts";
+import type { Cover, Hat } from "./headwear.ts";
+import { TRAINING_CAP } from "../../logic/warrior-look.ts";
 
 type Context = CanvasRenderingContext2D;
 export interface CharacterHead {
   key: string;
+  fit?(cover: Cover): CharacterHead;
   back(c: Context): void;
   front(c: Context): void;
 }
 
-// Bake only the two draw passes, once per look. The neck joint and equipment
-// are animated separately by each class. Never mutate the shared source art.
+// Resolve the local or remote head slot at draw time. A cached face can
+// be worn by several actors with different headgear at the same time.
+export function fittedHead(head: CharacterHead | undefined, outfit?: { headId?: string }, training: Hat = "steel") {
+  const id = outfit?.headId;
+  const cover = id === TRAINING_CAP ? training :
+    id === "ag-crest" || id === "wt-crest" || id === "wb-crest" || id === "fs-slate-helm" ? id : undefined;
+  return cover && head?.fit ? head.fit(cover) : head;
+}
+
 async function bake(key: string): Promise<CharacterHead> {
   const style = key.slice(0, 3);
-  const portrait = new Portrait(style, await sheet(key.startsWith("F"), style));
+  const [assets, { createFitting }] = await Promise.all([
+    sheet(key.startsWith("F"), style), import("./headwear.ts"),
+  ]);
+  const portrait = new Portrait(style, assets);
   portrait.tint(Number(key[4]), Number(key[6]));
-  const pass = (...slots: Slot[]) => {
-    const canvas = document.createElement("canvas");
-    canvas.width = portrait.tile.canvas.width;
-    canvas.height = portrait.tile.canvas.height;
-    const c = canvas.getContext("2d")!;
-    c.translate(chin.x, chin.y);
-    for (const slot of slots) portrait.layer(c, slot);
-    return (ctx: Context) => {
-      ctx.save();
-      alignHead(ctx);
-      ctx.drawImage(canvas, -chin.x, -chin.y);
-      ctx.restore();
-    };
-  };
-  return { key, back: pass("back"), front: pass("face", "crown", "front", "side") };
+  return createFitting(key, portrait);
 }
 
 const cache = new Map<string, Promise<CharacterHead>>();
