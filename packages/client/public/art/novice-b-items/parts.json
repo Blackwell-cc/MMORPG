@@ -331,6 +331,50 @@
         419
       ],
       "sha256": "778f0f1c6ec07a6f21b9cb9712bc9931a980959fdd11d4befefcabb95fd620d8"
+    },
+    {
+      "name": "neckCollar",
+      "source": "art/raw/novice-neck-v3/retouch.png",
+      "size": [
+        310,
+        230
+      ],
+      "crop": [
+        365,
+        570,
+        310,
+        230
+      ],
+      "method": "Source crop",
+      "fit": {
+        "rect": [
+          -62.74884151992586,
+          -134.0034317089911,
+          111.47358665430954,
+          82.71791352093342
+        ],
+        "clip": "M-47 -139 H35 V-106 L28 -98 L22 -80 L15 -61 H-11 L-29 -90 L-43 -104Z"
+      },
+      "sha256": "abdb60324ca7ab26654def2dda6638f358daa26212a95f36c26a1ce566af5162"
+    },
+    {
+      "name": "torsoWorn",
+      "source": "art/raw/novice-neck-v3/retouch.png",
+      "size": [
+        220,
+        298
+      ],
+      "method": "Collar-only assembly with original RGBA outside the mask",
+      "fit": {
+        "rect": [
+          -62.74884151992586,
+          -134.0034317089911,
+          111.47358665430954,
+          82.71791352093342
+        ],
+        "clip": "M-47 -139 H35 V-106 L28 -98 L22 -80 L15 -61 H-11 L-29 -90 L-43 -104Z"
+      },
+      "sha256": "9a9e3cfb500c623489e041ed47e5a9545ddde4d7d250dbfe0e00da9c5689b270"
     }
   ]
 }

@@ -3,7 +3,7 @@ import {NOVICE_LOOK as N,NOVICE_LOOK_MASK} from './novice-equipment-flags.mjs';
 import {baseNeck,baseTorso,baseArm,baseLegs,bareGrip} from './novice-underclothes.mjs';
 import {NOVICE_FIT,sleeveImage,bootImage} from './novice-item-fit.mjs';
 import {starterHand,starterSword,starterShield} from './novice-starter-hands.mjs';
-export const NOVICE_PARTS=['torso','upperNear','upperFar','forearm','thighNear','thighFar','bootNear','bootFar','pelvis','handRelaxRight','handRelaxLeft','handGrip','handSupport','starterSword','starterShield'];
+export const NOVICE_PARTS=['torso','upperNear','upperFar','forearm','thighNear','thighFar','bootNear','bootFar','pelvis','handRelaxRight','handRelaxLeft','handGrip','handSupport','starterSword','starterShield','neckCollar','torsoWorn'];
 const names=NOVICE_PARTS;
 let loaded,loading;
 export function setNoviceParts(parts){loaded=parts;}
@@ -24,14 +24,14 @@ function part(c,img,x,y,w,h){c.drawImage(img,x,y,w,h)}
 export function itemChest(c,r,art=images(),worn=false){
  if(!art)return baseTorso(c,r);
  joint(c,r.chest,()=>{
-  part(c,art.torso,...NOVICE_FIT.torso);
+  part(c,worn&&art.torsoWorn?art.torsoWorn:art.torso,...NOVICE_FIT.torso);
   const [x,y,w,h]=NOVICE_FIT.torso,iw=art.torso.naturalWidth||art.torso.width,ih=art.torso.naturalHeight||art.torso.height;
   // Cream shirt underlap remains inside both shoulder bindings as the arms swing.
   c.save();c.translate(x,y);c.scale(w/iw,h/ih);
   c.clip(new Path2D('M21 35 Q38 43 43 67 L43 101 Q29 91 23 64Z M195 27 Q207 36 208 68 L198 92 Q190 68 195 27Z'));
   c.fillStyle='#f2dfc3';c.fillRect(0,0,220,130);c.restore();
   // The neckline is skin inside the cream binding, not a dark empty socket.
-  if(worn){c.save();c.translate(x,y);c.scale(w/iw,h/ih);
+  if(worn&&!art.neckCollar){c.save();c.translate(x,y);c.scale(w/iw,h/ih);
   c.clip(new Path2D('M84 13 Q107 24 126 15 L129 21 L123 35 L121 53 Q116 61 113 49 L108 32 Q96 26 84 13Z'));
   const skin=c.createLinearGradient(0,12,0,58);skin.addColorStop(0,'#bc7c5e');skin.addColorStop(.52,'#efbd94');skin.addColorStop(1,'#ffdab6');
   c.fillStyle=skin;c.fillRect(70,0,70,70);c.restore();}
@@ -63,16 +63,23 @@ export function itemLegs(c,r,art=images()){
 // Keep the skin bridge in the garment adapter, just as Monster Design's
 // forestJacket does: every class painter gets it without its own special case.
 function wornChest(c,r){
- baseNeck(c,r);
- // The V2 collar is open behind the jaw. Join its rear edge to the head's
- // moving neck anchor before painting either garment or head over this skin.
- const at=(p,x,y)=>{const a=p.a*rad;return{x:p.x+x*Math.cos(a)-y*Math.sin(a),y:p.y+x*Math.sin(a)+y*Math.cos(a)}};
- const a=at(r.neck,-43,-12),b=at(r.neck,-8,-12),d=at(r.chest,-43,-96),e=at(r.chest,-6,-93);
- c.save();c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.lineTo(e.x,e.y);c.lineTo(d.x,d.y);c.closePath();
- const skin=c.createLinearGradient(a.x,a.y,e.x,e.y);skin.addColorStop(0,'#ba795c');skin.addColorStop(.55,'#edb48e');skin.addColorStop(1,'#ffd3ac');
- c.fillStyle=skin;c.fill();
- c.beginPath();c.moveTo(a.x,a.y);c.lineTo(d.x,d.y);c.strokeStyle='#664232';c.lineWidth=2.5;c.stroke();c.restore();
- itemChest(c,r,images(),true);
+ const art=images();
+ if(!art?.neckCollar)baseNeck(c,r);
+ else{
+  const at=(p,x,y)=>{const a=p.a*rad;return{x:p.x+x*Math.cos(a)-y*Math.sin(a),y:p.y+x*Math.sin(a)+y*Math.cos(a)}};
+  const back=at(r.neck,-27,-5),front=at(r.neck,12,-1),lowerBack=at(r.chest,-25,-103),lowerFront=at(r.chest,12,-99);
+  c.save();c.beginPath();c.moveTo(back.x,back.y);
+  c.quadraticCurveTo(back.x+2,back.y+10,lowerBack.x,lowerBack.y);
+  c.lineTo(lowerFront.x,lowerFront.y);c.lineTo(front.x,front.y);c.closePath();
+  const skin=c.createLinearGradient(back.x,back.y,lowerFront.x,lowerFront.y);skin.addColorStop(0,'#b8775c');skin.addColorStop(.55,'#edb390');skin.addColorStop(1,'#ffd1ac');
+  c.fillStyle=skin;c.fill();c.restore();
+ }
+ if(art?.neckCollar)joint(c,r.chest,()=>{
+  c.save();c.clip(new Path2D(NOVICE_FIT.collar.clip));
+  c.beginPath();c.rect(-500,-500,1000,388.5);c.clip();
+  part(c,art.neckCollar,...NOVICE_FIT.collar.rect);c.restore();
+ });
+ itemChest(c,r,art,true);
 }
 function bareChest(c,r){baseNeck(c,r);baseTorso(c,r)}
 /** Only equipped item IDs request B. An empty slot shows the clean body, never the old B fallback. */

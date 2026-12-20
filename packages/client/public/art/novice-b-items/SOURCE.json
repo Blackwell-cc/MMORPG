@@ -4,7 +4,7 @@
   "sourceSha256": "50f456cadfd549557f34e85a5cace536005a4f0a1d4c40b3de159607231895c5",
   "method": "Approved V2 raster garments and hands fitted to existing Novice joints; source fingers grip the separate hilt; icons use the live equipment painter",
   "fit": {
-    "version": 3,
+    "version": 4,
     "torso": [
       -58,
       -112,
@@ -29,8 +29,18 @@
       "bottom": 24,
       "sourceJoin": 0.56,
       "strips": 8
+    },
+    "collar": {
+      "rect": [
+        -62.74884151992586,
+        -134.0034317089911,
+        111.47358665430954,
+        82.71791352093342
+      ],
+      "clip": "M-47 -139 H35 V-106 L28 -98 L22 -80 L15 -61 H-11 L-29 -90 L-43 -104Z"
     }
   },
+  "collarSource": "art/raw/novice-neck-v3/SOURCE.json",
   "handFit": {
     "grip": {
       "anchor": [
@@ -211,6 +221,22 @@
         419
       ],
       "sha256": "778f0f1c6ec07a6f21b9cb9712bc9931a980959fdd11d4befefcabb95fd620d8"
+    },
+    {
+      "file": "neckCollar.png",
+      "size": [
+        310,
+        230
+      ],
+      "sha256": "abdb60324ca7ab26654def2dda6638f358daa26212a95f36c26a1ce566af5162"
+    },
+    {
+      "file": "torsoWorn.png",
+      "size": [
+        220,
+        298
+      ],
+      "sha256": "9a9e3cfb500c623489e041ed47e5a9545ddde4d7d250dbfe0e00da9c5689b270"
     },
     {
       "file": "novice-b-shirt.png",
