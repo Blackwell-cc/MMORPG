@@ -30,6 +30,12 @@
 
 Chrome `tools/check-novice-outfit.cjs` ผ่าน: สร้างใหม่80/30/ทุกค่า5 เดินหัน ตีมอนจริง สลับชุดผสม ถอดเห็นฐาน ใส่ B คืน เข้าใหม่ไม่แจกซ้ำหรือบังคับใส่ · `tools/check-novice.cjs` ผ่าน: อัปเลเวล/สเตตัส เลือกอาชีพตอน10 ทั้งสาม ใช้ B ชิ้นเดิมต่อ อีกจอเห็นอุปกรณ์/คลาสและรับดาเมจตรงกัน
 
+ภาพหลักฐานจากตัวทดสอบ: [สวมครบ](novice-item-proof/equipped.png), [ถอด](novice-item-proof/unequipped.png), [สลับกับชุด03ทีละชิ้น](novice-item-proof/mixed.png), [Mage](novice-item-proof/mage.png), [Archer](novice-item-proof/archer.png) · เป็นผลตรวจ ไม่อ้างว่าเจ้าของรับภาพใหม่นี้แล้ว
+
 เทสต์ SQLite ใหม่4ข้อผ่าน: opt-in/ไม่ให้ซ้ำ, ไม่ทับชุดเก่า, กระเป๋าเต็มเลื่อนทั้งชุด, ของจริงดรอป→เก็บ→สวมได้ทั้งสี่คลาส · อัปเดตเทสต์แค็ตตาล็อกจาก26เป็น28และคงไม่ใส่ B ในตารางราคา/ดรอป · Typecheck/build ผ่าน
+
+ผลรวมหลังรวมฐาน main69247723 ด้วย971acd3d: `npm test` 1489ข้อ ผ่าน1485 ตก1 ข้าม1 TODO2 ใช้244วินาที · ข้อที่ตกเดิม G6.49/G18.17 bun.sprout: runtime HP130 EXP17 แต่ JSON144/16 ไม่แก้ข้อมูลมอนในงานนี้ · ผลเต็ม D:/upclass-beta/novice-item-final-tests.log · Typecheck และ build ผ่านหลังรวม main · กระดานตรวจยอด603งานผ่าน
+
+โค้ด/ภาพหลัก [d953fc0a](https://github.com/Blackwell-cc/MMORPG/commit/d953fc0a) · ค่าเริ่มแจกปิดใน backend ทั่วไป เปิดเฉพาะ tools/novice-playtest.mts · โฮสต์ตรวจ HTTP200 และฟัง127.0.0.1:5374/2620แล้ว
 
 สถานะ: ทำในห้องทดลองจริงแล้ว รอเจ้าของลองภาพและ Claude ตรวจรวมโค้ดสาขา `codex/novice-outfit-b` ซึ่งมีฐาน G4.25/G5.1 รวมอยู่ด้วย · ยังไม่ main/online/deployed ไม่เปลี่ยนสถานะงานทีมอื่น · เฟสหน้าและเควสเปลี่ยนอาชีพยังอยู่ G5.3/G5.21/G10.28
