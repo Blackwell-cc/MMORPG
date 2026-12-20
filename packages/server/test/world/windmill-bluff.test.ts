@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MEADOW_01 as meadow, CRYSTAL_CAVERN as crystal, CARAVAN_CAMP as camp, AMBER_ROOT as forest, WINDMILL_BLUFF as mill, TOWN_01 as town } from "@upclass/shared/data/maps.ts";
-import { CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN } from "@upclass/shared/data/west-access.ts";
+import { SPIRIT_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN } from "@upclass/shared/data/west-access.ts";
 import { roomForMap, ROOM_CRYSTAL, ROOM_AMBER, ROOM_MILL } from "@upclass/shared/data/world.ts";
 import { compileCollision, isBlocked } from "@upclass/shared/rules/collision.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
@@ -12,7 +12,7 @@ import { TransferDesk } from "../../src/world/transfer-desk.ts";
 test("the village arch, south bridge and crystal cave follow their switches", () => {
   assert.equal(MILL_OPEN, CAMP_OPEN && process.env.UPCLASS_WINDMILL === "1");
   assert.equal(AMBER_OPEN, MILL_OPEN && process.env.UPCLASS_AMBER_BRIDGE === "1");
-  assert.deepEqual(mill.links!.map(g=>g.id), ["camp-pass","amber-bridge"]);
+  assert.deepEqual(mill.links!.map(g=>g.id), ["camp-pass","amber-bridge",...(SPIRIT_OPEN?["wreck-south"]:[])]);
   assert.deepEqual(forest.links!.map(g=>g.id), ["mill-bridge","market-arch","crystal-cave"]);
   assert.equal(town.links!.find(g=>g.id==="amber-gate")!.to,AMBER_OPEN ? forest.id : null);
   const cave=forest.links!.find(g=>g.id==="crystal-cave")!;

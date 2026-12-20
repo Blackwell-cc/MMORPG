@@ -1,0 +1,121 @@
+{
+  "mesa": {
+    "file": "props/mesa.webp",
+    "cell": [
+      1601,
+      919
+    ]
+  },
+  "orb": {
+    "file": "props/orb.webp",
+    "cell": [
+      418,
+      429
+    ]
+  },
+  "tree": {
+    "file": "props/tree.webp",
+    "cell": [
+      524,
+      512
+    ]
+  },
+  "rod": {
+    "file": "props/rod.webp",
+    "cell": [
+      280,
+      515
+    ]
+  },
+  "crystal": {
+    "file": "props/crystal.webp",
+    "cell": [
+      510,
+      475
+    ]
+  },
+  "arch": {
+    "file": "props/arch.webp",
+    "cell": [
+      544,
+      386
+    ]
+  },
+  "wall": {
+    "file": "props/wall.webp",
+    "cell": [
+      566,
+      391
+    ]
+  },
+  "flag": {
+    "file": "props/flag.webp",
+    "cell": [
+      346,
+      382
+    ]
+  },
+  "post": {
+    "file": "props/post.webp",
+    "cell": [
+      249,
+      350
+    ]
+  },
+  "shelf": {
+    "file": "props/shelf.webp",
+    "cell": [
+      718,
+      293
+    ]
+  },
+  "ridge": {
+    "file": "props/ridge.webp",
+    "cell": [
+      695,
+      372
+    ]
+  },
+  "rock": {
+    "file": "props/rock.webp",
+    "cell": [
+      566,
+      262
+    ]
+  },
+  "grass": {
+    "file": "props/grass.webp",
+    "cell": [
+      643,
+      292
+    ]
+  },
+  "coil": {
+    "file": "props/coil.webp",
+    "cell": [
+      498,
+      360
+    ]
+  },
+  "vane": {
+    "file": "props/vane.webp",
+    "cell": [
+      437,
+      481
+    ]
+  },
+  "flowers": {
+    "file": "props/flowers.webp",
+    "cell": [
+      451,
+      252
+    ]
+  },
+  "shard": {
+    "file": "props/shard.webp",
+    "cell": [
+      231,
+      412
+    ]
+  }
+}

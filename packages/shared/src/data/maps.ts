@@ -13,8 +13,16 @@ import {
 import { HOLLOWWOOD_01 as forestBase } from "./hollowwood.generated.ts";
 import { MILL_BASE, AMBER_BASE } from "./windmill-bluff.generated.ts";
 import { CAMP_BASE } from "./caravan-camp.generated.ts";
+import { ironRoad } from "./iron-gates.ts";
+import { spiritRoad } from "./spirit-gates.ts";
+import { SPIRIT_BASE } from "./spirit-wreck.generated.ts";
+import { IRON_BASE } from "./ironwhorl-quarry.generated.ts";
+import { THUNDER_BASE } from "./thunder-plateau.generated.ts";
+import { MOON_BASE } from "./moon-mirror.generated.ts";
 import { WIND_BASE } from "./wind-rise.generated.ts";
 import { POLLEN_BASE } from "./pollen-bells.generated.ts";
+import { southThunderRoad } from "./thunder-gates.ts";
+import { westMoonRoad } from "./moon-gates.ts";
 import { westLamps } from "./wind-gates.ts";
 import { westStairs } from "./pollen-gates.ts";
 import { FOREST_STAIRS as stairsBase, WATCHTOWER as towerBase } from "./west-fields.generated.ts";
@@ -24,16 +32,31 @@ import { PLUM_BASE } from "./plum-ridge.generated.ts";
 import { openPlumArch } from "./plum-gates.ts";
 import { PINES_BASE } from "./bell-pines.generated.ts";
 import { CRYSTAL_BASE } from "./crystal-cavern.generated.ts";
-import { WIND_OPEN, POLLEN_OPEN, WILDWOOD_OPEN, SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN, HOLLOWWOOD_OPEN } from "./west-access.ts";
+import { SPIRIT_OPEN, IRON_OPEN, THUNDER_OPEN, MOON_OPEN, WIND_OPEN, POLLEN_OPEN, WILDWOOD_OPEN, SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN, HOLLOWWOOD_OPEN } from "./west-access.ts";
 export const FOREST_STAIRS = /* @__PURE__ */ (() => POLLEN_OPEN ? westStairs(stairsBase) : stairsBase)();
+export const SPIRIT_WRECK: MapLayout = /* @__PURE__ */ (() => SPIRIT_OPEN ? SPIRIT_BASE : {
+  ...SPIRIT_BASE, links: SPIRIT_BASE.links!.map(g => ({ ...g, to: null })),
+})();
+const ironBase: MapLayout = /* @__PURE__ */ (() => IRON_OPEN ? IRON_BASE : {
+  ...IRON_BASE, links: IRON_BASE.links!.map(g => ({ ...g, to: null })),
+})();
+const plateauBase: MapLayout = /* @__PURE__ */ (() => THUNDER_OPEN ? THUNDER_BASE : {
+  ...THUNDER_BASE, links: THUNDER_BASE.links!.map(g => ({ ...g, to: null })),
+})();
+export const MOON_MIRROR: MapLayout = /* @__PURE__ */ (() => MOON_OPEN ? MOON_BASE : {
+  ...MOON_BASE, links: MOON_BASE.links!.map(g => ({ ...g, to: null })),
+})();
 export const WIND_RISE: MapLayout = /* @__PURE__ */ (() => WIND_OPEN ? WIND_BASE : {
   ...WIND_BASE, links: WIND_BASE.links!.map(g => ({ ...g, to: null })),
 })();
-export const POLLEN: MapLayout = /* @__PURE__ */ (() => WIND_OPEN ? {
-  ...POLLEN_BASE, links: POLLEN_BASE.links!.map(g => g.id === "wind-pennants" ? {...g,to:"wind-rise-01"} : g),
-} : POLLEN_OPEN ? POLLEN_BASE : {
-  ...POLLEN_BASE, links: POLLEN_BASE.links!.map(g => ({ ...g, to: null })),
-})();
+export const POLLEN: MapLayout = /* @__PURE__ */ (() => ({
+  ...POLLEN_BASE, links: POLLEN_BASE.links!.map(g => {
+    if (!POLLEN_OPEN) return {...g,to:null};
+    if (WIND_OPEN && g.id === "wind-pennants") return {...g,to:"wind-rise-01"};
+    if (g.id === "mill-lights") return {...g,label:"แอ่งจันทร์สะท้อน",to:MOON_OPEN?"moon-mirror-01":null};
+    return g;
+  }),
+}))();
 export const WILDWOOD: MapLayout = /* @__PURE__ */ (() => WILDWOOD_OPEN ? WILDWOOD_BASE : {
   ...WILDWOOD_BASE, links: WILDWOOD_BASE.links!.map(g => ({ ...g, to: null })),
 })();
@@ -64,19 +87,25 @@ export const AMBER_ROOT: MapLayout = /* @__PURE__ */ (() => ({
     ...g, to: g.id === "crystal-cave" && CRYSTAL_OPEN ? CRYSTAL_CAVERN.id : AMBER_OPEN ? g.to : null,
   })),
 }))();
-export const WINDMILL_BLUFF: MapLayout = /* @__PURE__ */ (() => ({
+const bluffBase: MapLayout = /* @__PURE__ */ (() => ({
   ...MILL_BASE, links: MILL_BASE.links!.map(g => ({
     ...g, to: (g.id === "amber-bridge" ? AMBER_OPEN : MILL_OPEN) ? g.to : null,
   })),
 }))();
-export const CARAVAN_CAMP: MapLayout = /* @__PURE__ */ (() => ({
+export const WINDMILL_BLUFF: MapLayout = /* @__PURE__ */ (() => SPIRIT_OPEN ? spiritRoad(bluffBase, "south") : bluffBase)();
+export const IRONWHORL_QUARRY: MapLayout = /* @__PURE__ */ (() => SPIRIT_OPEN ? spiritRoad(ironBase, "east") : ironBase)();
+const campWithMill: MapLayout = /* @__PURE__ */ (() => ({
   ...CAMP_BASE, links: CAMP_BASE.links!.map(g => ({
     ...g, to: g.id === "cliff-pass" && MILL_OPEN ? WINDMILL_BLUFF.id : CAMP_OPEN ? g.to : null,
   })),
 }))();
-export const WATCHTOWER: MapLayout = /* @__PURE__ */ (() => (CAMP_OPEN ? {
+export const CARAVAN_CAMP: MapLayout = /* @__PURE__ */ (() => IRON_OPEN ? ironRoad(campWithMill, "south") : campWithMill)();
+export const THUNDER_PLATEAU: MapLayout = /* @__PURE__ */ (() => IRON_OPEN ? ironRoad(plateauBase, "east") : plateauBase)();
+const towerWithCamp: MapLayout = /* @__PURE__ */ (() => (CAMP_OPEN ? {
   ...towerBase, links: towerBase.links!.map(g => g.id === "caravan" ? { ...g, to: CARAVAN_CAMP.id } : g),
 } : towerBase))();
+const towerWithMoon: MapLayout = /* @__PURE__ */ (() => MOON_OPEN ? westMoonRoad(towerWithCamp) : towerWithCamp)();
+export const WATCHTOWER: MapLayout = /* @__PURE__ */ (() => THUNDER_OPEN ? southThunderRoad(towerWithMoon) : towerWithMoon)();
 const forestWithStairs: MapLayout = /* @__PURE__ */ (() => (WEST_OPEN ? {
   ...forestBase,
   links: forestBase.links!.map(g => g.id === "moss-pass" ? { ...g, to: FOREST_STAIRS.id } : g),
@@ -183,6 +212,10 @@ export const MAP_LAYOUTS: Readonly<Record<string, MapLayout>> = { [MEADOW_01.id]
   ...(CAMP_OPEN ? { [CARAVAN_CAMP.id]: CARAVAN_CAMP } : {}),
   ...(MILL_OPEN ? { [WINDMILL_BLUFF.id]: WINDMILL_BLUFF } : {}),
   ...(AMBER_OPEN ? { [AMBER_ROOT.id]: AMBER_ROOT } : {}),
+  ...(SPIRIT_OPEN ? { [SPIRIT_WRECK.id]: SPIRIT_WRECK } : {}),
+  ...(IRON_OPEN ? { [IRONWHORL_QUARRY.id]: IRONWHORL_QUARRY } : {}),
+  ...(THUNDER_OPEN ? { [THUNDER_PLATEAU.id]: THUNDER_PLATEAU } : {}),
+  ...(MOON_OPEN ? { [MOON_MIRROR.id]: MOON_MIRROR } : {}),
   ...(WIND_OPEN ? { [WIND_RISE.id]: WIND_RISE } : {}),
   ...(POLLEN_OPEN ? { [POLLEN.id]: POLLEN } : {}),
   ...(WILDWOOD_OPEN ? { [WILDWOOD.id]: WILDWOOD } : {}),
