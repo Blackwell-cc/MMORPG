@@ -805,6 +805,30 @@
       "sourceId": "wind-rise-01",
       "bytes": 829450,
       "quality": 94
+    },
+    "moon-mirror-01": {
+      "file": "moon-mirror-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 7680,
+      "worldHeight": 4320,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "approved",
+      "source": "G9.77 · art/final/moon-mirror/layout.json",
+      "sourceId": "moon-mirror-01",
+      "bytes": 746296,
+      "quality": 94
     }
   }
 }

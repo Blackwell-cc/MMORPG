@@ -81,6 +81,7 @@ export const TH = {
     "hollowwood-01": "ป่าโพรงไม้",
     "forest-stairs-01": "บันไดป่า",
     "windmill-bluff-01": "กังหันกลางผา",
+    "moon-mirror-01": "แอ่งจันทร์สะท้อน",
     "wind-rise-01": "เนินรวงลม",
     "pollen-bells-01": "ทุ่งกระดิ่งเกสร",
     "wildwood-01": "ป่าพฤกษาบรรพกาล",

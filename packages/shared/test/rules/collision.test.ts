@@ -1,7 +1,7 @@
 // ทดสอบกติกาการชนและผังทุ่งใบอ่อน v64 · เจ้าของไฟล์: หัวหน้า
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { WIND_RISE, POLLEN, WILDWOOD, SUN_RUINS, PLUM_RIDGE, HOLLOWWOOD_01, BELL_PINES, MEADOW_01, PROP_DEFS, type MapLayout, type PropDef } from "../../src/data/maps.ts";
+import { MOON_MIRROR, WIND_RISE, POLLEN, WILDWOOD, SUN_RUINS, PLUM_RIDGE, HOLLOWWOOD_01, BELL_PINES, MEADOW_01, PROP_DEFS, type MapLayout, type PropDef } from "../../src/data/maps.ts";
 import { MEADOW_V64_CROSSINGS, MEADOW_V64_SOURCE } from "../../src/data/meadow-v64.generated.ts";
 import { compileCollision, emptyCollisionWorld, isBlocked, moveBody, nearestFree, pushOut } from "../../src/rules/collision.ts";
 import { PLAYER } from "../../src/data/player.ts";
@@ -201,14 +201,14 @@ test("ช่องแคบกว่าตัว: เดินดันเข้
   }
 });
 
-for(const [map,w,h,marks] of [[WIND_RISE,6528,3672,5],[POLLEN,6208,3492,5],[BELL_PINES,7680,4320,4],[PLUM_RIDGE,7904,4446,5],[SUN_RUINS,7104,3996,5],[WILDWOOD,10080,5670,5]] as const)
+for(const [map,w,h,marks] of [[MOON_MIRROR,7680,4320,5],[WIND_RISE,6528,3672,5],[POLLEN,6208,3492,5],[BELL_PINES,7680,4320,4],[PLUM_RIDGE,7904,4446,5],[SUN_RUINS,7104,3996,5],[WILDWOOD,10080,5670,5]] as const)
 test(map.id+" · landmarks, exits and arrivals are connected", () => {
   const world = compileCollision(map);
   const f = floodFromSpawn(16,R,map);
   assert.deepEqual([map.width,map.height,map.paintedInGround],[w,h,false]);
   assert(!isBlocked(world,map.spawn.x,map.spawn.y,map.spawn.clearRadius));
   assert.equal(map.landmarks!.length,marks);
-  assert.equal(map.links!.length,map.id===WILDWOOD.id || map.id===POLLEN.id || map.id===WIND_RISE.id ? 3 : 4);
+  assert.equal(map.links!.length,map.id===MOON_MIRROR.id ? 2 : map.id===WILDWOOD.id || map.id===POLLEN.id || map.id===WIND_RISE.id ? 3 : 4);
   assert(f.reached/f.total > .70);
   console.log(map.id+" reachable", (100*f.reached/f.total).toFixed(2)+"% of total");
   for(const p of [...map.landmarks!,...map.links!,...map.links!.map(g=>g.arrive)]){
@@ -267,4 +267,12 @@ test("Hollowwood · opening the west road cuts only the post corridor",()=>{
   assert(isBlocked(world,150,2260,R));
   if(!gate){assert(isBlocked(world,150,2090,R));return;}
   for(let x=120;x<=gate.arrive.x;x+=8)assert(!isBlocked(world,x,gate.y,R));
+});
+
+test("Moon Mirror · moon reflection is deep but shallows and springs are walkable",()=>{
+  const world=compileCollision(MOON_MIRROR);
+  const blocked=(x:number,y:number)=>isBlocked(world,x*7680/1672,y*4320/941,R);
+  assert(blocked(395,253));
+  assert(!blocked(817,328));
+  assert(!blocked(1360,699));
 });

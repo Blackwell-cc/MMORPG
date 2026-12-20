@@ -37,6 +37,7 @@ const MAP_ART_DIRS: Readonly<Record<string, string>> = {
   "hollowwood-01": "art/hollowwood/",
   "forest-stairs-01": "art/forest-stairs-01/",
   "windmill-bluff-01": "art/windmill-bluff-01/",
+  "moon-mirror-01": "art/moon-mirror-01/",
   "wind-rise-01": "art/wind-rise-01/",
   "pollen-bells-01": "art/pollen-bells-01/",
   "wildwood-01": "art/wildwood-01/",
@@ -314,6 +315,12 @@ export class MapArt {
       const field = this.layout.id === "meadow-01";
       if (field) Object.assign(m.sprites, FIELD_SPRITES);
       if (this.layout.id === "hollowwood-01") Object.assign(m.sprites, GROVE_SPRITES);
+      if (this.layout.defs?.["moon-post"]) Object.assign(m.sprites, {
+        "moon-road":{id:"moon-road", file:"../v64/gates/path-west.webp", cell:[1204,240],
+          anchor:[602,120], worldHeight:156, worldWidth:1050, layer:"water"},
+        "moon-post":{id:"moon-post", file:"../moon-mirror-01/props/post.webp", cell:[384,507],
+          anchor:[192,456], worldHeight:202, worldWidth:202*384/507, layer:"depth", shadow:[55,14]},
+      });
       if (this.layout.defs?.["wind-post"]) Object.assign(m.sprites, WIND_GATE_SPRITES);
       if (this.layout.id === "forest-stairs-01" && this.layout.defs?.["pollen-paving"]) {
         Object.assign(m.sprites, {
@@ -325,7 +332,7 @@ export class MapArt {
       }
       // One cache entry per file. Tiny meadow blooms must not set the
       // decode resolution of the same flower used as the main landmark.
-      if (this.layout.id === "wind-rise-01" || this.layout.id === "pollen-bells-01") {
+      if (this.layout.id === "moon-mirror-01" || this.layout.id === "wind-rise-01" || this.layout.id === "pollen-bells-01") {
         for (const spec of Object.values(m.sprites)) {
           const largest = this.decodeSize.get(spec.file);
           if (!largest || largest.worldHeight < spec.worldHeight) this.decodeSize.set(spec.file, spec);
@@ -589,7 +596,10 @@ export class MapArt {
         if (o.anim) this.request(o.spec.file, undefined, undefined, pri, this.sheetPixels(o.anim.sheet));
         else {
           const size = this.decodeSize.get(o.spec.file) ?? o.spec;
-          this.request(o.spec.file, size.worldWidth, size.worldHeight, pri);
+          // Never upscale the full lake into a multi-thousand-pixel bitmap at high zoom.
+          if (this.layout.id === "moon-mirror-01" && size.file === "props/water.webp")
+            this.request(o.spec.file, undefined, undefined, pri);
+          else this.request(o.spec.file, size.worldWidth, size.worldHeight, pri);
         }
       }
     }
