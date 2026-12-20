@@ -8,7 +8,7 @@
   container-type: size;
   color: #fff1d2;
   font:
-    600 clamp(13px, 1.28vw, 25px) / 1.42 Prompt,
+    600 clamp(13px, min(1.28vw, 2.35vh), 25px) / 1.42 Prompt,
     Tahoma,
     sans-serif;
   user-select: none;
@@ -47,7 +47,7 @@
   outline: 2px solid #ffe199;
   outline-offset: 3px;
 }
-.nm-root button:hover:not(:disabled):not(.nm-preview):not(.nm-grid button) {
+.nm-root button:hover:not(:disabled):not(.nm-grid button) {
   filter: brightness(1.12);
 }
 .nm-form {
@@ -64,7 +64,7 @@
   pointer-events: auto;
 }
 .nm-form h1 {
-  margin: 5cqh 0 2.4cqh;
+  margin: 3.2cqh 0 1.8cqh;
   font-size: min(2.45cqw, 4.5cqh);
   color: #fff4d5;
   filter: drop-shadow(1px 2px 6px #100c05);
@@ -77,21 +77,55 @@
   height: 2px;
   background: #f3c365;
 }
+.nm-name {
+  width: min(21em, 92cqw);
+  padding: .3em .6em .45em;
+  border-radius: .75em;
+  border: 1px solid #f1c477;
+  background: linear-gradient(150deg, #263b27f5, #0f231bf5 76%);
+  box-shadow: 0 0 0 2px #382612, inset 0 0 0 3px #d4ae5e3d, 0 5px 16px #29180566;
+}
+.nm-name label {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .65em;
+  margin-bottom: .18em;
+  font-size: .85em;
+  color: #ffe2a2;
+  cursor: text;
+}
+.nm-name label::before,
+.nm-name label::after {
+  content: "";
+  width: 23%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #deb769);
+}
+.nm-name label::after { transform: scaleX(-1); }
 .nm-row {
   display: flex;
   align-items: center;
-  padding: 0.23em 0.6em 0.23em 1em;
-  gap: 0.6em;
-  background: #21190ee0;
-  border: 1px solid #c4984e;
-  border-radius: 0.65em;
-  box-shadow: 0 4px 20px #35241455;
+  gap: .5em;
+  padding: .18em .24em .18em .75em;
+  background: #110f09a6;
+  border: 1px solid #94713c;
+  border-radius: .45em;
+  box-shadow: inset 0 2px 7px #100c07a6;
+}
+.nm-row:focus-within {
+  border-color: #ffd887;
+  box-shadow: 0 0 .4em #f0b64655;
+}
+.nm-row .nm-roll {
+  padding-left: .48em;
+  border-left: 1px solid #cc9d4f99;
 }
 .nm-root #nm-input {
   color: #fff5da;
   font-size: 1.16em;
-  width: 11em;
-  border-bottom: 2px solid #eab554;
+  flex: 1;
+  min-width: 0;
   cursor: text;
   user-select: text;
 }
@@ -100,6 +134,7 @@
 }
 #nm-count {
   font-size: 0.73em;
+  white-space: nowrap;
   color: #e9d4ab;
 }
 #nm-count.nm-over {
@@ -170,6 +205,7 @@
 }
 .nm-card {
   width: 95%;
+  max-width: 47cqh;
   margin-top: 7cqh;
   border-radius: 1em;
   background: linear-gradient(130deg, #152817ed, #172616d9);
@@ -269,48 +305,65 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-top: 11cqh;
+  margin-top: 9cqh;
 }
-.nm-root .nm-preview {
-  display: block;
+.nm-preview {
   position: relative;
+  isolation: isolate;
+  height: min(48cqh, 36cqw);
+  aspect-ratio: 500 / 520;
+  background: radial-gradient(ellipse at 50% 65%, #ffda8180, transparent 67%);
 }
 .nm-preview canvas {
   display: block;
-  height: min(52cqh, 36cqw);
-  width: auto;
-  filter: drop-shadow(0 5px 3px #391b0a55);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 4px 3px #391b0a66);
 }
-.nm-turn {
-  display: flex;
-  gap: 0.6em;
-  align-items: center;
+.nm-plinth {
+  position: absolute;
+  width: 89%;
+  height: 20%;
+  left: 5.5%;
+  top: 85%;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse, #24180cf0 5%, #39230fc4 24%, transparent 49%),
+    repeating-conic-gradient(from 15deg, #663f1860 0deg 1deg, transparent 1deg 30deg),
+    radial-gradient(ellipse, #bd9156 52%, #f5cd7d 54% 55%, #766037 56% 59%, #f0be68 60% 62%, #876637 63%, #46311b 70%);
+  border: 2px solid #ffdc8c;
+  box-shadow: 0 .15em #88602c, 0 .24em #442e16, 0 .8em #254231, 0 .93em #c69346, 0 1.03em #684220,
+    0 1.15em #392619, 0 1.6em .55em #301e0ca1, inset 0 0 .6em #ffe496;
 }
-.nm-turn button {
-  font-size: 1.65em;
-  line-height: 1;
-  min-width: 1.4em;
+.nm-plinth::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: .68em;
+  height: .68em;
+  background: linear-gradient(135deg, #a1f1b0, #25835a 55%, #113527);
+  border: .13em solid #f6c971;
+  box-shadow: 0 0 0 1px #442b10, .53em -.53em 0 -.32em #ffd77c, -.53em .53em 0 -.32em #ffd77c;
+  transform: translate(-50%, 15%) rotate(45deg);
 }
-.nm-turn #nm-zoom,
 .nm-look {
-  font-size: 0.87em;
+  margin-top: 3.65em;
+  font-size: .8em;
+  color: #ffe8b6;
   border-radius: 1.4em;
-  padding: 0.28em 1em;
-  background: #192313ce;
+  padding: .28em 1em;
+  background: #192313e8;
   border: 1px solid #efcf88a3;
   line-height: 1.5;
 }
-.nm-look {
-  margin-top: 0.5em;
-  font-size: 0.8em;
-  color: #ffe8b6;
-}
 @container (max-aspect-ratio: 6/5) {
   .nm-stage {
-    min-height: 760px;
+    min-height: 820px;
     grid-template-columns: 49% 49%;
     align-items: start;
-    grid-template-rows: 50% 40% 10%;
+    grid-template-rows: min(50%, 460px) auto auto;
     background: linear-gradient(#19211320, #16211366);
   }
   .nm-hero {
@@ -319,15 +372,15 @@
     align-self: end;
     margin: 0 0 10px;
   }
-  .nm-preview canvas {
-    height: min(26cqh, 224px);
+  .nm-preview {
+    height: min(23cqh, 214px, 74cqw);
   }
   .nm-card {
     grid-row: 2;
     margin: 0;
     padding: 0.75em;
     font-size: clamp(12px, 3cqw, 18px);
-    max-width: 300px;
+    max-width: min(300px, 29cqh);
   }
   .nm-grid {
     gap: 1px;
@@ -337,11 +390,9 @@
   }
   .nm-form h1 {
     font-size: 1.5em;
-    margin: 4.5cqh 0 0.3em;
+    margin: min(4.8cqh, 42px) 0 0.28em;
   }
-  .nm-form .nm-submit {
-    margin-bottom: 6em;
-  }
+  .nm-look { margin-top: 3.15em; }
   .nm-langs {
     top: 1.5%;
   }
@@ -366,7 +417,6 @@
 }
 #nm-input:focus {
   outline: none;
-  border-color: #ffe095;
 }
 #nm-input::selection {
   background: #85632c;
@@ -375,6 +425,20 @@
   .nm-root {
     background-size: cover;
     background-position: center;
+  }
+  /* The approved mark is embedded in the landscape. Keep its corner visible on tall screens. */
+  .nm-root::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    pointer-events: none;
+    top: 0;
+    left: 0;
+    width: min(30cqw, 130px);
+    aspect-ratio: 2 / 1;
+    background-image: inherit;
+    background-size: 750% auto;
+    mask-image: radial-gradient(ellipse 65% 68% at 43% 36%, black 63%, transparent);
   }
 }
 
@@ -449,6 +513,6 @@
     padding: 0.55em;
   }
   .nm-form .nm-submit {
-    margin-bottom: 5.4em;
+    margin-bottom: 4.9em;
   }
 }

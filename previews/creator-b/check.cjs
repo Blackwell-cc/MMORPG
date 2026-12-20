@@ -14,6 +14,9 @@ const root = path.resolve(__dirname, "../..");
     await page.goto(pathToFileURL(process.argv[2] || __dirname + "/try.html").href + "#rigTest");
     const grid = page.locator(".nm-grid canvas");
     await grid.first().waitFor();
+    assert.equal(await page.locator("[data-sex=M]").getAttribute("aria-pressed"), "true");
+    assert.equal(await page.locator(".nm-grid button").first().getAttribute("aria-pressed"), "true");
+    assert.equal(await page.locator("label[for=nm-input]").innerText(), "ชื่อตัวละคร");
     for (const sex of ["F", "M"]) {
       await page.locator("[data-sex=" + sex + "]").click();
       await grid.first().waitFor();
@@ -101,6 +104,37 @@ const root = path.resolve(__dirname, "../..");
       assert.equal(await page.evaluate(() => window.checkPoses()), 432);
       console.log(sex, "9 styles x 10 colors: constant face and hair alpha. Swaps and reset passed");
     }
+    const silhouettes = new Set();
+    for (const job of ["mage", "archer", "warrior"]) {
+      await page.evaluate(job => window.previewJob(job), job);
+      await grid.first().waitFor();
+      for (const sex of ["F", "M"]) {
+        await page.locator("[data-sex=" + sex + "]").click();
+        await grid.first().waitFor();
+        const bounds = await page.evaluate(() => {
+          const c = document.querySelector(".nm-preview canvas");
+          const { width, height } = c;
+          return [...document.querySelectorAll(".nm-grid button")].map(button => {
+            button.click();
+            const pixels = c.getContext("2d").getImageData(0, 0, width, height).data;
+            let left = width, right = 0, top = height, bottom = 0;
+            for (let i = 0; i < width * height; i++) {
+              if (pixels[4 * i + 3] <= 64) continue;
+              left = Math.min(left, i % width);
+              right = Math.max(right, i % width);
+              top = Math.min(top, Math.floor(i / width));
+              bottom = Math.max(bottom, Math.floor(i / width));
+            }
+            return { left, right, top, bottom, width };
+          });
+        });
+        assert.equal(bounds.length, 9);
+        assert.ok(bounds.every(b => b.left > 0 && b.right < b.width - 1 && b.top > 0 && b.top < 130
+          && Math.abs(b.bottom - 497) <= 2), job + " " + sex + " full body and foot contact");
+        if (sex === "M") silhouettes.add(bounds[0].left + "," + bounds[0].right);
+      }
+    }
+    assert.equal(silhouettes.size, 3, "Three distinct class silhouettes");
     await page.locator(".nm-test select").selectOption({ index: 7 });
     await page.locator(".nm-test button").click();
     assert.match(await page.locator(".sheet").innerText(), /M07/);
@@ -114,8 +148,8 @@ const root = path.resolve(__dirname, "../..");
       assert.equal(await page.locator(selector).getAttribute("aria-pressed"), "true");
     }
     await page.locator("[data-lang=en]").click();
-    await page.locator("#nm-zoom").click();
-    await page.locator("[data-turn=left]").click();
+    assert.equal(await page.locator("#nm-zoom, [data-turn], button.nm-preview").count(), 0);
+    assert.equal(await page.locator("label[for=nm-input]").innerText(), "Character name");
     await page.locator(".skin button").last().click();
     await page.locator(".nm-submit").click();
     await page.locator("dialog[open]").waitFor({ timeout: 2500 });

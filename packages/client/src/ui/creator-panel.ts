@@ -1,3 +1,4 @@
+import type { TrialJob } from "../logic/class-pick.ts";
 import { Portrait, slotNames, type Slot, dyes, skin, sheet, armor } from "./creator-art.ts";
 import village from "../../../../previews/creator-b/village.png";
 import css from "./creator-style.css?raw";
@@ -58,16 +59,16 @@ export function creatorMarkup(dice: string) {
  <div class="nm-langs"><button data-lang="th">ไทย</button> ︱ <button data-lang="en">EN</button></div>
  <form class="nm-form" novalidate>
  <h1 id="nm-heading"></h1>
+ <div class="nm-name"><label for="nm-input"></label>
  <div class="nm-row"><input id="nm-input" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-describedby="nm-count nm-error"><small id="nm-count"></small>
- <button type="button" class="nm-roll">${dice}</button></div>
+ <button type="button" class="nm-roll">${dice}</button></div></div>
  <p id="nm-error" role="alert"></p>
  <button type="submit" class="nm-submit"><span></span></button></form>
  <section class="nm-card nm-hair">
  <div class="nm-sex"><button data-sex="M"><b>♂</b> <span></span></button><button data-sex="F"><b>♀</b> <span></span></button></div>
  <h2 id="nm-hair-title"></h2><div class="nm-grid"></div></section>
  <div class="nm-hero">
- <button class="nm-preview"><canvas width="450" height="520"></canvas></button>
- <div class="nm-turn"><button data-turn="left">↶</button><button id="nm-zoom"></button><button data-turn="right">↷</button></div>
+ <div class="nm-preview"><div class="nm-plinth" aria-hidden="true"></div><canvas width="500" height="520"></canvas></div>
  <div class="nm-look" aria-live="polite"></div></div>
  <section class="nm-card nm-colors"><h2 id="nm-skin-title"></h2><div class="nm-swatches skin"></div>
  <h2 id="nm-dye-title"></h2><div class="nm-swatches dye"></div><div class="nm-parts" hidden></div><div class="nm-test" hidden><select></select><button type="button"></button></div></section>
@@ -96,13 +97,12 @@ export class Creator {
     this.paint();
   }
   private started = false;
-  private female = true;
+  private female = false;
   private picks = [0, 0];
   private color = 3;
   private tone = 0;
-  private close = true;
-  private left = false;
-  private ranged = false;
+  private job: TrialJob = "warrior";
+  private ranged?: import("./creator-ranged.ts").DrawRanged;
   private tiles: Portrait[] = [];
   private parts?: HTMLImageElement;
   private view: HTMLCanvasElement;
@@ -168,20 +168,9 @@ export class Creator {
         this.rerender();
       };
     }
-    for (const b of root.querySelectorAll<HTMLButtonElement>("[data-turn]")) {
-      b.onclick = () => {
-        this.left = b.dataset.turn === "left";
-        this.paint();
-      };
-    }
-    this.btn("#nm-zoom").onclick = this.btn(".nm-preview").onclick = () => {
-      this.close = !this.close;
-      this.paint();
-    };
     this.btn(".nm-undo").onclick = () => {
       this.color = 3;
       this.tone = 0;
-      this.left = false;
       this.hidden.clear();
       this.band = false;
       this.back = -1;
@@ -200,10 +189,11 @@ export class Creator {
   get selection() {
     return { style: (this.female ? "F" : "M") + "0" + (this.picks[this.group]! + 1), dye: this.color, skin: this.tone };
   }
-  portraitOnly() {
-    this.ranged = true;
-    this.close = true;
-    if (this.started) this.paint();
+  setClass(job: TrialJob) {
+    if (job === this.job) return;
+    this.job = job;
+    this.ranged = undefined;
+    if (this.started) void this.load();
   }
   start() {
     if (this.started) return;
@@ -219,12 +209,18 @@ export class Creator {
       b.disabled = true;
       b.replaceChildren();
     });
-    this.view.getContext("2d")!.clearRect(0, 0, 450, 520);
+    this.view.getContext("2d")!.clearRect(0, 0, this.view.width, this.view.height);
     this.paint();
     try {
-      const [img, parts] = await Promise.all([sheet(this.female), this.parts ?? armor()]);
+      const job = this.job;
+      const [img, parts, ranged] = await Promise.all([
+        sheet(this.female),
+        this.parts ?? armor(),
+        job === "warrior" ? undefined : this.ranged ?? import("./creator-ranged.ts").then(m => m.prepare(job)),
+      ]);
       if (version !== this.version) return;
       this.parts = parts;
+      this.ranged = ranged;
       this.tiles = this.buttons.map((b, i) => {
         const tile = new Portrait(prefix + "0" + (i + 1), img);
         b.disabled = false;
@@ -260,14 +256,9 @@ export class Creator {
       ? (e ? "Preview only" : "ทดลองรูปลักษณ์")
       : (e ? "Hair and skin are saved with your character" : "บันทึกทรงผม สีผม และสีผิวพร้อมตัวละคร"));
     const field = this.root.querySelector("input")!;
-    field.setAttribute("aria-label", (field.placeholder = e ? "Character name" : "ชื่อตัวละคร"));
+    label(".nm-name label", e ? "Character name" : "ชื่อตัวละคร");
+    field.placeholder = e ? "Enter a name" : "กรอกชื่อ";
     this.btn(".nm-roll").setAttribute("aria-label", e ? "Random name" : "สุ่มชื่อ");
-    const zoom = this.close ? (e ? "Full body" : "เต็มตัว") : e ? "Close-up" : "ดูใบหน้า";
-    label("#nm-zoom", zoom);
-    this.btn(".nm-preview").setAttribute("aria-label", zoom);
-    this.btn(".nm-preview").disabled = this.ranged;
-    this.btn("#nm-zoom").hidden = this.ranged;
-    mark("[data-turn]", this.left ? 0 : 1, e ? ["Face left", "Face right"] : ["หันซ้าย", "หันขวา"]);
     mark("[data-lang]", Number(e));
     mark("[data-sex]", Number(this.female));
     mark(
@@ -314,7 +305,8 @@ export class Creator {
       b.setAttribute("aria-pressed", String(active));
       b.textContent = (active ? "✓ " : "") + captions[i]!;
     });
-    if (current && this.parts)
-      current.draw(this.view, this.parts, this.close, this.left, this.hidden, this.band, "idle", 0, this.rear);
+    if (!current || !this.parts) return;
+    if (this.ranged) this.ranged(this.view, this.parts, current);
+    else current.draw(this.view, this.parts, false, false, this.hidden, this.band, "idle", 0, this.rear);
   }
 }
