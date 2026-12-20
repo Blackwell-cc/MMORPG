@@ -71,15 +71,15 @@
     "report": "coord/novice-progression.md"
   },
   "friendBeta": {
-    "task": "G10.51",
-    "version": "01eda312",
+    "task": "G1.16",
+    "version": "81168883",
     "verifiedOn": "2026-12-20",
     "deployed": true,
     "onlineVerified": true,
-    "scope": "Invite-only temporary HTTPS. Public character select, extra Mage slot to invite gate and build assets verified. Name, delayed map, first quest and resume checked in all three classes with isolated saves.",
+    "scope": "Invite-only beta. HTTPS health, client assets and nine maps verified. Session takeover preserves appearance for self and observers in isolated field and town tests.",
     "externalFriendPlaytestVerified": false,
-    "report": "coord/novice-beta-release.md",
-    "frontendVersion": "fbf8a46f",
-    "frontendReport": "coord/empty-head-fix.md"
+    "report": "coord/g786-beta/README.md",
+    "frontendVersion": "81168883",
+    "frontendReport": "coord/g786-beta/README.md"
   }
 }
