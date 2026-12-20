@@ -1,4 +1,23 @@
-# G1.12 · Codex · codex/g1-12-player-appearance
-20 ธ.ค. 2026 รับแบบ G1.15 แล้ว ต่อจาก G1.11 บน main
-จอง packages/shared/src (protocol, services และ rules/appearance), packages/server/src (naming, persistence, testing, rooms และ town), packages/client/src (creator, name, room state, ตัววาดโลกและ HUD) และการทดสอบ
-ขยาย chooseName/nameResult และ PlayerState.appearance · SQLite player_appearance v1 แบบตารางเสริม ไม่แย่ง user_version 12/13 ไม่เพิ่มรหัสของหรือ NPC
+# G1.12 · รูปลักษณ์ตัวละครในเกม
+
+20 ธ.ค. 2026 · Codex · `codex/g1-12-player-appearance` · โค้ด `5e965ef7`
+
+เจ้าของรับผมและหน้า G1.15 แล้ว สาขานี้รวม G1.11, G1.13 และ G1.15 ไว้ด้วย ให้ตรวจรวมสาขานี้ครั้งเดียว ทั้งเซิร์ฟเวอร์และไคลเอนต์ รอ Claude ตรวจและรวม ยังไม่ปล่อยเบต้าออนไลน์
+
+## ขอบเขตและข้อมูลบันทึก
+
+- [หน้าสร้าง](../packages/client/src/scenes/name-control.ts) ส่งรูปลักษณ์ตอนยืนยันชื่อครั้งแรกผ่าน `chooseName.appearance` และคงค่าเดิมระหว่างส่งซ้ำ รูปแบบ v1 เช่น `F05:6:2` คือเพศและทรง M01–09 หรือ F01–09 ดัชนีสีผม 0–9 และสีผิว 0–4 ตาม [ลำดับสีที่อนุมัติ](../packages/client/src/ui/creator-art.ts) ห้ามสลับลำดับสีหรือรหัสโดยไม่แปลงเซฟ
+- [กติกากลาง](../packages/shared/src/rules/appearance.ts) ตรวจที่ห้องและชั้นบันทึก [SQLite](../packages/server/src/persistence/sqlite-backend.ts) เขียนชื่อและรูปลักษณ์ในธุรกรรมเดียวกัน แยกตาราง `player_appearance(player_id, look)` จากของที่สวม ชื่อซ้ำหรือข้อมูลผิดไม่ลงเซฟ ส่งซ้ำคืนค่าที่บันทึกจริงผ่าน `nameResult` ตัวเก่าที่ไม่มีข้อมูลยังใช้ภาพเดิม
+- [schema.ts](../packages/server/src/persistence/schema.ts) สร้างตารางเสริมเมื่อเปิด schema ล่าสุด ไม่เขียนทับ user_version 12/13 ของ G7.85 ฐาน main ที่ทดสอบเป็น v11 ก่อนรวมเข้ารุ่นเบต้าให้คง migration ฝั่งเบต้าทั้งหมดและทดสอบกับสำเนาเซฟรุ่นนั้น ห้ามเปิดฐาน v12 ด้วยโค้ด v11
+- ห้องเมืองและทุ่งใช้ `PlayerState.appearance` จากเซิร์ฟเวอร์ [ตัววาด](../packages/client/src/art/world/character-look.ts) ยึดคางกับคอแบบหน้าสร้าง วาดผมหลังแยกจากใบหน้าและผมหน้า ใช้กับตัวเอง ผู้เล่นอื่น HUD และกระเป๋า ถ้าสร้างไฟล์วาด Mage, Archer หรือ wardrobe ใหม่ ต้องรักษา customHead ทั้งสองชั้นไว้
+- ไม่มีรหัสไอเทม NPC หรือผลต่อการต่อสู้เพิ่ม ในเกมเลือกทรงมาตรฐาน ส่วนการผสมชิ้นเองมีเฉพาะหน้าตรวจภาพ G7.86 ยังต้องตรวจหมวกปิด ฮู้ดและชุดข้ามคลาส
+
+## ตรวจซ้ำ
+
+1. ใช้ไฟล์ SQLite ทดสอบแยกและเปิด UPCLASS_TRIAL_CLASSES=1 เลือกตัวละครใหม่คนละช่อง เช่น Warrior F05:6:2, Mage M08:9:3 และ Archer F03:0:1 ตรวจตัวในฉากและภาพมุมซ้ายบนทั้งสามหน้าต่าง
+2. ลองชื่อซ้ำแล้วเปลี่ยนชื่อ เปิดหน้าใหม่ จากนั้นปิดและเปิดเซิร์ฟเวอร์ด้วยไฟล์เดิม ทางเข้าเดิมและช่องเดิมต้องกลับมาโดยไม่ถามชื่อ ตรวจเครื่องที่สองแยกก่อนปล่อยจริง ระบบปัจจุบันอ้างอิงช่องในเบราว์เซอร์ ยังไม่มีบัญชีข้ามอุปกรณ์
+3. ผ่าน npm run typecheck และ npm run build ผ่าน 83 ข้อด้วยคำสั่งด้านล่าง รวมการเปิด SQLite ซ้ำ เซฟเก่า และสถานะห้องทั้งสองแบบ ทดสอบเบราว์เซอร์ 3 เซสชันบนเครื่องเดียว และปิดเปิดกระบวนการเซิร์ฟเวอร์ทดสอบสำเร็จทั้งสามช่อง ตรวจภาพออฟไลน์ 18 ทรง × 10 สีด้วย previews/creator-b/check.cjs
+
+```sh
+node --import tsx --test --test-concurrency=1 "packages/server/test/naming/*.test.ts" "packages/server/test/persistence/*.test.ts" packages/client/test/player-name.test.ts
+```
