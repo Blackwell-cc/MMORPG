@@ -6,6 +6,7 @@ import type { SlimeView } from "./slime.ts";
 import type { WorldImages } from "./assets.ts";
 import { focus, hug } from "./meadow-hands.mjs";
 import { outfitLayers } from "./outfit-layers.ts";
+import { noviceLayers,noviceHands } from "./novice-outfit.mjs";
 import { warriorKit } from "./warrior-rig.ts";
 import { evaluate } from "./codex/warrior-v99g/warrior-rig-v99b/motion.mjs";
 import { UNIT } from "./units.ts";
@@ -35,13 +36,14 @@ export class MageArt {
     return kit;
   }
 
-  drawPortrait(c: Ctx, img: WorldImages, bits: number, mage: boolean) {
+  drawPortrait(c: Ctx, img: WorldImages, bits: number, mage: boolean, starter=false) {
     const kit = mage ? this.kit(bits) : warriorKit(bits);
     const rig = mage ? skeleton({kit,moving:false,time:0,gait:"walk",walked:0,cast:false},0) : evaluate("idle",0);
-    const outfit03 = outfitLayers(img,bits);
+    const outfit03 = noviceLayers(outfitLayers(img,bits),bits,starter);
     if (mage && outfit03?.book) hug(rig);
     draw(c,{face:img.idle,parts:img.rig,shield:img.wolfShield,outfit03},
       mage ? "mage" : "warrior",kit,rig,204,498,1,1);
+    if(starter&&!mage){c.save();c.translate(204,498);noviceHands(c,rig,bits);c.restore();}
   }
 
   portrait(img: WorldImages) {
@@ -120,7 +122,7 @@ export class MageArt {
     ctx.translate(p.x,p.y);
     if (!alive) { ctx.rotate(-side*1.13); ctx.globalAlpha *= .68; }
     if (!calm && p.hurt && now-p.hurt.time < .1) ctx.filter = "brightness(1.45)";
-    const outfit03 = outfitLayers(img,p.rigBits);
+    const outfit03 = noviceLayers(outfitLayers(img,p.rigBits),p.rigBits,p.starterOutfit);
     if (outfit03?.book) hug(r);
     if (outfit03?.staff) r.crystal = focus(r);
     draw(ctx,{outfit03,face:img.idle,parts:img.rig,shield:img.wolfShield,shadow:img.shadow},"mage",kit,r,0,0,scale/UNIT,side);

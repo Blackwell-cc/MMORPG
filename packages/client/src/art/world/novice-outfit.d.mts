@@ -1,0 +1,4 @@
+import type {outfitLayers} from "./outfit-layers.ts";
+import type {Rig} from "./codex/warrior-v99g/warrior-rig-v99/skeleton.mjs";
+export function noviceLayers(existing:ReturnType<typeof outfitLayers>,bits?:number,active?:boolean):ReturnType<typeof outfitLayers>;
+export function noviceHands(c:CanvasRenderingContext2D,r:Pick<Rig,"left"|"right">,bits?:number):void;

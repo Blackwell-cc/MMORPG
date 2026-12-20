@@ -465,6 +465,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   private createRuntime(sessionId: string, progress: FieldAuth): PlayerRuntime {
     const st = new PlayerState();
+    st.starterOutfit = noviceModeOn();
+    st.novice = st.starterOutfit && noviceClassOf(progress.growth.jobId) === "novice";
     st.mageTrial = progress.mageTrial;
     st.archerTrial = progress.archerTrial;
     st.jobLevel = progress.growth.jobLevel;
@@ -520,6 +522,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     st.x = o.x;
     st.y = o.y;
     st.mageTrial = o.mageTrial;
+    st.novice = o.novice;
+    st.starterOutfit = o.starterOutfit;
     st.archerTrial = o.archerTrial;
     st.facing = o.facing;
     st.hp = o.hp;

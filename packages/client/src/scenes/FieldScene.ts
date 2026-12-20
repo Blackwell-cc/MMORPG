@@ -974,6 +974,7 @@ export class FieldScene extends Phaser.Scene {
       r.sprite.setLifePose?.(this.poseOf(key, p));
       // (G16.8) ชุดบนตัวคนอื่นจาก PlayerState.gear (ทีม B · G7.16) · ยังไม่มีฟิลด์ = ชุดเริ่มต้น
       r.sprite.setMageTrial?.(!!p.mageTrial);
+      r.sprite.setStarterOutfit?.(!!p.starterOutfit);
       r.sprite.setArcherTrial?.(!!p.archerTrial);
       r.sprite.setGear?.(gearOfRemote(p));
       // (V108) บัฟตั้งโล่ของคนอื่น · ระดับภาพจาก guardDefPct
@@ -1061,6 +1062,7 @@ export class FieldScene extends Phaser.Scene {
     if ((dir.x !== 0 || dir.y !== 0) && now >= this.facingLockedUntil && pose.kind === "alive") this.selfFacing = Math.atan2(dir.y, dir.x);
     const s = this.self.sprite;
     s.setMageTrial?.(!!mine.mageTrial);
+    s.setStarterOutfit?.(!!mine.starterOutfit);
     s.setArcherTrial?.(!!mine.archerTrial);
     s.setPosition(this.predictor.x, this.predictor.y);
     s.setFacing(this.selfFacing);

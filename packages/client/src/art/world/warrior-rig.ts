@@ -10,6 +10,7 @@
 import type { LifePose } from "../../view/renderer.ts";
 import { evaluate } from "./codex/warrior-v99g/warrior-rig-v99b/motion.mjs";
 import { outfitLayers, type OutfitImages } from "./outfit-layers.ts";
+import { noviceLayers,noviceHands } from "./novice-outfit.mjs";
 import { draw as drawLayers } from "./codex/mage/mage.mjs";
 import { dress, type WardrobeImages } from "./codex/warrior-v99g/warrior-rig-v99b/wardrobe.mjs";
 import { at, sizes, solve, type Joint, type Rig } from "./codex/warrior-v99g/warrior-rig-v99/skeleton.mjs";
@@ -55,6 +56,7 @@ export interface RigArt extends Partial<OutfitImages> {
 
 /** สิ่งที่ตัววาดโครงอ่านจาก WarriorView */
 export interface RigActor {
+  readonly starterOutfit?: boolean;
   readonly wx: number;
   readonly wy: number;
   readonly facing: 1 | -1;
@@ -172,11 +174,12 @@ export class RigState {
     this.drawnBits = bits;
 
     const parts: WardrobeImages = { face: art.idle, parts: art.rig, shield: art.wolfShield };
-    const layers = outfitLayers(art, bits);
+    const layers = noviceLayers(outfitLayers(art, bits), bits, v.starterOutfit);
     // The shared wardrobe delegates armor, linen and both hands to the V99g painters.
     const paintBody = () => {
       if (!layers) return dress(ctx, parts, pose, bits);
       drawLayers(ctx, { ...parts, outfit03: layers }, "warrior", warriorKit(bits), pose, 0, 0, 1, 1);
+      if(v.starterOutfit)noviceHands(ctx,pose,bits);
     };
     ctx.save();
     ctx.translate(x, y);

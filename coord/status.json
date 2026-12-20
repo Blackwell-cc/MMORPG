@@ -30,6 +30,19 @@
   "teamOverview": "coord/README.md",
   "localMultiplayerVerified": true,
   "verificationReport": "coord/codex-main-check-2026-12-13.md",
+  "noviceOutfit": {
+    "task": "G7.88",
+    "approvedOption": "B",
+    "branch": "codex/novice-outfit-b",
+    "verifiedOn": "2026-12-20",
+    "prototypePlayable": true,
+    "localMultiplayerVerified": true,
+    "onlineVerified": false,
+    "deployed": false,
+    "claudeAcknowledged": false,
+    "playUrl": "http://127.0.0.1:5374/",
+    "report": "coord/novice-outfit-b-integration.md"
+  },
   "noviceProgression": {
     "tasks": ["G4.25", "G5.1"],
     "branch": "codex/novice-progression",

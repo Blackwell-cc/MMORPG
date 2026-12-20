@@ -262,6 +262,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     } else {
       rt = this.createRuntime(client.sessionId, progress, ticket, growth);
       rt.state.mageTrial = mageTrial;
+      rt.state.starterOutfit = noviceModeOn();
+      rt.state.novice = rt.state.starterOutfit && noviceClassOf(growth.jobId) === "novice";
       rt.state.archerTrial = archerTrial;
       syncGear(rt.state.gear, equipped, equipmentClassOf(rt.state));
       rt.growth.trialRanged = rangedTrial(rt.state);
@@ -388,6 +390,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const o = old.state;
     st.id = o.id;
     st.mageTrial = o.mageTrial;
+    st.novice = o.novice;
+    st.starterOutfit = o.starterOutfit;
     st.archerTrial = o.archerTrial;
     st.name = o.name;
     st.x = o.x;

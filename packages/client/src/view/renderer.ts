@@ -48,6 +48,7 @@ export type LifePose = { kind: "alive" } | { kind: "down"; elapsedMs: number } |
 export interface PlayerSprite {
   setMageTrial?(enabled: boolean): void;
   setArcherTrial?(enabled: boolean): void;
+  setStarterOutfit?(enabled: boolean): void;
   setPosition(x: number, y: number): void;
   /** ทิศที่หัน เรเดียน */
   setFacing(angle: number): void;

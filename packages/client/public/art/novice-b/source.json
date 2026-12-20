@@ -1,0 +1,14 @@
+{
+  "task": "G7.88",
+  "approvedConcept": "art/concepts/novice-starter-v1/options.png option B",
+  "method": "Native joint-local wardrobe on the approved Warrior V99g rig; same painter as live game",
+  "generatedBy": "node tools/novice-look.mjs",
+  "size": [
+    388,
+    524
+  ],
+  "alpha": true,
+  "sha256": "2b4400cf950c2281b96af621f3772b599fdc64371740609addbdef81c6528aef",
+  "statBonuses": "none; underlying starter clothes",
+  "face": "art/final/warrior-v8/idle.png"
+}

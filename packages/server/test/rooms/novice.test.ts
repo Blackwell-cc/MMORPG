@@ -25,6 +25,8 @@ async function setup(){const {room}=await makeRoom(server,{slimes:[],spawn:{x:10
 test("real room starts at Novice five-all HP80 MP30 with no free allocations",async()=>{
  const{room,p}=await setup(),g=p.growths.at(-1)!;
  assert.equal(room.state.players.get(p.sessionId)!.maxHp,80);
+ assert.equal(room.state.players.get(p.sessionId)!.novice,true);
+ assert.equal(room.state.players.get(p.sessionId)!.starterOutfit,true);
  assert.equal(g.jobId,"novice");assert.equal(g.maxMp,30);assert.equal(g.mp,30);assert.equal(g.statPoints,0);
  assert.deepEqual(Object.values(g.stats),[5,5,5,5,5,5]);
  const results:AllocateStatsResult[]=[];p.sdk.onMessage(S2C.allocateStatsResult,m=>results.push(m));
@@ -119,6 +121,7 @@ for(const row of [
  assert.equal(Object.values(chosen.stats).reduce((a,b)=>a+b),65);
  assert.deepEqual(chosen.statsAdded,allocations[0]!.growth.statsAdded);
  const state=room.state.players.get(p.sessionId)!;assert.equal(state.mageTrial,row.job==="mage");assert.equal(state.archerTrial,row.job==="archer");
+ assert.equal(state.novice,false);assert.equal(state.starterOutfit,true,"changing jobs keeps the starter clothes");
  state.hp=1;
  p.sdk.send(C2S.changeJob,{requestId:id,jobId:row.job});
  await until(()=>answers.length===3);assert.equal(answers[2]!.repeated,true);
