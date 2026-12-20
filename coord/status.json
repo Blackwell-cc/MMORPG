@@ -71,19 +71,18 @@
     "report": "coord/novice-progression.md"
   },
   "friendBeta": {
-    "task": "G1.18",
-    "version": "6a05472d",
+    "task": "G7.91",
+    "version": "26f82ec8",
     "verifiedOn": "2026-12-20",
     "deployed": true,
     "onlineVerified": true,
-    "scope": "Invite-only beta built on bb3292c7. Verified public HTTPS picker in Chrome, 8 asset hashes, invite gate, 9 maps and save v12. Tested full-body creation across 54 class and hairstyle pairs in isolation.",
+    "scope": "Invite-only beta over 6a05472d. HTTPS health, invitation gate, maps and seven client hashes verified. Test saves only for drop, equip, legacy bow migration and three local clients.",
     "externalFriendPlaytestVerified": false,
-    "report": "coord/g1-18-shared-logo.md",
-    "frontendVersion": "6a05472d",
-    "frontendReport": "coord/g1-18-shared-logo.md",
+    "report": "coord/meadow-class-kit/README.md",
+    "frontendVersion": "26f82ec8",
+    "frontendReport": "coord/meadow-class-kit/README.md",
     "tasks": [
-      "G1.17",
-      "G1.18"
+      "G7.91"
     ]
   }
 }
