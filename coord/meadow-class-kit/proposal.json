@@ -1,0 +1,522 @@
+{
+  "status": "proposal",
+  "base": "bb3292c7",
+  "map": "meadow-01",
+  "items": [
+    {
+      "id": "offhand.oakwing-quiver",
+      "name": "ซองลูกธนูปีกโอ๊ก",
+      "kind": "quiver",
+      "role": "archer",
+      "slot": "left-hand",
+      "anchor": "back",
+      "stats": {
+        "agi": 1
+      },
+      "bonus": {
+        "hp": 6
+      },
+      "sell": 25,
+      "minLevel": 10,
+      "maxStack": 1
+    },
+    {
+      "id": "hat.oak-guard",
+      "name": "หมวกเกราะอัศวินโอ๊ก",
+      "kind": "helm",
+      "role": "warrior",
+      "slot": "head",
+      "stats": {
+        "vit": 2
+      },
+      "bonus": {
+        "def": 2
+      },
+      "sell": 40,
+      "minLevel": 10,
+      "maxStack": 1
+    },
+    {
+      "id": "hat.spore-sage",
+      "name": "หมวกเวทสปอร์คราม",
+      "kind": "wizard-hat",
+      "role": "mage",
+      "slot": "head",
+      "stats": {
+        "int": 2
+      },
+      "bonus": {
+        "mp": 8
+      },
+      "sell": 40,
+      "minLevel": 10,
+      "maxStack": 1
+    },
+    {
+      "id": "hat.ranger-leaf",
+      "name": "หมวกพรานปีกใบ",
+      "kind": "ranger-cap",
+      "role": "archer",
+      "slot": "head",
+      "stats": {
+        "dex": 1,
+        "agi": 1
+      },
+      "bonus": {
+        "hp": 6
+      },
+      "sell": 40,
+      "minLevel": 10,
+      "maxStack": 1
+    }
+  ],
+  "gradeWeights": [
+    65,
+    25,
+    10
+  ],
+  "affixCounts": [
+    0,
+    1,
+    2
+  ],
+  "extraFinalChances": {
+    "leaf-slime": {},
+    "puffcap": {
+      "offhand.oakwing-quiver": 0.003962089964
+    },
+    "sprout-bun": {},
+    "pebble-crab": {
+      "offhand.oakwing-quiver": 0.003986006
+    },
+    "acorn-beetle": {
+      "offhand.oakwing-quiver": 0.00249125375
+    },
+    "rookie-goblin": {
+      "hat.oak-guard": 0.003,
+      "hat.spore-sage": 0.003,
+      "hat.ranger-leaf": 0.003
+    }
+  },
+  "counts": {
+    "leaf-slime": 5,
+    "puffcap": 6,
+    "sprout-bun": 19,
+    "pebble-crab": 26,
+    "acorn-beetle": 17,
+    "rookie-goblin": 38
+  },
+  "roles": [
+    "warrior",
+    "mage",
+    "archer"
+  ],
+  "main": [
+    0.18092558160843442,
+    0.18092558160843442,
+    0.18092558160843442
+  ],
+  "secondary": [
+    0.15639184891911584,
+    0.15639184891911584,
+    0.15639184891911584
+  ],
+  "head": [
+    0.10789491297165243,
+    0.10789491297165243,
+    0.10789491297165243
+  ],
+  "extraCoin": 17.92400023835,
+  "tables": {
+    "leaf-slime": {
+      "none": 0.13154030370509873,
+      "ordered": [
+        {
+          "id": "ring.amber",
+          "final": 0.0005,
+          "chance": 0.0005
+        },
+        {
+          "id": "weapon.tracker-sword",
+          "final": 0.0009675849471365566,
+          "chance": 0.0009680689816273703
+        },
+        {
+          "id": "weapon.acorn-bow",
+          "final": 0.0009675849471365566,
+          "chance": 0.0009690070472928328
+        },
+        {
+          "id": "weapon.leaf-staff",
+          "final": 0.0009675849471365566,
+          "chance": 0.0009699469327061251
+        },
+        {
+          "id": "meadow.jelly-pearl",
+          "final": 0.0029985000000000003,
+          "chance": 0.003008737997788508
+        },
+        {
+          "id": "hat.leather-cap",
+          "final": 0.0049825075,
+          "chance": 0.005014607279123256
+        },
+        {
+          "id": "meadow.dew",
+          "final": 0.0295076052168,
+          "chance": 0.029847380705262282
+        },
+        {
+          "id": "meadow.clear-seed",
+          "final": 0.14311188530148,
+          "chance": 0.149213426363531
+        },
+        {
+          "id": "herb.hibiscus",
+          "final": 0.1784128170091784,
+          "chance": 0.2186440296905992
+        },
+        {
+          "id": "mat.slime-jelly",
+          "final": 0.5060436264260333,
+          "chance": 0.7936894305381178
+        }
+      ]
+    },
+    "puffcap": {
+      "none": 0.10907183772081652,
+      "ordered": [
+        {
+          "id": "ring.amber",
+          "final": 0.0005,
+          "chance": 0.0005
+        },
+        {
+          "id": "weapon.tracker-sword",
+          "final": 0.0012093348640466188,
+          "chance": 0.0012099398339636006
+        },
+        {
+          "id": "weapon.acorn-bow",
+          "final": 0.0012093348640466188,
+          "chance": 0.001211405561807917
+        },
+        {
+          "id": "weapon.leaf-staff",
+          "final": 0.0012093348640466188,
+          "chance": 0.0012128748451410978
+        },
+        {
+          "id": "offhand.tracker-shield",
+          "final": 0.0015238807553846153,
+          "chance": 0.001530197417350318
+        },
+        {
+          "id": "offhand.traveler-shield",
+          "final": 0.0024382092086153847,
+          "chance": 0.002452068015905615
+        },
+        {
+          "id": "meadow.glass-shroom",
+          "final": 0.0029985000000000003,
+          "chance": 0.003022955999878064
+        },
+        {
+          "id": "offhand.puffcap-book",
+          "final": 0.003962089964,
+          "chance": 0.004006516602184061
+        },
+        {
+          "id": "offhand.oakwing-quiver",
+          "final": 0.003962089964,
+          "chance": 0.0040226333494832655
+        },
+        {
+          "id": "bottom.traveler-pants",
+          "final": 0.005979009,
+          "chance": 0.006094889764600033
+        },
+        {
+          "id": "meadow.spores",
+          "final": 0.02947794933216,
+          "chance": 0.030233539402875886
+        },
+        {
+          "id": "meadow.cap-chip",
+          "final": 0.14296805426097597,
+          "chance": 0.1512041012571835
+        },
+        {
+          "id": "herb.bluebell",
+          "final": 0.22684264609408192,
+          "chance": 0.28264805200332027
+        },
+        {
+          "id": "meadow.purple-mushroom",
+          "final": 0.46664772910782565,
+          "chance": 0.8105469329075612
+        }
+      ]
+    },
+    "sprout-bun": {
+      "none": 0.08654071619111237,
+      "ordered": [
+        {
+          "id": "ring.amber",
+          "final": 0.0005,
+          "chance": 0.0005
+        },
+        {
+          "id": "weapon.tracker-sword",
+          "final": 0.0013704689746540514,
+          "chance": 0.0013711545519300163
+        },
+        {
+          "id": "weapon.acorn-bow",
+          "final": 0.0013704689746540514,
+          "chance": 0.0013730371981342073
+        },
+        {
+          "id": "weapon.leaf-staff",
+          "final": 0.0013704689746540514,
+          "chance": 0.0013749250213331433
+        },
+        {
+          "id": "meadow.clover",
+          "final": 0.0029985000000000003,
+          "chance": 0.003012391362386192
+        },
+        {
+          "id": "top.traveler-outfit",
+          "final": 0.005979009,
+          "chance": 0.006024857605608809
+        },
+        {
+          "id": "meadow.grass-braid",
+          "final": 0.02971567473,
+          "chance": 0.030125041384580952
+        },
+        {
+          "id": "meadow.fluff",
+          "final": 0.14412102244049999,
+          "chance": 0.15064462631739384
+        },
+        {
+          "id": "herb.hibiscus",
+          "final": 0.21233830639566997,
+          "chance": 0.26131552977481975
+        },
+        {
+          "id": "meadow.young-leaf",
+          "final": 0.5136953643187554,
+          "chance": 0.8558222022948024
+        }
+      ]
+    },
+    "pebble-crab": {
+      "none": 0.12786316692037092,
+      "ordered": [
+        {
+          "id": "ring.amber",
+          "final": 0.0005,
+          "chance": 0.0005
+        },
+        {
+          "id": "offhand.tracker-shield",
+          "final": 0.0015330792307692309,
+          "chance": 0.0015338461538461539
+        },
+        {
+          "id": "weapon.tracker-sword",
+          "final": 0.0016926592131456708,
+          "chance": 0.0016961075341464953
+        },
+        {
+          "id": "weapon.acorn-bow",
+          "final": 0.0016926592131456708,
+          "chance": 0.0016989892025333457
+        },
+        {
+          "id": "weapon.leaf-staff",
+          "final": 0.0016926592131456708,
+          "chance": 0.0017018806794317002
+        },
+        {
+          "id": "offhand.traveler-shield",
+          "final": 0.0024529267692307696,
+          "chance": 0.0024704945968061958
+        },
+        {
+          "id": "meadow.stream-pearl",
+          "final": 0.0029985000000000003,
+          "chance": 0.0030274545255515144
+        },
+        {
+          "id": "offhand.puffcap-book",
+          "final": 0.003986006,
+          "chance": 0.004036717193702927
+        },
+        {
+          "id": "offhand.oakwing-quiver",
+          "final": 0.003986006,
+          "chance": 0.004053078324663522
+        },
+        {
+          "id": "meadow.rainbow-shell",
+          "final": 0.02965588464,
+          "chance": 0.03027762030206529
+        },
+        {
+          "id": "meadow.wave-pebble",
+          "final": 0.143831040504,
+          "chance": 0.15143144217292256
+        },
+        {
+          "id": "herb.hibiscus",
+          "final": 0.2445127688568,
+          "chance": 0.30337378084473937
+        },
+        {
+          "id": "meadow.shell-shard",
+          "final": 0.43360264343939203,
+          "chance": 0.7722690063025535
+        }
+      ]
+    },
+    "acorn-beetle": {
+      "none": 0.12467734724425572,
+      "ordered": [
+        {
+          "id": "ring.amber",
+          "final": 0.0005,
+          "chance": 0.0005
+        },
+        {
+          "id": "offhand.tracker-shield",
+          "final": 0.0009581745192307693,
+          "chance": 0.0009586538461538462
+        },
+        {
+          "id": "offhand.traveler-shield",
+          "final": 0.0015330792307692309,
+          "chance": 0.0015353179923445841
+        },
+        {
+          "id": "weapon.tracker-sword",
+          "final": 0.0018537153494168927,
+          "chance": 0.0018592769184715592
+        },
+        {
+          "id": "weapon.acorn-bow",
+          "final": 0.0018537153494168927,
+          "chance": 0.0018627402684578103
+        },
+        {
+          "id": "weapon.leaf-staff",
+          "final": 0.0018537153494168927,
+          "chance": 0.0018662165451661535
+        },
+        {
+          "id": "offhand.puffcap-book",
+          "final": 0.00249125375,
+          "chance": 0.0025127437390468806
+        },
+        {
+          "id": "offhand.oakwing-quiver",
+          "final": 0.00249125375,
+          "chance": 0.002519073525275716
+        },
+        {
+          "id": "meadow.gold-acorn",
+          "final": 0.0029985000000000003,
+          "chance": 0.003039641262710728
+        },
+        {
+          "id": "meadow.jade-wing",
+          "final": 0.0293886229377,
+          "chance": 0.029882685549047966
+        },
+        {
+          "id": "meadow.resin",
+          "final": 0.142534821247845,
+          "chance": 0.14939535946217786
+        },
+        {
+          "id": "herb.bluebell",
+          "final": 0.2584631425294256,
+          "chance": 0.31848354952166147
+        },
+        {
+          "id": "meadow.acorn-husk",
+          "final": 0.4284026587425229,
+          "chance": 0.774576289334827
+        }
+      ]
+    },
+    "rookie-goblin": {
+      "none": 0.09385472982234289,
+      "ordered": [
+        {
+          "id": "ring.amber",
+          "final": 0.0005,
+          "chance": 0.0005
+        },
+        {
+          "id": "weapon.tracker-sword",
+          "final": 0.00225624202337909,
+          "chance": 0.0022573707087334568
+        },
+        {
+          "id": "weapon.acorn-bow",
+          "final": 0.00225624202337909,
+          "chance": 0.00226247796020999
+        },
+        {
+          "id": "weapon.leaf-staff",
+          "final": 0.00225624202337909,
+          "chance": 0.0022676083741789573
+        },
+        {
+          "id": "meadow.silver-badge",
+          "final": 0.0029985000000000003,
+          "chance": 0.0030204548589771196
+        },
+        {
+          "id": "hat.oak-guard",
+          "final": 0.003,
+          "chance": 0.003031121206674918
+        },
+        {
+          "id": "hat.spore-sage",
+          "final": 0.003,
+          "chance": 0.00304033683613436
+        },
+        {
+          "id": "hat.ranger-leaf",
+          "final": 0.003,
+          "chance": 0.0030496086737208682
+        },
+        {
+          "id": "meadow.camp-pin",
+          "final": 0.029745569775,
+          "chance": 0.030329943656116926
+        },
+        {
+          "id": "meadow.copper-button",
+          "final": 0.14426601340875,
+          "chance": 0.15170131919593852
+        },
+        {
+          "id": "herb.bluebell",
+          "final": 0.29430266735385,
+          "chance": 0.364813358976796
+        },
+        {
+          "id": "meadow.old-cloth",
+          "final": 0.4185637935699201,
+          "chance": 0.816839701264086
+        }
+      ]
+    }
+  }
+}
