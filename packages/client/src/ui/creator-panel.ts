@@ -125,6 +125,10 @@ export class Creator {
     for (let i = 0; i < 9; i++) {
       const button = document.createElement("button");
       button.onclick = () => {
+        // A style is a complete preset. Restore all matching pieces after a
+        // manual fitting, keeping the chosen pigments and headwear.
+        this.hidden.clear();
+        this.back = -1;
         this.picks[this.group] = i;
         this.paint();
       };
