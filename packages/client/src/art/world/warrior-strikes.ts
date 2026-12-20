@@ -9,18 +9,18 @@ import type { WardrobeImages } from "./codex/warrior-v99g/warrior-rig-v99b/wardr
 import { advance, arrival, durationS as THRUST_S, launch, thrustPose, wind as THRUST_WIND } from "./codex/warrior-v99g/warrior-play-v100/motion.mjs";
 import { durationS as RUSH_LIGHT_S, contactDurationS, paintContact, paintPoint, paintRush } from "./codex/warrior-v99g/warrior-play-v100/light.mjs";
 import { sound as thrustSound } from "./codex/warrior-v99g/warrior-play-v100/sound.mjs";
-import { bashPose, contactPoint as bashPoint, durationS as BASH_S, impact as BASH_HIT, wind as BASH_WIND } from "./codex/warrior-v99g/warrior-play-v101/motion.mjs";
-import { durationS as BASH_LIGHT_S, paintBash } from "./codex/warrior-v99g/warrior-play-v101/light.mjs";
+import { durationS as BASH_S, impact as BASH_HIT, wind as BASH_WIND } from "./codex/warrior-v99g/warrior-play-v101/motion.mjs";
+import { durationS as BASH_LIGHT_S } from "./codex/warrior-v99g/warrior-play-v101/light.mjs";
 import { bashSound } from "./codex/warrior-v99g/warrior-play-v101/sound.mjs";
 import { contactPoint as cleavePoint } from "./codex/warrior-v99g/warrior-play-v102/motion.mjs";
 import { samples as cleaveSamples } from "./codex/warrior-v99g/warrior-play-v102/sound.mjs";
 import { durationS as CLEAVE_S, impact as CLEAVE_HIT, jumpPose, liftLabel, wind as CLEAVE_WIND } from "./codex/warrior-v99g/warrior-play-v102b/motion.mjs";
 import { blade as quakeBlade, burstS as QUAKE_BURST_S, durationS as QUAKE_LIGHT_S, paintQuake, paintRocks, trail as quakeTrail } from "./codex/warrior-v99g/warrior-play-v102b/quake.mjs";
-import { burstS as AEGIS_BURST_S, edgeShield, paintAegis } from "./codex/warrior-v99g/warrior-play-v102b/aegis.mjs";
 import { quakeSamples, quakeSound } from "./codex/warrior-v99g/warrior-play-v102b/sound.mjs";
 import { moves as V103, origin, pose as v103Pose, type StrikeBurst, type StrikeCast, type StrikeContact } from "./codex/warrior-v99g/warrior-play-v103/moves.mjs";
 import { burst as v103Burst, edge as v103Edge, ground as v103Ground } from "./codex/warrior-v99g/warrior-play-v103/effects.mjs";
 import { cue, sample as v103Sample } from "./codex/warrior-v99g/warrior-play-v103/sound.mjs";
+import { bashPose, bashPoint, bashGround, bashEdge, bashBurst } from "./warrior-bash.ts";
 import { ease } from "./codex/warrior-v99g/warrior-play-v99f/ink.mjs";
 import { shieldSocket } from "./codex/warrior-v99g/warrior-play-v101/motion.mjs";
 import { duration as wardDuration, times as WARD_TIMES, wardPose } from "./codex/warrior-v99g/warrior-play-v108/ward.mjs";
@@ -132,20 +132,20 @@ const bash: StrikeDef = {
   durationS: BASH_S,
   lightS: BASH_LIGHT_S,
   // V102b แทนแสงโล่และแสงตอนโดนของ V101 (tuneStrike bash)
-  burstS: AEGIS_BURST_S,
+  burstS: .58,
   shake: 4.2,
   pose: (t, dy, hit) => bashPose(t, dy, hit),
-  point: (cast, bits, scale) => bashPoint(cast, bits, scale),
-  ground: (c, t, { cast, contact }, calm) => paintBash(c, t, { cast, contact }, calm),
-  edge: (c, t, p, calm) => edgeShield(c, t, p, calm),
-  burst: (c, age, p, calm) => paintAegis(c, age, p, calm),
+  point: (cast) => bashPoint(cast),
+  ground: (c, t, params, calm) => bashGround(c, t, params, calm),
+  edge: (c, t, p, calm) => bashEdge(c, t, p, calm),
+  burst: (c, age, p, calm) => bashBurst(c, age, p, calm),
   cues: [
     [0, "brace"],
     [BASH_WIND, "drive"],
     [BASH_HIT, "impact"],
   ],
   audio: (a, part, when, pan) => bashSound(a, part, when, pan),
-  showOnMiss: true,
+  showOnMiss: false,
   label: liftBy(40, BASH_S),
 };
 
@@ -211,7 +211,7 @@ const [, WARD_WIND, WARD_OPEN, WARD_END] = WARD_TIMES;
 
 /**
  * (V108 · เจ้าของขอ 16 ธ.ค.) ตั้งโล่ B = บัฟ DEF ไม่มีเป้า ไม่หันหามอน · ตัวต่อตาม previews/warrior-play-v108/controller.mjs
- * ท่าร่าย wardPose · วงร่าย paintCast จนเปิดบัฟ · แสงที่โล่ paintEdge · เสียง chime · วงและออร่าหลังเปิดบัฟอยู่ใน RigState.ward (PlayerView.guardUntil)
+ * ท่าร่าย wardPose · วงร่าย paintCast จนเปิดบัฟ · แสงที่โล่ paintEdge · เสียง chime · โล่โคจรหลังเปิดบัฟอยู่ใน RigState.ward (PlayerView.guardUntil)
  */
 const ward: StrikeDef = {
   moveId: WARRIOR_GUARD.moveId,

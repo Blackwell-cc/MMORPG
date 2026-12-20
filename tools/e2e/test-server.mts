@@ -31,6 +31,8 @@ import { createDurableServices } from "../../packages/server/src/persistence/ind
 import { configureLinkLayouts } from "../../packages/server/src/world/layouts.ts";
 import { setPlaytest, withPlaytestStart } from "../../packages/server/src/playtest.ts";
 import { combatStatsFromEnv, combatStatsOn, setCombatStats } from "../../packages/server/src/growth/combat-stats.ts";
+import { tutorialFromEnv, tutorialServices } from "../../packages/server/src/tutorial/tutorial-switch.ts";
+import { configureEntry, GAME_NEW_CHARACTER_MAP } from "../../packages/server/src/world/entry.ts";
 import { MEADOW_DROPS } from "../../packages/shared/src/data/youngleaf.ts";
 import { ITEM } from "../../packages/shared/src/data/items.ts";
 
@@ -169,7 +171,11 @@ if (playtest) console.log("ทดสอบ: โหมดทดลองเล่
 // (G4.20) UPCLASS_COMBAT_STATS=1 ตอนเปิดเทสต์ = เปิดค่าพลัง Warrior เหมือนเซิร์ฟเวอร์จริง (index.ts)
 setCombatStats(combatStatsFromEnv());
 if (combatStatsOn()) console.log("ค่าพลัง G4.20 เปิด (UPCLASS_COMBAT_STATS)");
-const server = createServer(playtest ? withPlaytestStart(services) : services);
+// (G10.44) UPCLASS_TUTORIAL=1 ตอนเปิดเทสต์ = บทสอนล่าครั้งแรกเหมือนเซิร์ฟเวอร์จริง (index.ts): ตัวละครใหม่เริ่มในเมือง (เว้นตั้ง --start-map) · ไม่ตั้ง = ปิด
+const tutorial = tutorialFromEnv();
+if (tutorial && !startMap) configureEntry({ newCharacterMap: GAME_NEW_CHARACTER_MAP });
+if (tutorial) console.log("บทสอนล่าครั้งแรก G10.2 เปิด (UPCLASS_TUTORIAL)");
+const server = createServer(tutorialServices(playtest ? withPlaytestStart(services) : services, tutorial));
 server.onShutdown(() => {
   for (const close of closeOnShutdown) close();
   return durable.save.close();

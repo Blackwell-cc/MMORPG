@@ -29,7 +29,7 @@ test("equipStateOf: ไม่ใช่อุปกรณ์ = none · ไม่�
 });
 
 test("หมวดในกระเป๋า V88: ดาบ = อาวุธ · โล่ เสื้อ กางเกง หมวก = อุปกรณ์ (ไม่ตกไปอยู่ ของดรอป) · ของเดิมไม่เปลี่ยน", () => {
-  for (const id of EQUIPMENT_ITEM_IDS) assert.equal(v88CategoryOf(id), id.startsWith("weapon.") ? "weapon" : "gear", id);
+  for (const id of EQUIPMENT_ITEM_IDS) assert.equal(v88CategoryOf(id), ["staff","bow","sword"].includes(EQUIPMENT[id]?.hand??"") ? "weapon" : "gear", id);
   assert.equal(v88CategoryOf(ITEM.slimeJelly), "drop");
   assert.equal(v88CategoryOf(ITEM.hpPotionS), "use");
 });

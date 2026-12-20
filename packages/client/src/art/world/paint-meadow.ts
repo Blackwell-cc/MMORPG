@@ -5,8 +5,8 @@ import { dodgeSign, signBox } from "./sign-dodge.ts";
 // Training recommendations only. Server links govern travel.
 export const suggested: Record<string,Range | undefined> = {
   "wind-rise-01":[10,14], "pollen-bells-01":[8,12], "wildwood-01":[16,20], "sun-ruins-01":[14,18], "plum-ridge-01":[12,16], "bell-pines-01":[11,15],
-  "windmill-bluff-01":[7,10], "amber-root-01":[7,10], "crystal-cavern-01":[8,10],
-  "forest-stairs-01":[3,5], "watchtower-01":[5,7], "caravan-camp-01":[6,9], "hollowwood-01":[2,4],
+  "windmill-bluff-01":[31,37], "amber-root-01":[7,10], "crystal-cavern-01":[8,10],
+  "forest-stairs-01":[16,22], "watchtower-01":[21,27], "caravan-camp-01":[26,32], "hollowwood-01":[10,17],
 };
 const clamp = (x:number, lo:number, hi:number) => Math.max(lo, Math.min(x, hi));
 

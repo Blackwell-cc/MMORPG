@@ -1,3 +1,4 @@
+import { FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
 // ชุดบนตัว Warrior V99g (แชมป์ · G16.8 · 15 ธ.ค. 2026) · ฟังก์ชันล้วน ภาพอย่างเดียว ไม่ตัดสินอะไรในเกม
 // ของที่สวม (ช่อง → รหัสไอเทม) → บิตชิ้นของชุด V99g ที่ wardrobe.mjs ของ Codex รับ
 //   บิต 1 เสื้อ · 2 กางเกง · 4 มือขวา (ดาบ) · 8 มือซ้าย (โล่) = ชิ้นหมาป่าคราม · บิต 0 = ชิ้นเริ่มต้นของช่องนั้น
@@ -27,6 +28,23 @@ export const MEADOW_HAND_MASK = MEADOW_HANDS.bow | MEADOW_HANDS.staff | MEADOW_H
 export const TRACKER = { sword: 256, shield: 512 } as const;
 export const OUTFIT_03_MASK = OUTFIT_03.head | OUTFIT_03.body | OUTFIT_03.legs | OUTFIT_03.shield;
 
+// The low 13 flags still feed the shared rig. Number each slot independently
+// (including empty), using a mixed radix so a new head or bow cannot alias its neighbour.
+const fields = ["head","body","legs","right-hand","left-hand"] as const;
+let stride = 2 ** 13;
+const slotCodes = new Map<string,{stride:number;radix:number}>();
+for(const slot of fields){
+  const radix=1+FOREST_GEAR.filter(i=>i.slot===slot).length;
+  slotCodes.set(slot,{stride,radix});
+  stride*=radix;
+}
+if(stride>2**31)throw Error("Equipment art fields exceed the signed rig mask");
+export const fieldCodes = FOREST_GEAR.map((i,j)=>{
+  const {stride,radix}=slotCodes.get(i.slot)!;
+  const index=1+FOREST_GEAR.slice(0,j).filter(other=>other.slot===i.slot).length;
+  return {value:index*stride, matches:(bits:number)=>Math.floor(bits/stride)%radix===index};
+});
+
 /** ของที่สวม → บิตชุด V99g · ไอเทมที่ไม่ใช่อุปกรณ์ของช่องนั้นไม่นับ */
 export function lookBits(gear: WornGear | undefined): number {
   if (!gear) return 0;
@@ -45,8 +63,22 @@ export function lookBits(gear: WornGear | undefined): number {
   if (gear.head === ITEM.leatherCap) bits |= OUTFIT_03.head;
   if (gear.body === ITEM.travelerOutfit) bits |= OUTFIT_03.body;
   if (gear.legs === ITEM.travelerPants) bits |= OUTFIT_03.legs;
+  FOREST_GEAR.forEach((item,index)=>{
+    if (gear[item.slot] !== item.id) return;
+    bits += fieldCodes[index]!.value;
+    switch(item.kind){
+      case "sword": bits |= TRACKER.sword;break;
+      case "shield": bits |= TRACKER.shield;break;
+      case "bow": bits |= MEADOW_HANDS.bow;break;
+      case "staff": bits |= MEADOW_HANDS.staff;break;
+      case "spellbook": bits |= MEADOW_HANDS.book;break;
+      default: bits |= OUTFIT_03[item.slot];break;
+    }
+  });
+
   if (gear.body === ITEM.noviceShirt) bits |= NOVICE_LOOK.body;
   if (gear.legs === ITEM.novicePants) bits |= NOVICE_LOOK.legs;
+
   return bits;
 }
 

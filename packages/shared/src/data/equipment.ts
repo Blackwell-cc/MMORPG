@@ -1,3 +1,4 @@
+import { FOREST_GEAR } from "./field-catalog.ts";
 import { TRAINING } from "./training.ts";
 // อุปกรณ์ที่สวมได้ · ขั้น B ของระบบอุปกรณ์ (วง 1) · 14 ธันวาคม 2026
 // **ตัวเลขทุกตัวในไฟล์นี้เป็นค่าทดลอง ยังไม่อนุมัติ** (เจ้าของให้ Claude ตั้งชื่อ ราคา เลเวลเอง · ยังไม่มีผลต่อการต่อสู้ ไม่มีภาพเสื้อผ้าบนตัว)
@@ -29,6 +30,7 @@ export function equipmentClassOf(player: { novice?: boolean; mageTrial?: boolean
 
 export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { itemTypeId?: string }, role: EquipmentClass): boolean {
   if (def.slot !== "left-hand" && def.slot !== "right-hand") return !def.hand;
+  if (role === "hunter-trainee" && (def.itemTypeId?.startsWith("hw-") || def.itemTypeId?.startsWith("fs-") || def.itemTypeId?.startsWith("wt-") || def.itemTypeId?.startsWith("cc-") || def.itemTypeId?.startsWith("wb-"))) return false;
   if (!def.hand || (role === "hunter-trainee" && def.itemTypeId === "weapon.training-sword")) return false;
   const rule = HAND_RULES[def.hand];
   return rule.slot === def.slot && (rule.roles as readonly EquipmentClass[]).includes(role);
@@ -79,8 +81,11 @@ const T = LOOK_MIN_LEVEL;
 
 export const EQUIPMENT: Readonly<Record<string, EquipmentDef>> = Object.fromEntries(
   [
+    ...FOREST_GEAR.map(i=>i.kind?held(i.id,i.kind,i.level):piece(i.id,i.slot,i.level)),
+
     piece(ITEM.noviceShirt,"body",1),
     piece(ITEM.novicePants,"legs",1),
+
     held(ITEM.travelerSword, "sword", T.traveler),
     held(ITEM.travelerShield, "shield", T.traveler),
     piece(ITEM.travelerOutfit, "body", T.traveler),

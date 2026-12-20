@@ -75,7 +75,7 @@ export function createLootService(ledger: PickupLedger, options: LootOptions = {
     let result: PickupResult;
     try {
       result = await ledger.commitPickup(
-        { requestId, playerId, dropId, itemTypeId: drop.itemTypeId, qty: drop.qty },
+        { requestId, playerId, dropId, itemTypeId: drop.itemTypeId, qty: drop.qty, ...(drop.quality && { quality: drop.quality }) },
         { maxBagStacks, maxStackQty: maxStackQty(drop.itemTypeId), stackable: isStackable(drop.itemTypeId) },
       );
     } catch (err) {
@@ -106,14 +106,15 @@ export function createLootService(ledger: PickupLedger, options: LootOptions = {
         const owner = spec.ownerId !== undefined ? spec.ownerId : topDamagePlayerId;
         const expiresAt = now + DROP_LIFETIME_MS;
         const record: DropRecord = {
-          dropId: randomUUID(),
+          dropId: spec.persistentId ?? randomUUID(),
+          ...(spec.quality && { quality: spec.quality }),
           itemTypeId: spec.itemTypeId,
           qty: spec.qty,
           // (G7.21) ห้องส่งตำแหน่งที่วางแล้วมาได้ · ไม่ส่ง = เรียงแบบเดิม
           x: Number.isFinite(spec.x) ? spec.x! : x + i * DROP_SPACING,
           y: Number.isFinite(spec.y) ? spec.y! : y,
           priorityOwnerId: owner,
-          priorityUntil: owner ? (spec.ownerForLife ? expiresAt : now + LOOT_PRIORITY_MS) : now,
+          priorityUntil: spec.exclusive ? Number.MAX_SAFE_INTEGER : owner ? (spec.ownerForLife ? expiresAt : now + LOOT_PRIORITY_MS) : now,
           expiresAt,
           ...(spec.partyId ? { priorityParty: spec.partyId } : {}),
           ...(spec.sharedWith && spec.sharedWith.length > 0 ? { sharedWith: [...spec.sharedWith] } : {}),

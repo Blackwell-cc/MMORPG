@@ -1,0 +1,160 @@
+// G6.39 · Each held item uses the same source artwork as the inventory.
+// Grip coordinates are in source pixels. Rig transforms are applied AFTER fitting.
+import type { Rig } from "./codex/warrior-v99g/warrior-rig-v99/skeleton.mjs";
+import { at, makeBook, makeBow } from "./meadow-hands.mjs";
+
+type Ctx = CanvasRenderingContext2D;
+type Image = HTMLImageElement;
+type Point = readonly [number, number];
+type HandFit =
+  | { kind:"sword"; hilt:Point; angle:number; scale:number }
+  | { kind:"shield"; size:number }
+  | { kind:"staff"; grip:Point; jewel:Point; angle:number; width:number; length:number }
+  | { kind:"spellbook"; angle:number; width:number; height:number }
+  | { kind:"bow"; grip:Point; top:Point; bottom:Point; clip:string; offset?:number };
+
+export const FOREST_HAND_FITS: Record<string,HandFit> = {
+  "wb-saber":{kind:"sword",hilt:[93,345],angle:46,scale:.425},
+  "wb-wall":{kind:"shield",size:201},
+  "wb-book":{kind:"spellbook",angle:-6,width:98,height:113},
+  "wb-staff":{kind:"staff",grip:[158,264],jewel:[318,84],angle:-39,width:.72,length:.85},
+  "wb-bow":{kind:"bow",grip:[171,225],top:[295,55],bottom:[295,396],offset:60,clip:"M0 0 H460 V62 H288 V389 H460 V461 H0Z"},
+  "cc-saber":{kind:"sword",hilt:[76,287],angle:46,scale:.48},
+  "cc-wall":{kind:"shield",size:186},
+  "cc-book":{kind:"spellbook",angle:-6,width:94,height:106},
+  "cc-staff":{kind:"staff",grip:[125,245],jewel:[260,87],angle:-40,width:.66,length:.88},
+  "cc-bow":{kind:"bow",grip:[165,173],top:[309,52],bottom:[225,333],offset:60,clip:"M0 0H385 V60 H301 L214 320 L251 323 V386 H0Z"},
+  "wt-saber":{kind:"sword",hilt:[101,322],angle:47,scale:.45},
+  "wt-wall":{kind:"shield",size:183},
+  "wt-book":{kind:"spellbook",angle:-5,width:94,height:105},
+  "wt-staff":{kind:"staff",grip:[164,277],jewel:[277,108],angle:-34,width:.63,length:.88},
+  "wt-bow":{kind:"bow",grip:[179,205],top:[349,90],bottom:[180,388],offset:60,clip:"M0 0H420 V90 H345 L272 208 L173 378 L184 415 H0Z"},
+  "fs-ember-blade": {kind:"sword",hilt:[73,252],angle:44,scale:.56},
+  "fs-solar-blade": {kind:"sword",hilt:[74,250],angle:45,scale:.57},
+  "fs-tide-wall": {kind:"shield",size:183},
+  "fs-tide-book": {kind:"spellbook",angle:-5,width:94,height:105},
+  "fs-ember-staff": {kind:"staff",grip:[134,199],jewel:[242,64],angle:-38,width:.71,length:1.04},
+  "fs-solar-staff": {kind:"staff",grip:[122,185],jewel:[208,65],angle:-35,width:.74,length:1.11},
+  "fs-ember-bow": {kind:"bow",grip:[128,150],top:[286,65],bottom:[102,292],
+    offset:60,clip:"M0 0 H324 V65 H278 L124 232 L94 282 L116 324 H0Z"},
+  "fs-solar-bow": {kind:"bow",grip:[111,147],top:[260,69],bottom:[93,286],
+    offset:60,clip:"M0 0 H324 V66 H250 L138 180 L71 260 L110 303 V345 H0Z"},
+  "hw-wasp-foil": {kind:"sword",hilt:[96,280],angle:47,scale:.544},
+  "hw-maple-saber": {kind:"sword",hilt:[84,275],angle:44,scale:.553},
+  "hw-log-buckler": {kind:"shield",size:183},
+  "hw-shale-wall": {kind:"shield",size:171},
+  "hw-fin-staff": {kind:"staff",grip:[466,795],jewel:[862,353],angle:-40,width:.161,length:.272},
+  "hw-maple-staff": {kind:"staff",grip:[479,808],jewel:[895,333],angle:-41,width:.171,length:.262},
+  "hw-gate-lantern": {kind:"staff",grip:[141,196],jewel:[270,119],angle:-38,width:.67,length:.91},
+  "hw-mossring-book": {kind:"spellbook",angle:-12,width:80,height:90},
+  "hw-slate-book": {kind:"spellbook",angle:-4,width:81,height:87},
+  "hw-amberwing-bow": {kind:"bow",grip:[358,612],top:[1023,161],bottom:[414,1129],
+    clip:"M0 0 H1254 V166 H1051 L1028 190 L989 172 L694 340 L381 1059 L426 1095 L452 1103 V1254 H0 Z"},
+  "hw-maple-bow": {kind:"bow",grip:[394,596],top:[1062,184],bottom:[262,1161],
+    clip:"M0 0 H1254 V200 H1065 L1037 191 L864 282 L391 974 L260 1110 L306 1157 V1254 H0 Z"},
+};
+const rad=Math.PI/180;
+export const gripAngle=-7;
+type CastPose = Pick<Rig,"right"> & {projection?:number};
+type Painters = {
+  sword?:(c:Ctx,r:Rig)=>void;
+  shield?:(c:Ctx,r:Rig)=>void;
+  staff?:(c:Ctx)=>void;
+  focus?:(r:CastPose)=>{x:number;y:number};
+  book?:ReturnType<typeof makeBook>;
+  bow?:ReturnType<typeof makeBow>;
+};
+
+function buckler(image:Image,size:number) {
+  const sheet=document.createElement("canvas");
+  sheet.width=(size+12)*2;
+  sheet.height=size*2;
+  const ctx=sheet.getContext("2d")!;
+  ctx.scale(2,2);
+  ctx.imageSmoothingQuality="high";
+  ctx.filter="brightness(.45)";
+  for(let x=-10;x<0;x+=2)ctx.drawImage(image,x+12,0,size,size);
+  ctx.filter="none";
+  ctx.drawImage(image,12,0,size,size);
+  return (c:Ctx,r:Rig)=>{
+    const h=r.left.hand;
+    c.save();
+    c.translate(h.x,h.y);
+    c.rotate(h.a*rad);
+    c.translate(40,-8);
+    c.scale(.81,1);
+    c.drawImage(sheet,-size/2-12,-size/2,size+12,size);
+    c.restore();
+  };
+}
+
+// Map both string nocks and the leather grip to the same local points used
+// by the original archer. Keep the painted string out of the flexing sprite.
+function bowFrame(image:Image,fit:Extract<HandFit,{kind:"bow"}>) {
+  const [x,y]=fit.grip;
+  const ax=fit.top[0]-x, ay=fit.top[1]-y;
+  const bx=fit.bottom[0]-x, by=fit.bottom[1]-y;
+  const det=ax*by-ay*bx;
+  const sprite=document.createElement("canvas");
+  sprite.width=480; sprite.height=984;
+  const ctx=sprite.getContext("2d")!;
+  ctx.scale(3,3);
+  // makeBow offsets its flex buffer by 36 art units. Keep the string attached to the nocks.
+  ctx.translate(fit.offset??96,164);
+  ctx.transform(-34.7*(by-ay)/det,-116*(by+ay)/det,
+    -34.7*(ax-bx)/det,116*(ax+bx)/det,0,0);
+  ctx.translate(-x,-y);
+  ctx.clip(new Path2D(fit.clip));
+  ctx.drawImage(image,0,0);
+  return makeBow({bow:sprite},true);
+}
+
+function fitHand(image:Image,fit:HandFit):Painters {
+  switch(fit.kind) {
+    case "sword":
+      return {sword(c,r) {
+        const h=r.right.hand;
+        c.save();
+        c.translate(h.x,h.y);
+        c.rotate((h.a+gripAngle+fit.angle)*rad);
+        c.scale(fit.scale,fit.scale);
+        c.drawImage(image,-fit.hilt[0],-fit.hilt[1]);
+        c.restore();
+      }};
+    case "shield": return {shield:buckler(image,fit.size)};
+    case "spellbook":
+      return {book:makeBook({book:image},c=>{
+        c.rotate(fit.angle*rad);
+        c.drawImage(image,-fit.width/2,-fit.height/2,fit.width,fit.height);
+      })};
+    case "bow": return {bow:bowFrame(image,fit)};
+    case "staff": {
+      const [x,y]=fit.grip, angle=fit.angle*rad;
+      const dx=fit.jewel[0]-x, dy=fit.jewel[1]-y;
+      const fx=fit.width*(dx*Math.cos(angle)-dy*Math.sin(angle));
+      const fy=fit.length*(dy*Math.cos(angle)+dx*Math.sin(angle));
+      return {
+        staff(c) {
+          c.save();
+          c.scale(fit.width,fit.length);
+          c.rotate(angle);
+          c.drawImage(image,-x,-y);
+          c.restore();
+        },
+        focus(r) {return at(r.right.hand,fx,fy*(r.projection??1));},
+      };
+    }
+  }
+}
+
+const cache=new WeakMap<Image,Painters>();
+export function heldForestItem(id:string,image:Image):Painters {
+  let painter=cache.get(image);
+  if(!painter){
+    const fit=FOREST_HAND_FITS[id];
+    if(!fit)throw Error("Missing held art for "+id);
+    painter=fitHand(image,fit);
+    cache.set(image,painter);
+  }
+  return painter;
+}

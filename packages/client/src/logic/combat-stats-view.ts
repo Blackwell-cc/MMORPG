@@ -67,6 +67,7 @@ export function combatRows(combat: CombatStatsView | undefined, maxHp?: number):
       "stat-crit":"ตีแรง ×1.5 · สูตรโบนัส LUK ยังไม่เปิดในรุ่นทดลองนี้",
       "stat-aspd":"สูตรความเร็วจาก AGI ยังไม่เปิดในรุ่นทดลองนี้",
       "stat-maxhp":"VIT +1 → HP สูงสุด +4 · เลเวลขึ้น HP +6",
-    })[id] : combat.live || id === "stat-hit" || id === "stat-aspd" || id === "stat-crit" ? LIVE_HINT[id] : COMBAT_OFF_HINT,
+    })[id] : combat.progression && id === "stat-atk" ? "STR หรือ DEX 1 แต้ม เพิ่มพลังโจมตี 1" : combat.progression && id === "stat-def" ? "VIT และ AGI เพิ่มพลังป้องกัน คำนวณหลังปัดเศษ" : combat.progression && id === "stat-crit" ? "LUK 1 แต้ม เพิ่มโอกาสคริติคอล 0.1 จุดเปอร์เซ็นต์" : combat.live || id === "stat-hit" || id === "stat-aspd" || id === "stat-crit" ? LIVE_HINT[id] : COMBAT_OFF_HINT,
+
   }));
 }

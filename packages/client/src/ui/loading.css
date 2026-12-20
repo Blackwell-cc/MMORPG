@@ -1,0 +1,203 @@
+@font-face {
+  font-family: "Arrival";
+  font-weight: 600;
+  font-display: swap;
+  src: url("/art/v62/fonts/Prompt-SemiBold.ttf") format("truetype");
+}
+#arrival {
+  --art: min(100vw, 192vh);
+  --gold: #ffdf8a;
+  --progress: 0%;
+  position: fixed;
+  inset: 0;
+  z-index: 55; /* ticket prompt stays above this layer */
+  overflow: hidden;
+  user-select: none;
+  color: #fff3c9;
+  background: #332516;
+  font: 600 16px/1.4 Arrival, Tahoma, sans-serif;
+  text-align: center;
+  isolation: isolate;
+}
+#arrival * { box-sizing: border-box }
+.arrival-landscape, .arrival-landscape::after {
+  position: absolute;
+  inset: 0;
+}
+.arrival-landscape img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 16% top;
+}
+.arrival-landscape::after {
+  content: "";
+  /* Local contrast over the sunlit path, keeping the flowers at both edges visible. */
+  background: radial-gradient(ellipse 29% 16% at 50% 93%, #241304ab 25%, transparent);
+}
+.arrival-caption {
+  width: clamp(300px, calc(var(--art) * .35), 80vw);
+  position: absolute;
+  left: 50%;
+  bottom: max(4.5vh, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  text-shadow: 0 1px 2px #231202, 0 2px 5px #241303, 0 0 9px #231306;
+}
+.arrival-caption h1 {
+  margin: 0 0 clamp(9px, 1.7vh, 25px);
+  color: #fff1c2;
+  font-size: clamp(23px, calc(var(--art) * .021), 50px);
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.arrival-caption h1::before, .arrival-caption h1::after {
+  content: "";
+  display: inline-block;
+  width: 1.45em;
+  height: 2px;
+  margin: 0 .45em;
+  background: linear-gradient(to right, transparent, #eeb656);
+  vertical-align: middle;
+}
+.arrival-caption h1::after { transform: scaleX(-1) }
+.arrival-track {
+  height: clamp(12px, calc(var(--art) * .013), 32px);
+  margin: auto;
+  position: relative;
+  border: 1px solid #ffd77a;
+  border-radius: 50px;
+  padding: clamp(2px, .17vw, 4px);
+  box-shadow: 0 0 0 1px #5d3715, inset 0 1px #8e581a, 0 3px 9px #031e16;
+  background: linear-gradient(#071f19,#17382d);
+}
+.arrival-track i, .arrival-track i::before, .arrival-track i::after {
+  position: absolute;
+  display: block;
+  height: .47em;
+  width: 1.55em;
+  border-radius: 100% 0 100% 0;
+  background: linear-gradient(165deg,#fff3ab 30%,#f5b344 55%,#9b5313 78%);
+  box-shadow: 0 1px 2px #3a240a;
+}
+.arrival-track i {
+  font-size: clamp(12px,calc(var(--art) * .0095),23px);
+  top: 42%;
+  left: -1.9em;
+  transform: rotate(25deg);
+}
+.arrival-track i:last-child { left:auto; right:-1.9em; transform:scaleX(-1) rotate(25deg) }
+.arrival-track i::before { content:""; top:-.52em; left:.32em; transform:rotate(67deg) scale(.68) }
+.arrival-track i::after { content:""; top:.58em; left:.27em; transform:rotate(-28deg) scale(.78) }
+.arrival-fill {
+  position: relative;
+  height: 100%;
+  width: var(--progress);
+  background: linear-gradient(#fff7b2,#ffcd3e 36%,#efa016 79%,#ffe586);
+  box-shadow: inset 0 0 0 1px #ffdd73, 0 0 9px #ffa52180;
+  border-radius: inherit;
+  transition: width 260ms cubic-bezier(.22,.7,.36,1);
+}
+.arrival-fill::before {
+  content: "";
+  position:absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(110deg, transparent 35%, #fffcc593 49%, transparent 63%) 120% 0 / 300% 100%;
+  animation: arrival-sheen 2.8s ease-in-out infinite;
+}
+.arrival-fill::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translate(50%,-50%);
+  width: clamp(24px,2.3vw,56px);
+  aspect-ratio: 1;
+  background: radial-gradient(ellipse 6% 50%,white,transparent),
+              radial-gradient(ellipse 50% 6%,white,transparent),
+              radial-gradient(circle,#fffedb 4%,#ffd04780 21%,transparent 66%);
+}
+.arrival-readout {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: clamp(15px,calc(var(--art) * .012),28px);
+  margin-top: clamp(6px,1vh,13px);
+  gap: 8px;
+}
+.arrival-readout strong {
+  color: var(--gold);
+  font: inherit;
+  font-size: 1.2em;
+  font-variant-numeric: tabular-nums;
+}
+.arrival-caption button {
+  background: #ffdf8a;
+  color: #13382a;
+  border: 2px solid #9b6925;
+  font: inherit;
+  padding: .4em 1.5em;
+  border-radius: 9px;
+  cursor: pointer;
+  margin-top: .5em;
+}
+#arrival.leaving { opacity: 0; transition: opacity 400ms ease-in }
+@keyframes arrival-sheen { 0%,12% { background-position:120% 0 } 88%,100% { background-position:-20% 0 } }
+@media (min-aspect-ratio: 21/10) {
+  .arrival-landscape::before {
+    content: "";
+    position: absolute;
+    inset: -24px;
+    background: url("/art/loading/village-full.webp") center / cover;
+    filter: blur(16px) brightness(.65);
+  }
+  .arrival-landscape img {
+    position: relative;
+    margin: auto;
+    width: 205vh;
+    mask-image: linear-gradient(to right, transparent, black 3%, black 97%, transparent);
+  }
+}
+/* Frame the hero on narrow screens. Reuse the same artwork for the uncut crest. */
+@media (max-aspect-ratio: 31/20) {
+  .arrival-landscape img { object-position: right top }
+  .arrival-landscape::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: min(96vw, 70vh);
+    aspect-ratio: 2.32;
+    background: url("/art/loading/village-full.webp") left top / 252% auto;
+    mask-image: linear-gradient(black 80%, transparent), linear-gradient(to right, black 80%, transparent);
+    mask-composite: intersect;
+  }
+  .arrival-landscape::after {
+    background: radial-gradient(ellipse 60% 20% at 50% 93%, #241304ab, transparent);
+  }
+  .arrival-caption { width: min(450px,78vw) }
+}
+@media (orientation: portrait) {
+  .arrival-landscape img { object-position: 95% top }
+  .arrival-caption { bottom: max(6vh, env(safe-area-inset-bottom)); width: 76vw }
+  .arrival-caption h1::before, .arrival-caption h1::after { display:none }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .arrival-caption { bottom: 3vh; width: min(50vw,360px) }
+  .arrival-caption h1 { font-size: 18px; margin-bottom: 6px }
+  .arrival-readout { font-size: 13px; margin-top: 4px }
+}
+@media (prefers-reduced-motion: reduce) {
+  #arrival.leaving, .arrival-fill { transition: none }
+  .arrival-fill::before { animation: none }
+}
+
+/* The name check and editor precede the actual map load. */
+#arrival.checking-name .arrival-track,
+#arrival.checking-name .arrival-readout,
+#arrival.naming .arrival-caption { display: none }
+#arrival.checking-name:not(.naming) { background: radial-gradient(ellipse, #173a32, #081c1e) }
+#arrival.checking-name:not(.naming) .arrival-landscape { visibility: hidden }
+#arrival.checking-name .arrival-caption { bottom: 47% }
+#arrival.checking-name h1 { font-size: clamp(15px, 1.3vw, 21px) }
+#arrival.naming .arrival-landscape img { filter: blur(4px) brightness(.7) }

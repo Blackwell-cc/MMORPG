@@ -27,6 +27,8 @@ async function check() {
       body{height:100vh;margin:0;background:#394a36}</style><body></body>` }));
     await p.goto("http://127.0.0.1:59074/career-check");
     await p.evaluate(async () => {
+      // This fixture replaces index.html, so import the same Vite flags used by the game.
+      await import("/@vite/env");
       const { SkillWindow } = await import("/src/ui/skill-window.ts");
       window.skills = new SkillWindow(document.body, { getCareerPlayer: () => ({name:"Aster",level:12}) });
       window.skills.setGrowth({ jobLevel:4, skillRanks: {"warrior.skill1":2, "warrior.thrust":1}, skillPoints: 9 });
@@ -76,6 +78,90 @@ async function check() {
     assert.deepEqual(await p.evaluate(() => window.skills.read().plan), plan);
     assert.deepEqual(errors, []);
     console.log("Warrior career, 44 skills, filters, navigation, 4 screen sizes and pending plan passed");
+    // Archer shares the dialog controls but only links outfits and class paths.
+    await p.setViewportSize({width:1500,height:910});
+    await p.evaluate(() => {
+      window.skills.close();
+      window.skills.setGrowth({jobLevel:4, skillRanks:{"archer.volley":1}, skillPoints:3});
+      window.skills.open(true);
+    });
+    await click(".as-frame .skw-up");
+    const before = await p.evaluate(() => window.skills.read());
+    assert.equal(before.plan.volley, 2);
+    const career = p.locator('.as-frame [aria-haspopup="dialog"]');
+    const modal = p.locator(".wc-dialog[open]");
+    const show = id => click('.ac-card[data-career="'+id+'"] button');
+    const follow = id => click('.ac-links [data-career="'+id+'"]');
+    const view = async (id, adjacent) => {
+      assert.equal(await modal.locator('.ac-page').getAttribute('data-career'), id);
+      assert.deepEqual(await modal.locator(".ac-links button").evaluateAll(nodes=>nodes.map(n=>n.dataset.career)), adjacent);
+      assert.equal(await modal.locator(".wc-ability,.wc-entries,.skw-up").count(), 0);
+      assert.ok(await modal.evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.querySelector(".wc-body").scrollWidth<=el.querySelector(".wc-body").clientWidth+1));
+    };
+    await career.click();
+    assert.equal(await modal.locator(".ac-card").count(),5);
+    assert.equal(await modal.getAttribute("aria-label"),"เส้นทางอาชีพนักธนู");
+    await modal.evaluate(async d=>{
+      await Promise.all([...d.querySelectorAll(".ac-cover")].flatMap(c=>{
+        const bg=new Image();bg.src=getComputedStyle(c).backgroundImage.slice(5,-2);
+        return [bg.decode(),c.querySelector("img").decode()];
+      }));
+    });
+    await capture("archer-classes");
+    // Exercise the card hit area outside the button (including the hover state).
+    const art = await modal.locator('.ac-card[data-career="drake"] .ac-cover').boundingBox();
+    await p.mouse.click(art.x + art.width / 2, art.y + art.height / 2);
+    await view("drake",["archer","dragonbane"]);
+    await p.keyboard.press("Escape");
+    for(const [two,three] of [["drake","dragonbane"],["nightstalker","eclipse"]]){
+      await show("archer");
+      await view("archer",["drake","nightstalker"]);
+      await follow(two);await view(two,["archer",three]);
+      await follow(three);await view(three,[two]);
+      await follow(two);
+      await p.keyboard.press("Escape");
+      assert.equal(await p.locator(".ac-card:focus-within").getAttribute("data-career"),two);
+    }
+    for(const [width,height] of [[1280,720],[2560,1080],[1024,768],[844,390],[390,844],[320,680]]){
+      await p.setViewportSize({width,height});
+      await p.waitForFunction(()=>document.querySelector("dialog[open] .wc-sheet").classList.contains("wc-compact")===(Math.min((innerWidth-32)/1500,(innerHeight-32)/876)<.67));
+      await capture("archer-map-"+width);
+      // The branching line extends beyond the starting card. Check the actual art, labels and scrollport.
+      assert.ok(await modal.evaluate(d => {
+        const body = d.querySelector(".wc-body");
+        return body.scrollWidth <= body.clientWidth + 1 && [...body.querySelectorAll(".ac-card")].every(card => {
+          const rect = card.getBoundingClientRect();
+          return [...card.querySelectorAll(".ac-label, .ac-cover, button")].every(node => {
+            const box = node.getBoundingClientRect();
+            return box.left >= rect.left - 1 && box.right <= rect.right + 1 && box.bottom <= rect.bottom + 1;
+          });
+        });
+      }));
+      await show("eclipse");await view("eclipse",["nightstalker"]);
+      await capture("archer-eclipse-"+width);
+      await follow("nightstalker");await view("nightstalker",["archer","eclipse"]);
+      await modal.locator("footer button").click();
+    }
+    await p.keyboard.press("Escape");
+    assert.equal(await modal.count(),0);
+    assert.ok(await career.evaluate(btn=>btn===document.activeElement));
+    await p.setViewportSize({width:1366,height:820});
+    await career.click();
+    await show("dragonbane");
+    await modal.locator("header button").click();
+    const after = await p.evaluate(()=>window.skills.read());
+    assert.equal(after.open,true);
+    assert.deepEqual(after.plan,before.plan);
+    assert.equal(after.selected,before.selected);
+    assert.equal(after.points,before.points);
+    await p.locator(".as-frame button.skw-line").nth(1).click();
+    assert.equal(await p.evaluate(()=>window.skills.read().selected),"brand");
+    await p.evaluate(()=>{window.skills.close();window.skills.open(false)});
+    await p.locator(".skw-frame:visible .skw-nav").filter({hasText:"เส้นทางอาชีพ"}).click();
+    assert.equal(await modal.locator(".wc-card").count(),5);
+    await p.keyboard.press("Escape");
+    assert.deepEqual(errors, []);
+    console.log("Archer career, both paths, 5 covers, plan, keyboard focus and 6 screen sizes passed");
   } finally {
     await browser.close();
     await vite.close();

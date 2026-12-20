@@ -132,16 +132,19 @@ export const WARRIOR_THRUST: MoveDef = {
 };
 
 /**
- * T กระแทกโล่: วงกลมเส้นผ่านศูนย์กลาง 165 (ระยะตีปกติจังหวะแรก) ศูนย์กลางห่างหน้าตัว 82.5 โดนที่ 302
- * หันหาตัวใกล้สุดในระยะ ไม่มีเป้าใช้ทิศเล็ง · ตัวที่รอด: ขัดท่าที่ง้าง กระเด็น 165 ใน 282 ms (ชนกำแพงหยุด) สตัน · คูลดาวน์ 6 วินาที
+ * T กระแทกโล่: วงกลมเส้นผ่านศูนย์กลาง 165 (ระยะตีปกติจังหวะแรก) ศูนย์กลางห่างหน้าตัว 82.5 สไลด์สูงสุด 118 หยุดห่างเป้า 96 โดนที่ 302
+ * เลือกเป้าที่กำลังตีหรือใกล้สุดในระยะ 283 ไม่มีเป้าใช้ทิศเล็ง · ตัวที่รอด: ขัดท่าที่ง้าง กระเด็น 40 ใน 120 ms (ชนกำแพงหยุด) สตัน · คูลดาวน์ 6 วินาที
  */
+/** Short, collision-limited advance. Hit is resolved at the existing 302 ms beat. */
+export const SHIELD_ADVANCE = { distance:118, stopGap:96, fromMs:116, toMs:302 } as const;
 export const WARRIOR_BASH: MoveDef = {
   moveId: "warrior.bash", name: "กระแทกโล่", actor: "player", targeting: "disk", telegraphed: false,
   durationMs: 784, cooldownMs: 6000,
   radius: 82.5, offset: 82.5,
+  travel: { fromMs:SHIELD_ADVANCE.fromMs, toMs:SHIELD_ADVANCE.toMs },
   beats: [{
     swingAtMs: 206, atMs: 302, damage: 62, reach: 165, push: 0, hitStopMs: 56, lunge: 0,
-    knockback: { distance: 165, ms: 282 }, interrupt: true, stun: true,
+    knockback: { distance: 40, ms: 120 }, interrupt: true, stun: true,
   }],
 };
 

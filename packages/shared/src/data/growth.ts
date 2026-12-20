@@ -61,7 +61,7 @@ export const GROWTH = {
      * Job EXP ที่ต้องเก็บเพื่อขึ้นจาก Job Lv นั้น (ช่อง 0 = Job 1 → 2) · Claude ใส่ชั่วคราว: ยืมตาราง EXP ตัวละคร
      * (data/progression.ts ของทีม ก) ไปก่อน เพราะ Codex ไม่มีตัวอย่าง · รอเจ้าของ
      */
-    expToNext: [...EXP_TO_NEXT] as readonly number[],
+    expToNext: EXP_TO_NEXT.slice(0,9) as readonly number[],
     /**
      * Job EXP ที่ได้ต่อ EXP ตัวละคร 1 หน่วยเมื่อล่ามอน (ทีม ก ใช้ในขั้น 2) · ตัวอย่าง Codex
      * previews/field-hud/hud32.mjs:73 ("ได้รับ 24 Base EXP และ 12 Job EXP" = ครึ่งหนึ่ง) · รอเจ้าของ

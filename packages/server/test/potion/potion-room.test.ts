@@ -1,3 +1,4 @@
+import { FOREST_ITEMS } from "@upclass/shared/data/field-catalog.ts";
 // ร้านยาผ่านห้องจริง + SQLite จริง · เพิ่มโดยหัวหน้า 13 ธันวาคม 2026
 // เมือง: C2S.buy ใกล้ร้านสำเร็จ · ไกลร้าน too-far · ส่งซ้ำได้ผลเดิมหักเงินครั้งเดียว · ไม่ใช่ร้าน · ไม่มีบริการ
 // ทุ่ง: C2S.useItem ฟื้นไม่เกิน HP สูงสุด · ล้มอยู่ใช้ไม่ได้ · HP เต็มใช้ไม่ได้ · คูลดาวน์ · ส่งซ้ำไม่หักซ้ำไม่ฟื้นซ้ำ · ไม่มียา
@@ -368,8 +369,8 @@ test("รอบ 2 คุยกับแม่ค้าน้ำยา: เปิ
   const t = (await ask<InteractionEvent>(trader.c, C2S.interact, { requestId: "open-trader", targetId: TRADER.id })).msg as InteractionEvent;
   assert.deepEqual(t.shop!.stock, []);
   // (อุปกรณ์ ขั้น B 14 ธ.ค.) ร้านรับซื้อรับทุกอย่างที่มีราคา รวมอุปกรณ์ 17 ชิ้น
-  // G7.89: starter clothing has no approved sale price and is not offered to the buyer.
-  assert.deepEqual(new Set(t.shop!.offers.map((o) => o.itemTypeId)), new Set([ITEM.slimeJelly, POTION, MID, BIG, MP_S, MP_M, MP_L, ...EQUIPMENT_ITEM_IDS.filter(id=>id!==ITEM.noviceShirt&&id!==ITEM.novicePants), ...MEADOW_LOOT_ITEM_IDS]));
+  assert.deepEqual(new Set(t.shop!.offers.map((o) => o.itemTypeId)), new Set([ITEM.slimeJelly, POTION, MID, BIG, MP_S, MP_M, MP_L, ...EQUIPMENT_ITEM_IDS.filter(id=>id!==ITEM.noviceShirt&&id!==ITEM.novicePants), ...MEADOW_LOOT_ITEM_IDS, ...FOREST_ITEMS.map(i => i.id)])); // (G7.21 แก้ตั้งใจ) + ของดรอปทุ่งใบอ่อน 26 ชิ้น
+
   await trader.c.sdk.leave();
 });
 
@@ -664,4 +665,74 @@ test("ปรุงยาในทุ่งไม่ได้", async () => {
   assert.equal(reply.type, S2C.rejected);
   assert.equal(reply.msg.reason, "not-here");
   await c.sdk.leave();
+});
+
+import { TOWER_RECIPES } from "@upclass/shared/data/tower.generated.ts";
+import { WEST_OPEN } from "@upclass/shared/data/west-access.ts";
+
+test("G6.55 tower crafting uses server prices, atomic inputs and unique common equipment",{skip:!WEST_OPEN},async()=>{
+ const {c}=await enterTown("tower-craft-near",{layout:NEAR_BUYER});
+ const craft=(itemTypeId:string,requestId:string,qty=1)=>ask<BrewPotionResult>(c,C2S.brewPotion,
+   {npcId:BUYER.id,requestId,itemTypeId,qty,fee:0,ingredients:[],grade:"rare"});
+ try{
+   assert.equal((await craft("wt-diadem","locked")).msg.reason,"unknown-recipe");
+   assert.equal((await craft("wt-coat","multi",2)).msg.reason,"bad-qty");
+   assert.equal((await craft("wt-coat","empty")).msg.reason,"not-enough");
+   for(const r of TOWER_RECIPES){
+     const [first,last]=r.ingredients;
+     await give(c.playerId,COIN,r.fee);
+     await give(c.playerId,first.id,first.qty);
+     const prior=await bagOf(c.playerId);
+     assert.equal((await craft(r.output,"missing-"+r.output)).msg.reason,"not-enough");
+     assert.deepEqual(await bagOf(c.playerId),prior);
+     await give(c.playerId,last.id,last.qty);
+     const reply=await craft(r.output,"ok-"+r.output);
+     assert.ok(reply.msg.ok);
+     const bag=reply.msg.inventory.stacks;
+     assert.equal(qtyOf(bag,COIN),qtyOf(prior,COIN)-r.fee);
+     assert.equal(qtyOf(bag,first.id),0);
+     assert.equal(qtyOf(bag,last.id),0);
+     const item=bag.find(i=>i.itemTypeId===r.output)!;
+     assert.equal(item.quality?.grade,"common");
+     assert.ok(item.quality?.instanceId);
+     assert.deepEqual(item.quality?.options,[]);
+     assert.deepEqual(await craft(r.output,"ok-"+r.output),reply);
+     assert.equal(qtyOf(await bagOf(c.playerId),r.output),1);
+   }
+ }finally{await c.sdk.leave()}
+});
+
+import { CAMP_RECIPES } from "@upclass/shared/data/camp.generated.ts";
+import { CAMP_OPEN } from "@upclass/shared/data/west-access.ts";
+
+test("G6.59 camp crafting uses server prices, atomic inputs and unique common equipment",{skip:!CAMP_OPEN},async()=>{
+ const {c}=await enterTown("camp-craft-near",{layout:NEAR_BUYER});
+ const craft=(itemTypeId:string,requestId:string,qty=1)=>ask<BrewPotionResult>(c,C2S.brewPotion,
+   {npcId:BUYER.id,requestId,itemTypeId,qty,fee:0,ingredients:[],grade:"rare"});
+ try{
+   assert.equal((await craft("cc-diadem","locked")).msg.reason,"unknown-recipe");
+   assert.equal((await craft("cc-coat","multi",2)).msg.reason,"bad-qty");
+   assert.equal((await craft("cc-coat","empty")).msg.reason,"not-enough");
+   for(const r of CAMP_RECIPES){
+     const [first,...rest]=r.ingredients;
+     await give(c.playerId,COIN,r.fee);
+     await give(c.playerId,first.id,first.qty);
+     const prior=await bagOf(c.playerId);
+     assert.equal((await craft(r.output,"missing-"+r.output)).msg.reason,"not-enough");
+     assert.deepEqual(await bagOf(c.playerId),prior);
+     for(const part of rest)await give(c.playerId,part.id,part.qty);
+     const reply=await craft(r.output,"ok-"+r.output);
+     assert.ok(reply.msg.ok);
+     const bag=reply.msg.inventory.stacks;
+     assert.equal(qtyOf(bag,COIN),qtyOf(prior,COIN)-r.fee);
+     assert.equal(qtyOf(bag,first.id),0);
+     for(const part of rest)assert.equal(qtyOf(bag,part.id),0);
+     const item=bag.find(i=>i.itemTypeId===r.output)!;
+     assert.equal(item.quality?.grade,"common");
+     assert.ok(item.quality?.instanceId);
+     assert.deepEqual(item.quality?.options,[]);
+     assert.deepEqual(await craft(r.output,"ok-"+r.output),reply);
+     assert.equal(qtyOf(await bagOf(c.playerId),r.output),1);
+   }
+ }finally{await c.sdk.leave()}
 });

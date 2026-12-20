@@ -5,8 +5,11 @@
 import type { EquipSlot } from "./protocol.ts";
 
 export interface PlayerView {
+  appearance?: string;
+
   novice?: boolean;
   starterOutfit?: boolean;
+
   mageTrial?: boolean;
   archerTrial?: boolean;
   /** รหัสถาวรของผู้เล่น (playerId) ไม่ใช่ playerKey · คีย์ใน players คือ sessionId */
@@ -69,6 +72,7 @@ export interface GearView {
 export type MonsterMode = "idle" | "wander" | "chase" | "windup" | "stunned" | "dead";
 
 export interface MonsterView {
+  level?: number;
   id: string;
   /** รหัสชนิดมอนในตารางข้อมูล เช่น "slime.leaf" */
   typeId: string;
@@ -90,6 +94,7 @@ export interface MonsterView {
 }
 
 export interface DropView {
+  grade?: string;
   id: string;
   itemTypeId: string;
   qty: number;

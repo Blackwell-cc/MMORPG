@@ -32,6 +32,7 @@ export interface BagRules {
 
 /** ของ 1 ชิ้นที่ระบบของจองจากพื้นแล้ว รอบันทึกเข้ากระเป๋า */
 export interface PickupCommit {
+  quality?: import("@upclass/shared/data/meadow-quality.ts").Quality;
   requestId: string;
   playerId: string;
   dropId: string;
@@ -312,7 +313,7 @@ export interface ItemLedger {
  * (อุปกรณ์ขั้น B รุ่น 8) ห้องตัดสินว่าชนิดนี้สวมได้ไหมและลงช่องไหน (ตาราง EQUIPMENT + เลเวลผู้เล่น) · ต้องเป็นงาน synchronous
  * คืนช่อง = สวมได้ · คืนเหตุ = ไม่สวม (ไม่มีอะไรเปลี่ยน)
  */
-export type EquipJudge = (itemTypeId: string) => EquipSlot | "not-equippable" | "level-too-low";
+export type EquipJudge = (itemTypeId: string, quality?: import("@upclass/shared/data/meadow-quality.ts").Quality) => EquipSlot | "not-equippable" | "level-too-low";
 
 /** (อุปกรณ์ขั้น B รุ่น 8) สวมกอง stackId จากกระเป๋า · ช่องมีของ = สลับ ของเดิมกลับกระเป๋าด้วยรหัสกองเดิม */
 export interface EquipCommit {
@@ -412,7 +413,30 @@ export interface StorageLedger {
 }
 
 /** การบันทึกถาวรทั้งหมดของลูกทีม ข (รวมแมพล่าสุดและภารกิจตั้งแต่ฐานข้อมูลรุ่น 2 · กระเป๋าเงินและการขายรุ่น 3 · ล็อกและซื้อคืนรุ่น 4 · เติบโตรุ่น 5 · ซื้อและใช้ของรุ่น 6 · ซื้อทั้งตะกร้ารุ่น 7 · สวมถอดรุ่น 8 · คลังรุ่น 9) */
-export interface SaveBackend extends SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger, ItemLedger, EquipLedger, StorageLedger, FriendLedger {
+/**
+ * (G10.2 แชมป์ 16 ธ.ค.) บทสอนต่อกัน: เลื่อนขั้นภารกิจและให้รางวัลของขั้นในรายการเดียว (ใช้ตาราง quest_progress / quest_events / กระเป๋าเดิม)
+ * - นับเฉพาะเมื่อ progress ที่บันทึกเท่ากับ expectProgress (ขั้นปัจจุบัน) และ eventId ยังไม่เคยนับ ไม่งั้นตอบ "stale" ไม่ให้ของ
+ * - กระเป๋าเต็ม = "bag-full" ย้อนทั้งรายการ (ไม่เลื่อนขั้น ไม่บันทึกเหตุการณ์) แก้แล้วทำใหม่ได้
+ */
+export interface QuestStepCommit {
+  playerId: string;
+  questId: string;
+  goal: number;
+  expectProgress: number;
+  eventId: string;
+  grant?: { coins: number; baseExp?: number; jobExp?: number; items: readonly { itemTypeId: string; qty: number }[] };
+  bagRules: (itemTypeId: string) => BagRules;
+}
+export interface TutorialJelly { dropId: string; qty: number }
+export interface TutorialLedger {
+  tutorialJellyClaimed(playerId:string):Promise<boolean>;
+  tutorialProgress(playerId:string):Promise<{level:number;exp:number;jobLevel:number;jobExp:number}>;
+  recordTutorialJelly(playerId:string, killId:string, naturalQty:number): Promise<{consumedNatural:boolean; pending?:TutorialJelly}>;
+  pendingTutorialJelly(playerId:string): Promise<TutorialJelly | undefined>;
+  commitQuestStep(input: QuestStepCommit): Promise<"advanced" | "stale" | "bag-full">;
+}
+
+export interface SaveBackend extends SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger, ItemLedger, EquipLedger, StorageLedger, TutorialLedger, FriendLedger {
   /** (แชมป์ 16 ธ.ค. G1.2) ตัว SQLite ตั้งชื่อได้เสมอ */
   nameChoice: NonNullable<SaveStore["nameChoice"]>;
   chooseName: NonNullable<SaveStore["chooseName"]>;

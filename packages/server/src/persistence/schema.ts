@@ -347,6 +347,13 @@ const MIGRATIONS: readonly string[] = [
   ) STRICT;
   CREATE INDEX chat_blocks_blocked ON chat_blocks (blocked_id);
   `,
+  // v12. NULL is a pre-quality or shop item. Moving a piece copies the same snapshot atomically.
+  `
+  ALTER TABLE item_stacks ADD COLUMN quality_json TEXT;
+  ALTER TABLE equipped_items ADD COLUMN quality_json TEXT;
+  ALTER TABLE storage_stacks ADD COLUMN quality_json TEXT;
+  ALTER TABLE buyback_entries ADD COLUMN quality_json TEXT;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
@@ -372,5 +379,12 @@ export function migrate(db: DatabaseSync, upTo: number = SCHEMA_VERSION): void {
       if (db.isTransaction) db.exec("ROLLBACK");
       throw err;
     }
+  }
+  if (upTo === SCHEMA_VERSION) {
+    // G1.12 extension v1, additive for both the main and beta migration lines.
+    db.exec(`CREATE TABLE IF NOT EXISTS player_appearance (
+      player_id TEXT PRIMARY KEY REFERENCES players(player_id) ON DELETE CASCADE,
+      look TEXT NOT NULL CHECK(look GLOB '[MF]0[1-9]:[0-9]:[0-4]')
+    ) STRICT`);
   }
 }

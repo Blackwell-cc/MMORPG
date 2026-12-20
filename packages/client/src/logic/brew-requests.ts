@@ -1,4 +1,5 @@
-import { BREW_MAX_QTY, POTION_RECIPES, type InventorySnapshot, type RejectedEvent } from "@upclass/shared";
+import { WORKSHOP } from "@upclass/shared/data/workshop.ts";
+import { BREW_MAX_QTY, type InventorySnapshot, type RejectedEvent } from "@upclass/shared";
 import { TUNING } from "../config/tuning.ts";
 import type { GameLink } from "../net/link.ts";
 import type { BrewPotionMessage, BrewPotionResult } from "../net/shop-protocol.ts";
@@ -29,7 +30,7 @@ export class BrewRequests {
     const { link, hud } = this.host;
     const npcId = this.host.shopNpcId();
     if (npcId !== "potion-seller" || this.pending || !link.sendBrewPotion) return false;
-    if (!Number.isInteger(qty) || qty < 1 || qty > BREW_MAX_QTY || !POTION_RECIPES.some((p) => p.itemTypeId === itemTypeId)) return false;
+    if (!Number.isInteger(qty) || qty < 1 || qty > BREW_MAX_QTY || !WORKSHOP.some((p) => p.itemTypeId === itemTypeId)) return false;
     if (link.status !== "connected") {
       hud.notice(TH.notConnected, "warn");
       return false;
@@ -52,7 +53,7 @@ export class BrewRequests {
     const { hud } = this.host;
     hud.shopOutcome?.({ kind: "brew", ok: true });
     this.host.refreshShop();
-    const text = TH.potion.brewed(itemName(r.itemTypeId), r.qty);
+    const text = (r.itemTypeId.startsWith("wt-") || r.itemTypeId.startsWith("cc-") || r.itemTypeId.startsWith("wb-")) ? "คราฟต์สำเร็จ · "+itemName(r.itemTypeId) : TH.potion.brewed(itemName(r.itemTypeId), r.qty);
     hud.notice(text, "good");
     hud.addChat?.({ kind: "trade", text });
   }

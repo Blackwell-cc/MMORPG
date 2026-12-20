@@ -15,13 +15,13 @@ import { memorySaves, tempSaves } from "./temp-save.ts";
 const Q = FIRST_STEPS_QUEST;
 const TALK = talkEventId("guild-clerk");
 
-test("ฐานข้อมูลรุ่นล่าสุด (11 · 5 ระบบเติบโต 6 ยา 7 ตะกร้า 8 สวมและถอด 9 คลัง 10 ตั้งชื่อ 11 เพื่อน) และไม่มีคอลัมน์ตำแหน่ง (x, y) ในตารางไหนเลย", (t) => {
+test("ฐานข้อมูลรุ่นล่าสุด (12 · 5 ระบบเติบโต 6 ยา 7 ตะกร้า 8 สวมและถอด 9 คลัง 10 ตั้งชื่อ 11 เพื่อน 12 เกรด) และไม่มีคอลัมน์ตำแหน่ง (x, y) ในตารางไหนเลย", (t) => {
   const saves = tempSaves(t);
   saves.open();
   // เปิดอ่านอย่างเดียว ต้องปิดก่อนตัวช่วยลบโฟลเดอร์ (Windows ลบไฟล์ที่เปิดอยู่ไม่ได้)
   const raw = new DatabaseSync(saves.file, { readOnly: true });
   try {
-    assert.equal(SCHEMA_VERSION, 11); // รุ่น 5 growth (main) · 6 ยา · 7 ตะกร้า · 8 สวมและถอด (อุปกรณ์ขั้น B 14 ธ.ค.) · 9 คลัง (N10 14 ธ.ค.) · 10 ตั้งชื่อ (G1.2 16 ธ.ค.) · 11 เพื่อน (G11.17 16 ธ.ค.)
+    assert.equal(SCHEMA_VERSION, 12); // รุ่น 5 growth (main) · 6 ยา · 7 ตะกร้า · 8 สวมและถอด (อุปกรณ์ขั้น B 14 ธ.ค.) · 9 คลัง (N10 14 ธ.ค.) · 10 ตั้งชื่อ (G1.2 16 ธ.ค.) · 11 เพื่อน (G11.17 16 ธ.ค.)
     assert.equal((raw.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, SCHEMA_VERSION);
     const tables = (raw.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((r) => r.name);
     assert.deepEqual(tables.sort(), [
@@ -41,6 +41,7 @@ test("ฐานข้อมูลรุ่นล่าสุด (11 · 5 ระ�
       "item_use_requests",
       "name_requests",
       "pickup_requests",
+      "player_appearance",
       "players",
       "quest_events",
       "quest_progress",

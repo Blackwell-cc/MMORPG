@@ -103,6 +103,12 @@ function hudCss(): string {
 .ahud-anchor>canvas{position:absolute;display:block}
 .ahud-hit{position:absolute;padding:0;margin:0;background:transparent;border:0;border-radius:14%;pointer-events:auto;cursor:pointer;touch-action:manipulation}
 .ahud-hit:hover,.ahud-hit:focus-visible{outline:3px solid #fff2ad;box-shadow:0 0 0 5px #1b5146}
+.ahud-guard-buff{position:absolute;box-sizing:border-box;width:54px;height:54px;border:3px solid #f4d48a;border-radius:9px;box-shadow:0 0 0 2px #244955,0 0 10px #63dcff;background:#123344;pointer-events:auto;cursor:help;color:white;font:800 27px/1 system-ui}
+.ahud-guard-buff img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:6px}
+.ahud-guard-buff b{position:absolute;bottom:0;right:3px;text-shadow:0 2px 2px #102331,2px 0 2px #102331,-2px 0 2px #102331}
+.ahud-guard-buff[data-expiring=true]{border-color:#ffbc62;color:#ffdd95}
+.ahud-guard-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 22px);transform:translateX(-50%);background:#102b2dfc;border:2px solid #efc777;border-radius:10px;padding:12px 18px;white-space:pre;text-align:center;pointer-events:none;color:#b5ffde;font:500 22px/1.4 Prompt,Tahoma,sans-serif}
+.ahud-guard-buff:is(:hover,:focus-visible) .ahud-guard-tip{display:block}
 .ahud-tip{position:absolute;transform:translate(-50%,-100%);padding:11px 16px;background:#102b2dfc;border:2px solid #efc777;border-radius:13px;box-shadow:0 5px 16px #0006;width:max-content;font-size:17px;line-height:1.45;color:#f8efd6}
 .ahud-tip strong{color:#ffe098;font-weight:600}.ahud-tip span{display:block;color:#9bf5c9}
 .ahud-rail{position:absolute;top:0;right:0;width:294px;display:grid;gap:13px;transform-origin:100% 0;transition:opacity .18s ease}
@@ -134,6 +140,11 @@ function hudCss(): string {
 .ahud-tracker-line b{display:flex;align-items:center;gap:3px;font-weight:600;color:#39291f;flex:none}
 .ahud-tracker-line.done b{color:#1a5933}
 .ahud-tracker-line b img{width:25px;height:25px;margin:-4px 0}
+.ahud-quest-go{justify-self:end;align-self:flex-end;margin:-2px 8px 0 auto;height:32px;padding:0 16px;border:2px solid #0d3b31;border-radius:9px;background:linear-gradient(#2f7a63,#18503f);color:#fff3cf;font:600 15px Prompt,Tahoma,sans-serif;box-shadow:inset 0 0 0 1px #8fd1b2,0 2px 0 #0b2a22;cursor:pointer;pointer-events:auto}
+.ahud-quest-go[hidden]{display:none}
+.ahud-quest-go:hover{filter:brightness(1.1)}
+.ahud-quest-go:focus-visible{outline:3px solid #fff2ad;outline-offset:2px}
+.ahud-quest-go.walking{background:linear-gradient(#a8743a,#7a4f23);border-color:#4a2c12;box-shadow:inset 0 0 0 1px #e8c48a,0 2px 0 #3a210d}
 .ahud-notices{position:absolute;left:50%;top:0;transform:translateX(-50%);width:max-content;max-width:90%;display:grid;justify-items:center;gap:calc(7px*var(--t))}
 .ahud-notice{padding:calc(5px*var(--t)) calc(16px*var(--t));background:#102b2df0;border:2px solid #efc777;border-radius:13px;box-shadow:0 5px 16px #0006;font-weight:600;font-size:calc(17px*var(--t));line-height:1.5;color:#fff1ce;text-align:center}
 .ahud-notice.good{color:#9bf5c9}

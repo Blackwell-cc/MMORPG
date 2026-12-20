@@ -1,3 +1,4 @@
+import { ForestView } from "./forest-view.ts";
 // ตัววาดโลกด้วยภาพที่เจ้าของอนุมัติ: วาดลงผืนผ้าใบ 2D ที่วางทับกล้อง Phaser ด้วยฟังก์ชันวาดของ Codex
 // ทำไมใช้ผืนผ้าใบ 2D: ภาพต้นแบบของ Codex ทั้งตัวละคร เอฟเฟกต์ เลข และเสียง เขียนด้วย Canvas 2D
 // เรียกโค้ดเดิมได้ตรงตัว จึงได้ภาพตรงต้นแบบที่สุดโดยไม่วาดใหม่ Phaser ยังดูแลฉาก กล้อง และการกดปุ่มเหมือนเดิม
@@ -60,8 +61,15 @@ import { ArcherArt } from "./archer-art.ts";
 import { MageArt } from "./mage-art.ts";
 import { makeAction, poseTime, WarriorView } from "./warrior.ts";
 import { RIG_ON, type RigArt } from "./warrior-rig.ts";
+import { profiles as GAIT, scale as GAIT_SCALE } from "./codex/warrior-v99g/warrior-gait-v99c/gait.mjs";
+
+/** (G16.49) ฝีเท้านักธนู/นักเวท: ครึ่งรอบก้าววิ่งเท่านักรบ (พิกเซลโลก) · ขยับเกินนี้ในเฟรมเดียว = วาร์ป ไม่ใช่ก้าว */
+const RANGED_HALF_STRIDE = (GAIT.jog.stride * GAIT_SCALE) / 2;
+const RANGED_JUMP_PX = 65;
+
 import {NOVICE_LOOK_MASK} from "./novice-equipment-flags.mjs";
 import {noviceReady} from "./novice-outfit.mjs";
+
 import { IMPACT_GRACE_S, strikeOf, type StrikeRun } from "./warrior-strikes.ts";
 import { markers as rallyMarkers } from "./codex/warrior-v99g/warrior-play-v103/effects.mjs";
 import { lookBits, MEADOW_HAND_MASK, OUTFIT_03_MASK, TRACKER, type WornGear } from "../../logic/warrior-look.ts";
@@ -74,9 +82,10 @@ import { warmSkillFx } from "../skill-warmup.ts";
 import { PropLayer } from "./props.ts";
 import { hasMapArt, MapArt, type MapArtStats } from "./map-art.ts";
 import { NpcArtView } from "../town/npc-view.ts";
-import { drawTownTag } from "../town/town-tags.ts";
+import { drawTownTag, QUEST_MARK_HIT, questMarkCenter } from "../town/town-tags.ts";
+import { plateLabel, type QuestMarkKind } from "../../logic/tutorial.ts";
 import { shownMarkers } from "../../logic/town-markers.ts";
-import { stackPlates, type Plate } from "../../logic/nameplates.ts";
+import { stackPlates, type Plate, type PlateBounds } from "../../logic/nameplates.ts";
 import { overheadMpFraction, type OwnMp } from "../../logic/overhead-mp.ts";
 import { WALK_MARKER, type WalkMarkerResult, type WalkMarkerView } from "../../logic/walk-marker.ts";
 import { groupVolume, PREVIEW_CUE, SOUND_GROUPS, soundGroup, soundSettings, type SoundGroup, type SoundSettings } from "../../logic/sound-settings.ts";
@@ -261,6 +270,10 @@ export class ArtWorld implements WorldRenderer {
   private bonusTags: Array<{ time: number; x: number; y: number; pct: number }> = [];
   /** ซูมกล้องของเฟรมนี้ (V80 ของทีม ก: 0.805–1.5) ป้ายบนโลกใช้คงขนาดบนจอ */
   private labelZoom = 1;
+  /** (แชมป์ G10.19) เครื่องหมายเควสปัจจุบัน และกรอบคลิกของมันในพิกัดโลก (วัดตอนวาด) */
+  private questMarkSpec?: { npcId: string; kind: QuestMarkKind };
+  private readonly townTagBounds: PlateBounds[] = [];
+  private questMarkHit?: { npcId: string; x: number; y: number; hw: number; hh: number };
   /** (G9.25) กรอบ HUD บนจอ ให้ป้ายประตูหมู่บ้านหลบ */
   private hudFrames: () => readonly ScreenRect[] = () => [];
   /** (G9.25) ป้ายประตูที่วาดในเฟรมล่าสุด (กล่อง CSS px และวิธีวาง) ให้ e2e ตรวจ */
@@ -388,6 +401,10 @@ export class ArtWorld implements WorldRenderer {
   }
 
   /** ตัวเลขการโหลดพื้นแบบเป็นชิ้น (ไว้ตรวจ FPS และหน่วยความจำ) */
+  arrivalCoverage(): number {
+    return this.props?.art?.arrivalCoverage() ?? 1;
+  }
+
   mapArtStats(): MapArtStats | undefined {
     return this.props?.art?.stats();
   }
@@ -396,11 +413,12 @@ export class ArtWorld implements WorldRenderer {
   private dressed?: { key: string; url: string; canvas: HTMLCanvasElement };
   outfitPortrait() {
     const p = this.selfView();
-    if (!p || (!p.starterOutfit && !(p.rigBits & (OUTFIT_03_MASK | MEADOW_HAND_MASK | TRACKER.sword | TRACKER.shield | NOVICE_LOOK_MASK)))) return;
+    if (!p || (!p.look.head && !p.starterOutfit && !(p.rigBits & (OUTFIT_03_MASK | MEADOW_HAND_MASK | TRACKER.sword | TRACKER.shield | NOVICE_LOOK_MASK)))) return;
     const archer = this.archer.has(p.id);
     const mage = this.mage.has(p.id);
     // (G7.59) Layers load on first use: keep the cache key apart until they are ready, or the badge keeps the base look.
-    const key = [p.rigBits, archer, mage, p.starterOutfit, outfitReady(p.rigBits),noviceReady(p.rigBits,!!p.starterOutfit)].join(":");
+    const key = [p.look.head?.key, p.rigBits, archer, mage, p.starterOutfit, outfitReady(p.rigBits),noviceReady(p.rigBits,!!p.starterOutfit)].join(":");
+
     if (this.dressed?.key === key) return this.dressed;
     const img = this.ensureArt();
     if (!img) return;
@@ -409,14 +427,14 @@ export class ArtWorld implements WorldRenderer {
     canvas.height = 524;
     const c = canvas.getContext("2d")!;
     if (archer) {
-      if (!this.archer.drawPortrait(c, img, p.rigBits,p.starterOutfit)) return;
-    } else this.mage.drawPortrait(c, img, p.rigBits, mage,p.starterOutfit);
+      if (!this.archer.drawPortrait(c, img, p.rigBits, p.look.head,p.starterOutfit)) return;
+    } else if (!this.mage.drawPortrait(c, img, p.rigBits, mage, p.look.head,p.starterOutfit)) return;
+
     return this.dressed = { key, canvas, url: canvas.toDataURL() };
   }
 
   rangedPortrait(archer: boolean) {
-    const img = this.ensureArt();
-    const face = archer ? this.archer.portrait() : img && this.mage.portrait(img);
+    const face = archer ? this.archer.portrait() : this.mage.portrait();
     return face ? { ...face, job: archer ? "Archer" as const : "Mage" as const } : undefined;
   }
   rangedCast(e: import("@upclass/shared").ActionEvent, elapsed: number): void {
@@ -441,7 +459,10 @@ export class ArtWorld implements WorldRenderer {
     const world = this;
     return {
       setArcherTrial: (enabled) => this.archer.set(init.id,enabled),
+      setAppearance: (value) => view.look.set(value),
+
       setStarterOutfit: (enabled) => { view.starterOutfit=enabled; },
+
       setMageTrial: (enabled) => this.mage.set(init.id, enabled),
       setPosition: (x, y) => view.moveTo(x, y, nowS()),
       setFacing: (angle) => view.setFacingAngle(angle),
@@ -489,7 +510,7 @@ export class ArtWorld implements WorldRenderer {
   createMonster(init: { id: string; typeId: string }): MonsterSprite {
     // (G6.23) มอนทุ่งใบอ่อน 5 ชนิด = rig ของ Codex · สไลม์ (และชนิดที่ไม่รู้จัก) = ภาพสไลม์เดิมที่อนุมัติแล้ว
     const key = youngleafKey(init.typeId);
-    const view = key && key !== "leaf-slime" ? new YoungleafView(init.id, init.typeId, YOUNGLEAF_LOOKS[key]) : new SlimeView(init.id, init.typeId);
+    const view = init.typeId.startsWith("hollow.") ? new ForestView(init.id,init.typeId) : key && key !== "leaf-slime" ? new YoungleafView(init.id, init.typeId, YOUNGLEAF_LOOKS[key]) : new SlimeView(init.id, init.typeId);
     this.monsters.set(init.id, view);
     return {
       setPosition: (x, y) => view.moveTo(x, y, nowS()),
@@ -501,6 +522,7 @@ export class ArtWorld implements WorldRenderer {
       // (G6.10) โล่และสตันจากสถานะห้อง
       setShield: (shield, shieldMax) => view.setShield(shield, shieldMax),
       setStun: (leftMs) => view.setStun(leftMs, nowS()),
+      setLevel: (level) => { view.level = level; },
       setHp: (hp, maxHp) => view.setHp(hp, maxHp),
       setMode: (mode: MonsterMode) => {
         const was = view.mode;
@@ -527,8 +549,8 @@ export class ArtWorld implements WorldRenderer {
     };
   }
 
-  createDrop(init: { id: string; itemTypeId: string; qty: number }): DropSprite {
-    const d: DropView = { ...init, wx: 0, wy: 0, claim: "free", inRange: false, bornAt: nowS(), tier: dropGlowTier(init.itemTypeId) };
+  createDrop(init: { grade?: string; id: string; itemTypeId: string; qty: number }): DropSprite {
+    const d: DropView = { ...init, wx: 0, wy: 0, claim: "free", inRange: false, bornAt: nowS(), tier: dropGlowTier(init.itemTypeId, init.grade) };
     this.drops.set(init.id, d);
     let placed = false;
     return {
@@ -564,7 +586,7 @@ export class ArtWorld implements WorldRenderer {
         const now = nowS();
         if (!started) {
           started = true;
-          if (slime instanceof YoungleafView) slime.startStrike(now, p * warnS, warnS, opts.actionId ?? "");
+          if (slime instanceof YoungleafView || slime instanceof ForestView) slime.startStrike(now, p * warnS, warnS, opts.actionId ?? "");
           else if (slime && area.shape === "circle") slime.startSlam(now, p * warnS, warnS, toDemo(area.radius));
           if (opts.hostile && this.nearSelf(area.x, area.y)) this.cue("slamWind", 0, false, slime ? monsterTag(slime.typeId) : "", { wx: area.x, wy: area.y });
         }
@@ -1305,6 +1327,8 @@ export class ArtWorld implements WorldRenderer {
    * ตำแหน่งป้ายจาก manifest ของ Codex · ตัวที่อยู่ในระยะกดแสดงปุ่ม E
    */
   private drawTownTags(ctx: CanvasRenderingContext2D, view: Phaser.Geom.Rectangle, now: number): void {
+    this.townTagBounds.length = 0;
+    this.questMarkHit = undefined;
     const markers = this.props?.art?.markers;
     if (!markers?.length || !this.layout) return;
     const npcs = [...this.npcs];
@@ -1320,9 +1344,40 @@ export class ArtWorld implements WorldRenderer {
       if (this.layout.id === "town-01" && t.linkId === "meadow-gate") continue;
       if (t.x < view.x - 240 || t.x > view.right + 240 || t.y < view.y - 40 || t.y > view.bottom + 40) continue;
       const npc = t.npcId ? npcs.find((n) => n.init.id === t.npcId) : undefined;
-      atScreenSize(ctx, t.x, t.y, this.labelZoom, () => drawTownTag(ctx, t, !!npc?.inRange, now, "E"));
+      const mark = t.npcId && this.questMarkSpec?.npcId === t.npcId ? this.questMarkSpec.kind : undefined;
+      const tag = t.npcId ? { ...t, label: plateLabel(t.npcId, t.label) } : t;
+      const z = this.labelZoom > 0 ? this.labelZoom : 1;
+      atScreenSize(ctx, t.x, t.y, z, () => {
+        const width = drawTownTag(ctx, tag, !!npc?.inRange, now, "E", mark);
+        if (!npc) return;
+        // Keep the clickable NPC tag and quest marker anchored. Lift overlapping player bars.
+        const reserve = (left: number, top: number, right: number, bottom: number) => {
+          this.townTagBounds.push({
+            left: toDemo(t.x + left / z), right: toDemo(t.x + right / z),
+            top: toDemo(t.y + top / z), bottom: toDemo(t.y + bottom / z),
+          });
+        };
+        reserve(-width / 2, -21, width / 2 + (npc.inRange ? 40 : 0), 21);
+        if (mark) reserve(-21, questMarkCenter(0) - 21, 21, questMarkCenter(0) + 21);
+      });
+      if (mark && t.npcId) {
+        const c = questMarkCenter(t.y);
+        this.questMarkHit = { npcId: t.npcId, x: t.x, y: t.y + (c - t.y) / z, hw: QUEST_MARK_HIT.w / 2 / z, hh: QUEST_MARK_HIT.h / 2 / z };
+      }
     }
     ctx.restore();
+  }
+
+  /** (แชมป์ G10.19) เครื่องหมายเควสเหนือป้าย NPC */
+  setQuestMark(mark: { npcId: string; kind: QuestMarkKind } | undefined): void {
+    this.questMarkSpec = mark;
+    if (!mark) this.questMarkHit = undefined;
+  }
+
+  questMarkAt(p: { x: number; y: number }): string | undefined {
+    const h = this.questMarkHit;
+    if (!h || !this.questMarkSpec || h.npcId !== this.questMarkSpec.npcId) return undefined;
+    return Math.abs(p.x - h.x) <= h.hw && Math.abs(p.y - h.y) <= h.hh ? h.npcId : undefined;
   }
 
   /**
@@ -1406,6 +1461,24 @@ export class ArtWorld implements WorldRenderer {
     ctx.restore();
   }
 
+  private readonly rangedWalk = { x: Number.NaN, y: Number.NaN, walked: 0 };
+
+  /** (G16.49) เสียงเท้าของเราเองตอนเป็นนักธนูหรือนักเวท (เดิมมีแค่นักรบ): นับระยะเดินจริง ก้าวละครึ่งรอบ */
+  private rangedSteps(p: WarriorView): void {
+    const w = this.rangedWalk;
+    const d = Math.hypot(p.wx - w.x, p.wy - w.y);
+    w.x = p.wx;
+    w.y = p.wy;
+    if (!(d < RANGED_JUMP_PX) || p.life.kind !== "alive" || !p.walkIntent || !p.moving) {
+      p.lastFoot = -1;
+      return;
+    }
+    w.walked += d;
+    const foot = Math.floor(w.walked / RANGED_HALF_STRIDE) % 2;
+    if (foot !== p.lastFoot) this.cue("step", foot);
+    p.lastFoot = foot;
+  }
+
   private drawWarrior(ctx: CanvasRenderingContext2D, img: WorldImages, p: WarriorView, now: number, calm: boolean): void {
     this.drawLevelUp(ctx, p, now, false);
     if (this.isRanged(p.id)) {
@@ -1413,6 +1486,7 @@ export class ArtWorld implements WorldRenderer {
       if (p.disconnected) ctx.globalAlpha *= .4;
       (this.archer.has(p.id) ? this.archer : this.mage).draw(ctx, img, p, now, calm, this.monsters);
       ctx.restore();
+      if (p.isSelf) this.rangedSteps(p);
       return;
     }
     const frame = p.frame(now);
@@ -1766,7 +1840,7 @@ export class ArtWorld implements WorldRenderer {
     const s = this.labelZoom > 0 ? 1 / this.labelZoom : 1;
     let lifts: Map<string, number> | undefined;
     let plates: Plate[] = [];
-    if (list.length > 1) {
+    if (list.length > 1 || this.townTagBounds.length) {
       ctx.font = `600 ${18 * k}px ${NAME_FONT}`;
       plates = list.map((p, i) => ({
         id: String(i),
@@ -1777,7 +1851,7 @@ export class ArtWorld implements WorldRenderer {
         depth: p.y,
         self: p.isSelf,
       }));
-      lifts = stackPlates(plates, 2 * k * s);
+      lifts = stackPlates(plates, 2 * k * s, this.townTagBounds);
     }
     // (G15.16) สวิตช์ "แสดงชื่อผู้เล่น": ปิด = ไม่วาดป้าย แต่ยังคิดตำแหน่งไว้ให้คำว่าหลบลอยที่เดิม
     const show = displaySettings.on("playerNames");
@@ -1947,4 +2021,4 @@ class DashLayerLog {
 }
 
 // Meadow uses live monster data. The three other gate signs mark their ranges as provisional.
-const VILLAGE_RANGES = { "amber-gate": [7,10] as const, "camp-gate": [6,9] as const, "steps-gate": [3,5] as const, "meadow-gate": fieldRange(FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES) };
+const VILLAGE_RANGES = { "amber-gate": [7,10] as const, "camp-gate": [26,32] as const, "steps-gate": [16,22] as const, "meadow-gate": fieldRange(FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES) };

@@ -1,11 +1,13 @@
+import {gearSets,combineSetOptions} from "./gear-sets.ts";
+import { CAPS, type Quality } from "../data/meadow-quality.ts";
 // (G7.77 · แชมป์ ทีม G 19 ธ.ค. 2026) ค่าที่ได้จากอุปกรณ์ที่สวม: ฟังก์ชันกลางที่หน้าตัวละครใช้วันนี้ และเซิร์ฟเวอร์ใช้เมื่ออุปกรณ์มีค่าพลัง
 // **วันนี้อุปกรณ์ยังไม่มีค่าพลัง** GEAR_STATS ว่าง จึงคืน 0 ทุกค่า · ห้ามตั้งค่าเอง: ใส่เมื่อเจ้าของอนุมัติตัวเลข (G7.13 และข้อเสนอ G7.66 ของ Codex)
 // เมื่อมีค่าแล้ว เซิร์ฟเวอร์ส่ง gearCombat(...) เข้า warriorCombatStats และรวม stats ใน S2C.growth.stats เอง
 // หน้าตัวละครแสดงตัวเลขจากเซิร์ฟเวอร์เสมอ และบอกว่าส่วนไหนมาจากอุปกรณ์ (ซ่อนเมื่อเป็น 0)
 
 import { STAT_IDS } from "../data/growth.ts";
-import { activeEquipment, EQUIPMENT_ITEM_IDS, type EquipmentClass } from "../data/equipment.ts";
-import { gearBonusOf } from "../data/training.ts";
+import { activeEquipment, equipmentOf, EQUIPMENT_ITEM_IDS, type EquipmentClass } from "../data/equipment.ts";
+import { gearBonusOf, FIELD_ATTRIBUTES } from "../data/training.ts";
 import type { StatBlock } from "../services.ts";
 import type { GearStats } from "./derived-stats.ts";
 
@@ -22,6 +24,7 @@ export interface GearStatLine {
 
 /** ผลรวมจากของที่สวมทั้งชุด */
 export interface GearTotals {
+  bonus?: Partial<Record<keyof typeof CAPS,number>>;
   stats: StatBlock;
   atk: number;
   def: number;
@@ -50,19 +53,32 @@ export function emptyGearTotals(): GearTotals {
 }
 
 /** รวมค่าของที่สวม · ชนิดที่ไม่มีในตาราง = 0 · table ใส่ได้เพื่อทดสอบ */
-export function gearStatTotals(equipped: readonly { itemTypeId: string }[], table: Readonly<Record<string, GearStatLine>> = GEAR_STATS): GearTotals {
+export function gearStatTotals(equipped: readonly { itemTypeId: string; quality?: Quality }[], table: Readonly<Record<string, GearStatLine>> = GEAR_STATS): GearTotals {
   const out = emptyGearTotals();
+  const seen = new Set<string>();
   for (const e of equipped) {
     const line = Object.hasOwn(table, e.itemTypeId) ? table[e.itemTypeId] : undefined;
     if (!line) continue;
+    if (e.quality) {
+      if (seen.has(e.quality.instanceId)) continue;
+      seen.add(e.quality.instanceId);
+      const bonus = out.bonus ??= {};
+      for (const stat of STAT_IDS) out.stats[stat] += FIELD_ATTRIBUTES[e.itemTypeId]?.[stat] ?? 0;
+      for (const {id,value} of e.quality.options) {
+        bonus[id] = Math.min(CAPS[id], (bonus[id] ?? 0) + value);
+      }
+    }
     for (const id of STAT_IDS) out.stats[id] += num(line.stats?.[id]);
     for (const k of COMBAT_KEYS) out[k] += num(line[k]);
   }
+  out.hp += out.bonus?.hp ?? 0;
+  out.mp += out.bonus?.mp ?? 0;
   return out;
 }
 
 /** (G7.75 ทีม H) ของที่สวมจริงต่อช่อง (หน้าตัวละครใช้ this.equipped) */
 export interface WornGear {
+  quality?: Quality;
   slot: string;
   itemTypeId: string;
 }
@@ -72,16 +88,27 @@ export interface WornGear {
  * (เช่น Mage ที่เซฟเก่ายังสวมโล่ Warrior อยู่: โล่ไม่นับ)
  */
 export function activeGearTotals(worn: Iterable<WornGear>, role: EquipmentClass, table: Readonly<Record<string, GearStatLine>> = GEAR_STATS): GearTotals {
-  const bySlot = new Map<string, string>();
-  for (const w of worn) if (w.itemTypeId) bySlot.set(w.slot, w.itemTypeId);
-  const active: { itemTypeId: string }[] = [];
-  for (const [slot, itemTypeId] of bySlot) if (activeEquipment(slot, itemTypeId, role)) active.push({ itemTypeId });
-  return gearStatTotals(active, table);
+  const bySlot = new Map<string, WornGear>();
+  for (const w of worn) if (w.itemTypeId) bySlot.set(w.slot, w);
+  const active = [...bySlot.values()].filter(w => {
+    const def = equipmentOf(w.itemTypeId);
+    return (!def || def.slot === w.slot) && activeEquipment(w.slot, w.itemTypeId, role);
+  });
+  const out = gearStatTotals(active, table);
+  const set = gearSets(active);
+  if (set.active) {
+    const rolled = out.bonus ?? {};
+    const combined = combineSetOptions(rolled, set.bonus);
+    out.hp += (combined.hp ?? 0) - (rolled.hp ?? 0);
+    out.mp = (out.mp ?? 0) + (combined.mp ?? 0) - (rolled.mp ?? 0);
+    out.bonus = combined;
+  }
+  return out;
 }
 
 /** ส่วนที่ warriorCombatStats รับ (input.gear) */
 export function gearCombat(t: GearTotals): GearStats {
-  return { atk: t.atk, def: t.def, matk: t.matk, mdef: t.mdef, hp: t.hp };
+  return { atk: t.atk, def: t.def, matk: t.matk, mdef: t.mdef, hp: t.hp, ...(t.mp && {mp:t.mp}), ...(t.bonus && {bonus:t.bonus}) };
 }
 
 /** มีค่าไม่เป็น 0 สักค่าไหม */
