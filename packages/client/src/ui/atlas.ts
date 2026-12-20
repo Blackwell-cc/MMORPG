@@ -30,7 +30,7 @@ const core:Key[] = [...g.matrix.flat()];
 for(const k of [pine,plum,sun,wild,pollen,wind,moon,thunder,iron,wreck] as const)if(roomForMap(ids[k]))core.push(k);
 const outside = g.outer.filter(o=>!core.some(k=>k===o.id));
 const zonePath = (k:Key)=>k===wreck?wreckZone.d:k===iron?ironZone.d:k===thunder?thunderZone.d:k===moon?moonZone.d:k===wind?windZone.d:k===pollen?pollenZone.d:k===wild?wildZone.d:k===sun?sunZone.d:k===pine?pineZone.d:k===plum?plumZone.d:g.zones[k];
-const anchors:Record<Key,number[]> = {[wreck]:[...wreckZone.anchor],[iron]:[...ironZone.anchor],[thunder]:[...thunderZone.anchor],[moon]:[393,594],[wind]:[...windZone.anchor],[pollen]:[402,500],[wild]:[...wildZone.anchor],[sun]:[sunZone.anchor[0]+10,sunZone.anchor[1]+16],[plum]:[...plumZone.anchor],[pine]:[pineZone.anchor[0],pineZone.anchor[1]+12],n:[620,357],ne:[831,347],e:[1042,356],nw:[596,472],c:[819,482],
+const anchors:Record<Key,number[]> = {[wreck]:[1030,636],[iron]:[...ironZone.anchor],[thunder]:[...thunderZone.anchor],[moon]:[393,594],[wind]:[...windZone.anchor],[pollen]:[402,500],[wild]:[...wildZone.anchor],[sun]:[sunZone.anchor[0]+10,sunZone.anchor[1]+16],[plum]:[...plumZone.anchor],[pine]:[pineZone.anchor[0],pineZone.anchor[1]+12],n:[620,357],ne:[831,347],e:[1042,356],nw:[596,472],c:[819,482],
  se:[1045,479],w:[599,578],sw:[810,610],s:[1033,580]};
 const beasts = [SLIME_LEAF,...YOUNGLEAF_TYPES];
 const range = (k:Key):Range|undefined => k==="n" ? [10,17] : k==="ne" ? [Math.min(...beasts.map(m=>m.level!)),Math.max(...beasts.map(m=>m.level!))] : suggested[ids[k]];
@@ -74,7 +74,7 @@ export function atlasRoute(from:Key,to:Key):Key[]{
   return [];
 }
 const lock='<circle r="13" fill="#292116" stroke="#d7b271" stroke-width="1.6"/><image x="-8" y="-8" width="16" height="16" href="'+MAP_UI_ART+'lock.png"/>';
-const terrain=(import.meta.env?.BASE_URL??"/")+(live(pollen)?"art/atlas/pollen.webp":"art/atlas/patch1.webp");
+const terrain=(import.meta.env?.BASE_URL??"/")+"art/atlas/world-v2.webp";
 const compass=MAP_UI_ART+"compass.png";
 
 export class Atlas {
