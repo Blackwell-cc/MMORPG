@@ -71,6 +71,7 @@ export const C2S = {
   useItem: "useItem",
   /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) ซื้อทั้งตะกร้า (หลายชนิด) ครั้งเดียว ได้ครบหรือไม่ได้เลย · คำตอบ S2C.buyCartResult · ดู BuyCartMessage */
   buyCart: "buyCart",
+  forgeItem: "forgeItem",
   brewPotion: "brewPotion",
   /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) สวมของ 1 ชิ้นจากกระเป๋า · เซิร์ฟเวอร์หาช่องจากชนิดเอง · คำตอบ S2C.equipResult · ดู EquipMessage */
   equip: "equip",
@@ -373,6 +374,7 @@ export const S2C = {
   useItemResult: "useItemResult",
   /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) คำตอบของ C2S.buyCart · ดู BuyCartResult */
   buyCartResult: "buyCartResult",
+  forgeResult: "forgeResult",
   brewPotionResult: "brewPotionResult",
   /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) คำตอบของ C2S.equip และ C2S.unequip · ดู EquipResult */
   equipResult: "equipResult",
@@ -544,6 +546,8 @@ export interface InventorySnapshot {
 /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ของ 1 ชิ้นที่สวมอยู่ · stackId = รหัสกองเดิมตอนอยู่ในกระเป๋า */
 export interface EquippedItem {
   quality?: import("./data/meadow-quality.ts").Quality;
+  locked?: boolean;
+  forgeLevel?: number;
   slot: EquipSlot;
   stackId: string;
   itemTypeId: string;
@@ -586,6 +590,7 @@ export interface InteractionEvent {
 /** (will เพิ่ม 14 ธ.ค. คลัง N10) ของ 1 ช่องในคลัง · slot = เลขช่อง 0 ถึง maxSlots - 1 */
 export interface StoredStack {
   quality?: import("./data/meadow-quality.ts").Quality;
+  forgeLevel?: number;
   slot: number;
   itemTypeId: string;
   qty: number;
@@ -680,6 +685,7 @@ export interface SellCartResult {
  */
 export interface BuybackEntry {
   quality?: import("./data/meadow-quality.ts").Quality;
+  forgeLevel?: number;
   entryId: string;
   itemTypeId: string;
   /** จำนวนที่ยังซื้อคืนได้ */

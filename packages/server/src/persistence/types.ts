@@ -3,6 +3,7 @@
 // แล้วระบบของและห้องแมพไม่ต้องแก้
 // (รุ่น 11 G11.17 · แชมป์ ทีม E) เพื่อนและคำขอ: social/friend-ledger.ts
 import type { FriendLedger } from "../social/friend-ledger.ts";
+import type { ForgeLedger } from "@upclass/shared/data/forge.ts";
 import type {
   BoughtBackLine,
   BoughtLine,
@@ -436,7 +437,7 @@ export interface TutorialLedger {
   commitQuestStep(input: QuestStepCommit): Promise<"advanced" | "stale" | "bag-full">;
 }
 
-export interface SaveBackend extends SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger, ItemLedger, EquipLedger, StorageLedger, TutorialLedger, FriendLedger {
+export interface SaveBackend extends ForgeLedger, SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger, ItemLedger, EquipLedger, StorageLedger, TutorialLedger, FriendLedger {
   /** (แชมป์ 16 ธ.ค. G1.2) ตัว SQLite ตั้งชื่อได้เสมอ */
   nameChoice: NonNullable<SaveStore["nameChoice"]>;
   chooseName: NonNullable<SaveStore["chooseName"]>;
