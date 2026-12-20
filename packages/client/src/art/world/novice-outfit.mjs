@@ -62,7 +62,18 @@ export function itemLegs(c,r,art=images()){
 }
 // Keep the skin bridge in the garment adapter, just as Monster Design's
 // forestJacket does: every class painter gets it without its own special case.
-function wornChest(c,r){baseNeck(c,r);itemChest(c,r,images(),true)}
+function wornChest(c,r){
+ baseNeck(c,r);
+ // The V2 collar is open behind the jaw. Join its rear edge to the head's
+ // moving neck anchor before painting either garment or head over this skin.
+ const at=(p,x,y)=>{const a=p.a*rad;return{x:p.x+x*Math.cos(a)-y*Math.sin(a),y:p.y+x*Math.sin(a)+y*Math.cos(a)}};
+ const a=at(r.neck,-43,-12),b=at(r.neck,-8,-12),d=at(r.chest,-43,-96),e=at(r.chest,-6,-93);
+ c.save();c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.lineTo(e.x,e.y);c.lineTo(d.x,d.y);c.closePath();
+ const skin=c.createLinearGradient(a.x,a.y,e.x,e.y);skin.addColorStop(0,'#ba795c');skin.addColorStop(.55,'#edb48e');skin.addColorStop(1,'#ffd3ac');
+ c.fillStyle=skin;c.fill();
+ c.beginPath();c.moveTo(a.x,a.y);c.lineTo(d.x,d.y);c.strokeStyle='#664232';c.lineWidth=2.5;c.stroke();c.restore();
+ itemChest(c,r,images(),true);
+}
 function bareChest(c,r){baseNeck(c,r);baseTorso(c,r)}
 /** Only equipped item IDs request B. An empty slot shows the clean body, never the old B fallback. */
 export function noviceLayers(existing,bits=0,profile=false){
