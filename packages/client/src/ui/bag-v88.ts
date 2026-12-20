@@ -1,3 +1,4 @@
+import { SIGHT } from "@upclass/shared/data/archer.ts";
 import { trainingOf, bonusLines, gearBonusOf } from "@upclass/shared/data/training.ts";
 // หน้าต่างตัวละคร + กระเป๋า V88 ที่เปิดจากเมนู (ลูกทีม ค รอบ 12)
 // ผังตาม coord/screens-v93/V88-shield.png (ผังเท่านั้น) · วาดด้วยชิ้น V86/V71 ที่คัดไว้แล้ว ไม่มีภาพใหม่
@@ -358,7 +359,10 @@ export class V88Windows {
 
   private statSource(): StatSource | undefined {
     const g = this.growth;
-    return g?.stats && typeof g.statPoints === "number" ? { stats: g.stats, statPoints: g.statPoints } : undefined;
+    if (!g?.stats || typeof g.statPoints !== "number") return;
+    // Stat allocation caps exclude passive bonuses.
+    const bonus = g.skillRanks?.[SIGHT.id] ?? 0;
+    return { stats: bonus ? { ...g.stats, dex: g.stats.dex - bonus } : g.stats, statPoints: g.statPoints };
   }
 
   setActions(a: ShopActions): void {
@@ -1063,12 +1067,15 @@ export class V88Windows {
     st.left.textContent = src ? TH.v88.statLeft(planLeft(src, this.plan)) : "";
     for (const r of st.rows) {
       const n = this.plan[r.id] + (hover === r.id ? 1 : 0);
-      r.value.textContent = src ? `${src.stats[r.id]}` : "—";
+      r.value.textContent = src ? String(this.growth?.stats?.[r.id] ?? src.stats[r.id]) : "—";
       r.gain.textContent = n > 0 ? ` +${n}` : "";
       r.gain.classList.toggle("preview", hover === r.id);
       const fromGear = gear.stats[r.id];
       r.gear.textContent = fromGear ? ` (${signed(fromGear)})` : "";
-      if (fromGear) r.value.parentElement!.title = fromGearText(signed(fromGear));
+      const sight = r.id === "dex" && this.growth?.skillRanks?.[SIGHT.id];
+      if (sight) r.value.parentElement!.title = `DEX ${src?.stats.dex} + ${sight} จากเนตรเวหา`
+        + (fromGear ? " · " + fromGearText(signed(fromGear)) : "");
+      else if (fromGear) r.value.parentElement!.title = fromGearText(signed(fromGear));
       else r.value.parentElement!.removeAttribute("title");
       r.minus.disabled = busy || !canRemove(this.plan, r.id);
       r.plus.disabled = busy || !canAdd(src, this.plan, r.id);
