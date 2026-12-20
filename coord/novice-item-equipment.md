@@ -14,6 +14,27 @@
 
 ## รุ่นที่พร้อมทดลอง
 
+### คำแก้จากเจ้าของ: รอยต่อคอและมือ 20 ธ.ค.2026
+
+G18.42/G18.43 รับข้อผิดพลาดจากภาพหน้าเลือกแล้ว รอบเดิมยังไม่ผ่านการตรวจรอยต่อจากเจ้าของ ศึกษาแชท Monster Design (อุปกรณ์ป่าโพรงไม้/บันไดป่า) และอ่านโค้ด `D:/upclass-wt/hunt-atlas/packages/client/src/art/world/hollowwood-fit.ts`, `hollowwood-hands.ts` แบบอ่านอย่างเดียว: วาดผิวรองคอ/แขนก่อนเสื้อ วางอาวุธจาก hilt/grip ของชิ้น และใช้มือในลำดับวาดอาวุธ ไม่ทับมือหลังจบตัวละคร
+
+จองแก้เฉพาะสาขาเดิม codex/novice-outfit-b: source และ bundle ของตัวประกอบร่วม จุดเรียก Novice และรูปหน้าเลือก ไม่แก้งาน/ส่งข้อความเข้าแชท Monster Design ไม่เปลี่ยนสเตตัส ดรอป เซฟหรือเปิดเบต้า ตรวจภาพขยายคอ/มือและท่ายืนเดินโจมตีสองทิศ รวมชุดผสม/ถอดและสามคลาส
+
+ผลแก้รอยต่อ:
+
+- G18.42 เพิ่มผิวรองคอใน adapter ของเสื้อและร่างฐาน ใช้ข้ออกเดียวกับ `forestJacket` ของ Monster Design จึงใช้กับทั้งสามคลาสได้ รักษาไอคอนเป็นตัวเสื้อไม่มีผิวติดไปด้วย
+- G18.43 เอาการวาดมือทับหลังจบตัวละครออก ให้ `mage-folio/rig.mjs` เรียกมือเพียงครั้งในจุดจับเดิม มือซ้ายอยู่หลังโล่ มือขวาตาม gripAngle ของดาบแต่ละชิ้น เพิ่ม callback ที่ source Warrior แล้ว rebake ด้วย `tools/mage-art.mjs` ไม่มีการแก้ bundle ลอยโดยไม่แก้ source
+- G18.44 เติมผ้าแขนด้านในช่องเสื้อกั๊กจากชิ้น upperNear เดิม คงขอบเสื้อกั๊กเพื่อไม่ให้เป็นโพรงดำเมื่อยกแขน ใช้กฎบังท่อนแขนเดียวกับร่างที่กอดตำรา
+- G18.45 ตัวแยกเลเยอร์ Archer เดิมค้น `glove(c)` แบบตายตัว ปรับให้รับชื่อ callback ใหม่โดยยังตรวจว่ามีจุดจับ2จุด ตรวจแปลงและ compile source เก่า/ใหม่ผ่าน ไม่เปลี่ยน bundle หรือท่าของ Archer
+
+[เทียบก่อน–หลังและภาพขยาย](novice-fitting-proof/before-after.png) · [ท่ายืน วิ่งและโจมตีสองทิศ](novice-fitting-proof/motion.png) · [ผลตรวจ](novice-fitting-proof/checks.json)
+
+`node --import tsx tools/check-novice-fitting.mjs` ตรวจ174กรณี (87ท่า × 2ทิศ): คอทึบต่อเนื่อง มืออยู่ตรงข้อมือและมุมด้าม หน้าโล่บังมือ ผ้าในช่องแขนอยู่ครบ · เทียบร่าง Warrior/Mage ที่ไม่มี hook ใหม่24กรณี ภาพทุกพิกเซลตรงรุ่น f434af67 · ทดสอบนี้เรนเดอร์ด้วย Canvas จริง ไม่ใช่ภาพจาก Imagegen
+
+Chrome รอบแก้: `tools/check-novice-outfit.cjs` และ `tools/check-novice.cjs` ผ่าน สร้างตัวใหม่80/30/ทุกค่า5 เดินหัน ตีมอน สลับเสื้อกางเกง/ดาบโล่ ถอดใส่กลับและเซฟ ครบสามคลาส อีกจอเห็นอุปกรณ์และดาเมจตรงกัน · logs D:/upclass-beta/novice-fitting-browser.log และ novice-fitting-classes.log · หน้าเลือกเปิดตรวจภาพจริงแล้ว · ผลนี้ยังรอเจ้าของรับภาพรอยต่อใหม่
+
+รอบแก้รอยต่อ Typecheck/build ผ่าน · `npm test` 1489ข้อ ผ่าน1485 ตกข้อมูล bun.sprout เดิม1 ข้าม1 TODO2 เช่นฐานก่อนแก้ ไม่มีเทสต์ตกใหม่ · ผลเต็ม D:/upclass-beta/novice-fitting-tests.log · ตรวจ alpha ภาพ11ชิ้นผ่านและ SOURCE.json ตรงไฟล์ปัจจุบัน · [ภาพในแมพหลังแก้](novice-fitting-proof/in-map.png)
+
 - สร้างภาพด้วย built-in Imagegen จาก B ที่เจ้าของเลือก [ต้นฉบับ](../art/raw/novice-b-equipment-v1/atlas.png), [บรีฟภาพ](../art/raw/novice-b-equipment-v1/prompt.md), [แผ่นตรวจชิ้นภาพ](../art/raw/novice-b-equipment-v1/contact-sheet.png) · แยก9ชิ้น ไม่เปลี่ยนโครงหรือท่าเคลื่อนไหวเดิม
 - เสื้อพร้อมแขน `top.novice-b-shirt` ช่อง body; กางเกงพร้อมรองเท้า `bottom.novice-b-pants` ช่อง legs · ชิ้นเดียวกันใส่ Novice/Warrior/Mage/Archer ได้ ไอคอนในกระเป๋า/ช่องสวม/บนพื้นประกอบจากภาพเดียวกับที่ใส่จริง
 - ภาพใน [runtime](../packages/client/public/art/novice-b-items/) มี SOURCE.json และ hash ตรวจกลับต้นฉบับได้ รูปหน้าเลือก/HUD/C ใช้ตัวประกอบเดียวกับแมพ

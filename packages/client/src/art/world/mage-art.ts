@@ -6,7 +6,7 @@ import type { SlimeView } from "./slime.ts";
 import type { WorldImages } from "./assets.ts";
 import { focus, hug } from "./meadow-hands.mjs";
 import { outfitLayers } from "./outfit-layers.ts";
-import { noviceLayers,noviceHands } from "./novice-outfit.mjs";
+import { noviceLayers } from "./novice-outfit.mjs";
 import { warriorKit } from "./warrior-rig.ts";
 import { evaluate } from "./codex/warrior-v99g/warrior-rig-v99b/motion.mjs";
 import { UNIT } from "./units.ts";
@@ -43,7 +43,6 @@ export class MageArt {
     if (mage && outfit03?.book) hug(rig);
     draw(c,{face:img.idle,parts:img.rig,shield:img.wolfShield,outfit03},
       mage ? "mage" : "warrior",kit,rig,204,498,1,1);
-    if(starter&&!mage){c.save();c.translate(204,498);noviceHands(c,rig,bits);c.restore();}
   }
 
   portrait(img: WorldImages) {

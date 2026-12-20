@@ -13,7 +13,8 @@ export function adaptWardrobe(code){
   // Break out the shared trouser and move the glove draw to the active wrist slot.
   const thigh=s.slice(s.indexOf('function leg('),s.indexOf('  boot(c,b,wolf,near);',s.indexOf('function leg('))).replace('function leg(','export function thigh(')+'}\n'
   assert(thigh.includes('pivot(c,b.hip') && !thigh.includes('boot('))
-  const weapons=s.replaceAll('  glove(c);\n','')
-  assert.equal(s.split('  glove(c);\n').length,3)
+  const handLine=/^  (?:glove|drawHand)\(c\);\n/gm
+  assert.equal([...s.matchAll(handLine)].length,2,'expected one hand at each weapon grip')
+  const weapons=s.replace(handLine,'')
   return weapons+'\nexport {head,torso,boot,sword,shield,glove};\n'+thigh+split(s,'armParts','function glove','c,b,wolf','pivot(c,b.elbow','upperArm','lowerArm')
 }
