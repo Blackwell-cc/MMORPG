@@ -18,8 +18,10 @@ export function baseLegs(c,r){
 }
 // Local to the held item's own wrist/grip transform. Never a final character overlay.
 export function bareGrip(c){
- const skin=c.createLinearGradient(-19,-20,18,21);skin.addColorStop(0,'#ffe0bb');skin.addColorStop(.5,'#f4c49d');skin.addColorStop(1,'#d78e6a');
-  p(c,'M-23 2 Q-22 -20 -8 -22 Q7 -26 18 -14 L21 8 Q15 23 0 22 Q-22 20 -23 2Z',skin,3.4);
-  c.strokeStyle='#b77b5c';c.lineWidth=2.3;const line=new Path2D('M-11 18 Q-15 10 -11 5 M-2 21 Q-7 13 -3 8 M8 20 Q2 12 8 7');c.stroke(line);
-  p(c,'M-18 -3 Q-13 -16 -2 -17 Q11 -18 17 -9 L11 3 Q-7 6 -18 -3Z','#f8d1ae',2);
+ const skin=c.createLinearGradient(-17,-18,16,18);skin.addColorStop(0,'#ffe0bb');skin.addColorStop(.55,'#f4c49d');skin.addColorStop(1,'#d78e6a');
+ p(c,'M-18 1 Q-19 -12 -11 -17 Q-2 -22 8 -17 Q16 -14 17 -4 L17 10 Q12 19 -1 17 Q-15 17 -18 8Z',skin,2.9);
+ // Four curled fingers wrap the hilt; the thumb crosses them above the grip.
+ c.strokeStyle='#b77b5c';c.lineWidth=1.8;
+ c.stroke(new Path2D('M-10 5 Q-12 9 -8 14 M-2 5 Q-5 10 0 16 M6 4 Q3 9 9 14'));
+ p(c,'M-16 -6 Q-10 -17 -1 -16 Q7 -16 12 -9 L7 -2 Q0 -5 -4 -3 Q-12 1 -16 -6Z','#f8d1ae',1.8);
 }

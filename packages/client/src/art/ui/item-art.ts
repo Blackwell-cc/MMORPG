@@ -84,7 +84,7 @@ export function pickItemIcon(itemTypeId: string | undefined, size: number, prefe
  * วัดด้วย contentHeight ของ tools/sync-visual-youngleaf.mjs (test/youngleaf-icons.test.ts ตรวจซ้ำกับไฟล์จริง)
  */
 export const EXTRA_ITEM_CONTENT: Readonly<Record<string, number>> = {
-  "novice-b-shirt":.742,"novice-b-pants":.781,
+  "novice-b-shirt":0.758,"novice-b-pants":0.789,
   "acorn-bow": 0.797, "leaf-staff": 0.73, "puffcap-book": 0.777,
   "azure-wolf-outfit": 0.824, "azure-wolf-pants": 0.695, "azure-wolf-shield": 0.84, "azure-wolf-sword": 0.918,
   "oak-headband": 0.504, "hp-l": 0.883, "hp-m": 0.789, "hp-s": 0.664,

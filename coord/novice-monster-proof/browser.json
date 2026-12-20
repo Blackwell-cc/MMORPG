@@ -1,0 +1,24 @@
+{
+  "reviewVariants": 160,
+  "roles": [
+    "novice",
+    "warrior",
+    "mage",
+    "archer"
+  ],
+  "outfits": [
+    "B",
+    "top-off",
+    "legs-off",
+    "B-top-03-legs",
+    "03-top-B-legs"
+  ],
+  "viewports": [
+    1280,
+    390
+  ],
+  "realMapMotion": true,
+  "positiveHit": true,
+  "starterStatsUnchanged": true,
+  "errors": []
+}

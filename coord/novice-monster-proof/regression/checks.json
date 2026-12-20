@@ -1,0 +1,18 @@
+{
+  "tasks": [
+    "G18.42",
+    "G18.43",
+    "G18.44",
+    "G18.45"
+  ],
+  "before": "f434af67",
+  "poseDirectionChecks": 174,
+  "legacyPixelIdentical": 24,
+  "formerlyTransparentNeckPixelsFilled": 32,
+  "neckOpaque": true,
+  "gripTransform": true,
+  "shieldOcclusion": true,
+  "vestSleeveLining": true,
+  "archerBridgePreviousAndCurrentCompile": true,
+  "statsOrSaveChanged": false
+}

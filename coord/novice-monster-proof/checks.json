@@ -1,0 +1,35 @@
+{
+  "baseline": "d1b5299d",
+  "bootPoseChecks": 14,
+  "rigFit": {
+    "version": 2,
+    "torso": [
+      -60,
+      -112,
+      120,
+      174
+    ],
+    "upper": {
+      "width": 55,
+      "start": -18,
+      "end": 16
+    },
+    "forearm": {
+      "width": 45,
+      "start": -12,
+      "end": 0
+    },
+    "boot": {
+      "width": 90,
+      "left": -34,
+      "top": -23,
+      "join": -24,
+      "bottom": 26,
+      "sourceJoin": 0.56,
+      "strips": 8
+    }
+  },
+  "groundedFootPixelsIdentical": true,
+  "bootShaftOpaque": true,
+  "playerSaveAccess": false
+}

@@ -2,7 +2,35 @@
   "task": "G7.89",
   "source": "art/raw/novice-b-equipment-v1/atlas.png",
   "sourceSha256": "78830d9e3a988f09a7de52a777339fc805df0ca76282c6f1de43b8dc5cd26a04",
-  "method": "Deterministic alpha crop and joint-local assembly; icons use the live equipment painter",
+  "method": "Original alpha crops fitted to actual bone endpoints; continuous boot mesh; icons use the live equipment painter",
+  "fit": {
+    "version": 2,
+    "torso": [
+      -60,
+      -112,
+      120,
+      174
+    ],
+    "upper": {
+      "width": 55,
+      "start": -18,
+      "end": 16
+    },
+    "forearm": {
+      "width": 45,
+      "start": -12,
+      "end": 0
+    },
+    "boot": {
+      "width": 90,
+      "left": -34,
+      "top": -23,
+      "join": -24,
+      "bottom": 26,
+      "sourceJoin": 0.56,
+      "strips": 8
+    }
+  },
   "files": [
     {
       "file": "torso.png",
@@ -82,7 +110,7 @@
         256,
         256
       ],
-      "sha256": "d66e31c44894942ee60e4e2f827cb062295a66231e96ddd311bbf7719eef2c11"
+      "sha256": "64dfda3becc796052933f56328005ae07ac48b9484672fd3d68cd9978cd4315e"
     },
     {
       "file": "novice-b-pants.png",
@@ -90,7 +118,7 @@
         256,
         256
       ],
-      "sha256": "35a326fb1de33ba3f02d2f4ea9a3c26330504b1307d82b5ca982adcfdd182201"
+      "sha256": "41317a25c17fffeaa8eb3b574d0b0281657e0a22fbef044e614127601d5c63d1"
     }
   ]
 }

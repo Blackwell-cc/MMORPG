@@ -7,6 +7,8 @@ import {noviceLayers,setNoviceParts,itemChest,itemArm,itemLegs} from '../package
 import {NOVICE_LOOK_MASK} from '../packages/client/src/art/world/novice-equipment-flags.mjs';
 import {draw} from '../packages/client/src/art/world/codex/mage/mage.mjs';
 import {evaluate} from '../packages/client/src/art/world/codex/warrior-v99g/warrior-rig-v99b/motion.mjs';
+import {NOVICE_FIT} from '../packages/client/src/art/world/novice-item-fit.mjs';
+import {contentHeight} from './sync-visual-youngleaf.mjs';
 const require=createRequire(new URL('../previews/npc-motion-v71/package.json',import.meta.url));
 const {createCanvas,loadImage,Path2D}=require('@napi-rs/canvas');globalThis.Path2D=Path2D;
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -31,4 +33,14 @@ for(const [name,paint]of [['novice-b-shirt',(c,r)=>{itemArm(c,r,'left');itemChes
  writeFileSync(root+'packages/client/public/art/novice-b-items/'+name+'.png',icon.toBuffer('image/png'));
 }
 const folder=root+'packages/client/public/art/novice-b-items/';
-writeFileSync(folder+'SOURCE.json',JSON.stringify({task:'G7.89',source:'art/raw/novice-b-equipment-v1/atlas.png',sourceSha256:createHash('sha256').update(readFileSync(root+'art/raw/novice-b-equipment-v1/atlas.png')).digest('hex'),method:'Deterministic alpha crop and joint-local assembly; icons use the live equipment painter',files:[...parts,'novice-b-shirt','novice-b-pants'].map(name=>{const bytes=readFileSync(folder+name+'.png');return{file:name+'.png',size:[bytes.readUInt32BE(16),bytes.readUInt32BE(20)],sha256:createHash('sha256').update(bytes).digest('hex')}})},null,2)+'\n');
+// Keep floor-icon sizing synchronized when a garment's silhouette changes.
+const registry=root+'packages/client/src/art/ui/item-art.ts';
+let source=readFileSync(registry,'utf8');
+for(const name of ['novice-b-shirt','novice-b-pants']){
+ const content=contentHeight(readFileSync(folder+name+'.png'));
+ const pattern=new RegExp('"'+name+'":\\s*[.\\d]+');
+ if(!pattern.test(source))throw Error('Missing item content registration '+name);
+ source=source.replace(pattern,'"'+name+'":'+content);
+}
+writeFileSync(registry,source);
+writeFileSync(folder+'SOURCE.json',JSON.stringify({task:'G7.89',source:'art/raw/novice-b-equipment-v1/atlas.png',sourceSha256:createHash('sha256').update(readFileSync(root+'art/raw/novice-b-equipment-v1/atlas.png')).digest('hex'),method:'Original alpha crops fitted to actual bone endpoints; continuous boot mesh; icons use the live equipment painter',fit:NOVICE_FIT,files:[...parts,'novice-b-shirt','novice-b-pants'].map(name=>{const bytes=readFileSync(folder+name+'.png');return{file:name+'.png',size:[bytes.readUInt32BE(16),bytes.readUInt32BE(20)],sha256:createHash('sha256').update(bytes).digest('hex')}})},null,2)+'\n');
