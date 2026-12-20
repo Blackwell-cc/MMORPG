@@ -33,6 +33,8 @@ import {
 } from "@upclass/shared";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
+import { FIRST_CLASSES, NOVICE } from "@upclass/shared/data/novice.ts";
+import type { FirstClassCommit, FirstClassOutcome } from "./types.ts";
 import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/growth.ts";
 import { planDeposit } from "@upclass/shared/rules/storage.ts";
 import { decideName } from "./name-choice.ts";
@@ -300,6 +302,7 @@ class SqliteSaveBackend implements SaveBackend {
     jobExpGained?: number;
     newJobLevel?: number;
     newJobExp?: number;
+    rewardJobId?: string;
   }): Promise<PlayerProgress> {
     const { rewardId, playerId, expGained, newLevel, newExp, newJobLevel, newJobExp } = input;
     assertText(rewardId, "rewardId");
@@ -325,7 +328,7 @@ class SqliteSaveBackend implements SaveBackend {
       }
       if (Number(inserted.changes) === 1 && withJob) {
         const job = this.#q.jobOf.get(playerId)!;
-        if (isAhead(newJobLevel!, newJobExp!, int(job, "job_level"), int(job, "job_exp"))) {
+        if ((input.rewardJobId === undefined || input.rewardJobId === str(job,"job_id")) && isAhead(newJobLevel!, newJobExp!, int(job, "job_level"), int(job, "job_exp"))) {
           this.#q.updateJob.run(newJobLevel!, newJobExp!, now, playerId);
         }
       }
@@ -887,6 +890,28 @@ class SqliteSaveBackend implements SaveBackend {
   }
 
   /** ลงแต้มสเตตัส: คำขอเดิมที่สำเร็จแล้ว = ผลเดิม · ไม่งั้น decide จากค่าในไฟล์ สำเร็จแล้วเขียนค่าใหม่และจดคำขอในรายการเดียว */
+  async changeFirstClass(input: FirstClassCommit): Promise<FirstClassOutcome> {
+    this.#assertOpen();
+    assertText(input.playerId,"playerId");
+    return this.#transaction("changeFirstClass",():FirstClassOutcome=>{
+      const current=this.#q.playerById.get(input.playerId);
+      if(!current)throw new Error(`ไม่พบผู้เล่น ${input.playerId}`);
+      const load=():GrowthLoad=>{
+        const row=this.#q.growthOf.get(input.playerId)!;
+        return {jobId:str(row,"job_id"),jobLevel:int(row,"job_level"),jobExp:int(row,"job_exp"),record:this.#growthRecord(input.playerId,row)};
+      };
+      const before=load();
+      if(!FIRST_CLASSES.includes(input.jobId))return{ok:false,reason:"unknown-job",growth:before};
+      if(before.jobId===input.jobId)return{ok:true,repeated:true,growth:before};
+      if(before.jobId!=="hunter-trainee"&&before.jobId!=="novice")return{ok:false,reason:"not-next",growth:before};
+      if(int(current,"level")<NOVICE.changeLevel)return{ok:false,reason:"not-ready",growth:before};
+      const changed=this.#db.prepare("UPDATE players SET job_id=?,job_level=1,job_exp=0,updated_at=? WHERE player_id=? AND level>=? AND job_id IN ('hunter-trainee','novice')")
+        .run(input.jobId,Date.now(),input.playerId,NOVICE.changeLevel);
+      if(Number(changed.changes)!==1)throw new Error("Class compare-and-set failed");
+      return{ok:true,repeated:false,growth:load()};
+    });
+  }
+
   async commitStats(input: GrowthCommit<AllocateDecision>): Promise<GrowthOutcome<AllocateDecision>> {
     const { playerId, requestId } = input;
     assertText(playerId, "playerId");
@@ -1328,7 +1353,7 @@ function prepareStatements(db: DatabaseSync): Statements {
         " WHERE player_id = ? AND quest_id = ? AND progress < goal",
     ),
     // (รุ่น 5) ระบบเติบโต
-    jobOf: q("SELECT job_level, job_exp FROM players WHERE player_id = ?"),
+    jobOf: q("SELECT job_id, job_level, job_exp FROM players WHERE player_id = ?"),
     updateJob: db.prepare("UPDATE players SET job_level = ?, job_exp = ?, updated_at = ? WHERE player_id = ?"),
     growthOf: q(
       "SELECT job_id, job_level, job_exp, str_added, agi_added, vit_added, int_added, dex_added, luk_added FROM players WHERE player_id = ?",

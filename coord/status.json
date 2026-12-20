@@ -30,6 +30,18 @@
   "teamOverview": "coord/README.md",
   "localMultiplayerVerified": true,
   "verificationReport": "coord/codex-main-check-2026-12-13.md",
+  "noviceProgression": {
+    "tasks": ["G4.25", "G5.1"],
+    "branch": "codex/novice-progression",
+    "verifiedOn": "2026-12-20",
+    "prototypePlayable": true,
+    "localMultiplayerVerified": true,
+    "onlineVerified": false,
+    "deployed": false,
+    "claudeAcknowledged": false,
+    "playUrl": "http://127.0.0.1:5374/?port=2620&slot=novice-owner",
+    "report": "coord/novice-progression.md"
+  },
   "friendBeta": {
     "task": "G10.51",
     "version": "60d9b85c",

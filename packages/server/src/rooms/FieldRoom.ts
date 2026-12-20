@@ -58,6 +58,10 @@ import { applyShieldHit, shieldHitKey } from "@upclass/shared/rules/monster-shie
 import { playerAttackMultiplier } from "@upclass/shared/data/progression.ts";
 import { attackFactor, defenseFactor, referenceCombatStats } from "@upclass/shared/rules/derived-stats.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
+import { noviceModeOn } from "../growth/novice-mode.ts";
+import { noviceDefenseFactor, noviceClassOf } from "@upclass/shared/rules/novice.ts";
+import { changeFirstClass } from "../growth/change-job.ts";
+import { seatMpRegen } from "../growth/combat-stats.ts";
 // (ลูกทีม ก 14 ธ.ค. ขั้น 2) มานาและ Job EXP จากการล่า · ตัวเลขอยู่ใน data/growth.ts
 import { bonusMove, bonusTier, guardSpeed, WARRIOR_BONUS_RULES as B } from "@upclass/shared/data/warrior-bonuses.ts";
 import { GROWTH, SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
@@ -277,6 +281,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     [C2S.storageWithdraw]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
     // (ลูกทีม ข 14 ธ.ค.) ลงแต้มสเตตัส/สกิล
     [C2S.allocateStats]: (client: Client, msg: unknown) => this.handleGrowth("stats", client, msg),
+    [C2S.changeJob]: (client: Client, msg: unknown) => this.handleClassChange(client,msg),
     [C2S.learnSkills]: (client: Client, msg: unknown) => this.handleGrowth("skills", client, msg),
     // (แชมป์ 16 ธ.ค. G1.2) ตั้งชื่อตอนเข้าเกมครั้งแรก ทั้งเมืองและทุ่ง
     [C2S.chooseName]: (client: Client, msg: unknown) => this.handleName(client, msg),
@@ -325,7 +330,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const released = await admitToMap({ playerId: progress.playerId, mapId: this.fieldLayout.id, roomId: this.roomId, ticketId: transferTicket, now: this.readClock() });
     // ห้องเก่าเพิ่งปล่อยตัวละคร (บันทึกที่ค้างเสร็จแล้ว): อ่านค่าล่าสุดอีกครั้ง
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
-    return { ...progress, mageTrial, archerTrial, transferTicket, growth: await loadGrowthFor(progress.playerId), equipped: await loadEquipped(getServices(), progress.playerId) };
+    const growth=await loadGrowthFor(progress.playerId), job=noviceClassOf(growth.jobId);
+    return { ...progress, mageTrial: noviceModeOn() ? job==="mage" : mageTrial, archerTrial: noviceModeOn() ? job==="archer" : archerTrial, transferTicket, growth, equipped: await loadEquipped(getServices(), progress.playerId) };
   }
 
   override async onJoin(client: Client) {
@@ -1130,7 +1136,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       criticalChance: WARRIOR_COMBAT.criticalChance,
       criticalMultiplier: WARRIOR_COMBAT.criticalMultiplier,
       // (G4.20 ทีม H) สวิตช์ค่าพลังเปิด: ดาเมจตาม ATK (STR เลเวล อาชีพ) แทนตัวคูณเลเวล · ปิดหรือ Mage ทดลอง = เท่าเดิม
-      attackFactor: rt.growth.combatLive ? attackFactor(seatCombatStats(rt.growth, rt.state.level).atk)
+      attackFactor: rt.growth.noviceProfile ? (rt.state.mageTrial ? seatCombatStats(rt.growth, rt.state.level).matk : seatCombatStats(rt.growth, rt.state.level).atk) / 10
+        : rt.growth.combatLive ? attackFactor(seatCombatStats(rt.growth, rt.state.level).atk)
         : playerAttackMultiplier(rt.state.level) + (rt.state.mageTrial ? rt.growth.gearBonus.matk : rt.growth.gearBonus.atk) / referenceCombatStats().atk,
     });
     const s = m.state;
@@ -1377,12 +1384,14 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       leveledUp: r.leveledUp,
       ...(job ? { jobExpGained: jobGained, jobLevel: job.jobLevel, jobLeveledUp: job.leveledUp } : {}),
     };
-    const jobSave = job ? { jobExpGained: jobGained, newJobLevel: job.jobLevel, newJobExp: job.jobExp } : {};
+    const rewardJobId=rt.growth.noviceProfile?rt.growth.jobId:undefined;
+    const jobSave = job ? { jobExpGained: jobGained, newJobLevel: job.jobLevel, newJobExp: job.jobExp, rewardJobId } : {};
     const { save } = getServices();
     const playerId = rt.playerId;
     rt.saves = rt.saves
       .then(() => save.applyKillReward({ rewardId, playerId, expGained: gained, newLevel: r.level, newExp: r.exp, ...jobSave }))
-      .then(() => this.sendToPlayer(playerId, S2C.reward, reward))
+      .then(() => this.sendToPlayer(playerId, S2C.reward, rewardJobId!==undefined && rewardJobId!==rt.growth.jobId
+        ? {...reward,jobExpGained:0,jobLevel:rt.growth.jobLevel,jobLeveledUp:false} : reward))
       .catch((err) => console.error(`[FieldRoom] บันทึกรางวัล ${rewardId} ไม่สำเร็จ`, err));
   }
 
@@ -1533,7 +1542,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
    */
   private regenMana(rt: PlayerRuntime, dt: number) {
     const g = rt.growth;
-    const r = regenMp(g.mp, g.maxMp, rt.mpCarry, dt * 1000);
+    g.refreshNoviceMp(rt.state.level);
+    const rate = seatMpRegen(g, this.now - Math.max(rt.lastAttack, rt.lastDamagedAt) >= 5000);
+    const r = regenMp(g.mp, g.maxMp, rt.mpCarry, dt * 1000, rate);
     rt.mpCarry = r.carry;
     if (r.mp === g.mp) return;
     g.mp = r.mp;
@@ -1613,6 +1624,15 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const max = maxWarriorHp(p.level, rt.growth);
     if (p.hp > 0) p.hp = Math.min(max, p.hp + Math.max(0, max - p.maxHp));
     p.maxHp = max;
+  }
+
+  private handleClassChange(client:Client,raw:unknown):void {
+    const rt=this.runtimes.get(client.sessionId);if(!rt)return;
+    const work=rt.saves.then(()=>changeFirstClass(client,rt.growth,rt.state,raw,{
+      playerId:rt.playerId,frozen:this.exits.isFrozen(rt.playerId,this.readClock()),
+      busy:rt.actionEndsAt>this.readClock()||rt.state.dashUntil>this.readClock(),
+    })).catch(err=>console.error("[FieldRoom] class change failed",err));
+    rt.saves=rt.growth.classWork=work;
   }
 
   /** ตั๋วที่ยังไม่หมดอายุส่งซ้ำ (ต่อใหม่ หรือเปิดหน้าใหม่รับช่วงตัวละคร) */
@@ -1723,7 +1743,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const bonusDef = heart && p.hp * 100 < p.maxHp * (heart === 2 ? B.heart.maxBelow : B.heart.below) ? B.heart.defPct : 0;
     const def = (guarded ? p.guardDefPct : 0) + bonusDef;
     // (G4.20 ทีม H) สวิตช์ค่าพลังเปิด: DEF ของตัวละครลดดาเมจก่อน แล้วบัฟตั้งโล่/หัวใจเหล็กคูณต่อเหมือนเดิม (ปัดครั้งเดียวท้ายสุด)
-    const raw = rt.growth.combatLive || rt.growth.gearBonus.def > 0 ? damage * defenseFactor(seatCombatStats(rt.growth, p.level).def) : damage;
+    const raw = rt.growth.noviceProfile ? damage * noviceDefenseFactor(seatCombatStats(rt.growth, p.level).def)
+      : rt.growth.combatLive || rt.growth.gearBonus.def > 0 ? damage * defenseFactor(seatCombatStats(rt.growth, p.level).def) : damage;
     const amount = damage > 0 ? Math.max(1, Math.round(guardedDamage(raw, def) * (1 - resistance / 100))) : 0;
     const absorbed = rt.rallyUntil > this.now ? Math.min(p.rallyShield, amount) : 0;
     p.rallyShield -= absorbed;

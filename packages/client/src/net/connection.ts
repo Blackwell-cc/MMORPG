@@ -435,6 +435,13 @@ export class ColyseusLink implements GameLink {
     return this.send(C2S.learnSkills, msg);
   }
 
+  sendNoviceLab(msg: import("@upclass/shared").NoviceLabMessage): boolean {
+    return this.send(C2S.noviceLab, msg);
+  }
+  sendChangeJob(msg: import("@upclass/shared").ChangeJobMessage): boolean {
+    return this.send(C2S.changeJob,msg);
+  }
+
   /** (แชมป์ G11.4 / G11.5) แชต · ดู GameLink */
   sendChat(msg: ChatSendMessage): boolean {
     return this.send(C2S.chatSend, msg);
@@ -657,6 +664,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.growth, (e) => this.emitter.emit("growth", e));
     room.onMessage(S2C.allocateStatsResult, (e) => this.emitter.emit("allocateStatsResult", e));
     room.onMessage(S2C.learnSkillsResult, (e) => this.emitter.emit("learnSkillsResult", e));
+    room.onMessage(S2C.changeJobResult,e=>this.emitter.emit("changeJobResult",e));
     // (G11.2 แชมป์ ทีม E) ปาร์ตี้
     room.onMessage(S2C.party, (e) => this.emitter.emit("party", e));
     room.onMessage(S2C.partyInvites, (e) => this.emitter.emit("partyInvites", e));

@@ -109,6 +109,8 @@ export interface SaveStore {
     jobExpGained?: number;
     newJobLevel?: number;
     newJobExp?: number;
+    /** Capture the job at reward creation so old rewards cannot overwrite a newly selected class. */
+    rewardJobId?: string;
   }): Promise<PlayerProgress>;
   getInventory(playerId: string): Promise<ItemStack[]>;
   close(): Promise<void>;
