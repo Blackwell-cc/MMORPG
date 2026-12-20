@@ -41,7 +41,7 @@ export const css=`
 .u-atlas h4{display:flex;align-items:center;gap:10px;font-size:14px;color:#f2cd88;margin:14px 0 4px}
 .u-atlas h4:after{content:'';height:1px;flex:1;background:linear-gradient(90deg,#c9ae705c,transparent)}
 .u-atlas p{color:#f0f5e8;font-size:14px;font-weight:500;line-height:1.6;overflow-wrap:anywhere}
-.u-atlas .ua-warp{margin-top:14px;display:grid;gap:5px}.u-atlas .ua-warp-go{padding:10px 12px;border:2px solid #d9a93f;border-radius:9px;background:linear-gradient(#f7c95b,#d59a2c);color:#3a2408;font:inherit;font-weight:700;cursor:pointer}.u-atlas .ua-warp-go:hover{filter:brightness(1.08)}.u-atlas .ua-warp small{color:#b1c9bc;font-size:12px;text-align:center}
+.u-atlas .ua-warp{margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.u-atlas .ua-warp small{color:#9fbdb1;font-size:12px;font-weight:600}.u-atlas .ua-warp-go{padding:5px 12px;border:1px solid #b99562;border-radius:7px;background:#102b2a;color:#f6d598;font:inherit;font-size:14px;font-weight:700;white-space:nowrap;cursor:pointer}.u-atlas .ua-warp-go:hover{color:#93f5dc;background:#234c49}.u-atlas .ua-warp-go:focus-visible{outline:2px solid #93f5dc;outline-offset:2px}
 .u-atlas p.ua-note{margin-top:9px;color:#b1c9bc;font-size:13px}
 .u-atlas details{margin-top:10px;font-size:14px;color:#afebdd}.u-atlas summary{cursor:pointer}
 .u-atlas .ua-row{width:100%;text-align:left;border-bottom:1px solid #72948747;gap:11px;padding:7px 4px;line-height:1.4;font-size:15px}

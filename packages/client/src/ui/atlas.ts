@@ -196,7 +196,7 @@ export class Atlas {
     const box=this.get("aside");
     const row=document.createElement("div");
     row.className="ua-warp";
-    row.innerHTML=`<button type="button" class="ua-warp-go">✦ วาร์ปไป${name(k)} · ${WARP_COST} เหรียญ</button><small>ย้ายทันที ไม่ต้องเดิน (ค่าทดลอง)</small>`;
+    row.innerHTML=`<small>ย้ายทันที · ค่าทดลอง</small><button type="button" class="ua-warp-go" title="วาร์ปไป${name(k)}">✦ วาร์ป · ${WARP_COST} เหรียญ</button>`;
     row.querySelector("button")!.addEventListener("click",()=>this.warp(ids[k]));
     (box.querySelector(".ua-info")??box).append(row);
   }
