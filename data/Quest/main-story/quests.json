@@ -175,31 +175,27 @@
       "external": {
         "task": "G10.2",
         "questId": "guild-journey",
-        "branchCommit": "1818462c1f05d87784f6033573fc2887aef49557",
+        "branchCommit": "dcfb5881ad6790e51fefdbff636f48ec04bfd200",
         "completionFact": "reported",
         "legacyQuestId": "first-steps",
         "legacyDoneDoesNotCompleteEpisode": true,
         "neverGrantStarterItems": true,
         "approvedGoals": {
-          "buyPotion": 1,
           "defeatSlime": 3,
           "collectJelly": 1,
           "sellJelly": 1
         },
         "starterGrant": {
-          "coins": 12,
-          "items": [
-            {
-              "itemTypeId": "weapon.traveler-sword",
-              "qty": 1
-            }
-          ],
-          "onceOnJoin": true,
+          "enabled": false,
+          "coins": 0,
+          "items": [],
+          "onceOnJoin": false,
+          "preserveExistingEquipment": true,
           "authority": "G10.2",
           "approval": {
             "status": "owner-approved",
-            "date": "2026-12-16",
-            "task": "G10.26"
+            "date": "2026-12-19",
+            "task": "G10.41"
           }
         },
         "completionRewardRef": "main-return-01.reward",
@@ -210,16 +206,6 @@
           "key": "join-guild",
           "kind": "external-tutorial-step",
           "sourceStep": "join-guild"
-        },
-        {
-          "key": "equip-sword",
-          "kind": "external-tutorial-step",
-          "sourceStep": "equip-sword"
-        },
-        {
-          "key": "buy-potion",
-          "kind": "external-tutorial-step",
-          "sourceStep": "buy-potion"
         },
         {
           "key": "go-field",
@@ -274,17 +260,22 @@
         "kind": "configured",
         "experience": 30,
         "jobExperience": 15,
-        "coins": 8,
+        "coins": 60,
         "items": [
           {
             "itemTypeId": "potion.hp-s",
-            "qty": 2
+            "qty": 10
+          },
+          {
+            "itemTypeId": "potion.mp-s",
+            "qty": 10
           }
         ],
         "approval": {
           "status": "owner-approved",
-          "date": "2026-12-16",
-          "task": "G10.26"
+          "date": "2026-12-20",
+          "task": "G10.53",
+          "source": "owner-chat-approved-G10.52-preview"
         },
         "grantOnceOnSubmit": true,
         "authority": "G10.2/tutorial-completion",
@@ -297,7 +288,7 @@
             "E1-07",
             "E1-08"
           ],
-          "trigger": "fresh-tutorial-join-success",
+          "trigger": "fresh-tutorial-accept-success",
           "repeatable": false,
           "fallback": "explicit-repeat-interaction",
           "mustNotAssertGrantWithoutServerResult": true
@@ -309,7 +300,7 @@
             "E1-10",
             "E1-11"
           ],
-          "trigger": "current-step-buy-potion-and-open-shop",
+          "trigger": "optional-open-potion-shop",
           "repeatable": true
         },
         {
@@ -317,7 +308,7 @@
           "cues": [
             "E1-12"
           ],
-          "trigger": "fresh-buy-result-and-goal-met",
+          "trigger": "optional-shop-purchase-success",
           "repeatable": false
         },
         {
@@ -355,15 +346,15 @@
         },
         {
           "cue": "R1-02",
-          "condition": "equip-sword"
+          "condition": "active-before-departure"
         },
         {
           "cue": "R1-03",
-          "condition": "buy-potion"
+          "condition": "optional-potion-shop-directions"
         },
         {
           "cue": "R1-04",
-          "condition": "buy-potion-shop"
+          "condition": "optional-potion-shop"
         },
         {
           "cue": "R1-05",
@@ -1346,8 +1337,15 @@
   ],
   "balanceApproval": {
     "status": "owner-approved",
-    "date": "2026-12-16",
-    "task": "G10.26"
+    "date": "2026-12-20",
+    "task": "G10.53",
+    "source": "owner-chat-approved-G10.52-preview",
+    "scope": "episode1-reward-only; episodes2to6 retain G10.26",
+    "previous": {
+      "status": "owner-approved",
+      "date": "2026-12-16",
+      "task": "G10.26"
+    }
   },
   "tutorialJellyGuarantee": {
     "approval": {
@@ -1384,5 +1382,6 @@
     "task": "G10.29",
     "status": "owner-approved"
   },
-  "prototypeBindingsTask": "G10.30"
+  "prototypeBindingsTask": "G10.30",
+  "starterRewardRevision": "starter-reward-revision.json"
 }

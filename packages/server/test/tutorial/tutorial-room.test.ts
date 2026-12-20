@@ -248,7 +248,9 @@ test("G10.2 รับเควส → ออกทุ่ง → ล่า 3 → 
   const done = await confirm(town, c, "report-guild", "report-1");
   assert.ok("ok" in done && done.ok);
   assert.ok("inventory" in done && done.inventory);
-  assert.equal(done.inventory.stacks.filter(s=>s.itemTypeId===ITEM.hpPotionS).reduce((n,s)=>n+s.qty,0),2);
+  assert.equal(done.inventory.stacks.filter(s=>s.itemTypeId===ITEM.hpPotionS).reduce((n,s)=>n+s.qty,0),10);
+  assert.equal(done.inventory.stacks.filter(s=>s.itemTypeId===ITEM.mpPotionS).reduce((n,s)=>n+s.qty,0),10);
+  assert.equal(done.inventory.stacks.filter(s=>s.itemTypeId===ITEM.coin).reduce((n,s)=>n+s.qty,0),62);
   await until(()=>town.state.players.get(c.sdk.sessionId)?.level===2,"persisted quest EXP refresh");
   const progress=await services.tutorial.progress(c.playerId);
   assert.equal(town.state.players.get(c.sdk.sessionId)!.exp,progress.exp);
@@ -259,6 +261,8 @@ test("G10.2 รับเควส → ออกทุ่ง → ล่า 3 → 
     { step: "done", stepIndex: 7, totalSteps: 7, progress: 0, goal: 0, target: null, passed: [{ step: "report-guild", progress: 1, goal: 1 }], justFinished: true },
     "ข้อความหลังส่งเควสมี justFinished (ธง A) และยอดขั้นส่งเควส",
   );
+  const rewardBag = await services.save.getInventory(c.playerId);
+  await confirm(town, c, "report-guild", "report-1");
   const again = await confirm(town, c, "report-guild", "report-2");
   assert.ok("ok" in again && again.ok);
   assert.equal(c.tutorials.filter((e) => e.justFinished).length, 1, "ธง A ครั้งเดียว");
@@ -269,6 +273,9 @@ test("G10.2 รับเควส → ออกทุ่ง → ล่า 3 → 
   assert.deepEqual(tutorialOf(c), { step: "done", stepIndex: 7, totalSteps: 7, progress: 0, goal: 0, target: null }, "เข้าใหม่ไม่แสดงธงซ้ำ");
   const swords = qty(c, ITEM.travelerSword) + (bag(c).equipped?.filter((e) => e.itemTypeId === ITEM.travelerSword).length ?? 0);
   assert.equal(swords, 0);
+  teleport(town,c,{x:CLERK.x+60,y:CLERK.y});
+  await confirm(town,c,"report-guild","report-after-reentry");
+  assert.deepEqual(await services.save.getInventory(c.playerId),rewardBag);
   await leave(c);
 });
 

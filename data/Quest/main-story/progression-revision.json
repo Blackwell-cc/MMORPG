@@ -5,7 +5,7 @@
   "runtimeEnabled": false,
   "basePackage": "quests.json",
   "baseFormatVersion": 3,
-  "rewardsPolicy": "Keep approved G10.26 completion rewards and starter grants unchanged.",
+  "rewardsPolicy": "Episode 1 uses owner-approved G10.53 starter-reward-revision.json; episodes 2–6 keep G10.26. No additional starter grant.",
   "episode1Policy": "Keep G10.2 goals, all valid slime credits and jelly guarantee unchanged. Level-1 sites are navigation recommendations only.",
   "source": {
     "sites": "../../Monster/meadow-levels/sites.json",

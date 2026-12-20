@@ -19,12 +19,12 @@ test("approved rewards persist once under simultaneous turn-ins and restart",asy
  const results=await Promise.all([s.tutorial.apply(p,report,town),s.tutorial.apply(p,report,town)]);
  assert.equal(results.filter(x=>x.kind==="advanced").length,1);
  const state=await s.tutorial.progress(p);assert.deepEqual(state,{level:1,exp:30,jobLevel:1,jobExp:15});
- const bag=await s.save.getInventory(p);assert.equal(qty(bag,ITEM.coin),8);assert.equal(qty(bag,ITEM.hpPotionS),2);
+ const bag=await s.save.getInventory(p);assert.equal(qty(bag,ITEM.coin),60);assert.equal(qty(bag,ITEM.hpPotionS),10);assert.equal(qty(bag,ITEM.mpPotionS),10);
  await s.save.close();s=db.open();assert.equal((await s.tutorial.apply(p,report,town)).kind,"none");
  assert.deepEqual(await s.tutorial.progress(p),state);assert.deepEqual(await s.save.getInventory(p),bag);
 });
 test("full bag rolls back coins EXP and completion; free capacity then retry once",async t=>{
- const db=tempSaves(t);const s=db.open({loot:{maxBagStacks:1}}),p=await start(s);await ready(s,p);
+ const db=tempSaves(t);const s=db.open({loot:{maxBagStacks:2}}),p=await start(s);await ready(s,p);
  const before=await s.tutorial.progress(p),bag=await s.save.getInventory(p);
  assert.equal((await s.tutorial.apply(p,report,town)).kind,"bag-full");
  assert.deepEqual(await s.tutorial.progress(p),before);assert.deepEqual(await s.save.getInventory(p),bag);
@@ -32,6 +32,8 @@ test("full bag rolls back coins EXP and completion; free capacity then retry onc
  await s.shop.sell({requestId:"sell-jelly",playerId:p,npcId:"town-buyer",itemTypeId:ITEM.slimeJelly,qty:1});
  assert.equal((await s.tutorial.apply(p,report,town)).kind,"advanced");
  assert.equal((await s.tutorial.apply(p,report,town)).kind,"none");
+ const granted=await s.save.getInventory(p);
+ assert.equal(qty(granted,ITEM.hpPotionS),10);assert.equal(qty(granted,ITEM.mpPotionS),10);assert.equal(qty(granted,ITEM.coin),62);
 });
 for(const naturalAt of [0,1,3])test("guarantee with natural at "+naturalAt+" credits before equip/buy and resumes after restart",async t=>{
  const db=tempSaves(t);let s=db.open(),p=await start(s);
@@ -79,10 +81,10 @@ test("full bag pickup retains original entitlement across restart and rollback",
 });
 
 
-test("SQLite insert failure during completion rolls back EXP coins milestone and permits safe retry",async t=>{
+test("SQLite second-item MP insert failure rolls back HP EXP coins milestone and permits safe retry",async t=>{
  const db=tempSaves(t),s=db.open(),p=await start(s);await ready(s,p);
  const sql=new DatabaseSync(db.file);
- sql.exec("CREATE TRIGGER fail_tutorial_potion BEFORE INSERT ON item_stacks WHEN NEW.item_type_id='potion.hp-s' BEGIN SELECT RAISE(ABORT,'injected reward failure'); END");
+ sql.exec("CREATE TRIGGER fail_tutorial_potion BEFORE INSERT ON item_stacks WHEN NEW.item_type_id='potion.mp-s' BEGIN SELECT RAISE(ABORT,'injected reward failure'); END");
  const before=await s.save.getInventory(p);
  await assert.rejects(()=>s.tutorial.apply(p,report,town),/injected reward failure/);
  assert.deepEqual(await s.save.getInventory(p),before);
@@ -90,6 +92,27 @@ test("SQLite insert failure during completion rolls back EXP coins milestone and
  assert.equal((await s.tutorial.view(p,town)).step,"report-guild");
  sql.exec("DROP TRIGGER fail_tutorial_potion");sql.close();
  assert.equal((await s.tutorial.apply(p,report,town)).kind,"advanced");
- assert.equal(qty(await s.save.getInventory(p),ITEM.hpPotionS),2);
+ assert.equal(qty(await s.save.getInventory(p),ITEM.hpPotionS),10);
+ assert.equal(qty(await s.save.getInventory(p),ITEM.mpPotionS),10);
+ assert.equal(qty(await s.save.getInventory(p),ITEM.coin),60);
  assert.equal((await s.tutorial.apply(p,report,town)).kind,"none");
+});
+
+
+test("G10.53 incomplete quest grants nothing; legacy completed reward cannot be topped up after restart",async t=>{
+ const db=tempSaves(t);let s=db.open(),p=await start(s,"legacy-completed");
+ const initial=await s.save.getInventory(p);
+ assert.equal((await s.tutorial.apply(p,report,town)).kind,"none");
+ assert.deepEqual(await s.save.getInventory(p),initial);
+ await ready(s,p);
+ const step={playerId:p,questId:"guild-journey",goal:3,bagRules:()=>({maxBagStacks:40,maxStackQty:9999,stackable:true})};
+ assert.equal(await s.save.commitQuestStep({...step,expectProgress:1,eventId:"step:hunt-ready"}),"advanced");
+ assert.equal(await s.save.commitQuestStep({...step,expectProgress:2,eventId:"step:report-guild",grant:{coins:8,baseExp:30,jobExp:15,items:[{itemTypeId:ITEM.hpPotionS,qty:2}]}}),"advanced");
+ const oldBag=await s.save.getInventory(p),oldProgress=await s.tutorial.progress(p);
+ assert.equal(qty(oldBag,ITEM.coin),8);assert.equal(qty(oldBag,ITEM.hpPotionS),2);assert.equal(qty(oldBag,ITEM.mpPotionS),0);
+ await s.save.close();s=db.open();
+ assert.equal((await s.tutorial.view(p,town)).step,"done");
+ const attempts=await Promise.all(Array.from({length:5},()=>s.tutorial.apply(p,report,town)));
+ assert.ok(attempts.every(r=>r.kind==="none"));
+ assert.deepEqual(await s.save.getInventory(p),oldBag);assert.deepEqual(await s.tutorial.progress(p),oldProgress);
 });
