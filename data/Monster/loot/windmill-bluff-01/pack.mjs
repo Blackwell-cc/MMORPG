@@ -6,13 +6,15 @@ import assert from 'node:assert/strict';
 const req=createRequire(import.meta.url),{PNG}=process.env.UPCLASS_PLAYWRIGHT?req(resolve(process.env.UPCLASS_PLAYWRIGHT,'../playwright-core/lib/utilsBundle.js')):req('pngjs');
 const url=p=>new URL(p,import.meta.url);
 const sheets={};
-for(const name of ['gear','mat'])sheets[name]=PNG.sync.read(readFileSync(url(name+'.png')));
+for(const name of ['gear','gear-v2','mat'])sheets[name]=PNG.sync.read(readFileSync(url(name+'.png')));
 mkdirSync(url('icons/'),{recursive:true});
 for(const i of Object.values(JSON.parse(readFileSync(url('catalog.json'))).items)){
  if(i.reuse)continue;
- const gear=i.sheet==='gear',s=sheets[i.sheet],col=i.icon%(gear?5:6),row=Math.floor(i.icon/(gear?5:6));
- const edges=gear?[0,400,798,1167,1600,s.width]:[0,266,511,764,1024,1282,s.width];
- const ys=gear?[0,387,s.height]:[0,269,510,758,s.height];
+ // Only the collectible mill still comes from the original gear sheet.
+ const gear=Boolean(i.slot),mill=i.id==='wb-mill',s=sheets[i.sheet];
+ const cols=gear?3:mill?5:6,col=i.icon%cols,row=Math.floor(i.icon/cols);
+ const edges=gear?[0,420,830,s.width]:mill?[0,400,798,1167,1600,s.width]:[0,266,511,764,1024,1282,s.width];
+ const ys=gear?[0,413,col===2?838:829,s.height]:mill?[0,387,s.height]:[0,269,510,758,s.height];
  let l=s.width,t=s.height,r=0,b=0;
  for(let y=ys[row];y<ys[row+1];y++)for(let x=edges[col];x<edges[col+1];x++){
    if(s.data[4*(y*s.width+x)+3]<6)continue;
