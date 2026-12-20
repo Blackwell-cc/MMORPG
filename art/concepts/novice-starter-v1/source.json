@@ -8,7 +8,7 @@
   "prompt": "prompt.txt",
   "reference": "art/raw/characters/warrior/warrior-visual-anchor-v1.png",
   "referenceRole": "approved face, proportions and linework; outfit replaced",
-  "ownerSelected": false,
+  "ownerSelected": "B",
   "runtimeVerified": false,
   "modularRigVerified": false,
   "scaleStrip": "illustrated comparison, not a 100-percent game-camera measurement"

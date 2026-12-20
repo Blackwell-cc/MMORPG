@@ -80,6 +80,9 @@ for(const role of roles){
  assert.throws(()=>equips([...list,'ag-diadem']),/duplicate slot/);
  assert.equal(equips([]).active,null);
 }
+assert.deepEqual(ids('novice'),ids('warrior'));
+assert.equal(equipSets(c,ids('novice'),'novice',39).active,null);
+assert.equal(equipSets(c,ids('novice'),'novice',40).active,'amber');
 assert.equal(c.recipes.length,8);
 for(const r of c.recipes){
  const price=sum(r.ingredients.map(x=>x.qty*c.items[x.id].sellPrice));

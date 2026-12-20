@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>เลือกตัวละคร Novice · UPCLASS Online</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/playtest/picker.css">
+<style>
+ .cards{grid-template-columns:repeat(2,minmax(0,280px));justify-content:center}
+ .cards .portrait{width:230px;max-width:100%;height:300px;aspect-ratio:auto;border:0;border-radius:10px;background:radial-gradient(ellipse at 50% 70%,#b78b3a20,transparent 70%)}
+ .cards .portrait img{position:static;width:100%;height:100%;object-fit:contain}
+ .cards .plus{border:1px dashed #736952;background:#11131d55}
+ .cards button{min-height:420px}.journey{color:#b6cdbd;font-size:13px;line-height:1.9}.journey b{color:#ead098}
+ @media(max-width:600px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.cards .portrait{width:100%;height:230px}.cards button{min-height:345px}}
+</style></head><body><main>
+<div class="brand">UPCLASS <span>ONLINE</span></div><h1>เลือกตัวละคร</h1>
+<section class="cards" aria-label="ตัวละคร Novice">
+ <button type="button" data-slot="main" aria-pressed="true"><span class="portrait"><img src="/art/novice-b/portrait.png" alt="Novice ชุดผ้าสีทรายแบบ B ถือดาบและโล่"></span><strong>Novice</strong><span>นักผจญภัย · ชุดเริ่มต้น B</span><small>ดาบและโล่ · ตัวละครหลัก</small></button>
+ <button type="button" data-slot="new" aria-pressed="false"><span class="portrait plus" aria-hidden="true"></span><strong>สร้างตัวละครใหม่</strong><span>เริ่ม Novice อีกตัว</span><small>เก็บตัวละครเดิมไว้</small></button>
+</section>
+<button type="button" id="enter"><span>เข้าเกมด้วย Novice</span><i aria-hidden="true"></i></button>
+<p id="note" aria-live="polite">เข้าใหม่เริ่ม Lv.1 · สเตตัสทุกค่า 5 · HP 80 / MP 30</p>
+<p class="journey">เริ่มต้นเป็น <b>Novice</b> แล้วเลือกอาชีพเมื่อ Lv.10<br>Warrior · Mage · Archer</p>
+</main><script type="module" src="/playtest/novice-picker.ts"></script></body></html>

@@ -407,7 +407,9 @@
       "slot": "right-hand",
       "kind": "sword",
       "classes": [
-        "warrior"
+        "warrior",
+        "novice",
+        "hunter-trainee"
       ],
       "minLevel": 40,
       "stats": {
@@ -478,7 +480,8 @@
       "slot": "left-hand",
       "kind": "shield",
       "classes": [
-        "warrior"
+        "warrior",
+        "novice"
       ],
       "minLevel": 40,
       "stats": {

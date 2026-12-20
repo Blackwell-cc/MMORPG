@@ -50,7 +50,7 @@ const gear=[
 for(const [icon,[key,name,kind,cls,stats,sellPrice,parts,fee,description]] of gear.entries()){
  const id='ag-'+key,role=cls==='all'?'armor':['shield','spellbook'].includes(kind)?'secondary':'primary';
  const slot=cls==='all'?kind:kind==='sword'||kind==='staff'?'right-hand':'left-hand';
- add({id,name,family:'amber',slot,kind,classes:cls==='all'?'all':[cls],minLevel:40,stats,sellPrice,maxStack:1,pool:parts?'equipment':'mapRare',icon,sheet:'gear',role,description});
+ add({id,name,family:'amber',slot,kind,classes:cls==='all'?'all':kind==='sword'?['warrior','novice','hunter-trainee']:kind==='shield'?['warrior','novice']:[cls],minLevel:40,stats,sellPrice,maxStack:1,pool:parts?'equipment':'mapRare',icon,sheet:'gear',role,description});
  if(parts)recipes.push({output:id,quantity:1,grade:'common',options:[],ingredients:parts.map(([i,qty,poolIndex=0])=>({id:rid(i,poolIndex),qty})),fee});
 }
 add({id:'ag-leaf',name:'ใบชาดในอำพัน',pool:'mapRare',sellPrice:2700,maxStack:99,icon:9,sheet:'gear',description:'ใบเมเปิลจากกังหันกลางผาที่ลอยมาถูกยางไม้ในป่าผนึกไว้ ของสะสมสำหรับขาย ไม่มีช่องสวมใส่'});

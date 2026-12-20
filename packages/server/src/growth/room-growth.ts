@@ -32,6 +32,8 @@ import { isRequestId } from "../shop/shop-service.ts";
 import { MAX_REQUEST_ID_LENGTH } from "../loot/rules.ts";
 import { createMemoryGrowthLedger } from "./memory-growth.ts";
 import { combatStatsOn } from "./combat-stats.ts";
+import { noviceModeOn } from "./novice-mode.ts";
+import { allocateNovice, noviceClassOf, noviceCombat, novicePointsLeft, noviceStats } from "@upclass/shared/rules/novice.ts";
 
 /** จำงานลงแต้มล่าสุดต่อผู้เล่นไม่เกินเท่านี้ (เหมือนร้าน) */
 const JOB_MEMORY = 64;
@@ -70,6 +72,7 @@ type Decided =
 
 /** ข้อมูลเติบโตของผู้เล่น 1 คนในห้อง (อยู่ฝั่งเซิร์ฟเวอร์ ส่งให้เจ้าของผ่าน S2C.growth) */
 export class GrowthSeat {
+  readonly noviceProfile = noviceModeOn();
   jobId: string;
   jobLevel: number;
   jobExp: number;
@@ -85,6 +88,7 @@ export class GrowthSeat {
   archerTrial = false;
   /** งานลงแต้มต่อ "ชนิด:requestId" */
   readonly jobs = new Map<string, Promise<Decided>>();
+  classWork: Promise<void> = Promise.resolve();
 
   constructor(load: GrowthLoad, level: number) {
     this.jobId = load.jobId;
@@ -92,20 +96,38 @@ export class GrowthSeat {
     this.jobExp = load.jobExp;
     this.record = load.record;
     this.maxMp = playerMaxMp(level, effectiveStats(load.record.statsAdded));
+    if (this.noviceProfile) this.maxMp = noviceCombat(level, noviceClassOf(this.jobId), this.record.statsAdded).maxMp;
     // มานาไม่บันทึก: เข้าเกมใหม่เต็มเหมือน HP
     this.mp = this.maxMp;
   }
 
   snapshot(level: number): GrowthSnapshot {
+    this.refreshNoviceMp(level);
     const result = growthSnapshot({ level, jobId: this.jobId, jobLevel: this.jobLevel, jobExp: this.jobExp, mp: this.mp, maxMp: this.maxMp, record: this.record, combatLive: this.combatLive });
     result.combat = seatCombatStats(this, level);
+    if (this.noviceProfile) {
+      const job = noviceClassOf(this.jobId);
+      result.jobId = job;
+      result.stats = noviceStats(this.record.statsAdded, job);
+      result.statPoints = novicePointsLeft(level, this.record.statsAdded);
+    }
     if (this.archerTrial) result.skillRanks = skillRanksOf(this.record.skillsLearned, ARCHER_SKILL_BOOK.values());
     return result;
   }
 
   /** (G4.20 ทีม H) สูตรค่าพลัง G4.20 มีผลกับตัวละครนี้ไหม: สวิตช์เปิด และไม่ใช่ Mage และ Archer ทดลอง */
   get combatLive(): boolean {
-    return combatStatsOn() && !this.trialRanged;
+    return this.noviceProfile || (combatStatsOn() && !this.trialRanged);
+  }
+
+  refreshNoviceMp(level: number): void {
+    if (!this.noviceProfile) return;
+    const max = noviceCombat(level, noviceClassOf(this.jobId), this.record.statsAdded, this.gearBonus).maxMp;
+    if (max !== this.maxMp) {
+      this.maxMp = max;
+      this.mp = Math.min(this.mp, max);
+      this.dirty = true;
+    }
   }
 
   /** ทีม ก: ค่าเปลี่ยน (มานา Job EXP) ให้ห้องส่งรอบหน้า */
@@ -123,8 +145,9 @@ export class GrowthSeat {
 
   /** งานลงแต้มที่ค้างทั้งหมด (ไม่ล้ม) ห้องรอก่อนปล่อยตัวละคร */
   settle(): Promise<void> {
-    return Promise.allSettled([...this.jobs.values()]).then(() => {});
+    return Promise.allSettled([...this.jobs.values(),this.classWork]).then(() => {});
   }
+  settleAllocations(): Promise<void> { return Promise.allSettled([...this.jobs.values()]).then(()=>{}); }
 }
 
 /** ส่ง S2C.growth ตอนเข้าห้อง/ต่อใหม่ */
@@ -210,7 +233,9 @@ async function decideGrowth(
   const level = ctx.level;
   const jobLevel = seat.jobLevel;
   if (kind === "stats") {
-    const out = await ledger.commitStats({ playerId: ctx.playerId, requestId, decide: (cur) => decideAllocate(level, cur.statsAdded, raw["add"]) });
+    const out = await ledger.commitStats({ playerId: ctx.playerId, requestId, decide: (cur) => seat.noviceProfile
+      ? allocateNovice(level, noviceClassOf(seat.jobId), cur.statsAdded, raw["add"])
+      : decideAllocate(level, cur.statsAdded, raw["add"]) });
     seat.record = out.record;
     if (out.repeated) return { type: S2C.allocateStatsResult, ok: true, payload: { requestId, ok: true, added: out.applied, spent: out.spent, repeated: true } };
     const d = out.decision;

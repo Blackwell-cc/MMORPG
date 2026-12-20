@@ -7,6 +7,7 @@
 // - เลขดาเมจขึ้นครั้งเดียวต่อ (actionId, hitIndex, targetId)
 // - ทุกภาพผูกกับรหัสในสถานะ และสร้างใหม่จากสถานะทุกเฟรม จึงไม่วาดซ้ำแม้ต่อใหม่
 import Phaser from "phaser";
+import { NovicePanel } from "../ui/novice-panel.ts";
 import { AutoControl } from "./auto-control.ts";
 import { distance as huntDistance, type HuntOrder } from "../logic/auto-hunt.ts";
 import {
@@ -407,6 +408,9 @@ export class FieldScene extends Phaser.Scene {
   private auto!: AutoControl;
   private autoRoute: { id:string; x:number; y:number; until:number } | undefined;
   private maxMp = 0;
+  private noviceJobLabel: string | undefined;
+  private novicePanel: NovicePanel | undefined;
+  private noviceGrowth: GrowthSnapshot | undefined;
   private basicQueuedAt = Number.NEGATIVE_INFINITY;
   /** (ลูกทีม ก 14 ธ.ค.) มานาล่าสุดจาก S2C.growth · ยังไม่รู้ = ไม่ทาย ให้เซิร์ฟเวอร์ตัดสิน (แถบมานาเป็นงานทีม ค) */
   private knownMp: number | undefined;
@@ -687,6 +691,10 @@ export class FieldScene extends Phaser.Scene {
       l.on("growth", (g) => this.onGrowth(g)),
       l.on("allocateStatsResult", (e) => this.growthReq.onResult(e)),
       l.on("learnSkillsResult", (e) => this.growthReq.onLearnResult(e)),
+      l.on("changeJobResult",e=>{
+        this.novicePanel?.result(e);this.onGrowth(e.growth);
+        if(e.ok&&!e.repeated)location.reload();
+      }),
       l.on("pickupResult", (e) => this.onPickupResult(e)),
       l.on("inventory", (e) => this.onInventory(e)),
       l.on("rejected", (e) => this.onRejected(e)),
@@ -733,6 +741,7 @@ export class FieldScene extends Phaser.Scene {
       this.cancelJourney();
       this.worldMap?.destroy();
       this.worldMap = undefined;
+      this.novicePanel?.destroy();this.novicePanel=undefined;this.noviceGrowth=undefined;
       this.talk?.destroy();
       this.board?.destroy();
       this.storageWin?.destroy();
@@ -965,6 +974,7 @@ export class FieldScene extends Phaser.Scene {
       r.sprite.setLifePose?.(this.poseOf(key, p));
       // (G16.8) ชุดบนตัวคนอื่นจาก PlayerState.gear (ทีม B · G7.16) · ยังไม่มีฟิลด์ = ชุดเริ่มต้น
       r.sprite.setMageTrial?.(!!p.mageTrial);
+      r.sprite.setStarterOutfit?.(!!p.starterOutfit);
       r.sprite.setArcherTrial?.(!!p.archerTrial);
       r.sprite.setGear?.(gearOfRemote(p));
       // (V108) บัฟตั้งโล่ของคนอื่น · ระดับภาพจาก guardDefPct
@@ -1052,6 +1062,7 @@ export class FieldScene extends Phaser.Scene {
     if ((dir.x !== 0 || dir.y !== 0) && now >= this.facingLockedUntil && pose.kind === "alive") this.selfFacing = Math.atan2(dir.y, dir.x);
     const s = this.self.sprite;
     s.setMageTrial?.(!!mine.mageTrial);
+    s.setStarterOutfit?.(!!mine.starterOutfit);
     s.setArcherTrial?.(!!mine.archerTrial);
     s.setPosition(this.predictor.x, this.predictor.y);
     s.setFacing(this.selfFacing);
@@ -1939,6 +1950,12 @@ export class FieldScene extends Phaser.Scene {
 
   /** ข้อมูลเติบโตของเรา (S2C.growth และผลลงแต้มที่มีข้อมูลทั้งก้อน) · ทุกที่ใช้ค่าล่าสุดจากเซิร์ฟเวอร์ */
   private onGrowth(g: GrowthSnapshot): void {
+    if (g.combat?.profile === "novice") {
+      this.noviceGrowth=g;
+      this.novicePanel ??= new NovicePanel(action=>{this.link.sendNoviceLab?.({requestId:this.newRequestId(),action});},jobId=>this.link.sendChangeJob?.({requestId:this.newRequestId(),jobId})??false);
+      this.novicePanel.update(g,this.link.state?.players.get(this.link.sessionId)?.level??1);
+    }
+    this.noviceJobLabel = g.combat?.profile === "novice" ? ({novice:"Novice",warrior:"Warrior",mage:"Mage",archer:"Archer"}[g.jobId] ?? "Novice") : undefined;
     // (ลูกทีม ก 14 ธ.ค.) เก็บแค่มานาไว้ทาย "no-mp" ก่อนส่งสกิล
     this.maxMp = g.maxMp;
     this.knownMp = g.mp;
@@ -2148,8 +2165,9 @@ export class FieldScene extends Phaser.Scene {
     const mine = state ? this.myView(state) : undefined;
     if (mine) {
       const rangedPortrait = rangedTrial(mine) ? this.world.rangedPortrait?.(!!mine.archerTrial) : undefined;
+      if(this.noviceGrowth)this.novicePanel?.update(this.noviceGrowth,mine.level);
       if (rangedPortrait) this.naming?.setRangedImage(rangedPortrait.url);
-      this.hud.setPlayerStats({ equipmentClass: equipmentClassOf(mine), outfitPortrait: this.world.outfitPortrait?.(), rangedPortrait, name: mine.name, level: mine.level, exp: mine.exp, expToNext: mine.expToNext, hp: mine.hp, maxHp: mine.maxHp });
+      this.hud.setPlayerStats({ jobLabel: this.noviceJobLabel, equipmentClass: equipmentClassOf(mine), outfitPortrait: this.world.outfitPortrait?.(), rangedPortrait, name: mine.name, level: mine.level, exp: mine.exp, expToNext: mine.expToNext, hp: mine.hp, maxHp: mine.maxHp });
     }
     const left = Math.max(0, this.gate.skillReadyAtServer() - this.serverNow);
     this.hud.setSkillText(left > 0 ? TH.skillWait(formatSeconds(left)) : TH.skillReady, left === 0);

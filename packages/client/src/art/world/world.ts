@@ -60,6 +60,8 @@ import { ArcherArt } from "./archer-art.ts";
 import { MageArt } from "./mage-art.ts";
 import { makeAction, poseTime, WarriorView } from "./warrior.ts";
 import { RIG_ON, type RigArt } from "./warrior-rig.ts";
+import {NOVICE_LOOK_MASK} from "./novice-equipment-flags.mjs";
+import {noviceReady} from "./novice-outfit.mjs";
 import { IMPACT_GRACE_S, strikeOf, type StrikeRun } from "./warrior-strikes.ts";
 import { markers as rallyMarkers } from "./codex/warrior-v99g/warrior-play-v103/effects.mjs";
 import { lookBits, MEADOW_HAND_MASK, OUTFIT_03_MASK, TRACKER, type WornGear } from "../../logic/warrior-look.ts";
@@ -394,11 +396,11 @@ export class ArtWorld implements WorldRenderer {
   private dressed?: { key: string; url: string; canvas: HTMLCanvasElement };
   outfitPortrait() {
     const p = this.selfView();
-    if (!p || !(p.rigBits & (OUTFIT_03_MASK | MEADOW_HAND_MASK | TRACKER.sword | TRACKER.shield))) return;
+    if (!p || (!p.starterOutfit && !(p.rigBits & (OUTFIT_03_MASK | MEADOW_HAND_MASK | TRACKER.sword | TRACKER.shield | NOVICE_LOOK_MASK)))) return;
     const archer = this.archer.has(p.id);
     const mage = this.mage.has(p.id);
     // (G7.59) Layers load on first use: keep the cache key apart until they are ready, or the badge keeps the base look.
-    const key = [p.rigBits, archer, mage, outfitReady(p.rigBits)].join(":");
+    const key = [p.rigBits, archer, mage, p.starterOutfit, outfitReady(p.rigBits),noviceReady(p.rigBits,!!p.starterOutfit)].join(":");
     if (this.dressed?.key === key) return this.dressed;
     const img = this.ensureArt();
     if (!img) return;
@@ -407,8 +409,8 @@ export class ArtWorld implements WorldRenderer {
     canvas.height = 524;
     const c = canvas.getContext("2d")!;
     if (archer) {
-      if (!this.archer.drawPortrait(c, img, p.rigBits)) return;
-    } else this.mage.drawPortrait(c, img, p.rigBits, mage);
+      if (!this.archer.drawPortrait(c, img, p.rigBits,p.starterOutfit)) return;
+    } else this.mage.drawPortrait(c, img, p.rigBits, mage,p.starterOutfit);
     return this.dressed = { key, canvas, url: canvas.toDataURL() };
   }
 
@@ -439,6 +441,7 @@ export class ArtWorld implements WorldRenderer {
     const world = this;
     return {
       setArcherTrial: (enabled) => this.archer.set(init.id,enabled),
+      setStarterOutfit: (enabled) => { view.starterOutfit=enabled; },
       setMageTrial: (enabled) => this.mage.set(init.id, enabled),
       setPosition: (x, y) => view.moveTo(x, y, nowS()),
       setFacing: (angle) => view.setFacingAngle(angle),
