@@ -4,8 +4,8 @@
   "approval": {
     "design": "approved",
     "scale": "approved",
-    "balance": "proposed",
-    "loot": "pending",
+    "balance": "approved",
+    "loot": "proposed",
     "live": false
   },
   "proposedExpToNext": {

@@ -67,7 +67,7 @@ import { profiles as GAIT, scale as GAIT_SCALE } from "./codex/warrior-v99g/warr
 const RANGED_HALF_STRIDE = (GAIT.jog.stride * GAIT_SCALE) / 2;
 const RANGED_JUMP_PX = 65;
 
-import {NOVICE_LOOK_MASK} from "./novice-equipment-flags.mjs";
+import {hasNoviceOutfit} from "./novice-equipment-flags.mjs";
 import {noviceReady} from "./novice-outfit.mjs";
 
 import { IMPACT_GRACE_S, strikeOf, type StrikeRun } from "./warrior-strikes.ts";
@@ -413,7 +413,7 @@ export class ArtWorld implements WorldRenderer {
   private dressed?: { key: string; url: string; canvas: HTMLCanvasElement };
   outfitPortrait() {
     const p = this.selfView();
-    if (!p || (!p.look.head && !p.starterOutfit && !(p.rigBits & (OUTFIT_03_MASK | MEADOW_HAND_MASK | TRACKER.sword | TRACKER.shield | NOVICE_LOOK_MASK)))) return;
+    if (!p || (!p.look.head && !p.starterOutfit && !hasNoviceOutfit(p.rigBits) && !(p.rigBits & (OUTFIT_03_MASK | MEADOW_HAND_MASK | TRACKER.sword | TRACKER.shield)))) return;
     const archer = this.archer.has(p.id);
     const mage = this.mage.has(p.id);
     // (G7.59) Layers load on first use: keep the cache key apart until they are ready, or the badge keeps the base look.

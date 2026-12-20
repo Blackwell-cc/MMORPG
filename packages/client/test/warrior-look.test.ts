@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
+import { hasNovicePiece } from "../src/art/world/novice-equipment-flags.mjs";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { gearOfEquipped, gearOfRemote, lookBits, fieldCodes, trainingCapOn, TRAINING_CAP, TRACKER, LOOK_BIT } from "../src/logic/warrior-look.ts";
 
@@ -124,8 +125,8 @@ test("Novice shirt and legs never alias the training cap or field hats with high
       const worn = { head, body, legs, "right-hand":last("right-hand"), "left-hand":last("left-hand") };
       const bits = lookBits(worn);
       assert.equal(trainingCapOn(bits),head === TRAINING_CAP);
-      assert.equal(!!(bits & 16384),body === ITEM.noviceShirt);
-      assert.equal(!!(bits & 32768),legs === ITEM.novicePants);
+      assert.equal(hasNovicePiece(bits,"body"),body === ITEM.noviceShirt);
+      assert.equal(hasNovicePiece(bits,"legs"),legs === ITEM.novicePants);
       assert.deepEqual(FOREST_GEAR.filter((_,i)=>fieldCodes[i]!.matches(bits)), FOREST_GEAR.filter(g=>Object.values(worn).includes(g.id)));
     }
   }

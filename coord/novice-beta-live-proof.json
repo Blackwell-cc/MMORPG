@@ -1,0 +1,33 @@
+{
+  "serverVersion": "01eda312",
+  "clientVersion": "01eda312",
+  "maps": [
+    "amber-root-01",
+    "caravan-camp-01",
+    "crystal-cavern-01",
+    "forest-stairs-01",
+    "hollowwood-01",
+    "meadow-01",
+    "town-01",
+    "watchtower-01",
+    "windmill-bluff-01"
+  ],
+  "playersBeforeSwitch": 0,
+  "savedPlayers": 8,
+  "schema": 12,
+  "backup": "beta-20261220-125006.sqlite",
+  "url": "https://boss-metabolism-differences-displaying.trycloudflare.com",
+  "pid": 24620,
+  "files": [
+    {
+      "name": "neckCollar",
+      "sha256": "abdb60324ca7ab26654def2dda6638f358daa26212a95f36c26a1ce566af5162",
+      "matchesBuild": true
+    },
+    {
+      "name": "torsoWorn",
+      "sha256": "9a9e3cfb500c623489e041ed47e5a9545ddde4d7d250dbfe0e00da9c5689b270",
+      "matchesBuild": true
+    }
+  ]
+}
