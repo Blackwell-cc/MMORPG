@@ -692,6 +692,7 @@ export class FieldScene extends Phaser.Scene {
           blocked: !!(this.naming?.open || this.cameraZoomBlocked() || this.hud.windowOpen?.() || this.party.windowOpen),
         };
       },
+      mapName: id => mapNameOf(id),
       available: id => this.gate.skillReadyAtServer(id) <= this.serverNow,
       cancel: () => {
         this.autoRoute = undefined;

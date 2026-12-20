@@ -35,19 +35,21 @@ export function autoSaved(config: AutoChoice): AutoChoice & { v: number } {
   return { ...config, v: AUTO_SAVE_VERSION };
 }
 /** อ่านค่าจากเครื่อง (ใช้ตอนโหลดเท่านั้น): ค่าเริ่มต้นเดิม (สไลม์ + เห็ด) ที่บันทึกก่อน G12.9 ไม่มีใครเลือกเอง จึงเป็นทุกตัว */
-export function autoLoad(saved: unknown): AutoChoice {
-  const config = autoChoice(saved);
+export function autoLoad(saved: unknown, allowed: readonly string[] = FIELD_MONSTER_TYPE_IDS): AutoChoice {
+  const config = autoChoice(saved, allowed);
   const old = saved && typeof saved === "object" ? saved as Record<string, unknown> : undefined;
   if (old && old.v === undefined && Array.isArray(old.targets) && old.targets.length === OLD_DEFAULT_TARGETS.length &&
-      config.targets.join() === OLD_DEFAULT_TARGETS.join()) config.targets = [...FIELD_MONSTER_TYPE_IDS];
+      config.targets.join() === OLD_DEFAULT_TARGETS.join()) config.targets = [...allowed];
   // รุ่นก่อน 3 ค่าเริ่มต้นไม่ติ๊กสกิล: บัญชีเดิมที่สกิลว่างจึงได้ค่าเริ่มต้นใหม่ (ใช้สกิลทำดาเมจ) · รุ่น 3 ขึ้นไปที่ว่างคือเลือกเอง
   const version = old && typeof old.v === "number" ? old.v : 0;
   if (version < 3 && config.skills.length === 0) config.skills = [...AUTO_DEFAULT_SKILLS];
   return config;
 }
 
-export function autoChoice(value: unknown): AutoChoice {
+/** allowed = ชนิดมอนที่เลือกเป็นเป้าได้ในแมพนั้น (ค่าเริ่ม = มอนทุ่งใบอ่อน) · ไม่เลือกเองเลย = ติ๊กทุกชนิดของแมพ */
+export function autoChoice(value: unknown, allowed: readonly string[] = FIELD_MONSTER_TYPE_IDS): AutoChoice {
   const result = structuredClone(AUTO_DEFAULT);
+  result.targets = [...allowed];
   if (!value || typeof value !== "object") return result;
   const input = value as Record<string, unknown>;
   for (const k of ["hp","mp","radius"] as const) {
@@ -59,7 +61,7 @@ export function autoChoice(value: unknown): AutoChoice {
   }
   // (G12.9) ไม่จำกัดจำนวน · ค่าเก่าที่บันทึกไว้ (สูงสุด 4 ชนิด) ใช้ตามเดิม · ว่างหรือไม่มีชนิดที่รู้จัก = ทุกตัว
   if (Array.isArray(input.targets)) {
-    const picked = FIELD_MONSTER_TYPE_IDS.filter(id => (input.targets as unknown[]).includes(id));
+    const picked = allowed.filter(id => (input.targets as unknown[]).includes(id));
     if (picked.length) result.targets = picked;
   }
   if (Array.isArray(input.skills)) result.skills = [...new Set(input.skills.filter((id): id is string =>
@@ -117,7 +119,7 @@ export function huntOrder(input: PlanInput): HuntOrder {
   const drop = input.drops.filter(d => inside(d) && !avoid(d.id) && (d.gear ? config.gear : config.loot)).sort(nearest)[0];
   if (drop && distance(me, drop) <= CONTACT_RADIUS) return { kind:"pickup", id:drop.id };
   const candidates = input.mobs.filter(m => m.hp > 0 && inside(m) && !avoid(m.id) &&
-    (config.targets.includes(m.typeId) || (m.typeId.startsWith("hollow.") && FIELD_MONSTER_TYPE_IDS.every(id=>config.targets.includes(id)))) && (!config.fair || m.id === focus ||
+    config.targets.includes(m.typeId) && (!config.fair || m.id === focus ||
     (m.hp === m.maxHp && (m.shield ?? 0) >= (m.shieldMax ?? 0))));
   const mob = candidates.find(m => m.id === focus) ?? candidates.sort(nearest)[0];
   if (drop && (!mob || mob.id !== focus) && distance(me,drop) < 500)

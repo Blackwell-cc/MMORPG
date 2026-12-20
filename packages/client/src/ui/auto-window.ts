@@ -1,5 +1,5 @@
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
-import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
+import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { skillArt } from "../art/ui/v109-art.ts";
 import { QUEST_ART } from "../art/ui/v71-art.ts";
@@ -19,6 +19,9 @@ export interface AutoWindowContext {
   mage: boolean;
   archer?: boolean;
   area: string;
+  /** ชนิดมอนที่เลือกเป็นเป้าได้ในแมพนี้ (เรียงแล้ว) · isField = ใช้ภาพเรียงของมอนทุ่งใบอ่อน ไม่งั้นเป็นป้ายชื่อ */
+  types: readonly string[];
+  isField: boolean;
   inParty: boolean;
   following: boolean;
   submit: (draft: AutoChoice, start: boolean) => string | undefined;
@@ -139,19 +142,22 @@ export class AutoWindow {
     const bar = find(".au-bar");
     targets.replaceChildren();
     bar.replaceChildren();
-    const count = () => find(".au-count").textContent = `เลือก ${draft.targets.length} / ${FIELD_MONSTER_TYPE_IDS.length}`;
+    const count = () => find(".au-count").textContent = `เลือก ${draft.targets.length} / ${ctx.types.length}`;
     count();
-    for (const [i, id] of FIELD_MONSTER_TYPE_IDS.entries()) {
+    targets.classList.toggle("au-chips", !ctx.isField);
+    for (const [i, id] of ctx.types.entries()) {
       const b = el("button", "", targets);
-      const name = MONSTER_TYPES[id]?.name ?? id;
+      const def = MONSTER_TYPES[id];
+      const name = def?.name ?? id;
+      if (!ctx.isField) b.textContent = def?.level ? `${name} Lv.${def.level}` : name;
       b.title = name;
       b.setAttribute("aria-label", name);
       b.setAttribute("aria-pressed", String(draft.targets.includes(id)));
-      b.style.backgroundPosition = `${(i % 3) * 50}% ${Math.floor(i / 3) * 100}%`;
+      if (ctx.isField) b.style.backgroundPosition = `${(i % 3) * 50}% ${Math.floor(i / 3) * 100}%`;
       b.onclick = () => {
         // (G12.9) ติ๊กได้ทุกชนิด ไม่จำกัดจำนวน
         if (draft.targets.includes(id)) draft.targets = draft.targets.filter(t => t !== id);
-        else draft.targets = FIELD_MONSTER_TYPE_IDS.filter(t => t === id || draft.targets.includes(t));
+        else draft.targets = ctx.types.filter(t => t === id || draft.targets.includes(t));
         b.setAttribute("aria-pressed", String(draft.targets.includes(id)));
         count();
         note(name);

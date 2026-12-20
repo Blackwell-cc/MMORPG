@@ -1,4 +1,5 @@
 import { FIRST_MAP, type ItemStack, type MonsterView, type PlayerView } from "@upclass/shared";
+import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { equipmentOf, handsAllowCast } from "@upclass/shared/data/equipment.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { skillReach } from "@upclass/shared/rules/combat.ts";
@@ -32,6 +33,7 @@ interface Host {
   party: PartyControl;
   potions: PotionControl;
   read(): Situation;
+  mapName(mapId:string):string;
   available(id:string):boolean;
   cancel():void;
   act(order:HuntOrder,now:number):boolean;
@@ -41,8 +43,23 @@ type Run = { mapId:string; origin:Point; party:string|undefined; following:strin
 /** ผู้ช่วยส่งคำสั่งผ่านเส้นทางเดียวกับผู้เล่น ไม่มี timer ทำงานหลังปิดฉาก */
 export class AutoControl {
   private readonly win: AutoWindow;
-  private readonly key = "upclass.auto.v1." + FIRST_MAP.id + "." + playerSlot();
+  // ค่าตั้ง AUTO แยกตามแมพ: ทุ่งใบอ่อนใช้คีย์เดิม (เซฟเก่ายังอ่านได้) แมพอื่นต่อท้ายรหัสแมพ
+  private keyOf(mapId:string) { return "upclass.auto.v1." + mapId + "." + playerSlot(); }
   private config = autoChoice(null);
+  private configMap: string = FIRST_MAP.id;
+  /** ชนิดมอนที่เลือกเป็นเป้าได้ในแมพนี้: ทุ่งใบอ่อนตามรายการเดิม แมพอื่นเอาจากมอนที่ห้องส่งมา เรียงตามเลเวลแล้วชื่อ */
+  private typesOf(mapId:string, state?:FieldStateLike):string[] {
+    if (mapId === FIRST_MAP.id) return [...FIELD_MONSTER_TYPE_IDS];
+    const ids = new Set<string>();
+    state?.monsters?.forEach(m => ids.add(m.typeId));
+    const info = (id:string) => MONSTER_TYPES[id];
+    return [...ids].sort((a,b) => (info(a)?.level ?? 0)-(info(b)?.level ?? 0) || (info(a)?.name ?? a).localeCompare(info(b)?.name ?? b,"th"));
+  }
+  private load(mapId:string, types:readonly string[]) {
+    this.configMap = mapId;
+    try { this.config = autoLoad(JSON.parse(localStorage.getItem(this.keyOf(mapId)) ?? "null"), types); }
+    catch { this.config = autoChoice(null, types); }
+  }
   private run: Run | undefined;
   private readonly avoid = new Map<string,number>();
   // ข้อมูลการชนต่อแมพ (AUTO ใช้ได้ทุกแมพ · โหลดครั้งแรกที่ใช้แล้วจำไว้)
@@ -55,7 +72,7 @@ export class AutoControl {
 
   constructor(el:HTMLElement,private readonly host:Host) {
     this.win = new AutoWindow(el);
-    try { this.config = autoLoad(JSON.parse(localStorage.getItem(this.key) ?? "null")); } catch { /* ใช้ค่าเริ่มต้น */ }
+    this.load(FIRST_MAP.id, FIELD_MONSTER_TYPE_IDS);
     host.hud.onAuto?.(settings => this.toggle(settings));
   }
   get active() { return !!this.run; }
@@ -71,8 +88,11 @@ export class AutoControl {
     if (!s.state?.mapId) return h.hud.notice("รอเข้าแมพก่อน", "info");
     if (!s.connected || !s.me || s.me.hp <= 0 || s.blocked) return h.hud.notice("ปิดหน้าต่างอื่นและรอตัวละครพร้อมก่อน", "info");
     h.cancel();
+    const mapId = s.state.mapId;
+    const types = this.typesOf(mapId, s.state);
+    if (this.configMap !== mapId || !this.run) this.load(mapId, types);
     const submit = (draft: AutoChoice, start:boolean) => {
-      const config = autoChoice(draft);
+      const config = autoChoice(draft, types);
       const cur = h.read();
       const { me } = cur;
       const mage = rangedTrial(me);
@@ -80,6 +100,7 @@ export class AutoControl {
       if (!me || !cur.connected || !cur.state?.mapId || me.hp <= 0 || cur.blocked)
         return "ตัวละครยังไม่พร้อม";
       if (start) {
+        if (!types.length) return "ไม่มีมอนสเตอร์ให้ล่าในแมพนี้";
         const error = canHunt(config, mage, skills);
         if (error) return error;
         // (G7.64) ถืออาวุธของอาชีพตัวเองได้ · กฎเดียวกับเซิร์ฟเวอร์ (handsAllowCast)
@@ -88,7 +109,7 @@ export class AutoControl {
         if (h.party.followingId() && !config.follow) return "เปิดล่าตามสมาชิก หรือเลิกติดตามก่อน";
       }
       this.config = config;
-      try { localStorage.setItem(this.key, JSON.stringify(autoSaved(config))); }
+      try { localStorage.setItem(this.keyOf(mapId), JSON.stringify(autoSaved(config))); }
       catch { h.hud.notice("ใช้การตั้งค่าได้เฉพาะหน้านี้", "info"); }
       if (start) {
         h.cancel();
@@ -105,7 +126,7 @@ export class AutoControl {
       h.hud.notice(error,"warn");
     }
     this.win.open({config:structuredClone(this.config),slots:h.potions.slots.entries(),
-      ranks:s.ranks ?? {}, mage:!!s.me.mageTrial,archer:!!s.me.archerTrial,area:"ทุ่งใบอ่อน",inParty:!!h.party.partyId(),
+      ranks:s.ranks ?? {}, mage:!!s.me.mageTrial,archer:!!s.me.archerTrial,area:h.mapName(mapId),types,isField:mapId === FIRST_MAP.id,inParty:!!h.party.partyId(),
       following:!!h.party.followPos(),submit,party:()=>{ this.win.close(); h.party.toggleWindow(); }});
   }
 
