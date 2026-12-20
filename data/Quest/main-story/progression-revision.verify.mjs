@@ -64,7 +64,7 @@ for(const q of draft.forestFollowUps.quests){
  lastForest=q.targetLevel
 }
 assert.equal(draft.forestFollowUps.quests.length,6)
-assert.equal(draft.forestFollowUps.rewardStatus,'not-designed')
-console.log('ผ่านแผนต่อป่า 6 ตอน ระดับเป้ามีในข้อมูลที่เลือกแล้ว รางวัลยังไม่ออกแบบ')
+assert.equal(draft.forestFollowUps.rewardStatus,'designed-proposal-G10.54')
+console.log('ผ่านแผนต่อป่า 6 ตอน ระดับเป้ามีในข้อมูลที่เลือกแล้ว บทและรางวัลข้อเสนออยู่G10.54 ยังไม่เปิดruntime')
 for(const q of draft.quests.slice(1)){const applied=base.quests.find(b=>b.id===q.id);const hunt=applied.objectives.find(o=>o.kind==='kill');assert.deepEqual(hunt.target,q.target);assert.equal(base.parameters[hunt.goalParameter],q.count)}
 console.log('คิวแก้ '+draft.dialogueReplacements.length+' คิวตรงต้นฉบับที่รับแล้ว เป้าถูกใช้ใน canonical แล้ว · รอผลเชื่อมเกม')

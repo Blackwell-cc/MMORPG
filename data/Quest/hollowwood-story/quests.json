@@ -1,0 +1,766 @@
+{
+  "formatVersion": 1,
+  "packageId": "hollowwood-main-story-G10.54",
+  "runtimeEnabled": false,
+  "status": {
+    "authoring": "created-under-owner-direction",
+    "sequenceAndCounts": "existing-owner-accepted-G10.28",
+    "dialogue": "new-author-draft",
+    "rewards": "designer-proposed-requires-balance-validation",
+    "integration": "pending-G10.55"
+  },
+  "source": {
+    "task": "G10.54",
+    "date": "2026-12-20",
+    "previousArc": "../main-story/quests.json",
+    "monsterIndex": "../../Monster/hollowwood-levels/index.json"
+  },
+  "title": "รอยทางในป่าโพรงไม้",
+  "premise": "ต่อรายงานเส้นทางที่ขาดให้ครบทั้งทางไปและทางกลับ ตามรอยคนเขียนคำเตือนเดิมโดยยังไม่เฉลยว่าเป็นใคร",
+  "activation": {
+    "featureEnabled": false,
+    "requiredBeforeRuntime": [
+      "authoritative-monster-and-level-binding",
+      "walkable-inspection-points",
+      "G5.2-progression-and-cap-compatible",
+      "G10.55-server-save-client-tests"
+    ],
+    "classChangeGate": "use-G5.1-G5.2-decision-not-assumed",
+    "noNewClassOrMapUnlock": true
+  },
+  "policies": {
+    "noForcedParty": true,
+    "noEscort": true,
+    "noTimeLimit": true,
+    "noPerfectDodgeRequirement": true,
+    "noClassSkillBeforeClassChange": true,
+    "collectQuestItems": false,
+    "claimAuthority": "server",
+    "preserveProgressOnReconnect": true,
+    "preserveCompletedNoRetroactiveGrant": true,
+    "npcRelocation": "not-assumed; use-verified-npc-points",
+    "writerIdentity": "unresolved; do-not-identify-as-Noa-or-Zen"
+  },
+  "entities": {
+    "mina": "มีนา",
+    "kai": "ไค",
+    "luna": "ลูน่า",
+    "zen": "เซน",
+    "player": "ผู้เล่น"
+  },
+  "quests": [
+    {
+      "id": "main-return-07",
+      "episode": 7,
+      "title": "รอยหนามที่ชายป่า",
+      "prerequisites": [
+        "main-return-06"
+      ],
+      "recommendedPlayerLevel": 10,
+      "recommendedLevelIsGate": false,
+      "acceptor": "mina",
+      "submitTo": "mina",
+      "summary": "รอยบากบนป้ายชายป่า เพื่อเติมรายงานทางไปและทางกลับ",
+      "objectives": [
+        {
+          "key": "hunt",
+          "kind": "kill",
+          "after": [],
+          "target": {
+            "mapId": "hollowwood-01",
+            "monsterDataKey": "thorn-chestnut",
+            "monsterName": "เกาลัดหนาม",
+            "minLevel": 10,
+            "maxLevel": 10,
+            "quantity": 4
+          },
+          "credit": "server-confirmed-after-accept-only"
+        },
+        {
+          "key": "inspect-return-mark",
+          "kind": "inspect-confirm",
+          "after": [
+            "hunt"
+          ],
+          "label": "รอยบากบนป้ายชายป่า",
+          "habitat": "ชายป่าฝั่งทุ่ง",
+          "requiresSafeGround": true,
+          "requiresServerPointBinding": true
+        }
+      ],
+      "reward": {
+        "status": "designer-proposed-balance-not-owner-numeric-approval",
+        "baseExp": 160,
+        "jobExp": 80,
+        "coins": 12,
+        "items": [
+          {
+            "itemTypeId": "potion.hp-s",
+            "qty": 1
+          }
+        ],
+        "grantOnceOnSubmit": true
+      },
+      "runtimeBinding": {
+        "status": "pending-G10.55",
+        "typeId": null,
+        "inspectionPoint": null,
+        "interactionRadius": null
+      },
+      "dialogue": [
+        {
+          "id": "E7-01",
+          "stage": "accept",
+          "speaker": "mina",
+          "text": "รายงานทางกลับที่ช่วยกันแก้ อ่านรู้เรื่องแล้วนะ แต่ตรงทางเข้าป่ายังมีเครื่องหมายที่เราไม่ได้จดไว้"
+        },
+        {
+          "id": "E7-02",
+          "stage": "accept",
+          "speaker": "player",
+          "text": "ให้ไปดูเครื่องหมายนั้นใช่ไหม"
+        },
+        {
+          "id": "E7-03",
+          "stage": "accept",
+          "speaker": "mina",
+          "text": "ใช่ ช่วยจัดการเกาลัดหนามสี่ตัวแถวนั้น แล้วดูรอยบากบนป้ายให้หน่อย ไม่ต้องเก็บของอะไรเพิ่ม"
+        },
+        {
+          "id": "E7-04",
+          "stage": "accept",
+          "speaker": "mina",
+          "text": "ถ้าพร้อม รับงานได้เลย ถ้ายาใกล้หมดก็แวะร้านพริมก่อนนะ"
+        },
+        {
+          "id": "E7-05",
+          "stage": "progress",
+          "speaker": "mina",
+          "text": "ยังเหลือเกาลัดหนามอยู่หรือเปล่า ดูยอดในภารกิจได้เลย ทำไว้แล้วไม่ต้องเริ่มใหม่"
+        },
+        {
+          "id": "E7-06",
+          "stage": "ready",
+          "speaker": "mina",
+          "text": "กลับมาแล้ว เห็นรอยบนป้ายไหม"
+        },
+        {
+          "id": "E7-07",
+          "stage": "ready",
+          "speaker": "player",
+          "text": "เห็นครับ รอยมันอยู่ด้านที่คนเดินกลับจะมองเห็นพอดี"
+        },
+        {
+          "id": "E7-08",
+          "stage": "completed",
+          "speaker": "mina",
+          "text": "ฉันจดไว้แล้ว รอยนี้น่าจะใช้บอกทางกลับเหมือนกัน"
+        },
+        {
+          "id": "E7-09",
+          "stage": "completed",
+          "speaker": "mina",
+          "text": "ไคเคยเล่าเรื่องรอยคล้าย ๆ กันที่ดงเบิร์ช ลองเอาเรื่องนี้ไปถามเขาต่อสิ"
+        }
+      ]
+    },
+    {
+      "id": "main-return-08",
+      "episode": 8,
+      "title": "เสียงปีกเหนือดงเบิร์ช",
+      "prerequisites": [
+        "main-return-07"
+      ],
+      "recommendedPlayerLevel": 11,
+      "recommendedLevelIsGate": false,
+      "acceptor": "kai",
+      "submitTo": "kai",
+      "summary": "รอยบากบนต้นเบิร์ชข้างทาง เพื่อเติมรายงานทางไปและทางกลับ",
+      "objectives": [
+        {
+          "key": "hunt",
+          "kind": "kill",
+          "after": [],
+          "target": {
+            "mapId": "hollowwood-01",
+            "monsterDataKey": "longwing-hornet",
+            "monsterName": "แตนปีกยาว",
+            "minLevel": 11,
+            "maxLevel": 11,
+            "quantity": 4
+          },
+          "credit": "server-confirmed-after-accept-only"
+        },
+        {
+          "key": "inspect-return-mark",
+          "kind": "inspect-confirm",
+          "after": [
+            "hunt"
+          ],
+          "label": "รอยบากบนต้นเบิร์ชข้างทาง",
+          "habitat": "ดงเบิร์ช",
+          "requiresSafeGround": true,
+          "requiresServerPointBinding": true
+        }
+      ],
+      "reward": {
+        "status": "designer-proposed-balance-not-owner-numeric-approval",
+        "baseExp": 180,
+        "jobExp": 90,
+        "coins": 14,
+        "items": [
+          {
+            "itemTypeId": "potion.mp-s",
+            "qty": 1
+          }
+        ],
+        "grantOnceOnSubmit": true
+      },
+      "runtimeBinding": {
+        "status": "pending-G10.55",
+        "typeId": null,
+        "inspectionPoint": null,
+        "interactionRadius": null
+      },
+      "dialogue": [
+        {
+          "id": "E8-01",
+          "stage": "accept",
+          "speaker": "kai",
+          "text": "มีนาให้มาถามเรื่องรอยบากใช่ไหม ฉันเคยเห็นตรงดงเบิร์ช แต่ตอนนั้นมัวแต่มองทางไป"
+        },
+        {
+          "id": "E8-02",
+          "stage": "accept",
+          "speaker": "player",
+          "text": "รอบนี้ให้ดูทางกลับด้วยใช่ไหม"
+        },
+        {
+          "id": "E8-03",
+          "stage": "accept",
+          "speaker": "kai",
+          "text": "ใช่เลย จัดการแตนปีกยาวสี่ตัว แล้วดูต้นเบิร์ชข้างทางหน่อย มองจากพื้นก็พอ ไม่ต้องตามมันเข้าไปกลางฝูง"
+        },
+        {
+          "id": "E8-04",
+          "stage": "accept",
+          "speaker": "kai",
+          "text": "ฉันจะรอฟังตรงนี้ ไม่ต้องรีบวิ่งกลับมาเจ็บ ๆ นะ"
+        },
+        {
+          "id": "E8-05",
+          "stage": "progress",
+          "speaker": "kai",
+          "text": "ถ้าแตนเข้ามาทีละหลายตัว ถอยออกมาตั้งหลักก่อนก็ได้ งานยังอยู่"
+        },
+        {
+          "id": "E8-06",
+          "stage": "ready",
+          "speaker": "kai",
+          "text": "เป็นไง รอยที่ฉันจำได้มีจริงไหม"
+        },
+        {
+          "id": "E8-07",
+          "stage": "ready",
+          "speaker": "player",
+          "text": "มีครับ พอมองย้อนกลับ มันต่อกับรอยที่ชายป่าพอดี"
+        },
+        {
+          "id": "E8-08",
+          "stage": "completed",
+          "speaker": "kai",
+          "text": "งั้นฉันไม่ได้จำต้นไม้ผิดทุกต้นสินะ เดี๋ยวจดให้ชัดกว่านี้"
+        },
+        {
+          "id": "E8-09",
+          "stage": "completed",
+          "speaker": "kai",
+          "text": "รอยถัดไปชี้ไปทางตลิ่ง ลูน่ามีรูปเก่าของแถวนั้นอยู่ ลองไปเทียบกับเธอดู"
+        }
+      ]
+    },
+    {
+      "id": "main-return-09",
+      "episode": 9,
+      "title": "ทางข้ามริมตลิ่ง",
+      "prerequisites": [
+        "main-return-08"
+      ],
+      "recommendedPlayerLevel": 12,
+      "recommendedLevelIsGate": false,
+      "acceptor": "luna",
+      "submitTo": "luna",
+      "summary": "แนวหินและรอยบากบนฝั่งตลิ่ง เพื่อเติมรายงานทางไปและทางกลับ",
+      "objectives": [
+        {
+          "key": "hunt",
+          "kind": "kill",
+          "after": [],
+          "target": {
+            "mapId": "hollowwood-01",
+            "monsterDataKey": "bank-finskip",
+            "monsterName": "ปลาครีบค้ำ",
+            "minLevel": 12,
+            "maxLevel": 12,
+            "quantity": 4
+          },
+          "credit": "server-confirmed-after-accept-only"
+        },
+        {
+          "key": "inspect-return-mark",
+          "kind": "inspect-confirm",
+          "after": [
+            "hunt"
+          ],
+          "label": "แนวหินและรอยบากบนฝั่งตลิ่ง",
+          "habitat": "ตลิ่งบ่อน้ำตก",
+          "requiresSafeGround": true,
+          "requiresServerPointBinding": true
+        }
+      ],
+      "reward": {
+        "status": "designer-proposed-balance-not-owner-numeric-approval",
+        "baseExp": 210,
+        "jobExp": 105,
+        "coins": 16,
+        "items": [
+          {
+            "itemTypeId": "potion.hp-s",
+            "qty": 1
+          }
+        ],
+        "grantOnceOnSubmit": true
+      },
+      "runtimeBinding": {
+        "status": "pending-G10.55",
+        "typeId": null,
+        "inspectionPoint": null,
+        "interactionRadius": null
+      },
+      "dialogue": [
+        {
+          "id": "E9-01",
+          "stage": "accept",
+          "speaker": "luna",
+          "text": "รูปในสมุดบอกว่ามีทางข้ามตรงตลิ่ง แต่รูปนี้เก่ามาก ฉันไม่อยากให้ใครเดินตามแล้วติดอยู่กลางทาง"
+        },
+        {
+          "id": "E9-02",
+          "stage": "accept",
+          "speaker": "player",
+          "text": "จะให้ดูว่าตอนนี้ยังข้ามได้ไหม"
+        },
+        {
+          "id": "E9-03",
+          "stage": "accept",
+          "speaker": "luna",
+          "text": "ดูจากฝั่งก็พอ จัดการปลาครีบค้ำสี่ตัวแถวนั้น แล้วดูแนวหินกับเครื่องหมายข้างทาง ไม่ต้องลงน้ำ"
+        },
+        {
+          "id": "E9-04",
+          "stage": "accept",
+          "speaker": "luna",
+          "text": "รับงานแล้วค่อยไปนะ ถ้าทางถูกบังให้จำจุดไว้ ไม่ต้องฝืนผ่าน"
+        },
+        {
+          "id": "E9-05",
+          "stage": "progress",
+          "speaker": "luna",
+          "text": "ดูเครื่องหมายบนฝั่งนะ ไม่ต้องตามมอนลงไปในน้ำ"
+        },
+        {
+          "id": "E9-06",
+          "stage": "ready",
+          "speaker": "luna",
+          "text": "กลับมาแล้ว ของจริงยังเหมือนในรูปไหม"
+        },
+        {
+          "id": "E9-07",
+          "stage": "ready",
+          "speaker": "player",
+          "text": "ไม่เหมือนครับ แนวหินบางช่วงหายไป แต่มีรอยใหม่บอกให้เลียบฝั่ง"
+        },
+        {
+          "id": "E9-08",
+          "stage": "completed",
+          "speaker": "luna",
+          "text": "ดีที่เราไปดู ฉันจะขีดทางข้ามเก่าออก แล้วใส่คำเตือนให้ชัด"
+        },
+        {
+          "id": "E9-09",
+          "stage": "completed",
+          "speaker": "luna",
+          "text": "ทางเลียบฝั่งไปถึงโคนตอไม้ยักษ์ มีนาอยากรู้ว่ารอยนั้นต่อไปทางไหน"
+        }
+      ]
+    },
+    {
+      "id": "main-return-10",
+      "episode": 10,
+      "title": "เสียงใต้ขอนไม้",
+      "prerequisites": [
+        "main-return-09"
+      ],
+      "recommendedPlayerLevel": 13,
+      "recommendedLevelIsGate": false,
+      "acceptor": "mina",
+      "submitTo": "mina",
+      "summary": "ด้านหลังขอนไม้ใกล้ตอไม้ยักษ์ เพื่อเติมรายงานทางไปและทางกลับ",
+      "objectives": [
+        {
+          "key": "hunt",
+          "kind": "kill",
+          "after": [],
+          "target": {
+            "mapId": "hollowwood-01",
+            "monsterDataKey": "log-grub",
+            "monsterName": "หนอนขอนไม้",
+            "minLevel": 13,
+            "maxLevel": 13,
+            "quantity": 3
+          },
+          "credit": "server-confirmed-after-accept-only"
+        },
+        {
+          "key": "inspect-return-mark",
+          "kind": "inspect-confirm",
+          "after": [
+            "hunt"
+          ],
+          "label": "ด้านหลังขอนไม้ใกล้ตอไม้ยักษ์",
+          "habitat": "โคนตอไม้ยักษ์",
+          "requiresSafeGround": true,
+          "requiresServerPointBinding": true
+        }
+      ],
+      "reward": {
+        "status": "designer-proposed-balance-not-owner-numeric-approval",
+        "baseExp": 230,
+        "jobExp": 115,
+        "coins": 18,
+        "items": [
+          {
+            "itemTypeId": "potion.mp-s",
+            "qty": 1
+          }
+        ],
+        "grantOnceOnSubmit": true
+      },
+      "runtimeBinding": {
+        "status": "pending-G10.55",
+        "typeId": null,
+        "inspectionPoint": null,
+        "interactionRadius": null
+      },
+      "dialogue": [
+        {
+          "id": "E10-01",
+          "stage": "accept",
+          "speaker": "mina",
+          "text": "ลูน่าเอาทางเลียบฝั่งมาเพิ่มในรายงานแล้ว เหลือช่วงตอไม้ที่ยังต่อกันไม่ติด"
+        },
+        {
+          "id": "E10-02",
+          "stage": "accept",
+          "speaker": "player",
+          "text": "มีอะไรบังเครื่องหมายอยู่เหรอ"
+        },
+        {
+          "id": "E10-03",
+          "stage": "accept",
+          "speaker": "mina",
+          "text": "อาจเป็นขอนไม้ที่ล้มลง ช่วยจัดการหนอนขอนไม้สามตัว แล้วดูด้านหลังขอนจากทางที่เดินถึงได้ ไม่ต้องย้ายหรือทำลายขอน"
+        },
+        {
+          "id": "E10-04",
+          "stage": "accept",
+          "speaker": "mina",
+          "text": "ถ้าพร้อมก็กดรับได้เลย ดูจังหวะมอนก่อนเข้าไปใกล้นะ"
+        },
+        {
+          "id": "E10-05",
+          "stage": "progress",
+          "speaker": "mina",
+          "text": "พักได้ตามสบาย สิ่งที่ทำไว้ยังนับอยู่"
+        },
+        {
+          "id": "E10-06",
+          "stage": "ready",
+          "speaker": "mina",
+          "text": "เจอรอยที่ตามหาไหม"
+        },
+        {
+          "id": "E10-07",
+          "stage": "ready",
+          "speaker": "player",
+          "text": "เจอครับ มันซ่อนอยู่ด้านหลังขอน พอหันกลับถึงมองเห็น"
+        },
+        {
+          "id": "E10-08",
+          "stage": "completed",
+          "speaker": "mina",
+          "text": "เหมือนคนทำรอยคิดเผื่อคนที่เดินย้อนกลับมาเลยนะ ฉันจะลงตำแหน่งไว้"
+        },
+        {
+          "id": "E10-09",
+          "stage": "completed",
+          "speaker": "mina",
+          "text": "ไคเจอแนวหินก่อนบันไดป่า เราน่าจะลองเทียบสองจุดนี้ต่อ"
+        }
+      ]
+    },
+    {
+      "id": "main-return-11",
+      "episode": 11,
+      "title": "ก่อนขึ้นบันไดป่า",
+      "prerequisites": [
+        "main-return-10"
+      ],
+      "recommendedPlayerLevel": 14,
+      "recommendedLevelIsGate": false,
+      "acceptor": "kai",
+      "submitTo": "kai",
+      "summary": "เครื่องหมายบนโขดหินก่อนบันได เพื่อเติมรายงานทางไปและทางกลับ",
+      "objectives": [
+        {
+          "key": "hunt",
+          "kind": "kill",
+          "after": [],
+          "target": {
+            "mapId": "hollowwood-01",
+            "monsterDataKey": "slate-pangolin",
+            "monsterName": "ตัวนิ่มเกล็ดหิน",
+            "minLevel": 14,
+            "maxLevel": 14,
+            "quantity": 3
+          },
+          "credit": "server-confirmed-after-accept-only"
+        },
+        {
+          "key": "inspect-return-mark",
+          "kind": "inspect-confirm",
+          "after": [
+            "hunt"
+          ],
+          "label": "เครื่องหมายบนโขดหินก่อนบันได",
+          "habitat": "โขดหินก่อนบันไดป่า",
+          "requiresSafeGround": true,
+          "requiresServerPointBinding": true
+        }
+      ],
+      "reward": {
+        "status": "designer-proposed-balance-not-owner-numeric-approval",
+        "baseExp": 260,
+        "jobExp": 130,
+        "coins": 20,
+        "items": [
+          {
+            "itemTypeId": "potion.hp-s",
+            "qty": 1
+          }
+        ],
+        "grantOnceOnSubmit": true
+      },
+      "runtimeBinding": {
+        "status": "pending-G10.55",
+        "typeId": null,
+        "inspectionPoint": null,
+        "interactionRadius": null
+      },
+      "dialogue": [
+        {
+          "id": "E11-01",
+          "stage": "accept",
+          "speaker": "kai",
+          "text": "ฉันไปไล่ดูในสมุดมาแล้ว มีโขดหินก่อนบันไดที่ยังไม่มีใครจดด้านหลังไว้"
+        },
+        {
+          "id": "E11-02",
+          "stage": "accept",
+          "speaker": "player",
+          "text": "คิดว่ามีเครื่องหมายอีกอันเหรอ"
+        },
+        {
+          "id": "E11-03",
+          "stage": "accept",
+          "speaker": "kai",
+          "text": "น่าจะมี ช่วยจัดการตัวนิ่มเกล็ดหินสามตัว แล้วดูโขดหินก่อนบันไดก็พอ ยังไม่ต้องขึ้นไปพื้นที่อื่น"
+        },
+        {
+          "id": "E11-04",
+          "stage": "accept",
+          "speaker": "kai",
+          "text": "ค่อย ๆ ไปนะ ทางแคบก็อย่าเข้าไปยืนกลางกลุ่ม"
+        },
+        {
+          "id": "E11-05",
+          "stage": "progress",
+          "speaker": "kai",
+          "text": "ถ้าตัวนิ่มยังอยู่ใกล้หิน กลับมาตั้งหลักก่อนก็ได้ ไม่ต้องยืนอ่านตอนถูกตี"
+        },
+        {
+          "id": "E11-06",
+          "stage": "ready",
+          "speaker": "kai",
+          "text": "รอยนั้นต่อกับเส้นที่เราจดไว้ไหม"
+        },
+        {
+          "id": "E11-07",
+          "stage": "ready",
+          "speaker": "player",
+          "text": "ต่อครับ ถ้ายืนด้านทางกลับจะมองเห็นชัดที่สุด"
+        },
+        {
+          "id": "E11-08",
+          "stage": "completed",
+          "speaker": "kai",
+          "text": "งั้นคราวหน้าฉันจะเลิกดูแค่ข้างหน้าบ้างแล้ว"
+        },
+        {
+          "id": "E11-09",
+          "stage": "completed",
+          "speaker": "kai",
+          "text": "เหลือรอยใกล้ขอนไม้ในดงเห็ดแดง ลูน่าบอกว่าถ้าได้จุดนั้น เราจะต่อแผนที่ส่วนนี้ครบ"
+        }
+      ]
+    },
+    {
+      "id": "main-return-12",
+      "episode": 12,
+      "title": "รากที่งับซ้ำ",
+      "prerequisites": [
+        "main-return-11"
+      ],
+      "recommendedPlayerLevel": 15,
+      "recommendedLevelIsGate": false,
+      "acceptor": "luna",
+      "submitTo": "mina",
+      "summary": "รอยสุดท้ายบนขอนไม้ดงเห็ดแดง เพื่อเติมรายงานทางไปและทางกลับ",
+      "objectives": [
+        {
+          "key": "hunt",
+          "kind": "kill",
+          "after": [],
+          "target": {
+            "mapId": "hollowwood-01",
+            "monsterDataKey": "maple-fang",
+            "monsterName": "เขี้ยวเมเปิล",
+            "minLevel": 15,
+            "maxLevel": 15,
+            "quantity": 2
+          },
+          "credit": "server-confirmed-after-accept-only"
+        },
+        {
+          "key": "inspect-return-mark",
+          "kind": "inspect-confirm",
+          "after": [
+            "hunt"
+          ],
+          "label": "รอยสุดท้ายบนขอนไม้ดงเห็ดแดง",
+          "habitat": "ขอนไม้ดงเห็ดแดง",
+          "requiresSafeGround": true,
+          "requiresServerPointBinding": true
+        }
+      ],
+      "reward": {
+        "status": "designer-proposed-balance-not-owner-numeric-approval",
+        "baseExp": 300,
+        "jobExp": 150,
+        "coins": 24,
+        "items": [
+          {
+            "itemTypeId": "potion.hp-s",
+            "qty": 1
+          },
+          {
+            "itemTypeId": "potion.mp-s",
+            "qty": 1
+          }
+        ],
+        "grantOnceOnSubmit": true
+      },
+      "runtimeBinding": {
+        "status": "pending-G10.55",
+        "typeId": null,
+        "inspectionPoint": null,
+        "interactionRadius": null
+      },
+      "dialogue": [
+        {
+          "id": "E12-01",
+          "stage": "accept",
+          "speaker": "luna",
+          "text": "เราใกล้ต่อแผนที่ครบแล้ว เหลือรอยตรงขอนไม้ในดงเห็ดแดงอีกจุด"
+        },
+        {
+          "id": "E12-02",
+          "stage": "accept",
+          "speaker": "player",
+          "text": "ที่มีรากขยับนั่นใช่ไหม"
+        },
+        {
+          "id": "E12-03",
+          "stage": "accept",
+          "speaker": "luna",
+          "text": "ใช่ เขี้ยวเมเปิลอยู่แถวนั้น จัดการสองตัวแล้วค่อยดูรอยบนขอน อย่าคิดว่ามันจบท่าแล้วทันทีนะ ดูจังหวะต่อให้ดี"
+        },
+        {
+          "id": "E12-04",
+          "stage": "accept",
+          "speaker": "luna",
+          "text": "เสร็จแล้วเอารายงานไปส่งมีนาได้เลย ไม่ต้องย้อนมาหาฉันก่อน"
+        },
+        {
+          "id": "E12-05",
+          "stage": "progress",
+          "speaker": "luna",
+          "text": "รอยสุดท้ายยังรอได้ ถ้าไม่พร้อมก็กลับมาเตรียมของก่อน ความคืบหน้าไม่หาย"
+        },
+        {
+          "id": "E12-06",
+          "stage": "ready",
+          "speaker": "mina",
+          "text": "ลูน่าฝากรายงานฉบับสุดท้ายมาด้วยใช่ไหม"
+        },
+        {
+          "id": "E12-07",
+          "stage": "ready",
+          "speaker": "player",
+          "text": "ครับ คราวนี้มีทั้งเส้นทางไปกับรอยบอกทางกลับครบแล้ว"
+        },
+        {
+          "id": "E12-08",
+          "stage": "completed",
+          "speaker": "mina",
+          "text": "ฉันบันทึกให้แล้ว คนที่ออกตามหลังเราจะได้ไม่ต้องเดาทางจากรูปเก่าอีก"
+        },
+        {
+          "id": "E12-09",
+          "stage": "completed",
+          "speaker": "mina",
+          "text": "ส่วนคนที่ทำรอยพวกนี้ เรายังไม่รู้ว่าเป็นใคร เก็บสมุดหน้านี้ไว้ก่อนนะ วันหนึ่งมันอาจพาเราไปเจอเขา"
+        }
+      ]
+    }
+  ],
+  "optionalScenes": [
+    {
+      "id": "HW-ZEN-RETURN",
+      "required": false,
+      "completionGate": false,
+      "cues": [
+        {
+          "id": "HWR-01",
+          "speaker": "zen",
+          "text": "คราวนี้ดูทางกลับด้วยแล้วใช่ไหม"
+        },
+        {
+          "id": "HWR-02",
+          "speaker": "zen",
+          "text": "ดีแล้ว คนที่เคยหลงมักจำได้ว่าตรงไหนควรเขียนเผื่อคนตามมา"
+        }
+      ]
+    }
+  ]
+}
