@@ -73,7 +73,6 @@ export class ArcherSkillBoard {
   private readonly ui: ReturnType<typeof createSkillFrame>;
   private readonly nodes = new Map<ArcherId, NodeUI>();
   private readonly counts: HTMLElement[] = [];
-  private readonly paths: HTMLElement;
   private readonly budgetSelect: HTMLSelectElement;
   private selected: ArcherId = "volley";
   private plan = initialPlan();
@@ -129,7 +128,8 @@ export class ArcherSkillBoard {
     this.select(id, ok ? `อัปเป็น Lv. ${this.ranks[id]} แล้ว · ${hint}` : "ยังไม่ได้อัป กรุณาตรวจแต้มอีกครั้ง");
   }
 
-  constructor(stage: HTMLElement, close: () => void, private readonly learn: (ranks: Record<string, number>) => boolean,
+  constructor(stage: HTMLElement, close: () => void, openCareer: () => void,
+    private readonly learn: (ranks: Record<string, number>) => boolean,
     private readonly drag?: (skillId:string, e:PointerEvent) => void) {
     const ui = this.ui = createSkillFrame(stage, "ผังสกิลนักธนู", "Archer · คลาส 1", close);
     this.frame = ui.frame;
@@ -164,8 +164,14 @@ export class ArcherSkillBoard {
       });
       this.nodes.set(id, { ...node, x: point.x, y: point.y });
     };
-    const heading = (name: string, color: string, x: number, y: number) => {
-      const title = el("div", "skw-line d2-abs", ui.board);
+    const heading = (name: string, color: string, x: number, y: number, startId?: ArcherId, hint?: string) => {
+      const title = el(startId ? "button" : "div", "skw-line d2-abs", ui.board);
+      // Preserve the former quick links to each branch on the class 1 board.
+      if (startId) {
+        title.title = hint ?? "";
+        title.setAttribute("aria-label", "ดูสกิลแรกของสาย" + name);
+        title.onclick = () => this.select(startId);
+      }
       title.style.color = color;
       place(title, x, y - 14, 170, 28);
       el("span", "skw-line-name", title).textContent = name;
@@ -181,7 +187,7 @@ export class ArcherSkillBoard {
       const line = SKILL_LINES[i]!;
       const rows = anchors.filter(n => n.line === line.id);
       const y = rows.find(n => n.x === left)!.y;
-      heading(branch.name, branch.tone, 30, line.y);
+      heading(branch.name, branch.tone, 30, line.y, base, branch.role);
       add(base, { x:left, y });
       add(area, { x:fork, y:Math.min(...rows.map(n => n.y)) - (2-i) });
       add(passive, { x:fork, y:Math.max(...rows.map(n => n.y)) - (2-i) });
@@ -203,13 +209,12 @@ export class ArcherSkillBoard {
       this.render();
     };
     el("div", "", note).textContent = "แผนนี้อยู่ในหน้าต่างเกมจนกว่าจะรีเฟรช";
-    this.paths = this.careerPanel();
+    ui.career.setAttribute("aria-haspopup", "dialog");
     ui.career.onclick = () => {
       ui.planPanel.hidden = true;
-      this.paths.hidden = !this.paths.hidden;
+      openCareer();
     };
     ui.summary.onclick = () => {
-      this.paths.hidden = true;
       ui.planPanel.hidden = !ui.planPanel.hidden;
     };
     ui.minus.onclick = () => this.change(-1);
@@ -236,39 +241,15 @@ export class ArcherSkillBoard {
     };
   }
 
-  private careerPanel() {
-    const panel = el("section", "skw-plan as-career d2-abs", this.frame);
-    place(panel, 888, 60, 330, 320);
-    panel.hidden = true;
-    const close = el("button", "skw-plan-title", panel);
-    close.textContent = "นักธนู · คลาส 1　　　ปิด ×";
-    close.onclick = () => this.dismissPanel();
-    const paths = el("div", "skw-changes", panel);
-    branches.forEach(({name, role}, i) => {
-      const id = ARCHER_PATHS[i]![0];
-      const row = el("button", "skw-change", paths);
-      icon(row, id);
-      el("b", "", row).textContent = name;
-      el("span", "", row).textContent = role;
-      row.onclick = () => this.select(id);
-    });
-    el("div", "skw-plan-note", panel).textContent = "เลือกดูท่าเริ่มต้นของแต่ละสายได้ที่นี่";
-    return panel;
-  }
-
   dismissPanel() {
-    for (const [panel, control] of [[this.paths, this.ui.career], [this.ui.planPanel, this.ui.summary]] as const) {
-      if (!panel.hidden) {
-        panel.hidden = true;
-        control.focus();
-        return true;
-      }
-    }
-    return false;
+    if (this.ui.planPanel.hidden) return false;
+    this.ui.planPanel.hidden = true;
+    this.ui.summary.focus();
+    return true;
   }
 
   private select(id: ArcherId, feedback = "") {
-    this.paths.hidden = this.ui.planPanel.hidden = true;
+    this.ui.planPanel.hidden = true;
     this.selected = id;
     this.feedback = feedback;
     this.render();

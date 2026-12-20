@@ -37,3 +37,5 @@
 .as-frame .as-choices .as-art {width:20px;height:20px}
 .as-frame .skw-change .as-art {width:35px;height:35px;grid-row:1/3;border-radius:6px}
 .as-frame .skw-plan-note select {background:#fff8df;color:#4f3216;font:inherit;border:1px solid #ba935b;border-radius:5px;padding:0 5px}
+.as-frame button.skw-line {border:0;background:none;padding:0;cursor:pointer;text-align:left}
+.as-frame button.skw-line:hover .skw-line-name {text-decoration:underline}

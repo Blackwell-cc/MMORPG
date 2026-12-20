@@ -1,0 +1,100 @@
+/* Archer follows the Warrior tier grid. The two branches share one 2 × 2 scenery atlas. */
+.ac-map .wc-tier{align-content:center}
+.ac-map [data-branch=forest],.ac-page [data-branch=forest],.ac-page[data-branch=forest]{--ink:#175549;--tint:#edf2d8;--edge:#789454}
+.ac-map [data-branch=dragon],.ac-page [data-branch=dragon],.ac-page[data-branch=dragon]{--ink:#154884;--tint:#e5f1ff;--edge:#5883bb}
+.ac-map [data-branch=night],.ac-page [data-branch=night],.ac-page[data-branch=night]{--ink:#8c3037;--tint:#f9e2d7;--edge:#b36659}
+.ac-cover{position:relative;flex:none;aspect-ratio:3/4;overflow:hidden;background-color:var(--tint);background-size:201% 201%;background-position:.25% .25%;background-repeat:no-repeat;isolation:isolate}
+[data-career=archer]>.ac-cover{background-size:cover;background-position:center}
+[data-career=dragonbane]>.ac-cover{background-position:99.75% .25%}
+[data-career=nightstalker]>.ac-cover{background-position:.25% 99.75%}
+[data-career=eclipse]>.ac-cover{background-position:99.75% 99.75%}
+.ac-cover::before{content:"";position:absolute;inset:88% 15% 4%;background:radial-gradient(closest-side,#36172378,transparent)}
+.ac-cover img{display:block;position:absolute;left:50%;max-width:none;width:auto;pointer-events:none;filter:drop-shadow(0 1px 2px #fff3cfab)}
+.ac-card{position:relative;display:flex;align-items:center;color:var(--ink);border:2px solid var(--edge);border-radius:14px;background:linear-gradient(135deg,var(--tint),#fff9e9 80%);box-shadow:0 3px #80653b33}
+.ac-card>.ac-cover{height:100%;border-radius:12px 0 0 12px;box-shadow:1px 0 #a57b4270}
+.ac-card[data-career=archer]{grid-row:2/4;flex-direction:column}
+.ac-card[data-career=archer]>.ac-cover{width:100%;height:63%;border-radius:12px 12px 0 0}
+.ac-label{flex:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0;padding:12px 24px}
+.ac-card[data-career=archer] .ac-label{align-items:center}
+.ac-label small,.ac-info>small{font-weight:600;font-size:17px;color:var(--ink)}
+.wc-sheet .ac-label h3{font-size:28px;margin:10px 0 3px}
+.ac-label strong,.ac-info strong{font:700 21px/1.2 Georgia,serif;color:#775233}
+.wc-sheet .ac-label button{margin-top:21px;background:linear-gradient(#ffe7a5,#daaa54);border-color:#b78640;color:#3a290f}
+.ac-label button::after{position:absolute;content:"";inset:0;border-radius:12px}
+.ac-card:hover,.ac-card:focus-within{box-shadow:0 0 0 3px #e9b459,0 5px 14px #77532940}
+/* The button covers its card. Filters and transforms would make it the containing block on hover. */
+.wc-sheet .ac-label button:is(:hover,:active):enabled{filter:none;transform:none}
+.wc-sheet .ac-label button:hover{background:linear-gradient(#ffefb9,#e7b356)}
+.ac-card::before,.ac-card::after{content:"";position:absolute;pointer-events:none}
+.ac-card:not([data-career=archer])::before{height:3px;left:-42px;width:41px;background:#966832}
+.ac-card:is([data-career=drake],[data-career=nightstalker])::before{left:-23px;width:22px}
+.ac-card:not([data-career=archer])::after{left:-12px;border-left:10px solid #966832;border-block:6px solid transparent}
+.ac-card[data-career=archer]::before{top:50%;right:-22px;background:#966832;width:21px;height:3px}
+.ac-card[data-career=archer]::after{top:calc(50% - 149px);right:-24px;width:3px;height:299px;background:#966832}
+.ac-page{display:grid;grid-template-columns:auto 1fr;margin:24px auto;width:calc(100% - 64px);border-radius:15px;overflow:hidden;border:2px solid var(--edge);background:linear-gradient(130deg,var(--tint),#fff8e8 70%);color:var(--ink)}
+.ac-page>.ac-cover{height:666px}
+.ac-info{align-self:center;padding:32px 7%}
+.wc-sheet .ac-info h3{font-size:48px;margin:6px 0}
+.ac-info>strong{font-size:31px}
+.ac-info h4{margin:38px 0 6px;font-size:24px}
+.wc-sheet .ac-info p{font-size:21px;color:#4b4031;max-width:34em;line-height:1.7}
+.ac-links{display:flex;gap:20px;margin-top:32px;padding-top:28px;border-top:1px solid #b58c509c}
+.wc-sheet .ac-links button{flex:1;display:flex;align-items:center;gap:16px;text-align:left;font-size:21px;padding:0;overflow:hidden;background:#fffbf2;color:var(--ink);border:1px solid var(--edge);white-space:normal;max-width:390px}
+.ac-links .ac-cover{width:95px}
+.ac-links :is(strong,small,b){display:block}
+.ac-links small{font-size:15px;color:#71502f}
+.ac-links strong{font-size:17px}
+.wc-compact .wc-map.ac-map{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;gap:16px 12px;padding:12px}
+.wc-compact .ac-card[data-career=archer]{grid-row:1;grid-column:1/3;flex-direction:row}
+.wc-compact .ac-card[data-career=dragonbane]{grid-row:3;grid-column:1}
+.wc-compact .ac-card::before,.wc-compact .ac-card::after{display:none}
+.wc-compact .ac-card:is([data-career=dragonbane],[data-career=eclipse])::after{display:block;top:-17px;left:calc(50% - 7px);border:7px solid transparent;border-top:10px solid #996a35}
+.wc-compact .ac-card>.ac-cover,.wc-compact .ac-card[data-career=archer]>.ac-cover{width:115px;height:auto;border-radius:11px 0 0 11px}
+.wc-compact .ac-label{padding:8px;align-items:center;text-align:center}
+.wc-compact .ac-label small{font-size:13px}
+.wc-compact .ac-label h3{font-size:18px;margin:4px 0}
+.wc-compact .ac-label strong{font-size:15px}
+.wc-compact .ac-label button{margin-top:6px;min-height:34px;padding:3px 10px}
+.wc-compact .ac-page{width:calc(100% - 24px);margin:12px;align-items:center}
+.wc-compact .ac-page>.ac-cover{height:auto;width:34vw}
+.wc-compact .ac-info{padding:15px}
+.wc-compact .ac-info>small,.wc-compact .ac-info p{font-size:15px}
+.wc-compact .ac-info h3{font-size:25px}
+.wc-compact .ac-info>strong,.wc-compact .ac-info h4{font-size:18px}
+.wc-compact .ac-info h4{margin-top:14px}
+.wc-compact .ac-links{margin-top:14px;padding-top:12px;gap:10px;flex-wrap:wrap}
+.wc-compact .ac-links button{min-width:165px;gap:8px;font-size:15px}
+.wc-compact .ac-links .ac-cover{width:56px}
+.wc-compact .ac-links :is(small,strong){font-size:12px}
+@media(min-width:701px){
+  .wc-compact .wc-map.ac-map{grid-template-columns:19% repeat(2,minmax(0,1fr));gap:12px 18px;align-content:center;min-height:100%;padding:9px 12px}
+  .wc-compact .ac-card[data-career=archer]{grid-column:1;grid-row:1/3;flex-direction:column;justify-content:center;align-self:center}
+  .wc-compact .ac-card[data-career=archer]>.ac-cover{width:100%;height:auto;border-radius:11px 11px 0 0}
+  .wc-compact .ac-card[data-career=dragonbane]{grid-column:3;grid-row:1}
+  .wc-compact .ac-card:not([data-career=archer])>.ac-cover{width:clamp(84px,min(15vw,24vh),179px)}
+  .wc-compact .ac-card:is([data-career=dragonbane],[data-career=eclipse])::after{left:-15px;top:calc(50% - 7px);border:7px solid transparent;border-left:10px solid #966832}
+  .wc-compact .ac-label{padding:5px}
+  .wc-compact .ac-label h3{font-size:clamp(15px,1.83vw,20px)}
+  .wc-compact .ac-label small{display:none}
+  .wc-compact .ac-label strong{font-size:clamp(13px,1.6vw,18px)}
+}
+@media(min-width:701px) and (max-height:480px){
+  .wc-compact:has(.ac-map) :is(header,footer){padding-block:3px}
+  .wc-compact:has(.ac-map) :is(header,footer) button{min-height:32px;padding-block:0}
+  .wc-compact .wc-map.ac-map{row-gap:8px;padding-block:6px}
+  .wc-compact .ac-card:not([data-career=archer])>.ac-cover{width:21vh}
+  .wc-compact .ac-card[data-career=archer]>.ac-cover{height:34vh}
+  .wc-compact .ac-label h3{margin:0}
+  .wc-compact .ac-label button{margin-top:4px}
+}
+@media(max-width:700px){
+  .wc-compact .ac-card:not([data-career=archer]){flex-direction:column}
+  .wc-compact .ac-card:not([data-career=archer])>.ac-cover{width:100%;border-radius:11px 11px 0 0}
+  .wc-compact .ac-label h3{font-size:clamp(14px,4vw,18px)}
+  .wc-compact .ac-label strong{font-size:clamp(12px,3.6vw,16px)}
+  .wc-compact .ac-label{padding:6px 2px}
+  .wc-compact .ac-page{display:block}
+  .wc-compact .ac-page>.ac-cover{width:min(100%,360px);margin:auto}
+  .wc-compact:has(.ac-page,.ac-map) footer span{display:none}
+  .wc-compact:has(.ac-page,.ac-map) h2{font-size:17px}
+}
