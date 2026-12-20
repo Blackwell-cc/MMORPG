@@ -1408,6 +1408,7 @@ function actor(c, img, id, k, x, y, size, side = 1, shadow = true, motion2) {
   if (!layers?.chest && k.shoulders === "moss") cape(c, r);
   if (k.shoulders === "indigo") cloak(c, r);
   if (k.back === "arrows") quiver(c, r);
+  if (img.customHead) joint(c, r.neck, () => img.customHead.back(c));
   if (layers?.legs) layers.legs(c, r);
   else {
     leg2(r.far, false);
@@ -1428,7 +1429,8 @@ function actor(c, img, id, k, x, y, size, side = 1, shadow = true, motion2) {
   arm2("right");
   if (!layers?.chest) mantle(c, img, r, k.shoulders);
   joint(c, r.neck, () => {
-    portrait(c, img, id, k, r);
+    if (img.customHead) img.customHead.front(c);
+    else portrait(c, img, id, k, r);
     layers?.head?.(c);
   });
   if (r.string) {

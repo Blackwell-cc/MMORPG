@@ -3,6 +3,7 @@
 // ส่งเฉพาะหลังได้ nameRequired: ห้องที่ไม่มีตัวรับข้อความนี้ตัดการเชื่อมต่อ (Colyseus 0.18)
 // ต่อใหม่ระหว่างรอคำตอบ → ได้ nameRequired อีก → ส่ง requestId เดิมซ้ำ เซิร์ฟเวอร์ตอบเดิม ไม่บันทึกซ้ำ
 // ป้ายชื่อในเกมเปลี่ยนจากสถานะห้อง (players.name) ที่เซิร์ฟเวอร์อัปเดตเอง ที่นี่ไม่แก้ชื่อเอง
+import { encodeAppearance } from "@upclass/shared/rules/appearance.ts";
 import type { RejectedEvent } from "@upclass/shared";
 import { NameFlow, randomName } from "../logic/player-name.ts";
 import type { GameLink } from "../net/link.ts";
@@ -36,6 +37,7 @@ export class NameControl {
     this.portrait = url;
     this.screen.setPortrait(url);
   }
+  private submitted?: { requestId: string; appearance: string };
   private current = "";
   /** นับการต่อใหม่/ย้ายห้อง: ส่งซ้ำครั้งเดียวต่อรอบ (nameRequired กับ reconnected มาคู่กันได้) */
   private epoch = 0;
@@ -71,7 +73,7 @@ export class NameControl {
     const again = this.flow.pending();
     if (!again || this.resentEpoch === this.epoch) return;
     this.resentEpoch = this.epoch;
-    const sent = this.host.link.sendChooseName?.(again) ?? false;
+    const sent = this.host.link.sendChooseName?.({ ...again, appearance: this.submitted?.appearance }) ?? false;
     this.log.push({ at: performance.now(), kind: "resend", requestId: again.requestId, name: again.name, ok: sent });
     if (!sent) this.flow.sendFailed();
   }
@@ -99,7 +101,10 @@ export class NameControl {
       this.screen.render();
       return;
     }
-    const sent = this.host.link.sendChooseName?.(draft) ?? false;
+    if (this.submitted?.requestId !== draft.requestId) {
+      this.submitted = { requestId: draft.requestId, appearance: encodeAppearance(this.screen.creator.selection) };
+    }
+    const sent = this.host.link.sendChooseName?.({ ...draft, appearance: this.submitted.appearance }) ?? false;
     this.resentEpoch = this.epoch;
     this.log.push({ at: performance.now(), kind: "send", requestId: draft.requestId, name: draft.name, ok: sent });
     if (!sent) this.flow.sendFailed();

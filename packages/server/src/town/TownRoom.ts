@@ -353,6 +353,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     st.jobLevel = growth.jobLevel;
     st.id = progress.playerId;
     st.name = progress.name;
+    st.appearance = progress.appearance ?? "";
     st.level = progress.level;
     st.exp = progress.exp;
     st.expToNext = expToNextLevel(progress.level);
@@ -447,9 +448,12 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const playerId = rt.playerId;
     void handleChooseName(client, raw, playerId, {
       reject: (requestId, reason) => this.reject(client, requestId, reason),
-      applyName: (name) => {
+      applyName: (name, appearance) => {
         const now = this.runtimeByPlayerId(playerId);
-        if (now) now.state.name = name;
+        if (now) {
+          now.state.name = name;
+          now.state.appearance = appearance ?? "";
+        }
       },
     }, "TownRoom");
   }

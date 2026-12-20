@@ -823,7 +823,8 @@ function head2(c, img, actor, kit, r) {
     c.save();
     c.clip(new Path2D("M-116 -60 Q-104 -104 -62 -111 L45 -136 L97 -124 L112 -94 L119 20 H-123Z"));
   }
-  if (actor === "mage") portrait(c, r.blink, r.focus);
+  if (img.customHead) img.customHead.front(c);
+  else if (actor === "mage") portrait(c, r.blink, r.focus);
   else head(c, img);
   if (hat2) {
     c.restore();
@@ -1085,6 +1086,7 @@ function draw(c, img, actor, kit, r, x, y, size, side = 1, guide = false) {
   const layers = img.outfit03;
   const robe = !layers?.chest && kit.body === "robe";
   if (robe) cloak(c, r);
+  if (img.customHead) joint(c, r.neck, () => img.customHead.back(c));
   if (layers?.legs) layers.legs(c, r);
   else {
     leg3(c, r.far, false, kit.legs);

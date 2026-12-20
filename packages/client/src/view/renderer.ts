@@ -46,6 +46,7 @@ export const DEPTH = {
 export type LifePose = { kind: "alive" } | { kind: "down"; elapsedMs: number } | { kind: "getUp"; elapsedMs: number };
 
 export interface PlayerSprite {
+  setAppearance?(appearance: string | undefined): void;
   setMageTrial?(enabled: boolean): void;
   setArcherTrial?(enabled: boolean): void;
   setPosition(x: number, y: number): void;

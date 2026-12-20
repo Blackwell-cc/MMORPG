@@ -171,6 +171,7 @@ export class NameScreen {
     const sending = f.phase === "sending";
     this.input.readOnly = sending;
     this.roll.disabled = sending;
+    this.el.querySelectorAll<HTMLElement>(".nm-card, .nm-undo").forEach((el) => { el.inert = sending; });
     this.submit.disabled = !f.canSubmit(this.composing);
     this.submit.classList.toggle("nm-busy", sending);
     this.submit.querySelector("span")!.textContent = this.creator.en

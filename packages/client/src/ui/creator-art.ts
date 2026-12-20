@@ -1,6 +1,6 @@
 import { parts } from "../../../../coord/g1-13-hair/round-05/parts.ts";
-import bandUrl from "../../public/art/outfit03/oakBand.png";
-import body from "../../public/art/v99g/rig.png";
+import bandUrl from "/art/outfit03/oakBand.png?url";
+import body from "/art/v99g/rig.png?url";
 import { dress } from "../art/world/codex/warrior-v99g/warrior-rig-v99b/wardrobe.mjs";
 import { evaluate } from "../art/world/codex/warrior-v99g/warrior-rig-v99b/motion.mjs";
 
@@ -34,11 +34,14 @@ async function image(url: string) {
 export const armor = () => image(body);
 export type Slot = "back" | "crown" | "front" | "side" | "face";
 type Sprites = Partial<Record<Slot, HTMLImageElement>>;
-export async function sheet(female: boolean) {
+export async function sheet(female: boolean, style?: string) {
   const prefix = female ? "F" : "M";
-  const urls = Object.entries(parts).filter(([id]) => id.startsWith(prefix));
+  const urls = Object.entries(parts).filter(([id]) =>
+    style ? id === prefix + "-face" || id.startsWith(style + "-") : id.startsWith(prefix),
+  );
+  const assets = style ? urls : [...urls, ["band", bandUrl] as const];
   return Object.fromEntries(
-    await Promise.all([...urls, ["band", bandUrl] as const].map(async ([id, url]) => [id, await image(url)] as const)),
+    await Promise.all(assets.map(async ([id, url]) => [id, await image(url)] as const)),
   );
 }
 const rgb = (hex: string) => [0, 2, 4].map((n) => parseInt(hex.slice(n, n + 2), 16));
@@ -58,7 +61,12 @@ const colors = dyes.map(ramp);
 const tones = skin.map(rgb);
 
 type Ctx = CanvasRenderingContext2D;
-const chin = { x: 282, y: 316 };
+export const chin = { x: 282, y: 316 };
+/** One neck-to-chin transform for both the creator and animated game rigs. */
+export function alignHead(c: Ctx) {
+  c.translate(21, 12);
+  c.scale(0.66, 0.66);
+}
 export const slotNames: Slot[] = ["back", "face", "front", "crown", "side"];
 // Source textures are immutable. Only the requested hair slots go through
 // the pigment ramp. The shared face is always resolved independently.
@@ -136,7 +144,7 @@ export class Portrait {
   part(slot: Slot) {
     return this.layers[slot];
   }
-  private layer(c: Ctx, slot: Slot) {
+  layer(c: Ctx, slot: Slot) {
     const img = this.layers[slot];
     if (!img) return;
     if (slot === "face") {
@@ -174,8 +182,7 @@ export class Portrait {
       c.save();
       c.translate(rig.neck.x, rig.neck.y);
       c.rotate((rig.neck.a * Math.PI) / 180);
-      c.translate(21, 12);
-      c.scale(0.66, 0.66);
+      alignHead(c);
       (slot === "back" ? back : this).layer(c, slot);
       c.restore();
     };

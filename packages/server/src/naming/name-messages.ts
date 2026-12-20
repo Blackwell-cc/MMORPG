@@ -2,6 +2,7 @@
 // เข้าห้อง/ต่อใหม่: ตัวละครที่ยังไม่ตั้งชื่อได้ S2C.nameRequired (ทุกครั้งจนกว่าจะตั้งสำเร็จ)
 // C2S.chooseName: รูปผิด = rejected bad-request · ไม่มีบริการ = rejected name-unavailable · บันทึกพัง = rejected save-error (ส่งรหัสเดิมซ้ำได้)
 // ตัดสินที่ save.chooseName (rules/player-name.ts + ชื่อซ้ำ) · สำเร็จแล้วห้องเปลี่ยนชื่อบนหัวทันที (PlayerState.name) ทุกคนเห็น
+import { isAppearance, appearanceFields } from "@upclass/shared/rules/appearance.ts";
 import type { Client } from "colyseus";
 import { S2C, type ChooseNameMessage, type NameRequiredEvent, type NameResult } from "@upclass/shared";
 import { PLAYER_NAME_MAX } from "@upclass/shared/rules/player-name.ts";
@@ -25,15 +26,16 @@ export async function sendNameRequired(client: Client, playerId: string, tag: st
 
 export function parseChooseName(raw: unknown): ChooseNameMessage | undefined {
   if (typeof raw !== "object" || raw === null) return undefined;
-  const { requestId, name } = raw as Record<string, unknown>;
+  const { requestId, name, appearance } = raw as Record<string, unknown>;
   if (!isRequestId(requestId) || typeof name !== "string" || name.length > RAW_NAME_LIMIT) return undefined;
-  return { requestId, name };
+  if (appearance !== undefined && !isAppearance(appearance)) return undefined;
+  return { requestId, name, ...appearanceFields(appearance) };
 }
 
 export interface ChooseNameHooks {
   reject(requestId: string | undefined, reason: string): void;
   /** ชื่อที่บันทึกแล้ว (สำเร็จ) ให้ห้องตั้งบนหัว · เรียกก่อนส่ง nameResult */
-  applyName(name: string): void;
+  applyName(name: string, appearance?: string): void;
 }
 
 export async function handleChooseName(client: Client, raw: unknown, playerId: string, hooks: ChooseNameHooks, tag: string): Promise<void> {
@@ -44,11 +46,11 @@ export async function handleChooseName(client: Client, raw: unknown, playerId: s
   if (!save.chooseName) return hooks.reject(msg.requestId, "name-unavailable");
   let decision: Omit<NameResult, "requestId">;
   try {
-    decision = await save.chooseName({ requestId: msg.requestId, playerId, name: msg.name });
+    decision = await save.chooseName({ ...msg, playerId });
   } catch (err) {
     console.error(`[${tag}] บันทึกชื่อไม่สำเร็จ`, err);
     return hooks.reject(msg.requestId, "save-error");
   }
-  if (decision.ok) hooks.applyName(decision.name);
+  if (decision.ok) hooks.applyName(decision.name, decision.appearance);
   client.send(S2C.nameResult, { requestId: msg.requestId, ...decision } satisfies NameResult);
 }

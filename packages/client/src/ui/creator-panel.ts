@@ -256,7 +256,9 @@ export class Creator {
     label("[data-sex=M] span", e ? "Male" : "ชาย");
     label("[data-sex=F] span", e ? "Female" : "หญิง");
     label(".nm-undo", e ? "↺  Reset colors" : "↺  คืนสีต้นฉบับ");
-    label(".nm-note", e ? "Style preview only · Only the name is saved" : "ทดลองรูปลักษณ์ · เกมบันทึกเฉพาะชื่อ");
+    label(".nm-note", !this.find(".nm-test").hidden
+      ? (e ? "Preview only" : "ทดลองรูปลักษณ์")
+      : (e ? "Hair and skin are saved with your character" : "บันทึกทรงผม สีผม และสีผิวพร้อมตัวละคร"));
     const field = this.root.querySelector("input")!;
     field.setAttribute("aria-label", (field.placeholder = e ? "Character name" : "ชื่อตัวละคร"));
     this.btn(".nm-roll").setAttribute("aria-label", e ? "Random name" : "สุ่มชื่อ");

@@ -964,6 +964,7 @@ export class FieldScene extends Phaser.Scene {
       r.sprite.setDisconnected(p.disconnected);
       r.sprite.setLifePose?.(this.poseOf(key, p));
       // (G16.8) ชุดบนตัวคนอื่นจาก PlayerState.gear (ทีม B · G7.16) · ยังไม่มีฟิลด์ = ชุดเริ่มต้น
+      r.sprite.setAppearance?.(p.appearance);
       r.sprite.setMageTrial?.(!!p.mageTrial);
       r.sprite.setArcherTrial?.(!!p.archerTrial);
       r.sprite.setGear?.(gearOfRemote(p));
@@ -1051,6 +1052,7 @@ export class FieldScene extends Phaser.Scene {
 
     if ((dir.x !== 0 || dir.y !== 0) && now >= this.facingLockedUntil && pose.kind === "alive") this.selfFacing = Math.atan2(dir.y, dir.x);
     const s = this.self.sprite;
+    s.setAppearance?.(mine.appearance);
     s.setMageTrial?.(!!mine.mageTrial);
     s.setArcherTrial?.(!!mine.archerTrial);
     s.setPosition(this.predictor.x, this.predictor.y);
@@ -3161,17 +3163,17 @@ export class FieldScene extends Phaser.Scene {
         const toScreen = (p: Vec2 | undefined) =>
           p ? { x: (p.x - cam.worldView.x) * cam.zoom, y: (p.y - cam.worldView.y) * cam.zoom } : undefined;
         const players: unknown[] = [];
-        st?.players.forEach((p, key) => {
+        st?.players?.forEach((p, key) => {
           const drawn = key === sid ? this.selfPos() : this.remotePos(this.others.get(key));
-          players.push({ key, id: p.id, name: p.name, level: p.level, exp: p.exp, hp: p.hp, maxHp: p.maxHp, x: p.x, y: p.y, facing: p.facing, downAt: p.downAt, upAt: p.upAt, self: key === sid, drawn, screen: toScreen(drawn) });
+          players.push({ key, id: p.id, name: p.name, appearance: p.appearance, level: p.level, exp: p.exp, hp: p.hp, maxHp: p.maxHp, x: p.x, y: p.y, facing: p.facing, downAt: p.downAt, upAt: p.upAt, self: key === sid, drawn, screen: toScreen(drawn) });
         });
         const monsters: unknown[] = [];
-        st?.monsters.forEach((m, key) => {
+        st?.monsters?.forEach((m, key) => {
           const drawn = this.remotePos(this.monsters.get(key));
           monsters.push({ key, typeId: m.typeId, hp: m.hp, maxHp: m.maxHp, mode: m.mode, x: m.x, y: m.y, drawn, screen: toScreen(drawn), shield: m.shield, shieldMax: m.shieldMax, stunUntil: m.stunUntil });
         });
         const drops: unknown[] = [];
-        st?.drops.forEach((d, key) => drops.push({ key, itemTypeId: d.itemTypeId, qty: d.qty, x: d.x, y: d.y, owner: d.priorityOwnerId, screen: toScreen(d) }));
+        st?.drops?.forEach((d, key) => drops.push({ key, itemTypeId: d.itemTypeId, qty: d.qty, x: d.x, y: d.y, owner: d.priorityOwnerId, screen: toScreen(d) }));
         return {
           status: this.link.status,
           sessionId: sid,
@@ -3192,7 +3194,7 @@ export class FieldScene extends Phaser.Scene {
         const st = this.link.state;
         const sid = this.link.sessionId;
         let found: { x: number; y: number; drawn: Vec2 | undefined; self: boolean } | undefined;
-        st?.players.forEach((p, key) => {
+        st?.players?.forEach((p, key) => {
           if (found || p.name !== name || p.disconnected) return;
           found = { x: p.x, y: p.y, drawn: key === sid ? this.selfPos() : this.remotePos(this.others.get(key)), self: key === sid };
         });

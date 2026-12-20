@@ -373,4 +373,11 @@ export function migrate(db: DatabaseSync, upTo: number = SCHEMA_VERSION): void {
       throw err;
     }
   }
+  if (upTo === SCHEMA_VERSION) {
+    // G1.12 extension v1, additive for both the main and beta migration lines.
+    db.exec(`CREATE TABLE IF NOT EXISTS player_appearance (
+      player_id TEXT PRIMARY KEY REFERENCES players(player_id) ON DELETE CASCADE,
+      look TEXT NOT NULL CHECK(look GLOB '[MF]0[1-9]:[0-9]:[0-4]')
+    ) STRICT`);
+  }
 }

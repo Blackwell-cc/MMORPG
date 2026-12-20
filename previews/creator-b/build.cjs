@@ -14,6 +14,9 @@ esbuild
       {
         name: "rawCSS",
         setup(api) {
+          api.onResolve({ filter: /^\/art\/.*\.png\?url$/ }, ({ path }) => ({
+            path: resolve(root, "packages/client/public", path.slice(1, -4)),
+          }));
           api.onResolve({ filter: /css\?raw$/ }, (args) => ({
             path: resolve(args.resolveDir, args.path.slice(0, -4)),
             namespace: "rawcss",

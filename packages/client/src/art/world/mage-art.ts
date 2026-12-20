@@ -35,12 +35,12 @@ export class MageArt {
     return kit;
   }
 
-  drawPortrait(c: Ctx, img: WorldImages, bits: number, mage: boolean) {
+  drawPortrait(c: Ctx, img: WorldImages, bits: number, mage: boolean, customHead?: import("./character-look.ts").CharacterHead) {
     const kit = mage ? this.kit(bits) : warriorKit(bits);
     const rig = mage ? skeleton({kit,moving:false,time:0,gait:"walk",walked:0,cast:false},0) : evaluate("idle",0);
     const outfit03 = outfitLayers(img,bits);
     if (mage && outfit03?.book) hug(rig);
-    draw(c,{face:img.idle,parts:img.rig,shield:img.wolfShield,outfit03},
+    draw(c,{customHead,face:img.idle,parts:img.rig,shield:img.wolfShield,outfit03},
       mage ? "mage" : "warrior",kit,rig,204,498,1,1);
   }
 
@@ -123,7 +123,7 @@ export class MageArt {
     const outfit03 = outfitLayers(img,p.rigBits);
     if (outfit03?.book) hug(r);
     if (outfit03?.staff) r.crystal = focus(r);
-    draw(ctx,{outfit03,face:img.idle,parts:img.rig,shield:img.wolfShield,shadow:img.shadow},"mage",kit,r,0,0,scale/UNIT,side);
+    draw(ctx,{customHead:p.look.head,outfit03,face:img.idle,parts:img.rig,shield:img.wolfShield,shadow:img.shadow},"mage",kit,r,0,0,scale/UNIT,side);
     if (body.cast && r.crystal) {
       ctx.scale(side*scale/UNIT,scale/UNIT);
       charge(ctx,r,ms,calm);

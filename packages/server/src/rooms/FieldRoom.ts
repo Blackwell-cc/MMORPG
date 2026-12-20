@@ -465,6 +465,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     syncGear(st.gear, progress.equipped, equipmentClassOf(st));
     st.id = progress.playerId;
     st.name = progress.name;
+    st.appearance = progress.appearance ?? "";
     st.level = progress.level;
     st.exp = progress.exp;
     st.expToNext = expToNextLevel(progress.level);
@@ -570,9 +571,12 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const playerId = rt.playerId;
     void handleChooseName(client, raw, playerId, {
       reject: (requestId, reason) => this.reject(client, requestId, reason),
-      applyName: (name) => {
+      applyName: (name, appearance) => {
         const now = this.runtimeByPlayerId(playerId);
-        if (now) now.state.name = name;
+        if (now) {
+          now.state.name = name;
+          now.state.appearance = appearance ?? "";
+        }
       },
     }, "FieldRoom");
   }
