@@ -176,6 +176,15 @@
   opacity: 0.8;
   cursor: default;
 }
+.nm-logo {
+  position: absolute;
+  left: 2.2%;
+  top: 2%;
+  width: clamp(90px, 8.9cqw, 12em);
+  height: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px #231407) drop-shadow(0 0 8px #1a1308);
+}
 .nm-langs,
 .nm-undo,
 .nm-note {
@@ -426,20 +435,7 @@
     background-size: cover;
     background-position: center;
   }
-  /* The approved mark is embedded in the landscape. Keep its corner visible on tall screens. */
-  .nm-root::before {
-    content: "";
-    position: absolute;
-    z-index: 1;
-    pointer-events: none;
-    top: 0;
-    left: 0;
-    width: min(30cqw, 130px);
-    aspect-ratio: 2 / 1;
-    background-image: inherit;
-    background-size: 750% auto;
-    mask-image: radial-gradient(ellipse 65% 68% at 43% 36%, black 63%, transparent);
-  }
+  .nm-logo { width: min(23cqw, 118px); left: 2%; top: 1% }
 }
 
 .nm-parts {

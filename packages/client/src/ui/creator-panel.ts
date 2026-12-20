@@ -1,6 +1,7 @@
 import type { TrialJob } from "../logic/class-pick.ts";
 import { Portrait, slotNames, type Slot, dyes, skin, sheet, armor } from "./creator-art.ts";
-import village from "../../../../previews/creator-b/village.png";
+import village from "../../../../previews/creator-b/village-clean.webp";
+import logo from "../art/brand/upclass-online.webp";
 import css from "./creator-style.css?raw";
 
 const looks = [
@@ -56,6 +57,7 @@ const colors = [
 ];
 export function creatorMarkup(dice: string) {
   return `<style>${css}</style><main class="nm-stage">
+ <img class="nm-logo" src="${logo}" alt="UPCLASS ONLINE" width="1844" height="853" draggable="false">
  <div class="nm-langs"><button data-lang="th">ไทย</button> ︱ <button data-lang="en">EN</button></div>
  <form class="nm-form" novalidate>
  <h1 id="nm-heading"></h1>
