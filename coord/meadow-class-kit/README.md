@@ -2,6 +2,14 @@
 
 ข้อเสนอรอเจ้าของเลือก · สาขา codex/meadow-class-kit-791 ดูแลเฉพาะ coord/meadow-class-kit/ กับกระดาน · เทียบ [เบต้า bb3292c7](https://github.com/Blackwell-cc/MMORPG/commit/bb3292c7b061d32098ada0e6581a68f94c6fb35b) ข้อมูลนี้ยังไม่เปิดในเกม
 
+## ภาพไอคอน Lv.10 · รอตรวจ
+
+Codex ดูแลภาพใน icons-v1/ สาขา codex/meadow-class-icons-791 ทดลองตัวอย่างเกรดที่ขนาด 48 พิกเซล กรอบ ตัวเลขและเลเวลแยกจาก PNG โปร่งใส ใช้ Image Gen ในตัว ยังไม่ได้เปลี่ยนข้อมูลเกมหรือท่าสวม
+
+![ภาพเทียบ](icons-v1/preview.png)
+
+[เปิดหน้าเทียบในเครื่อง](icons-v1/index.html) · [คำสั่งสร้างภาพ](icons-v1/prompts.txt) · [ซองลูกธนูปีกโอ๊ก](icons-v1/oakwing-quiver.png) · [หมวกเกราะอัศวินโอ๊ก](icons-v1/oak-guard.png) · [หมวกเวทสปอร์คราม](icons-v1/spore-sage.png) · [หมวกพรานปีกใบ](icons-v1/ranger-leaf.png)
+
 ## แนวทางที่เจ้าของกำหนด
 
 | อาชีพ | มือขวา · อาวุธหลัก | มือซ้าย · อุปกรณ์รอง |
