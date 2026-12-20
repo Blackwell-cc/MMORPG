@@ -93,7 +93,7 @@ function fight(s,row,role,pl,kit){
 assert.equal(new Set(species.map(s=>s.key)).size,6);
 const roster=read('roster.json');
 const {EXP_TO_NEXT}=await load('data/progression');
-assert.equal(EXP_TO_NEXT.at(-1),3860);
+assert.equal(EXP_TO_NEXT[25],3860);
 assert.deepEqual(Object.values(proposedExpToNext),[4150,4450,4760,5080,5410]);
 assert.equal(new Set(species.map(s=>s.move.id)).size,6);
 const results=[],modes=['pennant','slate','maple','bare','fixed27','entry27'];
