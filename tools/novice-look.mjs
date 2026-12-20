@@ -3,16 +3,17 @@ import {createRequire} from 'node:module';
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
-import {noviceLayers,setNoviceParts,itemChest,itemArm,itemLegs} from '../packages/client/src/art/world/novice-outfit.mjs';
+import {noviceLayers,setNoviceParts,itemChest,itemArm,itemLegs,NOVICE_PARTS} from '../packages/client/src/art/world/novice-outfit.mjs';
 import {NOVICE_LOOK_MASK} from '../packages/client/src/art/world/novice-equipment-flags.mjs';
 import {draw} from '../packages/client/src/art/world/codex/mage/mage.mjs';
 import {evaluate} from '../packages/client/src/art/world/codex/warrior-v99g/warrior-rig-v99b/motion.mjs';
 import {NOVICE_FIT} from '../packages/client/src/art/world/novice-item-fit.mjs';
+import {NOVICE_HAND_FIT} from '../packages/client/src/art/world/novice-starter-hands.mjs';
 import {contentHeight} from './sync-visual-youngleaf.mjs';
 const require=createRequire(new URL('../previews/npc-motion-v71/package.json',import.meta.url));
 const {createCanvas,loadImage,Path2D}=require('@napi-rs/canvas');globalThis.Path2D=Path2D;
 const root=fileURLToPath(new URL('../',import.meta.url));
-const parts=['torso','upperNear','upperFar','forearm','thighNear','thighFar','bootNear','bootFar','pelvis'];
+const parts=NOVICE_PARTS;
 setNoviceParts(Object.fromEntries(await Promise.all(parts.map(async n=>[n,await loadImage(root+'packages/client/public/art/novice-b-items/'+n+'.png')]))));
 const img=Object.fromEntries(await Promise.all(Object.entries({
  face:'art/final/warrior-v8/idle.png',parts:'art/raw/warrior-v2/rig.png',shield:'art/final/items-v93/png/azure-wolf-shield.png',
@@ -22,7 +23,7 @@ const out=root+'packages/client/public/art/novice-b/';mkdirSync(out,{recursive:t
 const c=createCanvas(388,524),ctx=c.getContext('2d');
 draw(ctx,{...img,outfit03:noviceLayers(undefined,NOVICE_LOOK_MASK,true)},'warrior',kit,evaluate('idle',0),194,498,1,1);
 const png=c.toBuffer('image/png');writeFileSync(out+'portrait.png',png);
-writeFileSync(out+'source.json',JSON.stringify({task:'G7.89',approvedConcept:'art/concepts/novice-starter-v1/options.png option B',method:'Generated raster equipment pieces attached to shared Warrior V99g joints; identical live-game painter',source:'art/raw/novice-b-equipment-v1/atlas.png',generatedBy:'node tools/novice-look.mjs',size:[388,524],alpha:true,sha256:createHash('sha256').update(png).digest('hex'),statBonuses:'none; two removable equipment items',face:'art/final/warrior-v8/idle.png'},null,2)+'\n');
+writeFileSync(out+'source.json',JSON.stringify({task:'G7.89',approvedConcept:'art/concepts/novice-b-redraw-v2/novice-poses.png approved 2026-12-20',method:'Generated raster equipment pieces attached to shared Warrior V99g joints; identical live-game painter',source:'art/raw/novice-b-equipment-v2/cloth-atlas.png',generatedBy:'node tools/novice-look.mjs',size:[388,524],alpha:true,sha256:createHash('sha256').update(png).digest('hex'),statBonuses:'none; two removable equipment items',face:'art/final/warrior-v8/idle.png'},null,2)+'\n');
 console.log(out+'portrait.png');
 for(const [name,paint]of [['novice-b-shirt',(c,r)=>{itemArm(c,r,'left');itemChest(c,r);itemArm(c,r,'right')}],['novice-b-pants',itemLegs]]){
  const raw=createCanvas(500,550),a=raw.getContext('2d');a.translate(250,510);paint(a,evaluate('idle',0));
@@ -43,4 +44,4 @@ for(const name of ['novice-b-shirt','novice-b-pants']){
  source=source.replace(pattern,'"'+name+'":'+content);
 }
 writeFileSync(registry,source);
-writeFileSync(folder+'SOURCE.json',JSON.stringify({task:'G7.89',source:'art/raw/novice-b-equipment-v1/atlas.png',sourceSha256:createHash('sha256').update(readFileSync(root+'art/raw/novice-b-equipment-v1/atlas.png')).digest('hex'),method:'Original alpha crops fitted to actual bone endpoints; continuous boot mesh; icons use the live equipment painter',fit:NOVICE_FIT,files:[...parts,'novice-b-shirt','novice-b-pants'].map(name=>{const bytes=readFileSync(folder+name+'.png');return{file:name+'.png',size:[bytes.readUInt32BE(16),bytes.readUInt32BE(20)],sha256:createHash('sha256').update(bytes).digest('hex')}})},null,2)+'\n');
+writeFileSync(folder+'SOURCE.json',JSON.stringify({task:'G7.89',source:'art/raw/novice-b-equipment-v2/cloth-atlas.png',sourceSha256:createHash('sha256').update(readFileSync(root+'art/raw/novice-b-equipment-v2/cloth-atlas.png')).digest('hex'),method:'Approved V2 raster garments and hands fitted to existing Novice joints; source fingers grip the separate hilt; icons use the live equipment painter',fit:NOVICE_FIT,handFit:NOVICE_HAND_FIT,sources:['cloth-atlas.png','hands-atlas.png'].map(file=>({file:'art/raw/novice-b-equipment-v2/'+file,sha256:createHash('sha256').update(readFileSync(root+'art/raw/novice-b-equipment-v2/'+file)).digest('hex')})),files:[...parts,'novice-b-shirt','novice-b-pants'].map(name=>{const bytes=readFileSync(folder+name+'.png');return{file:name+'.png',size:[bytes.readUInt32BE(16),bytes.readUInt32BE(20)],sha256:createHash('sha256').update(bytes).digest('hex')}})},null,2)+'\n');

@@ -1,5 +1,6 @@
 {
-  "status": "pending-owner-review",
+  "status": "owner-approved",
+  "scope": "static design for clothes, bare hands, sword and shield",
   "files": [
     {
       "file": "equipment-kit.png",

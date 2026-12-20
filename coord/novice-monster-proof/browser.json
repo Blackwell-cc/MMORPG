@@ -1,5 +1,5 @@
 {
-  "reviewVariants": 160,
+  "reviewVariants": 192,
   "roles": [
     "novice",
     "warrior",
@@ -10,6 +10,7 @@
     "B",
     "top-off",
     "legs-off",
+    "both-off",
     "B-top-03-legs",
     "03-top-B-legs"
   ],

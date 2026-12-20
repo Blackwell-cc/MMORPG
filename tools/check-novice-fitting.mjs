@@ -6,7 +6,8 @@ import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 import {draw,sets,skeleton} from '../packages/client/src/art/world/codex/mage/mage.mjs';
-import {noviceLayers,setNoviceParts,itemChest} from '../packages/client/src/art/world/novice-outfit.mjs';
+import {noviceLayers,setNoviceParts,itemChest,NOVICE_PARTS} from '../packages/client/src/art/world/novice-outfit.mjs';
+import {NOVICE_FIT} from '../packages/client/src/art/world/novice-item-fit.mjs';
 import {NOVICE_LOOK_MASK as B} from '../packages/client/src/art/world/novice-equipment-flags.mjs';
 import {evaluate} from '../packages/client/src/art/world/codex/warrior-v99g/warrior-rig-v99b/motion.mjs';
 import {locomotion,profiles,scale} from '../packages/client/src/art/world/codex/warrior-v99g/warrior-gait-v99c/gait.mjs';
@@ -25,7 +26,7 @@ const temp=resolve('D:/upclass-beta/novice-fitting-qa');mkdirSync(temp,{recursiv
 const previousFile=resolve(temp,'previous-renderer.mjs');
 writeFileSync(previousFile,execFileSync('git',['show',before+':packages/client/src/art/world/codex/mage/mage.mjs'],{cwd:root}));
 const old=await import(pathToFileURL(previousFile).href);
-const names=['torso','upperNear','upperFar','forearm','thighNear','thighFar','bootNear','bootFar','pelvis'];
+const names=NOVICE_PARTS;
 setNoviceParts(Object.fromEntries(await Promise.all(names.map(async name=>[name,await loadImage(root+'packages/client/public/art/novice-b-items/'+name+'.png')]))));
 const img=Object.fromEntries(await Promise.all(Object.entries({face:'art/final/warrior-v8/idle.png',parts:'art/raw/warrior-v2/rig.png',shield:'art/final/items-v93/png/azure-wolf-shield.png'}).map(async([key,path])=>[key,await loadImage(root+path)])));
 const kit={head:'none',body:'armor',legs:'linen','right-hand':'blade','left-hand':'shield'};
@@ -53,7 +54,7 @@ for(const [name,r]of poses)for(const side of [1,-1]){
  if(name==='idle')for(let y=-124;y<=-105;y++)if(pixel(without,point(r.chest,0,y),side)[3]<100&&pixel(image,point(r.chest,0,y),side)[3]>240)neckAdded++;
  // A shield front is in front of the supporting hand; a replacement sword has the same grip transform.
  const draws=[],hand=layers.hand;
- const fit={...layers,gripAngle:-7,hand(c){const t=c.getTransform();draws.push({x:t.e,y:t.f,a:Math.atan2(t.b,t.a)});hand(c)},
+ const fit={...layers,gripAngle:-7,hand(c,...args){const t=c.getTransform();draws.push({x:t.e,y:t.f,a:Math.atan2(t.b,t.a)});hand(c,...args)},
    shield(c,r){c.save();c.translate(r.left.hand.x,r.left.hand.y);c.fillStyle='#17488f';c.fillRect(-24,-24,48,48);c.restore()},
    sword(c,r){c.save();c.translate(r.right.hand.x,r.right.hand.y);c.fillStyle='#fcdd14';c.fillRect(-25,-8,90,16);c.restore()}};
  const fitted=render(r,side,fit);
@@ -71,10 +72,12 @@ for(const [name,r]of poses)for(const side of [1,-1]){
  }
  checks++;
 }
-assert.ok(neckAdded>0,'regression probe must exercise the formerly transparent seam');
+// V2's new collar itself covers the former seam. The complete motion still
+// requires an opaque neck, without requiring a hole in the replacement artwork.
 const socketCanvas=createCanvas(600,640),socketCtx=socketCanvas.getContext('2d'),rest=evaluate('idle',0);
 socketCtx.translate(300,610);itemChest(socketCtx,rest);
-assert.ok(pixel(socketCanvas,point(rest.chest,-60+64*120/329,-112+90*174/428))[0]>190,'vest armhole lost its cream sleeve lining');
+const [tx,ty,tw,th]=NOVICE_FIT.torso;
+assert.ok(pixel(socketCanvas,point(rest.chest,tx+31*tw/220,ty+65*th/298))[0]>190,'vest armhole lost its cream sleeve lining');
 // The extension must not alter any pixel for existing class painters with no new layer hooks.
 for(const [,r]of poses.filter((_,i)=>i%8===0))for(const side of [1,-1]){
  // Explicit empty layers avoids the helper's default Novice wardrobe.

@@ -1,15 +1,15 @@
 {
   "task": "G7.89",
-  "approvedConcept": "art/concepts/novice-starter-v1/options.png option B",
+  "approvedConcept": "art/concepts/novice-b-redraw-v2/novice-poses.png approved 2026-12-20",
   "method": "Generated raster equipment pieces attached to shared Warrior V99g joints; identical live-game painter",
-  "source": "art/raw/novice-b-equipment-v1/atlas.png",
+  "source": "art/raw/novice-b-equipment-v2/cloth-atlas.png",
   "generatedBy": "node tools/novice-look.mjs",
   "size": [
     388,
     524
   ],
   "alpha": true,
-  "sha256": "22a3216311d0713a777764dd6ddf777fffc2e54d084e9e6b6f1bcc6c260fa744",
+  "sha256": "afa3bb4b218dfde9581415d87002597f2717a368a6b3ec86b62a24ba1d9c9cd2",
   "statBonuses": "none; two removable equipment items",
   "face": "art/final/warrior-v8/idle.png"
 }

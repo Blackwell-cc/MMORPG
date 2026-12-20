@@ -57,7 +57,7 @@ function sleeve(c,b,kind,holding=false){
 function item(c,img,r,k,drawHand=w.glove){
  if(k==='book')return grimoire(c,r.left)
  joint(c,r.left.hand,()=>{
-   if(k==='none')return drawHand(c)
+   if(k==='none')return drawHand(c,false)
    // A bare supporting hand holds the shield from behind its face.
    if(drawHand!==w.glove){drawHand(c);w.shield(c,img,k==='wolf',()=>{})}
    else w.shield(c,img,k==='wolf')
@@ -70,6 +70,7 @@ export function draw(c,img,actor,kit,r,x,y,size,side=1,guide=false){
  if(img.shadow)c.drawImage(img.shadow,-171,-34,355,69)
  const layers=img.outfit03
  const drawHand=actor==='warrior'&&layers?.hand ? layers.hand : w.glove
+ const leftHand=actor==='warrior'&&layers?.hand ? (c,holding=true)=>layers.hand(c,'left',holding) : w.glove
  const robe=!layers?.chest&&kit.body==='robe'
  if(robe)cloak(c,r)
  if(layers?.legs)layers.legs(c,r)
@@ -85,15 +86,15 @@ export function draw(c,img,actor,kit,r,x,y,size,side=1,guide=false){
    head(c,img,actor,layers?.head?{...kit,head:'none'}:kit,r)
    layers?.head?.(c)
  })
- if(actor==='warrior'&&layers?.shield){
-   item(c,img,r,'none',drawHand)
+ if(actor==='warrior'&&layers?.shield&&kit['left-hand']!=='none'){
+   item(c,img,r,'none',c=>leftHand(c,true))
    layers.shield(c,r)
  }else if(actor==='mage'&&layers?.book&&r.left.cover)layers.book(c,r.left)
- else item(c,img,r,kit['left-hand'],drawHand)
+ else item(c,img,r,kit['left-hand'],leftHand)
  if(layers?.arm)layers.arm(c,r,'right')
  else if(!robe)sleeve(c,r.right,kit.body)
  const k=kit['right-hand']
- if(actor==='warrior'&&layers?.sword){
+ if(actor==='warrior'&&layers?.sword&&k!=='none'){
    layers.sword(c,r)
    joint(c,r.right.hand,()=>drawHand(c),layers.gripAngle)
  }else if(actor==='mage'&&layers?.staff){
@@ -101,7 +102,7 @@ export function draw(c,img,actor,kit,r,x,y,size,side=1,guide=false){
      c.save();c.scale(1,r.projection??1);layers.staff(c);c.restore();hand(c,true)
    })
  }else if(k==='staff')staff(c,r.right.hand,r.projection)
- else joint(c,r.right.hand,()=>k==='none'?drawHand(c):w.sword(c,k==='wolf',drawHand))
+ else joint(c,r.right.hand,()=>k==='none'?drawHand(c,'right',false):w.sword(c,k==='wolf',drawHand))
  if(guide)bones(c,{...r,orb:r.crystal,base:r.butt})
  c.restore()
 }

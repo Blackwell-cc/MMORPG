@@ -16,7 +16,7 @@ fs.mkdirSync(out,{recursive:true});
    await p.waitForFunction(()=>window.__noviceFit.paint());
   };
   for(const role of ['novice','warrior','mage','archer']){
-   for(const [top,legs]of [['b','b'],['none','b'],['b','none'],['b','03'],['03','b']])for(const side of ['1','-1'])for(const pose of ['idle','walk','jog','attack']){
+   for(const [top,legs]of [['b','b'],['none','b'],['b','none'],['none','none'],['b','03'],['03','b']])for(const side of ['1','-1'])for(const pose of ['idle','walk','jog','attack']){
     await configure({role,top,legs,side,pose,weapons:'real',frame:'480'});variants++;
    }
    await configure({role,top:'b',legs:'b',side:'1',pose:'idle',weapons:role==='novice'?'default':'real',frame:'0'});
@@ -47,7 +47,7 @@ fs.mkdirSync(out,{recursive:true});
   assert.equal((await state()).g.maxMp,30);
   await recording.close();fs.copyFileSync(await video.path(),path.join(out,'motion-in-map.webm'));
   assert.deepEqual(errors,[]);
-  fs.writeFileSync(path.join(out,'browser.json'),JSON.stringify({reviewVariants:variants,roles:['novice','warrior','mage','archer'],outfits:['B','top-off','legs-off','B-top-03-legs','03-top-B-legs'],viewports:[1280,390],realMapMotion:true,positiveHit:true,starterStatsUnchanged:true,errors},null,2)+'\n');
+  fs.writeFileSync(path.join(out,'browser.json'),JSON.stringify({reviewVariants:variants,roles:['novice','warrior','mage','archer'],outfits:['B','top-off','legs-off','both-off','B-top-03-legs','03-top-B-legs'],viewports:[1280,390],realMapMotion:true,positiveHit:true,starterStatsUnchanged:true,errors},null,2)+'\n');
   console.log('PASS',variants,'review variants, real map movement and hit, no page errors');
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

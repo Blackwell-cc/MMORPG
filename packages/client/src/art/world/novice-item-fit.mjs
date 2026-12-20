@@ -1,10 +1,10 @@
 // Shared by the game, picker bake and equipment proof. All coordinates are rig pixels.
 export const NOVICE_FIT={
- version:2,
- torso:[-60,-112,120,174],
- upper:{width:55,start:-18,end:16},
- forearm:{width:45,start:-12,end:0},
- boot:{width:90,left:-34,top:-23,join:-24,bottom:26,sourceJoin:.56,strips:8},
+ version:3,
+ torso:[-58,-112,116,157],
+ upper:{width:55,start:-18,end:15},
+ forearm:{width:44,start:-12,end:0},
+ boot:{width:84,left:-32,top:-6,join:-18,bottom:24,sourceJoin:.56,strips:8},
 };
 const rad=Math.PI/180;
 const mix=(a,b,t)=>a+(b-a)*t;

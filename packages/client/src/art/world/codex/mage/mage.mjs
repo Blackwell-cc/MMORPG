@@ -1074,7 +1074,7 @@ function sleeve2(c, b, kind, holding = false) {
 function item(c, img, r, k, drawHand = glove) {
   if (k === "book") return grimoire(c, r.left);
   joint(c, r.left.hand, () => {
-    if (k === "none") return drawHand(c);
+    if (k === "none") return drawHand(c, false);
     if (drawHand !== glove) {
       drawHand(c);
       shield(c, img, k === "wolf", () => {
@@ -1091,6 +1091,7 @@ function draw(c, img, actor, kit, r, x, y, size, side = 1, guide = false) {
   if (img.shadow) c.drawImage(img.shadow, -171, -34, 355, 69);
   const layers = img.outfit03;
   const drawHand = actor === "warrior" && layers?.hand ? layers.hand : glove;
+  const leftHand = actor === "warrior" && layers?.hand ? (c2, holding = true) => layers.hand(c2, "left", holding) : glove;
   const robe = !layers?.chest && kit.body === "robe";
   if (robe) cloak(c, r);
   if (layers?.legs) layers.legs(c, r);
@@ -1112,15 +1113,15 @@ function draw(c, img, actor, kit, r, x, y, size, side = 1, guide = false) {
     head2(c, img, actor, layers?.head ? { ...kit, head: "none" } : kit, r);
     layers?.head?.(c);
   });
-  if (actor === "warrior" && layers?.shield) {
-    item(c, img, r, "none", drawHand);
+  if (actor === "warrior" && layers?.shield && kit["left-hand"] !== "none") {
+    item(c, img, r, "none", (c2) => leftHand(c2, true));
     layers.shield(c, r);
   } else if (actor === "mage" && layers?.book && r.left.cover) layers.book(c, r.left);
-  else item(c, img, r, kit["left-hand"], drawHand);
+  else item(c, img, r, kit["left-hand"], leftHand);
   if (layers?.arm) layers.arm(c, r, "right");
   else if (!robe) sleeve2(c, r.right, kit.body);
   const k = kit["right-hand"];
-  if (actor === "warrior" && layers?.sword) {
+  if (actor === "warrior" && layers?.sword && k !== "none") {
     layers.sword(c, r);
     joint(c, r.right.hand, () => drawHand(c), layers.gripAngle);
   } else if (actor === "mage" && layers?.staff) {
@@ -1132,7 +1133,7 @@ function draw(c, img, actor, kit, r, x, y, size, side = 1, guide = false) {
       hand(c, true);
     });
   } else if (k === "staff") staff2(c, r.right.hand, r.projection);
-  else joint(c, r.right.hand, () => k === "none" ? drawHand(c) : sword(c, k === "wolf", drawHand));
+  else joint(c, r.right.hand, () => k === "none" ? drawHand(c, "right", false) : sword(c, k === "wolf", drawHand));
   if (guide) bones(c, { ...r, orb: r.crystal, base: r.butt });
   c.restore();
 }

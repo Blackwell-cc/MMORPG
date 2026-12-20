@@ -33,7 +33,7 @@ function paint(){
  }
  const bits=lookBits(gear),layers=noviceLayers(outfitLayers(world,bits),bits,true);
  ctx.clearRect(0,0,960,1120);ctx.fillStyle='#fbefd4';ctx.fillRect(0,0,960,1120);
- if(!noviceReady(bits)||!outfitReady(bits))return false;
+ if(!noviceReady(bits,true)||!outfitReady(bits))return false;
  const gait=s.pose==='jog'?'jog':'walk',walked=t/1200*profiles[gait].stride*scale;
  const kit={...(s.role==='mage'?sets().mage:s.role==='archer'?archer.defaults.archer:sets().warrior),head:'none'};
  if(s.weapons==='none'){kit['right-hand']='none';kit['left-hand']='none'}

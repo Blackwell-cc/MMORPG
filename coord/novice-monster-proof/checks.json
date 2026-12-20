@@ -2,29 +2,29 @@
   "baseline": "d1b5299d",
   "bootPoseChecks": 14,
   "rigFit": {
-    "version": 2,
+    "version": 3,
     "torso": [
-      -60,
+      -58,
       -112,
-      120,
-      174
+      116,
+      157
     ],
     "upper": {
       "width": 55,
       "start": -18,
-      "end": 16
+      "end": 15
     },
     "forearm": {
-      "width": 45,
+      "width": 44,
       "start": -12,
       "end": 0
     },
     "boot": {
-      "width": 90,
-      "left": -34,
-      "top": -23,
-      "join": -24,
-      "bottom": 26,
+      "width": 84,
+      "left": -32,
+      "top": -6,
+      "join": -18,
+      "bottom": 24,
       "sourceJoin": 0.56,
       "strips": 8
     }

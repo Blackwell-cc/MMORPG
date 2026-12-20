@@ -400,7 +400,7 @@ export class ArtWorld implements WorldRenderer {
     const archer = this.archer.has(p.id);
     const mage = this.mage.has(p.id);
     // (G7.59) Layers load on first use: keep the cache key apart until they are ready, or the badge keeps the base look.
-    const key = [p.rigBits, archer, mage, p.starterOutfit, outfitReady(p.rigBits),noviceReady(p.rigBits)].join(":");
+    const key = [p.rigBits, archer, mage, p.starterOutfit, outfitReady(p.rigBits),noviceReady(p.rigBits,!!p.starterOutfit)].join(":");
     if (this.dressed?.key === key) return this.dressed;
     const img = this.ensureArt();
     if (!img) return;

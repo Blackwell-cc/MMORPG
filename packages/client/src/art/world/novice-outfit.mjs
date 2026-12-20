@@ -2,7 +2,9 @@
 import {NOVICE_LOOK as N,NOVICE_LOOK_MASK} from './novice-equipment-flags.mjs';
 import {baseNeck,baseTorso,baseArm,baseLegs,bareGrip} from './novice-underclothes.mjs';
 import {NOVICE_FIT,sleeveImage,bootImage} from './novice-item-fit.mjs';
-const names=['torso','upperNear','upperFar','forearm','thighNear','thighFar','bootNear','bootFar','pelvis'];
+import {starterHand,starterSword,starterShield} from './novice-starter-hands.mjs';
+export const NOVICE_PARTS=['torso','upperNear','upperFar','forearm','thighNear','thighFar','bootNear','bootFar','pelvis','handRelaxRight','handRelaxLeft','handGrip','handSupport','starterSword','starterShield'];
+const names=NOVICE_PARTS;
 let loaded,loading;
 export function setNoviceParts(parts){loaded=parts;}
 function images(){
@@ -15,7 +17,7 @@ function images(){
  }
  return loaded;
 }
-export function noviceReady(bits=0){return !(bits&NOVICE_LOOK_MASK)||!!images();}
+export function noviceReady(bits=0,profile=false){return (!(bits&NOVICE_LOOK_MASK)&&!profile)||!!images();}
 const rad=Math.PI/180;
 function joint(c,p,fn,off=0){c.save();c.translate(p.x,p.y);c.rotate((p.a+off)*rad);fn();c.restore()}
 function part(c,img,x,y,w,h){c.drawImage(img,x,y,w,h)}
@@ -23,16 +25,16 @@ export function itemChest(c,r,art=images(),worn=false){
  if(!art)return baseTorso(c,r);
  joint(c,r.chest,()=>{
   part(c,art.torso,...NOVICE_FIT.torso);
-  // The vest's baked dark armhole is not empty: the cream undershirt stays
-  // inside its piping when the shoulder swings away. Use the same sleeve art.
-  c.save();c.translate(-60,-112);c.scale(120/329,174/428);
-  c.clip(new Path2D('M46 40 C61 46 84 82 85 115 C88 134 81 151 66 156 C51 153 39 128 37 96 C35 70 37 51 46 40Z'));
-  part(c,art.upperNear,18,16,94,165);c.restore();
+  const [x,y,w,h]=NOVICE_FIT.torso,iw=art.torso.naturalWidth||art.torso.width,ih=art.torso.naturalHeight||art.torso.height;
+  // Cream shirt underlap remains inside both shoulder bindings as the arms swing.
+  c.save();c.translate(x,y);c.scale(w/iw,h/ih);
+  c.clip(new Path2D('M21 35 Q38 43 43 67 L43 101 Q29 91 23 64Z M195 27 Q207 36 208 68 L198 92 Q190 68 195 27Z'));
+  c.fillStyle='#f2dfc3';c.fillRect(0,0,220,130);c.restore();
   // The neckline is skin inside the cream binding, not a dark empty socket.
-  if(worn){c.save();c.translate(-60,-112);c.scale(120/329,174/428);
-  c.clip(new Path2D('M137 17 Q176 30 217 17 Q231 10 230 29 L215 53 Q208 67 209 81 Q204 90 198 81 L188 57 Q160 37 137 17Z'));
-  const skin=c.createLinearGradient(0,16,0,90);skin.addColorStop(0,'#bc7c5e');skin.addColorStop(.52,'#efbd94');skin.addColorStop(1,'#ffdab6');
-  c.fillStyle=skin;c.fillRect(120,0,130,100);c.restore();}
+  if(worn){c.save();c.translate(x,y);c.scale(w/iw,h/ih);
+  c.clip(new Path2D('M84 13 Q107 24 126 15 L129 21 L123 35 L121 53 Q116 61 113 49 L108 32 Q96 26 84 13Z'));
+  const skin=c.createLinearGradient(0,12,0,58);skin.addColorStop(0,'#bc7c5e');skin.addColorStop(.52,'#efbd94');skin.addColorStop(1,'#ffdab6');
+  c.fillStyle=skin;c.fillRect(70,0,70,70);c.restore();}
  });
 }
 export function itemArm(c,r,side,art=images()){
@@ -66,7 +68,11 @@ function bareChest(c,r){baseNeck(c,r);baseTorso(c,r)}
 export function noviceLayers(existing,bits=0,profile=false){
  if(!profile&&!(bits&NOVICE_LOOK_MASK))return existing;
  const out={...existing};
- if(profile&&!(bits&33))out.hand=bareGrip;
+ if(profile&&!(bits&33)){
+  out.hand=(c,side='right',holding=true)=>{if(!starterHand(c,side,holding,images()))bareGrip(c)};
+  if(!existing?.sword&&!(bits&4)){out.sword=(c,r)=>starterSword(c,r,images());out.gripAngle=0;}
+  if(!existing?.shield&&!(bits&8))out.shield=(c,r)=>starterShield(c,r,images());
+ }
  if(bits&N.body){out.chest=wornChest;out.arm=itemArm;}
  else if(profile&&!(bits&1)&&!existing?.chest){out.chest=bareChest;out.arm=baseArm;}
  if(bits&N.legs)out.legs=itemLegs;
