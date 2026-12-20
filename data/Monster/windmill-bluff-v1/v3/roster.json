@@ -1,0 +1,130 @@
+{
+  "mapId": "windmill-bluff-01",
+  "previousMap": "caravan-camp-01",
+  "source": "0aa2c947",
+  "status": "proposed",
+  "live": false,
+  "revision": 3,
+  "species": [
+    {
+      "number": 1,
+      "key": "dough-punch",
+      "name": "แป้งปั้นหมัดยืด",
+      "element": "ธรรมดา",
+      "min": 31,
+      "max": 33,
+      "habitat": "ทางเกวียนฝั่งค่าย",
+      "move": "หมัดดีด",
+      "tell": "ค้ำหมัดข้างหนึ่งแล้วเหวี่ยงอีกข้างใส่เป้าหมาย",
+      "concept": {
+        "file": "concept.png",
+        "rect": [
+          0,
+          0,
+          486,
+          464
+        ]
+      }
+    },
+    {
+      "number": 2,
+      "key": "shale-gecko",
+      "name": "ตุ๊กแกหางศิลา",
+      "element": "ดิน",
+      "min": 31,
+      "max": 34,
+      "habitat": "ลานผาแดง",
+      "move": "ทุบหางผา",
+      "tell": "กางเล็บยึดพื้นก่อนฟาดหางหินลงมา",
+      "concept": {
+        "file": "concept.png",
+        "rect": [
+          486,
+          0,
+          522,
+          464
+        ]
+      }
+    },
+    {
+      "number": 3,
+      "key": "maple-duelist",
+      "name": "ภูตดาบเมเปิล",
+      "element": "พืช",
+      "min": 32,
+      "max": 34,
+      "habitat": "ลานต้นเมเปิล",
+      "move": "ดาบเมล็ดปลิว",
+      "tell": "ย่อตัวต่ำ รอจังหวะพุ่งแทงสวน",
+      "concept": {
+        "file": "concept.png",
+        "rect": [
+          978,
+          0,
+          558,
+          464
+        ]
+      }
+    },
+    {
+      "number": 4,
+      "key": "wind-kite",
+      "name": "ว่าวเคียวรวงทอง",
+      "element": "ลม",
+      "min": 33,
+      "max": 35,
+      "habitat": "ทุ่งรวงทอง",
+      "move": "ปีกเกี่ยวรวง",
+      "tell": "เอียงตัวโฉบต่ำ ใช้ปลายปีกเกี่ยวเป็นแนวโค้ง",
+      "concept": {
+        "file": "concept.png",
+        "rect": [
+          0,
+          464,
+          490,
+          560
+        ]
+      }
+    },
+    {
+      "number": 5,
+      "key": "dew-bell",
+      "name": "พยัคฆ์กระดิ่งหมอก",
+      "element": "น้ำ",
+      "min": 34,
+      "max": 36,
+      "habitat": "ชายหญ้าใกล้สะพานแขวน",
+      "move": "กรงเล็บคลื่น",
+      "tell": "กระดิ่งดังหนึ่งครั้งก่อนตะปบสองข้างติดกัน",
+      "concept": {
+        "file": "concept.png",
+        "rect": [
+          490,
+          464,
+          494,
+          560
+        ]
+      }
+    },
+    {
+      "number": 6,
+      "key": "mill-runner",
+      "name": "หุ่นพิทักษ์กังหัน",
+      "element": "ลม",
+      "min": 35,
+      "max": 37,
+      "habitat": "ลานข้างกังหันลม",
+      "move": "หมัดทลายลาน",
+      "tell": "ปักเท้า เร่งใบพัด แล้วทุบสองหมัดลงพื้น",
+      "concept": {
+        "file": "concept.png",
+        "rect": [
+          984,
+          464,
+          552,
+          560
+        ]
+      }
+    }
+  ]
+}
