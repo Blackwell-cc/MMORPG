@@ -66,4 +66,10 @@ G6.64 · เจ้าของรับแผนที่ G6.60 จอง codex/
 
 เจ้าของรับโล่หน้าตรง 07 จาก 0b4be6bb แล้ว จอง codex/windmill-stills-667 ใน data/Monster/loot/windmill-bluff-01/fitting/ และสถานะสมุดเพื่อเทียบหมวกกับหน้ากากบนสามอาชีพเท่านั้น ยังไม่ขึ้นโครงหรือเปลี่ยนเกมออนไลน์
 
-[ภาพนิ่ง 3 อาชีพ × 2 แบบ](../data/Monster/loot/windmill-bluff-01/fitting/) เรียง Warrior, Mage, Archer ตรวจด้วยภาพและรายการสวมจาก catalog.json แถวบนใช้ wb-crest แถวล่างใช้ wb-diadem รอเจ้าของตรวจภาพก่อนแยกชิ้นสวมตาม S15 และเชื่อมห้องตาม G6.67 เดิม ไม่มีการแก้ข้อมูลผู้เล่น
+[ภาพนิ่ง 3 อาชีพ × 2 แบบ](../data/Monster/loot/windmill-bluff-01/fitting/) เรียง Warrior, Mage, Archer ตรวจด้วยภาพและรายการสวมจาก catalog.json แถวบนใช้ wb-crest แถวล่างใช้ wb-diadem เจ้าของรับทั้งสองแบบแล้ว ดูผล G6.68 ไม่มีการแก้ข้อมูลผู้เล่น
+
+## G6.68 · เบต้ากังหันกลางผา
+
+เจ้าของรับทั้งสองแบบและสั่งเปิดออนไลน์ จอง codex/windmill-approval-668 จาก main และ codex/windmill-live ต่อเบต้าหน้าเกม 7cfb1ad6 สำหรับ tools/sync-windmill.mjs, data/Monster, shared/data และ rules, server/rooms และการบันทึก, client/art, inventory, atlas และ tests ใช้ wb-* และ mill-* ไม่เพิ่มข้อความหรือเลขรุ่นเซฟ ต่อ G6.67 และ G9.43
+
+[เปิดเบต้า a1563900 แล้ว](windmill-live.md) รอตรวจรวมโค้ดและทดสอบจากสองเครื่อง G17.3
