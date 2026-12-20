@@ -71,21 +71,24 @@
     "report": "coord/novice-progression.md"
   },
   "friendBeta": {
-    "task": "G7.94",
-    "version": "f9e822d6",
+    "task": "G15.29",
+    "version": "9c28d5b3",
     "verifiedOn": "2026-12-21",
     "deployed": true,
     "onlineVerified": true,
-    "scope": "Invite-only beta over 8ec8c0c3. G7.94 Watchtower headwear and quiver. Four logic checks passed. Public version, nine maps, ten saved characters, schema v12 and automatic invitation gate without joining. No animation or visual gameplay QA this round.",
+    "scope": "Invite beta over f9e822d6. G15 settings F7 and deliberate return to character selection. Isolated browser tested sound gains, 50% HUD, persistence, two-window disappearance and 34 unit checks. Subjective listening pending G15.7.",
     "externalFriendPlaytestVerified": false,
-    "report": "coord/tower-class-kit/live.md",
-    "frontendVersion": "f9e822d6",
-    "frontendReport": "coord/tower-class-kit/live.md",
+    "report": "coord/g15-finish.md",
+    "frontendVersion": "9c28d5b3",
+    "frontendReport": "coord/g15-finish.md",
     "tasks": [
       "G7.91",
       "G7.92",
       "G7.93",
-      "G7.94"
+      "G7.94",
+      "G15.28",
+      "G15.29",
+      "G15.31"
     ]
   }
 }
