@@ -9,3 +9,9 @@
 เพิ่ม regression เฉพาะบั๊ก ตรวจเสื้อ/ขา/ทั้งคู่และช่องหมวกว่าง ตรวจชิ้นอุปกรณ์แมพหลังทุกชิ้นร่วมกับ Novice ทุกแบบ ตรวจภาพเลือกชิ้นเองกับข้อมูลเพื่อนและใส่–ถอดหมวก ใช้โครงและภาพเดิมทั้งหมด
 
 ตรวจ regression เฉพาะเรื่องนี้พร้อม warrior-look, windmill-look และ readiness ผ่าน 16/16 และ typecheck ผ่าน ไม่รันทดสอบเกมชุดเต็มหรือทำ animation demo ใหม่ การเผยแพร่รอบนี้เปลี่ยนเฉพาะ frontend แบบเพิ่มไฟล์ assets ก่อนสลับ index/characters/build-info จึงไม่หยุดเซิร์ฟเวอร์หรือแตะเซฟ
+
+## เผยแพร่แล้ว
+
+หน้าเกม fbf8a46f บนลิงก์เดิม https://boss-metabolism-differences-displaying.trycloudflare.com เปลี่ยน 4 ไฟล์ เพิ่มไฟล์ JS ใหม่ก่อนสลับ index.html และ build-info.json แบบ atomic ตรวจ hash ผ่าน HTTPS ตรงกับ build ทุกไฟล์ ดู empty-head-live-proof.json /health ยังคง server 01eda312 เพราะไม่รีสตาร์ตเซิร์ฟเวอร์ ไม่มีการเขียนเซฟ ผู้เล่นต้องรีเฟรชหน้าเพื่อรับตัวถอดรหัสภาพรุ่นใหม่
+
+เก็บรายการก่อนสลับใน C:/upclass-release-cache/head-fix-rollback รักษา assets เก่าให้แท็บเดิม กรณีอัปเดตเต็มครั้งถัดไปให้รวม fbf8a46f หรือ main ที่รวมงานนี้แล้ว และคง UPCLASS_NOVICE_STARTER_KIT=1 เดิม รหัสไอเทมและข้อมูลสวมบนเซิร์ฟเวอร์ไม่เปลี่ยน จึงไม่มีงาน server/schema ใหม่

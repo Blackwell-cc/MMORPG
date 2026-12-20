@@ -44,7 +44,13 @@
     "report": "coord/novice-beta-release.md",
     "approved": true,
     "version": "01eda312",
-    "onlineVerificationScope": "Public health/build version and exact approved neck asset hashes only; owner tested gameplay before release; no repeat gameplay test."
+    "onlineVerificationScope": "Public health/build version and exact approved neck asset hashes only; owner tested gameplay before release; no repeat gameplay test.",
+    "headwearFix": {
+      "task": "G18.48",
+      "frontendVersion": "fbf8a46f",
+      "deployed": true,
+      "report": "coord/empty-head-fix.md"
+    }
   },
   "noviceProgression": {
     "tasks": [
@@ -72,6 +78,8 @@
     "onlineVerified": true,
     "scope": "Invite-only temporary HTTPS. Public character select, extra Mage slot to invite gate and build assets verified. Name, delayed map, first quest and resume checked in all three classes with isolated saves.",
     "externalFriendPlaytestVerified": false,
-    "report": "coord/novice-beta-release.md"
+    "report": "coord/novice-beta-release.md",
+    "frontendVersion": "fbf8a46f",
+    "frontendReport": "coord/empty-head-fix.md"
   }
 }
