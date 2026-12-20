@@ -25,3 +25,5 @@ node node_modules/vite/bin/vite.js --config coord/starter-reward-ui/vite.config.
 publicDirของfixtureอ่านD:/upclass-wt/first-quest-1051/packages/client/publicอย่างเดียว ตั้งUPCLASS_UI_ASSETSถ้าพาธต่าง Playwrightใช้createRequireของแพ็กเกจที่ติดตั้งเดิม Chrome--mute-audio/mute=1 ไม่แก้เสียงระบบ ภาพ4สถานะที่1366และchecks.jsonอยู่โฟลเดอร์นี้
 
 Sparsecheckoutไม่copyภาพหลายGB restoreเฉพาะpublicportraits/crestและassetimport6ไฟล์ที่จำเป็นสำหรับunit/build ไฟล์restoreเป็นtrackedassetเดิม ไม่มีแก้byte ไม่ติดตั้งแพ็กเกจเพิ่ม
+
+รวม backend ee1f376b กับ canonical ece860f แล้วที่ merge c61f0fdc (generated E1-21 และ189คิวตรงcanonical) clienttypecheckและfocused38/38ผ่านหลังรวม ไม่มีrendererเปลี่ยนหลังbrowser12cases ด้านบน ผลกันรับรางวัลซ้ำให้ดูreportbackendแยก ไม่อ้างว่าfixtureนี้ทดสอบจ่ายจริง ปิดChromeและVite5184แล้ว
