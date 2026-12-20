@@ -10,6 +10,26 @@ for(const name of ['gear','gear-v2','mat'])sheets[name]=PNG.sync.read(readFileSy
 mkdirSync(url('icons/'),{recursive:true});
 for(const i of Object.values(JSON.parse(readFileSync(url('catalog.json'))).items)){
  if(i.reuse)continue;
+ // The front-view shield supersedes cell 07. Export the standalone 3x source
+ // at atlas resolution, averaging premultiplied colors along transparent edges.
+ if(i.id==='wb-wall'){
+   const src=PNG.sync.read(readFileSync(url('shield-front.png')));
+   assert.equal(src.width,src.height);
+   assert.equal(src.width%3,0);
+   const side=src.width/3,out=new PNG({width:side,height:side});
+   for(let y=0;y<side;y++)for(let x=0;x<side;x++){
+     let a=0,r=0,g=0,b=0;
+     for(let dy=0;dy<3;dy++)for(let dx=0;dx<3;dx++){
+       const j=4*((3*y+dy)*src.width+3*x+dx),alpha=src.data[j+3];
+       a+=alpha;r+=alpha*src.data[j];g+=alpha*src.data[j+1];b+=alpha*src.data[j+2];
+     }
+     const k=4*(y*side+x);
+     out.data[k]=Math.round(r/(a||1));out.data[k+1]=Math.round(g/(a||1));
+     out.data[k+2]=Math.round(b/(a||1));out.data[k+3]=Math.round(a/9);
+   }
+   writeFileSync(url('icons/'+i.id+'.png'),PNG.sync.write(out));
+   continue;
+ }
  // Only the collectible mill still comes from the original gear sheet.
  const gear=Boolean(i.slot),mill=i.id==='wb-mill',s=sheets[i.sheet];
  const cols=gear?3:mill?5:6,col=i.icon%cols,row=Math.floor(i.icon/cols);
