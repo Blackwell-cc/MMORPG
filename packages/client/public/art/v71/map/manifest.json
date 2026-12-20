@@ -901,6 +901,30 @@
       "sourceId": "spirit-wreck-01",
       "bytes": 1128062,
       "quality": 94
+    },
+    "frostglass-basin-01": {
+      "file": "frostglass-basin-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 7840,
+      "worldHeight": 4410,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "approved",
+      "source": "G9.89 · art/final/frostglass-basin/layout.json",
+      "sourceId": "frostglass-basin-01",
+      "bytes": 1019526,
+      "quality": 94
     }
   }
 }

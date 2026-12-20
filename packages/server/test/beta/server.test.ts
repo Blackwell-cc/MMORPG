@@ -8,8 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ColyseusTestServer } from "@colyseus/testing";
 import { ROOM_FIELD } from "@upclass/shared";
-import { MAP_ROOMS, ROOM_AMBER, ROOM_CAMP, ROOM_SPIRIT, ROOM_IRON, ROOM_THUNDER, ROOM_MOON, ROOM_WIND, ROOM_POLLEN, ROOM_WILDWOOD, ROOM_SUN, ROOM_PLUM, ROOM_PINES, ROOM_CRYSTAL, ROOM_HOLLOWWOOD, ROOM_MILL, ROOM_STAIRS, ROOM_TOWN, ROOM_WATCHTOWER } from "@upclass/shared/data/world.ts";
-import { AMBER_OPEN, CAMP_OPEN, SPIRIT_OPEN, IRON_OPEN, THUNDER_OPEN, MOON_OPEN, WIND_OPEN, POLLEN_OPEN, WILDWOOD_OPEN, SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, MILL_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
+import { MAP_ROOMS, ROOM_AMBER, ROOM_CAMP, ROOM_FROST, ROOM_SPIRIT, ROOM_IRON, ROOM_THUNDER, ROOM_MOON, ROOM_WIND, ROOM_POLLEN, ROOM_WILDWOOD, ROOM_SUN, ROOM_PLUM, ROOM_PINES, ROOM_CRYSTAL, ROOM_HOLLOWWOOD, ROOM_MILL, ROOM_STAIRS, ROOM_TOWN, ROOM_WATCHTOWER } from "@upclass/shared/data/world.ts";
+import { AMBER_OPEN, CAMP_OPEN, FROST_OPEN, SPIRIT_OPEN, IRON_OPEN, THUNDER_OPEN, MOON_OPEN, WIND_OPEN, POLLEN_OPEN, WILDWOOD_OPEN, SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, MILL_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
 import { HOLLOWWOOD_OPEN } from "@upclass/shared/data/meadow-gates.ts";
 import { INVITE_REJECT_CODE, INVITE_TEXT, SERVER_FULL_CODE, SERVER_FULL_TEXT } from "@upclass/shared/beta.ts";
 import { createServer } from "../../src/app.ts";
@@ -74,7 +74,7 @@ test("ทุกห้องถูกห่อ (ห้องใหม่ที่
   const opt = (on: boolean, ...names: string[]) => (on ? names : []);
   assert.deepEqual(Object.keys(rooms).sort(), [
     ROOM_FIELD, ROOM_TOWN, ...opt(HOLLOWWOOD_OPEN, ROOM_HOLLOWWOOD), ...opt(WEST_OPEN, ROOM_STAIRS, ROOM_WATCHTOWER),
-    ...opt(CAMP_OPEN, ROOM_CAMP), ...opt(MILL_OPEN, ROOM_MILL), ...opt(AMBER_OPEN, ROOM_AMBER), ...opt(CRYSTAL_OPEN, ROOM_CRYSTAL), ...opt(PINES_OPEN, ROOM_PINES), ...opt(PLUM_OPEN, ROOM_PLUM), ...opt(SUN_OPEN, ROOM_SUN), ...opt(WILDWOOD_OPEN, ROOM_WILDWOOD), ...opt(POLLEN_OPEN, ROOM_POLLEN), ...opt(WIND_OPEN, ROOM_WIND), ...opt(MOON_OPEN, ROOM_MOON), ...opt(THUNDER_OPEN, ROOM_THUNDER), ...opt(IRON_OPEN, ROOM_IRON), ...opt(SPIRIT_OPEN, ROOM_SPIRIT),
+    ...opt(CAMP_OPEN, ROOM_CAMP), ...opt(MILL_OPEN, ROOM_MILL), ...opt(AMBER_OPEN, ROOM_AMBER), ...opt(CRYSTAL_OPEN, ROOM_CRYSTAL), ...opt(PINES_OPEN, ROOM_PINES), ...opt(PLUM_OPEN, ROOM_PLUM), ...opt(SUN_OPEN, ROOM_SUN), ...opt(WILDWOOD_OPEN, ROOM_WILDWOOD), ...opt(POLLEN_OPEN, ROOM_POLLEN), ...opt(WIND_OPEN, ROOM_WIND), ...opt(MOON_OPEN, ROOM_MOON), ...opt(THUNDER_OPEN, ROOM_THUNDER), ...opt(IRON_OPEN, ROOM_IRON), ...opt(SPIRIT_OPEN, ROOM_SPIRIT), ...opt(FROST_OPEN, ROOM_FROST),
   ].sort());
   for (const [name, h] of Object.entries(rooms)) assert.equal(isInstrumented(h.klass), true, `ห้อง ${name} ยังไม่ถูกห่อ`);
 });

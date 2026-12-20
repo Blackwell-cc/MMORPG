@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { WINDMILL_BLUFF, IRONWHORL_QUARRY, SPIRIT_WRECK as field, TOWN_01 } from "@upclass/shared/data/maps.ts";
-import { SPIRIT_OPEN, MILL_OPEN, IRON_OPEN } from "@upclass/shared/data/west-access.ts";
+import { FROST_OPEN, SPIRIT_OPEN, MILL_OPEN, IRON_OPEN } from "@upclass/shared/data/west-access.ts";
 import { ROOM_SPIRIT, roomForMap } from "@upclass/shared/data/world.ts";
 import { entryMapFor } from "../../src/world/entry.ts";
 import { arrivalPoint, checkLinks, LinkWatcher } from "../../src/world/links.ts";
@@ -17,7 +17,7 @@ test("Spirit Wreck requires all adjacent maps and has a safe login fallback",()=
   assert.equal(SPIRIT_OPEN,MILL_OPEN && IRON_OPEN && process.env.UPCLASS_SPIRIT_WRECK==="1");
   assert.equal(roomForMap(field.id),SPIRIT_OPEN?ROOM_SPIRIT:undefined);
   assert.equal(entryMapFor(field.id),SPIRIT_OPEN?field.id:TOWN_01.id);
-  assert.equal(field.links!.length,2);
+  assert.equal(field.links!.length,FROST_OPEN?3:2);
 });
 for(const [key,other,back,axis,size] of pairs){
   test("Spirit Wreck paired gate · "+key,()=>{
