@@ -4,7 +4,7 @@ import url from "./headwear.png?url";
 
 export const hats = ["wizard", "steel", "hood"] as const;
 export type Hat = (typeof hats)[number];
-export type Cover = Hat | "wt-crest" | "wb-crest" | "fs-slate-helm";
+export type Cover = Hat | "ag-crest" | "wt-crest" | "wb-crest" | "fs-slate-helm";
 type C = CanvasRenderingContext2D;
 type Pass = (c: C) => void;
 const image = new Image();
@@ -72,6 +72,7 @@ const items = { wizard: equipment("wizard"), steel: equipment("steel"), hood: eq
 // The crimson crest and steel helmet expose the same hair at the temples and nape.
 const steelOpening = new Path2D("M-98 -57 Q-40 -124 85 -105 Q94 -74 93 -40 Q84 -5 62 34 L-84 35 Q-106 -11 -98 -57Z");
 const windows = {
+  "ag-crest": new Path2D("M-104 -56 Q-104 -170 -39 -178 Q25 -147 74 -99 Q100 -65 107 -40 L93 -3 L47 20 H-65Z"),
   "wt-crest": steelOpening,
   "wb-crest": new Path2D("M-110 -85 Q-10 -168 85 -119 L98 -18 L80 30 H-100Z"),
   "fs-slate-helm": new Path2D("M-74 -78 Q-14 -134 72 -109 Q104 -66 76 -30 Q71 -15 56 5 L20 24 L-47 16 Q-64 -2 -74 -78Z"),
@@ -139,7 +140,7 @@ export async function createFitting(key: string, base: Portrait): Promise<Charac
     }
     const item = hat === "wizard" || hat === "steel" || hat === "hood" ? items[hat] : null;
     if (item && !image.naturalWidth) return fit("bare");
-    const external = hat === "wb-crest" || hat === "fs-slate-helm";
+    const external = hat === "ag-crest" || hat === "wb-crest" || hat === "fs-slate-helm";
     const bounds = hat === "bare" ? null : windows[hat];
     const rearHair: Pass = (c) => {
       if (!bounds) {

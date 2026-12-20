@@ -38,16 +38,16 @@ for(const slot of fields){
   slotCodes.set(slot,{stride,radix});
   stride*=radix;
 }
-if(stride>2**31)throw Error("Equipment art fields exceed the signed rig mask");
+if(stride>2**32)throw Error("Equipment art fields exceed the 32-bit wardrobe space");
 // Last head digit belongs to Bron's padded cap. Other slots retain their own radix.
 const headCode = slotCodes.get("head")!;
 export const TRAINING_CAP = "hat.training-cap";
 export const trainingCapOn = (bits: number) =>
-  Math.floor((bits % 2**32) / headCode.stride) % headCode.radix === headCode.radix - 1;
+  Math.floor((bits >>> 0) / headCode.stride) % headCode.radix === headCode.radix - 1;
 export const fieldCodes = FOREST_GEAR.map((i,j)=>{
   const {stride,radix}=slotCodes.get(i.slot)!;
   const index=1+FOREST_GEAR.slice(0,j).filter(other=>other.slot===i.slot).length;
-  return {value:index*stride, matches:(bits:number)=>Math.floor((bits % 2**32)/stride)%radix===index};
+  return {value:index*stride, matches:(bits:number)=>Math.floor((bits >>> 0)/stride)%radix===index};
 });
 
 /** ของที่สวม → บิตชุด V99g · ไอเทมที่ไม่ใช่อุปกรณ์ของช่องนั้นไม่นับ */
@@ -82,6 +82,8 @@ export function lookBits(gear: WornGear | undefined): number {
     }
   });
 
+  // Flag ORs above produce signed int32. Preserve bit 31 before adding the separate Novice flags.
+  bits >>>= 0;
   if (gear.body === ITEM.noviceShirt) bits += NOVICE_LOOK.body;
   if (gear.legs === ITEM.novicePants) bits += NOVICE_LOOK.legs;
 
