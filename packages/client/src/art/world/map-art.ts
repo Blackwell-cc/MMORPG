@@ -1,3 +1,4 @@
+import { floatShard, paintCharge } from "./paint-thunder.ts";
 import { WIND_GATE_SPRITES } from "@upclass/shared/data/wind-gates.ts";
 import { GROVE_SPRITES } from "@upclass/shared/data/plum-gates.ts";
 import { FIELD_SPRITES } from "@upclass/shared/data/meadow-gates.ts";
@@ -37,6 +38,7 @@ const MAP_ART_DIRS: Readonly<Record<string, string>> = {
   "hollowwood-01": "art/hollowwood/",
   "forest-stairs-01": "art/forest-stairs-01/",
   "windmill-bluff-01": "art/windmill-bluff-01/",
+  "thunder-plateau-01": "art/thunder-plateau-01/",
   "moon-mirror-01": "art/moon-mirror-01/",
   "wind-rise-01": "art/wind-rise-01/",
   "pollen-bells-01": "art/pollen-bells-01/",
@@ -315,6 +317,12 @@ export class MapArt {
       const field = this.layout.id === "meadow-01";
       if (field) Object.assign(m.sprites, FIELD_SPRITES);
       if (this.layout.id === "hollowwood-01") Object.assign(m.sprites, GROVE_SPRITES);
+      if (this.layout.defs?.["thunder-post"]) Object.assign(m.sprites, {
+        "thunder-road":{id:"thunder-road",file:"../v64/gates/path-south.webp",cell:[220,960],
+          anchor:[110,480],worldHeight:550,worldWidth:98,layer:"water"},
+        "thunder-post":{id:"thunder-post",file:"../thunder-plateau-01/props/post.webp",cell:[249,350],
+          anchor:[125,315],worldHeight:184,worldWidth:184*249/350,layer:"depth",shadow:[50,13]},
+      });
       if (this.layout.defs?.["moon-post"]) Object.assign(m.sprites, {
         "moon-road":{id:"moon-road", file:"../v64/gates/path-west.webp", cell:[1204,240],
           anchor:[602,120], worldHeight:156, worldWidth:1050, layer:"water"},
@@ -332,7 +340,7 @@ export class MapArt {
       }
       // One cache entry per file. Tiny meadow blooms must not set the
       // decode resolution of the same flower used as the main landmark.
-      if (this.layout.id === "moon-mirror-01" || this.layout.id === "wind-rise-01" || this.layout.id === "pollen-bells-01") {
+      if (this.layout.id === "thunder-plateau-01" || this.layout.id === "moon-mirror-01" || this.layout.id === "wind-rise-01" || this.layout.id === "pollen-bells-01") {
         for (const spec of Object.values(m.sprites)) {
           const largest = this.decodeSize.get(spec.file);
           if (!largest || largest.worldHeight < spec.worldHeight) this.decodeSize.set(spec.file, spec);
@@ -596,8 +604,9 @@ export class MapArt {
         if (o.anim) this.request(o.spec.file, undefined, undefined, pri, this.sheetPixels(o.anim.sheet));
         else {
           const size = this.decodeSize.get(o.spec.file) ?? o.spec;
-          // Never upscale the full lake into a multi-thousand-pixel bitmap at high zoom.
-          if (this.layout.id === "moon-mirror-01" && size.file === "props/water.webp")
+          // Keep large terrain cutouts at native resolution even at high zoom.
+          if ((this.layout.id === "moon-mirror-01" && size.file === "props/water.webp") ||
+              (this.layout.id === "thunder-plateau-01" && size.file === "props/mesa.webp"))
             this.request(o.spec.file, undefined, undefined, pri);
           else this.request(o.spec.file, size.worldWidth, size.worldHeight, pri);
         }
@@ -830,6 +839,9 @@ export class MapArt {
     ctx.save();
     if (alpha < 1) ctx.globalAlpha = alpha;
     ctx.translate(o.p.x, o.p.y);
+    const plateau = this.layout.id === "thunder-plateau-01" && s.layer==="depth";
+    const seconds = plateau ? performance.now()/1000 : 0;
+    if (plateau && o.p.id.startsWith("shard-")) floatShard(ctx,o.p.x,seconds);
     if (o.p.flip) ctx.scale(-1, 1);
     if (s.spin && !CALM) {
       const cx = s.worldWidth / 2 - o.ax;
@@ -846,6 +858,7 @@ export class MapArt {
       const ky = img.height / (Math.ceil(sheet.frames / sheet.columns) * sheet.cell[1]);
       ctx.drawImage(img, f.sx * kx, f.sy * ky, f.sw * kx, f.sh * ky, -o.ax, -o.ay, s.worldWidth, s.worldHeight);
     } else ctx.drawImage(img, -o.ax, -o.ay, s.worldWidth, s.worldHeight);
+    if (plateau) paintCharge(ctx,o.p.id,o.p.x,s.worldHeight,seconds);
     ctx.restore();
   }
 

@@ -27,7 +27,7 @@ function openMaps(env: Record<string, string>): { maps: string[]; pines: string;
 
 test("ชื่อสวิตช์ที่หน้าเกมฝังอ่านจาก define ใน vite.config.ts จริง (มีแผนที่ใหม่ทั้งสอง)", () => {
   const names = clientSwitchNames(viteConfig);
-  for (const n of ["UPCLASS_HOLLOWWOOD", "UPCLASS_BELL_PINES", "UPCLASS_PLUM_RIDGE", "UPCLASS_SUN_RUINS", "UPCLASS_WILDWOOD", "UPCLASS_POLLEN_BELLS", "UPCLASS_WIND_RISE", "UPCLASS_MOON_MIRROR"]) assert.ok(names.includes(n), n);
+  for (const n of ["UPCLASS_HOLLOWWOOD", "UPCLASS_BELL_PINES", "UPCLASS_PLUM_RIDGE", "UPCLASS_SUN_RUINS", "UPCLASS_WILDWOOD", "UPCLASS_POLLEN_BELLS", "UPCLASS_WIND_RISE", "UPCLASS_MOON_MIRROR", "UPCLASS_THUNDER_PLATEAU"]) assert.ok(names.includes(n), n);
   assert.deepEqual(names, [...new Set(names)].sort(), "ไม่ซ้ำ เรียงแล้ว");
   assert.deepEqual(clientSwitchNames('define: { "process.env.UPCLASS_A": 1, x: process.env.UPCLASS_A }'), ["UPCLASS_A"]);
 });
@@ -98,4 +98,10 @@ test("Moon Mirror opens with both neighbours, independently of Wind Rise",()=>{
   const all = {UPCLASS_HOLLOWWOOD:"1",UPCLASS_WEST_FIELDS:"1",UPCLASS_POLLEN_BELLS:"1",UPCLASS_MOON_MIRROR:"1"};
   assert.ok(openMaps(all).maps.includes("moon-mirror-01"));
   for (const k of Object.keys(all)) assert.ok(!openMaps({...all,[k]:"0"}).maps.includes("moon-mirror-01"),k);
+});
+
+test("Thunder Plateau needs Watchtower, independently of Moon Mirror",()=>{
+  const all = {UPCLASS_HOLLOWWOOD:"1",UPCLASS_WEST_FIELDS:"1",UPCLASS_THUNDER_PLATEAU:"1"};
+  assert.ok(openMaps(all).maps.includes("thunder-plateau-01"));
+  for(const k of Object.keys(all))assert.ok(!openMaps({...all,[k]:"0"}).maps.includes("thunder-plateau-01"),k);
 });

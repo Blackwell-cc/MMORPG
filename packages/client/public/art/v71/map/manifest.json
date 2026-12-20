@@ -829,6 +829,30 @@
       "sourceId": "moon-mirror-01",
       "bytes": 746296,
       "quality": 94
+    },
+    "thunder-plateau-01": {
+      "file": "thunder-plateau-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 7136,
+      "worldHeight": 4014,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "approved",
+      "source": "G9.79 · art/final/thunder-plateau/layout.json",
+      "sourceId": "thunder-plateau-01",
+      "bytes": 1050740,
+      "quality": 94
     }
   }
 }
