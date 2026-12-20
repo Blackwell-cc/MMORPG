@@ -335,6 +335,14 @@ export class ColyseusLink implements GameLink {
    * (รอบ 19) ปุ่ม "ลองอีกครั้ง" หลังหยุดลองเองเพราะเข้าห้องหมดเวลาติดกัน
    * false = ไม่ได้เริ่ม: กำลังเชื่อมต่ออยู่ (กดซ้ำไม่เข้าซ้อน) มีห้องอยู่แล้ว หรือตัวละครย้ายไปหน้าอื่น
    */
+  async leaveForPicker(): Promise<void> {
+    this.moved = true;
+    this.stopPing();
+    const room = this.room;
+    if (room) await room.leave(true);
+    this.tokens.clear();
+  }
+
   retryNow(): boolean {
     if (this.connecting || this.room || this.moved) return false;
     this.timeouts = 0;
@@ -524,6 +532,10 @@ export class ColyseusLink implements GameLink {
       for (;;) {
         try {
           const room = await this.open(tryToken && attempt === 0);
+          if (this.moved) {
+            await room.leave(true);
+            return;
+          }
           this.attach(room);
           return;
         } catch (err) {
