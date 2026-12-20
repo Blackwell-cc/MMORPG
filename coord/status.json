@@ -33,6 +33,9 @@
   "noviceProgression": {
     "tasks": ["G4.25", "G5.1"],
     "branch": "codex/novice-progression",
+    "published": true,
+    "implementationCommit": "4a390620",
+    "verifiedMain": "8e19c9af",
     "verifiedOn": "2026-12-20",
     "prototypePlayable": true,
     "localMultiplayerVerified": true,

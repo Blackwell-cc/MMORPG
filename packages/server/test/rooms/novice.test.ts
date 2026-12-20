@@ -11,6 +11,8 @@ import {GrowthSeat} from "../../src/growth/room-growth.ts";
 import {freshGrowth} from "@upclass/shared/rules/growth.ts";
 import {resetFieldRoomConfig} from "../../src/rooms/config.ts";
 import {configureEntry,resetEntry} from "../../src/world/entry.ts";
+import {getServices} from "../../src/services.ts";
+import {expToNextLevel} from "@upclass/shared/data/progression.ts";
 import {bootFreePort} from "./boot-free-port.ts";
 import {makeRoom,join,until,newRequestId,sendAndWait} from "./helpers.ts";
 
@@ -78,6 +80,22 @@ test("INT allocation grows the real mana cap without refilling current mana",asy
  await until(()=>results.length>0);const g=results[0]!.growth;
  assert.equal(g.maxMp,38);assert.equal(g.combat!.matk,14);assert.equal(g.combat!.mdef,8);
  assert.equal(g.mp,30);
+});
+
+test("a normal monster kill raises Novice level with the same HP MP and point rules",async()=>{
+ const key="novice-kill-"+newRequestId(),save=getServices().save;
+ const {playerId}=await save.loadOrCreatePlayer(key,"ล่าเลเวล");
+ await save.applyKillReward({rewardId:newRequestId(),playerId,expGained:expToNextLevel(1)-1,newLevel:1,newExp:expToNextLevel(1)-1});
+ const {room}=await makeRoom(server,{slimes:[{x:1100,y:800}],spawn:{x:1000,y:800}});
+ const p=await join(server,room,key,"ล่าเลเวล");room.monster("slime-1")!.state.hp=1;
+ await sendAndWait(room,p,C2S.attack,{requestId:newRequestId(),kind:"basic",aimX:1100,aimY:800});
+ await until(()=>p.actions.some(a=>a.actorId===p.sessionId));
+ const action=p.actions.find(a=>a.actorId===p.sessionId)!;
+ room.advance(Math.max(0,action.resolvesAt-room.now)+100);
+ await until(()=>p.rewards.some(r=>r.leveledUp)&&p.growths.at(-1)?.statPoints===3);
+ const player=room.state.players.get(p.sessionId)!;
+ assert.equal(player.level,2);assert.equal(player.maxHp,86);assert.equal(p.growths.at(-1)!.maxMp,32);
+ const stored=await save.loadOrCreatePlayer(key,"ล่าเลเวล");assert.equal(stored.level,2);
 });
 
 for(const row of [
