@@ -29,8 +29,13 @@ export function equipmentClassOf(player: { novice?: boolean; mageTrial?: boolean
   return player.novice ? "novice" : player.mageTrial ? "mage" : player.archerTrial ? "archer" : "warrior";
 }
 
-export const CLASS_HATS = {
+const MEADOW_HATS = {
   [ITEM.oakGuard]: "warrior", [ITEM.sporeSage]: "mage", [ITEM.rangerLeaf]: "archer",
+} as const;
+export const CLASS_HATS = {
+  ...MEADOW_HATS,
+  "hw-maple-helm":"warrior","hw-maple-hat":"mage","hw-maple-hood":"archer",
+  "hw-slate-helm":"warrior","hw-slate-hat":"mage","hw-slate-hood":"archer",
 } as const;
 export function classHatRole(id?: string) {
   return id && Object.hasOwn(CLASS_HATS,id) ? CLASS_HATS[id as keyof typeof CLASS_HATS] : undefined;
@@ -114,7 +119,7 @@ export const EQUIPMENT: Readonly<Record<string, EquipmentDef>> = Object.fromEntr
     piece(ITEM.moonAlphaPants, "legs", T["moon-alpha"]),
     piece(ITEM.leatherCap, "head", 1),
     held(ITEM.leafStaff, "staff", 10),
-    ...Object.keys(CLASS_HATS).map(id => piece(id, "head", 10)),
+    ...Object.keys(MEADOW_HATS).map(id => piece(id, "head", 10)),
     held(ITEM.oakQuiver, "quiver", 10),
     held(ITEM.acornBow, "bow", 10),
     held(ITEM.puffcapBook, "spellbook", 10),

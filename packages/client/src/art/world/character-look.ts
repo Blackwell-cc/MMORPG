@@ -16,6 +16,9 @@ export interface CharacterHead {
 export function fittedHead(head: CharacterHead | undefined, outfit?: { headId?: string }, training: Hat = "steel") {
   const id = outfit?.headId;
   const cover = id === TRAINING_CAP ? training :
+    id==="hw-slate-helm" || id==="hw-maple-helm" ? "hat.hw-helm" :
+    id==="hw-slate-hood" || id==="hw-maple-hood" ? "hat.hw-hood" :
+    id==="hw-slate-hat" || id==="hw-maple-hat" ? "hat.spore-sage" :
     id === "hat.oak-guard" || id === "hat.spore-sage" || id === "hat.ranger-leaf" || id === "ag-crest" || id === "wt-crest" || id === "wb-crest" || id === "fs-slate-helm" ? id : undefined;
   return cover && head?.fit ? head.fit(cover) : head;
 }

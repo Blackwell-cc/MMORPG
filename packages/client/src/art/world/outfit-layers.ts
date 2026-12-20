@@ -53,7 +53,7 @@ function forestParts(bits:number){
   const selected=new Set<string>();
   const worn:Record<string,{image:HTMLImageElement;id:string}>={};
   let ready=true;
-  if((bits>>>13) && typeof Image!=="undefined") FOREST_GEAR.forEach((i,j)=>{
+  if(bits>=8192 && typeof Image!=="undefined") FOREST_GEAR.forEach((i,j)=>{
     const code=fieldCodes[j]!;
     if(!code.matches(bits))return;
     if(i.kind)selected.add(i.kind);
@@ -68,7 +68,8 @@ function forestParts(bits:number){
       forestCache.set(i.id,img);
     }
     if(img.complete && img.naturalWidth){
-      if(i.kind) Object.assign(result,heldForestItem(i.id,img));
+      if(i.kind==="quiver") worn.quiver={image:img,id:i.id};
+      else if(i.kind) Object.assign(result,heldForestItem(i.id,img));
       else worn[i.slot]={image:img,id:i.id};
     }
     else ready=false;
@@ -192,7 +193,7 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number) {
   const book = !selected.has("spellbook") && bits & MEADOW_HANDS.book ? layer("book") : undefined;
   const hat = meadowHatOn(bits);
   const hatArt = hat && layer(hat);
-  const quiver = quiverOn(bits) ? layer("quiver") : undefined;
+  const quiver = worn.quiver?.image ?? (quiverOn(bits) ? layer("quiver") : undefined);
   if (!hatArt && !quiver && !training && !selected.size && !oakBand && !worn.head && !sheets && !shield && !sword && !bow && !staff && !book) return;
   if (sheets) cutParts ??= cutOutfit(sheets);
   const parts = sheets ? cutParts : undefined;

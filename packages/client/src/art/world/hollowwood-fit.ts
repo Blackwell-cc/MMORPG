@@ -83,7 +83,28 @@ function crimsonCrest(img: HTMLImageElement) {
   return canvas;
 }
 
+// Each opening is traced in the inventory sprite's own pixel coordinates.
+// Cut out only the void; the actor's fitted hair, eyes and expression stay on the rig.
+const covers:Record<string,[number,number,number,number,string?]>={
+  "hw-maple-helm":[-213,-218,345,265,"M235 331 Q250 254 358 285 L388 308 Q430 247 443 329 L413 359 L411 494 H306 V358Z"],
+  "hw-slate-helm":[-208,-225,371,263,"M186 270 L323 268 L326 307 L347 320 L361 308 L362 269 L399 253 L388 289 L358 310 L355 475 H280 L277 316Z"],
+  "hw-maple-hat":[-151,-245,315,211],
+  "hw-slate-hat":[-152,-249,318,218],
+  "hw-slate-hood":[-158,-207,300,265,"M131 309 Q159 247 223 198 Q307 124 326 149 L362 205 Q321 281 329 318 L251 368 Q228 350 177 342 Q136 332 131 309Z"],
+  "hw-maple-hood":[-172,-216,332,285,"M158 327 Q185 257 245 226 Q364 170 413 202 Q333 242 362 312 L361 341 Q326 359 292 387 L218 377 Q164 348 158 327Z"],
+};
 export function forestCrown(c:Ctx, crown:Sprite) {
+  const cover=covers[crown.id];
+  if(cover){
+    const [x,y,w,h,opening]=cover;
+    c.save();
+    c.translate(x,y);
+    c.scale(w/crown.image.naturalWidth,h/crown.image.naturalHeight);
+    if(opening)c.clip(new Path2D("M0 0H520V520H0Z "+opening),"evenodd");
+    c.drawImage(crown.image,0,0);
+    c.restore();
+    return;
+  }
   if(crown.id==="ag-crest"){
     // The painted inner lining is removed so each player's own face and fringe show.
     c.save();c.translate(146,-215);c.scale(-.82,.725);
@@ -139,6 +160,7 @@ export function forestCrown(c:Ctx, crown:Sprite) {
 }
 
 export function forestJacket(top:Sprite, base:Base) {
+  if(top.id==="hw-slate-body")return cliffCoat(top.image,base);
   if(top.id==="ag-coat")return rootwatchCoat(top.image,base);
   if(top.id==="wb-coat")return wardenCoat(top.image,base);
   if(top.id==="cc-coat")return caravanCoat(top.image,base);
@@ -185,6 +207,7 @@ export function forestJacket(top:Sprite, base:Base) {
 }
 
 export function forestTrousers(legs:Sprite,base:Base,top:boolean) {
+  if(legs.id==="hw-maple-legs"||legs.id==="hw-slate-legs")return hollowLegs(legs,base,top);
   if(legs.id==="ag-legs"||legs.id==="wb-legs"||legs.id==="cc-legs"||legs.id.startsWith("fs-")||legs.id==="wt-legs")return stairsLegs(legs,base,top);
   const fit=pants[legs.id as keyof typeof pants];
   return (c:Ctx,r:Rig) => {
@@ -368,6 +391,53 @@ function rootwatchCoat(image:HTMLImageElement,base:Base){
       pivot(c,r[side].shoulder);
       fill(c,"M-6 -16 L33 -16 L32 17 H-6Z","#17453d");c.restore();
       if(side==="right")pad(c,r,false);
+    }
+  };
+}
+
+// Preserve the base boot and wrist joints. Waist and shoulder armor follow the torso.
+function hollowLegs(piece:Sprite,base:Base,top:boolean){
+  const slate=piece.id==="hw-slate-legs";
+  const [split,waist,h]=slate?[209,105,268] as const:[246,103,343] as const;
+  const cloth=slate?"#bc906f":"#f7dcba";
+  return (c:Ctx,r:Rig)=>{
+    for(const j of [1,0] as const){
+      const leg=j?r.far:r.near;
+      base.lower(c,leg,j,false);
+      pivot(c,leg.hip,90);
+      fill(c,"M-21 2 Q-9 -15 21 3 L25 54 Q20 70 0 71 Q-22 70 -25 54Z",cloth);
+      c.drawImage(piece.image,j?split:0,waist,split,h,-41,slate?-9:-2,82,slate?92:91);
+      c.restore();
+    }
+    pivot(c,r.root);
+    fill(c,"M-44 0 Q0 -24 44 0 L44 15 H-44Z",cloth,false);
+    if(!top)c.drawImage(piece.image,split*.42,waist*.4,split*1.16,waist*.72,-48,-12,96,32);
+    c.restore();
+  };
+}
+
+function cliffCoat(image:HTMLImageElement,base:Base){
+  const cap=new Path2D("M17 155 L83 61 L143 63 L182 98 L153 121 L166 151 L105 210 L33 201Z");
+  const vest=new Path2D("M130 30 H285 L294 73 L267 106 L311 168 L302 267 L368 335 L268 395 H138 L70 334 L137 268 L129 184 L117 151 L148 96 L121 77Z");
+  function shoulder(c:Ctx,r:Rig,far:boolean){
+    const joint=far?r.left.shoulder:r.right.shoulder;
+    c.save();c.translate(joint.x,joint.y);c.rotate(r.chest.a*deg);
+    c.scale(far?-.43:.5,.45);c.translate(-110,-115);
+    c.clip(cap);c.drawImage(image,0,0);c.restore();
+  }
+  return {
+    chest(c:Ctx,r:Rig){
+      shoulder(c,r,true);pivot(c,r.chest);
+      fill(c,"M-24 -89 L-22 -125 H24 L26 -89Z","#e8a47c");
+      fill(c,"M-40 -69 L-28 -105 H29 L42 -67 L37 12 H-38Z","#302b47");
+      c.scale(.50,.435);c.translate(-215,-274);
+      c.clip(vest);c.drawImage(image,0,0);c.restore();
+    },
+    arm(c:Ctx,r:Rig,side:"left"|"right"){
+      base.arm(c,r[side],side==="left"?1:0,false);
+      pivot(c,r[side].shoulder);
+      fill(c,"M-6 -16 L33 -16 L32 17 H-6Z","#312848");c.restore();
+      if(side==="right")shoulder(c,r,false);
     }
   };
 }
