@@ -2,7 +2,7 @@
   "mapId": "windmill-bluff-01",
   "previousMap": "caravan-camp-01",
   "source": "fd632543",
-  "status": "design-and-scale-approved",
+  "status": "design-scale-and-balance-approved",
   "live": false,
   "revision": 1,
   "species": [
@@ -130,7 +130,7 @@
   "approval": {
     "design": "approved",
     "scale": "approved",
-    "levels": "proposed",
+    "levels": "approved",
     "positions": "proposed"
   }
 }
