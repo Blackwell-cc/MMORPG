@@ -1,0 +1,195 @@
+[
+  {
+    "id": "fs-ember-helm",
+    "name": "หมวกเกราะแผงใบเพลิง",
+    "description": "แผงใบเมเปิลชุบยางสนทนประกายไฟจากหางกระรอก",
+    "family": "maple",
+    "slot": "head",
+    "kind": "head",
+    "classes": [
+      "warrior"
+    ],
+    "minLevel": 20,
+    "stats": {
+      "str": 2,
+      "vit": 1,
+      "dex": 1,
+      "def": 3
+    },
+    "sellPrice": 350,
+    "maxStack": 1,
+    "pool": "equipment",
+    "role": "armor",
+    "icon": "data/Monster/loot/forest-stairs-01/icons/fs-ember-helm.png",
+    "monster": "กระรอกสนไฟ",
+    "perKill": 0.0038122250983718686
+  },
+  {
+    "id": "fs-ember-hat",
+    "name": "หมวกเวทลูกสนอำพัน",
+    "description": "ลูกสนอำพันที่ปีกหมวกเก็บความอุ่นจากดงสนไฟ",
+    "family": "maple",
+    "slot": "head",
+    "kind": "head",
+    "classes": [
+      "mage"
+    ],
+    "minLevel": 20,
+    "stats": {
+      "int": 2,
+      "dex": 1,
+      "luk": 1,
+      "def": 3
+    },
+    "sellPrice": 350,
+    "maxStack": 1,
+    "pool": "equipment",
+    "role": "armor",
+    "icon": "data/Monster/loot/forest-stairs-01/icons/fs-ember-hat.png",
+    "monster": "กระรอกสนไฟ",
+    "perKill": 0.0038122250983718686
+  },
+  {
+    "id": "fs-ember-hood",
+    "name": "ฮู้ดพรานเมเปิลเพลิง",
+    "description": "ผ้าคลุมแซมใบชาดช่วยพรางตัวท่ามกลางดงเมเปิล",
+    "family": "maple",
+    "slot": "head",
+    "kind": "head",
+    "classes": [
+      "archer"
+    ],
+    "minLevel": 20,
+    "stats": {
+      "dex": 2,
+      "agi": 1,
+      "luk": 1,
+      "def": 3
+    },
+    "sellPrice": 350,
+    "maxStack": 1,
+    "pool": "equipment",
+    "role": "armor",
+    "icon": "data/Monster/loot/forest-stairs-01/icons/fs-ember-hood.png",
+    "monster": "กระรอกสนไฟ",
+    "perKill": 0.0038122250983718686
+  },
+  {
+    "id": "fs-ember-quiver",
+    "name": "ซองลูกธนูขนชาด",
+    "description": "บุขนชะมดเนื้อนุ่มเพื่อลดเสียงกระทบของลูกธนู",
+    "family": "maple",
+    "slot": "left-hand",
+    "kind": "quiver",
+    "classes": [
+      "archer"
+    ],
+    "minLevel": 20,
+    "stats": {
+      "hp": 18,
+      "def": 2
+    },
+    "sellPrice": 455,
+    "maxStack": 1,
+    "pool": "equipment",
+    "role": "secondary",
+    "icon": "data/Monster/loot/forest-stairs-01/icons/fs-ember-quiver.png",
+    "monster": "ชะมดหางปล้อง",
+    "perKill": 0.002024428891183261
+  },
+  {
+    "id": "fs-solar-helm",
+    "name": "หมวกเกราะเขาสุริยัน",
+    "description": "เขาโค้งคู่รับแรงปะทะอย่างแกะบนลานสุริยัน",
+    "family": "slate",
+    "slot": "head",
+    "kind": "head",
+    "classes": [
+      "warrior"
+    ],
+    "minLevel": 20,
+    "stats": {
+      "str": 1,
+      "vit": 3,
+      "def": 3
+    },
+    "sellPrice": 350,
+    "maxStack": 1,
+    "pool": "equipment",
+    "role": "armor",
+    "icon": "data/Monster/loot/forest-stairs-01/icons/fs-solar-helm.png",
+    "monster": "แกะเขาสุริยัน",
+    "perKill": 0.003449783055484934
+  },
+  {
+    "id": "fs-solar-hat",
+    "name": "หมวกเวทเขาวน",
+    "description": "เกลียวเขาแกะขลิบทองสะท้อนแสงยามเที่ยงบนสันผา",
+    "family": "slate",
+    "slot": "head",
+    "kind": "head",
+    "classes": [
+      "mage"
+    ],
+    "minLevel": 20,
+    "stats": {
+      "int": 2,
+      "vit": 2,
+      "def": 3
+    },
+    "sellPrice": 350,
+    "maxStack": 1,
+    "pool": "equipment",
+    "role": "armor",
+    "icon": "data/Monster/loot/forest-stairs-01/icons/fs-solar-hat.png",
+    "monster": "แกะเขาสุริยัน",
+    "perKill": 0.003449783055484934
+  },
+  {
+    "id": "fs-solar-hood",
+    "name": "ฮู้ดพรานเกล็ดเขาวน",
+    "description": "พรานบนผาซ้อนเกล็ดหินไว้ใต้แนวเขาเพื่อกันสะเก็ดศิลา",
+    "family": "slate",
+    "slot": "head",
+    "kind": "head",
+    "classes": [
+      "archer"
+    ],
+    "minLevel": 20,
+    "stats": {
+      "dex": 2,
+      "vit": 2,
+      "def": 3
+    },
+    "sellPrice": 350,
+    "maxStack": 1,
+    "pool": "equipment",
+    "role": "armor",
+    "icon": "data/Monster/loot/forest-stairs-01/icons/fs-solar-hood.png",
+    "monster": "แกะเขาสุริยัน",
+    "perKill": 0.003449783055484934
+  },
+  {
+    "id": "fs-solar-quiver",
+    "name": "ซองลูกธนูปีกวายุ",
+    "description": "ขนเหยี่ยวตัดลมหน้าผา เกล็ดศิลาช่วยคุ้มปลายลูกธนู",
+    "family": "slate",
+    "slot": "left-hand",
+    "kind": "quiver",
+    "classes": [
+      "archer"
+    ],
+    "minLevel": 20,
+    "stats": {
+      "hp": 12,
+      "def": 3
+    },
+    "sellPrice": 455,
+    "maxStack": 1,
+    "pool": "equipment",
+    "role": "secondary",
+    "icon": "data/Monster/loot/forest-stairs-01/icons/fs-solar-quiver.png",
+    "monster": "เหยี่ยวปีกวายุ",
+    "perKill": 0.002024428891183261
+  }
+]
