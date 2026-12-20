@@ -973,6 +973,7 @@ export class V88Windows {
     const base = gearBonusOf(id);
     if (base) row("พลังต่อสู้",format(base));
     const family=SET_BY_ID[id];
+    pu.desc.classList.toggle("gear-six-rows",family==="maple" || family==="slate");
     if (family) {
       const set=gearSets(this.equipped,"maple",this.stats?.equipmentClass ?? "warrior");
       const count=set.counts[family];
@@ -1483,6 +1484,8 @@ export function ensureStyle(): void {
 .gear-sources span{white-space:nowrap}
 .gear-lore{display:block;height:46px;overflow:auto;line-height:21px}
 .gear-detail-row{display:flex;align-items:center;justify-content:space-between;height:29px;color:#765130}
+/* Hollowwood shows six rows. Reserve the full two-line roll and keep the source divider clear. */
+.v88-pop-desc.gear-six-rows .gear-detail-row{height:22px;line-height:22px}
 .gear-detail-row b{font-size:16px;color:#105446;white-space:pre}
 .gear-options{display:grid;margin-top:6px;padding:5px 12px;border-radius:7px;background:#e1eff5;color:#164d78;border-left:4px solid #2e82b5;line-height:22px}
 .gear-options b{color:#125888}
