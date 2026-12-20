@@ -27,7 +27,7 @@ function openMaps(env: Record<string, string>): { maps: string[]; pines: string;
 
 test("ชื่อสวิตช์ที่หน้าเกมฝังอ่านจาก define ใน vite.config.ts จริง (มีแผนที่ใหม่ทั้งสอง)", () => {
   const names = clientSwitchNames(viteConfig);
-  for (const n of ["UPCLASS_HOLLOWWOOD", "UPCLASS_BELL_PINES", "UPCLASS_PLUM_RIDGE", "UPCLASS_SUN_RUINS", "UPCLASS_WILDWOOD", "UPCLASS_POLLEN_BELLS", "UPCLASS_WIND_RISE", "UPCLASS_MOON_MIRROR", "UPCLASS_THUNDER_PLATEAU", "UPCLASS_IRONWHORL_QUARRY"]) assert.ok(names.includes(n), n);
+  for (const n of ["UPCLASS_HOLLOWWOOD", "UPCLASS_BELL_PINES", "UPCLASS_PLUM_RIDGE", "UPCLASS_SUN_RUINS", "UPCLASS_WILDWOOD", "UPCLASS_POLLEN_BELLS", "UPCLASS_WIND_RISE", "UPCLASS_MOON_MIRROR", "UPCLASS_THUNDER_PLATEAU", "UPCLASS_IRONWHORL_QUARRY", "UPCLASS_SPIRIT_WRECK"]) assert.ok(names.includes(n), n);
   assert.deepEqual(names, [...new Set(names)].sort(), "ไม่ซ้ำ เรียงแล้ว");
   assert.deepEqual(clientSwitchNames('define: { "process.env.UPCLASS_A": 1, x: process.env.UPCLASS_A }'), ["UPCLASS_A"]);
 });
@@ -110,4 +110,10 @@ test("Ironwhorl requires both approaches and its own flag",()=>{
   const all={UPCLASS_HOLLOWWOOD:"1",UPCLASS_WEST_FIELDS:"1",UPCLASS_THUNDER_PLATEAU:"1",UPCLASS_CARAVAN_CAMP:"1",UPCLASS_IRONWHORL_QUARRY:"1"};
   assert.ok(openMaps(all).maps.includes("ironwhorl-quarry-01"));
   for(const k of Object.keys(all))assert.ok(!openMaps({...all,[k]:"0"}).maps.includes("ironwhorl-quarry-01"),k);
+});
+
+test("Spirit Wreck requires both gates and its own flag",()=>{
+  const all={UPCLASS_HOLLOWWOOD:"1",UPCLASS_WEST_FIELDS:"1",UPCLASS_THUNDER_PLATEAU:"1",UPCLASS_CARAVAN_CAMP:"1",UPCLASS_IRONWHORL_QUARRY:"1",UPCLASS_WINDMILL:"1",UPCLASS_SPIRIT_WRECK:"1"};
+  assert.ok(openMaps(all).maps.includes("spirit-wreck-01"));
+  for(const k of Object.keys(all))assert.ok(!openMaps({...all,[k]:"0"}).maps.includes("spirit-wreck-01"),k);
 });

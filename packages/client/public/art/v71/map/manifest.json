@@ -877,6 +877,30 @@
       "sourceId": "ironwhorl-quarry-01",
       "bytes": 1159714,
       "quality": 94
+    },
+    "spirit-wreck-01": {
+      "file": "spirit-wreck-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 7568,
+      "worldHeight": 4257,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "approved",
+      "source": "G9.83 · art/final/spirit-wreck/layout.json",
+      "sourceId": "spirit-wreck-01",
+      "bytes": 1128062,
+      "quality": 94
     }
   }
 }

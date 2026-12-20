@@ -18,5 +18,6 @@ export const WIND_OPEN = SUN_OPEN && POLLEN_OPEN && process.env.UPCLASS_WIND_RIS
 export const CAMP_OPEN = WEST_OPEN && process.env.UPCLASS_CARAVAN_CAMP === "1";
 export const IRON_OPEN = CAMP_OPEN && THUNDER_OPEN && process.env.UPCLASS_IRONWHORL_QUARRY === "1";
 export const MILL_OPEN = CAMP_OPEN && process.env.UPCLASS_WINDMILL === "1";
+export const SPIRIT_OPEN = MILL_OPEN && IRON_OPEN && process.env.UPCLASS_SPIRIT_WRECK === "1";
 export const AMBER_OPEN = MILL_OPEN && process.env.UPCLASS_AMBER_BRIDGE === "1";
 export const CRYSTAL_OPEN = AMBER_OPEN && process.env.UPCLASS_CRYSTAL_CAVERN === "1";

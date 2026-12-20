@@ -14,6 +14,8 @@ import { HOLLOWWOOD_01 as forestBase } from "./hollowwood.generated.ts";
 import { MILL_BASE, AMBER_BASE } from "./windmill-bluff.generated.ts";
 import { CAMP_BASE } from "./caravan-camp.generated.ts";
 import { ironRoad } from "./iron-gates.ts";
+import { spiritRoad } from "./spirit-gates.ts";
+import { SPIRIT_BASE } from "./spirit-wreck.generated.ts";
 import { IRON_BASE } from "./ironwhorl-quarry.generated.ts";
 import { THUNDER_BASE } from "./thunder-plateau.generated.ts";
 import { MOON_BASE } from "./moon-mirror.generated.ts";
@@ -30,9 +32,12 @@ import { PLUM_BASE } from "./plum-ridge.generated.ts";
 import { openPlumArch } from "./plum-gates.ts";
 import { PINES_BASE } from "./bell-pines.generated.ts";
 import { CRYSTAL_BASE } from "./crystal-cavern.generated.ts";
-import { IRON_OPEN, THUNDER_OPEN, MOON_OPEN, WIND_OPEN, POLLEN_OPEN, WILDWOOD_OPEN, SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN, HOLLOWWOOD_OPEN } from "./west-access.ts";
+import { SPIRIT_OPEN, IRON_OPEN, THUNDER_OPEN, MOON_OPEN, WIND_OPEN, POLLEN_OPEN, WILDWOOD_OPEN, SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN, HOLLOWWOOD_OPEN } from "./west-access.ts";
 export const FOREST_STAIRS = /* @__PURE__ */ (() => POLLEN_OPEN ? westStairs(stairsBase) : stairsBase)();
-export const IRONWHORL_QUARRY: MapLayout = /* @__PURE__ */ (() => IRON_OPEN ? IRON_BASE : {
+export const SPIRIT_WRECK: MapLayout = /* @__PURE__ */ (() => SPIRIT_OPEN ? SPIRIT_BASE : {
+  ...SPIRIT_BASE, links: SPIRIT_BASE.links!.map(g => ({ ...g, to: null })),
+})();
+const ironBase: MapLayout = /* @__PURE__ */ (() => IRON_OPEN ? IRON_BASE : {
   ...IRON_BASE, links: IRON_BASE.links!.map(g => ({ ...g, to: null })),
 })();
 const plateauBase: MapLayout = /* @__PURE__ */ (() => THUNDER_OPEN ? THUNDER_BASE : {
@@ -82,11 +87,13 @@ export const AMBER_ROOT: MapLayout = /* @__PURE__ */ (() => ({
     ...g, to: g.id === "crystal-cave" && CRYSTAL_OPEN ? CRYSTAL_CAVERN.id : AMBER_OPEN ? g.to : null,
   })),
 }))();
-export const WINDMILL_BLUFF: MapLayout = /* @__PURE__ */ (() => ({
+const bluffBase: MapLayout = /* @__PURE__ */ (() => ({
   ...MILL_BASE, links: MILL_BASE.links!.map(g => ({
     ...g, to: (g.id === "amber-bridge" ? AMBER_OPEN : MILL_OPEN) ? g.to : null,
   })),
 }))();
+export const WINDMILL_BLUFF: MapLayout = /* @__PURE__ */ (() => SPIRIT_OPEN ? spiritRoad(bluffBase, "south") : bluffBase)();
+export const IRONWHORL_QUARRY: MapLayout = /* @__PURE__ */ (() => SPIRIT_OPEN ? spiritRoad(ironBase, "east") : ironBase)();
 const campWithMill: MapLayout = /* @__PURE__ */ (() => ({
   ...CAMP_BASE, links: CAMP_BASE.links!.map(g => ({
     ...g, to: g.id === "cliff-pass" && MILL_OPEN ? WINDMILL_BLUFF.id : CAMP_OPEN ? g.to : null,
@@ -205,6 +212,7 @@ export const MAP_LAYOUTS: Readonly<Record<string, MapLayout>> = { [MEADOW_01.id]
   ...(CAMP_OPEN ? { [CARAVAN_CAMP.id]: CARAVAN_CAMP } : {}),
   ...(MILL_OPEN ? { [WINDMILL_BLUFF.id]: WINDMILL_BLUFF } : {}),
   ...(AMBER_OPEN ? { [AMBER_ROOT.id]: AMBER_ROOT } : {}),
+  ...(SPIRIT_OPEN ? { [SPIRIT_WRECK.id]: SPIRIT_WRECK } : {}),
   ...(IRON_OPEN ? { [IRONWHORL_QUARRY.id]: IRONWHORL_QUARRY } : {}),
   ...(THUNDER_OPEN ? { [THUNDER_PLATEAU.id]: THUNDER_PLATEAU } : {}),
   ...(MOON_OPEN ? { [MOON_MIRROR.id]: MOON_MIRROR } : {}),
