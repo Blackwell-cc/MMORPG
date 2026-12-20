@@ -48,6 +48,7 @@ function harness(opts: { connected?: boolean } = {}) {
   const sent: Array<{ type: string; msg: Record<string, unknown> }> = [];
   const notices: Array<{ text: string; tone: string }> = [];
   const applied: InventorySnapshot[] = [];
+  const sounds: string[] = [];
   const bag = new Map([["s1", ITEM.travelerSword], ["s2", ITEM.travelerShield]]);
   const equipped = new Map<string, string>([["head", ITEM.leatherCap]]);
   let n = 0;
@@ -63,8 +64,9 @@ function harness(opts: { connected?: boolean } = {}) {
     applyInventory: (s) => applied.push(s),
     bagItemType: (id) => bag.get(id),
     equippedType: (slot) => equipped.get(slot),
+    sound: (k) => sounds.push(k),
   });
-  return { ctl, sent, notices, applied };
+  return { ctl, sent, notices, applied, sounds };
 }
 const result = (over: Partial<EquipResult> & { requestId: string }): EquipResult => ({ ok: true, inventory: { stacks: [], equipped: [] }, ...over });
 
@@ -93,12 +95,15 @@ test("ผลสำเร็จ: แทนที่กระเป๋าทั้
   assert.equal(h.ctl.requestUnequip("head"), true);
   h.ctl.onResult(result({ requestId: "r2", slot: "head" }));
   assert.equal(h.notices.at(-1)!.text, TH.equip.removed("ผ้าคาดหัวใบโอ๊ก"));
+  // (G16.48) เสียงสวม/ถอดสำเร็จ e4 ครั้งเดียวต่อคำขอ (ผลซ้ำไม่ดังซ้ำ)
+  assert.deepEqual(h.sounds, ["equip", "equip"]);
 });
 
 test("ผลไม่สำเร็จ: แจ้งเหตุภาษาไทย (เตือน) · ยังแทนที่กระเป๋าตามเซิร์ฟเวอร์ · ผลที่ไม่ได้ขอไม่แจ้งอะไร", () => {
   const h = harness();
   h.ctl.requestEquip("s1");
   h.ctl.onResult(result({ requestId: "r1", ok: false, reason: "level-too-low" }));
+  assert.deepEqual(h.sounds, [], "(G16.48) ไม่สำเร็จไม่มีเสียงสวม");
   assert.deepEqual(h.notices, [{ text: TH.equip.reasons["level-too-low"]!, tone: "warn" }]);
   assert.equal(h.applied.length, 1);
   h.ctl.onResult(result({ requestId: "unknown", ok: false, reason: "dead" }));

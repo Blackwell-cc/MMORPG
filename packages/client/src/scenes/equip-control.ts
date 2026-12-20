@@ -19,6 +19,8 @@ export interface EquipHost {
   bagItemType(stackId: string): string | undefined;
   /** ชนิดของที่สวมอยู่ที่ช่องนี้ */
   equippedType(slot: string): string | undefined;
+  /** (G16.48) เสียงสวมหรือถอดสำเร็จ (e4) */
+  sound?(kind: "equip"): void;
 }
 
 type EquipData = { kind: "equip"; stackId: string; itemTypeId: string } | { kind: "unequip"; slot: string; itemTypeId: string };
@@ -85,6 +87,7 @@ export class EquipControl {
       return;
     }
     const name = itemName(pending.itemTypeId);
+    this.host.sound?.("equip");
     hud.notice(pending.kind === "equip" ? TH.equip.worn(name) : TH.equip.removed(name), "good");
   }
 
