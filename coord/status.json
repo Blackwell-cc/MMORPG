@@ -71,15 +71,19 @@
     "report": "coord/novice-progression.md"
   },
   "friendBeta": {
-    "task": "G6.74",
-    "version": "bb3292c7",
+    "task": "G1.18",
+    "version": "6a05472d",
     "verifiedOn": "2026-12-20",
     "deployed": true,
     "onlineVerified": true,
-    "scope": "Invite-only beta. Verified HTTPS build, maps, 34 icons, monster atlas and invite gate. Tested loot, level 42 and equipment with isolated saves and three local clients.",
+    "scope": "Invite-only beta built on bb3292c7. Verified public HTTPS picker in Chrome, 8 asset hashes, invite gate, 9 maps and save v12. Tested full-body creation across 54 class and hairstyle pairs in isolation.",
     "externalFriendPlaytestVerified": false,
-    "report": "coord/amber-root-live.md",
-    "frontendVersion": "bb3292c7",
-    "frontendReport": "coord/amber-root-live.md"
+    "report": "coord/g1-18-shared-logo.md",
+    "frontendVersion": "6a05472d",
+    "frontendReport": "coord/g1-18-shared-logo.md",
+    "tasks": [
+      "G1.17",
+      "G1.18"
+    ]
   }
 }
