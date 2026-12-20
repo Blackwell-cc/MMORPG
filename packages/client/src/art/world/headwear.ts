@@ -69,14 +69,16 @@ function equipment(kind: keyof typeof pieces) {
   return { back: pass(false), front: pass(true) };
 }
 const items = { wizard: equipment("wizard"), steel: equipment("steel"), hood: equipment("hood") };
+// The crimson crest and steel helmet expose the same hair at the temples and nape.
+const steelOpening = new Path2D("M-98 -57 Q-40 -124 85 -105 Q94 -74 93 -40 Q84 -5 62 34 L-84 35 Q-106 -11 -98 -57Z");
 const windows = {
-  "wt-crest": new Path2D("M-84 -87 Q-25 -147 86 -114 L78 -60 L84 18 L-87 22Z"),
+  "wt-crest": steelOpening,
   "wb-crest": new Path2D("M-110 -85 Q-10 -168 85 -119 L98 -18 L80 30 H-100Z"),
   "fs-slate-helm": new Path2D("M-74 -78 Q-14 -134 72 -109 Q104 -66 76 -30 Q71 -15 56 5 L20 24 L-47 16 Q-64 -2 -74 -78Z"),
   wizard: new Path2D(
     "M-110 -24 Q-92 -48 -52 -69 L66 -99 L90 -88 Q127 -37 90 1 Q71 40 54 36 H-80 Q-130 15 -125 -26Z",
   ),
-  steel: new Path2D("M-98 -57 Q-40 -124 85 -105 Q94 -74 93 -40 Q84 -5 62 34 L-84 35 Q-106 -11 -98 -57Z"),
+  steel: steelOpening,
   hood: new Path2D(
     "M-89 -42 Q-26 -133 65 -121 Q121 -90 98 -47 Q80 -26 95 -10 L78 15 L29 50 L-66 30 Q-86 6 -89 -42Z",
   ),
@@ -137,7 +139,7 @@ export async function createFitting(key: string, base: Portrait): Promise<Charac
     }
     const item = hat === "wizard" || hat === "steel" || hat === "hood" ? items[hat] : null;
     if (item && !image.naturalWidth) return fit("bare");
-    const external = !item && hat !== "bare";
+    const external = hat === "wb-crest" || hat === "fs-slate-helm";
     const bounds = hat === "bare" ? null : windows[hat];
     const rearHair: Pass = (c) => {
       if (!bounds) {
@@ -210,7 +212,7 @@ export async function createFitting(key: string, base: Portrait): Promise<Charac
     add((c) => {
       c.save();
       if (external && bounds) c.clip(bounds);
-      else if (item) { c.beginPath(); c.rect(-150,-120,300,190); c.clip(); }
+      else if (item || hat === "wt-crest") { c.beginPath(); c.rect(-150,-120,300,190); c.clip(); }
       hair(c, "face");
       c.restore();
     });

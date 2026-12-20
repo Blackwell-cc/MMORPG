@@ -40,6 +40,49 @@ function fill(c:Ctx, shape:string, color:string, outline=true) {
     c.stroke(p);
   }
 }
+// Build one transparent wearable per source image, not four clips per actor and frame.
+const crestCache = new WeakMap<HTMLImageElement, HTMLCanvasElement>();
+function crimsonCrest(img: HTMLImageElement) {
+  const cached = crestCache.get(img);
+  if (cached) return cached;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 480;
+  const c = canvas.getContext("2d")!;
+  c.scale(2, 2);
+  c.translate(120, 220);
+  // Share the steel helm's brow line. Mirror the item art to face the rig.
+  // Each section overlaps under the metal trim, never across the open face.
+  c.save();
+  c.scale(-1,1);
+  c.save();
+  c.translate(-107,-217);
+  c.scale(.52,.37);
+  c.clip(new Path2D("M0 0H420V183L228 154H174L0 183Z"));
+  c.drawImage(img,0,0);
+  c.restore();
+  // The cheek plates taper towards the jaw, leaving the collar free.
+  c.save();
+  c.translate(-158,-214);
+  c.scale(.78,.55);
+  c.clip(new Path2D("M34 244H99Q97 285 111 308L113 410H30Z"));
+  c.drawImage(img,0,0);
+  c.restore();
+  c.save();
+  c.translate(-89,-216);
+  c.scale(.57,.56);
+  c.clip(new Path2D("M232 237L276 253L300 291L328 362V410H173L198 308Q230 288 232 258Z"));
+  c.drawImage(img,0,0);
+  c.restore();
+  // Follow the underside of the gold band and the outline of its mount.
+  c.translate(-158,-285);
+  c.scale(.78,.82);
+  c.clip(new Path2D("M55 236Q92 172 174 152L183 133L223 134L232 151Q312 179 331 260L342 318L266 290L258 264Q224 246 180 237L147 250L124 237Q88 247 84 279H48Z"));
+  c.drawImage(img,0,0);
+  c.restore();
+  crestCache.set(img, canvas);
+  return canvas;
+}
+
 export function forestCrown(c:Ctx, crown:Sprite) {
   if(crown.id==="wb-crest"){
     c.drawImage(crown.image,18,60,388,303,-147,-218,284,173);return;
@@ -55,14 +98,8 @@ export function forestCrown(c:Ctx, crown:Sprite) {
     c.drawImage(crown.image,12,69,356,239,-117,-154,234,110);return;
   }
   if(crown.id==="wt-crest"){
-    c.save();
-    // Mirror the open face to the same direction as the base rig.
-    c.scale(-.88,.87); c.translate(-198,-332);
-    c.clip(new Path2D("M0 0 H420 V420 H250 L247 321 L265 266 Q193 219 127 244 L108 259 L119 310 L105 420 H0 Z"));
-    // Keep the bat-wing crest inside the shared portrait while retaining the cheek anchors.
-    c.drawImage(crown.image,0,0,420,146,0,82,420,64);
-    c.drawImage(crown.image,0,146,420,274,0,146,420,274);
-    c.restore();return;
+    c.drawImage(crimsonCrest(crown.image),-120,-220,240,240);
+    return;
   }
   if(crown.id==="wt-diadem"){
     c.drawImage(crown.image,0,68,crown.image.width,166,-117,-156,234,105);return;

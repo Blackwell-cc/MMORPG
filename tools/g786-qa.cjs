@@ -46,7 +46,7 @@ async function portraits(browser) {
         saved = actor.rigBits;
       const { lookBits } = await import("/src/logic/warrior-look.ts"),
         { CharacterLook } = await import("/src/art/world/character-look.ts"),
-        { outfitReady } = await import("/src/art/world/outfit-layers.ts");
+        { outfitReady, outfitLayers } = await import("/src/art/world/outfit-layers.ts");
       const ids = [
         "hat.training-cap",
         "fs-slate-helm",
@@ -120,6 +120,27 @@ async function portraits(browser) {
         actor.setGear(saved);
         return a.every(Boolean);
       });
+      // G7.90: guard the actual rendered silhouette against a return to the
+      // 420px inventory proportions. Measure in the common neck coordinates.
+      const crest = outfitLayers(w.ensureArt(), flags[ids.indexOf("wt-crest")]).head;
+      const sample = document.createElement("canvas");
+      sample.width = sample.height = 400;
+      const ctx = sample.getContext("2d");
+      ctx.translate(200, 260);
+      crest(ctx);
+      const rgba = ctx.getImageData(0, 0, 400, 400).data;
+      let left=200, right=-200, bottom=-260, plumeMin=200, plumeMax=-200;
+      for (let p=0; p<400*400; ++p) {
+        if (rgba[p*4+3]<128) continue;
+        const x=p%400-200, y=Math.floor(p/400)-260;
+        left=Math.min(left,x);
+        right=Math.max(right,x);
+        bottom=Math.max(bottom,y);
+        if(y < -170){ plumeMin=Math.min(plumeMin,x); plumeMax=Math.max(plumeMax,x); }
+      }
+      const width=right-left+1, plume=plumeMax-plumeMin+1;
+      if(width<180 || width>205 || plume<110 || plume>145 || bottom < -10 || bottom>10)
+        throw Error("Crimson helm no longer fits: " + JSON.stringify({width,plume,bottom}));
       await document.fonts.ready;
       await new Promise((r) => setTimeout(r, 550));
       const labels = ["ทรงผม", "ก่อนสวม", "หมวกผ้าฝึกหัด", "เกล็ดศิลา", "ปีกธงชาด", "หลังถอด"];
@@ -269,7 +290,7 @@ async function portraits(browser) {
                 count++;
               }
       }
-      return { restored: n, anchored: count };
+      return { restored: n, anchored: count, crimson: { width, plume, bottom } };
     }),
   );
 
