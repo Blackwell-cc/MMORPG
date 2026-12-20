@@ -191,7 +191,7 @@ export interface WorldRenderer {
   rangedPortrait?(archer: boolean): PlayerStats["rangedPortrait"];
   rangedCast?(e: import("@upclass/shared").ActionEvent, elapsed: number): void;
   rangedBolt?(e: import("@upclass/shared").MageBoltEvent, elapsed: number): void;
-  rangedImpact?(actionId: string, hitIndex?: number, targetId?: string): void;
+  rangedImpact?(actionId: string, hitIndex?: number, targetId?: string, status?: import('@upclass/shared').HitEvent['mageStatus']): void;
   cancelRanged?(id: string): void;
   createGround(width: number, height: number): void;
   /** (G9.25) ให้ป้ายในโลกอ่านกรอบ HUD บนจอเพื่อหลบ */
@@ -343,7 +343,7 @@ export interface ChatLine {
 }
 
 /** (ลูกทีม ค เพิ่ม r8) ปุ่มเมนูที่ฉากรับไปทำ */
-export type HudMenuId = "quest" | "map" | "party";
+export type HudMenuId = "quest" | "map" | "party" | "mage-skills";
 
 /** (ลูกทีม ค เพิ่ม r8) ร้านรับซื้อที่เปิดอยู่ */
 export interface ShopView {

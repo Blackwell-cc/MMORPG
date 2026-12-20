@@ -42,6 +42,9 @@ import { pickNearestInReach, skillReach } from "@upclass/shared/rules/combat.ts"
 import { WARRIOR_THRUST, WARRIOR_BASH, SHIELD_ADVANCE } from "@upclass/shared/data/warrior.ts";
 import { canPayMp, REJECT_NO_MP } from "@upclass/shared/rules/mana.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
+import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
+import { trialMageAttack, trialMageCooldownId } from "@upclass/shared/data/mage-541.ts";
+import { mage541Picker } from "./mage-541-picker.ts";
 import { ARCHER_PIERCE, PIERCE, ARCHER_BASIC, ARCHER_RANGE, ARCHER_VOLLEY, VOLLEY, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC, MAGE_PERIOD_MS, MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import { GAME_RULES, TUNING } from "../config/tuning.ts";
@@ -779,7 +782,10 @@ export class FieldScene extends Phaser.Scene {
       // (ลูกทีม ก 14 ธ.ค.) เก็บแค่มานาไว้ทาย "no-mp" ก่อนส่งสกิล
       l.on("growth", (g) => this.onGrowth(g)),
       l.on("allocateStatsResult", (e) => this.growthReq.onResult(e)),
-      l.on("learnSkillsResult", (e) => this.growthReq.onLearnResult(e)),
+      l.on("learnSkillsResult", (e) => {
+        this.growthReq.onLearnResult(e);
+        this.mage541Window?.outcome(e.ok,e.ok ? (e.spent===0 ? "คืนแต้มสกิลแล้ว" : "เรียนสกิลสำเร็จ") : rejectText(e.reason ?? "bad-request"));
+      }),
       l.on("changeJobResult",e=>{
         this.novicePanel?.result(e);this.onGrowth(e.growth);
         if(e.ok&&!e.repeated)location.reload();
@@ -822,6 +828,7 @@ export class FieldScene extends Phaser.Scene {
       this.uiSounds?.destroy();
       this.uiSounds = undefined;
       this.unsubscribe.splice(0).forEach((u) => u());
+      this.mage541Window?.destroy();
       this.auto.destroy();
       this.world.destroy?.();
       this.hud.destroy?.();
@@ -958,6 +965,7 @@ export class FieldScene extends Phaser.Scene {
     else {
       // นอกเมืองเปิดได้แค่รายการภารกิจจากตัวติดตาม (อ่านอย่างเดียว) Esc ปิด
       if (esc) {
+        this.closeMage541();
         this.board?.close();
         this.talk?.close();
         if (this.isRanged()) {
@@ -1321,6 +1329,12 @@ export class FieldScene extends Phaser.Scene {
         this.queueArcher(tap === "2" ? "2" : "1");
         continue;
       }
+      const mageSlot=tap!=="Q" && this.isMage541() ? this.hotbar.skillAt(tap) : undefined;
+      if ((tap === "Q" || (mageSlot && MAGE_SKILL_BOOK.has(mageSlot))) && this.isMage541() && !this.naming?.open && !this.hud.windowOpen?.()
+        && !document.activeElement?.closest("input,textarea,select,[contenteditable]") && !document.querySelector("dialog[open]")) {
+        this.hud.notice(this.castMage541(mageSlot ?? this.mage541Choice),"info");
+        continue;
+      }
       if (this.isRanged() && (tap === "Q" || (tap === Q_SLOT_KEY && this.hotbar.skillAt(Q_SLOT_KEY)))) {
         this.rangedNearest = true;
         continue;
@@ -1340,6 +1354,8 @@ export class FieldScene extends Phaser.Scene {
 
   /** หน้าคูลดาวน์ของสกิลบนแถบลัด · (G5.19) คูลดาวน์แยกท่าตามที่เซิร์ฟเวอร์ยืนยัน */
   private skillCooldownFace(skillId: string): CooldownFace {
+    const mageMove=trialMageAttack(skillId)?.move;
+    if(mageMove) return cooldownFace((this.mage541Ready.get(trialMageCooldownId(skillId)) ?? 0)-this.serverNow,mageMove.cooldownMs);
     if (!isSkillMove(skillId)) return cooldownFace(0, 0);
     return cooldownFace(this.gate.skillReadyAtServer(skillId) - this.serverNow, getMove(skillId)?.cooldownMs ?? 0);
   }
@@ -1400,6 +1416,80 @@ export class FieldScene extends Phaser.Scene {
     this.rangedRequest = undefined;
     this.rangedNearest = false;
   }
+
+  private mage541Choice = "mage541.fire.1";
+  private mageSkillPoints=0;
+  private mageSkillReset=false;
+  private mage541Window?: ReturnType<typeof mage541Picker>;
+  private mage541Request?: string;
+  private mage541Action?: string;
+
+  private isMage541(): boolean {
+    return !!this.rangedPlayer()?.mageTrial;
+  }
+
+  private closeMage541(): void {
+    this.mage541Window?.destroy();
+    this.mage541Window=undefined;
+  }
+
+  private toggleMage541(): void {
+    if (this.mage541Window?.panel.hidden) {this.mage541Window.panel.hidden=false;return;}
+    if (this.mage541Window) return this.closeMage541();
+    if (!this.isMage541()) {
+      this.hud.notice("หน้าต่างสกิล Mage เปิดได้ในทุ่งล่า","info");
+      return;
+    }
+    this.releaseRanged();
+    this.mage541Window=mage541Picker({
+      cast:id=>this.castMage541(id),
+      beginSkillDrag:(id,event)=>this.hud.beginSkillDrag?.(id,event),
+      learn:ranks=>this.growthReq.requestLearn(ranks),
+      close:()=>this.closeMage541(),
+      selected:this.mage541Choice,
+      ranks:this.knownSkillRanks ?? {},
+      points:this.mageSkillPoints,
+      canReset:this.mageSkillReset,
+      resetSkills:()=>this.growthReq.requestLearn({},undefined,true),
+    });
+  }
+
+  private castMage541(id:string): string {
+    const def=MAGE_SKILL_BOOK.get(id);
+    const rank=def ? this.knownSkillRanks?.[id] ?? def.startRank : 0;
+    if (!this.isMage541()) return "ใช้เวทนี้ได้เฉพาะ Mage ในทุ่งล่า";
+    if (!rank) return "ต้องเรียนสกิลนี้ก่อน";
+    const skill=trialMageAttack(id,rank);
+    if (!skill) return "สกิลติดตัวทำงานอัตโนมัติ";
+    this.mage541Choice=id;
+    const me=this.selfPos();
+    if (!me || this.selfPose.kind!=="alive" || this.link.status!=="connected" || this.transferTo) return "ยังร่ายเวทไม่ได้ในตอนนี้";
+    if (this.serverNow < (this.mage541Ready.get(trialMageCooldownId(id)) ?? 0)) return "สกิลยังติดคูลดาวน์";
+    if (this.knownMp !== undefined && this.knownMp < skill.mp) return "มานาไม่พอ";
+    if (this.serverNow+80<this.rangedReady) return "กำลังจบท่าเดิม ลองกดอีกครั้ง";
+    let targetId: string | undefined;
+    let aim=me;
+    if (!skill.support) {
+      const meView=this.rangedPlayer();
+      const gear: Partial<Record<string,string>>=this.activeGear();
+      if (!handsAllowCast(meView ?? {},{get:slot=>gear[slot]})) return "อาวุธในมือใช้ร่ายเวทไม่ได้";
+      const candidates=[...this.targetCandidates()].filter(t=>t.alive && Math.hypot(t.x-me.x,t.y-me.y)<=MAGE_RANGE);
+      const target=candidates.find(t=>t.id===this.rangedLock) ?? candidates.sort((a,b)=>
+        Math.hypot(a.x-me.x,a.y-me.y)-Math.hypot(b.x-me.x,b.y-me.y))[0];
+      if (!target) return "ไม่พบมอนสเตอร์ในระยะร่าย";
+      targetId=target.id;
+      aim=target;
+      this.selfFacing=Math.atan2(aim.y-me.y,aim.x-me.x);
+    }
+    this.releaseRanged();
+    const requestId=this.newRequestId();
+    if (!this.link.sendAttack({kind:"skill",skillId:id,requestId,aimX:Math.round(aim.x),aimY:Math.round(aim.y),...(targetId ? {targetId} : {})})) return "ส่งคำสั่งไม่สำเร็จ";
+    this.mage541Request=this.rangedRequest=requestId;
+    this.rangedReady=this.serverNow+1300;
+    this.stopMapWalk(performance.now());
+    return "กำลังร่าย…";
+  }
+  private readonly mage541Ready = new Map<string, number>();
 
   private rangedInput(now: number, mouse: Vec2, connected: boolean): void {
     const me = this.selfPos();
@@ -1928,10 +2018,20 @@ export class FieldScene extends Phaser.Scene {
     this.actionActors.set(e.actionId, e.actorId);
     if (this.actionActors.size > ACTION_ACTORS_MAX) this.actionActors.delete(this.actionActors.keys().next().value!);
     const own = e.actorId === this.link.sessionId;
-    if ((e.moveId === MAGE_BASIC.moveId || e.moveId === ARCHER_BASIC.moveId || e.moveId === VOLLEY.id || e.moveId === PIERCE.id) && e.actorKind === "player") {
-      const duration = e.moveId === PIERCE.id ? ARCHER_PIERCE.durationMs : e.moveId === VOLLEY.id ? ARCHER_VOLLEY.durationMs :
+    const trial = trialMageAttack(e.moveId);
+    if ((trial || e.moveId === MAGE_BASIC.moveId || e.moveId === ARCHER_BASIC.moveId || e.moveId === VOLLEY.id || e.moveId === PIERCE.id) && e.actorKind === "player") {
+      const duration = trial ? trial.move.durationMs : e.moveId === PIERCE.id ? ARCHER_PIERCE.durationMs : e.moveId === VOLLEY.id ? ARCHER_VOLLEY.durationMs :
         e.moveId === ARCHER_BASIC.moveId ? ARCHER_BASIC.durationMs : MAGE_PERIOD_MS;
       if (own) {
+        if (trial) {
+          this.mage541Ready.set(trialMageCooldownId(e.moveId),e.startedAt+trial.move.cooldownMs);
+          if(e.requestId===this.mage541Request) {
+            this.mage541Request=undefined;
+            this.mage541Action=e.actionId;
+            this.mage541Window?.showResult("เริ่มร่ายเวท");
+            if(this.mage541Window) this.mage541Window.panel.hidden=true;
+          }
+        }
         if (e.moveId === PIERCE.id) this.pierceReady = e.startedAt + ARCHER_PIERCE.cooldownMs;
         this.rangedPeriod = duration;
         this.rangedRequest = undefined;
@@ -1941,7 +2041,7 @@ export class FieldScene extends Phaser.Scene {
         this.selfAttackUntil = this.toLocal(e.startedAt+duration,local);
         this.facingLockedUntil = this.selfAttackUntil;
       }
-      if (!document.hidden && (!own || this.rangedLock === e.targetId)) this.world.rangedCast?.(e,Math.max(0,this.serverNow-e.startedAt));
+      if (!document.hidden && (!own || trial || this.rangedLock === e.targetId)) this.world.rangedCast?.(e,Math.max(0,this.serverNow-e.startedAt));
       this.noteSwing({at:performance.now(),own,moveId:e.moveId,actorId:e.actorId,actionId:e.actionId,angle:e.angle ?? 0,targetId:e.targetId});
       return;
     }
@@ -2035,7 +2135,8 @@ export class FieldScene extends Phaser.Scene {
       this.duplicateHitsIgnored++;
       return;
     }
-    this.world.rangedImpact?.(e.actionId, e.hitIndex, e.targetId);
+    this.world.rangedImpact?.(e.actionId,e.hitIndex,e.targetId,e.mageStatus);
+    if (e.actionId===this.mage541Action && e.damage>0) this.mage541Window?.showResult(`โดนเป้า · ${e.damage} ดาเมจ`);
     const onSelf = e.targetId === this.link.sessionId;
     const at = document.hidden ? undefined : onSelf ? this.selfPos() : this.entityPos(e.targetId);
     this.hitLog.push({
@@ -2144,6 +2245,9 @@ export class FieldScene extends Phaser.Scene {
     this.knownMp = g.mp;
     // (ลูกทีม ง เฟส 2) ระดับสกิลใช้ตัดสินว่าสกิลไหนวางบนแถบลัดได้ (เรียนแล้ว)
     this.knownSkillRanks = { ...g.skillRanks };
+    this.mageSkillPoints=g.skillPoints;
+    this.mageSkillReset=g.mageSkillReset===true;
+    this.mage541Window?.setGrowth(this.knownSkillRanks,this.mageSkillPoints,this.mageSkillReset);
     this.hud.setGrowth?.(g);
     this.world.setOwnMp?.(g.mp, g.maxMp);
     this.potions.onGrowth(g); // (ยา MP · ลูกทีม ข) รู้มานาไว้ทาย "full-mp"
@@ -2172,6 +2276,12 @@ export class FieldScene extends Phaser.Scene {
   private denySoundAt = 0;
 
   private onRejected(e: RejectedEvent): void {
+    if (e.requestId && this.mage541Request===e.requestId) {
+      this.mage541Request=undefined;
+      this.mage541Window?.showResult(e.reason === "mage-no-target"
+        ? "เป้าอยู่นอกระยะหรือมีสิ่งกีดขวาง"
+        : e.reason === "unknown-skill" ? "เซิร์ฟเวอร์นี้ยังไม่ได้เปิด Mage 5–4–1" : rejectText(e.reason));
+    }
     if (e.requestId && this.rangedRequest === e.requestId) {
       this.rangedRequest = undefined;
       this.rangedReady = this.serverNow + 180;
@@ -2195,7 +2305,10 @@ export class FieldScene extends Phaser.Scene {
     if (this.shopReq.onRejected(e.requestId, e.reason)) return;
     if (this.potions.onRejected(e)) return;
     if (this.equips.onRejected(e)) return;
-    if (this.growthReq.onRejected(e)) return;
+    if (this.growthReq.onRejected(e)) {
+      this.mage541Window?.outcome(false,rejectText(e.reason));
+      return;
+    }
     if (this.storage.onRejected(e)) return;
     if (e.requestId && this.pendingSells.take(e.requestId)) {
       this.hud.shopOutcome?.({ kind: "sell", ok: false });
@@ -3066,6 +3179,7 @@ export class FieldScene extends Phaser.Scene {
   /** ปุ่มเมนูของ HUD ที่ฉากทำเอง (กระเป๋าและตั้งค่า HUD เปิดเอง) */
   private onHudMenu(id: HudMenuId): void {
     if (this.transferTo) return;
+    if (id === "mage-skills") return this.toggleMage541();
     if (id === "map") {
       if (this.naming?.open || this.auto.open || this.storageWin?.isOpen ||
           this.talk?.isOpen || this.social.anyOpen || document.querySelector("dialog[open]")) return;

@@ -1,0 +1,82 @@
+import { MAGE_BASIC, MAGE_RANGE } from "./mage.ts";
+import type { MoveDef } from "./moves.ts";
+
+export const TRIAL_MAGE_DURATION = 1050;
+type Shape = "disk" | "line" | "chain" | "single";
+export interface TrialMageAttack {
+  move: MoveDef;
+  shape: Shape;
+  size: number;
+  mp: number;
+  rank: number;
+  support?: "shield" | "haste" | "power" | "slow" | "reveal";
+  status?: "burn" | "chill" | "freeze" | "shock" | "stagger" | "stun";
+}
+
+export function trialMageAttack(id: string | undefined, learned?: number): TrialMageAttack | undefined {
+  const support = /^mage541\.(shield|haste|power|slow|reveal)$/.exec(id ?? "")?.[1] as TrialMageAttack["support"];
+  if (support) return {
+    shape:"disk",size:support === "reveal" ? 360 : 150,mp:support === "reveal" ? 6 : 12,support,rank:learned ?? 10,
+    move:{...MAGE_BASIC,moveId:id!,name:support,targeting:"self",durationMs:TRIAL_MAGE_DURATION,cooldownMs:6500,
+      beats:(support==="slow" ? [500,1250,2000,2750,3500] : [500]).map(atMs=>({atMs,damage:0,reach:MAGE_RANGE,push:0,hitStopMs:0,lunge:0}))},
+  };
+  const match = /^mage541\.(fire|ice|lightning|earth|spirit)\.(1|2|3|advanced(?:1|5)?)$/.exec(id ?? "");
+  if (!match) return;
+  const [,element,stage] = match;
+  const advanced = stage?.startsWith("advanced") ?? false;
+  const advancedRank = learned ?? (stage === "advanced1" ? 1 : stage === "advanced5" ? 5 : 10);
+  if (advanced && element === "spirit") return;
+  const tier = advanced ? 3 : Number(stage);
+  const radius = tier === 3 ? 110 : 72;
+  const shape: Shape = advanced || element === "fire" || element === "earth" ? "disk"
+    : element === "ice" ? "line" : element === "lightning" ? "chain" : tier === 3 ? "disk" : "single";
+  const size = advanced ? (element === "fire" && advancedRank >= 5 || advancedRank === 10 ? 148 : 112) : element === "spirit" ? 72 : shape === "line" ? 28 : radius;
+  const milestone = tier > 1 || (learned ?? 5) >= 5;
+  const status = element === "fire" && !advanced && milestone ? "burn"
+    : element === "ice" ? (advanced ? advancedRank >= 5 : tier === 3) ? "freeze" : advanced || milestone ? "chill" : undefined
+    : element === "lightning" && !advanced && milestone ? "shock"
+    : element === "earth" ? advanced ? advancedRank >= 5 ? "stagger" : undefined : tier === 3 ? "stun" : milestone ? "stagger" : undefined : undefined;
+  const offsets = advanced && (element !== "fire" || advancedRank < 10) ? [500, 850, 1200] : [500];
+  const power = advanced ? element === "fire" && advancedRank === 10 ? 55 : advancedRank === 10 ? 16 : advancedRank >= 5 && element === "lightning" ? 14 : 12 : element === "lightning" && tier === 3 ? 39 : [13,16,20][tier-1]!;
+  return {
+    shape, size, status, rank:advancedRank, mp:advanced ? 22 : element === "spirit" ? 8 : 13,
+    move: {
+      ...MAGE_BASIC, moveId:id!, name:`Mage ${element} ${stage}`,
+      durationMs:TRIAL_MAGE_DURATION, cooldownMs:advanced ? 4500 : element === "spirit" ? 1150 : 2000,
+      beats:offsets.map(atMs => ({ atMs, damage:power + (!advanced && learned !== undefined && tier < 3 ? learned-1 : 0), reach:MAGE_RANGE, push:0, hitStopMs:0, lunge:0 })),
+    },
+  };
+}
+
+type Point = {x:number; y:number};
+export function trialMageTargets<T extends Point>(spell:TrialMageAttack,origin:Point,focus:Point,candidates:readonly T[]): T[] {
+  const d = (a:Point,b:Point) => Math.hypot(a.x-b.x,a.y-b.y);
+  switch (spell.shape) {
+    case "single": return candidates.filter(item => item === focus);
+    case "disk": return candidates.filter(item=>d(item,focus)<=spell.size);
+    case "line": {
+      const heading=Math.atan2(focus.y-origin.y,focus.x-origin.x);
+      const x=Math.cos(heading),y=Math.sin(heading);
+      return candidates.filter(item=>{
+        const dx=item.x-origin.x,dy=item.y-origin.y;
+        const along=dx*x+dy*y;
+        return along>=0 && along<=MAGE_RANGE && Math.abs(dx*y-dy*x)<=spell.size;
+      });
+    }
+    case "chain": {
+      const remaining=new Set(candidates);
+      const chain:T[]=[];
+      let previous=focus;
+      for(let i=0;i<3;i++){
+        const next=[...remaining].filter(item=>d(item,previous)<=spell.size).sort((a,b)=>d(a,previous)-d(b,previous))[0];
+        if(!next) break;
+        chain.push(next);
+        remaining.delete(next);
+        previous=next;
+      }
+      return chain;
+    }
+  }
+}
+
+export const trialMageCooldownId = (id: string) => id.replace(/\.advanced[15]$/, ".advanced");

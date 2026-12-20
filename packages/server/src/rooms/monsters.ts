@@ -250,6 +250,8 @@ export class MonsterBrain {
   }
 
   private tauntSpeed = 1;
+  private mageChillUntil = 0;
+  mageChill(until:number) { this.mageChillUntil = Math.max(this.mageChillUntil,until); }
 
   private clearTaunt() {
     this.tauntSpeed = 1;
@@ -356,6 +358,7 @@ export class MonsterBrain {
     if (this.state.mode === "dead") {
       if (now >= this.respawnAt) {
         this.spawnSeq += 1;
+        this.mageChillUntil = 0;
         this.reset(host);
       }
       return;
@@ -444,7 +447,7 @@ export class MonsterBrain {
       this.wanderTo = null;
       if (d > stopAt) {
         // ไล่ตรงเข้าหา ทางตรงตันแล้วเลี้ยงหลบ (ไม่หาเส้นทาง)
-        const step = Math.min(this.def.chaseSpeed * this.tauntSpeed * dt, d - stopAt);
+        const step = Math.min(this.def.chaseSpeed * this.tauntSpeed * dt * (now < this.mageChillUntil ? .65 : 1), d - stopAt);
         const progress = this.moveToward(host, p, step, d, true);
         // กติกาเดิม: ใน 1.2 วินาทีเข้าใกล้ได้รวมไม่ถึง 20% ของที่เดินได้ (เช่นติดลำธาร เลี้ยงไปมาไม่คืบ): เลิกไล่ เดินกลับบ้าน
         // วัดรวมทั้งช่วง ไม่ใช่ทีละก้าว เพราะที่ริมน้ำสไลม์อาจเลี้ยงออกแล้วไถลกลับสลับกันไป
@@ -622,7 +625,7 @@ export class MonsterBrain {
         return;
       }
       this.state.facing = angleTo(this.state, this.wanderTo);
-      const step = Math.min(this.def.wanderSpeed * dt, d);
+      const step = Math.min(this.def.wanderSpeed * dt * (now < this.mageChillUntil ? .65 : 1), d);
       // เลี้ยงหลบเฉพาะตอนเดินกลับบ้าน · จุดเดินเล่นสุ่มที่ไปไม่ถึงก็แค่เลิก (ประหยัดการคำนวณ)
       const progress = this.moveToward(host, this.wanderTo, step, d, this.goingHome);
       // ชนของแล้วไถลไม่ไปไหน (ติดมุม): เลิกเป้านี้ พักแล้วสุ่มใหม่ ไม่หาทางอ้อม

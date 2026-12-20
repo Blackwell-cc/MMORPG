@@ -998,8 +998,19 @@ class SqliteSaveBackend implements SaveBackend {
       const prior = this.#q.growthRequestById.get(playerId, "skills", requestId);
       if (prior) return this.#repeated(playerId, prior);
       const current = this.#growthRecord(playerId, row);
+      const priorReset=this.#db.prepare("SELECT applied_json FROM skill_reset_requests WHERE player_id=? AND request_id=?").get(playerId,requestId);
+      if(priorReset) return {repeated:true,applied:JSON.parse(str(priorReset,"applied_json")),spent:0,record:current};
       const decision = input.decide(current);
       if (!decision.ok) return { repeated: false, decision, record: current };
+      if(decision.spent===0) {
+        const remove=this.#db.prepare("DELETE FROM skill_ranks WHERE player_id=? AND skill_id=?");
+        for(const id of Object.keys(current.skillsLearned)) {
+          if(!Object.hasOwn(decision.skillsLearned,id)) remove.run(playerId,id);
+        }
+        this.#db.prepare("INSERT INTO skill_reset_requests (player_id,request_id,applied_json) VALUES (?,?,?)")
+          .run(playerId,requestId,JSON.stringify(decision.ranks));
+        return {repeated:false,decision,record:this.#growthRecord(playerId,row)};
+      }
       const now = Date.now();
       for (const skillId of Object.keys(decision.ranks)) {
         const learned = decision.skillsLearned[skillId] ?? 0;

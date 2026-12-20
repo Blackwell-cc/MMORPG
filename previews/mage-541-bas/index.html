@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ผังสกิล Mage · UPCLASS</title>
+<style>
+@font-face{font-family:Prompt;src:url(../field-hud/prompt/Prompt-SemiBold.ttf)}
+*{box-sizing:border-box}body{margin:0;padding:clamp(12px,3vw,40px);background:radial-gradient(ellipse at top,#245354,#102829 70%);color:#fff0cc;font:15px Prompt,Tahoma,sans-serif;min-height:100vh}
+main{max-width:1280px;margin:auto;background:#112d2d;border:1px solid #c69b57;border-radius:16px;overflow:hidden;box-shadow:0 24px 60px #0007}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:16px 22px;border-bottom:1px solid #a98854;background:#214844}h1,h2,p{margin:0}h1{font-size:24px}small{color:inherit}
+button{cursor:pointer;font:inherit;border:1px solid #a68856;border-radius:7px;color:inherit;background:#20403e;padding:6px 11px}button[aria-pressed=true],.primary{background:#eac27a;color:#342613}button:disabled{opacity:.48;cursor:default}button:focus-visible{outline:3px solid #f5a945;outline-offset:3px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,36%);gap:14px;padding:14px}.tree,aside{border:1px solid #a68856;border-radius:10px;padding:14px;min-width:0}.tree{background:radial-gradient(circle,#fff2d0,#f0dfb8);color:#463017}.tree h2{font-size:19px;margin-bottom:9px}
+.row{display:grid;grid-template-columns:minmax(50px,.7fr) minmax(68px,1fr) 49px minmax(68px,1fr) 49px minmax(68px,1fr);align-items:center;gap:4px;padding:9px 0;border-bottom:1px solid #94734940}.row:last-child{border-bottom:0}
+.node{background:transparent;border-color:transparent;padding:4px 1px;color:#44311e;font-size:12px;min-width:0}.node[aria-pressed=true]{background:#f3d591;border-color:#b67124}.node.locked .icon{filter:saturate(.35) brightness(.75)}.icon{width:46px;height:46px;border:2px solid #b08b4a;border-radius:8px;background-color:#183c39;background-repeat:no-repeat;display:grid;place-items:center;margin:auto auto 3px;color:#eac27a;font-size:23px}.link{text-align:center;background:var(--element,#277366);border-radius:4px;color:#fff4db;font-size:10px;padding:2px 0;white-space:nowrap}.support{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.support .node{padding-inline:5px}
+aside{background:#142f32;display:grid;align-content:start;gap:10px}#facts{color:#e8d8b4;min-height:3em}#requirement{padding:8px;background:#214844;border-radius:6px}.controls{display:flex;gap:6px;flex-wrap:wrap}.controls button{font-size:13px}canvas{width:100%;background:#132c29;border-radius:6px;display:block}input{width:100%;accent-color:#edbe6e}footer{font-size:12px;color:#baa98b;padding:0 18px 13px}
+@media(max-width:850px){.layout{grid-template-columns:minmax(0,1fr)}}@media(max-width:480px){.layout{padding:7px}.tree,aside{padding:7px}.row{grid-template-columns:35px minmax(52px,1fr) 35px minmax(52px,1fr) 35px minmax(52px,1fr);font-size:11px}.link{font-size:8px}}
+</style>
+<main>
+<header><h1>✦ ผังสกิลเมจ</h1><nav aria-label="คลาส"><button id="one" aria-pressed="true">คลาส 1</button> <button id="two" aria-pressed="false">คลาส 2</button></nav><span id="points"></span></header>
+<div class="layout">
+<section class="tree"><h2 id="heading"></h2><div id="paths"></div><div class="support" id="support"></div></section>
+<aside>
+<output id="rank"></output><h2 id="name"></h2><p id="facts"></p><p id="requirement"></p>
+<div class="controls"><button id="down" aria-label="คืนหนึ่งแต้ม">−</button><button id="up" class="primary">วางแต้ม</button><button id="reset">ล้างแผน</button></div>
+<canvas id="stage" width="640" height="250" aria-label="ตัวอย่างแอนิเมชันเวท"></canvas>
+<div class="controls"><button id="play" class="primary">ร่ายเวท</button><button id="slow" aria-pressed="false">¼×</button><button id="fx" aria-pressed="true">เอฟเฟกต์</button></div>
+<input id="time" type="range" min="0" max="1250" value="0" aria-label="เวลาในท่าร่าย"><output id="phase"></output>
+</aside>
+</div>
+<footer>หน้าทดลองจัดสกิล · ป้ายบนเส้นระบุระดับที่ต้องมีก่อน</footer>
+</main>
+<script type="module" src="./preview.mjs"></script>
+</html>
