@@ -119,7 +119,7 @@ test("G6.59 all nine equipment types use 60/25/15 grades, distinct affixes and l
  const piece=(slot:string,itemTypeId:string)=>({slot,itemTypeId,quality:rollForestQuality(itemTypeId,itemTypeId,()=>0)!});
  const mage=activeGearTotals([piece("right-hand","cc-staff"),piece("left-hand","cc-book")],"mage");
  assert.equal(mage.matk,30);assert.equal(mage.mp,36);assert.equal(mage.stats.int,9);
- assert.equal(activeGearTotals([{slot:"left-hand",itemTypeId:"cc-bow"}],"archer").atk,24);
+ assert.equal(activeGearTotals([{slot:"right-hand",itemTypeId:"cc-bow"}],"archer").atk,24);
 });
 
 test("Caravan set pays HP, MP, damage and gauge bonus exactly once with either head",()=>{

@@ -10,16 +10,17 @@ import { ITEM } from "./items.ts";
 /** ช่องสวม · นิยามใน protocol.ts (สัญญากลาง) ตรงกับช่องที่ docs/23 และหน้าต่างตัวละคร V88 ใช้ */
 export { EQUIP_SLOTS, type EquipSlot } from "../protocol.ts";
 
-// G7.61 · Clothing fits every role. Hand slots use explicit categories, never a file or item name.
+// G7.91 · Shared clothing, explicit class hats, and primary/secondary equipment slots.
 export type EquipmentClass = "hunter-trainee" | "novice" | "warrior" | "mage" | "archer";
-export type HandKind = "sword" | "shield" | "staff" | "spellbook" | "bow";
+export type HandKind = "sword" | "shield" | "staff" | "spellbook" | "bow" | "quiver";
 
 export const HAND_RULES = {
   sword: { slot: "right-hand", roles: ["hunter-trainee", "novice", "warrior"] },
   shield: { slot: "left-hand", roles: ["novice", "warrior"] },
   staff: { slot: "right-hand", roles: ["mage"] },
   spellbook: { slot: "left-hand", roles: ["mage"] },
-  bow: { slot: "left-hand", roles: ["archer"] },
+  bow: { slot: "right-hand", roles: ["archer"] },
+  quiver: { slot: "left-hand", roles: ["archer"] },
 } as const satisfies Record<HandKind, { slot: EquipSlot; roles: readonly EquipmentClass[] }>;
 
 // G18.29: the current playable roles are Warrior by default, Mage and Archer.
@@ -28,7 +29,23 @@ export function equipmentClassOf(player: { novice?: boolean; mageTrial?: boolean
   return player.novice ? "novice" : player.mageTrial ? "mage" : player.archerTrial ? "archer" : "warrior";
 }
 
+const MEADOW_HATS = {
+  [ITEM.oakGuard]: "warrior", [ITEM.sporeSage]: "mage", [ITEM.rangerLeaf]: "archer",
+} as const;
+export const CLASS_HATS = {
+  ...MEADOW_HATS,
+  "fs-ember-helm":"warrior","fs-ember-hat":"mage","fs-ember-hood":"archer",
+  "fs-solar-helm":"warrior","fs-solar-hat":"mage","fs-solar-hood":"archer",
+  "hw-maple-helm":"warrior","hw-maple-hat":"mage","hw-maple-hood":"archer",
+  "hw-slate-helm":"warrior","hw-slate-hat":"mage","hw-slate-hood":"archer",
+} as const;
+export function classHatRole(id?: string) {
+  return id && Object.hasOwn(CLASS_HATS,id) ? CLASS_HATS[id as keyof typeof CLASS_HATS] : undefined;
+}
+
 export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { itemTypeId?: string }, role: EquipmentClass): boolean {
+  const hatRole = classHatRole(def.itemTypeId);
+  if (hatRole) return def.slot === "head" && role === hatRole;
   if (def.slot !== "left-hand" && def.slot !== "right-hand") return !def.hand;
   if (role === "hunter-trainee" && (def.itemTypeId?.startsWith("hw-") || def.itemTypeId?.startsWith("fs-") || def.itemTypeId?.startsWith("wt-") || def.itemTypeId?.startsWith("cc-") || def.itemTypeId?.startsWith("wb-"))) return false;
   if (!def.hand || (role === "hunter-trainee" && def.itemTypeId === "weapon.training-sword")) return false;
@@ -38,14 +55,14 @@ export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { ite
 
 // Invalid items in old saves stay removable. Never render them or block the class's normal attack.
 export function activeEquipment(slot: string, id: string, role: EquipmentClass): boolean {
-  if (slot !== "left-hand" && slot !== "right-hand") return true;
+  if (slot !== "left-hand" && slot !== "right-hand" && !classHatRole(id)) return true;
   const def = equipmentOf(id);
   return !!def && def.slot === slot && allowsEquipment(def, role);
 }
 
 /**
  * (G7.64 แชมป์ 19 ธ.ค. 2026) Mage และ Archer ร่ายหรือยิงได้เมื่อของในมือทุกชิ้นเป็นของที่อาชีพนั้นใช้ได้ตาม HAND_RULES
- * (คทามือขวาและตำรามือซ้ายของ Mage · ธนูมือซ้ายของ Archer) หรือมือว่าง · ของอาชีพอื่นในมือ = ไม่ได้
+ * (คทามือขวาและตำรามือซ้ายของ Mage · ธนูช่องหลักและซองลูกธนูช่องรองของ Archer) หรือมือว่าง · ของอาชีพอื่นในมือ = ไม่ได้
  * เซิร์ฟเวอร์ (canCast) และ AUTO ฝั่งเกมใช้ฟังก์ชันเดียวกัน · gear = ของที่แสดงบนตัว (syncGear กรองของผิดอาชีพออกแล้ว)
  */
 export function handsAllowCast(
@@ -104,6 +121,8 @@ export const EQUIPMENT: Readonly<Record<string, EquipmentDef>> = Object.fromEntr
     piece(ITEM.moonAlphaPants, "legs", T["moon-alpha"]),
     piece(ITEM.leatherCap, "head", 1),
     held(ITEM.leafStaff, "staff", 10),
+    ...Object.keys(MEADOW_HATS).map(id => piece(id, "head", 10)),
+    held(ITEM.oakQuiver, "quiver", 10),
     held(ITEM.acornBow, "bow", 10),
     held(ITEM.puffcapBook, "spellbook", 10),
     ...TRAINING.map(item => "hand" in item
