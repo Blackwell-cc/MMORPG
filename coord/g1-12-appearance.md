@@ -21,3 +21,7 @@
 ```sh
 node --import tsx --test --test-concurrency=1 "packages/server/test/naming/*.test.ts" "packages/server/test/persistence/*.test.ts" packages/client/test/player-name.test.ts
 ```
+
+## รอบเบต้า 20 ธ.ค. 2026
+
+เจ้าของอนุมัติให้อัปเดตออนไลน์ Codex จองการสลับเบต้า G17.28 บนฐาน 6197fb2e และพอร์ตเดิม เฉพาะส่วน G1.12 ที่ระบุข้างต้น ไม่แก้ main หรือระบบอื่น ทดสอบกับสำเนาเซฟก่อน
