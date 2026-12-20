@@ -80,4 +80,4 @@ const affixes={
  tiers:[65,30,5],values:{hp:[4,6,8],mp:[3,4,5],damage:[35,55,75],crit:[25,40,55],break:[60,90,120],guard:[20,30,40]},
  levelMultiplier:1.5,unique:true
 };
-save('catalog.json',{affixes,mapId:'windmill-bluff-01',status:'proposed',betaEnabled:false,policy:prior.policy,unitDenominator:100000,grades,caps,items,legacy:{},sets,tables,recipes,stages});
+save('catalog.json',{affixes,mapId:'windmill-bluff-01',status:'approved',betaEnabled:true,policy:prior.policy,unitDenominator:100000,grades,caps,items,legacy:{},sets,tables,recipes,stages});
