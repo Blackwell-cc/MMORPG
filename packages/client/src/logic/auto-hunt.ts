@@ -13,9 +13,12 @@ export type AutoChoice = {
   radius: number; roam: boolean; back: boolean; loot: boolean; gear: boolean;
   hp: number; mp: number; follow: boolean; leave: boolean;
 };
+/** ค่าเริ่มต้น: ใช้สกิลทำดาเมจทุกตัวที่เรียนแล้วและวางบนแถบลัด (huntingSkills กรองให้อีกชั้น) · ไม่รวมบัฟ/พาสซีฟ/คำราม */
+export const AUTO_DEFAULT_SKILLS = [...SKILL_BY_ID.values()]
+  .filter(s => s.inGame && s.kind === "active" && s.id !== "warrior.rally").map(s => s.id).slice(0, 8);
 export const AUTO_DEFAULT: AutoChoice = {
   // (G12.9) ค่าเริ่มต้นติ๊กมอนทุกชนิดในแมพ = ตีทุกตัว
-  targets: [...FIELD_MONSTER_TYPE_IDS], skills: [], basic: true, fair: true,
+  targets: [...FIELD_MONSTER_TYPE_IDS], skills: [...AUTO_DEFAULT_SKILLS], basic: true, fair: true,
   radius: 15, roam: false, back: true, loot: true, gear: true, hp: 55, mp: 30,
   follow: false, leave: true,
 };
@@ -24,7 +27,7 @@ export const FIELD_UNITS_PER_METRE = 64;
 export const AUTO_FULL = Math.ceil(BAG_MAX_STACKS * 0.9);
 
 /** (G12.9) รุ่นของค่าที่บันทึกในเครื่อง · ค่าที่ไม่มีรุ่นบันทึกก่อน G12.9 */
-export const AUTO_SAVE_VERSION = 2;
+export const AUTO_SAVE_VERSION = 3;
 /** ค่าเริ่มต้นเดิมก่อน G12.9 (2 ชนิดแรก) ไม่มีใครเลือกเอง */
 const OLD_DEFAULT_TARGETS = ["slime.leaf", "puffcap.sleepy"];
 /** ค่าที่เขียนลงเครื่อง: ใส่รุ่นไว้ เพื่อให้ค่าที่เลือกเองหลัง G12.9 ไม่ถูกแปลงซ้ำ */
@@ -37,6 +40,9 @@ export function autoLoad(saved: unknown): AutoChoice {
   const old = saved && typeof saved === "object" ? saved as Record<string, unknown> : undefined;
   if (old && old.v === undefined && Array.isArray(old.targets) && old.targets.length === OLD_DEFAULT_TARGETS.length &&
       config.targets.join() === OLD_DEFAULT_TARGETS.join()) config.targets = [...FIELD_MONSTER_TYPE_IDS];
+  // รุ่นก่อน 3 ค่าเริ่มต้นไม่ติ๊กสกิล: บัญชีเดิมที่สกิลว่างจึงได้ค่าเริ่มต้นใหม่ (ใช้สกิลทำดาเมจ) · รุ่น 3 ขึ้นไปที่ว่างคือเลือกเอง
+  const version = old && typeof old.v === "number" ? old.v : 0;
+  if (version < 3 && config.skills.length === 0) config.skills = [...AUTO_DEFAULT_SKILLS];
   return config;
 }
 
@@ -83,8 +89,9 @@ export function huntSupplies(
   if (!hp && !(mp !== undefined && mp * 100 < maxMp * config.mp)) return {};
   const items = hp ? [ITEM.hpPotionS, ITEM.hpPotionM, ITEM.hpPotionL] : [ITEM.mpPotionS, ITEM.mpPotionM, ITEM.mpPotionL];
   const use = items.find(id=>stacks.some(i=>i.itemTypeId===id));
-  // (G12.10) ยามานาหมดไม่หยุด: ตีธรรมดาต่อ หรือรอมานาถ้าปิดตีธรรมดา · ยา HP หมดยังหยุดกันล้ม
-  return use ? {use} : hp ? {stop:"ยาฟื้น HP หมด"} : {};
+  // (G12.10) ยามานาหมดไม่หยุด: ตีธรรมดาต่อ หรือรอมานาถ้าปิดตีธรรมดา
+  // (เจ้าของสั่ง 21 ธ.ค.) ยา HP หมดก็ไม่หยุด: ล่าต่อจนกว่าตัวละครจะล้ม (tick หยุดเองเมื่อ hp <= 0)
+  return use ? {use} : {};
 }
 
 type Mob = Point & { id: string; typeId: string; hp: number; maxHp: number; shield?: number; shieldMax?: number };
