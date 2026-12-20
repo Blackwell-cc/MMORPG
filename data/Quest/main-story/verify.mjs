@@ -60,7 +60,7 @@ for(const [i,q] of pack.quests.entries()){
     assert.equal(cues.get(id).episode,q.episode,id)
     used.add(id)
   }
-  const accepted=read('reward-proposal.json').completionRewards[i]
+  const accepted=i?read('reward-proposal.json').completionRewards[i]:read('starter-reward-revision.json').reward
   assert.equal(q.reward.kind,'configured')
   assert.equal(q.reward.approval.status,'owner-approved')
   assert.equal(q.reward.experience,accepted.baseExp)
@@ -81,17 +81,24 @@ assert.equal(last.completionEffect.showTutorialFlag,false)
 assert.equal(pack.entities['เคน'].interactive,false)
 console.log('ผ่านข้อมูล 6 ตอน คิวตรงต้นฉบับ 189 คิว ไม่มีคีย์ขาดหรือลำดับอ้างอิงข้ามตอน')
 assert.deepEqual(pack.parameters,{'episode02.monsterGoal':5,'episode03.monsterGoal':5,'episode04.monsterGoal':6,'episode05.monsterGoal':5,'episode06.monsterGoal':3})
-assert.deepEqual(first.external.approvedGoals,{buyPotion:1,defeatSlime:3,collectJelly:1,sellJelly:1})
-assert.equal(first.external.starterGrant.coins,12)
-assert.deepEqual(first.external.starterGrant.items,[{itemTypeId:'weapon.traveler-sword',qty:1}])
-assert.equal(first.external.starterGrant.onceOnJoin,true)
+assert.deepEqual(first.external.approvedGoals,{defeatSlime:3,collectJelly:1,sellJelly:1})
+assert.equal(first.external.starterGrant.enabled,false)
+assert.equal(first.external.starterGrant.coins,0)
+assert.deepEqual(first.external.starterGrant.items,[])
+assert.equal(first.external.starterGrant.onceOnJoin,false)
+assert.equal(first.external.starterGrant.preserveExistingEquipment,true)
+assert.deepEqual(first.objectives.map(o=>o.key),['join-guild','go-field','hunt-slime','collect-loot','return-town','sell-loot','report-guild'])
+const revision=read('starter-reward-revision.json')
+assert.equal(first.reward.approval.task,'G10.53')
+assert.equal(revision.completedSavePolicy,'preserve-complete-no-retroactive-grant')
 assert.equal(first.reward.authority,'G10.2/tutorial-completion')
 assert.equal(first.external.completionRewardRef,'main-return-01.reward')
 const totals=pack.quests.reduce((a,q)=>({
 base:a.base+q.reward.experience,job:a.job+q.reward.jobExperience,coins:a.coins+q.reward.coins,
-potions:a.potions+q.reward.items.filter(i=>i.itemTypeId==='potion.hp-s').reduce((n,i)=>n+i.qty,0)
-}),{base:0,job:0,coins:0,potions:0})
-assert.deepEqual(totals,{base:800,job:400,coins:128,potions:12})
+potions:a.potions+q.reward.items.filter(i=>i.itemTypeId==='potion.hp-s').reduce((n,i)=>n+i.qty,0),
+mana:a.mana+q.reward.items.filter(i=>i.itemTypeId==='potion.mp-s').reduce((n,i)=>n+i.qty,0)
+}),{base:0,job:0,coins:0,potions:0,mana:0})
+assert.deepEqual(totals,{base:800,job:400,coins:180,potions:20,mana:10})
 const g=pack.tutorialJellyGuarantee
 assert.equal(g.approval.status,'owner-approved')
 assert.equal(g.withinFirstCreditedKills,3)

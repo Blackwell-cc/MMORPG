@@ -1,0 +1,57 @@
+{
+  "formatVersion": 1,
+  "id": "G10.53-starter-reward",
+  "status": "owner-approved",
+  "approval": {
+    "status": "owner-approved",
+    "date": "2026-12-20",
+    "task": "G10.53",
+    "source": "owner-chat-approved-G10.52-preview"
+  },
+  "questId": "main-return-01",
+  "previousReward": {
+    "coins": 8,
+    "experience": 30,
+    "jobExperience": 15,
+    "items": [
+      {
+        "itemTypeId": "potion.hp-s",
+        "qty": 2
+      }
+    ]
+  },
+  "reward": {
+    "coins": 60,
+    "baseExp": 30,
+    "jobExp": 15,
+    "items": [
+      {
+        "itemTypeId": "potion.hp-s",
+        "qty": 10
+      },
+      {
+        "itemTypeId": "potion.mp-s",
+        "qty": 10
+      }
+    ]
+  },
+  "grantPolicy": "replace-old-completion-reward-once-on-submit",
+  "additionalGrant": false,
+  "completedSavePolicy": "preserve-complete-no-retroactive-grant",
+  "episodes2to6": "unchanged",
+  "totals": {
+    "baseExp": 800,
+    "jobExp": 400,
+    "coins": 180,
+    "hpPotionS": 20,
+    "mpPotionS": 10
+  },
+  "tutorialPolicy": {
+    "starterEquipment": "preserve-existing-no-new-grant",
+    "mandatoryPurchase": false,
+    "slimeKills": 3,
+    "jellyCollected": 1,
+    "jellySold": 1,
+    "guarantee": "unchanged"
+  }
+}
