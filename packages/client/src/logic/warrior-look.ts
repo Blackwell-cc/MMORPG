@@ -42,7 +42,7 @@ if(stride>2**31)throw Error("Equipment art fields exceed the signed rig mask");
 export const fieldCodes = FOREST_GEAR.map((i,j)=>{
   const {stride,radix}=slotCodes.get(i.slot)!;
   const index=1+FOREST_GEAR.slice(0,j).filter(other=>other.slot===i.slot).length;
-  return {value:index*stride, matches:(bits:number)=>Math.floor(bits/stride)%radix===index};
+  return {value:index*stride, matches:(bits:number)=>Math.floor((bits % 2**32)/stride)%radix===index};
 });
 
 /** ของที่สวม → บิตชุด V99g · ไอเทมที่ไม่ใช่อุปกรณ์ของช่องนั้นไม่นับ */
@@ -76,8 +76,8 @@ export function lookBits(gear: WornGear | undefined): number {
     }
   });
 
-  if (gear.body === ITEM.noviceShirt) bits |= NOVICE_LOOK.body;
-  if (gear.legs === ITEM.novicePants) bits |= NOVICE_LOOK.legs;
+  if (gear.body === ITEM.noviceShirt) bits += NOVICE_LOOK.body;
+  if (gear.legs === ITEM.novicePants) bits += NOVICE_LOOK.legs;
 
   return bits;
 }
