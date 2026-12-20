@@ -1,0 +1,565 @@
+{
+  "mapId": "windmill-bluff-01",
+  "version": 1,
+  "approval": {
+    "design": "approved",
+    "scale": "approved",
+    "balance": "approved",
+    "loot": "proposed",
+    "live": false
+  },
+  "proposedExpToNext": {
+    "32": 5750,
+    "33": 6100,
+    "34": 6460,
+    "35": 6830,
+    "36": 7210
+  },
+  "species": [
+    {
+      "key": "flour-mimic",
+      "name": "กระสอบงับแป้ง",
+      "element": "normal",
+      "habitat": "ริมทางเกวียนฝั่งค่าย",
+      "visual": {
+        "heightVsWarrior": 0.76,
+        "lift": 0
+      },
+      "lore": "กระสอบที่หล่นจากเกวียนโรงสีเริ่มกลืนแป้งที่หกเองได้ มันชอบนอนขวางรอยล้อเพื่อรอถุงต่อไป",
+      "combat": {
+        "aggroRadius": 0,
+        "chaseSpeed": 125,
+        "respawnMs": 8000,
+        "windupMs": 750,
+        "attackPeriodMs": 2600,
+        "shield": {
+          "stunMs": 1250,
+          "bonusPct": 40
+        }
+      },
+      "move": {
+        "id": "flour-pounce",
+        "name": "กระโดดงับ",
+        "shape": "rect",
+        "reach": 150,
+        "width": 96
+      },
+      "ability": {
+        "lockDirection": true,
+        "missDelayMs": 650,
+        "description": "ปากถุงรูดแน่นก่อนกระโดดงับตรงหน้า ถ้าหลบออกข้าง แป้งจะหกจนมันต้องก้มเก็บ ทำให้ท่าถัดไปช้าลง 0.65 วิ"
+      },
+      "levels": [
+        {
+          "level": 31,
+          "maxHp": 1550,
+          "maxShield": 364,
+          "basicDamage": 61,
+          "followupDamage": 0,
+          "exp": 117,
+          "jobExp": 58,
+          "stats": {
+            "str": 57,
+            "agi": 54,
+            "vit": 44,
+            "int": 25,
+            "dex": 56,
+            "luk": 34
+          }
+        },
+        {
+          "level": 32,
+          "maxHp": 1616,
+          "maxShield": 376,
+          "basicDamage": 63,
+          "followupDamage": 0,
+          "exp": 120,
+          "jobExp": 60,
+          "stats": {
+            "str": 58,
+            "agi": 55,
+            "vit": 45,
+            "int": 26,
+            "dex": 57,
+            "luk": 34
+          }
+        },
+        {
+          "level": 33,
+          "maxHp": 1683,
+          "maxShield": 388,
+          "basicDamage": 65,
+          "followupDamage": 0,
+          "exp": 123,
+          "jobExp": 61,
+          "stats": {
+            "str": 59,
+            "agi": 56,
+            "vit": 46,
+            "int": 27,
+            "dex": 58,
+            "luk": 35
+          }
+        }
+      ]
+    },
+    {
+      "key": "shale-gecko",
+      "name": "ตุ๊กแกหางผา",
+      "element": "earth",
+      "habitat": "ริมลานผาแดง",
+      "visual": {
+        "heightVsWarrior": 0.81,
+        "lift": 0
+      },
+      "lore": "ปลายหางสะสมชั้นหินแดงจากผาที่มันเกาะ ยิ่งยึดเท้าแน่นก็ยิ่งเหวี่ยงหางได้ไกล",
+      "combat": {
+        "aggroRadius": 0,
+        "chaseSpeed": 109,
+        "respawnMs": 8000,
+        "windupMs": 950,
+        "attackPeriodMs": 2450,
+        "shield": {
+          "stunMs": 1300,
+          "bonusPct": 40
+        }
+      },
+      "move": {
+        "id": "shale-sweep",
+        "name": "หางหินกวาด",
+        "shape": "cone",
+        "reach": 163,
+        "spreadDeg": 180
+      },
+      "ability": {
+        "lockDirection": true,
+        "missShieldBonusPct": 25,
+        "missRecoveryMs": 1200,
+        "description": "ปุ่มเท้ายึดพื้นก่อนกวาดหางครึ่งวง อ้อมหลังให้มันตีพลาด หางจะติดร่องหิน 1.2 วิ ระหว่างนั้นทำดาเมจโล่เพิ่ม 25% เฉพาะส่วนที่โล่รับได้"
+      },
+      "levels": [
+        {
+          "level": 31,
+          "maxHp": 1530,
+          "maxShield": 438,
+          "basicDamage": 65,
+          "followupDamage": 0,
+          "exp": 120,
+          "jobExp": 60,
+          "stats": {
+            "str": 61,
+            "agi": 43,
+            "vit": 61,
+            "int": 22,
+            "dex": 54,
+            "luk": 31
+          }
+        },
+        {
+          "level": 32,
+          "maxHp": 1596,
+          "maxShield": 452,
+          "basicDamage": 67,
+          "followupDamage": 0,
+          "exp": 123,
+          "jobExp": 61,
+          "stats": {
+            "str": 62,
+            "agi": 44,
+            "vit": 62,
+            "int": 23,
+            "dex": 55,
+            "luk": 31
+          }
+        },
+        {
+          "level": 33,
+          "maxHp": 1663,
+          "maxShield": 466,
+          "basicDamage": 69,
+          "followupDamage": 0,
+          "exp": 126,
+          "jobExp": 63,
+          "stats": {
+            "str": 63,
+            "agi": 45,
+            "vit": 63,
+            "int": 24,
+            "dex": 56,
+            "luk": 32
+          }
+        },
+        {
+          "level": 34,
+          "maxHp": 1731,
+          "maxShield": 480,
+          "basicDamage": 71,
+          "followupDamage": 0,
+          "exp": 129,
+          "jobExp": 64,
+          "stats": {
+            "str": 64,
+            "agi": 46,
+            "vit": 64,
+            "int": 25,
+            "dex": 57,
+            "luk": 32
+          }
+        }
+      ]
+    },
+    {
+      "key": "samara-scorpion",
+      "name": "แมงป่องก้ามเมเปิล",
+      "element": "plant",
+      "habitat": "ใต้ต้นเมเปิลฝั่งตะวันตก",
+      "visual": {
+        "heightVsWarrior": 0.88,
+        "lift": 0
+      },
+      "lore": "ก้ามหยักเลียนแบบใบเมเปิลร่วง เถาเหนียวใต้ก้ามช่วยรั้งแมลงที่โดนลมพัดผ่าน",
+      "combat": {
+        "aggroRadius": 0,
+        "chaseSpeed": 117,
+        "respawnMs": 8000,
+        "windupMs": 850,
+        "attackPeriodMs": 2400,
+        "shield": {
+          "stunMs": 1250,
+          "bonusPct": 40
+        }
+      },
+      "move": {
+        "id": "samara-pinch",
+        "name": "ก้ามใบหนีบ",
+        "shape": "cone",
+        "reach": 152,
+        "spreadDeg": 90
+      },
+      "ability": {
+        "lockDirection": true,
+        "slowPct": 18,
+        "slowMs": 1250,
+        "stackable": false,
+        "description": "ก้ามใบกางออกก่อนหนีบเป็นพัดด้านหน้า ถ้าโดนจะเดินช้าลง 18% นาน 1.25 วิ ไม่ซ้อนและไม่ลดความเร็วโจมตี ถอยพ้นปลายก้ามได้ก่อนหนีบ"
+      },
+      "levels": [
+        {
+          "level": 32,
+          "maxHp": 1638,
+          "maxShield": 414,
+          "basicDamage": 68,
+          "followupDamage": 0,
+          "exp": 124,
+          "jobExp": 62,
+          "stats": {
+            "str": 59,
+            "agi": 49,
+            "vit": 55,
+            "int": 35,
+            "dex": 57,
+            "luk": 24
+          }
+        },
+        {
+          "level": 33,
+          "maxHp": 1706,
+          "maxShield": 427,
+          "basicDamage": 70,
+          "followupDamage": 0,
+          "exp": 127,
+          "jobExp": 63,
+          "stats": {
+            "str": 60,
+            "agi": 50,
+            "vit": 56,
+            "int": 36,
+            "dex": 58,
+            "luk": 24
+          }
+        },
+        {
+          "level": 34,
+          "maxHp": 1775,
+          "maxShield": 440,
+          "basicDamage": 72,
+          "followupDamage": 0,
+          "exp": 130,
+          "jobExp": 65,
+          "stats": {
+            "str": 61,
+            "agi": 51,
+            "vit": 57,
+            "int": 37,
+            "dex": 59,
+            "luk": 25
+          }
+        }
+      ]
+    },
+    {
+      "key": "wind-kite",
+      "name": "กระเบนว่าว",
+      "element": "wind",
+      "habitat": "เหนือทุ่งรวงทอง",
+      "visual": {
+        "heightVsWarrior": 0.96,
+        "lift": 30
+      },
+      "lore": "กระเบนว่าวตามลมอุ่นบนทุ่งข้าว มันใช้ริบบิ้นวัดทิศลมก่อนโฉบผ่านยอดรวง",
+      "combat": {
+        "aggroRadius": 0,
+        "chaseSpeed": 148,
+        "respawnMs": 8000,
+        "windupMs": 900,
+        "attackPeriodMs": 2350,
+        "shield": {
+          "stunMs": 1200,
+          "bonusPct": 40
+        }
+      },
+      "move": {
+        "id": "harvest-dive",
+        "name": "โฉบตัดรวง",
+        "shape": "rect",
+        "reach": 322,
+        "width": 90
+      },
+      "ability": {
+        "lockDirection": true,
+        "chargeDistance": 258,
+        "chargeMs": 360,
+        "missDelayMs": 550,
+        "description": "ริบบิ้นตึงก่อนโฉบตรง 258 หน่วยใน 0.36 วิ พอริบบิ้นตึงให้หลบข้าง พลาดแล้วต้องวนรับลมเพิ่ม 0.55 วิ หยุดเมื่อชนฉาก"
+      },
+      "levels": [
+        {
+          "level": 33,
+          "maxHp": 1725,
+          "maxShield": 391,
+          "basicDamage": 71,
+          "followupDamage": 0,
+          "exp": 128,
+          "jobExp": 64,
+          "stats": {
+            "str": 50,
+            "agi": 72,
+            "vit": 40,
+            "int": 38,
+            "dex": 61,
+            "luk": 25
+          }
+        },
+        {
+          "level": 34,
+          "maxHp": 1794,
+          "maxShield": 403,
+          "basicDamage": 73,
+          "followupDamage": 0,
+          "exp": 131,
+          "jobExp": 65,
+          "stats": {
+            "str": 51,
+            "agi": 73,
+            "vit": 41,
+            "int": 39,
+            "dex": 62,
+            "luk": 25
+          }
+        },
+        {
+          "level": 35,
+          "maxHp": 1864,
+          "maxShield": 415,
+          "basicDamage": 75,
+          "followupDamage": 0,
+          "exp": 134,
+          "jobExp": 67,
+          "stats": {
+            "str": 52,
+            "agi": 74,
+            "vit": 42,
+            "int": 40,
+            "dex": 63,
+            "luk": 26
+          }
+        }
+      ]
+    },
+    {
+      "key": "dew-lynx",
+      "name": "แมวป่าหยาดหมอก",
+      "element": "water",
+      "habitat": "ชายหญ้าข้างสะพานแขวน",
+      "visual": {
+        "heightVsWarrior": 0.96,
+        "lift": 0
+      },
+      "lore": "หยดหมอกที่จับตัวตามหางเก็บเงาของเหยื่อไว้ชั่วพริบตา มันจึงตะปบซ้ำที่เดิมแม้เหยื่อจะวิ่งหนีแล้ว",
+      "combat": {
+        "aggroRadius": 0,
+        "chaseSpeed": 140,
+        "respawnMs": 8000,
+        "windupMs": 800,
+        "attackPeriodMs": 2250,
+        "shield": {
+          "stunMs": 1300,
+          "bonusPct": 40
+        }
+      },
+      "move": {
+        "id": "dewdrop-claw",
+        "name": "ตะปบหยดน้ำ",
+        "shape": "rect",
+        "reach": 204,
+        "width": 96
+      },
+      "ability": {
+        "lockDirection": true,
+        "requiresFirstHit": true,
+        "followupAfterMs": 600,
+        "description": "ปลายหางรวมหยดน้ำแล้วตะปบ หากโดนจึงส่งหยดน้ำซ้ำแนวเดิมอีก 0.6 วิถัดมา ก้าวออกข้างหรือทำ BREAK เพื่อตัดฮิตสองได้"
+      },
+      "levels": [
+        {
+          "level": 34,
+          "maxHp": 1788,
+          "maxShield": 426,
+          "basicDamage": 49,
+          "followupDamage": 26,
+          "exp": 133,
+          "jobExp": 66,
+          "stats": {
+            "str": 54,
+            "agi": 64,
+            "vit": 47,
+            "int": 48,
+            "dex": 59,
+            "luk": 20
+          }
+        },
+        {
+          "level": 35,
+          "maxHp": 1858,
+          "maxShield": 439,
+          "basicDamage": 50,
+          "followupDamage": 27,
+          "exp": 136,
+          "jobExp": 68,
+          "stats": {
+            "str": 55,
+            "agi": 65,
+            "vit": 48,
+            "int": 49,
+            "dex": 60,
+            "luk": 20
+          }
+        },
+        {
+          "level": 36,
+          "maxHp": 1929,
+          "maxShield": 452,
+          "basicDamage": 51,
+          "followupDamage": 28,
+          "exp": 139,
+          "jobExp": 69,
+          "stats": {
+            "str": 56,
+            "agi": 66,
+            "vit": 49,
+            "int": 50,
+            "dex": 61,
+            "luk": 21
+          }
+        }
+      ]
+    },
+    {
+      "key": "mill-fist",
+      "name": "หุ่นกังหันหมัดไม้",
+      "element": "wind",
+      "habitat": "ลานข้างกังหันลม",
+      "visual": {
+        "heightVsWarrior": 1.1,
+        "lift": 0
+      },
+      "lore": "หุ่นที่เคยช่วยหมุนโม่ในวันที่ลมสงบยังคอยป้องกันแกนกังหัน มันสะสมลมไว้ในข้อหมัดไม้",
+      "combat": {
+        "aggroRadius": 0,
+        "chaseSpeed": 98,
+        "respawnMs": 8000,
+        "windupMs": 1150,
+        "attackPeriodMs": 2550,
+        "shield": {
+          "stunMs": 1500,
+          "bonusPct": 45
+        }
+      },
+      "move": {
+        "id": "mill-pressure",
+        "name": "หมัดอัดลม",
+        "shape": "rect",
+        "reach": 224,
+        "width": 134
+      },
+      "ability": {
+        "lockDirection": true,
+        "shieldScaleIncluded": 1.25,
+        "description": "ใบพัดเร่งรอบก่อนอัดหมัดลมเป็นทางกว้าง หลบข้างช่วงง้างได้ โครงไม้เสริมโล่ 25% รวมในตารางแล้ว ทำ BREAK จะหยุดใบพัดและเปิดช่องสวน 1.5 วิ ดาเมจเพิ่ม 45%"
+      },
+      "levels": [
+        {
+          "level": 35,
+          "maxHp": 1848,
+          "maxShield": 525,
+          "basicDamage": 79,
+          "followupDamage": 0,
+          "exp": 141,
+          "jobExp": 70,
+          "stats": {
+            "str": 74,
+            "agi": 39,
+            "vit": 76,
+            "int": 26,
+            "dex": 61,
+            "luk": 23
+          }
+        },
+        {
+          "level": 36,
+          "maxHp": 1919,
+          "maxShield": 540,
+          "basicDamage": 81,
+          "followupDamage": 0,
+          "exp": 144,
+          "jobExp": 72,
+          "stats": {
+            "str": 75,
+            "agi": 40,
+            "vit": 77,
+            "int": 27,
+            "dex": 62,
+            "luk": 23
+          }
+        },
+        {
+          "level": 37,
+          "maxHp": 1991,
+          "maxShield": 555,
+          "basicDamage": 83,
+          "followupDamage": 0,
+          "exp": 147,
+          "jobExp": 73,
+          "stats": {
+            "str": 76,
+            "agi": 41,
+            "vit": 78,
+            "int": 28,
+            "dex": 63,
+            "luk": 24
+          }
+        }
+      ]
+    }
+  ]
+}

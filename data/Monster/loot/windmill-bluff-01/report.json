@@ -1,0 +1,400 @@
+{
+  "route": [
+    28,
+    41,
+    40,
+    41,
+    55,
+    41
+  ],
+  "prior": {
+    "kills": 218,
+    "coins": 3352.4488000000006,
+    "perKill": 15.378205504587159,
+    "nonGearPerKill": 9.856146788990825,
+    "units": 187.49738,
+    "gear": 1.52158,
+    "anyGear": 0.7829669445656624,
+    "anyBlue": 0.20417354567465174,
+    "anyRare": 0.12264120652085975,
+    "diadem": 0.1032940262208294,
+    "relic": 0.021565163901326012,
+    "roles": {
+      "warrior": {
+        "primary": 0.19015721693281995,
+        "bluePrimary": 0.031103107187070433,
+        "secondary": 0.1031660027882122
+      },
+      "mage": {
+        "primary": 0.19015721693281995,
+        "bluePrimary": 0.031103107187070433,
+        "secondary": 0.1031660027882122
+      },
+      "archer": {
+        "primary": 0.19006493051232654,
+        "bluePrimary": 0.031093214824943316,
+        "secondary": 0
+      }
+    },
+    "minutes": 38.69968333333333,
+    "coinsPerMinute": 86.62729281591884,
+    "nonGearPerMinute": 55.52086774181184
+  },
+  "current": {
+    "kills": 246,
+    "coins": 4197.0842,
+    "perKill": 17.061317886178863,
+    "nonGearPerKill": 11.140609756097561,
+    "units": 211.40295999999998,
+    "gear": 1.54036,
+    "anyGear": 0.7869697604035991,
+    "anyBlue": 0.20640927802541476,
+    "anyRare": 0.13726206177837885,
+    "diadem": 0.11576353719555565,
+    "relic": 0.024301086162071717,
+    "roles": {
+      "warrior": {
+        "primary": 0.19021628435922389,
+        "bluePrimary": 0.031118288639922387,
+        "secondary": 0.10308503082030096
+      },
+      "mage": {
+        "primary": 0.19021958774326087,
+        "bluePrimary": 0.03112455701342176,
+        "secondary": 0.10327671463867161
+      },
+      "archer": {
+        "primary": 0.19023731171640568,
+        "bluePrimary": 0.031122560965788915,
+        "secondary": 0
+      }
+    },
+    "minutes": 47.21091666666666,
+    "coinsPerMinute": 88.9007139944681,
+    "nonGearPerMinute": 58.04992136352645
+  },
+  "zones": [
+    {
+      "kills": 1,
+      "coins": 15.163,
+      "perKill": 15.163,
+      "nonGearPerKill": 9.81,
+      "units": 0.8604,
+      "gear": 0.007299999999999999,
+      "anyGear": 0.007299999999999973,
+      "anyBlue": 0.0010949999999999571,
+      "anyRare": 0.0006000000000000449,
+      "diadem": 0.0004999999999999449,
+      "relic": 0.00009999999999998899,
+      "roles": {
+        "warrior": {
+          "primary": 0,
+          "bluePrimary": 0,
+          "secondary": 0
+        },
+        "mage": {
+          "primary": 0,
+          "bluePrimary": 0,
+          "secondary": 0
+        },
+        "archer": {
+          "primary": 0,
+          "bluePrimary": 0,
+          "secondary": 0
+        }
+      }
+    },
+    {
+      "kills": 1,
+      "coins": 14.52,
+      "perKill": 14.52,
+      "nonGearPerKill": 10.435,
+      "units": 0.8582000000000001,
+      "gear": 0.0051,
+      "anyGear": 0.005099999999999993,
+      "anyBlue": 0.0007650000000000157,
+      "anyRare": 0.0006000000000000449,
+      "diadem": 0.0004999999999999449,
+      "relic": 0.00009999999999998899,
+      "roles": {
+        "warrior": {
+          "primary": 0,
+          "bluePrimary": 0,
+          "secondary": 0
+        },
+        "mage": {
+          "primary": 0,
+          "bluePrimary": 0,
+          "secondary": 0
+        },
+        "archer": {
+          "primary": 0,
+          "bluePrimary": 0,
+          "secondary": 0
+        }
+      }
+    },
+    {
+      "kills": 1,
+      "coins": 14.347999999999997,
+      "perKill": 14.347999999999997,
+      "nonGearPerKill": 10.525,
+      "units": 0.8565,
+      "gear": 0.0034,
+      "anyGear": 0.0033999999999999586,
+      "anyBlue": 0.0005100000000000104,
+      "anyRare": 0.0006000000000000449,
+      "diadem": 0.0004999999999999449,
+      "relic": 0.00009999999999998899,
+      "roles": {
+        "warrior": {
+          "primary": 0.0029000000000000137,
+          "bluePrimary": 0.0004349999999999632,
+          "secondary": 0
+        },
+        "mage": {
+          "primary": 0,
+          "bluePrimary": 0,
+          "secondary": 0
+        },
+        "archer": {
+          "primary": 0,
+          "bluePrimary": 0,
+          "secondary": 0
+        }
+      }
+    },
+    {
+      "kills": 1,
+      "coins": 16.722600000000003,
+      "perKill": 16.722600000000003,
+      "nonGearPerKill": 11.165000000000001,
+      "units": 0.8585799999999999,
+      "gear": 0.0054800000000000005,
+      "anyGear": 0.00548000000000004,
+      "anyBlue": 0.0008219999999999894,
+      "anyRare": 0.0006000000000000449,
+      "diadem": 0.0004999999999999449,
+      "relic": 0.00009999999999998899,
+      "roles": {
+        "warrior": {
+          "primary": 0,
+          "bluePrimary": 0,
+          "secondary": 0
+        },
+        "mage": {
+          "primary": 0,
+          "bluePrimary": 0,
+          "secondary": 0
+        },
+        "archer": {
+          "primary": 0.002829999999999999,
+          "bluePrimary": 0.00042450000000004984,
+          "secondary": 0
+        }
+      }
+    },
+    {
+      "kills": 1,
+      "coins": 16.470399999999998,
+      "perKill": 16.470399999999998,
+      "nonGearPerKill": 11.79,
+      "units": 0.8576900000000001,
+      "gear": 0.00459,
+      "anyGear": 0.004589999999999983,
+      "anyBlue": 0.0006884999999999808,
+      "anyRare": 0.0006000000000000449,
+      "diadem": 0.0004999999999999449,
+      "relic": 0.00009999999999998899,
+      "roles": {
+        "warrior": {
+          "primary": 0,
+          "bluePrimary": 0,
+          "secondary": 0
+        },
+        "mage": {
+          "primary": 0.0021099999999999453,
+          "bluePrimary": 0.00031650000000005285,
+          "secondary": 0.0019799999999999818
+        },
+        "archer": {
+          "primary": 0,
+          "bluePrimary": 0,
+          "secondary": 0
+        }
+      }
+    },
+    {
+      "kills": 1,
+      "coins": 24.6776,
+      "perKill": 24.6776,
+      "nonGearPerKill": 12.459999999999999,
+      "units": 0.8656299999999999,
+      "gear": 0.01253,
+      "anyGear": 0.012530000000000041,
+      "anyBlue": 0.001879500000000034,
+      "anyRare": 0.0006000000000000449,
+      "diadem": 0.0004999999999999449,
+      "relic": 0.00009999999999998899,
+      "roles": {
+        "warrior": {
+          "primary": 0.0023100000000000342,
+          "bluePrimary": 0.00034650000000002734,
+          "secondary": 0.002650000000000041
+        },
+        "mage": {
+          "primary": 0.0023100000000000342,
+          "bluePrimary": 0.00034650000000002734,
+          "secondary": 0
+        },
+        "archer": {
+          "primary": 0.0023100000000000342,
+          "bluePrimary": 0.00034650000000002734,
+          "secondary": 0
+        }
+      }
+    }
+  ],
+  "odds": {
+    "warrior": {
+      "two": 0.21396582778535483,
+      "three": 0.03481758649727212
+    },
+    "mage": {
+      "two": 0.21406325823811445,
+      "three": 0.03488047988926696
+    },
+    "archer": {
+      "two": 0.18108841217075178,
+      "three": 0.026583239880820016
+    }
+  },
+  "times": {
+    "prior": [
+      6.814166666666666,
+      6.667000000000001,
+      6.755
+    ],
+    "current": [
+      6.379166666666667,
+      6.493333333333333,
+      6.328333333333333
+    ]
+  },
+  "fights": [
+    {
+      "key": "wind-kite",
+      "level": 35,
+      "old": [
+        6.615,
+        6.667,
+        6.755
+      ],
+      "current": [
+        6.205,
+        5.625,
+        6.115
+      ]
+    },
+    {
+      "key": "dew-lynx",
+      "level": 35,
+      "old": [
+        6.615,
+        6.667,
+        6.755
+      ],
+      "current": [
+        6.205,
+        6.667,
+        6.115
+      ]
+    },
+    {
+      "key": "dew-lynx",
+      "level": 36,
+      "old": [
+        6.84,
+        6.667,
+        6.755
+      ],
+      "current": [
+        6.205,
+        6.667,
+        6.115
+      ]
+    },
+    {
+      "key": "mill-fist",
+      "level": 35,
+      "old": [
+        6.84,
+        6.667,
+        6.755
+      ],
+      "current": [
+        6.205,
+        6.667,
+        6.115
+      ]
+    },
+    {
+      "key": "mill-fist",
+      "level": 36,
+      "old": [
+        6.84,
+        6.667,
+        6.755
+      ],
+      "current": [
+        6.615,
+        6.667,
+        6.755
+      ]
+    },
+    {
+      "key": "mill-fist",
+      "level": 37,
+      "old": [
+        7.135,
+        6.667,
+        6.755
+      ],
+      "current": [
+        6.84,
+        6.667,
+        6.755
+      ]
+    }
+  ],
+  "short": {
+    "kills": 149,
+    "coins": 2543.6512,
+    "perKill": 17.07148456375839,
+    "nonGearPerKill": 11.140536912751678,
+    "units": 128.04682,
+    "gear": 0.93492,
+    "anyGear": 0.6088033717920228,
+    "anyBlue": 0.13091915704867307,
+    "anyRare": 0.08554482730867452,
+    "diadem": 0.07180981940889697,
+    "relic": 0.01479027830770352,
+    "roles": {
+      "warrior": {
+        "primary": 0.11972235860566605,
+        "bluePrimary": 0.018924904584443403,
+        "secondary": 0.0641854351788046
+      },
+      "mage": {
+        "primary": 0.11972451317910959,
+        "bluePrimary": 0.01892871294598919,
+        "secondary": 0.06331175864563554
+      },
+      "archer": {
+        "primary": 0.12073337942283235,
+        "bluePrimary": 0.019094107572609875,
+        "secondary": 0
+      }
+    }
+  }
+}
