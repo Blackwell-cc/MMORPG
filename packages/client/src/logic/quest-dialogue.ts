@@ -1,5 +1,6 @@
 // G10.39 / G10.43 on the central board. Presentation only.
 import { TUTORIAL_COMPLETION_REWARD as reward } from "@upclass/shared/data/tutorial.ts";
+import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { TUTORIAL_TEXT } from "./tutorial.ts";
 import type { TutorialEvent } from "../net/tutorial-protocol.ts";
 
@@ -10,7 +11,7 @@ export function clerkDialogue(step: TutorialEvent["step"] | undefined): readonly
   ];
   if (step === "report-guild") return [
     "กลับมาแล้ว! เป็นยังไงบ้างคะ สไลม์ที่ทุ่งใบอ่อนรับมือยากไหม?",
-    `ส่งเควสเพื่อรับ ${reward.baseExp} EXP, ${reward.jobExp} Job EXP, ${reward.coins} เหรียญ และยาฟื้นพลังขวดเล็ก ${reward.items[0].qty} ขวดค่ะ`,
+    `ส่งเควสเพื่อรับ ${reward.baseExp} EXP, ${reward.jobExp} Job EXP, ${reward.coins} เหรียญ และ${reward.items.map(item => `${ITEM_TYPES[item.itemTypeId]!.name} ${item.qty} ขวด`).join(" กับ")}ค่ะ`,
   ];
   if (step === "collect-loot") return ["เก็บเยลลี่จากสไลม์ที่ทุ่งใบอ่อน แล้วเอามาขายที่ตลาดนะคะ"];
   return [TUTORIAL_TEXT[step].hint];

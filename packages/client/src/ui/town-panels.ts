@@ -193,7 +193,7 @@ export class TalkDialog {
     if (this.index + 1 >= this.lines.length) {
       const action = this.action;
       if (action?.offer && !this.offer) {
-        this.offer = openQuestOffer(this.root.parentElement!, action.offer, () => this.next(), () => this.close());
+        this.offer = openQuestOffer(this.root.parentElement!, action.offer, () => this.next(), () => this.close(), action.label);
         this.root.style.visibility = "hidden";
         return true;
       }
