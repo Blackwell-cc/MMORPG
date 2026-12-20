@@ -118,7 +118,7 @@ test("G6.55 all thirteen equipment types use 60/25/15 grades, distinct affixes a
 });
 
 test("G7.94 class headwear and independent quiver contribute to pennant set and combat",()=>{
- const p=(slot:string,itemTypeId:string)=>({slot,itemTypeId});
+ const p=(slot:string,itemTypeId:string)=>({slot,itemTypeId,quality:rollForestQuality(itemTypeId,itemTypeId,()=>0)!});
  for(const [role,head,primary,secondary,stat] of [
   ["warrior","wt-guard-helm","wt-saber","wt-wall","str"],
   ["mage","wt-guard-hat","wt-staff","wt-book","int"],
