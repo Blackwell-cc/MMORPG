@@ -76,4 +76,4 @@ const tables=species.map((s,i)=>{
  return {key:s.key,name:s.name,kills:route[i],levels:s.levels.map(l=>l.level),rows,none:remaining/100000};
 });
 const affixes=prior.affixes;
-save('catalog.json',{affixes,mapId:'amber-root-01',status:'approved',betaEnabled:false,policy:prior.policy,unitDenominator:100000,grades,caps,items,legacy:{},sets,tables,recipes,stages});
+save('catalog.json',{affixes,mapId:'amber-root-01',status:'approved',betaEnabled:true,policy:prior.policy,unitDenominator:100000,grades,caps,items,legacy:{},sets,tables,recipes,stages});
