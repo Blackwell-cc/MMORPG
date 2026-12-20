@@ -68,6 +68,7 @@ import { checkJoinOptions, dashSeqOf, parseDash, parseInput } from "../rooms/val
 import { getServices } from "../services.ts";
 import { admitToMap } from "../world/entry.ts";
 import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts";
+import { performWarp } from "../world/warp.ts";
 import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMost } from "../world/presence.ts";
 // (G11.2 แชมป์ ทีม E) ปาร์ตี้อยู่รอดข้ามแมพ: เมืองรับข้อความปาร์ตี้เหมือนทุ่ง
 import { attachPartyRoom, type PartyRoomHandle } from "../party/party-room.ts";
@@ -193,6 +194,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       this.handleShopJob(client, msg, "ซื้อคืน", (rt) => rt.buybacks, (rt, shop, raw, id) => this.answerBuyback(rt, shop, raw, id),
         (c, d, inventory, buyback) => c.send(S2C.buybackResult, { ...d, inventory, buyback } satisfies BuybackResult)),
     [C2S.buy]: (client: Client, msg: unknown) => this.handleBuy(client, msg),
+    [C2S.warp]: (client: Client, msg: unknown) => this.handleWarp(client, msg),
     [C2S.forgeItem]: (client: Client, msg: unknown) =>
       this.handleShopJob<ForgeDecision>(client, msg, "ตีบวก", rt => rt.forges, async (rt, _shop, raw, requestId) => {
         const forge = getServices().forge;
@@ -306,6 +308,18 @@ export class TownRoom extends Room<{ state: FieldState }> {
     await sendQuestSnapshot(client, rt.playerId, "TownRoom", TOWN_MAP_ID);
     await sendNameRequired(client, rt.playerId, "TownRoom");
     if (!existing) await recordArrival(rt.playerId, TOWN_MAP_ID);
+  }
+
+  /** (G8.18) วาร์ปจากหน้าแผนที่โลก: เสียเหรียญแล้วได้ตั๋วย้ายแมพ */
+  private async handleWarp(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    const { result, transfer } = await performWarp({ raw, playerId: rt.playerId, alive: rt.state.hp > 0, exits: this.exits, now: this.readClock() });
+    client.send(S2C.warpResult, result);
+    if (!transfer) return;
+    rt.move = { x: 0, y: 0 };
+    rt.dash.stop(rt.state, this.now);
+    client.send(S2C.transfer, transfer);
   }
 
   override onDrop(client: Client) {

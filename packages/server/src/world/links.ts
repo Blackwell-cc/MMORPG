@@ -71,6 +71,38 @@ export class LinkWatcher {
     return p && now < p.expiresAt ? { ...p } : null;
   }
 
+  /**
+   * (G8.18) วาร์ป: ออกตั๋วไปแมพ toMapId ที่จุดเกิด แล้วผู้เล่นยืนรอเปลี่ยนห้องเหมือนเดินเข้าประตู
+   * คืน null ถ้าแมพไม่มีห้อง ถ้าอยู่ระหว่างรอตั๋วเดิม หรือเป็นแมพเดียวกับห้องนี้ (ยังไม่หักเงิน/ออกตั๋วอะไร)
+   */
+  warp(playerId: string, toMapId: string, now: number): TransferEvent | null {
+    if (toMapId === this.mapId || this.isFrozen(playerId, now)) return null;
+    const roomName = roomForMap(toMapId);
+    const destination = this.resolveLayout(toMapId);
+    if (!roomName || !destination) return null;
+    const ticket = this.desk.issue({
+      playerId,
+      fromMapId: this.mapId,
+      toMapId,
+      linkId: "warp",
+      arrive: arrivalPoint(destination, "__warp__"),
+      now,
+    });
+    const s = this.#players.get(playerId) ?? { armed: false, pending: null };
+    s.armed = false;
+    s.pending = { ticket: ticket.id, fromMapId: this.mapId, toMapId, roomName, linkId: "warp", expiresAt: ticket.expiresAt };
+    this.#players.set(playerId, s);
+    return { ...s.pending };
+  }
+
+  /** (G8.18) ยกเลิกตั๋วที่ออกไปแล้วแต่ยังไม่ได้ส่ง (วาร์ปแต่หักเหรียญไม่ผ่าน) */
+  cancel(playerId: string): void {
+    const s = this.#players.get(playerId);
+    if (!s) return;
+    s.pending = null;
+    s.armed = false;
+  }
+
   /** เรียกทุกรอบหลังขยับผู้เล่น คืนข้อความ transfer เมื่อเพิ่งออกตั๋ว (ส่งให้ผู้เล่นคนนั้น) */
   update(playerId: string, at: Point, now: number): TransferEvent | null {
     let s = this.#players.get(playerId);

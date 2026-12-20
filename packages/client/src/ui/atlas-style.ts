@@ -41,6 +41,7 @@ export const css=`
 .u-atlas h4{display:flex;align-items:center;gap:10px;font-size:14px;color:#f2cd88;margin:14px 0 4px}
 .u-atlas h4:after{content:'';height:1px;flex:1;background:linear-gradient(90deg,#c9ae705c,transparent)}
 .u-atlas p{color:#f0f5e8;font-size:14px;font-weight:500;line-height:1.6;overflow-wrap:anywhere}
+.u-atlas .ua-warp{margin-top:14px;display:grid;gap:5px}.u-atlas .ua-warp-go{padding:10px 12px;border:2px solid #d9a93f;border-radius:9px;background:linear-gradient(#f7c95b,#d59a2c);color:#3a2408;font:inherit;font-weight:700;cursor:pointer}.u-atlas .ua-warp-go:hover{filter:brightness(1.08)}.u-atlas .ua-warp small{color:#b1c9bc;font-size:12px;text-align:center}
 .u-atlas p.ua-note{margin-top:9px;color:#b1c9bc;font-size:13px}
 .u-atlas details{margin-top:10px;font-size:14px;color:#afebdd}.u-atlas summary{cursor:pointer}
 .u-atlas .ua-row{width:100%;text-align:left;border-bottom:1px solid #72948747;gap:11px;padding:7px 4px;line-height:1.4;font-size:15px}

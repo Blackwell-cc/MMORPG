@@ -375,6 +375,12 @@ class SqliteSaveBackend implements SaveBackend {
   }
 
   /** กองของตามลำดับที่ได้มา · มีเงิน = บรรทัดเงินบรรทัดแรก (WALLET_STACK_ID) */
+  /** (G8.18) ค่าวาร์ป: UPDATE เดียวมีเงื่อนไขเหรียญพอ · true = หักแล้ว */
+  async chargeCoins(playerId: string, coins: number): Promise<boolean> {
+    if (!Number.isInteger(coins) || coins <= 0) return false;
+    return this.#transaction("chargeCoins", (): boolean => this.#q.chargeCoins.run(coins, Date.now(), playerId, coins).changes > 0);
+  }
+
   async commitForge(playerId: string, msg: ForgeMessage): Promise<ForgeDecision> {
     const { stackId, requestId, level } = msg;
     const fail = (reason: ForgeFailure): ForgeDecision => ({ requestId, ok: false, reason });
@@ -1386,6 +1392,7 @@ interface Statements {
   takeEntryQty: StatementSync;
   deleteEntry: StatementSync;
   spendCoins: StatementSync;
+  chargeCoins: StatementSync;
   buybackById: Query;
   insertBuybackRequest: StatementSync;
   buyById: Query;
@@ -1506,6 +1513,7 @@ function prepareStatements(db: DatabaseSync): Statements {
     takeEntryQty: db.prepare("UPDATE buyback_entries SET qty = qty - ? WHERE entry_id = ?"),
     deleteEntry: db.prepare("DELETE FROM buyback_entries WHERE entry_id = ?"),
     spendCoins: db.prepare("UPDATE players SET coins = coins - ?, updated_at = ? WHERE player_id = ?"),
+    chargeCoins: db.prepare("UPDATE players SET coins = coins - ?, updated_at = ? WHERE player_id = ? AND coins >= ?"),
     buybackById: q("SELECT result_json FROM buyback_requests WHERE player_id = ? AND request_id = ?"),
     insertBuybackRequest: db.prepare(
       "INSERT INTO buyback_requests (player_id, request_id, npc_id, coins_spent, result_json, created_at) VALUES (?, ?, ?, ?, ?, ?)",

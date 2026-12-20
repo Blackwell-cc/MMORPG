@@ -1,5 +1,6 @@
 import { C2S as ForgeC2S, S2C as ForgeS2C } from "@upclass/shared";
 import type { ForgeResult, ForgeMessage } from "@upclass/shared/data/forge.ts";
+import type { WarpMessage, WarpResult } from "@upclass/shared/data/warp.ts";
 // การเชื่อมต่อเซิร์ฟเวอร์จริงด้วย @colyseus/sdk 0.18 · ฐานจากหัวหน้า ลูกทีม ค เป็นเจ้าของต่อ
 //
 // การต่อใหม่ (เกณฑ์ข้อ 6 ฝั่งเกม) มี 3 ชั้น:
@@ -406,6 +407,9 @@ export class ColyseusLink implements GameLink {
 
   sendForge(msg: ForgeMessage): boolean { return this.send(ForgeC2S.forgeItem, msg); }
 
+  /** (G8.18) วาร์ปจากหน้าแผนที่โลก */
+  sendWarp(msg: WarpMessage): boolean { return this.send(C2S.warp, msg); }
+
   sendBrewPotion(msg: BrewPotionMessage): boolean {
     return this.send(BREW_POTION_MESSAGE, msg);
   }
@@ -700,6 +704,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.friendResult, (e) => this.emitter.emit("friendResult", e));
     room.onMessage(S2C.friendEvent, (e) => this.emitter.emit("friendEvent", e));
     room.onMessage(S2C.profileResult, (e) => this.emitter.emit("profileResult", e));
+    room.onMessage(S2C.warpResult, (e: WarpResult) => this.emitter.emit("warpResult", e));
     room.onMessage(S2C.transfer, (e: TransferEvent) => this.beginTransfer(room, e));
 
     room.onDrop((code) => {

@@ -13,6 +13,8 @@ import type { FriendLedger } from "./social/friend-ledger.ts";
 
 export interface ServerServices {
   forge?: import("@upclass/shared/data/forge.ts").ForgeLedger;
+  /** (G8.18) หักเหรียญค่าวาร์ปแบบอะตอม · ไม่ใส่ = วาร์ปไม่ได้ */
+  warp?: { chargeCoins(playerId: string, coins: number): Promise<boolean> };
   save: SaveStore;
   loot: LootService;
   /**

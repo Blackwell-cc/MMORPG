@@ -1,4 +1,5 @@
 import type { ForgeDecision, ForgeMessage } from "@upclass/shared/data/forge.ts";
+import { WARP_COST, type WarpResult } from "@upclass/shared/data/warp.ts";
 // ฉากทุ่งล่า · ฐานจากหัวหน้า ลูกทีม ค เป็นเจ้าของต่อ
 // ฉากนี้รวมตรรกะฝั่งผู้เล่น: อ่านสถานะจากเซิร์ฟเวอร์ รับปุ่ม ส่งคำขอ และสั่งตัววาดผ่าน interface ใน src/view/
 // ฉากไม่สร้างรูปทรงเอง (ยกเว้นจุดที่กล้องตามซึ่งมองไม่เห็น) Codex จึงเปลี่ยนภาพได้โดยไม่แตะไฟล์นี้
@@ -529,6 +530,7 @@ export class FieldScene extends Phaser.Scene {
     this.worldMap = new WorldMap(host);
     this.worldMap.onTravel = path => this.beginJourney(path);
     this.worldMap.onCancelTravel = () => this.cancelJourney();
+    this.worldMap.onWarp = (mapId) => this.requestWarp(mapId);
     this.worldMap.onWalk = (p) => {
       this.cancelJourney();
       if (!this.auto.open) this.mapClick = p;
@@ -800,6 +802,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("lockResult", (e) => this.shopReq.onLock(e)),
       l.on("buyResult", (e) => { this.potions.onBuyResult(e); this.resultSound(e.ok, "buy", e.requestId); }),
       l.on("useItemResult", (e) => { this.potions.onUseItemResult(e); this.resultSound(e.ok, "potion", e.requestId); }),
+      l.on("warpResult", (e) => this.onWarpResult(e)),
       l.on("forgeResult", e => {
         if (this.forging?.requestId !== e.requestId) return;
         this.forging = undefined;
@@ -1753,6 +1756,27 @@ export class FieldScene extends Phaser.Scene {
   /** ปุ่มเดินที่กดอยู่จริงตอนนี้ */
   private rawMoveKeys(): MoveKeys {
     return { up: this.keys.W.isDown, down: this.keys.S.isDown, left: this.keys.A.isDown, right: this.keys.D.isDown };
+  }
+
+  /** (G8.18) กดวาร์ปในหน้าแผนที่โลก */
+  private requestWarp(mapId: string): void {
+    if (this.link.status !== "connected" || this.transferTo !== undefined) return this.hud.notice("รอสักครู่ แล้วลองใหม่", "info");
+    this.cancelJourney();
+    this.auto.stop("วาร์ป");
+    if (!this.link.sendWarp?.({ requestId: this.newRequestId(), toMapId: mapId })) this.hud.notice("วาร์ปไม่ได้ในตอนนี้", "info");
+  }
+
+  private onWarpResult(e: WarpResult): void {
+    if (e.ok) {
+      this.worldMap?.close();
+      this.hud.notice(`วาร์ปแล้ว · -${e.cost} เหรียญ`, "info");
+      return;
+    }
+    const why: Record<string, string> = {
+      coins: `เหรียญไม่พอ ต้องใช้ ${WARP_COST} เหรียญ`, busy: "กำลังย้ายแมพอยู่", dead: "ตัวละครล้มอยู่ วาร์ปไม่ได้",
+      "same-map": "อยู่ที่แมพนี้แล้ว", "bad-map": "วาร์ปไปที่นี่ไม่ได้", unavailable: "ระบบวาร์ปยังใช้ไม่ได้",
+    };
+    this.hud.notice(why[e.reason ?? ""] ?? "วาร์ปไม่สำเร็จ", "info");
   }
 
   private onTransfer(e: TransferEvent): void {
