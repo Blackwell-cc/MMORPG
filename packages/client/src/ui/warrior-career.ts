@@ -1,12 +1,10 @@
+import { CareerDialog, button, type CareerContext } from "./career-dialog.ts";
+import { el } from "./town-panels.ts";
 // G5.24 · V52 แบบ A และสมุด V53 แยกการดูข้อมูลออกจากการเปลี่ยนอาชีพและการใช้แต้ม
 import { SKILLS, type SkillKind } from "@upclass/shared/data/growth.ts";
 import { skillArt } from "../art/ui/v109-art.ts";
 import { rankOf } from "../logic/skill-tree.ts";
-import type { GrowthView } from "../view/renderer.ts";
-import { keepInside } from "./shop-d2.ts";
-import { el } from "./town-panels.ts";
 import { advancedSkills } from "./warrior-career-data.ts";
-import { careerStyle } from "./warrior-career-style.ts";
 
 type ClassId = "warrior" | keyof typeof advancedSkills;
 interface Career {
@@ -28,19 +26,9 @@ const jobs: Career[] = [
 // เงื่อนไขตัวอย่าง V52 เท่านั้น ไม่ใช่เกณฑ์อนุมัติเลื่อนอาชีพของเซิร์ฟเวอร์
 const levels = ["", "อาชีพปัจจุบัน", "ตัวละคร Lv. 50 · อาชีพ Lv. 50", "ตัวละคร Lv. 80 · อาชีพ Lv. 50"];
 const filters = { all: "ทั้งหมด", active: "กดใช้", buff: "บัฟ", passive: "ติดตัว" };
-interface CareerDeps {
-  player(): { name: string; level: number } | undefined;
-  growth(): GrowthView | undefined;
+interface CareerDeps extends CareerContext {
   effect(id: string, rank: number): string;
   select(id: string): void;
-}
-
-function button(parent: HTMLElement, title: string, click: () => void) {
-  const btn = el("button", "", parent);
-  btn.type = "button";
-  btn.textContent = title;
-  btn.onclick = click;
-  return btn;
 }
 
 function profile(parent: HTMLElement, job: Career) {
@@ -54,65 +42,15 @@ function profile(parent: HTMLElement, job: Career) {
   return body;
 }
 
-export class WarriorCareer {
-  private readonly dialog: HTMLDialogElement;
-  private readonly sheet: HTMLElement;
-  private readonly title: HTMLElement;
-  private readonly info: HTMLElement;
-  private readonly content: HTMLElement;
-  private readonly note: HTMLElement;
-  private readonly backBtn: HTMLButtonElement;
-  private current?: Career;
-
+export class WarriorCareer extends CareerDialog<Career> {
   constructor(host: HTMLElement, private readonly deps: CareerDeps) {
-    this.dialog = el("dialog", "wc-dialog", host);
-    this.dialog.setAttribute("aria-label", "เส้นทางอาชีพนักรบ");
-    keepInside(this.dialog);
-    el("style", "", this.dialog).textContent = careerStyle;
-    this.sheet = el("div", "wc-sheet", this.dialog);
-    const top = el("header", "", this.sheet);
-    this.title = el("h2", "", top);
-    this.info = el("span", "", top);
-    button(top, "×", () => this.close()).setAttribute("aria-label", "กลับสู่ผังสกิล");
-    this.content = el("div", "wc-body", this.sheet);
-    const bottom = el("footer", "", this.sheet);
-    this.note = el("span", "", bottom);
-    this.backBtn = button(bottom, "", () => this.back());
-    this.dialog.oncancel = e => { e.preventDefault(); this.back(); };
+    super(host, deps, "เส้นทางอาชีพนักรบ");
   }
 
-  get isOpen() { return this.dialog.open; }
-
-  layout() {
+  override refresh() {
+    super.refresh();
     if (!this.isOpen) return;
-    // Keep the exact 1500 × 876 board proportions on wide screens. Narrow screens reflow in CSS.
-    const scale = Math.min(1, (innerWidth - 32) / 1500, (innerHeight - 32) / 876);
-    const compact = scale < 0.67;
-    this.sheet.classList.toggle("wc-compact", compact);
-    this.sheet.style.zoom = String(compact ? 1 : scale);
-  }
-
-  open() {
-    this.dialog.showModal();
-    this.layout();
-    this.map();
-    this.refresh();
-  }
-
-  close() {
-    if (this.isOpen) this.dialog.close();
-    this.current = undefined;
-  }
-
-  back() {
-    if (this.current) this.map(this.current.id);
-    else this.close();
-  }
-
-  refresh() {
-    if (!this.isOpen) return;
-    const p = this.deps.player(), g = this.deps.growth();
-    this.info.textContent = [p && p.name, p && "ตัวละคร Lv. " + p.level, g && "อาชีพ Lv. " + g.jobLevel].filter(Boolean).join("　·　");
+    const g = this.deps.growth();
     if (this.current?.id !== "warrior") return;
     for (const row of this.content.querySelectorAll<HTMLElement>("[data-study]")) {
       const id = row.dataset.study!;
@@ -122,7 +60,7 @@ export class WarriorCareer {
     }
   }
 
-  private map(focus: ClassId = "warrior") {
+  protected map(focus: ClassId = "warrior") {
     this.current = undefined;
     this.title.textContent = "เส้นทางอาชีพนักรบ";
     this.note.textContent = "เลือกดูสกิลของแต่ละอาชีพได้จากปุ่มใต้คำอธิบาย · ระดับที่ใช้เลื่อนคลาสเป็นตัวอย่าง";
