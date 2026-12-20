@@ -771,6 +771,8 @@
 | G7-c30 | 19 ธ.ค. 2026 | แชมป์ | G7.85 | เสนอ | ถึง Codex ก่อนเขียน schema ของ G7.83: ตีบวก G8.10 (`claude/bron-forge` caf44cb0) ใช้ v12 แบบตารางข้าง `forge_levels(stack_id, level)` ผูกกับ stack_id (ไม่แก้ item_stacks/equipped_items เพราะของในกระเป๋ากับของที่สวมใช้ stack_id เดียวกัน) + `forge_requests` กันส่งซ้ำ + คอลัมน์ `forge_level` ใน storage_stacks และ buyback_entries (ฝากคลังและซื้อคืนพาค่าไปด้วย) · ทั้งสองงานแตะ storage_stacks กับ buyback_entries และต้องพาค่ารายชิ้นผ่านคลังและซื้อคืนแบบเดียวกัน ทีมเสนอใช้ทางเดียว เช่นตาราง `item_instances(stack_id, forge_level, grade, options)` แทนการเพิ่มคอลัมน์ทุกตาราง · หัวหน้าเลือกลำดับตอนรวม งานที่เข้าทีหลังเลื่อนเป็น v13 |
 | G7-c32 | 19 ธ.ค. 2026 | แชมป์ | G7.73 | แจ้ง | ถึง Codex: `art/bron/acorn-bow.png` กับ `art/bron/leaf-staff.png` ไม่มีโค้ดใช้แล้วหลังรวม meadow-hands (ไบต์ตรงกับ `art/meadow-hands`) ไอคอนสามชิ้นทุ่งโหลดจาก meadow-hands · ลบหรือเก็บได้ตามสะดวก ทีมไม่แตะ art/** |
 | G7-c33 | 21 ธ.ค. 2026 | Codex | G7.92 | บั๊ก | [ออปชันทับแหล่งดรอปในกล่องข้อมูล](coord/hollowwood-class-kit/hunt.md) ปรับใน codex/hollowwood-popup-792 ที่ 79b3786a ตรวจ 30 ชิ้นบนเครื่องผ่าน รอตรวจรวมและเปิดเบต้า |
+| G7-c34 | 21 ธ.ค. 2026 | Codex | G7.92 | บั๊ก | หมวกเมเปิลชาดกับเกล็ดศิลา Mage บังผมและหน้าผาก · แยกปีกหน้าหลังใน codex/hollowwood-head-792 |
+| G7-c35 | 21 ธ.ค. 2026 | Codex | G7.92 | บั๊ก | หมวกเกราะเกล็ดผา Warrior ใหญ่เกินหัว · ปรับขนาดและช่องหน้าใน codex/hollowwood-head-792 |
 
 ---
 
