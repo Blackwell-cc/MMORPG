@@ -10,6 +10,8 @@ export const WILDWOOD_OPEN = SUN_OPEN && process.env.UPCLASS_WILDWOOD === "1";
 // G9.35 requires both ends of the woodland pass. Build client and server together.
 export const WEST_OPEN = HOLLOWWOOD_OPEN && process.env.UPCLASS_WEST_FIELDS === "1";
 export const POLLEN_OPEN = WEST_OPEN && process.env.UPCLASS_POLLEN_BELLS === "1";
+// Pollen Bells already requires the western fields, including Watchtower.
+export const MOON_OPEN = POLLEN_OPEN && process.env.UPCLASS_MOON_MIRROR === "1";
 // All three neighbours share one switch for both directions.
 export const WIND_OPEN = SUN_OPEN && POLLEN_OPEN && process.env.UPCLASS_WIND_RISE === "1";
 export const CAMP_OPEN = WEST_OPEN && process.env.UPCLASS_CARAVAN_CAMP === "1";

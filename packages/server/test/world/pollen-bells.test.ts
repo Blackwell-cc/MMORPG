@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FOREST_STAIRS as stairs, POLLEN as field, TOWN_01 } from "@upclass/shared/data/maps.ts";
-import { WIND_OPEN, WEST_OPEN, POLLEN_OPEN } from "@upclass/shared/data/west-access.ts";
+import { MOON_OPEN, WIND_OPEN, WEST_OPEN, POLLEN_OPEN } from "@upclass/shared/data/west-access.ts";
 import { ROOM_POLLEN, roomForMap } from "@upclass/shared/data/world.ts";
 import { entryMapFor } from "../../src/world/entry.ts";
 import { arrivalPoint, checkLinks, LinkWatcher } from "../../src/world/links.ts";
@@ -11,7 +11,7 @@ test("Pollen Bells · east gate requires Forest Stairs, north requires Wind Rise
   assert.equal(POLLEN_OPEN,WEST_OPEN && process.env.UPCLASS_POLLEN_BELLS==="1");
   assert.equal(roomForMap(field.id),POLLEN_OPEN?ROOM_POLLEN:undefined);
   assert.equal(entryMapFor(field.id),POLLEN_OPEN?field.id:TOWN_01.id);
-  assert.deepEqual(field.links!.filter(g=>g.to).map(g=>g.id),WIND_OPEN?["stair-return","wind-pennants"]:POLLEN_OPEN?["stair-return"]:[]);
+  assert.deepEqual(field.links!.filter(g=>g.to).map(g=>g.id),POLLEN_OPEN?["stair-return",...(WIND_OPEN?["wind-pennants"]:[]),...(MOON_OPEN?["mill-lights"]:[])]:[]);
   for(const g of field.links!){
     assert.equal(checkLinks(g.arrive,field),null);
     if(!g.to)assert.equal(checkLinks(g,field),null);
