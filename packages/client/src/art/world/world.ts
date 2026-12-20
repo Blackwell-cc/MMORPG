@@ -66,6 +66,10 @@ import { profiles as GAIT, scale as GAIT_SCALE } from "./codex/warrior-v99g/warr
 /** (G16.49) ฝีเท้านักธนู/นักเวท: ครึ่งรอบก้าววิ่งเท่านักรบ (พิกเซลโลก) · ขยับเกินนี้ในเฟรมเดียว = วาร์ป ไม่ใช่ก้าว */
 const RANGED_HALF_STRIDE = (GAIT.jog.stride * GAIT_SCALE) / 2;
 const RANGED_JUMP_PX = 65;
+
+import {NOVICE_LOOK_MASK} from "./novice-equipment-flags.mjs";
+import {noviceReady} from "./novice-outfit.mjs";
+
 import { IMPACT_GRACE_S, strikeOf, type StrikeRun } from "./warrior-strikes.ts";
 import { markers as rallyMarkers } from "./codex/warrior-v99g/warrior-play-v103/effects.mjs";
 import { lookBits, MEADOW_HAND_MASK, OUTFIT_03_MASK, TRACKER, type WornGear } from "../../logic/warrior-look.ts";
@@ -409,11 +413,12 @@ export class ArtWorld implements WorldRenderer {
   private dressed?: { key: string; url: string; canvas: HTMLCanvasElement };
   outfitPortrait() {
     const p = this.selfView();
-    if (!p || (!p.look.head && !(p.rigBits & (OUTFIT_03_MASK | MEADOW_HAND_MASK | TRACKER.sword | TRACKER.shield)))) return;
+    if (!p || (!p.look.head && !p.starterOutfit && !(p.rigBits & (OUTFIT_03_MASK | MEADOW_HAND_MASK | TRACKER.sword | TRACKER.shield | NOVICE_LOOK_MASK)))) return;
     const archer = this.archer.has(p.id);
     const mage = this.mage.has(p.id);
     // (G7.59) Layers load on first use: keep the cache key apart until they are ready, or the badge keeps the base look.
-    const key = [p.look.head?.key, p.rigBits, archer, mage, outfitReady(p.rigBits)].join(":");
+    const key = [p.look.head?.key, p.rigBits, archer, mage, p.starterOutfit, outfitReady(p.rigBits),noviceReady(p.rigBits,!!p.starterOutfit)].join(":");
+
     if (this.dressed?.key === key) return this.dressed;
     const img = this.ensureArt();
     if (!img) return;
@@ -422,8 +427,9 @@ export class ArtWorld implements WorldRenderer {
     canvas.height = 524;
     const c = canvas.getContext("2d")!;
     if (archer) {
-      if (!this.archer.drawPortrait(c, img, p.rigBits, p.look.head)) return;
-    } else if (!this.mage.drawPortrait(c, img, p.rigBits, mage, p.look.head)) return;
+      if (!this.archer.drawPortrait(c, img, p.rigBits, p.look.head,p.starterOutfit)) return;
+    } else if (!this.mage.drawPortrait(c, img, p.rigBits, mage, p.look.head,p.starterOutfit)) return;
+
     return this.dressed = { key, canvas, url: canvas.toDataURL() };
   }
 
@@ -454,6 +460,9 @@ export class ArtWorld implements WorldRenderer {
     return {
       setArcherTrial: (enabled) => this.archer.set(init.id,enabled),
       setAppearance: (value) => view.look.set(value),
+
+      setStarterOutfit: (enabled) => { view.starterOutfit=enabled; },
+
       setMageTrial: (enabled) => this.mage.set(init.id, enabled),
       setPosition: (x, y) => view.moveTo(x, y, nowS()),
       setFacing: (angle) => view.setFacingAngle(angle),

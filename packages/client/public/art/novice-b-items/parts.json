@@ -1,0 +1,380 @@
+{
+  "version": 2,
+  "method": "Alpha-bounded source crops only",
+  "parts": [
+    {
+      "name": "torso",
+      "source": "art/raw/novice-b-equipment-v2/cloth-atlas.png",
+      "sourceSha256": "50f456cadfd549557f34e85a5cace536005a4f0a1d4c40b3de159607231895c5",
+      "cell": [
+        0,
+        0,
+        512,
+        341
+      ],
+      "crop": [
+        191,
+        24,
+        220,
+        298
+      ],
+      "size": [
+        220,
+        298
+      ],
+      "sha256": "82ae034924df443bdb7116d5044b2bd4c3b3b1de89c9ece3f52c992a723b3952"
+    },
+    {
+      "name": "upperNear",
+      "source": "art/raw/novice-b-equipment-v2/cloth-atlas.png",
+      "sourceSha256": "50f456cadfd549557f34e85a5cace536005a4f0a1d4c40b3de159607231895c5",
+      "cell": [
+        512,
+        0,
+        1024,
+        341
+      ],
+      "crop": [
+        678,
+        44,
+        177,
+        197
+      ],
+      "size": [
+        177,
+        197
+      ],
+      "sha256": "560e5db2a30b198d6481ee4ff14d509f8859d7c480afda8d5462b9550c2654ec"
+    },
+    {
+      "name": "upperFar",
+      "source": "art/raw/novice-b-equipment-v2/cloth-atlas.png",
+      "sourceSha256": "50f456cadfd549557f34e85a5cace536005a4f0a1d4c40b3de159607231895c5",
+      "cell": [
+        1024,
+        0,
+        1536,
+        341
+      ],
+      "crop": [
+        1170,
+        44,
+        176,
+        197
+      ],
+      "size": [
+        176,
+        197
+      ],
+      "sha256": "4f9ceb5f862290fed27fe18d3ef3e7d4ddf4318debad06a64b638199cb45ca6a"
+    },
+    {
+      "name": "forearm",
+      "source": "art/raw/novice-b-equipment-v2/cloth-atlas.png",
+      "sourceSha256": "50f456cadfd549557f34e85a5cace536005a4f0a1d4c40b3de159607231895c5",
+      "cell": [
+        0,
+        341,
+        512,
+        683
+      ],
+      "crop": [
+        224,
+        397,
+        133,
+        244
+      ],
+      "size": [
+        133,
+        244
+      ],
+      "sha256": "d8ec66fd5142b61e27ab4b603abc5a8f8570a596be3ca16fd9011919f928e452"
+    },
+    {
+      "name": "thighNear",
+      "source": "art/raw/novice-b-equipment-v2/cloth-atlas.png",
+      "sourceSha256": "50f456cadfd549557f34e85a5cace536005a4f0a1d4c40b3de159607231895c5",
+      "cell": [
+        512,
+        341,
+        1024,
+        683
+      ],
+      "crop": [
+        658,
+        367,
+        191,
+        289
+      ],
+      "size": [
+        191,
+        289
+      ],
+      "sha256": "a62f4a84eae47ee797432aa77673225a029cd92607425ffb0bf1e184582b916a"
+    },
+    {
+      "name": "thighFar",
+      "source": "art/raw/novice-b-equipment-v2/cloth-atlas.png",
+      "sourceSha256": "50f456cadfd549557f34e85a5cace536005a4f0a1d4c40b3de159607231895c5",
+      "cell": [
+        1024,
+        341,
+        1536,
+        683
+      ],
+      "crop": [
+        1171,
+        367,
+        188,
+        289
+      ],
+      "size": [
+        188,
+        289
+      ],
+      "sha256": "50767da023a6a0ee5775c82b1b69d9ee9b5f5d4cfe4935523d4397c4d3d9a81e"
+    },
+    {
+      "name": "bootNear",
+      "source": "art/raw/novice-b-equipment-v2/cloth-atlas.png",
+      "sourceSha256": "50f456cadfd549557f34e85a5cace536005a4f0a1d4c40b3de159607231895c5",
+      "cell": [
+        0,
+        683,
+        512,
+        1024
+      ],
+      "crop": [
+        164,
+        725,
+        237,
+        249
+      ],
+      "size": [
+        237,
+        249
+      ],
+      "sha256": "bc0fa576c6b26951d08ce0d18fa16139b4f21c4ccaf443a2c3713a6b0db10b7f"
+    },
+    {
+      "name": "bootFar",
+      "source": "art/raw/novice-b-equipment-v2/cloth-atlas.png",
+      "sourceSha256": "50f456cadfd549557f34e85a5cace536005a4f0a1d4c40b3de159607231895c5",
+      "cell": [
+        512,
+        683,
+        1024,
+        1024
+      ],
+      "crop": [
+        648,
+        725,
+        235,
+        249
+      ],
+      "size": [
+        235,
+        249
+      ],
+      "sha256": "3a98d199cde7afc79524f4184aff6c133a529ad41d93d75efb3d77c4aa1c54c8"
+    },
+    {
+      "name": "pelvis",
+      "source": "art/raw/novice-b-equipment-v2/cloth-atlas.png",
+      "sourceSha256": "50f456cadfd549557f34e85a5cace536005a4f0a1d4c40b3de159607231895c5",
+      "cell": [
+        1024,
+        683,
+        1536,
+        1024
+      ],
+      "crop": [
+        1103,
+        738,
+        295,
+        205
+      ],
+      "size": [
+        295,
+        205
+      ],
+      "sha256": "71ab1abdadc618390c8b19640f4eb6720d021afc976ecf3b92464077ae20be58"
+    },
+    {
+      "name": "handRelaxRight",
+      "source": "art/raw/novice-b-equipment-v2/hands-atlas.png",
+      "sourceSha256": "feb5c5a8716b6acc723c1f908e1c7459a06a260b743e3cb599bbed76bef56073",
+      "cell": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "crop": [
+        155,
+        127,
+        224,
+        287
+      ],
+      "size": [
+        224,
+        287
+      ],
+      "sha256": "812678995b96b5ad3768c3e097cb0ed4afe5759d198cbc7068bbdad7fee081f5"
+    },
+    {
+      "name": "handRelaxLeft",
+      "source": "art/raw/novice-b-equipment-v2/hands-atlas.png",
+      "sourceSha256": "feb5c5a8716b6acc723c1f908e1c7459a06a260b743e3cb599bbed76bef56073",
+      "cell": [
+        512,
+        0,
+        1024,
+        512
+      ],
+      "crop": [
+        677,
+        127,
+        190,
+        288
+      ],
+      "size": [
+        190,
+        288
+      ],
+      "sha256": "cee5ecdd9baf94f12cebb3d66dcee9e03cd687ba7ba21acc82574afa0ce7fbea"
+    },
+    {
+      "name": "handGrip",
+      "source": "art/raw/novice-b-equipment-v2/hands-atlas.png",
+      "sourceSha256": "feb5c5a8716b6acc723c1f908e1c7459a06a260b743e3cb599bbed76bef56073",
+      "cell": [
+        0,
+        512,
+        512,
+        1024
+      ],
+      "crop": [
+        161,
+        640,
+        218,
+        254
+      ],
+      "size": [
+        218,
+        254
+      ],
+      "sha256": "ea6e2cc25c5d195c822e1ce5fbeb33a0ee957a6d2fe15a7d21ec0bfead24036e"
+    },
+    {
+      "name": "handSupport",
+      "source": "art/raw/novice-b-equipment-v2/hands-atlas.png",
+      "sourceSha256": "feb5c5a8716b6acc723c1f908e1c7459a06a260b743e3cb599bbed76bef56073",
+      "cell": [
+        512,
+        512,
+        1024,
+        1024
+      ],
+      "crop": [
+        652,
+        648,
+        210,
+        248
+      ],
+      "size": [
+        210,
+        248
+      ],
+      "sha256": "bb9b9f8aca550f33ab3245c75b44961bb2eb38b322fcff8c7e38b7dae3abc67e"
+    },
+    {
+      "name": "starterSword",
+      "source": "art/raw/novice-b-equipment-v2/hands-atlas.png",
+      "sourceSha256": "feb5c5a8716b6acc723c1f908e1c7459a06a260b743e3cb599bbed76bef56073",
+      "cell": [
+        0,
+        1024,
+        512,
+        1536
+      ],
+      "crop": [
+        74,
+        1105,
+        374,
+        325
+      ],
+      "size": [
+        374,
+        325
+      ],
+      "sha256": "681d600f7e0d96f3d90201f7391ce4c13e40d88f1635fbad38ba39515ef27072"
+    },
+    {
+      "name": "starterShield",
+      "source": "art/raw/novice-b-equipment-v2/hands-atlas.png",
+      "sourceSha256": "feb5c5a8716b6acc723c1f908e1c7459a06a260b743e3cb599bbed76bef56073",
+      "cell": [
+        512,
+        1024,
+        1024,
+        1536
+      ],
+      "crop": [
+        606,
+        1064,
+        322,
+        419
+      ],
+      "size": [
+        322,
+        419
+      ],
+      "sha256": "778f0f1c6ec07a6f21b9cb9712bc9931a980959fdd11d4befefcabb95fd620d8"
+    },
+    {
+      "name": "neckCollar",
+      "source": "art/raw/novice-neck-v3/retouch.png",
+      "size": [
+        310,
+        230
+      ],
+      "crop": [
+        365,
+        570,
+        310,
+        230
+      ],
+      "method": "Source crop",
+      "fit": {
+        "rect": [
+          -62.74884151992586,
+          -134.0034317089911,
+          111.47358665430954,
+          82.71791352093342
+        ],
+        "clip": "M-47 -139 H35 V-106 L28 -98 L22 -80 L15 -61 H-11 L-29 -90 L-43 -104Z"
+      },
+      "sha256": "abdb60324ca7ab26654def2dda6638f358daa26212a95f36c26a1ce566af5162"
+    },
+    {
+      "name": "torsoWorn",
+      "source": "art/raw/novice-neck-v3/retouch.png",
+      "size": [
+        220,
+        298
+      ],
+      "method": "Collar-only assembly with original RGBA outside the mask",
+      "fit": {
+        "rect": [
+          -62.74884151992586,
+          -134.0034317089911,
+          111.47358665430954,
+          82.71791352093342
+        ],
+        "clip": "M-47 -139 H35 V-106 L28 -98 L22 -80 L15 -61 H-11 L-29 -90 L-43 -104Z"
+      },
+      "sha256": "9a9e3cfb500c623489e041ed47e5a9545ddde4d7d250dbfe0e00da9c5689b270"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "tool": "image_gen",
+  "date": "2026-12-20",
+  "task": "G7.87",
+  "status": "proposal",
+  "asset": "options.png",
+  "sha256": "d7a90c3306357507267e3406ffbdc0a0833b6a6feb004d2ad36d3268476d2622",
+  "prompt": "prompt.txt",
+  "reference": "art/raw/characters/warrior/warrior-visual-anchor-v1.png",
+  "referenceRole": "approved face, proportions and linework; outfit replaced",
+  "ownerSelected": "B",
+  "runtimeVerified": false,
+  "modularRigVerified": false,
+  "scaleStrip": "illustrated comparison, not a 100-percent game-camera measurement"
+}

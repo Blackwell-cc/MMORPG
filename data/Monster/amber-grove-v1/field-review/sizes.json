@@ -1,0 +1,122 @@
+[
+  {
+    "id": 1,
+    "key": "goldfish-bell",
+    "name": "แมงกะพรุนโคมปลา",
+    "element": "น้ำ",
+    "level": "36–38",
+    "zone": "บ่อน้ำตก",
+    "x": 1720,
+    "y": 3910,
+    "size": 78,
+    "lift": 25,
+    "color": "#95dfff",
+    "flip": false,
+    "area": [
+      0,
+      0,
+      512,
+      512
+    ]
+  },
+  {
+    "id": 2,
+    "key": "amber-cleft",
+    "name": "ผางับตาอำพัน",
+    "element": "ดิน",
+    "level": "36–39",
+    "zone": "สายแร่อำพัน",
+    "x": 6690,
+    "y": 3710,
+    "size": 76,
+    "lift": 0,
+    "color": "#ffc786",
+    "flip": false,
+    "area": [
+      512,
+      0,
+      512,
+      512
+    ]
+  },
+  {
+    "id": 3,
+    "key": "timber-sawyer",
+    "name": "โจรหน้าตอ",
+    "element": "ธรรมดา",
+    "level": "37–39",
+    "zone": "เพิงคนตัดไม้",
+    "x": 7440,
+    "y": 2600,
+    "size": 94,
+    "lift": 0,
+    "color": "#ebe4d8",
+    "flip": false,
+    "area": [
+      1024,
+      0,
+      512,
+      512
+    ]
+  },
+  {
+    "id": 4,
+    "key": "birch-whistler",
+    "name": "ภูตขลุ่ยเบิร์ช",
+    "element": "ลม",
+    "level": "38–40",
+    "zone": "ดงเบิร์ช",
+    "x": 6820,
+    "y": 1430,
+    "size": 84,
+    "lift": 22,
+    "color": "#99edda",
+    "flip": false,
+    "area": [
+      0,
+      512,
+      512,
+      512
+    ]
+  },
+  {
+    "id": 5,
+    "key": "cinder-stag",
+    "name": "กวางศิลาเขาเพลิง",
+    "element": "ไฟ",
+    "level": "39–41",
+    "zone": "ลานกวางศิลา",
+    "x": 1660,
+    "y": 1320,
+    "size": 114,
+    "lift": 0,
+    "color": "#ffa280",
+    "flip": false,
+    "area": [
+      512,
+      512,
+      512,
+      512
+    ]
+  },
+  {
+    "id": 6,
+    "key": "heartroot-wraith",
+    "name": "ภูตรากหัวใจอำพัน",
+    "element": "พืช",
+    "level": "40–42",
+    "zone": "ต้นหัวใจอำพัน",
+    "x": 4620,
+    "y": 2615,
+    "size": 122,
+    "lift": 0,
+    "color": "#b6ed88",
+    "flip": false,
+    "area": [
+      1024,
+      512,
+      512,
+      512
+    ]
+  }
+]

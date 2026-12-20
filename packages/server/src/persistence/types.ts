@@ -194,9 +194,23 @@ export type GrowthOutcome<D> =
  * ไม่สำเร็จไม่เปลี่ยนอะไรและไม่จด (ส่งซ้ำแล้วตัดสินใหม่ ไม่มีทางได้แต้มซ้ำเพราะไม่เคยลง) · ผู้เล่นที่ไม่มีในฐานข้อมูล = error
  */
 export interface GrowthLedger {
+  changeFirstClass?(input: FirstClassCommit): Promise<FirstClassOutcome>;
   loadGrowth(playerId: string): Promise<GrowthLoad>;
   commitStats(input: GrowthCommit<AllocateDecision>): Promise<GrowthOutcome<AllocateDecision>>;
   commitSkills(input: GrowthCommit<LearnDecision>): Promise<GrowthOutcome<LearnDecision>>;
+}
+
+export interface FirstClassCommit {
+  playerId: string;
+  jobId: import("@upclass/shared/data/novice.ts").FirstClass;
+  /** Authoritative room level for the memory adapter; SQLite checks the stored level. */
+  level: number;
+}
+export interface FirstClassOutcome {
+  ok: boolean;
+  reason?: "not-ready" | "not-next" | "unknown-job";
+  repeated?: boolean;
+  growth: GrowthLoad;
 }
 
 /** (ร้านยา รุ่น 6) ซื้อ 1 คำขอ · ราคาต่อชิ้นมาจาก SHOP_STOCK ฝั่งเซิร์ฟเวอร์เท่านั้น */

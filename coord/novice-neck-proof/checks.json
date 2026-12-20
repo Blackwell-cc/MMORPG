@@ -1,0 +1,9 @@
+{
+  "baselineCommit": "7d35f4d0",
+  "posesAndDirections": 198,
+  "changedPixels": 779801,
+  "formerlyTransparentPixelsFilled": 80,
+  "oversizedSkinPixelsRemoved": 16995,
+  "otherBodyPixelsIdentical": true,
+  "neckCoreOpaque": true
+}

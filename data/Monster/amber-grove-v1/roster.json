@@ -1,0 +1,112 @@
+{
+  "mapId": "amber-root-01",
+  "previousMap": "windmill-bluff-01",
+  "source": "bbf4d942",
+  "status": "proposed",
+  "live": false,
+  "revision": 1,
+  "species": [
+    {
+      "number": 1,
+      "key": "whirlpool-toad",
+      "name": "คางคกคอวังวน",
+      "element": "น้ำ",
+      "min": 36,
+      "max": 38,
+      "landmark": "spring",
+      "habitat": "บ่อน้ำตก",
+      "move": "พ่นน้ำวน",
+      "tell": "ถุงคอพองจนเห็นน้ำหมุน ก่อนพ่นตรงไปข้างหน้า",
+      "concept": {
+        "file": "concept.png",
+        "row": 1,
+        "column": 1
+      }
+    },
+    {
+      "number": 2,
+      "key": "amber-mole",
+      "name": "ตุ่นกรงเล็บอำพัน",
+      "element": "ดิน",
+      "min": 36,
+      "max": 39,
+      "landmark": "ore",
+      "habitat": "สายแร่อำพัน",
+      "move": "ขุดเสย",
+      "tell": "ปักกรงเล็บลงดินก่อนงัดพื้นขึ้นเป็นแนวสั้น",
+      "concept": {
+        "file": "concept.png",
+        "row": 1,
+        "column": 2
+      }
+    },
+    {
+      "number": 3,
+      "key": "axetail-beaver",
+      "name": "บีเวอร์หางขวาน",
+      "element": "ธรรมดา",
+      "min": 37,
+      "max": 39,
+      "landmark": "hut",
+      "habitat": "เพิงคนตัดไม้",
+      "move": "หวดหางผ่าซุง",
+      "tell": "บิดเอวยกหางขึ้นแล้วฟาดกวาดด้านข้าง",
+      "concept": {
+        "file": "concept.png",
+        "row": 1,
+        "column": 3
+      }
+    },
+    {
+      "number": 4,
+      "key": "birch-silkmoth",
+      "name": "ผีเสื้อแพรเบิร์ช",
+      "element": "ลม",
+      "min": 38,
+      "max": 40,
+      "landmark": "birch",
+      "habitat": "ดงเบิร์ช",
+      "move": "ปีกเฉือนลม",
+      "tell": "พับปีกลายเปลือกเบิร์ชแล้วสะบัดส่งคมลมคู่",
+      "concept": {
+        "file": "concept.png",
+        "row": 2,
+        "column": 1
+      }
+    },
+    {
+      "number": 5,
+      "key": "cinder-stag",
+      "name": "กวางศิลาเขาเพลิง",
+      "element": "ไฟ",
+      "min": 39,
+      "max": 41,
+      "landmark": "deer",
+      "habitat": "ลานกวางศิลา",
+      "move": "เขาเพลิงพุ่งชน",
+      "tell": "ก้มเขา รอยแตกบนตัวสว่างขึ้นก่อนพุ่งตรง",
+      "concept": {
+        "file": "concept.png",
+        "row": 2,
+        "column": 2
+      }
+    },
+    {
+      "number": 6,
+      "key": "heartroot-wraith",
+      "name": "ภูตรากหัวใจอำพัน",
+      "element": "พืช",
+      "min": 40,
+      "max": 42,
+      "landmark": "heart",
+      "habitat": "ต้นหัวใจอำพัน",
+      "move": "วงแขนรากหนาม",
+      "tell": "แก่นกลางอกสว่าง กางแขนรากไม้แล้วกวาดเข้าหากัน",
+      "concept": {
+        "file": "concept.png",
+        "row": 2,
+        "column": 3
+      }
+    }
+  ]
+}

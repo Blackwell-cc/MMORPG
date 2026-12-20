@@ -1,10 +1,19 @@
 # UPCLASS Online · ภาพที่เลือกและไฟล์สำหรับทำงานต่อ
 
+## Novice B · ชุด มือ และคอที่อนุมัติแล้ว
+
+เจ้าของรับรอยต่อคอสั้นกับปกวีตาม [ภาพเทียบ](novice-neck-proof/neck-reference.png) ที่ commit `3734878b` แล้ว ทดสอบเองผ่าน ให้ใช้ในเกมจริงโดยไม่ทดสอบซ้ำ รวมกับชุดและมือ V2 ที่รับก่อนหน้า รักษาหน้า โครง ท่า และชิ้นส่วนอื่นเดิม ใช้ชิ้นภาพ `neckCollar.png` และ `torsoWorn.png` ใน `packages/client/public/art/novice-b-items/` พร้อม source/crop/hash จาก `art/raw/novice-neck-v3/` ดู [ใบส่งรวมและงานต่อ](novice-approved-release.md) โค้ดอยู่สาขา `codex/novice-outfit-b` รอ Claude รวมเข้า main ยังไม่ยืนยันการเผยแพร่บนเซิร์ฟเวอร์ออนไลน์
+
+
 **มาตรฐานส่งต่อ UI ตามคำขอเจ้าของ 16 ธ.ค. 2026** แนบโค้ดและคอมโพเนนต์ที่ใช้จริงในการทำตัวอย่าง ประกบสไตล์ ขนาดและสูตรสเกล ภาพ ไอคอน ฟอนต์ สิทธิ์ใช้งานที่เกี่ยวข้อง และวิธีทดสอบ พร้อมแยกภาพรอตรวจจากภาพที่รับแล้ว ตัวอย่าง [ชุดกิลด์](../previews/guild-window/kit/README.md) ใช้ข้อมูลจำลองโดยแยกสัญญาเชื่อมระบบ
 
 16 ธ.ค. 2026 · Codex · `codex/approved-handoff` ฐาน `6cbcaa6` · [กระดานงาน](../task-board.md) · [ข้อมูล 18 หมวด](../data/) · [คลังภาพ](../art/) · [รายการพรีวิว](../previews/)
 
 **ประกาศสำหรับ Claude Code และแชททีม** ก่อนเริ่มงานให้ตรวจแถวเปิดในกระดานและดูหน้าที่มีใน [ไคลเอนต์](../packages/client/src/ui/) ก่อน ใช้ภาพและโค้ดที่ตรงกับตัวเลือกด้านล่าง เมื่อเจ้าของเลือกงานใหม่ ให้ส่งภาพที่เลือกพร้อมไฟล์ต้นฉบับ โค้ดที่ทำเสร็จแล้ว วิธีทดสอบ และปรับงานต่อในกระดานรอบเดียวกัน แยกข้อเสนอที่ยังรอตรวจ เก็บงานระหว่างทำไว้กับผู้รับผิดชอบตาม [วิธีทำงานร่วมกัน](../docs/github-workflow.md)
+
+## การสวมอุปกรณ์
+
+20 ธ.ค. 2026 · [G7.86 ภาพสวมหมวกที่เจ้าของเลือก](g7-86-approved/) · หมวกเมจ หมวกเหล็ก และฮู้ด บน Mage, Warrior, Archer ใช้ตรวจเลเยอร์ร่วมกับผมทั้ง 18 ทรง รอภาพจากเกมจริง
 
 ## เส้นทางผู้เล่นใหม่
 
@@ -55,6 +64,10 @@
 | มอนป่าโพรงไม้ G6.37 | [ภาพที่เลือกและขนาด V2](../data/Monster/hollowwood-shapes/field-review/compare.jpg) · [ต้นฉบับ](../data/Monster/hollowwood-shapes/field-review/atlas.png) | [ตัววาดเทียบขนาด](../data/Monster/hollowwood-shapes/field-review/render.mjs) · [ข้อมูล ค่าสู้ตัวอย่าง และไอคอนท่ารอตรวจ](../data/Monster/hollowwood-levels/) · ห้องจริง G6.25 |
 | มอนบันไดป่า G6.52 | [ภาพที่รับและขนาด](../data/Monster/forest-stairs-v1/field-review/compare.jpg) · [ต้นฉบับ](../data/Monster/forest-stairs-v1/field-review/atlas.png) · กระรอกสนไฟ 80% | [ตัววาดและพิกัด](../data/Monster/forest-stairs-v1/field-review/) · [ค่าสู้ 18 ระดับผ่านแล้ว](../data/Monster/forest-stairs-v1/levels.md) · [G6.53 เมเปิลชาดและเกล็ดศิลา ผ่านทั้งสองชุด](../data/Monster/loot/forest-stairs-01/fitting/comparison.png) · [การสวมแยกส่วนและดรอป](forest-stairs-live.md) |
 | มอนหอคอย G6.54 | [ขนาดผ่านทั้งหก](../data/Monster/watchtower-v1/field-review/compare.jpg) · [ต้นฉบับ](../data/Monster/watchtower-v1/concept.png) | [แผ่นภาพ](../data/Monster/watchtower-v1/field-review/atlas.png) · [พิกัด](../data/Monster/watchtower-v1/field-review/sizes.json) · [ค่าสู้ผ่านแล้ว](watchtower-monsters.md) |
+| ดรอปหอคอย G6.55 | [ยามปีกชาด](../data/Monster/loot/watchtower-01/gear.jpg) · [วัสดุ](../data/Monster/loot/watchtower-01/materials.jpg) | [ไอคอนผ่านแล้ว](../data/Monster/loot/watchtower-01/icons/) · [เบต้า acc21468](tower-live.md) |
+| ค่ายกระโจม G6.56 | [01 04 06](../data/Monster/caravan-camp-v1/concept.png) · [02 03 05](../data/Monster/caravan-camp-v1/revision-02.png) | [ภาพ V2 ผ่าน](../data/Monster/caravan-camp-v1/review-v2.jpg) · [ขนาดทั้งหกผ่านแล้ว](../data/Monster/caravan-camp-v1/field-review/) · [G6.57 ค่าสู้ผ่าน](../data/Monster/caravan-camp-v1/levels.md) · [G6.58 ไอคอนและเซ็ตผ่าน](../data/Monster/loot/caravan-camp-01/) · [G6.59 เปิดเบต้า](camp-live.md) |
+| กังหันกลางผา G6.63 | [V1 ต้นฉบับที่เลือกทั้ง 6](../data/Monster/windmill-bluff-v1/concept.png) | [G6.65 เทียบขนาดกับ Warrior](../data/Monster/windmill-bluff-v1/field-review/) ผ่านขนาดทั้งหก · [G6.66 ค่าสู้ผ่านแล้ว](../data/Monster/windmill-bluff-v1/levels.md) · [G6.67 รับไอคอนโล่ 07 หน้าตรง](../data/Monster/loot/windmill-bluff-01/icons/wb-wall.png) · [ภาพลองสวมรอตรวจ](../data/Monster/loot/windmill-bluff-01/fitting/) |
+| แผนที่โลก G6.60–64 | [การ์ดพื้นที่ล่า](hunt-atlas/camp.png) · [รายการดรอป](hunt-atlas/gear.png) | [เจ้าของรับแล้ว เปิดหน้าเว็บเบต้า](hunt-atlas.md) 69941f85 บนเซิร์ฟเวอร์เสียง f6191031 |
 | ต่อสู้ มอนสเตอร์ และเอฟเฟกต์ | [เดโมการล่า](../previews/youngleaf-hunt/README.md) · [BREAK](../previews/youngleaf-break/README.md) · [ตัวอย่างต่อสู้](../previews/ring1/README.md) | [โค้ดเอฟเฟกต์](../previews/skill-vfx/effects.mjs) · [ข้อมูลมอน](../data/Monster/) · [รายการไอคอน](../art/final/youngleaf-icons-v1/manifest.json) · [งานสกิลต่อยอด](warrior-handoff-v108.md) |
 
 [เสียงในเกมและแหล่งไฟล์](../audio/README.md) อยู่ในความดูแลของ Claude Code ตาม G16.31–33 แยกจากการอนุมัติหน้าตั้งค่าเสียง B

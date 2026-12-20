@@ -132,6 +132,6 @@ test("G7.86 all six attributes use the server's final numeric result, including 
     assert.equal(lines.matk,4);
     assert.equal(lines.maxHp,4);
     assert.equal(lines.critPct,0.1);
-    for(const l of statPreview(s,plan)) assert.ok(Math.abs(s.combat[l.key]+l.delta-after[l.key])<1e-8);
+    for(const l of statPreview(s,plan)) assert.ok(Math.abs((s.combat[l.key]??0)+l.delta-(after[l.key]??0))<1e-8);
   }
 });

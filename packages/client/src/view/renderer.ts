@@ -49,6 +49,7 @@ export interface PlayerSprite {
   setAppearance?(appearance: string | undefined): void;
   setMageTrial?(enabled: boolean): void;
   setArcherTrial?(enabled: boolean): void;
+  setStarterOutfit?(enabled: boolean): void;
   setPosition(x: number, y: number): void;
   /** ทิศที่หัน เรเดียน */
   setFacing(angle: number): void;
@@ -256,6 +257,7 @@ export interface SpeakerArt {
 }
 
 export interface PlayerStats {
+  jobLabel?: string;
   equipmentClass?: import("@upclass/shared/data/equipment.ts").EquipmentClass;
   outfitPortrait?: { url: string; canvas: HTMLCanvasElement };
   rangedPortrait?: { job: "Archer" | "Mage"; url: string; canvas: HTMLCanvasElement };

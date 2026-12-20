@@ -50,7 +50,8 @@ export const EXTRA_ITEM_ICONS: Readonly<Record<string, string>> = {
   // ชุด 03 ใช้ PNG ที่รับแล้วในทางเดินใหม่เพื่อหลีกเลี่ยงแคช V93
   ...Object.fromEntries(
     EQUIPMENT_ITEM_IDS.filter(type => !Object.hasOwn(forestIcons, type)).map((type) => {
-      const folder = trainingOf(type) ? "bron" : type === ITEM.acornBow || type === ITEM.leafStaff || type === ITEM.puffcapBook ? "meadow-hands"
+      const folder = type === ITEM.noviceShirt || type === ITEM.novicePants ? "novice-b-items" : trainingOf(type) ? "bron" : type === ITEM.acornBow || type === ITEM.leafStaff || type === ITEM.puffcapBook ? "meadow-hands"
+
         : type === ITEM.leatherCap || type === ITEM.travelerOutfit || type === ITEM.travelerPants ? "outfit03" : "v93-extra";
       return [type, `${import.meta.env?.BASE_URL ?? "/"}art/${folder}/${equipmentIconFile(type)}.png`];
     }),
@@ -86,6 +87,7 @@ export function pickItemIcon(itemTypeId: string | undefined, size: number, prefe
  * วัดด้วย contentHeight ของ tools/sync-visual-youngleaf.mjs (test/youngleaf-icons.test.ts ตรวจซ้ำกับไฟล์จริง)
  */
 export const EXTRA_ITEM_CONTENT: Readonly<Record<string, number>> = {
+  "novice-b-shirt":0.688,"novice-b-pants":0.805,
   "acorn-bow": 0.797, "leaf-staff": 0.73, "puffcap-book": 0.777,
   "azure-wolf-outfit": 0.824, "azure-wolf-pants": 0.695, "azure-wolf-shield": 0.84, "azure-wolf-sword": 0.918,
   "oak-headband": 0.504, "hp-l": 0.883, "hp-m": 0.789, "hp-s": 0.664,

@@ -6,6 +6,7 @@
 
 | หัวข้อ | เปิดไฟล์ |
 |---|---|
+| สร้างตัวละครแบบ B | [ภาพที่เลือกและการแสดงผมเมื่อสวมอุปกรณ์](creator-b/) · รอเชื่อมเกม |
 | HUD ในเกม | [hud](../../packages/client/src/art/hud/) · [การเปิดหน้าต่าง](../../packages/client/src/ui/hud-windows.ts) · [แถบลัด](../../packages/client/src/ui/hotbar-drag.ts) |
 | หน้ากระเป๋า | [Item](../Item/) · [ผังสกิล](../Class/) · [สมุดภารกิจ](../Quest/) · [แผนที่](../World/) |
 | ต้นแบบ HUD | [field-hud](../../previews/field-hud/) · [ภาพส่งต่อและสถานะ](../../coord/codex-integration-progress.md) |

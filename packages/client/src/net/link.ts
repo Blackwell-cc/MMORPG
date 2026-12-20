@@ -109,6 +109,7 @@ export interface LinkEvents {
   allocateStatsResult: (e: AllocateStatsResult) => void;
   /** (ลูกทีม ข เพิ่ม 14 ธ.ค.) ผลยืนยันแต้มสกิล (S2C.learnSkillsResult) */
   learnSkillsResult: (e: LearnSkillsResult) => void;
+  changeJobResult: (e: import("@upclass/shared").ChangeJobResult) => void;
   /** (G11.2 แชมป์ ทีม E) สถานะปาร์ตี้ทั้งก้อน (S2C.party) ตอนเปลี่ยนและตอนได้ที่นั่งใหม่ · null = ไม่มีปาร์ตี้ */
   party: (e: PartySnapshot) => void;
   /** (G11.2) คำเชิญที่ส่งถึงเรา (S2C.partyInvites) ทั้งรายการ */
@@ -189,6 +190,8 @@ export interface GameLink {
    */
   sendAllocateStats?(msg: AllocateStatsMessage): boolean;
   sendLearnSkills?(msg: LearnSkillsMessage): boolean;
+  sendNoviceLab?(msg: import("@upclass/shared").NoviceLabMessage): boolean;
+  sendChangeJob?(msg: import("@upclass/shared").ChangeJobMessage): boolean;
   /**
    * (G11.2 แชมป์ ทีม E) คำขอปาร์ตี้ (C2S.party*) · requestId เดิมได้ผลเดิม ไม่ทำซ้ำ · ทุ่งและเมืองรับทั้งคู่
    * ไม่มีเมธอดนี้ (โหมดจำลอง) = ปาร์ตี้ใช้ไม่ได้

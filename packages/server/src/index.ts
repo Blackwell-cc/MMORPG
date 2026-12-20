@@ -37,7 +37,9 @@ setTrialClasses(trialClasses);
 const saveFile = beta.production ? beta.saveFile : playtest ? resolvePlaytestSaveFile(process.env, DEFAULT_SAVE_FILE) : resolveSaveFile();
 // (G17.12 แชมป์ 17 ธ.ค.) โหมดจริง: เซฟหายแต่มีไฟล์ค้างจากการกู้คืน = ไม่เปิด (ไม่สร้างเซฟว่างทับ)
 if (beta.production) guardSaveOrExit(saveFile);
-const durable = createDurableServices(saveFile);
+// Owner-approved Novice B starter items, independent of the local progression lab.
+const noviceStarterKit = process.env.UPCLASS_NOVICE_STARTER_KIT === "1";
+const durable = createDurableServices(saveFile, { sqlite: { noviceStarterKit } });
 const services = tutorialServices(playtest ? withPlaytestStart(durable) : durable, tutorial);
 const server = createServer(services, betaOn ? betaServerSetup(beta) : undefined);
 const stopBeta = beta.production ? startBetaRuntime(beta, saveFile) : async () => {};

@@ -1,0 +1,18 @@
+{
+  "status": "owner-approved",
+  "scope": "static design for clothes, bare hands, sword and shield",
+  "files": [
+    {
+      "file": "equipment-kit.png",
+      "width": 1536,
+      "height": 1024,
+      "sha256": "b60ff59c5be9027b42906e5d678487cd2a199444509b9bf87f8800c9faaff9a6"
+    },
+    {
+      "file": "novice-poses.png",
+      "width": 1536,
+      "height": 1024,
+      "sha256": "12345978ed808ba11b8585950c7b9da655e4810bd8b630b4bfb9780c6f5940d7"
+    }
+  ]
+}

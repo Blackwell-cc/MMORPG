@@ -34,7 +34,10 @@ import {
   type StoredStack,
 } from "@upclass/shared";
 import { ITEM } from "@upclass/shared/data/items.ts";
+import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
+import { FIRST_CLASSES, NOVICE } from "@upclass/shared/data/novice.ts";
+import type { FirstClassCommit, FirstClassOutcome } from "./types.ts";
 import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/growth.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
 import { applyJobExpGain } from "@upclass/shared/rules/growth.ts";
@@ -90,6 +93,8 @@ import type {
 export const WALLET_STACK_ID = "wallet";
 
 export interface SqliteBackendOptions {
+  /** Opt-in rollout of the approved zero-stat starter garments. One grant per player, atomic with login. */
+  noviceStarterKit?: boolean;
   /**
    * "full" (ค่าเริ่มต้น): รอเขียนดิสก์ทุกรายการ ไฟดับก็ไม่เสียของ
    *   วัดบนเครื่องพัฒนา 11 ธ.ค. 2026: ฆ่ามอน + เก็บของ 1 คู่ บล็อกลูปเกม p50 0.9 ms, p95 1.3 ms, สูงสุด 2.2 ms
@@ -130,6 +135,7 @@ function qualityOf(row: Row): {quality?: Quality} {
 }
 
 class SqliteSaveBackend implements SaveBackend {
+  readonly #noviceStarterKit:boolean;
   readonly #db: DatabaseSync;
   readonly #q: Statements;
   /** (รุ่น 11 G11.17 · แชมป์ ทีม E) เพื่อนและคำขอ */
@@ -149,6 +155,7 @@ class SqliteSaveBackend implements SaveBackend {
   #closed = false;
 
   constructor(file: string, options: SqliteBackendOptions) {
+    this.#noviceStarterKit=options.noviceStarterKit===true;
     if (file !== ":memory:") mkdirSync(dirname(resolve(file)), { recursive: true });
     const db = new DatabaseSync(file, { timeout: 5000, enableForeignKeyConstraints: true });
     try {
@@ -227,12 +234,27 @@ class SqliteSaveBackend implements SaveBackend {
     assertText(name, "name");
     return this.#transaction("loadOrCreatePlayer", () => {
       const found = this.#q.playerByKey.get(playerKey);
-      if (found) return toProgress(found);
-      const playerId = randomUUID();
+      const playerId = found ? str(found,"player_id") : randomUUID();
       const now = Date.now();
-      this.#q.insertPlayer.run(playerId, playerKey, name, now, now);
-      return { playerId, name, level: 1, exp: 0 };
+      if(!found)this.#q.insertPlayer.run(playerId, playerKey, name, now, now);
+      if(this.#noviceStarterKit)this.#starterKit(playerId,now);
+      return found?toProgress(found):{ playerId, name, level: 1, exp: 0 };
     });
+  }
+
+  #starterKit(playerId:string,now:number):void{
+    const worn=this.#q.equippedOf.all(playerId),bag=this.#q.stacksOf.all(playerId);
+    const kit=[["body",ITEM.noviceShirt],["legs",ITEM.novicePants]] as const;
+    const missing=kit.filter(([,id])=>![...worn,...bag].some(r=>str(r,"item_type_id")===id));
+    const inBag=missing.filter(([slot])=>worn.some(r=>str(r,"slot")===slot)).length;
+    if(bag.length+inBag>BAG_MAX_STACKS)return; // Defer intact; never overflow a full old bag.
+    const marker=this.#q.insertReward.run(playerId,"starter-kit:novice-b:v1",0,now);
+    if(!Number(marker.changes))return;
+    for(const [slot,id]of missing){
+      const stackId=randomUUID();
+      if(worn.some(r=>str(r,"slot")===slot))this.#q.insertStack.run(stackId,playerId,id,1,now);
+      else this.#q.insertEquipped.run(playerId,slot,stackId,id,0,now,now);
+    }
   }
 
   // ---------- (แชมป์ 16 ธ.ค. G1.2) ตั้งชื่อตอนเข้าเกมครั้งแรก (ฐานข้อมูลรุ่น 10) ----------
@@ -316,6 +338,7 @@ class SqliteSaveBackend implements SaveBackend {
     jobExpGained?: number;
     newJobLevel?: number;
     newJobExp?: number;
+    rewardJobId?: string;
   }): Promise<PlayerProgress> {
     const { rewardId, playerId, expGained, newLevel, newExp, newJobLevel, newJobExp } = input;
     assertText(rewardId, "rewardId");
@@ -341,7 +364,7 @@ class SqliteSaveBackend implements SaveBackend {
       }
       if (Number(inserted.changes) === 1 && withJob) {
         const job = this.#q.jobOf.get(playerId)!;
-        if (isAhead(newJobLevel!, newJobExp!, int(job, "job_level"), int(job, "job_exp"))) {
+        if ((input.rewardJobId === undefined || input.rewardJobId === str(job,"job_id")) && isAhead(newJobLevel!, newJobExp!, int(job, "job_level"), int(job, "job_exp"))) {
           this.#q.updateJob.run(newJobLevel!, newJobExp!, now, playerId);
         }
       }
@@ -922,6 +945,28 @@ class SqliteSaveBackend implements SaveBackend {
   }
 
   /** ลงแต้มสเตตัส: คำขอเดิมที่สำเร็จแล้ว = ผลเดิม · ไม่งั้น decide จากค่าในไฟล์ สำเร็จแล้วเขียนค่าใหม่และจดคำขอในรายการเดียว */
+  async changeFirstClass(input: FirstClassCommit): Promise<FirstClassOutcome> {
+    this.#assertOpen();
+    assertText(input.playerId,"playerId");
+    return this.#transaction("changeFirstClass",():FirstClassOutcome=>{
+      const current=this.#q.playerById.get(input.playerId);
+      if(!current)throw new Error(`ไม่พบผู้เล่น ${input.playerId}`);
+      const load=():GrowthLoad=>{
+        const row=this.#q.growthOf.get(input.playerId)!;
+        return {jobId:str(row,"job_id"),jobLevel:int(row,"job_level"),jobExp:int(row,"job_exp"),record:this.#growthRecord(input.playerId,row)};
+      };
+      const before=load();
+      if(!FIRST_CLASSES.includes(input.jobId))return{ok:false,reason:"unknown-job",growth:before};
+      if(before.jobId===input.jobId)return{ok:true,repeated:true,growth:before};
+      if(before.jobId!=="hunter-trainee"&&before.jobId!=="novice")return{ok:false,reason:"not-next",growth:before};
+      if(int(current,"level")<NOVICE.changeLevel)return{ok:false,reason:"not-ready",growth:before};
+      const changed=this.#db.prepare("UPDATE players SET job_id=?,job_level=1,job_exp=0,updated_at=? WHERE player_id=? AND level>=? AND job_id IN ('hunter-trainee','novice')")
+        .run(input.jobId,Date.now(),input.playerId,NOVICE.changeLevel);
+      if(Number(changed.changes)!==1)throw new Error("Class compare-and-set failed");
+      return{ok:true,repeated:false,growth:load()};
+    });
+  }
+
   async commitStats(input: GrowthCommit<AllocateDecision>): Promise<GrowthOutcome<AllocateDecision>> {
     const { playerId, requestId } = input;
     assertText(playerId, "playerId");
@@ -1457,7 +1502,7 @@ function prepareStatements(db: DatabaseSync): Statements {
         " WHERE player_id = ? AND quest_id = ? AND progress < goal",
     ),
     // (รุ่น 5) ระบบเติบโต
-    jobOf: q("SELECT job_level, job_exp FROM players WHERE player_id = ?"),
+    jobOf: q("SELECT job_id, job_level, job_exp FROM players WHERE player_id = ?"),
     updateJob: db.prepare("UPDATE players SET job_level = ?, job_exp = ?, updated_at = ? WHERE player_id = ?"),
     growthOf: q(
       "SELECT job_id, job_level, job_exp, str_added, agi_added, vit_added, int_added, dex_added, luk_added FROM players WHERE player_id = ?",
