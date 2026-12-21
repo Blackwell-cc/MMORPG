@@ -1,5 +1,4 @@
 import { isAppearance } from "@upclass/shared/rules/appearance.ts";
-import { Portrait, sheet } from "../../ui/creator-art.ts";
 import type { Cover, Hat } from "./headwear.ts";
 import { TRAINING_CAP } from "../../logic/warrior-look.ts";
 
@@ -28,9 +27,12 @@ export function fittedHead(head: CharacterHead | undefined, outfit?: { headId?: 
 
 async function bake(key: string): Promise<CharacterHead> {
   const style = key.slice(0, 3);
-  const [assets, { createFitting }] = await Promise.all([
-    sheet(key.startsWith("F"), style), import("./headwear.ts"),
+  // (G18.52) creator-art pulls the hair part PNGs through Vite; load it with the head so
+  // modules that only draw (warrior-rig, mage-art, archer-art) still import under node --test.
+  const [{ Portrait, sheet }, { createFitting }] = await Promise.all([
+    import("../../ui/creator-art.ts"), import("./headwear.ts"),
   ]);
+  const assets = await sheet(key.startsWith("F"), style);
   const portrait = new Portrait(style, assets);
   portrait.tint(Number(key[4]), Number(key[6]));
   return createFitting(key, portrait);
