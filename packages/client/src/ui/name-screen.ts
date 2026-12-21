@@ -21,10 +21,6 @@ export class NameScreen {
   readonly el: HTMLDivElement;
   readonly creator: Creator;
 
-  setPortrait(_url: string): void {
-    // Ranged classes share the face editor, without a Warrior body preview.
-    this.creator.portraitOnly();
-  }
   private readonly tag: HTMLSpanElement;
   private readonly input: HTMLInputElement;
   private readonly count: HTMLElement;
@@ -79,7 +75,7 @@ export class NameScreen {
         (e) => {
           e.stopPropagation();
           // คลิกพื้นที่ว่างไม่ทำให้ช่องพิมพ์หลุดโฟกัส (คีย์จะได้ไม่ไปถึงเกม)
-          if ((t === "mousedown" || t === "pointerdown") && !(e.target as HTMLElement).closest("input,button,select"))
+          if ((t === "mousedown" || t === "pointerdown") && !(e.target as HTMLElement).closest("input,button,select,label"))
             e.preventDefault();
           if (t === "contextmenu" && e.target !== this.input) e.preventDefault();
         },

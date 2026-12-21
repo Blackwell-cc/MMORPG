@@ -53,6 +53,22 @@ async function boot(): Promise<void> {
     document.title = "UPCLASS Online · BETA";
   }
   const link = await createLink();
+  let choosing = false;
+  window.addEventListener("upclass:select-character", () => {
+    if (choosing) return;
+    choosing = true;
+    void (async () => {
+      try {
+        const info = await fetchBetaInfo(defaultEndpoint());
+        if (info?.trialClasses !== true) throw new Error("Character selection unavailable");
+        await link.leaveForPicker?.();
+        location.assign(pickerHref(location.search));
+      } catch {
+        choosing = false;
+        window.dispatchEvent(new Event("upclass:select-character-failed"));
+      }
+    })();
+  });
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: "game",

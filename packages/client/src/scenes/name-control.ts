@@ -3,6 +3,7 @@
 // ส่งเฉพาะหลังได้ nameRequired: ห้องที่ไม่มีตัวรับข้อความนี้ตัดการเชื่อมต่อ (Colyseus 0.18)
 // ต่อใหม่ระหว่างรอคำตอบ → ได้ nameRequired อีก → ส่ง requestId เดิมซ้ำ เซิร์ฟเวอร์ตอบเดิม ไม่บันทึกซ้ำ
 // ป้ายชื่อในเกมเปลี่ยนจากสถานะห้อง (players.name) ที่เซิร์ฟเวอร์อัปเดตเอง ที่นี่ไม่แก้ชื่อเอง
+import type { TrialJob } from "../logic/class-pick.ts";
 import { encodeAppearance } from "@upclass/shared/rules/appearance.ts";
 import type { RejectedEvent } from "@upclass/shared";
 import { NameFlow, randomName } from "../logic/player-name.ts";
@@ -30,12 +31,9 @@ export class NameControl {
   readonly flow = new NameFlow();
   readonly log: NameLogEntry[] = [];
   private readonly screen: NameScreen;
-  private portrait?: string;
 
-  setRangedImage(url: string) {
-    if (this.portrait === url) return;
-    this.portrait = url;
-    this.screen.setPortrait(url);
+  setClass(job: TrialJob) {
+    this.screen.creator.setClass(job);
   }
   private submitted?: { requestId: string; appearance: string };
   private current = "";
