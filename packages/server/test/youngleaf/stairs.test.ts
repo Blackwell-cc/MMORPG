@@ -33,7 +33,7 @@ test("G6.53 sites, drops, prices and level cap",()=>{
  const world=compileCollision(FOREST_STAIRS);
  for(const p of plans)assert.ok(!isBlocked(world,p.home.x,p.home.y,p.def.bodyRadius));
  assert.equal(STAIRS_TYPES.length,18);
- assert.equal(STAIRS_GEAR.length,14);
+ assert.equal(STAIRS_GEAR.length,22);
  const found=new Set<string>();
  for(const def of STAIRS_TYPES){
    const table=def.drops;
@@ -47,13 +47,13 @@ test("G6.53 sites, drops, prices and level cap",()=>{
    }
    assert.ok(cursor<1);assert.deepEqual(rollDrops(table,()=>.99999),[]);
  }
- assert.equal(found.size,41);
+ assert.equal(found.size,49);
  for(const i of STAIRS_ITEMS)assert.equal(SELL_PRICES[i.id],i.sell);
  if(WEST_OPEN)assert.equal(applyExpGain(17,0,10700).level,22);
 });
 test("G6.53 legacy items combine, two hands count once, no stacking or off-class bonuses",()=>{
  const worn=(slot:string,itemTypeId:string)=>({slot,itemTypeId});
- const maple=[worn("head","fs-maple-band"),worn("body","hw-scarlet-mantle"),worn("left-hand","hw-maple-bow")];
+ const maple=[worn("head","fs-maple-band"),worn("body","hw-scarlet-mantle"),worn("right-hand","hw-maple-bow")];
  assert.deepEqual(activeGearTotals(maple,"archer").bonus,{damage:100,crit:75,break:150});
  assert.deepEqual(activeGearTotals(maple,"mage").bonus,{damage:100});
  const slate=[worn("right-hand","fs-solar-blade"),worn("left-hand","hw-shale-wall"),worn("legs","fs-slate-legs"),worn("body","fs-slate-vest")];

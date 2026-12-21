@@ -1,3 +1,4 @@
+import {extend,calibrate} from '../data/Monster/loot/hollowwood-01/sets.mjs';
 // Approved G6.37/50/51 -> typed tables used by both the server and the client.
 import {readFileSync, writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
@@ -7,6 +8,7 @@ const read=f=>JSON.parse(readFileSync(f,'utf8'));
 const {items,monsters}=read(src+'catalog.json');
 const defs=[],gear=[],icons=[],mobs=[];
 assert.equal(Object.keys(items).length,42);
+const newIds=extend(items);
 const grades={collectible:'uncommon',treasure:'rare',herb:'common'};
 for(const [id,i] of Object.entries(items)){
   assert.equal(id,i.catalogKey);
@@ -14,11 +16,11 @@ for(const [id,i] of Object.entries(items)){
     pool:i.pool,sources:i.sources.map(s=>monsters.find(m=>m.key===s.monster).name)});
   if(i.slot){
     assert.deepEqual(i.grades,FieldGrades.probabilities('hollowwood-01',i));
-    gear.push({id,slot:i.slot,kind:i.kind??null,level:i.minLevel,stats:i.stats,bonus:i.bonus??{}});
+    gear.push({id,slot:i.kind==='bow'?'right-hand':i.slot,kind:i.kind??null,level:i.minLevel,stats:i.stats,bonus:i.bonus??{}});
   }
   icons.push('  "' + id + '": new URL("../../../../../'+src+i.icon+'", import.meta.url).href,');
 }
-assert.equal(gear.length,16);
+assert.equal(gear.length,32);
 for(const m of monsters){
  const {design:d,concept}=read('data/Monster/hollowwood-levels/'+m.key+'.json');
  const c=d.combat,a=d.moves[0],drops=[];
@@ -26,6 +28,7 @@ for(const m of monsters){
    const s=i.sources.find(s=>s.monster===m.key);
    if(s)drops.push({itemTypeId,chance:s.chance,winnerChance:s.winnerChance,min:1,max:1,pool:i.pool});
  }
+ calibrate(drops);
  const element=({'พืช':'plant','ลม':'wind','น้ำ':'water','ดิน':'earth'})[d.element];
  assert.ok(element);
  mobs.push({key:m.key,name:m.name,element,xywh:concept.xywh,ratio:d.visual.heightVsWarrior,
@@ -41,5 +44,15 @@ function emit(file,text){
  else writeFileSync(file,output);
 }
 const table=(name,rows)=>'export const '+name+' = [\n'+rows.map(x=>'  '+JSON.stringify(x)+',').join('\n')+'\n] as const;\n';
-emit('packages/shared/src/data/forest-loot.generated.ts',table('FOREST_ITEMS',defs)+table('FOREST_GEAR',gear)+table('FOREST_SPECIES',mobs));
-emit('packages/client/src/art/ui/forest-icons.ts','import {towerIcons} from "./tower-icons.ts";\nimport {stairsIcons} from "./stairs-icons.ts";\nexport const forestIcons: Readonly<Record<string,string>> = {\n  ...stairsIcons,...towerIcons,\n'+icons.join('\n')+'\n};\n');
+emit('packages/shared/src/data/forest-loot.generated.ts',table('FOREST_ITEMS',defs)+table('FOREST_GEAR',gear)+table('FOREST_SPECIES',mobs)+table('HOLLOW_SET_ADDITIONS',newIds));
+emit('packages/client/src/art/ui/forest-icons.ts',`
+import {amberIcons} from "./amber-icons.ts";
+import {millIcons} from "./mill-icons.ts";
+import {campIcons} from "./camp-icons.ts";
+import {towerIcons} from "./tower-icons.ts";
+import {stairsIcons} from "./stairs-icons.ts";
+export const forestIcons: Readonly<Record<string,string>> = {
+  ...stairsIcons,...towerIcons,...campIcons,...millIcons,...amberIcons,
+${icons.join("\n")}
+};
+`.trimStart());

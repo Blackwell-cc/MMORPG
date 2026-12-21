@@ -53,7 +53,7 @@ export class BrewRequests {
     const { hud } = this.host;
     hud.shopOutcome?.({ kind: "brew", ok: true });
     this.host.refreshShop();
-    const text = (r.itemTypeId.startsWith("wt-") || r.itemTypeId.startsWith("cc-") || r.itemTypeId.startsWith("wb-")) ? "คราฟต์สำเร็จ · "+itemName(r.itemTypeId) : TH.potion.brewed(itemName(r.itemTypeId), r.qty);
+    const text = (r.itemTypeId.startsWith("wt-") || r.itemTypeId.startsWith("cc-") || r.itemTypeId.startsWith("wb-") || r.itemTypeId.startsWith("ag-")) ? "คราฟต์สำเร็จ · "+itemName(r.itemTypeId) : TH.potion.brewed(itemName(r.itemTypeId), r.qty);
     hud.notice(text, "good");
     hud.addChat?.({ kind: "trade", text });
   }

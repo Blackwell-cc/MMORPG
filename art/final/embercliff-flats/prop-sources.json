@@ -1,0 +1,22 @@
+{
+  "props/brazier.webp": "prop-source.png",
+  "props/temple.webp": "prop-source.png",
+  "props/cliff.webp": "prop-source.png",
+  "props/spring.webp": "prop-source.png",
+  "props/lava.webp": "prop-source.png",
+  "props/ember-crystal.webp": "prop-source.png",
+  "props/flag.webp": "../thunder-plateau/props/flag.webp",
+  "props/rock.webp": "../thunder-plateau/props/rock.webp",
+  "props/rock-warm.webp": "../thunder-plateau/props/rock.webp",
+  "props/ridge.webp": "../thunder-plateau/props/ridge.webp",
+  "props/ridge-warm.webp": "../thunder-plateau/props/ridge.webp",
+  "props/shelf.webp": "../thunder-plateau/props/shelf.webp",
+  "props/shelf-warm.webp": "../thunder-plateau/props/shelf.webp",
+  "props/grass.webp": "../thunder-plateau/props/grass.webp",
+  "props/grass-warm.webp": "../thunder-plateau/props/grass.webp",
+  "props/flowers.webp": "../thunder-plateau/props/flowers.webp",
+  "props/flowers-warm.webp": "../thunder-plateau/props/flowers.webp",
+  "props/coil.webp": "../thunder-plateau/props/coil.webp",
+  "props/tree.webp": "../thunder-plateau/props/tree.webp",
+  "props/tree-warm.webp": "../thunder-plateau/props/tree.webp"
+}

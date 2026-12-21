@@ -1,0 +1,184 @@
+{
+  "ridge-coast": {
+    "file": "props/ridge-coast.webp",
+    "cell": [
+      557,
+      346
+    ]
+  },
+  "ridge": {
+    "file": "props/ridge.webp",
+    "cell": [
+      557,
+      346
+    ]
+  },
+  "mesa-coast": {
+    "file": "props/mesa-coast.webp",
+    "cell": [
+      578,
+      340
+    ]
+  },
+  "mesa": {
+    "file": "props/mesa.webp",
+    "cell": [
+      578,
+      340
+    ]
+  },
+  "stoneLamp": {
+    "file": "props/stoneLamp.webp",
+    "cell": [
+      368,
+      512
+    ]
+  },
+  "bell": {
+    "file": "props/bell.webp",
+    "cell": [
+      1383,
+      916
+    ]
+  },
+  "cistern": {
+    "file": "props/cistern.webp",
+    "cell": [
+      563,
+      440
+    ]
+  },
+  "pan": {
+    "file": "props/pan.webp",
+    "cell": [
+      530,
+      243
+    ]
+  },
+  "ice": {
+    "file": "props/ice.webp",
+    "cell": [
+      537,
+      255
+    ]
+  },
+  "anchor": {
+    "file": "props/anchor.webp",
+    "cell": [
+      507,
+      428
+    ]
+  },
+  "cart": {
+    "file": "props/cart.webp",
+    "cell": [
+      458,
+      363
+    ]
+  },
+  "rake": {
+    "file": "props/rake.webp",
+    "cell": [
+      448,
+      467
+    ]
+  },
+  "jars": {
+    "file": "props/jars.webp",
+    "cell": [
+      399,
+      388
+    ]
+  },
+  "crystal": {
+    "file": "props/crystal.webp",
+    "cell": [
+      306,
+      457
+    ]
+  },
+  "bones": {
+    "file": "props/bones.webp",
+    "cell": [
+      472,
+      304
+    ]
+  },
+  "reeds": {
+    "file": "props/reeds.webp",
+    "cell": [
+      441,
+      477
+    ]
+  },
+  "shell-coast": {
+    "file": "props/shell-coast.webp",
+    "cell": [
+      397,
+      259
+    ]
+  },
+  "rock-coast": {
+    "file": "props/rock-coast.webp",
+    "cell": [
+      500,
+      273
+    ]
+  },
+  "grass-coast": {
+    "file": "props/grass-coast.webp",
+    "cell": [
+      463,
+      370
+    ]
+  },
+  "flowers-coast": {
+    "file": "props/flowers-coast.webp",
+    "cell": [
+      431,
+      377
+    ]
+  },
+  "flowers": {
+    "file": "props/flowers.webp",
+    "cell": [
+      431,
+      377
+    ]
+  },
+  "rock": {
+    "file": "props/rock.webp",
+    "cell": [
+      500,
+      273
+    ]
+  },
+  "grass": {
+    "file": "props/grass.webp",
+    "cell": [
+      463,
+      370
+    ]
+  },
+  "coral-coast": {
+    "file": "props/coral-coast.webp",
+    "cell": [
+      399,
+      396
+    ]
+  },
+  "fir": {
+    "file": "props/fir.webp",
+    "cell": [
+      187,
+      336
+    ]
+  },
+  "pine": {
+    "file": "props/pine.webp",
+    "cell": [
+      582,
+      524
+    ]
+  }
+}

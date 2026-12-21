@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import {root,id,width,height} from "./roads.mjs";
+import {read} from "../six-fields/common.mjs";
+import {EMBER_BASE} from "../../packages/shared/src/data/embercliff-flats.generated.ts";
+const layout=read(root+"layout.json"),manifest=read(root+"manifest.json"),runtime="packages/client/public/art/"+id+"/";
+assert.deepEqual(layout,EMBER_BASE);
+assert.equal(manifest.id,id);
+assert.deepEqual([manifest.width,manifest.height],[width,height]);
+assert.equal(manifest.tiles.length,48);
+const files=new Set(["manifest.json",manifest.groundPreview,...manifest.tiles.map(t=>t.file),...Object.values(manifest.sprites).map(s=>s.file)]);
+for(const f of files) assert(fs.readFileSync(root+f).equals(fs.readFileSync(runtime+f)),f);
+const atlas=read(root+"world-manifest.json");
+assert.equal(atlas.regions.length,21);assert.equal(atlas.regions.find(r=>r.zone==="s-01").mapId,id);
+assert(fs.readFileSync(root+"world.webp").equals(fs.readFileSync(atlas.file)));
+assert(fs.readFileSync(root+"map.webp").equals(fs.readFileSync("packages/client/public/art/v71/map/"+id+".webp")));
+assert.equal(layout.links.filter(g=>g.to===null).length,3);
+console.log("Verified",files.size,"runtime files;",layout.props.length,"props;",atlas.regions.length,"atlas references");
