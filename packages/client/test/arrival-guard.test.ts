@@ -5,6 +5,7 @@ import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ARRIVAL_CHECKING, failArrival, startArrival } from "../src/ui/loading.ts";
+import { ARRIVAL_CAP_MS, ARRIVAL_STALL_MS, arrivalOpen } from "../src/logic/loading.ts";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const mainSrc = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
@@ -160,4 +161,72 @@ test("G18.57 boot failure shows a clear title and retry at once", () => {
 test("G18.57 main.ts catches a failed boot instead of dropping the promise", () => {
   assert.doesNotMatch(mainSrc, /void boot\(\)/);
   assert.match(mainSrc, /boot\(\)\.catch\([\s\S]{0,200}failArrival\(\)/);
+});
+
+// ---- จอโหลดแผนที่ (หลังตรวจชื่อ): ภาพในจอไม่ครบ ต้องไม่ค้างตลอดไป ----
+// วัดจากไฟล์ build จริง: ไฟล์พื้นใต้จุดเกิดหาย 1 ไฟล์ = ค้าง 97% ตลอดไป ลองใหม่ก็ค้างซ้ำ
+
+test("G18.57 arrivalOpen: full, stalled near the end, or capped; slow progress keeps waiting", () => {
+  assert.equal(arrivalOpen(1, 300, 0), "full");
+  // เครื่องช้า (CPU 6 เท่า เน็ต 1.6 Mbps) ครบใน 6.4 วินาที โดยค่าไม่ขึ้นนานสุด 4.7 วินาที ตอนยัง 0: ต้องรอ ไม่เปิดก่อน
+  assert.equal(arrivalOpen(0, 6400, 4700), undefined);
+  assert.equal(arrivalOpen(0.6, 9000, ARRIVAL_STALL_MS + 1000), undefined, "ยังห่างจากครบ ไม่นับว่าค้าง");
+  assert.equal(arrivalOpen(0.95, 3000, ARRIVAL_STALL_MS - 1), undefined);
+  assert.equal(arrivalOpen(0.95, 3000, ARRIVAL_STALL_MS), "stalled");
+  assert.equal(arrivalOpen(0.1, ARRIVAL_CAP_MS - 1, 0), undefined);
+  assert.equal(arrivalOpen(0.1, ARRIVAL_CAP_MS, 0), "capped");
+  assert.ok(ARRIVAL_CAP_MS >= 3 * 6400, "เพดานต้องเผื่อเครื่องช้าที่วัดได้หลายเท่า");
+});
+
+/** ขับจอโหลดจริงด้วยนาฬิกาปลอม: ตรวจชื่อเสร็จ แล้วส่งภาพในจอทีละเฟรม คืนเวลาที่จอเริ่มปิด */
+function runArrival(coverageAt: (ms: number) => number, untilMs = 40_000) {
+  const page = arrivalPage();
+  useGlobals(page);
+  const perf = globalThis.performance as { now: () => number };
+  const realNow = perf.now;
+  const warns: string[] = [];
+  const realWarn = console.warn;
+  let clock = 1000;
+  perf.now = () => clock;
+  console.warn = (...m: unknown[]) => void warns.push(m.join(" "));
+  try {
+    const arrival = startArrival()!;
+    assert.equal(arrival.waitForName("connected", "ready", false), false, "ตรวจชื่อเสร็จ เริ่มโหลดแผนที่");
+    const label = page.root.querySelector(".arrival-readout span")!;
+    for (let ms = 0; ms <= untilMs; ms += 50) {
+      clock = 1000 + ms;
+      arrival.tick("connected", "หมู่บ้านนักผจญภัย", coverageAt(ms));
+      if (label.textContent === "พร้อมแล้ว") return { openAt: ms, warns };
+    }
+    return { openAt: undefined, warns };
+  } finally {
+    perf.now = realNow;
+    console.warn = realWarn;
+  }
+}
+
+test("G18.57 loading screen: a full camera opens right away, without a warning", () => {
+  const r = runArrival((ms) => (ms < 1500 ? ms / 1500 : 1));
+  assert.ok(r.openAt !== undefined && r.openAt >= 1500 && r.openAt < 1800, String(r.openAt));
+  assert.deepEqual(r.warns, []);
+});
+
+test("G18.57 loading screen: one missing tile (stuck at 95%) opens about 5 s after it stops, not never", () => {
+  const r = runArrival((ms) => Math.min(0.95, ms / 1000));
+  assert.ok(r.openAt !== undefined, "เดิมค้างตลอดไป");
+  assert.ok(r.openAt >= 950 + ARRIVAL_STALL_MS && r.openAt < 950 + ARRIVAL_STALL_MS + 500, String(r.openAt));
+  assert.match(r.warns.join(), /stalled/);
+});
+
+test("G18.57 loading screen: a bare world (map art never loads) opens at the 20 s cap", () => {
+  const r = runArrival(() => 0.1);
+  assert.ok(r.openAt !== undefined && r.openAt >= ARRIVAL_CAP_MS && r.openAt < ARRIVAL_CAP_MS + 500, String(r.openAt));
+  assert.match(r.warns.join(), /capped/);
+});
+
+test("G18.57 loading screen: a slow device that keeps loading is not cut short", () => {
+  // ขึ้นทีละขั้นทุก 2 วินาที ครบที่ 12 วินาที (ช้ากว่าเครื่องช้าที่วัดได้เกือบ 2 เท่า)
+  const r = runArrival((ms) => Math.min(1, Math.floor(ms / 2000) / 6));
+  assert.ok(r.openAt !== undefined && r.openAt >= 12_000 && r.openAt < 12_500, String(r.openAt));
+  assert.deepEqual(r.warns, []);
 });
