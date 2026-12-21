@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SPIRIT_WRECK, FROSTGLASS_BASIN as field, TOWN_01 } from "@upclass/shared/data/maps.ts";
-import { FROST_OPEN, SPIRIT_OPEN } from "@upclass/shared/data/west-access.ts";
+import { SHADOW_OPEN, FROST_OPEN, SPIRIT_OPEN } from "@upclass/shared/data/west-access.ts";
 import { ROOM_FROST, roomForMap } from "@upclass/shared/data/world.ts";
 import { entryMapFor } from "../../src/world/entry.ts";
 import { arrivalPoint, checkLinks, LinkWatcher } from "../../src/world/links.ts";
@@ -16,7 +16,7 @@ test("Frostglass Basin requires all adjacent maps and has a safe login fallback"
   assert.equal(FROST_OPEN,SPIRIT_OPEN && process.env.UPCLASS_FROSTGLASS_BASIN==="1");
   assert.equal(roomForMap(field.id),FROST_OPEN?ROOM_FROST:undefined);
   assert.equal(entryMapFor(field.id),FROST_OPEN?field.id:TOWN_01.id);
-  assert.equal(field.links!.length,1);
+  assert.equal(field.links!.length,1+Number(SHADOW_OPEN));
 });
 for(const [key,other,back,axis,size] of pairs){
   test("Frostglass Basin paired gate · "+key,()=>{

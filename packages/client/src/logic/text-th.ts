@@ -84,6 +84,7 @@ export const TH = {
     "moon-mirror-01": "แอ่งจันทร์สะท้อน",
     "frostglass-basin-01": "แอ่งเกลือเหมันต์",
     "embercliff-flats-01": "ลานผาอัคนี",
+    "shadowveil-pavilion-01": "ศาลาม่านเงา",
     "spirit-wreck-01": "สุสานเรือวิญญาณ",
     "ironwhorl-quarry-01": "เหมืองเกลียวเหล็ก",
     "thunder-plateau-01": "ที่ราบอัสนีบาต",

@@ -1,5 +1,9 @@
 # UPCLASS Online · ภาพที่เลือกและไฟล์สำหรับทำงานต่อ
 
+## ศาลาม่านเงา · G9.95–96
+
+เจ้าของรับ [ภาพ](../art/final/shadowveil-pavilion/selected.png) ให้สร้างและเปิดเกมจริง · [ผังจากเกม](../previews/shadowveil-pavilion/overview.jpg) · [รายละเอียดและผลตรวจ](shadowveil-pavilion.md) · codex/shadowveil-pavilion รอ Claude Code ตรวจรวม main
+
 ## ลานผาอัคนี V3 · G9.93–94
 
 เจ้าของรับ [ภาพ V3](../art/final/embercliff-flats/selected.png) ให้สร้างฉากและเปิดเกมจริง · [ผังที่ประกอบ](../previews/embercliff-flats/overview.jpg) · [รายละเอียดและวิธีตรวจ](embercliff-flats.md) · codex/embercliff-flats รอตรวจรวม main

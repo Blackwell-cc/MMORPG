@@ -16,6 +16,8 @@ import { CAMP_BASE } from "./caravan-camp.generated.ts";
 import { ironRoad } from "./iron-gates.ts";
 import { spiritRoad } from "./spirit-gates.ts";
 import { frostRoad } from "./frost-gates.ts";
+import { shadowRoad } from "./shadow-gates.ts";
+import { SHADOW_BASE } from "./shadowveil-pavilion.generated.ts";
 import { emberRoad } from "./ember-gates.ts";
 import { EMBER_BASE } from "./embercliff-flats.generated.ts";
 import { FROST_BASE } from "./frostglass-basin.generated.ts";
@@ -36,14 +38,18 @@ import { PLUM_BASE } from "./plum-ridge.generated.ts";
 import { openPlumArch } from "./plum-gates.ts";
 import { PINES_BASE } from "./bell-pines.generated.ts";
 import { CRYSTAL_BASE } from "./crystal-cavern.generated.ts";
-import { EMBER_OPEN, FROST_OPEN, SPIRIT_OPEN, IRON_OPEN, THUNDER_OPEN, MOON_OPEN, WIND_OPEN, POLLEN_OPEN, WILDWOOD_OPEN, SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN, HOLLOWWOOD_OPEN } from "./west-access.ts";
+import { SHADOW_OPEN, EMBER_OPEN, FROST_OPEN, SPIRIT_OPEN, IRON_OPEN, THUNDER_OPEN, MOON_OPEN, WIND_OPEN, POLLEN_OPEN, WILDWOOD_OPEN, SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN, HOLLOWWOOD_OPEN } from "./west-access.ts";
 export const FOREST_STAIRS = /* @__PURE__ */ (() => POLLEN_OPEN ? westStairs(stairsBase) : stairsBase)();
 export const EMBERCLIFF_FLATS: MapLayout = /* @__PURE__ */ (() => EMBER_OPEN ? EMBER_BASE : {
   ...EMBER_BASE, links: EMBER_BASE.links!.map(g => ({ ...g, to: null })),
 })();
-export const FROSTGLASS_BASIN: MapLayout = /* @__PURE__ */ (() => FROST_OPEN ? FROST_BASE : {
+export const SHADOWVEIL_PAVILION: MapLayout = /* @__PURE__ */ (() => SHADOW_OPEN ? SHADOW_BASE : {
+  ...SHADOW_BASE, links: SHADOW_BASE.links!.map(g => ({ ...g, to: null })),
+})();
+const frostBase: MapLayout = /* @__PURE__ */ (() => FROST_OPEN ? FROST_BASE : {
   ...FROST_BASE, links: FROST_BASE.links!.map(g => ({ ...g, to: null })),
 })();
+export const FROSTGLASS_BASIN: MapLayout = /* @__PURE__ */ (() => SHADOW_OPEN ? shadowRoad(frostBase) : frostBase)();
 const wreckBase: MapLayout = /* @__PURE__ */ (() => SPIRIT_OPEN ? SPIRIT_BASE : {
   ...SPIRIT_BASE, links: SPIRIT_BASE.links!.map(g => ({ ...g, to: null })),
 })();
@@ -226,6 +232,7 @@ export const MAP_LAYOUTS: Readonly<Record<string, MapLayout>> = { [MEADOW_01.id]
   ...(AMBER_OPEN ? { [AMBER_ROOT.id]: AMBER_ROOT } : {}),
   ...(FROST_OPEN ? { [FROSTGLASS_BASIN.id]: FROSTGLASS_BASIN } : {}),
   ...(EMBER_OPEN ? { [EMBERCLIFF_FLATS.id]: EMBERCLIFF_FLATS } : {}),
+  ...(SHADOW_OPEN ? { [SHADOWVEIL_PAVILION.id]: SHADOWVEIL_PAVILION } : {}),
   ...(SPIRIT_OPEN ? { [SPIRIT_WRECK.id]: SPIRIT_WRECK } : {}),
   ...(IRON_OPEN ? { [IRONWHORL_QUARRY.id]: IRONWHORL_QUARRY } : {}),
   ...(THUNDER_OPEN ? { [THUNDER_PLATEAU.id]: THUNDER_PLATEAU } : {}),

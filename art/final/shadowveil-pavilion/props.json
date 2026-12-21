@@ -1,0 +1,177 @@
+{
+  "pavilion": {
+    "file": "props/pavilion.webp",
+    "cell": [
+      453,
+      415
+    ]
+  },
+  "mirror": {
+    "file": "props/mirror.webp",
+    "cell": [
+      485,
+      317
+    ]
+  },
+  "twisted-plum": {
+    "file": "props/twisted-plum.webp",
+    "cell": [
+      486,
+      351
+    ]
+  },
+  "ruins": {
+    "file": "props/ruins.webp",
+    "cell": [
+      462,
+      318
+    ]
+  },
+  "shadow-ledge": {
+    "file": "props/shadow-ledge.webp",
+    "cell": [
+      470,
+      255
+    ]
+  },
+  "waterfall": {
+    "file": "props/waterfall.webp",
+    "cell": [
+      461,
+      333
+    ]
+  },
+  "fir": {
+    "file": "props/fir.webp",
+    "cell": [
+      184,
+      333
+    ]
+  },
+  "fir-shadow": {
+    "file": "props/fir-shadow.webp",
+    "cell": [
+      184,
+      333
+    ]
+  },
+  "pine": {
+    "file": "props/pine.webp",
+    "cell": [
+      578,
+      521
+    ]
+  },
+  "pine-shadow": {
+    "file": "props/pine-shadow.webp",
+    "cell": [
+      578,
+      521
+    ]
+  },
+  "mesa": {
+    "file": "props/mesa.webp",
+    "cell": [
+      575,
+      337
+    ]
+  },
+  "mesa-shadow": {
+    "file": "props/mesa-shadow.webp",
+    "cell": [
+      575,
+      337
+    ]
+  },
+  "ridge": {
+    "file": "props/ridge.webp",
+    "cell": [
+      553,
+      344
+    ]
+  },
+  "ridge-shadow": {
+    "file": "props/ridge-shadow.webp",
+    "cell": [
+      553,
+      344
+    ]
+  },
+  "rock": {
+    "file": "props/rock.webp",
+    "cell": [
+      497,
+      270
+    ]
+  },
+  "rock-shadow": {
+    "file": "props/rock-shadow.webp",
+    "cell": [
+      497,
+      270
+    ]
+  },
+  "grass": {
+    "file": "props/grass.webp",
+    "cell": [
+      460,
+      368
+    ]
+  },
+  "grass-shadow": {
+    "file": "props/grass-shadow.webp",
+    "cell": [
+      460,
+      368
+    ]
+  },
+  "flowers": {
+    "file": "props/flowers.webp",
+    "cell": [
+      427,
+      374
+    ]
+  },
+  "flowers-shadow": {
+    "file": "props/flowers-shadow.webp",
+    "cell": [
+      427,
+      374
+    ]
+  },
+  "crystal": {
+    "file": "props/crystal.webp",
+    "cell": [
+      302,
+      453
+    ]
+  },
+  "crystal-shadow": {
+    "file": "props/crystal-shadow.webp",
+    "cell": [
+      302,
+      453
+    ]
+  },
+  "stoneLamp": {
+    "file": "props/stoneLamp.webp",
+    "cell": [
+      366,
+      508
+    ]
+  },
+  "plum": {
+    "file": "props/plum.webp",
+    "cell": [
+      491,
+      423
+    ]
+  },
+  "frost-track": {
+    "file": "props/frost-track.webp",
+    "cell": [
+      220,
+      960
+    ]
+  }
+}
