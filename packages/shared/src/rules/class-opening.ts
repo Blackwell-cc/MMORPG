@@ -25,6 +25,19 @@ export function basicPower(role: OpeningClass, moveId: string, original: number)
   if (role === "archer" && moveId === ARCHER_BASIC.moveId) return 55;
   return original;
 }
+/**
+ * (21 ธ.ค. เจ้าของสั่งปรับสมดุล) ตัวคูณดาเมจสกิลของ Archer และ Mage ตามเลขในข้อมูลท่า · ปรับที่นี่ที่เดียว
+ * ก่อนปรับ: ศรธรรมดา 17 ต่อ 0.64 วิ (27/วิ) เมจ 17 ต่อ 1.04 วิ (16/วิ) นักดาบ 84/วิ ส่วนสกิลธนูเท่าศรธรรมดา
+ * และสกิลเมจขั้น I (13 ต่อครั้ง · 13 MP) แพ้ตีธรรมดา · ตีธรรมดาใช้ basicPower (55 / 93 ≈ 86 / 89 ต่อวินาที)
+ * Archer: เปอร์เซ็นต์ในข้อมูลคิดจากศรธรรมดา 17 จึงคูณ 55/17 ให้ตามศรที่แรงขึ้น (ไม่เพิ่มอีก: MP แค่ 1 จึงยิงสกิลได้เกือบทุกครั้ง)
+ * Mage: ร่ายหนึ่งครั้งใช้เวลา 1.05 วิ เท่ากับตีธรรมดาหนึ่งครั้ง (93) จึงต้องแรงกว่าราว 1.1 เท่าถึงคุ้ม MP (วงระเบิดและสถานะเสริมอีกชั้น)
+ */
+export const RANGED_SKILL_SCALE = { archer: (55 / 17) * 1.0, mage: 8 } as const;
+export function rangedSkillScale(moveId: string): number {
+  if (moveId.startsWith("archer.") && moveId !== ARCHER_BASIC.moveId) return RANGED_SKILL_SCALE.archer;
+  if (moveId.startsWith("mage541.")) return RANGED_SKILL_SCALE.mage;
+  return 1;
+}
 export function openingFactor(role: OpeningClass, level: number, c: Pick<CombatStatsView,"atk"|"matk">) {
   // MATK starts at 42 and grows by one per level. +2 MATK from INT
   // yields the same change in multiplier as +1 ATK from DEX or STR.

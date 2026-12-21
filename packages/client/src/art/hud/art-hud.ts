@@ -48,6 +48,7 @@ import { SettingsWindow } from "../../ui/hud-windows.ts";
 import { V88Windows } from "../../ui/bag-v88.ts";
 import { HudBadges } from "../../ui/hud-badges.ts";
 import { pointBadges } from "../../logic/hud-points.ts";
+import { mageSkillSprite } from "../../scenes/mage-541-picker.ts";
 import { SkillWindow } from "../../ui/skill-window.ts";
 import { D2Shop } from "../../ui/shop-d2.ts";
 import { HotbarDrag, isItemSource, itemIconImage, type DragSource } from "../../ui/hotbar-drag.ts";
@@ -385,8 +386,25 @@ export class ArtHud implements HudView {
 
   private statusDirty = true;
   private hotbarDirty = true;
+  private readonly mageSkillAtlases=new Map<string,HTMLImageElement>();
 
   private drawSkillArt(c: CanvasRenderingContext2D, P: Paint, id: string, x: number, y: number): void {
+    const sprite=mageSkillSprite(id);
+    if(sprite) {
+      let atlas=this.mageSkillAtlases.get(sprite.src);
+      if(!atlas) {
+        atlas=new Image();
+        atlas.onload=()=>{this.hotbarDirty=true;};
+        atlas.src=sprite.src;
+        this.mageSkillAtlases.set(sprite.src,atlas);
+      }
+      if(atlas.complete && atlas.naturalWidth) {
+        const w=atlas.naturalWidth/3, h=atlas.naturalHeight/sprite.rows;
+        const source=atlas;
+        P.clip(x+2,y+2,64,64,11,()=>c.drawImage(source,sprite.cell%3*w,Math.floor(sprite.cell/3)*h,w,h,x+2,y+2,64,64));
+        return;
+      }
+    }
     const image = this.skillWindow.skillImage(id);
     if (image?.complete && image.naturalWidth) {
       P.clip(x + 2, y + 2, 64, 64, 11, () => c.drawImage(image, x + 2, y + 2, 64, 64));
@@ -983,7 +1001,13 @@ export class ArtHud implements HudView {
         this.v88.toggle();
         return;
       case "skills":
-        if (this.stats?.equipmentClass === "mage" || this.stats?.rangedPortrait?.job === "Mage") return this.notice("Mage · คลิกมอนสเตอร์เพื่อยิง หรือกด Q เลือกตัวใกล้สุด", "info");
+        if (this.stats?.equipmentClass === "mage" || this.stats?.rangedPortrait?.job === "Mage") {
+          this.settingsWindow.close();
+          this.shopD2.close();
+          this.v88.close();
+          this.menuHandler?.("mage-skills");
+          return;
+        }
         // ผังสกิลกว้างเกือบเต็มจอ: ปิดหน้าต่างอื่นก่อน (ร้านที่เปิดอยู่ปิดด้วย เหมือนตั้งค่า)
         this.settingsWindow.close();
         this.shopD2.close();
@@ -1347,7 +1371,8 @@ export class ArtHud implements HudView {
         c.drawImage(this.volleyIcon,418,344,88,69,x+5,y+5,58,58);
       } else if (skill.skillId === VOLLEY.id && this.volleyIcon?.naturalWidth) {
         c.drawImage(this.volleyIcon,152,376,109,84,x+5,y+5,58,58);
-      } else if (this.stats?.rangedPortrait) (this.stats.rangedPortrait.job === "Archer" ? paintArrow : paintSpell)(c,x+34,y+34,62);
+      } else if (mageSkillSprite(skill.skillId)) this.drawSkillArt(c,P,skill.skillId,x,y);
+      else if (this.stats?.rangedPortrait) (this.stats.rangedPortrait.job === "Archer" ? paintArrow : paintSpell)(c,x+34,y+34,62);
       else this.drawSkillArt(c, P, skill.skillId, x, y);
       c.globalAlpha = base;
     }

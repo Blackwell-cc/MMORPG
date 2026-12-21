@@ -65,8 +65,8 @@ export function sumLearned(learned: Readonly<Record<string, number>>): number {
 }
 
 /** แต้มสกิลที่ยังลงได้ (ไม่ติดลบ) */
-export function skillPointsLeft(jobLevel: number, learned: Readonly<Record<string, number>>): number {
-  return Math.max(0, skillPointsEarned(jobLevel) - sumLearned(learned));
+export function skillPointsLeft(jobLevel: number, learned: Readonly<Record<string, number>>, bonusPoints = 0): number {
+  return Math.max(0, skillPointsEarned(jobLevel) + bonusPoints - sumLearned(learned));
 }
 
 /** ระดับจริงของทุกสกิลในตาราง = ระดับเริ่มต้น + ที่ลง (ไม่เกินระดับสูงสุด) · skills ใส่ตารางอื่นได้ (ทดสอบ) */
@@ -136,6 +136,7 @@ export function decideLearn(
   learned: Readonly<Record<string, number>>,
   ranks: unknown,
   skills: ReadonlyMap<string, SkillDef> = SKILL_BY_ID,
+  bonusPoints = 0,
 ): LearnDecision {
   if (typeof ranks !== "object" || ranks === null || Array.isArray(ranks)) return { ok: false, reason: "bad-request" };
   const current = skillRanksOf(learned, skills.values());
@@ -157,7 +158,7 @@ export function decideLearn(
     changed[skillId] = target;
   }
   if (spent === 0) return { ok: false, reason: "nothing-to-learn" };
-  if (spent > skillPointsLeft(jobLevel, learned)) return { ok: false, reason: "not-enough-points" };
+  if (spent > skillPointsLeft(jobLevel, learned, bonusPoints)) return { ok: false, reason: "not-enough-points" };
   const after = skillRanksOf(next, skills.values());
   for (const skillId of Object.keys(changed)) {
     const need = skills.get(skillId)!.needs;

@@ -21,3 +21,6 @@
 รอบส่งมอบย้ายไป D:/upclass-work/g1 บน codex/g1-accounts-complete รวมฐานออนไลน์ค่ายกระโจม 08c4e705 และใช้ node_modules ของ checkout นี้เอง
 
 ภาพและคู่มือ [บัญชี](g1-review/g1-register.png), [กลับมาเล่น Warrior](g1-review/g1-return-warrior.png), [Mage](g1-review/g1-return-mage.png), [Archer](g1-review/g1-return-archer.png) และ [การตั้งค่าบัญชี](../docs/account-beta.md)
+
+## สถานะส่งขึ้นเบต้า
+โค้ด1954605bบนcodex/g1-accounts-complete ซ้อมbeta-updateเปิดและถอยกลับผ่านบนสำเนาเซฟ13ตัวละคร v12 ตอนเตรียมปล่อยพบผู้เล่นออนไลน์3คน สคริปต์บล็อกสลับรุ่นตามเงื่อนไขเดิม ยังไม่เปิดบัญชีบนเบต้าระหว่างรอผู้เล่นออกหรือคำตอบเจ้าของว่าจะรีสตาร์ต

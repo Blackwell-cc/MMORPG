@@ -1,7 +1,7 @@
 type Ctx = CanvasRenderingContext2D;
 type Point = { x: number; y: number; a: number };
 type Kit = Record<string, string>;
-interface Pose { serving?: Point; elevation?: number }
+interface Pose { left?: { hand: Point }; serving?: Point; elevation?: number }
 export const defaults: { archer: Kit; mage: Kit };
 type MagePose = ReturnType<typeof import("../mage/mage.mjs").skeleton>;
 export function rig(kit:Kit, motion:{ walk:boolean; ms:number; distance:number }):MagePose;

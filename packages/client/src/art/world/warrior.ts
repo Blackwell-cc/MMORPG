@@ -124,6 +124,7 @@ export function poseTime(a: WarriorAction, now: number): number {
 }
 
 export class WarriorView {
+  forgeLevel = 0;
   /** ตำแหน่งโลกจริง (พิกเซล) */
   wx = 0;
   wy = 0;

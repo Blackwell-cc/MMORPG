@@ -6,6 +6,7 @@ import { GAME_PORT } from "@upclass/shared";
 import { createServer } from "./app.ts";
 import { createDurableServices, resolveSaveFile } from "./persistence/index.ts";
 import { DEFAULT_SAVE_FILE } from "./persistence/durable-services.ts";
+import { acquireSaveLock, SaveLockedError } from "./persistence/save-lock.ts";
 import { playtestFromEnv, resolvePlaytestSaveFile, setPlaytest, withPlaytestStart } from "./playtest.ts";
 import { configureEntry, GAME_NEW_CHARACTER_MAP } from "./world/entry.ts";
 import { guardSaveOrExit, loadBetaConfigOrExit, startBetaRuntime } from "./beta/runtime.ts";
@@ -39,6 +40,16 @@ setTrialClasses(trialClasses);
 const saveFile = beta.production ? beta.saveFile : playtest ? resolvePlaytestSaveFile(process.env, DEFAULT_SAVE_FILE) : resolveSaveFile();
 // (G17.12 แชมป์ 17 ธ.ค.) โหมดจริง: เซฟหายแต่มีไฟล์ค้างจากการกู้คืน = ไม่เปิด (ไม่สร้างเซฟว่างทับ)
 if (beta.production) guardSaveOrExit(saveFile);
+// (G17.13) ล็อกไฟล์เซฟ: เซิร์ฟเวอร์ตัวที่สองบนไฟล์เดียวกันไม่ยอมเปิด · รอ 4 วิให้ตัวเก่าที่กำลังปิด (tsx watch) ปล่อยก่อน
+let saveLock: ReturnType<typeof acquireSaveLock>;
+try {
+  saveLock = acquireSaveLock(saveFile, { waitMs: 4000 });
+} catch (err) {
+  if (!(err instanceof SaveLockedError)) throw err;
+  console.error(err.message);
+  process.exit(1);
+}
+process.on("exit", () => saveLock.release());
 // Owner-approved Novice B starter items, independent of the local progression lab.
 const noviceStarterKit = process.env.UPCLASS_NOVICE_STARTER_KIT === "1";
 const durable = createDurableServices(saveFile, { sqlite: { noviceStarterKit } });
@@ -55,6 +66,7 @@ server.onShutdown(async () => {
   await stopBeta();
   accounts?.close();
   await services.save.close();
+  saveLock.release();
 });
 const port = beta.production ? beta.port : GAME_PORT;
 await server.listen(port, beta.host);

@@ -1,3 +1,4 @@
+import { forgeGlow } from "./forge-glow.ts";
 import type { ActionEvent, MageBoltEvent } from "@upclass/shared";
 import { MAGE_PERIOD_MS, MAGE_RATE, MAGE_SPEED, AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
@@ -122,6 +123,11 @@ export class MageArt {
     if (body) { delete body.tip; body.cast = { start, target: e.targetId, id: e.actionId }; }
   }
 
+  spellTip(actorId:string,actionId:string): Point | undefined {
+    const body=this.bodies.get(actorId);
+    return body?.cast?.id===actionId ? body.tip : undefined;
+  }
+
   launch(e: MageBoltEvent, start: number) {
     const body = this.bodies.get(e.actorId);
     const tip = body?.cast?.id === e.actionId ? body.tip : undefined;
@@ -178,10 +184,18 @@ export class MageArt {
     if (outfit03?.book) hug(r);
     studio.actor(ctx,{...layers,outfit03,customHead:fittedHead(p.look.head, outfit03, "wizard"),face:img.idle,parts:img.rig,shield:img.wolfShield,shadow:img.shadow},
       "mage",kit,0,0,scale/UNIT,side,true,{pose:r});
+    // The star staff's crystal is 111 rig units above the hand. Equipped staves use their own socket.
+    const socket = outfit03?.staff ? (outfit03.focus ?? focus)
+      : (pose: typeof r) => at(pose.right.hand,0,-111*(pose.projection ?? 1));
+    if (alive && p.forgeLevel >= 7) {
+      // Forge glow (+7 and up) rides the staff tip, same as the Warrior blade and Archer bow.
+      const tip = socket(r);
+      ctx.save();
+      ctx.scale(side*scale/UNIT,scale/UNIT);
+      forgeGlow(ctx,tip.x,tip.y,p.forgeLevel,now,calm,!!body.cast);
+      ctx.restore();
+    }
     if (body.cast && r.crystal) {
-      // The star staff's crystal is 111 rig units above the hand. Equipped staves use their own socket.
-      const socket = outfit03?.staff ? (outfit03.focus ?? focus)
-        : (pose: typeof r) => at(pose.right.hand,0,-111*(pose.projection ?? 1));
       r.crystal = socket(r);
       ctx.scale(side*scale/UNIT,scale/UNIT);
       charge(ctx,r,ms,calm);

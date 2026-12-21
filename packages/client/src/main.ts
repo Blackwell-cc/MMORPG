@@ -41,8 +41,9 @@ async function createLink(): Promise<GameLink> {
  * เฉพาะไฟล์ build จริง (ตอนพัฒนาใช้หน้าเลือกของโหมดทดลอง G18.18) · ปิดสวิตช์หรือถามไม่ได้ = เข้าเกมเป็น Warrior เหมือนเดิม
  */
 async function goPickClass(): Promise<boolean> {
-  if (!import.meta.env.PROD || hasClassChoice(location.search)) return false;
-  if (!needsClassPick(location.search, await fetchBetaInfo(defaultEndpoint()))) return false;
+  if (hasClassChoice(location.search) || new URLSearchParams(location.search).get("fake")==="1") return false;
+  const localClasses=import.meta.env.DEV && /^(1|true)$/i.test(import.meta.env.VITE_UPCLASS_CLASSES ?? "");
+  if (!localClasses && (!import.meta.env.PROD || !needsClassPick(location.search, await fetchBetaInfo(defaultEndpoint())))) return false;
   location.replace(pickerHref(location.search));
   return true;
 }

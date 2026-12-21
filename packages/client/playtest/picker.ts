@@ -7,6 +7,7 @@ import { fetchBetaInfo } from "../src/logic/invite-code.ts";
 // (G18.29 แชมป์ ทีม H) ไฟล์ build จริง (เบต้าออนไลน์): ไม่มี /__playtest ไม่สลับพอร์ต ไม่มีห้อง Warrior Lv.10
 // เลือกแล้วไปหน้าเกมบนเซิร์ฟเวอร์เดียวกันทันที · เซิร์ฟเวอร์ไม่เปิดคลาสทดลอง = กลับหน้าเกมแบบเดิม (Warrior)
 const online = import.meta.env.PROD;
+const sharedServer = online || /^(1|true)$/i.test(import.meta.env.VITE_UPCLASS_CLASSES ?? "");
 
 type Job = "warrior" | "mage" | "archer";
 type Card = Job | "extra";
@@ -44,7 +45,7 @@ function select(next: Card) {
 }
 
 async function launch(target: Job | "lab") {
-  if (online) {
+  if (sharedServer) {
     if (target === "lab") return;
     if (card === "extra") localStorage.setItem(extraKey(target), "1");
     location.assign(classGameHref(location.search, target, card === "extra"));

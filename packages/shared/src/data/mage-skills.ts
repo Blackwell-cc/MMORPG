@@ -1,0 +1,40 @@
+import type { SkillDef } from "./growth.ts";
+import { trialMageAttack } from "./mage-541.ts";
+
+export interface MageSkill extends SkillDef {
+  page: 1 | 2;
+  detail: string;
+}
+
+const elements = [
+  ["fire","Fire Ball","Meteor Shower","ระเบิดรอบเป้า · ขั้น I Lv. 5 ลุกไหม้ · ขั้น III ขยายวง","อุกกาบาตลงเป็นระลอก · Lv. 5 ขยายพื้นที่ · Lv. 10 รวมเป็นลูกใหญ่"],
+  ["ice","Ice Lance","Ice Storm","โจมตีเป็นแนว · ขั้น I Lv. 5 ทำให้ช้าลง · ขั้น III มีโอกาสแช่แข็ง","พายุน้ำแข็งทำให้ศัตรูช้าลง · Lv. 5 มีโอกาสแช่แข็ง · Lv. 10 แรงและกว้างขึ้น"],
+  ["lightning","Chain Lightning","Lightning Storm","สายฟ้าชิ่ง · ขั้น I Lv. 5 มีโอกาสช็อค · ขั้น III เพิ่มความแรง","สายฟ้าลงซ้ำ · Lv. 5 แรงขึ้น · Lv. 10 แรงและกว้างขึ้น"],
+  ["earth","Earth Spike","Earthquake","หนามหินวงกว้าง · ขั้น I Lv. 5 ขัดจังหวะ · ขั้น III สตัน บอสชะงักแทน","พื้นสั่นเป็นระลอก · Lv. 5 ขัดจังหวะ · Lv. 10 แรงและกว้างขึ้น"],
+  ["spirit","Spirit Burst","","ระเบิดเป้าเดียว คูลดาวน์สั้น · ขั้น III กลายเป็นระเบิดหมู่",""],
+] as const;
+
+function entry(id:string,name:string,page:1|2,maxRank:number,detail:string,
+  kind:MageSkill["kind"]="active",needs:MageSkill["needs"]=null,startRank=0):MageSkill {
+  return {id,codexId:id,name,page,maxRank,detail,kind,needs,startRank,
+    mpCost:trialMageAttack(id)?.mp ?? 0,inGame:true};
+}
+
+export const MAGE_SKILLS: readonly MageSkill[] = [
+  ...elements.flatMap(([element,name,,detail])=>["I","II","III"].map((stage,index)=>entry(
+    `mage541.${element}.${index+1}`,`${name} ${stage}`,1,[5,4,1][index]!,detail,"active",
+    index>0 ? {skillId:`mage541.${element}.${index}`,rank:index===1?5:4} : null,
+    element==="fire" && index===0 ? 1 : 0,
+  ))),
+  entry("mage541.mana","Mana Regen",1,10,"เพิ่มมานาสูงสุดและอัตราฟื้นฟูต่อระดับ","passive"),
+  entry("mage541.mastery","MATK Mastery",1,10,"เพิ่มความแรงเวทต่อระดับ","passive"),
+  ...elements.flatMap(([element,,name,,detail])=>name ? [entry(`mage541.${element}.advanced`,name,2,10,detail,"active",
+    {skillId:`mage541.${element}.1`,rank:5})] : []),
+  entry("mage541.shield","Mana Shield",2,10,"รับความเสียหายบางส่วนด้วยมานา","buff"),
+  entry("mage541.haste","Haste",2,10,"เร่งร่ายและลดคูลดาวน์","buff"),
+  entry("mage541.power","MATK Buff",2,10,"เพิ่มความแรงเวทชั่วคราว","buff"),
+  entry("mage541.slow","Slow Field",2,5,"ทำให้ศัตรูในพื้นที่เคลื่อนที่ช้าลง"),
+  entry("mage541.reveal","Reveal",2,1,"เปิดเผยมอนที่ซ่อนอยู่ใกล้ตัว"),
+];
+
+export const MAGE_SKILL_BOOK: ReadonlyMap<string,MageSkill> = new Map(MAGE_SKILLS.map(s=>[s.id,s]));
