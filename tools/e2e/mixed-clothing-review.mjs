@@ -12,7 +12,8 @@ try {
   await page.addInitScript(() => { window.process = { env: {} }; });
   await page.route("**/fit-review", route => route.fulfill({ contentType: "text/html", body: "<html><body style='margin:0;background:#fbf1dc'></body></html>" }));
   await page.goto("http://127.0.0.1:18217/fit-review");
-  const images = await page.evaluate(async () => {
+  const matrix = phase === "matrix";
+  const images = await page.evaluate(async ({matrix,gearIds,appearance}) => {
     const load = f => import("/src/art/world/" + f + ".ts");
     const [{ MageArt }, { ArcherArt }, { CharacterLook }, { lookBits }, { outfitReady }] = await Promise.all([
       load("mage-art"), load("archer-art"), load("character-look"), import("/src/logic/warrior-look.ts"), load("outfit-layers")
@@ -25,12 +26,89 @@ try {
       img[k] = image;
     }
     const mage = new MageArt(), archer = new ArcherArt(), look = new CharacterLook();
-    mage.set("mage", true); archer.set("archer", true); look.set("M01:3:0");
+    mage.set("mage", true); archer.set("archer", true); look.set(appearance);
     const cases = [
       { role: "warrior", head: "hat.leather-cap", body: "cc-coat", legs: "fs-slate-legs", "right-hand": "wb-saber", "left-hand": "fs-tide-wall" },
       { role: "mage", head: "cc-guard-hat", body: "wt-coat", legs: "hw-silk-knot", "right-hand": "cc-staff", "left-hand": "hw-mossring-book" },
       { role: "mage", head: "cc-guard-hat", body: "wb-coat", legs: "bottom.traveler-pants", "right-hand": "cc-staff", "left-hand": "offhand.puffcap-book" },
     ];
+    if (matrix) {
+      const { noviceReady } = await import("/src/art/world/novice-outfit.mjs");
+      const tops=["top.novice-b-shirt","top.traveler-outfit","top.training-shirt",...gearIds.body];
+      const pants=["bottom.novice-b-pants","bottom.traveler-pants","bottom.training-pants",...gearIds.legs];
+      const sheets = {}, reports = [];
+      const proof=document.createElement("canvas");proof.width=1384;proof.height=562;
+      const p=proof.getContext("2d");p.fillStyle="#102f2a";p.fillRect(0,0,1384,562);
+      const title=(s,x,y,sz,color)=>{p.fillStyle=color;p.font="bold "+sz+"px Tahoma";p.fillText(s,x,y);};
+      title("UPCLASS ONLINE    /    ชุดผสมข้ามเซ็ต",25,41,23,"#ffda99");
+      title("เสื้อ 11 แบบ   ×   กางเกง 13 แบบ   ×   4 อาชีพ",945,41,18,"#bfdac7");
+      const samples={
+        warrior:[5,5,"Warrior","เกล็ดผา × ใบเมเปิล"],
+        mage:[10,4,"Mage","ผู้เฝ้ารากแก้ว × ไหมขอนไม้"],
+        archer:[4,6,"Archer","เมเปิลชาด × เกล็ดผา"],
+        novice:[1,10,"Novice","นักเดินทาง × ขบวนล้อทอง"]
+      };
+      for(const role of ["warrior","mage","archer","novice"]){
+        const gear = role==="mage" ? {"right-hand":"cc-staff","left-hand":"hw-mossring-book"}
+          : role==="archer" ? {"right-hand":"weapon.acorn-bow","left-hand":"offhand.oakwing-quiver"}
+          : role==="warrior" ? {"right-hand":"wb-saber","left-hand":"fs-tide-wall"} : {};
+        const starter=role==="novice";
+        const codes=tops.flatMap(body=>pants.map(legs=>lookBits({body,legs,...gear})));
+        const cv=document.createElement("canvas");cv.width=388;cv.height=524;
+        const c=cv.getContext("2d",{willReadFrequently:true});
+        const paint=bits=>role==="archer"?archer.drawPortrait(c,img,bits,look.head,starter):mage.drawPortrait(c,img,bits,role==="mage",look.head,starter);
+        let ready=false;
+        for(let n=0;n<120;n++){
+          const status=codes.map(b=>outfitReady(b)&&noviceReady(b,starter));
+          if(look.head&&status.every(Boolean)&&paint(codes[0])){ready=true;break;}
+          await new Promise(r=>setTimeout(r,50));
+        }
+        if(!ready)throw Error("Missing assets for "+role);
+        // Warm all field layers through the portrait module as well as
+        // the independently imported readiness helper on Vite hot reload.
+        for(const bits of codes)paint(bits);
+        await new Promise(r=>setTimeout(r,350));
+        const grid=document.createElement("canvas");grid.width=pants.length*120;grid.height=tops.length*135;
+        const g=grid.getContext("2d");g.fillStyle="#f9efd9";g.fillRect(0,0,grid.width,grid.height);
+        const detail=document.createElement("canvas");detail.width=1200;detail.height=Math.ceil(tops.length/4)*276;
+        const d=detail.getContext("2d");d.fillStyle="#f9efd9";d.fillRect(0,0,detail.width,detail.height);
+        const seen=new Set(), fail=[];
+        codes.forEach((bits,i)=>{
+          const row=Math.floor(i/pants.length),col=i%pants.length;
+          c.clearRect(0,0,388,524);
+          if(!paint(bits))throw Error("render failed");
+          const [a,b,name,caption]=samples[role];
+          if(row===a&&col===b){
+            const sx=20+338*Object.keys(samples).indexOf(role);
+            p.fillStyle="#fff0d7";p.beginPath();p.roundRect(sx,64,328,418,14);p.fill();
+            p.drawImage(cv,sx+9,62,310,419);
+            title(name,sx+6,512,20,"#ffe2a3");title(caption,sx+6,541,17,"#c1dcca");
+          }
+          const data=c.getImageData(109,202,180,245).data;
+          let hash=2166136261;
+          for(let k=0;k<data.length;k++)hash=Math.imul(hash^data[k],16777619);
+          if(seen.has(hash))fail.push("duplicate "+row+"/"+col);
+          seen.add(hash);
+          // Central silhouette should stay opaque from cheek to pelvis.
+          for(let y=25;y<166;y++){
+            let solid=0;
+            for(let x=79;x<=101;x++)if(data[(y*180+x)*4+3]>220)solid++;
+            if(solid<18){fail.push("gap "+row+"/"+col+" y="+(y+202));break;}
+          }
+          const x=col*120,y=row*135;
+          g.drawImage(cv,85,216,237,265,x,y,118,132);
+          if(col===(row+4)%pants.length){
+            const dx=(row%4)*300,dy=Math.floor(row/4)*276;
+            d.drawImage(cv,54,190,300,248,dx,dy,300,248);
+            d.fillStyle="#503122";d.font="bold 15px Arial";d.fillText(tops[row]+" / "+pants[col],dx+9,dy+266);
+          }
+        });
+        reports.push({role,count:codes.length,unique:seen.size,issues:fail});
+        for(const [suffix,sheet] of [["grid",grid],["detail",detail]])sheets[role+"-"+suffix]=sheet.toDataURL("image/png").split(",")[1];
+      }
+      sheets.preview=proof.toDataURL("image/png").split(",")[1];
+      return {sheets,reports,tops,pants,appearance};
+    }
     const results = [];
     for (const { role, ...gear } of cases) {
       const cv = document.createElement("canvas"); cv.width = 388; cv.height = 524;
@@ -51,7 +129,14 @@ try {
       results.push(cv.toDataURL("image/png").split(",")[1]);
     }
     return results;
-  });
+  },{matrix,appearance:process.argv[4]||"M01:3:0",gearIds:await import("../../packages/shared/src/data/field-catalog.ts").then(({FOREST_GEAR})=>Object.fromEntries(["body","legs"].map(slot=>[slot,FOREST_GEAR.filter(i=>i.slot===slot).map(i=>i.id)])))});
+  if(matrix){
+    const {sheets,...summary}=images;
+    for(const [name,data] of Object.entries(sheets))writeFileSync(resolve(destination,name+".png"),Buffer.from(data,"base64"));
+    writeFileSync(resolve(destination,"matrix.json"),JSON.stringify(summary,null,2)+"\n");
+    console.log(summary.reports.map(({role,count,unique,issues})=>({role,count,unique,issues:issues.slice(0,4)})));
+    if(summary.reports.some(r=>r.issues.length))process.exitCode=1;
+  } else {
   images.forEach((image, i) => writeFileSync(resolve(destination, phase + "-" + (i + 1) + ".png"), Buffer.from(image, "base64")));
   if (phase === "after" && existsSync(resolve(destination,"before-1.png"))) {
     const cells=["before","after"].flatMap(label=>[1,2,3].map(i=>readFileSync(resolve(destination,label+"-"+i+".png")).toString("base64")));
@@ -122,4 +207,5 @@ try {
     writeFileSync(resolve(destination,"comparison-r2.png"),Buffer.from(sheet,"base64"));
   }
   console.log("Rendered", images.length, phase, "portraits");
+  }
 } finally { await browser.close(); }

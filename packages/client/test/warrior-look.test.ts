@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
 import { hasNovicePiece } from "../src/art/world/novice-equipment-flags.mjs";
 import { ITEM } from "@upclass/shared/data/items.ts";
-import { gearOfEquipped, gearOfRemote, lookBits, fieldCodes, trainingCapOn, TRAINING_CAP, TRACKER, LOOK_BIT } from "../src/logic/warrior-look.ts";
+import { gearOfEquipped, gearOfRemote, lookBits, fieldCodes, trainingCapOn, trainingOn, TRAINING_CAP, TRACKER, LOOK_BIT } from "../src/logic/warrior-look.ts";
 
 test("ไม่ได้สวม / ไม่รู้ = ชุดเริ่มต้นทุกช่อง", () => {
   assert.equal(lookBits(undefined), 0);
@@ -129,5 +129,23 @@ test("Novice shirt and legs never alias the training cap or field hats with high
       assert.equal(hasNovicePiece(bits,"legs"),legs === ITEM.novicePants);
       assert.deepEqual(FOREST_GEAR.filter((_,i)=>fieldCodes[i]!.matches(bits)), FOREST_GEAR.filter(g=>Object.values(worn).includes(g.id)));
     }
+  }
+});
+
+test("training and field clothes remain independent of the off-hand and novice flags",()=>{
+  const values=new Set<number>();
+  const ids=(slot:string)=>FOREST_GEAR.filter(g=>g.slot===slot).map(g=>g.id);
+  const bodyIds=[ITEM.noviceShirt,ITEM.travelerOutfit,"top.training-shirt",...ids("body")];
+  const legIds=[ITEM.novicePants,ITEM.travelerPants,"bottom.training-pants",...ids("legs")];
+  for(const body of bodyIds)for(const legs of legIds)for(const off of [ITEM.oakQuiver,...ids("left-hand")]){
+    const worn={body,legs,"left-hand":off};
+    const b=lookBits(worn);
+    assert.ok(Number.isSafeInteger(b)&&!values.has(b));
+    values.add(b);
+    assert.equal(trainingOn(b,"body"),body==="top.training-shirt");
+    assert.equal(trainingOn(b,"legs"),legs==="bottom.training-pants");
+    assert.equal(hasNovicePiece(b,"body"),body===ITEM.noviceShirt);
+    assert.equal(hasNovicePiece(b,"legs"),legs===ITEM.novicePants);
+    assert.deepEqual(FOREST_GEAR.filter((_,i)=>fieldCodes[i]!.matches(b)),FOREST_GEAR.filter(g=>Object.values(worn).includes(g.id)));
   }
 });

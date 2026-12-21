@@ -1,4 +1,5 @@
 // G7.89 · Real equipment uses generated raster pieces, the same joints as all other item sets.
+import {insetNeck} from "./outfit03.mjs";
 import {hasNoviceOutfit,hasNovicePiece} from './novice-equipment-flags.mjs';
 import {baseNeck,baseTorso,baseArm,baseLegs,bareGrip} from './novice-underclothes.mjs';
 import {NOVICE_FIT,sleeveImage,bootImage} from './novice-item-fit.mjs';
@@ -50,7 +51,7 @@ export function itemArm(c,r,side,art=images()){
   c.beginPath();c.moveTo(b.hand.x-dx/l*5,b.hand.y-dy/l*5);c.lineTo(b.hand.x,b.hand.y);
   c.strokeStyle='#edbd95';c.lineWidth=22;c.stroke();
  }
- sleeveImage(c,side==='right'?art.upperNear:art.upperFar,b.shoulder,b.elbow,NOVICE_FIT.upper);
+ sleeveImage(c,side==='right'?art.upperNear:art.upperFar,b.shoulder,b.elbow,b.cover?{...NOVICE_FIT.upper,end:-8}:NOVICE_FIT.upper);
 }
 export function itemLegs(c,r,art=images()){
  if(!art)return baseLegs(c,r);
@@ -62,7 +63,7 @@ export function itemLegs(c,r,art=images()){
 }
 // Keep the skin bridge in the garment adapter, just as Monster Design's
 // forestJacket does: every class painter gets it without its own special case.
-function wornChest(c,r){
+function wornChest(c,r,tone=0){
  const art=images();
  if(!art?.neckCollar)baseNeck(c,r);
  else{
@@ -80,20 +81,34 @@ function wornChest(c,r){
   part(c,art.neckCollar,...NOVICE_FIT.collar.rect);c.restore();
  });
  itemChest(c,r,art,true);
+ if(art)joint(c,r.chest,()=>insetNeck(c,tone,"M-22 -140 H20 L20 -106 L13 -103 L9 -90 L5 -102 Q-10 -104 -22 -112Z",-22,20,-116,2.5));
 }
 function bareChest(c,r){baseNeck(c,r);baseTorso(c,r)}
 /** Only equipped item IDs request B. An empty slot shows the clean body, never the old B fallback. */
 export function noviceLayers(existing,bits=0,profile=false){
- if(!profile&&!hasNoviceOutfit(bits))return existing;
+ if(!profile&&!hasNoviceOutfit(bits))return fitWaist(existing);
  const out={...existing};
  if(profile&&!(bits&33)){
   out.hand=(c,side='right',holding=true)=>{if(!starterHand(c,side,holding,images()))bareGrip(c)};
   if(!existing?.sword&&!(bits&4)){out.sword=(c,r)=>starterSword(c,r,images());out.gripAngle=0;}
   if(!existing?.shield&&!(bits&8))out.shield=(c,r)=>starterShield(c,r,images());
  }
- if(hasNovicePiece(bits,'body')){out.chest=wornChest;out.arm=itemArm;}
+ if(hasNovicePiece(bits,'body')){out.chest=(c,r)=>wornChest(c,r,existing?.tone);out.arm=itemArm;}
  else if(profile&&!(bits&1)&&!existing?.chest){out.chest=bareChest;out.arm=baseArm;}
  if(hasNovicePiece(bits,'legs'))out.legs=itemLegs;
  else if(profile&&!(bits&2)&&!existing?.legs)out.legs=baseLegs;
- return out;
+ return fitWaist(out);
+}
+
+// Clip only the concealed upper corners of the trousers, in local hip
+// coordinates. The flared hem, knee bends and boots keep their own shapes.
+function fitWaist(layers){
+ if(!layers?.chest||!layers.legs)return layers;
+ const legs=layers.legs;
+ return {...layers,legs(c,r){
+   const {x,y}=r.root??r.chest;
+   c.save();c.translate(x,y);
+   c.clip(new Path2D("M-34 -36 H34 L41 -3 Q53 6 62 24 Q72 39 95 42 H315 V328 H-315 V42 H-95 Q-72 39 -62 24 Q-53 6 -41 -3Z"));
+   c.translate(-x,-y);legs(c,r);c.restore();
+ }};
 }
