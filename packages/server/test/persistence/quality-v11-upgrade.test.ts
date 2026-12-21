@@ -41,7 +41,8 @@ type Db = DatabaseSync;
 const one = (db: Db, sql: string, ...a: (string | number)[]) => db.prepare(sql).get(...a) as Record<string, unknown> | undefined;
 const version = (db: Db) => Number(one(db, "PRAGMA user_version")!.user_version);
 // ตารางเสริมที่สร้างนอกเลขรุ่นทุกครั้งที่เปิดถึงรุ่นล่าสุด (G1.12 รูปลักษณ์ · ล้างสกิล) ถอยตามเลขรุ่นแล้วยังอยู่ โค้ดรุ่นเก่าไม่อ่าน (แบบ forge-v11-upgrade)
-const SIDE_TABLES = ["player_appearance", "skill_reset_requests"];
+// (G7.98) novice_outfit_archive is created outside the version list, like the other side tables.
+const SIDE_TABLES = ["novice_outfit_archive", "player_appearance", "skill_reset_requests"];
 const schemaOf = (db: Db) => (db.prepare(`SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND name NOT IN (${SIDE_TABLES.map((n) => `'${n}'`).join(",")}) ORDER BY name`).all() as { sql: string }[])
   .map((r) => JSON.stringify({ ...r, sql: r.sql?.replace(/\s+/g, " ") }));
 const tables = (db: Db) => (db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all() as { name: string }[]).map((r) => r.name);
