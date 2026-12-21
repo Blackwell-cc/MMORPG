@@ -3,6 +3,8 @@
 // ไม่มีภาพใหม่: ใช้กรอบกระดานภารกิจ (quest-board.png) แถว (quest-row.png) ปุ่ม (next*.png) และปุ่มปิด (close.png) ของชุด v71
 // กับไอคอนจาก icons.png ของ HUD V34 · หน้าตาเดียวกับกระดานภารกิจที่เจ้าของอนุมัติ (คลาส tboard-*)
 import { fetchBetaInfo } from "../logic/invite-code.ts";
+import { accountStatus } from "../logic/account.ts";
+import { gameExits } from "../logic/account-exit.ts";
 import { defaultEndpoint } from "../net/connection.ts";
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { HUD_PERCENT, hudRail } from "../art/hud/hud-math.ts";
@@ -441,7 +443,25 @@ export class SettingsWindow extends HudWindow {
     choose.type = "button";
     choose.textContent = "กลับหน้าเลือกตัวละคร";
     choose.hidden = true;
-    void fetchBetaInfo(defaultEndpoint()).then(info => { choose.hidden = info?.trialClasses !== true; });
+    // (G1.27 แชมป์ ทีม G) เข้าเกมผ่านบัญชีก็มีทางออก: กลับหน้าเลือกตัวละคร (บัญชีที่มีหน้าแท่น) และออกจากระบบ · คลาสทดลองเหมือนเดิม
+    const logout = el("button", "set-btn set-logout", play);
+    logout.type = "button";
+    logout.textContent = "ออกจากระบบ";
+    logout.hidden = true;
+    void Promise.all([fetchBetaInfo(defaultEndpoint()), accountStatus().catch(() => undefined)]).then(([info, account]) => {
+      const exits = gameExits(info, account);
+      choose.hidden = !exits.select;
+      logout.hidden = !exits.logout;
+    });
+    logout.addEventListener("click", () => {
+      logout.disabled = true;
+      logout.textContent = "กำลังออกจากระบบ…";
+      window.dispatchEvent(new Event("upclass:logout"));
+    });
+    window.addEventListener("upclass:logout-failed", () => {
+      logout.disabled = false;
+      logout.textContent = "ออกจากระบบไม่สำเร็จ · ลองอีกครั้ง";
+    }, { signal: this.selectAbort.signal });
     choose.addEventListener("click", () => {
       choose.disabled = true;
       choose.textContent = "กำลังออกจากเกม…";
@@ -816,7 +836,8 @@ function ensureStyle(): void {
 .set-pref-text{display:flex;flex-direction:column}
 .set-pref-text small{margin-top:3px;color:#72532f;font:500 15px Prompt,Tahoma,sans-serif}
 .set-gameplay .set-pref{height:72px;padding:0 7px}
-.set-character{margin:12px 7px 0;padding:8px 16px;min-height:40px;width:calc(100% - 14px);color:#ffe4a5;background:#173d31;border:1px solid #b79452;border-radius:7px}
+.set-character,.set-logout{margin:12px 7px 0;padding:8px 16px;min-height:40px;width:calc(100% - 14px);color:#ffe4a5;background:#173d31;border:1px solid #b79452;border-radius:7px}
+.set-logout{margin-top:8px;color:#173d31;background:transparent}
 .set-banner{height:84px;margin:6px 0 4px;padding:0 25px;display:flex;align-items:center;gap:12px;border:2px solid #b48846;border-radius:14px;box-shadow:inset 0 0 0 2px #184039;color:#ffe9b0;font-size:26px;font-weight:600}
 .set-banner .snd-svg{width:34px;height:34px;color:#ffe9b0}
 .set-banner b{font-weight:600}
