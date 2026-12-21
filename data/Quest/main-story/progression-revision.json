@@ -5,7 +5,7 @@
   "runtimeEnabled": false,
   "basePackage": "quests.json",
   "baseFormatVersion": 3,
-  "rewardsPolicy": "Keep approved G10.26 completion rewards and starter grants unchanged.",
+  "rewardsPolicy": "Episode 1 uses owner-approved G10.53 starter-reward-revision.json; episodes 2–6 keep G10.26. No additional starter grant.",
   "episode1Policy": "Keep G10.2 goals, all valid slime credits and jelly guarantee unchanged. Level-1 sites are navigation recommendations only.",
   "source": {
     "sites": "../../Monster/meadow-levels/sites.json",
@@ -549,9 +549,9 @@
     }
   ],
   "forestFollowUps": {
-    "status": "sequence-and-counts-accepted; rewards-not-designed; later-phase",
+    "status": "sequence-and-counts-accepted; story-drafted-G10.54; rewards-proposed; runtime-pending-G10.55",
     "source": "../../Monster/hollowwood-levels/index.json",
-    "rewardStatus": "not-designed",
+    "rewardStatus": "designed-proposal-G10.54",
     "requires": [
       "G6.25",
       "G6.35",
@@ -606,7 +606,8 @@
         "targetLevel": 15,
         "count": 2
       }
-    ]
+    ],
+    "package": "../hollowwood-story/quests.json"
   },
   "canonical": "quests.json",
   "approval": {
