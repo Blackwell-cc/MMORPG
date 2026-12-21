@@ -4,15 +4,17 @@
 import {test,before,after,afterEach} from "node:test";
 import assert from "node:assert/strict";
 import type {ColyseusTestServer} from "@colyseus/testing";
-import {C2S,S2C,FIRST_MAP,type ChangeJobResult,type LearnSkillsResult} from "@upclass/shared";
+import {C2S,S2C,FIRST_MAP,type AllocateStatsResult,type ChangeJobResult,type LearnSkillsResult} from "@upclass/shared";
 import {ARCHER_SKILL_BOOK,BRAND,EMBER,PIERCE,RAIN,SEED,TEMPEST,THORNS,VOLLEY,WING} from "@upclass/shared/data/archer.ts";
 import {GROWTH} from "@upclass/shared/data/growth.ts";
 import {skillPointsEarned} from "@upclass/shared/rules/growth.ts";
+import {noviceCombat} from "@upclass/shared/rules/novice.ts";
 import {emptyCollisionWorld} from "@upclass/shared/rules/collision.ts";
 import {createServer} from "../../src/app.ts";
 import {createMemoryServices} from "../../src/testing/memory-services.ts";
 import {wrapNoviceLab} from "../../src/testing/novice-lab.ts";
 import {setNoviceMode} from "../../src/growth/novice-mode.ts";
+import {setClassTrial,setGearEffects} from "../../src/growth/combat-stats.ts";
 import {resetFieldRoomConfig} from "../../src/rooms/config.ts";
 import {getServices} from "../../src/services.ts";
 import type {FieldRoom} from "../../src/rooms/FieldRoom.ts";
@@ -133,4 +135,49 @@ test("Novice Lv10 becomes Archer, earns Job 10 from real kills, spends all 9 poi
   assert.equal(g.jobId,"archer");assert.equal(g.jobLevel,GROWTH.job.maxLevel);assert.equal(g.skillPoints,0);
   assert.deepEqual(g.skillRanks,ranks);
   assert.equal(next.state.players.get(back.sessionId)!.archerTrial,true);
+});
+
+// (G1.26 แชมป์) index.ts เปิด gear effects เมื่อไม่ตั้ง UPCLASS_COMBAT_STATS · เดิม seatCombatStats เช็กสวิตช์นี้ก่อน Novice
+// ตัว Novice จึงได้ค่าพลังแบบ progression ไม่มี profile novice ไคลเอนต์ไม่สร้างแผงเลือกอาชีพ · เปิดสมดุลคลาสด้วย
+// (UPCLASS_CLASS_BALANCE) เพราะเดิมตัว Novice ได้คลาสตั้งต้นทดลองไปด้วย (MP ของ Mage ถูกทับตอนเข้าเกมใหม่)
+for(const row of [
+  {job:"archer" as const,add:{dex:15,agi:9,vit:3},hp:166,mp:58},
+  {job:"mage" as const,add:{int:15,dex:9,vit:3},hp:156,mp:108},
+])test(`G1.26 with gear effects and class balance on, a Novice keeps the Novice formula and changes into ${row.job} at Lv10`,async()=>{
+  const prior=setGearEffects(true);setClassTrial(true);
+  try{
+    const {room}=await makeRoom(server,{slimes:[],spawn:{x:1000,y:800}});
+    const key=`g126-${row.job}-`+newRequestId();
+    const p=await enter(room,key),rt=seat(room,p);
+    const novice=noviceCombat(1,"novice",{},rt.growth.gearBonus);
+    const start=p.growths.at(-1)!;
+    assert.equal(start.combat?.profile,"novice","แผงเส้นทางอาชีพต้องได้ profile novice");
+    assert.equal(start.jobId,"novice");assert.equal(start.combat!.maxHp,novice.maxHp);assert.equal(start.maxMp,novice.maxMp);
+    assert.equal(room.state.players.get(p.sessionId)!.maxHp,novice.maxHp);
+    p.sdk.send(C2S.noviceLab,{requestId:newRequestId(),action:"to10"});
+    await until(()=>room.state.players.get(p.sessionId)!.level===10&&p.growths.at(-1)?.statPoints===27,"Lv10 27 แต้ม");
+    assert.equal(p.growths.at(-1)!.combat?.profile,"novice");
+    const allocations:AllocateStatsResult[]=[];p.sdk.onMessage(S2C.allocateStatsResult,(m:AllocateStatsResult)=>allocations.push(m));
+    p.sdk.send(C2S.allocateStats,{requestId:newRequestId(),add:row.add});
+    await until(()=>allocations.length===1,"ลงแต้ม");assert.equal(allocations[0]!.ok,true);
+    p.sdk.send(C2S.changeJob,{requestId:newRequestId(),jobId:row.job});
+    await until(()=>p.jobs.length===1,"เปลี่ยนอาชีพ");
+    const after=p.jobs[0]!;
+    assert.equal(after.ok,true,JSON.stringify(after));
+    const want=noviceCombat(10,row.job,after.growth.statsAdded,rt.growth.gearBonus);
+    assert.equal(after.growth.jobId,row.job);assert.equal(after.growth.combat?.profile,"novice");
+    assert.equal(after.growth.combat!.maxHp,want.maxHp);assert.equal(after.growth.maxMp,want.maxMp);
+    assert.equal(after.growth.combat!.atk,want.atk);assert.equal(after.growth.combat!.matk,want.matk);assert.equal(after.growth.combat!.def,want.def);
+    assert.equal(after.growth.combat!.openingClass,undefined,"ไม่รับค่าตั้งต้นคลาสทดลอง");
+    if(rt.growth.gearBonus.hp===0)assert.deepEqual([want.maxHp,want.maxMp],[row.hp,row.mp],"ตัวเลขเดียวกับตาราง novice.test.ts");
+    const st=room.state.players.get(p.sessionId)!;
+    assert.equal(st.maxHp,want.maxHp);assert.equal(st.archerTrial,row.job==="archer");assert.equal(st.mageTrial,row.job==="mage");
+    await p.sdk.leave();
+    await until(()=>!room.state.players.has(p.sessionId),"ออก");
+    const next=(await makeRoom(server,{slimes:[],spawn:{x:1000,y:800}})).room;
+    const back=await enter(next,key),g=back.growths[0]!;
+    assert.equal(g.jobId,row.job);assert.equal(g.combat?.profile,"novice");
+    assert.equal(g.combat!.maxHp,want.maxHp);assert.equal(g.maxMp,want.maxMp,"เข้าเกมใหม่ MP ไม่ถูกค่าคลาสทดลองทับ");
+    assert.equal(next.state.players.get(back.sessionId)!.maxHp,want.maxHp);
+  }finally{setGearEffects(prior);setClassTrial(false);}
 });
