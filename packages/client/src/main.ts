@@ -14,6 +14,7 @@ import type { GameLink } from "./net/link.ts";
 import { runBetaGate, showBetaTag } from "./ui/beta-gate.ts";
 import { betaUiEnabled, fetchBetaInfo, loadInviteCode } from "./logic/invite-code.ts";
 import { hasClassChoice, needsClassPick, pickerHref } from "./logic/class-pick.ts";
+import { failArrival } from "./ui/loading.ts";
 
 // ภาพจริงที่เจ้าของอนุมัติอยู่ใน src/art/ · ?art=0 กลับไปใช้รูปทรงชั่วคราว (เทียบภาพ หรือเครื่องที่โหลดภาพใหญ่ไม่ไหว)
 const useArt = new URLSearchParams(location.search).get("art") !== "0";
@@ -106,4 +107,8 @@ async function boot(): Promise<void> {
   if (import.meta.env.DEV) Object.assign(window, { __upclassGame: game });
 }
 
-void boot();
+// (G18.57 แชมป์ ทีม G) เริ่มเกมพังก่อนฉากเกมรับจอ: ขึ้น "เข้าเกมไม่สำเร็จ" พร้อมปุ่มลองใหม่ ไม่ปล่อยจอค้างเงียบ
+boot().catch((err: unknown) => {
+  console.error("[boot] เริ่มเกมไม่สำเร็จ", err);
+  failArrival();
+});

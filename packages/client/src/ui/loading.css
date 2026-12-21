@@ -204,5 +204,7 @@
 #arrival.checking-name:not(.naming) { background: radial-gradient(ellipse, #173a32, #081c1e) }
 #arrival.checking-name:not(.naming) .arrival-landscape { visibility: hidden }
 #arrival.checking-name .arrival-caption { bottom: 47% }
+/* (G18.57) ปุ่มลองใหม่ตอนตรวจตัวละครห้อยใต้หัวข้อ ไม่ดันหัวข้อขึ้นไปทับโลโก้ */
+#arrival.checking-name .arrival-caption button { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap }
 #arrival.checking-name h1 { font-size: clamp(15px, 1.3vw, 21px) }
 #arrival.naming .arrival-scene { filter: blur(4px) brightness(.7) }

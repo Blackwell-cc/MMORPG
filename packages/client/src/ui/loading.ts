@@ -1,5 +1,23 @@
-import { arrivalPercent } from "../logic/loading.ts";
+import { arrivalOpen, arrivalPercent } from "../logic/loading.ts";
 import type { LinkStatus } from "../logic/text-th.ts";
+
+/** (G18.57) หัวข้อเริ่มต้นของจอแรกใน index.html */
+export const ARRIVAL_CHECKING = "กำลังตรวจสอบตัวละคร";
+
+/**
+ * (G18.57 แชมป์ ทีม G) เริ่มเกมไม่สำเร็จก่อนฉากเกมรับจอ (ตรวจบัญชีหมดเวลา เน็ตหลุด สร้างเกมพัง):
+ * บอกตรง ๆ พร้อมปุ่มลองใหม่ทันที ไม่ปล่อยจอ "กำลังตรวจสอบตัวละคร" ค้างเงียบ
+ */
+export function failArrival(title = "เข้าเกมไม่สำเร็จ"): boolean {
+  const root = document.querySelector<HTMLElement>("#arrival");
+  if (!root) return false;
+  root.dataset.boot = "failed";
+  root.querySelector("h1")!.textContent = title;
+  const retry = root.querySelector("button")!;
+  retry.onclick = () => location.reload();
+  retry.hidden = false;
+  return true;
+}
 
 /** One initial visit. Transfers keep their own screen. */
 export function startArrival() {
@@ -10,11 +28,20 @@ export function startArrival() {
   const number = root.querySelector("strong")!;
   const meter = root.querySelector(".arrival-track")!;
   const retry = root.querySelector("button")!;
+  // (G18.57) รับจอต่อจากตัวเฝ้าใน index.html (ตัวเฝ้าหยุดเมื่อเห็น data-boot) · เกมโหลดช้าจนตัวเฝ้าขึ้นปุ่มไปแล้ว = กลับเป็นกำลังตรวจสอบ
+  if (root.dataset.boot === "slow") {
+    title.textContent = ARRIVAL_CHECKING;
+    retry.hidden = true;
+  }
+  root.dataset.boot = "game";
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let started = false;
   let startedAt = 0;
   let percent = 0;
   let readyAt: number | undefined;
+  // (G18.57) ภาพในจอสูงสุดที่เคยถึง และเวลาที่ขึ้นล่าสุด: ไม่คืบหน้า = ไฟล์เสีย ไม่ต้องรอตลอดไป
+  let bestCoverage = 0;
+  let progressAt = 0;
   let removed = false;
   let leaving = false;
 
@@ -70,6 +97,7 @@ export function startArrival() {
       if (status !== "connected" || check === "checking") return true;
       started = true;
       startedAt = performance.now();
+      progressAt = startedAt;
       clearTimeout(slow);
       slow = armRetry();
       root.classList.remove("checking-name", "naming");
@@ -88,16 +116,23 @@ export function startArrival() {
       if (locationName && title.textContent !== locationName) title.textContent = locationName;
       const connected = status === "connected";
       const available = arrivalPercent(1, connected, coverage);
-      const elapsed = performance.now() - startedAt;
+      const now = performance.now();
+      const elapsed = now - startedAt;
       advance(reduced ? available : Math.min(available, Math.floor(elapsed / 6)));
-      if (!connected || !locationName || coverage !== 1) {
+      if (coverage !== undefined && coverage > bestCoverage) {
+        bestCoverage = coverage;
+        progressAt = now;
+      }
+      // (G18.57) ครบจอ หรือเกือบครบแต่ค้าง (ไฟล์ภาพเสีย) หรือเกิน 20 วินาที: เปิดเกม ไม่ค้างตลอดไป
+      const open = connected && locationName && coverage !== undefined ? arrivalOpen(coverage, elapsed, now - progressAt) : undefined;
+      if (!open) {
         readyAt = undefined;
         return false;
       }
       // Require consecutive painted frames at the player's camera, not just a loaded manifest.
-      const now = performance.now();
       readyAt ??= now;
       if (now - readyAt < 120 || (!reduced && elapsed < 650)) return false;
+      if (open !== "full") console.warn(`[arrival] เปิดเกมก่อนภาพในจอครบ (${open} · ภาพในจอ ${Math.round((coverage ?? 0) * 100)}%)`);
       leaving = true;
       clearTimeout(slow);
       retry.hidden = true;
