@@ -66,8 +66,8 @@ export function seatCombatStats(seat: GrowthSeat, level: number, gear?: GearStat
   const bonus = seat.gearBonus;
   // (G1.26 แชมป์) Novice ก่อนสวิตช์ผลอุปกรณ์: index.ts เปิด gear effects เมื่อไม่ตั้ง UPCLASS_COMBAT_STATS
   // ถ้าเช็ก progress ก่อน ตัว Novice ได้ค่าพลัง progression (profile ไม่ใช่ novice) HUD ขึ้น Warrior และไม่มีแผงเลือกอาชีพ
-  // อุปกรณ์เข้าแบบเดิมของทาง Novice (gearBonus และ gear ที่ส่งมา) · MP จากอุปกรณ์ยังไม่เข้า ดู G7.103
-  if (seat.noviceProfile) return noviceCombat(level, noviceClassOf(seat.jobId), seat.record.statsAdded, { ...bonus, ...gear });
+  // อุปกรณ์เข้าแบบเดิมของทาง Novice (gearBonus และ gear ที่ส่งมา) · (G7.103) MP จากอุปกรณ์เข้าทาง seat.noviceGear() เหมือน refreshNoviceMp
+  if (seat.noviceProfile) return noviceCombat(level, noviceClassOf(seat.jobId), seat.record.statsAdded, { ...seat.noviceGear(), ...gear });
   if (progress) {
     const result = progressionCombat({ level, jobId:seat.jobId, stats:equippedStats(seat), skillRanks: skillRanksOf(seat.record.skillsLearned),
     gear:gear ?? gearCombat(seat.worn) },seat.combatLive ? "full" : "level");

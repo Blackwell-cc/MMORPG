@@ -36,7 +36,7 @@ import { MAX_REQUEST_ID_LENGTH } from "../loot/rules.ts";
 import { createMemoryGrowthLedger } from "./memory-growth.ts";
 import { combatStatsOn } from "./combat-stats.ts";
 import { noviceModeOn } from "./novice-mode.ts";
-import { allocateNovice, noviceClassOf, noviceCombat, novicePointsLeft, noviceStats } from "@upclass/shared/rules/novice.ts";
+import { allocateNovice, noviceClassOf, noviceCombat, novicePointsLeft, noviceStats, type NoviceGear } from "@upclass/shared/rules/novice.ts";
 
 /** จำงานลงแต้มล่าสุดต่อผู้เล่นไม่เกินเท่านี้ (เหมือนร้าน) */
 const JOB_MEMORY = 64;
@@ -120,6 +120,14 @@ export class GrowthSeat {
     this.gearBonus = {atk:next.atk,matk:next.matk,def:next.def,hp:next.hp};
     this.fractions = new GearFractions();
   }
+  /**
+   * (G7.103 แชมป์) ค่าจากอุปกรณ์ที่สูตร Novice ใช้: gearBonus (atk matk def hp) และ MP จากของที่สวม
+   * (เส้น MP ของตำรา ออปชัน MP ที่สุ่มได้ และ MP จากชุด ซึ่ง activeGearTotals รวมไว้ใน worn.mp แล้ว)
+   * ไม่มี MP ตรงนี้ refreshNoviceMp คิด MP สูงสุดใหม่ทุก snapshot แล้วตัด MP จากอุปกรณ์ทิ้ง
+   */
+  noviceGear(): NoviceGear {
+    return { ...this.gearBonus, mp: this.worn.mp };
+  }
   /** งานลงแต้มต่อ "ชนิด:requestId" */
   readonly jobs = new Map<string, Promise<Decided>>();
   classWork: Promise<void> = Promise.resolve();
@@ -172,7 +180,7 @@ export class GrowthSeat {
   refreshNoviceMp(level: number): void {
     const bonus=this.mageSkillRank("mage541.mana")*2;
     if (!this.noviceProfile && bonus===this.manaMasteryBonus) return;
-    const base=this.noviceProfile ? noviceCombat(level, noviceClassOf(this.jobId), this.record.statsAdded, this.gearBonus).maxMp : this.maxMp-this.manaMasteryBonus;
+    const base=this.noviceProfile ? noviceCombat(level, noviceClassOf(this.jobId), this.record.statsAdded, this.noviceGear()).maxMp : this.maxMp-this.manaMasteryBonus;
     this.manaMasteryBonus=bonus;
     const max=base+bonus;
     if (max !== this.maxMp) {
