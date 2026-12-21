@@ -23,6 +23,7 @@ import {
   screenFactor,
   stepZoom,
 } from "../src/art/hud/hud-math.ts";
+import { TH } from "../src/logic/text-th.ts";
 
 const COIN = "currency.coin";
 
@@ -176,6 +177,37 @@ test("minimap zoom steps by 0.5 from the whole map (1) to about one screen (4) a
   for (let i = 0; i < 20; i++) z = stepZoom(z, 1);
   assert.equal(z, MINI_ZOOM.max);
   assert.ok(MINI_ZOOM.start >= MINI_ZOOM.min && MINI_ZOOM.start <= MINI_ZOOM.max);
+});
+
+// (G18.58 · แชมป์ 22 ธ.ค.) ปุ่ม + / − ของมินิแมป (art-hud makeZoomButton → stepZoom): จากค่าเริ่ม 2 กด + ถึง 4 แล้วกด − ถึง 1 ทีละ 0.5
+// e2e town.mjs 1v เคยเห็น "2 → 2" เพราะจอโหลด #arrival ยังคลุมหน้าตอนคลิก ไม่ใช่เพราะปุ่มเสีย
+test("minimap + and − walk every step between 1 and 4 from the start zoom and back (G18.58)", () => {
+  assert.equal(MINI_ZOOM.start, 2);
+  const up: number[] = [MINI_ZOOM.start];
+  while (up.at(-1)! < MINI_ZOOM.max) up.push(stepZoom(up.at(-1)!, 1));
+  assert.deepEqual(up, [2, 2.5, 3, 3.5, 4]);
+  assert.equal(stepZoom(4, 1), 4, "+ at 4 stays at 4 (the button is disabled there)");
+  const down: number[] = [MINI_ZOOM.max];
+  while (down.at(-1)! > MINI_ZOOM.min) down.push(stepZoom(down.at(-1)!, -1));
+  assert.deepEqual(down, [4, 3.5, 3, 2.5, 2, 1.5, 1]);
+  assert.equal(stepZoom(1, -1), 1, "− at 1 stays at 1 (the button is disabled there)");
+  assert.notEqual(stepZoom(MINI_ZOOM.start, 1), MINI_ZOOM.start, "one + from the start zoom changes it");
+  assert.notEqual(stepZoom(MINI_ZOOM.start, -1), MINI_ZOOM.start, "one − from the start zoom changes it");
+});
+
+// (G18.59 · แชมป์ 22 ธ.ค.) ปุ่มของระบบที่ยังไม่เปิด (ปุ่มลัดบน 6 + เมนูกิลด์ คลัง) กดแล้ว art-hud locked() ขึ้นข้อความ TH.r8.locked(ชื่อปุ่ม)
+// e2e town.mjs 1l ตรวจว่าข้อความมีทั้ง "ยังไม่เปิด" และชื่อปุ่ม · เคยตกเพราะคลิกโดนจอโหลด #arrival ไม่ใช่เพราะข้อความหาย
+test("locked system buttons get a short notice with their own name and \"not open yet\" (G18.59)", () => {
+  const locked = [...TH.r8.shortcuts, TH.r8.menu[5], TH.r8.menu[6]];
+  assert.equal(locked.length, 8);
+  assert.equal(new Set(locked).size, 8, "every locked button has its own name");
+  for (const name of locked) {
+    const text = TH.r8.locked(name);
+    assert.ok(text.includes(name), `${name}: notice names the button`);
+    assert.ok(text.includes(TH.r8.notOpen), `${name}: notice says ${TH.r8.notOpen}`);
+    assert.ok(text.length <= name.length + 12, `${name}: notice stays short (${text})`);
+  }
+  assert.deepEqual([TH.r8.menu[5], TH.r8.menu[6]], ["กิลด์", "คลัง"]);
 });
 
 test("minimap on the v64 meadow (7680 × 4320): start zoom shows about a quarter of the map, max zoom about one Full HD screen", () => {

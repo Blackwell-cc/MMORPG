@@ -69,6 +69,7 @@
 //           --gl d3d11|swiftshader|auto · --no-transfer (ข้ามข้อ 7 ถ้าเซิร์ฟเวอร์ไม่ได้เปิดจุดเชื่อม) · --no-wait (ข้ามข้อ 7d) · --keep
 //           --new-player (เริ่มในทุ่ง เดินเข้าประตูเมืองเอง ดูข้อ 0)
 //           --rounds 3 (จำนวนรอบไปกลับในข้อ 7)
+//           --arrival-timeout 240 (G18.58 วินาทีที่รอจอโหลดหมู่บ้าน #arrival หายหลังเปิดหน้า/รีโหลด)
 //           --boot-timeout 120 (วินาทีที่รอหน้าเว็บโหลดเสร็จก่อนเริ่มนับ 30 วินาทีของการเข้าห้องในข้อแรก · รอบ 18)
 //           --debug-port 9351 (พอร์ต DevTools ของ Chrome ก ใช้พอร์ตนี้ ข ใช้ +1 · ไม่ใส่ = เลือกพอร์ตว่างเอง)
 // ผลออก: exit 0 = ผ่านทุกข้อ, 1 = มีข้อไม่ผ่าน, 2 = เตรียมไม่ได้
@@ -117,6 +118,11 @@ const ART = opt("art", "1");
 // (ลูกทีม ก 14 ธ.ค. รอบ 18) เวลารอหน้าเว็บโหลดเสร็จ (สคริปต์ + ภาพ จนฉากเริ่มต่อเซิร์ฟเวอร์) นับแยกจากเวลาเข้าห้องของข้อ 1
 // Vite dev ส่งสคริปต์ไม่รวมไฟล์ ~28 MB + โปรไฟล์ Chrome ใหม่ไม่มีแคช: วัดได้ 11–43 วินาทีตามภาระเครื่อง (ครั้งแรกหลัง merge ช้าสุด)
 const BOOT_MS = Number(opt("boot-timeout", "120")) * 1000;
+// (G18.58 G18.59 G18.57 · แชมป์ 22 ธ.ค.) จอโหลดหมู่บ้าน #arrival (Codex G9.52 ui/loading.ts) คลุมทั้งหน้าจนพื้นตรงกล้องวาดครบ
+// ระหว่างนั้นเกมข้างใต้ทำงานแล้ว (HUD อ่านค่าได้) แต่คลิกเมาส์จริงโดนจอโหลด · ทุกครั้งที่เปิดหน้าหรือรีโหลดต้องรอจอนี้หายก่อน
+const ARRIVAL_MS = Number(opt("arrival-timeout", "240")) * 1000;
+/** เวลาที่จอโหลดค้างแต่ละครั้ง (รายงานท้ายรอบ ดูเวลาโหลดจริง) */
+const ARRIVALS = [];
 const COLLIDE = flag("collide");
 const NEW_PLAYER = flag("new-player");
 const GL = opt("gl", process.platform === "win32" ? "d3d11" : "swiftshader");
@@ -447,6 +453,36 @@ async function waitBoot(page, tag, since = Date.now()) {
   const res = await page.eval(RESOURCE_JS).catch(() => undefined);
   const reloads = page.navigations.length - 1;
   log(`${tag} หน้าเว็บโหลดเสร็จใน ${(ms / 1000).toFixed(1)} วินาที (นับจากสั่งเปิดหน้า · สคริปต์ ${res?.scripts?.n ?? "-"} ไฟล์ ช้าสุด ${res?.scripts?.slowest?.[0] ?? "-"} · ภาพ ${res?.images?.n ?? "-"} ไฟล์)${reloads > 0 ? ` · โหลดหน้าซ้ำ ${reloads} ครั้ง ${page.navigations.join(" / ")}` : ""} · เริ่มนับเวลาเข้าห้อง`);
+  return ms;
+}
+
+/**
+ * (G18.58) รอจอโหลด #arrival ของหน้าใหม่หาย (ตัวเกมเอาออกเองเมื่อต่อห้องแล้วและพื้นตรงกล้องวาดครบ หรือเมื่อหลุดเชื่อมต่อ)
+ * since = Date.now() ก่อนสั่งเปิดหน้า: ต้องเป็นเอกสารที่เปิดหลังจากนั้น (performance.timeOrigin) ไม่งั้นหน้าเก่าที่ยังไม่ถูกแทนจะผ่านทันที
+ * บันทึกเวลาค้างลง ARRIVALS · หมดเวลา = โยนข้อผิดพลาดพร้อมสถานะจอ (หัวข้อ เปอร์เซ็นต์ ข้อความ ปุ่มลองใหม่)
+ */
+async function waitArrival(page, tag, since) {
+  const ARRIVAL_JS = `(() => {
+    if (performance.timeOrigin < ${since - 250}) return { old: true };
+    if (document.readyState === "loading") return { old: true };
+    const r = document.querySelector("#arrival");
+    if (!r) return { gone: true };
+    return { gone: false, cls: r.className, title: r.querySelector("h1")?.textContent ?? "", percent: r.querySelector("strong")?.textContent ?? "",
+      label: r.querySelector(".arrival-readout span")?.textContent ?? "", retry: !(r.querySelector("button")?.hidden ?? true) };
+  })()`;
+  let last;
+  const shown = await waitFor(`${tag} จอโหลดหมู่บ้านหาย`, async () => {
+    last = await page.eval(ARRIVAL_JS).catch(() => undefined);
+    // ช่องตั้งชื่อในจอโหลด: สคริปต์ส่งชื่อมากับลิงก์แล้ว ถ้าขึ้นช่องนี้ = รอต่อไม่มีประโยชน์
+    if (last?.cls?.includes("naming")) throw new Error(`${tag} จอโหลดขอตั้งชื่อตัวละคร (ไม่คาด) ${JSON.stringify(last)}`);
+    return last?.gone ? true : undefined;
+  }, ARRIVAL_MS, 250).catch((err) => {
+    ARRIVALS.push({ tag, ms: Date.now() - since, gone: false });
+    throw new Error(`${err.message} · จอโหลด ${JSON.stringify(last)}`);
+  });
+  const ms = Date.now() - since;
+  ARRIVALS.push({ tag, ms, gone: shown });
+  log(`${tag} จอโหลดหมู่บ้านหายใน ${(ms / 1000).toFixed(1)} วินาที (นับจากสั่งเปิดหน้า)`);
   return ms;
 }
 
@@ -2184,6 +2220,7 @@ async function stepStats(page) {
     await page.send("Page.navigate", { url });
     await sleep(500);
     await waitBoot(page, "ข (รีโหลด 4g)", t);
+    await waitArrival(page, "ข (รีโหลด 4g)", t);
     await waitFor("ข กลับเข้าเกมหลังรีโหลด", async () => {
       const x = await page.view();
       return x?.status === "connected" && me(x) ? x : undefined;
@@ -2353,6 +2390,7 @@ async function stepSkills(page) {
     await page.send("Page.navigate", { url });
     await sleep(500);
     await waitBoot(page, "ข (รีโหลด 4k)", t);
+    await waitArrival(page, "ข (รีโหลด 4k)", t);
     await waitFor("ข กลับเข้าเกมหลังรีโหลด", async () => {
       const x = await page.view();
       return x?.status === "connected" && me(x) ? x : undefined;
@@ -2744,6 +2782,7 @@ async function stepStorage(b, a, toTown = async () => {}) {
     await b.send("Page.navigate", { url });
     await sleep(500);
     await waitBoot(b, "ข (รีโหลด 8k)", t);
+    await waitArrival(b, "ข (รีโหลด 8k)", t);
     await waitFor("ข กลับเข้าเกมหลังรีโหลด", async () => { const x = await b.view(); return x?.status === "connected" && me(x) ? x : undefined; }, 25_000);
     await sleep(800);
     await openClerk(b, "ข หลังรีโหลด");
@@ -2829,6 +2868,8 @@ async function main() {
     // ไม่ผ่านตรงนี้ = หน้าโหลดไม่เสร็จ ไม่ใช่การเข้าห้องค้าง
     try {
       await Promise.all([waitBoot(a, "ก", navAt), waitBoot(b, "ข", navAt)]);
+      // (G18.58 G18.59) ข้อ 1v 1l คลิกเมาส์จริงบน HUD: จอโหลดต้องหายก่อน
+      await Promise.all([waitArrival(a, "ก", navAt), waitArrival(b, "ข", navAt)]);
     } catch (err) {
       await a.shot(`0${NEW_PLAYER ? 0 : 1}-boot-fail`);
       await b.shot(`0${NEW_PLAYER ? 0 : 1}-boot-fail`);
@@ -3361,7 +3402,9 @@ async function main() {
     if (!flag("no-transfer")) {
       try {
         const url = gameUrl("a", NAMES.a).replace(/([?&])map=town-01&?/, "$1").replace(/[?&]$/, "");
+        const t7b = Date.now();
         await a.send("Page.navigate", { url });
+        await waitArrival(a, "ก (รีโหลด 7b)", t7b);
         await waitFor("ก กลับเข้าเกมหลังรีโหลด", async () => {
           const x = await a.view();
           return x?.status === "connected" && me(x) ? x : undefined;
@@ -3395,7 +3438,9 @@ async function main() {
         }
         const gone = (await b.view())?.players.filter((p) => p.name === NAMES.a) ?? [];
         const url = gameUrl("a", NAMES.a);
+        const tOpen = Date.now();
         await a.send("Page.navigate", { url });
+        await waitArrival(a, `ก (เปิดใหม่ ${no})`, tOpen);
         await waitFor("ก เข้าเกมใหม่", async () => {
           const x = await a.view();
           return x?.status === "connected" && me(x) ? x : undefined;
@@ -3540,7 +3585,9 @@ async function main() {
         const midway = atClose && atClose.arrivedAt === undefined;
         a = await closeGame(A);
         await sleep(1_000);
+        const t7e = Date.now();
         await a.send("Page.navigate", { url: gameUrl("a", NAMES.a) });
+        await waitArrival(a, "ก (เปิดใหม่ 7e)", t7e);
         await waitFor("ก เข้าเกมใหม่", async () => {
           const x = await a.view();
           return x?.status === "connected" && me(x) ? x : undefined;
@@ -3606,7 +3653,8 @@ async function main() {
       ...(skipped.length ? ["", `ข้าม ${skipped.length} ข้อ (รันไม่ได้บนสาขานี้ ไม่นับว่าผ่าน)`, "", ...skipped.map((r) => `- ข้าม · ${r.no}. ${r.name} · ${r.why}`)] : []),
     ].join("\n");
     fs.writeFileSync(path.join(OUT, "results.md"), md);
-    fs.writeFileSync(path.join(OUT, "results.json"), JSON.stringify({ size: `${W}x${H}`, art: ART, collide: COLLIDE, newPlayer: NEW_PLAYER, results, skipped }, null, 2));
+    fs.writeFileSync(path.join(OUT, "results.json"), JSON.stringify({ size: `${W}x${H}`, art: ART, collide: COLLIDE, newPlayer: NEW_PLAYER, results, skipped, arrivals: ARRIVALS }, null, 2));
+    if (ARRIVALS.length) log(`จอโหลดหมู่บ้าน ${ARRIVALS.length} ครั้ง: ${ARRIVALS.map((x) => `${x.tag} ${(x.ms / 1000).toFixed(1)}s${x.gone ? "" : " (ไม่หาย)"}`).join(" · ")}`);
     log(`สรุป ผ่าน ${passed}/${results.length}${skipped.length ? ` · ข้าม ${skipped.length}` : ""} · ${OUT}`);
     for (const br of browsers) {
       try {
