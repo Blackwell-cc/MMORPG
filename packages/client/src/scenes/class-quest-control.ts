@@ -4,7 +4,7 @@ import {MAIN_QUEST_SITES,type MainQuestPoint} from "@upclass/shared/data/main-qu
 import {MONSTER_TYPES} from "@upclass/shared/data/slime.ts";
 import {ITEM_TYPES} from "@upclass/shared/data/items.ts";
 import type {JournalEntry} from "../logic/quest-journal.ts";
-import type {QuestOffer} from "../logic/quest-offer.ts";
+import {classQuestEntry} from "../logic/class-quest-journal.ts";
 import {ensureHudStyle} from "../art/hud/assets.ts";
 import "../ui/class-quest.css";
 export interface ClassQuestHost{connected():boolean;position():{x:number;y:number}|undefined;mapId():string;navigate(p:MainQuestPoint):void;send(a:ClassQuestAction):boolean;requestId():string;notice(t:string):void;walking?():boolean;stopNavigation?():void;}
@@ -23,7 +23,7 @@ export class ClassQuestControl{
  open(){if(!this.view){this.host.notice("กำลังโหลดข้อมูลครูฝึก ลองคุยอีกครั้ง");return;}ensureHudStyle();if(!this.panel){this.panel=document.createElement("dialog");this.panel.className="quest-offer class-quest";this.panel.setAttribute("aria-label","นาเดีย · เปลี่ยนอาชีพ");document.body.append(this.panel);this.panel.oncancel=e=>{e.preventDefault();this.close();};this.panel.onkeydown=e=>{if(e.code==="KeyE"){e.preventDefault();e.stopPropagation();if(!e.repeat)this.panel?.querySelector<HTMLButtonElement>("[data-primary]")?.click();}};for(const event of["pointerdown","mousedown","click","wheel"])this.panel.addEventListener(event,e=>e.stopPropagation());}this.render();if(!this.panel.open)this.panel.showModal();}
  close(){this.panel?.close();}
  destroy(){this.panel?.remove();this.panel=undefined;}
- get entry():JournalEntry|undefined{const v=this.view;if(!v||v.status==="locked")return;const training=v.status.startsWith("training"),job=v.selectedJob??this.chosen;const offer:QuestOffer={title:training?"ฝึก"+CLASS_PROFILES[job].name:"เลือกทางของตัวเอง",category:"เควสอาชีพ",level:"10",recipient:"นาเดีย",goals:v.goals.map(g=>({icon:{monster:g.typeId},title:g.label,location:"ทุ่งใบอ่อน · Lv. "+(g.minLevel===g.maxLevel?g.minLevel:g.minLevel+"–"+g.maxLevel),count:g.progress+" / "+g.goal})),reward:training&&v.reward?v.reward:{baseExp:0,jobExp:0,coins:0,items:[{itemTypeId:CLASS_WEAPONS[job],qty:1}]},...(!training?{classReward:"เปลี่ยนเป็น "+CLASS_PROFILES[job].name+" · โบนัสอาชีพถาวรตามหน้าครูฝึก (ครั้งเดียว)"}:{})};return{id:"class-career",offer,status:v.status==="complete"?"สำเร็จแล้ว":v.status.includes("ready")?"พร้อมส่ง":this.tracking?"กำลังทำ":"รับได้",action:"คุยกับนาเดียที่ลานฝึก · "+(v.dialogue[0]??"ตรวจเป้าหมาย")};}
+ get entry():JournalEntry|undefined{return classQuestEntry(this.view,this.chosen);}
  private act(action:ClassQuestAction["action"]){if(this.pending||!this.host.connected())return;const msg:ClassQuestAction={requestId:this.host.requestId(),action,jobId:this.chosen};if(this.host.send(msg)){this.pending=msg;this.render();}}
  private render(){const v=this.view,p=this.panel;if(!v||!p)return;const focus=(document.activeElement as HTMLElement)?.dataset.job; p.replaceChildren();const add=(tag:string,cls:string,text:string,parent:HTMLElement=p)=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;parent.append(n);return n;};
  const head=add("header","qo-head","");const title=add("div","qo-heading","",head);add("div","qo-kicker","ครูฝึกอาชีพ · Base Lv.10",title);add("h2","","นาเดีย · เลือกทางของตัวเอง",title);const close=add("button","qo-later","ปิด",head)as HTMLButtonElement;close.onclick=()=>this.close();
