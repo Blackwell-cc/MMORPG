@@ -181,3 +181,29 @@ for(const row of [
     assert.equal(next.state.players.get(back.sessionId)!.maxHp,want.maxHp);
   }finally{setGearEffects(prior);setClassTrial(false);}
 });
+
+// (แชมป์ 22 ธ.ค.) Archer ใหม่หลังเปลี่ยนอาชีพไม่มีธนู: เซิร์ฟเวอร์ยอมให้ยิงมือเปล่า (handsAllowCast ผ่านเมื่อมือว่าง)
+// ของในมือที่ไม่ใช่ของ Archer (ดาบ โล่) ปิดการยิงทุกท่า · G7.105 จะสวมดาบและโล่เริ่มต้นให้ Novice และห้ามถอดให้ว่าง
+test("a fresh Archer with empty hands shoots its basic arrow and three rank-1 skills; a sword in hand blocks every shot until a bow replaces it",async()=>{
+  const {room,clock}=await makeRoom(server,{slimes:[{x:1240,y:800}],spawn:{x:1000,y:800},sight:emptyCollisionWorld(FIRST_MAP.width,FIRST_MAP.height)});
+  const p=await enter(room,"archer-bare-"+newRequestId()),rt=seat(room,p),st=room.state.players.get(p.sessionId)!;
+  p.sdk.send(C2S.noviceLab,{requestId:newRequestId(),action:"to10"});
+  await until(()=>st.level===10,"Lv10");
+  p.sdk.send(C2S.changeJob,{requestId:newRequestId(),jobId:"archer"});
+  await until(()=>p.jobs.length===1&&p.jobs[0]!.ok,"เป็น Archer");
+  assert.equal(st.gear.get("right-hand"),undefined,"ยังไม่มีธนู");assert.equal(st.gear.get("left-hand"),undefined);
+  const slime=room.monster("slime-1")!;
+  const fire=async(kind:"basic"|"skill",skillId?:string)=>{
+    clock.t+=20_000;rt.growth.mp=rt.growth.maxMp;slime.state.hp=slime.state.maxHp;
+    const rejected=p.rejected.length,acted=p.actions.length;
+    await sendAndWait(room,p,C2S.attack,{requestId:newRequestId(),kind,skillId,targetId:slime.id,aimX:slime.state.x,aimY:slime.state.y});
+    await until(()=>p.actions.length>acted||p.rejected.length>rejected,skillId??kind);
+    return p.rejected.length>rejected ? p.rejected.at(-1)!.reason : "ok";
+  };
+  const shots:[ "basic"|"skill",string|undefined][]=[["basic",undefined],["skill",VOLLEY.id],["skill",BRAND.id],["skill",SEED.id]];
+  for(const [kind,id] of shots)assert.equal(await fire(kind,id),"ok",`มือเปล่า ${id??kind}`);
+  st.gear.set("right-hand","weapon.training-sword");
+  for(const [kind,id] of shots)assert.equal(await fire(kind,id),"mage-no-target",`ถือดาบ ${id??kind}`);
+  st.gear.set("right-hand","weapon.training-bow");
+  for(const [kind,id] of shots)assert.equal(await fire(kind,id),"ok",`ถือธนู ${id??kind}`);
+});
