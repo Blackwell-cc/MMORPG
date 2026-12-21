@@ -1,0 +1,173 @@
+[
+  {
+    "label": "auto-spawn-guild-clerk",
+    "ok": false,
+    "error": "Expected values to be strictly equal:\n+ actual - expected\n\n+ undefined\n- 'guild-clerk'\n"
+  },
+  {
+    "label": "auto-spawn-potion-seller",
+    "ok": true,
+    "from": {
+      "map": "town-01",
+      "x": 3810.541259765625,
+      "y": 1242.392333984375
+    },
+    "end": {
+      "map": "town-01",
+      "x": 6453.668276772494,
+      "y": 1553.519287109375
+    },
+    "legs": 1,
+    "hops": 0
+  },
+  {
+    "label": "auto-spawn-town-buyer",
+    "ok": true,
+    "from": {
+      "map": "town-01",
+      "x": 3798.887939453125,
+      "y": 1256.7532958984375
+    },
+    "end": {
+      "map": "town-01",
+      "x": 5727.243818833532,
+      "y": 1700.1092529296875
+    },
+    "legs": 1,
+    "hops": 0
+  },
+  {
+    "label": "auto-spawn-meadow-gate",
+    "ok": true,
+    "from": {
+      "map": "town-01",
+      "x": 3854.107177734375,
+      "y": 1256.903564453125
+    },
+    "end": {
+      "map": "meadow-01",
+      "x": 5500,
+      "y": 3808
+    },
+    "legs": 1,
+    "hops": 1
+  },
+  {
+    "label": "auto-gate-guild-clerk",
+    "ok": false,
+    "error": "Expected values to be strictly equal:\n+ actual - expected\n\n+ undefined\n- 'guild-clerk'\n"
+  },
+  {
+    "label": "auto-gate-potion-seller",
+    "ok": true,
+    "from": {
+      "map": "town-01",
+      "x": 6060,
+      "y": 785
+    },
+    "end": {
+      "map": "town-01",
+      "x": 6458.34521484375,
+      "y": 1546.34521484375
+    },
+    "legs": 1,
+    "hops": 0
+  },
+  {
+    "label": "auto-gate-town-buyer",
+    "ok": true,
+    "from": {
+      "map": "town-01",
+      "x": 6060,
+      "y": 785
+    },
+    "end": {
+      "map": "town-01",
+      "x": 5857.767460580661,
+      "y": 1658.2325439453125
+    },
+    "legs": 1,
+    "hops": 0
+  },
+  {
+    "label": "auto-gate-meadow-gate",
+    "ok": true,
+    "from": {
+      "map": "town-01",
+      "x": 6060,
+      "y": 785
+    },
+    "end": {
+      "map": "meadow-01",
+      "x": 5500,
+      "y": 3808
+    },
+    "legs": 1,
+    "hops": 1
+  },
+  {
+    "label": "rightclick-spawn-guild-clerk",
+    "ok": true,
+    "from": {
+      "map": "town-01",
+      "x": 3882.036376953125,
+      "y": 1284.8228759765625
+    },
+    "end": {
+      "map": "town-01",
+      "x": 3994.705322265625,
+      "y": 1238.15380859375
+    },
+    "visible": true
+  },
+  {
+    "label": "rightclick-spawn-potion-seller",
+    "ok": true,
+    "from": {
+      "map": "town-01",
+      "x": 3814.5205078125,
+      "y": 1243.83447265625
+    },
+    "end": {
+      "map": "town-01",
+      "x": 6435.6474609375,
+      "y": 1554.9615478515625
+    },
+    "visible": false
+  },
+  {
+    "label": "rightclick-spawn-town-buyer",
+    "ok": true,
+    "from": {
+      "map": "town-01",
+      "x": 3842.970947265625,
+      "y": 1249.190673828125
+    },
+    "end": {
+      "map": "town-01",
+      "x": 5724.10498046875,
+      "y": 1700.3248291015625
+    },
+    "visible": false
+  },
+  {
+    "label": "rightclick-spawn-meadow-gate",
+    "ok": true,
+    "from": {
+      "map": "town-01",
+      "x": 3872.801025390625,
+      "y": 1212.835693359375
+    },
+    "end": {
+      "map": "meadow-01",
+      "x": 5500,
+      "y": 3808
+    },
+    "visible": false
+  },
+  {
+    "label": "page-errors",
+    "ok": true,
+    "errors": []
+  }
+]

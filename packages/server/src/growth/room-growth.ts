@@ -16,7 +16,7 @@ import { noBonus, type BonusTotals } from "@upclass/shared/data/training.ts";
 //
 // ทีม ก (ขั้น 2) ใช้ GrowthSeat: mp / maxMp / jobExp / jobLevel แล้วเรียก markDirty() ห้องส่ง S2C.growth ให้เองไม่เกินรอบละครั้ง (flushGrowth)
 
-import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
+import { ARCHER_SKILL_BOOK, SIGHT, sightBonus } from "@upclass/shared/data/archer.ts";
 import { skillPointsEarned, skillPointsLeft, skillRankOf, skillRanksOf } from "@upclass/shared/rules/growth.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 import { REJECT_TRANSFERRING, S2C, type AllocateStatsResult, type GrowthSnapshot, type LearnSkillsResult, type RejectedEvent } from "@upclass/shared";
@@ -135,6 +135,10 @@ export class GrowthSeat {
     this.mp = this.maxMp;
   }
 
+  get sightRank(): number {
+    return this.archerTrial ? sightBonus(this.record.skillsLearned[SIGHT.id] ?? 0) : 0;
+  }
+
   snapshot(level: number): GrowthSnapshot {
     this.refreshNoviceMp(level);
     const result = growthSnapshot({ level, jobId: this.jobId, jobLevel: this.jobLevel, jobExp: this.jobExp, mp: this.mp, maxMp: this.maxMp, record: this.record, combatLive: this.combatLive });
@@ -146,7 +150,12 @@ export class GrowthSeat {
       result.stats = noviceStats(this.record.statsAdded, job);
       result.statPoints = novicePointsLeft(level, this.record.statsAdded);
     }
-    if (this.archerTrial) result.skillRanks = skillRanksOf(this.record.skillsLearned, ARCHER_SKILL_BOOK.values());
+    if (this.archerTrial) {
+      // Derived every snapshot. Never persist the passive as an allocated stat.
+      result.stats.dex += this.sightRank;
+      result.skillRanks = skillRanksOf(this.record.skillsLearned, ARCHER_SKILL_BOOK.values());
+      result.skillPoints = skillPointsLeft(this.jobLevel, archerLearned(this.record.skillsLearned));
+    }
     else if (this.mageSkills) result.skillRanks = skillRanksOf(this.record.skillsLearned, MAGE_SKILL_BOOK.values());
     if (this.mageSkillTesting) {
       result.skillPoints=skillPointsLeft(this.jobLevel,this.record.skillsLearned,this.mageBonusPoints);
@@ -293,7 +302,7 @@ async function decideGrowth(
       const kept=Object.fromEntries(Object.entries(cur.skillsLearned).filter(([id])=>!MAGE_SKILL_BOOK.has(id)));
       return {ok:true,skillsLearned:kept,ranks:skillRanksOf(kept,MAGE_SKILL_BOOK.values()),spent:0};
     }
-    return decideLearn(jobLevel,cur.skillsLearned,raw["ranks"],
+    return decideLearn(jobLevel,seat.archerTrial ? archerLearned(cur.skillsLearned) : cur.skillsLearned,raw["ranks"],
       seat.archerTrial ? ARCHER_SKILL_BOOK : seat.mageSkills ? MAGE_SKILL_BOOK : undefined,seat.mageBonusPoints);
   }});
   seat.record = out.record;
@@ -307,4 +316,10 @@ function reject(client: Sendable, requestId: string | undefined, reason: string)
   const payload: RejectedEvent = { reason };
   if (requestId !== undefined) payload.requestId = requestId;
   client.send(S2C.rejected, payload);
+}
+
+// Retired experimental ranks must not consume points. No write on login or on a rejected request.
+function archerLearned(learned: Readonly<Record<string,number>>) {
+  const { "archer.stride": retired, ...current } = learned;
+  return current;
 }

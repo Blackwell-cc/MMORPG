@@ -26,7 +26,8 @@ export function applyExpGain(level: number, exp: number, gained: number): LevelR
     lv += 1;
   }
   if (lv >= MAX_LEVEL) {
-    lv = MAX_LEVEL;
+    // Existing saved samples can be above a newly lowered cap. Stop gains while preserving their level.
+    lv = Math.max(MAX_LEVEL,startLevel);
     xp = 0;
   }
   return { level: lv, exp: xp, expToNext: expToNextLevel(lv), leveledUp: lv > startLevel, levelsGained: lv - startLevel };

@@ -1,0 +1,32 @@
+.archer-sight-meter:not([hidden]) {
+  pointer-events:none;
+  margin:3px 0;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:7px 13px 7px 8px;
+  border:1px solid #f6c770;
+  border-radius:12px;
+  background:linear-gradient(115deg,#224e44fa,#0f2527f2);
+  box-shadow:0 2px 0 #271b10, inset 0 0 0 2px #10352f, 0 5px 12px #001e204d;
+  color:#fff4dd;
+  font:600 13px/1.35 Prompt,Tahoma,sans-serif;
+  font-variant-numeric:tabular-nums;
+  text-shadow:0 1px 2px #101611;
+  white-space:pre;
+}
+.archer-sight-meter i {
+  width:42px;
+  height:42px;
+  background-image:url("/art/archer-skills/board.png");
+  border:1px solid #faca71;
+  border-radius:8px;
+}
+.archer-sight-meter div { display:grid; gap:2px; min-width:134px }
+.archer-sight-meter strong { font-size:16px; color:#ffda89 }
+.archer-sight-meter div:last-child { border-left:1px solid #b99e6596; padding-left:12px; min-width:93px; text-align:center }
+.archer-sight-meter div:last-child strong { color:#ffb390 }
+.archer-sight-meter[data-range="in"] div:last-child strong { color:#8df1b8 }
+@media (max-width:840px) {
+  .archer-sight-meter:not([hidden]) { zoom:.81 }
+}

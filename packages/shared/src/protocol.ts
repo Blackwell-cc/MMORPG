@@ -429,7 +429,12 @@ export interface MageBoltEvent {
   projectile?: "arrow";
   /** Server hit index, unique per arrow in a single volley. */
   arrowIndex?: number;
-  /** Frozen ground-space ray at release. The existing x/y are still the bow grip. */
+  fireArrow?: boolean;
+  seedArrow?: boolean;
+  thornArrow?: boolean;
+  /** Frozen destination or ray at release. The existing x/y are still the bow grip. */
+  tempest?: { x: number; y: number; flightMs: number };
+  rain?: { x: number; y: number; flightMs: number };
   pierce?: { x: number; y: number; dx: number; dy: number; length: number };
   actionId: string;
   actorId: string;
@@ -474,6 +479,23 @@ export interface ActionEvent {
 export interface HitEvent {
   /** Status that the server actually applied to this monster. */
   mageStatus?: { kind:"burn"|"chill"|"freeze"|"shock"|"stagger"|"stun"; durationMs:number };
+  /** G5.57 • Only the lethal hit carries the origin. Splash contacts have their own hit keys. */
+  burst?: {x:number; y:number};
+  burstHit?: true;
+  /** One confirmed cast, actual gains after capping each resource independently. */
+  dew?: {casterId:string; hp:number; mp:number};
+  /** G5.70 • Confirmed primary contact. Bonus is already part of this hit. */
+  huntMark?: {casterId:string; count:number; bonusPct:number; x:number; y:number};
+  /** Confirmed third distinct victim of one area cast. mp is the actual capped gain. */
+  hunterPulse?: {casterId:string; count:number; every:number; mp:number};
+  /** Centre and actual contact, fixed in world space when the arrow lands. */
+  thorns?: {x:number; y:number; tx:number; ty:number; combo:boolean; casterId:string};
+  /** Centre of the initial pod and personal mark expiry. */
+  seed?: {x:number; y:number; casterId:string; until:number};
+  /** Fire impact origin and authoritative expiry. No damage is computed from this on the client. */
+  brand?: { x:number; y:number; until:number; casterId:string };
+  /** G5.55 • Percentage of a normal arrow added by Ember. Already included in damage. */
+  emberPct?: number;
   actionId: string;
   /** ลำดับจังหวะในท่า เริ่มที่ 0 */
   hitIndex: number;
@@ -931,7 +953,7 @@ export interface GrowthSnapshot {
   jobExpToNext: number;
   mp: number;
   maxMp: number;
-  /** ค่าจริงบนจอ = ค่าเริ่มต้น + ที่ลง */
+  /** ค่าจริงบนจอ = ค่าเริ่มต้น + ที่ลง + พาสซีฟ (ไม่รวมอุปกรณ์) */
   stats: StatBlock;
   /** แต้มที่ผู้เล่นลงไปแล้วในแต่ละค่า (ใช้แสดงว่าลงไปเท่าไร และตอนรีเซ็ตภายหลัง) */
   statsAdded: StatBlock;
