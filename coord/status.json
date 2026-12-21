@@ -90,6 +90,7 @@
     ],
     "available": false,
     "pendingVersion": "c674de7f",
-    "availabilityNote": "2026-12-21 local beta port 8096 offline and previous temporary hostname expired. G1 release rehearsed, but automatic approval review rejected beta-update start (blocked by policy); awaiting explicit owner confirmation to retry."
+    "availabilityNote": "2026-12-21 beta 8096 offline. G1 c674de7f validated and rehearsed. Owner explicitly chose to keep the tested package and not retry server startup after automatic approval review rejection. Temporary G1 helpers stopped and activation settings restored.",
+    "pendingReleaseStatus": "held-by-owner"
   }
 }
