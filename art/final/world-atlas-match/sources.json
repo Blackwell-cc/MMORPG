@@ -1,0 +1,19 @@
+{
+  "license": "UPCLASS Online original project artwork",
+  "generator": "Image Gen",
+  "referenceAtlas": "before.webp",
+  "approvedFields": "approved-fields.jpg",
+  "layoutGuide": "packages/client/src/ui/atlas-geometry.ts",
+  "files": [
+    {
+      "file": "world-v2.webp",
+      "source": "world-v2.png",
+      "size": [
+        1672,
+        941
+      ],
+      "technical_checks_passed": true,
+      "visual_status": "owner-review"
+    }
+  ]
+}

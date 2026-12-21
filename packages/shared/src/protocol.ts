@@ -71,6 +71,9 @@ export const C2S = {
   useItem: "useItem",
   /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) ซื้อทั้งตะกร้า (หลายชนิด) ครั้งเดียว ได้ครบหรือไม่ได้เลย · คำตอบ S2C.buyCartResult · ดู BuyCartMessage */
   buyCart: "buyCart",
+  forgeItem: "forgeItem",
+  /** (G8.18) วาร์ปไปแมพที่เปิดแล้วจากหน้าแผนที่โลก · เสียเหรียญ WARP_COST · ตอบ S2C.warpResult แล้ว S2C.transfer */
+  warp: "warp",
   brewPotion: "brewPotion",
   /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) สวมของ 1 ชิ้นจากกระเป๋า · เซิร์ฟเวอร์หาช่องจากชนิดเอง · คำตอบ S2C.equipResult · ดู EquipMessage */
   equip: "equip",
@@ -373,6 +376,9 @@ export const S2C = {
   useItemResult: "useItemResult",
   /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) คำตอบของ C2S.buyCart · ดู BuyCartResult */
   buyCartResult: "buyCartResult",
+  forgeResult: "forgeResult",
+  /** (G8.18) ผลวาร์ป · สำเร็จแล้วตามด้วย S2C.transfer */
+  warpResult: "warpResult",
   brewPotionResult: "brewPotionResult",
   /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) คำตอบของ C2S.equip และ C2S.unequip · ดู EquipResult */
   equipResult: "equipResult",
@@ -450,6 +456,8 @@ export interface ActionEvent {
   requestId?: string;
   /** (ลูกทีม ก เพิ่ม) ลำดับจังหวะคอมโบของตีปกติ เริ่มที่ 0 ใช้กับ getMove(moveId, comboIndex) ใน data/moves.ts */
   comboIndex?: number;
+  /** ระดับเวทที่เซิร์ฟเวอร์ใช้ตัดสิน เพื่อให้ภาพขั้นสกิลตรงกับผลจริง */
+  mageRank?: number;
   /**
    * (หัวหน้าเพิ่ม 12 ธ.ค.) ทิศที่ท่าหันไป (เรเดียน) ที่เซิร์ฟเวอร์ใช้ตัดสินจริง ใส่ในท่าที่ไม่มีเป้าล็อกและไม่มีวงเตือน เช่น ดาบกวาด
    * เครื่องผู้เล่นอื่นใช้หันภาพท่าให้ตรงกับที่โดนจริง (ข้อความนี้มาถึงก่อนสถานะทิศหันชุดใหม่)
@@ -464,6 +472,8 @@ export interface ActionEvent {
 
 /** ผลการโดน 1 ครั้งต่อจังหวะต่อเป้าหมาย ฝั่งภาพแสดงเลขดาเมจตามข้อความนี้ครั้งเดียว */
 export interface HitEvent {
+  /** Status that the server actually applied to this monster. */
+  mageStatus?: { kind:"burn"|"chill"|"freeze"|"shock"|"stagger"|"stun"; durationMs:number };
   actionId: string;
   /** ลำดับจังหวะในท่า เริ่มที่ 0 */
   hitIndex: number;
@@ -544,6 +554,8 @@ export interface InventorySnapshot {
 /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ของ 1 ชิ้นที่สวมอยู่ · stackId = รหัสกองเดิมตอนอยู่ในกระเป๋า */
 export interface EquippedItem {
   quality?: import("./data/meadow-quality.ts").Quality;
+  locked?: boolean;
+  forgeLevel?: number;
   slot: EquipSlot;
   stackId: string;
   itemTypeId: string;
@@ -586,6 +598,7 @@ export interface InteractionEvent {
 /** (will เพิ่ม 14 ธ.ค. คลัง N10) ของ 1 ช่องในคลัง · slot = เลขช่อง 0 ถึง maxSlots - 1 */
 export interface StoredStack {
   quality?: import("./data/meadow-quality.ts").Quality;
+  forgeLevel?: number;
   slot: number;
   itemTypeId: string;
   qty: number;
@@ -680,6 +693,7 @@ export interface SellCartResult {
  */
 export interface BuybackEntry {
   quality?: import("./data/meadow-quality.ts").Quality;
+  forgeLevel?: number;
   entryId: string;
   itemTypeId: string;
   /** จำนวนที่ยังซื้อคืนได้ */
@@ -927,6 +941,8 @@ export interface GrowthSnapshot {
   skillRanks: Record<string, number>;
   /** แต้มสกิลที่ยังลงได้ */
   skillPoints: number;
+  /** เปิดปุ่มคืนแต้ม Mage ในเซิร์ฟเวอร์ทดสอบ */
+  mageSkillReset?: boolean;
   /**
    * (G4.20 ทีม H) ค่าพลังต่อสู้ที่เซิร์ฟเวอร์คิด (rules/derived-stats.ts) · หน้าต่างสเตตัสและหน้าตัวละครอ่านอย่างเดียว
    * ไม่มี = เซิร์ฟเวอร์รุ่นเก่า (แสดง "—")
@@ -1015,6 +1031,7 @@ export interface AllocateStatsResult {
 export interface LearnSkillsMessage {
   requestId: string;
   ranks: Record<string, number>;
+  resetMage?: true;
 }
 
 export type LearnSkillsFailReason =

@@ -8,6 +8,7 @@ import { CAPS, type Quality } from "../data/meadow-quality.ts";
 import { STAT_IDS } from "../data/growth.ts";
 import { activeEquipment, equipmentOf, EQUIPMENT_ITEM_IDS, type EquipmentClass } from "../data/equipment.ts";
 import { gearBonusOf, FIELD_ATTRIBUTES } from "../data/training.ts";
+import { forgeBonusOf } from "../data/forge.ts";
 import type { StatBlock } from "../services.ts";
 import type { GearStats } from "./derived-stats.ts";
 
@@ -81,6 +82,8 @@ export interface WornGear {
   quality?: Quality;
   slot: string;
   itemTypeId: string;
+  /** (G8.35) ระดับตีบวกของชิ้นนี้ */
+  forgeLevel?: number;
 }
 
 /**
@@ -95,6 +98,11 @@ export function activeGearTotals(worn: Iterable<WornGear>, role: EquipmentClass,
     return (!def || def.slot === w.slot) && activeEquipment(w.slot, w.itemTypeId, role);
   });
   const out = gearStatTotals(active, table);
+  // (G8.35) ค่าตีบวกจากฟังก์ชันเดียวกับเซิร์ฟเวอร์ (forge.ts wornBonusTotals)
+  for (const w of active) {
+    const b = forgeBonusOf(w.itemTypeId, w.forgeLevel);
+    if (b) for (const k of ["atk", "matk", "def", "hp"] as const) out[k] += b[k] ?? 0;
+  }
   const set = gearSets(active);
   if (set.active) {
     const rolled = out.bonus ?? {};

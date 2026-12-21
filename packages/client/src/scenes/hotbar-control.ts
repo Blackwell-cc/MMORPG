@@ -3,6 +3,7 @@
 // ที่นี่ทำแค่: รับสกิลที่ลากวาง/ย้าย/ลากออก (onSkillSlotDrop) บอกผู้เล่น และส่งหน้าช่องสกิลให้ HUD ทุกเฟรม
 // การกดปุ่ม 1–8 / Q อยู่ใน FieldScene (สกิลใช้ทางเดียวกับ Q: attack kind "skill" + skillId เซิร์ฟเวอร์ตัดสินแต้ม มานา คูลดาวน์)
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
+import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 import type { CooldownFace } from "../art/hud/hud-math.ts";
 import { isPlaceableSkill, type HotbarItems } from "../logic/hotbar-items.ts";
 import { TH } from "../logic/text-th.ts";
@@ -42,7 +43,7 @@ export class HotbarControl {
   usableSkill(id: string): string | undefined {
     const ranks = this.host.skillRanks();
     if (ranks !== undefined && (ranks[id] ?? 0) <= 0) {
-      this.host.hud.notice(TH.hotbar.notLearned(SKILL_BY_ID.get(id)?.name ?? id), "warn");
+      this.host.hud.notice(TH.hotbar.notLearned(SKILL_BY_ID.get(id)?.name ?? MAGE_SKILL_BOOK.get(id)?.name ?? id), "warn");
       return undefined;
     }
     return id;
@@ -52,7 +53,7 @@ export class HotbarControl {
   place(key: string, skillId: string): boolean {
     const { hud, slots } = this.host;
     const ranks = this.host.skillRanks();
-    const name = SKILL_BY_ID.get(skillId)?.name ?? skillId;
+    const name = SKILL_BY_ID.get(skillId)?.name ?? MAGE_SKILL_BOOK.get(skillId)?.name ?? skillId;
     if (!isPlaceableSkill(skillId, ranks)) {
       hud.notice(isPlaceableSkill(skillId) ? TH.hotbar.notLearned(name) : TH.hotbar.skillCannot, "warn");
       return false;

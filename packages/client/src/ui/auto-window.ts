@@ -1,9 +1,10 @@
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
-import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
+import { forestIcon } from "../art/world/forest-view.ts";
+import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { skillArt } from "../art/ui/v109-art.ts";
 import { QUEST_ART } from "../art/ui/v71-art.ts";
-import { AUTO_FULL, autoChoice, type AutoChoice } from "../logic/auto-hunt.ts";
+import { ARCHER_HUNT_SKILLS, AUTO_FULL, autoChoice, autoSkillOk, autoSkillRank, skillDef, type AutoChoice } from "../logic/auto-hunt.ts";
 import { HOTBAR_KEYS, type HotbarLayout } from "../logic/hotbar-items.ts";
 import { itemIcon } from "./item-icon.ts";
 import { el, img } from "./town-panels.ts";
@@ -12,6 +13,15 @@ import archerArt from "../../playtest/archer.png?url";
 import mageArt from "../../playtest/mage-03.png?url";
 import "./auto-window.css";
 
+/** ชื่อสั้นในช่องสกิล (ยังไม่มีภาพของสกิล Mage และ Archer): Mage = ธาตุ + ขั้น เช่น "Fire I" · อื่น ๆ ตัดให้พอดีช่อง */
+function shortName(id: string, name: string): string {
+  if (id === "archer.pierce") return "ผ่าแนว";
+  if (id === "archer.volley") return "3 ศร";
+  const mage = /^mage541\.(\w+)\.(1|2|3|advanced)$/.exec(id);
+  if (mage) return `${mage[1]![0]!.toUpperCase()}${mage[1]!.slice(1)} ${mage[2] === "advanced" ? "Adv" : "I".repeat(Number(mage[2]))}`;
+  return name.slice(0, 7);
+}
+
 export interface AutoWindowContext {
   config: AutoChoice;
   slots: HotbarLayout;
@@ -19,6 +29,9 @@ export interface AutoWindowContext {
   mage: boolean;
   archer?: boolean;
   area: string;
+  /** ชนิดมอนที่เลือกเป็นเป้าได้ในแมพนี้ (เรียงแล้ว) · isField = ใช้ภาพเรียงของมอนทุ่งใบอ่อน ไม่งั้นเป็นป้ายชื่อ */
+  types: readonly string[];
+  isField: boolean;
   inParty: boolean;
   following: boolean;
   submit: (draft: AutoChoice, start: boolean) => string | undefined;
@@ -119,7 +132,7 @@ export class AutoWindow {
     if (this.isOpen) return;
     const d = this.dialog;
     const find = <T extends HTMLElement = HTMLElement>(q:string) => d.querySelector<T>(q)!;
-    const draft = autoChoice(ctx.config);
+    const draft = autoChoice(ctx.config, ctx.types);
     if (!ctx.following || !ctx.inParty) draft.follow = false;
     const message = find("footer span");
     const note = (text:string, error = false) => {
@@ -139,36 +152,62 @@ export class AutoWindow {
     const bar = find(".au-bar");
     targets.replaceChildren();
     bar.replaceChildren();
-    const count = () => find(".au-count").textContent = `เลือก ${draft.targets.length} / ${FIELD_MONSTER_TYPE_IDS.length}`;
+    // แมพอื่นรวมมอนชนิดเดียวกันต่างเลเวลเป็นปุ่มเดียว (กดแล้วติ๊กทุกเลเวลของชนิดนั้น) · ทุ่งใบอ่อนหนึ่งชนิดหนึ่งปุ่มอยู่แล้ว
+    const groups: { key: string; ids: string[] }[] = [];
+    for (const id of ctx.types) {
+      const key = ctx.isField ? id : (MONSTER_TYPES[id]?.codexKey ?? id);
+      const g = groups.find(x => x.key === key);
+      if (g) g.ids.push(id);
+      else groups.push({ key, ids: [id] });
+    }
+    const on = (g: { ids: string[] }) => g.ids.some(id => draft.targets.includes(id));
+    const count = () => find(".au-count").textContent = `เลือก ${groups.filter(on).length} / ${groups.length}`;
     count();
-    for (const [i, id] of FIELD_MONSTER_TYPE_IDS.entries()) {
+    targets.classList.toggle("au-chips", !ctx.isField);
+    for (const [i, g] of groups.entries()) {
       const b = el("button", "", targets);
-      const name = MONSTER_TYPES[id]?.name ?? id;
+      const first = g.ids[0]!;
+      const name = MONSTER_TYPES[first]?.name ?? first;
+      if (!ctx.isField) {
+        const icon = forestIcon(first, 76);
+        if (icon) {
+          b.classList.add("au-pic");
+          b.append(icon);
+        } else b.textContent = name;
+      }
       b.title = name;
       b.setAttribute("aria-label", name);
-      b.setAttribute("aria-pressed", String(draft.targets.includes(id)));
-      b.style.backgroundPosition = `${(i % 3) * 50}% ${Math.floor(i / 3) * 100}%`;
+      b.setAttribute("aria-pressed", String(on(g)));
+      if (ctx.isField) b.style.backgroundPosition = `${(i % 3) * 50}% ${Math.floor(i / 3) * 100}%`;
       b.onclick = () => {
         // (G12.9) ติ๊กได้ทุกชนิด ไม่จำกัดจำนวน
-        if (draft.targets.includes(id)) draft.targets = draft.targets.filter(t => t !== id);
-        else draft.targets = FIELD_MONSTER_TYPE_IDS.filter(t => t === id || draft.targets.includes(t));
-        b.setAttribute("aria-pressed", String(draft.targets.includes(id)));
+        const turnOn = !on(g);
+        draft.targets = ctx.types.filter(x => g.ids.includes(x) ? turnOn : draft.targets.includes(x));
+        b.setAttribute("aria-pressed", String(turnOn));
         count();
         note(name);
       };
     }
     const usable = new Set<string>();
     const picked = () => find(".au-picked").textContent = `ใช้ ${draft.skills.length} / ${usable.size} ท่า`;
+    // Archer: สกิลอยู่ที่ปุ่ม 1 (สามศรไล่เงา) และ 2 (ศรผ่าแนว) ตายตัว ไม่ได้อยู่บนแถบลัด
+    const [pierceId, volleyId] = ARCHER_HUNT_SKILLS as readonly [string, string];
+    const layout: HotbarLayout = ctx.archer ? {"1":{kind:"skill",id:volleyId},"2":{kind:"skill",id:pierceId}} : ctx.slots;
     for (const key of HOTBAR_KEYS) {
-      const entry = ctx.slots[key];
+      const entry = layout[key];
       const slot = el("label", "", bar);
       const face = el("span", "", slot);
       el("b", "", slot).textContent = key;
-      const skill = entry?.kind === "skill" && !ctx.archer && !ctx.mage ? SKILL_BY_ID.get(entry.id) : undefined;
-      if (skill && skill.inGame && skill.kind !== "passive" && (ctx.ranks[skill.id] ?? 0) > 0) {
+      const skill = entry?.kind === "skill" ? skillDef(entry.id) : undefined;
+      if (skill && skill.inGame && autoSkillOk(skill.id) && autoSkillRank(skill.id, ctx.ranks) > 0) {
         usable.add(skill.id);
         const icon = skillArt(skill.id);
+        // สกิล Mage และ Archer ยังไม่มีภาพในชุด v109: ใช้ชื่อสั้นแทน
         if (icon) img(icon, "", face);
+        else {
+          face.textContent = shortName(skill.id, skill.name);
+          face.classList.add("au-label");
+        }
         slot.title = skill.name;
         const toggle = el("input", "", slot);
         toggle.type = "checkbox";

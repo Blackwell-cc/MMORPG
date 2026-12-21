@@ -63,13 +63,13 @@ export function sellSources(bag: readonly BagStackLike[], offers: readonly { ite
 
 /** แท็บซื้อคืน: รายการจากเซิร์ฟเวอร์ (ใหม่สุดก่อน) ที่ยังซื้อคืนได้และยังไม่หมดเวลา */
 export function buybackSources(
-  entries: readonly { entryId: string; itemTypeId: string; qty: number; price: number; soldAt: number; expiresAt: number }[],
+  entries: readonly { forgeLevel?: number; entryId: string; itemTypeId: string; qty: number; price: number; soldAt: number; expiresAt: number }[],
   nameOf: (itemTypeId: string) => string,
   serverNow?: number,
 ): CartSource[] {
   return entries
     .filter((e) => e.qty > 0 && (serverNow === undefined || e.expiresAt > serverNow))
-    .map((e, i) => ({ key: e.entryId, itemTypeId: e.itemTypeId, name: nameOf(e.itemTypeId), max: Math.floor(e.qty), price: e.price, locked: false, order: i, soldAt: e.soldAt }));
+    .map((e, i) => ({ key: e.entryId, itemTypeId: e.itemTypeId, name: nameOf(e.itemTypeId) + (e.forgeLevel ? " +" + e.forgeLevel : ""), max: Math.floor(e.qty), price: e.price, locked: false, order: i, soldAt: e.soldAt }));
 }
 
 /** แท็บซื้อ: สินค้าของร้าน (ร้านยังไม่มีสินค้า = ว่าง) */

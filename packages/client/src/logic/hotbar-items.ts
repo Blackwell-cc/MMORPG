@@ -10,6 +10,7 @@ import { playerSlot } from "./player-slot.ts";
 // - ยังไม่มีหน้าต่างสกิลให้ลากกลับ (ทีม ค ทำ) จึงกันสกิลหลุดออกจากแถบ (keepSkills) ไม่งั้นผู้เล่นเสียท่าไปถาวรในเครื่องนี้
 import { consumableOf } from "@upclass/shared/data/consumables.ts";
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
+import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 import { WARRIOR_SKILL1 } from "@upclass/shared/data/warrior.ts";
 import { cooldownFace, type CooldownFace } from "../art/hud/hud-math.ts";
 import { countOf } from "./potion.ts";
@@ -48,7 +49,7 @@ export function canAssign(key: string, itemTypeId: string | undefined): key is I
  * ranks = ระดับจากเซิร์ฟเวอร์ (S2C.growth) · ยังไม่รู้ = ไม่ตัดสินเรื่องเรียนแล้วหรือยัง · รู้แล้วต้องมากกว่า 0
  */
 export function isPlaceableSkill(skillId: string | undefined, ranks?: Readonly<Record<string, number>>): boolean {
-  const def = typeof skillId === "string" ? SKILL_BY_ID.get(skillId) : undefined;
+  const def = typeof skillId === "string" ? SKILL_BY_ID.get(skillId) ?? MAGE_SKILL_BOOK.get(skillId) : undefined;
   if (!def || !def.inGame || def.kind === "passive") return false;
   return ranks === undefined || (ranks[def.id] ?? 0) > 0;
 }
@@ -235,7 +236,7 @@ export class HotbarItems {
     return HOTBAR_KEYS.flatMap((key) => {
       const e = this.slots[key];
       if (e?.kind !== "skill") return [];
-      const name = SKILL_BY_ID.get(e.id)?.name ?? e.id;
+      const name = SKILL_BY_ID.get(e.id)?.name ?? MAGE_SKILL_BOOK.get(e.id)?.name ?? e.id;
       return [{ key, skillId: e.id, name, dim: ranks !== undefined && (ranks[e.id] ?? 0) <= 0, cooldown: cooldownOf(e.id) }];
     });
   }

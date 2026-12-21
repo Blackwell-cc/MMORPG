@@ -1,6 +1,8 @@
 .bron-nav{display:none}
 .d2-shop.bron .bron-nav{display:flex;position:absolute;left:34px;top:98px;width:525px;height:46px;align-items:stretch;justify-content:space-between;border-bottom:1px solid #cda061;font:600 17px/45px Prompt,sans-serif;color:#185347}
-.bron-nav span:first-child{border-bottom:3px solid #185347}
+.bron-nav [data-tab]{cursor:pointer}
+.bron-nav [data-tab]:hover{color:#ad5b0b}
+.bron-nav [aria-pressed=true]{border-bottom:3px solid #185347}
 .bron-nav [aria-disabled]{color:#846748;opacity:.78;cursor:help}
 .d2-shop.bron>.d2-cat,.d2-shop.bron>.d2-cat-line,.d2-shop.bron>.d2-cat-under,.d2-shop.bron>.d2-detail,.d2-shop.bron>.bron-hide,.d2-shop.bron.bron-buy>.d2-field{display:none!important}
 .bron .d2-catalog{top:278px!important;height:440px!important;grid-template-columns:repeat(3,1fr);grid-auto-rows:132px;gap:10px}
