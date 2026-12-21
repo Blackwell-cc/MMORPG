@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-21T19:43:36.065Z",
+  "updatedAt": "2026-12-21T19:53:32.716Z",
   "canonicalBranch": "main",
   "codeCommit": "32d75fd7",
   "integrationCommit": "d6edafa9",
@@ -53,12 +53,14 @@
     "G7.90",
     "G7.99",
     "G7.100",
-    "G7.101"
+    "G7.101",
+    "G18.55"
   ],
   "pending": [
     "G7.86 / G16.8 source checksum review",
     "G6.49 monster data baseline",
-    "G17.3 play from another machine"
+    "G17.3 play from another machine",
+    "G18.52–54 Node asset imports, quest-board asset provenance and legacy monster/drop tests"
   ],
   "notes": "Public Quick Tunnel links depend on the host processes. Both online services must report this codeCommit in health and build-info."
 }
