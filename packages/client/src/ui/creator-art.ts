@@ -52,18 +52,21 @@ export function drawNovicePreview(view: HTMLCanvasElement, parts: HTMLImageEleme
     ctx.restore();
   };
   const customHead = {key:portrait.id,back:pass("back"),front:pass("face","crown","front","side")};
-  const kit = {head:"none",body:"none",legs:"none","right-hand":"none","left-hand":"none"};
+  const kit = {head:"none",body:"none",legs:"none","right-hand":"starter","left-hand":"none"};
   const clothes = noviceLayers(undefined, NOVICE_LOOK_MASK, true)!;
-  // With empty hands the sleeve overlaps the wrist. Equipped poses use
-  // the normal weapon grip pass, which draws fingers in front of the hilt.
+  // The empty left hand sits under its cuff; the sword uses the game’s
+  // normal weapon and grip passes.
   const outfit03 = {
     ...clothes,
     arm(ctx: CanvasRenderingContext2D, rig: Rig, side: "left" | "right") {
-      itemArm(ctx, rig, side, undefined, handCtx => clothes.hand?.(handCtx, side, false));
+      if (side === "left") itemArm(ctx, rig, side, undefined, handCtx => clothes.hand?.(handCtx, side, false));
+      else clothes.arm?.(ctx, rig, side);
     },
-    hand() {},
+    hand(ctx: CanvasRenderingContext2D, side: "left" | "right" = "right", holding = true) {
+      if (holding) clothes.hand?.(ctx, side, true);
+    },
   };
-  const stance = solve({arm: [110, -11, 24], off: [81, -9, -17]});
+  const stance = solve({arm: [113, -9, 34], off: [81, -9, -17]});
   drawLayers(c, {parts, face: blank, shield: blank, customHead, outfit03}, "warrior", kit, stance, view.width / 2, 497, 1, 1);
 }
 export type Slot = "back" | "crown" | "front" | "side" | "face";
