@@ -1,0 +1,88 @@
+import assert from "node:assert/strict";
+import {test} from "node:test";
+import {C2S,S2C,FIRST_MAP,type LearnSkillsResult} from "@upclass/shared";
+import {emptyCollisionWorld} from "@upclass/shared/rules/collision.ts";
+import {MAGE_SKILLS} from "@upclass/shared/data/mage-skills.ts";
+import {trialMageAttack,trialMageTargets} from "@upclass/shared/data/mage-541.ts";
+import {createServer} from "../../src/app.ts";
+import {setPlaytest} from "../../src/playtest.ts";
+import {resetFieldRoomConfig} from "../../src/rooms/config.ts";
+import {playtestIdentity} from "../../src/rooms/mage.ts";
+import {createDurableServices} from "../../src/persistence/index.ts";
+import {bootFreePort} from "./boot-free-port.ts";
+import {makeRoom,newRequestId,sendAndWait,until,watch} from "./helpers.ts";
+
+test("trial catalog covers all attack stages and applies line and chain geometry",()=>{
+  for (const element of ["fire","ice","lightning","earth","spirit"]) {
+    for (const stage of [1,2,3]) assert.ok(trialMageAttack(`mage541.${element}.${stage}`));
+    assert.equal(Boolean(trialMageAttack(`mage541.${element}.advanced`)),element!=="spirit");
+  }
+  const source={x:0,y:0}, focus={x:100,y:0}, second={x:170,y:0}, third={x:240,y:0}, off={x:240,y:80};
+  const candidates=[off,third,second,focus];
+  assert.deepEqual(trialMageTargets(trialMageAttack("mage541.ice.1")!,source,focus,candidates),[third,second,focus]);
+  assert.deepEqual(trialMageTargets(trialMageAttack("mage541.lightning.1")!,source,focus,candidates),[focus,second,third]);
+});
+
+test("Mage learns from its own book and casts through the regular FieldRoom",async()=>{
+  const services=createDurableServices(":memory:");
+  const server=await bootFreePort(createServer(services));
+  setPlaytest(true);
+  process.env.UPCLASS_MAGE_TEST_POINTS="1";
+  try {
+    const {room}=await makeRoom(server,{spawn:{x:1000,y:800},slimes:[{x:1200,y:800},{x:1230,y:800},{x:1450,y:800}],
+      sight:emptyCollisionWorld(FIRST_MAP.width,FIRST_MAP.height),monsterBreak:false});
+    const playerKey=newRequestId("mage541");
+    const identity=playtestIdentity(playerKey,{mageTrial:true});
+    const progress=await services.save.loadOrCreatePlayer(identity.playerKey,"Test");
+    await services.save.applyKillReward({rewardId:"mage-job",playerId:progress.playerId,expGained:0,newLevel:1,newExp:0,newJobLevel:10,newJobExp:0});
+    const sdk=await server.sdk.joinById(room.roomId,{playerKey,name:"Test",mageTrial:true});
+    const mage=watch(sdk);
+    const learns:LearnSkillsResult[]=[];
+    sdk.onMessage(S2C.learnSkillsResult,(event:LearnSkillsResult)=>learns.push(event));
+    await (sdk as any).waitForInitialState();
+    const cast=(skillId:string,targetId?:string)=>sendAndWait(room,mage,C2S.attack,{
+      kind:"skill",skillId,requestId:newRequestId(),aimX:1200,aimY:800,targetId,
+    });
+    await cast("mage541.ice.1","slime-1");
+    await until(()=>mage.rejected.some(r=>r.reason==="not-learned"));
+    const learn=(ranks:Record<string,number>)=>sendAndWait(room,mage,C2S.learnSkills,{requestId:newRequestId(),ranks});
+    await learn({"mage541.fire.2":1});
+    await until(()=>learns.some(e=>!e.ok && e.reason==="needs-prerequisite"));
+    await learn({"mage541.fire.1":5,"mage541.shield":1,"mage541.reveal":1});
+    await until(()=>learns.some(e=>e.ok));
+    assert.equal(learns.at(-1)?.growth?.skillRanks?.["mage541.fire.1"],5);
+    await cast("mage541.fire.1","slime-1");
+    room.advance(650);
+    await until(()=>mage.hits.length>=2);
+    const fire=mage.actions.find(a=>a.moveId==="mage541.fire.1")!;
+    assert.deepEqual(mage.hits.filter(h=>h.actionId===fire.actionId && h.damage>0).map(h=>h.targetId).sort(),["slime-1","slime-2"]);
+    room.advance(650);
+    // (21 ธ.ค. ปรับสมดุล) สกิลแรงขึ้นจนฆ่าสไลม์สองตัวแรกในครั้งเดียว: ลองซ้ำกับตัวที่สามที่อยู่นอกวงระเบิด
+    await cast("mage541.fire.1","slime-3");
+    await until(()=>mage.rejected.some(r=>r.reason==="cooldown"));
+    await cast("mage541.shield");
+    room.advance(700);
+    await until(()=>mage.actions.some(a=>a.moveId==="mage541.shield"));
+    assert.equal(room.state.monsters.has("mage541-hidden-slime"),false);
+    room.advance(650);
+    await cast("mage541.reveal");
+    room.advance(650);
+    assert.equal(room.state.monsters.has("mage541-hidden-slime"),true);
+    const full=Object.fromEntries(MAGE_SKILLS.map(skill=>[skill.id,skill.maxRank]));
+    await learn(full);
+    await until(()=>learns.some(e=>e.ok && e.growth?.skillPoints===0));
+    await sendAndWait(room,mage,C2S.learnSkills,{requestId:newRequestId(),ranks:{},resetMage:true});
+    await until(()=>learns.some(e=>e.ok && e.spent===0));
+    const reset=learns.at(-1)?.growth;
+    assert.equal(reset?.skillPoints,MAGE_SKILLS.reduce((n,skill)=>n+skill.maxRank-skill.startRank,0));
+    assert.equal(reset?.skillRanks["mage541.fire.1"],1);
+    assert.equal(reset?.skillRanks["mage541.fire.advanced"],0);
+  } finally {
+    delete process.env.UPCLASS_MAGE_TEST_POINTS;
+    setPlaytest(false);
+    resetFieldRoomConfig();
+    await server.cleanup();
+    await server.shutdown();
+    await services.save.close();
+  }
+});

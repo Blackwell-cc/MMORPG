@@ -65,6 +65,8 @@ export class WorldMap {
   /** (G2.11) คลิกขวาบนช่องแผนที่ของแมพที่ยืนอยู่ = เดินไปจุดนั้น (จุดในโลก) · ฉากเป็นคนเดิน */
   onWalk?: (p: { x: number; y: number }) => void;
   onTravel?: (path: string[]) => boolean;
+  /** (G8.18) วาร์ปไปแมพที่เลือกในแผนที่โลก (เสียเหรียญ) */
+  onWarp?: (mapId: string) => void;
   onCancelTravel?: () => void;
   private readonly journey: HTMLDivElement;
   private readonly destinationLabel: HTMLSpanElement;
@@ -134,7 +136,7 @@ export class WorldMap {
         this.atlas ??= new Atlas(this.root, () => {
           this.frame.hidden = false;
           continent.focus();
-        }, () => this.close(), path => this.onTravel?.(path) ?? false);
+        }, () => this.close(), path => this.onTravel?.(path) ?? false, mapId => this.onWarp?.(mapId));
         this.atlas.open(this.view.mapId, this.level);
         this.frame.hidden = true;
       } catch {

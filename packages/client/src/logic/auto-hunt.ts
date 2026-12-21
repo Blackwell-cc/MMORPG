@@ -3,8 +3,10 @@ import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { CONTACT_RADIUS } from "./walk-pickup.ts";
-import { ARCHER_RANGE } from "@upclass/shared/data/archer.ts";
+import { ARCHER_RANGE, ARCHER_SKILL_BOOK, PIERCE, VOLLEY } from "@upclass/shared/data/archer.ts";
 import { MAGE_RANGE } from "@upclass/shared/data/mage.ts";
+import { MAGE_SKILL_BOOK, MAGE_SKILLS } from "@upclass/shared/data/mage-skills.ts";
+import { trialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import type { HotbarLayout } from "./hotbar-items.ts";
 
 export type Point = { x: number; y: number };
@@ -13,9 +15,30 @@ export type AutoChoice = {
   radius: number; roam: boolean; back: boolean; loot: boolean; gear: boolean;
   hp: number; mp: number; follow: boolean; leave: boolean;
 };
+/** สกิลของรหัสนี้ (Warrior / Mage / Archer) · ไม่มี = undefined */
+export const skillDef = (id: string) => SKILL_BY_ID.get(id) ?? MAGE_SKILL_BOOK.get(id) ?? ARCHER_SKILL_BOOK.get(id);
+/** สกิลทำดาเมจที่ AUTO ใช้ได้: กดใช้ มีในเกมแล้ว ไม่ใช่บัฟ/พาสซีฟ/คำราม และไม่ใช่เวทเสริม (โล่ เร่ง ฯลฯ) ของ Mage */
+export function isHuntSkill(id: string): boolean {
+  const def = skillDef(id);
+  return !!def?.inGame && def.kind === "active" && id !== "warrior.rally" && !trialMageAttack(id)?.support;
+}
+/**
+ * ติ๊กให้ AUTO ใช้ได้ไหม: Warrior เหมือนเดิม (ทุกท่าที่ไม่ใช่ติดตัว) · Mage และ Archer เฉพาะท่าโจมตี
+ * (บัฟของ Mage เช่น โล่ เร่ง ไม่ใช่ท่าที่ยิงใส่มอน)
+ */
+export const autoSkillOk = (id: string) => SKILL_BY_ID.has(id) ? SKILL_BY_ID.get(id)!.kind !== "passive" : isHuntSkill(id);
+/** ระดับที่ใช้ตัดสินว่าเรียนแล้ว: เซิร์ฟเวอร์ยังไม่ส่ง Warrior = ยังไม่เรียน · Mage Archer = ระดับเริ่มของท่า */
+export const autoSkillRank = (id: string, ranks: Readonly<Record<string, number>> | undefined) =>
+  ranks?.[id] ?? (SKILL_BY_ID.has(id) ? 0 : skillDef(id)?.startRank ?? 0);
+/** Archer ใช้ศรผ่าแนวก่อน (คูลดาวน์ 1.2 วิ) แล้วสามศรไล่เงาเป็นตัวสำรอง */
+export const ARCHER_HUNT_SKILLS: readonly string[] = [PIERCE.id, VOLLEY.id];
 /** ค่าเริ่มต้น: ใช้สกิลทำดาเมจทุกตัวที่เรียนแล้วและวางบนแถบลัด (huntingSkills กรองให้อีกชั้น) · ไม่รวมบัฟ/พาสซีฟ/คำราม */
-export const AUTO_DEFAULT_SKILLS = [...SKILL_BY_ID.values()]
-  .filter(s => s.inGame && s.kind === "active" && s.id !== "warrior.rally").map(s => s.id).slice(0, 8);
+export const AUTO_DEFAULT_SKILLS = [
+  ...[...SKILL_BY_ID.values()].filter(s => s.inGame && s.kind === "active" && s.id !== "warrior.rally").map(s => s.id).slice(0, 8),
+  // (21 ธ.ค.) สกิล Archer และ Mage ที่ AUTO ใช้ได้ ติ๊กไว้ให้ก่อน เหมือนสกิล Warrior
+  ...ARCHER_HUNT_SKILLS,
+  ...MAGE_SKILLS.filter(s => isHuntSkill(s.id)).map(s => s.id),
+];
 export const AUTO_DEFAULT: AutoChoice = {
   // (G12.9) ค่าเริ่มต้นติ๊กมอนทุกชนิดในแมพ = ตีทุกตัว
   targets: [...FIELD_MONSTER_TYPE_IDS], skills: [...AUTO_DEFAULT_SKILLS], basic: true, fair: true,
@@ -27,7 +50,7 @@ export const FIELD_UNITS_PER_METRE = 64;
 export const AUTO_FULL = Math.ceil(BAG_MAX_STACKS * 0.9);
 
 /** (G12.9) รุ่นของค่าที่บันทึกในเครื่อง · ค่าที่ไม่มีรุ่นบันทึกก่อน G12.9 */
-export const AUTO_SAVE_VERSION = 3;
+export const AUTO_SAVE_VERSION = 4;
 /** ค่าเริ่มต้นเดิมก่อน G12.9 (2 ชนิดแรก) ไม่มีใครเลือกเอง */
 const OLD_DEFAULT_TARGETS = ["slime.leaf", "puffcap.sleepy"];
 /** ค่าที่เขียนลงเครื่อง: ใส่รุ่นไว้ เพื่อให้ค่าที่เลือกเองหลัง G12.9 ไม่ถูกแปลงซ้ำ */
@@ -35,19 +58,23 @@ export function autoSaved(config: AutoChoice): AutoChoice & { v: number } {
   return { ...config, v: AUTO_SAVE_VERSION };
 }
 /** อ่านค่าจากเครื่อง (ใช้ตอนโหลดเท่านั้น): ค่าเริ่มต้นเดิม (สไลม์ + เห็ด) ที่บันทึกก่อน G12.9 ไม่มีใครเลือกเอง จึงเป็นทุกตัว */
-export function autoLoad(saved: unknown): AutoChoice {
-  const config = autoChoice(saved);
+export function autoLoad(saved: unknown, allowed: readonly string[] = FIELD_MONSTER_TYPE_IDS): AutoChoice {
+  const config = autoChoice(saved, allowed);
   const old = saved && typeof saved === "object" ? saved as Record<string, unknown> : undefined;
   if (old && old.v === undefined && Array.isArray(old.targets) && old.targets.length === OLD_DEFAULT_TARGETS.length &&
-      config.targets.join() === OLD_DEFAULT_TARGETS.join()) config.targets = [...FIELD_MONSTER_TYPE_IDS];
+      config.targets.join() === OLD_DEFAULT_TARGETS.join()) config.targets = [...allowed];
   // รุ่นก่อน 3 ค่าเริ่มต้นไม่ติ๊กสกิล: บัญชีเดิมที่สกิลว่างจึงได้ค่าเริ่มต้นใหม่ (ใช้สกิลทำดาเมจ) · รุ่น 3 ขึ้นไปที่ว่างคือเลือกเอง
   const version = old && typeof old.v === "number" ? old.v : 0;
   if (version < 3 && config.skills.length === 0) config.skills = [...AUTO_DEFAULT_SKILLS];
+  // รุ่นก่อน 4 Archer และ Mage ยังเลือกสกิลใน AUTO ไม่ได้ ค่าเดิมจึงไม่มีสกิลของสองอาชีพนี้: เติมให้ติ๊กไว้ก่อน (เอาออกเองได้)
+  else if (version < 4) config.skills = [...new Set([...config.skills, ...AUTO_DEFAULT_SKILLS.filter(id => !SKILL_BY_ID.has(id))])];
   return config;
 }
 
-export function autoChoice(value: unknown): AutoChoice {
+/** allowed = ชนิดมอนที่เลือกเป็นเป้าได้ในแมพนั้น (ค่าเริ่ม = มอนทุ่งใบอ่อน) · ไม่เลือกเองเลย = ติ๊กทุกชนิดของแมพ */
+export function autoChoice(value: unknown, allowed: readonly string[] = FIELD_MONSTER_TYPE_IDS): AutoChoice {
   const result = structuredClone(AUTO_DEFAULT);
+  result.targets = [...allowed];
   if (!value || typeof value !== "object") return result;
   const input = value as Record<string, unknown>;
   for (const k of ["hp","mp","radius"] as const) {
@@ -59,24 +86,27 @@ export function autoChoice(value: unknown): AutoChoice {
   }
   // (G12.9) ไม่จำกัดจำนวน · ค่าเก่าที่บันทึกไว้ (สูงสุด 4 ชนิด) ใช้ตามเดิม · ว่างหรือไม่มีชนิดที่รู้จัก = ทุกตัว
   if (Array.isArray(input.targets)) {
-    const picked = FIELD_MONSTER_TYPE_IDS.filter(id => (input.targets as unknown[]).includes(id));
+    const picked = allowed.filter(id => (input.targets as unknown[]).includes(id));
     if (picked.length) result.targets = picked;
   }
   if (Array.isArray(input.skills)) result.skills = [...new Set(input.skills.filter((id): id is string =>
-    typeof id === "string" && !!SKILL_BY_ID.get(id)?.inGame && SKILL_BY_ID.get(id)?.kind !== "passive"))].slice(0,8);
+    typeof id === "string" && !!skillDef(id)?.inGame && skillDef(id)?.kind !== "passive"))].slice(0,40);
   return result;
 }
 
-export function huntingSkills(config: AutoChoice, slots: HotbarLayout, ranks: Record<string,number> | undefined) {
-  return Object.values(slots).flatMap(e => e?.kind === "skill" && config.skills.includes(e.id) &&
-    (ranks?.[e.id] ?? 0) > 0 && SKILL_BY_ID.get(e.id)?.kind !== "passive" ? [e.id] : []);
+/**
+ * สกิลที่ AUTO ใช้ได้ตามลำดับความสำคัญ · Warrior และ Mage = สกิลบนแถบลัดตามช่อง · Archer = ศรผ่าแนวกับสามศรไล่เงา (ปุ่ม 1 2 ตายตัว ไม่อยู่บนแถบลัด)
+ * ระดับที่เซิร์ฟเวอร์ยังไม่ส่ง: Warrior นับเป็นยังไม่เรียน · Mage Archer ใช้ระดับเริ่มของสกิลนั้น
+ */
+export function huntingSkills(config: AutoChoice, slots: HotbarLayout, ranks: Record<string,number> | undefined, archer = false) {
+  const ids = [...(archer ? ARCHER_HUNT_SKILLS : []),
+    ...Object.values(slots).flatMap(e => e?.kind === "skill" ? [e.id] : [])];
+  return [...new Set(ids)].filter(id => config.skills.includes(id) && autoSkillOk(id) && autoSkillRank(id, ranks) > 0);
 }
 
-export function canHunt(config: AutoChoice, mage: boolean, usable: string[]): string | undefined {
+export function canHunt(config: AutoChoice, usable: string[]): string | undefined {
   if (!config.targets.length) return "เลือกมอนสเตอร์อย่างน้อย 1 ชนิด";
-  if (!config.basic && (mage || !usable.some(id => SKILL_BY_ID.get(id)?.kind === "active" && id !== "warrior.rally"))) {
-    return "เลือกโจมตีธรรมดาหรือสกิลทำดาเมจในแถบลัด";
-  }
+  if (!config.basic && !usable.some(isHuntSkill)) return "เลือกโจมตีธรรมดาหรือสกิลทำดาเมจที่ใช้ได้";
 }
 
 export function huntSupplies(
@@ -100,6 +130,8 @@ type PlanInput = {
   me: Point; anchor: Point; mage: boolean; archer?: boolean; focus?: string | undefined; config: AutoChoice;
   mobs: Mob[]; drops: Drop[]; ready: {id:string; reach:number}[];
   avoid: (id:string) => boolean; clear: (p:Point) => boolean;
+  /** มอนที่ถูกตีไปแล้วนี้มีผู้เล่นอื่นกำลังสู้อยู่ด้วยไหม · ไม่ส่งมา = นับว่ามี (ข้ามทุกตัวที่ไม่เต็ม เหมือนเดิม) */
+  contested?: (m:Mob) => boolean;
 };
 export type HuntOrder =
   | {kind:"pickup"; id:string}
@@ -117,8 +149,8 @@ export function huntOrder(input: PlanInput): HuntOrder {
   const drop = input.drops.filter(d => inside(d) && !avoid(d.id) && (d.gear ? config.gear : config.loot)).sort(nearest)[0];
   if (drop && distance(me, drop) <= CONTACT_RADIUS) return { kind:"pickup", id:drop.id };
   const candidates = input.mobs.filter(m => m.hp > 0 && inside(m) && !avoid(m.id) &&
-    (config.targets.includes(m.typeId) || (m.typeId.startsWith("hollow.") && FIELD_MONSTER_TYPE_IDS.every(id=>config.targets.includes(id)))) && (!config.fair || m.id === focus ||
-    (m.hp === m.maxHp && (m.shield ?? 0) >= (m.shieldMax ?? 0))));
+    config.targets.includes(m.typeId) && (!config.fair || m.id === focus ||
+    (m.hp === m.maxHp && (m.shield ?? 0) >= (m.shieldMax ?? 0)) || !(input.contested?.(m) ?? true)));
   const mob = candidates.find(m => m.id === focus) ?? candidates.sort(nearest)[0];
   if (drop && (!mob || mob.id !== focus) && distance(me,drop) < 500)
     return {kind:"approach",id:drop.id, point:drop,gap:CONTACT_RADIUS * .6};
@@ -129,8 +161,9 @@ export function huntOrder(input: PlanInput): HuntOrder {
   const d = distance(me,mob);
   const reach = input.archer ? ARCHER_RANGE - 20 : mage ? MAGE_RANGE - 20 : 132;
   const open = clear(mob);
-  if (!input.archer && !mage && open) {
-    const skill = ready.find(s => d <= Math.max(s.reach - 18,reach));
+  if (open) {
+    // Warrior: ระยะของท่าเอง · Archer และ Mage: สกิลทุกท่ายิงได้ในระยะเดียวกับการยิงธรรมดา
+    const skill = ready.find(s => d <= (input.archer || mage ? Math.min(s.reach,reach) : Math.max(s.reach - 18,reach)));
     if (skill) return {kind:"attack",target:mob,skill:skill.id};
   }
   if (d <= reach && open) return config.basic ? {kind:"attack",target:mob} : {kind:"wait"};

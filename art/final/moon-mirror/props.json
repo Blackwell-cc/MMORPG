@@ -1,0 +1,86 @@
+{
+  "harp": {
+    "file": "props/harp.webp",
+    "cell": [
+      553,
+      554
+    ]
+  },
+  "bloom": {
+    "file": "props/bloom.webp",
+    "cell": [
+      586,
+      551
+    ]
+  },
+  "pine": {
+    "file": "props/pine.webp",
+    "cell": [
+      582,
+      524
+    ]
+  },
+  "arch": {
+    "file": "props/arch.webp",
+    "cell": [
+      567,
+      424
+    ]
+  },
+  "reeds": {
+    "file": "props/reeds.webp",
+    "cell": [
+      565,
+      516
+    ]
+  },
+  "iris": {
+    "file": "props/iris.webp",
+    "cell": [
+      528,
+      415
+    ]
+  },
+  "rock": {
+    "file": "props/rock.webp",
+    "cell": [
+      561,
+      319
+    ]
+  },
+  "lily": {
+    "file": "props/lily.webp",
+    "cell": [
+      551,
+      388
+    ]
+  },
+  "boat": {
+    "file": "props/boat.webp",
+    "cell": [
+      477,
+      401
+    ]
+  },
+  "crystal": {
+    "file": "props/crystal.webp",
+    "cell": [
+      461,
+      438
+    ]
+  },
+  "lamp": {
+    "file": "props/lamp.webp",
+    "cell": [
+      368,
+      512
+    ]
+  },
+  "post": {
+    "file": "props/post.webp",
+    "cell": [
+      384,
+      507
+    ]
+  }
+}

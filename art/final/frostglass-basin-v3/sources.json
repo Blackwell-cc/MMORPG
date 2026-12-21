@@ -1,0 +1,558 @@
+{
+  "license": "UPCLASS Online original project artwork",
+  "source": "Owner-approved forest V3 from existing artwork; deterministic recolour and placements",
+  "files": [
+    {
+      "file": "props/ridge-coast.webp",
+      "source": "../frostglass-basin/props/ridge.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/ridge.webp",
+      "source": "../frostglass-basin/props/ridge.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/mesa-coast.webp",
+      "source": "../frostglass-basin/props/mesa.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/mesa.webp",
+      "source": "../frostglass-basin/props/mesa.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/stoneLamp.webp",
+      "source": "../moon-mirror/props/lamp.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/bell.webp",
+      "source": "../frostglass-basin/props/bell.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/cistern.webp",
+      "source": "../frostglass-basin/props/cistern.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/pan.webp",
+      "source": "../frostglass-basin/props/pan.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/ice.webp",
+      "source": "../frostglass-basin/props/ice.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/anchor.webp",
+      "source": "../frostglass-basin/props/anchor.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/cart.webp",
+      "source": "../frostglass-basin/props/cart.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/rake.webp",
+      "source": "../frostglass-basin/props/rake.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/jars.webp",
+      "source": "../frostglass-basin/props/jars.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/crystal.webp",
+      "source": "../frostglass-basin/props/crystal.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/bones.webp",
+      "source": "../frostglass-basin/props/bones.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/reeds.webp",
+      "source": "../frostglass-basin/props/reeds.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/shell-coast.webp",
+      "source": "../frostglass-basin/props/shell.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/rock-coast.webp",
+      "source": "../frostglass-basin/props/rock.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/grass-coast.webp",
+      "source": "../frostglass-basin/props/grass.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/flowers-coast.webp",
+      "source": "../frostglass-basin/props/flowers.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/flowers.webp",
+      "source": "../frostglass-basin/props/flowers.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/rock.webp",
+      "source": "../frostglass-basin/props/rock.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/grass.webp",
+      "source": "../frostglass-basin/props/grass.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/coral-coast.webp",
+      "source": "../frostglass-basin/props/coral.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/fir.webp",
+      "source": "../six-fields/props/fir.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/pine.webp",
+      "source": "../moon-mirror/props/pine.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/0-0.webp",
+      "source": "../frostglass-basin/ground/0-0.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/1-0.webp",
+      "source": "../frostglass-basin/ground/1-0.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/2-0.webp",
+      "source": "../frostglass-basin/ground/2-0.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/3-0.webp",
+      "source": "../frostglass-basin/ground/3-0.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/4-0.webp",
+      "source": "../frostglass-basin/ground/4-0.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/5-0.webp",
+      "source": "../frostglass-basin/ground/5-0.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/6-0.webp",
+      "source": "../frostglass-basin/ground/6-0.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/7-0.webp",
+      "source": "../frostglass-basin/ground/7-0.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/8-0.webp",
+      "source": "../frostglass-basin/ground/8-0.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/0-1.webp",
+      "source": "../frostglass-basin/ground/0-1.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/1-1.webp",
+      "source": "../frostglass-basin/ground/1-1.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/2-1.webp",
+      "source": "../frostglass-basin/ground/2-1.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/3-1.webp",
+      "source": "../frostglass-basin/ground/3-1.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/4-1.webp",
+      "source": "../frostglass-basin/ground/4-1.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/5-1.webp",
+      "source": "../frostglass-basin/ground/5-1.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/6-1.webp",
+      "source": "../frostglass-basin/ground/6-1.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/7-1.webp",
+      "source": "../frostglass-basin/ground/7-1.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/8-1.webp",
+      "source": "../frostglass-basin/ground/8-1.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/0-2.webp",
+      "source": "../frostglass-basin/ground/0-2.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/1-2.webp",
+      "source": "../frostglass-basin/ground/1-2.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/2-2.webp",
+      "source": "../frostglass-basin/ground/2-2.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/3-2.webp",
+      "source": "../frostglass-basin/ground/3-2.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/4-2.webp",
+      "source": "../frostglass-basin/ground/4-2.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/5-2.webp",
+      "source": "../frostglass-basin/ground/5-2.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/6-2.webp",
+      "source": "../frostglass-basin/ground/6-2.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/7-2.webp",
+      "source": "../frostglass-basin/ground/7-2.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/8-2.webp",
+      "source": "../frostglass-basin/ground/8-2.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/0-3.webp",
+      "source": "../frostglass-basin/ground/0-3.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/1-3.webp",
+      "source": "../frostglass-basin/ground/1-3.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/2-3.webp",
+      "source": "../frostglass-basin/ground/2-3.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/3-3.webp",
+      "source": "../frostglass-basin/ground/3-3.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/4-3.webp",
+      "source": "../frostglass-basin/ground/4-3.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/5-3.webp",
+      "source": "../frostglass-basin/ground/5-3.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/6-3.webp",
+      "source": "../frostglass-basin/ground/6-3.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/7-3.webp",
+      "source": "../frostglass-basin/ground/7-3.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/8-3.webp",
+      "source": "../frostglass-basin/ground/8-3.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/0-4.webp",
+      "source": "../frostglass-basin/ground/0-4.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/1-4.webp",
+      "source": "../frostglass-basin/ground/1-4.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/2-4.webp",
+      "source": "../frostglass-basin/ground/2-4.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/3-4.webp",
+      "source": "../frostglass-basin/ground/3-4.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/4-4.webp",
+      "source": "../frostglass-basin/ground/4-4.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/5-4.webp",
+      "source": "../frostglass-basin/ground/5-4.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/6-4.webp",
+      "source": "../frostglass-basin/ground/6-4.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/7-4.webp",
+      "source": "../frostglass-basin/ground/7-4.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/8-4.webp",
+      "source": "../frostglass-basin/ground/8-4.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/0-5.webp",
+      "source": "../frostglass-basin/ground/0-5.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/1-5.webp",
+      "source": "../frostglass-basin/ground/1-5.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/2-5.webp",
+      "source": "../frostglass-basin/ground/2-5.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/3-5.webp",
+      "source": "../frostglass-basin/ground/3-5.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/4-5.webp",
+      "source": "../frostglass-basin/ground/4-5.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/5-5.webp",
+      "source": "../frostglass-basin/ground/5-5.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/6-5.webp",
+      "source": "../frostglass-basin/ground/6-5.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/7-5.webp",
+      "source": "../frostglass-basin/ground/7-5.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/8-5.webp",
+      "source": "../frostglass-basin/ground/8-5.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/0-6.webp",
+      "source": "../frostglass-basin/ground/0-6.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/1-6.webp",
+      "source": "../frostglass-basin/ground/1-6.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/2-6.webp",
+      "source": "../frostglass-basin/ground/2-6.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/3-6.webp",
+      "source": "../frostglass-basin/ground/3-6.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/4-6.webp",
+      "source": "../frostglass-basin/ground/4-6.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/5-6.webp",
+      "source": "../frostglass-basin/ground/5-6.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/6-6.webp",
+      "source": "../frostglass-basin/ground/6-6.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/7-6.webp",
+      "source": "../frostglass-basin/ground/7-6.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/8-6.webp",
+      "source": "../frostglass-basin/ground/8-6.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "floor.webp",
+      "source": "../frostglass-basin/floor.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "map.webp",
+      "source": "layout.json",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "world.webp",
+      "source": "../frostglass-basin/world.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    }
+  ]
+}

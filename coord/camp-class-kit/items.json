@@ -1,0 +1,103 @@
+[
+  {
+    "id": "cc-guard-helm",
+    "name": "หมวกเกราะเขาล้อทอง",
+    "description": "ดุมทองรับเกราะผาแดง เขาคู่สั้นคุ้มขมับของยามขบวน",
+    "family": "caravan",
+    "slot": "head",
+    "kind": "head",
+    "classes": [
+      "warrior"
+    ],
+    "minLevel": 30,
+    "stats": {
+      "str": 4,
+      "vit": 1,
+      "dex": 1,
+      "def": 5
+    },
+    "sellPrice": 550,
+    "maxStack": 1,
+    "pool": "equipment",
+    "role": "armor",
+    "icon": "data/Monster/loot/caravan-camp-01/icons/cc-guard-helm.png",
+    "monster": "กระทิงผาแดง",
+    "perKill": 0.0020138221125385325
+  },
+  {
+    "id": "cc-guard-hat",
+    "name": "หมวกเวทเกลียวคลื่น",
+    "description": "ผลึกเกลียวคลื่นเหนือปีกหมวกช่วยนำสายตาผ่านหมอกในค่าย",
+    "family": "caravan",
+    "slot": "head",
+    "kind": "head",
+    "classes": [
+      "mage"
+    ],
+    "minLevel": 30,
+    "stats": {
+      "int": 4,
+      "dex": 1,
+      "luk": 1,
+      "def": 5
+    },
+    "sellPrice": 550,
+    "maxStack": 1,
+    "pool": "equipment",
+    "role": "armor",
+    "icon": "data/Monster/loot/caravan-camp-01/icons/cc-guard-hat.png",
+    "monster": "ภูตหมัดคลื่น",
+    "perKill": 0.0020138221125385325
+  },
+  {
+    "id": "cc-guard-hood",
+    "name": "ฮู้ดพรานขบวนล้อทอง",
+    "description": "ฮู้ดหนังซับผ้าป่านย้อมเขียว ตราล้อทองของผู้สอดแนมขบวน",
+    "family": "caravan",
+    "slot": "head",
+    "kind": "head",
+    "classes": [
+      "archer"
+    ],
+    "minLevel": 30,
+    "stats": {
+      "dex": 4,
+      "agi": 1,
+      "vit": 1,
+      "def": 5
+    },
+    "sellPrice": 550,
+    "maxStack": 1,
+    "pool": "equipment",
+    "role": "armor",
+    "icon": "data/Monster/loot/caravan-camp-01/icons/cc-guard-hood.png",
+    "monster": "หนูฉกเสบียง",
+    "perKill": 0.002898618582805268
+  },
+  {
+    "id": "cc-guard-quiver",
+    "name": "ซองลูกธนูซี่ล้อวายุ",
+    "description": "ซี่ล้อค้ำปากซองให้หยิบลูกธนูง่าย แม้ขบวนเคลื่อนผ่านลานลม",
+    "family": "caravan",
+    "slot": "left-hand",
+    "kind": "quiver",
+    "classes": [
+      "archer"
+    ],
+    "minLevel": 30,
+    "stats": {
+      "vit": 3,
+      "dex": 3,
+      "agi": 1,
+      "hp": 22,
+      "def": 5
+    },
+    "sellPrice": 710,
+    "maxStack": 1,
+    "pool": "equipment",
+    "role": "secondary",
+    "icon": "data/Monster/loot/caravan-camp-01/icons/cc-guard-quiver.png",
+    "monster": "กงล้อวายุ",
+    "perKill": 0.0022196655129712584
+  }
+]

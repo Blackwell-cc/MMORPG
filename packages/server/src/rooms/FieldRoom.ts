@@ -3,7 +3,7 @@ import { randomUUID as newGearId } from "node:crypto";
 import { rollForestQuality, rollMeadowQuality } from "@upclass/shared/data/meadow-quality.ts";
 import { MEADOW_ATTRIBUTES } from "@upclass/shared/data/training.ts";
 import { MEADOW_DROPS } from "@upclass/shared/data/youngleaf.ts";
-import { basicPower, openingFactor, openingJobExp, dodgePct } from "@upclass/shared/rules/class-opening.ts";
+import { basicPower, openingFactor, openingJobExp, dodgePct, rangedSkillScale } from "@upclass/shared/rules/class-opening.ts";
 import { openingClass, equippedStats, classTrialOn, gearEffectsOn, meadowAttackFactor } from "../growth/combat-stats.ts";
 import { warriorCombatStats } from "@upclass/shared/rules/derived-stats.ts";
 import { GROWTH as STAT_GROWTH } from "@upclass/shared/data/growth.ts";
@@ -36,7 +36,7 @@ import {
   type UseItemResult,
 } from "@upclass/shared";
 import { consumableOf, restoresMp } from "@upclass/shared/data/consumables.ts";
-import { WIND_RISE, POLLEN, WILDWOOD, SUN_RUINS, PLUM_RIDGE, BELL_PINES, CRYSTAL_CAVERN, AMBER_ROOT, WINDMILL_BLUFF, CARAVAN_CAMP, FOREST_STAIRS, WATCHTOWER, HOLLOWWOOD_01, MEADOW_01, type MapLayout } from "@upclass/shared/data/maps.ts";
+import { FROSTGLASS_BASIN, SPIRIT_WRECK, IRONWHORL_QUARRY, THUNDER_PLATEAU, MOON_MIRROR, WIND_RISE, POLLEN, WILDWOOD, SUN_RUINS, PLUM_RIDGE, BELL_PINES, CRYSTAL_CAVERN, AMBER_ROOT, WINDMILL_BLUFF, CARAVAN_CAMP, FOREST_STAIRS, WATCHTOWER, HOLLOWWOOD_01, MEADOW_01, type MapLayout } from "@upclass/shared/data/maps.ts";
 import { WARRIOR_BASH, SHIELD_ADVANCE } from "@upclass/shared/data/warrior.ts";
 import type { MoveBeat, MoveDef } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
@@ -88,6 +88,7 @@ import { isRequestId } from "../shop/shop-service.ts";
 import { admitToMap } from "../world/entry.ts";
 import { linkLayoutFor } from "../world/layouts.ts";
 import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts";
+import { performWarp } from "../world/warp.ts";
 import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMost } from "../world/presence.ts";
 import { recordArrival, sendQuestSnapshot } from "../world/world-services.ts";
 import { tutorialFact } from "../tutorial/room-tutorial.ts";
@@ -100,6 +101,8 @@ import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
 import { firePierce, pierceContacts, type PierceFlight } from "./pierce.ts";
 import { ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
+import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
+import { trialMageAttack, trialMageCooldownId, trialMageTargets, type TrialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import { playtestIdentity, canCast, releaseArrow, releaseBolt, advanceBolt, type MageFlight } from "./mage.ts";
 import { DashMotor } from "./dash.ts";
 import { MonsterBrain, layoutSpawns, moveBodyNoSink, type MonsterHost, type PendingAttack } from "./monsters.ts";
@@ -214,6 +217,7 @@ interface PendingHit {
   cast: CastProgress;
   mage?: MageFlight;
   volleyRank?: number;
+  mage541?: { attack: TrialMageAttack; origin: Point; focus: Point; targetSpawn: number; dot?: boolean };
   pierce?: PierceFlight;
   at: number;
   actionId: string;
@@ -276,6 +280,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   override messages = {
     [C2S.input]: (client: Client, msg: unknown) => this.handleInput(client, msg),
     [C2S.attack]: (client: Client, msg: unknown) => this.handleAttack(client, msg),
+    [C2S.warp]: (client: Client, msg: unknown) => this.handleWarp(client, msg),
     [C2S.mageCancel]: (client: Client) => {
       const rt = this.runtimes.get(client.sessionId);
       if (!rt || !rangedTrial(rt.state)) return;
@@ -335,6 +340,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       this.monsterBrains.set(brain.id, brain);
       this.state.monsters.set(brain.id, brain.state);
     }
+    }
+    if (this.fieldLayout.id===MEADOW_01.id) {
+      const {x,y}=this.cfg.playerSpawn;
+      const home=nearestFree(this.cfg.collision,x+135,y+55,SLIME_LEAF.bodyRadius);
+      this.mageHiddenSlime=new MonsterBrain("mage541-hidden-slime",SLIME_LEAF,home,this);
     }
     if (!this.cfg.manualClock) this.setFixedTimestep((ctx) => this.step(ctx.dtMs), 1000 / SERVER_TICK_MS);
     // (G11.2) รับข้อความ C2S.party* และลงทะเบียนห้องกับบริการปาร์ตี้ · มานาอยู่ใน GrowthSeat
@@ -496,7 +506,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     st.mageTrial = progress.mageTrial;
     st.archerTrial = progress.archerTrial;
     st.jobLevel = progress.growth.jobLevel;
-    syncGear(st.gear, progress.equipped, equipmentClassOf(st));
+    syncGear(st.gear, progress.equipped, equipmentClassOf(st), st.forgeLevels);
     st.id = progress.playerId;
     st.name = progress.name;
     st.appearance = progress.appearance ?? "";
@@ -506,6 +516,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const growth = new GrowthSeat(progress.growth, progress.level);
     growth.configureTrial(rangedTrial(progress),progress.archerTrial);
     syncGearBonus(st, growth, true);
+
     st.maxHp = maxWarriorHp(progress.level, growth);
     st.hp = st.maxHp;
     const at = this.spawnPoint();
@@ -673,9 +684,12 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (this.isGettingUp(rt.state)) return this.reject(client, msg.requestId, "getting-up");
     // ได้ตั๋วย้ายแมพแล้ว: ยืนรอเปลี่ยนห้อง ตีไม่ได้
     if (this.exits.isFrozen(rt.playerId, this.now)) return this.reject(client, msg.requestId, REJECT_TRANSFERRING);
+    const experimental = this.mage541Attack(rt, msg);
+    if (rt.state.mageTrial && msg.kind === "skill" && msg.skillId && MAGE_SKILL_BOOK.has(msg.skillId) && !experimental)
+      return this.reject(client,msg.requestId,"not-learned");
     if (rangedTrial(rt.state)) {
-      if (msg.kind !== "basic" && !(rt.state.archerTrial && msg.skillId && ARCHER_SKILL_BOOK.has(msg.skillId))) return this.reject(client, msg.requestId, "unknown-skill");
-      if (!msg.targetId || !canCast(rt.state, this.monsterBrains.get(msg.targetId), this.cfg.sight, this.now))
+      if (msg.kind !== "basic" && !experimental && !(rt.state.archerTrial && msg.skillId && ARCHER_SKILL_BOOK.has(msg.skillId))) return this.reject(client, msg.requestId, "unknown-skill");
+      if (!experimental?.support && (!msg.targetId || !canCast(rt.state, this.monsterBrains.get(msg.targetId), this.cfg.sight, this.now)))
         return this.reject(client, msg.requestId, "mage-no-target");
     }
     if (!rangedTrial(rt.state) && msg.kind === "skill" && !WARRIOR_SKILLS[msg.skillId ?? WARRIOR_SKILL1.moveId])
@@ -683,11 +697,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (msg.kind === "skill") {
       const skillId = msg.skillId ?? WARRIOR_SKILL1.moveId;
       // (G5.13–G5.16 แชมป์) ต้องเรียนระดับ 1 ขึ้นไป (สกิลที่เริ่มระดับ 0 ต้องลงแต้มก่อน)
-      if (this.skillRank(rt, skillId) < 1) return this.reject(client, msg.requestId, "not-learned");
+      if (!experimental && this.skillRank(rt, skillId) < 1) return this.reject(client, msg.requestId, "not-learned");
 
     }
     // (ลูกทีม ก 14 ธ.ค. ขั้น 2) มานาไม่พอ: ไม่รับเข้าคิว (ตรวจก่อนคูลดาวน์และ busy) · หักจริงตอนท่าเริ่มใน startAttack
-    if (msg.kind === "skill" && !canPayMp(rt.growth.mp, msg.skillId ?? WARRIOR_SKILL1.moveId))
+    if (msg.kind === "skill" && (experimental ? rt.growth.mp < experimental.mp : !canPayMp(rt.growth.mp, msg.skillId ?? WARRIOR_SKILL1.moveId)))
       return this.reject(client, msg.requestId, REJECT_NO_MP);
 
     this.flushBuffered(rt);
@@ -698,7 +712,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       return;
     }
     const skillId = msg.skillId ?? WARRIOR_SKILL1.moveId;
-    const onCooldown = msg.kind === "skill" && this.now < (rt.skillReadyAt.get(skillId) ?? 0);
+    const onCooldown = msg.kind === "skill" && this.now < (rt.skillReadyAt.get(trialMageCooldownId(skillId)) ?? 0);
     this.reject(client, msg.requestId, onCooldown ? "cooldown" : "busy");
   }
 
@@ -906,7 +920,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   private readyAt(rt: PlayerRuntime, msg: AttackMessage): number {
     if (msg.kind !== "skill") return rt.actionEndsAt;
-    return Math.max(rt.actionEndsAt, rt.skillReadyAt.get(msg.skillId ?? WARRIOR_SKILL1.moveId) ?? 0);
+    return Math.max(rt.actionEndsAt, rt.skillReadyAt.get(trialMageCooldownId(msg.skillId ?? WARRIOR_SKILL1.moveId)) ?? 0);
   }
 
   private flushBuffered(rt: PlayerRuntime) {
@@ -923,24 +937,35 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.startAttack(rt, msg, readyAt);
   }
 
+  private mage541Attack(rt: PlayerRuntime, msg: AttackMessage) {
+    if (!rt.state.mageTrial || msg.kind!=="skill" || !msg.skillId) return;
+    const rank=rt.growth.mageSkillRank(msg.skillId);
+    if (rank>0) return trialMageAttack(msg.skillId,rank);
+  }
+
   private startAttack(rt: PlayerRuntime, msg: AttackMessage, startAt: number) {
+    const experimental = this.mage541Attack(rt, msg);
     const volley = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === VOLLEY.id;
     const pierce = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === PIERCE.id;
     // A buffered shot may have lost its target before the start, so recheck before paying.
     const target = msg.targetId ? this.monsterBrains.get(msg.targetId) : undefined;
-    if (rangedTrial(rt.state) && (this.exits.isFrozen(rt.playerId, this.now) || !canCast(rt.state, target, this.cfg.sight, this.now))) {
+    if (rangedTrial(rt.state) && (this.exits.isFrozen(rt.playerId, this.now) || (!experimental?.support && !canCast(rt.state, target, this.cfg.sight, this.now)))) {
       const client = this.clients.getById(rt.sessionId);
       if (client) this.reject(client, msg.requestId, "mage-no-target");
       return;
     }
     // (ลูกทีม ก 14 ธ.ค. ขั้น 2) หักมานาตอนท่าเริ่มจริง ครั้งเดียวต่อคำขอ: คำขอที่รอคิวหักตอนเริ่ม · ส่ง requestId ซ้ำไม่ถึงที่นี่
     // ตีปกติไม่ใช้มานา · ระหว่างรอคิวไม่มีอะไรหักมานาได้ จึงพอเสมอ (ตรวจซ้ำกันพลาด)
-    if (msg.kind === "skill" && !this.spendMp(rt, msg.skillId ?? WARRIOR_SKILL1.moveId)) {
+    if (msg.kind === "skill" && (experimental ? rt.growth.mp < experimental.mp : !this.spendMp(rt, msg.skillId ?? WARRIOR_SKILL1.moveId))) {
       const client = this.clients.getById(rt.sessionId);
       if (client) this.reject(client, msg.requestId, REJECT_NO_MP);
       return;
     }
     const p = rt.state;
+    if (experimental) {
+      rt.growth.mp -= experimental.mp;
+      rt.growth.markDirty();
+    }
     const aim = { x: msg.aimX, y: msg.aimY };
     const aimAngle = distance(p, aim) < 1 ? p.facing : angleTo(p, aim);
     const actionId = this.newActionId();
@@ -955,8 +980,28 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     };
 
     if (rangedTrial(p)) {
+      if (experimental) event.mageRank=experimental.rank;
+      if (experimental?.support) {
+        const {move}=experimental;
+        rt.skillReadyAt.set(move.moveId,startAt+move.cooldownMs);
+        rt.actionEndsAt=startAt+move.durationMs;
+        event.moveId=move.moveId;
+        event.resolvesAt=startAt+move.beats[0]!.atMs;
+        const origin={x:p.x,y:p.y};
+        const cast=new CastProgress(0);
+        move.beats.forEach((beat,hitIndex)=>this.pendingHits.push({
+          at:startAt+beat.atMs,sessionId:rt.sessionId,actionId,hitIndex,move,beat,angle:p.facing,cast,
+          mage541:{attack:experimental,origin,focus:origin,targetSpawn:0},
+        }));
+        rt.lastAttack=startAt;
+        this.broadcast(S2C.action,event);
+        return;
+      }
       const m = target!;
-      const move = pierce ? ARCHER_PIERCE : volley ? ARCHER_VOLLEY : p.archerTrial ? ARCHER_BASIC : MAGE_BASIC;
+      const move = experimental?.move ?? (pierce ? ARCHER_PIERCE : volley ? ARCHER_VOLLEY : p.archerTrial ? ARCHER_BASIC : MAGE_BASIC);
+      const buffs=this.mageBuffs.get(rt);
+      const haste=experimental && buffs && buffs.haste>startAt ? 1-buffs.hastePct : 1;
+      if (experimental) rt.skillReadyAt.set(trialMageCooldownId(move.moveId), startAt + move.cooldownMs*haste);
       const rank = volley || pierce ? this.skillRank(rt, move.moveId) : 0;
       if (pierce) rt.skillReadyAt.set(PIERCE.id, startAt + ARCHER_PIERCE.cooldownMs);
       p.facing = angleTo(p, m.state);
@@ -964,11 +1009,12 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       event.moveId = move.moveId;
       event.targetId = m.id;
       event.angle = p.facing;
-      event.resolvesAt = startAt + move.beats[0]!.atMs;
+      event.resolvesAt = startAt + move.beats[0]!.atMs*haste;
       const cast = new CastProgress(0);
       move.beats.forEach((beat, hitIndex) => this.pendingHits.push({
-        at: startAt + beat.atMs, sessionId: rt.sessionId, actionId, hitIndex, targetId: m.id,
+        at: startAt + beat.atMs*haste, sessionId: rt.sessionId, actionId, hitIndex, targetId: m.id,
         move, beat, angle: p.facing, cast, mage: { spawn: m.spawnSeq },
+        ...(experimental ? { mage541: { attack: experimental, origin: { x:p.x,y:p.y }, focus: { x:m.state.x,y:m.state.y }, targetSpawn:m.spawnSeq }, baseDamage:beat.damage } : {}),
         ...(pierce ? { baseDamage: pierceDamage(rank) } : {}),
         ...(volley ? { volleyRank: rank, baseDamage: volleyDamage(rank, hitIndex) } : {}),
       }));
@@ -1088,10 +1134,106 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     });
   }
 
+  private mageHiddenSlime?: MonsterBrain;
+  private readonly mageBuffs = new WeakMap<PlayerRuntime,{shield:number;haste:number;power:number;shieldPct:number;hastePct:number;powerPct:number}>();
+  private readonly mageShock = new WeakMap<MonsterBrain,{spawn:number;until:number}>();
+
+  private resolveMage541(rt: PlayerRuntime, h: PendingHit, cast: NonNullable<PendingHit["mage541"]>) {
+    const p = rt.state;
+    if (!p.mageTrial || p.disconnected || this.exits.isFrozen(rt.playerId,this.now)) return;
+    if (cast.attack.support) {
+      const buff=this.mageBuffs.get(rt) ?? {shield:0,haste:0,power:0,shieldPct:0,hastePct:0,powerPct:0};
+      const rank=cast.attack.rank;
+      switch(cast.attack.support) {
+        case "shield": buff.shield=this.now+8000; buff.shieldPct=.15+rank*.02; break;
+        case "haste": buff.haste=this.now+10000; buff.hastePct=.05+rank*.02; break;
+        case "power": buff.power=this.now+10000; buff.powerPct=rank*.02; break;
+        case "reveal": {
+          const hidden=this.mageHiddenSlime;
+          if (hidden && distance(hidden.state,cast.focus)<=cast.attack.size) {
+            this.monsterBrains.set(hidden.id,hidden);
+            this.state.monsters.set(hidden.id,hidden.state);
+            this.mageHiddenSlime=undefined;
+          }
+          break;
+        }
+        case "slow":
+          for (const m of this.monsterBrains.values()) {
+            if (m.alive && distance(m.state,cast.focus)<=cast.attack.size) m.mageChill(this.now+1000);
+          }
+          break;
+
+      }
+      this.mageBuffs.set(rt,buff);
+      return;
+    }
+    const lock = h.targetId ? this.monsterBrains.get(h.targetId) : undefined;
+    if (cast.dot) {
+      if (lock?.alive && !lock.shielded && lock.spawnSeq === cast.targetSpawn) this.hitMonster(rt,lock,h);
+      return;
+    }
+    const focus = lock?.alive && lock.spawnSeq === cast.targetSpawn ? lock.state : cast.focus;
+    const candidates = [...this.monsterBrains.values()].filter(m =>
+      m.alive && !m.shielded && lineOfSight(this.cfg.sight,cast.origin,m.state));
+    const targets = new Set(trialMageTargets(cast.attack,cast.origin,focus,candidates.map(m=>m.state)));
+    for (const m of candidates) {
+      if (!targets.has(m.state)) continue;
+      const shock = this.mageShock.get(m);
+      const power=this.mageBuffs.get(rt);
+      const vulnerable = shock?.spawn === m.spawnSeq && shock.until > this.now ? 1.2 : 1;
+      this.hitMonster(rt,m,h,vulnerable*(1+(power && power.power>this.now ? power.powerPct : 0)+rt.growth.mageSkillRank("mage541.mastery")*.01));
+
+    }
+  }
+
+  private applyMageStatus(m:MonsterBrain,h:PendingHit,cast:NonNullable<PendingHit["mage541"]>,hit:HitEvent) {
+    const status=cast.attack.status;
+    switch(status) {
+      case "burn":
+        hit.mageStatus={kind:"burn",durationMs:1500};
+        for (const tick of [1,2,3]) this.pendingHits.push({...h,
+          at:this.now+tick*500,hitIndex:100+tick,targetId:m.id,
+          baseDamage:Math.max(1,Math.round(h.beat.damage*.22)),
+          mage541:{...cast,dot:true,targetSpawn:m.spawnSeq},
+        });
+        break;
+      case "shock":
+        if(this.rng()<.35) {
+          this.mageShock.set(m,{spawn:m.spawnSeq,until:this.now+3500});
+          hit.mageStatus={kind:"shock",durationMs:3500};
+        }
+        break;
+      case "chill": case "freeze":
+        m.mageChill(this.now+1800);
+        hit.mageStatus={kind:"chill",durationMs:1800};
+        if(status==="freeze" && this.rng()<.35) {
+          if(m.def.boss) {
+            if(m.interrupt()) hit.mageStatus={kind:"stagger",durationMs:480};
+          } else {
+            m.stun(Math.max(m.state.stunUntil,this.now+900));
+            hit.mageStatus={kind:"freeze",durationMs:900};
+          }
+        }
+        break;
+      case "stun":
+        if(m.def.boss) {
+          if(m.interrupt()) hit.mageStatus={kind:"stagger",durationMs:480};
+        } else {
+          m.stun(Math.max(m.state.stunUntil,this.now+900));
+          hit.mageStatus={kind:"stun",durationMs:900};
+        }
+        break;
+      case "stagger":
+        if(!m.def.boss && m.interrupt()) hit.mageStatus={kind:"stagger",durationMs:480};
+        break;
+    }
+  }
+
   private resolveHit(h: PendingHit) {
     const rt = this.runtimes.get(h.sessionId);
     if (!rt || rt.state.hp <= 0) return;
     const p = rt.state;
+    if (h.mage541) return this.resolveMage541(rt,h,h.mage541);
     if (h.mage && h.targetId && h.move.moveId === PIERCE.id) {
       if (!p.archerTrial || p.disconnected || this.exits.isFrozen(rt.playerId, this.now)) return;
       if (!h.pierce) {
@@ -1191,7 +1333,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const bonus = effects ? rt.growth.worn.bonus : undefined;
     const baseline = warriorCombatStats({level:rt.state.level, jobId:rt.growth.jobId, stats:STAT_GROWTH.stats.base},false);
     const role = stats.openingClass;
-    const power = h.baseDamage ?? (role ? basicPower(role, h.move.moveId, h.beat.damage) : h.beat.damage);
+    // (21 ธ.ค. ปรับสมดุล) Archer และ Mage ทดลองใช้ค่าชดเชยตีธรรมดาแบบเดียวกับโหมดสมดุลคลาส โดยไม่ต้องเปิดสวิตช์ใหญ่ · สกิลคูณด้วย rangedSkillScale
+    const ranged = role ?? (rt.state.archerTrial ? "archer" : rt.state.mageTrial ? "mage" : undefined);
+    const power = (h.baseDamage ?? (ranged ? basicPower(ranged, h.move.moveId, h.beat.damage) : h.beat.damage)) * rangedSkillScale(h.move.moveId);
     const roll = rollPlayerDamage({
       baseDamage: Math.round(power * factor * (execute ? 1 + B.cleave.executePct / 100 : 1) * (1 + (counter + banner) / 100) * (vulnerable ? 1.1 : 1)),
       level: rt.state.level,
@@ -1248,7 +1392,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
     hit.hpAfter = s.hp;
     hit.killed = killed;
-    if (!killed && !m.shielded) this.applyHitEffects(rt, m, h, hit);
+    if (!killed && !m.shielded) {
+      this.applyHitEffects(rt,m,h,hit);
+      if (hit.damage>0 && h.mage541 && !h.mage541.dot) this.applyMageStatus(m,h,h.mage541,hit);
+    }
     this.broadcast(S2C.hit, hit);
     if (hit.damage && h.move.moveId === "warrior.thrust" && h.cast.tier === 2 && ++h.cast.contacts === B.thrust.contacts) this.restoreMp(rt, B.thrust.mp);
     if (killed) this.onMonsterKilled(m, rt.playerId, h.cast);
@@ -1704,7 +1851,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private regenMana(rt: PlayerRuntime, dt: number) {
     const g = rt.growth;
     g.refreshNoviceMp(rt.state.level);
-    const rate = seatMpRegen(g, this.now - Math.max(rt.lastAttack, rt.lastDamagedAt) >= 5000);
+    const normalRate=seatMpRegen(g,this.now-Math.max(rt.lastAttack,rt.lastDamagedAt)>=5000);
+    const manaRank=g.mageSkillRank("mage541.mana");
+    const rate=manaRank ? (normalRate ?? GROWTH.mp.regenPerSecond ?? 0)+manaRank*.4 : normalRate;
     const r = regenMp(g.mp, g.maxMp, rt.mpCarry, dt * 1000, rate);
     rt.mpCarry = r.carry;
     if (r.mp === g.mp) return;
@@ -1721,6 +1870,20 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (!at) return;
     p.x = at.x;
     p.y = at.y;
+  }
+
+  /** (G8.18) วาร์ปจากหน้าแผนที่โลก: เสียเหรียญแล้วได้ตั๋วย้ายแมพ */
+  private async handleWarp(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    this.now = this.readClock();
+    const { result, transfer } = await performWarp({ raw, playerId: rt.playerId, alive: rt.state.hp > 0 && !this.isGettingUp(rt.state), exits: this.exits, now: this.now });
+    client.send(S2C.warpResult, result);
+    if (!transfer) return;
+    rt.move = { x: 0, y: 0 };
+    rt.buffered = null;
+    rt.dash.stop(rt.state, this.now);
+    client.send(S2C.transfer, transfer);
   }
 
   /** เดินเข้าวงจุดเชื่อม: ส่งตั๋วให้ผู้เล่นคนนั้นและหยุดเดิน (ยืนรอจนตั๋วหมดอายุ แล้วต้องเดินออกก่อนขอใหม่) */
@@ -1771,8 +1934,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
     if (kind === "skills" && rt.state.mageTrial) {
-      const id = (raw as { requestId?: unknown } | null)?.requestId;
-      return this.reject(client, typeof id === "string" ? id : undefined, "unknown-skill");
+      const request=raw as {requestId?:unknown;ranks?:Record<string,unknown>} | null;
+      if (request?.ranks && Object.keys(request.ranks).some(id=>!MAGE_SKILL_BOOK.has(id))) {
+        return this.reject(client,typeof request.requestId==="string" ? request.requestId : undefined,"unknown-skill");
+      }
     }
     await handleGrowthRequest(kind, client, rt.growth, raw, {
       playerId: rt.playerId,
@@ -1919,6 +2084,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       amount = Math.max(1, amount - rt.growth.fractions.take("guard", amount, rt.growth.worn.bonus?.guard ?? 0));
     }
 
+    const manaShield=this.mageBuffs.get(rt);
+    if (manaShield && manaShield.shield>this.now) {
+      const mpAbsorbed=Math.min(rt.growth.mp,Math.floor(amount*manaShield.shieldPct));
+      if (mpAbsorbed>0) { rt.growth.mp-=mpAbsorbed; rt.growth.markDirty(); amount-=mpAbsorbed; }
+    }
     const absorbed = rt.rallyUntil > this.now ? Math.min(p.rallyShield, amount) : 0;
     p.rallyShield -= absorbed;
     const dealt = Math.min(amount - absorbed, p.hp);
@@ -2014,6 +2184,21 @@ export class CrystalCavernRoom extends EmptyHuntingField {
   protected override readonly fieldLayout = CRYSTAL_CAVERN;
 }
 
+export class FrostglassBasinRoom extends EmptyHuntingField {
+  protected override readonly fieldLayout = FROSTGLASS_BASIN;
+}
+export class SpiritWreckRoom extends EmptyHuntingField {
+  protected override readonly fieldLayout = SPIRIT_WRECK;
+}
+export class IronwhorlQuarryRoom extends EmptyHuntingField {
+  protected override readonly fieldLayout = IRONWHORL_QUARRY;
+}
+export class ThunderPlateauRoom extends EmptyHuntingField {
+  protected override readonly fieldLayout = THUNDER_PLATEAU;
+}
+export class MoonMirrorRoom extends EmptyHuntingField {
+  protected override readonly fieldLayout = MOON_MIRROR;
+}
 export class WindRiseRoom extends EmptyHuntingField {
   protected override readonly fieldLayout = WIND_RISE;
 }

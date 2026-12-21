@@ -4,7 +4,8 @@ import { spawn } from "node:child_process";
 import { connect } from "node:net";
 
 const playtest = process.argv.includes("--playtest");
-const env = playtest ? { ...process.env, UPCLASS_PLAYTEST: "1" } : process.env;
+const classes=process.env.UPCLASS_TRIAL_CLASSES ?? "1";
+const env = { ...process.env, UPCLASS_TRIAL_CLASSES: classes, VITE_UPCLASS_CLASSES: classes, UPCLASS_MAGE_TEST_POINTS: process.env.UPCLASS_MAGE_TEST_POINTS ?? "1", ...(playtest ? { UPCLASS_PLAYTEST: "1" } : {}) };
 if (playtest) console.log("[playtest] โหมดทดลองเล่น · ปิด npm run dev ก่อน (ใช้พอร์ตเดียวกัน) · เซฟแยกจากเกมปกติ");
 
 /** มีโปรแกรมรอรับที่พอร์ตนี้อยู่แล้วไหม (ต่อได้ = มีคนใช้) */

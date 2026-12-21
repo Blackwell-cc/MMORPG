@@ -5,6 +5,11 @@ import { characterPicker } from "./playtest/plugin.ts";
 export default defineConfig({
   plugins: [characterPicker()],
   define: {
+    "process.env.UPCLASS_FROSTGLASS_BASIN": JSON.stringify(process.env.UPCLASS_FROSTGLASS_BASIN === "1" ? "1" : "0"),
+    "process.env.UPCLASS_SPIRIT_WRECK": JSON.stringify(process.env.UPCLASS_SPIRIT_WRECK === "1" ? "1" : "0"),
+    "process.env.UPCLASS_IRONWHORL_QUARRY": JSON.stringify(process.env.UPCLASS_IRONWHORL_QUARRY === "1" ? "1" : "0"),
+    "process.env.UPCLASS_THUNDER_PLATEAU": JSON.stringify(process.env.UPCLASS_THUNDER_PLATEAU === "1" ? "1" : "0"),
+    "process.env.UPCLASS_MOON_MIRROR": JSON.stringify(process.env.UPCLASS_MOON_MIRROR === "1" ? "1" : "0"),
     "process.env.UPCLASS_WIND_RISE": JSON.stringify(process.env.UPCLASS_WIND_RISE === "1" ? "1" : "0"),
     "process.env.UPCLASS_POLLEN_BELLS": JSON.stringify(process.env.UPCLASS_POLLEN_BELLS === "1" ? "1" : "0"),
     "process.env.UPCLASS_WILDWOOD": JSON.stringify(process.env.UPCLASS_WILDWOOD === "1" ? "1" : "0"),

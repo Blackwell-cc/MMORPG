@@ -65,6 +65,8 @@ export function createDurableServices(dbFile: string, options: DurableOptions = 
   return {
     save,
     loot,
+    forge: save,
+    warp: save,
     world: save,
     shop: createShopService(save, { ...options.shop, bag: options.loot }),
     items: createItemService(save, { bag: options.loot }),

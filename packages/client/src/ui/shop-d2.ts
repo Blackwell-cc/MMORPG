@@ -1,5 +1,6 @@
 import { smoothPanels } from "./panel-surface.ts";
 import { paintQuality } from "./gear-quality.ts";
+import { BronForge } from "./bron-forge.ts";
 import { bronHeader, bronGroup, bronInfo } from "./bron-shop.ts";
 // ร้านค้า D2 และกระเป๋าแบบ D2 · เจ้าของไฟล์: ลูกทีม ค (รอบ 11 · 13 ธ.ค. 2026)
 // แบบที่เจ้าของเลือก: coord/visual-handoff-v86.md + coord/screens-v86/D2-{sell,buy,buyback}.png (สาขา codex/visual-team-v71)
@@ -234,6 +235,7 @@ export class D2Shop {
   private readonly prim: PrimBrew;
   private brewing = false;
   private buyQty = 1;
+  private readonly forge: BronForge;
   private get isBron() { return this.npcId === "smith"; }
   private get isPrim() { return this.npcId === "potion-seller"; }
   private mode: Mode = "closed";
@@ -339,7 +341,16 @@ export class D2Shop {
     this.bagPanel.setAttribute("aria-label", TH.d2.bagTitle);
     this.shopPanel.setAttribute("aria-label", TH.d2.shopTitle);
     this.el = { ...this.buildBag(), ...this.buildShop() };
-    bronHeader(this.shopPanel);
+    this.forge = new BronForge(this.bagPanel, this.shopPanel, (id, level) => !!this.actions?.forge?.(id, level));
+    bronHeader(this.shopPanel, active => {
+      if (!this.isBron || this.pending() || this.view?.forgePending || this.forge.busy) return;
+      this.cancelDrag();
+      this.stage.querySelector(".bron-tip")?.remove();
+      this.setPopover(false);
+      this.forge.active = active;
+      this.bagShown = true;
+      this.render();
+    });
     this.prim = new PrimBrew(this.shopPanel, (brew) => {
       if (brew === this.brewing) return;
       this.setPopover(false);
@@ -389,6 +400,7 @@ export class D2Shop {
     this.bagShown = true;
     if (!same) {
       this.brewing = false;
+      this.forge.reset(view.forgeOutcome?.requestId);
       this.prim.reset();
       this.buyQty = 1;
       this.category = "all";
@@ -413,6 +425,7 @@ export class D2Shop {
     if (this.mode === "closed") return;
     this.cancelDrag();
     this.stage.querySelector(".bron-tip")?.remove();
+    this.forge.reset();
     this.prim.dismiss();
     this.setPopover(false);
     this.mode = "closed";
@@ -1043,13 +1056,13 @@ export class D2Shop {
       this.el.merchant.classList.toggle("prim-merchant", prim || this.isBron);
       const url = this.isBron ? "/art/v81/npc/portraits/smith.webp" : prim ? "/art/v81/npc/portraits/potion-seller.webp" : d2Art("merchant");
       if (this.el.portrait.getAttribute("src") !== url) this.el.portrait.src = url;
-      const lines = this.isBron ? ["อาวุธต้องเลือกให้ถนัดมือ", "ชุดฝึกหัดใช้ได้ทุกอาชีพ!"] : !prim ? TH.d2.merchantSays[this.tab] ?? [] : this.brewing
+      const lines = this.isBron && this.forge.active ? ["ตีบวกได้แม้กำลังสวมอยู่", "พลาดแล้วของไม่แตก!"] : this.isBron ? ["อาวุธต้องเลือกให้ถนัดมือ", "ชุดฝึกหัดใช้ได้ทุกอาชีพ!"] : !prim ? TH.d2.merchantSays[this.tab] ?? [] : this.brewing
         ? ["มีสมุนไพรติดกระเป๋ามาไหมคะ", "เลือกสูตรแล้วมาคราฟต์กันค่ะ"]
         : this.tab === "buy" ? ["ลองดูสรรพคุณก่อนได้นะคะ", "ถูกใจแล้วค่อยใส่ตะกร้าค่ะ"]
         : this.tab === "sell" ? ["พริมรับซื้อยาทั้งหกชนิดค่ะ", "เลือกขวดที่อยากขายได้เลยนะคะ"]
         : ["อยากได้ยาที่ขายไปคืนไหมคะ", "เลือกดูรายการได้เลยค่ะ"];
       this.el.merchantLines.replaceChildren(...lines.map((t) => Object.assign(document.createElement("span"), { textContent: t })));
-      this.el.bagTip.textContent = prim && this.brewing ? "กดวัตถุดิบในสูตรเพื่อดูแหล่งที่มา" : prim && this.tab === "buy" ? "เลือกยาเพื่ออ่านรายละเอียดก่อนใส่ตะกร้า" : TH.d2.bagTip[this.tab] ?? "";
+      this.el.bagTip.textContent = this.forge.active ? "เลือกอุปกรณ์ทางซ้ายเพื่อดูผลการตีบวก" : prim && this.brewing ? "กดวัตถุดิบในสูตรเพื่อดูแหล่งที่มา" : prim && this.tab === "buy" ? "เลือกยาเพื่ออ่านรายละเอียดก่อนใส่ตะกร้า" : TH.d2.bagTip[this.tab] ?? "";
     } else {
       this.el.walletRow.replaceChildren();
       coin(this.el.walletRow, 28);
@@ -1083,7 +1096,7 @@ export class D2Shop {
   }
 
   private fillSlot(slot: HTMLElement, line: BagLine | undefined, cart: Map<string, number> | undefined): void {
-    const key = line ? `${line.stackId}|${line.qty}|${line.locked ? 1 : 0}|${cart?.get(line.stackId) ?? ""}|${this.lockPending.has(line.stackId) ? 1 : 0}` : "";
+    const key = line ? `${line.stackId}|${line.qty}|${line.forgeLevel ?? 0}|${line.locked ? 1 : 0}|${cart?.get(line.stackId) ?? ""}|${this.lockPending.has(line.stackId) ? 1 : 0}` : "";
     if (slot.dataset.key === key) return;
     slot.dataset.key = key;
     slot.replaceChildren();
@@ -1103,7 +1116,7 @@ export class D2Shop {
     slot.style.setProperty("--d2-skin", d2BorderImage(inCart ? "slot-selected" : "slot-item"));
     itemIcon(line.itemTypeId ?? "", slot, 40, "d2-slot-ico", 64);
     const q = el("span", "d2-slot-qty", slot);
-    q.textContent = inCart && inCart < line.qty ? `${formatCount(inCart)}/${formatCount(line.qty)}` : formatCount(line.qty);
+    q.textContent = line.forgeLevel ? "+" + line.forgeLevel : inCart && inCart < line.qty ? `${formatCount(inCart)}/${formatCount(line.qty)}` : formatCount(line.qty);
     if (line.locked) sprite("badge-locked", slot, 33, -4, "d2-badge");
     else if (inCart) sprite("badge-checked", slot, 33, -4, "d2-badge");
     slot.setAttribute("aria-label", `${line.name} ${formatCount(line.qty)}${line.locked ? ` ${TH.d2.lockedTag}` : ""}`);
@@ -1130,6 +1143,8 @@ export class D2Shop {
     this.prim.show(prim, this.brewing);
     this.el.title.textContent = prim ? "ร้านน้ำยาของพริม" : this.isBron ? "โรงตีเหล็กของบรอน" : TH.d2.shopTitle;
     setWallet(this.el.wallet, "shop", this.wallet === undefined ? "—" : formatCount(this.wallet));
+    this.forge.render(v);
+    if (this.forge.active) return;
     if (this.brewing) {
       this.prim.render(this.bag, this.wallet??0, this.query, !!v.canBrew && !this.pending(), (id, qty) => {
         if (!this.pending() && this.actions?.brew?.(id, qty)) this.render();
@@ -1214,7 +1229,11 @@ export class D2Shop {
       el("span", "d2-card-qty", card).textContent = tab === "buy" ? "" : `×${formatCount(s.max)}`;
       if (state === "locked") sprite("badge-locked", card, 97.5, 5.5, "d2-badge");
       else if (inCart) sprite("badge-checked", card, 97.5, 5.5, "d2-badge");
-      if (this.isBron) bronInfo(this.stage, card, s.itemTypeId, s.price, tab !== "sell");
+      if (this.isBron) {
+        const level = tab === "sell" ? this.bag.find(l => l.stackId === s.key)?.forgeLevel
+          : tab === "buyback" ? this.view?.buyback?.find(b => b.entryId === s.key)?.forgeLevel : undefined;
+        bronInfo(this.stage, card, s.itemTypeId, s.price, tab !== "sell", level);
+      }
       itemIcon(s.itemTypeId, card, this.isBron ? (tab === "buy" ? 72 : 61) : this.isPrim ? 61 : 48, "d2-card-ico", 48);
       if (preview) {
         const active = s.key === this.selected.buy;

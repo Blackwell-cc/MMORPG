@@ -1,3 +1,4 @@
+import { forgeGlow } from "./forge-glow.ts";
 import type { ActionEvent, MageBoltEvent } from "@upclass/shared";
 import { ARCHER_PIERCE, PIERCE, PIERCE_PATH, ARCHER_BASIC, ARCHER_VOLLEY, VOLLEY, ARCHER_SCALE as scale, ARCHER_SPEED, SHAFT } from "@upclass/shared/data/archer.ts";
 import { AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
@@ -292,6 +293,10 @@ export class ArcherArt {
       if (ms>=free) b.cast.angle=pose.elevation;
       player(c,images,{pose,gear:kit,k,side});
     } else actor(c,images,"archer",kit,0,0,k,side,true,{pose});
+    if (alive && p.forgeLevel >= 7 && pose.left) {
+      c.scale(side*k,k);
+      forgeGlow(c,pose.left.hand.x,pose.left.hand.y,p.forgeLevel,now, calm, !!b.cast);
+    }
     c.restore();
   }
 

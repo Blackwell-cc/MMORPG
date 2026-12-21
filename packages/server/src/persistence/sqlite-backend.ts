@@ -1,4 +1,6 @@
 import { GEAR_RECIPES } from "@upclass/shared/data/workshop.ts";
+import { randomInt } from "node:crypto";
+import { forgeStat, forgeStep, type ForgeMessage, type ForgeDecision, type ForgeFailure } from "@upclass/shared/data/forge.ts";
 // การบันทึกถาวรด้วย SQLite ที่มากับ Node (node:sqlite) เจ้าของไฟล์: ลูกทีม ข
 // node:sqlite ทำงานแบบ synchronous ทุกรายการจึงจบในจังหวะเดียว ไม่มีคำขออื่นแทรกกลางรายการ
 // ไฟล์เดียวใช้ได้กับเซิร์ฟเวอร์ตัวเดียวเท่านั้น หลายเครื่องพร้อมกันต้องรอตัว PostgreSQL (ราววง 4)
@@ -388,6 +390,64 @@ class SqliteSaveBackend implements SaveBackend {
   }
 
   /** กองของตามลำดับที่ได้มา · มีเงิน = บรรทัดเงินบรรทัดแรก (WALLET_STACK_ID) */
+  /** (G8.18) ค่าวาร์ป: UPDATE เดียวมีเงื่อนไขเหรียญพอ · true = หักแล้ว */
+  async chargeCoins(playerId: string, coins: number): Promise<boolean> {
+    if (!Number.isInteger(coins) || coins <= 0) return false;
+    return this.#transaction("chargeCoins", (): boolean => this.#q.chargeCoins.run(coins, Date.now(), playerId, coins).changes > 0);
+  }
+
+  async commitForge(playerId: string, msg: ForgeMessage): Promise<ForgeDecision> {
+    const { stackId, requestId, level } = msg;
+    const fail = (reason: ForgeFailure): ForgeDecision => ({ requestId, ok: false, reason });
+    if (msg.npcId !== "smith" || typeof stackId !== "string" || !stackId || stackId.length > 128 ||
+        typeof requestId !== "string" || !requestId || requestId.length > 128 || !Number.isInteger(level)) return fail("invalid");
+    return this.#transaction("commitForge", (): ForgeDecision => {
+      const prior = this.#db.prepare("SELECT result_json FROM forge_requests WHERE player_id=? AND request_id=?").get(playerId, requestId);
+      if (prior) return JSON.parse(String(prior.result_json)) as ForgeDecision;
+      const row = this.#db.prepare(`
+        SELECT item_type_id,locked FROM item_stacks WHERE player_id=? AND stack_id=? AND qty=1
+        UNION ALL SELECT item_type_id,locked FROM equipped_items WHERE player_id=? AND stack_id=?`
+      ).get(playerId, stackId, playerId, stackId);
+      if (!row || !forgeStat(String(row.item_type_id))) return fail("invalid");
+      if (row.locked) return fail("locked");
+      if (level !== this.#forgeLevel(stackId)) return fail("changed");
+      const step = forgeStep(level);
+      if (!step) return fail("max");
+      if (this.#coinsOf(playerId) < step.coins) return fail("coins");
+      const spend: { id: string; take: number; have: number }[] = [];
+      for (const mat of step.materials) {
+        let left = mat.qty;
+        for (const s of this.#q.unlockedOfType.all(playerId, mat.id)) {
+          const have = int(s, "qty"), take = Math.min(have, left);
+          spend.push({ id: str(s, "stack_id"), take, have });
+          left -= take;
+          if (!left) break;
+        }
+        if (left) return fail("materials");
+      }
+      for (const s of spend) {
+        if (s.take === s.have) this.#q.deleteStack.run(s.id);
+        else this.#q.takeQty.run(s.take, s.id);
+      }
+      this.#q.spendCoins.run(step.coins, Date.now(), playerId);
+      const success = randomInt(100) < step.chance;
+      const after = success ? step.target : step.failure;
+      this.#setForgeLevel(stackId, after);
+      const result: ForgeDecision = { requestId, stackId, ok: true, success, itemTypeId: String(row.item_type_id), before: level, after };
+      this.#db.prepare("INSERT INTO forge_requests(player_id,request_id,result_json) VALUES (?,?,?)").run(playerId, requestId, JSON.stringify(result));
+      return result;
+    });
+  }
+
+  #forgeLevel(stackId: string): number {
+    return Number(this.#db.prepare("SELECT level FROM forge_levels WHERE stack_id=?").get(stackId)?.level ?? 0);
+  }
+
+  #setForgeLevel(stackId: string, level: number) {
+    if (level) this.#db.prepare("INSERT OR REPLACE INTO forge_levels(stack_id,level) VALUES(?,?)").run(stackId, level);
+    else this.#db.prepare("DELETE FROM forge_levels WHERE stack_id=?").run(stackId);
+  }
+
   async getInventory(playerId: string): Promise<ItemStack[]> {
     this.#assertOpen();
     const stacks = this.#q.stacksOf.all(playerId).map(toStack);
@@ -480,7 +540,7 @@ class SqliteSaveBackend implements SaveBackend {
       this.#q.insertSale.run(playerId, requestId, npcId, itemTypeId, qty, coinsGained, Date.now(), "single");
       let left = qty;
       let lineNo = 0;
-      const resale: {itemTypeId:string; qty:number; price:number; snapshot:string|null}[] = [];
+      const resale: { stackId: string; itemTypeId: string; qty: number; price: number; snapshot: string | null }[] = [];
       for (const s of stacks) {
         if (left === 0) break;
         const stackId = str(s, "stack_id");
@@ -489,10 +549,12 @@ class SqliteSaveBackend implements SaveBackend {
         if (take === have) this.#q.deleteStack.run(stackId);
         else this.#q.takeQty.run(take, stackId);
         this.#q.insertSellLine.run(playerId, requestId, lineNo++, stackId, itemTypeId, take, unitPrice);
-        resale.push({itemTypeId,qty:take,price:unitPrice,snapshot:savedQuality(s)});
+        resale.push({ stackId, itemTypeId, qty: take, price: unitPrice, snapshot: savedQuality(s) });
         left -= take;
       }
-      if (input.buyback) this.#addBuyback(playerId, requestId, resale.some(l=>l.snapshot) ? resale : [{ itemTypeId, qty, price: unitPrice }], input.buyback);
+      const detailed = resale.some((l) => l.snapshot || forgeStat(l.itemTypeId));
+      if (input.buyback) this.#addBuyback(playerId, requestId, detailed ? resale : [{ itemTypeId, qty, price: unitPrice }], input.buyback);
+      else for (const s of resale) if (forgeStat(s.itemTypeId)) this.#setForgeLevel(s.stackId, 0);
       return { requestId, npcId, itemTypeId, qty, coinsGained };
     });
   }
@@ -578,20 +640,20 @@ class SqliteSaveBackend implements SaveBackend {
         if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
 
         // ตรวจทุกบรรทัดและเงินก่อนเขียน · กระเป๋าเต็มรู้ตอนใส่จริง: โยน Abort แล้วรายการย้อนกลับทั้งหมด
-        const bought: (BoughtBackLine & { left: number; snapshot: string | null })[] = [];
+        const bought: (BoughtBackLine & { left: number; snapshot: string | null; level: number })[] = [];
         for (const line of lines) {
           const row = this.#q.liveEntryOf.get(line.entryId, playerId, now);
           if (!row) return { reason: "entry-not-found", entryId: line.entryId };
           const left = int(row, "qty") - line.qty;
           if (left < 0) return { reason: "not-enough-qty", entryId: line.entryId };
-          bought.push({ entryId: line.entryId, itemTypeId: str(row, "item_type_id"), qty: line.qty, price: int(row, "price"), left, snapshot: savedQuality(row) });
+          bought.push({ entryId: line.entryId, itemTypeId: str(row, "item_type_id"), qty: line.qty, price: int(row, "price"), left, snapshot: savedQuality(row), level: int(row, "forge_level") });
         }
         const coinsSpent = bought.reduce((sum, l) => sum + l.qty * l.price, 0);
         if (!Number.isSafeInteger(coinsSpent) || this.#coinsOf(playerId) < coinsSpent) return { reason: "not-enough-coins" };
         for (const l of bought) {
           if (l.left === 0) this.#q.deleteEntry.run(l.entryId);
           else this.#q.takeEntryQty.run(l.qty, l.entryId);
-          if (!this.#addManyToBag(playerId, l.itemTypeId, l.qty, bagRules(l.itemTypeId), l.snapshot)) {
+          if (!this.#addManyToBag(playerId, l.itemTypeId, l.qty, bagRules(l.itemTypeId), l.snapshot, l.level)) {
             throw new Abort<BuybackFail>({ reason: "bag-full", entryId: l.entryId });
           }
         }
@@ -911,6 +973,12 @@ class SqliteSaveBackend implements SaveBackend {
         if (p.fresh) this.#q.insertStorage.run(playerId, p.slot, itemTypeId, p.add, now, now, savedQuality(row));
         else this.#q.addStorageQty.run(p.add, now, playerId, p.slot);
       }
+      const level = this.#forgeLevel(stackId);
+      if (level) {
+        if (plan.length !== 1 || !plan[0]?.fresh || qty !== 1) throw new Error("invalid equipment storage");
+        this.#db.prepare("UPDATE storage_stacks SET forge_level=? WHERE player_id=? AND slot=?").run(level, playerId, plan[0].slot);
+        this.#setForgeLevel(stackId, 0);
+      }
       const record: StorageRecord = { requestId, kind: "deposit", itemTypeId, qty };
       this.#q.insertStorageRequest.run(playerId, requestId, "deposit", itemTypeId, qty, JSON.stringify(record), now);
       return record;
@@ -938,7 +1006,7 @@ class SqliteSaveBackend implements SaveBackend {
         if (qty === have) this.#q.deleteStorage.run(playerId, slot);
         else this.#q.addStorageQty.run(-qty, now, playerId, slot);
         // กระเป๋าไม่มีที่ระหว่างทาง: โยน Abort แล้วรายการย้อนกลับทั้งหมด (ของกลับเข้าช่องคลังเดิม)
-        if (!this.#addManyToBag(playerId, itemTypeId, qty, rules, savedQuality(row))) throw new Abort<StorageFail>({ reason: "bag-full" });
+        if (!this.#addManyToBag(playerId, itemTypeId, qty, rules, savedQuality(row), int(row, "forge_level"))) throw new Abort<StorageFail>({ reason: "bag-full" });
         const record: StorageRecord = { requestId, kind: "withdraw", itemTypeId, qty };
         this.#q.insertStorageRequest.run(playerId, requestId, "withdraw", itemTypeId, qty, JSON.stringify(record), now);
         return record;
@@ -1013,8 +1081,19 @@ class SqliteSaveBackend implements SaveBackend {
       const prior = this.#q.growthRequestById.get(playerId, "skills", requestId);
       if (prior) return this.#repeated(playerId, prior);
       const current = this.#growthRecord(playerId, row);
+      const priorReset=this.#db.prepare("SELECT applied_json FROM skill_reset_requests WHERE player_id=? AND request_id=?").get(playerId,requestId);
+      if(priorReset) return {repeated:true,applied:JSON.parse(str(priorReset,"applied_json")),spent:0,record:current};
       const decision = input.decide(current);
       if (!decision.ok) return { repeated: false, decision, record: current };
+      if(decision.spent===0) {
+        const remove=this.#db.prepare("DELETE FROM skill_ranks WHERE player_id=? AND skill_id=?");
+        for(const id of Object.keys(current.skillsLearned)) {
+          if(!Object.hasOwn(decision.skillsLearned,id)) remove.run(playerId,id);
+        }
+        this.#db.prepare("INSERT INTO skill_reset_requests (player_id,request_id,applied_json) VALUES (?,?,?)")
+          .run(playerId,requestId,JSON.stringify(decision.ranks));
+        return {repeated:false,decision,record:this.#growthRecord(playerId,row)};
+      }
       const now = Date.now();
       for (const skillId of Object.keys(decision.ranks)) {
         const learned = decision.skillsLearned[skillId] ?? 0;
@@ -1219,21 +1298,34 @@ class SqliteSaveBackend implements SaveBackend {
   }
 
   /** (รอบ 10) ใส่ของทีละไม่เกินเพดานกอง คืน false เมื่อกระเป๋าเต็ม (ต้องอยู่ในรายการ ผู้เรียกย้อนกลับเอง) */
-  #addManyToBag(playerId: string, itemTypeId: string, qty: number, rules: BagRules, quality: string | null = null): boolean {
-    if (quality && qty !== 1) throw new Error("Cannot split equipment");
+  #addManyToBag(playerId: string, itemTypeId: string, qty: number, rules: BagRules, quality: string | null = null, level = 0): boolean {
+    if ((quality || level) && qty !== 1) throw new Error("Cannot split equipment");
+    if (level && rules.maxStackQty !== 1) throw new Error("invalid equipment stack");
     assertInt(rules.maxStackQty, "maxStackQty", 1);
     for (let left = qty; left > 0; ) {
       const n = Math.min(left, rules.maxStackQty);
-      if (!this.#addToBag(playerId, itemTypeId, n, rules, quality)) return false;
+      const added = this.#addToBag(playerId, itemTypeId, n, rules, quality);
+      if (!added) return false;
+      if (level) this.#setForgeLevel(added.stackId, level);
       left -= n;
     }
     return true;
   }
 
   /** (รอบ 10) เพิ่มรายการซื้อคืน 1 รายการต่อบรรทัด แล้วตัดรายการที่หมดอายุและที่เกิน maxEntries ล่าสุด (ต้องอยู่ในรายการ) */
-  #addBuyback(playerId: string, requestId: string, lines: { itemTypeId: string; qty: number; price: number; snapshot?: string|null }[], w: BuybackWindow) {
+  #addBuyback(playerId: string, requestId: string, lines: { stackId?: string; itemTypeId: string; qty: number; price: number; snapshot?: string | null }[], w: BuybackWindow) {
     const expiresAt = w.now + w.windowMs;
-    for (const l of lines) this.#q.insertEntry.run(randomUUID(), playerId, requestId, l.itemTypeId, l.qty, l.price, w.now, expiresAt, l.snapshot ?? null);
+    for (const l of lines) {
+      const entryId = randomUUID();
+      this.#q.insertEntry.run(entryId, playerId, requestId, l.itemTypeId, l.qty, l.price, w.now, expiresAt, l.snapshot ?? null);
+      if (l.stackId && forgeStat(l.itemTypeId)) {
+        const level = this.#forgeLevel(l.stackId);
+        if (level) {
+          this.#db.prepare("UPDATE buyback_entries SET forge_level=? WHERE entry_id=?").run(level, entryId);
+          this.#setForgeLevel(l.stackId, 0);
+        }
+      }
+    }
     this.#q.pruneEntries.run(playerId, w.now, playerId, w.now, w.maxEntries);
   }
 
@@ -1326,6 +1418,7 @@ interface Statements {
   takeEntryQty: StatementSync;
   deleteEntry: StatementSync;
   spendCoins: StatementSync;
+  chargeCoins: StatementSync;
   buybackById: Query;
   insertBuybackRequest: StatementSync;
   buyById: Query;
@@ -1390,7 +1483,7 @@ function prepareStatements(db: DatabaseSync): Statements {
       "INSERT INTO applied_rewards (player_id, reward_id, exp_gained, applied_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING",
     ),
     updateProgress: db.prepare("UPDATE players SET level = ?, exp = ?, updated_at = ? WHERE player_id = ?"),
-    stacksOf: q("SELECT stack_id, item_type_id, qty, locked, quality_json FROM item_stacks WHERE player_id = ? ORDER BY rowid"),
+    stacksOf: q("SELECT stack_id, item_type_id, qty, locked, quality_json, (SELECT level FROM forge_levels WHERE stack_id=item_stacks.stack_id) AS forge_level FROM item_stacks WHERE player_id = ? ORDER BY rowid"),
     // (รอบ 10) ของใหม่ไม่รวมเข้ากองที่ล็อก (ล็อก = จำนวนในกองนั้นคงที่) เปิดกองใหม่แทน
     mergeTarget: q(
       "SELECT stack_id, qty, quality_json FROM item_stacks WHERE player_id = ? AND item_type_id = ? AND qty <= ? AND locked = 0 ORDER BY rowid DESC LIMIT 1",
@@ -1437,15 +1530,16 @@ function prepareStatements(db: DatabaseSync): Statements {
         "SELECT entry_id FROM buyback_entries WHERE player_id = ? AND expires_at > ? ORDER BY sold_at DESC, rowid DESC LIMIT ?))",
     ),
     liveEntryOf: q(
-      "SELECT item_type_id, qty, price, quality_json FROM buyback_entries WHERE entry_id = ? AND player_id = ? AND expires_at > ?",
+      "SELECT item_type_id, qty, price, quality_json, forge_level FROM buyback_entries WHERE entry_id = ? AND player_id = ? AND expires_at > ?",
     ),
     liveEntriesOf: q(
-      "SELECT entry_id, item_type_id, qty, price, sold_at, expires_at, quality_json FROM buyback_entries" +
+      "SELECT entry_id, item_type_id, qty, price, sold_at, expires_at, quality_json, forge_level FROM buyback_entries" +
         " WHERE player_id = ? AND expires_at > ? ORDER BY sold_at DESC, rowid DESC LIMIT ?",
     ),
     takeEntryQty: db.prepare("UPDATE buyback_entries SET qty = qty - ? WHERE entry_id = ?"),
     deleteEntry: db.prepare("DELETE FROM buyback_entries WHERE entry_id = ?"),
     spendCoins: db.prepare("UPDATE players SET coins = coins - ?, updated_at = ? WHERE player_id = ?"),
+    chargeCoins: db.prepare("UPDATE players SET coins = coins - ?, updated_at = ? WHERE player_id = ? AND coins >= ?"),
     buybackById: q("SELECT result_json FROM buyback_requests WHERE player_id = ? AND request_id = ?"),
     insertBuybackRequest: db.prepare(
       "INSERT INTO buyback_requests (player_id, request_id, npc_id, coins_spent, result_json, created_at) VALUES (?, ?, ?, ?, ?, ?)",
@@ -1469,7 +1563,7 @@ function prepareStatements(db: DatabaseSync): Statements {
       "INSERT INTO item_use_requests (player_id, request_id, item_type_id, stack_id, healed, hp_after, ready_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
     ),
     bagStackOf: q("SELECT item_type_id, qty, locked, created_at, quality_json FROM item_stacks WHERE stack_id = ? AND player_id = ?"),
-    equippedOf: q("SELECT slot, stack_id, item_type_id, quality_json FROM equipped_items WHERE player_id = ?"),
+    equippedOf: q("SELECT slot, stack_id, item_type_id, locked, quality_json, (SELECT level FROM forge_levels WHERE stack_id=equipped_items.stack_id) AS forge_level FROM equipped_items WHERE player_id = ?"),
     equippedAt: q("SELECT stack_id, item_type_id, locked, created_at, quality_json FROM equipped_items WHERE player_id = ? AND slot = ?"),
     insertEquipped: db.prepare(
       "INSERT INTO equipped_items (player_id, slot, stack_id, item_type_id, locked, created_at, equipped_at, quality_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -1483,8 +1577,8 @@ function prepareStatements(db: DatabaseSync): Statements {
     insertEquipRequest: db.prepare(
       "INSERT INTO equip_requests (player_id, request_id, kind, slot, stack_id, result_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
     ),
-    storageOf: q("SELECT slot, item_type_id, qty, quality_json FROM storage_stacks WHERE player_id = ? ORDER BY slot"),
-    storageAt: q("SELECT item_type_id, qty, quality_json FROM storage_stacks WHERE player_id = ? AND slot = ?"),
+    storageOf: q("SELECT slot, item_type_id, qty, quality_json, forge_level FROM storage_stacks WHERE player_id = ? ORDER BY slot"),
+    storageAt: q("SELECT item_type_id, qty, quality_json, forge_level FROM storage_stacks WHERE player_id = ? AND slot = ?"),
     insertStorage: db.prepare(
       "INSERT INTO storage_stacks (player_id, slot, item_type_id, qty, created_at, updated_at, quality_json) VALUES (?, ?, ?, ?, ?, ?, ?)",
     ),
@@ -1557,22 +1651,24 @@ function toQuest(row: Row): QuestRecord {
 function toStack(row: Row): ItemStack {
   const stack: ItemStack = { ...qualityOf(row), stackId: str(row, "stack_id"), itemTypeId: str(row, "item_type_id"), qty: int(row, "qty") };
   if (row["locked"] === 1) stack.locked = true;
+  if (row.forge_level) stack.forgeLevel = Number(row.forge_level);
   return stack;
 }
 
 function toEquipped(row: Row): EquippedItem {
   const slot = str(row, "slot");
   if (!isEquipSlot(slot)) throw new Error(`ช่องสวมในฐานข้อมูลไม่รู้จัก ${slot}`);
-  return { ...qualityOf(row), slot, stackId: str(row, "stack_id"), itemTypeId: str(row, "item_type_id") };
+  return { ...qualityOf(row), slot, ...(row.locked ? { locked: true } : {}), ...(row.forge_level ? { forgeLevel: Number(row.forge_level) } : {}), stackId: str(row, "stack_id"), itemTypeId: str(row, "item_type_id") };
 }
 
 function toStored(row: Row): StoredStack {
-  return { ...qualityOf(row), slot: int(row, "slot"), itemTypeId: str(row, "item_type_id"), qty: int(row, "qty") };
+  return { ...qualityOf(row), ...(row.forge_level ? { forgeLevel: Number(row.forge_level) } : {}), slot: int(row, "slot"), itemTypeId: str(row, "item_type_id"), qty: int(row, "qty") };
 }
 
 function toEntry(row: Row): BuybackEntry {
   return {
     ...qualityOf(row),
+    ...(row.forge_level ? { forgeLevel: Number(row.forge_level) } : {}),
     entryId: str(row, "entry_id"),
     itemTypeId: str(row, "item_type_id"),
     qty: int(row, "qty"),
