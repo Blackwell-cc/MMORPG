@@ -19,6 +19,7 @@ import {
 import type { GameLink } from "../net/link.ts";
 import type { TutorialConfirmFailReason, TutorialEvent, TutorialResult, TutorialTarget } from "../net/tutorial-protocol.ts";
 import { TutorialFlagView } from "../ui/tutorial-flag.ts";
+import type { FlagBox } from "../logic/tutorial-flag-layout.ts";
 import type { NoticeTone } from "../view/renderer.ts";
 
 /** ระบบเดินอัตโนมัติของทีมควบคุม (ยังไม่ลง: ไม่มี = ไม่แสดงปุ่มนำทาง) · เดินอย่างเดียว ไม่กดรับ ซื้อ ขาย โจมตี หรือส่งแทน */
@@ -39,6 +40,8 @@ export interface TutorialControlDeps {
   autoWalk?: AutoWalk;
   /** (G16.49) เสียงตอนเจ้าหน้าที่กิลด์ตอบ: รับเควส a10 · ส่งเควส q1 · ไม่สำเร็จ = เสียงทำไม่ได้ */
   sound?: (kind: "questAccept" | "quest" | "deny") => void;
+  /** (G10.50) กล่อง LEVEL UP เหนือหัวเรา (CSS px บนหน้าต่าง) ให้ธงจบบทสอนหลบ */
+  headSlot?: () => FlagBox | undefined;
 }
 
 /** ปุ่มนำทางใต้ตัวติดตามภารกิจ */
@@ -73,7 +76,7 @@ export class TutorialControl {
   private readonly guideStop: TutorialGuide = { label: "หยุด", walking: true, onPress: () => this.deps.autoWalk?.stopAutoWalk() };
 
   constructor(overlayHost: HTMLElement, private readonly deps: TutorialControlDeps) {
-    this.flag = new TutorialFlagView(overlayHost);
+    this.flag = new TutorialFlagView(overlayHost, deps.headSlot);
     window.addEventListener("resize", this.onResize);
   }
 

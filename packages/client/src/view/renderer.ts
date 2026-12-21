@@ -206,6 +206,10 @@ export interface WorldRenderer {
   createGround(width: number, height: number): void;
   /** (G9.25) ให้ป้ายในโลกอ่านกรอบ HUD บนจอเพื่อหลบ */
   setHudFrames?(read: () => readonly ScreenRect[]): void;
+  /** (G10.50) กรอบธงบนจอ (ธงจบบทสอน) ระหว่างแสดง: ป้ายเมืองที่แตะกรอบไม่วาด ป้ายประตูหลบ */
+  setBannerBox?(read: () => ScreenRect | undefined): void;
+  /** (G10.50) กล่อง LEVEL UP เหนือหัวเรา (CSS px จากมุมซ้ายบนของแคนวาส) ให้ธงหลบ */
+  levelUpSlot?(): ScreenRect | undefined;
   createPlayer(init: { id: string; isSelf: boolean }): PlayerSprite;
   createMonster(init: { id: string; typeId: string }): MonsterSprite;
   createDrop(init: { grade?: string; id: string; itemTypeId: string; qty: number }): DropSprite;

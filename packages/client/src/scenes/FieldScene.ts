@@ -581,6 +581,19 @@ export class FieldScene extends Phaser.Scene {
         notice: (t, tone) => {
           if (!this.canMeetClerk || tone !== "info") this.hud.notice(t, tone);
         },
+        // (G10.50) ธงจบบทสอนวางบนหน้าต่าง ส่วนโลกวาดบนแคนวาส: แปลงพิกัดด้วยตำแหน่งแคนวาส
+        headSlot: () => {
+          const b = this.world.levelUpSlot?.();
+          if (!b) return undefined;
+          const c = this.game.canvas.getBoundingClientRect();
+          return { x: b.x + c.left, y: b.y + c.top, w: b.w, h: b.h };
+        },
+      });
+      this.world.setBannerBox?.(() => {
+        const b = this.tutorial?.flag.box();
+        if (!b) return undefined;
+        const c = this.game.canvas.getBoundingClientRect();
+        return { x: b.x - c.left, y: b.y - c.top, w: b.w, h: b.h };
       });
       this.tutorial.frame(); // Hold the first prompt until the arrival screen has closed.
     }

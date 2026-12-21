@@ -5,6 +5,9 @@
 import { QUEST_UI, questArt } from "../art/ui/v71-art.ts";
 import { el, img } from "./town-panels.ts";
 import { FLAG_MS, FLAG_SUB, FLAG_TITLE } from "../logic/tutorial.ts";
+import { placeTutorialFlag, type FlagBox, type FlagPlacement } from "../logic/tutorial-flag-layout.ts";
+
+export { tutorialScale } from "../logic/tutorial-flag-layout.ts";
 
 /** ธงจางหายช่วงท้าย (ตัวจับเวลา ไม่พึ่ง keyframe ให้ยังเห็นธงแม้แอนิเมชันหยุด) */
 const FLAG_FADE_MS = 450;
@@ -17,7 +20,7 @@ const STARS: ReadonlyArray<readonly [number, number, number]> = [
 ];
 
 const CSS = `
-.tut-flag{position:fixed;left:50%;top:calc(22px * var(--tut-s,1));width:760px;height:251px;transform:translateX(-50%) scale(var(--tut-s,1));transform-origin:50% 0;z-index:35;pointer-events:none;text-align:center;font:600 20px/1.5 Prompt,sans-serif;animation:tut-flag .3s ease-out;transition:opacity ${FLAG_FADE_MS}ms ease-in}
+.tut-flag{position:fixed;left:50%;top:var(--tut-top,calc(22px * var(--tut-s,1)));width:760px;height:251px;transform:translateX(-50%) scale(var(--tut-s,1));transform-origin:50% 0;z-index:35;pointer-events:none;text-align:center;font:600 20px/1.5 Prompt,sans-serif;animation:tut-flag .3s ease-out;transition:opacity ${FLAG_FADE_MS}ms ease-in}
 .tut-flag.out{opacity:0}
 @keyframes tut-flag{from{translate:0 -14px}}
 .tut-flag .burst{position:absolute;left:25px;top:-95px;width:710px;height:340px;background:repeating-conic-gradient(from 12deg,#ffcf623b 0deg,transparent 9deg,transparent 18deg),radial-gradient(#ffd4496b,transparent 67%);-webkit-mask-image:radial-gradient(#000 9%,transparent 69%);mask-image:radial-gradient(#000 9%,transparent 69%)}
@@ -51,17 +54,17 @@ function ensureStyle(): void {
   document.head.append(s);
 }
 
-/** ขนาดตามจอ: ออกแบบที่ 1600×900 เหมือน G10.8 จอเล็กลดลงแต่ไม่ต่ำกว่า 0.62 */
-export function tutorialScale(w: number, h: number): number {
-  return Math.max(0.62, Math.min(1.25, Math.min(w / 1600, h / 900)));
-}
-
 export class TutorialFlagView {
   private flag?: HTMLElement;
   private flagTimer?: ReturnType<typeof setTimeout>;
+  private placement?: FlagPlacement;
   flagShows = 0;
 
-  constructor(private readonly host: HTMLElement) {
+  /**
+   * headSlot (G10.50) = กล่อง LEVEL UP เหนือหัวเรา (CSS px บนหน้าต่าง) ให้ธงยก/ย่อหลบ
+   * วางครั้งเดียวตอนแสดงและตอนเปลี่ยนขนาดจอ ธงไม่ขยับตามตัวละครระหว่าง 3 วินาที
+   */
+  constructor(private readonly host: HTMLElement, private readonly headSlot?: () => FlagBox | undefined) {
     ensureStyle();
   }
 
@@ -69,8 +72,20 @@ export class TutorialFlagView {
     return !!this.flag;
   }
 
+  /** (G10.50) กรอบธงบนหน้าต่าง (CSS px) ระหว่างแสดง ให้ป้ายในโลกหลบ */
+  box(): FlagBox | undefined {
+    return this.flag ? this.placement?.box : undefined;
+  }
+
   resize(w: number, h: number): void {
-    this.flag?.style.setProperty("--tut-s", String(tutorialScale(w, h)));
+    if (this.flag) this.place(this.flag, w, h);
+  }
+
+  private place(f: HTMLElement, w: number, h: number): void {
+    const slot = this.headSlot?.();
+    this.placement = placeTutorialFlag(w, h, slot ? [slot] : []);
+    f.style.setProperty("--tut-s", String(this.placement.scale));
+    f.style.setProperty("--tut-top", `${this.placement.top}px`);
   }
 
   /** แสดงครั้งเดียวต่อการเรียก ไม่รับคลิก หายเองหลัง FLAG_MS */
@@ -79,7 +94,7 @@ export class TutorialFlagView {
     const f = el("div", "tut-flag", this.host);
     f.setAttribute("role", "status");
     f.setAttribute("aria-live", "polite");
-    f.style.setProperty("--tut-s", String(tutorialScale(window.innerWidth, window.innerHeight)));
+    this.place(f, window.innerWidth, window.innerHeight);
     el("div", "burst", f);
     const notice = el("div", "notice", f);
     const ribbon = el("div", "ribbon", notice);
@@ -107,10 +122,15 @@ export class TutorialFlagView {
     this.flagTimer = undefined;
     this.flag?.remove();
     this.flag = undefined;
+    this.placement = undefined;
   }
 
-  read(): { flag: boolean; flagShows: number; flagClickable: boolean } {
-    return { flag: !!this.flag, flagShows: this.flagShows, flagClickable: this.flag ? getComputedStyle(this.flag).pointerEvents !== "none" : false };
+  read(): { flag: boolean; flagShows: number; flagClickable: boolean; flagPlace?: FlagPlacement } {
+    return {
+      flag: !!this.flag, flagShows: this.flagShows,
+      flagClickable: this.flag ? getComputedStyle(this.flag).pointerEvents !== "none" : false,
+      ...(this.flag && this.placement ? { flagPlace: this.placement } : {}),
+    };
   }
 
   destroy(): void {

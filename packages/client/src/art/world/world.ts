@@ -91,7 +91,8 @@ import { warmSkillFx } from "../skill-warmup.ts";
 import { PropLayer } from "./props.ts";
 import { hasMapArt, MapArt, type MapArtStats } from "./map-art.ts";
 import { NpcArtView } from "../town/npc-view.ts";
-import { drawTownTag, QUEST_MARK_HIT, questMarkCenter } from "../town/town-tags.ts";
+import { drawTownTag, QUEST_MARK_HIT, questMarkCenter, townTagWidth } from "../town/town-tags.ts";
+import { levelUpLabelBox, townTagBox, underFlag } from "../../logic/tutorial-flag-layout.ts";
 import { plateLabel, type QuestMarkKind } from "../../logic/tutorial.ts";
 import { shownMarkers } from "../../logic/town-markers.ts";
 import { stackPlates, type Plate, type PlateBounds } from "../../logic/nameplates.ts";
@@ -304,6 +305,10 @@ export class ArtWorld implements WorldRenderer {
   /** (G9.25) ป้ายประตูที่วาดในเฟรมล่าสุด (กล่อง CSS px และวิธีวาง) ให้ e2e ตรวจ */
   private gateSigns: { id: string; box: ScreenRect; how: string }[] = [];
   readonly gateSignLog = () => this.gateSigns;
+  /** (G10.50) กรอบธงบนจอระหว่างแสดง · ป้ายเมืองที่หลบในเฟรมล่าสุด (ให้ e2e อ่าน) */
+  private bannerBox: () => ScreenRect | undefined = () => undefined;
+  private bannerHidden: string[] = [];
+  readonly bannerHiddenLog = () => this.bannerHidden;
   private shakeAt = -20;
   private shakeStrength = 0;
   private audio: AudioContext | undefined;
@@ -373,6 +378,19 @@ export class ArtWorld implements WorldRenderer {
 
   setHudFrames(read: () => readonly ScreenRect[]): void {
     this.hudFrames = read;
+  }
+
+  setBannerBox(read: () => ScreenRect | undefined): void {
+    this.bannerBox = read;
+  }
+
+  /** (แชมป์ G10.50) กล่อง LEVEL UP เหนือหัวเรา (CSS px จากมุมซ้ายบนของแคนวาส) จากเท้าบนจอและซูมกล้อง */
+  levelUpSlot(): ScreenRect | undefined {
+    const p = this.selfView();
+    if (!p) return undefined;
+    const cam = this.scene.cameras.main;
+    const view = cam.worldView;
+    return levelUpLabelBox({ x: (p.wx - view.x) * cam.zoom, y: (p.wy - view.y) * cam.zoom }, cam.zoom * UNIT);
   }
 
   createGround(width: number, height: number): void {
@@ -1384,7 +1402,8 @@ export class ArtWorld implements WorldRenderer {
       ctx.save();
       ctx.scale(1 / UNIT, 1 / UNIT);
       // (G9.25 G9.30) ป้ายทั้งสองแมพหลบกรอบ HUD ที่วัดจากจอจริง
-      const avoid = { frames: this.hudFrames(), onPlaced: (id: string, box: ScreenRect, how: string) => this.gateSigns.push({ id, box, how }) };
+      const banner = this.bannerBox();
+      const avoid = { frames: banner ? [...this.hudFrames(), banner] : this.hudFrames(), onPlaced: (id: string, box: ScreenRect, how: string) => this.gateSigns.push({ id, box, how }) };
       if (meadow) paintMeadow(ctx, "sign", meadow.links ?? [], view, gatePlayer, zoom, 0, avoid);
       // (G9.50) ป้าย "เลเวลทดลอง" ของ Codex เฉพาะประตูที่เปิดด้วยสวิตช์แล้ว · ปิดสวิตช์ = ป้ายเหมือนเดิม
       const trial = ["steps-gate", "camp-gate", "amber-gate"].filter((id) => village?.links?.some((l) => l.id === id && l.to));
@@ -1491,6 +1510,8 @@ export class ArtWorld implements WorldRenderer {
   private drawTownTags(ctx: CanvasRenderingContext2D, view: Phaser.Geom.Rectangle, now: number): void {
     this.townTagBounds.length = 0;
     this.questMarkHit = undefined;
+    this.bannerHidden = [];
+    const banner = this.bannerBox();
     const markers = this.props?.art?.markers;
     if (!markers?.length || !this.layout) return;
     const npcs = [...this.npcs];
@@ -1509,6 +1530,14 @@ export class ArtWorld implements WorldRenderer {
       const mark = t.npcId && this.questMarkSpec?.npcId === t.npcId ? this.questMarkSpec.kind : undefined;
       const tag = t.npcId ? { ...t, label: plateLabel(t.npcId, t.label) } : t;
       const z = this.labelZoom > 0 ? this.labelZoom : 1;
+      if (banner) {
+        // (G10.50) ธงจบบทสอนอยู่บนสุด: ป้าย เครื่องหมายเควส และปุ่ม E ที่แตะกรอบธงหลบไปจนธงหาย
+        const box = townTagBox({ x: (t.x - view.x) * z, y: (t.y - view.y) * z }, townTagWidth(ctx, tag.label), !!npc?.inRange, !!mark);
+        if (underFlag(box, banner)) {
+          this.bannerHidden.push(t.npcId ?? t.linkId ?? tag.label);
+          continue;
+        }
+      }
       atScreenSize(ctx, t.x, t.y, z, () => {
         const width = drawTownTag(ctx, tag, !!npc?.inRange, now, "E", mark);
         if (!npc) return;
