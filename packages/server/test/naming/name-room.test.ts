@@ -156,3 +156,22 @@ test("G1.12 town broadcasts committed appearance, even when a retry supplies a d
   await choose(b, "look-2", "Maple", "F09:9:4");
   assert.equal((room.state as any).players.get(b.sdk.sessionId).appearance, "");
 });
+
+for (const town of [false, true]) {
+  test("G1.16 fresh session taking over keeps appearance for self and observers in " + (town ? "town" : "field"), async () => {
+    const room = town ? await townRoom() : (await makeRoom(colyseus, { slimes: [], spawn: { x: 1000, y: 800 } })).room;
+    const map = town ? TOWN_MAP_ID : FIRST_MAP.id;
+    const key = town ? "swap-town-owner" : "swap-field-owner";
+    const name = town ? "OakElm" : "ElmOak";
+    const owner = await enter(room.roomId, key, "New", map);
+    const observer = await enter(room.roomId, key + "-observer", "Observer", map);
+    const appearance = "F05:3:2";
+    assert.deepEqual(await choose(owner, "hair-1", name, appearance), { requestId: "hair-1", ok: true, name, appearance });
+    const next = await enter(room.roomId, key, "New", map);
+    const sid = next.sdk.sessionId;
+    assert.equal((next.sdk.state as any).players.get(sid)?.appearance, appearance);
+    await until(() => (observer.sdk.state as any).players.get(sid)?.appearance === appearance, "observer sees the same appearance");
+    await next.sdk.leave(true);
+    await observer.sdk.leave(true);
+  });
+}

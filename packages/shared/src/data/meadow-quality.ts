@@ -1,7 +1,7 @@
 import { FOREST_GEAR } from "./field-catalog.ts";
 // G7.83. G7.24 normal meadow sources. Only the first three tiers can roll here.
 import { ITEM } from "./items.ts";
-import { equipmentOf } from "./equipment.ts";
+import { classHatRole, equipmentOf } from "./equipment.ts";
 import { MEADOW_ATTRIBUTES } from "./training.ts";
 
 export const MEADOW_GRADES = {
@@ -43,7 +43,7 @@ export interface Quality {
 
 export const mainWeapon = (id: string) => id === ITEM.trackerSword || id === ITEM.acornBow || id === ITEM.leafStaff;
 const forest = new Map<string, typeof FOREST_GEAR[number]>(FOREST_GEAR.map(i=>[i.id,i]));
-export const meadowLevel = (id: string) => forest.get(id)?.level ?? (equipmentOf(id)?.hand ? 10 : 5);
+export const meadowLevel = (id: string) => forest.get(id)?.level ?? (classHatRole(id) || equipmentOf(id)?.hand ? 10 : 5);
 export function optionText(o: Quality["options"][number]) {
   const def = OPTIONS[o.id];
   return def.name + " +" + (def.unit === "bp" ? o.value / 100 + "%" : o.value);

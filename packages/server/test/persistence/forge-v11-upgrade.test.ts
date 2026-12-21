@@ -31,7 +31,7 @@ const DAY = 86_400_000;
 type Db = DatabaseSync;
 const one = (db: Db, sql: string, ...a: (string | number)[]) => db.prepare(sql).get(...a) as Record<string, unknown> | undefined;
 const version = (db: Db) => Number(one(db, "PRAGMA user_version")!.user_version);
-const schemaOf = (db: Db) => (db.prepare("SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND name NOT IN ('player_appearance', 'skill_reset_requests') ORDER BY name").all() as { sql: string }[]) // player_appearance: main สร้างตอนเปิดใช้ ไม่อยู่ในรายการอัปเกรด
+const schemaOf = (db: Db) => (db.prepare("SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND name NOT IN ('player_appearance', 'skill_reset_requests', 'novice_outfit_archive') ORDER BY name").all() as { sql: string }[]) // player_appearance: main สร้างตอนเปิดใช้ ไม่อยู่ในรายการอัปเกรด
   .map((r) => JSON.stringify({ ...r, sql: r.sql?.replace(/\s+/g, " ") }));
 const tables = (db: Db) => (db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all() as { name: string }[]).map((r) => r.name);
 const dump = (db: Db, names: string[]) => Object.fromEntries(names.map((n) => {

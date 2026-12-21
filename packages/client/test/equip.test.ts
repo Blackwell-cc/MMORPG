@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { EquipFailReason, EquipResult, InventorySnapshot, RejectedEvent } from "@upclass/shared";
-import { EQUIPMENT, EQUIPMENT_ITEM_IDS, equipmentOf } from "@upclass/shared/data/equipment.ts";
+import { classHatRole, EQUIPMENT, EQUIPMENT_ITEM_IDS, equipmentOf } from "@upclass/shared/data/equipment.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { equipStateOf } from "../src/logic/equip.ts";
 import { v88CategoryOf } from "../src/logic/bag-v88.ts";
@@ -21,7 +21,7 @@ test("equipStateOf: ไม่ใช่อุปกรณ์ = none · ไม่�
   assert.equal(equipStateOf(ITEM.trackerSword, def.minLevel).kind, "ok");
   for (const id of EQUIPMENT_ITEM_IDS) {
     const d = EQUIPMENT[id]!;
-    const role = d.hand === "bow" ? "archer" : d.hand === "staff" || d.hand === "spellbook" ? "mage" : "warrior";
+    const role = classHatRole(id) ?? (d.hand === "quiver" || d.hand === "bow" ? "archer" : d.hand === "staff" || d.hand === "spellbook" ? "mage" : "warrior");
     // เลเวลผู้เล่นเริ่มที่ 1: ชิ้นเลเวล 1 สวมได้ทันที ชิ้นอื่นต่ำกว่าขั้น 1 เลเวล = low
     assert.equal(equipStateOf(id, Math.max(1, d.minLevel - 1), role).kind, d.minLevel > 1 ? "low" : "ok", id);
     assert.equal(equipStateOf(id, d.minLevel, role).kind, "ok", id);

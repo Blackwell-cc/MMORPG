@@ -48,9 +48,8 @@ try {
   process.exit(1);
 }
 process.on("exit", () => saveLock.release());
-// Owner-approved Novice B starter items, independent of the local progression lab.
-const noviceStarterKit = process.env.UPCLASS_NOVICE_STARTER_KIT === "1";
-const durable = createDurableServices(saveFile, { sqlite: { noviceStarterKit } });
+// Novice clothes are a render fallback, including on hosts with the old kit switch.
+const durable = createDurableServices(saveFile);
 const services = tutorialServices(playtest ? withPlaytestStart(durable) : durable, tutorial);
 const server = createServer(services, betaOn ? betaServerSetup(beta) : undefined);
 const stopBeta = beta.production ? startBetaRuntime(beta, saveFile) : async () => {};

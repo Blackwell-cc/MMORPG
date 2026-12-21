@@ -72,6 +72,7 @@ screen.creator.inspect(() => {
 if (location.hash === "#rigTest") {
   // Test bridge for this offline document only.
   Object.assign(window, {
+    previewJob: (job: "warrior" | "mage" | "archer") => screen.creator.setClass(job),
     checkPoses: async () => {
       const rig = await armor();
       const el = document.createElement("canvas");

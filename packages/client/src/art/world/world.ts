@@ -15,6 +15,7 @@ import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { DropGlowPainter, dropGlowTier, type DropTier } from "./drop-glow.ts";
 import { drawElement, monsterCaption } from "./monster-mark.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
+import { MoonRipples } from "./paint-moon.ts";
 import { paintWind } from "./paint-wind.ts";
 import { paintPollen } from "./paint-pollen.ts";
 import { paintMeadow } from "./paint-meadow.ts";
@@ -70,12 +71,11 @@ import { profiles as GAIT, scale as GAIT_SCALE } from "./codex/warrior-v99g/warr
 const RANGED_HALF_STRIDE = (GAIT.jog.stride * GAIT_SCALE) / 2;
 const RANGED_JUMP_PX = 65;
 
-import {hasNoviceOutfit} from "./novice-equipment-flags.mjs";
 import {noviceReady} from "./novice-outfit.mjs";
 
 import { IMPACT_GRACE_S, strikeOf, type StrikeRun } from "./warrior-strikes.ts";
 import { markers as rallyMarkers } from "./codex/warrior-v99g/warrior-play-v103/effects.mjs";
-import { lookBits, MEADOW_HAND_MASK, OUTFIT_03_MASK, TRACKER, type WornGear } from "../../logic/warrior-look.ts";
+import { trainingCapOn, lookBits, type WornGear } from "../../logic/warrior-look.ts";
 import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
 import { YoungleafView } from "./youngleaf-view.ts";
 import { splitDamage, YOUNGLEAF_LOOKS, youngleafKey } from "./youngleaf-look.ts";
@@ -255,6 +255,7 @@ export class ArtWorld implements WorldRenderer {
   private readonly mage = new MageArt();
   private readonly archer = new ArcherArt();
   private isRanged(id: string) { return this.mage.has(id) || this.archer.has(id); }
+  private readonly moonRipples = new MoonRipples();
   private readonly players = new Map<string, WarriorView>();
   private readonly mage541Fx = new Map<string,{
     action:import("@upclass/shared").ActionEvent;start:number;impact:number;
@@ -392,6 +393,7 @@ export class ArtWorld implements WorldRenderer {
     this.props = new PropLayer(layout, opts.collision, opts.showColliders, art);
     // ย้ายแมพ: เอฟเฟกต์ เลขดาเมจ ของที่กำลังเก็บ และวงเตือนของแมพเก่าไม่ตามมา (พิกัดคนละแมพ) · 13 ธ.ค.
     if (this.layout && this.layout.id !== layout.id) {
+      this.moonRipples.clear();
       this.effects = [];
       this.pickups = [];
       this.warnings.clear();
@@ -425,7 +427,7 @@ export class ArtWorld implements WorldRenderer {
   private dressed?: { key: string; url: string; canvas: HTMLCanvasElement };
   outfitPortrait() {
     const p = this.selfView();
-    if (!p || (!p.look.head && !p.starterOutfit && !hasNoviceOutfit(p.rigBits) && !(p.rigBits & (OUTFIT_03_MASK | MEADOW_HAND_MASK | TRACKER.sword | TRACKER.shield)))) return;
+    if (!p) return;
     const archer = this.archer.has(p.id);
     const mage = this.mage.has(p.id);
     // (G7.59) Layers load on first use: keep the cache key apart until they are ready, or the badge keeps the base look.
@@ -497,13 +499,17 @@ export class ArtWorld implements WorldRenderer {
     const view = new WarriorView(init.id, init.isSelf);
     this.players.set(init.id, view);
     const world = this;
+    let appearance: string | undefined;
+    // Legacy characters have no saved hair. Use a visual default only while
+    // wearing a closed cap, without writing it back to their character.
+    const syncLook = () => view.look.set(appearance || (trainingCapOn(view.rigBits)
+      ? this.mage.has(init.id) ? "M08:9:0" : this.archer.has(init.id) ? "F05:3:0" : "M01:3:0"
+      : undefined));
     return {
-      setArcherTrial: (enabled) => this.archer.set(init.id,enabled),
-      setAppearance: (value) => view.look.set(value),
-
+      setArcherTrial: (enabled) => { this.archer.set(init.id,enabled); syncLook(); },
       setStarterOutfit: (enabled) => { view.starterOutfit=enabled; },
-
-      setMageTrial: (enabled) => this.mage.set(init.id, enabled),
+      setAppearance: (value) => { appearance = value; syncLook(); },
+      setMageTrial: (enabled) => { this.mage.set(init.id, enabled); syncLook(); },
       setPosition: (x, y) => view.moveTo(x, y, nowS()),
       setFacing: (angle) => view.setFacingAngle(angle),
       setHp: (hp, maxHp) => {
@@ -534,7 +540,7 @@ export class ArtWorld implements WorldRenderer {
       },
       // (G16.8) ของที่สวม → ชุดบนโครง V99g
       setForgeGlow: (level: number) => { view.forgeLevel = level; },
-      setGear: (gear: WornGear | undefined) => view.setGear(lookBits(gear)),
+      setGear: (gear: WornGear | undefined) => { view.setGear(lookBits(gear)); syncLook(); },
       // (G5.19) ตั้งโล่ตามเซิร์ฟเวอร์
       setWard: (leftMs: number, rank: number) => view.rig.setWard(leftMs / 1000, rank, nowS()),
       destroy: () => {
@@ -1105,6 +1111,7 @@ export class ArtWorld implements WorldRenderer {
       art.update(view);
       art.drawGround(ctx, view);
       art.drawFlat(ctx, view);
+      if (this.layout?.id === "moon-mirror-01") this.moonRipples.paint(ctx, view, now, this.players.values(), REDUCED_MOTION?.matches ?? CALM);
       if (this.layout?.id === "wind-rise-01" && !(REDUCED_MOTION?.matches ?? CALM)) paintWind(ctx,view,now);
       if (this.layout?.id === "pollen-bells-01") paintPollen(ctx,view,(REDUCED_MOTION?.matches ?? CALM) ? 0 : now);
     } else if (this.ground) {
@@ -1121,7 +1128,7 @@ export class ArtWorld implements WorldRenderer {
     const village = this.layout?.id === "town-01" ? this.layout : undefined;
     const meadow = this.layout && [
       "meadow-01", "hollowwood-01", "forest-stairs-01", "watchtower-01",
-      "caravan-camp-01", "windmill-bluff-01", "amber-root-01", "crystal-cavern-01", "bell-pines-01", "plum-ridge-01", "sun-ruins-01", "wildwood-01", "pollen-bells-01", "wind-rise-01",
+      "caravan-camp-01", "windmill-bluff-01", "amber-root-01", "crystal-cavern-01", "bell-pines-01", "plum-ridge-01", "sun-ruins-01", "wildwood-01", "pollen-bells-01", "wind-rise-01", "moon-mirror-01", "thunder-plateau-01", "ironwhorl-quarry-01", "spirit-wreck-01", "frostglass-basin-01",
     ].includes(this.layout.id) ? this.layout : undefined;
     const gateTime = (REDUCED_MOTION?.matches ?? CALM) ? 0 : now;
     let gatePlayer: {x:number;y:number;level:number} | undefined;

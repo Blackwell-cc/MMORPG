@@ -35,6 +35,7 @@ import {
   type StatBlock,
   type StoredStack,
 } from "@upclass/shared";
+import { equipmentOf } from "@upclass/shared/data/equipment.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
@@ -95,8 +96,6 @@ import type {
 export const WALLET_STACK_ID = "wallet";
 
 export interface SqliteBackendOptions {
-  /** Opt-in rollout of the approved zero-stat starter garments. One grant per player, atomic with login. */
-  noviceStarterKit?: boolean;
   /**
    * "full" (ค่าเริ่มต้น): รอเขียนดิสก์ทุกรายการ ไฟดับก็ไม่เสียของ
    *   วัดบนเครื่องพัฒนา 11 ธ.ค. 2026: ฆ่ามอน + เก็บของ 1 คู่ บล็อกลูปเกม p50 0.9 ms, p95 1.3 ms, สูงสุด 2.2 ms
@@ -137,7 +136,6 @@ function qualityOf(row: Row): {quality?: Quality} {
 }
 
 class SqliteSaveBackend implements SaveBackend {
-  readonly #noviceStarterKit:boolean;
   readonly #db: DatabaseSync;
   readonly #q: Statements;
   /** (รุ่น 11 G11.17 · แชมป์ ทีม E) เพื่อนและคำขอ */
@@ -157,7 +155,6 @@ class SqliteSaveBackend implements SaveBackend {
   #closed = false;
 
   constructor(file: string, options: SqliteBackendOptions) {
-    this.#noviceStarterKit=options.noviceStarterKit===true;
     if (file !== ":memory:") mkdirSync(dirname(resolve(file)), { recursive: true });
     const db = new DatabaseSync(file, { timeout: 5000, enableForeignKeyConstraints: true });
     try {
@@ -239,23 +236,42 @@ class SqliteSaveBackend implements SaveBackend {
       const playerId = found ? str(found,"player_id") : randomUUID();
       const now = Date.now();
       if(!found)this.#q.insertPlayer.run(playerId, playerKey, name, now, now);
-      if(this.#noviceStarterKit)this.#starterKit(playerId,now);
+      // G7.91: convert old bow saves in the login transaction. Only change slot,
+      // retaining stack identity, lock, rolled options, timestamps and history.
+      if (found) {
+        const left = this.#q.equippedAt.get(playerId, "left-hand");
+        if (left && equipmentOf(str(left,"item_type_id"))?.hand === "bow") {
+          const right = this.#q.equippedAt.get(playerId,"right-hand");
+          if (!right) {
+            this.#db.prepare("UPDATE equipped_items SET slot='right-hand' WHERE player_id=? AND slot='left-hand'").run(playerId);
+          } else if (int(this.#q.countStacks.get(playerId)!, "n") < BAG_MAX_STACKS) {
+            this.#unequipRow(playerId, "left-hand", left);
+          }
+          // If full with a conflict leave both removable and retry on next login.
+        }
+      }
+      if(found)this.#archiveStarter(playerId,now);
       return found?toProgress(found):{ playerId, name, level: 1, exp: 0 };
     });
   }
 
-  #starterKit(playerId:string,now:number):void{
-    const worn=this.#q.equippedOf.all(playerId),bag=this.#q.stacksOf.all(playerId);
-    const kit=[["body",ITEM.noviceShirt],["legs",ITEM.novicePants]] as const;
-    const missing=kit.filter(([,id])=>![...worn,...bag].some(r=>str(r,"item_type_id")===id));
-    const inBag=missing.filter(([slot])=>worn.some(r=>str(r,"slot")===slot)).length;
-    if(bag.length+inBag>BAG_MAX_STACKS)return; // Defer intact; never overflow a full old bag.
-    const marker=this.#q.insertReward.run(playerId,"starter-kit:novice-b:v1",0,now);
-    if(!Number(marker.changes))return;
-    for(const [slot,id]of missing){
-      const stackId=randomUUID();
-      if(worn.some(r=>str(r,"slot")===slot))this.#q.insertStack.run(stackId,playerId,id,1,now);
-      else this.#q.insertEquipped.run(playerId,slot,stackId,id,0,now,now);
+  // The old kit used the reward receipt timestamp as created_at on both
+  // items. Ignore independent drops, upgraded pieces and protected stacks.
+  // Called inside the login transaction. A failed archive rolls back both moves.
+  #archiveStarter(playerId:string,now:number):void {
+    const receipt=this.#db.prepare("SELECT applied_at FROM applied_rewards WHERE player_id=? AND reward_id='starter-kit:novice-b:v1'").get(playerId);
+    if(!receipt)return;
+    for(const table of ["item_stacks","equipped_items"] as const){
+      const rows=this.#db.prepare(`SELECT * FROM ${table}
+        WHERE player_id=? AND created_at=? AND item_type_id IN (?,?)
+        AND locked=0 AND quality_json IS NULL
+        AND NOT EXISTS (SELECT 1 FROM forge_levels WHERE stack_id=${table}.stack_id)`)
+        .all(playerId,receipt.applied_at!,ITEM.noviceShirt,ITEM.novicePants);
+      for(const row of rows){
+        this.#db.prepare("INSERT INTO novice_outfit_archive VALUES(?,?,?,?)")
+          .run(row.stack_id!,playerId,JSON.stringify(row),now);
+        this.#db.prepare(`DELETE FROM ${table} WHERE stack_id=? AND player_id=?`).run(row.stack_id!,playerId);
+      }
     }
   }
 

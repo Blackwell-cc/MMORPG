@@ -2,6 +2,8 @@
 // รอบ 11: กระเป๋าและร้านย้ายไปเป็นหน้าต่างแบบ D2 (ui/shop-d2.ts) ตามภาพที่เจ้าของเลือก
 // ไม่มีภาพใหม่: ใช้กรอบกระดานภารกิจ (quest-board.png) แถว (quest-row.png) ปุ่ม (next*.png) และปุ่มปิด (close.png) ของชุด v71
 // กับไอคอนจาก icons.png ของ HUD V34 · หน้าตาเดียวกับกระดานภารกิจที่เจ้าของอนุมัติ (คลาส tboard-*)
+import { fetchBetaInfo } from "../logic/invite-code.ts";
+import { defaultEndpoint } from "../net/connection.ts";
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { HUD_PERCENT, hudRail } from "../art/hud/hud-math.ts";
 import { ICON } from "../art/hud/paint.ts";
@@ -261,6 +263,7 @@ export class SettingsWindow extends HudWindow {
   private readonly offStore: () => void;
   private readonly offDisplay: () => void;
   private readonly onResize = () => this.fit();
+  private readonly selectAbort = new AbortController();
 
   constructor(
     host: HTMLElement,
@@ -275,7 +278,7 @@ export class SettingsWindow extends HudWindow {
     // คีย์ที่กดในแผง (ลูกศร Tab Space ตัวอักษร) ไม่ไปถึงเกมที่ฟังที่ window · Esc ปล่อยให้ปิดหน้าต่าง
     this.root.addEventListener("keydown", (e) => {
       if (e.key === "Tab") this.trapTab(e);
-      if (e.key !== "Escape") e.stopPropagation();
+      if (e.key !== "Escape" && e.code !== "F7") e.stopPropagation();
     });
     for (const type of ["click", "dblclick", "wheel", "contextmenu"] as const) {
       this.frame.addEventListener(type, (e) => e.stopPropagation(), { passive: true });
@@ -433,6 +436,21 @@ export class SettingsWindow extends HudWindow {
     slime.alt = "";
     el("div", "set-h3", play).textContent = SET.combatInfo;
     for (const s of SWITCHES) if (s.tab === "gameplay") this.switchRow(play, s);
+
+    const choose = el("button", "set-btn set-character", play);
+    choose.type = "button";
+    choose.textContent = "กลับหน้าเลือกตัวละคร";
+    choose.hidden = true;
+    void fetchBetaInfo(defaultEndpoint()).then(info => { choose.hidden = info?.trialClasses !== true; });
+    choose.addEventListener("click", () => {
+      choose.disabled = true;
+      choose.textContent = "กำลังออกจากเกม…";
+      window.dispatchEvent(new Event("upclass:select-character"));
+    });
+    window.addEventListener("upclass:select-character-failed", () => {
+      choose.disabled = false;
+      choose.textContent = "เชื่อมต่อขัดข้อง · ลองกลับหน้าเลือกอีกครั้ง";
+    }, { signal: this.selectAbort.signal });
 
     // ---- แถบล่าง: บันทึกอัตโนมัติ · คืนค่าเริ่มต้น · เสร็จสิ้น ----
     this.noteLeft.classList.add("snd-note");
@@ -696,6 +714,7 @@ export class SettingsWindow extends HudWindow {
   }
 
   override destroy(): void {
+    this.selectAbort.abort();
     this.offStore();
     this.offDisplay();
     globalThis.removeEventListener("resize", this.onResize);
@@ -797,6 +816,7 @@ function ensureStyle(): void {
 .set-pref-text{display:flex;flex-direction:column}
 .set-pref-text small{margin-top:3px;color:#72532f;font:500 15px Prompt,Tahoma,sans-serif}
 .set-gameplay .set-pref{height:72px;padding:0 7px}
+.set-character{margin:12px 7px 0;padding:8px 16px;min-height:40px;width:calc(100% - 14px);color:#ffe4a5;background:#173d31;border:1px solid #b79452;border-radius:7px}
 .set-banner{height:84px;margin:6px 0 4px;padding:0 25px;display:flex;align-items:center;gap:12px;border:2px solid #b48846;border-radius:14px;box-shadow:inset 0 0 0 2px #184039;color:#ffe9b0;font-size:26px;font-weight:600}
 .set-banner .snd-svg{width:34px;height:34px;color:#ffe9b0}
 .set-banner b{font-weight:600}
