@@ -39,49 +39,35 @@ export const armor = () => image(body);
 
 let noviceAssets: Promise<void> | undefined;
 let creatorLegParts: Record<string, CanvasImageSource> | undefined;
-let creatorSleeves: Record<"left" | "right", HTMLCanvasElement>;
-const sleeveAnchors = {
-  right: { shoulder: [350, 130], cuff: [116, 626] },
-  left: { shoulder: [114, 130], cuff: [349, 626] },
+let creatorArms: Record<"left" | "right", HTMLImageElement>;
+const armAnchors = {
+  right: { shoulder: [253, 116], cuff: [144, 502], grip: [151, 641] },
+  left: { shoulder: [70, 104], cuff: [367, 791] },
 } as const;
 
-// A continuous standing sleeve is fitted between the same shoulder and cuff
-// coordinates as the animated garment, without the overlap at the elbow.
-function drawStandingSleeve(c: CanvasRenderingContext2D, rig: Rig, side: "left" | "right") {
+// Fit the two standing-pose arm pieces by the same shoulder and cuff joints
+// as the live rig. Their cuffs and visible hands were drawn as one pose.
+function standingArmTransform(rig: Rig, side: "left" | "right") {
   const {shoulder, hand} = rig[side];
-  const shoulderX = shoulder.x - (side === "left" ? 5 : 0);
-  const shoulderY = shoulder.y + (side === "left" ? 4 : 0);
-  const {shoulder: origin, cuff} = sleeveAnchors[side];
+  const {shoulder: origin, cuff} = armAnchors[side];
   const sx = cuff[0] - origin[0], sy = cuff[1] - origin[1];
-  const dx = hand.x - shoulderX, dy = hand.y - shoulderY;
+  const dx = hand.x - shoulder.x, dy = hand.y - shoulder.y;
   const scale = Math.hypot(dx, dy) / Math.hypot(sx, sy);
-  c.save();
-  c.translate(shoulderX, shoulderY);
-  c.rotate(Math.atan2(dy, dx) - Math.atan2(sy, sx));
-  c.scale(scale, scale);
-  c.drawImage(creatorSleeves[side], -origin[0], -origin[1]);
-  c.restore();
+  return new DOMMatrix()
+    .translate(shoulder.x, shoulder.y)
+    .rotate(Math.atan2(dy, dx) * 180 / Math.PI)
+    .scale(scale, scale * (side === "right" ? 0.86 : 1))
+    .rotate(-Math.atan2(sy, sx) * 180 / Math.PI)
+    .translate(-origin[0], -origin[1]);
 }
 
 export function loadNovicePreview() {
   return noviceAssets ??= Promise.all([
     Promise.all(NOVICE_PARTS.map(async name => [name,await image(`/art/novice-b-items/${name}.png`)] as const)),
-    image("/art/loading/novice-creator-sleeve-near.webp"),
-    image("/art/loading/novice-creator-sleeve-far.webp"),
+    image("/art/loading/novice-creator-arm-near.webp"),
+    image("/art/loading/novice-creator-arm-far.webp"),
   ]).then(([entries, near, far]) => {
-      // Skin must show through the cuff's interior, while the stitched rim
-      // stays in front of the wrist. The source sprite is kept intact.
-      const cuffMask = (img: HTMLImageElement, side: "left" | "right") => {
-        const ctx = surface(img.width, img.height);
-        ctx.drawImage(img, 0, 0);
-        ctx.globalCompositeOperation = "destination-out";
-        ctx.beginPath();
-        const [x, y] = sleeveAnchors[side].cuff;
-        ctx.ellipse(x, y, 72, 15, side === "right" ? .17 : -.19, 0, Math.PI * 2);
-        ctx.fill();
-        return ctx.canvas;
-      };
-      creatorSleeves = {right: cuffMask(near, "right"), left: cuffMask(far, "left")};
+      creatorArms = {right: near, left: far};
       const assets = Object.fromEntries(entries);
       setNoviceParts(assets);
       creatorLegParts = {...assets};
@@ -110,29 +96,22 @@ export function drawNovicePreview(view: HTMLCanvasElement, parts: HTMLImageEleme
   const customHead = {key:portrait.id,back:pass("back"),front:pass("face","crown","front","side")};
   const kit = {head:"none",body:"none",legs:"none","right-hand":"none","left-hand":"none"};
   const clothes = noviceLayers(undefined, NOVICE_LOOK_MASK, true)!;
-  const gripInset = 18;
   const radians = Math.PI / 180;
   const outfit03 = {
     ...clothes,
-    // Draw the far arm before the torso and both wrists beneath their cuffs.
-    // Move the sword and grip together from the cuff to the center of the palm.
+    // The empty arm is drawn behind the torso. The sword is drawn first
+    // at the grip authored within the near arm, so the fingers cover its hilt.
     arm(ctx: CanvasRenderingContext2D, rig: Rig, side: "left" | "right") {
-      const arm = rig[side];
-      const angle = arm.elbow.a * radians;
-      const holding = side === "right";
-      const inset = holding ? gripInset : 0;
-      const grip = {
-        ...arm.hand,
-        x: arm.hand.x + inset * Math.cos(angle),
-        y: arm.hand.y + inset * Math.sin(angle),
-      };
-      if (holding) clothes.sword?.(ctx, {...rig, right: {...arm, hand: grip}});
+      const fit = standingArmTransform(rig, side);
+      if (side === "right") {
+        const [x, y] = armAnchors.right.grip;
+        const grip = fit.transformPoint({x, y});
+        clothes.sword?.(ctx, {...rig, right: {...rig.right, hand: {...rig.right.hand, x: grip.x, y: grip.y}}});
+      }
       ctx.save();
-      ctx.translate(grip.x, grip.y);
-      ctx.rotate(grip.a * radians);
-      clothes.hand?.(ctx, side, holding);
+      ctx.transform(fit.a, fit.b, fit.c, fit.d, fit.e, fit.f);
+      ctx.drawImage(creatorArms[side], 0, 0);
       ctx.restore();
-      drawStandingSleeve(ctx, rig, side);
     },
     // The grip and weapon have already been drawn at the sleeve joints.
     legs(ctx: CanvasRenderingContext2D, rig: Rig) {
@@ -151,7 +130,7 @@ export function drawNovicePreview(view: HTMLCanvasElement, parts: HTMLImageEleme
   const stance = solve({
     lean: -2,
     arm: [119, -29, 18],
-    off: [76, 18, -4],
+    off: [74, 3, -4],
     near: [-53, -22, 0],
     far: [46, -24, 0],
   });
