@@ -141,6 +141,12 @@ function pairedDrops(key: string, original: readonly DropChance[]): DropChance[]
     winners.push(row(ITEM.travelerShield, offhand * 4/13, 1, 1, "equipment"));
     winners.push(row(ITEM.trackerShield, offhand * 2.5/13, 1, 1, "equipment"));
     winners.push(row(ITEM.puffcapBook, offhand / 2, 1, 1, "equipment"));
+    // Spend only the no-drop share. Do not dilute existing gear or ring winners.
+    winners.push(row(ITEM.oakQuiver, offhand / 2, 1, 1, "equipment"));
+  }
+  if (key === "rookie-goblin") {
+    for (const id of [ITEM.oakGuard, ITEM.sporeSage, ITEM.rangerLeaf])
+      winners.push(row(id, .003, 1, 1, "equipment"));
   }
   // Convert desired final shares back to rolls, rarest first. Each successive
   // chance is larger so the existing winner rule keeps exactly this priority.
@@ -153,7 +159,7 @@ function pairedDrops(key: string, original: readonly DropChance[]): DropChance[]
     item.chance = chance;
   }
   // Preserve the original presentation order, including the single rare ring at the end.
-  const order = [...original.map(d => d.itemTypeId), ...mainHands, ...offHands].filter(id => id !== ITEM.amberRing);
+  const order = [...original.map(d => d.itemTypeId), ...mainHands, ...offHands, ITEM.oakQuiver, ITEM.oakGuard, ITEM.sporeSage, ITEM.rangerLeaf].filter(id => id !== ITEM.amberRing);
   order.push(ITEM.amberRing);
   return winners.sort((a,b) => order.indexOf(a.itemTypeId) - order.indexOf(b.itemTypeId));
 }

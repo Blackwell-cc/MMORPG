@@ -1,0 +1,15 @@
+import {mkdtempSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {createServer} from "../packages/server/src/app.ts";
+import {createDurableServices} from "../packages/server/src/persistence/index.ts";
+import {setTrialClasses} from "../packages/server/src/trial-classes.ts";
+import {playtestIdentity} from "../packages/server/src/rooms/mage.ts";
+setTrialClasses(true);
+const services=createDurableServices(join(mkdtempSync(join(tmpdir(),"g15-")),"qa.sqlite"));
+const who=playtestIdentity("g15-qa",{});
+const p=await services.save.loadOrCreatePlayer(who.playerKey,"G15QA");
+await services.save.chooseName!({playerId:p.playerId,requestId:"g15-name",name:"G15QA",appearance:"M01:3:0"});
+const server=createServer(services);
+server.onShutdown(()=>services.save.close());
+await server.listen(2815,"127.0.0.1");

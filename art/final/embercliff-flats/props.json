@@ -1,0 +1,142 @@
+{
+  "brazier": {
+    "file": "props/brazier.webp",
+    "cell": [
+      349,
+      432
+    ]
+  },
+  "temple": {
+    "file": "props/temple.webp",
+    "cell": [
+      486,
+      237
+    ]
+  },
+  "cliff": {
+    "file": "props/cliff.webp",
+    "cell": [
+      467,
+      383
+    ]
+  },
+  "spring": {
+    "file": "props/spring.webp",
+    "cell": [
+      448,
+      325
+    ]
+  },
+  "lava": {
+    "file": "props/lava.webp",
+    "cell": [
+      382,
+      240
+    ]
+  },
+  "ember-crystal": {
+    "file": "props/ember-crystal.webp",
+    "cell": [
+      245,
+      260
+    ]
+  },
+  "flag": {
+    "file": "props/flag.webp",
+    "cell": [
+      343,
+      380
+    ]
+  },
+  "rock": {
+    "file": "props/rock.webp",
+    "cell": [
+      563,
+      258
+    ]
+  },
+  "rock-warm": {
+    "file": "props/rock-warm.webp",
+    "cell": [
+      563,
+      258
+    ]
+  },
+  "ridge": {
+    "file": "props/ridge.webp",
+    "cell": [
+      693,
+      368
+    ]
+  },
+  "ridge-warm": {
+    "file": "props/ridge-warm.webp",
+    "cell": [
+      693,
+      368
+    ]
+  },
+  "shelf": {
+    "file": "props/shelf.webp",
+    "cell": [
+      716,
+      289
+    ]
+  },
+  "shelf-warm": {
+    "file": "props/shelf-warm.webp",
+    "cell": [
+      716,
+      289
+    ]
+  },
+  "grass": {
+    "file": "props/grass.webp",
+    "cell": [
+      641,
+      288
+    ]
+  },
+  "grass-warm": {
+    "file": "props/grass-warm.webp",
+    "cell": [
+      641,
+      288
+    ]
+  },
+  "flowers": {
+    "file": "props/flowers.webp",
+    "cell": [
+      449,
+      249
+    ]
+  },
+  "flowers-warm": {
+    "file": "props/flowers-warm.webp",
+    "cell": [
+      449,
+      249
+    ]
+  },
+  "coil": {
+    "file": "props/coil.webp",
+    "cell": [
+      496,
+      357
+    ]
+  },
+  "tree": {
+    "file": "props/tree.webp",
+    "cell": [
+      521,
+      509
+    ]
+  },
+  "tree-warm": {
+    "file": "props/tree-warm.webp",
+    "cell": [
+      521,
+      509
+    ]
+  }
+}

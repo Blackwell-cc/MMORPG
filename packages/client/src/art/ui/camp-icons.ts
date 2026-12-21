@@ -34,4 +34,8 @@ export const campIcons:Readonly<Record<string,string>>={
   "cc-book": new URL("../../../../../data/Monster/loot/caravan-camp-01/icons/cc-book.png",import.meta.url).href,
   "cc-diadem": new URL("../../../../../data/Monster/loot/caravan-camp-01/icons/cc-diadem.png",import.meta.url).href,
   "cc-wagon": new URL("../../../../../data/Monster/loot/caravan-camp-01/icons/cc-wagon.png",import.meta.url).href,
+  "cc-guard-helm": new URL("../../../../../data/Monster/loot/caravan-camp-01/icons/cc-guard-helm.png",import.meta.url).href,
+  "cc-guard-hat": new URL("../../../../../data/Monster/loot/caravan-camp-01/icons/cc-guard-hat.png",import.meta.url).href,
+  "cc-guard-hood": new URL("../../../../../data/Monster/loot/caravan-camp-01/icons/cc-guard-hood.png",import.meta.url).href,
+  "cc-guard-quiver": new URL("../../../../../data/Monster/loot/caravan-camp-01/icons/cc-guard-quiver.png",import.meta.url).href,
 };
