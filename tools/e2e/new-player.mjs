@@ -227,8 +227,15 @@ const pageText = (page, selector) => page.eval(`document.querySelector(${JSON.st
 async function login(page, mode) {
   await page.send("Page.navigate", { url: `${CLIENT}/account.html?port=${GAME_PORT}` });
   await waitFor("หน้าบัญชีพร้อม", () => boxOf(page, "#submit"), 30_000);
-  await sleep(500);
-  await clickEl(page, `#${mode}`);
+  /* สคริปต์หน้าบัญชีผูกปุ่มแล้ว (vite ตอนพัฒนาโหลดช้า) */
+  await waitFor("สคริปต์หน้าบัญชีผูกปุ่ม", () => page.eval("typeof document.querySelector('#register').onclick === 'function'"), 90_000);
+  await sleep(300);
+  await waitFor(`แท็บ ${mode} ถูกเลือก`, async () => {
+    if ((await page.eval(`document.querySelector('#${mode}').getAttribute('aria-selected')`)) === "true") return true;
+    await clickEl(page, `#${mode}`);
+    await sleep(300);
+    return undefined;
+  }, 15_000, 300);
   await fill(page, "#username", USER);
   await fill(page, "#password", PASS);
   if (mode === "register") await fill(page, "#confirm", PASS);
@@ -256,10 +263,10 @@ const untilStep = (page, what, steps, timeoutMs) => waitFor(what, async () => {
 const self = (page) =>
   page.read("(() => { const l = __upclass.scene.link; const p = l.state?.players.get(l.sessionId); return p ? { id: p.id, name: p.name, level: p.level, map: l.state.mapId } : false; })()");
 const tracker = async (page) => (await page.read("__upclass.scene.questTrackerLines().map((q) => q.questId)")) ?? [];
-/** กระเป๋า เหรียญ เลเวล EXP และ Job (Job จาก S2C.growth ล่าสุดที่เก็บไว้ใน __npGrowth) */
+/** กระเป๋า เหรียญ เลเวล EXP และ Job (S2C.growth ล่าสุด: ที่ฉากเก็บไว้ให้แผง Novice หรือที่ __npGrowth จับได้หลังเริ่มฟัง) */
 const purse = (page) =>
   page.eval(`(() => { const s = [...__upclass.scene.bag.values()]; const sum = (id) => s.filter((x) => x.itemTypeId === id).reduce((n, x) => n + x.qty, 0);
-    const l = __upclass.scene.link; const p = l.state?.players.get(l.sessionId); const g = globalThis.__npGrowth;
+    const l = __upclass.scene.link; const p = l.state?.players.get(l.sessionId); const g = __upclass.scene.noviceGrowth ?? globalThis.__npGrowth;
     return { coins: sum(${JSON.stringify(COIN)}), potions: sum(${JSON.stringify(POTION)}), jelly: sum(${JSON.stringify(JELLY)}), stacks: s.length,
       level: p?.level, exp: p?.exp, expToNext: p?.expToNext, jobId: g?.jobId, jobLevel: g?.jobLevel, jobExp: g?.jobExp, jobExpToNext: g?.jobExpToNext }; })()`);
 const gained = (a, b, lv, xp, next) => (b[lv] === a[lv] ? b[xp] - a[xp] : b[lv] === a[lv] + 1 ? a[next] - a[xp] + b[xp] : NaN);
@@ -271,7 +278,9 @@ async function enterGame(page, what) {
     return x?.status === "connected" && x.mapId && x.players.some((p) => p.self) ? x : undefined;
   }, 90_000, 300);
   await watchGrowth(page);
-  await sleep(2500);
+  /* จอโหลด #arrival หายแล้ว (ตัวเกมเอาออกเมื่อพร้อม) */
+  await waitFor("จอโหลดหาย", async () => ((await page.eval("!document.querySelector('#arrival')")) ? true : undefined), 60_000, 300).catch(() => undefined);
+  await sleep(1500);
   return v;
 }
 
@@ -282,6 +291,22 @@ async function pressGuide(page) {
   return label.text;
 }
 const dialog = (page) => page.read("__upclass.town.dialog() ?? false");
+/** ไปหามีนาจนกล่องบทพูดเปิด: ปุ่มนำทางเดินไปก่อน ถึงแล้วปุ่มเปลี่ยนเป็น "คุยกับมีนา" ให้กดอีกครั้ง (รุ่น G1 ของ Codex) · คืนข้อความปุ่มที่กดตามลำดับ */
+async function meetMina(page, timeoutMs = 90_000) {
+  const pressed = [];
+  let lastPress = 0;
+  await waitFor("กล่องบทพูดกับมีนาเปิด", async () => {
+    if ((await dialog(page))?.open) return true;
+    const b = await boxOf(page, ".ahud-quest-go");
+    if (b && (b.text.includes("คุยกับ") || Date.now() - lastPress > 20_000)) {
+      await page.click(b.x, b.y);
+      pressed.push(b.text);
+      lastPress = Date.now();
+    }
+    return undefined;
+  }, timeoutMs, 1200);
+  return pressed;
+}
 /** อ่านกล่องบทพูดจนบรรทัดสุดท้ายด้วยปุ่มถัดไปจริง แล้วกดปุ่มยืนยันที่ตรง expectAction */
 async function talkThrough(page, shotName, expectAction, timeoutMs = 60_000) {
   const first = await waitFor("กล่องบทพูดเปิด", async () => {
@@ -409,11 +434,15 @@ try {
     const who = await self(page);
     const bag = await purse(page);
     const lines = await tracker(page);
+    /* ป้ายอาชีพที่ฉากส่งให้กรอบ HUD (undefined = กรอบใช้คำตั้งต้น "Warrior") และแผงเส้นทางอาชีพ Novice */
+    const hud = await page.eval("(() => { const sc = __upclass.scene; const p = document.querySelector('.novice-panel'); const c = p?.querySelector('.novice-careers');" +
+      " return { jobLabel: sc.noviceJobLabel ?? null, profile: sc.noviceGrowth?.combat?.profile ?? null, panel: p ? { heading: p.querySelector('strong')?.textContent, visible: getComputedStyle(p).visibility, careers: !!c && !c.hidden," +
+      " jobs: [...p.querySelectorAll('[data-novice-job]')].map((b) => b.textContent), confirmDisabled: p.querySelector('[data-novice=choose]')?.disabled } : null }; })()");
     await page.shot("p3-town");
     check("p3", "เข้าเมือง: ชื่อตรง อาชีพ Novice ไม่มีหน้าตั้งชื่อซ้ำ บทสอนขั้น 1/7 รับเควสกับมีนา ตัวติดตามไม่มี first-steps",
-      v.mapId === "town-01" && who?.name === NAME && bag.jobId === "novice" && !naming && t?.step === "join-guild" && t.i === 0 && t.n === 7 &&
+      v.mapId === "town-01" && who?.name === NAME && hud.jobLabel === "Novice" && !naming && t?.step === "join-guild" && t.i === 0 && t.n === 7 &&
         t.mark === "accept:guild-clerk" && !lines.includes("first-steps"),
-      { map: v.mapId, who, job: bag.jobId, namingShown: !!naming, tutorial: t, tracker: lines, starter: { coins: bag.coins, potions: bag.potions, stacks: bag.stacks } });
+      { map: v.mapId, who, job: bag.jobId, hud, namingShown: !!naming, tutorial: t, tracker: lines, starter: { coins: bag.coins, potions: bag.potions, stacks: bag.stacks } });
   } catch (err) {
     await page.shot("p3-fail");
     check("p3", "เข้าเมือง", false, err.message);
@@ -421,12 +450,18 @@ try {
 
   // p4 รับเควส
   try {
-    const label = await pressGuide(page);
-    const talk = await talkThrough(page, "p4-accept", "รับเควส");
+    const label = await meetMina(page);
+    const talk = await talkThrough(page, "p4-accept", "เควส");
+    /* ปุ่ม "เควส" เปิดการ์ดรายละเอียด (quest-offer) แล้วกด "รับเควส" */
+    await waitFor("การ์ดเควสเปิด", () => boxOf(page, ".qo-accept"), 10_000);
+    await sleep(600);
+    const offer = await page.eval("[...document.querySelectorAll('.quest-offer .qo-tile')].map((t) => t.textContent.replace(/\\s+/g, ' ').trim())");
+    await page.shot("p4-offer");
+    const accept = await clickEl(page, ".qo-accept", "ปุ่มรับเควส");
     const t = await untilStep(page, "ขั้นไปทุ่ง", ["go-field"], 10_000).catch(() => false);
-    check("p4", "รับเควส: ปุ่มนำทางพาไปหามีนา กล่องบทพูดมีรูปผู้พูด ปุ่มรับเควส → ขั้นไปทุ่ง",
-      talk.npcId === "guild-clerk" && talk.action === "รับเควส" && talk.portraitPaints > 0 && t?.step === "go-field" && t.i === 1,
-      { guideLabel: label, talk, tutorial: t });
+    check("p4", "รับเควส: ปุ่มนำทางพาไปหามีนา → คุยกับมีนา → ปุ่มเควส → การ์ดรายละเอียด → รับเควส → ขั้นไปทุ่ง",
+      talk.npcId === "guild-clerk" && talk.action === "เควส" && talk.portraitPaints > 0 && accept.includes("รับเควส") && t?.step === "go-field" && t.i === 1,
+      { guideLabels: label, talk, offer, accept, tutorial: t });
   } catch (err) {
     await page.shot("p4-fail");
     check("p4", "รับเควส", false, err.message);
@@ -528,7 +563,7 @@ try {
   try {
     await sleep(600);
     const before = await purse(page);
-    const label = await pressGuide(page);
+    const label = await meetMina(page);
     const talk = await talkThrough(page, "p10-report", "ส่งเควส");
     await waitFor("บทสอนจบ", async () => {
       const t = await tut(page);
@@ -587,7 +622,7 @@ try {
     await clickEl(page, ".stage-logout", "ปุ่มออกจากระบบ");
     const out = await untilPath(page, "ออกจากระบบแล้วไปหน้าบัญชี", /^\/account\.html/, 20_000);
     const relog = await login(page, "login");
-    await waitFor("ตัวละครบนแท่นหลังเข้าใหม่", async () => {
+    const slots2 = await waitFor("ตัวละครบนแท่นหลังเข้าใหม่", async () => {
       const s = await stageSlots(page);
       return s.some((x) => x.job) ? s : undefined;
     }, 30_000);
@@ -597,12 +632,13 @@ try {
     const after = { who: await self(page), bag: await purse(page), tutorial: await tut(page), tracker: await tracker(page) };
     await page.shot("p12-reentered");
     const same = after.who?.id === before.who?.id && after.who?.name === NAME && after.who?.level === before.who?.level &&
-      after.bag.exp === before.bag.exp && after.bag.coins === before.bag.coins && after.bag.potions === before.bag.potions && after.bag.jobId === "novice";
+      after.bag.exp === before.bag.exp && after.bag.coins === before.bag.coins && after.bag.potions === before.bag.potions &&
+      slots2.find((s) => s.slot === "main")?.job === "Novice";
     const tutorialDone = !after.tutorial || after.tutorial.step === "done";
     check("p12", "ออกจากเกม → หน้าเลือกเห็นตัวเดิม → ออกจากระบบ → เข้าสู่ระบบใหม่ → เข้าเกม: ตัวเดิม ของเดิม บทสอนจบแล้ว",
       !!back && slots1.find((s) => s.slot === "main")?.name.includes(NAME) && out.startsWith("/account.html") && relog.to.startsWith("/characters.html") &&
         enterLabel === "เข้าเกม" && same && tutorialDone,
-      { settingsButton, leftByEvent: back || "ไม่ไป (ใช้ลิงก์ตรง)", slots: slots1, logoutTo: out, enterLabel, before: { ...before.who, ...before.bag }, after: { ...after.who, ...after.bag, tutorial: after.tutorial, tracker: after.tracker } });
+      { settingsButton, leftByEvent: back || "ไม่ไป (ใช้ลิงก์ตรง)", slots: slots1, slotsAfterLogin: slots2, logoutTo: out, enterLabel, before: { ...before.who, ...before.bag }, after: { ...after.who, ...after.bag, tutorial: after.tutorial, tracker: after.tracker } });
   } catch (err) {
     await page.shot("p12-fail");
     check("p12", "ออกแล้วเข้าใหม่", false, err.message);
