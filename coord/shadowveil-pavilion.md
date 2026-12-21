@@ -25,3 +25,19 @@ node --import tsx previews/shadowveil-pavilion/routes.mjs --locked
 ```
 
 สร้างชิ้นภาพซ้ำตาม sprites.py → terrain.mjs → compose.mjs → atlas.mjs → install.mjs กำหนด PLAYWRIGHT_DIR และ CHROME_PATH ตามเครื่อง มี play.mjs ทดสอบ Chrome บนเซฟแยก
+
+## ตรวจเล่นจริงและเปิดเบต้า 21 ธ.ค. 2026
+
+ทดสอบ Chrome บนเซฟแยก เดินจากทุ่งใบอ่อนผ่าน 6 ประตูถึงศาลาม่านเงา เดินไปศาลา กระจก ซากศาลา ตรวจละอองพลังมืดหลายเฟรม และย้อนผ่านแอ่งเกลือเหมันต์แล้วกลับได้ทั้งสองฝั่ง พิกัดและชื่อแมปตรง ไม่มี client error
+
+[World Map](../previews/shadowveil-pavilion/atlas.jpg) · [ทางใต้](../previews/shadowveil-pavilion/south.jpg) · [ศาลา](../previews/shadowveil-pavilion/pavilion.jpg) · [กระจก](../previews/shadowveil-pavilion/mirror.jpg) · [ซากศาลา](../previews/shadowveil-pavilion/ruins.jpg) · [ประตูฝั่งแอ่งเกลือ](../previews/shadowveil-pavilion/frost.jpg) · [กลับเข้าศาลา](../previews/shadowveil-pavilion/return.jpg)
+
+รุ่นออนไลน์ [8cffdabf](https://github.com/Blackwell-cc/MMORPG/commit/8cffdabf) บน codex/shadowveil-live จากเบต้า 66bc7db5 ใช้เฉพาะงานแมปจาก [c0efd070](https://github.com/Blackwell-cc/MMORPG/commit/c0efd070) รักษาแผนที่และคุณสมบัติรุ่นเดิมรวมเพดานเลเวล
+
+- ซ้อมรุ่นใหม่และ rollback ด้วยสำเนาเซฟ v13 ผ่าน โหลด 13 ตัวละครทั้งสองรุ่น
+- สำรองก่อนสลับจริง D:/upclass-beta/gear-786/backups/beta-20261221-143051.sqlite
+- เปิด 15 แมป หน้าเข้าเกม smoke 9/9 เซฟจริง v13 โหลดครบ 13 ตัวละคร
+- จากลิงก์เบต้าเดิม /health ตอบรุ่น 8cffdabf พร้อมชื่อศาลาม่านเงา ตรวจ HTTP 200 สำหรับ World Map V6, ไฟล์ศาลาและถนนประตูฝั่งแอ่งเกลือ ขนาดไฟล์ตรงกับ build
+- ทดสอบการเดินและเอฟเฟกต์ใช้เซฟแยก การลองสองผู้เล่นในศาลาม่านเงาบนเบต้าจริงรอเจ้าของกับเพื่อน
+
+prototypePlayable=true, onlineVerified=true, deployed=true สำหรับรุ่นเบต้า 8cffdabf · รอ Claude Code ตรวจรวม main

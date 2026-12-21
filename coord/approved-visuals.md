@@ -2,7 +2,7 @@
 
 ## ศาลาม่านเงา · G9.95–96
 
-เจ้าของรับ [ภาพ](../art/final/shadowveil-pavilion/selected.png) ให้สร้างและเปิดเกมจริง · [ผังจากเกม](../previews/shadowveil-pavilion/overview.jpg) · [รายละเอียดและผลตรวจ](shadowveil-pavilion.md) · codex/shadowveil-pavilion รอ Claude Code ตรวจรวม main
+เจ้าของรับ [ภาพ](../art/final/shadowveil-pavilion/selected.png) ให้สร้างและเปิดเกมจริง · [ผังจากเกม](../previews/shadowveil-pavilion/overview.jpg) · [รายละเอียดและผลตรวจ](shadowveil-pavilion.md) · codex/shadowveil-pavilion · เบต้า 8cffdabf เปิดแล้ว รอ Claude Code ตรวจรวม main
 
 ## ลานผาอัคนี V3 · G9.93–94
 
