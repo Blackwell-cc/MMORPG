@@ -37,6 +37,8 @@ interface Host {
   read(): Situation;
   mapName(mapId:string):string;
   available(id:string):boolean;
+  /** Archer และ Mage: สกิลนี้ยิงได้ตอนนี้ไหม (คูลดาวน์ มานา และเพิ่งยิงจบท่าก่อน) */
+  rangedSkillReady(id:string):boolean;
   cancel():void;
   act(order:HuntOrder,now:number):boolean;
 }
@@ -98,12 +100,12 @@ export class AutoControl {
       const cur = h.read();
       const { me } = cur;
       const mage = rangedTrial(me);
-      const skills = huntingSkills(config,h.potions.slots.entries(),cur.ranks);
+      const skills = huntingSkills(config,h.potions.slots.entries(),cur.ranks,!!cur.me?.archerTrial);
       if (!me || !cur.connected || !cur.state?.mapId || me.hp <= 0 || cur.blocked)
         return "ตัวละครยังไม่พร้อม";
       if (start) {
         if (!types.length) return "ไม่มีมอนสเตอร์ให้ล่าในแมพนี้";
-        const error = canHunt(config, mage, skills);
+        const error = canHunt(config, skills);
         if (error) return error;
         // (G7.64) ถืออาวุธของอาชีพตัวเองได้ · กฎเดียวกับเซิร์ฟเวอร์ (handsAllowCast)
         if (mage && !handsAllowCast(me, me.gear)) return me.archerTrial ? "ถอดของที่ Archer ใช้ไม่ได้ออกจากมือก่อนใช้ธนู" : "ถอดของที่ Mage ใช้ไม่ได้ออกจากมือก่อนใช้คทา";
@@ -168,8 +170,9 @@ export class AutoControl {
     const supplies = huntSupplies(c,me,mp,maxMp,bag);
     if (supplies.stop) return this.stop(supplies.stop);
     if (supplies.use) h.potions.autoUse(supplies.use);
-    const skills = huntingSkills(c,h.potions.slots.entries(),ranks);
-    const err = canHunt(c,rangedTrial(me),skills);
+    const ranged = rangedTrial(me);
+    const skills = huntingSkills(c,h.potions.slots.entries(),ranks,!!me.archerTrial);
+    const err = canHunt(c,skills);
     if (err) return this.stop(err);
     // (G12.10) มานาไม่พอไม่หยุด: ready ด้านล่างตัดสกิลที่จ่ายมานาไม่ได้ huntOrder จึงตีธรรมดาแทน หรือรอถ้าปิดตีธรรมดา
     const mobs: MonsterView[] = [];
@@ -180,6 +183,8 @@ export class AutoControl {
       drops.push({id, x:d.x, y:d.y, gear: !!equipmentOf(d.itemTypeId)});
     });
     const ready = skills.flatMap(id => {
+      // Archer และ Mage: ความพร้อมตัดสินที่ฉาก (ระยะตัดสินใน huntOrder ด้วยระยะยิงเดียวกับตีธรรมดา)
+      if (ranged) return h.rangedSkillReady(id) ? [{id,reach:Number.POSITIVE_INFINITY}] : [];
       const move = getMove(id);
       return move && h.available(id) && mp !== undefined && canPayMp(mp,id) ? [{id,reach:skillReach(move)}] : [];
     });

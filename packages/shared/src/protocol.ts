@@ -456,6 +456,8 @@ export interface ActionEvent {
   requestId?: string;
   /** (ลูกทีม ก เพิ่ม) ลำดับจังหวะคอมโบของตีปกติ เริ่มที่ 0 ใช้กับ getMove(moveId, comboIndex) ใน data/moves.ts */
   comboIndex?: number;
+  /** ระดับเวทที่เซิร์ฟเวอร์ใช้ตัดสิน เพื่อให้ภาพขั้นสกิลตรงกับผลจริง */
+  mageRank?: number;
   /**
    * (หัวหน้าเพิ่ม 12 ธ.ค.) ทิศที่ท่าหันไป (เรเดียน) ที่เซิร์ฟเวอร์ใช้ตัดสินจริง ใส่ในท่าที่ไม่มีเป้าล็อกและไม่มีวงเตือน เช่น ดาบกวาด
    * เครื่องผู้เล่นอื่นใช้หันภาพท่าให้ตรงกับที่โดนจริง (ข้อความนี้มาถึงก่อนสถานะทิศหันชุดใหม่)
@@ -470,6 +472,8 @@ export interface ActionEvent {
 
 /** ผลการโดน 1 ครั้งต่อจังหวะต่อเป้าหมาย ฝั่งภาพแสดงเลขดาเมจตามข้อความนี้ครั้งเดียว */
 export interface HitEvent {
+  /** Status that the server actually applied to this monster. */
+  mageStatus?: { kind:"burn"|"chill"|"freeze"|"shock"|"stagger"|"stun"; durationMs:number };
   actionId: string;
   /** ลำดับจังหวะในท่า เริ่มที่ 0 */
   hitIndex: number;
@@ -937,6 +941,8 @@ export interface GrowthSnapshot {
   skillRanks: Record<string, number>;
   /** แต้มสกิลที่ยังลงได้ */
   skillPoints: number;
+  /** เปิดปุ่มคืนแต้ม Mage ในเซิร์ฟเวอร์ทดสอบ */
+  mageSkillReset?: boolean;
   /**
    * (G4.20 ทีม H) ค่าพลังต่อสู้ที่เซิร์ฟเวอร์คิด (rules/derived-stats.ts) · หน้าต่างสเตตัสและหน้าตัวละครอ่านอย่างเดียว
    * ไม่มี = เซิร์ฟเวอร์รุ่นเก่า (แสดง "—")
@@ -1025,6 +1031,7 @@ export interface AllocateStatsResult {
 export interface LearnSkillsMessage {
   requestId: string;
   ranks: Record<string, number>;
+  resetMage?: true;
 }
 
 export type LearnSkillsFailReason =

@@ -1,3 +1,6 @@
+import { paintMageCast, paintMageGround, paintMageImpact, paintMageStatus } from "./mage-battle-fx.ts";
+import { trialMageAttack } from "@upclass/shared/data/mage-541.ts";
+import type { HitEvent } from "@upclass/shared";
 import { ForestView } from "./forest-view.ts";
 // ตัววาดโลกด้วยภาพที่เจ้าของอนุมัติ: วาดลงผืนผ้าใบ 2D ที่วางทับกล้อง Phaser ด้วยฟังก์ชันวาดของ Codex
 // ทำไมใช้ผืนผ้าใบ 2D: ภาพต้นแบบของ Codex ทั้งตัวละคร เอฟเฟกต์ เลข และเสียง เขียนด้วย Canvas 2D
@@ -253,6 +256,15 @@ export class ArtWorld implements WorldRenderer {
   private readonly archer = new ArcherArt();
   private isRanged(id: string) { return this.mage.has(id) || this.archer.has(id); }
   private readonly players = new Map<string, WarriorView>();
+  private readonly mage541Fx = new Map<string,{
+    action:import("@upclass/shared").ActionEvent;start:number;impact:number;
+    spell:NonNullable<ReturnType<typeof trialMageAttack>>;
+    beats:number[];
+    center?:{x:number;y:number};
+    lastContact?:{index:number;point:{x:number;y:number}};
+  }>();
+  private readonly mageContacts: {id:string;target:string;from:{x:number;y:number};at:number;radius:number}[]=[];
+  private readonly mageStatuses=new Map<string,Map<string,{at:number;duration:number}>>();
   /** ภาพท่าพุ่ง V82 ต่อผู้เล่น (ฉากส่งทุกเฟรมผ่าน PlayerSprite.setDash) · ชั้นท่าพุ่งของลูกทีม ง รอบ 11 */
   private readonly dashFx = new Map<string, DashFx>();
   private readonly dashLog = new DashLayerLog();
@@ -438,7 +450,15 @@ export class ArtWorld implements WorldRenderer {
     return face ? { ...face, job: archer ? "Archer" as const : "Mage" as const } : undefined;
   }
   rangedCast(e: import("@upclass/shared").ActionEvent, elapsed: number): void {
-    (this.archer.has(e.actorId) ? this.archer : this.mage).cast(e, nowS()-elapsed/1000);
+    const start=nowS()-elapsed/1000;
+    const spell=trialMageAttack(e.moveId,e.mageRank);
+    if(spell) {
+      const visibleStart=nowS()-Math.min(Math.max(elapsed,0),100)/1000;
+      this.mage541Fx.set(e.actionId,{action:e,start:visibleStart,impact:Math.max(100,e.resolvesAt-e.startedAt),spell,beats:spell.move.beats.map(beat=>beat.atMs)});
+      this.mage.cast(e,visibleStart);
+      return;
+    }
+    (this.archer.has(e.actorId) ? this.archer : this.mage).cast(e,start);
   }
   rangedBolt(e: import("@upclass/shared").MageBoltEvent, elapsed: number): void {
     if (e.projectile === "arrow") {
@@ -447,11 +467,31 @@ export class ArtWorld implements WorldRenderer {
     }
     else this.mage.launch(e, nowS()-elapsed/1000);
   }
-  rangedImpact(actionId: string, hitIndex = 0, targetId?: string): void {
+  rangedImpact(actionId: string, hitIndex = 0, targetId?: string,status?:HitEvent["mageStatus"]): void {
+    const fx=this.mage541Fx.get(actionId);
+    const target=targetId ? this.monsters.get(targetId) : undefined;
+    if (fx && target && targetId && hitIndex<100) {
+      const actor=this.players.get(fx.action.actorId);
+      const point={x:target.wx,y:target.wy-19};
+      const id=fx.action.moveId;
+      const from=id.includes(".lightning.") && fx.lastContact?.index===hitIndex ? fx.lastContact.point :
+        actor ? {x:actor.wx,y:actor.wy-56} : point;
+      fx.lastContact={index:hitIndex,point};
+      this.mageContacts.push({id,target:targetId,from,at:nowS(),radius:fx.spell.size});
+    }
+    if(status && targetId) {
+      const live=this.mageStatuses.get(targetId) ?? new Map();
+      live.set(status.kind,{at:nowS(),duration:status.durationMs});
+      this.mageStatuses.set(targetId,live);
+    }
     this.mage.contact(actionId, nowS(), this.monsters);
     this.archer.contact(actionId, nowS(), this.monsters, hitIndex, targetId);
   }
-  cancelRanged(id: string): void { this.mage.cancel(id); this.archer.cancel(id); }
+  cancelRanged(id: string): void {
+    this.mage.cancel(id);
+    this.archer.cancel(id);
+    for (const [key,fx] of this.mage541Fx) if (fx.action.actorId===id && (nowS()-fx.start)*1000<fx.impact) this.mage541Fx.delete(key);
+  }
 
   createPlayer(init: { id: string; isSelf: boolean }): PlayerSprite {
     const view = new WarriorView(init.id, init.isSelf);
@@ -1108,6 +1148,19 @@ export class ArtWorld implements WorldRenderer {
       paintWarriorGround(ctx, this.effects, this.groundAction(charging[0], now), charging[0] ?? { x: 0, y: 0 }, now, CALM);
       for (const p of charging.slice(1)) paintWarriorGround(ctx, [], this.groundAction(p, now), p, now, CALM);
     }
+    ctx.save();
+    ctx.scale(1/UNIT,1/UNIT);
+    for(const fx of this.mage541Fx.values()) {
+      const p=this.players.get(fx.action.actorId);
+      if(!p)continue;
+      const t=fx.action.targetId ? this.monsters.get(fx.action.targetId) : undefined;
+      const origin={x:p.wx,y:p.wy};
+      const target=fx.center ?? (t ? {x:t.wx,y:t.wy} : origin);
+      const fixed=fx.spell.support==="slow" || fx.spell.support==="reveal";
+      paintMageGround(ctx,fx.action.moveId,fixed?target:origin,target,(now-fx.start)*1000,fx.impact,
+        fx.spell.size,fx.beats,rigCalm);
+    }
+    ctx.restore();
     this.drawWarnings(ctx);
     for (const m of this.monsters.values()) {
       if (m.hidden) continue;
@@ -1167,6 +1220,44 @@ export class ArtWorld implements WorldRenderer {
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) a.draw();
     this.mage.front(ctx, now, CALM, this.monsters);
+    ctx.save();
+    ctx.scale(1/UNIT,1/UNIT);
+    for (const [id,fx] of this.mage541Fx) {
+      const elapsed=(now-fx.start)*1000;
+      const lifetime=Math.max(fx.beats.at(-1) ?? fx.impact,fx.impact)+(fx.spell.support ? 4400 : 1650);
+      if(elapsed>=lifetime) {this.mage541Fx.delete(id);continue;}
+      const p=this.players.get(fx.action.actorId);
+      if(!p) continue;
+      const target=fx.action.targetId ? this.monsters.get(fx.action.targetId) : undefined;
+      const origin={x:p.wx,y:p.wy};
+      const targetPoint=target ? {x:target.wx,y:target.wy} : origin;
+      if(elapsed>=fx.impact) fx.center ??= targetPoint;
+      const side=target && target.wx<p.wx ? -1 : 1;
+      const tip=this.mage.spellTip(fx.action.actorId,fx.action.actionId) ?? {x:p.wx+side*52,y:p.wy-65};
+      const anchor=fx.spell.support==="slow" || fx.spell.support==="reveal" ? fx.center ?? origin : origin;
+      paintMageCast(ctx,fx.action.moveId,tip,anchor,fx.center ?? targetPoint,elapsed,fx.impact,
+        fx.spell.size,fx.beats,fx.spell.rank,REDUCED_MOTION?.matches ?? CALM);
+    }
+    for(let i=this.mageContacts.length-1;i>=0;i--) {
+      const hit=this.mageContacts[i]!;
+      const age=(now-hit.at)*1000;
+      const target=this.monsters.get(hit.target);
+      if(!target || age>=580) {this.mageContacts.splice(i,1);continue;}
+      const reduced=REDUCED_MOTION?.matches ?? CALM;
+      paintMageImpact(ctx,hit.id,{x:target.wx,y:target.wy},hit.from,reduced?180:age,hit.radius);
+    }
+    for(const [id,states] of this.mageStatuses) {
+      const target=this.monsters.get(id);
+      if(!target || target.hp<=0){this.mageStatuses.delete(id);continue;}
+      for(const [kind,state] of states) {
+        const age=(now-state.at)*1000;
+        const left=state.duration-age;
+        if(left<=0) states.delete(kind);
+        else if(kind!=="chill" || !states.has("freeze")) paintMageStatus(ctx,kind,{x:target.wx,y:target.wy},age,left);
+      }
+      if(!states.size) this.mageStatuses.delete(id);
+    }
+    ctx.restore();
     this.archer.front(ctx, now, CALM, this.monsters);
     // ?debug=collide: เส้นขอบชนทับภาพทุกอย่าง จะได้เทียบกับภาพได้ชัด
     if (this.props) {

@@ -401,5 +401,11 @@ export function migrate(db: DatabaseSync, upTo: number = SCHEMA_VERSION): void {
       player_id TEXT PRIMARY KEY REFERENCES players(player_id) ON DELETE CASCADE,
       look TEXT NOT NULL CHECK(look GLOB '[MF]0[1-9]:[0-9]:[0-4]')
     ) STRICT`);
+    db.exec(`CREATE TABLE IF NOT EXISTS skill_reset_requests (
+      player_id TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
+      request_id TEXT NOT NULL,
+      applied_json TEXT NOT NULL,
+      PRIMARY KEY (player_id, request_id)
+    ) STRICT`);
   }
 }

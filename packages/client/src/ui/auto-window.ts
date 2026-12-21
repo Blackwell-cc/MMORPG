@@ -4,7 +4,7 @@ import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { skillArt } from "../art/ui/v109-art.ts";
 import { QUEST_ART } from "../art/ui/v71-art.ts";
-import { AUTO_FULL, autoChoice, type AutoChoice } from "../logic/auto-hunt.ts";
+import { ARCHER_HUNT_SKILLS, AUTO_FULL, autoChoice, autoSkillOk, autoSkillRank, skillDef, type AutoChoice } from "../logic/auto-hunt.ts";
 import { HOTBAR_KEYS, type HotbarLayout } from "../logic/hotbar-items.ts";
 import { itemIcon } from "./item-icon.ts";
 import { el, img } from "./town-panels.ts";
@@ -12,6 +12,15 @@ import targetsArt from "../../../../data/Monster/youngleaf-v1.png?url";
 import archerArt from "../../playtest/archer.png?url";
 import mageArt from "../../playtest/mage-03.png?url";
 import "./auto-window.css";
+
+/** ชื่อสั้นในช่องสกิล (ยังไม่มีภาพของสกิล Mage และ Archer): Mage = ธาตุ + ขั้น เช่น "Fire I" · อื่น ๆ ตัดให้พอดีช่อง */
+function shortName(id: string, name: string): string {
+  if (id === "archer.pierce") return "ผ่าแนว";
+  if (id === "archer.volley") return "3 ศร";
+  const mage = /^mage541\.(\w+)\.(1|2|3|advanced)$/.exec(id);
+  if (mage) return `${mage[1]![0]!.toUpperCase()}${mage[1]!.slice(1)} ${mage[2] === "advanced" ? "Adv" : "I".repeat(Number(mage[2]))}`;
+  return name.slice(0, 7);
+}
 
 export interface AutoWindowContext {
   config: AutoChoice;
@@ -181,16 +190,24 @@ export class AutoWindow {
     }
     const usable = new Set<string>();
     const picked = () => find(".au-picked").textContent = `ใช้ ${draft.skills.length} / ${usable.size} ท่า`;
+    // Archer: สกิลอยู่ที่ปุ่ม 1 (สามศรไล่เงา) และ 2 (ศรผ่าแนว) ตายตัว ไม่ได้อยู่บนแถบลัด
+    const [pierceId, volleyId] = ARCHER_HUNT_SKILLS as readonly [string, string];
+    const layout: HotbarLayout = ctx.archer ? {"1":{kind:"skill",id:volleyId},"2":{kind:"skill",id:pierceId}} : ctx.slots;
     for (const key of HOTBAR_KEYS) {
-      const entry = ctx.slots[key];
+      const entry = layout[key];
       const slot = el("label", "", bar);
       const face = el("span", "", slot);
       el("b", "", slot).textContent = key;
-      const skill = entry?.kind === "skill" && !ctx.archer && !ctx.mage ? SKILL_BY_ID.get(entry.id) : undefined;
-      if (skill && skill.inGame && skill.kind !== "passive" && (ctx.ranks[skill.id] ?? 0) > 0) {
+      const skill = entry?.kind === "skill" ? skillDef(entry.id) : undefined;
+      if (skill && skill.inGame && autoSkillOk(skill.id) && autoSkillRank(skill.id, ctx.ranks) > 0) {
         usable.add(skill.id);
         const icon = skillArt(skill.id);
+        // สกิล Mage และ Archer ยังไม่มีภาพในชุด v109: ใช้ชื่อสั้นแทน
         if (icon) img(icon, "", face);
+        else {
+          face.textContent = shortName(skill.id, skill.name);
+          face.classList.add("au-label");
+        }
         slot.title = skill.name;
         const toggle = el("input", "", slot);
         toggle.type = "checkbox";

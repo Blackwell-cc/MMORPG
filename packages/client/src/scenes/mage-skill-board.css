@@ -1,0 +1,20 @@
+.mage-skill-root{z-index:120}
+.mage-skill-frame .mage-branch{font-size:19px;white-space:nowrap}
+.mage-skill-frame .skw-node-name{font-size:14px;line-height:17px}
+.mage-skill-frame .skw-node-row .skw-tag{font-size:11px;line-height:15px}
+.mage-skill-frame .skw-node{cursor:pointer}
+.mage-skill-frame .skw-node:focus-visible{outline:3px solid #167d9e;outline-offset:4px}
+.mage-skill-frame .skw-nav[aria-pressed=true]{background:#28554a;outline:1px solid #d6ae66}
+.mage-skill-frame .mage-art{display:grid;place-items:center;background-color:#274039;background-repeat:no-repeat;color:#ffe0a1;font-size:25px;border-radius:7px}
+.mage-skill-frame .mage-element{position:absolute;z-index:2;top:-2px;left:-6px;width:19px;height:19px;border-radius:50%;border:1px solid #f8d98c;color:#fff2ce;font:700 13px/17px system-ui;box-shadow:0 1px 3px #452e20;pointer-events:none}
+.mage-skill-frame .skw-detail-name{font-size:23px;white-space:nowrap}
+.mage-skill-frame .skw-detail-line{white-space:nowrap}
+.mage-skill-frame .skw-status.skw-tip{margin:0;text-align:left;white-space:normal;line-height:14px}
+.mage-skill-frame .mage-cast{font-size:13px;line-height:1}
+.mage-skill-frame .mage-cast:disabled{opacity:.55;cursor:default}
+.mage-compare{display:grid;grid-template-columns:1fr 18px 1fr;gap:8px;align-items:center;text-align:center;white-space:pre-line;background:#213e3c;border:1px solid #45605a;border-radius:8px;padding:6px;font-size:13px;color:#ffebc3}
+.mage-compare span:last-child{color:#9ce6c4}
+.mage-milestones{white-space:pre-line;border-top:1px solid #45605a;color:#ffebc3;padding-top:5px;font-size:13px;line-height:19px}
+.mage-requirement{display:grid;align-content:center;min-height:100%;padding:6px 10px;border-radius:7px;background:#2e3d3a;border:1px solid #54605b;color:#ffe2b3;font-size:14px}
+.mage-requirement.met{background:#1d4b41;color:#a3e4c6;border-color:#468372}
+.mage-plan-row{padding:4px 7px;border-bottom:1px solid #dcbd85}

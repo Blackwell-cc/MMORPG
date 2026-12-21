@@ -121,6 +121,11 @@ export class MageArt {
     if (body) { delete body.tip; body.cast = { start, target: e.targetId, id: e.actionId }; }
   }
 
+  spellTip(actorId:string,actionId:string): Point | undefined {
+    const body=this.bodies.get(actorId);
+    return body?.cast?.id===actionId ? body.tip : undefined;
+  }
+
   launch(e: MageBoltEvent, start: number) {
     const body = this.bodies.get(e.actorId);
     const tip = body?.cast?.id === e.actionId ? body.tip : undefined;
