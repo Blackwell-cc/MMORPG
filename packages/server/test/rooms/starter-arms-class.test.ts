@@ -89,7 +89,7 @@ for (const jobId of ["archer", "mage"] as const) {
     await p.sdk.leave();
     await until(() => !room.state.players.has(p.sessionId), "ออกจากห้อง");
     // The room closes when the last player leaves: re-enter a new room, like logging back in.
-    const next = (await makeRoom(server, { spawn: { x: 1000, y: 800 }, sight })).room;
+    const next = (await makeRoom(server, { slimes: [], spawn: { x: 1000, y: 800 }, sight })).room;
     const back = await enter(next, key);
     assert.deepEqual(handsOf(next, back.sessionId), [undefined, undefined], "relog: still empty, no regrant");
     assert.equal(await owned(playerId, SWORD), 1);
@@ -99,7 +99,7 @@ for (const jobId of ["archer", "mage"] as const) {
 }
 
 test("G7.107 ห้องจริง: Novice เป็น Warrior ถือดาบและโล่เริ่มต้นต่อ", async () => {
-  const { room } = await makeRoom(server, { spawn: { x: 1000, y: 800 }, sight });
+  const { room } = await makeRoom(server, { slimes: [], spawn: { x: 1000, y: 800 }, sight });
   const p = await enter(room, "starter-warrior-" + newRequestId());
   p.sdk.send(C2S.noviceLab, { requestId: newRequestId(), action: "to10" });
   await until(() => room.state.players.get(p.sessionId)!.level === 10, "Lv10");
