@@ -83,14 +83,11 @@ const { TOWN_01, TOWN_01_SPOTS } = await import("@upclass/shared/data/town-01.ts
 const { PLAYER } = await import("@upclass/shared/data/player.ts");
 const { TALK_RANGE, npcsOnMap } = await import("@upclass/shared/data/npcs.ts");
 const { TOWN_V69_ACTORS } = await import("@upclass/shared/data/town-v69.generated.ts");
-// (G18.49) 1b: ข้อความแหล่งดรอปในกระเป๋ามาจากโค้ดเดียวกับที่กระเป๋าใช้ (ตารางดรอปใน shared) ไม่เขียนเลขตายตัว
-const { itemInfo, chanceText, rangeText } = await import("../../packages/client/src/logic/bag-v88.ts");
-const { TH } = await import("../../packages/client/src/logic/text-th.ts");
+// (G18.49) 1b: ช่อง "ที่มา" ในกล่องรายละเอียดกระเป๋าสร้างจากข้อมูลเดียวกับที่กระเป๋าใช้ (itemInfo → ตารางดรอปใน shared)
+// ไม่เขียนเลขหรือชื่อตายตัว · ตั้งแต่ G7.101 กระเป๋าแสดงชื่อมอนที่ดรอป (ไม่ซ้ำ) อย่างเดียว ไม่มีแผนที่/อัตรา (ui/bag-v88.ts)
+const { itemInfo } = await import("../../packages/client/src/logic/bag-v88.ts");
 const JELLY = itemInfo("mat.slime-jelly");
-const JELLY_FROM = JELLY.sources.flatMap((src) => {
-  const where = src.mapIds.map((m) => TH.mapNames[m] ?? m).join(", ");
-  return [where ? TH.v88.sourceWhere(src.monsterName, where) : src.monsterName, TH.v88.sourceOdds(chanceText(src.chance), rangeText(src.min, src.max))];
-});
+const JELLY_FROM = [...new Set(JELLY.sources.map((src) => src.monsterName))];
 if (JELLY_FROM.length === 0) throw new Error("เยลลี่สไลม์ไม่มีแหล่งดรอปในตาราง shared (1b ตรวจไม่ได้)");
 // (G5.19 · แชมป์ 16 ธ.ค.) จำนวนสกิลที่ยังไม่อยู่ในเกม (ผังสีเทา) อ่านจากตารางสกิล ไม่ตายตัว: G5.19 เปิด 5 ปุ่มแล้ว 10 → 5
 const { SKILLS: SKILL_TABLE } = await import("@upclass/shared/data/growth.ts");
