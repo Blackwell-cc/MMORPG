@@ -44,7 +44,13 @@
     "report": "coord/novice-beta-release.md",
     "approved": true,
     "version": "01eda312",
-    "onlineVerificationScope": "Public health/build version and exact approved neck asset hashes only; owner tested gameplay before release; no repeat gameplay test."
+    "onlineVerificationScope": "Public health/build version and exact approved neck asset hashes only; owner tested gameplay before release; no repeat gameplay test.",
+    "headwearFix": {
+      "task": "G18.48",
+      "frontendVersion": "fbf8a46f",
+      "deployed": true,
+      "report": "coord/empty-head-fix.md"
+    }
   },
   "noviceProgression": {
     "tasks": [
@@ -65,13 +71,22 @@
     "report": "coord/novice-progression.md"
   },
   "friendBeta": {
-    "task": "G10.51",
-    "version": "01eda312",
-    "verifiedOn": "2026-12-20",
+    "task": "G7.95",
+    "version": "08c4e705",
+    "verifiedOn": "2026-12-21",
     "deployed": true,
     "onlineVerified": true,
-    "scope": "Invite-only temporary HTTPS. Public character select, extra Mage slot to invite gate and build assets verified. Name, delayed map, first quest and resume checked in all three classes with isolated saves.",
+    "scope": "Invite-only beta over live 9c28d5b3, preserving G15 settings and prior gear. G7.95 Caravan class headwear/quiver. Seven passing checks including isolated room kill/drop/pickup/equip. Public version, nine maps, ten saved characters, schema v12, invitation gate without joining. Visual equipment and animation were not reviewed this round.",
     "externalFriendPlaytestVerified": false,
-    "report": "coord/novice-beta-release.md"
+    "report": "coord/camp-class-kit/live.md",
+    "frontendVersion": "08c4e705",
+    "frontendReport": "coord/camp-class-kit/live.md",
+    "tasks": [
+      "G7.91",
+      "G7.92",
+      "G7.93",
+      "G7.94",
+      "G7.95"
+    ]
   }
 }

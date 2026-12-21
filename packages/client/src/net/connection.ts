@@ -1,3 +1,6 @@
+import { C2S as ForgeC2S, S2C as ForgeS2C } from "@upclass/shared";
+import type { ForgeResult, ForgeMessage } from "@upclass/shared/data/forge.ts";
+import type { WarpMessage, WarpResult } from "@upclass/shared/data/warp.ts";
 // การเชื่อมต่อเซิร์ฟเวอร์จริงด้วย @colyseus/sdk 0.18 · ฐานจากหัวหน้า ลูกทีม ค เป็นเจ้าของต่อ
 //
 // การต่อใหม่ (เกณฑ์ข้อ 6 ฝั่งเกม) มี 3 ชั้น:
@@ -402,6 +405,11 @@ export class ColyseusLink implements GameLink {
     return this.send(BUY_CART_MESSAGE, msg);
   }
 
+  sendForge(msg: ForgeMessage): boolean { return this.send(ForgeC2S.forgeItem, msg); }
+
+  /** (G8.18) วาร์ปจากหน้าแผนที่โลก */
+  sendWarp(msg: WarpMessage): boolean { return this.send(C2S.warp, msg); }
+
   sendBrewPotion(msg: BrewPotionMessage): boolean {
     return this.send(BREW_POTION_MESSAGE, msg);
   }
@@ -659,6 +667,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(LOCK_RESULT_MESSAGE, (e: LockResult) => this.emitter.emit("lockResult", e));
     room.onMessage(BUY_RESULT_MESSAGE, (e: BuyResult) => this.emitter.emit("buyResult", e));
     room.onMessage(USE_ITEM_RESULT_MESSAGE, (e: UseItemResult) => this.emitter.emit("useItemResult", e));
+    room.onMessage(ForgeS2C.forgeResult, (e: ForgeResult) => this.emitter.emit("forgeResult", e));
     room.onMessage(BREW_POTION_RESULT_MESSAGE, (e: BrewPotionResult) => this.emitter.emit("brewPotionResult", e));
     room.onMessage(BUY_CART_RESULT_MESSAGE, (e: BuyCartResult) => this.emitter.emit("buyCartResult", e));
     room.onMessage(EQUIP_RESULT_MESSAGE, (e: EquipResult) => this.emitter.emit("equipResult", e));
@@ -695,6 +704,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.friendResult, (e) => this.emitter.emit("friendResult", e));
     room.onMessage(S2C.friendEvent, (e) => this.emitter.emit("friendEvent", e));
     room.onMessage(S2C.profileResult, (e) => this.emitter.emit("profileResult", e));
+    room.onMessage(S2C.warpResult, (e: WarpResult) => this.emitter.emit("warpResult", e));
     room.onMessage(S2C.transfer, (e: TransferEvent) => this.beginTransfer(room, e));
 
     room.onDrop((code) => {

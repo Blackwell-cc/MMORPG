@@ -1,0 +1,29 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ทุ่งหญ้าใบอ่อน · อุปกรณ์ Lv.10</title>
+<style>
+@font-face{font-family:P;src:url(../../../packages/client/public/art/v62/fonts/Prompt-Medium.ttf)}
+@font-face{font-family:P;font-weight:bold;src:url(../../../packages/client/public/art/v62/fonts/Prompt-SemiBold.ttf)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#25483e,#102b26 74%);color:#fff0d5;font:16px P,sans-serif}
+main{max-width:1220px;margin:auto;padding:32px 36px 30px}header,.bar,footer,.line{display:flex;align-items:center;justify-content:space-between}
+small{color:#efc281;letter-spacing:2px;font:bold 13px P}h1{margin:3px 0 0;font-size:32px}header{margin-bottom:22px}header aside{text-align:right;color:#c7dcd0}section{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}article{background:#14332e;border-radius:15px;overflow:hidden;border:1px solid #aa915a}
+figure{margin:0;background:radial-gradient(ellipse,#fff9e7,#f6e6c3 76%,#edd5a7);padding:12px 15px 22px;color:#694827;text-align:center}
+.line{font:bold 14px P;letter-spacing:1px}.line b{background:#704a2c;color:#fff5d7;padding:1px 9px;border-radius:6px;font:13px P;letter-spacing:0}
+figure img{display:block;width:93%;aspect-ratio:1;object-fit:contain;margin:5px auto 14px;filter:drop-shadow(1px 5px 3px #5a311b26)}a{color:inherit;text-decoration:none}
+h2{font-size:21px;margin:0;color:#432819}p{margin:0;font-size:14px} .bar{padding:18px 0;justify-content:center;gap:15px}
+.cell{width:48px;height:48px;position:relative;display:grid;place-items:center;border:2px solid var(--edge);border-radius:8px;background:radial-gradient(ellipse,var(--mid),#18202b 90%);box-shadow:0 2px 5px #04161477}
+.cell img{width:41px;height:41px;object-fit:contain}.cell::before{content:attr(data-grade);position:absolute;right:-1px;top:-1px;color:#10202e;background:var(--edge);font:bold 10px Arial;border-radius:0 6px 0 4px;padding:1px 3px}.cell::after{content:"Lv.10";position:absolute;bottom:0;left:0;font:bold 10px Arial;background:#081424ea;color:white;border-radius:0 3px 0 5px;padding:1px 2px}
+footer{color:#c7dcd0;font-size:14px;margin-top:22px}footer div{display:flex;gap:18px;align-items:center}footer img{height:44px;width:44px;object-fit:contain}footer span{color:#efc281}
+@media(max-width:980px){section{grid-template-columns:1fr 1fr}footer,header{flex-wrap:wrap;gap:14px}header aside{text-align:left}main{padding:20px}}
+@media(max-width:530px){main{padding:14px 8px}h1{font-size:24px}.bar{gap:4px}section{gap:6px}figure{padding:8px 2px 13px}.line{padding:0 6px}h2{font-size:15px}p{font-size:12px}footer div{gap:7px;flex-wrap:wrap}header aside,footer{font-size:12px}}
+</style>
+<main><header><div><small>UPCLASS ONLINE　 /　 MEADOW　01</small><h1>ทุ่งหญ้าใบอ่อน · อุปกรณ์ Lv.10</h1></div><aside>ไอคอนอุปกรณ์เฉพาะอาชีพ<br><small>CONCEPT　01</small></aside></header>
+<section></section>
+<footer><div><span>ไอคอนเดิมในทุ่ง</span><img src="../../../art/final/meadow-hands/acorn-bow.png"><img src="../../../art/final/items-v93/png/tracker-shield.png"><img src="../../../art/final/meadow-hands/puffcap-book.png"><img src="../../../art/final/outfit03/oak-headband.png"></div><div>ช่องกระเป๋า 48 px　 <b style="color:#e5ebfb">Ⅰ ธรรมดา</b><b style="color:#87e499">Ⅱ ดี</b><b style="color:#76beff">Ⅲ หายาก</b></div></footer></main>
+<script>
+const items=[["oakwing-quiver","ซองลูกธนูปีกโอ๊ก","Archer","อุปกรณ์รอง"],["oak-guard","หมวกเกราะอัศวินโอ๊ก","Warrior","ศีรษะ"],["spore-sage","หมวกเวทสปอร์คราม","Mage","ศีรษะ"],["ranger-leaf","หมวกพรานปีกใบ","Archer","ศีรษะ"]];
+items.forEach(([key,name,job,slot],i)=>{
+const file=key+'.png';
+const cells=[['I','#d7dfee','#768391'],['II','#6dda94','#3c875d'],['III','#70bbff','#4378ae']].map(([g,edge,mid])=>'<div class="cell" style="--edge:'+edge+';--mid:'+mid+'" data-grade="'+g+'"><img src="'+file+'" alt=""></div>').join('');
+document.querySelector('section').insertAdjacentHTML('beforeend','<article><figure><div class="line">0'+(i+1)+'<b>Lv.10</b></div><a href="'+file+'"><img src="'+file+'" alt="'+name+'"></a><h2>'+name+'</h2><p>'+job+'　·　'+slot+'</p></figure><div class="bar">'+cells+'</div></article>');
+});
+</script></html>

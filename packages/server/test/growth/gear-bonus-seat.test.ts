@@ -8,6 +8,10 @@ import { effectiveStats, skillRanksOf } from "@upclass/shared/rules/growth.ts";
 import { createMemoryGrowthLedger } from "../../src/growth/memory-growth.ts";
 import { GrowthSeat } from "../../src/growth/room-growth.ts";
 import { seatCombatStats, setCombatStats } from "../../src/growth/combat-stats.ts";
+import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
+import { ITEM } from "@upclass/shared/data/items.ts";
+import { PlayerState } from "../../src/rooms/state.ts";
+import { syncGearBonus } from "../../src/rooms/gear.ts";
 
 afterEach(() => setCombatStats(false));
 
@@ -45,4 +49,40 @@ test("สวิตช์ปิด: บวกบนค่าตามเลเว
   seat.gearBonus = { ...GEAR };
   const worn = seatCombatStats(seat, 10);
   assert.deepEqual([worn.atk, worn.def, worn.matk, worn.maxHp, worn.live], [bare.atk + 7, bare.def + 3, bare.matk, bare.maxHp + 15, false]);
+});
+
+// (G8.35 แชมป์ 19 ธ.ค. 2026) ดาบพรานป่า +6: เซิร์ฟเวอร์ (PlayerState.gear + forgeLevels → syncGearBonus) ตรงกับหน้าตัวละคร (activeGearTotals)
+// ATK 7 จากตัวดาบ + 6 จากตีบวก = 13 · ทั้งสวิตช์ค่าพลังเปิดและปิด
+async function forgedSix(rank: number) {
+  const seat = await seatWithHeart(rank);
+  const p = new PlayerState();
+  p.level = 10;
+  p.gear.set("right-hand", ITEM.trackerSword);
+  p.forgeLevels.set("right-hand", 6);
+  const bare = seatCombatStats(seat, 10);
+  syncGearBonus(p, seat);
+  const w = activeGearTotals([{ slot: "right-hand", itemTypeId: ITEM.trackerSword, forgeLevel: 6 }], "warrior");
+  assert.deepEqual(seat.gearBonus, { atk: w.atk, matk: w.matk, def: w.def, hp: w.hp }, "server = window");
+  assert.equal(w.atk, 7 + 6);
+  return { seat, bare, w };
+}
+
+test("G8.35 สวิตช์เปิด: ดาบ +6 เซิร์ฟเวอร์เท่ากับสูตรหน้าตัวละคร", async () => {
+  setCombatStats(true);
+  for (const rank of [0, 3]) {
+    const { seat, bare, w } = await forgedSix(rank);
+    const worn = seatCombatStats(seat, 10);
+    const client = warriorCombatStats({
+      level: 10, jobId: seat.jobId, stats: effectiveStats(seat.record.statsAdded),
+      skillRanks: skillRanksOf(seat.record.skillsLearned), gear: { atk: w.atk, def: w.def, matk: w.matk, hp: w.hp },
+    }, true);
+    assert.deepEqual(worn, client, `heart ${rank}`);
+    assert.equal(worn.atk, bare.atk + 13);
+  }
+});
+
+test("G8.35 สวิตช์ปิด: ดาบ +6 บวกบนค่าตามเลเวล", async () => {
+  const { seat, bare } = await forgedSix(0);
+  const worn = seatCombatStats(seat, 10);
+  assert.deepEqual([worn.atk, worn.def, worn.matk, worn.maxHp, worn.live], [bare.atk + 13, bare.def, bare.matk, bare.maxHp, false]);
 });

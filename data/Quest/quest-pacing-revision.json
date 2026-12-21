@@ -1,0 +1,249 @@
+{
+  "formatVersion": 1,
+  "id": "G10.56-quest-pacing",
+  "date": "2026-12-20",
+  "status": "designer-proposed-after-owner-request-for-longer-quests",
+  "runtimeEnabled": false,
+  "request": {
+    "confirmed": "increase duration beyond 2–4 kills; use groups of 5, 10 and 20",
+    "exactCounts": "proposed-not-yet-owner-selected"
+  },
+  "baseCommit": "0397756d",
+  "quests": [
+    {
+      "id": "main-return-01",
+      "episode": 1,
+      "monster": "สไลม์ใบไม้",
+      "previousQuantity": 3,
+      "proposedQuantity": 5,
+      "targetMinutes": [
+        3,
+        5
+      ],
+      "timingStatus": "design-target-not-measured",
+      "reason": "short tutorial before sustained farming"
+    },
+    {
+      "id": "main-return-02",
+      "episode": 2,
+      "monster": "เห็ดปุ๊กปิ๊ก",
+      "previousQuantity": 5,
+      "proposedQuantity": 10,
+      "targetMinutes": [
+        6,
+        10
+      ],
+      "timingStatus": "design-target-not-measured",
+      "reason": "gradually longer sustained hunting"
+    },
+    {
+      "id": "main-return-03",
+      "episode": 3,
+      "monster": "กระต่ายใบอ่อน",
+      "previousQuantity": 5,
+      "proposedQuantity": 10,
+      "targetMinutes": [
+        6,
+        10
+      ],
+      "timingStatus": "design-target-not-measured",
+      "reason": "gradually longer sustained hunting"
+    },
+    {
+      "id": "main-return-04",
+      "episode": 4,
+      "monster": "ปูหินลำธาร",
+      "previousQuantity": 6,
+      "proposedQuantity": 15,
+      "targetMinutes": [
+        10,
+        15
+      ],
+      "timingStatus": "design-target-not-measured",
+      "reason": "gradually longer sustained hunting"
+    },
+    {
+      "id": "main-return-05",
+      "episode": 5,
+      "monster": "ด้วงลูกโอ๊ก",
+      "previousQuantity": 5,
+      "proposedQuantity": 15,
+      "targetMinutes": [
+        10,
+        15
+      ],
+      "timingStatus": "design-target-not-measured",
+      "reason": "gradually longer sustained hunting"
+    },
+    {
+      "id": "main-return-06",
+      "episode": 6,
+      "monster": "กอบลินฝึกหัด",
+      "previousQuantity": 3,
+      "proposedQuantity": 20,
+      "targetMinutes": [
+        12,
+        18
+      ],
+      "timingStatus": "design-target-not-measured",
+      "reason": "gradually longer sustained hunting"
+    },
+    {
+      "id": "main-return-07",
+      "episode": 7,
+      "monster": "เกาลัดหนาม",
+      "previousQuantity": 4,
+      "proposedQuantity": 10,
+      "targetMinutes": [
+        10,
+        15
+      ],
+      "timingStatus": "design-target-not-measured",
+      "reason": "gradually longer sustained hunting"
+    },
+    {
+      "id": "main-return-08",
+      "episode": 8,
+      "monster": "แตนปีกยาว",
+      "previousQuantity": 4,
+      "proposedQuantity": 15,
+      "targetMinutes": [
+        12,
+        18
+      ],
+      "timingStatus": "design-target-not-measured",
+      "reason": "gradually longer sustained hunting"
+    },
+    {
+      "id": "main-return-09",
+      "episode": 9,
+      "monster": "ปลาครีบค้ำ",
+      "previousQuantity": 4,
+      "proposedQuantity": 20,
+      "targetMinutes": [
+        15,
+        20
+      ],
+      "timingStatus": "design-target-not-measured",
+      "reason": "long ordinary hunt to practice movement and resource use"
+    },
+    {
+      "id": "main-return-10",
+      "episode": 10,
+      "monster": "หนอนขอนไม้",
+      "previousQuantity": 3,
+      "proposedQuantity": 10,
+      "targetMinutes": [
+        12,
+        18
+      ],
+      "timingStatus": "design-target-not-measured",
+      "reason": "fewer than 20 due to stronger shield, attack or follow-up patterns"
+    },
+    {
+      "id": "main-return-11",
+      "episode": 11,
+      "monster": "ตัวนิ่มเกล็ดหิน",
+      "previousQuantity": 3,
+      "proposedQuantity": 10,
+      "targetMinutes": [
+        12,
+        18
+      ],
+      "timingStatus": "design-target-not-measured",
+      "reason": "fewer than 20 due to stronger shield, attack or follow-up patterns"
+    },
+    {
+      "id": "main-return-12",
+      "episode": 12,
+      "monster": "เขี้ยวเมเปิล",
+      "previousQuantity": 2,
+      "proposedQuantity": 10,
+      "targetMinutes": [
+        15,
+        20
+      ],
+      "timingStatus": "design-target-not-measured",
+      "reason": "fewer than 20 due to stronger shield, attack or follow-up patterns"
+    }
+  ],
+  "classTrial": {
+    "status": "proposed-not-applied-to-G5.1",
+    "recommendedLevel": 10,
+    "targets": [
+      {
+        "monsterDataKey": "acorn-beetle",
+        "level": 10,
+        "previousQuantity": 2,
+        "proposedQuantity": 5
+      },
+      {
+        "monsterDataKey": "rookie-goblin",
+        "level": 10,
+        "previousQuantity": 2,
+        "proposedQuantity": 5
+      }
+    ],
+    "totalKills": 10,
+    "targetMinutes": [
+      8,
+      12
+    ],
+    "baseJobRequirements": "unchanged-use-D20-decision"
+  },
+  "preserve": {
+    "starterReward": {
+      "baseExp": 30,
+      "jobExp": 15,
+      "coins": 60,
+      "items": [
+        {
+          "itemTypeId": "potion.hp-s",
+          "qty": 10
+        },
+        {
+          "itemTypeId": "potion.mp-s",
+          "qty": 10
+        }
+      ]
+    },
+    "jellyGuaranteeWithinFirstCreditedKills": 3,
+    "mainEpisodes2to6Rewards": "unchanged",
+    "forestRewards": "keep-existing-small-proposal-pending-playtest",
+    "monsterStats": "unchanged",
+    "noForcedParty": true,
+    "noTimeLimit": true,
+    "noPerfectPlayCondition": true,
+    "noRetroactiveReward": true,
+    "noLiveSaveChanges": true
+  },
+  "totals": {
+    "mainPrevious": 27,
+    "mainProposed": 75,
+    "forestPrevious": 20,
+    "forestProposed": 75,
+    "combinedPrevious": 47,
+    "combinedProposed": 150
+  },
+  "expBudget": {
+    "status": "from-source-profiles-not-measured-playtime",
+    "mainMonsterBaseExp": [
+      1910,
+      1995
+    ],
+    "mainWithCompletionBaseExp": [
+      2710,
+      2795
+    ]
+  },
+  "followUp": {
+    "task": "G10.57",
+    "requires": [
+      "synchronize-runtime-and-dialogue-after-count-selection",
+      "keep-third-kill-jelly-guarantee-independent-of-five-kill-goal",
+      "preserve-completed-and-credited-progress",
+      "check-real-kill-time-respawn-route-party-and-potion-cost",
+      "validate-growth-and-cap-before-enabling"
+    ]
+  }
+}

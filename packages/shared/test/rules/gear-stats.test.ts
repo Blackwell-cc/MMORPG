@@ -51,3 +51,16 @@ test("gearCombat feeds derived-stats: zero gear changes nothing", () => {
   const plus5 = warriorCombatStats({ ...input, gear: gearCombat({ ...emptyGearTotals(), atk: 5 }) }, true);
   assert.equal(plus5.atk, warriorCombatStats(input, true).atk + 5);
 });
+
+test("(G8.35) forge levels add through the same forge.ts function as the server, only on gear the class can use", async () => {
+  const { wornBonusTotals, forgeBonusOf } = await import("../../src/data/forge.ts");
+  const sword = { slot: "right-hand", itemTypeId: ITEM.trackerSword, forgeLevel: 6 };
+  const shield = { slot: "left-hand", itemTypeId: ITEM.travelerShield, forgeLevel: 3 };
+  const w = activeGearTotals([sword, shield], "warrior");
+  assert.deepEqual([w.atk, w.def, w.hp, w.matk], [7 + 6, 3 + 3, 15, 0]);
+  assert.deepEqual(wornBonusTotals([sword, shield]), { atk: w.atk, matk: w.matk, def: w.def, hp: w.hp });
+  assert.deepEqual(activeGearTotals([sword], "mage"), emptyGearTotals(), "Mage cannot use the sword, so its +6 does not count");
+  assert.deepEqual(forgeBonusOf(ITEM.leafStaff, 4), { matk: 4 });
+  assert.deepEqual(forgeBonusOf(ITEM.acornBow, 2), { atk: 2 });
+  for (const bad of [0, -1, 1.5, 11, undefined]) assert.equal(forgeBonusOf(ITEM.trackerSword, bad), undefined, String(bad));
+});

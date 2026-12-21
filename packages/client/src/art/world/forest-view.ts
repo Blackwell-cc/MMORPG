@@ -16,6 +16,31 @@ const clips:Record<string,string>={
   "stairs-gale-hawk":"M0 480 H528 V910 L449 918 L448 1023 H0Z",
   "stairs-ember-squirrel":"M545 469 H970 V1023 H476 V730 L527 688Z"
 };
+const atlasUrlOf=(typeId:string)=>typeId.startsWith("hollow.mill-")?millUrl:typeId.startsWith("hollow.camp-")?campUrl:typeId.startsWith("hollow.tower-")?towerUrl:typeId.startsWith("hollow.stairs-")?stairsUrl:forestAtlasUrl;
+function sheetOf(url:string){
+  let atlas=sheets.get(url);
+  if(!atlas){atlas=new Image();atlas.src=url;sheets.set(url,atlas)}
+  return atlas;
+}
+/** ภาพย่อมอนป่า (ใช้ในหน้าต่างตั้งค่า AUTO) · ตัดจากภาพชุดเดียวกับที่วาดในเกม · ภาพชุดยังโหลดไม่เสร็จ = วาดทีหลังเมื่อโหลดเสร็จ · ไม่มีภาพ = undefined */
+export function forestIcon(typeId:string,size:number):HTMLCanvasElement|undefined {
+  const art=forestArt.get(typeId);
+  if(!art||typeof document==="undefined"||typeof Image==="undefined")return undefined;
+  const canvas=document.createElement("canvas");
+  canvas.width=canvas.height=size;
+  const atlas=sheetOf(atlasUrlOf(typeId));
+  const paint=()=>{
+    const c=canvas.getContext("2d");
+    const [sx,sy,sw,sh]=art.xywh;
+    if(!c||!sw||!sh)return;
+    const k=Math.min(size/sw,size/sh);
+    c.clearRect(0,0,size,size);
+    c.drawImage(atlas,sx,sy,sw,sh,(size-sw*k)/2,(size-sh*k)/2,sw*k,sh*k);
+  };
+  if(atlas.complete&&atlas.naturalWidth)paint();
+  else atlas.addEventListener("load",paint,{once:true});
+  return canvas;
+}
 export class ForestView extends SlimeView {
   private readonly art;
   private readonly atlas?: HTMLImageElement;
@@ -24,7 +49,7 @@ export class ForestView extends SlimeView {
     this.art=forestArt.get(typeId)!;
     this.burst=true;
     if(typeof Image!=="undefined"){
-      const url=typeId.startsWith("hollow.mill-")?millUrl:typeId.startsWith("hollow.camp-")?campUrl:typeId.startsWith("hollow.tower-")?towerUrl:typeId.startsWith("hollow.stairs-")?stairsUrl:forestAtlasUrl;
+      const url=atlasUrlOf(typeId);
       let atlas=sheets.get(url);
       if(!atlas){atlas=new Image();atlas.src=url;sheets.set(url,atlas)}
       this.atlas=atlas;

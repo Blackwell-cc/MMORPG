@@ -1,3 +1,5 @@
+import type { ForgeDecision, ForgeMessage } from "@upclass/shared/data/forge.ts";
+import { WARP_COST, type WarpResult } from "@upclass/shared/data/warp.ts";
 // ฉากทุ่งล่า · ฐานจากหัวหน้า ลูกทีม ค เป็นเจ้าของต่อ
 // ฉากนี้รวมตรรกะฝั่งผู้เล่น: อ่านสถานะจากเซิร์ฟเวอร์ รับปุ่ม ส่งคำขอ และสั่งตัววาดผ่าน interface ใน src/view/
 // ฉากไม่สร้างรูปทรงเอง (ยกเว้นจุดที่กล้องตามซึ่งมองไม่เห็น) Codex จึงเปลี่ยนภาพได้โดยไม่แตะไฟล์นี้
@@ -404,6 +406,8 @@ export class FieldScene extends Phaser.Scene {
   private readonly newRequestId = createRequestIdFactory();
   private readonly bag = new Map<string, ItemStack>();
   /** (อุปกรณ์ขั้น B) ของที่สวมอยู่ ตามที่เซิร์ฟเวอร์ยืนยัน (ไม่อยู่ใน bag) */
+  private forging?: ForgeMessage;
+  private forgeOutcome?: ForgeDecision;
   private equipped: EquippedItem[] = [];
   /** ของที่เพิ่งเก็บสำเร็จ แต่สถานะยังไม่ทันลบออกจากพื้น ไม่ขอเก็บซ้ำ (dropId → หมดอายุเมื่อ) */
   private readonly claimedDrops = new Map<string, number>();
@@ -529,6 +533,7 @@ export class FieldScene extends Phaser.Scene {
     this.worldMap = new WorldMap(host);
     this.worldMap.onTravel = path => this.beginJourney(path);
     this.worldMap.onCancelTravel = () => this.cancelJourney();
+    this.worldMap.onWarp = (mapId) => this.requestWarp(mapId);
     this.worldMap.onWalk = (p) => {
       this.cancelJourney();
       if (!this.auto.open) this.mapClick = p;
@@ -692,6 +697,7 @@ export class FieldScene extends Phaser.Scene {
           blocked: !!(this.naming?.open || this.cameraZoomBlocked() || this.hud.windowOpen?.() || this.party.windowOpen),
         };
       },
+      mapName: id => mapNameOf(id),
       available: id => this.gate.skillReadyAtServer(id) <= this.serverNow,
       cancel: () => {
         this.autoRoute = undefined;
@@ -802,6 +808,15 @@ export class FieldScene extends Phaser.Scene {
       l.on("lockResult", (e) => this.shopReq.onLock(e)),
       l.on("buyResult", (e) => { this.potions.onBuyResult(e); this.resultSound(e.ok, "buy", e.requestId); }),
       l.on("useItemResult", (e) => { this.potions.onUseItemResult(e); this.resultSound(e.ok, "potion", e.requestId); }),
+      l.on("warpResult", (e) => this.onWarpResult(e)),
+      l.on("forgeResult", e => {
+        if (this.forging?.requestId !== e.requestId) return;
+        this.forging = undefined;
+        this.forgeOutcome = e;
+        this.onInventory(e.inventory);
+        this.refreshShop();
+        if (!this.shop && e.ok) this.hud.notice((e.success ? "ตีบวกสำเร็จ +" : "ตีบวกพลาด ระดับ +") + e.after, "info");
+      }),
       l.on("brewPotionResult", (e) => this.potions.brew.result(e)),
       l.on("buyCartResult", (e) => { this.potions.onBuyCartResult(e); this.resultSound(e.ok, "buy", e.requestId); }),
       l.on("equipResult", (e) => this.equips.onResult(e)),
@@ -882,7 +897,7 @@ export class FieldScene extends Phaser.Scene {
     this.lastBackgroundAt = now;
     const state = this.link.state;
     if (!state?.players || !state.monsters || !state.drops || this.link.status !== "connected" ||
-        this.transferTo !== undefined || state.mapId !== FIRST_MAP.id) {
+        this.transferTo !== undefined) {
       this.auto.stop("ออกจากพื้นที่ล่า");
       return;
     }
@@ -1110,6 +1125,7 @@ export class FieldScene extends Phaser.Scene {
       r.sprite.setStarterOutfit?.(!!p.starterOutfit);
       r.sprite.setArcherTrial?.(!!p.archerTrial);
       r.sprite.setGear?.(gearOfRemote(p));
+      r.sprite.setForgeGlow?.(p.forgeLevels?.get(p.archerTrial ? "left-hand" : "right-hand") ?? 0);
       // (V108) บัฟตั้งโล่ของคนอื่น · ระดับภาพจาก guardDefPct
       r.sprite.setWard?.((p.guardUntil ?? 0) - this.serverNow, wardRankOf(p.guardDefPct));
       this.noteLevel(key, p.level);
@@ -1205,6 +1221,7 @@ export class FieldScene extends Phaser.Scene {
     s.setDisconnected(false);
     s.setLifePose?.(pose);
     // (G5.19 · V108) บัฟตั้งโล่ตามเซิร์ฟเวอร์ (ภาพอย่างเดียว) · ระดับภาพจาก guardDefPct ของบัฟที่มีผลจริง
+    s.setForgeGlow?.(mine.forgeLevels?.get(mine.archerTrial ? "left-hand" : "right-hand") ?? 0);
     s.setWard?.((mine.guardUntil ?? 0) - this.serverNow, wardRankOf(mine.guardDefPct));
     // (G16.8) ท่าเดินของโครง V99g: เดินเฉพาะเฟรมที่มีคำสั่งเดินและเดินได้ ไม่มีคำสั่ง = ท่ายืนในเฟรมนี้
     s.setWalking?.(speedScale > 0 && (dir.x !== 0 || dir.y !== 0));
@@ -1831,6 +1848,27 @@ export class FieldScene extends Phaser.Scene {
     return { up: this.keys.W.isDown, down: this.keys.S.isDown, left: this.keys.A.isDown, right: this.keys.D.isDown };
   }
 
+  /** (G8.18) กดวาร์ปในหน้าแผนที่โลก */
+  private requestWarp(mapId: string): void {
+    if (this.link.status !== "connected" || this.transferTo !== undefined) return this.hud.notice("รอสักครู่ แล้วลองใหม่", "info");
+    this.cancelJourney();
+    this.auto.stop("วาร์ป");
+    if (!this.link.sendWarp?.({ requestId: this.newRequestId(), toMapId: mapId })) this.hud.notice("วาร์ปไม่ได้ในตอนนี้", "info");
+  }
+
+  private onWarpResult(e: WarpResult): void {
+    if (e.ok) {
+      this.worldMap?.close();
+      this.hud.notice(`วาร์ปแล้ว · -${e.cost} เหรียญ`, "info");
+      return;
+    }
+    const why: Record<string, string> = {
+      coins: `เหรียญไม่พอ ต้องใช้ ${WARP_COST} เหรียญ`, busy: "กำลังย้ายแมพอยู่", dead: "ตัวละครล้มอยู่ วาร์ปไม่ได้",
+      "same-map": "อยู่ที่แมพนี้แล้ว", "bad-map": "วาร์ปไปที่นี่ไม่ได้", unavailable: "ระบบวาร์ปยังใช้ไม่ได้",
+    };
+    this.hud.notice(why[e.reason ?? ""] ?? "วาร์ปไม่สำเร็จ", "info");
+  }
+
   private onTransfer(e: TransferEvent): void {
     this.uiSound("warp");
     this.mapClick = undefined;
@@ -2227,7 +2265,7 @@ export class FieldScene extends Phaser.Scene {
     if (Array.isArray(s.equipped)) {
       this.equipped = s.equipped.map((e) => ({ ...e }));
       this.self?.sprite.setGear?.(this.activeGear());
-      this.hud.setEquipped?.(this.equipped.map((e) => ({ ...e, name: itemName(e.itemTypeId) })));
+      this.hud.setEquipped?.(this.equipped.map((e) => ({ ...e, name: itemName(e.itemTypeId) + (e.forgeLevel ? " +" + e.forgeLevel : "") })));
     }
     this.refreshBag();
   }
@@ -2281,6 +2319,13 @@ export class FieldScene extends Phaser.Scene {
       this.mage541Window?.showResult(e.reason === "mage-no-target"
         ? "เป้าอยู่นอกระยะหรือมีสิ่งกีดขวาง"
         : e.reason === "unknown-skill" ? "เซิร์ฟเวอร์นี้ยังไม่ได้เปิด Mage 5–4–1" : rejectText(e.reason));
+      return;
+    }
+    if (e.requestId && this.forging?.requestId === e.requestId) {
+      this.forging = undefined;
+      this.hud.notice("ตีบวกไม่ได้ ลองเปิดร้านอีกครั้ง", "warn");
+      this.refreshShop();
+      return;
     }
     if (e.requestId && this.rangedRequest === e.requestId) {
       this.rangedRequest = undefined;
@@ -2523,7 +2568,7 @@ export class FieldScene extends Phaser.Scene {
     let coins = 0;
     for (const s of this.bag.values()) if (s.itemTypeId === ITEM.coin) coins += s.qty;
     this.hud.setWallet?.(coins);
-    const lines = [...this.bag.values()].map((s) => ({ ...s, name: itemName(s.itemTypeId) }));
+    const lines = [...this.bag.values()].map((s) => ({ ...s, name: itemName(s.itemTypeId) + (s.forgeLevel ? " +" + s.forgeLevel : "") }));
     lines.sort((a, b) => a.name.localeCompare(b.name, "th"));
     this.hud.setBag(lines);
     this.storageWin?.setBag(lines);
@@ -3262,6 +3307,10 @@ export class FieldScene extends Phaser.Scene {
       pending, buyPending: this.potions.buyPending, buyCart: this.link.sendBuyCart !== undefined,
       canBrew: s.npcId === "potion-seller" && this.link.sendBrewPotion !== undefined,
       brewPending: this.potions.brew.pending,
+      ...(s.npcId === "smith" ? {
+        forgeBag: { stacks: [...this.bag.values()], equipped: this.equipped },
+        forgePending: !!this.forging, forgeOutcome: this.forgeOutcome,
+      } : {}),
     };
   }
 
@@ -3349,6 +3398,25 @@ export class FieldScene extends Phaser.Scene {
   /** ปุ่มยืนยันในหน้าต่าง D2 → คำขอ 1 ครั้ง · เซิร์ฟเวอร์ที่ยังไม่รองรับตะกร้า: ขายแบบเดิมได้ครั้งละ 1 บรรทัด */
   private wireShopActions(): void {
     this.hud.setShopActions?.({
+      forge: (stackId, level) => {
+        if (this.shop?.npcId !== "smith" || this.forging || this.link.status !== "connected") return false;
+        const msg: ForgeMessage = { npcId: "smith", stackId, level, requestId: this.newRequestId() };
+        if (!this.link.sendForge?.(msg)) return false;
+        this.forging = msg;
+        this.forgeOutcome = undefined;
+        this.refreshShop();
+        // One replay of the same receipt if the original reply went missing.
+        this.time.delayedCall(4000, () => {
+          if (this.forging === msg) this.link.sendForge?.(msg);
+        });
+        this.time.delayedCall(10000, () => {
+          if (this.forging !== msg) return;
+          this.forging = undefined;
+          this.hud.notice("ยังไม่ได้รับผล โปรดเข้าเกมใหม่เพื่อตรวจระดับ", "warn");
+          this.closeShop();
+        });
+        return true;
+      },
       sellCart: (lines) => {
         if (this.shop?.cart) return this.shopReq.sellCart(lines);
         const one = lines.length === 1 ? lines[0] : undefined;

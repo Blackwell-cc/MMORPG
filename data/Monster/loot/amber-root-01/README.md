@@ -1,6 +1,6 @@
 # ป่ารากอำพัน · ของดรอปและชุดผู้เฝ้ารากแก้ว G6.72
 
-[ภาพ ขนาด และค่าสู้ที่ผ่านแล้ว](../../amber-grove-v1/levels.md) · ของดรอปเสนอให้ตรวจ ยังไม่เปิดออนไลน์
+[ภาพ ขนาด และค่าสู้ที่ผ่านแล้ว](../../amber-grove-v1/levels.md) · รับของดรอปและไอคอนแล้ว · [ภาพสวม G6.73](fitting/) ผ่านแล้ว · [เปิดดรอปในเบต้า G6.74](../../../../coord/amber-root-live.md)
 
 [ดาวน์โหลดสมุดแล้วเปิดในเบราว์เซอร์](index.html) · [ทุกแหล่งดรอป CSV](drops.csv) · [ข้อมูล JSON](catalog.json) · [ผลคำนวณ](report.json) · [ทดลองคราฟต์](craft-checks.json) · [กังหันกลางผา](../windmill-bluff-01/)
 
@@ -186,6 +186,6 @@ Archer ไม่มีมือรอง จึงได้โบนัสจา
 
 ## ตรวจซ้ำ
 
-Node 24 จากโฟลเดอร์นี้ ตั้ง UPCLASS_GAME_ROOT ไปยังเบต้า a1563900 ที่ติดตั้ง dependencies แล้ว ใช้ node design.mjs, node test.mjs และ node craft.mjs ตามลำดับ สำหรับแยกไอคอนใช้ pngjs หรือกำหนด UPCLASS_PLAYWRIGHT ไปยังโฟลเดอร์แพ็กเกจ playwright ที่มี playwright-core/lib/utilsBundle.js อยู่ข้างกัน เรียก node pack.mjs แล้ว node build.mjs เปิด index.html ได้แบบออฟไลน์
+Node 24 จากโฟลเดอร์นี้ ตั้ง UPCLASS_GAME_ROOT ไปยังเบต้า bb3292c7 ที่ติดตั้ง dependencies แล้ว ใช้ node design.mjs, node test.mjs และ node craft.mjs ตามลำดับ สำหรับแยกไอคอนใช้ pngjs หรือกำหนด UPCLASS_PLAYWRIGHT ไปยังโฟลเดอร์แพ็กเกจ playwright ที่มี playwright-core/lib/utilsBundle.js อยู่ข้างกัน เรียก node pack.mjs แล้ว node build.mjs เปิด index.html ได้แบบออฟไลน์
 
 ต้นฉบับ [อุปกรณ์และใบชาด](gear.png) · [วัตถุดิบและของขาย](mat.png) · [ไอคอนแยก](icons/) · ใช้สมุนไพรสองชิ้นเดิมจากป่าโพรงไม้

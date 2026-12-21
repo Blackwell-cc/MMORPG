@@ -1,0 +1,55 @@
+{
+  "kind": "presentation-only-original-game-assets-no-server-grant",
+  "errors": [],
+  "checks": [
+    {
+      "width": 1366,
+      "state": "accept",
+      "rewards": true,
+      "insideViewport": true,
+      "confirmOnce": true,
+      "networkGrant": false
+    },
+    {
+      "width": 1366,
+      "state": "submit",
+      "rewards": true,
+      "insideViewport": true,
+      "confirmOnce": true,
+      "networkGrant": false
+    },
+    {
+      "width": 1920,
+      "state": "accept",
+      "rewards": true,
+      "insideViewport": true,
+      "confirmOnce": true,
+      "networkGrant": false
+    },
+    {
+      "width": 1920,
+      "state": "submit",
+      "rewards": true,
+      "insideViewport": true,
+      "confirmOnce": true,
+      "networkGrant": false
+    },
+    {
+      "width": 390,
+      "state": "accept",
+      "rewards": true,
+      "insideViewport": true,
+      "confirmOnce": true,
+      "networkGrant": false
+    },
+    {
+      "width": 390,
+      "state": "submit",
+      "rewards": true,
+      "insideViewport": true,
+      "confirmOnce": true,
+      "networkGrant": false
+    }
+  ],
+  "assetHashes": 12
+}

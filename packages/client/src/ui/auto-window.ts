@@ -1,5 +1,6 @@
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
-import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
+import { forestIcon } from "../art/world/forest-view.ts";
+import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { skillArt } from "../art/ui/v109-art.ts";
 import { QUEST_ART } from "../art/ui/v71-art.ts";
@@ -19,6 +20,9 @@ export interface AutoWindowContext {
   mage: boolean;
   archer?: boolean;
   area: string;
+  /** ชนิดมอนที่เลือกเป็นเป้าได้ในแมพนี้ (เรียงแล้ว) · isField = ใช้ภาพเรียงของมอนทุ่งใบอ่อน ไม่งั้นเป็นป้ายชื่อ */
+  types: readonly string[];
+  isField: boolean;
   inParty: boolean;
   following: boolean;
   submit: (draft: AutoChoice, start: boolean) => string | undefined;
@@ -119,7 +123,7 @@ export class AutoWindow {
     if (this.isOpen) return;
     const d = this.dialog;
     const find = <T extends HTMLElement = HTMLElement>(q:string) => d.querySelector<T>(q)!;
-    const draft = autoChoice(ctx.config);
+    const draft = autoChoice(ctx.config, ctx.types);
     if (!ctx.following || !ctx.inParty) draft.follow = false;
     const message = find("footer span");
     const note = (text:string, error = false) => {
@@ -139,20 +143,38 @@ export class AutoWindow {
     const bar = find(".au-bar");
     targets.replaceChildren();
     bar.replaceChildren();
-    const count = () => find(".au-count").textContent = `เลือก ${draft.targets.length} / ${FIELD_MONSTER_TYPE_IDS.length}`;
+    // แมพอื่นรวมมอนชนิดเดียวกันต่างเลเวลเป็นปุ่มเดียว (กดแล้วติ๊กทุกเลเวลของชนิดนั้น) · ทุ่งใบอ่อนหนึ่งชนิดหนึ่งปุ่มอยู่แล้ว
+    const groups: { key: string; ids: string[] }[] = [];
+    for (const id of ctx.types) {
+      const key = ctx.isField ? id : (MONSTER_TYPES[id]?.codexKey ?? id);
+      const g = groups.find(x => x.key === key);
+      if (g) g.ids.push(id);
+      else groups.push({ key, ids: [id] });
+    }
+    const on = (g: { ids: string[] }) => g.ids.some(id => draft.targets.includes(id));
+    const count = () => find(".au-count").textContent = `เลือก ${groups.filter(on).length} / ${groups.length}`;
     count();
-    for (const [i, id] of FIELD_MONSTER_TYPE_IDS.entries()) {
+    targets.classList.toggle("au-chips", !ctx.isField);
+    for (const [i, g] of groups.entries()) {
       const b = el("button", "", targets);
-      const name = MONSTER_TYPES[id]?.name ?? id;
+      const first = g.ids[0]!;
+      const name = MONSTER_TYPES[first]?.name ?? first;
+      if (!ctx.isField) {
+        const icon = forestIcon(first, 76);
+        if (icon) {
+          b.classList.add("au-pic");
+          b.append(icon);
+        } else b.textContent = name;
+      }
       b.title = name;
       b.setAttribute("aria-label", name);
-      b.setAttribute("aria-pressed", String(draft.targets.includes(id)));
-      b.style.backgroundPosition = `${(i % 3) * 50}% ${Math.floor(i / 3) * 100}%`;
+      b.setAttribute("aria-pressed", String(on(g)));
+      if (ctx.isField) b.style.backgroundPosition = `${(i % 3) * 50}% ${Math.floor(i / 3) * 100}%`;
       b.onclick = () => {
         // (G12.9) ติ๊กได้ทุกชนิด ไม่จำกัดจำนวน
-        if (draft.targets.includes(id)) draft.targets = draft.targets.filter(t => t !== id);
-        else draft.targets = FIELD_MONSTER_TYPE_IDS.filter(t => t === id || draft.targets.includes(t));
-        b.setAttribute("aria-pressed", String(draft.targets.includes(id)));
+        const turnOn = !on(g);
+        draft.targets = ctx.types.filter(x => g.ids.includes(x) ? turnOn : draft.targets.includes(x));
+        b.setAttribute("aria-pressed", String(turnOn));
         count();
         note(name);
       };

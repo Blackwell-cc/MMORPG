@@ -88,6 +88,7 @@ import { isRequestId } from "../shop/shop-service.ts";
 import { admitToMap } from "../world/entry.ts";
 import { linkLayoutFor } from "../world/layouts.ts";
 import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts";
+import { performWarp } from "../world/warp.ts";
 import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMost } from "../world/presence.ts";
 import { recordArrival, sendQuestSnapshot } from "../world/world-services.ts";
 import { tutorialFact } from "../tutorial/room-tutorial.ts";
@@ -278,6 +279,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   override messages = {
     [C2S.input]: (client: Client, msg: unknown) => this.handleInput(client, msg),
     [C2S.attack]: (client: Client, msg: unknown) => this.handleAttack(client, msg),
+    [C2S.warp]: (client: Client, msg: unknown) => this.handleWarp(client, msg),
     [C2S.mageCancel]: (client: Client) => {
       const rt = this.runtimes.get(client.sessionId);
       if (!rt || !rangedTrial(rt.state)) return;
@@ -503,7 +505,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     st.mageTrial = progress.mageTrial;
     st.archerTrial = progress.archerTrial;
     st.jobLevel = progress.growth.jobLevel;
-    syncGear(st.gear, progress.equipped, equipmentClassOf(st));
+    syncGear(st.gear, progress.equipped, equipmentClassOf(st), st.forgeLevels);
     st.id = progress.playerId;
     st.name = progress.name;
     st.appearance = progress.appearance ?? "";
@@ -1848,6 +1850,20 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (!at) return;
     p.x = at.x;
     p.y = at.y;
+  }
+
+  /** (G8.18) วาร์ปจากหน้าแผนที่โลก: เสียเหรียญแล้วได้ตั๋วย้ายแมพ */
+  private async handleWarp(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    this.now = this.readClock();
+    const { result, transfer } = await performWarp({ raw, playerId: rt.playerId, alive: rt.state.hp > 0 && !this.isGettingUp(rt.state), exits: this.exits, now: this.now });
+    client.send(S2C.warpResult, result);
+    if (!transfer) return;
+    rt.move = { x: 0, y: 0 };
+    rt.buffered = null;
+    rt.dash.stop(rt.state, this.now);
+    client.send(S2C.transfer, transfer);
   }
 
   /** เดินเข้าวงจุดเชื่อม: ส่งตั๋วให้ผู้เล่นคนนั้นและหยุดเดิน (ยืนรอจนตั๋วหมดอายุ แล้วต้องเดินออกก่อนขอใหม่) */

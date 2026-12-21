@@ -1,5 +1,5 @@
 // G7.89 · Real equipment uses generated raster pieces, the same joints as all other item sets.
-import {NOVICE_LOOK as N,NOVICE_LOOK_MASK} from './novice-equipment-flags.mjs';
+import {hasNoviceOutfit,hasNovicePiece} from './novice-equipment-flags.mjs';
 import {baseNeck,baseTorso,baseArm,baseLegs,bareGrip} from './novice-underclothes.mjs';
 import {NOVICE_FIT,sleeveImage,bootImage} from './novice-item-fit.mjs';
 import {starterHand,starterSword,starterShield} from './novice-starter-hands.mjs';
@@ -17,7 +17,7 @@ function images(){
  }
  return loaded;
 }
-export function noviceReady(bits=0,profile=false){return (!(bits&NOVICE_LOOK_MASK)&&!profile)||!!images();}
+export function noviceReady(bits=0,profile=false){return (!hasNoviceOutfit(bits)&&!profile)||!!images();}
 const rad=Math.PI/180;
 function joint(c,p,fn,off=0){c.save();c.translate(p.x,p.y);c.rotate((p.a+off)*rad);fn();c.restore()}
 function part(c,img,x,y,w,h){c.drawImage(img,x,y,w,h)}
@@ -84,16 +84,16 @@ function wornChest(c,r){
 function bareChest(c,r){baseNeck(c,r);baseTorso(c,r)}
 /** Only equipped item IDs request B. An empty slot shows the clean body, never the old B fallback. */
 export function noviceLayers(existing,bits=0,profile=false){
- if(!profile&&!(bits&NOVICE_LOOK_MASK))return existing;
+ if(!profile&&!hasNoviceOutfit(bits))return existing;
  const out={...existing};
  if(profile&&!(bits&33)){
   out.hand=(c,side='right',holding=true)=>{if(!starterHand(c,side,holding,images()))bareGrip(c)};
   if(!existing?.sword&&!(bits&4)){out.sword=(c,r)=>starterSword(c,r,images());out.gripAngle=0;}
   if(!existing?.shield&&!(bits&8))out.shield=(c,r)=>starterShield(c,r,images());
  }
- if(bits&N.body){out.chest=wornChest;out.arm=itemArm;}
+ if(hasNovicePiece(bits,'body')){out.chest=wornChest;out.arm=itemArm;}
  else if(profile&&!(bits&1)&&!existing?.chest){out.chest=bareChest;out.arm=baseArm;}
- if(bits&N.legs)out.legs=itemLegs;
+ if(hasNovicePiece(bits,'legs'))out.legs=itemLegs;
  else if(profile&&!(bits&2)&&!existing?.legs)out.legs=baseLegs;
  return out;
 }
