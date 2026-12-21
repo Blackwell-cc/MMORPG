@@ -53,3 +53,7 @@
 โค้ด [c6989dae](https://github.com/Blackwell-cc/MMORPG/commit/c6989dae8ce0b0f58cba2f10a8cc117a51967af6) สาขา codex/mixed-clothing-797 ใช้โค้ดจาก main และฐานอุปกรณ์ที่ขึ้นเบต้า · ไม่เปลี่ยนสเตตัส ไอเทมดรอป เซฟหรือออนไลน์ · รอตรวจรวมโดยหัวหน้า Claude · G7.15 G7.86 G7.11 G17.3
 
 วิธีสร้างภาพ ใช้ Vite ของ client พอร์ต 18217 และ node tools/e2e/mixed-clothing-review.mjs <โฟลเดอร์ผล> after; ภาพไอคอนประกอบจาก assets ใน tools/e2e/novice-pants-icon-review.mjs
+
+## ห้องสำหรับลองชุดกับเพื่อน
+
+เจ้าของขอให้ใช้ตัวทดลองเดิม ออกแบบเป็นห้องแยกพอร์ต 18797 อิง b7c31031 จอง tools/wardrobe-room.mjs สาขา codex/wardrobe-access-797 สำเนา 3 ตัว เซฟ v13 แยก ไม่แก้เกมหลัก ไม่ส่งรหัสเชิญเข้า Git
