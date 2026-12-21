@@ -289,7 +289,7 @@ export class Creator {
       b.textContent = (active ? "✓ " : "") + captions[i]!;
     });
     if (!current || !this.parts) return;
-    if (this.novice) drawNovicePreview(this.view, this.parts, current);
+    if (this.novice) drawNovicePreview(this.view, current);
     else if (this.ranged) this.ranged(this.view, this.parts, current);
     else current.draw(this.view, this.parts, false, false, this.hidden, this.band, "idle", 0, this.rear);
   }

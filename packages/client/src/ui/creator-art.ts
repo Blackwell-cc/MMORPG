@@ -3,10 +3,7 @@ import bandUrl from "/art/outfit03/oakBand.png?url";
 import body from "/art/v99g/rig.png?url";
 import { dress } from "../art/world/codex/warrior-v99g/warrior-rig-v99b/wardrobe.mjs";
 import { evaluate } from "../art/world/codex/warrior-v99g/warrior-rig-v99b/motion.mjs";
-import { solve, type Rig } from "../art/world/codex/warrior-v99g/warrior-rig-v99/skeleton.mjs";
-import { draw as drawLayers } from "../art/world/codex/mage/mage.mjs";
-import { NOVICE_PARTS, setNoviceParts, noviceLayers, itemLegs } from "../art/world/novice-outfit.mjs";
-import { NOVICE_LOOK_MASK } from "../art/world/novice-equipment-flags.mjs";
+import { NOVICE_PARTS, setNoviceParts } from "../art/world/novice-outfit.mjs";
 
 export const dyes = [
   "272331",
@@ -38,103 +35,46 @@ async function image(url: string) {
 export const armor = () => image(body);
 
 let noviceAssets: Promise<void> | undefined;
-let creatorLegParts: Record<string, CanvasImageSource> | undefined;
-let creatorArms: Record<"left" | "right", HTMLImageElement>;
-const armAnchors = {
-  right: { shoulder: [508, 146], cuff: [156, 688], grip: [116, 826] },
-  left: { shoulder: [379, 160], cuff: [174, 563] },
-} as const;
-
-// Fit the two standing-pose arm pieces by the same shoulder and cuff joints
-// as the live rig. Their cuffs and visible hands were drawn as one pose.
-function standingArmTransform(rig: Rig, side: "left" | "right") {
-  const {shoulder, hand} = rig[side];
-  const {shoulder: origin, cuff} = armAnchors[side];
-  const sx = cuff[0] - origin[0], sy = cuff[1] - origin[1];
-  const dx = hand.x - shoulder.x, dy = hand.y - shoulder.y;
-  const scale = Math.hypot(dx, dy) / Math.hypot(sx, sy);
-  return new DOMMatrix()
-    .translate(shoulder.x, shoulder.y)
-    .rotate(Math.atan2(dy, dx) * 180 / Math.PI)
-    .scale(scale, scale * (side === "right" ? 0.96 : 0.64))
-    .rotate(-Math.atan2(sy, sx) * 180 / Math.PI)
-    .translate(-origin[0], -origin[1]);
-}
+let noviceStandingBody: HTMLImageElement;
 
 export function loadNovicePreview() {
   return noviceAssets ??= Promise.all([
-    Promise.all(NOVICE_PARTS.map(async name => [name,await image(`/art/novice-b-items/${name}.png`)] as const)),
-    image("/art/loading/novice-creator-ready-near.webp"),
-    image("/art/loading/novice-creator-ready-far-v2.webp"),
-  ]).then(([entries, near, far]) => {
-      creatorArms = {right: near, left: far};
-      const assets = Object.fromEntries(entries);
-      setNoviceParts(assets);
-      creatorLegParts = {...assets};
-      for (const name of ["bootNear", "bootFar"]) {
-        const boot = assets[name]!;
-        const ctx = surface(boot.width, boot.height);
-        ctx.drawImage(boot, 0, 0);
-        // Reveal the trouser fabric inside the collar, retaining the leather rim.
-        ctx.globalCompositeOperation = "destination-out";
-        ctx.beginPath();
-        ctx.ellipse(80, 14.5, 51, 7.5, 0, 0, Math.PI * 2);
-        ctx.fill();
-        creatorLegParts[name] = ctx.canvas;
-      }
-    }).catch(error => { noviceAssets=undefined; throw error; });
+    Promise.all(NOVICE_PARTS.map(async name => [name, await image(`/art/novice-b-items/${name}.png`)] as const)),
+    image("/art/loading/novice-creator-static-body.webp"),
+  ]).then(([entries, standingBody]) => {
+    // The roster still uses the actual equipped pieces from the game.
+    setNoviceParts(Object.fromEntries(entries));
+    noviceStandingBody = standingBody;
+  }).catch(error => { noviceAssets = undefined; throw error; });
 }
 
-export function drawNovicePreview(view: HTMLCanvasElement, parts: HTMLImageElement, portrait: Portrait) {
+export function drawNovicePreview(view: HTMLCanvasElement, portrait: Portrait) {
   const c = view.getContext("2d")!;
-  c.clearRect(0,0,view.width,view.height);
-  const pass = (...slots: Slot[]) => (ctx: CanvasRenderingContext2D) => {
-    ctx.save();alignHead(ctx);
-    for (const slot of slots) portrait.layer(ctx,slot);
-    ctx.restore();
+  const ground = 497;
+  const neckX = view.width / 2;
+  const bodyHeight = 284;
+  const neckY = ground - bodyHeight;
+  const bodyScale = bodyHeight / noviceStandingBody.height;
+  c.clearRect(0, 0, view.width, view.height);
+  c.imageSmoothingQuality = "high";
+  // This screen uses a single illustrated body, including both hands and
+  // the held item. Only the editable head and hair need compositing.
+  const drawHead = (...slots: Slot[]) => {
+    c.save();
+    c.translate(neckX, neckY);
+    alignHead(c);
+    for (const slot of slots) portrait.layer(c, slot);
+    c.restore();
   };
-  const customHead = {key:portrait.id,back:pass("back"),front:pass("face","crown","front","side")};
-  const kit = {head:"none",body:"none",legs:"none","right-hand":"none","left-hand":"none"};
-  const clothes = noviceLayers(undefined, NOVICE_LOOK_MASK, true)!;
-  const radians = Math.PI / 180;
-  const outfit03 = {
-    ...clothes,
-    // The empty arm is drawn behind the torso. The sword is drawn first
-    // at the grip authored within the near arm, so the fingers cover its hilt.
-    arm(ctx: CanvasRenderingContext2D, rig: Rig, side: "left" | "right") {
-      const fit = standingArmTransform(rig, side);
-      if (side === "right") {
-        const [x, y] = armAnchors.right.grip;
-        const grip = fit.transformPoint({x, y});
-        clothes.sword?.(ctx, {...rig, right: {...rig.right, hand: {...rig.right.hand, x: grip.x, y: grip.y}}});
-      }
-      ctx.save();
-      ctx.transform(fit.a, fit.b, fit.c, fit.d, fit.e, fit.f);
-      ctx.drawImage(creatorArms[side], 0, 0);
-      ctx.restore();
-    },
-    // The grip and weapon have already been drawn at the sleeve joints.
-    legs(ctx: CanvasRenderingContext2D, rig: Rig) {
-      // In the standing pose, the boot collar starts slightly below the knee.
-      // Preserve the sole position and leave a little more trouser fabric visible.
-      const lowerCollar = (leg: Rig["near"]) => {
-        const knee = {...leg.knee, y: leg.knee.y + 9};
-        knee.a = Math.atan2(leg.ankle.y - knee.y, leg.ankle.x - knee.x) / radians;
-        return {...leg, knee};
-      };
-      itemLegs(ctx, {...rig, near: lowerCollar(rig.near), far: lowerCollar(rig.far)}, creatorLegParts);
-    },
-    sword: undefined,
-    hand() {},
-  };
-  const stance = solve({
-    lean: -2,
-    arm: [119, -29, 18],
-    off: [31, 80, -4],
-    near: [-53, -22, 0],
-    far: [46, -24, 0],
-  });
-  drawLayers(c, {parts, face: blank, shield: blank, customHead, outfit03}, "warrior", kit, stance, view.width / 2, 497, 1, 1);
+  drawHead("back");
+  c.drawImage(
+    noviceStandingBody,
+    neckX - 371 * bodyScale,
+    ground - noviceStandingBody.height * bodyScale,
+    noviceStandingBody.width * bodyScale,
+    noviceStandingBody.height * bodyScale,
+  );
+  drawHead("face", "crown", "front", "side");
 }
 export type Slot = "back" | "crown" | "front" | "side" | "face";
 type Sprites = Partial<Record<Slot, HTMLImageElement>>;
