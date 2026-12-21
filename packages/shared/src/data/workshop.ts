@@ -16,3 +16,6 @@ export const WORKSHOP:readonly WorkshopRecipe[] = [
     ingredients:r.ingredients.map(m=>({itemTypeId:m.id,qty:m.qty})),
   })),
 ];
+
+/** (G7.30) NPC ที่ทำของตาม WORKSHOP · เซิร์ฟเวอร์ (item-service runBrew · TownRoom answerBrew) และแผงที่มาของไอเทมอ่านค่านี้ */
+export const WORKSHOP_NPC = "potion-seller";

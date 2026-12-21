@@ -37,6 +37,7 @@ import {
   itemInfo,
   placePopup,
   V88_CATEGORIES,
+  itemFromLines,
   V88_EQUIP_SLOTS,
   V88_GRID,
   V88_PANELS,
@@ -996,10 +997,11 @@ export class V88Windows {
       el("b","",opts).textContent = "ออปชันสุ่ม";
       for (const o of q.options) el("span","",opts).textContent = optionText(o);
     }
-    const names = [...new Set(info.sources.map(src=>src.monsterName))];
+    // (G7.30) ร้าน โต๊ะทำของ ดาบโล่เริ่มต้น รางวัลกิลด์และเควสหลัก จากตารางเดียวกับเซิร์ฟเวอร์ แล้วตามด้วยมอนที่ดรอป
+    const names = itemFromLines(id);
     pu.from.replaceChildren();
     pu.from.classList.toggle("gear-sources",names.length>1);
-    if (training || !names.length) pu.from.textContent = training ? "บรอน" : TH.v88.noSource;
+    if (!names.length) pu.from.textContent = TH.v88.noSource;
     else for(const name of names) el("span","",pu.from).textContent = name;
     pu.sell.replaceChildren();
     if (info.sellPrice !== undefined) {

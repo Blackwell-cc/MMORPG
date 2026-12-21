@@ -1,0 +1,37 @@
+// (G7.30 แชมป์ 22 ธ.ค. 2026) ที่มาของไอเทมที่ไม่ใช่ดรอปมอน อ่านจากตารางเดียวกับที่เซิร์ฟเวอร์ให้ของจริง
+// ดรอปมอนอยู่ที่ client logic/bag-v88.ts itemSources (MONSTER_TYPES ตัวเดียวกับที่ห้องสุ่มดรอป)
+// - ร้าน: SHOP_STOCK (server items/item-service.ts buy และ buyCart อ่านผ่าน buyPriceOf / shopStockOf)
+// - โต๊ะทำของ: WORKSHOP ที่ WORKSHOP_NPC (item-service runBrew และ TownRoom answerBrew)
+// - ดาบโล่เริ่มต้น: STARTER_ARMS (persistence/sqlite-backend.ts #starterArms ตอนเข้าเกมในโหมด Novice)
+// - รายงานตัวที่กิลด์ (จบบทสอน): TUTORIAL_COMPLETION_REWARD (tutorial/tutorial-service.ts step:report-guild)
+// - เควสหลัก: MAIN_QUEST_DATA reward.items (main-quest/main-quest-service.ts submit)
+// ไม่นับ: ชุดเริ่มเล่นทดสอบ (playtest.ts เฉพาะเครื่องทดสอบ) ซื้อคืน คลัง และของที่ย้ายจากเซฟเก่า (เป็นของเดิมของผู้เล่น)
+import { STARTER_ARMS } from "./items.ts";
+import { SHOP_STOCK } from "./shop.ts";
+import { WORKSHOP, WORKSHOP_NPC } from "./workshop.ts";
+import { TUTORIAL_COMPLETION_REWARD } from "./tutorial.ts";
+import { MAIN_QUEST_DATA } from "./main-quests.ts";
+
+export type ItemOrigin =
+  | { kind: "starter" }
+  | { kind: "shop"; npcId: string }
+  | { kind: "workshop"; npcId: string }
+  | { kind: "guild-report" }
+  | { kind: "main-quest"; questId: string; title: string };
+
+interface QuestReward { id: string; title: string; reward?: { items?: readonly { itemTypeId: string }[] } }
+
+/** ทุกทางที่ไม่ใช่ดรอปมอน ตามลำดับที่แผงแสดง · ไม่มีทาง = [] */
+export function itemOrigins(itemTypeId: string): ItemOrigin[] {
+  const out: ItemOrigin[] = [];
+  if (STARTER_ARMS.some(([, id]) => id === itemTypeId)) out.push({ kind: "starter" });
+  for (const [npcId, stock] of Object.entries(SHOP_STOCK)) {
+    if (stock.some((line) => line.itemTypeId === itemTypeId)) out.push({ kind: "shop", npcId });
+  }
+  if (WORKSHOP.some((r) => r.itemTypeId === itemTypeId)) out.push({ kind: "workshop", npcId: WORKSHOP_NPC });
+  if (TUTORIAL_COMPLETION_REWARD.items.some((it) => it.itemTypeId === itemTypeId)) out.push({ kind: "guild-report" });
+  for (const q of MAIN_QUEST_DATA as readonly QuestReward[]) {
+    if (q.reward?.items?.some((it) => it.itemTypeId === itemTypeId)) out.push({ kind: "main-quest", questId: q.id, title: q.title });
+  }
+  return out;
+}

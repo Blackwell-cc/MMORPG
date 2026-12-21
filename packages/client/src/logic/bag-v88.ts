@@ -8,6 +8,9 @@ import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { SELL_PRICES } from "@upclass/shared/data/shop.ts";
 import { FIELD_MONSTER_TYPE_IDS, FIELD_SLIME_COUNT, MONSTER_TYPES, SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import { MAP_ROOMS } from "@upclass/shared/data/world.ts";
+import { itemOrigins } from "@upclass/shared/data/item-origins.ts";
+import { SERVICE_NPC_NAMES, npcInSentence, npcLabel, type ServiceNpcId } from "@upclass/shared/data/npc-names.ts";
+import { TH } from "./text-th.ts";
 
 /** หมวดในคอลัมน์ซ้ายของกระเป๋า V88 (เรียงตามภาพ) */
 export type V88Category = "all" | "weapon" | "gear" | "use" | "refine" | "drop" | "quest";
@@ -105,6 +108,26 @@ export function itemSources(itemTypeId: string): ItemSource[] {
     }
   }
   return out;
+}
+
+const npcText = (id: string) => (Object.hasOwn(SERVICE_NPC_NAMES, id) ? npcLabel(id as ServiceNpcId) : id);
+
+/**
+ * (G7.30 แชมป์) บรรทัด "ได้จาก" ของแผงไอเทม: ทางที่ไม่ใช่มอน (data/item-origins.ts ตารางเดียวกับที่เซิร์ฟเวอร์ให้ของ)
+ * แล้วตามด้วยชื่อมอนที่ดรอป (itemSources) · [] = ตอนนี้ไม่มีทางได้ แผงขึ้น noSource
+ */
+export function itemFromLines(itemTypeId: string): string[] {
+  const origins = itemOrigins(itemTypeId), T = TH.v88.origin, lines: string[] = [];
+  for (const o of origins) {
+    if (o.kind === "starter") lines.push(T.starter);
+    else if (o.kind === "shop") lines.push(T.shop(npcText(o.npcId)));
+    else if (o.kind === "workshop") lines.push(T.workshop(npcText(o.npcId)));
+    else if (o.kind === "guild-report") lines.push(T.guildReport(npcInSentence("guild-clerk")));
+  }
+  const quests = origins.flatMap((o) => (o.kind === "main-quest" ? [o.title] : []));
+  if (quests.length === 1) lines.push(T.mainQuest(quests[0]!));
+  else if (quests.length > 1) lines.push(T.mainQuests(quests.length));
+  return [...lines, ...new Set(itemSources(itemTypeId).map((s) => s.monsterName))];
 }
 
 export interface ItemInfo {

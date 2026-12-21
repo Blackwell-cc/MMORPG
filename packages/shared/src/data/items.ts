@@ -183,3 +183,7 @@ function meadowItems(rows: readonly (readonly [string, string, ItemGrade?])[], m
 export function itemGrade(itemTypeId: string): ItemGrade {
   return ITEM_TYPES[itemTypeId]?.grade ?? "common";
 }
+
+/** (G7.105 · G7.30) ดาบและโล่เริ่มต้นที่ตัวละครได้ตอนเข้าเกมในโหมด Novice: ช่องที่สวม → ชนิด
+ * เซิร์ฟเวอร์ (sqlite-backend #starterArms) และแผงที่มาของไอเทม (data/item-origins.ts) อ่านตารางนี้ที่เดียว */
+export const STARTER_ARMS = [["right-hand", ITEM.starterSword], ["left-hand", ITEM.starterShield]] as const;
