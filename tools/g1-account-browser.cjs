@@ -14,19 +14,19 @@ try{
  await page.waitForTimeout(500);
  assert.match(await page.locator('.account-line').innerText(),new RegExp(user));
  const chars=[];
- for(const [job,style,dye,skin] of [['warrior',4,5,2],['mage',7,9,3],['archer',0,1,1]]){
+ for(const [job,style,dye] of [['warrior',4,5],['mage',7,9],['archer',0,1]]){
   await page.goto(root+'/?port=2821&'+(job==='warrior'?'play=warrior':job+'=1'));
   await page.locator('.nm-grid canvas').first().waitFor({timeout:25000});
   assert.equal(await page.locator('[data-sex=M]').getAttribute('aria-pressed'),'true');
   if(job!=='mage')await page.locator('[data-sex=F]').click();
   await page.locator('.nm-grid canvas').first().waitFor();
-  await page.locator('.nm-grid button').nth(style).click();await page.locator('.dye button').nth(dye).click();await page.locator('.skin button').nth(skin).click();
+  await page.locator('.nm-grid button').nth(style).click();await page.locator('.dye button').nth(dye).click();assert.equal(await page.locator('.skin button').count(),0);
   const name=job+Date.now().toString().slice(-5);await page.locator('#nm-input').fill(name);
   await page.screenshot({path:'C:/upclass-review/g1-create-'+job+'.png'});
   await page.locator('.nm-submit').click();await page.locator('.nm-root').waitFor({state:'hidden'});
   await page.locator('#arrival').waitFor({state:'detached',timeout:45000});
   const state=await page.evaluate(()=>{const l=__upclass.link,p=l.state.players.get(l.sessionId);return {name:p.name,appearance:p.appearance,map:l.state.mapId}});
-  assert.equal(state.name,name);assert.equal(state.appearance,(job==='mage'?'M':'F')+'0'+(style+1)+':'+dye+':'+skin);assert.equal(state.map,'town-01');
+  assert.equal(state.name,name);assert.equal(state.appearance,(job==='mage'?'M':'F')+'0'+(style+1)+':'+dye+':0');assert.equal(state.map,'town-01');
   chars.push({job,name,appearance:state.appearance});
   await page.screenshot({path:'C:/upclass-review/g1-world-'+job+'.png'});
   await page.evaluate(()=>__upclass.link.leaveForPicker());await page.goto(root+'/characters.html?port=2821');

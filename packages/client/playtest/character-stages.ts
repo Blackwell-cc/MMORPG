@@ -117,12 +117,9 @@ export async function showCharacterStages() {
     back.onclick=()=>{if(flow.phase==="sending")return;screen.destroy();root.hidden=false;busy=false;update();buttons[selected]?.focus();};
     screen.el.append(back);
     screen.el.classList.add("stage-creator");
-    const intro=document.createElement("small");intro.className="stage-creator-intro";
-    screen.el.querySelector(".nm-hero")!.append(intro);
     const applyLanguage=()=>{
       const en=screen.creator.en;
       back.textContent=en?"← Back":"← ย้อนกลับ";
-      intro.textContent=en?"Novice · Lv. 1 — Choose your class in game":"Novice · Lv. 1 — เลือกอาชีพภายในเกม";
     };
     screen.el.querySelectorAll("[data-lang]").forEach(b=>b.addEventListener("click",applyLanguage));
     screen.render();
@@ -142,7 +139,7 @@ export async function showCharacterStages() {
     if(requestedIndex>=0)selected=requestedIndex;
     slots.forEach((slot,i)=>{
       const button=document.createElement("button");button.type="button";button.className="stage-slot";button.dataset.slot=slot.slot;
-      button.innerHTML=`<span class="stage-ring" aria-hidden="true"></span><span class="stage-figure"></span><span class="stage-label"><strong class="stage-name"></strong><small class="stage-job"></small></span>`;
+      button.innerHTML=`<span class="stage-figure"></span><span class="stage-label"><strong class="stage-name"></strong><small class="stage-job"></small></span>`;
       const figure=button.querySelector<HTMLElement>(".stage-figure")!;
       if(slot.character){const canvas=document.createElement("canvas");canvas.width=500;canvas.height=520;figure.append(canvas);void paintCharacter(canvas,slot.character).catch(()=>{figure.textContent=slot.character!.name;});}
       else {figure.classList.add("stage-empty");figure.innerHTML='<span aria-hidden="true">+</span>';}

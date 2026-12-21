@@ -8,5 +8,5 @@ export function noviceReady(bits?:number,profile?:boolean):boolean;
 export function setNoviceParts(parts:Record<string,CanvasImageSource>):void;
 export const NOVICE_PARTS:readonly string[];
 export function itemChest(c:CanvasRenderingContext2D,r:Rig):void;
-export function itemArm(c:CanvasRenderingContext2D,r:Rig,side:"left"|"right"):void;
+export function itemArm(c:CanvasRenderingContext2D,r:Rig,side:"left"|"right",art?:Record<string, CanvasImageSource>,underCuff?:(ctx:CanvasRenderingContext2D)=>void):void;
 export function itemLegs(c:CanvasRenderingContext2D,r:Rig):void;

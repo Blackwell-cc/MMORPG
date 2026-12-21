@@ -3,8 +3,9 @@ import bandUrl from "/art/outfit03/oakBand.png?url";
 import body from "/art/v99g/rig.png?url";
 import { dress } from "../art/world/codex/warrior-v99g/warrior-rig-v99b/wardrobe.mjs";
 import { evaluate } from "../art/world/codex/warrior-v99g/warrior-rig-v99b/motion.mjs";
+import { solve, type Rig } from "../art/world/codex/warrior-v99g/warrior-rig-v99/skeleton.mjs";
 import { draw as drawLayers } from "../art/world/codex/mage/mage.mjs";
-import { NOVICE_PARTS, setNoviceParts, noviceLayers } from "../art/world/novice-outfit.mjs";
+import { NOVICE_PARTS, setNoviceParts, noviceLayers, itemArm } from "../art/world/novice-outfit.mjs";
 import { NOVICE_LOOK_MASK } from "../art/world/novice-equipment-flags.mjs";
 
 export const dyes = [
@@ -52,7 +53,18 @@ export function drawNovicePreview(view: HTMLCanvasElement, parts: HTMLImageEleme
   };
   const customHead = {key:portrait.id,back:pass("back"),front:pass("face","crown","front","side")};
   const kit = {head:"none",body:"none",legs:"none","right-hand":"none","left-hand":"none"};
-  drawLayers(c,{parts,face:blank,shield:blank,customHead,outfit03:noviceLayers(undefined,NOVICE_LOOK_MASK,true)},"warrior",kit,evaluate("idle",0),view.width/2,497,1,1);
+  const clothes = noviceLayers(undefined, NOVICE_LOOK_MASK, true)!;
+  // With empty hands the sleeve overlaps the wrist. Equipped poses use
+  // the normal weapon grip pass, which draws fingers in front of the hilt.
+  const outfit03 = {
+    ...clothes,
+    arm(ctx: CanvasRenderingContext2D, rig: Rig, side: "left" | "right") {
+      itemArm(ctx, rig, side, undefined, handCtx => clothes.hand?.(handCtx, side, false));
+    },
+    hand() {},
+  };
+  const stance = solve({arm: [110, -11, 24], off: [81, -9, -17]});
+  drawLayers(c, {parts, face: blank, shield: blank, customHead, outfit03}, "warrior", kit, stance, view.width / 2, 497, 1, 1);
 }
 export type Slot = "back" | "crown" | "front" | "side" | "face";
 type Sprites = Partial<Record<Slot, HTMLImageElement>>;

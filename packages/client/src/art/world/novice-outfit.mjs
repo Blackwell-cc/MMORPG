@@ -37,28 +37,30 @@ export function itemChest(c,r,art=images(),worn=false){
   c.fillStyle=skin;c.fillRect(70,0,70,70);c.restore();}
  });
 }
-export function itemArm(c,r,side,art=images()){
+export function itemArm(c,r,side,art=images(),underCuff){
  if(!art)return baseArm(c,r,side);
  const b=r[side];
  c.beginPath();c.moveTo(b.shoulder.x,b.shoulder.y);c.lineTo(b.elbow.x,b.elbow.y);if(!b.cover)c.lineTo(b.hand.x,b.hand.y);
  c.strokeStyle='#edd0ad';c.lineWidth=28;c.lineCap='round';c.stroke();
  if(!b.cover){
   // The sleeve follows the actual elbow-to-wrist distance for every class.
-  sleeveImage(c,art.forearm,b.elbow,b.hand,NOVICE_FIT.forearm);
   // A narrow wrist connects the cuff to the palm at all wrist rotations.
   const dx=b.hand.x-b.elbow.x,dy=b.hand.y-b.elbow.y,l=Math.hypot(dx,dy);
   c.beginPath();c.moveTo(b.hand.x-dx/l*5,b.hand.y-dy/l*5);c.lineTo(b.hand.x,b.hand.y);
   c.strokeStyle='#edbd95';c.lineWidth=22;c.stroke();
+  if(underCuff)joint(c,b.hand,()=>underCuff(c));
+  sleeveImage(c,art.forearm,b.elbow,b.hand,NOVICE_FIT.forearm);
  }
  sleeveImage(c,side==='right'?art.upperNear:art.upperFar,b.shoulder,b.elbow,NOVICE_FIT.upper);
 }
 export function itemLegs(c,r,art=images()){
  if(!art)return baseLegs(c,r);
+ // Seat the waistband behind the articulated thighs; the tunic covers their top edges.
+ joint(c,r.root??r.chest,()=>part(c,art.pelvis,-46,-15,92,62));
  for(const [b,i]of [[r.far,1],[r.near,0]]){
   joint(c,b.hip,()=>part(c,i?art.thighFar:art.thighNear,-28,-16,56,104),-90);
   bootImage(c,b,i?art.bootFar:art.bootNear);
  }
- joint(c,r.root??r.chest,()=>part(c,art.pelvis,-57,-14,114,72));
 }
 // Keep the skin bridge in the garment adapter, just as Monster Design's
 // forestJacket does: every class painter gets it without its own special case.

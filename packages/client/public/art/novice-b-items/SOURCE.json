@@ -60,19 +60,19 @@
     },
     "relaxRight": {
       "anchor": [
-        108,
-        170
+        110,
+        72
       ],
-      "angle": 0,
-      "scale": 0.19
+      "angle": -20,
+      "scale": 0.155
     },
     "relaxLeft": {
       "anchor": [
-        95,
-        170
+        71,
+        68
       ],
-      "angle": 0,
-      "scale": 0.19
+      "angle": 12,
+      "scale": 0.15
     },
     "sword": {
       "hilt": [

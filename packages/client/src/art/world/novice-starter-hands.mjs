@@ -3,8 +3,8 @@ const rad=Math.PI/180;
 export const NOVICE_HAND_FIT={
  grip:{anchor:[108,163],angle:-18,scale:.20},
  support:{anchor:[111,162],angle:0,scale:.19},
- relaxRight:{anchor:[108,170],angle:0,scale:.19},
- relaxLeft:{anchor:[95,170],angle:0,scale:.19},
+ relaxRight:{anchor:[110,72],angle:-20,scale:.155},
+ relaxLeft:{anchor:[71,68],angle:12,scale:.15},
  sword:{hilt:[70,67],angle:-40,scale:.36},
  shield:{rect:[-20,-72,110,144]},
 };

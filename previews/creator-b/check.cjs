@@ -150,7 +150,7 @@ const root = path.resolve(__dirname, "../..");
     await page.locator("[data-lang=en]").click();
     assert.equal(await page.locator("#nm-zoom, [data-turn], button.nm-preview").count(), 0);
     assert.equal(await page.locator("label[for=nm-input]").innerText(), "Character name");
-    await page.locator(".skin button").last().click();
+    assert.equal(await page.locator(".skin button").count(), 0);
     await page.locator(".nm-submit").click();
     await page.locator("dialog[open]").waitFor({ timeout: 2500 });
     await page.locator("dialog[open] button").click();
