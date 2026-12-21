@@ -121,7 +121,7 @@
 
 - [G9.87 → G9.88 E-05 และการครอบคลุมธาตุ](coord/e05-frost-concept.md) เสนอแอ่งเกลือเหมันต์คู่ภาพโลก เจ้าของรับแบบแล้ว ต่อ G9.89–90 · [แผนธาตุ 12 แบบ](coord/world-elements.md) รอพื้นที่ไฟและความมืด
 
-- [G9.91 → G9.92](coord/frostglass-forest-v3.md) V3 รับภาพและสร้างเสร็จในสาขา ทดสอบเดินครบ รอตรวจรวมและเปิดเบต้า
+- [G9.91 → G9.92](coord/frostglass-forest-v3.md) V3 รับภาพและสร้างเสร็จ เดินครบ เปิดเบต้า fe03db32 ตรวจเซฟ 13 ตัวละครและลิงก์ภายนอกแล้ว รอ Claude Code ตรวจรวม main
 - [G9.89 → G9.90 แอ่งเกลือเหมันต์](coord/frostglass-basin.md) เจ้าของรับแบบ E-05 แล้ว ภาพแยกชิ้น ห้อง ประตูสุสานและ World Map 20 ฉาก รอ Claude Code ตรวจรวมและเซฟ/เล่นสองคนก่อนเปิดเบต้า เลเวลและมอนสเตอร์ยังรอยืนยัน
 
 ## อ่านและแก้กระดานแบบประหยัด token
@@ -1017,8 +1017,8 @@
 | G9.88 | ครอบคลุมธาตุทั้ง 12 กับการวางภูมิประเทศต่อเนื่อง | 1 | ทำบางส่วน | Codex | codex/e05-frost-concept · coord/world-elements.md · ต่อ G9.86 G9.87 แยกธีมภาพที่ยืนยันกับข้อเสนอและข้อมูลมอนสเตอร์ |
 | G9.89 | แอ่งเกลือเหมันต์ ฉากแยกชิ้น ระฆังผลึกและประกายเกลือ | 1 | ทำบางส่วน | Codex | codex/frostglass-basin · art/final/frostglass-basin previews/frostglass-basin packages/client · E-05 เจ้าของรับแบบ → G9.90 · [1c7f8b96 และผลตรวจ](coord/frostglass-basin.md) รอ Claude Code ตรวจรวม |
 | G9.90 | เชื่อมแอ่งเกลือกับสุสานเรือ และ World Map ตรงกับแบบที่รับ | 1 | ทำบางส่วน | Codex | codex/frostglass-basin · packages/shared ผัง packages/server ห้อง frostglass-basin packages/client atlas · UPCLASS_FROSTGLASS_BASIN ไม่มี DB ข้อความ NPC หรือไอเทมใหม่ · [1c7f8b96 และผลตรวจ](coord/frostglass-basin.md) รอ Claude Code ตรวจรวม |
-| G9.91 | แอ่งเกลือเหมันต์ V3 ป่าสนหนาว ภาพแยกชิ้นและขอบชน | 1 | ทำบางส่วน | Codex | codex/frostglass-forest-v3 · art/final/frostglass-basin-v3 previews/frostglass-forest-v3 packages/shared ผัง packages/client ภาพ · ต่อ G9.89 G9.90 · [ภาพและตรวจเล่นจริง](coord/frostglass-forest-v3.md) |
-| G9.92 | World Map V4 ภาพป่าสนและตรวจเปิดเบต้า | 1 | ทำบางส่วน | Codex | codex/frostglass-forest-v3 · packages/client atlas · GitHub ส่งตรวจรวม G9.91 · ไม่เปลี่ยน DB ข้อความหรือ NPC ใหม่ · [ผลตรวจ](coord/frostglass-forest-v3.md) |
+| G9.91 | แอ่งเกลือเหมันต์ V3 ป่าสนหนาว ภาพแยกชิ้นและขอบชน | 1 | ทำบางส่วน | Codex | codex/frostglass-forest-v3 · art/final/frostglass-basin-v3 previews/frostglass-forest-v3 packages/shared ผัง packages/client ภาพ · ต่อ G9.89 G9.90 · [ภาพและตรวจเล่นจริง](coord/frostglass-forest-v3.md) · เปิดเบต้าแล้ว รอตรวจรวม main |
+| G9.92 | World Map V4 ภาพป่าสนและตรวจเปิดเบต้า | 1 | ทำบางส่วน | Codex | codex/frostglass-forest-v3 · packages/client atlas · GitHub ส่งตรวจรวม G9.91 · ไม่เพิ่ม DB เฉพาะแมป · [ผลตรวจ](coord/frostglass-forest-v3.md) · เบต้า fe03db32 เซฟ 13 ตัวละคร รอตรวจรวม main |
 | G9.9 | แชนแนลของแมพ (ห้องซ้ำ) และย้ายแชนแนล | 3 | ว่าง | — | เดิม O9 |
 
 **คอมเมนต์ G9**
