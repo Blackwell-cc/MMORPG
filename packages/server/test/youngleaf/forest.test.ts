@@ -63,8 +63,13 @@ test("all equipment: grant, pick up once, restrictions, swaps, rolled stats and 
  const open=()=>createDurableServices(path(dir,"test.sqlite"),{sqlite:{checkpointWorker:false}});
  let s=open();
  try{
-   const {playerId}=await s.save.loadOrCreatePlayer("test-hollow-gear","Forest");
-   for(const i of [...FOREST_GEAR,...STAIRS_GEAR,...TOWER_GEAR,...CAMP_GEAR]){
+   // (G18.54) One player per gear group: all 80 pieces × 3 rolls = 240 pickups would overflow one
+   // 200-stack bag (BAG_MAX_STACKS), and pickup then rightly answers bag-full.
+   const players:string[]=[];
+   for(const [g,group] of [FOREST_GEAR,STAIRS_GEAR,TOWER_GEAR,CAMP_GEAR].entries()){
+   const {playerId}=await s.save.loadOrCreatePlayer("test-hollow-gear-"+g,"Forest");
+   players.push(playerId);
+   for(const i of group){
      const role=classHatRole(i.id) ?? (i.kind==="bow"||i.kind==="quiver"?"archer":i.kind==="staff"||i.kind==="spellbook"?"mage":"warrior");
      for(const [n,x] of [.01,.6,.85].entries()){
        const quality=rollForestQuality(i.id,randomUUID(),()=>x)!;
@@ -74,7 +79,7 @@ test("all equipment: grant, pick up once, restrictions, swaps, rolled stats and 
          drops:[{itemTypeId:i.id,qty:1,x:1,y:1,quality}]});
        const request={requestId:randomUUID(),playerId,playerX:1,playerY:1,dropId:d!.dropId,now:1};
        const result=await s.loot.pickup(request);
-       assert.ok(result.ok&&result.stack);
+       assert.ok(result.ok&&result.stack,JSON.stringify(result));
        assert.deepEqual(result,await s.loot.pickup(request));
        const stackId=result.stack.stackId;
        const equip=(level:number,r:"warrior"|"archer"|"mage")=>s.equipment.answer({requestId:randomUUID(),playerId,kind:"equip",level,role:r,stackId,dead:false});
@@ -89,9 +94,10 @@ test("all equipment: grant, pick up once, restrictions, swaps, rolled stats and 
        for(const opt of quality.options)assert.equal(totals.bonus?.[opt.id],opt.value);
      }
    }
-   const worn=await s.equipment.getEquipped(playerId);
+   }
+   const worn=await Promise.all(players.map(id=>s.equipment.getEquipped(id)));
    await s.save.close();s=open();
-   assert.deepEqual(await s.equipment.getEquipped(playerId),worn);
+   assert.deepEqual(await Promise.all(players.map(id=>s.equipment.getEquipped(id))),worn);
  }finally{await s.save.close();rmSync(dir,{recursive:true,force:true});}
 });
 

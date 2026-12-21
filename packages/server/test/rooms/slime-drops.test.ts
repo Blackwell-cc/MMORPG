@@ -55,7 +55,8 @@ test("(G6.46) มอนทุกชนิด: ตัวละไม่เกิ�
         if (d.itemTypeId === common.itemTypeId) easy++;
       }
     }
-    const exclusive = table[0]?.itemTypeId.startsWith("fs-") || table[0]?.itemTypeId.startsWith("wt-") || table[0]?.itemTypeId.startsWith("cc-");
+    // (G18.54) Same exclusive-draw prefixes as rollDrops (shared/rules/combat.ts): wb- Windmill Bluff (G6.68) and ag- Amber Root (G6.74) were missing.
+    const exclusive = ["fs-", "wt-", "cc-", "wb-", "ag-"].some((prefix) => table[0]?.itemTypeId.startsWith(prefix));
     const none = exclusive ? table.reduce((p,r)=>p-r.chance,1) : table.reduce((p, r) => p * (1 - r.chance), 1);
     assert.ok(Math.abs(empty / N - none) < 0.01, `${def.typeId} ไม่ดรอป ${((empty / N) * 100).toFixed(1)}% (คาด ${(none * 100).toFixed(1)}%)`);
     // ของหายากสุด: ±3 ส่วนเบี่ยงเบนมาตรฐานของการสุ่ม
