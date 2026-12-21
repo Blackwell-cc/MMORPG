@@ -3,7 +3,7 @@ import { randomUUID as newGearId } from "node:crypto";
 import { rollForestQuality, rollMeadowQuality } from "@upclass/shared/data/meadow-quality.ts";
 import { MEADOW_ATTRIBUTES } from "@upclass/shared/data/training.ts";
 import { MEADOW_DROPS } from "@upclass/shared/data/youngleaf.ts";
-import { basicPower, openingFactor, openingJobExp, dodgePct } from "@upclass/shared/rules/class-opening.ts";
+import { basicPower, openingFactor, openingJobExp, dodgePct, rangedSkillScale } from "@upclass/shared/rules/class-opening.ts";
 import { openingClass, equippedStats, classTrialOn, gearEffectsOn, meadowAttackFactor } from "../growth/combat-stats.ts";
 import { warriorCombatStats } from "@upclass/shared/rules/derived-stats.ts";
 import { GROWTH as STAT_GROWTH } from "@upclass/shared/data/growth.ts";
@@ -1331,7 +1331,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const bonus = effects ? rt.growth.worn.bonus : undefined;
     const baseline = warriorCombatStats({level:rt.state.level, jobId:rt.growth.jobId, stats:STAT_GROWTH.stats.base},false);
     const role = stats.openingClass;
-    const power = h.baseDamage ?? (role ? basicPower(role, h.move.moveId, h.beat.damage) : h.beat.damage);
+    // (21 ธ.ค. ปรับสมดุล) Archer และ Mage ทดลองใช้ค่าชดเชยตีธรรมดาแบบเดียวกับโหมดสมดุลคลาส โดยไม่ต้องเปิดสวิตช์ใหญ่ · สกิลคูณด้วย rangedSkillScale
+    const ranged = role ?? (rt.state.archerTrial ? "archer" : rt.state.mageTrial ? "mage" : undefined);
+    const power = (h.baseDamage ?? (ranged ? basicPower(ranged, h.move.moveId, h.beat.damage) : h.beat.damage)) * rangedSkillScale(h.move.moveId);
     const roll = rollPlayerDamage({
       baseDamage: Math.round(power * factor * (execute ? 1 + B.cleave.executePct / 100 : 1) * (1 + (counter + banner) / 100) * (vulnerable ? 1.1 : 1)),
       level: rt.state.level,

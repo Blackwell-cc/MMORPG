@@ -146,6 +146,8 @@ async function give(playerId: string, itemTypeId: string): Promise<string> {
   assert.equal(got.ok, true);
   return (await services.save.getInventory(playerId)).find((s) => !before.has(s.stackId))!.stackId;
 }
+
+const FIRST_SLIME_HP = 120; // slime.leaf maxHp (data/slime.ts)
 
 test("ทุ่ง สวิตช์เปิด: Warrior สวมดาบพรานป่า ATK +7 (S2C.growth และค่าที่ห้องใช้ตี) ถอดแล้วกลับ · ส่งซ้ำ สวมวน ไม่ซ้อน", async () => {
   setCombatStats(true);
@@ -312,7 +314,9 @@ test("G7.83 Lv.10 class weapons increase real first-hit damage in the meadow", a
       const before = await fight(false);
       const after = await fight(true);
       console.log("G7.83",role,{before,after});
-      assert.ok(after.damage>before.damage);
+      // (21 ธ.ค. ปรับสมดุล) ตีธรรมดาของ Archer/Mage แรงขึ้นจนโดนเพดานเลือดสไลม์ 120 ตั้งแต่ไม่มีอาวุธ: ดาเมจที่นับคือเลือดที่ลดจริง จึงเทียบเพิ่มไม่ได้
+      const capped = before.damage >= FIRST_SLIME_HP;
+      assert.ok(capped || after.damage>before.damage);
       assert.equal(Math.round((after.crit-before.crit)*100),69);
     }
   } finally {

@@ -29,7 +29,7 @@ test("Mage learns from its own book and casts through the regular FieldRoom",asy
   setPlaytest(true);
   process.env.UPCLASS_MAGE_TEST_POINTS="1";
   try {
-    const {room}=await makeRoom(server,{spawn:{x:1000,y:800},slimes:[{x:1200,y:800},{x:1230,y:800}],
+    const {room}=await makeRoom(server,{spawn:{x:1000,y:800},slimes:[{x:1200,y:800},{x:1230,y:800},{x:1450,y:800}],
       sight:emptyCollisionWorld(FIRST_MAP.width,FIRST_MAP.height),monsterBreak:false});
     const playerKey=newRequestId("mage541");
     const identity=playtestIdentity(playerKey,{mageTrial:true});
@@ -57,7 +57,8 @@ test("Mage learns from its own book and casts through the regular FieldRoom",asy
     const fire=mage.actions.find(a=>a.moveId==="mage541.fire.1")!;
     assert.deepEqual(mage.hits.filter(h=>h.actionId===fire.actionId && h.damage>0).map(h=>h.targetId).sort(),["slime-1","slime-2"]);
     room.advance(650);
-    await cast("mage541.fire.1","slime-1");
+    // (21 ธ.ค. ปรับสมดุล) สกิลแรงขึ้นจนฆ่าสไลม์สองตัวแรกในครั้งเดียว: ลองซ้ำกับตัวที่สามที่อยู่นอกวงระเบิด
+    await cast("mage541.fire.1","slime-3");
     await until(()=>mage.rejected.some(r=>r.reason==="cooldown"));
     await cast("mage541.shield");
     room.advance(700);
