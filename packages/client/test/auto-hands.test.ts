@@ -18,12 +18,12 @@ test("handsAllowCast: มือว่างได้ · อาวุธของ
     const gear = (o: Record<string, string>) => new Map(Object.entries(o));
     assert.equal(handsAllowCast(archer, undefined), true);
     assert.equal(handsAllowCast(archer, gear({})), true);
-    assert.equal(handsAllowCast(archer, gear({ "left-hand": FIX.bow })), true);
-    assert.equal(handsAllowCast(archer, gear({ "left-hand": FIX.bow, "right-hand": ITEM.travelerSword })), false);
+    assert.equal(handsAllowCast(archer, gear({ "right-hand": FIX.bow })), true);
+    assert.equal(handsAllowCast(archer, gear({ "right-hand": FIX.bow, "left-hand": ITEM.travelerShield })), false);
     assert.equal(handsAllowCast(archer, gear({ "left-hand": ITEM.travelerShield })), false);
     assert.equal(handsAllowCast(mage, gear({ "right-hand": FIX.staff, "left-hand": FIX.spellbook })), true);
     assert.equal(handsAllowCast(mage, gear({ "right-hand": ITEM.travelerSword })), false);
-    assert.equal(handsAllowCast(mage, gear({ "left-hand": FIX.bow })), false);
+    assert.equal(handsAllowCast(mage, gear({ "right-hand": FIX.bow })), false);
     // หมวก เสื้อ กางเกงไม่เกี่ยวกับมือ
     assert.equal(handsAllowCast(mage, gear({ head: ITEM.leatherCap, body: ITEM.travelerOutfit })), true);
   } finally {

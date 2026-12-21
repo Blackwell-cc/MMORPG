@@ -52,7 +52,8 @@ import { mageSkillSprite } from "../../scenes/mage-541-picker.ts";
 import { SkillWindow } from "../../ui/skill-window.ts";
 import { D2Shop } from "../../ui/shop-d2.ts";
 import { HotbarDrag, isItemSource, itemIconImage, type DragSource } from "../../ui/hotbar-drag.ts";
-import { VOLLEY, PIERCE } from "@upclass/shared/data/archer.ts";
+import { ART as archerArt, liveSkills as archerSkills, setArcherIcon } from "../../ui/archer-skill-board.ts";
+import { SIGHT, archerRange, ROOTS, ROOT_GUARD, rootShieldPct, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, burstDurationMs, BURST, FIRE_BURST, burstPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, BRAND, ARCHER_BRAND, FIRE_BRAND, WING, WING_TIME, wingPercent, TEMPEST, ARCHER_TEMPEST, STORM, VOLLEY, PIERCE, PIERCE_PATH, ARCHER_PIERCE } from "@upclass/shared/data/archer.ts";
 import { canAssign, HOTBAR_KEYS, type ItemSlotFace, type SkillSlotFace } from "../../logic/hotbar-items.ts";
 import { HUD_ASSETS, ensureHudStyle, hudFontsReady, hudImage, mapArt, type HudAsset } from "./assets.ts";
 import { mapPictureBitmap, hasMapPicture } from "../ui/map-picture.ts";
@@ -376,9 +377,13 @@ export class ArtHud implements HudView {
   /** (ลูกทีม ง เฟส 2) สกิลบนช่อง 1–8 ตามปุ่ม · ฉากส่งมาทุกเฟรม (วาดใหม่เมื่อเปลี่ยน) */
   private volleyRank = 0;
   private volleyIcon?: HTMLImageElement;
-  private pierceRank = 0;
-  private archerPress?: (key: "1" | "2") => void;
-  onArcherSkill(handler: (key: "1" | "2") => void) { this.archerPress = handler; }
+  private tempestIcon?: HTMLImageElement;
+  private archerRanks:Record<string,number> = {};
+  private readonly wingStatus: HTMLElement;
+  private readonly rootsStatus: HTMLElement;
+  private readonly burstStatus: HTMLElement;
+  private archerPress?: (skillId:string) => void;
+  onArcherSkill(handler: (skillId:string) => void) { this.archerPress = handler; }
   private skillFaces = new Map<string, SkillSlotFace>();
   private skillFacesKey = "";
   private skillDropHandler: ((drop: { from: string; skillId: string; to: string | undefined }) => void) | undefined;
@@ -404,6 +409,16 @@ export class ArtHud implements HudView {
         P.clip(x+2,y+2,64,64,11,()=>c.drawImage(source,sprite.cell%3*w,Math.floor(sprite.cell/3)*h,w,h,x+2,y+2,64,64));
         return;
       }
+    }
+    const skill = archerSkills.find(s=>s.id===id);
+    if (skill) {
+      const def = skill.codexId;
+      const sheet = def==="tempest" ? this.tempestIcon : this.volleyIcon;
+      if (sheet?.complete && sheet.naturalWidth) {
+        const [sx,sy,sw,sh] = def==="tempest" ? [0,0,sheet.naturalWidth,sheet.naturalHeight] : archerArt[def];
+        P.clip(x+4,y+4,60,60,10,()=>c.drawImage(sheet,sx,sy,sw,sh,x+4,y+4,60,60));
+      } else paintArrow(c,x+34,y+34,62);
+      return;
     }
     const image = this.skillWindow.skillImage(id);
     if (image?.complete && image.naturalWidth) {
@@ -460,6 +475,24 @@ export class ArtHud implements HudView {
     el("b","",this.guardStatus);
     el("span","ahud-guard-tip",this.guardStatus).setAttribute("role","tooltip");
     keepClickFromGame(this.guardStatus);
+    // Only active effects live above the normal eight slots.
+    const buffIcon = (id:"wing"|"burst"|"roots", offset:number) => {
+      const status=el("div","ahud-buff",this.hotbar.el);
+      status.hidden=true;
+      status.tabIndex=0;
+      status.dataset.buff=id;
+      status.setAttribute("role","img");
+      status.style.left=(1118 + offset - V34.hotbar.anchor.x) + "px";
+      status.style.top=(V34.hotbar.buffs.y - V34.hotbar.anchor.y) + "px";
+      keepClickFromGame(status);
+      setArcherIcon(el("span","as-art",status),id);
+      el("b","",status);
+      el("span","ahud-buff-tip",status).setAttribute("role","tooltip");
+      return status;
+    };
+    this.wingStatus=buffIcon(WING.codexId,0);
+    this.burstStatus=buffIcon(BURST.codexId,66);
+    this.rootsStatus=buffIcon(ROOTS.codexId,132);
     this.tip = el("div", "ahud-tip", this.hotbar.el);
     this.tip.hidden = true;
     SLOTS.forEach((d, i) => this.makeSlotButton(d, i));
@@ -639,32 +672,52 @@ export class ArtHud implements HudView {
     this.guardStatus.querySelector("span")!.textContent=tip;
   }
 
+  setWingStatus(rank:number, activeMs:number) {
+    this.buffStatus(this.wingStatus, WING.name, rank, activeMs, WING_TIME.durationMs,
+      "ระยะยิงและความเร็วเดิน +" + wingPercent(rank) + "%");
+  }
+
+  setBurstStatus(rank:number, activeMs:number) {
+    this.buffStatus(this.burstStatus, BURST.name, rank, activeMs, burstDurationMs(rank),
+      `ยิงปกติ +${FIRE_BURST.basicBonusPct}%\nทุกท่าที่สังหารมอนทำให้ระเบิด\nดาเมจ ${burstPercent(rank)}% · สูงสุด ${FIRE_BURST.targets} ตัว · 1 ครั้ง/วิ`);
+  }
+
+  setRootsStatus(rank:number, activeMs:number, shield:number): void {
+    this.buffStatus(this.rootsStatus, ROOTS.name, rank, shield>0 ? activeMs : 0, ROOT_GUARD.shieldMs,
+      "โล่เหลือ "+shield+" หน่วย\nตรึงได้สูงสุด "+ROOT_GUARD.targets+" ตัว นาน "+ROOT_GUARD.holdMs/1000+" วิ");
+  }
+
+  private buffStatus(status:HTMLElement, name:string, rank:number, remaining:number, duration:number, bonus:string) {
+    const activeMs=Math.max(0,Math.min(remaining,duration));
+    const key=rank + "/" + Math.ceil(activeMs/100) + "/" + bonus;
+    if(status.dataset.timer===key) return;
+    status.dataset.timer=key;
+    status.hidden=!rank || activeMs<=0;
+    if(status.hidden) return;
+    status.querySelector("b")!.textContent=buffTime(Math.ceil(activeMs/1000)*1000);
+    status.dataset.expiring=String(activeMs<=3000);
+    status.style.setProperty("--shade",100*(1-activeMs/duration)+"%");
+    const tip=name+" Lv. "+rank+"\n"+bonus+"\nเหลือ "+Math.ceil(activeMs/1000)+" วินาที";
+    status.setAttribute("aria-label",tip);
+    status.querySelector(".ahud-buff-tip")!.textContent=tip;
+  }
+
   setGrowth(g: GrowthView): void {
     // (G4.4 · แชมป์) หน้าต่างตัวละคร V88 ใช้ทั้งก้อน (MP Job Lv ค่าสเตตัส) · ส่งต่อก่อนเช็กว่า HUD เปลี่ยนไหม
     this.v88.setGrowth(g);
     this.skillWindow.setGrowth(g);
-    const pierce = g.skillRanks?.[PIERCE.id] ?? 0;
-    if (pierce !== this.pierceRank) {
-      this.pierceRank = pierce;
-      const i = SLOTS.findIndex(d => d.kind === "slot" && d.key === "2");
-      const slot = SLOTS[i];
-      if (slot) this.slotButtons[i]?.setAttribute("aria-label", pierce
-        ? `${PIERCE.name} Lv. ${pierce} · 2` : `${slot.name} · ${slot.hint}`);
-      this.hotbarDirty = true;
-    }
     const rank = g.skillRanks?.[VOLLEY.id] ?? 0;
-    if (rank !== this.volleyRank) {
-      this.volleyRank = rank;
-      const i = SLOTS.findIndex(d => d.kind === "slot" && d.key === QUICK_SKILL_KEY);
-      const slot = SLOTS[i];
-      if (slot) this.slotButtons[i]?.setAttribute("aria-label", rank
-        ? `${VOLLEY.name} Lv. ${rank} · Q หรือ 1` : `${slot.name} · ${slot.hint}`);
-      this.hotbarDirty = true;
-      if (rank && !this.volleyIcon) {
-        this.volleyIcon = new Image();
-        this.volleyIcon.onload = () => { this.hotbarDirty = true; };
-        this.volleyIcon.src = (import.meta.env?.BASE_URL ?? "/") + "art/archer-skills/board.png";
-      }
+    this.volleyRank = rank;
+    this.archerRanks = rank ? (g.skillRanks ?? {}) : {};
+    if (rank && !this.volleyIcon) {
+      const texture = (file:string) => {
+        const img = new Image();
+        img.onload = () => { this.hotbarDirty = true; };
+        img.src = (import.meta.env?.BASE_URL ?? "/") + "art/archer-skills/" + file;
+        return img;
+      };
+      this.volleyIcon = texture("board.png");
+      this.tempestIcon = texture("tempest.svg");
     }
     this.points = { statPoints: g.statPoints, skillPoints: g.skillPoints };
     this.refreshBadges();
@@ -715,14 +768,16 @@ export class ArtHud implements HudView {
 
   /** (ลูกทีม ง เฟส 2) หน้าช่องสกิล 1–8 · วาดใหม่เมื่อเปลี่ยน (คูลดาวน์เปลี่ยนทุกเฟรมระหว่างนับ) */
   setSkillSlots(faces: SkillSlotFace[]): void {
-    if (this.volleyRank) {
-      faces = [{ key:"1", skillId:VOLLEY.id, name:VOLLEY.name, dim:false, cooldown:this.cooldowns.basic }];
-      if (this.pierceRank) faces.push({ key:"2", skillId:PIERCE.id, name:PIERCE.name, dim:false, cooldown:this.cooldowns.skill1 });
-    }
-    const key = faces.map((f) => `${f.key}|${f.skillId}|${f.dim ? 1 : 0}|${cooldownKey(f.cooldown)}`).join(";");
+    const key = faces.map((f) => `${f.key}|${f.skillId}|${this.archerRanks[f.skillId] ?? 0}|${f.dim ? 1 : 0}|${cooldownKey(f.cooldown)}`).join(";");
     if (key === this.skillFacesKey) return;
     this.skillFacesKey = key;
     this.skillFaces = new Map(faces.map((f) => [f.key, f]));
+    if (this.volleyRank) SLOTS.forEach((slot,i) => {
+      if (slot.kind!=="slot") return;
+      const face = this.skillFaces.get(slot.key);
+      const label = face ? `${face.name} Lv. ${this.archerRanks[face.skillId] ?? 0} · ${slot.key==="1" ? "Q หรือ 1" : slot.key}` : `${slot.name} · ${slot.hint}`;
+      this.slotButtons[i]?.setAttribute("aria-label",label);
+    });
     this.hotbarDirty = true;
   }
 
@@ -767,6 +822,10 @@ export class ArtHud implements HudView {
   setCombatAvailable(available: boolean): void {
     if (available === this.combat) return;
     this.combat = available;
+    for(const status of [this.wingStatus,this.burstStatus,this.rootsStatus]) {
+      if(!available) status.hidden=true;
+      delete status.dataset.timer;
+    }
     this.hotbarDirty = true;
   }
 
@@ -1295,7 +1354,6 @@ export class ArtHud implements HudView {
   paintBar(c: CanvasRenderingContext2D): Paint {
     const P = makePaint(c, this.images.icons);
     const hb = V34.hotbar;
-    // บัฟ: ยังไม่มีระบบบัฟ แถวเหนือช่องลัดจึงว่างตามจริง
     P.shell(hb.shell.x, hb.shell.y, hb.shell.w, hb.shell.h, P.grad(hb.shell.y, hb.shell.h, "#28544e", "#13292e"), 24);
     // (เฟส 2) กล่อง Shift / คลิก (V48) ฐานเดียวกับแถบลัด
     const ab = ACTION_BOX;
@@ -1367,12 +1425,8 @@ export class ArtHud implements HudView {
     c.globalAlpha = base;
     if (skill) {
       c.globalAlpha = skill.dim ? base * 0.4 : base;
-      if (skill.skillId === PIERCE.id && this.volleyIcon?.naturalWidth) {
-        c.drawImage(this.volleyIcon,418,344,88,69,x+5,y+5,58,58);
-      } else if (skill.skillId === VOLLEY.id && this.volleyIcon?.naturalWidth) {
-        c.drawImage(this.volleyIcon,152,376,109,84,x+5,y+5,58,58);
-      } else if (mageSkillSprite(skill.skillId)) this.drawSkillArt(c,P,skill.skillId,x,y);
-      else if (this.stats?.rangedPortrait) (this.stats.rangedPortrait.job === "Archer" ? paintArrow : paintSpell)(c,x+34,y+34,62);
+      if (mageSkillSprite(skill.skillId)) this.drawSkillArt(c,P,skill.skillId,x,y);
+      else if (this.stats?.rangedPortrait?.job === "Mage") paintSpell(c,x+34,y+34,62);
       else this.drawSkillArt(c, P, skill.skillId, x, y);
       c.globalAlpha = base;
     }
@@ -1434,7 +1488,6 @@ export class ArtHud implements HudView {
       b.dataset.key = d.key;
       b.addEventListener("pointerdown", (e) => {
         const skill = this.skillFaces.get(d.key);
-        if (skill?.skillId === VOLLEY.id || skill?.skillId === PIERCE.id) return;
         if (skill) {
           this.itemDrag.begin(e, { from: "skillSlot", key: d.key, skillId: skill.skillId });
           return;
@@ -1454,11 +1507,9 @@ export class ArtHud implements HudView {
     b.addEventListener("focus", show);
     b.addEventListener("blur", hide);
     b.addEventListener("click", () => {
-      if (this.volleyRank && this.combat && d.kind === "slot" && d.key === QUICK_SKILL_KEY) {
-        this.archerPress?.("1");
-      } else if (this.pierceRank && this.combat && d.kind === "slot" && d.key === "2") {
-        this.archerPress?.("2");
-      } else show();
+      const skill = d.kind==="slot" && this.skillFaces.get(d.key);
+      if (this.volleyRank && this.combat && skill && !skill.dim) this.archerPress?.(skill.skillId);
+      else show();
     });
   }
 
@@ -1505,15 +1556,27 @@ export class ArtHud implements HudView {
     }
     if (this.stats?.rangedPortrait && (d.kind === "basic" || (d.kind === "slot" && this.skillFaces.has(d.key)))) {
       name.textContent = this.stats.rangedPortrait.job === "Archer" ? "ลูกศรแสงขาว" : "ลูกพลังเวท";
-      hint.textContent = "คลิกมอนสเตอร์เพื่อล็อกยิง · Q เลือกตัวใกล้ · Esc เลิกล็อก";
+      hint.textContent = this.volleyRank && d.kind === "basic"
+        ? `ระยะยิงก่อนบัฟ ${archerRange({sightRank:this.archerRanks[SIGHT.id] ?? 0},0)} · คลิกล็อกเป้า · Esc เลิกล็อก`
+        : "คลิกมอนสเตอร์เพื่อล็อกยิง · Q เลือกตัวใกล้ · Esc เลิกล็อก";
     }
-    if (this.volleyRank && d.kind === "slot" && d.key === QUICK_SKILL_KEY) {
-      name.textContent = VOLLEY.name + " · Lv. " + this.volleyRank;
-      hint.textContent = "Q หรือ 1 · กดค้างเพื่อยิงต่อเนื่อง · 1 MP ต่อชุด";
-    }
-    if (this.pierceRank && d.kind === "slot" && d.key === "2") {
-      name.textContent = PIERCE.name + " · Lv. " + this.pierceRank;
-      hint.textContent = "2 · ยิงทะลุ 4 ตัว · 2 MP · รอ 1.2 วิ";
+    if (this.volleyRank && d.kind === "slot") {
+      const skill = this.skillFaces.get(d.key);
+      const def = archerSkills.find(s=>s.id===skill?.skillId);
+      if (def) {
+        const rank = this.archerRanks[def.id] ?? 0;
+        const info = def.id===WING.id ? `ระยะยิงและความเร็วเดิน +${wingPercent(rank)}% นาน ${WING_TIME.durationMs/1000} วิ`
+          : def.id===BURST.id ? `ยิงปกติ +${FIRE_BURST.basicBonusPct}% · ยิงมอนตาย ระเบิด ${burstPercent(rank)}% · ${burstDurationMs(rank)/1000} วิ`
+          : def.id===ROOTS.id ? `ตรึง ${ROOT_GUARD.targets} ตัว ${ROOT_GUARD.holdMs/1000} วิ · โล่ ${rootShieldPct(rank)}% นาน ${ROOT_GUARD.shieldMs/1000} วิ · รอ ${ROOT_GUARD.cooldownMs/1000} วิ`
+          : def.id===THORNS.id ? `สูงสุด ${THORN_BLOOM.targets} ตัว · ปกติ ${thornPercent(rank,false)}% · ใช้เมล็ด ${thornPercent(rank,true)}% · รอ ${ARCHER_THORNS.cooldownMs/1000} วิ`
+          : def.id===SEED.id ? `ฝังเมล็ด ${SEED_POD.markMs/1000} วิ · สูงสุด ${SEED_POD.targets} ตัว · กดค้างยิงซ้ำ`
+          : def.id===TEMPEST.id ? `พายุสูงสุด ${STORM.targets} ตัว · รอ ${ARCHER_TEMPEST.cooldownMs/1000} วิ`
+          : def.id===PIERCE.id ? `ทะลุ ${PIERCE_PATH.targets} ตัว · รอ ${ARCHER_PIERCE.cooldownMs/1000} วิ`
+          : def.id===RAIN.id ? `ฝนศร ${FIRE_RAIN.waves} ระลอก · รอ ${ARCHER_RAIN.cooldownMs/1000} วิ`
+          : def.id===BRAND.id ? `ระเบิดสูงสุด ${FIRE_BRAND.targets} ตัว · รอ ${ARCHER_BRAND.cooldownMs/1000} วิ` : "กดค้างเพื่อยิงต่อเนื่อง";
+        name.textContent = def.name + " · Lv. " + rank;
+        hint.textContent = `${d.key==="1" ? "Q หรือ 1" : d.key} · ${info} · ${def.mpCost} MP`;
+      }
     }
     this.tip.replaceChildren(name, hint);
     const box = d.box;

@@ -127,7 +127,7 @@ export function huntSupplies(
 type Mob = Point & { id: string; typeId: string; hp: number; maxHp: number; shield?: number; shieldMax?: number };
 type Drop = Point & { id:string; gear:boolean };
 type PlanInput = {
-  me: Point; anchor: Point; mage: boolean; archer?: boolean; focus?: string | undefined; config: AutoChoice;
+  me: Point; anchor: Point; mage: boolean; archer?: boolean; archerReach?: number; focus?: string | undefined; config: AutoChoice;
   mobs: Mob[]; drops: Drop[]; ready: {id:string; reach:number}[];
   avoid: (id:string) => boolean; clear: (p:Point) => boolean;
   /** มอนที่ถูกตีไปแล้วนี้มีผู้เล่นอื่นกำลังสู้อยู่ด้วยไหม · ไม่ส่งมา = นับว่ามี (ข้ามทุกตัวที่ไม่เต็ม เหมือนเดิม) */
@@ -159,7 +159,7 @@ export function huntOrder(input: PlanInput): HuntOrder {
     return {kind:"wait"};
   }
   const d = distance(me,mob);
-  const reach = input.archer ? ARCHER_RANGE - 20 : mage ? MAGE_RANGE - 20 : 132;
+  const reach = input.archer ? (input.archerReach ?? ARCHER_RANGE) - 20 : mage ? MAGE_RANGE - 20 : 132;
   const open = clear(mob);
   if (open) {
     // Warrior: ระยะของท่าเอง · Archer และ Mage: สกิลทุกท่ายิงได้ในระยะเดียวกับการยิงธรรมดา

@@ -19,6 +19,7 @@ await build({
     }));
   }}]
 });
+if (process.argv.includes("--rig-only")) process.exit(0);
 // A transparent idle for the picker, naming screen and AUTO.
 const {createCanvas,img,requireTools,dir}=await import("../previews/archer-a-rig/io.mjs");
 globalThis.document={createElement:()=>createCanvas(4,4)};

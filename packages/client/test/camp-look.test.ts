@@ -1,3 +1,4 @@
+import {forestIcons} from "../src/art/ui/forest-icons.ts";
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -8,7 +9,8 @@ import { FOREST_HAND_FITS } from "../src/art/world/hollowwood-hands.ts";
 
 test("Caravan clothes and hands coexist with legacy pieces without aliasing",()=>{
   for(const item of CAMP_GEAR){
-    if(item.kind)assert.equal(FOREST_HAND_FITS[item.id]?.kind,item.kind);
+    if(item.kind==="quiver")assert.ok(forestIcons[item.id]);
+    else if(item.kind)assert.equal(FOREST_HAND_FITS[item.id]?.kind,item.kind);
     const loadout:Record<string,string>={head:"cc-diadem",body:"cc-coat",legs:"cc-legs","right-hand":"cc-staff","left-hand":"cc-book"};
     for(const other of [...FOREST_GEAR,undefined]){
       const mix={...loadout,[item.slot]:item.id};

@@ -95,7 +95,7 @@ export class MonsterBrain {
   private flareCount = 0;
   private offBalanceUntil = 0;
   shieldFactor(now:number) {
-    if(this.def.codexKey==="mill-shale-gecko")return now<this.offBalanceUntil ? 1.25 : 1;
+    if(this.def.codexKey==="grove-amber-cleft" || this.def.codexKey==="mill-shale-gecko")return now<this.offBalanceUntil ? 1.25 : 1;
     if(this.def.codexKey==="camp-coal-pot")return now<this.offBalanceUntil ? 1.30 : 1;
     if(this.def.codexKey==="tower-hearth-boar")return now<this.offBalanceUntil ? 1.35 : 1;
     if(this.def.codexKey==="stairs-sunhorn-ram")return now<this.offBalanceUntil ? 1.3 : 1;
@@ -159,6 +159,16 @@ export class MonsterBrain {
     return this.breakOn ? this.def.shield : undefined;
   }
 
+  // Roots stop locomotion but do not cancel an attack or prevent melee.
+  root(until:number) {
+    this.state.rootUntil = Math.max(this.state.rootUntil, until);
+    this.charge = null;
+    this.knock = null;
+    this.push = { x: 0, y: 0 };
+    this.chaseWindow = { ms: 0, gained: 0, expected: 0 };
+    if (!this.attack && !this.state.stunUntil) this.setMode("idle");
+  }
+
   /** (G6.10) จดรหัสฮิต คืน false ถ้าเคยคิดแล้ว (ห้ามคิดซ้ำ) */
   acceptHit(key: string): boolean {
     if (this.hitKeys.has(key)) return false;
@@ -198,6 +208,7 @@ export class MonsterBrain {
    * คืนจุดที่จะไปถึง (คำนวณแบบเดียวกับที่ใช้ขยับจริง) ให้ห้องส่งใน HitEvent.knockback
    */
   knockBack(world: CollisionWorld, from: Point, distanceTotal: number, ms: number, now: number): Point {
+    if (this.state.rootUntil > now) return {x:this.state.x, y:this.state.y};
     const d = distance(from, this.state);
     const dx = d > 1e-6 ? (this.state.x - from.x) / d : Math.cos(this.state.facing + Math.PI);
     const dy = d > 1e-6 ? (this.state.y - from.y) / d : Math.sin(this.state.facing + Math.PI);
@@ -267,6 +278,7 @@ export class MonsterBrain {
     this.offBalanceUntil = 0;
     this.state.x = this.home.x;
     this.state.y = this.home.y;
+    this.state.rootUntil = 0;
     this.state.hp = this.def.maxHp;
     this.state.maxHp = this.def.maxHp;
     this.state.facing = 0;
@@ -303,7 +315,7 @@ export class MonsterBrain {
     this.returning = false;
     this.passiveUntilHit = false;
     // (G6.10) สตันอยู่: ไม่ถอยตามแรงดัน (หยุดการเคลื่อนที่จนฟื้น)
-    if (!this.attack && push > 0 && this.state.stunUntil === 0) {
+    if (!this.attack && push > 0 && this.state.stunUntil === 0 && this.state.rootUntil === 0) {
       const d = distance(from, this.state) || 1;
       this.push.x += ((this.state.x - from.x) / d) * push;
       this.push.y += ((this.state.y - from.y) / d) * push;
@@ -327,6 +339,7 @@ export class MonsterBrain {
     this.wanderTo = null;
     this.push = { x: 0, y: 0 };
     this.respawnAt = now + this.def.respawnMs;
+    this.state.rootUntil = 0;
     this.state.stunUntil = 0;
     this.knock = null;
     this.clearTaunt();
@@ -366,6 +379,8 @@ export class MonsterBrain {
 
     // (G5.14) กระเด็นจากกระแทกโล่ ขยับตามเวลา (รวมระหว่างสตัน)
     if (this.knock) this.applyKnock(host.collision, now);
+    const rooted = now < this.state.rootUntil;
+    if (!rooted && this.state.rootUntil) this.state.rootUntil = 0;
 
     // (G6.10) สตัน: ไม่เดิน ไม่ถอย ไม่โจมตีจนถึง stunUntil แล้วกลับมาไล่และง้างใหม่
     if (this.state.stunUntil > 0) {
@@ -382,7 +397,7 @@ export class MonsterBrain {
         const attack = this.attack;
         this.attack = null;
         // (G6.3) กระต่ายกลับถึงจุดเริ่มท่าตอนเตะ (ตัดสินด้วยพื้นที่ที่ล็อกไว้ตอนเริ่มง้างอยู่แล้ว)
-        if (attack.motion?.kind === "hop-back" && attack.origin) this.moveTo(host, attack.origin);
+        if (!rooted && attack.motion?.kind === "hop-back" && attack.origin) this.moveTo(host, attack.origin);
         host.resolveMonsterAttack(this, attack);
         const key=this.def.codexKey;
         const first=attack.move!==this.def.followup?.move;
@@ -396,16 +411,16 @@ export class MonsterBrain {
         this.returnDive=key==="tower-pennant-bat" && !!attack.landed;
         const miss=!attack.landed && attack.move!==this.def.followup?.move;
         if(miss && (key==="camp-coal-pot" || key==="mill-shale-gecko"))this.offBalanceUntil=now+1200;
-        if(miss && key==="tower-hearth-boar")this.offBalanceUntil=now+1300;
+        if(miss && (key==="grove-amber-cleft" || key==="tower-hearth-boar"))this.offBalanceUntil=now+1300;
         if(miss && (key==="slate-pangolin" || key==="stairs-sunhorn-ram"))this.offBalanceUntil=now+1200;
         this.recoverUntil = Math.max(attack.resolvesAt, attack.startedAt + attack.move.durationMs);
         if(miss && key==="stairs-hidden-pear")this.recoverUntil=Math.max(this.recoverUntil,now+800);
         if(miss && (key==="stairs-gale-hawk" || key==="maple-fang"))this.recoverUntil=Math.max(this.recoverUntil,now+1000);
         this.recoverUntil=Math.max(this.recoverUntil,this.offBalanceUntil);
-        this.attackReadyAt = attack.startedAt + attack.move.cooldownMs + (miss ? (key==="tower-blossom-mantis" || key==="mill-flour-mimic"?650:key==="camp-provision-rat" || key==="mill-wind-kite"?550:key==="camp-gale-wheel"?750:0) : 0);
+        this.attackReadyAt = attack.startedAt + attack.move.cooldownMs + (miss ? (key==="grove-timber-sawyer"?700:key==="grove-cinder-stag"?950:key==="tower-blossom-mantis" || key==="mill-flour-mimic"?650:key==="camp-provision-rat" || key==="mill-wind-kite"?550:key==="camp-gale-wheel"?750:0) : 0);
         this.setMode("idle");
-        if (attack.motion?.kind === "charge" && attack.angle !== undefined) this.startCharge(attack.motion, attack.angle, now);
-      } else if (this.attack.motion?.kind === "hop-back") {
+        if (!rooted && attack.motion?.kind === "charge" && attack.angle !== undefined) this.startCharge(attack.motion, attack.angle, now);
+      } else if (!rooted && this.attack.motion?.kind === "hop-back") {
         this.hopBack(host, this.attack, now);
       }
       return;
@@ -443,6 +458,7 @@ export class MonsterBrain {
         this.startAttack(host, next, sessionId);
         return;
       }
+      if (rooted) { this.setMode("idle"); return; }
       const stopAt = Math.max(next.triggerRange * CHASE_STOP_FACTOR, this.def.bodyRadius + PLAYER.bodyRadius);
       this.wanderTo = null;
       if (d > stopAt) {
@@ -471,6 +487,7 @@ export class MonsterBrain {
     }
     if (this.chaseWindow.ms > 0) this.chaseWindow = { ms: 0, gained: 0, expected: 0 };
 
+    if (rooted) { this.setMode("idle"); return; }
     this.wander(host, dt);
   }
 

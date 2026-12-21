@@ -1,3 +1,4 @@
+import { classHatRole } from "@upclass/shared/data/equipment.ts";
 import { SETS, SET_BY_ID } from "@upclass/shared/data/field-catalog.ts";
 import {gearSets} from "@upclass/shared/rules/gear-sets.ts";
 import { FOREST_ITEMS,FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
@@ -8,6 +9,8 @@ import { MEADOW_GRADES, meadowLevel, optionText } from "@upclass/shared/data/mea
 import { FIELD_ATTRIBUTES } from "@upclass/shared/data/training.ts";
 import { forgeBonusLine } from "@upclass/shared/data/forge.ts";
 import { trainingOf, gearBonusOf } from "@upclass/shared/data/training.ts";
+import { SIGHT } from "@upclass/shared/data/archer.ts";
+import { bonusLines } from "@upclass/shared/data/training.ts";
 // หน้าต่างตัวละคร + กระเป๋า V88 ที่เปิดจากเมนู (ลูกทีม ค รอบ 12)
 // ผังตาม coord/screens-v93/V88-shield.png (ผังเท่านั้น) · วาดด้วยชิ้น V86/V71 ที่คัดไว้แล้ว ไม่มีภาพใหม่
 // ข้อมูลจริงเท่านั้น: ของ เงิน และสถานะล็อกมาจากเซิร์ฟเวอร์ · ชื่อ ราคา ที่มา มาจาก packages/shared (logic/bag-v88.ts)
@@ -377,7 +380,10 @@ export class V88Windows {
 
   private statSource(): StatSource | undefined {
     const g = this.growth;
-    return g?.stats && typeof g.statPoints === "number" ? { stats: g.stats, statPoints: g.statPoints } : undefined;
+    if (!g?.stats || typeof g.statPoints !== "number") return;
+    // Stat allocation caps exclude passive bonuses.
+    const bonus = g.skillRanks?.[SIGHT.id] ?? 0;
+    return { stats: bonus ? { ...g.stats, dex: g.stats.dex - bonus } : g.stats, statPoints: g.statPoints };
   }
 
   setActions(a: ShopActions): void {
@@ -889,7 +895,8 @@ export class V88Windows {
     const type = entry?.itemTypeId;
     const equipment = !!who.equippedSlot || equipStateOf(type, this.stats?.level).kind !== "none";
     const n = entry?.quality?.options.length ?? 0;
-    const setRoom = type && SET_BY_ID[type] ? 55 : 0;
+    const family = type && SET_BY_ID[type];
+    const setRoom = family==="maple" || family==="slate" ? 78 : family ? 55 : 0;
     const details = entry?.quality ? setRoom + 65 + (n ? 36 + 22*n : 0) : type && gearBonusOf(type) ? 34 : 0;
     const moreNames = (itemInfo(type ?? "", "").sources.length > 4) ? 24 : 0;
     const extra = details + moreNames;
@@ -952,10 +959,13 @@ export class V88Windows {
     const training = trainingOf(id);
     const q = line.quality;
     const forest=FOREST_GEAR.find(i=>i.id===id);
-    const owner=forest?(!forest.kind?"ทุกอาชีพ":forest.kind==="bow"?"Archer":["staff","spellbook"].includes(forest.kind)?"Mage":"Warrior"):undefined;
+    const role = classHatRole(id);
+    const owner = role ? {warrior:"Warrior", mage:"Mage", archer:"Archer"}[role] :
+      forest ? (!forest.kind ? "ทุกอาชีพ" : ["bow","quiver"].includes(forest.kind) ? "Archer" :
+        ["staff","spellbook"].includes(forest.kind) ? "Mage" : "Warrior") : undefined;
     const grade = q && MEADOW_GRADES[q.grade];
     pu.sub.style.color = grade?.color ?? "";
-    if (q && grade) pu.sub.textContent = grade.name + "  ·  Lv." + meadowLevel(id) + "  ·  " + (owner ?? training?.role ?? (id===ITEM.acornBow ? "Archer" : id===ITEM.leafStaff || id===ITEM.puffcapBook ? "Mage" : meadowLevel(id)===10 ? "Warrior" : "ทุกอาชีพ"));
+    if (q && grade) pu.sub.textContent = grade.name + "  ·  Lv." + meadowLevel(id) + "  ·  " + (owner ?? training?.role ?? (id===ITEM.acornBow || id===ITEM.oakQuiver || id===ITEM.rangerLeaf ? "Archer" : id===ITEM.sporeSage || id===ITEM.leafStaff || id===ITEM.puffcapBook ? "Mage" : meadowLevel(id)===10 ? "Warrior" : "ทุกอาชีพ"));
     pu.desc.replaceChildren();
     const lore = el("span","gear-lore",pu.desc);
     lore.textContent = FOREST_ITEMS.find(i=>i.id===id)?.description ?? LORE[id] ?? training?.lore ?? TH.v88.describe[id] ?? TH.v88.describeNone;
@@ -972,12 +982,14 @@ export class V88Windows {
     const forged = forgeBonusLine(id, line.forgeLevel);
     if (forged) row("ตีบวก", forged);
     const family=SET_BY_ID[id];
+    pu.desc.classList.toggle("gear-six-rows",family==="maple" || family==="slate");
     if (family) {
       const set=gearSets(this.equipped,"maple",this.stats?.equipmentClass ?? "warrior");
       const count=set.counts[family];
       row(SETS[family].name, Math.min(count,3)+"/3"+(set.active===family?" · ใช้งาน":""));
-      row("2 ส่วน",family==="windmill"?"HP +20 · ตีโล่ +2%":family==="caravan"?"HP +15 · MP +10":family==="pennant"?"ตีโล่ +2%":family==="maple"?"ดาเมจ +1%":"HP +18");
-      row("3 ส่วน",family==="windmill"?"ดาเมจ +1.75% · ลดที่รับ 0.75%":family==="caravan"?"ดาเมจ +1.5% · ตีโล่ +1.5%":family==="pennant"?"ดาเมจ +1.25% · ลดที่รับ 0.75%":family==="maple"?"คริ +0.75% · ตีโล่ +1.5%":"ลดที่รับ 1.25% · ตีโล่ +1.5%");
+      if(family==="maple" || family==="slate") row("นับส่วน","สองมือเซ็ตเดียวกันนับ 1 ส่วน");
+      row("2 ส่วน",family==="amber"?"HP +26 · MP +15":family==="windmill"?"HP +20 · ตีโล่ +2%":family==="caravan"?"HP +15 · MP +10":family==="pennant"?"ตีโล่ +2%":family==="maple"?"ดาเมจ +1%":"HP +18");
+      row("3 ส่วน",family==="amber"?"ดาเมจ +2% · ตีโล่ +1.5%":family==="windmill"?"ดาเมจ +1.75% · ลดที่รับ 0.75%":family==="caravan"?"ดาเมจ +1.5% · ตีโล่ +1.5%":family==="pennant"?"ดาเมจ +1.25% · ลดที่รับ 0.75%":family==="maple"?"คริ +0.75% · ตีโล่ +1.5%":"ลดที่รับ 1.25% · ตีโล่ +1.5%");
     }
     if (q?.options.length) {
       const opts = el("span","gear-options",pu.desc);
@@ -1170,12 +1182,15 @@ export class V88Windows {
     st.left.textContent = src ? TH.v88.statLeft(planLeft(src, this.plan)) : "";
     for (const r of st.rows) {
       const n = this.plan[r.id] + (hover === r.id ? 1 : 0);
-      r.value.textContent = src ? `${src.stats[r.id]}` : "—";
+      r.value.textContent = src ? String(this.growth?.stats?.[r.id] ?? src.stats[r.id]) : "—";
       r.gain.textContent = n > 0 ? ` +${n}` : "";
       r.gain.classList.toggle("preview", hover === r.id);
       const fromGear = gear.stats[r.id];
       r.gear.textContent = fromGear ? ` (${signed(fromGear)})` : "";
-      if (fromGear) r.value.parentElement!.title = fromGearText(signed(fromGear));
+      const sight = r.id === "dex" && this.growth?.skillRanks?.[SIGHT.id];
+      if (sight) r.value.parentElement!.title = `DEX ${src?.stats.dex} + ${sight} จากเนตรเวหา`
+        + (fromGear ? " · " + fromGearText(signed(fromGear)) : "");
+      else if (fromGear) r.value.parentElement!.title = fromGearText(signed(fromGear));
       else r.value.parentElement!.removeAttribute("title");
       r.minus.disabled = busy || !canRemove(this.plan, r.id);
       r.plus.disabled = busy || !canAdd(src, this.plan, r.id);
@@ -1483,6 +1498,8 @@ export function ensureStyle(): void {
 .gear-sources span{white-space:nowrap}
 .gear-lore{display:block;height:46px;overflow:auto;line-height:21px}
 .gear-detail-row{display:flex;align-items:center;justify-content:space-between;height:29px;color:#765130}
+/* Hollowwood shows six rows. Reserve the full two-line roll and keep the source divider clear. */
+.v88-pop-desc.gear-six-rows .gear-detail-row{height:22px;line-height:22px}
 .gear-detail-row b{font-size:16px;color:#105446;white-space:pre}
 .gear-options{display:grid;margin-top:6px;padding:5px 12px;border-radius:7px;background:#e1eff5;color:#164d78;border-left:4px solid #2e82b5;line-height:22px}
 .gear-options b{color:#125888}

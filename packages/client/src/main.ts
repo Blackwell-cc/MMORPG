@@ -3,6 +3,7 @@
 // ?slot=2   ใช้ตัวละครแยกในเบราว์เซอร์เดียวกัน ไว้ทดสอบสองคน
 // ?name=... ตั้งชื่อบนหัว
 // ?art=0   ใช้รูปทรงชั่วคราวแทนภาพจริง
+import { requireAccount, accountStatus } from "./logic/account.ts";
 import Phaser from "phaser";
 import { FieldScene } from "./scenes/FieldScene.ts";
 import { createPlaceholderRenderer } from "./placeholder/index.ts";
@@ -29,8 +30,10 @@ async function createLink(): Promise<GameLink> {
   }
   // (G17.2 แชมป์ ทีม F) เซิร์ฟเวอร์ที่ต้องใช้รหัสเชิญ: ขึ้นหน้าใส่รหัสก่อนเปิดเกม (ก่อนหน้าตั้งชื่อ) · ไม่ต้องใช้ = ข้ามไปทันที
   // ตอนพัฒนาไม่ถาม /beta (เซิร์ฟเวอร์ dev ไม่มี = 404 ในคอนโซล) ใช้รหัสที่จำไว้ถ้ามี เหมือนตอนถามเซิร์ฟเวอร์ไม่ได้ · ?beta=1 = ถามตามปกติ
+  const signedIn = await accountStatus();
+  const connectionSlot = (signedIn?.authenticated ? "account."+signedIn.username+"." : "")+slot;
   const inviteCode = betaUiEnabled(import.meta.env.PROD, location.search) ? await runBetaGate(defaultEndpoint()) : loadInviteCode() || undefined;
-  return new ColyseusLink({ playerKey, name, slot, inviteCode });
+  return new ColyseusLink({ playerKey, name, slot: connectionSlot, inviteCode });
 }
 
 /**
@@ -38,6 +41,12 @@ async function createLink(): Promise<GameLink> {
  * เฉพาะไฟล์ build จริง (ตอนพัฒนาใช้หน้าเลือกของโหมดทดลอง G18.18) · ปิดสวิตช์หรือถามไม่ได้ = เข้าเกมเป็น Warrior เหมือนเดิม
  */
 async function goPickClass(): Promise<boolean> {
+  const params = new URLSearchParams(location.search);
+  if (params.get("fake")!=="1" && (await accountStatus())?.characterEntry) {
+    if (params.get("entry") === "1" && ["main","extra","third"].includes(params.get("slot")??"")) return false;
+    location.replace(pickerHref(location.search));
+    return true;
+  }
   if (hasClassChoice(location.search) || new URLSearchParams(location.search).get("fake")==="1") return false;
   const localClasses=import.meta.env.DEV && /^(1|true)$/i.test(import.meta.env.VITE_UPCLASS_CLASSES ?? "");
   if (!localClasses && (!import.meta.env.PROD || !needsClassPick(location.search, await fetchBetaInfo(defaultEndpoint())))) return false;
@@ -46,6 +55,7 @@ async function goPickClass(): Promise<boolean> {
 }
 
 async function boot(): Promise<void> {
+  if (!(import.meta.env.DEV && new URLSearchParams(location.search).get("fake")==="1") && !(await requireAccount())) return;
   if (await goPickClass()) return;
   // (G17.6 แชมป์ ทีม F) ไฟล์ build จริงบอกตรง ๆ ว่ายังเป็นเบต้า (ตอนพัฒนาดูได้ด้วย ?beta=1)
   if (betaUiEnabled(import.meta.env.PROD, location.search)) {
@@ -53,6 +63,22 @@ async function boot(): Promise<void> {
     document.title = "UPCLASS Online · BETA";
   }
   const link = await createLink();
+  let choosing = false;
+  window.addEventListener("upclass:select-character", () => {
+    if (choosing) return;
+    choosing = true;
+    void (async () => {
+      try {
+        const info = await fetchBetaInfo(defaultEndpoint());
+        if (info?.trialClasses !== true && !(await accountStatus())?.characterEntry) throw new Error("Character selection unavailable");
+        await link.leaveForPicker?.();
+        location.assign(pickerHref(location.search));
+      } catch {
+        choosing = false;
+        window.dispatchEvent(new Event("upclass:select-character-failed"));
+      }
+    })();
+  });
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: "game",

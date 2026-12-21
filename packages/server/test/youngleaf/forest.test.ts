@@ -1,3 +1,7 @@
+import { gearSets } from "@upclass/shared/rules/gear-sets.ts";
+import { SET_BY_ID } from "@upclass/shared/data/field-catalog.ts";
+import { activeEquipment } from "@upclass/shared/data/equipment.ts";
+import {classHatRole} from "@upclass/shared/data/equipment.ts";
 import {CAMP_GEAR} from "@upclass/shared/data/camp.generated.ts";
 import {TOWER_GEAR} from "@upclass/shared/data/tower.generated.ts";
 import { test } from "node:test";
@@ -29,7 +33,7 @@ import { configureFieldRoom,resetFieldRoomConfig } from "../../src/rooms/config.
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { join, newRequestId, sendAndWait } from "../rooms/helpers.ts";
 
-test("Hollowwood 36 homes, 18 profiles, approved one-winner probabilities and 42 items",()=>{
+test("Hollowwood 36 homes, 18 profiles, approved one-winner probabilities and 58 items",()=>{
  const world=compileCollision(HOLLOWWOOD_01);
  const plans=planYoungleaf(world,HOLLOWWOOD_01.spawn,FOREST_SITES);
  assert.equal(new Set(plans.map(p=>p.id)).size,36);
@@ -46,7 +50,7 @@ test("Hollowwood 36 homes, 18 profiles, approved one-winner probabilities and 42
      free*=1-d.chance;
    }
  }
- assert.equal(new Set(FOREST_TYPES.flatMap(i=>i.drops.map(d=>d.itemTypeId))).size,42);
+ assert.equal(new Set(FOREST_TYPES.flatMap(i=>i.drops.map(d=>d.itemTypeId))).size,58);
  for(const i of FOREST_ITEMS){
     assert.equal(ITEM_TYPES[i.id]?.name,i.name);
     assert.equal(SELL_PRICES[i.id],i.sell);
@@ -61,7 +65,7 @@ test("all equipment: grant, pick up once, restrictions, swaps, rolled stats and 
  try{
    const {playerId}=await s.save.loadOrCreatePlayer("test-hollow-gear","Forest");
    for(const i of [...FOREST_GEAR,...STAIRS_GEAR,...TOWER_GEAR,...CAMP_GEAR]){
-     const role=i.kind==="bow"?"archer":i.kind==="staff"||i.kind==="spellbook"?"mage":"warrior";
+     const role=classHatRole(i.id) ?? (i.kind==="bow"||i.kind==="quiver"?"archer":i.kind==="staff"||i.kind==="spellbook"?"mage":"warrior");
      for(const [n,x] of [.01,.6,.85].entries()){
        const quality=rollForestQuality(i.id,randomUUID(),()=>x)!;
        assert.equal(quality.options.length,n);
@@ -75,7 +79,7 @@ test("all equipment: grant, pick up once, restrictions, swaps, rolled stats and 
        const stackId=result.stack.stackId;
        const equip=(level:number,r:"warrior"|"archer"|"mage")=>s.equipment.answer({requestId:randomUUID(),playerId,kind:"equip",level,role:r,stackId,dead:false});
        assert.equal((await equip(i.level-1,role)).ok,false);
-       if(i.kind)assert.equal((await equip(i.level,role==="mage"?"warrior":"mage")).ok,false);
+       if(i.kind||classHatRole(i.id))assert.equal((await equip(i.level,role==="mage"?"warrior":"mage")).ok,false);
        assert.ok((await equip(i.level,role)).ok);
        const worn=(await s.equipment.getEquipped(playerId)).find(w=>w.slot===i.slot)!;
        assert.deepEqual(worn.quality,quality);
@@ -126,4 +130,29 @@ test("real room: kill, break, collect, equip and respawn in forest",{skip:!HOLLO
    for(let n=0;n<350;n++)room.advance(25);
    assert.ok(m.alive && m.state.shield===m.def.shield?.max);
  }finally{resetFieldRoomConfig();await server.cleanup();await server.shutdown();await services.save.close();rmSync(dir,{recursive:true,force:true});}
+});
+
+test("G7.92 every Lv15 set, role, slot, and independent drop maps to real combat",()=>{
+  const seen=new Set<string>();
+  for(const family of ["maple","slate"] as const){
+    const pieces=FOREST_GEAR.filter(i=>SET_BY_ID[i.id]===family);
+    assert.equal(pieces.length,11);
+    for(const role of ["warrior","mage","archer"] as const){
+      const worn=pieces.filter(i=>activeEquipment(i.slot,i.id,role)).map(i=>({slot:i.slot,itemTypeId:i.id}));
+      assert.equal(worn.length,5);assert.equal(new Set(worn.map(i=>i.slot)).size,5);
+      assert.equal(gearSets(worn).counts[family],4);
+      assert.equal(gearSets(worn.filter(i=>i.slot.endsWith("hand"))).active,null);
+      const total=activeGearTotals(worn,role);
+      assert.deepEqual(total.bonus,family==="maple"?{damage:100,crit:75,break:150}:{hp:18,guard:125,break:150});
+      assert.equal(total[role==="mage"?"matk":"atk"],role==="mage"?11:12);
+      for(const item of worn){
+        assert.equal(activeGearTotals([item],role).bonus,undefined);
+        const table=FOREST_TYPES.find(m=>m.drops.some(x=>x.itemTypeId===item.itemTypeId))!.drops;
+        const rolls=[.9,...table.filter(i=>i.pool!=="mapRare").map(i=>i.itemTypeId===item.itemTypeId?0:.9999)];
+        assert.equal(rollDrops(table,()=>rolls.shift()!)[0]?.itemTypeId,item.itemTypeId);
+        seen.add(item.itemTypeId);
+      }
+    }
+  }
+  assert.equal(seen.size,22);
 });

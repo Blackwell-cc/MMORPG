@@ -35,6 +35,7 @@ import {
   type StatBlock,
   type StoredStack,
 } from "@upclass/shared";
+import { equipmentOf } from "@upclass/shared/data/equipment.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
@@ -239,6 +240,20 @@ class SqliteSaveBackend implements SaveBackend {
       const playerId = found ? str(found,"player_id") : randomUUID();
       const now = Date.now();
       if(!found)this.#q.insertPlayer.run(playerId, playerKey, name, now, now);
+      // G7.91: convert old bow saves in the login transaction. Only change slot,
+      // retaining stack identity, lock, rolled options, timestamps and history.
+      if (found) {
+        const left = this.#q.equippedAt.get(playerId, "left-hand");
+        if (left && equipmentOf(str(left,"item_type_id"))?.hand === "bow") {
+          const right = this.#q.equippedAt.get(playerId,"right-hand");
+          if (!right) {
+            this.#db.prepare("UPDATE equipped_items SET slot='right-hand' WHERE player_id=? AND slot='left-hand'").run(playerId);
+          } else if (int(this.#q.countStacks.get(playerId)!, "n") < BAG_MAX_STACKS) {
+            this.#unequipRow(playerId, "left-hand", left);
+          }
+          // If full with a conflict leave both removable and retry on next login.
+        }
+      }
       if(this.#noviceStarterKit)this.#starterKit(playerId,now);
       return found?toProgress(found):{ playerId, name, level: 1, exp: 0 };
     });

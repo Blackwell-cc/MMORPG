@@ -1171,7 +1171,7 @@ function glove2(c) {
   outline(c, "M-18 -3 Q-13 -16 -2 -17 Q11 -18 17 -9 L11 3 Q-7 6 -18 -3Z", "#965437", "#573225", 2.3);
   outline(c, "M-14 -8 Q-5 -17 9 -11 L1 -10 L-6 -8Z", "#c57c55", null);
 }
-function sword(c, wolf) {
+function sword(c, wolf, drawHand = glove2) {
   disk(c, -32, 0, 11, 13, wolf ? bright(c) : "#efb444", dark, 3.4);
   outline(c, "M-27 -8 H34 V9 H-27Z", "#66372b", dark, 3);
   if (wolf) blade(c, [28, 0, 127, 0, 13]);
@@ -1181,9 +1181,9 @@ function sword(c, wolf) {
     outline(c, "M21 -25 Q27 -34 34 -26 L32 25 Q27 33 20 25Z", ramp(c, 20, 0, 34, 0, "#a0682f", "#ffde71", "#bc7b24"), dark, 3);
   }
 }
-function shield(c, img, wolf) {
+function shield(c, img, wolf, drawHand = glove2) {
   if (wolf) {
-    glove2(c);
+    drawHand(c);
     c.drawImage(img.shield, -30, -81, 131, 171);
     return;
   }
@@ -1257,29 +1257,6 @@ function hunter(c, img, r) {
         c.restore();
       }
     }
-  });
-}
-function quiver(c, r) {
-  const { p, g, f, brass, hide } = brush(c);
-  joint(c, r.chest, () => {
-    c.save();
-    c.translate(-80, -85);
-    c.rotate(-0.47 + 0.12 * r.cape * RAD);
-    for (let i = 0; i < 3; i++) {
-      if (i === 1 && r.loaded) continue;
-      c.save();
-      c.translate((i - 1) * 12, [-2, -10, -4][i]);
-      c.rotate((i - 1) * 0.078);
-      p("M-2 14 V-42 H2 V14Z", "#9c6a49", ink, 2.6);
-      p("M-6 -21 V-51 L0 -45 L6 -51 V-21 L0 -16Z", g(-6, -48, 7, -21, "#956850", "#fff0cc", "#fff7e6", "#af856d"), ink, 2.2);
-      p("M0 -45 V-15 M-6 -39 L0 -34 L6 -39 M-6 -30 L0 -25 L6 -30", null, "#876353", 1.6);
-      c.restore();
-    }
-    p("M-22 -3 L-16 108 Q1 115 16 108 L22 -3Z", g(-20, 5, 21, 5, "#42252a", "#794934", "#532d24", "#361e1e"));
-    f("M-9 8 L-4 10 L-3 97 L-6 100Z", "#ac704a");
-    p("M-24 -4 H24 V6 Q0 10 -24 6Z", hide(-23, 0, 22, 0));
-    p("M-20 22 L19 22 L19 26 L-20 26Z", brass(-20, 20, 20, 28), ink, 2);
-    c.restore();
   });
 }
 function cape(c, r) {
@@ -1415,6 +1392,7 @@ function actor(c, img, id, k, x, y, size, side = 1, shadow = true, motion2) {
     else boot(c, b, k.feet, near);
   }
   function glove3(b, grip = false, mirror = false) {
+    if (!grip && layers?.hand && !motion2?.drawHand) return joint(c, b.hand, () => layers.hand(c, mirror ? "left" : "right", false));
     if (k.wrists === "steel" && !grip) joint(c, b.hand, () => glove2(c));
     else fist(c, b, k.wrists, grip, mirror);
   }
@@ -1426,7 +1404,17 @@ function actor(c, img, id, k, x, y, size, side = 1, shadow = true, motion2) {
   if (shadow) c.drawImage(img.shadow, -171, -34, 355, 69);
   if (!layers?.chest && k.shoulders === "moss") cape(c, r);
   if (!layers?.chest && k.shoulders === "indigo") cloak(c, r);
-  if (k.back === "arrows") quiver(c, r);
+  if (k.back === "arrows" && layers?.quiver) {
+    joint(c, r.chest, () => {
+      c.save();
+      c.translate(layers.stairsQuiver ? -92 : -79, layers.stairsQuiver ? -78 : -74);
+      c.rotate(0.08 + 0.12 * r.cape * RAD);
+      c.scale(-1, 1);
+      if (layers.stairsQuiver) c.drawImage(layers.quiver, -100, -108, 214, 214);
+      else c.drawImage(layers.quiver, -86, -97, 188, 188);
+      c.restore();
+    });
+  }
   if (img.customHead) joint(c, r.neck, () => img.customHead.back(c));
   if (layers?.legs) layers.legs(c, r);
   else {

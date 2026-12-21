@@ -5,6 +5,7 @@ import { skillWarmSteps, skillWarmStat, warmSkillFx, WARM_CANVAS } from "../src/
 import type { WorldImages } from "../src/art/world/assets.ts";
 import { ATTACK } from "../src/art/world/codex/painters.js";
 import { UNIT } from "../src/art/world/units.ts";
+import { NOVICE_PARTS, setNoviceParts } from "../src/art/world/novice-outfit.mjs";
 import { RIG_ON } from "../src/art/world/warrior-rig.ts";
 
 // Node ไม่มี Path2D (ชุดของ Warrior V99g ใช้) · แทนด้วยตัวจดคำสั่งที่ไม่วาดอะไร
@@ -83,7 +84,9 @@ test("ตอนโดน: คลื่นดาบ (เส้นโค้งห�
 });
 
 test("มีภาพ (Warrior V99g ค่าเริ่ม): เพิ่มขั้นวงเวท ท่าเหวี่ยง คลื่นและรอยร้าว ด้วยตัววาดของโครง", { skip: !RIG_ON }, () => {
-  const steps = skillWarmSteps(fakeImages(), C, C, false);
+  const images = fakeImages();
+  setNoviceParts(Object.fromEntries(NOVICE_PARTS.map(name => [name, images[name as keyof WorldImages]])));
+  const steps = skillWarmSteps(images, C, C, false);
   assert.deepEqual(
     steps.map((s) => s.name),
     ["charge", "blade", "contact", "rig-cast", "rig-swing", "rig-roll", "rig-sweep", "rig-thrust", "rig-bash", "rig-cleave", "rig-guard", "rig-rally", "rig-storm", "rig-quake", "rig-valor", "rig-ward"],
@@ -95,7 +98,8 @@ test("มีภาพ (Warrior V99g ค่าเริ่ม): เพิ่ม�
   });
   assert.ok(cast!.calls.includes("createRadialGradient") || cast!.calls.includes("arc"), "วงเวทที่เท้า");
   const names = new Set(swing!.images.map((i) => (i as { name: string }).name));
-  assert.ok(names.has("rig") && names.has("idle"), "ชุดจากภาพส่วนตัว (rig) และหน้า (idle)");
+  assert.ok(names.has("torsoWorn") && names.has("idle"), "Novice B and the idle face");
+  assert.ok(names.has("handRelaxRight") && names.has("handRelaxLeft"), "no starter sword or shield");
   assert.ok(names.has("wolfShield"), "ชุดหมาป่าครามก็เตรียม");
   assert.ok(roll!.calls.filter((c) => c === "rotate").length >= 6 && roll!.images.length > 0, "ม้วนหน้า: ชุดหมุนหลายมุม ทั้งสองทิศ");
   assert.ok(sweep!.calls.filter((c) => c === "stroke" || c === "fill").length > 20, "คลื่นและรอยร้าววาดจริง");

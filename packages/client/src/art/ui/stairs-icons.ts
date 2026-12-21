@@ -39,4 +39,12 @@ export const stairsIcons:Readonly<Record<string,string>>={
   "fs-solar-bow": new URL("../../../../../data/Monster/loot/forest-stairs-01/icons/fs-solar-bow.png",import.meta.url).href,
   "fs-sun-band": new URL("../../../../../data/Monster/loot/forest-stairs-01/icons/fs-sun-band.png",import.meta.url).href,
   "fs-noon-core": new URL("../../../../../data/Monster/loot/forest-stairs-01/icons/fs-noon-core.png",import.meta.url).href,
+  "fs-ember-helm": new URL("../../../../../data/Monster/loot/forest-stairs-01/icons/fs-ember-helm.png",import.meta.url).href,
+  "fs-ember-hat": new URL("../../../../../data/Monster/loot/forest-stairs-01/icons/fs-ember-hat.png",import.meta.url).href,
+  "fs-ember-hood": new URL("../../../../../data/Monster/loot/forest-stairs-01/icons/fs-ember-hood.png",import.meta.url).href,
+  "fs-ember-quiver": new URL("../../../../../data/Monster/loot/forest-stairs-01/icons/fs-ember-quiver.png",import.meta.url).href,
+  "fs-solar-helm": new URL("../../../../../data/Monster/loot/forest-stairs-01/icons/fs-solar-helm.png",import.meta.url).href,
+  "fs-solar-hat": new URL("../../../../../data/Monster/loot/forest-stairs-01/icons/fs-solar-hat.png",import.meta.url).href,
+  "fs-solar-hood": new URL("../../../../../data/Monster/loot/forest-stairs-01/icons/fs-solar-hood.png",import.meta.url).href,
+  "fs-solar-quiver": new URL("../../../../../data/Monster/loot/forest-stairs-01/icons/fs-solar-quiver.png",import.meta.url).href,
 };
