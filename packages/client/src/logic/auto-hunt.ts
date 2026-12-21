@@ -3,7 +3,7 @@ import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { CONTACT_RADIUS } from "./walk-pickup.ts";
-import { ARCHER_RANGE, ARCHER_SKILL_BOOK, PIERCE, VOLLEY } from "@upclass/shared/data/archer.ts";
+import { ARCHER_RANGE, ARCHER_SKILL_BOOK, BRAND, PIERCE, RAIN, SEED, TEMPEST, THORNS, VOLLEY } from "@upclass/shared/data/archer.ts";
 import { MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import { MAGE_SKILL_BOOK, MAGE_SKILLS } from "@upclass/shared/data/mage-skills.ts";
 import { trialMageAttack } from "@upclass/shared/data/mage-541.ts";
@@ -30,8 +30,24 @@ export const autoSkillOk = (id: string) => SKILL_BY_ID.has(id) ? SKILL_BY_ID.get
 /** ระดับที่ใช้ตัดสินว่าเรียนแล้ว: เซิร์ฟเวอร์ยังไม่ส่ง Warrior = ยังไม่เรียน · Mage Archer = ระดับเริ่มของท่า */
 export const autoSkillRank = (id: string, ranks: Readonly<Record<string, number>> | undefined) =>
   ranks?.[id] ?? (SKILL_BY_ID.has(id) ? 0 : skillDef(id)?.startRank ?? 0);
-/** Archer ใช้ศรผ่าแนวก่อน (คูลดาวน์ 1.2 วิ) แล้วสามศรไล่เงาเป็นตัวสำรอง */
-export const ARCHER_HUNT_SKILLS: readonly string[] = [PIERCE.id, VOLLEY.id];
+/**
+ * (G12.14 แชมป์) ท่าโจมตีของ Archer ที่ AUTO ใช้ เรียงตามลำดับที่ใช้ก่อน: ท่าที่มีคูลดาวน์ก่อน
+ * (ศรพายุเวหา หนามบานสะพรั่ง ศรตีตรา ฝนศรสีชาด ศรผ่าแนว) แล้วท่าไม่มีคูลดาวน์ (ศรฝังเมล็ด สามศรไล่เงา) ผลัดกัน
+ * บัฟ (ปีกหนุนศร เพลิงส่งท้าย รากโอบกาย) AUTO ไม่ร่ายตามแบบเดิม
+ */
+export const ARCHER_HUNT_SKILLS: readonly string[] = [TEMPEST.id, THORNS.id, BRAND.id, RAIN.id, PIERCE.id, SEED.id, VOLLEY.id];
+/** ท่าไม่มีคูลดาวน์ของ Archer: ผลัดกันยิง (ท่าที่ยิงไปล่าสุดไปไว้ท้าย) ไม่งั้นท่าแรกพร้อมตลอดและอีกท่าไม่ถูกใช้ */
+const ARCHER_FILLERS: readonly string[] = [SEED.id, VOLLEY.id];
+/** ท่าที่หน้าต่าง AUTO รุ่นก่อน 5 ให้ Archer ติ๊กได้ (ปุ่ม 1 2 ตายตัว) */
+const ARCHER_V4_SKILLS: readonly string[] = [PIERCE.id, VOLLEY.id];
+
+/** (G12.14) เรียงสกิล Archer ตาม ARCHER_HUNT_SKILLS · ท่าไม่มีคูลดาวน์ผลัดกัน: last = ท่าที่ยิงไปล่าสุด */
+export function archerHuntOrder(ids: readonly string[], last?: string): string[] {
+  const at = (id: string) => { const i = ARCHER_HUNT_SKILLS.indexOf(id); return i < 0 ? ARCHER_HUNT_SKILLS.length : i; };
+  const filler = (id: string) => ARCHER_FILLERS.includes(id) ? 1 : 0;
+  const spent = (id: string) => filler(id) && id === last ? 1 : 0;
+  return [...ids].sort((a, b) => filler(a) - filler(b) || spent(a) - spent(b) || at(a) - at(b));
+}
 /** ค่าเริ่มต้น: ใช้สกิลทำดาเมจทุกตัวที่เรียนแล้วและวางบนแถบลัด (huntingSkills กรองให้อีกชั้น) · ไม่รวมบัฟ/พาสซีฟ/คำราม */
 export const AUTO_DEFAULT_SKILLS = [
   ...[...SKILL_BY_ID.values()].filter(s => s.inGame && s.kind === "active" && s.id !== "warrior.rally").map(s => s.id).slice(0, 8),
@@ -50,7 +66,7 @@ export const FIELD_UNITS_PER_METRE = 64;
 export const AUTO_FULL = Math.ceil(BAG_MAX_STACKS * 0.9);
 
 /** (G12.9) รุ่นของค่าที่บันทึกในเครื่อง · ค่าที่ไม่มีรุ่นบันทึกก่อน G12.9 */
-export const AUTO_SAVE_VERSION = 4;
+export const AUTO_SAVE_VERSION = 5;
 /** ค่าเริ่มต้นเดิมก่อน G12.9 (2 ชนิดแรก) ไม่มีใครเลือกเอง */
 const OLD_DEFAULT_TARGETS = ["slime.leaf", "puffcap.sleepy"];
 /** ค่าที่เขียนลงเครื่อง: ใส่รุ่นไว้ เพื่อให้ค่าที่เลือกเองหลัง G12.9 ไม่ถูกแปลงซ้ำ */
@@ -68,6 +84,12 @@ export function autoLoad(saved: unknown, allowed: readonly string[] = FIELD_MONS
   if (version < 3 && config.skills.length === 0) config.skills = [...AUTO_DEFAULT_SKILLS];
   // รุ่นก่อน 4 Archer และ Mage ยังเลือกสกิลใน AUTO ไม่ได้ ค่าเดิมจึงไม่มีสกิลของสองอาชีพนี้: เติมให้ติ๊กไว้ก่อน (เอาออกเองได้)
   else if (version < 4) config.skills = [...new Set([...config.skills, ...AUTO_DEFAULT_SKILLS.filter(id => !SKILL_BY_ID.has(id))])];
+  // (G12.14) รุ่นก่อน 5 หน้าต่าง AUTO ของ Archer มีแค่ศรผ่าแนวกับสามศรไล่เงา และหน้าต่างอาชีพอื่นทิ้งสกิล Archer ทั้งหมด:
+  // ติ๊กท่าโจมตีใหม่ครั้งเดียว · เซฟที่มีสองท่าเดิมอยู่ = Archer เลือกเองแล้ว เติมเฉพาะท่าใหม่ · ว่าง = ผู้เล่นเลือกเอง ไม่เติม
+  else if (version < 5 && config.skills.length) {
+    const archerChose = config.skills.some(id => ARCHER_V4_SKILLS.includes(id));
+    config.skills = [...new Set([...config.skills, ...ARCHER_HUNT_SKILLS.filter(id => !archerChose || !ARCHER_V4_SKILLS.includes(id))])];
+  }
   return config;
 }
 
@@ -95,13 +117,13 @@ export function autoChoice(value: unknown, allowed: readonly string[] = FIELD_MO
 }
 
 /**
- * สกิลที่ AUTO ใช้ได้ตามลำดับความสำคัญ · Warrior และ Mage = สกิลบนแถบลัดตามช่อง · Archer = ศรผ่าแนวกับสามศรไล่เงา (ปุ่ม 1 2 ตายตัว ไม่อยู่บนแถบลัด)
+ * สกิลที่ AUTO ใช้ได้ตามลำดับความสำคัญ · ทุกอาชีพ = สกิลบนแถบลัดที่ติ๊กไว้และเรียนแล้ว · Warrior และ Mage เรียงตามช่อง · (G12.14) Archer เรียงตาม archerHuntOrder (last = ท่าที่ยิงไปล่าสุด)
  * ระดับที่เซิร์ฟเวอร์ยังไม่ส่ง: Warrior นับเป็นยังไม่เรียน · Mage Archer ใช้ระดับเริ่มของสกิลนั้น
  */
-export function huntingSkills(config: AutoChoice, slots: HotbarLayout, ranks: Record<string,number> | undefined, archer = false) {
-  const ids = [...(archer ? ARCHER_HUNT_SKILLS : []),
-    ...Object.values(slots).flatMap(e => e?.kind === "skill" ? [e.id] : [])];
-  return [...new Set(ids)].filter(id => config.skills.includes(id) && autoSkillOk(id) && autoSkillRank(id, ranks) > 0);
+export function huntingSkills(config: AutoChoice, slots: HotbarLayout, ranks: Record<string,number> | undefined, archer = false, last?: string) {
+  const ids = Object.values(slots).flatMap(e => e?.kind === "skill" ? [e.id] : []);
+  const usable = [...new Set(ids)].filter(id => config.skills.includes(id) && autoSkillOk(id) && autoSkillRank(id, ranks) > 0);
+  return archer ? archerHuntOrder(usable, last) : usable;
 }
 
 export function canHunt(config: AutoChoice, usable: string[]): string | undefined {

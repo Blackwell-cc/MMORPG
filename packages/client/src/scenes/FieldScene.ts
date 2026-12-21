@@ -715,6 +715,7 @@ export class FieldScene extends Phaser.Scene {
       mapName: id => mapNameOf(id),
       available: id => this.gate.skillReadyAtServer(id) <= this.serverNow,
       rangedSkillReady: id => this.rangedSkillReady(id),
+      lastArcherSkill: () => this.lastArcherSkill,
       cancel: () => {
         this.autoRoute = undefined;
         // No following frame to release movement when supplies run out in another tab.
@@ -1426,6 +1427,8 @@ export class FieldScene extends Phaser.Scene {
   private tempestQueuedUntil = 0;
   private tempestReady = 0;
   private volleySuppressed = false;
+  /** (G12.14) สกิล Archer ที่ส่งไปล่าสุด: AUTO ผลัดท่าไม่มีคูลดาวน์ (ศรฝังเมล็ด สามศรไล่เงา) */
+  private lastArcherSkill?: string;
   private rangedPeriod: number = ARCHER_BASIC.durationMs;
   private holdingArcher(id:string) {
     const key = this.potions.slots.keyOfSkill(id);
@@ -1589,11 +1592,15 @@ export class FieldScene extends Phaser.Scene {
    */
   private rangedSkillReady(id: string): boolean {
     const mp = this.knownMp ?? 0;
-    if (id === PIERCE.id) {
-      const buffer = Math.max(0, GAME_RULES.inputBufferMs - TUNING.sendSafetyMs);
-      return !!this.knownSkillRanks?.[PIERCE.id] && mp >= PIERCE.mpCost && this.serverNow + buffer >= this.pierceReady;
+    // (G12.14 แชมป์) ทุกท่าโจมตีของ Archer: เรียนแล้ว มานาพอ คูลดาวน์หมด (เกณฑ์เดียวกับ queueArcher และ rangedInput)
+    const shot = ARCHER_SKILL_BOOK.get(id);
+    if (shot) {
+      if (shot.kind !== "active" || (this.knownSkillRanks?.[id] ?? shot.startRank) <= 0 || mp < shot.mpCost) return false;
+      if (id === TEMPEST.id) return this.serverNow >= this.tempestReady;
+      const readyAt = id === PIERCE.id ? this.pierceReady : id === BRAND.id ? this.brandReady : id === RAIN.id ? this.rainReady : id === THORNS.id ? this.thornReady : 0;
+      const buffer = id === PIERCE.id ? Math.max(0, GAME_RULES.inputBufferMs - TUNING.sendSafetyMs) : GAME_RULES.inputBufferMs;
+      return this.serverNow + buffer >= readyAt;
     }
-    if (id === VOLLEY.id) return mp >= VOLLEY.mpCost;
     const def = MAGE_SKILL_BOOK.get(id);
     const spell = def ? trialMageAttack(id, this.knownSkillRanks?.[id] ?? def.startRank) : undefined;
     return !!spell && !spell.support && (this.knownSkillRanks?.[id] ?? def?.startRank ?? 0) > 0 && mp >= spell.mp &&
@@ -1687,6 +1694,7 @@ export class FieldScene extends Phaser.Scene {
       this.thornQueuedUntil = this.seedQueuedUntil = this.rainQueuedUntil = this.brandQueuedUntil = this.volleyQueuedUntil = 0;
       if (skill === TEMPEST) this.tempestQueuedUntil = 0;
       if (skill === PIERCE) this.pierceQueuedUntil = 0;
+      if (skill && archer) this.lastArcherSkill = skill.id;
       this.rangedRequest = requestId;
       if (!archer) this.stopMapWalk(performance.now());
       // Confirmation replaces this timeout with the authoritative cast clock.
@@ -1725,10 +1733,8 @@ export class FieldScene extends Phaser.Scene {
           // Mage: ร่ายสกิลตรง ๆ (castMage541 ใช้เป้าที่ล็อกไว้) · ร่ายไม่ได้ในจังหวะนี้ = ยิงธรรมดาตามเดิม
           if (this.castMage541(skill) === MAGE_CASTING) return true;
         } else if (skill) {
-          // Archer: ต่อคิวสกิลแบบเดียวกับกดปุ่ม 1 / 2 · rangedInput ยิงเมื่อพร้อมและตรวจมานากับคูลดาวน์อีกชั้น
-          const at = performance.now();
-          this.volleyQueuedUntil = skill === VOLLEY.id ? at + 850 : 0;
-          this.pierceQueuedUntil = skill === PIERCE.id ? at + ARCHER_PIERCE.cooldownMs + 100 : 0;
+          // (G12.14 แชมป์) Archer: ต่อคิวทุกท่าผ่าน queueArcher ทางเดียวกับกดปุ่มบนแถบลัด
+          this.queueArcher(skill);
         }
         this.rangedInput(now,target,true);
       } else {
