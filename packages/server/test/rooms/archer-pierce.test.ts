@@ -1576,7 +1576,7 @@ test("G7.101 balanced Rain keeps the live normal-arrow reference after equipment
     await sendAndWait(room,p,C2S.attack,{kind:"basic",requestId:newRequestId(),targetId:"slime-1",aimX:0,aimY:0});
     room.advance(900);
     await until(()=>p.hits.length===1);
-    const arrow=p.hits[0].damage;
+    const arrow=p.hits[0]!.damage;
     assert.ok(arrow>ARCHER_BASIC.beats[0].damage);
     room.advance(800);
     await rainShot(room,p);
