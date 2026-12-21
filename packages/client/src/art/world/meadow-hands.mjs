@@ -47,6 +47,18 @@ export function makeBow(img, fitted=false){
       c.drawImage(flexed(flex),-96,-164*vy,width+36,328*vy)
     }
 }
+// Wrist faces left in local space. Keep the same cuff on the staff and book
+// arms even though the book-side forearm is painted after the cover.
+export function towerCuff(c){
+  c.save()
+  const gold=c.createLinearGradient(0,-17,0,17)
+  ;['#945126','#f8b949','#fff2ae','#d78a37','#764125'].forEach((v,i)=>gold.addColorStop(i/4,v))
+  const edge=new Path2D('M16 -15 Q24 -15 32 -17 L38 0 L32 17 Q24 16 16 15 Q21 0 16 -15Z')
+  c.fillStyle=gold;c.fill(edge);c.lineWidth=2.2;c.strokeStyle='#341e17';c.stroke(edge)
+  c.fillStyle='#6b3427';c.fill(new Path2D('M19 -13 L28 -14 L34 0 L28 14 L19 13 Q24 0 19 -13Z'))
+  c.fillStyle=gold;c.fill(new Path2D('M24 0 L27 -6 L31 0 L27 6Z'))
+  c.restore()
+}
 export function makeBook(img, drawCover){
   return function book(c,{elbow:e,hand:h,cover:b},wrap=true,fabric){
       const path=(s,fill,edge='#351e21',width=2.8)=>{
@@ -80,6 +92,7 @@ export function makeBook(img, drawCover){
       c.save();c.translate(h.x,h.y);c.rotate(Math.atan2(e.y-h.y,e.x-h.x))
       path('M7 -14 Q28 -12 39 -15 Q56 -17 60 -7 Q69 17 43 17 L8 16Z',
         gradient(0,-16,0,17,fabric||['#cb8057','#ffdbb5','#f9b788','#bd6744']))
+      if(fabric) towerCuff(c)
       if(wrap){
       path('M11 -14 Q24 -11 41 -16 Q49 -5 42 17 L11 16Z',
         gradient(0,-14,0,16,['#b67853','#ffe1bb','#ffd3aa','#b87653']),'#784234',1.6)

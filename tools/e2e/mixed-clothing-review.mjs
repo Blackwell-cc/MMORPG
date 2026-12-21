@@ -80,5 +80,46 @@ try {
     },cells);
     writeFileSync(resolve(destination,"comparison.png"),Buffer.from(sheet,"base64"));
   }
+  if (phase === "r2") {
+    const cells = ["after", "r2"].flatMap(label => [1, 2, 3].map(i =>
+      readFileSync(resolve(destination, label + "-" + i + ".png")).toString("base64")));
+    const sheet = await page.evaluate(async cells => {
+      const board = document.createElement("canvas");
+      board.width = 1320; board.height = 994;
+      const ctx = board.getContext("2d");
+      ctx.fillStyle = "#102f2a"; ctx.fillRect(0, 0, board.width, board.height);
+      const text = (str, x, y, size, color = "#fff1cd") => {
+        ctx.fillStyle = color; ctx.font = "bold " + size + "px Tahoma"; ctx.fillText(str, x, y);
+      };
+      text("UPCLASS ONLINE    /    ชุดผสม R2", 28, 45, 27, "#ffcf82");
+      text("รอยต่อใต้คางและปกเสื้อ   •   ภาพจากตัวเกมในเครื่อง", 825, 43, 17, "#c2dbd0");
+      const titles = ["Warrior    ขบวนล้อทอง", "Mage    ยามปีกชาด", "Mage    ผู้พิทักษ์ช่องผา"];
+      const gear = ["เสื้อ Lv.30  ×  กางเกงเกล็ดศิลา Lv.20", "เสื้อ Lv.25  ×  กางเกงไหมขอนไม้ Lv.15", "เสื้อ Lv.35  ×  กางเกงนักเดินทาง Lv.5"];
+      for (let i = 0; i < 3; i++) {
+        const x = 24 + 432 * i;
+        text(titles[i], x + 5, 90, 21);
+        text(gear[i], x + 5, 118, 16, "#b4cebe");
+        const draw = async j => {
+          const img = new Image(); img.src = "data:image/png;base64," + cells[3*j+i]; await img.decode();
+          if (j === 1) {
+            ctx.fillStyle = "#fff2db"; ctx.beginPath(); ctx.roundRect(x, 138, 408, 530, 14);ctx.fill();
+            ctx.drawImage(img, x + 10, 140);
+            ctx.fillStyle = "#1b5a46";ctx.beginPath();ctx.roundRect(x+12,150,49,30,6);ctx.fill();
+            text("R2",x+25,171,16);
+          }
+          const y = 687 + j * 149;
+          ctx.save();ctx.beginPath();ctx.roundRect(x,y,408,138,12);ctx.clip();
+          ctx.fillStyle = j ? "#fff2db" : "#efe4d1"; ctx.fillRect(x,y,408,138);
+          ctx.drawImage(img,103,i===0?210:219,204,69,x,y,408,138);
+          ctx.fillStyle = j ? "#1b5a46" : "#785e46";ctx.beginPath();ctx.roundRect(x+9,y+9,48,30,6);ctx.fill();
+          text(j?"R2":"R1",x+21,y+30,16);
+          ctx.restore();
+        };
+        await draw(0); await draw(1);
+      }
+      return board.toDataURL("image/png").split(",")[1];
+    },cells);
+    writeFileSync(resolve(destination,"comparison-r2.png"),Buffer.from(sheet,"base64"));
+  }
   console.log("Rendered", images.length, phase, "portraits");
 } finally { await browser.close(); }
