@@ -12,17 +12,24 @@ const saveFile = process.env.UPCLASS_QUEST_PLAYTEST_SAVE || path.join(root, "pac
 const port = Number(process.env.UPCLASS_QUEST_SERVER_PORT || 2791);
 const clientPort = Number(process.env.UPCLASS_QUEST_CLIENT_PORT || 5191);
 for (const value of [port, clientPort]) if (!Number.isInteger(value) || value < 1024 || value > 65535) throw new Error("Invalid local playtest port");
-const [{ createServer }, { createDurableServices }, { acquireSaveLock }, { configureEntry, GAME_NEW_CHARACTER_MAP }, { tutorialServices }, { createServer: vite }] = await Promise.all([
+const [{ createServer }, { createDurableServices }, { acquireSaveLock }, { configureEntry, GAME_NEW_CHARACTER_MAP }, { tutorialServices }, { combatStatsFromEnv, setCombatStats, setGearEffects, setClassTrial }, { createServer: vite }] = await Promise.all([
   import("../packages/server/src/app.ts"),
   import("../packages/server/src/persistence/index.ts"),
   import("../packages/server/src/persistence/save-lock.ts"),
   import("../packages/server/src/world/entry.ts"),
   import("../packages/server/src/tutorial/tutorial-switch.ts"),
+  import("../packages/server/src/growth/combat-stats.ts"),
   import("vite"),
 ]);
 configureEntry({ newCharacterMap: GAME_NEW_CHARACTER_MAP });
+// Match normal entry-point equipment/stat rules; this is not the progression lab.
+const combatStats = combatStatsFromEnv();
+setCombatStats(combatStats);
+setClassTrial(process.env.UPCLASS_CLASS_BALANCE === "1");
+setGearEffects(process.env.UPCLASS_COMBAT_STATS === undefined || combatStats);
 mkdirSync(path.dirname(saveFile), { recursive: true });
 const lease = acquireSaveLock(saveFile);
+process.once("exit", () => lease.release());
 const durable = createDurableServices(saveFile, { sqlite: { noviceStarterKit: true, newNoviceProfile: true } });
 const server = createServer(tutorialServices(durable, true));
 let client: Awaited<ReturnType<typeof vite>> | undefined;
