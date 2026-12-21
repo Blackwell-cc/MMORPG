@@ -15,6 +15,7 @@ import { NovicePanel } from "../ui/novice-panel.ts";
 
 import { AutoControl } from "./auto-control.ts";
 import { distance as huntDistance, type HuntOrder } from "../logic/auto-hunt.ts";
+import { hotbarJob } from "../logic/hotbar-items.ts";
 import {
   FIRST_MAP,
   SERVER_TICK_MS,
@@ -2441,6 +2442,8 @@ export class FieldScene extends Phaser.Scene {
     this.mageSkillPoints=g.skillPoints;
     this.mageSkillReset=g.mageSkillReset===true;
     this.mage541Window?.setGrowth(this.knownSkillRanks,this.mageSkillPoints,this.mageSkillReset);
+    // (G5.77 แชมป์) แถบลัดรู้อาชีพจากเซิร์ฟเวอร์: Archer/Mage ที่เปลี่ยนอาชีพจาก Novice ไม่มี ?archer=1 ใน URL
+    this.potions.slots.setJob(hotbarJob(g, this.link.state?.players.get(this.link.sessionId)));
     this.potions.slots.syncArcher(this.knownSkillRanks);
     this.hud.setGrowth?.(g);
     this.world.setOwnMp?.(g.mp, g.maxMp);

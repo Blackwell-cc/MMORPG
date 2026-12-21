@@ -49,8 +49,9 @@ test("AUTO never fires a buff or passive and only learned Archer attacks", () =>
   for (const id of picked) assert.ok(ATTACKS.includes(id), id);
 });
 
-test("G5.77 a class-changed Archer (slot from ?entry=1) can put its learned skills on the hotbar", { todo: "G5.77 HotbarItems ดูอาชีพจาก URL ไม่ใช่ archerTrial" }, () => {
+test("G5.77 a class-changed Archer (slot from ?entry=1) can put its learned skills on the hotbar", () => {
   const h = new HotbarItems(memory(), playerSlot("?entry=1&slot=main"));
+  h.setJob("archer");
   h.syncArcher(RANKS);
   assert.deepEqual(barIds(h), PRESSABLE);
   assert.equal(h.placeSkill("8", TEMPEST.id, RANKS), true);

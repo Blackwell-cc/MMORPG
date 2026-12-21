@@ -59,6 +59,22 @@ export type ItemSlots = Partial<Record<ItemSlotKey, string>>;
 
 /** (เฟส 2) ของในช่องหนึ่ง: ยา (รหัสของ) หรือสกิล (รหัสสกิล = รหัสท่า) */
 export type HotbarEntry = { kind: "item"; id: string } | { kind: "skill"; id: string };
+/** (G5.77) อาชีพที่แถบลัดต้องรู้จากเซิร์ฟเวอร์ (Archer และ Mage ที่ได้จากการเปลี่ยนอาชีพ Novice) */
+export type HotbarJob = "archer" | "mage";
+
+/**
+ * (G5.77 แชมป์) อาชีพของแถบลัดจากสถานะและค่าเติบโตของเซิร์ฟเวอร์ ไม่ใช่ URL
+ * เปลี่ยนอาชีพจาก Novice แล้วหน้าเกมโหลดใหม่ด้วย URL เดิม (?entry=1&slot=…) จึงไม่มี ?archer=1 หรือ ?mage=1
+ */
+export function hotbarJob(
+  growth: { jobId?: string; combat?: { profile?: string } } | undefined,
+  me?: { archerTrial?: boolean; mageTrial?: boolean },
+): HotbarJob | undefined {
+  if (me?.archerTrial) return "archer";
+  if (me?.mageTrial) return "mage";
+  const job = growth?.combat?.profile === "novice" ? growth.jobId : undefined;
+  return job === "archer" || job === "mage" ? job : undefined;
+}
 export type HotbarLayout = Partial<Record<HotbarKey, HotbarEntry>>;
 
 /** ทำไมวางยาที่ช่องนี้ไม่ได้ (ให้ฉากเลือกข้อความ) */
@@ -110,7 +126,43 @@ const sameEntry = (a: HotbarEntry | undefined, b: HotbarEntry) => a !== undefine
 export class HotbarItems {
   private slots: HotbarLayout;
   private readonly introduced = new Set<string>();
-  get archer() { return this.slot.startsWith("archer."); }
+  /** (G5.77) อาชีพจากเซิร์ฟเวอร์ ตั้งผ่าน setJob เท่านั้น · ช่องจาก ?archer=1 / ?mage=1 ไม่ใช้ */
+  private job?: HotbarJob;
+  get archer() { return this.slot.startsWith("archer.") || this.job === "archer"; }
+
+  /**
+   * (G5.77 แชมป์) ตัวละครที่เปลี่ยนอาชีพเป็น Archer หรือ Mage แล้ว: ใช้แถบของอาชีพนั้น
+   * ช่องจาก ?archer=1 หรือ ?mage=1 (ตัวลองชุด ตัวทดลอง) ใช้แบบเดิมทุกอย่าง ไม่เปลี่ยน
+   * แถบเก็บแยกที่ upclass.hotbar.job.<อาชีพ>.<ช่อง> ที่เก็บเดิม upclass.hotbar ของ Warrior และ Novice ไม่ถูกเขียนทับ
+   * ครั้งแรกเริ่มจากแถบเดิม: เก็บยาทุกช่อง (3–7) และสกิลของอาชีพนี้ ทิ้งสกิล Warrior ที่ใช้ไม่ได้ (เช่นดาบกวาดช่อง 1)
+   * Archer เติมสามท่าเริ่มต้นต่อด้วย syncArcher (ช่องว่างเท่านั้น) · Mage ไม่เติมเองเหมือนตัว ?mage=1 ผู้เล่นลากเอง
+   * คืน true เมื่อเปลี่ยนแถบ
+   */
+  setJob(job: HotbarJob | undefined): boolean {
+    if (!job || this.rangedSlot || this.job === job) return false;
+    const carried = this.slots;
+    this.job = job;
+    if (job === "archer") this.keepSkills = false;
+    let raw: string | null | undefined;
+    try {
+      raw = this.storage?.getItem(this.layoutKey);
+    } catch {
+      raw = undefined;
+    }
+    if (parseObject(raw)) {
+      this.slots = job === "archer" ? this.readArcher(raw) : parseHotbar(raw) ?? {};
+      return true;
+    }
+    const book: ReadonlyMap<string, unknown> = job === "archer" ? ARCHER_SKILL_BOOK : MAGE_SKILL_BOOK;
+    const next: HotbarLayout = {};
+    for (const k of HOTBAR_KEYS) {
+      const e = carried[k];
+      if (e && (e.kind === "item" || book.has(e.id))) next[k] = e;
+    }
+    this.slots = next;
+    this.save();
+    return true;
+  }
 
   // Only auto-fill once per unlock. Keep moved/removed skills and never replace a potion.
   syncArcher(ranks:Readonly<Record<string,number>>) {
@@ -268,7 +320,16 @@ export class HotbarItems {
   private get rangedSlot() { return /^(mage|archer)\./.test(this.slot); }
 
   private get layoutKey() {
+    if (this.job) return `${HOTBAR_LAYOUT_KEY}.job.${this.job}.${this.slot || "main.default"}`;
     return this.rangedSlot ? HOTBAR_LAYOUT_KEY + "." + this.slot : HOTBAR_LAYOUT_KEY;
+  }
+
+  private readArcher(raw: string | null | undefined): HotbarLayout {
+    const seen = parseObject(raw)?.introduced;
+    if (Array.isArray(seen)) for (const id of seen) {
+      if (typeof id==="string" && ARCHER_SKILL_BOOK.has(id)) this.introduced.add(id);
+    }
+    return parseHotbar(raw,true) ?? {};
   }
 
   private load(): HotbarLayout {
@@ -276,13 +337,7 @@ export class HotbarItems {
     let old: string | null | undefined;
     try {
       raw = this.storage?.getItem(this.layoutKey);
-      if (this.archer) {
-        const seen = parseObject(raw)?.introduced;
-        if (Array.isArray(seen)) for (const id of seen) {
-          if (typeof id==="string" && ARCHER_SKILL_BOOK.has(id)) this.introduced.add(id);
-        }
-        return parseHotbar(raw,true) ?? {};
-      }
+      if (this.archer) return this.readArcher(raw);
       if (this.rangedSlot) return parseHotbar(raw) ?? {};
       if (raw === null || raw === undefined) old = this.storage?.getItem(HOTBAR_ITEMS_KEY);
     } catch {
