@@ -10,6 +10,7 @@ import type { LootOptions } from "../loot/loot-service.ts";
 import type { EquipJudge, EquipLedger, EquipRecord } from "../persistence/types.ts";
 import { bagRulesOf, isRequestId } from "../shop/shop-service.ts";
 import { once } from "./item-service.ts";
+import { noviceModeOn } from "../growth/novice-mode.ts";
 
 /** ผลที่ตัดสินแล้ว (ห้องเติมกระเป๋าปัจจุบันตอนตอบ) */
 export type EquipDecision = Omit<EquipResult, "inventory">;
@@ -56,6 +57,8 @@ export function createEquipmentService(ledger: EquipLedger, options: EquipmentOp
 
     if (input.kind === "unequip") {
       if (!isEquipSlot(input.slot)) return fail("slot-empty");
+      // (G7.105) In the Novice game the weapon hand is never empty. Equip another weapon to swap it.
+      if (input.slot === "right-hand" && noviceModeOn()) return fail("weapon-required", input.slot);
       const outcome = await ledger.commitUnequip({ requestId, playerId, slot: input.slot, maxBagStacks });
       return "reason" in outcome ? fail(outcome.reason, input.slot) : done(outcome);
     }

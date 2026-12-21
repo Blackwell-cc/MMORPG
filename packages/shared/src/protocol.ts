@@ -864,7 +864,8 @@ export interface UseItemResult {
  * not-found: ไม่มีกองนี้ในกระเป๋าของตัวเอง (รวมรหัสผิดรูป ของคนอื่น ของที่สวมอยู่แล้ว) · not-equippable: ชนิดนี้สวมไม่ได้
  * level-too-low: เลเวลไม่ถึง · dead: ล้มอยู่ · bag-full: กระเป๋าไม่มีที่ให้ของที่ถอด/สลับออก · slot-empty: ช่องนี้ว่าง (รวมชื่อช่องผิด)
  */
-export type EquipFailReason = "not-found" | "not-equippable" | "level-too-low" | "dead" | "bag-full" | "slot-empty";
+/** weapon-required (G7.105): the Novice game never empties the weapon hand; equip another weapon instead. */
+export type EquipFailReason = "not-found" | "not-equippable" | "level-too-low" | "dead" | "bag-full" | "slot-empty" | "weapon-required";
 
 /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ผลการสวม/ถอด · slot = ช่องที่เปลี่ยน (สำเร็จ) · inventory มีทั้งกระเป๋าและ equipped ตอนตอบ */
 export interface EquipResult {
