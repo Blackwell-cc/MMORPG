@@ -3,7 +3,6 @@
 import { Accounts } from "./auth/accounts.ts";
 import { accountSetup } from "./auth/setup.ts";
 import { CharacterEntry } from "./auth/character-entry.ts";
-import { enableAccountNoviceMode } from "./growth/novice-mode.ts";
 import { GAME_PORT } from "@upclass/shared";
 import { createServer } from "./app.ts";
 import { createDurableServices, resolveSaveFile } from "./persistence/index.ts";
@@ -13,7 +12,7 @@ import { playtestFromEnv, resolvePlaytestSaveFile, setPlaytest, withPlaytestStar
 import { configureEntry, GAME_NEW_CHARACTER_MAP } from "./world/entry.ts";
 import { guardSaveOrExit, loadBetaConfigOrExit, startBetaRuntime } from "./beta/runtime.ts";
 import { betaServerSetup } from "./beta/setup.ts";
-import { setClassTrial, combatStatsFromEnv, setCombatStats, setGearEffects } from "./growth/combat-stats.ts";
+import { applyServerSwitches, serverSwitchesFromEnv } from "./server-switches.ts";
 import { setTrialClasses, trialClassesFromEnv } from "./trial-classes.ts";
 import { tutorialFromEnv, tutorialServices } from "./tutorial/tutorial-switch.ts";
 
@@ -21,9 +20,11 @@ import { tutorialFromEnv, tutorialServices } from "./tutorial/tutorial-switch.ts
 // ไม่ตั้ง = โหมดพัฒนาเหมือนเดิม (พอร์ต 2567 เซฟเดิม) ยกเว้นตั้งรหัสเชิญไว้: เปิดประตูรหัสเชิญให้ลองในเครื่องได้
 const beta = loadBetaConfigOrExit();
 const betaOn = beta.production || beta.inviteCodes.size > 0;
-const noviceEntry = process.env.UPCLASS_NOVICE_ENTRY === "1";
-if (noviceEntry && process.env.UPCLASS_ACCOUNTS !== "1") throw new Error("Novice entry requires accounts");
-if (noviceEntry) enableAccountNoviceMode();
+// (G7.104 แชมป์ 22 ธ.ค.) สวิตช์เกมจาก env (Novice บัญชี ค่าพลัง ผลอุปกรณ์ งบคลาส) อ่านและตั้งที่ server-switches.ts
+// ไฟล์เดียวกับเซิร์ฟเวอร์ e2e และ playtest จึงตั้งเหมือนกันเสมอ · Novice ต้องมีบัญชี ไม่งั้นไม่เปิด
+const switches = serverSwitchesFromEnv();
+const noviceEntry = switches.noviceEntry;
+applyServerSwitches(switches);
 
 // (G10.44 ทีม G) UPCLASS_TUTORIAL=1: บทสอนล่าครั้งแรกของมีนา (G10.2) และเควสหลัก · ตัวละครใหม่เริ่มในเมืองหน้ากิลด์
 // ไม่ตั้ง = ปิด (ค่าเริ่ม เจ้าของตัดสินสำหรับเบต้า): ไม่มีบริการบทสอน ตัวละครใหม่เริ่มแมพเดิม ภารกิจ first-steps เหมือนเดิม
@@ -35,10 +36,8 @@ if (tutorial) configureEntry({ newCharacterMap: GAME_NEW_CHARACTER_MAP });
 const playtest = !noviceEntry && !beta.production && playtestFromEnv();
 setPlaytest(playtest);
 // (G4.20 ทีม H) UPCLASS_COMBAT_STATS=1: ค่าพลัง Warrior (ATK DEF HP จากเลเวล สเตตัส อาชีพ) มีผลจริง · ไม่ตั้ง = เท่าเกมวันนี้
-const combatStats = combatStatsFromEnv();
-setCombatStats(combatStats);
-setClassTrial(process.env.UPCLASS_CLASS_BALANCE === "1");
-setGearEffects(process.env.UPCLASS_COMBAT_STATS === undefined || combatStats);
+// ตั้งแล้วใน applyServerSwitches (ผลอุปกรณ์เปิดเมื่อไม่ตั้ง UPCLASS_COMBAT_STATS หรือตั้งเป็นค่าเปิด)
+const combatStats = switches.combatStats;
 // (G18.29 ทีม H) UPCLASS_TRIAL_CLASSES=1: รับ Mage และ Archer ทดลองบนเซิร์ฟเวอร์จริงด้วย (ไม่ให้ของโหมดทดลอง) · ไม่ตั้ง = Warrior อย่างเดียว
 const trialClasses = !noviceEntry && trialClassesFromEnv();
 setTrialClasses(trialClasses);
@@ -58,9 +57,8 @@ process.on("exit", () => saveLock.release());
 // (G7.98 Codex) Novice clothes are a render fallback, including on hosts with the old kit switch.
 const durable = createDurableServices(saveFile);
 const services = tutorialServices(playtest ? withPlaytestStart(durable) : durable, tutorial);
-const authOn = process.env.UPCLASS_ACCOUNTS === "1";
-const accountOrigin = process.env.UPCLASS_ACCOUNT_ORIGIN;
-if (authOn && !accountOrigin) throw new Error("UPCLASS_ACCOUNT_ORIGIN is required with UPCLASS_ACCOUNTS");
+const authOn = switches.accounts;
+const accountOrigin = switches.accountOrigin;
 const accounts = authOn ? new Accounts(saveFile) : undefined;
 const baseOptions = betaOn ? betaServerSetup(beta) : {};
 const entry = noviceEntry && accounts ? new CharacterEntry(accounts, durable.save) : undefined;
