@@ -83,6 +83,8 @@ export function openQuestOffer(host: HTMLElement, data: QuestOffer, action: (() 
   const grid = node(body, "div", "qo-rewards");
   const r = data.reward;
   if (r.items.length === 2) grid.classList.add("qo-rewards-five");
+  if(data.classReward){node(body,"p","qo-intro",data.classReward);grid.classList.add("qo-class-rewards");}
+  if(!data.classReward){
   const xp = rewardTile(grid, "+" + r.baseExp, "EXP ตัวละคร");
   xp.classList.add("qo-exp");
   xp.textContent = "EXP";
@@ -91,7 +93,8 @@ export function openQuestOffer(host: HTMLElement, data: QuestOffer, action: (() 
   job.textContent = "JOB";
   const gold = rewardTile(grid, r.coins.toLocaleString("en-US"), "เหรียญ");
   gold.style.background = "url(" + HUD_ASSETS.icons.url + ") " + iconBackground(ICON.coin) + " / 500% 500% no-repeat";
-  for (const it of r.items) item(rewardTile(grid, it.qty + " ขวด", ITEM_TYPES[it.itemTypeId]!.name), it.itemTypeId);
+  }
+  for (const it of r.items) item(rewardTile(grid, it.qty + (it.itemTypeId.startsWith("potion.")?" ขวด":" ชิ้น"), ITEM_TYPES[it.itemTypeId]!.name), it.itemTypeId);
   const foot = node(modal, "footer", "qo-foot");
   const recipient = node(foot, "span", "qo-return");
   image(recipient, questArt(QUEST_UI.crest));

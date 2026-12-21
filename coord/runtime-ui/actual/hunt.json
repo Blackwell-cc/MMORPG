@@ -1,0 +1,256 @@
+[
+  {
+    "tutorial": {
+      "huntGoal": 5,
+      "step": "hunt-slime",
+      "stepIndex": 2,
+      "totalSteps": 7,
+      "progress": 1,
+      "goal": 5,
+      "target": {
+        "kind": "monster",
+        "mapId": "meadow-01",
+        "typeId": "slime.leaf"
+      }
+    },
+    "bag": [
+      {
+        "stackId": "6e3914d4-54d5-40e2-b3b8-2c256821089b",
+        "itemTypeId": "mat.slime-jelly",
+        "qty": 1
+      }
+    ],
+    "drops": []
+  },
+  {
+    "tutorial": {
+      "huntGoal": 5,
+      "step": "hunt-slime",
+      "stepIndex": 2,
+      "totalSteps": 7,
+      "progress": 2,
+      "goal": 5,
+      "target": {
+        "kind": "monster",
+        "mapId": "meadow-01",
+        "typeId": "slime.leaf"
+      }
+    },
+    "bag": [
+      {
+        "stackId": "6e3914d4-54d5-40e2-b3b8-2c256821089b",
+        "itemTypeId": "mat.slime-jelly",
+        "qty": 1
+      }
+    ],
+    "drops": [
+      {
+        "key": "465cd4d9-7f37-4a16-9149-67a5fa8eed96",
+        "itemTypeId": "herb.hibiscus",
+        "qty": 1,
+        "x": 5456.96337890625,
+        "y": 3581.906494140625,
+        "owner": "e305890b-9373-49b3-a5f1-6918e7d91350",
+        "screen": {
+          "x": 694.7053010095395,
+          "y": 350.9591328295721
+        }
+      }
+    ]
+  },
+  {
+    "tutorial": {
+      "huntGoal": 5,
+      "step": "hunt-slime",
+      "stepIndex": 2,
+      "totalSteps": 7,
+      "progress": 3,
+      "goal": 5,
+      "target": {
+        "kind": "monster",
+        "mapId": "meadow-01",
+        "typeId": "slime.leaf"
+      }
+    },
+    "bag": [
+      {
+        "stackId": "6e3914d4-54d5-40e2-b3b8-2c256821089b",
+        "itemTypeId": "mat.slime-jelly",
+        "qty": 1
+      }
+    ],
+    "drops": [
+      {
+        "key": "465cd4d9-7f37-4a16-9149-67a5fa8eed96",
+        "itemTypeId": "herb.hibiscus",
+        "qty": 1,
+        "x": 5456.96337890625,
+        "y": 3581.906494140625,
+        "owner": "e305890b-9373-49b3-a5f1-6918e7d91350",
+        "screen": {
+          "x": 466.024676874729,
+          "y": 263.0729091343434
+        }
+      },
+      {
+        "key": "855a075b-ed16-42e9-a4f0-099ecf7f0d9c",
+        "itemTypeId": "meadow.clear-seed",
+        "qty": 1,
+        "x": 5782.169921875,
+        "y": 3816.849853515625,
+        "owner": "e305890b-9373-49b3-a5f1-6918e7d91350",
+        "screen": {
+          "x": 727.8159439645727,
+          "y": 452.2023134312184
+        }
+      }
+    ]
+  },
+  {
+    "tutorial": {
+      "huntGoal": 5,
+      "step": "hunt-slime",
+      "stepIndex": 2,
+      "totalSteps": 7,
+      "progress": 4,
+      "goal": 5,
+      "target": {
+        "kind": "monster",
+        "mapId": "meadow-01",
+        "typeId": "slime.leaf"
+      }
+    },
+    "bag": [
+      {
+        "stackId": "6e3914d4-54d5-40e2-b3b8-2c256821089b",
+        "itemTypeId": "mat.slime-jelly",
+        "qty": 1
+      }
+    ],
+    "drops": [
+      {
+        "key": "465cd4d9-7f37-4a16-9149-67a5fa8eed96",
+        "itemTypeId": "herb.hibiscus",
+        "qty": 1,
+        "x": 5456.96337890625,
+        "y": 3581.906494140625,
+        "owner": "e305890b-9373-49b3-a5f1-6918e7d91350",
+        "screen": {
+          "x": 289.1574805890021,
+          "y": 433.6540229067971
+        }
+      },
+      {
+        "key": "855a075b-ed16-42e9-a4f0-099ecf7f0d9c",
+        "itemTypeId": "meadow.clear-seed",
+        "qty": 1,
+        "x": 5782.169921875,
+        "y": 3816.849853515625,
+        "owner": "e305890b-9373-49b3-a5f1-6918e7d91350",
+        "screen": {
+          "x": 550.9487476788458,
+          "y": 622.7834272036721
+        }
+      },
+      {
+        "key": "d84341e8-74e7-4d6d-816b-2a99e753db69",
+        "itemTypeId": "meadow.clear-seed",
+        "qty": 1,
+        "x": 6012.55859375,
+        "y": 3484.388671875,
+        "owner": "e305890b-9373-49b3-a5f1-6918e7d91350",
+        "screen": {
+          "x": 736.4116285382208,
+          "y": 355.15217598296897
+        }
+      }
+    ]
+  },
+  {
+    "tutorial": {
+      "huntGoal": 5,
+      "step": "return-town",
+      "stepIndex": 4,
+      "totalSteps": 7,
+      "progress": 0,
+      "goal": 1,
+      "target": {
+        "kind": "gate",
+        "mapId": "meadow-01",
+        "toMapId": "town-01",
+        "linkId": "town-gate",
+        "x": 5500,
+        "y": 3990
+      },
+      "passed": [
+        {
+          "step": "hunt-slime",
+          "progress": 5,
+          "goal": 5
+        },
+        {
+          "step": "collect-loot",
+          "progress": 1,
+          "goal": 1
+        }
+      ]
+    },
+    "bag": [
+      {
+        "stackId": "6e3914d4-54d5-40e2-b3b8-2c256821089b",
+        "itemTypeId": "mat.slime-jelly",
+        "qty": 1
+      }
+    ],
+    "drops": [
+      {
+        "key": "465cd4d9-7f37-4a16-9149-67a5fa8eed96",
+        "itemTypeId": "herb.hibiscus",
+        "qty": 1,
+        "x": 5456.96337890625,
+        "y": 3581.906494140625,
+        "owner": "e305890b-9373-49b3-a5f1-6918e7d91350",
+        "screen": {
+          "x": 553.5602437733818,
+          "y": 457.0482381911833
+        }
+      },
+      {
+        "key": "855a075b-ed16-42e9-a4f0-099ecf7f0d9c",
+        "itemTypeId": "meadow.clear-seed",
+        "qty": 1,
+        "x": 5782.169921875,
+        "y": 3816.849853515625,
+        "owner": "e305890b-9373-49b3-a5f1-6918e7d91350",
+        "screen": {
+          "x": 815.3515108632256,
+          "y": 646.1776424880583
+        }
+      },
+      {
+        "key": "d84341e8-74e7-4d6d-816b-2a99e753db69",
+        "itemTypeId": "meadow.clear-seed",
+        "qty": 1,
+        "x": 6012.55859375,
+        "y": 3484.388671875,
+        "owner": "e305890b-9373-49b3-a5f1-6918e7d91350",
+        "screen": {
+          "x": 1000.8143917226006,
+          "y": 378.54639126735515
+        }
+      },
+      {
+        "key": "ae67b60e-3d14-4135-9ad6-7e54dce5386c",
+        "itemTypeId": "meadow.clear-seed",
+        "qty": 1,
+        "x": 5562.095703125,
+        "y": 3486.14501953125,
+        "owner": "e305890b-9373-49b3-a5f1-6918e7d91350",
+        "screen": {
+          "x": 638.1917647694755,
+          "y": 379.96025113063644
+        }
+      }
+    ]
+  }
+]

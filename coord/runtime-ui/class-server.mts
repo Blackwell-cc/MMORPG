@@ -1,0 +1,20 @@
+import {fileURLToPath} from 'node:url';
+import {createServer} from '../../packages/server/src/app.ts';
+import {createDurableServices} from '../../packages/server/src/persistence/index.ts';
+import {configureEntry,GAME_NEW_CHARACTER_MAP} from '../../packages/server/src/world/entry.ts';
+import {configureTownRoom} from '../../packages/server/src/town/config.ts';
+import {configureFieldRoom} from '../../packages/server/src/rooms/config.ts';
+import {TOWN_01} from '@upclass/shared/data/maps.ts';
+import {CLASS_TRAINER} from '@upclass/shared/data/class-quest.ts';
+import {MAIN_QUEST_SITES} from '@upclass/shared/data/main-quests.ts';
+import {setGearEffects} from '../../packages/server/src/growth/combat-stats.ts';
+configureEntry({newCharacterMap:GAME_NEW_CHARACTER_MAP});setGearEffects(true);
+configureTownRoom({layout:{...TOWN_01,spawn:{...TOWN_01.spawn,x:CLASS_TRAINER.x-60,y:CLASS_TRAINER.y+40}},playerSpawnJitter:0});
+const site=MAIN_QUEST_SITES.find(s=>s.key==='leaf-slime'&&s.level===1)!;configureFieldRoom({playerSpawn:{x:site.x-90,y:site.y},playerSpawnJitter:0});
+const s=createDurableServices(fileURLToPath(new URL('./class-profile.sqlite',import.meta.url)),{sqlite:{noviceStarterKit:true,newNoviceProfile:true}});
+const server=createServer(s,{server:{express:app=>{app.get('/fixture',async(req,res)=>{try{const key=String(req.query.key),stage=String(req.query.stage),p=(await s.save.loadOrCreatePlayer(key,'ทดสอบ'+key.slice(-4))).playerId;
+if(stage==='start'){await s.save.applyKillReward({playerId:p,rewardId:'fixture-level10',expGained:2460,newLevel:10,newExp:0});await s.world.setLastMap(p,'town-01');await s.save.advanceQuest({playerId:p,questId:'guild-journey',eventId:'fixture-tutorial-complete-no-reward',goal:3});await s.save.advanceQuest({playerId:p,questId:'guild-journey',eventId:'fixture-tutorial-complete-no-reward2',goal:3});await s.save.advanceQuest({playerId:p,questId:'guild-journey',eventId:'fixture-tutorial-complete-no-reward3',goal:3});}
+if(stage==='kills')for(const typeId of ['beetle.acorn','goblin.rookie'])for(let i=0;i<5;i++)await s.classQuest.kill(p,{key:typeId+i,typeId,level:10,mapId:'meadow-01'});
+if(stage==='field')await s.world.setLastMap(p,'meadow-01');
+res.json({playerId:p,view:await s.classQuest.view(p),growth:await s.save.loadGrowth(p),gear:await s.save.getEquipped(p),bag:await s.save.getInventory(p)});}catch(e){res.status(500).json({error:String(e)});}});}}});
+server.onShutdown(async()=>s.save.close());await server.listen(2794,'127.0.0.1');console.log('TEST ONLY Base10+kill-ledgerseed fixture2794 normalRoomActions');

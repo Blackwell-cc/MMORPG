@@ -1,0 +1,35 @@
+{
+  "kind": "root normal launcher actual browser newNovice80/30 no lab controls",
+  "initial": {
+    "player": {
+      "key": "TcnHX6pQT",
+      "id": "49bc107b-d9ba-4815-ae2b-3618c4d5ad64",
+      "name": "ใหม่0453432",
+      "appearance": "F01:3:0",
+      "level": 1,
+      "exp": 0,
+      "hp": 80,
+      "maxHp": 80,
+      "x": 3938.0732421875,
+      "y": 1238.2230224609375,
+      "facing": 0,
+      "downAt": 0,
+      "upAt": 0,
+      "self": true,
+      "drawn": {
+        "x": 3938.0732421875,
+        "y": 1238.2230224609375
+      },
+      "screen": {
+        "x": 682.9999999999999,
+        "y": 384
+      }
+    },
+    "job": "novice",
+    "maxMp": 30,
+    "mp": 30,
+    "labCount": 0,
+    "port": "2791"
+  },
+  "errors": []
+}

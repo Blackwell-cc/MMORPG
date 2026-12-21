@@ -7,6 +7,7 @@ for(const b of buttons)b.onclick=()=>{fresh=b.dataset.slot==='new';buttons.forEa
 enter.onclick=()=>{
  const target=new URL('/',location.href);
  target.searchParams.set('port',params.get('port')??'2620');
+ if(params.get('noviceLab')==='1')target.searchParams.set('noviceLab','1');
  target.searchParams.set('slot',fresh?'novice-'+crypto.randomUUID():params.get('slot')??'novice-b-owner');
  location.assign(target.href);
 };

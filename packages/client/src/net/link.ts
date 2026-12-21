@@ -63,7 +63,10 @@ export interface FieldStateLike {
   drops: ReadonlyMapLike<DropView>;
 }
 
+import type {ClassQuestAction,ClassQuestView,ClassQuestResult} from "@upclass/shared/data/class-quest.ts";
 export interface LinkEvents {
+  classQuest:(view:ClassQuestView)=>void;
+  classQuestResult:(result:ClassQuestResult)=>void;
   fieldPatch: () => void;
   mainQuest: (view: MainQuestView) => void;
   mainQuestResult: (result: MainQuestResult) => void;
@@ -220,6 +223,7 @@ export interface GameLink {
    */
   sendTutorialConfirm?(msg: TutorialConfirmMessage): boolean;
   sendMainQuestAction?(msg: MainQuestAction): boolean;
+  sendClassQuestAction?(msg:ClassQuestAction):boolean;
   /**
    * (แชมป์ G11.4 / G11.5) แชต · requestId เดิมได้ผลเดิม ไม่ส่งข้อความซ้ำ (ส่งซ้ำได้หลังต่อใหม่)
    * เมืองและทุ่งรับทั้งสี่ข้อความ · chatSync ขอรายชื่อที่บล็อก (ส่งหลังเข้าห้อง)

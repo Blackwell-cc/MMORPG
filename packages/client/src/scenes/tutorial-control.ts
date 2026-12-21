@@ -148,7 +148,7 @@ export class TutorialControl {
     const step = this.flow.confirmStep();
     const label = step && CONFIRM_LABEL[step];
     if (!step || !label) return undefined;
-    return { label, offer: firstHuntOffer(step === "report-guild"), onPress: () => this.confirm(step) };
+    return { label, offer: firstHuntOffer(step === "report-guild",this.flow.event?.huntGoal), onPress: () => this.confirm(step) };
   }
 
   confirm(step: "join-guild" | "report-guild"): boolean {

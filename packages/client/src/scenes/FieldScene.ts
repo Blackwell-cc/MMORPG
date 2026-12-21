@@ -13,6 +13,10 @@ import mageEntry from "../../playtest/mage-03.png?url";
 import archerEntry from "../../playtest/archer.png?url";
 import { startArrival } from "../ui/loading.ts";
 
+import {ClassQuestControl} from "./class-quest-control.ts";
+import {CLASS_TRAINER} from "@upclass/shared/data/class-quest.ts";
+import {MAP_LAYOUTS} from "@upclass/shared/data/maps.ts";
+import {nextQuestMap} from "../logic/quest-map-route.ts";
 import { NovicePanel } from "../ui/novice-panel.ts";
 
 import { AutoControl } from "./auto-control.ts";
@@ -473,6 +477,7 @@ export class FieldScene extends Phaser.Scene {
   /** (แชมป์ G10.19) บทสอน V109b ฝั่งหน้าจอ · ไม่มีเมื่อ HUD ไม่มีราง */
   private tutorial?: TutorialControl;
   private mainQuest?: MainQuestControl;
+  private classQuest?:ClassQuestControl;
   private pendingMainPoint?: MainQuestPoint;
   private mainWalkActive=false;
   private mainQuestMarker?: Phaser.GameObjects.Text;
@@ -549,7 +554,7 @@ export class FieldScene extends Phaser.Scene {
     });
     // (G16.48) เสียงปุ่ม หน้าต่าง แท็บ ทั้งเกม (ปุ่มในกล่องคุยก็ใช้ตัวนี้)
     this.uiSounds = new UiSounds((k) => this.uiSound(k));
-    this.board = new QuestBoard(host, () => journalEntries(this.tutorial?.flow.event, this.mainQuest?.view));
+    this.board = new QuestBoard(host, () => [...journalEntries(this.tutorial?.flow.event, this.mainQuest?.view),...(this.classQuest?.entry?[this.classQuest.entry]:[])]);
 
     this.transferScreen = new TransferScreen(host);
     this.naming = new NameControl(host, {
@@ -583,6 +588,7 @@ export class FieldScene extends Phaser.Scene {
       talk:(id,title,lines,action)=>{if(id!=="main-quest-completed")this.uiSound("talk");this.talk?.open(id,title,lines,action);},
       sound:k=>this.uiSound(k),
     });
+    this.classQuest=new ClassQuestControl({connected:()=>this.link.status==="connected",position:()=>this.selfPos(),mapId:()=>this.mapId,navigate:p=>this.navigateMainQuest(p),send:a=>this.link.sendClassQuestAction?.(a)??false,requestId:()=>this.newRequestId(),notice:t=>this.hud.notice(t,"info"),walking:()=>!!this.pendingMainPoint||this.mainWalkActive,stopNavigation:()=>this.cancelMainNavigation()});
     if (this.hud.chat) {
       this.chat = new ChatControl({
         link: this.link,
@@ -776,8 +782,10 @@ export class FieldScene extends Phaser.Scene {
       l.on("status", (s, detail, canRetry) => this.onStatus(s, detail, canRetry)),
       l.on("reconnected", () => this.onReconnected()),
       l.on("roomChanged", () => this.onRoomChanged()),
-      l.on("reconnected", () => {this.tutorial?.onReconnected();this.mainQuest?.reconnect();}),
-      l.on("roomChanged", () => {this.tutorial?.onReconnected();this.mainQuest?.reconnect();}),
+      l.on("reconnected", () => {this.tutorial?.onReconnected();this.mainQuest?.reconnect();this.classQuest?.reconnect();}),
+      l.on("roomChanged", () => {this.tutorial?.onReconnected();this.mainQuest?.reconnect();this.classQuest?.reconnect();}),
+      l.on("classQuest",v=>{this.classQuest?.receive(v);if(this.board?.isOpen)this.board.update(this.questTrackerLines());}),
+      l.on("classQuestResult",v=>this.classQuest?.result(v)),
       l.on("mainQuest", e => {this.mainQuest?.receive(e);if(this.board?.isOpen)this.board.update(this.questTrackerLines());}),
       l.on("mainQuestResult", e => this.mainQuest?.result(e)),
       l.on("tutorial", (e) => {
@@ -856,6 +864,7 @@ export class FieldScene extends Phaser.Scene {
       this.cancelJourney();
       this.worldMap?.destroy();
       this.worldMap = undefined;
+      this.classQuest?.destroy();this.classQuest=undefined;
       this.novicePanel?.destroy();this.novicePanel=undefined;this.noviceGrowth=undefined;
       this.talk?.destroy();
       this.board?.destroy();
@@ -939,7 +948,7 @@ export class FieldScene extends Phaser.Scene {
           : TH.helpTown);
       }
       this.hud.setQuests?.(this.questTrackerLines());
-      this.hud.setQuestGuide?.(this.canMeetClerk ? this.meetClerk : this.tutorial.ownsTracker ? this.tutorial.guide : this.mainQuest?.guide);
+      this.hud.setQuestGuide?.(this.canMeetClerk ? this.meetClerk : this.tutorial.ownsTracker ? this.tutorial.guide : this.classQuest?.tracking?this.classQuest.guide:this.mainQuest?.guide);
       // (แชมป์ G10.19) ! / ? เหนือหัว NPC ที่ขั้นนี้ต้องไปหา (เฉพาะในเมือง)
       this.world.setQuestMark?.(this.town ? this.tutorial.questMark : undefined);
     }
@@ -1747,6 +1756,7 @@ export class FieldScene extends Phaser.Scene {
         this.uiSound("click");
         this.talk.next();
       }
+      else if(this.classQuest?.tracking&&this.classQuest.near)this.classQuest.press();
       else if (this.mainQuest?.near) this.mainQuest.press();
       else if (near) this.requestInteract(near.id, now, connected);
       else this.hud.notice(TH.town.nothingNear, "info");
@@ -1816,6 +1826,7 @@ export class FieldScene extends Phaser.Scene {
       return;
     }
     this.board?.close();
+    if(e.targetId===CLASS_TRAINER.id){this.talk?.close();this.classQuest?.open();return;}
     this.talk?.open(e.targetId, NPC_BY_ID.get(e.targetId)?.name ?? e.targetId, this.tutorial?.dialogue(e.targetId) ?? e.lines ?? [], this.tutorial?.talkAction(e.targetId));
   }
 
@@ -1847,25 +1858,27 @@ export class FieldScene extends Phaser.Scene {
     const me=this.selfPos();if(!me)return;
     if(point.mapId!==this.mapId){
       this.pendingMainPoint=undefined;
-      if(this.autoWalk.startAutoWalk({kind:"gate",mapId:this.mapId,toMapId:point.mapId}))this.pendingMainPoint=point;
+      const next=nextQuestMap(this.mapId,point.mapId,MAP_LAYOUTS);
+      if(next&&this.autoWalk.startAutoWalk({kind:"gate",mapId:this.mapId,toMapId:next}))this.pendingMainPoint=point;
+      else this.hud.notice("ยังนำทางไปพื้นที่นี้ไม่ได้ ตรวจประตูที่เปิดในแผนที่ก่อนนะ", "warn");
     }else this.mainWalkActive=this.clickMove.start(me,this.clickTarget(point),performance.now());
   }
   private frameMainQuest():void {
-    if(this.pendingMainPoint?.mapId===this.mapId && this.transferTo===undefined){
+    if(this.pendingMainPoint && !this.autoWalk.autoWalking && this.transferTo===undefined){
       const p=this.pendingMainPoint;this.pendingMainPoint=undefined;this.navigateMainQuest(p);
     }
-    const point=this.mainQuest?.point;
+    const point=this.classQuest?.tracking?this.classQuest.point:this.mainQuest?.point;
     if(!point||point.mapId!==this.mapId||this.tutorial?.ownsTracker){this.mainQuestMarker?.setVisible(false);return;}
     if(!this.mainQuestMarker){
       this.mainQuestMarker=this.add.text(point.x,point.y,"",{fontFamily:"Tahoma",fontSize:"18px",color:"#ffe3a2",backgroundColor:"#183d38",padding:{x:8,y:5}})
        .setOrigin(.5,1).setDepth(10000).setInteractive({useHandCursor:true});
-      this.mainQuestMarker.on("pointerdown",(_p:unknown,_x:number,_y:number,event:Phaser.Types.Input.EventData)=>{event.stopPropagation();this.basicQueuedAt=Number.NEGATIVE_INFINITY;this.mainQuest?.press();});
+      this.mainQuestMarker.on("pointerdown",(_p:unknown,_x:number,_y:number,event:Phaser.Types.Input.EventData)=>{event.stopPropagation();this.basicQueuedAt=Number.NEGATIVE_INFINITY;if(this.classQuest?.tracking)this.classQuest.press();else this.mainQuest?.press();});
     }
     this.mainQuestMarker.setVisible(true).setPosition(point.x,point.y-36).setText(point.label);
   }
   private questTrackerLines(): QuestLine[] {
     const t = this.tutorial;
-    if (!t?.ownsTracker) { const line=this.mainQuest?.line; return line?[line]:this.trackerLines; }
+    if (!t?.ownsTracker) { const line=this.classQuest?.tracking?this.classQuest.line:this.mainQuest?.line; return line?[line]:this.trackerLines; }
     const line = t.questLine;
     if (line && this.canMeetClerk) {
       return [{ ...line, objective: "กด E คุยกับมีนาเพื่อรับเควส" }];
@@ -2303,12 +2316,12 @@ export class FieldScene extends Phaser.Scene {
 
   /** ข้อมูลเติบโตของเรา (S2C.growth และผลลงแต้มที่มีข้อมูลทั้งก้อน) · ทุกที่ใช้ค่าล่าสุดจากเซิร์ฟเวอร์ */
   private onGrowth(g: GrowthSnapshot): void {
-    if (g.combat?.profile === "novice") {
+    if (g.combat?.profile === "novice" && ["localhost","127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get("noviceLab")==="1") {
       this.noviceGrowth=g;
       this.novicePanel ??= new NovicePanel(action=>{this.link.sendNoviceLab?.({requestId:this.newRequestId(),action});},jobId=>this.link.sendChangeJob?.({requestId:this.newRequestId(),jobId})??false);
       this.novicePanel.update(g,this.link.state?.players.get(this.link.sessionId)?.level??1);
     }
-    this.noviceJobLabel = g.combat?.profile === "novice" ? ({novice:"Novice",warrior:"Warrior",mage:"Mage",archer:"Archer"}[g.jobId] ?? "Novice") : undefined;
+    this.noviceJobLabel = ({novice:"Novice",warrior:"Warrior",mage:"Mage",archer:"Archer"} as Record<string,string>)[g.jobId];
     // (ลูกทีม ก 14 ธ.ค.) เก็บแค่มานาไว้ทาย "no-mp" ก่อนส่งสกิล
     this.maxMp = g.maxMp;
     this.knownMp = g.mp;
@@ -3472,6 +3485,7 @@ export class FieldScene extends Phaser.Scene {
       /** (แชมป์ G10.19) บทสอน: read() control (confirm ส่งคำขอยืนยัน) */
       tutorial: () => this.tutorial,
       mainQuest: () => this.mainQuest,
+      classQuest:()=>this.classQuest,
       /** (ร้านยา) buyLog useLog requestBuy requestCart useItem useSlot slots (รอบ 2) */
       potion: () => this.potions,
       /** (G11.2 แชมป์ ทีม E) ปาร์ตี้: debug() = สถานะ คำเชิญ แถว คำขอ log · toggle() เปิด/ปิดหน้าต่าง */
