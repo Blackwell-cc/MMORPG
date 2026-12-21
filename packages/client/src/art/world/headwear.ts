@@ -78,7 +78,7 @@ const windows = {
   "hat.oak-guard": new Path2D("M-85 -81 Q-60 -133 66 -100 L86 -27 L53 0 H-83Z"),
   "hat.spore-sage": new Path2D("M-116 -72 L38 -132 L102 -90 L103 -15 L50 33 H-109Z"),
   "hat.ranger-leaf": new Path2D("M-105 -68 L48 -135 L104 -89 L106 -28 L76 21 H-105Z"),
-  "ag-crest": new Path2D("M-71 -44 Q-62 -132 14 -136 Q64 -113 78 -56 L86 -24 L69 3 L44 17 H-58Z"),
+  "ag-crest": new Path2D("M-71 -44 Q-62 -132 14 -136 Q68 -111 83 -62 L85 -31 Q81 -14 65 -6 L42 6 L27 11 L-44 -4Z"),
   "wt-crest": steelOpening,
   "wb-crest": new Path2D("M-110 -85 Q-10 -168 85 -119 L98 -18 L80 30 H-100Z"),
   "fs-slate-helm": new Path2D("M-74 -78 Q-14 -134 72 -109 Q104 -66 76 -30 Q71 -15 56 5 L20 24 L-47 16 Q-64 -2 -74 -78Z"),

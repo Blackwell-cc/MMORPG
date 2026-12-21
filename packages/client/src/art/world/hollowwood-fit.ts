@@ -1,3 +1,4 @@
+import { fittedShell } from "./head-fit-799.ts";
 import { towerCuff } from "./meadow-hands.mjs";
 import type { Rig, Joint } from "./codex/warrior-v99g/warrior-rig-v99/skeleton.mjs";
 import { insetNeck, skinPalette, type cutOutfit } from "./outfit03.mjs";
@@ -87,9 +88,9 @@ function crimsonCrest(img: HTMLImageElement) {
 // Each opening is traced in the inventory sprite's own pixel coordinates.
 // Cut out only the void; the actor's fitted hair, eyes and expression stay on the rig.
 const covers:Record<string,[number,number,number,number,string?]>={
-  "cc-guard-helm":[-159,-201,305,229,"M174 245 Q173 208 225 189 Q263 173 309 205 Q369 170 386 212 Q400 263 348 306 L338 445 H243 L236 320 Q169 292 174 245Z"],
+  "cc-guard-helm":[-130,-176,260,193,"M174 245 Q173 208 225 189 Q263 173 309 205 Q369 170 386 212 Q400 263 348 306 L338 445 H243 L236 320 Q169 292 174 245Z"],
   "cc-guard-hood":[146,-213,-306,263,"M100 149 Q136 148 214 161 Q223 202 266 242 L295 282 Q295 330 229 353 Q193 378 179 412 L149 423 Q122 363 86 324 Q45 297 66 254Z"],
-  "wt-guard-helm":[-165,-201,296,231,"M195 229 Q184 199 222 185 Q273 167 341 213 Q387 165 408 197 Q417 251 376 285 L378 443 H255 L246 298 Q187 283 195 229Z"],
+  "wt-guard-helm":[-137,-177,254,193,"M195 229 Q184 199 222 185 Q273 167 341 213 Q387 165 408 197 Q417 251 376 285 L378 443 H255 L246 298 Q187 283 195 229Z"],
   "wt-guard-hood":[135,-217,-297,273,"M36 205 Q72 166 130 154 L192 184 Q204 225 258 269 L237 303 Q210 324 179 369 L144 431 L126 409 Q125 349 54 325 L65 276 Q32 236 36 205Z"],
   "fs-ember-helm":[-194,-199,328,227,"M243 260 Q280 224 359 268 Q399 217 408 260 Q393 295 368 305 L360 433 H278 L277 311 Q233 302 243 260Z"],
   "fs-solar-helm":[-149,-194,307,227,"M197 249 Q221 195 312 245 Q351 197 359 244 Q354 270 331 285 L326 423 H236 L236 289 Q199 277 197 249Z"],
@@ -113,8 +114,12 @@ const mageBrims:Record<string,[number,number,number,number,string]>={
   "hw-slate-hat":[-152,-239,318,218,"M0 0H418V235L389 233 C381 165 329 214 281 265 Q202 332 55 329 L37 332H0Z"],
 };
 export function forestHatBack(crown:Sprite){
+  // The open ends must curl behind short hair at the temples.
+  if(crown.id==="fs-sun-band")return (c:Ctx)=>project(c,crown.image,profiles["fs-sun-band"]!,true);
   if(crown.id==="wb-crest")return (c:Ctx)=>c.drawImage(crown.image,18,60,388,303,-147,-218,284,173);
-  if(crown.id==="ag-crest")return (c:Ctx)=>birch(c,crown.image,false);
+  if(crown.id==="ag-crest")return (c:Ctx)=>fittedShell(c,crown.image,crown.id,"back");
+  if(crown.id==="cc-guard-helm" || crown.id==="wt-guard-helm")return (c:Ctx)=>
+    fill(c,"M-85 -82 Q11 -144 88 -91 L79 -20 L73 -6 L44 -10 L-39 -9Z","#321f1c",false);
   if(covers[crown.id] && crown.id.endsWith("-helm") && crown.id!=="hw-maple-helm")return (c:Ctx)=>
     fill(c,"M-99 -90 Q-5 -158 100 -100 L90 -17 L56 3 L-46 -8Z","#321f1c",false);
   const brim=mageBrims[crown.id];
@@ -146,30 +151,20 @@ function slateHelm(c:Ctx, image:HTMLImageElement){
   plate(-164,.548,"M0 140 H144 L186 202 L196 270 L286 313 L282 365 L287 460 H0Z");
   plate(-178,.687,"M0 0 H480 V460 H347 L358 310 L391 283 L396 253 L357 269 L355 311 L345 324 L321 310 L318 270 L197 244 L128 251 Q88 266 59 298 H0Z");
 }
-function birch(c:Ctx,image:HTMLImageElement,front:boolean){
-  c.save();
-  c.translate(117,-202);c.scale(-.684,.681);
-  // Keep the original dark lining on the rear pass. Trace the inside of the
-  // trim so the far cheek never opens onto the map, including with short hair.
-  if(front)c.clip(new Path2D("M0 0H400V400H0Z M49 273 Q52 261 69 251 Q100 232 101 190 Q105 161 115 153 Q139 128 152 131 Q196 156 228 188 Q239 212 253 246 Q262 266 229 281 L180 309 L141 313 Q61 304 49 273Z"),"evenodd");
-  c.drawImage(image,0,0);
-  c.restore();
-}
-
 // A three-quarter face has a longer near temple and a foreshortened far
 // temple. Project the metal onto that curve once per sprite. The native
 // pixel clips remove only the band that would run behind the skull.
-const profiles:Record<string,[number,number,number,number,number,number,number,string?]>={
+const profiles:Record<string,[number,number,number,number,number,number,number,string]>={
   // source centre, brow X, Y, near scale, far scale, height scale, slope
-  "fs-sun-band":[158,39,-178,.985,.41,.563,.07,"M0 0H322V198L302 212 Q272 162 165 162 Q50 161 17 218 L0 218Z"],
+  "fs-sun-band":[158,40,-185,.955,.289,.563,.058,"M0 0H324V199L305 211 Q273 171 197 171 L158 215 L122 171 Q42 172 18 214 L10 211 L2 191Z"],
   "cc-diadem":[192,38,-184,.88,.376,.48,.05,"M12 147L54 139L64 121L111 137L135 108L192 98L239 107L260 141L308 122L326 146L361 142V324H12Z"],
   "wt-diadem":[190,40,-193,.884,.395,.55,.058,"M0 0H378V236L336 228 Q294 195 193 196 Q86 189 39 234L0 242Z"],
-  "ag-diadem":[205,46,-166,.81,.398,.46,.066],
-  "wb-diadem":[215,46,-152,.642,.334,.434,.054],
 };
 const projection=new WeakMap<HTMLImageElement,HTMLCanvasElement>();
-function project(c:Ctx, image:HTMLImageElement, fit:typeof profiles[string]){
-  let tex=projection.get(image);
+const rearProjection=new WeakMap<HTMLImageElement,HTMLCanvasElement>();
+function project(c:Ctx, image:HTMLImageElement, fit:typeof profiles[string],back=false){
+  const cache=back?rearProjection:projection;
+  let tex=cache.get(image);
   if(!tex){
     tex=document.createElement("canvas");tex.width=640;tex.height=600;
     const cc=tex.getContext("2d")!;
@@ -178,7 +173,7 @@ function project(c:Ctx, image:HTMLImageElement, fit:typeof profiles[string]){
     const source=document.createElement("canvas");
     source.width=image.naturalWidth;source.height=image.naturalHeight;
     const sc=source.getContext("2d")!;
-    if(clip)sc.clip(new Path2D(clip));
+    sc.clip(new Path2D(back?"M0 185 H324 V290 H0Z":clip));
     sc.drawImage(image,0,0);
     // A smooth change in scale through the jewel avoids a seam at the nose.
     const map=(u:number)=>x+u*(near+far)/2-(near-far)/2*(Math.hypot(u,30)-30);
@@ -187,21 +182,15 @@ function project(c:Ctx, image:HTMLImageElement, fit:typeof profiles[string]){
     for(let px=left;px<right;px++){
       while(map(u)<(px+.25)/2)u+=.25;
       const z=u/centre;
-      const rise=slope*(px/2-x)+(clip?12:4)*z*z;
+      const rise=slope*(px/2-x)+12*z*z;
       cc.drawImage(source,centre+u,0,.5/(u>0?far:near),source.height,px/2,y+rise,.5,source.height*scale);
     }
-    projection.set(image,tex);
+    cache.set(image,tex);
   }
-  if(!fit[7]){
-    // Matte liner under the carved cheek vents and chin.
-    fill(c,"M-31 -64 Q-28 -98 47 -95 L87 -80 L85 -34 Q79 17 44 18 Q-6 11 -31 -33Z","#352321",false);
-  }
-  c.save();
-  if(!fit[7])c.transform(1,0,.052,1,4,0);
   c.drawImage(tex,-180,-250,320,300);
-  c.restore();
 }
 export function forestCrown(c:Ctx, crown:Sprite) {
+  if(crown.id==="ag-crest" || crown.id==="ag-diadem" || crown.id==="wb-diadem")return fittedShell(c,crown.image,crown.id);
   const profile=profiles[crown.id];
   if(profile)return project(c,crown.image,profile);
   if(crown.id==="hw-slate-helm"){c.save();c.translate(4,-10);c.scale(.914,.91);slateHelm(c,crown.image);c.restore();return;}
@@ -227,7 +216,6 @@ export function forestCrown(c:Ctx, crown:Sprite) {
     c.restore();
     return;
   }
-  if(crown.id==="ag-crest")return birch(c,crown.image,true);
   if(crown.id==="wb-crest"){
     c.save();c.translate(-147,-218);c.scale(284/388,173/303);c.translate(-18,-60);
     c.clip(new Path2D(wheatLip));c.drawImage(crown.image,0,0);c.restore();return;
