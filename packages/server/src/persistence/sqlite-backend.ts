@@ -38,6 +38,7 @@ import {
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
+import { CLASS_WEAPONS, classTrialId } from "@upclass/shared/data/class-quest.ts";
 import { FIRST_CLASSES, NOVICE } from "@upclass/shared/data/novice.ts";
 import type { FirstClassCommit, FirstClassOutcome } from "./types.ts";
 import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/growth.ts";
@@ -97,6 +98,8 @@ export const WALLET_STACK_ID = "wallet";
 export interface SqliteBackendOptions {
   /** Opt-in rollout of the approved zero-stat starter garments. One grant per player, atomic with login. */
   noviceStarterKit?: boolean;
+  /** New characters use the approved Novice growth profile; existing jobs are never converted. Independent of the garment rollout. */
+  newNoviceProfile?: boolean;
   /**
    * "full" (ค่าเริ่มต้น): รอเขียนดิสก์ทุกรายการ ไฟดับก็ไม่เสียของ
    *   วัดบนเครื่องพัฒนา 11 ธ.ค. 2026: ฆ่ามอน + เก็บของ 1 คู่ บล็อกลูปเกม p50 0.9 ms, p95 1.3 ms, สูงสุด 2.2 ms
@@ -138,6 +141,7 @@ function qualityOf(row: Row): {quality?: Quality} {
 
 class SqliteSaveBackend implements SaveBackend {
   readonly #noviceStarterKit:boolean;
+  readonly #newNoviceProfile:boolean;
   readonly #db: DatabaseSync;
   readonly #q: Statements;
   /** (รุ่น 11 G11.17 · แชมป์ ทีม E) เพื่อนและคำขอ */
@@ -158,6 +162,7 @@ class SqliteSaveBackend implements SaveBackend {
 
   constructor(file: string, options: SqliteBackendOptions) {
     this.#noviceStarterKit=options.noviceStarterKit===true;
+    this.#newNoviceProfile=options.newNoviceProfile===true;
     if (file !== ":memory:") mkdirSync(dirname(resolve(file)), { recursive: true });
     const db = new DatabaseSync(file, { timeout: 5000, enableForeignKeyConstraints: true });
     try {
@@ -238,7 +243,7 @@ class SqliteSaveBackend implements SaveBackend {
       const found = this.#q.playerByKey.get(playerKey);
       const playerId = found ? str(found,"player_id") : randomUUID();
       const now = Date.now();
-      if(!found)this.#q.insertPlayer.run(playerId, playerKey, name, now, now);
+      if(!found){this.#q.insertPlayer.run(playerId, playerKey, name, now, now);if(this.#newNoviceProfile)this.#db.prepare("UPDATE players SET job_id='novice' WHERE player_id=?").run(playerId);}
       if(this.#noviceStarterKit)this.#starterKit(playerId,now);
       return found?toProgress(found):{ playerId, name, level: 1, exp: 0 };
     });
@@ -1012,7 +1017,24 @@ class SqliteSaveBackend implements SaveBackend {
     return { jobId: str(row, "job_id"), jobLevel: int(row, "job_level"), jobExp: int(row, "job_exp"), record: this.#growthRecord(playerId, row) };
   }
 
-  /** ลงแต้มสเตตัส: คำขอเดิมที่สำเร็จแล้ว = ผลเดิม · ไม่งั้น decide จากค่าในไฟล์ สำเร็จแล้วเขียนค่าใหม่และจดคำขอในรายการเดียว */
+  /** Select a trial once; the SQLite transaction resolves simultaneous, competing choices. */
+  async acceptClassTrial(playerId:string,jobId:import("@upclass/shared/data/novice.ts").FirstClass):Promise<boolean> {
+    this.#assertOpen();assertText(playerId,"playerId");
+    return this.#transaction("acceptClassTrial",()=>{
+      const player=this.#q.playerById.get(playerId);
+      if(!player || int(player,"level")<NOVICE.changeLevel || !FIRST_CLASSES.includes(jobId))return false;
+      if(!["novice","hunter-trainee"].includes(str(this.#q.jobOf.get(playerId)!,"job_id")))return false;
+      const now=Date.now(),index=FIRST_CLASSES.indexOf(jobId)+1;
+      // Goal 4 keeps each of the three selected indices in an unfinished metadata row.
+      this.#q.startQuest.run(playerId,"class-trial-selection",4,now);
+      const selected=int(this.#q.questOf.get(playerId,"class-trial-selection")!,"progress");
+      if(selected && selected!==index)return false;
+      this.#db.prepare("UPDATE quest_progress SET progress=?,updated_at=? WHERE player_id=? AND quest_id='class-trial-selection'").run(index,now,playerId);
+      this.#q.startQuest.run(playerId,classTrialId(jobId),2,now);
+      if(int(this.#q.questOf.get(playerId,classTrialId(jobId))!,"progress")===0)this.#q.stepQuest.run(now,now,playerId,classTrialId(jobId));
+      return true;
+    });
+  }
   async changeFirstClass(input: FirstClassCommit): Promise<FirstClassOutcome> {
     this.#assertOpen();
     assertText(input.playerId,"playerId");
@@ -1028,6 +1050,22 @@ class SqliteSaveBackend implements SaveBackend {
       if(before.jobId===input.jobId)return{ok:true,repeated:true,growth:before};
       if(before.jobId!=="hunter-trainee"&&before.jobId!=="novice")return{ok:false,reason:"not-next",growth:before};
       if(int(current,"level")<NOVICE.changeLevel)return{ok:false,reason:"not-ready",growth:before};
+      if(input.requireTrial){
+        const progress=(id:string)=>{const row=this.#q.questOf.get(input.playerId,id);return row?int(row,"progress"):0;};
+        const trial=classTrialId(input.jobId);
+        if(progress("class-trial-selection")!==FIRST_CLASSES.indexOf(input.jobId)+1 || progress(trial)!==1 || progress(trial+".beetle")<5 || progress(trial+".goblin")<5)return{ok:false,reason:"not-ready",growth:before};
+        const hands=this.#q.equippedOf.all(input.playerId).filter(row=>str(row,"slot")==="right-hand" || (input.jobId!=="warrior" && str(row,"slot")==="left-hand"));
+        if(this.#q.stacksOf.all(input.playerId).length+hands.length>BAG_MAX_STACKS)return{ok:false,reason:"bag-full",growth:before};
+        for(const row of hands){
+          const slot=str(row,"slot") as EquipSlot;
+          // equippedAt includes created_at, unlike the public equipment snapshot.
+          this.#unequipRow(input.playerId,slot,this.#q.equippedAt.get(input.playerId,slot)!);
+        }
+        const now=Date.now(),weapon=CLASS_WEAPONS[input.jobId],slot=input.jobId==="archer"?"left-hand":"right-hand";
+        this.#q.insertEquipped.run(input.playerId,slot,randomUUID(),weapon,0,now,now,null);
+        this.#q.insertQuestEvent.run(input.playerId,trial,"change",now);
+        this.#q.stepQuest.run(now,now,input.playerId,trial);
+      }
       const changed=this.#db.prepare("UPDATE players SET job_id=?,job_level=1,job_exp=0,updated_at=? WHERE player_id=? AND level>=? AND job_id IN ('hunter-trainee','novice')")
         .run(input.jobId,Date.now(),input.playerId,NOVICE.changeLevel);
       if(Number(changed.changes)!==1)throw new Error("Class compare-and-set failed");
@@ -1130,6 +1168,15 @@ class SqliteSaveBackend implements SaveBackend {
   async getQuests(playerId: string): Promise<QuestRecord[]> {
     this.#assertOpen();
     return this.#q.questsOf.all(playerId).map(toQuest);
+  }
+
+  async rebaseQuestGoal(input:{playerId:string;questId:string;goal:number}):Promise<void> {
+    this.#assertOpen();
+    assertText(input.playerId,"playerId");assertText(input.questId,"questId");assertInt(input.goal,"goal",1);
+    this.#transaction("rebaseQuestGoal",()=>{
+      this.#db.prepare("UPDATE quest_progress SET goal=?,completed_at=CASE WHEN progress>=? THEN completed_at ELSE NULL END,updated_at=? WHERE player_id=? AND quest_id=? AND goal<?")
+        .run(input.goal,input.goal,Date.now(),input.playerId,input.questId,input.goal);
+    });
   }
 
   async advanceQuest(input: { playerId: string; questId: string; eventId: string; goal: number }): Promise<{
