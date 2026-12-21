@@ -157,3 +157,116 @@ test("หน้าช่องสกิล: ชื่อไทย คูลด�
   assert.equal(h.skillFaces(() => cd, { [SWEEP]: 0 })[0]?.dim, true);
   assert.deepEqual(h.faces([{ itemTypeId: S, qty: 2 }], 0, 0).map((f) => f.key), ["3"]);
 });
+
+test("Archer learns into free slots, keeps potions, swaps keys and remembers removals independently",()=>{
+  const db=memory();
+  const slot="archer.hunter";
+  const ranks={"archer.volley":1,"archer.pierce":1,"archer.wing":1,"archer.tempest":1,"archer.brand":2,"archer.rain":1};
+  const h=new HotbarItems(db,slot);
+  const learned={...ranks,"archer.ember":3};
+  h.syncArcher(learned);
+  assert.equal(h.keyOfSkill("archer.ember"),undefined);
+  assert.equal(h.placeSkill("7","archer.ember",learned),false);
+  assert.deepEqual(HOTBAR_KEYS.slice(0,6).map(k=>h.entry(k)?.id),Object.keys(ranks));
+  assert.ok(h.move("3","1"));
+  assert.ok(h.clear("4"));
+  h.syncArcher(ranks);
+  const reload=new HotbarItems(db,slot);
+  reload.syncArcher(ranks);
+  assert.equal(reload.entry("1")?.id,"archer.wing");
+  assert.equal(reload.entry("4"),undefined);
+  assert.equal(reload.placeSkill("2","archer.tempest",{"archer.tempest":0}),false);
+  assert.ok(reload.placeSkill("2","archer.tempest",ranks));
+  assert.equal(reload.placeSkill("8",SWEEP),false);
+  const warrior=new HotbarItems(db);
+  assert.equal(warrior.entry("1")?.id,SWEEP);
+  assert.equal(warrior.placeSkill("3","archer.brand",ranks),false);
+  const fresh=new HotbarItems(db,"archer.other");
+  fresh.assign("3",S);
+  fresh.assign("5",M);
+  fresh.syncArcher(ranks);
+  assert.equal(fresh.get("3"),S);
+  assert.equal(fresh.get("5"),M);
+  assert.ok(fresh.keyOfSkill("archer.wing"));
+  assert.ok(fresh.keyOfSkill("archer.brand"));
+  assert.ok(fresh.keyOfSkill("archer.rain"));
+  const potions=new HotbarItems(db,"archer.potions");
+  potions.assign("6",S);
+  potions.syncArcher(ranks);
+  assert.equal(potions.get("6"),S);
+  assert.equal(potions.keyOfSkill("archer.rain"),"8");
+});
+
+test("Burst learns in 7, respects a potion and persists a moved slot",()=>{
+  const db=memory();
+  const ranks={"archer.volley":1,"archer.brand":3,"archer.rain":1,"archer.ember":1,"archer.burst":1};
+  const h=new HotbarItems(db,"archer.burst");
+  h.syncArcher(ranks);
+  assert.equal(h.keyOfSkill("archer.burst"),"7");
+  assert.ok(h.move("7","4"));
+  const reload=new HotbarItems(db,"archer.burst");
+  reload.syncArcher(ranks);
+  assert.equal(reload.keyOfSkill("archer.burst"),"4");
+  const reserved=new HotbarItems(db,"archer.fire");
+  reserved.assign("7",S);
+  reserved.syncArcher(ranks);
+  assert.equal(reserved.get("7"),S);
+  assert.equal(reserved.keyOfSkill("archer.burst"),"8");
+});
+
+test("Seed starts in 8 and sync never overwrites an existing binding",()=>{
+  const db=memory(), ranks={"archer.volley":1,"archer.brand":1,"archer.seed":1};
+  const h=new HotbarItems(db,"archer.seed");
+  h.syncArcher(ranks);
+  assert.equal(h.keyOfSkill("archer.seed"),"8");
+  assert.ok(h.move("8","3"));
+  const again=new HotbarItems(db,"archer.seed");
+  again.syncArcher(ranks);
+  assert.equal(again.keyOfSkill("archer.seed"),"3");
+  const moved=new HotbarItems(db,"archer.reserved");
+  moved.syncArcher({"archer.volley":1,"archer.brand":1});
+  assert.ok(moved.move("5","8"));
+  moved.syncArcher(ranks);
+  assert.equal(moved.keyOfSkill("archer.brand"),"8");
+  assert.ok(moved.keyOfSkill("archer.seed"));
+});
+
+test("Thorns pairs with Seed without replacing Burst, a potion or a full bar",()=>{
+  const db=memory();
+  const ranks={"archer.volley":1,"archer.brand":1,"archer.seed":2,"archer.thorns":1};
+  const h=new HotbarItems(db,"archer.thorns");
+  h.syncArcher(ranks);
+  assert.equal(h.keyOfSkill("archer.seed"),"8");
+  assert.equal(h.keyOfSkill("archer.thorns"),"7");
+  const reload=new HotbarItems(db,"archer.thorns");
+  reload.syncArcher({...ranks,"archer.burst":1});
+  assert.equal(reload.keyOfSkill("archer.thorns"),"7");
+  assert.equal(reload.keyOfSkill("archer.burst"),"6");
+  const reserved=new HotbarItems(db,"archer.forest");
+  reserved.assign("7",S);
+  reserved.syncArcher(ranks);
+  assert.equal(reserved.keyOfSkill("archer.thorns"),"6");
+  assert.equal(reserved.get("7"),S);
+  const full=new HotbarItems(db,"archer.everything");
+  full.syncArcher({...ranks,"archer.pierce":1,"archer.wing":1,"archer.tempest":1,"archer.rain":1,"archer.burst":1});
+  assert.equal(full.keyOfSkill("archer.thorns"),undefined);
+  assert.equal(full.keyOfSkill("archer.burst"),"7");
+  assert.equal(full.keyOfSkill("archer.seed"),"8");
+});
+
+test("Roots takes slot 6 beside Thorns and Seed without replacing assigned keys or potions",()=>{
+  const db=memory(), ranks={"archer.volley":1,"archer.brand":1,"archer.seed":3,"archer.thorns":1,"archer.dew":1,"archer.roots":3};
+  const h=new HotbarItems(db,"archer.roots");
+  h.syncArcher(ranks);
+  assert.equal(h.keyOfSkill("archer.roots"),"6");
+  assert.equal(h.keyOfSkill("archer.dew"),undefined);
+  assert.ok(h.move("6","2"));
+  const again=new HotbarItems(db,"archer.roots");
+  again.syncArcher(ranks);
+  assert.equal(again.keyOfSkill("archer.roots"),"2");
+  const reserved=new HotbarItems(db,"archer.leaves");
+  reserved.assign("6",S);
+  reserved.syncArcher(ranks);
+  assert.equal(reserved.keyOfSkill("archer.roots"),"4");
+  assert.equal(reserved.get("6"),S);
+});

@@ -189,3 +189,7 @@ test("ดรอป (G6.46): สุ่มทุกแถว ได้หลาย
   }
   assert.deepEqual(rollDrops(table, createRng(5)), rollDrops(table, createRng(5)));
 });
+
+test("G7.101 an existing level-40 sample keeps its equipment eligibility when the public cap is 20",()=>{
+  assert.deepEqual(applyExpGain(40,0,30),{level:40,exp:0,expToNext:0,leveledUp:false,levelsGained:0});
+});
