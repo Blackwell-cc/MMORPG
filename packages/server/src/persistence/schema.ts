@@ -396,6 +396,13 @@ export function migrate(db: DatabaseSync, upTo: number = SCHEMA_VERSION): void {
     }
   }
   if (upTo === SCHEMA_VERSION) {
+    // G7.98 additive archive. Keep the original stack identity and slot for rollback.
+    db.exec(`CREATE TABLE IF NOT EXISTS novice_outfit_archive (
+      stack_id TEXT PRIMARY KEY,
+      player_id TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
+      original_row TEXT NOT NULL,
+      archived_at INTEGER NOT NULL
+    ) STRICT`);
     // G1.12 extension v1, additive for both the main and beta migration lines.
     db.exec(`CREATE TABLE IF NOT EXISTS player_appearance (
       player_id TEXT PRIMARY KEY REFERENCES players(player_id) ON DELETE CASCADE,
