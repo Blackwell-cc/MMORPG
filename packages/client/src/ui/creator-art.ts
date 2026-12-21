@@ -5,7 +5,7 @@ import { dress } from "../art/world/codex/warrior-v99g/warrior-rig-v99b/wardrobe
 import { evaluate } from "../art/world/codex/warrior-v99g/warrior-rig-v99b/motion.mjs";
 import { solve, type Rig } from "../art/world/codex/warrior-v99g/warrior-rig-v99/skeleton.mjs";
 import { draw as drawLayers } from "../art/world/codex/mage/mage.mjs";
-import { NOVICE_PARTS, setNoviceParts, noviceLayers, itemArm } from "../art/world/novice-outfit.mjs";
+import { NOVICE_PARTS, setNoviceParts, noviceLayers, itemArm, itemLegs } from "../art/world/novice-outfit.mjs";
 import { NOVICE_LOOK_MASK } from "../art/world/novice-equipment-flags.mjs";
 
 export const dyes = [
@@ -38,9 +38,26 @@ async function image(url: string) {
 export const armor = () => image(body);
 
 let noviceAssets: Promise<void> | undefined;
+let creatorLegParts: Record<string, CanvasImageSource> | undefined;
+
 export function loadNovicePreview() {
   return noviceAssets ??= Promise.all(NOVICE_PARTS.map(async name => [name,await image(`/art/novice-b-items/${name}.png`)] as const))
-    .then(entries => setNoviceParts(Object.fromEntries(entries))).catch(error => { noviceAssets=undefined; throw error; });
+    .then(entries => {
+      const assets = Object.fromEntries(entries);
+      setNoviceParts(assets);
+      creatorLegParts = {...assets};
+      for (const name of ["bootNear", "bootFar"]) {
+        const boot = assets[name]!;
+        const ctx = surface(boot.width, boot.height);
+        ctx.drawImage(boot, 0, 0);
+        // Reveal the trouser fabric inside the collar, retaining the leather rim.
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.beginPath();
+        ctx.ellipse(80, 14.5, 51, 7.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        creatorLegParts[name] = ctx.canvas;
+      }
+    }).catch(error => { noviceAssets=undefined; throw error; });
 }
 
 export function drawNovicePreview(view: HTMLCanvasElement, parts: HTMLImageElement, portrait: Portrait) {
@@ -52,21 +69,47 @@ export function drawNovicePreview(view: HTMLCanvasElement, parts: HTMLImageEleme
     ctx.restore();
   };
   const customHead = {key:portrait.id,back:pass("back"),front:pass("face","crown","front","side")};
-  const kit = {head:"none",body:"none",legs:"none","right-hand":"starter","left-hand":"none"};
+  const kit = {head:"none",body:"none",legs:"none","right-hand":"none","left-hand":"none"};
   const clothes = noviceLayers(undefined, NOVICE_LOOK_MASK, true)!;
-  // The empty left hand sits under its cuff; the sword uses the game’s
-  // normal weapon and grip passes.
+  const gripInset = 18;
+  const radians = Math.PI / 180;
   const outfit03 = {
     ...clothes,
+    // Draw the far arm before the torso and both wrists beneath their cuffs.
+    // Move the sword and grip together from the cuff to the center of the palm.
     arm(ctx: CanvasRenderingContext2D, rig: Rig, side: "left" | "right") {
-      if (side === "left") itemArm(ctx, rig, side, undefined, handCtx => clothes.hand?.(handCtx, side, false));
-      else clothes.arm?.(ctx, rig, side);
+      const arm = rig[side];
+      if (side === "left") {
+        itemArm(ctx, rig, side, undefined, handCtx => clothes.hand?.(handCtx, side, false));
+        return;
+      }
+      const angle = arm.elbow.a * radians;
+      const grip = {
+        ...arm.hand,
+        x: arm.hand.x + gripInset * Math.cos(angle),
+        y: arm.hand.y + gripInset * Math.sin(angle),
+      };
+      clothes.sword?.(ctx, {...rig, right: {...arm, hand: grip}});
+      itemArm(ctx, rig, side, undefined, handCtx => {
+        const localAngle = (arm.elbow.a - arm.hand.a) * radians;
+        handCtx.translate(gripInset * Math.cos(localAngle), gripInset * Math.sin(localAngle));
+        clothes.hand?.(handCtx, side, true);
+      });
     },
-    hand(ctx: CanvasRenderingContext2D, side: "left" | "right" = "right", holding = true) {
-      if (holding) clothes.hand?.(ctx, side, true);
+    // The grip and weapon have already been drawn at the sleeve joints.
+    legs(ctx: CanvasRenderingContext2D, rig: Rig) {
+      itemLegs(ctx, rig, creatorLegParts);
     },
+    sword: undefined,
+    hand() {},
   };
-  const stance = solve({arm: [113, -9, 34], off: [81, -9, -17]});
+  const stance = solve({
+    lean: -2,
+    arm: [119, -29, 18],
+    off: [76, 18, -4],
+    near: [-53, -22, 0],
+    far: [46, -24, 0],
+  });
   drawLayers(c, {parts, face: blank, shield: blank, customHead, outfit03}, "warrior", kit, stance, view.width / 2, 497, 1, 1);
 }
 export type Slot = "back" | "crown" | "front" | "side" | "face";
