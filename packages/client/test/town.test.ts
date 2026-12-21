@@ -18,12 +18,13 @@ import {
 const npcs = townNpcs(TOWN_01.id);
 const clerk = NPC_BY_ID.get("guild-clerk")!;
 const board = NPC_BY_ID.get("quest-board")!;
+const trainer = NPC_BY_ID.get("class-trainer")!;
 
-test("town-01 is a town with clerk, board and two guards; the meadow has no NPCs", () => {
+test("town-01 has its clerk, board, shops, Nadia and two guards; the meadow has no NPCs", () => {
   assert.equal(isTownMap("town-01"), true);
   assert.equal(isTownMap("meadow-01"), false);
-  // คุย/เปิดได้: เจ้าหน้าที่ กระดาน และร้านรับซื้อ (ทีม ข รอบ 8) · ยามหน้ากิลด์ต้องมี · NPC อื่นที่เซิร์ฟเวอร์เพิ่ม (เช่นยามประตูเมืองของทีม ข) ต้องเป็นตัวประกอบ
-  assert.deepEqual(npcs.filter((n) => n.role !== "ambient").map((n) => n.id).sort(), ["guild-clerk", "potion-seller", "quest-board", "smith", "storage-clerk", "town-buyer"]); // (คลัง N10) เจ้าหน้าที่คลัง
+  // คนคุย กระดาน และร้านเดิมยังอยู่ครบ พร้อมนาเดียครูเปลี่ยนอาชีพ; ยามยังเป็นตัวประกอบ
+  assert.deepEqual(npcs.filter((n) => n.role !== "ambient").map((n) => n.id).sort(), ["class-trainer", "guild-clerk", "potion-seller", "quest-board", "smith", "storage-clerk", "town-buyer"]); // (คลัง N10) เจ้าหน้าที่คลัง
   // ร้านรับซื้อเป็น role "talk" ที่มี shop: true (เซิร์ฟเวอร์ตอบ kind "shop") ไม่ใช่บทบาทใหม่
   assert.deepEqual(npcs.filter((n) => n.shop === true).map((n) => [n.id, n.role]), [["town-buyer", "talk"], ["potion-seller", "talk"], ["smith", "talk"]]); // (ร้านยารอบ 2) แม่ค้าน้ำยา · (อุปกรณ์ ขั้น B) ช่างตีเหล็ก
   for (const id of ["gate-guard-east", "gate-guard-west"]) assert.ok(npcs.some((n) => n.id === id && n.role === "ambient"), id);
@@ -31,11 +32,16 @@ test("town-01 is a town with clerk, board and two guards; the meadow has no NPCs
   // ตำแหน่งตรงกับจุดในผัง (ที่เซิร์ฟเวอร์ใช้ตรวจระยะ)
   assert.deepEqual({ x: clerk.x, y: clerk.y }, TOWN_01_SPOTS.clerk);
   assert.deepEqual({ x: board.x, y: board.y }, TOWN_01_SPOTS.board);
+  assert.equal(trainer.role, "talk");
+  assert.equal(trainer.mapId, "town-01");
+  assert.match(trainer.name, /นาเดีย/);
+  assert.deepEqual({ x: trainer.x, y: trainer.y }, { x: 3597, y: 1459 });
 });
 
 test("E prompt: nearest talk/board NPC inside the client range, guards never", () => {
   assert.equal(nearestInteractable(npcs, { x: clerk.x - 85, y: clerk.y + 35 })?.id, "guild-clerk");
   assert.equal(nearestInteractable(npcs, { x: board.x, y: board.y + 48 })?.id, "quest-board");
+  assert.equal(nearestInteractable(npcs, { x: trainer.x, y: trainer.y + 45 })?.id, "class-trainer");
   // ยืนชิดยาม: ไม่มีอะไรให้คุย
   const guard = TOWN_01_SPOTS.guardWest;
   assert.equal(nearestInteractable(npcs, { x: guard.x, y: guard.y + 30 }), undefined);
@@ -54,6 +60,7 @@ test("click boxes: clerk body, board picture and its label; guards are not click
   const layout = TOWN_01;
   assert.equal(npcAt(npcs, { x: clerk.x, y: clerk.y - 60 }, layout)?.id, "guild-clerk");
   assert.equal(npcAt(npcs, { x: clerk.x, y: clerk.y - 140 }, layout), undefined);
+  assert.equal(npcAt(npcs, { x: trainer.x, y: trainer.y - 60 }, layout)?.id, "class-trainer");
   // กระดาน v69 (ของประกอบ board ที่ (3345,1070)): ขอบชนแถบโคน 168 × 30 กลางที่ (3345,1061) ภาพสูง 181
   // กล่องคลิก = กว้างเท่าขอบชน · จากขอบล่างขอบชน (1076) ขึ้นไปถึงยอดภาพ − 50 (ป้ายชื่อ ที่ 1070 − 213 = 857)
   const b = clickBox(board, layout);
