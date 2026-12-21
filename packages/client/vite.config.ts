@@ -28,6 +28,6 @@ export default defineConfig({
   // Phaser ทั้งก้อนใหญ่ราว 1.5 MB เป็นเรื่องปกติ ค่อยแบ่งไฟล์เมื่อเกมโตขึ้น
   // (G18.29 ทีม H) หน้าเลือก Warrior Mage Archer (ทดลอง) อยู่ในไฟล์ build ด้วย · แสดงเมื่อเซิร์ฟเวอร์เปิด UPCLASS_TRIAL_CLASSES
   build: { chunkSizeWarningLimit: 2000, rollupOptions: {
-    input: { main: fileURLToPath(new URL("./index.html", import.meta.url)), characters: fileURLToPath(new URL("./characters.html", import.meta.url)) },
+    input: { account: fileURLToPath(new URL("./account.html", import.meta.url)), main: fileURLToPath(new URL("./index.html", import.meta.url)), characters: fileURLToPath(new URL("./characters.html", import.meta.url)) },
     treeshake: { moduleSideEffects: (id) => !/\.generated\.ts$/.test(id) } } },
 });

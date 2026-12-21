@@ -1,5 +1,9 @@
 // เปิดเซิร์ฟเวอร์ในเครื่อง เจ้าของไฟล์: หัวหน้า
 // ใช้ระบบบันทึกจริงของลูกทีม ข (SQLite ไฟล์ packages/server/data/upclass.sqlite หรือ UPCLASS_SAVE_FILE)
+import { Accounts } from "./auth/accounts.ts";
+import { accountSetup } from "./auth/setup.ts";
+import { CharacterEntry } from "./auth/character-entry.ts";
+import { enableAccountNoviceMode } from "./growth/novice-mode.ts";
 import { GAME_PORT } from "@upclass/shared";
 import { createServer } from "./app.ts";
 import { createDurableServices, resolveSaveFile } from "./persistence/index.ts";
@@ -17,15 +21,18 @@ import { tutorialFromEnv, tutorialServices } from "./tutorial/tutorial-switch.ts
 // ไม่ตั้ง = โหมดพัฒนาเหมือนเดิม (พอร์ต 2567 เซฟเดิม) ยกเว้นตั้งรหัสเชิญไว้: เปิดประตูรหัสเชิญให้ลองในเครื่องได้
 const beta = loadBetaConfigOrExit();
 const betaOn = beta.production || beta.inviteCodes.size > 0;
+const noviceEntry = process.env.UPCLASS_NOVICE_ENTRY === "1";
+if (noviceEntry && process.env.UPCLASS_ACCOUNTS !== "1") throw new Error("Novice entry requires accounts");
+if (noviceEntry) enableAccountNoviceMode();
 
 // (G10.44 ทีม G) UPCLASS_TUTORIAL=1: บทสอนล่าครั้งแรกของมีนา (G10.2) และเควสหลัก · ตัวละครใหม่เริ่มในเมืองหน้ากิลด์
 // ไม่ตั้ง = ปิด (ค่าเริ่ม เจ้าของตัดสินสำหรับเบต้า): ไม่มีบริการบทสอน ตัวละครใหม่เริ่มแมพเดิม ภารกิจ first-steps เหมือนเดิม
-const tutorial = tutorialFromEnv();
+const tutorial = noviceEntry || tutorialFromEnv();
 if (tutorial) configureEntry({ newCharacterMap: GAME_NEW_CHARACTER_MAP });
 
 // (G18.10 แชมป์ 15 ธ.ค.) npm run playtest ตั้ง UPCLASS_PLAYTEST=1: เซฟแยกไฟล์ ตัวละครใหม่ได้ของตั้งต้น เปิดโล่ BREAK · โหมดปกติไม่เปลี่ยน
 // โหมดจริงไม่มีทางเปิดโหมดทดลอง (readBetaConfig ไม่ยอมตั้งแต่ต้น)
-const playtest = !beta.production && playtestFromEnv();
+const playtest = !noviceEntry && !beta.production && playtestFromEnv();
 setPlaytest(playtest);
 // (G4.20 ทีม H) UPCLASS_COMBAT_STATS=1: ค่าพลัง Warrior (ATK DEF HP จากเลเวล สเตตัส อาชีพ) มีผลจริง · ไม่ตั้ง = เท่าเกมวันนี้
 const combatStats = combatStatsFromEnv();
@@ -33,7 +40,7 @@ setCombatStats(combatStats);
 setClassTrial(process.env.UPCLASS_CLASS_BALANCE === "1");
 setGearEffects(process.env.UPCLASS_COMBAT_STATS === undefined || combatStats);
 // (G18.29 ทีม H) UPCLASS_TRIAL_CLASSES=1: รับ Mage และ Archer ทดลองบนเซิร์ฟเวอร์จริงด้วย (ไม่ให้ของโหมดทดลอง) · ไม่ตั้ง = Warrior อย่างเดียว
-const trialClasses = trialClassesFromEnv();
+const trialClasses = !noviceEntry && trialClassesFromEnv();
 setTrialClasses(trialClasses);
 const saveFile = beta.production ? beta.saveFile : playtest ? resolvePlaytestSaveFile(process.env, DEFAULT_SAVE_FILE) : resolveSaveFile();
 // (G17.12 แชมป์ 17 ธ.ค.) โหมดจริง: เซฟหายแต่มีไฟล์ค้างจากการกู้คืน = ไม่เปิด (ไม่สร้างเซฟว่างทับ)
@@ -49,14 +56,21 @@ try {
 }
 process.on("exit", () => saveLock.release());
 // Owner-approved Novice B starter items, independent of the local progression lab.
-const noviceStarterKit = process.env.UPCLASS_NOVICE_STARTER_KIT === "1";
+const noviceStarterKit = noviceEntry || process.env.UPCLASS_NOVICE_STARTER_KIT === "1";
 const durable = createDurableServices(saveFile, { sqlite: { noviceStarterKit } });
 const services = tutorialServices(playtest ? withPlaytestStart(durable) : durable, tutorial);
-const server = createServer(services, betaOn ? betaServerSetup(beta) : undefined);
+const authOn = process.env.UPCLASS_ACCOUNTS === "1";
+const accountOrigin = process.env.UPCLASS_ACCOUNT_ORIGIN;
+if (authOn && !accountOrigin) throw new Error("UPCLASS_ACCOUNT_ORIGIN is required with UPCLASS_ACCOUNTS");
+const accounts = authOn ? new Accounts(saveFile) : undefined;
+const baseOptions = betaOn ? betaServerSetup(beta) : {};
+const entry = noviceEntry && accounts ? new CharacterEntry(accounts, durable.save) : undefined;
+const server = createServer(services, accounts ? accountSetup(baseOptions, accounts, accountOrigin!, beta.production, entry) : baseOptions);
 const stopBeta = beta.production ? startBetaRuntime(beta, saveFile) : async () => {};
 // ปิดเซิร์ฟเวอร์ (Ctrl+C) แล้วปิดไฟล์บันทึกให้เรียบร้อย (โหมดจริงรอไฟล์บันทึกเหตุการณ์นานสุด 2 วินาที)
 server.onShutdown(async () => {
   await stopBeta();
+  accounts?.close();
   await services.save.close();
   saveLock.release();
 });

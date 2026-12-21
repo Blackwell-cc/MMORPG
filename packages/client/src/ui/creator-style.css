@@ -305,11 +305,6 @@
   outline: 0.14em solid #fffce6;
   outline-offset: 2px;
 }
-#nm-dye-title {
-  margin-top: 1.35em;
-  padding-top: 0.6em;
-  border-top: 1px solid #997742;
-}
 .nm-hero {
   display: flex;
   flex-direction: column;
@@ -321,52 +316,29 @@
   isolation: isolate;
   height: min(48cqh, 36cqw);
   aspect-ratio: 500 / 520;
-  background: radial-gradient(ellipse at 50% 65%, #ffda8180, transparent 67%);
 }
 .nm-preview canvas {
   display: block;
   position: relative;
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 4px 3px #391b0a66);
+
 }
 .nm-plinth {
   position: absolute;
   width: 89%;
-  height: 20%;
+  height: 28%;
   left: 5.5%;
   top: 85%;
-  border-radius: 50%;
-  background:
-    radial-gradient(ellipse, #24180cf0 5%, #39230fc4 24%, transparent 49%),
-    repeating-conic-gradient(from 15deg, #663f1860 0deg 1deg, transparent 1deg 30deg),
-    radial-gradient(ellipse, #bd9156 52%, #f5cd7d 54% 55%, #766037 56% 59%, #f0be68 60% 62%, #876637 63%, #46311b 70%);
-  border: 2px solid #ffdc8c;
-  box-shadow: 0 .15em #88602c, 0 .24em #442e16, 0 .8em #254231, 0 .93em #c69346, 0 1.03em #684220,
-    0 1.15em #392619, 0 1.6em .55em #301e0ca1, inset 0 0 .6em #ffe496;
+  background: url("/art/loading/novice-stone-plinth-v2.webp") center / 100% 100% no-repeat;
 }
 .nm-plinth::after {
   content: "";
   position: absolute;
-  top: 100%;
-  left: 50%;
-  width: .68em;
-  height: .68em;
-  background: linear-gradient(135deg, #a1f1b0, #25835a 55%, #113527);
-  border: .13em solid #f6c971;
-  box-shadow: 0 0 0 1px #442b10, .53em -.53em 0 -.32em #ffd77c, -.53em .53em 0 -.32em #ffd77c;
-  transform: translate(-50%, 15%) rotate(45deg);
+  inset: 28% 21% 52%;
+  background: radial-gradient(ellipse, rgb(0 0 0 / 49%), transparent 72%);
 }
-.nm-look {
-  margin-top: 3.65em;
-  font-size: .8em;
-  color: #ffe8b6;
-  border-radius: 1.4em;
-  padding: .28em 1em;
-  background: #192313e8;
-  border: 1px solid #efcf88a3;
-  line-height: 1.5;
-}
+.nm-art-status:empty { display: none; }
 @container (max-aspect-ratio: 6/5) {
   .nm-stage {
     min-height: 820px;
@@ -401,7 +373,7 @@
     font-size: 1.5em;
     margin: min(4.8cqh, 42px) 0 0.28em;
   }
-  .nm-look { margin-top: 3.15em; }
+  .nm-hero { margin-bottom: 24px; }
   .nm-langs {
     top: 1.5%;
   }

@@ -21,6 +21,12 @@
       const res = await fetch('/try-outfits-data.json', {cache:'no-store'});
       if (!res.ok) throw Error('ห้องลองชุดยังไม่พร้อม กรุณาลองใหม่');
       const config = await res.json(), job = button.dataset.job;
+      if (config.roomUrl) {
+        const target = new URL('/try-outfits.html',config.roomUrl);
+        target.searchParams.set('job',job);
+        location.assign(target.href);
+        return;
+      }
       const sample = config.characters?.[job];
       if (!sample?.playerKey || !config.inviteCode) throw Error('ไม่พบตัวทดลองของอาชีพนี้');
       const check = await fetch('/beta/invite', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:config.inviteCode})});
@@ -43,4 +49,6 @@
       entering = false; buttons.forEach(b => b.disabled = false);
     }
   });
+  const selected = new URLSearchParams(location.search).get('job');
+  buttons.find(button => button.dataset.job === selected)?.click();
 })();

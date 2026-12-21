@@ -1,5 +1,5 @@
 import type { TrialJob } from "../logic/class-pick.ts";
-import { Portrait, slotNames, type Slot, dyes, skin, sheet, armor } from "./creator-art.ts";
+import { Portrait, slotNames, type Slot, dyes, sheet, armor, loadNovicePreview, drawNovicePreview } from "./creator-art.ts";
 import village from "../../../../previews/creator-b/village-clean.webp";
 import logo from "../art/brand/upclass-online.webp";
 import css from "./creator-style.css?raw";
@@ -71,8 +71,8 @@ export function creatorMarkup(dice: string) {
  <h2 id="nm-hair-title"></h2><div class="nm-grid"></div></section>
  <div class="nm-hero">
  <div class="nm-preview"><div class="nm-plinth" aria-hidden="true"></div><canvas width="500" height="520"></canvas></div>
- <div class="nm-look" aria-live="polite"></div></div>
- <section class="nm-card nm-colors"><h2 id="nm-skin-title"></h2><div class="nm-swatches skin"></div>
+ <small class="nm-art-status" role="status"></small></div>
+ <section class="nm-card nm-colors">
  <h2 id="nm-dye-title"></h2><div class="nm-swatches dye"></div><div class="nm-parts" hidden></div><div class="nm-test" hidden><select></select><button type="button"></button></div></section>
  <span hidden class="nm-tag"></span>
  <button class="nm-undo"></button><small class="nm-note"></small></main>`;
@@ -102,8 +102,9 @@ export class Creator {
   private female = false;
   private picks = [0, 0];
   private color = 3;
-  private tone = 0;
   private job: TrialJob = "warrior";
+  private novice = false;
+  setNovice() { this.novice = true; }
   private ranged?: import("./creator-ranged.ts").DrawRanged;
   private tiles: Portrait[] = [];
   private parts?: HTMLImageElement;
@@ -137,21 +138,15 @@ export class Creator {
       this.find(".nm-grid").append(button);
       this.buttons.push(button);
     }
-    for (const [kind, hexes] of [
-      ["dye", dyes],
-      ["skin", skin],
-    ] as const) {
-      hexes.forEach((hex, i) => {
-        const b = document.createElement("button");
-        b.style.backgroundColor = "#" + hex;
-        b.onclick = () => {
-          if (kind === "dye") this.color = i;
-          else this.tone = i;
-          this.paint(true);
-        };
-        this.find("." + kind).append(b);
-      });
-    }
+    dyes.forEach((hex, i) => {
+      const button = document.createElement("button");
+      button.style.backgroundColor = "#" + hex;
+      button.onclick = () => {
+        this.color = i;
+        this.paint(true);
+      };
+      this.find(".dye").append(button);
+    });
     for (const slot of [...slotNames, "band"] as const) {
       const b = document.createElement("button");
       b.dataset.slot = slot;
@@ -172,7 +167,6 @@ export class Creator {
     }
     this.btn(".nm-undo").onclick = () => {
       this.color = 3;
-      this.tone = 0;
       this.hidden.clear();
       this.band = false;
       this.back = -1;
@@ -189,7 +183,7 @@ export class Creator {
     return this.female ? 0 : 1;
   }
   get selection() {
-    return { style: (this.female ? "F" : "M") + "0" + (this.picks[this.group]! + 1), dye: this.color, skin: this.tone };
+    return { style: (this.female ? "F" : "M") + "0" + (this.picks[this.group]! + 1), dye: this.color, skin: 0 };
   }
   setClass(job: TrialJob) {
     if (job === this.job) return;
@@ -218,7 +212,7 @@ export class Creator {
       const [img, parts, ranged] = await Promise.all([
         sheet(this.female),
         this.parts ?? armor(),
-        job === "warrior" ? undefined : this.ranged ?? import("./creator-ranged.ts").then(m => m.prepare(job)),
+        this.novice ? loadNovicePreview().then(()=>undefined) : job === "warrior" ? undefined : this.ranged ?? import("./creator-ranged.ts").then(m => m.prepare(job)),
       ]);
       if (version !== this.version) return;
       this.parts = parts;
@@ -232,7 +226,7 @@ export class Creator {
       this.paint(true);
     } catch {
       if (version === this.version)
-        this.find(".nm-look").textContent = this.en ? "Cannot load portraits" : "โหลดภาพไม่ได้ กรุณาลองใหม่";
+        this.find(".nm-art-status").textContent = this.en ? "Cannot load portraits" : "โหลดภาพไม่ได้ กรุณาลองใหม่";
     }
   }
   private paint(recolor = false) {
@@ -249,14 +243,13 @@ export class Creator {
     };
     label("#nm-heading", e ? "Create character" : "สร้างตัวละคร");
     label("#nm-hair-title", e ? "Hairstyle" : "ทรงผม");
-    label("#nm-skin-title", e ? "Skin tone" : "สีผิว");
     label("#nm-dye-title", e ? "Hair color" : "สีผม");
     label("[data-sex=M] span", e ? "Male" : "ชาย");
     label("[data-sex=F] span", e ? "Female" : "หญิง");
-    label(".nm-undo", e ? "↺  Reset colors" : "↺  คืนสีต้นฉบับ");
+    label(".nm-undo", e ? "↺  Reset hair color" : "↺  คืนสีผมต้นฉบับ");
     label(".nm-note", !this.find(".nm-test").hidden
       ? (e ? "Preview only" : "ทดลองรูปลักษณ์")
-      : (e ? "Hair and skin are saved with your character" : "บันทึกทรงผม สีผม และสีผิวพร้อมตัวละคร"));
+      : (e ? "Hairstyle and hair color are saved with your character" : "บันทึกทรงผมและสีผมพร้อมตัวละคร"));
     const field = this.root.querySelector("input")!;
     label(".nm-name label", e ? "Character name" : "ชื่อตัวละคร");
     field.placeholder = e ? "Enter a name" : "กรอกชื่อ";
@@ -268,22 +261,10 @@ export class Creator {
       idx,
       names.map((n, i) => (this.female ? "F" : "M") + "0" + (i + 1) + " " + n),
     );
-    mark(
-      ".skin button",
-      this.tone,
-      skin.map((_, i) => (e ? "Skin " : "สีผิว ") + (i + 1)),
-    );
     mark(".dye button", this.color, colors[Number(e)]);
-    if (recolor) for (const tile of this.tiles) tile.tint(this.color, this.tone);
+    if (recolor) for (const tile of this.tiles) tile.tint(this.color, 0);
     const current = this.tiles[idx];
-    label(
-      ".nm-look",
-      current
-        ? current.id + "  ·  " + names[idx] + "   /   " + colors[Number(e)]![this.color]
-        : e
-          ? "Loading…"
-          : "กำลังโหลด…",
-    );
+    label(".nm-art-status", current ? "" : e ? "Loading…" : "กำลังโหลด…");
     const sel = this.root.querySelector("select")!;
     const prefix = this.female ? "F" : "M";
     if (sel.lang !== this.root.lang || sel.dataset.group !== prefix) {
@@ -308,7 +289,8 @@ export class Creator {
       b.textContent = (active ? "✓ " : "") + captions[i]!;
     });
     if (!current || !this.parts) return;
-    if (this.ranged) this.ranged(this.view, this.parts, current);
+    if (this.novice) drawNovicePreview(this.view, current);
+    else if (this.ranged) this.ranged(this.view, this.parts, current);
     else current.draw(this.view, this.parts, false, false, this.hidden, this.band, "idle", 0, this.rear);
   }
 }
