@@ -185,7 +185,7 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
   const {parts:f,worn,selected,ready}=forestParts(bits);
   const head = !!(bits & OUTFIT_03.head);
   const top = !!(bits & OUTFIT_03.body);
-  const shirtCoversWaist = top || hasNovicePiece(bits,"body");
+  const shirtCoversWaist = !(bits & 1) || top || hasNovicePiece(bits,"body");
   const pants = !!(bits & OUTFIT_03.legs);
   const blade = !selected.has("sword") && bits & TRACKER.sword ? layer("trackerSword") : undefined;
   const guard = !selected.has("shield") && bits & TRACKER.shield ? layer("trackerShield") : undefined;
@@ -202,7 +202,7 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
   const hat = meadowHatOn(bits);
   const hatArt = hat && layer(hat);
   const quiver = worn.quiver?.image ?? (quiverOn(bits) ? layer("quiver") : undefined);
-  if (!hasNovicePiece(bits,"body") && !hatArt && !quiver && !training && !selected.size && !oakBand && !worn.head && !sheets && !shield && !sword && !bow && !staff && !book) return;
+  if ((!appearance || (bits&1)) && !hasNovicePiece(bits,"body") && !hatArt && !quiver && !training && !selected.size && !oakBand && !worn.head && !sheets && !shield && !sword && !bow && !staff && !book) return;
   if (sheets) cutParts ??= cutOutfit(sheets);
   const parts = sheets ? cutParts : undefined;
   const { lower, pelvis, arm, chest } = parts ?? {};
@@ -222,7 +222,7 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
     stairsQuiver: worn.quiver?.id.startsWith("fs-") || worn.quiver?.id === "wt-guard-quiver" || worn.quiver?.id === "cc-guard-quiver",
     headBack: !hatArt && worn.head ? forestHatBack(worn.head) : undefined,
     head: hatArt ? (c:Ctx) => {
-      if (hat === "hat.oak-guard") c.drawImage(hatArt,-136,-204,288,231);
+      if (hat === "hat.oak-guard") c.drawImage(hatArt,-127,-194,269,215);
       else if (hat === "hat.ranger-leaf") c.drawImage(hatArt,-142,-242,301,212);
       else c.drawImage(hatArt,-154,-242,326,202);
     } : worn.head ? (c:Ctx)=>forestCrown(c,worn.head!) : oakBand ? (c:Ctx)=>oak(c,oakBand) : undefined,

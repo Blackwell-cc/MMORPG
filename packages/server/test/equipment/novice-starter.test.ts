@@ -6,53 +6,41 @@ import {join} from 'node:path';
 import {createDurableServices} from '../../src/persistence/index.ts';
 import {ITEM} from '@upclass/shared/data/items.ts';
 import {DatabaseSync} from 'node:sqlite';
-import {BAG_MAX_STACKS} from '@upclass/shared/data/bag-cap.ts';
 import {gearStatTotals,emptyGearTotals} from '@upclass/shared/rules/gear-stats.ts';
 
-test('G7.89: starter kit is opt-in, consists of two actual equipped items, survives reopen without regrant',async()=>{
- const dir=mkdtempSync(join(tmpdir(),'novice-kit-')),file=join(dir,'save.sqlite');
- let s=createDurableServices(file);
+test('G7.98 default appearance consumes no slot or inventory even on repeat login',async()=>{
+ const s=createDurableServices(':memory:');
  try{
   const {playerId}=await s.save.loadOrCreatePlayer('kit','Kit');
-  assert.deepEqual(await s.save.getEquipped(playerId),[]);
-  await s.save.close();s=createDurableServices(file,{sqlite:{noviceStarterKit:true}});
   await s.save.loadOrCreatePlayer('kit','Kit');
   const worn=await s.save.getEquipped(playerId);
   assert.deepEqual(gearStatTotals(worn),emptyGearTotals());
-  assert.deepEqual(worn.map(x=>[x.slot,x.itemTypeId]),[['body',ITEM.noviceShirt],['legs',ITEM.novicePants]]);
+  assert.deepEqual(worn,[]);
   assert.deepEqual(await s.save.getInventory(playerId),[]);
-  await s.save.commitUnequip({playerId,requestId:'off',slot:'body',maxBagStacks:100});
-  await s.save.close();s=createDurableServices(file,{sqlite:{noviceStarterKit:true}});
-  await s.save.loadOrCreatePlayer('kit','Kit');
-  assert.equal((await s.save.getEquipped(playerId)).length,1);
-  assert.equal((await s.save.getInventory(playerId))[0]?.stackId,worn[0]?.stackId);
-  await s.save.loadOrCreatePlayer('kit','Kit');
-  assert.equal((await s.save.getInventory(playerId)).length,1);
- }finally{await s.save.close();rmSync(dir,{recursive:true,force:true})}
+ }finally{await s.save.close()}
 });
 
-test('G7.89: a full old bag defers the complete kit until space is available',async()=>{
- const dir=mkdtempSync(join(tmpdir(),'novice-full-')),file=join(dir,'save.sqlite');
+test('G7.98 retire only verified starter rows, once, preserving real equipment and ordinary drops',async()=>{
+ const dir=mkdtempSync(join(tmpdir(),'kit-archive-')),file=join(dir,'trial.sqlite');
  let s=createDurableServices(file);
  try{
-  const {playerId}=await s.save.loadOrCreatePlayer('full','Full');
-  await s.save.commitBuy({requestId:'give',playerId,npcId:'qa',itemTypeId:ITEM.travelerOutfit,qty:1,unitPrice:0,bagRules:{maxBagStacks:200,maxStackQty:1,stackable:true}});
-  const [item]=await s.save.getInventory(playerId);
-  await s.save.commitEquip({requestId:'wear',playerId,stackId:item!.stackId,judge:()=> 'body',maxBagStacks:200});
+  const {playerId}=await s.save.loadOrCreatePlayer('old','Old');
   await s.save.close();
-  const fixture=new DatabaseSync(file);
-  try{const q=fixture.prepare('INSERT INTO item_stacks(stack_id,player_id,item_type_id,qty,created_at) VALUES(?,?,?,?,?)');for(let i=0;i<BAG_MAX_STACKS;i++)q.run('full-'+i,playerId,ITEM.slimeJelly,1,0)}finally{fixture.close()}
-  s=createDurableServices(file,{sqlite:{noviceStarterKit:true}});
-  await s.save.loadOrCreatePlayer('full','Full');
-  assert.equal((await s.save.getEquipped(playerId)).length,1,'no partial pants grant');
-  assert.equal((await s.save.getInventory(playerId)).length,BAG_MAX_STACKS);
-  await s.save.close();
-  const free=new DatabaseSync(file);try{free.prepare('DELETE FROM item_stacks WHERE stack_id=?').run('full-0')}finally{free.close()}
-  s=createDurableServices(file,{sqlite:{noviceStarterKit:true}});
-  await s.save.loadOrCreatePlayer('full','Full');
-  assert.equal((await s.save.getInventory(playerId)).length,BAG_MAX_STACKS);
-  assert.ok((await s.save.getInventory(playerId)).some(x=>x.itemTypeId===ITEM.noviceShirt));
-  assert.ok((await s.save.getEquipped(playerId)).some(x=>x.itemTypeId===ITEM.novicePants));
+  const db=new DatabaseSync(file);
+  db.prepare("INSERT INTO applied_rewards VALUES(?, 'starter-kit:novice-b:v1',0,99)").run(playerId);
+  const wear=db.prepare("INSERT INTO equipped_items(player_id,slot,stack_id,item_type_id,created_at,equipped_at) VALUES(?,?,?,?,99,100)");
+  wear.run(playerId,'legs','baseLegs',ITEM.novicePants);
+  wear.run(playerId,'body','real',ITEM.travelerOutfit);
+  const bag=db.prepare("INSERT INTO item_stacks(stack_id,player_id,item_type_id,qty,created_at) VALUES(?,?,?,1,?)");
+  bag.run('baseShirt',playerId,ITEM.noviceShirt,99);
+  bag.run('other',playerId,ITEM.noviceShirt,120);
+  db.close();
+  s=createDurableServices(file);
+  for(let i=0;i<2;i++)await s.save.loadOrCreatePlayer('old','Old');
+  assert.deepEqual((await s.save.getEquipped(playerId)).map(i=>i.stackId),['real']);
+  assert.deepEqual((await s.save.getInventory(playerId)).map(i=>i.stackId),['other']);
+  const audit=new DatabaseSync(file,{readOnly:true});
+  try{assert.deepEqual(audit.prepare("SELECT original_row FROM novice_outfit_archive ORDER BY stack_id").all().map(x=>JSON.parse(String(x.original_row)).stack_id),['baseLegs','baseShirt'])}finally{audit.close()}
  }finally{await s.save.close();rmSync(dir,{recursive:true,force:true})}
 });
 
@@ -71,20 +59,4 @@ test('G7.89: the same garments can be picked up as real drops and equipped by ev
    assert.deepEqual(await s.save.getInventory(playerId),[]);
   }
  }finally{await s.save.close()}
-});
-
-test('G7.89: an occupied body slot is preserved and the starter shirt goes into the bag',async()=>{
- const dir=mkdtempSync(join(tmpdir(),'novice-old-')),file=join(dir,'save.sqlite');
- let s=createDurableServices(file);
- try{
-  const {playerId}=await s.save.loadOrCreatePlayer('old','Old');
-  await s.save.commitBuy({requestId:'give',playerId,npcId:'qa',itemTypeId:ITEM.travelerOutfit,qty:1,unitPrice:0,bagRules:{maxBagStacks:100,maxStackQty:1,stackable:true}});
-  const [item]=await s.save.getInventory(playerId);
-  await s.save.commitEquip({requestId:'wear',playerId,stackId:item!.stackId,judge:()=> 'body',maxBagStacks:100});
-  await s.save.close();s=createDurableServices(file,{sqlite:{noviceStarterKit:true}});
-  await s.save.loadOrCreatePlayer('old','Old');
-  assert.equal((await s.save.getEquipped(playerId)).find(x=>x.slot==='body')?.itemTypeId,ITEM.travelerOutfit);
-  assert.equal((await s.save.getInventory(playerId))[0]?.itemTypeId,ITEM.noviceShirt);
-  assert.equal((await s.save.getEquipped(playerId)).find(x=>x.slot==='legs')?.itemTypeId,ITEM.novicePants);
- }finally{await s.save.close();rmSync(dir,{recursive:true,force:true})}
 });

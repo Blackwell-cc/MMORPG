@@ -1,3 +1,4 @@
+import { hasMain } from "../../logic/warrior-look.ts";
 import { forgeGlow } from "./forge-glow.ts";
 import type { ActionEvent, MageBoltEvent } from "@upclass/shared";
 import { ARCHER_PIERCE, PIERCE, PIERCE_PATH, ARCHER_BASIC, ARCHER_VOLLEY, VOLLEY, ARCHER_SCALE as scale, ARCHER_SPEED, SHAFT } from "@upclass/shared/data/archer.ts";
@@ -174,6 +175,8 @@ export class ArcherArt {
     if (bits & 2) { kit.legs="wolf"; kit.feet="wolf"; }
     if (bits & 4) kit["right-hand"]="wolf";
     if (bits & 8) kit["left-hand"]="wolf";
+    // The bow occupies the main slot but is held by the far hand.
+    if (!hasMain(bits)) kit["left-hand"]="none";
     return kit;
   }
   drawPortrait(c: Ctx, img: WorldImages, bits: number, customHead?: import("./character-look.ts").CharacterHead, starter=false) {
@@ -289,11 +292,11 @@ export class ArcherArt {
     const ms = b.cast ? poseAt(Math.max(0,(now-b.cast.start)*1000), b.cast.volley, b.cast.pierce) : 0;
     const targets = target && b.cast ? [{id:b.cast.target,x:target.wx,cy:aim(target).y}] : [];
     const pose = skeleton({kit,hero:{...b.prev,side},targets,moving,time:now*1000,gait:"jog",walked:b.walked,cast:b.cast},ms);
-    if (b.cast) {
+    if (b.cast && hasMain(p.rigBits)) {
       if (ms>=free) b.cast.angle=pose.elevation;
       player(c,images,{pose,gear:kit,k,side});
     } else actor(c,images,"archer",kit,0,0,k,side,true,{pose});
-    if (alive && p.forgeLevel >= 7 && pose.left) {
+    if (alive && hasMain(p.rigBits) && p.forgeLevel >= 7 && pose.left) {
       c.scale(side*k,k);
       forgeGlow(c,pose.left.hand.x,pose.left.hand.y,p.forgeLevel,now, calm, !!b.cast);
     }

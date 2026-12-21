@@ -1,3 +1,4 @@
+import { hasMain, hasOff } from "../../logic/warrior-look.ts";
 import { forgeGlow } from "./forge-glow.ts";
 import type { ActionEvent, MageBoltEvent } from "@upclass/shared";
 import { MAGE_PERIOD_MS, MAGE_RATE, MAGE_SPEED, AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
@@ -64,6 +65,8 @@ export class MageArt {
     if (bits & 2) { kit.legs = "wolf"; kit.feet = "wolf"; }
     if (bits & 4) kit["right-hand"] = "wolf";
     if (bits & 8) kit["left-hand"] = "wolf";
+    if (!hasMain(bits)) kit["right-hand"]="none";
+    if (!hasOff(bits)) kit["left-hand"]="none";
     return kit;
   }
   drawPortrait(c: Ctx, img: WorldImages, bits: number, mage: boolean, customHead?: import("./character-look.ts").CharacterHead, starter=false) {
@@ -187,7 +190,7 @@ export class MageArt {
     // The star staff's crystal is 111 rig units above the hand. Equipped staves use their own socket.
     const socket = outfit03?.staff ? (outfit03.focus ?? focus)
       : (pose: typeof r) => at(pose.right.hand,0,-111*(pose.projection ?? 1));
-    if (alive && p.forgeLevel >= 7) {
+    if (alive && hasMain(p.rigBits) && p.forgeLevel >= 7) {
       // Forge glow (+7 and up) rides the staff tip, same as the Warrior blade and Archer bow.
       const tip = socket(r);
       ctx.save();

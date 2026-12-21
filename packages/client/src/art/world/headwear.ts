@@ -78,7 +78,7 @@ const windows = {
   "hat.oak-guard": new Path2D("M-85 -81 Q-60 -133 66 -100 L86 -27 L53 0 H-83Z"),
   "hat.spore-sage": new Path2D("M-116 -72 L38 -132 L102 -90 L103 -15 L50 33 H-109Z"),
   "hat.ranger-leaf": new Path2D("M-105 -68 L48 -135 L104 -89 L106 -28 L76 21 H-105Z"),
-  "ag-crest": new Path2D("M-104 -56 Q-104 -170 -39 -178 Q25 -147 74 -99 Q100 -65 107 -40 L93 -3 L47 20 H-65Z"),
+  "ag-crest": new Path2D("M-71 -44 Q-62 -132 14 -136 Q64 -113 78 -56 L86 -24 L69 3 L44 17 H-58Z"),
   "wt-crest": steelOpening,
   "wb-crest": new Path2D("M-110 -85 Q-10 -168 85 -119 L98 -18 L80 30 H-100Z"),
   "fs-slate-helm": new Path2D("M-74 -78 Q-14 -134 72 -109 Q104 -66 76 -30 Q71 -15 56 5 L20 24 L-47 16 Q-64 -2 -74 -78Z"),
@@ -164,6 +164,7 @@ export async function createFitting(key: string, base: Portrait): Promise<Charac
             : "M-92 -88 Q0 -155 88 -99 L76 -38 L62 -6 L-79 -11Z"));
         }
         c.clip(bounds);
+        if(long) { c.translate(0,-9); c.scale(.85,.73); }
         hair(c, "back");
         c.restore();
         return;

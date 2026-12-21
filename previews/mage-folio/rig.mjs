@@ -69,10 +69,11 @@ export function draw(c,img,actor,kit,r,x,y,size,side=1,guide=false){
  c.lineJoin=c.lineCap='round';c.imageSmoothingQuality='high'
  if(img.shadow)c.drawImage(img.shadow,-171,-34,355,69)
  const layers=img.outfit03
- const drawHand=actor==='warrior'&&layers?.hand ? layers.hand : w.glove
- const leftHand=actor==='warrior'&&layers?.hand ? (c,holding=true)=>layers.hand(c,'left',holding) : w.glove
+ const drawHand=layers?.hand ? layers.hand : w.glove
+ const leftHand=layers?.hand ? (c,holding=true)=>layers.hand(c,'left',holding) : w.glove
  const robe=!layers?.chest&&kit.body==='robe'
  if(robe)cloak(c,r)
+ if(img.customHead)joint(c,r.neck,()=>img.customHead.back(c))
  if(layers?.legs)layers.legs(c,r)
  else{leg(c,r.far,false,kit.legs);leg(c,r.near,true,kit.legs)}
  if(layers?.arm)layers.arm(c,r,'left')

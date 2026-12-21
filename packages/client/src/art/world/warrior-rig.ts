@@ -1,3 +1,4 @@
+import { hasMain, hasOff } from "../../logic/warrior-look.ts";
 import { forgeGlow } from "./forge-glow.ts";
 // Warrior V99g ในเกมจริง (แชมป์ · G16.8 · 15 ธ.ค. 2026) · ภาพอย่างเดียว ไม่เปลี่ยนตัวเลขเกม
 // ตัวต่อของ previews/warrior-play-v99f/review.mjs (drawSelf, drawArea, logSwing) เขียนใหม่ให้ใช้กับผู้เล่นทุกคนในเกม
@@ -14,7 +15,7 @@ import { fittedHead } from "./character-look.ts";
 import { outfitLayers, type OutfitImages } from "./outfit-layers.ts";
 import { noviceLayers } from "./novice-outfit.mjs";
 import { draw as drawLayers } from "./codex/mage/mage.mjs";
-import { dress, type WardrobeImages } from "./codex/warrior-v99g/warrior-rig-v99b/wardrobe.mjs";
+import { type WardrobeImages } from "./codex/warrior-v99g/warrior-rig-v99b/wardrobe.mjs";
 import { at, sizes, solve, type Joint, type Rig } from "./codex/warrior-v99g/warrior-rig-v99/skeleton.mjs";
 import { locomotion, profiles, scale as GAIT_SCALE } from "./codex/warrior-v99g/warrior-gait-v99c/gait.mjs";
 import { motionMs, poseAt, rollPose, socket, strike, type RigAction } from "./codex/warrior-v99g/warrior-play-v99f/poses.mjs";
@@ -45,7 +46,8 @@ const WARD_SETTLED_S = 1;
 export function warriorKit(bits: number) {
   return {
     head: "none", body: bits & 1 ? "wolf" : "armor", legs: bits & 2 ? "wolf" : "linen",
-    "right-hand": bits & 4 ? "wolf" : "blade", "left-hand": bits & 8 ? "wolf" : "shield",
+    "right-hand": bits & 4 ? "wolf" : hasMain(bits) ? "blade" : "none",
+    "left-hand": bits & 8 ? "wolf" : hasOff(bits) ? "shield" : "none",
   };
 }
 
@@ -181,7 +183,6 @@ export class RigState {
     const parts = { customHead: fittedHead(v.look?.head, layers), face: art.idle, parts: art.rig, shield: art.wolfShield };
     // The shared wardrobe delegates armor, linen and both hands to the V99g painters.
     const paintBody = () => {
-      if (!layers) return dress(ctx, parts, pose, bits);
       drawLayers(ctx, { ...parts, outfit03: layers }, "warrior", warriorKit(bits), pose, 0, 0, 1, 1);
     };
     // Anchor to the interpolated feet. Keep the orbit outside the mirrored/rolling rig.
@@ -209,14 +210,14 @@ export class RigState {
       run.def.trail?.(ctx, t, params, calm);
       paintBody();
       run.def.edge(ctx, t, params, calm);
-    } else if (attack) {
+    } else if (attack && hasMain(bits)) {
       const fx = { action: attack, rig: pose, bits };
       const t = motionMs(attack, now) / 1000;
       paintRibbon(ctx, t, fx, calm);
       paintBody();
       paintEdge(ctx, t, fx, calm);
     } else paintBody();
-    if (alive && v.forgeLevel && v.forgeLevel >= 7) {
+    if (alive && hasMain(bits) && v.forgeLevel && v.forgeLevel >= 7) {
       const { root, tip } = socket(pose, bits);
       forgeGlow(ctx, root[0]*.23 + tip[0]*.77, root[1]*.23 + tip[1]*.77, v.forgeLevel, now, calm, !!attack);
     }

@@ -1,11 +1,11 @@
-// G7.89 · Real equipment uses generated raster pieces, the same joints as all other item sets.
-import {insetNeck} from "./outfit03.mjs";
-import {hasNoviceOutfit,hasNovicePiece} from './novice-equipment-flags.mjs';
+// G7.98 · Default Novice B on the same joints as equipped clothes.
+import {insetNeck,skinPalette} from "./outfit03.mjs";
+import {hasNovicePiece} from './novice-equipment-flags.mjs';
 import {baseNeck,baseTorso,baseArm,baseLegs,bareGrip} from './novice-underclothes.mjs';
 import {NOVICE_FIT,sleeveImage,bootImage} from './novice-item-fit.mjs';
-import {starterHand,starterSword,starterShield} from './novice-starter-hands.mjs';
+import {starterHand} from './novice-starter-hands.mjs';
 export const NOVICE_PARTS=['torso','upperNear','upperFar','forearm','thighNear','thighFar','bootNear','bootFar','pelvis','handRelaxRight','handRelaxLeft','handGrip','handSupport','starterSword','starterShield','neckCollar','torsoWorn'];
-const names=NOVICE_PARTS;
+const names=NOVICE_PARTS.filter(name=>!name.startsWith('starter'));
 let loaded,loading;
 export function setNoviceParts(parts){loaded=parts;}
 function images(){
@@ -18,7 +18,7 @@ function images(){
  }
  return loaded;
 }
-export function noviceReady(bits=0,profile=false){return (!hasNoviceOutfit(bits)&&!profile)||!!images();}
+export function noviceReady(bits=0){return !!((bits&33)&&(bits&66)) || !!images();}
 const rad=Math.PI/180;
 function joint(c,p,fn,off=0){c.save();c.translate(p.x,p.y);c.rotate((p.a+off)*rad);fn();c.restore()}
 function part(c,img,x,y,w,h){c.drawImage(img,x,y,w,h)}
@@ -38,7 +38,7 @@ export function itemChest(c,r,art=images(),worn=false){
   c.fillStyle=skin;c.fillRect(70,0,70,70);c.restore();}
  });
 }
-export function itemArm(c,r,side,art=images()){
+export function itemArm(c,r,side,art=images(),tone=0){
  if(!art)return baseArm(c,r,side);
  const b=r[side];
  c.beginPath();c.moveTo(b.shoulder.x,b.shoulder.y);c.lineTo(b.elbow.x,b.elbow.y);if(!b.cover)c.lineTo(b.hand.x,b.hand.y);
@@ -49,7 +49,7 @@ export function itemArm(c,r,side,art=images()){
   // A narrow wrist connects the cuff to the palm at all wrist rotations.
   const dx=b.hand.x-b.elbow.x,dy=b.hand.y-b.elbow.y,l=Math.hypot(dx,dy);
   c.beginPath();c.moveTo(b.hand.x-dx/l*5,b.hand.y-dy/l*5);c.lineTo(b.hand.x,b.hand.y);
-  c.strokeStyle='#edbd95';c.lineWidth=22;c.stroke();
+  c.strokeStyle=(skinPalette[tone]??skinPalette[0])[1];c.lineWidth=22;c.stroke();
  }
  sleeveImage(c,side==='right'?art.upperNear:art.upperFar,b.shoulder,b.elbow,b.cover?{...NOVICE_FIT.upper,end:-8}:NOVICE_FIT.upper);
 }
@@ -72,7 +72,7 @@ function wornChest(c,r,tone=0){
   c.save();c.beginPath();c.moveTo(back.x,back.y);
   c.quadraticCurveTo(back.x+2,back.y+10,lowerBack.x,lowerBack.y);
   c.lineTo(lowerFront.x,lowerFront.y);c.lineTo(front.x,front.y);c.closePath();
-  const skin=c.createLinearGradient(back.x,back.y,lowerFront.x,lowerFront.y);skin.addColorStop(0,'#b8775c');skin.addColorStop(.55,'#edb390');skin.addColorStop(1,'#ffd1ac');
+  const skin=c.createLinearGradient(back.x,back.y,lowerFront.x,lowerFront.y);const colors=skinPalette[tone]??skinPalette[0];skin.addColorStop(0,colors[0]);skin.addColorStop(.55,colors[1]);skin.addColorStop(1,colors[2]);
   c.fillStyle=skin;c.fill();c.restore();
  }
  if(art?.neckCollar)joint(c,r.chest,()=>{
@@ -83,20 +83,15 @@ function wornChest(c,r,tone=0){
  itemChest(c,r,art,true);
  if(art)joint(c,r.chest,()=>insetNeck(c,tone,"M-22 -140 H20 L20 -106 L13 -103 L9 -90 L5 -102 Q-10 -104 -22 -112Z",-22,20,-116,2.5));
 }
-function bareChest(c,r){baseNeck(c,r);baseTorso(c,r)}
-/** Only equipped item IDs request B. An empty slot shows the clean body, never the old B fallback. */
-export function noviceLayers(existing,bits=0,profile=false){
- if(!profile&&!hasNoviceOutfit(bits))return fitWaist(existing);
+// The B outfit is the body surface of every class. Replace each slot independently.
+export function noviceLayers(existing,bits=0){
  const out={...existing};
- if(profile&&!(bits&33)){
-  out.hand=(c,side='right',holding=true)=>{if(!starterHand(c,side,holding,images()))bareGrip(c)};
-  if(!existing?.sword&&!(bits&4)){out.sword=(c,r)=>starterSword(c,r,images());out.gripAngle=0;}
-  if(!existing?.shield&&!(bits&8))out.shield=(c,r)=>starterShield(c,r,images());
+ if((!(bits&1)&&!existing?.chest)||hasNovicePiece(bits,'body')){
+  out.chest=(c,r)=>wornChest(c,r,existing?.tone);
+  out.arm=(c,r,side)=>itemArm(c,r,side,images(),existing?.tone);
+  out.hand=(c,side='right',holding=true)=>{if(!starterHand(c,side,holding,images(),existing?.tone))bareGrip(c)};
  }
- if(hasNovicePiece(bits,'body')){out.chest=(c,r)=>wornChest(c,r,existing?.tone);out.arm=itemArm;}
- else if(profile&&!(bits&1)&&!existing?.chest){out.chest=bareChest;out.arm=baseArm;}
- if(hasNovicePiece(bits,'legs'))out.legs=itemLegs;
- else if(profile&&!(bits&2)&&!existing?.legs)out.legs=baseLegs;
+ if((!(bits&2)&&!existing?.legs)||hasNovicePiece(bits,'legs'))out.legs=itemLegs;
  return fitWaist(out);
 }
 
