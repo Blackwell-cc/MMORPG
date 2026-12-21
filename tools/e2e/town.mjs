@@ -471,18 +471,19 @@ async function waitArrival(page, tag, since) {
       label: r.querySelector(".arrival-readout span")?.textContent ?? "", retry: !(r.querySelector("button")?.hidden ?? true) };
   })()`;
   let last;
+  let named = false;
   const shown = await waitFor(`${tag} จอโหลดหมู่บ้านหาย`, async () => {
     last = await page.eval(ARRIVAL_JS).catch(() => undefined);
-    // ช่องตั้งชื่อในจอโหลด: สคริปต์ส่งชื่อมากับลิงก์แล้ว ถ้าขึ้นช่องนี้ = รอต่อไม่มีประโยชน์
-    if (last?.cls?.includes("naming")) throw new Error(`${tag} จอโหลดขอตั้งชื่อตัวละคร (ไม่คาด) ${JSON.stringify(last)}`);
+    // ช่องตั้งชื่อในจอโหลด (เซฟใหม่ G1.2 nameRequired): AUTO_NAME_JS กดยืนยันชื่อให้เอง รอต่อได้ · จดไว้ในรายงาน
+    if (last?.cls?.includes("naming")) named = true;
     return last?.gone ? true : undefined;
   }, ARRIVAL_MS, 250).catch((err) => {
-    ARRIVALS.push({ tag, ms: Date.now() - since, gone: false });
+    ARRIVALS.push({ tag, ms: Date.now() - since, gone: false, named });
     throw new Error(`${err.message} · จอโหลด ${JSON.stringify(last)}`);
   });
   const ms = Date.now() - since;
-  ARRIVALS.push({ tag, ms, gone: shown });
-  log(`${tag} จอโหลดหมู่บ้านหายใน ${(ms / 1000).toFixed(1)} วินาที (นับจากสั่งเปิดหน้า)`);
+  ARRIVALS.push({ tag, ms, gone: shown, named });
+  log(`${tag} จอโหลดหมู่บ้านหายใน ${(ms / 1000).toFixed(1)} วินาที (นับจากสั่งเปิดหน้า${named ? " · ผ่านช่องตั้งชื่อ" : ""})`);
   return ms;
 }
 
@@ -1115,8 +1116,11 @@ async function stepBag(page, playerName) {
     ];
     // (G4.20 ทีม H) โจมตี ป้องกัน โจมตีเวท คริติคอล = ตัวเลขจากเซิร์ฟเวอร์ (S2C.growth.combat · เทียบค่าตรงใน 4g) · แม่นยำ ความเร็วโจมตี = "—"
     const combatValue = (id, v) =>
-      id === "maxhp" ? v === stats.maxHp.toLocaleString("en-US") : id === "crit" ? /^\d+%$/.test(v) : id === "hit" || id === "aspd" ? v === "—" : /^\d[\d,]*$/.test(v);
-    const combatOk = combat?.title === "พลังต่อสู้" && combat.rows.length === expectedCombat.length &&
+      id === "maxhp" ? v === stats.maxHp.toLocaleString("en-US") : id === "crit" ? /^\d+%$/.test(v) : id === "hit" ? v === "—" :
+      // (G18.49 · แชมป์ 22 ธ.ค.) Codex G4.25 bc0ff13d: ความเร็วโจมตีแสดงรอบตีปกติจริง "3.23 /วิ" (ui/bag-v88.ts) · ยังไม่มีข้อมูลพรีวิว = "—"
+      id === "aspd" ? v === "—" || /^\d+\.\d{2} \/วิ$/.test(v) : /^\d[\d,]*$/.test(v);
+    // หัวกล่องมีปุ่ม "รายละเอียด ›" (G4.25) อยู่ในหัวเดียวกัน: เทียบบรรทัดแรกเป็นชื่อกล่อง
+    const combatOk = combat?.title?.split("\n")[0].trim() === "พลังต่อสู้" && combat.rows.length === expectedCombat.length &&
       expectedCombat.every(([label, id]) => combat.rows.some(row => row.label === label &&
         row.icon === "stat-" + id + ".png" && combatValue(id, row.value)));
     const rows = new Set(r.slots.filter((s) => s.visible).map((s) => s.row));
@@ -3654,7 +3658,7 @@ async function main() {
     ].join("\n");
     fs.writeFileSync(path.join(OUT, "results.md"), md);
     fs.writeFileSync(path.join(OUT, "results.json"), JSON.stringify({ size: `${W}x${H}`, art: ART, collide: COLLIDE, newPlayer: NEW_PLAYER, results, skipped, arrivals: ARRIVALS }, null, 2));
-    if (ARRIVALS.length) log(`จอโหลดหมู่บ้าน ${ARRIVALS.length} ครั้ง: ${ARRIVALS.map((x) => `${x.tag} ${(x.ms / 1000).toFixed(1)}s${x.gone ? "" : " (ไม่หาย)"}`).join(" · ")}`);
+    if (ARRIVALS.length) log(`จอโหลดหมู่บ้าน ${ARRIVALS.length} ครั้ง: ${ARRIVALS.map((x) => `${x.tag} ${(x.ms / 1000).toFixed(1)}s${x.named ? " (ตั้งชื่อ)" : ""}${x.gone ? "" : " (ไม่หาย)"}`).join(" · ")}`);
     log(`สรุป ผ่าน ${passed}/${results.length}${skipped.length ? ` · ข้าม ${skipped.length}` : ""} · ${OUT}`);
     for (const br of browsers) {
       try {
