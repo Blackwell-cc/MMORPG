@@ -4,10 +4,7 @@
 [hidden]{display:none!important}
 body{margin:0;background:radial-gradient(ellipse at 50% 35%,#23273a,#12141f 60%,#0c0e15);color:#fff6e6;font-family:Prompt,sans-serif;min-height:100svh;display:grid;place-items:center}
 main{text-align:center;width:min(862px,94vw);padding:28px 0}
-.brand{font:600 12px Georgia,serif;letter-spacing:3px;color:#e7d3a3;display:flex;align-items:center;justify-content:center;gap:6px}
-.brand:before,.brand:after{content:"";height:1px;width:60px;background:linear-gradient(90deg,transparent,#b39557);margin:0 9px}
-.brand:after{transform:rotate(180deg)}
-.brand span{color:#c6afa0}
+.brand{display:block;margin:0 auto;width:clamp(120px,22vh,205px);height:auto;filter:drop-shadow(0 3px 5px #10090088)}
 h1{font-size:clamp(22px,4vw,28px);font-weight:400;color:#ffda79;margin:9px auto 19px}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible{outline:3px solid #9adcfb;outline-offset:4px}
@@ -41,3 +38,5 @@ i{width:10px;height:10px;border:solid currentColor;border-width:2px 2px 0 0;tran
 #lab:hover{text-decoration:underline}
 #lab span{margin-left:5px}
 @media(max-width:480px){.cards button{padding:12px 2px}.cards strong{font-size:13px}.cards button>span:not(.portrait){font-size:10px}#note{font-size:12px}}
+
+.account-line{font-size:13px;color:#d6d8bf;margin:16px 0 0}.account-line button{font-size:13px;color:#f3cd82;text-decoration:underline;padding:4px 7px}

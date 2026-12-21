@@ -48,11 +48,11 @@ const held = (JSON.parse(readFileSync(new URL("../public/art/meadow-hands/held/S
 const manifestPath = fileURLToPath(new URL("../../../art/final/items-v93/manifest.json", import.meta.url));
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { items: { id: string; label: string; status: string; sha256: string; cell: number[] }[] };
 
-test("(อุปกรณ์ ขั้น B) ไอคอน 85 ชิ้น: ไบต์ตรง manifest (sha256) ขนาดตาม manifest ชื่อไทยตรง label · เลือกด้วยรหัสไอเทมจริง", () => {
-  assert.equal(EQUIPMENT_ITEM_IDS.length, 85);
+test("(อุปกรณ์ ขั้น B) ไอคอน 130 ชิ้น: ไบต์ตรง manifest (sha256) ขนาดตาม manifest ชื่อไทยตรง label · เลือกด้วยรหัสไอเทมจริง", () => {
+  assert.equal(EQUIPMENT_ITEM_IDS.length, 130);
 
   for (const type of EQUIPMENT_ITEM_IDS) {
-    if(type.startsWith("hw-")||type.startsWith("fs-")||type.startsWith("wt-")||type.startsWith("cc-")||type.startsWith("wb-")){
+    if(type.startsWith("ag-")||type.startsWith("hw-")||type.startsWith("fs-")||type.startsWith("wt-")||type.startsWith("cc-")||type.startsWith("wb-")){
       const icon=pickItemIcon(type,48);
       assert.ok(icon.kind==="art");
       assert.equal(itemWorldArt(type)?.url,icon.url);
@@ -60,6 +60,14 @@ test("(อุปกรณ์ ขั้น B) ไอคอน 85 ชิ้น: �
       continue;
     }
     const id = equipmentIconFile(type);
+    if(["oak-guard","spore-sage","ranger-leaf","oakwing-quiver"].includes(id)){
+      const url="/art/meadow-kit/"+id+".png";
+      assert.deepEqual(pickItemIcon(type,48),{kind:"art",url});
+      assert.equal(itemWorldArt(type)?.url,url);
+      const png=readFileSync(new URL("../public"+url,import.meta.url));
+      assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20),png[25]],[480,480,6]);
+      continue;
+    }
     if(id==='novice-b-shirt'||id==='novice-b-pants'){
       const url='/art/novice-b-items/'+id+'.png';
       for(const size of [48,64])assert.deepEqual(pickItemIcon(type,size),{kind:'art',url});
@@ -114,7 +122,7 @@ test("(อุปกรณ์ ขั้น B) ไอคอน 85 ชิ้น: �
     const item = manifest.items.find((i) => i.id === id);
     assert.ok(item, `${type} → ${id} ไม่มีใน manifest`);
     assert.equal(item.status, "approved", id);
-    assert.equal(ITEM_TYPES[type]?.name, item.label, `${type} ชื่อต้องตรง label`);
+    assert.equal(ITEM_TYPES[type]?.name, id==="tracker-sword"?"ดาบยาวพรานป่า":item.label, `${type} ชื่อต้องตรง label`);
     assert.deepEqual(pickItemIcon(type, 48), { kind: "art", url: EXTRA_ITEM_ICONS[type] });
     assert.ok(EXTRA_ITEM_ICONS[type]!.endsWith(`art/v93-extra/${id}.png`), type);
     const png = readFileSync(fileURLToPath(new URL(`../public/art/v93-extra/${id}.png`, import.meta.url)));

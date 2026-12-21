@@ -1,3 +1,4 @@
+import { AMBER_SPECIES } from "./amber.generated.ts";
 import { MILL_SPECIES } from "./windmill.generated.ts";
 import {CAMP_SPECIES} from "./camp.generated.ts";
 import {TOWER_SPECIES} from "./tower.generated.ts";
@@ -10,7 +11,7 @@ import type { YoungleafSite } from "./youngleaf.ts";
 export const FOREST_TYPES: MonsterTypeDef[] = [];
 export const FOREST_SITES: YoungleafSite[] = [];
 export const FOREST_MOVES: MoveDef[] = [];
-export const forestArt = new Map<string, typeof FOREST_SPECIES[number]|typeof STAIRS_SPECIES[number]|typeof TOWER_SPECIES[number]|typeof MILL_SPECIES[number]|typeof CAMP_SPECIES[number]>();
+export const forestArt = new Map<string, typeof FOREST_SPECIES[number]|typeof STAIRS_SPECIES[number]|typeof TOWER_SPECIES[number]|typeof AMBER_SPECIES[number]|typeof MILL_SPECIES[number]|typeof CAMP_SPECIES[number]>();
 for (const s of FOREST_SPECIES) {
   s.profiles.forEach(([level,maxHp,maxShield,damage,followup,exp],index)=>{
     const typeId = `hollow.${s.key}.${level}`;
@@ -49,9 +50,11 @@ export const TOWER_TYPES: MonsterTypeDef[]=[];
 export const TOWER_SITES: YoungleafSite[]=[];
 export const CAMP_TYPES: MonsterTypeDef[]=[];
 export const CAMP_SITES: YoungleafSite[]=[];
+export const AMBER_TYPES: MonsterTypeDef[]=[];
+export const AMBER_SITES: YoungleafSite[]=[];
 export const MILL_TYPES: MonsterTypeDef[]=[];
 export const MILL_SITES: YoungleafSite[]=[];
-for(const s of [...STAIRS_SPECIES,...TOWER_SPECIES,...CAMP_SPECIES,...MILL_SPECIES]){
+for(const s of [...STAIRS_SPECIES,...TOWER_SPECIES,...CAMP_SPECIES,...MILL_SPECIES,...AMBER_SPECIES]){
   s.profiles.forEach(([level,maxHp,maxShield,damage,followup,exp],index)=>{
     const typeId="hollow."+s.key+"."+level;
     const move:MoveDef={
@@ -69,18 +72,20 @@ for(const s of [...STAIRS_SPECIES,...TOWER_SPECIES,...CAMP_SPECIES,...MILL_SPECI
       shield:{max:maxShield,stunMs:s.stun,bonusPct:s.bonus},attackCycle:[attack],drops:s.drops};
     if(followup && "followupAfterMs" in s.ability){
       const ms=s.ability.followupAfterMs;
-      const extra:MoveDef={...move,moveId:typeId+".echo",name:s.key==="mill-dew-lynx"?"หยดน้ำซ้ำ":s.key==="camp-undertow"?"หมัดคลื่นตาม":s.key==="tower-sheaf-reaper"?"เกี่ยวรวงซ้ำ":s.element==="fire"?"ไฟสนวาบ":"คลื่นซ้ำ",
+      const extra:MoveDef={...move,moveId:typeId+".echo",name:s.key==="grove-heartroot-wraith"?"รากหนามกวาดซ้ำ":s.key==="mill-dew-lynx"?"หยดน้ำซ้ำ":s.key==="camp-undertow"?"หมัดคลื่นตาม":s.key==="tower-sheaf-reaper"?"เกี่ยวรวงซ้ำ":s.element==="fire"?"ไฟสนวาบ":"คลื่นซ้ำ",
         durationMs:ms+235,cooldownMs:s.period-s.wind,beats:[{...move.beats[0]!,atMs:ms,damage:followup}]};
       def.followup={move:extra,triggerRange:s.reach};
       FOREST_MOVES.push(extra);
     }
     const tower=s.key.startsWith("tower-");
     const camp=s.key.startsWith("camp-");
+    const amber=s.key.startsWith("grove-");
     const mill=s.key.startsWith("mill-");
-    (mill?MILL_TYPES:camp?CAMP_TYPES:tower?TOWER_TYPES:STAIRS_TYPES).push(def);
+    (amber?AMBER_TYPES:mill?MILL_TYPES:camp?CAMP_TYPES:tower?TOWER_TYPES:STAIRS_TYPES).push(def);
     forestArt.set(typeId,s);
     for(const side of [-1,1]){
-      if(mill) MILL_SITES.push({typeId,dx:s.x-2414+(s.key==="mill-flour-mimic"?65:0)+(index-(s.profiles.length-1)/2)*170+side*38,dy:s.y-1468+side*110});
+      if(amber) AMBER_SITES.push({typeId,dx:s.x-4243+(index-(s.profiles.length-1)/2)*170+side*38,dy:s.y-2772+side*110});
+      else if(mill) MILL_SITES.push({typeId,dx:s.x-2414+(s.key==="mill-flour-mimic"?65:0)+(index-(s.profiles.length-1)/2)*170+side*38,dy:s.y-1468+side*110});
       else if(camp) CAMP_SITES.push({typeId,dx:s.x-4025+(index-(s.profiles.length-1)/2)*170+side*38,dy:s.y-2213+side*110});
       else if(tower) TOWER_SITES.push({typeId,dx:s.x-1958+(index-(s.profiles.length-1)/2)*154+side*36,dy:s.y-1481+side*104});
       else STAIRS_SITES.push({typeId,dx:s.x-2907+(index-1)*170+side*36,dy:s.y-1700+side*112});

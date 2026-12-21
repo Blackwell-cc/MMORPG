@@ -9,7 +9,7 @@
 - ไม่ตั้ง UPCLASS_ACCOUNTS หรือเป็น 0 จะใช้ทางเข้าเบราว์เซอร์เดิม
 - เก็บตาราง login_accounts, login_sessions, login_tickets, login_characters ในไฟล์ SQLite เกมเดิม การสำรอง SQLite เดิมจึงครอบคลุมบัญชีด้วย ไม่เพิ่มบริการและไม่เก็บรหัสผ่านตรง ๆ
 - หน้า /account.html สร้างบัญชีและเข้าสู่ระบบ จากนั้น /characters.html เลือกอาชีพ แล้วปรับตัวละครและตั้งชื่อเฉพาะครั้งแรก
-- ชื่อบัญชี A–Z ตัวเลข _ 3–24 ตัว ไม่แยกตัวพิมพ์ใหญ่เล็ก รหัสผ่าน 15–128 ตัว เก็บด้วย scrypt N=131072 r=8 p=1 และ salt สุ่มตามแนวทาง [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
+- ชื่อบัญชี A–Z ตัวเลข _ 3–24 ตัว ไม่แยกตัวพิมพ์ใหญ่เล็ก รหัสผ่าน 8–128 ตัว (เจ้าของยืนยัน 21 ธ.ค. 2026) เก็บด้วย scrypt N=131072 r=8 p=1 และ salt สุ่มตามแนวทาง [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
 - เซสชัน 7 วันผ่านคุกกี้ HttpOnly, SameSite=Lax และ Secure ใน production ตั๋วเข้าห้อง 2 นาที ออกบัญชีเพิกถอนตั๋วด้วย ตรวจเซสชันตอนต่อใหม่และระหว่างเล่น
 - หน้าเลือกแสดงชื่อบัญชีและปุ่มออกจากระบบ การกลับหน้าเลือกจากในเกมยังออกจากห้องก่อนตาม G15
 

@@ -9,8 +9,6 @@ import { WARP_COST, type WarpResult } from "@upclass/shared/data/warp.ts";
 // - เลขดาเมจขึ้นครั้งเดียวต่อ (actionId, hitIndex, targetId)
 // - ทุกภาพผูกกับรหัสในสถานะ และสร้างใหม่จากสถานะทุกเฟรม จึงไม่วาดซ้ำแม้ต่อใหม่
 import Phaser from "phaser";
-import mageEntry from "../../playtest/mage-03.png?url";
-import archerEntry from "../../playtest/archer.png?url";
 import { startArrival } from "../ui/loading.ts";
 
 import { NovicePanel } from "../ui/novice-panel.ts";
@@ -923,9 +921,11 @@ export class FieldScene extends Phaser.Scene {
     this.frameGapMs = this.gapFrameAt === undefined ? 0 : now - this.gapFrameAt;
     this.gapFrameAt = now;
     this.measureFrame(now);
+    if (this.naming?.open) {
+      const player = this.link.state?.players?.get(this.link.sessionId);
+      if (player) this.naming.setClass(player.archerTrial ? "archer" : player.mageTrial ? "mage" : "warrior");
+    }
     if (this.arrival?.waitForName(this.link.status, this.link.entryName, !!this.naming?.open)) {
-      const me = this.link.state?.players?.get(this.link.sessionId);
-      if (me?.mageTrial || me?.archerTrial) this.naming?.setRangedImage(me.archerTrial ? archerEntry : mageEntry);
       this.keyTaps.clear();
       return;
     }
@@ -2538,7 +2538,6 @@ export class FieldScene extends Phaser.Scene {
     if (mine) {
       const rangedPortrait = rangedTrial(mine) ? this.world.rangedPortrait?.(!!mine.archerTrial) : undefined;
       if(this.noviceGrowth)this.novicePanel?.update(this.noviceGrowth,mine.level);
-      if (rangedPortrait) this.naming?.setRangedImage(rangedPortrait.url);
       this.hud.setPlayerStats({ jobLabel: this.noviceJobLabel, equipmentClass: equipmentClassOf(mine), outfitPortrait: this.world.outfitPortrait?.(), rangedPortrait, name: mine.name, level: mine.level, exp: mine.exp, expToNext: mine.expToNext, hp: mine.hp, maxHp: mine.maxHp });
     }
     this.hud.setGuardStatus?.(mine && !this.town && mine.hp>0 ? (mine.guardUntil ?? 0)-this.serverNow : 0, mine?.guardDefPct ?? 0);

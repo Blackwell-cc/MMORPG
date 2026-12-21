@@ -3,6 +3,7 @@ import bandUrl from "/art/outfit03/oakBand.png?url";
 import body from "/art/v99g/rig.png?url";
 import { dress } from "../art/world/codex/warrior-v99g/warrior-rig-v99b/wardrobe.mjs";
 import { evaluate } from "../art/world/codex/warrior-v99g/warrior-rig-v99b/motion.mjs";
+import { NOVICE_PARTS, setNoviceParts } from "../art/world/novice-outfit.mjs";
 
 export const dyes = [
   "272331",
@@ -32,6 +33,49 @@ async function image(url: string) {
 }
 
 export const armor = () => image(body);
+
+let noviceAssets: Promise<void> | undefined;
+let noviceStandingBody: HTMLImageElement;
+
+export function loadNovicePreview() {
+  return noviceAssets ??= Promise.all([
+    Promise.all(NOVICE_PARTS.map(async name => [name, await image(`/art/novice-b-items/${name}.png`)] as const)),
+    image("/art/loading/novice-creator-static-body.webp"),
+  ]).then(([entries, standingBody]) => {
+    // The roster still uses the actual equipped pieces from the game.
+    setNoviceParts(Object.fromEntries(entries));
+    noviceStandingBody = standingBody;
+  }).catch(error => { noviceAssets = undefined; throw error; });
+}
+
+export function drawNovicePreview(view: HTMLCanvasElement, portrait: Portrait) {
+  const c = view.getContext("2d")!;
+  const ground = 497;
+  const neckX = view.width / 2;
+  const bodyHeight = 284;
+  const neckY = ground - bodyHeight;
+  const bodyScale = bodyHeight / noviceStandingBody.height;
+  c.clearRect(0, 0, view.width, view.height);
+  c.imageSmoothingQuality = "high";
+  // This screen uses a single illustrated body, including both hands and
+  // the held item. Only the editable head and hair need compositing.
+  const drawHead = (...slots: Slot[]) => {
+    c.save();
+    c.translate(neckX, neckY);
+    alignHead(c);
+    for (const slot of slots) portrait.layer(c, slot);
+    c.restore();
+  };
+  drawHead("back");
+  c.drawImage(
+    noviceStandingBody,
+    neckX - 371 * bodyScale,
+    ground - noviceStandingBody.height * bodyScale,
+    noviceStandingBody.width * bodyScale,
+    noviceStandingBody.height * bodyScale,
+  );
+  drawHead("face", "crown", "front", "side");
+}
 export type Slot = "back" | "crown" | "front" | "side" | "face";
 type Sprites = Partial<Record<Slot, HTMLImageElement>>;
 export async function sheet(female: boolean, style?: string) {

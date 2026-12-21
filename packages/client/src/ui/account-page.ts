@@ -1,0 +1,38 @@
+import {accountStatus,accountPost} from "../logic/account.ts";
+const q=<T extends HTMLElement>(s:string)=>document.querySelector<T>(s)!;
+const form=q<HTMLFormElement>("form"),username=q<HTMLInputElement>("#username"),password=q<HTMLInputElement>("#password"),confirm=q<HTMLInputElement>("#confirm"),submit=q<HTMLButtonElement>("#submit"),message=q("#message");
+const params=new URLSearchParams(location.search),next=params.get("next");
+const pickerTarget="/characters.html"+(params.has("port")?"?port="+encodeURIComponent(params.get("port")!):"");
+let target=next?.startsWith("/")&&!next.startsWith("//")&&!next.includes("\\")&&!next.startsWith("/account.html")?next:pickerTarget;
+let mode="login";
+let freshEntry=false;
+for(const name of ["login","register"]){
+ q<HTMLButtonElement>("#"+name).onclick=()=>{
+  mode=name;message.textContent="";q("#legacy-row").hidden=freshEntry||name!=="register";q("#confirmation").hidden=name!=="register";confirm.required=name==="register";
+  password.autocomplete=name==="register"?"new-password":"current-password";submit.textContent=name==="register"?"สร้างบัญชี":"เข้าสู่ระบบ";
+  for(const id of ["login","register"])q("#"+id).setAttribute("aria-selected",String(id===name));
+ };
+}
+q<HTMLButtonElement>("#reveal").onclick=()=>{const reveal=password.type==="password";password.type=reveal?"text":"password";q("#reveal").textContent=reveal?"ซ่อนรหัสผ่าน":"แสดงรหัสผ่าน";q("#reveal").setAttribute("aria-pressed",String(reveal))};
+form.onsubmit=async e=>{
+ e.preventDefault();if(!form.reportValidity())return;
+ if(mode==="register"&&password.value!==confirm.value){message.textContent="รหัสผ่านทั้งสองช่องไม่ตรงกัน";confirm.focus();return}
+ submit.disabled=true;message.textContent="กำลังตรวจสอบ…";
+ try{
+ const legacy:Array<{job:string;slot:string;key:string}>=[];
+ if(mode==="register"&&!freshEntry&&q<HTMLInputElement>("#legacy").checked){
+  for(const job of ["warrior","mage","archer"])for(const slot of ["main","extra"]){
+   const base=slot==="main"?"": "picker-extra";
+   const suffix=job==="warrior"?base:job+"."+(base||"main.default");
+   const key=localStorage.getItem("upclass.playerKey"+(suffix?"."+suffix:""));
+   if(key)legacy.push({job,slot,key});
+  }
+ }
+ await accountPost(mode,{username:username.value.trim(),password:password.value,legacy});password.value="";confirm.value="";location.assign(target)}
+ catch(error){message.textContent=error instanceof Error?error.message:"กรุณาลองใหม่";submit.disabled=false}
+};
+void accountStatus().then(status=>{
+ freshEntry=status?.characterEntry===true;if(freshEntry){q("#legacy-row").hidden=true;target=pickerTarget;}
+ if(!status?.enabled){submit.disabled=true;message.textContent="ระบบบัญชียังไม่เปิดบนเซิร์ฟเวอร์นี้"}
+ else if(status.authenticated)location.replace(target);
+}).catch(()=>{submit.disabled=true;message.textContent="ติดต่อระบบบัญชีไม่ได้ กรุณาโหลดใหม่"});

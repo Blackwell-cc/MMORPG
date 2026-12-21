@@ -1,0 +1,135 @@
+{
+  "spiral": {
+    "file": "props/spiral.webp",
+    "cell": [
+      1114,
+      1109
+    ]
+  },
+  "crane": {
+    "file": "props/crane.webp",
+    "cell": [
+      424,
+      554
+    ]
+  },
+  "forge": {
+    "file": "props/forge.webp",
+    "cell": [
+      634,
+      476
+    ]
+  },
+  "anvil": {
+    "file": "props/anvil.webp",
+    "cell": [
+      369,
+      347
+    ]
+  },
+  "cart": {
+    "file": "props/cart.webp",
+    "cell": [
+      451,
+      347
+    ]
+  },
+  "banner": {
+    "file": "props/banner.webp",
+    "cell": [
+      366,
+      518
+    ]
+  },
+  "wagon": {
+    "file": "props/wagon.webp",
+    "cell": [
+      498,
+      454
+    ]
+  },
+  "shield": {
+    "file": "props/shield.webp",
+    "cell": [
+      422,
+      300
+    ]
+  },
+  "shell": {
+    "file": "props/shell.webp",
+    "cell": [
+      435,
+      324
+    ]
+  },
+  "shelf": {
+    "file": "props/shelf.webp",
+    "cell": [
+      570,
+      367
+    ]
+  },
+  "ridge": {
+    "file": "props/ridge.webp",
+    "cell": [
+      584,
+      366
+    ]
+  },
+  "rock": {
+    "file": "props/rock.webp",
+    "cell": [
+      495,
+      285
+    ]
+  },
+  "flowers": {
+    "file": "props/flowers.webp",
+    "cell": [
+      570,
+      253
+    ]
+  },
+  "swords": {
+    "file": "props/swords.webp",
+    "cell": [
+      409,
+      535
+    ]
+  },
+  "cog": {
+    "file": "props/cog.webp",
+    "cell": [
+      555,
+      324
+    ]
+  },
+  "columns": {
+    "file": "props/columns.webp",
+    "cell": [
+      503,
+      468
+    ]
+  },
+  "ribs": {
+    "file": "props/ribs.webp",
+    "cell": [
+      537,
+      258
+    ]
+  },
+  "flag": {
+    "file": "props/flag.webp",
+    "cell": [
+      346,
+      382
+    ]
+  },
+  "crystal": {
+    "file": "props/crystal.webp",
+    "cell": [
+      510,
+      475
+    ]
+  }
+}
