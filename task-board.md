@@ -121,7 +121,7 @@
 
 - [G9.87 → G9.88 E-05 และการครอบคลุมธาตุ](coord/e05-frost-concept.md) เสนอแอ่งเกลือเหมันต์คู่ภาพโลก เจ้าของรับแบบแล้ว ต่อ G9.89–90 · [แผนธาตุ 12 แบบ](coord/world-elements.md) รอพื้นที่ไฟและความมืด
 
-- [G9.93 → G9.94](coord/embercliff-flats.md) เจ้าของรับ V3 สร้างฉากและตรวจทางเดินแล้ว งานต่อรวม main และตรวจเบต้า
+- [G9.93 → G9.94](coord/embercliff-flats.md) เจ้าของรับ V3 สร้างฉาก ตรวจเดินและเปิดเบต้า 66bc7db5 เซฟ v13 ครบ 13 ตัวละคร รอ Claude Code รวม main
 - [G9.91 → G9.92](coord/frostglass-forest-v3.md) V3 รับภาพและสร้างเสร็จ เดินครบ เปิดเบต้า fe03db32 ตรวจเซฟ 13 ตัวละครและลิงก์ภายนอกแล้ว รอ Claude Code ตรวจรวม main
 - [G9.89 → G9.90 แอ่งเกลือเหมันต์](coord/frostglass-basin.md) เจ้าของรับแบบ E-05 แล้ว ภาพแยกชิ้น ห้อง ประตูสุสานและ World Map 20 ฉาก รอ Claude Code ตรวจรวมและเซฟ/เล่นสองคนก่อนเปิดเบต้า เลเวลและมอนสเตอร์ยังรอยืนยัน
 
@@ -1023,8 +1023,8 @@
 | G9.90 | เชื่อมแอ่งเกลือกับสุสานเรือ และ World Map ตรงกับแบบที่รับ | 1 | ทำบางส่วน | Codex | codex/frostglass-basin · packages/shared ผัง packages/server ห้อง frostglass-basin packages/client atlas · UPCLASS_FROSTGLASS_BASIN ไม่มี DB ข้อความ NPC หรือไอเทมใหม่ · [1c7f8b96 และผลตรวจ](coord/frostglass-basin.md) รอ Claude Code ตรวจรวม |
 | G9.91 | แอ่งเกลือเหมันต์ V3 ป่าสนหนาว ภาพแยกชิ้นและขอบชน | 1 | ทำบางส่วน | Codex | codex/frostglass-forest-v3 · art/final/frostglass-basin-v3 previews/frostglass-forest-v3 packages/shared ผัง packages/client ภาพ · ต่อ G9.89 G9.90 · [ภาพและตรวจเล่นจริง](coord/frostglass-forest-v3.md) · เปิดเบต้าแล้ว รอตรวจรวม main |
 | G9.92 | World Map V4 ภาพป่าสนและตรวจเปิดเบต้า | 1 | ทำบางส่วน | Codex | codex/frostglass-forest-v3 · packages/client atlas · GitHub ส่งตรวจรวม G9.91 · ไม่เพิ่ม DB เฉพาะแมป · [ผลตรวจ](coord/frostglass-forest-v3.md) · เบต้า fe03db32 เซฟ 13 ตัวละคร รอตรวจรวม main |
-| G9.93 | ลานผาอัคนี V3 แยกฉากและเอฟเฟกต์ไฟ | 1 | ทำบางส่วน | Codex | codex/embercliff-flats · art/final/embercliff-flats previews/embercliff-flats client art · [G9.93–94](coord/embercliff-flats.md) |
-| G9.94 | คู่ประตู S-01 ↔ ที่ราบอัสนีบาต และ World Map V5 | 1 | ทำบางส่วน | Codex | codex/embercliff-flats · shared/client/server · UPCLASS_EMBERCLIFF_FLATS ไม่มี DB หรือ NPC/ไอเทมใหม่ · ต่อ G9.93 |
+| G9.93 | ลานผาอัคนี V3 แยกฉากและเอฟเฟกต์ไฟ | 1 | ทำบางส่วน | Codex | codex/embercliff-flats · art/final/embercliff-flats previews/embercliff-flats client art · [G9.93–94](coord/embercliff-flats.md) · เปิดเบต้าแล้ว รอตรวจรวม main |
+| G9.94 | คู่ประตู S-01 ↔ ที่ราบอัสนีบาต และ World Map V5 | 1 | ทำบางส่วน | Codex | codex/embercliff-flats · shared/client/server · UPCLASS_EMBERCLIFF_FLATS ไม่มี DB หรือ NPC/ไอเทมใหม่ · ต่อ G9.93 · เบต้า 66bc7db5 เซฟครบ 13 ตัวละคร รอตรวจรวม main |
 | G9.9 | แชนแนลของแมพ (ห้องซ้ำ) และย้ายแชนแนล | 3 | ว่าง | — | เดิม O9 |
 
 **คอมเมนต์ G9**

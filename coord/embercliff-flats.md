@@ -27,3 +27,19 @@ node --import tsx previews/embercliff-flats/routes.mjs --locked
 สร้างชิ้นจาก sprites.py, terrain.mjs, compose.mjs, atlas.mjs และ install.mjs ตามลำดับ ตั้ง PLAYWRIGHT_DIR และ CHROME_PATH ให้ตรงเครื่อง ทดสอบ play.mjs บนเซฟแยกและ client build ที่เปิดทุกสวิตช์
 
 รอ Claude Code ตรวจรวม main
+
+## ตรวจเล่นจริงและเปิดออนไลน์ 21 ธ.ค. 2026
+
+Chrome ใช้ตัวละครเซฟทดสอบเดินจากทุ่งใบอ่อนผ่าน 5 ประตูไปลานผาอัคนี เดินถึงเตาอัคคี บ่อน้ำพุร้อน ผากลางและทั้งสามทางสำรอง ตรวจพบประกายไฟเปลี่ยนหลายเฟรม ย้อนผ่านที่ราบอัสนีบาตแล้วกลับ E gate ได้ พิกัดรับตรงทั้งสองฝั่ง ไม่มี client error
+
+[World Map](../previews/embercliff-flats/atlas.jpg) · [เข้าลานผา](../previews/embercliff-flats/east.jpg) · [เตาอัคคี](../previews/embercliff-flats/brazier.jpg) · [บ่อน้ำร้อน](../previews/embercliff-flats/spring.jpg) · [ผากลาง](../previews/embercliff-flats/cliff.jpg) · [เหนือ](../previews/embercliff-flats/north.jpg) · [ตะวันตก](../previews/embercliff-flats/west.jpg) · [ใต้](../previews/embercliff-flats/south.jpg) · [ย้อนออกที่ราบ](../previews/embercliff-flats/thunder.jpg)
+
+รุ่นออนไลน์ [66bc7db5](https://github.com/Blackwell-cc/MMORPG/commit/66bc7db5) บน codex/embercliff-live จากเบต้าเดิม b7c31031 รักษาชุดและเพดานเลเวลรุ่นเบต้าเดิมไว้ โดยนำเฉพาะงานแมปจาก [2f19f299](https://github.com/Blackwell-cc/MMORPG/commit/2f19f299) ไปต่อยอด
+
+- ซ้อมรุ่นใหม่และ rollback บนสำเนาเซฟ v13 ผ่าน เซฟ 13 ตัวละครครบทั้งสองรุ่น
+- สำรองก่อนอัปเดตจริง D:/upclass-beta/gear-786/backups/beta-20261221-140117.sqlite จาก v13
+- เบต้าเปิด 14 แมป ตรวจหน้าเข้าเกม 9/9 ข้อ เซฟจริงโหลดครบ 13 ตัวละคร รุ่นข้อมูล 13
+- ลิงก์ภายนอกตอบ health 66bc7db5 และมี embercliff-flats-01; manifest 48 tiles 193 sprite specifications; HTTP 200 สำหรับแผนที่โลก V5 และภาพเตาอัคคี
+- ผู้เล่นและเพื่อนสามารถเข้าได้ผ่านลิงก์เบต้าใหม่ ใช้ระบบรหัสเชิญเดิม การทดสอบเดินด้วยผู้เล่นสองคนในแมปนี้จริงยังรอเจ้าของทดลอง
+
+prototypePlayable=true; onlineVerified=true; deployed=true สำหรับรุ่นเบต้า 66bc7db5 · รอ Claude Code ตรวจรวม main

@@ -2,7 +2,7 @@
 
 ## ลานผาอัคนี V3 · G9.93–94
 
-เจ้าของรับ [ภาพ V3](../art/final/embercliff-flats/selected.png) ให้สร้างฉากและเปิดเกมจริง · [ผังที่ประกอบ](../previews/embercliff-flats/overview.jpg) · [รายละเอียดและวิธีตรวจ](embercliff-flats.md) · codex/embercliff-flats รอตรวจรวม main
+เจ้าของรับ [ภาพ V3](../art/final/embercliff-flats/selected.png) ให้สร้างฉากและเปิดเกมจริง · [ผังที่ประกอบ](../previews/embercliff-flats/overview.jpg) · [รายละเอียดและวิธีตรวจ](embercliff-flats.md) · codex/embercliff-flats · เบต้า 66bc7db5 เปิดแล้ว รอตรวจรวม main
 
 ## แอ่งเกลือเหมันต์ V3 ป่าสนหนาว · G9.91–92
 
