@@ -39,3 +39,7 @@
 โค้ด [c6989dae](https://github.com/Blackwell-cc/MMORPG/commit/c6989dae8ce0b0f58cba2f10a8cc117a51967af6) สาขา codex/mixed-clothing-797 ใช้โค้ดจาก main และฐานอุปกรณ์ที่ขึ้นเบต้า · ไม่เปลี่ยนสเตตัส ไอเทมดรอป เซฟหรือออนไลน์ · รอตรวจรวมโดยหัวหน้า Claude · G7.15 G7.86 G7.11 G17.3
 
 วิธีสร้างภาพ ใช้ Vite ของ client พอร์ต 18217 และ node tools/e2e/mixed-clothing-review.mjs <โฟลเดอร์ผล> after; ภาพไอคอนประกอบจาก assets ใน tools/e2e/novice-pants-icon-review.mjs
+
+## ขยายผลหลังผ่าน R2
+
+เจ้าของรับ R2 แล้ว ให้ใช้เป็นมาตรฐานทุกชุดและตรวจข้ามชุดก่อนเปิดออนไลน์ จอง G7.97 สาขา codex/mixed-clothing-797 และ codex/mixed-live-797 เฉพาะภาพสวม Novice, outfit03, hollowwood-fit, outfit-layers, meadow-hands, portrait และเครื่องมือตรวจ ใช้เบต้า 8096 จาก 08c4e705 ไม่เปลี่ยนระบบเซฟ
