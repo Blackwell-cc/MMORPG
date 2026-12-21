@@ -34,4 +34,8 @@ export const towerIcons:Readonly<Record<string,string>>={
   "wt-book": new URL("../../../../../data/Monster/loot/watchtower-01/icons/wt-book.png",import.meta.url).href,
   "wt-diadem": new URL("../../../../../data/Monster/loot/watchtower-01/icons/wt-diadem.png",import.meta.url).href,
   "wt-bell": new URL("../../../../../data/Monster/loot/watchtower-01/icons/wt-bell.png",import.meta.url).href,
+  "wt-guard-helm": new URL("../../../../../data/Monster/loot/watchtower-01/icons/wt-guard-helm.png",import.meta.url).href,
+  "wt-guard-hat": new URL("../../../../../data/Monster/loot/watchtower-01/icons/wt-guard-hat.png",import.meta.url).href,
+  "wt-guard-hood": new URL("../../../../../data/Monster/loot/watchtower-01/icons/wt-guard-hood.png",import.meta.url).href,
+  "wt-guard-quiver": new URL("../../../../../data/Monster/loot/watchtower-01/icons/wt-guard-quiver.png",import.meta.url).href,
 };

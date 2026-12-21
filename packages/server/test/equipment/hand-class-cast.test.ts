@@ -65,12 +65,12 @@ function withHandFixtures(run: () => void): void {
 }
 const asRole = (role: "mage" | "archer") => { const p = new PlayerState(); p.mageTrial = role === "mage"; p.archerTrial = role === "archer"; return p; };
 
-test("(G7.64) Archer ถือธนูมือซ้ายยิงได้ · Mage ถือคทามือขวาและตำรามือซ้ายร่ายได้ · ผ่าน syncGear ด้วย (ของแสดงบนตัว)", () => {
+test("(G7.64) Archer ถือธนูช่องหลักยิงได้ · Mage ถือคทามือขวาและตำรามือซ้ายร่ายได้ · ผ่าน syncGear ด้วย (ของแสดงบนตัว)", () => {
   withHandFixtures(() => {
     const archer = asRole("archer");
-    assert.equal(allowsEquipment({ slot: "left-hand", hand: "bow" }, "archer"), true);
-    syncGear(archer.gear, [worn("left-hand", FIX.bow, "b1"), worn("right-hand", ITEM.travelerSword, "s1")], equipmentClassOf(archer));
-    assert.deepEqual(Object.fromEntries(archer.gear.entries()), { "left-hand": FIX.bow }, "ธนูแสดง ดาบเก่าถูกกรอง");
+    assert.equal(allowsEquipment({ slot: "right-hand", hand: "bow" }, "archer"), true);
+    syncGear(archer.gear, [worn("right-hand", FIX.bow, "b1"), worn("left-hand", ITEM.travelerShield, "s1")], equipmentClassOf(archer));
+    assert.deepEqual(Object.fromEntries(archer.gear.entries()), { "right-hand": FIX.bow }, "ธนูแสดง โล่เก่าถูกกรอง");
     assert.equal(handsFreeForCast(archer), true, "Archer ถือธนูยิงได้");
 
     const mage = asRole("mage");
@@ -84,7 +84,7 @@ test("(G7.64) ของอาชีพอื่นที่หลุดเข้
   withHandFixtures(() => {
     const cases: [ "mage" | "archer", string, string ][] = [
       ["archer", "right-hand", FIX.staff], ["archer", "left-hand", FIX.spellbook], ["archer", "right-hand", ITEM.travelerSword],
-      ["archer", "left-hand", ITEM.travelerShield], ["mage", "left-hand", FIX.bow], ["mage", "left-hand", ITEM.travelerShield],
+      ["archer", "left-hand", ITEM.travelerShield], ["mage", "right-hand", FIX.bow], ["mage", "left-hand", ITEM.travelerShield],
       ["mage", "right-hand", ITEM.travelerSword], ["mage", "right-hand", "no.such-item"],
     ];
     for (const [role, slot, id] of cases) {

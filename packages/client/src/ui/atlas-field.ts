@@ -1,4 +1,4 @@
-import { FOREST_TYPES,STAIRS_TYPES,TOWER_TYPES,CAMP_TYPES,MILL_TYPES } from "@upclass/shared/data/forest-monsters.ts";
+import { FOREST_TYPES,STAIRS_TYPES,TOWER_TYPES,CAMP_TYPES,MILL_TYPES,AMBER_TYPES } from "@upclass/shared/data/forest-monsters.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { elementArt } from "../art/world/monster-mark.ts";
@@ -16,15 +16,15 @@ const crown = '<svg class="crown" viewBox="0 0 80 50" aria-hidden="true"><path d
 
 // Display data only. This panel never requests a roll, travel or a boss spawn.
 export function meadowCard(box:HTMLElement, current:boolean, risk:string, route:string,
-  spots:string, links:string, count:number, forest=false, stairs=false, tower=false, camp=false, mill=false) {
-  const fieldTypes=mill?MILL_TYPES:camp?CAMP_TYPES:tower?TOWER_TYPES:stairs?STAIRS_TYPES:FOREST_TYPES;
+  spots:string, links:string, count:number, forest=false, stairs=false, tower=false, camp=false, mill=false, amber=false) {
+  const fieldTypes=amber?AMBER_TYPES:mill?MILL_TYPES:camp?CAMP_TYPES:tower?TOWER_TYPES:stairs?STAIRS_TYPES:FOREST_TYPES;
   const monsters=forest ? fieldTypes.filter((m,j)=>fieldTypes.findIndex(x=>x.codexKey===m.codexKey)===j):meadow;
-  const atlas=mill?new URL("../../../../data/Monster/windmill-bluff-v1/field-review/atlas.png",import.meta.url).href:camp?new URL("../../../../data/Monster/caravan-camp-v1/field-review/atlas.png",import.meta.url).href:tower?new URL("../../../../data/Monster/watchtower-v1/field-review/atlas.png",import.meta.url).href:stairs?new URL("../../../../data/Monster/forest-stairs-v1/field-review/atlas.png",import.meta.url).href:forest?new URL("../../../../data/Monster/hollowwood-shapes/field-review/atlas.png",import.meta.url).href:"";
+  const atlas=amber?new URL("../../../../data/Monster/amber-grove-v1/field-review/atlas.png",import.meta.url).href:mill?new URL("../../../../data/Monster/windmill-bluff-v1/field-review/atlas.png",import.meta.url).href:camp?new URL("../../../../data/Monster/caravan-camp-v1/field-review/atlas.png",import.meta.url).href:tower?new URL("../../../../data/Monster/watchtower-v1/field-review/atlas.png",import.meta.url).href:stairs?new URL("../../../../data/Monster/forest-stairs-v1/field-review/atlas.png",import.meta.url).href:forest?new URL("../../../../data/Monster/hollowwood-shapes/field-review/atlas.png",import.meta.url).href:"";
   const get = (selector:string) => box.querySelector<HTMLElement>(selector)!;
   const levels = (forest?fieldTypes:monsters).map(m=>m.level!);
   box.innerHTML = `<style>${fieldStyle}</style><section class="ua-field">
-    <div id="hero" style="--field:url('${mapPicture(mill?"windmill-bluff-01":camp?"caravan-camp-01":tower?"watchtower-01":stairs?"forest-stairs-01":forest?"hollowwood-01":"meadow-01")}')">
-      <div><small>${current?"◎ ตำแหน่งปัจจุบัน":"✓ เปิดแล้ว"}</small><h2>${mill?"กังหันกลางผา":camp?"ค่ายกระโจม":tower?"หอคอย":stairs?"บันไดป่า":forest?"ป่าโพรงไม้":"ทุ่งใบอ่อน"}</h2></div>
+    <div id="hero" style="--field:url('${mapPicture(amber?"amber-root-01":mill?"windmill-bluff-01":camp?"caravan-camp-01":tower?"watchtower-01":stairs?"forest-stairs-01":forest?"hollowwood-01":"meadow-01")}')">
+      <div><small>${current?"◎ ตำแหน่งปัจจุบัน":"✓ เปิดแล้ว"}</small><h2>${amber?"ป่ารากอำพัน":mill?"กังหันกลางผา":camp?"ค่ายกระโจม":tower?"หอคอย":stairs?"บันไดป่า":forest?"ป่าโพรงไม้":"ทุ่งใบอ่อน"}</h2></div>
       <div class="ua-range">Lv. ${Math.min(...levels)}–${Math.max(...levels)} ${risk}</div>
     </div>
     <div id="pad">${route}

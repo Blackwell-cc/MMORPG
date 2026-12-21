@@ -437,6 +437,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     st.starterOutfit = o.starterOutfit;
     st.archerTrial = o.archerTrial;
     st.name = o.name;
+    st.appearance = o.appearance;
     st.x = o.x;
     st.y = o.y;
     st.facing = o.facing;
