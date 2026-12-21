@@ -41,8 +41,8 @@ let noviceAssets: Promise<void> | undefined;
 let creatorLegParts: Record<string, CanvasImageSource> | undefined;
 let creatorArms: Record<"left" | "right", HTMLImageElement>;
 const armAnchors = {
-  right: { shoulder: [253, 116], cuff: [144, 502], grip: [151, 641] },
-  left: { shoulder: [70, 104], cuff: [367, 791] },
+  right: { shoulder: [508, 146], cuff: [156, 688], grip: [116, 826] },
+  left: { shoulder: [379, 160], cuff: [174, 563] },
 } as const;
 
 // Fit the two standing-pose arm pieces by the same shoulder and cuff joints
@@ -56,7 +56,7 @@ function standingArmTransform(rig: Rig, side: "left" | "right") {
   return new DOMMatrix()
     .translate(shoulder.x, shoulder.y)
     .rotate(Math.atan2(dy, dx) * 180 / Math.PI)
-    .scale(scale, scale * (side === "right" ? 0.86 : 1))
+    .scale(scale, scale * (side === "right" ? 0.96 : 0.64))
     .rotate(-Math.atan2(sy, sx) * 180 / Math.PI)
     .translate(-origin[0], -origin[1]);
 }
@@ -64,8 +64,8 @@ function standingArmTransform(rig: Rig, side: "left" | "right") {
 export function loadNovicePreview() {
   return noviceAssets ??= Promise.all([
     Promise.all(NOVICE_PARTS.map(async name => [name,await image(`/art/novice-b-items/${name}.png`)] as const)),
-    image("/art/loading/novice-creator-arm-near.webp"),
-    image("/art/loading/novice-creator-arm-far.webp"),
+    image("/art/loading/novice-creator-ready-near.webp"),
+    image("/art/loading/novice-creator-ready-far-v2.webp"),
   ]).then(([entries, near, far]) => {
       creatorArms = {right: near, left: far};
       const assets = Object.fromEntries(entries);
@@ -130,7 +130,7 @@ export function drawNovicePreview(view: HTMLCanvasElement, parts: HTMLImageEleme
   const stance = solve({
     lean: -2,
     arm: [119, -29, 18],
-    off: [74, 3, -4],
+    off: [31, 80, -4],
     near: [-53, -22, 0],
     far: [46, -24, 0],
   });
