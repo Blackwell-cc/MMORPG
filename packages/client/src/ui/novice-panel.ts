@@ -84,7 +84,7 @@ export class NovicePanel {
   }
   result(e:ChangeJobResult):void {
     this.pending=false;
-    this.choiceStatus.textContent=e.ok?"เปลี่ยนอาชีพแล้ว":({"not-ready":"ต้องมีเลเวล 10 ก่อน","not-next":"เลือกอาชีพไปแล้ว","unknown-job":"ไม่พบอาชีพนี้","busy":"รอให้ท่าโจมตีจบก่อน","transferring":"รอให้ย้ายแผนที่เสร็จก่อน","dead":"ฟื้นตัวก่อนเลือกอาชีพ","save-error":"บันทึกไม่สำเร็จ ลองอีกครั้ง"}[e.reason??"save-error"]);
+    this.choiceStatus.textContent=e.ok?"เปลี่ยนอาชีพแล้ว":({"not-ready":"ต้องมีเลเวล 10 ก่อน","not-next":"เลือกอาชีพไปแล้ว","unknown-job":"ไม่พบอาชีพนี้","busy":"รอให้ท่าโจมตีจบก่อน","transferring":"รอให้ย้ายแผนที่เสร็จก่อน","dead":"ฟื้นตัวก่อนเลือกอาชีพ","save-error":"บันทึกไม่สำเร็จ ลองอีกครั้ง","bag-full":"กระเป๋าเต็ม เว้นที่ 2 ช่องให้ดาบและโล่เริ่มต้นก่อน"}[e.reason??"save-error"]);
     this.describeChoice();
   }
   destroy():void{this.root.remove();this.style.remove();}

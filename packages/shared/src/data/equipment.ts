@@ -104,6 +104,9 @@ export const EQUIPMENT: Readonly<Record<string, EquipmentDef>> = Object.fromEntr
 
     piece(ITEM.noviceShirt,"body",1),
     piece(ITEM.novicePants,"legs",1),
+    // (G7.105) Novice starter arms: same hand rules as other swords and shields, level 1, no gear bonus.
+    held(ITEM.starterSword, "sword", 1),
+    held(ITEM.starterShield, "shield", 1),
 
     held(ITEM.travelerSword, "sword", T.traveler),
     held(ITEM.travelerShield, "shield", T.traveler),

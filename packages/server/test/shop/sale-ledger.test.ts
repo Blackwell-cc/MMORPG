@@ -50,7 +50,7 @@ test("ราคาที่เสนอ: เยลลี่ชิ้นละ 2 
     // (รวมราคาของป่า G6.39) (ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP ขายคืน 6/15/37 (ค่าทดลอง)
     { ...Object.fromEntries(FOREST_ITEMS.filter(i => !EQUIPMENT_ITEM_IDS.includes(i.id)).map(i => [i.id, i.sell])), [JELLY]: 2, [ITEM.hpPotionS]: 6, [ITEM.hpPotionM]: 15, [ITEM.hpPotionL]: 37, [ITEM.mpPotionS]: 6, [ITEM.mpPotionM]: 15, [ITEM.mpPotionL]: 37 },
   );
-  assert.equal(Object.keys(SELL_PRICES).length, 7 + new Set([...EQUIPMENT_ITEM_IDS.filter(id=>id!==ITEM.noviceShirt&&id!==ITEM.novicePants), ...MEADOW_LOOT_ITEM_IDS, ...FOREST_ITEMS.map(i => i.id)]).size);
+  assert.equal(Object.keys(SELL_PRICES).length, 7 + new Set([...EQUIPMENT_ITEM_IDS.filter(id=>id!==ITEM.noviceShirt&&id!==ITEM.novicePants&&id!==ITEM.starterSword&&id!==ITEM.starterShield), ...MEADOW_LOOT_ITEM_IDS, ...FOREST_ITEMS.map(i => i.id)]).size);
 
   assert.equal(SELL_PRICES[ITEM.noviceShirt],undefined);
   assert.equal(SELL_PRICES[ITEM.novicePants],undefined);

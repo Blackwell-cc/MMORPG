@@ -2247,6 +2247,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const work=rt.saves.then(()=>changeFirstClass(client,rt.growth,rt.state,raw,{
       playerId:rt.playerId,frozen:this.exits.isFrozen(rt.playerId,this.readClock()),
       busy:rt.actionEndsAt>this.readClock()||rt.state.dashUntil>this.readClock(),
+      refreshGear:()=>this.sendInventory(this.holderOf(rt.playerId,client),rt.playerId),
     })).catch(err=>console.error("[FieldRoom] class change failed",err));
     rt.saves=rt.growth.classWork=work;
   }

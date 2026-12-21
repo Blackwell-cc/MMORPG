@@ -35,7 +35,11 @@ import {
   type StatBlock,
   type StoredStack,
 } from "@upclass/shared";
-import { equipmentOf } from "@upclass/shared/data/equipment.ts";
+import { allowsEquipment, equipmentOf } from "@upclass/shared/data/equipment.ts";
+import { noviceClassOf } from "@upclass/shared/rules/novice.ts";
+import { noviceModeOn } from "../growth/novice-mode.ts";
+/** (G7.105) Receipt of the one-time Novice starter sword and shield grant. */
+export const STARTER_ARMS_REWARD = "starter-kit:novice-arms:v1";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
@@ -255,6 +259,7 @@ class SqliteSaveBackend implements SaveBackend {
         }
       }
       if(this.#noviceStarterKit)this.#starterKit(playerId,now);
+      if(noviceModeOn())this.#starterArms(playerId,now);
       return found?toProgress(found):{ playerId, name, level: 1, exp: 0 };
     });
   }
@@ -272,6 +277,37 @@ class SqliteSaveBackend implements SaveBackend {
       if(worn.some(r=>str(r,"slot")===slot))this.#q.insertStack.run(stackId,playerId,id,1,now);
       else this.#q.insertEquipped.run(playerId,slot,stackId,id,0,now,now);
     }
+  }
+
+  // (G7.105 แชมป์ 22 ธ.ค. 2026 เจ้าของสั่ง) Novice never starts bare-handed. One grant of the starter
+  // sword and shield per player, atomic with login, in the Novice game only (noviceModeOn).
+  // New characters and old saves whose weapon hand is empty get them. A piece whose hand is taken,
+  // or that the player's class cannot hold, goes to the bag. A bag without room for those pieces
+  // defers the whole grant to a later login, with no receipt. No schema change: the receipt is a reward row.
+  #starterArms(playerId:string,now:number):void{
+    if(this.#q.equippedAt.get(playerId,"right-hand"))return;
+    const job=this.#q.jobOf.get(playerId);
+    const role=noviceClassOf(job?str(job,"job_id"):"novice");
+    const plan=([["right-hand",ITEM.starterSword],["left-hand",ITEM.starterShield]] as const).map(([slot,id])=>
+      ({slot,id,wear:!this.#q.equippedAt.get(playerId,slot)&&allowsEquipment(equipmentOf(id)!,role)}));
+    const toBag=plan.filter(p=>!p.wear).length;
+    if(int(this.#q.countStacks.get(playerId)!,"n")+toBag>BAG_MAX_STACKS)return;
+    if(!Number(this.#q.insertReward.run(playerId,STARTER_ARMS_REWARD,0,now).changes))return;
+    for(const p of plan){
+      const stackId=randomUUID();
+      if(p.wear)this.#q.insertEquipped.run(playerId,p.slot,stackId,p.id,0,now,now,null);
+      else this.#q.insertStack.run(stackId,playerId,p.id,1,now,null);
+    }
+  }
+
+  /** (G7.107) Starter sword and shield worn in a hand that the class `jobId` cannot hold. Warrior keeps both. */
+  #starterArmsToStow(playerId:string,jobId:string):[EquipSlot,Row][]{
+    const role=noviceClassOf(jobId);
+    return (["right-hand","left-hand"] as const).flatMap(slot=>{
+      const row=this.#q.equippedAt.get(playerId,slot);
+      const id=row?str(row,"item_type_id"):"";
+      return row&&(id===ITEM.starterSword||id===ITEM.starterShield)&&!allowsEquipment(equipmentOf(id)!,role)?[[slot,row] as [EquipSlot,Row]]:[];
+    });
   }
 
   // ---------- (แชมป์ 16 ธ.ค. G1.2) ตั้งชื่อตอนเข้าเกมครั้งแรก (ฐานข้อมูลรุ่น 10) ----------
@@ -1043,9 +1079,14 @@ class SqliteSaveBackend implements SaveBackend {
       if(before.jobId===input.jobId)return{ok:true,repeated:true,growth:before};
       if(before.jobId!=="hunter-trainee"&&before.jobId!=="novice")return{ok:false,reason:"not-next",growth:before};
       if(int(current,"level")<NOVICE.changeLevel)return{ok:false,reason:"not-ready",growth:before};
+      // (G7.107) Starter arms the new class cannot hold leave the hands with the change, or the change waits for bag room.
+      const stow=this.#starterArmsToStow(input.playerId,input.jobId);
+      if(stow.length&&int(this.#q.countStacks.get(input.playerId)!,"n")+stow.length>BAG_MAX_STACKS)return{ok:false,reason:"bag-full",growth:before};
       const changed=this.#db.prepare("UPDATE players SET job_id=?,job_level=1,job_exp=0,updated_at=? WHERE player_id=? AND level>=? AND job_id IN ('hunter-trainee','novice')")
         .run(input.jobId,Date.now(),input.playerId,NOVICE.changeLevel);
       if(Number(changed.changes)!==1)throw new Error("Class compare-and-set failed");
+      for(const [slot,row]of stow)this.#unequipRow(input.playerId,slot,row);
+      // (G7.106, owner's call) Equipping the class weapon goes here, in this same transaction.
       return{ok:true,repeated:false,growth:load()};
     });
   }

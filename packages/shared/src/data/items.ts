@@ -7,6 +7,9 @@ import { TRAINING } from "./training.ts";
 export const ITEM = {
   noviceShirt: "top.novice-b-shirt",
   novicePants: "bottom.novice-b-pants",
+  /** (G7.105 แชมป์ 22 ธ.ค. 2026 เจ้าของสั่ง) ดาบและโล่ที่ Novice สวมตั้งแต่เริ่ม · ค่าพลัง 0 จนกว่าเจ้าของเลือกตัวเลข · ไม่มีราคาขาย = ขายไม่ได้ */
+  starterSword: "weapon.starter-sword",
+  starterShield: "offhand.starter-shield",
   leafStaff: "weapon.leaf-staff",
   oakQuiver: "offhand.oakwing-quiver",
   oakGuard: "hat.oak-guard",
@@ -106,6 +109,8 @@ export const ITEM_TYPES: Readonly<Record<string, ItemTypeDef>> = {
 
   [ITEM.noviceShirt]: {itemTypeId:ITEM.noviceShirt,name:"เสื้อผ้านักผจญภัยใหม่",maxStack:1},
   [ITEM.novicePants]: {itemTypeId:ITEM.novicePants,name:"กางเกงนักผจญภัยใหม่",maxStack:1},
+  [ITEM.starterSword]: { itemTypeId: ITEM.starterSword, name: "ดาบเริ่มต้น", maxStack: 1 },
+  [ITEM.starterShield]: { itemTypeId: ITEM.starterShield, name: "โล่เริ่มต้น", maxStack: 1 },
 
   ...Object.fromEntries(TRAINING.map(({ id, name }) => [id, { itemTypeId: id, name, maxStack: 1 }])),
   [ITEM.leafStaff]: { itemTypeId: ITEM.leafStaff, name: "คทาหยดใบอ่อน", maxStack: 1 },

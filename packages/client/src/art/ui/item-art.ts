@@ -40,6 +40,14 @@ export function equipmentIconFile(itemTypeId: string): string {
   return itemTypeId === ITEM.leatherCap ? "oak-headband" : itemTypeId.slice(itemTypeId.indexOf(".") + 1);
 }
 
+/**
+ * (G7.105) Equipment whose icon files have not arrived yet. They show the V97 unknown badge
+ * (pickItemIcon fallback) instead of a broken image. Remove an id once Codex adds
+ * public/art/novice-b-items/<starter-sword|starter-shield>.png (256 × 256 like novice-b-shirt.png)
+ * and its EXTRA_ITEM_CONTENT ratio.
+ */
+export const ICONS_PENDING: readonly string[] = [ITEM.starterSword, ITEM.starterShield];
+
 export const EXTRA_ITEM_ICONS: Readonly<Record<string, string>> = {
   [ITEM.hpPotionS]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/hp-s.png`,
   [ITEM.hpPotionM]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/hp-m.png`,
@@ -49,8 +57,8 @@ export const EXTRA_ITEM_ICONS: Readonly<Record<string, string>> = {
   [ITEM.mpPotionL]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/mp-l.png`,
   // ชุด 03 ใช้ PNG ที่รับแล้วในทางเดินใหม่เพื่อหลีกเลี่ยงแคช V93
   ...Object.fromEntries(
-    EQUIPMENT_ITEM_IDS.filter(type => !Object.hasOwn(forestIcons, type)).map((type) => {
-      const folder = [ITEM.oakGuard, ITEM.sporeSage, ITEM.rangerLeaf, ITEM.oakQuiver].some(id=>id===type) ? "meadow-kit" : type === ITEM.noviceShirt || type === ITEM.novicePants ? "novice-b-items" : trainingOf(type) ? "bron" : type === ITEM.acornBow || type === ITEM.leafStaff || type === ITEM.puffcapBook ? "meadow-hands"
+    EQUIPMENT_ITEM_IDS.filter(type => !Object.hasOwn(forestIcons, type) && !ICONS_PENDING.includes(type)).map((type) => {
+      const folder = [ITEM.oakGuard, ITEM.sporeSage, ITEM.rangerLeaf, ITEM.oakQuiver].some(id=>id===type) ? "meadow-kit" : type === ITEM.noviceShirt || type === ITEM.novicePants || type === ITEM.starterSword || type === ITEM.starterShield ? "novice-b-items" : trainingOf(type) ? "bron" : type === ITEM.acornBow || type === ITEM.leafStaff || type === ITEM.puffcapBook ? "meadow-hands"
 
         : type === ITEM.leatherCap || type === ITEM.travelerOutfit || type === ITEM.travelerPants ? "outfit03" : "v93-extra";
       return [type, `${import.meta.env?.BASE_URL ?? "/"}art/${folder}/${equipmentIconFile(type)}.png`];

@@ -15,8 +15,8 @@ import { ITEM, ITEM_TYPES } from "../../src/data/items.ts";
 import { NPC_BY_ID } from "../../src/data/npcs.ts";
 import { SELL_PRICES, SHOP_BUYS, SHOP_STOCK, buyPriceOf, sellPriceAt } from "../../src/data/shop.ts";
 
-test("อุปกรณ์ 130 ชิ้น: ชนิดไอเทม ซ้อนไม่ได้ · ช่อง · เลเวลต่ำสุดตามลุค · สถานะทดลอง", () => {
-  assert.equal(EQUIPMENT_ITEM_IDS.length, 130);
+test("อุปกรณ์ 132 ชิ้น: ชนิดไอเทม ซ้อนไม่ได้ · ช่อง · เลเวลต่ำสุดตามลุค · สถานะทดลอง", () => {
+  assert.equal(EQUIPMENT_ITEM_IDS.length, 132); // (G7.105) +ดาบเริ่มต้น +โล่เริ่มต้น
 
   const slotOf = { sword: "right-hand", shield: "left-hand", outfit: "body", pants: "legs", cap: "head" } as const;
   const levelOf = { traveler: 1, tracker: 5, "azure-wolf": 10, "moon-alpha": 15 } as const;
@@ -26,6 +26,12 @@ test("อุปกรณ์ 130 ชิ้น: ชนิดไอเทม ซ้
     assert.equal(def.status, "experimental", id);
     if(id===ITEM.noviceShirt||id===ITEM.novicePants){
       assert.equal(def.minLevel,1);assert.equal(def.slot,id===ITEM.noviceShirt?'body':'legs');
+      assert.equal(buyPriceOf('smith',id),undefined);assert.equal(sellPriceAt('smith',id),undefined);
+      continue;
+    }
+    // (G7.105) ดาบและโล่เริ่มต้นของ Novice: เลเวล 1 ร้านไม่ขาย ไม่รับซื้อ ไม่มีโบนัส
+    if(id===ITEM.starterSword||id===ITEM.starterShield){
+      assert.equal(def.minLevel,1);assert.equal(def.slot,id===ITEM.starterSword?'right-hand':'left-hand');
       assert.equal(buyPriceOf('smith',id),undefined);assert.equal(sellPriceAt('smith',id),undefined);
       continue;
     }
@@ -59,7 +65,7 @@ test("อุปกรณ์ 130 ชิ้น: ชนิดไอเทม ซ้
   }
   assert.equal(equipmentOf("mat.slime-jelly"), undefined);
   assert.equal(equipmentOf("toString"), undefined);
-  assert.equal(Object.keys(EQUIPMENT).length, 130);
+  assert.equal(Object.keys(EQUIPMENT).length, 132);
 
 });
 
@@ -76,7 +82,7 @@ test("ช่างตีเหล็ก: NPC ร้านในเมือง �
   const drops = new Set([...live, ...proposed,...[...FOREST_SPECIES,...STAIRS_SPECIES,...TOWER_SPECIES,...CAMP_SPECIES,...MILL_SPECIES,...AMBER_SPECIES].flatMap(s=>s.drops.map(d=>d.itemTypeId))]);
   for (const id of EQUIPMENT_ITEM_IDS) {
     const training = TRAINING.some(t => t.id === id);
-    const starter=id===ITEM.noviceShirt||id===ITEM.novicePants;
+    const starter=id===ITEM.noviceShirt||id===ITEM.novicePants||id===ITEM.starterSword||id===ITEM.starterShield;
     assert.equal(drops.has(id), !training&&!starter, id);
     assert.equal(buyPriceOf("smith", id) !== undefined, training, id);
   }
