@@ -11,12 +11,13 @@ import { meadowCard } from "./atlas-field.ts";
 import { css } from "./atlas-style.ts";
 import { WARP_COST } from "@upclass/shared/data/warp.ts";
 
-const pine = "n-05", plum = "n-04", sun = "w-02", wild = "w-01", pollen = "w-05", wind = "w-03", moon = "w-07", thunder = "s-02", iron = "s-03", wreck = "s-04", frost = "e-05";
-const ids = { [frost]:"frostglass-basin-01", [wreck]:"spirit-wreck-01", [iron]:"ironwhorl-quarry-01", [thunder]:"thunder-plateau-01", [moon]:"moon-mirror-01", [wind]:"wind-rise-01", [pollen]:"pollen-bells-01", [wild]:"wildwood-01", [sun]:"sun-ruins-01", [plum]:"plum-ridge-01", [pine]:"bell-pines-01", n:"hollowwood-01", ne:"meadow-01", e:"crystal-cavern-01",
+const pine = "n-05", plum = "n-04", sun = "w-02", wild = "w-01", pollen = "w-05", wind = "w-03", moon = "w-07", thunder = "s-02", iron = "s-03", wreck = "s-04", frost = "e-05", ember = "s-01";
+const ids = { [ember]:"embercliff-flats-01", [frost]:"frostglass-basin-01", [wreck]:"spirit-wreck-01", [iron]:"ironwhorl-quarry-01", [thunder]:"thunder-plateau-01", [moon]:"moon-mirror-01", [wind]:"wind-rise-01", [pollen]:"pollen-bells-01", [wild]:"wildwood-01", [sun]:"sun-ruins-01", [plum]:"plum-ridge-01", [pine]:"bell-pines-01", n:"hollowwood-01", ne:"meadow-01", e:"crystal-cavern-01",
   nw:"forest-stairs-01", c:"town-01", se:"amber-root-01",
   w:"watchtower-01", sw:"caravan-camp-01", s:"windmill-bluff-01" } as const;
 export const atlasMapIds = ids;
 type Key = keyof typeof ids;
+const emberZone = g.outer.find(o=>o.id===ember)!;
 const frostZone = g.outer.find(o=>o.id===frost)!;
 const wreckZone = g.outer.find(o=>o.id===wreck)!;
 const ironZone = g.outer.find(o=>o.id===iron)!;
@@ -29,10 +30,10 @@ const sunZone = g.outer.find(o=>o.id===sun)!;
 const pineZone = g.outer.find(o=>o.id===pine)!;
 const plumZone = g.outer.find(o=>o.id===plum)!;
 const core:Key[] = [...g.matrix.flat()];
-for(const k of [pine,plum,sun,wild,pollen,wind,moon,thunder,iron,wreck,frost] as const)if(roomForMap(ids[k]))core.push(k);
+for(const k of [pine,plum,sun,wild,pollen,wind,moon,thunder,iron,wreck,frost,ember] as const)if(roomForMap(ids[k]))core.push(k);
 const outside = g.outer.filter(o=>!core.some(k=>k===o.id));
-const zonePath = (k:Key)=>k===frost?frostZone.d:k===wreck?wreckZone.d:k===iron?ironZone.d:k===thunder?thunderZone.d:k===moon?moonZone.d:k===wind?windZone.d:k===pollen?pollenZone.d:k===wild?wildZone.d:k===sun?sunZone.d:k===pine?pineZone.d:k===plum?plumZone.d:g.zones[k];
-const anchors:Record<Key,number[]> = {[frost]:[1240,565],[wreck]:[1030,636],[iron]:[...ironZone.anchor],[thunder]:[...thunderZone.anchor],[moon]:[393,594],[wind]:[...windZone.anchor],[pollen]:[402,500],[wild]:[...wildZone.anchor],[sun]:[sunZone.anchor[0]+10,sunZone.anchor[1]+16],[plum]:[...plumZone.anchor],[pine]:[pineZone.anchor[0],pineZone.anchor[1]+12],n:[620,357],ne:[831,347],e:[1042,356],nw:[596,472],c:[819,482],
+const zonePath = (k:Key)=>k===ember?emberZone.d:k===frost?frostZone.d:k===wreck?wreckZone.d:k===iron?ironZone.d:k===thunder?thunderZone.d:k===moon?moonZone.d:k===wind?windZone.d:k===pollen?pollenZone.d:k===wild?wildZone.d:k===sun?sunZone.d:k===pine?pineZone.d:k===plum?plumZone.d:g.zones[k];
+const anchors:Record<Key,number[]> = {[ember]:[...emberZone.anchor],[frost]:[1240,565],[wreck]:[1030,636],[iron]:[...ironZone.anchor],[thunder]:[...thunderZone.anchor],[moon]:[393,594],[wind]:[...windZone.anchor],[pollen]:[402,500],[wild]:[...wildZone.anchor],[sun]:[sunZone.anchor[0]+10,sunZone.anchor[1]+16],[plum]:[...plumZone.anchor],[pine]:[pineZone.anchor[0],pineZone.anchor[1]+12],n:[620,357],ne:[831,347],e:[1042,356],nw:[596,472],c:[819,482],
  se:[1045,479],w:[599,578],sw:[810,610],s:[1033,580]};
 const beasts = [SLIME_LEAF,...YOUNGLEAF_TYPES];
 const range = (k:Key):Range|undefined => k==="n" ? [10,17] : k==="ne" ? [Math.min(...beasts.map(m=>m.level!)),Math.max(...beasts.map(m=>m.level!))] : suggested[ids[k]];
@@ -50,7 +51,7 @@ function exits(k:Key){
   // The atlas grid describes only the original nine zones. For the outer ring,
   // specify the bearing from the first zone, with the inverse for the return.
   const edges:readonly (readonly [Key,Key,string,number?])[]=[
-    ...g.links, [frost,wreck,"โคมชายแอ่งเกลือ",3], [wreck,"s","ด่านรวงข้าว",0], [wreck,iron,"โคมคนงาน",3], [iron,"sw","ด่านเกวียน",0], [iron,thunder,"ด่านธงอัสนี",3], [thunder,"w","ด่านเสาคู่",0], [moon,pollen,"โคมคู่",0], [moon,"w","เสาหินหลังคาแดง",1],
+    ...g.links, [ember,thunder,"ด่านธงอัสนี",1], [frost,wreck,"โคมชายแอ่งเกลือ",3], [wreck,"s","ด่านรวงข้าว",0], [wreck,iron,"โคมคนงาน",3], [iron,"sw","ด่านเกวียน",0], [iron,thunder,"ด่านธงอัสนี",3], [thunder,"w","ด่านเสาคู่",0], [moon,pollen,"โคมคู่",0], [moon,"w","เสาหินหลังคาแดง",1],
     [wind,sun,"ด่านธงสุริยัน",0], [wind,"n","เสาโคมคู่",1], [wind,pollen,"ธงชายทุ่ง",2],
     [pollen,"nw","บันไดหิน",1], ["ne",pine,"ด่านหอคู่",0], ["n",plum,"ซุ้มรากไม้",0], [plum,pine,"ทางเกวียน",1], [sun,plum,"ซุ้มศิลา",1], [wild,sun,"ซุ้มรากไม้",1],
   ];
@@ -76,7 +77,7 @@ export function atlasRoute(from:Key,to:Key):Key[]{
   return [];
 }
 const lock='<circle r="13" fill="#292116" stroke="#d7b271" stroke-width="1.6"/><image x="-8" y="-8" width="16" height="16" href="'+MAP_UI_ART+'lock.png"/>';
-const terrain=(import.meta.env?.BASE_URL??"/")+"art/atlas/world-v4.webp";
+const terrain=(import.meta.env?.BASE_URL??"/")+"art/atlas/world-v5.webp";
 const compass=MAP_UI_ART+"compass.png";
 
 export class Atlas {
@@ -234,7 +235,7 @@ export class Atlas {
         <strong class="ua-tag">${this.current===k?"◎ คุณอยู่ที่นี่":"✓ เปิดแล้ว"}</strong></div>
       <div class="ua-info"><h3>${name(k)}</h3><div class="ua-lv"><b>${caption(k)}</b>${risk}</div>
       ${route}<h4>จุดสำคัญ</h4><p>${spots??"กำลังสำรวจ"}</p>
-      ${k==="c"?"":k===frost?"<p class='ua-note'>ธาตุเด่น · น้ำแข็ง</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===wreck?"<p class='ua-note'>ธาตุเด่น · โกสต์</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===iron?"<p class='ua-note'>ธาตุเด่น · เหล็กและดิน</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===thunder?"<p class='ua-note'>ธาตุเด่น · สายฟ้า</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===moon?"<p class='ua-note'>ธาตุเด่น · น้ำ</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===wind?"<p class='ua-note'>ธาตุเด่น · ลม</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===pollen?"<p class='ua-note'>ธาตุเด่น · แฟรี่</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":"<p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>"}
+      ${k==="c"?"":k===ember?"<p class='ua-note'>ธาตุเด่น · ไฟ</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===frost?"<p class='ua-note'>ธาตุเด่น · น้ำแข็ง</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===wreck?"<p class='ua-note'>ธาตุเด่น · โกสต์</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===iron?"<p class='ua-note'>ธาตุเด่น · เหล็กและดิน</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===thunder?"<p class='ua-note'>ธาตุเด่น · สายฟ้า</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===moon?"<p class='ua-note'>ธาตุเด่น · น้ำ</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===wind?"<p class='ua-note'>ธาตุเด่น · ลม</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===pollen?"<p class='ua-note'>ธาตุเด่น · แฟรี่</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":"<p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>"}
       <h4>ทางเชื่อม · ${routes.length} ประตู</h4>${row}</div>`;
   }
 }

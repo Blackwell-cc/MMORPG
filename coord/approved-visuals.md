@@ -1,5 +1,9 @@
 # UPCLASS Online · ภาพที่เลือกและไฟล์สำหรับทำงานต่อ
 
+## ลานผาอัคนี V3 · G9.93–94
+
+เจ้าของรับ [ภาพ V3](../art/final/embercliff-flats/selected.png) ให้สร้างฉากและเปิดเกมจริง · [ผังที่ประกอบ](../previews/embercliff-flats/overview.jpg) · [รายละเอียดและวิธีตรวจ](embercliff-flats.md) · codex/embercliff-flats รอตรวจรวม main
+
 ## แอ่งเกลือเหมันต์ V3 ป่าสนหนาว · G9.91–92
 
 เจ้าของรับ [ภาพ V3](../art/final/frostglass-basin-v3/selected.png) ให้สร้างและเปิดเกมจริง ใช้ [ผังจริง](../previews/frostglass-forest-v3/overview.webp), [ชิ้นส่วนและผลตรวจ](frostglass-forest-v3.md) · codex/frostglass-forest-v3 · เบต้า fe03db32 เปิดแล้ว รอ Claude Code ตรวจรวม main

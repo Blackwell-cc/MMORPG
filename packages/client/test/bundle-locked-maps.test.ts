@@ -13,6 +13,7 @@ import { HOLLOWWOOD_01 } from "@upclass/shared/data/hollowwood.generated.ts";
 import { FOREST_STAIRS, WATCHTOWER } from "@upclass/shared/data/west-fields.generated.ts";
 import { CAMP_BASE } from "@upclass/shared/data/caravan-camp.generated.ts";
 import { MILL_BASE, AMBER_BASE } from "@upclass/shared/data/windmill-bluff.generated.ts";
+import { EMBER_BASE } from "@upclass/shared/data/embercliff-flats.generated.ts";
 import { FROST_BASE } from "@upclass/shared/data/frostglass-basin.generated.ts";
 import { SPIRIT_BASE } from "@upclass/shared/data/spirit-wreck.generated.ts";
 import { IRON_BASE } from "@upclass/shared/data/ironwhorl-quarry.generated.ts";
@@ -28,8 +29,8 @@ import { CRYSTAL_BASE } from "@upclass/shared/data/crystal-cavern.generated.ts";
 import { MEADOW_01, TOWN_01 } from "@upclass/shared/data/maps.ts";
 
 const CLIENT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const FLAGS = ["UPCLASS_HOLLOWWOOD", "UPCLASS_WEST_FIELDS", "UPCLASS_CARAVAN_CAMP", "UPCLASS_WINDMILL", "UPCLASS_AMBER_BRIDGE", "UPCLASS_CRYSTAL_CAVERN", "UPCLASS_BELL_PINES", "UPCLASS_PLUM_RIDGE", "UPCLASS_SUN_RUINS", "UPCLASS_WILDWOOD", "UPCLASS_POLLEN_BELLS", "UPCLASS_WIND_RISE", "UPCLASS_MOON_MIRROR", "UPCLASS_THUNDER_PLATEAU", "UPCLASS_IRONWHORL_QUARRY", "UPCLASS_SPIRIT_WRECK", "UPCLASS_FROSTGLASS_BASIN"];
-const LOCKED: readonly MapLayout[] = [HOLLOWWOOD_01, FOREST_STAIRS, WATCHTOWER, CAMP_BASE, MILL_BASE, AMBER_BASE, CRYSTAL_BASE, PINES_BASE, PLUM_BASE, SUN_BASE, WILDWOOD_BASE, POLLEN_BASE, WIND_BASE, MOON_BASE, THUNDER_BASE, IRON_BASE, SPIRIT_BASE, FROST_BASE];
+const FLAGS = ["UPCLASS_HOLLOWWOOD", "UPCLASS_WEST_FIELDS", "UPCLASS_CARAVAN_CAMP", "UPCLASS_WINDMILL", "UPCLASS_AMBER_BRIDGE", "UPCLASS_CRYSTAL_CAVERN", "UPCLASS_BELL_PINES", "UPCLASS_PLUM_RIDGE", "UPCLASS_SUN_RUINS", "UPCLASS_WILDWOOD", "UPCLASS_POLLEN_BELLS", "UPCLASS_WIND_RISE", "UPCLASS_MOON_MIRROR", "UPCLASS_THUNDER_PLATEAU", "UPCLASS_IRONWHORL_QUARRY", "UPCLASS_SPIRIT_WRECK", "UPCLASS_FROSTGLASS_BASIN","UPCLASS_EMBERCLIFF_FLATS"];
+const LOCKED: readonly MapLayout[] = [HOLLOWWOOD_01, FOREST_STAIRS, WATCHTOWER, CAMP_BASE, MILL_BASE, AMBER_BASE, CRYSTAL_BASE, PINES_BASE, PLUM_BASE, SUN_BASE, WILDWOOD_BASE, POLLEN_BASE, WIND_BASE, MOON_BASE, THUNDER_BASE, IRON_BASE, SPIRIT_BASE, FROST_BASE, EMBER_BASE];
 
 /** จุดเกิดตามที่ตัวย่อโค้ดเขียน: {x:2509,y:1910,clearRadius:170} */
 const marker = (l: MapLayout) => Object.entries(l.spawn).map(([k, v]) => `${k}:${v}`).join(",");

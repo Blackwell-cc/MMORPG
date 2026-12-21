@@ -4,7 +4,7 @@ import { dodgeSign, signBox } from "./sign-dodge.ts";
 
 // Training recommendations only. Server links govern travel.
 export const suggested: Record<string,Range | undefined> = {
-  "frostglass-basin-01":[36,41], "spirit-wreck-01":[34,39], "ironwhorl-quarry-01":[32,37], "thunder-plateau-01":[27,32], "moon-mirror-01":[12,16], "wind-rise-01":[10,14], "pollen-bells-01":[8,12], "wildwood-01":[16,20], "sun-ruins-01":[14,18], "plum-ridge-01":[12,16], "bell-pines-01":[11,15],
+  "embercliff-flats-01":[30,35], "frostglass-basin-01":[36,41], "spirit-wreck-01":[34,39], "ironwhorl-quarry-01":[32,37], "thunder-plateau-01":[27,32], "moon-mirror-01":[12,16], "wind-rise-01":[10,14], "pollen-bells-01":[8,12], "wildwood-01":[16,20], "sun-ruins-01":[14,18], "plum-ridge-01":[12,16], "bell-pines-01":[11,15],
   "windmill-bluff-01":[31,37], "amber-root-01":[7,10], "crystal-cavern-01":[8,10],
   "forest-stairs-01":[16,22], "watchtower-01":[21,27], "caravan-camp-01":[26,32], "hollowwood-01":[10,17],
 };
