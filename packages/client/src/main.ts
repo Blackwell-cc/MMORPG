@@ -41,6 +41,12 @@ async function createLink(): Promise<GameLink> {
  * เฉพาะไฟล์ build จริง (ตอนพัฒนาใช้หน้าเลือกของโหมดทดลอง G18.18) · ปิดสวิตช์หรือถามไม่ได้ = เข้าเกมเป็น Warrior เหมือนเดิม
  */
 async function goPickClass(): Promise<boolean> {
+  const params = new URLSearchParams(location.search);
+  if (params.get("fake")!=="1" && (await accountStatus())?.characterEntry) {
+    if (params.get("entry") === "1" && ["main","extra","third"].includes(params.get("slot")??"")) return false;
+    location.replace(pickerHref(location.search));
+    return true;
+  }
   if (hasClassChoice(location.search) || new URLSearchParams(location.search).get("fake")==="1") return false;
   const localClasses=import.meta.env.DEV && /^(1|true)$/i.test(import.meta.env.VITE_UPCLASS_CLASSES ?? "");
   if (!localClasses && (!import.meta.env.PROD || !needsClassPick(location.search, await fetchBetaInfo(defaultEndpoint())))) return false;
@@ -64,7 +70,7 @@ async function boot(): Promise<void> {
     void (async () => {
       try {
         const info = await fetchBetaInfo(defaultEndpoint());
-        if (info?.trialClasses !== true) throw new Error("Character selection unavailable");
+        if (info?.trialClasses !== true && !(await accountStatus())?.characterEntry) throw new Error("Character selection unavailable");
         await link.leaveForPicker?.();
         location.assign(pickerHref(location.search));
       } catch {

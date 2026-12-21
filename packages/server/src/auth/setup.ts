@@ -2,6 +2,7 @@ import type {IncomingMessage,ServerResponse} from "node:http";
 import {Room,ServerError} from "colyseus";
 import type {CreateServerOptions} from "../app.ts";
 import {Accounts,AccountError} from "./accounts.ts";
+import type {CharacterEntry} from "./character-entry.ts";
 type Middleware=(req:IncomingMessage,res:ServerResponse,next:()=>void)=>void;
 const cookieName="upclass_account";
 function cookie(req:IncomingMessage){const m=(req.headers.cookie??"").match(/(?:^|;\s*)upclass_account=([A-Za-z0-9_-]{43})(?:;|$)/);return m?.[1]}
@@ -11,7 +12,7 @@ async function body(req:IncomingMessage){
  if(large)throw new AccountError(413,"คำขอยาวเกินไป");
  try{return JSON.parse(text||"{}")}catch{throw new AccountError(400,"คำขอไม่ถูกต้อง")}
 }
-export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:string,secure:boolean):CreateServerOptions{
+export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:string,secure:boolean,entry?:CharacterEntry):CreateServerOptions{
  const allowed=new URL(origin).origin;
  if(secure&&!allowed.startsWith("https://"))throw new Error("Account origin must use HTTPS in production");
  const rates=new Map<string,{count:number;until:number}>();
@@ -26,7 +27,7 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
   void (async()=>{
    try{
     if(req.method==="GET"&&path==="/account-api/status"){
-     const session=accounts.session(cookie(req));return send(res,200,{enabled:true,authenticated:!!session,username:session?.username});
+     const session=accounts.session(cookie(req));return send(res,200,{enabled:true,authenticated:!!session,username:session?.username,...(entry?{characterEntry:true}:{})});
     }
     if(req.method!=="POST"||incoming!==allowed||!req.headers["content-type"]?.startsWith("application/json"))throw new AccountError(403,"คำขอไม่ถูกต้อง");
     const now=Date.now();for(const [key,v]of rates)if(v.until<=now)rates.delete(key);
@@ -37,11 +38,13 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
     if(++rate.count>(path.endsWith("ticket")?120:20)||rates.size>2000)throw new AccountError(429,"คำขอมากเกินไป กรุณารอสักครู่");
     if(path==="/account-api/login"||path==="/account-api/register"){
      const input=await body(req);
-     const result=path.endsWith("register")?await accounts.register(input.username,input.password,input.legacy):await accounts.login(input.username,input.password);
+     const result=path.endsWith("register")?await accounts.register(input.username,input.password,entry?[]:input.legacy):await accounts.login(input.username,input.password);
      res.setHeader("Set-Cookie",cookieName+"="+result.token+"; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800"+(secure?"; Secure":""));
      return send(res,200,{username:result.username});
     }
-    const token=cookie(req);if(!token||!accounts.session(token))throw new AccountError(401,"กรุณาเข้าสู่ระบบ");
+    const token=cookie(req);const session=accounts.session(token);if(!token||!session)throw new AccountError(401,"กรุณาเข้าสู่ระบบ");
+    if(entry&&path==="/account-api/characters")return send(res,200,{slots:await entry.roster(session.id)});
+    if(entry&&path==="/account-api/create-character")return send(res,200,await entry.create(session.id,await body(req)));
     if(path==="/account-api/ticket")return send(res,200,{ticket:accounts.ticket(token)});
     if(path==="/account-api/logout"){accounts.logout(token);res.setHeader("Set-Cookie",cookieName+"=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"+(secure?"; Secure":""));return send(res,200,{ok:true})}
     throw new AccountError(404,"ไม่พบคำสั่ง");
@@ -66,9 +69,10 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
     if(!this.clients.some(c=>c.sessionId===client.sessionId))this.accountSessions.delete(client.sessionId);
    }
    override async onAuth(client:any,options:any,context:any){
-    let key:string;try{key=accounts.player(options?.accountTicket,options?.accountSlot,options?.mageTrial===true?"mage":options?.archerTrial===true?"archer":"warrior")}catch{throw new ServerError(4214,"กรุณาเข้าสู่ระบบ")}
+    let key:string;try{key=accounts.player(options?.accountTicket,options?.accountSlot,entry?"warrior":options?.mageTrial===true?"mage":options?.archerTrial===true?"archer":"warrior")}catch{throw new ServerError(4214,"กรุณาเข้าสู่ระบบ")}
+    if(entry&&!entry.named(key))throw new ServerError(4214,"กรุณาสร้างตัวละครก่อนเข้าเกม");
     this.accountSessions.set(client.sessionId,accounts.admission(options.accountTicket)!);
-    const safe={...options,playerKey:key};
+    const safe={...options,playerKey:key,...(entry?{mageTrial:false,archerTrial:false}:{})};
     const parent=Base.prototype.onAuth;
     return parent?await parent.call(this,client,safe,context):true;
    }
