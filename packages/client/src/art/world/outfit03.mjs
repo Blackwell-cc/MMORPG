@@ -8,6 +8,32 @@ export function oak(c,image){
  c.restore()
 }
 
+export const skinPalette = [
+  ["#bd785e","#edb390","#ffdab6"],
+  ["#a86a4d","#d99a74","#efb995"],
+  ["#905639","#b97e51","#d69b6a"],
+  ["#704531","#935c40","#ae704e"],
+  ["#4d2d23","#654032","#784934"],
+];
+// Garment coordinates. The two edges meet under the jaw, where the head
+// layer naturally occludes them. Only the front lip crosses the throat.
+// Keep the jaw shadow independent of the colour of the lining.
+export function insetNeck(c, tone, opening, left, right, chin, width=5){
+  const [shade,mid,light]=skinPalette[tone]??skinPalette[0];
+  c.save();
+  const neck=new Path2D(opening);
+  const g=c.createLinearGradient(left,chin,right,chin+16);
+  g.addColorStop(0,shade);g.addColorStop(.36,mid);g.addColorStop(.9,light);
+  c.fillStyle=g;c.fill(neck);
+  c.lineJoin="round";c.lineWidth=width;c.strokeStyle="#371d17";c.stroke(neck);
+  c.clip(neck);
+  c.translate(left,chin);
+  c.scale((right-left)/100,width/5);
+  c.fillStyle="#60201861";
+  c.fill(new Path2D("M-10 -90H115V19Q36 20 -10 -12Z"));
+  c.restore();
+}
+
 const rad=Math.PI/180,ink='#381e16'
 const unit=276/1135
 function joint(c,b,fn,angle=0){
@@ -82,11 +108,12 @@ export function cutOutfit(img){
      cuffs[j](c)
    },j?86:99)
  }
- function arm(c,b,j,top,forearmWrap=true){
+ function arm(c,b,j,top,forearmWrap=true,tone=0){
    const {shoulder:s,elbow:e,hand:h}=b
    const full='M'+s.x+' '+s.y+'L'+e.x+' '+e.y+(b.cover?'':'L'+h.x+' '+h.y)
    path(c,full,null,ink,34)
-   path(c,full,null,ramp(c,e.x-15,e.y-8,e.x+15,e.y+6,'#d17d58','#ffcc9e','#ed996c'),27)
+   const colors=skinPalette[tone]||skinPalette[0]
+   path(c,full,null,ramp(c,e.x-15,e.y-8,e.x+15,e.y+6,colors[0],colors[2],colors[1]),27)
    if(top)joint(c,s,()=>{
      c.scale(Math.max(.52,Math.hypot(e.x-s.x,e.y-s.y)/50),1)
      path(c,'M-2 -18 Q-16 -16 -16 -2 Q-15 16 -5 18 L35 18 Q40 1 35 -17Z',ramp(c,-19,-10,23,13,'#f5d199','#ffdfae','#ce8b51'))
@@ -108,11 +135,12 @@ export function cutOutfit(img){
      if(!top)path(c,'M-49 1 Q0 9 49 0 L53 16 Q0 26 -53 14Z',bottom?'#594628':'#c58e6b')
    })
  }
- function chest(c,r){
+ function chest(c,r,tone=0){
    joint(c,r.chest,()=>{
      path(c,'M-26 -89 L-21 -130 H24 L32 -90 L21 -67 H-23Z','#ed9c73')
      path(c,'M-56 -91 Q-43 -111 0 -98 Q59 -109 52 -73 L38 -36 L31 -17 H-36 L-54 -62Z',ramp(c,-54,-76,50,-70,'#a6663f','#fcdca1','#b17343'))
      torso(c)
+     insetNeck(c,tone,"M-23 -140 H23 L23 -110 L9 -98 L1 -97 L-23 -108Z",-23,23,-115,2.6)
    })
    // Let the far pauldron pass behind the chest as the sword arm crosses.
    joint(c,r.left.shoulder,()=>{

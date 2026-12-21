@@ -60,7 +60,7 @@ export function towerCuff(c){
   c.restore()
 }
 export function makeBook(img, drawCover){
-  return function book(c,{elbow:e,hand:h,cover:b},wrap=true,fabric){
+  return function book(c,{elbow:e,hand:h,cover:b},wrap=true,fabric,skin){
       const path=(s,fill,edge='#351e21',width=2.8)=>{
         const p=new Path2D(s)
         if(fill){c.fillStyle=fill;c.fill(p)}
@@ -91,7 +91,7 @@ export function makeBook(img, drawCover){
       // Forearm passes in front of the lower cover. Point from the wrist to the outside elbow.
       c.save();c.translate(h.x,h.y);c.rotate(Math.atan2(e.y-h.y,e.x-h.x))
       path('M7 -14 Q28 -12 39 -15 Q56 -17 60 -7 Q69 17 43 17 L8 16Z',
-        gradient(0,-16,0,17,fabric||['#cb8057','#ffdbb5','#f9b788','#bd6744']))
+        gradient(0,-16,0,17,fabric||(skin?[skin[0],skin[2],skin[1],skin[0]]:['#cb8057','#ffdbb5','#f9b788','#bd6744'])))
       if(fabric) towerCuff(c)
       if(wrap){
       path('M11 -14 Q24 -11 41 -16 Q49 -5 42 17 L11 16Z',
