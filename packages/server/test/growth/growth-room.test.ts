@@ -20,7 +20,8 @@ import {
   type TransferEvent,
 } from "@upclass/shared";
 import { ITEM } from "@upclass/shared/data/items.ts";
-import { MAIN_QUEST_POINTS, MAIN_QUEST_DATA } from "@upclass/shared/data/main-quests.ts";
+import { MAIN_QUEST_POINTS, MAIN_QUEST_DATA, MAIN_QUEST_GOALS } from "@upclass/shared/data/main-quests.ts";
+import { TUTORIAL_GOALS } from "@upclass/shared/data/tutorial.ts";
 import { playerMaxHp } from "@upclass/shared/data/progression.ts";
 import { bagRulesOf } from "../../src/shop/shop-service.ts";
 import { GROWTH, SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
@@ -383,7 +384,7 @@ test("G10.37 tutorial and main quest accept/turn-in retain Heart without repeate
  await heartCommand(room,p,C2S.tutorialConfirm,{requestId:"heart-signup",step:"join-guild"});assert.equal(st.hp,20);
  await services.tutorial.apply(p.playerId,{kind:"equip",itemTypeId:ITEM.travelerSword},TOWN_MAP_ID);
  await services.tutorial.apply(p.playerId,{kind:"buy",itemTypeId:ITEM.hpPotionS,qty:1,key:"fixture-buy"},TOWN_MAP_ID);
- for(let i=0;i<3;i++)await services.tutorial.apply(p.playerId,{kind:"kill",typeId:"slime.leaf",key:"fixture-slime"+i},FIRST_MAP.id);
+ for(let i=0;i<TUTORIAL_GOALS.defeat;i++)await services.tutorial.apply(p.playerId,{kind:"kill",typeId:"slime.leaf",key:"fixture-slime"+i},FIRST_MAP.id);
  await services.save.commitPickup({playerId:p.playerId,requestId:"fixture-jelly",dropId:"heart-natural-jelly",itemTypeId:ITEM.slimeJelly,qty:1},bagRulesOf()(ITEM.slimeJelly));
  await services.tutorial.apply(p.playerId,{kind:"pickup",itemTypeId:ITEM.slimeJelly,qty:1,key:"heart-natural-jelly"},FIRST_MAP.id);
  await services.shop!.sell({playerId:p.playerId,requestId:"fixture-sell",npcId:"town-buyer",itemTypeId:ITEM.slimeJelly,qty:1});
@@ -394,18 +395,18 @@ test("G10.37 tutorial and main quest accept/turn-in retain Heart without repeate
  let v=await services.mainQuest!.view(p.playerId);placeHeart(room,p,v.npc);
  await heartCommand(room,p,"mainQuestAction",{requestId:"heart-q2-accept",questId:v.questId,action:"accept"});assert.equal(st.hp,20);
  const target=MAIN_QUEST_DATA[0]!.objectives[0]!.target as any;
- for(let i=0;i<5;i++)await services.mainQuest!.kill(p.playerId,{key:"heart-mushroom"+i,typeId:target.typeId,level:2,mapId:FIRST_MAP.id});
- v=await services.mainQuest!.view(p.playerId);placeHeart(room,p,v.objective!.target);
+ for(let i=0;i<MAIN_QUEST_GOALS["episode02.monsterGoal"]!;i++)await services.mainQuest!.kill(p.playerId,{key:"heart-mushroom"+i,typeId:target.typeId,level:2,mapId:FIRST_MAP.id});
+ v=await services.mainQuest!.view(p.playerId);assert.equal(v.status,"active");assert.notEqual(v.objective!.key,"hunt","full configured hunt advances to explicit inspection");placeHeart(room,p,v.objective!.target);
  await heartCommand(room,p,"mainQuestAction",{requestId:"heart-kai",questId:v.questId,action:"interact",objectiveKey:v.objective!.key});
  v=await services.mainQuest!.view(p.playerId);placeHeart(room,p,v.npc);
  await heartCommand(room,p,"mainQuestAction",{requestId:"heart-q2-submit",questId:v.questId,action:"submit"});assert.equal(st.hp,20);
  await heartCommand(room,p,"mainQuestAction",{requestId:"heart-q2-submit",questId:v.questId,action:"submit"});assert.equal(st.hp,20);
  v=await services.mainQuest!.view(p.playerId);placeHeart(room,p,v.npc);
  await heartCommand(room,p,"mainQuestAction",{requestId:"heart-q3-accept",questId:v.questId,action:"accept"});
- for(let i=0;i<5;i++)await services.mainQuest!.kill(p.playerId,{key:"heart-bun"+i,typeId:"bun.sprout",level:4,mapId:FIRST_MAP.id});
+ for(let i=0;i<MAIN_QUEST_GOALS["episode03.monsterGoal"]!;i++)await services.mainQuest!.kill(p.playerId,{key:"heart-bun"+i,typeId:"bun.sprout",level:4,mapId:FIRST_MAP.id});
  await p.sdk.leave();await until(()=>!room.state.players.has(p.sessionId),"left town for field fixture");await services.world.setLastMap(p.playerId,FIRST_MAP.id);
  const field=await makeRoom(colyseus,{slimes:[],spawn:{x:600,y:600}}),f=await enterField(field.room,key);st=field.room.state.players.get(f.sessionId)!;assert.equal(st.maxHp,heartMax(st.level));st.hp=20;
- v=await services.mainQuest!.view(f.playerId);placeHeart(field.room,f,v.objective!.target);
+ v=await services.mainQuest!.view(f.playerId);assert.equal(v.status,"active");assert.notEqual(v.objective!.key,"hunt","configured rabbit hunt remains complete after room entry");placeHeart(field.room,f,v.objective!.target);
  await heartCommand(field.room,f,"mainQuestAction",{requestId:"heart-sign",questId:v.questId,action:"interact",objectiveKey:v.objective!.key});assert.equal(st.hp,20);
  await f.sdk.leave();await until(()=>!field.room.state.players.has(f.sessionId),"left field");
  const backRoom=await makeTown(),back=await enterTown(backRoom.room,key);st=backRoom.room.state.players.get(back.sessionId)!;assert.equal(st.maxHp,heartMax(st.level));st.hp=20;
