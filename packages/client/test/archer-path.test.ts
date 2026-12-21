@@ -57,7 +57,7 @@ test("G5.77 a class-changed Archer (slot from ?entry=1) can put its learned skil
   assert.equal(h.placeSkill("8", TEMPEST.id, RANKS), true);
 });
 
-test("G12.14 AUTO uses every learned Archer attack skill", { todo: "G12.14 AUTO ของ Archer ใช้ได้แค่ volley pierce" }, () => {
+test("G12.14 AUTO uses every learned Archer attack skill", () => {
   const h = new HotbarItems(memory(), "archer.main.default");
   h.syncArcher(RANKS);
   assert.deepEqual(huntingSkills(AUTO_DEFAULT, h.entries(), RANKS, true).sort(), ATTACKS);

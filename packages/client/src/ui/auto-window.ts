@@ -4,7 +4,7 @@ import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { skillArt } from "../art/ui/v109-art.ts";
 import { QUEST_ART } from "../art/ui/v71-art.ts";
-import { ARCHER_HUNT_SKILLS, AUTO_FULL, autoChoice, autoSkillOk, autoSkillRank, skillDef, type AutoChoice } from "../logic/auto-hunt.ts";
+import { AUTO_FULL, autoChoice, autoSkillOk, autoSkillRank, skillDef, type AutoChoice } from "../logic/auto-hunt.ts";
 import { HOTBAR_KEYS, type HotbarLayout } from "../logic/hotbar-items.ts";
 import { itemIcon } from "./item-icon.ts";
 import { el, img } from "./town-panels.ts";
@@ -189,10 +189,9 @@ export class AutoWindow {
       };
     }
     const usable = new Set<string>();
-    const picked = () => find(".au-picked").textContent = `ใช้ ${draft.skills.length} / ${usable.size} ท่า`;
-    // Archer: สกิลอยู่ที่ปุ่ม 1 (สามศรไล่เงา) และ 2 (ศรผ่าแนว) ตายตัว ไม่ได้อยู่บนแถบลัด
-    const [pierceId, volleyId] = ARCHER_HUNT_SKILLS as readonly [string, string];
-    const layout: HotbarLayout = ctx.archer ? {"1":{kind:"skill",id:volleyId},"2":{kind:"skill",id:pierceId}} : ctx.slots;
+    const picked = () => find(".au-picked").textContent = `ใช้ ${draft.skills.filter(id => usable.has(id)).length} / ${usable.size} ท่า`;
+    // (G12.14 แชมป์) ทุกอาชีพแสดงแถบลัดจริง: Archer มีสกิลบนแถบลัดแล้ว (G5.34 G5.77) ไม่ใช่ปุ่ม 1 2 ตายตัว
+    const layout: HotbarLayout = ctx.slots;
     for (const key of HOTBAR_KEYS) {
       const entry = layout[key];
       const slot = el("label", "", bar);
@@ -224,7 +223,7 @@ export class AutoWindow {
         el("small", "", slot).textContent = entry?.kind === "item" ? "ยา" : entry ? "ล็อก" : "ว่าง";
       }
     }
-    draft.skills = draft.skills.filter(id => usable.has(id));
+    // (G12.14) ไม่ทิ้งสกิลที่ไม่อยู่บนแถบนี้: Novice ที่เปิด AUTO แล้วเปลี่ยนเป็น Archer หรือ Mage ยังได้สกิลที่ติ๊กไว้ตามค่าเริ่มต้น
     picked();
 
     const input = (key: keyof AutoChoice) => find<HTMLInputElement>(`input[name="${key}"]`);
