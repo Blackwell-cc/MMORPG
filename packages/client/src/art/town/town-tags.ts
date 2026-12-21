@@ -43,6 +43,12 @@ function drawQuestMark(c: CanvasRenderingContext2D, x: number, y: number, kind: 
   c.restore();
 }
 
+/** (แชมป์ G10.50) กว้างของป้าย (พิกเซลจอ) ตามที่ drawTownTag วาด · ตั้งฟอนต์ป้ายให้ c ด้วย */
+export function townTagWidth(c: CanvasRenderingContext2D, label: string): number {
+  c.font = `600 18px ${FONT}`;
+  return c.measureText(label).width + 61;
+}
+
 /**
  * วาดป้าย 1 ป้ายในพิกัดโลก (x, y = กลางป้าย) · current = กดใช้ได้ตอนนี้ (แสดงปุ่ม key ข้างป้าย)
  * mark (G10.19) = สถานะเควสเหนือป้าย คลิกได้ · ปุ่ม key ข้างป้ายยังขึ้นตามเดิมเมื่ออยู่ในระยะ
@@ -58,8 +64,7 @@ export function drawTownTag(
   const person = tag.kind === "talk";
   const { x, y } = tag;
   c.save();
-  c.font = `600 18px ${FONT}`;
-  const width = c.measureText(tag.label).width + 61;
+  const width = townTagWidth(c, tag.label);
   const top = y - 18;
   const left = x - width / 2;
   c.fillStyle = person ? "#164939f5" : "#55361def";
