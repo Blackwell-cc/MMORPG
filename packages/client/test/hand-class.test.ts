@@ -11,7 +11,7 @@ test("G7.61 outfit 03 and all current hand items obey the class matrix", () => {
       assert.equal(equipStateOf(id, 1, role).kind, "ok");
     }
     const hands = Object.values(EQUIPMENT).filter(e => e.slot.endsWith("-hand"));
-    assert.equal(hands.length, 65);
+    assert.equal(hands.length, 67); // (G7.105) +ดาบเริ่มต้น +โล่เริ่มต้น
     for (const def of hands) {
       const allowed = def.hand === "bow" || def.hand === "quiver" ? role === "archer"
         : def.hand === "staff" || def.hand === "spellbook" ? role === "mage"
