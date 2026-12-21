@@ -2,11 +2,13 @@ import {accountStatus,accountPost} from "../logic/account.ts";
 const q=<T extends HTMLElement>(s:string)=>document.querySelector<T>(s)!;
 const form=q<HTMLFormElement>("form"),username=q<HTMLInputElement>("#username"),password=q<HTMLInputElement>("#password"),confirm=q<HTMLInputElement>("#confirm"),submit=q<HTMLButtonElement>("#submit"),message=q("#message");
 const params=new URLSearchParams(location.search),next=params.get("next");
-const target=next?.startsWith("/")&&!next.startsWith("//")&&!next.includes("\\")&&!next.startsWith("/account.html")?next:"/characters.html"+(params.has("port")?"?port="+encodeURIComponent(params.get("port")!):"");
+const pickerTarget="/characters.html"+(params.has("port")?"?port="+encodeURIComponent(params.get("port")!):"");
+let target=next?.startsWith("/")&&!next.startsWith("//")&&!next.includes("\\")&&!next.startsWith("/account.html")?next:pickerTarget;
 let mode="login";
+let freshEntry=false;
 for(const name of ["login","register"]){
  q<HTMLButtonElement>("#"+name).onclick=()=>{
-  mode=name;message.textContent="";q("#legacy-row").hidden=name!=="register";q("#confirmation").hidden=name!=="register";confirm.required=name==="register";
+  mode=name;message.textContent="";q("#legacy-row").hidden=freshEntry||name!=="register";q("#confirmation").hidden=name!=="register";confirm.required=name==="register";
   password.autocomplete=name==="register"?"new-password":"current-password";submit.textContent=name==="register"?"สร้างบัญชี":"เข้าสู่ระบบ";
   for(const id of ["login","register"])q("#"+id).setAttribute("aria-selected",String(id===name));
  };
@@ -18,7 +20,7 @@ form.onsubmit=async e=>{
  submit.disabled=true;message.textContent="กำลังตรวจสอบ…";
  try{
  const legacy:Array<{job:string;slot:string;key:string}>=[];
- if(mode==="register"&&q<HTMLInputElement>("#legacy").checked){
+ if(mode==="register"&&!freshEntry&&q<HTMLInputElement>("#legacy").checked){
   for(const job of ["warrior","mage","archer"])for(const slot of ["main","extra"]){
    const base=slot==="main"?"": "picker-extra";
    const suffix=job==="warrior"?base:job+"."+(base||"main.default");
@@ -30,6 +32,7 @@ form.onsubmit=async e=>{
  catch(error){message.textContent=error instanceof Error?error.message:"กรุณาลองใหม่";submit.disabled=false}
 };
 void accountStatus().then(status=>{
+ freshEntry=status?.characterEntry===true;if(freshEntry){q("#legacy-row").hidden=true;target=pickerTarget;}
  if(!status?.enabled){submit.disabled=true;message.textContent="ระบบบัญชียังไม่เปิดบนเซิร์ฟเวอร์นี้"}
  else if(status.authenticated)location.replace(target);
 }).catch(()=>{submit.disabled=true;message.textContent="ติดต่อระบบบัญชีไม่ได้ กรุณาโหลดใหม่"});

@@ -47,7 +47,12 @@ export class NovicePanel {
     this.choiceConfirm.onclick=()=>{if(this.selected&&this.level>=10&&!this.pending){this.pending=choose(this.selected);this.describeChoice();}};
     this.choiceStatus.className="bonus-status";
     this.careers.append(this.choiceInfo,this.choiceConfirm,this.choiceStatus);
-    body.append(this.values,this.points,this.levelButton,this.capButton,this.careers,fresh,note);
+    const accountEntry = new URLSearchParams(location.search).get("entry") === "1";
+    if (accountEntry) {
+      this.root.setAttribute("aria-label","เส้นทางอาชีพ Novice");
+      note.textContent="กด C เพื่อดูสเตตัส · เก็บเลเวลจากการผจญภัย";
+      body.append(this.values,this.points,this.careers,note);
+    } else body.append(this.values,this.points,this.levelButton,this.capButton,this.careers,fresh,note);
     this.root.append(toggle,this.heading,body);
     for(const event of ["pointerdown","pointerup","mousedown","mouseup","click","wheel"])
       this.root.addEventListener(event,e=>e.stopPropagation());

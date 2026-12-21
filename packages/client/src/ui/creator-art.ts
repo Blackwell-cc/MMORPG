@@ -3,6 +3,9 @@ import bandUrl from "/art/outfit03/oakBand.png?url";
 import body from "/art/v99g/rig.png?url";
 import { dress } from "../art/world/codex/warrior-v99g/warrior-rig-v99b/wardrobe.mjs";
 import { evaluate } from "../art/world/codex/warrior-v99g/warrior-rig-v99b/motion.mjs";
+import { draw as drawLayers } from "../art/world/codex/mage/mage.mjs";
+import { NOVICE_PARTS, setNoviceParts, noviceLayers } from "../art/world/novice-outfit.mjs";
+import { NOVICE_LOOK_MASK } from "../art/world/novice-equipment-flags.mjs";
 
 export const dyes = [
   "272331",
@@ -32,6 +35,25 @@ async function image(url: string) {
 }
 
 export const armor = () => image(body);
+
+let noviceAssets: Promise<void> | undefined;
+export function loadNovicePreview() {
+  return noviceAssets ??= Promise.all(NOVICE_PARTS.map(async name => [name,await image(`/art/novice-b-items/${name}.png`)] as const))
+    .then(entries => setNoviceParts(Object.fromEntries(entries))).catch(error => { noviceAssets=undefined; throw error; });
+}
+
+export function drawNovicePreview(view: HTMLCanvasElement, parts: HTMLImageElement, portrait: Portrait) {
+  const c = view.getContext("2d")!;
+  c.clearRect(0,0,view.width,view.height);
+  const pass = (...slots: Slot[]) => (ctx: CanvasRenderingContext2D) => {
+    ctx.save();alignHead(ctx);
+    for (const slot of slots) portrait.layer(ctx,slot);
+    ctx.restore();
+  };
+  const customHead = {key:portrait.id,back:pass("back"),front:pass("face","crown","front","side")};
+  const kit = {head:"none",body:"none",legs:"none","right-hand":"none","left-hand":"none"};
+  drawLayers(c,{parts,face:blank,shield:blank,customHead,outfit03:noviceLayers(undefined,NOVICE_LOOK_MASK,true)},"warrior",kit,evaluate("idle",0),view.width/2,497,1,1);
+}
 export type Slot = "back" | "crown" | "front" | "side" | "face";
 type Sprites = Partial<Record<Slot, HTMLImageElement>>;
 export async function sheet(female: boolean, style?: string) {

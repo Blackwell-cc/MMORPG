@@ -81,7 +81,21 @@ enter.onclick = () => launch(card === "extra" ? extra : card);
 lab.onclick = () => launch("lab");
 window.addEventListener("pageshow", () => select(card));
 select("warrior");
-void accountStatus().then(status=>{
+const oldPicker=document.querySelector<HTMLElement>("main")!;
+oldPicker.hidden=true;
+void accountStatus().then(async status=>{
+ if(status?.characterEntry){
+   if(!status.authenticated){location.replace(accountHref());return;}
+   const {showCharacterStages}=await import("./character-stages.ts");
+   await showCharacterStages();return;
+ }
+ oldPicker.hidden=false;
+ if (online) {
+   enter.disabled = true;
+   const info=await fetchBetaInfo(defaultEndpoint());
+   if (info?.trialClasses !== true) {location.replace(classGameHref(location.search));return;}
+   enter.disabled = false;
+ }
  if(!status?.enabled)return;
  if(!status.authenticated){location.replace(accountHref());return}
  const line=document.createElement("p");
@@ -90,13 +104,4 @@ void accountStatus().then(status=>{
  const logout=document.createElement("button");logout.type="button";logout.textContent="ออกจากระบบ";
  logout.onclick=()=>{logout.disabled=true;void accountPost("logout").then(()=>location.assign(accountHref())).catch(()=>{logout.disabled=false;logout.textContent="ลองออกจากระบบอีกครั้ง"})};
  line.append(label,logout);document.querySelector("main")!.append(line);
-}).catch(()=>{note.textContent="ติดต่อระบบบัญชีไม่ได้ กรุณาโหลดใหม่";enter.disabled=true});
-
-if (online) {
-  // ถามเซิร์ฟเวอร์ก่อนให้กดเข้าเกม: ปิดคลาสทดลองหรือถามไม่ได้ = หน้าเกม Warrior แบบเดิม
-  enter.disabled = true;
-  void fetchBetaInfo(defaultEndpoint()).then((info) => {
-    if (info?.trialClasses !== true) return location.replace(classGameHref(location.search));
-    enter.disabled = false;
-  });
-}
+}).catch(()=>{oldPicker.hidden=false;note.textContent="ติดต่อระบบบัญชีไม่ได้ กรุณาโหลดใหม่";enter.disabled=true});

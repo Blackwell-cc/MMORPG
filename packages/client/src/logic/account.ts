@@ -1,16 +1,16 @@
 import {defaultEndpoint} from "../net/connection.ts";
-export interface AccountStatus{enabled:boolean;authenticated:boolean;username?:string}
+export interface AccountStatus{enabled:boolean;authenticated:boolean;username?:string;characterEntry?:boolean}
 export async function accountStatus():Promise<AccountStatus|undefined>{
  const res=await fetch(defaultEndpoint()+"/account-api/status",{credentials:"include",signal:AbortSignal.timeout(8000)});
  if(res.status===404)return undefined;
  if(!res.ok)throw new Error("ติดต่อระบบบัญชีไม่ได้");
  return res.json();
 }
-export async function accountPost(path:string,body:unknown={}){
+export async function accountPost<T={username?:string;ticket?:string}>(path:string,body:unknown={}):Promise<T>{
  const res=await fetch(defaultEndpoint()+"/account-api/"+path,{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
  let data;try{data=await res.json()}catch{throw new Error("ติดต่อระบบบัญชีไม่ได้ กรุณาลองใหม่")}
  if(!res.ok)throw new Error(data.message??"กรุณาลองใหม่");
- return data as {username?:string;ticket?:string};
+ return data as T;
 }
 export function accountHref(){
  const url=new URL("/account.html",location.origin);

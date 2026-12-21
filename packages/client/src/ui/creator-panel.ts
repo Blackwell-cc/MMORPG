@@ -1,5 +1,5 @@
 import type { TrialJob } from "../logic/class-pick.ts";
-import { Portrait, slotNames, type Slot, dyes, skin, sheet, armor } from "./creator-art.ts";
+import { Portrait, slotNames, type Slot, dyes, skin, sheet, armor, loadNovicePreview, drawNovicePreview } from "./creator-art.ts";
 import village from "../../../../previews/creator-b/village-clean.webp";
 import logo from "../art/brand/upclass-online.webp";
 import css from "./creator-style.css?raw";
@@ -104,6 +104,8 @@ export class Creator {
   private color = 3;
   private tone = 0;
   private job: TrialJob = "warrior";
+  private novice = false;
+  setNovice() { this.novice = true; }
   private ranged?: import("./creator-ranged.ts").DrawRanged;
   private tiles: Portrait[] = [];
   private parts?: HTMLImageElement;
@@ -218,7 +220,7 @@ export class Creator {
       const [img, parts, ranged] = await Promise.all([
         sheet(this.female),
         this.parts ?? armor(),
-        job === "warrior" ? undefined : this.ranged ?? import("./creator-ranged.ts").then(m => m.prepare(job)),
+        this.novice ? loadNovicePreview().then(()=>undefined) : job === "warrior" ? undefined : this.ranged ?? import("./creator-ranged.ts").then(m => m.prepare(job)),
       ]);
       if (version !== this.version) return;
       this.parts = parts;
@@ -308,7 +310,8 @@ export class Creator {
       b.textContent = (active ? "✓ " : "") + captions[i]!;
     });
     if (!current || !this.parts) return;
-    if (this.ranged) this.ranged(this.view, this.parts, current);
+    if (this.novice) drawNovicePreview(this.view, this.parts, current);
+    else if (this.ranged) this.ranged(this.view, this.parts, current);
     else current.draw(this.view, this.parts, false, false, this.hidden, this.band, "idle", 0, this.rear);
   }
 }

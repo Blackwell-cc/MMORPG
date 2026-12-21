@@ -72,12 +72,16 @@ CREATE INDEX IF NOT EXISTS login_session_account ON login_sessions(account_id);`
   return ticket;
  }
  player(ticket:unknown,slot:unknown,job="warrior"){
-  if(typeof ticket!=="string"||ticket.length>100||!["main","extra"].includes(String(slot)))throw new AccountError(401,"กรุณาเข้าสู่ระบบ");
+  if(typeof ticket!=="string"||ticket.length>100||!["main","extra","third"].includes(String(slot)))throw new AccountError(401,"กรุณาเข้าสู่ระบบ");
   const row=this.db.prepare("SELECT a.id FROM login_tickets t JOIN login_sessions s ON s.token=t.session_token JOIN login_accounts a ON a.id=s.account_id WHERE t.token=? AND t.expires>? AND s.expires>?").get(hash(ticket),this.now(),this.now()) as {id:string}|undefined;
   if(!row)throw new AccountError(401,"กรุณาเข้าสู่ระบบใหม่");
   if(!["warrior","mage","archer"].includes(job))throw new AccountError(400,"อาชีพไม่ถูกต้อง");
-  const linked=this.db.prepare("SELECT raw_key FROM login_characters WHERE account_id=? AND job=? AND slot=?").get(row.id,job,String(slot)) as {raw_key:string}|undefined;
-  return linked?.raw_key??"account."+row.id+"."+slot;
+  return this.slotKey(row.id, String(slot), job);
+ }
+ slotKey(accountId:string,slot:string,job="warrior"){
+  if(!["main","extra","third"].includes(slot))throw new AccountError(400,"ช่องตัวละครไม่ถูกต้อง");
+  const linked=this.db.prepare("SELECT raw_key FROM login_characters WHERE account_id=? AND job=? AND slot=?").get(accountId,job,slot) as {raw_key:string}|undefined;
+  return linked?.raw_key??"account."+accountId+"."+slot;
  }
  logout(token:string){
   const key=hash(token);

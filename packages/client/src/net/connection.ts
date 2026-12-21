@@ -626,7 +626,8 @@ export class ColyseusLink implements GameLink {
         if(!status.authenticated){this.moved=true;location.assign(accountHref());throw new Error("กรุณาเข้าสู่ระบบ")}
         const response=await accountPost("ticket");
         this.joinOptions.accountTicket=response.ticket;
-        this.joinOptions.accountSlot=new URLSearchParams(location.search).get("slot")==="picker-extra"?"extra":"main";
+        const selected=new URLSearchParams(location.search).get("slot");
+        this.joinOptions.accountSlot=selected==="picker-extra"||selected==="extra"?"extra":selected==="third"?"third":"main";
       }
     }
     const token = tryToken ? this.tokens.load() : undefined;
