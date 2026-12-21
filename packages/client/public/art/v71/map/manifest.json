@@ -805,6 +805,126 @@
       "sourceId": "wind-rise-01",
       "bytes": 829450,
       "quality": 94
+    },
+    "moon-mirror-01": {
+      "file": "moon-mirror-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 7680,
+      "worldHeight": 4320,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "approved",
+      "source": "G9.77 · art/final/moon-mirror/layout.json",
+      "sourceId": "moon-mirror-01",
+      "bytes": 746296,
+      "quality": 94
+    },
+    "thunder-plateau-01": {
+      "file": "thunder-plateau-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 7136,
+      "worldHeight": 4014,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "approved",
+      "source": "G9.79 · art/final/thunder-plateau/layout.json",
+      "sourceId": "thunder-plateau-01",
+      "bytes": 1050740,
+      "quality": 94
+    },
+    "ironwhorl-quarry-01": {
+      "file": "ironwhorl-quarry-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 7584,
+      "worldHeight": 4266,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "approved",
+      "source": "G9.81 · art/final/ironwhorl-quarry/layout.json",
+      "sourceId": "ironwhorl-quarry-01",
+      "bytes": 1159714,
+      "quality": 94
+    },
+    "spirit-wreck-01": {
+      "file": "spirit-wreck-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 7568,
+      "worldHeight": 4257,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "approved",
+      "source": "G9.83 · art/final/spirit-wreck/layout.json",
+      "sourceId": "spirit-wreck-01",
+      "bytes": 1128062,
+      "quality": 94
+    },
+    "frostglass-basin-01": {
+      "file": "frostglass-basin-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 7840,
+      "worldHeight": 4410,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "approved",
+      "source": "G9.89 · art/final/frostglass-basin/layout.json",
+      "sourceId": "frostglass-basin-01",
+      "bytes": 1019526,
+      "quality": 94
     }
   }
 }
