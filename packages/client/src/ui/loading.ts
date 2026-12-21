@@ -1,4 +1,4 @@
-import { arrivalOpen, arrivalPercent } from "../logic/loading.ts";
+import { ARRIVAL_LOAD_TEXT_AFTER_MS, arrivalOpen, arrivalPercent, arrivalRetryDue, loadFraction, loadingTitle } from "../logic/loading.ts";
 import type { LinkStatus } from "../logic/text-th.ts";
 
 /** (G18.57) หัวข้อเริ่มต้นของจอแรกใน index.html */
@@ -17,6 +17,34 @@ export function failArrival(title = "เข้าเกมไม่สำเร�
   retry.onclick = () => location.reload();
   retry.hidden = false;
   return true;
+}
+
+/** (G18.60) ส่วนของตัวโหลด Phaser ที่จอแรกใช้ (ไม่ผูกกับ Phaser ให้เทสต์ได้) */
+export interface ArrivalLoader {
+  totalToLoad: number;
+  totalComplete: number;
+  totalFailed: number;
+  inflight: Iterable<{ percentComplete: number }>;
+  on(event: string, fn: () => void): unknown;
+  off(event: string, fn: () => void): unknown;
+  once(event: string, fn: () => void): unknown;
+}
+
+/**
+ * (G18.60 แชมป์ ทีม G) ส่งความคืบหน้าของไฟล์ก่อนเข้าฉาก (ภาพตัวละคร HUD ~11 MB) เข้าจอแรก
+ * นับไบต์ของไฟล์ที่กำลังโหลด (fileprogress) และไฟล์ที่จบแล้ว (progress) · จบแล้วเลิกฟัง
+ */
+export function followLoader(arrival: ReturnType<typeof startArrival>, load: ArrivalLoader): void {
+  if (!arrival) return;
+  const report = () => arrival.loading(loadFraction(
+    load.totalComplete + load.totalFailed, [...load.inflight].map(f => f.percentComplete), load.totalToLoad));
+  load.on("fileprogress", report);
+  load.on("progress", report);
+  load.once("complete", () => {
+    load.off("fileprogress", report);
+    load.off("progress", report);
+    arrival.loading(1);
+  });
 }
 
 /** One initial visit. Transfers keep their own screen. */
@@ -55,16 +83,45 @@ export function startArrival() {
   };
   window.addEventListener("keydown", block, true);
   retry.onclick = () => location.reload();
-  const armRetry = () => window.setTimeout(() => {
-    if (!started) title.textContent = "ตรวจสอบตัวละครนานกว่าปกติ";
-    label.textContent = "ใช้เวลาโหลดนานกว่าปกติ";
-    retry.hidden = false;
-  }, 30000);
-  let slow = armRetry();
+  // (G18.60 แชมป์ ทีม G) ปุ่มลองใหม่ขึ้นเมื่อไม่มีอะไรคืบหน้า 15 วินาที แทนจับเวลาตายตัว 30 วินาที
+  //   คืบหน้า = ไบต์/ไฟล์ของ Phaser preload · ไฟล์ใดๆ ของหน้าโหลดเสร็จ · สถานะเชื่อมต่อหรือผลตรวจชื่อเปลี่ยน · ภาพในจอเพิ่ม
+  //   คืบหน้าอีกครั้ง = ซ่อนปุ่ม กลับเป็นข้อความโหลด · ระหว่างตั้งชื่อไม่นับ · ตรวจชื่อไม่สำเร็จ = ปุ่มค้างไว้
+  let lastProgress = performance.now();
+  let loadStartedAt: number | undefined;
+  let stallShown = false;
+  let failedShown = false;
+  let editing = false;
+  let loadText: string | undefined;
+  let seen = "";
+  function showStall(on: boolean) {
+    stallShown = on;
+    if (failedShown) return;
+    retry.hidden = !on;
+    label.textContent = on ? "ใช้เวลาโหลดนานกว่าปกติ" : "กำลังโหลด";
+    if (!started) title.textContent = on ? (loadText ? "โหลดเกมนานกว่าปกติ" : "ตรวจสอบตัวละครนานกว่าปกติ") : (loadText ?? ARRIVAL_CHECKING);
+  }
+  function progress() {
+    lastProgress = performance.now();
+    if (stallShown) showStall(false);
+  }
+  const watch = window.setInterval(() => {
+    if (removed || leaving) return;
+    if (editing) lastProgress = performance.now();
+    else if (!stallShown && arrivalRetryDue(performance.now(), lastProgress, started ? startedAt : undefined)) showStall(true);
+  }, 500);
+  // ไฟล์อื่นของหน้า (ฟอนต์ สคริปต์ JSON) โหลดเสร็จ = เน็ตยังมา · ไฟล์ที่ worker โหลดไม่เห็นตรงนี้ (ช่วงแผนที่ใช้ภาพในจอแทน)
+  let files: PerformanceObserver | undefined;
+  try {
+    files = new PerformanceObserver(() => progress());
+    files.observe({ type: "resource" });
+  } catch {
+    files = undefined;
+  }
   function close() {
     if (removed) return;
     removed = true;
-    clearTimeout(slow);
+    window.clearInterval(watch);
+    files?.disconnect();
     window.removeEventListener("keydown", block, true);
     root?.remove();
   }
@@ -77,19 +134,25 @@ export function startArrival() {
   }
   return {
     // Do not start a map progress bar until the server has resolved the name.
-    waitForName(status: LinkStatus, check: "checking" | "ready" | "failed" | undefined, editing: boolean) {
+    waitForName(status: LinkStatus, check: "checking" | "ready" | "failed" | undefined, isEditing: boolean) {
       if (removed || started) return false;
+      // (G18.60) สถานะหรือผลตรวจชื่อเปลี่ยน = เซิร์ฟเวอร์ยังตอบอยู่
+      const now = `${status}|${check}|${isEditing}`;
+      if (now !== seen) {
+        seen = now;
+        progress();
+      }
       if (status !== "connected" && status !== "connecting") {
         close();
         return false;
       }
-      if (editing) {
-        clearTimeout(slow);
+      editing = isEditing;
+      if (isEditing) {
         root.classList.add("naming");
         return true;
       }
       if (check === "failed") {
-        clearTimeout(slow);
+        failedShown = true;
         title.textContent = "ตรวจสอบชื่อไม่สำเร็จ";
         retry.hidden = false;
         return true;
@@ -98,14 +161,31 @@ export function startArrival() {
       started = true;
       startedAt = performance.now();
       progressAt = startedAt;
-      clearTimeout(slow);
-      slow = armRetry();
+      loadText = undefined;
+      progress();
       root.classList.remove("checking-name", "naming");
       title.textContent = "เตรียมเข้าสู่เกม";
       retry.hidden = true;
       return false;
     },
     close,
+    /**
+     * (G18.60) ไฟล์ก่อนเข้าฉาก (Phaser preload) 0–1: หัวข้อเดิมบอก "กำลังโหลดเกม N%" แทนค้างนิ่ง · นับเป็นความคืบหน้า
+     * โหลดเสร็จเร็ว (มีแคช) ไม่ขึ้นเปอร์เซ็นต์ · นับจากไบต์แรก ไม่ใช่จากจอขึ้น (ฉากเตรียม shader/เสียงก่อนเริ่มโหลด
+     * หลายวินาที: วัดจริงเห็นข้อความกะพริบ 0.2 วินาที) · ครบแล้วกลับเป็นกำลังตรวจสอบตัวละคร
+     */
+    loading(fraction: number) {
+      if (removed || started) return;
+      progress();
+      advance(arrivalPercent(fraction, false));
+      loadStartedAt ??= performance.now();
+      if (fraction >= 1) loadText = undefined;
+      else if (performance.now() - loadStartedAt >= ARRIVAL_LOAD_TEXT_AFTER_MS) loadText = loadingTitle(fraction);
+      else return;
+      if (!stallShown && !failedShown && !editing) title.textContent = loadText ?? ARRIVAL_CHECKING;
+    },
+    /** (G18.60) มีไบต์เข้ามา (ไม่รู้สัดส่วน) */
+    progress,
     tick(status: LinkStatus, locationName: string | undefined, coverage: number | undefined) {
       if (removed) return true;
       if (status === "offline" || status === "stopped" || status === "moved" || status === "reconnecting") {
@@ -122,6 +202,7 @@ export function startArrival() {
       if (coverage !== undefined && coverage > bestCoverage) {
         bestCoverage = coverage;
         progressAt = now;
+        progress();
       }
       // (G18.57) ครบจอ หรือเกือบครบแต่ค้าง (ไฟล์ภาพเสีย) หรือเกิน 20 วินาที: เปิดเกม ไม่ค้างตลอดไป
       const open = connected && locationName && coverage !== undefined ? arrivalOpen(coverage, elapsed, now - progressAt) : undefined;
@@ -134,7 +215,7 @@ export function startArrival() {
       if (now - readyAt < 120 || (!reduced && elapsed < 650)) return false;
       if (open !== "full") console.warn(`[arrival] เปิดเกมก่อนภาพในจอครบ (${open} · ภาพในจอ ${Math.round((coverage ?? 0) * 100)}%)`);
       leaving = true;
-      clearTimeout(slow);
+      stallShown = false;
       retry.hidden = true;
       label.textContent = "พร้อมแล้ว";
       advance(100);

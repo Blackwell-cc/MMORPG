@@ -24,3 +24,35 @@ export function arrivalOpen(coverage: number, sinceStartMs: number, sinceProgres
   if (sinceStartMs >= ARRIVAL_CAP_MS) return "capped";
   return undefined;
 }
+
+/**
+ * (G18.60 แชมป์ ทีม G) ปุ่มลองใหม่ของจอแรกขึ้นเมื่อไม่มีอะไรคืบหน้านานเท่านี้ (ไม่มีไบต์หรือไฟล์ใหม่ สถานะไม่เปลี่ยน ภาพในจอไม่เพิ่ม)
+ * เดิมจับเวลาตายตัว 30 วินาที: CPU ช้า 6 เท่า เน็ต 1.6 Mbps ครั้งแรก ปุ่มขึ้นที่ 50 วินาทีทั้งที่ยังโหลดอยู่ กดแล้วเริ่มโหลดใหม่
+ */
+export const ARRIVAL_RETRY_STALL_MS = 15000;
+/**
+ * โหลดไฟล์ก่อนเข้าฉากเสร็จเร็วกว่านี้นับจากไบต์แรก ไม่ต้องขึ้นเปอร์เซ็นต์ ไม่ให้ข้อความกะพริบ
+ * (วัดจริงเครื่องที่งานอื่นรันอยู่: โหลดจากแคชหรือเซิร์ฟเวอร์ในเครื่องใช้ 1.2–2 วินาที · 0.8 วินาทียังกะพริบ 0.2–0.4 วินาที)
+ */
+export const ARRIVAL_LOAD_TEXT_AFTER_MS = 2000;
+
+/**
+ * ถึงเวลาขึ้นปุ่มลองใหม่หรือยัง · mapStartedMs = เริ่มโหลดแผนที่แล้ว (ตรวจชื่อเสร็จ): ช่วงนี้ arrivalOpen เปิดเกมเองภายใน ARRIVAL_CAP_MS
+ * จึงไม่ขึ้นปุ่มก่อนเลยเพดาน (ไม่ให้ปุ่มโผล่แล้วเกมเปิดเองอีก 5 วินาทีต่อมา)
+ */
+export function arrivalRetryDue(nowMs: number, lastProgressMs: number, mapStartedMs?: number): boolean {
+  if (nowMs - lastProgressMs < ARRIVAL_RETRY_STALL_MS) return false;
+  return mapStartedMs === undefined || nowMs - mapStartedMs >= ARRIVAL_CAP_MS + 1000;
+}
+
+/** ส่วนที่โหลดแล้ว 0–1 = (ไฟล์ที่จบแล้ว + ส่วนที่มาแล้วของไฟล์ที่กำลังโหลด) / ไฟล์ทั้งหมด · ไม่รู้ขนาด (-1) นับ 0 */
+export function loadFraction(done: number, inflight: readonly number[], total: number): number {
+  if (total <= 0) return 1;
+  const partial = inflight.reduce((sum, p) => sum + Math.min(1, Math.max(0, p)), 0);
+  return Math.min(1, Math.max(0, (done + partial) / total));
+}
+
+/** หัวข้อจอแรกระหว่างโหลดไฟล์เกม (ข้อความเดิมของจอ ไม่เพิ่มชิ้นใหม่) */
+export function loadingTitle(fraction: number): string {
+  return `กำลังโหลดเกม ${Math.min(99, Math.floor(fraction * 100))}%`;
+}
