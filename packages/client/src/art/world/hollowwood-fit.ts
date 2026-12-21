@@ -1,3 +1,4 @@
+import { towerCuff } from "./meadow-hands.mjs";
 import type { Rig, Joint } from "./codex/warrior-v99g/warrior-rig-v99/skeleton.mjs";
 import type { cutOutfit } from "./outfit03.mjs";
 
@@ -238,9 +239,9 @@ function neckBridge(c:Ctx,r:Rig,tone:number){
 }
 // Rounded continuous forearm and covered upper sleeve. Only the actual
 // sleeve cuff is outlined, rather than drawing a second disconnected arm.
-function coatSleeve(c:Ctx,r:Rig,side:"left"|"right",base:Base,colors:readonly [string,string,string],cuff?:string,long=false) {
+function coatSleeve(c:Ctx,r:Rig,side:"left"|"right",base:Base,colors:readonly [string,string,string],cuff?:string,long=false,reach=.76) {
   const b=r[side];
-  base.arm(c,b,side==="left"?1:0,false,false);
+  if(!long)base.arm(c,b,side==="left"?1:0,false,false);
   if(long){
     // The tower coat's sleeve reaches the wrist. Stroke the bent arm as
     // one shape, so the elbow does not acquire an artificial seam.
@@ -251,32 +252,50 @@ function coatSleeve(c:Ctx,r:Rig,side:"left"|"right",base:Base,colors:readonly [s
     colors.forEach((color,i)=>g.addColorStop(i/2,color));
     c.lineCap="round";c.lineJoin="round";c.strokeStyle="#382824";c.lineWidth=35;c.stroke(path);
     c.strokeStyle=g;c.lineWidth=29;c.stroke(path);c.restore();
-    if(!coversBook&&cuff){
-      pivot(c,b.hand);
-      fill(c,"M-14 -14 L-5 -15 L-5 15 L-14 14Z",cuff);
+    if(!coversBook){
+      c.save();c.translate(b.hand.x,b.hand.y);c.rotate(Math.atan2(b.elbow.y-b.hand.y,b.elbow.x-b.hand.x));
+      towerCuff(c);
       c.restore();
     }
     return;
   }
   pivot(c,b.shoulder);
   const length=Math.hypot(b.elbow.x-b.shoulder.x,b.elbow.y-b.shoulder.y);
-  const end=Math.max(18,length*.76);
+  const end=Math.max(18,length*reach);
   const g=c.createLinearGradient(0,-18,0,18);
   colors.forEach((color,i)=>g.addColorStop(i/2,color));
   const shape=new Path2D(`M-9 -14 Q-4 -19 8 -17 L${end} -14 Q${end+4} 0 ${end} 14 L4 18 Q-11 15 -9 -14Z`);
   c.fillStyle=g;c.fill(shape);c.lineWidth=2.2;c.strokeStyle="#3b251c";c.stroke(shape);
   if(cuff){
-    const band=new Path2D(`M${end-8} -15 Q${end-3} -17 ${end+3} -14 L${end+3} 14 Q${end-3} 17 ${end-8} 15Z`);
+    const band=new Path2D(reach>.8
+      ? `M${end-8} -15 Q${end-3} -17 ${end+3} -14 Q${end+7} 0 ${end+3} 14 Q${end-3} 17 ${end-8} 15 Q${end-4} 0 ${end-8} -15Z`
+      : `M${end-8} -15 Q${end-3} -17 ${end+3} -14 L${end+3} 14 Q${end-3} 17 ${end-8} 15Z`);
     c.fillStyle=cuff;c.fill(band);c.stroke(band);
+    if(reach>.8){
+      c.translate(end,0);
+      fill(c,"M-6 -12 Q-3 -4 -4 6 L3 4 L2 -8Z","#ffe9ba",false);
+    }
   }
   c.restore();
 }
 
-function collarSkin(c:Ctx,path:string,tone:number,x1:number,y1:number,x2:number,y2:number){
-  const g=c.createLinearGradient(x1,y1,x2,y2);
-  const colors=skinPalette[tone]??skinPalette[0];
-  colors.forEach((color,i)=>g.addColorStop(i/2,color));
-  c.fillStyle=g;c.fill(new Path2D(path));
+// Garment coordinates. The two edges meet under the jaw, where the head
+// layer naturally occludes them. Only the front lip crosses the throat.
+// Keep the jaw shadow independent of the colour of the lining.
+function insetNeck(c:Ctx, tone:number, opening:string, left:number, right:number, chin:number){
+  const [shade,mid,light]=skinPalette[tone]??skinPalette[0];
+  c.save();
+  const neck=new Path2D(opening);
+  const g=c.createLinearGradient(left,chin,right,chin+16);
+  g.addColorStop(0,shade);g.addColorStop(.36,mid);g.addColorStop(.9,light);
+  c.fillStyle=g;c.fill(neck);
+  c.lineJoin="round";c.lineWidth=5;c.strokeStyle="#371d17";c.stroke(neck);
+  c.clip(neck);
+  c.translate(left,chin);
+  c.scale((right-left)/100,1);
+  c.fillStyle="#60201861";
+  c.fill(new Path2D("M-10 -90H115V19Q36 20 -10 -12Z"));
+  c.restore();
 }
 function withNeck<T extends {chest(c:Ctx,r:Rig):void}>(coat:T,tone:number):T {
   return {...coat,chest(c:Ctx,r:Rig){neckBridge(c,r,tone);coat.chest(c,r);}};
@@ -415,18 +434,34 @@ function towerCoat(image:HTMLImageElement,base:Base,tone:number){
   function pad(c:Ctx,r:Rig,far:boolean){
     const joint=far?r.left.shoulder:r.right.shoulder;
     c.save();c.translate(joint.x,joint.y);c.rotate(r.chest.a*deg);
-    c.scale(far?-.43:.49,.45);c.translate(-103,-120);
+    c.scale(far?-.43:.475,.42);c.translate(-99,-123);
     c.clip(new Path2D("M10 55 L109 48 L182 108 L134 176 L94 205 L20 219Z"));
     c.drawImage(image,0,0);c.restore();
   }
   return {
     chest(c:Ctx,r:Rig){
       pad(c,r,true);pivot(c,r.chest);
-      fill(c,"M-37 -68 L-29 -103 H31 L40 -68 L38 15 H-36Z","#37272a");
-      c.scale(.51,.46);c.translate(-207,-266);
-      c.clip(new Path2D("M117 17 H276 L298 99 L274 173 L323 367 H98 L137 189 L121 162 L178 111 L111 72Z"));
+      fill(c,"M-53 -75 L-30 -104 H31 L47 -76 L37 -34 L39 15 H-38 L-41 -42Z","#302326");
+      // Flared sides sit over the hip seams of wide trousers.
+      fill(c,"M-39 -19 Q-60 -8 -66 32 L-22 38 H26 L67 33 Q61 -7 37 -20Z","#4c352d");
+      fill(c,"M-38 -15 L-61 30 L-41 29 L-27 2 M35 -14 L61 33 L41 32 L29 7Z","#253037",false);
+      c.scale(.555,.47);c.translate(-207,-266);
+      c.save();c.clip(new Path2D("M117 17 H276 L298 99 L274 173 L277 256 L321 367 H69 L129 249 L135 189 L121 162 L147 110 L111 72Z"));
       c.drawImage(image,0,0);
-      collarSkin(c,"M151 43 Q190 25 247 42 Q253 52 239 65 L228 76 L225 86 L213 88 L205 75 Q178 65 153 51Z",tone,150,43,240,70);c.restore();
+      c.restore();
+      insetNeck(c,tone,"M162 -41 H250 V53 L235 78 L215 86 L159 51Z",157,250,27);
+      // High collar on top of the throat, behind the pauldron. The upper
+      // front edge rises at the sides while the V reveals the dark lining.
+      fill(c,"M144 25 Q180 46 242 44 L256 35 L249 82 L223 101 L177 81Z","#402422",false);
+      const trim=c.createLinearGradient(146,26,247,93);
+      ["#c07a37","#ffe4a3","#d5913d","#ffdb8b"].forEach((v,i)=>trim.addColorStop(i/3,v));
+      const rim=new Path2D("M142 17 Q164 33 206 41 L223 87 L237 49 L259 33 L254 76 L228 98 Q172 88 142 61Z");
+      c.fillStyle=trim;c.fill(rim);c.lineWidth=4.4;c.strokeStyle="#3b1d18";c.stroke(rim);
+      fill(c,"M148 29 Q174 44 201 48 L215 87 Q167 76 147 59Z","#702c23",false);
+      fill(c,"M149 31 L176 43 L199 49 L203 63 L173 55Z","#b35031",false);
+      fill(c,"M242 53 L254 45 L250 72 L233 86Z","#8d3928",false);
+      fill(c,"M152 25 L194 39 L170 34Z","#fff4cc",false);
+      c.restore();
     },
     arm(c:Ctx,r:Rig,side:"left"|"right"){
       coatSleeve(c,r,side,base,["#252f32","#526364","#343b3c"],"#b99352",true);
@@ -449,9 +484,16 @@ function caravanCoat(image:HTMLImageElement,base:Base,tone:number){
     chest(c:Ctx,r:Rig){
       pad(c,r,true);pivot(c,r.chest);
       fill(c,"M-40 -68 L-31 -100 H32 L41 -69 L39 15 H-38Z","#522e21");
+      // Rear fold tucks beneath the hair and connects the two shoulders.
+      fill(c,"M-38 -95 Q-36 -121 -20 -119 L19 -114 Q33 -110 34 -94 L19 -80 L-27 -82Z","#104641");
       c.scale(.53,.48);c.translate(-194,-250);
-      c.clip(chest);c.drawImage(image,0,0);
-      collarSkin(c,"M153 35 Q186 19 228 31 Q235 42 219 57 Q188 59 153 35Z",tone,151,32,224,55);c.restore();
+      c.save();c.clip(chest);c.drawImage(image,0,0);c.restore();
+      insetNeck(c,tone,"M150 -35 H236 L232 35 Q230 55 216 64 Q186 62 149 36Z",150,233,20);
+      fill(c,"M137 21 Q170 45 208 50 Q228 49 239 30 Q237 59 216 70 Q166 60 137 37Z","#107b74");
+      fill(c,"M147 32 Q169 46 202 54 Q179 55 155 43Z","#62d6bd",false);
+      fill(c,"M155 37 L169 44 L158 41Z","#c6ffe1",false);
+      fill(c,"M178 56 Q224 73 235 43 L218 68Z","#07544c",false);
+      c.restore();
     },
     arm(c:Ctx,r:Rig,side:"left"|"right"){
       coatSleeve(c,r,side,base,["#49291b","#9a5d3c","#5a3022"], "#d9bb89");
@@ -460,9 +502,9 @@ function caravanCoat(image:HTMLImageElement,base:Base,tone:number){
   };
 }
 function wardenCoat(image:HTMLImageElement,base:Base,tone:number){
-  const cape=new Path2D("M26 229 L43 138 L90 81 L139 57 L225 114 L115 195 L109 289 L47 263Z");
+  const cape=new Path2D("M33 221 L43 138 L90 81 L139 57 L202 116 L129 181 L121 230 L83 213Z");
   const plate=new Path2D("M260 118 L309 62 L407 104 L410 218 L389 211 L396 275 L302 284 L302 183Z");
-  const chest=new Path2D("M120 11 H305 L311 79 L262 125 L306 179 L299 272 L363 290 L355 417 H61 L60 289 L120 278 L106 206 L149 153 L148 112 L110 107 L117 76Z");
+  const chest=new Path2D("M120 11 H305 L311 79 L262 125 L306 179 L299 272 L363 290 L355 417 H61 L60 289 L120 278 L114 237 L125 105 L110 107 L117 76Z");
   function pad(c:Ctx,r:Rig,far:boolean){
     const joint=far?r.left.shoulder:r.right.shoulder;
     c.save();c.translate(joint.x,joint.y);c.rotate(r.chest.a*deg);
@@ -474,11 +516,15 @@ function wardenCoat(image:HTMLImageElement,base:Base,tone:number){
       pad(c,r,true);pivot(c,r.chest);
       fill(c,"M-40 -68 L-31 -100 H32 L41 -69 L39 15 H-38Z","#522e21");
       c.scale(.49,.405);c.translate(-217,-309);
-      c.clip(chest);c.drawImage(image,0,0);
-      collarSkin(c,"M171 58 Q204 43 268 56 L246 81 L225 105 L204 97 Q191 78 171 58Z",tone,174,56,261,94);c.restore();
+      c.save();c.clip(chest);c.drawImage(image,0,0);c.restore();
+      insetNeck(c,tone,"M166 -46 H270 L266 54 Q245 61 232 74 Q218 86 211 101 Q200 79 188 73 L168 62Z",166,270,40);
+      // The front tufts overlap the base of the neck, keeping their texture.
+      c.translate(0,-12);
+      c.clip(new Path2D("M131 52 L151 42 Q164 50 178 57 Q197 62 212 93 Q232 59 262 54 L294 37 L303 66 L222 128 L188 113 L130 82Z"));
+      c.drawImage(image,0,0);c.restore();
     },
     arm(c:Ctx,r:Rig,side:"left"|"right"){
-      coatSleeve(c,r,side,base,["#665444","#b39a6b","#73634a"], "#d7b889");
+      coatSleeve(c,r,side,base,["#956b3d","#ffdfa1","#a46b41"], "#d7b889",false,.92);
       if(side==="right")pad(c,r,false);
     }
   };
