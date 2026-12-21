@@ -405,10 +405,11 @@ try {
 
   // p2 หน้าแท่น → สร้าง Novice → เข้าเกม
   try {
+    /* vite ตอนพัฒนาแปลงโค้ดหน้าแท่นครั้งแรกช้า (เปิดใหม่หลังรวมโค้ด) จึงรอได้ถึง 90 วินาที */
     const slots0 = await waitFor("ช่องตัวละครบนแท่น", async () => {
       const s = await stageSlots(page);
       return s.length ? s : undefined;
-    }, 30_000);
+    }, 90_000);
     await sleep(800);
     await page.shot("p2-stages");
     const enterLabel = await clickEl(page, ".stage-enter", "ปุ่มสร้างตัวละคร");
