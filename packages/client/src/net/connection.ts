@@ -31,7 +31,6 @@ import { Client, CloseCode, type Room } from "@colyseus/sdk";
 import { MAIN_QUEST_ACTION, MAIN_QUEST_STATE, MAIN_QUEST_RESULT, type MainQuestAction, type MainQuestView, type MainQuestResult } from "@upclass/shared/data/main-quests.ts";
 import { TUTORIAL_CONFIRM_MESSAGE, TUTORIAL_MESSAGE, TUTORIAL_RESULT_MESSAGE, type TutorialConfirmMessage, type TutorialEvent, type TutorialResult } from "./tutorial-protocol.ts";
 import {
-  GAME_PORT,
   RECONNECT_WINDOW_SECONDS,
   ROOM_FIELD,
   S2C,
@@ -128,29 +127,12 @@ import {
   type SellResult,
 } from "./shop-protocol.ts";
 
-const KEY_STORAGE = "upclass.playerKey";
 const TOKEN_STORAGE = "upclass.reconnect";
 const ROOM_STORAGE = "upclass.room";
 
-import { playerSlot } from "../logic/player-slot.ts";
-export { playerSlot };
-
-/** รหัสสุ่มประจำเครื่องผู้เล่น ใช้แทนบัญชีจนถึงวง 4 */
-export function getPlayerKey(slot = playerSlot()): string {
-  const storageKey = slot ? `${KEY_STORAGE}.${slot}` : KEY_STORAGE;
-  let key = localStorage.getItem(storageKey);
-  if (!key) {
-    key = crypto.randomUUID();
-    localStorage.setItem(storageKey, key);
-  }
-  return key;
-}
-
-/** ชื่อบนหัว: ?name=... หรือ "นักล่า-" ตามด้วย 4 ตัวแรกของรหัสเครื่อง · (แชมป์ G1.2) ตัดที่ 16 code point ตามเซิร์ฟเวอร์ ไม่ใช่ 16 หน่วย UTF-16 */
-export function playerName(playerKey: string, search = location.search): string {
-  const fromUrl = new URLSearchParams(search).get("name")?.trim();
-  return [...(fromUrl || `นักล่า-${playerKey.slice(0, 4)}`)].slice(0, 16).join("");
-}
+// (G18.61) ที่อยู่เซิร์ฟเวอร์และรหัสเครื่องย้ายไป endpoint.ts (ไฟล์เบาสำหรับขั้นก่อนเข้าเกม) · ส่งต่อจากที่นี่เหมือนเดิม
+import { defaultEndpoint, getPlayerKey } from "./endpoint.ts";
+export { defaultEndpoint, getPlayerKey, playerName, playerSlot } from "./endpoint.ts";
 
 export async function joinField(name: string): Promise<Room> {
   const client = new Client(defaultEndpoint());
@@ -167,17 +149,6 @@ export function testMapRoom(search = location.search, dev = import.meta.env.DEV)
   if (!dev) return undefined;
   const mapId = new URLSearchParams(search).get("map");
   return mapId ? roomForMap(mapId) : undefined;
-}
-
-/**
- * ?port=2667 ต่อเซิร์ฟเวอร์พอร์ตอื่น (ทดสอบพร้อมกันหลายชุดในเครื่องเดียว)
- * (G17.7 แชมป์ ทีม F) ไฟล์ที่ build จริง: เซิร์ฟเวอร์อยู่ที่เดียวกับหน้าเกม (origin ของหน้า พอร์ตเดียว) ไม่ใช่ :2567
- */
-export function defaultEndpoint(search = location.search, dev = import.meta.env.DEV, loc: Pick<Location, "protocol" | "hostname" | "host"> = location): string {
-  const port = Number(new URLSearchParams(search).get("port"));
-  const custom = Number.isInteger(port) && port > 0 && port < 65536;
-  if (!dev && !custom) return `${loc.protocol}//${loc.host}`;
-  return `${loc.protocol}//${loc.hostname}:${custom ? port : GAME_PORT}`;
 }
 
 /** เก็บ reconnectionToken ต่อแท็บ อายุไม่เกินช่วงที่เซิร์ฟเวอร์เก็บตัวละครไว้ */

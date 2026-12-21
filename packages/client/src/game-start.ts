@@ -1,0 +1,29 @@
+// (G18.61 แชมป์ ทีม G 22 ธ.ค. 2026) ตัวเกม: Phaser ฉากสนาม ตัววาดภาพจริง/รูปทรงชั่วคราว
+// แยกจาก main.ts ให้ไฟล์แรกของหน้าเล็ก: main.ts เริ่มโหลดไฟล์นี้ทันทีที่รัน แล้วตรวจบัญชี/เลือกอาชีพ/รหัสเชิญไปพร้อมกัน
+// (เน็ตช้า CPU ช้า 6 เท่า: หน้าแรกนิ่ง ~23 วินาทีก่อนฉากเกมขึ้น เพราะต้องโหลดและอ่านสคริปต์ทั้งหมด ~3.2 MB ก่อนเริ่มถามเซิร์ฟเวอร์)
+// ค่า Phaser.Game เหมือนเดิมทุกตัว (ย้ายมาจาก main.ts ไม่แก้)
+import Phaser from "phaser";
+import { FieldScene } from "./scenes/FieldScene.ts";
+import { createPlaceholderRenderer } from "./placeholder/index.ts";
+import { createArtRenderer, preloadArt } from "./art/index.ts";
+import type { GameLink } from "./net/link.ts";
+
+// (G18.61) ตัวต่อเซิร์ฟเวอร์ (Colyseus ข้อมูลแมพ ~0.5 MB) มากับตัวเกม · main.ts สร้างหลังโหลดไฟล์นี้เสร็จ (ยังไม่ต่อจนฉากเริ่ม)
+export { ColyseusLink } from "./net/connection.ts";
+
+export function startGame(link: GameLink): Phaser.Game {
+  // ภาพจริงที่เจ้าของอนุมัติอยู่ใน src/art/ · ?art=0 กลับไปใช้รูปทรงชั่วคราว (เทียบภาพ หรือเครื่องที่โหลดภาพใหญ่ไม่ไหว)
+  const useArt = new URLSearchParams(location.search).get("art") !== "0";
+  const createRenderer = useArt ? createArtRenderer : createPlaceholderRenderer;
+  return new Phaser.Game({
+    type: Phaser.AUTO,
+    parent: "game",
+    // ภาพจริง: โลกวาดบนผืนผ้าใบชั้นล่าง Phaser โปร่งใสวางทับ (ของที่ Phaser วาด เช่น HUD ชั่วคราว อยู่บนสุด)
+    ...(useArt ? { transparent: true } : { backgroundColor: "#1d2a1f" }),
+    scale: { mode: Phaser.Scale.RESIZE, width: 1280, height: 720 },
+    // คลิกในเกมแล้วหน้าเว็บไม่เลื่อนหรือเลือกข้อความ
+    // ล้อเมาส์: Phaser ไม่ยกเลิกเอง (ค่าเดิมยกเลิกทุกครั้ง Ctrl+ล้อจึงซูมเบราว์เซอร์ไม่ได้) ตัวซูมกล้องยกเลิกเฉพาะล้อที่ใช้ซูม · ลูกทีม ก รอบ 9
+    input: { mouse: { preventDefaultDown: true, preventDefaultWheel: false } },
+    scene: [new FieldScene(useArt ? { link, createRenderer, preloadRenderer: preloadArt } : { link, createRenderer })],
+  });
+}

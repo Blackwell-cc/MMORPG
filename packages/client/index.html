@@ -33,15 +33,35 @@
       // (G18.57 แชมป์ ทีม G) จอนี้เป็น HTML คงที่ ปุ่มลองใหม่ของเกมตั้งตอนฉากเกมเริ่ม (startArrival ใน ui/loading.ts)
       // ก่อนถึงตรงนั้นถ้าสคริปต์เกมโหลดช้าหรือไม่ครบ จอจะค้างเงียบ: 30 วินาทียังไม่ถึงมือเกม บอกตรง ๆ พร้อมปุ่มลองใหม่
       // data-boot: game = ฉากเกมรับจอแล้ว · failed = main.ts บอกว่าเริ่มเกมไม่สำเร็จ · slow = ตัวเฝ้านี้ขึ้นปุ่มแล้ว
-      setTimeout(function () {
-        var root = document.getElementById("arrival");
-        if (!root || root.dataset.boot) return;
-        root.dataset.boot = "slow";
-        root.querySelector("h1").textContent = "โหลดเกมนานกว่าปกติ";
-        var retry = root.querySelector("button");
-        retry.onclick = function () { location.reload(); };
-        retry.hidden = false;
-      }, 30000);
+      // (G18.61 แชมป์ ทีม G) ไม่ใช้เวลาตายตัว: ครบ 30 วินาทีแล้ว และไม่มีไฟล์ใดของหน้าโหลดเสร็จ 15 วินาที = ขึ้นปุ่ม
+      //   ไฟล์เสร็จอีก (สคริปต์เกม ตรวจบัญชี /beta CSS ภาพ) = ซ่อนปุ่ม คืนหัวข้อเดิม · เบราว์เซอร์ไม่มี PerformanceObserver = 30 วินาทีตายตัวแบบเดิม
+      (function () {
+        var start = performance.now(), last = start, shown = false, title;
+        try {
+          new PerformanceObserver(function () { last = performance.now(); }).observe({ type: "resource", buffered: true });
+        } catch (e) {
+          last = -Infinity;
+        }
+        var watch = setInterval(function () {
+          var root = document.getElementById("arrival");
+          if (!root || (root.dataset.boot && root.dataset.boot !== "slow")) return clearInterval(watch);
+          var now = performance.now(), stalled = now - start >= 30000 && now - last >= 15000;
+          var h1 = root.querySelector("h1"), retry = root.querySelector("button");
+          if (stalled && !shown) {
+            shown = true;
+            title = h1.textContent;
+            root.dataset.boot = "slow";
+            h1.textContent = "โหลดเกมนานกว่าปกติ";
+            retry.onclick = function () { location.reload(); };
+            retry.hidden = false;
+          } else if (!stalled && shown) {
+            shown = false;
+            delete root.dataset.boot;
+            h1.textContent = title;
+            retry.hidden = true;
+          }
+        }, 1000);
+      })();
     </script>
     <div id="game"></div>
     <script type="module" src="/src/main.ts"></script>
