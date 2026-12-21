@@ -9,6 +9,7 @@ import { geometry as g } from "./atlas-geometry.ts";
 import { personGlyph } from "./player-badge.ts";
 import { meadowCard } from "./atlas-field.ts";
 import { css } from "./atlas-style.ts";
+import { WARP_COST } from "@upclass/shared/data/warp.ts";
 
 const pine = "n-05", plum = "n-04", sun = "w-02", wild = "w-01", pollen = "w-05", wind = "w-03";
 const ids = { [wind]:"wind-rise-01", [pollen]:"pollen-bells-01", [wild]:"wildwood-01", [sun]:"sun-ruins-01", [plum]:"plum-ridge-01", [pine]:"bell-pines-01", n:"hollowwood-01", ne:"meadow-01", e:"crystal-cavern-01",
@@ -29,7 +30,7 @@ const zonePath = (k:Key)=>k===wind?windZone.d:k===pollen?pollenZone.d:k===wild?w
 const anchors:Record<Key,number[]> = {[wind]:[...windZone.anchor],[pollen]:[402,500],[wild]:[...wildZone.anchor],[sun]:[sunZone.anchor[0]+10,sunZone.anchor[1]+16],[plum]:[...plumZone.anchor],[pine]:[pineZone.anchor[0],pineZone.anchor[1]+12],n:[620,357],ne:[831,347],e:[1042,356],nw:[596,472],c:[819,482],
  se:[1045,479],w:[599,578],sw:[810,610],s:[1033,580]};
 const beasts = [SLIME_LEAF,...YOUNGLEAF_TYPES];
-const range = (k:Key):Range|undefined => k==="ne" ? [Math.min(...beasts.map(m=>m.level!)),Math.max(...beasts.map(m=>m.level!))] : suggested[ids[k]];
+const range = (k:Key):Range|undefined => k==="n" ? [10,17] : k==="ne" ? [Math.min(...beasts.map(m=>m.level!)),Math.max(...beasts.map(m=>m.level!))] : suggested[ids[k]];
 const name = (k:Key)=>TH.mapNames[ids[k]]!;
 const live = (k:Key)=>!!roomForMap(ids[k]);
 const outer = (key:string)=>g.outer.find(z=>z.id===key);
@@ -78,7 +79,7 @@ export class Atlas {
   private selected="c";
   private level=0;
   private get<T extends Element=HTMLElement>(sel:string){return this.panel.querySelector<T>(sel)!}
-  constructor(host:HTMLElement,private back:()=>void,close:()=>void,private travel:(path:string[])=>boolean){
+  constructor(host:HTMLElement,private back:()=>void,close:()=>void,private travel:(path:string[])=>boolean,private warp:(mapId:string)=>void){
     const el=this.panel;
     el.className="u-atlas";el.hidden=true;el.setAttribute("aria-label","แผนที่โลก");
     el.innerHTML=`<style>${css}</style>
@@ -187,7 +188,19 @@ export class Atlas {
           <text fill="${current?"#c6fff5":"#fff3d5"}" y="5" font-size="15" text-anchor="middle">${label}</text></g>`;
       }).join("")}</g>`;
   }
+  /** (G8.18) ปุ่มวาร์ปใต้การ์ดของเขตที่เลือก: เฉพาะเขตที่เปิดแล้วและไม่ใช่ที่ที่ยืนอยู่ */
   private card(){
+    this.paintCard();
+    const k=this.selected;
+    if(!inside(k)||!live(k)||k===this.current)return;
+    const box=this.get("aside");
+    const row=document.createElement("div");
+    row.className="ua-warp";
+    row.innerHTML=`<button type="button" class="ua-warp-go" title="วาร์ปไป${name(k)}">✦ วาร์ป · ${WARP_COST} เหรียญ</button>`;
+    row.querySelector("button")!.addEventListener("click",()=>this.warp(ids[k]));
+    (box.querySelector(".ua-info")??box).append(row);
+  }
+  private paintCard(){
     this.get(".ua-hero").textContent=this.level>0?"ตัวละคร Lv. "+this.level:"";
     const k=this.selected,box=this.get("aside");
     box.scrollTop=0;
@@ -206,8 +219,8 @@ export class Atlas {
     const row=routes.map(({next,label,side})=>`<button class="ua-row" data-key="${next}"><i>${["↑","→","↓","←"][side]}</i><span>${name(next)}<small>${sides[side]} · ${label}</small></span><b>›</b></button>`).join("");
     const spots=layout.landmarks?.filter(l=>!layout.links?.some(gate=>!gate.to&&gate.label===l.name)).slice(0,3).map(l=>l.name).join(" · ");
     const route=path.length>1?`<h4>เส้นทางจากจุดที่อยู่ · ${path.length-1} ประตู</h4><p>${path.map(p=>p==="c"?"หมู่บ้าน":name(p)).join("  →  ")}</p>`:"";
-    if(k==="ne"){
-      meadowCard(box,this.current===k,risk,route,spots??"",row,routes.length);
+    if(k==="ne" || k==="n" || k==="nw" || k==="w" || k==="sw" || k==="s"){
+      meadowCard(box,this.current===k,risk,route,spots??"",row,routes.length,k==="n"||k==="nw"||k==="w"||k==="sw"||k==="s",k==="nw",k==="w",k==="sw",k==="s");
       return;
     }
     const picture=mapPicture(ids[k]);

@@ -8,6 +8,8 @@
 // วาดเป็นชั้น DOM ทับเกม: แผงรูปทรงวาดด้วย canvas 2D ตามโค้ดต้นฉบับของ Codex ข้อความแชทและหน้าต่างใช้ HTML
 // ชั้นนี้ไม่รับคลิก ยกเว้นปุ่มของ HUD เอง
 import { HpMotion } from "../../logic/hp-motion.ts";
+import { skillArt } from "../ui/v109-art.ts";
+import { buffTime } from "../../logic/buff-time.ts";
 import { vitalGem, vitalMeter } from "../vital-meter.ts";
 import { menuKeyHint, type MenuShortcut } from "../../logic/menu-shortcuts.ts";
 import { drawElement } from "../world/monster-mark.ts";
@@ -46,6 +48,7 @@ import { SettingsWindow } from "../../ui/hud-windows.ts";
 import { V88Windows } from "../../ui/bag-v88.ts";
 import { HudBadges } from "../../ui/hud-badges.ts";
 import { pointBadges } from "../../logic/hud-points.ts";
+import { mageSkillSprite } from "../../scenes/mage-541-picker.ts";
 import { SkillWindow } from "../../ui/skill-window.ts";
 import { D2Shop } from "../../ui/shop-d2.ts";
 import { HotbarDrag, isItemSource, itemIconImage, type DragSource } from "../../ui/hotbar-drag.ts";
@@ -294,6 +297,7 @@ export class ArtHud implements HudView {
   private readonly chatAnchor: HTMLDivElement;
   /** (แชมป์ G11.4) แชต A ตามภาพ G11.13 · ฉากต่อกับเซิร์ฟเวอร์ผ่าน scenes/chat-control.ts */
   readonly chat: ChatPanel;
+  private readonly guardStatus: HTMLDivElement;
   private readonly tip: HTMLDivElement;
   private readonly rail: HTMLDivElement;
   private readonly mini: HTMLDivElement;
@@ -307,6 +311,9 @@ export class ArtHud implements HudView {
   private trackerHandler: (() => void) | undefined;
   private menuHandler: ((id: HudMenuId) => void) | undefined;
   private questKey = "";
+  private readonly questGo: HTMLButtonElement;
+  private questGoPress?: () => void;
+  private questGoKey = "";
   /** false = ในเมือง ช่องโจมตีจางลง (Dash ยังใช้ได้) */
   private combat = true;
   private readonly noticeBox: HTMLDivElement;
@@ -379,8 +386,25 @@ export class ArtHud implements HudView {
 
   private statusDirty = true;
   private hotbarDirty = true;
+  private readonly mageSkillAtlases=new Map<string,HTMLImageElement>();
 
   private drawSkillArt(c: CanvasRenderingContext2D, P: Paint, id: string, x: number, y: number): void {
+    const sprite=mageSkillSprite(id);
+    if(sprite) {
+      let atlas=this.mageSkillAtlases.get(sprite.src);
+      if(!atlas) {
+        atlas=new Image();
+        atlas.onload=()=>{this.hotbarDirty=true;};
+        atlas.src=sprite.src;
+        this.mageSkillAtlases.set(sprite.src,atlas);
+      }
+      if(atlas.complete && atlas.naturalWidth) {
+        const w=atlas.naturalWidth/3, h=atlas.naturalHeight/sprite.rows;
+        const source=atlas;
+        P.clip(x+2,y+2,64,64,11,()=>c.drawImage(source,sprite.cell%3*w,Math.floor(sprite.cell/3)*h,w,h,x+2,y+2,64,64));
+        return;
+      }
+    }
     const image = this.skillWindow.skillImage(id);
     if (image?.complete && image.naturalWidth) {
       P.clip(x + 2, y + 2, 64, 64, 11, () => c.drawImage(image, x + 2, y + 2, 64, 64));
@@ -424,6 +448,18 @@ export class ArtHud implements HudView {
 
     // ช่องลัด + AUTO
     this.hotbar = new CanvasPanel(this.root, HOTBAR_FRAME, V34.hotbar.anchor, "hotbar");
+    this.guardStatus = el("div","ahud-guard-buff",this.hotbar.el);
+    this.guardStatus.hidden = true;
+    this.guardStatus.tabIndex = 0;
+    this.guardStatus.setAttribute("role","img");
+    this.guardStatus.style.left = (1118 - V34.hotbar.anchor.x) + "px";
+    this.guardStatus.style.top = (V34.hotbar.buffs.y - V34.hotbar.anchor.y) + "px";
+    const guardIcon = el("img","",this.guardStatus);
+    guardIcon.src = skillArt("warrior.guard")!;
+    guardIcon.alt = "";
+    el("b","",this.guardStatus);
+    el("span","ahud-guard-tip",this.guardStatus).setAttribute("role","tooltip");
+    keepClickFromGame(this.guardStatus);
     this.tip = el("div", "ahud-tip", this.hotbar.el);
     this.tip.hidden = true;
     SLOTS.forEach((d, i) => this.makeSlotButton(d, i));
@@ -495,6 +531,12 @@ export class ArtHud implements HudView {
     this.questCard.hidden = true;
     keepClickFromGame(this.questCard);
     this.questCard.addEventListener("click", () => this.trackerHandler?.());
+    // (แชมป์ G10.19) ปุ่มนำทางของบทสอน ใต้ตัวติดตาม (ปุ่มซ้อนในปุ่มไม่ได้) สีเดียวกับปุ่มยืนยันในกล่องสนทนา
+    this.questGo = el("button", "ahud-quest-go", this.rail);
+    this.questGo.type = "button";
+    this.questGo.hidden = true;
+    keepClickFromGame(this.questGo);
+    this.questGo.addEventListener("click", () => this.questGoPress?.());
 
     this.noticeBox = el("div", "ahud-notices", this.root);
     this.noticeBox.setAttribute("aria-live", "polite");
@@ -581,6 +623,20 @@ export class ArtHud implements HudView {
     this.statusDirty = true;
     this.v88.setStats(s);
     this.refreshBadges();
+  }
+
+  setGuardStatus(remainingMs:number, defPct:number): void {
+    const seconds=Math.ceil(Math.max(0,remainingMs)/1000);
+    const key=seconds+"/"+defPct;
+    if(this.guardStatus.dataset.time===key) return;
+    this.guardStatus.dataset.time=key;
+    this.guardStatus.hidden=seconds<=0 || defPct<=0;
+    if(this.guardStatus.hidden) return;
+    this.guardStatus.querySelector("b")!.textContent=buffTime(seconds*1000);
+    this.guardStatus.dataset.expiring=String(seconds<=3);
+    const tip=`ตั้งโล่\nDEF +${defPct}%\nเหลือ ${seconds} วินาที`;
+    this.guardStatus.setAttribute("aria-label",tip);
+    this.guardStatus.querySelector("span")!.textContent=tip;
   }
 
   setGrowth(g: GrowthView): void {
@@ -715,7 +771,8 @@ export class ArtHud implements HudView {
   }
 
   setQuests(lines: QuestLine[]): void {
-    const key = JSON.stringify(lines.map((l) => [l.questId, l.progress, l.goal, l.completed]));
+    // (G10.19) ชื่อ เป้าหมาย และหน่วยอยู่ในคีย์ด้วย: ขั้นบทสอนติดกันที่เป็น 0 / 1 ทั้งคู่ยังเปลี่ยนข้อความ (V110)
+    const key = JSON.stringify(lines.map((l) => [l.questId, l.title, l.objective, l.progress, l.goal, l.completed, l.unit ?? ""]));
     if (key === this.questKey) return;
     this.questKey = key;
     if (lines.length === 0) {
@@ -738,7 +795,7 @@ export class ArtHud implements HudView {
         check.alt = "";
         check.src = questArt(QUEST_UI.check);
       }
-      status.append(q.completed ? TH.town.questDone : TH.town.questProgress(q.progress, q.goal));
+      status.append(q.completed ? TH.town.questDone : TH.town.questProgress(q.progress, q.goal) + (q.unit ? ` ${q.unit}` : ""));
       row.dataset.quest = q.questId;
       rows.push(title, row);
     }
@@ -748,6 +805,26 @@ export class ArtHud implements HudView {
 
   onTrackerOpen(handler: () => void): void {
     this.trackerHandler = handler;
+  }
+
+  setQuestGuide(guide: { label: string; walking: boolean; onPress: () => void } | undefined): void {
+    this.questGoPress = guide?.onPress;
+    const key = guide ? `${guide.label}|${guide.walking}` : "";
+    if (key === this.questGoKey) return;
+    this.questGoKey = key;
+    this.questGo.hidden = !guide;
+    this.questGo.textContent = guide?.label ?? "";
+    this.questGo.classList.toggle("walking", !!guide?.walking);
+  }
+
+  bagOpen(): boolean {
+    return this.v88.isOpen;
+  }
+
+  openBag(): void {
+    if (this.v88.isOpen) return;
+    const i = MENU.findIndex((m) => m.action === "bag");
+    if (i >= 0) this.pressMenu(i);
   }
 
   private readonly autoButton: HTMLElement;
@@ -924,7 +1001,13 @@ export class ArtHud implements HudView {
         this.v88.toggle();
         return;
       case "skills":
-        if (this.stats?.equipmentClass === "mage" || this.stats?.rangedPortrait?.job === "Mage") return this.notice("Mage · คลิกมอนสเตอร์เพื่อยิง หรือกด Q เลือกตัวใกล้สุด", "info");
+        if (this.stats?.equipmentClass === "mage" || this.stats?.rangedPortrait?.job === "Mage") {
+          this.settingsWindow.close();
+          this.shopD2.close();
+          this.v88.close();
+          this.menuHandler?.("mage-skills");
+          return;
+        }
         // ผังสกิลกว้างเกือบเต็มจอ: ปิดหน้าต่างอื่นก่อน (ร้านที่เปิดอยู่ปิดด้วย เหมือนตั้งค่า)
         this.settingsWindow.close();
         this.shopD2.close();
@@ -1073,7 +1156,7 @@ export class ArtHud implements HudView {
     P.num(lv, 353, 51, 22, GOLD, "right");
     const nameMax = 353 - P.measure(lv, 22) - 12 - 145;
     P.num(P.fit(s.name, 26, nameMax), 145, 51, 26, WHITE, "left");
-    P.txt(this.stats?.rangedPortrait?.job ?? TH.r8.className, 145, 79, 15, "#cde6d6", "left");
+    P.txt(this.stats?.jobLabel ?? this.stats?.rangedPortrait?.job ?? TH.r8.className, 145, 79, 15, "#cde6d6", "left");
     // (ค่าชั่วคราว รอเจ้าของ) Job Lv / MP / Job EXP ใช้รูปแบบเดียวกับ Lv / HP / Base EXP · ยังไม่มี growth = "—" จาง ๆ
     const g = this.growth;
     if (g) P.num(`${TH.r8.jobLv} ${g.jobLevel}`, 353, 79, 16, "#cde6d6", "right");
@@ -1288,7 +1371,8 @@ export class ArtHud implements HudView {
         c.drawImage(this.volleyIcon,418,344,88,69,x+5,y+5,58,58);
       } else if (skill.skillId === VOLLEY.id && this.volleyIcon?.naturalWidth) {
         c.drawImage(this.volleyIcon,152,376,109,84,x+5,y+5,58,58);
-      } else if (this.stats?.rangedPortrait) (this.stats.rangedPortrait.job === "Archer" ? paintArrow : paintSpell)(c,x+34,y+34,62);
+      } else if (mageSkillSprite(skill.skillId)) this.drawSkillArt(c,P,skill.skillId,x,y);
+      else if (this.stats?.rangedPortrait) (this.stats.rangedPortrait.job === "Archer" ? paintArrow : paintSpell)(c,x+34,y+34,62);
       else this.drawSkillArt(c, P, skill.skillId, x, y);
       c.globalAlpha = base;
     }
@@ -1668,6 +1752,7 @@ export class ArtHud implements HudView {
     add(shown(this.questCard));
     add(shown(this.chat.box));
     add(union(this.hotbar.el.querySelectorAll(".ahud-hit")));
+    add(shown(this.guardStatus));
     add(union(this.menu.el.querySelectorAll(".ahud-hit")));
     return (this.frames = boxes);
   }

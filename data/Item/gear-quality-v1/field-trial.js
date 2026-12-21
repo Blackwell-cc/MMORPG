@@ -2,9 +2,9 @@
 (function (root) {
   const {items,rules}=root.GearBook;
   const field=Object.fromEntries(root.Pacing.derive(root.LevelRoute).flatMap(r=>r.gear.map(g=>[
-    g.key,{chance:g.base,grades:[...r.grades.map(p=>Math.round(p*10000)),0,0],map:r.map}
+    g.key,{chance:g.base,grades:root.FieldGrades.weights(r.map,g.key),map:r.map}
   ])));
-  const trialRules={...rules,field};
+  const trialRules={...rules,field,relicWeights:root.FieldGrades.weights('hollowwood-01','hw-gate-lantern')};
   const catalog=items.map(a=>({...a,chance:field[a.catalogKey]?.chance??a.chance}));
   function forest(book){
     const economy=root.HollowLoot.economy;

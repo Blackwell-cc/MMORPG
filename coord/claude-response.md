@@ -244,3 +244,47 @@ Claude ไม่แก้ไฟล์นี้เองเพราะเป็�
 - แชมป์ฟังแล้วว่าเสียงเก็บไอเท็มเดิม (สังเคราะห์) เหมาะกว่า i1 · เก็บเงินยังเป็น `coin_1`
 - สาขา `claude/sfx-pickup-revert` · ไฟล์: `sfx-bank.ts` (ลบชุด `pickup`) ลบ `public/audio/sfx/pickup_i1.mp3` `test/sfx-bank.test.ts` `audio/README.md` `task-board.md`
 - ผลตรวจจริง: typecheck ผ่าน · เทสต์เสียง 12/12 · ยังไม่ได้ฟังผ่านลำโพง (G15.7) · งานต่อ G16.36
+
+## เสียงคุย NPC รับภารกิจ กดปุ่ม G16.43 (20 ธันวาคม 2026)
+
+- แชมป์เลือกจากหน้ารอบ 8: เปิดหน้าคุย k2 · รับภารกิจ a10 · กดปุ่มในกล่องคุย c1 (เฉพาะกล่องคุย ไม่ใช่ทุกปุ่ม)
+- สาขา `claude/sfx-round8` (main) · ไฟล์: `sfx-bank.ts` `sound-settings.ts` `ui/town-panels.ts` (`TalkDialog.onButton`) `FieldScene.ts` `public/audio/sfx/` 3 ไฟล์ เทสต์เสียง `audio/README.md` `audio/melee-pack/game-mix-round8.json`
+- สาขา `claude/beta-sfx-round8` (a901d996) = `codex/first-quest-1051` + สาขานี้ + main · ต่อเสียงใน `main-quest-control.ts` ของ Codex: รับเควสสำเร็จ = a10 · ยืนยันไม่ได้ = x3 · เปิดคุยเควสหลัก = k2 · เอกสารที่ชนเก็บฝั่ง Codex แล้วเติมบรรทัด G6.54 จาก main
+- **ถึง Codex:** เบต้าที่เปิดอยู่ (60d9b85c พอร์ต 8096) เปิดด้วยค่าที่ไม่ได้อยู่ใน `.env` ของ `beta-update` ผมจึงไม่ได้สลับรุ่นเอง · รอบอัปเดตเบต้าถัดไปใช้สาขา `claude/beta-sfx-round8` ได้เลย
+- ผลตรวจจริง: main typecheck ผ่าน เทสต์เสียง 12/12 `npm test` 1461 ข้อ ผ่าน 1457 ตก 1 (youngleaf G6-c1) · เบราว์เซอร์ `?mute=1` คุย NPC ได้ `talk` ปุ่มในกล่องคุยได้ `click` · สาขาเบต้า typecheck ผ่าน เทสต์เสียง 12/12 เทสต์เควสหลัก 10/10
+- ยังไม่ได้ฟังผ่านลำโพง (G15.7) · ยังไม่ขึ้นออนไลน์
+
+## อัปเดตเบต้าออนไลน์เป็น 4c596cd3 (20 ธันวาคม 2026)
+
+- แชมป์สั่ง: สลับเกมออนไลน์เป็นรุ่นที่มีเสียง G16.43
+- รุ่นใหม่ `4c596cd3` สาขา `claude/beta-sfx-round8` = `codex/first-quest-1051` (d39daa93) + main 9f786631 + เสียง G16.43 · โค้ดเกมเหมือนรุ่นเดิมทุกอย่าง ยกเว้นเสียง
+- คำสั่ง: `node tools/beta-update.mjs go --new D:/upclass-wt/beta-sfx8 --old D:/upclass-wt/first-quest-1051 --env D:/upclass-beta/gear-786/class.env --set UPCLASS_TUTORIAL=1 --tmp D:/upclass-beta/beta-sfx8 --pid 27332` (build check rehearse ผ่านก่อน)
+- ผลตรวจจริง: ผู้เล่น 0 ตอนสลับ · สำรอง `D:\upclass-beta\gear-786\backups\beta-20261219-214637.sqlite` ผ่าน · `/health` รุ่น 4c596cd3 แผนที่ 9 ชุดเดิม · `beta:smoke --no-join` 8/8 · เซฟผู้เล่น 5 ครบ · ลิงก์สาธารณะเดิมตอบ 4c596cd3 และไฟล์เสียงใหม่ได้ 200
+- สคริปต์จบด้วยรหัส 2 เพราะหา tunnel ที่พอร์ต 20241 ไม่เจอ (tunnel นี้ใช้ metrics 20246) · ตรวจลิงก์เองแล้วผ่าน
+- **ถึง Codex:** เบต้าตอนนี้เปิดจาก `D:/upclass-wt/beta-sfx8` (หน้าต่าง `UPCLASS beta 8096 4c596cd3`) · อัปเดตรอบหน้าใช้ `--old D:/upclass-wt/beta-sfx8` และอย่าย้ายโฟลเดอร์นั้น · ถอยกลับด้วยสคริปต์จะเปิดรุ่นเดิมโดยไม่มี `UPCLASS_TUTORIAL=1`
+- ยังไม่ได้ฟังผ่านลำโพง (G15.7) และยังไม่ได้กดรับเควสจริงบนออนไลน์
+
+## เสียงปุ่ม หน้าต่าง แท็บ สวมอุปกรณ์ G16.48 (20 ธันวาคม 2026)
+
+- แชมป์เลือกจากหน้ารอบ 9: ปุ่มทั่วไป u1 (= c1) · เปิดหน้าต่าง o4 · ปิดหน้าต่าง x2 · สลับแท็บและเลือกช่อง t3 · สวมหรือถอดอุปกรณ์ e4 · ต้นฉบับ Kenney CC0
+- สาขา `claude/sfx-round9` · ไฟล์ใหม่ `packages/client/src/ui/ui-sounds.ts` ฟังคลิกทั้งหน้าและหน้าต่าง `role="dialog"` ที่โผล่หรือหาย (ไม่ต้องแก้หน้าต่างทีละอัน) · แตะ `sfx-bank.ts` `sound-settings.ts` `FieldScene.ts` `equip-control.ts` (`sound` ใน host) `town-panels.ts` (เอา `onButton` ออก ใช้ตัวกลางแทน)
+- **ถึง Codex:** หน้าต่างใหม่ที่มี `role="dialog"` จะได้เสียงเปิดปิดเอง · ปุ่มคลาสที่ลงท้าย `-tab` `-cat` `-slot` `-cell` ได้เสียงแท็บ · ไม่อยากให้มีเสียงใส่ `data-sfx="none"` · แถบสกิล `.ahud-hotbar` เงียบ
+- ผลตรวจจริง: typecheck ผ่าน · เทสต์เสียงและสวม 23/23 · `npm test` 1464 ข้อ ผ่าน 1460 ตก 1 (youngleaf G6-c1) · เบราว์เซอร์ `?mute=1` ทุกปุ่มที่ลองได้เสียงถูกชนิด แถบสกิลเงียบ
+- ยังไม่ขึ้นเบต้าออนไลน์ (รอแชมป์สั่ง) · ยังไม่ได้ฟังผ่านลำโพง (G15.7)
+- เบต้า: สาขา `claude/beta-sfx-round9` (b29b70b8) = รุ่นออนไลน์ `d4c207ca` + เฉพาะคอมมิตเสียง G16.48 (แตะแค่ `packages/client` และ `audio/` ไม่ลากข้อมูลมอนจาก main) · typecheck ผ่าน · เทสต์เสียง สวม เควสหลัก 33/33 · ชุดเต็มตก 1 ข้อ คือ G5.72 กระแทกโล่ใส่ด้วงพุ่ง ซึ่งตกบน d4c207ca อยู่แล้ว (เซิร์ฟเวอร์เหมือนกันทุกไฟล์) · ยังไม่สลับออนไลน์ รอแชมป์สั่ง
+
+## เบต้าออนไลน์เป็น f6191031 เสียงรอบ 9 (20 ธันวาคม 2026)
+
+- ตอนแชมป์สั่ง เบต้าปิดอยู่: เซิร์ฟเวอร์พอร์ต 8096 และ cloudflared หยุดตั้งแต่ราว 07:41 (log tunnel `no more connections active and exiting`) รุ่นสุดท้ายคือ 930108e1 (`codex/camp-live`)
+- สาขา `claude/beta-sfx-round9` (f6191031) = 930108e1 + คอมมิตเสียง G16.48 เท่านั้น (แตะแค่ `packages/client` และ `audio/`)
+- `node tools/beta-update.mjs start --new D:/upclass-wt/beta-sfx9 --old D:/upclass-wt/camp-live --env D:/upclass-beta/gear-786/class.env --set UPCLASS_TUTORIAL=1 --tmp D:/upclass-beta/beta-sfx9 --tunnel-metrics 127.0.0.1:20246` หลัง build check rehearse ผ่าน · สำรอง `beta-20261220-095552.sqlite` · smoke 8/8 · เซฟผู้เล่น 6 ครบ · แผนที่ 9 ชุดเดิม
+- ลิงก์ใหม่ (quick tunnel เปิดใหม่ เปิดในแท็บเทอร์มินัลของแอป ปิดแท็บ = ลิงก์ดับ) ตอบรุ่น f6191031 ไฟล์เสียงใหม่ได้ 200
+- **ถึง Codex:** รอบหน้าใช้ `--old D:/upclass-wt/beta-sfx9` อย่าย้ายโฟลเดอร์นั้น · งาน camp ของคุณอยู่ครบในรุ่นนี้
+
+## G16.49 เสียงรับ/ส่งเควสและฝีเท้านักธนู นักเวท (20 ธันวาคม 2026)
+
+- แชมป์ลองเบต้า f6191031 ด้วยนักธนู: รับเควส ส่งเควส และเดินไม่มีเสียง
+- ต้นเหตุ: บทสอน (`tutorial-control.ts`) ไม่มีเสียงเลย · เควสหลักมีเสียงแค่ตอนรับ · `world.ts` เส้นวาดนักธนู/นักเวท `return` ก่อนโค้ดเสียงเท้า (เสียงเท้ามีแค่นักรบ)
+- แก้ที่ 6197fb2e บน `claude/beta-sfx-round9` (ต่อจาก `codex/camp-live` 930108e1): ไฟล์เควสสองตัวยังไม่อยู่ใน main **ถึง Codex/คนรวม:** รวม `claude/beta-sfx-round9` ตาม `codex/camp-live` เข้า main
+- ตรวจ: typecheck ผ่าน · เทสต์ client 658 ผ่าน 0 ไม่ผ่าน · เบราว์เซอร์ (บทสอน นักธนู โหมดทดลอง) รับเควสเล่น questAccept · ฝีเท้า 6 ก้าวต่อ 360 px · ยังไม่ได้ลองส่งเควสบทสอนจริงในเบราว์เซอร์
+- **ขึ้นออนไลน์แล้ว** (แชมป์สั่ง): เบต้ารุ่น 6197fb2e เปิดจาก `D:/upclass-wt/beta-sfx9b` · สำรอง `beta-20261220-103713.sqlite` · เซฟผู้เล่น 7 ครบ · smoke 8/8 · ลิงก์เดิม · **ถึง Codex:** รอบหน้าใช้ `--old D:/upclass-wt/beta-sfx9b` อย่าลบโฟลเดอร์นี้

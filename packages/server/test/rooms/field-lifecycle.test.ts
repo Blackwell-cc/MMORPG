@@ -308,8 +308,8 @@ test("กลับเข้าเกมแล้วตำแหน่งใน�
   assert.ok(nearTree(s.x, s.y));
 });
 
-test("ห้องที่เดินเวลาเอง (แบบเปิดเล่นจริง): สไลม์ 9 ตัวอยู่ในเขตล่ากลางแมพ ห่างจุดเกิด และเวลาเซิร์ฟเวอร์เดิน", async () => {
-  configureFieldRoom({ random: createRng(42) });
+test("ห้องเดินเวลาจริงเมื่อเลือก legacy spawn: สไลม์ 9 ตัวอยู่ในเขตล่ากลางแมพ ห่างจุดเกิด และเวลาเซิร์ฟเวอร์เดิน", async () => {
+  configureFieldRoom({ random: createRng(42), questLevelBands: false });
   const room = (await colyseus.createRoom(ROOM_FIELD, {})) as unknown as FieldRoom;
   const a = await join(colyseus, room, "key-real-clock", "A");
   // (G6.3 แชมป์ 15 ธ.ค. แก้ตั้งใจ) ห้องจริงมีมอนทุ่งใบอ่อนอีก 15 ตัว (ตรวจใน test/youngleaf) · เทสต์นี้ตรวจเฉพาะสไลม์

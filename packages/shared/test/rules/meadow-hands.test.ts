@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { MEADOW_DROP_WEIGHTS } from "../../src/data/youngleaf.ts";
 import { ITEM } from "../../src/data/items.ts";
 import { EXP_TO_NEXT } from "../../src/data/progression.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "../../src/data/slime.ts";
@@ -19,7 +20,9 @@ test("G7.73 all six meadow tables reproduce approved paired winners and one-drop
   for (const [i, key] of FIELD_MONSTER_TYPE_IDS.entries()) {
     const monster = MONSTER_TYPES[key]!;
     const table = monster.drops;
-    assert.equal(monster.exp, review.exp[i]);
+    const weight = MEADOW_DROP_WEIGHTS[monster.codexKey!]!;
+    assert.equal(weight, review.exp[i]);
+    assert.equal(monster.exp,[12,15,16,21,24,31][i]);
     assert.equal(table.length, [10, 13, 10, 12, 12, 9][i]);
     const result = new Map<string,number>();
     for (let mask=0; mask<2**table.length; mask++) {
@@ -41,7 +44,7 @@ test("G7.73 all six meadow tables reproduce approved paired winners and one-drop
     for (const [id,p] of Object.entries(review.policies.paired[i]!)) close(result.get(id)??0,p,key+" "+id);
     for (const item of table) close(item.winnerChance!, result.get(item.itemTypeId)!,item.itemTypeId);
     for (const id of [ITEM.acornBow,ITEM.leafStaff,ITEM.trackerSword]) {
-      close(result.get(id)!,1-(1-review.goal)**(monster.exp/xp),id);
+      close(result.get(id)!,1-(1-review.goal)**(weight/xp),id);
     }
     close(result.get(ITEM.amberRing)!,0.0005,key);
   }

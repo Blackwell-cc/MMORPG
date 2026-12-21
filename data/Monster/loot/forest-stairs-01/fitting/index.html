@@ -1,0 +1,13 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>บันไดป่า · เทียบสองเซ็ต</title>
+<style>
+*{box-sizing:border-box}body{max-width:1300px;margin:24px auto;padding:0 3%;font:16px/1.5 Tahoma,system-ui,sans-serif;background:#0e2521;color:#ffefce}h1,h2,p{margin:.35em 0}h1{font-size:clamp(24px,4vw,36px)}h2{font-size:19px}small,a{color:#f5cc85}small{letter-spacing:.1em}p{color:#c5ded2}nav,header{display:flex;gap:7px;flex-wrap:wrap;align-items:center;justify-content:space-between}button{background:#1b3d34;color:#fff5da;border:1px solid #526d5f;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}button[aria-pressed=true]{color:#362414;background:#ffdb94}main{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}article{background:#1a372f;border-radius:12px;overflow:hidden;border:1px solid #405c51;text-align:center}article p{padding:0 6px;font-size:14px}div{aspect-ratio:1;background:#fff5dc url("comparison.png") var(--x) var(--y)/300% 200% no-repeat}main.pair{grid-template-columns:repeat(2,1fr);max-width:1050px;margin:18px auto}article:nth-child(-n+3) h2{color:#ffca95}article:nth-child(n+4) h2{color:#badcf6}footer{padding:10px 0}
+@media(max-width:720px){main{grid-template-columns:1fr 1fr;gap:6px}article{order:var(--order)}h2{font-size:15px}article p{font-size:12px}button{font-size:14px;padding:6px 10px}body{padding:0 2%}}
+</style>
+<small>UPCLASS ONLINE　 /　 FOREST STAIRS</small><header><h1>เมเปิลชาด × เกล็ดศิลา</h1><nav></nav></header>
+<p>ภาพนิ่งสำหรับเลือกแบบ · เลือกอาชีพเพื่อดูสองชุดข้างกัน</p>
+<main></main><footer>เมเปิลชาดใช้เสื้อคลุมรากชาดจากป่าโพรงไม้ โล่กลมและตำราเดิมไม่เพิ่มจำนวนชิ้นเซ็ต ส่วนเกล็ดศิลาใช้โล่และตำราคลื่นคราม<br><a href="comparison.png">เปิดภาพเต็ม</a>　<a href="base.png">ดูฐานตัวละครจากเกม</a>　<a href="../index.html">ดูไอคอนและสเตตัส</a></footer>
+<script>
+const names=['Warrior','Mage','Archer'],gear=['ดาบเมเปิลสนไฟ','คทาเมเปิลสนไฟ','ธนูเมเปิลสนไฟ','ดาบเกล็ดศิลาเขาสุริยัน','คทาเกล็ดศิลาเขาสุริยัน','ธนูเกล็ดศิลาเขาสุริยัน'],main=document.querySelector('main');
+main.innerHTML=gear.map((item,i)=>'<article style="--order:'+(i%3*2+Math.floor(i/3))+';--x:'+i%3*50+'%;--y:'+(i<3?0:100)+'%"><h2>'+names[i%3]+' · '+(i<3?'เมเปิลชาด':'เกล็ดศิลา')+'</h2><div role="img" aria-label="'+names[i%3]+' '+item+'"></div><p>'+item+'</p></article>').join('');
+const btns=['ทั้งหมด',...names].map((name,i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{btns.forEach(k=>k.setAttribute('aria-pressed',String(k===b)));main.classList.toggle('pair',!!i);Array.from(main.children).forEach((v,k)=>v.hidden=!!i&&k%3!==i-1)};document.querySelector('nav').append(b);return b});btns[0].click()
+</script></html>

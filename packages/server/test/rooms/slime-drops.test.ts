@@ -55,11 +55,13 @@ test("(G6.46) มอนทุกชนิด: ตัวละไม่เกิ�
         if (d.itemTypeId === common.itemTypeId) easy++;
       }
     }
-    const none = table.reduce((p, r) => p * (1 - r.chance), 1);
+    const exclusive = table[0]?.itemTypeId.startsWith("fs-") || table[0]?.itemTypeId.startsWith("wt-") || table[0]?.itemTypeId.startsWith("cc-");
+    const none = exclusive ? table.reduce((p,r)=>p-r.chance,1) : table.reduce((p, r) => p * (1 - r.chance), 1);
     assert.ok(Math.abs(empty / N - none) < 0.01, `${def.typeId} ไม่ดรอป ${((empty / N) * 100).toFixed(1)}% (คาด ${(none * 100).toFixed(1)}%)`);
     // ของหายากสุด: ±3 ส่วนเบี่ยงเบนมาตรฐานของการสุ่ม
     const sd = Math.sqrt(N * rarest.chance * (1 - rarest.chance));
     assert.ok(Math.abs(rare - N * rarest.chance) <= 3 * sd + 1, `${def.typeId} ${rarest.itemTypeId} ${rare}/${N} (โอกาส ${rarest.chance})`);
-    assert.ok(easy / N < common.chance - 0.15, `${def.typeId} ${common.itemTypeId} ลดลงจาก ${common.chance} เหลือ ${(easy / N).toFixed(3)}`);
+    if(exclusive) assert.ok(Math.abs(easy/N-common.chance)<0.01,def.typeId);
+    else assert.ok(easy / N < common.chance - 0.15, `${def.typeId} ${common.itemTypeId} ลดลงจาก ${common.chance} เหลือ ${(easy / N).toFixed(3)}`);
   }
 });

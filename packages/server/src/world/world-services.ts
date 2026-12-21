@@ -1,7 +1,7 @@
 // ทางเรียกแมพล่าสุดและภารกิจจากห้องแมพ · เจ้าของไฟล์: ลูกทีม ข (เพิ่ม 12 ธันวาคม 2026)
 
 import { S2C, type QuestEvent, type WorldStore } from "@upclass/shared";
-import { QUESTS } from "@upclass/shared/data/quests.ts";
+import { FIRST_STEPS_QUEST, QUESTS } from "@upclass/shared/data/quests.ts";
 import { getServices } from "../services.ts";
 import { createMemoryWorldStore } from "./memory-world-store.ts";
 
@@ -42,9 +42,15 @@ export async function sendQuestSnapshot(
   client: { send(type: string, payload: unknown): void },
   playerId: string,
   room: string,
+  /** (G10.2) แมพของห้องนี้ บทสอนคำนวณงานตามตำแหน่ง */
+  mapId?: string,
 ): Promise<void> {
   try {
     client.send(S2C.quest, await questSnapshot(playerId));
+    if(getServices().mainQuest)client.send("mainQuest",await getServices().mainQuest!.view(playerId));
+    // (G10.2 แชมป์) บทสอนส่งพร้อมภารกิจตอนเข้าห้องและต่อใหม่ · ไม่มีบริการ = ไม่ส่ง (เครื่องผู้เล่นไม่แสดงตัวติดตาม)
+    const tutorial = getServices().tutorial;
+    if (tutorial && mapId) client.send(S2C.tutorial, await tutorial.view(playerId, mapId));
   } catch (err) {
     console.error(`[${room}] อ่านภารกิจไม่สำเร็จ`, err);
   }
@@ -54,7 +60,7 @@ export async function sendQuestSnapshot(
 export async function questSnapshot(playerId: string): Promise<QuestEvent> {
   const saved = new Map((await worldStore().getQuests(playerId)).map((q) => [q.questId, q]));
   return {
-    quests: QUESTS.map(
+    quests: QUESTS.filter((def) => !getServices().tutorial || def.id !== FIRST_STEPS_QUEST.id).map(
       (def) => saved.get(def.id) ?? { questId: def.id, progress: 0, goal: def.goal, completed: false },
     ),
   };

@@ -5,6 +5,11 @@
 import type { EquipSlot } from "./protocol.ts";
 
 export interface PlayerView {
+  appearance?: string;
+
+  novice?: boolean;
+  starterOutfit?: boolean;
+
   mageTrial?: boolean;
   archerTrial?: boolean;
   /** รหัสถาวรของผู้เล่น (playerId) ไม่ใช่ playerKey · คีย์ใน players คือ sessionId */
@@ -54,6 +59,7 @@ export interface PlayerView {
    * ฝั่ง Colyseus เป็น MapSchema<string> (get / forEach / onAdd / onRemove) · ไม่มีช่อง = เซิร์ฟเวอร์รุ่นก่อน หรือโหมดจำลองที่ยังไม่เติม
    */
   gear?: GearView;
+  forgeLevels?: { get(slot: EquipSlot): number | undefined };
 }
 
 /** (G7.16) อ่านอย่างเดียว · ใช้ได้ทั้ง MapSchema ของ Colyseus และ Map ธรรมดา (โหมดจำลอง) */
@@ -67,6 +73,7 @@ export interface GearView {
 export type MonsterMode = "idle" | "wander" | "chase" | "windup" | "stunned" | "dead";
 
 export interface MonsterView {
+  level?: number;
   id: string;
   /** รหัสชนิดมอนในตารางข้อมูล เช่น "slime.leaf" */
   typeId: string;
@@ -88,6 +95,7 @@ export interface MonsterView {
 }
 
 export interface DropView {
+  grade?: string;
   id: string;
   itemTypeId: string;
   qty: number;

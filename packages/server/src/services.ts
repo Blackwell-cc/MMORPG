@@ -6,10 +6,15 @@ import type { EquipmentService } from "./items/equipment-service.ts";
 import type { ItemService } from "./items/item-service.ts";
 import type { StorageService } from "./items/storage-service.ts";
 import type { ShopService } from "./shop/shop-service.ts";
+import type { MainQuestService } from "./main-quest/main-quest-service.ts";
+import type { TutorialService } from "./tutorial/tutorial-service.ts";
 import type { GrowthLedger } from "./persistence/types.ts";
 import type { FriendLedger } from "./social/friend-ledger.ts";
 
 export interface ServerServices {
+  forge?: import("@upclass/shared/data/forge.ts").ForgeLedger;
+  /** (G8.18) หักเหรียญค่าวาร์ปแบบอะตอม · ไม่ใส่ = วาร์ปไม่ได้ */
+  warp?: { chargeCoins(playerId: string, coins: number): Promise<boolean> };
   save: SaveStore;
   loot: LootService;
   /**
@@ -42,6 +47,12 @@ export interface ServerServices {
    * createDurableServices() ใส่ตัว SQLite ให้แล้ว · createMemoryServices() ใส่ตัวในหน่วยความจำ
    */
   storage?: StorageService;
+  /**
+   * (G10.2 แชมป์ 16 ธ.ค.) บทสอนต่อกัน · ไม่ใส่ = ไม่มีบทสอน (C2S.tutorial ตอบ rejected "tutorial-unavailable" และ S2C.quest ไม่มี tutorial)
+   * createDurableServices() ใส่ตัว SQLite ให้แล้ว (เลื่อนขั้นกับรางวัลอยู่รายการเดียวกับกระเป๋า)
+   */
+  tutorial?: TutorialService;
+  mainQuest?: MainQuestService;
   /**
    * (แชมป์ ทีม E เพิ่ม 16 ธ.ค. G11.17 G11.19) เพื่อนและคำขอเป็นเพื่อน (ฐานข้อมูลรุ่น 11) · ไม่ใส่ = ใช้เพื่อนไม่ได้ (friendResult "unavailable-service") แต่ดูโปรไฟล์คนในห้องได้
    * createDurableServices() ใส่ตัว SQLite ให้แล้ว · createMemoryServices() ใส่ตัวในหน่วยความจำ

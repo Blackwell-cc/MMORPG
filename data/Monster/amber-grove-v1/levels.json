@@ -1,0 +1,569 @@
+{
+  "mapId": "amber-root-01",
+  "version": 1,
+  "approval": {
+    "design": "approved",
+    "scale": "approved",
+    "balance": "approved",
+    "loot": "approved",
+    "live": true
+  },
+  "proposedExpToNext": {
+    "37": 7600,
+    "38": 8000,
+    "39": 8410,
+    "40": 8830,
+    "41": 9260
+  },
+  "species": [
+    {
+      "key": "goldfish-bell",
+      "name": "แมงกะพรุนโคมปลา",
+      "element": "water",
+      "habitat": "บ่อน้ำตก",
+      "visual": {
+        "heightVsWarrior": 0.78,
+        "lift": 25
+      },
+      "lore": "น้ำที่ล้นจากบ่อรวมตัวเป็นกระดิ่งใส ปลาทองในโดมคอยบอกทิศก่อนมันสะบัดหนวด",
+      "combat": {
+        "aggroRadius": 0,
+        "chaseSpeed": 122,
+        "respawnMs": 8000,
+        "windupMs": 850,
+        "attackPeriodMs": 2650,
+        "shield": {
+          "stunMs": 1300,
+          "bonusPct": 40
+        }
+      },
+      "move": {
+        "id": "glass-rain",
+        "name": "ฝนหยดแก้ว",
+        "shape": "cone",
+        "reach": 205,
+        "spreadDeg": 88
+      },
+      "ability": {
+        "lockDirection": true,
+        "slowPct": 15,
+        "slowMs": 1200,
+        "stackable": false,
+        "description": "ปลาทองว่ายวนก่อนสาดน้ำเป็นพัด โดนแล้วเดินช้าลง 15% นาน 1.2 วิ ไม่ซ้อนและไม่ลดความเร็วโจมตี อ้อมไปด้านหลังได้"
+      },
+      "levels": [
+        {
+          "level": 36,
+          "maxHp": 1930,
+          "maxShield": 455,
+          "basicDamage": 75,
+          "followupDamage": 0,
+          "exp": 141,
+          "jobExp": 70,
+          "stats": {
+            "str": 61,
+            "agi": 70,
+            "vit": 48,
+            "int": 63,
+            "dex": 66,
+            "luk": 27
+          }
+        },
+        {
+          "level": 37,
+          "maxHp": 2002,
+          "maxShield": 468,
+          "basicDamage": 77,
+          "followupDamage": 0,
+          "exp": 144,
+          "jobExp": 72,
+          "stats": {
+            "str": 62,
+            "agi": 71,
+            "vit": 49,
+            "int": 64,
+            "dex": 67,
+            "luk": 27
+          }
+        },
+        {
+          "level": 38,
+          "maxHp": 2075,
+          "maxShield": 481,
+          "basicDamage": 79,
+          "followupDamage": 0,
+          "exp": 147,
+          "jobExp": 73,
+          "stats": {
+            "str": 63,
+            "agi": 72,
+            "vit": 50,
+            "int": 65,
+            "dex": 68,
+            "luk": 28
+          }
+        }
+      ]
+    },
+    {
+      "key": "amber-cleft",
+      "name": "ผางับตาอำพัน",
+      "element": "earth",
+      "habitat": "สายแร่อำพัน",
+      "visual": {
+        "heightVsWarrior": 0.76,
+        "lift": 0
+      },
+      "lore": "ตะกอนยางไม้เกาะรอบตาแร่จนเป็นกรามหิน มันซ่อนตัวอยู่ในสายแร่ริมรากไม้",
+      "combat": {
+        "aggroRadius": 0,
+        "chaseSpeed": 88,
+        "respawnMs": 8000,
+        "windupMs": 1100,
+        "attackPeriodMs": 2850,
+        "shield": {
+          "stunMs": 1500,
+          "bonusPct": 45
+        }
+      },
+      "move": {
+        "id": "amber-jaw",
+        "name": "หุบเขี้ยวศิลา",
+        "shape": "cone",
+        "reach": 162,
+        "spreadDeg": 108
+      },
+      "ability": {
+        "lockDirection": true,
+        "missShieldBonusPct": 25,
+        "missRecoveryMs": 1300,
+        "description": "ดวงตาเปิดวาบก่อนงับ หลบพ้นแล้วกรามจะค้าง 1.3 วิ โจมตีโล่แรงขึ้น 25% ระหว่างนั้น โบนัสส่วนนี้ไม่ล้นเข้า HP"
+      },
+      "levels": [
+        {
+          "level": 36,
+          "maxHp": 1855,
+          "maxShield": 580,
+          "basicDamage": 81,
+          "followupDamage": 0,
+          "exp": 145,
+          "jobExp": 72,
+          "stats": {
+            "str": 75,
+            "agi": 38,
+            "vit": 83,
+            "int": 30,
+            "dex": 62,
+            "luk": 26
+          }
+        },
+        {
+          "level": 37,
+          "maxHp": 1926,
+          "maxShield": 596,
+          "basicDamage": 83,
+          "followupDamage": 0,
+          "exp": 148,
+          "jobExp": 74,
+          "stats": {
+            "str": 76,
+            "agi": 39,
+            "vit": 84,
+            "int": 31,
+            "dex": 63,
+            "luk": 26
+          }
+        },
+        {
+          "level": 38,
+          "maxHp": 1998,
+          "maxShield": 612,
+          "basicDamage": 85,
+          "followupDamage": 0,
+          "exp": 151,
+          "jobExp": 75,
+          "stats": {
+            "str": 77,
+            "agi": 40,
+            "vit": 85,
+            "int": 32,
+            "dex": 64,
+            "luk": 27
+          }
+        },
+        {
+          "level": 39,
+          "maxHp": 2071,
+          "maxShield": 628,
+          "basicDamage": 87,
+          "followupDamage": 0,
+          "exp": 154,
+          "jobExp": 77,
+          "stats": {
+            "str": 78,
+            "agi": 41,
+            "vit": 86,
+            "int": 33,
+            "dex": 65,
+            "luk": 27
+          }
+        }
+      ]
+    },
+    {
+      "key": "timber-sawyer",
+      "name": "โจรหน้าตอ",
+      "element": "normal",
+      "habitat": "เพิงคนตัดไม้",
+      "visual": {
+        "heightVsWarrior": 0.94,
+        "lift": 0
+      },
+      "lore": "คนงานเล่าว่าโจรกลุ่มนี้สวมหน้ากากจากตอไม้ที่ไม่มีวันผุ ฟังเสียงฟันเลื่อยก็รู้ว่ามันอยู่ใกล้แค่ไหน",
+      "combat": {
+        "aggroRadius": 0,
+        "chaseSpeed": 144,
+        "respawnMs": 8000,
+        "windupMs": 800,
+        "attackPeriodMs": 2550,
+        "shield": {
+          "stunMs": 1300,
+          "bonusPct": 40
+        }
+      },
+      "move": {
+        "id": "low-saw",
+        "name": "เลื่อยกวาดต่ำ",
+        "shape": "rect",
+        "reach": 192,
+        "width": 116
+      },
+      "ability": {
+        "lockDirection": true,
+        "chargeDistance": 145,
+        "chargeMs": 260,
+        "missDelayMs": 700,
+        "description": "ย่อตัวลากเลื่อยก่อนพุ่งกวาดระยะสั้น 145 หน่วย หลบข้างให้พลาดแล้วฟันเลื่อยจะติดดิน ทำให้รอบต่อไปช้าลง 0.7 วิ"
+      },
+      "levels": [
+        {
+          "level": 37,
+          "maxHp": 2020,
+          "maxShield": 485,
+          "basicDamage": 83,
+          "followupDamage": 0,
+          "exp": 148,
+          "jobExp": 74,
+          "stats": {
+            "str": 74,
+            "agi": 68,
+            "vit": 53,
+            "int": 26,
+            "dex": 74,
+            "luk": 37
+          }
+        },
+        {
+          "level": 38,
+          "maxHp": 2093,
+          "maxShield": 498,
+          "basicDamage": 85,
+          "followupDamage": 0,
+          "exp": 151,
+          "jobExp": 75,
+          "stats": {
+            "str": 75,
+            "agi": 69,
+            "vit": 54,
+            "int": 27,
+            "dex": 75,
+            "luk": 37
+          }
+        },
+        {
+          "level": 39,
+          "maxHp": 2167,
+          "maxShield": 511,
+          "basicDamage": 87,
+          "followupDamage": 0,
+          "exp": 154,
+          "jobExp": 77,
+          "stats": {
+            "str": 76,
+            "agi": 70,
+            "vit": 55,
+            "int": 28,
+            "dex": 76,
+            "luk": 38
+          }
+        }
+      ]
+    },
+    {
+      "key": "birch-whistler",
+      "name": "ภูตขลุ่ยเบิร์ช",
+      "element": "wind",
+      "habitat": "ดงเบิร์ช",
+      "visual": {
+        "heightVsWarrior": 0.84,
+        "lift": 22
+      },
+      "lore": "ลมพัดผ่านลำเบิร์ชกลวงห้าท่อนจนเกิดเสียงประสาน ยามป่าจึงผูกเชือกไว้ให้ได้ยินก่อนเข้าใกล้",
+      "combat": {
+        "aggroRadius": 0,
+        "chaseSpeed": 135,
+        "respawnMs": 8000,
+        "windupMs": 1000,
+        "attackPeriodMs": 2700,
+        "shield": {
+          "stunMs": 1350,
+          "bonusPct": 40
+        }
+      },
+      "move": {
+        "id": "birch-whistle",
+        "name": "เสียงหวีดวน",
+        "shape": "rect",
+        "reach": 285,
+        "width": 92
+      },
+      "ability": {
+        "lockDirection": true,
+        "pushDistance": 54,
+        "pushMs": 180,
+        "stopAtCollision": true,
+        "description": "ท่อขลุ่ยสั่นเรียงกันแล้วเป่าลมตรง โดนแล้วถูกผลัก 54 หน่วยใน 0.18 วิ หยุดเมื่อชนฉาก ไม่สตันหรือรับดาเมจชนเพิ่ม"
+      },
+      "levels": [
+        {
+          "level": 38,
+          "maxHp": 2112,
+          "maxShield": 474,
+          "basicDamage": 85,
+          "followupDamage": 0,
+          "exp": 152,
+          "jobExp": 76,
+          "stats": {
+            "str": 54,
+            "agi": 81,
+            "vit": 47,
+            "int": 74,
+            "dex": 72,
+            "luk": 31
+          }
+        },
+        {
+          "level": 39,
+          "maxHp": 2187,
+          "maxShield": 487,
+          "basicDamage": 87,
+          "followupDamage": 0,
+          "exp": 155,
+          "jobExp": 77,
+          "stats": {
+            "str": 55,
+            "agi": 82,
+            "vit": 48,
+            "int": 75,
+            "dex": 73,
+            "luk": 31
+          }
+        },
+        {
+          "level": 40,
+          "maxHp": 2263,
+          "maxShield": 500,
+          "basicDamage": 89,
+          "followupDamage": 0,
+          "exp": 158,
+          "jobExp": 79,
+          "stats": {
+            "str": 56,
+            "agi": 83,
+            "vit": 49,
+            "int": 76,
+            "dex": 74,
+            "luk": 32
+          }
+        }
+      ]
+    },
+    {
+      "key": "cinder-stag",
+      "name": "กวางศิลาเขาเพลิง",
+      "element": "fire",
+      "habitat": "ลานกวางศิลา",
+      "visual": {
+        "heightVsWarrior": 1.14,
+        "lift": 0
+      },
+      "lore": "รอยร้าวในรูปสลักกวางมีไฟคุอยู่ ยามมีผู้ท้าทาย เงาของมันจะแยกตัวออกมาวิ่งวนรอบลาน",
+      "combat": {
+        "aggroRadius": 0,
+        "chaseSpeed": 155,
+        "respawnMs": 8000,
+        "windupMs": 1200,
+        "attackPeriodMs": 2800,
+        "shield": {
+          "stunMs": 1450,
+          "bonusPct": 45
+        }
+      },
+      "move": {
+        "id": "ember-antlers",
+        "name": "เขาเพลิงพุ่งชน",
+        "shape": "rect",
+        "reach": 315,
+        "width": 115
+      },
+      "ability": {
+        "lockDirection": true,
+        "chargeDistance": 292,
+        "chargeMs": 420,
+        "missDelayMs": 950,
+        "description": "ก้มเขาและมีแสงตามรอยร้าวก่อนพุ่งตรง 292 หน่วย หยุดเมื่อชนฉาก ถ้าพลาดต้องตั้งหลักเพิ่ม 0.95 วิ ไม่มีไฟเผาซ้ำ"
+      },
+      "levels": [
+        {
+          "level": 39,
+          "maxHp": 2160,
+          "maxShield": 580,
+          "basicDamage": 92,
+          "followupDamage": 0,
+          "exp": 160,
+          "jobExp": 80,
+          "stats": {
+            "str": 85,
+            "agi": 68,
+            "vit": 73,
+            "int": 37,
+            "dex": 70,
+            "luk": 28
+          }
+        },
+        {
+          "level": 40,
+          "maxHp": 2235,
+          "maxShield": 595,
+          "basicDamage": 94,
+          "followupDamage": 0,
+          "exp": 163,
+          "jobExp": 81,
+          "stats": {
+            "str": 86,
+            "agi": 69,
+            "vit": 74,
+            "int": 38,
+            "dex": 71,
+            "luk": 28
+          }
+        },
+        {
+          "level": 41,
+          "maxHp": 2311,
+          "maxShield": 610,
+          "basicDamage": 96,
+          "followupDamage": 0,
+          "exp": 166,
+          "jobExp": 83,
+          "stats": {
+            "str": 87,
+            "agi": 70,
+            "vit": 75,
+            "int": 39,
+            "dex": 72,
+            "luk": 29
+          }
+        }
+      ]
+    },
+    {
+      "key": "heartroot-wraith",
+      "name": "ภูตรากหัวใจอำพัน",
+      "element": "plant",
+      "habitat": "ต้นหัวใจอำพัน",
+      "visual": {
+        "heightVsWarrior": 1.22,
+        "lift": 0
+      },
+      "lore": "รากฝอยที่แยกจากต้นหัวใจอำพันพันกันเป็นผู้เฝ้าป่า แก่นกลางอกส่งสัญญาณให้แขนทั้งสองทำงานสลับกัน",
+      "combat": {
+        "aggroRadius": 0,
+        "chaseSpeed": 103,
+        "respawnMs": 8000,
+        "windupMs": 1050,
+        "attackPeriodMs": 2950,
+        "shield": {
+          "stunMs": 1550,
+          "bonusPct": 45
+        }
+      },
+      "move": {
+        "id": "heartroot-sweep",
+        "name": "วงแขนรากหนาม",
+        "shape": "cone",
+        "reach": 215,
+        "spreadDeg": 115
+      },
+      "ability": {
+        "lockDirection": true,
+        "requiresFirstHit": true,
+        "followupAfterMs": 650,
+        "description": "แก่นกลางอกสว่างก่อนกวาดแขน หากโดนจึงกวาดซ้ำตามแนวเดิมหลัง 0.65 วิ หลบออกนอกพัดหรือทำ BREAK ก่อนจังหวะสองเพื่อตัดฮิตซ้ำ"
+      },
+      "levels": [
+        {
+          "level": 40,
+          "maxHp": 2240,
+          "maxShield": 605,
+          "basicDamage": 63,
+          "followupDamage": 31,
+          "exp": 165,
+          "jobExp": 82,
+          "stats": {
+            "str": 78,
+            "agi": 51,
+            "vit": 81,
+            "int": 65,
+            "dex": 73,
+            "luk": 30
+          }
+        },
+        {
+          "level": 41,
+          "maxHp": 2316,
+          "maxShield": 620,
+          "basicDamage": 64,
+          "followupDamage": 32,
+          "exp": 168,
+          "jobExp": 84,
+          "stats": {
+            "str": 79,
+            "agi": 52,
+            "vit": 82,
+            "int": 66,
+            "dex": 74,
+            "luk": 30
+          }
+        },
+        {
+          "level": 42,
+          "maxHp": 2393,
+          "maxShield": 635,
+          "basicDamage": 65,
+          "followupDamage": 33,
+          "exp": 171,
+          "jobExp": 85,
+          "stats": {
+            "str": 80,
+            "agi": 53,
+            "vit": 83,
+            "int": 67,
+            "dex": 75,
+            "luk": 31
+          }
+        }
+      ]
+    }
+  ]
+}

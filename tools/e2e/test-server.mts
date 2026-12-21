@@ -1,3 +1,7 @@
+// --bron-forge uses the real smith and a disposable save with test materials.
+import { npcsOnMap } from "../../packages/shared/src/data/npcs.ts";
+import { TRAINING } from "../../packages/shared/src/data/training.ts";
+import { setTrialClasses } from "../../packages/server/src/trial-classes.ts";
 // เซิร์ฟเวอร์เกมสำหรับทดสอบ e2e เท่านั้น · เจ้าของไฟล์: ลูกทีม ค (เพิ่ม 12 ธันวาคม 2026)
 // รันโค้ดเซิร์ฟเวอร์ตัวจริงของหัวหน้า/ทีม ข (packages/server/src/app.ts ไม่แก้) บนพอร์ตอื่น กับไฟล์บันทึกทิ้งได้
 // ไม่ใช่เซิร์ฟเวอร์เกมจริง ไม่ deploy · ตัวเลือก --open-links เปิดจุดเชื่อมเฉพาะในโปรเซสนี้
@@ -31,6 +35,8 @@ import { createDurableServices } from "../../packages/server/src/persistence/ind
 import { configureLinkLayouts } from "../../packages/server/src/world/layouts.ts";
 import { setPlaytest, withPlaytestStart } from "../../packages/server/src/playtest.ts";
 import { combatStatsFromEnv, combatStatsOn, setCombatStats } from "../../packages/server/src/growth/combat-stats.ts";
+import { tutorialFromEnv, tutorialServices } from "../../packages/server/src/tutorial/tutorial-switch.ts";
+import { configureEntry, GAME_NEW_CHARACTER_MAP } from "../../packages/server/src/world/entry.ts";
 import { MEADOW_DROPS } from "../../packages/shared/src/data/youngleaf.ts";
 import { ITEM } from "../../packages/shared/src/data/items.ts";
 
@@ -39,6 +45,13 @@ const opt = (name: string, fallback: string): string => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 && args[i + 1] && !args[i + 1]!.startsWith("--") ? args[i + 1]! : fallback;
 };
+const forgeTest = args.includes("--bron-forge");
+if (forgeTest) {
+  if (args.includes("--save") || args.includes("--playtest")) throw new Error("ใช้เซฟชั่วคราวสำหรับทดสอบตีบวกเท่านั้น");
+  setTrialClasses(true);
+  const smith = npcsOnMap(TOWN_MAP_ID).find(n => n.id === "smith")!;
+  Object.assign(TOWN_01.spawn, { x: smith.x, y: smith.y + 66 });
+}
 const port = Number(opt("port", "2667"));
 const saveFile = path.resolve(opt("save", path.join(os.tmpdir(), `upclass-e2e-save-${process.pid}.sqlite`)));
 if (port === 2567) {
@@ -79,7 +92,7 @@ const playtest = args.includes("--playtest");
 if (playtest) setPlaytest(true);
 const durable = createDurableServices(saveFile);
 const closeOnShutdown: Array<() => void> = [];
-const startMap = opt("start-map", "");
+const startMap = forgeTest ? TOWN_MAP_ID : opt("start-map", "");
 if (startMap && !roomForMap(startMap)) {
   console.error(`ไม่มีห้องของแมพ ${startMap}`);
   process.exit(2);
@@ -108,7 +121,12 @@ function parseGive(list: string): Give[] {
       return Array.from({ length: hi - lo + 1 }, (_, i) => ({ itemTypeId, qty: lo + i }));
     });
 }
-const give = parseGive(opt("give", ""));
+const give = forgeTest ? [
+  { itemTypeId: ITEM.coin, qty: 500000 },
+  ...TRAINING.map(t => ({ itemTypeId: t.id, qty: 1 })),
+  ...Array.from({ length: 18 }, () => ({ itemTypeId: ITEM.shellShard, qty: 99 })),
+  ...Array.from({ length: 6 }, () => ({ itemTypeId: ITEM.spores, qty: 99 })),
+] : parseGive(opt("give", ""));
 const giveFor = (() => {
   const raw = opt("give-for", "");
   if (!raw) return undefined;
@@ -139,7 +157,7 @@ if (give.length > 0 || giveFor || jobLevelFor || trainingPrefix) {
     const p = await loadOrCreate(playerKey, name);
     if (p.level === 1 && p.exp === 0 && (await save.getInventory(p.playerId)).length === 0) {
       // ชนิดเดียวกันซ้ำ = คนละกอง (รอบ 11: ทดสอบขายหลายกองในตะกร้าเดียว) · กองแรกใช้รหัสเดิม
-      if (trainingPrefix && name.startsWith(trainingPrefix)) {
+      if (forgeTest || (trainingPrefix && name.startsWith(trainingPrefix))) {
         db.prepare("UPDATE players SET level = 10 WHERE player_id = ?").run(p.playerId);
         p.level = 10;
       }
@@ -153,6 +171,15 @@ if (give.length > 0 || giveFor || jobLevelFor || trainingPrefix) {
         const n = (seen.get(g.itemTypeId) ?? 0) + 1;
         seen.set(g.itemTypeId, n);
         insert.run(`e2e-give-${p.playerId}-${g.itemTypeId}${n > 1 ? `-${n}` : ""}`, p.playerId, g.itemTypeId, g.qty, Date.now());
+      }
+      // Disposable smith test only. Exercise late tiers without modifying live rolls.
+      if (forgeTest) {
+        const seedLevel = db.prepare("INSERT INTO forge_levels(stack_id, level) VALUES(?, ?)");
+        for (const level of [5, 6, 9, 10]) {
+          const stack = "e2e-smith-" + p.playerId + "-" + level;
+          insert.run(stack, p.playerId, "weapon.training-sword", 1, Date.now());
+          seedLevel.run(stack, level);
+        }
       }
       if (list.length > 0) console.log(`ทดสอบ: ให้ของตัวละครใหม่ ${p.name} ${list.map((g) => `${g.itemTypeId}×${g.qty}`).join(", ")}`);
       if (jobLevelFor && name.startsWith(jobLevelFor.prefix) && setJobLevel.run(jobLevelFor.level, p.playerId).changes > 0)
@@ -169,7 +196,11 @@ if (playtest) console.log("ทดสอบ: โหมดทดลองเล่
 // (G4.20) UPCLASS_COMBAT_STATS=1 ตอนเปิดเทสต์ = เปิดค่าพลัง Warrior เหมือนเซิร์ฟเวอร์จริง (index.ts)
 setCombatStats(combatStatsFromEnv());
 if (combatStatsOn()) console.log("ค่าพลัง G4.20 เปิด (UPCLASS_COMBAT_STATS)");
-const server = createServer(playtest ? withPlaytestStart(services) : services);
+// (G10.44) UPCLASS_TUTORIAL=1 ตอนเปิดเทสต์ = บทสอนล่าครั้งแรกเหมือนเซิร์ฟเวอร์จริง (index.ts): ตัวละครใหม่เริ่มในเมือง (เว้นตั้ง --start-map) · ไม่ตั้ง = ปิด
+const tutorial = tutorialFromEnv();
+if (tutorial && !startMap) configureEntry({ newCharacterMap: GAME_NEW_CHARACTER_MAP });
+if (tutorial) console.log("บทสอนล่าครั้งแรก G10.2 เปิด (UPCLASS_TUTORIAL)");
+const server = createServer(tutorialServices(playtest ? withPlaytestStart(services) : services, tutorial));
 server.onShutdown(() => {
   for (const close of closeOnShutdown) close();
   return durable.save.close();

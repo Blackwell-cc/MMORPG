@@ -1,0 +1,118 @@
+import {rollForestQuality,meadowLevel} from "@upclass/shared/data/meadow-quality.ts";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join as path } from "node:path";
+import {ROOM_WATCHTOWER} from "@upclass/shared/data/world.ts";
+import { C2S } from "@upclass/shared";
+import { WEST_OPEN } from "@upclass/shared/data/west-access.ts";
+import { WATCHTOWER } from "@upclass/shared/data/maps.ts";
+import { TOWER_GEAR, TOWER_ITEMS } from "@upclass/shared/data/tower.generated.ts";
+
+import { TOWER_SITES, TOWER_TYPES } from "@upclass/shared/data/forest-monsters.ts";
+import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
+import { SELL_PRICES } from "@upclass/shared/data/shop.ts";
+import { applyExpGain } from "@upclass/shared/rules/progression.ts";
+import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
+import { rollDrops } from "@upclass/shared/rules/combat.ts";
+import { compileCollision, isBlocked } from "@upclass/shared/rules/collision.ts";
+import { createDurableServices } from "../../src/persistence/index.ts";
+import { planYoungleaf } from "../../src/rooms/spawns.ts";
+import { bootFreePort } from "../rooms/boot-free-port.ts";
+import { createServer } from "../../src/app.ts";
+
+import { configureFieldRoom,resetFieldRoomConfig } from "../../src/rooms/config.ts";
+import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
+import { join, newRequestId, sendAndWait } from "../rooms/helpers.ts";
+
+import { gearSets } from "@upclass/shared/rules/gear-sets.ts";
+test("G6.55 sites, drops, prices and level cap",()=>{
+ const plans=planYoungleaf(compileCollision(WATCHTOWER),WATCHTOWER.spawn,TOWER_SITES);
+ assert.equal(new Set(plans.map(p=>p.id)).size,38);
+ assert.equal(new Set(plans.map(p=>[p.home.x,p.home.y].join())).size,38);
+ const world=compileCollision(WATCHTOWER);
+ for(const p of plans)assert.ok(!isBlocked(world,p.home.x,p.home.y,p.def.bodyRadius));
+ assert.equal(TOWER_TYPES.length,19);
+ assert.equal(TOWER_GEAR.length,9);
+ const found=new Set<string>();
+ for(const def of TOWER_TYPES){
+   const table=def.drops;
+   assert.equal(rollDrops(table,()=>0)[0]?.itemTypeId,"wt-bell");
+   assert.equal(rollDrops(table,()=>.00055)[0]?.itemTypeId,"wt-diadem");
+   let cursor=0;
+   for(const d of table){
+     assert.ok(ITEM_TYPES[d.itemTypeId]);found.add(d.itemTypeId);
+     assert.equal(rollDrops(table,()=>cursor+d.chance/2)[0]?.itemTypeId,d.itemTypeId);
+     cursor+=d.chance;
+   }
+   assert.ok(cursor<1);assert.deepEqual(rollDrops(table,()=>.99999),[]);
+ }
+ assert.equal(found.size,36);
+ for(const i of TOWER_ITEMS)assert.equal(SELL_PRICES[i.id],i.sell);
+ if(WEST_OPEN)assert.equal(applyExpGain(22,0,16600).level,27);
+});
+test("real room: kill, break, collect, equip and respawn in tower",{skip:!WEST_OPEN},async()=>{
+ const dir=mkdtempSync(path(tmpdir(),"forest-room-"));
+ const services=createDurableServices(path(dir,"room.sqlite"),{sqlite:{checkpointWorker:false}});
+ const key="forest-trial-warrior";
+ const {playerId}=await services.save.loadOrCreatePlayer(key,"Hunter");
+ await services.world.setLastMap(playerId,WATCHTOWER.id);
+ const server=await bootFreePort(createServer(services));
+ try{
+   configureFieldRoom({manualClock:{t:1_000_000},random:()=>.00045,monsterBreak:true});
+   const room=await server.createRoom(ROOM_WATCHTOWER,{}) as unknown as FieldRoom;
+   const a=await join(server,room,key,"Hunter");
+   const p=room.state.players.get(a.sessionId)!;
+   p.level=25;
+   assert.equal(room.state.monsters.size,38);
+   const m=room.monster("hollow.tower-blossom-mantis.21-1")!;
+   let broke=false;
+   for(let attack=0;attack<40&&m.alive;attack++){
+     p.x=m.state.x+48;p.y=m.state.y;
+     await sendAndWait(room,a,C2S.attack,{requestId:newRequestId(),kind:"basic",targetId:m.id,aimX:m.state.x,aimY:m.state.y});
+     for(let n=0;n<36;n++){room.advance(25);if(m.state.stunUntil>room.now)broke=true;}
+   }
+   assert.ok(broke);
+   assert.equal(m.alive,false);
+   assert.equal(room.state.drops.size,1);
+   const drop=[...room.state.drops.values()][0]!;
+   p.x=drop.x;p.y=drop.y;
+   await sendAndWait(room,a,C2S.pickup,{requestId:newRequestId(),dropId:drop.id});
+   const bag=await services.save.getInventory(playerId);
+   const hat=bag.find(i=>i.itemTypeId==="wt-diadem")!;
+   assert.ok(hat.quality);
+   await sendAndWait(room,a,C2S.equip,{requestId:newRequestId(),stackId:hat.stackId});
+   assert.ok((await services.equipment.getEquipped(playerId)).some(w=>w.itemTypeId===hat.itemTypeId));
+   for(let n=0;n<520;n++)room.advance(25);
+   assert.ok(m.alive && m.state.shield===m.def.shield?.max);
+ }finally{resetFieldRoomConfig();await server.cleanup();await server.shutdown();await services.save.close();rmSync(dir,{recursive:true,force:true});}
+});
+
+test("Tower combined hand group, alternative helm and threshold bonuses",()=>{
+ const worn=(slot:string,id:string)=>({slot,itemTypeId:"wt-"+id});
+ const hands=[worn("right-hand","saber"),worn("left-hand","wall")];
+ assert.equal(gearSets(hands).active,null);
+ for(const head of ["crest","diadem"]){
+   const two=[...hands,worn("head",head)];
+   assert.deepEqual(activeGearTotals(two,"warrior").bonus,{break:200});
+   assert.equal(activeGearTotals(two,"mage").bonus,undefined);
+   assert.deepEqual(activeGearTotals([...two,worn("legs","legs")],"warrior").bonus,{break:200,damage:125,guard:75});
+ }
+});
+
+test("G6.55 all nine equipment types use 60/25/15 grades, distinct affixes and level 25",()=>{
+ for(const item of TOWER_GEAR){
+   assert.equal(meadowLevel(item.id),25);
+   for(const [index,grade] of ["common","uncommon","rare"].entries()){
+     const q=rollForestQuality(item.id,"test",()=>[.59,.84,.85][index]!)!;
+     assert.equal(q.grade,grade);
+     assert.equal(q.options.length,index);
+     assert.equal(new Set(q.options.map(o=>o.id)).size,index);
+   }
+ }
+ const piece=(slot:string,itemTypeId:string)=>({slot,itemTypeId,quality:rollForestQuality(itemTypeId,itemTypeId,()=>0)!});
+ const mage=activeGearTotals([piece("right-hand","wt-staff"),piece("left-hand","wt-book")],"mage");
+ assert.equal(mage.matk,25);assert.equal(mage.mp,30);assert.equal(mage.stats.int,7);
+ assert.equal(activeGearTotals([{slot:"left-hand",itemTypeId:"wt-bow"}],"archer").atk,20);
+});

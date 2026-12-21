@@ -254,6 +254,21 @@ export class MapArt {
   private readonly aborts = new Map<string, AbortController>();
   /** เฟรมล่าสุดมีชิ้นพื้นในจอที่ยังเป็นสีเรียบ (drawGround ตั้ง drawFlat อ่าน) */
   private groundBare = true;
+  private visibleFiles?: ReadonlySet<string>;
+
+  /** Count the current camera only. Offscreen prefetch must not hold up entry. */
+  arrivalCoverage(): number {
+    const { tilesShown, tilesFallback } = this.stat;
+    if (!this.ready || !tilesShown) return 0;
+    let missing = tilesFallback;
+    for (const file of this.visibleFiles ?? []) {
+      const e = this.cache.get(file);
+      // The initial screen requires every visible sprite. A failed request must not count as loaded.
+      if (!e?.bitmap) missing++;
+    }
+    const total = tilesShown + (this.visibleFiles?.size ?? 0);
+    return 1 - missing / total;
+  }
   private readonly fade = new Map<number, number>();
   private lastFadeAt = 0;
   private stat = { loads: 0, releases: 0, failures: 0, tilesShown: 0, tilesFallback: 0, propsDrawn: 0, redecodes: 0 };
@@ -556,6 +571,7 @@ export class MapArt {
     }
     // ภาพของประกอบ: ใช้ไฟล์ร่วมกันหลายชิ้น ขอเมื่อมีชิ้นไหนเข้าใกล้กล้อง คืนเมื่อไม่มีชิ้นไหนอยู่ใกล้เลย
     const seen = new Set<string>();
+    this.visibleFiles = seen;
     const near = new Set<string>();
     const keep = new Set<string>();
     for (const list of [this.water, this.deck, this.depth, this.actors]) {

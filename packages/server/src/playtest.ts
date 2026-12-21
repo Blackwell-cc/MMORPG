@@ -3,7 +3,7 @@
 //
 // ตัวละครใหม่ในโหมดนี้ได้ของตั้งต้นครั้งเดียวต่อตัว (รหัสรายการไม่ซ้ำ เปิดเกมใหม่ไม่ได้ซ้ำ):
 // - Job Lv สูงสุดของอาชีพ (แต้มสกิลพอเรียนสกิลกดใช้ใหม่ 5 ท่าระดับ 1)
-// - ยาและเหรียญตาม PLAYTEST_START · ใช้ตารางบันทึกเดิม (applyKillReward / commitPickup) ไม่เปลี่ยนฐานข้อมูล
+// - ยา เหรียญ และชุดนักเดินทาง Lv.1 ตาม PLAYTEST_START · ใช้ตารางบันทึกเดิม (applyKillReward / commitPickup) ไม่เปลี่ยนฐานข้อมูล
 // **ตัวเลขทั้งหมดเป็นค่าทดลอง ยังไม่อนุมัติ**
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,6 +30,11 @@ export const PLAYTEST_START = {
     { itemTypeId: ITEM.hpPotionM, qty: 10 },
     { itemTypeId: ITEM.mpPotionM, qty: 10 },
     { itemTypeId: ITEM.coin, qty: 1000 },
+    // (G16.48 แชมป์ 20 ธ.ค.) ชุดนักเดินทาง Lv.1 ไว้ลองสวมถอด (เสียง e4) ทันที ไม่ต้องรอดรอป
+    { itemTypeId: ITEM.travelerSword, qty: 1 },
+    { itemTypeId: ITEM.travelerShield, qty: 1 },
+    { itemTypeId: ITEM.travelerOutfit, qty: 1 },
+    { itemTypeId: ITEM.travelerPants, qty: 1 },
   ],
 } as const;
 

@@ -1,0 +1,119 @@
+{
+  "mapId": "amber-root-01",
+  "previousMap": "windmill-bluff-01",
+  "source": "b5526d36",
+  "status": "design-scale-and-balance-approved",
+  "live": true,
+  "revision": 2,
+  "species": [
+    {
+      "number": 1,
+      "key": "goldfish-bell",
+      "name": "แมงกะพรุนโคมปลา",
+      "element": "น้ำ",
+      "min": 36,
+      "max": 38,
+      "landmark": "spring",
+      "habitat": "บ่อน้ำตก",
+      "move": "ฝนหยดแก้ว",
+      "tell": "ปลาทองว่ายวนเร็วขึ้นก่อนหนวดน้ำสลัดหยดแก้วเป็นพัด",
+      "concept": {
+        "file": "concept.png",
+        "row": 1,
+        "column": 1
+      }
+    },
+    {
+      "number": 2,
+      "key": "amber-cleft",
+      "name": "ผางับตาอำพัน",
+      "element": "ดิน",
+      "min": 36,
+      "max": 39,
+      "landmark": "ore",
+      "habitat": "สายแร่อำพัน",
+      "move": "หุบเขี้ยวศิลา",
+      "tell": "พรางเป็นก้อนแร่ ดวงตาเปิดวาบก่อนหุบกรามใส่ผู้ที่อยู่ด้านหน้า",
+      "concept": {
+        "file": "concept.png",
+        "row": 1,
+        "column": 2
+      }
+    },
+    {
+      "number": 3,
+      "key": "timber-sawyer",
+      "name": "โจรหน้าตอ",
+      "element": "ธรรมดา",
+      "min": 37,
+      "max": 39,
+      "landmark": "hut",
+      "habitat": "เพิงคนตัดไม้",
+      "move": "เลื่อยกวาดต่ำ",
+      "tell": "ย่อตัวลากปลายเลื่อยกับพื้นก่อนพุ่งเฉือนแนวต่ำ",
+      "concept": {
+        "file": "concept.png",
+        "row": 2,
+        "column": 1
+      }
+    },
+    {
+      "number": 4,
+      "key": "birch-whistler",
+      "name": "ภูตขลุ่ยเบิร์ช",
+      "element": "ลม",
+      "min": 38,
+      "max": 40,
+      "landmark": "birch",
+      "habitat": "ดงเบิร์ช",
+      "move": "เสียงหวีดวน",
+      "tell": "ลมพัดผ่านโพรงไม้ทีละท่อก่อนปล่อยลมหมุนเป็นแนวตรง",
+      "concept": {
+        "file": "concept.png",
+        "row": 2,
+        "column": 2
+      }
+    },
+    {
+      "number": 5,
+      "key": "cinder-stag",
+      "name": "กวางศิลาเขาเพลิง",
+      "element": "ไฟ",
+      "min": 39,
+      "max": 41,
+      "landmark": "deer",
+      "habitat": "ลานกวางศิลา",
+      "move": "เขาเพลิงพุ่งชน",
+      "tell": "ก้มเขา รอยแตกบนตัวสว่างขึ้นก่อนพุ่งตรง",
+      "concept": {
+        "file": "../concept.png",
+        "row": 2,
+        "column": 2
+      }
+    },
+    {
+      "number": 6,
+      "key": "heartroot-wraith",
+      "name": "ภูตรากหัวใจอำพัน",
+      "element": "พืช",
+      "min": 40,
+      "max": 42,
+      "landmark": "heart",
+      "habitat": "ต้นหัวใจอำพัน",
+      "move": "วงแขนรากหนาม",
+      "tell": "แก่นกลางอกสว่าง กางแขนรากไม้แล้วกวาดเข้าหากัน",
+      "concept": {
+        "file": "../concept.png",
+        "row": 2,
+        "column": 3
+      }
+    }
+  ],
+  "approval": {
+    "design": "approved",
+    "scale": "approved",
+    "balance": "approved",
+    "loot": "approved",
+    "live": true
+  }
+}

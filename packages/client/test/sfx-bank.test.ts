@@ -51,15 +51,18 @@ test("sfxFor: เหตุการณ์หลักไปชุดเสีย
   assert.equal(sfxFor("collect", 0, false, "coin")?.pool, "coin");
   // (G16.41) เก็บไอเท็มที่ไม่ใช่เงิน = เสียงสังเคราะห์เดิม (แชมป์เลือกแทน i1)
   assert.equal(sfxFor("collect", 0, false, ""), undefined);
-  const r7 = { dash: "dash_d7", buy: "coin_m1", sell: "coin_m1", potion: "potion_p1", quest: "quest_q1", deny: "deny_x3", warp: "warp_t3" };
+  const r7 = { dash: "dash_d7", buy: "coin_m1", sell: "coin_m1", potion: "potion_p1", quest: "quest_q1", deny: "deny_x3", warp: "warp_t3",
+    // (G16.43) รอบ 8
+    talk: "talk_k2", questAccept: "accept_a10", click: "click_c1",
+    // (G16.48) รอบ 9
+    uiOpen: "open_o4", uiClose: "close_x2", uiTab: "tab_t3", equip: "equip_e4" };
   for (const [kind, file] of Object.entries(r7)) {
     const c = sfxFor(kind, 0, false);
     assert.ok(c, kind);
     assert.deepEqual(SFX_POOLS[c.pool], [file], kind);
   }
-  // เลเวลอัป: แชมป์ให้ใช้เสียงสังเคราะห์เดิม · ไม่มีเสียงกดปุ่ม
+  // เลเวลอัป: แชมป์ให้ใช้เสียงสังเคราะห์เดิม · เสียงคลิกมีเฉพาะปุ่มในกล่องคุย (G16.43) ไม่ใช่ทุกปุ่ม
   assert.equal(sfxFor("levelUp", 0, false), undefined);
-  assert.equal(sfxFor("click", 0, false), undefined);
   // มอนที่ไม่ร้องไม่มีเสียงคำราม
   assert.equal(sfxFor("roar", 0, false, "leaf-slime"), undefined);
   assert.equal(sfxFor("roar", 0, false, "rookie-goblin")?.pool, "roar");

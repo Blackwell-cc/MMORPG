@@ -1,3 +1,4 @@
+import { FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
 // กระเป๋าและหน้าต่างตัวละคร V88 (ลูกทีม ค รอบ 12) · ตรรกะล้วน ไม่มี DOM (เทสต์ด้วย node ได้)
 // ข้อมูลจริงเท่านั้น: ชื่อ หมวด ราคาขาย ที่มา (ตารางดรอปของมอน + แมพที่มอนเกิด) มาจาก packages/shared
 // ภาพอ้างอิง coord/screens-v93/V88-shield.png (ผังเท่านั้น) · หน่วยผัง 1440 × 810 เหมือนร้าน D2
@@ -18,6 +19,8 @@ export const V88_CATEGORIES: readonly V88Category[] = ["all", "weapon", "gear", 
  * mat. (ของที่มอนดรอป เช่นเยลลี่สไลม์) และรหัสที่ไม่รู้จัก = ของดรอป
  */
 export function v88CategoryOf(itemTypeId: string): Exclude<V88Category, "all"> {
+  const forest=FOREST_GEAR.find(i=>i.id===itemTypeId);
+  if(forest)return forest.kind&&["sword","bow","staff"].includes(forest.kind)?"weapon":"gear";
   const prefix = itemTypeId.split(".")[0] ?? "";
   if (prefix === "weapon") return "weapon";
   // (อุปกรณ์ขั้น B) ดาบ = weapon · โล่ เสื้อ กางเกง หมวก (offhand. top. bottom. hat.) = อุปกรณ์
@@ -96,7 +99,8 @@ export function itemSources(itemTypeId: string): ItemSource[] {
   for (const m of Object.values(MONSTER_TYPES)) {
     for (const d of m.drops ?? []) {
       if (d.itemTypeId !== itemTypeId) continue;
-      const mapIds = Object.keys(MAP_ROOMS).filter((mapId) => ROOM_MONSTERS[MAP_ROOMS[mapId]!]?.includes(m.typeId));
+      if(m.typeId.startsWith("hollow.") && out.some(x=>x.monsterName===m.name))continue;
+      const mapIds = m.typeId.startsWith("hollow.") ? [m.typeId.startsWith("hollow.mill-")?"windmill-bluff-01":m.typeId.startsWith("hollow.camp-")?"caravan-camp-01":m.typeId.startsWith("hollow.tower-")?"watchtower-01":m.typeId.startsWith("hollow.stairs-")?"forest-stairs-01":"hollowwood-01"] : Object.keys(MAP_ROOMS).filter((mapId) => ROOM_MONSTERS[MAP_ROOMS[mapId]!]?.includes(m.typeId));
       out.push({ monsterTypeId: m.typeId, monsterName: m.name, mapIds, chance: d.winnerChance ?? d.chance, min: 1, max: 1 });
     }
   }

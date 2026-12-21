@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { EQUIPMENT_ITEM_IDS } from "@upclass/shared/data/equipment.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
-import { EXTRA_ITEM_ICONS, equipmentIconFile, pickItemIcon } from "../src/art/ui/item-art.ts";
+import { EXTRA_ITEM_ICONS, equipmentIconFile, itemWorldArt, pickItemIcon } from "../src/art/ui/item-art.ts";
 
 const approved: Record<string, [string, string]> = {
   "hat.leather-cap": ["ผ้าคาดหัวใบโอ๊ก", "oak-drop-icon/oak-headband"],
@@ -48,10 +48,28 @@ const held = (JSON.parse(readFileSync(new URL("../public/art/meadow-hands/held/S
 const manifestPath = fileURLToPath(new URL("../../../art/final/items-v93/manifest.json", import.meta.url));
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { items: { id: string; label: string; status: string; sha256: string; cell: number[] }[] };
 
-test("(อุปกรณ์ ขั้น B) ไอคอน 26 ชิ้น: ไบต์ตรง manifest (sha256) ขนาดตาม manifest ชื่อไทยตรง label · เลือกด้วยรหัสไอเทมจริง", () => {
-  assert.equal(EQUIPMENT_ITEM_IDS.length, 26);
+test("(อุปกรณ์ ขั้น B) ไอคอน 85 ชิ้น: ไบต์ตรง manifest (sha256) ขนาดตาม manifest ชื่อไทยตรง label · เลือกด้วยรหัสไอเทมจริง", () => {
+  assert.equal(EQUIPMENT_ITEM_IDS.length, 85);
+
   for (const type of EQUIPMENT_ITEM_IDS) {
+    if(type.startsWith("hw-")||type.startsWith("fs-")||type.startsWith("wt-")||type.startsWith("cc-")||type.startsWith("wb-")){
+      const icon=pickItemIcon(type,48);
+      assert.ok(icon.kind==="art");
+      assert.equal(itemWorldArt(type)?.url,icon.url);
+      assert.ok(readFileSync(new URL(icon.url)).length>512);
+      continue;
+    }
     const id = equipmentIconFile(type);
+    if(id==='novice-b-shirt'||id==='novice-b-pants'){
+      const url='/art/novice-b-items/'+id+'.png';
+      for(const size of [48,64])assert.deepEqual(pickItemIcon(type,size),{kind:'art',url});
+      const meta=JSON.parse(readFileSync(new URL('../public/art/novice-b-items/SOURCE.json',import.meta.url),'utf8')) as {source:string;sourceSha256:string;files:{file:string;sha256:string;size:number[]}[]};
+      assert.equal(sha(readFileSync(new URL('../../../'+meta.source,import.meta.url))),meta.sourceSha256);
+      const row=meta.files.find(f=>f.file===id+'.png');assert.ok(row);
+      const bytes=readFileSync(new URL('../public'+url,import.meta.url));
+      assert.equal(sha(bytes),row.sha256);assert.deepEqual(row.size,[256,256]);
+      continue;
+    }
     if (["acorn-bow", "leaf-staff", "puffcap-book"].includes(id)) {
       const url = "/art/meadow-hands/" + id + ".png";
       for (const size of [48, 64]) assert.deepEqual(pickItemIcon(type, size), { kind: "art", url });

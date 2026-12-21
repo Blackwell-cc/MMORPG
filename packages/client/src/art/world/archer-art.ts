@@ -1,3 +1,4 @@
+import { forgeGlow } from "./forge-glow.ts";
 import type { ActionEvent, MageBoltEvent } from "@upclass/shared";
 import { ARCHER_PIERCE, PIERCE, PIERCE_PATH, ARCHER_BASIC, ARCHER_VOLLEY, VOLLEY, ARCHER_SCALE as scale, ARCHER_SPEED, SHAFT } from "@upclass/shared/data/archer.ts";
 import { AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
@@ -6,6 +7,7 @@ import type { WarriorView } from "./warrior.ts";
 import type { SlimeView } from "./slime.ts";
 import type { WorldImages } from "./assets.ts";
 import { outfitLayers } from "./outfit-layers.ts";
+import { noviceLayers } from "./novice-outfit.mjs";
 import { UNIT } from "./units.ts";
 
 import archer from "../../../../../previews/archer-stills-v1/a.png?url";
@@ -173,12 +175,14 @@ export class ArcherArt {
     if (bits & 8) kit["left-hand"]="wolf";
     return kit;
   }
-  drawPortrait(c: Ctx, img: WorldImages, bits: number) {
+  drawPortrait(c: Ctx, img: WorldImages, bits: number, customHead?: import("./character-look.ts").CharacterHead, starter=false) {
+
     const art = this.textures;
     if (!rig || !art?.archer.naturalWidth || !art.hunter.naturalWidth || !art.mantles.naturalWidth) return false;
     const kit = this.kit(rig.defaults.archer, bits);
     art.tailor ??= rig.prepare(art,"forest");
-    const images = { ...art, face:img.idle, parts:img.rig, shield:img.wolfShield, outfit03:outfitLayers(img,bits) };
+    const images = { ...art, customHead, face:img.idle, parts:img.rig, shield:img.wolfShield, outfit03:noviceLayers(outfitLayers(img,bits),bits,starter) };
+
     const pose = rig.skeleton({kit, hero:{x:0,y:0,side:1}, targets:[], moving:false, time:0, gait:"jog", walked:0},0);
     rig.actor(c,images,"archer",kit,194,498,1,1,false,{pose});
     return true;
@@ -279,7 +283,8 @@ export class ArcherArt {
     if (!alive) { c.rotate(-side*1.13); c.globalAlpha *= .68; }
     if (!calm && p.hurt && now-p.hurt.time < .1) c.filter="brightness(1.45)";
     art.tailor ??= prepare(art,"forest");
-    const images = { ...art, face:img.idle, parts:img.rig, shield:img.wolfShield, shadow:img.shadow, outfit03:outfitLayers(img,p.rigBits) };
+    const images = { ...art, customHead:p.look.head, face:img.idle, parts:img.rig, shield:img.wolfShield, shadow:img.shadow, outfit03:noviceLayers(outfitLayers(img,p.rigBits),p.rigBits,p.starterOutfit) };
+
     const ms = b.cast ? poseAt(Math.max(0,(now-b.cast.start)*1000), b.cast.volley, b.cast.pierce) : 0;
     const targets = target && b.cast ? [{id:b.cast.target,x:target.wx,cy:aim(target).y}] : [];
     const pose = skeleton({kit,hero:{...b.prev,side},targets,moving,time:now*1000,gait:"jog",walked:b.walked,cast:b.cast},ms);
@@ -287,6 +292,10 @@ export class ArcherArt {
       if (ms>=free) b.cast.angle=pose.elevation;
       player(c,images,{pose,gear:kit,k,side});
     } else actor(c,images,"archer",kit,0,0,k,side,true,{pose});
+    if (alive && p.forgeLevel >= 7 && pose.left) {
+      c.scale(side*k,k);
+      forgeGlow(c,pose.left.hand.x,pose.left.hand.y,p.forgeLevel,now, calm, !!b.cast);
+    }
     c.restore();
   }
 

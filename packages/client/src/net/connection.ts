@@ -1,3 +1,6 @@
+import { C2S as ForgeC2S, S2C as ForgeS2C } from "@upclass/shared";
+import type { ForgeResult, ForgeMessage } from "@upclass/shared/data/forge.ts";
+import type { WarpMessage, WarpResult } from "@upclass/shared/data/warp.ts";
 // การเชื่อมต่อเซิร์ฟเวอร์จริงด้วย @colyseus/sdk 0.18 · ฐานจากหัวหน้า ลูกทีม ค เป็นเจ้าของต่อ
 //
 // การต่อใหม่ (เกณฑ์ข้อ 6 ฝั่งเกม) มี 3 ชั้น:
@@ -25,6 +28,8 @@
 // - หมดเวลาติดกัน JOIN_TIMEOUTS_BEFORE_GIVING_UP ครั้ง: หยุด (สถานะ stopped ส่ง canRetry) ฉากขึ้นปุ่ม "ลองอีกครั้ง" → retryNow()
 // - ครั้งที่หมดเวลาไปแล้วแต่ได้ห้องทีหลัง: ออกจากห้องนั้นทันที ไม่ใช้ (กันเข้าซ้อน) · การตาม 4310 ทำงานเหมือนเดิม
 import { Client, CloseCode, type Room } from "@colyseus/sdk";
+import { MAIN_QUEST_ACTION, MAIN_QUEST_STATE, MAIN_QUEST_RESULT, type MainQuestAction, type MainQuestView, type MainQuestResult } from "@upclass/shared/data/main-quests.ts";
+import { TUTORIAL_CONFIRM_MESSAGE, TUTORIAL_MESSAGE, TUTORIAL_RESULT_MESSAGE, type TutorialConfirmMessage, type TutorialEvent, type TutorialResult } from "./tutorial-protocol.ts";
 import {
   GAME_PORT,
   RECONNECT_WINDOW_SECONDS,
@@ -251,6 +256,7 @@ export type JoinClient = Pick<Client, "joinOrCreate" | "reconnect">;
 export class ColyseusLink implements GameLink {
   readonly isFake = false;
   private _status: LinkStatus = "connecting";
+  entryName: "checking" | "ready" | "failed" = "checking";
   private room: Room | undefined;
   private readonly client: JoinClient;
   private readonly emitter = new LinkEmitter();
@@ -399,6 +405,11 @@ export class ColyseusLink implements GameLink {
     return this.send(BUY_CART_MESSAGE, msg);
   }
 
+  sendForge(msg: ForgeMessage): boolean { return this.send(ForgeC2S.forgeItem, msg); }
+
+  /** (G8.18) วาร์ปจากหน้าแผนที่โลก */
+  sendWarp(msg: WarpMessage): boolean { return this.send(C2S.warp, msg); }
+
   sendBrewPotion(msg: BrewPotionMessage): boolean {
     return this.send(BREW_POTION_MESSAGE, msg);
   }
@@ -433,6 +444,13 @@ export class ColyseusLink implements GameLink {
 
   sendLearnSkills(msg: LearnSkillsMessage): boolean {
     return this.send(C2S.learnSkills, msg);
+  }
+
+  sendNoviceLab(msg: import("@upclass/shared").NoviceLabMessage): boolean {
+    return this.send(C2S.noviceLab, msg);
+  }
+  sendChangeJob(msg: import("@upclass/shared").ChangeJobMessage): boolean {
+    return this.send(C2S.changeJob,msg);
   }
 
   /** (แชมป์ G11.4 / G11.5) แชต · ดู GameLink */
@@ -470,6 +488,12 @@ export class ColyseusLink implements GameLink {
   /** (แชมป์ G1.2) ตั้งชื่อตัวละคร · ฉากส่งเฉพาะหลังได้ nameRequired */
   sendChooseName(msg: ChooseNameMessage): boolean {
     return this.send(CHOOSE_NAME_MESSAGE, msg);
+  }
+  /** (แชมป์ G10.19) ยืนยันขั้นบทสอนกับเจ้าหน้าที่กิลด์ */
+  sendMainQuestAction(msg: MainQuestAction): boolean { return this.send(MAIN_QUEST_ACTION, msg); }
+
+  sendTutorialConfirm(msg: TutorialConfirmMessage): boolean {
+    return this.send(TUTORIAL_CONFIRM_MESSAGE, msg);
   }
 
   /** ห้องที่อยู่ตอนนี้ หรือห้องที่กำลังจะเข้า (ทดสอบ) */
@@ -626,6 +650,8 @@ export class ColyseusLink implements GameLink {
     room.onStateChange(() => {
       if (this.room === room) this.emitter.emit("fieldPatch");
     });
+    room.onMessage(MAIN_QUEST_STATE, (e: MainQuestView) => this.emitter.emit("mainQuest", e));
+    room.onMessage(MAIN_QUEST_RESULT, (e: MainQuestResult) => this.emitter.emit("mainQuestResult", e));
     room.onMessage(S2C.action, (e) => this.emitter.emit("action", e));
     room.onMessage(S2C.mageBolt, (e) => this.emitter.emit("mageBolt", e));
     room.onMessage(S2C.hit, (e) => this.emitter.emit("hit", e));
@@ -641,12 +667,19 @@ export class ColyseusLink implements GameLink {
     room.onMessage(LOCK_RESULT_MESSAGE, (e: LockResult) => this.emitter.emit("lockResult", e));
     room.onMessage(BUY_RESULT_MESSAGE, (e: BuyResult) => this.emitter.emit("buyResult", e));
     room.onMessage(USE_ITEM_RESULT_MESSAGE, (e: UseItemResult) => this.emitter.emit("useItemResult", e));
+    room.onMessage(ForgeS2C.forgeResult, (e: ForgeResult) => this.emitter.emit("forgeResult", e));
     room.onMessage(BREW_POTION_RESULT_MESSAGE, (e: BrewPotionResult) => this.emitter.emit("brewPotionResult", e));
     room.onMessage(BUY_CART_RESULT_MESSAGE, (e: BuyCartResult) => this.emitter.emit("buyCartResult", e));
     room.onMessage(EQUIP_RESULT_MESSAGE, (e: EquipResult) => this.emitter.emit("equipResult", e));
     room.onMessage(STORAGE_RESULT_MESSAGE, (e: StorageResult) => this.emitter.emit("storageResult", e));
-    // (แชมป์ G1.2) ตั้งชื่อครั้งแรก · ห้องที่ยังไม่มีระบบนี้ไม่ส่งมา ลงทะเบียนไว้ไม่เสียหาย
-    room.onMessage(NAME_REQUIRED_MESSAGE, (e: NameRequiredEvent) => this.emitter.emit("nameRequired", e));
+    // (แชมป์ G1.2) ตั้งชื่อครั้งแรก · รอผลตรวจจากห้องก่อนเปิดฉาก
+    room.onMessage(S2C.nameChecked, (e: { ok: boolean }) => {
+      this.entryName = e.ok ? "ready" : "failed";
+    });
+    room.onMessage(NAME_REQUIRED_MESSAGE, (e: NameRequiredEvent) => {
+      this.entryName = "ready";
+      this.emitter.emit("nameRequired", e);
+    });
     room.onMessage(NAME_RESULT_MESSAGE, (e: NameResult) => this.emitter.emit("nameResult", e));
     // (แชมป์ G11.4 / G11.5) แชต
     room.onMessage(S2C.chat, (e: ChatEvent) => this.emitter.emit("chat", e));
@@ -657,16 +690,21 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.growth, (e) => this.emitter.emit("growth", e));
     room.onMessage(S2C.allocateStatsResult, (e) => this.emitter.emit("allocateStatsResult", e));
     room.onMessage(S2C.learnSkillsResult, (e) => this.emitter.emit("learnSkillsResult", e));
+    room.onMessage(S2C.changeJobResult,e=>this.emitter.emit("changeJobResult",e));
     // (G11.2 แชมป์ ทีม E) ปาร์ตี้
     room.onMessage(S2C.party, (e) => this.emitter.emit("party", e));
     room.onMessage(S2C.partyInvites, (e) => this.emitter.emit("partyInvites", e));
     room.onMessage(S2C.partyResult, (e) => this.emitter.emit("partyResult", e));
     room.onMessage(S2C.partyEvent, (e) => this.emitter.emit("partyEvent", e));
+    // (แชมป์ G10.19) บทสอน V109b · รับเฉย ๆ ได้แม้เซิร์ฟเวอร์ยังไม่ส่ง
+    room.onMessage(TUTORIAL_MESSAGE, (e: TutorialEvent) => this.emitter.emit("tutorial", e));
+    room.onMessage(TUTORIAL_RESULT_MESSAGE, (e: TutorialResult) => this.emitter.emit("tutorialResult", e));
     // (G11.16 G11.17 G11.19 แชมป์ ทีม E) เพื่อนและโปรไฟล์
     room.onMessage(S2C.friends, (e) => this.emitter.emit("friends", e));
     room.onMessage(S2C.friendResult, (e) => this.emitter.emit("friendResult", e));
     room.onMessage(S2C.friendEvent, (e) => this.emitter.emit("friendEvent", e));
     room.onMessage(S2C.profileResult, (e) => this.emitter.emit("profileResult", e));
+    room.onMessage(S2C.warpResult, (e: WarpResult) => this.emitter.emit("warpResult", e));
     room.onMessage(S2C.transfer, (e: TransferEvent) => this.beginTransfer(room, e));
 
     room.onDrop((code) => {

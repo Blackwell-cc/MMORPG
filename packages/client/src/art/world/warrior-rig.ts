@@ -1,3 +1,4 @@
+import { forgeGlow } from "./forge-glow.ts";
 // Warrior V99g ในเกมจริง (แชมป์ · G16.8 · 15 ธ.ค. 2026) · ภาพอย่างเดียว ไม่เปลี่ยนตัวเลขเกม
 // ตัวต่อของ previews/warrior-play-v99f/review.mjs (drawSelf, drawArea, logSwing) เขียนใหม่ให้ใช้กับผู้เล่นทุกคนในเกม
 // ตัววาดทั้งหมดเป็นของ Codex ที่คัดไบต์ตรง (codex/warrior-v99g/ · tools/sync-visual-v99g.mjs) ไฟล์นี้แค่เลือกท่าและส่งเวลา
@@ -10,6 +11,7 @@
 import type { LifePose } from "../../view/renderer.ts";
 import { evaluate } from "./codex/warrior-v99g/warrior-rig-v99b/motion.mjs";
 import { outfitLayers, type OutfitImages } from "./outfit-layers.ts";
+import { noviceLayers } from "./novice-outfit.mjs";
 import { draw as drawLayers } from "./codex/mage/mage.mjs";
 import { dress, type WardrobeImages } from "./codex/warrior-v99g/warrior-rig-v99b/wardrobe.mjs";
 import { at, sizes, solve, type Joint, type Rig } from "./codex/warrior-v99g/warrior-rig-v99/skeleton.mjs";
@@ -21,8 +23,8 @@ import { durationS as SWEEP_S, paintSweep } from "./codex/warrior-v99g/warrior-p
 import { profile } from "./codex/warrior-v99g/warrior-play-v99g/profile.mjs";
 import { stormFront } from "./codex/warrior-v99g/warrior-play-v103/effects.mjs";
 import { UNIT } from "./units.ts";
-import { paintShell, paintSigil, type WardParams } from "./codex/warrior-v99g/warrior-play-v108/aegis.mjs";
 import { StrikeRun, strikeOf, type StrikePathView } from "./warrior-strikes.ts";
+import { paintShieldOrbit } from "./warrior-shield-orbit.ts";
 
 /** วาด Warrior ด้วยโครง V99g (ค่าเริ่ม) · ?warrior=old = ภาพเดิม */
 export const RIG_ON: boolean = typeof location === "undefined" || new URLSearchParams(location.search).get("warrior") !== "old";
@@ -36,7 +38,7 @@ const STRIDE = profiles.jog.stride * GAIT_SCALE;
 const TAKEOFF_S = 0.092;
 /** เลื่อนไกลกว่านี้ในเฟรมเดียว (พิกเซลโลก) = วาร์ปหรือย้ายจุด ไม่ใช่ก้าว */
 const JUMP_PX = 65;
-/** (V108) บัฟที่ไม่เห็นท่าร่าย: เริ่มที่เวลานี้ในบัฟ = หลังแสงพุ่งจบ (aegis paintSigil flare จบที่ 0.96) */
+/** (V108) บัฟที่ไม่เห็นท่าร่าย: เริ่มที่เวลานี้ในบัฟ = หลังแสงพุ่งจบ (ไม่เล่นช่วงเปิดซ้ำเมื่อเพิ่งเห็นผู้เล่น) */
 const WARD_SETTLED_S = 1;
 
 export function warriorKit(bits: number) {
@@ -55,6 +57,8 @@ export interface RigArt extends Partial<OutfitImages> {
 
 /** สิ่งที่ตัววาดโครงอ่านจาก WarriorView */
 export interface RigActor {
+  readonly starterOutfit?: boolean;
+  readonly forgeLevel?: number;
   readonly wx: number;
   readonly wy: number;
   readonly facing: 1 | -1;
@@ -66,6 +70,7 @@ export interface RigActor {
   /** ตัวเรา: มีคำสั่งเดินในเฟรมนี้ (ฉากส่งมา) */
   readonly walkIntent: boolean;
   /** บิตชุด V99g (logic/warrior-look.ts) */
+  readonly look?: import("./character-look.ts").CharacterLook;
   readonly rigBits: number;
 }
 
@@ -171,13 +176,25 @@ export class RigState {
     this.drawnFace = face;
     this.drawnBits = bits;
 
-    const parts: WardrobeImages = { face: art.idle, parts: art.rig, shield: art.wolfShield };
-    const layers = outfitLayers(art, bits);
+    const parts: WardrobeImages = { customHead: v.look?.head, face: art.idle, parts: art.rig, shield: art.wolfShield };
+    const layers = noviceLayers(outfitLayers(art, bits), bits, v.starterOutfit);
+
     // The shared wardrobe delegates armor, linen and both hands to the V99g painters.
     const paintBody = () => {
       if (!layers) return dress(ctx, parts, pose, bits);
       drawLayers(ctx, { ...parts, outfit03: layers }, "warrior", warriorKit(bits), pose, 0, 0, 1, 1);
     };
+    // Anchor to the interpolated feet. Keep the orbit outside the mirrored/rolling rig.
+    const orbit = (front: boolean) => {
+      const ward = alive && this.ward;
+      if (!ward) return;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(1 / UNIT, 1 / UNIT);
+      paintShieldOrbit(ctx, now - ward.start, ward.until - now, calm, front, now - this.block);
+      ctx.restore();
+    };
+    orbit(false);
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(RIG_SCALE * face * ((pose as { mirror?: number }).mirror ?? 1), RIG_SCALE);
@@ -199,7 +216,12 @@ export class RigState {
       paintBody();
       paintEdge(ctx, t, fx, calm);
     } else paintBody();
+    if (alive && v.forgeLevel && v.forgeLevel >= 7) {
+      const { root, tip } = socket(pose, bits);
+      forgeGlow(ctx, root[0]*.23 + tip[0]*.77, root[1]*.23 + tip[1]*.77, v.forgeLevel, now, calm, !!attack);
+    }
     ctx.restore();
+    orbit(true);
     if (run?.def.id === "storm") {
       ctx.save();
       ctx.translate(x, y);
@@ -263,11 +285,6 @@ export class RigState {
     if (this.ward) this.block = now;
   }
 
-  private wardParams(v: RigActor, now: number): WardParams {
-    const w = this.ward!;
-    return { x: v.wx, y: v.wy, left: w.until - now, rank: w.rank, hitAge: now - this.block };
-  }
-
   /** ยกป้ายชื่อ (พิกเซลโลก) ตามท่าที่ร่ายอยู่ */
   labelLift(now: number, calm: boolean): number {
     const run = this.run;
@@ -319,7 +336,7 @@ export class RigState {
         const contact = run.contact;
         // จุดกำเนิดแสงตรึงในโลกตอนโดน (เปลี่ยนชุดทีหลังก็ไม่เลื่อน) · พิกเซลโลกต่อพิกเซลโครง = RIG_SCALE·UNIT
         if (contact && !contact.point) contact.point = run.def.point(run.cast, v.rigBits, RIG_SCALE * UNIT);
-        const images: WardrobeImages = { face: art.idle, parts: art.rig, shield: art.wolfShield };
+        const images: WardrobeImages = { customHead: v.look?.head, face: art.idle, parts: art.rig, shield: art.wolfShield };
         run.def.ground(ctx, t, { cast: run.cast, contact, images, bits: v.rigBits }, calm);
       }
     }
@@ -335,8 +352,6 @@ export class RigState {
       if (age >= cast.contactS + SEAL_TAIL_S) this.cast = undefined;
       else paintCast(ctx, age, { x: v.wx, y: v.wy, contactS: cast.contactS }, calm);
     }
-    // (V108) วงเวทและตราใบไม้ด้านหลังตัวระหว่างบัฟตั้งโล่ (controller ground: หลังแสงพื้นของท่า)
-    if (this.ward) paintSigil(ctx, now - this.ward.start, this.wardParams(v, now), calm);
   }
 
   /**
@@ -360,8 +375,6 @@ export class RigState {
         if (age >= 0 && age < limit) run.def.contactFx(ctx, age, { x: h.x, y: h.y, dx: run.cast.dx, dy: run.cast.dy }, calm);
       }
     }
-    // (V108) ริบบิ้นและเกล็ดข้างตัวระหว่างบัฟตั้งโล่
-    if (this.ward) paintShell(ctx, now - this.ward.start, this.wardParams(v, now), calm);
   }
 
   /** มีภาพพื้นค้างอยู่ไหม (ไว้ข้ามคนที่ไม่มี) */

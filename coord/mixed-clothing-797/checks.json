@@ -1,0 +1,287 @@
+[
+  {
+    "reports": [
+      {
+        "role": "warrior",
+        "count": 143,
+        "unique": 143,
+        "issues": []
+      },
+      {
+        "role": "mage",
+        "count": 143,
+        "unique": 143,
+        "issues": []
+      },
+      {
+        "role": "archer",
+        "count": 143,
+        "unique": 143,
+        "issues": []
+      },
+      {
+        "role": "novice",
+        "count": 143,
+        "unique": 143,
+        "issues": []
+      }
+    ],
+    "tops": [
+      "top.novice-b-shirt",
+      "top.traveler-outfit",
+      "top.training-shirt",
+      "hw-fin-collar",
+      "hw-scarlet-mantle",
+      "hw-slate-body",
+      "fs-slate-vest",
+      "wt-coat",
+      "cc-coat",
+      "wb-coat",
+      "ag-coat"
+    ],
+    "pants": [
+      "bottom.novice-b-pants",
+      "bottom.traveler-pants",
+      "bottom.training-pants",
+      "hw-burr-knees",
+      "hw-silk-knot",
+      "hw-maple-legs",
+      "hw-slate-legs",
+      "fs-maple-legs",
+      "fs-slate-legs",
+      "wt-legs",
+      "cc-legs",
+      "wb-legs",
+      "ag-legs"
+    ],
+    "appearance": "M01:3:0"
+  },
+  {
+    "reports": [
+      {
+        "role": "warrior",
+        "count": 143,
+        "unique": 143,
+        "issues": []
+      },
+      {
+        "role": "mage",
+        "count": 143,
+        "unique": 143,
+        "issues": []
+      },
+      {
+        "role": "archer",
+        "count": 143,
+        "unique": 143,
+        "issues": []
+      },
+      {
+        "role": "novice",
+        "count": 143,
+        "unique": 143,
+        "issues": []
+      }
+    ],
+    "tops": [
+      "top.novice-b-shirt",
+      "top.traveler-outfit",
+      "top.training-shirt",
+      "hw-fin-collar",
+      "hw-scarlet-mantle",
+      "hw-slate-body",
+      "fs-slate-vest",
+      "wt-coat",
+      "cc-coat",
+      "wb-coat",
+      "ag-coat"
+    ],
+    "pants": [
+      "bottom.novice-b-pants",
+      "bottom.traveler-pants",
+      "bottom.training-pants",
+      "hw-burr-knees",
+      "hw-silk-knot",
+      "hw-maple-legs",
+      "hw-slate-legs",
+      "fs-maple-legs",
+      "fs-slate-legs",
+      "wt-legs",
+      "cc-legs",
+      "wb-legs",
+      "ag-legs"
+    ],
+    "appearance": "F01:1:4"
+  },
+  {
+    "reports": [
+      {
+        "role": "warrior",
+        "count": 143,
+        "unique": 143,
+        "issues": []
+      },
+      {
+        "role": "mage",
+        "count": 143,
+        "unique": 143,
+        "issues": []
+      },
+      {
+        "role": "archer",
+        "count": 143,
+        "unique": 143,
+        "issues": []
+      },
+      {
+        "role": "novice",
+        "count": 143,
+        "unique": 143,
+        "issues": []
+      }
+    ],
+    "tops": [
+      "top.novice-b-shirt",
+      "top.traveler-outfit",
+      "top.training-shirt",
+      "hw-fin-collar",
+      "hw-scarlet-mantle",
+      "hw-slate-body",
+      "fs-slate-vest",
+      "wt-coat",
+      "cc-coat",
+      "wb-coat",
+      "ag-coat"
+    ],
+    "pants": [
+      "bottom.novice-b-pants",
+      "bottom.traveler-pants",
+      "bottom.training-pants",
+      "hw-burr-knees",
+      "hw-silk-knot",
+      "hw-maple-legs",
+      "hw-slate-legs",
+      "fs-maple-legs",
+      "fs-slate-legs",
+      "wt-legs",
+      "cc-legs",
+      "wb-legs",
+      "ag-legs"
+    ],
+    "appearance": "M03:4:1"
+  },
+  {
+    "reports": [
+      {
+        "role": "warrior",
+        "count": 143,
+        "unique": 143,
+        "issues": []
+      },
+      {
+        "role": "mage",
+        "count": 143,
+        "unique": 143,
+        "issues": []
+      },
+      {
+        "role": "archer",
+        "count": 143,
+        "unique": 143,
+        "issues": []
+      },
+      {
+        "role": "novice",
+        "count": 143,
+        "unique": 143,
+        "issues": []
+      }
+    ],
+    "tops": [
+      "top.novice-b-shirt",
+      "top.traveler-outfit",
+      "top.training-shirt",
+      "hw-fin-collar",
+      "hw-scarlet-mantle",
+      "hw-slate-body",
+      "fs-slate-vest",
+      "wt-coat",
+      "cc-coat",
+      "wb-coat",
+      "ag-coat"
+    ],
+    "pants": [
+      "bottom.novice-b-pants",
+      "bottom.traveler-pants",
+      "bottom.training-pants",
+      "hw-burr-knees",
+      "hw-silk-knot",
+      "hw-maple-legs",
+      "hw-slate-legs",
+      "fs-maple-legs",
+      "fs-slate-legs",
+      "wt-legs",
+      "cc-legs",
+      "wb-legs",
+      "ag-legs"
+    ],
+    "appearance": "F04:6:2"
+  },
+  {
+    "reports": [
+      {
+        "role": "warrior",
+        "count": 143,
+        "unique": 143,
+        "issues": []
+      },
+      {
+        "role": "mage",
+        "count": 143,
+        "unique": 143,
+        "issues": []
+      },
+      {
+        "role": "archer",
+        "count": 143,
+        "unique": 143,
+        "issues": []
+      },
+      {
+        "role": "novice",
+        "count": 143,
+        "unique": 143,
+        "issues": []
+      }
+    ],
+    "tops": [
+      "top.novice-b-shirt",
+      "top.traveler-outfit",
+      "top.training-shirt",
+      "hw-fin-collar",
+      "hw-scarlet-mantle",
+      "hw-slate-body",
+      "fs-slate-vest",
+      "wt-coat",
+      "cc-coat",
+      "wb-coat",
+      "ag-coat"
+    ],
+    "pants": [
+      "bottom.novice-b-pants",
+      "bottom.traveler-pants",
+      "bottom.training-pants",
+      "hw-burr-knees",
+      "hw-silk-knot",
+      "hw-maple-legs",
+      "hw-slate-legs",
+      "fs-maple-legs",
+      "fs-slate-legs",
+      "wt-legs",
+      "cc-legs",
+      "wb-legs",
+      "ag-legs"
+    ],
+    "appearance": "M08:7:3"
+  }
+]

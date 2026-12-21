@@ -1,5 +1,5 @@
 // (G7.75 · แชมป์ ทีม H 19 ธ.ค. 2026) ตารางค่าจากอุปกรณ์ที่เดียว (data/training.ts): ของฝึกหัด G8.33 + ของเดิม G7.66 ที่เจ้าของรับ
-// รวมทีละชิ้น ไม่มีโบนัสชุด · ตำราเห็ดพัฟ (MP +12) ยังไม่มีในเกม จึงไม่อยู่ในตาราง (G7.76)
+// รวมทีละชิ้น ไม่มีโบนัสชุด
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EQUIPMENT } from "../../src/data/equipment.ts";
@@ -16,14 +16,14 @@ test("ของเดิม: ค่าตรง G7.66 ที่เจ้าข�
     [ITEM.trackerSword]: { atk: 7 },
     [ITEM.acornBow]: { atk: 7 },
     [ITEM.leafStaff]: { matk: 6 },
+    [ITEM.puffcapBook]: { mp: 12 },
   });
   for (const id of Object.keys(LEGACY_GEAR_BONUS)) {
     assert.ok(Object.hasOwn(EQUIPMENT, id), `${id} สวมได้ในเกม`);
     assert.ok(Object.hasOwn(ITEM_TYPES, id), `${id} มีชนิดไอเทม`);
     assert.equal(TRAINING.some((t) => t.id === id), false, `${id} ไม่ซ้ำกับของฝึกหัด`);
   }
-  assert.equal(Object.hasOwn(LEGACY_GEAR_BONUS, "offhand.puffcap-book"), false, "ตำรารอ G7.76");
-  assert.equal(gearBonusOf("offhand.puffcap-book"), undefined);
+  assert.deepEqual(gearBonusOf(ITEM.puffcapBook), {mp:12});
 });
 
 test("ของฝึกหัด: ค่ามาจากแถว TRAINING เดิม ไม่มีตารางซ้ำ · คืนเฉพาะค่าพลัง", () => {

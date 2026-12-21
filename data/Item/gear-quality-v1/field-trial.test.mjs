@@ -4,6 +4,7 @@ import './book.js';
 import './route.js';
 import './quality.js';
 import './pacing.js';
+import './field-grades.js';
 import './field-trial.js';
 import '../../Monster/loot/hollowwood-01/loot.js';
 import '../../Monster/loot/hollowwood-01/data.js';
@@ -15,7 +16,7 @@ test('G7.24 trial applies to 14 normal items and keeps both relics',()=>{
     const grade=quality.table(item,{mapId:item.mapId,kind:'normal'});
     const relic=FieldTrial.rules.relics.includes(item.catalogKey);
     const sword=item.catalogKey==='weapon.tracker-sword';
-    assert.equal(grade[2],relic?1000:sword?2000:item.mapId==='meadow-01'?1000:1500);
+    assert.equal(grade[2],relic?1500:sword?2000:item.mapId==='meadow-01'?1000:1500);
     assert.equal(grade[3]+grade[4],0);
     if(sword)assert.equal(item.chance*grade[2]/10000,.01);
   }

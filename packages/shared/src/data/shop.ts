@@ -1,3 +1,4 @@
+import { FOREST_ITEMS } from "./field-catalog.ts";
 import { TRAINING } from "./training.ts";
 // ร้านรับซื้อในเมือง · เจ้าของไฟล์: ลูกทีม ข (เพิ่ม 13 ธันวาคม 2026 รอบ 8)
 // เจ้าของ 13 ธ.ค.: มอนไม่ดรอปเงิน ผู้เล่นได้เงินจากการขายของดรอปให้ร้านรับซื้อ (และตลาดกลางในอนาคต)
@@ -24,6 +25,7 @@ const LEGACY_EQUIPMENT_VALUES: Readonly<Record<string, number>> = {
  * เท่ากับเหรียญที่เคยดรอปเฉลี่ย (โอกาส 60% × 2–6 เหรียญ = 2.4)
  */
 export const SELL_PRICES: Readonly<Record<string, number>> = {
+  ...Object.fromEntries(FOREST_ITEMS.map(i=>[i.id,i.sell])),
   ...Object.fromEntries(TRAINING.map(({ id, price }) => [id, Math.floor(price / 2)])),
   [ITEM.leafStaff]: 30, [ITEM.acornBow]: 50,
   [ITEM.slimeJelly]: 2,

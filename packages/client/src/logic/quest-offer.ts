@@ -1,0 +1,72 @@
+import { MAIN_QUEST_DATA, MAIN_QUEST_GOALS, mainQuestPoint } from "@upclass/shared/data/main-quests.ts";
+import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
+import { MONSTER_TYPES, SLIME_LEAF } from "@upclass/shared/data/slime.ts";
+import { TUTORIAL_GOALS, TUTORIAL_LOOT_ITEM, TUTORIAL_COMPLETION_REWARD } from "@upclass/shared/data/tutorial.ts";
+import { TUTORIAL_QUEST_TITLE } from "./tutorial.ts";
+
+export type GoalIcon = { monster: string } | { item: string } | "talk" | "inspect";
+export interface QuestGoal {
+  icon: GoalIcon;
+  title: string;
+  location: string;
+  count: string;
+}
+export interface QuestOffer {
+  title: string;
+  category: string;
+  level: string;
+  recipient: string;
+  goals: QuestGoal[];
+  reward: {
+    baseExp: number;
+    jobExp: number;
+    coins: number;
+    items: readonly { itemTypeId: string; qty: number }[];
+  };
+}
+export interface TalkAction {
+  label: string;
+  offer?: QuestOffer;
+  onPress: () => void;
+}
+
+export const FIRST_HUNT: QuestOffer = {
+  title: TUTORIAL_QUEST_TITLE,
+  category: "เควสฝึกเล่น",
+  level: "1",
+  recipient: "มีนา",
+  goals: [
+    { icon: { monster: SLIME_LEAF.typeId }, title: "กำจัด" + SLIME_LEAF.name, location: "ทุ่งใบอ่อน", count: TUTORIAL_GOALS.defeat + " ตัว" },
+    { icon: { item: TUTORIAL_LOOT_ITEM }, title: "เก็บ" + ITEM_TYPES[TUTORIAL_LOOT_ITEM]!.name + "ไปขายให้โทบี้", location: "เก็บจากสไลม์ใบไม้ · ขายที่ตลาดกลาง", count: TUTORIAL_GOALS.sell + " ชิ้น" },
+  ],
+  reward: TUTORIAL_COMPLETION_REWARD,
+};
+
+export function storyOffer(id: string): QuestOffer | undefined {
+  const q = MAIN_QUEST_DATA.find(quest => quest.id === id);
+  if (!q) return;
+  return {
+    title: q.title,
+    category: "เควสหลัก · ตอนที่ " + q.episode,
+    level: q.recommendedLevel.join("–"),
+    recipient: mainQuestPoint(q.submitTo).label.split(" · ")[0]!,
+    goals: q.objectives.map((o): QuestGoal => {
+      if (o.kind === "kill") {
+        const t = o.target;
+        const levels = t.minLevel === t.maxLevel ? String(t.minLevel) : t.minLevel + "–" + t.maxLevel;
+        return {
+          icon: { monster: t.typeId }, title: "กำจัด" + MONSTER_TYPES[t.typeId]!.name,
+          location: "ทุ่งใบอ่อน · มอนสเตอร์ Lv. " + levels,
+          count: (MAIN_QUEST_GOALS[o.goalParameter] ?? t.quantity) + " ตัว",
+        };
+      }
+      const point = mainQuestPoint(o.target);
+      const talk = o.kind === "interaction-confirm";
+      return {
+        icon: talk ? "talk" : "inspect", title: (talk ? "คุยกับ" : "ตรวจสอบ") + point.label,
+        location: point.mapId === "town-01" ? "หมู่บ้านนักผจญภัย" : "ทุ่งใบอ่อน", count: o.goal + " ครั้ง",
+      };
+    }),
+    reward: { baseExp: q.reward.experience, jobExp: q.reward.jobExperience, coins: q.reward.coins, items: q.reward.items },
+  };
+}

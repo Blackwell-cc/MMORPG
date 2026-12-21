@@ -46,8 +46,10 @@ export const DEPTH = {
 export type LifePose = { kind: "alive" } | { kind: "down"; elapsedMs: number } | { kind: "getUp"; elapsedMs: number };
 
 export interface PlayerSprite {
+  setAppearance?(appearance: string | undefined): void;
   setMageTrial?(enabled: boolean): void;
   setArcherTrial?(enabled: boolean): void;
+  setStarterOutfit?(enabled: boolean): void;
   setPosition(x: number, y: number): void;
   /** ทิศที่หัน เรเดียน */
   setFacing(angle: number): void;
@@ -62,6 +64,7 @@ export interface PlayerSprite {
   /** (G16.8 แชมป์) ตัวเรา: มีคำสั่งเดินในเฟรมนี้ไหม (ส่งทุกเฟรม) · ไม่มีคำสั่ง = ท่ายืนทันที · คนอื่นไม่ส่ง (ใช้การเลื่อนจริง) */
   setWalking?(on: boolean): void;
   /** (G16.8 แชมป์) ของที่สวม ช่อง → รหัสไอเทม (ภาพชุดบนตัว) · undefined = ยังไม่รู้ ใช้ชุดเริ่มต้น */
+  setForgeGlow?(level: number): void;
   setGear?(gear: Partial<Record<EquipSlot, string>> | undefined): void;
   /** (G5.19 แชมป์ · V108) บัฟตั้งโล่ DEF ส่งทุกเฟรม · leftMs = PlayerView.guardUntil − เวลาเซิร์ฟเวอร์ (≤ 0 = ไม่มีบัฟ) · rank = ระดับตั้งโล่ (ภาพประกาย) */
   setWard?(leftMs: number, rank: number): void;
@@ -80,6 +83,8 @@ export interface DashFx {
 }
 
 export interface MonsterSprite {
+  /** Authoritative instance level; absent on legacy rooms. */
+  setLevel?(level: number | undefined): void;
   setPosition(x: number, y: number): void;
   setFacing(angle: number): void;
   setHp(hp: number, maxHp: number): void;
@@ -181,18 +186,20 @@ export interface DamageSpec {
 export type ScreenRect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
 export interface WorldRenderer {
+  /** Fraction of the initial visible map already drawn. */
+  arrivalCoverage?(): number;
   outfitPortrait?(): PlayerStats["outfitPortrait"];
   rangedPortrait?(archer: boolean): PlayerStats["rangedPortrait"];
   rangedCast?(e: import("@upclass/shared").ActionEvent, elapsed: number): void;
   rangedBolt?(e: import("@upclass/shared").MageBoltEvent, elapsed: number): void;
-  rangedImpact?(actionId: string, hitIndex?: number, targetId?: string): void;
+  rangedImpact?(actionId: string, hitIndex?: number, targetId?: string, status?: import('@upclass/shared').HitEvent['mageStatus']): void;
   cancelRanged?(id: string): void;
   createGround(width: number, height: number): void;
   /** (G9.25) ให้ป้ายในโลกอ่านกรอบ HUD บนจอเพื่อหลบ */
   setHudFrames?(read: () => readonly ScreenRect[]): void;
   createPlayer(init: { id: string; isSelf: boolean }): PlayerSprite;
   createMonster(init: { id: string; typeId: string }): MonsterSprite;
-  createDrop(init: { id: string; itemTypeId: string; qty: number }): DropSprite;
+  createDrop(init: { grade?: string; id: string; itemTypeId: string; qty: number }): DropSprite;
   /** hostile = ท่าของมอน วาดเป็นวงเตือนสีแดง ท่าของผู้เล่นวาดจาง ๆ */
   createTelegraph(area: AreaShape, opts: { hostile: boolean; actorId?: string; moveId?: string; actionId?: string }): TelegraphHandle;
   /** ภาพรอยฟัน เล่นแล้วหายเอง */
@@ -218,6 +225,10 @@ export interface WorldRenderer {
   setMapLayout?(layout: MapLayout, opts: { collision: CollisionWorld; showColliders: boolean }): void;
   /** (ลูกทีม ค เพิ่ม 12 ธ.ค.) NPC ในเมือง ฉากสร้างเมื่อเข้าแมพและลบเมื่อออกแมพ · ตัวที่อยู่ล่างจอบังตัวที่อยู่บน (เรียงกับผู้เล่นตามเท้า) */
   createNpc?(init: NpcInit): NpcSprite;
+  /** (แชมป์ G10.19) เครื่องหมายเควสเหนือป้าย NPC: accept = ! ทอง · report = ? เขียว · undefined = ไม่มี (ตัวที่มีเครื่องหมายไม่แสดงปุ่ม E) */
+  setQuestMark?(mark: { npcId: string; kind: "accept" | "report" } | undefined): void;
+  /** (แชมป์ G10.19) จุดในพิกัดโลกโดนเครื่องหมายเควสที่วาดล่าสุดไหม · คืนรหัส NPC */
+  questMarkAt?(p: { x: number; y: number }): string | undefined;
   /**
    * (ลูกทีม ค เพิ่ม 13 ธ.ค. v72) ภาพผู้พูด: ภาพนิ่งของคนในฉากที่ยืนตรงจุดนี้ + ทิศของตัวนั้น
    * "loading" = กำลังเตรียม (ถามใหม่เฟรมถัดไป) · undefined = ไม่มีภาพ (ตัววาดแบบไม่มีภาพ หรือไม่มีคนยืนตรงจุด)
@@ -247,6 +258,7 @@ export interface SpeakerArt {
 }
 
 export interface PlayerStats {
+  jobLabel?: string;
   equipmentClass?: import("@upclass/shared/data/equipment.ts").EquipmentClass;
   outfitPortrait?: { url: string; canvas: HTMLCanvasElement };
   rangedPortrait?: { job: "Archer" | "Mage"; url: string; canvas: HTMLCanvasElement };
@@ -260,6 +272,8 @@ export interface PlayerStats {
 
 /** (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ของที่สวมอยู่ 1 ช่อง ตามที่เซิร์ฟเวอร์ยืนยัน (ไม่อยู่ใน BagLine) */
 export interface EquippedLine {
+  quality?: import("@upclass/shared/data/meadow-quality.ts").Quality;
+  forgeLevel?: number;
   slot: string;
   stackId: string;
   itemTypeId: string;
@@ -267,6 +281,8 @@ export interface EquippedLine {
 }
 
 export interface BagLine {
+  quality?: import("@upclass/shared/data/meadow-quality.ts").Quality;
+  forgeLevel?: number;
   stackId: string;
   name: string;
   qty: number;
@@ -315,6 +331,8 @@ export interface QuestLine {
   progress: number;
   goal: number;
   completed: boolean;
+  /** (แชมป์ G10.19) หน่วยท้ายจำนวน เช่น "ขวด" "ตัว" (V110: ซื้อยา 0/1 ขวด) */
+  unit?: string;
 }
 
 /** (ลูกทีม ค เพิ่ม r8) ชนิดบรรทัดแชทระบบ: ระบบ (เข้าแมพ ภารกิจ) · ได้รับ (เก็บของ) · ต่อสู้ (EXP) · ขาย · (G11.4) chat = ข้อความผู้เล่น */
@@ -328,10 +346,13 @@ export interface ChatLine {
 }
 
 /** (ลูกทีม ค เพิ่ม r8) ปุ่มเมนูที่ฉากรับไปทำ */
-export type HudMenuId = "quest" | "map" | "party";
+export type HudMenuId = "quest" | "map" | "party" | "mage-skills";
 
 /** (ลูกทีม ค เพิ่ม r8) ร้านรับซื้อที่เปิดอยู่ */
 export interface ShopView {
+  forgeBag?: import("@upclass/shared").InventorySnapshot;
+  forgePending?: boolean;
+  forgeOutcome?: import("@upclass/shared/data/forge.ts").ForgeDecision;
   npcId: string;
   /** ชื่อร้าน/ชื่อ NPC */
   title: string;
@@ -342,7 +363,7 @@ export interface ShopView {
   /** (ลูกทีม ค เพิ่ม รอบ 11 ร้าน D2) สินค้าแท็บซื้อจากเซิร์ฟเวอร์ (ว่าง = ร้านยังไม่มีระบบซื้อ แท็บซื้อแสดงว่าง) */
   stock?: { itemTypeId: string; price: number }[];
   /** (ลูกทีม ค เพิ่ม รอบ 11) รายการซื้อคืนจากเซิร์ฟเวอร์ ใหม่สุดก่อน (เวลาเป็นนาฬิกาเซิร์ฟเวอร์) */
-  buyback?: { entryId: string; itemTypeId: string; qty: number; price: number; soldAt: number; expiresAt: number }[];
+  buyback?: { quality?: import("@upclass/shared/data/meadow-quality.ts").Quality; forgeLevel?: number; entryId: string; itemTypeId: string; qty: number; price: number; soldAt: number; expiresAt: number }[];
   /** (ลูกทีม ค เพิ่ม รอบ 11) เซิร์ฟเวอร์รองรับตะกร้าและซื้อคืน · false = ขายได้ครั้งละ 1 รายการ ซื้อคืนปิด */
   cart?: boolean;
   /** (ลูกทีม ค เพิ่ม รอบ 11) ชื่อ NPC ในการ์ดพ่อค้าข้างกระเป๋า */
@@ -398,6 +419,7 @@ export interface GrowthOutcome {
 }
 
 export interface ShopActions {
+  forge?: (stackId: string, level: number) => boolean;
   brew?(itemTypeId: string, qty: number): boolean;
   sellCart(lines: { stackId: string; qty: number }[]): boolean;
   buyback(lines: { entryId: string; qty: number }[]): boolean;
@@ -423,6 +445,7 @@ export interface HudView {
   /** action = ปุ่มในกล่องสถานะ (ไม่มี = ไม่มีปุ่ม) */
   setConnection(status: LinkStatus, text: string, hint?: string, action?: ConnectionAction): void;
   setPlayerStats(stats: PlayerStats): void;
+  setGuardStatus?(remainingMs:number, defPct:number): void;
   setBag(lines: BagLine[]): void;
   setSkillText(text: string, ready: boolean): void;
   setPerf(stats: PerfStats): void;
@@ -448,6 +471,14 @@ export interface HudView {
   setCombatAvailable?(available: boolean): void;
   /** (ลูกทีม ค เพิ่ม 13 ธ.ค. v71) แตะตัวติดตามภารกิจ = เปิดรายการภารกิจแบบอ่านอย่างเดียว (ฉากเปิดแผง ไม่ส่งคำขอ) */
   onTrackerOpen?(handler: () => void): void;
+  /**
+   * (แชมป์ G10.19) ปุ่มใต้ตัวติดตามภารกิจระหว่างบทสอน: "นำทาง" / "หยุด" (เดินอัตโนมัติของทีมควบคุม) หรือ "กระเป๋า"
+   * undefined = ซ่อน · ปุ่มนี้ไม่ยืนยันอะไรแทนผู้เล่น
+   */
+  setQuestGuide?(guide: { label: string; walking: boolean; onPress: () => void } | undefined): void;
+  /** (แชมป์ G10.19) กระเป๋า V88 เปิดอยู่ไหม · เปิดกระเป๋าจากปุ่มในตัวติดตามขั้นสวมดาบ */
+  bagOpen?(): boolean;
+  openBag?(): void;
   /**
    * (r8 13 ธ.ค. หัวหน้ากำหนดชื่อ) Dash บนช่องลัดช่องแรก: เวลาพร้อมใช้และคูลดาวน์รวม เป็นมิลลิวินาทีของ performance.now() ในเครื่อง
    * null = ยังไม่มีข้อมูล Dash (ช่องแสดงพร้อมใช้ไม่มีเงา) · ลูกทีม ง เป็นผู้เรียก

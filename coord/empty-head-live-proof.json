@@ -1,0 +1,23 @@
+{
+  "frontend": "fbf8a46f",
+  "server": "01eda312",
+  "method": "add assets then atomic entry rename; no server restart or save writes",
+  "files": [
+    {
+      "rel": "assets/atlas-CYoE0Fjt.js",
+      "sha256": "342f588f3356d298a6b8e7debf1513f2167844820e4010549bb119b746e8bbb6"
+    },
+    {
+      "rel": "assets/main-Dwqo7quR.js",
+      "sha256": "5490f68dd9eec054800e7c7a8f5d42483777f75eb6af036d3cba7d28c601e591"
+    },
+    {
+      "rel": "build-info.json",
+      "sha256": "d66b97b6bd1d37d8754125520b86f7214a1a67396ecc227a68f4202a02c17e42"
+    },
+    {
+      "rel": "index.html",
+      "sha256": "90ba28db32fe8f0b865a80351c1ca4b9e554da0f6b88615e070279992fb5b956"
+    }
+  ]
+}
