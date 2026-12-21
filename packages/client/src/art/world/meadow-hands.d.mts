@@ -6,7 +6,7 @@ export function hug(rig: Pick<Rig,"left"|"chest">): void;
 export function equipment(images: ImageSet): {
   bow?: ((ctx: Ctx, rig: {string?:{x:number}; shot:number}) => void) | undefined;
   staff?: ((ctx: Ctx) => void) | undefined;
-  book?: ((ctx: Ctx, arm: ArmChain & {cover: Joint}) => void) | undefined;
+  book?: ((ctx: Ctx, arm: ArmChain & {cover: Joint}, wrap?: boolean, fabric?: readonly string[]) => void) | undefined;
 };
 
 export function at(h:Joint,x:number,y:number): {x:number;y:number};

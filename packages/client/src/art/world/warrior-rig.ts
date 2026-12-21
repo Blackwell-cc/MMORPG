@@ -177,7 +177,7 @@ export class RigState {
     this.drawnFace = face;
     this.drawnBits = bits;
 
-    const layers = noviceLayers(outfitLayers(art, bits), bits, v.starterOutfit);
+    const layers = noviceLayers(outfitLayers(art, bits, v.look?.head?.key), bits, v.starterOutfit);
     const parts = { customHead: fittedHead(v.look?.head, layers), face: art.idle, parts: art.rig, shield: art.wolfShield };
     // The shared wardrobe delegates armor, linen and both hands to the V99g painters.
     const paintBody = () => {

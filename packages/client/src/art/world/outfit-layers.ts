@@ -5,6 +5,7 @@ import { forestIcons } from "../ui/forest-icons.ts";
 import { equipment } from "./meadow-hands.mjs";
 import { meadowHatOn, quiverOn, trainingCapOn, TRAINING_CAP, fieldCodes, MEADOW_HANDS, OUTFIT_03, TRACKER } from "../../logic/warrior-look.ts";
 import { cutOutfit, oak } from "./outfit03.mjs";
+import { hasNovicePiece } from "./novice-equipment-flags.mjs";
 import type { WorldImages } from "./assets.ts";
 import type { Rig } from "./codex/warrior-v99g/warrior-rig-v99/skeleton.mjs";
 
@@ -174,10 +175,11 @@ function trackerShield(image: HTMLImageElement) {
 
 /** Images the caller still supplies (the shield is shared with other gear and preloaded). */
 export type OutfitImages = Pick<WorldImages, "travelerShield">;
-export function outfitLayers(images: Partial<OutfitImages>, bits: number) {
+export function outfitLayers(images: Partial<OutfitImages>, bits: number, appearance?: string) {
   const {parts:f,worn,selected,ready}=forestParts(bits);
   const head = !!(bits & OUTFIT_03.head);
   const top = !!(bits & OUTFIT_03.body);
+  const shirtCoversWaist = top || hasNovicePiece(bits,"body");
   const pants = !!(bits & OUTFIT_03.legs);
   const blade = !selected.has("sword") && bits & TRACKER.sword ? layer("trackerSword") : undefined;
   const guard = !selected.has("shield") && bits & TRACKER.shield ? layer("trackerShield") : undefined;
@@ -198,10 +200,14 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number) {
   if (sheets) cutParts ??= cutOutfit(sheets);
   const parts = sheets ? cutParts : undefined;
   const { lower, pelvis, arm, chest } = parts ?? {};
-  const coat = parts && worn.body ? forestJacket(worn.body,parts) : undefined;
+  const held = equipment({bow,staff,book});
+  const bookPainter=f.book??held.book;
+  const bookSleeve = worn.body?.id === "wt-coat" ? ["#252f32","#526364","#343b3c"] : undefined;
+  const coat = parts && worn.body ? forestJacket(worn.body,parts,Number(appearance?.slice(-1)??0)) : undefined;
   return {
-    ...equipment({bow,staff,book}),
+    ...held,
     ...f,
+    book: worn.body && bookPainter ? (c:Ctx,b:Parameters<typeof bookPainter>[1])=>bookPainter(c,b,false,bookSleeve) : bookPainter,
     sword, gripAngle, shield,
     headId: hatArt ? hat : training ? TRAINING_CAP : worn.head?.id,
     quiver,
@@ -212,11 +218,11 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number) {
       else if (hat === "hat.ranger-leaf") c.drawImage(hatArt,-142,-242,301,212);
       else c.drawImage(hatArt,-154,-242,326,202);
     } : worn.head ? (c:Ctx)=>forestCrown(c,worn.head!) : oakBand ? (c:Ctx)=>oak(c,oakBand) : undefined,
-    legs: worn.legs && parts ? forestTrousers(worn.legs,parts,top) :
+    legs: worn.legs && parts ? forestTrousers(worn.legs,parts,shirtCoversWaist) :
       pants && lower && pelvis ? (c:Ctx,r:Rig) => {
         lower(c,r.far,1,true);
         lower(c,r.near,0,true);
-        pelvis(c,r,true,top);
+        pelvis(c,r,true,shirtCoversWaist);
       } : undefined,
     chest: coat?.chest ?? (top ? chest : undefined),
     arm: coat?.arm ?? (top && arm ? (c:Ctx,r:Rig,side:"left"|"right")=>arm(c,r[side],side==="left"?1:0,true) : undefined),

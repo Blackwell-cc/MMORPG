@@ -1,0 +1,84 @@
+// Capture the actual equipment renderer using local Vite. No player save is read.
+import { createRequire } from "node:module";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+const { chromium } = createRequire(import.meta.url)(process.env.UPCLASS_PLAYWRIGHT || "playwright");
+const destination = resolve(process.argv[2] || "coord/mixed-clothing-797");
+const phase = process.argv[3] || "after";
+mkdirSync(destination, { recursive: true });
+const browser = await chromium.launch({ channel: "msedge", headless: true });
+try {
+  const page = await browser.newPage({ viewport: { width: 1240, height: 630 } });
+  await page.addInitScript(() => { window.process = { env: {} }; });
+  await page.route("**/fit-review", route => route.fulfill({ contentType: "text/html", body: "<html><body style='margin:0;background:#fbf1dc'></body></html>" }));
+  await page.goto("http://127.0.0.1:18217/fit-review");
+  const images = await page.evaluate(async () => {
+    const load = f => import("/src/art/world/" + f + ".ts");
+    const [{ MageArt }, { ArcherArt }, { CharacterLook }, { lookBits }, { outfitReady }] = await Promise.all([
+      load("mage-art"), load("archer-art"), load("character-look"), import("/src/logic/warrior-look.ts"), load("outfit-layers")
+    ]);
+    const img = {};
+    for (const [k, v] of Object.entries({ idle: "v62/warrior/idle.png", rig: "v99g/rig.png", wolfShield: "v93-extra/azure-wolf-shield.png", travelerShield: "v93-extra/traveler-shield.png" })) {
+      const image = new Image();
+      image.src = "/art/" + v;
+      await image.decode();
+      img[k] = image;
+    }
+    const mage = new MageArt(), archer = new ArcherArt(), look = new CharacterLook();
+    mage.set("mage", true); archer.set("archer", true); look.set("M01:3:0");
+    const cases = [
+      { role: "warrior", head: "hat.leather-cap", body: "cc-coat", legs: "fs-slate-legs", "right-hand": "wb-saber", "left-hand": "fs-tide-wall" },
+      { role: "mage", head: "cc-guard-hat", body: "wt-coat", legs: "hw-silk-knot", "right-hand": "cc-staff", "left-hand": "hw-mossring-book" },
+      { role: "mage", head: "cc-guard-hat", body: "wb-coat", legs: "bottom.traveler-pants", "right-hand": "cc-staff", "left-hand": "offhand.puffcap-book" },
+    ];
+    const results = [];
+    for (const { role, ...gear } of cases) {
+      const cv = document.createElement("canvas"); cv.width = 388; cv.height = 524;
+      const ctx = cv.getContext("2d");
+      const bits = lookBits(gear);
+      let ok = false, readyFrames = 0;
+      for (let n = 0; n < 200; n++) {
+        if (look.head && outfitReady(bits)) {
+          ctx.clearRect(0, 0, 388, 524);
+          ok = role === "archer" ? archer.drawPortrait(ctx, img, bits, look.head) : mage.drawPortrait(ctx, img, bits, role === "mage", look.head);
+          // The portrait module and Vite's hot-reloaded readiness module may
+          // have independent image caches. Give the drawing path time to load.
+          if (ok && ++readyFrames >= 30) break;
+        }
+        await new Promise(r => setTimeout(r, 40));
+      }
+      if (!ok) throw new Error("Could not draw " + JSON.stringify(gear));
+      results.push(cv.toDataURL("image/png").split(",")[1]);
+    }
+    return results;
+  });
+  images.forEach((image, i) => writeFileSync(resolve(destination, phase + "-" + (i + 1) + ".png"), Buffer.from(image, "base64")));
+  if (phase === "after" && existsSync(resolve(destination,"before-1.png"))) {
+    const cells=["before","after"].flatMap(label=>[1,2,3].map(i=>readFileSync(resolve(destination,label+"-"+i+".png")).toString("base64")));
+    const sheet=await page.evaluate(async cells=>{
+      const canvas=document.createElement("canvas");canvas.width=1320;canvas.height=1262;
+      const c=canvas.getContext("2d");c.fillStyle="#102f2a";c.fillRect(0,0,1320,1262);
+      const text=(str,x,y,size,color="#fff0d3",bold=false)=>{c.fillStyle=color;c.font=(bold?"bold ":"")+size+"px Tahoma";c.fillText(str,x,y);};
+      text("UPCLASS ONLINE   /   ทดลองปรับชุดผสม R1",30,45,25,"#f5d298",true);
+      text("ภาพจากตัววาดเกม • ท่ายืนและของถือเดียวกัน",30,78,17,"#b8cfbf");
+      const headings=["Warrior   Lv.30 + Lv.20","Mage   Lv.25 + Lv.15","Mage   Lv.35 + Lv.5"];
+      const details=["ขบวนล้อทอง × เกล็ดศิลา","ยามปีกชาด × ไหมขอนไม้","ผู้พิทักษ์ช่องผา × นักเดินทาง"];
+      for(let i=0;i<3;i++){
+        const x=24+i*432;
+        text(headings[i],x+12,119,20,"#fff0d3",true);text(details[i],x+12,148,16,"#b8cfbf");
+        for(let row=0;row<2;row++){
+          const y=164+row*542;
+          c.fillStyle=row?"#f8edd7":"#e7dcc6";c.beginPath();c.roundRect(x,y,408,526,14);c.fill();
+          const img=new Image();img.src="data:image/png;base64,"+cells[row*3+i];await img.decode();
+          c.drawImage(img,x+10,y+2,388,524);
+          c.fillStyle=row?"#255b46":"#87674b";c.beginPath();c.roundRect(x+12,y+12,74,29,6);c.fill();
+          text(row?"หลังแก้":"ก่อนแก้",x+21,y+33,15,"#fff2d8",true);
+        }
+      }
+      text("ตรวจรอยต่อคอ · แขน · เอว · สัดส่วนกางเกง",36,1248,17,"#f5d298");
+      return canvas.toDataURL("image/png").split(",")[1];
+    },cells);
+    writeFileSync(resolve(destination,"comparison.png"),Buffer.from(sheet,"base64"));
+  }
+  console.log("Rendered", images.length, phase, "portraits");
+} finally { await browser.close(); }

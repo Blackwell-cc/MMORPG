@@ -217,13 +217,77 @@ export function forestCrown(c:Ctx, crown:Sprite) {
   c.drawImage(crown.image,-112,-143,214,69);
 }
 
-export function forestJacket(top:Sprite, base:Base) {
-  if(top.id==="hw-slate-body")return cliffCoat(top.image,base);
-  if(top.id==="ag-coat")return rootwatchCoat(top.image,base);
-  if(top.id==="wb-coat")return wardenCoat(top.image,base);
-  if(top.id==="cc-coat")return caravanCoat(top.image,base);
-  if(top.id==="wt-coat")return towerCoat(top.image,base);
-  if(top.id==="fs-slate-vest")return slateTorso(top.image,base);
+
+// The collar has the same anchor for every coat. Its opening is painted behind
+// the chin, inside the garment; a dark inventory cavity is never a skin layer.
+const skinPalette = [
+  ["#bd785e","#edb390","#ffdab6"],
+  ["#a86a4d","#d99a74","#efb995"],
+  ["#905639","#b97e51","#d69b6a"],
+  ["#704531","#935c40","#ae704e"],
+  ["#4d2d23","#654032","#784934"],
+] as const;
+function neckBridge(c:Ctx,r:Rig,tone:number){
+  const colors=skinPalette[tone]??skinPalette[0];
+  pivot(c,r.chest);
+  const g=c.createLinearGradient(-23,-122,22,-101);
+  colors.forEach((color,i)=>g.addColorStop(i/2,color));
+  // Upper edge is hidden behind the head. Lower edge overlaps the collar.
+  const shape="M-23 -139 Q0 -145 25 -137 L27 -92 Q2 -84 -25 -92Z";
+  c.fillStyle=g;c.fill(new Path2D(shape));c.restore();
+}
+// Rounded continuous forearm and covered upper sleeve. Only the actual
+// sleeve cuff is outlined, rather than drawing a second disconnected arm.
+function coatSleeve(c:Ctx,r:Rig,side:"left"|"right",base:Base,colors:readonly [string,string,string],cuff?:string,long=false) {
+  const b=r[side];
+  base.arm(c,b,side==="left"?1:0,false,false);
+  if(long){
+    // The tower coat's sleeve reaches the wrist. Stroke the bent arm as
+    // one shape, so the elbow does not acquire an artificial seam.
+    c.save();
+    const coversBook="cover" in b && !!b.cover;
+    const path=new Path2D(`M${b.shoulder.x} ${b.shoulder.y}L${b.elbow.x} ${b.elbow.y}`+(coversBook?"":`L${b.hand.x} ${b.hand.y}`));
+    const g=c.createLinearGradient(b.elbow.x-14,b.elbow.y-12,b.elbow.x+14,b.elbow.y+12);
+    colors.forEach((color,i)=>g.addColorStop(i/2,color));
+    c.lineCap="round";c.lineJoin="round";c.strokeStyle="#382824";c.lineWidth=35;c.stroke(path);
+    c.strokeStyle=g;c.lineWidth=29;c.stroke(path);c.restore();
+    if(!coversBook&&cuff){
+      pivot(c,b.hand);
+      fill(c,"M-14 -14 L-5 -15 L-5 15 L-14 14Z",cuff);
+      c.restore();
+    }
+    return;
+  }
+  pivot(c,b.shoulder);
+  const length=Math.hypot(b.elbow.x-b.shoulder.x,b.elbow.y-b.shoulder.y);
+  const end=Math.max(18,length*.76);
+  const g=c.createLinearGradient(0,-18,0,18);
+  colors.forEach((color,i)=>g.addColorStop(i/2,color));
+  const shape=new Path2D(`M-9 -14 Q-4 -19 8 -17 L${end} -14 Q${end+4} 0 ${end} 14 L4 18 Q-11 15 -9 -14Z`);
+  c.fillStyle=g;c.fill(shape);c.lineWidth=2.2;c.strokeStyle="#3b251c";c.stroke(shape);
+  if(cuff){
+    const band=new Path2D(`M${end-8} -15 Q${end-3} -17 ${end+3} -14 L${end+3} 14 Q${end-3} 17 ${end-8} 15Z`);
+    c.fillStyle=cuff;c.fill(band);c.stroke(band);
+  }
+  c.restore();
+}
+
+function collarSkin(c:Ctx,path:string,tone:number,x1:number,y1:number,x2:number,y2:number){
+  const g=c.createLinearGradient(x1,y1,x2,y2);
+  const colors=skinPalette[tone]??skinPalette[0];
+  colors.forEach((color,i)=>g.addColorStop(i/2,color));
+  c.fillStyle=g;c.fill(new Path2D(path));
+}
+function withNeck<T extends {chest(c:Ctx,r:Rig):void}>(coat:T,tone:number):T {
+  return {...coat,chest(c:Ctx,r:Rig){neckBridge(c,r,tone);coat.chest(c,r);}};
+}
+export function forestJacket(top:Sprite, base:Base,tone=0) {
+  if(top.id==="hw-slate-body")return withNeck(cliffCoat(top.image,base),tone);
+  if(top.id==="ag-coat")return withNeck(rootwatchCoat(top.image,base),tone);
+  if(top.id==="wb-coat")return withNeck(wardenCoat(top.image,base,tone),tone);
+  if(top.id==="cc-coat")return withNeck(caravanCoat(top.image,base,tone),tone);
+  if(top.id==="wt-coat")return withNeck(towerCoat(top.image,base,tone),tone);
+  if(top.id==="fs-slate-vest")return withNeck(slateTorso(top.image,base),tone);
   const fit=jacket[top.id as keyof typeof jacket];
   const image=top.image;
   function pad(c:Ctx,r:Rig,j:0|1) {
@@ -239,8 +303,8 @@ export function forestJacket(top:Sprite, base:Base) {
   }
   return {
     chest(c:Ctx,r:Rig) {
+      neckBridge(c,r,tone);
       pivot(c,r.chest);
-      fill(c,"M-24 -92 L-21 -130 H24 L26 -90Z","#ed9c73");
       fill(c,"M-52 -88 Q-36 -121 1 -109 Q43 -117 50 -77 L32 -36 L34 -14 H-35Z",fit.color);
       c.scale(.54,.57);
       c.drawImage(image,0,0,256,304,-fit.torso[0],-fit.torso[1],256,304);
@@ -251,7 +315,7 @@ export function forestJacket(top:Sprite, base:Base) {
       const j=side==="left" ? 1 : 0;
       const b=r[side];
       const [x,y,angle]=fit.arms[j];
-      base.arm(c,b,j,false);
+      base.arm(c,b,j,false,false);
       pivot(c,b.shoulder);
       c.scale(Math.max(.52,Math.hypot(b.elbow.x-b.shoulder.x,b.elbow.y-b.shoulder.y)/50),1);
       fill(c,"M-7 -17 Q-22 1 -7 17 L31 17 Q38 0 32 -17Z",fit.color);
@@ -274,10 +338,10 @@ export function forestTrousers(legs:Sprite,base:Base,top:boolean) {
       // Retain the shared ankle, boot and cuff, with no color filters.
       base.lower(c,b,j,false);
       pivot(c,b.hip,90);
-      fill(c,"M-24 3 Q-20 -15 0 -15 Q22 -15 24 4 L27 60 Q21 74 1 75 Q-23 74 -27 59Z",fit.color);
+      fill(c,"M-22 3 Q-19 -15 0 -15 Q20 -15 22 4 L24 60 Q20 74 1 75 Q-21 74 -24 59Z",fit.color);
       const [x,y,angle]=fit.hip[j];
       c.rotate((90-angle)*deg);
-      c.scale(.51,.50);
+      c.scale(.44,.50);
       c.drawImage(legs.image,160*j,0,160,176,-x,-y,160,176);
       c.restore();
     }
@@ -311,12 +375,8 @@ function slateTorso(image:HTMLImageElement,base:Base){
       c.drawImage(image,0,0);c.restore();
     },
     arm(c:Ctx,r:Rig,side:"left"|"right"){
-      const j=side==="left"?1:0,b=r[side];
-      base.arm(c,b,j,false);
-      pivot(c,b.shoulder);
-      fill(c,"M-6 -16 L34 -16 L32 17 H-6Z","#4b3940");
-      c.restore();
-      if(!j)pad(c,r,false);
+      coatSleeve(c,r,side,base,["#332b34","#776362","#473940"],"#a18151");
+      if(side==="right")pad(c,r,false);
     }
   };
 }
@@ -336,7 +396,7 @@ function stairsLegs(piece:Sprite,base:Base,top:boolean){
       else if(mill)c.drawImage(piece.image,j?214:73,56,140,344,-34,-7,68,90);
       else if(camp)c.drawImage(piece.image,j?186:43,80,j?135:143,259,-34,-7,68,93);
       else if(tower)c.drawImage(piece.image,j?199:41,80,157,290,-34,-7,68,93);
-      else c.drawImage(piece.image,j*162,54,162,slate?244:257,-38,-6,78,91);
+      else c.drawImage(piece.image,j*162,54,162,slate?244:257,-32,-6,64,91);
       c.restore();
     }
     pivot(c,r.root);
@@ -351,7 +411,7 @@ function stairsLegs(piece:Sprite,base:Base,top:boolean){
 }
 
 // Separate moving shoulder plates from the belted chest. The shared base supplies forearms.
-function towerCoat(image:HTMLImageElement,base:Base){
+function towerCoat(image:HTMLImageElement,base:Base,tone:number){
   function pad(c:Ctx,r:Rig,far:boolean){
     const joint=far?r.left.shoulder:r.right.shoulder;
     c.save();c.translate(joint.x,joint.y);c.rotate(r.chest.a*deg);
@@ -363,21 +423,20 @@ function towerCoat(image:HTMLImageElement,base:Base){
     chest(c:Ctx,r:Rig){
       pad(c,r,true);pivot(c,r.chest);
       fill(c,"M-37 -68 L-29 -103 H31 L40 -68 L38 15 H-36Z","#37272a");
-      c.scale(.48,.46);c.translate(-207,-266);
+      c.scale(.51,.46);c.translate(-207,-266);
       c.clip(new Path2D("M117 17 H276 L298 99 L274 173 L323 367 H98 L137 189 L121 162 L178 111 L111 72Z"));
-      c.drawImage(image,0,0);c.restore();
+      c.drawImage(image,0,0);
+      collarSkin(c,"M151 43 Q190 25 247 42 Q253 52 239 65 L228 76 L225 86 L213 88 L205 75 Q178 65 153 51Z",tone,150,43,240,70);c.restore();
     },
     arm(c:Ctx,r:Rig,side:"left"|"right"){
-      base.arm(c,r[side],side==="left"?1:0,false);
-      pivot(c,r[side].shoulder);
-      fill(c,"M-7 -16 L34 -16 L32 17 H-6Z","#403436");c.restore();
+      coatSleeve(c,r,side,base,["#252f32","#526364","#343b3c"],"#b99352",true);
       if(side==="right")pad(c,r,false);
     }
   };
 }
 
 // G6.59 · scarf and wheel buckle travel with the torso. Sleeves pivot at their own shoulder.
-function caravanCoat(image:HTMLImageElement,base:Base){
+function caravanCoat(image:HTMLImageElement,base:Base,tone:number){
   const shoulder=new Path2D("M8 207 L29 120 L49 67 L124 48 L150 119 L107 149 L109 202 L73 252 L7 226Z");
   const chest=new Path2D("M76 78 L139 10 H255 L287 81 L257 135 L269 223 L315 319 L194 351 L60 320 L120 226 L110 155 L147 122Z");
   function pad(c:Ctx,r:Rig,far:boolean){
@@ -390,18 +449,17 @@ function caravanCoat(image:HTMLImageElement,base:Base){
     chest(c:Ctx,r:Rig){
       pad(c,r,true);pivot(c,r.chest);
       fill(c,"M-40 -68 L-31 -100 H32 L41 -69 L39 15 H-38Z","#522e21");
-      c.scale(.50,.48);c.translate(-194,-250);
-      c.clip(chest);c.drawImage(image,0,0);c.restore();
+      c.scale(.53,.48);c.translate(-194,-250);
+      c.clip(chest);c.drawImage(image,0,0);
+      collarSkin(c,"M153 35 Q186 19 228 31 Q235 42 219 57 Q188 59 153 35Z",tone,151,32,224,55);c.restore();
     },
     arm(c:Ctx,r:Rig,side:"left"|"right"){
-      base.arm(c,r[side],side==="left"?1:0,false);
-      pivot(c,r[side].shoulder);
-      fill(c,"M-6 -16 L33 -16 L32 17 H-6Z","#693820");c.restore();
+      coatSleeve(c,r,side,base,["#49291b","#9a5d3c","#5a3022"], "#d9bb89");
       if(side==="right")pad(c,r,false);
     }
   };
 }
-function wardenCoat(image:HTMLImageElement,base:Base){
+function wardenCoat(image:HTMLImageElement,base:Base,tone:number){
   const cape=new Path2D("M26 229 L43 138 L90 81 L139 57 L225 114 L115 195 L109 289 L47 263Z");
   const plate=new Path2D("M260 118 L309 62 L407 104 L410 218 L389 211 L396 275 L302 284 L302 183Z");
   const chest=new Path2D("M120 11 H305 L311 79 L262 125 L306 179 L299 272 L363 290 L355 417 H61 L60 289 L120 278 L106 206 L149 153 L148 112 L110 107 L117 76Z");
@@ -415,13 +473,12 @@ function wardenCoat(image:HTMLImageElement,base:Base){
     chest(c:Ctx,r:Rig){
       pad(c,r,true);pivot(c,r.chest);
       fill(c,"M-40 -68 L-31 -100 H32 L41 -69 L39 15 H-38Z","#522e21");
-      c.scale(.44,.392);c.translate(-217,-309);
-      c.clip(chest);c.drawImage(image,0,0);c.restore();
+      c.scale(.49,.405);c.translate(-217,-309);
+      c.clip(chest);c.drawImage(image,0,0);
+      collarSkin(c,"M171 58 Q204 43 268 56 L246 81 L225 105 L204 97 Q191 78 171 58Z",tone,174,56,261,94);c.restore();
     },
     arm(c:Ctx,r:Rig,side:"left"|"right"){
-      base.arm(c,r[side],side==="left"?1:0,false);
-      pivot(c,r[side].shoulder);
-      fill(c,"M-6 -16 L33 -16 L32 17 H-6Z","#f3d6a5");c.restore();
+      coatSleeve(c,r,side,base,["#665444","#b39a6b","#73634a"], "#d7b889");
       if(side==="right")pad(c,r,false);
     }
   };
@@ -445,9 +502,7 @@ function rootwatchCoat(image:HTMLImageElement,base:Base){
       c.clip(front);c.drawImage(image,0,0);c.restore();
     },
     arm(c:Ctx,r:Rig,side:"left"|"right"){
-      base.arm(c,r[side],side==="left"?1:0,false);
-      pivot(c,r[side].shoulder);
-      fill(c,"M-6 -16 L33 -16 L32 17 H-6Z","#17453d");c.restore();
+      coatSleeve(c,r,side,base,["#123c36","#397a64","#205047"], "#b68c48");
       if(side==="right")pad(c,r,false);
     }
   };
@@ -464,7 +519,7 @@ function hollowLegs(piece:Sprite,base:Base,top:boolean){
       base.lower(c,leg,j,false);
       pivot(c,leg.hip,90);
       fill(c,"M-21 2 Q-9 -15 21 3 L25 54 Q20 70 0 71 Q-22 70 -25 54Z",cloth);
-      c.drawImage(piece.image,j?split:0,waist,split,h,-41,slate?-9:-2,82,slate?92:91);
+      c.drawImage(piece.image,j?split:0,waist,split,h,-33,slate?-9:-2,66,slate?92:91);
       c.restore();
     }
     pivot(c,r.root);
@@ -486,15 +541,13 @@ function cliffCoat(image:HTMLImageElement,base:Base){
   return {
     chest(c:Ctx,r:Rig){
       shoulder(c,r,true);pivot(c,r.chest);
-      fill(c,"M-24 -89 L-22 -125 H24 L26 -89Z","#e8a47c");
+
       fill(c,"M-40 -69 L-28 -105 H29 L42 -67 L37 12 H-38Z","#302b47");
       c.scale(.50,.435);c.translate(-215,-274);
       c.clip(vest);c.drawImage(image,0,0);c.restore();
     },
     arm(c:Ctx,r:Rig,side:"left"|"right"){
-      base.arm(c,r[side],side==="left"?1:0,false);
-      pivot(c,r[side].shoulder);
-      fill(c,"M-6 -16 L33 -16 L32 17 H-6Z","#312848");c.restore();
+      coatSleeve(c,r,side,base,["#29263b","#655773","#3a314a"], "#b49c68");
       if(side==="right")shoulder(c,r,false);
     }
   };
