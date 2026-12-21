@@ -949,6 +949,30 @@
       "sourceId": "embercliff-flats-01",
       "bytes": 1063840,
       "quality": 94
+    },
+    "shadowveil-pavilion-01": {
+      "file": "shadowveil-pavilion-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 8960,
+      "worldHeight": 5040,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "approved",
+      "source": "G9.95 · art/final/shadowveil-pavilion/layout.json",
+      "sourceId": "shadowveil-pavilion-01",
+      "bytes": 1073316,
+      "quality": 94
     }
   }
 }
