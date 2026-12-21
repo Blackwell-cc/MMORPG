@@ -71,26 +71,28 @@
     "report": "coord/novice-progression.md"
   },
   "friendBeta": {
-    "task": "G7.95",
-    "version": "08c4e705",
+    "task": "G7.97",
+    "version": "b7c31031",
     "verifiedOn": "2026-12-21",
     "deployed": true,
     "onlineVerified": false,
-    "scope": "Invite-only beta over live 9c28d5b3, preserving G15 settings and prior gear. G7.95 Caravan class headwear/quiver. Seven passing checks including isolated room kill/drop/pickup/equip. Public version, nine maps, ten saved characters, schema v12, invitation gate without joining. Visual equipment and animation were not reviewed this round.",
+    "scope": "Invite-only local beta over Frostglass fe03db32. Approved R2 clothing fit, 2860 static portrait checks, 13 maps, 13 characters on schema 13. No server or save format changes.",
     "externalFriendPlaytestVerified": false,
-    "report": "coord/camp-class-kit/live.md",
-    "frontendVersion": "08c4e705",
-    "frontendReport": "coord/camp-class-kit/live.md",
+    "report": "coord/mixed-clothing-797/README.md",
+    "frontendVersion": "b7c31031",
+    "frontendReport": "coord/mixed-clothing-797/README.md",
     "tasks": [
       "G7.91",
       "G7.92",
       "G7.93",
       "G7.94",
-      "G7.95"
+      "G7.95",
+      "G7.97"
     ],
     "available": false,
     "pendingVersion": "c674de7f",
-    "availabilityNote": "2026-12-21 beta 8096 offline. G1 c674de7f validated and rehearsed. Owner explicitly chose to keep the tested package and not retry server startup after automatic approval review rejection. Temporary G1 helpers stopped and activation settings restored.",
-    "pendingReleaseStatus": "held-by-owner"
+    "availabilityNote": "2026-12-21 local 8096 healthy, invite-only. Cloudflare Tunnel launch blocked by automatic review. Public access unverified. Separate G1 accounts release c674de7f still held by owner.",
+    "pendingReleaseStatus": "held-by-owner",
+    "localAvailable": true
   }
 }
