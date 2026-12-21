@@ -6,6 +6,21 @@ import {tmpdir} from "node:os";
 import {DatabaseSync} from "node:sqlite";
 import {Accounts,AccountError} from "../../src/auth/accounts.ts";
 const pass="A long adventurer passphrase";
+
+test("eight-character passwords register and log in after restart; shorter passwords are rejected",async t=>{
+ const dir=mkdtempSync(join(tmpdir(),"account-eight-")),file=join(dir,"game.sqlite");
+ t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ let accounts=new Accounts(file);
+ try{
+  await assert.rejects(accounts.register("shortuser","1234567"),AccountError);
+  const first=await accounts.register("eightuser","Test1234");
+  assert.equal(first.username,"eightuser");
+  accounts.close();accounts=new Accounts(file);
+  const back=await accounts.login("eightuser","Test1234");
+  assert.equal(back.username,"eightuser");
+  await assert.rejects(accounts.login("eightuser","Test1235"),AccountError);
+ }finally{accounts.close()}
+});
 test("accounts survive restart, preserve game schema and slots, revoke tickets on logout",async t=>{
  const dir=mkdtempSync(join(tmpdir(),"account-test-")),file=join(dir,"game.sqlite");
  t.after(()=>rmSync(dir,{recursive:true,force:true}));
