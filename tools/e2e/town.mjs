@@ -450,6 +450,20 @@ async function waitBoot(page, tag, since = Date.now()) {
   return ms;
 }
 
+/**
+ * (G18.57 แชมป์ ทีม G) หลังรีโหลด/เปิดใหม่ จอโหลด #arrival คลุมเกมต่ออีก ~1.5 วินาทีหลัง connected
+ * (G10.51 เริ่มแอนิเมชันขั้นต่ำหลังเซิร์ฟเวอร์ตอบชื่อ) และกันปุ่มเดิน: คลิกตอนนั้นตกที่โลโก้จอโหลด
+ * รอจอหายก่อนคลิกหรือเดิน (แบบ new-player.mjs) · จอค้างเกิน 20 วินาที = ไม่ผ่านพร้อมหัวข้อบนจอ
+ */
+async function waitArrivalGone(page, tag) {
+  try {
+    await waitFor(`${tag} จอโหลดหาย`, async () => ((await page.eval("!document.querySelector('#arrival')").catch(() => false)) ? true : undefined), 20_000, 150);
+  } catch (err) {
+    const shown = await page.eval("(() => { const r = document.querySelector('#arrival'); return r && { title: r.querySelector('h1')?.textContent, retry: !r.querySelector('button')?.hidden, boot: r.dataset.boot ?? null }; })()").catch(() => undefined);
+    throw new Error(`${err.message} (จอโหลด ${JSON.stringify(shown)})`);
+  }
+}
+
 /** สรุปเวลาโหลดไฟล์ของหน้า (Resource Timing) ไว้บอกว่าช้าตรงไหนตอนโหลดไม่ทัน */
 const RESOURCE_JS = `(() => {
   const r = performance.getEntriesByType("resource");
@@ -2188,7 +2202,7 @@ async function stepStats(page) {
       const x = await page.view();
       return x?.status === "connected" && me(x) ? x : undefined;
     }, 25_000);
-    await sleep(800);
+    await waitArrivalGone(page, "ข หลังรีโหลด 4g");
     const r3 = await openStats(page, "ค่าสเตตัสหลังรีโหลด");
     const s3 = r3.character.stat;
     const combat3 = await combatOf(page);
@@ -2357,7 +2371,7 @@ async function stepSkills(page) {
       const x = await page.view();
       return x?.status === "connected" && me(x) ? x : undefined;
     }, 25_000);
-    await sleep(800);
+    await waitArrivalGone(page, "ข หลังรีโหลด 4k");
     const r3 = await openSkills(page, "ผังหลังรีโหลด");
     const kept = { rank: r3.nodes.find((n) => n.id === SWEEP)?.rank === rank0 + 1, left: pointsOf(r3) === left0 - 1 };
     await page.shot("04k-after-reload");
@@ -2745,7 +2759,7 @@ async function stepStorage(b, a, toTown = async () => {}) {
     await sleep(500);
     await waitBoot(b, "ข (รีโหลด 8k)", t);
     await waitFor("ข กลับเข้าเกมหลังรีโหลด", async () => { const x = await b.view(); return x?.status === "connected" && me(x) ? x : undefined; }, 25_000);
-    await sleep(800);
+    await waitArrivalGone(b, "ข หลังรีโหลด 8k");
     await openClerk(b, "ข หลังรีโหลด");
     const st3 = await storageNow(b);
     const kept = st3.jelly === st2.jelly && st3.used === st2.used && (await bagOf(b)).jelly === 1;
@@ -3361,7 +3375,11 @@ async function main() {
     if (!flag("no-transfer")) {
       try {
         const url = gameUrl("a", NAMES.a).replace(/([?&])map=town-01&?/, "$1").replace(/[?&]$/, "");
+        const t7b = Date.now();
         await a.send("Page.navigate", { url });
+        // (G18.57) หน้าโหลดช้าตอนเครื่องมีงานหลายทีม: รอหน้าเว็บแบบ 4g ก่อนนับ 25 วินาทีเข้าห้อง
+        await sleep(500);
+        await waitBoot(a, "ก (รีโหลด 7b)", t7b);
         await waitFor("ก กลับเข้าเกมหลังรีโหลด", async () => {
           const x = await a.view();
           return x?.status === "connected" && me(x) ? x : undefined;
@@ -3395,7 +3413,10 @@ async function main() {
         }
         const gone = (await b.view())?.players.filter((p) => p.name === NAMES.a) ?? [];
         const url = gameUrl("a", NAMES.a);
+        const t7 = Date.now();
         await a.send("Page.navigate", { url });
+        await sleep(500);
+        await waitBoot(a, `ก (เปิดใหม่ ${no})`, t7);
         await waitFor("ก เข้าเกมใหม่", async () => {
           const x = await a.view();
           return x?.status === "connected" && me(x) ? x : undefined;

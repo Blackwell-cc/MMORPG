@@ -1,6 +1,24 @@
 import { arrivalPercent } from "../logic/loading.ts";
 import type { LinkStatus } from "../logic/text-th.ts";
 
+/** (G18.57) หัวข้อเริ่มต้นของจอแรกใน index.html */
+export const ARRIVAL_CHECKING = "กำลังตรวจสอบตัวละคร";
+
+/**
+ * (G18.57 แชมป์ ทีม G) เริ่มเกมไม่สำเร็จก่อนฉากเกมรับจอ (ตรวจบัญชีหมดเวลา เน็ตหลุด สร้างเกมพัง):
+ * บอกตรง ๆ พร้อมปุ่มลองใหม่ทันที ไม่ปล่อยจอ "กำลังตรวจสอบตัวละคร" ค้างเงียบ
+ */
+export function failArrival(title = "เข้าเกมไม่สำเร็จ"): boolean {
+  const root = document.querySelector<HTMLElement>("#arrival");
+  if (!root) return false;
+  root.dataset.boot = "failed";
+  root.querySelector("h1")!.textContent = title;
+  const retry = root.querySelector("button")!;
+  retry.onclick = () => location.reload();
+  retry.hidden = false;
+  return true;
+}
+
 /** One initial visit. Transfers keep their own screen. */
 export function startArrival() {
   const root = document.querySelector<HTMLElement>("#arrival");
@@ -10,6 +28,12 @@ export function startArrival() {
   const number = root.querySelector("strong")!;
   const meter = root.querySelector(".arrival-track")!;
   const retry = root.querySelector("button")!;
+  // (G18.57) รับจอต่อจากตัวเฝ้าใน index.html (ตัวเฝ้าหยุดเมื่อเห็น data-boot) · เกมโหลดช้าจนตัวเฝ้าขึ้นปุ่มไปแล้ว = กลับเป็นกำลังตรวจสอบ
+  if (root.dataset.boot === "slow") {
+    title.textContent = ARRIVAL_CHECKING;
+    retry.hidden = true;
+  }
+  root.dataset.boot = "game";
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let started = false;
   let startedAt = 0;

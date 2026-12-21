@@ -29,6 +29,20 @@
         <button hidden type="button">ลองใหม่</button>
       </div>
     </section>
+    <script>
+      // (G18.57 แชมป์ ทีม G) จอนี้เป็น HTML คงที่ ปุ่มลองใหม่ของเกมตั้งตอนฉากเกมเริ่ม (startArrival ใน ui/loading.ts)
+      // ก่อนถึงตรงนั้นถ้าสคริปต์เกมโหลดช้าหรือไม่ครบ จอจะค้างเงียบ: 30 วินาทียังไม่ถึงมือเกม บอกตรง ๆ พร้อมปุ่มลองใหม่
+      // data-boot: game = ฉากเกมรับจอแล้ว · failed = main.ts บอกว่าเริ่มเกมไม่สำเร็จ · slow = ตัวเฝ้านี้ขึ้นปุ่มแล้ว
+      setTimeout(function () {
+        var root = document.getElementById("arrival");
+        if (!root || root.dataset.boot) return;
+        root.dataset.boot = "slow";
+        root.querySelector("h1").textContent = "โหลดเกมนานกว่าปกติ";
+        var retry = root.querySelector("button");
+        retry.onclick = function () { location.reload(); };
+        retry.hidden = false;
+      }, 30000);
+    </script>
     <div id="game"></div>
     <script type="module" src="/src/main.ts"></script>
   <script src="/try-outfits.js" defer></script>
