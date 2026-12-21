@@ -14,9 +14,9 @@ const RANKS: Record<string, number> = {
   [VOLLEY.id]: 3, [PIERCE.id]: 1, [WING.id]: 1, [TEMPEST.id]: 1, [BRAND.id]: 3, [RAIN.id]: 1, [EMBER.id]: 1, [SEED.id]: 1,
 };
 /** เรียนแล้วและกดใช้ได้ (ไม่ใช่ติดตัว) = ควรอยู่บนแถบลัด */
-const PRESSABLE = [VOLLEY, PIERCE, WING, TEMPEST, BRAND, RAIN, SEED].map(s => s.id).sort();
+const PRESSABLE: string[] = [VOLLEY, PIERCE, WING, TEMPEST, BRAND, RAIN, SEED].map(s => s.id).sort();
 /** ท่าโจมตีที่เรียนแล้ว = AUTO ควรใช้ได้ (บัฟปีกหนุนศรและติดตัวไม่ใช่) */
-const ATTACKS = [VOLLEY, PIERCE, TEMPEST, BRAND, RAIN, SEED].map(s => s.id).sort();
+const ATTACKS: string[] = [VOLLEY, PIERCE, TEMPEST, BRAND, RAIN, SEED].map(s => s.id).sort();
 
 function memory() {
   const data = new Map<string, string>();
