@@ -83,6 +83,15 @@ const { TOWN_01, TOWN_01_SPOTS } = await import("@upclass/shared/data/town-01.ts
 const { PLAYER } = await import("@upclass/shared/data/player.ts");
 const { TALK_RANGE, npcsOnMap } = await import("@upclass/shared/data/npcs.ts");
 const { TOWN_V69_ACTORS } = await import("@upclass/shared/data/town-v69.generated.ts");
+// (G18.49) 1b: ข้อความแหล่งดรอปในกระเป๋ามาจากโค้ดเดียวกับที่กระเป๋าใช้ (ตารางดรอปใน shared) ไม่เขียนเลขตายตัว
+const { itemInfo, chanceText, rangeText } = await import("../../packages/client/src/logic/bag-v88.ts");
+const { TH } = await import("../../packages/client/src/logic/text-th.ts");
+const JELLY = itemInfo("mat.slime-jelly");
+const JELLY_FROM = JELLY.sources.flatMap((src) => {
+  const where = src.mapIds.map((m) => TH.mapNames[m] ?? m).join(", ");
+  return [where ? TH.v88.sourceWhere(src.monsterName, where) : src.monsterName, TH.v88.sourceOdds(chanceText(src.chance), rangeText(src.min, src.max))];
+});
+if (JELLY_FROM.length === 0) throw new Error("เยลลี่สไลม์ไม่มีแหล่งดรอปในตาราง shared (1b ตรวจไม่ได้)");
 // (G5.19 · แชมป์ 16 ธ.ค.) จำนวนสกิลที่ยังไม่อยู่ในเกม (ผังสีเทา) อ่านจากตารางสกิล ไม่ตายตัว: G5.19 เปิด 5 ปุ่มแล้ว 10 → 5
 const { SKILLS: SKILL_TABLE } = await import("@upclass/shared/data/growth.ts");
 const NOT_IN_GAME = SKILL_TABLE.filter((s) => !s.inGame).length;
@@ -1109,7 +1118,7 @@ async function stepBag(page, playerName) {
     const slot5 = p1.slots.find((s) => s.stackId === s5.stackId);
     const bag = p1.panels.bag;
     const inBag = (b) => b.x >= bag.x - 1 && b.x + b.w <= bag.x + bag.w + 1;
-    const info = (p) => p.name === "เยลลี่สไลม์" && p.sub.startsWith("ของดรอป · ") && /สไลม์ใบไม้ · ทุ่งใบอ่อน/.test(p.from) && /80%/.test(p.from) && /1–2/.test(p.from) && /ชิ้นละ 2 เหรียญ/.test(p.sell) && p.desc.length > 0 && p.icon === "art";
+    const info = (p) => p.name === JELLY.name && p.sub.startsWith("ของดรอป · ") && JELLY_FROM.every((line) => p.from.includes(line)) && /ชิ้นละ 2 เหรียญ/.test(p.sell) && p.desc.length > 0 && p.icon === "art";
     const first = {
       side: p1.popup.side,
       arrow: arrowAt(p1, slot5),
