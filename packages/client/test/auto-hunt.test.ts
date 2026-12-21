@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
-import { ARCHER_HUNT_SKILLS, AUTO_DEFAULT, AUTO_FULL, autoChoice, canHunt, huntOrder, huntSupplies, huntingSkills, isHuntSkill } from "../src/logic/auto-hunt.ts";
+import { ARCHER_HUNT_SKILLS, AUTO_DEFAULT, AUTO_FULL, AUTO_SAVE_VERSION, autoChoice, autoLoad, canHunt, huntOrder, huntSupplies, huntingSkills, isHuntSkill } from "../src/logic/auto-hunt.ts";
 
 const me = {x:0,y:0};
 const mob = {id:"a",typeId:"slime.leaf",hp:100,maxHp:100,x:100,y:0};
@@ -69,15 +69,33 @@ test("stop at 90% of real stack capacity, exclude wallet and handle both potion 
   assert.deepEqual(huntSupplies({...AUTO_DEFAULT,hp:0,mp:0},p,0,100,[]),{});
 });
 
-test("Archer hunts with pierce first then volley, and only once learned",()=>{
+test("G12.14 Archer hunts with every ticked, learned attack on its bar: cooldown skills first, Seed and Volley take turns",()=>{
   const c=autoChoice(null);
-  assert.deepEqual(ARCHER_HUNT_SKILLS,["archer.pierce","archer.volley"]);
-  // volley starts learned (rank 1); pierce needs a rank from the server
-  assert.deepEqual(huntingSkills(c,{},{},true),["archer.volley"]);
-  assert.deepEqual(huntingSkills(c,{},{"archer.pierce":2},true),["archer.pierce","archer.volley"]);
-  assert.deepEqual(huntingSkills({...c,skills:["archer.volley"]},{},{"archer.pierce":2},true),["archer.volley"], "unticked = not used");
-  assert.deepEqual(huntingSkills(c,{},{"archer.pierce":2},false),[], "not an archer");
+  assert.deepEqual(ARCHER_HUNT_SKILLS,["archer.tempest","archer.thorns","archer.brand","archer.rain","archer.pierce","archer.seed","archer.volley"]);
+  const bar={"1":{kind:"skill",id:"archer.volley"},"2":{kind:"skill",id:"archer.pierce"},"3":{kind:"skill",id:"archer.wing"},
+    "5":{kind:"skill",id:"archer.brand"},"8":{kind:"skill",id:"archer.seed"}} as const;
+  // volley, brand and seed start learned (rank 1); pierce needs a rank from the server; the wing buff never hunts
+  assert.deepEqual(huntingSkills(c,bar,{},true),["archer.brand","archer.seed","archer.volley"]);
+  assert.deepEqual(huntingSkills(c,bar,{"archer.pierce":2,"archer.wing":1},true),["archer.brand","archer.pierce","archer.seed","archer.volley"]);
+  assert.deepEqual(huntingSkills(c,bar,{},true,"archer.seed"),["archer.brand","archer.volley","archer.seed"], "the no-cooldown shot fired last goes behind the other");
+  assert.deepEqual(huntingSkills(c,bar,{},true,"archer.brand"),["archer.brand","archer.seed","archer.volley"], "cooldown skills keep their order");
+  assert.deepEqual(huntingSkills({...c,skills:["archer.volley"]},bar,{"archer.pierce":2},true),["archer.volley"], "unticked = not used");
+  assert.deepEqual(huntingSkills(c,{},{"archer.pierce":2},true),[], "not on the bar = not used, like Warrior and Mage");
   assert.equal(canHunt({...c,basic:false},["archer.volley"]),undefined);
+});
+
+test("G12.14 AUTO save v5: old saves tick the new Archer attacks once; an Archer's own v4 pick stays; empty stays empty",()=>{
+  const added=["archer.tempest","archer.thorns","archer.brand","archer.rain","archer.seed"];
+  assert.equal(AUTO_SAVE_VERSION,5);
+  for (const id of ARCHER_HUNT_SKILLS) assert.ok(AUTO_DEFAULT.skills.includes(id),id);
+  assert.ok(AUTO_DEFAULT.skills.length<=40,"autoChoice keeps at most 40");
+  const archer=autoLoad({skills:["archer.volley"],v:4}).skills;
+  assert.deepEqual(archer.filter(id=>id.startsWith("archer.")).sort(),[...added,"archer.volley"].sort(),"pierce unticked by the Archer stays unticked");
+  const novice=autoLoad({skills:["warrior.skill1"],v:4}).skills;
+  assert.ok(ARCHER_HUNT_SKILLS.every(id=>novice.includes(id)),"a Novice or Warrior window dropped every Archer skill: all ticked once");
+  assert.ok(novice.includes("warrior.skill1"));
+  assert.deepEqual(autoLoad({skills:[],v:4}).skills,[],"v4 empty = chosen by the player");
+  assert.deepEqual(autoLoad({skills:["archer.volley"],v:5}).skills,["archer.volley"],"v5 = chosen with every Archer skill on show");
 });
 
 test("Mage hunts with the attack spells on the bar, never the buffs or passives",()=>{

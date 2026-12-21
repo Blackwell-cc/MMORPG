@@ -39,6 +39,8 @@ interface Host {
   available(id:string):boolean;
   /** Archer และ Mage: สกิลนี้ยิงได้ตอนนี้ไหม (คูลดาวน์ มานา และเพิ่งยิงจบท่าก่อน) */
   rangedSkillReady(id:string):boolean;
+  /** (G12.14) Archer: สกิลที่ยิงไปล่าสุด (ท่าไม่มีคูลดาวน์ผลัดกัน) */
+  lastArcherSkill?():string|undefined;
   cancel():void;
   act(order:HuntOrder,now:number):boolean;
 }
@@ -100,7 +102,7 @@ export class AutoControl {
       const cur = h.read();
       const { me } = cur;
       const mage = rangedTrial(me);
-      const skills = huntingSkills(config,h.potions.slots.entries(),cur.ranks,!!cur.me?.archerTrial);
+      const skills = huntingSkills(config,h.potions.slots.entries(),cur.ranks,!!cur.me?.archerTrial,h.lastArcherSkill?.());
       if (!me || !cur.connected || !cur.state?.mapId || me.hp <= 0 || cur.blocked)
         return "ตัวละครยังไม่พร้อม";
       if (start) {
@@ -171,7 +173,7 @@ export class AutoControl {
     if (supplies.stop) return this.stop(supplies.stop);
     if (supplies.use) h.potions.autoUse(supplies.use);
     const ranged = rangedTrial(me);
-    const skills = huntingSkills(c,h.potions.slots.entries(),ranks,!!me.archerTrial);
+    const skills = huntingSkills(c,h.potions.slots.entries(),ranks,!!me.archerTrial,h.lastArcherSkill?.());
     const err = canHunt(c,skills);
     if (err) return this.stop(err);
     // (G12.10) มานาไม่พอไม่หยุด: ready ด้านล่างตัดสกิลที่จ่ายมานาไม่ได้ huntOrder จึงตีธรรมดาแทน หรือรอถ้าปิดตีธรรมดา
