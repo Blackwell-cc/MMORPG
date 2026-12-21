@@ -1,0 +1,121 @@
+{
+  "ship": {
+    "file": "props/ship.webp",
+    "cell": [
+      1512,
+      1017
+    ]
+  },
+  "stone": {
+    "file": "props/stone.webp",
+    "cell": [
+      465,
+      570
+    ]
+  },
+  "silk": {
+    "file": "props/silk.webp",
+    "cell": [
+      572,
+      388
+    ]
+  },
+  "bells": {
+    "file": "props/bells.webp",
+    "cell": [
+      391,
+      549
+    ]
+  },
+  "lilies": {
+    "file": "props/lilies.webp",
+    "cell": [
+      435,
+      392
+    ]
+  },
+  "boat": {
+    "file": "props/boat.webp",
+    "cell": [
+      479,
+      397
+    ]
+  },
+  "anchor": {
+    "file": "props/anchor.webp",
+    "cell": [
+      468,
+      466
+    ]
+  },
+  "urn": {
+    "file": "props/urn.webp",
+    "cell": [
+      435,
+      305
+    ]
+  },
+  "bones": {
+    "file": "props/bones.webp",
+    "cell": [
+      472,
+      304
+    ]
+  },
+  "lamp": {
+    "file": "props/lamp.webp",
+    "cell": [
+      329,
+      436
+    ]
+  },
+  "wheat": {
+    "file": "props/wheat.webp",
+    "cell": [
+      237,
+      474
+    ]
+  },
+  "truck": {
+    "file": "props/truck.webp",
+    "cell": [
+      471,
+      367
+    ]
+  },
+  "coral": {
+    "file": "props/coral.webp",
+    "cell": [
+      436,
+      421
+    ]
+  },
+  "red": {
+    "file": "props/red.webp",
+    "cell": [
+      511,
+      362
+    ]
+  },
+  "ridge": {
+    "file": "props/ridge.webp",
+    "cell": [
+      535,
+      368
+    ]
+  },
+  "shell": {
+    "file": "props/shell.webp",
+    "cell": [
+      412,
+      345
+    ]
+  },
+  "shelf": {
+    "file": "props/shelf.webp",
+    "cell": [
+      523,
+      307
+    ]
+  }
+}

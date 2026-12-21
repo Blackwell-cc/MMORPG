@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CARAVAN_CAMP as camp, WATCHTOWER as tower, TOWN_01 as town } from "@upclass/shared/data/maps.ts";
-import { MILL_OPEN, CAMP_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
+import { IRON_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
 import { roomForMap, ROOM_CAMP } from "@upclass/shared/data/world.ts";
 import { compileCollision, isBlocked } from "@upclass/shared/rules/collision.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
@@ -13,7 +13,7 @@ test("camp requires the whole route and never sends players to an unfinished cli
   assert.equal(CAMP_OPEN, WEST_OPEN && process.env.UPCLASS_CARAVAN_CAMP === "1");
   assert.equal(roomForMap(camp.id), CAMP_OPEN ? ROOM_CAMP : undefined);
   assert.equal(entryMapFor(camp.id), CAMP_OPEN ? camp.id : town.id);
-  assert.deepEqual(camp.links!.map(g => g.id), ["village-checkpoint","tower-road","cliff-pass"]);
+  assert.deepEqual(camp.links!.map(g => g.id), ["village-checkpoint","tower-road","cliff-pass",...(IRON_OPEN?["mine-descent"]:[])]);
   const world = compileCollision(camp);
   for (const gate of camp.links!) {
     assert.ok(!isBlocked(world,gate.x,gate.y,gate.radius));

@@ -1,0 +1,2920 @@
+{
+  "id": "moon-mirror-01",
+  "width": 7680,
+  "height": 4320,
+  "tiles": [
+    {
+      "file": "ground/0-0.webp",
+      "x": 0,
+      "y": 0,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/1-0.webp",
+      "x": 960,
+      "y": 0,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/2-0.webp",
+      "x": 1920,
+      "y": 0,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/3-0.webp",
+      "x": 2880,
+      "y": 0,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/4-0.webp",
+      "x": 3840,
+      "y": 0,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/5-0.webp",
+      "x": 4800,
+      "y": 0,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/6-0.webp",
+      "x": 5760,
+      "y": 0,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/7-0.webp",
+      "x": 6720,
+      "y": 0,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/0-1.webp",
+      "x": 0,
+      "y": 720,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/1-1.webp",
+      "x": 960,
+      "y": 720,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/2-1.webp",
+      "x": 1920,
+      "y": 720,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/3-1.webp",
+      "x": 2880,
+      "y": 720,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/4-1.webp",
+      "x": 3840,
+      "y": 720,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/5-1.webp",
+      "x": 4800,
+      "y": 720,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/6-1.webp",
+      "x": 5760,
+      "y": 720,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/7-1.webp",
+      "x": 6720,
+      "y": 720,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/0-2.webp",
+      "x": 0,
+      "y": 1440,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/1-2.webp",
+      "x": 960,
+      "y": 1440,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/2-2.webp",
+      "x": 1920,
+      "y": 1440,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/3-2.webp",
+      "x": 2880,
+      "y": 1440,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/4-2.webp",
+      "x": 3840,
+      "y": 1440,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/5-2.webp",
+      "x": 4800,
+      "y": 1440,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/6-2.webp",
+      "x": 5760,
+      "y": 1440,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/7-2.webp",
+      "x": 6720,
+      "y": 1440,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/0-3.webp",
+      "x": 0,
+      "y": 2160,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/1-3.webp",
+      "x": 960,
+      "y": 2160,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/2-3.webp",
+      "x": 1920,
+      "y": 2160,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/3-3.webp",
+      "x": 2880,
+      "y": 2160,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/4-3.webp",
+      "x": 3840,
+      "y": 2160,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/5-3.webp",
+      "x": 4800,
+      "y": 2160,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/6-3.webp",
+      "x": 5760,
+      "y": 2160,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/7-3.webp",
+      "x": 6720,
+      "y": 2160,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/0-4.webp",
+      "x": 0,
+      "y": 2880,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/1-4.webp",
+      "x": 960,
+      "y": 2880,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/2-4.webp",
+      "x": 1920,
+      "y": 2880,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/3-4.webp",
+      "x": 2880,
+      "y": 2880,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/4-4.webp",
+      "x": 3840,
+      "y": 2880,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/5-4.webp",
+      "x": 4800,
+      "y": 2880,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/6-4.webp",
+      "x": 5760,
+      "y": 2880,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/7-4.webp",
+      "x": 6720,
+      "y": 2880,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/0-5.webp",
+      "x": 0,
+      "y": 3600,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/1-5.webp",
+      "x": 960,
+      "y": 3600,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/2-5.webp",
+      "x": 1920,
+      "y": 3600,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/3-5.webp",
+      "x": 2880,
+      "y": 3600,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/4-5.webp",
+      "x": 3840,
+      "y": 3600,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/5-5.webp",
+      "x": 4800,
+      "y": 3600,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/6-5.webp",
+      "x": 5760,
+      "y": 3600,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground/7-5.webp",
+      "x": 6720,
+      "y": 3600,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720
+    }
+  ],
+  "sprites": {
+    "water-810": {
+      "id": "water-810",
+      "file": "props/water.webp",
+      "cell": [
+        2700,
+        2430
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": 3719,
+      "worldWidth": 4132.222222222223,
+      "layer": "water",
+      "shadow": null
+    },
+    "pool-71": {
+      "id": "pool-71",
+      "file": "props/pool.webp",
+      "cell": [
+        800,
+        400
+      ],
+      "anchor": [
+        400,
+        200
+      ],
+      "worldHeight": 326,
+      "worldWidth": 652,
+      "layer": "water",
+      "shadow": null
+    },
+    "pool-77": {
+      "id": "pool-77",
+      "file": "props/pool.webp",
+      "cell": [
+        800,
+        400
+      ],
+      "anchor": [
+        400,
+        200
+      ],
+      "worldHeight": 353,
+      "worldWidth": 706,
+      "layer": "water",
+      "shadow": null
+    },
+    "pool-80": {
+      "id": "pool-80",
+      "file": "props/pool.webp",
+      "cell": [
+        800,
+        400
+      ],
+      "anchor": [
+        400,
+        200
+      ],
+      "worldHeight": 367,
+      "worldWidth": 734,
+      "layer": "water",
+      "shadow": null
+    },
+    "harp-182": {
+      "id": "harp-182",
+      "file": "props/harp.webp",
+      "cell": [
+        553,
+        554
+      ],
+      "anchor": [
+        249,
+        504
+      ],
+      "worldHeight": 836,
+      "worldWidth": 834.4909747292419,
+      "canopyAlpha": 0.22,
+      "layer": "depth",
+      "shadow": [
+        300,
+        67
+      ]
+    },
+    "arch-103": {
+      "id": "arch-103",
+      "file": "props/arch.webp",
+      "cell": [
+        567,
+        424
+      ],
+      "anchor": [
+        284,
+        382
+      ],
+      "worldHeight": 473,
+      "worldWidth": 632.5259433962265,
+      "canopyAlpha": 0.27,
+      "layer": "depth",
+      "shadow": [
+        228,
+        51
+      ]
+    },
+    "boat-63": {
+      "id": "boat-63",
+      "file": "props/boat.webp",
+      "cell": [
+        477,
+        401
+      ],
+      "anchor": [
+        239,
+        285
+      ],
+      "worldHeight": 289,
+      "worldWidth": 343.7730673316708,
+      "layer": "depth",
+      "shadow": [
+        124,
+        28
+      ]
+    },
+    "lantern-38": {
+      "id": "lantern-38",
+      "file": "../six-fields/lantern.png",
+      "cell": [
+        213,
+        319
+      ],
+      "anchor": [
+        107,
+        287
+      ],
+      "worldHeight": 174,
+      "worldWidth": 116.18181818181819,
+      "layer": "depth",
+      "shadow": [
+        42,
+        9
+      ]
+    },
+    "post-44": {
+      "id": "post-44",
+      "file": "props/post.webp",
+      "cell": [
+        384,
+        507
+      ],
+      "anchor": [
+        192,
+        456
+      ],
+      "worldHeight": 202,
+      "worldWidth": 152.9940828402367,
+      "layer": "depth",
+      "shadow": [
+        55,
+        12
+      ]
+    },
+    "bloom-135": {
+      "id": "bloom-135",
+      "file": "props/bloom.webp",
+      "cell": [
+        586,
+        551
+      ],
+      "anchor": [
+        293,
+        496
+      ],
+      "worldHeight": 620,
+      "worldWidth": 659.382940108893,
+      "canopyAlpha": 0.22,
+      "layer": "depth",
+      "shadow": [
+        237,
+        53
+      ]
+    },
+    "bloom-93": {
+      "id": "bloom-93",
+      "file": "props/bloom.webp",
+      "cell": [
+        586,
+        551
+      ],
+      "anchor": [
+        293,
+        496
+      ],
+      "worldHeight": 427,
+      "worldWidth": 454.12341197822144,
+      "canopyAlpha": 0.22,
+      "layer": "depth",
+      "shadow": [
+        163,
+        36
+      ]
+    },
+    "bloom-122": {
+      "id": "bloom-122",
+      "file": "props/bloom.webp",
+      "cell": [
+        586,
+        551
+      ],
+      "anchor": [
+        293,
+        496
+      ],
+      "worldHeight": 560,
+      "worldWidth": 595.5716878402903,
+      "canopyAlpha": 0.22,
+      "layer": "depth",
+      "shadow": [
+        214,
+        48
+      ]
+    },
+    "bloom-78": {
+      "id": "bloom-78",
+      "file": "props/bloom.webp",
+      "cell": [
+        586,
+        551
+      ],
+      "anchor": [
+        293,
+        496
+      ],
+      "worldHeight": 358,
+      "worldWidth": 380.7404718693285,
+      "canopyAlpha": 0.22,
+      "layer": "depth",
+      "shadow": [
+        137,
+        30
+      ]
+    },
+    "bloom-61": {
+      "id": "bloom-61",
+      "file": "props/bloom.webp",
+      "cell": [
+        586,
+        551
+      ],
+      "anchor": [
+        293,
+        496
+      ],
+      "worldHeight": 280,
+      "worldWidth": 297.78584392014517,
+      "canopyAlpha": 0.22,
+      "layer": "depth",
+      "shadow": [
+        107,
+        24
+      ]
+    },
+    "pine-115": {
+      "id": "pine-115",
+      "file": "props/pine.webp",
+      "cell": [
+        582,
+        524
+      ],
+      "anchor": [
+        378,
+        472
+      ],
+      "worldHeight": 528,
+      "worldWidth": 586.4427480916031,
+      "canopyAlpha": 0.24,
+      "layer": "depth",
+      "shadow": [
+        211,
+        47
+      ]
+    },
+    "pine-124": {
+      "id": "pine-124",
+      "file": "props/pine.webp",
+      "cell": [
+        582,
+        524
+      ],
+      "anchor": [
+        378,
+        472
+      ],
+      "worldHeight": 569,
+      "worldWidth": 631.9809160305343,
+      "canopyAlpha": 0.24,
+      "layer": "depth",
+      "shadow": [
+        228,
+        51
+      ]
+    },
+    "pine-109": {
+      "id": "pine-109",
+      "file": "props/pine.webp",
+      "cell": [
+        582,
+        524
+      ],
+      "anchor": [
+        378,
+        472
+      ],
+      "worldHeight": 500,
+      "worldWidth": 555.3435114503817,
+      "canopyAlpha": 0.24,
+      "layer": "depth",
+      "shadow": [
+        200,
+        44
+      ]
+    },
+    "pine-116": {
+      "id": "pine-116",
+      "file": "props/pine.webp",
+      "cell": [
+        582,
+        524
+      ],
+      "anchor": [
+        378,
+        472
+      ],
+      "worldHeight": 533,
+      "worldWidth": 591.9961832061068,
+      "canopyAlpha": 0.24,
+      "layer": "depth",
+      "shadow": [
+        213,
+        47
+      ]
+    },
+    "pine-114": {
+      "id": "pine-114",
+      "file": "props/pine.webp",
+      "cell": [
+        582,
+        524
+      ],
+      "anchor": [
+        378,
+        472
+      ],
+      "worldHeight": 523,
+      "worldWidth": 580.8893129770993,
+      "canopyAlpha": 0.24,
+      "layer": "depth",
+      "shadow": [
+        209,
+        46
+      ]
+    },
+    "pine-98": {
+      "id": "pine-98",
+      "file": "props/pine.webp",
+      "cell": [
+        582,
+        524
+      ],
+      "anchor": [
+        378,
+        472
+      ],
+      "worldHeight": 450,
+      "worldWidth": 499.80916030534354,
+      "canopyAlpha": 0.24,
+      "layer": "depth",
+      "shadow": [
+        180,
+        40
+      ]
+    },
+    "pine-119": {
+      "id": "pine-119",
+      "file": "props/pine.webp",
+      "cell": [
+        582,
+        524
+      ],
+      "anchor": [
+        378,
+        472
+      ],
+      "worldHeight": 546,
+      "worldWidth": 606.4351145038167,
+      "canopyAlpha": 0.24,
+      "layer": "depth",
+      "shadow": [
+        218,
+        49
+      ]
+    },
+    "pine-123": {
+      "id": "pine-123",
+      "file": "props/pine.webp",
+      "cell": [
+        582,
+        524
+      ],
+      "anchor": [
+        378,
+        472
+      ],
+      "worldHeight": 565,
+      "worldWidth": 627.5381679389313,
+      "canopyAlpha": 0.24,
+      "layer": "depth",
+      "shadow": [
+        226,
+        50
+      ]
+    },
+    "pine-79": {
+      "id": "pine-79",
+      "file": "props/pine.webp",
+      "cell": [
+        582,
+        524
+      ],
+      "anchor": [
+        378,
+        472
+      ],
+      "worldHeight": 363,
+      "worldWidth": 403.1793893129771,
+      "canopyAlpha": 0.24,
+      "layer": "depth",
+      "shadow": [
+        145,
+        32
+      ]
+    },
+    "pine-86": {
+      "id": "pine-86",
+      "file": "props/pine.webp",
+      "cell": [
+        582,
+        524
+      ],
+      "anchor": [
+        378,
+        472
+      ],
+      "worldHeight": 395,
+      "worldWidth": 438.72137404580155,
+      "canopyAlpha": 0.24,
+      "layer": "depth",
+      "shadow": [
+        158,
+        35
+      ]
+    },
+    "crystal-55": {
+      "id": "crystal-55",
+      "file": "props/crystal.webp",
+      "cell": [
+        461,
+        438
+      ],
+      "anchor": [
+        231,
+        394
+      ],
+      "worldHeight": 252,
+      "worldWidth": 265.2328767123288,
+      "layer": "depth",
+      "shadow": [
+        95,
+        21
+      ]
+    },
+    "crystal-48": {
+      "id": "crystal-48",
+      "file": "props/crystal.webp",
+      "cell": [
+        461,
+        438
+      ],
+      "anchor": [
+        231,
+        394
+      ],
+      "worldHeight": 220,
+      "worldWidth": 231.55251141552512,
+      "layer": "depth",
+      "shadow": [
+        83,
+        19
+      ]
+    },
+    "crystal-61": {
+      "id": "crystal-61",
+      "file": "props/crystal.webp",
+      "cell": [
+        461,
+        438
+      ],
+      "anchor": [
+        231,
+        394
+      ],
+      "worldHeight": 280,
+      "worldWidth": 294.70319634703196,
+      "layer": "depth",
+      "shadow": [
+        106,
+        24
+      ]
+    },
+    "crystal-32": {
+      "id": "crystal-32",
+      "file": "props/crystal.webp",
+      "cell": [
+        461,
+        438
+      ],
+      "anchor": [
+        231,
+        394
+      ],
+      "worldHeight": 147,
+      "worldWidth": 154.71917808219177,
+      "layer": "depth",
+      "shadow": [
+        56,
+        12
+      ]
+    },
+    "crystal-38": {
+      "id": "crystal-38",
+      "file": "props/crystal.webp",
+      "cell": [
+        461,
+        438
+      ],
+      "anchor": [
+        231,
+        394
+      ],
+      "worldHeight": 174,
+      "worldWidth": 183.13698630136986,
+      "layer": "depth",
+      "shadow": [
+        66,
+        15
+      ]
+    },
+    "lamp-34": {
+      "id": "lamp-34",
+      "file": "props/lamp.webp",
+      "cell": [
+        368,
+        512
+      ],
+      "anchor": [
+        184,
+        461
+      ],
+      "worldHeight": 156,
+      "worldWidth": 112.125,
+      "layer": "depth",
+      "shadow": [
+        40,
+        9
+      ]
+    },
+    "lily-55": {
+      "id": "lily-55",
+      "file": "props/lily.webp",
+      "cell": [
+        551,
+        388
+      ],
+      "anchor": [
+        276,
+        252
+      ],
+      "worldHeight": 252,
+      "worldWidth": 357.8659793814433,
+      "layer": "deck",
+      "shadow": null
+    },
+    "lily-59": {
+      "id": "lily-59",
+      "file": "props/lily.webp",
+      "cell": [
+        551,
+        388
+      ],
+      "anchor": [
+        276,
+        252
+      ],
+      "worldHeight": 271,
+      "worldWidth": 384.8479381443299,
+      "layer": "deck",
+      "shadow": null
+    },
+    "lily-62": {
+      "id": "lily-62",
+      "file": "props/lily.webp",
+      "cell": [
+        551,
+        388
+      ],
+      "anchor": [
+        276,
+        252
+      ],
+      "worldHeight": 285,
+      "worldWidth": 404.72938144329896,
+      "layer": "deck",
+      "shadow": null
+    },
+    "lily-33": {
+      "id": "lily-33",
+      "file": "props/lily.webp",
+      "cell": [
+        551,
+        388
+      ],
+      "anchor": [
+        276,
+        252
+      ],
+      "worldHeight": 151,
+      "worldWidth": 214.43556701030928,
+      "layer": "deck",
+      "shadow": null
+    },
+    "lily-29": {
+      "id": "lily-29",
+      "file": "props/lily.webp",
+      "cell": [
+        551,
+        388
+      ],
+      "anchor": [
+        276,
+        252
+      ],
+      "worldHeight": 133,
+      "worldWidth": 188.8737113402062,
+      "layer": "deck",
+      "shadow": null
+    },
+    "lily-22": {
+      "id": "lily-22",
+      "file": "props/lily.webp",
+      "cell": [
+        551,
+        388
+      ],
+      "anchor": [
+        276,
+        252
+      ],
+      "worldHeight": 101,
+      "worldWidth": 143.43041237113403,
+      "layer": "deck",
+      "shadow": null
+    },
+    "lily-26": {
+      "id": "lily-26",
+      "file": "props/lily.webp",
+      "cell": [
+        551,
+        388
+      ],
+      "anchor": [
+        276,
+        252
+      ],
+      "worldHeight": 119,
+      "worldWidth": 168.9922680412371,
+      "layer": "deck",
+      "shadow": null
+    },
+    "lily-25": {
+      "id": "lily-25",
+      "file": "props/lily.webp",
+      "cell": [
+        551,
+        388
+      ],
+      "anchor": [
+        276,
+        252
+      ],
+      "worldHeight": 115,
+      "worldWidth": 163.31185567010309,
+      "layer": "deck",
+      "shadow": null
+    },
+    "lily-34": {
+      "id": "lily-34",
+      "file": "props/lily.webp",
+      "cell": [
+        551,
+        388
+      ],
+      "anchor": [
+        276,
+        252
+      ],
+      "worldHeight": 156,
+      "worldWidth": 221.53608247422682,
+      "layer": "deck",
+      "shadow": null
+    },
+    "lily-21": {
+      "id": "lily-21",
+      "file": "props/lily.webp",
+      "cell": [
+        551,
+        388
+      ],
+      "anchor": [
+        276,
+        252
+      ],
+      "worldHeight": 96,
+      "worldWidth": 136.3298969072165,
+      "layer": "deck",
+      "shadow": null
+    },
+    "lily-39": {
+      "id": "lily-39",
+      "file": "props/lily.webp",
+      "cell": [
+        551,
+        388
+      ],
+      "anchor": [
+        276,
+        252
+      ],
+      "worldHeight": 179,
+      "worldWidth": 254.19845360824743,
+      "layer": "deck",
+      "shadow": null
+    },
+    "bank-rock-22": {
+      "id": "bank-rock-22",
+      "file": "props/rock.webp",
+      "cell": [
+        561,
+        319
+      ],
+      "anchor": [
+        281,
+        287
+      ],
+      "worldHeight": 101,
+      "worldWidth": 177.6206896551724,
+      "layer": "deck",
+      "shadow": null
+    },
+    "bank-rock-27": {
+      "id": "bank-rock-27",
+      "file": "props/rock.webp",
+      "cell": [
+        561,
+        319
+      ],
+      "anchor": [
+        281,
+        287
+      ],
+      "worldHeight": 124,
+      "worldWidth": 218.06896551724137,
+      "layer": "deck",
+      "shadow": null
+    },
+    "bank-reeds-12": {
+      "id": "bank-reeds-12",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 55,
+      "worldWidth": 60.22286821705426,
+      "layer": "deck",
+      "shadow": null
+    },
+    "bank-iris-22": {
+      "id": "bank-iris-22",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 101,
+      "worldWidth": 128.50120481927712,
+      "layer": "deck",
+      "shadow": null
+    },
+    "bank-reeds-27": {
+      "id": "bank-reeds-27",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 124,
+      "worldWidth": 135.7751937984496,
+      "layer": "deck",
+      "shadow": null
+    },
+    "bank-iris-27": {
+      "id": "bank-iris-27",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 124,
+      "worldWidth": 157.76385542168674,
+      "layer": "deck",
+      "shadow": null
+    },
+    "bank-reeds-17": {
+      "id": "bank-reeds-17",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 78,
+      "worldWidth": 85.40697674418605,
+      "layer": "deck",
+      "shadow": null
+    },
+    "bank-reeds-22": {
+      "id": "bank-reeds-22",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 101,
+      "worldWidth": 110.59108527131782,
+      "layer": "deck",
+      "shadow": null
+    },
+    "bank-iris-12": {
+      "id": "bank-iris-12",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 55,
+      "worldWidth": 69.97590361445783,
+      "layer": "deck",
+      "shadow": null
+    },
+    "bank-rock-17": {
+      "id": "bank-rock-17",
+      "file": "props/rock.webp",
+      "cell": [
+        561,
+        319
+      ],
+      "anchor": [
+        281,
+        287
+      ],
+      "worldHeight": 78,
+      "worldWidth": 137.17241379310346,
+      "layer": "deck",
+      "shadow": null
+    },
+    "bank-iris-17": {
+      "id": "bank-iris-17",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 78,
+      "worldWidth": 99.23855421686747,
+      "layer": "deck",
+      "shadow": null
+    },
+    "bank-rock-12": {
+      "id": "bank-rock-12",
+      "file": "props/rock.webp",
+      "cell": [
+        561,
+        319
+      ],
+      "anchor": [
+        281,
+        287
+      ],
+      "worldHeight": 55,
+      "worldWidth": 96.72413793103448,
+      "layer": "deck",
+      "shadow": null
+    },
+    "pool-rock-17": {
+      "id": "pool-rock-17",
+      "file": "props/rock.webp",
+      "cell": [
+        561,
+        319
+      ],
+      "anchor": [
+        281,
+        287
+      ],
+      "worldHeight": 78,
+      "worldWidth": 137.17241379310346,
+      "layer": "deck",
+      "shadow": null
+    },
+    "pool-rock-9": {
+      "id": "pool-rock-9",
+      "file": "props/rock.webp",
+      "cell": [
+        561,
+        319
+      ],
+      "anchor": [
+        281,
+        287
+      ],
+      "worldHeight": 41,
+      "worldWidth": 72.10344827586206,
+      "layer": "deck",
+      "shadow": null
+    },
+    "pool-rock-14": {
+      "id": "pool-rock-14",
+      "file": "props/rock.webp",
+      "cell": [
+        561,
+        319
+      ],
+      "anchor": [
+        281,
+        287
+      ],
+      "worldHeight": 64,
+      "worldWidth": 112.55172413793103,
+      "layer": "deck",
+      "shadow": null
+    },
+    "rock-46": {
+      "id": "rock-46",
+      "file": "props/rock.webp",
+      "cell": [
+        561,
+        319
+      ],
+      "anchor": [
+        281,
+        287
+      ],
+      "worldHeight": 211,
+      "worldWidth": 371.0689655172414,
+      "layer": "depth",
+      "shadow": [
+        134,
+        30
+      ]
+    },
+    "iris-17": {
+      "id": "iris-17",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 78,
+      "worldWidth": 99.23855421686747,
+      "layer": "deck",
+      "shadow": null
+    },
+    "rock-35": {
+      "id": "rock-35",
+      "file": "props/rock.webp",
+      "cell": [
+        561,
+        319
+      ],
+      "anchor": [
+        281,
+        287
+      ],
+      "worldHeight": 161,
+      "worldWidth": 283.13793103448273,
+      "layer": "depth",
+      "shadow": [
+        102,
+        23
+      ]
+    },
+    "iris-30": {
+      "id": "iris-30",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 138,
+      "worldWidth": 175.57590361445784,
+      "layer": "deck",
+      "shadow": null
+    },
+    "iris-22": {
+      "id": "iris-22",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 101,
+      "worldWidth": 128.50120481927712,
+      "layer": "deck",
+      "shadow": null
+    },
+    "rock-26": {
+      "id": "rock-26",
+      "file": "props/rock.webp",
+      "cell": [
+        561,
+        319
+      ],
+      "anchor": [
+        281,
+        287
+      ],
+      "worldHeight": 119,
+      "worldWidth": 209.27586206896552,
+      "layer": "depth",
+      "shadow": [
+        75,
+        17
+      ]
+    },
+    "rim0-reeds-42": {
+      "id": "rim0-reeds-42",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 193,
+      "worldWidth": 211.32751937984497,
+      "layer": "depth",
+      "shadow": null
+    },
+    "iris-25": {
+      "id": "iris-25",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 115,
+      "worldWidth": 146.3132530120482,
+      "layer": "deck",
+      "shadow": null
+    },
+    "rim0-reeds-78": {
+      "id": "rim0-reeds-78",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 358,
+      "worldWidth": 391.99612403100775,
+      "layer": "depth",
+      "shadow": null
+    },
+    "iris-48": {
+      "id": "iris-48",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 220,
+      "worldWidth": 279.90361445783134,
+      "layer": "deck",
+      "shadow": null
+    },
+    "rim0-iris-78": {
+      "id": "rim0-iris-78",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 358,
+      "worldWidth": 455.4795180722892,
+      "layer": "depth",
+      "shadow": null
+    },
+    "reeds-34": {
+      "id": "reeds-34",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 156,
+      "worldWidth": 170.8139534883721,
+      "layer": "deck",
+      "shadow": null
+    },
+    "reeds-48": {
+      "id": "reeds-48",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 220,
+      "worldWidth": 240.89147286821705,
+      "layer": "deck",
+      "shadow": null
+    },
+    "rim0-iris-61": {
+      "id": "rim0-iris-61",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 280,
+      "worldWidth": 356.2409638554217,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim0-rock-61": {
+      "id": "rim0-rock-61",
+      "file": "props/rock.webp",
+      "cell": [
+        561,
+        319
+      ],
+      "anchor": [
+        281,
+        287
+      ],
+      "worldHeight": 280,
+      "worldWidth": 492.41379310344826,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim0-iris-42": {
+      "id": "rim0-iris-42",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 193,
+      "worldWidth": 245.55180722891566,
+      "layer": "depth",
+      "shadow": null
+    },
+    "reeds-25": {
+      "id": "reeds-25",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 115,
+      "worldWidth": 125.92054263565892,
+      "layer": "deck",
+      "shadow": null
+    },
+    "iris-34": {
+      "id": "iris-34",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 156,
+      "worldWidth": 198.47710843373494,
+      "layer": "deck",
+      "shadow": null
+    },
+    "rim0-reeds-61": {
+      "id": "rim0-reeds-61",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 280,
+      "worldWidth": 306.5891472868217,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim0-rock-78": {
+      "id": "rim0-rock-78",
+      "file": "props/rock.webp",
+      "cell": [
+        561,
+        319
+      ],
+      "anchor": [
+        281,
+        287
+      ],
+      "worldHeight": 358,
+      "worldWidth": 629.5862068965517,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim0-rock-42": {
+      "id": "rim0-rock-42",
+      "file": "props/rock.webp",
+      "cell": [
+        561,
+        319
+      ],
+      "anchor": [
+        281,
+        287
+      ],
+      "worldHeight": 193,
+      "worldWidth": 339.41379310344826,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim1-reeds-42": {
+      "id": "rim1-reeds-42",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 193,
+      "worldWidth": 211.32751937984497,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim1-iris-78": {
+      "id": "rim1-iris-78",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 358,
+      "worldWidth": 455.4795180722892,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim1-rock-78": {
+      "id": "rim1-rock-78",
+      "file": "props/rock.webp",
+      "cell": [
+        561,
+        319
+      ],
+      "anchor": [
+        281,
+        287
+      ],
+      "worldHeight": 358,
+      "worldWidth": 629.5862068965517,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim1-reeds-78": {
+      "id": "rim1-reeds-78",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 358,
+      "worldWidth": 391.99612403100775,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim1-iris-42": {
+      "id": "rim1-iris-42",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 193,
+      "worldWidth": 245.55180722891566,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim1-reeds-61": {
+      "id": "rim1-reeds-61",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 280,
+      "worldWidth": 306.5891472868217,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim1-rock-61": {
+      "id": "rim1-rock-61",
+      "file": "props/rock.webp",
+      "cell": [
+        561,
+        319
+      ],
+      "anchor": [
+        281,
+        287
+      ],
+      "worldHeight": 280,
+      "worldWidth": 492.41379310344826,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim1-rock-42": {
+      "id": "rim1-rock-42",
+      "file": "props/rock.webp",
+      "cell": [
+        561,
+        319
+      ],
+      "anchor": [
+        281,
+        287
+      ],
+      "worldHeight": 193,
+      "worldWidth": 339.41379310344826,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim1-iris-61": {
+      "id": "rim1-iris-61",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 280,
+      "worldWidth": 356.2409638554217,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim2-iris-78": {
+      "id": "rim2-iris-78",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 358,
+      "worldWidth": 455.4795180722892,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim2-iris-42": {
+      "id": "rim2-iris-42",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 193,
+      "worldWidth": 245.55180722891566,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim2-rock-78": {
+      "id": "rim2-rock-78",
+      "file": "props/rock.webp",
+      "cell": [
+        561,
+        319
+      ],
+      "anchor": [
+        281,
+        287
+      ],
+      "worldHeight": 358,
+      "worldWidth": 629.5862068965517,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim2-rock-42": {
+      "id": "rim2-rock-42",
+      "file": "props/rock.webp",
+      "cell": [
+        561,
+        319
+      ],
+      "anchor": [
+        281,
+        287
+      ],
+      "worldHeight": 193,
+      "worldWidth": 339.41379310344826,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim2-reeds-61": {
+      "id": "rim2-reeds-61",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 280,
+      "worldWidth": 306.5891472868217,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim2-reeds-42": {
+      "id": "rim2-reeds-42",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 193,
+      "worldWidth": 211.32751937984497,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim2-iris-61": {
+      "id": "rim2-iris-61",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 280,
+      "worldWidth": 356.2409638554217,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim2-reeds-78": {
+      "id": "rim2-reeds-78",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 358,
+      "worldWidth": 391.99612403100775,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim3-reeds-61": {
+      "id": "rim3-reeds-61",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 280,
+      "worldWidth": 306.5891472868217,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim3-reeds-78": {
+      "id": "rim3-reeds-78",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 358,
+      "worldWidth": 391.99612403100775,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim3-rock-42": {
+      "id": "rim3-rock-42",
+      "file": "props/rock.webp",
+      "cell": [
+        561,
+        319
+      ],
+      "anchor": [
+        281,
+        287
+      ],
+      "worldHeight": 193,
+      "worldWidth": 339.41379310344826,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim3-iris-78": {
+      "id": "rim3-iris-78",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 358,
+      "worldWidth": 455.4795180722892,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim3-rock-61": {
+      "id": "rim3-rock-61",
+      "file": "props/rock.webp",
+      "cell": [
+        561,
+        319
+      ],
+      "anchor": [
+        281,
+        287
+      ],
+      "worldHeight": 280,
+      "worldWidth": 492.41379310344826,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim3-rock-78": {
+      "id": "rim3-rock-78",
+      "file": "props/rock.webp",
+      "cell": [
+        561,
+        319
+      ],
+      "anchor": [
+        281,
+        287
+      ],
+      "worldHeight": 358,
+      "worldWidth": 629.5862068965517,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim3-reeds-42": {
+      "id": "rim3-reeds-42",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 193,
+      "worldWidth": 211.32751937984497,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim3-iris-42": {
+      "id": "rim3-iris-42",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 193,
+      "worldWidth": 245.55180722891566,
+      "layer": "depth",
+      "shadow": null
+    },
+    "detail-daisy-18": {
+      "id": "detail-daisy-18",
+      "file": "../six-fields/daisy.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        213,
+        307
+      ],
+      "worldHeight": 83,
+      "worldWidth": 83,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-reeds-10": {
+      "id": "detail-reeds-10",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 46,
+      "worldWidth": 50.36821705426357,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-reeds-26": {
+      "id": "detail-reeds-26",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 119,
+      "worldWidth": 130.3003875968992,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-iris-10": {
+      "id": "detail-iris-10",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 46,
+      "worldWidth": 58.52530120481928,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-iris-18": {
+      "id": "detail-iris-18",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 83,
+      "worldWidth": 105.6,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-iris-14": {
+      "id": "detail-iris-14",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 64,
+      "worldWidth": 81.42650602409638,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-iris-26": {
+      "id": "detail-iris-26",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 119,
+      "worldWidth": 151.40240963855422,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-daisy-10": {
+      "id": "detail-daisy-10",
+      "file": "../six-fields/daisy.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        213,
+        307
+      ],
+      "worldHeight": 46,
+      "worldWidth": 46,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-daisy-14": {
+      "id": "detail-daisy-14",
+      "file": "../six-fields/daisy.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        213,
+        307
+      ],
+      "worldHeight": 64,
+      "worldWidth": 64,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-daisy-26": {
+      "id": "detail-daisy-26",
+      "file": "../six-fields/daisy.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        213,
+        307
+      ],
+      "worldHeight": 119,
+      "worldWidth": 119,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-reeds-14": {
+      "id": "detail-reeds-14",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 64,
+      "worldWidth": 70.07751937984496,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-reeds-18": {
+      "id": "detail-reeds-18",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 83,
+      "worldWidth": 90.88178294573643,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-iris-9": {
+      "id": "detail-iris-9",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 41,
+      "worldWidth": 52.16385542168675,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-reeds-15": {
+      "id": "detail-reeds-15",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 69,
+      "worldWidth": 75.55232558139535,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-iris-7": {
+      "id": "detail-iris-7",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 32,
+      "worldWidth": 40.71325301204819,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-rock-15": {
+      "id": "detail-rock-15",
+      "file": "props/rock.webp",
+      "cell": [
+        561,
+        319
+      ],
+      "anchor": [
+        281,
+        287
+      ],
+      "worldHeight": 69,
+      "worldWidth": 121.34482758620689,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-rock-7": {
+      "id": "detail-rock-7",
+      "file": "props/rock.webp",
+      "cell": [
+        561,
+        319
+      ],
+      "anchor": [
+        281,
+        287
+      ],
+      "worldHeight": 32,
+      "worldWidth": 56.275862068965516,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-daisy-9": {
+      "id": "detail-daisy-9",
+      "file": "../six-fields/daisy.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        213,
+        307
+      ],
+      "worldHeight": 41,
+      "worldWidth": 41,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-iris-15": {
+      "id": "detail-iris-15",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 69,
+      "worldWidth": 87.78795180722892,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-rock-12": {
+      "id": "detail-rock-12",
+      "file": "props/rock.webp",
+      "cell": [
+        561,
+        319
+      ],
+      "anchor": [
+        281,
+        287
+      ],
+      "worldHeight": 55,
+      "worldWidth": 96.72413793103448,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-daisy-15": {
+      "id": "detail-daisy-15",
+      "file": "../six-fields/daisy.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        213,
+        307
+      ],
+      "worldHeight": 69,
+      "worldWidth": 69,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-reeds-9": {
+      "id": "detail-reeds-9",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 41,
+      "worldWidth": 44.89341085271318,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-reeds-7": {
+      "id": "detail-reeds-7",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 32,
+      "worldWidth": 35.03875968992248,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-rock-9": {
+      "id": "detail-rock-9",
+      "file": "props/rock.webp",
+      "cell": [
+        561,
+        319
+      ],
+      "anchor": [
+        281,
+        287
+      ],
+      "worldHeight": 41,
+      "worldWidth": 72.10344827586206,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-daisy-7": {
+      "id": "detail-daisy-7",
+      "file": "../six-fields/daisy.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        213,
+        307
+      ],
+      "worldHeight": 32,
+      "worldWidth": 32,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-daisy-12": {
+      "id": "detail-daisy-12",
+      "file": "../six-fields/daisy.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        213,
+        307
+      ],
+      "worldHeight": 55,
+      "worldWidth": 55,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-iris-12": {
+      "id": "detail-iris-12",
+      "file": "props/iris.webp",
+      "cell": [
+        528,
+        415
+      ],
+      "anchor": [
+        264,
+        374
+      ],
+      "worldHeight": 55,
+      "worldWidth": 69.97590361445783,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-reeds-12": {
+      "id": "detail-reeds-12",
+      "file": "props/reeds.webp",
+      "cell": [
+        565,
+        516
+      ],
+      "anchor": [
+        283,
+        464
+      ],
+      "worldHeight": 55,
+      "worldWidth": 60.22286821705426,
+      "layer": "deck",
+      "shadow": null
+    }
+  },
+  "shadow": {
+    "file": "../v64/prop-shadow.png"
+  },
+  "groundPreview": "floor.webp",
+  "minimap": {
+    "file": "../v71/map/moon-mirror-01.webp"
+  }
+}
