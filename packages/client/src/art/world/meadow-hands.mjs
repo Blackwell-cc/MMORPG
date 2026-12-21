@@ -48,7 +48,7 @@ export function makeBow(img, fitted=false){
     }
 }
 export function makeBook(img, drawCover){
-  return function book(c,{elbow:e,hand:h,cover:b}){
+  return function book(c,{elbow:e,hand:h,cover:b},wrap=true,fabric){
       const path=(s,fill,edge='#351e21',width=2.8)=>{
         const p=new Path2D(s)
         if(fill){c.fillStyle=fill;c.fill(p)}
@@ -79,11 +79,13 @@ export function makeBook(img, drawCover){
       // Forearm passes in front of the lower cover. Point from the wrist to the outside elbow.
       c.save();c.translate(h.x,h.y);c.rotate(Math.atan2(e.y-h.y,e.x-h.x))
       path('M7 -14 Q28 -12 39 -15 Q56 -17 60 -7 Q69 17 43 17 L8 16Z',
-        gradient(0,-16,0,17,['#cb8057','#ffdbb5','#f9b788','#bd6744']))
+        gradient(0,-16,0,17,fabric||['#cb8057','#ffdbb5','#f9b788','#bd6744']))
+      if(wrap){
       path('M11 -14 Q24 -11 41 -16 Q49 -5 42 17 L11 16Z',
         gradient(0,-14,0,16,['#b67853','#ffe1bb','#ffd3aa','#b87653']),'#784234',1.6)
       path('M30 -13 Q36 -4 31 16 M21 -13 Q27 -3 22 16',null,'#995744',1.7)
       path('M27 -9 Q30 -5 29 -2 M38 -10 Q40 -6 39 -3',null,'#fff2d7',2.3)
+      }
       c.restore()
       // A closed glove silhouette and two short creases keep the grip readable at 100%.
       c.save();c.translate(h.x,h.y);c.rotate(h.a*rad)

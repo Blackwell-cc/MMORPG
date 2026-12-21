@@ -66,7 +66,7 @@ export class MageArt {
     return kit;
   }
   drawPortrait(c: Ctx, img: WorldImages, bits: number, mage: boolean, customHead?: import("./character-look.ts").CharacterHead, starter=false) {
-    const outfit03 = noviceLayers(outfitLayers(img,bits),bits,starter);
+    const outfit03 = noviceLayers(outfitLayers(img,bits,customHead?.key),bits,starter);
     const base = { customHead: fittedHead(customHead, outfit03, mage ? "wizard" : "steel"), face:img.idle, parts:img.rig, shield:img.wolfShield, outfit03 };
     if (!mage) {
       draw(c,base,"warrior",warriorKit(bits),evaluate("idle",0),204,498,1,1);
@@ -173,7 +173,7 @@ export class MageArt {
     if (p.look.head) kit.head = "none";
     const castPose = (phase: number) => skeleton({kit, moving, time:now*1000, gait:"jog", walked:body.walked, cast:true},phase);
     const r = body.cast ? castPose(ms) : studio.rig(kit,{walk:moving,ms:now*1000,distance:body.walked});
-    const outfit03 = noviceLayers(outfitLayers(img,p.rigBits),p.rigBits,p.starterOutfit);
+    const outfit03 = noviceLayers(outfitLayers(img,p.rigBits,p.look.head?.key),p.rigBits,p.starterOutfit);
 
     if (outfit03?.book) hug(r);
     studio.actor(ctx,{...layers,outfit03,customHead:fittedHead(p.look.head, outfit03, "wizard"),face:img.idle,parts:img.rig,shield:img.wolfShield,shadow:img.shadow},
