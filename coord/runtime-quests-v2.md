@@ -56,8 +56,10 @@ Rootรวมcodeต่อเมื่อfeatureนิ่ง รันtypecheck/
 
 หลักฐานสามอาชีพใช้ trusted service/SQLite seed Base10 และเครดิตสอบ5+5 จากนั้นยืนยันเปลี่ยน/รับฝึกผ่าน UI และโจมตีด้วยเมาส์จริง ไม่อ้างเป็นการเล่นใหม่จนBase10หรือเดินล่า150ตัวครบ ผลเวลาชั่วโมงแรก/เศรษฐกิจยา/ผู้เล่น3–5คนยังเป็น G18.7 และเล่นต่างเครื่อง G17.3
 
-ผลตรวจล่าสุด: typecheck shared/server/client และ client production build ผ่าน (มีคำเตือน chunk ขนาดเดิม) focused integration 110/110 ผ่านก่อนเก็บข้อความ/สมุดหลังจบฝึก ตัวตรวจ canonical/export-dialogue/progression/forest/pacing และ task-board ผ่าน รอเติมยอด final suite หลังเก็บจุดท้าย
+ผลตรวจล่าสุด: typecheck shared/server/client และ client production build ผ่าน (มีคำเตือน chunk ขนาดเดิม) focused integration รอบสุดท้าย113/113 ผ่านรวมข้อความ/สมุดหลังจบฝึก ตัวตรวจ canonical/export-dialogue/progression/forest/pacing และ task-board ผ่าน full suite ที่เริ่มบน b6f21c8a หลังแก้ NPC/Heart fixtures:1657รายการ ผ่าน1642 ล้ม6 ข้าม7 TODO2 ใช้387574ms; หกล้มเป็นbaselineที่ยืนยันด้านล่างทั้งหมด UI regressionใหม่3ข้อและข้อความหลังฝึกจบเพิ่มหลังfullเริ่ม แล้วตรวจอยู่ในfocused113/113 ไม่อ้างว่า full suite ไม่มีfailure
 
 Baseline ที่ยืนยันด้วยการรัน read-only บน main checkout2a8c31a7 (D:/MMORPG ไม่มีการแก้ไฟล์): PNG loader ล้ม3ไฟล์ client; slime-drops อัตรา no-drop กองแป้งเลียนแบบ14.3%เทียบ35.8%; equipment-data ร้านช่าง wb-crest; item-grades ยอด36เทียบ30 ตรงผลสาขานี้ทั้งหมด แยกติดตาม G6.75/G18.49/G18.50/G18.51 ไม่เปลี่ยนราคา/เรท/เกรดเพื่อข้ามเทสต์
 
 ตรวจทานโดยทีม Codex อีกสองส่วนแล้ว ไม่พบปัญหาร้ายแรงใหม่ และแก้สมุด/คำพูดหลังฝึกจบกับ gearEffects launcher ให้ตรง normal คงสถานะ awaiting-head-review ตาม AGENTS ห้ามอ้างว่า Claude ตรวจแล้ว/รวมmainแล้ว/onlineVerifiedหรือdeployedจากผลในเครื่อง ไม่มีการแก้เซฟผู้เล่นจริงหรือเปิดเบต้าในรอบนี้
+
+งานตรวจรวมเผยแพร่ที่ [Draft PR #11](https://github.com/Blackwell-cc/MMORPG/pull/11) รอหัวหน้าตรวจตาม AGENTS เปิดด้วย npm run quest:playtest ได้จากสาขานี้ สร้าง/ปิดlocalserver/clientแล้ว พอร์ตทดสอบ2791/5191/2793/2794/5193/5195ไม่ค้าง ไม่มี deployment ใดจากงานนี้

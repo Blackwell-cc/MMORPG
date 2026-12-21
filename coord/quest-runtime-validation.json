@@ -1,0 +1,73 @@
+{
+  "branch": "codex/quest-runtime-v2",
+  "status": "implemented-awaiting-head-review",
+  "pullRequest": "https://github.com/Blackwell-cc/MMORPG/pull/11",
+  "focused": {
+    "tests": 113,
+    "pass": 113,
+    "fail": 0,
+    "log": "quest-focused-final-test.log",
+    "revision": "c61d957e234de7c16fab708a0fcea0c87cc14163"
+  },
+  "fullSuite": {
+    "startedAtRevision": "b6f21c8a",
+    "tests": 1657,
+    "pass": 1642,
+    "fail": 6,
+    "skipped": 7,
+    "todo": 2,
+    "durationMs": 387573.9875,
+    "log": "quest-full-final-test.log",
+    "note": "Three new completed-class journal regressions and the final completed-training text were validated separately by the final 113 focused tests after this full run began."
+  },
+  "baseline": {
+    "revision": "2a8c31a7",
+    "checkout": "D:/MMORPG",
+    "readOnly": true,
+    "failures": [
+      {
+        "task": "G18.49",
+        "files": [
+          "packages/client/test/skill-warmup.test.ts",
+          "packages/client/test/warrior-rig.test.ts",
+          "packages/client/test/warrior-strikes.test.ts"
+        ],
+        "reason": "ERR_UNKNOWN_FILE_EXTENSION F-face.png"
+      },
+      {
+        "task": "G6.75",
+        "file": "packages/server/test/rooms/slime-drops.test.ts",
+        "reason": "hollow.mill-flour-mimic.31 no-drop 14.3% versus 35.8%"
+      },
+      {
+        "task": "G18.50",
+        "file": "packages/shared/test/rules/equipment-data.test.ts",
+        "reason": "wb-crest smith purchase expectation"
+      },
+      {
+        "task": "G18.51",
+        "file": "packages/shared/test/rules/item-grades.test.ts",
+        "reason": "uncommon count 36 versus 30"
+      }
+    ]
+  },
+  "typecheck": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "clientBuild": "passed; existing chunk size warning",
+  "dataChecks": "canonical/dialogue/progression/forest/pacing/task-board passed",
+  "browser": {
+    "normalFirstQuest": "actual new Novice; five normal-HP slimes, jelly, sale, one reward, reconnect",
+    "classFlows": "seeded Base10 and trial credits; actual UI confirmation and mouse basic attacks for all three jobs",
+    "crossMap": "actual movement and server transfer town->meadow->forest; existing local map flag on",
+    "launcher": "normal Novice80HP/30MP no lab; actual browser smoke"
+  },
+  "limits": [
+    "No manual 150-kill full playthrough or measured hour-one economy",
+    "No cross-machine online verification",
+    "No live save change or beta deployment",
+    "No Claude review has been claimed"
+  ]
+}
