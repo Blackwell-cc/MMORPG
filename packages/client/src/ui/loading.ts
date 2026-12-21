@@ -86,8 +86,8 @@ export function startArrival() {
   // (G18.60 แชมป์ ทีม G) ปุ่มลองใหม่ขึ้นเมื่อไม่มีอะไรคืบหน้า 15 วินาที แทนจับเวลาตายตัว 30 วินาที
   //   คืบหน้า = ไบต์/ไฟล์ของ Phaser preload · ไฟล์ใดๆ ของหน้าโหลดเสร็จ · สถานะเชื่อมต่อหรือผลตรวจชื่อเปลี่ยน · ภาพในจอเพิ่ม
   //   คืบหน้าอีกครั้ง = ซ่อนปุ่ม กลับเป็นข้อความโหลด · ระหว่างตั้งชื่อไม่นับ · ตรวจชื่อไม่สำเร็จ = ปุ่มค้างไว้
-  const bornAt = performance.now();
-  let lastProgress = bornAt;
+  let lastProgress = performance.now();
+  let loadStartedAt: number | undefined;
   let stallShown = false;
   let failedShown = false;
   let editing = false;
@@ -171,14 +171,16 @@ export function startArrival() {
     close,
     /**
      * (G18.60) ไฟล์ก่อนเข้าฉาก (Phaser preload) 0–1: หัวข้อเดิมบอก "กำลังโหลดเกม N%" แทนค้างนิ่ง · นับเป็นความคืบหน้า
-     * โหลดเสร็จเร็ว (มีแคช) ไม่ขึ้นเปอร์เซ็นต์ · ครบแล้วกลับเป็นกำลังตรวจสอบตัวละคร
+     * โหลดเสร็จเร็ว (มีแคช) ไม่ขึ้นเปอร์เซ็นต์ · นับจากไบต์แรก ไม่ใช่จากจอขึ้น (ฉากเตรียม shader/เสียงก่อนเริ่มโหลด
+     * หลายวินาที: วัดจริงเห็นข้อความกะพริบ 0.2 วินาที) · ครบแล้วกลับเป็นกำลังตรวจสอบตัวละคร
      */
     loading(fraction: number) {
       if (removed || started) return;
       progress();
       advance(arrivalPercent(fraction, false));
+      loadStartedAt ??= performance.now();
       if (fraction >= 1) loadText = undefined;
-      else if (performance.now() - bornAt >= ARRIVAL_LOAD_TEXT_AFTER_MS) loadText = loadingTitle(fraction);
+      else if (performance.now() - loadStartedAt >= ARRIVAL_LOAD_TEXT_AFTER_MS) loadText = loadingTitle(fraction);
       else return;
       if (!stallShown && !failedShown && !editing) title.textContent = loadText ?? ARRIVAL_CHECKING;
     },

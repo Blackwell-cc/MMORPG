@@ -411,12 +411,13 @@ test("G18.60 nothing arrives for 15 s: retry shows; bytes again: it hides and lo
   }
 });
 
-test("G18.60 a cached load (under 0.8 s) never changes the title", () => {
+test("G18.60 a quick load (under 2 s from its first byte) never changes the title, even when it starts late", () => {
   const v = firstVisit();
   try {
-    const { load, flow, done } = fakeLoader(PRELOAD_KB, 20_000);
+    const { load, flow, done } = fakeLoader(PRELOAD_KB, 7_000);
     followLoader(v.arrival, load);
-    v.run(2_000, () => !done() && flow(100));
+    // วัดจริง: ฉากเริ่มโหลดหลังจอขึ้นหลายวินาที (เตรียม shader/เสียง) แล้วโหลดเสร็จใน 1.2–2 วินาที เดิมข้อความกะพริบ
+    v.run(6_000, (ms) => ms > 4_000 && !done() && flow(100));
     assert.ok(done());
     assert.ok([...v.titles.values()].every((t) => t === ARRIVAL_CHECKING), [...new Set(v.titles.values())].join());
   } finally {
