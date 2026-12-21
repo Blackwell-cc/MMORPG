@@ -4,8 +4,10 @@
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ARRIVAL_CHECKING, failArrival, startArrival } from "../src/ui/loading.ts";
-import { ARRIVAL_CAP_MS, ARRIVAL_STALL_MS, arrivalOpen } from "../src/logic/loading.ts";
+import { ARRIVAL_CHECKING, type ArrivalLoader, failArrival, followLoader, startArrival } from "../src/ui/loading.ts";
+import {
+  ARRIVAL_CAP_MS, ARRIVAL_RETRY_STALL_MS, ARRIVAL_STALL_MS, arrivalOpen, arrivalRetryDue, loadFraction, loadingTitle,
+} from "../src/logic/loading.ts";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const mainSrc = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
@@ -46,9 +48,11 @@ function arrivalPage() {
     querySelector: (sel: string) => (sel === "#arrival" && root.isConnected ? root : null),
   };
   const timers: { fn: () => void; ms: number }[] = [];
+  const intervals: { fn: () => void; ms: number; cleared?: boolean }[] = [];
+  const observers = new Set<() => void>();
   const reloads: number[] = [];
   const location = { reload: () => void reloads.push(1) };
-  return { root, h1, button, doc, timers, reloads, location };
+  return { root, h1, button, doc, timers, intervals, observers, reloads, location };
 }
 
 /** สคริปต์ตัวเฝ้าใน index.html (สคริปต์ธรรมดาในหน้า ไม่ใช่ module) */
@@ -64,7 +68,11 @@ function runGuard(page: ReturnType<typeof arrivalPage>) {
 }
 
 const saved = { document: (globalThis as Record<string, unknown>).document, window: (globalThis as Record<string, unknown>).window, location: (globalThis as Record<string, unknown>).location };
-afterEach(() => Object.assign(globalThis, saved));
+const savedObserver = Object.getOwnPropertyDescriptor(globalThis, "PerformanceObserver");
+afterEach(() => {
+  Object.assign(globalThis, saved);
+  if (savedObserver) Object.defineProperty(globalThis, "PerformanceObserver", savedObserver);
+});
 
 /** ให้ startArrival / failArrival ใช้หน้าจำลองแทน DOM จริง */
 function useGlobals(page: ReturnType<typeof arrivalPage>) {
@@ -73,8 +81,21 @@ function useGlobals(page: ReturnType<typeof arrivalPage>) {
     addEventListener() {},
     removeEventListener() {},
     setTimeout: (fn: () => void, ms: number) => page.timers.push({ fn, ms }),
+    setInterval: (fn: () => void, ms: number) => page.intervals.push({ fn, ms }),
+    clearInterval: (id: number) => void (page.intervals[id - 1] && (page.intervals[id - 1]!.cleared = true)),
   };
   Object.assign(globalThis, { document: page.doc, window: win, location: page.location });
+  // ไฟล์ของหน้าโหลดเสร็จ (Resource Timing): เทสต์เรียก page.observers เอง
+  class FakeObserver {
+    constructor(private readonly cb: () => void) {
+      page.observers.add(cb);
+    }
+    observe() {}
+    disconnect() {
+      page.observers.delete(this.cb);
+    }
+  }
+  Object.defineProperty(globalThis, "PerformanceObserver", { value: FakeObserver, configurable: true, writable: true });
 }
 
 test("G18.57 the page guard runs before the game scripts, as a plain script", () => {
@@ -130,8 +151,9 @@ test("G18.57 the field scene takes the screen over and hides a retry the guard a
   assert.equal(page.root.dataset.boot, "game");
   assert.equal(page.button.hidden, true);
   assert.equal(page.h1.textContent, ARRIVAL_CHECKING);
-  // ฉากเกมมีตัวจับเวลาลองใหม่ของตัวเอง (30 วินาที)
-  assert.ok(page.timers.some((t) => t.ms === 30_000 && t !== page.timers[0]!));
+  // (G18.60) ฉากเกมเฝ้าความคืบหน้าเอง (ตรวจทุกครึ่งวินาที) แทนจับเวลาตายตัว 30 วินาที
+  assert.equal(page.intervals.length, 1);
+  assert.equal(page.timers.length, 1, "เหลือแค่ตัวเฝ้าของหน้า");
 });
 
 test("G18.57 a fresh load: the scene marks the screen so the guard never fires over the game", () => {
@@ -229,4 +251,234 @@ test("G18.57 loading screen: a slow device that keeps loading is not cut short",
   const r = runArrival((ms) => Math.min(1, Math.floor(ms / 2000) / 6));
   assert.ok(r.openAt !== undefined && r.openAt >= 12_000 && r.openAt < 12_500, String(r.openAt));
   assert.deepEqual(r.warns, []);
+});
+
+// ── (G18.60 · แชมป์ ทีม G 22 ธ.ค. 2026) เน็ตช้าครั้งแรก ─────────────────────────────────────────────
+// วัดจาก build จริง CPU ช้า 6 เท่า เน็ต 1.6 Mbps: จอ "กำลังตรวจสอบตัวละคร" นิ่ง 0% ~95 วินาทีระหว่างโหลดภาพก่อนเข้าฉาก
+// (~11 MB) และปุ่มลองใหม่ขึ้นที่ 50 วินาทีทั้งที่ไบต์ยังเข้ามา กดแล้วเริ่มโหลดใหม่หมด
+// แก้: ปุ่มขึ้นเมื่อไม่มีอะไรเข้ามา 15 วินาที · หัวข้อเดิมบอก "กำลังโหลดเกม N%" จากไบต์จริง
+
+test("G18.60 retry is due after 15 s without progress; while the map loads it waits past the 20 s cap", () => {
+  assert.equal(arrivalRetryDue(14_999, 0), false);
+  assert.equal(arrivalRetryDue(ARRIVAL_RETRY_STALL_MS, 0), true);
+  // ช่วงแผนที่: arrivalOpen เปิดเกมเองที่ 20 วินาที ปุ่มไม่โผล่ก่อน
+  assert.equal(arrivalRetryDue(16_000, 0, 0), false);
+  assert.equal(arrivalRetryDue(ARRIVAL_CAP_MS + 999, 0, 0), false);
+  assert.equal(arrivalRetryDue(ARRIVAL_CAP_MS + 1000, 0, 0), true);
+  assert.equal(arrivalRetryDue(ARRIVAL_CAP_MS + 5000, ARRIVAL_CAP_MS, 0), false, "ยังคืบอยู่");
+});
+
+test("G18.60 loadFraction counts finished files and bytes of files in flight; loadingTitle stops at 99%", () => {
+  assert.equal(loadFraction(0, [], 0), 1, "ไม่มีไฟล์ให้โหลด");
+  assert.equal(loadFraction(2, [0.5, 0.5], 4), 0.75);
+  assert.equal(loadFraction(1, [-1], 4), 0.25, "ไม่รู้ขนาด (-1) นับ 0");
+  assert.equal(loadFraction(4, [2], 4), 1);
+  assert.equal(loadingTitle(0.374), "กำลังโหลดเกม 37%");
+  assert.equal(loadingTitle(1), "กำลังโหลดเกม 99%");
+});
+
+/** ตัวโหลดของ Phaser แบบจำลอง: โหลดทีละไฟล์ด้วยความเร็วคงที่ ส่ง fileprogress / progress / complete แบบเดียวกับ Phaser */
+function fakeLoader(sizesKb: number[], kbPerSecond: number) {
+  const handlers = new Map<string, Set<() => void>>();
+  const current = { percentComplete: -1 };
+  let index = 0;
+  let got = 0;
+  const load: ArrivalLoader & { emit(e: string): void } = {
+    totalToLoad: sizesKb.length,
+    totalComplete: 0,
+    totalFailed: 0,
+    inflight: new Set([current]),
+    on(e, fn) {
+      if (!handlers.has(e)) handlers.set(e, new Set());
+      handlers.get(e)!.add(fn);
+    },
+    off(e, fn) {
+      handlers.get(e)?.delete(fn);
+    },
+    once(e, fn) {
+      const one = () => {
+        load.off(e, one);
+        fn();
+      };
+      load.on(e, one);
+    },
+    emit(e) {
+      for (const fn of [...(handlers.get(e) ?? [])]) fn();
+    },
+  };
+  /** ไบต์เข้ามาเป็นเวลา ms */
+  const flow = (ms: number) => {
+    let kb = (kbPerSecond * ms) / 1000;
+    while (kb > 0 && index < sizesKb.length) {
+      const size = sizesKb[index]!;
+      const take = Math.min(kb, size - got);
+      got += take;
+      kb -= take;
+      current.percentComplete = got / size;
+      load.emit("fileprogress");
+      if (got >= size) {
+        index++;
+        got = 0;
+        current.percentComplete = -1;
+        load.totalComplete++;
+        if (index === sizesKb.length) (load.inflight as Set<unknown>).clear();
+        load.emit("progress");
+        if (index === sizesKb.length) load.emit("complete");
+      }
+    }
+  };
+  return { load, flow, done: () => index === sizesKb.length };
+}
+
+/** ภาพก่อนเข้าฉากของ build จริง (KB): ตัวละคร 5 ไฟล์ สไลม์ เอฟเฟกต์ 2 ทุ่ง ไอคอน โครงข้อต่อ โล่ 2 = ~10.9 MB */
+const PRELOAD_KB = [272, 926, 8, 1893, 2121, 41, 17, 93, 2342, 2017, 1323, 50, 64];
+
+/** จอแรกครั้งแรกด้วยนาฬิกาปลอม (ก้าวละ 100 ms ตัวเฝ้าทำงานทุก 500 ms) */
+function firstVisit() {
+  const page = arrivalPage();
+  useGlobals(page);
+  const perf = globalThis.performance as { now: () => number };
+  const realNow = perf.now;
+  let clock = 1000;
+  perf.now = () => clock;
+  const arrival = startArrival()!;
+  let at = 0;
+  let retryAt: number | undefined;
+  let firstRetryAt: number | undefined;
+  const titles = new Map<number, string>();
+  const run = (untilMs: number, each?: (ms: number) => void) => {
+    while (at < untilMs) {
+      at += 100;
+      clock = 1000 + at;
+      each?.(at);
+      if (at % 500 === 0) for (const t of page.intervals) if (!t.cleared) t.fn();
+      if (!page.button.hidden && retryAt === undefined) retryAt = at;
+      if (!page.button.hidden) firstRetryAt ??= at;
+      if (page.button.hidden) retryAt = undefined;
+      titles.set(at, page.h1.textContent);
+    }
+  };
+  return {
+    page, arrival, run, titles,
+    get retryAt() {
+      return retryAt;
+    },
+    /** ปุ่มเคยขึ้นครั้งแรกเมื่อไร (แม้ซ่อนไปแล้ว) */
+    get firstRetryAt() {
+      return firstRetryAt;
+    },
+    restore: () => void (perf.now = realNow),
+  };
+}
+
+test("G18.60 weak connection (~11 MB at 1.6 Mbps): no retry while bytes arrive, and the title counts up", () => {
+  const v = firstVisit();
+  try {
+    const { load, flow, done } = fakeLoader(PRELOAD_KB, 200);
+    followLoader(v.arrival, load);
+    v.run(70_000, (ms) => !done() && flow(100));
+    assert.ok(done(), "โหลดครบใน ~55 วินาที");
+    assert.equal(v.firstRetryAt, undefined, "เดิมปุ่มขึ้นที่ 30 วินาทีหลังฉากเริ่ม ทั้งที่ยังโหลดอยู่");
+    const at = (ms: number) => Number(/(\d+)%$/.exec(v.titles.get(ms) ?? "")?.[1]);
+    assert.ok(at(5_000) > 0 && at(5_000) < at(25_000) && at(25_000) < at(50_000), `${at(5_000)} ${at(25_000)} ${at(50_000)}`);
+    assert.equal(v.page.h1.textContent, ARRIVAL_CHECKING, "โหลดครบแล้วกลับเป็นกำลังตรวจสอบตัวละคร");
+    // ต่อด้วยเชื่อมเซิร์ฟเวอร์ ตรวจชื่อ แล้วเข้าแผนที่ ไม่มีปุ่มเลย
+    v.arrival.waitForName("connecting", undefined, false);
+    v.run(71_000);
+    v.arrival.waitForName("connected", "checking", false);
+    v.run(73_000);
+    assert.equal(v.arrival.waitForName("connected", "ready", false), false);
+    assert.equal(v.page.h1.textContent, "เตรียมเข้าสู่เกม");
+    assert.equal(v.retryAt, undefined);
+  } finally {
+    v.restore();
+  }
+});
+
+test("G18.60 nothing arrives for 15 s: retry shows; bytes again: it hides and loading goes on", () => {
+  const v = firstVisit();
+  try {
+    const { load, flow } = fakeLoader(PRELOAD_KB, 200);
+    followLoader(v.arrival, load);
+    v.run(40_000, (ms) => (ms <= 10_000 ? flow(100) : undefined)); // เน็ตหลุดตั้งแต่วินาทีที่ 10
+    assert.ok(v.retryAt !== undefined && v.retryAt >= 10_000 + ARRIVAL_RETRY_STALL_MS && v.retryAt <= 10_000 + ARRIVAL_RETRY_STALL_MS + 500, String(v.retryAt));
+    assert.equal(v.page.h1.textContent, "โหลดเกมนานกว่าปกติ");
+    v.run(40_500, () => flow(100)); // เน็ตกลับมา
+    assert.equal(v.page.button.hidden, true);
+    assert.match(v.page.h1.textContent, /^กำลังโหลดเกม \d+%$/);
+  } finally {
+    v.restore();
+  }
+});
+
+test("G18.60 a cached load (under 0.8 s) never changes the title", () => {
+  const v = firstVisit();
+  try {
+    const { load, flow, done } = fakeLoader(PRELOAD_KB, 20_000);
+    followLoader(v.arrival, load);
+    v.run(2_000, () => !done() && flow(100));
+    assert.ok(done());
+    assert.ok([...v.titles.values()].every((t) => t === ARRIVAL_CHECKING), [...new Set(v.titles.values())].join());
+  } finally {
+    v.restore();
+  }
+});
+
+test("G18.60 the name screen never counts as stalled; a failed name check keeps its retry", () => {
+  const v = firstVisit();
+  try {
+    v.arrival.waitForName("connected", "ready", true);
+    v.run(70_000, () => v.arrival.waitForName("connected", "ready", true)); // ผู้เล่นคิดชื่อนาน
+    assert.equal(v.retryAt, undefined);
+    v.arrival.waitForName("connected", "failed", false);
+    v.run(70_500);
+    assert.equal(v.page.button.hidden, false);
+    for (const fn of v.page.observers) fn(); // ไฟล์อื่นโหลดเสร็จ ไม่ซ่อนปุ่มของตรวจชื่อไม่สำเร็จ
+    v.arrival.loading(1);
+    assert.equal(v.page.button.hidden, false);
+    assert.equal(v.page.h1.textContent, "ตรวจสอบชื่อไม่สำเร็จ");
+  } finally {
+    v.restore();
+  }
+});
+
+test("G18.60 other page files finishing (fonts, scripts) count as progress", () => {
+  const v = firstVisit();
+  try {
+    v.run(60_000, (ms) => {
+      if (ms % 5_000 === 0) for (const fn of v.page.observers) fn();
+    });
+    assert.equal(v.retryAt, undefined);
+    v.run(80_000);
+    assert.ok(v.retryAt !== undefined && v.retryAt <= 60_000 + ARRIVAL_RETRY_STALL_MS + 500, String(v.retryAt));
+    assert.equal(v.page.h1.textContent, "ตรวจสอบตัวละครนานกว่าปกติ");
+  } finally {
+    v.restore();
+  }
+});
+
+test("G18.60 map phase: a bare world opens at the 20 s cap without a retry first; a stuck screen still gets one", () => {
+  const bare = firstVisit();
+  try {
+    bare.arrival.waitForName("connected", "ready", false);
+    let openAt: number | undefined;
+    const label = bare.page.root.querySelector(".arrival-readout span")!;
+    bare.run(25_000, (ms) => {
+      bare.arrival.tick("connected", "หมู่บ้านนักผจญภัย", 0);
+      if (openAt === undefined && label.textContent === "พร้อมแล้ว") openAt = ms;
+    });
+    assert.ok(openAt !== undefined && openAt >= ARRIVAL_CAP_MS, String(openAt));
+    assert.equal(bare.firstRetryAt, undefined, "ปุ่มไม่โผล่ก่อนเกมเปิดเอง");
+  } finally {
+    bare.restore();
+  }
+  // ชื่อสถานที่ไม่มาเลย = เปิดเองไม่ได้: ปุ่มขึ้นหลังเพดาน
+  const stuck = firstVisit();
+  try {
+    stuck.arrival.waitForName("connected", "ready", false);
+    stuck.run(30_000, () => stuck.arrival.tick("connected", undefined, 1));
+    assert.ok(stuck.retryAt !== undefined && stuck.retryAt >= ARRIVAL_CAP_MS + 1000 && stuck.retryAt <= ARRIVAL_CAP_MS + 1500, String(stuck.retryAt));
+  } finally {
+    stuck.restore();
+  }
 });

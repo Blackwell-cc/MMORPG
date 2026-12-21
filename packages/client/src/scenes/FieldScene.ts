@@ -9,7 +9,7 @@ import { WARP_COST, type WarpResult } from "@upclass/shared/data/warp.ts";
 // - เลขดาเมจขึ้นครั้งเดียวต่อ (actionId, hitIndex, targetId)
 // - ทุกภาพผูกกับรหัสในสถานะ และสร้างใหม่จากสถานะทุกเฟรม จึงไม่วาดซ้ำแม้ต่อใหม่
 import Phaser from "phaser";
-import { startArrival } from "../ui/loading.ts";
+import { followLoader, startArrival } from "../ui/loading.ts";
 
 import { NovicePanel } from "../ui/novice-panel.ts";
 
@@ -532,6 +532,8 @@ export class FieldScene extends Phaser.Scene {
   preload(): void {
     this.arrival = startArrival();
     this.preloadRenderer?.(this);
+    // (G18.60) เน็ตช้าครั้งแรก: จอแรกบอกเปอร์เซ็นต์ไฟล์ที่โหลดจริง และนับไบต์ที่เข้ามาเป็นความคืบหน้า (ปุ่มลองใหม่ไม่ขึ้นระหว่างโหลด)
+    followLoader(this.arrival, this.load);
   }
 
   create(): void {
