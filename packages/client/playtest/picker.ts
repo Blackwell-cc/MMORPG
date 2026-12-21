@@ -1,13 +1,14 @@
 import { accountStatus, accountHref, accountPost } from "../src/logic/account.ts";
 import archer from "./archer.png?url";
 import mage from "./mage-03.png?url";
-import { classGameHref } from "../src/logic/class-pick.ts";
+import { classGameHref, pickerUsesSharedServer } from "../src/logic/class-pick.ts";
+import { defaultEndpoint } from "../src/net/connection.ts";
 import { fetchBetaInfo } from "../src/logic/invite-code.ts";
 
 // (G18.29 แชมป์ ทีม H) ไฟล์ build จริง (เบต้าออนไลน์): ไม่มี /__playtest ไม่สลับพอร์ต ไม่มีห้อง Warrior Lv.10
 // เลือกแล้วไปหน้าเกมบนเซิร์ฟเวอร์เดียวกันทันที · เซิร์ฟเวอร์ไม่เปิดคลาสทดลอง = กลับหน้าเกมแบบเดิม (Warrior)
 const online = import.meta.env.PROD;
-const sharedServer = online || /^(1|true)$/i.test(import.meta.env.VITE_UPCLASS_CLASSES ?? "");
+const sharedServer = pickerUsesSharedServer(location.search, online, /^(1|true)$/i.test(import.meta.env.VITE_UPCLASS_CLASSES ?? ""));
 
 type Job = "warrior" | "mage" | "archer";
 type Card = Job | "extra";
@@ -94,7 +95,7 @@ void accountStatus().then(status=>{
 if (online) {
   // ถามเซิร์ฟเวอร์ก่อนให้กดเข้าเกม: ปิดคลาสทดลองหรือถามไม่ได้ = หน้าเกม Warrior แบบเดิม
   enter.disabled = true;
-  void fetchBetaInfo(location.origin).then((info) => {
+  void fetchBetaInfo(defaultEndpoint()).then((info) => {
     if (info?.trialClasses !== true) return location.replace(classGameHref(location.search));
     enter.disabled = false;
   });

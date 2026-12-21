@@ -14,6 +14,12 @@ export const PICKER_PATH = "/characters.html";
 /** ช่องตัวละครสำรองของหน้าเลือก (อาชีพละ 1 ช่อง · player-slot.ts เติม mage. / archer. ให้เอง) */
 export const PICKER_EXTRA_SLOT = "picker-extra";
 
+/** An explicit server port, including the G1 account fixture, already names a running server. */
+export function pickerUsesSharedServer(search: string, production: boolean, configured = false): boolean {
+  const port = Number(new URLSearchParams(search).get("port"));
+  return production || configured || (Number.isInteger(port) && port > 0 && port < 65536);
+}
+
 /** ลิงก์นี้เลือกอาชีพแล้วไหม */
 export function hasClassChoice(search: string): boolean {
   const params = new URLSearchParams(search);

@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS login_characters(account_id TEXT NOT NULL REFERENCES 
 CREATE INDEX IF NOT EXISTS login_session_account ON login_sessions(account_id);`);
  }
  private async password(value:unknown,salt=randomBytes(16).toString("hex")){
-  if(typeof value!=="string"||value.length<15||value.length>128)throw new AccountError(400,"ใช้รหัสผ่านตั้งแต่ 15 ถึง 128 ตัวอักษร");
+  if(typeof value!=="string"||value.length<8||value.length>128)throw new AccountError(400,"ใช้รหัสผ่านตั้งแต่ 8 ถึง 128 ตัวอักษร");
   if(this.busy>=2)throw new AccountError(429,"มีคำขอมาก กรุณารอสักครู่");
   this.busy++;
   try{
@@ -49,7 +49,7 @@ CREATE INDEX IF NOT EXISTS login_session_account ON login_sessions(account_id);`
   return this.login(name,password);
  }
  async login(username:unknown,password:unknown){
-  if(typeof username!=="string"||typeof password!=="string"||password.length<15||password.length>128)throw new AccountError(401,"ชื่อบัญชีหรือรหัสผ่านไม่ถูกต้อง");
+  if(typeof username!=="string"||typeof password!=="string"||password.length<8||password.length>128)throw new AccountError(401,"ชื่อบัญชีหรือรหัสผ่านไม่ถูกต้อง");
   const row=this.db.prepare("SELECT * FROM login_accounts WHERE username=?").get(username.toLowerCase()) as {id:string;username:string;password:string}|undefined;
   const salt=row?.password.split(":")[0]??"00000000000000000000000000000000";
   const actual=await this.password(password,salt);
