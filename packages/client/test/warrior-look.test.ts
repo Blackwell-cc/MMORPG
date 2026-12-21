@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
 import { hasNovicePiece } from "../src/art/world/novice-equipment-flags.mjs";
 import { ITEM } from "@upclass/shared/data/items.ts";
-import { gearOfEquipped, gearOfRemote, lookBits, fieldCodes, trainingCapOn, trainingOn, TRAINING_CAP, TRACKER, LOOK_BIT } from "../src/logic/warrior-look.ts";
+import { stockMain, stockOff, hasMain, hasOff, gearOfEquipped, gearOfRemote, lookBits, fieldCodes, trainingCapOn, trainingOn, TRAINING_CAP, TRACKER, LOOK_BIT } from "../src/logic/warrior-look.ts";
 
 test("ไม่ได้สวม / ไม่รู้ = ชุดเริ่มต้นทุกช่อง", () => {
   assert.equal(lookBits(undefined), 0);
@@ -25,7 +25,7 @@ test("ชิ้นเดียวของหมาป่าคราม = บ�
 });
 
 test("ชุด 03 ใช้บิตใหม่และไม่เปลี่ยนชิ้นอื่น", () => {
-  assert.equal(lookBits({ body: ITEM.travelerOutfit, legs: ITEM.trackerPants, "right-hand": ITEM.moonAlphaSword, "left-hand": ITEM.moonAlphaShield, head: ITEM.leatherCap }), 48);
+  assert.equal(lookBits({ body: ITEM.travelerOutfit, legs: ITEM.trackerPants, "right-hand": ITEM.moonAlphaSword, "left-hand": ITEM.moonAlphaShield, head: ITEM.leatherCap }), 48+stockMain+stockOff);
   assert.equal(lookBits({ body: ITEM.moonAlphaOutfit, "right-hand": ITEM.azureWolfSword }), 4);
 });
 
@@ -81,7 +81,7 @@ test("G7.61 โล่นักเดินทางใช้มือซ้า�
 });
 
 test("G7.72 tracker hands survive local/remote swaps independently of outfit or direction", () => {
-  for (const [sword,r] of [[ITEM.trackerSword, TRACKER.sword], [ITEM.azureWolfSword,4], [ITEM.travelerSword,0], [undefined,0]] as const) {
+  for (const [sword,r] of [[ITEM.trackerSword, TRACKER.sword], [ITEM.azureWolfSword,4], [ITEM.travelerSword,stockMain], [undefined,0]] as const) {
     for (const [shield,l] of [[ITEM.trackerShield, TRACKER.shield], [ITEM.azureWolfShield,8], [ITEM.travelerShield,128], [undefined,0]] as const) {
       const items = [
         ...(sword ? [{slot:"right-hand",itemTypeId:sword}] : []),
@@ -89,9 +89,9 @@ test("G7.72 tracker hands survive local/remote swaps independently of outfit or 
       ];
       const gear = gearOfEquipped(items);
       const remote = gearOfRemote({ gear: new Map(items.map(e => [e.slot,e.itemTypeId])) } as Parameters<typeof gearOfRemote>[0]);
-      assert.equal(lookBits(gear),r|l);
-      assert.equal(lookBits(remote),r|l);
-      assert.equal(lookBits({...gear,head:ITEM.leatherCap,body:ITEM.travelerOutfit,legs:ITEM.travelerPants}),112|r|l);
+      assert.equal(lookBits(gear),r+l);
+      assert.equal(lookBits(remote),r+l);
+      assert.equal(lookBits({...gear,head:ITEM.leatherCap,body:ITEM.travelerOutfit,legs:ITEM.travelerPants}),112+r+l);
     }
   }
   assert.equal(lookBits({"right-hand":ITEM.trackerShield,"left-hand":ITEM.trackerSword}),0);
@@ -147,5 +147,19 @@ test("training and field clothes remain independent of the off-hand and novice f
     assert.equal(hasNovicePiece(b,"body"),body===ITEM.noviceShirt);
     assert.equal(hasNovicePiece(b,"legs"),legs===ITEM.novicePants);
     assert.deepEqual(FOREST_GEAR.filter((_,i)=>fieldCodes[i]!.matches(b)),FOREST_GEAR.filter(g=>Object.values(worn).includes(g.id)));
+  }
+});
+
+test("G7.98 empty hands stay independent of garments, legacy weapons and quivers",()=>{
+  for(const head of [undefined, "ag-crest", "wb-diadem", TRAINING_CAP]){
+    for (const main of [undefined,ITEM.travelerSword,"weapon.training-sword","weapon.training-bow","weapon.training-staff",ITEM.leafStaff,"wb-saber"]){
+      for (const off of [undefined,ITEM.travelerShield,ITEM.moonAlphaShield,"fs-tide-wall",ITEM.puffcapBook,ITEM.oakQuiver]){
+        const bits=lookBits({head,body:"top.training-shirt",legs:"bottom.training-pants","right-hand":main,"left-hand":off});
+        assert.ok(Number.isSafeInteger(bits));
+        assert.equal(hasMain(bits),!!main,main);
+        assert.equal(hasOff(bits),!!off && off!==ITEM.oakQuiver,off);
+        assert.ok(trainingOn(bits,"body")&&trainingOn(bits,"legs"));
+      }
+    }
   }
 });

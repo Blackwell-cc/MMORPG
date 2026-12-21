@@ -9,9 +9,9 @@ import * as a from './kit.mjs'
 export {rig,screen} from './stride.mjs'
 export {ids,names,defaults,slots,sets,swap} from './slots.mjs'
 function portrait(c,img,id,k,r){
- const draw=()=>id==='mage'?fit.scholar(c,img):id==='archer'?a.hunter(c,img,r):w.head(c,img)
+ const draw=()=>img.customHead?img.customHead.front(c):id==='mage'?fit.scholar(c,img):id==='archer'?a.hunter(c,img,r):w.head(c,img)
  const capped=k.head==='atlas'&&!img.outfit03?.head
- const face=id==='mage'&&img.tailor[capped?'capped':'bare']
+ const face=!img.customHead&&id==='mage'&&img.tailor[capped?'capped':'bare']
  if(face)c.drawImage(face,-160,-256)
  else if(capped)fit.cap(c,img,draw)
  else draw()
@@ -56,6 +56,7 @@ export function actor(c,img,id,k,x,y,size,side=1,shadow=true,motion){
   else t.boot(c,b,k.feet,near)
  }
  function glove(b,grip=false,mirror=false){
+  if(!grip&&layers?.hand&&!motion?.drawHand)return joint(c,b.hand,()=>layers.hand(c,mirror?'left':'right',false))
   if(k.wrists==='steel'&&!grip)joint(c,b.hand,()=>w.glove(c))
   else t.fist(c,b,k.wrists,grip,mirror)
  }
@@ -64,7 +65,18 @@ export function actor(c,img,id,k,x,y,size,side=1,shadow=true,motion){
  if(shadow)c.drawImage(img.shadow,-171,-34,355,69)
  if(!layers?.chest&&k.shoulders==='moss')a.cape(c,r)
  if(!layers?.chest&&k.shoulders==='indigo')fit.cloak(c,r)
- if(k.back==='arrows')a.quiver(c,r)
+ if(k.back==='arrows'&&layers?.quiver){
+  joint(c,r.chest,()=>{
+   c.save()
+   c.translate(layers.stairsQuiver?-92:-79,layers.stairsQuiver?-78:-74)
+   c.rotate(.08+.12*r.cape*RAD)
+   c.scale(-1,1)
+   if(layers.stairsQuiver)c.drawImage(layers.quiver,-100,-108,214,214)
+   else c.drawImage(layers.quiver,-86,-97,188,188)
+   c.restore()
+  })
+ }
+ if(img.customHead)joint(c,r.neck,()=>img.customHead.back(c))
  if(layers?.legs)layers.legs(c,r)
  else{leg(r.far,false);leg(r.near,true)}
  arm('left')

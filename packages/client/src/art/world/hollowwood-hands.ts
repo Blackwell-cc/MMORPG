@@ -92,7 +92,7 @@ function buckler(image:Image,size:number) {
     c.save();
     c.translate(h.x,h.y);
     c.rotate(h.a*rad);
-    c.translate(40,-8);
+    c.translate(22,-5);
     c.scale(.81,1);
     c.drawImage(sheet,-size/2-12,-size/2,size+12,size);
     c.restore();
