@@ -76,7 +76,7 @@ export function atlasRoute(from:Key,to:Key):Key[]{
   return [];
 }
 const lock='<circle r="13" fill="#292116" stroke="#d7b271" stroke-width="1.6"/><image x="-8" y="-8" width="16" height="16" href="'+MAP_UI_ART+'lock.png"/>';
-const terrain=(import.meta.env?.BASE_URL??"/")+"art/atlas/world-v3.webp";
+const terrain=(import.meta.env?.BASE_URL??"/")+"art/atlas/world-v4.webp";
 const compass=MAP_UI_ART+"compass.png";
 
 export class Atlas {
