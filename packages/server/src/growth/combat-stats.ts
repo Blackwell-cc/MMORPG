@@ -8,7 +8,8 @@ let classTrial = false;
 export function setClassTrial(on: boolean) { classTrial = on; }
 export function classTrialOn() { return progress && classTrial; }
 export function openingClass(seat: GrowthSeat): OpeningClass | undefined {
-  if (!classTrialOn()) return undefined;
+  // (G1.26 แชมป์) ตัวละครสาย Novice (G4.25 G5.1) ใช้สูตร Novice เสมอ ไม่รับค่าตั้งต้นของคลาสทดลอง
+  if (!classTrialOn() || seat.noviceProfile) return undefined;
   return seat.archerTrial ? "archer" : seat.trialRanged ? "mage" : "warrior";
 }
 export function openingStats(seat: GrowthSeat) {
@@ -62,6 +63,11 @@ export function seatMpRegen(seat: GrowthSeat, peaceful: boolean): number | undef
  * ห้องเรียกตอนตี ตอนโดนตี และตอนตั้ง HP สูงสุด (คิดใหม่ทุกครั้ง ไม่เก็บ จึงตรงกับแต้มและเลเวลล่าสุดเสมอ)
  */
 export function seatCombatStats(seat: GrowthSeat, level: number, gear?: GearStats): CombatStatsView {
+  const bonus = seat.gearBonus;
+  // (G1.26 แชมป์) Novice ก่อนสวิตช์ผลอุปกรณ์: index.ts เปิด gear effects เมื่อไม่ตั้ง UPCLASS_COMBAT_STATS
+  // ถ้าเช็ก progress ก่อน ตัว Novice ได้ค่าพลัง progression (profile ไม่ใช่ novice) HUD ขึ้น Warrior และไม่มีแผงเลือกอาชีพ
+  // อุปกรณ์เข้าแบบเดิมของทาง Novice (gearBonus และ gear ที่ส่งมา) · MP จากอุปกรณ์ยังไม่เข้า ดู G7.103
+  if (seat.noviceProfile) return noviceCombat(level, noviceClassOf(seat.jobId), seat.record.statsAdded, { ...bonus, ...gear });
   if (progress) {
     const result = progressionCombat({ level, jobId:seat.jobId, stats:equippedStats(seat), skillRanks: skillRanksOf(seat.record.skillsLearned),
     gear:gear ?? gearCombat(seat.worn) },seat.combatLive ? "full" : "level");
@@ -69,8 +75,6 @@ export function seatCombatStats(seat: GrowthSeat, level: number, gear?: GearStat
     if (role) result.openingClass = role;
     return result;
   }
-  const bonus = seat.gearBonus;
-  if (seat.noviceProfile) return noviceCombat(level, noviceClassOf(seat.jobId), seat.record.statsAdded, { ...bonus, ...gear });
   // (G7.75 ทีม H) สวิตช์เปิด (Warrior): ค่าจากอุปกรณ์เข้าสูตร G4.20 ทาง input.gear (HP จากอุปกรณ์ได้ % หัวใจเหล็กด้วย)
   // เหมือนที่หน้าตัวละครคิดดูผลก่อนกด + (stat-preview) จึงตรงกันทุกตัวเลข · สวิตช์ปิดหรือ Mage/Archer ทดลอง: บวกบนค่าตามเลเวล (G8.33)
   if (seat.combatLive) {
