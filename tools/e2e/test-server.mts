@@ -34,7 +34,11 @@ import { createServer } from "../../packages/server/src/app.ts";
 import { createDurableServices } from "../../packages/server/src/persistence/index.ts";
 import { configureLinkLayouts } from "../../packages/server/src/world/layouts.ts";
 import { setPlaytest, withPlaytestStart } from "../../packages/server/src/playtest.ts";
-import { combatStatsFromEnv, combatStatsOn, setCombatStats } from "../../packages/server/src/growth/combat-stats.ts";
+import { combatStatsFromEnv, combatStatsOn, setCombatStats, setClassTrial, setGearEffects } from "../../packages/server/src/growth/combat-stats.ts";
+import { Accounts } from "../../packages/server/src/auth/accounts.ts";
+import { accountSetup } from "../../packages/server/src/auth/setup.ts";
+import { CharacterEntry } from "../../packages/server/src/auth/character-entry.ts";
+import { enableAccountNoviceMode } from "../../packages/server/src/growth/novice-mode.ts";
 import { tutorialFromEnv, tutorialServices } from "../../packages/server/src/tutorial/tutorial-switch.ts";
 import { configureEntry, GAME_NEW_CHARACTER_MAP } from "../../packages/server/src/world/entry.ts";
 import { MEADOW_DROPS } from "../../packages/shared/src/data/youngleaf.ts";
@@ -90,7 +94,21 @@ if (args.includes("--outfit-drops")) {
 const playtest = args.includes("--playtest");
 // ต้องตั้งก่อนสร้างห้อง: ค่าตั้งห้องทุ่ง (monsterBreak) อ่าน playtestOn() ตอนสร้างห้อง
 if (playtest) setPlaytest(true);
-const durable = createDurableServices(saveFile);
+// (G1 · แชมป์ ทีม G 22 ธ.ค. 2026) ทางเข้าบัญชีและ Novice แบบเซิร์ฟเวอร์จริง (index.ts) บนพอร์ตและเซฟทดสอบ ใช้ tools/e2e/new-player.mjs:
+//   UPCLASS_ACCOUNTS=1 UPCLASS_NOVICE_ENTRY=1 UPCLASS_ACCOUNT_ORIGIN=http://localhost:<พอร์ต vite> = สมัครบัญชี สร้าง Novice เริ่มในเมือง บทสอนเปิด ของตั้งต้น Novice
+//   ไม่ตั้ง = เหมือนเดิมทุกอย่าง · ไม่ใช้กับ UPCLASS_ENV=production
+const noviceEntry = process.env.UPCLASS_NOVICE_ENTRY === "1";
+const accountOrigin = process.env.UPCLASS_ACCOUNTS === "1" ? process.env.UPCLASS_ACCOUNT_ORIGIN : undefined;
+if (process.env.UPCLASS_ACCOUNTS === "1" && !accountOrigin) throw new Error("UPCLASS_ACCOUNT_ORIGIN is required with UPCLASS_ACCOUNTS");
+if (process.env.UPCLASS_ENV === "production" && accountOrigin) throw new Error("test-server ไม่ใช้กับโหมดจริง");
+if (noviceEntry) {
+  enableAccountNoviceMode();
+  // ตั้งเหมือน index.ts ตอนเปิด Novice: ผลอุปกรณ์ตามค่าเริ่มของเซิร์ฟเวอร์จริง ไม่มีคลาสทดลอง
+  setGearEffects(process.env.UPCLASS_COMBAT_STATS === undefined || combatStatsFromEnv());
+  setClassTrial(process.env.UPCLASS_CLASS_BALANCE === "1");
+  setTrialClasses(false);
+}
+const durable = createDurableServices(saveFile, noviceEntry ? { sqlite: { noviceStarterKit: true } } : {});
 const closeOnShutdown: Array<() => void> = [];
 const startMap = forgeTest ? TOWN_MAP_ID : opt("start-map", "");
 if (startMap && !roomForMap(startMap)) {
@@ -197,12 +215,19 @@ if (playtest) console.log("ทดสอบ: โหมดทดลองเล่
 setCombatStats(combatStatsFromEnv());
 if (combatStatsOn()) console.log("ค่าพลัง G4.20 เปิด (UPCLASS_COMBAT_STATS)");
 // (G10.44) UPCLASS_TUTORIAL=1 ตอนเปิดเทสต์ = บทสอนล่าครั้งแรกเหมือนเซิร์ฟเวอร์จริง (index.ts): ตัวละครใหม่เริ่มในเมือง (เว้นตั้ง --start-map) · ไม่ตั้ง = ปิด
-const tutorial = tutorialFromEnv();
+const tutorial = noviceEntry || tutorialFromEnv();
 if (tutorial && !startMap) configureEntry({ newCharacterMap: GAME_NEW_CHARACTER_MAP });
 if (tutorial) console.log("บทสอนล่าครั้งแรก G10.2 เปิด (UPCLASS_TUTORIAL)");
-const server = createServer(tutorialServices(playtest ? withPlaytestStart(services) : services, tutorial));
+const accounts = accountOrigin ? new Accounts(saveFile) : undefined;
+const characterEntry = noviceEntry && accounts ? new CharacterEntry(accounts, durable.save) : undefined;
+if (accounts) console.log(`ทดสอบ: บัญชีเปิด (ส่งคำขอได้จาก ${accountOrigin})${characterEntry ? " · สร้าง Novice เข้าเมือง" : ""}`);
+const server = createServer(
+  tutorialServices(playtest ? withPlaytestStart(services) : services, tutorial),
+  accounts ? accountSetup({}, accounts, accountOrigin!, false, characterEntry) : {},
+);
 server.onShutdown(() => {
   for (const close of closeOnShutdown) close();
+  accounts?.close();
   return durable.save.close();
 });
 await server.listen(port);

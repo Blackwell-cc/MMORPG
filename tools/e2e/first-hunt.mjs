@@ -230,11 +230,11 @@ const dialog = (page) => page.read("__upclass.town.dialog() ?? false");
  * อ่านกล่องบทพูดจนบรรทัดสุดท้ายด้วยปุ่มถัดไปจริง แล้วกดปุ่มยืนยัน (ถ้ามี) · คืนสิ่งที่เห็น
  * expectAction = ข้อความปุ่มที่ต้องเจอ (ไม่ตรง = ไม่กด)
  */
-async function talkThrough(page, shotName, expectAction) {
+async function talkThrough(page, shotName, expectAction, timeoutMs = 60_000) {
   const first = await waitFor("กล่องบทพูดเปิด", async () => {
     const d = await dialog(page);
     return d?.open ? d : undefined;
-  }, 12_000);
+  }, timeoutMs);
   await sleep(700);
   const firstRead = await dialog(page);
   await page.shot(`${shotName}-first`);
@@ -325,17 +325,24 @@ try {
     return v?.status === "connected" && v.mapId && v.players.some((p) => p.self) ? v : undefined;
   }, 90_000, 300);
   await page.eval("__upclass.link.on('growth', (g) => { globalThis.__fhGrowth = g; })");
+  // ตัวละครใหม่: หน้าตั้งชื่อ (G1.2) กดเริ่มผจญภัยด้วยชื่อที่ใส่มาก่อน
+  const named = await waitFor("หน้าตั้งชื่อ", () => boxOf(page, ".nm-submit"), 15_000).catch(() => null);
+  if (named) {
+    await page.click(named.x, named.y);
+    await waitFor("หน้าตั้งชื่อปิด", async () => ((await boxOf(page, ".nm-submit")) ? undefined : true), 15_000);
+  }
   await sleep(2000);
 
   // h0 เริ่มในเมือง ขั้นรับเควส
   {
     const t = await waitFor("บทสอนขั้นแรก", () => tut(page), 15_000).catch(() => false);
-    const quests = (await page.read("__upclass.town.quests().map((q) => q.questId)")) ?? [];
+    // ตัวติดตามที่ผู้เล่นเห็น (รายการดิบ __upclass.town.quests ของเครื่องมีทุกภารกิจใน QUESTS เสมอ)
+    const quests = (await page.read("__upclass.scene.questTrackerLines().map((q) => q.questId)")) ?? [];
     const guide = await boxOf(page, ".ahud-quest-go");
     await page.shot("h0-start");
-    check("h0", "ตัวละครใหม่เริ่มในเมือง บทสอนขั้น 1/7 รับเควสกับมีนา ไม่มี first-steps",
+    check("h0", "ตัวละครใหม่เริ่มในเมือง (ตั้งชื่อแล้ว) บทสอนขั้น 1/7 รับเควสกับมีนา ตัวติดตามไม่มี first-steps",
       v0.mapId === "town-01" && t?.step === "join-guild" && t.i === 0 && t.n === 7 && t.mark === "accept:guild-clerk" && !!guide && !quests.includes("first-steps"),
-      { map: v0.mapId, tutorial: t, guideButton: guide?.text, quests });
+      { map: v0.mapId, named: !!named, tutorial: t, guideButton: guide?.text, tracker: quests });
   }
 
   // h1 รับเควส
@@ -454,6 +461,7 @@ try {
     }, 15_000);
     await sleep(2000);
     afterReward = await purse(page);
+    afterReward.tracker = (await page.read("__upclass.scene.questTrackerLines().map((q) => q.questId)")) ?? [];
     await page.shot("h7-done");
     const baseExp = gained(before, afterReward, "level", "exp", "expToNext");
     const jobExp = gained(before, afterReward, "jobLevel", "jobExp", "jobExpToNext");
