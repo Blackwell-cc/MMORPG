@@ -31,6 +31,8 @@
         localStorage.removeItem(`upclass.reconnect.${slot}`);
         localStorage.removeItem(`upclass.room.${slot}`);
       }
+      sessionStorage.removeItem(`upclass.reconnect.${slot}`);
+      sessionStorage.removeItem(`upclass.room.${slot}`);
       localStorage.setItem(key, sample.playerKey);
       localStorage.setItem('upclass.invite',config.inviteCode);
       const params = new URLSearchParams({slot:slotName});
