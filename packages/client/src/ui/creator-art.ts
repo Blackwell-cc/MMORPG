@@ -5,7 +5,7 @@ import { dress } from "../art/world/codex/warrior-v99g/warrior-rig-v99b/wardrobe
 import { evaluate } from "../art/world/codex/warrior-v99g/warrior-rig-v99b/motion.mjs";
 import { solve, type Rig } from "../art/world/codex/warrior-v99g/warrior-rig-v99/skeleton.mjs";
 import { draw as drawLayers } from "../art/world/codex/mage/mage.mjs";
-import { NOVICE_PARTS, setNoviceParts, noviceLayers, itemArm, itemLegs } from "../art/world/novice-outfit.mjs";
+import { NOVICE_PARTS, setNoviceParts, noviceLayers, itemLegs } from "../art/world/novice-outfit.mjs";
 import { NOVICE_LOOK_MASK } from "../art/world/novice-equipment-flags.mjs";
 
 export const dyes = [
@@ -39,10 +39,49 @@ export const armor = () => image(body);
 
 let noviceAssets: Promise<void> | undefined;
 let creatorLegParts: Record<string, CanvasImageSource> | undefined;
+let creatorSleeves: Record<"left" | "right", HTMLCanvasElement>;
+const sleeveAnchors = {
+  right: { shoulder: [350, 130], cuff: [116, 626] },
+  left: { shoulder: [114, 130], cuff: [349, 626] },
+} as const;
+
+// A continuous standing sleeve is fitted between the same shoulder and cuff
+// coordinates as the animated garment, without the overlap at the elbow.
+function drawStandingSleeve(c: CanvasRenderingContext2D, rig: Rig, side: "left" | "right") {
+  const {shoulder, hand} = rig[side];
+  const shoulderX = shoulder.x - (side === "left" ? 5 : 0);
+  const shoulderY = shoulder.y + (side === "left" ? 4 : 0);
+  const {shoulder: origin, cuff} = sleeveAnchors[side];
+  const sx = cuff[0] - origin[0], sy = cuff[1] - origin[1];
+  const dx = hand.x - shoulderX, dy = hand.y - shoulderY;
+  const scale = Math.hypot(dx, dy) / Math.hypot(sx, sy);
+  c.save();
+  c.translate(shoulderX, shoulderY);
+  c.rotate(Math.atan2(dy, dx) - Math.atan2(sy, sx));
+  c.scale(scale, scale);
+  c.drawImage(creatorSleeves[side], -origin[0], -origin[1]);
+  c.restore();
+}
 
 export function loadNovicePreview() {
-  return noviceAssets ??= Promise.all(NOVICE_PARTS.map(async name => [name,await image(`/art/novice-b-items/${name}.png`)] as const))
-    .then(entries => {
+  return noviceAssets ??= Promise.all([
+    Promise.all(NOVICE_PARTS.map(async name => [name,await image(`/art/novice-b-items/${name}.png`)] as const)),
+    image("/art/loading/novice-creator-sleeve-near.webp"),
+    image("/art/loading/novice-creator-sleeve-far.webp"),
+  ]).then(([entries, near, far]) => {
+      // Skin must show through the cuff's interior, while the stitched rim
+      // stays in front of the wrist. The source sprite is kept intact.
+      const cuffMask = (img: HTMLImageElement, side: "left" | "right") => {
+        const ctx = surface(img.width, img.height);
+        ctx.drawImage(img, 0, 0);
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.beginPath();
+        const [x, y] = sleeveAnchors[side].cuff;
+        ctx.ellipse(x, y, 72, 15, side === "right" ? .17 : -.19, 0, Math.PI * 2);
+        ctx.fill();
+        return ctx.canvas;
+      };
+      creatorSleeves = {right: cuffMask(near, "right"), left: cuffMask(far, "left")};
       const assets = Object.fromEntries(entries);
       setNoviceParts(assets);
       creatorLegParts = {...assets};
@@ -79,26 +118,32 @@ export function drawNovicePreview(view: HTMLCanvasElement, parts: HTMLImageEleme
     // Move the sword and grip together from the cuff to the center of the palm.
     arm(ctx: CanvasRenderingContext2D, rig: Rig, side: "left" | "right") {
       const arm = rig[side];
-      if (side === "left") {
-        itemArm(ctx, rig, side, undefined, handCtx => clothes.hand?.(handCtx, side, false));
-        return;
-      }
       const angle = arm.elbow.a * radians;
+      const holding = side === "right";
+      const inset = holding ? gripInset : 0;
       const grip = {
         ...arm.hand,
-        x: arm.hand.x + gripInset * Math.cos(angle),
-        y: arm.hand.y + gripInset * Math.sin(angle),
+        x: arm.hand.x + inset * Math.cos(angle),
+        y: arm.hand.y + inset * Math.sin(angle),
       };
-      clothes.sword?.(ctx, {...rig, right: {...arm, hand: grip}});
-      itemArm(ctx, rig, side, undefined, handCtx => {
-        const localAngle = (arm.elbow.a - arm.hand.a) * radians;
-        handCtx.translate(gripInset * Math.cos(localAngle), gripInset * Math.sin(localAngle));
-        clothes.hand?.(handCtx, side, true);
-      });
+      if (holding) clothes.sword?.(ctx, {...rig, right: {...arm, hand: grip}});
+      ctx.save();
+      ctx.translate(grip.x, grip.y);
+      ctx.rotate(grip.a * radians);
+      clothes.hand?.(ctx, side, holding);
+      ctx.restore();
+      drawStandingSleeve(ctx, rig, side);
     },
     // The grip and weapon have already been drawn at the sleeve joints.
     legs(ctx: CanvasRenderingContext2D, rig: Rig) {
-      itemLegs(ctx, rig, creatorLegParts);
+      // In the standing pose, the boot collar starts slightly below the knee.
+      // Preserve the sole position and leave a little more trouser fabric visible.
+      const lowerCollar = (leg: Rig["near"]) => {
+        const knee = {...leg.knee, y: leg.knee.y + 9};
+        knee.a = Math.atan2(leg.ankle.y - knee.y, leg.ankle.x - knee.x) / radians;
+        return {...leg, knee};
+      };
+      itemLegs(ctx, {...rig, near: lowerCollar(rig.near), far: lowerCollar(rig.far)}, creatorLegParts);
     },
     sword: undefined,
     hand() {},
