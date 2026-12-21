@@ -6,7 +6,7 @@ import {growthLedger,type GrowthSeat} from "./room-growth.ts";
 import {seatCombatStats} from "./combat-stats.ts";
 
 /** First-class change is durable; bonuses are derived from the saved job, never added to spent points. */
-export async function changeFirstClass(client:{send(type:string,payload:unknown):void},seat:GrowthSeat,state:PlayerState,raw:unknown,ctx:{playerId:string;frozen:boolean;busy:boolean}):Promise<void>{
+export async function changeFirstClass(client:{send(type:string,payload:unknown):void},seat:GrowthSeat,state:PlayerState,raw:unknown,ctx:{playerId:string;frozen:boolean;busy:boolean;refreshGear?:()=>Promise<void>}):Promise<void>{
  const msg=raw as {requestId?:unknown;jobId?:unknown}|null;
  if(!msg||!isRequestId(msg.requestId)){client.send(S2C.rejected,{reason:"bad-request"});return;}
  const requestId=msg.requestId;
@@ -34,6 +34,9 @@ export async function changeFirstClass(client:{send(type:string,payload:unknown)
   else state.hp=Math.min(state.hp,state.maxHp);
   seat.refreshNoviceMp(state.level);
   if(!out.repeated)seat.mp=Math.min(seat.maxMp,seat.mp+Math.max(0,seat.maxMp-mpBefore));
-  seat.markDirty();answer({ok:true,repeated:out.repeated});
+  seat.markDirty();
+  // (G7.107) Re-read the worn items under the new class: moved starter arms and gear the class cannot use leave state.gear.
+  await ctx.refreshGear?.();
+  answer({ok:true,repeated:out.repeated});
  }catch(err){console.error("[changeJob] save failed",err);answer({ok:false,reason:"save-error"});}
 }

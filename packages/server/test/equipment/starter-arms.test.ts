@@ -188,3 +188,98 @@ test("G7.105 ช่องอาวุธเปลี่ยนได้แต่�
   setNoviceMode(false);
   assert.ok((await ask("unequip", "old-rule", { slot: "right-hand" })).ok, "outside the Novice game the old rule stands");
 });
+
+// ---------- (G7.107 แชมป์ 22 ธ.ค. 2026) เปลี่ยนอาชีพ: Archer และ Mage ถือดาบโล่เริ่มต้นไม่ได้ ----------
+// ย้ายสองชิ้นจากมือเข้ากระเป๋าในรายการเดียวกับการเปลี่ยนอาชีพ · กระเป๋าไม่พอ = ไม่เปลี่ยน (bag-full) ไม่มีอะไรขยับ
+// Warrior ถือต่อ · ส่งซ้ำและเปิดใหม่ไม่ย้ายซ้ำ · ไม่แจกธนูหรือคทา (G7.106 เจ้าของตัดสิน)
+async function novice10(s: S, key: string) {
+  const { playerId } = await s.save.loadOrCreatePlayer(key, key);
+  await s.save.applyKillReward({ rewardId: "to10-" + key, playerId, expGained: 2460, newLevel: 10, newExp: 0 });
+  return playerId;
+}
+const change = (s: S, playerId: string, jobId: "warrior" | "mage" | "archer") => s.save.changeFirstClass!({ playerId, jobId, level: 10 });
+
+test("G7.107 Novice เป็น Archer หรือ Mage: ดาบและโล่เริ่มต้นเข้ากระเป๋า (stack เดิม) · ส่งซ้ำและเปิดใหม่ไม่ย้ายซ้ำ", async (t) => {
+  setNoviceMode(true);
+  const saves = tempSaves(t);
+  let s = saves.open();
+  for (const jobId of ["archer", "mage"] as const) {
+    const playerId = await novice10(s, "to-" + jobId);
+    const worn = await s.save.getEquipped(playerId);
+    const stacks = worn.filter((x) => x.slot.endsWith("-hand")).map((x) => x.stackId).sort();
+    const [first, again] = await Promise.all([change(s, playerId, jobId), change(s, playerId, jobId)]);
+    assert.deepEqual([first.ok, again.ok], [true, true]);
+    assert.deepEqual([first.repeated, again.repeated].sort(), [false, true]);
+    assert.deepEqual(await hands(s, playerId), [], jobId);
+    const bag = (await s.save.getInventory(playerId)).filter((x) => x.itemTypeId === SWORD || x.itemTypeId === SHIELD);
+    assert.deepEqual(bag.map((x) => x.stackId).sort(), stacks, "the same two stacks, moved once");
+    assert.equal((await change(s, playerId, jobId)).repeated, true);
+    assert.equal(await inBag(s, playerId, SWORD) + await inBag(s, playerId, SHIELD), 2);
+  }
+  await s.save.close();
+  s = saves.open();
+  for (const jobId of ["archer", "mage"] as const) {
+    const { playerId } = await s.save.loadOrCreatePlayer("to-" + jobId, "to-" + jobId);
+    assert.deepEqual(await hands(s, playerId), [], "relog: hands stay empty, no regrant");
+    assert.equal(await owned(s, playerId, SWORD), 1);
+    assert.equal(await owned(s, playerId, SHIELD), 1);
+    assert.equal(receipts(saves.file, playerId), 1);
+  }
+});
+
+test("G7.107 Novice เป็น Warrior: ถือดาบและโล่เริ่มต้นต่อ · ยังถอดดาบให้มือว่างไม่ได้", async (t) => {
+  setNoviceMode(true);
+  const s = tempSaves(t).open();
+  const playerId = await novice10(s, "to-warrior");
+  assert.equal((await change(s, playerId, "warrior")).ok, true);
+  assert.deepEqual(await hands(s, playerId), [["left-hand", SHIELD], ["right-hand", SWORD]]);
+  const off = await s.equipment.answer({ playerId, requestId: "w-off", kind: "unequip", slot: "right-hand", level: 10, role: "warrior", dead: false });
+  assert.equal(off.reason, "weapon-required");
+});
+
+test("G7.107 กระเป๋าไม่พอ: ไม่เปลี่ยนอาชีพ bag-full ของยังอยู่ในมือ · ว่างพอแล้วเปลี่ยนได้ · ย้ายเฉพาะชิ้นเริ่มต้นที่อาชีพใหม่ถือไม่ได้", async (t) => {
+  const saves = tempSaves(t);
+  let s = saves.open();
+  const { playerId } = await s.save.loadOrCreatePlayer("full-class", "Full");
+  await wear(s, playerId, ITEM.travelerShield, "left-hand");
+  await s.save.close();
+  setNoviceMode(true);
+  s = saves.open();
+  await novice10(s, "full-class");
+  assert.deepEqual(await hands(s, playerId), [["left-hand", ITEM.travelerShield], ["right-hand", SWORD]]);
+  const room = BAG_MAX_STACKS - (await s.save.getInventory(playerId)).length;
+  await s.save.close();
+  sql(saves.file, (db) => {
+    const q = db.prepare("INSERT INTO item_stacks(stack_id,player_id,item_type_id,qty,created_at) VALUES(?,?,?,?,?)");
+    for (let i = 0; i < room; i++) q.run("fill-" + i, playerId, ITEM.slimeJelly, 1, 0);
+  });
+  s = saves.open();
+  const refused = await change(s, playerId, "archer");
+  assert.deepEqual([refused.ok, refused.reason, refused.growth.jobId], [false, "bag-full", "hunter-trainee"]);
+  assert.deepEqual(await hands(s, playerId), [["left-hand", ITEM.travelerShield], ["right-hand", SWORD]]);
+  await s.save.close();
+  sql(saves.file, (db) => db.prepare("DELETE FROM item_stacks WHERE stack_id='fill-0'").run());
+  s = saves.open();
+  const done = await change(s, playerId, "archer");
+  assert.equal(done.ok, true);
+  assert.deepEqual(await hands(s, playerId), [["left-hand", ITEM.travelerShield]], "only the starter sword moves; the traveler shield is not a starter piece");
+  assert.equal((await s.save.getInventory(playerId)).length, BAG_MAX_STACKS);
+});
+
+test("G7.107 กติกามือหลัก: Archer ถอดดาบที่ถือไม่ได้ออกได้ · Novice ยังถอดไม่ได้", async (t) => {
+  const saves = tempSaves(t);
+  let s = saves.open();
+  const { playerId } = await s.save.loadOrCreatePlayer("bare-archer", "Bare");
+  await wear(s, playerId, ITEM.travelerSword, "right-hand");
+  await s.save.close();
+  setNoviceMode(true);
+  s = saves.open();
+  await novice10(s, "bare-archer");
+  const ask = (role: EquipRequest["role"], requestId: string) =>
+    s.equipment.answer({ playerId, requestId, kind: "unequip", slot: "right-hand", level: 10, role, dead: false });
+  assert.equal((await ask("novice", "novice-off")).reason, "weapon-required");
+  assert.equal((await change(s, playerId, "archer")).ok, true);
+  assert.deepEqual(await hands(s, playerId), [["right-hand", ITEM.travelerSword]], "not a starter piece: stays until the player takes it off");
+  assert.deepEqual(await ask("archer", "archer-off"), { requestId: "archer-off", ok: true, slot: "right-hand" });
+  assert.deepEqual(await hands(s, playerId), []);
+});

@@ -667,6 +667,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const rt=this.runtimes.get(client.sessionId);if(!rt)return;
     rt.growth.classWork=rt.growth.classWork.then(()=>changeFirstClass(client,rt.growth,rt.state,raw,{
       playerId:rt.playerId,frozen:this.exits.isFrozen(rt.playerId,this.readClock()),busy:false,
+      refreshGear:()=>this.sendInventory(this.holderOf(rt.playerId,client),rt.playerId),
     })).catch(err=>console.error("[TownRoom] class change failed",err));
   }
 

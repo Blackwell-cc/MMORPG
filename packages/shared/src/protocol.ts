@@ -1012,7 +1012,8 @@ export interface ChangeJobMessage {
 export interface ChangeJobResult {
   requestId: string;
   ok: boolean;
-  reason?: "not-ready" | "not-next" | "unknown-job" | "busy" | "transferring" | "dead" | "save-error";
+  /** bag-full (G7.107): no bag room for the starter sword or shield the new class cannot hold; nothing changed. */
+  reason?: "not-ready" | "not-next" | "unknown-job" | "busy" | "transferring" | "dead" | "save-error" | "bag-full";
   repeated?: boolean;
   growth: GrowthSnapshot;
 }

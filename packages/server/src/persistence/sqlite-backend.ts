@@ -300,6 +300,16 @@ class SqliteSaveBackend implements SaveBackend {
     }
   }
 
+  /** (G7.107) Starter sword and shield worn in a hand that the class `jobId` cannot hold. Warrior keeps both. */
+  #starterArmsToStow(playerId:string,jobId:string):[EquipSlot,Row][]{
+    const role=noviceClassOf(jobId);
+    return (["right-hand","left-hand"] as const).flatMap(slot=>{
+      const row=this.#q.equippedAt.get(playerId,slot);
+      const id=row?str(row,"item_type_id"):"";
+      return row&&(id===ITEM.starterSword||id===ITEM.starterShield)&&!allowsEquipment(equipmentOf(id)!,role)?[[slot,row] as [EquipSlot,Row]]:[];
+    });
+  }
+
   // ---------- (แชมป์ 16 ธ.ค. G1.2) ตั้งชื่อตอนเข้าเกมครั้งแรก (ฐานข้อมูลรุ่น 10) ----------
 
   async nameChoice(playerId: string): Promise<{ name: string; chosen: boolean }> {
@@ -1069,9 +1079,14 @@ class SqliteSaveBackend implements SaveBackend {
       if(before.jobId===input.jobId)return{ok:true,repeated:true,growth:before};
       if(before.jobId!=="hunter-trainee"&&before.jobId!=="novice")return{ok:false,reason:"not-next",growth:before};
       if(int(current,"level")<NOVICE.changeLevel)return{ok:false,reason:"not-ready",growth:before};
+      // (G7.107) Starter arms the new class cannot hold leave the hands with the change, or the change waits for bag room.
+      const stow=this.#starterArmsToStow(input.playerId,input.jobId);
+      if(stow.length&&int(this.#q.countStacks.get(input.playerId)!,"n")+stow.length>BAG_MAX_STACKS)return{ok:false,reason:"bag-full",growth:before};
       const changed=this.#db.prepare("UPDATE players SET job_id=?,job_level=1,job_exp=0,updated_at=? WHERE player_id=? AND level>=? AND job_id IN ('hunter-trainee','novice')")
         .run(input.jobId,Date.now(),input.playerId,NOVICE.changeLevel);
       if(Number(changed.changes)!==1)throw new Error("Class compare-and-set failed");
+      for(const [slot,row]of stow)this.#unequipRow(input.playerId,slot,row);
+      // (G7.106, owner's call) Equipping the class weapon goes here, in this same transaction.
       return{ok:true,repeated:false,growth:load()};
     });
   }

@@ -58,7 +58,12 @@ export function createEquipmentService(ledger: EquipLedger, options: EquipmentOp
     if (input.kind === "unequip") {
       if (!isEquipSlot(input.slot)) return fail("slot-empty");
       // (G7.105) In the Novice game the weapon hand is never empty. Equip another weapon to swap it.
-      if (input.slot === "right-hand" && noviceModeOn()) return fail("weapon-required", input.slot);
+      // (G7.107) Only while the current class can hold that weapon: an Archer or Mage may empty a hand it cannot use.
+      if (input.slot === "right-hand" && noviceModeOn()) {
+        const held = (await ledger.getEquipped(playerId)).find((e) => e.slot === "right-hand");
+        const def = held && equipmentOf(held.itemTypeId);
+        if (def && allowsEquipment(def, input.role)) return fail("weapon-required", input.slot);
+      }
       const outcome = await ledger.commitUnequip({ requestId, playerId, slot: input.slot, maxBagStacks });
       return "reason" in outcome ? fail(outcome.reason, input.slot) : done(outcome);
     }
