@@ -5,6 +5,7 @@ import { characterPicker } from "./playtest/plugin.ts";
 export default defineConfig({
   plugins: [characterPicker()],
   define: {
+    "process.env.UPCLASS_EMBERCLIFF_FLATS": JSON.stringify(process.env.UPCLASS_EMBERCLIFF_FLATS === "1" ? "1" : "0"),
     "process.env.UPCLASS_FROSTGLASS_BASIN": JSON.stringify(process.env.UPCLASS_FROSTGLASS_BASIN === "1" ? "1" : "0"),
     "process.env.UPCLASS_SPIRIT_WRECK": JSON.stringify(process.env.UPCLASS_SPIRIT_WRECK === "1" ? "1" : "0"),
     "process.env.UPCLASS_IRONWHORL_QUARRY": JSON.stringify(process.env.UPCLASS_IRONWHORL_QUARRY === "1" ? "1" : "0"),

@@ -1,4 +1,5 @@
 import { paintFrost, saltWind } from "./paint-frost.ts";
+import { paintEmber } from "./paint-ember.ts";
 import { drift, paintSpirit } from "./paint-spirit.ts";
 import { cartOffset, paintSparks, railAngle } from "./paint-iron.ts";
 import { floatShard, paintCharge } from "./paint-thunder.ts";
@@ -42,6 +43,7 @@ const MAP_ART_DIRS: Readonly<Record<string, string>> = {
   "forest-stairs-01": "art/forest-stairs-01/",
   "windmill-bluff-01": "art/windmill-bluff-01/",
   "frostglass-basin-01": "art/frostglass-basin-01/",
+  "embercliff-flats-01": "art/embercliff-flats-01/",
   "spirit-wreck-01": "art/spirit-wreck-01/",
   "ironwhorl-quarry-01": "art/ironwhorl-quarry-01/",
   "thunder-plateau-01": "art/thunder-plateau-01/",
@@ -329,6 +331,9 @@ export class MapArt {
         "salt-lamp":{id:"salt-lamp",file:"../spirit-wreck-01/props/lamp.webp",cell:[329,436],
           anchor:[171,392],worldHeight:203,worldWidth:203*329/436,layer:"depth",shadow:[53,14]},
       });
+      if(this.layout.defs?.["ember-track"]) Object.assign(m.sprites, {
+        "ember-track": {id:"ember-track",file:"../v64/gates/path-west.webp",cell:[1204,240],anchor:[602,120],worldWidth:900,worldHeight:145,layer:"water"},
+      });
       if(this.layout.defs?.["wreck-wheat"]) Object.assign(m.sprites,{
         "wreck-trail":{id:"wreck-trail",file:"../v64/gates/path-south.webp",cell:[220,960],
           anchor:[110,480],worldHeight:510,worldWidth:107,layer:"water"},
@@ -370,7 +375,7 @@ export class MapArt {
       }
       // One cache entry per file. Tiny meadow blooms must not set the
       // decode resolution of the same flower used as the main landmark.
-      if (this.layout.id === "frostglass-basin-01" || this.layout.id === "spirit-wreck-01" || this.layout.id === "ironwhorl-quarry-01" || this.layout.id === "thunder-plateau-01" || this.layout.id === "moon-mirror-01" || this.layout.id === "wind-rise-01" || this.layout.id === "pollen-bells-01") {
+      if (this.layout.id === "embercliff-flats-01" || this.layout.id === "frostglass-basin-01" || this.layout.id === "spirit-wreck-01" || this.layout.id === "ironwhorl-quarry-01" || this.layout.id === "thunder-plateau-01" || this.layout.id === "moon-mirror-01" || this.layout.id === "wind-rise-01" || this.layout.id === "pollen-bells-01") {
         for (const spec of Object.values(m.sprites)) {
           const largest = this.decodeSize.get(spec.file);
           if (!largest || largest.worldHeight < spec.worldHeight) this.decodeSize.set(spec.file, spec);
@@ -905,6 +910,7 @@ export class MapArt {
       ctx.drawImage(img, f.sx * kx, f.sy * ky, f.sw * kx, f.sh * ky, -o.ax, -o.ay, s.worldWidth, s.worldHeight);
     } else ctx.drawImage(img, -o.ax, -o.ay, s.worldWidth, s.worldHeight);
     if(mine && s.file==="props/anvil.webp" && !CALM)paintSparks(ctx,s.worldHeight,performance.now());
+    if(this.layout.id==="embercliff-flats-01")paintEmber(ctx,s.file,s.worldWidth,s.worldHeight,o.ax,o.ay,CALM?0:performance.now()/1000);
     if(this.layout.id==="frostglass-basin-01")paintFrost(ctx,s.file,o.p.x,s.worldWidth,s.worldHeight,o.ax,o.ay,CALM?0:performance.now()/1000);
     if(this.layout.id==="spirit-wreck-01" && s.layer==="depth")
       paintSpirit(ctx,s.file,o.p.x,s.worldWidth,s.worldHeight,o.ax,o.ay,CALM?0:performance.now()/1000);

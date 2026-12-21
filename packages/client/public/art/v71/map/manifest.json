@@ -925,6 +925,30 @@
       "sourceId": "frostglass-basin-01",
       "bytes": 1193354,
       "quality": 94
+    },
+    "embercliff-flats-01": {
+      "file": "embercliff-flats-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 7680,
+      "worldHeight": 4320,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "approved",
+      "source": "G9.93 · art/final/embercliff-flats/layout.json",
+      "sourceId": "embercliff-flats-01",
+      "bytes": 1063840,
+      "quality": 94
     }
   }
 }

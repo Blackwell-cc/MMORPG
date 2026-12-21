@@ -16,6 +16,8 @@ import { CAMP_BASE } from "./caravan-camp.generated.ts";
 import { ironRoad } from "./iron-gates.ts";
 import { spiritRoad } from "./spirit-gates.ts";
 import { frostRoad } from "./frost-gates.ts";
+import { emberRoad } from "./ember-gates.ts";
+import { EMBER_BASE } from "./embercliff-flats.generated.ts";
 import { FROST_BASE } from "./frostglass-basin.generated.ts";
 import { SPIRIT_BASE } from "./spirit-wreck.generated.ts";
 import { IRON_BASE } from "./ironwhorl-quarry.generated.ts";
@@ -34,8 +36,11 @@ import { PLUM_BASE } from "./plum-ridge.generated.ts";
 import { openPlumArch } from "./plum-gates.ts";
 import { PINES_BASE } from "./bell-pines.generated.ts";
 import { CRYSTAL_BASE } from "./crystal-cavern.generated.ts";
-import { FROST_OPEN, SPIRIT_OPEN, IRON_OPEN, THUNDER_OPEN, MOON_OPEN, WIND_OPEN, POLLEN_OPEN, WILDWOOD_OPEN, SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN, HOLLOWWOOD_OPEN } from "./west-access.ts";
+import { EMBER_OPEN, FROST_OPEN, SPIRIT_OPEN, IRON_OPEN, THUNDER_OPEN, MOON_OPEN, WIND_OPEN, POLLEN_OPEN, WILDWOOD_OPEN, SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN, HOLLOWWOOD_OPEN } from "./west-access.ts";
 export const FOREST_STAIRS = /* @__PURE__ */ (() => POLLEN_OPEN ? westStairs(stairsBase) : stairsBase)();
+export const EMBERCLIFF_FLATS: MapLayout = /* @__PURE__ */ (() => EMBER_OPEN ? EMBER_BASE : {
+  ...EMBER_BASE, links: EMBER_BASE.links!.map(g => ({ ...g, to: null })),
+})();
 export const FROSTGLASS_BASIN: MapLayout = /* @__PURE__ */ (() => FROST_OPEN ? FROST_BASE : {
   ...FROST_BASE, links: FROST_BASE.links!.map(g => ({ ...g, to: null })),
 })();
@@ -106,7 +111,8 @@ const campWithMill: MapLayout = /* @__PURE__ */ (() => ({
   })),
 }))();
 export const CARAVAN_CAMP: MapLayout = /* @__PURE__ */ (() => IRON_OPEN ? ironRoad(campWithMill, "south") : campWithMill)();
-export const THUNDER_PLATEAU: MapLayout = /* @__PURE__ */ (() => IRON_OPEN ? ironRoad(plateauBase, "east") : plateauBase)();
+const plateauWithIron: MapLayout = /* @__PURE__ */ (() => IRON_OPEN ? ironRoad(plateauBase, "east") : plateauBase)();
+export const THUNDER_PLATEAU: MapLayout = /* @__PURE__ */ (() => EMBER_OPEN ? emberRoad(plateauWithIron) : plateauWithIron)();
 const towerWithCamp: MapLayout = /* @__PURE__ */ (() => (CAMP_OPEN ? {
   ...towerBase, links: towerBase.links!.map(g => g.id === "caravan" ? { ...g, to: CARAVAN_CAMP.id } : g),
 } : towerBase))();
@@ -219,6 +225,7 @@ export const MAP_LAYOUTS: Readonly<Record<string, MapLayout>> = { [MEADOW_01.id]
   ...(MILL_OPEN ? { [WINDMILL_BLUFF.id]: WINDMILL_BLUFF } : {}),
   ...(AMBER_OPEN ? { [AMBER_ROOT.id]: AMBER_ROOT } : {}),
   ...(FROST_OPEN ? { [FROSTGLASS_BASIN.id]: FROSTGLASS_BASIN } : {}),
+  ...(EMBER_OPEN ? { [EMBERCLIFF_FLATS.id]: EMBERCLIFF_FLATS } : {}),
   ...(SPIRIT_OPEN ? { [SPIRIT_WRECK.id]: SPIRIT_WRECK } : {}),
   ...(IRON_OPEN ? { [IRONWHORL_QUARRY.id]: IRONWHORL_QUARRY } : {}),
   ...(THUNDER_OPEN ? { [THUNDER_PLATEAU.id]: THUNDER_PLATEAU } : {}),

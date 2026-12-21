@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { WATCHTOWER, THUNDER_PLATEAU as field, TOWN_01 } from "@upclass/shared/data/maps.ts";
-import { IRON_OPEN, THUNDER_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
+import { EMBER_OPEN, IRON_OPEN, THUNDER_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
 import { ROOM_THUNDER, roomForMap } from "@upclass/shared/data/world.ts";
 import { entryMapFor } from "../../src/world/entry.ts";
 import { arrivalPoint, checkLinks, LinkWatcher } from "../../src/world/links.ts";
@@ -14,7 +14,7 @@ test("Thunder Plateau requires all adjacent maps and has a safe login fallback",
   assert.equal(THUNDER_OPEN,WEST_OPEN && process.env.UPCLASS_THUNDER_PLATEAU==="1");
   assert.equal(roomForMap(field.id),THUNDER_OPEN?ROOM_THUNDER:undefined);
   assert.equal(entryMapFor(field.id),THUNDER_OPEN?field.id:TOWN_01.id);
-  assert.equal(field.links!.length,IRON_OPEN?2:1);
+  assert.equal(field.links!.length,1+Number(IRON_OPEN)+Number(EMBER_OPEN));
 });
 for(const [key,other,back,axis,size] of pairs){
   test("Thunder Plateau paired gate · "+key,()=>{
