@@ -3,7 +3,7 @@
 import { Accounts } from "./auth/accounts.ts";
 import { accountSetup } from "./auth/setup.ts";
 import { CharacterEntry } from "./auth/character-entry.ts";
-import { setNoviceMode } from "./growth/novice-mode.ts";
+import { enableAccountNoviceMode } from "./growth/novice-mode.ts";
 import { GAME_PORT } from "@upclass/shared";
 import { createServer } from "./app.ts";
 import { createDurableServices, resolveSaveFile } from "./persistence/index.ts";
@@ -23,7 +23,7 @@ const beta = loadBetaConfigOrExit();
 const betaOn = beta.production || beta.inviteCodes.size > 0;
 const noviceEntry = process.env.UPCLASS_NOVICE_ENTRY === "1";
 if (noviceEntry && process.env.UPCLASS_ACCOUNTS !== "1") throw new Error("Novice entry requires accounts");
-if (noviceEntry) setNoviceMode(true);
+if (noviceEntry) enableAccountNoviceMode();
 
 // (G10.44 ทีม G) UPCLASS_TUTORIAL=1: บทสอนล่าครั้งแรกของมีนา (G10.2) และเควสหลัก · ตัวละครใหม่เริ่มในเมืองหน้ากิลด์
 // ไม่ตั้ง = ปิด (ค่าเริ่ม เจ้าของตัดสินสำหรับเบต้า): ไม่มีบริการบทสอน ตัวละครใหม่เริ่มแมพเดิม ภารกิจ first-steps เหมือนเดิม
