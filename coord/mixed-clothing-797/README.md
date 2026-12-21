@@ -23,3 +23,7 @@
 โค้ด [c6989dae](https://github.com/Blackwell-cc/MMORPG/commit/c6989dae8ce0b0f58cba2f10a8cc117a51967af6) สาขา codex/mixed-clothing-797 ใช้โค้ดจาก main และฐานอุปกรณ์ที่ขึ้นเบต้า · ไม่เปลี่ยนสเตตัส ไอเทมดรอป เซฟหรือออนไลน์ · รอตรวจรวมโดยหัวหน้า Claude · G7.15 G7.86 G7.11 G17.3
 
 วิธีสร้างภาพ ใช้ Vite ของ client พอร์ต 18217 และ node tools/e2e/mixed-clothing-review.mjs <โฟลเดอร์ผล> after; ภาพไอคอนประกอบจาก assets ใน tools/e2e/novice-pants-icon-review.mjs
+
+## R2 อยู่ระหว่างปรับ
+
+R1 ไม่ผ่าน เจ้าของให้ใช้ภาพอ้างอิงเมเปิลชาด เกล็ดศิลาและนักเดินทางเป็นตัวอย่างความเป็นธรรมชาติ จอง G7.97 สาขา codex/mixed-clothing-797 เฉพาะตัววาดเสื้อเดิม แขน ตำรา และเครื่องมือจับภาพ ไม่มีงานเซฟหรือเซิร์ฟเวอร์
