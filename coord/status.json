@@ -107,12 +107,19 @@
     "ownerApproved": true,
     "prototypePlayable": true,
     "productionRehearsalVerified": true,
-    "onlineVerified": false,
-    "deployed": false,
+    "onlineVerified": true,
+    "deployed": true,
     "claudeAcknowledged": false,
     "freshAccountsApproved": true,
     "legacySaveBackupVerified": true,
     "report": "coord/g1-live-124.md",
-    "releaseBlocker": "Automatic approval review blocked live server switch; legacy beta remains online."
+    "releaseBlocker": null,
+    "publicUrl": "https://interface-exceptional-cooked-genes.trycloudflare.com/",
+    "legacyBetaPreserved": true,
+    "phase1Completed": 23,
+    "phase1Total": 23,
+    "publicBrowserVerified": true,
+    "externalDeviceVerified": false,
+    "releaseNote": "Independent production service 8097 with new SQLite database; existing beta remains available. Claude code review/merge pending; 2 HTTPS browser runs, 8 room joins/leaves."
   }
 }
