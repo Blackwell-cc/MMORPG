@@ -261,7 +261,7 @@ export class ColyseusLink implements GameLink {
   private readonly client: JoinClient;
   private readonly emitter = new LinkEmitter();
   private readonly tokens: TokenStore;
-  private readonly joinOptions: BetaJoinOptions;
+  private readonly joinOptions: BetaJoinOptions & {accountTicket?:string;accountSlot?:string};
   private rtt: number = TUNING.rttFallbackMs;
   private pingTimer: ReturnType<typeof setInterval> | undefined;
   private everJoined = false;
@@ -338,6 +338,14 @@ export class ColyseusLink implements GameLink {
    * (รอบ 19) ปุ่ม "ลองอีกครั้ง" หลังหยุดลองเองเพราะเข้าห้องหมดเวลาติดกัน
    * false = ไม่ได้เริ่ม: กำลังเชื่อมต่ออยู่ (กดซ้ำไม่เข้าซ้อน) มีห้องอยู่แล้ว หรือตัวละครย้ายไปหน้าอื่น
    */
+  async leaveForPicker(): Promise<void> {
+    this.moved = true;
+    this.stopPing();
+    const room = this.room;
+    if (room) await room.leave(true);
+    this.tokens.clear();
+  }
+
   retryNow(): boolean {
     if (this.connecting || this.room || this.moved) return false;
     this.timeouts = 0;
@@ -532,6 +540,10 @@ export class ColyseusLink implements GameLink {
       for (;;) {
         try {
           const room = await this.open(tryToken && attempt === 0);
+          if (this.moved) {
+            await room.leave(true);
+            return;
+          }
           this.attach(room);
           return;
         } catch (err) {
@@ -607,6 +619,17 @@ export class ColyseusLink implements GameLink {
   }
 
   private async open(tryToken: boolean): Promise<Room> {
+    if (typeof location !== "undefined") {
+      const {accountStatus,accountPost,accountHref} = await import("../logic/account.ts");
+      const status=await accountStatus();
+      if(status?.enabled) {
+        if(!status.authenticated){this.moved=true;location.assign(accountHref());throw new Error("กรุณาเข้าสู่ระบบ")}
+        const response=await accountPost("ticket");
+        this.joinOptions.accountTicket=response.ticket;
+        const selected=new URLSearchParams(location.search).get("slot");
+        this.joinOptions.accountSlot=selected==="picker-extra"||selected==="extra"?"extra":selected==="third"?"third":"main";
+      }
+    }
     const token = tryToken ? this.tokens.load() : undefined;
     if (token) {
       try {

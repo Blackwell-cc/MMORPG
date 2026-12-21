@@ -15,6 +15,7 @@ import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { DropGlowPainter, dropGlowTier, type DropTier } from "./drop-glow.ts";
 import { drawElement, monsterCaption } from "./monster-mark.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
+import { MoonRipples } from "./paint-moon.ts";
 import { paintWind } from "./paint-wind.ts";
 import { paintPollen } from "./paint-pollen.ts";
 import { paintMeadow } from "./paint-meadow.ts";
@@ -61,6 +62,11 @@ import { paintDash, durationS as DASH_FX_S } from "./codex/dash-v82/paint-dash.m
 import { paintWalkMarker, durationS as WALK_FX_S } from "./codex/walk-marker-v96/paint-walk-marker.mjs";
 import { ICON_COIN, iconRect, worldImages, type WorldImages } from "./assets.ts";
 import { ArcherArt } from "./archer-art.ts";
+import { BurstArt } from "./archer-burst.ts";
+import { RootArt } from "./archer-roots.ts";
+import { HunterPulseArt, type PulseStep } from "./archer-pulse.ts";
+import { DewArt, type DewGain } from "./archer-dew.ts";
+import { EmberArt } from "./archer-fire.ts";
 import { MageArt } from "./mage-art.ts";
 import { makeAction, poseTime, WarriorView } from "./warrior.ts";
 import { RIG_ON, type RigArt } from "./warrior-rig.ts";
@@ -70,12 +76,12 @@ import { profiles as GAIT, scale as GAIT_SCALE } from "./codex/warrior-v99g/warr
 const RANGED_HALF_STRIDE = (GAIT.jog.stride * GAIT_SCALE) / 2;
 const RANGED_JUMP_PX = 65;
 
-import {hasNoviceOutfit} from "./novice-equipment-flags.mjs";
 import {noviceReady} from "./novice-outfit.mjs";
 
 import { IMPACT_GRACE_S, strikeOf, type StrikeRun } from "./warrior-strikes.ts";
 import { markers as rallyMarkers } from "./codex/warrior-v99g/warrior-play-v103/effects.mjs";
-import { lookBits, MEADOW_HAND_MASK, OUTFIT_03_MASK, TRACKER, type WornGear } from "../../logic/warrior-look.ts";
+import { trainingCapOn, lookBits, type WornGear } from "../../logic/warrior-look.ts";
+import { MarkArt } from "./archer-mark.ts";
 import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
 import { YoungleafView } from "./youngleaf-view.ts";
 import { splitDamage, YOUNGLEAF_LOOKS, youngleafKey } from "./youngleaf-look.ts";
@@ -254,7 +260,14 @@ export class ArtWorld implements WorldRenderer {
   private worldH = 0;
   private readonly mage = new MageArt();
   private readonly archer = new ArcherArt();
+  private readonly burst = new BurstArt();
+  private readonly ember = new EmberArt();
+  private readonly pulse = new HunterPulseArt();
+  private readonly dew = new DewArt();
+  private readonly mark = new MarkArt();
+  private readonly roots = new RootArt();
   private isRanged(id: string) { return this.mage.has(id) || this.archer.has(id); }
+  private readonly moonRipples = new MoonRipples();
   private readonly players = new Map<string, WarriorView>();
   private readonly mage541Fx = new Map<string,{
     action:import("@upclass/shared").ActionEvent;start:number;impact:number;
@@ -278,7 +291,7 @@ export class ArtWorld implements WorldRenderer {
   private pickups: PickupFx[] = [];
   private dodges: DodgeFx[] = [];
   /** (G6.10) เลขส่วนที่โล่ดูด (สีเทา) และป้ายโบนัสระหว่างสตัน ลอยข้างเลข HP */
-  private shieldNumbers: Array<{ time: number; x: number; y: number; amount: number }> = [];
+  private shieldNumbers: Array<{ time: number; x: number; y: number; amount: number; roots?:boolean }> = [];
   private bonusTags: Array<{ time: number; x: number; y: number; pct: number }> = [];
   /** ซูมกล้องของเฟรมนี้ (V80 ของทีม ก: 0.805–1.5) ป้ายบนโลกใช้คงขนาดบนจอ */
   private labelZoom = 1;
@@ -392,6 +405,7 @@ export class ArtWorld implements WorldRenderer {
     this.props = new PropLayer(layout, opts.collision, opts.showColliders, art);
     // ย้ายแมพ: เอฟเฟกต์ เลขดาเมจ ของที่กำลังเก็บ และวงเตือนของแมพเก่าไม่ตามมา (พิกัดคนละแมพ) · 13 ธ.ค.
     if (this.layout && this.layout.id !== layout.id) {
+      this.moonRipples.clear();
       this.effects = [];
       this.pickups = [];
       this.warnings.clear();
@@ -425,7 +439,7 @@ export class ArtWorld implements WorldRenderer {
   private dressed?: { key: string; url: string; canvas: HTMLCanvasElement };
   outfitPortrait() {
     const p = this.selfView();
-    if (!p || (!p.look.head && !p.starterOutfit && !hasNoviceOutfit(p.rigBits) && !(p.rigBits & (OUTFIT_03_MASK | MEADOW_HAND_MASK | TRACKER.sword | TRACKER.shield)))) return;
+    if (!p) return;
     const archer = this.archer.has(p.id);
     const mage = this.mage.has(p.id);
     // (G7.59) Layers load on first use: keep the cache key apart until they are ready, or the badge keeps the base look.
@@ -449,6 +463,13 @@ export class ArtWorld implements WorldRenderer {
     const face = archer ? this.archer.portrait() : this.mage.portrait();
     return face ? { ...face, job: archer ? "Archer" as const : "Mage" as const } : undefined;
   }
+  trackMark(id:string|undefined,count:number) { this.mark.track(id,count); }
+  confirmMark(id:string,event:NonNullable<import("@upclass/shared").HitEvent["huntMark"]>) {
+    this.mark.confirm(id,event,this.monsters.get(id),nowS());
+  }
+  hunterPulse(event:PulseStep) { this.pulse.confirm(event,nowS()); }
+  dewRestore(event:DewGain) { this.dew.restore(event,nowS()); }
+
   rangedCast(e: import("@upclass/shared").ActionEvent, elapsed: number): void {
     const start=nowS()-elapsed/1000;
     const spell=trialMageAttack(e.moveId,e.mageRank);
@@ -467,7 +488,11 @@ export class ArtWorld implements WorldRenderer {
     }
     else this.mage.launch(e, nowS()-elapsed/1000);
   }
-  rangedImpact(actionId: string, hitIndex = 0, targetId?: string,status?:HitEvent["mageStatus"]): void {
+  fireBurst(origin:{x:number;y:number}) {
+    this.burst.ignite(toDemo(origin.x),toDemo(origin.y),nowS());
+    if (this.nearSelf(origin.x,origin.y)) this.cue("sweep",0,false,"",{wx:origin.x,wy:origin.y});
+  }
+  rangedImpact(actionId: string, hitIndex = 0, targetId?: string,status?:HitEvent["mageStatus"], brand?:import("./archer-fire.ts").FireContact, seed?:import("./archer-seed.ts").SeedContact, thorns?:HitEvent["thorns"]): void {
     const fx=this.mage541Fx.get(actionId);
     const target=targetId ? this.monsters.get(targetId) : undefined;
     if (fx && target && targetId && hitIndex<100) {
@@ -485,7 +510,11 @@ export class ArtWorld implements WorldRenderer {
       this.mageStatuses.set(targetId,live);
     }
     this.mage.contact(actionId, nowS(), this.monsters);
-    this.archer.contact(actionId, nowS(), this.monsters, hitIndex, targetId);
+    this.archer.contact(actionId, nowS(), this.monsters, hitIndex, targetId, brand, seed, thorns,
+      !!thorns && !!this.players.get(thorns.casterId)?.isSelf);
+    if (thorns?.combo && hitIndex===0 && this.nearSelf(thorns.x,thorns.y)) {
+      this.cue("sweep",0,false,"",{wx:thorns.x,wy:thorns.y});
+    }
   }
   cancelRanged(id: string): void {
     this.mage.cancel(id);
@@ -497,13 +526,18 @@ export class ArtWorld implements WorldRenderer {
     const view = new WarriorView(init.id, init.isSelf);
     this.players.set(init.id, view);
     const world = this;
+    let appearance: string | undefined;
+    // Legacy characters have no saved hair. Use a visual default only while
+    // wearing a closed cap, without writing it back to their character.
+    const syncLook = () => view.look.set(appearance || (trainingCapOn(view.rigBits)
+      ? this.mage.has(init.id) ? "M08:9:0" : this.archer.has(init.id) ? "F05:3:0" : "M01:3:0"
+      : undefined));
     return {
-      setArcherTrial: (enabled) => this.archer.set(init.id,enabled),
-      setAppearance: (value) => view.look.set(value),
-
+      setArcherTrial: (enabled,wingMs,burstMs,rank) => { this.archer.set(init.id,enabled,wingMs,burstMs,rank); syncLook(); },
       setStarterOutfit: (enabled) => { view.starterOutfit=enabled; },
-
-      setMageTrial: (enabled) => this.mage.set(init.id, enabled),
+      setAppearance: (value) => { appearance = value; syncLook(); },
+      setMageTrial: (enabled) => { this.mage.set(init.id, enabled); syncLook(); },
+      setRootShield: (ms,amount) => this.roots.setShield(view,ms,amount,nowS()),
       setPosition: (x, y) => view.moveTo(x, y, nowS()),
       setFacing: (angle) => view.setFacingAngle(angle),
       setHp: (hp, maxHp) => {
@@ -534,7 +568,7 @@ export class ArtWorld implements WorldRenderer {
       },
       // (G16.8) ของที่สวม → ชุดบนโครง V99g
       setForgeGlow: (level: number) => { view.forgeLevel = level; },
-      setGear: (gear: WornGear | undefined) => view.setGear(lookBits(gear)),
+      setGear: (gear: WornGear | undefined) => { view.setGear(lookBits(gear)); syncLook(); },
       // (G5.19) ตั้งโล่ตามเซิร์ฟเวอร์
       setWard: (leftMs: number, rank: number) => view.rig.setWard(leftMs / 1000, rank, nowS()),
       destroy: () => {
@@ -562,6 +596,7 @@ export class ArtWorld implements WorldRenderer {
       },
       // (G6.10) โล่และสตันจากสถานะห้อง
       setShield: (shield, shieldMax) => view.setShield(shield, shieldMax),
+      setRoot: ms => this.roots.setRoot(view,ms,nowS()),
       setStun: (leftMs) => view.setStun(leftMs, nowS()),
       setLevel: (level) => { view.level = level; },
       setHp: (hp, maxHp) => view.setHp(hp, maxHp),
@@ -727,6 +762,8 @@ export class ArtWorld implements WorldRenderer {
       const m = spec.targetId ? this.monsters.get(spec.targetId) : undefined;
       const x = m ? m.x : toDemo(spec.at.x);
       const y = m ? m.y : toDemo(spec.at.y);
+      if (spec.burstHit) this.burst.contact(x,y,now);
+      if (spec.ember) this.ember.ignite(spec.ember.actionId, spec.ember.percent, !!attacker?.isSelf, x, y, now);
       const angle = attacker ? Math.atan2(y - attacker.y, x - attacker.x) : 0;
       m?.hit(now, kind === "sweep" ? 1 : spec.critical ? 0.75 : 0.53, angle, spec.killed === true);
       // (G6.10) โล่แตก/สตันจาก HitEvent: ภาพแตกเล่นครั้งเดียวตอนนี้ · กลับเข้าฉากกลางสตันอ่านจากสถานะห้อง ไม่เล่นซ้ำ
@@ -743,7 +780,8 @@ export class ArtWorld implements WorldRenderer {
       // Only the text moves. Leave the spark and hit coordinates on the mob.
       const hero = this.selfView();
       const close = hero && this.isRanged(hero.id) && Math.abs(x-hero.x) < 86 && Math.abs(y-hero.y) < 115;
-      const readout = close ? hero.x + (x < hero.x ? -82 : 82) : undefined;
+      const lane = hero && this.mark.numberLane(spec.targetId,x,y,hero,this.labelZoom);
+      const readout = lane ?? (close ? hero.x + (x < hero.x ? -82 : 82) : undefined);
       if (showMain) {
         this.effects.push({
           type: "hit",
@@ -762,7 +800,7 @@ export class ArtWorld implements WorldRenderer {
         });
       }
       if (part.shield > 0) this.shieldNumbers.push({ time: now, x: readout === undefined ? x : readout + 26, y, amount: part.shield });
-      if (part.bonusPct > 0 && part.hp > 0) this.bonusTags.push({ time: now, x, y, pct: part.bonusPct });
+      if (part.bonusPct > 0 && part.hp > 0) this.bonusTags.push({ time: now, x: lane === undefined ? x : lane - 58, y: lane === undefined ? y : y-38, pct: part.bonusPct });
       if (this.shieldNumbers.length > 24) this.shieldNumbers.shift();
       if (this.bonusTags.length > 24) this.bonusTags.shift();
       // ภาพค้างชั่วครู่ตอนท่าโดนครั้งแรก ใช้เวลา hitStopMs จากตารางท่า (ภาพเท่านั้น)
@@ -787,11 +825,17 @@ export class ArtWorld implements WorldRenderer {
       if (!p) return;
       const from = spec.attackerId ? (this.monsters.get(spec.attackerId) ?? this.players.get(spec.attackerId)) : undefined;
       const angle = from ? Math.atan2(p.y - from.y, p.x - from.x) : p.facing > 0 ? Math.PI : 0;
+      const readout = p.isSelf && this.isRanged(p.id) ? p.x + (from && from.x < p.x ? 69 : -69) : p.x;
+      if (spec.absorbed && this.archer.has(p.id)) {
+        this.shieldNumbers.push({time:now, x:readout, y:p.y+19, amount:spec.absorbed, roots:true});
+        if (this.shieldNumbers.length > 24) this.shieldNumbers.shift();
+        if (!spec.amount) return;
+      }
       p.hurt = {
         time: now,
         angle,
         amount: spec.amount,
-        x: p.isSelf && this.isRanged(p.id) ? p.x + (from && from.x < p.x ? 69 : -69) : p.x,
+        x: readout,
         y: p.y,
         contactX: from ? (from.x + p.x) / 2 - 3 : p.x,
         contactY: p.y - 37,
@@ -879,7 +923,6 @@ export class ArtWorld implements WorldRenderer {
 
   /** (U8 ข้อเสนอ) มานาตัวเรา ใช้วาดหลอด MP เหนือหัวเฉพาะตัวเรา */
   private ownMp?: OwnMp;
-
   setOwnMp(mp: number, maxMp: number): void {
     this.ownMp = { mp, maxMp };
   }
@@ -1105,6 +1148,7 @@ export class ArtWorld implements WorldRenderer {
       art.update(view);
       art.drawGround(ctx, view);
       art.drawFlat(ctx, view);
+      if (this.layout?.id === "moon-mirror-01") this.moonRipples.paint(ctx, view, now, this.players.values(), REDUCED_MOTION?.matches ?? CALM);
       if (this.layout?.id === "wind-rise-01" && !(REDUCED_MOTION?.matches ?? CALM)) paintWind(ctx,view,now);
       if (this.layout?.id === "pollen-bells-01") paintPollen(ctx,view,(REDUCED_MOTION?.matches ?? CALM) ? 0 : now);
     } else if (this.ground) {
@@ -1121,7 +1165,7 @@ export class ArtWorld implements WorldRenderer {
     const village = this.layout?.id === "town-01" ? this.layout : undefined;
     const meadow = this.layout && [
       "meadow-01", "hollowwood-01", "forest-stairs-01", "watchtower-01",
-      "caravan-camp-01", "windmill-bluff-01", "amber-root-01", "crystal-cavern-01", "bell-pines-01", "plum-ridge-01", "sun-ruins-01", "wildwood-01", "pollen-bells-01", "wind-rise-01",
+      "caravan-camp-01", "windmill-bluff-01", "amber-root-01", "crystal-cavern-01", "bell-pines-01", "plum-ridge-01", "sun-ruins-01", "wildwood-01", "pollen-bells-01", "wind-rise-01", "moon-mirror-01", "thunder-plateau-01", "ironwhorl-quarry-01", "spirit-wreck-01", "frostglass-basin-01", "embercliff-flats-01", "shadowveil-pavilion-01",
     ].includes(this.layout.id) ? this.layout : undefined;
     const gateTime = (REDUCED_MOTION?.matches ?? CALM) ? 0 : now;
     let gatePlayer: {x:number;y:number;level:number} | undefined;
@@ -1142,6 +1186,13 @@ export class ArtWorld implements WorldRenderer {
 
     // ชั้นพื้น: รอยแตกและตราดาบกวาด วงเตือน วงใต้เท้า เงา ของบนพื้น
     const rigCalm = REDUCED_MOTION ? REDUCED_MOTION.matches : CALM;
+    this.archer.stormGround(ctx,now,rigCalm);
+    this.burst.ground(ctx,now,rigCalm);
+    this.dew.draw(ctx,now,rigCalm,this.players,true);
+    for (const p of this.players.values()) {
+      if (this.archer.has(p.id) && p.wx>=view.x-150 && p.wx<=view.right+150 && p.wy>=view.y-85 && p.wy<=view.bottom+85)
+        this.archer.ground(ctx,p,now,rigCalm);
+    }
     if (RIG_ON) this.drawRigGround(ctx, view, now, rigCalm, img as unknown as RigArt);
     else {
       const charging = [...this.players.values()].filter((p) => p.action?.kind === "skill" && !p.action.contacted && now >= p.action.startAt);
@@ -1200,9 +1251,17 @@ export class ArtWorld implements WorldRenderer {
     const bottom = toDemo(view.y + view.height) + 220;
     for (const m of this.monsters.values()) {
       if (m.hidden || m.x < left || m.x > right || m.y < top || m.y > bottom) continue;
-      actors.push({ y: m.y, draw: () => m.draw(ctx, img, now) });
+      actors.push({ y: m.y, draw: () => {
+        this.roots.monster(ctx,m,now,rigCalm,false);
+        m.draw(ctx, img, now);
+        this.roots.monster(ctx,m,now,rigCalm,true);
+      }});
     }
-    for (const p of this.players.values()) actors.push({ y: p.y, draw: () => this.drawWarrior(ctx, img, p, now, rigCalm) });
+    for (const p of this.players.values()) actors.push({ y: p.y, draw: () => {
+      this.roots.player(ctx,p,now,rigCalm,false);
+      this.drawWarrior(ctx, img, p, now, rigCalm);
+      this.roots.player(ctx,p,now,rigCalm,true);
+    }});
     // ของประกอบและคนประกอบฉาก (เมือง v69) ที่มีภาพแยกชิ้น เรียงตามจุดยึดที่โคน วาดในพิกเซลโลก ของที่บังตัวเราโปร่งลง
     let focus: { x: number; y: number } | undefined;
     for (const p of this.players.values()) if (p.isSelf) focus = { x: p.wx, y: p.wy };
@@ -1258,7 +1317,11 @@ export class ArtWorld implements WorldRenderer {
       if(!states.size) this.mageStatuses.delete(id);
     }
     ctx.restore();
-    this.archer.front(ctx, now, CALM, this.monsters);
+    this.archer.front(ctx, now, rigCalm, this.monsters);
+    this.ember.draw(ctx, now, rigCalm);
+    this.mark.impact(ctx,this.monsters,now,rigCalm);
+    this.burst.draw(ctx,now,rigCalm);
+    this.dew.draw(ctx,now,rigCalm,this.players,false);
     // ?debug=collide: เส้นขอบชนทับภาพทุกอย่าง จะได้เทียบกับภาพได้ชัด
     if (this.props) {
       ctx.save();
@@ -1336,6 +1399,13 @@ export class ArtWorld implements WorldRenderer {
       const numbers = mage ? this.effects.map(e => typeof e.numberX === "number" ? { ...e, x: e.numberX } : e) : this.effects;
       paintNumbers(ctx, numbers, now, CALM, mobs);
       this.drawShieldNumbers(ctx, now);
+    }
+    if (local && this.archer.has(local.id) && local.life.kind === "alive") {
+      this.mark.label(ctx,this.monsters,now,rigCalm,this.labelZoom,NAME_FONT,local,displaySettings.on("damageNumbers"));
+      const numbers = displaySettings.on("damageNumbers");
+      const fire = this.ember.caption(ctx, now, rigCalm, local, NAME_FONT, numbers);
+      const dew = this.dew.caption(ctx, now, rigCalm, local, NAME_FONT, numbers, lowered.size>0);
+      this.pulse.draw(ctx,now,rigCalm,local,NAME_FONT,numbers,Math.max(lowered.size ? 84 : 24,fire ?? 0,dew ?? 0));
     }
     this.drawDodges(ctx, now);
     this.drawPickups(ctx, now);
@@ -1811,6 +1881,14 @@ export class ArtWorld implements WorldRenderer {
     for (const n of this.shieldNumbers) {
       const { dy, alpha } = rise(now - n.time);
       ctx.globalAlpha = alpha;
+      if (n.roots) {
+        const text = "โล่ −"+n.amount;
+        ctx.font = "700 17px "+NAME_FONT;
+        ctx.fillStyle="#c0ff86"; ctx.lineWidth=4.5;
+        ctx.strokeText(text,n.x,n.y-86-dy);
+        ctx.fillText(text,n.x,n.y-86-dy);
+        continue;
+      }
       ctx.font = '700 24px "Warrior Combat", sans-serif';
       ctx.lineWidth = 4.2;
       ctx.fillStyle = "#d4d6da";

@@ -1,9 +1,20 @@
 // (G18.29 · แชมป์ ทีม H 19 ธ.ค. 2026) เลือก Warrior Mage Archer (ทดลอง) บนเบต้าออนไลน์: ลิงก์ระหว่างหน้าเกมกับหน้าเลือก
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CLASS_PARAMS, PICKER_PATH, classGameHref, hasClassChoice, needsClassPick, pickerHref } from "../src/logic/class-pick.ts";
+import { CLASS_PARAMS, PICKER_PATH, classGameHref, hasClassChoice, needsClassPick, pickerHref, pickerUsesSharedServer } from "../src/logic/class-pick.ts";
 import { fetchBetaInfo } from "../src/logic/invite-code.ts";
 import { playerSlot } from "../src/logic/player-slot.ts";
+
+test("G1 custom-port picker uses the existing account server and keeps its port on create", () => {
+  assert.equal(pickerUsesSharedServer("?port=2821", false), true);
+  assert.equal(classGameHref("?port=2821", "warrior", true), "/?port=2821&play=warrior&slot=picker-extra");
+  assert.equal(pickerUsesSharedServer("", false), false);
+  for (const value of ["0", "-1", "65536", "abc", "2821.5", ""]) {
+    assert.equal(pickerUsesSharedServer("?port=" + value, false), false, value);
+  }
+  assert.equal(pickerUsesSharedServer("", true), true);
+  assert.equal(pickerUsesSharedServer("", false, true), true);
+});
 
 test("หน้าเกมพาไปหน้าเลือกเฉพาะเมื่อเซิร์ฟเวอร์เปิดคลาสทดลองและลิงก์ยังไม่ระบุอาชีพ", () => {
   assert.equal(needsClassPick("", { trialClasses: true }), true);

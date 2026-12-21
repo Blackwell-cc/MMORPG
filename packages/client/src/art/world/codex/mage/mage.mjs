@@ -1091,8 +1091,8 @@ function draw(c, img, actor, kit, r, x, y, size, side = 1, guide = false) {
   c.imageSmoothingQuality = "high";
   if (img.shadow) c.drawImage(img.shadow, -171, -34, 355, 69);
   const layers = img.outfit03;
-  const drawHand = actor === "warrior" && layers?.hand ? layers.hand : glove;
-  const leftHand = actor === "warrior" && layers?.hand ? (c2, holding = true) => layers.hand(c2, "left", holding) : glove;
+  const drawHand = layers?.hand ? layers.hand : glove;
+  const leftHand = layers?.hand ? (c2, holding = true) => layers.hand(c2, "left", holding) : glove;
   const robe = !layers?.chest && kit.body === "robe";
   if (robe) cloak(c, r);
   if (img.customHead) joint(c, r.neck, () => img.customHead.back(c));

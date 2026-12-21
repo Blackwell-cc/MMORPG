@@ -8,6 +8,10 @@ import { BONUS_KEYS, gearBonusOf, gearBonusTotals, LEGACY_GEAR_BONUS, noBonus, T
 
 test("ของเดิม: ค่าตรง G7.66 ที่เจ้าของรับ ทีละรหัสไอเทมจริง", () => {
   assert.deepEqual(LEGACY_GEAR_BONUS, {
+    [ITEM.oakGuard]: {def:2},
+    [ITEM.sporeSage]: {mp:8},
+    [ITEM.rangerLeaf]: {hp:6},
+    [ITEM.oakQuiver]: {hp:6},
     [ITEM.leatherCap]: { hp: 10 },
     [ITEM.travelerPants]: { def: 2 },
     [ITEM.travelerOutfit]: { def: 3, hp: 5 },

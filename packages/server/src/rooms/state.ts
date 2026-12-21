@@ -38,6 +38,18 @@ export const PlayerState = schema({
   starterOutfit: t.boolean().default(false),
   archerTrial: t.boolean().default(false),
   appearance: t.string().default(""),
+  wingUntil: t.number().default(0),
+  wingReadyAt: t.number().default(0),
+  wingRank: t.number().default(0),
+  burstUntil: t.number().default(0),
+  burstReadyAt: t.number().default(0),
+  burstRank: t.number().default(0),
+  rootShield: t.number().default(0),
+  rootShieldUntil: t.number().default(0),
+  rootsReadyAt: t.number().default(0),
+  sightRank: t.number().default(0),
+  markTargetId: t.string().default(""),
+  markCount: t.number().default(0),
 });
 export type PlayerState = SchemaType<typeof PlayerState>;
 
@@ -58,6 +70,7 @@ export const MonsterState = schema({
   /** (G5.16 แชมป์) คำรามท้ารบ: ถูกเรียกถึงเวลานี้ และรหัสห้องของผู้เรียก */
   tauntUntil: t.number().default(0),
   tauntBy: t.string().default(""),
+  rootUntil: t.number().default(0),
 });
 export type MonsterState = SchemaType<typeof MonsterState>;
 

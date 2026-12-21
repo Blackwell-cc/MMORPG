@@ -1,3 +1,4 @@
+import { hasMain, hasOff } from "../../logic/warrior-look.ts";
 import { forgeGlow } from "./forge-glow.ts";
 import type { ActionEvent, MageBoltEvent } from "@upclass/shared";
 import { MAGE_PERIOD_MS, MAGE_RATE, MAGE_SPEED, AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
@@ -6,6 +7,7 @@ import type { WarriorView } from "./warrior.ts";
 import type { SlimeView } from "./slime.ts";
 import type { WorldImages } from "./assets.ts";
 import { at, focus, hug } from "./meadow-hands.mjs";
+import { fittedHead } from "./character-look.ts";
 import { outfitLayers } from "./outfit-layers.ts";
 import { noviceLayers } from "./novice-outfit.mjs";
 import { warriorKit } from "./warrior-rig.ts";
@@ -63,11 +65,13 @@ export class MageArt {
     if (bits & 2) { kit.legs = "wolf"; kit.feet = "wolf"; }
     if (bits & 4) kit["right-hand"] = "wolf";
     if (bits & 8) kit["left-hand"] = "wolf";
+    if (!hasMain(bits)) kit["right-hand"]="none";
+    if (!hasOff(bits)) kit["left-hand"]="none";
     return kit;
   }
   drawPortrait(c: Ctx, img: WorldImages, bits: number, mage: boolean, customHead?: import("./character-look.ts").CharacterHead, starter=false) {
-    const outfit03 = noviceLayers(outfitLayers(img,bits),bits,starter);
-    const base = { customHead, face:img.idle, parts:img.rig, shield:img.wolfShield, outfit03 };
+    const outfit03 = noviceLayers(outfitLayers(img,bits,customHead?.key),bits,starter);
+    const base = { customHead: fittedHead(customHead, outfit03, mage ? "wizard" : "steel"), face:img.idle, parts:img.rig, shield:img.wolfShield, outfit03 };
     if (!mage) {
       draw(c,base,"warrior",warriorKit(bits),evaluate("idle",0),204,498,1,1);
       return true;
@@ -75,6 +79,7 @@ export class MageArt {
     if (!this.art) return false;
     const {studio,layers} = this.art;
     const kit = this.kit(studio,bits);
+    if (customHead) kit.head = "none";
     const pose = studio.rig(kit,{walk:false,ms:0,distance:0});
     if (outfit03?.book) hug(pose);
     studio.actor(c,{...layers,...base},"mage",kit,204,507,1,1,false,{pose});
@@ -174,17 +179,18 @@ export class MageArt {
     }
     const {studio,layers} = this.art;
     const kit = this.kit(studio,p.rigBits);
+    if (p.look.head) kit.head = "none";
     const castPose = (phase: number) => skeleton({kit, moving, time:now*1000, gait:"jog", walked:body.walked, cast:true},phase);
     const r = body.cast ? castPose(ms) : studio.rig(kit,{walk:moving,ms:now*1000,distance:body.walked});
-    const outfit03 = noviceLayers(outfitLayers(img,p.rigBits),p.rigBits,p.starterOutfit);
+    const outfit03 = noviceLayers(outfitLayers(img,p.rigBits,p.look.head?.key),p.rigBits,p.starterOutfit);
 
     if (outfit03?.book) hug(r);
-    studio.actor(ctx,{...layers,outfit03,customHead:p.look.head,face:img.idle,parts:img.rig,shield:img.wolfShield,shadow:img.shadow},
+    studio.actor(ctx,{...layers,outfit03,customHead:fittedHead(p.look.head, outfit03, "wizard"),face:img.idle,parts:img.rig,shield:img.wolfShield,shadow:img.shadow},
       "mage",kit,0,0,scale/UNIT,side,true,{pose:r});
     // The star staff's crystal is 111 rig units above the hand. Equipped staves use their own socket.
     const socket = outfit03?.staff ? (outfit03.focus ?? focus)
       : (pose: typeof r) => at(pose.right.hand,0,-111*(pose.projection ?? 1));
-    if (alive && p.forgeLevel >= 7) {
+    if (alive && hasMain(p.rigBits) && p.forgeLevel >= 7) {
       // Forge glow (+7 and up) rides the staff tip, same as the Warrior blade and Archer bow.
       const tip = socket(r);
       ctx.save();

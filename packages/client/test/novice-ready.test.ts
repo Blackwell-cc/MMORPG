@@ -14,14 +14,14 @@ test("a returning Novice with both clothes removed still waits for raster hands 
   }
   Object.defineProperty(globalThis, "Image", { value: FakeImage, configurable: true });
   try {
-    assert.equal(noviceReady(0), true);
-    assert.equal(requested.length, 0);
+    assert.equal(noviceReady(0), false);
+    assert.ok(requested.some(url=>url.endsWith('/handRelaxLeft.png')));
     assert.equal(noviceReady(0, true), false);
     await new Promise<void>((resolve) => setImmediate(resolve));
     assert.equal(noviceReady(0, true), true);
-    assert.equal(requested.length, NOVICE_PARTS.length);
+    assert.equal(requested.length, NOVICE_PARTS.filter(k=>!k.startsWith('starter')).length);
     assert.ok(requested.some((url) => url.endsWith("/handGrip.png")));
-    assert.ok(requested.some((url) => url.endsWith("/starterSword.png")));
+    assert.ok(!requested.some((url) => /starter(Sword|Shield)\.png$/.test(url)));
   } finally {
     if (original) Object.defineProperty(globalThis, "Image", original);
     else Reflect.deleteProperty(globalThis, "Image");

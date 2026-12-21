@@ -35,6 +35,11 @@ if (GAME_PORT === 2567) {
 }
 fs.mkdirSync(OUT, { recursive: true });
 
+// Confirm the mandatory first-login name on isolated QA characters.
+const AUTO_NAME_JS = `(() => { setInterval(() => { try {
+  const n = globalThis.__upclass?.naming?.(); if (!n || n.flow.phase !== "editing") return;
+  if (n.flow.error === "taken") n.flow.setText(n.flow.text + Math.floor(Math.random() * 10));
+  n.submit(); } catch {} }, 150); })()`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const T0 = Date.now();
 const log = (...m) => console.log(`[${((Date.now() - T0) / 1000).toFixed(1).padStart(6)}s]`, ...m);
@@ -141,6 +146,7 @@ async function launch() {
   const page = new Page(ws);
   await page.send("Page.enable");
   await page.send("Runtime.enable");
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: AUTO_NAME_JS });
   await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
   return { page, proc, debugPort, exited: new Promise((r) => proc.once("exit", r)) };
 }

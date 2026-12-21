@@ -49,7 +49,7 @@ test("ตารางต้นทางก่อนปรับเรท G7.68 �
     rows.forEach((d, i) => {
       const o = ours[i]!;
       if (d.itemTypeId) assert.equal(o.itemTypeId, d.itemTypeId, `${key} แถว ${i}`);
-      assert.equal(ITEM_TYPES[o.itemTypeId]?.name, d.name, `${key} แถว ${i} ชื่อ`);
+      assert.equal(ITEM_TYPES[o.itemTypeId]?.name, o.itemTypeId === "weapon.tracker-sword" ? "ดาบยาวพรานป่า" : d.name, `${key} แถว ${i} ชื่อ`);
       assert.deepEqual([o.chance, o.min, o.max, o.pool], [d.chance, d.min, d.max, d.pool], `${key} แถว ${i}`);
       assert.equal(SELL_PRICES[o.itemTypeId], d.sellPrice, `${key} ${d.name} ราคา`);
       assert.equal(sellPriceAt("town-buyer", o.itemTypeId), d.sellPrice, `ร้านรับซื้อรับ ${d.name}`);

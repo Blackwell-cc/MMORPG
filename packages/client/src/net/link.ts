@@ -156,6 +156,7 @@ export interface GameLink {
   readonly state: FieldStateLike | undefined;
   /** โหมดจำลองหรือไม่ */
   readonly isFake: boolean;
+  leaveForPicker?(): Promise<void>;
   start(): void;
   /** (ลูกทีม ก รอบ 19) ปุ่มลองอีกครั้งหลังเข้าห้องหมดเวลาติดกัน · false = ไม่ได้เริ่ม (กำลังต่ออยู่ / มีห้องแล้ว) */
   retryNow?(): boolean;

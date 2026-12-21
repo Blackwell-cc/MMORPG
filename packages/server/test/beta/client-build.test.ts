@@ -27,7 +27,7 @@ function openMaps(env: Record<string, string>): { maps: string[]; pines: string;
 
 test("ชื่อสวิตช์ที่หน้าเกมฝังอ่านจาก define ใน vite.config.ts จริง (มีแผนที่ใหม่ทั้งสอง)", () => {
   const names = clientSwitchNames(viteConfig);
-  for (const n of ["UPCLASS_HOLLOWWOOD", "UPCLASS_BELL_PINES", "UPCLASS_PLUM_RIDGE", "UPCLASS_SUN_RUINS", "UPCLASS_WILDWOOD", "UPCLASS_POLLEN_BELLS", "UPCLASS_WIND_RISE"]) assert.ok(names.includes(n), n);
+  for (const n of ["UPCLASS_HOLLOWWOOD", "UPCLASS_BELL_PINES", "UPCLASS_PLUM_RIDGE", "UPCLASS_SUN_RUINS", "UPCLASS_WILDWOOD", "UPCLASS_POLLEN_BELLS", "UPCLASS_WIND_RISE", "UPCLASS_MOON_MIRROR", "UPCLASS_THUNDER_PLATEAU", "UPCLASS_IRONWHORL_QUARRY", "UPCLASS_SPIRIT_WRECK", "UPCLASS_FROSTGLASS_BASIN","UPCLASS_EMBERCLIFF_FLATS","UPCLASS_SHADOWVEIL_PAVILION"]) assert.ok(names.includes(n), n);
   assert.deepEqual(names, [...new Set(names)].sort(), "ไม่ซ้ำ เรียงแล้ว");
   assert.deepEqual(clientSwitchNames('define: { "process.env.UPCLASS_A": 1, x: process.env.UPCLASS_A }'), ["UPCLASS_A"]);
 });
@@ -92,4 +92,45 @@ test("Wind Rise requires all routes, independently of Wildwood",()=>{
     UPCLASS_BELL_PINES:"1",UPCLASS_PLUM_RIDGE:"1",UPCLASS_SUN_RUINS:"1",UPCLASS_WIND_RISE:"1"};
   assert.ok(openMaps(all).maps.includes("wind-rise-01"));
   for (const k of Object.keys(all)) assert.ok(!openMaps({...all,[k]:"0"}).maps.includes("wind-rise-01"),k);
+});
+
+test("Moon Mirror opens with both neighbours, independently of Wind Rise",()=>{
+  const all = {UPCLASS_HOLLOWWOOD:"1",UPCLASS_WEST_FIELDS:"1",UPCLASS_POLLEN_BELLS:"1",UPCLASS_MOON_MIRROR:"1"};
+  assert.ok(openMaps(all).maps.includes("moon-mirror-01"));
+  for (const k of Object.keys(all)) assert.ok(!openMaps({...all,[k]:"0"}).maps.includes("moon-mirror-01"),k);
+});
+
+test("Thunder Plateau needs Watchtower, independently of Moon Mirror",()=>{
+  const all = {UPCLASS_HOLLOWWOOD:"1",UPCLASS_WEST_FIELDS:"1",UPCLASS_THUNDER_PLATEAU:"1"};
+  assert.ok(openMaps(all).maps.includes("thunder-plateau-01"));
+  for(const k of Object.keys(all))assert.ok(!openMaps({...all,[k]:"0"}).maps.includes("thunder-plateau-01"),k);
+});
+
+test("Ironwhorl requires both approaches and its own flag",()=>{
+  const all={UPCLASS_HOLLOWWOOD:"1",UPCLASS_WEST_FIELDS:"1",UPCLASS_THUNDER_PLATEAU:"1",UPCLASS_CARAVAN_CAMP:"1",UPCLASS_IRONWHORL_QUARRY:"1"};
+  assert.ok(openMaps(all).maps.includes("ironwhorl-quarry-01"));
+  for(const k of Object.keys(all))assert.ok(!openMaps({...all,[k]:"0"}).maps.includes("ironwhorl-quarry-01"),k);
+});
+
+test("Spirit Wreck requires both gates and its own flag",()=>{
+  const all={UPCLASS_HOLLOWWOOD:"1",UPCLASS_WEST_FIELDS:"1",UPCLASS_THUNDER_PLATEAU:"1",UPCLASS_CARAVAN_CAMP:"1",UPCLASS_IRONWHORL_QUARRY:"1",UPCLASS_WINDMILL:"1",UPCLASS_SPIRIT_WRECK:"1"};
+  assert.ok(openMaps(all).maps.includes("spirit-wreck-01"));
+  for(const k of Object.keys(all))assert.ok(!openMaps({...all,[k]:"0"}).maps.includes("spirit-wreck-01"),k);
+});
+
+test("Frostglass Basin requires a complete path through Spirit Wreck",()=>{
+ const all={UPCLASS_HOLLOWWOOD:"1",UPCLASS_WEST_FIELDS:"1",UPCLASS_THUNDER_PLATEAU:"1",UPCLASS_CARAVAN_CAMP:"1",UPCLASS_IRONWHORL_QUARRY:"1",UPCLASS_WINDMILL:"1",UPCLASS_SPIRIT_WRECK:"1",UPCLASS_FROSTGLASS_BASIN:"1"};
+ assert.ok(openMaps(all).maps.includes("frostglass-basin-01"));
+ for(const k of Object.keys(all))assert.ok(!openMaps({...all,[k]:"0"}).maps.includes("frostglass-basin-01"),k);
+});
+
+test("Embercliff Flats requires the Thunder Plateau path",()=>{
+ const all={UPCLASS_HOLLOWWOOD:"1",UPCLASS_WEST_FIELDS:"1",UPCLASS_THUNDER_PLATEAU:"1",UPCLASS_EMBERCLIFF_FLATS:"1"};
+ assert.ok(openMaps(all).maps.includes("embercliff-flats-01"));
+ for(const k of Object.keys(all)) assert.ok(!openMaps({...all,[k]:"0"}).maps.includes("embercliff-flats-01"),k);
+});
+test("Shadowveil Pavilion requires the Frostglass Basin path",()=>{
+ const all={UPCLASS_HOLLOWWOOD:"1",UPCLASS_WEST_FIELDS:"1",UPCLASS_THUNDER_PLATEAU:"1",UPCLASS_CARAVAN_CAMP:"1",UPCLASS_IRONWHORL_QUARRY:"1",UPCLASS_WINDMILL:"1",UPCLASS_SPIRIT_WRECK:"1",UPCLASS_FROSTGLASS_BASIN:"1",UPCLASS_SHADOWVEIL_PAVILION:"1"};
+ assert.ok(openMaps(all).maps.includes("shadowveil-pavilion-01"));
+ for(const k of Object.keys(all)) assert.ok(!openMaps({...all,[k]:"0"}).maps.includes("shadowveil-pavilion-01"),k);
 });
