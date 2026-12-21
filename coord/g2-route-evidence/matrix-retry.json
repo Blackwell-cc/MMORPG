@@ -1,0 +1,39 @@
+[
+  {
+    "label": "auto-spawn-guild-clerk",
+    "ok": true,
+    "from": {
+      "map": "town-01",
+      "x": 3799.492919921875,
+      "y": 1299.7237548828125
+    },
+    "end": {
+      "map": "town-01",
+      "x": 3993.71826171875,
+      "y": 1237.4984130859375
+    },
+    "legs": 1,
+    "hops": 0
+  },
+  {
+    "label": "auto-gate-guild-clerk",
+    "ok": true,
+    "from": {
+      "map": "town-01",
+      "x": 6060,
+      "y": 785
+    },
+    "end": {
+      "map": "town-01",
+      "x": 4120.09130859375,
+      "y": 1173.90869140625
+    },
+    "legs": 1,
+    "hops": 0
+  },
+  {
+    "label": "page-errors",
+    "ok": true,
+    "errors": []
+  }
+]
