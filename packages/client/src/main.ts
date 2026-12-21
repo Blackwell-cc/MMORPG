@@ -3,7 +3,8 @@
 // ?slot=2   ใช้ตัวละครแยกในเบราว์เซอร์เดียวกัน ไว้ทดสอบสองคน
 // ?name=... ตั้งชื่อบนหัว
 // ?art=0   ใช้รูปทรงชั่วคราวแทนภาพจริง
-import { requireAccount, accountStatus } from "./logic/account.ts";
+import { requireAccount, accountStatus, accountPost } from "./logic/account.ts";
+import { gameExits, logoutHref } from "./logic/account-exit.ts";
 import Phaser from "phaser";
 import { FieldScene } from "./scenes/FieldScene.ts";
 import { createPlaceholderRenderer } from "./placeholder/index.ts";
@@ -63,22 +64,33 @@ async function boot(): Promise<void> {
     document.title = "UPCLASS Online · BETA";
   }
   const link = await createLink();
-  let choosing = false;
-  window.addEventListener("upclass:select-character", () => {
-    if (choosing) return;
-    choosing = true;
+  // (G1.27 แชมป์ ทีม G) ปุ่มในหน้าตั้งค่า: กลับหน้าเลือกตัวละคร (คลาสทดลองหรือบัญชีที่มีหน้าแท่น) และออกจากระบบ (บัญชี)
+  //   ตัดสินด้วย gameExits ตัวเดียวกับที่ใช้ซ่อนปุ่ม · กดได้ทีละอย่าง · ไม่สำเร็จ = แจ้งหน้าตั้งค่าให้กดใหม่ เกมยังเล่นต่อได้
+  let leaving = false;
+  const leaveGame = (kind: "select" | "logout") => {
+    if (leaving) return;
+    leaving = true;
     void (async () => {
       try {
-        const info = await fetchBetaInfo(defaultEndpoint());
-        if (info?.trialClasses !== true && !(await accountStatus())?.characterEntry) throw new Error("Character selection unavailable");
+        const exits = gameExits(await fetchBetaInfo(defaultEndpoint()), await accountStatus());
+        if (!exits[kind]) throw new Error(kind === "select" ? "Character selection unavailable" : "Not signed in");
+        if (kind === "logout") {
+          // ออกจากระบบที่เซิร์ฟเวอร์ก่อน: ไม่สำเร็จ = ยังอยู่ในห้องเล่นต่อได้ · สำเร็จแล้วออกจากห้อง (บันทึกตัวละคร) แล้วไปหน้าบัญชี
+          await accountPost("logout");
+          await link.leaveForPicker?.().catch(() => undefined);
+          location.assign(logoutHref(location.search));
+          return;
+        }
         await link.leaveForPicker?.();
         location.assign(pickerHref(location.search));
       } catch {
-        choosing = false;
-        window.dispatchEvent(new Event("upclass:select-character-failed"));
+        leaving = false;
+        window.dispatchEvent(new Event(kind === "select" ? "upclass:select-character-failed" : "upclass:logout-failed"));
       }
     })();
-  });
+  };
+  window.addEventListener("upclass:select-character", () => leaveGame("select"));
+  window.addEventListener("upclass:logout", () => leaveGame("logout"));
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: "game",
