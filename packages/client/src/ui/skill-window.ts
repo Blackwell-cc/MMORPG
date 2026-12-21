@@ -210,7 +210,7 @@ export class SkillWindow {
         growth: () => this.growth,
       });
       this.archer ??= new ArcherSkillBoard(this.stage, () => this.close(), () => this.careers.open(),
-        ranks => this.actions?.learnSkills?.(ranks) ?? false);
+        ranks => this.actions?.learnSkills?.(ranks) ?? false, this.deps.beginSkillDrag);
       this.archer.sync(this.growth);
       this.archer.show();
     } else if (this.archer) this.archer.frame.hidden = true;

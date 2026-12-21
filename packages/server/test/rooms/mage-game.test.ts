@@ -268,8 +268,8 @@ test("G5.34 one payment, three locked arrows, two separate nearby targets and id
   assert.deepEqual(p.hits,viewer.hits);
   assert.deepEqual(p.bolts,viewer.bolts);
   assert.equal(p.actions.filter(e=>e.moveId===VOLLEY.id).length,1);
-  // 2 MP/s regen restores the point after 500ms. Inspect the debit before regeneration.
-  assert.equal(Math.min(...p.growths.map(g=>g.mp)),before.mp-1);
+  // 2 MP/s regen restores one point after 500ms. Inspect the debit before regeneration.
+  assert.equal(Math.min(...p.growths.map(g=>g.mp)),before.mp-VOLLEY.mpCost);
   assert.deepEqual(p.bolts.filter(b=>b.targetId==="slime-1").map(b=>b.launchedAt-p.actions[0]!.startedAt), ARCHER_VOLLEY.beats.map(b=>b.atMs));
   assert.equal(p.hits.filter(e=>e.targetId==="slime-1").length,3);
   assert.equal(new Set(p.hits.map(e=>e.targetId)).size,3);

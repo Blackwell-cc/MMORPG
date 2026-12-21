@@ -1,4 +1,5 @@
 // G5.34 local integration check. Start tools/archer-playtest.mts --pierce. Add --line to both for the optional row.
+// --wind uses the revised independent port pair. Its --line room staggers the two middle slimes.
 // Real mouse/keyboard input; the debug surface is only used for observations.
 const { chromium } = require("node:module").createRequire(require.resolve("../previews/npc-motion-v71/package.json"))("playwright");
 const assert = require("node:assert/strict");
@@ -6,11 +7,12 @@ const fs = require("node:fs");
 const output = process.env.G534_OUTPUT;
 const slot = "test" + Date.now().toString(36);
 const line=process.argv.includes("--line");
-const url = (line ? "http://127.0.0.1:5335/?archer=1&port=2581&slot=" : "http://127.0.0.1:5334/?archer=1&port=2580&slot=") + slot;
+const offset = Number(line) + (process.argv.includes("--wind") ? 2 : 0);
+const url = `http://127.0.0.1:${5334+offset}/?archer=1&port=${2580+offset}&slot=${slot}`;
 
 async function main(){
   const browser=await chromium.launch({channel:"chrome",args:["--enable-unsafe-swiftshader"]});
-  const p=await browser.newPage({viewport:{width:1440,height:810},locale:"th-TH"});
+  const p=await browser.newPage({viewport:{width:1440,height:810},locale:"th-TH",reducedMotion:process.argv.includes("--calm")?"reduce":"no-preference"});
   const errors=[];
   p.on("pageerror",err=>errors.push(err.message));
   p.setDefaultTimeout(15000);
@@ -63,6 +65,10 @@ async function main(){
     await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].knownSkillRanks["archer.pierce"]===1);
     await board.locator(".skw-confirm:disabled").waitFor();
     assert.equal(await points(),available-2);
+    const description=await board.innerText();
+    assert.match(description,/180%/);
+    assert.match(description,/144 หน่วย/);
+    assert.match(description,/8\s*MP/);
     await snap("learned");
     await p.keyboard.press("Escape");
     await p.reload();

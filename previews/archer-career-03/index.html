@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>เส้นทางอาชีพนักธนู · UPCLASS Online</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="page.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <svg width="46" height="46" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" aria-hidden="true">
+      <path d="M7 37 36 8M7 37l-2 6 6-2 7-7-5 1 1-5-7 7ZM31 9 43 4l-5 12-2-6Z" fill="currentColor"/>
+      <path d="M5 8C24 9 39 25 40 43M5 8 40 43M5 8C8 22 27 7 36 32M40 43C26 40 41 21 16 12"/>
+    </svg>
+    <div><small>UPCLASS ONLINE</small><h1>เส้นทางอาชีพนักธนู</h1></div>
+    <nav aria-label="มุมมอง"><button id="treeBtn" aria-pressed="true">ผังอาชีพ</button><button id="scaleBtn" aria-pressed="false">เทียบสัดส่วน</button></nav>
+  </header>
+  <section id="tree" aria-label="เส้นทางจาก Archer">
+    <div class="tiers"><div>คลาส 1</div><div>คลาส 2</div><div>คลาส 3</div></div>
+    <div id="paths"></div>
+  </section>
+  <section id="scale" hidden aria-label="เทียบกับตัวละครในเกม">
+    <div class="bar"><h2>เทียบกับร่างในเกม</h2>
+      <label><input type="checkbox" id="guides" checked> เส้นอ้างอิง</label>
+    </div>
+    <div class="scroll" tabindex="0" aria-label="ภาพขยายเทียบสัดส่วน เลื่อนดูได้"><div id="lineup"></div></div>
+    <div class="bar"><h2>กล้อง 100%</h2><span>ขนาดอ้างอิงเมื่อเบราว์เซอร์ซูม 100%</span></div>
+    <div class="scroll" tabindex="0" aria-label="เทียบขนาดตัวละครบนฉาก"><div id="field"></div></div>
+  </section>
+  <footer><span id="hint">เลือกตัวละครเพื่อดูชุดและอาชีพที่ไปต่อได้</span><small>ARCHER &nbsp; / &nbsp; 03</small></footer>
+</main>
+<dialog aria-labelledby="heroName">
+  <header><h2 id="heroName"></h2><button id="close" aria-label="ปิดหน้าตัวละคร" autofocus>×</button></header>
+  <div id="detail"></div>
+</dialog>
+</body>
+</html>
