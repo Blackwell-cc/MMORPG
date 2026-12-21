@@ -206,11 +206,12 @@ function shield(c,img,wolf){
 }
 export function dress(c,img,rig,bits){
   c.save();c.lineCap='round';c.lineJoin='round';
+  if(img.customHead) pivot(c,rig.neck,()=>img.customHead.back(c));
   const wolf=!!(bits&1);
   leg(c,rig.far,bits&2,false);leg(c,rig.near,bits&2,true);
   armParts(c,rig.left,wolf);
   pivot(c,rig.chest,()=>torso(c,img,wolf));
-  pivot(c,rig.neck,()=>head(c,img));
+  pivot(c,rig.neck,()=>img.customHead ? img.customHead.front(c) : head(c,img));
   pivot(c,rig.left.hand,()=>shield(c,img,bits&8));
   armParts(c,rig.right,wolf);
   pivot(c,rig.right.hand,()=>sword(c,bits&4));

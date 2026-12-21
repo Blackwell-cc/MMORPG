@@ -26,6 +26,7 @@ import { skillDetails } from "../logic/skill-details.ts";
 import { TH } from "../logic/text-th.ts";
 import type { GrowthOutcome, GrowthView, ShopActions } from "../view/renderer.ts";
 import { boxOf, ensureStyle as ensureD2Style, place } from "./shop-d2.ts";
+import { ArcherCareer } from "./archer-career.ts";
 import { WarriorCareer } from "./warrior-career.ts";
 import { createSkillFrame, createSkillNode, drawSkillLink } from "./skill-frame.ts";
 import { ArcherSkillBoard } from "./archer-skill-board.ts";
@@ -55,7 +56,7 @@ const effects: Readonly<Record<string, string>> = {
   "warrior.thrust": "พุ่งตรงผ่านศัตรู โจมตีทุกตัวในเส้นทาง",
   "warrior.skill1": "กวาดศัตรูเป็นวงกว้างด้านหน้าแล้วผลักให้ถอย",
   "warrior.cleave": "ฟันหนักใส่เป้าหลัก ศัตรูใกล้เคียงโดนดาเมจครึ่งหนึ่ง",
-  "warrior.bash": "กระแทกโล่ ขัดท่า ผลักศัตรูและทำให้มึนงง",
+  "warrior.bash": "สไลด์เข้าหาเป้าที่กำลังตีหรือใกล้สุด กระแทกโล่ให้เสียหายและสตัน",
   "warrior.guard": "เพิ่ม DEF ชั่วคราว ยังใช้สกิลและพุ่งหลบได้",
   "warrior.rally": "ล่อศัตรูรอบตัวให้ไล่ตาม โดยไม่สร้างดาเมจ",
   "warrior.steadfast": "ลดดาเมจที่ได้รับเพิ่ม ขณะบัฟตั้งโล่ทำงาน",
@@ -96,7 +97,11 @@ export class SkillWindow {
   private plan: SkillPlan = {};
   private readonly summary: HTMLButtonElement;
   private readonly planPanel: HTMLElement;
-  private readonly careers: WarriorCareer;
+  private readonly warriorCareer: WarriorCareer;
+  private archerCareer?: ArcherCareer;
+  private get careers() {
+    return this.frame.hidden && this.archerCareer ? this.archerCareer : this.warriorCareer;
+  }
   private archer?: ArcherSkillBoard;
   private readonly changes: HTMLElement;
   private readonly minus: HTMLButtonElement;
@@ -150,7 +155,7 @@ export class SkillWindow {
     this.minus = ui.minus;
     this.reset = ui.reset;
     this.confirm = ui.confirm;
-    this.careers = new WarriorCareer(this.root, {
+    this.warriorCareer = new WarriorCareer(this.root, {
       player: () => deps.getCareerPlayer?.(),
       growth: () => this.growth,
       effect: effectAtRank,
@@ -200,7 +205,11 @@ export class SkillWindow {
     if (this.opened) return;
     this.frame.hidden = archer;
     if (archer) {
-      this.archer ??= new ArcherSkillBoard(this.stage, () => this.close(),
+      this.archerCareer ??= new ArcherCareer(this.root, {
+        player: () => this.deps.getCareerPlayer?.(),
+        growth: () => this.growth,
+      });
+      this.archer ??= new ArcherSkillBoard(this.stage, () => this.close(), () => this.careers.open(),
         ranks => this.actions?.learnSkills?.(ranks) ?? false);
       this.archer.sync(this.growth);
       this.archer.show();

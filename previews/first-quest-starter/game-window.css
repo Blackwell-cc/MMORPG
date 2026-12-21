@@ -1,0 +1,122 @@
+.quest-offer {
+  width: min(686px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  overflow: hidden;
+  color: #372a1e;
+  background: linear-gradient(105deg,#fff6dc,#f9ebc9);
+  font: 500 16px/1.45 Prompt,Tahoma,sans-serif;
+  border: 2px solid #ebbd63;
+  border-radius: 16px;
+  box-shadow: 0 0 0 4px #17342c, 0 18px 60px #0a181783, inset 0 0 24px #98622022;
+  user-select: none;
+}
+.quest-offer[open] { display: flex; flex-direction: column }
+.quest-offer::backdrop { background: #071e20a3 }
+.quest-offer * { box-sizing: border-box }
+.quest-offer button { cursor: pointer; font: inherit; font-weight: 600 }
+.quest-offer button:hover { filter: brightness(1.07) }
+.quest-offer button:active { transform: translateY(1px) }
+.quest-offer button:focus-visible { outline: 2px solid #247261; outline-offset: 3px }
+.qo-head,.qo-foot,.qo-goal,.qo-return,.qo-tile,.qo-section,.qo-accept { display: flex; align-items: center }
+.qo-head {
+  flex: none; gap: 15px; color: #fff5da;
+  background: radial-gradient(ellipse at 20% 0%,#326358,transparent 75%),#103a33;
+  padding: 16px 22px; border-bottom: 2px solid #c99544;
+}
+.qo-head > img { width: 48px; filter: drop-shadow(0 2px 1px #14140766) }
+.qo-kicker { color: #ffdc91; font-size: 14px; white-space: pre-wrap }
+.qo-heading h2 { font-size: 26px; line-height: 1.3; margin: 3px 0 0; text-shadow: 0 2px #0c241c }
+.qo-close { border: 0; padding: 4px; margin-left: auto; background: none }
+.qo-close img { display: block; width: 32px }
+.qo-body { padding: 17px 24px 23px; overflow: auto; overscroll-behavior: contain; scrollbar-color: #b49254 #f7ebcf }
+.qo-section { margin: 0 0 10px; font-size: 18px; color: #18443b; gap: 12px }
+.qo-section::after { content: ""; flex: 1; height: 1px; background: #d4b271; box-shadow: 0 1px #fff9e6 }
+.qo-list { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 7px }
+.qo-goal,.qo-tile {
+  gap: 12px; padding: 9px 14px 9px 10px; border: 1px solid #cfad71;
+  background: #fff9e8; border-radius: 10px; box-shadow: 0 2px 0 #74482212;
+}
+.qo-icon {
+  width: 52px; height: 52px; border-radius: 9px; flex: none; display: grid; place-items: center;
+  background: radial-gradient(#fffae1,#efdcac); border: 1px solid #d7b875;
+}
+.qo-icon img,.qo-icon span { width: 48px; height: 48px; object-fit: contain }
+.qo-monster { display: block; background-size: 300% 200%; background-repeat: no-repeat }
+.qo-copy { display: grid; gap: 2px }
+.qo-copy strong { font-weight: 600; font-size: 17px }
+.qo-copy span { color: #70563b; font-size: 14px }
+.qo-count { margin-left: auto; flex: none; color: #155146; font-weight: 600; font-size: 18px }
+.qo-rewards { display: grid; grid-template-columns: 1fr 1fr .9fr 1.38fr; gap: 8px }
+.qo-tile { padding: 12px 9px; gap: 8px }
+.qo-tile strong { font-size: 18px; line-height: 1.18; color: #163f37 }
+.qo-tile .qo-copy span { font-size: 13px }
+.qo-badge { display: grid; place-items: center; flex: none; width: 39px; height: 39px }
+.qo-badge img { width: 100%; height: 100%; object-fit: contain; transform: scale(1.23) }
+.qo-exp,.qo-job {
+  border-radius: 9px; color: white; font: bold 14px Georgia,serif;
+  background: linear-gradient(#d69230,#8f490e); border: 2px solid #edbb5b;
+  text-shadow: 0 1px 2px #432003; box-shadow: inset 0 2px 3px #ffebad59;
+}
+.qo-job { background: linear-gradient(#9965cc,#562986); border-color: #c09de6 }
+.qo-foot { flex: none; padding: 14px 24px 17px; gap: 12px; border-top: 1px solid #d4b271; background: #e8c88838 }
+.qo-return { gap: 7px; color: #644625; font-size: 15px; margin-right: auto }
+.qo-return img { width: 28px }
+.qo-foot button { height: 44px; padding: 0 24px; border-radius: 9px; border: 2px solid #987745; box-shadow: inset 0 0 0 1px #fffae2,0 2px #715029 }
+.qo-later { background: #fff8e5; color: #493a28 }
+.qo-foot .qo-accept { background: linear-gradient(#ffecab,#efb951); border-color: #99520c; color: #402908; gap: 10px; font-size: 18px }
+.qo-accept kbd { border-radius: 5px; padding: 1px 6px; font: bold 14px/1.4 Prompt,sans-serif; background: #fff6d9; border: 1px solid #995f1d; box-shadow: 0 1px #995f1d }
+@media(max-width: 690px) {
+  .qo-head,.qo-foot,.qo-body { padding: 12px 14px }
+  .qo-rewards { grid-template-columns: 1fr 1fr }
+  .qo-heading h2 { font-size: 21px }
+  .qo-goal,.qo-foot,.qo-tile { gap: 7px }
+  .qo-foot button { padding: 0 13px }
+  .qo-copy strong,.qo-count { font-size: 15px }
+  .qo-copy span { font-size: 13px }
+}
+@media(max-width: 480px) {
+  .qo-head > img,.qo-return img { display: none }
+  .qo-return { font-size: 13px }
+  .qo-foot button { padding: 0 9px }
+  .qo-tile { padding: 8px 6px }
+  .qo-badge { width: 33px; height: 33px; font-size: 12px }
+}
+@media(max-height: 540px) {
+  .qo-head,.qo-foot { padding-block: 7px }
+  .qo-heading h2 { font-size: 19px }
+}
+
+.qo-current { display:flex; align-items:center; gap:10px; margin:0 0 13px; padding:10px 13px; background:#e0ebce; border:1px solid #adc194; border-radius:10px; color:#17483d }
+.qo-current b,.journal-status { color:#fff7d7; background:#21564a; padding:3px 11px; border-radius:15px; font-size:14px; white-space:nowrap }
+.qo-current strong { margin-left:auto; white-space:nowrap }
+.qo-foot .qo-back { background:linear-gradient(#ffecab,#efb951); color:#402908; white-space:nowrap }
+.tboard:has(.quest-offer[open]) { background:none }
+.tboard:has(.quest-offer[open]) .tboard-frame { visibility:hidden }
+.tboard .tboard-frame.journal { width:min(615px,calc(100% - 24px)); height:auto; max-height:calc(100dvh - 24px); padding:0; overflow:hidden; background:linear-gradient(105deg,#fff6dc,#f9ebc9); border:2px solid #ebbd63; border-radius:16px; box-shadow:0 0 0 4px #17342c,0 16px 42px #071d1b66; font-family:Prompt,Tahoma,sans-serif }
+.journal .tboard-head { flex:none; justify-content:flex-start; padding:10px 20px; height:auto; background:linear-gradient(#27584d,#103932); border-bottom:2px solid #c39958 }
+.journal .tboard-head .v71-close { right:17px; top:13px }
+.journal .tboard-body { margin:0; height:auto; padding:14px 18px 17px }
+.journal .tboard-body h3 { margin-bottom:10px }
+.journal .tboard-list { gap:8px; scrollbar-color:#b49254 transparent; overscroll-behavior:contain }
+.journal .tboard-note { position:static; flex:none; height:auto; padding:11px 20px; color:#f7eac8; background:#153f38 }
+.journal-row { display:flex; align-items:center; gap:12px; padding:14px; text-align:left; background:#fffaeb; border-radius:10px; border:1px solid #cea364; color:#173c36; cursor:pointer; font:500 15px/1.5 Prompt,Tahoma,sans-serif }
+.journal-row::after { content:"›"; color:#996731; font:bold 26px/1 sans-serif }
+.journal-row:hover,.journal-row:focus-visible { background:#fff0c2; outline:2px solid #ae7726; outline-offset:-2px }
+.journal-row .jr-copy { display:grid; min-width:0; flex:1 }
+.jr-copy b { font-size:18px; font-weight:600 }
+.jr-copy small { color:#714d2f; font-size:14px }
+.journal-row.done .journal-status { color:#4b633e; background:#e1ebd1 }
+.journal-row.ready .journal-status { background:#ffda82; color:#694417 }
+@media(max-width:540px) {
+  .journal .tboard-body { padding:10px }
+  .journal .tboard-note { padding:9px 12px; font-size:12px }
+  .journal-row { padding:10px; gap:7px; flex-wrap:wrap }
+  .journal-row .tboard-notice { display:none }
+  .jr-copy b { font-size:16px }
+  .journal-status,.qo-current b { font-size:12px; padding:3px 7px }
+  .qo-current { font-size:14px; gap:6px; padding:7px }
+}
+
+.journal.tboard-frame { position:relative }

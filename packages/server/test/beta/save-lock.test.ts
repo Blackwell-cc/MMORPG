@@ -1,0 +1,55 @@
+// (G17.13) ล็อกไฟล์เซฟ: ตัวที่สองถูกปฏิเสธ ล็อกค้างจากโปรเซสที่ตายถูกยึดต่อ ปล่อยแล้วเปิดใหม่ได้
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { acquireSaveLock, lockHolder, lockPathFor, SaveLockedError } from "../../src/persistence/save-lock.ts";
+
+const saveIn = () => join(mkdtempSync(join(tmpdir(), "upclass-lock-")), "save.sqlite");
+// pid ของโปรเซสแม่ (ยังมีชีวิตแน่ ๆ และไม่ใช่เรา)
+const OTHER_ALIVE = process.ppid;
+
+test("ขอล็อกแล้วมีไฟล์ใส่ pid · ปล่อยแล้วไฟล์หาย", () => {
+  const save = saveIn();
+  const lock = acquireSaveLock(save);
+  assert.equal(readFileSync(lockPathFor(save), "utf8").trim(), String(process.pid));
+  assert.equal(lockHolder(save), process.pid);
+  lock.release();
+  assert.equal(existsSync(lockPathFor(save)), false);
+  lock.release(); // ปล่อยซ้ำไม่พัง
+});
+
+test("โปรเซสอื่นที่ยังมีชีวิตถือล็อกอยู่ = ปฏิเสธ ไม่แตะไฟล์ล็อก", () => {
+  const save = saveIn();
+  writeFileSync(lockPathFor(save), `${OTHER_ALIVE}\n`);
+  assert.throws(() => acquireSaveLock(save), (e) => e instanceof SaveLockedError && e.pid === OTHER_ALIVE);
+  assert.equal(readFileSync(lockPathFor(save), "utf8").trim(), String(OTHER_ALIVE));
+});
+
+test("ล็อกค้างจาก pid ที่ตายแล้วหรือไฟล์เสีย = ยึดต่อได้", () => {
+  for (const stale of ["999999999\n", "ไม่ใช่เลข", ""]) {
+    const save = saveIn();
+    writeFileSync(lockPathFor(save), stale);
+    assert.equal(lockHolder(save), undefined);
+    const lock = acquireSaveLock(save);
+    assert.equal(lockHolder(save), process.pid);
+    lock.release();
+  }
+});
+
+test("รอให้ตัวเก่าปิดตัว (waitMs) แล้วได้ล็อก · ไม่ทันก็ปฏิเสธ", () => {
+  const save = saveIn();
+  writeFileSync(lockPathFor(save), `${OTHER_ALIVE}\n`);
+  const t0 = Date.now();
+  assert.throws(() => acquireSaveLock(save, { waitMs: 300 }), SaveLockedError);
+  assert.ok(Date.now() - t0 >= 250);
+});
+
+test("ปล่อยล็อกไม่ลบล็อกของตัวใหม่ที่ยึดต่อไปแล้ว", () => {
+  const save = saveIn();
+  const mine = acquireSaveLock(save, { pid: process.pid });
+  writeFileSync(lockPathFor(save), `${OTHER_ALIVE}\n`);
+  mine.release();
+  assert.equal(readFileSync(lockPathFor(save), "utf8").trim(), String(OTHER_ALIVE));
+});

@@ -8,9 +8,12 @@ import { progressionCombat, warriorCombatStats, type CombatStatsView, type GearS
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import type { StatBlock, StatId } from "@upclass/shared";
 import { COMBAT_ROW_LABELS, type CombatRowId } from "./combat-stats-view.ts";
+import { noviceClassOf, noviceCombat } from "@upclass/shared/rules/novice.ts";
+import { CLASS_PROFILES } from "@upclass/shared/data/novice.ts";
 
-export type PreviewKey = "atk" | "def" | "matk" | "mdef" | "maxHp" | "critPct";
-const KEYS: readonly PreviewKey[] = ["atk", "def", "matk", "mdef", "maxHp", "critPct"];
+export type PreviewKey = "atk" | "def" | "matk" | "mdef" | "maxHp" | "critPct" | "maxMp";
+const KEYS: readonly PreviewKey[] = ["atk", "def", "matk", "mdef", "maxHp", "critPct", "maxMp"];
+
 
 /** แถวในหน้าต่าง (MDEF ยังไม่มีแถว แสดงในคำแนะนำของปุ่ม + เท่านั้น) */
 export const PREVIEW_ROW: Readonly<Record<PreviewKey, CombatRowId | undefined>> = {
@@ -20,6 +23,7 @@ export const PREVIEW_ROW: Readonly<Record<PreviewKey, CombatRowId | undefined>> 
   matk: "stat-matk",
   mdef: undefined,
   maxHp: "stat-maxhp",
+  maxMp: undefined,
 };
 
 const LABEL: Record<PreviewKey, string> = {
@@ -29,6 +33,7 @@ const LABEL: Record<PreviewKey, string> = {
   matk: COMBAT_ROW_LABELS["stat-matk"],
   mdef: "พลังป้องกันเวท",
   maxHp: COMBAT_ROW_LABELS["stat-maxhp"],
+  maxMp: "MP สูงสุด",
 };
 
 export interface PreviewSource {
@@ -51,7 +56,14 @@ export interface PreviewLine {
 }
 
 function calc(src: PreviewSource, stats: StatBlock): CombatStatsView {
+  if (src.combat.profile === "novice") {
+    const job = noviceClassOf(src.jobId), added = { ...stats };
+    for (const id of STAT_IDS) added[id] -= 5 + (CLASS_PROFILES[job].bonus[id] ?? 0);
+    return noviceCombat(src.level, job, added, src.gear);
+  }
+
   if (src.combat.progression) return progressionCombat({ ...src, stats }, src.combat.progression);
+
   return warriorCombatStats({ level: src.level, jobId: src.jobId, stats, skillRanks: src.skillRanks, gear: src.gear }, true);
 }
 
@@ -79,7 +91,11 @@ export function statPreview(src: PreviewSource | undefined, add: StatAdd, planne
   const from = plus(src.stats, planned);
   const before = calc(src, from);
   const after = calc(src, plus(from, add));
-  return KEYS.flatMap((key) => (after[key] !== before[key] ? [{ key, label: LABEL[key], delta: Math.round((after[key] - before[key]) * 100) / 100 }] : []));
+  return KEYS.flatMap((key) => {
+    const a=after[key], b=before[key];
+    return typeof a === "number" && typeof b === "number" && a !== b ? [{ key, label: LABEL[key], delta: Math.round((a-b)*100)/100 }] : [];
+  });
+
 }
 
 /** ข้อความคำแนะนำของปุ่ม + เช่น "STR +1 → พลังโจมตี +1" · ไม่มีอะไรเปลี่ยน = "" */

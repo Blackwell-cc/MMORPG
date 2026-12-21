@@ -3,6 +3,7 @@
 // แล้วระบบของและห้องแมพไม่ต้องแก้
 // (รุ่น 11 G11.17 · แชมป์ ทีม E) เพื่อนและคำขอ: social/friend-ledger.ts
 import type { FriendLedger } from "../social/friend-ledger.ts";
+import type { ForgeLedger } from "@upclass/shared/data/forge.ts";
 import type {
   BoughtBackLine,
   BoughtLine,
@@ -194,9 +195,23 @@ export type GrowthOutcome<D> =
  * ไม่สำเร็จไม่เปลี่ยนอะไรและไม่จด (ส่งซ้ำแล้วตัดสินใหม่ ไม่มีทางได้แต้มซ้ำเพราะไม่เคยลง) · ผู้เล่นที่ไม่มีในฐานข้อมูล = error
  */
 export interface GrowthLedger {
+  changeFirstClass?(input: FirstClassCommit): Promise<FirstClassOutcome>;
   loadGrowth(playerId: string): Promise<GrowthLoad>;
   commitStats(input: GrowthCommit<AllocateDecision>): Promise<GrowthOutcome<AllocateDecision>>;
   commitSkills(input: GrowthCommit<LearnDecision>): Promise<GrowthOutcome<LearnDecision>>;
+}
+
+export interface FirstClassCommit {
+  playerId: string;
+  jobId: import("@upclass/shared/data/novice.ts").FirstClass;
+  /** Authoritative room level for the memory adapter; SQLite checks the stored level. */
+  level: number;
+}
+export interface FirstClassOutcome {
+  ok: boolean;
+  reason?: "not-ready" | "not-next" | "unknown-job";
+  repeated?: boolean;
+  growth: GrowthLoad;
 }
 
 /** (ร้านยา รุ่น 6) ซื้อ 1 คำขอ · ราคาต่อชิ้นมาจาก SHOP_STOCK ฝั่งเซิร์ฟเวอร์เท่านั้น */
@@ -399,7 +414,35 @@ export interface StorageLedger {
 }
 
 /** การบันทึกถาวรทั้งหมดของลูกทีม ข (รวมแมพล่าสุดและภารกิจตั้งแต่ฐานข้อมูลรุ่น 2 · กระเป๋าเงินและการขายรุ่น 3 · ล็อกและซื้อคืนรุ่น 4 · เติบโตรุ่น 5 · ซื้อและใช้ของรุ่น 6 · ซื้อทั้งตะกร้ารุ่น 7 · สวมถอดรุ่น 8 · คลังรุ่น 9) */
-export interface SaveBackend extends SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger, ItemLedger, EquipLedger, StorageLedger, FriendLedger {
+/**
+ * (G10.2 แชมป์ 16 ธ.ค.) บทสอนต่อกัน: เลื่อนขั้นภารกิจและให้รางวัลของขั้นในรายการเดียว (ใช้ตาราง quest_progress / quest_events / กระเป๋าเดิม)
+ * - นับเฉพาะเมื่อ progress ที่บันทึกเท่ากับ expectProgress (ขั้นปัจจุบัน) และ eventId ยังไม่เคยนับ ไม่งั้นตอบ "stale" ไม่ให้ของ
+ * - กระเป๋าเต็ม = "bag-full" ย้อนทั้งรายการ (ไม่เลื่อนขั้น ไม่บันทึกเหตุการณ์) แก้แล้วทำใหม่ได้
+ */
+export interface QuestStepCommit {
+  playerId: string;
+  questId: string;
+  goal: number;
+  expectProgress: number;
+  eventId: string;
+  grant?: { coins: number; baseExp?: number; jobExp?: number; items: readonly { itemTypeId: string; qty: number }[] };
+  bagRules: (itemTypeId: string) => BagRules;
+}
+export interface TutorialJelly { dropId: string; qty: number }
+export interface TutorialLedger {
+  tutorialJellyClaimed(playerId:string):Promise<boolean>;
+  tutorialProgress(playerId:string):Promise<{level:number;exp:number;jobLevel:number;jobExp:number}>;
+  recordTutorialJelly(playerId:string, killId:string, naturalQty:number): Promise<{consumedNatural:boolean; pending?:TutorialJelly}>;
+  pendingTutorialJelly(playerId:string): Promise<TutorialJelly | undefined>;
+  commitQuestStep(input: QuestStepCommit): Promise<"advanced" | "stale" | "bag-full">;
+}
+
+/** (G8.18) หักเหรียญค่าวาร์ป: หักได้ต่อเมื่อมีเหรียญพอ ตรวจและหักในคำสั่งเดียว (ไม่ติดลบ ไม่หักซ้ำจากคำขอที่ชนกัน) */
+export interface WarpFee {
+  chargeCoins(playerId: string, coins: number): Promise<boolean>;
+}
+
+export interface SaveBackend extends ForgeLedger, WarpFee, SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger, ItemLedger, EquipLedger, StorageLedger, TutorialLedger, FriendLedger {
   /** (แชมป์ 16 ธ.ค. G1.2) ตัว SQLite ตั้งชื่อได้เสมอ */
   nameChoice: NonNullable<SaveStore["nameChoice"]>;
   chooseName: NonNullable<SaveStore["chooseName"]>;

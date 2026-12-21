@@ -2,6 +2,7 @@
 // วิธีวาดและตัวเลขตัดภาพมาจาก previews/warrior-wide-sweep/app.mjs ของ Codex (drawWarrior, currentBlade)
 // เวลาท่า: ลำดับภาพของเดโมถูกยืด/หดให้จังหวะเหวี่ยง โดน และจบท่า ตรงกับตารางท่าของเซิร์ฟเวอร์ (shared/data)
 // (G16.8 แชมป์ 15 ธ.ค.) ค่าเริ่มวาดด้วยโครงข้อต่อ V99g (warrior-rig.ts) · ภาพเดิมข้างล่างใช้เมื่อเปิด ?warrior=old
+import { CharacterLook } from "./character-look.ts";
 import { HpMotion } from "../../logic/hp-motion.ts";
 import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
 import { ATTACK, BASIC_ATTACKS, SWORD_MARKS, WARRIOR_POSES } from "./codex/painters.js";
@@ -123,6 +124,7 @@ export function poseTime(a: WarriorAction, now: number): number {
 }
 
 export class WarriorView {
+  forgeLevel = 0;
   /** ตำแหน่งโลกจริง (พิกเซล) */
   wx = 0;
   wy = 0;
@@ -133,6 +135,7 @@ export class WarriorView {
   name = "";
   level = 1;
   disconnected = false;
+  starterOutfit = false;
   /** ท่าล้มและลุกที่ฉากส่งมา (setLifePose) */
   life: LifePose = { kind: "alive" };
   action: WarriorAction | undefined;
@@ -149,6 +152,7 @@ export class WarriorView {
   /** (G16.8) ตัวเรา: มีคำสั่งเดินในเฟรมนี้ (ฉากส่งผ่าน setWalking) · คนอื่นใช้การเลื่อนจริง */
   walkIntent = false;
   /** (G16.8) บิตชุด V99g จากของที่สวม (logic/warrior-look.ts) */
+  readonly look = new CharacterLook();
   rigBits = 0;
   /** (G16.8) ภาพท่าพุ่งของคนนี้ (ม้วนหน้าใช้เวลาเดียวกัน) */
   dash: DashFx | undefined;

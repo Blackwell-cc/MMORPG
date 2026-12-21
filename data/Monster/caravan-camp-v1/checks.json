@@ -1,0 +1,3874 @@
+{
+  "roles": [
+    "warrior",
+    "mage",
+    "archer"
+  ],
+  "kits": {
+    "pennant": [
+      [
+        "wt-crest",
+        "wt-coat",
+        "wt-legs"
+      ],
+      [
+        "wt-saber",
+        "wt-wall"
+      ],
+      [
+        "wt-staff",
+        "wt-book"
+      ],
+      [
+        "wt-bow"
+      ]
+    ],
+    "bare": [
+      [],
+      [],
+      [],
+      []
+    ],
+    "maple": [
+      [
+        "fs-maple-band",
+        "hw-scarlet-mantle",
+        "fs-maple-legs"
+      ],
+      [
+        "fs-ember-blade",
+        "fs-tide-wall"
+      ],
+      [
+        "fs-ember-staff",
+        "fs-tide-book"
+      ],
+      [
+        "fs-ember-bow"
+      ]
+    ],
+    "slate": [
+      [
+        "fs-slate-helm",
+        "fs-slate-vest",
+        "fs-slate-legs"
+      ],
+      [
+        "fs-solar-blade",
+        "fs-tide-wall"
+      ],
+      [
+        "fs-solar-staff",
+        "fs-tide-book"
+      ],
+      [
+        "fs-solar-bow"
+      ]
+    ]
+  },
+  "modes": [
+    "pennant",
+    "slate",
+    "maple",
+    "bare",
+    "fixed27",
+    "entry27"
+  ],
+  "cases": 360,
+  "summary": {
+    "pennant": {
+      "means": [
+        5.458,
+        5.57,
+        5.61
+      ],
+      "minRemaining": 0.636
+    },
+    "slate": {
+      "means": [
+        5.875,
+        5.954,
+        5.98
+      ],
+      "minRemaining": 0.631
+    },
+    "maple": {
+      "means": [
+        5.795,
+        5.844,
+        5.879
+      ],
+      "minRemaining": 0.571
+    },
+    "bare": {
+      "means": [
+        7.046,
+        6.502,
+        7.024
+      ],
+      "minRemaining": 0.53
+    },
+    "fixed27": {
+      "means": [
+        7.359,
+        6.831,
+        7.328
+      ],
+      "minRemaining": 0.36
+    },
+    "entry27": {
+      "means": [
+        5.712,
+        5.79,
+        5.846
+      ],
+      "minRemaining": 0.585
+    }
+  },
+  "farm": [
+    {
+      "from": 27,
+      "need": 4150,
+      "kills": 42,
+      "carry": 36,
+      "fightSeconds": 223.011,
+      "secondsWith5s": 433.011
+    },
+    {
+      "from": 28,
+      "need": 4450,
+      "kills": 43,
+      "carry": 54,
+      "fightSeconds": 233.627,
+      "secondsWith5s": 448.627
+    },
+    {
+      "from": 29,
+      "need": 4760,
+      "kills": 44,
+      "carry": 79,
+      "fightSeconds": 241.67,
+      "secondsWith5s": 461.67
+    },
+    {
+      "from": 30,
+      "need": 5080,
+      "kills": 44,
+      "carry": 70,
+      "fightSeconds": 259.118,
+      "secondsWith5s": 479.118
+    },
+    {
+      "from": 31,
+      "need": 5410,
+      "kills": 45,
+      "carry": 12,
+      "fightSeconds": 274.555,
+      "secondsWith5s": 499.555
+    }
+  ],
+  "pacing": [
+    {
+      "key": "tower-hearth-boar",
+      "level": 27,
+      "exp": 103,
+      "meanSeconds": 5.458,
+      "expPerMinute": 590.916
+    },
+    {
+      "key": "provision-rat",
+      "level": 26,
+      "exp": 94,
+      "meanSeconds": 4.724,
+      "expPerMinute": 579.988
+    },
+    {
+      "key": "provision-rat",
+      "level": 27,
+      "exp": 97,
+      "meanSeconds": 5.013,
+      "expPerMinute": 581.264
+    },
+    {
+      "key": "provision-rat",
+      "level": 28,
+      "exp": 100,
+      "meanSeconds": 5.36,
+      "expPerMinute": 579.151
+    },
+    {
+      "key": "undertow",
+      "level": 26,
+      "exp": 97,
+      "meanSeconds": 4.799,
+      "expPerMinute": 593.918
+    },
+    {
+      "key": "undertow",
+      "level": 27,
+      "exp": 100,
+      "meanSeconds": 5.458,
+      "expPerMinute": 573.705
+    },
+    {
+      "key": "undertow",
+      "level": 28,
+      "exp": 103,
+      "meanSeconds": 5.458,
+      "expPerMinute": 590.916
+    },
+    {
+      "key": "undertow",
+      "level": 29,
+      "exp": 106,
+      "meanSeconds": 5.458,
+      "expPerMinute": 608.127
+    },
+    {
+      "key": "pollen-maw",
+      "level": 27,
+      "exp": 102,
+      "meanSeconds": 5.458,
+      "expPerMinute": 585.179
+    },
+    {
+      "key": "pollen-maw",
+      "level": 28,
+      "exp": 105,
+      "meanSeconds": 5.458,
+      "expPerMinute": 602.39
+    },
+    {
+      "key": "pollen-maw",
+      "level": 29,
+      "exp": 108,
+      "meanSeconds": 5.458,
+      "expPerMinute": 619.602
+    },
+    {
+      "key": "coal-pot",
+      "level": 28,
+      "exp": 108,
+      "meanSeconds": 5.458,
+      "expPerMinute": 619.602
+    },
+    {
+      "key": "coal-pot",
+      "level": 29,
+      "exp": 111,
+      "meanSeconds": 5.458,
+      "expPerMinute": 636.813
+    },
+    {
+      "key": "coal-pot",
+      "level": 30,
+      "exp": 114,
+      "meanSeconds": 5.808,
+      "expPerMinute": 632.845
+    },
+    {
+      "key": "gale-wheel",
+      "level": 29,
+      "exp": 110,
+      "meanSeconds": 5.595,
+      "expPerMinute": 622.935
+    },
+    {
+      "key": "gale-wheel",
+      "level": 30,
+      "exp": 113,
+      "meanSeconds": 5.883,
+      "expPerMinute": 622.971
+    },
+    {
+      "key": "gale-wheel",
+      "level": 31,
+      "exp": 116,
+      "meanSeconds": 5.883,
+      "expPerMinute": 639.51
+    },
+    {
+      "key": "red-bluff-bison",
+      "level": 30,
+      "exp": 119,
+      "meanSeconds": 5.982,
+      "expPerMinute": 650.175
+    },
+    {
+      "key": "red-bluff-bison",
+      "level": 31,
+      "exp": 122,
+      "meanSeconds": 6.329,
+      "expPerMinute": 646.129
+    },
+    {
+      "key": "red-bluff-bison",
+      "level": 32,
+      "exp": 125,
+      "meanSeconds": 6.329,
+      "expPerMinute": 662.018
+    }
+  ],
+  "results": [
+    {
+      "key": "tower-hearth-boar",
+      "level": 27,
+      "pennant": [
+        {
+          "pl": 27,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 438,
+          "hpLeft": 348
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 426,
+          "hpLeft": 325
+        },
+        {
+          "pl": 27,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 422,
+          "hpLeft": 372
+        }
+      ],
+      "slate": [
+        {
+          "pl": 27,
+          "seconds": 5.685,
+          "hits": 19,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 454,
+          "hpLeft": 359
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 442,
+          "hpLeft": 338
+        },
+        {
+          "pl": 27,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 438,
+          "hpLeft": 334
+        }
+      ],
+      "maple": [
+        {
+          "pl": 27,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 434,
+          "hpLeft": 329
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 422,
+          "hpLeft": 305
+        },
+        {
+          "pl": 27,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 418,
+          "hpLeft": 360
+        }
+      ],
+      "bare": [
+        {
+          "pl": 27,
+          "seconds": 6.84,
+          "hits": 23,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 412,
+          "hpLeft": 229
+        },
+        {
+          "pl": 27,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 404,
+          "hpLeft": 221
+        },
+        {
+          "pl": 27,
+          "seconds": 6.755,
+          "hits": 11,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 400,
+          "hpLeft": 217
+        }
+      ],
+      "fixed27": [
+        {
+          "pl": 27,
+          "seconds": 6.84,
+          "hits": 23,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 412,
+          "hpLeft": 229
+        },
+        {
+          "pl": 27,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 404,
+          "hpLeft": 221
+        },
+        {
+          "pl": 27,
+          "seconds": 6.755,
+          "hits": 11,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 400,
+          "hpLeft": 217
+        }
+      ],
+      "entry27": [
+        {
+          "pl": 27,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 438,
+          "hpLeft": 348
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 426,
+          "hpLeft": 325
+        },
+        {
+          "pl": 27,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 422,
+          "hpLeft": 372
+        }
+      ]
+    },
+    {
+      "key": "provision-rat",
+      "level": 26,
+      "pennant": [
+        {
+          "pl": 26,
+          "seconds": 4.755,
+          "hits": 16,
+          "breakHit": 4,
+          "extra": 0,
+          "maxHp": 426,
+          "hpLeft": 352
+        },
+        {
+          "pl": 26,
+          "seconds": 4.583,
+          "hits": 5,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 414,
+          "hpLeft": 331
+        },
+        {
+          "pl": 26,
+          "seconds": 4.835,
+          "hits": 8,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 410,
+          "hpLeft": 328
+        }
+      ],
+      "slate": [
+        {
+          "pl": 26,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 4,
+          "extra": 0,
+          "maxHp": 442,
+          "hpLeft": 363
+        },
+        {
+          "pl": 26,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 430,
+          "hpLeft": 345
+        },
+        {
+          "pl": 26,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 426,
+          "hpLeft": 341
+        }
+      ],
+      "maple": [
+        {
+          "pl": 26,
+          "seconds": 4.98,
+          "hits": 17,
+          "breakHit": 4,
+          "extra": 0,
+          "maxHp": 422,
+          "hpLeft": 336
+        },
+        {
+          "pl": 26,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 410,
+          "hpLeft": 314
+        },
+        {
+          "pl": 26,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 406,
+          "hpLeft": 311
+        }
+      ],
+      "bare": [
+        {
+          "pl": 26,
+          "seconds": 6.205,
+          "hits": 21,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 400,
+          "hpLeft": 250
+        },
+        {
+          "pl": 26,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 392,
+          "hpLeft": 292
+        },
+        {
+          "pl": 26,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 388,
+          "hpLeft": 238
+        }
+      ],
+      "fixed27": [
+        {
+          "pl": 27,
+          "seconds": 6.205,
+          "hits": 21,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 412,
+          "hpLeft": 262
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 404,
+          "hpLeft": 304
+        },
+        {
+          "pl": 27,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 400,
+          "hpLeft": 250
+        }
+      ],
+      "entry27": [
+        {
+          "pl": 27,
+          "seconds": 4.755,
+          "hits": 16,
+          "breakHit": 4,
+          "extra": 0,
+          "maxHp": 438,
+          "hpLeft": 364
+        },
+        {
+          "pl": 27,
+          "seconds": 4.583,
+          "hits": 5,
+          "breakHit": 1,
+          "extra": 0,
+          "maxHp": 426,
+          "hpLeft": 384
+        },
+        {
+          "pl": 27,
+          "seconds": 4.835,
+          "hits": 8,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 422,
+          "hpLeft": 340
+        }
+      ]
+    },
+    {
+      "key": "provision-rat",
+      "level": 27,
+      "pennant": [
+        {
+          "pl": 27,
+          "seconds": 4.98,
+          "hits": 17,
+          "breakHit": 4,
+          "extra": 0,
+          "maxHp": 438,
+          "hpLeft": 361
+        },
+        {
+          "pl": 27,
+          "seconds": 4.583,
+          "hits": 5,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 426,
+          "hpLeft": 340
+        },
+        {
+          "pl": 27,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 422,
+          "hpLeft": 337
+        }
+      ],
+      "slate": [
+        {
+          "pl": 27,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 4,
+          "extra": 0,
+          "maxHp": 454,
+          "hpLeft": 373
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 442,
+          "hpLeft": 353
+        },
+        {
+          "pl": 27,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 438,
+          "hpLeft": 349
+        }
+      ],
+      "maple": [
+        {
+          "pl": 27,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 4,
+          "extra": 0,
+          "maxHp": 434,
+          "hpLeft": 345
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 422,
+          "hpLeft": 322
+        },
+        {
+          "pl": 27,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 418,
+          "hpLeft": 319
+        }
+      ],
+      "bare": [
+        {
+          "pl": 27,
+          "seconds": 6.205,
+          "hits": 21,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 412,
+          "hpLeft": 256
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 404,
+          "hpLeft": 300
+        },
+        {
+          "pl": 27,
+          "seconds": 6.755,
+          "hits": 11,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 400,
+          "hpLeft": 244
+        }
+      ],
+      "fixed27": [
+        {
+          "pl": 27,
+          "seconds": 6.205,
+          "hits": 21,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 412,
+          "hpLeft": 256
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 404,
+          "hpLeft": 300
+        },
+        {
+          "pl": 27,
+          "seconds": 6.755,
+          "hits": 11,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 400,
+          "hpLeft": 244
+        }
+      ],
+      "entry27": [
+        {
+          "pl": 27,
+          "seconds": 4.98,
+          "hits": 17,
+          "breakHit": 4,
+          "extra": 0,
+          "maxHp": 438,
+          "hpLeft": 361
+        },
+        {
+          "pl": 27,
+          "seconds": 4.583,
+          "hits": 5,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 426,
+          "hpLeft": 340
+        },
+        {
+          "pl": 27,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 422,
+          "hpLeft": 337
+        }
+      ]
+    },
+    {
+      "key": "provision-rat",
+      "level": 28,
+      "pennant": [
+        {
+          "pl": 28,
+          "seconds": 4.98,
+          "hits": 17,
+          "breakHit": 4,
+          "extra": 0,
+          "maxHp": 450,
+          "hpLeft": 370
+        },
+        {
+          "pl": 28,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 438,
+          "hpLeft": 349
+        },
+        {
+          "pl": 28,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 434,
+          "hpLeft": 346
+        }
+      ],
+      "slate": [
+        {
+          "pl": 28,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 4,
+          "extra": 0,
+          "maxHp": 466,
+          "hpLeft": 382
+        },
+        {
+          "pl": 28,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 454,
+          "hpLeft": 362
+        },
+        {
+          "pl": 28,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 450,
+          "hpLeft": 358
+        }
+      ],
+      "maple": [
+        {
+          "pl": 28,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 4,
+          "extra": 0,
+          "maxHp": 446,
+          "hpLeft": 353
+        },
+        {
+          "pl": 28,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 434,
+          "hpLeft": 330
+        },
+        {
+          "pl": 28,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 430,
+          "hpLeft": 327
+        }
+      ],
+      "bare": [
+        {
+          "pl": 28,
+          "seconds": 6.615,
+          "hits": 22,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 424,
+          "hpLeft": 262
+        },
+        {
+          "pl": 28,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 416,
+          "hpLeft": 308
+        },
+        {
+          "pl": 28,
+          "seconds": 6.755,
+          "hits": 11,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 412,
+          "hpLeft": 250
+        }
+      ],
+      "fixed27": [
+        {
+          "pl": 27,
+          "seconds": 6.615,
+          "hits": 22,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 412,
+          "hpLeft": 250
+        },
+        {
+          "pl": 27,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 404,
+          "hpLeft": 242
+        },
+        {
+          "pl": 27,
+          "seconds": 6.755,
+          "hits": 11,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 400,
+          "hpLeft": 238
+        }
+      ],
+      "entry27": [
+        {
+          "pl": 27,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 4,
+          "extra": 0,
+          "maxHp": 438,
+          "hpLeft": 358
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 426,
+          "hpLeft": 337
+        },
+        {
+          "pl": 27,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 422,
+          "hpLeft": 334
+        }
+      ]
+    },
+    {
+      "key": "undertow",
+      "level": 26,
+      "pennant": [
+        {
+          "pl": 26,
+          "seconds": 4.98,
+          "hits": 17,
+          "breakHit": 4,
+          "extra": 1,
+          "maxHp": 426,
+          "hpLeft": 360
+        },
+        {
+          "pl": 26,
+          "seconds": 4.583,
+          "hits": 5,
+          "breakHit": 2,
+          "extra": 2,
+          "maxHp": 414,
+          "hpLeft": 325
+        },
+        {
+          "pl": 26,
+          "seconds": 4.835,
+          "hits": 8,
+          "breakHit": 2,
+          "extra": 1,
+          "maxHp": 410,
+          "hpLeft": 337
+        }
+      ],
+      "slate": [
+        {
+          "pl": 26,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 5,
+          "extra": 1,
+          "maxHp": 442,
+          "hpLeft": 372
+        },
+        {
+          "pl": 26,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 2,
+          "maxHp": 430,
+          "hpLeft": 338
+        },
+        {
+          "pl": 26,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 1,
+          "maxHp": 426,
+          "hpLeft": 320
+        }
+      ],
+      "maple": [
+        {
+          "pl": 26,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 5,
+          "extra": 1,
+          "maxHp": 422,
+          "hpLeft": 346
+        },
+        {
+          "pl": 26,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 2,
+          "maxHp": 410,
+          "hpLeft": 306
+        },
+        {
+          "pl": 26,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 1,
+          "maxHp": 406,
+          "hpLeft": 288
+        }
+      ],
+      "bare": [
+        {
+          "pl": 26,
+          "seconds": 6.615,
+          "hits": 22,
+          "breakHit": 5,
+          "extra": 2,
+          "maxHp": 400,
+          "hpLeft": 257
+        },
+        {
+          "pl": 26,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 2,
+          "maxHp": 392,
+          "hpLeft": 284
+        },
+        {
+          "pl": 26,
+          "seconds": 6.755,
+          "hits": 11,
+          "breakHit": 3,
+          "extra": 3,
+          "maxHp": 388,
+          "hpLeft": 226
+        }
+      ],
+      "fixed27": [
+        {
+          "pl": 27,
+          "seconds": 6.205,
+          "hits": 21,
+          "breakHit": 5,
+          "extra": 2,
+          "maxHp": 412,
+          "hpLeft": 269
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 2,
+          "maxHp": 404,
+          "hpLeft": 296
+        },
+        {
+          "pl": 27,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 3,
+          "extra": 2,
+          "maxHp": 400,
+          "hpLeft": 257
+        }
+      ],
+      "entry27": [
+        {
+          "pl": 27,
+          "seconds": 4.98,
+          "hits": 17,
+          "breakHit": 4,
+          "extra": 1,
+          "maxHp": 438,
+          "hpLeft": 372
+        },
+        {
+          "pl": 27,
+          "seconds": 4.583,
+          "hits": 5,
+          "breakHit": 2,
+          "extra": 2,
+          "maxHp": 426,
+          "hpLeft": 337
+        },
+        {
+          "pl": 27,
+          "seconds": 4.835,
+          "hits": 8,
+          "breakHit": 2,
+          "extra": 1,
+          "maxHp": 422,
+          "hpLeft": 349
+        }
+      ]
+    },
+    {
+      "key": "undertow",
+      "level": 27,
+      "pennant": [
+        {
+          "pl": 27,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 4,
+          "extra": 1,
+          "maxHp": 438,
+          "hpLeft": 370
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 2,
+          "maxHp": 426,
+          "hpLeft": 334
+        },
+        {
+          "pl": 27,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 1,
+          "maxHp": 422,
+          "hpLeft": 317
+        }
+      ],
+      "slate": [
+        {
+          "pl": 27,
+          "seconds": 5.685,
+          "hits": 19,
+          "breakHit": 5,
+          "extra": 1,
+          "maxHp": 454,
+          "hpLeft": 355
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 2,
+          "maxHp": 442,
+          "hpLeft": 346
+        },
+        {
+          "pl": 27,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 1,
+          "maxHp": 438,
+          "hpLeft": 328
+        }
+      ],
+      "maple": [
+        {
+          "pl": 27,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 5,
+          "extra": 1,
+          "maxHp": 434,
+          "hpLeft": 355
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 2,
+          "maxHp": 422,
+          "hpLeft": 314
+        },
+        {
+          "pl": 27,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 1,
+          "maxHp": 418,
+          "hpLeft": 296
+        }
+      ],
+      "bare": [
+        {
+          "pl": 27,
+          "seconds": 6.84,
+          "hits": 23,
+          "breakHit": 6,
+          "extra": 3,
+          "maxHp": 412,
+          "hpLeft": 244
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 2,
+          "maxHp": 404,
+          "hpLeft": 292
+        },
+        {
+          "pl": 27,
+          "seconds": 6.755,
+          "hits": 11,
+          "breakHit": 3,
+          "extra": 3,
+          "maxHp": 400,
+          "hpLeft": 232
+        }
+      ],
+      "fixed27": [
+        {
+          "pl": 27,
+          "seconds": 6.84,
+          "hits": 23,
+          "breakHit": 6,
+          "extra": 3,
+          "maxHp": 412,
+          "hpLeft": 244
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 2,
+          "maxHp": 404,
+          "hpLeft": 292
+        },
+        {
+          "pl": 27,
+          "seconds": 6.755,
+          "hits": 11,
+          "breakHit": 3,
+          "extra": 3,
+          "maxHp": 400,
+          "hpLeft": 232
+        }
+      ],
+      "entry27": [
+        {
+          "pl": 27,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 4,
+          "extra": 1,
+          "maxHp": 438,
+          "hpLeft": 370
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 2,
+          "maxHp": 426,
+          "hpLeft": 334
+        },
+        {
+          "pl": 27,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 1,
+          "maxHp": 422,
+          "hpLeft": 317
+        }
+      ]
+    },
+    {
+      "key": "undertow",
+      "level": 28,
+      "pennant": [
+        {
+          "pl": 28,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 5,
+          "extra": 1,
+          "maxHp": 450,
+          "hpLeft": 380
+        },
+        {
+          "pl": 28,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 2,
+          "maxHp": 438,
+          "hpLeft": 342
+        },
+        {
+          "pl": 28,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 1,
+          "maxHp": 434,
+          "hpLeft": 326
+        }
+      ],
+      "slate": [
+        {
+          "pl": 28,
+          "seconds": 5.685,
+          "hits": 19,
+          "breakHit": 5,
+          "extra": 1,
+          "maxHp": 466,
+          "hpLeft": 364
+        },
+        {
+          "pl": 28,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 2,
+          "maxHp": 454,
+          "hpLeft": 355
+        },
+        {
+          "pl": 28,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 2,
+          "extra": 2,
+          "maxHp": 450,
+          "hpLeft": 319
+        }
+      ],
+      "maple": [
+        {
+          "pl": 28,
+          "seconds": 5.685,
+          "hits": 19,
+          "breakHit": 5,
+          "extra": 1,
+          "maxHp": 446,
+          "hpLeft": 333
+        },
+        {
+          "pl": 28,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 2,
+          "maxHp": 434,
+          "hpLeft": 323
+        },
+        {
+          "pl": 28,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 1,
+          "maxHp": 430,
+          "hpLeft": 304
+        }
+      ],
+      "bare": [
+        {
+          "pl": 28,
+          "seconds": 6.84,
+          "hits": 23,
+          "breakHit": 6,
+          "extra": 3,
+          "maxHp": 424,
+          "hpLeft": 250
+        },
+        {
+          "pl": 28,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 3,
+          "maxHp": 416,
+          "hpLeft": 242
+        },
+        {
+          "pl": 28,
+          "seconds": 6.755,
+          "hits": 11,
+          "breakHit": 3,
+          "extra": 3,
+          "maxHp": 412,
+          "hpLeft": 238
+        }
+      ],
+      "fixed27": [
+        {
+          "pl": 27,
+          "seconds": 7.135,
+          "hits": 24,
+          "breakHit": 6,
+          "extra": 3,
+          "maxHp": 412,
+          "hpLeft": 238
+        },
+        {
+          "pl": 27,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 3,
+          "maxHp": 404,
+          "hpLeft": 230
+        },
+        {
+          "pl": 27,
+          "seconds": 6.755,
+          "hits": 11,
+          "breakHit": 3,
+          "extra": 3,
+          "maxHp": 400,
+          "hpLeft": 226
+        }
+      ],
+      "entry27": [
+        {
+          "pl": 27,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 5,
+          "extra": 1,
+          "maxHp": 438,
+          "hpLeft": 368
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 2,
+          "maxHp": 426,
+          "hpLeft": 330
+        },
+        {
+          "pl": 27,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 1,
+          "maxHp": 422,
+          "hpLeft": 314
+        }
+      ]
+    },
+    {
+      "key": "undertow",
+      "level": 29,
+      "pennant": [
+        {
+          "pl": 29,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 5,
+          "extra": 1,
+          "maxHp": 462,
+          "hpLeft": 390
+        },
+        {
+          "pl": 29,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 2,
+          "maxHp": 450,
+          "hpLeft": 351
+        },
+        {
+          "pl": 29,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 1,
+          "maxHp": 446,
+          "hpLeft": 335
+        }
+      ],
+      "slate": [
+        {
+          "pl": 29,
+          "seconds": 5.91,
+          "hits": 20,
+          "breakHit": 5,
+          "extra": 1,
+          "maxHp": 478,
+          "hpLeft": 372
+        },
+        {
+          "pl": 29,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 2,
+          "maxHp": 466,
+          "hpLeft": 363
+        },
+        {
+          "pl": 29,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 2,
+          "extra": 2,
+          "maxHp": 462,
+          "hpLeft": 327
+        }
+      ],
+      "maple": [
+        {
+          "pl": 29,
+          "seconds": 5.91,
+          "hits": 20,
+          "breakHit": 5,
+          "extra": 1,
+          "maxHp": 458,
+          "hpLeft": 342
+        },
+        {
+          "pl": 29,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 2,
+          "maxHp": 446,
+          "hpLeft": 331
+        },
+        {
+          "pl": 29,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 2,
+          "extra": 2,
+          "maxHp": 442,
+          "hpLeft": 292
+        }
+      ],
+      "bare": [
+        {
+          "pl": 29,
+          "seconds": 7.135,
+          "hits": 24,
+          "breakHit": 6,
+          "extra": 3,
+          "maxHp": 436,
+          "hpLeft": 256
+        },
+        {
+          "pl": 29,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 3,
+          "maxHp": 428,
+          "hpLeft": 248
+        },
+        {
+          "pl": 29,
+          "seconds": 6.755,
+          "hits": 11,
+          "breakHit": 3,
+          "extra": 3,
+          "maxHp": 424,
+          "hpLeft": 244
+        }
+      ],
+      "fixed27": [
+        {
+          "pl": 27,
+          "seconds": 7.135,
+          "hits": 24,
+          "breakHit": 6,
+          "extra": 3,
+          "maxHp": 412,
+          "hpLeft": 232
+        },
+        {
+          "pl": 27,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 3,
+          "maxHp": 404,
+          "hpLeft": 224
+        },
+        {
+          "pl": 27,
+          "seconds": 7.395,
+          "hits": 12,
+          "breakHit": 3,
+          "extra": 3,
+          "maxHp": 400,
+          "hpLeft": 220
+        }
+      ],
+      "entry27": [
+        {
+          "pl": 27,
+          "seconds": 5.685,
+          "hits": 19,
+          "breakHit": 5,
+          "extra": 1,
+          "maxHp": 438,
+          "hpLeft": 338
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 2,
+          "maxHp": 426,
+          "hpLeft": 327
+        },
+        {
+          "pl": 27,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 2,
+          "extra": 2,
+          "maxHp": 422,
+          "hpLeft": 293
+        }
+      ]
+    },
+    {
+      "key": "pollen-maw",
+      "level": 27,
+      "pennant": [
+        {
+          "pl": 27,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 4,
+          "extra": 0,
+          "maxHp": 438,
+          "hpLeft": 355
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 426,
+          "hpLeft": 334
+        },
+        {
+          "pl": 27,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 422,
+          "hpLeft": 330
+        }
+      ],
+      "slate": [
+        {
+          "pl": 27,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 454,
+          "hpLeft": 367
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 442,
+          "hpLeft": 346
+        },
+        {
+          "pl": 27,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 438,
+          "hpLeft": 342
+        }
+      ],
+      "maple": [
+        {
+          "pl": 27,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 434,
+          "hpLeft": 338
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 422,
+          "hpLeft": 314
+        },
+        {
+          "pl": 27,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 418,
+          "hpLeft": 311
+        }
+      ],
+      "bare": [
+        {
+          "pl": 27,
+          "seconds": 6.615,
+          "hits": 22,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 412,
+          "hpLeft": 244
+        },
+        {
+          "pl": 27,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 404,
+          "hpLeft": 236
+        },
+        {
+          "pl": 27,
+          "seconds": 6.755,
+          "hits": 11,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 400,
+          "hpLeft": 232
+        }
+      ],
+      "fixed27": [
+        {
+          "pl": 27,
+          "seconds": 6.615,
+          "hits": 22,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 412,
+          "hpLeft": 244
+        },
+        {
+          "pl": 27,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 404,
+          "hpLeft": 236
+        },
+        {
+          "pl": 27,
+          "seconds": 6.755,
+          "hits": 11,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 400,
+          "hpLeft": 232
+        }
+      ],
+      "entry27": [
+        {
+          "pl": 27,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 4,
+          "extra": 0,
+          "maxHp": 438,
+          "hpLeft": 355
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 426,
+          "hpLeft": 334
+        },
+        {
+          "pl": 27,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 422,
+          "hpLeft": 330
+        }
+      ]
+    },
+    {
+      "key": "pollen-maw",
+      "level": 28,
+      "pennant": [
+        {
+          "pl": 28,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 4,
+          "extra": 0,
+          "maxHp": 450,
+          "hpLeft": 364
+        },
+        {
+          "pl": 28,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 438,
+          "hpLeft": 342
+        },
+        {
+          "pl": 28,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 434,
+          "hpLeft": 339
+        }
+      ],
+      "slate": [
+        {
+          "pl": 28,
+          "seconds": 5.685,
+          "hits": 19,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 466,
+          "hpLeft": 376
+        },
+        {
+          "pl": 28,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 454,
+          "hpLeft": 355
+        },
+        {
+          "pl": 28,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 450,
+          "hpLeft": 301
+        }
+      ],
+      "maple": [
+        {
+          "pl": 28,
+          "seconds": 5.685,
+          "hits": 19,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 446,
+          "hpLeft": 347
+        },
+        {
+          "pl": 28,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 434,
+          "hpLeft": 323
+        },
+        {
+          "pl": 28,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 430,
+          "hpLeft": 319
+        }
+      ],
+      "bare": [
+        {
+          "pl": 28,
+          "seconds": 6.84,
+          "hits": 23,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 424,
+          "hpLeft": 250
+        },
+        {
+          "pl": 28,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 416,
+          "hpLeft": 242
+        },
+        {
+          "pl": 28,
+          "seconds": 6.755,
+          "hits": 11,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 412,
+          "hpLeft": 238
+        }
+      ],
+      "fixed27": [
+        {
+          "pl": 27,
+          "seconds": 7.135,
+          "hits": 24,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 412,
+          "hpLeft": 238
+        },
+        {
+          "pl": 27,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 404,
+          "hpLeft": 230
+        },
+        {
+          "pl": 27,
+          "seconds": 7.395,
+          "hits": 12,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 400,
+          "hpLeft": 226
+        }
+      ],
+      "entry27": [
+        {
+          "pl": 27,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 4,
+          "extra": 0,
+          "maxHp": 438,
+          "hpLeft": 352
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 426,
+          "hpLeft": 330
+        },
+        {
+          "pl": 27,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 422,
+          "hpLeft": 327
+        }
+      ]
+    },
+    {
+      "key": "pollen-maw",
+      "level": 29,
+      "pennant": [
+        {
+          "pl": 29,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 4,
+          "extra": 0,
+          "maxHp": 462,
+          "hpLeft": 374
+        },
+        {
+          "pl": 29,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 450,
+          "hpLeft": 351
+        },
+        {
+          "pl": 29,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 446,
+          "hpLeft": 348
+        }
+      ],
+      "slate": [
+        {
+          "pl": 29,
+          "seconds": 5.91,
+          "hits": 20,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 478,
+          "hpLeft": 338
+        },
+        {
+          "pl": 29,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 466,
+          "hpLeft": 363
+        },
+        {
+          "pl": 29,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 462,
+          "hpLeft": 308
+        }
+      ],
+      "maple": [
+        {
+          "pl": 29,
+          "seconds": 5.685,
+          "hits": 19,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 458,
+          "hpLeft": 355
+        },
+        {
+          "pl": 29,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 446,
+          "hpLeft": 331
+        },
+        {
+          "pl": 29,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 442,
+          "hpLeft": 271
+        }
+      ],
+      "bare": [
+        {
+          "pl": 29,
+          "seconds": 7.135,
+          "hits": 24,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 436,
+          "hpLeft": 256
+        },
+        {
+          "pl": 29,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 428,
+          "hpLeft": 248
+        },
+        {
+          "pl": 29,
+          "seconds": 6.755,
+          "hits": 11,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 424,
+          "hpLeft": 244
+        }
+      ],
+      "fixed27": [
+        {
+          "pl": 27,
+          "seconds": 7.545,
+          "hits": 25,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 412,
+          "hpLeft": 232
+        },
+        {
+          "pl": 27,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 404,
+          "hpLeft": 224
+        },
+        {
+          "pl": 27,
+          "seconds": 7.395,
+          "hits": 12,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 400,
+          "hpLeft": 220
+        }
+      ],
+      "entry27": [
+        {
+          "pl": 27,
+          "seconds": 5.685,
+          "hits": 19,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 438,
+          "hpLeft": 350
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 426,
+          "hpLeft": 327
+        },
+        {
+          "pl": 27,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 422,
+          "hpLeft": 276
+        }
+      ]
+    },
+    {
+      "key": "coal-pot",
+      "level": 28,
+      "pennant": [
+        {
+          "pl": 28,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 450,
+          "hpLeft": 360
+        },
+        {
+          "pl": 28,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 438,
+          "hpLeft": 337
+        },
+        {
+          "pl": 28,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 434,
+          "hpLeft": 334
+        }
+      ],
+      "slate": [
+        {
+          "pl": 28,
+          "seconds": 5.685,
+          "hits": 19,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 466,
+          "hpLeft": 371
+        },
+        {
+          "pl": 28,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 454,
+          "hpLeft": 350
+        },
+        {
+          "pl": 28,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 450,
+          "hpLeft": 346
+        }
+      ],
+      "maple": [
+        {
+          "pl": 28,
+          "seconds": 5.685,
+          "hits": 19,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 446,
+          "hpLeft": 341
+        },
+        {
+          "pl": 28,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 434,
+          "hpLeft": 317
+        },
+        {
+          "pl": 28,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 430,
+          "hpLeft": 314
+        }
+      ],
+      "bare": [
+        {
+          "pl": 28,
+          "seconds": 7.135,
+          "hits": 24,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 424,
+          "hpLeft": 241
+        },
+        {
+          "pl": 28,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 416,
+          "hpLeft": 233
+        },
+        {
+          "pl": 28,
+          "seconds": 6.755,
+          "hits": 11,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 412,
+          "hpLeft": 229
+        }
+      ],
+      "fixed27": [
+        {
+          "pl": 27,
+          "seconds": 7.135,
+          "hits": 24,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 412,
+          "hpLeft": 229
+        },
+        {
+          "pl": 27,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 404,
+          "hpLeft": 221
+        },
+        {
+          "pl": 27,
+          "seconds": 7.395,
+          "hits": 12,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 400,
+          "hpLeft": 217
+        }
+      ],
+      "entry27": [
+        {
+          "pl": 27,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 438,
+          "hpLeft": 348
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 426,
+          "hpLeft": 325
+        },
+        {
+          "pl": 27,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 422,
+          "hpLeft": 322
+        }
+      ]
+    },
+    {
+      "key": "coal-pot",
+      "level": 29,
+      "pennant": [
+        {
+          "pl": 29,
+          "seconds": 5.275,
+          "hits": 18,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 462,
+          "hpLeft": 369
+        },
+        {
+          "pl": 29,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 450,
+          "hpLeft": 346
+        },
+        {
+          "pl": 29,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 446,
+          "hpLeft": 343
+        }
+      ],
+      "slate": [
+        {
+          "pl": 29,
+          "seconds": 6.205,
+          "hits": 21,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 478,
+          "hpLeft": 331
+        },
+        {
+          "pl": 29,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 466,
+          "hpLeft": 358
+        },
+        {
+          "pl": 29,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 462,
+          "hpLeft": 354
+        }
+      ],
+      "maple": [
+        {
+          "pl": 29,
+          "seconds": 5.91,
+          "hits": 20,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 458,
+          "hpLeft": 296
+        },
+        {
+          "pl": 29,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 446,
+          "hpLeft": 325
+        },
+        {
+          "pl": 29,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 442,
+          "hpLeft": 322
+        }
+      ],
+      "bare": [
+        {
+          "pl": 29,
+          "seconds": 7.135,
+          "hits": 24,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 436,
+          "hpLeft": 247
+        },
+        {
+          "pl": 29,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 428,
+          "hpLeft": 239
+        },
+        {
+          "pl": 29,
+          "seconds": 7.395,
+          "hits": 12,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 424,
+          "hpLeft": 235
+        }
+      ],
+      "fixed27": [
+        {
+          "pl": 27,
+          "seconds": 7.545,
+          "hits": 25,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 412,
+          "hpLeft": 223
+        },
+        {
+          "pl": 27,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 404,
+          "hpLeft": 215
+        },
+        {
+          "pl": 27,
+          "seconds": 7.395,
+          "hits": 12,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 400,
+          "hpLeft": 211
+        }
+      ],
+      "entry27": [
+        {
+          "pl": 27,
+          "seconds": 5.685,
+          "hits": 19,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 438,
+          "hpLeft": 345
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 426,
+          "hpLeft": 322
+        },
+        {
+          "pl": 27,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 422,
+          "hpLeft": 319
+        }
+      ]
+    },
+    {
+      "key": "coal-pot",
+      "level": 30,
+      "pennant": [
+        {
+          "pl": 30,
+          "seconds": 5.685,
+          "hits": 19,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 474,
+          "hpLeft": 378
+        },
+        {
+          "pl": 30,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 462,
+          "hpLeft": 355
+        },
+        {
+          "pl": 30,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 458,
+          "hpLeft": 352
+        }
+      ],
+      "slate": [
+        {
+          "pl": 30,
+          "seconds": 6.205,
+          "hits": 21,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 490,
+          "hpLeft": 338
+        },
+        {
+          "pl": 30,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 478,
+          "hpLeft": 312
+        },
+        {
+          "pl": 30,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 474,
+          "hpLeft": 363
+        }
+      ],
+      "maple": [
+        {
+          "pl": 30,
+          "seconds": 6.205,
+          "hits": 21,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 470,
+          "hpLeft": 303
+        },
+        {
+          "pl": 30,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 458,
+          "hpLeft": 333
+        },
+        {
+          "pl": 30,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 454,
+          "hpLeft": 330
+        }
+      ],
+      "bare": [
+        {
+          "pl": 30,
+          "seconds": 7.135,
+          "hits": 24,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 448,
+          "hpLeft": 253
+        },
+        {
+          "pl": 30,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 440,
+          "hpLeft": 245
+        },
+        {
+          "pl": 30,
+          "seconds": 7.395,
+          "hits": 12,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 436,
+          "hpLeft": 241
+        }
+      ],
+      "fixed27": [
+        {
+          "pl": 27,
+          "seconds": 8.065,
+          "hits": 27,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 412,
+          "hpLeft": 217
+        },
+        {
+          "pl": 27,
+          "seconds": 7.708,
+          "hits": 8,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 404,
+          "hpLeft": 209
+        },
+        {
+          "pl": 27,
+          "seconds": 8.035,
+          "hits": 13,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 400,
+          "hpLeft": 205
+        }
+      ],
+      "entry27": [
+        {
+          "pl": 27,
+          "seconds": 6.205,
+          "hits": 21,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 438,
+          "hpLeft": 296
+        },
+        {
+          "pl": 27,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 426,
+          "hpLeft": 266
+        },
+        {
+          "pl": 27,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 422,
+          "hpLeft": 316
+        }
+      ]
+    },
+    {
+      "key": "gale-wheel",
+      "level": 29,
+      "pennant": [
+        {
+          "pl": 29,
+          "seconds": 5.685,
+          "hits": 19,
+          "breakHit": 4,
+          "extra": 0,
+          "maxHp": 462,
+          "hpLeft": 330
+        },
+        {
+          "pl": 29,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 450,
+          "hpLeft": 303
+        },
+        {
+          "pl": 29,
+          "seconds": 5.475,
+          "hits": 9,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 446,
+          "hpLeft": 300
+        }
+      ],
+      "slate": [
+        {
+          "pl": 29,
+          "seconds": 6.205,
+          "hits": 21,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 478,
+          "hpLeft": 338
+        },
+        {
+          "pl": 29,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 466,
+          "hpLeft": 312
+        },
+        {
+          "pl": 29,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 462,
+          "hpLeft": 308
+        }
+      ],
+      "maple": [
+        {
+          "pl": 29,
+          "seconds": 5.91,
+          "hits": 20,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 458,
+          "hpLeft": 304
+        },
+        {
+          "pl": 29,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 446,
+          "hpLeft": 273
+        },
+        {
+          "pl": 29,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 442,
+          "hpLeft": 271
+        }
+      ],
+      "bare": [
+        {
+          "pl": 29,
+          "seconds": 7.135,
+          "hits": 24,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 436,
+          "hpLeft": 256
+        },
+        {
+          "pl": 29,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 428,
+          "hpLeft": 248
+        },
+        {
+          "pl": 29,
+          "seconds": 7.395,
+          "hits": 12,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 424,
+          "hpLeft": 244
+        }
+      ],
+      "fixed27": [
+        {
+          "pl": 27,
+          "seconds": 7.545,
+          "hits": 25,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 412,
+          "hpLeft": 232
+        },
+        {
+          "pl": 27,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 404,
+          "hpLeft": 224
+        },
+        {
+          "pl": 27,
+          "seconds": 7.395,
+          "hits": 12,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 400,
+          "hpLeft": 220
+        }
+      ],
+      "entry27": [
+        {
+          "pl": 27,
+          "seconds": 5.91,
+          "hits": 20,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 438,
+          "hpLeft": 306
+        },
+        {
+          "pl": 27,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 426,
+          "hpLeft": 279
+        },
+        {
+          "pl": 27,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 422,
+          "hpLeft": 276
+        }
+      ]
+    },
+    {
+      "key": "gale-wheel",
+      "level": 30,
+      "pennant": [
+        {
+          "pl": 30,
+          "seconds": 5.91,
+          "hits": 20,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 474,
+          "hpLeft": 338
+        },
+        {
+          "pl": 30,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 462,
+          "hpLeft": 310
+        },
+        {
+          "pl": 30,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 458,
+          "hpLeft": 307
+        }
+      ],
+      "slate": [
+        {
+          "pl": 30,
+          "seconds": 6.205,
+          "hits": 21,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 490,
+          "hpLeft": 345
+        },
+        {
+          "pl": 30,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 478,
+          "hpLeft": 320
+        },
+        {
+          "pl": 30,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 474,
+          "hpLeft": 316
+        }
+      ],
+      "maple": [
+        {
+          "pl": 30,
+          "seconds": 6.205,
+          "hits": 21,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 470,
+          "hpLeft": 311
+        },
+        {
+          "pl": 30,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 458,
+          "hpLeft": 280
+        },
+        {
+          "pl": 30,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 454,
+          "hpLeft": 277
+        }
+      ],
+      "bare": [
+        {
+          "pl": 30,
+          "seconds": 7.135,
+          "hits": 24,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 448,
+          "hpLeft": 262
+        },
+        {
+          "pl": 30,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 440,
+          "hpLeft": 254
+        },
+        {
+          "pl": 30,
+          "seconds": 7.395,
+          "hits": 12,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 436,
+          "hpLeft": 250
+        }
+      ],
+      "fixed27": [
+        {
+          "pl": 27,
+          "seconds": 8.065,
+          "hits": 27,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 412,
+          "hpLeft": 164
+        },
+        {
+          "pl": 27,
+          "seconds": 7.708,
+          "hits": 8,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 404,
+          "hpLeft": 156
+        },
+        {
+          "pl": 27,
+          "seconds": 8.035,
+          "hits": 13,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 400,
+          "hpLeft": 152
+        }
+      ],
+      "entry27": [
+        {
+          "pl": 27,
+          "seconds": 6.205,
+          "hits": 21,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 438,
+          "hpLeft": 302
+        },
+        {
+          "pl": 27,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 426,
+          "hpLeft": 274
+        },
+        {
+          "pl": 27,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 422,
+          "hpLeft": 271
+        }
+      ]
+    },
+    {
+      "key": "gale-wheel",
+      "level": 31,
+      "pennant": [
+        {
+          "pl": 31,
+          "seconds": 5.91,
+          "hits": 20,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 486,
+          "hpLeft": 346
+        },
+        {
+          "pl": 31,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 474,
+          "hpLeft": 317
+        },
+        {
+          "pl": 31,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 470,
+          "hpLeft": 314
+        }
+      ],
+      "slate": [
+        {
+          "pl": 31,
+          "seconds": 6.205,
+          "hits": 21,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 502,
+          "hpLeft": 353
+        },
+        {
+          "pl": 31,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 490,
+          "hpLeft": 326
+        },
+        {
+          "pl": 31,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 486,
+          "hpLeft": 322
+        }
+      ],
+      "maple": [
+        {
+          "pl": 31,
+          "seconds": 6.205,
+          "hits": 21,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 482,
+          "hpLeft": 318
+        },
+        {
+          "pl": 31,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 470,
+          "hpLeft": 286
+        },
+        {
+          "pl": 31,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 466,
+          "hpLeft": 283
+        }
+      ],
+      "bare": [
+        {
+          "pl": 31,
+          "seconds": 7.545,
+          "hits": 25,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 460,
+          "hpLeft": 268
+        },
+        {
+          "pl": 31,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 452,
+          "hpLeft": 260
+        },
+        {
+          "pl": 31,
+          "seconds": 7.395,
+          "hits": 12,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 448,
+          "hpLeft": 256
+        }
+      ],
+      "fixed27": [
+        {
+          "pl": 27,
+          "seconds": 8.065,
+          "hits": 27,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 412,
+          "hpLeft": 156
+        },
+        {
+          "pl": 27,
+          "seconds": 7.708,
+          "hits": 8,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 404,
+          "hpLeft": 148
+        },
+        {
+          "pl": 27,
+          "seconds": 8.035,
+          "hits": 13,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 400,
+          "hpLeft": 144
+        }
+      ],
+      "entry27": [
+        {
+          "pl": 27,
+          "seconds": 6.615,
+          "hits": 22,
+          "breakHit": 5,
+          "extra": 0,
+          "maxHp": 438,
+          "hpLeft": 298
+        },
+        {
+          "pl": 27,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 426,
+          "hpLeft": 269
+        },
+        {
+          "pl": 27,
+          "seconds": 6.755,
+          "hits": 11,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 422,
+          "hpLeft": 266
+        }
+      ]
+    },
+    {
+      "key": "red-bluff-bison",
+      "level": 30,
+      "pennant": [
+        {
+          "pl": 30,
+          "seconds": 6.205,
+          "hits": 21,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 474,
+          "hpLeft": 374
+        },
+        {
+          "pl": 30,
+          "seconds": 5.625,
+          "hits": 6,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 462,
+          "hpLeft": 350
+        },
+        {
+          "pl": 30,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 458,
+          "hpLeft": 347
+        }
+      ],
+      "slate": [
+        {
+          "pl": 30,
+          "seconds": 6.205,
+          "hits": 21,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 490,
+          "hpLeft": 384
+        },
+        {
+          "pl": 30,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 478,
+          "hpLeft": 304
+        },
+        {
+          "pl": 30,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 474,
+          "hpLeft": 358
+        }
+      ],
+      "maple": [
+        {
+          "pl": 30,
+          "seconds": 6.205,
+          "hits": 21,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 470,
+          "hpLeft": 354
+        },
+        {
+          "pl": 30,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 458,
+          "hpLeft": 262
+        },
+        {
+          "pl": 30,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 454,
+          "hpLeft": 325
+        }
+      ],
+      "bare": [
+        {
+          "pl": 30,
+          "seconds": 7.77,
+          "hits": 26,
+          "breakHit": 7,
+          "extra": 0,
+          "maxHp": 448,
+          "hpLeft": 244
+        },
+        {
+          "pl": 30,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 440,
+          "hpLeft": 236
+        },
+        {
+          "pl": 30,
+          "seconds": 7.395,
+          "hits": 12,
+          "breakHit": 4,
+          "extra": 0,
+          "maxHp": 436,
+          "hpLeft": 232
+        }
+      ],
+      "fixed27": [
+        {
+          "pl": 27,
+          "seconds": 8.065,
+          "hits": 27,
+          "breakHit": 8,
+          "extra": 0,
+          "maxHp": 412,
+          "hpLeft": 208
+        },
+        {
+          "pl": 27,
+          "seconds": 7.708,
+          "hits": 8,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 404,
+          "hpLeft": 200
+        },
+        {
+          "pl": 27,
+          "seconds": 8.035,
+          "hits": 13,
+          "breakHit": 4,
+          "extra": 0,
+          "maxHp": 400,
+          "hpLeft": 196
+        }
+      ],
+      "entry27": [
+        {
+          "pl": 27,
+          "seconds": 6.205,
+          "hits": 21,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 438,
+          "hpLeft": 338
+        },
+        {
+          "pl": 27,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 426,
+          "hpLeft": 259
+        },
+        {
+          "pl": 27,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 422,
+          "hpLeft": 311
+        }
+      ]
+    },
+    {
+      "key": "red-bluff-bison",
+      "level": 31,
+      "pennant": [
+        {
+          "pl": 31,
+          "seconds": 6.205,
+          "hits": 21,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 486,
+          "hpLeft": 383
+        },
+        {
+          "pl": 31,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 474,
+          "hpLeft": 302
+        },
+        {
+          "pl": 31,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 470,
+          "hpLeft": 355
+        }
+      ],
+      "slate": [
+        {
+          "pl": 31,
+          "seconds": 6.615,
+          "hits": 22,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 502,
+          "hpLeft": 340
+        },
+        {
+          "pl": 31,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 490,
+          "hpLeft": 311
+        },
+        {
+          "pl": 31,
+          "seconds": 6.755,
+          "hits": 11,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 486,
+          "hpLeft": 307
+        }
+      ],
+      "maple": [
+        {
+          "pl": 31,
+          "seconds": 6.615,
+          "hits": 22,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 482,
+          "hpLeft": 302
+        },
+        {
+          "pl": 31,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 470,
+          "hpLeft": 269
+        },
+        {
+          "pl": 31,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 466,
+          "hpLeft": 333
+        }
+      ],
+      "bare": [
+        {
+          "pl": 31,
+          "seconds": 7.77,
+          "hits": 26,
+          "breakHit": 7,
+          "extra": 0,
+          "maxHp": 460,
+          "hpLeft": 250
+        },
+        {
+          "pl": 31,
+          "seconds": 7.708,
+          "hits": 8,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 452,
+          "hpLeft": 242
+        },
+        {
+          "pl": 31,
+          "seconds": 7.395,
+          "hits": 12,
+          "breakHit": 4,
+          "extra": 0,
+          "maxHp": 448,
+          "hpLeft": 238
+        }
+      ],
+      "fixed27": [
+        {
+          "pl": 27,
+          "seconds": 8.7,
+          "hits": 29,
+          "breakHit": 8,
+          "extra": 0,
+          "maxHp": 412,
+          "hpLeft": 202
+        },
+        {
+          "pl": 27,
+          "seconds": 7.708,
+          "hits": 8,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 404,
+          "hpLeft": 194
+        },
+        {
+          "pl": 27,
+          "seconds": 8.035,
+          "hits": 13,
+          "breakHit": 4,
+          "extra": 0,
+          "maxHp": 400,
+          "hpLeft": 190
+        }
+      ],
+      "entry27": [
+        {
+          "pl": 27,
+          "seconds": 6.84,
+          "hits": 23,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 438,
+          "hpLeft": 285
+        },
+        {
+          "pl": 27,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 426,
+          "hpLeft": 254
+        },
+        {
+          "pl": 27,
+          "seconds": 6.755,
+          "hits": 11,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 422,
+          "hpLeft": 251
+        }
+      ]
+    },
+    {
+      "key": "red-bluff-bison",
+      "level": 32,
+      "pennant": [
+        {
+          "pl": 32,
+          "seconds": 6.205,
+          "hits": 21,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 498,
+          "hpLeft": 392
+        },
+        {
+          "pl": 32,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 486,
+          "hpLeft": 309
+        },
+        {
+          "pl": 32,
+          "seconds": 6.115,
+          "hits": 10,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 482,
+          "hpLeft": 364
+        }
+      ],
+      "slate": [
+        {
+          "pl": 32,
+          "seconds": 6.84,
+          "hits": 23,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 514,
+          "hpLeft": 347
+        },
+        {
+          "pl": 32,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 502,
+          "hpLeft": 318
+        },
+        {
+          "pl": 32,
+          "seconds": 6.755,
+          "hits": 11,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 498,
+          "hpLeft": 314
+        }
+      ],
+      "maple": [
+        {
+          "pl": 32,
+          "seconds": 6.84,
+          "hits": 23,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 494,
+          "hpLeft": 309
+        },
+        {
+          "pl": 32,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 482,
+          "hpLeft": 275
+        },
+        {
+          "pl": 32,
+          "seconds": 6.755,
+          "hits": 11,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 478,
+          "hpLeft": 273
+        }
+      ],
+      "bare": [
+        {
+          "pl": 32,
+          "seconds": 8.065,
+          "hits": 27,
+          "breakHit": 8,
+          "extra": 0,
+          "maxHp": 472,
+          "hpLeft": 256
+        },
+        {
+          "pl": 32,
+          "seconds": 7.708,
+          "hits": 8,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 464,
+          "hpLeft": 248
+        },
+        {
+          "pl": 32,
+          "seconds": 8.035,
+          "hits": 13,
+          "breakHit": 4,
+          "extra": 0,
+          "maxHp": 460,
+          "hpLeft": 244
+        }
+      ],
+      "fixed27": [
+        {
+          "pl": 27,
+          "seconds": 8.995,
+          "hits": 30,
+          "breakHit": 8,
+          "extra": 0,
+          "maxHp": 412,
+          "hpLeft": 196
+        },
+        {
+          "pl": 27,
+          "seconds": 8.75,
+          "hits": 9,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 404,
+          "hpLeft": 188
+        },
+        {
+          "pl": 27,
+          "seconds": 8.675,
+          "hits": 14,
+          "breakHit": 4,
+          "extra": 0,
+          "maxHp": 400,
+          "hpLeft": 184
+        }
+      ],
+      "entry27": [
+        {
+          "pl": 27,
+          "seconds": 7.135,
+          "hits": 24,
+          "breakHit": 6,
+          "extra": 0,
+          "maxHp": 438,
+          "hpLeft": 280
+        },
+        {
+          "pl": 27,
+          "seconds": 6.667,
+          "hits": 7,
+          "breakHit": 2,
+          "extra": 0,
+          "maxHp": 426,
+          "hpLeft": 249
+        },
+        {
+          "pl": 27,
+          "seconds": 6.755,
+          "hits": 11,
+          "breakHit": 3,
+          "extra": 0,
+          "maxHp": 422,
+          "hpLeft": 247
+        }
+      ]
+    }
+  ]
+}

@@ -1,3 +1,7 @@
+import { paintMageCast, paintMageGround, paintMageImpact, paintMageStatus } from "./mage-battle-fx.ts";
+import { trialMageAttack } from "@upclass/shared/data/mage-541.ts";
+import type { HitEvent } from "@upclass/shared";
+import { ForestView } from "./forest-view.ts";
 // ตัววาดโลกด้วยภาพที่เจ้าของอนุมัติ: วาดลงผืนผ้าใบ 2D ที่วางทับกล้อง Phaser ด้วยฟังก์ชันวาดของ Codex
 // ทำไมใช้ผืนผ้าใบ 2D: ภาพต้นแบบของ Codex ทั้งตัวละคร เอฟเฟกต์ เลข และเสียง เขียนด้วย Canvas 2D
 // เรียกโค้ดเดิมได้ตรงตัว จึงได้ภาพตรงต้นแบบที่สุดโดยไม่วาดใหม่ Phaser ยังดูแลฉาก กล้อง และการกดปุ่มเหมือนเดิม
@@ -11,6 +15,7 @@ import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { DropGlowPainter, dropGlowTier, type DropTier } from "./drop-glow.ts";
 import { drawElement, monsterCaption } from "./monster-mark.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
+import { MoonRipples } from "./paint-moon.ts";
 import { paintWind } from "./paint-wind.ts";
 import { paintPollen } from "./paint-pollen.ts";
 import { paintMeadow } from "./paint-meadow.ts";
@@ -60,9 +65,17 @@ import { ArcherArt } from "./archer-art.ts";
 import { MageArt } from "./mage-art.ts";
 import { makeAction, poseTime, WarriorView } from "./warrior.ts";
 import { RIG_ON, type RigArt } from "./warrior-rig.ts";
+import { profiles as GAIT, scale as GAIT_SCALE } from "./codex/warrior-v99g/warrior-gait-v99c/gait.mjs";
+
+/** (G16.49) ฝีเท้านักธนู/นักเวท: ครึ่งรอบก้าววิ่งเท่านักรบ (พิกเซลโลก) · ขยับเกินนี้ในเฟรมเดียว = วาร์ป ไม่ใช่ก้าว */
+const RANGED_HALF_STRIDE = (GAIT.jog.stride * GAIT_SCALE) / 2;
+const RANGED_JUMP_PX = 65;
+
+import {noviceReady} from "./novice-outfit.mjs";
+
 import { IMPACT_GRACE_S, strikeOf, type StrikeRun } from "./warrior-strikes.ts";
 import { markers as rallyMarkers } from "./codex/warrior-v99g/warrior-play-v103/effects.mjs";
-import { lookBits, MEADOW_HAND_MASK, OUTFIT_03_MASK, TRACKER, type WornGear } from "../../logic/warrior-look.ts";
+import { trainingCapOn, lookBits, type WornGear } from "../../logic/warrior-look.ts";
 import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
 import { YoungleafView } from "./youngleaf-view.ts";
 import { splitDamage, YOUNGLEAF_LOOKS, youngleafKey } from "./youngleaf-look.ts";
@@ -72,9 +85,10 @@ import { warmSkillFx } from "../skill-warmup.ts";
 import { PropLayer } from "./props.ts";
 import { hasMapArt, MapArt, type MapArtStats } from "./map-art.ts";
 import { NpcArtView } from "../town/npc-view.ts";
-import { drawTownTag } from "../town/town-tags.ts";
+import { drawTownTag, QUEST_MARK_HIT, questMarkCenter } from "../town/town-tags.ts";
+import { plateLabel, type QuestMarkKind } from "../../logic/tutorial.ts";
 import { shownMarkers } from "../../logic/town-markers.ts";
-import { stackPlates, type Plate } from "../../logic/nameplates.ts";
+import { stackPlates, type Plate, type PlateBounds } from "../../logic/nameplates.ts";
 import { overheadMpFraction, type OwnMp } from "../../logic/overhead-mp.ts";
 import { WALK_MARKER, type WalkMarkerResult, type WalkMarkerView } from "../../logic/walk-marker.ts";
 import { groupVolume, PREVIEW_CUE, SOUND_GROUPS, soundGroup, soundSettings, type SoundGroup, type SoundSettings } from "../../logic/sound-settings.ts";
@@ -241,7 +255,17 @@ export class ArtWorld implements WorldRenderer {
   private readonly mage = new MageArt();
   private readonly archer = new ArcherArt();
   private isRanged(id: string) { return this.mage.has(id) || this.archer.has(id); }
+  private readonly moonRipples = new MoonRipples();
   private readonly players = new Map<string, WarriorView>();
+  private readonly mage541Fx = new Map<string,{
+    action:import("@upclass/shared").ActionEvent;start:number;impact:number;
+    spell:NonNullable<ReturnType<typeof trialMageAttack>>;
+    beats:number[];
+    center?:{x:number;y:number};
+    lastContact?:{index:number;point:{x:number;y:number}};
+  }>();
+  private readonly mageContacts: {id:string;target:string;from:{x:number;y:number};at:number;radius:number}[]=[];
+  private readonly mageStatuses=new Map<string,Map<string,{at:number;duration:number}>>();
   /** ภาพท่าพุ่ง V82 ต่อผู้เล่น (ฉากส่งทุกเฟรมผ่าน PlayerSprite.setDash) · ชั้นท่าพุ่งของลูกทีม ง รอบ 11 */
   private readonly dashFx = new Map<string, DashFx>();
   private readonly dashLog = new DashLayerLog();
@@ -259,6 +283,10 @@ export class ArtWorld implements WorldRenderer {
   private bonusTags: Array<{ time: number; x: number; y: number; pct: number }> = [];
   /** ซูมกล้องของเฟรมนี้ (V80 ของทีม ก: 0.805–1.5) ป้ายบนโลกใช้คงขนาดบนจอ */
   private labelZoom = 1;
+  /** (แชมป์ G10.19) เครื่องหมายเควสปัจจุบัน และกรอบคลิกของมันในพิกัดโลก (วัดตอนวาด) */
+  private questMarkSpec?: { npcId: string; kind: QuestMarkKind };
+  private readonly townTagBounds: PlateBounds[] = [];
+  private questMarkHit?: { npcId: string; x: number; y: number; hw: number; hh: number };
   /** (G9.25) กรอบ HUD บนจอ ให้ป้ายประตูหมู่บ้านหลบ */
   private hudFrames: () => readonly ScreenRect[] = () => [];
   /** (G9.25) ป้ายประตูที่วาดในเฟรมล่าสุด (กล่อง CSS px และวิธีวาง) ให้ e2e ตรวจ */
@@ -365,6 +393,7 @@ export class ArtWorld implements WorldRenderer {
     this.props = new PropLayer(layout, opts.collision, opts.showColliders, art);
     // ย้ายแมพ: เอฟเฟกต์ เลขดาเมจ ของที่กำลังเก็บ และวงเตือนของแมพเก่าไม่ตามมา (พิกัดคนละแมพ) · 13 ธ.ค.
     if (this.layout && this.layout.id !== layout.id) {
+      this.moonRipples.clear();
       this.effects = [];
       this.pickups = [];
       this.warnings.clear();
@@ -386,6 +415,10 @@ export class ArtWorld implements WorldRenderer {
   }
 
   /** ตัวเลขการโหลดพื้นแบบเป็นชิ้น (ไว้ตรวจ FPS และหน่วยความจำ) */
+  arrivalCoverage(): number {
+    return this.props?.art?.arrivalCoverage() ?? 1;
+  }
+
   mapArtStats(): MapArtStats | undefined {
     return this.props?.art?.stats();
   }
@@ -394,11 +427,12 @@ export class ArtWorld implements WorldRenderer {
   private dressed?: { key: string; url: string; canvas: HTMLCanvasElement };
   outfitPortrait() {
     const p = this.selfView();
-    if (!p || !(p.rigBits & (OUTFIT_03_MASK | MEADOW_HAND_MASK | TRACKER.sword | TRACKER.shield))) return;
+    if (!p) return;
     const archer = this.archer.has(p.id);
     const mage = this.mage.has(p.id);
     // (G7.59) Layers load on first use: keep the cache key apart until they are ready, or the badge keeps the base look.
-    const key = [p.rigBits, archer, mage, outfitReady(p.rigBits)].join(":");
+    const key = [p.look.head?.key, p.rigBits, archer, mage, p.starterOutfit, outfitReady(p.rigBits),noviceReady(p.rigBits,!!p.starterOutfit)].join(":");
+
     if (this.dressed?.key === key) return this.dressed;
     const img = this.ensureArt();
     if (!img) return;
@@ -407,18 +441,26 @@ export class ArtWorld implements WorldRenderer {
     canvas.height = 524;
     const c = canvas.getContext("2d")!;
     if (archer) {
-      if (!this.archer.drawPortrait(c, img, p.rigBits)) return;
-    } else this.mage.drawPortrait(c, img, p.rigBits, mage);
+      if (!this.archer.drawPortrait(c, img, p.rigBits, p.look.head,p.starterOutfit)) return;
+    } else if (!this.mage.drawPortrait(c, img, p.rigBits, mage, p.look.head,p.starterOutfit)) return;
+
     return this.dressed = { key, canvas, url: canvas.toDataURL() };
   }
 
   rangedPortrait(archer: boolean) {
-    const img = this.ensureArt();
-    const face = archer ? this.archer.portrait() : img && this.mage.portrait(img);
+    const face = archer ? this.archer.portrait() : this.mage.portrait();
     return face ? { ...face, job: archer ? "Archer" as const : "Mage" as const } : undefined;
   }
   rangedCast(e: import("@upclass/shared").ActionEvent, elapsed: number): void {
-    (this.archer.has(e.actorId) ? this.archer : this.mage).cast(e, nowS()-elapsed/1000);
+    const start=nowS()-elapsed/1000;
+    const spell=trialMageAttack(e.moveId,e.mageRank);
+    if(spell) {
+      const visibleStart=nowS()-Math.min(Math.max(elapsed,0),100)/1000;
+      this.mage541Fx.set(e.actionId,{action:e,start:visibleStart,impact:Math.max(100,e.resolvesAt-e.startedAt),spell,beats:spell.move.beats.map(beat=>beat.atMs)});
+      this.mage.cast(e,visibleStart);
+      return;
+    }
+    (this.archer.has(e.actorId) ? this.archer : this.mage).cast(e,start);
   }
   rangedBolt(e: import("@upclass/shared").MageBoltEvent, elapsed: number): void {
     if (e.projectile === "arrow") {
@@ -427,19 +469,47 @@ export class ArtWorld implements WorldRenderer {
     }
     else this.mage.launch(e, nowS()-elapsed/1000);
   }
-  rangedImpact(actionId: string, hitIndex = 0, targetId?: string): void {
+  rangedImpact(actionId: string, hitIndex = 0, targetId?: string,status?:HitEvent["mageStatus"]): void {
+    const fx=this.mage541Fx.get(actionId);
+    const target=targetId ? this.monsters.get(targetId) : undefined;
+    if (fx && target && targetId && hitIndex<100) {
+      const actor=this.players.get(fx.action.actorId);
+      const point={x:target.wx,y:target.wy-19};
+      const id=fx.action.moveId;
+      const from=id.includes(".lightning.") && fx.lastContact?.index===hitIndex ? fx.lastContact.point :
+        actor ? {x:actor.wx,y:actor.wy-56} : point;
+      fx.lastContact={index:hitIndex,point};
+      this.mageContacts.push({id,target:targetId,from,at:nowS(),radius:fx.spell.size});
+    }
+    if(status && targetId) {
+      const live=this.mageStatuses.get(targetId) ?? new Map();
+      live.set(status.kind,{at:nowS(),duration:status.durationMs});
+      this.mageStatuses.set(targetId,live);
+    }
     this.mage.contact(actionId, nowS(), this.monsters);
     this.archer.contact(actionId, nowS(), this.monsters, hitIndex, targetId);
   }
-  cancelRanged(id: string): void { this.mage.cancel(id); this.archer.cancel(id); }
+  cancelRanged(id: string): void {
+    this.mage.cancel(id);
+    this.archer.cancel(id);
+    for (const [key,fx] of this.mage541Fx) if (fx.action.actorId===id && (nowS()-fx.start)*1000<fx.impact) this.mage541Fx.delete(key);
+  }
 
   createPlayer(init: { id: string; isSelf: boolean }): PlayerSprite {
     const view = new WarriorView(init.id, init.isSelf);
     this.players.set(init.id, view);
     const world = this;
+    let appearance: string | undefined;
+    // Legacy characters have no saved hair. Use a visual default only while
+    // wearing a closed cap, without writing it back to their character.
+    const syncLook = () => view.look.set(appearance || (trainingCapOn(view.rigBits)
+      ? this.mage.has(init.id) ? "M08:9:0" : this.archer.has(init.id) ? "F05:3:0" : "M01:3:0"
+      : undefined));
     return {
-      setArcherTrial: (enabled) => this.archer.set(init.id,enabled),
-      setMageTrial: (enabled) => this.mage.set(init.id, enabled),
+      setArcherTrial: (enabled) => { this.archer.set(init.id,enabled); syncLook(); },
+      setStarterOutfit: (enabled) => { view.starterOutfit=enabled; },
+      setAppearance: (value) => { appearance = value; syncLook(); },
+      setMageTrial: (enabled) => { this.mage.set(init.id, enabled); syncLook(); },
       setPosition: (x, y) => view.moveTo(x, y, nowS()),
       setFacing: (angle) => view.setFacingAngle(angle),
       setHp: (hp, maxHp) => {
@@ -469,7 +539,8 @@ export class ArtWorld implements WorldRenderer {
         view.walkIntent = on;
       },
       // (G16.8) ของที่สวม → ชุดบนโครง V99g
-      setGear: (gear: WornGear | undefined) => view.setGear(lookBits(gear)),
+      setForgeGlow: (level: number) => { view.forgeLevel = level; },
+      setGear: (gear: WornGear | undefined) => { view.setGear(lookBits(gear)); syncLook(); },
       // (G5.19) ตั้งโล่ตามเซิร์ฟเวอร์
       setWard: (leftMs: number, rank: number) => view.rig.setWard(leftMs / 1000, rank, nowS()),
       destroy: () => {
@@ -486,7 +557,7 @@ export class ArtWorld implements WorldRenderer {
   createMonster(init: { id: string; typeId: string }): MonsterSprite {
     // (G6.23) มอนทุ่งใบอ่อน 5 ชนิด = rig ของ Codex · สไลม์ (และชนิดที่ไม่รู้จัก) = ภาพสไลม์เดิมที่อนุมัติแล้ว
     const key = youngleafKey(init.typeId);
-    const view = key && key !== "leaf-slime" ? new YoungleafView(init.id, init.typeId, YOUNGLEAF_LOOKS[key]) : new SlimeView(init.id, init.typeId);
+    const view = init.typeId.startsWith("hollow.") ? new ForestView(init.id,init.typeId) : key && key !== "leaf-slime" ? new YoungleafView(init.id, init.typeId, YOUNGLEAF_LOOKS[key]) : new SlimeView(init.id, init.typeId);
     this.monsters.set(init.id, view);
     return {
       setPosition: (x, y) => view.moveTo(x, y, nowS()),
@@ -498,6 +569,7 @@ export class ArtWorld implements WorldRenderer {
       // (G6.10) โล่และสตันจากสถานะห้อง
       setShield: (shield, shieldMax) => view.setShield(shield, shieldMax),
       setStun: (leftMs) => view.setStun(leftMs, nowS()),
+      setLevel: (level) => { view.level = level; },
       setHp: (hp, maxHp) => view.setHp(hp, maxHp),
       setMode: (mode: MonsterMode) => {
         const was = view.mode;
@@ -561,7 +633,7 @@ export class ArtWorld implements WorldRenderer {
         const now = nowS();
         if (!started) {
           started = true;
-          if (slime instanceof YoungleafView) slime.startStrike(now, p * warnS, warnS, opts.actionId ?? "");
+          if (slime instanceof YoungleafView || slime instanceof ForestView) slime.startStrike(now, p * warnS, warnS, opts.actionId ?? "");
           else if (slime && area.shape === "circle") slime.startSlam(now, p * warnS, warnS, toDemo(area.radius));
           if (opts.hostile && this.nearSelf(area.x, area.y)) this.cue("slamWind", 0, false, slime ? monsterTag(slime.typeId) : "", { wx: area.x, wy: area.y });
         }
@@ -1039,6 +1111,7 @@ export class ArtWorld implements WorldRenderer {
       art.update(view);
       art.drawGround(ctx, view);
       art.drawFlat(ctx, view);
+      if (this.layout?.id === "moon-mirror-01") this.moonRipples.paint(ctx, view, now, this.players.values(), REDUCED_MOTION?.matches ?? CALM);
       if (this.layout?.id === "wind-rise-01" && !(REDUCED_MOTION?.matches ?? CALM)) paintWind(ctx,view,now);
       if (this.layout?.id === "pollen-bells-01") paintPollen(ctx,view,(REDUCED_MOTION?.matches ?? CALM) ? 0 : now);
     } else if (this.ground) {
@@ -1055,7 +1128,7 @@ export class ArtWorld implements WorldRenderer {
     const village = this.layout?.id === "town-01" ? this.layout : undefined;
     const meadow = this.layout && [
       "meadow-01", "hollowwood-01", "forest-stairs-01", "watchtower-01",
-      "caravan-camp-01", "windmill-bluff-01", "amber-root-01", "crystal-cavern-01", "bell-pines-01", "plum-ridge-01", "sun-ruins-01", "wildwood-01", "pollen-bells-01", "wind-rise-01",
+      "caravan-camp-01", "windmill-bluff-01", "amber-root-01", "crystal-cavern-01", "bell-pines-01", "plum-ridge-01", "sun-ruins-01", "wildwood-01", "pollen-bells-01", "wind-rise-01", "moon-mirror-01", "thunder-plateau-01", "ironwhorl-quarry-01", "spirit-wreck-01", "frostglass-basin-01", "embercliff-flats-01", "shadowveil-pavilion-01",
     ].includes(this.layout.id) ? this.layout : undefined;
     const gateTime = (REDUCED_MOTION?.matches ?? CALM) ? 0 : now;
     let gatePlayer: {x:number;y:number;level:number} | undefined;
@@ -1082,6 +1155,19 @@ export class ArtWorld implements WorldRenderer {
       paintWarriorGround(ctx, this.effects, this.groundAction(charging[0], now), charging[0] ?? { x: 0, y: 0 }, now, CALM);
       for (const p of charging.slice(1)) paintWarriorGround(ctx, [], this.groundAction(p, now), p, now, CALM);
     }
+    ctx.save();
+    ctx.scale(1/UNIT,1/UNIT);
+    for(const fx of this.mage541Fx.values()) {
+      const p=this.players.get(fx.action.actorId);
+      if(!p)continue;
+      const t=fx.action.targetId ? this.monsters.get(fx.action.targetId) : undefined;
+      const origin={x:p.wx,y:p.wy};
+      const target=fx.center ?? (t ? {x:t.wx,y:t.wy} : origin);
+      const fixed=fx.spell.support==="slow" || fx.spell.support==="reveal";
+      paintMageGround(ctx,fx.action.moveId,fixed?target:origin,target,(now-fx.start)*1000,fx.impact,
+        fx.spell.size,fx.beats,rigCalm);
+    }
+    ctx.restore();
     this.drawWarnings(ctx);
     for (const m of this.monsters.values()) {
       if (m.hidden) continue;
@@ -1141,6 +1227,44 @@ export class ArtWorld implements WorldRenderer {
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) a.draw();
     this.mage.front(ctx, now, CALM, this.monsters);
+    ctx.save();
+    ctx.scale(1/UNIT,1/UNIT);
+    for (const [id,fx] of this.mage541Fx) {
+      const elapsed=(now-fx.start)*1000;
+      const lifetime=Math.max(fx.beats.at(-1) ?? fx.impact,fx.impact)+(fx.spell.support ? 4400 : 1650);
+      if(elapsed>=lifetime) {this.mage541Fx.delete(id);continue;}
+      const p=this.players.get(fx.action.actorId);
+      if(!p) continue;
+      const target=fx.action.targetId ? this.monsters.get(fx.action.targetId) : undefined;
+      const origin={x:p.wx,y:p.wy};
+      const targetPoint=target ? {x:target.wx,y:target.wy} : origin;
+      if(elapsed>=fx.impact) fx.center ??= targetPoint;
+      const side=target && target.wx<p.wx ? -1 : 1;
+      const tip=this.mage.spellTip(fx.action.actorId,fx.action.actionId) ?? {x:p.wx+side*52,y:p.wy-65};
+      const anchor=fx.spell.support==="slow" || fx.spell.support==="reveal" ? fx.center ?? origin : origin;
+      paintMageCast(ctx,fx.action.moveId,tip,anchor,fx.center ?? targetPoint,elapsed,fx.impact,
+        fx.spell.size,fx.beats,fx.spell.rank,REDUCED_MOTION?.matches ?? CALM);
+    }
+    for(let i=this.mageContacts.length-1;i>=0;i--) {
+      const hit=this.mageContacts[i]!;
+      const age=(now-hit.at)*1000;
+      const target=this.monsters.get(hit.target);
+      if(!target || age>=580) {this.mageContacts.splice(i,1);continue;}
+      const reduced=REDUCED_MOTION?.matches ?? CALM;
+      paintMageImpact(ctx,hit.id,{x:target.wx,y:target.wy},hit.from,reduced?180:age,hit.radius);
+    }
+    for(const [id,states] of this.mageStatuses) {
+      const target=this.monsters.get(id);
+      if(!target || target.hp<=0){this.mageStatuses.delete(id);continue;}
+      for(const [kind,state] of states) {
+        const age=(now-state.at)*1000;
+        const left=state.duration-age;
+        if(left<=0) states.delete(kind);
+        else if(kind!=="chill" || !states.has("freeze")) paintMageStatus(ctx,kind,{x:target.wx,y:target.wy},age,left);
+      }
+      if(!states.size) this.mageStatuses.delete(id);
+    }
+    ctx.restore();
     this.archer.front(ctx, now, CALM, this.monsters);
     // ?debug=collide: เส้นขอบชนทับภาพทุกอย่าง จะได้เทียบกับภาพได้ชัด
     if (this.props) {
@@ -1302,6 +1426,8 @@ export class ArtWorld implements WorldRenderer {
    * ตำแหน่งป้ายจาก manifest ของ Codex · ตัวที่อยู่ในระยะกดแสดงปุ่ม E
    */
   private drawTownTags(ctx: CanvasRenderingContext2D, view: Phaser.Geom.Rectangle, now: number): void {
+    this.townTagBounds.length = 0;
+    this.questMarkHit = undefined;
     const markers = this.props?.art?.markers;
     if (!markers?.length || !this.layout) return;
     const npcs = [...this.npcs];
@@ -1317,9 +1443,40 @@ export class ArtWorld implements WorldRenderer {
       if (this.layout.id === "town-01" && t.linkId === "meadow-gate") continue;
       if (t.x < view.x - 240 || t.x > view.right + 240 || t.y < view.y - 40 || t.y > view.bottom + 40) continue;
       const npc = t.npcId ? npcs.find((n) => n.init.id === t.npcId) : undefined;
-      atScreenSize(ctx, t.x, t.y, this.labelZoom, () => drawTownTag(ctx, t, !!npc?.inRange, now, "E"));
+      const mark = t.npcId && this.questMarkSpec?.npcId === t.npcId ? this.questMarkSpec.kind : undefined;
+      const tag = t.npcId ? { ...t, label: plateLabel(t.npcId, t.label) } : t;
+      const z = this.labelZoom > 0 ? this.labelZoom : 1;
+      atScreenSize(ctx, t.x, t.y, z, () => {
+        const width = drawTownTag(ctx, tag, !!npc?.inRange, now, "E", mark);
+        if (!npc) return;
+        // Keep the clickable NPC tag and quest marker anchored. Lift overlapping player bars.
+        const reserve = (left: number, top: number, right: number, bottom: number) => {
+          this.townTagBounds.push({
+            left: toDemo(t.x + left / z), right: toDemo(t.x + right / z),
+            top: toDemo(t.y + top / z), bottom: toDemo(t.y + bottom / z),
+          });
+        };
+        reserve(-width / 2, -21, width / 2 + (npc.inRange ? 40 : 0), 21);
+        if (mark) reserve(-21, questMarkCenter(0) - 21, 21, questMarkCenter(0) + 21);
+      });
+      if (mark && t.npcId) {
+        const c = questMarkCenter(t.y);
+        this.questMarkHit = { npcId: t.npcId, x: t.x, y: t.y + (c - t.y) / z, hw: QUEST_MARK_HIT.w / 2 / z, hh: QUEST_MARK_HIT.h / 2 / z };
+      }
     }
     ctx.restore();
+  }
+
+  /** (แชมป์ G10.19) เครื่องหมายเควสเหนือป้าย NPC */
+  setQuestMark(mark: { npcId: string; kind: QuestMarkKind } | undefined): void {
+    this.questMarkSpec = mark;
+    if (!mark) this.questMarkHit = undefined;
+  }
+
+  questMarkAt(p: { x: number; y: number }): string | undefined {
+    const h = this.questMarkHit;
+    if (!h || !this.questMarkSpec || h.npcId !== this.questMarkSpec.npcId) return undefined;
+    return Math.abs(p.x - h.x) <= h.hw && Math.abs(p.y - h.y) <= h.hh ? h.npcId : undefined;
   }
 
   /**
@@ -1403,6 +1560,24 @@ export class ArtWorld implements WorldRenderer {
     ctx.restore();
   }
 
+  private readonly rangedWalk = { x: Number.NaN, y: Number.NaN, walked: 0 };
+
+  /** (G16.49) เสียงเท้าของเราเองตอนเป็นนักธนูหรือนักเวท (เดิมมีแค่นักรบ): นับระยะเดินจริง ก้าวละครึ่งรอบ */
+  private rangedSteps(p: WarriorView): void {
+    const w = this.rangedWalk;
+    const d = Math.hypot(p.wx - w.x, p.wy - w.y);
+    w.x = p.wx;
+    w.y = p.wy;
+    if (!(d < RANGED_JUMP_PX) || p.life.kind !== "alive" || !p.walkIntent || !p.moving) {
+      p.lastFoot = -1;
+      return;
+    }
+    w.walked += d;
+    const foot = Math.floor(w.walked / RANGED_HALF_STRIDE) % 2;
+    if (foot !== p.lastFoot) this.cue("step", foot);
+    p.lastFoot = foot;
+  }
+
   private drawWarrior(ctx: CanvasRenderingContext2D, img: WorldImages, p: WarriorView, now: number, calm: boolean): void {
     this.drawLevelUp(ctx, p, now, false);
     if (this.isRanged(p.id)) {
@@ -1410,6 +1585,7 @@ export class ArtWorld implements WorldRenderer {
       if (p.disconnected) ctx.globalAlpha *= .4;
       (this.archer.has(p.id) ? this.archer : this.mage).draw(ctx, img, p, now, calm, this.monsters);
       ctx.restore();
+      if (p.isSelf) this.rangedSteps(p);
       return;
     }
     const frame = p.frame(now);
@@ -1763,7 +1939,7 @@ export class ArtWorld implements WorldRenderer {
     const s = this.labelZoom > 0 ? 1 / this.labelZoom : 1;
     let lifts: Map<string, number> | undefined;
     let plates: Plate[] = [];
-    if (list.length > 1) {
+    if (list.length > 1 || this.townTagBounds.length) {
       ctx.font = `600 ${18 * k}px ${NAME_FONT}`;
       plates = list.map((p, i) => ({
         id: String(i),
@@ -1774,7 +1950,7 @@ export class ArtWorld implements WorldRenderer {
         depth: p.y,
         self: p.isSelf,
       }));
-      lifts = stackPlates(plates, 2 * k * s);
+      lifts = stackPlates(plates, 2 * k * s, this.townTagBounds);
     }
     // (G15.16) สวิตช์ "แสดงชื่อผู้เล่น": ปิด = ไม่วาดป้าย แต่ยังคิดตำแหน่งไว้ให้คำว่าหลบลอยที่เดิม
     const show = displaySettings.on("playerNames");
@@ -1944,4 +2120,4 @@ class DashLayerLog {
 }
 
 // Meadow uses live monster data. The three other gate signs mark their ranges as provisional.
-const VILLAGE_RANGES = { "amber-gate": [7,10] as const, "camp-gate": [6,9] as const, "steps-gate": [3,5] as const, "meadow-gate": fieldRange(FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES) };
+const VILLAGE_RANGES = { "amber-gate": [7,10] as const, "camp-gate": [26,32] as const, "steps-gate": [16,22] as const, "meadow-gate": fieldRange(FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES) };

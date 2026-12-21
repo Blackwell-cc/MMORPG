@@ -1,3 +1,4 @@
+import {HOLLOWWOOD_OPEN} from "../../src/data/west-access.ts";
 // ทดสอบกติกาที่ใช้ร่วมกันทั้งสองฝั่ง · เจ้าของไฟล์: ลูกทีม ก
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -157,8 +158,11 @@ test("EXP และเลเวล: ขึ้นเลเวลเมื่อ�
   assert.deepEqual(applyExpGain(1, 0, 12), { level: 1, exp: 12, expToNext: 60, leveledUp: false, levelsGained: 0 });
   assert.deepEqual(applyExpGain(1, 55, 12), { level: 2, exp: 7, expToNext: 90, leveledUp: true, levelsGained: 1 });
   assert.deepEqual(applyExpGain(1, 0, 60 + 90 + 5), { level: 3, exp: 5, expToNext: 130, leveledUp: true, levelsGained: 2 });
-  assert.deepEqual(applyExpGain(9, 570, 50), { level: 10, exp: 0, expToNext: 0, leveledUp: true, levelsGained: 1 });
-  assert.deepEqual(applyExpGain(10, 0, 999), { level: 10, exp: 0, expToNext: 0, leveledUp: false, levelsGained: 0 });
+  // 21 ธ.ค. เพดานเลเวล 20 ทั้งเกม ไม่ขึ้นกับแมพที่เปิด
+  assert.equal(MAX_LEVEL, 20);
+  assert.deepEqual(applyExpGain(9, 570, 50), { level: 10, exp: 40, expToNext: 690, leveledUp: true, levelsGained: 1 });
+  assert.deepEqual(applyExpGain(19, 2120, 50), { level: 20, exp: 0, expToNext: 0, leveledUp: true, levelsGained: 1 });
+  assert.deepEqual(applyExpGain(20, 0, 999), { level: 20, exp: 0, expToNext: 0, leveledUp: false, levelsGained: 0 });
 });
 
 test("ดรอป (G6.46): สุ่มทุกแถว ได้หลายแถวเก็บชิ้นที่หายากสุดชิ้นเดียว จำนวน 1 · ไม่ได้สักแถว = ไม่ดรอป · seed เดิมผลเดิม", () => {

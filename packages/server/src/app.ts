@@ -2,9 +2,9 @@
 import { defineServer, defineRoom, type Room, type ServerOptions } from "colyseus";
 import { ROOM_FIELD } from "@upclass/shared";
 import { HOLLOWWOOD_OPEN } from "@upclass/shared/data/meadow-gates.ts";
-import { WIND_OPEN, POLLEN_OPEN, WILDWOOD_OPEN, SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
-import { ROOM_WIND, ROOM_POLLEN, ROOM_WILDWOOD, ROOM_SUN, ROOM_PLUM, ROOM_PINES, ROOM_CRYSTAL, ROOM_AMBER, ROOM_MILL, ROOM_CAMP, ROOM_STAIRS, ROOM_WATCHTOWER, ROOM_HOLLOWWOOD, ROOM_TOWN } from "@upclass/shared/data/world.ts";
-import { WindRiseRoom, PollenRoom, WildwoodRoom, SunRuinsRoom, PlumRidgeRoom, BellPinesRoom, CrystalCavernRoom, AmberRootRoom, WindmillBluffRoom, CaravanCampRoom, FieldRoom, HollowwoodRoom, ForestStairsRoom, WatchtowerRoom } from "./rooms/FieldRoom.ts";
+import { SHADOW_OPEN, EMBER_OPEN, FROST_OPEN, SPIRIT_OPEN, IRON_OPEN, THUNDER_OPEN, MOON_OPEN, WIND_OPEN, POLLEN_OPEN, WILDWOOD_OPEN, SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
+import { ROOM_SHADOW, ROOM_EMBER, ROOM_FROST, ROOM_SPIRIT, ROOM_IRON, ROOM_THUNDER, ROOM_MOON, ROOM_WIND, ROOM_POLLEN, ROOM_WILDWOOD, ROOM_SUN, ROOM_PLUM, ROOM_PINES, ROOM_CRYSTAL, ROOM_AMBER, ROOM_MILL, ROOM_CAMP, ROOM_STAIRS, ROOM_WATCHTOWER, ROOM_HOLLOWWOOD, ROOM_TOWN } from "@upclass/shared/data/world.ts";
+import { ShadowveilPavilionRoom, EmbercliffFlatsRoom, FrostglassBasinRoom, SpiritWreckRoom, IronwhorlQuarryRoom, ThunderPlateauRoom, MoonMirrorRoom, WindRiseRoom, PollenRoom, WildwoodRoom, SunRuinsRoom, PlumRidgeRoom, BellPinesRoom, CrystalCavernRoom, AmberRootRoom, WindmillBluffRoom, CaravanCampRoom, FieldRoom, HollowwoodRoom, ForestStairsRoom, WatchtowerRoom } from "./rooms/FieldRoom.ts";
 import { TownRoom } from "./town/TownRoom.ts";
 import { setServices, type ServerServices } from "./services.ts";
 import { createMemoryServices } from "./testing/memory-services.ts";
@@ -27,6 +27,13 @@ export function createServer(services: ServerServices = createMemoryServices(), 
       [ROOM_FIELD]: defineRoom(room(FieldRoom, ROOM_FIELD)),
       [ROOM_TOWN]: defineRoom(room(TownRoom, ROOM_TOWN)),
       ...(MILL_OPEN ? { [ROOM_MILL]: defineRoom(room(WindmillBluffRoom, ROOM_MILL)) } : {}),
+      ...(FROST_OPEN ? { [ROOM_FROST]: defineRoom(room(FrostglassBasinRoom, ROOM_FROST)) } : {}),
+      ...(EMBER_OPEN ? { [ROOM_EMBER]: defineRoom(room(EmbercliffFlatsRoom, ROOM_EMBER)) } : {}),
+      ...(SHADOW_OPEN ? { [ROOM_SHADOW]: defineRoom(room(ShadowveilPavilionRoom, ROOM_SHADOW)) } : {}),
+      ...(SPIRIT_OPEN ? { [ROOM_SPIRIT]: defineRoom(room(SpiritWreckRoom, ROOM_SPIRIT)) } : {}),
+      ...(IRON_OPEN ? { [ROOM_IRON]: defineRoom(room(IronwhorlQuarryRoom, ROOM_IRON)) } : {}),
+      ...(THUNDER_OPEN ? { [ROOM_THUNDER]: defineRoom(room(ThunderPlateauRoom, ROOM_THUNDER)) } : {}),
+      ...(MOON_OPEN ? { [ROOM_MOON]: defineRoom(room(MoonMirrorRoom, ROOM_MOON)) } : {}),
       ...(WIND_OPEN ? { [ROOM_WIND]: defineRoom(room(WindRiseRoom, ROOM_WIND)) } : {}),
       ...(POLLEN_OPEN ? { [ROOM_POLLEN]: defineRoom(room(PollenRoom, ROOM_POLLEN)) } : {}),
       ...(WILDWOOD_OPEN ? { [ROOM_WILDWOOD]: defineRoom(room(WildwoodRoom, ROOM_WILDWOOD)) } : {}),

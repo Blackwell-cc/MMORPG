@@ -88,7 +88,8 @@ export function head(c,img,actor,kit,r){
    p('M-114 -69 Q-131 -112 -19 -138 Q94 -165 121 -112 Q125 -89 82 -76 L-83 -58 Q-104 -58 -114 -69Z',navy(-106,-65,98,-118))
    c.save();c.clip(new Path2D('M-116 -60 Q-104 -104 -62 -111 L45 -136 L97 -124 L112 -94 L119 20 H-123Z'))
  }
- if(actor==='mage')portrait(c,r.blink,r.focus)
+ if(img.customHead)img.customHead.front(c)
+ else if(actor==='mage')portrait(c,r.blink,r.focus)
  else warrior.head(c,img)
  if(hat){c.restore();hood(c)}
  else if(kit.head==='band'){

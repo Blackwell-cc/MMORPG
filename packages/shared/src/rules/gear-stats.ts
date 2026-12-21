@@ -1,3 +1,4 @@
+import {gearSets,combineSetOptions} from "./gear-sets.ts";
 import { CAPS, type Quality } from "../data/meadow-quality.ts";
 // (G7.77 · แชมป์ ทีม G 19 ธ.ค. 2026) ค่าที่ได้จากอุปกรณ์ที่สวม: ฟังก์ชันกลางที่หน้าตัวละครใช้วันนี้ และเซิร์ฟเวอร์ใช้เมื่ออุปกรณ์มีค่าพลัง
 // **วันนี้อุปกรณ์ยังไม่มีค่าพลัง** GEAR_STATS ว่าง จึงคืน 0 ทุกค่า · ห้ามตั้งค่าเอง: ใส่เมื่อเจ้าของอนุมัติตัวเลข (G7.13 และข้อเสนอ G7.66 ของ Codex)
@@ -5,8 +6,9 @@ import { CAPS, type Quality } from "../data/meadow-quality.ts";
 // หน้าตัวละครแสดงตัวเลขจากเซิร์ฟเวอร์เสมอ และบอกว่าส่วนไหนมาจากอุปกรณ์ (ซ่อนเมื่อเป็น 0)
 
 import { STAT_IDS } from "../data/growth.ts";
-import { activeEquipment, EQUIPMENT_ITEM_IDS, type EquipmentClass } from "../data/equipment.ts";
-import { gearBonusOf, MEADOW_ATTRIBUTES } from "../data/training.ts";
+import { activeEquipment, equipmentOf, EQUIPMENT_ITEM_IDS, type EquipmentClass } from "../data/equipment.ts";
+import { gearBonusOf, FIELD_ATTRIBUTES } from "../data/training.ts";
+import { forgeBonusOf } from "../data/forge.ts";
 import type { StatBlock } from "../services.ts";
 import type { GearStats } from "./derived-stats.ts";
 
@@ -62,7 +64,7 @@ export function gearStatTotals(equipped: readonly { itemTypeId: string; quality?
       if (seen.has(e.quality.instanceId)) continue;
       seen.add(e.quality.instanceId);
       const bonus = out.bonus ??= {};
-      for (const stat of STAT_IDS) out.stats[stat] += MEADOW_ATTRIBUTES[e.itemTypeId]?.[stat] ?? 0;
+      for (const stat of STAT_IDS) out.stats[stat] += FIELD_ATTRIBUTES[e.itemTypeId]?.[stat] ?? 0;
       for (const {id,value} of e.quality.options) {
         bonus[id] = Math.min(CAPS[id], (bonus[id] ?? 0) + value);
       }
@@ -80,6 +82,8 @@ export interface WornGear {
   quality?: Quality;
   slot: string;
   itemTypeId: string;
+  /** (G8.35) ระดับตีบวกของชิ้นนี้ */
+  forgeLevel?: number;
 }
 
 /**
@@ -89,8 +93,25 @@ export interface WornGear {
 export function activeGearTotals(worn: Iterable<WornGear>, role: EquipmentClass, table: Readonly<Record<string, GearStatLine>> = GEAR_STATS): GearTotals {
   const bySlot = new Map<string, WornGear>();
   for (const w of worn) if (w.itemTypeId) bySlot.set(w.slot, w);
-  const active = [...bySlot.values()].filter(w => activeEquipment(w.slot, w.itemTypeId, role));
-  return gearStatTotals(active, table);
+  const active = [...bySlot.values()].filter(w => {
+    const def = equipmentOf(w.itemTypeId);
+    return (!def || def.slot === w.slot) && activeEquipment(w.slot, w.itemTypeId, role);
+  });
+  const out = gearStatTotals(active, table);
+  // (G8.35) ค่าตีบวกจากฟังก์ชันเดียวกับเซิร์ฟเวอร์ (forge.ts wornBonusTotals)
+  for (const w of active) {
+    const b = forgeBonusOf(w.itemTypeId, w.forgeLevel);
+    if (b) for (const k of ["atk", "matk", "def", "hp"] as const) out[k] += b[k] ?? 0;
+  }
+  const set = gearSets(active);
+  if (set.active) {
+    const rolled = out.bonus ?? {};
+    const combined = combineSetOptions(rolled, set.bonus);
+    out.hp += (combined.hp ?? 0) - (rolled.hp ?? 0);
+    out.mp = (out.mp ?? 0) + (combined.mp ?? 0) - (rolled.mp ?? 0);
+    out.bonus = combined;
+  }
+  return out;
 }
 
 /** ส่วนที่ warriorCombatStats รับ (input.gear) */

@@ -1,3 +1,5 @@
+import { handleMainQuest, sendMainQuest } from "../main-quest/room-main-quest.ts";
+import type { ForgeDecision } from "@upclass/shared/data/forge.ts";
 // ห้องเมือง "town-01" (ลานกิลด์ ฉากทดสอบ 1 จอ) · เจ้าของไฟล์: ลูกทีม ข (เพิ่ม 12 ธันวาคม 2026 งานหมู่บ้าน v68)
 // ไม่มีมอน ไม่มีการต่อสู้ เดินด้วยกติกาเดียวกับทุ่ง (moveBody / nearestFree) เซิร์ฟเวอร์ตัดสินทุกอย่าง
 // สถานะใช้ FieldState ชุดเดียวกับทุ่ง (monsters และ drops ว่างเสมอ) เครื่องผู้เล่นจึงอ่านได้ทันที
@@ -49,7 +51,8 @@ import { sellOffersAt, shopStockOf } from "@upclass/shared/data/shop.ts";
 import { NPC_BY_ID, TALK_RANGE } from "@upclass/shared/data/npcs.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { expToNextLevel, playerMaxHp } from "@upclass/shared/data/progression.ts";
-import { questsForTalk, talkEventId } from "@upclass/shared/data/quests.ts";
+import { FIRST_STEPS_QUEST, questsForTalk, talkEventId } from "@upclass/shared/data/quests.ts";
+import type { TutorialFact } from "@upclass/shared/data/tutorial.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { moveBody, nearestFree } from "@upclass/shared/rules/collision.ts";
 import { clamp, distance, type Point } from "@upclass/shared/rules/geometry.ts";
@@ -58,10 +61,14 @@ import { FieldState, PlayerState } from "../rooms/state.ts";
 import { DashMotor } from "../rooms/dash.ts";
 import { rangedTrial } from "@upclass/shared/data/archer.ts";
 import { playtestIdentity } from "../rooms/mage.ts";
+import { noviceModeOn } from "../growth/novice-mode.ts";
+import { noviceClassOf } from "@upclass/shared/rules/novice.ts";
+import { changeFirstClass } from "../growth/change-job.ts";
 import { checkJoinOptions, dashSeqOf, parseDash, parseInput } from "../rooms/validate.ts";
 import { getServices } from "../services.ts";
 import { admitToMap } from "../world/entry.ts";
 import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts";
+import { performWarp } from "../world/warp.ts";
 import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMost } from "../world/presence.ts";
 // (G11.2 แชมป์ ทีม E) ปาร์ตี้อยู่รอดข้ามแมพ: เมืองรับข้อความปาร์ตี้เหมือนทุ่ง
 import { attachPartyRoom, type PartyRoomHandle } from "../party/party-room.ts";
@@ -72,6 +79,8 @@ import { parseInteract, requestIdOf } from "./validate.ts";
 import type { EquipDecision } from "../items/equipment-service.ts";
 import { inventorySnapshot } from "../items/inventory-snapshot.ts";
 import { equipmentClassOf } from "@upclass/shared/data/equipment.ts";
+import { applyJobExpGain } from "@upclass/shared/rules/growth.ts";
+import { handleTutorialConfirm, tutorialFact } from "../tutorial/room-tutorial.ts";
 import { copyGear, GearReads, loadEquipped, syncGear, syncGearBonus } from "../rooms/gear.ts";
 import { isRequestId, type ShopService } from "../shop/shop-service.ts";
 import type { BuybackRecord, BuyCartRecord, BuyRecord, CartSaleRecord, GrowthLoad, SaleRecord } from "../persistence/types.ts";
@@ -109,6 +118,7 @@ interface InteractOutcome {
 }
 
 interface TownRuntime {
+  saves: Promise<void>;
   sessionId: string;
   playerId: string;
   state: PlayerState;
@@ -130,6 +140,7 @@ interface TownRuntime {
   buys: Map<string, Promise<BuyDecision>>;
   /** (ร้านยารอบ 2) ผลซื้อทั้งตะกร้าล่าสุดต่อ requestId · กติกาเดียวกับ sales */
   buyCarts: Map<string, Promise<BuyCartDecision>>;
+  forges: Map<string, Promise<ForgeDecision>>;
   brews: Map<string, Promise<BrewDecision>>;
   /** (อุปกรณ์ขั้น B) ผลสวม/ถอดล่าสุดต่อ requestId (equip และ unequip ใช้ชุดเดียว) · กติกาเดียวกับ sales */
   equips: Map<string, Promise<EquipDecision>>;
@@ -177,11 +188,22 @@ export class TownRoom extends Room<{ state: FieldState }> {
         (c, d, inventory) => c.send(S2C.lockResult, { ...d, inventory } satisfies LockResult)),
     [C2S.sellCart]: (client: Client, msg: unknown) =>
       this.handleShopJob(client, msg, "ขายตะกร้า", (rt) => rt.carts, (rt, shop, raw, id) => this.answerSellCart(rt, shop, raw, id),
-        (c, d, inventory, buyback) => c.send(S2C.sellCartResult, { ...d, inventory, buyback } satisfies SellCartResult)),
+        (c, d, inventory, buyback) => c.send(S2C.sellCartResult, { ...d, inventory, buyback } satisfies SellCartResult),
+        (d, id) => d.sold.map((l, i) => ({ kind: "sell", itemTypeId: l.itemTypeId, qty: l.qty, key: `${id}:${i}` }) as const)),
     [C2S.buyback]: (client: Client, msg: unknown) =>
       this.handleShopJob(client, msg, "ซื้อคืน", (rt) => rt.buybacks, (rt, shop, raw, id) => this.answerBuyback(rt, shop, raw, id),
         (c, d, inventory, buyback) => c.send(S2C.buybackResult, { ...d, inventory, buyback } satisfies BuybackResult)),
     [C2S.buy]: (client: Client, msg: unknown) => this.handleBuy(client, msg),
+    [C2S.warp]: (client: Client, msg: unknown) => this.handleWarp(client, msg),
+    [C2S.forgeItem]: (client: Client, msg: unknown) =>
+      this.handleShopJob<ForgeDecision>(client, msg, "ตีบวก", rt => rt.forges, async (rt, _shop, raw, requestId) => {
+        const forge = getServices().forge;
+        if (raw.npcId !== "smith" || !forge) return { ok: false, requestId, reason: "not-shop" };
+        const npc = this.shopNear(rt, raw.npcId);
+        if (typeof npc === "string") return { ok: false, requestId, reason: npc };
+        if (typeof raw.stackId !== "string" || typeof raw.level !== "number") return { ok: false, requestId, reason: "invalid" };
+        return forge.commitForge(rt.playerId, { requestId, npcId: "smith", stackId: raw.stackId, level: raw.level });
+      }, (c, d, inventory) => c.send(S2C.forgeResult, { ...d, inventory })),
     [C2S.brewPotion]: (client: Client, msg: unknown) => this.handleBrew(client, msg),
     [C2S.buyCart]: (client: Client, msg: unknown) => this.handleBuyCart(client, msg),
     // (อุปกรณ์ขั้น B) สวม/ถอดได้ในเมือง (ไม่ต้องอยู่ใกล้ร้าน)
@@ -190,8 +212,12 @@ export class TownRoom extends Room<{ state: FieldState }> {
     // (คลัง N10) ฝาก/ถอนต้องยืนใกล้เจ้าหน้าที่คลัง
     [C2S.storageDeposit]: (client: Client, msg: unknown) => this.handleStorage(client, msg, "deposit"),
     [C2S.storageWithdraw]: (client: Client, msg: unknown) => this.handleStorage(client, msg, "withdraw"),
+    // (G10.2 แชมป์) บทสอน: ยืนยันสมัคร/ส่งเควสที่เจ้าหน้าที่กิลด์
+    ["mainQuestAction"]: (client: Client, msg: unknown) => this.handleMainQuestAction(client,msg),
+    [C2S.tutorialConfirm]: (client: Client, msg: unknown) => this.handleTutorial(client, msg),
     // (14 ธ.ค.) ลงแต้มสเตตัส/สกิล ใช้ได้ทั้งเมืองและทุ่ง
     [C2S.allocateStats]: (client: Client, msg: unknown) => this.handleGrowth("stats", client, msg),
+    [C2S.changeJob]: (client: Client, msg: unknown) => this.handleClassChange(client,msg),
     [C2S.learnSkills]: (client: Client, msg: unknown) => this.handleGrowth("skills", client, msg),
     // (แชมป์ 16 ธ.ค. G1.2) ตั้งชื่อตอนเข้าเกมครั้งแรก ทั้งเมืองและทุ่ง
     [C2S.chooseName]: (client: Client, msg: unknown) => this.handleName(client, msg),
@@ -237,13 +263,17 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const released = await admitToMap({ playerId: progress.playerId, mapId: TOWN_MAP_ID, roomId: this.roomId, ticketId: ticket, now: this.readClock() });
     // ห้องเก่าเพิ่งปล่อยตัวละคร (บันทึกที่ค้างเสร็จแล้ว): อ่านค่าล่าสุดอีกครั้ง
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
-    return { progress, ticket, mageTrial, archerTrial, growth: await loadGrowthFor(progress.playerId), equipped: await loadEquipped(getServices(), progress.playerId) };
+    const growth=await loadGrowthFor(progress.playerId),job=noviceClassOf(growth.jobId);
+    return { progress, ticket, mageTrial:noviceModeOn()?job==="mage":mageTrial, archerTrial:noviceModeOn()?job==="archer":archerTrial, growth, equipped: await loadEquipped(getServices(), progress.playerId) };
   }
 
   override async onJoin(client: Client) {
     const { progress, ticket, growth, equipped, mageTrial, archerTrial } = client.auth as TownAuth;
     this.now = this.readClock();
     // ตรวจซ้ำ (ระหว่าง onAuth กับตอนนี้อาจมีห้องอื่นรับตัวละครไป) · จากบรรทัดนี้ถึง sit ห้ามมี await
+    // Preserve transfer points and returning players' existing map.
+    const firstVisit = !ticket && !!getServices().tutorial &&
+      (await worldStore().getLastMap(progress.playerId)) === null;
     assertNotElsewhere(progress.playerId, this.roomId);
     const existing = this.runtimeByPlayerId(progress.playerId);
     let rt: TownRuntime;
@@ -255,13 +285,14 @@ export class TownRoom extends Room<{ state: FieldState }> {
       rt = this.takeOver(existing, client.sessionId);
       live?.leave(CLOSE_CODE_MOVED);
     } else {
-      rt = this.createRuntime(client.sessionId, progress, ticket, growth);
+      rt = this.createRuntime(client.sessionId, progress, ticket, growth, firstVisit);
       rt.state.mageTrial = mageTrial;
+      rt.state.starterOutfit = noviceModeOn();
+      rt.state.novice = rt.state.starterOutfit && noviceClassOf(growth.jobId) === "novice";
       rt.state.archerTrial = archerTrial;
-      syncGear(rt.state.gear, equipped, equipmentClassOf(rt.state));
-      rt.growth.trialRanged = rangedTrial(rt.state);
+      syncGear(rt.state.gear, equipped, equipmentClassOf(rt.state), rt.state.forgeLevels);
+      rt.growth.configureTrial(rangedTrial(rt.state),!!rt.state.archerTrial);
       syncGearBonus(rt.state, rt.growth, true);
-      rt.growth.archerTrial = !!rt.state.archerTrial;
       // (G4.20 G4.21 ทีม H) HP สูงสุดสูตรเดียวกับห้องทุ่งเสมอ: นับหัวใจเหล็ก · สวิตช์ค่าพลังเปิด = นับ VIT และอาชีพด้วย
       rt.state.hp = rt.state.maxHp = seatCombatStats(rt.growth, rt.state.level).maxHp;
     }
@@ -274,9 +305,21 @@ export class TownRoom extends Room<{ state: FieldState }> {
     if (pending) client.send(S2C.transfer, pending);
     sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
-    await sendQuestSnapshot(client, rt.playerId, "TownRoom");
+    await sendQuestSnapshot(client, rt.playerId, "TownRoom", TOWN_MAP_ID);
     await sendNameRequired(client, rt.playerId, "TownRoom");
     if (!existing) await recordArrival(rt.playerId, TOWN_MAP_ID);
+  }
+
+  /** (G8.18) วาร์ปจากหน้าแผนที่โลก: เสียเหรียญแล้วได้ตั๋วย้ายแมพ */
+  private async handleWarp(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    const { result, transfer } = await performWarp({ raw, playerId: rt.playerId, alive: rt.state.hp > 0, exits: this.exits, now: this.readClock() });
+    client.send(S2C.warpResult, result);
+    if (!transfer) return;
+    rt.move = { x: 0, y: 0 };
+    rt.dash.stop(rt.state, this.now);
+    client.send(S2C.transfer, transfer);
   }
 
   override onDrop(client: Client) {
@@ -300,7 +343,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     if (pending) client.send(S2C.transfer, pending);
     sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
-    await sendQuestSnapshot(client, rt.playerId, "TownRoom");
+    await sendQuestSnapshot(client, rt.playerId, "TownRoom", TOWN_MAP_ID);
     await sendNameRequired(client, rt.playerId, "TownRoom");
   }
 
@@ -340,19 +383,26 @@ export class TownRoom extends Room<{ state: FieldState }> {
     return this.cfg.manualClock ? this.cfg.manualClock.t : Date.now();
   }
 
-  private spawnPoint(): Point {
+  private spawnPoint(firstVisit: boolean): Point {
     const { layout, collision, playerSpawnJitter: j } = this.cfg;
     const r = PLAYER.bodyRadius;
+    const clerk = firstVisit && NPC_BY_ID.get("guild-clerk");
+    if (clerk) {
+      const at = nearestFree(collision, clerk.x - 111 + randomBetween(this.rng, -8, 8),
+        clerk.y + 42 + randomBetween(this.rng, -12, 12), r);
+      if (distance(at, clerk) <= TALK_RANGE) return at;
+    }
     const x = clamp(layout.spawn.x + randomBetween(this.rng, -j, j), r, collision.width - r);
     const y = clamp(layout.spawn.y + randomBetween(this.rng, -j, j), r, collision.height - r);
     return nearestFree(collision, x, y, r);
   }
 
-  private createRuntime(sessionId: string, progress: PlayerProgress, ticket: string | null, growth: GrowthLoad): TownRuntime {
+  private createRuntime(sessionId: string, progress: PlayerProgress, ticket: string | null, growth: GrowthLoad, firstVisit: boolean): TownRuntime {
     const st = new PlayerState();
     st.jobLevel = growth.jobLevel;
     st.id = progress.playerId;
     st.name = progress.name;
+    st.appearance = progress.appearance ?? "";
     st.level = progress.level;
     st.exp = progress.exp;
     st.expToNext = expToNextLevel(progress.level);
@@ -368,12 +418,12 @@ export class TownRoom extends Room<{ state: FieldState }> {
       desk: this.desk,
     });
     this.lastRedeem.set(progress.playerId, arrival.result);
-    const at = arrival.at ?? this.spawnPoint();
+    const at = arrival.at ?? this.spawnPoint(firstVisit);
     st.x = at.x;
     st.y = at.y;
     return {
       sessionId, playerId: progress.playerId, state: st, move: { x: 0, y: 0 }, reconnection: null, answers: new Map(), dash: new DashMotor(),
-      sales: new Map(), locks: new Map(), carts: new Map(), buybacks: new Map(), buys: new Map(), buyCarts: new Map(), brews: new Map(), equips: new Map(),
+      saves: Promise.resolve(), sales: new Map(), locks: new Map(), carts: new Map(), buybacks: new Map(), buys: new Map(), buyCarts: new Map(), brews: new Map(), forges: new Map(), equips: new Map(),
       stores: new Map(), gearReads: new GearReads(), growth: new GrowthSeat(growth, progress.level),
     };
   }
@@ -383,8 +433,11 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const o = old.state;
     st.id = o.id;
     st.mageTrial = o.mageTrial;
+    st.novice = o.novice;
+    st.starterOutfit = o.starterOutfit;
     st.archerTrial = o.archerTrial;
     st.name = o.name;
+    st.appearance = o.appearance;
     st.x = o.x;
     st.y = o.y;
     st.facing = o.facing;
@@ -447,9 +500,12 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const playerId = rt.playerId;
     void handleChooseName(client, raw, playerId, {
       reject: (requestId, reason) => this.reject(client, requestId, reason),
-      applyName: (name) => {
+      applyName: (name, appearance) => {
         const now = this.runtimeByPlayerId(playerId);
-        if (now) now.state.name = name;
+        if (now) {
+          now.state.name = name;
+          now.state.appearance = appearance ?? "";
+        }
       },
     }, "TownRoom");
   }
@@ -493,6 +549,16 @@ export class TownRoom extends Room<{ state: FieldState }> {
     if (outcome !== "started" && outcome !== "resent") this.reject(client, dashSeqOf(raw), outcome);
   }
 
+  private async handleMainQuestAction(client:Client,raw:unknown){
+ const rt=this.runtimes.get(client.sessionId);if(!rt)return;
+ rt.saves=rt.saves.catch(err=>console.error("[mainQuest] previous save",err)).then(async()=>{
+ await handleMainQuest(client,raw,{playerId:rt.playerId,mapId:TOWN_MAP_ID,position:{x:rt.state.x,y:rt.state.y},frozen:this.exits.isFrozen(rt.playerId,this.readClock())});
+ const tutorial=getServices().tutorial;
+ if(tutorial){const p=await tutorial.progress(rt.playerId);rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);rt.growth.applyJob(applyJobExpGain(p.jobLevel,p.jobExp,0),rt.state);
+ rt.state.maxHp=seatCombatStats(rt.growth,p.level).maxHp; /* (G10.44) สูตร HP ของ main (G4.20 G4.21) หลังอัปเดต Job */sendGrowth(client,rt.growth,p.level);}
+ }).catch(err=>console.error("[mainQuest] action save",err));
+ await rt.saves;
+ }
   private async handleInteract(client: Client, raw: unknown) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
@@ -538,6 +604,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
       try {
         let changed = false;
         for (const quest of questsForTalk(npc.id)) {
+          // Opening the tutorial dialogue is not a quest completion.
+          if (getServices().tutorial && quest.id === FIRST_STEPS_QUEST.id) continue;
           const r = await worldStore().advanceQuest({
             playerId: rt.playerId,
             questId: quest.id,
@@ -553,6 +621,25 @@ export class TownRoom extends Room<{ state: FieldState }> {
       }
     }
     return { answer: { type: S2C.interaction, payload: event }, quests };
+  }
+
+  /** (G10.2 แชมป์) C2S.tutorialConfirm: กติกาทั้งหมดอยู่ใน tutorial/room-tutorial.ts · ตำแหน่งบนเซิร์ฟเวอร์ตอนได้รับคำขอ */
+  private async handleTutorial(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    await handleTutorialConfirm(client, raw, {
+      playerId: rt.playerId,
+      mapId: TOWN_MAP_ID,
+      position: { x: rt.state.x, y: rt.state.y },
+      frozen: this.exits.isFrozen(rt.playerId, this.readClock()),
+      room: "TownRoom",
+    });
+    await sendMainQuest(client,rt.playerId);
+    const tutorial=getServices().tutorial;
+    if(tutorial){const p=await tutorial.progress(rt.playerId);rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);rt.growth.applyJob(applyJobExpGain(p.jobLevel,p.jobExp,0),rt.state);
+      rt.state.maxHp=seatCombatStats(rt.growth,p.level).maxHp; /* (G10.44) สูตร HP ของ main (G4.20 G4.21) หลังอัปเดต Job */
+      sendGrowth(client,rt.growth,p.level);
+    }
   }
 
   /** (14 ธ.ค.) ลงแต้มสเตตัส/สกิล · กติกาทั้งหมดอยู่ใน growth/room-growth.ts */
@@ -574,6 +661,13 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const max = seatCombatStats(rt.growth, p.level).maxHp;
     if (p.hp > 0) p.hp = Math.min(max, p.hp + Math.max(0, max - p.maxHp));
     p.maxHp = max;
+  }
+
+  private handleClassChange(client:Client,raw:unknown):void {
+    const rt=this.runtimes.get(client.sessionId);if(!rt)return;
+    rt.growth.classWork=rt.growth.classWork.then(()=>changeFirstClass(client,rt.growth,rt.state,raw,{
+      playerId:rt.playerId,frozen:this.exits.isFrozen(rt.playerId,this.readClock()),busy:false,
+    })).catch(err=>console.error("[TownRoom] class change failed",err));
   }
 
   private async handleSell(client: Client, raw: unknown) {
@@ -601,6 +695,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       const buyback = await shop.listBuyback(rt.playerId);
       client.send(S2C.sellResult, { ...decision, inventory, buyback } satisfies SellResult);
       if (decision.ok) this.holderOf(rt.playerId, client).send(S2C.inventory, inventory);
+      if (decision.ok) await tutorialFact(this.holderOf(rt.playerId, client), rt.playerId, { kind: "sell", itemTypeId: decision.itemTypeId, qty: decision.qty, key: requestId }, "TownRoom", TOWN_MAP_ID);
     } catch (err) {
       console.error("[TownRoom] ขายไม่สำเร็จ (ระบบบันทึก)", err);
       this.reject(client, requestId, "save-error");
@@ -619,6 +714,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     jobsOf: (rt: TownRuntime) => Map<string, Promise<D>>,
     decide: (rt: TownRuntime, shop: ShopService, raw: Record<string, unknown>, requestId: string) => Promise<D>,
     reply: (client: Client, decision: D, inventory: InventorySnapshot, buyback: BuybackEntry[]) => void,
+    /** (G10.2) สำเร็จแล้วนับบทสอนอะไร */
+    facts?: (decision: D, requestId: string) => TutorialFact[],
   ) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
@@ -644,6 +741,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       const buyback = await shop.listBuyback(rt.playerId);
       reply(client, decision, inventory, buyback);
       if (decision.ok) this.holderOf(rt.playerId, client).send(S2C.inventory, inventory);
+      if (decision.ok && facts) for (const fact of facts(decision, requestId)) await tutorialFact(this.holderOf(rt.playerId, client), rt.playerId, fact, "TownRoom", TOWN_MAP_ID);
     } catch (err) {
       console.error(`[TownRoom] ${label}ไม่สำเร็จ (ระบบบันทึก)`, err);
       this.reject(client, requestId, "save-error");
@@ -695,7 +793,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const items = getServices().items;
     if (!items) return this.reject(client, requestIdOf(raw), "shop-unavailable");
     return this.handleShopJob(client, raw, "ซื้อ", (rt) => rt.buys, (rt, _shop, msg, id) => this.answerBuy(rt, items, msg, id),
-      (c, d, inventory) => c.send(S2C.buyResult, { ...d, inventory } satisfies BuyResult));
+      (c, d, inventory) => c.send(S2C.buyResult, { ...d, inventory } satisfies BuyResult), (d, id) => [{ kind: "buy", itemTypeId: d.itemTypeId, qty: d.qty, key: id }]);
   }
 
   /** (ร้านยา) ซื้อ: ซื้อสำเร็จแล้ว = ผลเดิมก่อนตรวจอย่างอื่น → ร้าน → ระยะ → สินค้า จำนวน เงิน กระเป๋า */
@@ -741,7 +839,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const items = getServices().items;
     if (!items) return this.reject(client, requestIdOf(raw), "shop-unavailable");
     return this.handleShopJob(client, raw, "ซื้อทั้งตะกร้า", (rt) => rt.buyCarts, (rt, _shop, msg, id) => this.answerBuyCart(rt, items, msg, id),
-      (c, d, inventory) => c.send(S2C.buyCartResult, { ...d, inventory } satisfies BuyCartResult));
+      (c, d, inventory) => c.send(S2C.buyCartResult, { ...d, inventory } satisfies BuyCartResult),
+      (d, id) => d.bought.map((l, i) => ({ kind: "buy", itemTypeId: l.itemTypeId, qty: l.qty, key: `${id}:${i}` }) as const));
   }
 
   /** (ร้านยารอบ 2) ซื้อทั้งตะกร้า: สำเร็จแล้ว = ผลเดิมก่อนตรวจอย่างอื่น → ร้าน → ระยะ → บรรทัด เงิน กระเป๋า */
@@ -789,6 +888,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
       const inventory = await this.inventoryOf(rt.playerId);
       client.send(S2C.equipResult, { ...decision, inventory } satisfies EquipResult);
       if (decision.ok) this.holderOf(rt.playerId, client).send(S2C.inventory, inventory);
+      const worn = kind === "equip" && decision.ok ? inventory.equipped?.find((e) => e.slot === decision.slot) : undefined;
+      if (worn) await tutorialFact(this.holderOf(rt.playerId, client), rt.playerId, { kind: "equip", itemTypeId: worn.itemTypeId }, "TownRoom", TOWN_MAP_ID);
     } catch (err) {
       console.error("[TownRoom] สวม/ถอดไม่สำเร็จ (ระบบบันทึก)", err);
       this.reject(client, requestId, "save-error");
@@ -945,6 +1046,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
 /** รอคำขอคุยทุกอันที่ยังตัดสินไม่เสร็จ (บันทึกภารกิจ) ไม่ล้ม */
 function settleAnswers(rt: TownRuntime): Promise<void> {
   return Promise.allSettled([
+    rt.saves,
     ...rt.answers.values(),
     ...rt.sales.values(),
     ...rt.locks.values(),
@@ -952,7 +1054,7 @@ function settleAnswers(rt: TownRuntime): Promise<void> {
     ...rt.buybacks.values(),
     ...rt.buys.values(),
     ...rt.buyCarts.values(),
-    ...rt.brews.values(),
+    ...rt.brews.values(), ...rt.forges.values(),
     ...rt.equips.values(),
     ...rt.stores.values(),
     rt.growth.settle(),

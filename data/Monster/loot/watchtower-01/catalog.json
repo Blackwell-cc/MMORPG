@@ -1,0 +1,1255 @@
+{
+  "affixes": {
+    "weights": {
+      "primary": {
+        "damage": 35,
+        "crit": 30,
+        "break": 25,
+        "mp": 10
+      },
+      "secondary": {
+        "hp": 35,
+        "guard": 35,
+        "break": 20,
+        "mp": 10
+      },
+      "head": {
+        "mp": 30,
+        "hp": 30,
+        "crit": 25,
+        "damage": 15
+      },
+      "body": {
+        "hp": 40,
+        "guard": 30,
+        "mp": 20,
+        "damage": 10
+      },
+      "legs": {
+        "hp": 30,
+        "crit": 30,
+        "guard": 20,
+        "mp": 20
+      }
+    },
+    "tiers": [
+      65,
+      30,
+      5
+    ],
+    "values": {
+      "hp": [
+        4,
+        6,
+        8
+      ],
+      "mp": [
+        3,
+        4,
+        5
+      ],
+      "damage": [
+        35,
+        55,
+        75
+      ],
+      "crit": [
+        25,
+        40,
+        55
+      ],
+      "break": [
+        60,
+        90,
+        120
+      ],
+      "guard": [
+        20,
+        30,
+        40
+      ]
+    },
+    "levelMultiplier": 1.5,
+    "unique": true
+  },
+  "mapId": "watchtower-01",
+  "status": "approved",
+  "betaEnabled": true,
+  "policy": "one-final-winner-per-eligible-kill",
+  "unitDenominator": 100000,
+  "grades": {
+    "common": {
+      "probability": 0.6,
+      "options": 0
+    },
+    "uncommon": {
+      "probability": 0.25,
+      "options": 1
+    },
+    "rare": {
+      "probability": 0.15,
+      "options": 2
+    }
+  },
+  "caps": {
+    "hp": 100,
+    "mp": 65,
+    "crit": 400,
+    "damage": 500,
+    "break": 650,
+    "guard": 300
+  },
+  "items": {
+    "wt-blossom-mantis-material": {
+      "id": "wt-blossom-mantis-material",
+      "name": "คมเคียวดอกขาว",
+      "pool": "material",
+      "sellPrice": 11,
+      "maxStack": 99,
+      "icon": 0,
+      "sheet": "mat"
+    },
+    "wt-blossom-mantis-trade": {
+      "id": "wt-blossom-mantis-trade",
+      "name": "กลีบดอกขาว",
+      "pool": "trade",
+      "sellPrice": 9,
+      "maxStack": 99,
+      "icon": 6,
+      "sheet": "mat"
+    },
+    "wt-blossom-mantis-collectible": {
+      "id": "wt-blossom-mantis-collectible",
+      "name": "ดอกลวงตา",
+      "pool": "collectible",
+      "sellPrice": 28,
+      "maxStack": 99,
+      "icon": 12,
+      "sheet": "mat"
+    },
+    "wt-blossom-mantis-treasure": {
+      "id": "wt-blossom-mantis-treasure",
+      "name": "อำพันดอกขาว",
+      "pool": "treasure",
+      "sellPrice": 155,
+      "maxStack": 99,
+      "icon": 18,
+      "sheet": "mat"
+    },
+    "wt-cistern-toad-material": {
+      "id": "wt-cistern-toad-material",
+      "name": "เกล็ดหินชุ่มน้ำ",
+      "pool": "material",
+      "sellPrice": 12,
+      "maxStack": 99,
+      "icon": 1,
+      "sheet": "mat"
+    },
+    "wt-cistern-toad-trade": {
+      "id": "wt-cistern-toad-trade",
+      "name": "ตะไคร่ชุ่มบ่อ",
+      "pool": "trade",
+      "sellPrice": 9,
+      "maxStack": 99,
+      "icon": 7,
+      "sheet": "mat"
+    },
+    "wt-cistern-toad-collectible": {
+      "id": "wt-cistern-toad-collectible",
+      "name": "หยดน้ำกลั่นใส",
+      "pool": "collectible",
+      "sellPrice": 30,
+      "maxStack": 99,
+      "icon": 13,
+      "sheet": "mat"
+    },
+    "wt-cistern-toad-treasure": {
+      "id": "wt-cistern-toad-treasure",
+      "name": "ไข่มุกก้นบ่อ",
+      "pool": "treasure",
+      "sellPrice": 165,
+      "maxStack": 99,
+      "icon": 19,
+      "sheet": "mat"
+    },
+    "wt-pennant-bat-material": {
+      "id": "wt-pennant-bat-material",
+      "name": "เยื่อปีกธงชาด",
+      "pool": "material",
+      "sellPrice": 12,
+      "maxStack": 99,
+      "icon": 2,
+      "sheet": "mat"
+    },
+    "wt-pennant-bat-trade": {
+      "id": "wt-pennant-bat-trade",
+      "name": "เศษธงชายรุ่ย",
+      "pool": "trade",
+      "sellPrice": 10,
+      "maxStack": 99,
+      "icon": 8,
+      "sheet": "mat"
+    },
+    "wt-pennant-bat-collectible": {
+      "id": "wt-pennant-bat-collectible",
+      "name": "เขี้ยวค้างคาวคู่",
+      "pool": "collectible",
+      "sellPrice": 30,
+      "maxStack": 99,
+      "icon": 14,
+      "sheet": "mat"
+    },
+    "wt-pennant-bat-treasure": {
+      "id": "wt-pennant-bat-treasure",
+      "name": "ทับทิมปีกคู่",
+      "pool": "treasure",
+      "sellPrice": 170,
+      "maxStack": 99,
+      "icon": 20,
+      "sheet": "mat"
+    },
+    "wt-roof-mole-material": {
+      "id": "wt-roof-mole-material",
+      "name": "กระเบื้องเกราะโค้ง",
+      "pool": "material",
+      "sellPrice": 13,
+      "maxStack": 99,
+      "icon": 3,
+      "sheet": "mat"
+    },
+    "wt-roof-mole-trade": {
+      "id": "wt-roof-mole-trade",
+      "name": "เศษดินเผา",
+      "pool": "trade",
+      "sellPrice": 10,
+      "maxStack": 99,
+      "icon": 9,
+      "sheet": "mat"
+    },
+    "wt-roof-mole-collectible": {
+      "id": "wt-roof-mole-collectible",
+      "name": "เชิงชายลายเมฆ",
+      "pool": "collectible",
+      "sellPrice": 32,
+      "maxStack": 99,
+      "icon": 15,
+      "sheet": "mat"
+    },
+    "wt-roof-mole-treasure": {
+      "id": "wt-roof-mole-treasure",
+      "name": "ตราทองแดงหอคอย",
+      "pool": "treasure",
+      "sellPrice": 180,
+      "maxStack": 99,
+      "icon": 21,
+      "sheet": "mat"
+    },
+    "wt-sheaf-reaper-material": {
+      "id": "wt-sheaf-reaper-material",
+      "name": "เชือกฟางถักแน่น",
+      "pool": "material",
+      "sellPrice": 13,
+      "maxStack": 99,
+      "icon": 4,
+      "sheet": "mat"
+    },
+    "wt-sheaf-reaper-trade": {
+      "id": "wt-sheaf-reaper-trade",
+      "name": "มัดฟางแห้ง",
+      "pool": "trade",
+      "sellPrice": 11,
+      "maxStack": 99,
+      "icon": 10,
+      "sheet": "mat"
+    },
+    "wt-sheaf-reaper-collectible": {
+      "id": "wt-sheaf-reaper-collectible",
+      "name": "รวงข้าวแฝด",
+      "pool": "collectible",
+      "sellPrice": 34,
+      "maxStack": 99,
+      "icon": 16,
+      "sheet": "mat"
+    },
+    "wt-sheaf-reaper-treasure": {
+      "id": "wt-sheaf-reaper-treasure",
+      "name": "ดาวฟางนำโชค",
+      "pool": "treasure",
+      "sellPrice": 190,
+      "maxStack": 99,
+      "icon": 22,
+      "sheet": "mat"
+    },
+    "wt-hearth-boar-material": {
+      "id": "wt-hearth-boar-material",
+      "name": "เขี้ยวหมูเพลิง",
+      "pool": "material",
+      "sellPrice": 14,
+      "maxStack": 99,
+      "icon": 5,
+      "sheet": "mat"
+    },
+    "wt-hearth-boar-trade": {
+      "id": "wt-hearth-boar-trade",
+      "name": "ขนแผงแดง",
+      "pool": "trade",
+      "sellPrice": 12,
+      "maxStack": 99,
+      "icon": 11,
+      "sheet": "mat"
+    },
+    "wt-hearth-boar-collectible": {
+      "id": "wt-hearth-boar-collectible",
+      "name": "ใบเมเปิลคุไฟ",
+      "pool": "collectible",
+      "sellPrice": 36,
+      "maxStack": 99,
+      "icon": 17,
+      "sheet": "mat"
+    },
+    "wt-hearth-boar-treasure": {
+      "id": "wt-hearth-boar-treasure",
+      "name": "หัวใจถ่านเพลิง",
+      "pool": "treasure",
+      "sellPrice": 210,
+      "maxStack": 99,
+      "icon": 23,
+      "sheet": "mat"
+    },
+    "hw-starbloom": {
+      "id": "hw-starbloom",
+      "name": "ดอกดาวชาด",
+      "pool": "herb",
+      "sellPrice": 2,
+      "maxStack": 99,
+      "reuse": true,
+      "sheet": "herb"
+    },
+    "hw-falls-orchid": {
+      "id": "hw-falls-orchid",
+      "name": "กล้วยไม้ม่านธาร",
+      "pool": "herb",
+      "sellPrice": 2,
+      "maxStack": 99,
+      "reuse": true,
+      "sheet": "herb"
+    },
+    "wt-crest": {
+      "id": "wt-crest",
+      "name": "หมวกปีกธงชาด",
+      "family": "pennant",
+      "slot": "head",
+      "kind": "head",
+      "classes": "all",
+      "minLevel": 25,
+      "stats": {
+        "agi": 2,
+        "vit": 2,
+        "luk": 1,
+        "def": 4
+      },
+      "sellPrice": 450,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 0,
+      "sheet": "gear",
+      "role": "armor",
+      "description": "ปีกคู่บนสันหมวกเลียนแบบค้างคาวที่เกาะชายธง"
+    },
+    "wt-coat": {
+      "id": "wt-coat",
+      "name": "เกราะกระเบื้องยาม",
+      "family": "pennant",
+      "slot": "body",
+      "kind": "body",
+      "classes": "all",
+      "minLevel": 25,
+      "stats": {
+        "vit": 4,
+        "agi": 1,
+        "luk": 1,
+        "def": 7
+      },
+      "sellPrice": 580,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 1,
+      "sheet": "gear",
+      "role": "armor",
+      "description": "กระเบื้องจากหลังตัวตุ่นซ้อนกันเป็นเกราะบ่า"
+    },
+    "wt-legs": {
+      "id": "wt-legs",
+      "name": "กางเกงลาดตระเวนรวงทอง",
+      "family": "pennant",
+      "slot": "legs",
+      "kind": "legs",
+      "classes": "all",
+      "minLevel": 25,
+      "stats": {
+        "agi": 3,
+        "vit": 2,
+        "dex": 1,
+        "def": 4
+      },
+      "sellPrice": 475,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 2,
+      "sheet": "gear",
+      "role": "armor",
+      "description": "เชือกฟางถักเป็นแถบรวงข้าวและยึดแผ่นกันเข่า"
+    },
+    "wt-saber": {
+      "id": "wt-saber",
+      "name": "ดาบเขี้ยวเคียวขาว",
+      "family": "pennant",
+      "slot": "right-hand",
+      "kind": "sword",
+      "classes": [
+        "warrior"
+      ],
+      "minLevel": 25,
+      "stats": {
+        "str": 6,
+        "dex": 2,
+        "vit": 1,
+        "atk": 20
+      },
+      "sellPrice": 690,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 3,
+      "sheet": "gear",
+      "role": "primary",
+      "description": "ช่างยามแต่งเขี้ยวหมูป่าให้โค้งคมตามเคียวตั๊กแตน"
+    },
+    "wt-staff": {
+      "id": "wt-staff",
+      "name": "คทาโคมเฝ้าบ่อ",
+      "family": "pennant",
+      "slot": "right-hand",
+      "kind": "staff",
+      "classes": [
+        "mage"
+      ],
+      "minLevel": 25,
+      "stats": {
+        "int": 7,
+        "dex": 2,
+        "matk": 21
+      },
+      "sellPrice": 690,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 4,
+      "sheet": "gear",
+      "role": "primary",
+      "description": "เกล็ดชุ่มน้ำกรุโคมให้เย็น เขี้ยวหมูเพลิงค้ำไส้ไฟ"
+    },
+    "wt-bow": {
+      "id": "wt-bow",
+      "name": "ธนูปีกเขี้ยวเพลิง",
+      "family": "pennant",
+      "slot": "left-hand",
+      "kind": "bow",
+      "classes": [
+        "archer"
+      ],
+      "minLevel": 25,
+      "stats": {
+        "dex": 8,
+        "agi": 4,
+        "vit": 3,
+        "atk": 20
+      },
+      "sellPrice": 690,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 5,
+      "sheet": "gear",
+      "role": "primary",
+      "description": "ปีกธงขึงระหว่างปลายเขี้ยว ด้ามพันผ้าประจำหน่วย"
+    },
+    "wt-wall": {
+      "id": "wt-wall",
+      "name": "โล่กระเบื้องหอคอย",
+      "family": "pennant",
+      "slot": "left-hand",
+      "kind": "shield",
+      "classes": [
+        "warrior"
+      ],
+      "minLevel": 25,
+      "stats": {
+        "vit": 4,
+        "dex": 1,
+        "str": 1,
+        "def": 15
+      },
+      "sellPrice": 575,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 6,
+      "sheet": "gear",
+      "role": "secondary",
+      "description": "ผิวโล่รับแรงด้วยแผ่นดินเผา มีช่องไฟรูปหอคอย"
+    },
+    "wt-book": {
+      "id": "wt-book",
+      "name": "ตำราตาน้ำพิทักษ์",
+      "family": "pennant",
+      "slot": "left-hand",
+      "kind": "spellbook",
+      "classes": [
+        "mage"
+      ],
+      "minLevel": 25,
+      "stats": {
+        "vit": 3,
+        "dex": 2,
+        "luk": 1,
+        "mp": 30,
+        "def": 3,
+        "matk": 4
+      },
+      "sellPrice": 575,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 7,
+      "sheet": "gear",
+      "role": "secondary",
+      "description": "ตำราของยามเฝ้ารางน้ำ ปกฝังผลึกสีน้ำจากบ่อ"
+    },
+    "wt-diadem": {
+      "id": "wt-diadem",
+      "name": "รัดเกล้าผู้ส่งสัญญาณ",
+      "family": "pennant",
+      "slot": "head",
+      "kind": "head",
+      "classes": "all",
+      "minLevel": 25,
+      "stats": {
+        "vit": 2,
+        "agi": 1,
+        "luk": 2,
+        "hp": 16,
+        "mp": 12
+      },
+      "sellPrice": 850,
+      "maxStack": 1,
+      "pool": "mapRare",
+      "icon": 8,
+      "sheet": "gear",
+      "role": "armor",
+      "description": "รางวัลผู้จุดโคมเตือนภัย ใช้แทนหมวกในเซ็ต แลก DEF กับ HP และ MP"
+    },
+    "wt-bell": {
+      "id": "wt-bell",
+      "name": "ระฆังยามสุดท้าย",
+      "pool": "mapRare",
+      "sellPrice": 1650,
+      "maxStack": 99,
+      "icon": 9,
+      "sheet": "gear",
+      "description": "ระฆังที่เคยดังเมื่อเปลี่ยนเวรบนหอคอย เป็นของสะสมสำหรับขาย ไม่มีค่าสู้"
+    }
+  },
+  "legacy": {},
+  "sets": {
+    "pennant": {
+      "name": "ยามปีกชาด",
+      "legacy": [],
+      "tiers": [
+        {
+          "count": 2,
+          "bonus": {
+            "break": 200
+          }
+        },
+        {
+          "count": 3,
+          "bonus": {
+            "damage": 125,
+            "guard": 75
+          }
+        }
+      ]
+    }
+  },
+  "tables": [
+    {
+      "key": "blossom-mantis",
+      "name": "ตั๊กแตนเคียวดอกขาว",
+      "kills": 21,
+      "levels": [
+        21,
+        22,
+        23
+      ],
+      "rows": [
+        {
+          "itemTypeId": "wt-bell",
+          "pool": "mapRare",
+          "units": 10,
+          "winnerChance": 0.0001,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-diadem",
+          "pool": "mapRare",
+          "units": 50,
+          "winnerChance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-saber",
+          "pool": "equipment",
+          "units": 560,
+          "winnerChance": 0.0056,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-blossom-mantis-material",
+          "pool": "material",
+          "units": 38000,
+          "winnerChance": 0.38,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-blossom-mantis-trade",
+          "pool": "trade",
+          "units": 14000,
+          "winnerChance": 0.14,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-blossom-mantis-collectible",
+          "pool": "collectible",
+          "units": 3000,
+          "winnerChance": 0.03,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-blossom-mantis-treasure",
+          "pool": "treasure",
+          "units": 300,
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "hw-starbloom",
+          "pool": "herb",
+          "units": 30000,
+          "winnerChance": 0.3,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "none": 0.1408
+    },
+    {
+      "key": "cistern-toad",
+      "name": "คางคกบ่อหิน",
+      "kills": 31,
+      "levels": [
+        21,
+        22,
+        23,
+        24
+      ],
+      "rows": [
+        {
+          "itemTypeId": "wt-bell",
+          "pool": "mapRare",
+          "units": 10,
+          "winnerChance": 0.0001,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-diadem",
+          "pool": "mapRare",
+          "units": 50,
+          "winnerChance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-staff",
+          "pool": "equipment",
+          "units": 380,
+          "winnerChance": 0.0038,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-book",
+          "pool": "equipment",
+          "units": 350,
+          "winnerChance": 0.0035,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-cistern-toad-material",
+          "pool": "material",
+          "units": 38000,
+          "winnerChance": 0.38,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-cistern-toad-trade",
+          "pool": "trade",
+          "units": 14000,
+          "winnerChance": 0.14,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-cistern-toad-collectible",
+          "pool": "collectible",
+          "units": 3000,
+          "winnerChance": 0.03,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-cistern-toad-treasure",
+          "pool": "treasure",
+          "units": 300,
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "hw-falls-orchid",
+          "pool": "herb",
+          "units": 30000,
+          "winnerChance": 0.3,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "none": 0.1391
+    },
+    {
+      "key": "pennant-bat",
+      "name": "ค้างคาวปีกธง",
+      "kills": 29,
+      "levels": [
+        22,
+        23,
+        24
+      ],
+      "rows": [
+        {
+          "itemTypeId": "wt-bell",
+          "pool": "mapRare",
+          "units": 10,
+          "winnerChance": 0.0001,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-diadem",
+          "pool": "mapRare",
+          "units": 50,
+          "winnerChance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-bow",
+          "pool": "equipment",
+          "units": 406,
+          "winnerChance": 0.00406,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-crest",
+          "pool": "equipment",
+          "units": 650,
+          "winnerChance": 0.0065,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-pennant-bat-material",
+          "pool": "material",
+          "units": 38000,
+          "winnerChance": 0.38,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-pennant-bat-trade",
+          "pool": "trade",
+          "units": 14000,
+          "winnerChance": 0.14,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-pennant-bat-collectible",
+          "pool": "collectible",
+          "units": 3000,
+          "winnerChance": 0.03,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-pennant-bat-treasure",
+          "pool": "treasure",
+          "units": 300,
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "hw-falls-orchid",
+          "pool": "herb",
+          "units": 30000,
+          "winnerChance": 0.3,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "none": 0.13584
+    },
+    {
+      "key": "roof-mole",
+      "name": "ตุ่นเกราะกระเบื้อง",
+      "kills": 31,
+      "levels": [
+        23,
+        24,
+        25
+      ],
+      "rows": [
+        {
+          "itemTypeId": "wt-bell",
+          "pool": "mapRare",
+          "units": 10,
+          "winnerChance": 0.0001,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-diadem",
+          "pool": "mapRare",
+          "units": 50,
+          "winnerChance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-wall",
+          "pool": "equipment",
+          "units": 350,
+          "winnerChance": 0.0035,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-coat",
+          "pool": "equipment",
+          "units": 625,
+          "winnerChance": 0.00625,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-roof-mole-material",
+          "pool": "material",
+          "units": 38000,
+          "winnerChance": 0.38,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-roof-mole-trade",
+          "pool": "trade",
+          "units": 14000,
+          "winnerChance": 0.14,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-roof-mole-collectible",
+          "pool": "collectible",
+          "units": 3000,
+          "winnerChance": 0.03,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-roof-mole-treasure",
+          "pool": "treasure",
+          "units": 300,
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "hw-falls-orchid",
+          "pool": "herb",
+          "units": 30000,
+          "winnerChance": 0.3,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "none": 0.13665
+    },
+    {
+      "key": "sheaf-reaper",
+      "name": "หุ่นฟางเคียวรวง",
+      "kills": 42,
+      "levels": [
+        24,
+        25,
+        26
+      ],
+      "rows": [
+        {
+          "itemTypeId": "wt-bell",
+          "pool": "mapRare",
+          "units": 10,
+          "winnerChance": 0.0001,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-diadem",
+          "pool": "mapRare",
+          "units": 50,
+          "winnerChance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-legs",
+          "pool": "equipment",
+          "units": 630,
+          "winnerChance": 0.0063,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-sheaf-reaper-material",
+          "pool": "material",
+          "units": 38000,
+          "winnerChance": 0.38,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-sheaf-reaper-trade",
+          "pool": "trade",
+          "units": 14000,
+          "winnerChance": 0.14,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-sheaf-reaper-collectible",
+          "pool": "collectible",
+          "units": 3000,
+          "winnerChance": 0.03,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-sheaf-reaper-treasure",
+          "pool": "treasure",
+          "units": 300,
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "hw-starbloom",
+          "pool": "herb",
+          "units": 30000,
+          "winnerChance": 0.3,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "none": 0.1401
+    },
+    {
+      "key": "hearth-boar",
+      "name": "หมูป่าแผงเพลิง",
+      "kills": 31,
+      "levels": [
+        25,
+        26,
+        27
+      ],
+      "rows": [
+        {
+          "itemTypeId": "wt-bell",
+          "pool": "mapRare",
+          "units": 10,
+          "winnerChance": 0.0001,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-diadem",
+          "pool": "mapRare",
+          "units": 50,
+          "winnerChance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-saber",
+          "pool": "equipment",
+          "units": 300,
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-staff",
+          "pool": "equipment",
+          "units": 300,
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-bow",
+          "pool": "equipment",
+          "units": 300,
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-hearth-boar-material",
+          "pool": "material",
+          "units": 38000,
+          "winnerChance": 0.38,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-hearth-boar-trade",
+          "pool": "trade",
+          "units": 14000,
+          "winnerChance": 0.14,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-hearth-boar-collectible",
+          "pool": "collectible",
+          "units": 3000,
+          "winnerChance": 0.03,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "wt-hearth-boar-treasure",
+          "pool": "treasure",
+          "units": 300,
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "hw-starbloom",
+          "pool": "herb",
+          "units": 30000,
+          "winnerChance": 0.3,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "none": 0.1374
+    }
+  ],
+  "recipes": [
+    {
+      "output": "wt-crest",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "wt-pennant-bat-material",
+          "qty": 8
+        },
+        {
+          "id": "wt-roof-mole-material",
+          "qty": 3
+        }
+      ],
+      "fee": 345
+    },
+    {
+      "output": "wt-coat",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "wt-roof-mole-material",
+          "qty": 11
+        },
+        {
+          "id": "wt-sheaf-reaper-material",
+          "qty": 4
+        }
+      ],
+      "fee": 445
+    },
+    {
+      "output": "wt-legs",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "wt-sheaf-reaper-material",
+          "qty": 8
+        },
+        {
+          "id": "wt-roof-mole-material",
+          "qty": 3
+        }
+      ],
+      "fee": 360
+    },
+    {
+      "output": "wt-saber",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "wt-blossom-mantis-material",
+          "qty": 4
+        },
+        {
+          "id": "wt-hearth-boar-material",
+          "qty": 11
+        }
+      ],
+      "fee": 580
+    },
+    {
+      "output": "wt-staff",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "wt-cistern-toad-material",
+          "qty": 6
+        },
+        {
+          "id": "wt-hearth-boar-material",
+          "qty": 11
+        }
+      ],
+      "fee": 580
+    },
+    {
+      "output": "wt-bow",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "wt-pennant-bat-material",
+          "qty": 6
+        },
+        {
+          "id": "wt-hearth-boar-material",
+          "qty": 11
+        }
+      ],
+      "fee": 580
+    },
+    {
+      "output": "wt-wall",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "wt-roof-mole-material",
+          "qty": 8
+        },
+        {
+          "id": "wt-cistern-toad-material",
+          "qty": 3
+        }
+      ],
+      "fee": 465
+    },
+    {
+      "output": "wt-book",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "wt-cistern-toad-material",
+          "qty": 8
+        },
+        {
+          "id": "wt-roof-mole-material",
+          "qty": 3
+        }
+      ],
+      "fee": 465
+    }
+  ],
+  "stages": [
+    {
+      "from": 22,
+      "need": 2800,
+      "kills": 35,
+      "carry": 36
+    },
+    {
+      "from": 23,
+      "need": 3050,
+      "kills": 36,
+      "carry": 55
+    },
+    {
+      "from": 24,
+      "need": 3310,
+      "kills": 37,
+      "carry": 37
+    },
+    {
+      "from": 25,
+      "need": 3580,
+      "kills": 38,
+      "carry": 65
+    },
+    {
+      "from": 26,
+      "need": 3860,
+      "kills": 39,
+      "carry": 25
+    }
+  ]
+}

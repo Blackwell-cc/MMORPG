@@ -1,0 +1,16 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Novice B · ตรวจชุดและรอยต่อ</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#102820;color:#fff0d3;font:16px/1.6 Tahoma,system-ui,sans-serif}main{width:min(1120px,94%);margin:26px auto}h1{margin:0;font-size:clamp(24px,4vw,34px)}p{color:#c7ddcd;margin:6px 0 16px}a{color:#ffd38c}.layout{display:grid;grid-template-columns:minmax(280px,1fr) 1fr;gap:20px}.stage{background:#fbefd4;border-radius:16px;overflow:hidden}canvas{display:block;width:100%;height:auto}section{padding:18px;background:#19382c;border:1px solid #4a6550;border-radius:14px}label{display:block;color:#f3d69b;margin:8px 0}select,button,input{font:inherit;accent-color:#f3c477}select,button{background:#264939;color:#fff1d8;border:1px solid #6d8267;border-radius:7px;padding:7px 10px}select{width:100%}button{cursor:pointer;margin-right:5px}input[type=range]{width:100%}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.note{font-size:14px;color:#c2d4c3}footer{margin-top:16px}.ready{color:#8de4b0}@media(max-width:730px){.layout{grid-template-columns:1fr}.stage{max-width:420px;margin:auto}section{padding:12px}body{font-size:15px}}
+</style>
+<main><h1>Novice B · ตรวจชุดและรอยต่อ</h1><p>แบบ B สีทรายและครีมบนโครงตัวละครในเกม · <span id="status">กำลังโหลดชิ้นภาพ</span></p>
+<div class="layout"><div class="stage"><canvas id="actor" width="960" height="1120" aria-label="ตัวละครและเสื้อผ้าจากตัววาดเกม"></canvas></div><section>
+<div class="two"><label>ตัวละคร<select id="role"><option value="novice">Novice</option><option value="warrior">Warrior</option><option value="mage">Mage</option><option value="archer">Archer</option></select></label><label>ท่าทาง<select id="pose"><option value="idle">ยืน</option><option value="walk">เดิน</option><option value="jog">วิ่ง</option><option value="attack">โจมตี</option></select></label></div>
+<div class="two"><label>เสื้อ<select id="top"><option value="b">ชุด B</option><option value="03">ชุด 03</option><option value="none">ถอดเสื้อ</option></select></label><label>กางเกงและรองเท้า<select id="legs"><option value="b">ชุด B</option><option value="03">ชุด 03</option><option value="none">ถอดกางเกง</option></select></label></div>
+<div class="two"><label>ทิศที่หัน<select id="side"><option value="1">ขวา</option><option value="-1">ซ้าย</option></select></label><label>ของถือ<select id="weapons"><option value="default">ประจำอาชีพ</option><option value="real">ไอเทมจริงจากทุ่งใบอ่อน</option><option value="none">มือเปล่า</option></select></label></div>
+<label>จังหวะท่า <output id="frameText"></output><input id="frame" type="range" min="0" max="1000" value="0"></label>
+<button id="play">หยุดภาพ</button><button id="reset">กลับท่ายืนชุด B</button>
+<p class="note">เลื่อนแถบเพื่อค้างตรวจคอ หัวไหล่ ศอก ข้อมือ เข่า และรองเท้าได้ เปลี่ยนชิ้นเดียวกลางท่าเพื่อตรวจรอยต่อ</p>
+<footer><a href="/">เข้าแมพทดลองจริง</a> · <a id="before">ภาพก่อนแก้</a> · <a id="proof">เทียบก่อน–หลัง</a></footer>
+<p class="note">ภาพชุดรอเจ้าของรับ · หน้าเทียบท่าไม่เชื่อมเซฟผู้เล่น</p></section></div></main>
+<script type="module" src="/src/novice-fitting.mjs"></script></html>

@@ -1,0 +1,86 @@
+import { storyOffer, type TalkAction } from "../logic/quest-offer.ts";
+import type { MainQuestAction, MainQuestPoint, MainQuestResult, MainQuestView } from "@upclass/shared/data/main-quests.ts";
+export interface MainQuestHost {
+ connected():boolean;
+ position():{x:number;y:number}|undefined;
+ mapId():string;
+ navigate(point:MainQuestPoint):void;
+ walking?():boolean;
+ stopNavigation?():void;
+ send(action:MainQuestAction):boolean;
+ requestId():string;
+ talk(id:string,title:string,lines:string[],action?:TalkAction):void;
+ /** (G16.43) เสียงของตัวเรา: questAccept ตอนรับเควสสำเร็จ · deny ตอนยืนยันไม่ได้ */
+ sound?(kind:string):void;
+ notice(text:string):void;
+}
+/** Presents server snapshots. Navigation and dialogue never advance objectives. */
+export class MainQuestControl {
+ view?:MainQuestView;
+ private pending?:MainQuestAction;
+ private pendingObjective?:string;
+ private pendingTitle?:string;
+ constructor(private host:MainQuestHost){}
+ receive(view:MainQuestView):void {
+  const p=this.pending;
+  if(p&&(view.questId!==p.questId||(p.action==="accept"&&view.status!=="available")||(p.action==="submit"&&view.status==="complete")||(p.action==="interact"&&(view.objective?.key!==this.pendingObjective||view.status==="ready"))))this.pending=undefined;
+  this.view=view;
+ }
+ result(result:MainQuestResult):void {
+  if(result.requestId!==this.pending?.requestId)return;
+  const action=this.pending;
+  this.pending=undefined;
+  if(result.ok&&action.action==="submit"&&result.completedDialogue?.length){
+   this.host.talk("main-quest-completed",this.pendingTitle??"ภารกิจสำเร็จ",result.completedDialogue.map(l=>l.speaker+" — "+l.text));
+  }
+  if(result.ok&&action.action==="accept")this.host.sound?.("questAccept");
+  // (G16.49) ส่งเควสสำเร็จ = q1 (หน้าคำขอบคุณที่เปิดตามมาไม่เล่นเสียงพลิกหน้าซ้อน)
+  if(result.ok&&action.action==="submit")this.host.sound?.("quest");
+  if(!result.ok)this.host.sound?.("deny");
+  if(!result.ok)this.host.notice(result.reason==="too-far"?"เข้าไปใกล้จุดหมายอีกนิดนะ":"ยังยืนยันไม่ได้ ลองตรวจภารกิจแล้วกดอีกครั้ง");
+ }
+ reconnect():void { if(this.pending)this.host.send(this.pending); }
+ get point():MainQuestPoint|undefined {
+  const v=this.view;if(!v||v.status==="locked"||v.status==="complete")return;
+  return v.canAccept||v.canSubmit?v.npc:v.objective?.target;
+ }
+ get near():boolean {
+  const p=this.point,me=this.host.position();
+  return !!p&&!!me&&p.mapId===this.host.mapId()&&Math.hypot(p.x-me.x,p.y-me.y)<=140;
+ }
+ get line(){
+  const v=this.view;if(!v||v.status==="locked")return;
+  const o=v.objective;
+  return {questId:v.questId+":"+v.status+":"+(o?.key??""),title:v.title,
+   objective:v.status==="complete"?"สำเร็จแล้ว":v.canAccept?"คุยเพื่อรับเควส":v.canSubmit?"กลับไปส่งภารกิจ":o?.label??"ตรวจภารกิจ",
+   progress:o?.progress??0,goal:o?.goal??1,completed:v.status==="complete"};
+ }
+ get guide(){
+  if(!this.point)return;
+  const walking=this.host.walking?.()??false;
+  return {label:walking?"หยุดนำทาง":this.near?"คุย / ตรวจ":"นำทาง",walking,onPress:()=>walking?this.host.stopNavigation?.():this.press()};
+ }
+ press():void {
+  const v=this.view,p=this.point;if(!v||!p||!this.host.connected())return;
+  if(!this.near){this.host.navigate(p);return;}
+  const action=v.canAccept?"accept":v.canSubmit?"submit":v.objective?.key!=="hunt"?"interact":undefined;
+  const text=v.dialogue.map(l=>l.speaker+" — "+l.text);
+  let button: TalkAction | undefined;
+  if(action==="accept"){
+   const offer=storyOffer(v.questId);
+   if(!offer){this.host.notice("ยังโหลดรายละเอียดเควสไม่ได้ ลองใหม่อีกครั้ง");return;}
+   button={label:"เควส",offer,onPress:()=>this.confirm("accept",v.questId)};
+  }else if(action){
+   button={label:action==="submit"?"ส่งเควส":"ยืนยันการตรวจ",onPress:()=>this.confirm(action,v.questId,v.objective?.key)};
+  }
+  this.host.talk(p.id,v.title,text.length?text:[v.objective?.label??v.title],button);
+ }
+ private confirm(action:MainQuestAction["action"],questId:string,objectiveKey?:string):void {
+  if(this.pending||!this.host.connected()||this.view?.questId!==questId)return;
+  if((action==="accept"&&!this.view.canAccept)||(action==="submit"&&!this.view.canSubmit))return;
+  if(action==="interact"&&this.view.objective?.key!==objectiveKey)return;
+  const message:MainQuestAction={requestId:this.host.requestId(),questId,action,...(action==="interact"?{objectiveKey}:{})};
+  if(this.host.send(message)){this.pending=message;this.pendingObjective=this.view?.objective?.key;this.pendingTitle=this.view.title;}
+ }
+ read(){return {view:this.view,pending:this.pending,near:this.near};}
+}

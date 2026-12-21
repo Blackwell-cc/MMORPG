@@ -185,7 +185,7 @@ function glove(c){
   outline(c,'M-18 -3 Q-13 -16 -2 -17 Q11 -18 17 -9 L11 3 Q-7 6 -18 -3Z','#965437','#573225',2.3);
   outline(c,'M-14 -8 Q-5 -17 9 -11 L1 -10 L-6 -8Z','#c57c55',null);
 }
-function sword(c,wolf){
+function sword(c,wolf,drawHand=glove){
   disk(c,-32,0,11,13,wolf?bright(c):'#efb444',dark,3.4);
   outline(c,'M-27 -8 H34 V9 H-27Z','#66372b',dark,3);
   if(wolf)blade(c,[28,0,127,0,13]);
@@ -194,14 +194,14 @@ function sword(c,wolf){
     outline(c,'M31 -9 L97 -8 L121 -1 L33 -1Z',sheen,null);
     outline(c,'M21 -25 Q27 -34 34 -26 L32 25 Q27 33 20 25Z',ramp(c,20,0,34,0,'#a0682f','#ffde71','#bc7b24'),dark,3);
   }
-  glove(c);
+  drawHand(c);
 }
-function shield(c,img,wolf){
-  if(wolf){glove(c);c.drawImage(img.shield,-30,-81,131,171);return}
+function shield(c,img,wolf,drawHand=glove){
+  if(wolf){drawHand(c);c.drawImage(img.shield,-30,-81,131,171);return}
   disk(c,22,1,43,69,ramp(c,-14,-53,54,77,'#978490','#fff6f6','#a398a4','#635567'),dark,4);
   disk(c,17,1,34,58,ramp(c,-12,1,43,6,'#34201e','#6c463a','#45271f'),dark,3);
   for(let i=-1;i<=1;i++)disk(c,i?17:37,i*42+1,5,7,'#f5ad3f',dark,2.6);
-  glove(c);
+  drawHand(c);
 }
 export function dress(c,img,rig,bits){
   c.save();c.lineCap='round';c.lineJoin='round';

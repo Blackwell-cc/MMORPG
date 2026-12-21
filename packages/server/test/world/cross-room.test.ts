@@ -631,6 +631,9 @@ function seen(t: Traveller): Map<string, { x: number; y: number }> {
 
 test("ทุ่งส่งภารกิจตอนเข้า ต่อใหม่ และเปิดหน้าใหม่ · ข้อมูลชุดเดียวกับเมือง", async () => {
   const { field, town } = await openRooms();
+  // This case exercises the legacy first-steps quest snapshot.
+  const { tutorial: _tutorial, ...legacy } = services;
+  setServices(legacy);
   const KEY = "cross-key-quests";
   const quest = QUESTS[0]!;
   const p = await enter(field, KEY);

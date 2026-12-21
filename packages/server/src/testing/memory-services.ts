@@ -1,6 +1,7 @@
 // ตัวจำลองแบบเก็บในหน่วยความจำ เจ้าของไฟล์: หัวหน้า
 // ใช้ทดสอบและเปิดเล่นในเครื่องระหว่างรอระบบจริงของลูกทีม ข เท่านั้น
 // ปิดเซิร์ฟเวอร์แล้วข้อมูลหาย ไม่กันการเก็บพร้อมกันระดับฐานข้อมูล ห้ามใช้จริง
+import { isAppearance, appearanceFields } from "@upclass/shared/rules/appearance.ts";
 import { randomUUID } from "node:crypto";
 import {
   DROP_LIFETIME_MS,
@@ -45,14 +46,14 @@ export function createMemoryServices(): ServerServices {
       players.set(progress.playerId, progress);
       return { ...progress };
     },
-    async applyKillReward({ rewardId, playerId, newLevel, newExp, newJobLevel, newJobExp }) {
+    async applyKillReward({ rewardId, playerId, newLevel, newExp, newJobLevel, newJobExp, rewardJobId }) {
       const p = players.get(playerId);
       if (!p) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
       if (!rewards.has(rewardId)) {
         rewards.add(rewardId);
         p.level = newLevel;
         p.exp = newExp;
-        if (newJobLevel !== undefined && newJobExp !== undefined) growth.recordJob(playerId, newJobLevel, newJobExp);
+        if (newJobLevel !== undefined && newJobExp !== undefined) growth.recordJob(playerId, newJobLevel, newJobExp, rewardJobId);
       }
       return { ...p };
     },
@@ -64,19 +65,21 @@ export function createMemoryServices(): ServerServices {
       if (!p) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
       return { name: p.name, chosen: chosenKeys.has(playerId) };
     },
-    async chooseName({ requestId, playerId, name }) {
+    async chooseName({ requestId, playerId, name, appearance }) {
+      if (appearance !== undefined && !isAppearance(appearance)) throw new RangeError("Invalid appearance");
       const p = players.get(playerId);
       if (!p) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
       const prior = nameRequests.get(`${playerId}|${requestId}`);
-      if (prior !== undefined) return { ok: true, name: prior };
+      if (prior !== undefined) return { ok: true, name: prior, ...appearanceFields(p.appearance) };
       const d = decideName({ name: p.name, chosen: chosenKeys.has(playerId) }, name, (key) => [...chosenKeys].some(([id, k]) => k === key && id !== playerId));
       if (!d.ok) return { ok: false, reason: d.reason, name: d.name };
       if (d.write) {
         p.name = d.name;
+        if (appearance) p.appearance = appearance;
         chosenKeys.set(playerId, d.key);
       }
       nameRequests.set(`${playerId}|${requestId}`, d.name);
-      return { ok: true, name: d.name };
+      return { ok: true, name: d.name, ...appearanceFields(p.appearance) };
     },
     async close() {},
   };

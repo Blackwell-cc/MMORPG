@@ -354,6 +354,21 @@ const MIGRATIONS: readonly string[] = [
   ALTER TABLE storage_stacks ADD COLUMN quality_json TEXT;
   ALTER TABLE buyback_entries ADD COLUMN quality_json TEXT;
   `,
+  // v13 · per-instance upgrades (forge). Equipped and bag share stack_id. Other containers re-key items.
+  `
+  CREATE TABLE forge_levels (
+    stack_id TEXT PRIMARY KEY,
+    level INTEGER NOT NULL CHECK(level BETWEEN 1 AND 10)
+  ) STRICT;
+  CREATE TABLE forge_requests (
+    player_id TEXT NOT NULL REFERENCES players(player_id),
+    request_id TEXT NOT NULL,
+    result_json TEXT NOT NULL,
+    PRIMARY KEY(player_id,request_id)
+  ) STRICT;
+  ALTER TABLE storage_stacks ADD COLUMN forge_level INTEGER NOT NULL DEFAULT 0 CHECK(forge_level BETWEEN 0 AND 10);
+  ALTER TABLE buyback_entries ADD COLUMN forge_level INTEGER NOT NULL DEFAULT 0 CHECK(forge_level BETWEEN 0 AND 10);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
@@ -379,5 +394,18 @@ export function migrate(db: DatabaseSync, upTo: number = SCHEMA_VERSION): void {
       if (db.isTransaction) db.exec("ROLLBACK");
       throw err;
     }
+  }
+  if (upTo === SCHEMA_VERSION) {
+    // G1.12 extension v1, additive for both the main and beta migration lines.
+    db.exec(`CREATE TABLE IF NOT EXISTS player_appearance (
+      player_id TEXT PRIMARY KEY REFERENCES players(player_id) ON DELETE CASCADE,
+      look TEXT NOT NULL CHECK(look GLOB '[MF]0[1-9]:[0-9]:[0-4]')
+    ) STRICT`);
+    db.exec(`CREATE TABLE IF NOT EXISTS skill_reset_requests (
+      player_id TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
+      request_id TEXT NOT NULL,
+      applied_json TEXT NOT NULL,
+      PRIMARY KEY (player_id, request_id)
+    ) STRICT`);
   }
 }

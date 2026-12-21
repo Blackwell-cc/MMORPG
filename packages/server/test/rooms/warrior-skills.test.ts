@@ -122,7 +122,7 @@ test("ผ่าหนัก: มอนหลังกำแพงไม่โด
   assert.ok(slime(room, 2).state.hp < 120, "ฝั่งเดียวกัน");
 });
 
-test("กระแทกโล่: วงหน้าตัว 62 · ข้างหลังไม่โดน · ขัดท่าทุบที่ง้าง (ไม่มีดาเมจ) · กระเด็น 165 · สตัน 1150 · ระดับ 2 = 71", async () => {
+test("กระแทกโล่: วงหน้าตัว 62 · ข้างหลังไม่โดน · ขัดท่าทุบที่ง้าง (ไม่มีดาเมจ) · กระเด็น 40 · สตัน 1150 · ระดับ 2 = 71", async () => {
   const { room } = await setup([{ x: 1050, y: 800 }, { x: 900, y: 800 }]);
   const a = await join(colyseus, room, "key-bash-a", "A");
   const front = slime(room, 1);
@@ -145,12 +145,12 @@ test("กระแทกโล่: วงหน้าตัว 62 · ข้า�
   assert.equal(front.state.mode, "stunned");
   assert.equal(slime(room, 2).state.hp, 120, "ข้างหลังไม่โดน");
   room.advance(400);
-  assert.ok(Math.abs(front.state.x - (startX + 165)) < 1, `กระเด็น 165 (${startX.toFixed(1)} → ${front.state.x.toFixed(1)})`);
+  assert.ok(Math.abs(front.state.x - (startX + 40)) < 1, `กระเด็น 40 (${startX.toFixed(1)} → ${front.state.x.toFixed(1)})`);
   room.advance(Math.max(0, slam.resolvesAt - room.now) + 100);
   assert.equal(playerOf(room, a).hp, 100, "ท่าที่ถูกขัดไม่มีดาเมจ");
   await until(() => a.hits.some((h) => h.interrupted), "ผลโดนบอกว่าขัดท่า");
   const hit = a.hits.find((h) => h.interrupted)!;
-  assert.deepEqual([hit.damage, Math.round(hit.knockback!.toX - startX), hit.stunUntil! - act.startedAt], [62, 165, 302 + 1150]);
+  assert.deepEqual([hit.damage, Math.round(hit.knockback!.toX - startX), hit.stunUntil! - act.startedAt], [62, 40, 302 + 1150]);
 
   room.advance(6000);
   learn(room, a, { "warrior.bash": 2 });
@@ -593,3 +593,76 @@ for (const rank of [4, 5, 9, 10]) {
     assert.equal(rt.banners.get(rt.playerId).until, at + 435 + (rank === 10 ? 15000 : 10000));
   });
 }
+
+test("Bash slides toward the selected target before nearest, hits on arrival once and spends MP once", async()=>{
+  const {room}=await setup([{x:1070,y:800},{x:1240,y:800}]);
+  const a=await join(colyseus,room,"bash-selected","A");
+  const requestId=newRequestId(),mp=mpOf(room,a);
+  const message={kind:"skill",skillId:"warrior.bash",requestId,targetId:"slime-2",aimX:0,aimY:0};
+  await sendAndWait(room,a,C2S.attack,message);
+  await sendAndWait(room,a,C2S.attack,message);
+  await until(()=>a.actions.some(e=>e.moveId==="warrior.bash"));
+  const e=a.actions.find(e=>e.moveId==="warrior.bash")!;
+  assert.equal(e.targetId,"slime-2");
+  assert.equal(e.path!.toX,1118);
+  assert.equal(e.path!.toY,800);
+  assert.equal(e.path!.fromAt-e.startedAt,116);
+  assert.equal(e.path!.toAt,e.resolvesAt);
+  assert.equal(mpOf(room,a),mp-10);
+  room.advance(100);
+  assert.equal(playerOf(room,a).x,1000);
+  room.advance(200);
+  assert.equal(a.hits.filter(h=>h.actionId===e.actionId).length,0);
+  room.advance(50);
+  await until(()=>a.hits.some(h=>h.actionId===e.actionId));
+  assert.equal(playerOf(room,a).x,1118);
+  const hits=a.hits.filter(h=>h.actionId===e.actionId);
+  assert.deepEqual(hits.map(h=>h.targetId),["slime-2"]);
+  assert.equal(hits[0]!.damage,62);
+  assert.ok(hits[0]!.stunUntil!>e.resolvesAt);
+});
+
+for(const [i,[dx,dy]] of [[240,0],[-240,0],[0,240],[0,-240]].entries()){
+ test("Bash chooses the nearest visible target and slides in cardinal direction "+i,async()=>{
+  const {room}=await setup([{x:1000+dx!,y:800+dy!}]);
+  const a=await join(colyseus,room,"bash-heading-"+i,"A");
+  await cast(room,a,"warrior.bash",{x:0,y:0});
+  await until(()=>a.actions.some(e=>e.moveId==="warrior.bash"));
+  const e=a.actions.find(e=>e.moveId==="warrior.bash")!,p=e.path!;
+  assert.equal(e.targetId,"slime-1");
+  assert.ok(Math.abs(Math.hypot(p.toX-p.x,p.toY-p.y)-118)<.01);
+  room.advance(350);
+  await until(()=>a.hits.some(h=>h.actionId===e.actionId));
+  assert.equal(a.hits.filter(h=>h.actionId===e.actionId).length,1);
+  assert.equal(a.hits.find(h=>h.actionId===e.actionId)!.damage,62);
+ });
+}
+
+test("Bash stays in place for a close target and falls back when a supplied target is missing",async()=>{
+ const {room}=await setup([{x:1050,y:800}]);
+ const a=await join(colyseus,room,"bash-close","A");
+ await sendAndWait(room,a,C2S.attack,{kind:"skill",skillId:"warrior.bash",requestId:newRequestId(),targetId:"gone",aimX:0,aimY:0});
+ await until(()=>a.actions.some(e=>e.moveId==="warrior.bash"));
+ const e=a.actions.find(e=>e.moveId==="warrior.bash")!;
+ assert.equal(e.targetId,"slime-1");
+ assert.equal(e.path!.toX,e.path!.x);
+ assert.equal(e.path!.toY,e.path!.y);
+ room.advance(350);
+ await until(()=>a.hits.some(h=>h.actionId===e.actionId));
+ assert.equal(a.hits.find(h=>h.actionId===e.actionId)!.damage,62);
+});
+
+test("Bash slide stops before a wall and never damages or stuns a target behind it",async()=>{
+ const wall=walls({x0:1080,x1:1100,y0:600,y1:1000});
+ const {room}=await setup([{x:1240,y:800}],{collision:wall,sight:wall});
+ const a=await join(colyseus,room,"bash-slide-wall","A");
+ await cast(room,a,"warrior.bash",{x:1500,y:800});
+ await until(()=>a.actions.some(e=>e.moveId==="warrior.bash"));
+ const e=a.actions.find(e=>e.moveId==="warrior.bash")!;
+ assert.equal(e.targetId,undefined);
+ assert.ok(e.path!.toX<=1080-PLAYER.bodyRadius);
+ room.advance(500);
+ assert.equal(playerOf(room,a).x,e.path!.toX);
+ assert.equal(a.hits.filter(h=>h.actionId===e.actionId).length,0);
+ assert.equal(slime(room,1).state.stunUntil,0);
+});

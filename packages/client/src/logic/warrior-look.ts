@@ -1,3 +1,4 @@
+import { FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
 // ชุดบนตัว Warrior V99g (แชมป์ · G16.8 · 15 ธ.ค. 2026) · ฟังก์ชันล้วน ภาพอย่างเดียว ไม่ตัดสินอะไรในเกม
 // ของที่สวม (ช่อง → รหัสไอเทม) → บิตชิ้นของชุด V99g ที่ wardrobe.mjs ของ Codex รับ
 //   บิต 1 เสื้อ · 2 กางเกง · 4 มือขวา (ดาบ) · 8 มือซ้าย (โล่) = ชิ้นหมาป่าคราม · บิต 0 = ชิ้นเริ่มต้นของช่องนั้น
@@ -5,6 +6,7 @@
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { EQUIP_SLOTS, equipmentOf, type EquipSlot } from "@upclass/shared/data/equipment.ts";
 import type { PlayerView } from "@upclass/shared";
+import {NOVICE_LOOK} from "../art/world/novice-equipment-flags.mjs";
 
 /** ช่องสวม → รหัสไอเทมที่สวมอยู่ (ไม่มี = ไม่ได้สวม) */
 export type WornGear = Partial<Record<EquipSlot, string>>;
@@ -26,6 +28,50 @@ export const MEADOW_HAND_MASK = MEADOW_HANDS.bow | MEADOW_HANDS.staff | MEADOW_H
 export const TRACKER = { sword: 256, shield: 512 } as const;
 export const OUTFIT_03_MASK = OUTFIT_03.head | OUTFIT_03.body | OUTFIT_03.legs | OUTFIT_03.shield;
 
+// The low 13 flags still feed the shared rig. Number each slot independently
+// (including empty), using a mixed radix so a new head or bow cannot alias its neighbour.
+const fields = ["head","body","legs","right-hand","left-hand"] as const;
+// Slot flags 0..12, four field digits 13..31, Novice and Meadow 32..36.
+// The independent secondary slot lives above them. Never OR its value into a JS int32.
+const secondaryUnit = 2 ** 37;
+let stride = 2 ** 13;
+const slotCodes = new Map<string,{stride:number;radix:number}>();
+for(const slot of fields){
+  if(slot==="left-hand"){
+    if(stride>2**32) throw Error("Field appearance digits overlap Novice");
+    stride=secondaryUnit;
+  }
+  const radix=(slot === "head" ? 2 : 1)+FOREST_GEAR.filter(i=>i.slot===slot).length;
+  slotCodes.set(slot,{stride,radix});
+  stride*=radix;
+}
+// Two extra wardrobe digits above the entire hand range, never sent over the wire.
+const trainingUnit=stride;
+export const trainingOn=(bits:number,slot:"body"|"legs")=>Math.floor(bits/(slot==="body"?trainingUnit:2*trainingUnit))%2===1;
+// Stock weapons without a dedicated sprite still need an occupied slot.
+// Above all mixed-radix values so decoding the forest/Novice bits stays exact.
+export const stockMain = trainingUnit * 4;
+export const stockOff = trainingUnit * 8;
+export const hasMain = (bits:number) => !!(bits & (4|TRACKER.sword|MEADOW_HANDS.staff|MEADOW_HANDS.bow)) || Math.floor(bits/stockMain)%2===1;
+// A quiver rides on the back. It never closes the far hand.
+export const hasOff = (bits:number) => !!(bits & (8|TRACKER.shield|OUTFIT_03.shield|MEADOW_HANDS.book)) || Math.floor(bits/stockOff)%2===1;
+if(16*stride>Number.MAX_SAFE_INTEGER)throw Error("Equipment art exceeds safe integer space");
+// Last head digit belongs to Bron's padded cap. Other slots retain their own radix.
+const headCode = slotCodes.get("head")!;
+// Above the two novice flags. Keep these out of signed bitwise operations.
+const meadowHats = [ITEM.oakGuard, ITEM.sporeSage, ITEM.rangerLeaf] as const;
+const headUnit = 2 ** 34, quiverUnit = 2 ** 36;
+export const meadowHatOn = (bits:number) => meadowHats[Math.floor(bits / headUnit) % 4 - 1];
+export const quiverOn = (bits:number) => Math.floor(bits / quiverUnit) % 2 === 1;
+export const TRAINING_CAP = "hat.training-cap";
+export const trainingCapOn = (bits: number) =>
+  Math.floor((bits >>> 0) / headCode.stride) % headCode.radix === headCode.radix - 1;
+export const fieldCodes = FOREST_GEAR.map((i,j)=>{
+  const {stride,radix}=slotCodes.get(i.slot)!;
+  const index=1+FOREST_GEAR.slice(0,j).filter(other=>other.slot===i.slot).length;
+  return {value:index*stride, matches:(bits:number)=>Math.floor((stride===secondaryUnit ? bits : bits >>> 0)/stride)%radix===index};
+});
+
 /** ของที่สวม → บิตชุด V99g · ไอเทมที่ไม่ใช่อุปกรณ์ของช่องนั้นไม่นับ */
 export function lookBits(gear: WornGear | undefined): number {
   if (!gear) return 0;
@@ -35,16 +81,47 @@ export function lookBits(gear: WornGear | undefined): number {
     if (!id || equipmentOf(id)?.slot !== slot) continue;
     if (WOLF_PIECE[slot] === id) bits |= LOOK_BIT[slot];
   }
-  if (gear["left-hand"] === ITEM.acornBow) bits |= MEADOW_HANDS.bow;
+  if (gear["right-hand"] === ITEM.acornBow) bits |= MEADOW_HANDS.bow;
   if (gear["right-hand"] === ITEM.leafStaff) bits |= MEADOW_HANDS.staff;
   if (gear["left-hand"] === ITEM.puffcapBook) bits |= MEADOW_HANDS.book;
   if (gear["right-hand"] === ITEM.trackerSword) bits |= TRACKER.sword;
   if (gear["left-hand"] === ITEM.trackerShield) bits |= TRACKER.shield;
   if (gear["left-hand"] === ITEM.travelerShield) bits |= OUTFIT_03.shield;
+  if (gear.head === TRAINING_CAP) bits += (headCode.radix - 1) * headCode.stride + OUTFIT_03.head;
   if (gear.head === ITEM.leatherCap) bits |= OUTFIT_03.head;
   if (gear.body === ITEM.travelerOutfit) bits |= OUTFIT_03.body;
   if (gear.legs === ITEM.travelerPants) bits |= OUTFIT_03.legs;
-  return bits;
+  let secondary=0;
+  FOREST_GEAR.forEach((item,index)=>{
+    if (gear[item.slot] !== item.id) return;
+    if(item.slot==="left-hand") secondary = fieldCodes[index]!.value;
+    else bits += fieldCodes[index]!.value;
+    switch(item.kind){
+      case "sword": bits |= TRACKER.sword;break;
+      case "shield": bits |= TRACKER.shield;break;
+      case "bow": bits |= MEADOW_HANDS.bow;break;
+      case "staff": bits |= MEADOW_HANDS.staff;break;
+      case "quiver": break;
+      case "spellbook": bits |= MEADOW_HANDS.book;break;
+      default: bits |= OUTFIT_03[item.slot];break;
+    }
+  });
+
+  // Flag ORs above produce signed int32. Preserve bit 31 before adding the separate Novice flags.
+  bits >>>= 0;
+  if (gear.body === ITEM.noviceShirt) bits += NOVICE_LOOK.body;
+  if (gear.legs === ITEM.novicePants) bits += NOVICE_LOOK.legs;
+
+  bits += headUnit * (1 + meadowHats.findIndex(id => id === gear.head));
+  if (gear["left-hand"] === ITEM.oakQuiver) bits += quiverUnit;
+  let extra=0;
+  if(gear.body==="top.training-shirt"){ bits+=OUTFIT_03.body; extra+=trainingUnit; }
+  if(gear.legs==="bottom.training-pants"){ bits+=OUTFIT_03.legs; extra+=2*trainingUnit; }
+  const main = equipmentOf(gear["right-hand"] ?? "");
+  const off = equipmentOf(gear["left-hand"] ?? "");
+  if(main?.slot==="right-hand" && main.hand && !hasMain(bits))extra+=stockMain;
+  if(off?.slot==="left-hand" && off.hand==="shield" && !hasOff(bits))extra+=stockOff;
+  return bits + secondary + extra;
 }
 
 /** ของที่สวมของเรา (equipped จาก InventorySnapshot) → ช่อง → รหัส */

@@ -1,0 +1,36 @@
+{
+  "tool": "Image Gen (built-in)",
+  "transparent_background": true,
+  "items": [
+    {
+      "file": "slate-guard.png",
+      "refs": [
+        "coord/meadow-class-kit/icons-v1/oak-guard.png",
+        "data/Monster/loot/hollowwood-01/review-v2/art/slate-book.png"
+      ],
+      "prompt": "Redesign the supplied game inventory artwork into ONE new Lv.15 equipment icon for UPCLASS Online, square 1:1 TRANSPARENT PNG with true alpha. Follow the reference art direction very closely: crisp variable dark espresso outlines, strong elegant silhouette, chunky chibi fantasy MMORPG proportions, warm upper-left lighting, dimensional 3-value painted cel shading with small sharp glints, handcrafted woodland gear a step up from starter items, NOT legendary. Recognizable at 48px, intentional broad simple shapes, restrained fitting. Single isolated object fills 86% with padding around ALL edges. Absolutely no caption, letters, level, numbers, border, UI, tile, cast shadow, haze or glow. No character, no face, no anatomy, no scenery, no checkerboard or ground, no other objects. Rework the first helmet into a distinctly different Warrior sallet with a swept-back nape, styled to belong to the second reference's stone pangolin scale book set. Keep a strong three-quarter view with the nose pointing a little to viewer RIGHT. Replace the round dome with three large overlapping swept-back bands of faceted blue-grey slate pangolin armor, broad chiseled planes, dark blue steel shadows and thin antique gold on the leading edges. One bold warm amber diamond rivet in the brow. Severe angular open visor with a short nasal guard and strong separate layered cheek plates, dark empty space inside for the face. A sliver of dark russet leather lining. No headband, no horns, no leaves, no plume, no book. Make the scales load-bearing, visually bold and few."
+    },
+    {
+      "file": "fin-magus.png",
+      "refs": [
+        "data/Monster/loot/hollowwood-01/review-v2/art/fin-staff.png"
+      ],
+      "prompt": "Redesign the supplied game inventory artwork into ONE new Lv.15 equipment icon for UPCLASS Online, square 1:1 TRANSPARENT PNG with true alpha. Follow the reference art direction very closely: crisp variable dark espresso outlines, strong elegant silhouette, chunky chibi fantasy MMORPG proportions, warm upper-left lighting, dimensional 3-value painted cel shading with small sharp glints, handcrafted woodland gear a step up from starter items, NOT legendary. Recognizable at 48px, intentional broad simple shapes, restrained fitting. Single isolated object fills 86% with padding around ALL edges. Absolutely no caption, letters, level, numbers, border, UI, tile, cast shadow, haze or glow. No character, no face, no anatomy, no scenery, no checkerboard or ground, no other objects. Reimagine the colors, water gem and fish fin material in this staff reference as a MAGE'S WIDE BRIM POINTED WIZARD HAT. Only the hat. Three-quarter view with front toward viewer right. A broad, curved upswept brim and a soft elegantly hooked tip curving down toward viewer left, crushed folds. The main fabric is subdued dark forest moss olive felt, warm deep umber underside, narrow cinnamon leather band with a single burnt orange folded wrap. One small polished river blue teardrop clasp framed in brass at the viewer-left temple holds a graceful translucent pale seafoam fan fin with three sweeping cream ribs that follows the curve of the cone, just a restrained accent like the staff's fins. Olive fabric dominates, blue limited to the tiny jewel. No staff or stick, no crown, no flowers or mushrooms. Let the broad brim and crooked tip clearly read as a wizard."
+    },
+    {
+      "file": "maple-stalker.png",
+      "refs": [
+        "data/Monster/loot/hollowwood-01/review-v2/art/maple-bow.png"
+      ],
+      "prompt": "Redesign the supplied game inventory artwork into ONE new Lv.15 equipment icon for UPCLASS Online, square 1:1 TRANSPARENT PNG with true alpha. Follow the reference art direction very closely: crisp variable dark espresso outlines, strong elegant silhouette, chunky chibi fantasy MMORPG proportions, warm upper-left lighting, dimensional 3-value painted cel shading with small sharp glints, handcrafted woodland gear a step up from starter items, NOT legendary. Recognizable at 48px, intentional broad simple shapes, restrained fitting. Single isolated object fills 86% with padding around ALL edges. Absolutely no caption, letters, level, numbers, border, UI, tile, cast shadow, haze or glow. No character, no face, no anatomy, no scenery, no checkerboard or ground, no other objects. Translate this maple root bow's design into its companion item: an ARCHER'S TAILORED FOREST TRACKER HOOD. An empty hood, seen from the front three-quarter facing viewer right, short with no garment below the neck. Strong stealthy forward projecting folded pointed peak shading the empty near-black face opening, fitted crown sweeping backwards to left, no long tail. Deep warm russet leather hood, rich chestnut shadows, with a modest folded dark olive lining visible along ear and neck and a bold single asymmetrical scarlet five-lobed maple leaf windswept backwards at the viewer-left temple. A small ivory curved fang toggle secures the side of the leaf above the ear, and a simple short root-braid clasp under the chin. Strong readable silhouette, no bow, no horns, no extra leaves, no headband, no mask, NO eyes or mannequin. A hunting hood, no shoulders or cape."
+    },
+    {
+      "file": "silk-quiver.png",
+      "refs": [
+        "coord/meadow-class-kit/icons-v1/oakwing-quiver.png",
+        "data/Monster/loot/hollowwood-01/review-v2/art/maple-bow.png"
+      ],
+      "prompt": "Redesign the supplied game inventory artwork into ONE new Lv.15 equipment icon for UPCLASS Online, square 1:1 TRANSPARENT PNG with true alpha. Follow the reference art direction very closely: crisp variable dark espresso outlines, strong elegant silhouette, chunky chibi fantasy MMORPG proportions, warm upper-left lighting, dimensional 3-value painted cel shading with small sharp glints, handcrafted woodland gear a step up from starter items, NOT legendary. Recognizable at 48px, intentional broad simple shapes, restrained fitting. Single isolated object fills 86% with padding around ALL edges. Absolutely no caption, letters, level, numbers, border, UI, tile, cast shadow, haze or glow. No character, no face, no anatomy, no scenery, no checkerboard or ground, no other objects. Transform the first starter quiver into a fresh forest Archer BACK QUIVER for the second reference's maple bow. Keep first reference orientation, base at lower left, opening upper right. Design a tapered hollow dark chestnut log shell, two bold carved longitudinal bark flutes, warm cut wood oval lip lined with ivory padding. Cream silkworm cord crosses over the wood in a single bold X lashed under the collar, holding it together. One vivid scarlet maple leaf pinned to the side with a small brass stud to match the bow. Leather foot cap with brass rim. Three parallel golden wood arrow shafts with CLEAR BIG brick-red and ivory striped fletching stick out of opening, tips hidden. Small practical strap loop. Not wicker, no oak motif, no bow, no horn, no insects, no extra objects. Make silhouette distinctive and charming."
+    }
+  ]
+}

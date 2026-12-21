@@ -1,0 +1,78 @@
+{
+  "sourceCommit": "d39daa93",
+  "sourceCheckout": "D:/upclass-wt/first-quest-1051",
+  "assets": [
+    {
+      "file": "game-window.css",
+      "source": "packages/client/src/ui/quest-offer.css",
+      "bytes": 7574,
+      "sha256": "e15853fd7dc1bee24602cfffc4054579dcb695f59e9ed80b9533da25739dcdff"
+    },
+    {
+      "file": "assets/village.jpg",
+      "source": "coord/first-quest-1051/guild.jpg",
+      "bytes": 399300,
+      "sha256": "7ab8b54bba43b387999922a19258033976d40e0f5acdd4a98a10abef1e66446a"
+    },
+    {
+      "file": "assets/hp-s.png",
+      "source": "packages/client/public/art/v93-extra/hp-s.png",
+      "bytes": 24118,
+      "sha256": "62adb3573d21dd008175b8391d87897c8fb90dc69dc9d25708962eeb28cd9a8a"
+    },
+    {
+      "file": "assets/mp-s.png",
+      "source": "packages/client/public/art/v93-extra/mp-s.png",
+      "bytes": 23670,
+      "sha256": "cbeaac414dbed2671e6c9c53d83d0b685bbc14d300673a9f40fa37d7153bde55"
+    },
+    {
+      "file": "assets/jelly.png",
+      "source": "packages/client/public/art/v93/items/ui/jelly-48@2x.png",
+      "bytes": 13371,
+      "sha256": "a7a3eb34011953b46e72cf54a137a2826c1353ed79926b48c840df2ea38883f4"
+    },
+    {
+      "file": "assets/hud-icons.png",
+      "source": "packages/client/public/art/v62/hud/icons.png",
+      "bytes": 2065834,
+      "sha256": "c005abf0ff7e98a867697374cdda2c9d0b7f7b2c49db2110d9baa8a52054a7ce"
+    },
+    {
+      "file": "assets/monsters.png",
+      "source": "packages/client/public/art/youngleaf/concepts.png",
+      "bytes": 1840125,
+      "sha256": "1c2f615a8487f79d802d7cc728267e831b518a927fa9900aef09edff9ecc01b6"
+    },
+    {
+      "file": "assets/ledger.png",
+      "source": "packages/client/public/art/v71/quest/ledger.png",
+      "bytes": 11862,
+      "sha256": "88c183cdb8af52c46eed728cfcedf9767346a18e59171fc36025e899a2ea2d67"
+    },
+    {
+      "file": "assets/close.png",
+      "source": "packages/client/public/art/v71/quest/close.png",
+      "bytes": 9338,
+      "sha256": "ee132a62d82b2d4eeba69dae48e1b349ab49bbf0c62d5bc33a2848977c4dcf48"
+    },
+    {
+      "file": "assets/guild-crest.png",
+      "source": "packages/client/public/art/v71/quest/guild-crest.png",
+      "bytes": 18424,
+      "sha256": "df0aa7cec845e8e74e6cba5c4617039fe69abf6d19976e9c49b5429fac2bb6db"
+    },
+    {
+      "file": "assets/Prompt-Medium.ttf",
+      "source": "packages/client/public/art/v62/fonts/Prompt-Medium.ttf",
+      "bytes": 176444,
+      "sha256": "6a42451be692eba473c639f4bcdc6c6d9160a3d632319a64287e3ed1fae15d6b"
+    },
+    {
+      "file": "assets/Prompt-SemiBold.ttf",
+      "source": "packages/client/public/art/v62/fonts/Prompt-SemiBold.ttf",
+      "bytes": 175300,
+      "sha256": "3285c9e6a4ebc480a6476a1a26b44d6eb0f9874025fa96e42afd52172b7f02b9"
+    }
+  ]
+}

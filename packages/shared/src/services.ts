@@ -8,6 +8,7 @@ import type { NameResult, PickupResult } from "./protocol.ts";
 /** ของ 1 กองในกระเป๋า ทุกกองมีรหัสไม่ซ้ำ */
 export interface ItemStack {
   quality?: import("./data/meadow-quality.ts").Quality;
+  forgeLevel?: number;
   stackId: string;
   itemTypeId: string;
   qty: number;
@@ -20,6 +21,7 @@ export interface ItemStack {
 
 /** ความคืบหน้าที่ต้องบันทึกถาวร */
 export interface PlayerProgress {
+  appearance?: string;
   playerId: string;
   name: string;
   level: number;
@@ -45,6 +47,9 @@ export interface GrowthRecord {
 
 export interface DropSpec {
   quality?: import("./data/meadow-quality.ts").Quality;
+  /** Server-only stable tutorial entitlement. */
+  persistentId?: string;
+  exclusive?: boolean;
   itemTypeId: string;
   qty: number;
   /**
@@ -94,7 +99,7 @@ export interface SaveStore {
    * (แชมป์ เพิ่ม 16 ธ.ค. G1.2) ตั้งชื่อครั้งแรก ตรวจตาม rules/player-name.ts ห้ามซ้ำกับชื่อที่ตัวละครอื่นตั้งไว้ บันทึกในรายการเดียว
    * requestId ที่สำเร็จแล้วเรียกซ้ำ = ผลเดิม · ตั้งแล้วตั้งชื่อเดิม = สำเร็จ · ชื่ออื่น = already-named · ไม่สำเร็จไม่บันทึกอะไร
    */
-  chooseName?(input: { requestId: string; playerId: string; name: string }): Promise<Omit<NameResult, "requestId">>;
+  chooseName?(input: { requestId: string; playerId: string; name: string; appearance?: string }): Promise<Omit<NameResult, "requestId">>;
   /**
    * บันทึก EXP และเลเวลหลังฆ่ามอน
    * rewardId ไม่ซ้ำต่อมอนหนึ่งตัวต่อผู้เล่นหนึ่งคน เรียกซ้ำด้วยรหัสเดิมแล้วไม่บวกซ้ำ
@@ -112,6 +117,8 @@ export interface SaveStore {
     jobExpGained?: number;
     newJobLevel?: number;
     newJobExp?: number;
+    /** Capture the job at reward creation so old rewards cannot overwrite a newly selected class. */
+    rewardJobId?: string;
   }): Promise<PlayerProgress>;
   getInventory(playerId: string): Promise<ItemStack[]>;
   close(): Promise<void>;

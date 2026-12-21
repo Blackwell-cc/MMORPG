@@ -1,6 +1,7 @@
+import { FOREST_GEAR } from "./field-catalog.ts";
 // G7.83. G7.24 normal meadow sources. Only the first three tiers can roll here.
 import { ITEM } from "./items.ts";
-import { equipmentOf } from "./equipment.ts";
+import { classHatRole, equipmentOf } from "./equipment.ts";
 import { MEADOW_ATTRIBUTES } from "./training.ts";
 
 export const MEADOW_GRADES = {
@@ -41,7 +42,8 @@ export interface Quality {
 }
 
 export const mainWeapon = (id: string) => id === ITEM.trackerSword || id === ITEM.acornBow || id === ITEM.leafStaff;
-export const meadowLevel = (id: string) => equipmentOf(id)?.hand ? 10 : 5;
+const forest = new Map<string, typeof FOREST_GEAR[number]>(FOREST_GEAR.map(i=>[i.id,i]));
+export const meadowLevel = (id: string) => forest.get(id)?.level ?? (classHatRole(id) || equipmentOf(id)?.hand ? 10 : 5);
 export function optionText(o: Quality["options"][number]) {
   const def = OPTIONS[o.id];
   return def.name + " +" + (def.unit === "bp" ? o.value / 100 + "%" : o.value);
@@ -56,12 +58,21 @@ function draw(weights: number[], rng: () => number) {
 // Called on the server after one item has won. A bow is held on the left but rolls weapon options.
 export function rollMeadowQuality(itemTypeId: string, instanceId: string, rng: () => number): Quality | undefined {
   if (!Object.hasOwn(MEADOW_ATTRIBUTES, itemTypeId)) return;
-  const main = mainWeapon(itemTypeId);
-  const grade = (["common","uncommon","rare"] as const)[draw(main ? [55,25,20] : [65,25,10], rng)]!;
+  return rollQuality(itemTypeId,instanceId,rng,mainWeapon(itemTypeId),false);
+}
+
+export function rollForestQuality(itemTypeId:string, instanceId:string, rng:()=>number):Quality|undefined {
+  const def=forest.get(itemTypeId);
+  if(!def)return;
+  return rollQuality(itemTypeId,instanceId,rng,def.kind==="bow"||def.kind==="staff"||def.kind==="sword",true);
+}
+
+function rollQuality(itemTypeId:string,instanceId:string,rng:()=>number,main:boolean,woods:boolean):Quality {
+  const grade = (["common","uncommon","rare"] as const)[draw(woods ? [60,25,15] : main ? [55,25,20] : [65,25,10], rng)]!;
   const slot = main ? "right-hand" : equipmentOf(itemTypeId)!.slot;
   const pool = Object.entries(weights[slot]) as [OptionId, number][];
   const options: Quality["options"] = [];
-  const factor = meadowLevel(itemTypeId) === 10 ? 1.25 : 1;
+  const factor = meadowLevel(itemTypeId) >= 15 ? 1.5 : meadowLevel(itemTypeId) === 10 ? 1.25 : 1;
   for (let i = 0; i < MEADOW_GRADES[grade].count; i++) {
     const [id] = pool.splice(draw(pool.map(([, w]) => w),rng),1)[0]!;
     const tier = draw([6500,3000,500],rng);

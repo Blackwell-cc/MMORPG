@@ -18,6 +18,19 @@ export function prepare(img,only){
   }:{}
   result[id]=fit(cv,{key:name,parts,colors:{left:tones,right:tones,chest:tones}})
  }
+ // Keep the face independent of how the worn chest is rasterized.
+ if(img.scholar && img['atlas-sky'] && result.robe){
+  for(const key of ['capped','bare']){
+   const canvas=document.createElement('canvas')
+   canvas.width=320;canvas.height=300
+   const ctx=canvas.getContext('2d')
+   ctx.translate(160,256)
+   ctx.imageSmoothingQuality='high'
+   if(key==='capped')cap(ctx,img,()=>scholar(ctx,img))
+   else scholar(ctx,img)
+   result[key]=canvas
+  }
+ }
  return result
 }
 export function mantle(c,img,r,key){
@@ -104,6 +117,9 @@ export function book(c,img,b){
   c.drawImage(img['atlas-focus'],515,521,400,537,-38,-65,61,83)
  })
 }
-export function staff(c,img,b){
- joint(c,b.hand,()=>c.drawImage(img['atlas-focus'],65,0,440,1536,-51,-165,101,355))
+export function staff(c,img,b,projection=1){
+ joint(c,b.hand,()=>{
+  c.scale(1,projection)
+  c.drawImage(img['atlas-focus'],65,0,440,1536,-51,-165,101,355)
+ })
 }

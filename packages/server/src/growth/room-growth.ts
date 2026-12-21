@@ -1,5 +1,6 @@
+import { GROWTH } from "@upclass/shared/data/growth.ts";
 import { emptyGearTotals, type GearTotals } from "@upclass/shared/rules/gear-stats.ts";
-import { seatCombatStats, gearEffectsOn, GearFractions, equippedStats } from "./combat-stats.ts";
+import { openingStats, openingClass, seatCombatStats, gearEffectsOn, GearFractions, equippedStats } from "./combat-stats.ts";
 import { noBonus, type BonusTotals } from "@upclass/shared/data/training.ts";
 // ระบบเติบโตในห้องแมพ (ทุ่งและเมืองใช้ชุดเดียวกัน) · เจ้าของไฟล์: ลูกทีม ข (14 ธ.ค. 2026)
 //
@@ -16,7 +17,8 @@ import { noBonus, type BonusTotals } from "@upclass/shared/data/training.ts";
 // ทีม ก (ขั้น 2) ใช้ GrowthSeat: mp / maxMp / jobExp / jobLevel แล้วเรียก markDirty() ห้องส่ง S2C.growth ให้เองไม่เกินรอบละครั้ง (flushGrowth)
 
 import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
-import { skillRanksOf } from "@upclass/shared/rules/growth.ts";
+import { skillPointsEarned, skillPointsLeft, skillRankOf, skillRanksOf } from "@upclass/shared/rules/growth.ts";
+import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 import { REJECT_TRANSFERRING, S2C, type AllocateStatsResult, type GrowthSnapshot, type LearnSkillsResult, type RejectedEvent } from "@upclass/shared";
 import {
   decideAllocate,
@@ -33,6 +35,8 @@ import { isRequestId } from "../shop/shop-service.ts";
 import { MAX_REQUEST_ID_LENGTH } from "../loot/rules.ts";
 import { createMemoryGrowthLedger } from "./memory-growth.ts";
 import { combatStatsOn } from "./combat-stats.ts";
+import { noviceModeOn } from "./novice-mode.ts";
+import { allocateNovice, noviceClassOf, noviceCombat, novicePointsLeft, noviceStats } from "@upclass/shared/rules/novice.ts";
 
 /** จำงานลงแต้มล่าสุดต่อผู้เล่นไม่เกินเท่านี้ (เหมือนร้าน) */
 const JOB_MEMORY = 64;
@@ -71,6 +75,7 @@ type Decided =
 
 /** ข้อมูลเติบโตของผู้เล่น 1 คนในห้อง (อยู่ฝั่งเซิร์ฟเวอร์ ส่งให้เจ้าของผ่าน S2C.growth) */
 export class GrowthSeat {
+  readonly noviceProfile = noviceModeOn();
   jobId: string;
   jobLevel: number;
   jobExp: number;
@@ -87,6 +92,27 @@ export class GrowthSeat {
   worn = emptyGearTotals();
   fractions = new GearFractions();
 
+  private manaMasteryBonus = 0;
+  get mageSkills(): boolean { return this.trialRanged && !this.archerTrial; }
+  get mageSkillTesting(): boolean {
+    return this.mageSkills && process.env.UPCLASS_ENV !== "production" && process.env.UPCLASS_MAGE_TEST_POINTS === "1";
+  }
+  get mageBonusPoints(): number {
+    if(!this.mageSkillTesting) return 0;
+    const maxSpend=[...MAGE_SKILL_BOOK.values()].reduce((sum,skill)=>sum+skill.maxRank-skill.startRank,0);
+    return Math.max(0,maxSpend-skillPointsEarned(this.jobLevel));
+  }
+  mageSkillRank(id: string): number {
+    const skill=MAGE_SKILL_BOOK.get(id);
+    return this.mageSkills && skill ? skillRankOf(this.record.skillsLearned,skill) : 0;
+  }
+
+  configureTrial(ranged: boolean, archer: boolean) {
+    this.trialRanged = ranged;
+    this.archerTrial = archer;
+    if (openingClass(this) === "mage") this.mp = this.maxMp = GROWTH.mp.max + 32;
+  }
+
   setGear(next: GearTotals, initial = false) {
     this.maxMp += next.mp - this.worn.mp;
     this.mp = initial ? this.maxMp : Math.min(this.mp,this.maxMp);
@@ -96,6 +122,7 @@ export class GrowthSeat {
   }
   /** งานลงแต้มต่อ "ชนิด:requestId" */
   readonly jobs = new Map<string, Promise<Decided>>();
+  classWork: Promise<void> = Promise.resolve();
 
   constructor(load: GrowthLoad, level: number) {
     this.jobId = load.jobId;
@@ -103,21 +130,47 @@ export class GrowthSeat {
     this.jobExp = load.jobExp;
     this.record = load.record;
     this.maxMp = playerMaxMp(level, effectiveStats(load.record.statsAdded));
+    if (this.noviceProfile) this.maxMp = noviceCombat(level, noviceClassOf(this.jobId), this.record.statsAdded).maxMp;
     // มานาไม่บันทึก: เข้าเกมใหม่เต็มเหมือน HP
     this.mp = this.maxMp;
   }
 
   snapshot(level: number): GrowthSnapshot {
+    this.refreshNoviceMp(level);
     const result = growthSnapshot({ level, jobId: this.jobId, jobLevel: this.jobLevel, jobExp: this.jobExp, mp: this.mp, maxMp: this.maxMp, record: this.record, combatLive: this.combatLive });
     if (gearEffectsOn()) result.stats = equippedStats(this);
     result.combat = seatCombatStats(this, level);
+    if (this.noviceProfile) {
+      const job = noviceClassOf(this.jobId);
+      result.jobId = job;
+      result.stats = noviceStats(this.record.statsAdded, job);
+      result.statPoints = novicePointsLeft(level, this.record.statsAdded);
+    }
     if (this.archerTrial) result.skillRanks = skillRanksOf(this.record.skillsLearned, ARCHER_SKILL_BOOK.values());
+    else if (this.mageSkills) result.skillRanks = skillRanksOf(this.record.skillsLearned, MAGE_SKILL_BOOK.values());
+    if (this.mageSkillTesting) {
+      result.skillPoints=skillPointsLeft(this.jobLevel,this.record.skillsLearned,this.mageBonusPoints);
+      result.mageSkillReset=true;
+    }
     return result;
   }
 
   /** (G4.20 ทีม H) สูตรค่าพลัง G4.20 มีผลกับตัวละครนี้ไหม: สวิตช์เปิด และไม่ใช่ Mage และ Archer ทดลอง */
   get combatLive(): boolean {
-    return combatStatsOn() && !this.trialRanged;
+    return this.noviceProfile || (combatStatsOn() && !this.trialRanged);
+  }
+
+  refreshNoviceMp(level: number): void {
+    const bonus=this.mageSkillRank("mage541.mana")*2;
+    if (!this.noviceProfile && bonus===this.manaMasteryBonus) return;
+    const base=this.noviceProfile ? noviceCombat(level, noviceClassOf(this.jobId), this.record.statsAdded, this.gearBonus).maxMp : this.maxMp-this.manaMasteryBonus;
+    this.manaMasteryBonus=bonus;
+    const max=base+bonus;
+    if (max !== this.maxMp) {
+      this.maxMp = max;
+      this.mp = Math.min(this.mp, max);
+      this.dirty = true;
+    }
   }
 
   /** ทีม ก: ค่าเปลี่ยน (มานา Job EXP) ให้ห้องส่งรอบหน้า */
@@ -135,8 +188,9 @@ export class GrowthSeat {
 
   /** งานลงแต้มที่ค้างทั้งหมด (ไม่ล้ม) ห้องรอก่อนปล่อยตัวละคร */
   settle(): Promise<void> {
-    return Promise.allSettled([...this.jobs.values()]).then(() => {});
+    return Promise.allSettled([...this.jobs.values(),this.classWork]).then(() => {});
   }
+  settleAllocations(): Promise<void> { return Promise.allSettled([...this.jobs.values()]).then(()=>{}); }
 }
 
 /** ส่ง S2C.growth ตอนเข้าห้อง/ต่อใหม่ */
@@ -222,14 +276,26 @@ async function decideGrowth(
   const level = ctx.level;
   const jobLevel = seat.jobLevel;
   if (kind === "stats") {
-    const out = await ledger.commitStats({ playerId: ctx.playerId, requestId, decide: (cur) => decideAllocate(level, cur.statsAdded, raw["add"]) });
+    const out = await ledger.commitStats({ playerId: ctx.playerId, requestId, decide: (cur) => seat.noviceProfile
+      ? allocateNovice(level, noviceClassOf(seat.jobId), cur.statsAdded, raw["add"])
+      : decideAllocate(level, cur.statsAdded, raw["add"], openingStats(seat)) });
+
     seat.record = out.record;
     if (out.repeated) return { type: S2C.allocateStatsResult, ok: true, payload: { requestId, ok: true, added: out.applied, spent: out.spent, repeated: true } };
     const d = out.decision;
     if (!d.ok) return { type: S2C.allocateStatsResult, ok: false, payload: { requestId, ok: false, reason: d.reason, ...(d.stat ? { stat: d.stat } : {}), spent: 0 } };
     return { type: S2C.allocateStatsResult, ok: true, payload: { requestId, ok: true, added: d.added, spent: d.spent } };
   }
-  const out = await ledger.commitSkills({ playerId: ctx.playerId, requestId, decide: (cur) => decideLearn(jobLevel, cur.skillsLearned, raw["ranks"], seat.archerTrial ? ARCHER_SKILL_BOOK : undefined) });
+  const reset=raw["resetMage"]===true;
+  const out=await ledger.commitSkills({playerId:ctx.playerId,requestId,decide:cur=>{
+    if (reset) {
+      if (!seat.mageSkillTesting) return {ok:false,reason:"bad-request"};
+      const kept=Object.fromEntries(Object.entries(cur.skillsLearned).filter(([id])=>!MAGE_SKILL_BOOK.has(id)));
+      return {ok:true,skillsLearned:kept,ranks:skillRanksOf(kept,MAGE_SKILL_BOOK.values()),spent:0};
+    }
+    return decideLearn(jobLevel,cur.skillsLearned,raw["ranks"],
+      seat.archerTrial ? ARCHER_SKILL_BOOK : seat.mageSkills ? MAGE_SKILL_BOOK : undefined,seat.mageBonusPoints);
+  }});
   seat.record = out.record;
   if (out.repeated) return { type: S2C.learnSkillsResult, ok: true, payload: { requestId, ok: true, ranks: out.applied, spent: out.spent, repeated: true } };
   const d = out.decision;

@@ -22,7 +22,7 @@ export interface GrowthHost {
 }
 
 type StatData = { add: Partial<StatBlock> };
-type SkillData = { ranks: Record<string, number> };
+type SkillData = { ranks: Record<string, number>; resetMage?: true };
 type LogLine = { kind: "stats" | "skills"; requestId: string; ok: boolean; reason?: string; spent?: number; repeated?: boolean; duplicate: boolean; rejected?: boolean };
 
 export class GrowthControl {
@@ -90,12 +90,12 @@ export class GrowthControl {
   }
 
   /** ส่งอัปสกิล · ranks = ระดับเป้าหมาย (ไม่ใช่จำนวนที่เพิ่ม) · false = ไม่ได้ส่ง */
-  requestLearn(ranks: Record<string, number>, requestId?: string): boolean {
+  requestLearn(ranks: Record<string, number>, requestId?: string, resetMage?: true): boolean {
     const { link, hud } = this.host;
     if (!link.sendLearnSkills) return false;
     const clean: Record<string, number> = {};
     for (const [id, rank] of Object.entries(ranks)) if (Number.isSafeInteger(rank) && rank > 0) clean[id] = rank;
-    if (Object.keys(clean).length === 0) return false;
+    if (!resetMage && Object.keys(clean).length === 0) return false;
     if (link.status !== "connected") {
       hud.notice(TH.notConnected, "warn");
       return false;
@@ -103,8 +103,9 @@ export class GrowthControl {
     const repeat = requestId !== undefined && this.learning.has(requestId);
     if (!repeat && this.learnBusy) return false;
     const id = requestId ?? this.host.newRequestId();
-    if (!link.sendLearnSkills({ requestId: id, ranks: clean })) return false;
-    if (!repeat) this.learning.add(id, { ranks: clean }, performance.now());
+    const data:SkillData={ranks:clean,...(resetMage ? {resetMage} : {})};
+    if (!link.sendLearnSkills({requestId:id,...data})) return false;
+    if (!repeat) this.learning.add(id,data,performance.now());
     return true;
   }
 
@@ -169,7 +170,7 @@ export class GrowthControl {
     const { link } = this.host;
     const now = performance.now();
     for (const { requestId, data } of this.pending.resendAll(now)) link.sendAllocateStats?.({ requestId, add: data.add });
-    for (const { requestId, data } of this.learning.resendAll(now)) link.sendLearnSkills?.({ requestId, ranks: data.ranks });
+    for (const { requestId, data } of this.learning.resendAll(now)) link.sendLearnSkills?.({requestId,...data});
   }
 
   private push(line: LogLine): void {

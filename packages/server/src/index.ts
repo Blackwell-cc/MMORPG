@@ -1,48 +1,85 @@
 // เปิดเซิร์ฟเวอร์ในเครื่อง เจ้าของไฟล์: หัวหน้า
 // ใช้ระบบบันทึกจริงของลูกทีม ข (SQLite ไฟล์ packages/server/data/upclass.sqlite หรือ UPCLASS_SAVE_FILE)
+import { Accounts } from "./auth/accounts.ts";
+import { accountSetup } from "./auth/setup.ts";
+import { CharacterEntry } from "./auth/character-entry.ts";
+import { enableAccountNoviceMode } from "./growth/novice-mode.ts";
 import { GAME_PORT } from "@upclass/shared";
 import { createServer } from "./app.ts";
 import { createDurableServices, resolveSaveFile } from "./persistence/index.ts";
 import { DEFAULT_SAVE_FILE } from "./persistence/durable-services.ts";
+import { acquireSaveLock, SaveLockedError } from "./persistence/save-lock.ts";
 import { playtestFromEnv, resolvePlaytestSaveFile, setPlaytest, withPlaytestStart } from "./playtest.ts";
+import { configureEntry, GAME_NEW_CHARACTER_MAP } from "./world/entry.ts";
 import { guardSaveOrExit, loadBetaConfigOrExit, startBetaRuntime } from "./beta/runtime.ts";
 import { betaServerSetup } from "./beta/setup.ts";
-import { combatStatsFromEnv, setCombatStats, setGearEffects } from "./growth/combat-stats.ts";
+import { setClassTrial, combatStatsFromEnv, setCombatStats, setGearEffects } from "./growth/combat-stats.ts";
 import { setTrialClasses, trialClassesFromEnv } from "./trial-classes.ts";
+import { tutorialFromEnv, tutorialServices } from "./tutorial/tutorial-switch.ts";
 
 // (G17.7 แชมป์ ทีม F 16 ธ.ค.) โหมดจริงเปิดด้วย UPCLASS_ENV=production (npm run beta) · ค่าตั้งผิดกติกา = ไม่เปิด
 // ไม่ตั้ง = โหมดพัฒนาเหมือนเดิม (พอร์ต 2567 เซฟเดิม) ยกเว้นตั้งรหัสเชิญไว้: เปิดประตูรหัสเชิญให้ลองในเครื่องได้
 const beta = loadBetaConfigOrExit();
 const betaOn = beta.production || beta.inviteCodes.size > 0;
+const noviceEntry = process.env.UPCLASS_NOVICE_ENTRY === "1";
+if (noviceEntry && process.env.UPCLASS_ACCOUNTS !== "1") throw new Error("Novice entry requires accounts");
+if (noviceEntry) enableAccountNoviceMode();
+
+// (G10.44 ทีม G) UPCLASS_TUTORIAL=1: บทสอนล่าครั้งแรกของมีนา (G10.2) และเควสหลัก · ตัวละครใหม่เริ่มในเมืองหน้ากิลด์
+// ไม่ตั้ง = ปิด (ค่าเริ่ม เจ้าของตัดสินสำหรับเบต้า): ไม่มีบริการบทสอน ตัวละครใหม่เริ่มแมพเดิม ภารกิจ first-steps เหมือนเดิม
+const tutorial = noviceEntry || tutorialFromEnv();
+if (tutorial) configureEntry({ newCharacterMap: GAME_NEW_CHARACTER_MAP });
 
 // (G18.10 แชมป์ 15 ธ.ค.) npm run playtest ตั้ง UPCLASS_PLAYTEST=1: เซฟแยกไฟล์ ตัวละครใหม่ได้ของตั้งต้น เปิดโล่ BREAK · โหมดปกติไม่เปลี่ยน
 // โหมดจริงไม่มีทางเปิดโหมดทดลอง (readBetaConfig ไม่ยอมตั้งแต่ต้น)
-const playtest = !beta.production && playtestFromEnv();
+const playtest = !noviceEntry && !beta.production && playtestFromEnv();
 setPlaytest(playtest);
 // (G4.20 ทีม H) UPCLASS_COMBAT_STATS=1: ค่าพลัง Warrior (ATK DEF HP จากเลเวล สเตตัส อาชีพ) มีผลจริง · ไม่ตั้ง = เท่าเกมวันนี้
 const combatStats = combatStatsFromEnv();
 setCombatStats(combatStats);
+setClassTrial(process.env.UPCLASS_CLASS_BALANCE === "1");
 setGearEffects(process.env.UPCLASS_COMBAT_STATS === undefined || combatStats);
 // (G18.29 ทีม H) UPCLASS_TRIAL_CLASSES=1: รับ Mage และ Archer ทดลองบนเซิร์ฟเวอร์จริงด้วย (ไม่ให้ของโหมดทดลอง) · ไม่ตั้ง = Warrior อย่างเดียว
-const trialClasses = trialClassesFromEnv();
+const trialClasses = !noviceEntry && trialClassesFromEnv();
 setTrialClasses(trialClasses);
 const saveFile = beta.production ? beta.saveFile : playtest ? resolvePlaytestSaveFile(process.env, DEFAULT_SAVE_FILE) : resolveSaveFile();
 // (G17.12 แชมป์ 17 ธ.ค.) โหมดจริง: เซฟหายแต่มีไฟล์ค้างจากการกู้คืน = ไม่เปิด (ไม่สร้างเซฟว่างทับ)
 if (beta.production) guardSaveOrExit(saveFile);
-const durable = createDurableServices(saveFile);
-const services = playtest ? withPlaytestStart(durable) : durable;
-const server = createServer(services, betaOn ? betaServerSetup(beta) : undefined);
+// (G17.13) ล็อกไฟล์เซฟ: เซิร์ฟเวอร์ตัวที่สองบนไฟล์เดียวกันไม่ยอมเปิด · รอ 4 วิให้ตัวเก่าที่กำลังปิด (tsx watch) ปล่อยก่อน
+let saveLock: ReturnType<typeof acquireSaveLock>;
+try {
+  saveLock = acquireSaveLock(saveFile, { waitMs: 4000 });
+} catch (err) {
+  if (!(err instanceof SaveLockedError)) throw err;
+  console.error(err.message);
+  process.exit(1);
+}
+process.on("exit", () => saveLock.release());
+// Owner-approved Novice B starter items, independent of the local progression lab.
+const noviceStarterKit = noviceEntry || process.env.UPCLASS_NOVICE_STARTER_KIT === "1";
+const durable = createDurableServices(saveFile, { sqlite: { noviceStarterKit } });
+const services = tutorialServices(playtest ? withPlaytestStart(durable) : durable, tutorial);
+const authOn = process.env.UPCLASS_ACCOUNTS === "1";
+const accountOrigin = process.env.UPCLASS_ACCOUNT_ORIGIN;
+if (authOn && !accountOrigin) throw new Error("UPCLASS_ACCOUNT_ORIGIN is required with UPCLASS_ACCOUNTS");
+const accounts = authOn ? new Accounts(saveFile) : undefined;
+const baseOptions = betaOn ? betaServerSetup(beta) : {};
+const entry = noviceEntry && accounts ? new CharacterEntry(accounts, durable.save) : undefined;
+const server = createServer(services, accounts ? accountSetup(baseOptions, accounts, accountOrigin!, beta.production, entry) : baseOptions);
 const stopBeta = beta.production ? startBetaRuntime(beta, saveFile) : async () => {};
 // ปิดเซิร์ฟเวอร์ (Ctrl+C) แล้วปิดไฟล์บันทึกให้เรียบร้อย (โหมดจริงรอไฟล์บันทึกเหตุการณ์นานสุด 2 วินาที)
 server.onShutdown(async () => {
   await stopBeta();
+  accounts?.close();
   await services.save.close();
+  saveLock.release();
 });
 const port = beta.production ? beta.port : GAME_PORT;
 await server.listen(port, beta.host);
 console.log(`UPCLASS server: ws://${beta.host ?? "localhost"}:${port}`);
 console.log(`บันทึกข้อมูลที่: ${saveFile}`);
 if (combatStats) console.log("ค่าพลัง G4.20 เปิด: ดาเมจตาม ATK · DEF ลดดาเมจที่รับ · HP ตามสูตร (ข้อเสนอ รอเจ้าของ)");
+if (tutorial) console.log("บทสอนล่าครั้งแรก G10.2 เปิด (UPCLASS_TUTORIAL): ตัวละครใหม่เริ่มในเมือง รับเควสจากมีนา 7 ขั้น · เควสหลักเปิดด้วย");
 if (trialClasses) console.log("คลาสทดลอง G18.29 เปิด: เลือก Warrior Mage Archer (ทดลอง) ได้ · ตัวละครใหม่เริ่มเลเวล 1 ไม่มีของโหมดทดลอง");
 if (playtest) console.log("โหมดทดลองเล่น: เซฟแยก ตัวละครใหม่ได้ Job Lv สูงสุด ยาและเหรียญ เปิดโล่ BREAK (ค่าทดลอง)");
 if (beta.production) console.log(`โหมดจริง (เบต้า): เปิดเกมที่ http://localhost:${port}/ · รหัสเชิญ ${beta.inviteCodes.size} รหัส · สถานะ /health`);

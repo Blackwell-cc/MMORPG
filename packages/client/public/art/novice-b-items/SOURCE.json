@@ -1,0 +1,259 @@
+{
+  "task": "G7.89",
+  "source": "art/raw/novice-b-equipment-v2/cloth-atlas.png",
+  "sourceSha256": "50f456cadfd549557f34e85a5cace536005a4f0a1d4c40b3de159607231895c5",
+  "method": "Approved V2 raster garments and hands fitted to existing Novice joints; source fingers grip the separate hilt; icons use the live equipment painter",
+  "fit": {
+    "version": 4,
+    "torso": [
+      -58,
+      -112,
+      116,
+      157
+    ],
+    "upper": {
+      "width": 55,
+      "start": -18,
+      "end": 15
+    },
+    "forearm": {
+      "width": 44,
+      "start": -12,
+      "end": 0
+    },
+    "boot": {
+      "width": 84,
+      "left": -32,
+      "top": -6,
+      "join": -18,
+      "bottom": 24,
+      "sourceJoin": 0.56,
+      "strips": 8
+    },
+    "collar": {
+      "rect": [
+        -62.74884151992586,
+        -134.0034317089911,
+        111.47358665430954,
+        82.71791352093342
+      ],
+      "clip": "M-47 -139 H35 V-106 L28 -98 L22 -80 L15 -61 H-11 L-29 -90 L-43 -104Z"
+    }
+  },
+  "collarSource": "art/raw/novice-neck-v3/SOURCE.json",
+  "handFit": {
+    "grip": {
+      "anchor": [
+        108,
+        163
+      ],
+      "angle": -18,
+      "scale": 0.2
+    },
+    "support": {
+      "anchor": [
+        111,
+        162
+      ],
+      "angle": 0,
+      "scale": 0.19
+    },
+    "relaxRight": {
+      "anchor": [
+        108,
+        170
+      ],
+      "angle": 0,
+      "scale": 0.19
+    },
+    "relaxLeft": {
+      "anchor": [
+        95,
+        170
+      ],
+      "angle": 0,
+      "scale": 0.19
+    },
+    "sword": {
+      "hilt": [
+        70,
+        67
+      ],
+      "angle": -40,
+      "scale": 0.36
+    },
+    "shield": {
+      "rect": [
+        -20,
+        -72,
+        110,
+        144
+      ]
+    }
+  },
+  "sources": [
+    {
+      "file": "art/raw/novice-b-equipment-v2/cloth-atlas.png",
+      "sha256": "50f456cadfd549557f34e85a5cace536005a4f0a1d4c40b3de159607231895c5"
+    },
+    {
+      "file": "art/raw/novice-b-equipment-v2/hands-atlas.png",
+      "sha256": "feb5c5a8716b6acc723c1f908e1c7459a06a260b743e3cb599bbed76bef56073"
+    }
+  ],
+  "files": [
+    {
+      "file": "torso.png",
+      "size": [
+        220,
+        298
+      ],
+      "sha256": "82ae034924df443bdb7116d5044b2bd4c3b3b1de89c9ece3f52c992a723b3952"
+    },
+    {
+      "file": "upperNear.png",
+      "size": [
+        177,
+        197
+      ],
+      "sha256": "560e5db2a30b198d6481ee4ff14d509f8859d7c480afda8d5462b9550c2654ec"
+    },
+    {
+      "file": "upperFar.png",
+      "size": [
+        176,
+        197
+      ],
+      "sha256": "4f9ceb5f862290fed27fe18d3ef3e7d4ddf4318debad06a64b638199cb45ca6a"
+    },
+    {
+      "file": "forearm.png",
+      "size": [
+        133,
+        244
+      ],
+      "sha256": "d8ec66fd5142b61e27ab4b603abc5a8f8570a596be3ca16fd9011919f928e452"
+    },
+    {
+      "file": "thighNear.png",
+      "size": [
+        191,
+        289
+      ],
+      "sha256": "a62f4a84eae47ee797432aa77673225a029cd92607425ffb0bf1e184582b916a"
+    },
+    {
+      "file": "thighFar.png",
+      "size": [
+        188,
+        289
+      ],
+      "sha256": "50767da023a6a0ee5775c82b1b69d9ee9b5f5d4cfe4935523d4397c4d3d9a81e"
+    },
+    {
+      "file": "bootNear.png",
+      "size": [
+        237,
+        249
+      ],
+      "sha256": "bc0fa576c6b26951d08ce0d18fa16139b4f21c4ccaf443a2c3713a6b0db10b7f"
+    },
+    {
+      "file": "bootFar.png",
+      "size": [
+        235,
+        249
+      ],
+      "sha256": "3a98d199cde7afc79524f4184aff6c133a529ad41d93d75efb3d77c4aa1c54c8"
+    },
+    {
+      "file": "pelvis.png",
+      "size": [
+        295,
+        205
+      ],
+      "sha256": "71ab1abdadc618390c8b19640f4eb6720d021afc976ecf3b92464077ae20be58"
+    },
+    {
+      "file": "handRelaxRight.png",
+      "size": [
+        224,
+        287
+      ],
+      "sha256": "812678995b96b5ad3768c3e097cb0ed4afe5759d198cbc7068bbdad7fee081f5"
+    },
+    {
+      "file": "handRelaxLeft.png",
+      "size": [
+        190,
+        288
+      ],
+      "sha256": "cee5ecdd9baf94f12cebb3d66dcee9e03cd687ba7ba21acc82574afa0ce7fbea"
+    },
+    {
+      "file": "handGrip.png",
+      "size": [
+        218,
+        254
+      ],
+      "sha256": "ea6e2cc25c5d195c822e1ce5fbeb33a0ee957a6d2fe15a7d21ec0bfead24036e"
+    },
+    {
+      "file": "handSupport.png",
+      "size": [
+        210,
+        248
+      ],
+      "sha256": "bb9b9f8aca550f33ab3245c75b44961bb2eb38b322fcff8c7e38b7dae3abc67e"
+    },
+    {
+      "file": "starterSword.png",
+      "size": [
+        374,
+        325
+      ],
+      "sha256": "681d600f7e0d96f3d90201f7391ce4c13e40d88f1635fbad38ba39515ef27072"
+    },
+    {
+      "file": "starterShield.png",
+      "size": [
+        322,
+        419
+      ],
+      "sha256": "778f0f1c6ec07a6f21b9cb9712bc9931a980959fdd11d4befefcabb95fd620d8"
+    },
+    {
+      "file": "neckCollar.png",
+      "size": [
+        310,
+        230
+      ],
+      "sha256": "abdb60324ca7ab26654def2dda6638f358daa26212a95f36c26a1ce566af5162"
+    },
+    {
+      "file": "torsoWorn.png",
+      "size": [
+        220,
+        298
+      ],
+      "sha256": "9a9e3cfb500c623489e041ed47e5a9545ddde4d7d250dbfe0e00da9c5689b270"
+    },
+    {
+      "file": "novice-b-shirt.png",
+      "size": [
+        256,
+        256
+      ],
+      "sha256": "087f7f8124132bbcde603564d4e26313fd9e66e262abc726f18bf8115d69c561"
+    },
+    {
+      "file": "novice-b-pants.png",
+      "size": [
+        256,
+        256
+      ],
+      "sha256": "21b77fa8958d100655416b6dc2bb06dc00f1bb305a0aa0d3f4a375aba5df691c",
+      "method": "G7.97 composite of approved pelvis and thighs; no boots"
+    }
+  ]
+}

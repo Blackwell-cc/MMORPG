@@ -1,3 +1,4 @@
+import { FOREST_MOVES } from "./forest-monsters.ts";
 // รูปร่างของตารางท่า ใช้ร่วมกันทั้งเซิร์ฟเวอร์และเครื่องผู้เล่น · เจ้าของไฟล์: ลูกทีม ก
 // เซิร์ฟเวอร์ใช้ตารางนี้ตัดสินเวลาโดน ระยะ และดาเมจ ฝั่งภาพใช้เวลาเดียวกันเล่นท่าให้ตรงจังหวะ
 // เวลาเป็นมิลลิวินาทีนับจากเริ่มท่า ระยะเป็นพิกเซลในโลก มุมเป็นเรเดียน
@@ -95,7 +96,7 @@ export const MOVES: Readonly<Record<string, readonly MoveDef[]>> = {
   "slime.bump": [SLIME_BUMP],
   "slime.slam": [SLIME_SLAM],
   // ---- (G6.3 แชมป์ 15 ธ.ค. 2026) ท่ามอนทุ่งใบอ่อน 5 ชนิด data/youngleaf.ts · ทีม ก เพิ่มท่า Warrior นอกบล็อกนี้ ----
-  ...Object.fromEntries(YOUNGLEAF_MOVES.map((m) => [m.moveId, [m]])),
+  ...Object.fromEntries([...YOUNGLEAF_MOVES,...FOREST_MOVES].map((m) => [m.moveId, [m]])),
   // ---- จบบล็อกมอนทุ่งใบอ่อน ----
 };
 

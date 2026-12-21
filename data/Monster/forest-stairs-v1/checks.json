@@ -1,0 +1,1852 @@
+{
+  "roles": [
+    "warrior",
+    "mage",
+    "archer"
+  ],
+  "kits": {
+    "warrior": [
+      "maple-saber",
+      "shale-wall"
+    ],
+    "mage": [
+      "maple-staff",
+      "slate-book"
+    ],
+    "archer": [
+      "maple-bow"
+    ]
+  },
+  "gearedMeans": [
+    4.42,
+    4.41,
+    4.51
+  ],
+  "result": [
+    {
+      "key": "slate-pangolin",
+      "level": 16,
+      "same": [
+        {
+          "pl": 16,
+          "extra": 0,
+          "breakHit": 6,
+          "hits": 18,
+          "seconds": 5.28,
+          "hpLeft": 214,
+          "hp": 280
+        },
+        {
+          "pl": 16,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 206,
+          "hp": 272
+        },
+        {
+          "pl": 16,
+          "extra": 0,
+          "breakHit": 3,
+          "hits": 8,
+          "seconds": 4.83,
+          "hpLeft": 202,
+          "hp": 268
+        }
+      ],
+      "fixed": [
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 6,
+          "hits": 17,
+          "seconds": 4.98,
+          "hpLeft": 226,
+          "hp": 292
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 218,
+          "hp": 284
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 3,
+          "hits": 8,
+          "seconds": 4.83,
+          "hpLeft": 214,
+          "hp": 280
+        }
+      ],
+      "geared": [
+        {
+          "pl": 16,
+          "extra": 0,
+          "breakHit": 6,
+          "hits": 15,
+          "seconds": 4.34,
+          "hpLeft": 226,
+          "hp": 292
+        },
+        {
+          "pl": 16,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 216,
+          "hp": 282
+        },
+        {
+          "pl": 16,
+          "extra": 0,
+          "breakHit": 3,
+          "hits": 7,
+          "seconds": 4.2,
+          "hpLeft": 212,
+          "hp": 278
+        }
+      ]
+    },
+    {
+      "key": "maple-fang",
+      "level": 17,
+      "same": [
+        {
+          "pl": 17,
+          "extra": 1,
+          "breakHit": 5,
+          "hits": 17,
+          "seconds": 4.98,
+          "hpLeft": 226,
+          "hp": 292
+        },
+        {
+          "pl": 17,
+          "extra": 2,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 204,
+          "hp": 284
+        },
+        {
+          "pl": 17,
+          "extra": 1,
+          "breakHit": 2,
+          "hits": 8,
+          "seconds": 4.83,
+          "hpLeft": 214,
+          "hp": 280
+        }
+      ],
+      "fixed": [
+        {
+          "pl": 17,
+          "extra": 1,
+          "breakHit": 5,
+          "hits": 17,
+          "seconds": 4.98,
+          "hpLeft": 226,
+          "hp": 292
+        },
+        {
+          "pl": 17,
+          "extra": 2,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 204,
+          "hp": 284
+        },
+        {
+          "pl": 17,
+          "extra": 1,
+          "breakHit": 2,
+          "hits": 8,
+          "seconds": 4.83,
+          "hpLeft": 214,
+          "hp": 280
+        }
+      ],
+      "geared": [
+        {
+          "pl": 17,
+          "extra": 1,
+          "breakHit": 4,
+          "hits": 14,
+          "seconds": 4.05,
+          "hpLeft": 238,
+          "hp": 304
+        },
+        {
+          "pl": 17,
+          "extra": 1,
+          "breakHit": 1,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 254,
+          "hp": 294
+        },
+        {
+          "pl": 17,
+          "extra": 1,
+          "breakHit": 2,
+          "hits": 7,
+          "seconds": 4.2,
+          "hpLeft": 224,
+          "hp": 290
+        }
+      ]
+    },
+    {
+      "key": "hidden-pear",
+      "level": 16,
+      "same": [
+        {
+          "pl": 16,
+          "extra": 0,
+          "breakHit": 5,
+          "hits": 17,
+          "seconds": 4.98,
+          "hpLeft": 216,
+          "hp": 280
+        },
+        {
+          "pl": 16,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 208,
+          "hp": 272
+        },
+        {
+          "pl": 16,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 8,
+          "seconds": 4.83,
+          "hpLeft": 204,
+          "hp": 268
+        }
+      ],
+      "fixed": [
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 4,
+          "hits": 15,
+          "seconds": 4.34,
+          "hpLeft": 228,
+          "hp": 292
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 220,
+          "hp": 284
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 8,
+          "seconds": 4.83,
+          "hpLeft": 216,
+          "hp": 280
+        }
+      ],
+      "geared": [
+        {
+          "pl": 16,
+          "extra": 0,
+          "breakHit": 4,
+          "hits": 13,
+          "seconds": 3.83,
+          "hpLeft": 228,
+          "hp": 292
+        },
+        {
+          "pl": 16,
+          "extra": 0,
+          "breakHit": 1,
+          "hits": 4,
+          "seconds": 3.54,
+          "hpLeft": 250,
+          "hp": 282
+        },
+        {
+          "pl": 16,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 7,
+          "seconds": 4.2,
+          "hpLeft": 214,
+          "hp": 278
+        }
+      ]
+    },
+    {
+      "key": "hidden-pear",
+      "level": 17,
+      "same": [
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 5,
+          "hits": 17,
+          "seconds": 4.98,
+          "hpLeft": 224,
+          "hp": 292
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 216,
+          "hp": 284
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 8,
+          "seconds": 4.83,
+          "hpLeft": 212,
+          "hp": 280
+        }
+      ],
+      "fixed": [
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 5,
+          "hits": 17,
+          "seconds": 4.98,
+          "hpLeft": 224,
+          "hp": 292
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 216,
+          "hp": 284
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 8,
+          "seconds": 4.83,
+          "hpLeft": 212,
+          "hp": 280
+        }
+      ],
+      "geared": [
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 4,
+          "hits": 14,
+          "seconds": 4.05,
+          "hpLeft": 236,
+          "hp": 304
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 1,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 226,
+          "hp": 294
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 7,
+          "seconds": 4.2,
+          "hpLeft": 222,
+          "hp": 290
+        }
+      ]
+    },
+    {
+      "key": "hidden-pear",
+      "level": 18,
+      "same": [
+        {
+          "pl": 18,
+          "extra": 0,
+          "breakHit": 5,
+          "hits": 18,
+          "seconds": 5.28,
+          "hpLeft": 232,
+          "hp": 304
+        },
+        {
+          "pl": 18,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 224,
+          "hp": 296
+        },
+        {
+          "pl": 18,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 9,
+          "seconds": 5.47,
+          "hpLeft": 184,
+          "hp": 292
+        }
+      ],
+      "fixed": [
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 5,
+          "hits": 18,
+          "seconds": 5.28,
+          "hpLeft": 220,
+          "hp": 292
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 212,
+          "hp": 284
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 9,
+          "seconds": 5.47,
+          "hpLeft": 172,
+          "hp": 280
+        }
+      ],
+      "geared": [
+        {
+          "pl": 18,
+          "extra": 0,
+          "breakHit": 4,
+          "hits": 15,
+          "seconds": 4.34,
+          "hpLeft": 244,
+          "hp": 316
+        },
+        {
+          "pl": 18,
+          "extra": 0,
+          "breakHit": 1,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 234,
+          "hp": 306
+        },
+        {
+          "pl": 18,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 7,
+          "seconds": 4.2,
+          "hpLeft": 230,
+          "hp": 302
+        }
+      ]
+    },
+    {
+      "key": "ringtail-civet",
+      "level": 16,
+      "same": [
+        {
+          "pl": 16,
+          "extra": 0,
+          "breakHit": 4,
+          "hits": 16,
+          "seconds": 4.75,
+          "hpLeft": 196,
+          "hp": 280
+        },
+        {
+          "pl": 16,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 216,
+          "hp": 272
+        },
+        {
+          "pl": 16,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 8,
+          "seconds": 4.83,
+          "hpLeft": 184,
+          "hp": 268
+        }
+      ],
+      "fixed": [
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 4,
+          "hits": 15,
+          "seconds": 4.34,
+          "hpLeft": 236,
+          "hp": 292
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 1,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 228,
+          "hp": 284
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 8,
+          "seconds": 4.83,
+          "hpLeft": 196,
+          "hp": 280
+        }
+      ],
+      "geared": [
+        {
+          "pl": 16,
+          "extra": 0,
+          "breakHit": 4,
+          "hits": 14,
+          "seconds": 4.05,
+          "hpLeft": 236,
+          "hp": 292
+        },
+        {
+          "pl": 16,
+          "extra": 0,
+          "breakHit": 1,
+          "hits": 4,
+          "seconds": 3.54,
+          "hpLeft": 254,
+          "hp": 282
+        },
+        {
+          "pl": 16,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 7,
+          "seconds": 4.2,
+          "hpLeft": 222,
+          "hp": 278
+        }
+      ]
+    },
+    {
+      "key": "ringtail-civet",
+      "level": 17,
+      "same": [
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 5,
+          "hits": 17,
+          "seconds": 4.98,
+          "hpLeft": 202,
+          "hp": 292
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 224,
+          "hp": 284
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 8,
+          "seconds": 4.83,
+          "hpLeft": 190,
+          "hp": 280
+        }
+      ],
+      "fixed": [
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 5,
+          "hits": 17,
+          "seconds": 4.98,
+          "hpLeft": 202,
+          "hp": 292
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 224,
+          "hp": 284
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 8,
+          "seconds": 4.83,
+          "hpLeft": 190,
+          "hp": 280
+        }
+      ],
+      "geared": [
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 4,
+          "hits": 14,
+          "seconds": 4.05,
+          "hpLeft": 244,
+          "hp": 304
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 1,
+          "hits": 4,
+          "seconds": 3.54,
+          "hpLeft": 264,
+          "hp": 294
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 7,
+          "seconds": 4.2,
+          "hpLeft": 230,
+          "hp": 290
+        }
+      ]
+    },
+    {
+      "key": "ringtail-civet",
+      "level": 18,
+      "same": [
+        {
+          "pl": 18,
+          "extra": 0,
+          "breakHit": 5,
+          "hits": 18,
+          "seconds": 5.28,
+          "hpLeft": 208,
+          "hp": 304
+        },
+        {
+          "pl": 18,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 232,
+          "hp": 296
+        },
+        {
+          "pl": 18,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 8,
+          "seconds": 4.83,
+          "hpLeft": 196,
+          "hp": 292
+        }
+      ],
+      "fixed": [
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 5,
+          "hits": 18,
+          "seconds": 5.28,
+          "hpLeft": 196,
+          "hp": 292
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 220,
+          "hp": 284
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 9,
+          "seconds": 5.47,
+          "hpLeft": 184,
+          "hp": 280
+        }
+      ],
+      "geared": [
+        {
+          "pl": 18,
+          "extra": 0,
+          "breakHit": 4,
+          "hits": 15,
+          "seconds": 4.34,
+          "hpLeft": 252,
+          "hp": 316
+        },
+        {
+          "pl": 18,
+          "extra": 0,
+          "breakHit": 1,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 242,
+          "hp": 306
+        },
+        {
+          "pl": 18,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 7,
+          "seconds": 4.2,
+          "hpLeft": 238,
+          "hp": 302
+        }
+      ]
+    },
+    {
+      "key": "wavefin-viper",
+      "level": 17,
+      "same": [
+        {
+          "pl": 17,
+          "extra": 1,
+          "breakHit": 5,
+          "hits": 17,
+          "seconds": 4.98,
+          "hpLeft": 229,
+          "hp": 292
+        },
+        {
+          "pl": 17,
+          "extra": 2,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 206,
+          "hp": 284
+        },
+        {
+          "pl": 17,
+          "extra": 1,
+          "breakHit": 2,
+          "hits": 8,
+          "seconds": 4.83,
+          "hpLeft": 217,
+          "hp": 280
+        }
+      ],
+      "fixed": [
+        {
+          "pl": 17,
+          "extra": 1,
+          "breakHit": 5,
+          "hits": 17,
+          "seconds": 4.98,
+          "hpLeft": 229,
+          "hp": 292
+        },
+        {
+          "pl": 17,
+          "extra": 2,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 206,
+          "hp": 284
+        },
+        {
+          "pl": 17,
+          "extra": 1,
+          "breakHit": 2,
+          "hits": 8,
+          "seconds": 4.83,
+          "hpLeft": 217,
+          "hp": 280
+        }
+      ],
+      "geared": [
+        {
+          "pl": 17,
+          "extra": 1,
+          "breakHit": 4,
+          "hits": 14,
+          "seconds": 4.05,
+          "hpLeft": 241,
+          "hp": 304
+        },
+        {
+          "pl": 17,
+          "extra": 1,
+          "breakHit": 1,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 231,
+          "hp": 294
+        },
+        {
+          "pl": 17,
+          "extra": 1,
+          "breakHit": 2,
+          "hits": 7,
+          "seconds": 4.2,
+          "hpLeft": 227,
+          "hp": 290
+        }
+      ]
+    },
+    {
+      "key": "wavefin-viper",
+      "level": 18,
+      "same": [
+        {
+          "pl": 18,
+          "extra": 1,
+          "breakHit": 5,
+          "hits": 18,
+          "seconds": 5.28,
+          "hpLeft": 236,
+          "hp": 304
+        },
+        {
+          "pl": 18,
+          "extra": 2,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 212,
+          "hp": 296
+        },
+        {
+          "pl": 18,
+          "extra": 1,
+          "breakHit": 2,
+          "hits": 9,
+          "seconds": 5.47,
+          "hpLeft": 198,
+          "hp": 292
+        }
+      ],
+      "fixed": [
+        {
+          "pl": 17,
+          "extra": 1,
+          "breakHit": 5,
+          "hits": 18,
+          "seconds": 5.28,
+          "hpLeft": 224,
+          "hp": 292
+        },
+        {
+          "pl": 17,
+          "extra": 2,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 200,
+          "hp": 284
+        },
+        {
+          "pl": 17,
+          "extra": 1,
+          "breakHit": 2,
+          "hits": 9,
+          "seconds": 5.47,
+          "hpLeft": 186,
+          "hp": 280
+        }
+      ],
+      "geared": [
+        {
+          "pl": 18,
+          "extra": 1,
+          "breakHit": 4,
+          "hits": 15,
+          "seconds": 4.34,
+          "hpLeft": 248,
+          "hp": 316
+        },
+        {
+          "pl": 18,
+          "extra": 2,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 222,
+          "hp": 306
+        },
+        {
+          "pl": 18,
+          "extra": 1,
+          "breakHit": 2,
+          "hits": 7,
+          "seconds": 4.2,
+          "hpLeft": 234,
+          "hp": 302
+        }
+      ]
+    },
+    {
+      "key": "wavefin-viper",
+      "level": 19,
+      "same": [
+        {
+          "pl": 19,
+          "extra": 1,
+          "breakHit": 5,
+          "hits": 18,
+          "seconds": 5.28,
+          "hpLeft": 243,
+          "hp": 316
+        },
+        {
+          "pl": 19,
+          "extra": 2,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 218,
+          "hp": 308
+        },
+        {
+          "pl": 19,
+          "extra": 1,
+          "breakHit": 2,
+          "hits": 9,
+          "seconds": 5.47,
+          "hpLeft": 203,
+          "hp": 304
+        }
+      ],
+      "fixed": [
+        {
+          "pl": 17,
+          "extra": 1,
+          "breakHit": 5,
+          "hits": 19,
+          "seconds": 5.68,
+          "hpLeft": 191,
+          "hp": 292
+        },
+        {
+          "pl": 17,
+          "extra": 2,
+          "breakHit": 2,
+          "hits": 6,
+          "seconds": 5.63,
+          "hpLeft": 166,
+          "hp": 284
+        },
+        {
+          "pl": 17,
+          "extra": 2,
+          "breakHit": 3,
+          "hits": 9,
+          "seconds": 5.47,
+          "hpLeft": 190,
+          "hp": 280
+        }
+      ],
+      "geared": [
+        {
+          "pl": 19,
+          "extra": 1,
+          "breakHit": 4,
+          "hits": 15,
+          "seconds": 4.34,
+          "hpLeft": 255,
+          "hp": 328
+        },
+        {
+          "pl": 19,
+          "extra": 2,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 228,
+          "hp": 318
+        },
+        {
+          "pl": 19,
+          "extra": 1,
+          "breakHit": 2,
+          "hits": 8,
+          "seconds": 4.83,
+          "hpLeft": 241,
+          "hp": 314
+        }
+      ]
+    },
+    {
+      "key": "gale-hawk",
+      "level": 18,
+      "same": [
+        {
+          "pl": 18,
+          "extra": 0,
+          "breakHit": 5,
+          "hits": 18,
+          "seconds": 5.28,
+          "hpLeft": 226,
+          "hp": 304
+        },
+        {
+          "pl": 18,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 218,
+          "hp": 296
+        },
+        {
+          "pl": 18,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 9,
+          "seconds": 5.47,
+          "hpLeft": 175,
+          "hp": 292
+        }
+      ],
+      "fixed": [
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 5,
+          "hits": 18,
+          "seconds": 5.28,
+          "hpLeft": 214,
+          "hp": 292
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 206,
+          "hp": 284
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 9,
+          "seconds": 5.47,
+          "hpLeft": 163,
+          "hp": 280
+        }
+      ],
+      "geared": [
+        {
+          "pl": 18,
+          "extra": 0,
+          "breakHit": 4,
+          "hits": 15,
+          "seconds": 4.34,
+          "hpLeft": 238,
+          "hp": 316
+        },
+        {
+          "pl": 18,
+          "extra": 0,
+          "breakHit": 1,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 228,
+          "hp": 306
+        },
+        {
+          "pl": 18,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 7,
+          "seconds": 4.2,
+          "hpLeft": 224,
+          "hp": 302
+        }
+      ]
+    },
+    {
+      "key": "gale-hawk",
+      "level": 19,
+      "same": [
+        {
+          "pl": 19,
+          "extra": 0,
+          "breakHit": 5,
+          "hits": 18,
+          "seconds": 5.28,
+          "hpLeft": 234,
+          "hp": 316
+        },
+        {
+          "pl": 19,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 226,
+          "hp": 308
+        },
+        {
+          "pl": 19,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 9,
+          "seconds": 5.47,
+          "hpLeft": 181,
+          "hp": 304
+        }
+      ],
+      "fixed": [
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 5,
+          "hits": 19,
+          "seconds": 5.68,
+          "hpLeft": 169,
+          "hp": 292
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 6,
+          "seconds": 5.63,
+          "hpLeft": 161,
+          "hp": 284
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 9,
+          "seconds": 5.47,
+          "hpLeft": 157,
+          "hp": 280
+        }
+      ],
+      "geared": [
+        {
+          "pl": 19,
+          "extra": 0,
+          "breakHit": 4,
+          "hits": 15,
+          "seconds": 4.34,
+          "hpLeft": 246,
+          "hp": 328
+        },
+        {
+          "pl": 19,
+          "extra": 0,
+          "breakHit": 1,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 236,
+          "hp": 318
+        },
+        {
+          "pl": 19,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 8,
+          "seconds": 4.83,
+          "hpLeft": 232,
+          "hp": 314
+        }
+      ]
+    },
+    {
+      "key": "gale-hawk",
+      "level": 20,
+      "same": [
+        {
+          "pl": 20,
+          "extra": 0,
+          "breakHit": 5,
+          "hits": 18,
+          "seconds": 5.28,
+          "hpLeft": 242,
+          "hp": 328
+        },
+        {
+          "pl": 20,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 234,
+          "hp": 320
+        },
+        {
+          "pl": 20,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 9,
+          "seconds": 5.47,
+          "hpLeft": 187,
+          "hp": 316
+        }
+      ],
+      "fixed": [
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 5,
+          "hits": 21,
+          "seconds": 6.21,
+          "hpLeft": 163,
+          "hp": 292
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 6,
+          "seconds": 5.63,
+          "hpLeft": 155,
+          "hp": 284
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 10,
+          "seconds": 6.12,
+          "hpLeft": 151,
+          "hp": 280
+        }
+      ],
+      "geared": [
+        {
+          "pl": 20,
+          "extra": 0,
+          "breakHit": 4,
+          "hits": 16,
+          "seconds": 4.75,
+          "hpLeft": 254,
+          "hp": 340
+        },
+        {
+          "pl": 20,
+          "extra": 0,
+          "breakHit": 1,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 244,
+          "hp": 330
+        },
+        {
+          "pl": 20,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 8,
+          "seconds": 4.83,
+          "hpLeft": 240,
+          "hp": 326
+        }
+      ]
+    },
+    {
+      "key": "ember-squirrel",
+      "level": 19,
+      "same": [
+        {
+          "pl": 19,
+          "extra": 1,
+          "breakHit": 5,
+          "hits": 18,
+          "seconds": 5.28,
+          "hpLeft": 201,
+          "hp": 316
+        },
+        {
+          "pl": 19,
+          "extra": 1,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 228,
+          "hp": 308
+        },
+        {
+          "pl": 19,
+          "extra": 1,
+          "breakHit": 2,
+          "hits": 9,
+          "seconds": 5.47,
+          "hpLeft": 189,
+          "hp": 304
+        }
+      ],
+      "fixed": [
+        {
+          "pl": 17,
+          "extra": 1,
+          "breakHit": 5,
+          "hits": 20,
+          "seconds": 5.91,
+          "hpLeft": 177,
+          "hp": 292
+        },
+        {
+          "pl": 17,
+          "extra": 1,
+          "breakHit": 2,
+          "hits": 6,
+          "seconds": 5.63,
+          "hpLeft": 169,
+          "hp": 284
+        },
+        {
+          "pl": 17,
+          "extra": 1,
+          "breakHit": 2,
+          "hits": 9,
+          "seconds": 5.47,
+          "hpLeft": 165,
+          "hp": 280
+        }
+      ],
+      "geared": [
+        {
+          "pl": 19,
+          "extra": 1,
+          "breakHit": 4,
+          "hits": 15,
+          "seconds": 4.34,
+          "hpLeft": 248,
+          "hp": 328
+        },
+        {
+          "pl": 19,
+          "extra": 0,
+          "breakHit": 1,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 248,
+          "hp": 318
+        },
+        {
+          "pl": 19,
+          "extra": 1,
+          "breakHit": 2,
+          "hits": 8,
+          "seconds": 4.83,
+          "hpLeft": 199,
+          "hp": 314
+        }
+      ]
+    },
+    {
+      "key": "ember-squirrel",
+      "level": 20,
+      "same": [
+        {
+          "pl": 20,
+          "extra": 1,
+          "breakHit": 5,
+          "hits": 19,
+          "seconds": 5.68,
+          "hpLeft": 206,
+          "hp": 328
+        },
+        {
+          "pl": 20,
+          "extra": 1,
+          "breakHit": 2,
+          "hits": 6,
+          "seconds": 5.63,
+          "hpLeft": 198,
+          "hp": 320
+        },
+        {
+          "pl": 20,
+          "extra": 1,
+          "breakHit": 2,
+          "hits": 9,
+          "seconds": 5.47,
+          "hpLeft": 194,
+          "hp": 316
+        }
+      ],
+      "fixed": [
+        {
+          "pl": 17,
+          "extra": 1,
+          "breakHit": 5,
+          "hits": 21,
+          "seconds": 6.21,
+          "hpLeft": 170,
+          "hp": 292
+        },
+        {
+          "pl": 17,
+          "extra": 1,
+          "breakHit": 2,
+          "hits": 6,
+          "seconds": 5.63,
+          "hpLeft": 162,
+          "hp": 284
+        },
+        {
+          "pl": 17,
+          "extra": 1,
+          "breakHit": 3,
+          "hits": 10,
+          "seconds": 6.12,
+          "hpLeft": 158,
+          "hp": 280
+        }
+      ],
+      "geared": [
+        {
+          "pl": 20,
+          "extra": 1,
+          "breakHit": 4,
+          "hits": 16,
+          "seconds": 4.75,
+          "hpLeft": 255,
+          "hp": 340
+        },
+        {
+          "pl": 20,
+          "extra": 1,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 245,
+          "hp": 330
+        },
+        {
+          "pl": 20,
+          "extra": 1,
+          "breakHit": 2,
+          "hits": 8,
+          "seconds": 4.83,
+          "hpLeft": 204,
+          "hp": 326
+        }
+      ]
+    },
+    {
+      "key": "ember-squirrel",
+      "level": 21,
+      "same": [
+        {
+          "pl": 21,
+          "extra": 1,
+          "breakHit": 5,
+          "hits": 19,
+          "seconds": 5.68,
+          "hpLeft": 211,
+          "hp": 340
+        },
+        {
+          "pl": 21,
+          "extra": 1,
+          "breakHit": 2,
+          "hits": 6,
+          "seconds": 5.63,
+          "hpLeft": 203,
+          "hp": 332
+        },
+        {
+          "pl": 21,
+          "extra": 1,
+          "breakHit": 2,
+          "hits": 9,
+          "seconds": 5.47,
+          "hpLeft": 199,
+          "hp": 328
+        }
+      ],
+      "fixed": [
+        {
+          "pl": 17,
+          "extra": 1,
+          "breakHit": 5,
+          "hits": 22,
+          "seconds": 6.62,
+          "hpLeft": 163,
+          "hp": 292
+        },
+        {
+          "pl": 17,
+          "extra": 1,
+          "breakHit": 2,
+          "hits": 6,
+          "seconds": 5.63,
+          "hpLeft": 155,
+          "hp": 284
+        },
+        {
+          "pl": 17,
+          "extra": 1,
+          "breakHit": 3,
+          "hits": 11,
+          "seconds": 6.75,
+          "hpLeft": 151,
+          "hp": 280
+        }
+      ],
+      "geared": [
+        {
+          "pl": 21,
+          "extra": 1,
+          "breakHit": 4,
+          "hits": 17,
+          "seconds": 4.98,
+          "hpLeft": 223,
+          "hp": 352
+        },
+        {
+          "pl": 21,
+          "extra": 1,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 252,
+          "hp": 342
+        },
+        {
+          "pl": 21,
+          "extra": 1,
+          "breakHit": 2,
+          "hits": 8,
+          "seconds": 4.83,
+          "hpLeft": 209,
+          "hp": 338
+        }
+      ]
+    },
+    {
+      "key": "sunhorn-ram",
+      "level": 20,
+      "same": [
+        {
+          "pl": 20,
+          "extra": 0,
+          "breakHit": 6,
+          "hits": 19,
+          "seconds": 5.68,
+          "hpLeft": 234,
+          "hp": 328
+        },
+        {
+          "pl": 20,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 6,
+          "seconds": 5.63,
+          "hpLeft": 226,
+          "hp": 320
+        },
+        {
+          "pl": 20,
+          "extra": 0,
+          "breakHit": 3,
+          "hits": 9,
+          "seconds": 5.47,
+          "hpLeft": 222,
+          "hp": 316
+        }
+      ],
+      "fixed": [
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 6,
+          "hits": 21,
+          "seconds": 6.21,
+          "hpLeft": 198,
+          "hp": 292
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 6,
+          "seconds": 5.63,
+          "hpLeft": 190,
+          "hp": 284
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 3,
+          "hits": 10,
+          "seconds": 6.12,
+          "hpLeft": 186,
+          "hp": 280
+        }
+      ],
+      "geared": [
+        {
+          "pl": 20,
+          "extra": 0,
+          "breakHit": 5,
+          "hits": 16,
+          "seconds": 4.75,
+          "hpLeft": 246,
+          "hp": 340
+        },
+        {
+          "pl": 20,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 236,
+          "hp": 330
+        },
+        {
+          "pl": 20,
+          "extra": 0,
+          "breakHit": 3,
+          "hits": 8,
+          "seconds": 4.83,
+          "hpLeft": 232,
+          "hp": 326
+        }
+      ]
+    },
+    {
+      "key": "sunhorn-ram",
+      "level": 21,
+      "same": [
+        {
+          "pl": 21,
+          "extra": 0,
+          "breakHit": 6,
+          "hits": 20,
+          "seconds": 5.91,
+          "hpLeft": 242,
+          "hp": 340
+        },
+        {
+          "pl": 21,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 6,
+          "seconds": 5.63,
+          "hpLeft": 234,
+          "hp": 332
+        },
+        {
+          "pl": 21,
+          "extra": 0,
+          "breakHit": 3,
+          "hits": 9,
+          "seconds": 5.47,
+          "hpLeft": 230,
+          "hp": 328
+        }
+      ],
+      "fixed": [
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 6,
+          "hits": 22,
+          "seconds": 6.62,
+          "hpLeft": 145,
+          "hp": 292
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 7,
+          "seconds": 6.67,
+          "hpLeft": 137,
+          "hp": 284
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 3,
+          "hits": 10,
+          "seconds": 6.12,
+          "hpLeft": 182,
+          "hp": 280
+        }
+      ],
+      "geared": [
+        {
+          "pl": 21,
+          "extra": 0,
+          "breakHit": 5,
+          "hits": 17,
+          "seconds": 4.98,
+          "hpLeft": 254,
+          "hp": 352
+        },
+        {
+          "pl": 21,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 244,
+          "hp": 342
+        },
+        {
+          "pl": 21,
+          "extra": 0,
+          "breakHit": 3,
+          "hits": 8,
+          "seconds": 4.83,
+          "hpLeft": 240,
+          "hp": 338
+        }
+      ]
+    },
+    {
+      "key": "sunhorn-ram",
+      "level": 22,
+      "same": [
+        {
+          "pl": 22,
+          "extra": 0,
+          "breakHit": 6,
+          "hits": 21,
+          "seconds": 6.21,
+          "hpLeft": 250,
+          "hp": 352
+        },
+        {
+          "pl": 22,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 6,
+          "seconds": 5.63,
+          "hpLeft": 242,
+          "hp": 344
+        },
+        {
+          "pl": 22,
+          "extra": 0,
+          "breakHit": 3,
+          "hits": 10,
+          "seconds": 6.12,
+          "hpLeft": 238,
+          "hp": 340
+        }
+      ],
+      "fixed": [
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 7,
+          "hits": 24,
+          "seconds": 7.13,
+          "hpLeft": 139,
+          "hp": 292
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 7,
+          "seconds": 6.67,
+          "hpLeft": 131,
+          "hp": 284
+        },
+        {
+          "pl": 17,
+          "extra": 0,
+          "breakHit": 3,
+          "hits": 11,
+          "seconds": 6.75,
+          "hpLeft": 127,
+          "hp": 280
+        }
+      ],
+      "geared": [
+        {
+          "pl": 22,
+          "extra": 0,
+          "breakHit": 5,
+          "hits": 17,
+          "seconds": 4.98,
+          "hpLeft": 262,
+          "hp": 364
+        },
+        {
+          "pl": 22,
+          "extra": 0,
+          "breakHit": 2,
+          "hits": 5,
+          "seconds": 4.58,
+          "hpLeft": 252,
+          "hp": 354
+        },
+        {
+          "pl": 22,
+          "extra": 0,
+          "breakHit": 3,
+          "hits": 8,
+          "seconds": 4.83,
+          "hpLeft": 248,
+          "hp": 350
+        }
+      ]
+    }
+  ],
+  "meanSeconds": [
+    5.34,
+    4.87,
+    5.29
+  ]
+}

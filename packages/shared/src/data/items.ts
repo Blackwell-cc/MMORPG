@@ -1,10 +1,17 @@
+import { FOREST_ITEMS } from "./field-catalog.ts";
 // ชนิดของที่ดรอปได้ในวง 1 · เจ้าของไฟล์: ลูกทีม ก
 // ชื่อเป็นชื่อชั่วคราว ไอคอนและภาพรอเจ้าของอนุมัติงานของ Codex
 
 import { TRAINING } from "./training.ts";
 
 export const ITEM = {
+  noviceShirt: "top.novice-b-shirt",
+  novicePants: "bottom.novice-b-pants",
   leafStaff: "weapon.leaf-staff",
+  oakQuiver: "offhand.oakwing-quiver",
+  oakGuard: "hat.oak-guard",
+  sporeSage: "hat.spore-sage",
+  rangerLeaf: "hat.ranger-leaf",
   acornBow: "weapon.acorn-bow",
   slimeJelly: "mat.slime-jelly",
   coin: "currency.coin",
@@ -95,8 +102,17 @@ export interface ItemTypeDef {
 }
 
 export const ITEM_TYPES: Readonly<Record<string, ItemTypeDef>> = {
+  ...Object.fromEntries(FOREST_ITEMS.map(({id:itemTypeId,name,maxStack,grade})=>[itemTypeId,{itemTypeId,name,maxStack,grade}])),
+
+  [ITEM.noviceShirt]: {itemTypeId:ITEM.noviceShirt,name:"เสื้อผ้านักผจญภัยใหม่",maxStack:1},
+  [ITEM.novicePants]: {itemTypeId:ITEM.novicePants,name:"กางเกงนักผจญภัยใหม่",maxStack:1},
+
   ...Object.fromEntries(TRAINING.map(({ id, name }) => [id, { itemTypeId: id, name, maxStack: 1 }])),
   [ITEM.leafStaff]: { itemTypeId: ITEM.leafStaff, name: "คทาหยดใบอ่อน", maxStack: 1 },
+  [ITEM.oakQuiver]: { itemTypeId: ITEM.oakQuiver, name: "ซองลูกธนูปีกโอ๊ก", maxStack: 1 },
+  [ITEM.oakGuard]: { itemTypeId: ITEM.oakGuard, name: "หมวกเกราะอัศวินโอ๊ก", maxStack: 1 },
+  [ITEM.sporeSage]: { itemTypeId: ITEM.sporeSage, name: "หมวกเวทสปอร์คราม", maxStack: 1 },
+  [ITEM.rangerLeaf]: { itemTypeId: ITEM.rangerLeaf, name: "หมวกพรานปีกใบ", maxStack: 1 },
   [ITEM.acornBow]: { itemTypeId: ITEM.acornBow, name: "ธนูปีกด้วงลูกโอ๊ก", maxStack: 1 },
   [ITEM.slimeJelly]: { itemTypeId: ITEM.slimeJelly, name: "เยลลี่สไลม์", maxStack: 99 },
   [ITEM.coin]: { itemTypeId: ITEM.coin, name: "เหรียญ", maxStack: 999_999 },
@@ -114,7 +130,7 @@ export const ITEM_TYPES: Readonly<Record<string, ItemTypeDef>> = {
   [ITEM.travelerOutfit]: { itemTypeId: ITEM.travelerOutfit, name: "เสื้อนักเดินทาง", maxStack: 1 },
   [ITEM.travelerPants]: { itemTypeId: ITEM.travelerPants, name: "กางเกงนักเดินทาง", maxStack: 1 },
   [ITEM.puffcapBook]: { itemTypeId: ITEM.puffcapBook, name: "ตำราสปอร์ปุ๊กปิ๊ก", maxStack: 1 },
-  [ITEM.trackerSword]: { itemTypeId: ITEM.trackerSword, name: "ดาบพรานป่า", maxStack: 1 },
+  [ITEM.trackerSword]: { itemTypeId: ITEM.trackerSword, name: "ดาบยาวพรานป่า", maxStack: 1 },
   [ITEM.trackerShield]: { itemTypeId: ITEM.trackerShield, name: "โล่พรานป่า", maxStack: 1 },
   [ITEM.trackerOutfit]: { itemTypeId: ITEM.trackerOutfit, name: "เสื้อพรานป่า", maxStack: 1 },
   [ITEM.trackerPants]: { itemTypeId: ITEM.trackerPants, name: "กางเกงพรานป่า", maxStack: 1 },

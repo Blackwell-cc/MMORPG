@@ -2,12 +2,25 @@ import { gearCombat } from "@upclass/shared/rules/gear-stats.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import { referenceCombatStats, progressionCombat } from "@upclass/shared/rules/derived-stats.ts";
 import { playerAttackMultiplier } from "@upclass/shared/data/progression.ts";
+import { OPENING, type OpeningClass } from "@upclass/shared/rules/class-opening.ts";
 let progress = false;
+let classTrial = false;
+export function setClassTrial(on: boolean) { classTrial = on; }
+export function classTrialOn() { return progress && classTrial; }
+export function openingClass(seat: GrowthSeat): OpeningClass | undefined {
+  if (!classTrialOn()) return undefined;
+  return seat.archerTrial ? "archer" : seat.trialRanged ? "mage" : "warrior";
+}
+export function openingStats(seat: GrowthSeat) {
+  const role = openingClass(seat);
+  return role ? OPENING[role] : undefined;
+}
 export const gearEffectsOn = () => progress;
 export function setGearEffects(enabled: boolean) { const prior = progress; progress = enabled; return prior; }
 export function equippedStats(seat: GrowthSeat) {
   const stats = effectiveStats(seat.record.statsAdded);
-  for (const id of STAT_IDS) stats[id] += seat.worn.stats[id];
+  const base = openingStats(seat);
+  for (const id of STAT_IDS) stats[id] = (base ? base[id] + seat.record.statsAdded[id] : stats[id]) + seat.worn.stats[id];
   return stats;
 }
 // (G4.20 · แชมป์ ทีม H 19 ธ.ค. 2026) สวิตช์ค่าพลังต่อสู้ Warrior (ATK DEF HP จากเลเวล สเตตัส อาชีพ)
@@ -17,6 +30,8 @@ export function equippedStats(seat: GrowthSeat) {
 import { warriorCombatStats, type CombatStatsView, type GearStats } from "@upclass/shared/rules/derived-stats.ts";
 import { effectiveStats, skillRanksOf } from "@upclass/shared/rules/growth.ts";
 import type { GrowthSeat } from "./room-growth.ts";
+import { noviceClassOf, noviceCombat } from "@upclass/shared/rules/novice.ts";
+import { CLASS_PROFILES } from "@upclass/shared/data/novice.ts";
 
 let on = false;
 
@@ -38,14 +53,24 @@ export function combatStatsFromEnv(env: NodeJS.ProcessEnv = process.env): boolea
   return v === "1" || v === "true";
 }
 
+export function seatMpRegen(seat: GrowthSeat, peaceful: boolean): number | undefined {
+  return seat.noviceProfile ? CLASS_PROFILES[noviceClassOf(seat.jobId)].mpRegen * (peaceful ? 3 : 1) : undefined;
+}
+
 /**
  * ค่าพลังของผู้เล่นตอนนี้ (สวิตช์ปิดหรือ Mage ทดลอง = ค่าที่เกมใช้วันนี้) · อุปกรณ์ยังไม่มีค่า G7.13 ส่ง gear เมื่อมีแล้ว
  * ห้องเรียกตอนตี ตอนโดนตี และตอนตั้ง HP สูงสุด (คิดใหม่ทุกครั้ง ไม่เก็บ จึงตรงกับแต้มและเลเวลล่าสุดเสมอ)
  */
 export function seatCombatStats(seat: GrowthSeat, level: number, gear?: GearStats): CombatStatsView {
-  if (progress) return progressionCombat({ level, jobId:seat.jobId, stats:equippedStats(seat), skillRanks: skillRanksOf(seat.record.skillsLearned),
+  if (progress) {
+    const result = progressionCombat({ level, jobId:seat.jobId, stats:equippedStats(seat), skillRanks: skillRanksOf(seat.record.skillsLearned),
     gear:gear ?? gearCombat(seat.worn) },seat.combatLive ? "full" : "level");
+    const role = openingClass(seat);
+    if (role) result.openingClass = role;
+    return result;
+  }
   const bonus = seat.gearBonus;
+  if (seat.noviceProfile) return noviceCombat(level, noviceClassOf(seat.jobId), seat.record.statsAdded, { ...bonus, ...gear });
   // (G7.75 ทีม H) สวิตช์เปิด (Warrior): ค่าจากอุปกรณ์เข้าสูตร G4.20 ทาง input.gear (HP จากอุปกรณ์ได้ % หัวใจเหล็กด้วย)
   // เหมือนที่หน้าตัวละครคิดดูผลก่อนกด + (stat-preview) จึงตรงกันทุกตัวเลข · สวิตช์ปิดหรือ Mage/Archer ทดลอง: บวกบนค่าตามเลเวล (G8.33)
   if (seat.combatLive) {

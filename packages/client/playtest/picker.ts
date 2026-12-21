@@ -1,11 +1,14 @@
+import { accountStatus, accountHref, accountPost } from "../src/logic/account.ts";
 import archer from "./archer.png?url";
-import mage from "../../../art/proposals/mage-b-fit/idle.png?url";
-import { classGameHref } from "../src/logic/class-pick.ts";
+import mage from "./mage-03.png?url";
+import { classGameHref, pickerUsesSharedServer } from "../src/logic/class-pick.ts";
+import { defaultEndpoint } from "../src/net/connection.ts";
 import { fetchBetaInfo } from "../src/logic/invite-code.ts";
 
 // (G18.29 แชมป์ ทีม H) ไฟล์ build จริง (เบต้าออนไลน์): ไม่มี /__playtest ไม่สลับพอร์ต ไม่มีห้อง Warrior Lv.10
 // เลือกแล้วไปหน้าเกมบนเซิร์ฟเวอร์เดียวกันทันที · เซิร์ฟเวอร์ไม่เปิดคลาสทดลอง = กลับหน้าเกมแบบเดิม (Warrior)
 const online = import.meta.env.PROD;
+const sharedServer = pickerUsesSharedServer(location.search, online, /^(1|true)$/i.test(import.meta.env.VITE_UPCLASS_CLASSES ?? ""));
 
 type Job = "warrior" | "mage" | "archer";
 type Card = Job | "extra";
@@ -43,7 +46,7 @@ function select(next: Card) {
 }
 
 async function launch(target: Job | "lab") {
-  if (online) {
+  if (sharedServer) {
     if (target === "lab") return;
     if (card === "extra") localStorage.setItem(extraKey(target), "1");
     location.assign(classGameHref(location.search, target, card === "extra"));
@@ -78,11 +81,27 @@ enter.onclick = () => launch(card === "extra" ? extra : card);
 lab.onclick = () => launch("lab");
 window.addEventListener("pageshow", () => select(card));
 select("warrior");
-if (online) {
-  // ถามเซิร์ฟเวอร์ก่อนให้กดเข้าเกม: ปิดคลาสทดลองหรือถามไม่ได้ = หน้าเกม Warrior แบบเดิม
-  enter.disabled = true;
-  void fetchBetaInfo(location.origin).then((info) => {
-    if (info?.trialClasses !== true) return location.replace(classGameHref(location.search));
-    enter.disabled = false;
-  });
-}
+const oldPicker=document.querySelector<HTMLElement>("main")!;
+oldPicker.hidden=true;
+void accountStatus().then(async status=>{
+ if(status?.characterEntry){
+   if(!status.authenticated){location.replace(accountHref());return;}
+   const {showCharacterStages}=await import("./character-stages.ts");
+   await showCharacterStages();return;
+ }
+ oldPicker.hidden=false;
+ if (online) {
+   enter.disabled = true;
+   const info=await fetchBetaInfo(defaultEndpoint());
+   if (info?.trialClasses !== true) {location.replace(classGameHref(location.search));return;}
+   enter.disabled = false;
+ }
+ if(!status?.enabled)return;
+ if(!status.authenticated){location.replace(accountHref());return}
+ const line=document.createElement("p");
+ line.className="account-line";
+ const label=document.createElement("span");label.textContent="บัญชี "+status.username+" · ";
+ const logout=document.createElement("button");logout.type="button";logout.textContent="ออกจากระบบ";
+ logout.onclick=()=>{logout.disabled=true;void accountPost("logout").then(()=>location.assign(accountHref())).catch(()=>{logout.disabled=false;logout.textContent="ลองออกจากระบบอีกครั้ง"})};
+ line.append(label,logout);document.querySelector("main")!.append(line);
+}).catch(()=>{oldPicker.hidden=false;note.textContent="ติดต่อระบบบัญชีไม่ได้ กรุณาโหลดใหม่";enter.disabled=true});

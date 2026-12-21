@@ -1,6 +1,7 @@
 // (แชมป์ G7.87 · 19 ธ.ค. 2026) ตรวจรวม G7.86 เกรดรายชิ้น: ไฟล์บันทึกรุ่น 11 แบบที่ใช้จริง → รุ่น 12 (quality_json ของ Codex)
 // รุ่น 11 = main ก่อนเกรด (ผู้เล่น ของในกระเป๋า ของที่สวม คลัง รายการซื้อคืน) · ทำบนไฟล์ชั่วคราว ไม่แตะเซฟจริงหรือเบต้า 8096
 // ของเก่าและของร้าน = NULL ใช้กติกาเดิม · ของมีเกรดย้ายครบทุกทางได้ชิ้นเดียว ค่าเดิม แม้ส่ง requestId ซ้ำ
+// ฐานรุ่น 13 (ตีบวก G8.10 ต่อท้ายเกรด G7.85 · 22 ธ.ค. 2026): เปิดแล้วได้รุ่นล่าสุด · ถอยบนสำเนา 13 → 12 (แบบ forge-v11-upgrade) แล้ว 12 → 11
 // ถอยกลับ: ลบ 4 คอลัมน์บนสำเนา ของที่มีเกรดกลายเป็นของธรรมดา (เกรดและออปชันหาย ตัวของยังอยู่)
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -13,6 +14,15 @@ import { meadowLevel, rollMeadowQuality, type Quality } from "@upclass/shared/da
 import { migrate, SCHEMA_VERSION } from "../../src/persistence/schema.ts";
 import type { DurableServices } from "../../src/persistence/index.ts";
 import { tempSaves } from "./temp-save.ts";
+
+// เหมือน DOWNGRADE_13_TO_12 ใน forge-v11-upgrade.test.ts (คัดลอกไว้ เพราะ import ไฟล์เทสต์จะรันเทสต์นั้นซ้ำ)
+const DOWNGRADE_13_TO_12 = `
+  DROP TABLE forge_requests;
+  DROP TABLE forge_levels;
+  ALTER TABLE storage_stacks DROP COLUMN forge_level;
+  ALTER TABLE buyback_entries DROP COLUMN forge_level;
+  PRAGMA user_version = 12;
+`;
 
 export const DOWNGRADE_12_TO_11 = `
   ALTER TABLE item_stacks DROP COLUMN quality_json;
@@ -30,11 +40,13 @@ const NPC = "town-buyer";
 type Db = DatabaseSync;
 const one = (db: Db, sql: string, ...a: (string | number)[]) => db.prepare(sql).get(...a) as Record<string, unknown> | undefined;
 const version = (db: Db) => Number(one(db, "PRAGMA user_version")!.user_version);
-const schemaOf = (db: Db) => (db.prepare("SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY name").all() as { sql: string }[])
+// ตารางเสริมที่สร้างนอกเลขรุ่นทุกครั้งที่เปิดถึงรุ่นล่าสุด (G1.12 รูปลักษณ์ · ล้างสกิล) ถอยตามเลขรุ่นแล้วยังอยู่ โค้ดรุ่นเก่าไม่อ่าน (แบบ forge-v11-upgrade)
+const SIDE_TABLES = ["player_appearance", "skill_reset_requests"];
+const schemaOf = (db: Db) => (db.prepare(`SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND name NOT IN (${SIDE_TABLES.map((n) => `'${n}'`).join(",")}) ORDER BY name`).all() as { sql: string }[])
   .map((r) => JSON.stringify({ ...r, sql: r.sql?.replace(/\s+/g, " ") }));
 const tables = (db: Db) => (db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all() as { name: string }[]).map((r) => r.name);
 const dump = (db: Db, names: string[]) => Object.fromEntries(names.map((n) => {
-  const cols = (db.prepare(`PRAGMA table_info("${n}")`).all() as { name: string }[]).map((c) => `"${c.name}"`).filter((c) => c !== '"quality_json"');
+  const cols = (db.prepare(`PRAGMA table_info("${n}")`).all() as { name: string }[]).map((c) => `"${c.name}"`).filter((c) => c !== '"quality_json"' && c !== '"forge_level"');
   return [n, db.prepare(`SELECT ${cols.join(",")} FROM "${n}"`).all().map((r) => JSON.stringify(r)).sort()];
 }));
 const healthy = (db: Db) => {
@@ -84,7 +96,7 @@ async function exactlyOnce(s: DurableServices, q: Quality, at: "bag" | "worn" | 
 }
 
 test("G7.87 รุ่น 11 → 12: ข้อมูลเดิมครบ NULL ใช้กติกาเดิม · ของมีเกรดย้ายทุกทางได้ชิ้นเดียวแม้ส่งซ้ำ · ถอยกลับบนสำเนา", async (t) => {
-  assert.equal(SCHEMA_VERSION, 12);
+  assert.equal(SCHEMA_VERSION, 13, "รุ่น 12 เกรดรายชิ้น · รุ่น 13 ตีบวก");
   const now = Date.now();
   const saves = tempSaves(t);
   seedV11(saves.file, now);
@@ -92,11 +104,11 @@ test("G7.87 รุ่น 11 → 12: ข้อมูลเดิมครบ NULL
   const v11Tables = tables(v11), v11Schema = schemaOf(v11), v11Rows = dump(v11, v11Tables);
   v11.close();
 
-  // ---------- อัปเดตรุ่น 12 (เปิดด้วยระบบบันทึกจริง) ----------
+  // ---------- อัปเดตรุ่น 11 → ล่าสุด (เปิดด้วยระบบบันทึกจริง) ----------
   let s = saves.open();
   {
     const raw = new DatabaseSync(saves.file, { readOnly: true });
-    assert.equal(version(raw), 12);
+    assert.equal(version(raw), SCHEMA_VERSION);
     healthy(raw);
     assert.deepEqual(dump(raw, v11Tables), v11Rows, "ทุกแถวเดิมอยู่ครบ");
     for (const tb of QUALITY_TABLES) assert.equal(Number(one(raw, `SELECT COUNT(*) AS n FROM ${tb} WHERE quality_json IS NOT NULL`)!.n), 0, tb);
@@ -196,19 +208,22 @@ test("G7.87 รุ่น 11 → 12: ข้อมูลเดิมครบ NULL
     const db = new DatabaseSync(copy, { enableForeignKeyConstraints: true });
     const before = dump(db, v11Tables);
     assert.equal(Number(one(db, "SELECT COUNT(*) AS n FROM buyback_entries WHERE quality_json IS NOT NULL")!.n), 1);
+    db.exec("BEGIN IMMEDIATE"); db.exec(DOWNGRADE_13_TO_12); db.exec("COMMIT");
+    assert.equal(version(db), 12);
     db.exec("BEGIN IMMEDIATE"); db.exec(DOWNGRADE_12_TO_11); db.exec("COMMIT");
     assert.equal(version(db), 11);
     healthy(db);
     assert.deepEqual(schemaOf(db), v11Schema, "โครงสร้างเหมือนไฟล์รุ่น 11 ทุกตาราง");
+    assert.deepEqual(tables(db).filter((n) => !v11Tables.includes(n)), SIDE_TABLES, "เหลือแค่ตารางเสริมนอกเลขรุ่น");
     assert.deepEqual(dump(db, v11Tables), before, "ข้อมูลทุกแถวอยู่ครบ (ขาดแค่เกรด)");
     migrate(db, 11);
     assert.equal(version(db), 11);
     db.close();
   }
-  // สำเนาที่ถอยแล้วอัปเดตขึ้นรุ่น 12 ได้อีก ทุกชิ้นเป็น NULL (ของธรรมดา)
+  // สำเนาที่ถอยแล้วอัปเดตขึ้นรุ่นล่าสุดได้อีก ทุกชิ้นเป็น NULL (ของธรรมดา)
   const again = new DatabaseSync(copy, { enableForeignKeyConstraints: true });
   migrate(again);
-  assert.equal(version(again), 12);
+  assert.equal(version(again), SCHEMA_VERSION);
   healthy(again);
   for (const tb of QUALITY_TABLES) assert.equal(Number(one(again, `SELECT COUNT(*) AS n FROM ${tb} WHERE quality_json IS NOT NULL`)!.n), 0, tb);
   again.close();

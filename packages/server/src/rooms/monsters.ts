@@ -52,6 +52,7 @@ export interface MonsterHost {
 
 export interface PendingAttack {
   actionId: string;
+  landed?: boolean;
   move: MoveDef;
   startedAt: number;
   resolvesAt: number;
@@ -91,6 +92,16 @@ export class MonsterBrain {
   private wanderTo: Point | null = null;
   private idleUntil = 0;
   private recoverUntil = 0;
+  private flareCount = 0;
+  private offBalanceUntil = 0;
+  shieldFactor(now:number) {
+    if(this.def.codexKey==="grove-amber-cleft" || this.def.codexKey==="mill-shale-gecko")return now<this.offBalanceUntil ? 1.25 : 1;
+    if(this.def.codexKey==="camp-coal-pot")return now<this.offBalanceUntil ? 1.30 : 1;
+    if(this.def.codexKey==="tower-hearth-boar")return now<this.offBalanceUntil ? 1.35 : 1;
+    if(this.def.codexKey==="stairs-sunhorn-ram")return now<this.offBalanceUntil ? 1.3 : 1;
+    if(this.def.codexKey!=="slate-pangolin")return 1;
+    return now<this.offBalanceUntil ? 1.5 : this.attack||this.charge ? .8 : 1;
+  }
   private attackReadyAt = 0;
   private respawnAt = 0;
   /** กำลังเดินกลับบ้านหลังไล่ไกลเกิน leashRadius */
@@ -111,6 +122,7 @@ export class MonsterBrain {
   /** (G6.10) รหัสฮิตที่คิดแล้วในชีวิตนี้ (shieldHitKey) ฮิตรหัสเดิมไม่คิดซ้ำ · ล้างเมื่อเกิดใหม่ */
   private readonly hitKeys = new Set<string>();
   /** (G6.3) ด้วงพุ่งหลังจังหวะโดน · null = ไม่ได้พุ่ง */
+  private returnDive=false;
   private charge: ChargeRun | null = null;
   /** (G5.14) กำลังกระเด็นจากกระแทกโล่: ทิศ ระยะทั้งหมด ระยะที่ไปแล้ว เวลาเริ่ม และนานเท่าไร */
   private knock: { dx: number; dy: number; distance: number; done: number; startedAt: number; ms: number } | null = null;
@@ -129,6 +141,7 @@ export class MonsterBrain {
   ) {
     this.state.id = id;
     this.state.typeId = def.typeId;
+    this.state.level=def.level??1;
     this.reset(host);
   }
 
@@ -158,7 +171,9 @@ export class MonsterBrain {
    * ฟื้นแล้วเริ่มง้างใหม่ได้ทันทีถ้าเป้ายังอยู่ในระยะ (ตาม rules.mjs: windup ใหม่ที่เวลาสิ้นสุดสตัน)
    */
   stun(until: number) {
+    this.offBalanceUntil = 0;
     this.attack = null;
+    this.returnDive=false;
     this.charge = null;
     this.wanderTo = null;
     this.push = { x: 0, y: 0 };
@@ -197,6 +212,7 @@ export class MonsterBrain {
     }
     this.knock = { dx, dy, distance: distanceTotal, done: 0, startedAt: now, ms };
     // (G5.14 × G6.3) กระแทกโล่หยุดด้วงที่กำลังพุ่ง ไม่ให้พุ่งต่อพร้อมกระเด็น
+    this.returnDive=false;
     this.charge = null;
     this.push = { x: 0, y: 0 };
     this.wanderTo = null;
@@ -234,6 +250,8 @@ export class MonsterBrain {
   }
 
   private tauntSpeed = 1;
+  private mageChillUntil = 0;
+  mageChill(until:number) { this.mageChillUntil = Math.max(this.mageChillUntil,until); }
 
   private clearTaunt() {
     this.tauntSpeed = 1;
@@ -246,6 +264,7 @@ export class MonsterBrain {
   }
 
   private reset(host: MonsterHost) {
+    this.offBalanceUntil = 0;
     this.state.x = this.home.x;
     this.state.y = this.home.y;
     this.state.hp = this.def.maxHp;
@@ -255,8 +274,10 @@ export class MonsterBrain {
     this.damageBy.clear();
     this.targetSession = null;
     this.attack = null;
+    this.returnDive=false;
     this.charge = null;
     this.attackCount = 0;
+    this.flareCount = 0;
     this.wanderTo = null;
     this.returning = false;
     this.push = { x: 0, y: 0 };
@@ -300,6 +321,7 @@ export class MonsterBrain {
     this.state.hp = 0;
     this.setMode("dead");
     this.attack = null;
+    this.returnDive=false;
     this.charge = null;
     this.targetSession = null;
     this.wanderTo = null;
@@ -336,6 +358,7 @@ export class MonsterBrain {
     if (this.state.mode === "dead") {
       if (now >= this.respawnAt) {
         this.spawnSeq += 1;
+        this.mageChillUntil = 0;
         this.reset(host);
       }
       return;
@@ -361,8 +384,25 @@ export class MonsterBrain {
         // (G6.3) กระต่ายกลับถึงจุดเริ่มท่าตอนเตะ (ตัดสินด้วยพื้นที่ที่ล็อกไว้ตอนเริ่มง้างอยู่แล้ว)
         if (attack.motion?.kind === "hop-back" && attack.origin) this.moveTo(host, attack.origin);
         host.resolveMonsterAttack(this, attack);
+        const key=this.def.codexKey;
+        const first=attack.move!==this.def.followup?.move;
+        if(key==="stairs-ringtail-civet" && attack.landed)
+          this.startCharge({kind:"charge",distance:55,ms:280},this.state.facing+Math.PI,now);
+        const canEcho=key!=="stairs-ember-squirrel" || (first && ++this.flareCount%2===0);
+        if(first && canEcho && this.def.followup && attack.landed){
+          this.startAttack(host,this.def.followup,attack.targetSession);
+          return;
+        }
+        this.returnDive=key==="tower-pennant-bat" && !!attack.landed;
+        const miss=!attack.landed && attack.move!==this.def.followup?.move;
+        if(miss && (key==="camp-coal-pot" || key==="mill-shale-gecko"))this.offBalanceUntil=now+1200;
+        if(miss && (key==="grove-amber-cleft" || key==="tower-hearth-boar"))this.offBalanceUntil=now+1300;
+        if(miss && (key==="slate-pangolin" || key==="stairs-sunhorn-ram"))this.offBalanceUntil=now+1200;
         this.recoverUntil = Math.max(attack.resolvesAt, attack.startedAt + attack.move.durationMs);
-        this.attackReadyAt = attack.startedAt + attack.move.cooldownMs;
+        if(miss && key==="stairs-hidden-pear")this.recoverUntil=Math.max(this.recoverUntil,now+800);
+        if(miss && (key==="stairs-gale-hawk" || key==="maple-fang"))this.recoverUntil=Math.max(this.recoverUntil,now+1000);
+        this.recoverUntil=Math.max(this.recoverUntil,this.offBalanceUntil);
+        this.attackReadyAt = attack.startedAt + attack.move.cooldownMs + (miss ? (key==="grove-timber-sawyer"?700:key==="grove-cinder-stag"?950:key==="tower-blossom-mantis" || key==="mill-flour-mimic"?650:key==="camp-provision-rat" || key==="mill-wind-kite"?550:key==="camp-gale-wheel"?750:0) : 0);
         this.setMode("idle");
         if (attack.motion?.kind === "charge" && attack.angle !== undefined) this.startCharge(attack.motion, attack.angle, now);
       } else if (this.attack.motion?.kind === "hop-back") {
@@ -370,7 +410,15 @@ export class MonsterBrain {
       }
       return;
     }
-    if (this.charge) this.runCharge(host, dt, now);
+    if (this.charge) {
+      const angle=Math.atan2(this.charge.uy,this.charge.ux);
+      this.runCharge(host, dt, now);
+      if(!this.charge && this.returnDive){
+        this.returnDive=false;
+        this.startCharge({kind:"charge",distance:65,ms:320},angle+Math.PI,now);
+      }
+      if(this.charge && this.def.codexKey==="tower-pennant-bat")return;
+    }
 
     if (this.shieldUntil > 0 && (now >= this.shieldUntil || distance(this.home, this.state) <= this.def.wanderRadius)) {
       this.shieldUntil = 0;
@@ -385,7 +433,7 @@ export class MonsterBrain {
     const next = this.nextAttack;
     if (target && next) {
       const [sessionId, p] = target;
-      if (this.giveUpReset?.giveUpAcrossWater && segmentHitsRects(this.water, this.state, p)) {
+      if (!this.def.typeId.startsWith("hollow.") && this.giveUpReset?.giveUpAcrossWater && segmentHitsRects(this.water, this.state, p)) {
         this.giveUpChase(host);
         return;
       }
@@ -399,7 +447,7 @@ export class MonsterBrain {
       this.wanderTo = null;
       if (d > stopAt) {
         // ไล่ตรงเข้าหา ทางตรงตันแล้วเลี้ยงหลบ (ไม่หาเส้นทาง)
-        const step = Math.min(this.def.chaseSpeed * this.tauntSpeed * dt, d - stopAt);
+        const step = Math.min(this.def.chaseSpeed * this.tauntSpeed * dt * (now < this.mageChillUntil ? .65 : 1), d - stopAt);
         const progress = this.moveToward(host, p, step, d, true);
         // กติกาเดิม: ใน 1.2 วินาทีเข้าใกล้ได้รวมไม่ถึง 20% ของที่เดินได้ (เช่นติดลำธาร เลี้ยงไปมาไม่คืบ): เลิกไล่ เดินกลับบ้าน
         // วัดรวมทั้งช่วง ไม่ใช่ทีละก้าว เพราะที่ริมน้ำสไลม์อาจเลี้ยงออกแล้วไถลกลับสลับกันไป
@@ -577,7 +625,7 @@ export class MonsterBrain {
         return;
       }
       this.state.facing = angleTo(this.state, this.wanderTo);
-      const step = Math.min(this.def.wanderSpeed * dt, d);
+      const step = Math.min(this.def.wanderSpeed * dt * (now < this.mageChillUntil ? .65 : 1), d);
       // เลี้ยงหลบเฉพาะตอนเดินกลับบ้าน · จุดเดินเล่นสุ่มที่ไปไม่ถึงก็แค่เลิก (ประหยัดการคำนวณ)
       const progress = this.moveToward(host, this.wanderTo, step, d, this.goingHome);
       // ชนของแล้วไถลไม่ไปไหน (ติดมุม): เลิกเป้านี้ พักแล้วสุ่มใหม่ ไม่หาทางอ้อม

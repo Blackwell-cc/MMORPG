@@ -29,5 +29,70 @@
   "defaultBranch": "main",
   "teamOverview": "coord/README.md",
   "localMultiplayerVerified": true,
-  "verificationReport": "coord/codex-main-check-2026-12-13.md"
+  "verificationReport": "coord/codex-main-check-2026-12-13.md",
+  "noviceOutfit": {
+    "task": "G7.89",
+    "approvedOption": "B",
+    "branch": "codex/novice-outfit-b",
+    "verifiedOn": "2026-12-20",
+    "prototypePlayable": true,
+    "localMultiplayerVerified": true,
+    "onlineVerified": true,
+    "deployed": true,
+    "claudeAcknowledged": false,
+    "playUrl": "https://boss-metabolism-differences-displaying.trycloudflare.com",
+    "report": "coord/novice-beta-release.md",
+    "approved": true,
+    "version": "01eda312",
+    "onlineVerificationScope": "Public health/build version and exact approved neck asset hashes only; owner tested gameplay before release; no repeat gameplay test.",
+    "headwearFix": {
+      "task": "G18.48",
+      "frontendVersion": "fbf8a46f",
+      "deployed": true,
+      "report": "coord/empty-head-fix.md"
+    }
+  },
+  "noviceProgression": {
+    "tasks": [
+      "G4.25",
+      "G5.1"
+    ],
+    "branch": "codex/novice-progression",
+    "published": true,
+    "implementationCommit": "4a390620",
+    "verifiedMain": "8e19c9af",
+    "verifiedOn": "2026-12-20",
+    "prototypePlayable": true,
+    "localMultiplayerVerified": true,
+    "onlineVerified": false,
+    "deployed": false,
+    "claudeAcknowledged": false,
+    "playUrl": "http://127.0.0.1:5374/?port=2620&slot=novice-owner",
+    "report": "coord/novice-progression.md"
+  },
+  "friendBeta": {
+    "task": "G7.97",
+    "version": "b7c31031",
+    "verifiedOn": "2026-12-21",
+    "deployed": true,
+    "onlineVerified": false,
+    "scope": "Invite-only local beta over Frostglass fe03db32. Approved R2 clothing fit, 2860 static portrait checks, 13 maps, 13 characters on schema 13. No server or save format changes.",
+    "externalFriendPlaytestVerified": false,
+    "report": "coord/mixed-clothing-797/README.md",
+    "frontendVersion": "b7c31031",
+    "frontendReport": "coord/mixed-clothing-797/README.md",
+    "tasks": [
+      "G7.91",
+      "G7.92",
+      "G7.93",
+      "G7.94",
+      "G7.95",
+      "G7.97"
+    ],
+    "available": false,
+    "pendingVersion": "c674de7f",
+    "availabilityNote": "2026-12-21 local 8096 healthy, invite-only. Cloudflare Tunnel launch blocked by automatic review. Public access unverified. Separate G1 accounts release c674de7f still held by owner.",
+    "pendingReleaseStatus": "held-by-owner",
+    "localAvailable": true
+  }
 }

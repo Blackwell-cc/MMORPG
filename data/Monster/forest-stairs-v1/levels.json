@@ -1,0 +1,542 @@
+{
+  "mapId": "forest-stairs-01",
+  "version": 1,
+  "approval": {
+    "scale": "approved",
+    "balance": "approved",
+    "live": false
+  },
+  "species": [
+    {
+      "key": "hidden-pear",
+      "name": "แพร์เขี้ยวซ่อน",
+      "element": "plant",
+      "habitat": "ใต้ต้นแพร์",
+      "visual": {
+        "heightVsWarrior": 0.6,
+        "lift": 0
+      },
+      "lore": "แพร์ป่าซ่อนฟันไว้ใต้เปลือก ใบชี้ตั้งก่อนกระโดดงับ",
+      "combat": {
+        "aggroRadius": 0,
+        "chaseSpeed": 92,
+        "respawnMs": 8000,
+        "windupMs": 780,
+        "attackPeriodMs": 2100,
+        "shield": {
+          "stunMs": 1200,
+          "bonusPct": 40
+        }
+      },
+      "move": {
+        "id": "spring-bite",
+        "name": "งับใต้ใบ",
+        "shape": "cone",
+        "reach": 130,
+        "spreadDeg": 85
+      },
+      "ability": {
+        "description": "หลบข้างตอนใบตั้ง หากงับพลาดจะติดพื้น 0.8 วิ ไม่มีท่าซ้ำ",
+        "missRecoveryMs": 800
+      },
+      "levels": [
+        {
+          "level": 16,
+          "maxHp": 649,
+          "maxShield": 186,
+          "basicDamage": 32,
+          "followupDamage": 0,
+          "exp": 61,
+          "jobExp": 30,
+          "stats": {
+            "str": 30,
+            "agi": 20,
+            "vit": 31,
+            "int": 15,
+            "dex": 24,
+            "luk": 11
+          }
+        },
+        {
+          "level": 17,
+          "maxHp": 697,
+          "maxShield": 196,
+          "basicDamage": 34,
+          "followupDamage": 0,
+          "exp": 64,
+          "jobExp": 32,
+          "stats": {
+            "str": 31,
+            "agi": 21,
+            "vit": 32,
+            "int": 15,
+            "dex": 25,
+            "luk": 11
+          }
+        },
+        {
+          "level": 18,
+          "maxHp": 746,
+          "maxShield": 206,
+          "basicDamage": 36,
+          "followupDamage": 0,
+          "exp": 67,
+          "jobExp": 33,
+          "stats": {
+            "str": 32,
+            "agi": 21,
+            "vit": 33,
+            "int": 16,
+            "dex": 26,
+            "luk": 12
+          }
+        }
+      ]
+    },
+    {
+      "key": "ringtail-civet",
+      "name": "ชะมดหางปล้อง",
+      "element": "normal",
+      "habitat": "ชายสวนแพร์",
+      "visual": {
+        "heightVsWarrior": 0.68,
+        "lift": 0
+      },
+      "lore": "ชะมดขโมยลูกแพร์ชอบวิ่งวนรอบตะกร้า หางม้วนก่อนตะปบ",
+      "combat": {
+        "aggroRadius": 0,
+        "chaseSpeed": 139,
+        "respawnMs": 8000,
+        "windupMs": 560,
+        "attackPeriodMs": 1720,
+        "shield": {
+          "stunMs": 1100,
+          "bonusPct": 40
+        }
+      },
+      "move": {
+        "id": "side-rake",
+        "name": "ตะปบเฉียง",
+        "shape": "cone",
+        "reach": 138,
+        "spreadDeg": 100
+      },
+      "ability": {
+        "description": "ถ้าตะปบโดนจะถอย 55 หน่วยครั้งเดียวตามทางว่าง ถ้าพลาดจะไม่ถอย เป็นจังหวะให้สายประชิดสวน",
+        "retreatOnHit": 55,
+        "retreatMs": 280
+      },
+      "levels": [
+        {
+          "level": 16,
+          "maxHp": 640,
+          "maxShield": 180,
+          "basicDamage": 28,
+          "followupDamage": 0,
+          "exp": 61,
+          "jobExp": 30,
+          "stats": {
+            "str": 29,
+            "agi": 32,
+            "vit": 23,
+            "int": 7,
+            "dex": 30,
+            "luk": 16
+          }
+        },
+        {
+          "level": 17,
+          "maxHp": 688,
+          "maxShield": 190,
+          "basicDamage": 30,
+          "followupDamage": 0,
+          "exp": 64,
+          "jobExp": 32,
+          "stats": {
+            "str": 30,
+            "agi": 33,
+            "vit": 24,
+            "int": 7,
+            "dex": 31,
+            "luk": 16
+          }
+        },
+        {
+          "level": 18,
+          "maxHp": 737,
+          "maxShield": 200,
+          "basicDamage": 32,
+          "followupDamage": 0,
+          "exp": 67,
+          "jobExp": 33,
+          "stats": {
+            "str": 31,
+            "agi": 33,
+            "vit": 25,
+            "int": 8,
+            "dex": 32,
+            "luk": 17
+          }
+        }
+      ]
+    },
+    {
+      "key": "wavefin-viper",
+      "name": "อสรพิษครีบคลื่น",
+      "element": "water",
+      "habitat": "ริมตาน้ำ",
+      "visual": {
+        "heightVsWarrior": 0.78,
+        "lift": 0
+      },
+      "lore": "งูตาน้ำกางครีบแล้วฉกตรง ก่อนส่งคลื่นตามแนวเดิม",
+      "combat": {
+        "aggroRadius": 0,
+        "chaseSpeed": 112,
+        "respawnMs": 8000,
+        "windupMs": 720,
+        "attackPeriodMs": 2250,
+        "shield": {
+          "stunMs": 1150,
+          "bonusPct": 40
+        }
+      },
+      "move": {
+        "id": "ripple-strike",
+        "name": "ฉกคลื่นคู่",
+        "shape": "rect",
+        "reach": 220,
+        "width": 76
+      },
+      "ability": {
+        "description": "ฉกโดนจึงปล่อยคลื่นซ้ำหลัง 0.65 วิ หลบออกข้างได้ ถ้าฉกพลาดหรือโดน BREAK คลื่นจะหาย",
+        "requiresFirstHit": true,
+        "followupAfterMs": 650,
+        "lockDirection": true
+      },
+      "levels": [
+        {
+          "level": 17,
+          "maxHp": 692,
+          "maxShield": 202,
+          "basicDamage": 24,
+          "followupDamage": 15,
+          "exp": 65,
+          "jobExp": 32,
+          "stats": {
+            "str": 31,
+            "agi": 28,
+            "vit": 27,
+            "int": 21,
+            "dex": 31,
+            "luk": 12
+          }
+        },
+        {
+          "level": 18,
+          "maxHp": 741,
+          "maxShield": 212,
+          "basicDamage": 26,
+          "followupDamage": 16,
+          "exp": 68,
+          "jobExp": 34,
+          "stats": {
+            "str": 32,
+            "agi": 29,
+            "vit": 28,
+            "int": 21,
+            "dex": 32,
+            "luk": 12
+          }
+        },
+        {
+          "level": 19,
+          "maxHp": 791,
+          "maxShield": 222,
+          "basicDamage": 28,
+          "followupDamage": 17,
+          "exp": 71,
+          "jobExp": 35,
+          "stats": {
+            "str": 33,
+            "agi": 29,
+            "vit": 29,
+            "int": 22,
+            "dex": 33,
+            "luk": 13
+          }
+        }
+      ]
+    },
+    {
+      "key": "gale-hawk",
+      "name": "เหยี่ยวปีกวายุ",
+      "element": "wind",
+      "habitat": "ลานแดด",
+      "visual": {
+        "heightVsWarrior": 0.86,
+        "lift": 34
+      },
+      "lore": "เหยี่ยวลานแดดหุบปีก เงาบนพื้นบอกแนวพุ่ง",
+      "combat": {
+        "aggroRadius": 0,
+        "chaseSpeed": 152,
+        "respawnMs": 8000,
+        "windupMs": 850,
+        "attackPeriodMs": 2100,
+        "shield": {
+          "stunMs": 1150,
+          "bonusPct": 40
+        }
+      },
+      "move": {
+        "id": "shadow-dive",
+        "name": "โฉบตามเงา",
+        "shape": "rect",
+        "reach": 300,
+        "width": 88
+      },
+      "ability": {
+        "description": "ล็อกทิศตั้งแต่เริ่มหุบปีก โฉบพลาดจะลงพื้นพัก 1 วิ โจมตีได้ทั้งตอนบินและลงพื้น",
+        "lockDirection": true,
+        "chargeDistance": 245,
+        "chargeMs": 310,
+        "missRecoveryMs": 1000
+      },
+      "levels": [
+        {
+          "level": 18,
+          "maxHp": 750,
+          "maxShield": 194,
+          "basicDamage": 39,
+          "followupDamage": 0,
+          "exp": 68,
+          "jobExp": 34,
+          "stats": {
+            "str": 36,
+            "agi": 35,
+            "vit": 25,
+            "int": 13,
+            "dex": 34,
+            "luk": 14
+          }
+        },
+        {
+          "level": 19,
+          "maxHp": 800,
+          "maxShield": 204,
+          "basicDamage": 41,
+          "followupDamage": 0,
+          "exp": 71,
+          "jobExp": 35,
+          "stats": {
+            "str": 37,
+            "agi": 36,
+            "vit": 26,
+            "int": 13,
+            "dex": 35,
+            "luk": 14
+          }
+        },
+        {
+          "level": 20,
+          "maxHp": 851,
+          "maxShield": 214,
+          "basicDamage": 43,
+          "followupDamage": 0,
+          "exp": 74,
+          "jobExp": 37,
+          "stats": {
+            "str": 38,
+            "agi": 36,
+            "vit": 27,
+            "int": 14,
+            "dex": 36,
+            "luk": 15
+          }
+        }
+      ]
+    },
+    {
+      "key": "ember-squirrel",
+      "name": "กระรอกสนไฟ",
+      "element": "fire",
+      "habitat": "ดงเมเปิล",
+      "visual": {
+        "heightVsWarrior": 0.8,
+        "lift": 0
+      },
+      "lore": "ยางสนในเกล็ดหางสะสมความร้อน หางสว่างจัดก่อนครั้งที่สอง",
+      "combat": {
+        "aggroRadius": 0,
+        "chaseSpeed": 132,
+        "respawnMs": 8000,
+        "windupMs": 700,
+        "attackPeriodMs": 1950,
+        "shield": {
+          "stunMs": 1100,
+          "bonusPct": 40
+        }
+      },
+      "move": {
+        "id": "pine-flare",
+        "name": "หางสนสะบัดไฟ",
+        "shape": "cone",
+        "reach": 162,
+        "spreadDeg": 110
+      },
+      "ability": {
+        "description": "ทุกครั้งที่สองหากฟาดโดน จะเกิดไฟวาบอีกครั้งในพัดเดิมหลัง 0.8 วิ อ้อมหลังหรือ BREAK เพื่อตัดไฟ การเบรกไม่เริ่มนับใหม่ ไม่มีไหม้สะสม",
+        "requiresFirstHit": true,
+        "followupAfterMs": 800,
+        "everyNthAttack": 2,
+        "lockDirection": true,
+        "resetCounterOnBreak": false
+      },
+      "levels": [
+        {
+          "level": 19,
+          "maxHp": 806,
+          "maxShield": 210,
+          "basicDamage": 35,
+          "followupDamage": 10,
+          "exp": 72,
+          "jobExp": 36,
+          "stats": {
+            "str": 33,
+            "agi": 33,
+            "vit": 29,
+            "int": 24,
+            "dex": 32,
+            "luk": 15
+          }
+        },
+        {
+          "level": 20,
+          "maxHp": 857,
+          "maxShield": 220,
+          "basicDamage": 37,
+          "followupDamage": 11,
+          "exp": 75,
+          "jobExp": 37,
+          "stats": {
+            "str": 34,
+            "agi": 34,
+            "vit": 30,
+            "int": 24,
+            "dex": 33,
+            "luk": 15
+          }
+        },
+        {
+          "level": 21,
+          "maxHp": 909,
+          "maxShield": 230,
+          "basicDamage": 39,
+          "followupDamage": 12,
+          "exp": 78,
+          "jobExp": 39,
+          "stats": {
+            "str": 35,
+            "agi": 34,
+            "vit": 31,
+            "int": 25,
+            "dex": 34,
+            "luk": 16
+          }
+        }
+      ]
+    },
+    {
+      "key": "sunhorn-ram",
+      "name": "แกะเขาสุริยัน",
+      "element": "earth",
+      "habitat": "นาฬิกาแดด",
+      "visual": {
+        "heightVsWarrior": 0.98,
+        "lift": 0
+      },
+      "lore": "แกะเฝ้านาฬิกาแดดก้มเขาและขูดพื้นก่อนพุ่งเป็นเส้นตรง",
+      "combat": {
+        "aggroRadius": 0,
+        "chaseSpeed": 98,
+        "respawnMs": 8000,
+        "windupMs": 1050,
+        "attackPeriodMs": 2500,
+        "shield": {
+          "stunMs": 1350,
+          "bonusPct": 45
+        }
+      },
+      "move": {
+        "id": "sun-charge",
+        "name": "เขาชนตะวัน",
+        "shape": "rect",
+        "reach": 295,
+        "width": 112
+      },
+      "ability": {
+        "description": "เกราะหนา 25% รวมในตารางแล้ว พุ่งพลาดเสียหลัก 1.2 วิ รับดาเมจเกราะเพิ่ม 30% ส่วนเกินจากโบนัสไม่เข้า HP",
+        "shieldScaleIncluded": 1.25,
+        "lockDirection": true,
+        "chargeDistance": 245,
+        "chargeMs": 420,
+        "missRecoveryMs": 1200,
+        "missShieldBonusPct": 30
+      },
+      "levels": [
+        {
+          "level": 20,
+          "maxHp": 838,
+          "maxShield": 283,
+          "basicDamage": 47,
+          "followupDamage": 0,
+          "exp": 79,
+          "jobExp": 39,
+          "stats": {
+            "str": 41,
+            "agi": 22,
+            "vit": 45,
+            "int": 10,
+            "dex": 31,
+            "luk": 14
+          }
+        },
+        {
+          "level": 21,
+          "maxHp": 890,
+          "maxShield": 295,
+          "basicDamage": 49,
+          "followupDamage": 0,
+          "exp": 82,
+          "jobExp": 41,
+          "stats": {
+            "str": 42,
+            "agi": 23,
+            "vit": 46,
+            "int": 10,
+            "dex": 32,
+            "luk": 14
+          }
+        },
+        {
+          "level": 22,
+          "maxHp": 943,
+          "maxShield": 308,
+          "basicDamage": 51,
+          "followupDamage": 0,
+          "exp": 85,
+          "jobExp": 42,
+          "stats": {
+            "str": 43,
+            "agi": 23,
+            "vit": 47,
+            "int": 11,
+            "dex": 33,
+            "luk": 15
+          }
+        }
+      ]
+    }
+  ]
+}

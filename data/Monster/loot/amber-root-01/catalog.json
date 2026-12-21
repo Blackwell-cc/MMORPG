@@ -1,0 +1,1299 @@
+{
+  "affixes": {
+    "weights": {
+      "primary": {
+        "damage": 35,
+        "crit": 30,
+        "break": 25,
+        "mp": 10
+      },
+      "secondary": {
+        "hp": 35,
+        "guard": 35,
+        "break": 20,
+        "mp": 10
+      },
+      "head": {
+        "mp": 30,
+        "hp": 30,
+        "crit": 25,
+        "damage": 15
+      },
+      "body": {
+        "hp": 40,
+        "guard": 30,
+        "mp": 20,
+        "damage": 10
+      },
+      "legs": {
+        "hp": 30,
+        "crit": 30,
+        "guard": 20,
+        "mp": 20
+      }
+    },
+    "tiers": [
+      65,
+      30,
+      5
+    ],
+    "values": {
+      "hp": [
+        4,
+        6,
+        8
+      ],
+      "mp": [
+        3,
+        4,
+        5
+      ],
+      "damage": [
+        35,
+        55,
+        75
+      ],
+      "crit": [
+        25,
+        40,
+        55
+      ],
+      "break": [
+        60,
+        90,
+        120
+      ],
+      "guard": [
+        20,
+        30,
+        40
+      ]
+    },
+    "levelMultiplier": 1.5,
+    "unique": true
+  },
+  "mapId": "amber-root-01",
+  "status": "approved",
+  "betaEnabled": true,
+  "policy": "one-final-winner-per-eligible-kill",
+  "unitDenominator": 100000,
+  "grades": {
+    "common": {
+      "probability": 0.6,
+      "options": 0
+    },
+    "uncommon": {
+      "probability": 0.25,
+      "options": 1
+    },
+    "rare": {
+      "probability": 0.15,
+      "options": 2
+    }
+  },
+  "caps": {
+    "hp": 100,
+    "mp": 65,
+    "crit": 400,
+    "damage": 500,
+    "break": 650,
+    "guard": 300
+  },
+  "items": {
+    "ag-goldfish-bell-material": {
+      "id": "ag-goldfish-bell-material",
+      "name": "วุ้นหยดแก้ว",
+      "pool": "material",
+      "sellPrice": 17,
+      "maxStack": 99,
+      "icon": 0,
+      "sheet": "mat"
+    },
+    "ag-goldfish-bell-trade": {
+      "id": "ag-goldfish-bell-trade",
+      "name": "เกล็ดปลาทอง",
+      "pool": "trade",
+      "sellPrice": 14,
+      "maxStack": 99,
+      "icon": 6,
+      "sheet": "mat"
+    },
+    "ag-goldfish-bell-collectible": {
+      "id": "ag-goldfish-bell-collectible",
+      "name": "ครีบโคมพลิ้ว",
+      "pool": "collectible",
+      "sellPrice": 44,
+      "maxStack": 99,
+      "icon": 12,
+      "sheet": "mat"
+    },
+    "ag-goldfish-bell-treasure": {
+      "id": "ag-goldfish-bell-treasure",
+      "name": "มุกมัจฉาคราม",
+      "pool": "treasure",
+      "sellPrice": 245,
+      "maxStack": 99,
+      "icon": 18,
+      "sheet": "mat"
+    },
+    "ag-amber-cleft-material": {
+      "id": "ag-amber-cleft-material",
+      "name": "แร่อำพันดิบ",
+      "pool": "material",
+      "sellPrice": 18,
+      "maxStack": 99,
+      "icon": 1,
+      "sheet": "mat"
+    },
+    "ag-amber-cleft-trade": {
+      "id": "ag-amber-cleft-trade",
+      "name": "เศษหินกราม",
+      "pool": "trade",
+      "sellPrice": 15,
+      "maxStack": 99,
+      "icon": 7,
+      "sheet": "mat"
+    },
+    "ag-amber-cleft-collectible": {
+      "id": "ag-amber-cleft-collectible",
+      "name": "เขี้ยวอำพัน",
+      "pool": "collectible",
+      "sellPrice": 46,
+      "maxStack": 99,
+      "icon": 13,
+      "sheet": "mat"
+    },
+    "ag-amber-cleft-treasure": {
+      "id": "ag-amber-cleft-treasure",
+      "name": "นัยน์ตาศิลา",
+      "pool": "treasure",
+      "sellPrice": 260,
+      "maxStack": 99,
+      "icon": 19,
+      "sheet": "mat"
+    },
+    "ag-timber-sawyer-material": {
+      "id": "ag-timber-sawyer-material",
+      "name": "แก่นไม้ตอเก่า",
+      "pool": "material",
+      "sellPrice": 18,
+      "maxStack": 99,
+      "icon": 2,
+      "sheet": "mat"
+    },
+    "ag-timber-sawyer-trade": {
+      "id": "ag-timber-sawyer-trade",
+      "name": "ฟันเลื่อยบิ่น",
+      "pool": "trade",
+      "sellPrice": 15,
+      "maxStack": 99,
+      "icon": 8,
+      "sheet": "mat"
+    },
+    "ag-timber-sawyer-collectible": {
+      "id": "ag-timber-sawyer-collectible",
+      "name": "เลื่อยมือโจร",
+      "pool": "collectible",
+      "sellPrice": 48,
+      "maxStack": 99,
+      "icon": 14,
+      "sheet": "mat"
+    },
+    "ag-timber-sawyer-treasure": {
+      "id": "ag-timber-sawyer-treasure",
+      "name": "เหรียญวงปี",
+      "pool": "treasure",
+      "sellPrice": 275,
+      "maxStack": 99,
+      "icon": 20,
+      "sheet": "mat"
+    },
+    "ag-birch-whistler-material": {
+      "id": "ag-birch-whistler-material",
+      "name": "เปลือกเบิร์ชม้วน",
+      "pool": "material",
+      "sellPrice": 19,
+      "maxStack": 99,
+      "icon": 3,
+      "sheet": "mat"
+    },
+    "ag-birch-whistler-trade": {
+      "id": "ag-birch-whistler-trade",
+      "name": "ท่อขลุ่ยร้าว",
+      "pool": "trade",
+      "sellPrice": 16,
+      "maxStack": 99,
+      "icon": 9,
+      "sheet": "mat"
+    },
+    "ag-birch-whistler-collectible": {
+      "id": "ag-birch-whistler-collectible",
+      "name": "ขลุ่ยสามเสียง",
+      "pool": "collectible",
+      "sellPrice": 51,
+      "maxStack": 99,
+      "icon": 15,
+      "sheet": "mat"
+    },
+    "ag-birch-whistler-treasure": {
+      "id": "ag-birch-whistler-treasure",
+      "name": "เข็มกลัดใบเบิร์ชเงิน",
+      "pool": "treasure",
+      "sellPrice": 290,
+      "maxStack": 99,
+      "icon": 21,
+      "sheet": "mat"
+    },
+    "ag-cinder-stag-material": {
+      "id": "ag-cinder-stag-material",
+      "name": "เขากวางเพลิง",
+      "pool": "material",
+      "sellPrice": 20,
+      "maxStack": 99,
+      "icon": 4,
+      "sheet": "mat"
+    },
+    "ag-cinder-stag-trade": {
+      "id": "ag-cinder-stag-trade",
+      "name": "กีบเถ้าถ่าน",
+      "pool": "trade",
+      "sellPrice": 17,
+      "maxStack": 99,
+      "icon": 10,
+      "sheet": "mat"
+    },
+    "ag-cinder-stag-collectible": {
+      "id": "ag-cinder-stag-collectible",
+      "name": "จี้เขากวางชาด",
+      "pool": "collectible",
+      "sellPrice": 54,
+      "maxStack": 99,
+      "icon": 16,
+      "sheet": "mat"
+    },
+    "ag-cinder-stag-treasure": {
+      "id": "ag-cinder-stag-treasure",
+      "name": "ทับทิมเปลวเพลิง",
+      "pool": "treasure",
+      "sellPrice": 305,
+      "maxStack": 99,
+      "icon": 22,
+      "sheet": "mat"
+    },
+    "ag-heartroot-wraith-material": {
+      "id": "ag-heartroot-wraith-material",
+      "name": "รากแก้วมีชีวิต",
+      "pool": "material",
+      "sellPrice": 21,
+      "maxStack": 99,
+      "icon": 5,
+      "sheet": "mat"
+    },
+    "ag-heartroot-wraith-trade": {
+      "id": "ag-heartroot-wraith-trade",
+      "name": "ปมรากแห้ง",
+      "pool": "trade",
+      "sellPrice": 18,
+      "maxStack": 99,
+      "icon": 11,
+      "sheet": "mat"
+    },
+    "ag-heartroot-wraith-collectible": {
+      "id": "ag-heartroot-wraith-collectible",
+      "name": "กำไลรากถัก",
+      "pool": "collectible",
+      "sellPrice": 57,
+      "maxStack": 99,
+      "icon": 17,
+      "sheet": "mat"
+    },
+    "ag-heartroot-wraith-treasure": {
+      "id": "ag-heartroot-wraith-treasure",
+      "name": "หัวใจเถาอำพัน",
+      "pool": "treasure",
+      "sellPrice": 325,
+      "maxStack": 99,
+      "icon": 23,
+      "sheet": "mat"
+    },
+    "hw-starbloom": {
+      "id": "hw-starbloom",
+      "name": "ดอกดาวชาด",
+      "pool": "herb",
+      "sellPrice": 2,
+      "maxStack": 99,
+      "reuse": true,
+      "sheet": "herb"
+    },
+    "hw-falls-orchid": {
+      "id": "hw-falls-orchid",
+      "name": "กล้วยไม้ม่านธาร",
+      "pool": "herb",
+      "sellPrice": 2,
+      "maxStack": 99,
+      "reuse": true,
+      "sheet": "herb"
+    },
+    "ag-crest": {
+      "id": "ag-crest",
+      "name": "ฮู้ดเบิร์ชขาว",
+      "family": "amber",
+      "slot": "head",
+      "kind": "head",
+      "classes": "all",
+      "minLevel": 40,
+      "stats": {
+        "agi": 4,
+        "vit": 3,
+        "luk": 1,
+        "def": 7
+      },
+      "sellPrice": 740,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 0,
+      "sheet": "gear",
+      "role": "armor",
+      "description": "ช่างป่าซ้อนเปลือกเบิร์ชไว้ข้างขมับ เคลือบวุ้นใสกันละอองน้ำจากบ่อน้ำตก"
+    },
+    "ag-coat": {
+      "id": "ag-coat",
+      "name": "เสื้อเกราะผู้เฝ้ารากแก้ว",
+      "family": "amber",
+      "slot": "body",
+      "kind": "body",
+      "classes": "all",
+      "minLevel": 40,
+      "stats": {
+        "vit": 7,
+        "agi": 2,
+        "luk": 1,
+        "def": 13
+      },
+      "sellPrice": 940,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 1,
+      "sheet": "gear",
+      "role": "armor",
+      "description": "แผ่นเบิร์ชบนบ่าเย็บด้วยรากที่ยังมีชีวิต ผงเขากวางอบสายหนังให้อยู่ทรง เข็มขัดติดกับเสื้อ"
+    },
+    "ag-legs": {
+      "id": "ag-legs",
+      "name": "กางเกงลุยพงอำพัน",
+      "family": "amber",
+      "slot": "legs",
+      "kind": "legs",
+      "classes": "all",
+      "minLevel": 40,
+      "stats": {
+        "agi": 5,
+        "vit": 3,
+        "dex": 2,
+        "def": 7
+      },
+      "sellPrice": 780,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 2,
+      "sheet": "gear",
+      "role": "armor",
+      "description": "กางเกงหนังทรงหลวม เสริมสนับเข่าอำพันบนฐานไม้จากเพิงคนตัดไม้"
+    },
+    "ag-saber": {
+      "id": "ag-saber",
+      "name": "ดาบคลื่นเขาเพลิง",
+      "family": "amber",
+      "slot": "right-hand",
+      "kind": "sword",
+      "classes": [
+        "warrior",
+        "novice",
+        "hunter-trainee"
+      ],
+      "minLevel": 40,
+      "stats": {
+        "str": 9,
+        "dex": 4,
+        "vit": 2,
+        "atk": 37
+      },
+      "sellPrice": 1140,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 3,
+      "sheet": "gear",
+      "role": "primary",
+      "description": "ใบดาบคดเป็นคลื่นตามแนวฟันเลื่อยของโจรหน้าตอ ด้ามไม้หุ้มรากบิดเป็นโกร่งทรงเขากวาง"
+    },
+    "ag-staff": {
+      "id": "ag-staff",
+      "name": "คทาโคมมัจฉา",
+      "family": "amber",
+      "slot": "right-hand",
+      "kind": "staff",
+      "classes": [
+        "mage"
+      ],
+      "minLevel": 40,
+      "stats": {
+        "int": 12,
+        "dex": 3,
+        "matk": 46
+      },
+      "sellPrice": 1140,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 4,
+      "sheet": "gear",
+      "role": "primary",
+      "description": "รากแก้วโอบลูกแก้วจากวุ้นใส เงาปลาทองว่ายวนอยู่ในยอดคทาเหมือนในโดมแมงกะพรุน"
+    },
+    "ag-bow": {
+      "id": "ag-bow",
+      "name": "ธนูเบิร์ชสายราก",
+      "family": "amber",
+      "slot": "left-hand",
+      "kind": "bow",
+      "classes": [
+        "archer"
+      ],
+      "minLevel": 40,
+      "stats": {
+        "dex": 14,
+        "agi": 6,
+        "vit": 4,
+        "atk": 33
+      },
+      "sellPrice": 1140,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 5,
+      "sheet": "gear",
+      "role": "primary",
+      "description": "ปีกไม้เบิร์ชอัดโค้งคู่ ขึงสายจากเส้นรากแก้วที่ยืดหยุ่น ปลายปีกหุ้มเขากวางเคลือบอำพัน"
+    },
+    "ag-wall": {
+      "id": "ag-wall",
+      "name": "โล่เนตรผา",
+      "family": "amber",
+      "slot": "left-hand",
+      "kind": "shield",
+      "classes": [
+        "warrior",
+        "novice"
+      ],
+      "minLevel": 40,
+      "stats": {
+        "vit": 7,
+        "dex": 1,
+        "str": 1,
+        "def": 24
+      },
+      "sellPrice": 940,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 6,
+      "sheet": "gear",
+      "role": "secondary",
+      "description": "โล่ไม้ทรงรีขอบสมมาตร อำพันกลางโล่เจียระไนจากผางับ ใช้รับแรงตรงกลาง"
+    },
+    "ag-book": {
+      "id": "ag-book",
+      "name": "ตำราเสียงพฤกษ์",
+      "family": "amber",
+      "slot": "left-hand",
+      "kind": "spellbook",
+      "classes": [
+        "mage"
+      ],
+      "minLevel": 40,
+      "stats": {
+        "vit": 4,
+        "dex": 4,
+        "luk": 1,
+        "mp": 48,
+        "def": 6,
+        "matk": 11
+      },
+      "sellPrice": 940,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 7,
+      "sheet": "gear",
+      "role": "secondary",
+      "description": "ชาวป่าจดเสียงขลุ่ยลงบนแผ่นเบิร์ช ผนึกตัวโน้ตด้วยวุ้นจากบ่อน้ำตก"
+    },
+    "ag-diadem": {
+      "id": "ag-diadem",
+      "name": "หน้ากากกวางอำพัน",
+      "family": "amber",
+      "slot": "head",
+      "kind": "head",
+      "classes": "all",
+      "minLevel": 40,
+      "stats": {
+        "vit": 2,
+        "agi": 4,
+        "luk": 2,
+        "hp": 28,
+        "mp": 20
+      },
+      "sellPrice": 1400,
+      "maxStack": 1,
+      "pool": "mapRare",
+      "icon": 8,
+      "sheet": "gear",
+      "role": "armor",
+      "description": "หน้ากากพิธีแกะจากเบิร์ชขาว เขาอำพันคู่เลียนแบบกวางศิลา ใช้แทนฮู้ดและนับเข้าเซ็ต แลก DEF กับ HP และ MP"
+    },
+    "ag-leaf": {
+      "id": "ag-leaf",
+      "name": "ใบชาดในอำพัน",
+      "pool": "mapRare",
+      "sellPrice": 2700,
+      "maxStack": 99,
+      "icon": 9,
+      "sheet": "gear",
+      "description": "ใบเมเปิลจากกังหันกลางผาที่ลอยมาถูกยางไม้ในป่าผนึกไว้ ของสะสมสำหรับขาย ไม่มีช่องสวมใส่"
+    }
+  },
+  "legacy": {},
+  "sets": {
+    "amber": {
+      "name": "ผู้เฝ้ารากแก้ว",
+      "legacy": [],
+      "tiers": [
+        {
+          "count": 2,
+          "bonus": {
+            "hp": 26,
+            "mp": 15
+          }
+        },
+        {
+          "count": 3,
+          "bonus": {
+            "damage": 200,
+            "break": 150
+          }
+        }
+      ]
+    }
+  },
+  "tables": [
+    {
+      "key": "goldfish-bell",
+      "name": "แมงกะพรุนโคมปลา",
+      "kills": 32,
+      "levels": [
+        36,
+        37,
+        38
+      ],
+      "rows": [
+        {
+          "itemTypeId": "ag-leaf",
+          "pool": "mapRare",
+          "units": 10,
+          "winnerChance": 0.0001,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-diadem",
+          "pool": "mapRare",
+          "units": 50,
+          "winnerChance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-staff",
+          "pool": "equipment",
+          "units": 388,
+          "winnerChance": 0.00388,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-book",
+          "pool": "equipment",
+          "units": 140,
+          "winnerChance": 0.0014,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-goldfish-bell-material",
+          "pool": "material",
+          "units": 38000,
+          "winnerChance": 0.38,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-goldfish-bell-trade",
+          "pool": "trade",
+          "units": 14000,
+          "winnerChance": 0.14,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-goldfish-bell-collectible",
+          "pool": "collectible",
+          "units": 3000,
+          "winnerChance": 0.03,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-goldfish-bell-treasure",
+          "pool": "treasure",
+          "units": 300,
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "hw-falls-orchid",
+          "pool": "herb",
+          "units": 30000,
+          "winnerChance": 0.3,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "none": 0.14112
+    },
+    {
+      "key": "amber-cleft",
+      "name": "ผางับตาอำพัน",
+      "kills": 45,
+      "levels": [
+        36,
+        37,
+        38,
+        39
+      ],
+      "rows": [
+        {
+          "itemTypeId": "ag-leaf",
+          "pool": "mapRare",
+          "units": 10,
+          "winnerChance": 0.0001,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-diadem",
+          "pool": "mapRare",
+          "units": 50,
+          "winnerChance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-wall",
+          "pool": "equipment",
+          "units": 242,
+          "winnerChance": 0.00242,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-legs",
+          "pool": "equipment",
+          "units": 208,
+          "winnerChance": 0.00208,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-amber-cleft-material",
+          "pool": "material",
+          "units": 38000,
+          "winnerChance": 0.38,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-amber-cleft-trade",
+          "pool": "trade",
+          "units": 14000,
+          "winnerChance": 0.14,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-amber-cleft-collectible",
+          "pool": "collectible",
+          "units": 3000,
+          "winnerChance": 0.03,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-amber-cleft-treasure",
+          "pool": "treasure",
+          "units": 300,
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "hw-falls-orchid",
+          "pool": "herb",
+          "units": 30000,
+          "winnerChance": 0.3,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "none": 0.1419
+    },
+    {
+      "key": "timber-sawyer",
+      "name": "โจรหน้าตอ",
+      "kills": 44,
+      "levels": [
+        37,
+        38,
+        39
+      ],
+      "rows": [
+        {
+          "itemTypeId": "ag-leaf",
+          "pool": "mapRare",
+          "units": 10,
+          "winnerChance": 0.0001,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-diadem",
+          "pool": "mapRare",
+          "units": 50,
+          "winnerChance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-saber",
+          "pool": "equipment",
+          "units": 322,
+          "winnerChance": 0.00322,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-legs",
+          "pool": "equipment",
+          "units": 235,
+          "winnerChance": 0.00235,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-timber-sawyer-material",
+          "pool": "material",
+          "units": 38000,
+          "winnerChance": 0.38,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-timber-sawyer-trade",
+          "pool": "trade",
+          "units": 14000,
+          "winnerChance": 0.14,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-timber-sawyer-collectible",
+          "pool": "collectible",
+          "units": 3000,
+          "winnerChance": 0.03,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-timber-sawyer-treasure",
+          "pool": "treasure",
+          "units": 300,
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "hw-starbloom",
+          "pool": "herb",
+          "units": 30000,
+          "winnerChance": 0.3,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "none": 0.14083
+    },
+    {
+      "key": "birch-whistler",
+      "name": "ภูตขลุ่ยเบิร์ช",
+      "kills": 44,
+      "levels": [
+        38,
+        39,
+        40
+      ],
+      "rows": [
+        {
+          "itemTypeId": "ag-leaf",
+          "pool": "mapRare",
+          "units": 10,
+          "winnerChance": 0.0001,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-diadem",
+          "pool": "mapRare",
+          "units": 50,
+          "winnerChance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-bow",
+          "pool": "equipment",
+          "units": 117,
+          "winnerChance": 0.00117,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-book",
+          "pool": "equipment",
+          "units": 146,
+          "winnerChance": 0.00146,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-crest",
+          "pool": "equipment",
+          "units": 435,
+          "winnerChance": 0.00435,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-birch-whistler-material",
+          "pool": "material",
+          "units": 38000,
+          "winnerChance": 0.38,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-birch-whistler-trade",
+          "pool": "trade",
+          "units": 14000,
+          "winnerChance": 0.14,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-birch-whistler-collectible",
+          "pool": "collectible",
+          "units": 3000,
+          "winnerChance": 0.03,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-birch-whistler-treasure",
+          "pool": "treasure",
+          "units": 300,
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "hw-falls-orchid",
+          "pool": "herb",
+          "units": 30000,
+          "winnerChance": 0.3,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "none": 0.13942
+    },
+    {
+      "key": "cinder-stag",
+      "name": "กวางศิลาเขาเพลิง",
+      "kills": 59,
+      "levels": [
+        39,
+        40,
+        41
+      ],
+      "rows": [
+        {
+          "itemTypeId": "ag-leaf",
+          "pool": "mapRare",
+          "units": 10,
+          "winnerChance": 0.0001,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-diadem",
+          "pool": "mapRare",
+          "units": 50,
+          "winnerChance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-coat",
+          "pool": "equipment",
+          "units": 295,
+          "winnerChance": 0.00295,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-bow",
+          "pool": "equipment",
+          "units": 150,
+          "winnerChance": 0.0015,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-cinder-stag-material",
+          "pool": "material",
+          "units": 38000,
+          "winnerChance": 0.38,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-cinder-stag-trade",
+          "pool": "trade",
+          "units": 14000,
+          "winnerChance": 0.14,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-cinder-stag-collectible",
+          "pool": "collectible",
+          "units": 3000,
+          "winnerChance": 0.03,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-cinder-stag-treasure",
+          "pool": "treasure",
+          "units": 300,
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "hw-starbloom",
+          "pool": "herb",
+          "units": 30000,
+          "winnerChance": 0.3,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "none": 0.14195
+    },
+    {
+      "key": "heartroot-wraith",
+      "name": "ภูตรากหัวใจอำพัน",
+      "kills": 46,
+      "levels": [
+        40,
+        41,
+        42
+      ],
+      "rows": [
+        {
+          "itemTypeId": "ag-leaf",
+          "pool": "mapRare",
+          "units": 10,
+          "winnerChance": 0.0001,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-diadem",
+          "pool": "mapRare",
+          "units": 50,
+          "winnerChance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-saber",
+          "pool": "equipment",
+          "units": 150,
+          "winnerChance": 0.0015,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-staff",
+          "pool": "equipment",
+          "units": 188,
+          "winnerChance": 0.00188,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-bow",
+          "pool": "equipment",
+          "units": 154,
+          "winnerChance": 0.00154,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-coat",
+          "pool": "equipment",
+          "units": 72,
+          "winnerChance": 0.00072,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-heartroot-wraith-material",
+          "pool": "material",
+          "units": 38000,
+          "winnerChance": 0.38,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-heartroot-wraith-trade",
+          "pool": "trade",
+          "units": 14000,
+          "winnerChance": 0.14,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-heartroot-wraith-collectible",
+          "pool": "collectible",
+          "units": 3000,
+          "winnerChance": 0.03,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "ag-heartroot-wraith-treasure",
+          "pool": "treasure",
+          "units": 300,
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemTypeId": "hw-starbloom",
+          "pool": "herb",
+          "units": 30000,
+          "winnerChance": 0.3,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "none": 0.14076
+    }
+  ],
+  "recipes": [
+    {
+      "output": "ag-crest",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "ag-birch-whistler-material",
+          "qty": 11
+        },
+        {
+          "id": "ag-goldfish-bell-material",
+          "qty": 5
+        }
+      ],
+      "fee": 600
+    },
+    {
+      "output": "ag-coat",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "ag-heartroot-wraith-material",
+          "qty": 19
+        },
+        {
+          "id": "ag-birch-whistler-material",
+          "qty": 9
+        },
+        {
+          "id": "ag-cinder-stag-material",
+          "qty": 8
+        }
+      ],
+      "fee": 750
+    },
+    {
+      "output": "ag-legs",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "ag-amber-cleft-material",
+          "qty": 11
+        },
+        {
+          "id": "ag-timber-sawyer-material",
+          "qty": 6
+        }
+      ],
+      "fee": 625
+    },
+    {
+      "output": "ag-saber",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "ag-timber-sawyer-material",
+          "qty": 13
+        },
+        {
+          "id": "ag-heartroot-wraith-material",
+          "qty": 15
+        }
+      ],
+      "fee": 940
+    },
+    {
+      "output": "ag-staff",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "ag-goldfish-bell-material",
+          "qty": 9
+        },
+        {
+          "id": "ag-heartroot-wraith-material",
+          "qty": 15
+        }
+      ],
+      "fee": 940
+    },
+    {
+      "output": "ag-bow",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "ag-birch-whistler-material",
+          "qty": 13
+        },
+        {
+          "id": "ag-heartroot-wraith-material",
+          "qty": 15
+        },
+        {
+          "id": "ag-cinder-stag-material",
+          "qty": 2
+        }
+      ],
+      "fee": 940
+    },
+    {
+      "output": "ag-wall",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "ag-amber-cleft-material",
+          "qty": 13
+        },
+        {
+          "id": "ag-timber-sawyer-material",
+          "qty": 9
+        }
+      ],
+      "fee": 765
+    },
+    {
+      "output": "ag-book",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "ag-birch-whistler-material",
+          "qty": 13
+        },
+        {
+          "id": "ag-goldfish-bell-material",
+          "qty": 6
+        }
+      ],
+      "fee": 765
+    }
+  ],
+  "stages": [
+    {
+      "from": 37,
+      "need": 7600,
+      "kills": 52,
+      "carry": 24
+    },
+    {
+      "from": 38,
+      "need": 8000,
+      "kills": 54,
+      "carry": 135
+    },
+    {
+      "from": 39,
+      "need": 8410,
+      "kills": 54,
+      "carry": 132
+    },
+    {
+      "from": 40,
+      "need": 8830,
+      "kills": 54,
+      "carry": 50
+    },
+    {
+      "from": 41,
+      "need": 9260,
+      "kills": 56,
+      "carry": 142
+    }
+  ]
+}

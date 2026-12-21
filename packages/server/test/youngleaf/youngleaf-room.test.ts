@@ -1,3 +1,4 @@
+import { WARRIOR_BASH } from "@upclass/shared/data/warrior.ts";
 // (G6.3 / G7.21 แชมป์ 15 ธ.ค. 2026) มอนทุ่งใบอ่อนในห้องแมพจริง: ท่ารูปพัดกับแนวตรง (ล็อกทิศตอนเริ่มง้าง) · BREAK ระหว่างง้างยกเลิกท่า
 // กระต่ายถอยแล้วกลับ · ด้วงพุ่งตรงหยุดที่กำแพง · ของดรอปหลายชิ้นวางไม่ทับกัน · ค่าทั้งหมดเป็นค่าทดลองจาก JSON ของ Codex ยังไม่อนุมัติ
 // วางมอนข้างผู้เล่นด้วย youngleafMinDistance: 0 (เกมจริงห่างจุดเกิดอย่างน้อย 402 ตรวจใน youngleaf-services.test.ts)
@@ -169,7 +170,7 @@ test("ด้วงพุ่งชนกำแพง: หยุดที่ขอ
 });
 
 // (G5.14 × G6.3 แชมป์ 16 ธ.ค. หัวหน้าขอ) กระแทกโล่ลงระหว่างด้วงพุ่ง: เลิกพุ่ง กระเด็นออกจากผู้ตี ไม่พุ่งต่อหลังสตันหมด
-test("กระแทกโล่ใส่ด้วงที่กำลังพุ่ง: เลิกพุ่งทันที กระเด็นออกจากผู้ตี 165 ไม่พุ่งต่อ", async () => {
+test("กระแทกโล่ใส่ด้วงที่กำลังพุ่ง: เลิกพุ่งทันที กระเด็นออกจากผู้ตีตามระยะสกิล ไม่พุ่งต่อ", async () => {
   const { room } = await room1("beetle.acorn", 80);
   const a = await join(colyseus, room, "yl-bash-charge-a", "A");
   const m = room.monster("beetle-1")!;
@@ -199,7 +200,7 @@ test("กระแทกโล่ใส่ด้วงที่กำลัง�
   await until(() => a.hits.some((h) => h.targetId === m.id && h.knockback), "ผลโดนมีการกระเด็น");
   const hit = a.hits.find((h) => h.targetId === m.id && h.knockback)!;
   const knockTo = { x: hit.knockback!.toX, y: hit.knockback!.toY };
-  assert.ok(Math.abs(distance(knockTo, { x: m.state.x, y: m.state.y }) - 165) < 1, "กระเด็น 165 จากจุดที่โดน");
+  assert.ok(Math.abs(distance(knockTo, { x: m.state.x, y: m.state.y }) - WARRIOR_BASH.beats[0]!.knockback!.distance) < 1, "กระเด็นตามระยะสกิลจากจุดที่โดน");
   runTo(room, hit.knockback!.endsAt + 25);
   assert.ok(distance(m.state, knockTo) < 1, `ถึงจุดกระเด็น (${m.state.x.toFixed(1)}, ${m.state.y.toFixed(1)})`);
   assert.ok(distance(side, m.state) > distance(side, o), "กระเด็นออกจากผู้ตี");
@@ -243,7 +244,7 @@ test("โล่แตกระหว่างปูหินง้างท่�
   const { room } = await room1("crab.pebble", 60, { monsterBreak: true });
   const a = await join(colyseus, room, "yl-break-a", "A");
   const m = room.monster("crab-1")!;
-  assert.deepEqual([m.state.shield, m.state.shieldMax], [110, 110], "โล่ปูหิน 110");
+  assert.deepEqual([m.state.shield, m.state.shieldMax], [96, 96], "โล่ปูหิน 96 ตาม level4 profile ที่ปรับแล้ว");
   m.state.shield = 30; // ให้ตี 2 ครั้งแตก (18 + 24) ระหว่างง้าง 620
   const t0 = room.now;
   const attack = await provoke(room, a, m);
