@@ -22,3 +22,12 @@
 
 ## Image Gen
 `packages/client/public/art/loading/character-stages.png` แยกฉากจากภาพที่เจ้าของรับ `stages-revision/empty-stages.png` ด้วย built-in Image Gen: Preserve exact composition and three stone pedestals; remove all baked UI, text, logo, plus signs, nameplates, and selection glow. Restore natural village pixels, no characters. ปุ่มทั้งหมดเป็น HTML จริง
+
+
+## หลังเจ้าของทดสอบหน้าสร้าง G1.24
+
+รุ่น f419ed5c ใช้สีผิวมาตรฐานกับตัวละครที่สร้างใหม่ เลือกเพศ ทรงผม และสีผมได้ตามเดิม รูปแบบเซฟยังอ่านสีผิวเดิมได้ ตัดป้ายรหัสทรงและคำแนะนำอาชีพใต้ตัวละคร ใช้แท่นหิน Image Gen ในหน้าสร้างและภาพแท่นเดิมในลานเลือก พร้อมเงาสัมผัสพื้น ปรับท่ายืน ข้อมือใต้ปลายแขนเสื้อ และการซ้อนกางเกงกับสะโพก
+
+[หน้าสร้าง M07](creator-stone.webp) · [หน้าเลือกสามตัว](roster-stone.webp)
+
+ตรวจใน Chrome กับเซฟ QA แยก สร้างผ่านสามแท่น เข้าเมือง ออกจากระบบแล้วเข้าอีกเบราว์เซอร์ ได้ M07:4:0, F03:5:0, M04:6:0 ตามที่เลือก ตรวจ typecheck กับเทสต์รายการตัวละครและอุปกรณ์ 5 ข้อผ่าน โค้ดรอ Claude ตรวจรวมกับ G7.98 โดยรักษาจุดยึดมือใหม่และการสวมของเดิม
