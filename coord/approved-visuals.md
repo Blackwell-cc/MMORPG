@@ -1,5 +1,14 @@
 # UPCLASS Online · ภาพที่เลือกและไฟล์สำหรับทำงานต่อ
 
+## แอ่งเกลือเหมันต์ V3 ป่าสนหนาว · G9.91–92
+
+เจ้าของรับ [ภาพ V3](../art/final/frostglass-basin-v3/selected.png) ให้สร้างและเปิดเกมจริง ใช้ [ผังจริง](../previews/frostglass-forest-v3/overview.webp), [ชิ้นส่วนและผลตรวจ](frostglass-forest-v3.md) · codex/frostglass-forest-v3 · เบต้า fe03db32 เปิดแล้ว รอ Claude Code ตรวจรวม main
+
+## แอ่งเกลือเหมันต์ E-05 · G9.89–90 (ภาพเดิม)
+
+เจ้าของรับ [ภาพคู่กับ World Map](../previews/e05-frost-concept/proposal.jpg) ให้สร้างแมปธาตุน้ำแข็งต่อจากสุสานเรือ ใช้ [ต้นฉบับ](../art/final/frostglass-basin/selected.png) และ [ภาพจากผังเกม](../previews/frostglass-basin/overview.jpg) ส่งต่อพร้อมโค้ด ประตู และวิธีตรวจใน [ใบส่งมอบ](frostglass-basin.md) บน codex/frostglass-basin รอ Claude Code ตรวจรวม ยังไม่เปิดเบต้า
+
+
 ## Novice B · ชุด มือ และคอที่อนุมัติแล้ว
 
 เจ้าของรับรอยต่อคอสั้นกับปกวีตาม [ภาพเทียบ](novice-neck-proof/neck-reference.png) ที่ commit `3734878b` แล้ว ทดสอบเองผ่าน ให้ใช้ในเกมจริงโดยไม่ทดสอบซ้ำ รวมกับชุดและมือ V2 ที่รับก่อนหน้า รักษาหน้า โครง ท่า และชิ้นส่วนอื่นเดิม ใช้ชิ้นภาพ `neckCollar.png` และ `torsoWorn.png` ใน `packages/client/public/art/novice-b-items/` พร้อม source/crop/hash จาก `art/raw/novice-neck-v3/` ดู [ใบส่งรวมและงานต่อ](novice-approved-release.md) โค้ดอยู่สาขา `codex/novice-outfit-b` รอ Claude รวมเข้า main ยังไม่ยืนยันการเผยแพร่บนเซิร์ฟเวอร์ออนไลน์

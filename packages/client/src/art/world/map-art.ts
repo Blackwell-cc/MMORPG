@@ -1,3 +1,7 @@
+import { paintFrost, saltWind } from "./paint-frost.ts";
+import { drift, paintSpirit } from "./paint-spirit.ts";
+import { cartOffset, paintSparks, railAngle } from "./paint-iron.ts";
+import { floatShard, paintCharge } from "./paint-thunder.ts";
 import { WIND_GATE_SPRITES } from "@upclass/shared/data/wind-gates.ts";
 import { GROVE_SPRITES } from "@upclass/shared/data/plum-gates.ts";
 import { FIELD_SPRITES } from "@upclass/shared/data/meadow-gates.ts";
@@ -37,6 +41,11 @@ const MAP_ART_DIRS: Readonly<Record<string, string>> = {
   "hollowwood-01": "art/hollowwood/",
   "forest-stairs-01": "art/forest-stairs-01/",
   "windmill-bluff-01": "art/windmill-bluff-01/",
+  "frostglass-basin-01": "art/frostglass-basin-01/",
+  "spirit-wreck-01": "art/spirit-wreck-01/",
+  "ironwhorl-quarry-01": "art/ironwhorl-quarry-01/",
+  "thunder-plateau-01": "art/thunder-plateau-01/",
+  "moon-mirror-01": "art/moon-mirror-01/",
   "wind-rise-01": "art/wind-rise-01/",
   "pollen-bells-01": "art/pollen-bells-01/",
   "wildwood-01": "art/wildwood-01/",
@@ -314,6 +323,42 @@ export class MapArt {
       const field = this.layout.id === "meadow-01";
       if (field) Object.assign(m.sprites, FIELD_SPRITES);
       if (this.layout.id === "hollowwood-01") Object.assign(m.sprites, GROVE_SPRITES);
+      if(this.layout.defs?.["salt-lamp"]) Object.assign(m.sprites,{
+        "salt-track":{id:"salt-track",file:"../v64/gates/path-west.webp",cell:[1204,240],
+          anchor:[602,120],worldWidth:1100,worldHeight:120,layer:"water"},
+        "salt-lamp":{id:"salt-lamp",file:"../spirit-wreck-01/props/lamp.webp",cell:[329,436],
+          anchor:[171,392],worldHeight:203,worldWidth:203*329/436,layer:"depth",shadow:[53,14]},
+      });
+      if(this.layout.defs?.["wreck-wheat"]) Object.assign(m.sprites,{
+        "wreck-trail":{id:"wreck-trail",file:"../v64/gates/path-south.webp",cell:[220,960],
+          anchor:[110,480],worldHeight:510,worldWidth:107,layer:"water"},
+        "wreck-wheat":{id:"wreck-wheat",file:"../spirit-wreck-01/props/wheat.webp",cell:[237,474],
+          anchor:[159,426],worldHeight:203,worldWidth:101.5,layer:"depth",shadow:[34,11]},
+      });
+      if(this.layout.defs?.["wreck-lamp"]) Object.assign(m.sprites,{
+        "wreck-track":{id:"wreck-track",file:"../v64/gates/path-west.webp",cell:[1204,240],
+          anchor:[602,120],worldWidth:1020,worldHeight:125,layer:"water"},
+        "wreck-lamp":{id:"wreck-lamp",file:"../spirit-wreck-01/props/lamp.webp",cell:[329,436],
+          anchor:[171,392],worldHeight:203,worldWidth:203*329/436,layer:"depth",shadow:[53,14]},
+      });
+      if (this.layout.defs?.["iron-banner"]) Object.assign(m.sprites, {
+        "iron-trail":{id:"iron-trail",file:"../v64/gates/path-south.webp",cell:[220,960],
+          anchor:[110,480],worldHeight:1120,worldWidth:115,layer:"water"},
+        "iron-banner":{id:"iron-banner",file:"../ironwhorl-quarry-01/props/banner.webp",cell:[366,518],
+          anchor:[289,466],worldHeight:214,worldWidth:214*366/518,layer:"depth",shadow:[39,11]},
+      });
+      if (this.layout.defs?.["thunder-post"]) Object.assign(m.sprites, {
+        "thunder-road":{id:"thunder-road",file:"../v64/gates/path-south.webp",cell:[220,960],
+          anchor:[110,480],worldHeight:550,worldWidth:98,layer:"water"},
+        "thunder-post":{id:"thunder-post",file:"../thunder-plateau-01/props/post.webp",cell:[249,350],
+          anchor:[125,315],worldHeight:184,worldWidth:184*249/350,layer:"depth",shadow:[50,13]},
+      });
+      if (this.layout.defs?.["moon-post"]) Object.assign(m.sprites, {
+        "moon-road":{id:"moon-road", file:"../v64/gates/path-west.webp", cell:[1204,240],
+          anchor:[602,120], worldHeight:156, worldWidth:1050, layer:"water"},
+        "moon-post":{id:"moon-post", file:"../moon-mirror-01/props/post.webp", cell:[384,507],
+          anchor:[192,456], worldHeight:202, worldWidth:202*384/507, layer:"depth", shadow:[55,14]},
+      });
       if (this.layout.defs?.["wind-post"]) Object.assign(m.sprites, WIND_GATE_SPRITES);
       if (this.layout.id === "forest-stairs-01" && this.layout.defs?.["pollen-paving"]) {
         Object.assign(m.sprites, {
@@ -325,7 +370,7 @@ export class MapArt {
       }
       // One cache entry per file. Tiny meadow blooms must not set the
       // decode resolution of the same flower used as the main landmark.
-      if (this.layout.id === "wind-rise-01" || this.layout.id === "pollen-bells-01") {
+      if (this.layout.id === "frostglass-basin-01" || this.layout.id === "spirit-wreck-01" || this.layout.id === "ironwhorl-quarry-01" || this.layout.id === "thunder-plateau-01" || this.layout.id === "moon-mirror-01" || this.layout.id === "wind-rise-01" || this.layout.id === "pollen-bells-01") {
         for (const spec of Object.values(m.sprites)) {
           const largest = this.decodeSize.get(spec.file);
           if (!largest || largest.worldHeight < spec.worldHeight) this.decodeSize.set(spec.file, spec);
@@ -589,7 +634,12 @@ export class MapArt {
         if (o.anim) this.request(o.spec.file, undefined, undefined, pri, this.sheetPixels(o.anim.sheet));
         else {
           const size = this.decodeSize.get(o.spec.file) ?? o.spec;
-          this.request(o.spec.file, size.worldWidth, size.worldHeight, pri);
+          // Keep large terrain cutouts at native resolution even at high zoom.
+          if ((this.layout.id === "spirit-wreck-01" && size.file==="props/ship.webp") ||
+              (this.layout.id === "moon-mirror-01" && size.file === "props/water.webp") ||
+              (this.layout.id === "thunder-plateau-01" && size.file === "props/mesa.webp"))
+            this.request(o.spec.file, undefined, undefined, pri);
+          else this.request(o.spec.file, size.worldWidth, size.worldHeight, pri);
         }
       }
     }
@@ -662,6 +712,8 @@ export class MapArt {
       }
     }
     for (const o of this.deck) this.drawSprite(ctx, o, view, 1);
+    if(this.layout.id==="frostglass-basin-01") saltWind(ctx,view,CALM?0:performance.now()/1000);
+    if(this.layout.id==="spirit-wreck-01") drift(ctx,view,CALM?0:performance.now()/1000);
   }
 
   /**
@@ -709,7 +761,14 @@ export class MapArt {
     const dt = Math.min(0.1, Math.max(0, (nowMs - this.lastFadeAt) / 1000));
     this.lastFadeAt = nowMs;
     const step = dt * 6;
-    for (const o of this.depth) {
+    const mine = this.layout.id === "ironwhorl-quarry-01";
+    for (const placed of this.depth) {
+      let o=placed;
+      if(mine && placed.spec.file==="props/cart.webp"){
+        const {dx,dy}=cartOffset(nowMs,CALM);
+        o={...placed,p:{...placed.p,x:placed.p.x+dx,y:placed.p.y+dy},
+          left:placed.left+dx-45,right:placed.right+dx+45,top:placed.top+dy-45,bottom:placed.bottom+dy+45};
+      }
       if (!intersects(view, o.left, o.top, o.right, o.bottom, 12)) {
         this.fade.delete(o.index);
         continue;
@@ -820,6 +879,15 @@ export class MapArt {
     ctx.save();
     if (alpha < 1) ctx.globalAlpha = alpha;
     ctx.translate(o.p.x, o.p.y);
+    const mine = this.layout.id === "ironwhorl-quarry-01";
+    if(mine && s.file==="props/cart.webp"){
+      ctx.rotate(railAngle);
+      ctx.fillStyle="#28140869";
+      ctx.beginPath();ctx.ellipse(0,3,s.worldWidth*.43,21,0,0,2*Math.PI);ctx.fill();
+    }
+    const plateau = this.layout.id === "thunder-plateau-01" && s.layer==="depth";
+    const seconds = plateau ? performance.now()/1000 : 0;
+    if (plateau && o.p.id.startsWith("shard-")) floatShard(ctx,o.p.x,seconds);
     if (o.p.flip) ctx.scale(-1, 1);
     if (s.spin && !CALM) {
       const cx = s.worldWidth / 2 - o.ax;
@@ -836,6 +904,11 @@ export class MapArt {
       const ky = img.height / (Math.ceil(sheet.frames / sheet.columns) * sheet.cell[1]);
       ctx.drawImage(img, f.sx * kx, f.sy * ky, f.sw * kx, f.sh * ky, -o.ax, -o.ay, s.worldWidth, s.worldHeight);
     } else ctx.drawImage(img, -o.ax, -o.ay, s.worldWidth, s.worldHeight);
+    if(mine && s.file==="props/anvil.webp" && !CALM)paintSparks(ctx,s.worldHeight,performance.now());
+    if(this.layout.id==="frostglass-basin-01")paintFrost(ctx,s.file,o.p.x,s.worldWidth,s.worldHeight,o.ax,o.ay,CALM?0:performance.now()/1000);
+    if(this.layout.id==="spirit-wreck-01" && s.layer==="depth")
+      paintSpirit(ctx,s.file,o.p.x,s.worldWidth,s.worldHeight,o.ax,o.ay,CALM?0:performance.now()/1000);
+    if (plateau) paintCharge(ctx,o.p.id,o.p.x,s.worldHeight,seconds);
     ctx.restore();
   }
 

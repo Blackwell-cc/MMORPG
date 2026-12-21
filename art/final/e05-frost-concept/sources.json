@@ -1,0 +1,13 @@
+{
+  "license": "UPCLASS Online original project artwork",
+  "generator": "Image Gen",
+  "status": "proposed-not-selected",
+  "field": "field-concept.png",
+  "worldRaw": "world-proposal-raw.png",
+  "worldComposed": "world-proposal.png",
+  "base": "../world-atlas-match/world-v2.webp",
+  "geometry": "packages/client/src/ui/atlas-geometry.ts",
+  "region": "e-05",
+  "normalization": "Masked with exact E-05 path; feathered within region. Verified zero changed pixels outside E-05 in decoded PNG.",
+  "technical_checks_passed": true
+}
