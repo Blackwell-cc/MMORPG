@@ -44,7 +44,7 @@
       "kind": "main",
       "speaker": "mina",
       "speakerName": "มีนา",
-      "text": "ล่าสไลม์ใบไม้ 3 ตัวที่ทุ่งใบอ่อน ขายเยลลี่ให้โทบี้ 1 ชิ้น แล้วกลับมาส่งเควสเพื่อรับรางวัลนะคะ",
+      "text": "ล่าสไลม์ใบไม้ 5 ตัวที่ทุ่งใบอ่อน ขายเยลลี่ให้โทบี้ 1 ชิ้น แล้วกลับมาส่งเควสเพื่อรับรางวัลนะคะ",
       "source": {
         "file": "../main-quest-dialogue.md",
         "line": 28
@@ -2302,6 +2302,654 @@
       "source": {
         "file": "../main-quest-dialogue.md",
         "line": 451
+      }
+    },
+    {
+      "id": "E7-01",
+      "episode": 7,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "รายงานทางกลับที่ช่วยกันแก้ อ่านรู้เรื่องแล้วนะ แต่ตรงทางเข้าป่ายังมีเครื่องหมายที่เราไม่ได้จดไว้",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 471
+      }
+    },
+    {
+      "id": "E7-02",
+      "episode": 7,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "ให้ไปดูเครื่องหมายนั้นใช่ไหม",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 472
+      }
+    },
+    {
+      "id": "E7-03",
+      "episode": 7,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ใช่ ช่วยจัดการเกาลัดหนามสิบตัวแถวนั้น แล้วดูรอยบากบนป้ายให้หน่อย ไม่ต้องเก็บของอะไรเพิ่ม",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 473
+      }
+    },
+    {
+      "id": "E7-04",
+      "episode": 7,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ถ้าพร้อม รับงานได้เลย ถ้ายาใกล้หมดก็แวะร้านพริมก่อนนะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 474
+      }
+    },
+    {
+      "id": "E7-05",
+      "episode": 7,
+      "kind": "main",
+      "speaker": "system",
+      "speakerName": "ระบบ",
+      "text": "รอยบากสามขีดอยู่ด้านที่หันกลับไปทางทุ่ง ไม่ใช่ด้านที่หันเข้าป่า",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 475
+      }
+    },
+    {
+      "id": "E7-06",
+      "episode": 7,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "กลับมาแล้ว เห็นรอยบนป้ายไหม",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 476
+      }
+    },
+    {
+      "id": "E7-07",
+      "episode": 7,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "เห็นครับ รอยมันอยู่ด้านที่คนเดินกลับจะมองเห็นพอดี",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 477
+      }
+    },
+    {
+      "id": "E7-08",
+      "episode": 7,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ฉันจดไว้แล้ว รอยนี้น่าจะใช้บอกทางกลับเหมือนกัน",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 478
+      }
+    },
+    {
+      "id": "E7-09",
+      "episode": 7,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ไคเคยเล่าเรื่องรอยคล้าย ๆ กันที่ดงเบิร์ช ลองเอาเรื่องนี้ไปถามเขาต่อสิ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 479
+      }
+    },
+    {
+      "id": "E8-01",
+      "episode": 8,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "มีนาให้มาถามเรื่องรอยบากใช่ไหม ฉันเคยเห็นตรงดงเบิร์ช แต่ตอนนั้นมัวแต่มองทางไป",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 485
+      }
+    },
+    {
+      "id": "E8-02",
+      "episode": 8,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "รอบนี้ให้ดูทางกลับด้วยใช่ไหม",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 486
+      }
+    },
+    {
+      "id": "E8-03",
+      "episode": 8,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "ใช่เลย จัดการแตนปีกยาวสิบห้าตัว แล้วดูต้นเบิร์ชข้างทางหน่อย มองจากพื้นก็พอ ไม่ต้องตามมันเข้าไปกลางฝูง",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 487
+      }
+    },
+    {
+      "id": "E8-04",
+      "episode": 8,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "ฉันจะรอฟังตรงนี้ ไม่ต้องรีบวิ่งกลับมาเจ็บ ๆ นะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 488
+      }
+    },
+    {
+      "id": "E8-05",
+      "episode": 8,
+      "kind": "main",
+      "speaker": "system",
+      "speakerName": "ระบบ",
+      "text": "รอยบนต้นเบิร์ชต่อกับเครื่องหมายชายป่า เมื่อมองย้อนกลับจะเห็นลูกศรชี้เข้าทางเดิน",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 489
+      }
+    },
+    {
+      "id": "E8-06",
+      "episode": 8,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "เป็นไง รอยที่ฉันจำได้มีจริงไหม",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 490
+      }
+    },
+    {
+      "id": "E8-07",
+      "episode": 8,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "มีครับ พอมองย้อนกลับ มันต่อกับรอยที่ชายป่าพอดี",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 491
+      }
+    },
+    {
+      "id": "E8-08",
+      "episode": 8,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "งั้นฉันไม่ได้จำต้นไม้ผิดทุกต้นสินะ เดี๋ยวจดให้ชัดกว่านี้",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 492
+      }
+    },
+    {
+      "id": "E8-09",
+      "episode": 8,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "รอยถัดไปชี้ไปทางตลิ่ง ลูน่ามีรูปเก่าของแถวนั้นอยู่ ลองไปเทียบกับเธอดู",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 493
+      }
+    },
+    {
+      "id": "E9-01",
+      "episode": 9,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "รูปในสมุดบอกว่ามีทางข้ามตรงตลิ่ง แต่รูปนี้เก่ามาก ฉันไม่อยากให้ใครเดินตามแล้วติดอยู่กลางทาง",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 499
+      }
+    },
+    {
+      "id": "E9-02",
+      "episode": 9,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "จะให้ดูว่าตอนนี้ยังข้ามได้ไหม",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 500
+      }
+    },
+    {
+      "id": "E9-03",
+      "episode": 9,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "ดูจากฝั่งก็พอ จัดการปลาครีบค้ำยี่สิบตัวแถวนั้น แล้วดูแนวหินกับเครื่องหมายข้างทาง ไม่ต้องลงน้ำ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 501
+      }
+    },
+    {
+      "id": "E9-04",
+      "episode": 9,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "รับงานแล้วค่อยไปนะ ถ้าทางถูกบังให้จำจุดไว้ ไม่ต้องฝืนผ่าน",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 502
+      }
+    },
+    {
+      "id": "E9-05",
+      "episode": 9,
+      "kind": "main",
+      "speaker": "system",
+      "speakerName": "ระบบ",
+      "text": "แนวหินในรูปหายไปบางส่วน รอยใหม่บนฝั่งชี้ให้เลียบตลิ่ง",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 503
+      }
+    },
+    {
+      "id": "E9-06",
+      "episode": 9,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "กลับมาแล้ว ของจริงยังเหมือนในรูปไหม",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 504
+      }
+    },
+    {
+      "id": "E9-07",
+      "episode": 9,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "ไม่เหมือนครับ แนวหินบางช่วงหายไป แต่มีรอยใหม่บอกให้เลียบฝั่ง",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 505
+      }
+    },
+    {
+      "id": "E9-08",
+      "episode": 9,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "ดีที่เราไปดู ฉันจะขีดทางข้ามเก่าออก แล้วใส่คำเตือนให้ชัด",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 506
+      }
+    },
+    {
+      "id": "E9-09",
+      "episode": 9,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "ทางเลียบฝั่งไปถึงโคนตอไม้ยักษ์ มีนาอยากรู้ว่ารอยนั้นต่อไปทางไหน",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 507
+      }
+    },
+    {
+      "id": "E10-01",
+      "episode": 10,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ลูน่าเอาทางเลียบฝั่งมาเพิ่มในรายงานแล้ว เหลือช่วงตอไม้ที่ยังต่อกันไม่ติด",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 513
+      }
+    },
+    {
+      "id": "E10-02",
+      "episode": 10,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "มีอะไรบังเครื่องหมายอยู่เหรอ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 514
+      }
+    },
+    {
+      "id": "E10-03",
+      "episode": 10,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "อาจเป็นขอนไม้ที่ล้มลง ช่วยจัดการหนอนขอนไม้สิบตัว แล้วดูด้านหลังขอนจากทางที่เดินถึงได้ ไม่ต้องย้ายหรือทำลายขอน",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 515
+      }
+    },
+    {
+      "id": "E10-04",
+      "episode": 10,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ถ้าพร้อมก็กดรับได้เลย ดูจังหวะมอนก่อนเข้าไปใกล้นะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 516
+      }
+    },
+    {
+      "id": "E10-05",
+      "episode": 10,
+      "kind": "main",
+      "speaker": "system",
+      "speakerName": "ระบบ",
+      "text": "ด้านหลังขอนไม้มีรอยบากเล็ก ๆ มองเห็นได้จากทางที่เดินกลับมา",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 517
+      }
+    },
+    {
+      "id": "E10-06",
+      "episode": 10,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "เจอรอยที่ตามหาไหม",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 518
+      }
+    },
+    {
+      "id": "E10-07",
+      "episode": 10,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "เจอครับ มันซ่อนอยู่ด้านหลังขอน พอหันกลับถึงมองเห็น",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 519
+      }
+    },
+    {
+      "id": "E10-08",
+      "episode": 10,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "เหมือนคนทำรอยคิดเผื่อคนที่เดินย้อนกลับมาเลยนะ ฉันจะลงตำแหน่งไว้",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 520
+      }
+    },
+    {
+      "id": "E10-09",
+      "episode": 10,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ไคเจอแนวหินก่อนบันไดป่า เราน่าจะลองเทียบสองจุดนี้ต่อ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 521
+      }
+    },
+    {
+      "id": "E11-01",
+      "episode": 11,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "ฉันไปไล่ดูในสมุดมาแล้ว มีโขดหินก่อนบันไดที่ยังไม่มีใครจดด้านหลังไว้",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 527
+      }
+    },
+    {
+      "id": "E11-02",
+      "episode": 11,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "คิดว่ามีเครื่องหมายอีกอันเหรอ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 528
+      }
+    },
+    {
+      "id": "E11-03",
+      "episode": 11,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "น่าจะมี ช่วยจัดการตัวนิ่มเกล็ดหินสิบตัว แล้วดูโขดหินก่อนบันไดก็พอ ยังไม่ต้องขึ้นไปพื้นที่อื่น",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 529
+      }
+    },
+    {
+      "id": "E11-04",
+      "episode": 11,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "ค่อย ๆ ไปนะ ทางแคบก็อย่าเข้าไปยืนกลางกลุ่ม",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 530
+      }
+    },
+    {
+      "id": "E11-05",
+      "episode": 11,
+      "kind": "main",
+      "speaker": "system",
+      "speakerName": "ระบบ",
+      "text": "รอยบนโขดหินหันไปทางตีนบันไดและทางกลับ ไม่ได้ชวนให้เดินขึ้นไปต่อ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 531
+      }
+    },
+    {
+      "id": "E11-06",
+      "episode": 11,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "รอยนั้นต่อกับเส้นที่เราจดไว้ไหม",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 532
+      }
+    },
+    {
+      "id": "E11-07",
+      "episode": 11,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "ต่อครับ ถ้ายืนด้านทางกลับจะมองเห็นชัดที่สุด",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 533
+      }
+    },
+    {
+      "id": "E11-08",
+      "episode": 11,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "งั้นคราวหน้าฉันจะเลิกดูแค่ข้างหน้าบ้างแล้ว",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 534
+      }
+    },
+    {
+      "id": "E11-09",
+      "episode": 11,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "เหลือรอยใกล้ขอนไม้ในดงเห็ดแดง ลูน่าบอกว่าถ้าได้จุดนั้น เราจะต่อแผนที่ส่วนนี้ครบ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 535
+      }
+    },
+    {
+      "id": "E12-01",
+      "episode": 12,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "เราใกล้ต่อแผนที่ครบแล้ว เหลือรอยตรงขอนไม้ในดงเห็ดแดงอีกจุด",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 541
+      }
+    },
+    {
+      "id": "E12-02",
+      "episode": 12,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "ที่มีรากขยับนั่นใช่ไหม",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 542
+      }
+    },
+    {
+      "id": "E12-03",
+      "episode": 12,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "ใช่ เขี้ยวเมเปิลอยู่แถวนั้น จัดการสิบตัวแล้วค่อยดูรอยบนขอน อย่าคิดว่ามันจบท่าแล้วทันทีนะ ดูจังหวะต่อให้ดี",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 543
+      }
+    },
+    {
+      "id": "E12-04",
+      "episode": 12,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "เสร็จแล้วเอารายงานไปส่งมีนาได้เลย ไม่ต้องย้อนมาหาฉันก่อน",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 544
+      }
+    },
+    {
+      "id": "E12-05",
+      "episode": 12,
+      "kind": "main",
+      "speaker": "system",
+      "speakerName": "ระบบ",
+      "text": "รอยสุดท้ายต่อกับจุดที่บันทึกไว้ครบทั้งทางไปและทางกลับ แต่ช่องชื่อคนสำรวจยังว่างอยู่",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 545
+      }
+    },
+    {
+      "id": "E12-06",
+      "episode": 12,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ลูน่าฝากรายงานฉบับสุดท้ายมาด้วยใช่ไหม",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 546
+      }
+    },
+    {
+      "id": "E12-07",
+      "episode": 12,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "ครับ คราวนี้มีทั้งเส้นทางไปกับรอยบอกทางกลับครบแล้ว",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 547
+      }
+    },
+    {
+      "id": "E12-08",
+      "episode": 12,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ฉันบันทึกให้แล้ว คนที่ออกตามหลังเราจะได้ไม่ต้องเดาทางจากรูปเก่าอีก",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 548
+      }
+    },
+    {
+      "id": "E12-09",
+      "episode": 12,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ส่วนคนที่ทำรอยพวกนี้ เรายังไม่รู้ว่าเป็นใคร เก็บสมุดหน้านี้ไว้ก่อนนะ วันหนึ่งมันอาจพาเราไปเจอเขา",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 549
       }
     }
   ]

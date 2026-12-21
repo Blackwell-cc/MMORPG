@@ -1,3 +1,5 @@
+import { CLASS_QUEST_ACTION } from "@upclass/shared/data/class-quest.ts";
+import { handleClassQuest, sendClassQuest } from "../class-quest/room-class-quest.ts";
 import { FOREST_SITES,STAIRS_SITES,TOWER_SITES,CAMP_SITES,MILL_SITES } from "@upclass/shared/data/forest-monsters.ts";
 import { randomUUID as newGearId } from "node:crypto";
 import { rollForestQuality, rollMeadowQuality } from "@upclass/shared/data/meadow-quality.ts";
@@ -70,7 +72,7 @@ import { applyShieldHit, shieldHitKey } from "@upclass/shared/rules/monster-shie
 import { playerAttackMultiplier } from "@upclass/shared/data/progression.ts";
 import { attackFactor, defenseFactor, referenceCombatStats } from "@upclass/shared/rules/derived-stats.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
-import { noviceModeOn } from "../growth/novice-mode.ts";
+import { isNoviceProfileJob, noviceModeOn } from "../growth/novice-mode.ts";
 import { noviceDefenseFactor, noviceClassOf } from "@upclass/shared/rules/novice.ts";
 import { changeFirstClass } from "../growth/change-job.ts";
 import { seatMpRegen } from "../growth/combat-stats.ts";
@@ -303,6 +305,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     [C2S.tutorialConfirm]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
     // (ลูกทีม ข 14 ธ.ค.) ลงแต้มสเตตัส/สกิล
     [C2S.allocateStats]: (client: Client, msg: unknown) => this.handleGrowth("stats", client, msg),
+    [CLASS_QUEST_ACTION]: (client: Client, msg: unknown) => this.handleClassQuestAction(client,msg),
     [C2S.changeJob]: (client: Client, msg: unknown) => this.handleClassChange(client,msg),
     [C2S.learnSkills]: (client: Client, msg: unknown) => this.handleGrowth("skills", client, msg),
     // (แชมป์ 16 ธ.ค. G1.2) ตั้งชื่อตอนเข้าเกมครั้งแรก ทั้งเมืองและทุ่ง
@@ -364,7 +367,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // ห้องเก่าเพิ่งปล่อยตัวละคร (บันทึกที่ค้างเสร็จแล้ว): อ่านค่าล่าสุดอีกครั้ง
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
     const growth=await loadGrowthFor(progress.playerId), job=noviceClassOf(growth.jobId);
-    return { ...progress, mageTrial: noviceModeOn() ? job==="mage" : mageTrial, archerTrial: noviceModeOn() ? job==="archer" : archerTrial, transferTicket, growth, equipped: await loadEquipped(getServices(), progress.playerId) };
+    return { ...progress, mageTrial: (noviceModeOn()||isNoviceProfileJob(growth.jobId)) ? job==="mage" : mageTrial, archerTrial: (noviceModeOn()||isNoviceProfileJob(growth.jobId)) ? job==="archer" : archerTrial, transferTicket, growth, equipped: await loadEquipped(getServices(), progress.playerId) };
   }
 
   override async onJoin(client: Client) {
@@ -394,6 +397,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
     await sendQuestSnapshot(client, rt.playerId, "FieldRoom", this.fieldLayout.id);
+    await sendClassQuest(client,rt.playerId);
     await sendNameRequired(client, rt.playerId, "FieldRoom");
     this.spawnTutorialJelly(rt,await getServices().tutorial?.pendingLoot(rt.playerId));
     if (!existing) await recordArrival(rt.playerId, this.fieldLayout.id);
@@ -423,6 +427,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
     await sendQuestSnapshot(client, rt.playerId, "FieldRoom", this.fieldLayout.id);
+    await sendClassQuest(client,rt.playerId);
     await sendNameRequired(client, rt.playerId, "FieldRoom");
     this.spawnTutorialJelly(rt,await getServices().tutorial?.pendingLoot(rt.playerId));
   }
@@ -500,7 +505,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   private createRuntime(sessionId: string, progress: FieldAuth): PlayerRuntime {
     const st = new PlayerState();
-    st.starterOutfit = noviceModeOn();
+    st.starterOutfit = noviceModeOn()||isNoviceProfileJob(progress.growth.jobId);
     st.novice = st.starterOutfit && noviceClassOf(progress.growth.jobId) === "novice";
     st.mageTrial = progress.mageTrial;
     st.archerTrial = progress.archerTrial;
@@ -1598,7 +1603,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       }
       // (G10.2 · G10.30) นับล่าบทสอนและเควสหลักหลังบันทึกรางวัล (ต่อคิวบันทึกของผู้เล่นคนนี้) · รหัสรางวัลกันนับซ้ำ
       // (G10.44) สวิตช์บทสอนปิด = ไม่มีบริการ tutorial และ mainQuest จึงไม่ต่อคิวนับล่า
-      if (!getServices().tutorial && !getServices().mainQuest) continue;
+      if (!getServices().tutorial && !getServices().mainQuest && !getServices().classQuest) continue;
       const playerId = rt.playerId;
       const send = { send: (t: string, p: unknown) => this.sendToPlayer(playerId, t, p) };
       const fact = { kind: "kill", typeId: m.def.typeId, key: rewardId } as const;
@@ -1607,6 +1612,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
           await tutorialFact(send, playerId, fact, "FieldRoom", this.fieldLayout.id);
           await getServices().mainQuest?.kill(playerId, { key: rewardId, typeId: m.def.typeId, level: m.def.level ?? 1, mapId: this.fieldLayout.id });
           await sendMainQuest(send, playerId);
+          await getServices().classQuest?.kill(playerId,{key:rewardId,typeId:m.def.typeId,level:m.def.level??1,mapId:this.fieldLayout.id});
+          await sendClassQuest(send,playerId);
         })
         // (G10.35) งานนับพลาดต้องไม่ค้างคิวบันทึกถัดไปของผู้เล่น
         .catch((err) => console.error("[FieldRoom] นับล่าภารกิจไม่สำเร็จ", err));
@@ -1934,11 +1941,32 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     p.maxHp = max;
   }
 
+  private async handleClassQuestAction(client:Client,raw:unknown){
+    const rt=this.runtimes.get(client.sessionId);if(!rt)return;
+    const work=rt.saves.catch(err=>console.error("[classQuest] previous save",err)).then(async()=>{
+      await handleClassQuest(client,raw,rt,{mapId:this.fieldLayout.id,frozen:this.exits.isFrozen(rt.playerId,this.readClock()),busy:rt.actionEndsAt>this.readClock()||rt.state.dashUntil>this.readClock()});
+      const services=getServices();
+      const p=await (services.classQuest?.progress(rt.playerId)??services.tutorial?.progress(rt.playerId));
+      if(p){const beforeLevel=rt.state.level,beforeMax=rt.state.maxHp;
+        rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);
+        rt.growth.applyJob(applyJobExpGain(p.jobLevel,p.jobExp,0),rt.state);
+        rt.growth.refreshNoviceMp(p.level);const max=maxWarriorHp(p.level,rt.growth);
+        if(rt.state.hp>0)rt.state.hp=Math.min(max,rt.state.hp+(p.level>beforeLevel?Math.max(0,max-beforeMax):0));
+        rt.state.maxHp=max;
+      }
+      const holder=this.holderOf(rt.playerId,client);
+      holder.send(S2C.inventory,await this.inventoryOf(rt.playerId));
+      sendGrowth(holder,rt.growth,rt.state.level);
+      await sendClassQuest(holder,rt.playerId);
+    }).catch(err=>console.error("[classQuest] action save",err));
+    rt.saves=rt.growth.classWork=work;await work;
+  }
+
   private handleClassChange(client:Client,raw:unknown):void {
     const rt=this.runtimes.get(client.sessionId);if(!rt)return;
     const work=rt.saves.then(()=>changeFirstClass(client,rt.growth,rt.state,raw,{
       playerId:rt.playerId,frozen:this.exits.isFrozen(rt.playerId,this.readClock()),
-      busy:rt.actionEndsAt>this.readClock()||rt.state.dashUntil>this.readClock(),
+      busy:rt.actionEndsAt>this.readClock()||rt.state.dashUntil>this.readClock(),lab:(this as any).noviceLab===true,
     })).catch(err=>console.error("[FieldRoom] class change failed",err));
     rt.saves=rt.growth.classWork=work;
   }

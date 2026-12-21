@@ -8,7 +8,7 @@ const join={kind:"confirm",step:"join-guild"} as const;
 const report={kind:"confirm",step:"report-guild"} as const;
 async function start(s:any,key="one"){const p=(await s.save.loadOrCreatePlayer(key,"A")).playerId;await s.tutorial.apply(p,join,town);return p;}
 async function ready(s:any,p:string){
- for(let i=1;i<=3;i++)await s.tutorial.apply(p,{kind:"kill",typeId:"slime.leaf",key:"kill"+i},field);
+ for(let i=1;i<=5;i++)await s.tutorial.apply(p,{kind:"kill",typeId:"slime.leaf",key:"kill"+i},field);
  await s.save.commitPickup({playerId:p,requestId:"jelly",dropId:"jelly",itemTypeId:ITEM.slimeJelly,qty:1},{maxBagStacks:40,maxStackQty:99,stackable:true});
  await s.tutorial.apply(p,{kind:"pickup",itemTypeId:ITEM.slimeJelly,qty:1,key:"jelly"},field);
  await s.tutorial.apply(p,{kind:"sell",itemTypeId:ITEM.slimeJelly,qty:1,key:"sale"},town);

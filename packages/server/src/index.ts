@@ -19,7 +19,7 @@ const beta = loadBetaConfigOrExit();
 const betaOn = beta.production || beta.inviteCodes.size > 0;
 
 // (G10.44 ทีม G) UPCLASS_TUTORIAL=1: บทสอนล่าครั้งแรกของมีนา (G10.2) และเควสหลัก · ตัวละครใหม่เริ่มในเมืองหน้ากิลด์
-// ไม่ตั้ง = ปิด (ค่าเริ่ม เจ้าของตัดสินสำหรับเบต้า): ไม่มีบริการบทสอน ตัวละครใหม่เริ่มแมพเดิม ภารกิจ first-steps เหมือนเดิม
+// ค่าเริ่มเปิดสำหรับตัวละครใหม่ตาม G10.55 · UPCLASS_TUTORIAL=0 ปิดบทสอนและเควสหลักเพื่อรองรับระบบเดิม
 const tutorial = tutorialFromEnv();
 if (tutorial) configureEntry({ newCharacterMap: GAME_NEW_CHARACTER_MAP });
 
@@ -49,8 +49,8 @@ try {
 }
 process.on("exit", () => saveLock.release());
 // Owner-approved Novice B starter items, independent of the local progression lab.
-const noviceStarterKit = process.env.UPCLASS_NOVICE_STARTER_KIT === "1";
-const durable = createDurableServices(saveFile, { sqlite: { noviceStarterKit } });
+const noviceStarterKit = !["0","false"].includes(process.env.UPCLASS_NOVICE_STARTER_KIT?.toLowerCase()??"");
+const durable = createDurableServices(saveFile, { sqlite: { noviceStarterKit, newNoviceProfile:true } });
 const services = tutorialServices(playtest ? withPlaytestStart(durable) : durable, tutorial);
 const server = createServer(services, betaOn ? betaServerSetup(beta) : undefined);
 const stopBeta = beta.production ? startBetaRuntime(beta, saveFile) : async () => {};

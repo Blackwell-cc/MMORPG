@@ -107,7 +107,7 @@ async function enterTown(playerKey: string): Promise<{ room: TownRoom; c: Client
 
 async function enterField(playerKey: string, random?:()=>number): Promise<{ room: FieldRoom; c: Client }> {
   const { room } = await makeRoom(colyseus, {
-    slimes: [{ x: 1060, y: 800 }, { x: 2060, y: 800 }, { x: 3060, y: 800 }],
+    slimes: [{ x: 1060, y: 800 }, { x: 2060, y: 800 }, { x: 3060, y: 800 }, {x:3460,y:800},{x:3860,y:800}],
     spawn: { x: 1000, y: 800 },
     ...(random?{random}:{}),
   });
@@ -173,12 +173,12 @@ test("ซ่อนเควสคุยเก่าที่เคยจบแ�
   await leave(c);
 });
 
-test("G10.2 รับเควส → ออกทุ่ง → ล่า 3 → เก็บเยลลี่ → กลับเมือง → ขาย → ส่งเควส", async () => {
+test("G10.2 รับเควส → ออกทุ่ง → ล่า 5 → เก็บเยลลี่ → กลับเมือง → ขาย → ส่งเควส", async () => {
   const KEY = "tutorial-journey";
   // ---------- เมือง: รับเควส ----------
   let { room: town, c } = await enterTown(KEY);
   let t = tutorialOf(c)!;
-  assert.deepEqual(t, { step: "join-guild", stepIndex: 0, totalSteps: 7, progress: 0, goal: 1, target: { kind: "npc", mapId: TOWN_MAP_ID, npcId: "guild-clerk", x: CLERK.x, y: CLERK.y } });
+  assert.deepEqual(t, { huntGoal:5,step: "join-guild", stepIndex: 0, totalSteps: 7, progress: 0, goal: 1, target: { kind: "npc", mapId: TOWN_MAP_ID, npcId: "guild-clerk", x: CLERK.x, y: CLERK.y } });
   assert.equal(qty(c, ITEM.coin), 0, "เริ่มมือเปล่า ไม่มีเงิน");
 
   teleport(town, c, { x: CLERK.x + 400, y: CLERK.y });
@@ -211,19 +211,21 @@ test("G10.2 รับเควส → ออกทุ่ง → ล่า 3 → 
   const f = field.c;
   assert.equal(f.tutorials[0]?.step, "hunt-slime", "S2C.tutorial แรกตอนเข้าทุ่งเป็นขั้นล่าแล้ว");
   t = tutorialOf(f)!;
-  assert.deepEqual([t.progress, t.goal, t.target], [0, 3, { kind: "monster", mapId: FIRST_MAP.id, typeId: "slime.leaf" }]);
+  assert.deepEqual([t.progress, t.goal, t.target], [0, 5, { kind: "monster", mapId: FIRST_MAP.id, typeId: "slime.leaf" }]);
   for (const n of [1, 2]) {
     await killSlime(field.room, f, n);
     await until(() => tutorialOf(f)?.progress === n, `นับสไลม์ ${n}/3`);
   }
   await killSlime(field.room, f, 3);
-  t = await waitStep(f, "collect-loot", "ล่าครบ 3");
+  await killSlime(field.room,f,4);await killSlime(field.room,f,5);
+  t = await waitStep(f, "collect-loot", "ล่าครบ 5");
   assert.deepEqual(t.target, { kind: "drops", mapId: FIRST_MAP.id, itemTypeId: ITEM.slimeJelly });
   const me = field.room.state.players.get(f.sdk.sessionId)!;
   const drop = [...field.room.state.drops.values()].find(
-    (d) => d.itemTypeId === ITEM.slimeJelly && d.priorityOwnerId === me.id && Math.hypot(d.x - me.x, d.y - me.y) <= PICKUP_RANGE,
+    (d) => d.itemTypeId === ITEM.slimeJelly && d.priorityOwnerId === me.id,
   );
-  assert.ok(drop, "มีเยลลี่ตกในระยะเก็บ");
+  assert.ok(drop, "มีเยลลี่ตกจากการล่าภารกิจ");
+  teleport(field.room,f,drop);
   await send(field.room, f, C2S.pickup, { requestId: "tut-pick", dropId: drop.id });
   t = await waitStep(f, "return-town", "หลังเก็บเยลลี่");
   // ประตูหมู่บ้านของทุ่งย้ายได้ (G9.x) อ่านจุดจากแมพจริง ไม่ฝังพิกัด
@@ -254,7 +256,7 @@ test("G10.2 รับเควส → ออกทุ่ง → ล่า 3 → 
   await until(()=>town.state.players.get(c.sdk.sessionId)?.level===2,"persisted quest EXP refresh");
   const progress=await services.tutorial.progress(c.playerId);
   assert.equal(town.state.players.get(c.sdk.sessionId)!.exp,progress.exp);
-  assert.equal(progress.jobExp,33);
+  assert.equal(progress.jobExp,45);
   const finished = await waitStep(c, "done", "จบ");
   assert.deepEqual(
     finished,
@@ -368,14 +370,16 @@ test("ต่อใหม่หลังรับเควส ล่า เก็
   assert.deepEqual([tutorialOf(f)!.step, tutorialOf(f)!.progress], ["hunt-slime", 1], "ระหว่างล่า: ต่อใหม่ได้ยอดเดิม");
   await killSlime(field.room, f, 2);
   await killSlime(field.room, f, 3);
+  await killSlime(field.room,f,4);await killSlime(field.room,f,5);
   await waitStep(f, "collect-loot", "ล่าครบ");
   f = await reconnect(field.room, f);
   assert.deepEqual([tutorialOf(f)!.step, tutorialOf(f)!.progress, tutorialOf(f)!.goal], ["collect-loot", 0, 1], "หลังล่า ก่อนเก็บ");
   const me = field.room.state.players.get(f.sdk.sessionId)!;
   const drop = [...field.room.state.drops.values()].find(
-    (d) => d.itemTypeId === ITEM.slimeJelly && d.priorityOwnerId === me.id && Math.hypot(d.x - me.x, d.y - me.y) <= PICKUP_RANGE,
+    (d) => d.itemTypeId === ITEM.slimeJelly && d.priorityOwnerId === me.id,
   )!;
   assert.ok(drop, "มีเยลลี่ตกในระยะเก็บ");
+  teleport(field.room,f,drop);
   const pickMsg = { requestId: "v-pick", dropId: drop.id };
   await send(field.room, f, C2S.pickup, pickMsg);
   await waitStep(f, "return-town", "เก็บแล้ว");

@@ -67,14 +67,14 @@ test("ขั้นเควสตามตำแหน่ง ยอดล่า�
   assert.deepEqual(tutorialObjective({ ...ready, defeats: 12, sold: 1, available: 2 }, { ...goals, sell: 3 }), { step: "sell-loot", progress: 1, goal: 3 });
   assert.equal(tutorialObjective({ ...ready, defeats: 12, sold: 1, available: 0 }, goals)?.step, "report-guild", "ขายแล้วไม่ย้อนเป็นขาดของ");
   assert.deepEqual(TUTORIAL_STEPS, ["join-guild", "go-field", "hunt-slime", "collect-loot", "return-town", "sell-loot", "report-guild"]);
-  assert.deepEqual(TUTORIAL_GOALS, { defeat: 3, sell: 1 }, "ค่าทดลองอยู่ตารางเดียว");
+  assert.deepEqual(TUTORIAL_GOALS, { defeat: 5, sell: 1 }, "ค่าทดลองอยู่ตารางเดียว");
 });
 
 test("รับเควสแล้วออกล่าได้เลย โดยไม่แจกเงินหรือดาบ", async (t) => {
   const s = memorySaves(t);
   const playerId = await player(s, "tut-accept");
   assert.deepEqual(await s.tutorial.view(playerId, TOWN), {
-    step: "join-guild", stepIndex: 0, totalSteps: 7, progress: 0, goal: 1,
+    huntGoal:5, step: "join-guild", stepIndex: 0, totalSteps: 7, progress: 0, goal: 1,
     target: { kind: "npc", mapId: TOWN, npcId: "guild-clerk", x: 4055, y: 1206 },
   });
   for (const f of [EQUIP, buy("early"), kill("early"), REPORT]) assert.deepEqual(await s.tutorial.apply(playerId, f, TOWN), { kind: "none" });
@@ -87,7 +87,7 @@ test("รับเควสแล้วออกล่าได้เลย โ�
   assert.equal(qtyOf(bag, ITEM.travelerSword), 0);
   assert.equal(qtyOf(bag, ITEM.coin), 0);
   for (const f of [EQUIP, buy("after"), REPORT]) assert.deepEqual(await s.tutorial.apply(playerId, f, TOWN), { kind: "none" });
-  assert.deepEqual(await stepAt(s, playerId, FIELD), ["hunt-slime", 0, 3]);
+  assert.deepEqual(await stepAt(s, playerId, FIELD), ["hunt-slime", 0, 5]);
 });
 
 test("เซฟเก่าเคยสวมดาบแล้ว เล่นต่อได้โดยไม่ต้องซื้อยาและไม่เสียของเดิม", async (t) => {
@@ -98,7 +98,7 @@ test("เซฟเก่าเคยสวมดาบแล้ว เล่น�
   await s.save.commitPickup({ playerId:p, requestId:"old", dropId:"legacy", itemTypeId:ITEM.travelerSword, qty:1 }, { maxBagStacks:40, maxStackQty:1, stackable:false });
   assert.deepEqual(await stepAt(s, p, TOWN), ["go-field", 0, 1]);
   assert.deepEqual(await s.tutorial.apply(p, REPORT, TOWN), { kind: "none" });
-  for (const k of ["1","2","3"]) await s.tutorial.apply(p, kill(k), FIELD);
+  for (const k of ["1","2","3","4","5"]) await s.tutorial.apply(p, kill(k), FIELD);
   await pickJelly(s, p, "legacy-jelly");
   await sellJelly(s, p, "legacy-sale");
   assert.equal((await s.tutorial.apply(p, REPORT, TOWN)).kind, "advanced");
@@ -110,7 +110,7 @@ test("ล่า: นับเฉพาะสไลม์ใบไม้ที่
   const a = await player(s, "tut-hunt-a");
   const b = await player(s, "tut-hunt-b");
   for (const p of [a, b]) await s.tutorial.apply(p, JOIN, TOWN);
-  assert.deepEqual(await stepAt(s, a, FIELD), ["hunt-slime", 0, 3]);
+  assert.deepEqual(await stepAt(s, a, FIELD), ["hunt-slime", 0, 5]);
   assert.deepEqual(await s.tutorial.apply(a, kill("other", "slime.rock"), FIELD), { kind: "none" });
   const one = await s.tutorial.apply(a, kill("k1"), FIELD);
   assert.ok(one.kind === "counted");
@@ -118,11 +118,12 @@ test("ล่า: นับเฉพาะสไลม์ใบไม้ที่
   assert.deepEqual(await s.tutorial.apply(a, kill("k1"), FIELD), { kind: "none" }, "รางวัลเดิมไม่นับซ้ำ");
   // a: ไม่เก็บระหว่างล่า
   await s.tutorial.apply(a, kill("k2"), FIELD);
-  const huntedA = await s.tutorial.apply(a, kill("k3"), FIELD);
+  await s.tutorial.apply(a,kill("k3"),FIELD);await s.tutorial.apply(a,kill("k4"),FIELD);
+  const huntedA = await s.tutorial.apply(a, kill("k5"), FIELD);
   assert.ok(huntedA.kind === "advanced");
-  assert.deepEqual(huntedA.passed, [{ step: "hunt-slime", progress: 3, goal: 3 }]);
+  assert.deepEqual(huntedA.passed, [{ step: "hunt-slime", progress: 5, goal: 5 }]);
   assert.deepEqual([huntedA.view.step, huntedA.view.progress, huntedA.view.goal], ["collect-loot", 0, 1]);
-  assert.deepEqual(await s.tutorial.apply(a, kill("k4"), FIELD), { kind: "none" }, "ล่าเกินไม่เปลี่ยนอะไร");
+  assert.deepEqual(await s.tutorial.apply(a, kill("k6"), FIELD), { kind: "none" }, "ล่าเกินไม่เปลี่ยนอะไร");
   const picked = await pickJelly(s, a, "a-late");
   assert.ok(picked.kind === "advanced");
   assert.deepEqual(picked.passed, [{ step: "collect-loot", progress: 1, goal: 1 }]);
@@ -130,11 +131,12 @@ test("ล่า: นับเฉพาะสไลม์ใบไม้ที่
   // b: เก็บเยลลี่ระหว่างล่า
   await s.tutorial.apply(b, kill("k1"), FIELD);
   assert.deepEqual(await pickJelly(s, b, "b-early"), { kind: "none" }, "เก็บระหว่างล่า ยังแสดงงานล่า");
-  assert.deepEqual(await stepAt(s, b, FIELD), ["hunt-slime", 1, 3]);
+  assert.deepEqual(await stepAt(s, b, FIELD), ["hunt-slime", 1, 5]);
   await s.tutorial.apply(b, kill("k2"), FIELD);
-  const huntedB = await s.tutorial.apply(b, kill("k3"), FIELD);
+  await s.tutorial.apply(b,kill("k3"),FIELD);await s.tutorial.apply(b,kill("k4"),FIELD);
+  const huntedB = await s.tutorial.apply(b, kill("k5"), FIELD);
   assert.ok(huntedB.kind === "advanced");
-  assert.deepEqual(huntedB.passed, [{ step: "hunt-slime", progress: 3, goal: 3 }, { step: "collect-loot", progress: 1, goal: 1 }]);
+  assert.deepEqual(huntedB.passed, [{ step: "hunt-slime", progress: 5, goal: 5 }, { step: "collect-loot", progress: 1, goal: 1 }]);
   assert.equal(huntedB.view.step, "return-town");
   assert.deepEqual(await stepAt(s, b, TOWN), ["sell-loot", 0, 1], "ถึงเมือง = ขาย");
 });
@@ -143,7 +145,7 @@ test("ของที่มีอยู่ = เยลลี่ที่เก�
   const s = memorySaves(t);
   const p = await player(s, "tut-loot");
   await pickJelly(s, p, "before-join", TOWN);
-  for (const f of [JOIN, kill("1"), kill("2"), kill("3")]) await s.tutorial.apply(p, f, FIELD);
+  for (const f of [JOIN, kill("1"), kill("2"), kill("3"), kill("4"), kill("5")]) await s.tutorial.apply(p, f, FIELD);
   assert.deepEqual(await stepAt(s, p, FIELD), ["collect-loot", 0, 1], "เยลลี่ก่อนรับเควสไม่นับ");
   await pickJelly(s, p, "during");
   assert.deepEqual(await stepAt(s, p, TOWN), ["sell-loot", 0, 1]);
@@ -161,7 +163,7 @@ test("ของที่มีอยู่ = เยลลี่ที่เก�
 test("ส่งเควส: เฉพาะในเมืองเมื่อพร้อมส่ง · ครั้งแรกเท่านั้น completedNow · หลังจบไม่มีอะไรนับ", async (t) => {
   const s = memorySaves(t);
   const p = await player(s, "tut-report");
-  for (const f of [JOIN, kill("1"), kill("2"), kill("3")]) await s.tutorial.apply(p, f, FIELD);
+  for (const f of [JOIN, kill("1"), kill("2"), kill("3"), kill("4"), kill("5")]) await s.tutorial.apply(p, f, FIELD);
   assert.deepEqual(await s.tutorial.apply(p, REPORT, TOWN), { kind: "none" }, "ยังไม่ขาย ส่งไม่ได้");
   await pickJelly(s, p, "j");
   await sellJelly(s, p, "s");
@@ -193,8 +195,8 @@ test("รับพร้อมกัน 5 ครั้ง ล่าตัวเ�
   const bag = await s.save.getInventory(p);
   assert.deepEqual([qtyOf(bag, ITEM.travelerSword), qtyOf(bag, ITEM.coin)], [0, 0]);
   await Promise.all(Array.from({ length: 4 }, () => s.tutorial.apply(p, kill("same"), FIELD)));
-  assert.deepEqual(await stepAt(s, p, FIELD), ["hunt-slime", 1, 3]);
-  for (const k of ["2", "3"]) await s.tutorial.apply(p, kill(k), FIELD);
+  assert.deepEqual(await stepAt(s, p, FIELD), ["hunt-slime", 1, 5]);
+  for (const k of ["2", "3", "4", "5"]) await s.tutorial.apply(p, kill(k), FIELD);
   await pickJelly(s, p, "j");
   await sellJelly(s, p, "s");
   const reports = await Promise.all(Array.from({ length: 3 }, () => s.tutorial.apply(p, REPORT, TOWN)));
@@ -219,9 +221,10 @@ test("ตรวจรับ V110: ปิดเปิดเซิร์ฟเว�
   await s.tutorial.apply(p, JOIN, TOWN);
   await restart(TOWN, ["go-field", 0, 1], [JOIN], "หลังรับเควส");
   await s.tutorial.apply(p, kill("k1"), FIELD);
-  await restart(FIELD, ["hunt-slime", 1, 3], [kill("k1")], "ระหว่างล่า");
+  await restart(FIELD, ["hunt-slime", 1, 5], [kill("k1")], "ระหว่างล่า");
   await s.tutorial.apply(p, kill("k2"), FIELD);
   await s.tutorial.apply(p, kill("k3"), FIELD);
+  await s.tutorial.apply(p,kill("k4"),FIELD);await s.tutorial.apply(p,kill("k5"),FIELD);
   await restart(FIELD, ["collect-loot", 0, 1], [kill("k1"), kill("k3")], "หลังล่า ก่อนเก็บ");
   assert.equal((await pickJelly(s, p, "j1")).kind, "advanced");
   await restart(FIELD, ["return-town", 0, 1], [], "หลังเก็บ");
@@ -235,6 +238,6 @@ test("ตรวจรับ V110: ปิดเปิดเซิร์ฟเว�
   assert.deepEqual([qtyOf(bag, ITEM.travelerSword), qtyOf(bag, ITEM.coin)], [0, 2 + 60], "ขายเยลลี่และส่งเควส");
   const counters = (await s.save.getQuests(p)).filter((q) => q.questId.startsWith(`${TUTORIAL_QUEST_ID}.`)).map((q) => [q.questId, q.progress]);
   assert.deepEqual(new Map(counters as [string, number][]), new Map([
-    [tutorialCounterId("defeats"), 3], [tutorialCounterId("picked"), 1], [tutorialCounterId("sold"), 1], ["guild-journey.jelly-received",1],
+    [tutorialCounterId("defeats"), 5], ["guild-journey.pacing-v2",1], [tutorialCounterId("picked"), 1], [tutorialCounterId("sold"), 1], ["guild-journey.jelly-received",1],
   ]));
 });

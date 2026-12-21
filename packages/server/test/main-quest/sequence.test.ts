@@ -1,10 +1,12 @@
+import {EXP_TO_NEXT} from "@upclass/shared/data/progression.ts";
+import {applyJobExpGain} from "@upclass/shared/rules/growth.ts";
 import {ITEM} from "@upclass/shared/data/items.ts";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {tempSaves} from "../persistence/temp-save.ts";
 import {bagRulesOf} from "../../src/shop/shop-service.ts";
-import {MAIN_QUEST_DATA,MAIN_QUEST_SITES,MAIN_QUEST_POINTS} from "@upclass/shared/data/main-quests.ts";
+import {MAIN_QUEST_DATA,MAIN_QUEST_SITES,MAIN_QUEST_POINTS,MAIN_QUEST_GOALS} from "@upclass/shared/data/main-quests.ts";
 import {meadowVariants} from "@upclass/shared/data/meadow-levels.ts";
 async function seed(s:any,key="one"){
  const id=(await s.save.loadOrCreatePlayer(key,"A")).playerId;
@@ -16,30 +18,30 @@ async function finishObjectives(s:any,id:string){
  while(true){const v=await s.mainQuest.view(id);if(v.status!=="active")break;
  const o=v.objective;
  if(o.key==="hunt"){const def:any=MAIN_QUEST_DATA.find(q=>q.id===v.questId)!.objectives[0]!;
- for(let n=0;n<o.goal;n++)await s.mainQuest.kill(id,{key:v.questId+"-"+n,typeId:def.target.typeId,level:def.target.minLevel,mapId:"meadow-01"});
+ for(let n=0;n<o.goal;n++)await s.mainQuest.kill(id,{key:v.questId+"-"+n,typeId:def.target.typeId,level:def.target.minLevel,mapId:def.target.mapId});
  }else assert.equal((await s.mainQuest.act(id,{...request(v.questId,"interact"),objectiveKey:o.key},o.target.mapId,o.target)).ok,true);
  }
 }
-test("episodes 2–6 persist ordered objectives, reject wrong credit and pay once across restart/two players",async t=>{
+test("episodes 2–12 persist ordered objectives, reject wrong credit and pay once across restart/two players",async t=>{
  const db=tempSaves(t);let s=db.open(),id=await seed(s);
  const other=(await s.save.loadOrCreatePlayer("other","B")).playerId;
  assert.equal((await s.mainQuest!.view(other)).status,"locked");
  for(const q of MAIN_QUEST_DATA){
  let v=await s.mainQuest!.view(id);assert.equal(v.questId,q.id);assert.equal(v.status,"available");
  const target:any=q.objectives[0]!.target;
- await s.mainQuest!.kill(id,{key:"before",typeId:target.typeId,level:target.minLevel,mapId:"meadow-01"});
+ await s.mainQuest!.kill(id,{key:"before",typeId:target.typeId,level:target.minLevel,mapId:target.mapId});
  assert.equal((await s.mainQuest!.act(id,request(q.id,"submit"),v.npc.mapId,v.npc)).ok,false);
  assert.equal((await s.mainQuest!.act(id,request(q.id,"accept"),"wrong",v.npc)).ok,false);
  assert.equal((await s.mainQuest!.act(id,request(q.id,"accept"),v.npc.mapId,v.npc)).ok,true);
  await s.save.close();s=db.open();v=await s.mainQuest!.view(id);assert.equal(v.objective!.progress,0);
  for(const e of [
- {typeId:"slime.leaf",level:target.minLevel,mapId:"meadow-01"},
- {typeId:target.typeId,level:target.minLevel-1,mapId:"meadow-01"},
- {typeId:target.typeId,level:target.maxLevel+1,mapId:"meadow-01"},
+ {typeId:"slime.leaf",level:target.minLevel,mapId:target.mapId},
+ {typeId:target.typeId,level:target.minLevel-1,mapId:target.mapId},
+ {typeId:target.typeId,level:target.maxLevel+1,mapId:target.mapId},
  {typeId:target.typeId,level:target.minLevel,mapId:"town-01"}]){
  await s.mainQuest!.kill(id,{key:JSON.stringify(e),...e});assert.equal((await s.mainQuest!.view(id)).objective!.progress,0);}
- await s.mainQuest!.kill(id,{key:q.id+"-0",typeId:target.typeId,level:target.minLevel,mapId:"meadow-01"});
- await s.mainQuest!.kill(id,{key:q.id+"-0",typeId:target.typeId,level:target.minLevel,mapId:"meadow-01"});
+ await s.mainQuest!.kill(id,{key:q.id+"-0",typeId:target.typeId,level:target.minLevel,mapId:target.mapId});
+ await s.mainQuest!.kill(id,{key:q.id+"-0",typeId:target.typeId,level:target.minLevel,mapId:target.mapId});
  assert.equal((await s.mainQuest!.view(id)).objective!.progress,1);
  await finishObjectives(s,id);v=await s.mainQuest!.view(id);assert.equal(v.status,"ready");
  const before=await s.save.getInventory(id);
@@ -50,11 +52,11 @@ test("episodes 2–6 persist ordered objectives, reject wrong credit and pay onc
  assert.deepEqual(await s.save.getInventory(id),after);
  }
  assert.equal((await s.mainQuest!.view(id)).status,"complete");
- const progress=await s.tutorial.progress(id);assert.equal(progress.level,6); // 770 Base EXP without simulated kill rewards
+ const progress=await s.tutorial.progress(id);assert.equal(EXP_TO_NEXT.slice(0,progress.level-1).reduce((n,v)=>n+v,0)+progress.exp,MAIN_QUEST_DATA.reduce((n,q)=>n+q.reward.experience,0)); // 770 Base EXP without simulated kill rewards
  const qty=(type:string)=>(s.save.getInventory(id)).then(b=>b.filter(x=>x.itemTypeId===type).reduce((n,x)=>n+x.qty,0));
- assert.equal(await qty(ITEM.coin),120);
+ assert.equal(await qty(ITEM.coin),MAIN_QUEST_DATA.reduce((n,q)=>n+q.reward.coins,0));
 
- assert.equal(await qty("potion.hp-s"),10);assert.equal(progress.jobLevel,4);assert.equal(progress.jobExp,105);
+ assert.equal(await qty("potion.hp-s"),14);assert.equal(await qty("potion.mp-s"),3);const j=applyJobExpGain(1,0,MAIN_QUEST_DATA.reduce((n,q)=>n+q.reward.jobExperience,0));assert.equal(progress.jobLevel,j.jobLevel);assert.equal(progress.jobExp,j.jobExp);
  assert.equal((await s.mainQuest!.view(other)).status,"locked");
 });
 test("reward failure rolls back progress and all grants before retry",async t=>{
@@ -89,7 +91,7 @@ test('delayed inspect retry cannot complete the next point without another confi
  const db=tempSaves(t),s=db.open(),id=await seed(s);
  for(const q of MAIN_QUEST_DATA.slice(0,2)){const v=await s.mainQuest!.view(id);await s.mainQuest!.act(id,request(q.id,'accept'),v.npc.mapId,v.npc);await finishObjectives(s,id);await s.mainQuest!.act(id,request(q.id,'submit'),v.npc.mapId,v.npc);}
  let v=await s.mainQuest!.view(id);await s.mainQuest!.act(id,request(v.questId,'accept'),v.npc.mapId,v.npc);
- const q:any=MAIN_QUEST_DATA[2];for(let i=0;i<6;i++)await s.mainQuest!.kill(id,{key:'crab'+i,typeId:q.objectives[0].target.typeId,level:6,mapId:'meadow-01'});
+ const q:any=MAIN_QUEST_DATA[2];for(let i=0;i<MAIN_QUEST_GOALS["episode04.monsterGoal"]!;i++)await s.mainQuest!.kill(id,{key:'crab'+i,typeId:q.objectives[0].target.typeId,level:6,mapId:'meadow-01'});
  v=await s.mainQuest!.view(id);const o=v.objective!,r={...request(v.questId,'interact'),objectiveKey:o.key};
  assert.equal((await s.mainQuest!.act(id,r,o.target.mapId,o.target)).ok,true);
  const next=await s.mainQuest!.view(id);assert.notEqual(next.objective!.key,o.key);
@@ -104,7 +106,7 @@ test('accept and submit use their respective NPC points at range boundary',async
  assert.equal((await s.mainQuest!.act(id,request(v.questId,'submit'),ready.npc.mapId,{x:ready.npc.x+130,y:ready.npc.y})).ok,true);
 });
 
-test('restart after every kill, inspection and milestone preserves all five episodes',async t=>{
+test('restart after every kill, inspection and milestone preserves all eleven catalogue episodes',async t=>{
  const db=tempSaves(t);let s=db.open();const id=await seed(s);
  async function restart(){const before=await s.mainQuest!.view(id);await s.save.close();s=db.open();assert.deepEqual(await s.mainQuest!.view(id),before);}
  for(const q of MAIN_QUEST_DATA){

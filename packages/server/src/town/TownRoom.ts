@@ -1,3 +1,5 @@
+import { CLASS_QUEST_ACTION } from "@upclass/shared/data/class-quest.ts";
+import { handleClassQuest, sendClassQuest } from "../class-quest/room-class-quest.ts";
 import { handleMainQuest, sendMainQuest } from "../main-quest/room-main-quest.ts";
 import type { ForgeDecision } from "@upclass/shared/data/forge.ts";
 // ห้องเมือง "town-01" (ลานกิลด์ ฉากทดสอบ 1 จอ) · เจ้าของไฟล์: ลูกทีม ข (เพิ่ม 12 ธันวาคม 2026 งานหมู่บ้าน v68)
@@ -61,7 +63,7 @@ import { FieldState, PlayerState } from "../rooms/state.ts";
 import { DashMotor } from "../rooms/dash.ts";
 import { rangedTrial } from "@upclass/shared/data/archer.ts";
 import { playtestIdentity } from "../rooms/mage.ts";
-import { noviceModeOn } from "../growth/novice-mode.ts";
+import { isNoviceProfileJob, noviceModeOn } from "../growth/novice-mode.ts";
 import { noviceClassOf } from "@upclass/shared/rules/novice.ts";
 import { changeFirstClass } from "../growth/change-job.ts";
 import { checkJoinOptions, dashSeqOf, parseDash, parseInput } from "../rooms/validate.ts";
@@ -217,6 +219,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     [C2S.tutorialConfirm]: (client: Client, msg: unknown) => this.handleTutorial(client, msg),
     // (14 ธ.ค.) ลงแต้มสเตตัส/สกิล ใช้ได้ทั้งเมืองและทุ่ง
     [C2S.allocateStats]: (client: Client, msg: unknown) => this.handleGrowth("stats", client, msg),
+    [CLASS_QUEST_ACTION]: (client: Client, msg: unknown) => this.handleClassQuestAction(client,msg),
     [C2S.changeJob]: (client: Client, msg: unknown) => this.handleClassChange(client,msg),
     [C2S.learnSkills]: (client: Client, msg: unknown) => this.handleGrowth("skills", client, msg),
     // (แชมป์ 16 ธ.ค. G1.2) ตั้งชื่อตอนเข้าเกมครั้งแรก ทั้งเมืองและทุ่ง
@@ -264,7 +267,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     // ห้องเก่าเพิ่งปล่อยตัวละคร (บันทึกที่ค้างเสร็จแล้ว): อ่านค่าล่าสุดอีกครั้ง
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
     const growth=await loadGrowthFor(progress.playerId),job=noviceClassOf(growth.jobId);
-    return { progress, ticket, mageTrial:noviceModeOn()?job==="mage":mageTrial, archerTrial:noviceModeOn()?job==="archer":archerTrial, growth, equipped: await loadEquipped(getServices(), progress.playerId) };
+    return { progress, ticket, mageTrial:(noviceModeOn()||isNoviceProfileJob(growth.jobId))?job==="mage":mageTrial, archerTrial:(noviceModeOn()||isNoviceProfileJob(growth.jobId))?job==="archer":archerTrial, growth, equipped: await loadEquipped(getServices(), progress.playerId) };
   }
 
   override async onJoin(client: Client) {
@@ -287,7 +290,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     } else {
       rt = this.createRuntime(client.sessionId, progress, ticket, growth, firstVisit);
       rt.state.mageTrial = mageTrial;
-      rt.state.starterOutfit = noviceModeOn();
+      rt.state.starterOutfit = rt.growth.noviceProfile;
       rt.state.novice = rt.state.starterOutfit && noviceClassOf(growth.jobId) === "novice";
       rt.state.archerTrial = archerTrial;
       syncGear(rt.state.gear, equipped, equipmentClassOf(rt.state), rt.state.forgeLevels);
@@ -306,6 +309,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
     await sendQuestSnapshot(client, rt.playerId, "TownRoom", TOWN_MAP_ID);
+    await sendClassQuest(client,rt.playerId);
     await sendNameRequired(client, rt.playerId, "TownRoom");
     if (!existing) await recordArrival(rt.playerId, TOWN_MAP_ID);
   }
@@ -344,6 +348,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
     await sendQuestSnapshot(client, rt.playerId, "TownRoom", TOWN_MAP_ID);
+    await sendClassQuest(client,rt.playerId);
     await sendNameRequired(client, rt.playerId, "TownRoom");
   }
 
@@ -570,6 +575,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     }
     const outcome = await rt.answers.get(msg.requestId)!;
     client.send(outcome.answer.type, outcome.answer.payload);
+    if(msg.targetId==="class-trainer" && outcome.answer.type===S2C.interaction)await sendClassQuest(client,rt.playerId,true);
     if (first && outcome.quests) client.send(S2C.quest, outcome.quests);
   }
 
@@ -662,11 +668,33 @@ export class TownRoom extends Room<{ state: FieldState }> {
     p.maxHp = max;
   }
 
+  private async handleClassQuestAction(client:Client,raw:unknown){
+    const rt=this.runtimes.get(client.sessionId);if(!rt)return;
+    const work=rt.saves.catch(err=>console.error("[classQuest] previous save",err)).then(async()=>{
+      await handleClassQuest(client,raw,rt,{mapId:TOWN_MAP_ID,frozen:this.exits.isFrozen(rt.playerId,this.readClock()),busy:false});
+      const services=getServices();
+      const p=await (services.classQuest?.progress(rt.playerId)??services.tutorial?.progress(rt.playerId));
+      if(p){const beforeLevel=rt.state.level,beforeMax=rt.state.maxHp;
+        rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);
+        rt.growth.applyJob(applyJobExpGain(p.jobLevel,p.jobExp,0),rt.state);
+        rt.growth.refreshNoviceMp(p.level);const max=seatCombatStats(rt.growth,p.level).maxHp;
+        if(rt.state.hp>0)rt.state.hp=Math.min(max,rt.state.hp+(p.level>beforeLevel?Math.max(0,max-beforeMax):0));
+        rt.state.maxHp=max;
+      }
+      const holder=this.holderOf(rt.playerId,client);
+      holder.send(S2C.inventory,await this.inventoryOf(rt.playerId));
+      sendGrowth(holder,rt.growth,rt.state.level);
+      await sendClassQuest(holder,rt.playerId);
+    }).catch(err=>console.error("[classQuest] action save",err));
+    rt.saves=rt.growth.classWork=work;await work;
+  }
+
   private handleClassChange(client:Client,raw:unknown):void {
     const rt=this.runtimes.get(client.sessionId);if(!rt)return;
-    rt.growth.classWork=rt.growth.classWork.then(()=>changeFirstClass(client,rt.growth,rt.state,raw,{
-      playerId:rt.playerId,frozen:this.exits.isFrozen(rt.playerId,this.readClock()),busy:false,
+    const work=rt.saves.then(()=>changeFirstClass(client,rt.growth,rt.state,raw,{
+      playerId:rt.playerId,frozen:this.exits.isFrozen(rt.playerId,this.readClock()),busy:false,lab:(this as any).noviceLab===true,
     })).catch(err=>console.error("[TownRoom] class change failed",err));
+    rt.saves=rt.growth.classWork=work;
   }
 
   private async handleSell(client: Client, raw: unknown) {

@@ -12,11 +12,17 @@ export interface MainQuestView {
 export interface MainQuestAction {requestId:string;questId:string;action:"accept"|"interact"|"submit";objectiveKey?:string}
 export interface MainQuestResult {requestId:string;ok:boolean;reason?:string;completedDialogue?:Array<{speaker:string;text:string}>}
 export const MAIN_QUEST_GOALS: Readonly<Record<string, number>> = {
-  "episode02.monsterGoal": 5,
-  "episode03.monsterGoal": 5,
-  "episode04.monsterGoal": 6,
-  "episode05.monsterGoal": 5,
-  "episode06.monsterGoal": 3
+  "episode02.monsterGoal": 10,
+  "episode03.monsterGoal": 10,
+  "episode04.monsterGoal": 15,
+  "episode05.monsterGoal": 15,
+  "episode06.monsterGoal": 20,
+  "episode07.monsterGoal": 10,
+  "episode08.monsterGoal": 15,
+  "episode09.monsterGoal": 20,
+  "episode10.monsterGoal": 10,
+  "episode11.monsterGoal": 10,
+  "episode12.monsterGoal": 10
 };
 export const MAIN_QUEST_DATA = [
   {
@@ -46,7 +52,7 @@ export const MAIN_QUEST_DATA = [
           "monsterDataKey": "puffcap",
           "minLevel": 2,
           "maxLevel": 3,
-          "quantity": 5,
+          "quantity": 10,
           "enforceLevelFilter": true
         },
         "credit": "server-confirmed-after-accept",
@@ -215,7 +221,7 @@ export const MAIN_QUEST_DATA = [
           "monsterDataKey": "sprout-bun",
           "minLevel": 4,
           "maxLevel": 5,
-          "quantity": 5,
+          "quantity": 10,
           "enforceLevelFilter": true
         },
         "credit": "server-confirmed-after-accept",
@@ -386,7 +392,7 @@ export const MAIN_QUEST_DATA = [
           "monsterDataKey": "pebble-crab",
           "minLevel": 6,
           "maxLevel": 7,
-          "quantity": 6,
+          "quantity": 15,
           "enforceLevelFilter": true
         },
         "credit": "server-confirmed-after-accept",
@@ -582,7 +588,7 @@ export const MAIN_QUEST_DATA = [
           "monsterDataKey": "acorn-beetle",
           "minLevel": 8,
           "maxLevel": 8,
-          "quantity": 5,
+          "quantity": 15,
           "enforceLevelFilter": true
         },
         "credit": "server-confirmed-after-accept",
@@ -740,7 +746,7 @@ export const MAIN_QUEST_DATA = [
           "monsterDataKey": "rookie-goblin",
           "minLevel": 9,
           "maxLevel": 9,
-          "quantity": 3,
+          "quantity": 20,
           "enforceLevelFilter": true
         },
         "credit": "server-confirmed-after-accept",
@@ -910,7 +916,7 @@ export const MAIN_QUEST_DATA = [
       }
     ],
     "completionEffect": {
-      "unlock": null,
+      "unlock": "main-return-07",
       "showTutorialFlag": false,
       "changeClass": false
     },
@@ -955,6 +961,562 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "m24"
     ]
+  },
+  {
+    "id": "main-return-07",
+    "episode": 7,
+    "title": "รอยหนามที่ชายป่า",
+    "recommendedLevel": [
+      10,
+      11
+    ],
+    "recommendedLevelIsGate": false,
+    "prerequisites": [
+      "main-return-06"
+    ],
+    "acceptor": "mina",
+    "submitTo": "mina",
+    "objectives": [
+      {
+        "key": "hunt",
+        "kind": "kill",
+        "goal": null,
+        "goalParameter": "episode07.monsterGoal",
+        "after": [],
+        "target": {
+          "mapId": "hollowwood-01",
+          "monsterDataKey": "thorn-chestnut",
+          "monsterName": "เกาลัดหนาม",
+          "minLevel": 10,
+          "maxLevel": 10,
+          "quantity": 10,
+          "typeId": "hollow.thorn-chestnut.10",
+          "enforceLevelFilter": true
+        },
+        "credit": "server-confirmed-after-accept"
+      },
+      {
+        "key": "inspect-return-mark",
+        "kind": "inspect-confirm",
+        "goal": 1,
+        "after": [
+          "hunt"
+        ],
+        "target": "forest-mark-07",
+        "credit": "server-confirmed-after-accept"
+      }
+    ],
+    "acceptCues": [
+      "E7-01",
+      "E7-02",
+      "E7-03",
+      "E7-04"
+    ],
+    "readyCues": [
+      "E7-06",
+      "E7-07"
+    ],
+    "completedCues": [
+      "E7-08",
+      "E7-09"
+    ],
+    "reward": {
+      "kind": "configured",
+      "experience": 160,
+      "jobExperience": 80,
+      "coins": 12,
+      "items": [
+        {
+          "itemTypeId": "potion.hp-s",
+          "qty": 1
+        }
+      ],
+      "approval": {
+        "status": "owner-approved-playtest",
+        "date": "2026-12-21",
+        "task": "G10.55"
+      },
+      "grantOnceOnSubmit": true,
+      "authority": "server-main-quest"
+    },
+    "scenes": [
+      {
+        "key": "inspect",
+        "objective": "inspect-return-mark",
+        "cues": [
+          "E7-05"
+        ]
+      }
+    ],
+    "repeatRules": [],
+    "completionEffect": {
+      "unlock": "main-return-08"
+    },
+    "replayable": false
+  },
+  {
+    "id": "main-return-08",
+    "episode": 8,
+    "title": "เสียงปีกเหนือดงเบิร์ช",
+    "recommendedLevel": [
+      11,
+      12
+    ],
+    "recommendedLevelIsGate": false,
+    "prerequisites": [
+      "main-return-07"
+    ],
+    "acceptor": "kai-return",
+    "submitTo": "kai-return",
+    "objectives": [
+      {
+        "key": "hunt",
+        "kind": "kill",
+        "goal": null,
+        "goalParameter": "episode08.monsterGoal",
+        "after": [],
+        "target": {
+          "mapId": "hollowwood-01",
+          "monsterDataKey": "longwing-hornet",
+          "monsterName": "แตนปีกยาว",
+          "minLevel": 11,
+          "maxLevel": 11,
+          "quantity": 15,
+          "typeId": "hollow.longwing-hornet.11",
+          "enforceLevelFilter": true
+        },
+        "credit": "server-confirmed-after-accept"
+      },
+      {
+        "key": "inspect-return-mark",
+        "kind": "inspect-confirm",
+        "goal": 1,
+        "after": [
+          "hunt"
+        ],
+        "target": "forest-mark-08",
+        "credit": "server-confirmed-after-accept"
+      }
+    ],
+    "acceptCues": [
+      "E8-01",
+      "E8-02",
+      "E8-03",
+      "E8-04"
+    ],
+    "readyCues": [
+      "E8-06",
+      "E8-07"
+    ],
+    "completedCues": [
+      "E8-08",
+      "E8-09"
+    ],
+    "reward": {
+      "kind": "configured",
+      "experience": 180,
+      "jobExperience": 90,
+      "coins": 14,
+      "items": [
+        {
+          "itemTypeId": "potion.mp-s",
+          "qty": 1
+        }
+      ],
+      "approval": {
+        "status": "owner-approved-playtest",
+        "date": "2026-12-21",
+        "task": "G10.55"
+      },
+      "grantOnceOnSubmit": true,
+      "authority": "server-main-quest"
+    },
+    "scenes": [
+      {
+        "key": "inspect",
+        "objective": "inspect-return-mark",
+        "cues": [
+          "E8-05"
+        ]
+      }
+    ],
+    "repeatRules": [],
+    "completionEffect": {
+      "unlock": "main-return-09"
+    },
+    "replayable": false
+  },
+  {
+    "id": "main-return-09",
+    "episode": 9,
+    "title": "ทางข้ามริมตลิ่ง",
+    "recommendedLevel": [
+      12,
+      13
+    ],
+    "recommendedLevelIsGate": false,
+    "prerequisites": [
+      "main-return-08"
+    ],
+    "acceptor": "luna",
+    "submitTo": "luna",
+    "objectives": [
+      {
+        "key": "hunt",
+        "kind": "kill",
+        "goal": null,
+        "goalParameter": "episode09.monsterGoal",
+        "after": [],
+        "target": {
+          "mapId": "hollowwood-01",
+          "monsterDataKey": "bank-finskip",
+          "monsterName": "ปลาครีบค้ำ",
+          "minLevel": 12,
+          "maxLevel": 12,
+          "quantity": 20,
+          "typeId": "hollow.bank-finskip.12",
+          "enforceLevelFilter": true
+        },
+        "credit": "server-confirmed-after-accept"
+      },
+      {
+        "key": "inspect-return-mark",
+        "kind": "inspect-confirm",
+        "goal": 1,
+        "after": [
+          "hunt"
+        ],
+        "target": "forest-mark-09",
+        "credit": "server-confirmed-after-accept"
+      }
+    ],
+    "acceptCues": [
+      "E9-01",
+      "E9-02",
+      "E9-03",
+      "E9-04"
+    ],
+    "readyCues": [
+      "E9-06",
+      "E9-07"
+    ],
+    "completedCues": [
+      "E9-08",
+      "E9-09"
+    ],
+    "reward": {
+      "kind": "configured",
+      "experience": 210,
+      "jobExperience": 105,
+      "coins": 16,
+      "items": [
+        {
+          "itemTypeId": "potion.hp-s",
+          "qty": 1
+        }
+      ],
+      "approval": {
+        "status": "owner-approved-playtest",
+        "date": "2026-12-21",
+        "task": "G10.55"
+      },
+      "grantOnceOnSubmit": true,
+      "authority": "server-main-quest"
+    },
+    "scenes": [
+      {
+        "key": "inspect",
+        "objective": "inspect-return-mark",
+        "cues": [
+          "E9-05"
+        ]
+      }
+    ],
+    "repeatRules": [],
+    "completionEffect": {
+      "unlock": "main-return-10"
+    },
+    "replayable": false
+  },
+  {
+    "id": "main-return-10",
+    "episode": 10,
+    "title": "เสียงใต้ขอนไม้",
+    "recommendedLevel": [
+      13,
+      14
+    ],
+    "recommendedLevelIsGate": false,
+    "prerequisites": [
+      "main-return-09"
+    ],
+    "acceptor": "mina",
+    "submitTo": "mina",
+    "objectives": [
+      {
+        "key": "hunt",
+        "kind": "kill",
+        "goal": null,
+        "goalParameter": "episode10.monsterGoal",
+        "after": [],
+        "target": {
+          "mapId": "hollowwood-01",
+          "monsterDataKey": "log-grub",
+          "monsterName": "หนอนขอนไม้",
+          "minLevel": 13,
+          "maxLevel": 13,
+          "quantity": 10,
+          "typeId": "hollow.log-grub.13",
+          "enforceLevelFilter": true
+        },
+        "credit": "server-confirmed-after-accept"
+      },
+      {
+        "key": "inspect-return-mark",
+        "kind": "inspect-confirm",
+        "goal": 1,
+        "after": [
+          "hunt"
+        ],
+        "target": "forest-mark-10",
+        "credit": "server-confirmed-after-accept"
+      }
+    ],
+    "acceptCues": [
+      "E10-01",
+      "E10-02",
+      "E10-03",
+      "E10-04"
+    ],
+    "readyCues": [
+      "E10-06",
+      "E10-07"
+    ],
+    "completedCues": [
+      "E10-08",
+      "E10-09"
+    ],
+    "reward": {
+      "kind": "configured",
+      "experience": 230,
+      "jobExperience": 115,
+      "coins": 18,
+      "items": [
+        {
+          "itemTypeId": "potion.mp-s",
+          "qty": 1
+        }
+      ],
+      "approval": {
+        "status": "owner-approved-playtest",
+        "date": "2026-12-21",
+        "task": "G10.55"
+      },
+      "grantOnceOnSubmit": true,
+      "authority": "server-main-quest"
+    },
+    "scenes": [
+      {
+        "key": "inspect",
+        "objective": "inspect-return-mark",
+        "cues": [
+          "E10-05"
+        ]
+      }
+    ],
+    "repeatRules": [],
+    "completionEffect": {
+      "unlock": "main-return-11"
+    },
+    "replayable": false
+  },
+  {
+    "id": "main-return-11",
+    "episode": 11,
+    "title": "ก่อนขึ้นบันไดป่า",
+    "recommendedLevel": [
+      14,
+      15
+    ],
+    "recommendedLevelIsGate": false,
+    "prerequisites": [
+      "main-return-10"
+    ],
+    "acceptor": "kai-return",
+    "submitTo": "kai-return",
+    "objectives": [
+      {
+        "key": "hunt",
+        "kind": "kill",
+        "goal": null,
+        "goalParameter": "episode11.monsterGoal",
+        "after": [],
+        "target": {
+          "mapId": "hollowwood-01",
+          "monsterDataKey": "slate-pangolin",
+          "monsterName": "ตัวนิ่มเกล็ดหิน",
+          "minLevel": 14,
+          "maxLevel": 14,
+          "quantity": 10,
+          "typeId": "hollow.slate-pangolin.14",
+          "enforceLevelFilter": true
+        },
+        "credit": "server-confirmed-after-accept"
+      },
+      {
+        "key": "inspect-return-mark",
+        "kind": "inspect-confirm",
+        "goal": 1,
+        "after": [
+          "hunt"
+        ],
+        "target": "forest-mark-11",
+        "credit": "server-confirmed-after-accept"
+      }
+    ],
+    "acceptCues": [
+      "E11-01",
+      "E11-02",
+      "E11-03",
+      "E11-04"
+    ],
+    "readyCues": [
+      "E11-06",
+      "E11-07"
+    ],
+    "completedCues": [
+      "E11-08",
+      "E11-09"
+    ],
+    "reward": {
+      "kind": "configured",
+      "experience": 260,
+      "jobExperience": 130,
+      "coins": 20,
+      "items": [
+        {
+          "itemTypeId": "potion.hp-s",
+          "qty": 1
+        }
+      ],
+      "approval": {
+        "status": "owner-approved-playtest",
+        "date": "2026-12-21",
+        "task": "G10.55"
+      },
+      "grantOnceOnSubmit": true,
+      "authority": "server-main-quest"
+    },
+    "scenes": [
+      {
+        "key": "inspect",
+        "objective": "inspect-return-mark",
+        "cues": [
+          "E11-05"
+        ]
+      }
+    ],
+    "repeatRules": [],
+    "completionEffect": {
+      "unlock": "main-return-12"
+    },
+    "replayable": false
+  },
+  {
+    "id": "main-return-12",
+    "episode": 12,
+    "title": "รากที่งับซ้ำ",
+    "recommendedLevel": [
+      15,
+      16
+    ],
+    "recommendedLevelIsGate": false,
+    "prerequisites": [
+      "main-return-11"
+    ],
+    "acceptor": "luna",
+    "submitTo": "mina",
+    "objectives": [
+      {
+        "key": "hunt",
+        "kind": "kill",
+        "goal": null,
+        "goalParameter": "episode12.monsterGoal",
+        "after": [],
+        "target": {
+          "mapId": "hollowwood-01",
+          "monsterDataKey": "maple-fang",
+          "monsterName": "เขี้ยวเมเปิล",
+          "minLevel": 15,
+          "maxLevel": 15,
+          "quantity": 10,
+          "typeId": "hollow.maple-fang.15",
+          "enforceLevelFilter": true
+        },
+        "credit": "server-confirmed-after-accept"
+      },
+      {
+        "key": "inspect-return-mark",
+        "kind": "inspect-confirm",
+        "goal": 1,
+        "after": [
+          "hunt"
+        ],
+        "target": "forest-mark-12",
+        "credit": "server-confirmed-after-accept"
+      }
+    ],
+    "acceptCues": [
+      "E12-01",
+      "E12-02",
+      "E12-03",
+      "E12-04"
+    ],
+    "readyCues": [
+      "E12-06",
+      "E12-07"
+    ],
+    "completedCues": [
+      "E12-08",
+      "E12-09"
+    ],
+    "reward": {
+      "kind": "configured",
+      "experience": 300,
+      "jobExperience": 150,
+      "coins": 24,
+      "items": [
+        {
+          "itemTypeId": "potion.hp-s",
+          "qty": 1
+        },
+        {
+          "itemTypeId": "potion.mp-s",
+          "qty": 1
+        }
+      ],
+      "approval": {
+        "status": "owner-approved-playtest",
+        "date": "2026-12-21",
+        "task": "G10.55"
+      },
+      "grantOnceOnSubmit": true,
+      "authority": "server-main-quest"
+    },
+    "scenes": [
+      {
+        "key": "inspect",
+        "objective": "inspect-return-mark",
+        "cues": [
+          "E12-05"
+        ]
+      }
+    ],
+    "repeatRules": [],
+    "completionEffect": {
+      "unlock": null
+    },
+    "replayable": false
   }
 ] as const;
 export const MAIN_QUEST_CUES = [
@@ -976,7 +1538,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "E1-04",
     "speaker": "มีนา",
-    "text": "ล่าสไลม์ใบไม้ 3 ตัวที่ทุ่งใบอ่อน ขายเยลลี่ให้โทบี้ 1 ชิ้น แล้วกลับมาส่งเควสเพื่อรับรางวัลนะคะ"
+    "text": "ล่าสไลม์ใบไม้ 5 ตัวที่ทุ่งใบอ่อน ขายเยลลี่ให้โทบี้ 1 ชิ้น แล้วกลับมาส่งเควสเพื่อรับรางวัลนะคะ"
   },
   {
     "id": "E1-05",
@@ -1902,8 +2464,378 @@ export const MAIN_QUEST_CUES = [
     "id": "R6-06",
     "speaker": "เซน",
     "text": "เห็นอะไรเพิ่มเมื่อไหร่ ค่อยเอามาเล่า"
+  },
+  {
+    "id": "E7-01",
+    "speaker": "มีนา",
+    "text": "รายงานทางกลับที่ช่วยกันแก้ อ่านรู้เรื่องแล้วนะ แต่ตรงทางเข้าป่ายังมีเครื่องหมายที่เราไม่ได้จดไว้"
+  },
+  {
+    "id": "E7-02",
+    "speaker": "ผู้เล่น",
+    "text": "ให้ไปดูเครื่องหมายนั้นใช่ไหม"
+  },
+  {
+    "id": "E7-03",
+    "speaker": "มีนา",
+    "text": "ใช่ ช่วยจัดการเกาลัดหนามสิบตัวแถวนั้น แล้วดูรอยบากบนป้ายให้หน่อย ไม่ต้องเก็บของอะไรเพิ่ม"
+  },
+  {
+    "id": "E7-04",
+    "speaker": "มีนา",
+    "text": "ถ้าพร้อม รับงานได้เลย ถ้ายาใกล้หมดก็แวะร้านพริมก่อนนะ"
+  },
+  {
+    "id": "E7-05",
+    "speaker": "ระบบ",
+    "text": "รอยบากสามขีดอยู่ด้านที่หันกลับไปทางทุ่ง ไม่ใช่ด้านที่หันเข้าป่า"
+  },
+  {
+    "id": "E7-06",
+    "speaker": "มีนา",
+    "text": "กลับมาแล้ว เห็นรอยบนป้ายไหม"
+  },
+  {
+    "id": "E7-07",
+    "speaker": "ผู้เล่น",
+    "text": "เห็นครับ รอยมันอยู่ด้านที่คนเดินกลับจะมองเห็นพอดี"
+  },
+  {
+    "id": "E7-08",
+    "speaker": "มีนา",
+    "text": "ฉันจดไว้แล้ว รอยนี้น่าจะใช้บอกทางกลับเหมือนกัน"
+  },
+  {
+    "id": "E7-09",
+    "speaker": "มีนา",
+    "text": "ไคเคยเล่าเรื่องรอยคล้าย ๆ กันที่ดงเบิร์ช ลองเอาเรื่องนี้ไปถามเขาต่อสิ"
+  },
+  {
+    "id": "E8-01",
+    "speaker": "ไค",
+    "text": "มีนาให้มาถามเรื่องรอยบากใช่ไหม ฉันเคยเห็นตรงดงเบิร์ช แต่ตอนนั้นมัวแต่มองทางไป"
+  },
+  {
+    "id": "E8-02",
+    "speaker": "ผู้เล่น",
+    "text": "รอบนี้ให้ดูทางกลับด้วยใช่ไหม"
+  },
+  {
+    "id": "E8-03",
+    "speaker": "ไค",
+    "text": "ใช่เลย จัดการแตนปีกยาวสิบห้าตัว แล้วดูต้นเบิร์ชข้างทางหน่อย มองจากพื้นก็พอ ไม่ต้องตามมันเข้าไปกลางฝูง"
+  },
+  {
+    "id": "E8-04",
+    "speaker": "ไค",
+    "text": "ฉันจะรอฟังตรงนี้ ไม่ต้องรีบวิ่งกลับมาเจ็บ ๆ นะ"
+  },
+  {
+    "id": "E8-05",
+    "speaker": "ระบบ",
+    "text": "รอยบนต้นเบิร์ชต่อกับเครื่องหมายชายป่า เมื่อมองย้อนกลับจะเห็นลูกศรชี้เข้าทางเดิน"
+  },
+  {
+    "id": "E8-06",
+    "speaker": "ไค",
+    "text": "เป็นไง รอยที่ฉันจำได้มีจริงไหม"
+  },
+  {
+    "id": "E8-07",
+    "speaker": "ผู้เล่น",
+    "text": "มีครับ พอมองย้อนกลับ มันต่อกับรอยที่ชายป่าพอดี"
+  },
+  {
+    "id": "E8-08",
+    "speaker": "ไค",
+    "text": "งั้นฉันไม่ได้จำต้นไม้ผิดทุกต้นสินะ เดี๋ยวจดให้ชัดกว่านี้"
+  },
+  {
+    "id": "E8-09",
+    "speaker": "ไค",
+    "text": "รอยถัดไปชี้ไปทางตลิ่ง ลูน่ามีรูปเก่าของแถวนั้นอยู่ ลองไปเทียบกับเธอดู"
+  },
+  {
+    "id": "E9-01",
+    "speaker": "ลูน่า",
+    "text": "รูปในสมุดบอกว่ามีทางข้ามตรงตลิ่ง แต่รูปนี้เก่ามาก ฉันไม่อยากให้ใครเดินตามแล้วติดอยู่กลางทาง"
+  },
+  {
+    "id": "E9-02",
+    "speaker": "ผู้เล่น",
+    "text": "จะให้ดูว่าตอนนี้ยังข้ามได้ไหม"
+  },
+  {
+    "id": "E9-03",
+    "speaker": "ลูน่า",
+    "text": "ดูจากฝั่งก็พอ จัดการปลาครีบค้ำยี่สิบตัวแถวนั้น แล้วดูแนวหินกับเครื่องหมายข้างทาง ไม่ต้องลงน้ำ"
+  },
+  {
+    "id": "E9-04",
+    "speaker": "ลูน่า",
+    "text": "รับงานแล้วค่อยไปนะ ถ้าทางถูกบังให้จำจุดไว้ ไม่ต้องฝืนผ่าน"
+  },
+  {
+    "id": "E9-05",
+    "speaker": "ระบบ",
+    "text": "แนวหินในรูปหายไปบางส่วน รอยใหม่บนฝั่งชี้ให้เลียบตลิ่ง"
+  },
+  {
+    "id": "E9-06",
+    "speaker": "ลูน่า",
+    "text": "กลับมาแล้ว ของจริงยังเหมือนในรูปไหม"
+  },
+  {
+    "id": "E9-07",
+    "speaker": "ผู้เล่น",
+    "text": "ไม่เหมือนครับ แนวหินบางช่วงหายไป แต่มีรอยใหม่บอกให้เลียบฝั่ง"
+  },
+  {
+    "id": "E9-08",
+    "speaker": "ลูน่า",
+    "text": "ดีที่เราไปดู ฉันจะขีดทางข้ามเก่าออก แล้วใส่คำเตือนให้ชัด"
+  },
+  {
+    "id": "E9-09",
+    "speaker": "ลูน่า",
+    "text": "ทางเลียบฝั่งไปถึงโคนตอไม้ยักษ์ มีนาอยากรู้ว่ารอยนั้นต่อไปทางไหน"
+  },
+  {
+    "id": "E10-01",
+    "speaker": "มีนา",
+    "text": "ลูน่าเอาทางเลียบฝั่งมาเพิ่มในรายงานแล้ว เหลือช่วงตอไม้ที่ยังต่อกันไม่ติด"
+  },
+  {
+    "id": "E10-02",
+    "speaker": "ผู้เล่น",
+    "text": "มีอะไรบังเครื่องหมายอยู่เหรอ"
+  },
+  {
+    "id": "E10-03",
+    "speaker": "มีนา",
+    "text": "อาจเป็นขอนไม้ที่ล้มลง ช่วยจัดการหนอนขอนไม้สิบตัว แล้วดูด้านหลังขอนจากทางที่เดินถึงได้ ไม่ต้องย้ายหรือทำลายขอน"
+  },
+  {
+    "id": "E10-04",
+    "speaker": "มีนา",
+    "text": "ถ้าพร้อมก็กดรับได้เลย ดูจังหวะมอนก่อนเข้าไปใกล้นะ"
+  },
+  {
+    "id": "E10-05",
+    "speaker": "ระบบ",
+    "text": "ด้านหลังขอนไม้มีรอยบากเล็ก ๆ มองเห็นได้จากทางที่เดินกลับมา"
+  },
+  {
+    "id": "E10-06",
+    "speaker": "มีนา",
+    "text": "เจอรอยที่ตามหาไหม"
+  },
+  {
+    "id": "E10-07",
+    "speaker": "ผู้เล่น",
+    "text": "เจอครับ มันซ่อนอยู่ด้านหลังขอน พอหันกลับถึงมองเห็น"
+  },
+  {
+    "id": "E10-08",
+    "speaker": "มีนา",
+    "text": "เหมือนคนทำรอยคิดเผื่อคนที่เดินย้อนกลับมาเลยนะ ฉันจะลงตำแหน่งไว้"
+  },
+  {
+    "id": "E10-09",
+    "speaker": "มีนา",
+    "text": "ไคเจอแนวหินก่อนบันไดป่า เราน่าจะลองเทียบสองจุดนี้ต่อ"
+  },
+  {
+    "id": "E11-01",
+    "speaker": "ไค",
+    "text": "ฉันไปไล่ดูในสมุดมาแล้ว มีโขดหินก่อนบันไดที่ยังไม่มีใครจดด้านหลังไว้"
+  },
+  {
+    "id": "E11-02",
+    "speaker": "ผู้เล่น",
+    "text": "คิดว่ามีเครื่องหมายอีกอันเหรอ"
+  },
+  {
+    "id": "E11-03",
+    "speaker": "ไค",
+    "text": "น่าจะมี ช่วยจัดการตัวนิ่มเกล็ดหินสิบตัว แล้วดูโขดหินก่อนบันไดก็พอ ยังไม่ต้องขึ้นไปพื้นที่อื่น"
+  },
+  {
+    "id": "E11-04",
+    "speaker": "ไค",
+    "text": "ค่อย ๆ ไปนะ ทางแคบก็อย่าเข้าไปยืนกลางกลุ่ม"
+  },
+  {
+    "id": "E11-05",
+    "speaker": "ระบบ",
+    "text": "รอยบนโขดหินหันไปทางตีนบันไดและทางกลับ ไม่ได้ชวนให้เดินขึ้นไปต่อ"
+  },
+  {
+    "id": "E11-06",
+    "speaker": "ไค",
+    "text": "รอยนั้นต่อกับเส้นที่เราจดไว้ไหม"
+  },
+  {
+    "id": "E11-07",
+    "speaker": "ผู้เล่น",
+    "text": "ต่อครับ ถ้ายืนด้านทางกลับจะมองเห็นชัดที่สุด"
+  },
+  {
+    "id": "E11-08",
+    "speaker": "ไค",
+    "text": "งั้นคราวหน้าฉันจะเลิกดูแค่ข้างหน้าบ้างแล้ว"
+  },
+  {
+    "id": "E11-09",
+    "speaker": "ไค",
+    "text": "เหลือรอยใกล้ขอนไม้ในดงเห็ดแดง ลูน่าบอกว่าถ้าได้จุดนั้น เราจะต่อแผนที่ส่วนนี้ครบ"
+  },
+  {
+    "id": "E12-01",
+    "speaker": "ลูน่า",
+    "text": "เราใกล้ต่อแผนที่ครบแล้ว เหลือรอยตรงขอนไม้ในดงเห็ดแดงอีกจุด"
+  },
+  {
+    "id": "E12-02",
+    "speaker": "ผู้เล่น",
+    "text": "ที่มีรากขยับนั่นใช่ไหม"
+  },
+  {
+    "id": "E12-03",
+    "speaker": "ลูน่า",
+    "text": "ใช่ เขี้ยวเมเปิลอยู่แถวนั้น จัดการสิบตัวแล้วค่อยดูรอยบนขอน อย่าคิดว่ามันจบท่าแล้วทันทีนะ ดูจังหวะต่อให้ดี"
+  },
+  {
+    "id": "E12-04",
+    "speaker": "ลูน่า",
+    "text": "เสร็จแล้วเอารายงานไปส่งมีนาได้เลย ไม่ต้องย้อนมาหาฉันก่อน"
+  },
+  {
+    "id": "E12-05",
+    "speaker": "ระบบ",
+    "text": "รอยสุดท้ายต่อกับจุดที่บันทึกไว้ครบทั้งทางไปและทางกลับ แต่ช่องชื่อคนสำรวจยังว่างอยู่"
+  },
+  {
+    "id": "E12-06",
+    "speaker": "มีนา",
+    "text": "ลูน่าฝากรายงานฉบับสุดท้ายมาด้วยใช่ไหม"
+  },
+  {
+    "id": "E12-07",
+    "speaker": "ผู้เล่น",
+    "text": "ครับ คราวนี้มีทั้งเส้นทางไปกับรอยบอกทางกลับครบแล้ว"
+  },
+  {
+    "id": "E12-08",
+    "speaker": "มีนา",
+    "text": "ฉันบันทึกให้แล้ว คนที่ออกตามหลังเราจะได้ไม่ต้องเดาทางจากรูปเก่าอีก"
+  },
+  {
+    "id": "E12-09",
+    "speaker": "มีนา",
+    "text": "ส่วนคนที่ทำรอยพวกนี้ เรายังไม่รู้ว่าเป็นใคร เก็บสมุดหน้านี้ไว้ก่อนนะ วันหนึ่งมันอาจพาเราไปเจอเขา"
   }
 ] as const;
+export const MAIN_QUEST_FOREST_SITES = [
+  {
+    "id": "forest-7",
+    "key": "thorn-chestnut",
+    "typeId": "hollow.thorn-chestnut.10",
+    "level": 10,
+    "mapId": "hollowwood-01",
+    "x": 6752.654657436669,
+    "y": 1783.9005403334752
+  },
+  {
+    "id": "forest-8",
+    "key": "longwing-hornet",
+    "typeId": "hollow.longwing-hornet.11",
+    "level": 11,
+    "mapId": "hollowwood-01",
+    "x": 5560,
+    "y": 1021
+  },
+  {
+    "id": "forest-9",
+    "key": "bank-finskip",
+    "typeId": "hollow.bank-finskip.12",
+    "level": 12,
+    "mapId": "hollowwood-01",
+    "x": 1902,
+    "y": 750
+  },
+  {
+    "id": "forest-10",
+    "key": "log-grub",
+    "typeId": "hollow.log-grub.13",
+    "level": 13,
+    "mapId": "hollowwood-01",
+    "x": 2910,
+    "y": 1936
+  },
+  {
+    "id": "forest-11",
+    "key": "slate-pangolin",
+    "typeId": "hollow.slate-pangolin.14",
+    "level": 14,
+    "mapId": "hollowwood-01",
+    "x": 4150,
+    "y": 3286
+  },
+  {
+    "id": "forest-12",
+    "key": "maple-fang",
+    "typeId": "hollow.maple-fang.15",
+    "level": 15,
+    "mapId": "hollowwood-01",
+    "x": 1740,
+    "y": 3271
+  }
+] as const;
+export const MAIN_QUEST_FOREST_POINTS = {
+  "forest-mark-07": {
+    "id": "forest-mark-07",
+    "mapId": "hollowwood-01",
+    "x": 6752,
+    "y": 1792,
+    "label": "รอยบากบนป้ายชายป่า"
+  },
+  "forest-mark-08": {
+    "id": "forest-mark-08",
+    "mapId": "hollowwood-01",
+    "x": 5568,
+    "y": 1024,
+    "label": "รอยบากบนต้นเบิร์ชข้างทาง"
+  },
+  "forest-mark-09": {
+    "id": "forest-mark-09",
+    "mapId": "hollowwood-01",
+    "x": 1920,
+    "y": 736,
+    "label": "แนวหินและรอยบากบนฝั่งตลิ่ง"
+  },
+  "forest-mark-10": {
+    "id": "forest-mark-10",
+    "mapId": "hollowwood-01",
+    "x": 2912,
+    "y": 1952,
+    "label": "ด้านหลังขอนไม้ใกล้ตอไม้ยักษ์"
+  },
+  "forest-mark-11": {
+    "id": "forest-mark-11",
+    "mapId": "hollowwood-01",
+    "x": 4160,
+    "y": 3296,
+    "label": "เครื่องหมายบนโขดหินก่อนบันได"
+  },
+  "forest-mark-12": {
+    "id": "forest-mark-12",
+    "mapId": "hollowwood-01",
+    "x": 1728,
+    "y": 3264,
+    "label": "รอยสุดท้ายบนขอนไม้ดงเห็ดแดง"
+  }
+} as const;
 export const MAIN_QUEST_SITES = [
   {
     "id": "m1",
@@ -2132,6 +3064,7 @@ export const MAIN_QUEST_SITES = [
 ] as const;
 const clerk=NPC_BY_ID.get("guild-clerk")!;
 export const MAIN_QUEST_POINTS:Record<string,MainQuestPoint>={
+ ...MAIN_QUEST_FOREST_POINTS,
  mina:{id:"mina",mapId:"town-01",x:clerk.x,y:clerk.y,label:"มีนา · เจ้าหน้าที่กิลด์"},
  luna:{id:"luna",mapId:"town-01",x:clerk.x-90,y:clerk.y,label:"ลูน่า"},
  "kai-return":{id:"kai-return",mapId:"town-01",x:clerk.x+90,y:clerk.y,label:"ไค"},

@@ -53,7 +53,7 @@ const gateTarget = (layout: { id: string; links?: readonly { id: string; x: numb
   return { kind: "gate", mapId: layout.id, toMapId: link.to, linkId, x: link.x, y: link.y };
 };
 
-export const TUTORIAL_GOALS = { defeat: 3, sell: 1 } as const;
+export const TUTORIAL_GOALS = { defeat: 5, sell: 1 } as const;
 /** ของที่ล่าแล้วเก็บไปขาย (ร้านรับซื้อรับ) */
 export const TUTORIAL_LOOT_ITEM = ITEM.slimeJelly;
 /** รางวัลตอนส่งเควสเท่านั้น */
