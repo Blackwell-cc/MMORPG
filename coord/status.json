@@ -75,7 +75,7 @@
     "version": "08c4e705",
     "verifiedOn": "2026-12-21",
     "deployed": true,
-    "onlineVerified": true,
+    "onlineVerified": false,
     "scope": "Invite-only beta over live 9c28d5b3, preserving G15 settings and prior gear. G7.95 Caravan class headwear/quiver. Seven passing checks including isolated room kill/drop/pickup/equip. Public version, nine maps, ten saved characters, schema v12, invitation gate without joining. Visual equipment and animation were not reviewed this round.",
     "externalFriendPlaytestVerified": false,
     "report": "coord/camp-class-kit/live.md",
@@ -87,6 +87,9 @@
       "G7.93",
       "G7.94",
       "G7.95"
-    ]
+    ],
+    "available": false,
+    "pendingVersion": "c674de7f",
+    "availabilityNote": "2026-12-21 local beta port 8096 offline and previous temporary hostname expired. G1 release rehearsed, but automatic approval review rejected beta-update start (blocked by policy); awaiting explicit owner confirmation to retry."
   }
 }
