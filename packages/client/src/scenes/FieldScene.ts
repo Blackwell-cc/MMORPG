@@ -142,6 +142,9 @@ export interface FieldSceneDeps {
   preloadRenderer?: (scene: Phaser.Scene) => void;
 }
 
+/** ข้อความที่ castMage541 คืนเมื่อส่งคำสั่งร่ายสำเร็จ · AUTO ใช้ดูว่าร่ายออกแล้วหรือยัง */
+const MAGE_CASTING = "กำลังร่าย…";
+
 type KeyName = "W" | "A" | "S" | "D" | "Q" | "E" | "O" | "ESC" | "F8" | "F9" | "SHIFT" | HotbarKeyName | SkillKeyName;
 /** (G5.19) ปุ่มสกิลตายตัว R T G B Y (logic/warrior-skills.ts SKILL_KEYS) */
 type SkillKeyName = (typeof SKILL_KEYS)[number][0];
@@ -699,6 +702,7 @@ export class FieldScene extends Phaser.Scene {
       },
       mapName: id => mapNameOf(id),
       available: id => this.gate.skillReadyAtServer(id) <= this.serverNow,
+      rangedSkillReady: id => this.rangedSkillReady(id),
       cancel: () => {
         this.autoRoute = undefined;
         // No following frame to release movement when supplies run out in another tab.
@@ -1504,9 +1508,26 @@ export class FieldScene extends Phaser.Scene {
     this.mage541Request=this.rangedRequest=requestId;
     this.rangedReady=this.serverNow+1300;
     this.stopMapWalk(performance.now());
-    return "กำลังร่าย…";
+    return MAGE_CASTING;
   }
   private readonly mage541Ready = new Map<string, number>();
+
+  /**
+   * (21 ธ.ค.) AUTO ถามว่าสกิล Archer/Mage ยิงได้ไหม: มานาพอ และคูลดาวน์ของท่านั้นหมด
+   * ไม่ดูว่ากำลังจบท่าเดิมอยู่ไหม: Archer ต่อคิวไว้ล่วงหน้าได้ (ไม่งั้นลูกศรธรรมดาแทรกก่อนตาต่อไป) Mage แค่ลองอีกรอบถัดไป
+   */
+  private rangedSkillReady(id: string): boolean {
+    const mp = this.knownMp ?? 0;
+    if (id === PIERCE.id) {
+      const buffer = Math.max(0, GAME_RULES.inputBufferMs - TUNING.sendSafetyMs);
+      return !!this.knownSkillRanks?.[PIERCE.id] && mp >= PIERCE.mpCost && this.serverNow + buffer >= this.pierceReady;
+    }
+    if (id === VOLLEY.id) return mp >= VOLLEY.mpCost;
+    const def = MAGE_SKILL_BOOK.get(id);
+    const spell = def ? trialMageAttack(id, this.knownSkillRanks?.[id] ?? def.startRank) : undefined;
+    return !!spell && !spell.support && (this.knownSkillRanks?.[id] ?? def?.startRank ?? 0) > 0 && mp >= spell.mp &&
+      this.serverNow >= (this.mage541Ready.get(trialMageCooldownId(id)) ?? 0);
+  }
 
   private rangedInput(now: number, mouse: Vec2, connected: boolean): void {
     const me = this.selfPos();
@@ -1603,6 +1624,16 @@ export class FieldScene extends Phaser.Scene {
         if (this.rangedLock !== target.id) {
           this.releaseRanged();
           this.rangedLock = target.id;
+        }
+        const skill = order.skill;
+        if (skill && this.isMage541()) {
+          // Mage: ร่ายสกิลตรง ๆ (castMage541 ใช้เป้าที่ล็อกไว้) · ร่ายไม่ได้ในจังหวะนี้ = ยิงธรรมดาตามเดิม
+          if (this.castMage541(skill) === MAGE_CASTING) return true;
+        } else if (skill) {
+          // Archer: ต่อคิวสกิลแบบเดียวกับกดปุ่ม 1 / 2 · rangedInput ยิงเมื่อพร้อมและตรวจมานากับคูลดาวน์อีกชั้น
+          const at = performance.now();
+          this.volleyQueuedUntil = skill === VOLLEY.id ? at + 850 : 0;
+          this.pierceQueuedUntil = skill === PIERCE.id ? at + ARCHER_PIERCE.cooldownMs + 100 : 0;
         }
         this.rangedInput(now,target,true);
       } else {

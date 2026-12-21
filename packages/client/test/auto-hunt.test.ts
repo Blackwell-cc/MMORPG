@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
-import { AUTO_DEFAULT, AUTO_FULL, autoChoice, canHunt, huntOrder, huntSupplies, huntingSkills } from "../src/logic/auto-hunt.ts";
+import { ARCHER_HUNT_SKILLS, AUTO_DEFAULT, AUTO_FULL, autoChoice, canHunt, huntOrder, huntSupplies, huntingSkills, isHuntSkill } from "../src/logic/auto-hunt.ts";
 
 const me = {x:0,y:0};
 const mob = {id:"a",typeId:"slime.leaf",hp:100,maxHp:100,x:100,y:0};
@@ -15,9 +15,9 @@ test("untrusted settings cannot activate a passive, add unknown species or bypas
   assert.deepEqual(c.targets,["slime.leaf","puffcap.sleepy","bun.sprout","crab.pebble","beetle.acorn"]);
   assert.deepEqual(c.skills,["warrior.rally"]);
   assert.deepEqual([c.hp,c.mp,c.radius,c.basic],[55,30,15,true]);
-  assert.ok(canHunt({...c,targets:[]},false,[]));
-  assert.ok(canHunt({...c,basic:false},false,["warrior.guard","warrior.rally"]));
-  assert.ok(canHunt({...c,basic:false},true,["warrior.skill1"]));
+  assert.ok(canHunt({...c,targets:[]},[]));
+  assert.ok(canHunt({...c,basic:false},["warrior.guard","warrior.rally"]));
+  assert.equal(canHunt({...c,basic:false},["warrior.skill1"]),undefined);
 });
 
 test("only learned active skills still on the real bar are eligible, in slot order",()=>{
@@ -25,7 +25,7 @@ test("only learned active skills still on the real bar are eligible, in slot ord
   const ids=huntingSkills(c,{"1":{kind:"skill",id:"warrior.skill1"},"2":{kind:"skill",id:"warrior.thrust"},
     "3":{kind:"item",id:ITEM.hpPotionS},"5":{kind:"skill",id:"warrior.guard"}},{"warrior.skill1":2,"warrior.thrust":1,"warrior.bash":1});
   assert.deepEqual(ids,["warrior.skill1","warrior.thrust"]);
-  assert.equal(canHunt({...c,basic:false},false,ids),undefined);
+  assert.equal(canHunt({...c,basic:false},ids),undefined);
   assert.equal(huntOrder({...base,config:{...c,basic:false}}).kind,"wait");
   const order=huntOrder({...base,ready:ids.map(id=>({id,reach:250}))});
   assert.equal(order.kind==="attack" && order.skill,ids[0]);
@@ -67,4 +67,44 @@ test("stop at 90% of real stack capacity, exclude wallet and handle both potion 
   assert.deepEqual(huntSupplies(AUTO_DEFAULT,p,100,100,[mp]),{});
   assert.deepEqual(huntSupplies(AUTO_DEFAULT,{...p,hp:100},10,100,[hp]),{});
   assert.deepEqual(huntSupplies({...AUTO_DEFAULT,hp:0,mp:0},p,0,100,[]),{});
+});
+
+test("Archer hunts with pierce first then volley, and only once learned",()=>{
+  const c=autoChoice(null);
+  assert.deepEqual(ARCHER_HUNT_SKILLS,["archer.pierce","archer.volley"]);
+  // volley starts learned (rank 1); pierce needs a rank from the server
+  assert.deepEqual(huntingSkills(c,{},{},true),["archer.volley"]);
+  assert.deepEqual(huntingSkills(c,{},{"archer.pierce":2},true),["archer.pierce","archer.volley"]);
+  assert.deepEqual(huntingSkills({...c,skills:["archer.volley"]},{},{"archer.pierce":2},true),["archer.volley"], "unticked = not used");
+  assert.deepEqual(huntingSkills(c,{},{"archer.pierce":2},false),[], "not an archer");
+  assert.equal(canHunt({...c,basic:false},["archer.volley"]),undefined);
+});
+
+test("Mage hunts with the attack spells on the bar, never the buffs or passives",()=>{
+  const c=autoChoice(null);
+  const bar={"1":{kind:"skill",id:"mage541.fire.1"},"2":{kind:"skill",id:"mage541.shield"},"3":{kind:"skill",id:"mage541.ice.1"},"4":{kind:"skill",id:"mage541.mana"}} as const;
+  // fire I starts learned; ice I needs a rank; the shield buff and mana passive are never hunting skills
+  assert.deepEqual(huntingSkills(c,bar,{}),["mage541.fire.1"]);
+  assert.deepEqual(huntingSkills(c,bar,{"mage541.ice.1":3,"mage541.shield":5,"mage541.mana":5}),["mage541.fire.1","mage541.ice.1"]);
+  assert.equal(isHuntSkill("mage541.shield"),false);
+  assert.equal(isHuntSkill("mage541.slow"),false);
+  assert.equal(isHuntSkill("mage541.fire.advanced"),true);
+  assert.equal(canHunt({...c,basic:false},["mage541.fire.1"]),undefined);
+  assert.ok(canHunt({...c,basic:false},[]));
+});
+
+test("ranged classes cast a ready skill in basic-shot range, and walk closer when out of range",()=>{
+  const ready=[{id:"archer.pierce",reach:Number.POSITIVE_INFINITY}];
+  const near={...base,mobs:[{...mob,x:300}],ready};
+  for(const kind of [{archer:true,mage:false},{archer:false,mage:true}]){
+    const order=huntOrder({...near,...kind});
+    assert.equal(order.kind==="attack" && order.skill,"archer.pierce");
+    // no skill ready: the plain shot
+    const plain=huntOrder({...near,...kind,ready:[]});
+    assert.equal(plain.kind==="attack" && plain.skill,undefined);
+    // out of shot range: walk, never cast
+    assert.equal(huntOrder({...near,...kind,mobs:[{...mob,x:5000}],config:{...AUTO_DEFAULT,roam:true}}).kind,"approach");
+    // blocked line of sight: walk around
+    assert.equal(huntOrder({...near,...kind,clear:()=>false}).kind,"approach");
+  }
 });

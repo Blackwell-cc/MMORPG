@@ -65,6 +65,7 @@
 .au-bar label>span { display:grid; place-items:center; width:54px; height:54px; overflow:hidden; border:2px solid #9b7e56; border-radius:10px; background:linear-gradient(#2c4041,#172126); color:#bea577; }
 .au-bar label>span:has(>img) { border-color:#edb658; }
 .au-bar label>span>img:not(.ui-item) { width:100%; height:100%; }
+.au-bar label>span.au-label { font-size:13px; line-height:1.15; font-weight:700; text-align:center; color:#f6d598; padding:2px; }
 .au-bar small { color:#b0c3b9; font-size:14px; }
 .auto-window .au-bar input { margin:auto; }
 .auto-window input[type=range] {

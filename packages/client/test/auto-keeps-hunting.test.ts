@@ -31,8 +31,8 @@ test("G12.9 every type can be ticked and old saved lists load as they were", () 
   assert.deepEqual([back.hp, back.radius], [40, 20]);
   assert.deepEqual(autoLoad({ targets: ["slime.leaf", "bun.sprout"] }).targets, ["slime.leaf", "bun.sprout"], "another old pair stays");
   for (const saved of [null, {}, { targets: [] }]) assert.deepEqual(autoLoad(saved).targets, [...FIELD_MONSTER_TYPE_IDS]);
-  assert.equal(canHunt(all, false, []), undefined);
-  assert.ok(canHunt({ ...all, targets: [] }, false, []), "unticking all still asks for one type before starting");
+  assert.equal(canHunt(all, []), undefined);
+  assert.ok(canHunt({ ...all, targets: [] }, []), "unticking all still asks for one type before starting");
 });
 
 test("G12.9 the old preset (slime + puffcap, saved before G12.9) loads as all six; a later choice of the same pair stays", () => {
@@ -52,8 +52,10 @@ test("21 ธ.ค. the default ticks the damage skills; old unversioned empty sav
   assert.ok(AUTO_DEFAULT.skills.every(id => id !== "warrior.rally" && id !== "warrior.guard" && id !== "warrior.steadfast"), "no buff or passive");
   assert.deepEqual(autoLoad(null).skills, AUTO_DEFAULT.skills);
   assert.deepEqual(autoLoad({ skills: [], v: 2 }).skills, AUTO_DEFAULT.skills, "saved before v3 with nothing ticked");
-  assert.deepEqual(autoLoad({ skills: [], v: 3 }).skills, [], "v3 empty = chosen by the player");
-  assert.deepEqual(autoLoad({ skills: ["warrior.bash"], v: 2 }).skills, ["warrior.bash"], "a real choice is kept");
+  assert.deepEqual(autoLoad({ skills: [], v: 4 }).skills, [], "v4 empty = chosen by the player");
+  assert.ok(autoLoad({ skills: [], v: 3 }).skills.includes("archer.volley"), "v3 saves had no way to pick Archer or Mage skills: ticked once");
+  assert.ok(autoLoad({ skills: ["warrior.bash"], v: 3 }).skills.includes("mage541.fire.1"));
+  assert.deepEqual(autoLoad({ skills: ["warrior.bash"], v: 2 }).skills.filter(id => id.startsWith("warrior.")), ["warrior.bash"], "a real Warrior choice is kept");
 });
 
 test("G12.9 the default attacks any type, an unticked type is still skipped", () => {
