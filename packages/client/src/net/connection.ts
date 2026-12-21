@@ -27,6 +27,7 @@ import type { WarpMessage, WarpResult } from "@upclass/shared/data/warp.ts";
 // - ทุกครั้งที่เข้าห้อง (reconnect ด้วยรหัส และ joinOrCreate) รอไม่เกิน JOIN_TIMEOUT_MS แล้วลองใหม่ ("กำลังลองเชื่อมต่อใหม่…")
 // - หมดเวลาติดกัน JOIN_TIMEOUTS_BEFORE_GIVING_UP ครั้ง: หยุด (สถานะ stopped ส่ง canRetry) ฉากขึ้นปุ่ม "ลองอีกครั้ง" → retryNow()
 // - ครั้งที่หมดเวลาไปแล้วแต่ได้ห้องทีหลัง: ออกจากห้องนั้นทันที ไม่ใช้ (กันเข้าซ้อน) · การตาม 4310 ทำงานเหมือนเดิม
+import {CLASS_QUEST_ACTION,CLASS_QUEST_STATE,CLASS_QUEST_RESULT,type ClassQuestAction,type ClassQuestView,type ClassQuestResult} from "@upclass/shared/data/class-quest.ts";
 import { Client, CloseCode, type Room } from "@colyseus/sdk";
 import { MAIN_QUEST_ACTION, MAIN_QUEST_STATE, MAIN_QUEST_RESULT, type MainQuestAction, type MainQuestView, type MainQuestResult } from "@upclass/shared/data/main-quests.ts";
 import { TUTORIAL_CONFIRM_MESSAGE, TUTORIAL_MESSAGE, TUTORIAL_RESULT_MESSAGE, type TutorialConfirmMessage, type TutorialEvent, type TutorialResult } from "./tutorial-protocol.ts";
@@ -449,6 +450,8 @@ export class ColyseusLink implements GameLink {
   sendNoviceLab(msg: import("@upclass/shared").NoviceLabMessage): boolean {
     return this.send(C2S.noviceLab, msg);
   }
+  sendClassQuestAction(msg:ClassQuestAction):boolean{return this.send(CLASS_QUEST_ACTION,msg);}
+
   sendChangeJob(msg: import("@upclass/shared").ChangeJobMessage): boolean {
     return this.send(C2S.changeJob,msg);
   }
@@ -650,6 +653,8 @@ export class ColyseusLink implements GameLink {
     room.onStateChange(() => {
       if (this.room === room) this.emitter.emit("fieldPatch");
     });
+    room.onMessage(CLASS_QUEST_STATE,(v:ClassQuestView)=>this.emitter.emit("classQuest",v));
+    room.onMessage(CLASS_QUEST_RESULT,(v:ClassQuestResult)=>this.emitter.emit("classQuestResult",v));
     room.onMessage(MAIN_QUEST_STATE, (e: MainQuestView) => this.emitter.emit("mainQuest", e));
     room.onMessage(MAIN_QUEST_RESULT, (e: MainQuestResult) => this.emitter.emit("mainQuestResult", e));
     room.onMessage(S2C.action, (e) => this.emitter.emit("action", e));

@@ -1,0 +1,195 @@
+{
+  "kind": "actual-client-component-fixtures-not-server-grants",
+  "checks": [
+    {
+      "width": 1366,
+      "job": "warrior",
+      "status": "available",
+      "explicitOnly": true,
+      "noLab": true
+    },
+    {
+      "width": 1366,
+      "job": "warrior",
+      "status": "ready",
+      "explicitOnly": true,
+      "noLab": true
+    },
+    {
+      "width": 1366,
+      "job": "warrior",
+      "status": "training-ready",
+      "explicitOnly": true,
+      "noLab": true
+    },
+    {
+      "width": 1366,
+      "job": "mage",
+      "status": "available",
+      "explicitOnly": true,
+      "noLab": true
+    },
+    {
+      "width": 1366,
+      "job": "mage",
+      "status": "ready",
+      "explicitOnly": true,
+      "noLab": true
+    },
+    {
+      "width": 1366,
+      "job": "mage",
+      "status": "training-ready",
+      "explicitOnly": true,
+      "noLab": true
+    },
+    {
+      "width": 1366,
+      "job": "archer",
+      "status": "available",
+      "explicitOnly": true,
+      "noLab": true
+    },
+    {
+      "width": 1366,
+      "job": "archer",
+      "status": "ready",
+      "explicitOnly": true,
+      "noLab": true
+    },
+    {
+      "width": 1366,
+      "job": "archer",
+      "status": "training-ready",
+      "explicitOnly": true,
+      "noLab": true
+    },
+    {
+      "width": 1920,
+      "job": "warrior",
+      "status": "available",
+      "explicitOnly": true,
+      "noLab": true
+    },
+    {
+      "width": 1920,
+      "job": "warrior",
+      "status": "ready",
+      "explicitOnly": true,
+      "noLab": true
+    },
+    {
+      "width": 1920,
+      "job": "warrior",
+      "status": "training-ready",
+      "explicitOnly": true,
+      "noLab": true
+    },
+    {
+      "width": 1920,
+      "job": "mage",
+      "status": "available",
+      "explicitOnly": true,
+      "noLab": true
+    },
+    {
+      "width": 1920,
+      "job": "mage",
+      "status": "ready",
+      "explicitOnly": true,
+      "noLab": true
+    },
+    {
+      "width": 1920,
+      "job": "mage",
+      "status": "training-ready",
+      "explicitOnly": true,
+      "noLab": true
+    },
+    {
+      "width": 1920,
+      "job": "archer",
+      "status": "available",
+      "explicitOnly": true,
+      "noLab": true
+    },
+    {
+      "width": 1920,
+      "job": "archer",
+      "status": "ready",
+      "explicitOnly": true,
+      "noLab": true
+    },
+    {
+      "width": 1920,
+      "job": "archer",
+      "status": "training-ready",
+      "explicitOnly": true,
+      "noLab": true
+    },
+    {
+      "width": 390,
+      "job": "warrior",
+      "status": "available",
+      "explicitOnly": true,
+      "noLab": true
+    },
+    {
+      "width": 390,
+      "job": "warrior",
+      "status": "ready",
+      "explicitOnly": true,
+      "noLab": true
+    },
+    {
+      "width": 390,
+      "job": "warrior",
+      "status": "training-ready",
+      "explicitOnly": true,
+      "noLab": true
+    },
+    {
+      "width": 390,
+      "job": "mage",
+      "status": "available",
+      "explicitOnly": true,
+      "noLab": true
+    },
+    {
+      "width": 390,
+      "job": "mage",
+      "status": "ready",
+      "explicitOnly": true,
+      "noLab": true
+    },
+    {
+      "width": 390,
+      "job": "mage",
+      "status": "training-ready",
+      "explicitOnly": true,
+      "noLab": true
+    },
+    {
+      "width": 390,
+      "job": "archer",
+      "status": "available",
+      "explicitOnly": true,
+      "noLab": true
+    },
+    {
+      "width": 390,
+      "job": "archer",
+      "status": "ready",
+      "explicitOnly": true,
+      "noLab": true
+    },
+    {
+      "width": 390,
+      "job": "archer",
+      "status": "training-ready",
+      "explicitOnly": true,
+      "noLab": true
+    }
+  ],
+  "errors": []
+}

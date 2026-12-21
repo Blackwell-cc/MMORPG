@@ -55,6 +55,7 @@ export function createMemoryGrowthLedger(): MemoryGrowthLedger {
     },
     async changeFirstClass(input) {
       const e=entry(input.playerId);
+      if(input.requireTrial)return{ok:false,reason:"not-ready",growth:{jobId:e.jobId,jobLevel:e.jobLevel,jobExp:e.jobExp,record:copy(e.record)}};
       const load=():GrowthLoad=>({jobId:e.jobId,jobLevel:e.jobLevel,jobExp:e.jobExp,record:copy(e.record)});
       if(!FIRST_CLASSES.includes(input.jobId))return{ok:false,reason:"unknown-job",growth:load()};
       if(e.jobId===input.jobId)return{ok:true,repeated:true,growth:load()};

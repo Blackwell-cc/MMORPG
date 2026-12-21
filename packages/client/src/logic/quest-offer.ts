@@ -12,6 +12,7 @@ export interface QuestGoal {
   count: string;
 }
 export interface QuestOffer {
+  classReward?:string;
   title: string;
   category: string;
   level: string;
@@ -42,6 +43,13 @@ export const FIRST_HUNT: QuestOffer = {
   reward: TUTORIAL_COMPLETION_REWARD,
 };
 
+/** Complete counts are presentation of the server report-guild step only. */
+export function firstHuntOffer(ready:boolean,huntGoal:number=TUTORIAL_GOALS.defeat):QuestOffer {
+ if(!ready&&huntGoal===TUTORIAL_GOALS.defeat)return FIRST_HUNT;
+ const offer={...FIRST_HUNT,goals:FIRST_HUNT.goals.map((g,i)=>i===0?{...g,count:huntGoal+" ตัว"}:g)};
+ return ready?{...offer,goals:offer.goals.map(g=>({...g,count:g.count.replace(/^(\d+)/,"$1 / $1")}))}:offer;
+}
+
 export function storyOffer(id: string): QuestOffer | undefined {
   const q = MAIN_QUEST_DATA.find(quest => quest.id === id);
   if (!q) return;
@@ -56,7 +64,7 @@ export function storyOffer(id: string): QuestOffer | undefined {
         const levels = t.minLevel === t.maxLevel ? String(t.minLevel) : t.minLevel + "–" + t.maxLevel;
         return {
           icon: { monster: t.typeId }, title: "กำจัด" + MONSTER_TYPES[t.typeId]!.name,
-          location: "ทุ่งใบอ่อน · มอนสเตอร์ Lv. " + levels,
+          location: (t.mapId === "hollowwood-01" ? "ป่าโพรงไม้" : "ทุ่งใบอ่อน") + " · มอนสเตอร์ Lv. " + levels,
           count: (MAIN_QUEST_GOALS[o.goalParameter] ?? t.quantity) + " ตัว",
         };
       }
@@ -64,7 +72,7 @@ export function storyOffer(id: string): QuestOffer | undefined {
       const talk = o.kind === "interaction-confirm";
       return {
         icon: talk ? "talk" : "inspect", title: (talk ? "คุยกับ" : "ตรวจสอบ") + point.label,
-        location: point.mapId === "town-01" ? "หมู่บ้านนักผจญภัย" : "ทุ่งใบอ่อน", count: o.goal + " ครั้ง",
+        location: point.mapId === "town-01" ? "หมู่บ้านนักผจญภัย" : point.mapId === "hollowwood-01" ? "ป่าโพรงไม้" : "ทุ่งใบอ่อน", count: o.goal + " ครั้ง",
       };
     }),
     reward: { baseExp: q.reward.experience, jobExp: q.reward.jobExperience, coins: q.reward.coins, items: q.reward.items },

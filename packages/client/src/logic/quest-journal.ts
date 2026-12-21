@@ -1,7 +1,7 @@
 import { MAIN_QUEST_DATA, type MainQuestView } from "@upclass/shared/data/main-quests.ts";
 import { TUTORIAL_QUEST_ID } from "@upclass/shared/data/tutorial.ts";
 import type { TutorialEvent } from "../net/tutorial-protocol.ts";
-import { FIRST_HUNT, storyOffer, type QuestOffer } from "./quest-offer.ts";
+import { FIRST_HUNT, firstHuntOffer, storyOffer, type QuestOffer } from "./quest-offer.ts";
 import { tutorialQuestLine, TUTORIAL_TEXT } from "./tutorial.ts";
 
 export interface JournalEntry {
@@ -23,14 +23,14 @@ export function journalEntries(tutorial?: TutorialEvent, story?: MainQuestView):
     if (!line) return [];
     const step = tutorial.step;
     return [{
-      id: TUTORIAL_QUEST_ID, offer: FIRST_HUNT,
+      id: TUTORIAL_QUEST_ID, offer: firstHuntOffer(step === "report-guild",tutorial.huntGoal),
       status: step === "join-guild" ? "รับได้" : step === "report-guild" ? "พร้อมส่ง" : "กำลังทำ",
       action: line.objective + " · " + TUTORIAL_TEXT[step].place,
       ...(line.goal > 1 ? { progress: line.progress + " / " + line.goal } : {}),
     }];
   }
   const rows: JournalEntry[] = [];
-  if (tutorial?.step === "done") rows.push(finished(TUTORIAL_QUEST_ID, FIRST_HUNT));
+  if (tutorial?.step === "done") rows.push(finished(TUTORIAL_QUEST_ID, firstHuntOffer(false,tutorial.huntGoal)));
   if (!story || story.status === "locked") return rows;
 
   // The story is sequential. Show the current chapter and known history, never future chapters.

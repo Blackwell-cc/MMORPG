@@ -53,6 +53,7 @@ export interface ServerServices {
    */
   tutorial?: TutorialService;
   mainQuest?: MainQuestService;
+  classQuest?: import("./class-quest/class-quest-service.ts").ClassQuestService;
   /**
    * (แชมป์ ทีม E เพิ่ม 16 ธ.ค. G11.17 G11.19) เพื่อนและคำขอเป็นเพื่อน (ฐานข้อมูลรุ่น 11) · ไม่ใส่ = ใช้เพื่อนไม่ได้ (friendResult "unavailable-service") แต่ดูโปรไฟล์คนในห้องได้
    * createDurableServices() ใส่ตัว SQLite ให้แล้ว · createMemoryServices() ใส่ตัวในหน่วยความจำ

@@ -73,6 +73,7 @@ export interface NpcDef {
 export const TALK_RANGE = 140;
 
 export const NPCS: readonly NpcDef[] = [
+  {id:"class-trainer",name:"นาเดีย · ครูฝึกอาชีพ",mapId:TOWN_MAP_ID,x:3597,y:1459,role:"talk",lines:["มาลองเลือกทางที่อยากฝึกต่อกันนะ"]},
   {
     id: "guild-clerk",
     name: npcLabel("guild-clerk"),

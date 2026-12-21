@@ -1,0 +1,102 @@
+{
+  "kind": "actual-client-components-fixture-network-intent-only-no-server-grant",
+  "checks": [
+    {
+      "width": 1366,
+      "state": "accept",
+      "rewardValues": true,
+      "cancelDoesNotSend": true,
+      "heldEDoesNotSend": true,
+      "explicitConfirmOnly": true
+    },
+    {
+      "width": 1366,
+      "state": "submit",
+      "rewardValues": true,
+      "cancelDoesNotSend": true,
+      "heldEDoesNotSend": true,
+      "explicitConfirmOnly": true
+    },
+    {
+      "width": 1366,
+      "state": "journal",
+      "rewardValues": true,
+      "cancelDoesNotSend": true,
+      "heldEDoesNotSend": true,
+      "explicitConfirmOnly": true
+    },
+    {
+      "width": 1366,
+      "state": "history",
+      "rewardValues": true,
+      "cancelDoesNotSend": true,
+      "heldEDoesNotSend": true,
+      "explicitConfirmOnly": true
+    },
+    {
+      "width": 1920,
+      "state": "accept",
+      "rewardValues": true,
+      "cancelDoesNotSend": true,
+      "heldEDoesNotSend": true,
+      "explicitConfirmOnly": true
+    },
+    {
+      "width": 1920,
+      "state": "submit",
+      "rewardValues": true,
+      "cancelDoesNotSend": true,
+      "heldEDoesNotSend": true,
+      "explicitConfirmOnly": true
+    },
+    {
+      "width": 1920,
+      "state": "journal",
+      "rewardValues": true,
+      "cancelDoesNotSend": true,
+      "heldEDoesNotSend": true,
+      "explicitConfirmOnly": true
+    },
+    {
+      "width": 1920,
+      "state": "history",
+      "rewardValues": true,
+      "cancelDoesNotSend": true,
+      "heldEDoesNotSend": true,
+      "explicitConfirmOnly": true
+    },
+    {
+      "width": 390,
+      "state": "accept",
+      "rewardValues": true,
+      "cancelDoesNotSend": true,
+      "heldEDoesNotSend": true,
+      "explicitConfirmOnly": true
+    },
+    {
+      "width": 390,
+      "state": "submit",
+      "rewardValues": true,
+      "cancelDoesNotSend": true,
+      "heldEDoesNotSend": true,
+      "explicitConfirmOnly": true
+    },
+    {
+      "width": 390,
+      "state": "journal",
+      "rewardValues": true,
+      "cancelDoesNotSend": true,
+      "heldEDoesNotSend": true,
+      "explicitConfirmOnly": true
+    },
+    {
+      "width": 390,
+      "state": "history",
+      "rewardValues": true,
+      "cancelDoesNotSend": true,
+      "heldEDoesNotSend": true,
+      "explicitConfirmOnly": true
+    }
+  ],
+  "errors": []
+}

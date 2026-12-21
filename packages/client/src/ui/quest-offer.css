@@ -49,6 +49,9 @@
 .qo-copy span { color: #70563b; font-size: 14px }
 .qo-count { margin-left: auto; flex: none; color: #155146; font-weight: 600; font-size: 18px }
 .qo-rewards { display: grid; grid-template-columns: 1fr 1fr .9fr 1.38fr; gap: 8px }
+.qo-rewards-five { grid-template-columns: repeat(6,minmax(0,1fr)) }
+.qo-rewards-five > .qo-tile { grid-column: span 2; min-width: 0 }
+.qo-rewards-five > .qo-tile:nth-child(n+4) { grid-column: span 3 }
 .qo-tile { padding: 12px 9px; gap: 8px }
 .qo-tile strong { font-size: 18px; line-height: 1.18; color: #163f37 }
 .qo-tile .qo-copy span { font-size: 13px }
@@ -70,6 +73,8 @@
 @media(max-width: 690px) {
   .qo-head,.qo-foot,.qo-body { padding: 12px 14px }
   .qo-rewards { grid-template-columns: 1fr 1fr }
+  .qo-rewards-five > .qo-tile,.qo-rewards-five > .qo-tile:nth-child(n+4) { grid-column: span 1 }
+  .qo-rewards-five > .qo-tile:nth-child(3) { grid-column: span 2 }
   .qo-heading h2 { font-size: 21px }
   .qo-goal,.qo-foot,.qo-tile { gap: 7px }
   .qo-foot button { padding: 0 13px }

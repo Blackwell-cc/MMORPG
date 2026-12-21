@@ -18,8 +18,8 @@ export function openingStats(seat: GrowthSeat) {
 export const gearEffectsOn = () => progress;
 export function setGearEffects(enabled: boolean) { const prior = progress; progress = enabled; return prior; }
 export function equippedStats(seat: GrowthSeat) {
-  const stats = effectiveStats(seat.record.statsAdded);
-  const base = openingStats(seat);
+  const stats = seat.noviceProfile ? noviceStats(seat.record.statsAdded,noviceClassOf(seat.jobId)) : effectiveStats(seat.record.statsAdded);
+  const base = seat.noviceProfile ? undefined : openingStats(seat);
   for (const id of STAT_IDS) stats[id] = (base ? base[id] + seat.record.statsAdded[id] : stats[id]) + seat.worn.stats[id];
   return stats;
 }
@@ -30,7 +30,7 @@ export function equippedStats(seat: GrowthSeat) {
 import { warriorCombatStats, type CombatStatsView, type GearStats } from "@upclass/shared/rules/derived-stats.ts";
 import { effectiveStats, skillRanksOf } from "@upclass/shared/rules/growth.ts";
 import type { GrowthSeat } from "./room-growth.ts";
-import { noviceClassOf, noviceCombat } from "@upclass/shared/rules/novice.ts";
+import { noviceClassOf, noviceCombat, noviceStats } from "@upclass/shared/rules/novice.ts";
 import { CLASS_PROFILES } from "@upclass/shared/data/novice.ts";
 
 let on = false;
@@ -62,6 +62,7 @@ export function seatMpRegen(seat: GrowthSeat, peaceful: boolean): number | undef
  * ห้องเรียกตอนตี ตอนโดนตี และตอนตั้ง HP สูงสุด (คิดใหม่ทุกครั้ง ไม่เก็บ จึงตรงกับแต้มและเลเวลล่าสุดเสมอ)
  */
 export function seatCombatStats(seat: GrowthSeat, level: number, gear?: GearStats): CombatStatsView {
+  if (seat.noviceProfile) return noviceCombat(level, noviceClassOf(seat.jobId), seat.record.statsAdded, progress ? { ...seat.worn, ...gear } : { ...seat.gearBonus, ...gear });
   if (progress) {
     const result = progressionCombat({ level, jobId:seat.jobId, stats:equippedStats(seat), skillRanks: skillRanksOf(seat.record.skillsLearned),
     gear:gear ?? gearCombat(seat.worn) },seat.combatLive ? "full" : "level");
@@ -70,7 +71,6 @@ export function seatCombatStats(seat: GrowthSeat, level: number, gear?: GearStat
     return result;
   }
   const bonus = seat.gearBonus;
-  if (seat.noviceProfile) return noviceCombat(level, noviceClassOf(seat.jobId), seat.record.statsAdded, { ...bonus, ...gear });
   // (G7.75 ทีม H) สวิตช์เปิด (Warrior): ค่าจากอุปกรณ์เข้าสูตร G4.20 ทาง input.gear (HP จากอุปกรณ์ได้ % หัวใจเหล็กด้วย)
   // เหมือนที่หน้าตัวละครคิดดูผลก่อนกด + (stat-preview) จึงตรงกันทุกตัวเลข · สวิตช์ปิดหรือ Mage/Archer ทดลอง: บวกบนค่าตามเลเวล (G8.33)
   if (seat.combatLive) {

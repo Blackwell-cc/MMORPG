@@ -17,6 +17,7 @@ interface Runtime { playerId: string; state: PlayerState; growth: GrowthSeat; sa
 export function wrapNoviceLab<T extends Constructor>(Base: T): T {
   if (process.env.UPCLASS_ENV === "production") throw new Error("Novice lab is local-only");
   return class extends Base {
+    readonly noviceLab = true;
     override async onCreate(options: unknown) {
       await Base.prototype.onCreate?.call(this, options);
       this.onMessage(C2S.noviceLab, (client: Client, raw: unknown) => {

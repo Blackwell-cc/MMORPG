@@ -1,13 +1,13 @@
 // (G10.44 · แชมป์ ทีม G 19 ธ.ค. 2026) สวิตช์บทสอนล่าครั้งแรกของมีนา (G10.2 G10.27 G10.39 G10.43) บนเซิร์ฟเวอร์
-// ค่าเริ่มต้นปิด (เจ้าของตัดสินสำหรับเบต้า): ไม่มีบริการ tutorial และ mainQuest · ตัวละครใหม่เริ่มแมพเดิม
-// ภารกิจ first-steps และการคุยกับเจ้าหน้าที่กิลด์เหมือน main ก่อนรวมบทสอน · เซฟเดิมอ่านได้เหมือนเดิม (ไม่แตะรหัส join-guild / guild-journey)
+// G10.55 ค่าเริ่มต้นเปิด tutorial และ mainQuest · ตัวละครใหม่เริ่มในเมือง
+// explicit UPCLASS_TUTORIAL=0 คงภารกิจ first-steps และเซฟเดิมเหมือนก่อนรวมบทสอน
 // เปิดด้วย UPCLASS_TUTORIAL=1 (หรือ true) ตอนเปิดเซิร์ฟเวอร์: ใส่บริการบทสอนและเควสหลัก และตัวละครใหม่เริ่มในเมืองหน้ากิลด์
 // ห้องทั้งหมดอ่านจาก getServices().tutorial / mainQuest: ไม่มีบริการ = ไม่นับ ไม่ส่งข้อความบทสอน และไม่ซ่อน first-steps
 
-/** UPCLASS_TUTORIAL=1 (หรือ true) = เปิด · ค่าอื่นทั้งหมด = ปิด */
+/** ค่าไม่ตั้ง/1/true = เปิด · explicit0/false = ปิดเพื่อlegacy */
 export function tutorialFromEnv(env: NodeJS.ProcessEnv = process.env): boolean {
   const v = env.UPCLASS_TUTORIAL?.trim().toLowerCase();
-  return v === "1" || v === "true";
+  return v === undefined || v === "" || v === "1" || v === "true";
 }
 
 /** สวิตช์ปิด: ถอดบริการบทสอนและเควสหลักออก ที่เหลือเหมือนเดิมทุกอย่าง (บันทึกไฟล์เดียวกัน) */

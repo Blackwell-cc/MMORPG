@@ -206,10 +206,11 @@ export interface FirstClassCommit {
   jobId: import("@upclass/shared/data/novice.ts").FirstClass;
   /** Authoritative room level for the memory adapter; SQLite checks the stored level. */
   level: number;
+  requireTrial?: boolean;
 }
 export interface FirstClassOutcome {
   ok: boolean;
-  reason?: "not-ready" | "not-next" | "unknown-job";
+  reason?: "not-ready" | "not-next" | "unknown-job" | "bag-full";
   repeated?: boolean;
   growth: GrowthLoad;
 }
@@ -430,6 +431,8 @@ export interface QuestStepCommit {
 }
 export interface TutorialJelly { dropId: string; qty: number }
 export interface TutorialLedger {
+  /** Increase an existing counter target; caller must decide whether the parent quest is still unfinished. Never resets event credits. */
+  rebaseQuestGoal?(input:{playerId:string;questId:string;goal:number}):Promise<void>;
   tutorialJellyClaimed(playerId:string):Promise<boolean>;
   tutorialProgress(playerId:string):Promise<{level:number;exp:number;jobLevel:number;jobExp:number}>;
   recordTutorialJelly(playerId:string, killId:string, naturalQty:number): Promise<{consumedNatural:boolean; pending?:TutorialJelly}>;
@@ -443,6 +446,7 @@ export interface WarpFee {
 }
 
 export interface SaveBackend extends ForgeLedger, WarpFee, SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger, ItemLedger, EquipLedger, StorageLedger, TutorialLedger, FriendLedger {
+  acceptClassTrial?(playerId:string,jobId:import("@upclass/shared/data/novice.ts").FirstClass):Promise<boolean>;
   /** (แชมป์ 16 ธ.ค. G1.2) ตัว SQLite ตั้งชื่อได้เสมอ */
   nameChoice: NonNullable<SaveStore["nameChoice"]>;
   chooseName: NonNullable<SaveStore["chooseName"]>;

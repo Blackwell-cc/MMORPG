@@ -4,10 +4,10 @@
   "runtimeEnabled": false,
   "status": {
     "authoring": "created-under-owner-direction",
-    "sequenceAndCounts": "sequence-owner-approved-G10.28; revised-counts-proposed-G10.56",
+    "sequenceAndCounts": "owner-approved-for-playtest-2026-12-21",
     "dialogue": "new-author-draft",
-    "rewards": "designer-proposed-requires-balance-validation",
-    "integration": "pending-G10.55"
+    "rewards": "owner-approved-for-playtest-2026-12-21",
+    "integration": "runtime-bound-G10.55"
   },
   "source": {
     "task": "G10.54",
@@ -46,7 +46,8 @@
     "kai": "ไค",
     "luna": "ลูน่า",
     "zen": "เซน",
-    "player": "ผู้เล่น"
+    "player": "ผู้เล่น",
+    "system": "ระบบ"
   },
   "quests": [
     {
@@ -102,10 +103,16 @@
         "grantOnceOnSubmit": true
       },
       "runtimeBinding": {
-        "status": "pending-G10.55",
-        "typeId": null,
-        "inspectionPoint": null,
-        "interactionRadius": null
+        "status": "bound-G10.55",
+        "typeId": "hollow.thorn-chestnut.10",
+        "inspectionPoint": {
+          "id": "forest-mark-07",
+          "mapId": "hollowwood-01",
+          "x": 6752,
+          "y": 1792,
+          "label": "รอยบากบนป้ายชายป่า"
+        },
+        "interactionRadius": 140
       },
       "dialogue": [
         {
@@ -134,9 +141,9 @@
         },
         {
           "id": "E7-05",
-          "stage": "progress",
-          "speaker": "mina",
-          "text": "ยังเหลือเกาลัดหนามอยู่หรือเปล่า ดูยอดในภารกิจได้เลย ทำไว้แล้วไม่ต้องเริ่มใหม่"
+          "stage": "inspect",
+          "speaker": "system",
+          "text": "รอยบากสามขีดอยู่ด้านที่หันกลับไปทางทุ่ง ไม่ใช่ด้านที่หันเข้าป่า"
         },
         {
           "id": "E7-06",
@@ -217,10 +224,16 @@
         "grantOnceOnSubmit": true
       },
       "runtimeBinding": {
-        "status": "pending-G10.55",
-        "typeId": null,
-        "inspectionPoint": null,
-        "interactionRadius": null
+        "status": "bound-G10.55",
+        "typeId": "hollow.longwing-hornet.11",
+        "inspectionPoint": {
+          "id": "forest-mark-08",
+          "mapId": "hollowwood-01",
+          "x": 5568,
+          "y": 1024,
+          "label": "รอยบากบนต้นเบิร์ชข้างทาง"
+        },
+        "interactionRadius": 140
       },
       "dialogue": [
         {
@@ -249,9 +262,9 @@
         },
         {
           "id": "E8-05",
-          "stage": "progress",
-          "speaker": "kai",
-          "text": "ถ้าแตนเข้ามาทีละหลายตัว ถอยออกมาตั้งหลักก่อนก็ได้ งานยังอยู่"
+          "stage": "inspect",
+          "speaker": "system",
+          "text": "รอยบนต้นเบิร์ชต่อกับเครื่องหมายชายป่า เมื่อมองย้อนกลับจะเห็นลูกศรชี้เข้าทางเดิน"
         },
         {
           "id": "E8-06",
@@ -332,10 +345,16 @@
         "grantOnceOnSubmit": true
       },
       "runtimeBinding": {
-        "status": "pending-G10.55",
-        "typeId": null,
-        "inspectionPoint": null,
-        "interactionRadius": null
+        "status": "bound-G10.55",
+        "typeId": "hollow.bank-finskip.12",
+        "inspectionPoint": {
+          "id": "forest-mark-09",
+          "mapId": "hollowwood-01",
+          "x": 1920,
+          "y": 736,
+          "label": "แนวหินและรอยบากบนฝั่งตลิ่ง"
+        },
+        "interactionRadius": 140
       },
       "dialogue": [
         {
@@ -364,9 +383,9 @@
         },
         {
           "id": "E9-05",
-          "stage": "progress",
-          "speaker": "luna",
-          "text": "ดูเครื่องหมายบนฝั่งนะ ไม่ต้องตามมอนลงไปในน้ำ"
+          "stage": "inspect",
+          "speaker": "system",
+          "text": "แนวหินในรูปหายไปบางส่วน รอยใหม่บนฝั่งชี้ให้เลียบตลิ่ง"
         },
         {
           "id": "E9-06",
@@ -447,10 +466,16 @@
         "grantOnceOnSubmit": true
       },
       "runtimeBinding": {
-        "status": "pending-G10.55",
-        "typeId": null,
-        "inspectionPoint": null,
-        "interactionRadius": null
+        "status": "bound-G10.55",
+        "typeId": "hollow.log-grub.13",
+        "inspectionPoint": {
+          "id": "forest-mark-10",
+          "mapId": "hollowwood-01",
+          "x": 2912,
+          "y": 1952,
+          "label": "ด้านหลังขอนไม้ใกล้ตอไม้ยักษ์"
+        },
+        "interactionRadius": 140
       },
       "dialogue": [
         {
@@ -479,9 +504,9 @@
         },
         {
           "id": "E10-05",
-          "stage": "progress",
-          "speaker": "mina",
-          "text": "พักได้ตามสบาย สิ่งที่ทำไว้ยังนับอยู่"
+          "stage": "inspect",
+          "speaker": "system",
+          "text": "ด้านหลังขอนไม้มีรอยบากเล็ก ๆ มองเห็นได้จากทางที่เดินกลับมา"
         },
         {
           "id": "E10-06",
@@ -562,10 +587,16 @@
         "grantOnceOnSubmit": true
       },
       "runtimeBinding": {
-        "status": "pending-G10.55",
-        "typeId": null,
-        "inspectionPoint": null,
-        "interactionRadius": null
+        "status": "bound-G10.55",
+        "typeId": "hollow.slate-pangolin.14",
+        "inspectionPoint": {
+          "id": "forest-mark-11",
+          "mapId": "hollowwood-01",
+          "x": 4160,
+          "y": 3296,
+          "label": "เครื่องหมายบนโขดหินก่อนบันได"
+        },
+        "interactionRadius": 140
       },
       "dialogue": [
         {
@@ -594,9 +625,9 @@
         },
         {
           "id": "E11-05",
-          "stage": "progress",
-          "speaker": "kai",
-          "text": "ถ้าตัวนิ่มยังอยู่ใกล้หิน กลับมาตั้งหลักก่อนก็ได้ ไม่ต้องยืนอ่านตอนถูกตี"
+          "stage": "inspect",
+          "speaker": "system",
+          "text": "รอยบนโขดหินหันไปทางตีนบันไดและทางกลับ ไม่ได้ชวนให้เดินขึ้นไปต่อ"
         },
         {
           "id": "E11-06",
@@ -681,10 +712,16 @@
         "grantOnceOnSubmit": true
       },
       "runtimeBinding": {
-        "status": "pending-G10.55",
-        "typeId": null,
-        "inspectionPoint": null,
-        "interactionRadius": null
+        "status": "bound-G10.55",
+        "typeId": "hollow.maple-fang.15",
+        "inspectionPoint": {
+          "id": "forest-mark-12",
+          "mapId": "hollowwood-01",
+          "x": 1728,
+          "y": 3264,
+          "label": "รอยสุดท้ายบนขอนไม้ดงเห็ดแดง"
+        },
+        "interactionRadius": 140
       },
       "dialogue": [
         {
@@ -713,9 +750,9 @@
         },
         {
           "id": "E12-05",
-          "stage": "progress",
-          "speaker": "luna",
-          "text": "รอยสุดท้ายยังรอได้ ถ้าไม่พร้อมก็กลับมาเตรียมของก่อน ความคืบหน้าไม่หาย"
+          "stage": "inspect",
+          "speaker": "system",
+          "text": "รอยสุดท้ายต่อกับจุดที่บันทึกไว้ครบทั้งทางไปและทางกลับ แต่ช่องชื่อคนสำรวจยังว่างอยู่"
         },
         {
           "id": "E12-06",

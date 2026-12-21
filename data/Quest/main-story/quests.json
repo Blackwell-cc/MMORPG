@@ -4,8 +4,8 @@
   "status": {
     "story": "owner-approved",
     "dialogue": "owner-approved",
-    "integration": "handoff-only",
-    "runtimeEnabled": false,
+    "integration": "implemented-pending-review",
+    "runtimeEnabled": true,
     "balance": "owner-approved",
     "lootGuarantee": "owner-approved",
     "progression": "owner-approved"
@@ -78,11 +78,17 @@
     }
   },
   "parameters": {
-    "episode02.monsterGoal": 5,
-    "episode03.monsterGoal": 5,
-    "episode04.monsterGoal": 6,
-    "episode05.monsterGoal": 5,
-    "episode06.monsterGoal": 3
+    "episode02.monsterGoal": 10,
+    "episode03.monsterGoal": 10,
+    "episode04.monsterGoal": 15,
+    "episode05.monsterGoal": 15,
+    "episode06.monsterGoal": 20,
+    "episode07.monsterGoal": 10,
+    "episode08.monsterGoal": 15,
+    "episode09.monsterGoal": 20,
+    "episode10.monsterGoal": 10,
+    "episode11.monsterGoal": 10,
+    "episode12.monsterGoal": 10
   },
   "points": {
     "kai-town-gate": {
@@ -157,6 +163,48 @@
       "y": 1206,
       "status": "prototype-bound-G10.30",
       "placementApproval": "integration-prototype; final-art-not-selected"
+    },
+    "forest-mark-07": {
+      "id": "forest-mark-07",
+      "mapId": "hollowwood-01",
+      "x": 6752,
+      "y": 1792,
+      "label": "รอยบากบนป้ายชายป่า"
+    },
+    "forest-mark-08": {
+      "id": "forest-mark-08",
+      "mapId": "hollowwood-01",
+      "x": 5568,
+      "y": 1024,
+      "label": "รอยบากบนต้นเบิร์ชข้างทาง"
+    },
+    "forest-mark-09": {
+      "id": "forest-mark-09",
+      "mapId": "hollowwood-01",
+      "x": 1920,
+      "y": 736,
+      "label": "แนวหินและรอยบากบนฝั่งตลิ่ง"
+    },
+    "forest-mark-10": {
+      "id": "forest-mark-10",
+      "mapId": "hollowwood-01",
+      "x": 2912,
+      "y": 1952,
+      "label": "ด้านหลังขอนไม้ใกล้ตอไม้ยักษ์"
+    },
+    "forest-mark-11": {
+      "id": "forest-mark-11",
+      "mapId": "hollowwood-01",
+      "x": 4160,
+      "y": 3296,
+      "label": "เครื่องหมายบนโขดหินก่อนบันได"
+    },
+    "forest-mark-12": {
+      "id": "forest-mark-12",
+      "mapId": "hollowwood-01",
+      "x": 1728,
+      "y": 3264,
+      "label": "รอยสุดท้ายบนขอนไม้ดงเห็ดแดง"
     }
   },
   "quests": [
@@ -175,31 +223,27 @@
       "external": {
         "task": "G10.2",
         "questId": "guild-journey",
-        "branchCommit": "1818462c1f05d87784f6033573fc2887aef49557",
+        "branchCommit": "dcfb5881ad6790e51fefdbff636f48ec04bfd200",
         "completionFact": "reported",
         "legacyQuestId": "first-steps",
         "legacyDoneDoesNotCompleteEpisode": true,
         "neverGrantStarterItems": true,
         "approvedGoals": {
-          "buyPotion": 1,
-          "defeatSlime": 3,
+          "defeatSlime": 5,
           "collectJelly": 1,
           "sellJelly": 1
         },
         "starterGrant": {
-          "coins": 12,
-          "items": [
-            {
-              "itemTypeId": "weapon.traveler-sword",
-              "qty": 1
-            }
-          ],
-          "onceOnJoin": true,
+          "enabled": false,
+          "coins": 0,
+          "items": [],
+          "onceOnJoin": false,
+          "preserveExistingEquipment": true,
           "authority": "G10.2",
           "approval": {
             "status": "owner-approved",
-            "date": "2026-12-16",
-            "task": "G10.26"
+            "date": "2026-12-19",
+            "task": "G10.41"
           }
         },
         "completionRewardRef": "main-return-01.reward",
@@ -210,16 +254,6 @@
           "key": "join-guild",
           "kind": "external-tutorial-step",
           "sourceStep": "join-guild"
-        },
-        {
-          "key": "equip-sword",
-          "kind": "external-tutorial-step",
-          "sourceStep": "equip-sword"
-        },
-        {
-          "key": "buy-potion",
-          "kind": "external-tutorial-step",
-          "sourceStep": "buy-potion"
         },
         {
           "key": "go-field",
@@ -274,17 +308,22 @@
         "kind": "configured",
         "experience": 30,
         "jobExperience": 15,
-        "coins": 8,
+        "coins": 60,
         "items": [
           {
             "itemTypeId": "potion.hp-s",
-            "qty": 2
+            "qty": 10
+          },
+          {
+            "itemTypeId": "potion.mp-s",
+            "qty": 10
           }
         ],
         "approval": {
           "status": "owner-approved",
-          "date": "2026-12-16",
-          "task": "G10.26"
+          "date": "2026-12-20",
+          "task": "G10.53",
+          "source": "owner-chat-approved-G10.52-preview"
         },
         "grantOnceOnSubmit": true,
         "authority": "G10.2/tutorial-completion",
@@ -297,7 +336,7 @@
             "E1-07",
             "E1-08"
           ],
-          "trigger": "fresh-tutorial-join-success",
+          "trigger": "fresh-tutorial-accept-success",
           "repeatable": false,
           "fallback": "explicit-repeat-interaction",
           "mustNotAssertGrantWithoutServerResult": true
@@ -309,7 +348,7 @@
             "E1-10",
             "E1-11"
           ],
-          "trigger": "current-step-buy-potion-and-open-shop",
+          "trigger": "optional-open-potion-shop",
           "repeatable": true
         },
         {
@@ -317,7 +356,7 @@
           "cues": [
             "E1-12"
           ],
-          "trigger": "fresh-buy-result-and-goal-met",
+          "trigger": "optional-shop-purchase-success",
           "repeatable": false
         },
         {
@@ -355,15 +394,15 @@
         },
         {
           "cue": "R1-02",
-          "condition": "equip-sword"
+          "condition": "active-before-departure"
         },
         {
           "cue": "R1-03",
-          "condition": "buy-potion"
+          "condition": "optional-potion-shop-directions"
         },
         {
           "cue": "R1-04",
-          "condition": "buy-potion-shop"
+          "condition": "optional-potion-shop"
         },
         {
           "cue": "R1-05",
@@ -433,7 +472,7 @@
             "monsterDataKey": "puffcap",
             "minLevel": 2,
             "maxLevel": 3,
-            "quantity": 5,
+            "quantity": 10,
             "enforceLevelFilter": true
           },
           "credit": "server-confirmed-after-accept",
@@ -602,7 +641,7 @@
             "monsterDataKey": "sprout-bun",
             "minLevel": 4,
             "maxLevel": 5,
-            "quantity": 5,
+            "quantity": 10,
             "enforceLevelFilter": true
           },
           "credit": "server-confirmed-after-accept",
@@ -773,7 +812,7 @@
             "monsterDataKey": "pebble-crab",
             "minLevel": 6,
             "maxLevel": 7,
-            "quantity": 6,
+            "quantity": 15,
             "enforceLevelFilter": true
           },
           "credit": "server-confirmed-after-accept",
@@ -969,7 +1008,7 @@
             "monsterDataKey": "acorn-beetle",
             "minLevel": 8,
             "maxLevel": 8,
-            "quantity": 5,
+            "quantity": 15,
             "enforceLevelFilter": true
           },
           "credit": "server-confirmed-after-accept",
@@ -1127,7 +1166,7 @@
             "monsterDataKey": "rookie-goblin",
             "minLevel": 9,
             "maxLevel": 9,
-            "quantity": 3,
+            "quantity": 20,
             "enforceLevelFilter": true
           },
           "credit": "server-confirmed-after-accept",
@@ -1297,7 +1336,7 @@
         }
       ],
       "completionEffect": {
-        "unlock": null,
+        "unlock": "main-return-07",
         "showTutorialFlag": false,
         "changeClass": false
       },
@@ -1342,12 +1381,575 @@
       "navigationSiteIds": [
         "m24"
       ]
+    },
+    {
+      "id": "main-return-07",
+      "episode": 7,
+      "title": "รอยหนามที่ชายป่า",
+      "recommendedLevel": [
+        10,
+        11
+      ],
+      "recommendedLevelIsGate": false,
+      "prerequisites": [
+        "main-return-06"
+      ],
+      "acceptor": "mina",
+      "submitTo": "mina",
+      "objectives": [
+        {
+          "key": "hunt",
+          "kind": "kill",
+          "goal": null,
+          "goalParameter": "episode07.monsterGoal",
+          "after": [],
+          "target": {
+            "mapId": "hollowwood-01",
+            "monsterDataKey": "thorn-chestnut",
+            "monsterName": "เกาลัดหนาม",
+            "minLevel": 10,
+            "maxLevel": 10,
+            "quantity": 10,
+            "typeId": "hollow.thorn-chestnut.10",
+            "enforceLevelFilter": true
+          },
+          "credit": "server-confirmed-after-accept"
+        },
+        {
+          "key": "inspect-return-mark",
+          "kind": "inspect-confirm",
+          "goal": 1,
+          "after": [
+            "hunt"
+          ],
+          "target": "forest-mark-07",
+          "credit": "server-confirmed-after-accept"
+        }
+      ],
+      "acceptCues": [
+        "E7-01",
+        "E7-02",
+        "E7-03",
+        "E7-04"
+      ],
+      "readyCues": [
+        "E7-06",
+        "E7-07"
+      ],
+      "completedCues": [
+        "E7-08",
+        "E7-09"
+      ],
+      "reward": {
+        "kind": "configured",
+        "experience": 160,
+        "jobExperience": 80,
+        "coins": 12,
+        "items": [
+          {
+            "itemTypeId": "potion.hp-s",
+            "qty": 1
+          }
+        ],
+        "approval": {
+          "status": "owner-approved-playtest",
+          "date": "2026-12-21",
+          "task": "G10.55"
+        },
+        "grantOnceOnSubmit": true,
+        "authority": "server-main-quest"
+      },
+      "scenes": [
+        {
+          "key": "inspect",
+          "objective": "inspect-return-mark",
+          "cues": [
+            "E7-05"
+          ]
+        }
+      ],
+      "repeatRules": [],
+      "completionEffect": {
+        "unlock": "main-return-08"
+      },
+      "replayable": false
+    },
+    {
+      "id": "main-return-08",
+      "episode": 8,
+      "title": "เสียงปีกเหนือดงเบิร์ช",
+      "recommendedLevel": [
+        11,
+        12
+      ],
+      "recommendedLevelIsGate": false,
+      "prerequisites": [
+        "main-return-07"
+      ],
+      "acceptor": "kai-return",
+      "submitTo": "kai-return",
+      "objectives": [
+        {
+          "key": "hunt",
+          "kind": "kill",
+          "goal": null,
+          "goalParameter": "episode08.monsterGoal",
+          "after": [],
+          "target": {
+            "mapId": "hollowwood-01",
+            "monsterDataKey": "longwing-hornet",
+            "monsterName": "แตนปีกยาว",
+            "minLevel": 11,
+            "maxLevel": 11,
+            "quantity": 15,
+            "typeId": "hollow.longwing-hornet.11",
+            "enforceLevelFilter": true
+          },
+          "credit": "server-confirmed-after-accept"
+        },
+        {
+          "key": "inspect-return-mark",
+          "kind": "inspect-confirm",
+          "goal": 1,
+          "after": [
+            "hunt"
+          ],
+          "target": "forest-mark-08",
+          "credit": "server-confirmed-after-accept"
+        }
+      ],
+      "acceptCues": [
+        "E8-01",
+        "E8-02",
+        "E8-03",
+        "E8-04"
+      ],
+      "readyCues": [
+        "E8-06",
+        "E8-07"
+      ],
+      "completedCues": [
+        "E8-08",
+        "E8-09"
+      ],
+      "reward": {
+        "kind": "configured",
+        "experience": 180,
+        "jobExperience": 90,
+        "coins": 14,
+        "items": [
+          {
+            "itemTypeId": "potion.mp-s",
+            "qty": 1
+          }
+        ],
+        "approval": {
+          "status": "owner-approved-playtest",
+          "date": "2026-12-21",
+          "task": "G10.55"
+        },
+        "grantOnceOnSubmit": true,
+        "authority": "server-main-quest"
+      },
+      "scenes": [
+        {
+          "key": "inspect",
+          "objective": "inspect-return-mark",
+          "cues": [
+            "E8-05"
+          ]
+        }
+      ],
+      "repeatRules": [],
+      "completionEffect": {
+        "unlock": "main-return-09"
+      },
+      "replayable": false
+    },
+    {
+      "id": "main-return-09",
+      "episode": 9,
+      "title": "ทางข้ามริมตลิ่ง",
+      "recommendedLevel": [
+        12,
+        13
+      ],
+      "recommendedLevelIsGate": false,
+      "prerequisites": [
+        "main-return-08"
+      ],
+      "acceptor": "luna",
+      "submitTo": "luna",
+      "objectives": [
+        {
+          "key": "hunt",
+          "kind": "kill",
+          "goal": null,
+          "goalParameter": "episode09.monsterGoal",
+          "after": [],
+          "target": {
+            "mapId": "hollowwood-01",
+            "monsterDataKey": "bank-finskip",
+            "monsterName": "ปลาครีบค้ำ",
+            "minLevel": 12,
+            "maxLevel": 12,
+            "quantity": 20,
+            "typeId": "hollow.bank-finskip.12",
+            "enforceLevelFilter": true
+          },
+          "credit": "server-confirmed-after-accept"
+        },
+        {
+          "key": "inspect-return-mark",
+          "kind": "inspect-confirm",
+          "goal": 1,
+          "after": [
+            "hunt"
+          ],
+          "target": "forest-mark-09",
+          "credit": "server-confirmed-after-accept"
+        }
+      ],
+      "acceptCues": [
+        "E9-01",
+        "E9-02",
+        "E9-03",
+        "E9-04"
+      ],
+      "readyCues": [
+        "E9-06",
+        "E9-07"
+      ],
+      "completedCues": [
+        "E9-08",
+        "E9-09"
+      ],
+      "reward": {
+        "kind": "configured",
+        "experience": 210,
+        "jobExperience": 105,
+        "coins": 16,
+        "items": [
+          {
+            "itemTypeId": "potion.hp-s",
+            "qty": 1
+          }
+        ],
+        "approval": {
+          "status": "owner-approved-playtest",
+          "date": "2026-12-21",
+          "task": "G10.55"
+        },
+        "grantOnceOnSubmit": true,
+        "authority": "server-main-quest"
+      },
+      "scenes": [
+        {
+          "key": "inspect",
+          "objective": "inspect-return-mark",
+          "cues": [
+            "E9-05"
+          ]
+        }
+      ],
+      "repeatRules": [],
+      "completionEffect": {
+        "unlock": "main-return-10"
+      },
+      "replayable": false
+    },
+    {
+      "id": "main-return-10",
+      "episode": 10,
+      "title": "เสียงใต้ขอนไม้",
+      "recommendedLevel": [
+        13,
+        14
+      ],
+      "recommendedLevelIsGate": false,
+      "prerequisites": [
+        "main-return-09"
+      ],
+      "acceptor": "mina",
+      "submitTo": "mina",
+      "objectives": [
+        {
+          "key": "hunt",
+          "kind": "kill",
+          "goal": null,
+          "goalParameter": "episode10.monsterGoal",
+          "after": [],
+          "target": {
+            "mapId": "hollowwood-01",
+            "monsterDataKey": "log-grub",
+            "monsterName": "หนอนขอนไม้",
+            "minLevel": 13,
+            "maxLevel": 13,
+            "quantity": 10,
+            "typeId": "hollow.log-grub.13",
+            "enforceLevelFilter": true
+          },
+          "credit": "server-confirmed-after-accept"
+        },
+        {
+          "key": "inspect-return-mark",
+          "kind": "inspect-confirm",
+          "goal": 1,
+          "after": [
+            "hunt"
+          ],
+          "target": "forest-mark-10",
+          "credit": "server-confirmed-after-accept"
+        }
+      ],
+      "acceptCues": [
+        "E10-01",
+        "E10-02",
+        "E10-03",
+        "E10-04"
+      ],
+      "readyCues": [
+        "E10-06",
+        "E10-07"
+      ],
+      "completedCues": [
+        "E10-08",
+        "E10-09"
+      ],
+      "reward": {
+        "kind": "configured",
+        "experience": 230,
+        "jobExperience": 115,
+        "coins": 18,
+        "items": [
+          {
+            "itemTypeId": "potion.mp-s",
+            "qty": 1
+          }
+        ],
+        "approval": {
+          "status": "owner-approved-playtest",
+          "date": "2026-12-21",
+          "task": "G10.55"
+        },
+        "grantOnceOnSubmit": true,
+        "authority": "server-main-quest"
+      },
+      "scenes": [
+        {
+          "key": "inspect",
+          "objective": "inspect-return-mark",
+          "cues": [
+            "E10-05"
+          ]
+        }
+      ],
+      "repeatRules": [],
+      "completionEffect": {
+        "unlock": "main-return-11"
+      },
+      "replayable": false
+    },
+    {
+      "id": "main-return-11",
+      "episode": 11,
+      "title": "ก่อนขึ้นบันไดป่า",
+      "recommendedLevel": [
+        14,
+        15
+      ],
+      "recommendedLevelIsGate": false,
+      "prerequisites": [
+        "main-return-10"
+      ],
+      "acceptor": "kai-return",
+      "submitTo": "kai-return",
+      "objectives": [
+        {
+          "key": "hunt",
+          "kind": "kill",
+          "goal": null,
+          "goalParameter": "episode11.monsterGoal",
+          "after": [],
+          "target": {
+            "mapId": "hollowwood-01",
+            "monsterDataKey": "slate-pangolin",
+            "monsterName": "ตัวนิ่มเกล็ดหิน",
+            "minLevel": 14,
+            "maxLevel": 14,
+            "quantity": 10,
+            "typeId": "hollow.slate-pangolin.14",
+            "enforceLevelFilter": true
+          },
+          "credit": "server-confirmed-after-accept"
+        },
+        {
+          "key": "inspect-return-mark",
+          "kind": "inspect-confirm",
+          "goal": 1,
+          "after": [
+            "hunt"
+          ],
+          "target": "forest-mark-11",
+          "credit": "server-confirmed-after-accept"
+        }
+      ],
+      "acceptCues": [
+        "E11-01",
+        "E11-02",
+        "E11-03",
+        "E11-04"
+      ],
+      "readyCues": [
+        "E11-06",
+        "E11-07"
+      ],
+      "completedCues": [
+        "E11-08",
+        "E11-09"
+      ],
+      "reward": {
+        "kind": "configured",
+        "experience": 260,
+        "jobExperience": 130,
+        "coins": 20,
+        "items": [
+          {
+            "itemTypeId": "potion.hp-s",
+            "qty": 1
+          }
+        ],
+        "approval": {
+          "status": "owner-approved-playtest",
+          "date": "2026-12-21",
+          "task": "G10.55"
+        },
+        "grantOnceOnSubmit": true,
+        "authority": "server-main-quest"
+      },
+      "scenes": [
+        {
+          "key": "inspect",
+          "objective": "inspect-return-mark",
+          "cues": [
+            "E11-05"
+          ]
+        }
+      ],
+      "repeatRules": [],
+      "completionEffect": {
+        "unlock": "main-return-12"
+      },
+      "replayable": false
+    },
+    {
+      "id": "main-return-12",
+      "episode": 12,
+      "title": "รากที่งับซ้ำ",
+      "recommendedLevel": [
+        15,
+        16
+      ],
+      "recommendedLevelIsGate": false,
+      "prerequisites": [
+        "main-return-11"
+      ],
+      "acceptor": "luna",
+      "submitTo": "mina",
+      "objectives": [
+        {
+          "key": "hunt",
+          "kind": "kill",
+          "goal": null,
+          "goalParameter": "episode12.monsterGoal",
+          "after": [],
+          "target": {
+            "mapId": "hollowwood-01",
+            "monsterDataKey": "maple-fang",
+            "monsterName": "เขี้ยวเมเปิล",
+            "minLevel": 15,
+            "maxLevel": 15,
+            "quantity": 10,
+            "typeId": "hollow.maple-fang.15",
+            "enforceLevelFilter": true
+          },
+          "credit": "server-confirmed-after-accept"
+        },
+        {
+          "key": "inspect-return-mark",
+          "kind": "inspect-confirm",
+          "goal": 1,
+          "after": [
+            "hunt"
+          ],
+          "target": "forest-mark-12",
+          "credit": "server-confirmed-after-accept"
+        }
+      ],
+      "acceptCues": [
+        "E12-01",
+        "E12-02",
+        "E12-03",
+        "E12-04"
+      ],
+      "readyCues": [
+        "E12-06",
+        "E12-07"
+      ],
+      "completedCues": [
+        "E12-08",
+        "E12-09"
+      ],
+      "reward": {
+        "kind": "configured",
+        "experience": 300,
+        "jobExperience": 150,
+        "coins": 24,
+        "items": [
+          {
+            "itemTypeId": "potion.hp-s",
+            "qty": 1
+          },
+          {
+            "itemTypeId": "potion.mp-s",
+            "qty": 1
+          }
+        ],
+        "approval": {
+          "status": "owner-approved-playtest",
+          "date": "2026-12-21",
+          "task": "G10.55"
+        },
+        "grantOnceOnSubmit": true,
+        "authority": "server-main-quest"
+      },
+      "scenes": [
+        {
+          "key": "inspect",
+          "objective": "inspect-return-mark",
+          "cues": [
+            "E12-05"
+          ]
+        }
+      ],
+      "repeatRules": [],
+      "completionEffect": {
+        "unlock": null
+      },
+      "replayable": false
     }
   ],
   "balanceApproval": {
     "status": "owner-approved",
-    "date": "2026-12-16",
-    "task": "G10.26"
+    "date": "2026-12-20",
+    "task": "G10.53",
+    "source": "owner-chat-approved-G10.52-preview",
+    "scope": "episode1-reward-only; episodes2to6 retain G10.26",
+    "previous": {
+      "status": "owner-approved",
+      "date": "2026-12-16",
+      "task": "G10.26"
+    }
   },
   "tutorialJellyGuarantee": {
     "approval": {
@@ -1384,5 +1986,107 @@
     "task": "G10.29",
     "status": "owner-approved"
   },
-  "prototypeBindingsTask": "G10.30"
+  "prototypeBindingsTask": "G10.30",
+  "starterRewardRevision": "starter-reward-revision.json",
+  "forestPoints": {
+    "forest-mark-07": {
+      "id": "forest-mark-07",
+      "mapId": "hollowwood-01",
+      "x": 6752,
+      "y": 1792,
+      "label": "รอยบากบนป้ายชายป่า"
+    },
+    "forest-mark-08": {
+      "id": "forest-mark-08",
+      "mapId": "hollowwood-01",
+      "x": 5568,
+      "y": 1024,
+      "label": "รอยบากบนต้นเบิร์ชข้างทาง"
+    },
+    "forest-mark-09": {
+      "id": "forest-mark-09",
+      "mapId": "hollowwood-01",
+      "x": 1920,
+      "y": 736,
+      "label": "แนวหินและรอยบากบนฝั่งตลิ่ง"
+    },
+    "forest-mark-10": {
+      "id": "forest-mark-10",
+      "mapId": "hollowwood-01",
+      "x": 2912,
+      "y": 1952,
+      "label": "ด้านหลังขอนไม้ใกล้ตอไม้ยักษ์"
+    },
+    "forest-mark-11": {
+      "id": "forest-mark-11",
+      "mapId": "hollowwood-01",
+      "x": 4160,
+      "y": 3296,
+      "label": "เครื่องหมายบนโขดหินก่อนบันได"
+    },
+    "forest-mark-12": {
+      "id": "forest-mark-12",
+      "mapId": "hollowwood-01",
+      "x": 1728,
+      "y": 3264,
+      "label": "รอยสุดท้ายบนขอนไม้ดงเห็ดแดง"
+    }
+  },
+  "forestSites": [
+    {
+      "id": "forest-7",
+      "key": "thorn-chestnut",
+      "typeId": "hollow.thorn-chestnut.10",
+      "level": 10,
+      "mapId": "hollowwood-01",
+      "x": 6752.654657436669,
+      "y": 1783.9005403334752
+    },
+    {
+      "id": "forest-8",
+      "key": "longwing-hornet",
+      "typeId": "hollow.longwing-hornet.11",
+      "level": 11,
+      "mapId": "hollowwood-01",
+      "x": 5560,
+      "y": 1021
+    },
+    {
+      "id": "forest-9",
+      "key": "bank-finskip",
+      "typeId": "hollow.bank-finskip.12",
+      "level": 12,
+      "mapId": "hollowwood-01",
+      "x": 1902,
+      "y": 750
+    },
+    {
+      "id": "forest-10",
+      "key": "log-grub",
+      "typeId": "hollow.log-grub.13",
+      "level": 13,
+      "mapId": "hollowwood-01",
+      "x": 2910,
+      "y": 1936
+    },
+    {
+      "id": "forest-11",
+      "key": "slate-pangolin",
+      "typeId": "hollow.slate-pangolin.14",
+      "level": 14,
+      "mapId": "hollowwood-01",
+      "x": 4150,
+      "y": 3286
+    },
+    {
+      "id": "forest-12",
+      "key": "maple-fang",
+      "typeId": "hollow.maple-fang.15",
+      "level": 15,
+      "mapId": "hollowwood-01",
+      "x": 1740,
+      "y": 3271
+    }
+  ],
+  "runtimeBindingsTask": "G10.55"
 }

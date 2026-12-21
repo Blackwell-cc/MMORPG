@@ -13,6 +13,7 @@
   "scripts": {
     "dev": "node tools/dev.mjs",
     "playtest": "node tools/dev.mjs --playtest",
+    "quest:playtest": "node --import tsx tools/quest-playtest.mts",
     "beta": "node tools/beta-start.mjs",
     "beta:backup": "node tools/beta-backup.mjs",
     "beta:restore": "node tools/beta-restore.mjs",

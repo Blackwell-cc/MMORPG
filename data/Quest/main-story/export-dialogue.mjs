@@ -8,14 +8,14 @@ const source=readFileSync(file('../main-quest-dialogue.md'),'utf8')
 const cues=[]
 for(const [index,line] of source.split(/\r?\n/).entries()){
   const row=line.split('|').slice(1,-1).map(s=>s.trim())
-  if(!/^[ER][1-6]-\d{2}$/.test(row[0]))continue
+  if(!/^[ER](?:[1-9]|1[0-2])-\d{2}$/.test(row[0]))continue
   const repeat=row[0].startsWith('R'),name=row[repeat?2:1],text=row[repeat?3:2]
   const actor=metadata.entities[name]
   assert.ok(actor&&text, row[0])
-  cues.push({id:row[0],episode:Number(row[0][1]),kind:repeat?'repeat':'main',speaker:actor.ref,speakerName:name,text,
+  cues.push({id:row[0],episode:Number(row[0].match(/^[ER](\d+)-/)[1]),kind:repeat?'repeat':'main',speaker:actor.ref,speakerName:name,text,
     ...(repeat?{sourceCondition:row[1]}:{}),source:{file:'../main-quest-dialogue.md',line:index+1}})
 }
-assert.equal(cues.length,189)
+assert.equal(cues.length,243)
 assert.equal(new Set(cues.map(c=>c.id)).size,cues.length)
 const result=JSON.stringify({formatVersion:1,status:'owner-approved-dialogue',cues},null,2)+'\n'
 if(process.argv.includes('--check')) assert.equal(readFileSync(file('dialogue.json'),'utf8').replaceAll('\r\n','\n'),result)

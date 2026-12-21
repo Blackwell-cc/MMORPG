@@ -1080,6 +1080,8 @@ export interface QuestEvent {
 
 /** สถานะบทสอนของผู้เล่นคนนี้ ตามที่บันทึกไว้ (ถึงผู้เล่นคนนั้นคนเดียว) */
 export interface TutorialEvent {
+  /** Persisted hunt pacing for legacy-ready saves; new accepts use 5. */
+  huntGoal?: number;
   /** ขั้นปัจจุบัน · "done" = จบแล้ว */
   step: TutorialStepId | "done";
   /** ลำดับขั้น 0 ถึง totalSteps (เท่ากับ totalSteps = จบ) · ตัวติดตามแสดง stepIndex + 1 / totalSteps */

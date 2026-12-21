@@ -49,7 +49,7 @@ function rewardTile(grid: HTMLElement, value: string, label: string) {
 }
 
 /** Only the explicit primary action may submit. Keep native focus and Escape inside this dialog. */
-export function openQuestOffer(host: HTMLElement, data: QuestOffer, action: (() => void) | { entry: JournalEntry; exit: () => void }, dismiss: () => void) {
+export function openQuestOffer(host: HTMLElement, data: QuestOffer, action: (() => void) | { entry: JournalEntry; exit: () => void }, dismiss: () => void, primaryLabel = "รับเควส") {
   const modal = node(host, "dialog", "quest-offer");
   modal.setAttribute("aria-label", data.title);
   const head = node(modal, "header", "qo-head");
@@ -79,9 +79,12 @@ export function openQuestOffer(host: HTMLElement, data: QuestOffer, action: (() 
     node(text, "span", "", goal.location);
     node(row, "b", "qo-count", goal.count);
   }
-  section(body, journal?.entry.status === "สำเร็จแล้ว" ? "รางวัลที่ได้รับ" : "รางวัลเมื่อส่งเควส");
+  section(body, journal?.entry.status === "สำเร็จแล้ว" ? "รางวัลของภารกิจ (ตามข้อมูลปัจจุบัน)" : "รางวัลเมื่อส่งเควส");
   const grid = node(body, "div", "qo-rewards");
   const r = data.reward;
+  if (r.items.length === 2) grid.classList.add("qo-rewards-five");
+  if(data.classReward){node(body,"p","qo-intro",data.classReward);grid.classList.add("qo-class-rewards");}
+  if(!data.classReward){
   const xp = rewardTile(grid, "+" + r.baseExp, "EXP ตัวละคร");
   xp.classList.add("qo-exp");
   xp.textContent = "EXP";
@@ -90,7 +93,8 @@ export function openQuestOffer(host: HTMLElement, data: QuestOffer, action: (() 
   job.textContent = "JOB";
   const gold = rewardTile(grid, r.coins.toLocaleString("en-US"), "เหรียญ");
   gold.style.background = "url(" + HUD_ASSETS.icons.url + ") " + iconBackground(ICON.coin) + " / 500% 500% no-repeat";
-  for (const it of r.items) item(rewardTile(grid, it.qty + " ขวด", ITEM_TYPES[it.itemTypeId]!.name), it.itemTypeId);
+  }
+  for (const it of r.items) item(rewardTile(grid, it.qty + (it.itemTypeId.startsWith("potion.")?" ขวด":" ชิ้น"), ITEM_TYPES[it.itemTypeId]!.name), it.itemTypeId);
   const foot = node(modal, "footer", "qo-foot");
   const recipient = node(foot, "span", "qo-return");
   image(recipient, questArt(QUEST_UI.crest));
@@ -99,7 +103,7 @@ export function openQuestOffer(host: HTMLElement, data: QuestOffer, action: (() 
     const later = node(foot, "button", "qo-later", "ไว้ก่อน");
     const yes = node(foot, "button", "qo-accept");
     node(yes, "kbd", "", "E");
-    node(yes, "span", "", "รับเควส");
+    node(yes, "span", "", primaryLabel);
     yes.autofocus = true;
     yes.onclick = action;
     later.onclick = dismiss;

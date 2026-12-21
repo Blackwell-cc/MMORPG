@@ -1,13 +1,13 @@
-// (G10.44 ทีม G) สวิตช์บทสอนล่าครั้งแรก: ค่าเริ่มปิด · ปิด = ถอดเฉพาะบริการ tutorial และ mainQuest
+// (G10.44 ทีม G) สวิตช์บทสอนล่าครั้งแรก: ค่าเริ่มเปิด · ปิด = ถอดเฉพาะบริการ tutorial และ mainQuest
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createDurableServices } from "../../src/persistence/index.ts";
 import { tutorialFromEnv, tutorialServices, withoutTutorial } from "../../src/tutorial/tutorial-switch.ts";
 
-test("UPCLASS_TUTORIAL: not set or anything but 1/true = off (default off)", () => {
-  assert.equal(tutorialFromEnv({}), false);
-  for (const v of ["", "0", "false", "yes", "on", "2"]) assert.equal(tutorialFromEnv({ UPCLASS_TUTORIAL: v }), false, v);
-  for (const v of ["1", "true", " TRUE ", "True"]) assert.equal(tutorialFromEnv({ UPCLASS_TUTORIAL: v }), true, v);
+test("UPCLASS_TUTORIAL: default on; explicit false and unknown values opt out", () => {
+  assert.equal(tutorialFromEnv({}), true);
+  for (const v of ["0", "false", "yes", "on", "2"]) assert.equal(tutorialFromEnv({ UPCLASS_TUTORIAL: v }), false, v);
+  for (const v of ["", "1", "true", " TRUE ", "True"]) assert.equal(tutorialFromEnv({ UPCLASS_TUTORIAL: v }), true, v);
 });
 
 test("switch off removes only tutorial and mainQuest; every other service is the same object", async () => {

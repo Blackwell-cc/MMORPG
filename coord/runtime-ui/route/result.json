@@ -1,0 +1,87 @@
+{
+  "kind": "existing-gate-BFS-actualmovement-from-town-via-meadow-to-forest",
+  "localFlags": {
+    "UPCLASS_HOLLOWWOOD": "1"
+  },
+  "seed": "Base10 Warrior from class fixture; quest not advanced",
+  "route": {
+    "map": "hollowwood-01",
+    "autoLog": [
+      {
+        "at": 6118.100000000093,
+        "target": {
+          "kind": "gate",
+          "mapId": "town-01",
+          "toMapId": "meadow-01"
+        },
+        "started": true,
+        "legs": 1,
+        "hops": 1,
+        "end": "arrived",
+        "stop": "arrived",
+        "endedAt": 19247.700000000186
+      },
+      {
+        "at": 19312.899999999907,
+        "target": {
+          "kind": "gate",
+          "mapId": "meadow-01",
+          "toMapId": "hollowwood-01"
+        },
+        "started": true,
+        "legs": 1,
+        "hops": 1,
+        "end": "arrived",
+        "stop": "arrived",
+        "endedAt": 46996.60000000009
+      }
+    ],
+    "transfer": [
+      {
+        "at": 19105.899999999907,
+        "from": "town-01",
+        "to": "meadow-01",
+        "roomName": "field",
+        "linkId": "meadow-gate",
+        "arrivedAt": 19254.200000000186,
+        "arrivedMap": "meadow-01",
+        "heldBlocked": false
+      },
+      {
+        "at": 46028.80000000028,
+        "from": "meadow-01",
+        "to": "hollowwood-01",
+        "roomName": "hollowwood",
+        "linkId": "hollow-gate",
+        "arrivedAt": 47000,
+        "arrivedMap": "hollowwood-01",
+        "heldBlocked": false
+      }
+    ],
+    "player": {
+      "key": "oEMnONfqE",
+      "id": "7f8ee822-4bbb-40fb-90ab-52ecf7db4565",
+      "name": "น้องwarrior4401",
+      "appearance": "F01:3:0",
+      "level": 10,
+      "exp": 10,
+      "hp": 176,
+      "maxHp": 176,
+      "x": 6797.429365464042,
+      "y": 1864.4293212890625,
+      "facing": 3.1415927410125732,
+      "downAt": 0,
+      "upAt": 0,
+      "self": true,
+      "drawn": {
+        "x": 6790.500352282158,
+        "y": 1865.2536203051084
+      },
+      "screen": {
+        "x": 683.348048475893,
+        "y": 383.87889201850766
+      }
+    }
+  },
+  "errors": []
+}

@@ -63,7 +63,7 @@ export class MainQuestControl {
  press():void {
   const v=this.view,p=this.point;if(!v||!p||!this.host.connected())return;
   if(!this.near){this.host.navigate(p);return;}
-  const action=v.canAccept?"accept":v.canSubmit?"submit":v.objective?.key!=="hunt"?"interact":undefined;
+  const action=v.canAccept?"accept":v.canSubmit?"submit":v.objective?.target.id!=="hunt"&&!v.objective?.key.startsWith("hunt")?"interact":undefined;
   const text=v.dialogue.map(l=>l.speaker+" — "+l.text);
   let button: TalkAction | undefined;
   if(action==="accept"){

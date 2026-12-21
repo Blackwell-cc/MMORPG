@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "id": "G10.56-quest-pacing",
   "date": "2026-12-20",
-  "status": "designer-proposed-after-owner-request-for-longer-quests",
+  "status": "owner-approved-for-playtest-2026-12-21",
   "runtimeEnabled": false,
   "request": {
     "confirmed": "increase duration beyond 2–4 kills; use groups of 5, 10 and 20",
-    "exactCounts": "proposed-not-yet-owner-selected"
+    "exactCounts": "owner-approved-2026-12-21"
   },
   "baseCommit": "0397756d",
   "quests": [

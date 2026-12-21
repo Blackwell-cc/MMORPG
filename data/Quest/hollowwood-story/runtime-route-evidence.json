@@ -1,0 +1,207 @@
+{
+  "mapId": "hollowwood-01",
+  "source": "actual MapLayout meadow-hollow arrival + compileCollision",
+  "entry": {
+    "x": 7170,
+    "y": 2160
+  },
+  "playerRadius": 18,
+  "gridStep": 32,
+  "reachableCells": 21784,
+  "routes": [
+    {
+      "pointId": "forest-mark-07",
+      "monsterTypeId": "hollow.thorn-chestnut.10",
+      "homeDistance": 8.125873691428428,
+      "route": [
+        {
+          "x": 7170,
+          "y": 2160
+        },
+        {
+          "x": 7168,
+          "y": 2176
+        },
+        {
+          "x": 6752,
+          "y": 2176
+        },
+        {
+          "x": 6752,
+          "y": 1792
+        }
+      ]
+    },
+    {
+      "pointId": "forest-mark-08",
+      "monsterTypeId": "hollow.longwing-hornet.11",
+      "homeDistance": 8.54400374531753,
+      "route": [
+        {
+          "x": 7170,
+          "y": 2160
+        },
+        {
+          "x": 7168,
+          "y": 2176
+        },
+        {
+          "x": 5632,
+          "y": 2176
+        },
+        {
+          "x": 5632,
+          "y": 1664
+        },
+        {
+          "x": 5600,
+          "y": 1664
+        },
+        {
+          "x": 5600,
+          "y": 1632
+        },
+        {
+          "x": 5568,
+          "y": 1632
+        },
+        {
+          "x": 5568,
+          "y": 1024
+        }
+      ]
+    },
+    {
+      "pointId": "forest-mark-09",
+      "monsterTypeId": "hollow.bank-finskip.12",
+      "homeDistance": 22.80350850198276,
+      "route": [
+        {
+          "x": 7170,
+          "y": 2160
+        },
+        {
+          "x": 7168,
+          "y": 2176
+        },
+        {
+          "x": 2080,
+          "y": 2176
+        },
+        {
+          "x": 2080,
+          "y": 2112
+        },
+        {
+          "x": 2016,
+          "y": 2112
+        },
+        {
+          "x": 2016,
+          "y": 1632
+        },
+        {
+          "x": 1952,
+          "y": 1632
+        },
+        {
+          "x": 1952,
+          "y": 1152
+        },
+        {
+          "x": 1920,
+          "y": 1152
+        },
+        {
+          "x": 1920,
+          "y": 736
+        }
+      ]
+    },
+    {
+      "pointId": "forest-mark-10",
+      "monsterTypeId": "hollow.log-grub.13",
+      "homeDistance": 16.1245154965971,
+      "route": [
+        {
+          "x": 7170,
+          "y": 2160
+        },
+        {
+          "x": 7168,
+          "y": 2176
+        },
+        {
+          "x": 2912,
+          "y": 2176
+        },
+        {
+          "x": 2912,
+          "y": 1952
+        }
+      ]
+    },
+    {
+      "pointId": "forest-mark-11",
+      "monsterTypeId": "hollow.slate-pangolin.14",
+      "homeDistance": 14.142135623730951,
+      "route": [
+        {
+          "x": 7170,
+          "y": 2160
+        },
+        {
+          "x": 7168,
+          "y": 2176
+        },
+        {
+          "x": 4160,
+          "y": 2176
+        },
+        {
+          "x": 4160,
+          "y": 3296
+        }
+      ]
+    },
+    {
+      "pointId": "forest-mark-12",
+      "monsterTypeId": "hollow.maple-fang.15",
+      "homeDistance": 13.892443989449806,
+      "route": [
+        {
+          "x": 7170,
+          "y": 2160
+        },
+        {
+          "x": 7168,
+          "y": 2176
+        },
+        {
+          "x": 2080,
+          "y": 2176
+        },
+        {
+          "x": 2080,
+          "y": 2208
+        },
+        {
+          "x": 1792,
+          "y": 2208
+        },
+        {
+          "x": 1792,
+          "y": 2752
+        },
+        {
+          "x": 1728,
+          "y": 2752
+        },
+        {
+          "x": 1728,
+          "y": 3264
+        }
+      ]
+    }
+  ]
+}

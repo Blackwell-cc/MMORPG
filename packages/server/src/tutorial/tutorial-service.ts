@@ -46,6 +46,7 @@ const TOTAL = TUTORIAL_STEPS.length;
 const PASSABLE = new Set<TutorialStepId>(["join-guild", "hunt-slime", "collect-loot", "sell-loot", "report-guild"]);
 
 interface Snapshot {
+  huntGoal: number;
   milestone: number;
   counters: Record<TutorialCounter, number>;
   state: TutorialState;
@@ -65,6 +66,10 @@ export function createTutorialService(
       picked: value(tutorialCounterId("picked")),
       sold: value(tutorialCounterId("sold")),
     };
+    let version2=value('guild-journey.pacing-v2')>0;
+    if(milestone>=1&&milestone<3&&!version2&&counters.defeats<3){await store.advanceQuest({playerId,questId:'guild-journey.pacing-v2',goal:1,eventId:'active-pacing-update'});version2=true;}
+    if(milestone>=1&&milestone<3&&version2)await store.rebaseQuestGoal?.({playerId,questId:tutorialCounterId("defeats"),goal:TUTORIAL_GOALS.defeat});
+    const huntGoal=milestone>=1&&!version2&&counters.defeats>=3?3:TUTORIAL_GOALS.defeat;
     let available = 0;
     const active = milestone >= 1 && milestone < TUTORIAL_MILESTONES;
     if (active && counters.picked > counters.sold) {
@@ -73,6 +78,7 @@ export function createTutorialService(
     }
     return {
       milestone,
+      huntGoal,
       counters,
       state: {
         accepted: milestone >= 1,
@@ -85,9 +91,10 @@ export function createTutorialService(
     };
   }
 
-  function toEvent(objective: TutorialObjective | null): TutorialEvent {
+  function toEvent(objective: TutorialObjective | null, huntGoal:number=TUTORIAL_GOALS.defeat): TutorialEvent {
     if (!objective) return { step: "done", stepIndex: TOTAL, totalSteps: TOTAL, progress: 0, goal: 0, target: null };
     return {
+      huntGoal,
       step: objective.step,
       stepIndex: tutorialStepIndex(objective.step),
       totalSteps: TOTAL,
@@ -98,7 +105,7 @@ export function createTutorialService(
   }
 
   async function view(playerId: string, mapId: string): Promise<TutorialEvent> {
-    return toEvent(tutorialObjective((await read(playerId, mapId)).state));
+    const at=await read(playerId,mapId);return toEvent(tutorialObjective(at.state,{...TUTORIAL_GOALS,defeat:at.huntGoal}),at.huntGoal);
   }
 
   /** เพิ่มตัวนับทีละชิ้น (รหัส key#i) จนครบ qty หรือถึงเป้า · คืน true ถ้ามีการนับใหม่ */
@@ -125,7 +132,7 @@ export function createTutorialService(
   }
 
   /** ยอดสุดท้ายของงานที่ผ่านระหว่าง before กับ after (เรียงตามลำดับ) */
-  function passedBetween(before: TutorialObjective, after: TutorialObjective | null, s: TutorialState): TutorialPassed[] {
+  function passedBetween(before: TutorialObjective, after: TutorialObjective | null, s: TutorialState, huntGoal:number): TutorialPassed[] {
     const from = tutorialStepIndex(before.step);
     const to = after ? tutorialStepIndex(after.step) : TOTAL;
     const remaining = Math.max(0, TUTORIAL_GOALS.sell - s.sold);
@@ -133,7 +140,7 @@ export function createTutorialService(
     for (let i = from; i < to; i++) {
       const step = TUTORIAL_STEPS[i]!;
       if (!PASSABLE.has(step)) continue;
-      if (step === "hunt-slime") passed.push({ step, progress: Math.min(s.defeats, TUTORIAL_GOALS.defeat), goal: TUTORIAL_GOALS.defeat });
+      if (step === "hunt-slime") passed.push({ step, progress: Math.min(s.defeats, huntGoal), goal: huntGoal });
       else if (step === "collect-loot") {
         if (remaining > 0) passed.push({ step, progress: Math.min(s.available, remaining), goal: remaining });
       } else if (step === "sell-loot") passed.push({ step, progress: Math.min(s.sold, TUTORIAL_GOALS.sell), goal: TUTORIAL_GOALS.sell });
@@ -150,10 +157,11 @@ export function createTutorialService(
       case "confirm": {
         if (fact.step === "join-guild") {
           if (milestone !== 0) return false;
+          await store.advanceQuest({playerId,questId:'guild-journey.pacing-v2',goal:1,eventId:'accept-pacing'});
           const r = await commit(playerId, 0, "step:join-guild");
           return r === "bag-full" ? "bag-full" : r === "advanced";
         }
-        if (!state.accepted || tutorialObjective(state)?.step !== "report-guild") return false;
+        if (!state.accepted || tutorialObjective(state,{...TUTORIAL_GOALS,defeat:at.huntGoal})?.step !== "report-guild") return false;
         // Keep completion at 3 for existing saves and the main story. Old saves may already be at 2.
         if (milestone === 1) await commit(playerId, 1, "step:hunt-ready");
         const r=await commit(playerId,2,"step:report-guild",TUTORIAL_COMPLETION_REWARD);
@@ -164,7 +172,7 @@ export function createTutorialService(
         return false;
       case "kill":
         if (!state.accepted || fact.typeId !== SLIME_LEAF.typeId) return false;
-        return count(playerId, "defeats", counters.defeats, TUTORIAL_GOALS.defeat, `kill:${fact.key}`, 1);
+        return count(playerId, "defeats", counters.defeats, at.huntGoal, `kill:${fact.key}`, 1);
       case "pickup":
         if (!state.accepted || fact.itemTypeId !== TUTORIAL_LOOT_ITEM) return false;
         return count(playerId, "picked", counters.picked, TUTORIAL_GOALS.sell, `pickup:${fact.key}`, fact.qty);
@@ -180,10 +188,10 @@ export function createTutorialService(
     if (changed === "bag-full") return { kind: "bag-full" };
     if (!changed) return { kind: "none" };
     const after = await read(playerId, mapId);
-    const was = tutorialObjective(before.state);
-    const now = tutorialObjective(after.state);
-    const event = toEvent(now);
-    const passed = was ? passedBetween(was, now, after.state) : [];
+    const was = tutorialObjective(before.state,{...TUTORIAL_GOALS,defeat:before.huntGoal});
+    const now = tutorialObjective(after.state,{...TUTORIAL_GOALS,defeat:after.huntGoal});
+    const event = toEvent(now,after.huntGoal);
+    const passed = was ? passedBetween(was, now, after.state,after.huntGoal) : [];
     if (passed.length === 0) {
       const same = was && now && was.step === now.step && was.progress === now.progress && was.goal === now.goal;
       return same ? { kind: "none" } : { kind: "counted", view: event };

@@ -35,7 +35,7 @@ import { isRequestId } from "../shop/shop-service.ts";
 import { MAX_REQUEST_ID_LENGTH } from "../loot/rules.ts";
 import { createMemoryGrowthLedger } from "./memory-growth.ts";
 import { combatStatsOn } from "./combat-stats.ts";
-import { noviceModeOn } from "./novice-mode.ts";
+import { isNoviceProfileJob, noviceModeOn } from "./novice-mode.ts";
 import { allocateNovice, noviceClassOf, noviceCombat, novicePointsLeft, noviceStats } from "@upclass/shared/rules/novice.ts";
 
 /** จำงานลงแต้มล่าสุดต่อผู้เล่นไม่เกินเท่านี้ (เหมือนร้าน) */
@@ -75,7 +75,7 @@ type Decided =
 
 /** ข้อมูลเติบโตของผู้เล่น 1 คนในห้อง (อยู่ฝั่งเซิร์ฟเวอร์ ส่งให้เจ้าของผ่าน S2C.growth) */
 export class GrowthSeat {
-  readonly noviceProfile = noviceModeOn();
+  readonly noviceProfile: boolean;
   jobId: string;
   jobLevel: number;
   jobExp: number;
@@ -125,6 +125,7 @@ export class GrowthSeat {
   classWork: Promise<void> = Promise.resolve();
 
   constructor(load: GrowthLoad, level: number) {
+    this.noviceProfile = noviceModeOn() || isNoviceProfileJob(load.jobId);
     this.jobId = load.jobId;
     this.jobLevel = load.jobLevel;
     this.jobExp = load.jobExp;
@@ -143,7 +144,7 @@ export class GrowthSeat {
     if (this.noviceProfile) {
       const job = noviceClassOf(this.jobId);
       result.jobId = job;
-      result.stats = noviceStats(this.record.statsAdded, job);
+      result.stats = gearEffectsOn() ? equippedStats(this) : noviceStats(this.record.statsAdded, job);
       result.statPoints = novicePointsLeft(level, this.record.statsAdded);
     }
     if (this.archerTrial) result.skillRanks = skillRanksOf(this.record.skillsLearned, ARCHER_SKILL_BOOK.values());
@@ -163,7 +164,7 @@ export class GrowthSeat {
   refreshNoviceMp(level: number): void {
     const bonus=this.mageSkillRank("mage541.mana")*2;
     if (!this.noviceProfile && bonus===this.manaMasteryBonus) return;
-    const base=this.noviceProfile ? noviceCombat(level, noviceClassOf(this.jobId), this.record.statsAdded, this.gearBonus).maxMp : this.maxMp-this.manaMasteryBonus;
+    const base=this.noviceProfile ? noviceCombat(level, noviceClassOf(this.jobId), this.record.statsAdded, gearEffectsOn() ? this.worn : this.gearBonus).maxMp : this.maxMp-this.manaMasteryBonus;
     this.manaMasteryBonus=bonus;
     const max=base+bonus;
     if (max !== this.maxMp) {

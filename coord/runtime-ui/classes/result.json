@@ -1,0 +1,608 @@
+{
+  "records": [
+    {
+      "job": "warrior",
+      "provenance": "Base10/tutorialcompleted/trial5+5 ledger seeded through trustedservices; accept/change/trainingaccept via actual UI+Room; normal basic mouse attack",
+      "before": {
+        "playerId": "7f8ee822-4bbb-40fb-90ab-52ecf7db4565",
+        "view": {
+          "level": 10,
+          "jobId": "novice",
+          "status": "ready",
+          "selectedJob": "warrior",
+          "trainer": {
+            "id": "class-trainer",
+            "label": "นาเดีย · ครูฝึกอาชีพ",
+            "mapId": "town-01",
+            "x": 3597,
+            "y": 1459
+          },
+          "goals": [
+            {
+              "key": "beetle",
+              "typeId": "beetle.acorn",
+              "label": "ด้วงลูกโอ๊ก",
+              "minLevel": 10,
+              "maxLevel": 10,
+              "mapId": "meadow-01",
+              "goal": 5,
+              "progress": 5
+            },
+            {
+              "key": "goblin",
+              "typeId": "goblin.rookie",
+              "label": "กอบลินฝึกหัด",
+              "minLevel": 10,
+              "maxLevel": 10,
+              "mapId": "meadow-01",
+              "goal": 5,
+              "progress": 5
+            }
+          ],
+          "canChange": true,
+          "weapon": "weapon.training-sword",
+          "dialogue": [
+            "นาเดีย — เลือกสายที่อยากฝึก แล้วล่าด้วงลูกโอ๊กห้าตัวกับกอบลินห้าตัว ระดับ10",
+            "นาเดีย — กลับมาพร้อมแล้วค่อยยืนยันเปลี่ยนอาชีพ ใช้ยาหรือพักได้ ไม่ต้องเริ่มนับใหม่"
+          ]
+        },
+        "growth": {
+          "jobId": "novice",
+          "jobLevel": 1,
+          "jobExp": 0,
+          "record": {
+            "statsAdded": {
+              "str": 0,
+              "agi": 0,
+              "vit": 0,
+              "int": 0,
+              "dex": 0,
+              "luk": 0
+            },
+            "skillsLearned": {}
+          }
+        },
+        "gear": [
+          {
+            "slot": "body",
+            "stackId": "ff8a778f-1f54-4a98-8d27-d03c70a0f262",
+            "itemTypeId": "top.novice-b-shirt"
+          },
+          {
+            "slot": "legs",
+            "stackId": "eca8a750-e361-4282-b2f4-ac52f43dd682",
+            "itemTypeId": "bottom.novice-b-pants"
+          }
+        ],
+        "bag": []
+      },
+      "after": {
+        "playerId": "7f8ee822-4bbb-40fb-90ab-52ecf7db4565",
+        "view": {
+          "level": 10,
+          "jobId": "warrior",
+          "status": "training-available",
+          "selectedJob": "warrior",
+          "trainer": {
+            "id": "class-trainer",
+            "label": "นาเดีย · ครูฝึกอาชีพ",
+            "mapId": "town-01",
+            "x": 3597,
+            "y": 1459
+          },
+          "goals": [
+            {
+              "key": "practice",
+              "typeId": "beetle.acorn",
+              "label": "ด้วงลูกโอ๊ก",
+              "minLevel": 8,
+              "maxLevel": 10,
+              "mapId": "meadow-01",
+              "goal": 5,
+              "progress": 0
+            }
+          ],
+          "canChange": false,
+          "weapon": "weapon.training-sword",
+          "dialogue": [
+            "นาเดีย — ลองใช้อาชีพที่เลือกจัดการมอนห้าตัว ใช้ท่าพื้นฐานได้ ไม่ต้องมีสกิลใหม่ก่อน"
+          ],
+          "reward": {
+            "baseExp": 100,
+            "jobExp": 50,
+            "coins": 12,
+            "items": [
+              {
+                "itemTypeId": "potion.hp-s",
+                "qty": 1
+              }
+            ]
+          }
+        },
+        "growth": {
+          "jobId": "warrior",
+          "jobLevel": 1,
+          "jobExp": 0,
+          "record": {
+            "statsAdded": {
+              "str": 0,
+              "agi": 0,
+              "vit": 0,
+              "int": 0,
+              "dex": 0,
+              "luk": 0
+            },
+            "skillsLearned": {}
+          }
+        },
+        "gear": [
+          {
+            "slot": "right-hand",
+            "stackId": "51bf66a1-5b88-440d-97a4-3476a30f50c1",
+            "itemTypeId": "weapon.training-sword"
+          },
+          {
+            "slot": "body",
+            "stackId": "ff8a778f-1f54-4a98-8d27-d03c70a0f262",
+            "itemTypeId": "top.novice-b-shirt"
+          },
+          {
+            "slot": "legs",
+            "stackId": "eca8a750-e361-4282-b2f4-ac52f43dd682",
+            "itemTypeId": "bottom.novice-b-pants"
+          }
+        ],
+        "bag": []
+      },
+      "combat": {
+        "target": {
+          "key": "band-m1",
+          "typeId": "slime.leaf",
+          "hp": 22,
+          "maxHp": 120,
+          "mode": "stunned",
+          "x": 5330,
+          "y": 3670,
+          "drawn": {
+            "x": 5330,
+            "y": 3670
+          },
+          "screen": {
+            "x": 755.4499999999998,
+            "y": 384.0000000000001
+          },
+          "shield": 0,
+          "shieldMax": 42,
+          "stunUntil": 1797860256878
+        },
+        "player": {
+          "key": "484UcZJLZ",
+          "id": "7f8ee822-4bbb-40fb-90ab-52ecf7db4565",
+          "name": "น้องwarrior4401",
+          "appearance": "F01:3:0",
+          "level": 10,
+          "exp": 0,
+          "hp": 176,
+          "maxHp": 176,
+          "x": 5240,
+          "y": 3670,
+          "facing": 0,
+          "downAt": 0,
+          "upAt": 0,
+          "self": true,
+          "drawn": {
+            "x": 5240,
+            "y": 3670
+          },
+          "screen": {
+            "x": 682.9999999999999,
+            "y": 384.0000000000001
+          }
+        }
+      }
+    },
+    {
+      "job": "mage",
+      "provenance": "Base10/tutorialcompleted/trial5+5 ledger seeded through trustedservices; accept/change/trainingaccept via actual UI+Room; normal basic mouse attack",
+      "before": {
+        "playerId": "748aa929-1c32-4fab-9d99-ac89896f8e74",
+        "view": {
+          "level": 10,
+          "jobId": "novice",
+          "status": "ready",
+          "selectedJob": "mage",
+          "trainer": {
+            "id": "class-trainer",
+            "label": "นาเดีย · ครูฝึกอาชีพ",
+            "mapId": "town-01",
+            "x": 3597,
+            "y": 1459
+          },
+          "goals": [
+            {
+              "key": "beetle",
+              "typeId": "beetle.acorn",
+              "label": "ด้วงลูกโอ๊ก",
+              "minLevel": 10,
+              "maxLevel": 10,
+              "mapId": "meadow-01",
+              "goal": 5,
+              "progress": 5
+            },
+            {
+              "key": "goblin",
+              "typeId": "goblin.rookie",
+              "label": "กอบลินฝึกหัด",
+              "minLevel": 10,
+              "maxLevel": 10,
+              "mapId": "meadow-01",
+              "goal": 5,
+              "progress": 5
+            }
+          ],
+          "canChange": true,
+          "weapon": "weapon.training-staff",
+          "dialogue": [
+            "นาเดีย — เลือกสายที่อยากฝึก แล้วล่าด้วงลูกโอ๊กห้าตัวกับกอบลินห้าตัว ระดับ10",
+            "นาเดีย — กลับมาพร้อมแล้วค่อยยืนยันเปลี่ยนอาชีพ ใช้ยาหรือพักได้ ไม่ต้องเริ่มนับใหม่"
+          ]
+        },
+        "growth": {
+          "jobId": "novice",
+          "jobLevel": 1,
+          "jobExp": 0,
+          "record": {
+            "statsAdded": {
+              "str": 0,
+              "agi": 0,
+              "vit": 0,
+              "int": 0,
+              "dex": 0,
+              "luk": 0
+            },
+            "skillsLearned": {}
+          }
+        },
+        "gear": [
+          {
+            "slot": "body",
+            "stackId": "3f1ac217-454a-46b7-9b8d-d51b73fe5114",
+            "itemTypeId": "top.novice-b-shirt"
+          },
+          {
+            "slot": "legs",
+            "stackId": "0bdb095a-648b-4ce9-8357-0344461663d7",
+            "itemTypeId": "bottom.novice-b-pants"
+          }
+        ],
+        "bag": []
+      },
+      "after": {
+        "playerId": "748aa929-1c32-4fab-9d99-ac89896f8e74",
+        "view": {
+          "level": 10,
+          "jobId": "mage",
+          "status": "training-available",
+          "selectedJob": "mage",
+          "trainer": {
+            "id": "class-trainer",
+            "label": "นาเดีย · ครูฝึกอาชีพ",
+            "mapId": "town-01",
+            "x": 3597,
+            "y": 1459
+          },
+          "goals": [
+            {
+              "key": "practice",
+              "typeId": "puffcap.sleepy",
+              "label": "เห็ดปุ๊กปิ๊ก",
+              "minLevel": 8,
+              "maxLevel": 10,
+              "mapId": "meadow-01",
+              "goal": 5,
+              "progress": 0
+            }
+          ],
+          "canChange": false,
+          "weapon": "weapon.training-staff",
+          "dialogue": [
+            "นาเดีย — ลองใช้อาชีพที่เลือกจัดการมอนห้าตัว ใช้ท่าพื้นฐานได้ ไม่ต้องมีสกิลใหม่ก่อน"
+          ],
+          "reward": {
+            "baseExp": 100,
+            "jobExp": 50,
+            "coins": 12,
+            "items": [
+              {
+                "itemTypeId": "potion.mp-s",
+                "qty": 1
+              }
+            ]
+          }
+        },
+        "growth": {
+          "jobId": "mage",
+          "jobLevel": 1,
+          "jobExp": 0,
+          "record": {
+            "statsAdded": {
+              "str": 0,
+              "agi": 0,
+              "vit": 0,
+              "int": 0,
+              "dex": 0,
+              "luk": 0
+            },
+            "skillsLearned": {}
+          }
+        },
+        "gear": [
+          {
+            "slot": "right-hand",
+            "stackId": "9413e388-e381-4469-b7dd-b3d07deb4591",
+            "itemTypeId": "weapon.training-staff"
+          },
+          {
+            "slot": "body",
+            "stackId": "3f1ac217-454a-46b7-9b8d-d51b73fe5114",
+            "itemTypeId": "top.novice-b-shirt"
+          },
+          {
+            "slot": "legs",
+            "stackId": "0bdb095a-648b-4ce9-8357-0344461663d7",
+            "itemTypeId": "bottom.novice-b-pants"
+          }
+        ],
+        "bag": []
+      },
+      "combat": {
+        "target": {
+          "key": "band-m1",
+          "typeId": "slime.leaf",
+          "hp": 0,
+          "maxHp": 120,
+          "mode": "dead",
+          "x": 5402.888366690604,
+          "y": 3686.19775390625,
+          "drawn": {
+            "x": 5402.888366690604,
+            "y": 3686.19775390625
+          },
+          "screen": {
+            "x": 814.1251351859361,
+            "y": 397.03919189453137
+          },
+          "shield": 0,
+          "shieldMax": 42,
+          "stunUntil": 0
+        },
+        "player": {
+          "key": "Dh4TjoZWB",
+          "id": "748aa929-1c32-4fab-9d99-ac89896f8e74",
+          "name": "น้องmage8921",
+          "appearance": "F01:3:0",
+          "level": 10,
+          "exp": 2,
+          "hp": 144,
+          "maxHp": 144,
+          "x": 5240,
+          "y": 3670,
+          "facing": 0.09911445528268814,
+          "downAt": 0,
+          "upAt": 0,
+          "self": true,
+          "drawn": {
+            "x": 5240,
+            "y": 3670
+          },
+          "screen": {
+            "x": 682.9999999999999,
+            "y": 384.0000000000001
+          }
+        }
+      }
+    },
+    {
+      "job": "archer",
+      "provenance": "Base10/tutorialcompleted/trial5+5 ledger seeded through trustedservices; accept/change/trainingaccept via actual UI+Room; normal basic mouse attack",
+      "before": {
+        "playerId": "2161d25f-caa2-48fa-9529-7b4cc1e5e018",
+        "view": {
+          "level": 10,
+          "jobId": "novice",
+          "status": "ready",
+          "selectedJob": "archer",
+          "trainer": {
+            "id": "class-trainer",
+            "label": "นาเดีย · ครูฝึกอาชีพ",
+            "mapId": "town-01",
+            "x": 3597,
+            "y": 1459
+          },
+          "goals": [
+            {
+              "key": "beetle",
+              "typeId": "beetle.acorn",
+              "label": "ด้วงลูกโอ๊ก",
+              "minLevel": 10,
+              "maxLevel": 10,
+              "mapId": "meadow-01",
+              "goal": 5,
+              "progress": 5
+            },
+            {
+              "key": "goblin",
+              "typeId": "goblin.rookie",
+              "label": "กอบลินฝึกหัด",
+              "minLevel": 10,
+              "maxLevel": 10,
+              "mapId": "meadow-01",
+              "goal": 5,
+              "progress": 5
+            }
+          ],
+          "canChange": true,
+          "weapon": "weapon.training-bow",
+          "dialogue": [
+            "นาเดีย — เลือกสายที่อยากฝึก แล้วล่าด้วงลูกโอ๊กห้าตัวกับกอบลินห้าตัว ระดับ10",
+            "นาเดีย — กลับมาพร้อมแล้วค่อยยืนยันเปลี่ยนอาชีพ ใช้ยาหรือพักได้ ไม่ต้องเริ่มนับใหม่"
+          ]
+        },
+        "growth": {
+          "jobId": "novice",
+          "jobLevel": 1,
+          "jobExp": 0,
+          "record": {
+            "statsAdded": {
+              "str": 0,
+              "agi": 0,
+              "vit": 0,
+              "int": 0,
+              "dex": 0,
+              "luk": 0
+            },
+            "skillsLearned": {}
+          }
+        },
+        "gear": [
+          {
+            "slot": "body",
+            "stackId": "3d76019a-385b-4b69-bef8-a15e35109663",
+            "itemTypeId": "top.novice-b-shirt"
+          },
+          {
+            "slot": "legs",
+            "stackId": "4719a8d9-e337-4c0d-a4e4-6b6f02a338fe",
+            "itemTypeId": "bottom.novice-b-pants"
+          }
+        ],
+        "bag": []
+      },
+      "after": {
+        "playerId": "2161d25f-caa2-48fa-9529-7b4cc1e5e018",
+        "view": {
+          "level": 10,
+          "jobId": "archer",
+          "status": "training-available",
+          "selectedJob": "archer",
+          "trainer": {
+            "id": "class-trainer",
+            "label": "นาเดีย · ครูฝึกอาชีพ",
+            "mapId": "town-01",
+            "x": 3597,
+            "y": 1459
+          },
+          "goals": [
+            {
+              "key": "practice",
+              "typeId": "bun.sprout",
+              "label": "กระต่ายใบอ่อน",
+              "minLevel": 8,
+              "maxLevel": 10,
+              "mapId": "meadow-01",
+              "goal": 5,
+              "progress": 0
+            }
+          ],
+          "canChange": false,
+          "weapon": "weapon.training-bow",
+          "dialogue": [
+            "นาเดีย — ลองใช้อาชีพที่เลือกจัดการมอนห้าตัว ใช้ท่าพื้นฐานได้ ไม่ต้องมีสกิลใหม่ก่อน"
+          ],
+          "reward": {
+            "baseExp": 100,
+            "jobExp": 50,
+            "coins": 12,
+            "items": [
+              {
+                "itemTypeId": "potion.mp-s",
+                "qty": 1
+              }
+            ]
+          }
+        },
+        "growth": {
+          "jobId": "archer",
+          "jobLevel": 1,
+          "jobExp": 0,
+          "record": {
+            "statsAdded": {
+              "str": 0,
+              "agi": 0,
+              "vit": 0,
+              "int": 0,
+              "dex": 0,
+              "luk": 0
+            },
+            "skillsLearned": {}
+          }
+        },
+        "gear": [
+          {
+            "slot": "left-hand",
+            "stackId": "39fd6b0b-1280-4627-9f73-c49be2f4e967",
+            "itemTypeId": "weapon.training-bow"
+          },
+          {
+            "slot": "body",
+            "stackId": "3d76019a-385b-4b69-bef8-a15e35109663",
+            "itemTypeId": "top.novice-b-shirt"
+          },
+          {
+            "slot": "legs",
+            "stackId": "4719a8d9-e337-4c0d-a4e4-6b6f02a338fe",
+            "itemTypeId": "bottom.novice-b-pants"
+          }
+        ],
+        "bag": []
+      },
+      "combat": {
+        "target": {
+          "key": "band-m1",
+          "typeId": "slime.leaf",
+          "hp": 8,
+          "maxHp": 120,
+          "mode": "stunned",
+          "x": 5238.203125,
+          "y": 3616.996686609243,
+          "drawn": {
+            "x": 5238.203125,
+            "y": 3616.996686609243
+          },
+          "screen": {
+            "x": 681.5535156249998,
+            "y": 341.33233272044083
+          },
+          "shield": 0,
+          "shieldMax": 42,
+          "stunUntil": 1797860284949
+        },
+        "player": {
+          "key": "-NvgA9N3I",
+          "id": "2161d25f-caa2-48fa-9529-7b4cc1e5e018",
+          "name": "น้องarcher3644",
+          "appearance": "F01:3:0",
+          "level": 10,
+          "exp": 0,
+          "hp": 154,
+          "maxHp": 154,
+          "x": 5240,
+          "y": 3670,
+          "facing": -1.6046826839447021,
+          "downAt": 0,
+          "upAt": 0,
+          "self": true,
+          "drawn": {
+            "x": 5240,
+            "y": 3670
+          },
+          "screen": {
+            "x": 682.9999999999999,
+            "y": 384.0000000000001
+          }
+        }
+      }
+    }
+  ],
+  "errors": []
+}
