@@ -37,7 +37,11 @@ import {
   itemInfo,
   placePopup,
   V88_CATEGORIES,
-  itemFromLines,
+  detailPlan,
+  detailRoom,
+  fromPlan,
+  fromRoom,
+  itemFromParts,
   V88_EQUIP_SLOTS,
   V88_GRID,
   V88_PANELS,
@@ -896,18 +900,26 @@ export class V88Windows {
     const entry = who.equippedSlot ? this.equipped.find(e=>e.slot===who.equippedSlot) : this.bag.find(l=>l.stackId===who.stackId);
     const type = entry?.itemTypeId;
     const equipment = !!who.equippedSlot || equipStateOf(type, this.stats?.level).kind !== "none";
-    const n = entry?.quality?.options.length ?? 0;
-    const family = type && SET_BY_ID[type];
-    const setRoom = family==="maple" || family==="slate" ? 78 : family ? 55 : 0;
-    const details = entry?.quality ? setRoom + 65 + (n ? 36 + 22*n : 0) : type && gearBonusOf(type) ? 34 : 0;
-    const moreNames = (itemInfo(type ?? "", "").sources.length > 4) ? 24 : 0;
-    const extra = details + moreNames;
+    // (G7.110) ความสูงมาจากแถวที่ renderDetail วาดจริง (detailPlan / fromPlan ตัวเดียวกัน) แทนตัวเลขตายตัว
+    const details = detailRoom(detailPlan(type ?? "", entry?.quality, entry?.forgeLevel));
+    const from = fromRoom(fromPlan(itemFromParts(type ?? "")));
+    delete this.pu.pop.dataset.key;
+    this.layoutDetail(who, rect, bounds, equipment, details, from);
+    this.render();
+    // บรรทัดยาวที่ตัดขึ้นบรรทัดใหม่: วัดช่อง "ได้จาก" ที่วาดแล้ว ล้นเมื่อไรขยายอีกครั้งเดียว
+    const over = Math.ceil(this.pu.from.scrollHeight - this.pu.from.clientHeight);
+    if (this.opened && this.detail && over > 1) this.layoutDetail(who, rect, bounds, equipment, details, from + over);
+  }
+
+  /** วางส่วนต่าง ๆ ของกล่องรายละเอียด · details = ที่เพิ่มใต้คำอธิบาย · from = ที่เพิ่มของ "ได้จาก" */
+  private layoutDetail(who: { stackId: string; equippedSlot?: string }, rect: Rect, bounds: { x: number; w: number }, equipment: boolean, details: number, from: number): void {
+    const extra = details + from;
     const h = V88_POPUP.h + extra + (equipment ? POPUP_EQUIP_EXTRA : 0);
     const pu = this.pu;
     place(pu.desc, 22, 83, 316, 43 + details);
     place(pu.rule,26,132 + details,308,1);
     place(pu.fromLabel,22,140 + details,66,22);
-    place(pu.from, 88, 140 + details, 250, 44 + moreNames);
+    place(pu.from, 88, 140 + details, 250, 44 + from);
     place(pu.sellLabel, 22, 190 + extra, 88, 24);
     place(pu.sell, 110, 190 + extra, 228, 24);
     place(pu.lockBtn, 22, 234 + extra, 160, 34);
@@ -917,17 +929,16 @@ export class V88Windows {
     const at = placePopup(rect, { w: V88_POPUP.w, h }, this.viewBounds(), V88_POPUP, bounds);
     this.detail = { ...who, at, scrollTop: this.ui.grid.scrollTop, h };
     const { pop, arrow } = this.pu;
-    delete pop.dataset.key;
     place(pop, at.x, at.y, V88_POPUP.w, h);
     pop.dataset.side = at.side;
     const up = at.side === "below";
     const src = v97Art(up ? "pointer-up" : "pointer-down");
     if (!arrow.src.endsWith(src)) arrow.src = src;
     arrow.className = `v88-arrow ${up ? "up" : "down"}`;
+    arrow.style.visibility = at.shifted ? "hidden" : "";
     const P = V97_POINTER;
     place(arrow, at.arrowX - P.half, up ? -(P.h - P.overlap) : h - P.overlap, P.w, P.h);
     pop.hidden = false;
-    this.render();
   }
 
   private closeDetail(): void {
@@ -977,21 +988,21 @@ export class V88Windows {
       el("b","",r).textContent = text;
     };
     const format = (data:object) => Object.entries(data).filter(([,v])=>v!==0).map(([k,v])=>k.toUpperCase()+" +"+v).join("   ·   ");
-    if (q) row("ค่าสเตตัส", format(FIELD_ATTRIBUTES[id] ?? {}));
-    const base = gearBonusOf(id);
-    if (base) row("พลังต่อสู้",format(base));
-    // (G8.35) ตีบวก: ค่า +ระดับจาก forge.ts ตัวเดียวกับที่ syncGearBonus และหน้าตัวละครใช้
-    const forged = forgeBonusLine(id, line.forgeLevel);
-    if (forged) row("ตีบวก", forged);
+    // (G7.110) วาดตาม detailPlan ตัวเดียวกับที่ placeDetail ใช้จองความสูง · ข้อความทุกแถวเหมือนเดิม
+    const plan = detailPlan(id, q, line.forgeLevel);
     const family=SET_BY_ID[id];
-    pu.desc.classList.toggle("gear-six-rows",family==="maple" || family==="slate");
-    if (family) {
-      const set=gearSets(this.equipped,"maple",this.stats?.equipmentClass ?? "warrior");
-      const count=set.counts[family];
-      row(SETS[family].name, Math.min(count,3)+"/3"+(set.active===family?" · ใช้งาน":""));
-      if(family==="maple" || family==="slate") row("นับส่วน","สองมือเซ็ตเดียวกันนับ 1 ส่วน");
-      row("2 ส่วน",family==="amber"?"HP +26 · MP +15":family==="windmill"?"HP +20 · ตีโล่ +2%":family==="caravan"?"HP +15 · MP +10":family==="pennant"?"ตีโล่ +2%":family==="maple"?"ดาเมจ +1%":"HP +18");
-      row("3 ส่วน",family==="amber"?"ดาเมจ +2% · ตีโล่ +1.5%":family==="windmill"?"ดาเมจ +1.75% · ลดที่รับ 0.75%":family==="caravan"?"ดาเมจ +1.5% · ตีโล่ +1.5%":family==="pennant"?"ดาเมจ +1.25% · ลดที่รับ 0.75%":family==="maple"?"คริ +0.75% · ตีโล่ +1.5%":"ลดที่รับ 1.25% · ตีโล่ +1.5%");
+    pu.desc.classList.toggle("gear-six-rows",plan.six);
+    const set = family ? gearSets(this.equipped,"maple",this.stats?.equipmentClass ?? "warrior") : undefined;
+    for (const r of plan.rows) {
+      if (r==="stats") row("ค่าสเตตัส", format(FIELD_ATTRIBUTES[id] ?? {}));
+      else if (r==="power") row("พลังต่อสู้",format(gearBonusOf(id) ?? {}));
+      // (G8.35) ตีบวก: ค่า +ระดับจาก forge.ts ตัวเดียวกับที่ syncGearBonus และหน้าตัวละครใช้
+      else if (r==="forge") row("ตีบวก", forgeBonusLine(id, line.forgeLevel) ?? "");
+      else if (!family || !set) continue;
+      else if (r==="set") row(SETS[family].name, Math.min(set.counts[family],3)+"/3"+(set.active===family?" · ใช้งาน":""));
+      else if (r==="set-count") row("นับส่วน","สองมือเซ็ตเดียวกันนับ 1 ส่วน");
+      else if (r==="set-2") row("2 ส่วน",family==="amber"?"HP +26 · MP +15":family==="windmill"?"HP +20 · ตีโล่ +2%":family==="caravan"?"HP +15 · MP +10":family==="pennant"?"ตีโล่ +2%":family==="maple"?"ดาเมจ +1%":"HP +18");
+      else row("3 ส่วน",family==="amber"?"ดาเมจ +2% · ตีโล่ +1.5%":family==="windmill"?"ดาเมจ +1.75% · ลดที่รับ 0.75%":family==="caravan"?"ดาเมจ +1.5% · ตีโล่ +1.5%":family==="pennant"?"ดาเมจ +1.25% · ลดที่รับ 0.75%":family==="maple"?"คริ +0.75% · ตีโล่ +1.5%":"ลดที่รับ 1.25% · ตีโล่ +1.5%");
     }
     if (q?.options.length) {
       const opts = el("span","gear-options",pu.desc);
@@ -999,11 +1010,19 @@ export class V88Windows {
       for (const o of q.options) el("span","",opts).textContent = optionText(o);
     }
     // (G7.30) ร้าน โต๊ะทำของ ดาบโล่เริ่มต้น รางวัลกิลด์และเควสหลัก จากตารางเดียวกับเซิร์ฟเวอร์ แล้วตามด้วยมอนที่ดรอป
-    const names = itemFromLines(id);
+    // (G7.110) บรรทัดยาวเต็มความกว้าง ตัดบรรทัดได้ · ชื่อมอนสองคอลัมน์ไม่เกิน 6 ชื่อ เกินนั้น 4 ชื่อแรก + "และอีก N ชนิด" (รายชื่อเต็มใน title)
+    const parts = itemFromParts(id);
+    const src = fromPlan(parts);
+    const names = [...parts.lines, ...parts.monsters];
     pu.from.replaceChildren();
     pu.from.classList.toggle("gear-sources",names.length>1);
+    pu.from.title = src.more ? names.join("\n") : "";
     if (!names.length) pu.from.textContent = TH.v88.noSource;
-    else for(const name of names) el("span","",pu.from).textContent = name;
+    else {
+      for (const text of src.wide) el("span","gear-source-wide",pu.from).textContent = text;
+      for (const name of src.names) el("span","",pu.from).textContent = name;
+      if (src.more) el("span","gear-source-wide gear-source-more",pu.from).textContent = TH.v88.fromMore(src.more);
+    }
     pu.sell.replaceChildren();
     if (info.sellPrice !== undefined) {
       coin(pu.sell, 22);
@@ -1497,8 +1516,10 @@ export function ensureStyle(): void {
 .v88-pop-ico{display:grid;place-items:center}
 .v88-pop-name{font:${T.emphasis} 20px/28px ${font};color:${C.text};white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v88-pop-sub{font:${T.regular} 15px/22px ${font};color:#e9dcae;white-space:nowrap}
-.gear-sources{display:grid;grid-template-columns:1fr 1fr;column-gap:4px}
-.gear-sources span{white-space:nowrap}
+/* (G7.110) two equal columns that never grow with the text · long lines (shop, craft, quest) and the "more" line span both */
+.gear-sources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4px}
+.gear-sources span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gear-sources .gear-source-wide{grid-column:1/-1;white-space:normal}
 .gear-lore{display:block;height:46px;overflow:auto;line-height:21px}
 .gear-detail-row{display:flex;align-items:center;justify-content:space-between;height:29px;color:#765130}
 /* Hollowwood shows six rows. Reserve the full two-line roll and keep the source divider clear. */

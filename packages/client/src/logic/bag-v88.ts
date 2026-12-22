@@ -1,4 +1,6 @@
-import { FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
+import { FOREST_GEAR, SET_BY_ID } from "@upclass/shared/data/field-catalog.ts";
+import { gearBonusOf } from "@upclass/shared/data/training.ts";
+import { forgeBonusLine } from "@upclass/shared/data/forge.ts";
 // กระเป๋าและหน้าต่างตัวละคร V88 (ลูกทีม ค รอบ 12) · ตรรกะล้วน ไม่มี DOM (เทสต์ด้วย node ได้)
 // ข้อมูลจริงเท่านั้น: ชื่อ หมวด ราคาขาย ที่มา (ตารางดรอปของมอน + แมพที่มอนเกิด) มาจาก packages/shared
 // ภาพอ้างอิง coord/screens-v93/V88-shield.png (ผังเท่านั้น) · หน่วยผัง 1440 × 810 เหมือนร้าน D2
@@ -117,6 +119,12 @@ const npcText = (id: string) => (Object.hasOwn(SERVICE_NPC_NAMES, id) ? npcLabel
  * แล้วตามด้วยชื่อมอนที่ดรอป (itemSources) · [] = ตอนนี้ไม่มีทางได้ แผงขึ้น noSource
  */
 export function itemFromLines(itemTypeId: string): string[] {
+  const { lines, monsters } = itemFromParts(itemTypeId);
+  return [...lines, ...monsters];
+}
+
+/** (G7.110) itemFromLines แยกสองส่วน: บรรทัดยาว (ร้าน โต๊ะทำของ ของเริ่มต้น กิลด์ เควส) กับชื่อมอนสั้น ๆ */
+export function itemFromParts(itemTypeId: string): { lines: string[]; monsters: string[] } {
   const origins = itemOrigins(itemTypeId), T = TH.v88.origin, lines: string[] = [];
   for (const o of origins) {
     if (o.kind === "starter") lines.push(T.starter);
@@ -127,7 +135,7 @@ export function itemFromLines(itemTypeId: string): string[] {
   const quests = origins.flatMap((o) => (o.kind === "main-quest" ? [o.title] : []));
   if (quests.length === 1) lines.push(T.mainQuest(quests[0]!));
   else if (quests.length > 1) lines.push(T.mainQuests(quests.length));
-  return [...lines, ...new Set(itemSources(itemTypeId).map((s) => s.monsterName))];
+  return { lines, monsters: [...new Set(itemSources(itemTypeId).map((s) => s.monsterName))] };
 }
 
 export interface ItemInfo {
@@ -258,10 +266,73 @@ export interface PopupPlace {
   side: "below" | "above";
   /** ตำแหน่งลูกศรจากขอบซ้ายของกล่อง */
   arrowX: number;
+  /** (G7.110) สูงเกินทั้งบนและล่าง: เลื่อนกล่องเข้าจอแล้ว ไม่ชิดช่อง ซ่อนลูกศร */
+  shifted?: boolean;
 }
 
 /** ขนาดกล่องรายละเอียดและลูกศร (หน่วยผัง · V88: 480 × 331 px) · arrow = ระยะช่องถึงกล่อง = ลูกศร V97 (สูง 12 ซ้อนกรอบ 2) */
 export const V88_POPUP = { w: 360, h: 292, arrow: 10, margin: 8, arrowPad: 28 } as const;
+
+// ---- (G7.110) ผังกล่องรายละเอียด: ความสูงมาจากแถวที่วาดจริง ----
+// เดิมจองที่ด้วยตัวเลขตายตัวแยกจากตอนวาด ของชุดเซ็ตที่ไม่มีคุณภาพได้ 34 แต่วาด 4 แถว จึงทับ "ได้จาก" · ตีบวกไม่ถูกนับ
+// ตอนนี้ detailPlan บอกว่าวาดแถวไหน (renderDetail วาดตามนี้) แล้ว detailRoom / fromRoom คิดความสูงจากรายการเดียวกัน
+// ตัวเลขตรงกับ CSS ในหน้า (gear-detail-row 29 · gear-six-rows 22 · gear-options margin 6 + padding 5 + 5 · บรรทัด 22)
+export const DETAIL_ROW_H = 29;
+export const DETAIL_ROW_H_SIX = 22;
+export const DETAIL_LINE_H = 22;
+export const DETAIL_OPTIONS_PAD = 16;
+/** ช่อง "ได้จาก" เดิมสูง 2 บรรทัด (44) · ชื่อมอนเกินนี้ขึ้น "และอีก N ชนิด" แทนกล่องเลื่อนที่มองไม่เห็น */
+export const FROM_BASE_LINES = 2;
+export const FROM_MAX_NAMES = 6;
+
+export type DetailRow = "stats" | "power" | "forge" | "set" | "set-count" | "set-2" | "set-3";
+export interface DetailPlan {
+  rows: DetailRow[];
+  /** ชุดใบเมเปิลและหินชนวนมี 6 แถว ใช้แถวเตี้ย (gear-six-rows) */
+  six: boolean;
+  options: number;
+}
+
+/** แถวใต้คำอธิบายตามลำดับที่แผงวาด: ค่าสเตตัส (มีคุณภาพ) · พลังต่อสู้ · ตีบวก · เซ็ต · ออปชันสุ่ม */
+export function detailPlan(itemTypeId: string, quality?: { options: readonly unknown[] }, forgeLevel?: number): DetailPlan {
+  const rows: DetailRow[] = [];
+  if (quality) rows.push("stats");
+  if (gearBonusOf(itemTypeId)) rows.push("power");
+  if (forgeBonusLine(itemTypeId, forgeLevel)) rows.push("forge");
+  const family = SET_BY_ID[itemTypeId];
+  const six = family === "maple" || family === "slate";
+  if (family) rows.push("set", ...(six ? (["set-count"] as const) : []), "set-2", "set-3");
+  return { rows, six, options: quality?.options.length ?? 0 };
+}
+
+/** ที่เพิ่มใต้คำอธิบาย (หน่วยผัง) ให้ครบทุกแถวของ detailPlan */
+export function detailRoom(p: DetailPlan): number {
+  return p.rows.length * (p.six ? DETAIL_ROW_H_SIX : DETAIL_ROW_H) + (p.options ? DETAIL_OPTIONS_PAD + DETAIL_LINE_H * (1 + p.options) : 0);
+}
+
+export interface FromPlan {
+  /** บรรทัดยาว เต็มความกว้าง ตัดขึ้นบรรทัดใหม่ได้ */
+  wide: string[];
+  /** ชื่อมอนที่แสดง สองคอลัมน์ */
+  names: string[];
+  /** มอนที่ไม่ได้แสดง (ขึ้น "และอีก N ชนิด") */
+  more: number;
+  /** จำนวนบรรทัดที่จอง (บรรทัดยาวนับ 1 · ตัดบรรทัดจริงวัดเพิ่มตอนวาด) */
+  lines: number;
+}
+
+export function fromPlan(parts: { lines: readonly string[]; monsters: readonly string[] }): FromPlan {
+  const cut = parts.monsters.length > FROM_MAX_NAMES;
+  const names = cut ? parts.monsters.slice(0, FROM_MAX_NAMES - 2) : [...parts.monsters];
+  const more = parts.monsters.length - names.length;
+  const lines = Math.max(1, parts.lines.length + Math.ceil(names.length / 2) + (more ? 1 : 0));
+  return { wide: [...parts.lines], names, more, lines };
+}
+
+/** ที่เพิ่มของช่อง "ได้จาก" เกิน 2 บรรทัดเดิม (หน่วยผัง) */
+export function fromRoom(p: FromPlan): number {
+  return Math.max(0, p.lines - FROM_BASE_LINES) * DETAIL_LINE_H;
+}
 
 /**
  * วางกล่องรายละเอียดชี้ที่ช่อง: ใต้ช่องถ้าพอ (แถวบน) ไม่พอ = เหนือช่อง (แถวล่าง)
@@ -272,7 +343,13 @@ export function placePopup(slot: Rect, size: { w: number; h: number }, bounds: R
   const above = slot.y - p.arrow - size.h;
   const fitsBelow = below + size.h <= bounds.y + bounds.h - p.margin;
   const fitsAbove = above >= bounds.y + p.margin;
-  const side = fitsBelow || !fitsAbove ? "below" : "above";
+  // (G7.110) ไม่พอทั้งสองด้าน (กล่องของชุดเซ็ตมีคุณภาพ ตีบวก ออปชันสูง ~600 หน่วย จากแถวกลางของกระเป๋าที่ 1366):
+  // ใช้ด้านที่เหลือที่มากกว่า แล้วเลื่อนกล่องเข้าจอทั้งกล่อง (ทับช่องได้ ดีกว่าตกขอบจอ)
+  const roomBelow = bounds.y + bounds.h - p.margin - below;
+  const roomAbove = slot.y - p.arrow - (bounds.y + p.margin);
+  const side = fitsBelow || (!fitsAbove && roomBelow >= roomAbove) ? "below" : "above";
+  const placed = side === "below" ? below : above;
+  const y = fitsBelow || fitsAbove ? placed : Math.max(bounds.y + p.margin, Math.min(placed, bounds.y + bounds.h - p.margin - size.h));
   const cx = slot.x + slot.w / 2;
   // แนวนอน: อยู่ในหน้าต่างกระเป๋า (within) ถ้ากว้างพอ เหมือน V88 · ไม่พอ = อยู่ในจอ
   const lo = Math.max(bounds.x + p.margin, within ? within.x : -Infinity);
@@ -280,7 +357,7 @@ export function placePopup(slot: Rect, size: { w: number; h: number }, bounds: R
   const [left, right] = hi - lo >= size.w ? [lo, hi] : [bounds.x + p.margin, bounds.x + bounds.w - p.margin];
   const x = Math.min(right - size.w, Math.max(left, cx - size.w / 2));
   const arrowX = Math.min(size.w - p.arrowPad, Math.max(p.arrowPad, cx - x));
-  return { x, y: side === "below" ? below : above, side, arrowX };
+  return { x, y, side, arrowX, ...(y !== placed ? { shifted: true } : {}) };
 }
 
 /** หลอด 0–1 จากค่าและค่าสูงสุด (กันหารศูนย์และค่าเกิน) */
