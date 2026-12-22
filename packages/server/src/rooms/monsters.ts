@@ -13,6 +13,7 @@ import { knockbackProgress } from "@upclass/shared/rules/skill-area.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
 import { currentFieldRoomConfig, type GiveUpReset } from "./config.ts";
 import { MonsterState, type PlayerState } from "./state.ts";
+import { compileStreamBanks, type StreamBanks } from "./stream-banks.ts";
 
 /** ระยะห่างจากขอบแมพที่มอนเดินได้ */
 const EDGE = 40;
@@ -132,10 +133,10 @@ export class MonsterBrain {
     readonly def: MonsterTypeDef,
     readonly home: Point,
     host: MonsterHost,
-    /** ตัวเลือก ข ของช่องโหว่ตีข้ามน้ำ · ค่าเริ่มอ่านจากค่าตั้งห้อง (ปิดอยู่) */
+    /** ตัวเลือก ข ของช่องโหว่ตีข้ามน้ำ · ค่าเริ่มอ่านจากค่าตั้งห้อง (เปิดตั้งแต่ G6.2) · ห้องส่งค่าเองทุกตัวผ่าน streamRuleFor (แผนที่ไม่มีลำธารได้ null) */
     readonly giveUpReset: GiveUpReset | null = currentFieldRoomConfig().slimeGiveUpReset,
-    /** ลำธารที่ใช้ตัดสินว่าเป้าอยู่คนละฝั่งน้ำ (giveUpAcrossWater) · ตอนนี้มีสไลม์แค่ในทุ่งใบอ่อน */
-    readonly water: CollisionWorld = MEADOW_WATER,
+    /** (G6.2) ฝั่งลำธารที่ใช้ตัดสินว่าเป้ายืนคนละฝั่งน้ำ (giveUpAcrossWater) · ห้องส่งให้เฉพาะแผนที่ที่มีลำธาร · ไม่มี = ไม่ตรวจข้ามน้ำ */
+    readonly stream: StreamBanks | undefined = undefined,
     /** (G6.10) เปิดโล่ BREAK สตัน · ค่าเริ่มอ่านจากค่าตั้งห้อง (ปิดอยู่) */
     readonly breakOn: boolean = currentFieldRoomConfig().monsterBreak,
   ) {
@@ -448,7 +449,7 @@ export class MonsterBrain {
     const next = this.nextAttack;
     if (target && next) {
       const [sessionId, p] = target;
-      if (!this.def.typeId.startsWith("hollow.") && this.giveUpReset?.giveUpAcrossWater && segmentHitsRects(this.water, this.state, p)) {
+      if (this.stream && !this.def.typeId.startsWith("hollow.") && this.giveUpReset?.giveUpAcrossWater && acrossStream(this.stream, this.state, p)) {
         this.giveUpChase(host);
         return;
       }
@@ -826,6 +827,27 @@ export const MEADOW_WATER: CollisionWorld = compileCollision({
   ...MEADOW_01,
   props: MEADOW_01.props.filter((p) => p.id.startsWith("stream-")),
 });
+
+/** (G6.2) ฝั่งของลำธารทุ่งใบอ่อน (stream-banks.ts) · สร้างไม่ได้ถ้าลำธารไหลย้อนในแนวเดียว */
+export const MEADOW_STREAM: StreamBanks = compileStreamBanks(MEADOW_WATER);
+
+/**
+ * (G6.2) ตัวเลือก ข และฝั่งลำธารที่มอนของแผนที่นี้ใช้: เฉพาะแผนที่ที่มีลำธาร (ทุ่งใบอ่อน)
+ * แผนที่อื่นไม่มีลำธาร: ปิดทั้งคู่ มอนจึงทำเหมือนก่อนเปิดตัวเลือก ข ทุกอย่าง (ไม่เติมเลือดตอนเลิกไล่ ไม่มีช่วงไม่รับดาเมจ)
+ */
+export function streamRuleFor(mapId: string, reset: GiveUpReset | null): { giveUp: GiveUpReset | null; stream: StreamBanks | undefined } {
+  return mapId === MEADOW_01.id ? { giveUp: reset, stream: MEADOW_STREAM } : { giveUp: null, stream: undefined };
+}
+
+/**
+ * (G6.2 เจ้าของรับ "ถ้าเรายืนอยู่อีกฝั่งของน้ำ") a กับ b ยืนคนละฝั่งลำธารจริง: ฝั่งต่างกัน ไม่มีใครอยู่บนสะพานหรือพ้นปลายน้ำ
+ * และเส้นตรงระหว่างกันผ่านน้ำ · ยืนฝั่งเดียวกันที่โค้งน้ำ หรือคนหนึ่งอยู่บนสะพาน = ไม่นับ (เดินถึงกันได้)
+ * ยืนคนละฝั่งที่ปลายสะพานโดยเส้นตรงผ่านแต่สะพาน = ไม่นับ (สไลม์เดินตรงข้ามสะพานไปถึงได้)
+ */
+export function acrossStream(stream: StreamBanks, a: Point, b: Point): boolean {
+  const from = stream.bankOf(a), to = stream.bankOf(b);
+  return from !== "both" && to !== "both" && from !== to && segmentHitsRects(stream.water, a, b);
+}
 
 /** เส้นตรง a→b ผ่านกล่องใดกล่องหนึ่งของโลกไหม (ตรวจกล่องเท่านั้น ลำธารเป็นกล่องทั้งหมด) */
 export function segmentHitsRects(world: CollisionWorld, a: Point, b: Point): boolean {

@@ -110,7 +110,7 @@ import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 import { trialMageAttack, trialMageCooldownId, trialMageTargets, type TrialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import { playtestIdentity, canCast, releaseArrow, releaseBolt, advanceBolt, type MageFlight } from "./mage.ts";
 import { DashMotor } from "./dash.ts";
-import { MonsterBrain, layoutSpawns, moveBodyNoSink, type MonsterHost, type PendingAttack } from "./monsters.ts";
+import { streamRuleFor, MonsterBrain, layoutSpawns, moveBodyNoSink, type MonsterHost, type PendingAttack } from "./monsters.ts";
 import { planYoungleaf } from "./spawns.ts";
 import { layoutDrops } from "../loot/drop-layout.ts";
 import { DropState, FieldState, PlayerState } from "./state.ts";
@@ -356,20 +356,23 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // บ้านสไลม์อยู่ในเขตล่าฝั่งตะวันตกของลำธาร (HUNT_ZONE x 1840–4240) สุ่มด้วยตัวสุ่มของห้อง ทดสอบกำหนดเองได้ด้วย slimeSpawns
     // (G10.44) ชุดมอนตามช่วงเลเวลของเควสหลัก (G10.30) มาพร้อมเควสหลัก: ค่าเริ่ม = เปิดเมื่อมีบริการ mainQuest (สวิตช์ UPCLASS_TUTORIAL เปิด) และใช้นาฬิกาจริง
     // สวิตช์ปิด = ไม่มีบริการ mainQuest = มอนทุ่งของ main (สไลม์ใบไม้และ G6.3) เหมือนก่อนรวมบทสอน
+    // (G6.2) ตัวเลือก ข (เลิกไล่แล้วเลือดเต็ม ไม่รับดาเมจตอนเดินกลับ เลิกไล่เมื่อเป้ายืนอีกฝั่งน้ำ) เฉพาะแผนที่ที่มีลำธาร (ทุ่งใบอ่อน)
+    // แผนที่อื่นไม่มีลำธาร: ไม่ส่งค่า ข และไม่ส่งลำธาร มอนจึงทำเหมือนเดิมทุกอย่าง
+    const { giveUp, stream } = streamRuleFor(this.fieldLayout.id, this.cfg.slimeGiveUpReset);
     if (this.fieldLayout.id === MEADOW_01.id && (this.cfg.questLevelBands ?? (!this.cfg.manualClock && getServices().mainQuest !== undefined))) {
-      for(const plan of meadowVariants()){const home=nearestFree(this.cfg.collision,plan.home.x,plan.home.y,plan.def.bodyRadius);const brain=new MonsterBrain(plan.id,plan.def,home,this);this.monsterBrains.set(brain.id,brain);this.state.monsters.set(brain.id,brain.state);}
+      for(const plan of meadowVariants()){const home=nearestFree(this.cfg.collision,plan.home.x,plan.home.y,plan.def.bodyRadius);const brain=new MonsterBrain(plan.id,plan.def,home,this,giveUp,stream);this.monsterBrains.set(brain.id,brain);this.state.monsters.set(brain.id,brain.state);}
     }else{
     const homes = this.cfg.slimeSpawns ?? layoutSpawns(this.cfg.slimeCount, this.rng, this.cfg.collision, SLIME_LEAF);
     homes.forEach((spot, i) => {
       // จุดเกิดที่ตกในต้นไม้ หิน หรือน้ำ เลื่อนไปที่ว่างที่ใกล้ที่สุด เกิดใหม่ก็กลับมาที่จุดนี้
       const home = nearestFree(this.cfg.collision, spot.x, spot.y, SLIME_LEAF.bodyRadius);
-      const brain = new MonsterBrain(`slime-${i + 1}`, SLIME_LEAF, home, this);
+      const brain = new MonsterBrain(`slime-${i + 1}`, SLIME_LEAF, home, this, giveUp, stream);
       this.monsterBrains.set(brain.id, brain);
       this.state.monsters.set(brain.id, brain.state);
     });
     // (G6.3 แชมป์ 15 ธ.ค.) มอนทุ่งใบอ่อน 5 ชนิด ชนิดละ 3 ตามจุดของ Codex · ห่างจุดเกิดผู้เล่นอย่างน้อย 402 ไม่ทับของกีดขวาง
     for (const plan of planYoungleaf(this.cfg.collision, this.cfg.playerSpawn, this.cfg.youngleafSites, this.cfg.youngleafMinDistance)) {
-      const brain = new MonsterBrain(plan.id, plan.def, plan.home, this);
+      const brain = new MonsterBrain(plan.id, plan.def, plan.home, this, giveUp, stream);
       this.monsterBrains.set(brain.id, brain);
       this.state.monsters.set(brain.id, brain.state);
     }
@@ -377,7 +380,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (this.fieldLayout.id===MEADOW_01.id) {
       const {x,y}=this.cfg.playerSpawn;
       const home=nearestFree(this.cfg.collision,x+135,y+55,SLIME_LEAF.bodyRadius);
-      this.mageHiddenSlime=new MonsterBrain("mage541-hidden-slime",SLIME_LEAF,home,this);
+      this.mageHiddenSlime=new MonsterBrain("mage541-hidden-slime",SLIME_LEAF,home,this,giveUp,stream);
     }
     if (!this.cfg.manualClock) this.setFixedTimestep((ctx) => this.step(ctx.dtMs), 1000 / SERVER_TICK_MS);
     // (G11.2) รับข้อความ C2S.party* และลงทะเบียนห้องกับบริการปาร์ตี้ · มานาอยู่ใน GrowthSeat
