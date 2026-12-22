@@ -7,6 +7,7 @@ import { youngleafKey, YOUNGLEAF_LOOKS } from "../art/world/youngleaf-look.ts";
 import type { JournalEntry } from "../logic/quest-journal.ts";
 import type { GoalIcon, QuestOffer } from "../logic/quest-offer.ts";
 import "./quest-offer.css";
+import { hoverItem } from "./item-hover.ts";
 
 function node<K extends keyof HTMLElementTagNameMap>(parent: HTMLElement, tag: K, cls: string, label = "") {
   const child = document.createElement(tag);
@@ -91,7 +92,12 @@ export function openQuestOffer(host: HTMLElement, data: QuestOffer, action: (() 
   job.textContent = "JOB";
   const gold = rewardTile(grid, r.coins.toLocaleString("en-US"), "เหรียญ");
   gold.style.background = "url(" + HUD_ASSETS.icons.url + ") " + iconBackground(ICON.coin) + " / 500% 500% no-repeat";
-  for (const it of r.items) item(rewardTile(grid, it.qty + " ขวด", ITEM_TYPES[it.itemTypeId]!.name), it.itemTypeId);
+  for (const it of r.items) {
+    const badge = rewardTile(grid, it.qty + " ขวด", ITEM_TYPES[it.itemTypeId]!.name);
+    item(badge, it.itemTypeId);
+    // (G7.113 แชมป์ 23 ธ.ค.) ชี้ของรางวัลค้าง = กล่องรายละเอียดชุดเดียวกับกระเป๋า
+    if (badge.parentElement) hoverItem(badge.parentElement, () => ({ itemTypeId: it.itemTypeId, name: ITEM_TYPES[it.itemTypeId]!.name, qty: it.qty }));
+  }
   const foot = node(modal, "footer", "qo-foot");
   const recipient = node(foot, "span", "qo-return");
   image(recipient, questArt(QUEST_UI.crest));

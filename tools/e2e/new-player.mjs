@@ -455,13 +455,15 @@ try {
     const who = await self(page);
     const bag = await purse(page);
     const lines = await tracker(page);
-    /* ป้ายอาชีพที่ฉากส่งให้กรอบ HUD (undefined = กรอบใช้คำตั้งต้น "Warrior") และแผงเส้นทางอาชีพ Novice */
-    const hud = await page.eval("(() => { const sc = __upclass.scene; const p = document.querySelector('.novice-panel'); const c = p?.querySelector('.novice-careers');" +
-      " return { jobLabel: sc.noviceJobLabel ?? null, profile: sc.noviceGrowth?.combat?.profile ?? null, panel: p ? { heading: p.querySelector('strong')?.textContent, visible: getComputedStyle(p).visibility, careers: !!c && !c.hidden," +
-      " jobs: [...p.querySelectorAll('[data-novice-job]')].map((b) => b.textContent), confirmDisabled: p.querySelector('[data-novice=choose]')?.disabled } : null }; })()");
+    /* ป้ายอาชีพที่ฉากส่งให้กรอบ HUD (undefined = กรอบใช้คำตั้งต้น "Warrior")
+       (G15.32 แชมป์ 23 ธ.ค.) แถบเขียว Novice ซ้ายจอถูกเอาออก: ไม่มี .novice-panel · ไม่มีปุ่มทดลอง (.novice-lab) ในลิงก์ผู้เล่น
+       ปุ่ม "เลือกอาชีพ" ในหน้าตัวละครขึ้นเมื่อ Lv.10 เท่านั้น (Lv.1 = ซ่อน) · หน้าต่างเลือกอาชีพ (.ccw) ยังไม่เปิด */
+    const hud = await page.eval("(() => { const sc = __upclass.scene; const btn = document.querySelector('.d2.v88 [data-novice=open]'); const ccw = document.querySelector('.ccw');" +
+      " return { jobLabel: sc.noviceJobLabel ?? null, profile: sc.noviceGrowth?.combat?.profile ?? null, oldPanel: !!document.querySelector('.novice-panel')," +
+      " lab: !!document.querySelector('.novice-lab'), classButton: !!btn && !btn.hidden, chooserOpen: !!ccw && !ccw.hidden }; })()");
     await page.shot("p3-town");
-    check("p3", "เข้าเมือง: ชื่อตรง อาชีพ Novice ไม่มีหน้าตั้งชื่อซ้ำ บทสอนขั้น 1/7 รับเควสกับมีนา ตัวติดตามไม่มี first-steps",
-      v.mapId === "town-01" && who?.name === NAME && hud.jobLabel === "Novice" && !naming && t?.step === "join-guild" && t.i === 0 && t.n === 7 &&
+    check("p3", "เข้าเมือง: ชื่อตรง อาชีพ Novice ไม่มีแถบเขียว Novice ไม่มีปุ่มทดลอง ปุ่มเลือกอาชีพยังซ่อน (Lv.1) ไม่มีหน้าตั้งชื่อซ้ำ บทสอนขั้น 1/7 รับเควสกับมีนา ตัวติดตามไม่มี first-steps",
+      v.mapId === "town-01" && who?.name === NAME && hud.jobLabel === "Novice" && !hud.oldPanel && !hud.lab && !hud.classButton && !hud.chooserOpen && !naming && t?.step === "join-guild" && t.i === 0 && t.n === 7 &&
         t.mark === "accept:guild-clerk" && !lines.includes("first-steps"),
       { map: v.mapId, who, job: bag.jobId, hud, namingShown: !!naming, tutorial: t, tracker: lines, starter: { coins: bag.coins, potions: bag.potions, stacks: bag.stacks } });
   } catch (err) {

@@ -223,6 +223,15 @@ export function v88Fit(width: number, height: number, hotbarTop?: number): V88Fi
   return { scale, x: 0, y, bagShift: width / scale - V88_CANVAS.w };
 }
 
+/**
+ * (G7.112 แชมป์ 23 ธ.ค. เจ้าของขอ) ปุ่ม I และปุ่มกระเป๋า: เปิดกระเป๋าคู่หน้าตัวละคร
+ * เปิดครบสองบานอยู่ = ปิดทั้งคู่ · เปิดบานเดียวหรือไม่มีเลย = เปิดบานที่ขาด (ได้ครบสองบาน) · C และรูปโปรไฟล์ยังเปิด/ปิดแค่หน้าตัวละคร
+ */
+export function v88BagKey(shown: { character: boolean; bag: boolean }): { character: boolean; bag: boolean } {
+  const both = shown.character && shown.bag;
+  return { character: !both, bag: !both };
+}
+
 /** กล่องหน้าต่างบนจอ (พิกเซล) ก่อนผู้เล่นลากย้าย */
 export function v88PanelRect(key: keyof typeof V88_PANELS, fit: V88Fit): Rect {
   const [x, y, w, h] = V88_PANELS[key];
@@ -355,7 +364,14 @@ export function placePopup(slot: Rect, size: { w: number; h: number }, bounds: R
   const lo = Math.max(bounds.x + p.margin, within ? within.x : -Infinity);
   const hi = Math.min(bounds.x + bounds.w - p.margin, within ? within.x + within.w : Infinity);
   const [left, right] = hi - lo >= size.w ? [lo, hi] : [bounds.x + p.margin, bounds.x + bounds.w - p.margin];
-  const x = Math.min(right - size.w, Math.max(left, cx - size.w / 2));
+  let x = Math.min(right - size.w, Math.max(left, cx - size.w / 2));
+  // (G7.113 G7.114 แชมป์ 23 ธ.ค.) เลื่อนเข้าจอแล้วทับช่อง: ย้ายไปข้างช่อง (ขวาก่อน ไม่พอ = ซ้าย) ในจอ
+  // ให้ของใต้เมาส์ไม่ถูกบัง และคลิกที่สองของดับเบิลคลิกยังถึงช่อง
+  if (y !== placed && x < slot.x + slot.w && x + size.w > slot.x) {
+    const toRight = slot.x + slot.w + p.arrow, toLeft = slot.x - p.arrow - size.w;
+    if (toRight + size.w <= bounds.x + bounds.w - p.margin) x = toRight;
+    else if (toLeft >= bounds.x + p.margin) x = toLeft;
+  }
   const arrowX = Math.min(size.w - p.arrowPad, Math.max(p.arrowPad, cx - x));
   return { x, y, side, arrowX, ...(y !== placed ? { shifted: true } : {}) };
 }

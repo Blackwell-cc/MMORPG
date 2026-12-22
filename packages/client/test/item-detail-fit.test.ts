@@ -30,6 +30,8 @@ import {
 import { TH } from "../src/logic/text-th.ts";
 
 const ui = readFileSync(new URL("../src/ui/bag-v88.ts", import.meta.url), "utf8");
+// (G7.113 แชมป์ 23 ธ.ค.) แถวในกล่องย้ายไป logic/item-card.ts (กล่องในกระเป๋าและกล่องลอยในร้าน/คลังใช้ตัวเดียวกัน)
+const card = readFileSync(new URL("../src/logic/item-card.ts", import.meta.url), "utf8");
 const css = (rule: string) => {
   const at = ui.indexOf("\n" + rule + "{");
   assert.ok(at >= 0, `CSS ${rule}`);
@@ -145,11 +147,13 @@ test("G7.110 สูงเกินทั้งบนและล่าง: ใ�
 
 test("G7.110 แผงใช้แผนเดียวกันทั้งตอนจองและตอนวาด และวัดบรรทัดที่ตัดจริง", () => {
   assert.match(ui, /detailRoom\(detailPlan\(type \?\? "", entry\?\.quality, entry\?\.forgeLevel\)\)/);
-  assert.match(ui, /const plan = detailPlan\(id, q, line\.forgeLevel\);/);
-  assert.match(ui, /for \(const r of plan\.rows\)/);
+  assert.match(card, /const plan = detailPlan\(id, q, line\.forgeLevel\);/);
+  assert.match(card, /for \(const r of plan\.rows\)/);
+  assert.match(ui, /itemCardData\(line, \{ equipped: this\.equipped, equipmentClass: this\.stats\?\.equipmentClass \}\)/);
+  assert.match(ui, /for \(const \[name, text\] of card\.rows\)/);
   assert.match(ui, /fromRoom\(fromPlan\(itemFromParts\(type \?\? ""\)\)\)/);
   assert.match(ui, /this\.pu\.from\.scrollHeight - this\.pu\.from\.clientHeight/);
-  assert.match(ui, /pu\.from\.title = src\.more \? names\.join\("\\n"\) : ""/);
+  assert.match(ui, /pu\.from\.title = src\.more \? src\.all\.join\("\\n"\) : ""/);
   assert.doesNotMatch(ui, /setRoom|moreNames/);
 });
 

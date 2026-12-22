@@ -18,7 +18,9 @@ import { bagGridLines, bulkKeep, bulkPreview, gridCellCount, isFiltering, NO_FIL
 import { itemName, TH } from "../logic/text-th.ts";
 import type { StorageView } from "../scenes/storage-control.ts";
 import type { BagLine } from "../view/renderer.ts";
+import type { ItemCardLine } from "../logic/item-card.ts";
 import { itemIcon } from "./item-icon.ts";
+import { hoverItem, itemTip } from "./item-hover.ts";
 import { keepInside } from "./shop-d2.ts";
 import { el, img } from "./town-panels.ts";
 
@@ -128,6 +130,7 @@ export class StorageWindow {
     this.opened = false;
     this.root.hidden = true;
     this.view = undefined;
+    itemTip().hide();
     clearTimeout(this.msgTimer);
     this.hideConfirm();
     document.removeEventListener("keydown", this.onKey, true);
@@ -352,6 +355,10 @@ export class StorageWindow {
       // อ่านคลังตอนคลิก (ตัวจัดการนี้สร้างครั้งเดียว ห้ามใช้ view ของรอบวาดนั้น)
       const st = n === undefined ? undefined : this.view?.storage.stacks.find((x) => x.slot === Number(n));
       if (st && !this.busy && !this.slotGuarded()) this.deps.onWithdraw(st.slot, moveQty(st.qty, undefined, e.shiftKey));
+    }, (slot) => {
+      const n = slot.dataset.slot;
+      const st = n === undefined ? undefined : this.view?.storage.stacks.find((x) => x.slot === Number(n));
+      return st ? { ...st, name: itemName(st.itemTypeId) } : undefined;
     });
 
     const lines = bagGridLines(this.bag, b.filter);
@@ -365,6 +372,9 @@ export class StorageWindow {
       const id = slot.dataset.stack;
       const l = id === undefined ? undefined : this.bag.find((x) => x.stackId === id);
       if (l && !this.busy && !this.slotGuarded()) this.deps.onDeposit(l.stackId, moveQty(l.qty, undefined, e.shiftKey));
+    }, (slot) => {
+      const id = slot.dataset.stack;
+      return id === undefined ? undefined : this.bag.find((x) => x.stackId === id);
     });
   }
 
@@ -375,11 +385,17 @@ export class StorageWindow {
     p.panel.setAttribute("aria-description", TH.storage.slots(used, max));
   }
 
-  private fill(grid: HTMLElement, count: number, paint: (slot: HTMLElement, i: number) => void, click: (slot: HTMLElement, e: MouseEvent) => void): void {
+  private fill(grid: HTMLElement, count: number, paint: (slot: HTMLElement, i: number) => void, click: (slot: HTMLElement, e: MouseEvent) => void, line: (slot: HTMLElement) => ItemCardLine | undefined): void {
     while (grid.childElementCount < count) {
       const slot = el("div", "sta-slot", grid);
       slot.setAttribute("role", "gridcell");
-      slot.addEventListener("click", (e) => click(slot, e));
+      // (G7.113) คลิกย้ายของ: ปิดกล่องของชิ้นเดิมก่อน (ของออกจากช่องแล้ว)
+      slot.addEventListener("click", (e) => {
+        itemTip().hide(slot);
+        click(slot, e);
+      });
+      // (G7.113) ชี้ค้าง ~100 ms = กล่องรายละเอียดชุดเดียวกับกระเป๋า (ทั้งฝั่งคลังและฝั่งกระเป๋า)
+      hoverItem(slot, () => (this.opened && !this.busy ? line(slot) : undefined));
     }
     while (grid.childElementCount > count) grid.lastElementChild?.remove();
     [...grid.children].forEach((node, i) => paint(node as HTMLElement, i));
@@ -405,7 +421,8 @@ export class StorageWindow {
     if (item.locked) img(d2Art("badge-locked"), "sta-badge", slot);
     const label = `${item.name} ${formatCount(item.qty)}`;
     slot.setAttribute("aria-label", label);
-    slot.title = item.quality ? label + " · " + slot.title : label;
+    // (G7.113) ชื่อ ระดับ ออปชัน อยู่ในกล่องที่ขึ้นตอนชี้แล้ว ไม่ให้ป้ายของเบราว์เซอร์ขึ้นซ้อน
+    slot.removeAttribute("title");
   }
 
   // ---------- จัดวาง ----------
