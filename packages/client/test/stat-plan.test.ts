@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import type { AllocateStatsResult, AllocateStatsMessage, GrowthSnapshot, RejectedEvent } from "@upclass/shared";
 import { GROWTH } from "@upclass/shared/data/growth.ts";
 import { decideAllocate } from "@upclass/shared/rules/growth.ts";
-import { addPoint, canAdd, canRemove, emptyPlan, fitPlan, planLeft, planToAdd, planTotal, removePoint, type StatSource } from "../src/logic/stat-plan.ts";
+import { addPoint, canAdd, canRemove, capStats, emptyPlan, fitPlan, planLeft, planToAdd, planTotal, removePoint, type StatSource } from "../src/logic/stat-plan.ts";
 import { GrowthControl } from "../src/scenes/growth-control.ts";
 import { V88_PANELS, V88_STAT } from "../src/logic/bag-v88.ts";
 import { TH } from "../src/logic/text-th.ts";
@@ -158,4 +158,18 @@ test("reconnect resends the same request id (the server answers the same, no sec
   // กดยืนยันซ้ำด้วยรหัสเดิม (ส่งซ้ำ) ยอมได้
   assert.equal(control.requestAllocate({ vit: 2 }, "r1"), true);
   assert.equal(sent.at(-1)?.requestId, "r1");
+});
+
+test("(G7.108) cap check: Novice shown stats include gear and Sight, but the server cap counts only base, job and points", () => {
+  const shown = { ...BASE, str: 99, dex: 40 };
+  // 2 STR from the sword and 1 DEX from Sight: allocated STR is 97, so + is still allowed (the server allows up to 99)
+  const s: StatSource = { stats: capStats(shown, 1, { str: 2 }), statPoints: 5 };
+  assert.equal(s.stats.str, 97);
+  assert.equal(s.stats.dex, 39);
+  assert.equal(shown.str, 99, "the shown numbers are not changed");
+  let plan = addPoint(s, emptyPlan(), "str");
+  plan = addPoint(s, plan, "str");
+  assert.equal(plan.str, 2);
+  assert.equal(canAdd(s, plan, "str"), false, "99 reached by points alone");
+  assert.deepEqual(capStats(shown), shown, "no Sight and no gear: same numbers");
 });
