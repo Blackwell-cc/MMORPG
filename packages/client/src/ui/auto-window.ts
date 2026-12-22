@@ -4,6 +4,7 @@ import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { skillArt } from "../art/ui/v109-art.ts";
 import { QUEST_ART } from "../art/ui/v71-art.ts";
+import { autoGoLabel } from "../logic/auto-live.ts";
 import { AUTO_FULL, autoChoice, autoSkillOk, autoSkillRank, skillDef, type AutoChoice } from "../logic/auto-hunt.ts";
 import { HOTBAR_KEYS, type HotbarLayout } from "../logic/hotbar-items.ts";
 import { itemIcon } from "./item-icon.ts";
@@ -35,7 +36,13 @@ export interface AutoWindowContext {
   isField: boolean;
   inParty: boolean;
   following: boolean;
-  submit: (draft: AutoChoice, start: boolean) => string | undefined;
+  /** (G12.15) กำลังล่าอยู่ไหมตอนเปิด · note = ข้อความแรกในหน้าต่าง (เช่นเหตุที่เริ่มไม่ได้) */
+  running: boolean;
+  note?: string | undefined;
+  /** (G12.15) ทุกการเปลี่ยนมีผลทันที: ส่งค่าทั้งชุดไปใช้และบันทึก · คืนเหตุผลถ้าค่านี้ใช้ล่าไม่ได้ */
+  change: (config: AutoChoice) => string | undefined;
+  /** ปุ่มหลัก: เริ่มล่า (คืนเหตุผลถ้าเริ่มไม่ได้) หรือหยุดล่า */
+  go: () => string | undefined;
   party: () => void;
 }
 
@@ -80,15 +87,17 @@ const panel = `
       <p class="au-tip"></p>
       <h3>กติกาปาร์ตี้</h3>
       <p>เปิดเมนูปาร์ตี้เพื่อดูกติกาแบ่ง EXP และของดรอป หัวหน้าปาร์ตี้เป็นผู้ตั้งกติกา</p>
-      <button class="au-party-button">บันทึกแล้วเปิดเมนูปาร์ตี้ <b>›</b></button>
+      <button class="au-party-button">เปิดเมนูปาร์ตี้ <b>›</b></button>
     </section>
   </div>
-  <footer><span role="status"></span><button class="au-save"></button><button class="au-go"></button></footer>
+  <footer><span role="status"></span><button class="au-back" hidden>‹ กลับ</button><button class="au-go"></button></footer>
 </div>`;
 
 export class AutoWindow {
   private readonly dialog: HTMLDialogElement;
   private restore?: HTMLElement | undefined;
+  /** (G12.15) ตัวควบคุมบอกสถานะการล่าที่เปลี่ยนระหว่างหน้าต่างเปิด (หยุด พัก ล่าต่อ) */
+  private onRunning?: ((running: boolean, text?: string) => void) | undefined;
 
   constructor(host: HTMLElement) {
     const d = this.dialog = el("dialog", "auto-window", host);
@@ -117,6 +126,11 @@ export class AutoWindow {
 
   get isOpen() { return this.dialog.open; }
 
+  /** สถานะการล่าเปลี่ยน (หยุดเอง พักเพราะค่าตั้ง หรือกลับมาล่าต่อ): ปุ่มหลักและข้อความในหน้าต่างตามทันที */
+  setRunning(running: boolean, text?: string): void {
+    if (this.dialog.open) this.onRunning?.(running, text);
+  }
+
   private readonly fit = () => {
     const width = Math.max(1, window.innerWidth - 12);
     const height = Math.max(1, window.innerHeight - 12);
@@ -142,8 +156,22 @@ export class AutoWindow {
     };
     const home = find(".au-body");
     const more = find(".au-advanced");
-    const save = find<HTMLButtonElement>(".au-save");
+    const backButton = find<HTMLButtonElement>(".au-back");
     const go = find<HTMLButtonElement>(".au-go");
+    let running = ctx.running;
+    const showGo = () => {
+      go.textContent = autoGoLabel(running);
+      go.dataset.running = String(running);
+    };
+    // (G12.15) ทุกการเปลี่ยนส่งไปใช้ทันที · ค่าที่ล่าไม่ได้บอกเหตุผลในหน้าต่าง (ถ้ากำลังล่า AUTO พักรอ)
+    // ข้อความปกติของหน้านี้ (ไม่มีปัญหา)
+    const idle = () => !more.hidden ? "กำหนดระยะล่าและการติดตามเพื่อน · มีผลทันที"
+      : running ? "กำลังล่า · ค่าที่เปลี่ยนมีผลทันที" : "ติ๊กเฉพาะสกิลที่ต้องการให้ AUTO ใช้ · มีผลทันที";
+    const apply = (said = "") => {
+      const problem = ctx.change(structuredClone(draft));
+      if (problem) note((running ? "AUTO พักอยู่ · " : "") + problem, true);
+      else note(said || idle());
+    };
     const extra = find<HTMLButtonElement>(".au-more");
     find("header span").textContent = ctx.area;
     find(".au-basic").textContent = ctx.archer ? "ยิงธนูโจมตีธรรมดา" : ctx.mage ? "ใช้เวทโจมตีธรรมดา" : "ใช้การโจมตีธรรมดา";
@@ -186,7 +214,7 @@ export class AutoWindow {
         draft.targets = ctx.types.filter(x => g.ids.includes(x) ? turnOn : draft.targets.includes(x));
         b.setAttribute("aria-pressed", String(turnOn));
         count();
-        note(name);
+        apply(name);
       };
     }
     const usable = new Set<string>();
@@ -217,6 +245,7 @@ export class AutoWindow {
           draft.skills = draft.skills.filter(s => s !== skill.id);
           if (toggle.checked) draft.skills.push(skill.id);
           picked();
+          apply(`${toggle.checked ? "ใช้" : "ไม่ใช้"} ${skill.name}`);
         };
       } else {
         if (entry?.kind === "item") itemIcon(entry.id, face, 46);
@@ -246,48 +275,52 @@ export class AutoWindow {
         r.value = String(draft[key]);
         r.style.setProperty("--au-pct", (draft[key]-Number(r.min))/(Number(r.max)-Number(r.min))*100 + "%");
         r.nextElementSibling!.textContent = key === "radius" ? draft.roam ? "ทั่วแมพ" : draft.radius + " ม." : draft[key] ? draft[key] + "%" : "ปิด";
-        r.oninput = () => { draft[key] = Number(r.value); update(); };
+        // แถบเลื่อนมีผลระหว่างลาก (เขียนลงเครื่องเมื่อหยุดลากราว 200 ms)
+        r.oninput = () => { draft[key] = Number(r.value); update(); apply(""); };
       }
       for (const key of ["basic","fair","loot","gear","back","follow","leave"] as const) {
         const toggle = input(key);
         toggle.checked = draft[key];
-        toggle.onchange = () => { draft[key] = toggle.checked; update(); };
+        toggle.onchange = () => { draft[key] = toggle.checked; update(); apply(""); };
       }
     };
-    local!.onclick = () => { draft.roam = false; update(); };
-    roam!.onclick = () => { draft.roam = true; draft.follow = false; update(); };
+    local!.onclick = () => { draft.roam = false; update(); apply(""); };
+    roam!.onclick = () => { draft.roam = true; draft.follow = false; update(); apply(""); };
 
     const show = (advanced:boolean) => {
       home.hidden = advanced;
       more.hidden = !advanced;
       (advanced ? more : home).scrollTop = 0;
       find("header b").textContent = advanced ? "ตั้งค่าเพิ่มเติม" : "ตั้งค่า AUTO";
-      save.textContent = advanced ? "ยกเลิก" : "บันทึก";
-      go.textContent = advanced ? "ตกลง" : "▶   เริ่มล่า";
-      note(advanced ? "กำหนดระยะล่าและการติดตามเพื่อน" : "ติ๊กเฉพาะสกิลที่ต้องการให้ AUTO ใช้");
+      backButton.hidden = !advanced;
+      showGo();
+      note(idle());
       update();
     };
-    const apply = (start:boolean, party = false) => {
-      const error = ctx.submit(structuredClone(draft), start);
-      if (error) return note(error, true);
-      this.close();
-      if (party) ctx.party();
-    };
-    let prior: AutoChoice;
     extra.onclick = () => {
-      prior = structuredClone(draft);
       show(true);
-      (input("radius").disabled ? save : input("radius")).focus({preventScroll:true});
+      (input("radius").disabled ? backButton : input("radius")).focus({preventScroll:true});
     };
     const back = () => { show(false); extra.focus({preventScroll:true}); };
-    save.onclick = () => {
-      if (more.hidden) return apply(false);
-      Object.assign(draft, prior);
-      back();
+    backButton.onclick = back;
+    // ปุ่มหลักปุ่มเดียว: เริ่มล่า (เริ่มได้แล้วปิดหน้าต่างให้เห็นการล่า) หรือหยุดล่า (หน้าต่างยังเปิด แก้ค่าต่อได้)
+    go.onclick = () => {
+      const started = !running;
+      const error = ctx.go();
+      if (error) return note(error, true);
+      if (started) return this.close();
+      running = false;
+      showGo();
     };
-    go.onclick = () => more.hidden ? apply(true) : back();
-    find(".au-party-button").onclick = () => apply(false, true);
+    find(".au-party-button").onclick = () => { this.close(); ctx.party(); };
+    this.onRunning = (now, text) => {
+      running = now;
+      showGo();
+      if (text) note(text, text.startsWith("AUTO พักอยู่"));
+      else note(idle());
+    };
     show(false);
+    if (ctx.note) note(ctx.note, true);
     this.restore = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
     window.addEventListener("resize", this.fit);
     this.fit();
@@ -295,6 +328,7 @@ export class AutoWindow {
   }
 
   close() {
+    this.onRunning = undefined;
     window.removeEventListener("resize", this.fit);
     if (!this.dialog.open) return;
     this.dialog.close();

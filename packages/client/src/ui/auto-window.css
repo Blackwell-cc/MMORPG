@@ -102,6 +102,8 @@
 .auto-window .au-error { color:#ffc78a; }
 .auto-window footer button { min-width:176px; height:42px; border-radius:9px; border:2px solid #714412; background:linear-gradient(#fff9e6,#f4dcad); color:#5b3716; font-size:19px; box-shadow:inset 0 0 0 2px #ffefc5,0 2px #462804; }
 .auto-window footer .au-go { background:linear-gradient(#ffdc86,#e7a536); }
+/* (G12.15) ปุ่มหลักตอนกำลังล่า = หยุดล่า */
+.auto-window footer .au-go[data-running=true] { background:linear-gradient(#ffd6c2,#e8916c); }
 .auto-window.au-narrow .au-body { grid-template-columns:1fr; gap:22px; }
 .au-narrow .au-body section+section { border-left:0; }
 .auto-window.au-narrow header b { font-size:24px; }

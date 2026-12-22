@@ -5,15 +5,17 @@
 //   node tools/e2e/auto-keeps.mjs --client http://localhost:5301 --port 2801 --size 1366x768 --out <โฟลเดอร์> [--skip-mage] [--skip-archer]
 // ตรวจ:
 //   a1. ตัวละครใหม่ (ไม่มีค่าที่บันทึก) เปิดหน้า AUTO: มอน 6 ชนิดติ๊กครบ "เลือก 6 / 6" · ภาพ auto-targets-all.png
-//   a2. เลิกติ๊กแล้วติ๊กกลับได้ทุกชนิด ไม่มีข้อความ "เลือกได้ไม่เกิน 4 ชนิด" · บันทึกแล้วค่าในเครื่องมี 6 ชนิด
+//   a2. เลิกติ๊กแล้วติ๊กกลับได้ทุกชนิด ไม่มีข้อความ "เลือกได้ไม่เกิน 4 ชนิด" · (G12.15) ไม่ต้องกดบันทึก: ค่าในเกมเปลี่ยนทันที ค่าในเครื่องมี 6 ชนิด
 //   a3. ค่าเก่าในเครื่อง (4 ชนิด บันทึกก่อน G12.9 ไม่มีรุ่น) โหลดตามเดิม "เลือก 4 / 6" · ภาพ auto-targets-old4.png
 //   a3b. ค่าเริ่มต้นเดิม (สไลม์ + เห็ด ไม่มีรุ่น) โหลดเป็นทุกตัว "เลือก 6 / 6"
 //   a4. เริ่มล่า (ติ๊กสกิลช่อง 1 ปิดยามานา) AUTO ตีเอง
+//   a4b. (G12.15) เปิดหน้าตั้งค่าระหว่างล่า: AUTO ไม่หยุดและตีต่อ · เลื่อนรัศมีมีผลทันที จุดเริ่มเดิม · ปุ่มท้ายมีแค่ "กลับ" กับ "หยุดล่า"
+//   a4c. (G12.15) เลิกติ๊กมอนทุกตัวระหว่างล่า: AUTO พักพร้อมบอกเหตุผลในหน้าต่าง (ไม่หยุดเงียบ) · ติ๊กกลับแล้วล่าต่อ
 //   a5. ระหว่าง AUTO กด Q T เลข 3 และคลิกซ้าย: AUTO ไม่หยุด · กระแทกโล่ (T ไม่ได้ติ๊กให้ AUTO) ออกท่าจริง · AUTO ตีต่อหลังจากนั้น
 //   a6. มานาหมด (ไม่มียามานา): AUTO ไม่หยุด ตีธรรมดาต่ออีก 6 วินาที
 //   a7. ยังหยุดเมื่อเดินเอง: W · คลิกขวา · Shift
 //   a8. (Mage ถ้าไม่ใส่ --skip-mage) กด Q และคลิกซ้ายระหว่าง AUTO ไม่หยุด · W หยุด
-//   a8b. (Archer G5.31 ถ้าไม่ใส่ --skip-archer) เหมือน a8 และท่าที่ออกต้องเป็น archer.basic
+//   a8b. (Archer G5.31 ถ้าไม่ใส่ --skip-archer) เหมือน a8 และท่าที่ออกเป็นท่าของ Archer เท่านั้น (G12.14 AUTO ใช้สกิลบนแถบลัดด้วย ไม่ใช่แค่ archer.basic)
 //   a9. ไม่มี error ในหน้าเว็บ
 // ไม่ตรวจ: AUTO ในแท็บที่ซ่อน (tools/check-auto-tabs.cjs ของ Codex) · ยา HP หมดแล้วหยุด (เทสต์ client auto-keeps-hunting)
 import { spawn } from "node:child_process";
@@ -28,6 +30,9 @@ const opt = (name, fallback) => {
   return i >= 0 && args[i + 1] && !args[i + 1].startsWith("--") ? args[i + 1] : fallback;
 };
 const flag = (name) => args.includes(`--${name}`);
+// (G12.15) a2v เทียบกับรุ่นในโค้ดเกม ไม่ใช่ตัวเลขตายตัว
+const SAVE_VERSION = Number(/export const AUTO_SAVE_VERSION = (\d+);/.exec(fs.readFileSync(new URL("../../packages/client/src/logic/auto-hunt.ts", import.meta.url), "utf8"))?.[1]);
+if (!Number.isInteger(SAVE_VERSION)) throw new Error("อ่าน AUTO_SAVE_VERSION จาก auto-hunt.ts ไม่ได้");
 const CLIENT = opt("client", "http://localhost:5173").replace(/\/$/, "");
 const GAME_PORT = Number(opt("port", "2567"));
 const [W, H] = opt("size", "1366x768").split("x").map(Number);
@@ -247,19 +252,23 @@ async function warrior(page) {
   await clickIn(page, ".au-targets button", 1);
   await clickIn(page, ".au-targets button", 4);
   const four = await panel(page);
+  const liveFour = await page.eval("__upclass.scene.auto.config.targets.length");
   await clickIn(page, ".au-targets button", 1);
   await clickIn(page, ".au-targets button", 4);
   p = await panel(page);
-  await clickIn(page, ".au-save");
-  const key = await waitFor("บันทึกค่าในเครื่อง", () => savedKey(page), 5_000);
+  // (G12.15) ไม่มีปุ่มบันทึก: ค่าลงเครื่องเองหลังเลิกติ๊กราว 200 ms
+  const key = await waitFor("บันทึกค่าในเครื่อง", async () => { const k = await savedKey(page);
+    return k && JSON.parse(await page.eval(`localStorage.getItem(${JSON.stringify(k)})`)).targets.length === 6 ? k : undefined; }, 5_000);
   const saved = JSON.parse(await page.eval(`localStorage.getItem(${JSON.stringify(key)})`));
-  check("a2", "ติ๊กกลับได้ครบทุกชนิดและบันทึก 6 ชนิด", four.count === "เลือก 4 / 6" && p.count === "เลือก 6 / 6" && !p.error && saved.targets.length === 6,
-    { four: four.count, back: p.count, note: p.note, saved: saved.targets.length });
+  check("a2", "ติ๊กกลับได้ครบทุกชนิด มีผลทันที (ไม่ต้องกดบันทึก) และลงเครื่อง 6 ชนิด", four.count === "เลือก 4 / 6" && liveFour === 4 && p.count === "เลือก 6 / 6" && !p.error && saved.targets.length === 6,
+    { four: four.count, liveFour, back: p.count, note: p.note, saved: saved.targets.length });
+  await clickIn(page, ".au-close");
 
   // a3 ค่าเก่า 4 ชนิดโหลดตามเดิม (ค่าที่บันทึกก่อน G12.9 ไม่มี v)
   const legacy = (targets) => page.eval(`(() => { const k = ${JSON.stringify(key)}; const { v, ...rest } = JSON.parse(localStorage.getItem(k));
     localStorage.setItem(k, JSON.stringify({ ...rest, targets: ${JSON.stringify(targets)} })); return v; })()`);
-  check("a2v", "ค่าที่บันทึกหลัง G12.9 มีรุ่น", saved.v === 2, { v: saved.v });
+  // รุ่นที่บันทึกต้องตรงกับ AUTO_SAVE_VERSION ในโค้ดเกม (อ่านจากไฟล์) · ถ้าบันทึกรูปแบบเก่าจะจับได้
+  check("a2v", "ค่าที่บันทึกมีรุ่นตรงกับโค้ดเกม (AUTO_SAVE_VERSION)", saved.v === SAVE_VERSION, { v: saved.v, game: SAVE_VERSION });
   await legacy(["slime.leaf", "puffcap.sleepy"]);
   await join(page, "w");
   p = await openSettings(page);
@@ -291,6 +300,40 @@ async function warrior(page) {
   const first = await waitFor("AUTO ออกท่าเอง", async () => ((await ownSwings(page)) ?? []).length > 0, 40_000);
   log("ภาพ", await page.shot("auto-running.png"));
   check("a4", "เริ่มล่าและ AUTO ตีเอง", first);
+
+  // a4b (G12.15) เปิดหน้าตั้งค่าระหว่างล่า: ไม่หยุด ตีต่อ · รัศมีใหม่มีผลทันที จุดเริ่มเดิม · ไม่มีปุ่มบันทึก/ตกลง/ยกเลิก
+  const origin0 = await page.eval("JSON.stringify(__upclass.scene.auto.run?.origin ?? null)");
+  const radius0 = await page.eval("__upclass.scene.auto.config.radius");
+  const radius1 = radius0 === 10 ? 20 : 10;
+  await openSettings(page);
+  const swings0 = (await ownSwings(page)).length;
+  await page.eval(`(() => { const d = document.querySelector("dialog.auto-window"); d.querySelector(".au-more").click();
+    const r = d.querySelector('input[name="radius"]'); r.value = "${radius1}"; r.dispatchEvent(new Event("input")); return true; })()`);
+  await sleep(3000);
+  const live = await page.eval(`({ on: __upclass.scene.auto.active, radius: __upclass.scene.auto.config.radius, origin: JSON.stringify(__upclass.scene.auto.run?.origin ?? null),
+    buttons: [...document.querySelectorAll("dialog.auto-window footer button")].filter((b) => !b.hidden).map((b) => b.textContent.trim()) })`);
+  const swings1 = (await ownSwings(page)).length;
+  log("ภาพ", await page.shot("auto-live-settings.png"));
+  check("a4b", "เปิดหน้าตั้งค่าระหว่างล่า: AUTO ไม่หยุด ตีต่อ รัศมีใหม่มีผลทันที จุดเริ่มเดิม ปุ่มท้ายมีแค่กลับกับหยุดล่า",
+    live.on && live.radius === radius1 && live.origin === origin0 && swings1 > swings0 && live.buttons.join("|") === "‹ กลับ|■   หยุดล่า",
+    { ...live, radius1, origin0, swings: [swings0, swings1] });
+
+  // a4c (G12.15) เลิกติ๊กมอนทุกตัวระหว่างล่า: พักพร้อมเหตุผล ไม่หยุดเงียบ · ติ๊กกลับแล้วล่าต่อ
+  await clickIn(page, ".au-back");
+  const unpress = (want) => page.eval(`(() => { for (const b of document.querySelectorAll(".au-targets button")) if ((b.getAttribute("aria-pressed") === "true") === ${want}) b.click(); return true; })()`);
+  await unpress(true);
+  await sleep(800);
+  const paused = await panel(page);
+  const pausedOn = await autoOn(page);
+  await unpress(false);
+  await sleep(1500);
+  const resumed = await panel(page);
+  const resumedOn = await autoOn(page);
+  await clickIn(page, ".au-close");
+  await sleep(500);
+  check("a4c", "เลิกติ๊กมอนทุกตัวระหว่างล่า: AUTO พักและบอกเหตุผลในหน้าต่าง · ติ๊กกลับแล้วล่าต่อ",
+    pausedOn && paused.error && /AUTO พักอยู่/.test(paused.note ?? "") && resumedOn && !resumed.error && resumed.count === "เลือก 6 / 6" && await autoOn(page),
+    { paused: paused.note, resumed: resumed.note });
 
   // a5 กดเองระหว่าง AUTO ไม่หยุด
   const before = (await ownSwings(page)).length;
@@ -348,7 +391,7 @@ async function warrior(page) {
 
 /** (G5.32 แชมป์ 19 ธ.ค.) คลาสทดลองยิงไกล Mage (a8) และ Archer (a8b) ใช้ข้อตรวจเดียวกัน · Archer ตรวจด้วยว่าท่าที่ออกเป็นลูกศร */
 async function ranged(page, kind) {
-  const C = kind === "archer" ? { id: "a8b", who: "a", name: "Archer", move: "archer.basic" } : { id: "a8", who: "m", name: "Mage", move: undefined };
+  const C = kind === "archer" ? { id: "a8b", who: "a", name: "Archer", move: "archer." } : { id: "a8", who: "m", name: "Mage", move: undefined };
   await join(page, C.who, { [kind]: "1" });
   await clickIn(page, '[data-hunt="toggle"]');
   await waitFor(`AUTO เริ่ม (${C.name})`, () => autoOn(page), 8_000);
@@ -366,8 +409,8 @@ async function ranged(page, kind) {
   await sleep(300);
   const stopped = !(await autoOn(page));
   const moves = [...new Set(await ownSwings(page))];
-  const rightMove = !C.move || (moves.length === 1 && moves[0] === C.move);
-  check(C.id, `${C.name} กด Q และคลิกซ้ายระหว่าง AUTO ไม่หยุด · W หยุด${C.move ? " · ยิงด้วย " + C.move : ""}`,
+  const rightMove = !C.move || (moves.length > 0 && moves.every((m) => m.startsWith(C.move)));
+  check(C.id, `${C.name} กด Q และคลิกซ้ายระหว่าง AUTO ไม่หยุด · W หยุด${C.move ? " · ยิงเฉพาะท่าของ Archer" : ""}`,
     stayed.every(Boolean) && more && stopped && rightMove, { stayed, more, stopped, moves });
 }
 

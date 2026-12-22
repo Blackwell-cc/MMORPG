@@ -95,7 +95,9 @@ test("G12.10 only walking takes control back from AUTO", () => {
   assert.match(control, /this\.config = autoLoad\(JSON\.parse\(localStorage\.getItem/, "saved settings load through autoLoad, per map");
   assert.match(control, /localStorage\.setItem\(this\.keyOf\(mapId\), JSON\.stringify\(autoSaved\(config\)\)\)/, "saves carry the version");
   for (const reason of ["ตัวละครล้ม", "ออกจากพื้นที่ล่า", "หยุดล่าแล้ว", "กระเป๋าเต็ม"]) assert.ok(control.includes(`"${reason}"`), reason);
-  for (const reason of ["เปลี่ยนแผนที่", "ขาดการเชื่อมต่อ"]) assert.ok(field.includes(`this.auto.stop("${reason}")`), reason);
+  assert.ok(field.includes(`this.auto.stop("เปลี่ยนแผนที่")`), "เปลี่ยนแผนที่");
+  // (G12.15) หลุดชั่วครู่ AUTO รอได้ราว 2 วินาที: FieldScene ส่งสถานะให้ linkStatus ซึ่งหยุดด้วยเหตุผลเดิม
+  assert.ok(control.includes(`this.stop("ขาดการเชื่อมต่อ")`), "ขาดการเชื่อมต่อ");
 });
 
 test("21 ธ.ค. AUTO settings are per map: targets come from the map, default ticks every type there", () => {
