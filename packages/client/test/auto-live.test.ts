@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { AUTO_STALL_MS, AUTO_STALL_SKIP_MS, StallWatch } from "../src/logic/auto-live.ts";
 import { AUTO_BLIP_MS, AUTO_SAVE_DELAY_MS, SaveSoon, autoBlip, autoGoLabel, autoLiveChoice, autoPress, autoProblemStep } from "../src/logic/auto-live.ts";
 import { AUTO_DEFAULT, AUTO_SAVE_VERSION, autoLoad, autoSaved, canHunt } from "../src/logic/auto-hunt.ts";
 import { FIELD_MONSTER_TYPE_IDS } from "@upclass/shared/data/slime.ts";
@@ -118,4 +119,55 @@ test("G12.15 FieldScene hands link status and hidden-tab blips to AUTO instead o
   assert.doesNotMatch(field, /if \(status !== "connected"\) this\.auto\.stop\("ขาดการเชื่อมต่อ"\);/);
   assert.match(field, /this\.link\.status !== "connected"\) \{\s*this\.auto\.tick\(now\);\s*return;\s*\}/);
   assert.match(field, /if \(this\.transferTo !== undefined\) \{\s*this\.auto\.stop\("ออกจากพื้นที่ล่า"\);/, "a map transfer still stops at once");
+});
+
+test("G12.16 a target healed back to full after every hit (shot across the stream) is skipped after about 8 s of attacking", () => {
+  const w = new StallWatch();
+  const max = 120;
+  let skippedAt: number | undefined;
+  // AUTO decides about every 250 ms; each arrow lands for 18 but the server restores full HP on its next tick
+  for (let t = 0; t <= 12_000 && skippedAt === undefined; t += 250) if (w.attack({ id: "m1", hp: t % 500 === 0 ? max : max - 18 }, t)) skippedAt = t;
+  assert.ok(skippedAt !== undefined, "skipped");
+  assert.ok(skippedAt! >= AUTO_STALL_MS && skippedAt! <= AUTO_STALL_MS + 500, `about 8 s after the first hit (${skippedAt})`);
+  assert.equal(AUTO_STALL_SKIP_MS, 20_000);
+  assert.equal(w.attack({ id: "m2", hp: 50 }, 12_000), false, "the next monster starts a fresh count");
+});
+
+test("G12.16 slow but steady progress is never skipped, and shield damage counts as progress", () => {
+  const slow = new StallWatch();
+  // a strong monster: 1 HP lost every 7 s over 90 s
+  for (let t = 0, hp = 900; t <= 90_000; t += 250) {
+    if (t > 0 && t % 7000 === 0) hp -= 1;
+    assert.equal(slow.attack({ id: "boss", hp }, t), false, `not skipped at ${t}`);
+  }
+  const shield = new StallWatch();
+  // HP stays full while the shield is chipped down, then HP starts dropping
+  for (let t = 0, sh = 60, hp = 100; t <= 40_000; t += 250) {
+    if (t % 4000 === 0 && t > 0) { if (sh > 0) sh -= 10; else hp -= 5; }
+    assert.equal(shield.attack({ id: "goblin", hp, shield: sh }, t), false, `not skipped at ${t}`);
+  }
+});
+
+test("G12.16 only time spent attacking counts: walking, picking up or waiting between attacks does not", () => {
+  const w = new StallWatch();
+  w.attack({ id: "m1", hp: 100 }, 0);
+  // long gaps (approaching, picking up a drop): at most 1 s of each gap counts
+  let t = 0;
+  for (let i = 0; i < 7; i++) assert.equal(w.attack({ id: "m1", hp: 100 }, (t += 5000)), false, `gap ${i}`);
+  assert.equal(w.attack({ id: "m1", hp: 100 }, (t += 5000)), true, "eight seconds of counted attacking");
+  const c = new StallWatch();
+  c.attack({ id: "a", hp: 100 }, 0);
+  c.attack({ id: "a", hp: 100 }, 7000);
+  c.clear();
+  assert.equal(c.attack({ id: "a", hp: 100 }, 7500), false, "clear (a new hunt) starts over");
+});
+
+test("G12.16 AUTO skips a stalled target through the avoid list for 20 s, without stopping or a notice", () => {
+  const src = readFileSync(new URL("../src/scenes/auto-control.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const at = src.indexOf("this.stall.attack(order.target, now)");
+  assert.ok(at > 0, "every attack decision goes through the stall check");
+  const block = src.slice(at, at + 220);
+  assert.match(block, /this\.avoid\.set\(order\.target\.id, now \+ AUTO_STALL_SKIP_MS\);\s*delete r\.focus;\s*return;/);
+  assert.doesNotMatch(block, /this\.stop\(|notice\(/, "not a stop and no notice");
+  assert.match(src, /this\.avoid\.clear\(\);\s*this\.stall\.clear\(\);/, "a new hunt starts with a fresh count");
 });
