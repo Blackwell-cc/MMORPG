@@ -2120,7 +2120,7 @@ export class ArtWorld implements WorldRenderer {
   private drawMonsterLabel(ctx: CanvasRenderingContext2D, m: SlimeView, now: number, below: boolean): void {
     const stunned = !!m.stunLook(now);
     const selected = m.targeted && !stunned;
-    const caption = monsterCaption(m.typeId);
+    const caption = monsterCaption(m.typeId, m.level);
     if (!caption) return;
     // Keep BREAK, stars and bonus timer readable. A lowered bar already has a gap for its caption.
     const at = stunned ? m.y + 83 : below ? m.y + 16 : m.y - m.barOffset() - 15;

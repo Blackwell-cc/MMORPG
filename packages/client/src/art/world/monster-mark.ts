@@ -11,10 +11,12 @@ export const elementArt = {
 } satisfies Record<Element, string>;
 const images = new Map<Element, HTMLImageElement>();
 
-export function monsterCaption(typeId: string): string {
+/** (G6.77) level = เลเวลจริงของตัวนั้นจากเซิร์ฟเวอร์ (จุดเควสหลักตั้งต่างจากเลเวลของชนิด) · ไม่มี = เลเวลของชนิด */
+export function monsterCaption(typeId: string, actual?: number): string {
   const def = MONSTER_TYPES[typeId];
   if (!def) return "";
-  const level = def.level ? `Lv. ${def.level}` : "";
+  const lv = actual || def.level;
+  const level = lv ? `Lv. ${lv}` : "";
   return [level, def.name].filter(Boolean).join("  ");
 }
 
