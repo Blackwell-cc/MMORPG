@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
-import { HOVER_DELAY_MS, HOVER_DRAG_PX, HOVER_PINNED_DELAY_MS, HoverGate, hoverDelay, isDoubleClick, type HoverTimers } from "../src/logic/hover-gate.ts";
+import { HOVER_DELAY_MS, HOVER_DRAG_PX, HOVER_PINNED_DELAY_MS, HoverGate, hoverDelay, isDoubleClick, tipScale, type HoverTimers } from "../src/logic/hover-gate.ts";
 import { V88_POPUP, placePopup, v88BagKey } from "../src/logic/bag-v88.ts";
 import { itemCardData } from "../src/logic/item-card.ts";
 import {
@@ -157,6 +157,13 @@ test("G7.113 กระเป๋าและช่องสวมใช้เว�
   assert.match(bag, /if \(!id \|\| !slot\.dataset\.stack \|\| !this\.isShown\("character"\)\) return;\s*if \(this\.detail\?\.equippedSlot === id\) return;\s*this\.openEquippedDetail\(id, true\);/);
 });
 
+test("G7.113 กล่องลอยอ่านง่ายทุกจอ: 1080 สูง = เต็มขนาด · 768 สูงไม่เล็กกว่า 0.85 · จอใหญ่ไม่ขยายเกิน", () => {
+  assert.equal(tipScale(1080), 1);
+  assert.equal(tipScale(1440), 1);
+  assert.equal(tipScale(768), 0.85);
+  assert.equal(tipScale(1000), 1000 / 1080);
+});
+
 test("G7.114 ดับเบิลคลิก = คลิกที่ detail 2 พอดี · คลิกที่สามไม่ส่งซ้ำ", () => {
   assert.equal(isDoubleClick({ detail: 1 }), false);
   assert.equal(isDoubleClick({ detail: 2 }), true);
@@ -230,7 +237,7 @@ test("G7.113 กระเป๋าและกล่องลอยใช้ ite
   const shop = src("ui/shop-d2.ts");
   assert.match(shop, /hoverItem\(slot, \(\) => \{/, "กระเป๋าข้างร้าน");
   assert.match(shop, /if \(!bronTip\) hoverItem\(card,/, "การ์ดร้าน (อุปกรณ์บรอนใช้กล่องของบรอน)");
-  assert.match(src("art/hud/art-hud.ts"), /itemTip\(\)\.show\(b, \{ itemTypeId: item\.itemTypeId,/, "ยาในแถบลัด");
+  assert.match(src("art/hud/art-hud.ts"), /itemTip\(\)\.show\(b, \{ itemTypeId: item\.itemTypeId,[^\n]*TH\.potion\.slotItemHint\(d\.key\), \{ above: this\.hotbarTop\(\) \}\);/, "ยาในแถบลัด (กล่องเหนือทั้งแถบ ไม่ทับช่องอื่นและปุ่มเล็ก)");
   assert.match(src("ui/quest-offer.ts"), /hoverItem\(badge\.parentElement,/, "รางวัลเควส");
   const tip = src("ui/item-hover.ts");
   assert.match(tip, /\.itip\{position:fixed;[^}]*pointer-events:none/);

@@ -1523,13 +1523,14 @@ export class ArtHud implements HudView {
     const hide = () => this.hideTip(i);
     // (G7.113 แชมป์ 23 ธ.ค.) ช่องที่มียา: ชี้ค้าง ~100 ms = กล่องรายละเอียดชุดเดียวกับกระเป๋า (ท้ายกล่องบอกปุ่มที่กด)
     // แทนป้ายเล็กเหนือช่องตอนชี้ด้วยเมาส์ · คลิกและโฟกัสยังขึ้นป้ายเล็กเหมือนเดิม · ลากออกจากช่องแล้วกล่องปิด
+    // กล่องอยู่เหนือช่อง ("above") ไม่ทับช่องอื่นในแถบ
     const itemOf = () => (d.kind === "slot" && !this.skillFaces.has(d.key) ? this.itemFaces.get(d.key) : undefined);
     if (d.kind === "slot") {
       bindHover(b, () => {
         const item = itemOf();
         if (!item) return;
         this.hideTip(i);
-        itemTip().show(b, { itemTypeId: item.itemTypeId, name: ITEM_TYPES[item.itemTypeId]?.name ?? item.itemTypeId, qty: item.count }, TH.potion.slotItemHint(d.key));
+        itemTip().show(b, { itemTypeId: item.itemTypeId, name: ITEM_TYPES[item.itemTypeId]?.name ?? item.itemTypeId, qty: item.count }, TH.potion.slotItemHint(d.key), { above: this.hotbarTop() });
       }, () => itemTip().hide(b));
     }
     b.addEventListener("pointerenter", (e) => {
@@ -1546,6 +1547,16 @@ export class ArtHud implements HudView {
       if (this.volleyRank && this.combat && skill && !skill.dim) this.archerPress?.(skill.skillId);
       else show();
     });
+  }
+
+  /** (G7.113) ขอบบนของแถบลัดบนจอ (รวมปุ่มเล็ก Shift / คลิกเหนือช่อง) · กล่องรายละเอียดยาวางเหนือเส้นนี้ */
+  private hotbarTop(): number {
+    let top = Infinity;
+    for (const n of this.hotbar.el.querySelectorAll(".ahud-hit")) {
+      const r = n.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) top = Math.min(top, r.top);
+    }
+    return Number.isFinite(top) ? top : window.innerHeight;
   }
 
   /** (เฟส 2) ปล่อยของที่ลาก: ยาไปทางเดิมของร้านยา · สกิลไปทางใหม่ (from "skill" = หน้าต่างสกิล อื่น ๆ = ปุ่มช่องเดิม) */

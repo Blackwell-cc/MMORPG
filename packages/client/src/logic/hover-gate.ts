@@ -18,6 +18,14 @@ export function hoverDelay(pinned: boolean): number {
 /** ระยะเดียวกับการเริ่มลากของแถบลัด (ui/hotbar-drag.ts DRAG_START_PX) */
 export const HOVER_DRAG_PX = 6;
 
+/**
+ * (G7.113 · แชมป์ 23 ธ.ค. ดูภาพจริง) ขนาดกล่องลอยตามความสูงจอ: 1080 ขึ้นไป = 1 · ต่ำสุด 0.85
+ * เดิมต่ำสุด 0.7 ตัวหนังสือที่ 1366 × 768 เล็กกว่ากล่องในกระเป๋า อ่านยาก
+ */
+export function tipScale(viewHeight: number): number {
+  return Math.max(0.85, Math.min(1, viewHeight / 1080));
+}
+
 export interface HoverTimers {
   set(fn: () => void, ms: number): unknown;
   clear(id: unknown): void;

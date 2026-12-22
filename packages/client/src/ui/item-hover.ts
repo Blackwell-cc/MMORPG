@@ -3,7 +3,7 @@
 // - ItemTip: กล่องลอยสำหรับร้าน คลัง และแถบลัด · ข้อมูลชุดเดียวกับกล่องในกระเป๋า (logic/item-card.ts)
 //   หน้าตาแบบกล่องชี้ของในร้านบรอน (bron-tip) ที่มีในเกมแล้ว ไม่มีภาพใหม่ · pointer-events:none จึงไม่บังคลิก
 //   วางข้างของ (ขวาก่อน ไม่พอ = ซ้าย) ไม่ทับของใต้เมาส์
-import { HoverGate } from "../logic/hover-gate.ts";
+import { HoverGate, tipScale } from "../logic/hover-gate.ts";
 import { itemCardData, type ItemCardContext, type ItemCardLine } from "../logic/item-card.ts";
 import { TH } from "../logic/text-th.ts";
 import { formatCount } from "../art/hud/hud-math.ts";
@@ -66,13 +66,20 @@ function add(parent: HTMLElement, tag: string, cls = "", text?: string): HTMLEle
   return n;
 }
 
+/** "side" = ข้างช่อง · { above: y } = เหนือเส้น y บนจอ (แถบลัด: เหนือทั้งแถบ ไม่ทับปุ่มเล็กเหนือช่อง) */
+export type TipSide = "side" | { above: number };
+
 /** กล่องลอยตัวเดียวทั้งเกม (ชี้ได้ทีละชิ้น) */
 export class ItemTip {
   private root: HTMLDivElement | undefined;
   private anchor: HTMLElement | undefined;
+  private where: TipSide = "side";
 
-  /** แสดงข้อมูลของ line ข้าง anchor · hint = บรรทัดวิธีใช้ท้ายกล่อง (ช่องลัด) */
-  show(anchor: HTMLElement, line: ItemCardLine, hint?: string): void {
+  /**
+   * แสดงข้อมูลของ line ข้าง anchor · hint = บรรทัดวิธีใช้ท้ายกล่อง (ช่องลัด)
+   * where: "side" = ขวาของช่อง (ไม่พอไปซ้าย) · { above: y } = เหนือเส้น y กึ่งกลางตรงช่อง (แถบลัดล่างจอ · ที่ไม่พอไปข้าง)
+   */
+  show(anchor: HTMLElement, line: ItemCardLine, hint?: string, where: TipSide = "side"): void {
     if (!anchor.isConnected) return;
     ensureStyle();
     const root = (this.root ??= (() => {
@@ -116,6 +123,7 @@ export class ItemTip {
     add(root, "div", "itip-sell", `${TH.v88.sell} · ${card.sellPrice === undefined ? TH.v88.sellNo : TH.v88.sellEach(formatCount(card.sellPrice))}`);
     if (hint) add(root, "div", "itip-hint", hint);
     this.anchor = anchor;
+    this.where = where;
     root.hidden = false;
     this.place();
   }
@@ -145,11 +153,17 @@ export class ItemTip {
   private place(): void {
     const root = this.root!, anchor = this.anchor!;
     const vw = window.innerWidth, vh = window.innerHeight;
-    // ย่อตามจอแบบเดียวกับหน้าต่าง (จอ 1080 สูง = เต็มขนาด · 768 ≈ 0.75)
-    const scale = Math.max(0.7, Math.min(1, vh / 1080));
+    // ย่อตามจอ: จอ 1080 สูง = เต็มขนาด · (แชมป์ 23 ธ.ค. ดูภาพจริง) ไม่เล็กกว่า 0.85 ตัวหนังสือยังอ่านง่ายที่ 1366 × 768
+    const scale = tipScale(vh);
     root.style.transform = `scale(${scale})`;
     const w = root.offsetWidth * scale, h = root.offsetHeight * scale;
     const r = anchor.getBoundingClientRect();
+    const above = typeof this.where === "object" ? Math.min(r.top, this.where.above) - GAP - h : -1;
+    if (above >= EDGE) {
+      root.style.left = `${Math.round(Math.max(EDGE, Math.min(vw - EDGE - w, r.left + r.width / 2 - w / 2)))}px`;
+      root.style.top = `${Math.round(above)}px`;
+      return;
+    }
     let x = r.right + GAP;
     if (x + w > vw - EDGE) x = r.left - GAP - w;
     if (x < EDGE) x = Math.max(EDGE, Math.min(vw - EDGE - w, r.right + GAP));

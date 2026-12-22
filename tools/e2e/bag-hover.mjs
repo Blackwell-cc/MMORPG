@@ -247,8 +247,9 @@ const level = (page) => page.read("(() => { const s = __upclass.scene; return s.
 const jobId = (page) => page.read("__upclass.scene.noviceGrowth?.jobId ?? ''");
 const notices = async (page) => (await hud(page, "notices()")) ?? [];
 /** ไอคอนในกล่องรายละเอียด V88 (ภาพโหลดจริง) */
-const popIcon = (page) => page.eval(`(() => { const p = document.querySelector(".v88-pop"); if (!p || p.hidden) return null; const i = p.querySelector("img");
-  const u = p.querySelector(".ui-item"); return { icon: u?.dataset?.icon ?? null, src: i ? (i.currentSrc || i.src) : "", loaded: !!i && i.complete && i.naturalWidth > 0 }; })()`).catch(() => null);
+const popIcon = (page) => page.eval(`(() => { const p = document.querySelector(".v88-pop"); if (!p || p.hidden) return null; const box = p.querySelector(".v88-pop-ico"); const u = box?.querySelector(".ui-item");
+  const i = u instanceof HTMLImageElement ? u : box?.querySelector("img"); const bg = u ? getComputedStyle(u).backgroundImage : "";
+  return { icon: u?.dataset?.icon ?? null, src: i ? (i.currentSrc || i.src) : bg, loaded: i ? i.complete && i.naturalWidth > 0 : bg.startsWith("url") }; })()`).catch(() => null);
 
 /** ปิดทุกหน้าต่าง (Esc ทีละบาน) */
 async function closeAll(page) {
@@ -538,13 +539,14 @@ try {
     await sleep(200);
     const tip = await hoverAt(page, center(slot.box), () => itip(page), "กล่องยาในช่องลัด");
     const small = await visible(page, ".ahud-tip");
+    const bar = (await hud(page, "blocks()"))?.hotbar;
     await page.shot("h3-hotbar-hover.png");
     await page.move(Math.round(W * 0.5), Math.round(H * 0.3));
     await sleep(300);
     const gone = await itip(page);
-    check("h3", "ชี้ยาในช่องลัด 3: กล่องรายละเอียดชุดเดียวกัน (ชื่อ ราคาขาย ปุ่มที่กด) ไม่รับคลิก · ป้ายเล็กไม่ซ้อน · ออกแล้วปิด",
-      !!tip && tip.name === name(POTION) && /กด 3/.test(tip.hint) && tip.pe === "none" && !overlap(tip.box, slot.box) && !small && !gone,
-      { tip: tip && { name: tip.name, hint: tip.hint, sell: tip.sell }, smallTip: small, afterLeave: !!gone });
+    check("h3", "ชี้ยาในช่องลัด 3: กล่องรายละเอียดชุดเดียวกัน (ชื่อ ราคาขาย ปุ่มที่กด) อยู่เหนือแถบลัด ไม่รับคลิก · ป้ายเล็กไม่ซ้อน · ออกแล้วปิด",
+      !!tip && tip.name === name(POTION) && /กด 3/.test(tip.hint) && tip.pe === "none" && !overlap(tip.box, slot.box) && !!bar && !overlap(tip.box, bar) && !small && !gone,
+      { tip: tip && { name: tip.name, hint: tip.hint, sell: tip.sell, box: tip.box }, hotbar: bar, smallTip: small, afterLeave: !!gone });
   }
 
   // ---------- h5 (G7.113) ร้านพริม ----------
