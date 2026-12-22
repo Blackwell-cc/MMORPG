@@ -17,7 +17,8 @@ import { drawElement, monsterCaption } from "./monster-mark.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { MoonRipples } from "./paint-moon.ts";
 import { paintWind } from "./paint-wind.ts";
-import { paintPollen } from "./paint-pollen.ts";
+// (G9.75) ตัววาดเกสรรุ่นเร็วของเรา ภาพเหมือน paint-pollen.ts ของ Codex ที่ไม่แก้
+import { paintPollenFast } from "./pollen-paint.ts";
 import { paintMeadow } from "./paint-meadow.ts";
 import { fieldRange, paintVillage } from "./paint-village.ts";
 import type { MapLayout } from "@upclass/shared/data/maps.ts";
@@ -1171,7 +1172,7 @@ export class ArtWorld implements WorldRenderer {
       art.drawFlat(ctx, view);
       if (this.layout?.id === "moon-mirror-01") this.moonRipples.paint(ctx, view, now, this.players.values(), REDUCED_MOTION?.matches ?? CALM);
       if (this.layout?.id === "wind-rise-01" && !(REDUCED_MOTION?.matches ?? CALM)) paintWind(ctx,view,now);
-      if (this.layout?.id === "pollen-bells-01") paintPollen(ctx,view,(REDUCED_MOTION?.matches ?? CALM) ? 0 : now);
+      if (this.layout?.id === "pollen-bells-01") paintPollenFast(ctx,view,(REDUCED_MOTION?.matches ?? CALM) ? 0 : now);
     } else if (this.ground) {
       const gx = Math.max(0, Math.floor(view.x));
       const gy = Math.max(0, Math.floor(view.y));
