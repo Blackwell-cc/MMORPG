@@ -70,7 +70,7 @@ import { debugFlags } from "../logic/debug-flags.ts";
 import { displaySettings } from "../logic/display-settings.ts";
 import { hitKey, rewardKey, SeenOnce } from "../logic/dedupe.ts";
 import { FrameStats } from "../logic/frame-stats.ts";
-import { HeldKeyBlock, inputVector, InputSender, type MoveKeys, type Vec2 } from "../logic/input.ts";
+import { HeldKeyBlock, inputVector, InputSender, usableMoveKeys, type MoveKeys, type Vec2 } from "../logic/input.ts";
 import { SnapshotBuffer } from "../logic/interpolation.ts";
 import { lifeLockedUntil, lifePoseAt } from "../logic/life-pose.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
@@ -1140,6 +1140,8 @@ export class FieldScene extends Phaser.Scene {
       if (key === sid) return;
       // ตัวละครเดียวกับเราที่ค้างจากการเชื่อมต่อเก่า ไม่วาดซ้ำ
       if (myId !== undefined && p.id === myId) return;
+      // (G18.30) ปิดหน้าเกมแล้ว (รอต่อใหม่): ไม่วาด · หลุดธรรมดายังวาดจาง
+      if (p.pageClosed) return;
       seen.add(key);
       let r = this.others.get(key);
       if (!r) {
@@ -1195,7 +1197,8 @@ export class FieldScene extends Phaser.Scene {
     if (!this.predictor.isStarted) this.predictor.reset(mine.x, mine.y, now);
 
     // ย้ายแมพอยู่ (ได้ตั๋วแล้วยังไม่ถึง): ไม่ส่งคำสั่งเดิน · ถึงแล้วปุ่มที่ค้างมาไม่นับจนกว่าจะปล่อย
-    const usable = this.heldBlock.filter(this.rawMoveKeys());
+    // (G18.11) จอเปลี่ยนแมพยังบังอยู่ = ปุ่มที่กดตอนนี้ก็ไม่นับจนกว่าจะปล่อย
+    const usable = usableMoveKeys(this.heldBlock, this.rawMoveKeys(), this.transferTo !== undefined || !!this.transferScreen?.isShown);
     const canMove = connected && this.transferTo === undefined;
     const pose = this.poseOf(sid, mine);
     this.selfPose = pose;

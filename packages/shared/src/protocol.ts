@@ -28,6 +28,11 @@ export interface JoinOptions {
 // ---------- เครื่องผู้เล่น → เซิร์ฟเวอร์ ----------
 
 export const C2S = {
+  /**
+   * (G18.30) ปิดหน้าเกมหรือไปหน้าอื่น (pagehide) · ไม่มีข้อมูล · เซิร์ฟเวอร์ซ่อนตัวจากคนอื่นทันที
+   * แล้วตัดซ็อกเก็ตนี้เองแบบหลุด (รอต่อใหม่ 30 วินาที HP ตำแหน่ง ล้มอยู่ เหมือนเดิมทุกอย่าง)
+   */
+  closingPage: "closingPage",
   changeJob: "changeJob",
   /** G4.25 isolated loopback playtest only; normal rooms do not register this message. */
   noviceLab: "noviceLab",

@@ -50,6 +50,8 @@ export const PlayerState = schema({
   sightRank: t.number().default(0),
   markTargetId: t.string().default(""),
   markCount: t.number().default(0),
+  /** (G18.30) PlayerView.pageClosed · ปิดหน้าเกมแล้วรอต่อใหม่ (คนอื่นไม่เห็นตัว) */
+  pageClosed: t.boolean().default(false),
 });
 export type PlayerState = SchemaType<typeof PlayerState>;
 

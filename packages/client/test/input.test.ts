@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { InputSender, inputVector, normalize, HeldKeyBlock } from "../src/logic/input.ts";
+import { InputSender, inputVector, normalize, HeldKeyBlock, usableMoveKeys, type MoveKeys } from "../src/logic/input.ts";
+import { readFileSync } from "node:fs";
 
 const keys = (s: string) => ({ up: s.includes("W"), left: s.includes("A"), down: s.includes("S"), right: s.includes("D") });
 
@@ -55,4 +56,42 @@ test("HeldKeyBlock: ปุ่มที่ค้างมาจากก่อน
   // ไม่ได้กดอะไรตอนบล็อก = ไม่มีผล
   block.blockHeld(none);
   assert.ok(!block.active);
+});
+
+/**
+ * (G18.11) town-1920b ข้อ 7-2: ห้องใหม่ถึงใน 71 ms ตอนนั้นไม่มีปุ่มกดอยู่ (บล็อกไม่ทำงาน) แล้วกด A ที่ 150 ms
+ * ขณะจอเปลี่ยนแมพยังบังอยู่ (แสดงอย่างน้อย 400 ms) · เดิมเกมนับ A เป็นปุ่มกดใหม่ ตัวจึงไหลใต้จอ 83 px
+ */
+test("usableMoveKeys: key pressed while the map-change screen still covers stays blocked until released", () => {
+  const block = new HeldKeyBlock();
+  const walked: string[] = [];
+  const frame = (t: number, held: string, covered: boolean) => {
+    const k = usableMoveKeys(block, keys(held), covered);
+    const v = inputVector(k);
+    if (v.x || v.y) walked.push(`${t}:${held}`);
+  };
+  frame(0, "", true); // ได้ตั๋ว (ปุ่มที่ค้างตอนนั้นไม่มี)
+  frame(71, "", true); // ห้องใหม่ถึง จอยังบัง
+  frame(150, "A", true); // กด A ระหว่างจอยังบัง
+  frame(250, "AS", true);
+  frame(400, "AS", false); // จอเริ่มจาง: ปุ่มเดิมยังไม่นับ
+  frame(500, "S", false);
+  assert.deepEqual(walked, [], "keys pressed under the map-change screen must not move the player");
+  frame(600, "", false); // ปล่อยหมด
+  frame(650, "D", false); // กดใหม่หลังเห็นแมพแล้ว: เดินได้ทันที
+  assert.deepEqual(walked, ["650:D"]);
+});
+
+test("usableMoveKeys: not covered = only keys blocked earlier are held back", () => {
+  const block = new HeldKeyBlock();
+  const k: MoveKeys = keys("W");
+  assert.deepEqual(usableMoveKeys(block, k, false), k);
+  usableMoveKeys(block, keys("W"), true);
+  assert.deepEqual(inputVector(usableMoveKeys(block, keys("WD"), false)), { x: 1, y: 0 });
+});
+
+test("FieldScene reads move keys through usableMoveKeys while the map-change screen is shown", () => {
+  const src = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
+  assert.match(src, /usableMoveKeys\(this\.heldBlock, this\.rawMoveKeys\(\), this\.transferTo !== undefined \|\| !!this\.transferScreen\?\.isShown\)/);
+  assert.doesNotMatch(src, /this\.heldBlock\.filter\(/, "FieldScene must not bypass the map-change screen guard");
 });

@@ -16,6 +16,7 @@ import type { ForgeDecision } from "@upclass/shared/data/forge.ts";
 // เข้าห้อง: ตัวละครเดียวอยู่ได้ห้องเดียว และไม่มีตั๋วต้องเข้าแมพล่าสุด (world/entry.ts · ทะเบียน world/presence.ts)
 
 import { ErrorCode, Room, ServerError, type Client, type Deferred } from "colyseus";
+import { closePage } from "../rooms/page-close.ts";
 import {
   C2S,
   CLOSE_CODE_MOVED,
@@ -180,6 +181,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
   private chat: ChatRoomHandle | undefined;
 
   override messages = {
+    // (G18.30) ปิดหน้าเกม: ซ่อนตัวแล้วตัดแบบหลุด ดู ../rooms/page-close.ts
+    [C2S.closingPage]: (client: Client) => closePage(this, client.sessionId, this.runtimes.get(client.sessionId)?.state),
     [C2S.input]: (client: Client, msg: unknown) => this.handleInput(client, msg),
     [C2S.interact]: (client: Client, msg: unknown) => this.handleInteract(client, msg),
     [C2S.dash]: (client: Client, msg: unknown) => this.handleDash(client, msg),
@@ -338,6 +341,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
     rt.state.disconnected = false;
+    rt.state.pageClosed = false;
     rt.reconnection = null;
     // หลุดตอนได้ตั๋วพอดี: ส่งตั๋วเดิมซ้ำ (ยังไม่หมดอายุ)
     const pending = this.exits.pendingTransfer(rt.playerId, this.readClock());

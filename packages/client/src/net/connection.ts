@@ -132,6 +132,7 @@ const ROOM_STORAGE = "upclass.room";
 
 // (G18.61) ที่อยู่เซิร์ฟเวอร์และรหัสเครื่องย้ายไป endpoint.ts (ไฟล์เบาสำหรับขั้นก่อนเข้าเกม) · ส่งต่อจากที่นี่เหมือนเดิม
 import { defaultEndpoint, getPlayerKey } from "./endpoint.ts";
+import { watchPageClose } from "./page-close.ts";
 export { defaultEndpoint, getPlayerKey, playerName, playerSlot } from "./endpoint.ts";
 
 export async function joinField(name: string): Promise<Room> {
@@ -302,6 +303,25 @@ export class ColyseusLink implements GameLink {
   }
 
   start(): void {
+    void this.connectLoop(true);
+    // (G18.30) ปิดหน้าเกม = ซ่อนตัวทันที ดู page-close.ts
+    if (typeof window !== "undefined") watchPageClose(window, this);
+  }
+
+  /** (G18.30) pagehide: ให้เซิร์ฟเวอร์ซ่อนตัวและตัดแบบหลุด (รอต่อใหม่ 30 วินาทีตามปกติ) */
+  closingPage(): void {
+    if (this._status !== "connected" || !this.room) return;
+    try {
+      this.room.send(C2S.closingPage);
+    } catch (err) {
+      console.info("[link] closingPage not sent", err);
+    }
+  }
+
+  /** (G18.30) กลับจาก back/forward cache: ไม่มีห้องและไม่ได้ลองอยู่ = เริ่มต่อใหม่ (รหัสต่อใหม่เดิมก่อน) */
+  resumeAfterPageShow(): void {
+    if (this.room || this.connecting || this.moved) return;
+    this.setStatus("reconnecting", TH.status.rejoining);
     void this.connectLoop(true);
   }
 
