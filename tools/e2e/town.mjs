@@ -82,7 +82,7 @@ import path from "node:path";
 const { MEADOW_01, propDefsOf } = await import("@upclass/shared/data/maps.ts");
 const { TOWN_01, TOWN_01_SPOTS } = await import("@upclass/shared/data/town-01.ts");
 const { PLAYER } = await import("@upclass/shared/data/player.ts");
-const { TALK_RANGE, npcsOnMap } = await import("@upclass/shared/data/npcs.ts");
+const { NPC_BY_ID, TALK_RANGE, npcsOnMap } = await import("@upclass/shared/data/npcs.ts");
 const { TOWN_V69_ACTORS } = await import("@upclass/shared/data/town-v69.generated.ts");
 // (G18.49) 1b: ช่อง "ที่มา" ในกล่องรายละเอียดกระเป๋าสร้างจากข้อมูลเดียวกับที่กระเป๋าใช้ (itemInfo → ตารางดรอปใน shared)
 // ไม่เขียนเลขหรือชื่อตายตัว · ตั้งแต่ G7.101 กระเป๋าแสดงชื่อมอนที่ดรอป (ไม่ซ้ำ) อย่างเดียว ไม่มีแผนที่/อัตรา (ui/bag-v88.ts)
@@ -3009,6 +3009,8 @@ async function main() {
 
     // 2. คุยกับเจ้าหน้าที่กิลด์
     const portrait = {};
+    // (G8.21) จำนวนบรรทัดตามบทจริงของเจ้าหน้าที่ (ตั้งแต่ 23 ธ.ค. เหลือบรรทัดเดียว จึงไม่มีหน้าถัดไปให้ตรวจ)
+    const clerkLines = NPC_BY_ID.get("guild-clerk").lines.length;
     const clerk = TOWN_01_SPOTS.clerk;
     const nearClerk = snap("town-01", { x: clerk.x - 85, y: clerk.y + 35 });
     try {
@@ -3059,7 +3061,7 @@ async function main() {
       record(
         2,
         "เดินไปคุยเจ้าหน้าที่ กด E ภารกิจเป็น 1/1",
-        reached && inRange === "guild-clerk" && dlg.npcId === "guild-clerk" && lines.length >= 2 && closed && q1.progress === 1 && q2.progress === 1 && q2.goal === 1 && okTalks === 2 && qb?.progress === 0,
+        reached && inRange === "guild-clerk" && dlg.npcId === "guild-clerk" && lines.length === clerkLines && closed && q1.progress === 1 && q2.progress === 1 && q2.goal === 1 && okTalks === 2 && qb?.progress === 0,
         `เดินถึง ${reached} ที่ ${JSON.stringify(round(pos))} ห่างเจ้าหน้าที่ ${pos ? dist(pos, clerk).toFixed(0) : "?"} px (ระยะคุย ${TALK_RANGE}) · ปุ่ม E ขึ้นที่ ${inRange} · บทพูดจากเซิร์ฟเวอร์ ${lines.length} บรรทัด: ${lines.map((l) => `"${l}"`).join(" / ")} · E จนปิด ${closed} · ภารกิจ ${q1.progress}/${q1.goal} คุยซ้ำแล้วยัง ${q2.progress}/${q2.goal} (ได้คำตอบคุย ${okTalks} ครั้ง) · ข ยัง ${qb?.progress}/${qb?.goal}`,
       );
     } catch (err) {
@@ -3074,7 +3076,7 @@ async function main() {
       record(
         "2v",
         "ภาพผู้พูด = คนในฉากตรงจุด NPC วาดครั้งเดียว",
-        !!f && f.speaker === key && f.portraitInk > 15 && f.portraitPaints >= 1 && l?.portraitPaints === f.portraitPaints && g?.portraitPaints === f.portraitPaints && g?.speaker === key,
+        !!f && f.speaker === key && f.portraitInk > 15 && f.portraitPaints >= 1 && (clerkLines === 1 || l?.portraitPaints === f.portraitPaints) && g?.portraitPaints === f.portraitPaints && g?.speaker === key,
         `คนในฉากตรงจุด ${JSON.stringify(want)} · วาด "${f?.speaker}" (ต้องเป็น "${key}") · พิกเซลทึบ ${f?.portraitInk}% · วาด ${f?.portraitPaints} ครั้ง → หน้าสุดท้าย ${l?.portraitPaints} → คุยซ้ำ ${g?.portraitPaints} (${g?.speaker})`,
       );
     }
