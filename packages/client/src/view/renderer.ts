@@ -484,6 +484,8 @@ export interface HudView {
   setGrowth?(g: GrowthView): void;
   /** (G15.32) ปุ่ม "เลือกอาชีพ" ในหน้าตัวละคร (Novice Lv.10 ขึ้นไป) · undefined = ซ่อน */
   setClassChoice?(open: (() => void) | undefined): void;
+  /** (G7.115) จอแรกปิดแล้ว (เข้าเกมเสร็จ) · HUD โหลดภาพที่ยังไม่รีบตอนว่าง */
+  arrived?(): void;
   /** (แชมป์ เพิ่ม 15 ธ.ค. G4.4) ผลคำขอลงแต้มสเตตัส/สกิล ครั้งเดียวต่อคำขอ (หน้าต่างเลิกรอ) */
   growthOutcome?(o: GrowthOutcome): void;
   /** มินิแมป เรียกราว 5 ครั้งต่อวินาที */

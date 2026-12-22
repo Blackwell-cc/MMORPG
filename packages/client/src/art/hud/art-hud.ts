@@ -715,6 +715,11 @@ export class ArtHud implements HudView {
     this.v88.setClassChoice(open);
   }
 
+  /** (G7.115) จอแรกปิดแล้ว: ภาพพื้นหลังหน้าตัวละคร (glade 700 KB) โหลดตอนว่าง ไม่รอเปิดครั้งแรก */
+  arrived(): void {
+    this.v88.warmArt();
+  }
+
   setGrowth(g: GrowthView): void {
     // (G4.4 · แชมป์) หน้าต่างตัวละคร V88 ใช้ทั้งก้อน (MP Job Lv ค่าสเตตัส) · ส่งต่อก่อนเช็กว่า HUD เปลี่ยนไหม
     this.v88.setGrowth(g);

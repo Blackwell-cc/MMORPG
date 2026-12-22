@@ -4,6 +4,7 @@ import { optionText } from "@upclass/shared/data/meadow-quality.ts";
 import { bonusLines } from "@upclass/shared/data/training.ts";
 import { itemCardData } from "../logic/item-card.ts";
 import { hoverDelay, isDoubleClick } from "../logic/hover-gate.ts";
+import { whenIdle } from "../logic/idle.ts";
 import { bindHover, setItemCardContext } from "./item-hover.ts";
 // หน้าต่างตัวละคร + กระเป๋า V88 ที่เปิดจากเมนู (ลูกทีม ค รอบ 12)
 // ผังตาม coord/screens-v93/V88-shield.png (ผังเท่านั้น) · วาดด้วยชิ้น V86/V71 ที่คัดไว้แล้ว ไม่มีภาพใหม่
@@ -319,6 +320,16 @@ export class V88Windows {
     }
     this.root.hidden = true;
     this.removeListeners();
+  }
+
+  /**
+   * (G7.115) หลังจอแรกปิด: โหลดภาพ V97 ทั้งชุด (glade 700 KB) ตอนเบราว์เซอร์ว่าง ไม่แย่งภาพแผนที่ตอนเข้าเกม
+   * เปิดหน้าต่างก่อนนั้น = open() โหลดทันทีเหมือนเดิม (loadV97Art โหลดครั้งเดียว เรียกซ้ำไม่โหลดใหม่)
+   */
+  warmArt(): void {
+    whenIdle(() => {
+      this.v97Art = loadV97Art();
+    });
   }
 
   /** (G15.32) ปุ่ม "เลือกอาชีพ" ในหน้าตัวละคร · open ไม่ใส่ = ซ่อนปุ่ม (ไม่ใช่ Novice หรือยังไม่ถึง Lv.10) */

@@ -1011,6 +1011,8 @@ export class FieldScene extends Phaser.Scene {
         this.arrival = undefined;
         // (G9.77) จอแรกปิดแล้ว: จบช่วงกันโดนตอนเข้าเกม (ห้องทุ่งเท่านั้น)
         this.link.sendArrived?.();
+        // (G7.115) ภาพหน้าต่างที่ยังไม่รีบ (พื้นหลังหน้าตัวละคร) โหลดตอนว่างหลังจอแรกปิด
+        this.hud.arrived?.();
       }
     }
     this.playQueuedSwing(now);

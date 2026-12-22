@@ -15,6 +15,7 @@ import { v97EmptySlotUrls } from "../src/art/ui/v97-art.ts";
 import { V88_POPUP, V88_POPUP_BUTTON, itemSources } from "../src/logic/bag-v88.ts";
 import { itemCardData } from "../src/logic/item-card.ts";
 import { dropLore, dropPoolOf, itemLore, secondsText } from "../src/logic/item-lore.ts";
+import { IDLE_FALLBACK_MS, IDLE_TIMEOUT_MS, whenIdle, type IdleHost } from "../src/logic/idle.ts";
 import { TH } from "../src/logic/text-th.ts";
 
 const src = (p: string) => readFileSync(fileURLToPath(new URL(`../src/${p}`, import.meta.url)), "utf8").replace(/\r\n/g, "\n");
@@ -112,4 +113,34 @@ test("G7.115 ภาพหน้าตัวละครโหลดตั้ง�
   // ฉากส่งของที่สวมให้หน้าต่างตั้งแต่ inventory แรก (ก่อนเปิดหน้าต่าง)
   assert.match(src("scenes/FieldScene.ts"), /this\.hud\.setEquipped\?\.\(this\.equipped\.map/);
   assert.match(src("art/hud/art-hud.ts"), /setEquipped\(lines: EquippedLine\[\]\): void \{\n    this\.v88\.setEquipped\(lines\);/);
+});
+
+test("G7.115 พื้นหลังหน้าตัวละคร (glade 700 KB) โหลดตอนว่างหลังจอแรกปิด · เปิดหน้าต่างก่อนนั้นโหลดทันทีเหมือนเดิม", () => {
+  // มี requestIdleCallback: ทำตอนว่าง ไม่เกิน 2 วินาที · ครั้งเดียว
+  const idle: Array<{ cb: () => void; timeout: number }> = [];
+  const timers: Array<{ cb: () => void; ms: number }> = [];
+  const host: IdleHost = { requestIdleCallback: (cb, o) => idle.push({ cb, timeout: o.timeout }), setTimeout: (cb, ms) => timers.push({ cb, ms }) };
+  let runs = 0;
+  whenIdle(() => runs++, undefined, host);
+  assert.equal(runs, 0, "ยังไม่ทำทันที");
+  assert.deepEqual(idle.map((i) => i.timeout), [IDLE_TIMEOUT_MS]);
+  assert.equal(timers.length, 0);
+  idle[0]!.cb();
+  assert.equal(runs, 1);
+  // ไม่มี requestIdleCallback (Safari): รอสั้น ๆ
+  const t2: Array<{ cb: () => void; ms: number }> = [];
+  whenIdle(() => runs++, undefined, { setTimeout: (cb, ms) => t2.push({ cb, ms }) });
+  assert.deepEqual(t2.map((t) => t.ms), [IDLE_FALLBACK_MS]);
+  t2[0]!.cb();
+  assert.equal(runs, 2);
+  assert.equal(IDLE_TIMEOUT_MS, 2000);
+  // ต่อสายจริง: จอแรกปิด (arrival.tick คืน true) → hud.arrived → v88.warmArt → whenIdle(loadV97Art)
+  assert.match(src("scenes/FieldScene.ts"), /this\.arrival = undefined;\n[^\n]*\n        this\.link\.sendArrived\?\.\(\);\n[^\n]*\n        this\.hud\.arrived\?\.\(\);/);
+  assert.match(src("art/hud/art-hud.ts"), /arrived\(\): void \{\n    this\.v88\.warmArt\(\);\n  \}/);
+  const ui = src("ui/bag-v88.ts");
+  assert.match(ui, /warmArt\(\): void \{\n    whenIdle\(\(\) => \{\n      this\.v97Art = loadV97Art\(\);\n    \}\);\n  \}/);
+  // เปิดหน้าต่างก่อนว่าง: โหลดทันทีตอนเปิดครั้งแรก (ไม่เปลี่ยน)
+  assert.match(ui, /if \(!this\.opened\) \{\n      this\.opened = true;\n      this\.v97Art = loadV97Art\(\);/);
+  // แถบโหลดจอแรกไม่รอภาพนี้ (ไม่ใส่ในตัวโหลด Phaser)
+  assert.doesNotMatch(src("art/hud/assets.ts"), /glade|v97/);
 });
