@@ -227,6 +227,9 @@ try {
     return v?.status === "connected" && v.players.some((p) => p.self);
   }, 90_000, 300);
   await waitFor("ผ่านหน้าตั้งชื่อ", async () => (await page.read("__upclass.naming?.()?.open === true ? 0 : 1")) === 1, 20_000);
+  // (G7.9 แชมป์ ทีม G 23 ธ.ค.) จอโหลดหมู่บ้าน #arrival รับแป้นทั้งหมดไว้จนปิด (ui/loading.ts) และปิดหลังผู้เล่นมีในห้องแล้ว
+  //   เดิมกด C ทันทีที่มีตัวผู้เล่น ถ้าจอโหลดยังอยู่ C ไม่ถึงเกม (c1 ไม่ผ่านตั้งแต่จอโหลดรอภาพครบ G9.52/G18.57) · รอให้จอหายก่อนเหมือน town.mjs (G18.58)
+  await waitFor("จอโหลดหมู่บ้านหาย", async () => ((await page.eval("!document.querySelector(\"#arrival\")")) ? true : undefined), 120_000, 300);
   // แต้มสเตตัสจากเซิร์ฟเวอร์มาถึงแล้ว (ตัวละครใหม่ Lv 1 มี 5 แต้ม)
   await waitFor("ข้อมูลเติบโต", async () => {
     const r = await v88(page);
