@@ -5,6 +5,16 @@
 // - กดปุ่มค้างแล้วลาก (ลากยาไปแถบลัด) = ปิดกล่องและไม่ขึ้นจนปล่อยปุ่ม · เข้าช่องขณะกดปุ่มค้าง (ลากของผ่าน) ไม่ขึ้น
 
 export const HOVER_DELAY_MS = 100;
+/**
+ * (G7.113 หัวหน้าตรวจ 23 ธ.ค.) มีกล่องที่คลิกปักหมุดอยู่: ชี้ของชิ้นอื่นค้างนานกว่านี้ กล่องใหม่ถึงแทนที่
+ * เมาส์ผ่านช่องข้าง ๆ ระหว่างทางไปกดปุ่มในกล่อง (สวมใส่ ล็อก) จึงไม่ทำให้กล่องที่ปักหมุดหาย
+ */
+export const HOVER_PINNED_DELAY_MS = 350;
+
+/** เวลาค้างก่อนกล่องขึ้น: มีกล่องปักหมุดอยู่ = 350 ms · ไม่มี = 100 ms */
+export function hoverDelay(pinned: boolean): number {
+  return pinned ? HOVER_PINNED_DELAY_MS : HOVER_DELAY_MS;
+}
 /** ระยะเดียวกับการเริ่มลากของแถบลัด (ui/hotbar-drag.ts DRAG_START_PX) */
 export const HOVER_DRAG_PX = 6;
 
@@ -36,7 +46,8 @@ export class HoverGate {
   constructor(
     private readonly show: () => void,
     private readonly hide: () => void,
-    private readonly delayMs = HOVER_DELAY_MS,
+    /** ตัวเลข หรือฟังก์ชันที่อ่านตอนเมาส์เข้าช่อง (เช่น hoverDelay(มีกล่องปักหมุด)) */
+    private readonly delayMs: number | (() => number) = HOVER_DELAY_MS,
     private readonly timers: HoverTimers = realTimers,
   ) {}
 
@@ -98,7 +109,7 @@ export class HoverGate {
       if (!this.inside || this.press || this.dragged) return;
       this.shown = true;
       this.show();
-    }, this.delayMs);
+    }, typeof this.delayMs === "function" ? this.delayMs() : this.delayMs);
   }
 
   private close(): void {

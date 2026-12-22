@@ -9,8 +9,8 @@ import { TH } from "../logic/text-th.ts";
 import { formatCount } from "../art/hud/hud-math.ts";
 import { itemIcon } from "./item-icon.ts";
 
-export function bindHover(node: HTMLElement, show: () => void, hide: () => void): HoverGate {
-  const gate = new HoverGate(show, hide);
+export function bindHover(node: HTMLElement, show: () => void, hide: () => void, delayMs?: number | (() => number)): HoverGate {
+  const gate = new HoverGate(show, hide, delayMs);
   node.addEventListener("pointerenter", (e) => gate.enter(e));
   node.addEventListener("pointerleave", () => gate.leave());
   node.addEventListener("pointerdown", (e) => gate.down(e));

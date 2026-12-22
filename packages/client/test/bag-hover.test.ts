@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
-import { HOVER_DELAY_MS, HOVER_DRAG_PX, HoverGate, isDoubleClick, type HoverTimers } from "../src/logic/hover-gate.ts";
+import { HOVER_DELAY_MS, HOVER_DRAG_PX, HOVER_PINNED_DELAY_MS, HoverGate, hoverDelay, isDoubleClick, type HoverTimers } from "../src/logic/hover-gate.ts";
 import { V88_POPUP, placePopup, v88BagKey } from "../src/logic/bag-v88.ts";
 import { itemCardData } from "../src/logic/item-card.ts";
 import {
@@ -119,6 +119,44 @@ test("G7.113 กดก่อนครบเวลา = ไม่ขึ้นจ�
   assert.deepEqual(log, []);
 });
 
+test("G7.113 มีกล่องปักหมุดอยู่: ชี้ชิ้นอื่นค้าง 350 ms ถึงแทนที่ (ผ่านช่องข้าง ๆ ไปกดปุ่มในกล่องได้) · ไม่มีกล่องปักหมุด 100 ms เท่าเดิม", () => {
+  assert.equal(HOVER_PINNED_DELAY_MS, 350);
+  assert.equal(hoverDelay(true), 350);
+  assert.equal(hoverDelay(false), HOVER_DELAY_MS);
+  // เวลาอ่านตอนเมาส์เข้าช่อง: ฉากบอกว่ามีกล่องปักหมุดอยู่ไหม
+  let pinned = true;
+  const c = clock();
+  const log: string[] = [];
+  const g = new HoverGate(() => log.push("show"), () => log.push("hide"), () => hoverDelay(pinned), c.timers);
+  // ปักหมุดอยู่ · ผ่านช่องข้าง ๆ (ค้าง 300 ms) ระหว่างทางไปปุ่มในกล่อง: ไม่แทนที่
+  g.enter(mouse);
+  c.advance(300);
+  g.leave();
+  c.advance(500);
+  assert.deepEqual(log, [], "ผ่านช่องข้าง ๆ ไม่ทำให้กล่องที่ปักหมุดหาย");
+  // ค้างครบ 350 ms: กล่องของชิ้นนี้แทนที่
+  g.enter(mouse);
+  c.advance(349);
+  assert.deepEqual(log, []);
+  c.advance(1);
+  assert.deepEqual(log, ["show"]);
+  g.leave();
+  // ไม่มีกล่องปักหมุดแล้ว: 100 ms เท่าเดิม
+  pinned = false;
+  g.enter(mouse);
+  c.advance(HOVER_DELAY_MS);
+  assert.deepEqual(log, ["show", "hide", "show"]);
+});
+
+test("G7.113 กระเป๋าและช่องสวมใช้เวลาตามกล่องปักหมุด · กล่องปักหมุดของชิ้นอื่นถูกแทนที่ได้ (ไม่ return ทิ้งแล้ว)", () => {
+  const bag = src("ui/bag-v88.ts");
+  assert.match(bag, /bindHover\(slot, \(\) => this\.peekSlot\(slot\), \(\) => this\.unpeek\(\), \(\) => hoverDelay\(this\.pinned\)\);/);
+  assert.match(bag, /bindHover\(slot, \(\) => this\.peekEquip\(slot\), \(\) => this\.unpeek\(\), \(\) => hoverDelay\(this\.pinned\)\);/);
+  assert.match(bag, /private get pinned\(\): boolean \{\s*return !!this\.detail && !this\.detail\.peek && !this\.pu\.pop\.hidden;/);
+  assert.match(bag, /if \(!id \|\| !this\.isShown\("bag"\) \|\| this\.lockMode\) return;\s*if \(this\.detail\?\.stackId === id && !this\.detail\.equippedSlot\) return;\s*this\.openDetail\(id, true\);/);
+  assert.match(bag, /if \(!id \|\| !slot\.dataset\.stack \|\| !this\.isShown\("character"\)\) return;\s*if \(this\.detail\?\.equippedSlot === id\) return;\s*this\.openEquippedDetail\(id, true\);/);
+});
+
 test("G7.114 ดับเบิลคลิก = คลิกที่ detail 2 พอดี · คลิกที่สามไม่ส่งซ้ำ", () => {
   assert.equal(isDoubleClick({ detail: 1 }), false);
   assert.equal(isDoubleClick({ detail: 2 }), true);
@@ -184,8 +222,8 @@ test("G7.113 ข้อมูลกล่องชุดเดียว: ชื�
 test("G7.113 กระเป๋าและกล่องลอยใช้ itemCardData ตัวเดียวกัน · ผูกการชี้ครบทุกที่ · ป้ายของเบราว์เซอร์ไม่ซ้อน", () => {
   const bag = src("ui/bag-v88.ts");
   assert.match(bag, /const card = itemCardData\(line,/);
-  assert.match(bag, /bindHover\(slot, \(\) => this\.peekSlot\(slot\), \(\) => this\.unpeek\(\)\);/, "ช่องกระเป๋า");
-  assert.match(bag, /bindHover\(slot, \(\) => this\.peekEquip\(slot\), \(\) => this\.unpeek\(\)\);/, "ช่องที่สวมอยู่");
+  assert.match(bag, /bindHover\(slot, \(\) => this\.peekSlot\(slot\), \(\) => this\.unpeek\(\),/, "ช่องกระเป๋า");
+  assert.match(bag, /bindHover\(slot, \(\) => this\.peekEquip\(slot\), \(\) => this\.unpeek\(\),/, "ช่องที่สวมอยู่");
   assert.match(bag, /\.v88-pop\.peek,\.v88-pop\.peek \*\{pointer-events:none\}/, "กล่องตอนชี้ไม่บังคลิก");
   assert.match(bag, /if \(this\.detail\?\.stackId === id && !this\.detail\.equippedSlot\) return this\.detail\.peek \? this\.pinDetail\(\) : this\.closeDetail\(\);/, "คลิก = ปักหมุด");
   assert.match(src("ui/storage-window.ts"), /hoverItem\(slot, \(\) => \(this\.opened && !this\.busy \? line\(slot\) : undefined\)\);/, "คลังทั้งสองฝั่ง");

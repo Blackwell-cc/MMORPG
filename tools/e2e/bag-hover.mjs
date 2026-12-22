@@ -8,10 +8,12 @@
 // ตรวจ:
 //   k1. (G7.112) I เปิดกระเป๋าคู่หน้าตัวละคร · I อีกครั้งปิดทั้งคู่ · C เปิดแค่หน้าตัวละคร · เปิดอยู่บานเดียว I เปิดบานที่ขาด
 //       C ปิดแค่หน้าตัวละคร · ปุ่มกระเป๋าในเมนูทำแบบเดียวกับ I
-//   k2. (G7.112) สองบานวางข้างกันไม่ทับกัน อยู่ในจอ ที่ 1366×768 และ 1920×1080 · ภาพ k2-*.png
+//   k2. (G7.112) สองบานวางข้างกันไม่ทับกัน ไม่ทับแถบลัด อยู่ในจอ ที่ 1366×768 และ 1920×1080 · ภาพ k2-*.png
 //   h1. (G7.113) ชี้ของในกระเป๋า: กล่องรายละเอียดขึ้นเอง (ยังไม่ปักหมุด) ไม่ทับช่องใต้เมาส์ ไม่รับคลิก · ออกจากช่องกล่องปิด
 //       คลิกช่องที่ชี้อยู่ = ปักหมุด · คลิกซ้ำปิด
-//   h2. (G7.113) ชี้ช่องที่สวมอยู่ (เสื้อ Novice) กล่องขึ้น บอกช่องที่สวม
+//   s1. (G7.105) Novice Lv.1 ถือดาบและโล่เริ่มต้น: ไอคอนใหม่ในช่องสวม และในกล่องตอนชี้
+//   h1b.(G7.113 หัวหน้าตรวจ) มีกล่องปักหมุดอยู่: ชี้ชิ้นอื่น 150 ms ยังเป็นกล่องเดิม · ค้างเกิน 350 ms กล่องชิ้นใหม่แทนที่
+//   h2. (G7.113) ชี้ช่องที่สวมอยู่ (ดาบเริ่มต้น) กล่องขึ้น บอกช่องที่สวม
 //   d1. (G7.114) ดับเบิลคลิกชุดนักเดินทางในกระเป๋า: ส่ง equip 1 ครั้ง ช่องลำตัวมีชุด
 //   d2. (G7.114) ดับเบิลคลิกช่องลำตัว: ส่ง unequip 1 ครั้ง ชุดกลับกระเป๋า
 //   d3. (G7.114) ดับเบิลคลิกชุดนักติดตาม (Lv.5) ตอน Lv.1: ไม่ส่ง · ขึ้นข้อความเดียวกับปุ่มในกล่อง (ปุ่มกดไม่ได้)
@@ -21,7 +23,9 @@
 //   h6. (G7.113) ร้านบรอน: การ์ดอุปกรณ์ใช้กล่องเดิมของบรอน ไม่ซ้อนสองกล่อง
 //   c1. (G15.32) ไม่มีแถบเขียว Novice · ปุ่มทดลองมีเพราะใส่ ?novicelab=1 · Lv.1 ไม่มีปุ่มเลือกอาชีพในหน้าตัวละคร
 //   c2. (G15.32) ปุ่มทดลอง "ถึง Lv.10": ขึ้นประกาศให้กด C ครั้งเดียว · หน้าตัวละครมีปุ่ม "เลือกอาชีพ" · กดแล้วหน้าต่างเลือกอาชีพเปิด
-//   c3. (G15.32) เลือก Warrior ยืนยัน: เซิร์ฟเวอร์เปลี่ยนอาชีพ (หน้าโหลดใหม่ตามเดิม) · ปุ่มเลือกอาชีพหายไป
+//   c3. (G15.32) เลือกอาชีพ (--job archer|warrior|mage ไม่ใส่ = archer) ยืนยัน: เซิร์ฟเวอร์เปลี่ยนอาชีพ (หน้าโหลดใหม่ตามเดิม)
+//       ปุ่มเลือกอาชีพหายไป · ดาบและโล่เริ่มต้น: Warrior ถือต่อ · Archer/Mage ย้ายเข้ากระเป๋า (ไอคอนขึ้น ชี้แล้วกล่องขึ้น)
+//       แถบลัด: Archer ช่อง 1 เป็นท่า Archer (ไม่ใช่ดาบกวาด) · ยาช่อง 3 ยังอยู่ · ภาพ c3-*.png
 //   c4. (G15.32) เปิดหน้าเดิมแบบไม่ใส่ ?novicelab=1: ไม่มีปุ่มทดลอง
 //   x9. ไม่มี error ในหน้าเว็บ
 import { spawn } from "node:child_process";
@@ -51,6 +55,14 @@ if ([2567, 8080, 8096, 8097].includes(GAME_PORT)) {
 }
 fs.mkdirSync(OUT, { recursive: true });
 
+const JOB = opt("job", "archer");
+if (!["archer", "warrior", "mage"].includes(JOB)) {
+  console.error("--job ต้องเป็น archer warrior หรือ mage");
+  process.exit(2);
+}
+const { WARRIOR_SKILL1 } = await import("@upclass/shared/data/warrior.ts");
+const SWORD = "weapon.starter-sword";
+const SHIELD = "offhand.starter-shield";
 const OUTFIT = "top.traveler-outfit";
 const TRACKER = "top.tracker-outfit";
 const POTION = "potion.hp-s";
@@ -234,6 +246,9 @@ const visible = (page, sel) => page.eval(`(() => { const e = document.querySelec
 const level = (page) => page.read("(() => { const s = __upclass.scene; return s.link.state?.players.get(s.link.sessionId)?.level ?? 0; })()");
 const jobId = (page) => page.read("__upclass.scene.noviceGrowth?.jobId ?? ''");
 const notices = async (page) => (await hud(page, "notices()")) ?? [];
+/** ไอคอนในกล่องรายละเอียด V88 (ภาพโหลดจริง) */
+const popIcon = (page) => page.eval(`(() => { const p = document.querySelector(".v88-pop"); if (!p || p.hidden) return null; const i = p.querySelector("img");
+  const u = p.querySelector(".ui-item"); return { icon: u?.dataset?.icon ?? null, src: i ? (i.currentSrc || i.src) : "", loaded: !!i && i.complete && i.naturalWidth > 0 }; })()`).catch(() => null);
 
 /** ปิดทุกหน้าต่าง (Esc ทีละบาน) */
 async function closeAll(page) {
@@ -303,6 +318,36 @@ try {
     await closeAll(page);
   }
 
+  // ---------- s1 (G7.105) ดาบและโล่เริ่มต้น: ไอคอนในช่องสวมและในกล่องตอนชี้ ----------
+  {
+    await page.press(...KEY_C);
+    await waitFor("หน้าตัวละคร", async () => (await shown(page)).character, 5_000).catch(() => undefined);
+    await sleep(600);
+    const r = await v88(page);
+    const hands = ["right-hand", "left-hand"].map((id) => r.character.equip.find((e) => e.id === id));
+    const pc = r.panels.character;
+    const off = { x: Math.round(pc.x + pc.w / 2), y: Math.round(pc.y + 14) };
+    const peeks = [];
+    for (const h of hands) {
+      if (!h?.itemTypeId) {
+        peeks.push(null);
+        continue;
+      }
+      await page.move(off.x, off.y);
+      await sleep(200);
+      const p = await hoverAt(page, center(h.box), async () => { const x = await v88(page); return x?.popup?.peek ? x.popup : undefined; }, "กล่องดาบ/โล่");
+      peeks.push(p && { name: p.name, slot: p.equippedSlot, icon: await popIcon(page) });
+      await page.shot(`s1-${h.id}-hover.png`);
+    }
+    await page.move(off.x, off.y);
+    const ok = hands[0]?.itemTypeId === SWORD && hands[1]?.itemTypeId === SHIELD &&
+      hands.every((h) => h.iconLoaded && /starter-(sword|shield)/.test(h.iconSrc ?? "")) &&
+      peeks.every((p, i) => p && p.name === name(hands[i].itemTypeId) && p.icon?.loaded && /starter-(sword|shield)/.test(p.icon.src));
+    check("s1", "Novice Lv.1 ถือดาบและโล่เริ่มต้น: ไอคอนใหม่ (ภาพโหลด) ในช่องสวม · ชี้แล้วกล่องขึ้นพร้อมไอคอนเดียวกัน", ok,
+      { hands: hands.map((h) => h && { id: h.id, item: h.itemTypeId, icon: h.iconSrc, loaded: h.iconLoaded }), peeks });
+    await closeAll(page);
+  }
+
   // ---------- k1 (G7.112) ปุ่มลัด ----------
   {
     const steps = [];
@@ -337,12 +382,14 @@ try {
       await sleep(900);
       const r = await v88(page);
       const p = r?.panels ?? {};
-      out.push({ size: `${w}x${h}`, character: p.character, bag: p.bag, ok: inside(p.character, w, h) && inside(p.bag, w, h) && !overlap(p.character, p.bag) && p.character.x < p.bag.x });
+      const hotbar = (await hud(page, "blocks()"))?.hotbar;
+      out.push({ size: `${w}x${h}`, character: p.character, bag: p.bag, hotbar,
+        ok: inside(p.character, w, h) && inside(p.bag, w, h) && !overlap(p.character, p.bag) && p.character.x < p.bag.x && !!hotbar && !overlap(p.character, hotbar) && !overlap(p.bag, hotbar) });
       await page.shot(`k2-both-${w}x${h}.png`);
     }
     await page.size(W, H);
     await sleep(900);
-    check("k2", "หน้าตัวละครซ้าย กระเป๋าขวา ไม่ทับกัน อยู่ในจอทั้ง 1366×768 และ 1920×1080", out.every((o) => o.ok), out);
+    check("k2", "หน้าตัวละครซ้าย กระเป๋าขวา ไม่ทับกัน ไม่ทับแถบลัด อยู่ในจอทั้ง 1366×768 และ 1920×1080", out.every((o) => o.ok), out);
   }
 
   // ---------- h1 (G7.113) ชี้ของในกระเป๋า ----------
@@ -377,6 +424,48 @@ try {
       !!peek && peek.name === name(OUTFIT) && !peek.open && !overlap(peek.box, slot.box) && pe === "none" && !gone.popup.peek && !gone.popup.open &&
         pinned.popup.open && !pinned.popup.peek && stays.popup.open && !closed.popup.open && !closed.popup.peek,
       { peek: peek && { name: peek.name, box: peek.box }, slot: slot.box, pointerEvents: pe, afterLeave: gone.popup.open || gone.popup.peek, pinned: pinned.popup.open, stays: stays.popup.open, closed: !closed.popup.open });
+  }
+
+  // ---------- h1b (G7.113 หัวหน้าตรวจ) กล่องปักหมุดถูกแทนที่หลังชี้ค้าง 350 ms ----------
+  {
+    const detail = {};
+    let ok = false;
+    try {
+      const away = await offBag();
+      // ปักหมุดชิ้นหนึ่ง แล้วชี้อีกชิ้นที่กล่องไม่บัง
+      let pinType = OUTFIT;
+      let hoverType = TRACKER;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        await page.move(away.x, away.y);
+        await sleep(150);
+        const a = await bagSlot(pinType);
+        await page.click(center(a.box).x, center(a.box).y);
+        const pinned = await waitFor("กล่องปักหมุด", async () => { const r = await v88(page); return r?.popup?.open && r.popup.name === name(pinType) ? r : undefined; }, 3_000);
+        const b = await bagSlot(hoverType);
+        if (!overlap(pinned.popup.box, b.box)) break;
+        await page.press(...ESC);
+        await sleep(250);
+        [pinType, hoverType] = [hoverType, pinType];
+      }
+      const b = await bagSlot(hoverType);
+      await page.move(center(b.box).x, center(b.box).y);
+      await sleep(150);
+      const early = (await v88(page)).popup;
+      await sleep(450);
+      const late = (await v88(page)).popup;
+      await page.shot("h1b-pinned-replaced.png");
+      await page.move(away.x, away.y);
+      await sleep(300);
+      const after = (await v88(page)).popup;
+      detail.pinned = name(pinType);
+      detail.at150 = { name: early.name, open: early.open, peek: early.peek };
+      detail.at600 = { name: late.name, open: late.open, peek: late.peek };
+      detail.leave = { open: after.open, peek: after.peek };
+      ok = early.open && early.name === name(pinType) && late.peek && late.name === name(hoverType) && !after.open && !after.peek;
+    } catch (err) {
+      detail.error = String(err?.message ?? err);
+    }
+    check("h1b", "มีกล่องปักหมุดอยู่: ชี้ชิ้นอื่น 150 ms ยังเป็นกล่องเดิม · ค้างเกิน 350 ms กล่องชิ้นใหม่แทนที่ · ออกแล้วปิด", ok, detail);
   }
 
   // ---------- h2 (G7.113) ชี้ช่องที่สวมอยู่ ----------
@@ -584,32 +673,52 @@ try {
       await page.shot("c2-class-button.png");
       await page.click(center(r.character.classButton).x, center(r.character.classButton).y);
       await waitFor("หน้าต่างเลือกอาชีพ", () => visible(page, ".ccw"), 5_000);
-      const warrior = await rectOf(page, '.ccw [data-novice-job="warrior"]');
-      await page.click(center(warrior).x, center(warrior).y);
+      const pick = await rectOf(page, `.ccw [data-novice-job="${JOB}"]`);
+      await page.click(center(pick).x, center(pick).y);
       await sleep(250);
       detail.preview = await page.eval("document.querySelector('.ccw-info')?.textContent ?? ''");
       await page.shot("c2-class-window.png");
-      ok2 = said.filter((t) => t === READY).length === 1 && !!r.character.classButton && /STR \+5/.test(detail.preview);
+      ok2 = said.filter((t) => t === READY).length === 1 && !!r.character.classButton && { warrior: /STR \+5/, mage: /INT \+5/, archer: /DEX \+5/ }[JOB].test(detail.preview);
       const choose = await rectOf(page, '.ccw [data-novice="choose"]');
       await page.click(center(choose).x, center(choose).y);
       // สำเร็จแล้วหน้าโหลดใหม่ (ฉากเดิม changeJobResult → location.reload)
-      await waitFor("อาชีพ Warrior", async () => ((await jobId(page)) === "warrior" ? true : undefined), 30_000, 300);
+      await waitFor(`อาชีพ ${JOB}`, async () => ((await jobId(page)) === JOB ? true : undefined), 30_000, 300);
       await waitFor("จอโหลดหมู่บ้านหาย", async () => ((await page.eval("!document.querySelector(\"#arrival\")").catch(() => false)) ? true : undefined), 180_000, 300);
       await waitFor("หน้าต่าง V88 พร้อม", async () => !!(await v88(page)), 20_000);
       await sleep(800);
-      await page.press(...KEY_C);
-      await waitFor("หน้าตัวละคร", async () => (await shown(page)).character, 5_000).catch(() => undefined);
+      await page.press(...KEY_I);
+      await waitFor("สองบาน", async () => { const s = await shown(page); return s.character && s.bag; }, 5_000).catch(() => undefined);
+      await sleep(800);
       const after = await v88(page);
-      detail.after = { job: await jobId(page), classButton: after?.character?.classButton ?? null, window: await visible(page, ".ccw") };
-      await page.shot("c3-after-warrior.png");
-      ok3 = detail.after.job === "warrior" && !detail.after.classButton && !detail.after.window;
+      const hands = Object.fromEntries(["right-hand", "left-hand"].map((id) => [id, after.character.equip.find((e) => e.id === id)?.itemTypeId ?? null]));
+      const inBag = [SWORD, SHIELD].map((t) => after.slots.find((x) => x.itemTypeId === t));
+      const bar = Object.fromEntries(((await hud(page, "slots()")) ?? []).filter((x) => x.kind === "slot").map((x) => [x.key, x.skill?.skillId ?? x.item?.itemTypeId ?? null]));
+      detail.after = { job: await jobId(page), classButton: after?.character?.classButton ?? null, window: await visible(page, ".ccw"), hands,
+        bag: inBag.map((x) => x && { item: x.itemTypeId, icon: x.iconSrc, loaded: x.iconLoaded }), hotbar: bar };
+      await page.shot(`c3-after-${JOB}.png`);
+      // ชี้ดาบเริ่มต้นในกระเป๋า (Archer/Mage) หรือในมือ (Warrior): กล่องพร้อมไอคอนใหม่
+      const target = JOB === "warrior" ? after.character.equip.find((e) => e.id === "right-hand") : inBag[0];
+      const away = await offBag();
+      await page.move(away.x, away.y);
+      await sleep(200);
+      const peek = target ? await hoverAt(page, center(target.box), async () => { const x = await v88(page); return x?.popup?.peek ? x.popup : undefined; }, "กล่องดาบเริ่มต้น") : null;
+      detail.after.swordCard = peek && { name: peek.name, icon: await popIcon(page) };
+      await page.shot(`c3-starter-sword-card-${JOB}.png`);
+      const gearOk = JOB === "warrior"
+        ? hands["right-hand"] === SWORD && hands["left-hand"] === SHIELD
+        : !hands["right-hand"] && !hands["left-hand"] && inBag.every((x) => x && x.iconLoaded && /starter-(sword|shield)/.test(x.iconSrc ?? ""));
+      const barOk = JOB === "archer" ? !!bar["1"] && bar["1"] !== WARRIOR_SKILL1.moveId && bar["3"] === POTION
+        : JOB === "warrior" ? bar["1"] === WARRIOR_SKILL1.moveId && bar["3"] === POTION
+        : bar["1"] !== WARRIOR_SKILL1.moveId && bar["3"] === POTION;
+      const cardOk = !!peek && peek.name === name(SWORD) && !!detail.after.swordCard.icon?.loaded && /starter-sword/.test(detail.after.swordCard.icon.src);
+      ok3 = detail.after.job === JOB && !detail.after.classButton && !detail.after.window && gearOk && barOk && cardOk;
       await closeAll(page);
     } catch (err) {
       detail.error = String(err?.message ?? err);
       await page.shot("c2-fail.png").catch(() => undefined);
     }
     check("c2", "ถึง Lv.10: ประกาศให้กด C ครั้งเดียว · ปุ่มเลือกอาชีพในหน้าตัวละคร · หน้าต่างเลือกอาชีพมีโบนัสก่อนยืนยัน", ok2, detail);
-    check("c3", "ยืนยัน Warrior: เซิร์ฟเวอร์เปลี่ยนอาชีพ · ปุ่มเลือกอาชีพหายไป หน้าต่างไม่ค้าง", ok3, detail.after ?? detail.error);
+    check("c3", `ยืนยัน ${JOB}: เซิร์ฟเวอร์เปลี่ยนอาชีพ · ปุ่มเลือกอาชีพหายไป หน้าต่างไม่ค้าง · ดาบโล่เริ่มต้นถูกที่ ไอคอนขึ้น · แถบลัดถูกอาชีพ ยาช่อง 3 อยู่`, ok3, detail.after ?? detail.error);
   }
 
   // ---------- c4 (G15.32) ไม่ใส่ ?novicelab=1 ----------

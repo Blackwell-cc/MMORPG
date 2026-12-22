@@ -3,7 +3,7 @@ import { paintQuality } from "./gear-quality.ts";
 import { optionText } from "@upclass/shared/data/meadow-quality.ts";
 import { bonusLines } from "@upclass/shared/data/training.ts";
 import { itemCardData } from "../logic/item-card.ts";
-import { isDoubleClick } from "../logic/hover-gate.ts";
+import { hoverDelay, isDoubleClick } from "../logic/hover-gate.ts";
 import { bindHover, setItemCardContext } from "./item-hover.ts";
 // หน้าต่างตัวละคร + กระเป๋า V88 ที่เปิดจากเมนู (ลูกทีม ค รอบ 12)
 // ผังตาม coord/screens-v93/V88-shield.png (ผังเท่านั้น) · วาดด้วยชิ้น V86/V71 ที่คัดไว้แล้ว ไม่มีภาพใหม่
@@ -558,7 +558,7 @@ export class V88Windows {
       slot.setAttribute("aria-label", `${TH.v88.equip[s.id]} ${TH.v88.emptySlot}`);
       // (อุปกรณ์ขั้น B) คลิกช่องที่มีของ = ดูรายละเอียด + ปุ่มถอด · (G7.113) ชี้ค้าง = กล่องขึ้นเอง · (G7.114) ดับเบิลคลิก = ถอด
       slot.addEventListener("click", (e) => this.pressEquipSlot(slot, e));
-      bindHover(slot, () => this.peekEquip(slot), () => this.unpeek());
+      bindHover(slot, () => this.peekEquip(slot), () => this.unpeek(), () => hoverDelay(this.pinned));
       const label = el("span", "v88-equip-label d2-abs", panel);
       place(label, x - 14, y + 60, 86, 20);
       label.textContent = TH.v88.equip[s.id] ?? s.id;
@@ -1069,10 +1069,18 @@ export class V88Windows {
     this.openEquippedDetail(id);
   }
 
-  /** (G7.113) ชี้ค้างที่ช่องกระเป๋า: กล่องขึ้นแบบยังไม่ปักหมุด · มีกล่องปักหมุดอยู่ = ไม่แทนที่ */
+  /** (G7.113) มีกล่องที่คลิกปักหมุดเปิดอยู่ (ชี้ของชิ้นอื่นต้องค้าง HOVER_PINNED_DELAY_MS ถึงแทนที่) */
+  private get pinned(): boolean {
+    return !!this.detail && !this.detail.peek && !this.pu.pop.hidden;
+  }
+
+  /**
+   * (G7.113) ชี้ค้างที่ช่องกระเป๋า: กล่องขึ้นแบบยังไม่ปักหมุด
+   * มีกล่องปักหมุดของชิ้นอื่นอยู่: แทนที่ด้วยกล่องของชิ้นนี้ (หลังค้าง 350 ms ดู bindHover) · ชิ้นเดียวกัน = คงไว้
+   */
   private peekSlot(slot: HTMLElement): void {
     const id = slot.dataset.stack;
-    if (!id || !this.isShown("bag") || this.lockMode || (this.detail && !this.detail.peek)) return;
+    if (!id || !this.isShown("bag") || this.lockMode) return;
     if (this.detail?.stackId === id && !this.detail.equippedSlot) return;
     this.openDetail(id, true);
   }
@@ -1080,7 +1088,7 @@ export class V88Windows {
   /** (G7.113) ชี้ค้างที่ช่องอุปกรณ์ที่สวมอยู่ */
   private peekEquip(slot: HTMLElement): void {
     const id = slot.dataset.slot;
-    if (!id || !slot.dataset.stack || !this.isShown("character") || (this.detail && !this.detail.peek)) return;
+    if (!id || !slot.dataset.stack || !this.isShown("character")) return;
     if (this.detail?.equippedSlot === id) return;
     this.openEquippedDetail(id, true);
   }
@@ -1353,7 +1361,7 @@ export class V88Windows {
     slot.setAttribute("role", "gridcell");
     slot.addEventListener("click", (e) => this.pressSlot(slot, e));
     // (G7.113) ชี้ค้าง ~100 ms = กล่องรายละเอียดขึ้นเอง (ยังไม่ปักหมุด) · ออก = ปิด · คลิก = ปักหมุดเหมือนเดิม
-    bindHover(slot, () => this.peekSlot(slot), () => this.unpeek());
+    bindHover(slot, () => this.peekSlot(slot), () => this.unpeek(), () => hoverDelay(this.pinned));
     // (ร้านยารอบ 2) ลากยาไปแถบลัด: ขยับเกินระยะสั้น ๆ ก่อนถึงนับเป็นลาก คลิกเฉย ๆ ยังเปิดรายละเอียด
     slot.addEventListener("pointerdown", (e) => {
       const item = slot.dataset.item;
