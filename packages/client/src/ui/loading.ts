@@ -1,4 +1,4 @@
-import { ARRIVAL_LOAD_TEXT_AFTER_MS, arrivalOpen, arrivalPercent, arrivalRetryDue, loadFraction, loadingTitle } from "../logic/loading.ts";
+import { ARRIVAL_LOAD_TEXT_AFTER_MS, ARRIVAL_SCENE_WAIT_MS, arrivalOpen, arrivalPercent, arrivalRetryDue, loadFraction, loadingTitle } from "../logic/loading.ts";
 import type { LinkStatus } from "../logic/text-th.ts";
 
 /** (G18.57) หัวข้อเริ่มต้นของจอแรกใน index.html */
@@ -121,6 +121,8 @@ export function startArrival() {
   //   (index.html เก็บที่อยู่ไว้ใน data-src) · จอโหลดแผนที่เปิดเมื่อถอดรหัสภาพเสร็จแล้วเท่านั้น ไม่เห็นฉากว่าง · ภาพเสีย = ไปต่อแบบเดิม
   const scene = root.querySelector<HTMLImageElement>(".arrival-scene");
   let sceneReady = !scene;
+  /** เกมพร้อมเปิดจอโหลดแผนที่ตั้งแต่เมื่อไร (เหลือรอแค่ภาพ) */
+  let sceneWaitFrom: number | undefined;
   if (scene) {
     const src = scene.dataset.src;
     if (src && !scene.getAttribute("src")) scene.src = src;
@@ -172,9 +174,13 @@ export function startArrival() {
       }
       if (status !== "connected" || check === "checking") return true;
       // (G18.62) ภาพหมู่บ้านยังไม่พร้อม: คงจอตรวจตัวละครไว้ (ปกติภาพเสร็จนานแล้วระหว่างโหลดไฟล์ก่อนเข้าฉาก)
+      //   ภาพค้างไม่จบ: รอไม่เกิน ARRIVAL_SCENE_WAIT_MS นับจากเกมพร้อม แล้วเปิดจอโหลดแผนที่ไปเลย ภาพมาเมื่อไรก็ขึ้นเอง
       if (!sceneReady) {
-        root.classList.remove("naming");
-        return true;
+        sceneWaitFrom ??= performance.now();
+        if (performance.now() - sceneWaitFrom < ARRIVAL_SCENE_WAIT_MS) {
+          root.classList.remove("naming");
+          return true;
+        }
       }
       started = true;
       startedAt = performance.now();

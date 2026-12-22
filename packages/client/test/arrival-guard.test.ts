@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ARRIVAL_CHECKING, type ArrivalLoader, failArrival, followLoader, startArrival } from "../src/ui/loading.ts";
 import {
-  ARRIVAL_CAP_MS, ARRIVAL_RETRY_STALL_MS, ARRIVAL_STALL_MS, arrivalOpen, arrivalRetryDue, loadFraction, loadingTitle,
+  ARRIVAL_CAP_MS, ARRIVAL_RETRY_STALL_MS, ARRIVAL_SCENE_WAIT_MS, ARRIVAL_STALL_MS, arrivalOpen, arrivalRetryDue, loadFraction, loadingTitle,
 } from "../src/logic/loading.ts";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
@@ -625,4 +625,33 @@ test("G18.62 a picture that fails to load does not hold entry (same as before th
   await settled();
   assert.equal(arrival.waitForName("connected", "ready", false), false);
   arrival.close();
+});
+
+test("G18.62 a picture that hangs (never loads, never fails) holds the map screen at most ARRIVAL_SCENE_WAIT_MS after the game is ready", () => {
+  const { page } = pageWithScene();
+  useGlobals(page);
+  const perf = globalThis.performance as { now: () => number };
+  const realNow = perf.now;
+  let clock = 50_000;
+  perf.now = () => clock;
+  try {
+    const arrival = startArrival()!;
+    // ยังตรวจชื่อหรือยังตั้งชื่ออยู่ ไม่นับเวลารอภาพ
+    clock += 10_000;
+    assert.equal(arrival.waitForName("connected", "checking", false), true);
+    assert.equal(arrival.waitForName("connected", "ready", true), true);
+    clock += 30_000;
+    // เกมพร้อม เหลือแค่ภาพ: เริ่มนับจากตรงนี้
+    assert.equal(arrival.waitForName("connected", "ready", false), true);
+    clock += ARRIVAL_SCENE_WAIT_MS - 1;
+    assert.equal(arrival.waitForName("connected", "ready", false), true, "ก่อนครบเวลายังรอภาพ");
+    assert.ok(page.root.classes.has("checking-name"));
+    clock += 1;
+    assert.equal(arrival.waitForName("connected", "ready", false), false, "ครบเวลา: เปิดจอโหลดแผนที่โดยไม่มีภาพ");
+    assert.ok(!page.root.classes.has("checking-name"));
+    assert.ok(ARRIVAL_SCENE_WAIT_MS <= 5000, "รอไม่กี่วินาที");
+    arrival.close();
+  } finally {
+    perf.now = realNow;
+  }
 });

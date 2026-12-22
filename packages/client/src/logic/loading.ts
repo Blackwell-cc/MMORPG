@@ -45,6 +45,12 @@ export function arrivalRetryDue(nowMs: number, lastProgressMs: number, mapStarte
   return mapStartedMs === undefined || nowMs - mapStartedMs >= ARRIVAL_CAP_MS + 1000;
 }
 
+/**
+ * (G18.62 แชมป์ ทีม G) ภาพหมู่บ้านของจอโหลดเริ่มโหลดหลังสคริปต์เกม จอโหลดแผนที่รอให้ภาพพร้อมก่อนเปิด ไม่ให้เห็นฉากว่าง
+ * แต่ภาพที่ค้าง (ไม่เสร็จและไม่เสีย) ต้องไม่ขังผู้เล่นไว้ที่จอตรวจตัวละคร: เกมพร้อมแล้วรอภาพได้ไม่เกินเท่านี้ แล้วไปต่อโดยไม่มีภาพ
+ */
+export const ARRIVAL_SCENE_WAIT_MS = 4000;
+
 /** ส่วนที่โหลดแล้ว 0–1 = (ไฟล์ที่จบแล้ว + ส่วนที่มาแล้วของไฟล์ที่กำลังโหลด) / ไฟล์ทั้งหมด · ไม่รู้ขนาด (-1) นับ 0 */
 export function loadFraction(done: number, inflight: readonly number[], total: number): number {
   if (total <= 0) return 1;
