@@ -5,10 +5,12 @@
 //   node tools/e2e/auto-keeps.mjs --client http://localhost:5301 --port 2801 --size 1366x768 --out <โฟลเดอร์> [--skip-mage] [--skip-archer]
 // ตรวจ:
 //   a1. ตัวละครใหม่ (ไม่มีค่าที่บันทึก) เปิดหน้า AUTO: มอน 6 ชนิดติ๊กครบ "เลือก 6 / 6" · ภาพ auto-targets-all.png
-//   a2. เลิกติ๊กแล้วติ๊กกลับได้ทุกชนิด ไม่มีข้อความ "เลือกได้ไม่เกิน 4 ชนิด" · บันทึกแล้วค่าในเครื่องมี 6 ชนิด
+//   a2. เลิกติ๊กแล้วติ๊กกลับได้ทุกชนิด ไม่มีข้อความ "เลือกได้ไม่เกิน 4 ชนิด" · (G12.15) ไม่ต้องกดบันทึก: ค่าในเกมเปลี่ยนทันที ค่าในเครื่องมี 6 ชนิด
 //   a3. ค่าเก่าในเครื่อง (4 ชนิด บันทึกก่อน G12.9 ไม่มีรุ่น) โหลดตามเดิม "เลือก 4 / 6" · ภาพ auto-targets-old4.png
 //   a3b. ค่าเริ่มต้นเดิม (สไลม์ + เห็ด ไม่มีรุ่น) โหลดเป็นทุกตัว "เลือก 6 / 6"
 //   a4. เริ่มล่า (ติ๊กสกิลช่อง 1 ปิดยามานา) AUTO ตีเอง
+//   a4b. (G12.15) เปิดหน้าตั้งค่าระหว่างล่า: AUTO ไม่หยุดและตีต่อ · เลื่อนรัศมีมีผลทันที จุดเริ่มเดิม · ปุ่มท้ายมีแค่ "กลับ" กับ "หยุดล่า"
+//   a4c. (G12.15) เลิกติ๊กมอนทุกตัวระหว่างล่า: AUTO พักพร้อมบอกเหตุผลในหน้าต่าง (ไม่หยุดเงียบ) · ติ๊กกลับแล้วล่าต่อ
 //   a5. ระหว่าง AUTO กด Q T เลข 3 และคลิกซ้าย: AUTO ไม่หยุด · กระแทกโล่ (T ไม่ได้ติ๊กให้ AUTO) ออกท่าจริง · AUTO ตีต่อหลังจากนั้น
 //   a6. มานาหมด (ไม่มียามานา): AUTO ไม่หยุด ตีธรรมดาต่ออีก 6 วินาที
 //   a7. ยังหยุดเมื่อเดินเอง: W · คลิกขวา · Shift
@@ -247,14 +249,17 @@ async function warrior(page) {
   await clickIn(page, ".au-targets button", 1);
   await clickIn(page, ".au-targets button", 4);
   const four = await panel(page);
+  const liveFour = await page.eval("__upclass.scene.auto.config.targets.length");
   await clickIn(page, ".au-targets button", 1);
   await clickIn(page, ".au-targets button", 4);
   p = await panel(page);
-  await clickIn(page, ".au-save");
-  const key = await waitFor("บันทึกค่าในเครื่อง", () => savedKey(page), 5_000);
+  // (G12.15) ไม่มีปุ่มบันทึก: ค่าลงเครื่องเองหลังเลิกติ๊กราว 200 ms
+  const key = await waitFor("บันทึกค่าในเครื่อง", async () => { const k = await savedKey(page);
+    return k && JSON.parse(await page.eval(`localStorage.getItem(${JSON.stringify(k)})`)).targets.length === 6 ? k : undefined; }, 5_000);
   const saved = JSON.parse(await page.eval(`localStorage.getItem(${JSON.stringify(key)})`));
-  check("a2", "ติ๊กกลับได้ครบทุกชนิดและบันทึก 6 ชนิด", four.count === "เลือก 4 / 6" && p.count === "เลือก 6 / 6" && !p.error && saved.targets.length === 6,
-    { four: four.count, back: p.count, note: p.note, saved: saved.targets.length });
+  check("a2", "ติ๊กกลับได้ครบทุกชนิด มีผลทันที (ไม่ต้องกดบันทึก) และลงเครื่อง 6 ชนิด", four.count === "เลือก 4 / 6" && liveFour === 4 && p.count === "เลือก 6 / 6" && !p.error && saved.targets.length === 6,
+    { four: four.count, liveFour, back: p.count, note: p.note, saved: saved.targets.length });
+  await clickIn(page, ".au-close");
 
   // a3 ค่าเก่า 4 ชนิดโหลดตามเดิม (ค่าที่บันทึกก่อน G12.9 ไม่มี v)
   const legacy = (targets) => page.eval(`(() => { const k = ${JSON.stringify(key)}; const { v, ...rest } = JSON.parse(localStorage.getItem(k));
@@ -291,6 +296,40 @@ async function warrior(page) {
   const first = await waitFor("AUTO ออกท่าเอง", async () => ((await ownSwings(page)) ?? []).length > 0, 40_000);
   log("ภาพ", await page.shot("auto-running.png"));
   check("a4", "เริ่มล่าและ AUTO ตีเอง", first);
+
+  // a4b (G12.15) เปิดหน้าตั้งค่าระหว่างล่า: ไม่หยุด ตีต่อ · รัศมีใหม่มีผลทันที จุดเริ่มเดิม · ไม่มีปุ่มบันทึก/ตกลง/ยกเลิก
+  const origin0 = await page.eval("JSON.stringify(__upclass.scene.auto.run?.origin ?? null)");
+  const radius0 = await page.eval("__upclass.scene.auto.config.radius");
+  const radius1 = radius0 === 10 ? 20 : 10;
+  await openSettings(page);
+  const swings0 = (await ownSwings(page)).length;
+  await page.eval(`(() => { const d = document.querySelector("dialog.auto-window"); d.querySelector(".au-more").click();
+    const r = d.querySelector('input[name="radius"]'); r.value = "${radius1}"; r.dispatchEvent(new Event("input")); return true; })()`);
+  await sleep(3000);
+  const live = await page.eval(`({ on: __upclass.scene.auto.active, radius: __upclass.scene.auto.config.radius, origin: JSON.stringify(__upclass.scene.auto.run?.origin ?? null),
+    buttons: [...document.querySelectorAll("dialog.auto-window footer button")].filter((b) => !b.hidden).map((b) => b.textContent.trim()) })`);
+  const swings1 = (await ownSwings(page)).length;
+  log("ภาพ", await page.shot("auto-live-settings.png"));
+  check("a4b", "เปิดหน้าตั้งค่าระหว่างล่า: AUTO ไม่หยุด ตีต่อ รัศมีใหม่มีผลทันที จุดเริ่มเดิม ปุ่มท้ายมีแค่กลับกับหยุดล่า",
+    live.on && live.radius === radius1 && live.origin === origin0 && swings1 > swings0 && live.buttons.join("|") === "‹ กลับ|■   หยุดล่า",
+    { ...live, radius1, origin0, swings: [swings0, swings1] });
+
+  // a4c (G12.15) เลิกติ๊กมอนทุกตัวระหว่างล่า: พักพร้อมเหตุผล ไม่หยุดเงียบ · ติ๊กกลับแล้วล่าต่อ
+  await clickIn(page, ".au-back");
+  const unpress = (want) => page.eval(`(() => { for (const b of document.querySelectorAll(".au-targets button")) if ((b.getAttribute("aria-pressed") === "true") === ${want}) b.click(); return true; })()`);
+  await unpress(true);
+  await sleep(800);
+  const paused = await panel(page);
+  const pausedOn = await autoOn(page);
+  await unpress(false);
+  await sleep(1500);
+  const resumed = await panel(page);
+  const resumedOn = await autoOn(page);
+  await clickIn(page, ".au-close");
+  await sleep(500);
+  check("a4c", "เลิกติ๊กมอนทุกตัวระหว่างล่า: AUTO พักและบอกเหตุผลในหน้าต่าง · ติ๊กกลับแล้วล่าต่อ",
+    pausedOn && paused.error && /AUTO พักอยู่/.test(paused.note ?? "") && resumedOn && !resumed.error && resumed.count === "เลือก 6 / 6" && await autoOn(page),
+    { paused: paused.note, resumed: resumed.note });
 
   // a5 กดเองระหว่าง AUTO ไม่หยุด
   const before = (await ownSwings(page)).length;

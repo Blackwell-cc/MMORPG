@@ -8,6 +8,7 @@ import { archerRange, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { distance, huntSupplies, autoChoice, autoLoad, autoSaved, canHunt, huntOrder, huntingSkills,
   type AutoChoice, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
+import { SaveSoon, autoBlip, autoPress, autoProblemStep } from "../logic/auto-live.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
 import { playerSlot } from "../logic/player-slot.ts";
 import { dropClaim, dropHidden } from "../logic/world-rules.ts";
@@ -44,7 +45,8 @@ interface Host {
   cancel():void;
   act(order:HuntOrder,now:number):boolean;
 }
-type Run = { mapId:string; origin:Point; party:string|undefined; following:string|undefined; focus?:string; next:number };
+/** origin ตั้งตอนกดเริ่มเท่านั้น: เปลี่ยนรัศมีระหว่างล่าใช้จุดเริ่มเดิม · lostAt = เวลาที่สัญญาณ/สถานะห้องเริ่มหาย (G12.15) */
+type Run = { mapId:string; origin:Point; party:string|undefined; following:string|undefined; focus?:string; next:number; lostAt?:number; paused?:string };
 
 /** ผู้ช่วยส่งคำสั่งผ่านเส้นทางเดียวกับผู้เล่น ไม่มี timer ทำงานหลังปิดฉาก */
 export class AutoControl {
@@ -61,7 +63,14 @@ export class AutoControl {
     const info = (id:string) => MONSTER_TYPES[id];
     return [...ids].sort((a,b) => (info(a)?.level ?? 0)-(info(b)?.level ?? 0) || (info(a)?.name ?? a).localeCompare(info(b)?.name ?? b,"th"));
   }
+  // (G12.15) ค่าในเกมเปลี่ยนทันที · เขียนลงเครื่องเมื่อเลิกขยับราว 200 ms (ลากแถบเลื่อนไม่เขียนทุกพิกเซล)
+  private readonly saver = new SaveSoon<{mapId:string; config:AutoChoice}>(({mapId, config}) => this.save(mapId, config));
+  private save(mapId:string, config:AutoChoice) {
+    try { localStorage.setItem(this.keyOf(mapId), JSON.stringify(autoSaved(config))); }
+    catch { this.host.hud.notice("ใช้การตั้งค่าได้เฉพาะหน้านี้", "info"); }
+  }
   private load(mapId:string, types:readonly string[]) {
+    this.saver.flush();
     this.configMap = mapId;
     try { this.config = autoLoad(JSON.parse(localStorage.getItem(this.keyOf(mapId)) ?? "null"), types); }
     catch { this.config = autoChoice(null, types); }
@@ -84,56 +93,69 @@ export class AutoControl {
   get active() { return !!this.run; }
   get open() { return this.win.isOpen; }
 
+  /** ค่าตั้งที่ล่าไม่ได้ (ใช้ตอนเริ่ม ตอนติ๊กในหน้าต่าง และระหว่างล่า) · ไม่มีปัญหา = undefined */
+  private problem(config:AutoChoice, cur:Situation):string|undefined {
+    const h = this.host;
+    const skills = huntingSkills(config,h.potions.slots.entries(),cur.ranks,!!cur.me?.archerTrial,h.lastArcherSkill?.());
+    const error = canHunt(config, skills);
+    if (error) return error;
+    if (config.follow && !h.party.followPos()) return "เลือกติดตามสมาชิกในปาร์ตี้ก่อน";
+    if (h.party.followingId() && !config.follow) return "เปิดล่าตามสมาชิก หรือเลิกติดตามก่อน";
+    return undefined;
+  }
+
   private toggle(settings:boolean) {
     const h = this.host;
-    if (this.run) {
-      this.stop("หยุดล่าแล้ว");
-      if (!settings) return;
-    }
+    const press = autoPress(!!this.run, settings);
+    if (press === "stop") return this.stop("หยุดล่าแล้ว");
     const s = h.read();
     if (!s.state?.mapId) return h.hud.notice("รอเข้าแมพก่อน", "info");
+    // (G12.15) เปิดหน้าตั้งค่าระหว่างล่าไม่หยุดล่า ไม่ยกเลิกทางที่เดินอยู่ · หน้าต่างอื่นเปิดค้าง = ไม่เปิดซ้อน (ล่าต่อ)
     if (!s.connected || !s.me || s.me.hp <= 0 || s.blocked) return h.hud.notice("ปิดหน้าต่างอื่นและรอตัวละครพร้อมก่อน", "info");
-    h.cancel();
+    if (!this.run) h.cancel();
     const mapId = s.state.mapId;
     const types = this.typesOf(mapId, s.state);
     if (this.configMap !== mapId || !this.run) this.load(mapId, types);
-    const submit = (draft: AutoChoice, start:boolean) => {
-      const config = autoChoice(draft, types);
+    const start = ():string|undefined => {
       const cur = h.read();
       const { me } = cur;
-      const mage = rangedTrial(me);
-      const skills = huntingSkills(config,h.potions.slots.entries(),cur.ranks,!!cur.me?.archerTrial,h.lastArcherSkill?.());
       if (!me || !cur.connected || !cur.state?.mapId || me.hp <= 0 || cur.blocked)
         return "ตัวละครยังไม่พร้อม";
-      if (start) {
-        if (!types.length) return "ไม่มีมอนสเตอร์ให้ล่าในแมพนี้";
-        const error = canHunt(config, skills);
-        if (error) return error;
-        // (G7.64) ถืออาวุธของอาชีพตัวเองได้ · กฎเดียวกับเซิร์ฟเวอร์ (handsAllowCast)
-        if (mage && !handsAllowCast(me, me.gear)) return me.archerTrial ? "ถอดของที่ Archer ใช้ไม่ได้ออกจากมือก่อนใช้ธนู" : "ถอดของที่ Mage ใช้ไม่ได้ออกจากมือก่อนใช้คทา";
-        if (config.follow && !h.party.followPos()) return "เลือกติดตามสมาชิกในปาร์ตี้ก่อน";
-        if (h.party.followingId() && !config.follow) return "เปิดล่าตามสมาชิก หรือเลิกติดตามก่อน";
-      }
-      this.config = config;
-      try { localStorage.setItem(this.keyOf(mapId), JSON.stringify(autoSaved(config))); }
-      catch { h.hud.notice("ใช้การตั้งค่าได้เฉพาะหน้านี้", "info"); }
-      if (start) {
-        h.cancel();
-        this.run = {mapId:cur.state.mapId,origin:{x:me.x,y:me.y},party:h.party.partyId(),following:h.party.followingId(),next:0};
-        this.avoid.clear();
-        h.hud.setAuto?.(true);
-        h.hud.notice("AUTO เริ่มล่า · เดินเองหรือกด AUTO เพื่อหยุด", "info");
-      } else h.hud.notice("บันทึกการตั้งค่า AUTO แล้ว", "info");
+      if (cur.state.mapId !== mapId) return "ย้ายแมพแล้ว เปิดหน้าตั้งค่าใหม่";
+      if (!types.length) return "ไม่มีมอนสเตอร์ให้ล่าในแมพนี้";
+      const error = this.problem(this.config, cur);
+      if (error) return error;
+      // (G7.64) ถืออาวุธของอาชีพตัวเองได้ · กฎเดียวกับเซิร์ฟเวอร์ (handsAllowCast)
+      if (rangedTrial(me) && !handsAllowCast(me, me.gear)) return me.archerTrial ? "ถอดของที่ Archer ใช้ไม่ได้ออกจากมือก่อนใช้ธนู" : "ถอดของที่ Mage ใช้ไม่ได้ออกจากมือก่อนใช้คทา";
+      h.cancel();
+      this.run = {mapId,origin:{x:me.x,y:me.y},party:h.party.partyId(),following:h.party.followingId(),next:0};
+      this.avoid.clear();
+      h.hud.setAuto?.(true);
+      h.hud.notice("AUTO เริ่มล่า · เดินเองหรือกด AUTO เพื่อหยุด", "info");
       return undefined;
     };
-    if (!settings) {
-      const error = submit(this.config,true);
-      if (!error) return;
-      h.hud.notice(error,"warn");
+    // (G12.15) ทุกการเปลี่ยนในหน้าต่างมีผลทันที: ล่าอยู่ใช้ค่าใหม่ตั้งแต่การตัดสินใจครั้งถัดไป · จุดเริ่ม (origin) ไม่เปลี่ยน
+    const change = (draft:AutoChoice):string|undefined => {
+      if (this.configMap !== mapId) return "ย้ายแมพแล้ว เปิดหน้าตั้งค่าใหม่";
+      const config = autoChoice(draft, types);
+      this.config = config;
+      this.saver.push({mapId, config});
+      return this.problem(config, h.read());
+    };
+    const go = ():string|undefined => {
+      if (!this.run) return start();
+      this.stop("หยุดล่าแล้ว");
+      return undefined;
+    };
+    let note: string | undefined;
+    if (press === "start") {
+      note = start();
+      if (!note) return;
+      h.hud.notice(note,"warn");
     }
     this.win.open({config:structuredClone(this.config),slots:h.potions.slots.entries(),
       ranks:s.ranks ?? {}, mage:!!s.me.mageTrial,archer:!!s.me.archerTrial,area:h.mapName(mapId),types,isField:mapId === FIRST_MAP.id,inParty:!!h.party.partyId(),
-      following:!!h.party.followPos(),submit,party:()=>{ this.win.close(); h.party.toggleWindow(); }});
+      following:!!h.party.followPos(),running:!!this.run,note:note ?? this.problem(this.config, s),change,go,party:()=>{ this.win.close(); h.party.toggleWindow(); }});
   }
 
   pickupFailed(id:string, full:boolean) {
@@ -147,9 +169,29 @@ export class AutoControl {
     this.run = undefined;
     this.host.cancel();
     this.host.hud.setAuto?.(false);
+    this.win.setRunning(false, reason ? "AUTO · " + reason : undefined);
     if (reason) this.host.hud.notice("AUTO · " + reason,"info");
   }
+  /**
+   * (G12.15) สถานะการเชื่อมต่อ: ต่อใหม่ชั่วครู่ (reconnecting offline connecting) ไม่หยุดล่าทันที ให้เวลา AUTO_BLIP_MS
+   * ต่อได้แล้วแต่หายนานกว่านั้น หรือย้ายห้อง ถูกย้าย เลิกต่อ = หยุด "ขาดการเชื่อมต่อ"
+   */
+  linkStatus(status:string, now:number) {
+    const r = this.run;
+    if (!r) return;
+    if (status === "reconnecting" || status === "offline" || status === "connecting") {
+      r.lostAt ??= now;
+      return;
+    }
+    if (status === "connected") {
+      if (r.lostAt !== undefined && autoBlip(r.lostAt, false, now).stop) return this.stop("ขาดการเชื่อมต่อ");
+      delete r.lostAt;
+      return;
+    }
+    this.stop("ขาดการเชื่อมต่อ");
+  }
   destroy() {
+    this.saver.flush();
     this.win.destroy();
     this.run = undefined;
   }
@@ -157,8 +199,17 @@ export class AutoControl {
     const r = this.run;
     if (!r) return;
     const h = this.host, c = this.config;
-    const {state,me,connected,bag,ranks,serverNow,mp,maxMp} = h.read();
-    if (!state || !me || !connected || state.mapId !== r.mapId) return this.stop("ออกจากพื้นที่ล่า");
+    const cur = h.read();
+    const {state,me,connected,bag,ranks,serverNow,mp,maxMp} = cur;
+    // (G12.15) ห้องหรือตัวเราหายจากสถานะ หรือหลุดชั่วครู่: รอได้ AUTO_BLIP_MS แล้วค่อยหยุด · ย้ายแมพจริงหยุดทันที
+    if (!state || !me || !connected) {
+      const blip = autoBlip(r.lostAt, false, now);
+      if (blip.lostAt !== undefined) r.lostAt = blip.lostAt;
+      if (blip.stop) this.stop(connected ? "ออกจากพื้นที่ล่า" : "ขาดการเชื่อมต่อ");
+      return;
+    }
+    delete r.lostAt;
+    if (state.mapId !== r.mapId) return this.stop("ออกจากพื้นที่ล่า");
     if (me.hp <= 0) return this.stop("ตัวละครล้ม");
     if (layoutFor(state.mapId)?.links?.some(link=>link.to && distance(me,link) < link.radius+75))
       return this.stop("อยู่ใกล้ประตูย้ายแผนที่");
@@ -173,9 +224,24 @@ export class AutoControl {
     if (supplies.stop) return this.stop(supplies.stop);
     if (supplies.use) h.potions.autoUse(supplies.use);
     const ranged = rangedTrial(me);
+    // (G12.15) ค่าตั้งที่ล่าไม่ได้ (เช่นไม่เหลือท่าโจมตี): หน้าต่างเปิดอยู่ = พักรอให้แก้ บอกเหตุผลในหน้าต่าง · ปิดแล้ว = หยุดพร้อมเหตุผล
+    const problem = this.problem(c, cur);
+    const step = autoProblemStep(problem, this.win.isOpen);
+    if (step === "stop") return this.stop(problem!);
+    if (step === "pause") {
+      const why = problem!;
+      if (r.paused !== why) {
+        r.paused = why;
+        h.cancel();
+        this.win.setRunning(true, "AUTO พักอยู่ · " + why);
+      }
+      return;
+    }
+    if (r.paused) {
+      delete r.paused;
+      this.win.setRunning(true);
+    }
     const skills = huntingSkills(c,h.potions.slots.entries(),ranks,!!me.archerTrial,h.lastArcherSkill?.());
-    const err = canHunt(c,skills);
-    if (err) return this.stop(err);
     // (G12.10) มานาไม่พอไม่หยุด: ready ด้านล่างตัดสกิลที่จ่ายมานาไม่ได้ huntOrder จึงตีธรรมดาแทน หรือรอถ้าปิดตีธรรมดา
     const mobs: MonsterView[] = [];
     const drops: (Point & {id:string;gear:boolean})[] = [];

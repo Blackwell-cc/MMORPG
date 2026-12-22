@@ -933,9 +933,13 @@ export class FieldScene extends Phaser.Scene {
     const delta = this.lastBackgroundAt ? Math.min(100, now - this.lastBackgroundAt) : 0;
     this.lastBackgroundAt = now;
     const state = this.link.state;
-    if (!state?.players || !state.monsters || !state.drops || this.link.status !== "connected" ||
-        this.transferTo !== undefined) {
+    if (this.transferTo !== undefined) {
       this.auto.stop("ออกจากพื้นที่ล่า");
+      return;
+    }
+    // (G12.15) สถานะห้องหรือสัญญาณหายชั่วครู่: AUTO นับเวลาเองใน tick (รอได้ราว 2 วินาที) ไม่หยุดทันที
+    if (!state?.players || !state.monsters || !state.drops || this.link.status !== "connected") {
+      this.auto.tick(now);
       return;
     }
     this.clock.observe(state.serverTime, now);
@@ -2567,7 +2571,8 @@ export class FieldScene extends Phaser.Scene {
 
   private onStatus(status: LinkStatus, detail?: string, canRetry?: boolean): void {
     if (status !== "connected" && status !== "transferring") this.cancelJourney();
-    if (status !== "connected") this.auto.stop("ขาดการเชื่อมต่อ");
+    // (G12.15) หลุดแล้วต่อใหม่ภายในราว 2 วินาที AUTO ล่าต่อ · ย้ายห้อง ถูกย้าย หรือเลิกต่อ หยุด "ขาดการเชื่อมต่อ" ทันที
+    this.auto.linkStatus(status, performance.now());
     // (ลูกทีม ก รอบ 19) เข้าห้องหมดเวลาติดกัน: ข้อความพร้อมปุ่มลองอีกครั้ง
     const retry = status === "stopped" && canRetry && this.link.retryNow ? () => void this.link.retryNow?.() : undefined;
     const text = retry ? TH.status.joinFailed : status === "reconnecting" && detail ? detail : TH.status[status];
