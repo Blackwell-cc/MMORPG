@@ -1,4 +1,4 @@
-import {defaultEndpoint} from "../net/connection.ts";
+import {defaultEndpoint} from "../net/endpoint.ts";
 export interface AccountStatus{enabled:boolean;authenticated:boolean;username?:string;characterEntry?:boolean}
 export async function accountStatus():Promise<AccountStatus|undefined>{
  const res=await fetch(defaultEndpoint()+"/account-api/status",{credentials:"include",signal:AbortSignal.timeout(8000)});

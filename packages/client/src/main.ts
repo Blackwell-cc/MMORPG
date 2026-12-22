@@ -5,20 +5,19 @@
 // ?art=0   ใช้รูปทรงชั่วคราวแทนภาพจริง
 import { requireAccount, accountStatus, accountPost } from "./logic/account.ts";
 import { gameExits, logoutHref } from "./logic/account-exit.ts";
-import Phaser from "phaser";
-import { FieldScene } from "./scenes/FieldScene.ts";
-import { createPlaceholderRenderer } from "./placeholder/index.ts";
-import { createArtRenderer, preloadArt } from "./art/index.ts";
-import { ColyseusLink, defaultEndpoint, getPlayerKey, playerName, playerSlot } from "./net/connection.ts";
+// (G18.61) ขั้นก่อนเข้าเกมใช้ไฟล์เบา · ColyseusLink (ต่อ Colyseus ข้อมูลแมพ) มากับตัวเกม game-start.ts
+import { defaultEndpoint, getPlayerKey, playerName, playerSlot } from "./net/endpoint.ts";
 import type { GameLink } from "./net/link.ts";
 import { runBetaGate, showBetaTag } from "./ui/beta-gate.ts";
 import { betaUiEnabled, fetchBetaInfo, loadInviteCode } from "./logic/invite-code.ts";
 import { hasClassChoice, needsClassPick, pickerHref } from "./logic/class-pick.ts";
 import { failArrival } from "./ui/loading.ts";
 
-// ภาพจริงที่เจ้าของอนุมัติอยู่ใน src/art/ · ?art=0 กลับไปใช้รูปทรงชั่วคราว (เทียบภาพ หรือเครื่องที่โหลดภาพใหญ่ไม่ไหว)
-const useArt = new URLSearchParams(location.search).get("art") !== "0";
-const createRenderer = useArt ? createArtRenderer : createPlaceholderRenderer;
+// (G18.61 แชมป์ ทีม G) ตัวเกม (Phaser ฉาก ภาพ ~2.7 MB) เริ่มโหลดทันทีที่ไฟล์นี้รัน ระหว่างที่ boot() ถามบัญชี/อาชีพ/รหัสเชิญ
+//   เดิมทุกอย่างอยู่ไฟล์เดียว: ต้องโหลดและอ่านครบก่อนถามเซิร์ฟเวอร์ครั้งแรก · โหลดไม่ได้ = boot() ล้ม ขึ้น "เข้าเกมไม่สำเร็จ" + ลองใหม่
+//   ไปหน้าบัญชี/หน้าเลือกอาชีพก่อน = เบราว์เซอร์เลิกโหลดเอง (catch กันข้อความ error ค้างในคอนโซล)
+const gameCode = import("./game-start.ts");
+gameCode.catch(() => undefined);
 
 async function createLink(): Promise<GameLink> {
   const params = new URLSearchParams(location.search);
@@ -35,6 +34,7 @@ async function createLink(): Promise<GameLink> {
   const signedIn = await accountStatus();
   const connectionSlot = (signedIn?.authenticated ? "account."+signedIn.username+"." : "")+slot;
   const inviteCode = betaUiEnabled(import.meta.env.PROD, location.search) ? await runBetaGate(defaultEndpoint()) : loadInviteCode() || undefined;
+  const { ColyseusLink } = await gameCode;
   return new ColyseusLink({ playerKey, name, slot: connectionSlot, inviteCode });
 }
 
@@ -92,17 +92,9 @@ async function boot(): Promise<void> {
   };
   window.addEventListener("upclass:select-character", () => leaveGame("select"));
   window.addEventListener("upclass:logout", () => leaveGame("logout"));
-  const game = new Phaser.Game({
-    type: Phaser.AUTO,
-    parent: "game",
-    // ภาพจริง: โลกวาดบนผืนผ้าใบชั้นล่าง Phaser โปร่งใสวางทับ (ของที่ Phaser วาด เช่น HUD ชั่วคราว อยู่บนสุด)
-    ...(useArt ? { transparent: true } : { backgroundColor: "#1d2a1f" }),
-    scale: { mode: Phaser.Scale.RESIZE, width: 1280, height: 720 },
-    // คลิกในเกมแล้วหน้าเว็บไม่เลื่อนหรือเลือกข้อความ
-    // ล้อเมาส์: Phaser ไม่ยกเลิกเอง (ค่าเดิมยกเลิกทุกครั้ง Ctrl+ล้อจึงซูมเบราว์เซอร์ไม่ได้) ตัวซูมกล้องยกเลิกเฉพาะล้อที่ใช้ซูม · ลูกทีม ก รอบ 9
-    input: { mouse: { preventDefaultDown: true, preventDefaultWheel: false } },
-    scene: [new FieldScene(useArt ? { link, createRenderer, preloadRenderer: preloadArt } : { link, createRenderer })],
-  });
+  // ค่า Phaser.Game และฉากเหมือนเดิม ย้ายไป game-start.ts (link ยังไม่ต่อเซิร์ฟเวอร์จนฉากเริ่ม: รอตรงนี้ไม่เสียข้อความ)
+  const { startGame } = await gameCode;
+  const game = startGame(link);
   // ตอนพัฒนาเท่านั้น: ให้สคริปต์ทดสอบในเบราว์เซอร์อ่านตำแหน่งในเกมได้ (ไม่มีในไฟล์ที่ build จริง)
   if (import.meta.env.DEV) Object.assign(window, { __upclassGame: game });
 }

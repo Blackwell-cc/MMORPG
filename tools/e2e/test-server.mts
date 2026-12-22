@@ -34,11 +34,10 @@ import { createServer } from "../../packages/server/src/app.ts";
 import { createDurableServices } from "../../packages/server/src/persistence/index.ts";
 import { configureLinkLayouts } from "../../packages/server/src/world/layouts.ts";
 import { setPlaytest, withPlaytestStart } from "../../packages/server/src/playtest.ts";
-import { combatStatsFromEnv, combatStatsOn, setCombatStats, setClassTrial, setGearEffects } from "../../packages/server/src/growth/combat-stats.ts";
+import { applyServerSwitches, describeServerSwitches, serverSwitchesFromEnv } from "../../packages/server/src/server-switches.ts";
 import { Accounts } from "../../packages/server/src/auth/accounts.ts";
 import { accountSetup } from "../../packages/server/src/auth/setup.ts";
 import { CharacterEntry } from "../../packages/server/src/auth/character-entry.ts";
-import { enableAccountNoviceMode } from "../../packages/server/src/growth/novice-mode.ts";
 import { tutorialFromEnv, tutorialServices } from "../../packages/server/src/tutorial/tutorial-switch.ts";
 import { configureEntry, GAME_NEW_CHARACTER_MAP } from "../../packages/server/src/world/entry.ts";
 import { MEADOW_DROPS } from "../../packages/shared/src/data/youngleaf.ts";
@@ -96,19 +95,22 @@ const playtest = args.includes("--playtest");
 if (playtest) setPlaytest(true);
 // (G1 · แชมป์ ทีม G 22 ธ.ค. 2026) ทางเข้าบัญชีและ Novice แบบเซิร์ฟเวอร์จริง (index.ts) บนพอร์ตและเซฟทดสอบ ใช้ tools/e2e/new-player.mjs:
 //   UPCLASS_ACCOUNTS=1 UPCLASS_NOVICE_ENTRY=1 UPCLASS_ACCOUNT_ORIGIN=http://localhost:<พอร์ต vite> = สมัครบัญชี สร้าง Novice เริ่มในเมือง บทสอนเปิด ของตั้งต้น Novice
-//   ไม่ตั้ง = เหมือนเดิมทุกอย่าง · ไม่ใช้กับ UPCLASS_ENV=production
-const noviceEntry = process.env.UPCLASS_NOVICE_ENTRY === "1";
-const accountOrigin = process.env.UPCLASS_ACCOUNTS === "1" ? process.env.UPCLASS_ACCOUNT_ORIGIN : undefined;
-if (process.env.UPCLASS_ACCOUNTS === "1" && !accountOrigin) throw new Error("UPCLASS_ACCOUNT_ORIGIN is required with UPCLASS_ACCOUNTS");
+//   ไม่ตั้งสามตัวนี้ = ไม่มีบัญชีและ Novice (ผลอุปกรณ์ดู UPCLASS_COMBAT_STATS ด้านล่าง) · ไม่ใช้กับ UPCLASS_ENV=production
+// (G7.104 แชมป์ 22 ธ.ค.) สวิตช์ทั้งหมดอ่านและตั้งด้วยไฟล์เดียวกับ index.ts (packages/server/src/server-switches.ts)
+//   ไม่ตั้ง UPCLASS_COMBAT_STATS = ผลอุปกรณ์เปิด (เหมือน npm run dev) · =0 = ปิด (เหมือนออนไลน์) · =1 = ค่าพลัง G4.20 ด้วย
+//   ออนไลน์วันนี้: UPCLASS_COMBAT_STATS=0 UPCLASS_ACCOUNTS=1 UPCLASS_NOVICE_ENTRY=1 UPCLASS_ACCOUNT_ORIGIN=…
+const switches = serverSwitchesFromEnv();
+const noviceEntry = switches.noviceEntry;
+const accountOrigin = switches.accountOrigin;
 if (process.env.UPCLASS_ENV === "production" && accountOrigin) throw new Error("test-server ไม่ใช้กับโหมดจริง");
+applyServerSwitches(switches);
+console.log(`ทดสอบ: สวิตช์เกม ${describeServerSwitches(switches)}`);
 if (noviceEntry) {
-  enableAccountNoviceMode();
-  // ตั้งเหมือน index.ts ตอนเปิด Novice: ผลอุปกรณ์ตามค่าเริ่มของเซิร์ฟเวอร์จริง ไม่มีคลาสทดลอง
-  setGearEffects(process.env.UPCLASS_COMBAT_STATS === undefined || combatStatsFromEnv());
-  setClassTrial(process.env.UPCLASS_CLASS_BALANCE === "1");
+  // ตั้งเหมือน index.ts ตอนเปิด Novice: ไม่มีคลาสทดลอง
   setTrialClasses(false);
 }
-const durable = createDurableServices(saveFile, noviceEntry ? { sqlite: { noviceStarterKit: true } } : {});
+// (G7.104) ไม่ส่ง noviceStarterKit แล้ว: Codex G7.98 (7b474ae7) เอาตัวเลือกนี้ออกจากเซิร์ฟเวอร์จริง (ชุด Novice เป็นภาพสำรองฝั่งเกม)
+const durable = createDurableServices(saveFile);
 const closeOnShutdown: Array<() => void> = [];
 const startMap = forgeTest ? TOWN_MAP_ID : opt("start-map", "");
 if (startMap && !roomForMap(startMap)) {
@@ -211,9 +213,8 @@ if (give.length > 0 || giveFor || jobLevelFor || trainingPrefix) {
   if (jobLevelFor) console.log(`ทดสอบ: ชื่อขึ้นต้น ${jobLevelFor.prefix} เริ่ม Job Lv ${jobLevelFor.level}`);
 }
 if (playtest) console.log("ทดสอบ: โหมดทดลองเล่น (monsterBreak เปิด ตัวละครใหม่ได้ของตั้งต้น) เฉพาะโปรเซสนี้");
-// (G4.20) UPCLASS_COMBAT_STATS=1 ตอนเปิดเทสต์ = เปิดค่าพลัง Warrior เหมือนเซิร์ฟเวอร์จริง (index.ts)
-setCombatStats(combatStatsFromEnv());
-if (combatStatsOn()) console.log("ค่าพลัง G4.20 เปิด (UPCLASS_COMBAT_STATS)");
+// (G4.20) UPCLASS_COMBAT_STATS=1 = ค่าพลัง Warrior เหมือนเซิร์ฟเวอร์จริง (ตั้งแล้วใน applyServerSwitches ด้านบน)
+if (switches.combatStats) console.log("ค่าพลัง G4.20 เปิด (UPCLASS_COMBAT_STATS)");
 // (G10.44) UPCLASS_TUTORIAL=1 ตอนเปิดเทสต์ = บทสอนล่าครั้งแรกเหมือนเซิร์ฟเวอร์จริง (index.ts): ตัวละครใหม่เริ่มในเมือง (เว้นตั้ง --start-map) · ไม่ตั้ง = ปิด
 const tutorial = noviceEntry || tutorialFromEnv();
 if (tutorial && !startMap) configureEntry({ newCharacterMap: GAME_NEW_CHARACTER_MAP });

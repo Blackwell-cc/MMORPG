@@ -48,6 +48,7 @@ import {
   type StorageSnapshot,
 } from "@upclass/shared";
 import { sellOffersAt, shopStockOf } from "@upclass/shared/data/shop.ts";
+import { WORKSHOP_NPC } from "@upclass/shared/data/workshop.ts";
 import { NPC_BY_ID, TALK_RANGE } from "@upclass/shared/data/npcs.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { expToNextLevel, playerMaxHp } from "@upclass/shared/data/progression.ts";
@@ -828,7 +829,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const fail = (reason: BrewPotionFailReason): BrewDecision => ({ requestId, ok: false, reason, itemTypeId: "", qty: 0 });
     const stored = await items.findBrew(rt.playerId, requestId);
     if (stored) return { requestId, ok: true, ...stored };
-    if (raw.npcId !== "potion-seller") return fail("not-shop");
+    if (raw.npcId !== WORKSHOP_NPC) return fail("not-shop");
     const npc = this.shopNear(rt, raw.npcId);
     if (typeof npc === "string") return fail(npc);
     const outcome = await items.brew({ requestId, playerId: rt.playerId, npcId: npc.id, itemTypeId: raw.itemTypeId, qty: raw.qty });

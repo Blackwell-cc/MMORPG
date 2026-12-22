@@ -62,9 +62,42 @@ function guardScript(): string {
   return found[0]!;
 }
 
-function runGuard(page: ReturnType<typeof arrivalPage>) {
-  const setTimeout = (fn: () => void, ms: number) => void page.timers.push({ fn, ms });
-  new Function("document", "location", "setTimeout", guardScript())(page.doc, page.location, setTimeout);
+/**
+ * ตัวเฝ้าใน index.html ด้วยนาฬิกาปลอม · tick(ms) เดินทีละวินาทีถึงเวลานั้น · fileDone() = ไฟล์ของหน้าโหลดเสร็จ (Resource Timing)
+ * observer: false = เบราว์เซอร์ไม่มี PerformanceObserver
+ */
+function runGuard(page: ReturnType<typeof arrivalPage>, opts: { observer?: boolean } = {}) {
+  let clock = 0;
+  const watchers: { fn: () => void; cleared?: boolean }[] = [];
+  const files = new Set<() => void>();
+  class Observer {
+    constructor(cb: () => void) {
+      files.add(cb);
+    }
+    observe() {}
+  }
+  new Function("document", "location", "setInterval", "clearInterval", "performance", "PerformanceObserver", guardScript())(
+    page.doc,
+    page.location,
+    (fn: () => void) => watchers.push({ fn }),
+    (id: number) => void (watchers[id - 1] && (watchers[id - 1]!.cleared = true)),
+    { now: () => clock },
+    opts.observer === false ? undefined : Observer,
+  );
+  return {
+    tick(toMs: number) {
+      while (clock < toMs) {
+        clock += 1000;
+        for (const w of watchers) if (!w.cleared) w.fn();
+      }
+    },
+    fileDone() {
+      for (const cb of files) cb();
+    },
+    get running() {
+      return watchers.some((w) => !w.cleared);
+    },
+  };
 }
 
 const saved = { document: (globalThis as Record<string, unknown>).document, window: (globalThis as Record<string, unknown>).window, location: (globalThis as Record<string, unknown>).location };
@@ -106,13 +139,12 @@ test("G18.57 the page guard runs before the game scripts, as a plain script", ()
   assert.doesNotMatch(html.slice(html.lastIndexOf("<script", guard), guard), /type="module"/);
 });
 
-test("G18.57 game never takes over: after 30 s the first screen says so and offers retry", () => {
+test("G18.57 game never takes over and nothing arrives: after 30 s the first screen says so and offers retry", () => {
   const page = arrivalPage();
-  runGuard(page);
-  assert.equal(page.timers.length, 1);
-  assert.equal(page.timers[0]!.ms, 30_000);
+  const guard = runGuard(page);
+  guard.tick(29_000);
   assert.equal(page.button.hidden, true, "ก่อนครบเวลาไม่มีปุ่ม");
-  page.timers[0]!.fn();
+  guard.tick(30_000);
   assert.equal(page.h1.textContent, "โหลดเกมนานกว่าปกติ");
   assert.equal(page.button.hidden, false);
   assert.equal(page.root.dataset.boot, "slow");
@@ -122,29 +154,32 @@ test("G18.57 game never takes over: after 30 s the first screen says so and offe
 
 test("G18.57 the guard leaves the screen alone once the game took it or it is gone", () => {
   const took = arrivalPage();
-  runGuard(took);
+  const tookGuard = runGuard(took);
   took.root.dataset.boot = "game";
-  took.timers[0]!.fn();
+  tookGuard.tick(40_000);
   assert.equal(took.h1.textContent, ARRIVAL_CHECKING);
   assert.equal(took.button.hidden, true);
+  assert.equal(tookGuard.running, false, "เลิกเฝ้า");
 
   const failed = arrivalPage();
-  runGuard(failed);
+  const failedGuard = runGuard(failed);
   failed.root.dataset.boot = "failed";
   failed.h1.textContent = "เข้าเกมไม่สำเร็จ";
-  failed.timers[0]!.fn();
+  failedGuard.tick(40_000);
   assert.equal(failed.h1.textContent, "เข้าเกมไม่สำเร็จ", "ไม่ทับข้อความที่บอกสาเหตุแล้ว");
 
   const gone = arrivalPage();
-  runGuard(gone);
+  const goneGuard = runGuard(gone);
   gone.root.remove();
-  assert.doesNotThrow(() => gone.timers[0]!.fn());
+  assert.doesNotThrow(() => goneGuard.tick(40_000));
+  assert.equal(goneGuard.running, false);
 });
 
 test("G18.57 the field scene takes the screen over and hides a retry the guard already showed", () => {
   const page = arrivalPage();
-  runGuard(page);
-  page.timers[0]!.fn(); // โหลดช้าเกิน 30 วินาที แล้วเกมมาทีหลัง
+  const guard = runGuard(page);
+  guard.tick(30_000); // โหลดช้าเกิน 30 วินาที แล้วเกมมาทีหลัง
+  assert.equal(page.button.hidden, false);
   useGlobals(page);
   const arrival = startArrival();
   assert.ok(arrival);
@@ -153,17 +188,52 @@ test("G18.57 the field scene takes the screen over and hides a retry the guard a
   assert.equal(page.h1.textContent, ARRIVAL_CHECKING);
   // (G18.60) ฉากเกมเฝ้าความคืบหน้าเอง (ตรวจทุกครึ่งวินาที) แทนจับเวลาตายตัว 30 วินาที
   assert.equal(page.intervals.length, 1);
-  assert.equal(page.timers.length, 1, "เหลือแค่ตัวเฝ้าของหน้า");
+  guard.tick(31_000);
+  assert.equal(guard.running, false, "ตัวเฝ้าของหน้าเลิกเมื่อฉากเกมรับจอ");
+  assert.equal(page.button.hidden, true);
 });
 
 test("G18.57 a fresh load: the scene marks the screen so the guard never fires over the game", () => {
   const page = arrivalPage();
-  runGuard(page);
+  const guard = runGuard(page);
   useGlobals(page);
   startArrival();
-  page.timers[0]!.fn();
+  guard.tick(60_000);
   assert.equal(page.h1.textContent, ARRIVAL_CHECKING);
   assert.equal(page.button.hidden, true);
+});
+
+// (G18.61 แชมป์ ทีม G) ตัวเฝ้าของหน้าดูไฟล์ที่โหลดเสร็จจริง แทน 30 วินาทีตายตัว
+// เน็ตช้า: ตัวเกม (~3.3 MB ไม่บีบอัด) โหลดหลังสคริปต์แรก ระหว่างนั้นไฟล์ทยอยเสร็จ (ชิ้นส่วนตัวเกม ตรวจบัญชี /beta) ไม่ต้องขึ้นปุ่ม
+
+test("G18.61 page guard: files keep finishing past 30 s = no retry; 15 s of silence shows it; the next file hides it", () => {
+  const page = arrivalPage();
+  const guard = runGuard(page);
+  for (let t = 5_000; t <= 60_000; t += 5_000) {
+    guard.tick(t);
+    guard.fileDone();
+  }
+  assert.equal(page.button.hidden, true, "เดิมขึ้นปุ่มที่ 30 วินาทีทั้งที่ไฟล์ยังเข้ามา");
+  guard.tick(74_000);
+  assert.equal(page.button.hidden, true);
+  guard.tick(75_000);
+  assert.equal(page.button.hidden, false);
+  assert.equal(page.h1.textContent, "โหลดเกมนานกว่าปกติ");
+  guard.fileDone();
+  guard.tick(76_000);
+  assert.equal(page.button.hidden, true);
+  assert.equal(page.h1.textContent, ARRIVAL_CHECKING, "คืนหัวข้อเดิม");
+  assert.equal(page.root.dataset.boot, undefined);
+  assert.equal(guard.running, true, "ยังเฝ้าต่อจนฉากเกมรับจอ");
+});
+
+test("G18.61 page guard: a browser without PerformanceObserver keeps the fixed 30 s", () => {
+  const page = arrivalPage();
+  const guard = runGuard(page, { observer: false });
+  guard.tick(29_000);
+  assert.equal(page.button.hidden, true);
+  guard.tick(30_000);
+  assert.equal(page.button.hidden, false);
 });
 
 test("G18.57 boot failure shows a clear title and retry at once", () => {
