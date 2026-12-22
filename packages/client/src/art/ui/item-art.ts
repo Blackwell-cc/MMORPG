@@ -41,12 +41,10 @@ export function equipmentIconFile(itemTypeId: string): string {
 }
 
 /**
- * (G7.105) Equipment whose icon files have not arrived yet. They show the V97 unknown badge
- * (pickItemIcon fallback) instead of a broken image. Remove an id once Codex adds
- * public/art/novice-b-items/<starter-sword|starter-shield>.png (256 × 256 like novice-b-shirt.png)
- * and its EXTRA_ITEM_CONTENT ratio.
+ * Equipment whose icon files have not arrived yet. G7.105 starter arms now use
+ * 256px transparent exports of the approved Novice B weapon paintings.
  */
-export const ICONS_PENDING: readonly string[] = [ITEM.starterSword, ITEM.starterShield];
+export const ICONS_PENDING: readonly string[] = [];
 
 export const EXTRA_ITEM_ICONS: Readonly<Record<string, string>> = {
   [ITEM.hpPotionS]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/hp-s.png`,
@@ -97,6 +95,7 @@ export function pickItemIcon(itemTypeId: string | undefined, size: number, prefe
 export const EXTRA_ITEM_CONTENT: Readonly<Record<string, number>> = {
   "oak-guard": 0.927, "spore-sage": 0.854, "ranger-leaf": 0.729, "oakwing-quiver": 0.935,
   "novice-b-shirt":0.688,"novice-b-pants":0.824,
+  "starter-sword":0.844,"starter-shield":0.844,
   "acorn-bow": 0.797, "leaf-staff": 0.73, "puffcap-book": 0.777,
   "azure-wolf-outfit": 0.824, "azure-wolf-pants": 0.695, "azure-wolf-shield": 0.84, "azure-wolf-sword": 0.918,
   "oak-headband": 0.504, "hp-l": 0.883, "hp-m": 0.789, "hp-s": 0.664,
