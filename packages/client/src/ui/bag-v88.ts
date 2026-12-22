@@ -1517,7 +1517,7 @@ export function ensureStyle(): void {
 .v88-pop-sub{font:${T.regular} 15px/22px ${font};color:#e9dcae;white-space:nowrap}
 /* (G7.110) two equal columns that never grow with the text · long lines (shop, craft, quest) and the "more" line span both */
 .gear-sources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4px}
-.gear-sources span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gear-sources span{overflow-wrap:anywhere}
 .gear-sources .gear-source-wide{grid-column:1/-1;white-space:normal}
 .gear-lore{display:block;height:46px;overflow:auto;line-height:21px}
 .gear-detail-row{display:flex;align-items:center;justify-content:space-between;height:29px;color:#765130}

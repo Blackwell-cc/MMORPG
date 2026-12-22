@@ -152,3 +152,12 @@ test("G7.110 แผงใช้แผนเดียวกันทั้งต�
   assert.match(ui, /pu\.from\.title = src\.more \? names\.join\("\\n"\) : ""/);
   assert.doesNotMatch(ui, /setRoom|moreNames/);
 });
+
+// (G7.111 แชมป์ ทีม G 23 ธ.ค.) ชื่อมอนยาว (ตั๊กแตนเคียวดอกขาว) เคยถูกตัดเป็น "…" ในช่องครึ่งแถว: ให้ขึ้นบรรทัดที่สองในช่องเดิม
+// ความสูงที่เพิ่มวัดจากบรรทัดที่วาดจริง (scrollHeight ข้างบน) จึงไม่ต้องจองเพิ่ม
+test("G7.111 ชื่อในช่องครึ่งแถวขึ้นบรรทัดใหม่ได้ ไม่ถูกตัดเป็น …", () => {
+  const rule = ui.match(/\.gear-sources span\{[^}]*\}/)?.[0] ?? "";
+  assert.match(rule, /overflow-wrap:anywhere/);
+  assert.doesNotMatch(rule, /nowrap|ellipsis|overflow:hidden/);
+  assert.match(ui, /\.gear-sources\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/, "ชื่อสั้นยังอยู่ 2 คอลัมน์");
+});

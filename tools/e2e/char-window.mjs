@@ -1,7 +1,7 @@
 // เทสต์หน้าตัวละคร: ปุ่ม C · ดูผลแต้มก่อนกด + · ค่าจากอุปกรณ์ (G15.30 G4.22 G7.77 · แชมป์ ทีม G 19 ธ.ค.) · เจ้าของไฟล์: แชมป์
 //
 // เปิด Chrome แบบไม่มีหน้าจอ 1 ตัว เงียบ (--mute-audio และ ?mute=1) กับเซิร์ฟเวอร์ทดสอบ:
-//   สวิตช์ค่าพลังเปิด:  UPCLASS_COMBAT_STATS=1 node --import tsx tools/e2e/test-server.mts --port 2801 --save <ไฟล์ทิ้งได้>
+//   สวิตช์ค่าพลังเปิด:  UPCLASS_COMBAT_STATS=1 node --import tsx tools/e2e/test-server.mts --port 2801 --save <ไฟล์ทิ้งได้> --give top.traveler-outfit:1
 //                       node tools/e2e/char-window.mjs --client http://localhost:5301 --port 2801 --combat on --out <โฟลเดอร์>
 //   สวิตช์ปิด: เซิร์ฟเวอร์ตั้ง UPCLASS_COMBAT_STATS=0 (ค่าเดียวกับออนไลน์) แล้วใส่ --combat off
 //   (G7.104 แชมป์ 22 ธ.ค.) เดิมเขียนว่า "ไม่ตั้ง": ตอนนี้เซิร์ฟเวอร์ทดสอบอ่านสวิตช์แบบ index.ts ไม่ตั้ง = ผลอุปกรณ์เปิด (npm run dev) ซึ่งไม่ใช่โหมดปิด
@@ -11,7 +11,10 @@
 //       off = ไม่มีแถวพลังต่อสู้ไหนเปลี่ยน ไม่มีคำแนะนำ · ภาพ c2-preview-str.png
 //   c3. ชี้ + ของ VIT: on = HP สูงสุด +2 · ไม่มีพลังโจมตี · off = ไม่มี · ภาพ c3-preview-vit.png
 //   c4. กด + STR จริง: แต้มที่จัดไว้ยังแสดงผล (พลังโจมตี +1 ไม่จาง) · คืนแต้มแล้วหาย · ไม่ส่งอะไรไปเซิร์ฟเวอร์
-//   c5. ค่าจากอุปกรณ์: วันนี้อุปกรณ์ยังไม่มีค่าพลัง ไม่มีส่วน "(+N)" ที่ไหนเลย
+//   c5. (G7.9 แชมป์ ทีม G 23 ธ.ค.) อุปกรณ์มีผลต่อการต่อสู้แล้ว (เดิม: "ยังไม่มีค่าพลัง ไม่มี (+N)")
+//       ยังไม่สวม = ไม่มีส่วน "(+N)" · on: เปิดกระเป๋าจากเมนู คลิกชุดนักเดินทาง (Lv.1 DEF +3 HP +5) กด "สวมใส่" →
+//       ช่องลำตัวมีของ แถวพลังป้องกัน "(+3)" HP สูงสุด "(+5)" และค่าจากเซิร์ฟเวอร์ขึ้นเท่ากัน · คลิกช่องลำตัว กด "ถอด" → ส่วนหาย ค่ากลับเดิม
+//       ต้องรันเซิร์ฟเวอร์ทดสอบด้วย --give top.traveler-outfit:1 · off = ตรวจแค่ยังไม่สวมไม่มี (+N) · ภาพ c5-worn.png
 //   c6. พิมพ์ในช่องแชท: กด C ไม่ปิดหน้าต่าง (ตัวอักษรเข้าช่องแชท) · กด C ค้าง (repeat) ไม่สลับ
 //   c7. กด C อีกครั้งปิดหน้าตัวละคร · ภาพ c7-closed.png
 //   c8. ไม่มี error ในหน้าเว็บ
@@ -290,9 +293,68 @@ try {
   check("c4", "กด + แล้ว: แต้มที่จัดไว้ยังแสดงผลเต็ม (ไม่จาง) · คืนแต้มแล้วทุกแถวว่าง · ยังไม่ส่ง", planOk && after4 && Object.keys(changed(st4b.combat)).length === 0 && st4b.plan.str === 0 && !st4b.pending,
     { plan: st4.plan, changed: c4, afterReset: changed(st4b.combat), pending: st4b.pending });
 
-  // c5 ค่าจากอุปกรณ์: วันนี้ไม่มี
+  // c5 (G7.9) ค่าจากอุปกรณ์: ยังไม่สวม = ไม่มี (+N) · on: สวมชุดนักเดินทางจากกระเป๋า → (+N) และค่าจากเซิร์ฟเวอร์ขึ้นเท่ากัน · ถอด → กลับเดิม
   const parts = gearParts(st4b);
-  check("c5", "อุปกรณ์ยังไม่มีค่าพลัง: ไม่มีส่วน (+N) จากอุปกรณ์", parts.length === 0, { parts });
+  if (COMBAT === "off") {
+    check("c5", "สวิตช์ปิด: ยังไม่สวมอุปกรณ์ ไม่มีส่วน (+N)", parts.length === 0, { parts });
+  } else {
+    const OUTFIT = "top.traveler-outfit";
+    const num = (s) => Number(String(s ?? "").replace(/[^\d.-]/g, ""));
+    const stackOf = (r, type) => r?.slots?.find((x) => x.itemTypeId === type);
+    const bodyOf = (r) => r?.character?.equip?.find((e) => e.id === "body");
+    const wait88 = (what, test, ms = 5_000) => waitFor(what, async () => {
+      const r = await v88(page);
+      return r && test(r) ? r : undefined;
+    }, ms);
+    const detail = { parts };
+    let ok5 = false;
+    try {
+      const bagBtn = ((await hud(page, "menuButtons()")) ?? []).find((b) => b.action === "bag");
+      if (!bagBtn) throw new Error("ไม่พบปุ่มกระเป๋าในเมนู");
+      await page.click(center(bagBtn.box).x, center(bagBtn.box).y);
+      let r = await wait88("กระเป๋ามีชุดนักเดินทาง (--give top.traveler-outfit:1)", (x) => x.shown?.bag && x.shown?.character && !!stackOf(x, OUTFIT));
+      const before = r.character.stat.combat;
+      const from = stackOf(r, OUTFIT);
+      await page.click(center(from.box).x, center(from.box).y);
+      const pop = await wait88("ปุ่มสวมใส่", (x) => x.popup?.open && x.popup.equip?.shown);
+      detail.wearButton = { text: pop.popup.equip.text, disabled: pop.popup.equip.disabled };
+      await page.click(center(pop.popup.equip.box).x, center(pop.popup.equip.box).y);
+      r = await wait88("ช่องลำตัวมีชุด", (x) => bodyOf(x)?.itemTypeId === OUTFIT && !stackOf(x, OUTFIT));
+      // ค่าจากเซิร์ฟเวอร์มาหลังยืนยันสวม: รอให้ส่วน (+N) และค่าแถวเปลี่ยน
+      r = await wait88("ค่าพลังหลังสวม", (x) => x.character.stat.combat["stat-def"].gear !== "" && num(x.character.stat.combat["stat-def"].value) !== num(before["stat-def"].value), 5_000).catch(() => r);
+      await sleep(300);
+      r = await v88(page);
+      const worn = r.character.stat.combat;
+      log("ภาพ", await page.shot("c5-worn.png"));
+      detail.worn = { def: [before["stat-def"].value, worn["stat-def"].value, worn["stat-def"].gear], hp: [before["stat-maxhp"].value, worn["stat-maxhp"].value, worn["stat-maxhp"].gear] };
+      const wornOk = worn["stat-def"].gear === "(+3)" && worn["stat-maxhp"].gear === "(+5)" &&
+        num(worn["stat-def"].value) - num(before["stat-def"].value) === 3 && num(worn["stat-maxhp"].value) - num(before["stat-maxhp"].value) === 5;
+      // ถอด: คลิกช่องลำตัว → ปุ่มถอด
+      const body = bodyOf(r);
+      await page.click(center(body.box).x, center(body.box).y);
+      const popOff = await wait88("ปุ่มถอด", (x) => x.popup?.open && x.popup.equippedSlot === "body" && x.popup.equip?.shown);
+      detail.offButton = popOff.popup.equip.text;
+      await page.click(center(popOff.popup.equip.box).x, center(popOff.popup.equip.box).y);
+      r = await wait88("ชุดกลับกระเป๋า", (x) => !bodyOf(x)?.itemTypeId && !!stackOf(x, OUTFIT));
+      r = await wait88("ค่าพลังกลับเดิม", (x) => num(x.character.stat.combat["stat-def"].value) === num(before["stat-def"].value), 5_000).catch(() => r);
+      const off = r.character.stat.combat;
+      detail.off = { def: off["stat-def"].value, hp: off["stat-maxhp"].value, parts: gearParts(r.character.stat) };
+      ok5 = parts.length === 0 && detail.wearButton.text === "สวมใส่" && !detail.wearButton.disabled && wornOk && detail.offButton === "ถอด" &&
+        gearParts(r.character.stat).length === 0 && off["stat-def"].value === before["stat-def"].value && off["stat-maxhp"].value === before["stat-maxhp"].value;
+    } catch (err) {
+      detail.error = String(err?.message ?? err);
+    }
+    // ปิดกระเป๋า (Esc ปิดทีละหน้าต่าง) แล้วให้หน้าตัวละครเปิดอยู่สำหรับ c6
+    for (let i = 0; i < 3 && ((await shown(page)).bag || (await v88(page))?.popup?.open); i++) {
+      await page.press("Escape", "Escape", 27);
+      await sleep(250);
+    }
+    if (!(await shown(page)).character) {
+      await page.press(...KEY_C);
+      await waitFor("หน้าตัวละครเปิดอีกครั้ง", async () => (await shown(page)).character, 5_000).catch(() => undefined);
+    }
+    check("c5", "สวมชุดนักเดินทางจากกระเป๋า: พลังป้องกัน (+3) HP สูงสุด (+5) ค่าจากเซิร์ฟเวอร์ขึ้นเท่ากัน · ถอดแล้วกลับเดิม", ok5, detail);
+  }
 
   // c6 พิมพ์ในช่องแชท / กดค้าง: C ไม่สลับหน้าต่าง
   const focused = await page.eval(`(() => { const i = document.querySelector("input.chat-a-input"); if (!i) return false; i.focus(); return document.activeElement === i; })()`);

@@ -203,6 +203,8 @@
 #arrival.naming .arrival-caption { display: none }
 #arrival.checking-name:not(.naming) { background: radial-gradient(ellipse, #173a32, #081c1e) }
 #arrival.checking-name:not(.naming) .arrival-landscape { visibility: hidden }
+/* (G18.62) จอกว้าง: ฉากเบลอด้านหลังใช้ภาพหมู่บ้านไฟล์เดียวกัน ไม่สร้างตอนซ่อนอยู่ ไม่ให้โหลดภาพก่อนสคริปต์เกม */
+#arrival.checking-name:not(.naming) .arrival-landscape::before { content: none }
 #arrival.checking-name .arrival-caption { bottom: 47% }
 /* (G18.57) ปุ่มลองใหม่ตอนตรวจตัวละครห้อยใต้หัวข้อ ไม่ดันหัวข้อขึ้นไปทับโลโก้ */
 #arrival.checking-name .arrival-caption button { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap }
