@@ -11,6 +11,11 @@ export const SERVER_TICK_MS = 50;
 
 /** หลุดแล้วกลับเข้าได้ภายใน 30 วินาทีโดยสถานะเดิม (เกณฑ์ข้อ 6) */
 export const RECONNECT_WINDOW_SECONDS = 30;
+/**
+ * (G9.77 แชมป์ ทีม G · หัวหน้าให้ 60 วินาที) ช่วงกันโดนตอนมาถึงแมพนานสุด (server rooms/arrival-guard.ts)
+ * จอโหลดของเครื่องผู้เล่นขึ้นข้อความพร้อมปุ่มลองใหม่ก่อนช่วงนี้หมด (client logic/map-loading.ts)
+ */
+export const ARRIVAL_GUARD_MS = 60_000;
 
 /** คนทำดาเมจมากที่สุดเก็บของได้ก่อน 10 วินาที จากนั้นใครก็เก็บได้ (3.4, เกณฑ์ข้อ 4) */
 export const LOOT_PRIORITY_MS = 10_000;

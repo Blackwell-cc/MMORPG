@@ -40,9 +40,8 @@ const WINDOWS: Array<[string, string, string]> = [
 ];
 /** จอที่ข้อความต้องไม่ทับ */
 const SCREENS: Array<[string, number]> = [
-  ["จอโหลดแผนที่ #arrival", zOf(src("ui/loading.css").split("#arrival {")[1]!.split("}")[0]!.replace(/\n/g, ";").replace(/^/, "{"))],
+  ["จอโหลดแรก #arrival และจอโหลดเปลี่ยนแมพ .map-cover (G9.77)", zOf(src("ui/loading.css").split("#arrival, .map-cover {")[1]!.split("}")[0]!.replace(/\n/g, ";").replace(/^/, "{"))],
   ["หน้าตั้งชื่อ .nm-root", zOf(src("ui/creator-style.css").split(".nm-root {")[1]!.split("}")[0]!.replace(/\n/g, ";").replace(/^/, "{"))],
-  ["จอย้ายแมพ .tswitch", zOf(rule(src("ui/town-panels.ts"), ".tswitch"))],
   ["หน้าเข้าเกม .bg-root", zOf(rule(src("ui/beta-gate.ts"), ".bg-root"))],
 ];
 

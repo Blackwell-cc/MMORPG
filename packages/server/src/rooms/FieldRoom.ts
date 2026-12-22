@@ -18,6 +18,7 @@ import { handleMainQuest, sendMainQuest } from "../main-quest/room-main-quest.ts
 
 import { ErrorCode, Room, ServerError, type Client, type Deferred } from "colyseus";
 import { closePage } from "./page-close.ts";
+import { ArrivalGuard, guardArrivalMessages } from "./arrival-guard.ts";
 import {
   C2S,
   CLOSE_CODE_MOVED,
@@ -305,8 +306,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   /** (แชมป์ G11.4) ตะขอแชต · ต่อใน onCreate ถอดใน onDispose */
   private chat: ChatRoomHandle | undefined;
+  /** (G9.77 แชมป์ ทีม G) ช่วงกันโดนตอนมาถึงแมพ ดู ./arrival-guard.ts */
+  private readonly arrival = new ArrivalGuard();
 
-  override messages = {
+  // (G9.77) ข้อความเล่นเกมจบช่วงกันโดนตอนมาถึง + ตัวรับ C2S.arrived (./arrival-guard.ts)
+  override messages = guardArrivalMessages({
     // (G18.30) ปิดหน้าเกม: ซ่อนตัวแล้วตัดแบบหลุด ดู page-close.ts
     [C2S.closingPage]: (client: Client) => closePage(this, client.sessionId, this.runtimes.get(client.sessionId)?.state),
     [C2S.input]: (client: Client, msg: unknown) => this.handleInput(client, msg),
@@ -340,7 +344,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     [C2S.learnSkills]: (client: Client, msg: unknown) => this.handleGrowth("skills", client, msg),
     // (แชมป์ 16 ธ.ค. G1.2) ตั้งชื่อตอนเข้าเกมครั้งแรก ทั้งเมืองและทุ่ง
     [C2S.chooseName]: (client: Client, msg: unknown) => this.handleName(client, msg),
-  };
+  }, (client) => {
+    const rt = this.runtimes.get(client.sessionId);
+    if (rt) this.arrival.end(rt);
+  });
 
   // ---------- วงจรชีวิตห้อง ----------
 
@@ -431,6 +438,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
     this.runtimes.set(rt.sessionId, rt);
     this.state.players.set(rt.sessionId, rt.state);
+    // (G9.77) ที่นั่งใหม่ทุกแบบ (ตั๋ว ส่งต่อ เข้าเกม เปิดหน้าใหม่) ไม่ถูกมอนเลือกจนกว่าจะเริ่มเล่น · ต่อใหม่ที่นั่งเดิม (onReconnect) ไม่เริ่มใหม่
+    this.arrival.start(rt, this.now, this.cfg.arrivalGuardMs);
     this.takeSeat(rt.playerId);
     if (!existing) this.exits.arm(rt.playerId, rt.state);
     sendGrowth(client, rt.growth, rt.state.level);
@@ -2328,11 +2337,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   targetablePlayer(sessionId: string): PlayerState | undefined {
     const rt = this.runtimes.get(sessionId);
-    return rt && rt.state.hp > 0 && !rt.state.disconnected ? rt.state : undefined;
+    return rt && rt.state.hp > 0 && !rt.state.disconnected && !this.arrival.active(rt, this.now) ? rt.state : undefined;
   }
 
   *targetablePlayers(): Iterable<[string, PlayerState]> {
-    for (const [sid, rt] of this.runtimes) if (rt.state.hp > 0 && !rt.state.disconnected) yield [sid, rt.state];
+    for (const [sid, rt] of this.runtimes) if (rt.state.hp > 0 && !rt.state.disconnected && !this.arrival.active(rt, this.now)) yield [sid, rt.state];
   }
 
   sessionOfPlayer(playerId: string): string | undefined {
@@ -2368,7 +2377,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   }
 
   private isHittablePlayer(rt: PlayerRuntime): boolean {
-    return rt.state.hp > 0 && !rt.state.disconnected;
+    return rt.state.hp > 0 && !rt.state.disconnected && !this.arrival.active(rt, this.now);
   }
 
   private hitPlayer(sid: string, rt: PlayerRuntime, attack: PendingAttack, damage: number, from: Point, sourceKey?:string) {

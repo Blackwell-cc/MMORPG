@@ -18,6 +18,17 @@ const clips:Record<string,string>={
   "stairs-ember-squirrel":"M545 469 H970 V1023 H476 V730 L527 688Z"
 };
 const atlasUrlOf=(typeId:string)=>typeId.startsWith("hollow.grove-")?groveUrl:typeId.startsWith("hollow.mill-")?millUrl:typeId.startsWith("hollow.camp-")?campUrl:typeId.startsWith("hollow.tower-")?towerUrl:typeId.startsWith("hollow.stairs-")?stairsUrl:forestAtlasUrl;
+/** (G9.77) แผ่นภาพมอนป่าที่โหลดพลาด: ขอใหม่ (ต่อท้ายเลขรอบ ไม่ใช้แคชของครั้งที่พลาด) · คืนจำนวนที่ขอใหม่ */
+let sheetRetries=0;
+export function retryForestSheets():number{
+  let n=0;
+  for(const [url,img] of sheets){
+    if(!img.complete||img.naturalWidth)continue;
+    img.src=url+(url.includes("?")?"&":"?")+"retry="+(++sheetRetries);
+    n++;
+  }
+  return n;
+}
 function sheetOf(url:string){
   let atlas=sheets.get(url);
   if(!atlas){atlas=new Image();atlas.src=url;sheets.set(url,atlas)}
@@ -65,6 +76,8 @@ export class ForestView extends SlimeView {
     return result;
   }
   override lift(){return 0;}
+  override artReady(){return !!this.atlas?.complete&&this.atlas.naturalWidth>0;}
+  override artFailed(){return !!this.atlas?.complete&&!this.atlas.naturalWidth;}
   override shadowScale(){return this.bodyHeight()/60;}
   protected override respawn(){super.respawn();this.burst=true;}
   startStrike(now:number,elapsed:number,wind:number,id=""){

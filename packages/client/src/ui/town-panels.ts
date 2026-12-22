@@ -1,7 +1,8 @@
 import type { JournalEntry } from "../logic/quest-journal.ts";
 import { offerButtonLabel, type TalkAction } from "../logic/quest-offer.ts";
 import { openQuestOffer } from "./quest-offer.ts";
-// กล่องบทพูด แผงกระดานภารกิจ และการ์ดย้ายพื้นที่ · เจ้าของไฟล์: ลูกทีม ค
+// กล่องบทพูด และแผงกระดานภารกิจ · เจ้าของไฟล์: ลูกทีม ค
+// (G9.77 แชมป์ ทีม G) การ์ดย้ายพื้นที่เดิม (TransferScreen) แทนด้วยจอโหลดเปลี่ยนแมพ ui/map-loading.ts
 // v71 (13 ธ.ค. 2026): ใช้ชุดภาพที่เจ้าของอนุมัติ quest-ui-v71 (มะลิ) และ map-ui-v71 (ธาร) ตาม coord/quest-ui-v71.md,
 // coord/map-ui-v71.md และภาพผู้พูดตาม coord/visual-handoff-v72.md · ขนาดและตำแหน่งคัดจากเดโมของ Codex
 // (previews/quest-ui-v71/demo.html, previews/journey-v73/{quest,travel}) อักษรทุกตัววางด้วยโค้ด
@@ -13,11 +14,9 @@ import type { TrackerLine } from "../logic/town.ts";
 import { portraitPlacement, PORTRAIT_CANVAS } from "../logic/npc-idle.ts";
 import { NPC_LITE_ROOT, paintLitePortrait } from "../art/world/npc-lite.ts";
 import type { SpeakerArt } from "../view/renderer.ts";
-import { borderImage, MAP_BADGES, MAP_UI, mapUiArt, QUEST_UI, questArt } from "../art/ui/v71-art.ts";
+import { borderImage, QUEST_UI, questArt } from "../art/ui/v71-art.ts";
 
 const STYLE_ID = "upclass-town-panels-style";
-/** การ์ดย้ายพื้นที่แสดงอย่างน้อยเท่านี้ให้อ่านชื่อแมพทัน · ไม่ถ่วงการเข้าห้อง (เข้าห้องใหม่ไปพร้อมกันระหว่างนี้) */
-export const TRANSFER_SCREEN_MIN_MS = 400;
 /** ลายน้ำอาคารกิลด์บนกระดาน (ภาพอาคาร v69 ไฟล์เดียวกับในฉาก) แสดงเมื่อรายการสั้น */
 const GUILD_HALL = `${import.meta.env.BASE_URL}art/v69/guild-hall.png`;
 
@@ -474,108 +473,15 @@ export class QuestBoard {
   }
 }
 
-/** การ์ดย้ายพื้นที่ (transfer.png + ป้ายแมพ): "กำลังเดินทางไป" จนห้องใหม่ส่งตำแหน่งเรา แล้ว "มาถึง" และจางออก */
-export class TransferScreen {
-  private readonly root: HTMLDivElement;
-  private readonly badge: HTMLImageElement;
-  private readonly phase: HTMLDivElement;
-  private readonly dest: HTMLDivElement;
-  private hideTimer: ReturnType<typeof setTimeout> | undefined;
-  private fadeTimer: ReturnType<typeof setTimeout> | undefined;
-  shownAt = 0;
-  /** ครั้งล่าสุดแสดงนานเท่าไรก่อนเริ่มจาง (ms) */
-  lastShownMs = 0;
-
-  constructor(host: HTMLElement) {
-    ensureHudStyle();
-    ensurePanelStyle();
-    this.root = el("div", "tswitch", host);
-    this.root.hidden = true;
-    keepFromGame(this.root);
-    const card = el("div", "tswitch-card", this.root);
-    card.setAttribute("role", "status");
-    card.setAttribute("aria-atomic", "true");
-    card.style.backgroundImage = `url("${mapUiArt(MAP_UI.transfer)}")`;
-    this.badge = img("", "tswitch-badge", card);
-    const text = el("div", "tswitch-text", card);
-    this.phase = el("div", "tswitch-phase", text);
-    this.dest = el("div", "tswitch-dest", text);
-  }
-
-  get isShown(): boolean {
-    return !this.root.hidden && !this.root.classList.contains("out");
-  }
-
-  show(mapName: string, mapId?: string): void {
-    this.clearTimers();
-    this.setCard(mapId, mapName, false);
-    this.root.classList.remove("out");
-    this.root.hidden = false;
-    this.shownAt = performance.now();
-  }
-
-  /** มาถึงแล้ว: รอให้แสดงครบ TRANSFER_SCREEN_MIN_MS แล้วบอกชื่อแมพที่ถึงพร้อมจางออก (สถานะจากระบบเดิม ไม่ตั้งเวลาเอง) */
-  arrive(mapName: string, mapId?: string): void {
-    if (this.root.hidden || this.fadeTimer) return;
-    const left = () => TRANSFER_SCREEN_MIN_MS - (performance.now() - this.shownAt);
-    const fade = () => {
-      // ตัวจับเวลาอาจมาก่อนกำหนดเล็กน้อย: ยังไม่ครบก็รอส่วนที่เหลือ
-      if (left() > 0) {
-        this.fadeTimer = setTimeout(fade, Math.ceil(left()));
-        return;
-      }
-      this.fadeTimer = undefined;
-      this.lastShownMs = performance.now() - this.shownAt;
-      this.setCard(mapId, mapName, true);
-      this.root.classList.add("out");
-      this.hideTimer = setTimeout(() => {
-        this.hideTimer = undefined;
-        this.root.hidden = true;
-        this.root.classList.remove("out");
-      }, 450);
-    };
-    this.fadeTimer = setTimeout(fade, Math.max(0, Math.ceil(left())));
-  }
-
-  private setCard(mapId: string | undefined, mapName: string, arrived: boolean): void {
-    const badge = mapId ? MAP_BADGES[mapId] : undefined;
-    this.badge.hidden = !badge;
-    if (badge && this.badge.getAttribute("src") !== mapUiArt({ file: badge })) this.badge.src = mapUiArt({ file: badge });
-    this.phase.textContent = arrived ? TH.transfer.arrivedPhase : TH.transfer.goingPhase;
-    if (!arrived) for (let i = 0; i < 3; i++) this.phase.append(el("i", ""));
-    this.dest.textContent = mapName;
-  }
-
-  private clearTimers(): void {
-    if (this.hideTimer) clearTimeout(this.hideTimer);
-    if (this.fadeTimer) clearTimeout(this.fadeTimer);
-    this.hideTimer = this.fadeTimer = undefined;
-  }
-
-  read(): { shown: boolean; text: string; lastShownMs: number; badge: string } {
-    return {
-      shown: this.isShown,
-      text: `${this.phase.textContent ?? ""} ${this.dest.textContent ?? ""}`.trim(),
-      lastShownMs: Math.round(this.lastShownMs),
-      badge: this.badge.hidden ? "" : (this.badge.getAttribute("src") ?? ""),
-    };
-  }
-
-  destroy(): void {
-    this.clearTimers();
-    this.root.remove();
-  }
-}
-
 /** สไตล์ร่วมของชิ้น v71: กรอบ 9-slice อยู่บนชั้นแยกใต้เนื้อหา (border-image บน ::before) */
 export function ensurePanelStyle(): void {
   if (document.getElementById(STYLE_ID)) return;
   const style = document.createElement("style");
   style.id = STYLE_ID;
   style.textContent = `
-.tdlg,.tboard,.tswitch{font:500 16px Prompt,Tahoma,sans-serif;color:#39291f;user-select:none;-webkit-user-select:none}
-.tdlg,.tboard,.tswitch,.tdlg *,.tboard *,.tswitch *{box-sizing:border-box}
-.tdlg[hidden],.tboard[hidden],.tswitch[hidden],.tdlg [hidden],.tboard [hidden],.tswitch [hidden]{display:none!important}
+.tdlg,.tboard{font:500 16px Prompt,Tahoma,sans-serif;color:#39291f;user-select:none;-webkit-user-select:none}
+.tdlg,.tboard,.tdlg *,.tboard *{box-sizing:border-box}
+.tdlg[hidden],.tboard[hidden],.tdlg [hidden],.tboard [hidden]{display:none!important}
 .v71-skin{position:relative;isolation:isolate}
 .v71-skin::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:1px solid transparent;border-image:var(--skin)}
 .v71-close{cursor:pointer;padding:0;border:0;background:none;display:flex;flex:none;align-items:center;justify-content:center;width:32px;height:32px}
@@ -625,18 +531,6 @@ export function ensurePanelStyle(): void {
 .tboard-empty{margin:8px 0;color:#39291f}
 .tboard-hall{position:absolute;bottom:0;height:78px;left:50%;transform:translateX(-50%);opacity:.27;mix-blend-mode:multiply;filter:sepia(1);pointer-events:none}
 .tboard-note{position:absolute;bottom:13px;height:22px;left:42px;right:42px;font-size:14px;color:#f5e4be;display:flex;justify-content:space-between;gap:12px;white-space:nowrap}
-.tswitch{position:absolute;inset:0;z-index:60;display:grid;place-items:center;background:#061414cc;backdrop-filter:blur(4px);opacity:1;transition:opacity .4s ease}
-.tswitch.out{opacity:0;pointer-events:none}
-.tswitch-card{position:relative;width:min(360px,95%);aspect-ratio:3.6;background:center/contain no-repeat;container-type:inline-size;filter:drop-shadow(0 6px 14px #0008);color:#fff2cf}
-.tswitch-badge{position:absolute;left:5.555%;top:21%;width:16.1111%}
-.tswitch-text{position:absolute;left:29%;top:0;height:100%;display:flex;flex-direction:column;justify-content:center;gap:2cqw;white-space:nowrap}
-.tswitch-phase{color:#eec781;font:600 4cqw/1.14 Prompt,Tahoma,sans-serif}
-.tswitch-phase i{display:inline-block;background:#eec781;width:1.15cqw;height:1.15cqw;transform:rotate(45deg);margin-left:1.9cqw;animation:tswitch-pulse 1.2s infinite}
-.tswitch-phase i:nth-child(2){animation-delay:150ms}
-.tswitch-phase i:nth-child(3){animation-delay:300ms}
-.tswitch-dest{font:600 5.3cqw/1.23 Prompt,Tahoma,sans-serif;text-shadow:0 2px #13261d}
-@keyframes tswitch-pulse{0%,100%{opacity:.4}50%{opacity:1}}
-@media (prefers-reduced-motion:reduce){.tswitch-phase i{animation:none}}
 @media (max-width:670px){
 .tdlg{height:231px;bottom:90px;padding-left:157px}
 .tdlg-text{bottom:65px;left:157px;font-size:15px}

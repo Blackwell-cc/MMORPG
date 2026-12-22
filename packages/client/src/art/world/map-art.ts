@@ -268,19 +268,49 @@ export class MapArt {
   /** เฟรมล่าสุดมีชิ้นพื้นในจอที่ยังเป็นสีเรียบ (drawGround ตั้ง drawFlat อ่าน) */
   private groundBare = true;
   private visibleFiles?: ReadonlySet<string>;
+  /** (G9.77) manifest โหลดพลาด (ขอใหม่ได้) · ชิ้นพื้นในจอที่โหลดพลาดในเฟรมล่าสุด */
+  private manifestFailed = false;
+  private failedTiles = 0;
 
   /** Count the current camera only. Offscreen prefetch must not hold up entry. */
   arrivalCoverage(): number {
+    const { done, total } = this.arrivalItems();
+    return total ? done / total : 0;
+  }
+
+  /**
+   * (G9.77) ของในกล้องตอนนี้เป็นชิ้น: ชิ้นพื้นที่วาดจากภาพจริง + ไฟล์ของประกอบ/คนในจอที่ถอดรหัสแล้ว
+   * manifest ยังไม่มา = 0 จาก 1 · failures = ไฟล์ในจอที่โหลดพลาด (+ manifest พลาด) รอ retryFailed()
+   */
+  arrivalItems(): { done: number; total: number; failures: number } {
     const { tilesShown, tilesFallback } = this.stat;
-    if (!this.ready || !tilesShown) return 0;
+    if (!this.ready || !tilesShown) return { done: 0, total: 1, failures: this.manifestFailed ? 1 : 0 };
     let missing = tilesFallback;
+    let failures = 0;
     for (const file of this.visibleFiles ?? []) {
       const e = this.cache.get(file);
       // The initial screen requires every visible sprite. A failed request must not count as loaded.
       if (!e?.bitmap) missing++;
+      if (e?.failed) failures++;
     }
     const total = tilesShown + (this.visibleFiles?.size ?? 0);
-    return 1 - missing / total;
+    return { done: total - missing, total, failures: failures + this.failedTiles };
+  }
+
+  /** (G9.77) ขอไฟล์ที่โหลดพลาดใหม่ (ชิ้นพื้น ของประกอบ manifest) · คืนจำนวนที่ขอใหม่ */
+  retryFailed(): number {
+    let n = 0;
+    for (const [file, e] of this.cache) {
+      if (!e.failed) continue;
+      this.cache.delete(file);
+      n++;
+    }
+    if (this.manifestFailed && !this.disposed) {
+      this.manifestFailed = false;
+      n++;
+      void this.loadManifest();
+    }
+    return n;
   }
   private readonly fade = new Map<number, number>();
   private lastFadeAt = 0;
@@ -467,6 +497,7 @@ export class MapArt {
     } catch (err) {
       console.warn("[map-art] โหลด manifest ไม่ได้ ใช้พื้นสีเรียบแทน", err);
       this.stat.failures += 1;
+      this.manifestFailed = !this.disposed;
     }
   }
 
@@ -673,6 +704,7 @@ export class MapArt {
     if (this.layout.paintedInGround) {
       this.stat.tilesShown = 1;
       this.stat.tilesFallback = under ? 0 : 1;
+      this.failedTiles = this.cache.get(this.groundPicture)?.failed ? 1 : 0;
       this.groundBare = !under;
       if (under) ctx.drawImage(under, 0, 0, m.width, m.height);
       else {
@@ -685,6 +717,7 @@ export class MapArt {
     const uy = under ? under.height / m.height : 0;
     let shown = 0;
     let fallback = 0;
+    let failed = 0;
     // Overlap by at least one screen pixel, even for a fractional camera or a zoomed-out review.
     const pad = m.groundPreview ? 0.6 / Math.max(0.2, Math.abs(ctx.getTransform().a))
       : this.layout.id === "hollowwood-01" ? 0.8 : 0.25;
@@ -695,6 +728,7 @@ export class MapArt {
       if (tex) ctx.drawImage(tex, t.x - pad, t.y - pad, t.worldWidth + 2*pad, t.worldHeight + 2*pad);
       else {
         fallback += 1;
+        if (this.cache.get(t.file)?.failed) failed += 1;
         if (under) ctx.drawImage(under, t.x * ux, t.y * uy, t.worldWidth * ux, t.worldHeight * uy, t.x, t.y, t.worldWidth, t.worldHeight);
         else {
           ctx.fillStyle = "#6f8a4a";
@@ -704,6 +738,7 @@ export class MapArt {
     }
     this.stat.tilesShown = shown;
     this.stat.tilesFallback = fallback;
+    this.failedTiles = failed;
     // พื้นในจอยังเป็นสีเรียบอยู่บางชิ้น (ไม่มีทั้งชิ้นจริงและมินิแมป): ยังไม่วาดเงา ไม่ให้เห็นเงาลอยบนพื้นเขียว
     this.groundBare = fallback > 0 && !under;
     this.stat.propsDrawn = 0;

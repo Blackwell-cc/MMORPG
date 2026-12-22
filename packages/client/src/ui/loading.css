@@ -4,7 +4,8 @@
   font-display: swap;
   src: url("/art/v62/fonts/Prompt-SemiBold.ttf") format("truetype");
 }
-#arrival {
+/* (G9.77) .map-cover = จอโหลดเปลี่ยนแมพ หน้าตาเดียวกับจอแรก (ui/map-loading.ts) */
+#arrival, .map-cover {
   --art: min(100vw, 192vh);
   --gold: #ffdf8a;
   --progress: 0%;
@@ -19,7 +20,10 @@
   text-align: center;
   isolation: isolate;
 }
-#arrival * { box-sizing: border-box }
+#arrival *, .map-cover * { box-sizing: border-box }
+.map-cover[hidden], .map-cover [hidden] { display: none !important }
+/* ป้ายแมพปลายทาง (ภาพป้าย v71 ชุดเดิม) หน้าชื่อแมพ */
+.map-cover-badge { height: 1.35em; width: auto; vertical-align: -.3em; margin-right: .35em; filter: drop-shadow(0 1px 2px #231202) }
 .arrival-landscape, .arrival-landscape::after {
   position: absolute;
   inset: 0;
@@ -142,7 +146,7 @@
   cursor: pointer;
   margin-top: .5em;
 }
-#arrival.leaving { opacity: 0; transition: opacity 400ms ease-in }
+#arrival.leaving, .map-cover.leaving { opacity: 0; transition: opacity 400ms ease-in; pointer-events: none }
 @keyframes arrival-sheen { 0%,12% { background-position:120% 0 } 88%,100% { background-position:-20% 0 } }
 @media (min-aspect-ratio: 21/10) {
   .arrival-landscape::before {
@@ -193,7 +197,7 @@
   .arrival-readout { font-size: 13px; margin-top: 4px }
 }
 @media (prefers-reduced-motion: reduce) {
-  #arrival.leaving, .arrival-fill { transition: none }
+  #arrival.leaving, .map-cover.leaving, .arrival-fill { transition: none }
   .arrival-fill::before { animation: none }
 }
 

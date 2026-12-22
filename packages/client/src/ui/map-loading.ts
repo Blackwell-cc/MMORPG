@@ -1,0 +1,292 @@
+// (G9.77 แชมป์ ทีม G · เจ้าของสั่ง 23 ธ.ค.) จอโหลดเปลี่ยนแมพ: หน้าตาเดียวกับจอโหลดแรก (Loading A: ภาพหมู่บ้าน โลโก้ หลอดโหลด)
+// ขึ้นเต็มจอทุกครั้งที่ย้ายแมพ (เดินผ่านประตู วาร์ปจากแผนที่ใหญ่ ชุบที่แมพอื่น ห้องพาไปห้องอื่น)
+// ปิดเมื่อของในจอที่จุดมาถึงโหลด ถอดรหัส และวาดลงจอแล้วเท่านั้น (กติกาใน logic/map-loading.ts)
+// แทนการ์ดย้ายพื้นที่ v71 เดิม (TransferScreen ใน town-panels.ts) ที่จางออกตามเวลา ไม่รอภาพแมพ
+//
+// ระหว่างจอขึ้น: ไม่รับปุ่ม (เดิน ตี หน้าต่าง) ยกเว้น Ctrl/Alt/⌘ F5 F12 และปุ่มลองใหม่ · ปล่อยปุ่ม (keyup) ผ่านได้ ไม่มีปุ่มค้าง
+// สถานะเชื่อมต่อหลุดถาวร (offline/stopped/moved): ซ่อนจอทันที ให้ข้อความเชื่อมต่อของเกมขึ้นแทน (เหมือนจอแรก)
+import { MAP_BADGES, mapUiArt } from "../art/ui/v71-art.ts";
+import { itemsCoverage, MapCoverGate, type ArrivalItems, type MapCoverOpen } from "../logic/map-loading.ts";
+import type { LinkStatus } from "../logic/text-th.ts";
+
+const SCENE = `${import.meta.env?.BASE_URL ?? "/"}art/loading/village-clean.webp`;
+/** โลโก้ไฟล์เดียวกับจอแรก (index.html) · new URL ให้ Vite ใส่ไฟล์ใน build และเทสต์ใน node อ่านได้ */
+const LOGO = new URL("../art/brand/upclass-online.webp", import.meta.url).href;
+
+export const MAP_COVER_TEXT = {
+  going: "กำลังเดินทาง",
+  loading: "กำลังโหลดแผนที่",
+  slow: "โหลดแผนที่นานกว่าปกติ",
+  ready: "พร้อมแล้ว",
+  retry: "ลองใหม่",
+} as const;
+
+/** สิ่งที่ฉากส่งให้จอโหลดทุกเฟรม */
+export interface MapCoverFrame {
+  /** เข้าห้องใหม่แล้ว */
+  joined: boolean;
+  /** แมพที่ตัวเราอยู่จริงในห้องใหม่ (ห้องอาจพาไปแมพอื่นจากตั๋ว) · ยังไม่มีตัวเรา = undefined */
+  mapId?: string;
+  mapName?: string;
+  /** ของในจอของแมพนั้น · undefined = ฉากยังไม่ได้สร้างแมพนั้น */
+  items?: ArrivalItems;
+}
+
+function node<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, parent?: HTMLElement): HTMLElementTagNameMap[K] {
+  const n = document.createElement(tag);
+  if (className) n.className = className;
+  parent?.append(n);
+  return n;
+}
+
+export class MapLoadingScreen {
+  private readonly root: HTMLElement;
+  private readonly title: HTMLElement;
+  private readonly badge: HTMLImageElement;
+  private readonly name: HTMLSpanElement;
+  private readonly label: HTMLSpanElement;
+  private readonly number: HTMLElement;
+  private readonly meter: HTMLElement;
+  private readonly retryButton: HTMLButtonElement;
+  private readonly reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  private gate: MapCoverGate | undefined;
+  private percent = 0;
+  private leaving = false;
+  private hideTimer: ReturnType<typeof setTimeout> | undefined;
+  private blocking = false;
+  private joined = false;
+  private helpShown = false;
+  private files: PerformanceObserver | undefined;
+  private onRetry: (() => void) | undefined;
+  shownAt = 0;
+  /** ครั้งล่าสุดแสดงนานเท่าไรก่อนเริ่มจาง (ms) */
+  lastShownMs = 0;
+  /** ครั้งล่าสุดเปิดเพราะอะไร (full = ของในจอครบ · stalled = ไฟล์เสียถาวร) และของในจอตอนเปิด */
+  lastOpen: { why: MapCoverOpen; items?: ArrivalItems; mapId?: string } | undefined;
+
+  constructor(parent: HTMLElement = document.body) {
+    this.root = node("section", "map-cover", parent);
+    this.root.hidden = true;
+    this.root.setAttribute("aria-label", MAP_COVER_TEXT.loading);
+    // จอนี้คลุมทั้งหน้า: คลิกไม่ทะลุลงฉากเกม
+    this.root.addEventListener("mousedown", (e) => e.stopPropagation());
+    this.root.addEventListener("pointerdown", (e) => e.stopPropagation());
+    const land = node("div", "arrival-landscape", this.root);
+    const scene = node("img", "arrival-scene", land);
+    scene.alt = "";
+    scene.draggable = false;
+    scene.width = 1672;
+    scene.height = 941;
+    scene.src = SCENE;
+    const brand = node("img", "arrival-logo", this.root);
+    brand.alt = "UPCLASS ONLINE";
+    brand.draggable = false;
+    brand.width = 1844;
+    brand.height = 853;
+    brand.src = LOGO;
+    const caption = node("div", "arrival-caption", this.root);
+    this.title = node("h1", "", caption);
+    this.badge = node("img", "map-cover-badge", this.title);
+    this.badge.alt = "";
+    this.badge.hidden = true;
+    this.name = node("span", "", this.title);
+    this.meter = node("div", "arrival-track", caption);
+    this.meter.setAttribute("role", "progressbar");
+    this.meter.setAttribute("aria-label", MAP_COVER_TEXT.loading);
+    this.meter.setAttribute("aria-valuemin", "0");
+    this.meter.setAttribute("aria-valuemax", "100");
+    node("i", "", this.meter).setAttribute("aria-hidden", "true");
+    node("div", "arrival-fill", this.meter);
+    node("i", "", this.meter).setAttribute("aria-hidden", "true");
+    const readout = node("div", "arrival-readout", caption);
+    this.label = node("span", "", readout);
+    this.number = node("strong", "", readout);
+    this.retryButton = node("button", "", caption);
+    this.retryButton.type = "button";
+    this.retryButton.textContent = MAP_COVER_TEXT.retry;
+    this.retryButton.hidden = true;
+    this.retryButton.addEventListener("click", () => this.retryNow());
+  }
+
+  /** จอขึ้นอยู่และยังไม่เริ่มจาง */
+  get isShown(): boolean {
+    return !this.root.hidden && !this.leaving;
+  }
+
+  /** ได้ตั๋วย้ายแมพ: ขึ้นจอทันที เริ่มนับใหม่ */
+  show(mapName: string, mapId?: string): void {
+    if (this.hideTimer) clearTimeout(this.hideTimer);
+    this.hideTimer = undefined;
+    const now = performance.now();
+    this.gate = new MapCoverGate(now);
+    this.shownAt = now;
+    this.leaving = false;
+    this.joined = false;
+    this.helpShown = false;
+    this.percent = -1;
+    this.setPercent(0);
+    this.setDest(mapName, mapId);
+    this.label.textContent = MAP_COVER_TEXT.going;
+    this.retryButton.hidden = true;
+    this.root.classList.remove("leaving");
+    this.root.hidden = false;
+    this.block(true);
+    this.watchFiles(true);
+  }
+
+  /**
+   * ทุกเฟรมระหว่างจอขึ้น · คืน true เมื่อให้ผู้เล่นเข้าได้ (จอเริ่มจางออก)
+   * retry = ขอไฟล์ภาพที่พลาดใหม่ (ฉากส่งมา) · คืนจำนวนที่ขอใหม่
+   */
+  tick(status: LinkStatus, frame: MapCoverFrame, retry: () => number): boolean {
+    if (this.root.hidden || this.leaving || !this.gate) return false;
+    if (status === "offline" || status === "stopped" || status === "moved") {
+      this.hideNow();
+      return false;
+    }
+    this.onRetry = () => {
+      retry();
+    };
+    if (frame.mapName) this.setDest(frame.mapName, frame.mapId);
+    if (frame.joined && !this.joined) {
+      this.joined = true;
+      if (!this.helpShown) this.label.textContent = MAP_COVER_TEXT.loading;
+    }
+    const now = performance.now();
+    const items = frame.mapId ? frame.items : undefined;
+    const step = this.gate.step(now, {
+      joined: frame.joined,
+      coverage: items ? itemsCoverage(items) : undefined,
+      failures: items?.failures ?? 0,
+    });
+    if (step.retry) retry();
+    this.setPercent(step.percent);
+    if (step.open) {
+      this.lastOpen = { why: step.open, ...(items ? { items: { ...items } } : {}), ...(frame.mapId ? { mapId: frame.mapId } : {}) };
+      if (step.open !== "full") console.warn(`[map-loading] เปิดแมพก่อนภาพในจอครบ (ไฟล์เสีย ${items?.failures ?? 0} · ${items?.done}/${items?.total})`);
+      this.leave();
+      return true;
+    }
+    this.help(step.help);
+    return false;
+  }
+
+  private setDest(mapName: string, mapId?: string): void {
+    if (this.name.textContent !== mapName) this.name.textContent = mapName;
+    const file = mapId ? MAP_BADGES[mapId] : undefined;
+    this.badge.hidden = !file;
+    if (file && this.badge.getAttribute("src") !== mapUiArt({ file })) this.badge.src = mapUiArt({ file });
+  }
+
+  private setPercent(value: number): void {
+    const v = Math.max(0, Math.min(100, Math.floor(value)));
+    if (v <= this.percent) return;
+    this.percent = v;
+    this.number.textContent = `${v}%`;
+    this.meter.setAttribute("aria-valuenow", String(v));
+    this.root.style.setProperty("--progress", `${v}%`);
+  }
+
+  private help(on: boolean): void {
+    if (on === this.helpShown) return;
+    this.helpShown = on;
+    this.retryButton.hidden = !on;
+    this.label.textContent = on ? MAP_COVER_TEXT.slow : this.joined ? MAP_COVER_TEXT.loading : MAP_COVER_TEXT.going;
+  }
+
+  /** ปุ่มลองใหม่: เข้าห้องแล้ว = ขอภาพที่พลาดใหม่ · ยังเข้าห้องไม่ได้ = โหลดหน้าใหม่ (ตั๋วจำไว้ในแท็บ 30 วินาที) */
+  private retryNow(): void {
+    if (!this.gate) return;
+    if (!this.joined) {
+      location.reload();
+      return;
+    }
+    this.gate.manualRetry(performance.now());
+    this.onRetry?.();
+    this.help(false);
+  }
+
+  private leave(): void {
+    this.leaving = true;
+    this.lastShownMs = performance.now() - this.shownAt;
+    this.help(false);
+    this.label.textContent = MAP_COVER_TEXT.ready;
+    this.setPercent(100);
+    this.block(false);
+    this.watchFiles(false);
+    this.root.classList.add("leaving");
+    this.hideTimer = setTimeout(() => {
+      this.hideTimer = undefined;
+      this.root.hidden = true;
+      this.root.classList.remove("leaving");
+      this.leaving = false;
+    }, this.reduced ? 0 : 420);
+  }
+
+  private hideNow(): void {
+    this.lastShownMs = performance.now() - this.shownAt;
+    this.block(false);
+    this.watchFiles(false);
+    this.root.hidden = true;
+    this.root.classList.remove("leaving");
+    this.leaving = false;
+    this.gate = undefined;
+  }
+
+  // ไม่รับปุ่มระหว่างจอขึ้น (เหมือนจอแรก): ไม่ส่งเดิน ตี เปิดหน้าต่าง · keyup ผ่านได้ ปุ่มที่ปล่อยระหว่างนี้ไม่ค้าง
+  private readonly onKey = (e: KeyboardEvent): void => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.key === "F5" || e.key === "F12" || e.target === this.retryButton) return;
+    if (e.key === "Tab" && !this.retryButton.hidden) this.retryButton.focus();
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  };
+
+  private block(on: boolean): void {
+    if (on === this.blocking) return;
+    this.blocking = on;
+    if (on) window.addEventListener("keydown", this.onKey, true);
+    else window.removeEventListener("keydown", this.onKey, true);
+  }
+
+  // ไฟล์ใด ๆ ของหน้าโหลดเสร็จ (แผ่นภาพมอน ฟอนต์ JSON) = เน็ตยังมา ไม่ขึ้นข้อความโหลดนาน
+  private watchFiles(on: boolean): void {
+    this.files?.disconnect();
+    this.files = undefined;
+    if (!on || typeof PerformanceObserver === "undefined") return;
+    try {
+      this.files = new PerformanceObserver(() => this.gate?.touch(performance.now()));
+      this.files.observe({ type: "resource" });
+    } catch {
+      this.files = undefined;
+    }
+  }
+
+  read(): {
+    shown: boolean;
+    text: string;
+    lastShownMs: number;
+    badge: string;
+    percent: number;
+    help: boolean;
+    open?: MapCoverOpen;
+    openItems?: ArrivalItems;
+    openMap?: string;
+  } {
+    return {
+      shown: this.isShown,
+      text: `${this.label.textContent ?? ""} ${this.name.textContent ?? ""}`.trim(),
+      lastShownMs: Math.round(this.lastShownMs),
+      badge: this.badge.hidden ? "" : (this.badge.getAttribute("src") ?? ""),
+      percent: Math.max(0, this.percent),
+      help: this.helpShown,
+      ...(this.lastOpen ? { open: this.lastOpen.why, ...(this.lastOpen.items ? { openItems: this.lastOpen.items } : {}), ...(this.lastOpen.mapId ? { openMap: this.lastOpen.mapId } : {}) } : {}),
+    };
+  }
+
+  destroy(): void {
+    if (this.hideTimer) clearTimeout(this.hideTimer);
+    this.block(false);
+    this.watchFiles(false);
+    this.root.remove();
+  }
+}

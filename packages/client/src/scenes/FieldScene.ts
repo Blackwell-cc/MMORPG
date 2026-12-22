@@ -86,7 +86,8 @@ import { menuShortcut } from "../logic/menu-shortcuts.ts";
 import { gateLegs, WorldJourney } from "../logic/world-journey.ts";
 import { worldMapMarkers } from "../logic/world-map.ts";
 import { isTownMap, nearestInteractable, newlyCompleted, npcAt, questLines, townNpcs, withinTalkRange, type TrackerLine } from "../logic/town.ts";
-import { QuestBoard, TalkDialog, TransferScreen } from "../ui/town-panels.ts";
+import { QuestBoard, TalkDialog } from "../ui/town-panels.ts";
+import { MapLoadingScreen } from "../ui/map-loading.ts";
 import { UiSounds } from "../ui/ui-sounds.ts";
 import { dropClaim, dropHidden } from "../logic/world-rules.ts";
 import { MainQuestControl } from "./main-quest-control.ts";
@@ -474,7 +475,8 @@ export class FieldScene extends Phaser.Scene {
   private talk: TalkDialog | undefined;
   private uiSounds: UiSounds | undefined;
   private board: QuestBoard | undefined;
-  private transferScreen: TransferScreen | undefined;
+  /** (G9.77) จอโหลดเปลี่ยนแมพ (หน้าตาจอแรก) แทนการ์ดย้ายพื้นที่เดิม */
+  private transferScreen: MapLoadingScreen | undefined;
   /** แมพปลายทางระหว่างย้ายแมพ (จอเปลี่ยนแมพแสดงอยู่) */
   private transferTo: string | undefined;
   /** ได้ห้องใหม่แล้วหลังได้ตั๋ว (ห้องปลายทาง หรือห้องที่เซิร์ฟเวอร์พาไปแทน) */
@@ -568,7 +570,7 @@ export class FieldScene extends Phaser.Scene {
     this.uiSounds = new UiSounds((k) => this.uiSound(k));
     this.board = new QuestBoard(host, () => journalEntries(this.tutorial?.flow.event, this.mainQuest?.view));
 
-    this.transferScreen = new TransferScreen(host);
+    this.transferScreen = new MapLoadingScreen();
     this.naming = new NameControl(host, {
       link: this.link,
       newRequestId: () => this.newRequestId(),
@@ -1003,6 +1005,8 @@ export class FieldScene extends Phaser.Scene {
       const coverage = map ? (this.world.arrivalCoverage?.() ?? 1) : undefined;
       if (this.arrival.tick(this.link.status, map ? mapNameOf(map) : undefined, coverage)) {
         this.arrival = undefined;
+        // (G9.77) จอแรกปิดแล้ว: จบช่วงกันโดนตอนเข้าเกม (ห้องทุ่งเท่านั้น)
+        this.link.sendArrived?.();
       }
     }
     this.playQueuedSwing(now);
@@ -1036,7 +1040,8 @@ export class FieldScene extends Phaser.Scene {
     this.hotbar.update();
     this.updateSpeaker();
     this.expirePending(now);
-    if (this.journey?.timedOut(performance.now())) this.cancelJourney("หยุดนำทาง เพราะยังผ่านประตูไม่ได้");
+    // (G9.77) จอโหลดเปลี่ยนแมพขึ้นอยู่ = กำลังเข้าแมพถัดไป ไม่ใช่ติดประตู (เน็ตช้าโหลดแมพนานได้)
+    if (!this.transferScreen?.isShown && this.journey?.timedOut(performance.now())) this.cancelJourney("หยุดนำทาง เพราะยังผ่านประตูไม่ได้");
     this.checkArrival(connected, state);
     this.autoWalk.update(now);
     this.updateHud(now, state);
@@ -2055,14 +2060,32 @@ export class FieldScene extends Phaser.Scene {
   /**
    * ถึงแมพใหม่แล้ว (เข้าห้องใหม่และห้องส่งตัวเรามา) จางจอเปลี่ยนแมพออก
    * ไม่ผูกกับแมพปลายทางในตั๋ว: ถ้าเซิร์ฟเวอร์พาไปห้องอื่นแทน (JOIN_REDIRECT_CODE) ก็บอกชื่อแมพที่ถึงจริง
+   * (G9.77) จอโหลดเปิดเมื่อของในจอที่จุดมาถึง (พื้น ของประกอบ ประตู คน มอน) โหลดและวาดลงจอแล้วเท่านั้น
+   *   ระหว่างนั้น transferTo ยังอยู่: ไม่ส่งเดิน/ตี ไม่นับปุ่ม นำทางข้ามแมพรอ แล้วไปต่อเมื่อจอปิด
    */
   private checkArrival(connected: boolean, state: FieldStateLike | undefined): void {
-    if (!this.transferTo || !this.transferJoined || !connected || !state?.mapId || !this.self) return;
+    if (!this.transferTo) return;
+    const here = this.transferJoined && connected && state?.mapId && this.self ? state.mapId : undefined;
+    const screen = this.transferScreen;
+    if (screen?.isShown) {
+      // ฉากสร้างแมพที่ตัวเราอยู่แล้ว (applyMap) ถึงนับของในจอ
+      const items = here !== undefined && this.mapId === here ? (this.world.mapChangeItems?.() ?? { done: 1, total: 1, failures: 0 }) : undefined;
+      const open = screen.tick(
+        this.link.status,
+        { joined: this.transferJoined && connected, ...(here ? { mapId: here, mapName: mapNameOf(here) } : {}), ...(items ? { items } : {}) },
+        () => this.world.retryArt?.() ?? 0,
+      );
+      if (!open) return;
+    }
+    if (!here || !state?.mapId) return;
     // ปุ่มที่กดค้างตอนมาถึง (รวมที่กดระหว่างจอเปลี่ยนแมพ) ต้องปล่อยก่อนถึงจะเดินได้
     this.heldBlock.blockHeld(this.rawMoveKeys());
     this.transferTo = undefined;
     this.transferJoined = false;
-    this.transferScreen?.arrive(mapNameOf(state.mapId), state.mapId);
+    // (G9.77) จอโหลดเปิดแล้ว: บอกห้องว่าเริ่มเล่น (จบช่วงกันโดนตอนมาถึง ห้องทุ่งเท่านั้น)
+    this.link.sendArrived?.();
+    // (G9.77) ระหว่างจอขึ้นปุ่มถูกกันไว้ทั้งหมด: ทิ้งปุ่มที่กดค้างไว้ในคิว ไม่ให้ทำงานตอนจอปิด
+    this.keyTaps.clear();
     const last = this.transferLog[this.transferLog.length - 1];
     if (last && last.arrivedAt === undefined) {
       last.arrivedAt = performance.now();
