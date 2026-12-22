@@ -242,6 +242,8 @@ export interface WorldRenderer {
   setQuestMark?(mark: { npcId: string; kind: "accept" | "report" } | undefined): void;
   /** (แชมป์ G10.19) จุดในพิกัดโลกโดนเครื่องหมายเควสที่วาดล่าสุดไหม · คืนรหัส NPC */
   questMarkAt?(p: { x: number; y: number }): string | undefined;
+  /** (แชมป์ G10.60) ขอบบนของป้ายชื่อ NPC รวม ! / ? ในพิกัดโลก · undefined = ไม่มีป้าย */
+  npcPlateTop?(npcId: string): number | undefined;
   /**
    * (ลูกทีม ค เพิ่ม 13 ธ.ค. v72) ภาพผู้พูด: ภาพนิ่งของคนในฉากที่ยืนตรงจุดนี้ + ทิศของตัวนั้น
    * "loading" = กำลังเตรียม (ถามใหม่เฟรมถัดไป) · undefined = ไม่มีภาพ (ตัววาดแบบไม่มีภาพ หรือไม่มีคนยืนตรงจุด)
