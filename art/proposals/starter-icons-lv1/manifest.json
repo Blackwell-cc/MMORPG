@@ -1,0 +1,35 @@
+{
+  "task": "G7.105",
+  "status": "Uses approved Novice B weapon artwork; prepared for lead integration review",
+  "method": "Deterministic icon export; original weapon paintings preserved; no image generation or redraw",
+  "level": 1,
+  "badges": "Game UI supplies rarity and level; no baked-in frame or text",
+  "icons": [
+    {
+      "itemTypeId": "weapon.starter-sword",
+      "source": "packages/client/public/art/novice-b-items/starterSword.png",
+      "sourceSha256": "681d600f7e0d96f3d90201f7391ce4c13e40d88f1635fbad38ba39515ef27072",
+      "output": "packages/client/public/art/novice-b-items/starter-sword.png",
+      "outputSha256": "f5829ea6c2ad0e48843c1ad23a2d79e1957cc52d5605b035882724fae6f7e6d7",
+      "width": 256,
+      "height": 256,
+      "alpha": true,
+      "content": 0.844,
+      "visiblePixels": 12510,
+      "transform": "rotate 270 degrees; contain 216px; center"
+    },
+    {
+      "itemTypeId": "offhand.starter-shield",
+      "source": "packages/client/public/art/novice-b-items/starterShield.png",
+      "sourceSha256": "778f0f1c6ec07a6f21b9cb9712bc9931a980959fdd11d4befefcabb95fd620d8",
+      "output": "packages/client/public/art/novice-b-items/starter-shield.png",
+      "outputSha256": "35328e603b8bec54fbeede4b3bedfc54eaaf0b5205cc0d10536bcc16f8fd24f1",
+      "width": 256,
+      "height": 256,
+      "alpha": true,
+      "content": 0.844,
+      "visiblePixels": 28157,
+      "transform": "contain 216px; center"
+    }
+  ]
+}
