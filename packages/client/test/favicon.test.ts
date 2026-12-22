@@ -7,8 +7,8 @@ const CLIENT = new URL("../", import.meta.url);
 
 test("index.html declares a tab icon that exists in public/", () => {
   const html = readFileSync(new URL("index.html", CLIENT), "utf8");
-  const icon = /<link rel="icon"[^>]*href="\/([^"]+)"/.exec(html);
-  assert.ok(icon, "index.html needs <link rel=\"icon\">");
-  assert.ok(existsSync(new URL(`public/${icon[1]}`, CLIENT)), `public/${icon[1]} is missing`);
-  assert.match(icon[1], /^art\//, "reuse existing game art, no new image");
+  const href = /<link rel="icon"[^>]*href="\/([^"]+)"/.exec(html)?.[1];
+  assert.ok(href, "index.html needs <link rel=\"icon\">");
+  assert.ok(existsSync(new URL(`public/${href}`, CLIENT)), `public/${href} is missing`);
+  assert.match(href, /^art\//, "reuse existing game art, no new image");
 });
