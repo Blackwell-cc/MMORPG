@@ -14,6 +14,7 @@ import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
 import { currentFieldRoomConfig, type GiveUpReset } from "./config.ts";
 import { MonsterState, type PlayerState } from "./state.ts";
 import { compileStreamBanks, type StreamBanks } from "./stream-banks.ts";
+import { RESPAWN_RETRY_MS, respawnSpot } from "./respawn-spot.ts";
 
 /** ระยะห่างจากขอบแมพที่มอนเดินได้ */
 const EDGE = 40;
@@ -82,6 +83,15 @@ const KNOCK_STEP = 5;
 
 export class MonsterBrain {
   readonly state = new MonsterState();
+  /** (G6.76) จุดเกิดตามข้อมูล ทุกชีวิตใหม่เริ่มหาจุดเกิดจากตรงนี้ */
+  readonly site: Point;
+  /** บ้านของชีวิตนี้ (เดินเล่น เดินกลับ ระยะไล่ นับจากจุดนี้) · เท่ากับ site เสมอ เว้นแต่ spawnClear ให้เกิดข้างจุดเกิด */
+  home: Point;
+  /**
+   * (G6.76) ห้องตอบว่าจุดหนึ่งว่างพอให้เกิด (ไม่ทับผู้เล่น ไม่บังของบนพื้น) · ไม่ตั้ง = เกิดที่ site ทันทีแบบเดิม
+   * ตั้งแล้ว: site ไม่ว่างเกิดข้างๆ (respawn-spot.ts) และใช้จุดนั้นเป็นบ้านของชีวิตนี้ · ไม่มีที่ว่างเลยรอ RESPAWN_RETRY_MS
+   */
+  spawnClear: ((p: Point) => boolean) | undefined = undefined;
   /** นับรอบชีวิต เพิ่มทุกครั้งที่เกิดใหม่ ใช้ทำรหัสรางวัลไม่ซ้ำต่อชีวิต */
   spawnSeq = 1;
   /** ดาเมจที่ผู้เล่นแต่ละคนทำในชีวิตนี้ คีย์คือรหัสถาวร เรียงตามลำดับที่ตีก่อน */
@@ -131,7 +141,7 @@ export class MonsterBrain {
   constructor(
     readonly id: string,
     readonly def: MonsterTypeDef,
-    readonly home: Point,
+    home: Point,
     host: MonsterHost,
     /** ตัวเลือก ข ของช่องโหว่ตีข้ามน้ำ · ค่าเริ่มอ่านจากค่าตั้งห้อง (เปิดตั้งแต่ G6.2) · ห้องส่งค่าเองทุกตัวผ่าน streamRuleFor (แผนที่ไม่มีลำธารได้ null) */
     readonly giveUpReset: GiveUpReset | null = currentFieldRoomConfig().slimeGiveUpReset,
@@ -140,6 +150,8 @@ export class MonsterBrain {
     /** (G6.10) เปิดโล่ BREAK สตัน · ค่าเริ่มอ่านจากค่าตั้งห้อง (ปิดอยู่) */
     readonly breakOn: boolean = currentFieldRoomConfig().monsterBreak,
   ) {
+    this.site = home;
+    this.home = home;
     this.state.id = id;
     this.state.typeId = def.typeId;
     this.state.level=def.level??1;
@@ -371,6 +383,12 @@ export class MonsterBrain {
     const now = host.now;
     if (this.state.mode === "dead") {
       if (now >= this.respawnAt) {
+        const spot = this.spawnClear ? respawnSpot(host.collision, this.site, this.def.bodyRadius, this.spawnClear) : this.site;
+        if (!spot) {
+          this.respawnAt = now + RESPAWN_RETRY_MS;
+          return;
+        }
+        this.home = spot;
         this.spawnSeq += 1;
         this.mageChillUntil = 0;
         this.reset(host);

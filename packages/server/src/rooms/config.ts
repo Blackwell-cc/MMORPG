@@ -32,6 +32,8 @@ export interface ManualClock {
 
 export interface FieldRoomConfig {
   questLevelBands?: boolean;
+  /** (G6.76) ชุดมอนเควสหลักของทุ่งใบอ่อน: ไม่ตั้งหรือ true = 32 จุด + จุดเพิ่มทั่วทุ่ง เกิดใหม่ 4 วินาที · false = 32 จุดเดิม 8 วินาที */
+  meadowCrowd?: boolean;
   /** ตัวสุ่มของห้อง: จุดเกิด การเดินเล่น คริติคอล และของดรอป */
   random: () => number;
   /** ใส่เมื่อทดสอบ: ห้องไม่เดินเวลาเอง ทดสอบเรียก room.advance(ms) แทน */
