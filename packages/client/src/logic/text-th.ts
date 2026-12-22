@@ -337,7 +337,17 @@ export const TH = {
     from: "ได้จาก",
     sourceWhere: (monster: string, map: string) => `${monster} · ${map}`,
     sourceOdds: (chance: string, range: string) => `โอกาส ${chance} · ครั้งละ ${range} ชิ้น`,
-    noSource: "ยังไม่มีข้อมูลที่มา",
+    // (G7.30) แผงอ่านทุกทางที่เซิร์ฟเวอร์ให้ของจริงแล้ว ว่าง = ตอนนี้ได้ไม่ได้ (เช่น ของในข้อเสนอดรอปที่ยังไม่เปิด) · ร่างข้อความ รอเจ้าของ
+    noSource: "ตอนนี้ยังไม่มีทางได้",
+    /** (G7.30) ที่มาที่ไม่ใช่มอน ตาม data/item-origins.ts (ตารางเดียวกับที่เซิร์ฟเวอร์ให้ของ) */
+    origin: {
+      starter: "ติดตัวมาตั้งแต่สร้างตัวละคร",
+      shop: (npc: string) => `ซื้อจาก ${npc}`,
+      workshop: (npc: string) => `ทำได้ที่ ${npc}`,
+      guildReport: (npc: string) => `รางวัลรายงานตัวกับ${npc}`,
+      mainQuest: (title: string) => `รางวัลเควสหลัก "${title}"`,
+      mainQuests: (n: number) => `รางวัลเควสหลัก ${n} เควส`,
+    },
     sell: "ร้านรับซื้อ",
     sellEach: (p: string) => `ชิ้นละ ${p} เหรียญ`,
     sellNo: "ร้านไม่รับซื้อ",
@@ -350,6 +360,10 @@ export const TH = {
       "hat.leather-cap": "ผ้าคาดหัวใบโอ๊ก สวมได้ทุกอาชีพ",
       "top.traveler-outfit": "เสื้อนักเดินทางพร้อมเข็มขัด สวมได้ทุกอาชีพ",
       "bottom.traveler-pants": "กางเกงนักเดินทาง สวมได้ทุกอาชีพ",
+      // (G7.30 แชมป์ 22 ธ.ค.) ร่างข้อความ รอเจ้าของ · ไม่บอกค่าพลังหรือราคา
+      "weapon.traveler-sword": "ดาบของนักเดินทาง ถือมือหลัก ใช้ได้ตอนเป็น Novice และ Warrior",
+      "weapon.starter-sword": "ดาบเล่มแรกที่ติดตัวมาตั้งแต่เริ่ม ใช้ได้ตอนเป็น Novice และ Warrior",
+      "offhand.starter-shield": "โล่ใบแรกที่ติดตัวมาตั้งแต่เริ่ม ใช้ได้ตอนเป็น Novice และ Warrior",
     } as Record<string, string>,
     describeNone: "ยังไม่มีคำอธิบาย",
     detailClose: "ปิดรายละเอียด",
@@ -391,7 +405,6 @@ export const TH = {
     shieldOnly: "เฉพาะ Warrior",
     wrongClass: "อาชีพนี้ใช้ไม่ได้",
     inactiveGear: "ใช้ไม่ได้ · ถอดคืนได้",
-    sourceShop: "ซื้อที่ช่างตีเหล็ก",
     worn: (name: string) => `สวม${name}แล้ว`,
     removed: (name: string) => `ถอด${name}แล้ว`,
     fail: "สวมใส่ไม่สำเร็จ",

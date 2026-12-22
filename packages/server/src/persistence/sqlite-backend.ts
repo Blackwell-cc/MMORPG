@@ -40,7 +40,7 @@ import { noviceClassOf } from "@upclass/shared/rules/novice.ts";
 import { noviceModeOn } from "../growth/novice-mode.ts";
 /** (G7.105) Receipt of the one-time Novice starter sword and shield grant. */
 export const STARTER_ARMS_REWARD = "starter-kit:novice-arms:v1";
-import { ITEM } from "@upclass/shared/data/items.ts";
+import { ITEM, STARTER_ARMS } from "@upclass/shared/data/items.ts";
 import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import { FIRST_CLASSES, NOVICE } from "@upclass/shared/data/novice.ts";
@@ -290,7 +290,7 @@ class SqliteSaveBackend implements SaveBackend {
     if(this.#q.equippedAt.get(playerId,"right-hand"))return;
     const job=this.#q.jobOf.get(playerId);
     const role=noviceClassOf(job?str(job,"job_id"):"novice");
-    const plan=([["right-hand",ITEM.starterSword],["left-hand",ITEM.starterShield]] as const).map(([slot,id])=>
+    const plan=STARTER_ARMS.map(([slot,id])=>
       ({slot,id,wear:!this.#q.equippedAt.get(playerId,slot)&&allowsEquipment(equipmentOf(id)!,role)}));
     const toBag=plan.filter(p=>!p.wear).length;
     if(int(this.#q.countStacks.get(playerId)!,"n")+toBag>BAG_MAX_STACKS)return;
@@ -308,7 +308,7 @@ class SqliteSaveBackend implements SaveBackend {
     return (["right-hand","left-hand"] as const).flatMap(slot=>{
       const row=this.#q.equippedAt.get(playerId,slot);
       const id=row?str(row,"item_type_id"):"";
-      return row&&(id===ITEM.starterSword||id===ITEM.starterShield)&&!allowsEquipment(equipmentOf(id)!,role)?[[slot,row] as [EquipSlot,Row]]:[];
+      return row&&STARTER_ARMS.some(([,arm])=>arm===id)&&!allowsEquipment(equipmentOf(id)!,role)?[[slot,row] as [EquipSlot,Row]]:[];
     });
   }
 
