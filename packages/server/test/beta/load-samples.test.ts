@@ -12,6 +12,7 @@ import {
   stallList,
   summarizePhases,
   tagPhases,
+  type BotWindow,
   type Marks,
   type ServerWindowLike,
 } from "../../../../tools/load/samples.mts";
@@ -200,4 +201,43 @@ test("COMMIT ต่อขั้น (G18.24): ช่วงสะดุดตร�
     killRewardMs: 415,
   });
   assert.equal("commits" in stallList([sw(1, { loopMaxMs: 200 })])[0]!, false, "ไม่เปิดวัด = ไม่มีช่อง COMMIT");
+});
+
+// (G18.23 G18.28 แชมป์ ทีม H 23 ธ.ค. 2026) ตัวเทียบหลายรอบ tools/load/compare.mts: แผนรอบและแถวของขั้นวัด (ไม่ต่อเซิร์ฟเวอร์)
+test("compare.mts: แผน จำนวน:ไดรฟ์:worker · แถวขั้นวัด p50 p99 max สะดุด ping COMMIT ค่าตีมอน checkpoint ในเธรดเกม", async () => {
+  const { parsePlan, measureRow } = await import("../../../../tools/load/compare.mts");
+  assert.deepEqual(parsePlan("12:C:on, 30:c:off"), [{ bots: 12, drive: "C", worker: true }, { bots: 30, drive: "C", worker: false }]);
+  for (const bad of ["12:C", "0:C:on", "12:CD:on", "12:C:yes", "x:C:on"]) assert.throws(() => parsePlan(bad), /--plan/, bad);
+  const kills = (n: number, ms: number) => ({ [KILL_REWARD_OP]: cw(n, ms) });
+  const server = tagPhases(
+    [
+      sw(5_000, { joins: 30, loopMaxMs: 900, loopP99Ms: 800 }),
+      sw(45_000, { loopP50Ms: 15, loopP99Ms: 16, loopMaxMs: 20, commits: { all: cw(10, 6), byOperation: kills(10, 6) } } as Partial<ServerWindowLike>),
+      sw(50_000, { loopP50Ms: 16, loopP99Ms: 40, loopMaxMs: 130, commits: { all: cw(12, 9, 1, 4), byOperation: kills(11, 5) } } as Partial<ServerWindowLike>),
+      sw(55_000, { loopP50Ms: 15, loopP99Ms: 18, loopMaxMs: 25, commits: { all: cw(9, 4), byOperation: kills(9, 4) } } as Partial<ServerWindowLike>),
+      sw(230_000, { leaves: 30, loopMaxMs: 700 }),
+    ],
+    marks,
+  );
+  const ping = (end: number, p95: number, max: number): BotWindow => ({
+    end, sec: 5, online: 30, sentPerSec: 0, attacksPerSec: 0, recvKBps: 0, patchesPerSec: 0, pings: 30, pingP50Ms: 2, pingP95Ms: p95, pingMaxMs: max, slowPings: 0, botLoopMaxMs: 1, errors: 0,
+  });
+  const bots = tagPhases([ping(5_000, 400, 900), ping(45_000, 3, 5), ping(50_000, 9, 140), ping(55_000, 4, 6)], marks);
+  // Join and leave windows stay out: only the three measure windows count.
+  assert.deepEqual(measureRow(server, bots), {
+    windows: 3,
+    stallWindows: 1,
+    loopP50Ms: 15,
+    loopP99Ms: { median: 18, worst: 40 },
+    loopMaxMs: 130,
+    pingP95Ms: 4,
+    pingMaxMs: 140,
+    killRewards: 30,
+    killRewardAvgMs: 0.5,
+    gameCheckpointsMeasure: 1,
+    gameCheckpointMaxMs: 4,
+  });
+  // A server without commit timing: no kills, no checkpoints, nothing invented.
+  const bare = measureRow(tagPhases([sw(45_000, { loopP99Ms: 16 })], marks), []);
+  assert.deepEqual([bare.windows, bare.killRewards, bare.killRewardAvgMs, bare.gameCheckpointsMeasure, bare.loopP50Ms, bare.pingP95Ms], [1, 0, 0, 0, 0, 0]);
 });

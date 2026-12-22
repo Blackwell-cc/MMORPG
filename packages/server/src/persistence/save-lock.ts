@@ -2,7 +2,8 @@
 // - เปิดเซิร์ฟเวอร์ตัวที่สองบนไฟล์เซฟเดียวกัน (พอร์ตหรือ host อื่นก็ตาม) ถูกปฏิเสธ
 // - `beta:restore` อ่านไฟล์นี้เพื่อรู้ว่ามีเซิร์ฟเวอร์ถือเซฟอยู่ ไม่ต้องพึ่ง /health พอร์ตเดียว
 // - ล็อกค้างจากโปรเซสที่ตายไปแล้ว (pid ไม่มีอยู่) ถูกยึดต่อได้เอง
-import { closeSync, openSync, readFileSync, unlinkSync, writeSync } from "node:fs";
+import { closeSync, mkdirSync, openSync, readFileSync, unlinkSync, writeSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 
 export const lockPathFor = (saveFile: string): string => `${saveFile}.lock`;
 
@@ -50,6 +51,8 @@ export function acquireSaveLock(saveFile: string, opts: { waitMs?: number; pid?:
   const path = lockPathFor(saveFile);
   const pid = opts.pid ?? process.pid;
   const deadline = Date.now() + (opts.waitMs ?? 0);
+  // (G18.66) เครื่องที่เพิ่งดึงโค้ดยังไม่มีโฟลเดอร์เซฟ: ตัวเปิดฐานข้อมูลสร้างให้ก็จริง แต่ล็อกมาก่อน
+  mkdirSync(dirname(resolve(path)), { recursive: true });
   for (;;) {
     try {
       const fd = openSync(path, "wx");

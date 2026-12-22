@@ -17,7 +17,28 @@ const DIR = new URL("../src/art/world/codex/warrior-v99g/", import.meta.url);
 const source = JSON.parse(readFileSync(new URL("SOURCE.json", DIR), "utf8"));
 const sha256 = (buf: Buffer) => createHash("sha256").update(buf).digest("hex");
 
-test("โมดูล V99g ในเกม = บรรทัดหัว 1 บรรทัด + ไบต์ต้นฉบับที่ 5c24a01 และจุดยึด G7.72 (แก้มือไม่ได้)", () => {
+/**
+ * (G18.56) ส่วนที่ Codex แก้ในโมดูลที่คัดมาเอง: G1.12 0b535e0b หัวจากหน้าสร้างตัวละคร (customHead) สองบรรทัด
+ * ถอดสองบรรทัดนี้ออกแล้วต้องได้ไบต์ต้นฉบับใน SOURCE.json พอดี · แก้มือที่อื่นหรือแก้สองบรรทัดนี้ต่างไป = เทสต์ยังตก
+ */
+const CODEX_EDITS: Readonly<Record<string, ReadonlyArray<readonly [inGame: string, original: string]>>> = {
+  "warrior-rig-v99b/wardrobe.mjs": [
+    ["  if(img.customHead) pivot(c,rig.neck,()=>img.customHead.back(c));\n", ""],
+    ["()=>img.customHead ? img.customHead.front(c) : head(c,img)", "()=>head(c,img)"],
+  ],
+};
+const originalOf = (path: string, body: Buffer): Buffer => {
+  let text = body.toString("utf8");
+  const edits = CODEX_EDITS[path];
+  if (!edits) return body;
+  for (const [inGame, original] of edits) {
+    assert.equal(text.split(inGame).length, 2, `${path}: ส่วนที่ Codex แก้ (G1.12) ต้องมีครั้งเดียว`);
+    text = text.replace(inGame, () => original);
+  }
+  return Buffer.from(text, "utf8");
+};
+
+test("โมดูล V99g ในเกม = บรรทัดหัว 1 บรรทัด + ไบต์ต้นฉบับที่ 5c24a01 และจุดยึด G7.72 กับหัว G1.12 ของ Codex (แก้มือไม่ได้)", () => {
   assert.equal(source.set, "warrior-v99g");
   assert.equal(source.source.commit, "5c24a0119067fab16954d1082f66c8ad7e55995f");
   assert.equal(source.manifestStatus, "approved");
@@ -29,7 +50,7 @@ test("โมดูล V99g ในเกม = บรรทัดหัว 1 บ�
     const revision = m.path === "warrior-play-v99f/poses.mjs" ? "40ec711c80d89d1152360992bf950a46719d4dbc" : source.source.commit;
     assert.equal(m.commit ?? source.source.commit, revision);
     assert.ok(head.startsWith("// คัดจาก previews/" + m.path + " @ " + revision.slice(0, 7) + " "), m.path);
-    const body = raw.subarray(nl + 1);
+    const body = originalOf(m.path, raw.subarray(nl + 1));
     assert.equal(body.length, m.bytes, m.path);
     assert.equal(sha256(body), m.sha256, `${m.path} ถูกแก้มือ (คัดใหม่ด้วย tools/sync-visual-v99g.mjs)`);
   }
