@@ -7,6 +7,7 @@ import {
   initialPlan, planBlock, requirements, spent, start, type ArcherId, type ArcherPlan,
 } from "../logic/archer-skills.ts";
 import { SKILL_LINES, SKILL_NODES } from "../logic/skill-tree.ts";
+import { sightDexOf } from "../logic/stat-plan.ts";
 import { TH } from "../logic/text-th.ts";
 import { boxOf, place } from "./shop-d2.ts";
 import { createSkillFrame, createSkillNode, drawSkillLink } from "./skill-frame.ts";
@@ -96,7 +97,8 @@ export class ArcherSkillBoard {
     const ranks = { ...initialPlan() };
     for (const skill of liveSkills) ranks[skill.codexId] = g.skillRanks?.[skill.id] ?? skill.startRank;
     const changed = liveSkills.some(s => this.ranks[s.codexId] !== ranks[s.codexId]);
-    const dex = g.stats ? g.stats.dex - ranks.sight : this.baseDex;
+    // (G5.78) หักเท่าที่เซิร์ฟเวอร์บวกจริง (ไม่ถือธนู = 0) ค่าเดียวกับหน้าตัวละคร
+    const dex = g.stats ? g.stats.dex - sightDexOf(g) : this.baseDex;
     if (!changed && this.points === g.skillPoints && dex === this.baseDex) return;
     this.baseDex = dex;
     const reset = changed || spent(this.plan) - spent(this.accepted) > g.skillPoints;

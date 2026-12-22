@@ -62,6 +62,10 @@ export function activeEquipment(slot: string, id: string, role: EquipmentClass):
   return !!def && def.slot === slot && allowsEquipment(def, role);
 }
 
+/** (G5.78 แชมป์) มือหลักถือธนูที่อาชีพนี้ใช้ได้จริง (ของผิดอาชีพจากเซฟเก่าไม่นับ) · เนตรเวหานับ DEX เฉพาะตอนนี้ */
+export function holdsBow(rightHand: string | undefined, role: EquipmentClass): boolean {
+  return !!rightHand && equipmentOf(rightHand)?.hand === "bow" && activeEquipment("right-hand", rightHand, role);
+}
 /**
  * (G7.64 แชมป์ 19 ธ.ค. 2026) Mage และ Archer ร่ายหรือยิงได้เมื่อของในมือทุกชิ้นเป็นของที่อาชีพนั้นใช้ได้ตาม HAND_RULES
  * (คทามือขวาและตำรามือซ้ายของ Mage · ธนูช่องหลักและซองลูกธนูช่องรองของ Archer) หรือมือว่าง · ของอาชีพอื่นในมือ = ไม่ได้
