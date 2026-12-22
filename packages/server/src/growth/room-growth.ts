@@ -1,4 +1,4 @@
-import { GROWTH } from "@upclass/shared/data/growth.ts";
+import { GROWTH, STAT_IDS } from "@upclass/shared/data/growth.ts";
 import { emptyGearTotals, type GearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { openingStats, openingClass, seatCombatStats, gearEffectsOn, GearFractions, equippedStats } from "./combat-stats.ts";
 import { noBonus, type BonusTotals } from "@upclass/shared/data/training.ts";
@@ -124,9 +124,11 @@ export class GrowthSeat {
    * (G7.103 แชมป์) ค่าจากอุปกรณ์ที่สูตร Novice ใช้: gearBonus (atk matk def hp) และ MP จากของที่สวม
    * (เส้น MP ของตำรา ออปชัน MP ที่สุ่มได้ และ MP จากชุด ซึ่ง activeGearTotals รวมไว้ใน worn.mp แล้ว)
    * ไม่มี MP ตรงนี้ refreshNoviceMp คิด MP สูงสุดใหม่ทุก snapshot แล้วตัด MP จากอุปกรณ์ทิ้ง
+   * (G7.108 แชมป์ เจ้าของรับ 22 ธ.ค.) สเตตัสและ MDEF จากของที่สวมเข้าสูตร Novice ด้วย (ทุกตัวละครทาง Novice รวมที่เปลี่ยนอาชีพแล้ว)
+   * worn มาจาก activeGearTotals ตัวเดียวกับหน้าตัวละคร · ถอดของ = worn ว่าง = ค่าเดิมทุกตัว
    */
   noviceGear(): NoviceGear {
-    return { ...this.gearBonus, mp: this.worn.mp };
+    return { ...this.gearBonus, mp: this.worn.mp, mdef: this.worn.mdef, stats: { ...this.worn.stats } };
   }
   /** งานลงแต้มต่อ "ชนิด:requestId" */
   readonly jobs = new Map<string, Promise<Decided>>();
@@ -155,7 +157,10 @@ export class GrowthSeat {
     if (this.noviceProfile) {
       const job = noviceClassOf(this.jobId);
       result.jobId = job;
-      result.stats = noviceStats(this.record.statsAdded, job);
+      // (G7.108) สเตตัสที่แสดงรวมส่วนจากอุปกรณ์เหมือนทาง Warrior · เพดานลงแต้มยังนับเฉพาะแต้มที่ลง (allocateNovice)
+      const shown = noviceStats(this.record.statsAdded, job);
+      for (const id of STAT_IDS) shown[id] += this.worn.stats[id];
+      result.stats = shown;
       result.statPoints = novicePointsLeft(level, this.record.statsAdded);
     }
     if (this.archerTrial) {

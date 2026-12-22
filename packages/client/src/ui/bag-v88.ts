@@ -56,7 +56,7 @@ import {
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import type { StatId } from "@upclass/shared";
 import { equipStateOf } from "../logic/equip.ts";
-import { addPoint, canAdd, canRemove, emptyPlan, fitPlan, planLeft, planToAdd, planTotal, removePoint, type StatPlan, type StatSource } from "../logic/stat-plan.ts";
+import { addPoint, canAdd, canRemove, capStats, emptyPlan, fitPlan, planLeft, planToAdd, planTotal, removePoint, type StatPlan, type StatSource } from "../logic/stat-plan.ts";
 import { fromGearText, PREVIEW_ROW, previewText, signed, statPreview, type PreviewSource } from "../logic/stat-preview.ts";
 import { activeGearTotals, gearCombat, type GearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { BAG_CAPACITY, bagSlotCount } from "../logic/shop-cart.ts";
@@ -383,8 +383,9 @@ export class V88Windows {
     const g = this.growth;
     if (!g?.stats || typeof g.statPoints !== "number") return;
     // Stat allocation caps exclude passive bonuses.
-    const bonus = g.skillRanks?.[SIGHT.id] ?? 0;
-    return { stats: bonus ? { ...g.stats, dex: g.stats.dex - bonus } : g.stats, statPoints: g.statPoints };
+    // (G7.108) Novice: g.stats includes worn gear, but the server cap (allocateNovice) counts only points, base and job.
+    const worn = g.combat?.profile === "novice" ? this.wornGear().stats : undefined;
+    return { stats: capStats(g.stats, g.skillRanks?.[SIGHT.id] ?? 0, worn), statPoints: g.statPoints };
   }
 
   setActions(a: ShopActions): void {

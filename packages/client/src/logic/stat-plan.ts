@@ -24,6 +24,17 @@ export function planTotal(plan: StatPlan): number {
   return n;
 }
 
+/**
+ * ค่าที่ใช้ตรวจเพดานลงแต้ม: ค่าที่เซิร์ฟเวอร์แสดง (S2C.growth.stats) หักส่วนที่ไม่ใช่แต้มที่ลง
+ * DEX จากเนตรเวหา (sight) · (G7.108) สเตตัสจากของที่สวมของทาง Novice (worn) เพราะ allocateNovice นับเพดานเฉพาะพื้นฐาน อาชีพ และแต้มที่ลง
+ */
+export function capStats(shown: Record<StatId, number>, sight = 0, worn?: Partial<Record<StatId, number>>): Record<StatId, number> {
+  const out = { ...shown };
+  out.dex -= sight;
+  if (worn) for (const id of STAT_IDS) out[id] -= worn[id] ?? 0;
+  return out;
+}
+
 /** แต้มที่เหลือหลังหักที่จัดไว้ (ไม่ติดลบ) */
 export function planLeft(src: StatSource | undefined, plan: StatPlan): number {
   return Math.max(0, (src?.statPoints ?? 0) - planTotal(plan));
