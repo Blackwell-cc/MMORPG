@@ -30,6 +30,9 @@ const opt = (name, fallback) => {
   return i >= 0 && args[i + 1] && !args[i + 1].startsWith("--") ? args[i + 1] : fallback;
 };
 const flag = (name) => args.includes(`--${name}`);
+// (G12.15) a2v เทียบกับรุ่นในโค้ดเกม ไม่ใช่ตัวเลขตายตัว
+const SAVE_VERSION = Number(/export const AUTO_SAVE_VERSION = (\d+);/.exec(fs.readFileSync(new URL("../../packages/client/src/logic/auto-hunt.ts", import.meta.url), "utf8"))?.[1]);
+if (!Number.isInteger(SAVE_VERSION)) throw new Error("อ่าน AUTO_SAVE_VERSION จาก auto-hunt.ts ไม่ได้");
 const CLIENT = opt("client", "http://localhost:5173").replace(/\/$/, "");
 const GAME_PORT = Number(opt("port", "2567"));
 const [W, H] = opt("size", "1366x768").split("x").map(Number);
@@ -264,8 +267,8 @@ async function warrior(page) {
   // a3 ค่าเก่า 4 ชนิดโหลดตามเดิม (ค่าที่บันทึกก่อน G12.9 ไม่มี v)
   const legacy = (targets) => page.eval(`(() => { const k = ${JSON.stringify(key)}; const { v, ...rest } = JSON.parse(localStorage.getItem(k));
     localStorage.setItem(k, JSON.stringify({ ...rest, targets: ${JSON.stringify(targets)} })); return v; })()`);
-  // รุ่นของค่าที่บันทึกขึ้นตามงานหลัง G12.9 (วันนี้ 5) · ตรวจแค่ว่ามีรุ่นตั้งแต่ 2 ขึ้นไป
-  check("a2v", "ค่าที่บันทึกหลัง G12.9 มีรุ่น", Number.isInteger(saved.v) && saved.v >= 2, { v: saved.v });
+  // รุ่นที่บันทึกต้องตรงกับ AUTO_SAVE_VERSION ในโค้ดเกม (อ่านจากไฟล์) · ถ้าบันทึกรูปแบบเก่าจะจับได้
+  check("a2v", "ค่าที่บันทึกมีรุ่นตรงกับโค้ดเกม (AUTO_SAVE_VERSION)", saved.v === SAVE_VERSION, { v: saved.v, game: SAVE_VERSION });
   await legacy(["slime.leaf", "puffcap.sleepy"]);
   await join(page, "w");
   p = await openSettings(page);

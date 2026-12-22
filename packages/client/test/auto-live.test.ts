@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { AUTO_BLIP_MS, AUTO_SAVE_DELAY_MS, SaveSoon, autoBlip, autoGoLabel, autoLiveChoice, autoPress, autoProblemStep } from "../src/logic/auto-live.ts";
-import { AUTO_DEFAULT, canHunt } from "../src/logic/auto-hunt.ts";
+import { AUTO_DEFAULT, AUTO_SAVE_VERSION, autoLoad, autoSaved, canHunt } from "../src/logic/auto-hunt.ts";
 import { FIELD_MONSTER_TYPE_IDS } from "@upclass/shared/data/slime.ts";
 
 const src = (p: string) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
@@ -33,6 +33,18 @@ test("G12.15 unticking every target live leaves none (pause with a reason), not 
   assert.deepEqual(autoLiveChoice({ ...AUTO_DEFAULT, targets: ["old.removed"] }, types).targets, [], "only unknown ids also counts as none");
   assert.deepEqual(autoLiveChoice({ ...AUTO_DEFAULT, targets: [types[2]!] }, types).targets, [types[2]], "one ticked stays one");
   assert.deepEqual(autoLiveChoice({ ...AUTO_DEFAULT, radius: 25, targets: [...types] }, types).radius, 25, "other values pass through autoChoice");
+});
+
+test("G12.15 an empty target list saved now or by any older version loads as every target, so AUTO can start", () => {
+  const types = [...FIELD_MONSTER_TYPE_IDS];
+  const savedNow = JSON.parse(JSON.stringify(autoSaved(autoLiveChoice({ ...AUTO_DEFAULT, targets: [] }, types))));
+  assert.deepEqual(savedNow.targets, [], "the window's empty choice is what gets written");
+  assert.equal(savedNow.v, AUTO_SAVE_VERSION);
+  for (const saved of [savedNow, { ...savedNow, v: undefined }, { ...savedNow, v: 2 }, { ...savedNow, v: 4 }, { targets: [] }]) {
+    const loaded = autoLoad(saved, types);
+    assert.deepEqual(loaded.targets, types, `v=${saved.v}: all six after reload`);
+    assert.equal(canHunt(loaded, []), undefined, "nothing blocks the start after reload");
+  }
 });
 
 test("G12.13 a state or link blip shorter than about 2 s does not end the hunt", () => {
