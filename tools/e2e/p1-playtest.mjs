@@ -115,6 +115,8 @@ async function enter(label, extra = {}) {
   await waitFor(`${label} เข้าเกม`, () => ev(READY), 120_000, 300);
   await ev(`(() => { const log = __upclass.swings; if (log.__p1) return true; log.__p1 = []; const push = log.push.bind(log);
     log.push = (...e) => { for (const s of e) if (s.own && s.moveId) log.__p1.push(s.moveId); return push(...e); }; return true; })()`);
+  // ข้อความแจ้งบนจอ (เหตุผลที่ AUTO หยุด ผลสวมอุปกรณ์)
+  await ev(`(() => { const h = __upclass.scene.hud; if (h.__p1) return true; h.__p1 = []; const n = h.notice.bind(h); h.notice = (m, k) => { h.__p1.push(String(m)); return n(m, k); }; return true; })()`);
   await sleep(1500);
 }
 const status = () => ev(`(() => { const s = __upclass.scene; const bag = {}; for (const st of __upclass.town.bagStacks()) bag[st.itemTypeId] = (bag[st.itemTypeId] ?? 0) + st.qty;
@@ -127,9 +129,10 @@ async function learn(ranks) {
   return waitFor("ผลลงแต้มสกิล", async () => (await ev(`__upclass.growth().log.slice(${before})`))?.find((l) => l.kind === "skills"), 10_000);
 }
 const ownSkills = () => ev("__upclass.swings.__p1 ?? []");
+const notices = () => ev("(__upclass.scene.hud.__p1 ?? []).slice(-8)");
 const autoOn = () => ev("__upclass.scene.auto.active");
 /** เปิดหน้าต่าง AUTO ติ๊กเฉพาะช่องที่ให้ (ช่องอื่นไม่ติ๊ก) อ่านหน้าช่อง แล้วกดเริ่ม */
-async function startAuto(keys) {
+async function startAuto(keys, label) {
   await ev(`document.querySelector('[data-hunt="settings"]')?.click()`);
   await waitFor("หน้า AUTO เปิด", () => ev(`!!document.querySelector("dialog.auto-window")?.open`), 10_000);
   const faces = await ev(`(() => { const d = document.querySelector("dialog.auto-window"); const want = ${JSON.stringify(keys)};
@@ -142,6 +145,8 @@ async function startAuto(keys) {
     }
     for (const b of d.querySelectorAll(".au-targets button")) if (b.getAttribute("aria-pressed") !== "true") b.click();
     return out; })()`);
+  await sleep(600);
+  await shot(`auto-window-${label}-${W}`);
   await ev(`document.querySelector(".auto-window .au-go")?.click()`);
   await waitFor("AUTO เริ่ม", autoOn, 8_000);
   return faces;
@@ -169,11 +174,12 @@ try {
   await sleep(2500);
   const w2 = await status();
   check("p2. รีโหลดแล้วของไม่เพิ่ม Job Lv เดิม (ได้ครั้งเดียว)", w2.jobLevel === 10 && startMatches(w2.bag), w2.bag);
-  const wl = await learn({ "warrior.thrust": 1, "warrior.bash": 1, "warrior.cleave": 1, "warrior.guard": 1, "warrior.rally": 1 });
+  // ผ่าหนักต้องมี warrior.skill1 ระดับ 3 ก่อน (ต้นไม้สกิลวันนี้) · รวม 4 แต้มตาม playtestSkillPointsNeeded
+  const wl = await learn({ "warrior.skill1": 3, "warrior.thrust": 1, "warrior.bash": 1, "warrior.cleave": 1, "warrior.guard": 1, "warrior.rally": 1 });
   await sleep(800);
   const w3 = await status();
   const five = ["warrior.thrust", "warrior.bash", "warrior.cleave", "warrior.guard", "warrior.rally"].every((k) => w3.ranks[k] >= 1);
-  check("p3. Warrior ลงแต้ม 5 ท่าระดับ 1 เซิร์ฟเวอร์ยืนยัน", five, { result: wl?.ok ?? wl, points: w3.skillPoints, ranks: w3.ranks });
+  check("p3. Warrior ลงแต้ม 5 ท่าระดับ 1 เซิร์ฟเวอร์ยืนยัน", five, { result: wl, points: w3.skillPoints, ranks: w3.ranks });
 
   // p4 Archer
   await enter("a", { archer: "1" });
@@ -183,7 +189,7 @@ try {
   const a2 = await status();
   await ev(`__upclass.hotbar.place("1", "archer.pierce")`);
   await sleep(400);
-  const aFaces = await startAuto(["1"]);
+  const aFaces = await startAuto(["1"], "archer");
   await sleep(25_000);
   const aUsed = await ownSkills();
   await shot("p4-archer-auto");
@@ -192,7 +198,7 @@ try {
   const aOther = Object.keys(aCount).filter((k) => k !== "archer.pierce" && !/basic/.test(k));
   check("p4. Archer: Job Lv 10 ของครบ · เรียนศรผ่าแนวแล้ว AUTO ยิงศรผ่าแนวจริง ไม่ใช้ท่าที่ไม่ได้ติ๊ก",
     a1.jobLevel === 10 && startMatches(a1.bag) && a2.ranks["archer.pierce"] >= 1 && (aCount["archer.pierce"] ?? 0) > 0 && aOther.length === 0,
-    { job: a1.jobLevel, points: [a1.skillPoints, a2.skillPoints], learn: al?.ok ?? al, used: aCount, mp: a2.mp });
+    { job: a1.jobLevel, points: [a1.skillPoints, a2.skillPoints], learn: al?.ok ?? al, used: aCount, mp: a2.mp, ranks: { volley: a2.ranks["archer.volley"], pierce: a2.ranks["archer.pierce"] }, notices: await notices() });
 
   // p5–p7 Mage
   await enter("m", { mage: "1" });
@@ -204,7 +210,7 @@ try {
   await ev(`__upclass.hotbar.place("2", "mage541.fire.advanced")`);
   const iceRefused = await ev(`(() => { __upclass.hotbar.place("3", "mage541.ice.1"); const e = __upclass.hotbar.slots()["3"]; return !(e?.kind === "skill" && e.id === "mage541.ice.1"); })()`);
   await sleep(400);
-  const mFaces = await startAuto(["1", "2", "3"]);
+  const mFaces = await startAuto(["1", "2", "3"], "mage");
   await sleep(30_000);
   const mUsed = await ownSkills();
   await shot("p5-mage-auto");
@@ -218,9 +224,12 @@ try {
   // p7 ถือดาบ: AUTO ต้องหยุดเอง
   const sword = await ev(`__upclass.town.bagStacks().find((s) => s.itemTypeId === "weapon.traveler-sword")?.stackId ?? __upclass.town.bagStacks().find((s) => s.itemTypeId === "weapon.traveler-sword")?.id`);
   const sent = sword ? await ev(`__upclass.equip().requestEquip(${JSON.stringify(sword)})`) : false;
+  await sleep(1500);
+  const hands = await ev("(() => { const e = __upclass.equipped(); return e instanceof Map ? Object.fromEntries(e) : e; })()").catch((e) => String(e));
+  const eqLog = await ev("JSON.parse(JSON.stringify(__upclass.equip().log ?? null))").catch(() => null);
   const stopped = await waitFor("AUTO หยุดเมื่อถือดาบ", async () => !(await autoOn()), 10_000).catch(() => false);
   await shot("p7-mage-sword");
-  check("p7. Mage ถือดาบนักเดินทาง: AUTO หยุดเอง", !!sent && !!stopped, { stack: sword, sent, stopped });
+  check("p7. Mage ถือดาบนักเดินทาง: AUTO หยุดเอง", !!sent && !!stopped, { stack: sword, sent, stopped, hands, equipLog: Array.isArray(eqLog) ? eqLog.slice(-3) : eqLog, notices: await notices() });
   check("p8. ไม่มี error ในหน้าเกม", errors.length === 0, errors.slice(0, 5));
   const passed = results.filter((r) => r.ok).length;
   log(`สรุป ${passed}/${results.length}`);

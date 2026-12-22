@@ -2,7 +2,8 @@
 import { paintPollen } from "../../packages/client/src/art/world/paint-pollen.ts";
 import { paintPollenFast } from "../../packages/client/src/art/world/pollen-paint.ts";
 
-const PAINTERS = { old: paintPollen, fast: paintPollenFast } as const;
+// none = พื้นอย่างเดียว (ฐานไว้หักออก)
+const PAINTERS = { old: paintPollen, fast: paintPollenFast, none: () => {} } as const;
 type Which = keyof typeof PAINTERS;
 // ศูนย์กลางเกสรหนาที่สุดของทุ่ง (1480,1520) · พื้นหลังสีเดียวแทนพื้นหญ้า (โหมด lighter ต้องมีพื้นทึบเหมือนในเกม)
 const CENTER = { x: 1480, y: 1520 };
@@ -65,4 +66,34 @@ function time(which: Which, k: number, n: number, flush: boolean, w = 1366, h = 
   return { which, k, flush, n, avg: +avg.toFixed(3), p50: +each[n >> 1].toFixed(3), p95: +each[Math.floor(n * 0.95)].toFixed(3) };
 }
 
-(globalThis as { __pollenBench?: unknown }).__pollenBench = { compare, time };
+/**
+ * เวลาต่อเฟรมแบบเดียวกับเกม: แคนวาสที่แสดงบนจอ วาดครั้งละเฟรมใน requestAnimationFrame ไม่อ่านพิกเซลกลับ
+ * (อ่านกลับทุกเฟรมทำให้ Chrome ย้ายแคนวาสออกจากการ์ดจอ ซึ่งในเกมไม่เกิด)
+ * js = เวลาสั่งวาดในเธรดหลัก · gap = ระยะห่างระหว่างเฟรมจริง (รวมงานวาดที่ Chrome ทำตอนส่งเฟรม)
+ */
+function raf(which: Which, k: number, n: number, w = 1366, h = 768) {
+  const ctx = canvas(w, h);
+  return new Promise((done) => {
+    const js: number[] = [], gap: number[] = [];
+    let i = -30, last = 0;
+    const step = (ts: number) => {
+      if (i >= 0 && last) gap.push(ts - last);
+      last = ts;
+      const t0 = performance.now();
+      frame(ctx, which, 10 + i / 60, k);
+      if (i >= 0) js.push(performance.now() - t0);
+      if (++i < n) requestAnimationFrame(step);
+      else {
+        ctx.canvas.remove();
+        const stat = (a: number[]) => {
+          const s = [...a].sort((x, y) => x - y);
+          return { avg: +(a.reduce((p, x) => p + x, 0) / a.length).toFixed(3), p50: +s[s.length >> 1]!.toFixed(3), p95: +s[Math.floor(s.length * 0.95)]!.toFixed(3) };
+        };
+        done({ which, k, n, js: stat(js), gap: stat(gap) });
+      }
+    };
+    requestAnimationFrame(step);
+  });
+}
+
+(globalThis as { __pollenBench?: unknown }).__pollenBench = { compare, time, raf };

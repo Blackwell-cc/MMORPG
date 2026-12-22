@@ -17,6 +17,8 @@ const opt = (name, fallback) => {
 const OUT = path.resolve(opt("out", "pollen-bench-out"));
 const THROTTLE = Number(opt("throttle", "4"));
 const FRAMES = Number(opt("frames", "300"));
+// --software: Chrome ไม่ใช้การ์ดจอวาดแคนวาส (เหมือนเครื่องสเปกต่ำที่การ์ดจอถูกปิด)
+const SOFTWARE = process.argv.includes("--software");
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -43,7 +45,7 @@ const debugPort = await new Promise((resolve, reject) => {
 const proc = spawn(chromePath, [
   "--headless=new", "--no-proxy-server", `--remote-debugging-port=${debugPort}`, `--user-data-dir=${path.join(OUT, "profile")}`,
   "--window-size=1366,768", "--no-first-run", "--no-default-browser-check", "--mute-audio",
-  "--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu", "about:blank",
+  ...(SOFTWARE ? ["--disable-gpu", "--disable-accelerated-2d-canvas"] : ["--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu"]), "about:blank",
 ], { stdio: "ignore" });
 const stop = () => {
   try {
@@ -85,22 +87,20 @@ try {
   const ZOOMS = [0.805, 1.2075, 2.415];
   const pixels = [];
   for (const k of ZOOMS) for (const t of [0, 3.3, 47.9]) pixels.push(await evaluate(`__pollenBench.compare(${t}, ${k})`));
-  // 2. เวลาต่อเฟรม (สลับลำดับเดิม/ใหม่ กันเครื่องอุ่นเข้าข้างตัวใด)
+  // 2. เวลาต่อเฟรมแบบเกม (แคนวาสบนจอ วาดใน requestAnimationFrame ไม่อ่านพิกเซลกลับ) · สลับลำดับเดิม/ใหม่ กันเครื่องอุ่นเข้าข้างตัวใด
   const timing = [];
   for (const rate of [1, THROTTLE]) {
     await send("Emulation.setCPUThrottlingRate", { rate });
-    for (const flush of [false, true]) {
-      for (const which of ["old", "fast", "old", "fast"]) {
-        timing.push({ cpuSlowdown: rate, ...(await evaluate(`__pollenBench.time(${JSON.stringify(which)}, 1.2075, ${FRAMES}, ${flush})`)) });
-      }
+    for (const which of ["none", "old", "fast", "old", "fast"]) {
+      timing.push({ cpuSlowdown: rate, ...(await evaluate(`__pollenBench.raf(${JSON.stringify(which)}, 1.2075, ${FRAMES})`)) });
     }
   }
   await send("Emulation.setCPUThrottlingRate", { rate: 1 });
-  const result = { when: new Date().toISOString(), gpu, pixels, timing };
-  fs.writeFileSync(path.join(OUT, "pollen-bench.json"), JSON.stringify(result, null, 2));
+  const result = { when: new Date().toISOString(), software: SOFTWARE, gpu, pixels, timing };
+  fs.writeFileSync(path.join(OUT, SOFTWARE ? "pollen-bench-software.json" : "pollen-bench.json"), JSON.stringify(result, null, 2));
   console.log(`GPU: ${gpu}`);
   for (const p of pixels) console.log(`ภาพ k=${p.k} t=${p.t}: ต่างมากสุด ${p.max}/255 เฉลี่ย ${p.mean} · ต่างเกิน 8: ${p.over8} เกิน 16: ${p.over16} พิกเซล จาก ${p.pixels} (มีเกสร/หมอก ${p.lit})`);
-  for (const r of timing) console.log(`เวลา CPU ช้า ${r.cpuSlowdown}x ${r.flush ? "รอการ์ดจอ" : "สั่งวาด"} ${r.which.padEnd(4)}: เฉลี่ย ${r.avg} ms p50 ${r.p50} p95 ${r.p95}`);
+  for (const r of timing) console.log(`เวลา CPU ช้า ${r.cpuSlowdown}x ${r.which.padEnd(4)}: สั่งวาด เฉลี่ย ${r.js.avg} p50 ${r.js.p50} p95 ${r.js.p95} ms · ห่างระหว่างเฟรม เฉลี่ย ${r.gap.avg} p50 ${r.gap.p50} p95 ${r.gap.p95} ms`);
   exitCode = 0;
   ws.close();
 } catch (e) {
