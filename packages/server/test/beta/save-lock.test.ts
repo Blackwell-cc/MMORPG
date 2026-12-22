@@ -20,6 +20,14 @@ test("ขอล็อกแล้วมีไฟล์ใส่ pid · ปล่
   lock.release(); // ปล่อยซ้ำไม่พัง
 });
 
+test("(G18.66) ยังไม่มีโฟลเดอร์เซฟ (เครื่องที่เพิ่งดึงโค้ด): สร้างให้แล้วล็อกได้", () => {
+  const save = join(mkdtempSync(join(tmpdir(), "upclass-lock-")), "data", "deep", "playtest.sqlite");
+  const lock = acquireSaveLock(save);
+  assert.equal(lockHolder(save), process.pid);
+  lock.release();
+  assert.equal(existsSync(lockPathFor(save)), false);
+});
+
 test("โปรเซสอื่นที่ยังมีชีวิตถือล็อกอยู่ = ปฏิเสธ ไม่แตะไฟล์ล็อก", () => {
   const save = saveIn();
   writeFileSync(lockPathFor(save), `${OTHER_ALIVE}\n`);
