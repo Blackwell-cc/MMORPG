@@ -1,9 +1,14 @@
 // (G18.30 G18.11 แชมป์ 22 ธ.ค.) เข้า-ออกเกมให้สะอาด · ใช้กับ tools/e2e/test-server.mts --start-map town-01
 //   node tools/e2e/leave-room.mjs --client http://localhost:5231 --port 2735 --out <โฟลเดอร์>
-// 1. ผู้เล่น 2 คนในเมือง ก ไปหน้าอื่น (pagehide) → ข ไม่เห็น ก ภายในไม่กี่วินาที (เดิมยืนค้าง 30–90 วินาที)
-// 2. ข รีโหลด → กลับมาตัวเดิม (รหัสห้องเดิม) แมพเดิม ที่เดิม HP เดิม
-// 3. ข เดินเข้าประตูเมืองโดยกด W ค้าง แล้วกด D ใหม่ระหว่างจอเปลี่ยนแมพยังบัง → ถึงทุ่งแล้วไม่ไหล
-// Chrome ไม่มีหน้าจอ 2 ตัว (โปรไฟล์ทิ้งได้คนละตัว = ผู้เล่นคนละคน) คุยผ่าน DevTools · เสียงปิด (--mute-audio และ ?mute=1)
+// ผู้เล่น ก ข ค ในหมู่บ้าน (ข ชวน ก เข้าปาร์ตี้)
+// 1. หมู่บ้าน: ก ไปหน้าอื่น (pagehide) → ข ไม่เห็น ก ภายใน 3 วินาที ปาร์ตี้ขึ้นว่า ก ไม่อยู่ (เดิมยืนค้าง 30–90 วินาที)
+// 2. ก เปิดเกมกลับภายใน 30 วินาที → ข เห็น ก อีก
+// 3. เน็ตหลุดจริง (ปิด Chrome ของ ก ทั้งตัว ไม่มีข้อความปิดหน้า) → ข ยังเห็นตัวจางรอต่อใหม่เหมือนเดิม
+// 4. ข รีโหลด → ตัวเดิม แมพเดิม ที่เดิม HP เดิม
+// 5. ข เข้าประตูทุ่งโดยกด W ค้าง แล้วกด D ใหม่ระหว่างจอเปลี่ยนแมพยังบัง → ถึงทุ่งแล้วไม่ไหล (G18.11)
+// 6. ทุ่ง: ค ไปหน้าอื่น → ข ไม่เห็น ค ภายใน 3 วินาที
+// 7. ไม่มี error ในหน้าเกม
+// Chrome ไม่มีหน้าจอ 3 ตัว (โปรไฟล์ทิ้งได้คนละตัว = ผู้เล่นคนละคน) คุยผ่าน DevTools · เสียงปิด (--mute-audio และ ?mute=1)
 import { spawn, execFileSync } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
@@ -130,6 +135,7 @@ async function launch(label) {
   await page.send("Runtime.enable");
   await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
   await page.send("Page.addScriptToEvaluateOnNewDocument", { source: AUTO_NAME_JS });
+  page.proc = proc;
   return page;
 }
 
@@ -147,30 +153,93 @@ async function enter(label, name) {
   log(`${label} เข้าเกมใน ${((Date.now() - t) / 1000).toFixed(1)} วินาที`);
   return page;
 }
-
-try {
-  const A = await enter("a", `ออกก${RUN}`);
-  const B = await enter("b", `ออกข${RUN}`);
-  const a0 = await me(A);
-  await B.waitFor("ข เห็น ก", `globalThis.__upclass.scene.others.has(${JSON.stringify(a0.sid)})`, 15_000).catch(() => undefined);
-  const sawA = (await me(B)).others.includes(a0.sid);
-  await B.shot("1-before");
-
-  // 1. ก ไปหน้าอื่น: pagehide → closingPage · ข ต้องไม่เห็น ก ภายในไม่กี่วินาที
-  const left = Date.now();
-  await A.send("Page.navigate", { url: "about:blank" });
-  let goneMs = -1;
-  while (Date.now() - left < 20_000) {
-    if (!(await me(B)).others.includes(a0.sid)) {
-      goneMs = Date.now() - left;
-      break;
-    }
+/** ปิด Chrome ทั้งตัวแบบไม่มี pagehide (เหมือนเน็ตหลุดหรือเครื่องดับ) */
+function killChrome(page) {
+  try {
+    if (process.platform === "win32") execFileSync("taskkill", ["/PID", String(page.proc.pid), "/T", "/F"], { stdio: "ignore" });
+    else page.proc.kill("SIGKILL");
+  } catch {}
+}
+/** รอจน fn() เป็นจริง คืนเวลาที่ใช้ (ms) หรือ -1 ถ้าไม่ทัน */
+async function within(ms, fn) {
+  const t = Date.now();
+  while (Date.now() - t < ms) {
+    if (await fn().catch(() => false)) return Date.now() - t;
     await sleep(100);
   }
-  await B.shot("1-after");
-  check("1. ก ปิดหน้า ข เห็นตัวหายเร็ว", sawA && goneMs >= 0 && goneMs <= 3_000, `ข เห็น ก ก่อนออก ${sawA} · หายใน ${goneMs} ms (ต้อง ≤ 3000 · เดิม 30–90 วินาที)`);
+  return -1;
+}
+const NAMES = { a: `ออกก${RUN}`, b: `ออกข${RUN}`, c: `ออกค${RUN}` };
+const sees = (page, sid) => page.eval(`globalThis.__upclass.scene.others.has(${JSON.stringify(sid)})`);
+const seat = (page, sid) => page.eval(`(() => { const p = globalThis.__upclass.scene.link.state.players.get(${JSON.stringify(sid)}); return p ? { disconnected: p.disconnected, pageClosed: p.pageClosed } : null; })()`);
+const PARTY_A = `(() => { const m = globalThis.__upclass.party.debug().view?.members?.find((m) => m.name === ${JSON.stringify(NAMES.a)}); return m ? m.online : null; })()`;
+const GATE_BELOW = { x: 6060, y: 700 };
 
-  // 2. ข รีโหลด: ตัวเดิม แมพเดิม ที่เดิม HP เดิม
+/** คลิกขวาเดินไปใต้ประตูทุ่งพร้อมกันหลายคน */
+async function walkToGate(pages) {
+  const t = Date.now();
+  for (let i = 0; i < 60; i++) {
+    let left = 0;
+    for (const page of pages) {
+      const p = await me(page);
+      if (p.map !== "town-01" || Math.hypot(p.x - GATE_BELOW.x, p.y - GATE_BELOW.y) < 40) continue;
+      left++;
+      const s = await page.eval(`globalThis.__upclass.screenOf(${GATE_BELOW.x}, ${GATE_BELOW.y})`);
+      await page.rightClick(Math.max(80, Math.min(W - 80, s.x)), Math.max(80, Math.min(H - 80, s.y)));
+    }
+    if (!left) break;
+    await sleep(800);
+  }
+  for (const page of pages) {
+    const p = await me(page);
+    log(`${page.label} อยู่ที่ (${p.x},${p.y}) แมพ ${p.map} หลังเดิน ${((Date.now() - t) / 1000).toFixed(1)} วินาที`);
+  }
+}
+
+try {
+  const A = await enter("a", NAMES.a);
+  const B = await enter("b", NAMES.b);
+  const C = await enter("c", NAMES.c);
+  const sidA = (await me(A)).sid;
+  const sidC = (await me(C)).sid;
+  await within(15_000, async () => (await sees(B, sidA)) && (await sees(B, sidC)));
+
+  // 0. ข ชวน ก เข้าปาร์ตี้ (ไว้ดูว่าปิดหน้าแล้วรายชื่อปาร์ตี้ขึ้นว่าไม่อยู่)
+  await B.eval(`globalThis.__upclass.link.sendParty("invite", { requestId: "e2e-inv-${RUN}", targetName: ${JSON.stringify(NAMES.a)} })`);
+  await within(10_000, () => A.eval("globalThis.__upclass.party.debug().invites.length > 0"));
+  await A.eval(`(() => { const i = globalThis.__upclass.party.debug().invites[0]; return !!i && globalThis.__upclass.link.sendParty("answer", { requestId: "e2e-ans-${RUN}", inviteId: i.inviteId, accept: true, rulesVersion: i.rules.version }); })()`);
+  await within(10_000, async () => (await B.eval(PARTY_A)) === true);
+  const partyBefore = await B.eval(PARTY_A);
+  const sawA = await sees(B, sidA);
+  await B.shot("1-before");
+
+  // 1. ในหมู่บ้าน ก ไปหน้าอื่น (pagehide → closingPage) · ข ไม่เห็น ก ภายใน 3 วินาที · ปาร์ตี้ขึ้นว่า ก ไม่อยู่
+  await A.send("Page.navigate", { url: "about:blank" });
+  const goneMs = await within(20_000, async () => !(await sees(B, sidA)));
+  const awayMs = await within(5_000, async () => (await B.eval(PARTY_A)) === false);
+  await B.shot("1-after");
+  check("1. หมู่บ้าน: ก ปิดหน้า ข เห็นตัวหายเร็ว ปาร์ตี้ขึ้นว่าไม่อยู่", sawA && goneMs >= 0 && goneMs <= 3_000 && partyBefore === true && awayMs >= 0,
+    `ข เห็น ก ก่อนออก ${sawA} · หายใน ${goneMs} ms (ต้อง ≤ 3000 · เดิม 30–90 วินาที) · ปาร์ตี้ ก ออนไลน์ก่อนปิด ${partyBefore} → ไม่อยู่ใน ${awayMs} ms`);
+
+  // 2. ก เปิดเกมกลับมาในแท็บเดิมภายใน 30 วินาที → ข เห็น ก อีก ที่เดิม
+  await A.send("Page.navigate", { url: gameUrl(NAMES.a) });
+  await A.waitFor("ก กลับเข้าเกม", READY);
+  const a2 = await me(A);
+  const backMs = await within(10_000, () => sees(B, a2.sid));
+  check("2. ก กลับมาภายใน 30 วินาที ข เห็นตัวอีก", backMs >= 0 && (await B.eval(PARTY_A)) === true,
+    `รหัสห้อง ${a2.sid === sidA ? "เดิม (ต่อใหม่)" : "ใหม่ (รับช่วง)"} · ข เห็นใน ${backMs} ms · ปาร์ตี้ขึ้นออนไลน์`);
+
+  // 3. เน็ตหลุดจริง (ปิด Chrome ของ ก ทั้งตัว ไม่มี pagehide) → ยังเห็นตัวจางรอต่อใหม่เหมือนเดิม
+  killChrome(A);
+  const dropMs = await within(15_000, async () => (await seat(B, a2.sid))?.disconnected === true);
+  await sleep(3_000);
+  const dropped = await seat(B, a2.sid);
+  const stillSeen = await sees(B, a2.sid);
+  await B.shot("3-dropped");
+  check("3. เน็ตหลุด (ไม่มีข้อความปิดหน้า) ยังเห็นตัวจางเหมือนเดิม", dropMs >= 0 && stillSeen && dropped?.pageClosed === false && (await B.eval(PARTY_A)) === false,
+    `รู้ว่าหลุดใน ${dropMs} ms · 3 วินาทีต่อมา ข ยังเห็น ก ${stillSeen} · หลุด ${dropped?.disconnected} ปิดหน้า ${dropped?.pageClosed} · ปาร์ตี้ขึ้นไม่อยู่`);
+
+  // 4. ข รีโหลด: ตัวเดิม แมพเดิม ที่เดิม HP เดิม
   await B.key("keyDown", "KeyD");
   await sleep(600);
   await B.key("keyUp", "KeyD");
@@ -183,29 +252,22 @@ try {
   await sleep(500);
   const b1 = await me(B);
   const off = Math.hypot(b1.x - b0.x, b1.y - b0.y);
-  check("2. ข รีโหลดกลับมาที่เดิม", b1.sid === b0.sid && b1.map === b0.map && b1.hp === b0.hp && off <= 8,
+  check("4. ข รีโหลดกลับมาที่เดิม", b1.sid === b0.sid && b1.map === b0.map && b1.hp === b0.hp && off <= 8,
     `รหัสห้อง ${b0.sid === b1.sid ? "เดิม" : "ใหม่"} · แมพ ${b0.map}→${b1.map} · HP ${b0.hp}→${b1.hp} · (${b0.x},${b0.y})→(${b1.x},${b1.y}) ห่าง ${off.toFixed(0)} px · ใช้ ${((Date.now() - reloadAt) / 1000).toFixed(1)} วินาที`);
 
-  // 3. คลิกขวาเดินไปใต้ประตูทุ่ง (6060,550) แล้วกด W ค้างเข้าประตู · ได้ตั๋วแล้วปล่อย W กด D ค้างขณะจอยังบัง
-  const below = { x: 6060, y: 700 };
-  const walkStart = Date.now();
-  for (let i = 0; i < 60; i++) {
-    const p = await me(B);
-    if (p.map !== "town-01" || Math.hypot(p.x - below.x, p.y - below.y) < 40) break;
-    const s = await B.eval(`globalThis.__upclass.screenOf(${below.x}, ${below.y})`);
-    await B.rightClick(Math.max(80, Math.min(W - 80, s.x)), Math.max(80, Math.min(H - 80, s.y)));
-    await sleep(800);
-  }
-  const atGate = await me(B);
-  log(`ข อยู่ที่ (${atGate.x},${atGate.y}) แมพ ${atGate.map} หลังเดิน ${((Date.now() - walkStart) / 1000).toFixed(1)} วินาที`);
+  // 5. ข กับ ค เดินไปประตูทุ่ง · ค เข้าก่อน · ข กด W ค้างเข้าประตู ได้ตั๋วแล้วปล่อย W กด D ค้างขณะจอยังบัง
+  await walkToGate([B, C]);
+  await C.key("keyDown", "KeyW");
+  await within(15_000, () => C.eval(`globalThis.__upclass.scene.link.state?.mapId === "meadow-01"`));
+  await C.key("keyUp", "KeyW");
   const before = await B.eval("globalThis.__upclass.scene.transferLog.length");
   await B.key("keyDown", "KeyW");
-  await B.waitFor("ได้ตั๋วย้ายแมพ", `globalThis.__upclass.scene.transferLog.length > ${before}`, 15_000).catch(() => undefined);
+  await within(15_000, () => B.eval(`globalThis.__upclass.scene.transferLog.length > ${before}`));
   await B.key("keyUp", "KeyW");
   await B.key("keyDown", "KeyD");
   const underCard = await B.eval("!!globalThis.__upclass.town.transferScreen()?.shown");
-  await B.waitFor("ถึงทุ่ง", "globalThis.__upclass.scene.transferLog.at(-1)?.arrivedAt !== undefined", 20_000).catch(() => undefined);
-  await B.waitFor("จอเปลี่ยนแมพหาย", "!globalThis.__upclass.town.transferScreen()?.shown", 5_000).catch(() => undefined);
+  await within(20_000, () => B.eval("globalThis.__upclass.scene.transferLog.at(-1)?.arrivedAt !== undefined"));
+  await within(5_000, () => B.eval("!globalThis.__upclass.town.transferScreen()?.shown"));
   const arrived = await me(B);
   await sleep(1_000);
   const held = await me(B);
@@ -217,11 +279,20 @@ try {
   await B.key("keyUp", "KeyD");
   const fresh = await me(B);
   const moved = Math.hypot(fresh.x - held.x, fresh.y - held.y);
-  await B.shot("3-meadow");
-  check("3. กด D ใหม่ระหว่างจอเปลี่ยนแมพ ถึงทุ่งแล้วไม่ไหล", arrived.map === "meadow-01" && underCard && slid <= 2 && moved > 20,
+  check("5. กด D ใหม่ระหว่างจอเปลี่ยนแมพ ถึงทุ่งแล้วไม่ไหล", arrived.map === "meadow-01" && underCard && slid <= 2 && moved > 20,
     `แมพ ${arrived.map} · กด D ตอนจอยังบัง ${underCard} · ค้าง D 1 วินาทีหลังจอหาย ขยับ ${slid.toFixed(0)} px (ต้อง ≤ 2) · ปล่อยแล้วกด D ใหม่เดิน ${moved.toFixed(0)} px`);
 
-  const errors = [...A.errors, ...B.errors];
+  // 6. ในทุ่ง ค ไปหน้าอื่น → ข ไม่เห็น ค ภายใน 3 วินาที
+  const sidC2 = (await me(C)).sid;
+  const sawC = (await within(10_000, () => sees(B, sidC2))) >= 0;
+  await B.shot("6-before");
+  await C.send("Page.navigate", { url: "about:blank" });
+  const goneC = await within(20_000, async () => !(await sees(B, sidC2)));
+  await B.shot("6-after");
+  check("6. ทุ่ง: ค ปิดหน้า ข เห็นตัวหายเร็ว", sawC && goneC >= 0 && goneC <= 3_000, `ข เห็น ค ในทุ่งก่อนออก ${sawC} · หายใน ${goneC} ms`);
+
+  const errors = [...A.errors, ...B.errors, ...C.errors];
+  check("7. ไม่มี error ในหน้าเกม", errors.length === 0, errors.length ? errors.slice(0, 3).join(" | ") : "ไม่มี");
   check("4. ไม่มี error ในหน้าเกม", errors.length === 0, errors.length ? errors.slice(0, 3).join(" | ") : "ไม่มี");
 } catch (err) {
   check("สคริปต์ทำงานจบ", false, err.message);
@@ -235,5 +306,5 @@ try {
   const pass = results.filter((r) => r.ok).length;
   log(`สรุป ผ่าน ${pass}/${results.length}`);
   fs.writeFileSync(path.join(OUT, "results.json"), JSON.stringify(results, null, 1));
-  process.exitCode = pass === 4 && results.length === 4 ? 0 : 1;
+  process.exitCode = pass === 7 && results.length === 7 ? 0 : 1;
 }
