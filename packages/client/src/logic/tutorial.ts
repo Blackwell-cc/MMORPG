@@ -108,7 +108,7 @@ export function isTutorialEvent(e: unknown): e is TutorialEvent {
 }
 
 /** ชื่อภารกิจบทสอนในตัวติดตาม (ชื่อเดิมของ G10.1) */
-export const TUTORIAL_QUEST_TITLE = "ก้าวแรกของนักผจญภัย";
+export const TUTORIAL_QUEST_TITLE = "ชื่อแรกในสมุด";
 
 /** หน่วยท้ายจำนวน */
 export const TUTORIAL_UNIT: Readonly<Partial<Record<TutorialStepId, string>>> = {

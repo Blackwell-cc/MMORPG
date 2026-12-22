@@ -42,6 +42,11 @@ export const FIRST_HUNT: QuestOffer = {
   reward: TUTORIAL_COMPLETION_REWARD,
 };
 
+/** Complete counts are presentation of the server report-guild step only. */
+export function firstHuntOffer(ready: boolean): QuestOffer {
+  return ready ? { ...FIRST_HUNT, goals: FIRST_HUNT.goals.map(goal => ({ ...goal, count: goal.count.replace(/^(\d+)/, "$1 / $1") })) } : FIRST_HUNT;
+}
+
 export function storyOffer(id: string): QuestOffer | undefined {
   const q = MAIN_QUEST_DATA.find(quest => quest.id === id);
   if (!q) return;
