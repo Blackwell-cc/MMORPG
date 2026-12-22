@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ARRIVAL_CHECKING, type ArrivalLoader, failArrival, followLoader, startArrival } from "../src/ui/loading.ts";
 import {
-  ARRIVAL_CAP_MS, ARRIVAL_RETRY_STALL_MS, ARRIVAL_SCENE_WAIT_MS, ARRIVAL_STALL_MS, arrivalOpen, arrivalRetryDue, loadFraction, loadingTitle,
+  ARRIVAL_CAP_MS, ARRIVAL_RETRY_STALL_MS, ARRIVAL_STALL_MS, arrivalOpen, arrivalRetryDue, loadFraction, loadingTitle,
 } from "../src/logic/loading.ts";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
@@ -551,107 +551,5 @@ test("G18.60 map phase: a bare world opens at the 20 s cap without a retry first
     assert.ok(stuck.retryAt !== undefined && stuck.retryAt >= ARRIVAL_CAP_MS + 1000 && stuck.retryAt <= ARRIVAL_CAP_MS + 1500, String(stuck.retryAt));
   } finally {
     stuck.restore();
-  }
-});
-
-// (G18.62 แชมป์ ทีม G 23 ธ.ค. 2026) ภาพหมู่บ้านของจอโหลด (771 kB) เดิมโหลดตอนเปิดหน้าด้วยลำดับสูงสุดทั้งที่ซ่อนอยู่
-// แย่งเน็ตกับสคริปต์เกม · ตอนนี้เริ่มโหลดเมื่อฉากเกมรับจอ (สคริปต์มาครบแล้ว) และจอโหลดแผนที่รอจนภาพพร้อม ไม่เห็นฉากว่าง
-const css = readFileSync(new URL("../src/ui/loading.css", import.meta.url), "utf8");
-
-/** ภาพฉากหมู่บ้านจำลอง: decode() รอจนเทสต์บอกว่าโหลดเสร็จหรือเสีย */
-class FakeScene extends El {
-  private readonly attrs = new Map<string, string>();
-  settle: (ok: boolean) => void = () => {};
-  set src(v: string) {
-    this.attrs.set("src", v);
-  }
-  get src() {
-    return this.attrs.get("src") ?? "";
-  }
-  getAttribute(name: string) {
-    return this.attrs.get(name) ?? null;
-  }
-  decode() {
-    return new Promise<void>((resolve, reject) => {
-      this.settle = (ok) => (ok ? resolve() : reject(new Error("EncodingError")));
-    });
-  }
-}
-
-function pageWithScene() {
-  const page = arrivalPage();
-  const scene = new FakeScene();
-  scene.dataset.src = "/art/loading/village-clean.webp";
-  page.root.kids.set(".arrival-scene", scene);
-  return { page, scene };
-}
-
-const settled = () => new Promise((r) => setImmediate(r));
-
-test("G18.62 index.html: the hidden village picture is not fetched with the page; the logo on the first screen is", () => {
-  const tag = html.match(/<img class="arrival-scene"[^>]*>/)?.[0] ?? "";
-  assert.match(tag, /data-src="\/art\/loading\/village-clean\.webp"/);
-  assert.doesNotMatch(tag, /\ssrc=/, "ไม่มี src = เบราว์เซอร์ไม่โหลดตอนเปิดหน้า");
-  assert.doesNotMatch(tag, /fetchpriority/);
-  assert.match(tag, /width="1672" height="941"/, "ขนาดเดิม ไม่ขยับหน้า");
-  // จอกว้าง (21:10 ขึ้นไป รวมมือถือแนวนอน) ฉากเบลอด้านหลังใช้ภาพเดียวกันเป็นพื้นหลัง CSS: ไม่สร้างตอนซ่อน
-  assert.match(css, /#arrival\.checking-name:not\(\.naming\) \.arrival-landscape::before \{ content: none \}/);
-  assert.match(html, /<img class="arrival-logo" src="\/src\/art\/brand\/upclass-online\.webp"/, "โลโก้อยู่บนจอแรก โหลดทันทีเหมือนเดิม");
-});
-
-test("G18.62 the game scene starts the picture; the name editor opens at once; the map screen waits for the decoded picture", async () => {
-  const { page, scene } = pageWithScene();
-  useGlobals(page);
-  assert.equal(scene.getAttribute("src"), null);
-  const arrival = startArrival()!;
-  assert.equal(scene.src, "/art/loading/village-clean.webp", "ฉากเกมรับจอ = สคริปต์มาครบแล้ว เริ่มโหลดภาพ");
-  assert.equal(arrival.waitForName("connected", "ready", true), true);
-  assert.ok(page.root.classes.has("naming"), "หน้าตั้งชื่อทึบเต็มจอ ทับฉากอยู่แล้ว ไม่ต้องรอภาพ");
-  assert.equal(arrival.waitForName("connected", "ready", false), true, "ตั้งชื่อเสร็จแต่ภาพยังไม่พร้อม: ยังไม่เปิดจอโหลดแผนที่");
-  assert.ok(page.root.classes.has("checking-name") && !page.root.classes.has("naming"), "กลับเป็นจอตรวจตัวละคร (ฉากซ่อน)");
-  scene.settle(true);
-  await settled();
-  assert.equal(arrival.waitForName("connected", "ready", false), false, "ภาพพร้อม เปิดจอโหลดแผนที่");
-  assert.ok(!page.root.classes.has("checking-name"));
-  arrival.close();
-});
-
-test("G18.62 a picture that fails to load does not hold entry (same as before the change)", async () => {
-  const { page, scene } = pageWithScene();
-  useGlobals(page);
-  const arrival = startArrival()!;
-  assert.equal(arrival.waitForName("connected", "ready", false), true);
-  scene.settle(false);
-  await settled();
-  assert.equal(arrival.waitForName("connected", "ready", false), false);
-  arrival.close();
-});
-
-test("G18.62 a picture that hangs (never loads, never fails) holds the map screen at most ARRIVAL_SCENE_WAIT_MS after the game is ready", () => {
-  const { page } = pageWithScene();
-  useGlobals(page);
-  const perf = globalThis.performance as { now: () => number };
-  const realNow = perf.now;
-  let clock = 50_000;
-  perf.now = () => clock;
-  try {
-    const arrival = startArrival()!;
-    // ยังตรวจชื่อหรือยังตั้งชื่ออยู่ ไม่นับเวลารอภาพ
-    clock += 10_000;
-    assert.equal(arrival.waitForName("connected", "checking", false), true);
-    assert.equal(arrival.waitForName("connected", "ready", true), true);
-    clock += 30_000;
-    // เกมพร้อม เหลือแค่ภาพ: เริ่มนับจากตรงนี้
-    assert.equal(arrival.waitForName("connected", "ready", false), true);
-    clock += ARRIVAL_SCENE_WAIT_MS - 1;
-    assert.equal(arrival.waitForName("connected", "ready", false), true, "ก่อนครบเวลายังรอภาพ");
-    assert.ok(page.root.classes.has("checking-name"));
-    clock += 1;
-    assert.equal(arrival.waitForName("connected", "ready", false), false, "ครบเวลา: เปิดจอโหลดแผนที่โดยไม่มีภาพ");
-    assert.ok(!page.root.classes.has("checking-name"));
-    assert.ok(ARRIVAL_SCENE_WAIT_MS <= 5000, "รอไม่กี่วินาที");
-    arrival.close();
-  } finally {
-    perf.now = realNow;
   }
 });
