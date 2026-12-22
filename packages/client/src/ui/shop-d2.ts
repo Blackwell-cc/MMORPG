@@ -78,6 +78,7 @@ import { TH } from "../logic/text-th.ts";
 import type { BagLine, NoticeTone, ShopActions, ShopOutcome, ShopView } from "../view/renderer.ts";
 import type { ShopHotbar } from "./hotbar-drag.ts";
 import { itemIcon as sharedItemIcon } from "./item-icon.ts";
+import { hoverItem, itemTip } from "./item-hover.ts";
 import { PrimBrew, buyDetails, potionEffect } from "./prim-shop.ts";
 import { el, img } from "./town-panels.ts";
 
@@ -430,6 +431,7 @@ export class D2Shop {
     this.setPopover(false);
     this.mode = "closed";
     this.root.hidden = true;
+    itemTip().hide();
     this.lockMode = false;
     document.removeEventListener("keydown", this.onKey);
     window.removeEventListener("resize", this.onResize);
@@ -836,6 +838,7 @@ export class D2Shop {
 
   private hideBag(): void {
     this.bagShown = false;
+    itemTip().hide();
     this.cancelDrag();
     this.render();
   }
@@ -1100,6 +1103,11 @@ export class D2Shop {
       this.bagToCart(id, "toggle");
     });
     slot.addEventListener("pointerdown", (e) => this.beginItemDrag(e, slot));
+    // (G7.113) ชี้ค้าง ~100 ms = กล่องรายละเอียดชุดเดียวกับกระเป๋า · ลากไปแถบลัดแล้วกล่องปิด
+    hoverItem(slot, () => {
+      const id = slot.dataset.stack;
+      return id && this.mode !== "closed" && !this.lockMode ? this.bag.find((b) => b.stackId === id) : undefined;
+    });
   }
 
   private fillSlot(slot: HTMLElement, line: BagLine | undefined, cart: Map<string, number> | undefined): void {
@@ -1108,6 +1116,7 @@ export class D2Shop {
     slot.dataset.key = key;
     slot.replaceChildren();
     paintQuality(slot, line);
+    slot.removeAttribute("title"); // (G7.113) กล่องขึ้นตอนชี้แทนป้ายของเบราว์เซอร์
     if (!line) {
       delete slot.dataset.stack;
       delete slot.dataset.item;
@@ -1232,15 +1241,19 @@ export class D2Shop {
       const source = tab === "buyback" ? v.buyback?.find(b => b.entryId === s.key)
         : tab === "sell" ? this.bag.find(b => b.stackId === s.key) : undefined;
       if (source?.quality) paintQuality(card, source);
+      card.removeAttribute("title");
       skin(card, state === "locked" ? "card-locked" : state === "full" ? "card-full" : state === "selected" ? "card-selected" : "card-item");
       el("span", "d2-card-qty", card).textContent = tab === "buy" ? "" : `×${formatCount(s.max)}`;
       if (state === "locked") sprite("badge-locked", card, 97.5, 5.5, "d2-badge");
       else if (inCart) sprite("badge-checked", card, 97.5, 5.5, "d2-badge");
+      let bronTip = false;
       if (this.isBron) {
         const level = tab === "sell" ? this.bag.find(l => l.stackId === s.key)?.forgeLevel
           : tab === "buyback" ? this.view?.buyback?.find(b => b.entryId === s.key)?.forgeLevel : undefined;
-        bronInfo(this.stage, card, s.itemTypeId, s.price, tab !== "sell", level);
+        bronTip = bronInfo(this.stage, card, s.itemTypeId, s.price, tab !== "sell", level);
       }
+      // (G7.113) ชี้การ์ดค้าง = กล่องรายละเอียดชุดเดียวกับกระเป๋า (อุปกรณ์ร้านบรอนใช้กล่องของบรอนที่มีอยู่แล้ว)
+      if (!bronTip) hoverItem(card, () => (tab === "buy" ? { itemTypeId: s.itemTypeId, name: s.name } : { ...source, itemTypeId: s.itemTypeId, name: s.name, qty: s.max }));
       itemIcon(s.itemTypeId, card, this.isBron ? (tab === "buy" ? 72 : 61) : this.isPrim ? 61 : 48, "d2-card-ico", 48);
       if (preview) {
         const active = s.key === this.selected.buy;
@@ -1282,6 +1295,7 @@ export class D2Shop {
       });
     }
     this.renderDetail(preview ? list : all);
+    itemTip().hideDetached();
   }
 
   private renderDetail(all: readonly CartSource[]): void {

@@ -11,7 +11,7 @@ import { WARP_COST, type WarpResult } from "@upclass/shared/data/warp.ts";
 import Phaser from "phaser";
 import { followLoader, startArrival } from "../ui/loading.ts";
 
-import { NovicePanel } from "../ui/novice-panel.ts";
+import { NoviceChoice } from "../ui/class-choice.ts";
 
 import { AutoControl } from "./auto-control.ts";
 import { distance as huntDistance, type HuntOrder } from "../logic/auto-hunt.ts";
@@ -446,7 +446,7 @@ export class FieldScene extends Phaser.Scene {
   private autoRoute: { id:string; x:number; y:number; until:number } | undefined;
   private maxMp = 0;
   private noviceJobLabel: string | undefined;
-  private novicePanel: NovicePanel | undefined;
+  private novicePanel: NoviceChoice | undefined;
   private noviceGrowth: GrowthSnapshot | undefined;
   private basicQueuedAt = Number.NEGATIVE_INFINITY;
   /** (ลูกทีม ก 14 ธ.ค.) มานาล่าสุดจาก S2C.growth · ยังไม่รู้ = ไม่ทาย ให้เซิร์ฟเวอร์ตัดสิน (แถบมานาเป็นงานทีม ค) */
@@ -2490,7 +2490,8 @@ export class FieldScene extends Phaser.Scene {
   private onGrowth(g: GrowthSnapshot): void {
     if (g.combat?.profile === "novice") {
       this.noviceGrowth=g;
-      this.novicePanel ??= new NovicePanel(action=>{this.link.sendNoviceLab?.({requestId:this.newRequestId(),action});},jobId=>this.link.sendChangeJob?.({requestId:this.newRequestId(),jobId})??false);
+      // (G15.32) ไม่มีแถบเขียวซ้ายจอแล้ว: ปุ่ม "เลือกอาชีพ" ในหน้าตัวละคร (Lv.10 ขึ้นไป) · ปุ่มทดลองเฉพาะ ?novicelab=1 ในเครื่อง
+      this.novicePanel ??= new NoviceChoice(action=>{this.link.sendNoviceLab?.({requestId:this.newRequestId(),action});},jobId=>this.link.sendChangeJob?.({requestId:this.newRequestId(),jobId})??false,this.hud);
       this.novicePanel.update(g,this.link.state?.players.get(this.link.sessionId)?.level??1);
     }
     this.noviceJobLabel = g.combat?.profile === "novice" ? ({novice:"Novice",warrior:"Warrior",mage:"Mage",archer:"Archer"}[g.jobId] ?? "Novice") : undefined;

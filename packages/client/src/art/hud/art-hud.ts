@@ -51,6 +51,7 @@ import { pointBadges } from "../../logic/hud-points.ts";
 import { mageSkillSprite } from "../../scenes/mage-541-picker.ts";
 import { SkillWindow } from "../../ui/skill-window.ts";
 import { D2Shop } from "../../ui/shop-d2.ts";
+import { bindHover, itemTip } from "../../ui/item-hover.ts";
 import { HotbarDrag, isItemSource, itemIconImage, type DragSource } from "../../ui/hotbar-drag.ts";
 import { ART as archerArt, liveSkills as archerSkills, setArcherIcon } from "../../ui/archer-skill-board.ts";
 import { SIGHT, archerRange, ROOTS, ROOT_GUARD, rootShieldPct, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, burstDurationMs, BURST, FIRE_BURST, burstPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, BRAND, ARCHER_BRAND, FIRE_BRAND, WING, WING_TIME, wingPercent, TEMPEST, ARCHER_TEMPEST, STORM, VOLLEY, PIERCE, PIERCE_PATH, ARCHER_PIERCE } from "@upclass/shared/data/archer.ts";
@@ -707,6 +708,11 @@ export class ArtHud implements HudView {
     const tip=name+" Lv. "+rank+"\n"+bonus+"\nเหลือ "+Math.ceil(activeMs/1000)+" วินาที";
     status.setAttribute("aria-label",tip);
     status.querySelector(".ahud-buff-tip")!.textContent=tip;
+  }
+
+  /** (G15.32) ปุ่ม "เลือกอาชีพ" ในหน้าตัวละคร · ฉากบอกว่าเปิดหน้าต่างเลือกอาชีพอย่างไร (undefined = ซ่อน) */
+  setClassChoice(open: (() => void) | undefined): void {
+    this.v88.setClassChoice(open);
   }
 
   setGrowth(g: GrowthView): void {
@@ -1515,8 +1521,20 @@ export class ArtHud implements HudView {
     }
     const show = () => this.showTip(i);
     const hide = () => this.hideTip(i);
+    // (G7.113 แชมป์ 23 ธ.ค.) ช่องที่มียา: ชี้ค้าง ~100 ms = กล่องรายละเอียดชุดเดียวกับกระเป๋า (ท้ายกล่องบอกปุ่มที่กด)
+    // แทนป้ายเล็กเหนือช่องตอนชี้ด้วยเมาส์ · คลิกและโฟกัสยังขึ้นป้ายเล็กเหมือนเดิม · ลากออกจากช่องแล้วกล่องปิด
+    // กล่องอยู่เหนือช่อง ("above") ไม่ทับช่องอื่นในแถบ
+    const itemOf = () => (d.kind === "slot" && !this.skillFaces.has(d.key) ? this.itemFaces.get(d.key) : undefined);
+    if (d.kind === "slot") {
+      bindHover(b, () => {
+        const item = itemOf();
+        if (!item) return;
+        this.hideTip(i);
+        itemTip().show(b, { itemTypeId: item.itemTypeId, name: ITEM_TYPES[item.itemTypeId]?.name ?? item.itemTypeId, qty: item.count }, TH.potion.slotItemHint(d.key), { above: this.hotbarTop() });
+      }, () => itemTip().hide(b));
+    }
     b.addEventListener("pointerenter", (e) => {
-      if (e.pointerType !== "touch") show();
+      if (e.pointerType !== "touch" && !itemOf()) show();
     });
     b.addEventListener("pointerleave", (e) => {
       if (e.pointerType !== "touch") hide();
@@ -1524,10 +1542,21 @@ export class ArtHud implements HudView {
     b.addEventListener("focus", show);
     b.addEventListener("blur", hide);
     b.addEventListener("click", () => {
+      itemTip().hide(b);
       const skill = d.kind==="slot" && this.skillFaces.get(d.key);
       if (this.volleyRank && this.combat && skill && !skill.dim) this.archerPress?.(skill.skillId);
       else show();
     });
+  }
+
+  /** (G7.113) ขอบบนของแถบลัดบนจอ (รวมปุ่มเล็ก Shift / คลิกเหนือช่อง) · กล่องรายละเอียดยาวางเหนือเส้นนี้ */
+  private hotbarTop(): number {
+    let top = Infinity;
+    for (const n of this.hotbar.el.querySelectorAll(".ahud-hit")) {
+      const r = n.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) top = Math.min(top, r.top);
+    }
+    return Number.isFinite(top) ? top : window.innerHeight;
   }
 
   /** (เฟส 2) ปล่อยของที่ลาก: ยาไปทางเดิมของร้านยา · สกิลไปทางใหม่ (from "skill" = หน้าต่างสกิล อื่น ๆ = ปุ่มช่องเดิม) */

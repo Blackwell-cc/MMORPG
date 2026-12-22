@@ -1,15 +1,10 @@
-import { classHatRole } from "@upclass/shared/data/equipment.ts";
-import { SETS, SET_BY_ID } from "@upclass/shared/data/field-catalog.ts";
-import {gearSets} from "@upclass/shared/rules/gear-sets.ts";
-import { FOREST_ITEMS,FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
 import { smoothPanels } from "./panel-surface.ts";
-import { ITEM } from "@upclass/shared/data/items.ts";
-import { paintQuality, LORE } from "./gear-quality.ts";
-import { MEADOW_GRADES, meadowLevel, optionText } from "@upclass/shared/data/meadow-quality.ts";
-import { FIELD_ATTRIBUTES } from "@upclass/shared/data/training.ts";
-import { forgeBonusLine } from "@upclass/shared/data/forge.ts";
-import { trainingOf, gearBonusOf } from "@upclass/shared/data/training.ts";
+import { paintQuality } from "./gear-quality.ts";
+import { optionText } from "@upclass/shared/data/meadow-quality.ts";
 import { bonusLines } from "@upclass/shared/data/training.ts";
+import { itemCardData } from "../logic/item-card.ts";
+import { hoverDelay, isDoubleClick } from "../logic/hover-gate.ts";
+import { bindHover, setItemCardContext } from "./item-hover.ts";
 // หน้าต่างตัวละคร + กระเป๋า V88 ที่เปิดจากเมนู (ลูกทีม ค รอบ 12)
 // ผังตาม coord/screens-v93/V88-shield.png (ผังเท่านั้น) · วาดด้วยชิ้น V86/V71 ที่คัดไว้แล้ว ไม่มีภาพใหม่
 // ข้อมูลจริงเท่านั้น: ของ เงิน และสถานะล็อกมาจากเซิร์ฟเวอร์ · ชื่อ ราคา ที่มา มาจาก packages/shared (logic/bag-v88.ts)
@@ -33,7 +28,6 @@ import { D2_BOARD_IMAGE, D2_CLOSE, D2_COLORS as C, D2_CREST, D2_TYPE as T, d2Art
 import { V97_BAG_ICON, V97_EMPTY_SLOT, V97_GLADE, V97_POINTER, V97_SHADOW, V97_STEP_ICON, loadV97Art, v97Art } from "../art/ui/v97-art.ts";
 import {
   barFraction,
-  itemInfo,
   placePopup,
   V88_CATEGORIES,
   detailPlan,
@@ -47,6 +41,7 @@ import {
   V88_POPUP,
   V88_SORTS,
   V88_STAT,
+  v88BagKey,
   v88Fit,
   v88UsedSlots,
   v88View,
@@ -191,7 +186,7 @@ export class V88Windows {
   /** กองที่ขอล็อก/ปลดล็อกแล้วรอผล → ค่าที่ขอ */
   private readonly lockPending = new Map<string, boolean>();
   /** กล่องรายละเอียดที่เปิดอยู่ (ชี้ช่องไหน) */
-  private detail: { stackId: string; at: PopupPlace; scrollTop: number; equippedSlot?: string; h: number } | undefined;
+  private detail: { stackId: string; at: PopupPlace; scrollTop: number; equippedSlot?: string; h: number; peek?: boolean } | undefined;
   /** (อุปกรณ์ขั้น B) ของที่สวมอยู่ตามที่เซิร์ฟเวอร์ยืนยัน */
   private equipped: EquippedLine[] = [];
   private fit: V88Fit = v88Fit(1440, 810);
@@ -201,6 +196,9 @@ export class V88Windows {
   private readonly cu: CharUi;
   /** ข้อความคำแนะนำใต้ช่องอุปกรณ์ (ทดสอบ) */
   private cuTip!: HTMLElement;
+  /** (G15.32) ปุ่ม "เลือกอาชีพ" (Novice Lv.10 ขึ้นไป) แทนแถวคำแนะนำ · กดแล้วเปิดหน้าต่างเลือกอาชีพ (ui/class-choice.ts) */
+  private classBtn!: HTMLButtonElement;
+  private classChoice: (() => void) | undefined;
 
   constructor(
     host: HTMLElement,
@@ -227,6 +225,8 @@ export class V88Windows {
     this.cu = this.buildCharacter(this.panels.character);
     this.ui = this.buildBag(this.panels.bag);
     this.pu = this.buildPopup();
+    // (G7.113) กล่องลอยในร้านและคลังนับชิ้นเซ็ตจากของที่สวมอยู่จริงเหมือนกล่องในกระเป๋า
+    setItemCardContext(() => ({ equipped: this.equipped, equipmentClass: this.stats?.equipmentClass }));
   }
 
   // ---------- เปิด ปิด ----------
@@ -240,9 +240,11 @@ export class V88Windows {
     return this.opened && this.shown[key];
   }
 
-  /** ปุ่มกระเป๋าในเมนูและปุ่ม I: เปิด/ปิดเฉพาะกระเป๋า (หน้าตัวละครที่เปิดอยู่ยังเปิดต่อ) */
+  /** (G7.112) ปุ่มกระเป๋าในเมนูและปุ่ม I: เปิดกระเป๋าคู่หน้าตัวละคร · ครบสองบานแล้วกดซ้ำ = ปิดทั้งคู่ (logic v88BagKey) */
   toggle(): void {
-    this.toggleBag();
+    const next = v88BagKey({ character: this.isShown("character"), bag: this.isShown("bag") });
+    if (!next.character && !next.bag) return this.close();
+    for (const k of PANEL_KEYS) if (next[k]) this.open(k);
   }
 
   toggleBag(): void {
@@ -309,6 +311,14 @@ export class V88Windows {
     }
     this.root.hidden = true;
     this.removeListeners();
+  }
+
+  /** (G15.32) ปุ่ม "เลือกอาชีพ" ในหน้าตัวละคร · open ไม่ใส่ = ซ่อนปุ่ม (ไม่ใช่ Novice หรือยังไม่ถึง Lv.10) */
+  setClassChoice(open: (() => void) | undefined): void {
+    this.classChoice = open;
+    this.classBtn.hidden = !open;
+    const tip = this.cuTip.parentElement;
+    if (tip) tip.hidden = !!open;
   }
 
   /** (G15.27) HUD เปลี่ยนขนาด (แถบลัดย้าย) ขณะหน้าต่างเปิด: จัดใหม่ */
@@ -546,8 +556,9 @@ export class V88Windows {
       place(slot, x, y, 58, 58);
       slot.dataset.slot = s.id;
       slot.setAttribute("aria-label", `${TH.v88.equip[s.id]} ${TH.v88.emptySlot}`);
-      // (อุปกรณ์ขั้น B) คลิกช่องที่มีของ = ดูรายละเอียด + ปุ่มถอด
-      slot.addEventListener("click", () => this.pressEquipSlot(slot));
+      // (อุปกรณ์ขั้น B) คลิกช่องที่มีของ = ดูรายละเอียด + ปุ่มถอด · (G7.113) ชี้ค้าง = กล่องขึ้นเอง · (G7.114) ดับเบิลคลิก = ถอด
+      slot.addEventListener("click", (e) => this.pressEquipSlot(slot, e));
+      bindHover(slot, () => this.peekEquip(slot), () => this.unpeek(), () => hoverDelay(this.pinned));
       const label = el("span", "v88-equip-label d2-abs", panel);
       place(label, x - 14, y + 60, 86, 20);
       label.textContent = TH.v88.equip[s.id] ?? s.id;
@@ -592,6 +603,13 @@ export class V88Windows {
     const tipText = el("span", "", tip);
     tipText.textContent = TH.v88.equipTip;
     this.cuTip = tipText;
+    // (G15.32) แทนแถบเขียว Novice ซ้ายจอ: ปุ่มอยู่แถวคำแนะนำ ขึ้นเฉพาะ Novice ที่ Lv.10 ขึ้นไป (ฉากบอกผ่าน setClassChoice)
+    const classBtn = tabButton(p, "d2-abs v88-class-btn", "เลือกอาชีพ");
+    place(classBtn, 31.5, 692, 361, 40);
+    classBtn.dataset.novice = "open";
+    classBtn.hidden = true;
+    classBtn.addEventListener("click", () => this.classChoice?.());
+    this.classBtn = classBtn;
     const stat = this.buildStats(p);
     return { name, cls, hero, equip, hpFill, hpText, lv, lvPct, expFill, mpFill, mpText, jobLv, jobPct, jobFill, stat };
   }
@@ -863,9 +881,11 @@ export class V88Windows {
     return [...this.ui.grid.children].find((n) => (n as HTMLElement).dataset.stack === stackId) as HTMLElement | undefined;
   }
 
-  private openDetail(stackId: string): void {
+  private openDetail(stackId: string, peek = false): void {
     const slot = this.slotOf(stackId);
     if (!slot) return;
+    // (G7.113) ชี้เฉย ๆ ไม่เลื่อนรายการ (ของใต้เมาส์จะเลื่อนหนี) · วางกล่องตามที่ช่องโผล่อยู่
+    if (peek) return this.placeDetail(slot, this.panels.bag, { stackId, peek });
     // ช่องที่โผล่ไม่เต็ม (เลื่อนค้างครึ่งแถว) เลื่อนรายการให้เห็นทั้งช่องก่อน กล่องจะได้ชี้ตรงช่อง
     // เลื่อนเฉพาะรายการเอง ไม่ใช้ scrollIntoView (มันเลื่อนทั้งหน้าเว็บไปด้วย 4 px ทำให้ฉากเกมขยับ)
     const s = this.fit.scale;
@@ -879,16 +899,17 @@ export class V88Windows {
   }
 
   /** (อุปกรณ์ขั้น B) คลิกช่องในหน้าต่างตัวละครที่มีของ: รายละเอียด + ปุ่มถอด */
-  private openEquippedDetail(slotId: string): void {
+  private openEquippedDetail(slotId: string, peek = false): void {
     const slot = this.cu.equip.find((e) => e.dataset.slot === slotId);
     const item = this.equipped.find((e) => e.slot === slotId);
     if (!slot || !item) return;
-    this.placeDetail(slot, this.panels.character, { stackId: item.stackId, equippedSlot: slotId });
+    this.placeDetail(slot, this.panels.character, { stackId: item.stackId, equippedSlot: slotId, ...(peek ? { peek } : {}) });
   }
 
   /** วางกล่องรายละเอียดชี้ที่ช่อง (ช่องกระเป๋าหรือช่องอุปกรณ์) แล้ววาดใหม่ */
-  private placeDetail(slot: HTMLElement, within: HTMLElement, who: { stackId: string; equippedSlot?: string }): void {
-    this.closeSheet();
+  private placeDetail(slot: HTMLElement, within: HTMLElement, who: { stackId: string; equippedSlot?: string; peek?: boolean }): void {
+    // (G7.113) กล่องที่ขึ้นตอนชี้ไม่ปิดแผ่นค่าพลังที่เปิดอยู่ · คลิกปักหมุดแล้วค่อยปิดเหมือนเดิม
+    if (!who.peek) this.closeSheet();
     const s = this.fit.scale;
     const r = slot.getBoundingClientRect();
     const root = this.root.getBoundingClientRect();
@@ -911,7 +932,7 @@ export class V88Windows {
   }
 
   /** วางส่วนต่าง ๆ ของกล่องรายละเอียด · details = ที่เพิ่มใต้คำอธิบาย · from = ที่เพิ่มของ "ได้จาก" */
-  private layoutDetail(who: { stackId: string; equippedSlot?: string }, rect: Rect, bounds: { x: number; w: number }, equipment: boolean, details: number, from: number): void {
+  private layoutDetail(who: { stackId: string; equippedSlot?: string; peek?: boolean }, rect: Rect, bounds: { x: number; w: number }, equipment: boolean, details: number, from: number): void {
     const extra = details + from;
     const h = V88_POPUP.h + extra + (equipment ? POPUP_EQUIP_EXTRA : 0);
     const pu = this.pu;
@@ -930,6 +951,8 @@ export class V88Windows {
     const { pop, arrow } = this.pu;
     place(pop, at.x, at.y, V88_POPUP.w, h);
     pop.dataset.side = at.side;
+    // (G7.113) กล่องตอนชี้ไม่รับคลิก (คลิกทะลุถึงช่องใต้กล่อง) · ปักหมุดแล้วกดปุ่มในกล่องได้
+    pop.classList.toggle("peek", who.peek === true);
     const up = at.side === "below";
     const src = v97Art(up ? "pointer-up" : "pointer-down");
     if (!arrow.src.endsWith(src)) arrow.src = src;
@@ -954,78 +977,50 @@ export class V88Windows {
     if (d.equippedSlot && !worn) return this.closeDetail();
     const line: BagLine | undefined = worn ? { ...worn, qty: 1 } : this.bag.find((l) => l.stackId === d.stackId);
     if (!line) return this.closeDetail();
-    const info = itemInfo(line.itemTypeId ?? "", line.name);
+    const card = itemCardData(line, { equipped: this.equipped, equipmentClass: this.stats?.equipmentClass });
     const pu = this.pu;
     const eq = equipStateOf(line.itemTypeId, this.stats?.level, this.stats?.equipmentClass, !!line.quality);
     const key = `${line.stackId}|${line.qty}|${line.forgeLevel ?? 0}|${line.locked ? 1 : 0}|${this.lockPending.has(line.stackId) ? 1 : 0}|${this.lockAvailable ? 1 : 0}|${d.equippedSlot ?? ""}|${eq.kind}|${this.actions?.equip ? 1 : 0}`;
     if (pu.pop.dataset.key === key) return;
     pu.pop.dataset.key = key;
     pu.pop.dataset.stack = line.stackId;
-    pu.pop.setAttribute("aria-label", info.name);
+    pu.pop.setAttribute("aria-label", card.name);
     pu.ico.replaceChildren();
     paintQuality(pu.ico,line);
     itemIcon(line.itemTypeId, pu.ico, 44, "v88-pop-item", 48);
-    pu.name.textContent = line.forgeLevel ? line.name : info.name;
-    pu.sub.textContent = `${TH.v88.categories[info.category] ?? ""} · ${TH.v88.qty(formatCount(line.qty))}`;
-    const id = info.itemTypeId;
-    const training = trainingOf(id);
-    const q = line.quality;
-    const forest=FOREST_GEAR.find(i=>i.id===id);
-    const role = classHatRole(id);
-    const owner = role ? {warrior:"Warrior", mage:"Mage", archer:"Archer"}[role] :
-      forest ? (!forest.kind ? "ทุกอาชีพ" : ["bow","quiver"].includes(forest.kind) ? "Archer" :
-        ["staff","spellbook"].includes(forest.kind) ? "Mage" : "Warrior") : undefined;
-    const grade = q && MEADOW_GRADES[q.grade];
-    pu.sub.style.color = grade?.color ?? "";
-    if (q && grade) pu.sub.textContent = grade.name + "  ·  Lv." + meadowLevel(id) + "  ·  " + (owner ?? training?.role ?? (id===ITEM.acornBow || id===ITEM.oakQuiver || id===ITEM.rangerLeaf ? "Archer" : id===ITEM.sporeSage || id===ITEM.leafStaff || id===ITEM.puffcapBook ? "Mage" : meadowLevel(id)===10 ? "Warrior" : "ทุกอาชีพ"));
+    // (G7.113) ข้อความทุกบรรทัดมาจาก logic/item-card.ts ตัวเดียวกับกล่องลอยในร้านและคลัง (ย้ายมาจากตรงนี้ ข้อความเหมือนเดิม)
+    pu.name.textContent = card.name;
+    pu.sub.textContent = card.sub;
+    pu.sub.style.color = card.subColor ?? "";
     pu.desc.replaceChildren();
-    const lore = el("span","gear-lore",pu.desc);
-    lore.textContent = FOREST_ITEMS.find(i=>i.id===id)?.description ?? LORE[id] ?? training?.lore ?? TH.v88.describe[id] ?? TH.v88.describeNone;
-    const row = (name:string, text:string) => {
+    el("span","gear-lore",pu.desc).textContent = card.lore;
+    // (G7.110) วาดตาม detailPlan ตัวเดียวกับที่ placeDetail ใช้จองความสูง
+    pu.desc.classList.toggle("gear-six-rows",card.plan.six);
+    for (const [name, text] of card.rows) {
       const r = el("span","gear-detail-row",pu.desc);
       el("span","",r).textContent = name;
       el("b","",r).textContent = text;
-    };
-    const format = (data:object) => Object.entries(data).filter(([,v])=>v!==0).map(([k,v])=>k.toUpperCase()+" +"+v).join("   ·   ");
-    // (G7.110) วาดตาม detailPlan ตัวเดียวกับที่ placeDetail ใช้จองความสูง · ข้อความทุกแถวเหมือนเดิม
-    const plan = detailPlan(id, q, line.forgeLevel);
-    const family=SET_BY_ID[id];
-    pu.desc.classList.toggle("gear-six-rows",plan.six);
-    const set = family ? gearSets(this.equipped,"maple",this.stats?.equipmentClass ?? "warrior") : undefined;
-    for (const r of plan.rows) {
-      if (r==="stats") row("ค่าสเตตัส", format(FIELD_ATTRIBUTES[id] ?? {}));
-      else if (r==="power") row("พลังต่อสู้",format(gearBonusOf(id) ?? {}));
-      // (G8.35) ตีบวก: ค่า +ระดับจาก forge.ts ตัวเดียวกับที่ syncGearBonus และหน้าตัวละครใช้
-      else if (r==="forge") row("ตีบวก", forgeBonusLine(id, line.forgeLevel) ?? "");
-      else if (!family || !set) continue;
-      else if (r==="set") row(SETS[family].name, Math.min(set.counts[family],3)+"/3"+(set.active===family?" · ใช้งาน":""));
-      else if (r==="set-count") row("นับส่วน","สองมือเซ็ตเดียวกันนับ 1 ส่วน");
-      else if (r==="set-2") row("2 ส่วน",family==="amber"?"HP +26 · MP +15":family==="windmill"?"HP +20 · ตีโล่ +2%":family==="caravan"?"HP +15 · MP +10":family==="pennant"?"ตีโล่ +2%":family==="maple"?"ดาเมจ +1%":"HP +18");
-      else row("3 ส่วน",family==="amber"?"ดาเมจ +2% · ตีโล่ +1.5%":family==="windmill"?"ดาเมจ +1.75% · ลดที่รับ 0.75%":family==="caravan"?"ดาเมจ +1.5% · ตีโล่ +1.5%":family==="pennant"?"ดาเมจ +1.25% · ลดที่รับ 0.75%":family==="maple"?"คริ +0.75% · ตีโล่ +1.5%":"ลดที่รับ 1.25% · ตีโล่ +1.5%");
     }
-    if (q?.options.length) {
+    if (card.options.length) {
       const opts = el("span","gear-options",pu.desc);
       el("b","",opts).textContent = "ออปชันสุ่ม";
-      for (const o of q.options) el("span","",opts).textContent = optionText(o);
+      for (const o of card.options) el("span","",opts).textContent = o;
     }
-    // (G7.30) ร้าน โต๊ะทำของ ดาบโล่เริ่มต้น รางวัลกิลด์และเควสหลัก จากตารางเดียวกับเซิร์ฟเวอร์ แล้วตามด้วยมอนที่ดรอป
-    // (G7.110) บรรทัดยาวเต็มความกว้าง ตัดบรรทัดได้ · ชื่อมอนสองคอลัมน์ไม่เกิน 6 ชื่อ เกินนั้น 4 ชื่อแรก + "และอีก N ชนิด" (รายชื่อเต็มใน title)
-    const parts = itemFromParts(id);
-    const src = fromPlan(parts);
-    const names = [...parts.lines, ...parts.monsters];
+    // (G7.30 G7.110) บรรทัดยาวเต็มความกว้าง ตัดบรรทัดได้ · ชื่อมอนสองคอลัมน์ เกิน 6 ชื่อ = 4 ชื่อแรก + "และอีก N ชนิด" (รายชื่อเต็มใน title)
+    const src = card.from;
     pu.from.replaceChildren();
-    pu.from.classList.toggle("gear-sources",names.length>1);
-    pu.from.title = src.more ? names.join("\n") : "";
-    if (!names.length) pu.from.textContent = TH.v88.noSource;
+    pu.from.classList.toggle("gear-sources",src.all.length>1);
+    pu.from.title = src.more ? src.all.join("\n") : "";
+    if (!src.all.length) pu.from.textContent = TH.v88.noSource;
     else {
       for (const text of src.wide) el("span","gear-source-wide",pu.from).textContent = text;
       for (const name of src.names) el("span","",pu.from).textContent = name;
       if (src.more) el("span","gear-source-wide gear-source-more",pu.from).textContent = TH.v88.fromMore(src.more);
     }
     pu.sell.replaceChildren();
-    if (info.sellPrice !== undefined) {
+    if (card.sellPrice !== undefined) {
       coin(pu.sell, 22);
-      el("span", "", pu.sell).textContent = TH.v88.sellEach(formatCount(info.sellPrice));
+      el("span", "", pu.sell).textContent = TH.v88.sellEach(formatCount(card.sellPrice));
     } else pu.sell.textContent = TH.v88.sellNo;
     const pending = this.lockPending.has(line.stackId);
     pu.lockBtn.replaceChildren();
@@ -1044,9 +1039,7 @@ export class V88Windows {
     if (showEquip) {
       const act = worn ? this.actions?.unequip : this.actions?.equip;
       pu.equipBtn.textContent = worn ? TH.equip.takeOff : TH.equip.wear;
-      const blocked = eq.kind === "restricted"
-        ? (eq.shield ? TH.equip.shieldOnly : TH.equip.wrongClass)
-        : eq.kind === "low" ? TH.equip.levelTooLow(eq.minLevel) : "";
+      const blocked = this.equipBlock(eq);
       pu.equipBtn.disabled = !act || (!worn && !!blocked);
       pu.equipBtn.title = worn ? "" : blocked;
       pu.equipNote.textContent = worn
@@ -1057,19 +1050,85 @@ export class V88Windows {
 
   // ---------- คำสั่งของผู้เล่น ----------
 
-  private pressSlot(slot: HTMLElement): void {
+  private pressSlot(slot: HTMLElement, e?: MouseEvent): void {
     const id = slot.dataset.stack;
     if (!id) return this.closeDetail();
     if (this.lockMode) return this.requestLock(id);
-    if (this.detail?.stackId === id) return this.closeDetail();
+    // (G7.114) ดับเบิลคลิกอุปกรณ์ = สวม (คลิกแรกปักหมุดกล่องไปแล้ว)
+    if (e && isDoubleClick(e)) return this.quickEquip(id);
+    // (G7.113) กล่องที่ขึ้นตอนชี้อยู่แล้ว: คลิก = ปักหมุด (ไม่ปิด)
+    if (this.detail?.stackId === id && !this.detail.equippedSlot) return this.detail.peek ? this.pinDetail() : this.closeDetail();
     this.openDetail(id);
   }
 
-  private pressEquipSlot(slot: HTMLElement): void {
+  private pressEquipSlot(slot: HTMLElement, e?: MouseEvent): void {
     const id = slot.dataset.slot;
     if (!id || !slot.dataset.stack) return this.closeDetail();
-    if (this.detail?.equippedSlot === id) return this.closeDetail();
+    if (e && isDoubleClick(e)) return this.quickUnequip(id);
+    if (this.detail?.equippedSlot === id) return this.detail.peek ? this.pinDetail() : this.closeDetail();
     this.openEquippedDetail(id);
+  }
+
+  /** (G7.113) มีกล่องที่คลิกปักหมุดเปิดอยู่ (ชี้ของชิ้นอื่นต้องค้าง HOVER_PINNED_DELAY_MS ถึงแทนที่) */
+  private get pinned(): boolean {
+    return !!this.detail && !this.detail.peek && !this.pu.pop.hidden;
+  }
+
+  /**
+   * (G7.113) ชี้ค้างที่ช่องกระเป๋า: กล่องขึ้นแบบยังไม่ปักหมุด
+   * มีกล่องปักหมุดของชิ้นอื่นอยู่: แทนที่ด้วยกล่องของชิ้นนี้ (หลังค้าง 350 ms ดู bindHover) · ชิ้นเดียวกัน = คงไว้
+   */
+  private peekSlot(slot: HTMLElement): void {
+    const id = slot.dataset.stack;
+    if (!id || !this.isShown("bag") || this.lockMode) return;
+    if (this.detail?.stackId === id && !this.detail.equippedSlot) return;
+    this.openDetail(id, true);
+  }
+
+  /** (G7.113) ชี้ค้างที่ช่องอุปกรณ์ที่สวมอยู่ */
+  private peekEquip(slot: HTMLElement): void {
+    const id = slot.dataset.slot;
+    if (!id || !slot.dataset.stack || !this.isShown("character")) return;
+    if (this.detail?.equippedSlot === id) return;
+    this.openEquippedDetail(id, true);
+  }
+
+  /** (G7.113) เมาส์ออกจากช่อง: ปิดเฉพาะกล่องที่ขึ้นตอนชี้ (กล่องที่คลิกปักหมุดไว้อยู่ต่อ) */
+  private unpeek(): void {
+    if (this.detail?.peek) this.closeDetail();
+  }
+
+  /** (G7.113) คลิกช่องที่กล่องขึ้นตอนชี้อยู่: กล่องเดิมกดปุ่มได้แล้ว */
+  private pinDetail(): void {
+    const d = this.detail;
+    if (!d) return;
+    this.detail = { ...d, peek: false };
+    this.pu.pop.classList.remove("peek");
+    this.closeSheet();
+  }
+
+  /** (G7.114) ข้อความที่ปุ่มสวมใส่ขึ้นแทนการส่ง (อาชีพไม่ตรง เลเวลไม่ถึง) · ว่าง = สวมได้ */
+  private equipBlock(eq: ReturnType<typeof equipStateOf>): string {
+    return eq.kind === "restricted"
+      ? (eq.shield ? TH.equip.shieldOnly : TH.equip.wrongClass)
+      : eq.kind === "low" ? TH.equip.levelTooLow(eq.minLevel) : "";
+  }
+
+  /** (G7.114) ดับเบิลคลิกของในกระเป๋า: อุปกรณ์ = ส่งคำขอสวมเดียวกับปุ่ม "สวมใส่" ครั้งเดียว · ของอื่นไม่ทำอะไร */
+  private quickEquip(stackId: string): void {
+    const line = this.bag.find((l) => l.stackId === stackId);
+    if (!line) return;
+    const eq = equipStateOf(line.itemTypeId, this.stats?.level, this.stats?.equipmentClass, !!line.quality);
+    if (eq.kind === "none" || !this.actions?.equip) return;
+    const blocked = this.equipBlock(eq);
+    if (blocked) return this.deps.notice(blocked, "warn");
+    if (this.actions.equip(stackId)) this.closeDetail();
+  }
+
+  /** (G7.114) ดับเบิลคลิกช่องที่สวมอยู่: ส่งคำขอถอดเดียวกับปุ่ม "ถอด" */
+  private quickUnequip(slotId: string): void {
+    if (!this.equipped.some((e) => e.slot === slotId) || !this.actions?.unequip) return;
+    if (this.actions.unequip(slotId)) this.closeDetail();
   }
 
   /** ปุ่มสวมใส่/ถอดในกล่องรายละเอียด: ส่งคำขอแล้วปิดกล่อง (ผลมาจากเซิร์ฟเวอร์ ไม่เดาเอง) · ส่งไม่ได้ (มีคำขอค้าง) = กล่องค้างไว้ */
@@ -1238,6 +1297,7 @@ export class V88Windows {
       slot.dataset.key = key;
       slot.replaceChildren();
       paintQuality(slot, item);
+      slot.removeAttribute("title"); // (G7.113) กล่องขึ้นตอนชี้แทนป้ายของเบราว์เซอร์
       slot.style.setProperty("--d2-skin", d2BorderImage(item ? (open ? "slot-selected" : "slot-item") : "slot-empty"));
       slot.classList.toggle("filled", item !== undefined);
       // V97: ช่องว่างใช้ภาพ empty-<ช่อง> (ไม่มีกรอบ D2) · สวมของแล้วเอาภาพช่องว่างออก ใช้กรอบ D2 slot-item / slot-selected
@@ -1299,7 +1359,9 @@ export class V88Windows {
     const slot = el("div", "v88-slot", grid);
     skin(slot, "slot-empty");
     slot.setAttribute("role", "gridcell");
-    slot.addEventListener("click", () => this.pressSlot(slot));
+    slot.addEventListener("click", (e) => this.pressSlot(slot, e));
+    // (G7.113) ชี้ค้าง ~100 ms = กล่องรายละเอียดขึ้นเอง (ยังไม่ปักหมุด) · ออก = ปิด · คลิก = ปักหมุดเหมือนเดิม
+    bindHover(slot, () => this.peekSlot(slot), () => this.unpeek(), () => hoverDelay(this.pinned));
     // (ร้านยารอบ 2) ลากยาไปแถบลัด: ขยับเกินระยะสั้น ๆ ก่อนถึงนับเป็นลาก คลิกเฉย ๆ ยังเปิดรายละเอียด
     slot.addEventListener("pointerdown", (e) => {
       const item = slot.dataset.item;
@@ -1320,6 +1382,8 @@ export class V88Windows {
     slot.dataset.key = key;
     slot.replaceChildren();
     paintQuality(slot, line);
+    // (G7.113) ระดับและออปชันอยู่ในกล่องที่ขึ้นตอนชี้แล้ว ไม่ให้ป้ายของเบราว์เซอร์ขึ้นซ้อน
+    slot.removeAttribute("title");
     if (!line) {
       delete slot.dataset.stack;
       delete slot.dataset.item;
@@ -1406,7 +1470,9 @@ export class V88Windows {
       grid: { box: gridBox, scrollTop: grid.scrollTop, scrollHeight: grid.scrollHeight, clientHeight: grid.clientHeight, slots: slots.length },
       slots: filled,
       popup: {
-        open: !!d && !pu.pop.hidden,
+        // (G7.113) open = กล่องที่คลิกปักหมุด (ความหมายเดิมก่อนมีการชี้) · peek = กล่องที่ขึ้นตอนชี้ ยังไม่ปักหมุด
+        open: !!d && !pu.pop.hidden && !d.peek,
+        peek: !!d?.peek && !pu.pop.hidden,
         stackId: d?.stackId,
         side: d?.at.side,
         box: pu.pop.hidden ? null : boxOf(pu.pop),
@@ -1452,6 +1518,7 @@ export class V88Windows {
           };
         }),
         tip: this.cuTip.textContent ?? "",
+        classButton: this.classBtn.hidden ? null : boxOf(this.classBtn),
         // (G4.4) MP Job Lv และครึ่งขวาค่าสเตตัส
         mp: this.cu.mpText.textContent ?? "",
         mpFill: this.cu.mpFill.style.width,
@@ -1510,6 +1577,7 @@ export function ensureStyle(): void {
 .v88-slots.lock-mode .v88-slot[data-stack]{cursor:pointer;outline:2px dashed ${C.thin};outline-offset:-6px}
 .v88-qty{position:absolute;right:7px;bottom:3px;font:${T.emphasis} ${T.qty}px/1 ${font};color:${C.ink};text-shadow:0 0 3px ${C.card},0 0 3px ${C.card},0 0 2px ${C.card};pointer-events:none}
 .v88-pop{position:absolute;pointer-events:auto;isolation:isolate;filter:drop-shadow(0 6px 10px #1e120a80);z-index:2}
+.v88-pop.peek,.v88-pop.peek *{pointer-events:none}
 .v88-pop::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:1px solid transparent;border-image:var(--v88-board)}
 .v88-arrow{position:absolute;display:block;z-index:1;pointer-events:none}
 .v88-pop-ico{display:grid;place-items:center}
@@ -1599,6 +1667,8 @@ export function ensureStyle(): void {
 .v88-combat-row img{width:22px;height:22px}
 .v88-combat-row b{margin-left:auto;color:#205c47}
 /* (G15.27) ย่อทั้งชุด 20%: บรรทัดคำแนะนำเล็กสุดในหน้าต่าง ขยาย 14 → 15 ให้ยังอ่านได้ที่ 1366 */
+.v88-class-btn{font-size:18px;font-weight:600}
+.v88-class-btn[hidden],.v88-tip[hidden]{display:none}
 .v88-tip{display:flex;align-items:center;gap:8px;font:${T.regular} 15px/24px ${font};color:${C.sub};white-space:nowrap}
 `;
   document.head.appendChild(style);

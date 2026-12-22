@@ -482,6 +482,8 @@ export interface HudView {
   setWallet?(coins: number): void;
   /** มานา Job Lv Job EXP จาก S2C.growth ล่าสุด · ยังไม่เรียก = HUD ขึ้น "—" จาง ๆ */
   setGrowth?(g: GrowthView): void;
+  /** (G15.32) ปุ่ม "เลือกอาชีพ" ในหน้าตัวละคร (Novice Lv.10 ขึ้นไป) · undefined = ซ่อน */
+  setClassChoice?(open: (() => void) | undefined): void;
   /** (แชมป์ เพิ่ม 15 ธ.ค. G4.4) ผลคำขอลงแต้มสเตตัส/สกิล ครั้งเดียวต่อคำขอ (หน้าต่างเลิกรอ) */
   growthOutcome?(o: GrowthOutcome): void;
   /** มินิแมป เรียกราว 5 ครั้งต่อวินาที */

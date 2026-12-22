@@ -48,10 +48,11 @@ export function bronGroup(grid: HTMLElement, weapon: boolean) {
 }
 
 // Place against the stage, outside the scrolling grid. Measure after fonts and HUD scale.
-export function bronInfo(stage: HTMLElement, card: HTMLButtonElement, id: string, price: number | undefined, buying: boolean, level = 0) {
+// (G7.113) คืน true = ผูกกล่องของบรอนแล้ว · false = ไม่ใช่อุปกรณ์ (ร้านใช้กล่องลอยกลางแทน)
+export function bronInfo(stage: HTMLElement, card: HTMLButtonElement, id: string, price: number | undefined, buying: boolean, level = 0): boolean {
   const item = trainingOf(id);
   const def = equipmentOf(id);
-  if (!def) return;
+  if (!def) return false;
   const hide = () => stage.querySelector(".bron-tip")?.remove();
   const show = () => {
     hide();
@@ -93,4 +94,5 @@ export function bronInfo(stage: HTMLElement, card: HTMLButtonElement, id: string
   card.addEventListener("pointerleave", hide);
   card.addEventListener("focus", show);
   card.addEventListener("blur", hide);
+  return true;
 }
