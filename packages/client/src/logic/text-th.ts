@@ -368,6 +368,18 @@ export const TH = {
       "offhand.starter-shield": "โล่ใบแรกที่ติดตัวมาตั้งแต่เริ่ม ใช้ได้ตอนเป็น Novice และ Warrior",
     } as Record<string, string>,
     describeNone: "ยังไม่มีคำอธิบาย",
+    /**
+     * (G7.115 แชมป์ 23 ธ.ค.) คำอธิบายที่สร้างจากข้อมูลเกม (logic/item-lore.ts) · ข้อเท็จจริงเท่านั้น ไม่แต่งเรื่อง · รอเจ้าของ
+     * ยา: ตัวเลขจาก CONSUMABLES ตัวเดียวกับเซิร์ฟเวอร์ · ของดรอป: กลุ่มของในตารางดรอปของ Codex + แมพ + ใช้ปรุงที่โต๊ะทำของไหม
+     */
+    lore: {
+      potion: (stat: "HP" | "MP", amount: number, seconds: string) => `ฟื้น ${stat} ${amount} · ใช้ซ้ำได้ทุก ${seconds} วินาที`,
+      // ชื่อกลุ่มตามตารางดรอปทุ่งใบอ่อนของ Codex (data/Monster/loot/meadow-01.md): วัตถุดิบหลัก สมุนไพร ของขาย ทั่วไป / ราคาดี / ของสะสม แรร์ประจำแมพ
+      pool: { material: "วัตถุดิบหลัก", herb: "สมุนไพร", trade: "ของขายทั่วไป", collectible: "ของขายราคาดี", treasure: "ของสะสม", mapRare: "ของหายาก" } as Record<string, string>,
+      drop: (kind: string, place: string, moreMaps: number) => `${kind}จาก${place}${moreMaps > 0 ? ` และอีก ${moreMaps} แมพ` : ""}`,
+      brew: (npc: string) => ` · ใช้ปรุงยาที่${npc}`,
+      craft: (npc: string) => ` · ใช้ทำอุปกรณ์ที่${npc}`,
+    },
     detailClose: "ปิดรายละเอียด",
     equipTitle: "อุปกรณ์สวมใส่",
     equip: { head: "หมวก", body: "เสื้อ", "right-hand": "มือหลัก", legs: "กางเกง", "left-hand": "มือรอง", "accessory-1": "ประดับ 1", "accessory-2": "ประดับ 2" } as Record<string, string>,
@@ -377,7 +389,8 @@ export const TH = {
     baseLv: (lv: number) => `Base Lv. ${lv}`,
     hp: "HP",
     maxLevel: "สูงสุด",
-    equipTip: "คลิกของแล้วกด สวมใส่ · คลิกช่องเพื่อถอด",
+    // (G7.115) ดับเบิลคลิกสวมและถอดได้แล้ว (G7.114) · บรรทัดเดียวในกล่องกว้าง 361 หน่วยผัง (test/item-lore.test.ts)
+    equipTip: "ดับเบิลคลิกของเพื่อสวม · ดับเบิลคลิกช่องเพื่อถอด",
     // (แชมป์ 15 ธ.ค. G4.4) ครึ่งขวาค่าสเตตัส และ MP / Job Lv ฝั่งซ้าย ตามภาพ V88-shield · ข้อเสนอ รอเจ้าของอนุมัติ
     mp: "MP",
     jobLv: (lv: number) => `Job Lv. ${lv}`,

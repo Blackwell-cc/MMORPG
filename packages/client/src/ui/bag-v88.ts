@@ -25,7 +25,8 @@ import { HUD_ASSETS } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
 import { combatIcons, statChrome, v109Art } from "../art/ui/v109-art.ts";
 import { D2_BOARD_IMAGE, D2_CLOSE, D2_COLORS as C, D2_CREST, D2_TYPE as T, d2Art, d2ArtUrls, d2BoardImageScaled, d2BorderImage } from "../art/ui/v86-art.ts";
-import { V97_BAG_ICON, V97_EMPTY_SLOT, V97_GLADE, V97_POINTER, V97_SHADOW, V97_STEP_ICON, loadV97Art, v97Art } from "../art/ui/v97-art.ts";
+import { V97_BAG_ICON, V97_EMPTY_SLOT, V97_GLADE, V97_POINTER, V97_SHADOW, V97_STEP_ICON, loadV97Art, v97Art, v97EmptySlotUrls } from "../art/ui/v97-art.ts";
+import { WORN_ICON, wornIconUrls } from "../art/ui/item-art.ts";
 import {
   barFraction,
   placePopup,
@@ -39,6 +40,7 @@ import {
   V88_GRID,
   V88_PANELS,
   V88_POPUP,
+  V88_POPUP_BUTTON,
   V88_SORTS,
   V88_STAT,
   v88BagKey,
@@ -113,6 +115,14 @@ interface PopUi {
 /** (อุปกรณ์ขั้น B) กล่องรายละเอียดของอุปกรณ์สูงขึ้นเพื่อมีแถวปุ่มสวมใส่ (หน่วยผัง) */
 const POPUP_EQUIP_EXTRA = 44;
 
+/** โหลดภาพไว้ก่อน (ถือ Image ไว้ ภาพอยู่ในหน่วยความจำ ช่องที่ใช้ url เดียวกันวาดได้ทันที) */
+function preloadImage(url: string): HTMLImageElement {
+  const i = new Image();
+  i.decoding = "async";
+  i.src = url;
+  return i;
+}
+
 interface CharUi {
   name: HTMLElement;
   cls: HTMLElement;
@@ -156,12 +166,10 @@ export class V88Windows {
   private readonly stopSmoothing: () => void;
   private readonly panels: Record<PanelKey, HTMLElement>;
   /** ภาพที่หน้าต่างใช้ (โหลดไว้ตั้งแต่เริ่ม) · ภาพ V97 โหลดตอนเปิดครั้งแรก (loadV97Art) · read().artReady */
-  private readonly preload: HTMLImageElement[] = [...d2ArtUrls(), ...statChrome.map(v109Art), HUD_ASSETS.hero.url, HUD_ASSETS.icons.url].map((url) => {
-    const i = new Image();
-    i.decoding = "async";
-    i.src = url;
-    return i;
-  });
+  // (G7.115) + ภาพช่องว่าง 7 ช่องของหน้าตัวละคร (~60 KB) ไม่รอ loadV97Art ตอนเปิดครั้งแรก
+  private readonly preload: HTMLImageElement[] = [...d2ArtUrls(), ...statChrome.map(v109Art), HUD_ASSETS.hero.url, HUD_ASSETS.icons.url, ...v97EmptySlotUrls()].map(preloadImage);
+  /** (G7.115) ไอคอนของที่สวมอยู่ โหลดตั้งแต่ setEquipped ครั้งแรก (ตอนเข้าเกม) ถือไว้ให้ภาพอยู่ในหน่วยความจำ · คีย์ = url */
+  private readonly wornArt = new Map<string, HTMLImageElement>();
   private opened = false;
   /** (G15.26) หน้าต่างที่แสดงอยู่ · opened = มีอย่างน้อยหนึ่งหน้าต่าง */
   private readonly shown: Record<PanelKey, boolean> = { character: false, bag: false };
@@ -354,6 +362,7 @@ export class V88Windows {
   /** (อุปกรณ์ขั้น B) ของที่สวมอยู่ทั้งชุด (แทนที่ของเดิม) */
   setEquipped(lines: readonly EquippedLine[]): void {
     this.equipped = lines.map((l) => ({ ...l }));
+    for (const url of wornIconUrls(lines.map((l) => l.itemTypeId))) if (!this.wornArt.has(url)) this.wornArt.set(url, preloadImage(url));
     const d = this.detail;
     if (d?.equippedSlot && !this.equipped.some((e) => e.slot === d.equippedSlot && e.stackId === d.stackId)) this.closeDetail();
     if (this.opened) this.render();
@@ -942,10 +951,12 @@ export class V88Windows {
     place(pu.from, 88, 140 + details, 250, 44 + from);
     place(pu.sellLabel, 22, 190 + extra, 88, 24);
     place(pu.sell, 110, 190 + extra, 228, 24);
-    place(pu.lockBtn, 22, 234 + extra, 160, 34);
-    place(pu.lockNote, 188, 234 + extra, 150, 34);
-    place(pu.equipBtn, 22, 234 + extra + POPUP_EQUIP_EXTRA, 160, 34);
-    place(pu.equipNote, 188, 234 + extra + POPUP_EQUIP_EXTRA, 150, 34);
+    // (G7.115) แถวปุ่มล่างตาม V88_POPUP_BUTTON · ปุ่มล่างสุดเว้นถึงขอบล่างเท่าด้านบน
+    const by = V88_POPUP_BUTTON.y + extra, bh = V88_POPUP_BUTTON.h;
+    place(pu.lockBtn, 22, by, 160, bh);
+    place(pu.lockNote, 188, by, 150, bh);
+    place(pu.equipBtn, 22, by + POPUP_EQUIP_EXTRA, 160, bh);
+    place(pu.equipNote, 188, by + POPUP_EQUIP_EXTRA, 150, bh);
     const at = placePopup(rect, { w: V88_POPUP.w, h }, this.viewBounds(), V88_POPUP, bounds);
     this.detail = { ...who, at, scrollTop: this.ui.grid.scrollTop, h };
     const { pop, arrow } = this.pu;
@@ -1312,7 +1323,7 @@ export class V88Windows {
       }
       slot.dataset.stack = item.stackId;
       slot.dataset.item = item.itemTypeId;
-      itemIcon(item.itemTypeId, slot, 48, "v88-ico", 64);
+      itemIcon(item.itemTypeId, slot, WORN_ICON.size, "v88-ico", WORN_ICON.prefer);
       if (item.forgeLevel) el("span", "v88-qty", slot).textContent = "+" + item.forgeLevel;
       slot.setAttribute("aria-label", `${TH.v88.equip[id] ?? id} ${item.name}`);
     }
