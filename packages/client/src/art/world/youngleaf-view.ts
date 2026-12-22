@@ -27,11 +27,26 @@ const RIGS: Readonly<Record<RigFamily, typeof drawGlade>> = { glade: drawGlade, 
 const ATLAS_URL = `${import.meta.env?.BASE_URL ?? "/"}art/youngleaf/concepts.png`;
 let cells: HTMLCanvasElement[] | undefined;
 let loading = false;
+/** (G9.77) แผ่นภาพโหลดพลาด: ไม่ขอซ้ำทุกเฟรม รอ retryYoungleafAtlas() */
+let atlasFailed = false;
+let atlasRetries = 0;
+/** (G9.77) ขอแผ่นภาพใหม่ถ้าครั้งก่อนพลาด · คืน 1 ถ้าขอใหม่ */
+export function retryYoungleafAtlas(): number {
+  if (!atlasFailed) return 0;
+  atlasFailed = false;
+  atlasRetries++;
+  atlasCells();
+  return 1;
+}
 function atlasCells(): HTMLCanvasElement[] | undefined {
-  if (cells || loading || typeof Image === "undefined") return cells;
+  if (cells || loading || atlasFailed || typeof Image === "undefined") return cells;
   loading = true;
   const img = new Image();
   img.decoding = "async";
+  img.onerror = () => {
+    loading = false;
+    atlasFailed = true;
+  };
   img.onload = () => {
     cells = Array.from({ length: 6 }, (_, i) => {
       const c = document.createElement("canvas");
@@ -40,7 +55,7 @@ function atlasCells(): HTMLCanvasElement[] | undefined {
       return c;
     });
   };
-  img.src = ATLAS_URL;
+  img.src = atlasRetries ? `${ATLAS_URL}?retry=${atlasRetries}` : ATLAS_URL;
   return undefined;
 }
 
@@ -115,6 +130,15 @@ export class YoungleafView extends SlimeView {
 
   override bodyHeight(): number {
     return WARRIOR_HEIGHT_DEMO * this.look.heightVsWarrior;
+  }
+
+  /** (G9.77) วาดจากแผ่นภาพ 3 × 2 ช่อง: ยังไม่มา = วาดเป็นสไลม์ (ผิดรูป) จอโหลดจึงรอ */
+  override artReady(): boolean {
+    return atlasCells() !== undefined;
+  }
+
+  override artFailed(): boolean {
+    return atlasFailed;
   }
 
   override barOffset(): number {

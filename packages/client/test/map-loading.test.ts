@@ -1,0 +1,423 @@
+// (G9.77 · แชมป์ ทีม G 23 ธ.ค. 2026) เจ้าของเล่นแล้วเห็น "เข้าแมพก่อน แล้วแมพค่อยโผล่รอบตัว" ไม่เป็นมืออาชีพ
+// เดิม: การ์ดย้ายพื้นที่ (TransferScreen) จางออกตามเวลา 400 ms หลังห้องใหม่ส่งตัวเรามา ไม่รอภาพแมพเลย
+// ใหม่: จอโหลดเต็มจอหน้าตาเดียวกับจอแรก ปิดเมื่อของในจอที่จุดมาถึงโหลด ถอดรหัส และวาดลงจอแล้วเท่านั้น
+import { test, afterEach } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  itemsCoverage, MAP_COVER_AUTO_RETRIES, MAP_COVER_HELP_MS, MAP_COVER_MIN_MS, MAP_COVER_PAINT_MS, MAP_COVER_RETRY_MS,
+  MAP_COVER_GUARD_MS, MAP_COVER_STALL_MS, MapCoverGate, mapCoverPercent,
+} from "../src/logic/map-loading.ts";
+import { ARRIVAL_GUARD_MS } from "@upclass/shared";
+import { MAP_COVER_TEXT, MapLoadingScreen } from "../src/ui/map-loading.ts";
+import { MapArt } from "../src/art/world/map-art.ts";
+import { SlimeView } from "../src/art/world/slime.ts";
+import { YoungleafView, retryYoungleafAtlas } from "../src/art/world/youngleaf-view.ts";
+import { YOUNGLEAF_LOOKS } from "../src/art/world/youngleaf-look.ts";
+
+const src = (p: string) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
+const full = { joined: true, coverage: 1, failures: 0 };
+
+// ---------- ตัวตัดสิน (logic/map-loading.ts) ----------
+
+test("G9.77 percent comes from real stages, not a timer: 0 before the new room, 15 joined, 20–99 by items in view, 100 only when open", () => {
+  assert.equal(mapCoverPercent(false, 1), 0, "ยังไม่เข้าห้อง ของในจอไม่นับ");
+  assert.equal(mapCoverPercent(true, undefined), 15);
+  assert.equal(mapCoverPercent(true, 0), 20);
+  assert.equal(mapCoverPercent(true, 0.5), 59);
+  assert.equal(mapCoverPercent(true, 1), 99, "ครบแล้วยังไม่ 100 จนกว่าจะวาดลงจอและเปิด");
+  const g = new MapCoverGate(0);
+  assert.equal(g.step(0, { joined: false, coverage: undefined, failures: 0 }).percent, 0);
+  assert.equal(g.step(5000, { joined: false, coverage: undefined, failures: 0 }).percent, 0, "เวลาผ่านไปเฉย ๆ ไม่เพิ่มเปอร์เซ็นต์");
+});
+
+test("G9.77 a cached map passes quickly without a flash: full from the first frame opens at MAP_COVER_MIN_MS, not before", () => {
+  const g = new MapCoverGate(1000);
+  for (let t = 1000; t < 1000 + MAP_COVER_MIN_MS; t += 16) assert.equal(g.step(t, full).open, undefined, `t ${t}`);
+  const s = g.step(1000 + MAP_COVER_MIN_MS, full);
+  assert.equal(s.open, "full");
+  assert.equal(s.percent, 100);
+  assert.ok(MAP_COVER_MIN_MS >= 400 && MAP_COVER_MIN_MS <= 600, "ราวครึ่งวินาที (หัวหน้าเสนอ 0.5)");
+});
+
+test("G9.77 opens only after the items stayed complete for MAP_COVER_PAINT_MS (frames really drawn), and a drop resets the wait", () => {
+  const g = new MapCoverGate(0);
+  g.step(0, { joined: true, coverage: 0.4, failures: 0 });
+  assert.equal(g.step(2000, full).open, undefined, "ครบเฟรมแรก ยังไม่เปิด");
+  assert.equal(g.step(2000 + MAP_COVER_PAINT_MS - 1, full).open, undefined);
+  // กล้องขยับไปเจอชิ้นใหม่ที่ยังไม่มา: นับใหม่
+  assert.equal(g.step(2000 + MAP_COVER_PAINT_MS - 1, { joined: true, coverage: 0.95, failures: 0 }).open, undefined);
+  assert.equal(g.step(2200, full).open, undefined);
+  assert.equal(g.step(2200 + MAP_COVER_PAINT_MS, full).open, "full");
+  assert.equal(g.step(9999, { joined: true, coverage: 0, failures: 0 }).open, "full", "เปิดแล้วไม่ย้อน");
+});
+
+test("G9.77 never opens before the new room has our player, whatever the old map's art says", () => {
+  const g = new MapCoverGate(0);
+  for (let t = 0; t < 60_000; t += 250) assert.equal(g.step(t, { joined: false, coverage: 1, failures: 0 }).open, undefined);
+  assert.equal(g.step(60_000, { joined: true, coverage: undefined, failures: 0 }).open, undefined);
+});
+
+test("G9.77 a failed file is asked again every MAP_COVER_RETRY_MS, at most MAP_COVER_AUTO_RETRIES times; the retry button starts the count again", () => {
+  const g = new MapCoverGate(0);
+  const fail = { joined: true, coverage: 0.5, failures: 1 };
+  const retries: number[] = [];
+  for (let t = 0; t <= 30_000; t += 100) if (g.step(t, fail).retry) retries.push(t);
+  assert.deepEqual(retries, Array.from({ length: MAP_COVER_AUTO_RETRIES }, (_, i) => (i + 1) * MAP_COVER_RETRY_MS));
+  g.manualRetry(31_000);
+  assert.equal(g.step(31_000 + MAP_COVER_RETRY_MS, fail).retry, true, "กดลองใหม่แล้วขอใหม่อัตโนมัติได้อีก");
+});
+
+test("G9.77 no progress for MAP_COVER_HELP_MS shows the help (Thai text + retry button); any progress or finished page file hides it", () => {
+  const g = new MapCoverGate(0);
+  const stuck = { joined: true, coverage: 0.3, failures: 0 };
+  g.step(0, stuck);
+  assert.equal(g.step(MAP_COVER_HELP_MS - 1, stuck).help, false);
+  assert.equal(g.step(MAP_COVER_HELP_MS, stuck).help, true);
+  assert.equal(g.step(MAP_COVER_HELP_MS + 10, { joined: true, coverage: 0.31, failures: 0 }).help, false, "ของในจอเพิ่ม = คืบหน้า");
+  g.touch(30_000);
+  assert.equal(g.step(30_000 + MAP_COVER_HELP_MS - 1, { joined: true, coverage: 0.31, failures: 0 }).help, false, "ไฟล์ของหน้าโหลดเสร็จ = เน็ตยังมา");
+  // จอยังขึ้นอยู่: ขึ้นปุ่มแต่ไม่ปล่อยเข้าเอง (ไม่มีไฟล์เสีย = แค่ช้า)
+  assert.equal(g.step(200_000, { joined: true, coverage: 0.95, failures: 0 }).open, undefined);
+});
+
+test("G9.77 a file that stays broken after every retry does not lock the player out: nearly complete and still = enter (missing ground drawn from the map picture)", () => {
+  const g = new MapCoverGate(0);
+  const broken = { joined: true, coverage: 0.9, failures: 1 };
+  let open: string | undefined;
+  let at = 0;
+  for (let t = 0; t <= 40_000 && !open; t += 100) {
+    open = g.step(t, broken).open;
+    at = t;
+  }
+  assert.equal(open, "stalled");
+  assert.ok(at >= MAP_COVER_AUTO_RETRIES * MAP_COVER_RETRY_MS, `ลองครบก่อน (${at} ms)`);
+  assert.ok(at >= MAP_COVER_STALL_MS);
+  // ของมาไม่ถึงเกณฑ์: ไม่ปล่อย ขึ้นปุ่มลองใหม่แทน
+  const low = new MapCoverGate(0);
+  for (let t = 0; t <= 60_000; t += 100) assert.equal(low.step(t, { joined: true, coverage: 0.6, failures: 2 }).open, undefined);
+});
+
+test("G9.77 before the room's arrival protection (60 s from joining) runs out, the Thai message and retry button show even while files still trickle in", () => {
+  assert.ok(MAP_COVER_GUARD_MS < ARRIVAL_GUARD_MS && MAP_COVER_GUARD_MS >= ARRIVAL_GUARD_MS - 10_000);
+  const g = new MapCoverGate(0);
+  g.step(0, { joined: false, coverage: undefined, failures: 0 });
+  let help = false;
+  let t = 1000;
+  // ของในจอเพิ่มทีละนิดทุก 5 วินาที (ไม่ถึงเกณฑ์ "ไม่คืบหน้า")
+  for (let c = 0.1; t < 1000 + MAP_COVER_GUARD_MS; t += 5000, c += 0.05) help = g.step(t, { joined: true, coverage: Math.min(0.95, c), failures: 0 }).help;
+  assert.equal(help, false, "ยังไม่ใกล้หมดช่วงกันโดน");
+  assert.equal(g.step(1000 + MAP_COVER_GUARD_MS, { joined: true, coverage: 0.96, failures: 0 }).help, true);
+});
+
+test("G9.77 itemsCoverage counts pieces; nothing in view is complete", () => {
+  assert.equal(itemsCoverage({ done: 3, total: 4, failures: 0 }), 0.75);
+  assert.equal(itemsCoverage({ done: 0, total: 0, failures: 0 }), 1);
+});
+
+// ---------- ภาพที่รอ: ชิ้นพื้น ไฟล์ของประกอบ/ประตู/คน (MapArt) และมอน ----------
+
+/** MapArt สร้างใน node ไม่ได้ (import.meta.env) จึงตั้งค่าภายในตรง ๆ เพื่อทดสอบการนับ */
+function fakeArt(opts: { tiles: number; fallback: number; files: Record<string, "ok" | "failed" | "loading">; failedTiles?: number; manifestFailed?: boolean; ready?: boolean }) {
+  const art = Object.create(MapArt.prototype) as MapArt & Record<string, unknown>;
+  const cache = new Map<string, { bitmap?: object; failed?: boolean; bytes: number }>();
+  for (const [file, st] of Object.entries(opts.files)) {
+    if (st === "ok") cache.set(file, { bitmap: {}, bytes: 1 });
+    if (st === "failed") cache.set(file, { failed: true, bytes: 0 });
+  }
+  Object.assign(art, {
+    manifest: opts.ready === false ? undefined : { tiles: [] },
+    stat: { tilesShown: opts.tiles, tilesFallback: opts.fallback },
+    visibleFiles: new Set(Object.keys(opts.files)),
+    cache,
+    failedTiles: opts.failedTiles ?? 0,
+    manifestFailed: !!opts.manifestFailed,
+    disposed: false,
+  });
+  return { art, cache };
+}
+
+test("G9.77 MapArt.arrivalItems: ground pieces in view drawn from real art + visible prop/gate/NPC files decoded; failures listed", () => {
+  const { art } = fakeArt({ tiles: 4, fallback: 1, files: { "props/gate.webp": "ok", "props/tree.webp": "loading", "npc/a.webp": "failed" }, failedTiles: 1 });
+  assert.deepEqual(art.arrivalItems(), { done: 4, total: 7, failures: 2 });
+  assert.equal(art.arrivalCoverage(), 4 / 7, "จอแรกใช้ตัวนับเดียวกัน");
+  const { art: none } = fakeArt({ tiles: 0, fallback: 0, files: {}, ready: false, manifestFailed: true });
+  assert.deepEqual(none.arrivalItems(), { done: 0, total: 1, failures: 1 }, "manifest ยังไม่มา/พลาด = 0 จาก 1");
+});
+
+test("G9.77 MapArt.retryFailed forgets failed files so the next frame asks for them again, and reloads a failed manifest", async () => {
+  const { art, cache } = fakeArt({ tiles: 2, fallback: 0, files: { "a.webp": "failed", "b.webp": "ok", "c.webp": "failed" } });
+  assert.equal(art.retryFailed(), 2);
+  assert.deepEqual([...cache.keys()], ["b.webp"]);
+  const { art: m } = fakeArt({ tiles: 0, fallback: 0, files: {}, ready: false, manifestFailed: true });
+  let fetched = 0;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async () => {
+    fetched++;
+    throw new Error("offline");
+  }) as typeof fetch;
+  try {
+    Object.assign(m, { base: "/art/x/", layout: { id: "meadow-01", width: 1, height: 1 }, stat: { tilesShown: 0, tilesFallback: 0, failures: 0 } });
+    assert.equal(m.retryFailed(), 1);
+    await new Promise((r) => setTimeout(r, 5));
+    assert.equal(fetched, 1, "ขอ manifest ใหม่");
+    assert.deepEqual(m.arrivalItems(), { done: 0, total: 1, failures: 1 }, "พลาดอีก = รอรอบหน้า");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("G9.77 monster art: slime uses preloaded art; youngleaf waits for its sheet (drawn as a slime until then) and retries a failed sheet", () => {
+  assert.equal(new SlimeView("s", "slime").artReady(), true);
+  const images: Array<{ src: string; onload?: () => void; onerror?: () => void }> = [];
+  class FakeImage {
+    src = "";
+    decoding = "";
+    onload?: () => void;
+    onerror?: () => void;
+    constructor() {
+      images.push(this);
+    }
+  }
+  Object.defineProperty(globalThis, "Image", { value: FakeImage, configurable: true, writable: true });
+  try {
+    const key = Object.keys(YOUNGLEAF_LOOKS).find((k) => k !== "leaf-slime")!;
+    const v = new YoungleafView("y", "youngleaf." + key, YOUNGLEAF_LOOKS[key as keyof typeof YOUNGLEAF_LOOKS]);
+    assert.equal(v.artReady(), false);
+    assert.equal(images.length, 1, "ขอแผ่นภาพครั้งเดียว");
+    images[0]!.onerror?.();
+    assert.equal(v.artFailed(), true);
+    assert.equal(v.artReady(), false);
+    assert.equal(images.length, 1, "พลาดแล้วไม่ขอซ้ำทุกเฟรม");
+    assert.equal(retryYoungleafAtlas(), 1);
+    assert.equal(images.length, 2);
+    assert.match(images[1]!.src, /concepts\.png\?retry=1$/, "ไม่ใช้แคชของครั้งที่พลาด");
+    assert.equal(v.artFailed(), false);
+  } finally {
+    Reflect.deleteProperty(globalThis, "Image");
+  }
+});
+
+test("G9.77 forest monsters count as ready only when their sheet decoded; a failed sheet is asked again with a new query", () => {
+  const forest = src("art/world/forest-view.ts");
+  assert.match(forest, /override artReady\(\)\{return !!this\.atlas\?\.complete&&this\.atlas\.naturalWidth>0;\}/);
+  assert.match(forest, /override artFailed\(\)\{return !!this\.atlas\?\.complete&&!this\.atlas\.naturalWidth;\}/);
+  assert.match(forest, /export function retryForestSheets\(\)/);
+  const world = src("art/world/world.ts");
+  assert.match(world, /mapChangeItems\(\)[\s\S]*?this\.props\?\.art\?\.arrivalItems\(\)[\s\S]*?m\.artReady\(\)/, "มอนในจอนับรวมกับของแมพ");
+  assert.match(world, /retryArt\(\): number \{\s*return \(this\.props\?\.art\?\.retryFailed\(\) \?\? 0\) \+ retryForestSheets\(\) \+ retryYoungleafAtlas\(\);/);
+});
+
+// ---------- จอ (ui/map-loading.ts) ----------
+
+class FakeNode {
+  hidden = false;
+  textContent = "";
+  className = "";
+  src = "";
+  alt = "";
+  type = "";
+  draggable = true;
+  width = 0;
+  height = 0;
+  readonly attrs = new Map<string, string>();
+  readonly kids: FakeNode[] = [];
+  readonly listeners = new Map<string, Array<(e: unknown) => void>>();
+  readonly props = new Map<string, string>();
+  readonly classes = new Set<string>();
+  readonly classList = {
+    add: (...c: string[]) => c.forEach((x) => this.classes.add(x)),
+    remove: (...c: string[]) => c.forEach((x) => this.classes.delete(x)),
+    contains: (c: string) => this.classes.has(c),
+  };
+  readonly style = { setProperty: (k: string, v: string) => void this.props.set(k, v) };
+  constructor(readonly tag: string) {}
+  append(n: FakeNode) {
+    this.kids.push(n);
+  }
+  setAttribute(k: string, v: string) {
+    this.attrs.set(k, v);
+    if (k === "src") this.src = v;
+  }
+  getAttribute(k: string) {
+    return k === "src" ? this.src || null : (this.attrs.get(k) ?? null);
+  }
+  addEventListener(type: string, fn: (e: unknown) => void) {
+    this.listeners.set(type, [...(this.listeners.get(type) ?? []), fn]);
+  }
+  focus() {}
+  remove() {}
+  all(): FakeNode[] {
+    return [this, ...this.kids.flatMap((k) => k.all())];
+  }
+}
+
+const winKeys: Array<(e: KeyboardEvent) => void> = [];
+let clock = 0;
+const realNow = performance.now.bind(performance);
+const reloads: number[] = [];
+let current: MapLoadingScreen | undefined;
+function screenPage() {
+  winKeys.length = 0;
+  reloads.length = 0;
+  clock = 10_000;
+  (performance as { now: () => number }).now = () => clock;
+  Object.assign(globalThis, {
+    document: { createElement: (t: string) => new FakeNode(t) },
+    window: {
+      addEventListener: (t: string, fn: (e: KeyboardEvent) => void) => t === "keydown" && winKeys.push(fn),
+      removeEventListener: (t: string, fn: (e: KeyboardEvent) => void) => {
+        const i = winKeys.indexOf(fn);
+        if (t === "keydown" && i >= 0) winKeys.splice(i, 1);
+      },
+    },
+    matchMedia: () => ({ matches: true }),
+    location: { reload: () => void reloads.push(1) },
+  });
+  const body = new FakeNode("body");
+  const screen = new MapLoadingScreen(body as unknown as HTMLElement);
+  current = screen;
+  const root = body.kids[0]!;
+  const find = (pred: (n: FakeNode) => boolean) => root.all().find(pred)!;
+  return {
+    screen,
+    root,
+    button: find((n) => n.tag === "button"),
+    title: find((n) => n.tag === "h1"),
+  };
+}
+function key(k: string, extra: Partial<KeyboardEvent> = {}) {
+  let blocked = false;
+  const e = { key: k, ctrlKey: false, metaKey: false, altKey: false, target: null, preventDefault() { blocked = true; }, stopImmediatePropagation() {}, ...extra } as unknown as KeyboardEvent;
+  for (const fn of [...winKeys]) fn(e);
+  return blocked;
+}
+afterEach(() => {
+  current?.destroy();
+  current = undefined;
+  (performance as { now: () => number }).now = realNow;
+  for (const k of ["document", "window", "matchMedia", "location"]) Reflect.deleteProperty(globalThis, k);
+});
+
+const items = (done: number, total: number, failures = 0) => ({ done, total, failures });
+
+test("G9.77 screen: Loading A markup (village picture, logo, track) with the destination name and badge; full-screen class shared with the first screen", () => {
+  const { screen, root, title } = screenPage();
+  assert.equal(root.className, "map-cover");
+  assert.equal(root.hidden, true);
+  screen.show("ทุ่งใบอ่อน", "meadow-01");
+  assert.equal(root.hidden, false);
+  const classes = root.all().map((n) => n.className);
+  for (const c of ["arrival-landscape", "arrival-scene", "arrival-logo", "arrival-caption", "arrival-track", "arrival-fill", "arrival-readout"]) assert.ok(classes.includes(c), c);
+  assert.match(root.all().find((n) => n.className === "arrival-scene")!.src, /art\/loading\/village-clean\.webp$/);
+  assert.match(root.all().find((n) => n.className === "arrival-logo")!.src, /upclass-online\.webp$/);
+  assert.equal(title.kids[1]!.textContent, "ทุ่งใบอ่อน");
+  assert.match(screen.read().badge, /meadow-01-badge/);
+  assert.equal(screen.read().text, `${MAP_COVER_TEXT.going} ทุ่งใบอ่อน`);
+  const css = src("ui/loading.css");
+  assert.match(css, /#arrival, \.map-cover \{\s*--art/);
+  assert.match(css, /#arrival\.leaving, \.map-cover\.leaving \{/);
+  assert.doesNotMatch(src("ui/town-panels.ts"), /class TransferScreen|\.tswitch/, "การ์ดเดิมที่จางตามเวลาเอาออกแล้ว");
+});
+
+test("G9.77 screen: closes only when the arrival view is ready; real percent; keys blocked until then (keyup is never blocked)", () => {
+  const { screen, root } = screenPage();
+  screen.show("ทุ่งใบอ่อน", "meadow-01");
+  const retry = () => 0;
+  assert.equal(key("w"), true, "เดิน");
+  assert.equal(key(" "), true, "ตี");
+  assert.equal(key("b"), true, "หน้าต่าง");
+  assert.equal(key("r", { ctrlKey: true }), false, "Ctrl+R ของเบราว์เซอร์ผ่านได้");
+  assert.equal(key("F5"), false);
+  assert.equal(screen.tick("transferring", { joined: false }, retry), false);
+  assert.equal(screen.read().percent, 0);
+  clock += 300;
+  assert.equal(screen.tick("connected", { joined: true }, retry), false);
+  assert.equal(screen.read().percent, 15);
+  assert.equal(screen.read().text, `${MAP_COVER_TEXT.loading} ทุ่งใบอ่อน`);
+  clock += 2000;
+  assert.equal(screen.tick("connected", { joined: true, mapId: "meadow-01", mapName: "ทุ่งใบอ่อน", items: items(5, 10) }, retry), false);
+  assert.equal(screen.read().percent, 59);
+  assert.equal(root.props.get("--progress"), "59%");
+  clock += 3000;
+  assert.equal(screen.tick("connected", { joined: true, mapId: "meadow-01", mapName: "ทุ่งใบอ่อน", items: items(10, 10) }, retry), false, "ครบเฟรมแรกยังไม่เปิด");
+  assert.equal(screen.isShown, true);
+  clock += MAP_COVER_PAINT_MS;
+  assert.equal(screen.tick("connected", { joined: true, mapId: "meadow-01", mapName: "ทุ่งใบอ่อน", items: items(10, 10) }, retry), true);
+  assert.equal(screen.isShown, false, "เริ่มจาง = ให้เล่นได้");
+  assert.equal(screen.read().percent, 100);
+  assert.equal(screen.read().open, "full");
+  assert.deepEqual(screen.read().openItems, items(10, 10));
+  assert.equal(screen.read().lastShownMs, 5300 + MAP_COVER_PAINT_MS);
+  assert.ok(root.classes.has("leaving"));
+  assert.equal(key("w"), false, "จอเริ่มจาง ปุ่มกลับมาใช้ได้");
+  assert.equal(winKeys.length, 0, "ถอดตัวกันปุ่มแล้ว");
+});
+
+test("G9.77 screen: a redirect to another room shows the map actually reached; a lost connection hides the screen so the game's message shows", () => {
+  const { screen, title, root } = screenPage();
+  screen.show("ทุ่งใบอ่อน", "meadow-01");
+  screen.tick("connected", { joined: true, mapId: "town-01", mapName: "หมู่บ้าน", items: items(0, 4) }, () => 0);
+  assert.equal(title.kids[1]!.textContent, "หมู่บ้าน");
+  assert.match(screen.read().badge, /town-01-badge/);
+  assert.equal(screen.tick("offline", { joined: false }, () => 0), false);
+  assert.equal(root.hidden, true);
+  assert.equal(winKeys.length, 0);
+});
+
+test("G9.77 screen: failed files retried automatically; after MAP_COVER_HELP_MS without progress a Thai message and retry button show", () => {
+  const { screen, button } = screenPage();
+  screen.show("ป่ากลวง", "hollowwood-01");
+  let asked = 0;
+  const retry = () => ++asked;
+  const frame = { joined: true, mapId: "hollowwood-01", mapName: "ป่ากลวง", items: items(3, 9, 1) };
+  for (let i = 0; i <= MAP_COVER_HELP_MS / 100; i++) {
+    screen.tick("connected", frame, retry);
+    clock += 100;
+  }
+  assert.equal(asked, MAP_COVER_AUTO_RETRIES, "ขอใหม่อัตโนมัติครบรอบ");
+  assert.equal(button.hidden, false, "ขึ้นปุ่มลองใหม่");
+  assert.equal(button.textContent, MAP_COVER_TEXT.retry);
+  assert.equal(screen.read().text, `${MAP_COVER_TEXT.slow} ป่ากลวง`);
+  assert.equal(screen.read().help, true);
+  assert.equal(key("Tab"), true, "Tab ไปที่ปุ่ม (ไม่ส่งเข้าเกม)");
+  assert.equal(key("Enter", { target: button as unknown as EventTarget }), false, "กดปุ่มด้วยคีย์บอร์ดได้");
+  button.listeners.get("click")![0]!({});
+  assert.equal(asked, MAP_COVER_AUTO_RETRIES + 1, "เข้าห้องแล้ว: ปุ่มขอภาพใหม่ ไม่โหลดหน้าใหม่");
+  assert.equal(reloads.length, 0);
+  assert.equal(button.hidden, true);
+  assert.equal(screen.isShown, true, "ยังไม่ปล่อยเข้า");
+});
+
+test("G9.77 screen: stuck before the new room answers = the retry button reloads the page (ticket kept for 30 s in this tab)", () => {
+  const { screen, button } = screenPage();
+  screen.show("ทุ่งใบอ่อน", "meadow-01");
+  for (let i = 0; i <= MAP_COVER_HELP_MS / 500; i++) {
+    screen.tick("transferring", { joined: false }, () => 0);
+    clock += 500;
+  }
+  assert.equal(button.hidden, false);
+  button.listeners.get("click")![0]!({});
+  assert.equal(reloads.length, 1);
+});
+
+// ---------- ฉาก (FieldScene.ts ส่วนย้ายแมพ) ----------
+
+test("G9.77 scene: the transfer stays open (no input sent, journey waits) until the screen says the arrival view is ready", () => {
+  const scene = src("scenes/FieldScene.ts");
+  const body = scene.slice(scene.indexOf("private checkArrival("), scene.indexOf("private *targetCandidates("));
+  const tick = body.indexOf("screen.tick(");
+  assert.ok(tick > 0 && tick < body.indexOf("this.transferTo = undefined"), "ถามจอก่อนปล่อย");
+  assert.match(body, /if \(!open\) return;/);
+  assert.match(body, /this\.mapId === here \? \(this\.world\.mapChangeItems\?\.\(\)/, "นับของของแมพที่ตัวเราอยู่จริงเท่านั้น");
+  assert.match(body, /this\.keyTaps\.clear\(\);/);
+  assert.ok(body.indexOf("this.journey?.arrive(") > body.indexOf("this.transferTo = undefined"), "นำทางข้ามแมพไปต่อหลังจอปิด");
+  assert.match(scene, /new MapLoadingScreen\(\)/);
+  assert.ok(body.indexOf("this.link.sendArrived?.()") > body.indexOf("this.transferTo = undefined"), "จอเปิดแล้วบอกห้อง (จบช่วงกันโดน)");
+  assert.match(scene, /this\.arrival = undefined;\s*\/\/[^\n]*\n\s*this\.link\.sendArrived\?\.\(\);/, "จอแรกปิดแล้วบอกห้องด้วย");
+  const conn = src("net/connection.ts");
+  assert.match(conn, /sendArrived\(\): boolean \{\s*if \(this\.roomName === ROOM_TOWN\) return false;\s*return this\.send\(C2S\.arrived, \{\}\);/, "เมืองไม่มีตัวรับ arrived (Colyseus ตัดการเชื่อมต่อ) จึงไม่ส่ง");
+  assert.match(scene, /if \(!this\.transferScreen\?\.isShown && this\.journey\?\.timedOut\(/, "จอโหลดขึ้นอยู่ไม่ยกเลิกนำทาง");
+  // เดิมใช้อยู่แล้ว: ระหว่างย้ายแมพไม่ส่งคำสั่งเดิน/ตี (transferTo ยังอยู่จนจอเปิด)
+  assert.match(scene, /connected: this\.link\.status === "connected" && this\.transferTo === undefined/);
+});

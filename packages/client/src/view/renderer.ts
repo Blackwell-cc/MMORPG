@@ -192,6 +192,10 @@ export type ScreenRect = { readonly x: number; readonly y: number; readonly w: n
 export interface WorldRenderer {
   /** Fraction of the initial visible map already drawn. */
   arrivalCoverage?(): number;
+  /** (G9.77) ของในจอที่จอโหลดเปลี่ยนแมพรอ (ชิ้นพื้น ของประกอบ ประตู คน มอน) */
+  mapChangeItems?(): { done: number; total: number; failures: number };
+  /** (G9.77) ขอไฟล์ภาพที่โหลดพลาดใหม่ */
+  retryArt?(): number;
   outfitPortrait?(): PlayerStats["outfitPortrait"];
   rangedPortrait?(archer: boolean): PlayerStats["rangedPortrait"];
   rangedCast?(e: import("@upclass/shared").ActionEvent, elapsed: number): void;

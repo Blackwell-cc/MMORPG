@@ -33,6 +33,11 @@ export const C2S = {
    * แล้วตัดซ็อกเก็ตนี้เองแบบหลุด (รอต่อใหม่ 30 วินาที HP ตำแหน่ง ล้มอยู่ เหมือนเดิมทุกอย่าง)
    */
   closingPage: "closingPage",
+  /**
+   * (G9.77 แชมป์ ทีม G 23 ธ.ค.) จอโหลดปิดแล้ว (ย้ายแมพหรือเข้าเกม) · ไม่มีข้อมูล · ห้องทุ่งเท่านั้น (เมืองไม่มีมอนและไม่มีตัวรับ จึงไม่ส่ง)
+   * จบช่วงกันโดนตอนมาถึง (server rooms/arrival-guard.ts) · ส่งซ้ำไม่มีผล ไม่เริ่มและไม่ต่อเวลา
+   */
+  arrived: "arrived",
   changeJob: "changeJob",
   /** G4.25 isolated loopback playtest only; normal rooms do not register this message. */
   noviceLab: "noviceLab",

@@ -126,6 +126,16 @@ export class SlimeView {
     return SLIME_ART_SCALE;
   }
 
+  /** (G9.77) ภาพของมอนตัวนี้พร้อมวาดแล้ว (จอโหลดเปลี่ยนแมพรอ) · สไลม์ใช้ภาพที่โหลดก่อนเข้าฉาก */
+  artReady(): boolean {
+    return true;
+  }
+
+  /** (G9.77) ภาพของมอนตัวนี้โหลดพลาด รอขอใหม่ */
+  artFailed(): boolean {
+    return false;
+  }
+
   get x(): number {
     return toDemo(this.wx);
   }

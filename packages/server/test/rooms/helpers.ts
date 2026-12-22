@@ -41,6 +41,8 @@ export async function makeRoom(
     youngleafSites: [],
     // Tests with fixed HP/kill timing model unshielded targets. BREAK suites opt in via rest.
     monsterBreak: false,
+    // (G9.77) ชุดทดสอบเดิมจำลองผู้เล่นที่อยู่ในเกมแล้ว: ไม่มีช่วงกันโดนตอนมาถึง · เทสต์ช่วงนี้ใส่ arrivalGuardMs เอง
+    arrivalGuardMs: 0,
     ...rest,
   });
   const room = (await colyseus.createRoom(ROOM_FIELD, {})) as unknown as FieldRoom;

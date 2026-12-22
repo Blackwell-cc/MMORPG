@@ -58,7 +58,7 @@ import {
   type ChatResult,
   type ChatSendMessage,
 } from "@upclass/shared";
-import { roomForMap, TRANSFER_TICKET_MS } from "@upclass/shared/data/world.ts";
+import { ROOM_TOWN, roomForMap, TRANSFER_TICKET_MS } from "@upclass/shared/data/world.ts";
 import { TUNING } from "../config/tuning.ts";
 import { TH, type LinkStatus } from "../logic/text-th.ts";
 import { readInviteReject, readServerFull, type BetaJoinOptions } from "@upclass/shared/beta.ts";
@@ -504,6 +504,14 @@ export class ColyseusLink implements GameLink {
   /** ห้องที่อยู่ตอนนี้ หรือห้องที่กำลังจะเข้า (ทดสอบ) */
   get currentRoomName(): string {
     return this.roomName;
+  }
+
+  /**
+   * (G9.77) จอโหลดปิดแล้ว: จบช่วงกันโดนตอนมาถึงในห้องทุ่ง · เมืองไม่มีตัวรับข้อความนี้ (Colyseus ตัดการเชื่อมต่อ) จึงไม่ส่ง
+   */
+  sendArrived(): boolean {
+    if (this.roomName === ROOM_TOWN) return false;
+    return this.send(C2S.arrived, {});
   }
 
   debugDrop(): void {

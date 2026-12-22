@@ -85,7 +85,7 @@ export class HeldKeyBlock {
 
 /**
  * (G18.11) ปุ่มเดินที่ใช้ได้ในเฟรมนี้ · covered = ยังย้ายแมพอยู่ หรือจอเปลี่ยนแมพยังบังจอ
- * ห้องใหม่อาจมาถึงเร็วมาก (71 ms ในเครื่อง) แต่จอเปลี่ยนแมพแสดงอย่างน้อย TRANSFER_SCREEN_MIN_MS:
+ * ห้องใหม่อาจมาถึงเร็วมาก (71 ms ในเครื่อง) แต่จอเปลี่ยนแมพยังบังอยู่จนแมพพร้อม (G9.77 ui/map-loading.ts อย่างน้อย MAP_COVER_MIN_MS):
  * ปุ่มที่กดตอนจอยังบังอยู่ (มองไม่เห็นแมพ) ไม่นับจนกว่าจะปล่อย ตัวจึงไม่ไหลเองใต้จอ (town-1920b ข้อ 7-2 ไหล 83 px)
  */
 export function usableMoveKeys(block: HeldKeyBlock, keys: MoveKeys, covered: boolean): MoveKeys {

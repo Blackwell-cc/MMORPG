@@ -1,0 +1,138 @@
+// (G9.77 แชมป์ ทีม G · เจ้าของสั่ง 23 ธ.ค.) จอโหลดตอนเปลี่ยนแมพ: ขึ้นเต็มจอทุกครั้ง เตรียมแมพให้พร้อมก่อน แล้วค่อยให้เข้าเล่น
+//
+// ลำดับ: ได้ตั๋ว → ออกห้องเดิม → เข้าห้องใหม่ทันที (ใช้ตั๋วภายในไม่กี่ร้อย ms ไม่เสี่ยงตั๋วหมดอายุ 30 วินาที)
+//   → ห้องส่งตัวเรามา → ฉากสร้างแมพใหม่ที่จุดมาถึง → รอของในจอครบ (พื้น ของประกอบ ประตู คน มอน) ถอดรหัสแล้ว
+//   และวาดลงจอติดกันหลายเฟรม → จางจอออก
+// ไม่โหลดแมพก่อนเข้าห้อง: ก่อนเข้าห้องไม่รู้จุดมาถึงจริง (ห้องอาจพาไปห้องอื่น) และไม่รู้ว่ามอนตัวไหนอยู่ในจอ
+//
+// เปอร์เซ็นต์ = ขั้นที่ผ่านจริง + ส่วนของของในจอที่โหลดแล้ว (ไม่ใช่ตัวจับเวลา) · ถึง 100 เมื่อเปิดเท่านั้น
+
+import { ARRIVAL_GUARD_MS } from "@upclass/shared";
+
+/** แสดงอย่างน้อยเท่านี้ แมพที่อยู่ในแคชผ่านเร็วโดยไม่กะพริบ */
+export const MAP_COVER_MIN_MS = 500;
+/** ของในจอครบติดกันนานเท่านี้ (หลายเฟรมที่วาดจริง ไม่ใช่แค่ไฟล์มาครบ) ถึงเปิด */
+export const MAP_COVER_PAINT_MS = 120;
+/** มีไฟล์โหลดพลาด: ขอใหม่ทุกเท่านี้ ไม่เกิน MAP_COVER_AUTO_RETRIES รอบ */
+export const MAP_COVER_RETRY_MS = 3000;
+export const MAP_COVER_AUTO_RETRIES = 3;
+/** ไม่มีอะไรคืบหน้านานเท่านี้ = ขึ้นข้อความพร้อมปุ่มลองใหม่ (ไฟล์ใหญ่สุดของแมพ ~2.7 MB ที่ 1.6 Mbps ใช้ ~14 วินาที) */
+export const MAP_COVER_HELP_MS = 20000;
+/** ลองใหม่ครบแล้วยังพลาด แต่ของในจอมาแล้วอย่างน้อยเท่านี้และนิ่ง: เปิดให้เล่น ชิ้นพื้นที่ขาดวาดจากภาพแผนที่ (เหมือนจอแรก) */
+export const MAP_COVER_STALL_COVERAGE = 0.85;
+export const MAP_COVER_STALL_MS = 5000;
+/**
+ * ห้องกันตัวเราจากมอนนานสุด ARRIVAL_GUARD_MS นับจากเข้าห้อง (server rooms/arrival-guard.ts)
+ * จอยังบังอยู่ใกล้หมดช่วงนั้น: ขึ้นข้อความพร้อมปุ่มลองใหม่เสมอ ผู้เล่นรู้ตัว ไม่ถูกตีตายหลังจอเงียบ ๆ
+ */
+export const MAP_COVER_GUARD_MS = ARRIVAL_GUARD_MS - 5000;
+
+export type MapCoverOpen = "full" | "stalled";
+
+/** ของที่จอโหลดเห็นในเฟรมนี้ */
+export interface MapCoverInput {
+  /** เข้าห้องใหม่แล้ว (ห้องตอบรับตั๋ว) */
+  joined: boolean;
+  /** ส่วนของของในจอที่พร้อมแล้ว 0–1 · undefined = ยังไม่มีตัวเราในแมพใหม่ */
+  coverage: number | undefined;
+  /** ไฟล์ของแมพนี้ที่โหลดพลาดและยังไม่ได้ขอใหม่ */
+  failures: number;
+}
+
+export interface MapCoverStep {
+  percent: number;
+  /** เปิดให้เล่นได้แล้ว */
+  open?: MapCoverOpen;
+  /** ขอไฟล์ที่พลาดใหม่ตอนนี้ */
+  retry: boolean;
+  /** ขึ้นข้อความโหลดนานพร้อมปุ่มลองใหม่ */
+  help: boolean;
+}
+
+/** เปอร์เซ็นต์จากขั้นจริง: ยังไม่เข้าห้อง 0–10 · เข้าห้องแล้ว 15 · ตัวเราอยู่ในแมพใหม่ 20 + ของในจอ 79 ส่วน */
+export function mapCoverPercent(joined: boolean, coverage: number | undefined): number {
+  if (!joined) return 0;
+  if (coverage === undefined) return 15;
+  return Math.min(99, 20 + Math.floor(79 * Math.min(1, Math.max(0, coverage))));
+}
+
+/** ตัวตัดสินของจอโหลดหนึ่งรอบ (เวลาส่งเข้ามา ทดสอบได้โดยไม่ใช้นาฬิกาจริง) */
+export class MapCoverGate {
+  private readyAt: number | undefined;
+  private best = -1;
+  private progressAt: number;
+  private retries = 0;
+  private retryAt: number;
+  private joined = false;
+  private opened: MapCoverOpen | undefined;
+  private joinedAt: number | undefined;
+
+  constructor(private readonly shownAt: number) {
+    this.progressAt = shownAt;
+    this.retryAt = shownAt;
+  }
+
+  /** ไฟล์อื่นของหน้าโหลดเสร็จ หรือกดลองใหม่ = ยังคืบหน้า */
+  touch(now: number): void {
+    this.progressAt = now;
+  }
+
+  /** กดปุ่มลองใหม่: นับรอบขอใหม่อัตโนมัติจากศูนย์ */
+  manualRetry(now: number): void {
+    this.retries = 0;
+    this.retryAt = now;
+    this.progressAt = now;
+  }
+
+  step(now: number, input: MapCoverInput): MapCoverStep {
+    if (this.opened) return { percent: 100, open: this.opened, retry: false, help: false };
+    if (input.joined && !this.joined) {
+      this.joined = true;
+      this.joinedAt = now;
+      this.progressAt = now;
+    }
+    const coverage = input.joined ? input.coverage : undefined;
+    const score = coverage === undefined ? (input.joined ? 0 : -1) : 1 + coverage;
+    if (score > this.best) {
+      this.best = score;
+      this.progressAt = now;
+    }
+    const percent = mapCoverPercent(input.joined, coverage);
+    let retry = false;
+    if (input.failures > 0 && this.retries < MAP_COVER_AUTO_RETRIES && now - this.retryAt >= MAP_COVER_RETRY_MS) {
+      this.retries++;
+      this.retryAt = now;
+      retry = true;
+    }
+    const still = now - this.progressAt;
+    let open: MapCoverOpen | undefined;
+    if (coverage !== undefined && coverage >= 1) {
+      this.readyAt ??= now;
+      if (now - this.readyAt >= MAP_COVER_PAINT_MS && now - this.shownAt >= MAP_COVER_MIN_MS) open = "full";
+    } else {
+      this.readyAt = undefined;
+      // ไฟล์เสียถาวร (ลองครบแล้วยังพลาด) ไม่ขังผู้เล่นไว้หลังจอ: ของเกือบครบและนิ่ง = เข้าได้
+      if (coverage !== undefined && coverage >= MAP_COVER_STALL_COVERAGE && input.failures > 0 &&
+          this.retries >= MAP_COVER_AUTO_RETRIES && still >= MAP_COVER_STALL_MS && now - this.shownAt >= MAP_COVER_MIN_MS) open = "stalled";
+    }
+    if (open) {
+      this.opened = open;
+      return { percent: 100, open, retry: false, help: false };
+    }
+    const guardEnding = this.joinedAt !== undefined && now - this.joinedAt >= MAP_COVER_GUARD_MS;
+    return { percent, retry, help: still >= MAP_COVER_HELP_MS || guardEnding };
+  }
+}
+
+/** ของในจอ: นับเป็นชิ้น (ชิ้นพื้น ภาพของประกอบ/คน มอนแต่ละตัว) */
+export interface ArrivalItems {
+  done: number;
+  total: number;
+  /** ไฟล์ที่โหลดพลาดและยังไม่ได้ขอใหม่ */
+  failures: number;
+}
+
+/** ส่วนที่พร้อม 0–1 · ไม่มีอะไรในจอเลย = พร้อม */
+export function itemsCoverage(items: ArrivalItems): number {
+  return items.total <= 0 ? 1 : Math.min(1, Math.max(0, items.done / items.total));
+}

@@ -1,7 +1,7 @@
 import { paintMageCast, paintMageGround, paintMageImpact, paintMageStatus } from "./mage-battle-fx.ts";
 import { trialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import type { HitEvent } from "@upclass/shared";
-import { ForestView } from "./forest-view.ts";
+import { ForestView, retryForestSheets } from "./forest-view.ts";
 // ตัววาดโลกด้วยภาพที่เจ้าของอนุมัติ: วาดลงผืนผ้าใบ 2D ที่วางทับกล้อง Phaser ด้วยฟังก์ชันวาดของ Codex
 // ทำไมใช้ผืนผ้าใบ 2D: ภาพต้นแบบของ Codex ทั้งตัวละคร เอฟเฟกต์ เลข และเสียง เขียนด้วย Canvas 2D
 // เรียกโค้ดเดิมได้ตรงตัว จึงได้ภาพตรงต้นแบบที่สุดโดยไม่วาดใหม่ Phaser ยังดูแลฉาก กล้อง และการกดปุ่มเหมือนเดิม
@@ -84,7 +84,7 @@ import { markers as rallyMarkers } from "./codex/warrior-v99g/warrior-play-v103/
 import { trainingCapOn, lookBits, type WornGear } from "../../logic/warrior-look.ts";
 import { MarkArt } from "./archer-mark.ts";
 import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
-import { YoungleafView } from "./youngleaf-view.ts";
+import { retryYoungleafAtlas, YoungleafView } from "./youngleaf-view.ts";
 import { splitDamage, YOUNGLEAF_LOOKS, youngleafKey } from "./youngleaf-look.ts";
 import { CENTER, monsterTag, placeFor, SFX, sfxFor, type SfxPlace } from "./sfx-bank.ts";
 import { toDemo, UNIT } from "./units.ts";
@@ -110,6 +110,8 @@ import { outfitReady } from "./outfit-layers.ts";
 /** (ลูกทีม ค รอบ 12) ภาพของตก V93 ที่โหลดแล้ว ตามรหัสไอเทม · ความสูงตัววุ้นเดิมของ loot.mjs ที่ s = 1 (y −18 ถึง 16) */
 const DROP_ART = new Map<string, HTMLImageElement>();
 const DROP_ICON_HEIGHT = 34;
+/** (G9.77) มอนที่ยืนห่างขอบกล้องไม่เกินเท่านี้ (พิกเซลโลก) นับว่าอยู่ในจอ: ตัวสูงยื่นเข้าจอได้ */
+const MONSTER_VIEW_PAD = 160;
 
 /**
  * G7.27 ขยายสองเท่าจาก 0.4 โดยไม่แตะระยะเก็บของ
@@ -288,6 +290,8 @@ export class ArtWorld implements WorldRenderer {
   private walkMarkers: readonly WalkMarkerView[] = [];
   private readonly walkLog = new WalkLayerLog();
   private readonly monsters = new Map<string, SlimeView>();
+  /** (G9.77) กล้องของเฟรมที่วาดล่าสุด (พิกเซลโลก) */
+  private lastView: { x: number; y: number; width: number; height: number } | undefined;
   private readonly drops = new Map<string, DropView>();
   private readonly warnings = new Set<WarningView>();
   private effects: DemoEffect[] = [];
@@ -451,6 +455,30 @@ export class ArtWorld implements WorldRenderer {
   /** ตัวเลขการโหลดพื้นแบบเป็นชิ้น (ไว้ตรวจ FPS และหน่วยความจำ) */
   arrivalCoverage(): number {
     return this.props?.art?.arrivalCoverage() ?? 1;
+  }
+
+  /**
+   * (G9.77) ของที่จอโหลดเปลี่ยนแมพรอ: ชิ้นพื้นและไฟล์ของประกอบ/ประตู/คนในกล้อง (MapArt) + มอนในกล้องที่ภาพยังไม่มา
+   * กล้อง = เฟรมที่วาดล่าสุด (ภาพที่เห็นจริง) · แมพไม่มีภาพแยกชิ้น = พื้นวาดเองทันที
+   */
+  mapChangeItems(): { done: number; total: number; failures: number } {
+    const map = this.props?.art?.arrivalItems() ?? { done: 0, total: 0, failures: 0 };
+    let { done, total, failures } = map;
+    const v = this.lastView;
+    if (!v) return { done: 0, total: Math.max(1, total), failures };
+    for (const m of this.monsters.values()) {
+      if (m.hidden || !m.alive) continue;
+      if (m.wx < v.x - MONSTER_VIEW_PAD || m.wx > v.x + v.width + MONSTER_VIEW_PAD || m.wy < v.y - MONSTER_VIEW_PAD || m.wy > v.y + v.height + MONSTER_VIEW_PAD) continue;
+      total++;
+      if (m.artReady()) done++;
+      else if (m.artFailed()) failures++;
+    }
+    return { done, total, failures };
+  }
+
+  /** (G9.77) ขอไฟล์ภาพที่โหลดพลาดใหม่ (ภาพแมพ แผ่นมอน) · คืนจำนวนที่ขอใหม่ */
+  retryArt(): number {
+    return (this.props?.art?.retryFailed() ?? 0) + retryForestSheets() + retryYoungleafAtlas();
   }
 
   mapArtStats(): MapArtStats | undefined {
@@ -1148,6 +1176,7 @@ export class ArtWorld implements WorldRenderer {
     const view = cam.worldView;
     const zoom = cam.zoom;
     this.labelZoom = zoom;
+    this.lastView = { x: view.x, y: view.y, width: view.width, height: view.height };
     const now = nowS();
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
