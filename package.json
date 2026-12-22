@@ -17,6 +17,7 @@
     "beta:backup": "node tools/beta-backup.mjs",
     "beta:restore": "node tools/beta-restore.mjs",
     "beta:invites": "node tools/beta-invites.mjs",
+    "beta:feedback": "node --import tsx tools/beta-feedback.mts",
     "beta:smoke": "node --import tsx tools/beta-smoke.mts",
     "beta:load": "node --import tsx tools/load/bots.mts",
     "dev:server": "npm run dev -w @upclass/server",

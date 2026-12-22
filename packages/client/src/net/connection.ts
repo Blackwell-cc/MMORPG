@@ -53,6 +53,8 @@ import {
   type ChatEvent,
   type ChatReportMessage,
   type ChatReportResult,
+  type FeedbackResult,
+  type FeedbackSendMessage,
   type ChatResult,
   type ChatSendMessage,
 } from "@upclass/shared";
@@ -449,6 +451,10 @@ export class ColyseusLink implements GameLink {
     return this.send(C2S.chatSync, {});
   }
 
+  sendFeedback(msg: FeedbackSendMessage): boolean {
+    return this.send(C2S.feedbackSend, msg);
+  }
+
   /** (G11.2 แชมป์ ทีม E) คำขอปาร์ตี้ */
   sendParty(action: PartyAction, msg: { requestId: string } & Record<string, unknown>): boolean {
     return this.send(PARTY_MESSAGE[action], msg);
@@ -680,6 +686,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.chatResult, (e: ChatResult) => this.emitter.emit("chatResult", e));
     room.onMessage(S2C.chatBlocks, (e: ChatBlocksEvent) => this.emitter.emit("chatBlocks", e));
     room.onMessage(S2C.chatReportResult, (e: ChatReportResult) => this.emitter.emit("chatReportResult", e));
+    room.onMessage(S2C.feedbackResult, (e: FeedbackResult) => this.emitter.emit("feedbackResult", e));
     // (ลูกทีม ข 14 ธ.ค.) ระบบเติบโต
     room.onMessage(S2C.growth, (e) => this.emitter.emit("growth", e));
     room.onMessage(S2C.allocateStatsResult, (e) => this.emitter.emit("allocateStatsResult", e));

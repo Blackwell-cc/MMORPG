@@ -17,6 +17,7 @@ import { HOTBAR_KEYS } from "../logic/hotbar-items.ts";
 import { SOUND_GROUPS, soundSettings, type SoundGroup, type SoundSettings, type SoundStore } from "../logic/sound-settings.ts";
 import { SKILL_KEYS } from "../logic/warrior-skills.ts";
 import { TH } from "../logic/text-th.ts";
+import { FEEDBACK_OPEN_EVENT, FEEDBACK_TEXT } from "../logic/feedback-send.ts";
 import { closeButton, el, ensurePanelStyle, keepFromGame } from "./town-panels.ts";
 
 const STYLE_ID = "upclass-hud-windows-style";
@@ -35,7 +36,7 @@ function iconNode(index: number, className: string, parent?: HTMLElement): HTMLE
 }
 
 /** กรอบหน้าต่างแบบกระดานภารกิจ: หัว (ไอคอน ชื่อ ปุ่มปิด) เนื้อหา และแถบล่างสองฝั่ง */
-abstract class HudWindow {
+export abstract class HudWindow {
   protected readonly root: HTMLDivElement;
   protected readonly frame: HTMLElement;
   protected readonly titleEl: HTMLSpanElement;
@@ -478,6 +479,16 @@ export class SettingsWindow extends HudWindow {
     this.noteLeft.append(SND.savedHere);
     this.noteRight.textContent = "";
     this.noteRight.classList.add("set-foot-btns");
+    // (G17.32 แชมป์ ทีม G) ส่งความเห็นถึงทีม: ปิดหน้าตั้งค่าแล้วเปิดหน้าต่างความเห็น (ui/feedback-window.ts ฟังเหตุการณ์นี้)
+    const feedback = el("button", "set-btn set-feedback", this.noteRight);
+    feedback.type = "button";
+    feedback.title = FEEDBACK_TEXT.openHint;
+    iconNode(ICON.mail, "set-feedback-ico", feedback);
+    feedback.append(FEEDBACK_TEXT.open);
+    feedback.addEventListener("click", () => {
+      this.close();
+      window.dispatchEvent(new CustomEvent(FEEDBACK_OPEN_EVENT, { detail: host }));
+    });
     const reset = el("button", "set-btn set-reset", this.noteRight);
     reset.type = "button";
     reset.title = SND.resetHint;
@@ -888,6 +899,7 @@ function ensureStyle(): void {
 .set-field.no-ring .set-target::before{border:0;box-shadow:none;bottom:-2px;height:15px}
 .hwin-settings .tboard-note{left:48px;right:48px;bottom:8px;height:46px;align-items:center;font-size:17px;color:#e4eedb}
 .set-foot-btns{display:flex;gap:16px}
+.set-feedback-ico{width:24px;height:24px;margin-left:-4px}
 .set-reset,.set-done{width:178px;height:43px}
 .set-done{background:linear-gradient(#ffe58d,#e89c33);box-shadow:inset 0 0 0 2px #ffefbb,0 2px #784412}
 `;
