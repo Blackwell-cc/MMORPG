@@ -209,14 +209,16 @@ async function pickAndPlay(page, job, tag) {
   const picker = await waitFor("หน้าเลือก", async () => ((await where(page)).startsWith("/characters.html") ? true : undefined), 20_000);
   await waitFor("ปุ่มเข้าเกมพร้อม", async () => pickerReady(page), 10_000);
   const ui = await page.eval(`({ cards: document.querySelectorAll('[data-card]').length, lab: document.querySelector('#lab').hidden,
+    jobs: [...document.querySelectorAll('[data-card]')].map((c) => c.dataset.card),
     trial: [...document.querySelectorAll('[data-card] small')].map((s) => s.textContent) })`);
   await page.eval(`(() => { document.querySelector('[data-card="${job}"]').click(); document.querySelector('#enter').click(); return true; })()`);
   const url = await waitFor("หน้าเกมพร้อมอาชีพ", async () => { const u = await where(page); return u.includes(PARAM[job]) ? u : undefined; }, 15_000);
   await enterGame(page);
   const key = await expectedKey(page, job);
   const row = await waitFor("ตัวละครในเซฟ", async () => player(key), 20_000);
+  // (G18.29 แชมป์ 23 ธ.ค.) หน้าเลือกวันนี้มีป้าย "ทดลอง" เฉพาะการ์ด Archer · ตรวจว่ามีการ์ด 3 อาชีพและทุกการ์ดมีคำอธิบาย แทนการนับคำ "ทดลอง"
   check(`${tag}a`, `${job}: / ไปหน้าเลือก (ปุ่ม Lv.10 ซ่อน) → ${url} → รหัสเชิญ ตั้งชื่อ → ตัวละครรหัส${job === "warrior" ? "เดิม" : ` ${job}:`} เลเวล 1 ไม่มีเหรียญโหมดทดลอง`,
-    picker && ui.cards === 4 && ui.lab === true && ui.trial.filter((t) => t.includes("ทดลอง")).length === 2 && row.level === 1 && coins(row.player_id) < 1000,
+    picker && ui.cards === 4 && ui.lab === true && ["warrior", "mage", "archer"].every((j) => ui.jobs.includes(j)) && ui.trial.length === 4 && ui.trial.every((t) => t.trim()) && row.level === 1 && coins(row.player_id) < 1000,
     { url, ui, level: row.level, coins: coins(row.player_id), key: key.slice(0, 8) });
 
   // ตีมอนด้วย AUTO จนได้ EXP ลงเซฟ (เซิร์ฟเวอร์ตัดสินการโดน ฆ่า และรางวัล)
