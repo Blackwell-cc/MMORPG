@@ -37,34 +37,14 @@ export const ITEM_ART_FILES: Readonly<Record<string, ItemArt>> = {
  */
 /** (อุปกรณ์ ขั้น B) ชื่อไฟล์ภาพใน art/final/items-v93/png ของรหัสอุปกรณ์ · weapon.traveler-sword → traveler-sword · G7.56 คงรหัสหมวกเดิมและใช้ผ้าคาดหัวใบโอ๊ก */
 export function equipmentIconFile(itemTypeId: string): string {
-  if (itemTypeId === ITEM.leatherCap) return "oak-headband";
-  // (G7.105) Codex named the starter pieces after the Novice rig parts (novice-b-items/parts.json), not the item ids.
-  if (itemTypeId === ITEM.starterSword) return "starterSword";
-  if (itemTypeId === ITEM.starterShield) return "starterShield";
-  return itemTypeId.slice(itemTypeId.indexOf(".") + 1);
+  return itemTypeId === ITEM.leatherCap ? "oak-headband" : itemTypeId.slice(itemTypeId.indexOf(".") + 1);
 }
 
 /**
- * (G7.105) Equipment whose icon files have not arrived yet. They show the V97 unknown badge
- * (pickItemIcon fallback) instead of a broken image. Empty since 23 Dec 2026: the starter sword and
- * shield use Codex's approved rig parts as they are (see ICON_FIT).
+ * Equipment whose icon files have not arrived yet. G7.105 starter arms now use
+ * 256px transparent exports of the approved Novice B weapon paintings.
  */
 export const ICONS_PENDING: readonly string[] = [];
-
-/**
- * (G7.105 แชมป์ 23 ธ.ค. 2026) Icons whose picture has no margin of its own: Codex's raw starter parts
- * novice-b-items/starterSword.png (374 × 325) and starterShield.png (322 × 419), cropped tight and not square.
- * The slot keeps their proportions (object-fit: contain) and draws the longer side at this share of the slot,
- * the share the training sword fills in its own icon (bron/training-sword.png, longer side 0.84), so they sit
- * at the size of the other weapons. Layout only: no picture is drawn or edited.
- */
-export const ICON_FIT: Readonly<Record<string, number>> = { [ITEM.starterSword]: 0.84, [ITEM.starterShield]: 0.84 };
-
-/** CSS padding (px) that shrinks this item's icon inside a size × size box (ICON_FIT) · 0 = fills the box as before */
-export function iconFitPadding(itemTypeId: string | undefined, size: number): number {
-  const fit = itemTypeId && Object.hasOwn(ICON_FIT, itemTypeId) ? ICON_FIT[itemTypeId]! : 1;
-  return Math.round(size * (1 - fit) * 50) / 100;
-}
 
 export const EXTRA_ITEM_ICONS: Readonly<Record<string, string>> = {
   [ITEM.hpPotionS]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/hp-s.png`,
@@ -115,8 +95,7 @@ export function pickItemIcon(itemTypeId: string | undefined, size: number, prefe
 export const EXTRA_ITEM_CONTENT: Readonly<Record<string, number>> = {
   "oak-guard": 0.927, "spore-sage": 0.854, "ranger-leaf": 0.729, "oakwing-quiver": 0.935,
   "novice-b-shirt":0.688,"novice-b-pants":0.824,
-  // (G7.105) tight crops, measured like the rest; the ground never shows them (no loot table, no discarding)
-  "starterSword": 1, "starterShield": 1,
+  "starter-sword":0.844,"starter-shield":0.844,
   "acorn-bow": 0.797, "leaf-staff": 0.73, "puffcap-book": 0.777,
   "azure-wolf-outfit": 0.824, "azure-wolf-pants": 0.695, "azure-wolf-shield": 0.84, "azure-wolf-sword": 0.918,
   "oak-headband": 0.504, "hp-l": 0.883, "hp-m": 0.789, "hp-s": 0.664,

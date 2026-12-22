@@ -60,19 +60,22 @@ test("(อุปกรณ์ ขั้น B) ไอคอน 132 ชิ้น: �
       continue;
     }
     const id = equipmentIconFile(type);
-    // (G7.105) ดาบและโล่เริ่มต้นยังไม่มีไฟล์ไอคอน = ป้าย unknown (ตรวจใน starter-arms.test.ts)
+    // G7.105 traces the starter icon files and their originals in starter-arms.test.ts.
     if(ICONS_PENDING.includes(type)){assert.equal(pickItemIcon(type,48).kind,'unknown');continue;}
+    if(id==='starter-sword'||id==='starter-shield'){
+      const url='/art/novice-b-items/'+id+'.png';
+      for(const size of [48,64])assert.deepEqual(pickItemIcon(type,size),{kind:'art',url});
+      assert.equal(itemWorldArt(type)?.url,url);
+      const bytes=readFileSync(new URL('../public'+url,import.meta.url));
+      assert.deepEqual([bytes.readUInt32BE(16),bytes.readUInt32BE(20),bytes[25]],[256,256,6]);
+      continue;
+    }
     if(["oak-guard","spore-sage","ranger-leaf","oakwing-quiver"].includes(id)){
       const url="/art/meadow-kit/"+id+".png";
       assert.deepEqual(pickItemIcon(type,48),{kind:"art",url});
       assert.equal(itemWorldArt(type)?.url,url);
       const png=readFileSync(new URL("../public"+url,import.meta.url));
       assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20),png[25]],[480,480,6]);
-      continue;
-    }
-    // (G7.105) starter sword and shield: Codex's rig parts as they are, checked in starter-arms.test.ts
-    if(id==='starterSword'||id==='starterShield'){
-      for(const size of [48,64])assert.deepEqual(pickItemIcon(type,size),{kind:'art',url:'/art/novice-b-items/'+id+'.png'});
       continue;
     }
     if(id==='novice-b-shirt'||id==='novice-b-pants'){

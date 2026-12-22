@@ -4,7 +4,7 @@
 
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
-import { iconFitPadding, pickItemIcon } from "../art/ui/item-art.ts";
+import { pickItemIcon } from "../art/ui/item-art.ts";
 import { el, img } from "./town-panels.ts";
 
 const STYLE_ID = "upclass-item-icon";
@@ -33,9 +33,6 @@ export function itemIcon(itemTypeId: string | undefined, parent: HTMLElement, si
   if (pick.kind === "art" || pick.kind === "unknown") {
     node = img(pick.url, `ui-item ${className}`, parent);
     node.setAttribute("draggable", "false");
-    // (G7.105) a picture without its own margin (ICON_FIT) is drawn smaller inside the same box, proportions kept
-    const pad = pick.kind === "art" ? iconFitPadding(itemTypeId, size) : 0;
-    if (pad > 0) Object.assign(node.style, { boxSizing: "border-box", padding: `${pad}px` });
   } else if (pick.kind === "coin") {
     node = el("i", `ui-item ui-item-coin ${className}`, parent);
     node.style.backgroundPosition = iconBackground(ICON.coin);
