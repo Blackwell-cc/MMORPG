@@ -446,6 +446,8 @@ test("ผังแมพจริง: สไลม์ฝั่งตะวัน
     configureFieldRoom({
       manualClock: { t: 1_000_000 },
       random: createRng(9),
+      // (G6.2) ทางสำรองเมื่อปิดตัวเลือก ข: ไล่ติดน้ำแล้วเลิกเอง · เปิด ข (ค่าเริ่ม) เลิกทันทีเพราะยืนคนละฝั่ง ดู stream-banks.test.ts
+      slimeGiveUpReset: null,
       slimeSpawns: [{ x: 4960, y: 1700 }], // ฝั่งตะวันออก ห่างสะพานเหนือ (y 864) และสะพานกลาง (y 2304) หลายร้อยพิกเซล
       playerSpawn: { x: 4650, y: 1700 }, // ฝั่งตะวันตก
       playerSpawnJitter: 0,
@@ -621,7 +623,7 @@ test(
 );
 
 // ---------------------------------------------------------------------------------------------
-// ตัวเลือก ข หลังสวิตช์ (ค่าเริ่มปิด): เลิกไล่ → เลือดเต็ม ล้างรายชื่อคนตี ไม่รับดาเมจระหว่างเดินกลับ
+// ตัวเลือก ข หลังสวิตช์ (ค่าเริ่มเปิดตั้งแต่ G6.2 22 ธ.ค. · เทสต์ในหมวดนี้ตั้งค่าเอง): เลิกไล่ → เลือดเต็ม ล้างรายชื่อคนตี ไม่รับดาเมจระหว่างเดินกลับ
 // + ส่วนเสริม giveUpAcrossWater: เป้าอยู่คนละฝั่งลำธาร → เลิกไล่ทันที
 // ตัวเลขในเทสต์เป็นค่าทดสอบ ไม่ใช่ค่าที่เลือกให้เจ้าของ
 // ---------------------------------------------------------------------------------------------
@@ -797,13 +799,13 @@ test("ข เปิด: ลากสไลม์เกิน leash 600 แล้
   assert.equal(slime.hp, 46, "ถึงเขตบ้านแล้วตีเข้าตามปกติ");
 });
 
-test("ข ปิด (ค่าเริ่ม): ลากเกิน leash แล้วเลือดยังเท่าเดิม จำคนตีไว้ ไม่มีช่วงไม่รับดาเมจ", async () => {
-  const { room } = await makeRoom(colyseus, { slimes: [{ x: 1000, y: 800 }], spawn: { x: 1150, y: 800 } });
+test("ข ปิด (ตั้งปิดเอง · ค่าเริ่มเปิดตั้งแต่ G6.2): ลากเกิน leash แล้วเลือดยังเท่าเดิม จำคนตีไว้ ไม่มีช่วงไม่รับดาเมจ", async () => {
+  const { room } = await makeRoom(colyseus, { slimes: [{ x: 1000, y: 800 }], spawn: { x: 1150, y: 800 }, slimeGiveUpReset: null });
   const a = await join(colyseus, room, "key-reset-off", "A");
   const me = room.state.players.get(a.sessionId)!;
   const brain = room.monster("slime-1")!;
   const slime = brain.state;
-  assert.equal(brain.giveUpReset, null, "ค่าเริ่มของห้องคือปิด");
+  assert.equal(brain.giveUpReset, null, "ตั้งปิดแล้ว");
   await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "skill", skillId: "warrior.skill1", aimX: slime.x, aimY: slime.y });
   room.advance(SWEEP_LANDS_MS);
   let ms = 0;

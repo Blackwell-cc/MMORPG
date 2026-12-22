@@ -91,8 +91,9 @@ function defaults(): FieldRoomConfig {
     reconnectWindowSeconds: RECONNECT_WINDOW_SECONDS,
     collision: meadowCollision,
     sight: meadowSight,
-    // สวิตช์ตัวเลือก ข: ปิดอยู่ · เปิดโดยแก้บรรทัดนี้เป็น { shieldMaxMs: <ตัวเลขที่เจ้าของเลือก>, giveUpAcrossWater: true }
-    slimeGiveUpReset: null,
+    // (G6.2 แชมป์ 22 ธ.ค. 2026 · เจ้าของรับตัวเลือก ข ทั้งชุด) เลิกไล่แล้วเลือดเต็ม ไม่ได้ EXP ไม่รับดาเมจตอนเดินกลับ (นานสุด 20 วินาที = ค่าทดลอง)
+    // และเลิกไล่ทันทีเมื่อเป้ายืนอีกฝั่งลำธาร (ตัดสินด้วยฝั่งของลำธาร stream-banks.ts ไม่ใช่เส้นตรงอย่างเดียว) · ห้องใช้ค่านี้เฉพาะแผนที่ที่มีลำธาร (FieldRoom.onCreate)
+    slimeGiveUpReset: { shieldMaxMs: 20_000, giveUpAcrossWater: true },
     dash: DASH,
     monsterBreak: true,
     youngleafSites: YOUNGLEAF_SITES,
