@@ -110,6 +110,27 @@ test("G9.77 before the room's arrival protection (60 s from joining) runs out, t
   assert.equal(g.step(1000 + MAP_COVER_GUARD_MS, { joined: true, coverage: 0.96, failures: 0 }).help, true);
 });
 
+test("G9.77 bytes still arriving (big monster sheet) count as progress: no help or retry while they flow; help 20 s after they stop; the protection notice still shows", () => {
+  const g = new MapCoverGate(0);
+  g.step(0, { joined: true, coverage: 0.5, failures: 0 });
+  // ชีต 2.7 MB ที่ 0.8 Mbps ~27 วินาที: ของในจอไม่เพิ่มเลย แต่ไบต์มาทุกวินาที
+  for (let t = 1000; t <= 30_000; t += 1000) {
+    const s = g.step(t, { joined: true, coverage: 0.5, failures: 0, bytesAt: t - 200 });
+    assert.equal(s.help, false, `ไบต์ยังมา ไม่ขึ้นข้อความ (${t} ms)`);
+  }
+  assert.equal(g.step(30_000 + MAP_COVER_HELP_MS - 300, { joined: true, coverage: 0.5, failures: 0, bytesAt: 29_800 }).help, false);
+  assert.equal(g.step(29_800 + MAP_COVER_HELP_MS, { joined: true, coverage: 0.5, failures: 0, bytesAt: 29_800 }).help, true, "ไบต์หยุด 20 วินาที = ขึ้นข้อความ");
+  // เวลาไบต์ในอนาคตหรือเก่ากว่าความคืบหน้าล่าสุด ไม่ยืดเวลา
+  const h = new MapCoverGate(0);
+  h.step(0, { joined: true, coverage: 0.5, failures: 0 });
+  assert.equal(h.step(MAP_COVER_HELP_MS, { joined: true, coverage: 0.5, failures: 0, bytesAt: 999_999 }).help, true);
+  // ใกล้หมดช่วงกันโดน: ขึ้นข้อความแม้ไบต์ยังมา
+  const p = new MapCoverGate(0);
+  p.step(0, { joined: true, coverage: 0.5, failures: 0 });
+  assert.equal(p.step(MAP_COVER_GUARD_MS - 1, { joined: true, coverage: 0.5, failures: 0, bytesAt: MAP_COVER_GUARD_MS - 2 }).help, false);
+  assert.equal(p.step(MAP_COVER_GUARD_MS, { joined: true, coverage: 0.5, failures: 0, bytesAt: MAP_COVER_GUARD_MS - 1 }).help, true);
+});
+
 test("G9.77 itemsCoverage counts pieces; nothing in view is complete", () => {
   assert.equal(itemsCoverage({ done: 3, total: 4, failures: 0 }), 0.75);
   assert.equal(itemsCoverage({ done: 0, total: 0, failures: 0 }), 1);
@@ -180,6 +201,9 @@ test("G9.77 monster art: slime uses preloaded art; youngleaf waits for its sheet
     }
   }
   Object.defineProperty(globalThis, "Image", { value: FakeImage, configurable: true, writable: true });
+  // ไม่มี fetch = โหลดภาพแบบธรรมดาทันที (ทางที่นับไบต์ทดสอบใน sheet-fetch.test.ts)
+  const realFetch = globalThis.fetch;
+  Object.defineProperty(globalThis, "fetch", { value: undefined, configurable: true, writable: true });
   try {
     const key = Object.keys(YOUNGLEAF_LOOKS).find((k) => k !== "leaf-slime")!;
     const v = new YoungleafView("y", "youngleaf." + key, YOUNGLEAF_LOOKS[key as keyof typeof YOUNGLEAF_LOOKS]);
@@ -195,16 +219,22 @@ test("G9.77 monster art: slime uses preloaded art; youngleaf waits for its sheet
     assert.equal(v.artFailed(), false);
   } finally {
     Reflect.deleteProperty(globalThis, "Image");
+    Object.defineProperty(globalThis, "fetch", { value: realFetch, configurable: true, writable: true });
   }
 });
 
 test("G9.77 forest monsters count as ready only when their sheet decoded; a failed sheet is asked again with a new query", () => {
   const forest = src("art/world/forest-view.ts");
-  assert.match(forest, /override artReady\(\)\{return !!this\.atlas\?\.complete&&this\.atlas\.naturalWidth>0;\}/);
-  assert.match(forest, /override artFailed\(\)\{return !!this\.atlas\?\.complete&&!this\.atlas\.naturalWidth;\}/);
-  assert.match(forest, /export function retryForestSheets\(\)/);
+  assert.match(forest, /override artReady\(\)\{return sheetReady\(this\.atlas\);\}/);
+  assert.match(forest, /override artFailed\(\)\{return sheetFailed\(this\.atlas\);\}/);
+  assert.match(forest, /override artProgress\(\)\{return sheetFraction\(this\.atlas\);\}/, "ไบต์ที่มาแล้วนับเป็นเศษ");
+  assert.match(forest, /export function retryForestSheets\(\)[\s\S]*?if\(!sheetFailed\(img\)\)continue;\s*loadSheetImage\(img,url\+/, "ขอใหม่เฉพาะแผ่นที่พลาด ไม่ขอซ้ำระหว่างโหลด");
+  assert.equal((forest.match(/new Image\(\)/g) ?? []).length, 1, "สร้างภาพที่เดียว (sheetOf) แผ่นละครั้ง");
+  assert.match(forest, /if\(!atlas\)\{atlas=new Image\(\);sheets\.set\(url,atlas\);loadSheetImage\(atlas,url\)\}/);
   const world = src("art/world/world.ts");
   assert.match(world, /mapChangeItems\(\)[\s\S]*?this\.props\?\.art\?\.arrivalItems\(\)[\s\S]*?m\.artReady\(\)/, "มอนในจอนับรวมกับของแมพ");
+  assert.match(world, /else if \(m\.artFailed\(\)\) failures\+\+;\s*else done \+= m\.artProgress\(\);/, "แผ่นที่โหลดมาบางส่วนนับเป็นเศษ");
+  assert.match(world, /const bytesAt = lastSheetBytesAt\(\);[\s\S]*?return \{ done, total, failures, bytesAt \};/);
   assert.match(world, /retryArt\(\): number \{\s*return \(this\.props\?\.art\?\.retryFailed\(\) \?\? 0\) \+ retryForestSheets\(\) \+ retryYoungleafAtlas\(\);/);
 });
 

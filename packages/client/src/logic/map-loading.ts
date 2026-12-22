@@ -37,6 +37,8 @@ export interface MapCoverInput {
   coverage: number | undefined;
   /** ไฟล์ของแมพนี้ที่โหลดพลาดและยังไม่ได้ขอใหม่ */
   failures: number;
+  /** เวลาที่ไบต์ของไฟล์ใหญ่ (แผ่นภาพมอน) มาถึงล่าสุด นาฬิกาเดียวกับ now · ไบต์ยังไหลเข้า = ยังคืบหน้า */
+  bytesAt?: number;
 }
 
 export interface MapCoverStep {
@@ -91,6 +93,8 @@ export class MapCoverGate {
       this.joinedAt = now;
       this.progressAt = now;
     }
+    // (G9.77) ไฟล์ที่ยังรับไบต์อยู่ไม่นับว่านิ่ง: ไม่ขึ้นข้อความหรือปุ่มลองใหม่ระหว่างนั้น (ยกเว้นใกล้หมดช่วงกันโดน)
+    if (input.bytesAt !== undefined && input.bytesAt > this.progressAt && input.bytesAt <= now) this.progressAt = input.bytesAt;
     const coverage = input.joined ? input.coverage : undefined;
     const score = coverage === undefined ? (input.joined ? 0 : -1) : 1 + coverage;
     if (score > this.best) {
@@ -130,6 +134,8 @@ export interface ArrivalItems {
   total: number;
   /** ไฟล์ที่โหลดพลาดและยังไม่ได้ขอใหม่ */
   failures: number;
+  /** เวลาที่ไบต์ของแผ่นภาพมอนมาถึงล่าสุด (performance.now) */
+  bytesAt?: number;
 }
 
 /** ส่วนที่พร้อม 0–1 · ไม่มีอะไรในจอเลย = พร้อม */
