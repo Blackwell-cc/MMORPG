@@ -8,7 +8,7 @@ import { archerRange, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { distance, huntSupplies, autoChoice, autoLoad, autoSaved, canHunt, huntOrder, huntingSkills,
   type AutoChoice, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
-import { SaveSoon, autoBlip, autoPress, autoProblemStep } from "../logic/auto-live.ts";
+import { SaveSoon, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
 import { playerSlot } from "../logic/player-slot.ts";
 import { dropClaim, dropHidden } from "../logic/world-rules.ts";
@@ -137,7 +137,7 @@ export class AutoControl {
     // (G12.15) ทุกการเปลี่ยนในหน้าต่างมีผลทันที: ล่าอยู่ใช้ค่าใหม่ตั้งแต่การตัดสินใจครั้งถัดไป · จุดเริ่ม (origin) ไม่เปลี่ยน
     const change = (draft:AutoChoice):string|undefined => {
       if (this.configMap !== mapId) return "ย้ายแมพแล้ว เปิดหน้าตั้งค่าใหม่";
-      const config = autoChoice(draft, types);
+      const config = autoLiveChoice(draft, types);
       this.config = config;
       this.saver.push({mapId, config});
       return this.problem(config, h.read());

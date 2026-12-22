@@ -3,7 +3,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { AUTO_BLIP_MS, AUTO_SAVE_DELAY_MS, SaveSoon, autoBlip, autoGoLabel, autoPress, autoProblemStep } from "../src/logic/auto-live.ts";
+import { AUTO_BLIP_MS, AUTO_SAVE_DELAY_MS, SaveSoon, autoBlip, autoGoLabel, autoLiveChoice, autoPress, autoProblemStep } from "../src/logic/auto-live.ts";
+import { AUTO_DEFAULT, canHunt } from "../src/logic/auto-hunt.ts";
+import { FIELD_MONSTER_TYPE_IDS } from "@upclass/shared/data/slime.ts";
 
 const src = (p: string) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 
@@ -21,6 +23,16 @@ test("G12.15 a setting that cannot hunt pauses while the window is open and stop
   assert.equal(autoProblemStep(undefined, false), "go");
   assert.equal(autoProblemStep("เลือกมอนสเตอร์อย่างน้อย 1 ชนิด", true), "pause");
   assert.equal(autoProblemStep("เลือกมอนสเตอร์อย่างน้อย 1 ชนิด", false), "stop");
+});
+
+test("G12.15 unticking every target live leaves none (pause with a reason), not all six in silence", () => {
+  const types = [...FIELD_MONSTER_TYPE_IDS];
+  const none = autoLiveChoice({ ...AUTO_DEFAULT, targets: [] }, types);
+  assert.deepEqual(none.targets, [], "the window shows 0 / 6 and AUTO agrees");
+  assert.equal(canHunt(none, []), "เลือกมอนสเตอร์อย่างน้อย 1 ชนิด", "the reason shown in the window and on stop");
+  assert.deepEqual(autoLiveChoice({ ...AUTO_DEFAULT, targets: ["old.removed"] }, types).targets, [], "only unknown ids also counts as none");
+  assert.deepEqual(autoLiveChoice({ ...AUTO_DEFAULT, targets: [types[2]!] }, types).targets, [types[2]], "one ticked stays one");
+  assert.deepEqual(autoLiveChoice({ ...AUTO_DEFAULT, radius: 25, targets: [...types] }, types).radius, 25, "other values pass through autoChoice");
 });
 
 test("G12.13 a state or link blip shorter than about 2 s does not end the hunt", () => {
@@ -73,7 +85,7 @@ test("G12.15 AUTO control: settings keep the hunt, changes are live, the start p
   const toggle = control.slice(control.indexOf("  private toggle("), control.indexOf("  pickupFailed("));
   assert.match(toggle, /const press = autoPress\(!!this\.run, settings\);\s*if \(press === "stop"\) return this\.stop\("หยุดล่าแล้ว"\);/);
   assert.match(toggle, /if \(!this\.run\) h\.cancel\(\);/, "opening the settings while hunting does not cancel the walk");
-  assert.match(toggle, /this\.config = config;\s*this\.saver\.push\(\{mapId, config\}\);/, "every change is used at once and saved soon");
+  assert.match(toggle, /const config = autoLiveChoice\(draft, types\);\s*this\.config = config;\s*this\.saver\.push\(\{mapId, config\}\);/, "every change is used at once and saved soon");
   assert.equal(control.match(/origin:\{x:me\.x,y:me\.y\}/g)?.length, 1, "the start point is set only when the hunt starts");
   assert.match(control, /localStorage\.setItem\(this\.keyOf\(mapId\), JSON\.stringify\(autoSaved\(config\)\)\)/);
   assert.match(control, /private load\(mapId:string, types:readonly string\[\]\) \{\s*this\.saver\.flush\(\);/, "a pending write lands before reloading");

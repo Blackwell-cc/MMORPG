@@ -15,7 +15,7 @@
 //   a6. มานาหมด (ไม่มียามานา): AUTO ไม่หยุด ตีธรรมดาต่ออีก 6 วินาที
 //   a7. ยังหยุดเมื่อเดินเอง: W · คลิกขวา · Shift
 //   a8. (Mage ถ้าไม่ใส่ --skip-mage) กด Q และคลิกซ้ายระหว่าง AUTO ไม่หยุด · W หยุด
-//   a8b. (Archer G5.31 ถ้าไม่ใส่ --skip-archer) เหมือน a8 และท่าที่ออกต้องเป็น archer.basic
+//   a8b. (Archer G5.31 ถ้าไม่ใส่ --skip-archer) เหมือน a8 และท่าที่ออกเป็นท่าของ Archer เท่านั้น (G12.14 AUTO ใช้สกิลบนแถบลัดด้วย ไม่ใช่แค่ archer.basic)
 //   a9. ไม่มี error ในหน้าเว็บ
 // ไม่ตรวจ: AUTO ในแท็บที่ซ่อน (tools/check-auto-tabs.cjs ของ Codex) · ยา HP หมดแล้วหยุด (เทสต์ client auto-keeps-hunting)
 import { spawn } from "node:child_process";
@@ -264,7 +264,8 @@ async function warrior(page) {
   // a3 ค่าเก่า 4 ชนิดโหลดตามเดิม (ค่าที่บันทึกก่อน G12.9 ไม่มี v)
   const legacy = (targets) => page.eval(`(() => { const k = ${JSON.stringify(key)}; const { v, ...rest } = JSON.parse(localStorage.getItem(k));
     localStorage.setItem(k, JSON.stringify({ ...rest, targets: ${JSON.stringify(targets)} })); return v; })()`);
-  check("a2v", "ค่าที่บันทึกหลัง G12.9 มีรุ่น", saved.v === 2, { v: saved.v });
+  // รุ่นของค่าที่บันทึกขึ้นตามงานหลัง G12.9 (วันนี้ 5) · ตรวจแค่ว่ามีรุ่นตั้งแต่ 2 ขึ้นไป
+  check("a2v", "ค่าที่บันทึกหลัง G12.9 มีรุ่น", Number.isInteger(saved.v) && saved.v >= 2, { v: saved.v });
   await legacy(["slime.leaf", "puffcap.sleepy"]);
   await join(page, "w");
   p = await openSettings(page);
@@ -387,7 +388,7 @@ async function warrior(page) {
 
 /** (G5.32 แชมป์ 19 ธ.ค.) คลาสทดลองยิงไกล Mage (a8) และ Archer (a8b) ใช้ข้อตรวจเดียวกัน · Archer ตรวจด้วยว่าท่าที่ออกเป็นลูกศร */
 async function ranged(page, kind) {
-  const C = kind === "archer" ? { id: "a8b", who: "a", name: "Archer", move: "archer.basic" } : { id: "a8", who: "m", name: "Mage", move: undefined };
+  const C = kind === "archer" ? { id: "a8b", who: "a", name: "Archer", move: "archer." } : { id: "a8", who: "m", name: "Mage", move: undefined };
   await join(page, C.who, { [kind]: "1" });
   await clickIn(page, '[data-hunt="toggle"]');
   await waitFor(`AUTO เริ่ม (${C.name})`, () => autoOn(page), 8_000);
@@ -405,8 +406,8 @@ async function ranged(page, kind) {
   await sleep(300);
   const stopped = !(await autoOn(page));
   const moves = [...new Set(await ownSwings(page))];
-  const rightMove = !C.move || (moves.length === 1 && moves[0] === C.move);
-  check(C.id, `${C.name} กด Q และคลิกซ้ายระหว่าง AUTO ไม่หยุด · W หยุด${C.move ? " · ยิงด้วย " + C.move : ""}`,
+  const rightMove = !C.move || (moves.length > 0 && moves.every((m) => m.startsWith(C.move)));
+  check(C.id, `${C.name} กด Q และคลิกซ้ายระหว่าง AUTO ไม่หยุด · W หยุด${C.move ? " · ยิงเฉพาะท่าของ Archer" : ""}`,
     stayed.every(Boolean) && more && stopped && rightMove, { stayed, more, stopped, moves });
 }
 

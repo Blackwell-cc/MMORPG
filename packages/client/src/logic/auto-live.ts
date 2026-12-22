@@ -1,5 +1,6 @@
 // (G12.15 แชมป์ 23 ธ.ค.) เจ้าของสั่งจากรอบเล่นจริง: ตั้งค่า AUTO แล้วมีผลทันที ไม่มีปุ่มบันทึกหรือตกลง
 // ส่วนที่ไม่แตะหน้าเว็บ (ทดสอบได้ด้วย node): ปุ่ม AUTO ทำอะไร · เขียนค่าลงเครื่องแบบรอสั้น ๆ · ทนสัญญาณหลุดสั้น ๆ
+import { autoChoice, type AutoChoice } from "./auto-hunt.ts";
 
 /** สัญญาณหลุดหรือสถานะห้องหายชั่วครู่ ไม่จบการล่า: รอได้นานเท่านี้ (มิลลิวินาที) ก่อนหยุด */
 export const AUTO_BLIP_MS = 2000;
@@ -37,6 +38,17 @@ export function autoBlip(lostAt: number | undefined, ok: boolean, now: number, l
   if (ok) return { stop: false };
   const since = lostAt ?? now;
   return now - since >= limit ? { lostAt: since, stop: true } : { lostAt: since, stop: false };
+}
+
+/**
+ * ค่าที่หน้าต่างส่งมาระหว่างติ๊ก → ค่าที่ AUTO ใช้ทันที
+ * autoChoice เติม "ไม่ติ๊กมอนเลย" เป็นทุกชนิด (ใช้กับค่าที่โหลดจากเครื่อง) · ตอนติ๊กสด ๆ ต้องคงเป็นว่าง
+ * ไม่งั้นหน้าต่างบอก 0 ชนิดแต่ AUTO ยังล่าทุกตัวเงียบ ๆ · ว่างแล้ว canHunt บอกเหตุผล AUTO พักหรือหยุดพร้อมเหตุผล
+ */
+export function autoLiveChoice(draft: AutoChoice, types: readonly string[]): AutoChoice {
+  const config = autoChoice(draft, types);
+  if (!draft.targets.some((id) => types.includes(id))) config.targets = [];
+  return config;
 }
 
 type Timer = unknown;
