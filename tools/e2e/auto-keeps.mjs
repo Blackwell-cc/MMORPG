@@ -13,6 +13,7 @@
 //   a4c. (G12.15) เลิกติ๊กมอนทุกตัวระหว่างล่า: AUTO พักพร้อมบอกเหตุผลในหน้าต่าง (ไม่หยุดเงียบ) · ติ๊กกลับแล้วล่าต่อ
 //   a5. ระหว่าง AUTO กด Q T เลข 3 และคลิกซ้าย: AUTO ไม่หยุด · กระแทกโล่ (T ไม่ได้ติ๊กให้ AUTO) ออกท่าจริง · AUTO ตีต่อหลังจากนั้น
 //   a6. มานาหมด (ไม่มียามานา): AUTO ไม่หยุด ตีธรรมดาต่ออีก 6 วินาที
+//   a6n. (G12.15) มานาไม่พอแล้วกด T เอง: ขึ้นคำบอกมานาไม่พอ AUTO ไม่หยุด
 //   a7. ยังหยุดเมื่อเดินเอง: W · คลิกขวา · Shift
 //   a8. (Mage ถ้าไม่ใส่ --skip-mage) กด Q และคลิกซ้ายระหว่าง AUTO ไม่หยุด · W หยุด
 //   a8b. (Archer G5.31 ถ้าไม่ใส่ --skip-archer) เหมือน a8 และท่าที่ออกเป็นท่าของ Archer เท่านั้น (G12.14 AUTO ใช้สกิลบนแถบลัดด้วย ไม่ใช่แค่ archer.basic)
@@ -338,7 +339,10 @@ async function warrior(page) {
     { paused: paused.note, resumed: resumed.note });
 
   // a5 กดเองระหว่าง AUTO ไม่หยุด
-  // a4 ปิดยามานาไว้ให้ a6 (มานาหมดจริง): กระแทกโล่ใช้ 10 MP · รอมานาฟื้นถึงก่อนกด ไม่งั้นเซิร์ฟเวอร์ไม่ให้ออกท่าเพราะมานาไม่พอ
+  // a4 ปิดยามานาไว้ให้ a6 (มานาหมดจริง): กระแทกโล่ใช้ 10 MP · มานาไม่ถึงให้ดื่มยามานาจากกระเป๋า (โหมดทดลองให้มา 10 ขวด
+  // เซิร์ฟเวอร์ตัดสินการดื่มตามปกติ) แล้วรอจนถึง ไม่งั้นเซิร์ฟเวอร์ไม่ให้ออกท่าเพราะมานาไม่พอ
+  const manaBefore5 = await page.read("__upclass.mana()");
+  const drank5 = manaBefore5 && manaBefore5.mp < 10 ? await page.eval(`__upclass.potion().useItem("potion.mp-m")`) : false;
   const manaAt5 = await waitFor("มานาพอกระแทกโล่", async () => { const m = await page.read("__upclass.mana()"); return m && m.mp >= 10 ? m : undefined; }, 20_000, 400)
     .catch(async () => ({ short: true, ...(await page.read("__upclass.mana()")) }));
   const before = (await ownSwings(page)).length;
@@ -356,7 +360,7 @@ async function warrior(page) {
   await waitFor("AUTO ตีต่อหลังกดเอง", async () => ((await ownSwings(page)) ?? []).length > mid, 15_000).catch(() => false);
   const after = (await ownSwings(page)).length;
   check("a5", "กด Q T 3 และคลิกซ้ายระหว่าง AUTO ไม่หยุด และท่าที่กดเองออกจริง", stayed.every(Boolean) && bash && after > mid,
-    { stayed, bash, swings: [before, mid, after], mana: manaAt5 });
+    { stayed, bash, swings: [before, mid, after], mana: { before: manaBefore5?.mp, drank: drank5, at: manaAt5 } });
 
   // a6 มานาหมดแล้วยังล่าต่อ
   const drained = await waitFor("มานาเหลือไม่พอดาบกวาด", async () => {
@@ -373,6 +377,17 @@ async function warrior(page) {
   }
   const tail = (await ownSwings(page)).slice(swingsAtEmpty);
   check("a6", "มานาหมดแล้ว AUTO ไม่หยุดและตีธรรมดาต่อ", drained && on && tail.includes("warrior.basic"), { mana: drained, on, tail: tail.slice(-6) });
+
+  // a6n (G12.15) มานาไม่พอแล้วกด T เองระหว่าง AUTO: ผู้เล่นเห็นคำบอกว่ามานาไม่พอ ไม่เงียบ · AUTO ไม่หยุด
+  await page.eval(`(() => { const h = __upclass.scene.hud; if (h.__ak6) return true; h.__ak6 = []; const n = h.notice.bind(h);
+    h.notice = (m, ...r) => { h.__ak6.push(String(m)); return n(m, ...r); }; return true; })()`);
+  const mpAt6n = (await page.read("__upclass.mana()"))?.mp;
+  await page.press(...KEY.T);
+  const said = await waitFor("บอกมานาไม่พอ", async () => { const l = await page.read("__upclass.scene.hud.__ak6"); return l?.some((m) => /มานา/.test(m)) ? l : undefined; }, 3_000, 200)
+    .catch(async () => (await page.read("__upclass.scene.hud.__ak6")) ?? []);
+  const told = said.some((m) => /มานา/.test(m));
+  if (!told) log("ภาพ", await page.shot("t-no-mana.png"));
+  check("a6n", "มานาไม่พอแล้วกด T ระหว่าง AUTO: ขึ้นคำบอกมานาไม่พอ และ AUTO ไม่หยุด", told && !!(await autoOn(page)), { mp: mpAt6n, notices: said.slice(-4) });
 
   // a7 เดินเองยังหยุด
   const stops = {};

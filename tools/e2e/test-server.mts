@@ -25,6 +25,8 @@ import { setTrialClasses } from "../../packages/server/src/trial-classes.ts";
 //               + ของตั้งต้นของโหมดทดลอง withPlaytestStart) แต่ใช้พอร์ตและไฟล์บันทึกทิ้งได้ของโปรเซสนี้ ไม่แตะ playtest.sqlite
 // --novice-lab (แชมป์ G15.32 · 23 ธ.ค.): ห้องทดลอง Novice แบบ tools/novice-playtest.mts (setNoviceMode + wrapNoviceLab: ปุ่ม EXP +1 ระดับ / ถึง Lv.10)
 //               แต่ใช้พอร์ตและไฟล์บันทึกทิ้งได้ของโปรเซสนี้ ไม่แตะ novice-lab.sqlite · ปุ่มทดลองขึ้นเฉพาะหน้าเว็บในเครื่องที่ใส่ ?novicelab=1
+// --main-quest (แชมป์ G12.16 · 23 ธ.ค.): ทุ่งใบอ่อนใช้ชุดมอนของเควสหลักเหมือนเซิร์ฟเวอร์จริง (G6.76: 107 ตัว เกิดใหม่ 4 วินาที)
+//               ตั้ง questLevelBands: true ให้ห้องทุ่ง ไม่เปิดบทสอนและไม่ย้ายจุดเกิด (บทสอนยังใช้ UPCLASS_TUTORIAL=1 ตามเดิม)
 import os from "node:os";
 import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
@@ -36,6 +38,7 @@ import { createServer } from "../../packages/server/src/app.ts";
 import { createDurableServices } from "../../packages/server/src/persistence/index.ts";
 import { configureLinkLayouts } from "../../packages/server/src/world/layouts.ts";
 import { setPlaytest, withPlaytestStart } from "../../packages/server/src/playtest.ts";
+import { configureFieldRoom } from "../../packages/server/src/rooms/config.ts";
 import { setNoviceMode } from "../../packages/server/src/growth/novice-mode.ts";
 import { wrapNoviceLab } from "../../packages/server/src/testing/novice-lab.ts";
 import { applyServerSwitches, describeServerSwitches, serverSwitchesFromEnv } from "../../packages/server/src/server-switches.ts";
@@ -100,6 +103,12 @@ const playtest = args.includes("--playtest");
 // ต้องตั้งก่อนสร้างห้อง: ค่าตั้งห้องทุ่ง (monsterBreak) อ่าน playtestOn() ตอนสร้างห้อง
 if (playtest) setPlaytest(true);
 const noviceLab = args.includes("--novice-lab");
+// (G12.16) ต้องตั้งก่อนสร้างห้อง: ห้องทุ่งอ่านค่าตั้งตอน onCreate
+const mainQuestCrowd = args.includes("--main-quest");
+if (mainQuestCrowd) {
+  configureFieldRoom({ questLevelBands: true });
+  console.log("ทดสอบ: ทุ่งใบอ่อนใช้มอนชุดเควสหลัก (107 ตัว เกิดใหม่ 4 วินาที) เฉพาะโปรเซสนี้");
+}
 // (G1 · แชมป์ ทีม G 22 ธ.ค. 2026) ทางเข้าบัญชีและ Novice แบบเซิร์ฟเวอร์จริง (index.ts) บนพอร์ตและเซฟทดสอบ ใช้ tools/e2e/new-player.mjs:
 //   UPCLASS_ACCOUNTS=1 UPCLASS_NOVICE_ENTRY=1 UPCLASS_ACCOUNT_ORIGIN=http://localhost:<พอร์ต vite> = สมัครบัญชี สร้าง Novice เริ่มในเมือง บทสอนเปิด ของตั้งต้น Novice
 //   ไม่ตั้งสามตัวนี้ = ไม่มีบัญชีและ Novice (ผลอุปกรณ์ดู UPCLASS_COMBAT_STATS ด้านล่าง) · ไม่ใช้กับ UPCLASS_ENV=production

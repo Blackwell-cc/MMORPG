@@ -76,3 +76,49 @@ export class SaveSoon<T> {
     if (p) this.write(p.value);
   }
 }
+
+/** (G12.16) ตีเป้าเดิมนานเท่านี้โดยเลือด+โล่ไม่ลงต่ำกว่าเดิมเลย = ตีไม่เข้า (เช่นยิงข้ามลำธาร เซิร์ฟเวอร์รีเซ็ตเลือดทุกครั้ง) */
+export const AUTO_STALL_MS = 8000;
+/** (G12.16) ข้ามมอนตัวที่ตีไม่เข้านานเท่านี้ แล้วไปตัวถัดไป (ไม่หยุดล่า ไม่ขึ้นข้อความ) */
+export const AUTO_STALL_SKIP_MS = 20_000;
+/** ช่วงห่างระหว่างการตัดสินใจตีสองครั้งที่นับเป็นเวลาตีได้มากที่สุด: ช่วงเดินเข้าหา เก็บของ หรือพัก ไม่นับ */
+const STALL_GAP_MS = 1000;
+
+/**
+ * (G12.16) จำเลือด+โล่ต่ำสุดที่เห็นของเป้าที่กำลังตี · ตีครบ AUTO_STALL_MS (นับเฉพาะเวลาที่ตีจริง) โดยไม่มีค่าต่ำใหม่ = ตีไม่เข้า
+ * ค่อย ๆ ลดลงทีละน้อยแต่ลงจริง = ไม่นับว่าตีไม่เข้า · เปลี่ยนเป้า = เริ่มนับใหม่ · ตัดสินฝั่งไคลเอนต์เท่านั้น กติกาเซิร์ฟเวอร์ไม่เปลี่ยน
+ */
+export class StallWatch {
+  private id: string | undefined;
+  private low = Number.POSITIVE_INFINITY;
+  private spent = 0;
+  private last = 0;
+
+  /** เรียกทุกครั้งที่ AUTO สั่งตีเป้านี้ · คืน true = ตีไม่เข้าแล้ว ให้ข้ามตัวนี้ */
+  attack(target: { id: string; hp: number; shield?: number | undefined }, now: number): boolean {
+    const life = target.hp + Math.max(0, target.shield ?? 0);
+    if (target.id !== this.id) {
+      this.id = target.id;
+      this.low = life;
+      this.spent = 0;
+      this.last = now;
+      return false;
+    }
+    this.spent += Math.min(Math.max(0, now - this.last), STALL_GAP_MS);
+    this.last = now;
+    if (life < this.low) {
+      this.low = life;
+      this.spent = 0;
+      return false;
+    }
+    if (this.spent < AUTO_STALL_MS) return false;
+    this.clear();
+    return true;
+  }
+
+  clear(): void {
+    this.id = undefined;
+    this.low = Number.POSITIVE_INFINITY;
+    this.spent = 0;
+  }
+}
