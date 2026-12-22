@@ -96,6 +96,7 @@ import { levelUpLabelBox, townTagBox, underFlag } from "../../logic/tutorial-fla
 import { plateLabel, type QuestMarkKind } from "../../logic/tutorial.ts";
 import { shownMarkers } from "../../logic/town-markers.ts";
 import { stackPlates, type Plate, type PlateBounds } from "../../logic/nameplates.ts";
+import { levelUpPlateAlpha } from "../../logic/level-up-plate.ts";
 import { overheadMpFraction, type OwnMp } from "../../logic/overhead-mp.ts";
 import { WALK_MARKER, type WalkMarkerResult, type WalkMarkerView } from "../../logic/walk-marker.ts";
 import { groupVolume, PREVIEW_CUE, SOUND_GROUPS, soundGroup, soundSettings, type SoundGroup, type SoundSettings } from "../../logic/sound-settings.ts";
@@ -2005,12 +2006,12 @@ export class ArtWorld implements WorldRenderer {
    * หลอด MP 103 × 7 ไล่สี #85dfff → #388ee8 ใต้หลอด HP 2 พิกเซล (screen.mjs บรรทัด 73) · **ข้อเสนอ U8 รอเจ้าของยืนยัน**
    * วาดเฉพาะตัวเรา หลัง S2C.growth มาแล้ว (คนอื่นไม่ได้มานา) · ซ่อนป้าย AUTO ไว้ก่อน เพราะยังไม่มีระบบนั้น · ขนาดใน V34 เป็นพิกเซลจอ 1920 ใช้เป็นพิกเซลโลกตรง ๆ
    */
-  private drawNameplate(ctx: CanvasRenderingContext2D, p: WarriorView, lift = 0): void {
+  private drawNameplate(ctx: CanvasRenderingContext2D, p: WarriorView, lift = 0, alpha = 1): void {
     const k = 1 / UNIT;
     const x = p.x;
     const y = p.y - lift;
     ctx.save();
-    ctx.globalAlpha = p.disconnected ? 0.5 : 1;
+    ctx.globalAlpha = (p.disconnected ? 0.5 : 1) * alpha;
     v34Text(ctx, nameplateText(p), x, y - 160 * k, 18 * k, 5 * k);
     ctx.translate(x, y);
     ctx.scale(k, k);
@@ -2059,7 +2060,9 @@ export class ArtWorld implements WorldRenderer {
       // ป้ายที่ยกหนีกัน + ยกหนีท่าสกิล (G5.19) ทั้งจุดยึดและตัวป้าย
       const lift = (lifts?.get(String(i)) ?? 0) + rigLift(p);
       this.plateLiftOf.set(p, lift);
-      if (show) atScreenSize(ctx, p.x, p.y - 132 * k - lift, this.labelZoom, () => this.drawNameplate(ctx, p, lift));
+      // (G16.50) ช่วง "LEVEL UP!" ของ Codex (~1.2 วิ) ป้ายและหลอดของคนนั้นจางหลบ แล้วกลับตามที่ตัวอักษรจาง · ตำแหน่งยังคิดเหมือนเดิม
+      const alpha = levelUpPlateAlpha(now - p.levelUpAt);
+      if (show && alpha > 0) atScreenSize(ctx, p.x, p.y - 132 * k - lift, this.labelZoom, () => this.drawNameplate(ctx, p, lift, alpha));
     });
     const r1 = (v: number): number => Math.round(v * 10) / 10;
     this.plateLifts = list.map((p, i) => {
