@@ -83,7 +83,8 @@ console.log(`UPCLASS server: ws://${beta.host ?? "localhost"}:${port}`);
 console.log(`บันทึกข้อมูลที่: ${saveFile}`);
 if (combatStats) console.log("ค่าพลัง G4.20 เปิด: ดาเมจตาม ATK · DEF ลดดาเมจที่รับ · HP ตามสูตร (ข้อเสนอ รอเจ้าของ)");
 if (tutorial) console.log("บทสอนล่าครั้งแรก G10.2 เปิด (UPCLASS_TUTORIAL): ตัวละครใหม่เริ่มในเมือง รับเควสจากมีนา 7 ขั้น · เควสหลักเปิดด้วย");
-if (trialClasses) console.log("คลาสทดลอง G18.29 เปิด: เลือก Warrior Mage Archer (ทดลอง) ได้ · ตัวละครใหม่เริ่มเลเวล 1 ไม่มีของโหมดทดลอง");
+// (G18.10 แชมป์) โหมดทดลองเล่นให้ Job Lv และของตั้งต้นทุกอาชีพ ข้อความคลาสทดลองต้องไม่บอกว่า "ไม่มีของ" ตอนเปิดคู่กัน
+if (trialClasses) console.log(`คลาสทดลอง G18.29 เปิด: เลือก Warrior Mage Archer (ทดลอง) ได้ · ${playtest ? "ตัวละครใหม่ได้ของโหมดทดลองเล่น (ดูบรรทัดถัดไป)" : "ตัวละครใหม่เริ่มเลเวล 1 ไม่มีของโหมดทดลอง"}`);
 if (playtest) console.log("โหมดทดลองเล่น: เซฟแยก ตัวละครใหม่ได้ Job Lv สูงสุด ยาและเหรียญ เปิดโล่ BREAK (ค่าทดลอง)");
 if (beta.production) console.log(`โหมดจริง (เบต้า): เปิดเกมที่ http://localhost:${port}/ · รหัสเชิญ ${beta.inviteCodes.size} รหัส · สถานะ /health`);
 else if (betaOn) console.log(`เปิดประตูรหัสเชิญ ${beta.inviteCodes.size} รหัส (โหมดพัฒนา) · เปิดหน้าเกมด้วย ?beta=1 เพื่อขึ้นหน้าใส่รหัส`);
