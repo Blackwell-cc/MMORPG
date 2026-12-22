@@ -57,6 +57,8 @@ import { CheckpointWorker, SQLITE_DEFAULT_AUTOCHECKPOINT, type CheckpointWorkerO
 import { blockListSql, commitFriendSql, findPlayerByNameSql, playerCardsSql, prepareFriendStatements, readFriendGraph, setBlockSql, type FriendStatements } from "./friend-sql.ts";
 import type { BlockEntry, FriendCommit, FriendGraph, NameLookup, PlayerCard } from "../social/friend-ledger.ts";
 import type { FriendStep } from "@upclass/shared/rules/friends.ts";
+import { killRewardRoom } from "./room-rewards.ts";
+import type { RewardPruneBatch } from "./reward-sweeper.ts";
 import type {
   BagRules,
   BuybackCommit,
@@ -425,6 +427,32 @@ class SqliteSaveBackend implements SaveBackend {
       }
       return toProgress(this.#q.playerById.get(playerId)!);
     });
+  }
+
+  /**
+   * (G18.25) ชุดเดียวของตัวกวาด (reward-sweeper.ts): อ่านไม่เกิน limit แถวต่อจาก rowid after ตามลำดับ rowid
+   * แล้วลบเฉพาะใบรับรางวัลมอน (killRewardRoom) ของห้องที่ inUse ตอบ false · แถวแบบอื่นไม่แตะ
+   * อ่านตาม rowid จึงไม่สแกนทั้งตารางต่อชุด · ไม่รอดิสก์: ถ้าไฟดับ แถวที่ยังไม่ลบแค่อยู่ต่อ ไม่เสียอะไร · ไฟล์ปิดแล้ว = จบ
+   */
+  pruneKillRewards(after: number, limit: number, inUse: (roomId: string) => boolean): RewardPruneBatch {
+    if (this.#closed) return { next: null, scanned: 0, deleted: 0 };
+    assertInt(after, "after", 0);
+    assertInt(limit, "limit", 1);
+    const rows = this.#q.rewardPage.all(after, limit);
+    const drop: number[] = [];
+    for (const row of rows) {
+      const roomId = killRewardRoom(str(row, "reward_id"), str(row, "player_id"));
+      if (roomId !== undefined && !inUse(roomId)) drop.push(int(row, "rid"));
+    }
+    if (drop.length > 0) {
+      this.#withoutDiskWait(() =>
+        this.#transaction("pruneKillRewards", () => {
+          for (const rid of drop) this.#q.deleteRewardRow.run(rid);
+        }),
+      );
+    }
+    const last = rows[rows.length - 1];
+    return { next: rows.length < limit || !last ? null : int(last, "rid"), scanned: rows.length, deleted: drop.length };
   }
 
   /** กองของตามลำดับที่ได้มา · มีเงิน = บรรทัดเงินบรรทัดแรก (WALLET_STACK_ID) */
@@ -1432,6 +1460,9 @@ interface Statements {
   playerById: Query;
   insertPlayer: StatementSync;
   insertReward: StatementSync;
+  /** (G18.25) ใบรับรางวัลทีละหน้าตาม rowid ให้ตัวกวาด */
+  rewardPage: Query;
+  deleteRewardRow: StatementSync;
   updateProgress: StatementSync;
   stacksOf: Query;
   mergeTarget: Query;
@@ -1525,6 +1556,8 @@ function prepareStatements(db: DatabaseSync): Statements {
     insertReward: db.prepare(
       "INSERT INTO applied_rewards (player_id, reward_id, exp_gained, applied_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING",
     ),
+    rewardPage: q("SELECT rowid AS rid, player_id, reward_id FROM applied_rewards WHERE rowid > ? ORDER BY rowid LIMIT ?"),
+    deleteRewardRow: db.prepare("DELETE FROM applied_rewards WHERE rowid = ?"),
     updateProgress: db.prepare("UPDATE players SET level = ?, exp = ?, updated_at = ? WHERE player_id = ?"),
     stacksOf: q("SELECT stack_id, item_type_id, qty, locked, quality_json, (SELECT level FROM forge_levels WHERE stack_id=item_stacks.stack_id) AS forge_level FROM item_stacks WHERE player_id = ? ORDER BY rowid"),
     // (รอบ 10) ของใหม่ไม่รวมเข้ากองที่ล็อก (ล็อก = จำนวนในกองนั้นคงที่) เปิดกองใหม่แทน

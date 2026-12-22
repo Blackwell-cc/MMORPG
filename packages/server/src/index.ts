@@ -15,6 +15,7 @@ import { betaServerSetup } from "./beta/setup.ts";
 import { applyServerSwitches, serverSwitchesFromEnv } from "./server-switches.ts";
 import { setTrialClasses, trialClassesFromEnv } from "./trial-classes.ts";
 import { tutorialFromEnv, tutorialServices } from "./tutorial/tutorial-switch.ts";
+import { startRewardSweeper } from "./persistence/reward-sweeper.ts";
 
 // (G17.7 แชมป์ ทีม F 16 ธ.ค.) โหมดจริงเปิดด้วย UPCLASS_ENV=production (npm run beta) · ค่าตั้งผิดกติกา = ไม่เปิด
 // ไม่ตั้ง = โหมดพัฒนาเหมือนเดิม (พอร์ต 2567 เซฟเดิม) ยกเว้นตั้งรหัสเชิญไว้: เปิดประตูรหัสเชิญให้ลองในเครื่องได้
@@ -56,6 +57,8 @@ try {
 process.on("exit", () => saveLock.release());
 // (G7.98 Codex) Novice clothes are a render fallback, including on hosts with the old kit switch.
 const durable = createDurableServices(saveFile);
+// (G18.25 ทีม H) ใบรับรางวัลมอนของห้องที่ปิดแล้วถูกลบทีละชุดเล็ก ไฟล์เซฟจึงไม่โตตามจำนวนมอนที่ตาย
+const rewardSweeper = startRewardSweeper(durable.save);
 const services = tutorialServices(playtest ? withPlaytestStart(durable) : durable, tutorial);
 const authOn = switches.accounts;
 const accountOrigin = switches.accountOrigin;
@@ -66,6 +69,7 @@ const server = createServer(services, accounts ? accountSetup(baseOptions, accou
 const stopBeta = beta.production ? startBetaRuntime(beta, saveFile) : async () => {};
 // ปิดเซิร์ฟเวอร์ (Ctrl+C) แล้วปิดไฟล์บันทึกให้เรียบร้อย (โหมดจริงรอไฟล์บันทึกเหตุการณ์นานสุด 2 วินาที)
 server.onShutdown(async () => {
+  rewardSweeper.stop();
   await stopBeta();
   accounts?.close();
   await services.save.close();
@@ -73,6 +77,8 @@ server.onShutdown(async () => {
 });
 const port = beta.production ? beta.port : GAME_PORT;
 await server.listen(port, beta.host);
+// กวาดใบรับของรอบก่อนรีสตาร์ต (ห้องเหล่านั้นปิดไปแล้วทั้งหมด)
+rewardSweeper.request();
 console.log(`UPCLASS server: ws://${beta.host ?? "localhost"}:${port}`);
 console.log(`บันทึกข้อมูลที่: ${saveFile}`);
 if (combatStats) console.log("ค่าพลัง G4.20 เปิด: ดาเมจตาม ATK · DEF ลดดาเมจที่รับ · HP ตามสูตร (ข้อเสนอ รอเจ้าของ)");

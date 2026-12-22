@@ -97,6 +97,7 @@ import { TUTORIAL_LOOT_ITEM } from "@upclass/shared/data/tutorial.ts";
 import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth } from "../growth/room-growth.ts";
 import { seatCombatStats } from "../growth/combat-stats.ts";
 import type { GrowthLoad } from "../persistence/types.ts";
+import { killRewardId, roomClosed, roomOpened } from "../persistence/room-rewards.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
 import { firePierce, pierceContacts, type PierceFlight } from "./pierce.ts";
 import { handsAllowCast } from "@upclass/shared/data/equipment.ts";
@@ -338,6 +339,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   // ---------- วงจรชีวิตห้อง ----------
 
   override onCreate() {
+    // (G18.25) ใบรับรางวัลของห้องนี้ใช้อยู่จนห้องปิด: ตัวกวาดไม่ลบ
+    roomOpened(this.roomId);
     this.chat = attachChatRoom(this);
     this.cfg = this.fieldConfig();
     this.rng = this.cfg.random;
@@ -473,6 +476,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.party?.detach();
     getPresence().standRoom(this.roomId);
     await waitAtMost(this.departing.all(), SETTLE_WAIT_MS, `[FieldRoom ${this.roomId}] ปิดห้อง`);
+    // (G18.25) งานบันทึกของห้องจบแล้ว: ใบรับรางวัลมอนของห้องนี้ลบได้หลังเวลารอ
+    roomClosed(this.roomId);
   }
 
   /** (G11.12) มานาของผู้เล่นในห้องนี้ ให้กรอบปาร์ตี้ */
@@ -1829,7 +1834,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const rt = this.runtimeByPlayerId(row.playerId);
       if (!rt) continue;
       // รหัสรางวัลรวมรหัสห้อง เพราะรหัสมอนและลำดับชีวิตเริ่มใหม่ทุกครั้งที่เปิดห้องหรือเซิร์ฟเวอร์
-      const rewardId = `${this.roomId}:${m.id}:${life}:${row.playerId}`;
+      const rewardId = killRewardId(this.roomId, m.id, life, row.playerId);
       this.grantKillExp(rt, m.id, rewardId, row.exp, job);
       // (G11.3) คืนมานาจากการล่าเฉพาะคนที่ตีเอง · ส่วนแบ่งปาร์ตี้ได้ EXP อย่างเดียว (ไม่มีปาร์ตี้ = ทุกแถวตีเอง)
       if (!row.byDamage) continue;
