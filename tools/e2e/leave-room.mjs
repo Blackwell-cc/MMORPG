@@ -7,7 +7,7 @@
 // 4. ข รีโหลด → ตัวเดิม แมพเดิม ที่เดิม HP เดิม
 // 5. ข เข้าประตูทุ่งโดยกด W ค้าง แล้วกด D ใหม่ระหว่างจอเปลี่ยนแมพยังบัง → ถึงทุ่งแล้วไม่ไหล (G18.11)
 // 6. ทุ่ง: ค ไปหน้าอื่น → ข ไม่เห็น ค ภายใน 3 วินาที
-// 7. ไม่มี error ในหน้าเกม
+// 7. ไม่มี error ในหน้าเกม · 8. ไอคอนแท็บโหลดได้ (G18.31)
 // Chrome ไม่มีหน้าจอ 3 ตัว (โปรไฟล์ทิ้งได้คนละตัว = ผู้เล่นคนละคน) คุยผ่าน DevTools · เสียงปิด (--mute-audio และ ?mute=1)
 import { spawn, execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -178,14 +178,16 @@ const GATE_BELOW = { x: 6060, y: 700 };
 /** คลิกขวาเดินไปใต้ประตูทุ่งพร้อมกันหลายคน */
 async function walkToGate(pages) {
   const t = Date.now();
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 90; i++) {
     let left = 0;
     for (const page of pages) {
       const p = await me(page);
       if (p.map !== "town-01" || Math.hypot(p.x - GATE_BELOW.x, p.y - GATE_BELOW.y) < 40) continue;
       left++;
-      const s = await page.eval(`globalThis.__upclass.screenOf(${GATE_BELOW.x}, ${GATE_BELOW.y})`);
-      await page.rightClick(Math.max(80, Math.min(W - 80, s.x)), Math.max(80, Math.min(H - 80, s.y)));
+      // คลิกห่างตัวไม่เกิน 220 px ไปทางเป้า (ชิดขอบจอ = โดนมินิแมปและปุ่มมุมบนขวา ไม่ใช่พื้น)
+      const s = await page.eval(`(() => { const u = globalThis.__upclass; const pr = u.predicted(); return { me: u.screenOf(pr.x, pr.y), to: u.screenOf(${GATE_BELOW.x}, ${GATE_BELOW.y}) }; })()`);
+      const dx = s.to.x - s.me.x, dy = s.to.y - s.me.y, d = Math.hypot(dx, dy) || 1, r = Math.min(220, d);
+      await page.rightClick(Math.round(s.me.x + (dx / d) * r), Math.round(s.me.y + (dy / d) * r));
     }
     if (!left) break;
     await sleep(800);
@@ -283,17 +285,22 @@ try {
     `แมพ ${arrived.map} · กด D ตอนจอยังบัง ${underCard} · ค้าง D 1 วินาทีหลังจอหาย ขยับ ${slid.toFixed(0)} px (ต้อง ≤ 2) · ปล่อยแล้วกด D ใหม่เดิน ${moved.toFixed(0)} px`);
 
   // 6. ในทุ่ง ค ไปหน้าอื่น → ข ไม่เห็น ค ภายใน 3 วินาที
-  const sidC2 = (await me(C)).sid;
+  const c2 = await me(C);
+  const sidC2 = c2.sid;
+  const bMap = (await me(B)).map;
   const sawC = (await within(10_000, () => sees(B, sidC2))) >= 0;
   await B.shot("6-before");
   await C.send("Page.navigate", { url: "about:blank" });
   const goneC = await within(20_000, async () => !(await sees(B, sidC2)));
   await B.shot("6-after");
-  check("6. ทุ่ง: ค ปิดหน้า ข เห็นตัวหายเร็ว", sawC && goneC >= 0 && goneC <= 3_000, `ข เห็น ค ในทุ่งก่อนออก ${sawC} · หายใน ${goneC} ms`);
+  check("6. ทุ่ง: ค ปิดหน้า ข เห็นตัวหายเร็ว", c2.map === "meadow-01" && bMap === "meadow-01" && sawC && goneC >= 0 && goneC <= 3_000, `แมพ ค ${c2.map} ข ${bMap} · ข เห็น ค ก่อนออก ${sawC} · หายใน ${goneC} ms`);
+
+  // 8. (G18.31) ไอคอนแท็บ: หน้าเกมประกาศ <link rel=icon> และโหลดได้ (เบราว์เซอร์จึงไม่ขอ /favicon.ico แล้วได้ 404)
+  const icon = await B.eval(`(async () => { const l = document.querySelector("link[rel=icon]"); if (!l) return { href: null }; const r = await fetch(l.href); return { href: l.getAttribute("href"), status: r.status, type: r.headers.get("content-type") }; })()`);
+  check("8. ไอคอนแท็บโหลดได้", icon.status === 200 && /image/.test(icon.type ?? ""), `${icon.href} · ${icon.status} ${icon.type}`);
 
   const errors = [...A.errors, ...B.errors, ...C.errors];
   check("7. ไม่มี error ในหน้าเกม", errors.length === 0, errors.length ? errors.slice(0, 3).join(" | ") : "ไม่มี");
-  check("4. ไม่มี error ในหน้าเกม", errors.length === 0, errors.length ? errors.slice(0, 3).join(" | ") : "ไม่มี");
 } catch (err) {
   check("สคริปต์ทำงานจบ", false, err.message);
 } finally {
@@ -306,5 +313,5 @@ try {
   const pass = results.filter((r) => r.ok).length;
   log(`สรุป ผ่าน ${pass}/${results.length}`);
   fs.writeFileSync(path.join(OUT, "results.json"), JSON.stringify(results, null, 1));
-  process.exitCode = pass === 7 && results.length === 7 ? 0 : 1;
+  process.exitCode = pass === 8 && results.length === 8 ? 0 : 1;
 }
