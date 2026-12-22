@@ -66,6 +66,18 @@ export const EXTRA_ITEM_ICONS: Readonly<Record<string, string>> = {
 
 export type ItemIconPick = { kind: "art"; url: string } | { kind: "coin" } | { kind: "unknown"; url: string } | { kind: "fallback" };
 
+/** (G7.115) ช่องสวมของหน้าตัวละครวาดไอคอนขนาดนี้ (ui/bag-v88.ts itemIcon(..., 48, "v88-ico", 64)) */
+export const WORN_ICON = { size: 48, prefer: 64 } as const;
+
+/**
+ * (G7.115 แชมป์ 23 ธ.ค.) ภาพไอคอนของที่สวมอยู่ (ไม่ซ้ำ) ตามที่ช่องสวมวาด · โหลดตั้งแต่เซิร์ฟเวอร์ส่งของที่สวมตอนเข้าเกม
+ * เปิดหน้าตัวละครครั้งแรกจะไม่เห็นช่องอาวุธ โล่ว่างก่อนภาพมา · โหลดเฉพาะชิ้นที่สวม (Novice เริ่ม: ดาบ 41 KB + โล่ 77 KB)
+ */
+export function wornIconUrls(itemTypeIds: readonly string[]): string[] {
+  const urls = itemTypeIds.map((id) => pickItemIcon(id, WORN_ICON.size, WORN_ICON.prefer)).flatMap((p) => (p.kind === "art" || p.kind === "unknown" ? [p.url] : []));
+  return [...new Set(urls)];
+}
+
 /**
  * เลือกไอคอนตามรหัสไอเทมจริง · size = ขนาดที่จะวาด (หน่วยผัง/พิกเซล CSS)
  * วาดเล็กกว่า 56 ใช้ภาพ 48 (การ์ด ตะกร้า) · ตั้งแต่ 56 หรือช่องกระเป๋า (prefer 64) ใช้ภาพ 64

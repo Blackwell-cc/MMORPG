@@ -139,6 +139,14 @@ export function v97ArtUrls(): string[] {
   return (Object.keys(V97_SIZES) as V97Id[]).map(v97Art);
 }
 
+/**
+ * (G7.115 แชมป์ 23 ธ.ค.) ภาพช่องว่าง 7 ช่องของหน้าตัวละคร (~60 KB) · โหลดพร้อมภาพหน้าต่างตั้งแต่เข้าเกม (bag-v88 preload)
+ * ไม่รอเปิดครั้งแรก เดิมเปิดหน้าตัวละครครั้งแรกแล้วช่องเสื้อวาดครึ่งเดียว (ภาพ run3-1920 c1-lv1-character)
+ */
+export function v97EmptySlotUrls(): string[] {
+  return (Object.keys(V97_SIZES) as V97Id[]).filter((id) => id.startsWith("empty-")).map(v97Art);
+}
+
 let v97Images: HTMLImageElement[] | undefined;
 
 /**

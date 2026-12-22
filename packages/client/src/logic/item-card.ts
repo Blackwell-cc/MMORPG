@@ -2,15 +2,15 @@
 // ให้กล่องในกระเป๋า/ช่องสวมใส่ (bag-v88) และกล่องลอยตอนชี้ของในร้านและคลัง (ui/item-hover.ts) ใช้ข้อมูลชุดเดียวกัน
 // ตรรกะล้วน (ไม่มี DOM)
 import { classHatRole, type EquipmentClass } from "@upclass/shared/data/equipment.ts";
-import { FOREST_GEAR, FOREST_ITEMS, SETS, SET_BY_ID } from "@upclass/shared/data/field-catalog.ts";
+import { FOREST_GEAR, SETS, SET_BY_ID } from "@upclass/shared/data/field-catalog.ts";
 import { forgeBonusLine } from "@upclass/shared/data/forge.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { MEADOW_GRADES, meadowLevel, optionText, type Quality } from "@upclass/shared/data/meadow-quality.ts";
 import { FIELD_ATTRIBUTES, gearBonusOf, trainingOf } from "@upclass/shared/data/training.ts";
 import { gearSets } from "@upclass/shared/rules/gear-sets.ts";
 import { formatCount } from "../art/hud/hud-math.ts";
-import { LORE } from "../ui/gear-quality.ts";
 import { detailPlan, fromPlan, itemFromParts, itemInfo, type DetailPlan } from "./bag-v88.ts";
+import { itemLore } from "./item-lore.ts";
 import { TH } from "./text-th.ts";
 
 export interface ItemCardLine {
@@ -67,7 +67,8 @@ export function itemCardData(line: ItemCardLine, ctx: ItemCardContext): ItemCard
   const grade = q && MEADOW_GRADES[q.grade];
   let sub = `${TH.v88.categories[info.category] ?? ""}${line.qty === undefined ? "" : ` · ${TH.v88.qty(formatCount(line.qty))}`}`;
   if (q && grade) sub = grade.name + "  ·  Lv." + meadowLevel(id) + "  ·  " + (owner ?? training?.role ?? (id === ITEM.acornBow || id === ITEM.oakQuiver || id === ITEM.rangerLeaf ? "Archer" : id === ITEM.sporeSage || id === ITEM.leafStaff || id === ITEM.puffcapBook ? "Mage" : meadowLevel(id) === 10 ? "Warrior" : "ทุกอาชีพ"));
-  const lore = FOREST_ITEMS.find((i) => i.id === id)?.description ?? LORE[id] ?? training?.lore ?? TH.v88.describe[id] ?? TH.v88.describeNone;
+  // (G7.115) ยาจาก CONSUMABLES · ของดรอปที่ยังไม่มีคำอธิบายสร้างจากตารางดรอป (logic/item-lore.ts)
+  const lore = itemLore(id) ?? TH.v88.describeNone;
   // (G7.110) แถวตาม detailPlan ตัวเดียวกับที่ bag-v88 ใช้จองความสูง
   const plan = detailPlan(id, q, line.forgeLevel);
   const family = SET_BY_ID[id];
