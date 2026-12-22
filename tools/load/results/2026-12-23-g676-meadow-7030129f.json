@@ -1,0 +1,934 @@
+{
+  "code": "7030129f",
+  "date": "2026-12-22T22:44:03.223Z",
+  "machine": {
+    "cpu": "Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz",
+    "cores": 12,
+    "ramGB": 31.9,
+    "node": "v24.24.0"
+  },
+  "method": "per run: fresh load-server.mts (FULL, --commit-timing, --max 0, UPCLASS_CHECKPOINT_WORKER as listed) with a throwaway save in --dir-<drive>, deleted after; bots.mts town 0, warmup 15 s, measure 2 min, tail 5 s; numbers from the measure phase in 5 s windows; checkpoint counts over the whole run",
+  "columns": {
+    "series": "[loopP50Ms, loopP99Ms, loopMaxMs, gameThreadCheckpoints, killRewardCommits] per 5 s measure window"
+  },
+  "stopped": null,
+  "rows": [
+    {
+      "tag": "C10-on-old",
+      "bots": 10,
+      "drive": "C",
+      "worker": true,
+      "meadow": "old",
+      "seconds": 144,
+      "joined": 10,
+      "joinFailed": 0,
+      "botErrors": 0,
+      "msgErrors": 0,
+      "serverCpuPct": 3,
+      "systemCpuPct": 12.7,
+      "rssMBMax": 155,
+      "measure": {
+        "windows": 24,
+        "stallWindows": 0,
+        "loopP50Ms": 15.6,
+        "loopP99Ms": {
+          "median": 18.3,
+          "worst": 19.4
+        },
+        "loopMaxMs": 33.1,
+        "pingP95Ms": 2,
+        "pingMaxMs": 5,
+        "tickP95Ms": {
+          "median": 1.23,
+          "worst": 1.97
+        },
+        "recvKBpsPerBot": 5.58,
+        "killRewards": 72,
+        "killRewardAvgMs": 1.05,
+        "gameCheckpointsMeasure": 0,
+        "gameCheckpointMaxMs": 0
+      },
+      "gameCheckpoints": 0,
+      "gameCheckpointMaxMs": 0,
+      "workerCheckpointsDuringCommit": 0,
+      "workerCheckpoints": 70,
+      "workerCheckpointMaxMs": 4.1,
+      "workerFallbacks": 0,
+      "workerBusy": 0,
+      "workerErrors": 0,
+      "leftFiles": []
+    },
+    {
+      "tag": "C10-on",
+      "bots": 10,
+      "drive": "C",
+      "worker": true,
+      "meadow": "new",
+      "seconds": 143,
+      "joined": 10,
+      "joinFailed": 0,
+      "botErrors": 0,
+      "msgErrors": 0,
+      "serverCpuPct": 3.4,
+      "systemCpuPct": 15.5,
+      "rssMBMax": 142,
+      "measure": {
+        "windows": 24,
+        "stallWindows": 0,
+        "loopP50Ms": 15.7,
+        "loopP99Ms": {
+          "median": 18.6,
+          "worst": 22.6
+        },
+        "loopMaxMs": 34.6,
+        "pingP95Ms": 2,
+        "pingMaxMs": 8,
+        "tickP95Ms": {
+          "median": 1.61,
+          "worst": 2.76
+        },
+        "recvKBpsPerBot": 11.54,
+        "killRewards": 118,
+        "killRewardAvgMs": 0.97,
+        "gameCheckpointsMeasure": 0,
+        "gameCheckpointMaxMs": 0
+      },
+      "gameCheckpoints": 0,
+      "gameCheckpointMaxMs": 0,
+      "workerCheckpointsDuringCommit": 0,
+      "workerCheckpoints": 70,
+      "workerCheckpointMaxMs": 3.7,
+      "workerFallbacks": 0,
+      "workerBusy": 0,
+      "workerErrors": 0,
+      "leftFiles": []
+    },
+    {
+      "tag": "C30-on-old",
+      "bots": 30,
+      "drive": "C",
+      "worker": true,
+      "meadow": "old",
+      "seconds": 146,
+      "joined": 30,
+      "joinFailed": 0,
+      "botErrors": 0,
+      "msgErrors": 0,
+      "serverCpuPct": 7.7,
+      "systemCpuPct": 8.1,
+      "rssMBMax": 146,
+      "measure": {
+        "windows": 23,
+        "stallWindows": 0,
+        "loopP50Ms": 15.6,
+        "loopP99Ms": {
+          "median": 24.5,
+          "worst": 31.1
+        },
+        "loopMaxMs": 46.8,
+        "pingP95Ms": 6,
+        "pingMaxMs": 28,
+        "tickP95Ms": {
+          "median": 4.33,
+          "worst": 5.86
+        },
+        "recvKBpsPerBot": 14.16,
+        "killRewards": 760,
+        "killRewardAvgMs": 0.75,
+        "gameCheckpointsMeasure": 0,
+        "gameCheckpointMaxMs": 0
+      },
+      "gameCheckpoints": 0,
+      "gameCheckpointMaxMs": 0,
+      "workerCheckpointsDuringCommit": 1,
+      "workerCheckpoints": 72,
+      "workerCheckpointMaxMs": 8.5,
+      "workerFallbacks": 0,
+      "workerBusy": 0,
+      "workerErrors": 0,
+      "leftFiles": []
+    },
+    {
+      "tag": "C30-on",
+      "bots": 30,
+      "drive": "C",
+      "worker": true,
+      "meadow": "new",
+      "seconds": 146,
+      "joined": 30,
+      "joinFailed": 0,
+      "botErrors": 0,
+      "msgErrors": 0,
+      "serverCpuPct": 8.7,
+      "systemCpuPct": 6.6,
+      "rssMBMax": 151,
+      "measure": {
+        "windows": 23,
+        "stallWindows": 0,
+        "loopP50Ms": 15.5,
+        "loopP99Ms": {
+          "median": 25.5,
+          "worst": 30.1
+        },
+        "loopMaxMs": 46.9,
+        "pingP95Ms": 6,
+        "pingMaxMs": 28,
+        "tickP95Ms": {
+          "median": 4.65,
+          "worst": 7.18
+        },
+        "recvKBpsPerBot": 20.91,
+        "killRewards": 779,
+        "killRewardAvgMs": 0.69,
+        "gameCheckpointsMeasure": 0,
+        "gameCheckpointMaxMs": 0
+      },
+      "gameCheckpoints": 0,
+      "gameCheckpointMaxMs": 0,
+      "workerCheckpointsDuringCommit": 1,
+      "workerCheckpoints": 72,
+      "workerCheckpointMaxMs": 17,
+      "workerFallbacks": 0,
+      "workerBusy": 0,
+      "workerErrors": 0,
+      "leftFiles": []
+    }
+  ],
+  "series": {
+    "C10-on-old": [
+      [
+        15.9,
+        18.6,
+        24.1,
+        0,
+        8
+      ],
+      [
+        15.8,
+        18.6,
+        21.6,
+        0,
+        10
+      ],
+      [
+        15.6,
+        18.7,
+        25.1,
+        0,
+        7
+      ],
+      [
+        15.7,
+        18.2,
+        24,
+        0,
+        3
+      ],
+      [
+        15.7,
+        18.3,
+        18.8,
+        0,
+        0
+      ],
+      [
+        15.9,
+        18,
+        20.3,
+        0,
+        2
+      ],
+      [
+        15.6,
+        19.4,
+        29,
+        0,
+        4
+      ],
+      [
+        15.6,
+        18.7,
+        19.6,
+        0,
+        3
+      ],
+      [
+        15.5,
+        18.7,
+        33.1,
+        0,
+        4
+      ],
+      [
+        15.6,
+        19,
+        28.8,
+        0,
+        9
+      ],
+      [
+        15.6,
+        17.9,
+        18.3,
+        0,
+        0
+      ],
+      [
+        15.5,
+        19.1,
+        25.8,
+        0,
+        2
+      ],
+      [
+        15.8,
+        17.5,
+        19.2,
+        0,
+        0
+      ],
+      [
+        15.6,
+        17.6,
+        19.4,
+        0,
+        3
+      ],
+      [
+        15.7,
+        18.4,
+        25,
+        0,
+        2
+      ],
+      [
+        15.5,
+        18.7,
+        19.9,
+        0,
+        1
+      ],
+      [
+        15.6,
+        17.6,
+        18.2,
+        0,
+        0
+      ],
+      [
+        15.6,
+        17.7,
+        19.2,
+        0,
+        0
+      ],
+      [
+        15.7,
+        18.3,
+        19.8,
+        0,
+        3
+      ],
+      [
+        15.6,
+        18,
+        23,
+        0,
+        3
+      ],
+      [
+        15.6,
+        18,
+        20.2,
+        0,
+        3
+      ],
+      [
+        15.7,
+        17.6,
+        18.7,
+        0,
+        0
+      ],
+      [
+        15.6,
+        18.5,
+        20.4,
+        0,
+        3
+      ],
+      [
+        15.6,
+        18.2,
+        19.6,
+        0,
+        2
+      ]
+    ],
+    "C10-on": [
+      [
+        15.9,
+        17.4,
+        20.8,
+        0,
+        10
+      ],
+      [
+        15.7,
+        20.3,
+        30.4,
+        0,
+        7
+      ],
+      [
+        15.7,
+        20.7,
+        24.6,
+        0,
+        10
+      ],
+      [
+        15.7,
+        17.8,
+        24.1,
+        0,
+        0
+      ],
+      [
+        15.5,
+        18.8,
+        31,
+        0,
+        4
+      ],
+      [
+        15.7,
+        22.6,
+        23.8,
+        0,
+        20
+      ],
+      [
+        15.9,
+        22.3,
+        24.8,
+        0,
+        10
+      ],
+      [
+        15.8,
+        19.5,
+        25,
+        0,
+        10
+      ],
+      [
+        15.7,
+        18.5,
+        34.6,
+        0,
+        12
+      ],
+      [
+        15.6,
+        18.4,
+        19.6,
+        0,
+        2
+      ],
+      [
+        15.5,
+        19.5,
+        27.3,
+        0,
+        6
+      ],
+      [
+        15.6,
+        18.5,
+        19.2,
+        0,
+        0
+      ],
+      [
+        15.5,
+        18.4,
+        20.2,
+        0,
+        3
+      ],
+      [
+        15.7,
+        17.8,
+        19.2,
+        0,
+        0
+      ],
+      [
+        15.6,
+        17.5,
+        25,
+        0,
+        3
+      ],
+      [
+        15.7,
+        18.9,
+        26.2,
+        0,
+        4
+      ],
+      [
+        15.7,
+        17.8,
+        20.6,
+        0,
+        3
+      ],
+      [
+        15.6,
+        18.6,
+        19.2,
+        0,
+        1
+      ],
+      [
+        15.7,
+        18.3,
+        21.8,
+        0,
+        3
+      ],
+      [
+        15.7,
+        18.1,
+        18.6,
+        0,
+        0
+      ],
+      [
+        15.7,
+        19,
+        20.9,
+        0,
+        3
+      ],
+      [
+        15.6,
+        18.8,
+        20.7,
+        0,
+        3
+      ],
+      [
+        15.6,
+        18.6,
+        19,
+        0,
+        2
+      ],
+      [
+        15.6,
+        18.4,
+        25.3,
+        0,
+        2
+      ]
+    ],
+    "C30-on-old": [
+      [
+        15.6,
+        23.2,
+        46.8,
+        0,
+        38
+      ],
+      [
+        15.6,
+        25.6,
+        41,
+        0,
+        26
+      ],
+      [
+        16,
+        24.5,
+        27.7,
+        0,
+        41
+      ],
+      [
+        15.7,
+        25.2,
+        34.1,
+        0,
+        24
+      ],
+      [
+        15.8,
+        23.7,
+        32.4,
+        0,
+        36
+      ],
+      [
+        15.9,
+        21.5,
+        28.7,
+        0,
+        44
+      ],
+      [
+        15.5,
+        26.1,
+        31.1,
+        0,
+        39
+      ],
+      [
+        15.5,
+        24.5,
+        27.1,
+        0,
+        49
+      ],
+      [
+        15.6,
+        23.9,
+        30.8,
+        0,
+        42
+      ],
+      [
+        15.7,
+        29.8,
+        36.4,
+        0,
+        45
+      ],
+      [
+        15.5,
+        30.1,
+        35.6,
+        0,
+        46
+      ],
+      [
+        15.8,
+        24.2,
+        37.9,
+        0,
+        13
+      ],
+      [
+        15.5,
+        28,
+        29.6,
+        0,
+        33
+      ],
+      [
+        15.6,
+        22.9,
+        42.5,
+        0,
+        9
+      ],
+      [
+        15.6,
+        24.9,
+        28.1,
+        0,
+        15
+      ],
+      [
+        15.7,
+        24.3,
+        37.8,
+        0,
+        21
+      ],
+      [
+        15.5,
+        25.2,
+        32.9,
+        0,
+        26
+      ],
+      [
+        15.6,
+        24,
+        33.1,
+        0,
+        57
+      ],
+      [
+        15.4,
+        31.1,
+        46.6,
+        0,
+        40
+      ],
+      [
+        15.5,
+        27.5,
+        39.4,
+        0,
+        42
+      ],
+      [
+        15.5,
+        25.4,
+        32,
+        0,
+        31
+      ],
+      [
+        15.5,
+        22,
+        28.6,
+        0,
+        21
+      ],
+      [
+        15.5,
+        23.8,
+        27.6,
+        0,
+        22
+      ]
+    ],
+    "C30-on": [
+      [
+        15.4,
+        23.9,
+        34.8,
+        0,
+        44
+      ],
+      [
+        15.5,
+        28.1,
+        35.2,
+        0,
+        39
+      ],
+      [
+        15.7,
+        25.4,
+        38.8,
+        0,
+        54
+      ],
+      [
+        15.5,
+        23.8,
+        40,
+        0,
+        28
+      ],
+      [
+        15.6,
+        22.3,
+        32.7,
+        0,
+        20
+      ],
+      [
+        15.4,
+        30.1,
+        46.9,
+        0,
+        34
+      ],
+      [
+        15.5,
+        26,
+        29.3,
+        0,
+        27
+      ],
+      [
+        15.5,
+        25.6,
+        28.4,
+        0,
+        40
+      ],
+      [
+        15.4,
+        27.2,
+        31.8,
+        0,
+        23
+      ],
+      [
+        15.5,
+        26,
+        39.9,
+        0,
+        38
+      ],
+      [
+        15.7,
+        23.2,
+        33.4,
+        0,
+        30
+      ],
+      [
+        15.5,
+        25.7,
+        35.4,
+        0,
+        39
+      ],
+      [
+        15.6,
+        24.6,
+        30.2,
+        0,
+        15
+      ],
+      [
+        15.9,
+        23,
+        27.8,
+        0,
+        28
+      ],
+      [
+        15.4,
+        25.5,
+        27.3,
+        0,
+        48
+      ],
+      [
+        15.5,
+        23.3,
+        27.7,
+        0,
+        38
+      ],
+      [
+        15.5,
+        24.4,
+        28.5,
+        0,
+        38
+      ],
+      [
+        15.5,
+        26.8,
+        37.4,
+        0,
+        34
+      ],
+      [
+        15.6,
+        24.3,
+        30.7,
+        0,
+        28
+      ],
+      [
+        15.5,
+        29.1,
+        36,
+        0,
+        31
+      ],
+      [
+        15.5,
+        27.7,
+        42.4,
+        0,
+        36
+      ],
+      [
+        16,
+        22.1,
+        24.3,
+        0,
+        25
+      ],
+      [
+        15.5,
+        27.6,
+        34.9,
+        0,
+        42
+      ]
+    ]
+  },
+  "task": "G6.76",
+  "context": "meadow monster set old (meadowCrowd false: 32 main-quest sites, 8 s respawn) vs new (107 sites, 4 s respawn); load-server checked by a joining client: 107 / 32 monsters; live game 0 players before every run (--stop-if-online); quiet slot from the lead (CPU ~10%)",
+  "browser": {
+    "tool": "tools/e2e/map-tour.mjs (scratch copy with the naming auto-submit from meadow-travel.mjs; --skip-debug)",
+    "server": "tools/e2e/test-server.mts with configureFieldRoom({questLevelBands:true}) (+ meadowCrowd:false for old); joining client saw 107 / 32",
+    "chrome": "headless, d3d11, RTX 2060, fresh profile per run (worst walk frame = first GPU setup, see e2e notes)",
+    "runs": [
+      {
+        "size": "1366x768",
+        "meadow": "old",
+        "walk": {
+          "avgFps": 174.4,
+          "p95Ms": 6.2,
+          "worstMs": 85.4
+        },
+        "sweep": {
+          "avgFps": 173.3,
+          "p95Ms": 6.2,
+          "worstMs": 12.7,
+          "maxHeapMB": 79.1
+        }
+      },
+      {
+        "size": "1366x768",
+        "meadow": "new",
+        "walk": {
+          "avgFps": 172.3,
+          "p95Ms": 6.4,
+          "worstMs": 93
+        },
+        "sweep": {
+          "avgFps": 172.4,
+          "p95Ms": 6.2,
+          "worstMs": 12.9,
+          "maxHeapMB": 86.2
+        }
+      },
+      {
+        "size": "1920x1080",
+        "meadow": "old",
+        "walk": {
+          "avgFps": 170.7,
+          "p95Ms": 6.2,
+          "worstMs": 85.2
+        },
+        "sweep": {
+          "avgFps": 172.5,
+          "p95Ms": 6.2,
+          "worstMs": 41.1,
+          "maxHeapMB": 79.5
+        }
+      },
+      {
+        "size": "1920x1080",
+        "meadow": "new",
+        "walk": {
+          "avgFps": 170.1,
+          "p95Ms": 6.3,
+          "worstMs": 90.3
+        },
+        "sweep": {
+          "avgFps": 170.4,
+          "p95Ms": 6.2,
+          "worstMs": 24,
+          "maxHeapMB": 86.4
+        }
+      }
+    ]
+  }
+}

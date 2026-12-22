@@ -18,3 +18,12 @@ test("ป้ายมอนทุกตัวตรงเลเวลในเ�
   }
   assert.equal(monsterCaption("unknown"), "");
 });
+
+test("G6.77 ป้ายมอนบอกเลเวลจริงของตัวนั้น ไม่ใช่เลเวลตั้งต้นของชนิด",()=>{
+  const id = FIELD_MONSTER_TYPE_IDS[0]!;
+  const def = MONSTER_TYPES[id]!;
+  assert.equal(monsterCaption(id, 7), `Lv. 7  ${def.name}`);
+  assert.equal(monsterCaption(id, undefined), `Lv. ${def.level}  ${def.name}`);
+  const world = readFileSync(new URL("../src/art/world/world.ts", import.meta.url), "utf8");
+  assert.match(world, /monsterCaption\(m\.typeId, m\.level\)/);
+});
