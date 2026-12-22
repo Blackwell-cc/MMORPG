@@ -1,0 +1,243 @@
+// (G18.10 G12.13 แชมป์ 23 ธ.ค.) โหมดทดลองเล่น + AUTO ของ Archer/Mage ในเบราว์เซอร์จริง
+//   node --import tsx tools/e2e/test-server.mts --port 2735 --save <ไฟล์ทิ้งได้> --playtest
+//   node tools/e2e/p1-playtest.mjs --client http://localhost:5231 --port 2735 --out <โฟลเดอร์>
+// Chrome ไม่มีหน้าจอ 1 ตัว เงียบ (--mute-audio และ ?mute=1) · ตัวละครใหม่ทุกรอบ (slot ไม่ซ้ำ)
+// p1. Warrior ใหม่: Job Lv 10 แต้มสกิล 9 ของตั้งต้นครบ (ยา HP เล็ก 20 กลาง 10 ยา MP กลาง 10 เหรียญ 1000 ชุดนักเดินทาง 4 ชิ้น)
+// p2. รีโหลด: ของไม่เพิ่ม (ได้ครั้งเดียว) Job Lv เดิม
+// p3. Warrior ลงแต้ม 5 ท่า (แทง กระแทกโล่ ผ่าหนัก ตั้งโล่ คำราม) ระดับ 1 เซิร์ฟเวอร์ยืนยัน
+// p4. Archer ใหม่: Job Lv 10 ของครบ · เรียนศรผ่าแนว · AUTO ติ๊กแค่ศรผ่าแนว → ยิงศรผ่าแนวจริง ไม่ใช้ท่าที่ไม่ได้ติ๊ก
+// p5. Mage ใหม่: เรียน Fire Ball II และ Meteor Shower (ท่าขั้นสูง) · AUTO ติ๊กสองท่านี้ → ร่ายทั้งสอง ไม่ใช้ท่าที่ไม่ได้เรียน
+// p6. หน้าต่าง AUTO ของ Archer/Mage แสดงภาพสกิล (ไม่ใช่ชื่อสั้น)
+// p7. Mage ถือดาบนักเดินทาง: AUTO หยุดเอง (ต้องใช้คทา)
+// p8. ไม่มี error ในหน้าเกม
+import { spawn, execFileSync } from "node:child_process";
+import fs from "node:fs";
+import net from "node:net";
+import path from "node:path";
+
+const opt = (name, fallback) => {
+  const i = process.argv.indexOf(`--${name}`);
+  return i > 0 ? process.argv[i + 1] : fallback;
+};
+const CLIENT = opt("client", "http://localhost:5231");
+const PORT = Number(opt("port", "2735"));
+const OUT = path.resolve(opt("out", "p1-playtest-out"));
+const [W, H] = opt("size", "1366x768").split("x").map(Number);
+// --quick: เฉพาะ p1 และ p8 (ใช้กับคำสั่งจริง npm run playtest ที่เปิดได้ไม่เกิน 3 นาที)
+const QUICK = process.argv.includes("--quick");
+// --params "play=warrior": ค่าเพิ่มในลิงก์ของ Warrior (npm run playtest เปิดหน้าเลือกอาชีพเมื่อไม่ระบุอาชีพ)
+const EXTRA = Object.fromEntries(new URLSearchParams(opt("params", "")));
+fs.mkdirSync(OUT, { recursive: true });
+const T0 = Date.now();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const log = (s) => console.log(`[${((Date.now() - T0) / 1000).toFixed(1).padStart(5)}s] ${s}`);
+const results = [];
+const check = (name, ok, detail) => {
+  results.push({ name, ok });
+  log(`${ok ? "ผ่าน" : "ไม่ผ่าน"} · ${name} · ${typeof detail === "string" ? detail : JSON.stringify(detail)}`);
+};
+const RUN = String(Date.now()).slice(-6);
+const AUTO_NAME_JS = `setInterval(() => { try { const n = globalThis.__upclass?.naming?.(); if (!n || n.flow.phase !== "editing") return;
+  if (n.flow.error === "taken") n.flow.setText(n.flow.text + Math.floor(Math.random() * 10)); n.submit(); } catch {} }, 150);`;
+const START = { "potion.hp-s": 20, "potion.hp-m": 10, "potion.mp-m": 10, "currency.coin": 1000,
+  "weapon.traveler-sword": 1, "offhand.traveler-shield": 1, "top.traveler-outfit": 1, "bottom.traveler-pants": 1 };
+
+function findChrome() {
+  return [process.env.CHROME_PATH, "C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
+    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Google/Chrome/Application/chrome.exe"),
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome"].find((p) => p && fs.existsSync(p));
+}
+const freePort = () => new Promise((resolve, reject) => {
+  const srv = net.createServer();
+  srv.on("error", reject);
+  srv.listen(0, "127.0.0.1", () => { const { port } = srv.address(); srv.close(() => resolve(port)); });
+});
+
+let proc, ws, id = 0;
+const pending = new Map();
+const errors = [];
+async function launch() {
+  const debugPort = await freePort();
+  proc = spawn(findChrome(), ["--headless=new", "--no-proxy-server", `--remote-debugging-port=${debugPort}`, `--user-data-dir=${path.join(OUT, "profile")}`,
+    `--window-size=${W},${H}`, "--no-first-run", "--no-default-browser-check", "--mute-audio", "--hide-scrollbars",
+    "--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu",
+    "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "about:blank"], { stdio: "ignore" });
+  let target;
+  for (let i = 0; i < 75 && !target; i++) {
+    await sleep(200);
+    target = await fetch(`http://127.0.0.1:${debugPort}/json/list`).then((r) => r.json()).then((l) => l.find((t) => t.type === "page")).catch(() => undefined);
+  }
+  if (!target) throw new Error("เปิด Chrome ไม่ได้");
+  ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((res, rej) => (ws.addEventListener("open", res, { once: true }), ws.addEventListener("error", rej, { once: true })));
+  ws.addEventListener("message", (m) => {
+    const msg = JSON.parse(m.data);
+    if (msg.method === "Runtime.exceptionThrown") errors.push(String(msg.params.exceptionDetails.exception?.description ?? msg.params.exceptionDetails.text).slice(0, 300));
+    if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
+  });
+  await send("Page.enable");
+  await send("Runtime.enable");
+  await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: AUTO_NAME_JS });
+}
+function send(method, params = {}) {
+  return new Promise((resolve, reject) => {
+    const i = ++id;
+    const timer = setTimeout(() => (pending.delete(i), reject(new Error(`${method} ไม่ตอบ`))), 30_000);
+    pending.set(i, (msg) => { clearTimeout(timer); msg.error ? reject(new Error(`${method}: ${msg.error.message}`)) : resolve(msg.result); });
+    ws.send(JSON.stringify({ id: i, method, params }));
+  });
+}
+async function ev(expression) {
+  const r = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+  return r.result?.value;
+}
+async function waitFor(what, fn, ms = 60_000, every = 200) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    const v = await fn().catch(() => undefined);
+    if (v) return v;
+    await sleep(every);
+  }
+  throw new Error(`รอไม่ครบเวลา: ${what}`);
+}
+async function shot(name) {
+  const r = await send("Page.captureScreenshot", { format: "jpeg", quality: 80 }).catch(() => undefined);
+  if (r) fs.writeFileSync(path.join(OUT, `${name}.jpg`), Buffer.from(r.data, "base64"));
+}
+
+const READY = `(() => { const v = globalThis.__upclass?.view?.(); return v?.status === "connected" && v.mapId === "meadow-01" && v.players.some((p) => p.self)
+  && globalThis.__upclass.naming?.()?.open !== true && !!globalThis.__upclass.scene.hud.growth; })()`;
+async function enter(label, extra = {}) {
+  const q = new URLSearchParams({ mute: "1", port: String(PORT), slot: `p1${label}${RUN}`, name: `P1${label}${RUN.slice(-3)}`, ...extra });
+  await send("Page.navigate", { url: `${CLIENT}/?${q}` });
+  await waitFor(`${label} เข้าเกม`, () => ev(READY), 120_000, 300);
+  await ev(`(() => { const log = __upclass.swings; if (log.__p1) return true; log.__p1 = []; const push = log.push.bind(log);
+    log.push = (...e) => { for (const s of e) if (s.own && s.moveId) log.__p1.push(s.moveId); return push(...e); }; return true; })()`);
+  await sleep(1500);
+}
+const status = () => ev(`(() => { const s = __upclass.scene; const bag = {}; for (const st of __upclass.town.bagStacks()) bag[st.itemTypeId] = (bag[st.itemTypeId] ?? 0) + st.qty;
+  return { jobLevel: s.hud.growth?.jobLevel, skillPoints: s.hud.points?.skillPoints, mp: s.knownMp, ranks: s.knownSkillRanks ?? {}, bag }; })()`);
+const startMatches = (bag) => Object.entries(START).every(([k, v]) => bag[k] === v);
+async function learn(ranks) {
+  const before = await ev("__upclass.growth().log.length");
+  const sent = await ev(`__upclass.growth().requestLearn(${JSON.stringify(ranks)})`);
+  if (!sent) return { ok: false, reason: "not-sent" };
+  return waitFor("ผลลงแต้มสกิล", async () => (await ev(`__upclass.growth().log.slice(${before})`))?.find((l) => l.kind === "skills"), 10_000);
+}
+const ownSkills = () => ev("__upclass.swings.__p1 ?? []");
+const autoOn = () => ev("__upclass.scene.auto.active");
+/** เปิดหน้าต่าง AUTO ติ๊กเฉพาะช่องที่ให้ (ช่องอื่นไม่ติ๊ก) อ่านหน้าช่อง แล้วกดเริ่ม */
+async function startAuto(keys) {
+  await ev(`document.querySelector('[data-hunt="settings"]')?.click()`);
+  await waitFor("หน้า AUTO เปิด", () => ev(`!!document.querySelector("dialog.auto-window")?.open`), 10_000);
+  const faces = await ev(`(() => { const d = document.querySelector("dialog.auto-window"); const want = ${JSON.stringify(keys)};
+    const out = [];
+    for (const lab of d.querySelectorAll(".au-bar label")) {
+      const key = lab.querySelector("b")?.textContent; const box = lab.querySelector("input");
+      const face = lab.querySelector("span");
+      out.push({ key, skill: lab.title || null, art: !!face?.querySelector(".au-skill-art"), label: face?.classList.contains("au-label") ? face.textContent : null, box: !!box });
+      if (box) { const on = want.includes(key); if (box.checked !== on) { box.checked = on; box.dispatchEvent(new Event("change")); } }
+    }
+    for (const b of d.querySelectorAll(".au-targets button")) if (b.getAttribute("aria-pressed") !== "true") b.click();
+    return out; })()`);
+  await ev(`document.querySelector(".auto-window .au-go")?.click()`);
+  await waitFor("AUTO เริ่ม", autoOn, 8_000);
+  return faces;
+}
+async function stopAuto() {
+  if (await autoOn()) await ev(`document.querySelector('[data-hunt="toggle"]')?.click()`);
+  await sleep(500);
+}
+
+let code = 1;
+try {
+  await launch();
+  // p1–p3 Warrior
+  await enter("w", EXTRA);
+  const w1 = await status();
+  check("p1. Warrior ใหม่ได้ Job Lv 10 แต้มสกิล 9 และของตั้งต้นครบ", w1.jobLevel === 10 && w1.skillPoints === 9 && startMatches(w1.bag), w1);
+  await shot("p1-warrior");
+  if (QUICK) {
+    check("p8. ไม่มี error ในหน้าเกม", errors.length === 0, errors.slice(0, 5));
+    throw Object.assign(new Error("quick"), { quick: true });
+  }
+  await send("Page.reload");
+  await sleep(1000);
+  await waitFor("w กลับเข้าเกม", () => ev(READY), 120_000, 300);
+  await sleep(2500);
+  const w2 = await status();
+  check("p2. รีโหลดแล้วของไม่เพิ่ม Job Lv เดิม (ได้ครั้งเดียว)", w2.jobLevel === 10 && startMatches(w2.bag), w2.bag);
+  const wl = await learn({ "warrior.thrust": 1, "warrior.bash": 1, "warrior.cleave": 1, "warrior.guard": 1, "warrior.rally": 1 });
+  await sleep(800);
+  const w3 = await status();
+  const five = ["warrior.thrust", "warrior.bash", "warrior.cleave", "warrior.guard", "warrior.rally"].every((k) => w3.ranks[k] >= 1);
+  check("p3. Warrior ลงแต้ม 5 ท่าระดับ 1 เซิร์ฟเวอร์ยืนยัน", five, { result: wl?.ok ?? wl, points: w3.skillPoints, ranks: w3.ranks });
+
+  // p4 Archer
+  await enter("a", { archer: "1" });
+  const a1 = await status();
+  const al = await learn({ "archer.volley": 2, "archer.pierce": 1 });
+  await sleep(800);
+  const a2 = await status();
+  await ev(`__upclass.hotbar.place("1", "archer.pierce")`);
+  await sleep(400);
+  const aFaces = await startAuto(["1"]);
+  await sleep(25_000);
+  const aUsed = await ownSkills();
+  await shot("p4-archer-auto");
+  await stopAuto();
+  const aCount = aUsed.reduce((m, k) => ((m[k] = (m[k] ?? 0) + 1), m), {});
+  const aOther = Object.keys(aCount).filter((k) => k !== "archer.pierce" && !/basic/.test(k));
+  check("p4. Archer: Job Lv 10 ของครบ · เรียนศรผ่าแนวแล้ว AUTO ยิงศรผ่าแนวจริง ไม่ใช้ท่าที่ไม่ได้ติ๊ก",
+    a1.jobLevel === 10 && startMatches(a1.bag) && a2.ranks["archer.pierce"] >= 1 && (aCount["archer.pierce"] ?? 0) > 0 && aOther.length === 0,
+    { job: a1.jobLevel, points: [a1.skillPoints, a2.skillPoints], learn: al?.ok ?? al, used: aCount, mp: a2.mp });
+
+  // p5–p7 Mage
+  await enter("m", { mage: "1" });
+  const m1 = await status();
+  const ml = await learn({ "mage541.fire.1": 5, "mage541.fire.2": 1, "mage541.fire.advanced": 1 });
+  await sleep(800);
+  const m2 = await status();
+  await ev(`__upclass.hotbar.place("1", "mage541.fire.2")`);
+  await ev(`__upclass.hotbar.place("2", "mage541.fire.advanced")`);
+  const iceRefused = await ev(`(() => { __upclass.hotbar.place("3", "mage541.ice.1"); const e = __upclass.hotbar.slots()["3"]; return !(e?.kind === "skill" && e.id === "mage541.ice.1"); })()`);
+  await sleep(400);
+  const mFaces = await startAuto(["1", "2", "3"]);
+  await sleep(30_000);
+  const mUsed = await ownSkills();
+  await shot("p5-mage-auto");
+  const mCount = mUsed.reduce((m, k) => ((m[k] = (m[k] ?? 0) + 1), m), {});
+  const mOther = Object.keys(mCount).filter((k) => !["mage541.fire.2", "mage541.fire.advanced"].includes(k) && !/basic/.test(k));
+  check("p5. Mage: เรียน Fire Ball II และ Meteor Shower แล้ว AUTO ร่ายทั้งสอง ไม่ใช้ท่าที่ไม่ได้เรียน",
+    m1.jobLevel === 10 && startMatches(m1.bag) && (mCount["mage541.fire.2"] ?? 0) > 0 && (mCount["mage541.fire.advanced"] ?? 0) > 0 && mOther.length === 0,
+    { job: m1.jobLevel, points: [m1.skillPoints, m2.skillPoints], learn: ml?.ok ?? ml, ranks: { f1: m2.ranks["mage541.fire.1"], f2: m2.ranks["mage541.fire.2"], adv: m2.ranks["mage541.fire.advanced"] }, used: mCount, iceKeptOffBar: iceRefused });
+  const skillFaces = [...aFaces, ...mFaces].filter((f) => f.box);
+  check("p6. ช่องสกิล Archer/Mage ในหน้าต่าง AUTO เป็นภาพสกิล ไม่ใช่ชื่อสั้น", skillFaces.length >= 3 && skillFaces.every((f) => f.art && !f.label), skillFaces);
+  // p7 ถือดาบ: AUTO ต้องหยุดเอง
+  const sword = await ev(`__upclass.town.bagStacks().find((s) => s.itemTypeId === "weapon.traveler-sword")?.stackId ?? __upclass.town.bagStacks().find((s) => s.itemTypeId === "weapon.traveler-sword")?.id`);
+  const sent = sword ? await ev(`__upclass.equip().requestEquip(${JSON.stringify(sword)})`) : false;
+  const stopped = await waitFor("AUTO หยุดเมื่อถือดาบ", async () => !(await autoOn()), 10_000).catch(() => false);
+  await shot("p7-mage-sword");
+  check("p7. Mage ถือดาบนักเดินทาง: AUTO หยุดเอง", !!sent && !!stopped, { stack: sword, sent, stopped });
+  check("p8. ไม่มี error ในหน้าเกม", errors.length === 0, errors.slice(0, 5));
+  const passed = results.filter((r) => r.ok).length;
+  log(`สรุป ${passed}/${results.length}`);
+  code = passed === results.length ? 0 : 1;
+} catch (e) {
+  if (e.quick) {
+    const passed = results.filter((r) => r.ok).length;
+    log(`สรุป ${passed}/${results.length}`);
+    code = passed === results.length ? 0 : 1;
+  } else {
+    log(`ไม่ผ่าน · หยุดกลางทาง · ${e.message}`);
+    await shot("error");
+  }
+} finally {
+  try { ws?.close(); } catch {}
+  try { if (process.platform === "win32") execFileSync("taskkill", ["/PID", String(proc.pid), "/T", "/F"], { stdio: "ignore" }); else proc.kill("SIGKILL"); } catch {}
+  await sleep(500);
+  fs.rmSync(path.join(OUT, "profile"), { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+}
+process.exit(code);
