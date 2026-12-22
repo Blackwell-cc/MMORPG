@@ -104,6 +104,8 @@ export const C2S = {
   chatReport: "chatReport",
   /** (แชมป์ เพิ่ม 16 ธ.ค. G11.5) ขอรายชื่อที่บล็อกไว้ (ส่งหลังเข้าห้อง) · คำตอบ S2C.chatBlocks · ไม่มีเนื้อหา */
   chatSync: "chatSync",
+  /** (G17.32 แชมป์ ทีม G 22 ธ.ค.) ส่งความเห็นถึงทีม · คำตอบ S2C.feedbackResult · ดู FeedbackSendMessage ใน feedback.ts · ทุกแมพ */
+  feedbackSend: "feedbackSend",
 } as const;
 
 /** ทิศที่ผู้เล่นกดเดิน ค่า -1 ถึง 1 เซิร์ฟเวอร์คุมความเร็วเอง ส่งเมื่อทิศเปลี่ยน */
@@ -415,6 +417,8 @@ export const S2C = {
   chatBlocks: "chatBlocks",
   /** (แชมป์ เพิ่ม 16 ธ.ค. G11.5) คำตอบของ C2S.chatReport · ดู ChatReportResult */
   chatReportResult: "chatReportResult",
+  /** (G17.32 แชมป์ ทีม G 22 ธ.ค.) คำตอบของ C2S.feedbackSend · ดู FeedbackResult */
+  feedbackResult: "feedbackResult",
 } as const;
 
 /** พื้นที่ของท่า ใช้วาดวงเตือนและตรวจการโดนฝั่งเซิร์ฟเวอร์ angle เป็นเรเดียน */

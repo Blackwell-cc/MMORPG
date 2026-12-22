@@ -86,7 +86,8 @@ function readOrigin(env: NodeJS.ProcessEnv): string | undefined {
 }
 
 /** รุ่นที่ build: UPCLASS_VERSION ถ้ามี ไม่งั้นอ่าน build-info.json ที่ npm run beta เขียนไว้ข้างหน้าเกม */
-function readVersion(env: NodeJS.ProcessEnv, clientDist: string): string {
+/** (G17.32 ใช้ร่วมกับความเห็นในเกม) รุ่นเกมของหน้าเกมที่ build: UPCLASS_VERSION หรือ commit ใน build-info.json หรือ "dev" */
+export function readVersion(env: NodeJS.ProcessEnv, clientDist: string): string {
   const v = env.UPCLASS_VERSION?.trim();
   if (v) return v;
   try {

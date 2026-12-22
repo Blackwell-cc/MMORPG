@@ -122,6 +122,7 @@ import { equipmentClassOf } from "@upclass/shared/data/equipment.ts";
 import { copyGear, GearReads, loadEquipped, syncGear, syncGearBonus } from "./gear.ts";
 import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
+import { attachFeedbackRoom } from "../feedback/feedback-room.ts";
 import { checkJoinOptions, dashSeqOf, parseAttack, parseDash, parseInput, parsePickup, RequestMemory } from "./validate.ts";
 
 /** ลบของหมดเวลาและซิงก์ของบนพื้นทุกเท่านี้ · ทดลอง */
@@ -345,6 +346,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // (G18.25) ใบรับรางวัลของห้องนี้ใช้อยู่จนห้องปิด: ตัวกวาดไม่ลบ
     roomOpened(this.roomId);
     this.chat = attachChatRoom(this);
+    attachFeedbackRoom(this); // (G17.32) ปุ่มส่งความเห็น
     this.cfg = this.fieldConfig();
     this.rng = this.cfg.random;
     this.now = this.readClock();

@@ -40,6 +40,7 @@ import type {
 } from "@upclass/shared";
 import { MAIN_QUEST_ACTION, MAIN_QUEST_STATE, MAIN_QUEST_RESULT, type MainQuestAction, type MainQuestView, type MainQuestResult } from "@upclass/shared/data/main-quests.ts";
 import type { ChatBlockMessage, ChatBlocksEvent, ChatEvent, ChatReportMessage, ChatReportResult, ChatResult, ChatSendMessage } from "@upclass/shared";
+import type { FeedbackResult, FeedbackSendMessage } from "@upclass/shared";
 import type { LinkStatus } from "../logic/text-th.ts";
 import type { BuybackMessage, BuybackResult, LockItemMessage, LockResult, SellCartMessage, SellCartResult, SellMessage, SellResult } from "./shop-protocol.ts";
 import type { BrewPotionMessage, BrewPotionResult, BuyCartMessage, BuyCartResult, BuyMessage, BuyResult, UseItemMessage, UseItemResult } from "./shop-protocol.ts";
@@ -146,6 +147,8 @@ export interface LinkEvents {
   chatBlocks: (e: ChatBlocksEvent) => void;
   /** (แชมป์ G11.5) ผลรายงานข้อความ (S2C.chatReportResult) */
   chatReportResult: (e: ChatReportResult) => void;
+  /** (G17.32 แชมป์ ทีม G) ผลส่งความเห็น (S2C.feedbackResult) */
+  feedbackResult: (e: FeedbackResult) => void;
 }
 
 export interface GameLink {
@@ -229,6 +232,8 @@ export interface GameLink {
   sendChatBlock?(msg: ChatBlockMessage): boolean;
   sendChatReport?(msg: ChatReportMessage): boolean;
   sendChatSync?(): boolean;
+  /** (G17.32) ส่งความเห็นถึงทีม · requestId เดิมนับครั้งเดียว · คำตอบ feedbackResult · เมืองและทุ่ง */
+  sendFeedback?(msg: FeedbackSendMessage): boolean;
   /**
    * (ลูกทีม ง 13 ธ.ค.) ขอพุ่ง · ห้องที่ไม่มีตัวรับ "dash" จะตัดการเชื่อมต่อ (Colyseus 0.18 นอกโหมดพัฒนา)
    * ฉากจึงส่งเฉพาะเมื่อสถานะตัวเรามี dashReadyAt (เซิร์ฟเวอร์รองรับ)

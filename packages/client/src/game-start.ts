@@ -7,11 +7,13 @@ import { FieldScene } from "./scenes/FieldScene.ts";
 import { createPlaceholderRenderer } from "./placeholder/index.ts";
 import { createArtRenderer, preloadArt } from "./art/index.ts";
 import type { GameLink } from "./net/link.ts";
+import { installFeedbackWindow } from "./ui/feedback-window.ts";
 
 // (G18.61) ตัวต่อเซิร์ฟเวอร์ (Colyseus ข้อมูลแมพ ~0.5 MB) มากับตัวเกม · main.ts สร้างหลังโหลดไฟล์นี้เสร็จ (ยังไม่ต่อจนฉากเริ่ม)
 export { ColyseusLink } from "./net/connection.ts";
 
 export function startGame(link: GameLink): Phaser.Game {
+  installFeedbackWindow(link); // (G17.32) ปุ่มส่งความเห็นในหน้าตั้งค่า ส่งผ่านตัวต่อเดียวกับเกม
   // ภาพจริงที่เจ้าของอนุมัติอยู่ใน src/art/ · ?art=0 กลับไปใช้รูปทรงชั่วคราว (เทียบภาพ หรือเครื่องที่โหลดภาพใหญ่ไม่ไหว)
   const useArt = new URLSearchParams(location.search).get("art") !== "0";
   const createRenderer = useArt ? createArtRenderer : createPlaceholderRenderer;

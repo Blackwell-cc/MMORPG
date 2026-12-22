@@ -57,6 +57,8 @@ if (forgeTest) {
 }
 const port = Number(opt("port", "2667"));
 const saveFile = path.resolve(opt("save", path.join(os.tmpdir(), `upclass-e2e-save-${process.pid}.sqlite`)));
+// (G17.32) ความเห็นจากปุ่มในเกมเก็บข้างเซฟทดสอบ ไม่ปนกับของ npm run dev (อ่าน: npm run beta:feedback -- --file <ไฟล์>)
+process.env.UPCLASS_FEEDBACK_FILE ??= saveFile.replace(/\.sqlite$/i, "") + ".feedback.jsonl";
 if (port === 2567) {
   console.error("พอร์ต 2567 เป็นของเซิร์ฟเวอร์เกมปกติ ใช้พอร์ตอื่นสำหรับทดสอบ");
   process.exit(2);
