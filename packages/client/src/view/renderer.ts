@@ -423,6 +423,8 @@ export interface GrowthView {
   statPoints?: number;
   skillRanks?: Record<string, number>;
   skillPoints?: number;
+  /** (G5.78) DEX จากเนตรเวหาที่รวมใน stats แล้ว (S2C.growth.sightDex · Archer ทาง Novice) */
+  sightDex?: number;
   /** (แชมป์ เพิ่ม 19 ธ.ค. G4.20) ค่าพลังต่อสู้ที่เซิร์ฟเวอร์คิด · แสดงผ่าน logic/combat-stats-view.ts */
   combat?: CombatStatsView;
 }

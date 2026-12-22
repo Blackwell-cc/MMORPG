@@ -149,13 +149,25 @@ export class GrowthSeat {
     return this.archerTrial ? sightBonus(this.record.skillsLearned[SIGHT.id] ?? 0) : 0;
   }
 
+  /** (G5.78) มือหลักถือธนูที่ใช้ได้อยู่ · ห้องตั้งทุกครั้งที่ของที่สวมเปลี่ยน (rooms/gear.ts syncGearBonus) */
+  bowWorn = false;
+
+  /**
+   * (G5.78 แชมป์) DEX จากเนตรเวหาที่ตัวละครได้ตอนนี้ ค่าเดียวที่ทุกทางอ่าน จึงนับครั้งเดียว:
+   * ตัวเลขที่แสดง (snapshot) สูตร Novice (noviceAdded) และหน้าตัวละคร (S2C.growth.sightDex: เพดานลงแต้มและดูผลก่อนกด)
+   * ทาง Novice นับเมื่อถือธนูตามคำอธิบายสกิล "เมื่อถือธนู" · ทางเดิมเท่าระดับสกิลเหมือนก่อน G5.78
+   */
+  get sightDex(): number {
+    return this.noviceProfile && !this.bowWorn ? 0 : this.sightRank;
+  }
+
   /**
    * (G5.78 แชมป์) แต้มที่สูตร Novice ใช้: แต้มที่ลงเอง + DEX จากเนตรเวหา (คำอธิบายสกิลสัญญา "DEX +ระดับ" เมื่อถือธนู)
-   * หน้าตัวละครบวกเนตรเวหาไว้ใน snapshot อยู่แล้ว ส่วนนี้ทำให้ ATK และดาเมจจริงของ Archer ทาง Novice นับด้วย
+   * อ่าน sightDex ค่าเดียวกับตัวเลขที่แสดง จึงนับครั้งเดียว · ส่วนนี้ทำให้ ATK และดาเมจจริงของ Archer ทาง Novice นับด้วย
    * คิดใหม่ทุกครั้ง ไม่บันทึกเป็นแต้ม · เพดานลงแต้มยังนับเฉพาะแต้มที่ลงเอง · Archer ทางเดิมไม่ใช้สูตรนี้ จึงไม่เปลี่ยน
    */
   noviceAdded(): StatBlock {
-    return { ...this.record.statsAdded, dex: this.record.statsAdded.dex + this.sightRank };
+    return { ...this.record.statsAdded, dex: this.record.statsAdded.dex + this.sightDex };
   }
 
   snapshot(level: number): GrowthSnapshot {
@@ -174,7 +186,9 @@ export class GrowthSeat {
     }
     if (this.archerTrial) {
       // Derived every snapshot. Never persist the passive as an allocated stat.
-      result.stats.dex += this.sightRank;
+      const sight = this.sightDex;
+      result.stats.dex += sight;
+      if (this.noviceProfile) result.sightDex = sight;
       result.skillRanks = skillRanksOf(this.record.skillsLearned, ARCHER_SKILL_BOOK.values());
       result.skillPoints = skillPointsLeft(this.jobLevel, archerLearned(this.record.skillsLearned));
     }

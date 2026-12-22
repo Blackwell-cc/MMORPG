@@ -9,7 +9,6 @@ import { MEADOW_GRADES, meadowLevel, optionText } from "@upclass/shared/data/mea
 import { FIELD_ATTRIBUTES } from "@upclass/shared/data/training.ts";
 import { forgeBonusLine } from "@upclass/shared/data/forge.ts";
 import { trainingOf, gearBonusOf } from "@upclass/shared/data/training.ts";
-import { SIGHT } from "@upclass/shared/data/archer.ts";
 import { bonusLines } from "@upclass/shared/data/training.ts";
 // หน้าต่างตัวละคร + กระเป๋า V88 ที่เปิดจากเมนู (ลูกทีม ค รอบ 12)
 // ผังตาม coord/screens-v93/V88-shield.png (ผังเท่านั้น) · วาดด้วยชิ้น V86/V71 ที่คัดไว้แล้ว ไม่มีภาพใหม่
@@ -56,7 +55,7 @@ import {
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import type { StatId } from "@upclass/shared";
 import { equipStateOf } from "../logic/equip.ts";
-import { addPoint, canAdd, canRemove, capStats, emptyPlan, fitPlan, planLeft, planToAdd, planTotal, removePoint, type StatPlan, type StatSource } from "../logic/stat-plan.ts";
+import { addPoint, canAdd, canRemove, capStats, sightDexOf, emptyPlan, fitPlan, planLeft, planToAdd, planTotal, removePoint, type StatPlan, type StatSource } from "../logic/stat-plan.ts";
 import { fromGearText, PREVIEW_ROW, previewText, signed, statPreview, type PreviewSource } from "../logic/stat-preview.ts";
 import { activeGearTotals, gearCombat, type GearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { BAG_CAPACITY, bagSlotCount } from "../logic/shop-cart.ts";
@@ -385,7 +384,7 @@ export class V88Windows {
     // Stat allocation caps exclude passive bonuses.
     // (G7.108) Novice: g.stats includes worn gear, but the server cap (allocateNovice) counts only points, base and job.
     const worn = g.combat?.profile === "novice" ? this.wornGear().stats : undefined;
-    return { stats: capStats(g.stats, g.skillRanks?.[SIGHT.id] ?? 0, worn), statPoints: g.statPoints };
+    return { stats: capStats(g.stats, sightDexOf(g), worn), statPoints: g.statPoints };
   }
 
   setActions(a: ShopActions): void {
@@ -1190,7 +1189,7 @@ export class V88Windows {
       r.gain.classList.toggle("preview", hover === r.id);
       const fromGear = gear.stats[r.id];
       r.gear.textContent = fromGear ? ` (${signed(fromGear)})` : "";
-      const sight = r.id === "dex" && this.growth?.skillRanks?.[SIGHT.id];
+      const sight = r.id === "dex" && sightDexOf(this.growth);
       if (sight) r.value.parentElement!.title = `DEX ${src?.stats.dex} + ${sight} จากเนตรเวหา`
         + (fromGear ? " · " + fromGearText(signed(fromGear)) : "");
       else if (fromGear) r.value.parentElement!.title = fromGearText(signed(fromGear));

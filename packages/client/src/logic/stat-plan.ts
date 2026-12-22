@@ -5,6 +5,9 @@
 
 import { GROWTH, STAT_IDS } from "@upclass/shared/data/growth.ts";
 import type { StatId } from "@upclass/shared";
+import { SIGHT } from "@upclass/shared/data/archer.ts";
+
+const SIGHT_ID = SIGHT.id;
 
 export type StatPlan = Record<StatId, number>;
 
@@ -28,6 +31,14 @@ export function planTotal(plan: StatPlan): number {
  * ค่าที่ใช้ตรวจเพดานลงแต้ม: ค่าที่เซิร์ฟเวอร์แสดง (S2C.growth.stats) หักส่วนที่ไม่ใช่แต้มที่ลง
  * DEX จากเนตรเวหา (sight) · (G7.108) สเตตัสจากของที่สวมของทาง Novice (worn) เพราะ allocateNovice นับเพดานเฉพาะพื้นฐาน อาชีพ และแต้มที่ลง
  */
+/**
+ * (G5.78) DEX จากเนตรเวหาที่รวมในสเตตัสที่เซิร์ฟเวอร์ส่งมา: ค่าที่เซิร์ฟเวอร์บอก (sightDex) ถ้ามี ไม่มี = ระดับสกิล (Archer ทางเดิม)
+ * หน้าตัวละครและหน้าสกิลใช้ค่านี้ค่าเดียว จึงหักออกครั้งเดียวเท่าที่เซิร์ฟเวอร์บวก
+ */
+export function sightDexOf(g: { sightDex?: number; skillRanks?: Readonly<Record<string, number>> } | undefined): number {
+  return g?.sightDex ?? g?.skillRanks?.[SIGHT_ID] ?? 0;
+}
+
 export function capStats(shown: Record<StatId, number>, sight = 0, worn?: Partial<Record<StatId, number>>): Record<StatId, number> {
   const out = { ...shown };
   out.dex -= sight;

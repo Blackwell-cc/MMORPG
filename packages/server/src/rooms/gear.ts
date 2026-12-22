@@ -6,7 +6,7 @@ import { seatCombatStats } from "../growth/combat-stats.ts";
 // ใช้ทั้งห้องทุ่ง (FieldRoom) และเมือง (TownRoom): ตอนเข้าห้อง (onAuth อ่านมาก่อน) และทุกครั้งที่อ่านกระเป๋า (InventorySnapshot มี equipped)
 import type { MapSchema } from "@colyseus/schema";
 import { isEquipSlot, type EquippedItem, type InventorySnapshot } from "@upclass/shared";
-import { activeEquipment, equipmentClassOf, type EquipmentClass } from "@upclass/shared/data/equipment.ts";
+import { activeEquipment, equipmentClassOf, holdsBow, type EquipmentClass } from "@upclass/shared/data/equipment.ts";
 import { inventorySnapshot } from "../items/inventory-snapshot.ts";
 import type { ServerServices } from "../services.ts";
 import type { PlayerState } from "./state.ts";
@@ -67,8 +67,13 @@ export async function loadEquipped(services: ServerServices, playerId: string): 
 // คิดจากของที่สวมล้วน: อ่านซ้ำ ส่งคำขอซ้ำ หรือถอดสวมวนได้ค่าเดิม ไม่สะสม · คืน true เมื่อค่าเปลี่ยน
 export function syncGearBonus(p: PlayerState, seat: GrowthSeat, initial = false): boolean {
   const worn = privateEquipment.get(p.gear) ?? [...p.gear.entries()].map(([slot,itemTypeId]) => ({slot,itemTypeId,forgeLevel:p.forgeLevels.get(slot)}));
-  const next = activeGearTotals(worn, equipmentClassOf(p));
-  if (JSON.stringify(next) === JSON.stringify(seat.worn)) return false;
+  const role = equipmentClassOf(p);
+  const next = activeGearTotals(worn, role);
+  // (G5.78) เนตรเวหานับ DEX เมื่อถือธนู: ตั้งก่อนเทียบค่าอุปกรณ์ เพราะสลับธนูกับมือว่างอาจได้ค่าอุปกรณ์เท่าเดิม
+  const bow = holdsBow(worn.find((w) => w.slot === "right-hand")?.itemTypeId, role);
+  const bowChanged = bow !== seat.bowWorn;
+  seat.bowWorn = bow;
+  if (!bowChanged && JSON.stringify(next) === JSON.stringify(seat.worn)) return false;
   seat.setGear(next, initial);
   seat.markDirty();
   const max = seatCombatStats(seat, p.level).maxHp;
