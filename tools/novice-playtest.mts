@@ -8,7 +8,8 @@ import { wrapNoviceLab } from "../packages/server/src/testing/novice-lab.ts";
 if(process.env.UPCLASS_ENV==="production")throw Error("Separate local save required");
 const path=(p:string)=>fileURLToPath(new URL("../"+p,import.meta.url));
 setNoviceMode(true);
-const services=createDurableServices(process.env.UPCLASS_NOVICE_SAVE || path("packages/server/data/novice-lab.sqlite"),{sqlite:{noviceStarterKit:true}});
+// (G7.104) noviceStarterKit removed: Codex G7.98 dropped the option from the server.
+const services=createDurableServices(process.env.UPCLASS_NOVICE_SAVE || path("packages/server/data/novice-lab.sqlite"));
 const server=createServer(services,{wrapRoom:wrapNoviceLab});
 const client=await vite({root:path("packages/client"),server:{host:"127.0.0.1",port:5374,strictPort:true},plugins:[{
   name:"novice-start-page",configureServer(v){v.middlewares.use((req,_res,next)=>{if(req.url==="/")req.url="/novice.html";next();});},

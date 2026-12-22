@@ -8,7 +8,7 @@ import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import { createDurableServices } from "../packages/server/src/persistence/index.ts";
 import { DEFAULT_SAVE_FILE } from "../packages/server/src/persistence/durable-services.ts";
 import { resolvePlaytestSaveFile, setPlaytest, withPlaytestStart } from "../packages/server/src/playtest.ts";
-import { combatStatsFromEnv, setCombatStats } from "../packages/server/src/growth/combat-stats.ts";
+import { applyServerSwitches, serverSwitchesFromEnv } from "../packages/server/src/server-switches.ts";
 
 if (process.env.UPCLASS_ENV === "production") throw Error("Local playtest only");
 const mark = process.argv.includes("--mark");
@@ -39,7 +39,11 @@ const path = (part: string) => fileURLToPath(new URL("../" + part, import.meta.u
 process.env.UPCLASS_PLAYTEST = "1";
 process.env.UPCLASS_PLAYTEST_PORT = String(port);
 setPlaytest(true);
-setCombatStats(combatStatsFromEnv());
+// (G7.104 แชมป์ 22 ธ.ค.) สวิตช์เกมชุดเดียวกับ index.ts: ไม่ตั้ง UPCLASS_COMBAT_STATS = ผลอุปกรณ์เปิด · =0 = ปิดแบบออนไลน์
+// playtest ไม่มีระบบบัญชี (และ index.ts ปิดโหมดทดลองเมื่อเปิด Novice) จึงไม่รับสวิตช์บัญชี/Novice
+const switches = serverSwitchesFromEnv();
+if (switches.accounts || switches.noviceEntry) throw Error("Playtest has no accounts or Novice entry: use tools/e2e/test-server.mts");
+applyServerSwitches(switches);
 const file = resolvePlaytestSaveFile({
   ...process.env, UPCLASS_PLAYTEST_SAVE_FILE:path(`packages/server/data/archer-${trial}${qa ? "-qa" : ""}.sqlite`),
 }, DEFAULT_SAVE_FILE);
