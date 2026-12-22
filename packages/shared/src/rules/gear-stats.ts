@@ -1,9 +1,10 @@
 import {gearSets,combineSetOptions} from "./gear-sets.ts";
 import { CAPS, type Quality } from "../data/meadow-quality.ts";
-// (G7.77 · แชมป์ ทีม G 19 ธ.ค. 2026) ค่าที่ได้จากอุปกรณ์ที่สวม: ฟังก์ชันกลางที่หน้าตัวละครใช้วันนี้ และเซิร์ฟเวอร์ใช้เมื่ออุปกรณ์มีค่าพลัง
-// **วันนี้อุปกรณ์ยังไม่มีค่าพลัง** GEAR_STATS ว่าง จึงคืน 0 ทุกค่า · ห้ามตั้งค่าเอง: ใส่เมื่อเจ้าของอนุมัติตัวเลข (G7.13 และข้อเสนอ G7.66 ของ Codex)
-// เมื่อมีค่าแล้ว เซิร์ฟเวอร์ส่ง gearCombat(...) เข้า warriorCombatStats และรวม stats ใน S2C.growth.stats เอง
-// หน้าตัวละครแสดงตัวเลขจากเซิร์ฟเวอร์เสมอ และบอกว่าส่วนไหนมาจากอุปกรณ์ (ซ่อนเมื่อเป็น 0)
+// (G7.77 · แชมป์ ทีม G 19 ธ.ค. 2026 · แก้หัวไฟล์ G5.78 23 ธ.ค.) ค่าที่ได้จากอุปกรณ์ที่สวม: ฟังก์ชันกลางที่หน้าตัวละครและเซิร์ฟเวอร์ใช้ตัวเดียวกัน
+// ค่าต่อชิ้นมาจาก data/training.ts (GEAR_STATS = gearBonusOf) · ของมีเกรดได้สเตตัสจาก FIELD_ATTRIBUTES และออปชันที่สุ่มได้ · ตีบวก (G8.35) และชุด (gear-sets) รวมใน activeGearTotals
+// ห้ามตั้งตัวเลขเอง: ตัวเลขอุปกรณ์เป็นของเจ้าของ (ใส่ในตาราง data/ เมื่ออนุมัติแล้ว)
+// เซิร์ฟเวอร์: rooms/gear.ts syncGearBonus เก็บ activeGearTotals ไว้ที่ seat.worn · ทาง Warrior ส่ง gearCombat(seat.worn) เข้าสูตร และ S2C.growth.stats รวมสเตตัสจากของ (equippedStats)
+// ทาง Novice ใช้ seat.noviceGear() (atk matk def hp + MP MDEF สเตตัสจากของ G7.103 G7.108) · หน้าตัวละครแสดงตัวเลขจากเซิร์ฟเวอร์ และบอกว่าส่วนไหนมาจากอุปกรณ์ (ซ่อนเมื่อเป็น 0)
 
 import { STAT_IDS } from "../data/growth.ts";
 import { activeEquipment, equipmentOf, EQUIPMENT_ITEM_IDS, type EquipmentClass } from "../data/equipment.ts";
