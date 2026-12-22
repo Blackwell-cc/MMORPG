@@ -28,7 +28,7 @@ import {
   playerMaxMp,
   type JobLevelResult,
 } from "@upclass/shared/rules/growth.ts";
-import type { GrowthRecord } from "@upclass/shared";
+import type { GrowthRecord, StatBlock } from "@upclass/shared";
 import { getServices } from "../services.ts";
 import type { GrowthLedger, GrowthLoad } from "../persistence/types.ts";
 import { isRequestId } from "../shop/shop-service.ts";
@@ -147,6 +147,15 @@ export class GrowthSeat {
 
   get sightRank(): number {
     return this.archerTrial ? sightBonus(this.record.skillsLearned[SIGHT.id] ?? 0) : 0;
+  }
+
+  /**
+   * (G5.78 แชมป์) แต้มที่สูตร Novice ใช้: แต้มที่ลงเอง + DEX จากเนตรเวหา (คำอธิบายสกิลสัญญา "DEX +ระดับ" เมื่อถือธนู)
+   * หน้าตัวละครบวกเนตรเวหาไว้ใน snapshot อยู่แล้ว ส่วนนี้ทำให้ ATK และดาเมจจริงของ Archer ทาง Novice นับด้วย
+   * คิดใหม่ทุกครั้ง ไม่บันทึกเป็นแต้ม · เพดานลงแต้มยังนับเฉพาะแต้มที่ลงเอง · Archer ทางเดิมไม่ใช้สูตรนี้ จึงไม่เปลี่ยน
+   */
+  noviceAdded(): StatBlock {
+    return { ...this.record.statsAdded, dex: this.record.statsAdded.dex + this.sightRank };
   }
 
   snapshot(level: number): GrowthSnapshot {
