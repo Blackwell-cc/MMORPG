@@ -10,6 +10,8 @@
 // p6. หน้าต่าง AUTO ของ Archer/Mage แสดงภาพสกิล (ไม่ใช่ชื่อสั้น)
 // p7. Mage ถือดาบนักเดินทาง: AUTO หยุดเอง (ต้องใช้คทา)
 // p8. ไม่มี error ในหน้าเกม
+// --archer-runs N (G12.13 แชมป์): ทำแค่ p4 N รอบ ตัวละครใหม่ทุกรอบ · จบรอบเมื่อยิงครบ 3 นัดหรือ AUTO หยุด (หรือ 25 วินาที)
+//   บันทึกจุดเริ่ม ข้อความแจ้งทุกข้อตั้งแต่กดเริ่ม เวลาและเหตุผลที่หยุด (พร้อมจุดที่เรียก stop) ลง archer-runs.json
 import { spawn, execFileSync } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
@@ -27,6 +29,7 @@ const [W, H] = opt("size", "1366x768").split("x").map(Number);
 const QUICK = process.argv.includes("--quick");
 // --params "play=warrior": ค่าเพิ่มในลิงก์ของ Warrior (npm run playtest เปิดหน้าเลือกอาชีพเมื่อไม่ระบุอาชีพ)
 const EXTRA = Object.fromEntries(new URLSearchParams(opt("params", "")));
+const ARCHER_RUNS = Number(opt("archer-runs", "0"));
 fs.mkdirSync(OUT, { recursive: true });
 const T0 = Date.now();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -116,7 +119,7 @@ async function enter(label, extra = {}) {
   await ev(`(() => { const log = __upclass.swings; if (log.__p1) return true; log.__p1 = []; const push = log.push.bind(log);
     log.push = (...e) => { for (const s of e) if (s.own && s.moveId) log.__p1.push(s.moveId); return push(...e); }; return true; })()`);
   // ข้อความแจ้งบนจอ (เหตุผลที่ AUTO หยุด ผลสวมอุปกรณ์)
-  await ev(`(() => { const h = __upclass.scene.hud; if (h.__p1) return true; h.__p1 = []; const n = h.notice.bind(h); h.notice = (m, k) => { h.__p1.push(String(m)); return n(m, k); }; return true; })()`);
+  await ev(`(() => { const h = __upclass.scene.hud; if (h.__p1) return true; h.__p1 = []; h.__p1t = []; const n = h.notice.bind(h); h.notice = (m, k) => { h.__p1.push(String(m)); h.__p1t.push({ t: Math.round(performance.now()), m: String(m) }); return n(m, k); }; return true; })()`);
   await sleep(1500);
 }
 const status = () => ev(`(() => { const s = __upclass.scene; const bag = {}; for (const st of __upclass.town.bagStacks()) bag[st.itemTypeId] = (bag[st.itemTypeId] ?? 0) + st.qty;
@@ -151,6 +154,40 @@ async function startAuto(keys, label) {
   await waitFor("AUTO เริ่ม", autoOn, 8_000);
   return faces;
 }
+/** หนึ่งรอบของ --archer-runs: Archer ใหม่ เรียนศรผ่าแนว วางช่อง 1 เปิด AUTO แล้วดูจนยิงครบ 3 นัด หรือ AUTO หยุด */
+async function archerRun(i) {
+  const tag = `a${i}r`;
+  await enter(tag, { archer: "1" });
+  const learned = await learn({ "archer.volley": 2, "archer.pierce": 1 }).catch((e) => ({ ok: false, reason: e.message }));
+  await sleep(500);
+  await ev(`__upclass.hotbar.place("1", "archer.pierce")`);
+  // จับทุกครั้งที่ AUTO ถูกสั่งหยุดขณะทำงาน: เหตุผล เวลา จุดที่เรียก และสภาพตัวละคร/การเชื่อมต่อ
+  await ev(`(() => { const a = __upclass.scene.auto; if (a.__p1) return true; a.__p1 = []; const stop = a.stop.bind(a);
+    a.stop = (reason) => { if (a.active) { const v = __upclass.view(); const me = v?.players?.find((p) => p.self);
+      a.__p1.push({ t: Math.round(performance.now()), reason, status: v?.status, mapId: v?.mapId, hidden: document.hidden, me: me ? { x: Math.round(me.x), y: Math.round(me.y), hp: me.hp } : null,
+        from: String(new Error().stack).split("\\n").slice(2, 6).map((l) => l.trim().replace(/\\(.*\\/([^/]+?)(\\?[^:]*)?:(\\d+):\\d+\\)/, "($1:$3)")) }); }
+      return stop(reason); }; return true; })()`);
+  const start = await ev(`(() => { const me = __upclass.view()?.players?.find((p) => p.self); return me ? { x: Math.round(me.x), y: Math.round(me.y) } : null; })()`);
+  const t0 = await ev("Math.round(performance.now())");
+  let end = "timeout", startError;
+  try { await startAuto(["1"], i === 1 ? "archer-runs" : `archer-runs-${i}`); } catch (e) { end = "no-start"; startError = e.message; }
+  const until = Date.now() + 25_000;
+  while (end === "timeout" && Date.now() < until) {
+    if ((await ownSkills()).length >= 3) end = "shots";
+    else if (!(await autoOn())) end = "stop";
+    else await sleep(200);
+  }
+  const used = (await ownSkills()).reduce((m, k) => ((m[k] = (m[k] ?? 0) + 1), m), {});
+  const stopRec = (await ev("__upclass.scene.auto.__p1 ?? []"))[0];
+  if (end === "stop") await shot(`archer-run-${i}-stop`);
+  await stopAuto();
+  const all = await ev("__upclass.scene.hud.__p1t ?? []");
+  const row = { run: i, end, start, learned: learned?.ok ?? learned, used, afterStartMs: Date.now() - (until - 25_000),
+    notices: all.filter((n) => n.t >= t0).map((n) => ({ afterMs: n.t - t0, text: n.m })),
+    stop: stopRec ? { ...stopRec, afterMs: stopRec.t - t0 } : undefined, ...(startError ? { startError } : {}) };
+  log(`รอบ ${i}: ${end} · เริ่ม ${JSON.stringify(start)} · ยิง ${JSON.stringify(used)}${row.stop ? ` · หยุด ${row.stop.afterMs} ms "${row.stop.reason}" จาก ${row.stop.from?.[0] ?? "?"}` : ""}`);
+  return row;
+}
 async function stopAuto() {
   if (await autoOn()) await ev(`document.querySelector('[data-hunt="toggle"]')?.click()`);
   await sleep(500);
@@ -159,6 +196,16 @@ async function stopAuto() {
 let code = 1;
 try {
   await launch();
+  if (ARCHER_RUNS > 0) {
+    const runs = [];
+    for (let i = 1; i <= ARCHER_RUNS; i++) runs.push(await archerRun(i));
+    fs.writeFileSync(path.join(OUT, "archer-runs.json"), JSON.stringify(runs, null, 2));
+    const stops = runs.filter((r) => r.end === "stop");
+    check(`p4x. Archer AUTO ${ARCHER_RUNS} รอบ ยิงครบ 3 นัดโดยไม่หยุดเอง`, runs.every((r) => r.end === "shots"),
+      { shots: runs.filter((r) => r.end === "shots").length, stops: stops.map((r) => ({ run: r.run, at: r.stop?.afterMs, reason: r.stop?.reason })), other: runs.filter((r) => !["shots", "stop"].includes(r.end)).map((r) => ({ run: r.run, end: r.end })) });
+    check("p8. ไม่มี error ในหน้าเกม", errors.length === 0, errors.slice(0, 5));
+    throw Object.assign(new Error("archer-runs"), { quick: true });
+  }
   // p1–p3 Warrior
   await enter("w", EXTRA);
   const w1 = await status();
