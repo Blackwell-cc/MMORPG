@@ -2,6 +2,8 @@
 // แต่ละรอบ: เปิด load-server.mts ใหม่ (ไฟล์บันทึกทิ้งได้ใหม่ ในโฟลเดอร์ของไดรฟ์ที่เลือก · FULL เหมือนเกมจริง · --commit-timing)
 // โดยเปิดหรือปิด checkpoint ในเธรดแยก (UPCLASS_CHECKPOINT_WORKER) → บอทจาก bots.mts → อ่าน /health → ปิดเซิร์ฟเวอร์ → ลบไฟล์บันทึก
 //
+// (G6.76 23 ธ.ค.) ตัวที่ 4 ของแผน (ไม่ใส่ = new): new = ชุดมอนทุ่งใบอ่อนปัจจุบัน · old = 32 จุดเดิม 8 วินาที (load-server --meadow-crowd off)
+//   เช่น --plan 10:C:on:old,10:C:on:new --town 0 · ตารางมี tick p95 (เวลาคำนวณหนึ่งรอบของห้อง) และ KB/s ต่อบอท (ข้อมูลที่ผู้เล่นหนึ่งคนได้รับ)
 //   node --import tsx tools/load/compare.mts --plan 12:C:on,30:C:on,30:C:off --dir-C <โฟลเดอร์บนไดรฟ์ C> [--dir-D <โฟลเดอร์บนไดรฟ์ D>]
 //        [--minutes 1] [--warmup 15] [--tail 5] [--repeat 1] [--port 2913] [--town 0.3] [--out ผล.json] [--stop-if-online http://127.0.0.1:8097]
 //
@@ -32,19 +34,23 @@ export interface PlanStep {
   bots: number;
   drive: string;
   worker: boolean;
+  /** (G6.76) ชุดมอนทุ่งใบอ่อนปัจจุบัน (new) หรือ 32 จุดเดิม (old) */
+  crowd: boolean;
 }
 
-/** "12:C:on,30:C:off" → ขั้นตอน · ผิดรูปแบบ = โยนข้อผิดพลาด */
+/** "12:C:on,30:C:off:old" → ขั้นตอน · ผิดรูปแบบ = โยนข้อผิดพลาด */
 export function parsePlan(text: string): PlanStep[] {
   return text.split(",").filter(Boolean).map((part) => {
-    const [n, drive, w] = part.trim().split(":");
+    const [n, drive, w, c, ...rest] = part.trim().split(":");
     const bots = Number(n);
-    if (!Number.isInteger(bots) || bots < 1 || !drive || !/^[A-Za-z]$/.test(drive) || (w !== "on" && w !== "off")) throw new Error(`--plan ผิดรูปแบบ: ${part} (ต้องเป็น จำนวน:ไดรฟ์:on|off)`);
-    return { bots, drive: drive.toUpperCase(), worker: w === "on" };
+    if (!Number.isInteger(bots) || bots < 1 || !drive || !/^[A-Za-z]$/.test(drive) || (w !== "on" && w !== "off") || (c !== undefined && c !== "new" && c !== "old") || rest.length)
+      throw new Error(`--plan ผิดรูปแบบ: ${part} (ต้องเป็น จำนวน:ไดรฟ์:on|off[:new|old])`);
+    return { bots, drive: drive.toUpperCase(), worker: w === "on", crowd: c !== "old" };
   });
 }
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
+const r2 = (n: number) => Math.round(n * 100) / 100;
 function median(v: number[]): number {
   if (!v.length) return 0;
   const s = [...v].sort((a, b) => a - b);
@@ -61,6 +67,10 @@ export interface MeasureRow {
   loopMaxMs: number;
   pingP95Ms: number;
   pingMaxMs: number;
+  /** (G6.76) เวลาคำนวณหนึ่งรอบของห้อง p95 รายช่วง: มัธยฐานและแย่สุด */
+  tickP95Ms: { median: number; worst: number };
+  /** (G6.76) ข้อมูลที่บอทหนึ่งตัวได้รับ KB/s (มัธยฐานของช่วงวัด) */
+  recvKBpsPerBot: number;
   killRewards: number;
   killRewardAvgMs: number;
   gameCheckpointsMeasure: number;
@@ -81,6 +91,8 @@ export function measureRow(server: readonly (ServerWindowLike & { loopP50Ms?: nu
     loopMaxMs: r1(worst(s.map((w) => w.loopMaxMs))),
     pingP95Ms: r1(median(b.map((w) => w.pingP95Ms))),
     pingMaxMs: r1(worst(bots.filter((w) => w.phase === "measure").map((w) => w.pingMaxMs))),
+    tickP95Ms: { median: r2(median(s.map((w) => w.tickP95Ms))), worst: r2(worst(s.map((w) => w.tickP95Ms))) },
+    recvKBpsPerBot: r2(median(bots.filter((w) => w.phase === "measure" && w.online > 0).map((w) => w.recvKBps / w.online))),
     killRewards: killCount,
     killRewardAvgMs: killCount ? Math.round((kills.reduce((a, k) => a + k!.totalMs, 0) / killCount) * 100) / 100 : 0,
     gameCheckpointsMeasure: s.reduce((a, w) => a + (w.commits?.all.checkpoints ?? 0), 0),
@@ -131,8 +143,8 @@ function waitExit(child: ChildProcess, ms: number): Promise<boolean> {
   });
 }
 
-async function startServer(port: number, save: string, worker: boolean): Promise<ChildProcess> {
-  const child = spawn(process.execPath, ["--import", "tsx", "tools/load/load-server.mts", "--port", String(port), "--invite", INVITE, "--save", save, "--max", "0", "--commit-timing"], {
+async function startServer(port: number, save: string, worker: boolean, crowd: boolean): Promise<ChildProcess> {
+  const child = spawn(process.execPath, ["--import", "tsx", "tools/load/load-server.mts", "--port", String(port), "--invite", INVITE, "--save", save, "--max", "0", "--commit-timing", "--meadow-crowd", crowd ? "on" : "off"], {
     cwd: root,
     env: cleanEnv(worker),
     stdio: ["ignore", "pipe", "pipe"],
@@ -219,13 +231,13 @@ async function main(): Promise<void> {
           break plan;
         }
       }
-      const tag = `${step.drive}${step.bots}-${step.worker ? "on" : "off"}${repeat > 1 ? `-r${rep}` : ""}`;
+      const tag = `${step.drive}${step.bots}-${step.worker ? "on" : "off"}${step.crowd ? "" : "-old"}${repeat > 1 ? `-r${rep}` : ""}`;
       if (await health(url)) throw new Error(`มีเซิร์ฟเวอร์อยู่ที่ ${url} แล้ว: ไม่ยิงเซิร์ฟเวอร์ที่ไม่ได้เปิดเอง`);
       const save = path.join(dirs.get(step.drive)!, `load-${tag}-${process.pid}.sqlite`);
       const out = path.join(dirs.get(step.drive)!, `load-${tag}-${process.pid}.json`);
       const cpu0 = os.cpus();
       const t0 = Date.now();
-      const server = await startServer(port, save, step.worker);
+      const server = await startServer(port, save, step.worker, step.crowd);
       let bots: { code: number | null; tail: string } = { code: null, tail: "" };
       let end: Record<string, any> | undefined;
       try {
@@ -257,6 +269,7 @@ async function main(): Promise<void> {
         bots: step.bots,
         drive: step.drive,
         worker: step.worker,
+        meadow: step.crowd ? "new" : "old",
         seconds: Math.round((Date.now() - t0) / 1000),
         joined: result.bots_side.joined,
         joinFailed: result.bots_side.joinFailed,
@@ -283,14 +296,14 @@ async function main(): Promise<void> {
         .map((x) => [x.loopP50Ms ?? 0, x.loopP99Ms, x.loopMaxMs, x.commits?.all.checkpoints ?? 0, x.commits?.byOperation.applyKillReward?.count ?? 0]);
       console.log(
         `[compare ${tag}] เข้า ${row.joined}/${step.bots} · loop p50 ${m.loopP50Ms} p99 ${m.loopP99Ms.median}/${m.loopP99Ms.worst} max ${m.loopMaxMs} ms · สะดุด ${m.stallWindows}/${m.windows}` +
-          ` · ckpt เกม ${row.gameCheckpoints} worker ${row.workerCheckpoints ?? "-"} · CPU เครื่อง ${cpuPct}%`,
+          ` · tick p95 ${m.tickP95Ms.median}/${m.tickP95Ms.worst} ms · ${m.recvKBpsPerBot} KB/s ต่อบอท · ckpt เกม ${row.gameCheckpoints} worker ${row.workerCheckpoints ?? "-"} · CPU เครื่อง ${cpuPct}%`,
       );
       await sleep(2000);
     }
   }
   if (stopped) console.log(`[compare] ${stopped} (วัดแล้ว ${rows.length} รอบ)`);
-  console.log("\n| รอบ | บอท | ไดรฟ์ | worker | เข้า | loop p50 | p99 (มัธยฐาน/แย่สุด) | max | ช่วงสะดุด | ping p95 | ckpt เกม (สูงสุด ms) | ckpt worker (สูงสุด ms) | CPU เครื่อง |");
-  console.log("|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+  console.log("\n| รอบ | บอท | ไดรฟ์ | worker | เข้า | loop p50 | p99 (มัธยฐาน/แย่สุด) | max | ช่วงสะดุด | ping p95 | tick p95 (มัธยฐาน/แย่สุด) | KB/s ต่อบอท | ckpt เกม (สูงสุด ms) | ckpt worker (สูงสุด ms) | CPU เครื่อง |");
+  console.log("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
   for (const r of rows as any[]) {
     if (r.error) {
       console.log(`| ${r.tag} | ผิดพลาด: ${String(r.error).slice(0, 80)} |`);
@@ -298,7 +311,7 @@ async function main(): Promise<void> {
     }
     const m = r.measure as MeasureRow;
     console.log(
-      `| ${r.tag} | ${r.bots} | ${r.drive}: | ${r.worker ? "เปิด" : "ปิด"} | ${r.joined}/${r.bots} | ${m.loopP50Ms} | ${m.loopP99Ms.median} / ${m.loopP99Ms.worst} | ${m.loopMaxMs} | ${m.stallWindows}/${m.windows} | ${m.pingP95Ms} |` +
+      `| ${r.tag} | ${r.bots} | ${r.drive}: | ${r.worker ? "เปิด" : "ปิด"} | ${r.joined}/${r.bots} | ${m.loopP50Ms} | ${m.loopP99Ms.median} / ${m.loopP99Ms.worst} | ${m.loopMaxMs} | ${m.stallWindows}/${m.windows} | ${m.pingP95Ms} | ${m.tickP95Ms.median} / ${m.tickP95Ms.worst} | ${m.recvKBpsPerBot} |` +
         ` ${r.gameCheckpoints} (${r.gameCheckpointMaxMs}) | ${r.workerCheckpoints ?? "-"} (${r.workerCheckpointMaxMs ?? "-"}) | ${r.systemCpuPct}% |`,
     );
   }

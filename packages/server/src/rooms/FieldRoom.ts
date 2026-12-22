@@ -8,6 +8,8 @@ import { openingClass, equippedStats, classTrialOn, gearEffectsOn, meadowAttackF
 import { warriorCombatStats } from "@upclass/shared/rules/derived-stats.ts";
 import { GROWTH as STAT_GROWTH } from "@upclass/shared/data/growth.ts";
 import {meadowVariants} from "@upclass/shared/data/meadow-levels.ts";
+import { meadowCrowdPlans } from "@upclass/shared/data/meadow-crowd.ts";
+import { spawnClearOf } from "./respawn-spot.ts";
 import { handleMainQuest, sendMainQuest } from "../main-quest/room-main-quest.ts";
 // ห้องแมพทุ่งล่า วง 1 · เจ้าของไฟล์: ลูกทีม ก (ต่อจากฐานของหัวหน้า)
 // เซิร์ฟเวอร์ตัดสินทุกอย่าง: การเดิน การโดน ดาเมจ EXP เลเวล ของดรอป และการเก็บของ
@@ -360,7 +362,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // แผนที่อื่นไม่มีลำธาร: ไม่ส่งค่า ข และไม่ส่งลำธาร มอนจึงทำเหมือนเดิมทุกอย่าง
     const { giveUp, stream } = streamRuleFor(this.fieldLayout.id, this.cfg.slimeGiveUpReset);
     if (this.fieldLayout.id === MEADOW_01.id && (this.cfg.questLevelBands ?? (!this.cfg.manualClock && getServices().mainQuest !== undefined))) {
-      for(const plan of meadowVariants()){const home=nearestFree(this.cfg.collision,plan.home.x,plan.home.y,plan.def.bodyRadius);const brain=new MonsterBrain(plan.id,plan.def,home,this,giveUp,stream);this.monsterBrains.set(brain.id,brain);this.state.monsters.set(brain.id,brain.state);}
+      // (G6.76) ค่าเริ่ม: 32 จุดเควสหลัก + จุดเพิ่มทั่วทุ่ง (meadow-crowd.ts) เกิดใหม่ 4 วินาที ไม่โผล่ทับผู้เล่นหรือของบนพื้น
+      // meadowCrowd: false = 32 จุดเดิม เกิดใหม่ 8 วินาทีแบบก่อน G6.76 (เทียบโหลดและทดสอบ)
+      const crowd = this.cfg.meadowCrowd !== false;
+      const clear = (p: { x: number; y: number }) => spawnClearOf(p, this.state.players.values(), this.state.drops.values());
+      for(const plan of crowd ? meadowCrowdPlans() : meadowVariants()){const home=nearestFree(this.cfg.collision,plan.home.x,plan.home.y,plan.def.bodyRadius);const brain=new MonsterBrain(plan.id,plan.def,home,this,giveUp,stream);if(crowd)brain.spawnClear=clear;this.monsterBrains.set(brain.id,brain);this.state.monsters.set(brain.id,brain.state);}
     }else{
     const homes = this.cfg.slimeSpawns ?? layoutSpawns(this.cfg.slimeCount, this.rng, this.cfg.collision, SLIME_LEAF);
     homes.forEach((spot, i) => {

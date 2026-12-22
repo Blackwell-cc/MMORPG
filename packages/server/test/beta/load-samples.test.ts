@@ -206,23 +206,25 @@ test("COMMIT ต่อขั้น (G18.24): ช่วงสะดุดตร�
 // (G18.23 G18.28 แชมป์ ทีม H 23 ธ.ค. 2026) ตัวเทียบหลายรอบ tools/load/compare.mts: แผนรอบและแถวของขั้นวัด (ไม่ต่อเซิร์ฟเวอร์)
 test("compare.mts: แผน จำนวน:ไดรฟ์:worker · แถวขั้นวัด p50 p99 max สะดุด ping COMMIT ค่าตีมอน checkpoint ในเธรดเกม", async () => {
   const { parsePlan, measureRow } = await import("../../../../tools/load/compare.mts");
-  assert.deepEqual(parsePlan("12:C:on, 30:c:off"), [{ bots: 12, drive: "C", worker: true }, { bots: 30, drive: "C", worker: false }]);
-  for (const bad of ["12:C", "0:C:on", "12:CD:on", "12:C:yes", "x:C:on"]) assert.throws(() => parsePlan(bad), /--plan/, bad);
+  assert.deepEqual(parsePlan("12:C:on, 30:c:off"), [{ bots: 12, drive: "C", worker: true, crowd: true }, { bots: 30, drive: "C", worker: false, crowd: true }]);
+  // (G6.76) ตัวที่ 4: old = 32 จุดเดิมของทุ่งใบอ่อน · new = ชุดปัจจุบัน
+  assert.deepEqual(parsePlan("10:C:on:old,10:C:on:new"), [{ bots: 10, drive: "C", worker: true, crowd: false }, { bots: 10, drive: "C", worker: true, crowd: true }]);
+  for (const bad of ["12:C", "0:C:on", "12:CD:on", "12:C:yes", "x:C:on", "10:C:on:both", "10:C:on:old:x"]) assert.throws(() => parsePlan(bad), /--plan/, bad);
   const kills = (n: number, ms: number) => ({ [KILL_REWARD_OP]: cw(n, ms) });
   const server = tagPhases(
     [
       sw(5_000, { joins: 30, loopMaxMs: 900, loopP99Ms: 800 }),
-      sw(45_000, { loopP50Ms: 15, loopP99Ms: 16, loopMaxMs: 20, commits: { all: cw(10, 6), byOperation: kills(10, 6) } } as Partial<ServerWindowLike>),
-      sw(50_000, { loopP50Ms: 16, loopP99Ms: 40, loopMaxMs: 130, commits: { all: cw(12, 9, 1, 4), byOperation: kills(11, 5) } } as Partial<ServerWindowLike>),
-      sw(55_000, { loopP50Ms: 15, loopP99Ms: 18, loopMaxMs: 25, commits: { all: cw(9, 4), byOperation: kills(9, 4) } } as Partial<ServerWindowLike>),
+      sw(45_000, { loopP50Ms: 15, loopP99Ms: 16, loopMaxMs: 20, tickP95Ms: 2, commits: { all: cw(10, 6), byOperation: kills(10, 6) } } as Partial<ServerWindowLike>),
+      sw(50_000, { loopP50Ms: 16, loopP99Ms: 40, loopMaxMs: 130, tickP95Ms: 6, commits: { all: cw(12, 9, 1, 4), byOperation: kills(11, 5) } } as Partial<ServerWindowLike>),
+      sw(55_000, { loopP50Ms: 15, loopP99Ms: 18, loopMaxMs: 25, tickP95Ms: 3, commits: { all: cw(9, 4), byOperation: kills(9, 4) } } as Partial<ServerWindowLike>),
       sw(230_000, { leaves: 30, loopMaxMs: 700 }),
     ],
     marks,
   );
-  const ping = (end: number, p95: number, max: number): BotWindow => ({
-    end, sec: 5, online: 30, sentPerSec: 0, attacksPerSec: 0, recvKBps: 0, patchesPerSec: 0, pings: 30, pingP50Ms: 2, pingP95Ms: p95, pingMaxMs: max, slowPings: 0, botLoopMaxMs: 1, errors: 0,
+  const ping = (end: number, p95: number, max: number, recvKBps = 0): BotWindow => ({
+    end, sec: 5, online: 30, sentPerSec: 0, attacksPerSec: 0, recvKBps, patchesPerSec: 0, pings: 30, pingP50Ms: 2, pingP95Ms: p95, pingMaxMs: max, slowPings: 0, botLoopMaxMs: 1, errors: 0,
   });
-  const bots = tagPhases([ping(5_000, 400, 900), ping(45_000, 3, 5), ping(50_000, 9, 140), ping(55_000, 4, 6)], marks);
+  const bots = tagPhases([ping(5_000, 400, 900, 600), ping(45_000, 3, 5, 30), ping(50_000, 9, 140, 90), ping(55_000, 4, 6, 60)], marks);
   // Join and leave windows stay out: only the three measure windows count.
   assert.deepEqual(measureRow(server, bots), {
     windows: 3,
@@ -232,6 +234,8 @@ test("compare.mts: แผน จำนวน:ไดรฟ์:worker · แถว
     loopMaxMs: 130,
     pingP95Ms: 4,
     pingMaxMs: 140,
+    tickP95Ms: { median: 3, worst: 6 },
+    recvKBpsPerBot: 2,
     killRewards: 30,
     killRewardAvgMs: 0.5,
     gameCheckpointsMeasure: 1,

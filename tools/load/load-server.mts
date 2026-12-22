@@ -4,7 +4,8 @@
 // ไม่เสิร์ฟหน้าเกม ไม่ตั้งเวลาสำรองข้อมูล · ห้ามใช้พอร์ต 2567 และ 5173
 //
 //   node --import tsx tools/load/load-server.mts --port 2902 --invite UPC-LOAD-TEST --save D:\tmp\load.sqlite [--max 0]
-//        [--sync full|normal] [--commit-timing]
+//        [--sync full|normal] [--commit-timing] [--meadow-crowd on|off]
+// (G6.76 23 ธ.ค.) --meadow-crowd off = ทุ่งใบอ่อนใช้ 32 จุดเควสหลักเดิม เกิดใหม่ 8 วินาที (ก่อน G6.76) ไว้เทียบโหลด · ค่าเริ่ม on เหมือนเกมจริง
 // (G18.23 18 ธ.ค.) ตัวเลือกวัดผลบนไฟล์บันทึกทิ้งได้เท่านั้น ไม่เปลี่ยนค่าตั้งต้นของเกมจริง (npm run beta ไม่ผ่านไฟล์นี้ และรอดิสก์ FULL เสมอ):
 //   --sync normal    SQLite ไม่รอดิสก์ทุก COMMIT (เทียบกับ full ที่เป็นค่าตั้งต้น)
 //   --commit-timing  วัดเวลา COMMIT ต่อรายการ (G18.24 เหมือน UPCLASS_COMMIT_TIMING=1) /health มี commits และแต่ละช่วง 5 วินาทีมี commits ของช่วงนั้น
@@ -15,6 +16,7 @@ import type { WorldStore } from "@upclass/shared";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { createServer } from "../../packages/server/src/app.ts";
 import { readBetaConfig } from "../../packages/server/src/beta/config.ts";
+import { configureFieldRoom } from "../../packages/server/src/rooms/config.ts";
 import { betaServerSetup } from "../../packages/server/src/beta/setup.ts";
 import { createDurableServices } from "../../packages/server/src/persistence/index.ts";
 import { CommitTiming, activeCommitTiming } from "../../packages/server/src/persistence/commit-timing.ts";
@@ -37,6 +39,13 @@ if (sync !== "full" && sync !== "normal") {
   console.error("--sync ต้องเป็น full หรือ normal");
   process.exit(2);
 }
+
+const crowd = opt("meadow-crowd", "on");
+if (crowd !== "on" && crowd !== "off") {
+  console.error("--meadow-crowd ต้องเป็น on หรือ off");
+  process.exit(2);
+}
+if (crowd === "off") configureFieldRoom({ meadowCrowd: false });
 
 const cfg = readBetaConfig({
   UPCLASS_ENV: "production",
@@ -68,4 +77,4 @@ const world: WorldStore = {
 const server = createServer({ ...durable, world }, betaServerSetup(cfg));
 server.onShutdown(() => durable.save.close());
 await server.listen(port, "127.0.0.1");
-console.log(JSON.stringify({ ev: "load-server", port, saveFile, townPrefix, sync, commitTiming: activeCommitTiming() !== undefined }));
+console.log(JSON.stringify({ ev: "load-server", port, saveFile, townPrefix, sync, commitTiming: activeCommitTiming() !== undefined, meadowCrowd: crowd }));
