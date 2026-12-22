@@ -70,6 +70,11 @@ test("(อุปกรณ์ ขั้น B) ไอคอน 132 ชิ้น: �
       assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20),png[25]],[480,480,6]);
       continue;
     }
+    // (G7.105) starter sword and shield: Codex's rig parts as they are, checked in starter-arms.test.ts
+    if(id==='starterSword'||id==='starterShield'){
+      for(const size of [48,64])assert.deepEqual(pickItemIcon(type,size),{kind:'art',url:'/art/novice-b-items/'+id+'.png'});
+      continue;
+    }
     if(id==='novice-b-shirt'||id==='novice-b-pants'){
       const url='/art/novice-b-items/'+id+'.png';
       for(const size of [48,64])assert.deepEqual(pickItemIcon(type,size),{kind:'art',url});

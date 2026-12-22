@@ -1,0 +1,317 @@
+// (G18.23 G18.28 แชมป์ ทีม H 23 ธ.ค. 2026) วัดโหลดหลายแบบต่อกันในคำสั่งเดียว แล้วพิมพ์ตารางเทียบ
+// แต่ละรอบ: เปิด load-server.mts ใหม่ (ไฟล์บันทึกทิ้งได้ใหม่ ในโฟลเดอร์ของไดรฟ์ที่เลือก · FULL เหมือนเกมจริง · --commit-timing)
+// โดยเปิดหรือปิด checkpoint ในเธรดแยก (UPCLASS_CHECKPOINT_WORKER) → บอทจาก bots.mts → อ่าน /health → ปิดเซิร์ฟเวอร์ → ลบไฟล์บันทึก
+//
+//   node --import tsx tools/load/compare.mts --plan 12:C:on,30:C:on,30:C:off --dir-C <โฟลเดอร์บนไดรฟ์ C> [--dir-D <โฟลเดอร์บนไดรฟ์ D>]
+//        [--minutes 1] [--warmup 15] [--tail 5] [--repeat 1] [--port 2913] [--town 0.3] [--out ผล.json]
+//
+// --plan: จำนวนบอท:ไดรฟ์:worker คั่นด้วยจุลภาค (worker on = ค่าตั้งต้นของเกมจริง · off = UPCLASS_CHECKPOINT_WORKER=0)
+// ตัวเลขในตาราง (เฉพาะขั้นวัด ช่วงละ 5 วินาที): loop p50 = มัธยฐานของ p50 รายช่วง · p99 = มัธยฐาน/แย่สุดของ p99 รายช่วง
+//   · max = สูงสุดของทุกช่วง · สะดุด = ช่วงที่ max ถึง 100 ms · ckpt เกม = checkpoint ในเธรดเกมตลอดรอบ · ckpt worker = ของเธรดแยก
+// Windows จับเวลา event loop ทีละราว 15 ms: เครื่องว่าง p50 ราว 15 ms (ไม่ใช่การสะดุด)
+// ใช้กับเครื่องตัวเองเท่านั้น: ห้ามพอร์ตเกมจริงและพอร์ตของเจ้าของ ห้ามโฟลเดอร์ของเกมจริง ลบเฉพาะไฟล์ที่สคริปต์สร้าง
+import { spawn, execFileSync, type ChildProcess } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { STALL_MS, type BotWindow, type ServerWindowLike } from "./samples.mts";
+
+const args = process.argv.slice(2);
+const opt = (name: string, fallback: string): string => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 && args[i + 1] !== undefined ? args[i + 1]! : fallback;
+};
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const FORBIDDEN_PORTS = [2567, 5173, 8080, 8096, 8097, 20249];
+const FORBIDDEN_DIRS = ["c:/upclass-beta", "d:/upclass-wt/beta"];
+const INVITE = "UPC-LOAD-TEST";
+
+export interface PlanStep {
+  bots: number;
+  drive: string;
+  worker: boolean;
+}
+
+/** "12:C:on,30:C:off" → ขั้นตอน · ผิดรูปแบบ = โยนข้อผิดพลาด */
+export function parsePlan(text: string): PlanStep[] {
+  return text.split(",").filter(Boolean).map((part) => {
+    const [n, drive, w] = part.trim().split(":");
+    const bots = Number(n);
+    if (!Number.isInteger(bots) || bots < 1 || !drive || !/^[A-Za-z]$/.test(drive) || (w !== "on" && w !== "off")) throw new Error(`--plan ผิดรูปแบบ: ${part} (ต้องเป็น จำนวน:ไดรฟ์:on|off)`);
+    return { bots, drive: drive.toUpperCase(), worker: w === "on" };
+  });
+}
+
+const r1 = (n: number) => Math.round(n * 10) / 10;
+function median(v: number[]): number {
+  if (!v.length) return 0;
+  const s = [...v].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
+}
+const worst = (v: number[]) => (v.length ? Math.max(...v) : 0);
+
+export interface MeasureRow {
+  windows: number;
+  stallWindows: number;
+  loopP50Ms: number;
+  loopP99Ms: { median: number; worst: number };
+  loopMaxMs: number;
+  pingP95Ms: number;
+  pingMaxMs: number;
+  killRewards: number;
+  killRewardAvgMs: number;
+  gameCheckpointsMeasure: number;
+  gameCheckpointMaxMs: number;
+}
+
+/** ตัวเลขของขั้นวัดจากช่วง 5 วินาทีของ bots.mts (ช่องที่ไม่มีใน ServerWindowLike: loopP50Ms) */
+export function measureRow(server: readonly (ServerWindowLike & { loopP50Ms?: number })[], bots: readonly BotWindow[]): MeasureRow {
+  const s = server.filter((w) => w.phase === "measure");
+  const b = bots.filter((w) => w.phase === "measure" && w.pings > 0);
+  const kills = s.map((w) => w.commits?.byOperation.applyKillReward).filter((k) => k !== undefined);
+  const killCount = kills.reduce((a, k) => a + k!.count, 0);
+  return {
+    windows: s.length,
+    stallWindows: s.filter((w) => w.loopMaxMs >= STALL_MS).length,
+    loopP50Ms: r1(median(s.map((w) => w.loopP50Ms ?? 0))),
+    loopP99Ms: { median: r1(median(s.map((w) => w.loopP99Ms))), worst: r1(worst(s.map((w) => w.loopP99Ms))) },
+    loopMaxMs: r1(worst(s.map((w) => w.loopMaxMs))),
+    pingP95Ms: r1(median(b.map((w) => w.pingP95Ms))),
+    pingMaxMs: r1(worst(bots.filter((w) => w.phase === "measure").map((w) => w.pingMaxMs))),
+    killRewards: killCount,
+    killRewardAvgMs: killCount ? Math.round((kills.reduce((a, k) => a + k!.totalMs, 0) / killCount) * 100) / 100 : 0,
+    gameCheckpointsMeasure: s.reduce((a, w) => a + (w.commits?.all.checkpoints ?? 0), 0),
+    gameCheckpointMaxMs: r1(worst(s.map((w) => w.commits?.all.checkpointMaxMs ?? 0))),
+  };
+}
+
+function cleanEnv(worker: boolean): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  for (const k of Object.keys(env)) if (k.startsWith("UPCLASS_") || k === "PORT") delete env[k];
+  env.UPCLASS_CHECKPOINT_WORKER = worker ? "1" : "0";
+  return env;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function health(url: string): Promise<Record<string, any> | undefined> {
+  try {
+    const res = await fetch(`${url}/health`, { signal: AbortSignal.timeout(3000) });
+    return (await res.json()) as Record<string, any>;
+  } catch {
+    return undefined;
+  }
+}
+
+/** เวลาที่ทุกคอร์ไม่ว่าง (%) ระหว่างสองครั้งที่อ่าน os.cpus() */
+function cpuBusy(a: os.CpuInfo[], b: os.CpuInfo[]): number {
+  let busy = 0;
+  let all = 0;
+  for (let i = 0; i < a.length; i++) {
+    const t0 = a[i]!.times;
+    const t1 = b[i]!.times;
+    const total = t1.user + t1.nice + t1.sys + t1.irq + t1.idle - (t0.user + t0.nice + t0.sys + t0.irq + t0.idle);
+    busy += total - (t1.idle - t0.idle);
+    all += total;
+  }
+  return all ? r1((busy / all) * 100) : 0;
+}
+
+function waitExit(child: ChildProcess, ms: number): Promise<boolean> {
+  if (child.exitCode !== null) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const t = setTimeout(() => resolve(false), ms);
+    child.once("exit", () => {
+      clearTimeout(t);
+      resolve(true);
+    });
+  });
+}
+
+async function startServer(port: number, save: string, worker: boolean): Promise<ChildProcess> {
+  const child = spawn(process.execPath, ["--import", "tsx", "tools/load/load-server.mts", "--port", String(port), "--invite", INVITE, "--save", save, "--max", "0", "--commit-timing"], {
+    cwd: root,
+    env: cleanEnv(worker),
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let err = "";
+  child.stderr!.on("data", (d) => (err = (err + String(d)).slice(-2000)));
+  const ready = await new Promise<boolean>((resolve) => {
+    const t = setTimeout(() => resolve(false), 60_000);
+    let out = "";
+    child.stdout!.on("data", (d) => {
+      out += String(d);
+      if (out.includes('"ev":"load-server"')) {
+        clearTimeout(t);
+        resolve(true);
+      }
+    });
+    child.once("exit", () => resolve(false));
+  });
+  if (!ready) {
+    child.kill();
+    throw new Error(`load-server ไม่ขึ้น: ${err.slice(-600)}`);
+  }
+  return child;
+}
+
+function runBots(url: string, step: PlanStep, label: string, out: string): Promise<{ code: number | null; tail: string }> {
+  const child = spawn(
+    process.execPath,
+    ["--import", "tsx", "tools/load/bots.mts", "--url", url, "--invite", INVITE, "--bots", String(step.bots), "--town", opt("town", "0.3"),
+      "--minutes", opt("minutes", "1"), "--warmup", opt("warmup", "15"), "--tail", opt("tail", "5"), "--label", label, "--out", out],
+    { cwd: root, env: cleanEnv(step.worker), stdio: ["ignore", "pipe", "pipe"] },
+  );
+  let tail = "";
+  const keep = (d: unknown) => (tail = (tail + String(d)).slice(-1500));
+  child.stdout!.on("data", keep);
+  child.stderr!.on("data", keep);
+  return new Promise((resolve) => child.once("exit", (code) => resolve({ code, tail })));
+}
+
+function removeSave(file: string): string[] {
+  const left: string[] = [];
+  for (const f of [file, `${file}-wal`, `${file}-shm`, `${file}-journal`]) {
+    if (!existsSync(f)) continue;
+    rmSync(f, { force: true, maxRetries: 20, retryDelay: 250 });
+    if (existsSync(f)) left.push(f);
+  }
+  return left;
+}
+
+async function main(): Promise<void> {
+  const plan = parsePlan(opt("plan", "12:C:on,30:C:on,30:C:off"));
+  const port = Number(opt("port", "2913"));
+  if (FORBIDDEN_PORTS.includes(port)) throw new Error(`พอร์ต ${port} ห้ามใช้ (เกมจริง เครื่องเจ้าของ หรือ tunnel)`);
+  const repeat = Math.max(1, Number(opt("repeat", "1")));
+  const dirs = new Map<string, string>();
+  for (const drive of new Set(plan.map((p) => p.drive))) {
+    const dir = path.resolve(opt(`dir-${drive}`, ""));
+    if (!opt(`dir-${drive}`, "")) throw new Error(`ต้องบอก --dir-${drive} (โฟลเดอร์ทิ้งได้บนไดรฟ์ ${drive})`);
+    if (dir[0]!.toUpperCase() !== drive) throw new Error(`--dir-${drive} ต้องอยู่บนไดรฟ์ ${drive}: ${dir}`);
+    const low = dir.replace(/\\/g, "/").toLowerCase();
+    if (FORBIDDEN_DIRS.some((f) => low.startsWith(f))) throw new Error(`โฟลเดอร์ของเกมจริง ห้ามใช้: ${dir}`);
+    mkdirSync(dir, { recursive: true });
+    dirs.set(drive, dir);
+  }
+  const url = `http://127.0.0.1:${port}`;
+  let code = "unknown";
+  try {
+    code = execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
+  } catch {}
+  const rows: Array<Record<string, unknown>> = [];
+  const series: Record<string, number[][]> = {};
+  for (let rep = 1; rep <= repeat; rep++) {
+    for (const step of plan) {
+      const tag = `${step.drive}${step.bots}-${step.worker ? "on" : "off"}${repeat > 1 ? `-r${rep}` : ""}`;
+      if (await health(url)) throw new Error(`มีเซิร์ฟเวอร์อยู่ที่ ${url} แล้ว: ไม่ยิงเซิร์ฟเวอร์ที่ไม่ได้เปิดเอง`);
+      const save = path.join(dirs.get(step.drive)!, `load-${tag}-${process.pid}.sqlite`);
+      const out = path.join(dirs.get(step.drive)!, `load-${tag}-${process.pid}.json`);
+      const cpu0 = os.cpus();
+      const t0 = Date.now();
+      const server = await startServer(port, save, step.worker);
+      let bots: { code: number | null; tail: string } = { code: null, tail: "" };
+      let end: Record<string, any> | undefined;
+      try {
+        bots = await runBots(url, step, tag, out);
+        end = await health(url);
+      } finally {
+        server.kill();
+        await waitExit(server, 15_000);
+      }
+      const cpuPct = cpuBusy(cpu0, os.cpus());
+      let result: any;
+      try {
+        result = JSON.parse(readFileSync(out, "utf8"));
+      } catch {
+        result = undefined;
+      }
+      const left = removeSave(save);
+      rmSync(out, { force: true });
+      if (!result) {
+        rows.push({ tag, error: `bots.mts จบด้วย ${bots.code} ไม่มีผล: ${bots.tail.slice(-400)}` });
+        console.log(`[compare ${tag}] ไม่มีผล`);
+        continue;
+      }
+      const m = measureRow(result.windows.server, result.windows.bots);
+      const c = end?.commits as Record<string, any> | undefined;
+      const w = c?.checkpointWorker as { runs: number; maxMs: number; fallbacks: number; busy: number; errors: number } | undefined;
+      const row = {
+        tag,
+        bots: step.bots,
+        drive: step.drive,
+        worker: step.worker,
+        seconds: Math.round((Date.now() - t0) / 1000),
+        joined: result.bots_side.joined,
+        joinFailed: result.bots_side.joinFailed,
+        botErrors: result.bots_side.errors.length,
+        msgErrors: result.server.msgErrors,
+        serverCpuPct: result.server.cpuPct,
+        systemCpuPct: cpuPct,
+        rssMBMax: result.server.rssMB.max,
+        measure: m,
+        // ตลอดรอบ (เข้า อุ่นเครื่อง วัด ออก): checkpoint ในเธรดเกมจาก COMMIT ที่วัด · ของ worker จากตัวมันเอง
+        gameCheckpoints: c?.all?.checkpoints ?? null,
+        gameCheckpointMaxMs: c?.all ? r1(c.all.checkpointMaxMs) : null,
+        workerCheckpointsDuringCommit: c?.workerCheckpointsDuringCommit ?? null,
+        workerCheckpoints: w ? w.runs : null,
+        workerCheckpointMaxMs: w ? r1(w.maxMs) : null,
+        workerFallbacks: w ? w.fallbacks : null,
+        workerBusy: w ? w.busy : null,
+        workerErrors: w ? w.errors : null,
+        leftFiles: left,
+      };
+      rows.push(row);
+      series[tag] = (result.windows.server as Array<ServerWindowLike & { loopP50Ms?: number }>)
+        .filter((x) => x.phase === "measure")
+        .map((x) => [x.loopP50Ms ?? 0, x.loopP99Ms, x.loopMaxMs, x.commits?.all.checkpoints ?? 0, x.commits?.byOperation.applyKillReward?.count ?? 0]);
+      console.log(
+        `[compare ${tag}] เข้า ${row.joined}/${step.bots} · loop p50 ${m.loopP50Ms} p99 ${m.loopP99Ms.median}/${m.loopP99Ms.worst} max ${m.loopMaxMs} ms · สะดุด ${m.stallWindows}/${m.windows}` +
+          ` · ckpt เกม ${row.gameCheckpoints} worker ${row.workerCheckpoints ?? "-"} · CPU เครื่อง ${cpuPct}%`,
+      );
+      await sleep(2000);
+    }
+  }
+  console.log("\n| รอบ | บอท | ไดรฟ์ | worker | เข้า | loop p50 | p99 (มัธยฐาน/แย่สุด) | max | ช่วงสะดุด | ping p95 | ckpt เกม (สูงสุด ms) | ckpt worker (สูงสุด ms) | CPU เครื่อง |");
+  console.log("|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+  for (const r of rows as any[]) {
+    if (r.error) {
+      console.log(`| ${r.tag} | ผิดพลาด: ${String(r.error).slice(0, 80)} |`);
+      continue;
+    }
+    const m = r.measure as MeasureRow;
+    console.log(
+      `| ${r.tag} | ${r.bots} | ${r.drive}: | ${r.worker ? "เปิด" : "ปิด"} | ${r.joined}/${r.bots} | ${m.loopP50Ms} | ${m.loopP99Ms.median} / ${m.loopP99Ms.worst} | ${m.loopMaxMs} | ${m.stallWindows}/${m.windows} | ${m.pingP95Ms} |` +
+        ` ${r.gameCheckpoints} (${r.gameCheckpointMaxMs}) | ${r.workerCheckpoints ?? "-"} (${r.workerCheckpointMaxMs ?? "-"}) | ${r.systemCpuPct}% |`,
+    );
+  }
+  const file = opt("out", "");
+  if (file) {
+    writeFileSync(
+      file,
+      `${JSON.stringify(
+        {
+          code,
+          date: new Date().toISOString(),
+          machine: { cpu: os.cpus()[0]?.model, cores: os.cpus().length, ramGB: r1(os.totalmem() / 2 ** 30), node: process.version },
+          method: `per run: fresh load-server.mts (FULL, --commit-timing, --max 0, UPCLASS_CHECKPOINT_WORKER as listed) with a throwaway save in --dir-<drive>, deleted after; bots.mts town ${opt("town", "0.3")}, warmup ${opt("warmup", "15")} s, measure ${opt("minutes", "1")} min, tail ${opt("tail", "5")} s; numbers from the measure phase in 5 s windows; checkpoint counts over the whole run`,
+          columns: { series: "[loopP50Ms, loopP99Ms, loopMaxMs, gameThreadCheckpoints, killRewardCommits] per 5 s measure window" },
+          rows,
+          series,
+        },
+        null,
+        1,
+      )}\n`,
+    );
+    console.log(`\n[compare] ผลเต็ม → ${file}`);
+  }
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  main().catch((e) => {
+    console.error(String((e as Error)?.stack ?? e));
+    process.exit(1);
+  });
+}
