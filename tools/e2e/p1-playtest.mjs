@@ -212,10 +212,10 @@ try {
         level: me?.level, exp: me?.exp, near, monsters: v?.monsters?.length, at: me ? [Math.round(me.x), Math.round(me.y)] : null }; })()`);
     // (G12.16) ทุก 2 วินาที: เป้าของ AUTO (รหัส ชนิด เลเวล เลือด โล่ ระยะ) และตัวที่ AUTO ข้ามอยู่ · อธิบายช่วงที่ไม่ได้ EXP ทีหลังได้
     const focusNow = () => ev(`(() => { const a = __upclass.scene.auto, v = __upclass.view(), me = v?.players?.find((p) => p.self);
-      const id = a.run?.focus, m = id ? v?.monsters?.find((x) => x.id === id) : undefined;
+      const st = __upclass.link?.state, id = a.run?.focus, m = id ? st?.monsters?.get?.(id) : undefined; // view() ใช้ key และไม่มีเลเวล: อ่านจากสถานะห้อง
       return { focus: id ?? null, type: m?.typeId ?? null, lv: m?.level ?? null, hp: m ? Math.round(m.hp) : null, maxHp: m?.maxHp ?? null, shield: m?.shield ?? null,
         d: m && me ? Math.round(Math.hypot(m.x - me.x, m.y - me.y)) : null, mob: m ? [Math.round(m.x), Math.round(m.y)] : null,
-        skipped: [...(a.avoid ?? [])].filter(([k, u]) => u - performance.now() > 4000 && v?.monsters?.some((x) => x.id === k)).map(([k]) => k), exp: me?.exp, lvMe: me?.level }; })()`);
+        skipped: [...(a.avoid ?? [])].filter(([k, u]) => u - performance.now() > 4000 && !!st?.monsters?.get?.(k)).map(([k]) => k), exp: me?.exp, lvMe: me?.level }; })()`);
     const trace = [];
     const rows = [];
     const t0 = Date.now();
@@ -234,6 +234,8 @@ try {
     const skippedIds = [...new Set(trace.flatMap((t) => t.skipped))];
     log(`เป้าที่ AUTO ข้ามระหว่างล่า: ${skippedIds.length ? skippedIds.join(", ") : "ไม่มี"} · บันทึกทุก 2 วินาทีใน hunt-samples.json`);
     await shot("archer-hunt-end");
+    // (G6.77) ป้ายชื่อมอนในภาพนี้เทียบกับเลเวลในบันทึกเป้า ณ ตอนถ่าย
+    log(`ภาพ archer-hunt-end · เป้าตอนถ่าย ${JSON.stringify(await focusNow())}`);
     const stopRec = await ev("(__upclass.scene.hud.__p1t ?? []).filter((n) => /^AUTO ·/.test(n.m))");
     await stopAuto();
     // ทุกช่วง 30 วินาทียิงเพิ่ม (ไม่ยืนนิ่ง) · AUTO เปิดตลอด · เก็บของได้
