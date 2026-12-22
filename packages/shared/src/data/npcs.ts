@@ -79,7 +79,8 @@ export const NPCS: readonly NpcDef[] = [
     mapId: TOWN_MAP_ID,
     ...spot(TOWN_01_SPOTS.clerk),
     role: "talk",
-    lines: ["ยินดีต้อนรับสู่กิลด์นักผจญภัย", "ลงชื่อเรียบร้อยแล้ว ไปดูงานที่กระดานภารกิจได้เลย"],
+    // (G8.21 แชมป์ 23 ธ.ค.) บทเมื่อไม่มีขั้นบทสอนหรือเควสหลักให้คุย = คิว R11 ใน data/Town/dialogue.md ของ Codex คำต่อคำ
+    lines: ["วันนี้ไปเจออะไรมาอีกบ้างคะ ฉันเหลาดินสอรอแล้วนะ"],
   },
   {
     id: "quest-board",

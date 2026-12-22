@@ -39,6 +39,8 @@ export interface StorageView {
   busy: boolean;
   /** (N19) กำลังฝาก/เบิกทั้งหมด: ย้ายแล้วกี่กองจากทั้งหมดกี่กอง */
   bulk?: { kind: BulkKind; done: number; total: number };
+  /** (G8.13 แชมป์ 23 ธ.ค.) ข้อความแจ้งล่าสุดของคลัง · หน้าต่างบังข้อความแจ้งกลางจอ จึงแสดงซ้ำที่แถวปุ่มของฝั่งนั้น · id ใหม่ = ข้อความใหม่ */
+  message?: { id: number; text: string; warn: boolean; side: "bag" | "storage" };
 }
 
 export class StorageControl {
@@ -50,6 +52,7 @@ export class StorageControl {
   /** (N19) ฝาก/เบิกทั้งหมดที่กำลังวิ่ง: ส่งทีละกอง กองถัดไปส่งเมื่อผลกองก่อนหน้ามาถึงเท่านั้น */
   private bulk: { kind: BulkKind; total: number; moved: number; currentId: string | undefined; resends: number; keep?: BulkKeep } | undefined;
   private stepping = false;
+  private message: StorageView["message"];
   /** ทดสอบ (window.__upclass.storage) */
   readonly log: Array<{ requestId: string; kind: string; ok: boolean; reason?: string; duplicate: boolean; rejected?: boolean }> = [];
 
@@ -79,12 +82,12 @@ export class StorageControl {
 
   /** ฝากกอง stackId จำนวน qty · false = ไม่ได้ส่ง (บอกเหตุแล้วถ้าผู้เล่นควรรู้) */
   requestDeposit(stackId: string, qty: number, requestId?: string): boolean {
-    const { link, hud } = this.host;
+    const { link } = this.host;
     const line = this.host.bagLines().find((l) => l.stackId === stackId);
     const snap = this.snapshot;
     if (!line || !snap || !link.sendStorageDeposit) return false;
     if (link.status !== "connected") {
-      hud.notice(TH.notConnected, "warn");
+      this.tell(TH.notConnected, "warn", "deposit");
       return false;
     }
     const repeat = requestId !== undefined && this.pending.has(requestId);
@@ -93,7 +96,7 @@ export class StorageControl {
       const q = Math.min(Math.max(1, Math.floor(qty)), line.qty);
       const verdict = depositVerdict(snap, line, q);
       if (verdict !== "ok") {
-        hud.notice(verdict === "wallet" ? TH.storage.wallet : TH.storage.reasons[verdict === "locked" ? "locked" : "storage-full"]!, "warn");
+        this.tell(verdict === "wallet" ? TH.storage.wallet : TH.storage.reasons[verdict === "locked" ? "locked" : "storage-full"]!, "warn", "deposit");
         return false;
       }
       qty = q;
@@ -109,11 +112,11 @@ export class StorageControl {
 
   /** ถอนช่อง slot จำนวน qty · false = ไม่ได้ส่ง */
   requestWithdraw(slot: number, qty: number, requestId?: string): boolean {
-    const { link, hud } = this.host;
+    const { link } = this.host;
     const stack = this.snapshot?.stacks.find((s) => s.slot === slot);
     if (!stack || !link.sendStorageWithdraw) return false;
     if (link.status !== "connected") {
-      hud.notice(TH.notConnected, "warn");
+      this.tell(TH.notConnected, "warn", "withdraw");
       return false;
     }
     const repeat = requestId !== undefined && this.pending.has(requestId);
@@ -121,7 +124,7 @@ export class StorageControl {
       if (this.busy || (this.bulk && !this.stepping)) return false;
       const q = Math.min(Math.max(1, Math.floor(qty)), stack.qty);
       if (withdrawVerdict(this.host.bagLines(), this.host.bagCapacity, stack, q) !== "ok") {
-        hud.notice(TH.storage.reasons["bag-full"]!, "warn");
+        this.tell(TH.storage.reasons["bag-full"]!, "warn", "withdraw");
         return false;
       }
       qty = q;
@@ -159,24 +162,24 @@ export class StorageControl {
       return;
     }
     if (!pending || !fresh) return;
-    const { hud } = this.host;
     if (!r.ok) {
-      hud.notice((r.reason && TH.storage.reasons[r.reason]) || TH.storage.fail, "warn");
+      this.tell((r.reason && TH.storage.reasons[r.reason]) || TH.storage.fail, "warn", pending.kind);
       return;
     }
     const name = itemName(pending.itemTypeId);
-    hud.notice(pending.kind === "deposit" ? TH.storage.deposited(name, r.qty) : TH.storage.withdrew(name, r.qty), "good");
+    this.tell(pending.kind === "deposit" ? TH.storage.deposited(name, r.qty) : TH.storage.withdrew(name, r.qty), "good", pending.kind);
   }
 
   /** ปฏิเสธก่อนตัดสินของคำขอที่รออยู่ · true = จัดการแล้ว */
   onRejected(e: RejectedEvent): boolean {
-    if (!e.requestId || !this.pending.take(e.requestId)) return false;
+    const taken = e.requestId ? this.pending.take(e.requestId) : undefined;
+    if (!e.requestId || !taken) return false;
     this.log.push({ requestId: e.requestId, kind: "?", ok: false, reason: e.reason, duplicate: false, rejected: true });
     if (this.bulk && this.bulk.currentId === e.requestId) {
       this.finishBulk(TH.storage.reasons[e.reason] ?? rejectText(e.reason));
       return true;
     }
-    if (!QUIET_REJECTS.has(e.reason)) this.host.hud.notice(TH.storage.reasons[e.reason] ?? rejectText(e.reason), "warn");
+    if (!QUIET_REJECTS.has(e.reason)) this.tell(TH.storage.reasons[e.reason] ?? rejectText(e.reason), "warn", taken.kind);
     this.emit();
     return true;
   }
@@ -195,8 +198,7 @@ export class StorageControl {
       }
       this.finishBulk(TH.requestTimeout);
     } else {
-      this.host.hud.notice(TH.requestTimeout, "warn");
-      this.emit();
+      this.tell(TH.requestTimeout, "warn", gone[0]!.data.kind);
     }
   }
 
@@ -231,11 +233,11 @@ export class StorageControl {
     if (!snap || this.bulk || this.busy) return false;
     const total = bulkCount(kind, this.host.bagLines(), snap, keep);
     if (total === 0) {
-      this.host.hud.notice(bulkSummary(TH.storage.bulk, kind, 0, 0), "warn");
+      this.tell(bulkSummary(TH.storage.bulk, kind, 0, 0), "warn", kind);
       return false;
     }
     if (this.host.link.status !== "connected") {
-      this.host.hud.notice(TH.notConnected, "warn");
+      this.tell(TH.notConnected, "warn", kind);
       return false;
     }
     this.bulk = { kind, total, moved: 0, currentId: undefined, resends: 0, ...(keep ? { keep } : {}) };
@@ -278,15 +280,21 @@ export class StorageControl {
     const quietCancel = reason === TH.storage.bulk.cancelled && b.moved === 0 && b.currentId === undefined;
     if (!quietCancel) {
       const text = bulkSummary(TH.storage.bulk, b.kind, b.moved, b.total, reason);
-      this.host.hud.notice(text, reason === undefined && b.moved > 0 ? "good" : "warn");
-    }
-    this.emit();
+      this.tell(text, reason === undefined && b.moved > 0 ? "good" : "warn", b.kind);
+    } else this.emit();
   }
 
   private emit(): void {
     if (this.snapshot) {
       const b = this.bulk;
-      this.listener?.({ storage: this.snapshot, busy: this.busy || b !== undefined, ...(b ? { bulk: { kind: b.kind, done: b.moved, total: b.total } } : {}) });
+      this.listener?.({ storage: this.snapshot, busy: this.busy || b !== undefined, ...(b ? { bulk: { kind: b.kind, done: b.moved, total: b.total } } : {}), ...(this.message ? { message: this.message } : {}) });
     }
+  }
+
+  /** แจ้งผู้เล่น: ข้อความกลางจอ (เหมือนเดิม) และจำไว้ให้หน้าต่างคลังแสดงที่ฝั่งของงานนั้น (ฝาก = ฝั่งกระเป๋า · ถอน = ฝั่งคลัง) */
+  private tell(text: string, tone: "good" | "warn", kind: BulkKind): void {
+    this.host.hud.notice(text, tone);
+    this.message = { id: (this.message?.id ?? 0) + 1, text, warn: tone === "warn", side: kind === "deposit" ? "bag" : "storage" };
+    this.emit();
   }
 }

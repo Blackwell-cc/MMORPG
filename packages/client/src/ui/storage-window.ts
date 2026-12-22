@@ -84,7 +84,8 @@ export class StorageWindow {
     this.confirmBox.hidden = true;
     keepInside(this.confirmBox);
     this.confirmBox.addEventListener("click", (e) => {
-      if (e.target === this.confirmBox) this.hideConfirm();
+      // (G8.13 แชมป์ 23 ธ.ค.) คลิกที่สองของการดับเบิลคลิกปุ่มทั้งหมดตกบนพื้นหลัง: ไม่ปิดกล่องที่เพิ่งเปิด
+      if (e.target === this.confirmBox && performance.now() - this.confirmAt > CONFIRM_GRACE_MS) this.hideConfirm();
     });
     const card = el("section", "sta-panel sta-confirm-card", this.confirmBox);
     card.setAttribute("role", "alertdialog");
@@ -110,6 +111,8 @@ export class StorageWindow {
   open(view: StorageView): void {
     this.view = view;
     if (!this.opened) {
+      // ข้อความที่แจ้งก่อนเปิดหน้าต่างไม่ต้องแสดงซ้ำ
+      this.msgId = view.message?.id ?? 0;
       this.opened = true;
       this.root.hidden = false;
       document.addEventListener("keydown", this.onKey, true);
@@ -125,6 +128,7 @@ export class StorageWindow {
     this.opened = false;
     this.root.hidden = true;
     this.view = undefined;
+    clearTimeout(this.msgTimer);
     this.hideConfirm();
     document.removeEventListener("keydown", this.onKey, true);
     window.removeEventListener("resize", this.onResize);
@@ -258,6 +262,7 @@ export class StorageWindow {
     if (p.locked > 0) el("p", "", this.confirmBody).textContent = TH.storage.confirm.locked(p.locked);
     if (filtered && p.hidden > 0) el("p", "", this.confirmBody).textContent = TH.storage.confirm.hidden(p.hidden);
     this.confirmBox.hidden = false;
+    this.confirmAt = performance.now();
     this.confirmYes.focus();
   }
 
@@ -270,7 +275,36 @@ export class StorageWindow {
     else this.deps.onWithdrawAll(keep);
   }
 
+  /** เวลาที่เปิดกล่องยืนยันล่าสุด (กันคลิกที่สองของดับเบิลคลิกปิดกล่อง) */
+  private confirmAt = 0;
+
+  /** (G8.13) ข้อความล่าสุดของคลังที่ยังไม่หมดเวลาแสดง (นับจากที่หน้าต่างเห็นครั้งแรก) */
+  private msgId = 0;
+  private msgUntil = 0;
+  private msgTimer: ReturnType<typeof setTimeout> | undefined;
+
+  private freshMessage(view: StorageView): StorageView["message"] {
+    const m = view.message;
+    if (!m) return undefined;
+    const now = performance.now();
+    if (m.id !== this.msgId) {
+      this.msgId = m.id;
+      this.msgUntil = now + MESSAGE_MS;
+      clearTimeout(this.msgTimer);
+      this.msgTimer = setTimeout(() => this.render(), MESSAGE_MS + 30);
+    }
+    return now < this.msgUntil ? m : undefined;
+  }
+
+  /** (G8.13 แชมป์ 23 ธ.ค.) คลิกที่สองของการดับเบิลคลิกปุ่มใช่/ไม่ ตกลงบนช่องของใต้กล่องหลังกล่องปิด: ไม่นับเป็นการย้ายของ */
+  private slotGuardUntil = 0;
+
+  private slotGuarded(): boolean {
+    return performance.now() < this.slotGuardUntil;
+  }
+
   private hideConfirm(): void {
+    if (!this.confirmBox.hidden) this.slotGuardUntil = performance.now() + CONFIRM_GRACE_MS;
     this.confirmKind = undefined;
     this.confirmBox.hidden = true;
   }
@@ -288,8 +322,14 @@ export class StorageWindow {
     this.capacity(b, this.bag.length, BAG_CAPACITY);
 
     const run = view.bulk;
-    s.labelText.textContent = run?.kind === "withdraw" ? TH.storage.bulk.running(run.kind, run.done, run.total) : TH.storage.toBag;
-    b.labelText.textContent = run?.kind === "deposit" ? TH.storage.bulk.running(run.kind, run.done, run.total) : TH.storage.toStorage;
+    const msg = this.freshMessage(view);
+    for (const [side, parts, idle] of [["storage", s, TH.storage.toBag], ["bag", b, TH.storage.toStorage]] as const) {
+      const running = run && (run.kind === "deposit") === (side === "bag");
+      const say = !running && msg?.side === side ? msg : undefined;
+      parts.labelText.textContent = running ? TH.storage.bulk.running(run.kind, run.done, run.total) : say ? say.text : idle;
+      parts.label.classList.toggle("msg", !!say);
+      parts.label.classList.toggle("warn", !!say?.warn);
+    }
     s.all.disabled = this.busy || (this.preview("withdraw")?.move ?? 0) === 0;
     b.all.disabled = this.busy || (this.preview("deposit")?.move ?? 0) === 0;
     if (this.busy) this.hideConfirm();
@@ -306,7 +346,7 @@ export class StorageWindow {
       const n = slot.dataset.slot;
       // อ่านคลังตอนคลิก (ตัวจัดการนี้สร้างครั้งเดียว ห้ามใช้ view ของรอบวาดนั้น)
       const st = n === undefined ? undefined : this.view?.storage.stacks.find((x) => x.slot === Number(n));
-      if (st && !this.busy) this.deps.onWithdraw(st.slot, moveQty(st.qty, undefined, e.shiftKey));
+      if (st && !this.busy && !this.slotGuarded()) this.deps.onWithdraw(st.slot, moveQty(st.qty, undefined, e.shiftKey));
     });
 
     const lines = bagGridLines(this.bag, b.filter);
@@ -319,7 +359,7 @@ export class StorageWindow {
     }, (slot, e) => {
       const id = slot.dataset.stack;
       const l = id === undefined ? undefined : this.bag.find((x) => x.stackId === id);
-      if (l && !this.busy) this.deps.onDeposit(l.stackId, moveQty(l.qty, undefined, e.shiftKey));
+      if (l && !this.busy && !this.slotGuarded()) this.deps.onDeposit(l.stackId, moveQty(l.qty, undefined, e.shiftKey));
     });
   }
 
@@ -404,10 +444,17 @@ export class StorageWindow {
       bagFilled: filled(b.grid, "stack"),
       bag: [...b.grid.children].map((n) => (n as HTMLElement).dataset).filter((d) => d.stack).map((d) => d.key ?? ""),
       confirmOpen: !this.confirmBox.hidden,
+      status: [s.label, b.label].filter((l) => l.classList.contains("msg")).map((l) => l.textContent ?? "").join(" | "),
       confirmText: this.confirmBody.textContent ?? "",
     };
   }
 }
+
+/** (G8.13) เวลาที่ข้อความแจ้งค้างบนแถวปุ่มของหน้าต่าง (นานกว่าข้อความกลางจอเล็กน้อย) */
+const MESSAGE_MS = 4000;
+
+/** (G8.13) ช่วงหลังเปิดกล่องยืนยันที่คลิกพื้นหลังไม่ปิดกล่อง · ยาวกว่าระยะดับเบิลคลิกของ Windows (500 ms) เล็กน้อย */
+const CONFIRM_GRACE_MS = 600;
 
 function arrow(left: boolean): SVGSVGElement {
   const ns = "http://www.w3.org/2000/svg";
@@ -473,6 +520,8 @@ function ensureStyle(): void {
 .sta-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:24px;padding-top:18px;border-top:1px solid #c49d66}
 .sta-label{display:flex;align-items:center;gap:12px;color:#15584b;font-weight:600;font-size:20px}
 .sta-label svg.left{transform:rotate(180deg)}
+.sta-label.msg{font-size:17px;line-height:1.3}
+.sta-label.msg.warn{color:#b24a1c}
 .sta-gold,.sta-pale{display:flex;align-items:center;justify-content:center;font:600 21px/1 Prompt,"Noto Sans Thai",system-ui,sans-serif;border-radius:8px;cursor:pointer;color:#472d1d}
 .sta-gold{min-width:174px;height:48px;padding:0 25px;background:linear-gradient(#ffe79c,#eab251);border:2px solid #945725;box-shadow:inset 0 0 0 2px #fff1bc,0 3px 0 #84451d}
 .sta-gold:hover:not(:disabled){filter:brightness(1.05)}

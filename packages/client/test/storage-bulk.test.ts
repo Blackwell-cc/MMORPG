@@ -161,6 +161,25 @@ test("คลังเต็มกลางทาง: หยุดที่กอ
   assert.equal(r.ctl.bulkRunning, false);
 });
 
+test("G8.13 หน้าต่างบังข้อความกลางจอ: ผลฝาก/ถอนทั้งหมดส่งไปให้หน้าต่างแสดงที่ฝั่งของงานนั้น · คลังเต็ม = ฝั่งกระเป๋า · กระเป๋าเต็ม = ฝั่งคลัง · ข้อความใหม่ได้ id ใหม่", () => {
+  const r = rig({ bag: [st("a", SWORD), st("b", SHIELD), st("c", JELLY, 4)], slots: 2 });
+  r.ctl.startBulk("deposit");
+  r.drain();
+  const full = r.views.at(-1)!.message!;
+  assert.deepEqual({ text: full.text, warn: full.warn, side: full.side }, { text: B.partial("deposit", 2, 3, TH.storage.reasons["storage-full"]!), warn: true, side: "bag" });
+  const a = rig({ bag: [st("a", SWORD), st("p", POTION)], clientBagCap: 1, serverBagCap: 1 });
+  a.server.handle("deposit", { requestId: "s-a", stackId: "a", qty: 1 }, a.serverBag);
+  a.clientBag.clear();
+  a.clientBag.set("p", st("p", POTION));
+  a.ctl.onInteraction({ requestId: "t2", targetId: STORAGE_NPC_ID, kind: "talk", storage: a.server.snapshot() });
+  a.ctl.startBulk("withdraw");
+  a.drain();
+  const bagFull = a.views.at(-1)!.message!;
+  assert.deepEqual({ text: bagFull.text, warn: bagFull.warn, side: bagFull.side }, { text: B.nothing("withdraw", TH.storage.reasons["bag-full"]!), warn: true, side: "storage" });
+  a.ctl.startBulk("withdraw");
+  assert.ok(a.views.at(-1)!.message!.id > bagFull.id, "กดซ้ำ = ข้อความใหม่ หน้าต่างแสดงอีกรอบ");
+});
+
 test("คลังเต็มตั้งแต่กองแรก: บอกว่าฝากไม่ได้เลย (ไม่ใช่ 0 จาก N) · ไม่ส่งอะไร", () => {
   const r = rig({ bag: [st("a", SWORD)], slots: 1 });
   r.server.handle("deposit", { requestId: "seed", stackId: "a", qty: 1 }, r.serverBag);

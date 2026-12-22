@@ -224,7 +224,7 @@ export class D2Shop {
   private readonly stopSmoothing: () => void;
   /** ภาพ D2 ที่โหลดล่วงหน้า (ถือไว้ให้โหลดจนจบ) · ภาพ V97 โหลดตอนเปิดครั้งแรก (loadV97Art) · read().artReady บอกว่าครบหรือยัง */
   private v97Art: readonly HTMLImageElement[] = [];
-  private readonly preload: HTMLImageElement[] = [...d2ArtUrls()].map((url) => {
+  private readonly preload: HTMLImageElement[] = [...d2ArtUrls(), PORTRAIT.smith, PORTRAIT.prim].map((url) => {
     const i = new Image();
     i.decoding = "async";
     i.src = url;
@@ -1054,8 +1054,15 @@ export class D2Shop {
       this.el.merchantName.textContent = this.view?.npcName || this.view?.title || "";
       const prim = this.isPrim;
       this.el.merchant.classList.toggle("prim-merchant", prim || this.isBron);
-      const url = this.isBron ? "/art/v81/npc/portraits/smith.webp" : prim ? "/art/v81/npc/portraits/potion-seller.webp" : d2Art("merchant");
-      if (this.el.portrait.getAttribute("src") !== url) this.el.portrait.src = url;
+      const url = this.isBron ? PORTRAIT.smith : prim ? PORTRAIT.prim : d2Art("merchant");
+      if (this.el.portrait.getAttribute("src") !== url) {
+        // (G8.27 แชมป์ 23 ธ.ค.) ระหว่างโหลดรูปใหม่ ซ่อนไว้ ไม่ให้รูปคนขายคนก่อนค้าง (เปิดร้านพริมครั้งแรกเคยเห็นนักผจญภัยชาย)
+        const img = this.el.portrait;
+        img.style.visibility = "hidden";
+        img.onload = () => { if (img.getAttribute("src") === url) img.style.visibility = ""; };
+        img.src = url;
+        if (img.complete && img.naturalWidth > 0) img.style.visibility = "";
+      }
       const lines = this.isBron && this.forge.active ? ["ตีบวกได้แม้กำลังสวมอยู่", "พลาดแล้วของไม่แตก!"] : this.isBron ? ["อาวุธต้องเลือกให้ถนัดมือ", "ชุดฝึกหัดใช้ได้ทุกอาชีพ!"] : !prim ? TH.d2.merchantSays[this.tab] ?? [] : this.brewing
         ? ["มีสมุนไพรติดกระเป๋ามาไหมคะ", "เลือกสูตรแล้วมาคราฟต์กันค่ะ"]
         : this.tab === "buy" ? ["ลองดูสรรพคุณก่อนได้นะคะ", "ถูกใจแล้วค่อยใส่ตะกร้าค่ะ"]
@@ -1565,6 +1572,9 @@ export class D2Shop {
     };
   }
 }
+
+/** (G8.27 G8.33) รูปคนขายของพริมและบรอน · โหลดล่วงหน้าพร้อมภาพ D2 ให้เปิดร้านครั้งแรกเห็นคนที่ถูก */
+const PORTRAIT = { smith: "/art/v81/npc/portraits/smith.webp", prim: "/art/v81/npc/portraits/potion-seller.webp" } as const;
 
 function copyView(v: ShopView): ShopView {
   return { ...v, offers: [...v.offers], ...(v.stock ? { stock: [...v.stock] } : {}), ...(v.buyback ? { buyback: v.buyback.map((b) => ({ ...b })) } : {}) };
