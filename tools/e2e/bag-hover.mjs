@@ -201,6 +201,8 @@ async function launch() {
   await page.send("Runtime.enable");
   await page.size(W, H);
   await page.send("Page.addScriptToEvaluateOnNewDocument", { source: AUTO_NAME_JS });
+  // (p1) รายการภาพที่โหลดในหน้า: ค่าเดิมเก็บแค่ 250 รายการ เกมโหลดเกินนั้น ภาพหน้าต่างตกหล่น
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: "performance.setResourceTimingBufferSize(20000)" });
   return { page, proc, debugPort, exited: new Promise((r) => proc.once("exit", r)) };
 }
 
@@ -226,6 +228,8 @@ async function waitFor(what, fn, timeoutMs = 30_000, every = 150) {
 }
 
 const center = (b) => ({ x: Math.round(b.x + b.w / 2), y: Math.round(b.y + b.h / 2) });
+/** กล่องอยู่ในจอทั้งหมด ห่างขอบจอ ≥ 4 px (ไม่ชนกรอบ) */
+const inView = (b) => !!b && b.x >= 4 && b.y >= 4 && b.x + b.w <= W - 4 && b.y + b.h <= H - 4;
 const overlap = (p, q) => !!p && !!q && p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h;
 const inside = (b, w, h) => !!b && b.x >= -1 && b.y >= -1 && b.x + b.w <= w + 1 && b.y + b.h <= h + 1;
 const hud = (page, expr) => page.eval(`globalThis.__upclassHud ? __upclassHud.${expr} : undefined`).catch(() => undefined);
@@ -326,7 +330,7 @@ try {
     const r = await v88(page);
     // (G7.115) เปิดครั้งแรก: ไอคอนในมือขึ้นทันที · คำแนะนำใต้ตัวละครบอกดับเบิลคลิก บรรทัดเดียวไม่ล้น
     const first = ["right-hand", "left-hand"].map((id) => r?.character?.equip?.find((e) => e.id === id)).map((e) => e && { item: e.itemTypeId, loaded: e.iconLoaded });
-    const tip = await page.eval(`(() => { const t = document.querySelector(".v88-tip"); if (!t) return null; const sp = t.querySelector("span"); const a = t.getBoundingClientRect(), b = sp.getBoundingClientRect();
+    const tip = await page.eval(`(() => { const t = document.querySelector(".v88-tip"); if (!t) return null; const sp = [...t.querySelectorAll(":scope > span")].pop(); const a = t.getBoundingClientRect(), b = sp.getBoundingClientRect();
       return { text: sp.textContent, fits: t.scrollWidth <= t.clientWidth + 1 && b.right <= a.right + 1, lines: Math.round(b.height / parseFloat(getComputedStyle(sp).lineHeight || "24")), spare: Math.round(a.right - b.right) }; })()`).catch(() => null);
     check("p2", "เปิดหน้าตัวละครครั้งแรก: ไอคอนดาบโล่ในมือโหลดแล้วทันที", first.every((h) => h && h.loaded), first);
     check("t1", "คำแนะนำใต้ตัวละคร: ดับเบิลคลิกสวมและถอด บรรทัดเดียว ไม่ล้นกล่อง", !!tip && /ดับเบิลคลิก/.test(tip.text) && tip.fits, tip);
@@ -445,7 +449,7 @@ try {
     await sleep(250);
     const closed = await v88(page);
     check("h1", "ชี้ของในกระเป๋า: กล่องขึ้นเอง ไม่ทับช่อง ไม่รับคลิก · ออกแล้วปิด · คลิก = ปักหมุด (ออกแล้วยังอยู่) · คลิกซ้ำปิด",
-      !!peek && peek.name === name(OUTFIT) && !peek.open && !overlap(peek.box, slot.box) && pe === "none" && !gone.popup.peek && !gone.popup.open &&
+      !!peek && peek.name === name(OUTFIT) && !peek.open && !overlap(peek.box, slot.box) && inView(peek.box) && pe === "none" && !gone.popup.peek && !gone.popup.open &&
         pinned.popup.open && !pinned.popup.peek && stays.popup.open && !closed.popup.open && !closed.popup.peek,
       { peek: peek && { name: peek.name, box: peek.box }, slot: slot.box, pointerEvents: pe, afterLeave: gone.popup.open || gone.popup.peek, pinned: pinned.popup.open, stays: stays.popup.open, closed: !closed.popup.open });
   }
@@ -492,7 +496,7 @@ try {
     check("h1b", "มีกล่องปักหมุดอยู่: ชี้ชิ้นอื่น 150 ms ยังเป็นกล่องเดิม · ค้างเกิน 350 ms กล่องชิ้นใหม่แทนที่ · ออกแล้วปิด", ok, detail);
   }
 
-  // ---------- h7 (G7.113 หัวหน้าขอ) ระหว่างลากไม่มีกล่อง ----------
+  // ---------- h7 (G7.113 หัวหน้าขอ) ลากยาจากกระเป๋าลงแถบลัด: ตอนกล่องเปิดอยู่ และหลังกล่องปิด · ระหว่างลากไม่มีกล่อง ----------
   {
     const detail = {};
     let ok = false;
@@ -500,35 +504,58 @@ try {
       await closeAll(page);
       await page.press(...KEY_I);
       await waitFor("กระเป๋าเปิด", async () => (await shown(page)).bag, 5_000);
-      const from = await waitFor("ยาในกระเป๋า", () => bagSlot(POTION), 5_000);
-      const over = await waitFor("ชุดในกระเป๋า", () => bagSlot(OUTFIT), 5_000);
       const away = await offBag();
-      await page.move(away.x, away.y);
-      await sleep(200);
-      // ชี้ยาจนกล่องขึ้น แล้วกดค้างลากผ่านช่องชุด ค้างบนช่องนั้น 600 ms (เกินเวลาขึ้นกล่องทั้ง 100 และ 350 ms)
-      const a = center(from.box), b = center(over.box);
-      detail.before = !!(await hoverAt(page, a, async () => (await v88(page))?.popup?.peek, "กล่องยาก่อนลาก"));
-      await page.send("Input.dispatchMouseEvent", { type: "mousePressed", x: a.x, y: a.y, button: "left", buttons: 1, clickCount: 1 });
-      for (let i = 1; i <= 8; i++) {
-        await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: Math.round(a.x + ((b.x - a.x) * i) / 8), y: Math.round(a.y + ((b.y - a.y) * i) / 8), button: "left", buttons: 1 });
-        await sleep(40);
-      }
-      await sleep(600);
-      const mid = await v88(page);
-      detail.during = { peek: !!mid?.popup?.peek, pinned: !!mid?.popup?.open, itip: await itip(page) };
-      await page.shot("h7-drag-no-card.png");
-      // ปล่อยนอกแถบลัด (หัวกระเป๋า) ไม่ใส่ยาลงช่องลัด
-      await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: away.x, y: away.y, button: "left", buttons: 1 });
-      await sleep(80);
-      await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: away.x, y: away.y, button: "left", buttons: 0, clickCount: 1 });
-      await sleep(400);
-      const after = await v88(page);
-      detail.after = { peek: !!after?.popup?.peek, pinned: !!after?.popup?.open };
-      ok = detail.before && !detail.during.peek && !detail.during.pinned && !detail.during.itip && !detail.after.peek && !detail.after.pinned;
+      const barSlot = async (key) => ((await hud(page, "slots()")) ?? []).find((x) => x.key === key);
+      const drag = async (target, cardOpen, file) => {
+        const from = await waitFor("ยาในกระเป๋า", () => bagSlot(POTION), 5_000);
+        const over = await bagSlot(OUTFIT);
+        const to = await barSlot(target);
+        const a = center(from.box), c = center(to.box);
+        await page.move(away.x, away.y);
+        await sleep(200);
+        let before = false;
+        if (cardOpen) before = !!(await hoverAt(page, a, async () => (await v88(page))?.popup?.peek, "กล่องยาก่อนลาก"));
+        else {
+          // ชี้แล้วออกจนกล่องปิด แล้วกลับมาที่ช่องเดิมทันที (ไม่รอให้กล่องขึ้นใหม่)
+          await hoverAt(page, a, async () => (await v88(page))?.popup?.peek, "กล่องยา");
+          await page.move(away.x, away.y);
+          await sleep(300);
+          before = !(await v88(page))?.popup?.peek;
+          await page.move(a.x, a.y);
+          await sleep(30);
+        }
+        await page.send("Input.dispatchMouseEvent", { type: "mousePressed", x: a.x, y: a.y, button: "left", buttons: 1, clickCount: 1 });
+        // ผ่านช่องชุดก่อน (ค้าง 600 ms เกินเวลาขึ้นกล่อง) แล้วไปช่องลัด
+        const path = over ? [center(over.box), c] : [c];
+        let p = a;
+        const during = [];
+        for (const q of path) {
+          for (let i = 1; i <= 8; i++) {
+            await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: Math.round(p.x + ((q.x - p.x) * i) / 8), y: Math.round(p.y + ((q.y - p.y) * i) / 8), button: "left", buttons: 1 });
+            await sleep(40);
+          }
+          await sleep(600);
+          const mid = await v88(page);
+          during.push({ peek: !!mid?.popup?.peek, pinned: !!mid?.popup?.open, itip: !!(await itip(page)), ghost: await visible(page, ".hotbar-drag-ghost") });
+          p = q;
+        }
+        if (file) await page.shot(file);
+        await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: c.x, y: c.y, button: "left", buttons: 0, clickCount: 1 });
+        await sleep(500);
+        const after = await v88(page);
+        const landed = (await barSlot(target))?.item?.itemTypeId ?? null;
+        const r = { cardOpen, before, during, after: { peek: !!after?.popup?.peek, pinned: !!after?.popup?.open, itip: !!(await itip(page)), ghost: await visible(page, ".hotbar-drag-ghost") }, landed };
+        r.ok = r.before && during.every((d) => !d.peek && !d.pinned && !d.itip && d.ghost) && !r.after.peek && !r.after.pinned && !r.after.itip && !r.after.ghost && landed === POTION;
+        return r;
+      };
+      detail.withCard = await drag("7", true, "h7-drag-with-card.png");
+      detail.afterClose = await drag("6", false, "h7-drag-after-close.png");
+      ok = detail.withCard.ok && detail.afterClose.ok;
     } catch (err) {
       detail.error = String(err?.message ?? err);
+      await page.shot("h7-fail.png").catch(() => undefined);
     }
-    check("h7", "กดค้างลากของจากกระเป๋า: กล่องที่ขึ้นอยู่ปิด · ลากผ่านและค้างบนช่องอื่นไม่ขึ้นกล่อง · ปล่อยแล้วไม่ขึ้นค้าง", ok, detail);
+    check("h7", "ลากยาจากกระเป๋าลงช่องลัด 7 ตอนกล่องเปิดอยู่ และลงช่อง 6 หลังกล่องปิด: ระหว่างลากผ่านช่องอื่นไม่มีกล่อง มีภาพตามเมาส์ · ปล่อยแล้วยาอยู่ในช่อง ไม่มีกล่องค้าง", ok, detail);
     await closeAll(page);
     await page.press(...KEY_I);
     await waitFor("สองบานอีกครั้ง", async () => { const x = await shown(page); return x.character && x.bag; }, 5_000).catch(() => undefined);
@@ -546,8 +573,8 @@ try {
     await page.move(away.x, away.y);
     await sleep(300);
     const gone = await v88(page);
-    check("h2", "ชี้ช่องที่สวมอยู่: กล่องของชิ้นนั้นขึ้นเอง (บอกช่อง) · ออกแล้วปิด", !!worn && !!peek && peek.equippedSlot === worn.id && peek.name === name(worn.itemTypeId) && !gone.popup.peek,
-      { worn: worn && { id: worn.id, item: worn.itemTypeId }, peek: peek && { name: peek.name, slot: peek.equippedSlot } });
+    check("h2", "ชี้ช่องที่สวมอยู่: กล่องของชิ้นนั้นขึ้นเอง (บอกช่อง) ไม่ทับช่อง อยู่ในจอ · ออกแล้วปิด", !!worn && !!peek && peek.equippedSlot === worn.id && !overlap(peek.box, worn.box) && inView(peek.box) && peek.name === name(worn.itemTypeId) && !gone.popup.peek,
+      { worn: worn && { id: worn.id, item: worn.itemTypeId, box: worn.box }, peek: peek && { name: peek.name, slot: peek.equippedSlot, box: peek.box } });
   }
 
   // ---------- d1 d2 (G7.114) ดับเบิลคลิกสวม / ถอด ----------
@@ -581,18 +608,19 @@ try {
     await page.press(...KEY_I);
     await waitFor("สองบาน", async () => { const s = await shown(page); return s.bag && s.character; }, 5_000);
     const slot = await waitFor("ชุดนักติดตามในกระเป๋า (--give top.tracker-outfit:1)", () => bagSlot(TRACKER), 5_000);
-    const n0 = (await notices(page)).length;
+    // ป้ายแจ้งเตือนบนจอเก็บแค่ไม่กี่อันล่าสุด: นับจำนวนไม่ได้ ต้องรอข้อความ Lv.5 ที่ยังไม่มีก่อนดับเบิลคลิก
+    const before = await notices(page);
     const s0 = await sent(page);
     await page.dblclick(center(slot.box).x, center(slot.box).y);
-    await sleep(600);
+    const nAfter = (await waitFor("ข้อความเลเวลไม่ถึง", async () => { const n = await notices(page); return n.some((t) => /Lv\. 5/.test(t) && !before.includes(t)) ? n : undefined; }, 3_000).catch(() => null)) ?? (await notices(page));
+    await sleep(300);
     const d = diff(s0, await sent(page));
-    const nAfter = await notices(page);
     const r = await v88(page);
     await page.shot("d3-dblclick-blocked.png");
     const note = r.popup.equip.note;
     check("d3", "ดับเบิลคลิกของ Lv.5 ตอน Lv.1: ไม่ส่ง · ขึ้นข้อความเดียวกับปุ่มในกล่อง (ปุ่มกดไม่ได้)",
-      !d.equip && !d.unequip && nAfter.length > n0 && nAfter.includes(note) && /Lv\. 5/.test(note) && r.popup.open && r.popup.equip.disabled,
-      { sent: d, notices: nAfter.slice(n0), buttonNote: note, disabled: r.popup.equip.disabled });
+      !d.equip && !d.unequip && !before.includes(note) && nAfter.includes(note) && /Lv\. 5/.test(note) && r.popup.open && r.popup.equip.disabled,
+      { sent: d, notices: nAfter.filter((t) => !before.includes(t)), buttonNote: note, disabled: r.popup.equip.disabled });
     await closeAll(page);
   }
 
@@ -612,7 +640,7 @@ try {
     const gone = await itip(page);
     check("l1", "(G7.115) กล่องยา: บอกฟื้นเท่าไรและใช้ซ้ำได้ทุกกี่วินาที ไม่ใช่ ยังไม่มีคำอธิบาย", /^ฟื้น HP 40 · ใช้ซ้ำได้ทุก 3 วินาที$/.test(potionLore), { lore: potionLore });
     check("h3", "ชี้ยาในช่องลัด 3: กล่องรายละเอียดชุดเดียวกัน (ชื่อ ราคาขาย ปุ่มที่กด) อยู่เหนือแถบลัด ไม่รับคลิก · ป้ายเล็กไม่ซ้อน · ออกแล้วปิด",
-      !!tip && tip.name === name(POTION) && /กด 3/.test(tip.hint) && tip.pe === "none" && !overlap(tip.box, slot.box) && !!bar && !overlap(tip.box, bar) && !small && !gone,
+      !!tip && tip.name === name(POTION) && /กด 3/.test(tip.hint) && tip.pe === "none" && !overlap(tip.box, slot.box) && inView(tip.box) && !!bar && !overlap(tip.box, bar) && !small && !gone,
       { tip: tip && { name: tip.name, hint: tip.hint, sell: tip.sell, box: tip.box }, hotbar: bar, smallTip: small, afterLeave: !!gone });
   }
 
@@ -723,40 +751,68 @@ try {
     check("h4", "คลัง: ชี้ของฝั่งกระเป๋าและฝั่งคลัง กล่องขึ้น · ออกแล้วปิด · ปิดคลังแล้วกล่องปิด", ok, detail);
   }
 
-  // ---------- h8 (G7.113 หัวหน้าขอ) ชี้ของรางวัลเควสในสมุดภารกิจ ----------
+  // ---------- h8 (G7.113 หัวหน้าขอ) ชี้ของรางวัลเควสในหน้ารับเควส (คุยมีนาที่กิลด์) ----------
   {
     const detail = {};
     let ok = false;
     try {
-      await closeAll(page);
-      await page.press("KeyJ", "j", 74);
-      const row = await waitFor("แถวเควสในสมุดภารกิจ (J)", () => rectOf(page, ".journal-row"), 8_000);
-      await page.click(center(row).x, center(row).y);
-      const tiles = await waitFor("ช่องรางวัลที่เป็นของ", async () => {
-        const t = await page.eval(`[...document.querySelectorAll(".qo-rewards .qo-tile")].slice(3).map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, text: e.textContent }; })`).catch(() => []);
-        return t.length ? t : undefined;
-      }, 5_000);
+      const offerTiles = () => page.eval(`[...document.querySelectorAll(".qo-rewards .qo-tile")].slice(3).map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, text: e.textContent }; }).filter((t) => t.w > 0)`).catch(() => []);
+      await talkTo(page, "guild-clerk", async () => ((await visible(page, ".tdlg")) || (await offerTiles()).length ? true : undefined));
+      // กด E ทีละบรรทัดจนหน้ารับเควสขึ้น (หยุดทันทีที่ขึ้น: E ตอนหน้ารับเควสเปิด = รับเควส)
+      // ผู้เล่นใหม่: คุยครั้งแรกจบขั้น "คุยกับมีนา" · คุยอีกครั้ง (ยืนข้างมีนา กด E) = หน้ารับเควสล่าครั้งแรก มีรางวัลยา 2 ชนิด
+      let tiles = await offerTiles();
+      let talks = 1;
+      for (let i = 0; i < 30 && !tiles.length; i++) {
+        if (!(await visible(page, ".tdlg"))) {
+          if (talks >= 3) break;
+          talks += 1;
+          await sleep(800);
+        }
+        await page.press("KeyE", "e", 69);
+        await sleep(450);
+        tiles = await offerTiles();
+      }
+      detail.talks = talks;
+      if (!tiles.length) {
+        // ผู้เล่น Lv.1 ในเซิร์ฟเวอร์ทดสอบยังไม่มีเควสที่มีของรางวัล (เควสหลักปลดหลังเส้นทางกิลด์ขั้น 3): ปิดบทสนทนา
+        // แล้วเปิดหน้ารับเควสตัวจริงของเกม (โมดูลเดียวกับที่เกมใช้) ด้วยข้อมูลเควสล่าครั้งแรก (ยาแดง 10 ยาฟ้า 10)
+        for (let i = 0; i < 3 && (await visible(page, ".tdlg")); i++) { await page.press(...ESC); await sleep(300); }
+        detail.direct = true;
+        await page.eval(`(async () => { const m = await import("/src/ui/quest-offer.ts"); const o = await import("/src/logic/quest-offer.ts");
+          const host = document.querySelector("canvas")?.parentElement ?? document.body; const d = m.openQuestOffer(host, o.FIRST_HUNT, () => {}, () => d.remove()); return true; })()`);
+        tiles = await waitFor("ช่องรางวัลที่เป็นของ (เปิดตรง)", async () => { const t = await offerTiles(); return t.length ? t : undefined; }, 5_000);
+      }
       const head = await rectOf(page, ".qo-head");
-      if (head) await page.move(center(head).x, center(head).y);
+      const off = head ? center(head) : { x: Math.round(W * 0.5), y: 40 };
+      await page.move(off.x, off.y);
       await sleep(200);
       const tip = await hoverAt(page, center(tiles[0]), () => itip(page), "กล่องของรางวัล");
+      const lore = tip ? await page.eval("document.querySelector('.itip-lore')?.textContent ?? ''") : "";
       await page.shot("h8-quest-reward-hover.png");
-      if (head) await page.move(center(head).x, center(head).y);
+      await page.move(off.x, off.y);
       await sleep(300);
+      detail.inDialog = tip ? await page.eval("!!document.querySelector('dialog.quest-offer .itip')") : false;
       const gone = await itip(page);
-      detail.reward = tiles[0].text;
-      detail.tip = tip && { name: tip.name, lore: await page.eval("document.querySelector(.itip-lore)?.textContent ?? "), covers: overlap(tip.box, tiles[0]) };
+      detail.rewards = tiles.map((t) => t.text);
+      detail.tip = tip && { name: tip.name, lore, box: tip.box, covers: overlap(tip.box, tiles[0]), inView: inView(tip.box) };
       detail.afterLeave = !!gone;
-      ok = !!tip && tiles[0].text.includes(tip.name) && !detail.tip.covers && tip.pe === "none" && !gone && !/ยังไม่มีคำอธิบาย/.test(detail.tip.lore);
-      await page.press(...ESC);
-      await sleep(250);
-      await page.press(...ESC);
-      await sleep(250);
+      ok = !!tip && tiles[0].text.includes(tip.name) && !detail.tip.covers && detail.tip.inView && tip.pe === "none" && detail.inDialog && !gone && !!lore && !/ยังไม่มีคำอธิบาย/.test(lore);
+      // ไม่รับเควส: กด "ไว้ก่อน"
+      const later = await rectOf(page, ".qo-later");
+      if (later) await page.click(center(later).x, center(later).y);
+      await sleep(400);
     } catch (err) {
       detail.error = String(err?.message ?? err);
       await page.shot("h8-fail.png").catch(() => undefined);
+    } finally {
+      await page.eval("document.querySelectorAll('dialog.quest-offer').forEach((d) => d.remove()), true").catch(() => undefined);
+      for (let i = 0; i < 3 && ((await visible(page, ".tdlg")) || (await visible(page, ".qo-rewards")) || (await visible(page, ".tboard"))); i++) {
+        await page.press(...ESC);
+        await sleep(300);
+      }
+      detail.closed = !(await visible(page, ".tdlg")) && !(await visible(page, ".qo-rewards"));
     }
-    check("h8", "สมุดภารกิจ (J): ชี้ของรางวัล กล่องรายละเอียดขึ้น (มีคำอธิบาย) ไม่ทับช่อง ไม่รับคลิก · ออกแล้วปิด", ok, detail);
+    check("h8", "คุยมีนา หน้ารับเควส: ชี้ของรางวัล กล่องรายละเอียดขึ้น (มีคำอธิบาย) ไม่ทับช่อง อยู่ในจอ ไม่รับคลิก · ออกแล้วปิด · กดไว้ก่อน ไม่รับเควส", ok && detail.closed, detail);
   }
 
   // ---------- c2 c3 (G15.32) ถึง Lv.10 · เลือกอาชีพ ----------
