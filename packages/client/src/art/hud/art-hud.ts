@@ -85,6 +85,7 @@ import {
 import { BRASS, CREAM, DARK, GOLD, ICON, INK, WHITE, makePaint, type Paint } from "./paint.ts";
 import { chatWidth, hudLayout, menuCell, shortcutCenter, slotBox, V34, type Anchor, type Box, type HudLayout } from "./v34-layout.ts";
 import { paintArrow } from "../world/archer-art.ts";
+import { answerBoxOpen } from "../../logic/notice-layer.ts";
 import { bolt as drawMageBolt } from "../world/codex/mage/mage.mjs";
 
 /** แผงที่วาดด้วย canvas ยึดจุดหนึ่งบนจอ ขยายด้วย CSS transform และตั้งความละเอียด canvas ตามสเกลจริง */
@@ -318,6 +319,8 @@ export class ArtHud implements HudView {
   /** false = ในเมือง ช่องโจมตีจางลง (Dash ยังใช้ได้) */
   private combat = true;
   private readonly noticeBox: HTMLDivElement;
+  /** (G8.37) ชั้นของข้อความกลางบน ถัดจาก HUD (ข้อความใน HUD ขึ้นเหนือหน้าต่างไม่ได้ เพราะ HUD เป็นชั้น z 1 ของตัวเอง) */
+  private readonly noticeLayer: HTMLDivElement;
   private readonly overlay: HTMLDivElement;
   private readonly overlayText: HTMLDivElement;
   private readonly overlayHint: HTMLElement;
@@ -571,7 +574,11 @@ export class ArtHud implements HudView {
     keepClickFromGame(this.questGo);
     this.questGo.addEventListener("click", () => this.questGoPress?.());
 
-    this.noticeBox = el("div", "ahud-notices", this.root);
+    // (G8.37 แชมป์ ทีม G) ข้อความกลางบนอยู่ชั้นของตัวเองถัดจาก HUD: เหนือหน้าต่างทุกบาน (ร้าน กระเป๋า คราฟต์ เควส คลัง)
+    //   ใต้จอโหลดแผนที่ หน้าตั้งชื่อ จอย้ายแมพ หน้าเข้าเกม · ใช้คลาส .ahud เดิม (ฟอนต์ ขนาด --t ไม่รับคลิก) หน้าตาและตำแหน่งเดิม
+    //   กล่องที่ต้องตอบเปิดอยู่ = กลับลงชั้น HUD เดิม (orderNotices)
+    this.noticeLayer = el("div", "ahud ahud-top", this.host);
+    this.noticeBox = el("div", "ahud-notices", this.noticeLayer);
     this.noticeBox.setAttribute("aria-live", "polite");
     this.overlay = el("div", "ahud-overlay", this.root);
     this.overlay.hidden = true;
@@ -972,12 +979,19 @@ export class ArtHud implements HudView {
     if (same) {
       same.until = now + TUNING.noticeMs;
       same.el.style.opacity = "1";
+      this.orderNotices();
       return;
     }
     const node = el("div", `ahud-notice ${tone}`, this.noticeBox);
     node.textContent = text;
     this.notices.push({ el: node, text, until: now + TUNING.noticeMs });
     while (this.notices.length > MAX_NOTICES) this.notices.shift()?.el.remove();
+    this.orderNotices();
+  }
+
+  /** (G8.37) กล่องที่ต้องตอบเปิดอยู่ (ยืนยัน ชวนเข้าปาร์ตี้ …): ข้อความลงไปชั้น HUD ใต้หน้าต่าง ไม่ทับกล่องนั้น · ตรวจเฉพาะตอนมีข้อความ */
+  private orderNotices(): void {
+    this.noticeLayer.classList.toggle("ahud-under", answerBoxOpen(document));
   }
 
   update(_now: number, width: number, height: number): void {
@@ -993,6 +1007,7 @@ export class ArtHud implements HudView {
         n.el.style.opacity = String(left / 400);
       }
     }
+    if (this.notices.length) this.orderNotices();
     if (this.dash) this.refreshDash(performance.now());
     const dpr = Math.min(3, globalThis.devicePixelRatio || 1);
     if (width !== this.lastW || height !== this.lastH || dpr !== this.lastDpr) this.layout(width, height, dpr);
@@ -1022,6 +1037,7 @@ export class ArtHud implements HudView {
     this.settingsWindow.destroy();
     this.chat.destroy();
     this.root.remove();
+    this.noticeLayer.remove();
     if (this.restoreHostPosition) this.host.style.position = "";
     const g = globalThis as Record<string, unknown>;
     if (g.__upclassHud && (g.__upclassHud as { owner?: unknown }).owner === this) delete g.__upclassHud;
@@ -1151,6 +1167,7 @@ export class ArtHud implements HudView {
     this.layoutNow = L;
     const m = L.margin;
     this.root.style.setProperty("--t", String(L.css));
+    this.noticeLayer.style.setProperty("--t", String(L.css));
     if (this.status.place(m, L.topY, L.canvas, dpr)) this.statusDirty = true;
     if (this.shortcuts.place(L.shortcutsX, m, L.canvas, dpr)) this.staticDirty = true;
     if (this.hotbar.place(width / 2, height - m, L.combat, Math.max(dpr, 1.5))) this.hotbarDirty = true;

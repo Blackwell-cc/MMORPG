@@ -4,6 +4,7 @@ import type Phaser from "phaser";
 import { WORLD_ART } from "../world/assets.ts";
 import { borderImage, mapPicture, QUEST_UI, questArt } from "../ui/v71-art.ts";
 import { prefetchMapPictures } from "../ui/map-picture.ts";
+import { NOTICE_LAYER_Z } from "../../logic/notice-layer.ts";
 
 const BASE = `${import.meta.env.BASE_URL}art/v62/`;
 
@@ -155,6 +156,8 @@ function hudCss(): string {
 .ahud-quest-go:hover{filter:brightness(1.1)}
 .ahud-quest-go:focus-visible{outline:3px solid #fff2ad;outline-offset:2px}
 .ahud-quest-go.walking{background:linear-gradient(#a8743a,#7a4f23);border-color:#4a2c12;box-shadow:inset 0 0 0 1px #e8c48a,0 2px 0 #3a210d}
+.ahud.ahud-top{z-index:${NOTICE_LAYER_Z}}
+.ahud.ahud-top.ahud-under{z-index:1}
 .ahud-notices{position:absolute;left:50%;top:0;transform:translateX(-50%);width:max-content;max-width:90%;display:grid;justify-items:center;gap:calc(7px*var(--t))}
 .ahud-notice{padding:calc(5px*var(--t)) calc(16px*var(--t));background:#102b2df0;border:2px solid #efc777;border-radius:13px;box-shadow:0 5px 16px #0006;font-weight:600;font-size:calc(17px*var(--t));line-height:1.5;color:#fff1ce;text-align:center}
 .ahud-notice.good{color:#9bf5c9}
