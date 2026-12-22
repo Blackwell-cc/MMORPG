@@ -7,6 +7,7 @@ import { QUEST_ART } from "../art/ui/v71-art.ts";
 import { AUTO_FULL, autoChoice, autoSkillOk, autoSkillRank, skillDef, type AutoChoice } from "../logic/auto-hunt.ts";
 import { HOTBAR_KEYS, type HotbarLayout } from "../logic/hotbar-items.ts";
 import { itemIcon } from "./item-icon.ts";
+import { autoSkillFace } from "./auto-skill-face.ts";
 import { el, img } from "./town-panels.ts";
 import targetsArt from "../../../../data/Monster/youngleaf-v1.png?url";
 import archerArt from "../../playtest/archer.png?url";
@@ -201,9 +202,9 @@ export class AutoWindow {
       if (skill && skill.inGame && autoSkillOk(skill.id) && autoSkillRank(skill.id, ctx.ranks) > 0) {
         usable.add(skill.id);
         const icon = skillArt(skill.id);
-        // สกิล Mage และ Archer ยังไม่มีภาพในชุด v109: ใช้ชื่อสั้นแทน
+        // สกิล Mage และ Archer ไม่อยู่ในชุด v109: (G12.13) ใช้ภาพเดียวกับแถบลัด · ไม่มีภาพจริง ๆ จึงใช้ชื่อสั้น
         if (icon) img(icon, "", face);
-        else {
+        else if (!autoSkillFace(skill.id, face)) {
           face.textContent = shortName(skill.id, skill.name);
           face.classList.add("au-label");
         }
