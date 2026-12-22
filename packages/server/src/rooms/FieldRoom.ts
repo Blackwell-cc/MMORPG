@@ -9,6 +9,7 @@ import { warriorCombatStats } from "@upclass/shared/rules/derived-stats.ts";
 import { GROWTH as STAT_GROWTH } from "@upclass/shared/data/growth.ts";
 import {meadowVariants} from "@upclass/shared/data/meadow-levels.ts";
 import { meadowCrowdPlans } from "@upclass/shared/data/meadow-crowd.ts";
+import { FARM_CROWD, FARM_CROWD_RESPAWN_MS, farmCrowdPlans } from "@upclass/shared/data/farm-crowd.ts";
 import { spawnClearOf } from "./respawn-spot.ts";
 import { handleMainQuest, sendMainQuest } from "../main-quest/room-main-quest.ts";
 // ห้องแมพทุ่งล่า วง 1 · เจ้าของไฟล์: ลูกทีม ก (ต่อจากฐานของหัวหน้า)
@@ -384,8 +385,20 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       this.state.monsters.set(brain.id, brain.state);
     });
     // (G6.3 แชมป์ 15 ธ.ค.) มอนทุ่งใบอ่อน 5 ชนิด ชนิดละ 3 ตามจุดของ Codex · ห่างจุดเกิดผู้เล่นอย่างน้อย 402 ไม่ทับของกีดขวาง
+    // (G6.78) แมพฟาร์ม (farm-crowd.ts): จุดเดิมของ Codex ตำแหน่งเดิม + จุดเพิ่ม เกิดใหม่ 4 วินาที ไม่โผล่ทับผู้เล่นหรือของบนพื้น (แบบ G6.76)
+    // ค่ามอน (HP ดาเมจ EXP ของดรอป) เท่าเดิม เปลี่ยนแค่เวลาเกิดใหม่ · farmCrowd: false = แบบก่อน G6.78
+    const farm = this.cfg.farmCrowd !== false && FARM_CROWD[this.fieldLayout.id] !== undefined;
+    const clearOfPlayers = (p: { x: number; y: number }) => spawnClearOf(p, this.state.players.values(), this.state.drops.values());
     for (const plan of planYoungleaf(this.cfg.collision, this.cfg.playerSpawn, this.cfg.youngleafSites, this.cfg.youngleafMinDistance)) {
-      const brain = new MonsterBrain(plan.id, plan.def, plan.home, this, giveUp, stream);
+      const brain = new MonsterBrain(plan.id, farm ? { ...plan.def, respawnMs: FARM_CROWD_RESPAWN_MS } : plan.def, plan.home, this, giveUp, stream);
+      if (farm) brain.spawnClear = clearOfPlayers;
+      this.monsterBrains.set(brain.id, brain);
+      this.state.monsters.set(brain.id, brain.state);
+    }
+    for (const plan of farm ? farmCrowdPlans(this.fieldLayout.id) : []) {
+      const home = nearestFree(this.cfg.collision, plan.home.x, plan.home.y, plan.def.bodyRadius);
+      const brain = new MonsterBrain(plan.id, plan.def, home, this, giveUp, stream);
+      brain.spawnClear = clearOfPlayers;
       this.monsterBrains.set(brain.id, brain);
       this.state.monsters.set(brain.id, brain.state);
     }
