@@ -140,12 +140,13 @@ export class StorageWindow {
     this.root.remove();
   }
 
-  /** คลังหรือสถานะรอเปลี่ยน (ถ้ายังเปิดอยู่) */
-  update(view: StorageView): void {
-    if (!this.opened) return;
+  /** คลังหรือสถานะรอเปลี่ยน (ถ้ายังเปิดอยู่) · (G8.37) คืน true = ข้อความล่าสุดของ view แสดงอยู่ที่แถวปุ่มของหน้าต่าง */
+  update(view: StorageView): boolean {
+    if (!this.opened) return false;
     this.view = view;
     this.busy = view.busy;
     this.render();
+    return view.message !== undefined && this.saidId === view.message.id;
   }
 
   setBag(lines: readonly BagLine[]): void {
@@ -280,6 +281,8 @@ export class StorageWindow {
 
   /** (G8.13) ข้อความล่าสุดของคลังที่ยังไม่หมดเวลาแสดง (นับจากที่หน้าต่างเห็นครั้งแรก) */
   private msgId = 0;
+  /** (G8.37) ข้อความที่แถวปุ่มแสดงอยู่ตอนนี้ (0 = ไม่มี) */
+  private saidId = 0;
   private msgUntil = 0;
   private msgTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -323,9 +326,11 @@ export class StorageWindow {
 
     const run = view.bulk;
     const msg = this.freshMessage(view);
+    this.saidId = 0;
     for (const [side, parts, idle] of [["storage", s, TH.storage.toBag], ["bag", b, TH.storage.toStorage]] as const) {
       const running = run && (run.kind === "deposit") === (side === "bag");
       const say = !running && msg?.side === side ? msg : undefined;
+      if (say) this.saidId = say.id;
       parts.labelText.textContent = running ? TH.storage.bulk.running(run.kind, run.done, run.total) : say ? say.text : idle;
       parts.label.classList.toggle("msg", !!say);
       parts.label.classList.toggle("warn", !!say?.warn);

@@ -48,7 +48,8 @@ export class StorageControl {
   private readonly done = new SeenOnce(256);
   private snapshot: StorageSnapshot | undefined;
   private clerkId = STORAGE_NPC_ID;
-  private listener: ((v: StorageView) => void) | undefined;
+  /** (G8.37) คืน true = หน้าต่างคลังเปิดอยู่และแสดงข้อความล่าสุดที่แถวปุ่มแล้ว */
+  private listener: ((v: StorageView) => unknown) | undefined;
   /** (N19) ฝาก/เบิกทั้งหมดที่กำลังวิ่ง: ส่งทีละกอง กองถัดไปส่งเมื่อผลกองก่อนหน้ามาถึงเท่านั้น */
   private bulk: { kind: BulkKind; total: number; moved: number; currentId: string | undefined; resends: number; keep?: BulkKeep } | undefined;
   private stepping = false;
@@ -59,7 +60,7 @@ export class StorageControl {
   constructor(private readonly host: StorageHost) {}
 
   /** หน้าต่างฟังการเปลี่ยนแปลง (ตัวเดียว) */
-  onChange(fn: (v: StorageView) => void): void {
+  onChange(fn: (v: StorageView) => unknown): void {
     this.listener = fn;
   }
 
@@ -284,17 +285,20 @@ export class StorageControl {
     } else this.emit();
   }
 
-  private emit(): void {
+  private emit(): boolean {
     if (this.snapshot) {
       const b = this.bulk;
-      this.listener?.({ storage: this.snapshot, busy: this.busy || b !== undefined, ...(b ? { bulk: { kind: b.kind, done: b.moved, total: b.total } } : {}), ...(this.message ? { message: this.message } : {}) });
+      return this.listener?.({ storage: this.snapshot, busy: this.busy || b !== undefined, ...(b ? { bulk: { kind: b.kind, done: b.moved, total: b.total } } : {}), ...(this.message ? { message: this.message } : {}) }) === true;
     }
+    return false;
   }
 
-  /** แจ้งผู้เล่น: ข้อความกลางจอ (เหมือนเดิม) และจำไว้ให้หน้าต่างคลังแสดงที่ฝั่งของงานนั้น (ฝาก = ฝั่งกระเป๋า · ถอน = ฝั่งคลัง) */
+  /**
+   * แจ้งผู้เล่น: จำไว้ให้หน้าต่างคลังแสดงที่ฝั่งของงานนั้น (ฝาก = ฝั่งกระเป๋า · ถอน = ฝั่งคลัง)
+   * (G8.37 แชมป์ ทีม G) ข้อความกลางจอขึ้นเหนือหน้าต่างแล้ว: หน้าต่างแสดงข้อความนี้อยู่ = ไม่ซ้ำกลางจอ · หน้าต่างปิด = กลางจอเหมือนเดิม
+   */
   private tell(text: string, tone: "good" | "warn", kind: BulkKind): void {
-    this.host.hud.notice(text, tone);
     this.message = { id: (this.message?.id ?? 0) + 1, text, warn: tone === "warn", side: kind === "deposit" ? "bag" : "storage" };
-    this.emit();
+    if (!this.emit()) this.host.hud.notice(text, tone);
   }
 }
