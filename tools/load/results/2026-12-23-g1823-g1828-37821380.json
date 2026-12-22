@@ -1,0 +1,642 @@
+{
+ "task": "G18.23 G18.28",
+ "date": "2026-12-23",
+ "code": "37821380 (tools/load/compare.mts; --stop-if-online added after, no effect on numbers)",
+ "machine": {
+  "cpu": "Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz",
+  "cores": 12,
+  "ramGB": 31.9,
+  "node": "v24.24.0",
+  "disks": {
+   "C": "Lexar NM620 256GB (NVMe SSD) - same drive as the live game save",
+   "D": "WDC WD10EZEX (SATA HDD, spinning)"
+  }
+ },
+ "context": "live game at 0 players before every run (checked with --stop-if-online http://127.0.0.1:8097); other Claude sessions open on the machine; system CPU 15-28% during runs",
+ "method": "per run: fresh load-server.mts (FULL, --commit-timing, --max 0, UPCLASS_CHECKPOINT_WORKER as listed) with a throwaway save in --dir-<drive>, deleted after; bots.mts town 0.3, warmup 15 s, measure 1 min, tail 5 s; numbers from the measure phase in 5 s windows; checkpoint counts over the whole run",
+ "columns": {
+  "series": "[loopP50Ms, loopP99Ms, loopMaxMs, gameThreadCheckpoints, killRewardCommits] per 5 s measure window"
+ },
+ "reading": [
+  "Live drive (C: NVMe SSD, FULL): 12 bots p50 15.6 / p99 16.9 (worst 18.5) / max 23.6 ms, 0 of 12 windows stalled, ping p95 1 ms. 30 bots p99 21.4-23.5 (worst 25.7) / max 44 ms, 0 stalls. Kill-reward commit 0.6 ms. p50 15.5 ms is the Windows timer step (idle), not a stall.",
+  "Checkpoint worker on C: the game thread did 0 checkpoints (worker 41-42 runs, max 2.7 ms, 0 errors, 0 fallbacks, 0 busy); with the worker off the game thread did 1 checkpoint of 4.9 ms. Event loop the same within noise (p99 21.4 vs 23.5, max 43.8 vs 44).",
+  "HDD (D:, FULL) still stalls every window either way, as on 18 Dec. With the worker on, kill-reward commits waited 70 ms on average vs 35.9 ms off and the worst window was 1217 vs 714 ms: the worker checkpoints (42 runs, up to 525 ms each) compete with the FULL commits for the same spinning disk. One run each.",
+  "Not the cause: server CPU 2-4.3% of one core, RSS <= 147 MB; every bot joined (12/12, 30/30), 0 bot errors, 0 message errors."
+ ],
+ "stopped": null,
+ "rows": [
+  {
+   "tag": "C12-on",
+   "bots": 12,
+   "drive": "C",
+   "worker": true,
+   "seconds": 84,
+   "joined": 12,
+   "joinFailed": 0,
+   "botErrors": 0,
+   "msgErrors": 0,
+   "serverCpuPct": 2,
+   "systemCpuPct": 23.2,
+   "rssMBMax": 142,
+   "measure": {
+    "windows": 12,
+    "stallWindows": 0,
+    "loopP50Ms": 15.6,
+    "loopP99Ms": {
+     "median": 16.9,
+     "worst": 18.5
+    },
+    "loopMaxMs": 23.6,
+    "pingP95Ms": 1,
+    "pingMaxMs": 4,
+    "killRewards": 45,
+    "killRewardAvgMs": 0.66,
+    "gameCheckpointsMeasure": 0,
+    "gameCheckpointMaxMs": 0
+   },
+   "gameCheckpoints": 0,
+   "gameCheckpointMaxMs": 0,
+   "workerCheckpointsDuringCommit": 0,
+   "workerCheckpoints": 41,
+   "workerCheckpointMaxMs": 2.3,
+   "workerFallbacks": 0,
+   "workerBusy": 0,
+   "workerErrors": 0,
+   "leftFiles": []
+  },
+  {
+   "tag": "C30-on",
+   "bots": 30,
+   "drive": "C",
+   "worker": true,
+   "seconds": 87,
+   "joined": 30,
+   "joinFailed": 0,
+   "botErrors": 0,
+   "msgErrors": 0,
+   "serverCpuPct": 3.5,
+   "systemCpuPct": 28.2,
+   "rssMBMax": 147,
+   "measure": {
+    "windows": 12,
+    "stallWindows": 0,
+    "loopP50Ms": 15.5,
+    "loopP99Ms": {
+     "median": 21.4,
+     "worst": 24.4
+    },
+    "loopMaxMs": 43.8,
+    "pingP95Ms": 2,
+    "pingMaxMs": 28,
+    "killRewards": 293,
+    "killRewardAvgMs": 0.58,
+    "gameCheckpointsMeasure": 0,
+    "gameCheckpointMaxMs": 0
+   },
+   "gameCheckpoints": 0,
+   "gameCheckpointMaxMs": 0,
+   "workerCheckpointsDuringCommit": 0,
+   "workerCheckpoints": 42,
+   "workerCheckpointMaxMs": 2.7,
+   "workerFallbacks": 0,
+   "workerBusy": 0,
+   "workerErrors": 0,
+   "leftFiles": []
+  },
+  {
+   "tag": "C30-off",
+   "bots": 30,
+   "drive": "C",
+   "worker": false,
+   "seconds": 87,
+   "joined": 30,
+   "joinFailed": 0,
+   "botErrors": 0,
+   "msgErrors": 0,
+   "serverCpuPct": 4,
+   "systemCpuPct": 26.6,
+   "rssMBMax": 135,
+   "measure": {
+    "windows": 12,
+    "stallWindows": 0,
+    "loopP50Ms": 15.5,
+    "loopP99Ms": {
+     "median": 23.5,
+     "worst": 25.7
+    },
+    "loopMaxMs": 44,
+    "pingP95Ms": 2,
+    "pingMaxMs": 38,
+    "killRewards": 406,
+    "killRewardAvgMs": 0.56,
+    "gameCheckpointsMeasure": 1,
+    "gameCheckpointMaxMs": 4.9
+   },
+   "gameCheckpoints": 1,
+   "gameCheckpointMaxMs": 4.9,
+   "workerCheckpointsDuringCommit": 0,
+   "workerCheckpoints": null,
+   "workerCheckpointMaxMs": null,
+   "workerFallbacks": null,
+   "workerBusy": null,
+   "workerErrors": null,
+   "leftFiles": []
+  },
+  {
+   "tag": "D30-on",
+   "bots": 30,
+   "drive": "D",
+   "worker": true,
+   "seconds": 90,
+   "joined": 30,
+   "joinFailed": 0,
+   "botErrors": 0,
+   "msgErrors": 0,
+   "serverCpuPct": 3.3,
+   "systemCpuPct": 18,
+   "rssMBMax": 147,
+   "measure": {
+    "windows": 11,
+    "stallWindows": 11,
+    "loopP50Ms": 15.5,
+    "loopP99Ms": {
+     "median": 28.2,
+     "worst": 466.1
+    },
+    "loopMaxMs": 1217.4,
+    "pingP95Ms": 293,
+    "pingMaxMs": 1202,
+    "killRewards": 179,
+    "killRewardAvgMs": 70,
+    "gameCheckpointsMeasure": 0,
+    "gameCheckpointMaxMs": 0
+   },
+   "gameCheckpoints": 0,
+   "gameCheckpointMaxMs": 0,
+   "workerCheckpointsDuringCommit": 6,
+   "workerCheckpoints": 42,
+   "workerCheckpointMaxMs": 525.4,
+   "workerFallbacks": 0,
+   "workerBusy": 0,
+   "workerErrors": 0,
+   "leftFiles": []
+  },
+  {
+   "tag": "D30-off",
+   "bots": 30,
+   "drive": "D",
+   "worker": false,
+   "seconds": 88,
+   "joined": 30,
+   "joinFailed": 0,
+   "botErrors": 0,
+   "msgErrors": 0,
+   "serverCpuPct": 4.3,
+   "systemCpuPct": 15,
+   "rssMBMax": 135,
+   "measure": {
+    "windows": 11,
+    "stallWindows": 11,
+    "loopP50Ms": 15.4,
+    "loopP99Ms": {
+     "median": 22.2,
+     "worst": 185.6
+    },
+    "loopMaxMs": 713.6,
+    "pingP95Ms": 231,
+    "pingMaxMs": 650,
+    "killRewards": 272,
+    "killRewardAvgMs": 35.9,
+    "gameCheckpointsMeasure": 1,
+    "gameCheckpointMaxMs": 126
+   },
+   "gameCheckpoints": 1,
+   "gameCheckpointMaxMs": 126,
+   "workerCheckpointsDuringCommit": 0,
+   "workerCheckpoints": null,
+   "workerCheckpointMaxMs": null,
+   "workerFallbacks": null,
+   "workerBusy": null,
+   "workerErrors": null,
+   "leftFiles": []
+  }
+ ],
+ "series": {
+  "C12-on": [
+   [
+    15.6,
+    16.9,
+    23.6,
+    0,
+    8
+   ],
+   [
+    15.6,
+    17,
+    21.3,
+    0,
+    7
+   ],
+   [
+    15.6,
+    16.9,
+    20.9,
+    0,
+    4
+   ],
+   [
+    15.7,
+    16.9,
+    19.8,
+    0,
+    7
+   ],
+   [
+    15.7,
+    16.7,
+    16.9,
+    0,
+    0
+   ],
+   [
+    15.6,
+    17,
+    20.6,
+    0,
+    3
+   ],
+   [
+    15.6,
+    16.8,
+    20.2,
+    0,
+    4
+   ],
+   [
+    15.6,
+    16.9,
+    17.7,
+    0,
+    4
+   ],
+   [
+    15.6,
+    16.8,
+    17.2,
+    0,
+    0
+   ],
+   [
+    15.6,
+    18.5,
+    20.7,
+    0,
+    4
+   ],
+   [
+    15.6,
+    17.2,
+    23.4,
+    0,
+    0
+   ],
+   [
+    15.5,
+    17.4,
+    22.2,
+    0,
+    4
+   ]
+  ],
+  "C30-on": [
+   [
+    15.3,
+    17.6,
+    43.8,
+    0,
+    17
+   ],
+   [
+    15.3,
+    20.8,
+    28.3,
+    0,
+    27
+   ],
+   [
+    15.5,
+    20.2,
+    26.4,
+    0,
+    13
+   ],
+   [
+    15.4,
+    24.1,
+    27.4,
+    0,
+    55
+   ],
+   [
+    15.6,
+    23.1,
+    24.8,
+    0,
+    49
+   ],
+   [
+    15.6,
+    21.5,
+    24.6,
+    0,
+    16
+   ],
+   [
+    15.5,
+    18.7,
+    37.6,
+    0,
+    9
+   ],
+   [
+    15.5,
+    24.4,
+    26.6,
+    0,
+    24
+   ],
+   [
+    15.4,
+    22.9,
+    26.2,
+    0,
+    31
+   ],
+   [
+    15.4,
+    23.1,
+    24,
+    0,
+    24
+   ],
+   [
+    15.4,
+    18.7,
+    23.6,
+    0,
+    11
+   ],
+   [
+    15.6,
+    21.2,
+    25.4,
+    0,
+    17
+   ]
+  ],
+  "C30-off": [
+   [
+    15.5,
+    19.2,
+    27,
+    0,
+    19
+   ],
+   [
+    15.4,
+    24.1,
+    30.6,
+    0,
+    34
+   ],
+   [
+    15.5,
+    25.7,
+    27.5,
+    0,
+    49
+   ],
+   [
+    15.5,
+    23.7,
+    27.9,
+    0,
+    36
+   ],
+   [
+    15.7,
+    22.2,
+    30.6,
+    1,
+    24
+   ],
+   [
+    15.6,
+    22,
+    26.3,
+    0,
+    32
+   ],
+   [
+    15.7,
+    25.3,
+    44,
+    0,
+    38
+   ],
+   [
+    15.5,
+    20,
+    24.8,
+    0,
+    30
+   ],
+   [
+    15.5,
+    21.2,
+    34.9,
+    0,
+    31
+   ],
+   [
+    15.5,
+    24,
+    26.2,
+    0,
+    34
+   ],
+   [
+    15.6,
+    23.4,
+    26.9,
+    0,
+    37
+   ],
+   [
+    15.5,
+    24.1,
+    27.6,
+    0,
+    42
+   ]
+  ],
+  "D30-on": [
+   [
+    15.7,
+    466.1,
+    1217.4,
+    0,
+    26
+   ],
+   [
+    15.8,
+    20.4,
+    676.9,
+    0,
+    7
+   ],
+   [
+    15.5,
+    19.5,
+    302,
+    0,
+    13
+   ],
+   [
+    15.4,
+    108.1,
+    357,
+    0,
+    14
+   ],
+   [
+    15.6,
+    23.5,
+    484.2,
+    0,
+    13
+   ],
+   [
+    15.5,
+    28.2,
+    450.9,
+    0,
+    15
+   ],
+   [
+    15.4,
+    311.7,
+    433.3,
+    0,
+    24
+   ],
+   [
+    15.5,
+    320.3,
+    687.9,
+    0,
+    23
+   ],
+   [
+    15.6,
+    24.7,
+    547.4,
+    0,
+    15
+   ],
+   [
+    15.6,
+    20.3,
+    395.1,
+    0,
+    6
+   ],
+   [
+    15.4,
+    325.3,
+    512,
+    0,
+    23
+   ]
+  ],
+  "D30-off": [
+   [
+    15.4,
+    22.2,
+    538.4,
+    0,
+    30
+   ],
+   [
+    15.4,
+    94.2,
+    696.3,
+    0,
+    35
+   ],
+   [
+    15.5,
+    23.3,
+    645.4,
+    0,
+    20
+   ],
+   [
+    15.4,
+    21.1,
+    652.2,
+    0,
+    34
+   ],
+   [
+    15.6,
+    21.7,
+    409.2,
+    0,
+    19
+   ],
+   [
+    15.4,
+    185.6,
+    713.6,
+    0,
+    20
+   ],
+   [
+    15.5,
+    56.3,
+    318.2,
+    1,
+    22
+   ],
+   [
+    15.4,
+    20.2,
+    605,
+    0,
+    17
+   ],
+   [
+    15.4,
+    21.3,
+    404.8,
+    0,
+    21
+   ],
+   [
+    15.5,
+    24.5,
+    402.7,
+    0,
+    26
+   ],
+   [
+    15.5,
+    20.7,
+    458.8,
+    0,
+    28
+   ]
+  ]
+ }
+}

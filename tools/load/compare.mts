@@ -3,8 +3,9 @@
 // โดยเปิดหรือปิด checkpoint ในเธรดแยก (UPCLASS_CHECKPOINT_WORKER) → บอทจาก bots.mts → อ่าน /health → ปิดเซิร์ฟเวอร์ → ลบไฟล์บันทึก
 //
 //   node --import tsx tools/load/compare.mts --plan 12:C:on,30:C:on,30:C:off --dir-C <โฟลเดอร์บนไดรฟ์ C> [--dir-D <โฟลเดอร์บนไดรฟ์ D>]
-//        [--minutes 1] [--warmup 15] [--tail 5] [--repeat 1] [--port 2913] [--town 0.3] [--out ผล.json]
+//        [--minutes 1] [--warmup 15] [--tail 5] [--repeat 1] [--port 2913] [--town 0.3] [--out ผล.json] [--stop-if-online http://127.0.0.1:8097]
 //
+// --stop-if-online: ก่อนแต่ละรอบอ่าน /health ของเกมจริง (อ่านอย่างเดียว) มีผู้เล่นออนไลน์ = หยุดก่อนรอบถัดไป (รอบที่วัดอยู่วัดจนจบ)
 // --plan: จำนวนบอท:ไดรฟ์:worker คั่นด้วยจุลภาค (worker on = ค่าตั้งต้นของเกมจริง · off = UPCLASS_CHECKPOINT_WORKER=0)
 // ตัวเลขในตาราง (เฉพาะขั้นวัด ช่วงละ 5 วินาที): loop p50 = มัธยฐานของ p50 รายช่วง · p99 = มัธยฐาน/แย่สุดของ p99 รายช่วง
 //   · max = สูงสุดของทุกช่วง · สะดุด = ช่วงที่ max ถึง 100 ms · ckpt เกม = checkpoint ในเธรดเกมตลอดรอบ · ckpt worker = ของเธรดแยก
@@ -203,8 +204,21 @@ async function main(): Promise<void> {
   } catch {}
   const rows: Array<Record<string, unknown>> = [];
   const series: Record<string, number[][]> = {};
-  for (let rep = 1; rep <= repeat; rep++) {
+  const watch = opt("stop-if-online", "").replace(/\/$/, "");
+  let stopped = "";
+  plan: for (let rep = 1; rep <= repeat; rep++) {
     for (const step of plan) {
+      if (watch) {
+        const live = await health(watch);
+        if (!live) {
+          stopped = `อ่าน ${watch}/health ไม่ได้: หยุดก่อนรอบนี้`;
+          break plan;
+        }
+        if (Number(live.players) > 0) {
+          stopped = `เกมจริงมีผู้เล่น ${live.players} คน: หยุดก่อนรอบนี้`;
+          break plan;
+        }
+      }
       const tag = `${step.drive}${step.bots}-${step.worker ? "on" : "off"}${repeat > 1 ? `-r${rep}` : ""}`;
       if (await health(url)) throw new Error(`มีเซิร์ฟเวอร์อยู่ที่ ${url} แล้ว: ไม่ยิงเซิร์ฟเวอร์ที่ไม่ได้เปิดเอง`);
       const save = path.join(dirs.get(step.drive)!, `load-${tag}-${process.pid}.sqlite`);
@@ -274,6 +288,7 @@ async function main(): Promise<void> {
       await sleep(2000);
     }
   }
+  if (stopped) console.log(`[compare] ${stopped} (วัดแล้ว ${rows.length} รอบ)`);
   console.log("\n| รอบ | บอท | ไดรฟ์ | worker | เข้า | loop p50 | p99 (มัธยฐาน/แย่สุด) | max | ช่วงสะดุด | ping p95 | ckpt เกม (สูงสุด ms) | ckpt worker (สูงสุด ms) | CPU เครื่อง |");
   console.log("|---|---|---|---|---|---|---|---|---|---|---|---|---|");
   for (const r of rows as any[]) {
@@ -298,6 +313,7 @@ async function main(): Promise<void> {
           machine: { cpu: os.cpus()[0]?.model, cores: os.cpus().length, ramGB: r1(os.totalmem() / 2 ** 30), node: process.version },
           method: `per run: fresh load-server.mts (FULL, --commit-timing, --max 0, UPCLASS_CHECKPOINT_WORKER as listed) with a throwaway save in --dir-<drive>, deleted after; bots.mts town ${opt("town", "0.3")}, warmup ${opt("warmup", "15")} s, measure ${opt("minutes", "1")} min, tail ${opt("tail", "5")} s; numbers from the measure phase in 5 s windows; checkpoint counts over the whole run`,
           columns: { series: "[loopP50Ms, loopP99Ms, loopMaxMs, gameThreadCheckpoints, killRewardCommits] per 5 s measure window" },
+          stopped: stopped || null,
           rows,
           series,
         },
