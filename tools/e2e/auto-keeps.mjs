@@ -209,6 +209,8 @@ async function join(page, who, extra = {}) {
     return v?.status === "connected" && v.mapId === "meadow-01" && v.players.some((p) => p.self) ? v : undefined;
   }, 60_000, 300);
   await waitFor(`${who} ผ่านหน้าตั้งชื่อ`, async () => (await page.read("__upclass.naming?.()?.open === true ? 0 : 1")) === 1, 20_000);
+  // (G9.77) จอโหลดแมพ (.map-cover) บังจนภาพพร้อม และไม่รับปุ่มระหว่างนั้น: รอให้หายก่อนกดอะไร
+  await waitFor(`${who} จอโหลดแมพหาย`, async () => (await page.read('document.querySelector(".map-cover:not([hidden])") === null')) === true, 60_000, 300);
   // swingLog เก็บแค่ 40 รายการล่าสุด: นับท่าของเราทั้งหมดจากการ push แทน
   await page.eval(`(() => { const log = __upclass.swings; if (log.__ak) return true; log.__ak = []; const push = log.push.bind(log);
     log.push = (...e) => { for (const s of e) if (s.own) log.__ak.push(s.moveId); return push(...e); }; return true; })()`);
@@ -336,6 +338,9 @@ async function warrior(page) {
     { paused: paused.note, resumed: resumed.note });
 
   // a5 กดเองระหว่าง AUTO ไม่หยุด
+  // a4 ปิดยามานาไว้ให้ a6 (มานาหมดจริง): กระแทกโล่ใช้ 10 MP · รอมานาฟื้นถึงก่อนกด ไม่งั้นเซิร์ฟเวอร์ไม่ให้ออกท่าเพราะมานาไม่พอ
+  const manaAt5 = await waitFor("มานาพอกระแทกโล่", async () => { const m = await page.read("__upclass.mana()"); return m && m.mp >= 10 ? m : undefined; }, 20_000, 400)
+    .catch(async () => ({ short: true, ...(await page.read("__upclass.mana()")) }));
   const before = (await ownSwings(page)).length;
   const stayed = [];
   for (const k of ["Q", "T", "THREE", "Q", "T"]) {
@@ -351,7 +356,7 @@ async function warrior(page) {
   await waitFor("AUTO ตีต่อหลังกดเอง", async () => ((await ownSwings(page)) ?? []).length > mid, 15_000).catch(() => false);
   const after = (await ownSwings(page)).length;
   check("a5", "กด Q T 3 และคลิกซ้ายระหว่าง AUTO ไม่หยุด และท่าที่กดเองออกจริง", stayed.every(Boolean) && bash && after > mid,
-    { stayed, bash, swings: [before, mid, after] });
+    { stayed, bash, swings: [before, mid, after], mana: manaAt5 });
 
   // a6 มานาหมดแล้วยังล่าต่อ
   const drained = await waitFor("มานาเหลือไม่พอดาบกวาด", async () => {

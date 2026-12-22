@@ -30,6 +30,8 @@ const QUICK = process.argv.includes("--quick");
 // --params "play=warrior": ค่าเพิ่มในลิงก์ของ Warrior (npm run playtest เปิดหน้าเลือกอาชีพเมื่อไม่ระบุอาชีพ)
 const EXTRA = Object.fromEntries(new URLSearchParams(opt("params", "")));
 const ARCHER_RUNS = Number(opt("archer-runs", "0"));
+// --archer-hunt SEC: Archer ใหม่ล่ากับ AUTO นาน SEC วินาทีในทุ่ง (มอนหนาแน่น) · ดูว่าล่าต่อเนื่อง ไม่หยุดเอง และเก็บของได้
+const ARCHER_HUNT = Number(opt("archer-hunt", "0"));
 fs.mkdirSync(OUT, { recursive: true });
 const T0 = Date.now();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -116,6 +118,8 @@ async function enter(label, extra = {}) {
   const q = new URLSearchParams({ mute: "1", port: String(PORT), slot: `p1${label}${RUN}`, name: `P1${label}${RUN.slice(-3)}`, ...extra });
   await send("Page.navigate", { url: `${CLIENT}/?${q}` });
   await waitFor(`${label} เข้าเกม`, () => ev(READY), 120_000, 300);
+  // (G9.77) จอโหลดแมพบังและไม่รับปุ่มจนภาพพร้อม: รอให้หายก่อน
+  await waitFor(`${label} จอโหลดแมพหาย`, () => ev('document.querySelector(".map-cover:not([hidden])") === null'), 60_000, 300);
   await ev(`(() => { const log = __upclass.swings; if (log.__p1) return true; log.__p1 = []; const push = log.push.bind(log);
     log.push = (...e) => { for (const s of e) if (s.own && s.moveId) log.__p1.push(s.moveId); return push(...e); }; return true; })()`);
   // ข้อความแจ้งบนจอ (เหตุผลที่ AUTO หยุด ผลสวมอุปกรณ์)
@@ -196,6 +200,37 @@ async function stopAuto() {
 let code = 1;
 try {
   await launch();
+  if (ARCHER_HUNT > 0) {
+    await enter("h", { archer: "1" });
+    await learn({ "archer.volley": 2, "archer.pierce": 1 });
+    await sleep(500);
+    await ev(`__upclass.hotbar.place("1", "archer.pierce")`);
+    await startAuto(["1"], "archer-hunt");
+    const sample = () => ev(`(() => { const s = __upclass.scene, v = __upclass.view(), me = v?.players?.find((p) => p.self);
+      const near = me ? v.monsters.filter((m) => m.hp > 0 && Math.hypot(m.x - me.x, m.y - me.y) < 900).length : -1;
+      return { on: s.auto.active, swings: (__upclass.swings.__p1 ?? []).length, picked: s.pickupLog.filter((r) => r.ok).length,
+        level: me?.level, exp: me?.exp, near, monsters: v?.monsters?.length, at: me ? [Math.round(me.x), Math.round(me.y)] : null }; })()`);
+    const rows = [];
+    const t0 = Date.now();
+    while (Date.now() - t0 < ARCHER_HUNT * 1000) {
+      await sleep(10_000);
+      const r = await sample();
+      rows.push({ s: Math.round((Date.now() - t0) / 1000), ...r });
+      log(`ล่า ${rows.at(-1).s}s · ${JSON.stringify(r)}`);
+      if (!r.on) break;
+    }
+    await shot("archer-hunt-end");
+    const stopRec = await ev("(__upclass.scene.hud.__p1t ?? []).filter((n) => /^AUTO ·/.test(n.m))");
+    await stopAuto();
+    // ทุกช่วง 30 วินาทียิงเพิ่ม (ไม่ยืนนิ่ง) · AUTO เปิดตลอด · เก็บของได้
+    const steady = rows.every((r, i) => i < 3 || r.swings > rows[i - 3].swings);
+    const last = rows.at(-1) ?? {};
+    check(`p4h. Archer AUTO ล่าในทุ่ง ${ARCHER_HUNT} วินาที: ไม่หยุดเอง ยิงต่อเนื่องทุก 30 วินาที และเก็บของได้`,
+      rows.length > 0 && rows.every((r) => r.on) && steady && last.picked > 0,
+      { samples: rows.length, swings: last.swings, picked: last.picked, level: last.level, exp: last.exp, monsters: last.monsters, stops: stopRec });
+    check("p8. ไม่มี error ในหน้าเกม", errors.length === 0, errors.slice(0, 5));
+    throw Object.assign(new Error("archer-hunt"), { quick: true });
+  }
   if (ARCHER_RUNS > 0) {
     const runs = [];
     for (let i = 1; i <= ARCHER_RUNS; i++) runs.push(await archerRun(i));
