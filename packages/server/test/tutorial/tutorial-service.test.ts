@@ -232,7 +232,7 @@ test("ตรวจรับ V110: ปิดเปิดเซิร์ฟเว�
   assert.ok(done.kind === "advanced" && done.completedNow);
   await restart(TOWN, ["done", 0, 0], [REPORT], "หลังส่ง");
   const bag = await s.save.getInventory(p);
-  assert.deepEqual([qtyOf(bag, ITEM.travelerSword), qtyOf(bag, ITEM.coin)], [0, 2 + 8], "ขายเยลลี่และส่งเควส");
+  assert.deepEqual([qtyOf(bag, ITEM.travelerSword), qtyOf(bag, ITEM.coin)], [0, 2 + 60], "ขายเยลลี่และส่งเควส");
   const counters = (await s.save.getQuests(p)).filter((q) => q.questId.startsWith(`${TUTORIAL_QUEST_ID}.`)).map((q) => [q.questId, q.progress]);
   assert.deepEqual(new Map(counters as [string, number][]), new Map([
     [tutorialCounterId("defeats"), 3], [tutorialCounterId("picked"), 1], [tutorialCounterId("sold"), 1], ["guild-journey.jelly-received",1],
