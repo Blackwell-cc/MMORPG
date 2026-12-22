@@ -1,0 +1,633 @@
+// เทสต์จากการเล่นจริงของเจ้าของ 23 ธ.ค. (G15.32 G7.112 G7.113 G7.114 · แชมป์) · เจ้าของไฟล์: แชมป์
+//
+// เปิด Chrome แบบไม่มีหน้าจอ 1 ตัว เงียบ (--mute-audio และ ?mute=1) กับเซิร์ฟเวอร์ทดสอบที่เปิดห้องทดลอง Novice:
+//   node --import tsx tools/e2e/test-server.mts --port 2801 --save <ไฟล์ทิ้งได้ ใหม่ทุกรอบ> --start-map town-01 --novice-lab \
+//     --give top.traveler-outfit:1,top.tracker-outfit:1,potion.hp-s:3,currency.coin:300
+//   cd packages/client && npx vite --port 5301 --strictPort
+//   node tools/e2e/bag-hover.mjs --client http://localhost:5301 --port 2801 --out <โฟลเดอร์> [--size 1366x768]
+// ตรวจ:
+//   k1. (G7.112) I เปิดกระเป๋าคู่หน้าตัวละคร · I อีกครั้งปิดทั้งคู่ · C เปิดแค่หน้าตัวละคร · เปิดอยู่บานเดียว I เปิดบานที่ขาด
+//       C ปิดแค่หน้าตัวละคร · ปุ่มกระเป๋าในเมนูทำแบบเดียวกับ I
+//   k2. (G7.112) สองบานวางข้างกันไม่ทับกัน อยู่ในจอ ที่ 1366×768 และ 1920×1080 · ภาพ k2-*.png
+//   h1. (G7.113) ชี้ของในกระเป๋า: กล่องรายละเอียดขึ้นเอง (ยังไม่ปักหมุด) ไม่ทับช่องใต้เมาส์ ไม่รับคลิก · ออกจากช่องกล่องปิด
+//       คลิกช่องที่ชี้อยู่ = ปักหมุด · คลิกซ้ำปิด
+//   h2. (G7.113) ชี้ช่องที่สวมอยู่ (เสื้อ Novice) กล่องขึ้น บอกช่องที่สวม
+//   d1. (G7.114) ดับเบิลคลิกชุดนักเดินทางในกระเป๋า: ส่ง equip 1 ครั้ง ช่องลำตัวมีชุด
+//   d2. (G7.114) ดับเบิลคลิกช่องลำตัว: ส่ง unequip 1 ครั้ง ชุดกลับกระเป๋า
+//   d3. (G7.114) ดับเบิลคลิกชุดนักติดตาม (Lv.5) ตอน Lv.1: ไม่ส่ง · ขึ้นข้อความเดียวกับปุ่มในกล่อง (ปุ่มกดไม่ได้)
+//   h3. (G7.113) ชี้ยาในช่องลัด 3: กล่องรายละเอียดชุดเดียวกัน ท้ายกล่องบอกปุ่ม · ป้ายเล็กเดิมไม่ซ้อน · ออกแล้วปิด
+//   h4. (G7.113) คลังทั้งสองฝั่ง: ชี้ของฝั่งกระเป๋า · ฝากทั้งหมด · ชี้ของฝั่งคลัง · Esc ปิดคลังแล้วกล่องปิด
+//   h5. (G7.113) ร้านพริม: ชี้การ์ดในแท็บซื้อ และของในกระเป๋าข้างร้าน กล่องขึ้น
+//   h6. (G7.113) ร้านบรอน: การ์ดอุปกรณ์ใช้กล่องเดิมของบรอน ไม่ซ้อนสองกล่อง
+//   c1. (G15.32) ไม่มีแถบเขียว Novice · ปุ่มทดลองมีเพราะใส่ ?novicelab=1 · Lv.1 ไม่มีปุ่มเลือกอาชีพในหน้าตัวละคร
+//   c2. (G15.32) ปุ่มทดลอง "ถึง Lv.10": ขึ้นประกาศให้กด C ครั้งเดียว · หน้าตัวละครมีปุ่ม "เลือกอาชีพ" · กดแล้วหน้าต่างเลือกอาชีพเปิด
+//   c3. (G15.32) เลือก Warrior ยืนยัน: เซิร์ฟเวอร์เปลี่ยนอาชีพ (หน้าโหลดใหม่ตามเดิม) · ปุ่มเลือกอาชีพหายไป
+//   c4. (G15.32) เปิดหน้าเดิมแบบไม่ใส่ ?novicelab=1: ไม่มีปุ่มทดลอง
+//   x9. ไม่มี error ในหน้าเว็บ
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import net from "node:net";
+
+const { npcsOnMap } = await import("@upclass/shared/data/npcs.ts");
+const { ITEM_TYPES } = await import("@upclass/shared/data/items.ts");
+
+const args = process.argv.slice(2);
+const opt = (name, fallback) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 && args[i + 1] && !args[i + 1].startsWith("--") ? args[i + 1] : fallback;
+};
+const CLIENT = opt("client", "http://localhost:5301").replace(/\/$/, "");
+const GAME_PORT = Number(opt("port", "2801"));
+const [W, H] = opt("size", "1366x768").split("x").map(Number);
+const OTHER = W === 1920 ? [1366, 768] : [1920, 1080];
+const OUT = path.resolve(opt("out", path.join(os.tmpdir(), `upclass-bag-hover-${Date.now()}`)));
+const GL = opt("gl", process.platform === "win32" ? "d3d11" : "swiftshader");
+const GL_FLAGS = { d3d11: ["--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu"], swiftshader: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }[GL] ?? [];
+if ([2567, 8080, 8096, 8097].includes(GAME_PORT)) {
+  console.error("ห้ามใช้พอร์ตเกมของเจ้าของ (2567) หรือเบต้า (8080 8096 8097)");
+  process.exit(2);
+}
+fs.mkdirSync(OUT, { recursive: true });
+
+const OUTFIT = "top.traveler-outfit";
+const TRACKER = "top.tracker-outfit";
+const POTION = "potion.hp-s";
+const READY = "ถึง Lv.10 แล้ว · กด C เปิดหน้าตัวละครเพื่อเลือกอาชีพ";
+const name = (id) => ITEM_TYPES[id]?.name ?? id;
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const t0 = Date.now();
+const log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1).padStart(6)}s]`, ...a);
+const results = [];
+const check = (id, title, ok, detail) => {
+  results.push({ id, title, ok, detail });
+  log(ok ? "ผ่าน" : "ไม่ผ่าน", `· ${id}. ${title}`, detail === undefined ? "" : `· ${JSON.stringify(detail)}`);
+};
+
+function findChrome() {
+  return [
+    process.env.CHROME_PATH,
+    "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/google-chrome",
+  ].filter(Boolean).find((p) => fs.existsSync(p));
+}
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.unref();
+    srv.on("error", reject);
+    srv.listen(0, "127.0.0.1", () => {
+      const { port } = srv.address();
+      srv.close(() => resolve(port));
+    });
+  });
+}
+
+class Page {
+  constructor(ws) {
+    this.ws = ws;
+    this.id = 0;
+    this.pending = new Map();
+    this.errors = [];
+    ws.addEventListener("message", (m) => {
+      const msg = JSON.parse(m.data);
+      if (msg.method === "Runtime.exceptionThrown") this.errors.push((msg.params.exceptionDetails.exception?.description ?? msg.params.exceptionDetails.text).slice(0, 300));
+      if (msg.method === "Runtime.consoleAPICalled" && msg.params.type === "error") this.errors.push(msg.params.args.map((a) => a.value ?? a.description ?? "").join(" ").slice(0, 300));
+      if (msg.id && this.pending.has(msg.id)) {
+        this.pending.get(msg.id)(msg);
+        this.pending.delete(msg.id);
+      }
+    });
+  }
+  send(method, params = {}, timeoutMs = 20_000) {
+    return new Promise((resolve, reject) => {
+      const i = ++this.id;
+      const timer = setTimeout(() => (this.pending.delete(i), reject(new Error(`${method} ไม่ตอบ`))), timeoutMs);
+      this.pending.set(i, (msg) => {
+        clearTimeout(timer);
+        if (msg.error) reject(new Error(`${method}: ${msg.error.message}`));
+        else resolve(msg.result);
+      });
+      this.ws.send(JSON.stringify({ id: i, method, params }));
+    });
+  }
+  async eval(expression) {
+    const r = await this.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+    return r.result?.value;
+  }
+  async read(expr) {
+    for (let i = 0; i < 5; i++) {
+      const v = await this.eval(`globalThis.__upclass ? (${expr}) : undefined`).catch(() => undefined);
+      if (v !== undefined) return v;
+      await sleep(100);
+    }
+    return undefined;
+  }
+  async press(code, key, vk, { text } = {}) {
+    await this.send("Input.dispatchKeyEvent", { type: "keyDown", code, key, windowsVirtualKeyCode: vk, ...(text ? { text } : {}) });
+    await sleep(50);
+    await this.send("Input.dispatchKeyEvent", { type: "keyUp", code, key, windowsVirtualKeyCode: vk });
+  }
+  async move(x, y) {
+    await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+  }
+  async click(x, y, { count = 1, moved = false } = {}) {
+    if (!moved) await this.move(x, y);
+    await this.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", buttons: 1, clickCount: count });
+    await sleep(40);
+    await this.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", buttons: 0, clickCount: count });
+  }
+  /** ดับเบิลคลิกแบบเมาส์จริง: คลิกที่ 1 (detail 1) แล้วคลิกที่ 2 (detail 2) ในจุดเดิม */
+  async dblclick(x, y) {
+    await this.click(x, y);
+    await sleep(60);
+    await this.click(x, y, { count: 2, moved: true });
+  }
+  async shot(file) {
+    const { data } = await this.send("Page.captureScreenshot", { format: "png" });
+    fs.writeFileSync(path.join(OUT, file), Buffer.from(data, "base64"));
+    return file;
+  }
+  async size(w, h) {
+    await this.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false });
+  }
+}
+
+/** ตัวละครใหม่เจอหน้าตั้งชื่อก่อน · เทสต์นี้ไม่ได้ทดสอบหน้านั้น: กดยืนยันชื่อจาก ?name= ทันที (แบบ char-window.mjs) */
+const AUTO_NAME_JS = `(() => { setInterval(() => { try {
+  const n = globalThis.__upclass?.naming?.(); if (!n || n.flow.phase !== "editing") return;
+  if (n.flow.error === "taken") n.flow.setText(n.flow.text + Math.floor(Math.random() * 10));
+  n.submit(); } catch {} }, 150); })()`;
+
+async function launch() {
+  const chrome = findChrome();
+  if (!chrome) throw new Error("ไม่พบ Chrome");
+  const debugPort = await freePort();
+  const proc = spawn(chrome, [
+    "--headless=new", `--remote-debugging-port=${debugPort}`, `--user-data-dir=${path.join(OUT, "profile")}`, `--window-size=${Math.max(W, OTHER[0])},${Math.max(H, OTHER[1])}`,
+    "--no-first-run", "--no-default-browser-check", "--mute-audio", "--hide-scrollbars", ...GL_FLAGS,
+    "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "about:blank",
+  ], { stdio: "ignore" });
+  let target;
+  for (let i = 0; i < 50 && !target; i++) {
+    await sleep(200);
+    try {
+      target = (await (await fetch(`http://127.0.0.1:${debugPort}/json/list`)).json()).find((t) => t.type === "page");
+    } catch { /* ยังไม่พร้อม */ }
+  }
+  if (!target) throw new Error("เปิด Chrome ไม่ได้");
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => (ws.addEventListener("open", resolve, { once: true }), ws.addEventListener("error", reject, { once: true })));
+  const page = new Page(ws);
+  await page.send("Page.enable");
+  await page.send("Runtime.enable");
+  await page.size(W, H);
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: AUTO_NAME_JS });
+  return { page, proc, debugPort, exited: new Promise((r) => proc.once("exit", r)) };
+}
+
+async function closeChrome(br) {
+  try {
+    const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${br.debugPort}/json/version`)).json();
+    const ws = new WebSocket(webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => (ws.addEventListener("open", resolve, { once: true }), ws.addEventListener("error", reject, { once: true })));
+    ws.send(JSON.stringify({ id: 1, method: "Browser.close" }));
+  } catch { /* ปิดแล้ว */ }
+  await Promise.race([br.exited, sleep(8000)]);
+  if (br.proc.exitCode === null) br.proc.kill();
+}
+
+async function waitFor(what, fn, timeoutMs = 30_000, every = 150) {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    const v = await fn();
+    if (v) return v;
+    await sleep(every);
+  }
+  throw new Error(`รอ "${what}" เกิน ${timeoutMs / 1000} วินาที`);
+}
+
+const center = (b) => ({ x: Math.round(b.x + b.w / 2), y: Math.round(b.y + b.h / 2) });
+const overlap = (p, q) => !!p && !!q && p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h;
+const inside = (b, w, h) => !!b && b.x >= -1 && b.y >= -1 && b.x + b.w <= w + 1 && b.y + b.h <= h + 1;
+const hud = (page, expr) => page.eval(`globalThis.__upclassHud ? __upclassHud.${expr} : undefined`).catch(() => undefined);
+const v88 = (page) => hud(page, "v88()");
+const d2 = (page) => hud(page, "d2()");
+const shown = async (page) => (await v88(page))?.shown ?? { character: false, bag: false };
+const sent = (page) => page.eval("({ ...(__upclass.link.sentByType ?? {}) })").catch(() => ({}));
+const diff = (a, b) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => (b[k] ?? 0) !== (a[k] ?? 0)).map((k) => [k, (b[k] ?? 0) - (a[k] ?? 0)]));
+const KEY_I = ["KeyI", "i", 73];
+const KEY_C = ["KeyC", "c", 67];
+const ESC = ["Escape", "Escape", 27];
+/** กล่องลอย .itip (ร้าน คลัง ช่องลัด รางวัลเควส) */
+const itip = (page) => page.eval(`(() => { const t = document.querySelector(".itip"); if (!t || t.hidden) return null; const r = t.getBoundingClientRect();
+  return { name: t.querySelector(".itip-top b")?.textContent ?? "", hint: t.querySelector(".itip-hint")?.textContent ?? "", sell: t.querySelector(".itip-sell")?.textContent ?? "",
+    pe: getComputedStyle(t).pointerEvents, box: { x: r.x, y: r.y, w: r.width, h: r.height } }; })()`).catch(() => null);
+const rectOf = (page, sel) => page.eval(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(); return r.width > 0 ? { x: r.x, y: r.y, w: r.width, h: r.height } : null; })()`);
+const visible = (page, sel) => page.eval(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || e.hidden) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden" && getComputedStyle(e).display !== "none"; })()`).catch(() => false);
+const level = (page) => page.read("(() => { const s = __upclass.scene; return s.link.state?.players.get(s.link.sessionId)?.level ?? 0; })()");
+const jobId = (page) => page.read("__upclass.scene.noviceGrowth?.jobId ?? ''");
+const notices = async (page) => (await hud(page, "notices()")) ?? [];
+
+/** ปิดทุกหน้าต่าง (Esc ทีละบาน) */
+async function closeAll(page) {
+  for (let i = 0; i < 6; i++) {
+    const s = await shown(page);
+    const shop = (await d2(page))?.open;
+    const store = await page.eval("__upclass.storageWindow?.()?.read?.()?.open ?? false").catch(() => false);
+    if (!s.character && !s.bag && !shop && !store) return;
+    await page.press(...ESC);
+    await sleep(250);
+  }
+}
+
+/** คลิกขวาที่ NPC ผ่านคิวของฉาก (ทางเดินจริง แบบ rightclick-town.mjs) แล้วกด E */
+async function talkTo(page, npcId, opened) {
+  const npc = npcsOnMap("town-01").find((n) => n.id === npcId);
+  if (!npc) throw new Error(`ไม่มี NPC ${npcId}`);
+  await closeAll(page);
+  const before = (await page.read("__upclass.scene.clickMove.log.length")) ?? 0;
+  await page.eval(`(() => { __upclass.scene.rightClick = { x: ${npc.x}, y: ${npc.y} }; return true; })()`);
+  await waitFor(`เดินถึง ${npcId}`, () => page.read(`(() => { const l = __upclass.scene.clickMove.log; const r = l.length > ${before} ? l[l.length - 1] : null; return r && r.stop && !__upclass.scene.clickMove.active ? r.stop : false; })()`), 60_000, 200);
+  await sleep(800);
+  await page.press("KeyE", "e", 69);
+  return waitFor(`${npcId} เปิดหน้าต่าง`, opened, 8_000);
+}
+
+/** ชี้ค้างที่จุด (มาจากจุดอื่น) แล้วรอกล่อง */
+async function hoverAt(page, at, read, what) {
+  await page.move(at.x, at.y);
+  return waitFor(what, read, 3_000, 60).catch(() => null);
+}
+
+const SLOT = String(Date.now()).slice(-6);
+const URLQ = { mute: "1", slot: `bh${SLOT}`, name: `Bag${SLOT.slice(-4)}`, port: String(GAME_PORT) };
+const br = await launch();
+const page = br.page;
+
+async function enter(query) {
+  await page.send("Page.navigate", { url: `${CLIENT}/?${new URLSearchParams(query)}` });
+  await waitFor("เข้าเกม", async () => {
+    const v = await page.read("__upclass.view()");
+    return v?.status === "connected" && v.players.some((p) => p.self);
+  }, 120_000, 300);
+  await waitFor("ผ่านหน้าตั้งชื่อ", async () => (await page.read("__upclass.naming?.()?.open === true ? 0 : 1")) === 1, 20_000);
+  await waitFor("จอโหลดหมู่บ้านหาย", async () => ((await page.eval("!document.querySelector(\"#arrival\")")) ? true : undefined), 180_000, 300);
+  await waitFor("หน้าต่าง V88 พร้อม", async () => !!(await v88(page)), 20_000);
+  await page.eval("(() => { document.body.focus(); return true; })()");
+  await page.move(Math.round(W * 0.5), Math.round(H * 0.45));
+  await sleep(1200);
+}
+
+try {
+  log("หน้าเว็บ", CLIENT, "เกม พอร์ต", GAME_PORT, "ขนาด", `${W}x${H}`, "ภาพ", OUT);
+  await enter({ ...URLQ, novicelab: "1" });
+
+  // ---------- c1 (G15.32) ก่อนถึง Lv.10 ----------
+  {
+    const old = await page.eval("!!document.querySelector('.novice-panel')");
+    const lab = await visible(page, ".novice-lab");
+    await page.press(...KEY_C);
+    await waitFor("หน้าตัวละคร", async () => (await shown(page)).character, 5_000).catch(() => undefined);
+    const r = await v88(page);
+    const lv = await level(page);
+    await page.shot("c1-lv1-character.png");
+    check("c1", "ไม่มีแถบเขียว Novice · ปุ่มทดลองขึ้นเพราะใส่ ?novicelab=1 · Lv.1 ไม่มีปุ่มเลือกอาชีพ", !old && lab && lv < 10 && !r?.character?.classButton && (await jobId(page)) === "novice",
+      { oldPanel: old, lab, level: lv, classButton: r?.character?.classButton ?? null, job: await jobId(page) });
+    await closeAll(page);
+  }
+
+  // ---------- k1 (G7.112) ปุ่มลัด ----------
+  {
+    const steps = [];
+    const step = async (what, act) => {
+      await act();
+      await sleep(350);
+      const s = await shown(page);
+      steps.push([what, s.character, s.bag]);
+      return s;
+    };
+    const s0 = await shown(page);
+    const a = await step("I", () => page.press(...KEY_I));
+    const b = await step("I", () => page.press(...KEY_I));
+    const c = await step("C", () => page.press(...KEY_C));
+    const d = await step("I (มีหน้าตัวละครอยู่)", () => page.press(...KEY_I));
+    const e = await step("C (ปิดแค่หน้าตัวละคร)", () => page.press(...KEY_C));
+    const f = await step("I (มีกระเป๋าอยู่)", () => page.press(...KEY_I));
+    const btn = ((await hud(page, "menuButtons()")) ?? []).find((m) => m.action === "bag");
+    const g = await step("ปุ่มกระเป๋า (ครบสองบาน)", () => page.click(center(btn.box).x, center(btn.box).y));
+    const h = await step("ปุ่มกระเป๋า", () => page.click(center(btn.box).x, center(btn.box).y));
+    const both = (s) => s.character && s.bag;
+    const none = (s) => !s.character && !s.bag;
+    check("k1", "I เปิดสองบาน · I ซ้ำปิดสองบาน · C แค่หน้าตัวละคร · บานเดียวอยู่ I เปิดบานที่ขาด · ปุ่มกระเป๋าแบบเดียวกัน",
+      none(s0) && both(a) && none(b) && c.character && !c.bag && both(d) && !e.character && e.bag && both(f) && none(g) && both(h), steps);
+  }
+
+  // ---------- k2 (G7.112) สองบานข้างกันที่สองขนาดจอ ----------
+  {
+    const out = [];
+    for (const [w, h] of [[W, H], OTHER]) {
+      await page.size(w, h);
+      await sleep(900);
+      const r = await v88(page);
+      const p = r?.panels ?? {};
+      out.push({ size: `${w}x${h}`, character: p.character, bag: p.bag, ok: inside(p.character, w, h) && inside(p.bag, w, h) && !overlap(p.character, p.bag) && p.character.x < p.bag.x });
+      await page.shot(`k2-both-${w}x${h}.png`);
+    }
+    await page.size(W, H);
+    await sleep(900);
+    check("k2", "หน้าตัวละครซ้าย กระเป๋าขวา ไม่ทับกัน อยู่ในจอทั้ง 1366×768 และ 1920×1080", out.every((o) => o.ok), out);
+  }
+
+  // ---------- h1 (G7.113) ชี้ของในกระเป๋า ----------
+  const bagSlot = async (type) => (await v88(page))?.slots?.find((s) => s.itemTypeId === type && s.visible);
+  const offBag = async () => {
+    const p = (await v88(page))?.panels?.bag;
+    return { x: Math.round(p.x + p.w / 2), y: Math.round(p.y + 14) };
+  };
+  {
+    const slot = await waitFor("ชุดนักเดินทางในกระเป๋า (--give top.traveler-outfit:1)", () => bagSlot(OUTFIT), 8_000);
+    const away = await offBag();
+    await page.move(away.x, away.y);
+    await sleep(200);
+    const peek = await hoverAt(page, center(slot.box), async () => { const r = await v88(page); return r?.popup?.peek ? r.popup : undefined; }, "กล่องตอนชี้");
+    const pe = await page.eval("getComputedStyle(document.querySelector('.v88-pop')).pointerEvents");
+    await page.shot("h1-bag-hover.png");
+    await page.move(away.x, away.y);
+    await sleep(300);
+    const gone = await v88(page);
+    // คลิกปักหมุด: ชี้ก่อนให้กล่องขึ้น แล้วคลิกช่องเดิม
+    await hoverAt(page, center(slot.box), async () => (await v88(page))?.popup?.peek, "กล่องตอนชี้ (รอบสอง)");
+    await page.click(center(slot.box).x, center(slot.box).y, { moved: true });
+    await sleep(250);
+    const pinned = await v88(page);
+    await page.move(away.x, away.y);
+    await sleep(300);
+    const stays = await v88(page);
+    await page.click(center(slot.box).x, center(slot.box).y);
+    await sleep(250);
+    const closed = await v88(page);
+    check("h1", "ชี้ของในกระเป๋า: กล่องขึ้นเอง ไม่ทับช่อง ไม่รับคลิก · ออกแล้วปิด · คลิก = ปักหมุด (ออกแล้วยังอยู่) · คลิกซ้ำปิด",
+      !!peek && peek.name === name(OUTFIT) && !peek.open && !overlap(peek.box, slot.box) && pe === "none" && !gone.popup.peek && !gone.popup.open &&
+        pinned.popup.open && !pinned.popup.peek && stays.popup.open && !closed.popup.open && !closed.popup.peek,
+      { peek: peek && { name: peek.name, box: peek.box }, slot: slot.box, pointerEvents: pe, afterLeave: gone.popup.open || gone.popup.peek, pinned: pinned.popup.open, stays: stays.popup.open, closed: !closed.popup.open });
+  }
+
+  // ---------- h2 (G7.113) ชี้ช่องที่สวมอยู่ ----------
+  {
+    const r = await v88(page);
+    const worn = r.character.equip.find((e) => e.itemTypeId);
+    const away = await offBag();
+    await page.move(away.x, away.y);
+    await sleep(200);
+    const peek = worn ? await hoverAt(page, center(worn.box), async () => { const x = await v88(page); return x?.popup?.peek ? x.popup : undefined; }, "กล่องช่องที่สวม") : null;
+    await page.shot("h2-worn-hover.png");
+    await page.move(away.x, away.y);
+    await sleep(300);
+    const gone = await v88(page);
+    check("h2", "ชี้ช่องที่สวมอยู่: กล่องของชิ้นนั้นขึ้นเอง (บอกช่อง) · ออกแล้วปิด", !!worn && !!peek && peek.equippedSlot === worn.id && peek.name === name(worn.itemTypeId) && !gone.popup.peek,
+      { worn: worn && { id: worn.id, item: worn.itemTypeId }, peek: peek && { name: peek.name, slot: peek.equippedSlot } });
+  }
+
+  // ---------- d1 d2 (G7.114) ดับเบิลคลิกสวม / ถอด ----------
+  const body = async () => (await v88(page))?.character?.equip?.find((e) => e.id === "body");
+  {
+    const slot = await bagSlot(OUTFIT);
+    const s0 = await sent(page);
+    await page.dblclick(center(slot.box).x, center(slot.box).y);
+    const worn = await waitFor("ช่องลำตัวมีชุดนักเดินทาง", async () => ((await body())?.itemTypeId === OUTFIT ? true : undefined), 6_000).catch(() => false);
+    await sleep(500);
+    const d = diff(s0, await sent(page));
+    await page.shot("d1-dblclick-wear.png");
+    check("d1", "ดับเบิลคลิกชุดในกระเป๋า: ส่ง equip 1 ครั้ง (ไม่ส่ง unequip) · ช่องลำตัวมีชุด", worn && d.equip === 1 && !d.unequip, { worn, sent: d });
+  }
+  {
+    await closeAll(page);
+    await page.press(...KEY_I);
+    await waitFor("สองบาน", async () => { const s = await shown(page); return s.bag && s.character; }, 5_000);
+    const b = await body();
+    const s0 = await sent(page);
+    await page.dblclick(center(b.box).x, center(b.box).y);
+    const back = await waitFor("ชุดกลับกระเป๋า", async () => ((await body())?.itemTypeId !== OUTFIT && (await bagSlot(OUTFIT)) ? true : undefined), 6_000).catch(() => false);
+    await sleep(500);
+    const d = diff(s0, await sent(page));
+    check("d2", "ดับเบิลคลิกช่องลำตัว: ส่ง unequip 1 ครั้ง · ชุดกลับกระเป๋า", back && d.unequip === 1 && !d.equip, { back, sent: d });
+  }
+
+  // ---------- d3 (G7.114) ของที่สวมไม่ได้ ----------
+  {
+    await closeAll(page);
+    await page.press(...KEY_I);
+    await waitFor("สองบาน", async () => { const s = await shown(page); return s.bag && s.character; }, 5_000);
+    const slot = await waitFor("ชุดนักติดตามในกระเป๋า (--give top.tracker-outfit:1)", () => bagSlot(TRACKER), 5_000);
+    const n0 = (await notices(page)).length;
+    const s0 = await sent(page);
+    await page.dblclick(center(slot.box).x, center(slot.box).y);
+    await sleep(600);
+    const d = diff(s0, await sent(page));
+    const nAfter = await notices(page);
+    const r = await v88(page);
+    await page.shot("d3-dblclick-blocked.png");
+    const note = r.popup.equip.note;
+    check("d3", "ดับเบิลคลิกของ Lv.5 ตอน Lv.1: ไม่ส่ง · ขึ้นข้อความเดียวกับปุ่มในกล่อง (ปุ่มกดไม่ได้)",
+      !d.equip && !d.unequip && nAfter.length > n0 && nAfter.includes(note) && /Lv\. 5/.test(note) && r.popup.open && r.popup.equip.disabled,
+      { sent: d, notices: nAfter.slice(n0), buttonNote: note, disabled: r.popup.equip.disabled });
+    await closeAll(page);
+  }
+
+  // ---------- h3 (G7.113) ยาในช่องลัด ----------
+  {
+    await page.eval(`(() => { __upclass.potion().slots.assign("3", ${JSON.stringify(POTION)}); return true; })()`);
+    const slot = await waitFor("ยาในช่อง 3", async () => ((await hud(page, "slots()")) ?? []).find((s) => s.key === "3" && s.item?.itemTypeId === POTION), 5_000);
+    await page.move(Math.round(W * 0.5), Math.round(H * 0.3));
+    await sleep(200);
+    const tip = await hoverAt(page, center(slot.box), () => itip(page), "กล่องยาในช่องลัด");
+    const small = await visible(page, ".ahud-tip");
+    await page.shot("h3-hotbar-hover.png");
+    await page.move(Math.round(W * 0.5), Math.round(H * 0.3));
+    await sleep(300);
+    const gone = await itip(page);
+    check("h3", "ชี้ยาในช่องลัด 3: กล่องรายละเอียดชุดเดียวกัน (ชื่อ ราคาขาย ปุ่มที่กด) ไม่รับคลิก · ป้ายเล็กไม่ซ้อน · ออกแล้วปิด",
+      !!tip && tip.name === name(POTION) && /กด 3/.test(tip.hint) && tip.pe === "none" && !overlap(tip.box, slot.box) && !small && !gone,
+      { tip: tip && { name: tip.name, hint: tip.hint, sell: tip.sell }, smallTip: small, afterLeave: !!gone });
+  }
+
+  // ---------- h5 (G7.113) ร้านพริม ----------
+  {
+    const detail = {};
+    let ok = false;
+    try {
+      const open = await talkTo(page, "potion-seller", async () => { const x = await d2(page); return x?.shopOpen ? x : undefined; });
+      const buy = open.tabs?.buy;
+      if (buy) await page.click(center(buy.box).x, center(buy.box).y);
+      const shop = await waitFor("การ์ดในแท็บซื้อ", async () => { const x = await d2(page); return x?.cards?.length ? x : undefined; }, 5_000);
+      const card = shop.cards[0];
+      const head = shop.panels.shopHead;
+      await page.move(center(head).x, center(head).y);
+      await sleep(200);
+      const t1 = await hoverAt(page, center(card.box), () => itip(page), "กล่องการ์ดร้าน");
+      await page.shot("h5-prim-card-hover.png");
+      detail.card = { key: card.key, tip: t1?.name };
+      await page.move(center(head).x, center(head).y);
+      await sleep(250);
+      detail.leave = !(await itip(page));
+      const bagSlot2 = shop.bag?.[0];
+      let t2 = null;
+      if (bagSlot2) {
+        t2 = await hoverAt(page, center(bagSlot2.box), () => itip(page), "กล่องกระเป๋าข้างร้าน");
+        await page.shot("h5-prim-bag-hover.png");
+      }
+      detail.bag = bagSlot2 ? t2?.name ?? null : "กระเป๋าว่าง (ฝากคลังหมดแล้ว)";
+      await closeAll(page);
+      detail.closedTip = !(await itip(page));
+      ok = !!t1 && t1.name === name(card.key) && detail.leave && (!bagSlot2 || !!t2) && detail.closedTip;
+    } catch (err) {
+      detail.error = String(err?.message ?? err);
+      await page.shot("h5-fail.png").catch(() => undefined);
+    }
+    check("h5", "ร้านพริม: ชี้การ์ดแท็บซื้อและของในกระเป๋าข้างร้าน กล่องขึ้น · ออกแล้วปิด · ปิดร้านแล้วกล่องปิด", ok, detail);
+  }
+
+  // ---------- h6 (G7.113) ร้านบรอน: กล่องเดิมของบรอน ไม่ซ้อน ----------
+  {
+    const detail = {};
+    let ok = false;
+    try {
+      const open = await talkTo(page, "smith", async () => { const x = await d2(page); return x?.shopOpen ? x : undefined; });
+      const buy = open.tabs?.buy;
+      if (buy) await page.click(center(buy.box).x, center(buy.box).y);
+      const shop = await waitFor("การ์ดบรอน", async () => { const x = await d2(page); return x?.cards?.length ? x : undefined; }, 5_000);
+      const card = shop.cards[0];
+      const head = shop.panels.shopHead;
+      await page.move(center(head).x, center(head).y);
+      await sleep(200);
+      await page.move(center(card.box).x, center(card.box).y);
+      await sleep(500);
+      const bron = await visible(page, ".bron-tip");
+      const tip = await itip(page);
+      await page.shot("h6-bron-card-hover.png");
+      detail.card = card.key;
+      detail.bronTip = bron;
+      detail.itip = tip?.name ?? null;
+      await closeAll(page);
+      ok = bron && !tip;
+    } catch (err) {
+      detail.error = String(err?.message ?? err);
+      await page.shot("h6-fail.png").catch(() => undefined);
+    }
+    check("h6", "ร้านบรอน: การ์ดอุปกรณ์ขึ้นกล่องเดิมของบรอนกล่องเดียว", ok, detail);
+  }
+
+  // ---------- h4 (G7.113) คลังทั้งสองฝั่ง ----------
+  {
+    const detail = {};
+    let ok = false;
+    try {
+      await talkTo(page, "storage-clerk", async () => ((await page.eval("__upclass.storageWindow().read()").catch(() => undefined))?.open ? true : undefined));
+      await sleep(500);
+      const bagSide = await rectOf(page, ".sta-bag .sta-grid [data-stack]");
+      const away = await rectOf(page, ".sta-bag .sta-actions");
+      await page.move(center(away).x, center(away).y - 40);
+      await sleep(200);
+      const t1 = await hoverAt(page, center(bagSide), () => itip(page), "กล่องฝั่งกระเป๋า");
+      await page.shot("h4-storage-bag-side.png");
+      detail.bagSide = t1 && t1.name;
+      await page.move(center(away).x, center(away).y - 40);
+      await sleep(250);
+      detail.leave1 = !(await itip(page));
+      // ฝากทั้งหมด (กล่องยืนยัน) แล้วชี้ฝั่งคลัง
+      const dep = await rectOf(page, ".sta-bag .sta-actions .sta-gold");
+      await page.click(center(dep).x, center(dep).y);
+      const yes = await waitFor("กล่องยืนยันฝาก", () => rectOf(page, ".sta-confirm-card .sta-gold"), 3_000);
+      await page.click(center(yes).x, center(yes).y);
+      const stored = await waitFor("ของเข้าคลัง", () => rectOf(page, ".sta-storage .sta-grid [data-slot]"), 15_000);
+      await waitFor("ฝากเสร็จ", async () => { const r = await page.eval("__upclass.storageWindow().read()"); return r && !r.busy && !r.confirmOpen ? true : undefined; }, 30_000);
+      await sleep(400);
+      await page.move(center(away).x, center(away).y - 40);
+      await sleep(200);
+      const t2 = await hoverAt(page, center(stored), () => itip(page), "กล่องฝั่งคลัง");
+      await page.shot("h4-storage-store-side.png");
+      detail.storeSide = t2 && t2.name;
+      await page.press(...ESC);
+      await sleep(400);
+      detail.closedTip = !(await itip(page));
+      ok = !!t1 && !!t1.name && t1.pe === "none" && detail.leave1 && !!t2 && !!t2.name && detail.closedTip;
+    } catch (err) {
+      detail.error = String(err?.message ?? err);
+      await page.shot("h4-fail.png").catch(() => undefined);
+    }
+    check("h4", "คลัง: ชี้ของฝั่งกระเป๋าและฝั่งคลัง กล่องขึ้น · ออกแล้วปิด · ปิดคลังแล้วกล่องปิด", ok, detail);
+  }
+
+  // ---------- c2 c3 (G15.32) ถึง Lv.10 · เลือกอาชีพ ----------
+  {
+    const detail = {};
+    let ok2 = false;
+    let ok3 = false;
+    try {
+      await closeAll(page);
+      const n0 = (await notices(page)).length;
+      const to10 = await rectOf(page, '.novice-lab [data-novice="to10"]');
+      await page.click(center(to10).x, center(to10).y);
+      await waitFor("Lv.10", async () => ((await level(page)) >= 10 ? true : undefined), 10_000);
+      await sleep(600);
+      const said = (await notices(page)).slice(n0);
+      detail.notices = said;
+      await page.press(...KEY_C);
+      const r = await waitFor("ปุ่มเลือกอาชีพในหน้าตัวละคร", async () => { const x = await v88(page); return x?.shown?.character && x.character?.classButton ? x : undefined; }, 5_000);
+      await page.shot("c2-class-button.png");
+      await page.click(center(r.character.classButton).x, center(r.character.classButton).y);
+      await waitFor("หน้าต่างเลือกอาชีพ", () => visible(page, ".ccw"), 5_000);
+      const warrior = await rectOf(page, '.ccw [data-novice-job="warrior"]');
+      await page.click(center(warrior).x, center(warrior).y);
+      await sleep(250);
+      detail.preview = await page.eval("document.querySelector('.ccw-info')?.textContent ?? ''");
+      await page.shot("c2-class-window.png");
+      ok2 = said.filter((t) => t === READY).length === 1 && !!r.character.classButton && /STR \+5/.test(detail.preview);
+      const choose = await rectOf(page, '.ccw [data-novice="choose"]');
+      await page.click(center(choose).x, center(choose).y);
+      // สำเร็จแล้วหน้าโหลดใหม่ (ฉากเดิม changeJobResult → location.reload)
+      await waitFor("อาชีพ Warrior", async () => ((await jobId(page)) === "warrior" ? true : undefined), 30_000, 300);
+      await waitFor("จอโหลดหมู่บ้านหาย", async () => ((await page.eval("!document.querySelector(\"#arrival\")").catch(() => false)) ? true : undefined), 180_000, 300);
+      await waitFor("หน้าต่าง V88 พร้อม", async () => !!(await v88(page)), 20_000);
+      await sleep(800);
+      await page.press(...KEY_C);
+      await waitFor("หน้าตัวละคร", async () => (await shown(page)).character, 5_000).catch(() => undefined);
+      const after = await v88(page);
+      detail.after = { job: await jobId(page), classButton: after?.character?.classButton ?? null, window: await visible(page, ".ccw") };
+      await page.shot("c3-after-warrior.png");
+      ok3 = detail.after.job === "warrior" && !detail.after.classButton && !detail.after.window;
+      await closeAll(page);
+    } catch (err) {
+      detail.error = String(err?.message ?? err);
+      await page.shot("c2-fail.png").catch(() => undefined);
+    }
+    check("c2", "ถึง Lv.10: ประกาศให้กด C ครั้งเดียว · ปุ่มเลือกอาชีพในหน้าตัวละคร · หน้าต่างเลือกอาชีพมีโบนัสก่อนยืนยัน", ok2, detail);
+    check("c3", "ยืนยัน Warrior: เซิร์ฟเวอร์เปลี่ยนอาชีพ · ปุ่มเลือกอาชีพหายไป หน้าต่างไม่ค้าง", ok3, detail.after ?? detail.error);
+  }
+
+  // ---------- c4 (G15.32) ไม่ใส่ ?novicelab=1 ----------
+  {
+    await enter(URLQ);
+    const lab = await page.eval("!!document.querySelector('.novice-lab')");
+    const old = await page.eval("!!document.querySelector('.novice-panel')");
+    check("c4", "เปิดหน้าเดิมแบบไม่ใส่ ?novicelab=1: ไม่มีปุ่มทดลอง ไม่มีแถบเขียว", !lab && !old, { lab, old });
+  }
+
+  check("x9", "ไม่มี error ในหน้าเว็บ", page.errors.length === 0, { errors: page.errors.slice(0, 5) });
+} catch (err) {
+  await page.shot("fail.png").catch(() => undefined);
+  check("x", "หยุดกลางคัน", false, String(err?.message ?? err));
+} finally {
+  await closeChrome(br);
+  const pass = results.filter((r) => r.ok).length;
+  fs.writeFileSync(path.join(OUT, "results.json"), JSON.stringify(results, null, 2));
+  log(`สรุป ผ่าน ${pass}/${results.length} · ${OUT}`);
+  process.exitCode = pass === results.length ? 0 : 1;
+}
