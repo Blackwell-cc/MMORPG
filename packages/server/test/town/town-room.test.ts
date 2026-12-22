@@ -353,3 +353,31 @@ test("เมืองไม่มีการต่อสู้: โจมตี
   ]);
   await p.sdk.leave();
 });
+
+test("(G18.30) closingPage in the village: hidden at once, socket dropped by the server, later input ignored, reconnect shows the body again", async () => {
+  const { room } = await makeTown();
+  const a = await enter(room, "key-town-page-close-a");
+  const b = await enter(room, "key-town-page-close-b");
+  const before = { ...a.me() };
+  const token = a.sdk.reconnectionToken;
+  (a.sdk as any).reconnection.enabled = false;
+  let closedWith: number | undefined;
+  a.sdk.onLeave((code: number) => (closedWith = code));
+  a.sdk.send(C2S.closingPage);
+  a.sdk.send(C2S.input, { seq: 1, moveX: 1, moveY: 0 });
+  await until(() => closedWith !== undefined, "เซิร์ฟเวอร์ตัดซ็อกเก็ตเอง");
+  assert.equal(closedWith, 4010, "ตัดแบบหลุด (MAY_TRY_RECONNECT) ไม่ใช่ออกถาวร");
+  const seat = room.state.players.get(a.sessionId)!;
+  assert.deepEqual([seat.pageClosed, seat.disconnected], [true, true]);
+  await until(() => (b.sdk.state as any).players.get(a.sessionId)?.pageClosed === true, "B ได้ยินว่า A ปิดหน้า");
+  room.advance(1000);
+  assert.deepEqual([seat.x, seat.y], [before.x, before.y], "เดินต่อหลังปิดหน้าไม่ได้");
+
+  const back = await colyseus.sdk.reconnect(token);
+  assert.equal(back.sessionId, a.sessionId);
+  await until(() => room.state.players.get(a.sessionId)?.disconnected === false, "กลับมาแล้ว");
+  assert.equal(room.state.players.get(a.sessionId)!.pageClosed, false, "กลับมาแล้วเห็นตัวอีก");
+  await until(() => (b.sdk.state as any).players.get(a.sessionId)?.pageClosed === false, "B เห็น A อีกครั้ง");
+  await back.leave();
+  await b.sdk.leave();
+});

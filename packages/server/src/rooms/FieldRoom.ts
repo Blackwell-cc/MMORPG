@@ -15,6 +15,7 @@ import { handleMainQuest, sendMainQuest } from "../main-quest/room-main-quest.ts
 // ระบบบันทึกและของบนพื้นเป็นของลูกทีม ข ห้องนี้เรียกผ่าน getServices() เท่านั้น
 
 import { ErrorCode, Room, ServerError, type Client, type Deferred } from "colyseus";
+import { closePage } from "./page-close.ts";
 import {
   C2S,
   CLOSE_CODE_MOVED,
@@ -302,6 +303,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private chat: ChatRoomHandle | undefined;
 
   override messages = {
+    // (G18.30) ปิดหน้าเกม: ซ่อนตัวแล้วตัดแบบหลุด ดู page-close.ts
+    [C2S.closingPage]: (client: Client) => closePage(this, client.sessionId, this.runtimes.get(client.sessionId)?.state),
     [C2S.input]: (client: Client, msg: unknown) => this.handleInput(client, msg),
     [C2S.attack]: (client: Client, msg: unknown) => this.handleAttack(client, msg),
     [C2S.warp]: (client: Client, msg: unknown) => this.handleWarp(client, msg),
@@ -445,6 +448,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
     rt.state.disconnected = false;
+    rt.state.pageClosed = false;
     rt.reconnection = null;
     this.keepOutOfObstacles(rt.state);
     sendGrowth(client, rt.growth, rt.state.level);

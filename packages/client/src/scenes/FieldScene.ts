@@ -1140,6 +1140,8 @@ export class FieldScene extends Phaser.Scene {
       if (key === sid) return;
       // ตัวละครเดียวกับเราที่ค้างจากการเชื่อมต่อเก่า ไม่วาดซ้ำ
       if (myId !== undefined && p.id === myId) return;
+      // (G18.30) ปิดหน้าเกมแล้ว (รอต่อใหม่): ไม่วาด · หลุดธรรมดายังวาดจาง
+      if (p.pageClosed) return;
       seen.add(key);
       let r = this.others.get(key);
       if (!r) {
