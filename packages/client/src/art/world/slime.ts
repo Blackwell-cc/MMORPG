@@ -136,6 +136,11 @@ export class SlimeView {
     return false;
   }
 
+  /** (G9.77) ภาพยังไม่พร้อม: ส่วนที่ดาวน์โหลดมาแล้ว 0–1 (จอโหลดนับเป็นความคืบหน้า) */
+  artProgress(): number {
+    return 0;
+  }
+
   get x(): number {
     return toDemo(this.wx);
   }

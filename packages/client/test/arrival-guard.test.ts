@@ -4,7 +4,7 @@
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ARRIVAL_CHECKING, type ArrivalLoader, failArrival, followLoader, startArrival } from "../src/ui/loading.ts";
+import { ARRIVAL_CHECKING, ARRIVAL_LOADING, type ArrivalLoader, failArrival, followLoader, startArrival } from "../src/ui/loading.ts";
 import {
   ARRIVAL_CAP_MS, ARRIVAL_RETRY_STALL_MS, ARRIVAL_STALL_MS, arrivalOpen, arrivalRetryDue, loadFraction, loadingTitle,
 } from "../src/logic/loading.ts";
@@ -39,7 +39,7 @@ function arrivalPage() {
   const root = new El();
   root.classes.add("checking-name");
   const h1 = new El();
-  h1.textContent = ARRIVAL_CHECKING;
+  h1.textContent = ARRIVAL_LOADING;
   const button = new El();
   button.hidden = true;
   for (const [sel, el] of [["h1", h1], ["button", button], [".arrival-readout span", new El()], ["strong", new El()], [".arrival-track", new El()]] as const) root.kids.set(sel, el);
@@ -157,7 +157,7 @@ test("G18.57 the guard leaves the screen alone once the game took it or it is go
   const tookGuard = runGuard(took);
   took.root.dataset.boot = "game";
   tookGuard.tick(40_000);
-  assert.equal(took.h1.textContent, ARRIVAL_CHECKING);
+  assert.equal(took.h1.textContent, ARRIVAL_LOADING);
   assert.equal(took.button.hidden, true);
   assert.equal(tookGuard.running, false, "เลิกเฝ้า");
 
@@ -185,7 +185,7 @@ test("G18.57 the field scene takes the screen over and hides a retry the guard a
   assert.ok(arrival);
   assert.equal(page.root.dataset.boot, "game");
   assert.equal(page.button.hidden, true);
-  assert.equal(page.h1.textContent, ARRIVAL_CHECKING);
+  assert.equal(page.h1.textContent, ARRIVAL_LOADING, "ยังไม่ต่อห้อง = กำลังโหลดเกม");
   // (G18.60) ฉากเกมเฝ้าความคืบหน้าเอง (ตรวจทุกครึ่งวินาที) แทนจับเวลาตายตัว 30 วินาที
   assert.equal(page.intervals.length, 1);
   guard.tick(31_000);
@@ -199,7 +199,7 @@ test("G18.57 a fresh load: the scene marks the screen so the guard never fires o
   useGlobals(page);
   startArrival();
   guard.tick(60_000);
-  assert.equal(page.h1.textContent, ARRIVAL_CHECKING);
+  assert.equal(page.h1.textContent, ARRIVAL_LOADING);
   assert.equal(page.button.hidden, true);
 });
 
@@ -222,7 +222,7 @@ test("G18.61 page guard: files keep finishing past 30 s = no retry; 15 s of sile
   guard.fileDone();
   guard.tick(76_000);
   assert.equal(page.button.hidden, true);
-  assert.equal(page.h1.textContent, ARRIVAL_CHECKING, "คืนหัวข้อเดิม");
+  assert.equal(page.h1.textContent, ARRIVAL_LOADING, "คืนหัวข้อเดิม");
   assert.equal(page.root.dataset.boot, undefined);
   assert.equal(guard.running, true, "ยังเฝ้าต่อจนฉากเกมรับจอ");
 });
@@ -451,9 +451,10 @@ test("G18.60 weak connection (~11 MB at 1.6 Mbps): no retry while bytes arrive, 
     assert.equal(v.firstRetryAt, undefined, "เดิมปุ่มขึ้นที่ 30 วินาทีหลังฉากเริ่ม ทั้งที่ยังโหลดอยู่");
     const at = (ms: number) => Number(/(\d+)%$/.exec(v.titles.get(ms) ?? "")?.[1]);
     assert.ok(at(5_000) > 0 && at(5_000) < at(25_000) && at(25_000) < at(50_000), `${at(5_000)} ${at(25_000)} ${at(50_000)}`);
-    assert.equal(v.page.h1.textContent, ARRIVAL_CHECKING, "โหลดครบแล้วกลับเป็นกำลังตรวจสอบตัวละคร");
+    assert.equal(v.page.h1.textContent, ARRIVAL_LOADING, "(G9.77) โหลดครบแล้วแต่ยังไม่ต่อห้อง = กำลังโหลดเกม");
     // ต่อด้วยเชื่อมเซิร์ฟเวอร์ ตรวจชื่อ แล้วเข้าแผนที่ ไม่มีปุ่มเลย
     v.arrival.waitForName("connecting", undefined, false);
+    assert.equal(v.page.h1.textContent, ARRIVAL_CHECKING, "เริ่มต่อห้อง = กำลังตรวจสอบตัวละคร");
     v.run(71_000);
     v.arrival.waitForName("connected", "checking", false);
     v.run(73_000);
@@ -489,7 +490,7 @@ test("G18.60 a quick load (under 2 s from its first byte) never changes the titl
     // วัดจริง: ฉากเริ่มโหลดหลังจอขึ้นหลายวินาที (เตรียม shader/เสียง) แล้วโหลดเสร็จใน 1.2–2 วินาที เดิมข้อความกะพริบ
     v.run(6_000, (ms) => ms > 4_000 && !done() && flow(100));
     assert.ok(done());
-    assert.ok([...v.titles.values()].every((t) => t === ARRIVAL_CHECKING), [...new Set(v.titles.values())].join());
+    assert.ok([...v.titles.values()].every((t) => t === ARRIVAL_LOADING), [...new Set(v.titles.values())].join());
   } finally {
     v.restore();
   }
@@ -516,6 +517,7 @@ test("G18.60 the name screen never counts as stalled; a failed name check keeps 
 test("G18.60 other page files finishing (fonts, scripts) count as progress", () => {
   const v = firstVisit();
   try {
+    v.arrival.waitForName("connecting", undefined, false); // ช่วงตรวจตัวละคร (ต่อห้องแล้ว)
     v.run(60_000, (ms) => {
       if (ms % 5_000 === 0) for (const fn of v.page.observers) fn();
     });
@@ -551,5 +553,21 @@ test("G18.60 map phase: a bare world opens at the 20 s cap without a retry first
     assert.ok(stuck.retryAt !== undefined && stuck.retryAt >= ARRIVAL_CAP_MS + 1000 && stuck.retryAt <= ARRIVAL_CAP_MS + 1500, String(stuck.retryAt));
   } finally {
     stuck.restore();
+  }
+});
+
+test("G9.77 first title: loading the game until the client starts connecting, then checking the character", () => {
+  assert.match(html, new RegExp(`<h1>${ARRIVAL_LOADING}</h1>`), "index.html เริ่มที่กำลังโหลดเกม");
+  const v = firstVisit();
+  try {
+    assert.equal(v.page.h1.textContent, ARRIVAL_LOADING);
+    v.run(20_000); // ยังไม่ต่อห้อง ไม่มีอะไรคืบหน้า
+    assert.equal(v.page.h1.textContent, "โหลดเกมนานกว่าปกติ", "ยังไม่ต่อห้อง ไม่บอกว่าตรวจตัวละครนาน");
+    v.arrival.waitForName("connecting", undefined, false);
+    assert.equal(v.page.h1.textContent, ARRIVAL_CHECKING);
+    v.arrival.loading(1);
+    assert.equal(v.page.h1.textContent, ARRIVAL_CHECKING, "ไฟล์ครบหลังต่อห้องแล้ว ไม่ย้อนกลับเป็นกำลังโหลดเกม");
+  } finally {
+    v.restore();
   }
 });

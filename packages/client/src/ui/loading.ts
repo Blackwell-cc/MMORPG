@@ -1,7 +1,12 @@
 import { ARRIVAL_LOAD_TEXT_AFTER_MS, arrivalOpen, arrivalPercent, arrivalRetryDue, loadFraction, loadingTitle } from "../logic/loading.ts";
 import type { LinkStatus } from "../logic/text-th.ts";
 
-/** (G18.57) หัวข้อเริ่มต้นของจอแรกใน index.html */
+/**
+ * (G9.77 หัวหน้าสั่ง 23 ธ.ค.) หัวข้อเริ่มต้นของจอแรกใน index.html: ยังโหลดสคริปต์/ไฟล์เกม ยังไม่ได้ต่อเซิร์ฟเวอร์
+ * (วัดจริง 2–5 วินาทีแรกเป็นช่วงโหลดสคริปต์ เดิมขึ้น "กำลังตรวจสอบตัวละคร" ทั้งที่ยังไม่ได้ตรวจอะไร ดิสก์ช้าดูเหมือนค้างที่ตรวจตัวละคร)
+ */
+export const ARRIVAL_LOADING = "กำลังโหลดเกม";
+/** (G18.57) หัวข้อเมื่อเริ่มต่อห้องแล้ว (waitForName ได้สถานะ connecting/connected) จนตรวจชื่อเสร็จ */
 export const ARRIVAL_CHECKING = "กำลังตรวจสอบตัวละคร";
 
 /**
@@ -58,7 +63,7 @@ export function startArrival() {
   const retry = root.querySelector("button")!;
   // (G18.57) รับจอต่อจากตัวเฝ้าใน index.html (ตัวเฝ้าหยุดเมื่อเห็น data-boot) · เกมโหลดช้าจนตัวเฝ้าขึ้นปุ่มไปแล้ว = กลับเป็นกำลังตรวจสอบ
   if (root.dataset.boot === "slow") {
-    title.textContent = ARRIVAL_CHECKING;
+    title.textContent = ARRIVAL_LOADING;
     retry.hidden = true;
   }
   root.dataset.boot = "game";
@@ -93,12 +98,15 @@ export function startArrival() {
   let editing = false;
   let loadText: string | undefined;
   let seen = "";
+  // (G9.77) เริ่มต่อห้องแล้ว: หัวข้อพักเปลี่ยนจาก "กำลังโหลดเกม" เป็น "กำลังตรวจสอบตัวละคร"
+  let connecting = false;
+  const restTitle = () => (connecting ? ARRIVAL_CHECKING : ARRIVAL_LOADING);
   function showStall(on: boolean) {
     stallShown = on;
     if (failedShown) return;
     retry.hidden = !on;
     label.textContent = on ? "ใช้เวลาโหลดนานกว่าปกติ" : "กำลังโหลด";
-    if (!started) title.textContent = on ? (loadText ? "โหลดเกมนานกว่าปกติ" : "ตรวจสอบตัวละครนานกว่าปกติ") : (loadText ?? ARRIVAL_CHECKING);
+    if (!started) title.textContent = on ? (loadText || !connecting ? "โหลดเกมนานกว่าปกติ" : "ตรวจสอบตัวละครนานกว่าปกติ") : (loadText ?? restTitle());
   }
   function progress() {
     lastProgress = performance.now();
@@ -146,6 +154,10 @@ export function startArrival() {
         close();
         return false;
       }
+      if (!connecting) {
+        connecting = true;
+        if (!stallShown && !failedShown && !isEditing && loadText === undefined) title.textContent = ARRIVAL_CHECKING;
+      }
       editing = isEditing;
       if (isEditing) {
         root.classList.add("naming");
@@ -172,7 +184,7 @@ export function startArrival() {
     /**
      * (G18.60) ไฟล์ก่อนเข้าฉาก (Phaser preload) 0–1: หัวข้อเดิมบอก "กำลังโหลดเกม N%" แทนค้างนิ่ง · นับเป็นความคืบหน้า
      * โหลดเสร็จเร็ว (มีแคช) ไม่ขึ้นเปอร์เซ็นต์ · นับจากไบต์แรก ไม่ใช่จากจอขึ้น (ฉากเตรียม shader/เสียงก่อนเริ่มโหลด
-     * หลายวินาที: วัดจริงเห็นข้อความกะพริบ 0.2 วินาที) · ครบแล้วกลับเป็นกำลังตรวจสอบตัวละคร
+     * หลายวินาที: วัดจริงเห็นข้อความกะพริบ 0.2 วินาที) · ครบแล้วกลับเป็นหัวข้อพัก (กำลังโหลดเกม จนเริ่มต่อห้อง)
      */
     loading(fraction: number) {
       if (removed || started) return;
@@ -182,7 +194,7 @@ export function startArrival() {
       if (fraction >= 1) loadText = undefined;
       else if (performance.now() - loadStartedAt >= ARRIVAL_LOAD_TEXT_AFTER_MS) loadText = loadingTitle(fraction);
       else return;
-      if (!stallShown && !failedShown && !editing) title.textContent = loadText ?? ARRIVAL_CHECKING;
+      if (!stallShown && !failedShown && !editing) title.textContent = loadText ?? restTitle();
     },
     /** (G18.60) มีไบต์เข้ามา (ไม่รู้สัดส่วน) */
     progress,

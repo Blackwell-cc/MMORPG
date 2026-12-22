@@ -158,6 +158,7 @@ export class MapLoadingScreen {
       joined: frame.joined,
       coverage: items ? itemsCoverage(items) : undefined,
       failures: items?.failures ?? 0,
+      ...(items?.bytesAt !== undefined ? { bytesAt: items.bytesAt } : {}),
     });
     if (step.retry) retry();
     this.setPercent(step.percent);
