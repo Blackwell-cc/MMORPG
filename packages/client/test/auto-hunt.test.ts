@@ -126,3 +126,25 @@ test("ranged classes cast a ready skill in basic-shot range, and walk closer whe
     assert.equal(huntOrder({...near,...kind,clear:()=>false}).kind,"approach");
   }
 });
+
+test("G12.13 every Mage attack line and tier hunts once learned; unlearned ones and support spells never do",()=>{
+  const c=autoChoice(null);
+  const attacks=["fire","ice","lightning","earth","spirit"].flatMap(e=>[`mage541.${e}.1`,`mage541.${e}.2`,`mage541.${e}.3`,...(e==="spirit"?[]:[`mage541.${e}.advanced`])]);
+  for (const id of attacks) assert.equal(isHuntSkill(id),true,id);
+  for (const id of ["mage541.shield","mage541.haste","mage541.power","mage541.slow","mage541.reveal","mage541.mana","mage541.mastery"]) assert.equal(isHuntSkill(id),false,id);
+  const bar={"1":{kind:"skill",id:"mage541.ice.2"},"2":{kind:"skill",id:"mage541.lightning.3"},"3":{kind:"skill",id:"mage541.earth.advanced"},
+    "4":{kind:"skill",id:"mage541.spirit.1"},"5":{kind:"skill",id:"mage541.haste"},"6":{kind:"skill",id:"mage541.fire.advanced"}} as const;
+  // what the server sends: every Mage skill with its rank, 0 = not learned
+  const ranks={"mage541.ice.2":1,"mage541.lightning.3":1,"mage541.earth.advanced":3,"mage541.spirit.1":0,"mage541.haste":4,"mage541.fire.advanced":0};
+  assert.deepEqual(huntingSkills(c,bar,ranks),["mage541.ice.2","mage541.lightning.3","mage541.earth.advanced"]);
+});
+
+test("G12.13 Archer: Pierce hunts only once learned; buffs and passives on the bar never do",()=>{
+  const c=autoChoice(null);
+  const bar={"1":{kind:"skill",id:"archer.pierce"},"2":{kind:"skill",id:"archer.tempest"},"3":{kind:"skill",id:"archer.roots"},
+    "4":{kind:"skill",id:"archer.burst"},"5":{kind:"skill",id:"archer.sight"},"6":{kind:"skill",id:"archer.thorns"},"7":{kind:"skill",id:"archer.rain"}} as const;
+  const fresh={"archer.pierce":0,"archer.tempest":0,"archer.roots":0,"archer.burst":0,"archer.sight":0,"archer.thorns":0,"archer.rain":0};
+  assert.deepEqual(huntingSkills(c,bar,fresh,true),[], "a fresh Archer has none of these learned");
+  const learned={"archer.pierce":1,"archer.tempest":1,"archer.roots":2,"archer.burst":1,"archer.sight":3,"archer.thorns":0,"archer.rain":2};
+  assert.deepEqual(huntingSkills(c,bar,learned,true),["archer.tempest","archer.rain","archer.pierce"]);
+});
