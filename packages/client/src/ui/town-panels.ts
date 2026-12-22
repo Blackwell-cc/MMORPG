@@ -1,5 +1,5 @@
 import type { JournalEntry } from "../logic/quest-journal.ts";
-import type { TalkAction } from "../logic/quest-offer.ts";
+import { offerButtonLabel, type TalkAction } from "../logic/quest-offer.ts";
 import { openQuestOffer } from "./quest-offer.ts";
 // กล่องบทพูด แผงกระดานภารกิจ และการ์ดย้ายพื้นที่ · เจ้าของไฟล์: ลูกทีม ค
 // v71 (13 ธ.ค. 2026): ใช้ชุดภาพที่เจ้าของอนุมัติ quest-ui-v71 (มะลิ) และ map-ui-v71 (ธาร) ตาม coord/quest-ui-v71.md,
@@ -193,7 +193,7 @@ export class TalkDialog {
     if (this.index + 1 >= this.lines.length) {
       const action = this.action;
       if (action?.offer && !this.offer) {
-        this.offer = openQuestOffer(this.root.parentElement!, action.offer, () => this.next(), () => this.close(), action.label);
+        this.offer = openQuestOffer(this.root.parentElement!, action.offer, () => this.next(), () => this.close(), offerButtonLabel(action.label));
         this.root.style.visibility = "hidden";
         return true;
       }

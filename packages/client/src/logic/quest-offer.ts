@@ -30,6 +30,14 @@ export interface TalkAction {
   onPress: () => void;
 }
 
+/**
+ * (แชมป์ G10.61) ปุ่มหลักของการ์ดรายละเอียดเควส: ปุ่มคุยใช้คำสั้น "เควส" (เปิดการ์ด) แต่ปุ่มบนการ์ดบอกสิ่งที่จะเกิดจริง
+ * ส่งเควส = "ส่งเควส" · อย่างอื่นทั้งหมดเป็นการรับ = "รับเควส"
+ */
+export function offerButtonLabel(talkLabel: string): string {
+  return talkLabel === "ส่งเควส" ? "ส่งเควส" : "รับเควส";
+}
+
 export const FIRST_HUNT: QuestOffer = {
   title: TUTORIAL_QUEST_TITLE,
   category: "เควสฝึกเล่น",

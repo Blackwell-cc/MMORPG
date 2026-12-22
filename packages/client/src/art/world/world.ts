@@ -301,6 +301,8 @@ export class ArtWorld implements WorldRenderer {
   private questMarkSpec?: { npcId: string; kind: QuestMarkKind };
   private readonly townTagBounds: PlateBounds[] = [];
   private questMarkHit?: { npcId: string; x: number; y: number; hw: number; hh: number };
+  /** (แชมป์ G10.60) ขอบบนของป้ายชื่อ NPC รวม ! / ? (พิกัดโลก) จากการวาดครั้งล่าสุด */
+  private readonly plateTops = new Map<string, number>();
   /** (G9.25) กรอบ HUD บนจอ ให้ป้ายประตูหมู่บ้านหลบ */
   private hudFrames: () => readonly ScreenRect[] = () => [];
   /** (G9.25) ป้ายประตูที่วาดในเฟรมล่าสุด (กล่อง CSS px และวิธีวาง) ให้ e2e ตรวจ */
@@ -1511,6 +1513,7 @@ export class ArtWorld implements WorldRenderer {
   private drawTownTags(ctx: CanvasRenderingContext2D, view: Phaser.Geom.Rectangle, now: number): void {
     this.townTagBounds.length = 0;
     this.questMarkHit = undefined;
+    this.plateTops.clear();
     this.bannerHidden = [];
     const banner = this.bannerBox();
     const markers = this.props?.art?.markers;
@@ -1526,6 +1529,12 @@ export class ArtWorld implements WorldRenderer {
     ctx.scale(1 / UNIT, 1 / UNIT);
     for (const t of tags) {
       if (this.layout.id === "town-01" && t.linkId === "meadow-gate") continue;
+      if (t.npcId) {
+        // (แชมป์ G10.60) เก็บก่อนตัดตามขอบจอ: ป้ายชื่อมีอยู่แม้ตอนนี้อยู่นอกจอหรือหลบธงจบบทสอน
+        const z = this.labelZoom > 0 ? this.labelZoom : 1;
+        const marked = this.questMarkSpec?.npcId === t.npcId;
+        this.plateTops.set(t.npcId, t.y + (marked ? questMarkCenter(0) - QUEST_MARK_HIT.h / 2 : -21) / z);
+      }
       if (t.x < view.x - 240 || t.x > view.right + 240 || t.y < view.y - 40 || t.y > view.bottom + 40) continue;
       const npc = t.npcId ? npcs.find((n) => n.init.id === t.npcId) : undefined;
       const mark = t.npcId && this.questMarkSpec?.npcId === t.npcId ? this.questMarkSpec.kind : undefined;
@@ -1564,6 +1573,11 @@ export class ArtWorld implements WorldRenderer {
   setQuestMark(mark: { npcId: string; kind: QuestMarkKind } | undefined): void {
     this.questMarkSpec = mark;
     if (!mark) this.questMarkHit = undefined;
+  }
+
+  /** (แชมป์ G10.60) ขอบบนของป้ายชื่อ NPC รวม ! / ? ในพิกัดโลก · undefined = NPC นี้ไม่มีป้ายในฉากนี้ */
+  npcPlateTop(npcId: string): number | undefined {
+    return this.plateTops.get(npcId);
   }
 
   questMarkAt(p: { x: number; y: number }): string | undefined {

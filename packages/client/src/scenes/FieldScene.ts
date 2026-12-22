@@ -36,6 +36,7 @@ import {
   type TransferEvent,
 } from "@upclass/shared";
 import { NPC_BY_ID, TALK_RANGE, type NpcDef } from "@upclass/shared/data/npcs.ts";
+import { mainQuestMarker, type MainQuestMarker } from "../logic/main-quest-marker.ts";
 import { STORAGE_NPC_ID } from "@upclass/shared/data/storage.ts";
 import { DASH } from "@upclass/shared/data/dash.ts";
 import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
@@ -485,6 +486,8 @@ export class FieldScene extends Phaser.Scene {
   private pendingMainPoint?: MainQuestPoint;
   private mainWalkActive=false;
   private mainQuestMarker?: Phaser.GameObjects.Text;
+  /** (แชมป์ G10.60) ! / ? ของเควสหลักเหนือป้ายชื่อ NPC ที่เป็นจุดหมาย (เฉพาะในเมือง) */
+  private mainQuestMark: MainQuestMarker["mark"];
   private readonly pendingInteracts = new PendingRequests<{ npcId: string }>();
   /** (r8) ร้านรับซื้อที่เปิดอยู่ และคำขอขายที่รอผล (ส่งซ้ำด้วยรหัสเดิมหลังต่อใหม่ เซิร์ฟเวอร์ไม่ขายซ้ำ) */
   private shop: (ShopInfo & { title: string }) | undefined;
@@ -973,8 +976,8 @@ export class FieldScene extends Phaser.Scene {
       this.hud.setQuests?.(this.questTrackerLines());
       this.hud.setQuestGuide?.(this.canMeetClerk ? this.meetClerk : this.tutorial.ownsTracker ? this.tutorial.guide : this.mainQuest?.guide);
       // (แชมป์ G10.19) ! / ? เหนือหัว NPC ที่ขั้นนี้ต้องไปหา (เฉพาะในเมือง)
-      this.world.setQuestMark?.(this.town ? this.tutorial.questMark : undefined);
-    }
+      this.world.setQuestMark?.(this.town ? this.tutorial.questMark ?? this.mainQuestMark : undefined);
+    } else this.world.setQuestMark?.(this.town ? this.mainQuestMark : undefined);
     // (แชมป์ 1.2.8) การกดตั้งแต่เฟรมก่อนเป็นของเฟรมนี้ · ต้องมาก่อนทุกที่ที่อ่านปุ่ม (syncPlayers อ่าน Shift)
     if (this.auto.open) this.keyTaps.clear();
     this.keyTaps.beginFrame();
@@ -1877,7 +1880,9 @@ export class FieldScene extends Phaser.Scene {
       const markId = this.world.questMarkAt?.(mouse);
       const marked = markId ? NPC_BY_ID.get(markId) : undefined;
       const hit = marked ?? npcAt(this.npcs, mouse, layoutFor(this.mapId));
-      if (marked && !withinTalkRange(marked, me)) {
+      // (แชมป์ G10.60) ! / ? ของเควสหลัก = กดเควสหลัก (ใกล้ = เปิดบทพูด ไกล = นำทางไปหา)
+      if (marked && markId === this.mainQuestMark?.npcId && !this.tutorial?.questMark) this.mainQuest?.press();
+      else if (marked && !withinTalkRange(marked, me)) {
         if (!this.tutorial?.walkToMark()) this.hud.notice(TH.town.tooFar, "info");
       } else if (hit) {
         if (withinTalkRange(hit, me)) this.requestInteract(hit.id, now, connected);
@@ -1974,13 +1979,18 @@ export class FieldScene extends Phaser.Scene {
       const p=this.pendingMainPoint;this.pendingMainPoint=undefined;this.navigateMainQuest(p);
     }
     const point=this.mainQuest?.point;
+    this.mainQuestMark=undefined;
     if(!point||point.mapId!==this.mapId||this.tutorial?.ownsTracker){this.mainQuestMarker?.setVisible(false);return;}
+    // (แชมป์ G10.60) จุดหมายที่ยืนตรง NPC ที่มีป้ายชื่อ: ป้ายไม่ทับตัว NPC · ป้ายที่ซ้ำชื่อใช้ ! / ? เหนือป้ายชื่อแทน
+    const plan=mainQuestMarker(point,this.npcs,!!this.mainQuest?.view?.canAccept,(id)=>this.world.npcPlateTop?.(id));
+    this.mainQuestMark=this.town?plan.mark:undefined;
+    if(!plan.text){this.mainQuestMarker?.setVisible(false);return;}
     if(!this.mainQuestMarker){
       this.mainQuestMarker=this.add.text(point.x,point.y,"",{fontFamily:"Tahoma",fontSize:"18px",color:"#ffe3a2",backgroundColor:"#183d38",padding:{x:8,y:5}})
        .setOrigin(.5,1).setDepth(10000).setInteractive({useHandCursor:true});
       this.mainQuestMarker.on("pointerdown",(_p:unknown,_x:number,_y:number,event:Phaser.Types.Input.EventData)=>{event.stopPropagation();this.basicQueuedAt=Number.NEGATIVE_INFINITY;this.mainQuest?.press();});
     }
-    this.mainQuestMarker.setVisible(true).setPosition(point.x,point.y-36).setText(point.label);
+    this.mainQuestMarker.setVisible(true).setPosition(plan.text.x,plan.text.y).setText(plan.text.label);
   }
   private questTrackerLines(): QuestLine[] {
     const t = this.tutorial;
