@@ -484,6 +484,8 @@ export interface ActionEvent {
   requestId?: string;
   /** (ลูกทีม ก เพิ่ม) ลำดับจังหวะคอมโบของตีปกติ เริ่มที่ 0 ใช้กับ getMove(moveId, comboIndex) ใน data/moves.ts */
   comboIndex?: number;
+  /** (G4.28) ความเร็วท่าตีปกติจากตีไว เช่น 1.12 = เวลาทุกช่วงของท่าหาร 1.12 · ไม่มี = 1 */
+  rate?: number;
   /** ระดับเวทที่เซิร์ฟเวอร์ใช้ตัดสิน เพื่อให้ภาพขั้นสกิลตรงกับผลจริง */
   mageRank?: number;
   /**
@@ -1025,6 +1027,12 @@ export interface CombatStatsView {
   maxHp: number;
   /** โอกาสคริติคอลเป็นเปอร์เซ็นต์ */
   critPct: number;
+  /** (G4.28) สาย Novice เท่านั้น · ร้อยละทั้งหมด: ตีไว 100 = ปกติ · หลบ · ดาเมจคริติคอล 150 = 1.5 เท่า · เจาะเกราะและเจาะเวท · ร่ายเวทไว 100 = ปกติ */
+  attackSpeedPct?: number;
+  dodgePct?: number;
+  critDamagePct?: number;
+  penetrationPct?: number;
+  castSpeedPct?: number;
   live: boolean;
 }
 

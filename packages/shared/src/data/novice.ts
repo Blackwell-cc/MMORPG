@@ -5,16 +5,26 @@ export type NoviceClass = "novice" | "warrior" | "mage" | "archer";
 export type FirstClass = Exclude<NoviceClass, "novice">;
 export const NOVICE = {
   base: { str: 5, agi: 5, vit: 5, int: 5, dex: 5, luk: 5 } satisfies StatBlock,
-  hp: 80, mp: 30, power: 10, hpPerLevel: 6, mpPerLevel: 2,
+  hp: 80, mp: 30, power: 10, hpPerLevel: 6, mpPerLevel: 4,
   hpPerVit: 4, mpPerInt: 2, pointsAtStart: 0, pointsPerLevel: 3,
+  /** (G4.29) +1 extra point per level-up for every 5 levels reached: Lv 5 gives 4, Lv 20 gives 7. */
+  pointsBonusEvery: 5,
+  /** (G4.29) Raising a stat from v to v+1 costs floor(v / 10) points, at least 1. */
+  statCostStep: 10,
   changeLevel: 10, statCap: 99, defenseK: 100,
+  /** (G4.28) Percent per point. Attack speed, crit, penetration and cast speed count points above 5; dodge counts the whole stat. */
+  attackSpeedPerAgi: .6, attackSpeedCap: 40, dodgePerAgi: .3, dodgeCap: 15,
+  crit: 5, critPerLuk: .4, critCap: 60, critDamage: 150, critDamagePerLuk: 1,
+  penetrationPerDex: .5, penetrationCap: 50, castSpeedPerDex: .5, castSpeedCap: 40,
 } as const;
 export const FIRST_CLASSES: readonly FirstClass[] = ["warrior", "mage", "archer"];
 export const CLASS_PROFILES: Readonly<Record<NoviceClass, {
-  name: string; bonus: Partial<StatBlock>; hp: number; mp: number; mpRegen: number;
+  name: string; bonus: Partial<StatBlock>; hp: number; mp: number;
+  /** (G4.26) Percent of max MP per second while fighting; three times that at peace. */
+  mpRegenPct: number;
 }>> = {
-  novice: { name: "Novice", bonus: {}, hp: 0, mp: 0, mpRegen: .2 },
-  warrior: { name: "Warrior", bonus: { str: 5, vit: 3 }, hp: 30, mp: 5, mpRegen: .2 },
-  mage: { name: "Mage", bonus: { int: 5, dex: 3 }, hp: 10, mp: 20, mpRegen: .4 },
-  archer: { name: "Archer", bonus: { dex: 5, agi: 3 }, hp: 20, mp: 10, mpRegen: .25 },
+  novice: { name: "Novice", bonus: {}, hp: 0, mp: 0, mpRegenPct: 1 },
+  warrior: { name: "Warrior", bonus: { str: 5, vit: 3 }, hp: 30, mp: 5, mpRegenPct: 1 },
+  mage: { name: "Mage", bonus: { int: 5, dex: 3 }, hp: 10, mp: 20, mpRegenPct: 1 },
+  archer: { name: "Archer", bonus: { dex: 5, agi: 3 }, hp: 20, mp: 10, mpRegenPct: 1.5 },
 };
