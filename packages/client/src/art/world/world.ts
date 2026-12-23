@@ -80,6 +80,8 @@ const RANGED_HALF_STRIDE = (GAIT.jog.stride * GAIT_SCALE) / 2;
 const RANGED_JUMP_PX = 65;
 
 import {noviceReady} from "./novice-outfit.mjs";
+import { lookItems } from "./character-look.ts";
+import { arrivalShare } from "../../logic/loading.ts";
 
 import { IMPACT_GRACE_S, strikeOf, type StrikeRun } from "./warrior-strikes.ts";
 import { markers as rallyMarkers } from "./codex/warrior-v99g/warrior-play-v103/effects.mjs";
@@ -479,9 +481,22 @@ export class ArtWorld implements WorldRenderer {
     return this.props?.art?.picturesFree ?? true;
   }
 
-  /** ตัวเลขการโหลดพื้นแบบเป็นชิ้น (ไว้ตรวจ FPS และหน่วยความจำ) */
+  /**
+   * ตัวเลขการโหลดพื้นแบบเป็นชิ้น (ไว้ตรวจ FPS และหน่วยความจำ)
+   * (G9.80 ต่อ 2 · หัวหน้าสั่ง) จอแรกนับตัวเราเป็นของในจอด้วย: ผู้เล่นไม่โผล่มาแบบไม่ครบ (selfLookItems)
+   */
   arrivalCoverage(): number {
-    return this.props?.art?.arrivalCoverage() ?? 1;
+    return arrivalShare(this.props?.art?.arrivalItems(), this.selfLookItems());
+  }
+
+  /**
+   * (G9.80 ต่อ 2) ตัวเราครบหรือยัง เป็นชิ้น: หัว (หน้า + ผมทรงของเรา) · แผ่นหมวกเมื่อสวมหมวกฝึก (หมวกฝึก/พ่อมด/ฮู้ดมาจากแผ่นเดียวกัน)
+   * · ชุด Novice ตั้งต้น · ชิ้นที่สวม · เรียกแล้วเริ่มโหลดส่วนที่ยังไม่เริ่ม (ส่วนที่ไม่ใช้ เช่น ผมทรงอื่น หมวกอื่น รอหลังจอแรก)
+   */
+  selfLookItems(): { done: number; total: number } {
+    const p = this.selfView();
+    if (!p) return { done: 0, total: 0 };
+    return lookItems(p.look, trainingCapOn(p.rigBits), outfitReady(p.rigBits), noviceReady(p.rigBits));
   }
 
   /**
@@ -536,7 +551,9 @@ export class ArtWorld implements WorldRenderer {
     const archer = this.archer.has(p.id);
     const mage = this.mage.has(p.id);
     // (G7.59) Layers load on first use: keep the cache key apart until they are ready, or the badge keeps the base look.
-    const key = [p.look.head?.key, p.rigBits, archer, mage, p.starterOutfit, outfitReady(p.rigBits),noviceReady(p.rigBits,!!p.starterOutfit)].join(":");
+    // (G9.80 ต่อ 2) หมวกฝึกมาจากแผ่นหมวกที่โหลดทีหลังหัว: แผ่นมาแล้ววาดใหม่ (ไม่สวมหมวกฝึก = ไม่แตะแผ่น)
+    const hat = trainingCapOn(p.rigBits) && !!p.look.head?.hatSheet?.();
+    const key = [p.look.head?.key, p.rigBits, archer, mage, p.starterOutfit, outfitReady(p.rigBits),noviceReady(p.rigBits,!!p.starterOutfit), hat].join(":");
 
     if (this.dressed?.key === key) return this.dressed;
     const img = this.ensureArt();

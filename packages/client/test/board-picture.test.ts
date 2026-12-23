@@ -92,6 +92,25 @@ test("G9.80 board picture: with no window opened it starts when the hold is rele
   }
 });
 
+test("G9.80 cont. 2 other waiting pictures (the hat sheet) start once, together with the board picture's release", async () => {
+  const { m, restore } = await fresh("later");
+  try {
+    let runs = 0;
+    m.whenPicturesFree(() => runs++);
+    m.holdBoardPicture(true);
+    assert.equal(runs, 0, "จอแรกยังรอ");
+    m.holdBoardPicture(false);
+    assert.equal(runs, 1);
+    m.holdBoardPicture(true); // จอเปลี่ยนแมพขึ้นอีก: ที่เริ่มแล้วไม่ยกเลิก ไม่เริ่มซ้ำ
+    m.holdBoardPicture(false);
+    assert.equal(runs, 1);
+    m.whenPicturesFree(() => runs++); // ขอหลังปล่อยแล้ว = เริ่มทันที
+    assert.equal(runs, 2);
+  } finally {
+    restore();
+  }
+});
+
 test("G9.80 board picture: the stand-in has the real picture's size and layout, so every window keeps its own slices and edge widths", () => {
   const png = readFileSync(new URL("../public/art/v71/quest/quest-board.png", import.meta.url));
   const size = [png.readUInt32BE(16), png.readUInt32BE(20)];

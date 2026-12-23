@@ -6,6 +6,10 @@ type Context = CanvasRenderingContext2D;
 export interface CharacterHead {
   key: string;
   fit?(cover: Cover): CharacterHead;
+  /** (G9.80 ต่อ 2) หัวไม่สวมหมวกที่ใช้แทนระหว่างแผ่นหมวกยังไม่มา */
+  waiting?: boolean;
+  /** (G9.80 ต่อ 2) แผ่นหมวก (หมวกฝึก หมวกพ่อมด ฮู้ด) พร้อมหรือโหลดพลาดแล้ว · เรียกแล้วเริ่มโหลด */
+  hatSheet?(): boolean;
   back(c: Context): void;
   front(c: Context): void;
 }
@@ -47,10 +51,27 @@ function load(key: string) {
   return pending;
 }
 
+/**
+ * (G9.80 ต่อ 2 · หัวหน้าสั่ง) ตัวเราบนจอแรกเป็นชิ้น (นับเป็นของในจอ ผู้เล่นไม่โผล่มาแบบไม่ครบ):
+ * หัว (หน้า + ผมทรงของเรา) · แผ่นหมวกเมื่อสวมหมวกฝึก (cap · หมวกฝึก/พ่อมด/ฮู้ดมาจากแผ่นเดียวกัน) · ชิ้นที่สวม · ชุด Novice ตั้งต้น
+ * หัวโหลดพลาด = ไม่รอ (ไม่ขังจอแรก) · เรียก hatSheet แล้วแผ่นหมวกเริ่มโหลด
+ */
+export function lookItems(look: Pick<CharacterLook, "loading" | "head">, cap: boolean, outfit: boolean, novice: boolean): { done: number; total: number } {
+  const head = !look.loading;
+  const hat = !cap || (look.head ? (look.head.hatSheet?.() ?? true) : head);
+  const parts = [head, hat, outfit, novice];
+  return { done: parts.filter(Boolean).length, total: parts.length };
+}
+
 export class CharacterLook {
   private key = "";
   private retryAt = 0;
   head?: CharacterHead;
+
+  /** (G9.80 ต่อ 2) ยังโหลดหัว (หน้า + ผมทรงนี้) ไม่เสร็จ · โหลดพลาด (รอลองใหม่) ไม่นับว่ารอ: ไม่ขังจอแรก */
+  get loading(): boolean {
+    return !this.head && !this.retryAt && isAppearance(this.key);
+  }
 
   set(value?: string) {
     const key = value ?? "";

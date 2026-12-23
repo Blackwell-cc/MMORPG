@@ -13,27 +13,51 @@ export function arrivalPercent(assets: number, connected: boolean, view?: number
  * - capped: รอนานเกินกำหนด เปิดเกมไปก่อน ภาพโหลดต่อในเกม
  *   (G9.80 ต่อ · หัวหน้าสั่ง 23 ธ.ค.) เกิน ARRIVAL_CAP_MS แล้วภาพในจอยังคืบหน้า (ไบต์ยังเข้า) = รอต่อ ไม่เกิน ARRIVAL_MAX_MS
  *   ไม่คืบหน้า ARRIVAL_STALL_MS (ที่ภาพในจอเท่าไรก็ได้) หรือครบ ARRIVAL_MAX_MS = เปิดแบบเดิม
+ *   (G9.80 ต่อ 2 · หัวหน้าสั่ง 23 ธ.ค.) เน็ตยุ่งไม่ใช่เน็ตค้าง: "ไม่คืบหน้า" = ไม่มีไบต์ของไฟล์ใดเลยเข้ามา (ไฟล์ไหนก็ได้
+ *   ไบต์ภาพแมพ/แผ่นมอน ไฟล์หน้าเว็บที่โหลดเสร็จ ภาพในจอขึ้น) ไม่ใช่ "ภาพในจอไม่ขึ้น" · วัด b5e22bd2: ไฟล์ในจอต่อคิวหลัง
+ *   ภาพอื่น 5 วินาทีทั้งที่เน็ตยังเต็ม จอเปิดที่ 31% · ช่วงเงียบนี้มีไว้สำหรับไฟล์เสีย ไม่ใช่คิว
  *   เจ้าของสั่งให้โหลดครบก่อนเข้า: วัดที่ 1.6 Mbps เมืองตอนเปิดที่ 20 วินาทีมีแต่พื้น ไม่มีอาคาร (ภาพในจอ 16–17%) จนผ่านไปอีก 10 วินาที
  */
 export const ARRIVAL_STALL_MS = 5000;
 export const ARRIVAL_STALL_COVERAGE = 0.85;
 export const ARRIVAL_CAP_MS = 20000;
 /**
- * (G9.80 ต่อ) จอแรกรอภาพในจอที่ยังคืบหน้าได้นานสุดเท่านี้ (นับจากตรวจชื่อเสร็จ) = ช่วงกันโดนของห้อง ARRIVAL_GUARD_MS (นับจากเข้าห้อง เทสต์ตรวจให้เท่ากัน)
+ * (G9.80 ต่อ 2 · หัวหน้าสั่ง 23 ธ.ค.) เพดานสองค่าแทนค่าเดียว (นับจากตรวจชื่อเสร็จ)
+ * - แมพที่มีมอน ARRIVAL_MAX_MS 55 วินาที: ห้องเริ่มช่วงกันโดน 60 วินาที (ARRIVAL_GUARD_MS) ตอนเข้าห้อง ซึ่งเกิดก่อนจอนี้เริ่มนับ
+ *   ได้ถึงราว 2 วินาที + เฟรมพร้อม ARRIVAL_READY_MS: จอเปิด (ส่ง arrived) ก่อนช่วงกันโดนหมดเสมอ · วัด b5e22bd2 เดิม 60 วินาที
+ *   เข้าทุ่งตรง ๆ จอเปิด 1.2 วินาทีหลังช่วงกันโดนหมด
+ * - เมือง (ไม่มีมอน) ARRIVAL_TOWN_MAX_MS 75 วินาที: ไม่มีอะไรทำร้ายผู้เล่นได้
+ * เดิม: (G9.80 ต่อ) จอแรกรอภาพในจอที่ยังคืบหน้าได้นานสุดเท่านี้ (นับจากตรวจชื่อเสร็จ) = ช่วงกันโดนของห้อง ARRIVAL_GUARD_MS (นับจากเข้าห้อง เทสต์ตรวจให้เท่ากัน)
  * ไม่ import จาก @upclass/shared: ไฟล์นี้อยู่ในจอโหลดแรก
  * ห้องเริ่มนับก่อนจอนี้ไม่กี่ร้อย ms ถึงราว 2 วินาที: แมพที่มีมอน ช่วงกันโดนอาจหมดก่อนจอเปิดไม่เกินเท่านั้น
  * วัดที่ 1.6 Mbps (ประมาณจาก 23 ธ.ค.): เมืองที่จุดเกิดครบราว 57 วินาทีหลังตรวจชื่อ
  */
-export const ARRIVAL_MAX_MS = 60_000;
+export const ARRIVAL_MAX_MS = 55_000;
+/** (G9.80 ต่อ 2) เพดานของเมือง (ไม่มีมอน) */
+export const ARRIVAL_TOWN_MAX_MS = 75_000;
+/** ภาพครบแล้วต้องวาดเฟรมที่กล้องต่อเนื่องนานเท่านี้ก่อนเปิด (ui/loading.ts) */
+export const ARRIVAL_READY_MS = 120;
 export type ArrivalOpen = "full" | "stalled" | "capped";
 
-/** coverage = ส่วนของภาพในจอที่โหลดแล้ว 0–1 · sinceProgressMs = นานเท่าไรแล้วที่ค่านี้ไม่ขึ้น */
-export function arrivalOpen(coverage: number, sinceStartMs: number, sinceProgressMs: number): ArrivalOpen | undefined {
+/**
+ * coverage = ส่วนของของในจอที่โหลดแล้ว 0–1 (ภาพแมพ + ตัวละครของเราเอง)
+ * quietMs = (G9.80 ต่อ 2) นานเท่าไรแล้วที่ไม่มีไบต์ของไฟล์ใดเข้ามาเลย · maxMs = เพดานของแมพนี้ (55 หรือ 75 วินาที)
+ */
+export function arrivalOpen(coverage: number, sinceStartMs: number, quietMs: number, maxMs: number = ARRIVAL_MAX_MS): ArrivalOpen | undefined {
   if (coverage >= 1) return "full";
-  if (coverage >= ARRIVAL_STALL_COVERAGE && sinceProgressMs >= ARRIVAL_STALL_MS) return "stalled";
-  if (sinceStartMs >= ARRIVAL_MAX_MS) return "capped";
-  if (sinceStartMs >= ARRIVAL_CAP_MS && sinceProgressMs >= ARRIVAL_STALL_MS) return "capped";
+  if (coverage >= ARRIVAL_STALL_COVERAGE && quietMs >= ARRIVAL_STALL_MS) return "stalled";
+  if (sinceStartMs >= maxMs) return "capped";
+  if (sinceStartMs >= ARRIVAL_CAP_MS && quietMs >= ARRIVAL_STALL_MS) return "capped";
   return undefined;
+}
+
+/**
+ * (G9.80 ต่อ 2) ภาพในจอแรก 0–1 = ชิ้นแผนที่ในกล้อง + ชิ้นของตัวเรา · ไม่มีภาพแผนที่แยกชิ้น = ตัวเราอย่างเดียว (ไม่มีตัว = ครบ)
+ * แผนที่ยังไม่รู้ชิ้น (manifest ยังไม่มา total 0) = 0 เหมือนเดิม
+ */
+export function arrivalShare(map: { done: number; total: number } | undefined, self: { done: number; total: number }): number {
+  if (!map) return self.total ? self.done / self.total : 1;
+  return map.total ? (map.done + self.done) / (map.total + self.total) : 0;
 }
 
 /**

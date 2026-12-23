@@ -4,6 +4,7 @@ import body from "/art/v99g/rig.png?url";
 import { dress } from "../art/world/codex/warrior-v99g/warrior-rig-v99b/wardrobe.mjs";
 import { evaluate } from "../art/world/codex/warrior-v99g/warrior-rig-v99b/motion.mjs";
 import { NOVICE_PARTS, setNoviceParts } from "../art/world/novice-outfit.mjs";
+import { dropPictures } from "./creator-drop.ts";
 
 export const dyes = [
   "272331",
@@ -25,22 +26,53 @@ function surface(w: number, h = w) {
   el.height = h;
   return el.getContext("2d", { willReadFrequently: true })!;
 }
-async function image(url: string) {
+// (G9.80 ต่อ 2 · แชมป์ ทีม G 23 ธ.ค. 2026 · หัวหน้าสั่ง) ภาพที่หน้าสร้างตัวละครขอและยังโหลดไม่เสร็จ (ไว้ยกเลิกตอนยืนยันชื่อ)
+// วัดที่ 1.6 Mbps ยืนยันชื่อทันที: ผมทุกทรง หน้า พื้นหลังหมู่บ้าน ~2.6 MB ยังโหลดต่อระหว่างจอโหลดแรก แย่งเน็ตกับภาพในจอ
+// หัวของผู้เล่นในเกม (sheet ที่มีทรง) ไม่อยู่ในรายการนี้: ยกเลิกไม่ได้
+const creatorLoads = new Map<HTMLImageElement, string>();
+async function image(url: string, creator = false) {
   const img = new Image();
+  if (creator) creatorLoads.set(img, url);
   img.src = url;
-  await img.decode();
+  try {
+    await img.decode();
+  } finally {
+    creatorLoads.delete(img);
+  }
   return img;
 }
 
-export const armor = () => image(body);
+export const armor = () => image(body, true);
+/** (G9.80 ต่อ 2) ภาพของหน้าสร้างตัวละครเท่านั้น (พื้นหลังหมู่บ้าน): ยกเลิกได้ตอนยืนยันชื่อ */
+export const creatorPicture = (url: string) => image(url, true);
+
+/**
+ * (G9.80 ต่อ 2) ยืนยันชื่อแล้ว: ยกเลิกภาพของหน้าสร้างตัวละครที่ยังไม่มาและตัวเราในเกมไม่ใช้
+ * keep = ไฟล์ที่ตัวเราใช้ (lookUrls ของทรงที่เลือก ชุด Novice โครงตัว) · คืนไฟล์ที่ยกเลิก
+ * ยกเลิก = เอา src ออก: เบราว์เซอร์เลิกขอไฟล์ที่ไม่มีใครใช้ · decode ที่รออยู่ล้มเหลว (หน้าสร้างตัวละครจับไว้แล้ว)
+ */
+export function dropCreatorPictures(keep: (url: string) => boolean): string[] {
+  return dropPictures(creatorLoads, keep);
+}
+
+/** (G9.80 ต่อ 2) ไฟล์ของหัวทรงนี้ในเกม: หน้า + ส่วนผมของทรง (= sheet(female, style)) */
+export function lookUrls(female: boolean, style: string): string[] {
+  return lookParts(female, style).map(([, url]) => url);
+}
+function lookParts(female: boolean, style?: string) {
+  const prefix = female ? "F" : "M";
+  return Object.entries(parts).filter(([id]) =>
+    style ? id === prefix + "-face" || id.startsWith(style + "-") : id.startsWith(prefix),
+  );
+}
 
 let noviceAssets: Promise<void> | undefined;
 let noviceStandingBody: HTMLImageElement;
 
 export function loadNovicePreview() {
   return noviceAssets ??= Promise.all([
-    Promise.all(NOVICE_PARTS.map(async name => [name, await image(`/art/novice-b-items/${name}.png`)] as const)),
-    image("/art/loading/novice-creator-static-body.webp"),
+    Promise.all(NOVICE_PARTS.map(async name => [name, await image(`/art/novice-b-items/${name}.png`, true)] as const)),
+    image("/art/loading/novice-creator-static-body.webp", true),
   ]).then(([entries, standingBody]) => {
     // The roster still uses the actual equipped pieces from the game.
     setNoviceParts(Object.fromEntries(entries));
@@ -79,13 +111,11 @@ export function drawNovicePreview(view: HTMLCanvasElement, portrait: Portrait) {
 export type Slot = "back" | "crown" | "front" | "side" | "face";
 type Sprites = Partial<Record<Slot, HTMLImageElement>>;
 export async function sheet(female: boolean, style?: string) {
-  const prefix = female ? "F" : "M";
-  const urls = Object.entries(parts).filter(([id]) =>
-    style ? id === prefix + "-face" || id.startsWith(style + "-") : id.startsWith(prefix),
-  );
+  const urls = lookParts(female, style);
   const assets = style ? urls : [...urls, ["band", bandUrl] as const];
+  // ไม่มีทรง = หน้าสร้างตัวละคร (ทุกทรง) ยกเลิกได้ · มีทรง = หัวในเกม
   return Object.fromEntries(
-    await Promise.all(assets.map(async ([id, url]) => [id, await image(url)] as const)),
+    await Promise.all(assets.map(async ([id, url]) => [id, await image(url, !style)] as const)),
   );
 }
 const rgb = (hex: string) => [0, 2, 4].map((n) => parseInt(hex.slice(n, n + 2), 16));

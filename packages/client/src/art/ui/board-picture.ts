@@ -53,6 +53,18 @@ export function boardWaitCss(): string {
 
 let image: HTMLImageElement | undefined;
 let ready = false;
+// (G9.80 ต่อ 2) ภาพอื่นที่รอกติกาเดียวกัน (แผ่นหมวก headwear.png): ปล่อยพร้อมกรอบนี้
+let free = false;
+const waiting: (() => void)[] = [];
+
+/**
+ * (G9.80 ต่อ 2 · หัวหน้าสั่ง) เริ่ม start เมื่อภาพในจอแรกและรอบจอครบ (FieldScene ปล่อย holdBoardPicture) หรือทันทีถ้าปล่อยแล้ว
+ * ใช้กับภาพที่ตัวเราบนจอแรกไม่ใช้ · ใครในจอใช้ภาพนั้นก่อน = ผู้ใช้เรียกเริ่มเอง (ไม่ต้องรอ)
+ */
+export function whenPicturesFree(start: () => void): void {
+  if (free) start();
+  else waiting.push(start);
+}
 let installed = false;
 
 /** ไฟล์นี้รอ (ไม่โหลดล่วงหน้าตอนสร้างหน้าต่าง) · ใช้กรองรายการโหลดล่วงหน้าของกระเป๋าและร้าน */
@@ -73,7 +85,11 @@ export function boardPictureStarted(): boolean {
 /** (FieldScene ทุกเฟรม) on = ยังรอ · ปล่อยแล้วเริ่มโหลด (เริ่มครั้งเดียว ไม่ยกเลิก) */
 export function holdBoardPicture(on: boolean): void {
   install();
-  if (!on) startBoard();
+  if (on) return;
+  startBoard();
+  if (free) return;
+  free = true;
+  for (const start of waiting.splice(0)) start();
 }
 
 /** หน้าต่างที่ใช้กรอบนี้ขึ้นจอแล้ว: เริ่มโหลดทันทีแม้ยังรออยู่ */

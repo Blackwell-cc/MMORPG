@@ -1,15 +1,28 @@
 import { type Portrait, alignHead, type Slot } from "../../ui/creator-art.ts";
 import type { CharacterHead } from "./character-look.ts";
 import url from "./headwear.png?url";
+import { whenPicturesFree } from "../ui/board-picture.ts";
 
 export const hats = ["wizard", "steel", "hood"] as const;
 export type Hat = (typeof hats)[number];
 export type Cover = Hat | "hat.hw-mage" | "hat.hw-helm" | "hat.hw-hood" | "hat.oak-guard" | "hat.spore-sage" | "hat.ranger-leaf" | "ag-crest" | "wt-crest" | "wb-crest" | "fs-slate-helm";
 type C = CanvasRenderingContext2D;
 type Pass = (c: C) => void;
+// (G9.80 ต่อ 2 · แชมป์ ทีม G 23 ธ.ค. 2026 · หัวหน้าสั่ง) แผ่นหมวก 1.5 MB (หมวกฝึก หมวกพ่อมด ฮู้ด) ไม่โหลดตอนโหลดโมดูลแล้ว
+// เดิมโหลดพร้อมหัวแรกและหัวทุกหัวรอแผ่นนี้ วัดที่ 1.6 Mbps: แย่งเน็ตกับภาพในจอแรกตลอดจอโหลดและยังไม่ครบตอนจอเปิด
+// ตอนนี้: เริ่มเมื่อมีคนสวมหมวกจากแผ่นนี้ (fit · รวมตัวเราที่สวมหมวกฝึก) หรือหลังภาพในจอแรกครบ · หัวไม่รอแผ่นนี้
+// ระหว่างรอ หมวกจากแผ่นนี้ = หัวไม่สวมหมวก (เหมือนเดิมตอนแผ่นโหลดพลาด) แผ่นถอดรหัสเสร็จแล้วค่อยสวม (ไม่อบภาพครึ่งแผ่น)
 const image = new Image();
-image.src = url;
-const ready = image.decode().catch(() => undefined);
+let started = false;
+let sheetReady = false;
+let sheetDone = false;
+function startSheet(): void {
+  if (started) return;
+  started = true;
+  image.src = url;
+  void image.decode().then(() => { sheetReady = true; }, () => undefined).finally(() => { sheetDone = true; });
+}
+whenPicturesFree(startSheet);
 
 // Authored in texture space. The rear lining is behind the face. The front
 // edge and the guards occlude the fringe. Keep the original texture immutable.
@@ -125,7 +138,6 @@ function bake(draw: Pass): Pass {
 const worn = new Map<string, CharacterHead>();
 
 export async function createFitting(key: string, base: Portrait): Promise<CharacterHead> {
-  await ready;
   const id = key.slice(0, 3);
   const long = ["F01", "F04", "F05", "F06", "F07", "F09", "M07"].includes(id);
   function hair(c: C, ...slots: Slot[]) {
@@ -135,6 +147,12 @@ export async function createFitting(key: string, base: Portrait): Promise<Charac
     c.restore();
   }
   let bare: CharacterHead;
+  let standIn: CharacterHead | undefined;
+  /** แผ่นหมวกพร้อมแล้ว (หรือโหลดพลาด) · เรียกแล้วเริ่มโหลด: ตัวเราที่สวมหมวกฝึกใช้แผ่นนี้บนจอแรก */
+  const hatSheet = () => {
+    startSheet();
+    return sheetDone;
+  };
   function fit(hat: Cover | "bare"): CharacterHead {
     if (hat === "bare" && bare) return bare;
     const cacheKey = key + "/" + hat;
@@ -145,7 +163,11 @@ export async function createFitting(key: string, base: Portrait): Promise<Charac
       return known;
     }
     const item = hat === "wizard" || hat === "steel" || hat === "hood" ? items[hat] : null;
-    if (item && !image.naturalWidth) return fit("bare");
+    if (item && !sheetReady) {
+      if (sheetDone) return fit("bare");
+      startSheet();
+      return (standIn ??= { ...fit("bare"), waiting: true });
+    }
     const external = hat.startsWith("hat.") || hat === "ag-crest" || hat === "wb-crest" || hat === "fs-slate-helm";
     const bounds = hat === "bare" ? null : windows[hat];
     const rearHair: Pass = (c) => {
@@ -249,7 +271,7 @@ export async function createFitting(key: string, base: Portrait): Promise<Charac
       });
     const back = group("behind"),
       front = group("above");
-    const result = { key, back, front, fit };
+    const result = { key, back, front, fit, hatSheet };
     if (hat === "bare") bare = result;
     else {
       worn.set(cacheKey, result);
