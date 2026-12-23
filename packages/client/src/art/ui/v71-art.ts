@@ -74,7 +74,7 @@ export const MAP_UI = {
 export const MAP_PICTURES: Readonly<Record<string, string>> = {
   "town-01": "town-01.webp",
   "meadow-01": PINES_OPEN ? "meadow-pines.webp" : "meadow-01.webp",
-  // (แชมป์ G9.33) ป่าปิดอยู่ไม่โหลดภาพแผนที่ป่าล่วงหน้า (prefetchMapPictures โหลดทุกแมพในรายการนี้ 808 KB)
+  // (แชมป์ G9.33) ป่าปิดอยู่ไม่มีภาพแผนที่ป่า · (G9.80) ภาพในรายการนี้โหลดเมื่อจอโหลดของแมพนั้นเปิดแล้ว ไม่โหลดล่วงหน้า
   ...(HOLLOWWOOD_OPEN ? { "hollowwood-01": PLUM_OPEN ? "hollowwood-plum.webp" : "hollowwood-01.webp" } : {}),
   // (แชมป์ G9.50) แมพใหม่ทั้งหกโหลดภาพแผนที่เฉพาะเมื่อเปิดสวิตช์ของแมพนั้น (west-access.ts) ภาพละราว 1 MB
   ...(WEST_OPEN ? { "forest-stairs-01": "forest-stairs-01.webp", "watchtower-01": "watchtower-01.webp" } : {}),

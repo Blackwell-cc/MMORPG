@@ -91,6 +91,7 @@ test("G9.80 start loaders: hud/meadow.png (2.4 MB) is not fetched before the gam
   const hud = await hudLoaderUrls();
   assert.ok(!hud.images.some((u) => u.endsWith("hud/meadow.png")), "HUD");
   assert.ok(hud.images.some((u) => u.endsWith("hud/icons.png")), "ไอคอน HUD ยังโหลด");
+  assert.deepEqual(hud.fetched, [], "(G9.80 3) ไม่โหลดภาพแผนที่ทั้งแมพตอนเปิดเกม");
 });
 
 test("G9.80 a map without map art: the meadow ground loads on first use and arrives; a failed load retries after 5 s", async () => {
@@ -147,4 +148,46 @@ test("G9.80 world renderer: the stand-in ground is built from worldPicture only 
   const src = readFileSync(new URL("../src/art/world/world.ts", import.meta.url), "utf8");
   assert.match(src, /if \(!art && !this\.ground\) \{\s*const meadow = worldPicture\(this\.scene, "meadow"\);\s*if \(meadow\) this\.ground = this\.buildGround\(meadow\);/);
   assert.doesNotMatch(src, /img\.meadow/, "ไม่อ่านพื้นทุ่งจากชุดภาพที่โหลดตอนเปิดเกม");
+});
+
+test("G9.80 map pictures wait for the loading screen; then only the current map picture loads (town-01.webp after the town opens)", async () => {
+  const g = globalThis as { fetch?: unknown; ImageBitmap?: unknown; createImageBitmap?: unknown };
+  const prev = { fetch: g.fetch, ImageBitmap: g.ImageBitmap, createImageBitmap: g.createImageBitmap };
+  class FakeBitmap {
+    close(): void {}
+  }
+  const fetched: string[] = [];
+  g.fetch = (url: string) => {
+    fetched.push(String(url));
+    return Promise.resolve({ ok: true, blob: () => Promise.resolve({}) });
+  };
+  g.ImageBitmap = FakeBitmap;
+  g.createImageBitmap = () => Promise.resolve(new FakeBitmap());
+  try {
+    const { holdMapPictures, mapPictureBitmap, mapPicturesHeld } = await import("../src/art/ui/map-picture.ts");
+    assert.equal(mapPicturesHeld(), true, "เปิดเกม = รอจอโหลด");
+    assert.equal(mapPictureBitmap("town-01"), undefined);
+    assert.deepEqual(fetched, [], "จอแรกยังขึ้นอยู่ ไม่โหลด");
+    holdMapPictures(false);
+    assert.equal(mapPictureBitmap("town-01"), undefined, "เริ่มโหลด");
+    assert.deepEqual(fetched, ["/art/v71/map/town-01.webp"], "เมืองเปิดแล้ว: โหลดแค่ภาพของเมือง");
+    await new Promise((r) => setTimeout(r, 0));
+    assert.ok(mapPictureBitmap("town-01") instanceof FakeBitmap, "ภาพมาแล้ว");
+    // จอเปลี่ยนแมพขึ้น: ภาพของแมพใหม่รอ
+    holdMapPictures(true);
+    assert.equal(mapPictureBitmap("meadow-01"), undefined);
+    assert.equal(fetched.length, 1, "ไม่โหลดภาพทุ่งระหว่างจอเปลี่ยนแมพ");
+    assert.ok(mapPictureBitmap("town-01") instanceof FakeBitmap, "ภาพที่ถอดรหัสแล้วยังใช้ได้");
+    holdMapPictures(false);
+    mapPictureBitmap("meadow-01");
+    assert.deepEqual(fetched, ["/art/v71/map/town-01.webp", "/art/v71/map/meadow-01.webp"]);
+  } finally {
+    Object.assign(g, prev);
+  }
+});
+
+test("G9.80 field scene: map pictures are held while the first screen or a map-change screen is up", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
+  assert.match(src, /holdMapPictures\(!!this\.arrival \|\| !!this\.transferScreen\?\.isShown\);/);
 });

@@ -10,6 +10,7 @@ import { WARP_COST, type WarpResult } from "@upclass/shared/data/warp.ts";
 // - ทุกภาพผูกกับรหัสในสถานะ และสร้างใหม่จากสถานะทุกเฟรม จึงไม่วาดซ้ำแม้ต่อใหม่
 import Phaser from "phaser";
 import { followLoader, startArrival } from "../ui/loading.ts";
+import { holdMapPictures } from "../art/ui/map-picture.ts";
 
 import { NoviceChoice } from "../ui/class-choice.ts";
 
@@ -1015,6 +1016,8 @@ export class FieldScene extends Phaser.Scene {
         this.hud.arrived?.();
       }
     }
+    // (G9.80) ภาพแผนที่ทั้งแมพ (มินิแมป) รอจอแรกและจอเปลี่ยนแมพเปิด ไม่แย่งเน็ตกับของที่จอโหลดรอ
+    holdMapPictures(!!this.arrival || !!this.transferScreen?.isShown);
     this.playQueuedSwing(now);
     this.updateTelegraphs(serverNow, now);
     // Esc อ่านครั้งเดียวต่อเฟรม (หยิบได้ครั้งเดียวต่อการกด) แล้วแจกให้ทุกแผงที่ปิดด้วย Esc

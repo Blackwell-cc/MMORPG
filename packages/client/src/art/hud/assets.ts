@@ -3,7 +3,6 @@
 import type Phaser from "phaser";
 import { WORLD_ART } from "../world/assets.ts";
 import { borderImage, mapPicture, QUEST_UI, questArt } from "../ui/v71-art.ts";
-import { prefetchMapPictures } from "../ui/map-picture.ts";
 import { NOTICE_LAYER_Z } from "../../logic/notice-layer.ts";
 
 // import.meta.env มีเฉพาะตอนรันผ่าน Vite (เทสต์ node ไม่มี) ใช้ "/" แทน เหมือน v71-art.ts
@@ -68,7 +67,7 @@ export function queueHudAssets(scene: Phaser.Scene): void {
     if (name === "meadow") continue;
     if (!scene.textures.exists(a.key)) scene.load.image(a.key, a.url);
   }
-  void prefetchMapPictures();
+  // (G9.80) ภาพแผนที่ทั้งแมพไม่โหลดตอนเปิดเกมแล้ว: รอจอโหลดเปิด (ui/map-picture.ts holdMapPictures)
   void hudFontsReady();
 }
 
