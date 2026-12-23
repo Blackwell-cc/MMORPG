@@ -254,6 +254,8 @@ export class ArtWorld implements WorldRenderer {
   private img: WorldImages | undefined;
   private ground: HTMLCanvasElement | undefined;
   private props: PropLayer | undefined;
+  /** (G9.78) จอโหลดบังแมพอยู่ (ฉากตั้งทุกเฟรม): ภาพแมพโหลดเฉพาะของในจอที่จุดมาถึง */
+  private arrivalFocus = false;
   /** ระยะยกป้ายชื่อล่าสุด (ไว้ให้ e2e อ่าน) */
   /** ป้ายชื่อล่าสุด (ไว้ให้ e2e ตรวจว่าไม่ทับกัน) · กล่อง = ตำแหน่งหลังยกแล้ว พิกเซลโลก */
   /** (G15.16) ระยะยกป้ายชื่อของแต่ละคนในเฟรมนี้ (คำว่าหลบยึดเหนือป้ายที่ยกแล้ว) */
@@ -430,6 +432,7 @@ export class ArtWorld implements WorldRenderer {
           ? new MapArt(layout, () => Math.min(2, window.devicePixelRatio || 1) * this.decodeScale())
           : undefined;
     if (old && old !== art) old.dispose();
+    art?.setFocus(this.arrivalFocus);
     this.props = new PropLayer(layout, opts.collision, opts.showColliders, art);
     // ย้ายแมพ: เอฟเฟกต์ เลขดาเมจ ของที่กำลังเก็บ และวงเตือนของแมพเก่าไม่ตามมา (พิกัดคนละแมพ) · 13 ธ.ค.
     if (this.layout && this.layout.id !== layout.id) {
@@ -454,6 +457,15 @@ export class ArtWorld implements WorldRenderer {
     return typeof v === "number" && v > 0 ? v : this.scene.cameras.main.zoom;
   }
 
+  /**
+   * (G9.78) จอโหลด (เข้าเกม/เปลี่ยนแมพ) ขึ้นอยู่ไหม · ขึ้น = ภาพแมพเริ่มโหลดเฉพาะของในจอ
+   * ของรอบจอและภาพพื้นรวมรอจนจอเปิด (เน็ตช้าทั้งเส้นไปที่ของที่จอรอ)
+   */
+  setArrivalFocus(on: boolean): void {
+    this.arrivalFocus = on;
+    this.props?.art?.setFocus(on);
+  }
+
   /** ตัวเลขการโหลดพื้นแบบเป็นชิ้น (ไว้ตรวจ FPS และหน่วยความจำ) */
   arrivalCoverage(): number {
     return this.props?.art?.arrivalCoverage() ?? 1;
@@ -471,6 +483,10 @@ export class ArtWorld implements WorldRenderer {
     const bytesAt = Math.max(lastSheetBytesAt(), lastDecodeBytesAt());
     const v = this.lastView;
     if (!v) return { done: 0, total: Math.max(1, total), failures, bytesAt };
+    // (G9.78) รายการของแมพในจอยังไม่ครบ (manifest ยังไม่มา/ยังไม่วาดเฟรมแรกที่จุดมาถึง) = 0
+    // เดิมนับมอนอย่างเดียวไปก่อน สไลม์ใบไม้ (ภาพโหลดก่อนเข้าฉาก) พร้อมทันที จอขึ้น 62% แล้วค้างที่เดิม 21 วินาที
+    // (จอไม่ลดตัวเลข: ของแมพเข้ามาทีหลัง ค่าจริงตกลงไปราว 30% แล้วค่อย ๆ ไต่กลับ)
+    if (this.props?.art && !this.props.art.arrivalKnown) return { done: 0, total: 1, failures, bytesAt };
     for (const m of this.monsters.values()) {
       if (m.hidden || !m.alive) continue;
       if (m.wx < v.x - MONSTER_VIEW_PAD || m.wx > v.x + v.width + MONSTER_VIEW_PAD || m.wy < v.y - MONSTER_VIEW_PAD || m.wy > v.y + v.height + MONSTER_VIEW_PAD) continue;
@@ -1202,7 +1218,8 @@ export class ArtWorld implements WorldRenderer {
 
     // พื้น: วาดเฉพาะส่วนที่อยู่ในกล้อง (ภาพแยกชิ้น: พื้น → น้ำ → เงาของประกอบ → สะพาน)
     if (art) {
-      art.update(view);
+      // (G9.78) จอโหลดขึ้นแล้วตัวเรายังไม่มาในแมพนี้: กล้องยังไม่อยู่ที่จุดมาถึง ยังไม่ขอไฟล์ (ไม่เปลืองเน็ตกับที่ที่จะไม่เห็น)
+      if (!this.arrivalFocus || this.selfView()) art.update(view);
       art.drawGround(ctx, view);
       art.drawFlat(ctx, view);
       if (this.layout?.id === "moon-mirror-01") this.moonRipples.paint(ctx, view, now, this.players.values(), REDUCED_MOTION?.matches ?? CALM);
