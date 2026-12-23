@@ -1,6 +1,8 @@
 @font-face{font-family:Prompt;src:url('/art/v62/fonts/Prompt-SemiBold.ttf') format('truetype');font-weight:600;font-display:swap}
 .character-stages-body{margin:0;display:grid;place-items:center;min-height:100svh;background:#15251b;color:#fff1d0;font-family:Prompt,Tahoma,sans-serif;overflow:auto}
-.character-stages{position:relative;width:min(100vw,177.7778svh);height:min(100svh,56.25vw);min-height:0;max-width:none;padding:0;margin:0;background:url('/art/loading/character-stages.png') center/100% 100% no-repeat;container-type:size;border:0;box-shadow:none;text-align:center;isolation:isolate}
+/* (G1.29 · แชมป์ ทีม G 23 ธ.ค. 2026) จอกว้างหรือสูงกว่า 16:9: ขอบที่เหลือเป็นภาพเดิมเบลอและมืดลง แท่นไม่ขยับ ไม่ถูกตัด */
+.character-stages-body::before{content:'';position:fixed;inset:-6vmax;z-index:-1;background:url('/art/loading/character-stages.png') center/cover no-repeat;filter:blur(26px) brightness(.42) saturate(.85);pointer-events:none}
+.character-stages{position:relative;width:min(100vw,177.7778svh);height:min(100svh,56.25vw);min-height:0;max-width:none;padding:0;margin:0;background:url('/art/loading/character-stages.png') center/100% 100% no-repeat;container-type:size;border:0;box-shadow:0 0 3vmin .4vmin #000b;text-align:center;isolation:isolate}
 .character-stages[hidden]{display:none!important}
 .character-stages button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;box-shadow:none;max-width:none;min-width:0;padding:0;line-height:1.3}
 .character-stages button:focus-visible,.stage-creator-back:focus-visible{outline:2px solid #ffefb1;outline-offset:4px}
@@ -13,22 +15,85 @@
 .stage-rule{width:30%;display:flex;align-items:center;gap:.6em;margin:.55cqh auto;color:#f7cf77;font-size:1.5cqw}
 .stage-rule::before,.stage-rule::after{content:'';height:1px;flex:1;background:linear-gradient(90deg,transparent,#ffe498)}.stage-rule::after{transform:scaleX(-1)}
 .stage-slots{position:absolute;inset:0;pointer-events:none}
-.character-stages .stage-slot{position:absolute;display:block;pointer-events:auto;top:29%;height:53.4%;width:19%;transform:translateX(-50%);background:transparent;border:0;border-radius:12px;overflow:visible}
-.stage-slot:nth-child(1){left:50%;width:24%}.stage-slot:nth-child(2){left:26.4%}.stage-slot:nth-child(3){left:74.2%}
+/* (G1.29) แท่นหนึ่งช่อง = ปุ่มช่อง + ปุ่มลบ · ตำแหน่งเดิม (กลาง 50% กว้าง 24% · ข้าง 26.4% และ 74.2% กว้าง 19%) แต่ไม่ใช้ transform
+   แสงบนแท่นจึงผสมกับภาพพื้นได้ (mix-blend-mode) · --ped-* = หน้าแท่นในภาพ วัดจาก character-stages.png เทียบกล่องช่อง */
+.stage-seat{position:absolute;pointer-events:auto;top:29%;height:53.4%;width:19%;--ped-y:71.7%;--ped-w:84%;--ped-h:13%}
+.stage-seat:nth-child(1){left:38%;width:24%;--ped-y:72.8%;--ped-w:90%;--ped-h:17%}.stage-seat:nth-child(2){left:16.9%}.stage-seat:nth-child(3){left:64.7%}
+.character-stages .stage-slot{position:absolute;display:block;inset:0;width:100%;height:100%;background:transparent;border:0;border-radius:12px;overflow:visible}
 .stage-figure{position:absolute;top:0;left:0;width:100%;height:77%;display:grid;place-items:center;pointer-events:none}
-.stage-figure:not(.stage-empty)::before{content:'';position:absolute;left:31%;bottom:4.5%;width:38%;height:4%;border-radius:50%;background:radial-gradient(ellipse,rgb(0 0 0 / 49%),transparent 72%)}
+.stage-figure:not(.stage-empty)::before{content:'';position:absolute;left:31%;bottom:4.5%;width:38%;height:4%;border-radius:50%;background:radial-gradient(ellipse,rgb(0 0 0 / 49%),transparent 72%);transition:scale .25s ease,opacity .25s ease}
 .stage-figure canvas{position:absolute;inset:0;width:100%;height:100%;max-height:100%;object-fit:contain}
 .stage-figure.stage-empty{top:40%;height:31%;align-items:center}
 .stage-empty span{width:4.2cqw;height:4.2cqw;display:grid;place-items:center;position:relative;font-size:3.3cqw;line-height:1;color:#fff1cc;filter:drop-shadow(0 0 5px #f7a735);text-shadow:0 2px 3px #4b2709}
 .stage-empty span::before{content:'';position:absolute;inset:15%;transform:rotate(45deg);background:#57370b9c;border:2px solid #ffe1a3;box-shadow:0 0 8px #f6b042;z-index:-1;border-radius:6px}
 .stage-label{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;width:92%;height:auto;min-height:8%;bottom:0;left:4%;padding:.25em .35em;background:linear-gradient(#31523a,#102e23);border:2px solid #d4aa61;border-radius:9px;box-shadow:0 2px 3px #362415;color:#fff3d2;font-size:1.38cqw;overflow:hidden}
 .stage-label strong{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stage-job{font-size:.78em;color:#ffe4a4}.stage-job:empty{display:none}
-.stage-slot[aria-pressed=true] .stage-label{border-color:#ffdd8a;box-shadow:0 0 10px #f5b32e70}
+.stage-name-new{display:none}
 .character-stages .stage-enter{position:absolute;top:83.7%;left:37.5%;width:25%;height:7%;border:2px solid #ffe09a;border-radius:1.4cqw;background:linear-gradient(#ffc75f,#bd812a 70%,#916121);color:#fff6d9;text-shadow:0 2px 3px #74420a;box-shadow:0 3px 0 #583611,0 4px 10px #38230c99;font-size:2.2cqw}
 .stage-enter:hover{filter:brightness(1.1)}.stage-enter:disabled{opacity:.55;cursor:wait}
 .stage-motto{position:absolute;top:92.3%;left:25%;width:50%;margin:0;font-size:1.45cqw;text-shadow:0 1px 5px #241a10}
 .stage-message{position:absolute;top:25%;left:26%;width:48%;margin:0;font-size:1.3cqw;color:#fff1d0;text-shadow:0 2px 4px #1d1004}
 .character-stages .stage-logout{position:absolute;left:2.3%;bottom:3.7%;font-size:1.35cqw;text-shadow:0 2px 5px #000}
 .stage-creator{position:fixed!important}.stage-creator .nm-stage{max-width:none;padding:0}.stage-creator .nm-card{text-align:left}.stage-creator-back{position:absolute;left:3%;bottom:7%;z-index:10;background:#183a2ddd;color:#fff1d0;border:1px solid #d9af68;border-radius:5px;padding:.5em 1em;font:inherit;cursor:pointer}
-.stage-slot:not(:first-child) .stage-figure:not(.stage-empty){top:4%;height:69%}
+.stage-seat:not(:first-child) .stage-figure:not(.stage-empty){top:4%;height:69%}
 @media(max-aspect-ratio:1/1){.character-stages{width:100vw;height:56.25vw;min-height:0}.character-stages-body{min-height:100svh}.stage-creator-back{bottom:10%}}
+/* (G1.29) ชี้ = เมาส์อยู่บนแท่นหรือโฟกัสคีย์บอร์ดอยู่ในแท่น · เลือก = .is-chosen (เห็นตลอด ไม่ต้องชี้ · จอสัมผัสใช้อันนี้) */
+.stage-slot::before,.stage-slot::after{content:'';position:absolute;left:50%;top:var(--ped-y);translate:-50% -50%;border-radius:50%;pointer-events:none;mix-blend-mode:screen;opacity:0;transition:opacity .25s ease}
+.stage-slot::before{width:calc(var(--ped-w) * 1.16);height:calc(var(--ped-h) * 1.5);background:radial-gradient(closest-side,#fff2c2 0%,#ffd77ac2 36%,#ffb84a52 68%,transparent 100%)}
+.stage-slot::after{z-index:-1;width:var(--ped-w);height:var(--ped-h);background:radial-gradient(closest-side,transparent 60%,#ffe9a6 79%,#ffc04d8c 89%,transparent 100%)}
+.stage-seat:is(:hover,:focus-within) .stage-slot::before{opacity:.85}
+.stage-seat:is(:hover,:focus-within) .stage-slot::after{opacity:.5}
+.stage-seat.is-chosen .stage-slot::before{opacity:.9}
+.stage-seat.is-chosen .stage-slot::after{opacity:1;animation:stage-ring 2.8s ease-in-out infinite}
+.stage-figure canvas{transform-origin:50% 94%;filter:drop-shadow(0 0 0 #fff1c200) drop-shadow(0 0 0 #ffc45a00) brightness(1) saturate(1);transition:translate .25s ease,filter .25s ease;animation:stage-breathe 4.2s ease-in-out infinite}
+.stage-seat:nth-child(2) canvas{animation-delay:-1.4s}.stage-seat:nth-child(3) canvas{animation-delay:-2.8s}
+.stage-slots:has(:where(.is-chosen.has-character)) .stage-seat:not(:where(.is-chosen)) canvas{filter:drop-shadow(0 0 0 #fff1c200) drop-shadow(0 0 0 #ffc45a00) brightness(.86) saturate(.88)}
+.stage-slots .stage-seat:is(:hover,:focus-within) canvas{translate:0 -2.2%;filter:drop-shadow(0 0 .2cqw #fff1c2) drop-shadow(0 0 .95cqw #ffc45ad9) brightness(1.06) saturate(1.05)}
+.stage-slots .stage-seat.is-chosen canvas{filter:drop-shadow(0 0 .24cqw #fff4d0) drop-shadow(0 0 1.3cqw #ffbf4a) brightness(1.08) saturate(1.06)}
+.stage-seat:is(:hover,:focus-within) .stage-figure:not(.stage-empty)::before{scale:.86;opacity:.75}
+.stage-empty span{transition:scale .22s ease,filter .22s ease}.stage-empty span::before{transition:border-color .22s,box-shadow .22s,background-color .22s}
+.stage-seat:is(:hover,:focus-within,.is-chosen) .stage-empty span{scale:1.1;filter:drop-shadow(0 0 .9cqw #ffc24d) brightness(1.12)}
+.stage-seat:is(:hover,:focus-within,.is-chosen) .stage-empty span::before{border-color:#fff4cf;background:#80561acc;box-shadow:0 0 1.1cqw #ffc04d,inset 0 0 .6cqw #ffd98a88}
+.stage-label{transition:border-color .22s,box-shadow .22s,filter .22s,color .22s}
+.stage-seat:is(:hover,:focus-within) .stage-label{border-color:#ffe9b0;box-shadow:0 0 .9cqw #ffcf6a99,0 2px 3px #362415;filter:brightness(1.18);color:#fffaf0}
+.stage-seat.is-chosen .stage-label{border-color:#ffeab0;background:linear-gradient(#4d7a4c,#1a4630);box-shadow:inset 0 0 0 1px #fff2c180,0 0 0 1px #6b4512,0 0 1.3cqw #ffbd45d9,0 2px 3px #362415;color:#fffaf0}
+.stage-seat:not(.has-character):is(:hover,:focus-within) .stage-name{display:none}.stage-seat:not(.has-character):is(:hover,:focus-within) .stage-name-new{display:block}
+.character-stages .stage-slot:focus-visible{outline:none}.stage-slot:focus-visible .stage-label{outline:2px solid #fff3c4;outline-offset:3px}
+@keyframes stage-breathe{0%,100%{scale:1 1}50%{scale:1.004 1.012}}
+@keyframes stage-ring{0%,100%{opacity:.72}50%{opacity:1}}
+/* (G1.29) ปุ่มลบ: แยกจากปุ่มช่อง อยู่มุมขวาบนของป้ายชื่อ · ขึ้นเฉพาะตัวที่เลือกหรือชี้ · ช่องว่างไม่มีปุ่มนี้ */
+.character-stages .stage-bin{--bin:max(2.3cqw,28px);position:absolute;z-index:2;left:calc(96% - var(--bin) * .62);bottom:calc(3.88cqw + 4px - var(--bin) * .5);width:var(--bin);height:var(--bin);display:grid;place-items:center;padding:0;border:2px solid #d4aa61;border-radius:50%;background:radial-gradient(circle at 50% 32%,#7b3424,#3d1710);color:#ffe7cf;box-shadow:0 2px 4px #1d0d06cc;opacity:0;visibility:hidden;scale:.8;transition:opacity .16s ease,scale .16s ease,visibility 0s linear .16s,box-shadow .16s,border-color .16s}
+.stage-bin svg{width:58%;height:58%;pointer-events:none}
+.stage-seat:is(:hover,:focus-within,.is-chosen) .stage-bin{opacity:1;visibility:visible;scale:1;transition:opacity .16s ease,scale .16s ease,visibility 0s,box-shadow .16s,border-color .16s}
+.character-stages .stage-bin:is(:hover,:focus-visible):not(:disabled){border-color:#ffe39a;background:radial-gradient(circle at 50% 32%,#a5432b,#5a1f13);box-shadow:0 0 .9cqw #ff8a4dcc,0 2px 4px #1d0d06cc}
+.character-stages .stage-bin:disabled{filter:grayscale(.7) brightness(.8);cursor:default}
+/* (G1.29) กล่องยืนยันลบ สีเขียวทองแบบหน้านี้ */
+.stage-delete{box-sizing:border-box;width:min(92vw,31em);max-width:none;max-height:none;padding:1.35em 1.6em 1.3em;border:2px solid #d4aa61;border-radius:14px;background:linear-gradient(#2f5139,#112c20);color:#fff1d0;font:600 clamp(14px,1.15vw,21px)/1.4 Prompt,Tahoma,sans-serif;box-shadow:inset 0 0 0 1px #fff0c033,0 0 0 1px #4b2f10,0 12px 40px #000c;text-align:center}
+.stage-delete::backdrop{background:radial-gradient(#0b1a12a6,#050c08e0)}
+.stage-delete h2{margin:0 0 .55em;font-size:1.45em;line-height:1.2;color:#fff0cf;text-shadow:0 2px 4px #1a1006}
+.stage-delete-who{display:flex;flex-direction:column;gap:.05em;margin:0 auto .75em;padding:.4em 1em;width:fit-content;max-width:100%;box-sizing:border-box;border:1px solid #b99555;border-radius:9px;background:#0d241a99}
+.stage-delete-who strong{font-size:1.2em;overflow-wrap:anywhere}.stage-delete-who small{color:#ffe4a4;font-size:.88em}
+.stage-delete-warn{margin:0 0 .9em;color:#ffb69e}
+.stage-delete label{display:block;margin-bottom:.4em;font-size:.95em;overflow-wrap:anywhere}
+#stage-delete-name{box-sizing:border-box;width:100%;padding:.5em .7em;font:inherit;color:#fff7e0;background:#0a1d14;border:1px solid #b99555;border-radius:8px;text-align:center}
+#stage-delete-name:focus{outline:none;border-color:#ffe199;box-shadow:0 0 0 2px #ffe19955,0 0 .8em #ffc85a55}
+.stage-delete-error{min-height:1.4em;margin:.45em 0 .6em;color:#ffb69e;font-size:.92em}
+.stage-delete-actions{display:flex;gap:.8em;justify-content:center;flex-wrap:wrap}
+.character-stages .stage-delete-actions button{min-width:7.5em;padding:.5em 1.2em;border:2px solid #d4aa61;border-radius:9px;font-size:1em;transition:filter .16s,box-shadow .16s}
+.character-stages .stage-delete-cancel{background:linear-gradient(#2d5a3c,#123324);color:#fff1d0}
+.character-stages .stage-delete-confirm{background:linear-gradient(#b5492f,#7a2414);border-color:#ffcf86;color:#fff4e6;text-shadow:0 1px 2px #4a0f05}
+.character-stages .stage-delete-confirm:disabled{background:linear-gradient(#5b4a3e,#3a2e26);border-color:#8f7a5c;color:#cdbfa9;text-shadow:none;cursor:not-allowed}
+.character-stages .stage-delete-actions button:is(:hover,:focus-visible):not(:disabled){filter:brightness(1.12);box-shadow:0 0 .8em #ffcf6a88}
+/* (G1.29) หน้าสร้างตัวละครจากแท่น: ตัวเลือกและปุ่มมีแสงเดียวกันเมื่อชี้หรือโฟกัส (เฉพาะ .stage-creator ไม่แตะหน้าสร้างอื่น) */
+.stage-creator :is(.nm-sex button,.nm-grid button,.nm-swatches button,.nm-submit,.nm-roll,.nm-undo,[data-lang]),.stage-creator-back{transition:box-shadow .18s ease,border-color .18s ease,filter .18s ease,translate .18s ease}
+.stage-creator :is(.nm-sex button,.nm-grid button):is(:hover,:focus-visible):not(:disabled){border-color:#ffe7a6;box-shadow:0 0 .55em #ffcf6aa6,inset 0 0 .45em #ffd98a40;translate:0 -1px}
+.stage-creator .nm-swatches button:is(:hover,:focus-visible){box-shadow:0 0 0 .12em #fff1c4,0 0 .7em #ffcf6acc;translate:0 -1px}
+.stage-creator :is(.nm-submit,.stage-creator-back):is(:hover,:focus-visible):not(:disabled),.stage-creator-back:is(:hover,:focus-visible){border-color:#ffe7a6;box-shadow:0 0 .8em #ffcf6ab3,0 3px 0 #402610}
+.stage-creator :is(.nm-roll,.nm-undo,[data-lang]):is(:hover,:focus-visible){filter:brightness(1.15) drop-shadow(0 0 .35em #ffcf6acc)}
+/* ข้อความในหน้า (ลบแล้ว ยังอยู่ในเกม กำลังโหลด) อยู่บรรทัดเดียวกับคำโปรย: ซ่อนคำโปรยระหว่างมีข้อความ ไม่ให้ตัวหนังสือซ้อนกัน */
+.character-stages header p{transition:opacity .2s ease}
+.character-stages:has(.stage-message:not(:empty)) header p{opacity:0}
+@media (prefers-reduced-motion:reduce){
+  .stage-figure canvas,.stage-slot::after{animation:none!important}
+  .stage-slot::before,.stage-slot::after,.stage-seat *,.stage-seat *::before,.stage-seat *::after,.stage-creator *,.stage-creator-back{transition-duration:0s!important}
+}
