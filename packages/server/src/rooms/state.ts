@@ -2,31 +2,55 @@
 // ฐานเริ่มต้นจากหัวหน้า ลูกทีม ก ขยายต่อได้
 import { schema, t, type SchemaType } from "@colyseus/schema";
 
+/**
+ * (G18.73 step 1, แชมป์ E 23 ธ.ค. 2026) สวิตช์ UPCLASS_COMPACT_STATE=1 (ค่าเริ่มปิด อ่านครั้งเดียวตอนเปิดเซิร์ฟเวอร์)
+ * ส่ง x y facing ของผู้เล่นและมอนเป็น float32 (4 ไบต์) แทน number (ทศนิยมส่วนใหญ่ 9 ไบต์)
+ * เปลี่ยนแค่การเข้ารหัส: ค่าในหน่วยความจำของเซิร์ฟเวอร์ยังเป็นเลขเต็ม (ตัวตั้งค่าของ schema เก็บค่าที่ใส่ตรง ๆ)
+ * การชน ระยะโจมตี การบันทึก และทุกกติกาบนเซิร์ฟเวอร์จึงอ่านค่าเต็มเหมือนเดิม · เครื่องผู้เล่นได้ค่าปัดที่คลาดไม่เกิน 0.0005 px
+ * (แมพกว้างสุด 8208 px) ต่ำกว่าเกณฑ์แก้ตำแหน่งของเครื่องผู้เล่น (deadZone 1.5 px ระยะขยับ 0.5 px) มาก
+ * เครื่องผู้เล่นอ่านชนิดช่องจากเซิร์ฟเวอร์ตอนเข้าห้อง (reflection) จึงใช้ได้ทั้งเครื่องรุ่นเก่าและใหม่ และย้อนเซิร์ฟเวอร์ได้
+ * ช่องเวลา (dashUntil downAt serverTime ...) ยังเป็น number เพราะเลขเวลาใหญ่เกินความละเอียดของ float32
+ */
+export const compactState = process.env.UPCLASS_COMPACT_STATE === "1";
+const position = () => (compactState ? t.float32() : t.number()).default(0);
+
+/**
+ * (G18.73 step 1b, แชมป์ E 23 ธ.ค. 2026) สวิตช์ UPCLASS_OWNER_FIELDS=1 (ค่าเริ่มปิด อ่านครั้งเดียวตอนเปิดเซิร์ฟเวอร์)
+ * ช่องที่ห่อด้วย own() ส่งเฉพาะเจ้าของตัวละคร (แท็ก OWN_FIELDS ในมุมมองของเครื่องนั้น ดู ./own-fields.ts)
+ * เลือกเฉพาะช่องที่ไม่มีโค้ดเครื่องผู้เล่นตัวไหนอ่านของคนอื่น (ตรวจ 23 ธ.ค.: ป้ายชื่อ รายชื่อปาร์ตี้ มินิแมป ภาพตัวละคร
+ * จอฟื้น การ์ดผู้เล่นอ่านจากข้อความของตัวเอง) · ช่องที่ภาพของคนอื่นใช้ (dashUntil guardUntil wingUntil burstUntil burstRank
+ * rootShield level downAt ฯลฯ) คงส่งทุกคน · เครื่องอื่นไม่ได้ค่าเลย (undefined ไม่ใช่ 0) เพิ่มช่องในนี้ต้องตรวจผู้อ่านก่อน
+ * เซิร์ฟเวอร์ยังถือทุกช่องครบ กติกาทุกข้อ (ปาร์ตี้อ่าน jobLevel มอนใกล้ตัวอ่าน markTargetId) อ่านค่าเดิม
+ */
+export const ownerFields = process.env.UPCLASS_OWNER_FIELDS === "1";
+export const OWN_FIELDS = 1;
+const own = <B extends { view(tag?: number): B }>(b: B): B => (ownerFields ? b.view(OWN_FIELDS) : b);
+
 export const PlayerState = schema({
   id: t.string().default(""),
   name: t.string().default(""),
-  x: t.number().default(0),
-  y: t.number().default(0),
-  facing: t.number().default(0),
+  x: position(),
+  y: position(),
+  facing: position(),
   hp: t.number().default(100),
   maxHp: t.number().default(100),
   level: t.number().default(1),
-  exp: t.number().default(0),
-  expToNext: t.number().default(0),
+  exp: own(t.number().default(0)),
+  expToNext: own(t.number().default(0)),
   disconnected: t.boolean().default(false),
   downAt: t.number().default(0),
   upAt: t.number().default(0),
   /** (ลูกทีม ก 13 ธ.ค.) Dash: PlayerView.dashUntil / dashReadyAt */
   dashUntil: t.number().default(0),
-  dashReadyAt: t.number().default(0),
+  dashReadyAt: own(t.number().default(0)),
   /** (G5.16 แชมป์) PlayerView.guardUntil · ตั้งโล่ถึงเวลานี้ 0 = ไม่ได้ตั้ง */
   guardUntil: t.number().default(0),
   /** (G5.16 V108) PlayerView.guardDefPct · DEF ที่เพิ่มจากบัฟตั้งโล่ 0 = ไม่มี */
   guardDefPct: t.number().default(0),
-  paceUntil: t.number().default(0),
-  rallyShield: t.number().default(0),
+  paceUntil: own(t.number().default(0)),
+  rallyShield: own(t.number().default(0)),
   /** (ลูกทีม ข 14 ธ.ค.) PlayerView.jobLevel · ค่าเติบโตส่วนตัวส่งทาง S2C.growth ไม่อยู่ในสถานะ */
-  jobLevel: t.number().default(1),
+  jobLevel: own(t.number().default(1)),
   /**
    * (G7.16 แชมป์ 15 ธ.ค.) ของที่สวมอยู่ ทุกคนในห้องเห็น · คีย์ = ช่อง EquipSlot (head right-hand left-hand body legs) ค่า = itemTypeId
    * มีเฉพาะช่องที่สวม ถอดแล้วลบคีย์ · เซิร์ฟเวอร์ตั้งจากของที่บันทึกไว้เท่านั้น ดู ./gear.ts · ห้ามเปลี่ยนชื่อ (ทีมภาพใช้วาดชุดบนตัวละคร)
@@ -34,22 +58,22 @@ export const PlayerState = schema({
   gear: t.map("string"),
   forgeLevels: t.map("number"),
   mageTrial: t.boolean().default(false),
-  novice: t.boolean().default(false),
+  novice: own(t.boolean().default(false)),
   starterOutfit: t.boolean().default(false),
   archerTrial: t.boolean().default(false),
   appearance: t.string().default(""),
   wingUntil: t.number().default(0),
-  wingReadyAt: t.number().default(0),
-  wingRank: t.number().default(0),
+  wingReadyAt: own(t.number().default(0)),
+  wingRank: own(t.number().default(0)),
   burstUntil: t.number().default(0),
-  burstReadyAt: t.number().default(0),
+  burstReadyAt: own(t.number().default(0)),
   burstRank: t.number().default(0),
   rootShield: t.number().default(0),
   rootShieldUntil: t.number().default(0),
-  rootsReadyAt: t.number().default(0),
-  sightRank: t.number().default(0),
-  markTargetId: t.string().default(""),
-  markCount: t.number().default(0),
+  rootsReadyAt: own(t.number().default(0)),
+  sightRank: own(t.number().default(0)),
+  markTargetId: own(t.string().default("")),
+  markCount: own(t.number().default(0)),
   /** (G18.30) PlayerView.pageClosed · ปิดหน้าเกมแล้วรอต่อใหม่ (คนอื่นไม่เห็นตัว) */
   pageClosed: t.boolean().default(false),
 });
@@ -59,9 +83,9 @@ export const MonsterState = schema({
   level: t.number().default(1),
   id: t.string().default(""),
   typeId: t.string().default(""),
-  x: t.number().default(0),
-  y: t.number().default(0),
-  facing: t.number().default(0),
+  x: position(),
+  y: position(),
+  facing: position(),
   hp: t.number().default(1),
   maxHp: t.number().default(1),
   mode: t.string().default("idle"),

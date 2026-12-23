@@ -60,6 +60,7 @@ import { moveBody, nearestFree } from "@upclass/shared/rules/collision.ts";
 import { clamp, distance, type Point } from "@upclass/shared/rules/geometry.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
 import { FieldState, PlayerState } from "../rooms/state.ts";
+import { OwnFields } from "../rooms/own-fields.ts";
 import { DashMotor } from "../rooms/dash.ts";
 import { rangedTrial } from "@upclass/shared/data/archer.ts";
 import { playtestIdentity } from "../rooms/mage.ts";
@@ -167,6 +168,8 @@ type BuyCartDecision = Omit<BuyCartResult, "inventory">;
 
 export class TownRoom extends Room<{ state: FieldState }> {
   override state = new FieldState();
+  /** (G18.73) ช่องส่วนตัวส่งเฉพาะเจ้าของ (rooms/own-fields.ts) · สวิตช์ปิด = ไม่ทำอะไร */
+  private readonly own = new OwnFields();
   now = 0;
   rng: Rng = Math.random;
   private cfg: TownRoomConfig = currentTownRoomConfig();
@@ -304,6 +307,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     }
     this.runtimes.set(rt.sessionId, rt);
     this.state.players.set(rt.sessionId, rt.state);
+    // (G18.73) สวิตช์ UPCLASS_OWNER_FIELDS: ช่องส่วนตัวของตัวเองอยู่ในมุมมองก่อนสถานะแรก
+    this.own.show(client, rt.state);
     this.takeSeat(rt.playerId);
     if (!existing) this.exits.arm(rt.playerId, rt.state);
     // รับช่วงตัวละครตอนมีตั๋วค้าง: หน้าใหม่ต้องได้ตั๋วเดิม (ตัวใหม่ไม่มีตั๋วค้าง เพราะออกแล้ว forget)
@@ -345,6 +350,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     rt.state.disconnected = false;
     rt.state.pageClosed = false;
     rt.reconnection = null;
+    this.own.show(client, rt.state);
     // หลุดตอนได้ตั๋วพอดี: ส่งตั๋วเดิมซ้ำ (ยังไม่หมดอายุ)
     const pending = this.exits.pendingTransfer(rt.playerId, this.readClock());
     if (pending) client.send(S2C.transfer, pending);
@@ -355,6 +361,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
   }
 
   override onLeave(client: Client) {
+    this.own.leave(client.sessionId);
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
     this.removeRuntime(rt);

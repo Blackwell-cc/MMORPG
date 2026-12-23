@@ -42,6 +42,8 @@ export interface PartyRoomHandle {
   readonly link: PartyRoomLink;
   /** ข้อมูลปาร์ตี้ตอนมอนตาย: สมาชิกที่มีสิทธิ์ = อยู่ห้องนี้และเชื่อมต่ออยู่ */
   killPartyOf(): PartyOf;
+  /** (G18.73 step 2) ปาร์ตี้ของผู้เล่น (ไม่มี = undefined) · ใช้ตัดสินว่าใครได้รับเหตุการณ์ต่อสู้เสมอ */
+  partyIdOf(playerId: string): string | undefined;
   detach(): void;
 }
 
@@ -99,6 +101,9 @@ export function attachPartyRoom(room: PartyHostRoom, options: PartyRoomOptions =
         if (!p.disconnected && p.id) live.add(p.id);
       });
       return service.killPartyOf((playerId) => live.has(playerId));
+    },
+    partyIdOf(playerId) {
+      return service.partyIdOf(playerId);
     },
     detach() {
       service.removeRoom(link);

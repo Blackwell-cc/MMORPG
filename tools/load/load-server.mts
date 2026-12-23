@@ -25,6 +25,7 @@ import { MAP_ROOMS, TOWN_MAP_ID, roomForMap } from "@upclass/shared/data/world.t
 import { createServer } from "../../packages/server/src/app.ts";
 import { readBetaConfig } from "../../packages/server/src/beta/config.ts";
 import { configureFieldRoom } from "../../packages/server/src/rooms/config.ts";
+import { compactState } from "../../packages/server/src/rooms/state.ts";
 import { betaServerSetup } from "../../packages/server/src/beta/setup.ts";
 import { serverStats } from "../../packages/server/src/beta/instrument.ts";
 import { createDurableServices } from "../../packages/server/src/persistence/index.ts";
@@ -55,6 +56,7 @@ if (crowd !== "on" && crowd !== "off") {
   console.error("--meadow-crowd ต้องเป็น on หรือ off");
   process.exit(2);
 }
+// (G18.73) ส่ง x y facing เป็น float32: ตั้ง UPCLASS_COMPACT_STATE=1 ก่อนเปิด (อ่านตอนโหลดโมดูล บรรทัดเริ่มบอก compact)
 // (G18.69 แชมป์ E 23 ธ.ค.) --near on|off = สวิตช์ส่งเฉพาะมอนใกล้ตัว (ไม่ใส่ = ตาม UPCLASS_NEAR_MONSTERS)
 const near = opt("near", "");
 // (G18.73 step 2 แชมป์ E 23 ธ.ค.) --area on|off = เหตุการณ์ต่อสู้ส่งเฉพาะคนใกล้ (ไม่ใส่ = ตาม UPCLASS_AREA_EVENTS)
@@ -158,4 +160,4 @@ if (heapLog) {
     fs.appendFileSync(heapLog, `${JSON.stringify(line)}\n`);
   }, every * 1000).unref();
 }
-console.log(JSON.stringify({ ev: "load-server", port, saveFile, townPrefix, sync, commitTiming: activeCommitTiming() !== undefined, meadowCrowd: crowd, area: area || (process.env.UPCLASS_AREA_EVENTS === "1" ? "on (env)" : "off"), near: near || (process.env.UPCLASS_NEAR_MONSTERS === "1" ? "on (env)" : "off"), fieldMap: fieldMap || "default", farmCrowd, botLevel: botLevel || "1", maps: Object.keys(MAP_ROOMS).length }));
+console.log(JSON.stringify({ ev: "load-server", port, saveFile, townPrefix, sync, commitTiming: activeCommitTiming() !== undefined, meadowCrowd: crowd, area: area || (process.env.UPCLASS_AREA_EVENTS === "1" ? "on (env)" : "off"), near: near || (process.env.UPCLASS_NEAR_MONSTERS === "1" ? "on (env)" : "off"), fieldMap: fieldMap || "default", farmCrowd, botLevel: botLevel || "1", maps: Object.keys(MAP_ROOMS).length, compact: compactState ? "on (env)" : "off" }));
