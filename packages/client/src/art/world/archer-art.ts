@@ -1,6 +1,7 @@
 import { hasMain } from "../../logic/warrior-look.ts";
 import { forgeGlow } from "./forge-glow.ts";
 import type { ActionEvent, MageBoltEvent } from "@upclass/shared";
+import { eventRate } from "@upclass/shared/rules/attack-speed.ts";
 import { THORNS, ARCHER_THORNS, SEED, ARCHER_SEED, RAIN, BRAND, ARCHER_BRAND, TEMPEST, ARCHER_PIERCE, PIERCE, PIERCE_PATH, ARCHER_BASIC, ARCHER_VOLLEY, VOLLEY, ARCHER_SCALE as scale, ARCHER_SPEED, SHAFT } from "@upclass/shared/data/archer.ts";
 import { AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
@@ -26,7 +27,7 @@ import idle from "../../../playtest/archer.png?url";
 type Ctx = CanvasRenderingContext2D;
 type Point = { x: number; y: number };
 type Mark = Point & { at: number; angle: number; pierce?: boolean };
-type Body = { burstRank:number; burstMs:number; wingMs: number; prev?: Point; walked: number; cast?: { target: string; start: number; angle?: number; id: string; volley: boolean; pierce: boolean; plant:boolean; thorns:boolean; fire:boolean } };
+type Body = { burstRank:number; burstMs:number; wingMs: number; prev?: Point; walked: number; cast?: { target: string; start: number; rate: number; angle?: number; id: string; volley: boolean; pierce: boolean; plant:boolean; thorns:boolean; fire:boolean } };
 type Shot = MageBoltEvent & { origin: Point; d: number; angle: number; last: number; started: number };
 // Rooms without an Archer should not pay to load the animation bundle.
 type Rig = typeof import("./codex/archer/archer.mjs");
@@ -41,6 +42,8 @@ const zero = { x: 0, y: 0, a: 0 };
 // leaves the walk cycle and the world-space trajectory independent.
 const free = 444;
 const shotKey = (action: string, hit: number) => `${action}/${hit}`;
+// (G4.28) ตีไว: เวลาในท่าตามตาราง = เวลาจริง × rate ของเหตุการณ์ (ยิงปกติ ศรสามดอก ศรฝังเมล็ด) · ท่าอื่น rate = 1
+const castMs = (cast: { start: number; rate: number }, now: number) => (now - cast.start) * 1000 * cast.rate;
 function poseAt(ms: number, volley: boolean, pierce: boolean) {
   const move = pierce ? ARCHER_PIERCE : volley ? ARCHER_VOLLEY : ARCHER_BASIC;
   const first = move.beats[0]!.atMs;
@@ -183,7 +186,7 @@ export class ArcherArt {
   }
   cast(e: ActionEvent, start: number) {
     const b = this.bodies.get(e.actorId);
-    if (b && e.targetId) b.cast = { start, target:e.targetId, id:e.actionId, plant:e.moveId===SEED.id || e.moveId===THORNS.id, thorns:e.moveId===THORNS.id, fire:e.moveId===BRAND.id || e.moveId===RAIN.id, volley:e.moveId === VOLLEY.id, pierce:e.moveId === PIERCE.id || e.moveId === TEMPEST.id };
+    if (b && e.targetId) b.cast = { start, rate:eventRate(e), target:e.targetId, id:e.actionId, plant:e.moveId===SEED.id || e.moveId===THORNS.id, thorns:e.moveId===THORNS.id, fire:e.moveId===BRAND.id || e.moveId===RAIN.id, volley:e.moveId === VOLLEY.id, pierce:e.moveId === PIERCE.id || e.moveId === TEMPEST.id };
   }
   launch(e: MageBoltEvent, start: number, monsters: Map<string,SlimeView>) {
     if (e.rain) {
@@ -289,7 +292,7 @@ export class ArcherArt {
     }
     if (!cast || !(cast.pierce || cast.volley || cast.plant || cast.fire)) return;
     c.save(); c.translate(p.x,p.y); c.scale(1/UNIT,1/UNIT);
-    windSeal(c,now-cast.start,cast.pierce,calm,cast.fire,cast.plant);
+    windSeal(c,(now-cast.start)*cast.rate,cast.pierce,calm,cast.fire,cast.plant);
     c.restore();
   }
 
@@ -297,7 +300,7 @@ export class ArcherArt {
     const b = this.bodies.get(p.id)!, art = this.textures!;
     const alive = p.life.kind === "alive";
     if (p.isSelf && !alive) this.seeds.clearMarks();
-    if (b.cast && (!alive || (now-b.cast.start)*1000 >= (b.cast.thorns ? ARCHER_THORNS : b.cast.plant ? ARCHER_SEED : b.cast.fire ? ARCHER_BRAND : b.cast.pierce ? ARCHER_PIERCE : b.cast.volley ? ARCHER_VOLLEY : ARCHER_BASIC).durationMs || p.rigBits & 12)) b.cast = undefined;
+    if (b.cast && (!alive || castMs(b.cast,now) >= (b.cast.thorns ? ARCHER_THORNS : b.cast.plant ? ARCHER_SEED : b.cast.fire ? ARCHER_BRAND : b.cast.pierce ? ARCHER_PIERCE : b.cast.volley ? ARCHER_VOLLEY : ARCHER_BASIC).durationMs || p.rigBits & 12)) b.cast = undefined;
     const target = b.cast && monsters.get(b.cast.target);
     const side = target && Math.abs(target.wx-p.wx)>3 ? Math.sign(target.wx-p.wx) : p.facing;
     const moving = alive && (p.isSelf ? p.walkIntent : p.moving);
@@ -329,7 +332,7 @@ export class ArcherArt {
     art.tailor ??= prepare(art,"forest");
     const outfit03 = noviceLayers(outfitLayers(img,p.rigBits,p.look.head?.key),p.rigBits,p.starterOutfit);
     const images = { ...art, customHead:fittedHead(p.look.head, outfit03, "hood"), face:img.idle, parts:img.rig, shield:img.wolfShield, shadow:img.shadow, outfit03 };
-    const ms = b.cast ? poseAt(Math.max(0,(now-b.cast.start)*1000), b.cast.volley, b.cast.pierce || b.cast.plant || b.cast.fire) : 0;
+    const ms = b.cast ? poseAt(Math.max(0,castMs(b.cast,now)), b.cast.volley, b.cast.pierce || b.cast.plant || b.cast.fire) : 0;
     const targets = target && b.cast ? [{id:b.cast.target,x:target.wx,cy:aim(target).y}] : [];
     const pose = skeleton({kit,hero:{...b.prev,side},targets,moving,time:now*1000,gait:"jog",walked:b.walked,cast:b.cast},ms);
     if (b.cast && hasMain(p.rigBits)) {
@@ -339,10 +342,10 @@ export class ArcherArt {
         const grip=pose.serving;
         c.save(); c.translate(side*k*grip.x,k*grip.y); c.scale(side/UNIT,1/UNIT);
         c.rotate(grip.a*Math.PI/180);
-        if (b.cast.thorns) thornDraw(c,(now-b.cast.start)*1000/ARCHER_THORNS.beats[0].atMs);
-        else if (b.cast.plant) seedDraw(c,(now-b.cast.start)*1000/ARCHER_SEED.beats[0].atMs,calm);
-        else if (b.cast.fire) fireDraw(c,(now-b.cast.start)*1000/ARCHER_BRAND.beats[0].atMs,calm);
-        else windDraw(c,(now-b.cast.start)*1000/ARCHER_PIERCE.beats[0].atMs,calm);
+        if (b.cast.thorns) thornDraw(c,castMs(b.cast,now)/ARCHER_THORNS.beats[0].atMs);
+        else if (b.cast.plant) seedDraw(c,castMs(b.cast,now)/ARCHER_SEED.beats[0].atMs,calm);
+        else if (b.cast.fire) fireDraw(c,castMs(b.cast,now)/ARCHER_BRAND.beats[0].atMs,calm);
+        else windDraw(c,castMs(b.cast,now)/ARCHER_PIERCE.beats[0].atMs,calm);
         c.restore();
       }
     } else actor(c,images,"archer",kit,0,0,k,side,true,{pose});

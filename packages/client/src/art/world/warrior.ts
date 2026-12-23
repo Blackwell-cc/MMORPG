@@ -5,6 +5,7 @@
 import { CharacterLook } from "./character-look.ts";
 import { HpMotion } from "../../logic/hp-motion.ts";
 import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
+import { scaleMove } from "@upclass/shared/rules/attack-speed.ts";
 import { ATTACK, BASIC_ATTACKS, SWORD_MARKS, WARRIOR_POSES } from "./codex/painters.js";
 import type { WorldImages } from "./assets.ts";
 import type { DashFx, LifePose } from "../../view/renderer.ts";
@@ -85,10 +86,13 @@ export function makeAction(spec: {
   angle: number;
   startAt: number;
   own: boolean;
+  /** (G4.28) ตีไว: เวลาท่าทุกช่วงหารด้วยค่านี้ · โครง V99g ของ Codex อ่านเวลาจาก action.move จึงได้ท่าที่เร็วขึ้นโดยไม่แก้ตัวท่า */
+  rate?: number;
 }): WarriorAction | undefined {
   const combo = spec.kind === "basic" ? (spec.comboIndex ?? 0) : 0;
-  const move = getMove(spec.moveId, combo);
-  if (!move) return undefined;
+  const table = getMove(spec.moveId, combo);
+  if (!table) return undefined;
+  const move = scaleMove(table, spec.rate ?? 1);
   const timeline: DemoTimeline =
     spec.kind === "skill" ? ATTACK.sweep : (BASIC_ATTACKS[combo % BASIC_ATTACKS.length] ?? BASIC_ATTACKS[0]!);
   const beat = move.beats[0];
