@@ -527,15 +527,23 @@ class SqliteSaveBackend implements SaveBackend {
     return row ? parseResult(row) : undefined;
   }
 
+  /**
+   * (G18.75 แชมป์ ทีม H 23 ธ.ค. 2026) ผลเก็บของที่ล้ม (ไกล ยังไม่ใช่ของเรา ไม่มีแล้ว) ไม่รอดิสก์ (synchronous NORMAL)
+   * เหตุ: ขอของชิ้นเดิมรัว ๆ = COMMIT FULL ทุกครั้ง · ดิสก์ช้า (จานหมุน ~14 ครั้งต่อวินาที) ลูปค้างได้ 50 วินาที (load-1 23 ธ.ค.)
+   * ไฟดับแล้วผลล้มหาย = ไม่เสียอะไร: ส่ง requestId เดิมอีกครั้งถูกตัดสินใหม่ · ของชิ้นหนึ่งเข้ากระเป๋าได้ครั้งเดียวเพราะ
+   * claimed_drop_id ของผลสำเร็จ ซึ่งยังผ่าน commitPickup ที่รอดิสก์ (กระเป๋าเต็มก็ผ่าน commitPickup จึงยังรอดิสก์)
+   */
   async recordPickupResult(playerId: string, result: PickupResult): Promise<PickupResult> {
     if (result.ok) throw new Error("recordPickupResult ใช้กับผลที่ไม่สำเร็จเท่านั้น ผลสำเร็จต้องผ่าน commitPickup");
-    return this.#transaction("recordPickupResult", () => {
-      const saved = this.#q.insertPickup.run(
-        playerId, result.requestId, result.dropId, null, 0, JSON.stringify(result), Date.now(),
-      );
-      if (Number(saved.changes) === 1) return result;
-      return parseResult(this.#q.pickupById.get(playerId, result.requestId)!);
-    });
+    return this.#withoutDiskWait(() =>
+      this.#transaction("recordPickupResult", () => {
+        const saved = this.#q.insertPickup.run(
+          playerId, result.requestId, result.dropId, null, 0, JSON.stringify(result), Date.now(),
+        );
+        if (Number(saved.changes) === 1) return result;
+        return parseResult(this.#q.pickupById.get(playerId, result.requestId)!);
+      }),
+    );
   }
 
   async commitPickup(input: PickupCommit, rules: BagRules): Promise<PickupResult> {
