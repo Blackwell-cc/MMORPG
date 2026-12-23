@@ -269,7 +269,11 @@ const RECORD_JS = `(() => {
   const r = globalThis.__g428 = { acts: [], rej: [], sends: [], kills: [], sent0: link.sentByType.attack ?? 0, off: [] };
   const mine = new Set();
   r.off.push(link.on("action", (e) => { if (e.actorId === sid) { mine.add(e.actionId); r.acts.push({ moveId: e.moveId, startedAt: e.startedAt, resolvesAt: e.resolvesAt, rate: e.rate, comboIndex: e.comboIndex, kind: e.kind, targetId: e.targetId, requestId: e.requestId }); } }));
-  r.off.push(link.on("hit", (h) => { if (h.killed && h.targetKind === "monster") r.kills.push({ at: Math.round(performance.now()), targetId: h.targetId, mine: mine.has(h.actionId) }); }));
+  r.onMe = { hits: 0, dodged: 0 };
+  r.off.push(link.on("hit", (h) => {
+    if (h.killed && h.targetKind === "monster") r.kills.push({ at: Math.round(performance.now()), targetId: h.targetId, mine: mine.has(h.actionId) });
+    if (h.targetKind === "player" && h.targetId === sid) { r.onMe.hits++; if (h.dodged) r.onMe.dodged++; }
+  }));
   const send = link.sendAttack;
   link.sendAttack = (m) => { r.sends.push({ at: Math.round(performance.now()), requestId: m.requestId, targetId: m.targetId, kind: m.kind }); return send.call(link, m); };
   r.off.push(() => { link.sendAttack = send; });
@@ -302,7 +306,7 @@ async function attackFor(page, job, label) {
   let lastActs = 0, lastActAt = Date.now(), lastWalk = 0, lastRej = 0;
   const end = Date.now() + SECONDS * 1000;
   // Pictures right after a confirmed attack starts (twice: after 6 s and after half the time), so they show the swing itself.
-  const shotAt = [Date.now() + 6000, Date.now() + SECONDS * 500];
+  const shotAt = [Date.now() + 5000, Date.now() + SECONDS * 400, Date.now() + SECONDS * 700];
   let shotFrom = 0;
   while (Date.now() < end) {
     const mob = await page.eval(NEAREST_JS).catch(() => null);
@@ -349,7 +353,7 @@ async function attackFor(page, job, label) {
   }
   if (holding) await page.up(holding.x, holding.y);
   await sleep(1500);
-  const rec = await page.eval("(() => { const r = globalThis.__g428; r.off.forEach((f) => f()); return { acts: r.acts, rej: r.rej, sends: r.sends, kills: r.kills, sent: (__upclass.link.sentByType.attack ?? 0) - r.sent0 }; })()");
+  const rec = await page.eval("(() => { const r = globalThis.__g428; r.off.forEach((f) => f()); return { acts: r.acts, rej: r.rej, sends: r.sends, kills: r.kills, onMe: r.onMe, sent: (__upclass.link.sentByType.attack ?? 0) - r.sent0 }; })()");
   return { ...rec, frames };
 }
 
@@ -402,6 +406,8 @@ function analyse(job, rec, pct) {
     })(),
     rejectReasons: Object.fromEntries([...new Set(rec.rej.map((r) => r.reason))].map((k) => [k, rec.rej.filter((r) => r.reason === k).length])),
     otherMoves: rec.acts.filter((a) => a.moveId !== BASIC_IDS[job]).map((a) => a.moveId),
+    monsterHitsOnMe: rec.onMe?.hits ?? 0,
+    dodgedOnMe: rec.onMe?.dodged ?? 0,
   };
 }
 
@@ -432,7 +438,7 @@ try {
       detail.name = await myName(page);
       detail.map = await page.read("__upclass.scene.mapId");
       const c0 = await combat(page);
-      detail.base = { attackSpeedPct: c0?.attackSpeedPct, castSpeedPct: c0?.castSpeedPct, ...analyse(job, await attackFor(page, job, "base"), c0?.attackSpeedPct ?? 100) };
+      detail.base = { attackSpeedPct: c0?.attackSpeedPct, castSpeedPct: c0?.castSpeedPct, dodgePct: c0?.dodgePct, ...analyse(job, await attackFor(page, job, "base"), c0?.attackSpeedPct ?? 100) };
       check(`${job}-base`, `${job} AGI ตั้งต้น: ตีต่อเนื่องเท่าสูตร ไม่มีคำปฏิเสธเพราะส่งเร็วไป (busy cooldown)`, detail.base.earlyRejects === 0 && detail.base.streakIntervals >= MIN_STREAK[job]
         && Math.abs(detail.base.measuredPerSec / detail.base.expectedPerSec - 1) < 0.02, detail.base);
 
@@ -443,7 +449,7 @@ try {
       await enter(page, query);
       await closeAll(page);
       const c1 = await combat(page);
-      detail.fast = { attackSpeedPct: c1?.attackSpeedPct, ...analyse(job, await attackFor(page, job, "fast"), c1?.attackSpeedPct ?? 100) };
+      detail.fast = { attackSpeedPct: c1?.attackSpeedPct, dodgePct: c1?.dodgePct, ...analyse(job, await attackFor(page, job, "fast"), c1?.attackSpeedPct ?? 100) };
       check(`${job}-fast`, `${job} AGI 72 (+40%): หน้าตัวละครบอก 140% · ตีต่อเนื่องเท่าสูตร · rate 1.4 ในเหตุการณ์ · ไม่มีคำปฏิเสธเพราะส่งเร็วไป`,
         c1?.attackSpeedPct === 140 && detail.fast.earlyRejects === 0 && detail.fast.streakIntervals >= MIN_STREAK[job]
         && Math.abs(detail.fast.measuredPerSec / detail.fast.expectedPerSec - 1) < 0.02 && detail.fast.eventRates.every((r) => r === 1.4), detail.fast);
