@@ -59,6 +59,7 @@ import type { BlockEntry, FriendCommit, FriendGraph, NameLookup, PlayerCard } fr
 import type { FriendStep } from "@upclass/shared/rules/friends.ts";
 import { killRewardRoom } from "./room-rewards.ts";
 import type { RewardPruneBatch } from "./reward-sweeper.ts";
+import { tombstoneKey, type DeleteCharacterInput } from "./deleted-character.ts";
 import type {
   BagRules,
   BuybackCommit,
@@ -476,6 +477,24 @@ class SqliteSaveBackend implements SaveBackend {
     }
     const last = rows[rows.length - 1];
     return { next: rows.length < limit || !last ? null : int(last, "rid"), scanned: rows.length, deleted: drop.length };
+  }
+
+  /**
+   * (G1.28 แชมป์ ทีม H) ลบตัวละครแบบเก็บข้อมูล (deleted-character.ts) ในรายการเดียวที่รอดิสก์:
+   * กุญแจเป็นป้าย ล้าง name_key ลบเพื่อนและคำขอเป็นเพื่อนทั้งสองฝั่ง · ของ เลเวล ภารกิจ ประวัติ อยู่กับ player_id เดิม
+   * ตรวจกุญแจเดิมในคำสั่งเดียวกัน: ส่งซ้ำหรือช่องเปลี่ยนไปแล้ว = false ไม่เขียนอะไร
+   */
+  async deleteCharacter(input: DeleteCharacterInput): Promise<boolean> {
+    const { playerId, playerKey, now } = input;
+    assertText(playerId, "playerId");
+    assertText(playerKey, "playerKey");
+    const tombstone = tombstoneKey(now, playerKey);
+    return this.#transaction("deleteCharacter", (): boolean => {
+      if (Number(this.#q.tombstonePlayer.run(tombstone, now, playerId, playerKey).changes) === 0) return false;
+      this.#q.dropFriendLinksOf.run(playerId, playerId);
+      this.#q.dropFriendRequestsOf.run(playerId, playerId);
+      return true;
+    });
   }
 
   /** กองของตามลำดับที่ได้มา · มีเงิน = บรรทัดเงินบรรทัดแรก (WALLET_STACK_ID) */
@@ -1511,6 +1530,9 @@ interface Statements {
   /** (G18.76) หน้าของตัวกวาดผลเก็บของที่ล้ม */
   pickupPage: Query;
   deleteFailedPickup: StatementSync;
+  tombstonePlayer: StatementSync;
+  dropFriendLinksOf: StatementSync;
+  dropFriendRequestsOf: StatementSync;
   updateProgress: StatementSync;
   stacksOf: Query;
   mergeTarget: Query;
@@ -1608,6 +1630,9 @@ function prepareStatements(db: DatabaseSync): Statements {
     deleteRewardRow: db.prepare("DELETE FROM applied_rewards WHERE rowid = ?"),
     pickupPage: q("SELECT rowid AS rid, ok, created_at FROM pickup_requests WHERE rowid > ? ORDER BY rowid LIMIT ?"),
     deleteFailedPickup: db.prepare("DELETE FROM pickup_requests WHERE rowid = ? AND ok = 0"),
+    tombstonePlayer: db.prepare("UPDATE players SET player_key = ?, name_key = NULL, updated_at = ? WHERE player_id = ? AND player_key = ?"),
+    dropFriendLinksOf: db.prepare("DELETE FROM friend_links WHERE player_id = ? OR friend_id = ?"),
+    dropFriendRequestsOf: db.prepare("DELETE FROM friend_requests WHERE from_id = ? OR to_id = ?"),
     updateProgress: db.prepare("UPDATE players SET level = ?, exp = ?, updated_at = ? WHERE player_id = ?"),
     stacksOf: q("SELECT stack_id, item_type_id, qty, locked, quality_json, (SELECT level FROM forge_levels WHERE stack_id=item_stacks.stack_id) AS forge_level FROM item_stacks WHERE player_id = ? ORDER BY rowid"),
     // (รอบ 10) ของใหม่ไม่รวมเข้ากองที่ล็อก (ล็อก = จำนวนในกองนั้นคงที่) เปิดกองใหม่แทน
