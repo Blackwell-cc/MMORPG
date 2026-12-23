@@ -5,6 +5,8 @@
 // เข้าเมืองครั้งหนึ่งเธรดหลักเสีย 609 ms ใน 47 งาน (ชิ้นพื้นละ 20–30 ms · ภาพแผนที่ทั้งเมือง 248 ms) เฟรมค้าง 60–260 ms
 // → ส่งงานไปเธรดถอดรหัส (bitmap-worker.ts) ได้ ImageBitmap ตัวเดียวกัน (ตัวเลือกเดียวกัน) โอนกลับมาแบบไม่คัดลอก
 // ไม่มี Worker / Worker เปิดไม่ได้ / ?bitmapworker=0 = ทำในเธรดหลักแบบเดิมทุกอย่าง
+// (G9.77) ไบต์ที่มาถึงระหว่างโหลด: onBytes ของผู้เรียก + lastDecodeBytesAt() ให้จอโหลดเปลี่ยนแมพรู้ว่าเน็ตยังมา
+import { readCounted } from "./fetch-bytes.ts";
 
 export type DecodePriority = "high" | "low";
 
@@ -12,7 +14,14 @@ export type DecodeRequest =
   | { t: "go"; id: number; url: string; opts: ImageBitmapOptions; priority: DecodePriority }
   | { t: "stop"; id: number };
 
-export type DecodeReply = { id: number; bitmap: ImageBitmap } | { id: number; error: string };
+export type DecodeReply =
+  | { id: number; bitmap: ImageBitmap }
+  | { id: number; error: string }
+  /** (G9.77) ไบต์ที่ได้แล้วของไฟล์นี้ (ระหว่างโหลด ยังไม่ใช่คำตอบสุดท้าย) */
+  | { id: number; loaded: number; total: number };
+
+/** (G9.77) ไบต์ที่ได้แล้ว / ทั้งไฟล์ (รู้ขนาดจริงเท่านั้น) */
+export type OnBytes = (loaded: number, total: number) => void;
 
 /** ส่วนของ Worker ที่ใช้ (ทดสอบใส่ตัวปลอมได้) */
 export interface WorkerLike {
@@ -22,13 +31,13 @@ export interface WorkerLike {
   terminate?(): void;
 }
 
-export type Decode = (url: string, opts: ImageBitmapOptions, priority: DecodePriority, signal: AbortSignal) => Promise<ImageBitmap>;
+export type Decode = (url: string, opts: ImageBitmapOptions, priority: DecodePriority, signal: AbortSignal, onBytes?: OnBytes) => Promise<ImageBitmap>;
 
 /** ทางเดิม: โหลดและถอดรหัสในเธรดหลัก */
-export const decodeOnMainThread: Decode = async (url, opts, priority, signal) => {
+export const decodeOnMainThread: Decode = async (url, opts, priority, signal, onBytes) => {
   const res = await fetch(url, { signal, priority } as RequestInit);
   if (!res.ok) throw new Error(`${url} ${res.status}`);
-  const blob = await res.blob();
+  const blob = onBytes ? await readCounted(res, onBytes) : await res.blob();
   return createImageBitmap(blob, opts);
 };
 
@@ -39,6 +48,8 @@ const abortError = (): Error => {
 };
 
 interface Waiting {
+  /** (G9.77) ไบต์มาถึงระหว่างโหลด */
+  bytes: OnBytes;
   resolve(b: ImageBitmap): void;
   reject(e: unknown): void;
   /** เธรดถอดรหัสล่ม: ทำงานนี้ใหม่ในเธรดหลัก */
@@ -52,18 +63,25 @@ export class BitmapDecoder {
   private readonly waiting = new Map<number, Waiting>();
   /** งานที่ส่งไปเธรดถอดรหัส / ที่ทำในเธรดหลัก (ไว้รายงานใน __upclassMapArt) */
   readonly stat = { worker: 0, main: 0 };
+  /** (G9.77) เวลาที่ไบต์ของไฟล์ไหนก็ได้มาถึงล่าสุด (นาฬิกาเดียวกับ now) · ยังไม่เคย = -Infinity */
+  bytesAt = -Infinity;
 
   constructor(
     private readonly makeWorker: () => WorkerLike | undefined,
     private readonly fallback: Decode = decodeOnMainThread,
+    private readonly now: () => number = () => performance.now(),
   ) {}
 
   /** ภาพจาก url ถอดรหัสด้วย opts · ยกเลิกด้วย signal (ได้ AbortError) */
-  readonly decode: Decode = (url, opts, priority, signal) => {
+  readonly decode: Decode = (url, opts, priority, signal, onBytes) => {
+    const bytes: OnBytes = (loaded, total) => {
+      this.bytesAt = this.now();
+      onBytes?.(loaded, total);
+    };
     const w = this.ensureWorker();
     if (!w) {
       this.stat.main += 1;
-      return this.fallback(url, opts, priority, signal);
+      return this.fallback(url, opts, priority, signal, bytes);
     }
     if (signal.aborted) return Promise.reject(abortError());
     const id = ++this.nextId;
@@ -77,6 +95,7 @@ export class BitmapDecoder {
       signal.addEventListener("abort", onAbort, { once: true });
       const done = (): void => signal.removeEventListener("abort", onAbort);
       this.waiting.set(id, {
+        bytes,
         resolve: (b) => {
           done();
           resolve(b);
@@ -89,7 +108,7 @@ export class BitmapDecoder {
           done();
           this.stat.worker -= 1;
           this.stat.main += 1;
-          this.fallback(url, opts, priority, signal).then(resolve, reject);
+          this.fallback(url, opts, priority, signal, bytes).then(resolve, reject);
         },
       });
       w.postMessage({ t: "go", id, url, opts, priority });
@@ -122,6 +141,10 @@ export class BitmapDecoder {
 
   private reply(r: DecodeReply): void {
     const job = this.waiting.get(r.id);
+    if ("loaded" in r) {
+      job?.bytes(r.loaded, r.total);
+      return;
+    }
     if (!job) {
       // ยกเลิกไปแล้วแต่ภาพมาถึงทีหลัง: คืนหน่วยความจำทันที
       if ("bitmap" in r) r.bitmap.close();
@@ -155,6 +178,11 @@ export function sharedBitmapDecoder(): BitmapDecoder {
     return new Worker(new URL("./bitmap-worker.ts", import.meta.url), { type: "module", name: "upclass-bitmaps" }) as unknown as WorkerLike;
   });
   return shared;
+}
+
+/** (G9.77) เวลาที่ไบต์ของไฟล์ภาพแมพมาถึงล่าสุด (performance.now) · ยังไม่เคย = -Infinity */
+export function lastDecodeBytesAt(): number {
+  return shared?.bytesAt ?? -Infinity;
 }
 
 /** url เต็ม (Worker อ่าน path สัมพัทธ์เทียบกับไฟล์สคริปต์ของมันเอง ไม่ใช่หน้าเกม) */
