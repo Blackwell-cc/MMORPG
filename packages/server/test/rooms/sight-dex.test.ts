@@ -143,11 +143,11 @@ async function spendDex(p: Seen, label: string, rank: number) {
   // The allocation reloads the saved record, which has no Sight (this test sets the rank in memory only): set it again.
   p.rt().growth.record.skillsLearned[SIGHT.id] = rank;
   const after = await resend(p);
-  for (const k of ["atk", "def", "matk", "mdef", "maxHp", "critPct", "maxMp"] as const) {
+  for (const k of ["atk", "def", "matk", "mdef", "maxHp", "critPct", "maxMp", "attackSpeedPct", "dodgePct", "critDamagePct", "penetrationPct", "castSpeedPct"] as const) {
     const delta = lines.find((l) => l.key === k)?.delta ?? 0;
-    assert.equal((after.combat![k] ?? 0) - (before.combat![k] ?? 0), delta, `${label}: DEX +1 → ${k} preview ${delta}`);
+    assert.equal(Math.round(((after.combat![k] ?? 0) - (before.combat![k] ?? 0)) * 10) / 10, delta, `${label}: DEX +1 → ${k} preview ${delta}`);
   }
-  assert.deepEqual(lines.map((l) => [l.key, l.delta]), [["atk", 1]], `${label}: DEX +1 shows ATK +1`);
+  assert.deepEqual(lines.map((l) => [l.key, l.delta]), after.combat!.profile === "novice" ? [["atk", 1], ["penetrationPct", 0.5]] : [["atk", 1]], `${label}: DEX +1 shows ATK +1 (Novice line: and penetration +0.5%)`);
   assert.equal(client.previewInSync(windowOf(p, after).src), true, `${label}: still in sync after spending`);
 }
 
