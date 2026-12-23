@@ -17,6 +17,7 @@ import { TOWN_MAP_ID, roomForMap } from "@upclass/shared/data/world.ts";
 import { createServer } from "../../packages/server/src/app.ts";
 import { readBetaConfig } from "../../packages/server/src/beta/config.ts";
 import { configureFieldRoom } from "../../packages/server/src/rooms/config.ts";
+import { compactState } from "../../packages/server/src/rooms/state.ts";
 import { betaServerSetup } from "../../packages/server/src/beta/setup.ts";
 import { createDurableServices } from "../../packages/server/src/persistence/index.ts";
 import { CommitTiming, activeCommitTiming } from "../../packages/server/src/persistence/commit-timing.ts";
@@ -45,6 +46,7 @@ if (crowd !== "on" && crowd !== "off") {
   console.error("--meadow-crowd ต้องเป็น on หรือ off");
   process.exit(2);
 }
+// (G18.73) ส่ง x y facing เป็น float32: ตั้ง UPCLASS_COMPACT_STATE=1 ก่อนเปิด (อ่านตอนโหลดโมดูล บรรทัดเริ่มบอก compact)
 // (G18.69 แชมป์ E 23 ธ.ค.) --near on|off = สวิตช์ส่งเฉพาะมอนใกล้ตัว (ไม่ใส่ = ตาม UPCLASS_NEAR_MONSTERS)
 const near = opt("near", "");
 if (near !== "" && near !== "on" && near !== "off") {
@@ -91,4 +93,4 @@ const world: WorldStore = {
 const server = createServer({ ...durable, world }, betaServerSetup(cfg));
 server.onShutdown(() => durable.save.close());
 await server.listen(port, "127.0.0.1");
-console.log(JSON.stringify({ ev: "load-server", port, saveFile, townPrefix, sync, commitTiming: activeCommitTiming() !== undefined, meadowCrowd: crowd, near: near || (process.env.UPCLASS_NEAR_MONSTERS === "1" ? "on (env)" : "off"), fieldMap: fieldMap || "default" }));
+console.log(JSON.stringify({ ev: "load-server", port, saveFile, townPrefix, sync, commitTiming: activeCommitTiming() !== undefined, meadowCrowd: crowd, near: near || (process.env.UPCLASS_NEAR_MONSTERS === "1" ? "on (env)" : "off"), fieldMap: fieldMap || "default", compact: compactState ? "on (env)" : "off" }));

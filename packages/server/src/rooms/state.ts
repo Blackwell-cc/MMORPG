@@ -2,12 +2,24 @@
 // ฐานเริ่มต้นจากหัวหน้า ลูกทีม ก ขยายต่อได้
 import { schema, t, type SchemaType } from "@colyseus/schema";
 
+/**
+ * (G18.73 step 1, แชมป์ E 23 ธ.ค. 2026) สวิตช์ UPCLASS_COMPACT_STATE=1 (ค่าเริ่มปิด อ่านครั้งเดียวตอนเปิดเซิร์ฟเวอร์)
+ * ส่ง x y facing ของผู้เล่นและมอนเป็น float32 (4 ไบต์) แทน number (ทศนิยมส่วนใหญ่ 9 ไบต์)
+ * เปลี่ยนแค่การเข้ารหัส: ค่าในหน่วยความจำของเซิร์ฟเวอร์ยังเป็นเลขเต็ม (ตัวตั้งค่าของ schema เก็บค่าที่ใส่ตรง ๆ)
+ * การชน ระยะโจมตี การบันทึก และทุกกติกาบนเซิร์ฟเวอร์จึงอ่านค่าเต็มเหมือนเดิม · เครื่องผู้เล่นได้ค่าปัดที่คลาดไม่เกิน 0.0005 px
+ * (แมพกว้างสุด 8208 px) ต่ำกว่าเกณฑ์แก้ตำแหน่งของเครื่องผู้เล่น (deadZone 1.5 px ระยะขยับ 0.5 px) มาก
+ * เครื่องผู้เล่นอ่านชนิดช่องจากเซิร์ฟเวอร์ตอนเข้าห้อง (reflection) จึงใช้ได้ทั้งเครื่องรุ่นเก่าและใหม่ และย้อนเซิร์ฟเวอร์ได้
+ * ช่องเวลา (dashUntil downAt serverTime ...) ยังเป็น number เพราะเลขเวลาใหญ่เกินความละเอียดของ float32
+ */
+export const compactState = process.env.UPCLASS_COMPACT_STATE === "1";
+const position = () => (compactState ? t.float32() : t.number()).default(0);
+
 export const PlayerState = schema({
   id: t.string().default(""),
   name: t.string().default(""),
-  x: t.number().default(0),
-  y: t.number().default(0),
-  facing: t.number().default(0),
+  x: position(),
+  y: position(),
+  facing: position(),
   hp: t.number().default(100),
   maxHp: t.number().default(100),
   level: t.number().default(1),
@@ -59,9 +71,9 @@ export const MonsterState = schema({
   level: t.number().default(1),
   id: t.string().default(""),
   typeId: t.string().default(""),
-  x: t.number().default(0),
-  y: t.number().default(0),
-  facing: t.number().default(0),
+  x: position(),
+  y: position(),
+  facing: position(),
   hp: t.number().default(1),
   maxHp: t.number().default(1),
   mode: t.string().default("idle"),
