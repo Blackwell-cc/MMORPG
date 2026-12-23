@@ -66,7 +66,11 @@ test("เปิดวัดหรือไม่เปิด ผลการบ�
   assert.equal(snap.checkpointDetect, true, "ไฟล์จริงอ่าน -shm ได้");
   // ส่งซ้ำก็ COMMIT (รายการว่าง) นับด้วย · รายการที่ล้มก่อน COMMIT ไม่นับ
   assert.equal(snap.byOperation["applyKillReward"]!.count, 6);
-  assert.equal(snap.byOperation["commitPickup"]!.count, 3);
+  // (G18.76) ของชิ้นเดิมที่ถูกเก็บไปแล้ว = ผลล้ม: commitPickup ยกเลิกรายการ (ไม่นับ) แล้วจดด้วย recordPickupResult ไม่รอดิสก์
+  assert.equal(snap.byOperation["commitPickup"]!.count, 2);
+  assert.equal(snap.byOperation["commitPickup"]!.relaxed, 0, "เก็บของสำเร็จยังรอดิสก์");
+  assert.equal(snap.byOperation["recordPickupResult"]!.count, 1);
+  assert.equal(snap.byOperation["recordPickupResult"]!.relaxed, 1, "ผลล้มไม่รอดิสก์");
   assert.equal(snap.byOperation["advanceQuest"]!.count, 2);
   assert.equal(snap.byOperation["setLastMap"]!.relaxed, 1, "แมพล่าสุด = COMMIT ไม่รอดิสก์");
   assert.equal(snap.byOperation["applyKillReward"]!.relaxed, 0, "รางวัลยังรอดิสก์ (ยังไม่เปลี่ยนความทนทาน)");

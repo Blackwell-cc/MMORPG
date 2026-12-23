@@ -531,7 +531,8 @@ class SqliteSaveBackend implements SaveBackend {
    * (G18.75 แชมป์ ทีม H 23 ธ.ค. 2026) ผลเก็บของที่ล้ม (ไกล ยังไม่ใช่ของเรา ไม่มีแล้ว) ไม่รอดิสก์ (synchronous NORMAL)
    * เหตุ: ขอของชิ้นเดิมรัว ๆ = COMMIT FULL ทุกครั้ง · ดิสก์ช้า (จานหมุน ~14 ครั้งต่อวินาที) ลูปค้างได้ 50 วินาที (load-1 23 ธ.ค.)
    * ไฟดับแล้วผลล้มหาย = ไม่เสียอะไร: ส่ง requestId เดิมอีกครั้งถูกตัดสินใหม่ · ของชิ้นหนึ่งเข้ากระเป๋าได้ครั้งเดียวเพราะ
-   * claimed_drop_id ของผลสำเร็จ ซึ่งยังผ่าน commitPickup ที่รอดิสก์ (กระเป๋าเต็มก็ผ่าน commitPickup จึงยังรอดิสก์)
+   * claimed_drop_id ของผลสำเร็จ ซึ่งยังผ่าน commitPickup ที่รอดิสก์
+   * (G18.76) ผลล้มจาก commitPickup (กระเป๋าเต็ม ของถูกเก็บไปแล้ว เยลลี่สอนของคนอื่น) ก็มาทางนี้ ดู commitPickup
    */
   async recordPickupResult(playerId: string, result: PickupResult): Promise<PickupResult> {
     if (result.ok) throw new Error("recordPickupResult ใช้กับผลที่ไม่สำเร็จเท่านั้น ผลสำเร็จต้องผ่าน commitPickup");
@@ -546,41 +547,54 @@ class SqliteSaveBackend implements SaveBackend {
     );
   }
 
+  /**
+   * (G18.76 แชมป์ ทีม H 23 ธ.ค. 2026) ผลสำเร็จรอดิสก์ (FULL) · ผลล้มไม่รอ:
+   * โหมดรอดิสก์เปลี่ยนในรายการไม่ได้ (SQLite: "Safety level may not be changed inside a transaction") แต่รู้ว่ากระเป๋าเต็ม
+   * ก็ต่อเมื่ออยู่ในรายการแล้ว จึงยกเลิกรายการ (ROLLBACK ไม่เขียนอะไร ไม่รอดิสก์) แล้วจดผลล้มด้วย recordPickupResult
+   * ปลอดภัยเพราะทางที่ล้มไม่ได้เขียนแถวอื่น (#addToBag คืน undefined ก่อนเขียนเมื่อกระเป๋าเต็ม · ภารกิจเยลลี่เดินเฉพาะผลสำเร็จ)
+   * และระหว่างยกเลิกกับจดผลไม่มี await คำขออื่นแทรกไม่ได้
+   */
   async commitPickup(input: PickupCommit, rules: BagRules): Promise<PickupResult> {
     const { requestId, playerId, dropId, itemTypeId, qty } = input;
     assertInt(qty, "qty", 1);
-    return this.#transaction("commitPickup", () => {
-      const prior = this.#q.pickupById.get(playerId, requestId);
-      if (prior) return parseResult(prior);
-      if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+    let failed: PickupResult;
+    try {
+      return this.#transaction("commitPickup", () => {
+        const prior = this.#q.pickupById.get(playerId, requestId);
+        if (prior) return parseResult(prior);
+        if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
 
-      let result: PickupResult;
-      if (dropId.startsWith("tutorial-jelly:") && dropId !== "tutorial-jelly:"+playerId) {
-        result={requestId,dropId,ok:false,reason:"not-yet-yours"};
-      } else if (this.#q.claimOf.get(dropId)) {
-        result = { requestId, dropId, ok: false, reason: "not-found" };
-      } else {
-        // เหรียญ (ของเก่าที่ยังดรอปอยู่) เข้ากระเป๋าเงิน ไม่ต้องมีช่องว่าง
-        const stack = itemTypeId === ITEM.coin ? this.#addCoins(playerId, qty) : this.#addToBag(playerId, itemTypeId, qty, rules, input.quality ? JSON.stringify(input.quality) : null);
-        result = stack
-          ? { requestId, dropId, ok: true, stack }
-          : { requestId, dropId, ok: false, reason: "bag-full" };
-      }
-      // Persist the eligible pickup with its item/claim, including shared party loot.
-      // A lost room callback must not cause compensation on the third kill.
-      const tutorial = this.#q.questOf.get(playerId, "guild-journey");
-      if (result.ok && itemTypeId === ITEM.slimeJelly && tutorial && int(tutorial, "progress") >= 1 && int(tutorial, "progress") < 3) {
-        const now = Date.now(), quest = "guild-journey.jelly-received";
-        this.#q.startQuest.run(playerId, quest, 1, now);
-        if (Number(this.#q.insertQuestEvent.run(playerId, quest, "pickup:" + dropId + "#0", now).changes) === 1) {
-          this.#q.stepQuest.run(now, now, playerId, quest);
+        let result: PickupResult;
+        if (dropId.startsWith("tutorial-jelly:") && dropId !== "tutorial-jelly:"+playerId) {
+          result={requestId,dropId,ok:false,reason:"not-yet-yours"};
+        } else if (this.#q.claimOf.get(dropId)) {
+          result = { requestId, dropId, ok: false, reason: "not-found" };
+        } else {
+          // เหรียญ (ของเก่าที่ยังดรอปอยู่) เข้ากระเป๋าเงิน ไม่ต้องมีช่องว่าง
+          const stack = itemTypeId === ITEM.coin ? this.#addCoins(playerId, qty) : this.#addToBag(playerId, itemTypeId, qty, rules, input.quality ? JSON.stringify(input.quality) : null);
+          result = stack
+            ? { requestId, dropId, ok: true, stack }
+            : { requestId, dropId, ok: false, reason: "bag-full" };
         }
-      }
-      this.#q.insertPickup.run(
-        playerId, requestId, dropId, result.ok ? dropId : null, result.ok ? 1 : 0, JSON.stringify(result), Date.now(),
-      );
-      return result;
-    });
+        if (!result.ok) throw new Abort(result);
+        // Persist the eligible pickup with its item/claim, including shared party loot.
+        // A lost room callback must not cause compensation on the third kill.
+        const tutorial = this.#q.questOf.get(playerId, "guild-journey");
+        if (itemTypeId === ITEM.slimeJelly && tutorial && int(tutorial, "progress") >= 1 && int(tutorial, "progress") < 3) {
+          const now = Date.now(), quest = "guild-journey.jelly-received";
+          this.#q.startQuest.run(playerId, quest, 1, now);
+          if (Number(this.#q.insertQuestEvent.run(playerId, quest, "pickup:" + dropId + "#0", now).changes) === 1) {
+            this.#q.stepQuest.run(now, now, playerId, quest);
+          }
+        }
+        this.#q.insertPickup.run(playerId, requestId, dropId, dropId, 1, JSON.stringify(result), Date.now());
+        return result;
+      });
+    } catch (err) {
+      if (!(err instanceof Abort)) throw err;
+      failed = err.value as PickupResult;
+    }
+    return this.recordPickupResult(playerId, failed);
   }
 
   // ---------- ร้านรับซื้อและกระเป๋าเงิน (ฐานข้อมูลรุ่น 3) ----------
