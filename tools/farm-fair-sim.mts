@@ -37,12 +37,6 @@ if (process.env.FAIR_SIM_CHILD !== "1") {
 
 const P = (p: string) => new URL(`../packages/${p}`, import.meta.url).href;
 const POTIONS = await import(P("shared/src/data/consumables.ts"));
-if (MP_AMOUNT !== 1) {
-  // ต้องเป็นตารางเดียวกับที่เซิร์ฟเวอร์และ auto-hunt โหลด (ชื่อแพ็กเกจ) ไม่งั้นแก้ฝั่งเดียว
-  const viaPackage = await import("@upclass/shared/data/consumables.ts");
-  if (viaPackage.CONSUMABLES !== POTIONS.CONSUMABLES) throw new Error("--mp-amount: ตารางยาคนละชุดกับของเซิร์ฟเวอร์");
-  for (const def of Object.values(POTIONS.CONSUMABLES) as any[]) if ((def.mp ?? 0) > 0) def.mp = Math.round(def.mp * MP_AMOUNT);
-}
 const { C2S, S2C } = await import(P("shared/src/index.ts"));
 const { ROOM_STAIRS, ROOM_HOLLOWWOOD } = await import(P("shared/src/data/world.ts"));
 const { expToNextLevel } = await import(P("shared/src/data/progression.ts"));
@@ -124,6 +118,12 @@ const SEED = opt("seed", "") === "" ? undefined : Number(opt("seed", ""));
  * ซึ่งเซิร์ฟเวอร์ (FieldRoom consumableOf) และ huntSupplies ใช้ร่วมกัน · ไม่แตะ consumables.ts
  */
 const MP_AMOUNT = Number(opt("mp-amount", "1"));
+if (MP_AMOUNT !== 1) {
+  // ต้องเป็นตารางเดียวกับที่เซิร์ฟเวอร์และ auto-hunt โหลด (ชื่อแพ็กเกจ) ไม่งั้นแก้ฝั่งเดียว
+  const viaPackage = await import("@upclass/shared/data/consumables.ts");
+  if (viaPackage.CONSUMABLES !== POTIONS.CONSUMABLES) throw new Error("--mp-amount: ตารางยาคนละชุดกับของเซิร์ฟเวอร์");
+  for (const def of Object.values(POTIONS.CONSUMABLES) as any[]) if ((def.mp ?? 0) > 0) def.mp = Math.round(def.mp * MP_AMOUNT);
+}
 function seedRandom(seed: number) {
   let a = seed >>> 0;
   Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
