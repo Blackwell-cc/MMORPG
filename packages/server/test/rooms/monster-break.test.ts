@@ -1,5 +1,5 @@
 // (G6.10 แชมป์ 15 ธ.ค. 2026) โล่มอน BREAK สตัน โบนัส ในห้องแมพจริง · ทดสอบทั้งกรณีเปิดและปิด
-// ค่าโล่สไลม์ 42 สตัน 1150 โบนัส 35% เป็นค่าทดลอง ยังไม่อนุมัติ · Warrior Lv.1 ตีปกติ 18 → 24 → 36 สกิล 74 (ตัวสุ่ม 0.1 ไม่ติดคริติคอล)
+// ค่าโล่สไลม์ 42 สตัน 1150 โบนัส 35% เป็นค่าทดลอง ยังไม่อนุมัติ · Warrior Lv.1 ตีปกติ 18 → 24 → 36 สกิล 60 (ตัวสุ่ม 0.1 ไม่ติดคริติคอล)
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
@@ -49,23 +49,23 @@ test("ปิดสวิตช์เฉพาะห้องทดสอบ: ไ
   assert.equal(a.hits[0]!.broke, undefined);
 });
 
-test("โล่แตกพร้อมส่วนเกินเข้า HP: สกิล 74 = โล่ 42 + HP 32 สตัน 1150 แล้วฟื้นกลับมาสู้", async () => {
+test("โล่แตกพร้อมส่วนเกินเข้า HP: สกิล 60 = โล่ 42 + HP 18 สตัน 1150 แล้วฟื้นกลับมาสู้", async () => {
   const { room } = await breakRoom();
   const a = await join(colyseus, room, "key-overflow-a", "A");
   const slime = room.monster(SLIME)!;
   assert.deepEqual([slime.state.shield, slime.state.shieldMax], [42, 42], "เกิดมาโล่เต็ม");
   await swing(room, a, "skill");
   room.advance(300); // จังหวะโดนของสกิล 258
-  assert.deepEqual([slime.state.shield, slime.state.hp, slime.state.mode], [0, 88, "stunned"]);
+  assert.deepEqual([slime.state.shield, slime.state.hp, slime.state.mode], [0, 102, "stunned"]);
   await until(() => a.hits.length === 1, "ได้ผลโดน");
   const hit = a.hits[0]!;
   assert.deepEqual(
     [hit.damage, hit.absorbed, hit.shieldAfter, hit.broke, hit.bonusPct, hit.hpAfter, hit.killed],
-    [74, 42, 0, true, 0, 88, false],
+    [60, 42, 0, true, 0, 102, false],
     "damage ของมอนมีโล่ = โล่ที่หัก + HP ที่หัก",
   );
   assert.equal(hit.stunUntil, slime.state.stunUntil);
-  assert.equal(slime.damageBy.get(playerId(room, a)), 74, "เครดิต EXP นับโล่ที่หักด้วย (ชั่วคราว รอเจ้าของ)");
+  assert.equal(slime.damageBy.get(playerId(room, a)), 60, "เครดิต EXP นับโล่ที่หักด้วย (ชั่วคราว รอเจ้าของ)");
 
   // สตัน: ไม่เดิน ไม่โจมตี ไม่ถอยตามแรงดัน
   const stunEnds = slime.state.stunUntil;

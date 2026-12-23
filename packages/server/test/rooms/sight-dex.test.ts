@@ -28,6 +28,7 @@ import { emptyCollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { activeGearTotals, gearCombat, type GearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import type { GearStats } from "@upclass/shared/rules/derived-stats.ts";
 import { noviceCombat, noviceStats } from "@upclass/shared/rules/novice.ts";
+import { NOVICE } from "@upclass/shared/data/novice.ts";
 import { createServer } from "../../src/app.ts";
 import { createDurableServices, type DurableServices } from "../../src/persistence/index.ts";
 import { wrapNoviceLab } from "../../src/testing/novice-lab.ts";
@@ -206,8 +207,8 @@ for (const path of ["novice", "normal"] as const) {
             const added = seat().record.statsAdded;
             assert.equal(g.sightDex, sight, `${label}: S2C.growth.sightDex`);
             assert.equal(seat().sightDex, sight);
-            // What the skill text promises reaches the formula: ATK +1 per rank while a bow is held, nothing else moves.
-            assert.deepEqual({ ...g.combat! }, { ...zero.combat!, atk: zero.combat!.atk + sight }, `${label}: Sight DEX gives ATK +${sight}`);
+            // What the skill text promises reaches the formula: ATK +1 per rank while a bow is held, and (G4.28) the armor penetration every point of DEX gives. Nothing else moves.
+            assert.deepEqual({ ...g.combat! }, { ...zero.combat!, atk: zero.combat!.atk + sight, penetrationPct: Math.round((zero.combat!.penetrationPct! + sight * NOVICE.penetrationPerDex) * 10) / 10 }, `${label}: Sight DEX gives ATK +${sight}`);
             assert.deepEqual(
               { ...g.combat! },
               { ...noviceCombat(me().level, "archer", { ...added, dex: added.dex + sight }, { ...seat().noviceGear() }) },

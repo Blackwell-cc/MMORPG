@@ -204,7 +204,7 @@ async function makeCharacter(spec: Spec, key: string): Promise<string> {
   const grant = async (tag: string, toLevel: number, fromLevel: number, jobId: string, job: { jobLevel: number; jobExp: number }) => {
     let gained = 0;
     for (let L = fromLevel; L < toLevel; L++) gained += expToNextLevel(L);
-    const next = applyJobExpGain(job.jobLevel, job.jobExp, jobExpFromBaseExp(gained));
+    const next = applyJobExpGain(job.jobLevel, job.jobExp, jobExpFromBaseExp(gained), jobId);
     await save.applyKillReward({ rewardId: `fair:${key}:${tag}`, playerId: prog.playerId, expGained: gained, newLevel: toLevel, newExp: 0,
       jobExpGained: jobExpFromBaseExp(gained), newJobLevel: next.jobLevel, newJobExp: next.jobExp, rewardJobId: jobId });
   };

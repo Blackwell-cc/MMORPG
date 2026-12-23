@@ -5,6 +5,8 @@ import type { ColyseusTestServer } from "@colyseus/testing";
 import { bootFreePort } from "./boot-free-port.ts";
 import { C2S, type ActionEvent } from "@upclass/shared";
 import { ITEM } from "@upclass/shared/data/items.ts";
+import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
+import { WARRIOR_SKILL1 } from "@upclass/shared/data/warrior.ts";
 import { createServer } from "../../src/app.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
 import type { ServerServices } from "../../src/services.ts";
@@ -28,6 +30,8 @@ after(async () => {
 });
 
 const SLIME = "slime-1";
+/** ดาเมจดาบกวาดหนึ่งครั้ง (ตัวสุ่มคงที่ ไม่ติดคริติคอล) */
+const SWEEP = WARRIOR_SKILL1.beats[0]!.damage;
 
 /** ตีปกติ 1 ครั้งไปที่ตำแหน่งสไลม์ แล้วเดินเวลา 450 มิลลิวินาที (เกินจังหวะโดนและท่าจบ แต่ยังอยู่ในช่วงคอมโบ) */
 async function basicHit(room: FieldRoom, p: TestPlayer, requestId = newRequestId()) {
@@ -91,17 +95,38 @@ test("ฆ่ามอนได้ EXP ตามตาราง เลเวล�
     expGained: 12,
     level: 2,
     exp: 7,
-    expToNext: 90,
+    expToNext: 130,
     leveledUp: true,
     // (14 ธ.ค. ขั้น 2) Job EXP = EXP 12 × 0.5 · ยังไม่ถึง 60 จึงยัง Job 1
     jobExpGained: 6,
     jobLevel: 1,
     jobLeveledUp: false,
   });
-  assert.deepEqual([me.level, me.exp, me.expToNext, me.maxHp, me.hp], [2, 7, 90, 112, 112], "เลเวล 2 HP สูงสุด 112 และฟื้นเต็ม");
+  assert.deepEqual([me.level, me.exp, me.expToNext, me.maxHp, me.hp], [2, 7, 130, 112, 112], "เลเวล 2 HP สูงสุด 112 และฟื้นเต็ม");
   await room.settleSaves();
   const saved = await services.save.loadOrCreatePlayer("key-level-up-1", "Lv");
   assert.deepEqual([saved.level, saved.exp], [2, 7], "บันทึกถาวรผ่าน SaveStore");
+});
+
+test("(G4.27) มอนที่เลเวลต่ำกว่าผู้เล่น 5/8/11 ขึ้นไปให้ EXP และ Job EXP เหลือ 70/40/10% ทั้งรางวัลและที่บันทึก", async () => {
+  assert.equal(SLIME_LEAF.level ?? 1, 1);
+  // สไลม์ Lv 1 ให้ EXP 12 Job EXP 6 · ปัดลง ไม่ต่ำกว่า 1
+  for (const [level, exp, jobExp, expPct] of [[5, 12, 6, undefined], [6, 8, 4, 70], [9, 4, 2, 40], [12, 1, 1, 10]] as const) {
+    const key = `key-level-gap-${level}`;
+    const { playerId } = await services.save.loadOrCreatePlayer(key, "Gap");
+    await services.save.applyKillReward({ rewardId: `seed-${key}`, playerId, expGained: 1, newLevel: level, newExp: 0 });
+    const { room } = await makeRoom(colyseus, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1000, y: 800 } });
+    const a = await join(colyseus, room, key, "Gap");
+    room.monster(SLIME)!.state.hp = 1;
+    await basicHit(room, a);
+    await until(() => a.rewards.length === 1, `รางวัลของ Lv ${level}`);
+    const r = a.rewards[0]!;
+    assert.deepEqual([r.expGained, r.jobExpGained, r.expPct, r.level, r.exp], [exp, jobExp, expPct, level, exp], `Lv ${level}`);
+    await room.settleSaves();
+    const saved = await services.save.loadOrCreatePlayer(key, "Gap");
+    assert.deepEqual([saved.level, saved.exp], [level, exp], `บันทึกของ Lv ${level}`);
+    await a.sdk.leave();
+  }
 });
 
 test("สองคนตีตัวเดียวกัน แบ่ง EXP ตามดาเมจ รหัสรางวัลไม่ซ้ำต่อคน และของดรอปเป็นสิทธิ์คนตีมากสุด", async () => {
@@ -205,8 +230,8 @@ test("ดาบกวาดฟันเดียว: โดนทุกตัว
   for (const id of ["slime-1", "slime-2", "slime-3"]) {
     assert.deepEqual(
       monsterHits().filter((h) => h.targetId === id).map((h) => [h.hitIndex, h.damage, h.hpAfter]),
-      [[0, 74, 46]],
-      `${id} โดนครั้งเดียว 74`,
+      [[0, SWEEP, SLIME_LEAF.maxHp - SWEEP]],
+      `${id} โดนครั้งเดียว ${SWEEP}`,
     );
   }
   for (const id of ["slime-4", "slime-5", "slime-6"]) assert.equal(room.monster(id)!.state.hp, 120, `${id} ไม่โดน`);
@@ -228,7 +253,7 @@ test("ดาบกวาดฟันเดียว: โดนทุกตัว
   assert.equal(monsterHits().length, 3, "ทั้งการใช้ครั้งนี้และรหัสซ้ำ รวมแล้วโดนตัวละครั้งเดียว");
   assert.equal(a.actions.filter((e) => e.requestId === "sweep").length, 1, "ประกาศท่าครั้งเดียว");
   assert.equal(a.rejected.length, 0);
-  assert.equal(room.monster("slime-1")!.state.hp, 46);
+  assert.equal(room.monster("slime-1")!.state.hp, SLIME_LEAF.maxHp - SWEEP);
 });
 
 /** เดินเวลาทีละรอบคำนวณจนเงื่อนไขเป็นจริง */
@@ -362,7 +387,7 @@ test("มอนตายระหว่างเตือน ท่าทุบ�
   const b = await join(colyseus, room, "key-cancel-b", "B");
   const aim = { aimX: 1100, aimY: 800 };
   room.monster(SLIME)!.attackCount = 2; // บังคับให้ท่าถัดไปเป็นท่าทุบ (ท่าที่ 3 ของวง)
-  // A ตีปกติ 3 จังหวะ (18+24+36) B ใช้ดาบกวาด (74) รวม 152 ตายก่อนท่าทุบลง
+  // A ตีปกติ 3 จังหวะ (18+24+36) B ใช้ดาบกวาด (60) รวม 138 ตายก่อนท่าทุบลง
   await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", ...aim });
   await sendAndWait(room, b, C2S.attack, { requestId: newRequestId(), kind: "skill", ...aim });
   room.advance(250);

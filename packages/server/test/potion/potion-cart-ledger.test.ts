@@ -1,7 +1,7 @@
 // ร้านยารอบ 2: ซื้อทั้งตะกร้าที่ชั้นบริการ + SQLite จริง · เพิ่มโดยหัวหน้า 14 ธันวาคม 2026
 // สำเร็จ · เงินไม่พอ · กระเป๋าเต็ม (ย้อนทุกบรรทัด) · บรรทัดผิดรูป · ร้านผิด · ส่งซ้ำ (ทีละครั้งและพร้อมกัน) · ปิดเปิดไฟล์บันทึก
 // ฐานข้อมูลรุ่น 6 ต่อท้ายรุ่น 5 ได้โดยข้อมูลเดิมอยู่ครบ
-// ตัวเลข (ราคา 12/30/75 เพดาน 9,999 ต่อบรรทัด) เป็นค่าทดลอง ยังไม่อนุมัติ เทสต์อ่านจากตาราง
+// ตัวเลข (ราคา HP 8/18/42 เพดาน 9,999 ต่อบรรทัด) เป็นค่าทดลอง ยังไม่อนุมัติ เทสต์อ่านจากตาราง
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -56,8 +56,8 @@ const qtyOf = (bag: ItemStack[], type: string) => bag.filter((st) => st.itemType
 const cart = (s: DurableServices, playerId: string, requestId: string, lines: unknown, npcId = SHOP) =>
   s.items.buyCart({ requestId, playerId, npcId, lines });
 
-test("ค่าทดลองรอบ 2: ราคา 12 / 30 / 75 · เพดาน 9,999 ต่อบรรทัด · ฐานข้อมูลรุ่น 6", () => {
-  assert.deepEqual([S, M, L].map(price), [12, 30, 75]);
+test("ค่าทดลอง (G4.26): ราคา 8 / 18 / 42 · เพดาน 9,999 ต่อบรรทัด · ฐานข้อมูลรุ่น 6", () => {
+  assert.deepEqual([S, M, L].map(price), [8, 18, 42]);
   assert.equal(BUY_MAX_QTY, 9999);
   assert.equal(SCHEMA_VERSION >= 6, true); // (อุปกรณ์ขั้น B 14 ธ.ค.) รุ่นล่าสุดเป็น 7 แล้ว ตรวจใน equip-ledger.test.ts
 });

@@ -27,10 +27,10 @@ test("G6.86 HP: the smallest potion that lifts us back to the line, else the lar
 });
 
 test("G6.86 MP: the same four cases", () => {
-  // MP line 30% of 200 = 60 · small 16, medium 40, large 100 MP (shared data)
-  assert.equal(huntSupplies(at55, full, 30, 200, own(mS, mM)).use, mM, "30/200: small reaches 46, medium reaches 70");
-  assert.equal(huntSupplies(at55, full, 50, 200, own(mS, mM)).use, mS, "50/200: small already reaches 66");
-  assert.equal(huntSupplies(at55, full, 30, 200, own(mS)).use, mS, "only small owned");
+  // MP line 30% of 200 = 60 · small 30, medium 80, large 200 MP (shared data)
+  assert.equal(huntSupplies(at55, full, 20, 200, own(mS, mM)).use, mM, "20/200: small reaches 50, medium reaches 100");
+  assert.equal(huntSupplies(at55, full, 50, 200, own(mS, mM)).use, mS, "50/200: small already reaches 80");
+  assert.equal(huntSupplies(at55, full, 20, 200, own(mS)).use, mS, "only small owned");
   assert.equal(huntSupplies(at55, full, 2, 1000, own(mS, mM, mL)).use, mL, "nothing reaches 300: the largest owned");
 });
 
@@ -41,12 +41,13 @@ test("G6.86 the heal amounts come from the item data: a changed amount changes t
   assert.equal(huntSupplies(at55, me, 100, 100, own(S, M), bigSmall).use, S, "small heals 80 now: 173 reaches the line");
   const swapped = { ...CONSUMABLES, [S]: { ...CONSUMABLES[S]!, heal: 120 }, [M]: { ...CONSUMABLES[M]!, heal: 30 } };
   assert.equal(huntSupplies(at55, { hp: 5, maxHp: 1000 }, 100, 100, own(S, M), swapped).use, S, "the largest by data, not by name");
-  const mpData = { ...CONSUMABLES, [mS]: { ...CONSUMABLES[mS]!, mp: 30 } };
-  assert.equal(huntSupplies(at55, full, 30, 200, own(mS, mM), mpData).use, mS, "small MP restores 30 now: 60 reaches the line");
+  const mpData = { ...CONSUMABLES, [mS]: { ...CONSUMABLES[mS]!, mp: 40 } };
+  assert.equal(huntSupplies(at55, full, 20, 200, own(mS, mM)).use, mM);
+  assert.equal(huntSupplies(at55, full, 20, 200, own(mS, mM), mpData).use, mS, "small MP restores 40 now: 60 reaches the line");
   // no heal numbers written in the AUTO code itself
   const src = readFileSync(new URL("../src/logic/auto-hunt.ts", import.meta.url), "utf8");
   const body = src.slice(src.indexOf("export function huntSupplies"), src.indexOf("type Mob = "));
-  assert.doesNotMatch(body, /\b(40|250|16)\b/, "amounts are read from the table (100 appears only as the percent base)");
+  assert.doesNotMatch(body, /\b(40|250|30|80|200)\b/, "amounts are read from the table (100 appears only as the percent base)");
 });
 
 test("G6.86 unchanged: when to drink, HP before MP, missing sizes, empty bag, full bag", () => {

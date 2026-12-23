@@ -50,12 +50,25 @@ test("episodes 2–6 persist ordered objectives, reject wrong credit and pay onc
  assert.deepEqual(await s.save.getInventory(id),after);
  }
  assert.equal((await s.mainQuest!.view(id)).status,"complete");
- const progress=await s.tutorial.progress(id);assert.equal(progress.level,6); // 770 Base EXP without simulated kill rewards
+ const progress=await s.tutorial.progress(id);assert.equal(progress.level,5);assert.equal(progress.exp,70); // 770 Base EXP without simulated kill rewards: 60+130+210+300, 70 left (G4.27)
  const qty=(type:string)=>(s.save.getInventory(id)).then(b=>b.filter(x=>x.itemTypeId===type).reduce((n,x)=>n+x.qty,0));
  assert.equal(await qty(ITEM.coin),120);
 
  assert.equal(await qty("potion.hp-s"),10);assert.equal(progress.jobLevel,4);assert.equal(progress.jobExp,105);
  assert.equal((await s.mainQuest!.view(other)).status,"locked");
+});
+test("quest Job EXP of a class character counts on the class Job table (G4.27)",async t=>{
+ const s=tempSaves(t).open(),id=await seed(s);
+ await s.save.applyKillReward({rewardId:"to10",playerId:id,expGained:4240,newLevel:10,newExp:0});
+ assert.equal((await s.save.changeFirstClass!({playerId:id,jobId:"warrior",level:10})).ok,true);
+ for(const q of MAIN_QUEST_DATA){
+ let v=await s.mainQuest!.view(id);assert.equal((await s.mainQuest!.act(id,request(q.id,"accept"),v.npc.mapId,v.npc)).ok,true);
+ await finishObjectives(s,id);v=await s.mainQuest!.view(id);
+ assert.equal((await s.mainQuest!.act(id,request(q.id,"submit"),v.npc.mapId,v.npc)).ok,true);
+ }
+ const g=await s.save.loadGrowth(id);
+ // 385 Job EXP in all: the class needs 250 for Job 2. The trainee table (60, 90, 130) would give Job 4 with 105 left.
+ assert.deepEqual([g.jobId,g.jobLevel,g.jobExp],["warrior",2,135]);
 });
 test("reward failure rolls back progress and all grants before retry",async t=>{
  const db=tempSaves(t),s=db.open(),id=await seed(s),v=await s.mainQuest!.view(id);

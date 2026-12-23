@@ -30,6 +30,9 @@ import {
 } from "../../src/rooms/monsters.ts";
 import { join, makeRoom, newRequestId, sendAndWait, until, type TestPlayer } from "./helpers.ts";
 
+/** ดาเมจดาบกวาดหนึ่งครั้ง (ตัวสุ่มคงที่ ไม่ติดคริติคอล) */
+const SWEEP = WARRIOR_SKILL1.beats[0]!.damage;
+
 let colyseus: ColyseusTestServer;
 
 before(async () => {
@@ -111,7 +114,7 @@ test("สไลม์ถูกดาบกวาดดันไปทางต�
   const r = SLIME_LEAF.bodyRadius;
   await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "skill", skillId: "warrior.skill1", aimX: 1200, aimY: 800 });
   room.advance(300);
-  assert.equal(slime.hp, 120 - 74, "โดนดาบกวาด (ดันถอย 76)");
+  assert.equal(slime.hp, SLIME_LEAF.maxHp - SWEEP, "โดนดาบกวาด (ดันถอย 76)");
   let maxX = slime.x;
   for (let t = 0; t < 500; t += 50) {
     room.advance(50);
@@ -565,10 +568,10 @@ test("ตีข้ามลำธาร (ผังจริง): น้ำกั
   me.x = ACROSS_PLAYER.x;
   me.y = ACROSS_PLAYER.y;
 
-  // ดาบกวาดข้ามน้ำ: โดนเต็ม 74 (ตัวสุ่มคงที่ ไม่ติดคริติคอล) สไลม์โกรธแล้วไล่ แต่ข้ามน้ำไม่ได้
+  // ดาบกวาดข้ามน้ำ: โดนเต็ม (ตัวสุ่มคงที่ ไม่ติดคริติคอล) สไลม์โกรธแล้วไล่ แต่ข้ามน้ำไม่ได้
   await sweepAtSlime();
   room.advance(300);
-  assert.equal(slime.hp, SLIME_LEAF.maxHp - 74, "ดาบกวาดโดนข้ามน้ำ");
+  assert.equal(slime.hp, SLIME_LEAF.maxHp - SWEEP, "ดาบกวาดโดนข้ามน้ำ");
   advanceApart(6000);
   assert.ok(slime.hp > 0);
 });
@@ -579,7 +582,7 @@ test("(ลูกทีม ง 14 ธ.ค.) Q ล็อกตัวใกล้�
   await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "skill", skillId: "warrior.skill1", aimX: me.x + 200, aimY: me.y });
   room.advance(300);
   assert.equal(me.facing, Math.PI, "หันไปทางสไลม์ (ตะวันตก) ไม่ใช่ทางเมาส์");
-  assert.equal(slime.hp, SLIME_LEAF.maxHp - 74, "โดน 74 เท่ากับดาบกวาดที่เล็งเอง (เทสต์ ตีข้ามลำธาร ข้างบน) · สกิลเลือกแค่ทิศ ระยะ 320 เท่าเดิม");
+  assert.equal(slime.hp, SLIME_LEAF.maxHp - SWEEP, "โดนเท่ากับดาบกวาดที่เล็งเอง (เทสต์ ตีข้ามลำธาร ข้างบน) · สกิลเลือกแค่ทิศ ระยะ 320 เท่าเดิม");
 
   // สไลม์ที่อยู่ไกลเกินระยะพัด (ข้ามน้ำ 360): ล็อกไม่ได้ เมาส์ชี้ทางอื่นก็ไม่โดน เล็งเองก็ไม่โดน
   const far = await crossWaterScene("key-across-water-q-far", { player: { x: ACROSS_SLIME.x + 360, y: ACROSS_SLIME.y } });
@@ -682,7 +685,7 @@ async function lureRun(key: string, rule: GiveUpReset) {
   const { room, me, slime } = scene;
   await scene.sweepAtSlime();
   room.advance(SWEEP_LANDS_MS);
-  assert.equal(slime.hp, SLIME_LEAF.maxHp - 74, "ครั้งแรกฝั่งเดียวกันโดน");
+  assert.equal(slime.hp, SLIME_LEAF.maxHp - SWEEP, "ครั้งแรกฝั่งเดียวกันโดน");
   let t = 0;
   while (slime.x < 4424 && t < 20_000) {
     me.x = Math.min(slime.x + 200, 4584);
@@ -691,7 +694,7 @@ async function lureRun(key: string, rule: GiveUpReset) {
     t += 50;
   }
   const atBank = { x: slime.x, fromHome: Math.hypot(slime.x - home.x, slime.y - home.y), hp: slime.hp, lured: (t / 1000).toFixed(2) };
-  assert.ok(slime.x >= 4424 && slime.hp === SLIME_LEAF.maxHp - 74, `ล่อมาถึงริมน้ำโดยยังไล่อยู่ x=${slime.x.toFixed(0)} เลือด ${slime.hp}`);
+  assert.ok(slime.x >= 4424 && slime.hp === SLIME_LEAF.maxHp - SWEEP, `ล่อมาถึงริมน้ำโดยยังไล่อยู่ x=${slime.x.toFixed(0)} เลือด ${slime.hp}`);
   me.x = 4804;
   me.y = home.y;
   const r = await sweepAsFastAsPossible(scene, 8);
@@ -758,7 +761,7 @@ test("ข เปิด: ลากสไลม์เกิน leash 600 แล้
     sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "skill", skillId: "warrior.skill1", aimX: slime.x, aimY: slime.y });
   await sweep();
   room.advance(SWEEP_LANDS_MS);
-  assert.equal(slime.hp, 46);
+  assert.equal(slime.hp, SLIME_LEAF.maxHp - SWEEP);
   assert.equal(brain.damageBy.size, 1);
   // ผู้เล่นถอยนำหน้าสไลม์ 200 ไปทางตะวันออกเรื่อย ๆ (ในระยะสนใจ 520) จนสไลม์ไกลบ้านเกิน 600
   let ms = 0;
@@ -797,7 +800,7 @@ test("ข เปิด: ลากสไลม์เกิน leash 600 แล้
   me.y = slime.y;
   await sweep();
   room.advance(SWEEP_LANDS_MS);
-  assert.equal(slime.hp, 46, "ถึงเขตบ้านแล้วตีเข้าตามปกติ");
+  assert.equal(slime.hp, SLIME_LEAF.maxHp - SWEEP, "ถึงเขตบ้านแล้วตีเข้าตามปกติ");
 });
 
 test("ข ปิด (ตั้งปิดเอง · ค่าเริ่มเปิดตั้งแต่ G6.2): ลากเกิน leash แล้วเลือดยังเท่าเดิม จำคนตีไว้ ไม่มีช่วงไม่รับดาเมจ", async () => {
@@ -818,7 +821,7 @@ test("ข ปิด (ตั้งปิดเอง · ค่าเริ่ม�
     assert.equal(brain.shielded, false);
   }
   room.advance(1000);
-  assert.equal(slime.hp, 46, "เลือดเท่าเดิม");
+  assert.equal(slime.hp, SLIME_LEAF.maxHp - SWEEP, "เลือดเท่าเดิม");
   assert.equal(brain.damageBy.size, 1, "จำคนตีไว้");
   assert.equal(brain.shielded, false);
 });

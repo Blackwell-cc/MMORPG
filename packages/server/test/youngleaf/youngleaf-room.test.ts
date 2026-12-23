@@ -1,4 +1,4 @@
-import { WARRIOR_BASH } from "@upclass/shared/data/warrior.ts";
+import { WARRIOR_BASH, warriorSkillDamage } from "@upclass/shared/data/warrior.ts";
 // (G6.3 / G7.21 แชมป์ 15 ธ.ค. 2026) มอนทุ่งใบอ่อนในห้องแมพจริง: ท่ารูปพัดกับแนวตรง (ล็อกทิศตอนเริ่มง้าง) · BREAK ระหว่างง้างยกเลิกท่า
 // กระต่ายถอยแล้วกลับ · ด้วงพุ่งตรงหยุดที่กำแพง · ของดรอปหลายชิ้นวางไม่ทับกัน · ค่าทั้งหมดเป็นค่าทดลองจาก JSON ของ Codex ยังไม่อนุมัติ
 // วางมอนข้างผู้เล่นด้วย youngleafMinDistance: 0 (เกมจริงห่างจุดเกิดอย่างน้อย 402 ตรวจใน youngleaf-services.test.ts)
@@ -193,7 +193,7 @@ test("กระแทกโล่ใส่ด้วงที่กำลัง�
     room.advance(10);
   }
   assert.ok(seen, "ด้วงพุ่งอยู่ก่อนโดนกระแทก");
-  assert.equal(m.state.hp, hp - 62, "กระแทกโล่โดน 62");
+  assert.equal(m.state.hp, hp - warriorSkillDamage("warrior.bash", 1), "กระแทกโล่โดนหนึ่งครั้งเต็ม");
   assert.equal(charging(), null, "เลิกพุ่งทันที");
   const travelled = distance(o, m.state);
   assert.ok(travelled > 5 && travelled < 96 - 5, `โดนกลางทางพุ่ง (พุ่งไปแล้ว ${travelled.toFixed(1)} จาก 96)`);
