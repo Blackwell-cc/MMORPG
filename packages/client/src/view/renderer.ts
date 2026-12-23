@@ -196,6 +196,8 @@ export interface WorldRenderer {
   mapChangeItems?(): { done: number; total: number; failures: number; bytesAt?: number };
   /** (G9.77) ขอไฟล์ภาพที่โหลดพลาดใหม่ */
   retryArt?(): number;
+  /** (G9.78) จอโหลดขึ้นอยู่: ภาพแมพโหลดเฉพาะของในจอที่จุดมาถึง ของรอบจอรอจนจอเปิด */
+  setArrivalFocus?(on: boolean): void;
   outfitPortrait?(): PlayerStats["outfitPortrait"];
   rangedPortrait?(archer: boolean): PlayerStats["rangedPortrait"];
   rangedCast?(e: import("@upclass/shared").ActionEvent, elapsed: number): void;

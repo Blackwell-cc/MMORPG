@@ -225,8 +225,11 @@ const V69_FADE_SMALL = 0.56;
 const ACTOR_SHADOW: [number, number] = [48, 12];
 /** โหลดภาพพร้อมกันได้ไม่เกินเท่านี้ (= จำนวนการเชื่อมต่อต่อเครื่องของเบราว์เซอร์ HTTP/1.1 ที่เหลือรอคิวตามลำดับความสำคัญของเรา ไม่ใช่ตามลำดับที่ขอ) */
 const MAX_INFLIGHT = 6;
-/** ลำดับความสำคัญของคิวโหลด (เลขน้อยโหลดก่อน) */
-const PRI = { tileInView: 0, minimap: 1, shadow: 1, spriteInView: 2, tileNear: 3, spriteNear: 4 } as const;
+/**
+ * ลำดับความสำคัญของคิวโหลด (เลขน้อยโหลดก่อน)
+ * (G9.78) stale = อยู่ในคิวแต่เฟรมนี้ไม่ได้ขอแล้ว (ห่างกล้องเกินระยะโหลดล่วงหน้า แต่ยังไม่ถึงระยะคืน) โหลดทีหลังสุด
+ */
+const PRI = { tileInView: 0, minimap: 1, shadow: 1, spriteInView: 2, tileNear: 3, spriteNear: 4, stale: 9 } as const;
 
 const intersects = (a: Rect, x0: number, y0: number, x1: number, y1: number, pad = 0): boolean =>
   x1 > a.x - pad && x0 < a.x + a.width + pad && y1 > a.y - pad && y0 < a.y + a.height + pad;
@@ -257,6 +260,13 @@ export class MapArt {
   private readonly portraits = new Map<string, ImageBitmap | "loading" | "failed">();
   /** ภาพรองของพื้น (ภาพแผนที่ v71 ถ้ามี ไม่มีใช้ minimap ของ manifest) */
   private groundPicture = "";
+  /**
+   * (G9.78) จอโหลดบังแมพอยู่ (เข้าเกมหรือเปลี่ยนแมพ): เริ่มโหลดเฉพาะของที่จอแรกต้องวาด
+   * ชิ้นพื้นและไฟล์ของประกอบ/ประตู/คนในกล้อง + เงา · ภาพพื้นรวม ของรอบกล้อง รอในคิวจนจอเปิด
+   */
+  private focus = false;
+  /** (G9.78) กำลังไล่ขอไฟล์ของเฟรมนี้ (update): เก็บเข้าคิวก่อน เริ่มโหลดครั้งเดียวตอนจบตามลำดับความสำคัญ */
+  private batching = false;
   private frameStat: number[] = [];
   /** เวลาที่ภาพแต่ละภาพโหลดเสร็จ (ms นับจากสร้าง) ไว้ดูลำดับโหลดใน e2e */
   private readonly loadedAt: Array<{ file: string; ms: number }> = [];
@@ -329,6 +339,32 @@ export class MapArt {
     this.base = `${import.meta.env.BASE_URL}${MAP_ART_DIRS[layout.id] ?? ""}`;
     this.fadeV69 = (MAP_ART_DIRS[layout.id] ?? "").endsWith("v69/");
     void this.loadManifest();
+  }
+
+  /**
+   * (G9.78) เปิด/ปิดโหมดจอโหลด (ดู focus) · ปิดแล้วเริ่มไฟล์ที่รอไว้ตามลำดับความสำคัญทันที
+   * ไฟล์ที่เริ่มโหลดไปแล้วโหลดต่อ (เซิร์ฟเวอร์ไม่รับขอต่อกลางไฟล์ ยกเลิกแล้วต้องโหลดใหม่ทั้งไฟล์)
+   */
+  setFocus(on: boolean): void {
+    if (this.focus === on) return;
+    this.focus = on;
+    if (!on) this.pump();
+  }
+
+  /** (G9.78) ไฟล์นี้ต้องรอจอโหลดเปิดก่อน */
+  private held(file: string, pri: number): boolean {
+    if (!this.focus) return false;
+    // ภาพพื้นรวม: แมพที่พื้นเป็นภาพเดียว (paintedInGround) คือพื้นในจอ · แมพแยกชิ้นใช้แค่รองชิ้นที่ยังไม่มา (หลังจอเปิด)
+    if (file === this.groundPicture) return !this.layout.paintedInGround;
+    return pri !== PRI.tileInView && pri !== PRI.spriteInView && pri !== PRI.shadow;
+  }
+
+  /**
+   * (G9.78) รู้รายการของในจอครบแล้ว: manifest มา วาดพื้นในกล้องแล้ว และไล่ขอไฟล์ของกล้องนี้แล้ว (แมพแยกชิ้น)
+   * ก่อนหน้านั้น arrivalItems ยังไม่ใช่ของทั้งจอ จอโหลดเปลี่ยนแมพจึงยังไม่นับอะไร
+   */
+  get arrivalKnown(): boolean {
+    return this.ready && this.stat.tilesShown > 0 && (!!this.layout.paintedInGround || this.visibleFiles !== undefined);
   }
 
   get ready(): boolean {
@@ -546,7 +582,7 @@ export class MapArt {
     if (queued) {
       if (pri < queued.pri) queued.pri = pri;
     } else this.queue.set(file, { w: worldW, h: worldH, pri, ...(px ? { px } : {}) });
-    this.pump();
+    if (!this.batching) this.pump();
   }
 
   /**
@@ -577,7 +613,7 @@ export class MapArt {
       let best: string | undefined;
       let bestPri = Infinity;
       for (const [file, q] of this.queue) {
-        if (q.pri < bestPri) {
+        if (q.pri < bestPri && !this.held(file, q.pri)) {
           bestPri = q.pri;
           best = file;
         }
@@ -662,6 +698,22 @@ export class MapArt {
     const m = this.manifest;
     if (!m) return;
     if (this.layout.paintedInGround) return;
+    // (G9.78) ไล่ขอทั้งเฟรมก่อนแล้วเริ่มโหลดทีเดียวตามลำดับความสำคัญ
+    // เดิมขอทีละไฟล์แล้วเริ่มทันที: 6 ช่องแรกได้ไฟล์ตามลำดับใน manifest (ชิ้นพื้นเรียงจากแถวบน)
+    // ชิ้นพื้นแถวเหนือจอ (ยังไม่เห็น) จึงได้ช่องก่อนชิ้นในจอ (ทุ่ง 1.6 Mbps: ชิ้นในจอรอช่อง 2–11 วินาที)
+    // ความสำคัญคิดใหม่ทุกเฟรม: ไฟล์ที่เฟรมก่อนอยู่ในจอแต่ตอนนี้ไม่อยู่ ไม่ได้ลำดับในจอค้างไว้
+    for (const [file, q] of this.queue) if (file !== this.groundPicture && file !== m.shadow.file) q.pri = PRI.stale;
+    this.batching = true;
+    try {
+      this.requestView(m, view);
+    } finally {
+      this.batching = false;
+    }
+    this.pump();
+  }
+
+  /** (G9.78) ส่วนขอ/คืนไฟล์ของ update() (ไม่เริ่มโหลดเอง) */
+  private requestView(m: Manifest, view: Rect): void {
     for (const t of m.tiles) {
       const x1 = t.x + t.worldWidth;
       const y1 = t.y + t.worldHeight;

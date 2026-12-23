@@ -1015,6 +1015,8 @@ export class FieldScene extends Phaser.Scene {
         this.hud.arrived?.();
       }
     }
+    // (G9.78) จอโหลดขึ้นอยู่ (เข้าเกม/เปลี่ยนแมพ): ภาพแมพโหลดเฉพาะของในจอที่จุดมาถึง ของรอบจอรอจนจอเปิด
+    this.world.setArrivalFocus?.(!!this.arrival || !!this.transferScreen?.isShown);
     this.playQueuedSwing(now);
     this.updateTelegraphs(serverNow, now);
     // Esc อ่านครั้งเดียวต่อเฟรม (หยิบได้ครั้งเดียวต่อการกด) แล้วแจกให้ทุกแผงที่ปิดด้วย Esc
