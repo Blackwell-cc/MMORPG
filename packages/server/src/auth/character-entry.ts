@@ -4,6 +4,7 @@ import { playerNameProblem, normalizePlayerName, playerNameKey } from "@upclass/
 import { noviceClassOf } from "@upclass/shared/rules/novice.ts";
 import type { SaveBackend } from "../persistence/types.ts";
 import { getPresence, type PresenceBoard } from "../world/presence.ts";
+import { getSocialService } from "../social/social-service.ts";
 import { AccountError, type Accounts } from "./accounts.ts";
 
 export const CHARACTER_SLOTS = ["main", "extra", "third"] as const;
@@ -15,6 +16,8 @@ export interface CharacterEntryOptions {
   /** ทะเบียนที่นั่ง (ค่าเริ่ม = ตัวกลางของเซิร์ฟเวอร์) */
   presence?: () => PresenceBoard;
   now?: () => number;
+  /** รายชื่อเพื่อนในหน่วยความจำ (ค่าเริ่ม = บริการกลาง) · ลบสำเร็จแล้วให้ลืมตัวละคร */
+  social?: () => { forgetPlayer(playerId: string): unknown };
 }
 
 export class CharacterEntry {
@@ -24,10 +27,12 @@ export class CharacterEntry {
   readonly #deleting = new Set<string>();
   readonly #presence: () => PresenceBoard;
   readonly #now: () => number;
+  readonly #social: () => { forgetPlayer(playerId: string): unknown };
 
   constructor(private accounts: Accounts, private save: SaveBackend, options: CharacterEntryOptions = {}) {
     this.#presence = options.presence ?? getPresence;
     this.#now = options.now ?? Date.now;
+    this.#social = options.social ?? getSocialService;
   }
 
   named(key: string) {
@@ -84,7 +89,18 @@ export class CharacterEntry {
     } finally {
       this.#deleting.delete(id);
     }
+    this.#forget(id);
     return {ok:true as const,slots:await this.roster(accountId)};
+  }
+
+  /** (G1.28) เพื่อนที่ออนไลน์ลืมตัวละครที่ลบ · ล้มก็ไม่ทำให้การลบที่สำเร็จแล้วกลายเป็นข้อผิดพลาด (บันทึก log) */
+  #forget(playerId: string): void {
+    const failed = (err: unknown) => console.error("[delete-character] ล้างรายชื่อเพื่อนในหน่วยความจำไม่สำเร็จ", err);
+    try {
+      void Promise.resolve(this.#social().forgetPlayer(playerId)).catch(failed);
+    } catch (err) {
+      failed(err);
+    }
   }
 
   async create(accountId: string, input: unknown) {

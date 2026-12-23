@@ -79,6 +79,8 @@ for (const nearMonsters of [false, true]) {
     ownsAll(b, b.sessionId, sb, "สถานะแรก B");
     await until(() => seenOf(a, a.sessionId)?.exp === 41, "A ได้ patch ของตัวเอง");
     ownsAll(a, a.sessionId, sa, "patch A");
+    // B อาจยังมาไม่ถึงเครื่องของ A (patch ข้างบนมาก่อน B เข้าก็ได้)
+    await until(() => seenOf(a, b.sessionId) !== undefined, "A เห็น B");
     hidden(a, b.sessionId, sb, "A มอง B");
     // เปลี่ยนอีกรอบ: ไปถึงเจ้าของ ไม่ถึงคนอื่น
     mark(sa, 7);
