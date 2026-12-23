@@ -471,6 +471,11 @@ export class ArtWorld implements WorldRenderer {
     this.props?.art?.setFocus(on, this.arrivalEntry);
   }
 
+  /** (G9.80 ต่อ 4) ได้ตั๋วย้ายแมพแล้ว ห้องใหม่ยังไม่มา: ภาพของแมพนี้ไม่เริ่มไฟล์ใหม่และยกเลิกไฟล์ที่ค้าง (FieldScene ตั้งทุกเฟรม · แมพใหม่สร้างภาพชุดใหม่) */
+  setArtLeaving(on: boolean): void {
+    this.props?.art?.setLeaving(on);
+  }
+
   /** (G9.80 ต่อ) เวลาที่ไบต์ของไฟล์ภาพ (แผ่นภาพมอน ภาพแมพในเธรดถอดรหัส) มาถึงล่าสุด (performance.now) · จอแรกนับเป็นความคืบหน้าของปุ่มลองใหม่ */
   artBytesAt(): number {
     return Math.max(lastSheetBytesAt(), lastDecodeBytesAt());

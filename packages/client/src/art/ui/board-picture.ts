@@ -72,10 +72,73 @@ export function whenPicturesFree(start: () => void): void {
 // ของที่ HUD บนจอแรกใช้ (เช่นไอคอนสกิลบนแถบลัด) เรียก startPicture เอง: เริ่มทันทีเหมือนเดิม
 const held = new Map<HTMLImageElement, string>();
 
+// (G9.80 ต่อ 4 · หัวหน้าสั่ง 23 ธ.ค.) จอเปลี่ยนแมพขึ้น (FieldScene กลับมารอ): ภาพที่ปล่อยไปแล้วแต่ยังโหลดไม่เสร็จกลับไปรอ
+// วัดที่ 1.6 Mbps (HTTP/2): เดินเข้าทุ่งหลังเมืองเปิด 4.6 วินาที ภาพที่รอทั้งชุด (กรอบกระดาน แผ่นหมวก ภาพแผนที่ ชุด V97 ไอคอนหน้าต่าง
+// ราว 5.9 MB) ยังโหลดอยู่ใต้จอเปลี่ยนแมพ: ห้องทุ่งตอบช้าจนหมดเวลา 12 วินาทีครั้งแรก และไฟล์ทุ่งเริ่มที่ 29.6 วินาที จอเปิด 79.7 วินาที
+// หยุดเฉพาะภาพที่ไม่ได้อยู่บนจอ (หน้าต่างที่ยังเปิดอยู่โหลดต่อ) · ปล่อยครั้งถัดไป (หลังจอเปิดและรอบจอครบ) เริ่มใหม่
+/** ภาพที่ปล่อยแล้วและยังโหลดไม่เสร็จ (โหลดเสร็จหรือพลาด = ออกจากรายการเอง) */
+const flying = new Map<HTMLImageElement, string>();
+/** ผู้ใช้ภาพที่รอกติกานี้ (แผ่นหมวก ชุด V97): หยุดของตัวเองที่ยังโหลดอยู่ตอนกลับมารอ แล้วรอ whenPicturesFree ใหม่ */
+const pausers: (() => void)[] = [];
+/** สถานะที่ FieldScene ตั้งล่าสุด (holdBoardPicture) · เปิดเกม = รอ */
+let holding = true;
+
+function launch(img: HTMLImageElement, url: string): void {
+  img.src = url;
+  if (img.complete) return;
+  flying.set(img, url);
+  const landed = (): void => {
+    if (flying.get(img) === url) flying.delete(img);
+  };
+  img.addEventListener?.("load", landed, { once: true });
+  img.addEventListener?.("error", landed, { once: true });
+}
+
+/** อยู่บนจอ (อยู่ในหน้าเว็บและไม่ได้ซ่อนด้วย display:none ของตัวเองหรือกล่องที่ครอบ) */
+function shown(el: Element): boolean {
+  return el.isConnected && typeof el.getClientRects === "function" && el.getClientRects().length > 0;
+}
+
+/** หน้าต่างที่ใช้กรอบกระดานอยู่บนจอ */
+function boardShown(): boolean {
+  if (typeof document === "undefined" || typeof document.querySelectorAll !== "function") return false;
+  for (const el of document.querySelectorAll([...BOARD_FRAMES, ...BOARD_OWN_FRAMES].join(","))) if (shown(el)) return true;
+  return false;
+}
+
+/** (G9.80 ต่อ 4) ภาพที่ใช้กติกานี้: หยุดของตัวเองตอนกลับมารอ (เรียกทุกครั้งที่กลับมารอ ไม่ใช่ครั้งเดียว) */
+export function onPicturesPaused(pause: () => void): void {
+  pausers.push(pause);
+}
+
+/** ปล่อยภาพที่รออยู่แล้ว (ยังไม่กลับมารอ) */
+export function picturesFree(): boolean {
+  return free;
+}
+
+function pause(): void {
+  if (!free) return;
+  free = false;
+  if (image && !image.complete && !boardShown()) {
+    image.onload = null;
+    image.removeAttribute("src");
+    image = undefined;
+  }
+  for (const [img, url] of flying) {
+    if (img.complete) flying.delete(img);
+    else if (!shown(img)) {
+      flying.delete(img);
+      img.removeAttribute("src");
+      held.set(img, url);
+    }
+  }
+  for (const p of pausers) p();
+}
+
 /** ภาพของหน้าต่างที่ยังปิด: ตั้ง src เมื่อภาพในจอแรกครบ (ปล่อยแล้ว = ทันที) · img = รูปในหน้าต่าง (ไม่ใส่ = รูปโหลดล่วงหน้า) */
 export function windowPicture(url: string, img: HTMLImageElement = new Image()): HTMLImageElement {
   img.decoding = "async";
-  if (free) img.src = url;
+  if (free) launch(img, url);
   else held.set(img, url);
   return img;
 }
@@ -104,7 +167,7 @@ function release(): void {
   if (free) return;
   free = true;
   // (G9.80 ต่อ 3) ผู้เรียกใส่ src เองไปแล้ว (เช่นรูปคนขายร้านพริมตอนเปิดร้าน) = ไม่ทับด้วยภาพที่จองไว้
-  for (const [img, url] of held) if (!img.getAttribute("src")) img.src = url;
+  for (const [img, url] of held) if (!img.getAttribute("src")) launch(img, url);
   held.clear();
   for (const start of waiting.splice(0)) start();
 }
@@ -125,9 +188,15 @@ export function boardPictureStarted(): boolean {
   return image !== undefined;
 }
 
-/** (FieldScene ทุกเฟรม) on = ยังรอ · ปล่อยแล้วเริ่มโหลด (เริ่มครั้งเดียว ไม่ยกเลิก) */
+/**
+ * (FieldScene ทุกเฟรม) on = ยังรอ · ปล่อยแล้วเริ่มโหลด
+ * (G9.80 ต่อ 4) ปล่อยแล้วกลับมารอ (จอเปลี่ยนแมพขึ้น) = ภาพที่ยังโหลดไม่เสร็จและไม่ได้อยู่บนจอหยุด รอปล่อยครั้งถัดไป
+ * หน้าต่างเปิดระหว่างจอแรก (needWindowPictures) ไม่นับเป็นการกลับมารอ: FieldScene ยังรออยู่ตลอด
+ */
 export function holdBoardPicture(on: boolean): void {
   install();
+  if (on && !holding) pause();
+  holding = on;
   if (!on) release();
 }
 
@@ -142,6 +211,7 @@ function startBoard(): void {
   image = img;
   img.decoding = "async";
   img.onload = () => {
+    if (image !== img) return;
     // ถอดรหัสก่อนสลับ: CSS ได้ภาพที่พร้อมวาด ไม่กะพริบเป็นกรอบว่างหนึ่งเฟรม
     void Promise.resolve(img.decode?.())
       .catch(() => undefined)

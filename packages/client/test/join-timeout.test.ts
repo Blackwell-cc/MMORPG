@@ -159,6 +159,33 @@ test("ครั้งแรกค้าง: ขึ้น 'กำลังลอ�
   second.close();
 });
 
+// (G9.82 ต่อ · หัวหน้าสั่ง 23 ธ.ค.) ห้องเริ่มช่วงกันโดน 60 วินาทีตอนรับเรา คำตอบมาถึงช้ากว่านั้นเมื่อเน็ตเต็ม (วัดที่ 1.6 Mbps: 6.0 วินาที)
+// เพดานจอเปลี่ยนแมพ 55 วินาทีจึงต้องนับจากตอนที่ครั้งที่ได้ห้องเริ่มขอ
+test("G9.82 cont. joinStartedAt is when the attempt that got the room started (always before the server takes us in), not when the answer arrived; an attempt that timed out does not count", async (t) => {
+  t.mock.method(console, "info", () => {});
+  t.mock.method(console, "warn", () => {});
+  const client = new FakeClient();
+  const answer = deferred<FakeRoom>();
+  const room = new FakeRoom("slow-answer");
+  client.answers.push(() => new Promise<FakeRoom>(() => {}), () => answer.promise);
+  // รอเข้าห้อง 200 ms (ไม่ใช่ 40 ms ของ makeLink): คำตอบช้า 50 ms ต้องไม่ชนเวลาหมดของครั้งที่สองเมื่อเครื่องยุ่ง
+  const link = new ColyseusLink({ playerKey: "key-join-started", name: "ทดสอบ", slot: "", roomName: "field", client: client as unknown as JoinClient, joinTimeoutMs: 200, retryDelayMs: 5 });
+  const t0 = performance.now();
+  link.start();
+  await until("ขอครั้งที่สอง", () => client.calls.length === 2);
+  const asked = performance.now();
+  await wait(50); // คำตอบรอคิวหลังไฟล์อื่น
+  answer.resolve(room);
+  await until("เข้าห้องได้", () => link.status === "connected");
+  const got = performance.now();
+  const at = link.joinStartedAt;
+  assert.ok(at !== undefined);
+  assert.ok(at - t0 >= 190, "ไม่ใช่ครั้งแรกที่หมดเวลา (200 ms)");
+  assert.ok(at <= asked, "ตอนเริ่มขอครั้งที่ได้ห้อง");
+  assert.ok(got - at >= 45, "ก่อนคำตอบมาถึง");
+  room.close();
+});
+
 test("หมดเวลาติดกัน 3 ครั้ง: หยุดพร้อม canRetry · ปุ่มลองอีกครั้งเข้าได้ · กดซ้ำระหว่างต่อไม่เข้าซ้อน", async (t) => {
   const client = new FakeClient(); // ไม่มีคำตอบ = ค้างทุกครั้ง
   const { link, statuses } = makeLink(t, client);

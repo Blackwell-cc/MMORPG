@@ -1,7 +1,7 @@
 import { type Portrait, alignHead, type Slot } from "../../ui/creator-art.ts";
 import type { CharacterHead } from "./character-look.ts";
 import url from "./headwear.png?url";
-import { whenPicturesFree } from "../ui/board-picture.ts";
+import { onPicturesPaused, whenPicturesFree } from "../ui/board-picture.ts";
 
 export const hats = ["wizard", "steel", "hood"] as const;
 export type Hat = (typeof hats)[number];
@@ -16,13 +16,31 @@ const image = new Image();
 let started = false;
 let sheetReady = false;
 let sheetDone = false;
+/** (G9.80 ต่อ 4) มีคนสวมหมวกจากแผ่นนี้แล้ว (ต้องใช้บนจอ): จอเปลี่ยนแมพขึ้นก็โหลดต่อ */
+let sheetWorn = false;
+/** รอบโหลด: รอบที่ถูกหยุดแล้วไม่ตั้ง sheetReady/sheetDone (decode ของรอบเก่าพลาดเพราะถูกหยุด ไม่ใช่แผ่นเสีย) */
+let round = 0;
 function startSheet(): void {
   if (started) return;
   started = true;
   image.src = url;
-  void image.decode().then(() => { sheetReady = true; }, () => undefined).finally(() => { sheetDone = true; });
+  const r = ++round;
+  void image.decode().then(() => { if (r === round) sheetReady = true; }, () => undefined).finally(() => { if (r === round) sheetDone = true; });
+}
+function wantSheet(): void {
+  sheetWorn = true;
+  startSheet();
 }
 whenPicturesFree(startSheet);
+// (G9.80 ต่อ 4 · หัวหน้าสั่ง) จอเปลี่ยนแมพขึ้นตอนแผ่นยังโหลดไม่เสร็จและไม่มีใครสวม: หยุด แล้วรอภาพในจอใหม่กับรอบจอครบอีกครั้ง
+// วัดที่ 1.6 Mbps: แผ่นนี้ 1.5 MB เริ่มตอนเมืองเปิด ยังโหลดใต้จอเข้าทุ่งจนถึงวินาทีที่ 64
+onPicturesPaused(() => {
+  if (!started || sheetDone || sheetWorn) return;
+  round++;
+  started = false;
+  image.removeAttribute("src");
+  whenPicturesFree(startSheet);
+});
 
 // Authored in texture space. The rear lining is behind the face. The front
 // edge and the guards occlude the fringe. Keep the original texture immutable.
@@ -150,7 +168,7 @@ export async function createFitting(key: string, base: Portrait): Promise<Charac
   let standIn: CharacterHead | undefined;
   /** แผ่นหมวกพร้อมแล้ว (หรือโหลดพลาด) · เรียกแล้วเริ่มโหลด: ตัวเราที่สวมหมวกฝึกใช้แผ่นนี้บนจอแรก */
   const hatSheet = () => {
-    startSheet();
+    wantSheet();
     return sheetDone;
   };
   function fit(hat: Cover | "bare"): CharacterHead {
@@ -165,7 +183,7 @@ export async function createFitting(key: string, base: Portrait): Promise<Charac
     const item = hat === "wizard" || hat === "steel" || hat === "hood" ? items[hat] : null;
     if (item && !sheetReady) {
       if (sheetDone) return fit("bare");
-      startSheet();
+      wantSheet();
       return (standIn ??= { ...fit("bare"), waiting: true });
     }
     const external = hat.startsWith("hat.") || hat === "ag-crest" || hat === "wb-crest" || hat === "fs-slate-helm";

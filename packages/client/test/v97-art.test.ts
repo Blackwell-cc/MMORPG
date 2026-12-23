@@ -166,3 +166,38 @@ test("V97 narrow layout (kept for reference) left the menu corner free; G4.4 goe
   assert.ok(cx + cw < bx, "no overlap");
   assert.ok(bx + bw <= 1440, "inside the 1440 layout");
 });
+
+// (G9.80 ต่อ 4 · หัวหน้าสั่ง) วัดที่ 1.6 Mbps: ชุดนี้ (glade 699 KB) เริ่มตอนเมืองเปิดและยังโหลดใต้จอเข้าทุ่งจนวินาทีที่ 37.5
+test("G9.80 cont. 4 pauseV97Art stops the set's images still loading under a map-change cover; loadV97Art loads them on with the same images; finished ones keep theirs", async () => {
+  const g = globalThis as Record<string, unknown>;
+  const prev = g.Image;
+  class Img {
+    src = "";
+    decoding = "";
+    complete = false;
+    getAttribute(n: string) {
+      return n === "src" && this.src ? this.src : null;
+    }
+    removeAttribute(n: string) {
+      if (n === "src") this.src = "";
+    }
+  }
+  g.Image = Img;
+  try {
+    const q = "pause";
+    const m = await import(`../src/art/ui/v97-art.ts?case=${q}`);
+    assert.equal(m.pauseV97Art(), false, "ยังไม่เริ่มโหลด = ไม่มีอะไรหยุด");
+    const set = m.loadV97Art() as unknown as Img[];
+    const urls = set.map((i) => i.src);
+    assert.ok(urls.length > 10 && urls.every(Boolean));
+    assert.ok(urls.some((u) => u.endsWith("glade.png")));
+    set[0]!.complete = true;
+    assert.equal(m.pauseV97Art(), true);
+    assert.equal(set[0]!.src, urls[0], "โหลดเสร็จแล้ว = ไม่แตะ");
+    assert.ok(set.slice(1).every((i) => i.getAttribute("src") === null), "ที่ยังโหลด = หยุด");
+    assert.equal(m.loadV97Art(), set as unknown, "รูปชุดเดิม");
+    assert.deepEqual(set.map((i) => i.src), urls, "โหลดต่อครบทุกรูป");
+  } finally {
+    g.Image = prev;
+  }
+});

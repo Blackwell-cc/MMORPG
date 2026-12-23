@@ -7,15 +7,22 @@ import { mapPicture } from "./v71-art.ts";
 
 const blobs = new Map<string, Promise<Blob | undefined>>();
 const decoded = new Map<string, ImageBitmap | "loading" | "failed">();
+/** (G9.80 ต่อ 4) ไฟล์ที่กำลังดาวน์โหลด (ยกเลิกได้ตอนกลับมารอ) */
+const aborts = new Map<string, AbortController>();
 
 function blobOf(mapId: string): Promise<Blob | undefined> {
   let p = blobs.get(mapId);
   if (!p) {
     const url = mapPicture(mapId);
+    const ac = new AbortController();
+    if (url) aborts.set(mapId, ac);
     p = url
-      ? fetch(url)
+      ? fetch(url, { signal: ac.signal })
           .then((r) => (r.ok ? r.blob() : undefined))
           .catch(() => undefined)
+          .finally(() => {
+            if (aborts.get(mapId) === ac) aborts.delete(mapId);
+          })
       : Promise.resolve(undefined);
     blobs.set(mapId, p);
   }
@@ -29,7 +36,19 @@ function blobOf(mapId: string): Promise<Blob | undefined> {
  * FieldScene ตั้งทุกเฟรมตามจอโหลด
  */
 let held = true;
+/**
+ * (G9.80 ต่อ 4 · หัวหน้าสั่ง) ปล่อยแล้วกลับมารอ (จอเปลี่ยนแมพขึ้น) = ยกเลิกไฟล์ที่ยังดาวน์โหลดไม่เสร็จ (ภาพแผนที่ 1.1 MB ไม่แย่งเน็ตกับแมพใหม่)
+ * ขอภาพแมพนั้นอีกหลังปล่อยครั้งถัดไป = ดาวน์โหลดใหม่ · ไฟล์ที่มาครบแล้ว (กำลังถอดรหัสหรือถอดแล้ว) ไม่แตะ
+ */
 export function holdMapPictures(on: boolean): void {
+  if (on && !held) {
+    for (const [mapId, ac] of aborts) {
+      ac.abort();
+      blobs.delete(mapId);
+      if (decoded.get(mapId) === "loading") decoded.delete(mapId);
+    }
+    aborts.clear();
+  }
   held = on;
 }
 export function mapPicturesHeld(): boolean {
@@ -51,11 +70,13 @@ export function mapPictureBitmap(mapId: string): ImageBitmap | undefined {
   if (have) return undefined;
   if (!hasMapPicture(mapId) || held) return undefined;
   decoded.set(mapId, "loading");
-  void blobOf(mapId)
+  const blob = blobOf(mapId);
+  void blob
     .then((b) => (b ? createImageBitmap(b) : undefined))
     .then(
       (bitmap) => {
-        if (decoded.get(mapId) !== "loading") {
+        // (G9.80 ต่อ 4) ยกเลิกตอนกลับมารอแล้ว (blobs ไม่ใช่ตัวนี้) = ทิ้ง ไม่นับเป็นโหลดพลาด
+        if (decoded.get(mapId) !== "loading" || blobs.get(mapId) !== blob) {
           bitmap?.close();
           return;
         }
@@ -68,7 +89,9 @@ export function mapPictureBitmap(mapId: string): ImageBitmap | undefined {
           }
         }
       },
-      () => decoded.set(mapId, "failed"),
+      () => {
+        if (blobs.get(mapId) === blob) decoded.set(mapId, "failed");
+      },
     );
   return undefined;
 }

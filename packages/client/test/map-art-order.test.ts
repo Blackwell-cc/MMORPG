@@ -391,6 +391,31 @@ test("G9.80 cont. 3 MapArt: under the first screen the band neither counts nor l
   assert.deepEqual(started.filter((s) => s.file.startsWith("b")).map((s) => s.file), ["b0.png", "b1.png"], "จอเปิดแล้ว: แถบเริ่มก่อน ใกล้ก่อน");
 });
 
+// (G9.80 ต่อ 4 · หัวหน้าสั่ง) วัดที่ 1.6 Mbps: เมืองยังเริ่มชิ้นพื้นรอบประตู 4 ชิ้นกับของประกอบหลังได้ตั๋วเข้าทุ่ง (ราว 1.3 MB)
+test("G9.80 cont. 4 MapArt: once a ticket to another map arrives, the old map starts nothing more and cancels its running downloads; if the new room is the same map after all, it loads on", () => {
+  const { art, started, pending, finish, wait } = opened();
+  wait();
+  art.update(ARRIVAL); // รอบจอเริ่มโหลด
+  assert.ok(pending.size > 0);
+  const aborts = (art as unknown as { aborts: Map<string, AbortController> }).aborts;
+  const running = [...pending.keys()].map((f) => {
+    const ac = new AbortController();
+    aborts.set(f, ac);
+    return ac;
+  });
+  art.setLeaving(true); // ได้ตั๋วเข้าทุ่ง
+  assert.ok(running.every((ac) => ac.signal.aborted), "ไฟล์ที่กำลังโหลดถูกยกเลิก");
+  for (const f of [...pending.keys()]) pending.delete(f); // แบบ finally ของ start() หลังยกเลิก
+  const n = started.length;
+  art.update(shift(-1000)); // ใต้จอยังเดินอยู่ (กล้องขยับ)
+  finish([]);
+  assert.equal(started.length, n, "ระหว่างรอห้องใหม่ไม่เริ่มไฟล์ใหม่ (รวมชิ้นที่เข้ากล้อง)");
+  art.setLeaving(false); // ห้องใหม่เป็นแมพเดิม
+  art.update(shift(-1000));
+  assert.ok(started.length > n, "โหลดต่อ");
+  assert.ok(started.slice(n).some((s) => s.file === "ground/3-4.webp"), "ชิ้นในกล้องได้ก่อน");
+});
+
 test("G9.80 MapArt: under a map-change screen the band keeps the 15 s way out (unchanged), and leaving first-screen mode applies it at once", () => {
   const band = [21].map((gap, i) => ({ file: `b${i}.png`, x: 6349 + gap, y: 3700, w: 40, h: 40 }));
   const { art, started, pending, finish } = fakeArt({ sprites: band });

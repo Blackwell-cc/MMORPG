@@ -591,7 +591,7 @@ test("G9.82 screen and scene: the cover opens at the limit with the room's join 
   assert.equal(screen.read().open, "capped");
   assert.equal(screen.read().text, `${MAP_COVER_TEXT.ready} ทุ่งใบอ่อน`);
   const scene = src("scenes/FieldScene.ts");
-  assert.match(scene, /if \(this\.transferTo\) \{\s*this\.transferJoined = true;[^}]*this\.transferJoinedAt \?\?= performance\.now\(\);/, "จดเวลาได้ห้องตอนได้ห้องจริง");
+  assert.match(scene, /if \(this\.transferTo\) \{\s*this\.transferJoined = true;[^}]*this\.transferJoinedAt \?\?= this\.link\.joinStartedAt \?\? performance\.now\(\);/, "จดเวลาได้ห้องตอนได้ห้องจริง · (G9.82 ต่อ) นับจากตอนเริ่มขอห้อง");
   assert.match(scene, /this\.transferTo = e\.toMapId;\s*this\.transferJoined = false;\s*this\.transferJoinedAt = undefined;/);
   assert.match(scene, /joinedAt: this\.transferJoinedAt \}[^\n]*\n\s*maxMs: mapCoverLimit\(here \?\? this\.transferTo\),/);
   // ภาพไม่หยุดโหลดเมื่อจอเปิด: ฉากไม่สั่งหยุด/ยกเลิกภาพแมพตอนมาถึง

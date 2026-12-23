@@ -309,6 +309,12 @@ export class MapArt {
    */
   private focus = false;
   /**
+   * (G9.80 ต่อ 4 · หัวหน้าสั่ง) ได้ตั๋วย้ายแมพแล้ว ห้องใหม่ยังไม่มา: แมพนี้กำลังจะถูกทิ้ง ไม่เริ่มไฟล์ใหม่และยกเลิกไฟล์ที่ค้าง
+   * วัดที่ 1.6 Mbps: เมืองยังเริ่มชิ้นพื้นรอบประตู 4 ชิ้นกับของประกอบหลังได้ตั๋ว (ราว 1.3 MB) แย่งเน็ตกับการเข้าห้องทุ่ง
+   * ห้องใหม่เป็นแมพเดิม (ย้ายไม่สำเร็จ ฉากไม่สร้างแมพใหม่) = ปิดโหมดนี้แล้วโหลดต่อ
+   */
+  private leaving = false;
+  /**
    * (G9.80 ต่อ) จอโหลดนี้คือจอแรกตอนเข้าเกม: แถบรอบจอเริ่มเมื่อไฟล์ในจอไม่มีอะไรรอหรือกำลังโหลดแล้วเท่านั้น
    * (ไม่ใช้ทางออก RING_INVIEW_HOLD_MS ของ pick · จอแรกรอของในจอนานสุด 60 วินาที ไฟล์ใหญ่ที่ 1.6 Mbps ใช้เกิน 15 วินาทีได้)
    */
@@ -428,6 +434,19 @@ export class MapArt {
       this.ringFrom = this.openedAt + RING_OPEN_WAIT_MS;
       this.pump();
     }
+  }
+
+  /** (G9.80 ต่อ 4) ดู leaving · เปิด = ยกเลิกไฟล์ที่กำลังโหลดและล้างคิว (ภาพที่ถอดแล้วยังวาดได้) · ปิด = โหลดต่อตามคิวที่ขอใหม่ */
+  setLeaving(on: boolean): void {
+    if (this.leaving === on) return;
+    this.leaving = on;
+    if (!on) {
+      this.pump();
+      return;
+    }
+    for (const ac of this.aborts.values()) ac.abort();
+    this.aborts.clear();
+    this.queue.clear();
   }
 
   /**
@@ -716,7 +735,7 @@ export class MapArt {
 
   /** เริ่มโหลดภาพที่สำคัญที่สุดในคิวจนเต็มจำนวนที่โหลดพร้อมกันได้ */
   private pump(): void {
-    while (this.pending.size < MAX_INFLIGHT && this.queue.size > 0 && !this.disposed) {
+    while (this.pending.size < MAX_INFLIGHT && this.queue.size > 0 && !this.disposed && !this.leaving) {
       const best = this.pick();
       if (best === undefined) return;
       const q = this.queue.get(best)!;

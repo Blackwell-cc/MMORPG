@@ -523,7 +523,7 @@ export class FieldScene extends Phaser.Scene {
   private questsSeen = false;
   /** ทดสอบ: ผลการคุยที่ได้จากเซิร์ฟเวอร์ และตั๋วย้ายแมพที่ได้รับ */
   readonly interactLog: Array<{ at: number; requestId: string; npcId: string; ok: boolean; kind?: string; reason?: string }> = [];
-  readonly transferLog: Array<{ at: number; from: string; to: string; roomName: string; linkId: string; arrivedAt?: number; arrivedMap?: string; heldBlocked?: boolean }> = [];
+  readonly transferLog: Array<{ at: number; from: string; to: string; roomName: string; linkId: string; joinedAt?: number; arrivedAt?: number; arrivedMap?: string; heldBlocked?: boolean }> = [];
   private readonly questLog: Array<{ at: number; quests: TrackerLine[] }> = [];
 
   /** ใช้ตรวจเกณฑ์ข้อ 2 และ 9 ผ่านหน้าต่าง DevTools */
@@ -1049,6 +1049,9 @@ export class FieldScene extends Phaser.Scene {
     // (G9.78) จอโหลดขึ้นอยู่ (เข้าเกม/เปลี่ยนแมพ): ภาพแมพโหลดเฉพาะของในจอที่จุดมาถึง ของรอบจอรอจนจอเปิด
     // (G9.80 ต่อ) จอแรก: แถบรอบจอ 200 พิกเซลรอจนของในจอครบทุกไฟล์
     this.world.setArrivalFocus?.(!!this.arrival || !!this.transferScreen?.isShown, !!this.arrival);
+    // (G9.80 ต่อ 4 · หัวหน้าสั่ง) ได้ตั๋วย้ายแมพแล้ว: ภาพของแมพเดิมหยุดโหลดจนห้องใหม่มา (ห้องใหม่เป็นแมพเดิม = โหลดต่อ · แมพใหม่สร้างภาพชุดใหม่)
+    const roomMap = this.transferJoined ? this.link.state?.mapId : undefined;
+    this.world.setArtLeaving?.(this.transferTo !== undefined && roomMap !== this.mapId);
     // (G9.80) ภาพแผนที่ทั้งแมพ (มินิแมป) รอจอแรกและจอเปลี่ยนแมพเปิด ไม่แย่งเน็ตกับของที่จอโหลดรอ
     // (G9.80 ต่อ) หลังจอเปิดยังรอจนไฟล์ภาพในจอและรอบจอมาครบ หรือ 10 วินาที (ไฟล์เดียวกับภาพรองของพื้น ดู MapArt.picturesFree)
     const picturesFree = !this.arrival && !this.transferScreen?.isShown && (this.world.mapPicturesFree?.() ?? true);
@@ -2708,7 +2711,11 @@ export class FieldScene extends Phaser.Scene {
     if (this.transferTo) {
       this.transferJoined = true;
       // (G9.82) ห้องเริ่มช่วงกันโดนตอนเราเข้า ก่อนคำตอบนี้มาถึงไม่นาน · ห้องถัดไป (ถูกพาไปห้องอื่น) เริ่มหลังนี้ = นับจากครั้งแรกปลอดภัยกว่า
-      this.transferJoinedAt ??= performance.now();
+      // (G9.82 ต่อ · หัวหน้าสั่ง 23 ธ.ค.) "ไม่นาน" ไม่จริงเมื่อเน็ตเต็ม: คำตอบรอคิวหลังไฟล์อื่นได้เกิน 5 วินาที (เพดาน 55 กับช่วงกันโดน 60)
+      // นับจากตอนที่ครั้งที่ได้ห้องเริ่มขอแทน (ก่อนเซิร์ฟเวอร์รับเราเสมอ) · ไม่รู้ = ตอนนี้เหมือนเดิม
+      this.transferJoinedAt ??= this.link.joinStartedAt ?? performance.now();
+      const last = this.transferLog[this.transferLog.length - 1];
+      if (last && last.joinedAt === undefined) last.joinedAt = this.transferJoinedAt;
     }
     // (ลูกทีม ก) ห้องใหม่ส่ง growth ตอนเข้า · ระหว่างนั้นไม่ทายมานา
     this.knownMp = undefined;
