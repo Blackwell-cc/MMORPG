@@ -16,6 +16,7 @@ import { Client, type Room } from "@colyseus/sdk";
 import { C2S, ROOM_FIELD, readJoinRedirect } from "@upclass/shared";
 import { spreadSpot, spreadStats } from "./spread.mts";
 import { slotPlace } from "./start-maps.mts";
+import { PatchProbe, frameKind } from "./breakdown.mts";
 import { BotWindows, STALL_MS, WINDOW_MS, appendWindows, stallList, summarizePhases, tagPhases, type BotCounters, type Marks, type ServerWindowLike } from "./samples.mts";
 
 const args = process.argv.slice(2);
@@ -53,6 +54,13 @@ if (spread !== "on" && spread !== "off") {
 // (G18.70 แชมป์ ทีม H 23 ธ.ค.) --maps <n> = เซิร์ฟเวอร์วนบอทในทุ่งไป n แมพ (load-server --field-map หลายแมพ · start-maps.mts)
 //   --spread on จึงกระจายตามลำดับของบอทในแมพของตัวเอง ไม่ใช่ลำดับในบอททุ่งทั้งหมด · ล้มแล้วฟื้นนับใน bots_side.deaths
 const mapCount = Number(opt("maps", "1"));
+// (G18.73 แชมป์ E 23 ธ.ค.) --breakdown on (ค่าตั้งต้น) = นับไบต์ที่ได้รับแยกตามชนิดเฟรมและชนิดข้อความ (ทุกบอท)
+//   และบอททุ่งตัวแรกประมาณไบต์ patch ของตัวเอง ผู้เล่นอื่น มอน ของดรอป (breakdown.mts) · off = ไม่นับ
+const breakdown = opt("breakdown", "on");
+if (breakdown !== "on" && breakdown !== "off") {
+  console.error("--breakdown ต้องเป็น on หรือ off");
+  process.exit(2);
+}
 if (!Number.isInteger(mapCount) || mapCount < 1) {
   console.error("--maps ต้องเป็นจำนวนเต็มตั้งแต่ 1");
   process.exit(2);
@@ -62,6 +70,10 @@ if (!Number.isInteger(mapCount) || mapCount < 1) {
 const tally = { deaths: 0, joined: 0, joinFailed: 0, rejoins: 0, online: 0, sent: 0, recvMsgs: 0, recvBytes: 0, patches: 0, attacks: 0, errors: [] as string[] };
 /** ช่วงละ 5 วินาทีฝั่งบอท (สร้างก่อนบอทตัวแรกเข้า) */
 let botWindows: BotWindows | null = null;
+/** (G18.73) ไบต์ที่ได้รับรวมทุกบอท แยกตาม frameKind · บอทสำรวจหนึ่งตัว: ประมาณต่อส่วน และไบต์ patch จริงของมัน */
+const byKind = new Map<string, number>();
+const probe = new PatchProbe();
+const probeActual = { patch: 0 };
 
 type Vec = { x: number; y: number };
 type Mon = { id: string; x: number; y: number; hp: number; mode: string };
@@ -116,14 +128,25 @@ class Bot {
     const room = this.room;
     if (!room) throw new Error("พาไปห้องอื่นเกิน 4 ครั้ง");
     room.onMessage("*", () => tally.recvMsgs++);
-    room.onStateChange(() => tally.patches++);
+    // (G18.73) บอททุ่งตัวแรกเป็นบอทสำรวจ
+    const isProbe = breakdown === "on" && !this.town && this.fieldIndex === 0;
+    room.onStateChange(() => {
+      tally.patches++;
+      if (isProbe) probe.see(room.state as Parameters<PatchProbe["see"]>[0], room.sessionId);
+    });
     try {
       // นับขนาดข้อมูลที่ได้รับ (สถานะ + ข้อความ) จากตัวเชื่อมต่อของ SDK
       const events = (room as unknown as { connection: { events: { onmessage?: (e: { data: ArrayBuffer | string }) => void } } }).connection.events;
       const orig = events.onmessage;
       if (orig) {
         events.onmessage = (e) => {
-          tally.recvBytes += typeof e.data === "string" ? e.data.length : e.data.byteLength;
+          const size = typeof e.data === "string" ? e.data.length : e.data.byteLength;
+          tally.recvBytes += size;
+          if (breakdown === "on") {
+            const kind = frameKind(e.data);
+            byKind.set(kind, (byKind.get(kind) ?? 0) + size);
+            if (isProbe && kind === "patch") probeActual.patch += size;
+          }
           orig(e);
         };
       }
@@ -358,6 +381,9 @@ await sleep(warmupSec * 1000);
 marks.measureStart = Date.now();
 const a = await health();
 const tallyA = { ...tally, errors: [] };
+const byKindA = new Map(byKind);
+const probeA = { ...probe.bytes };
+const probeActualA = probeActual.patch;
 const samples: Array<Health & { at: number }> = [a];
 const end = Date.now() + minutes * 60_000;
 while (Date.now() < end) {
@@ -392,6 +418,15 @@ const ticks = b.tick.total - a.tick.total;
 const msgs = b.messages.total - a.messages.total;
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const r2 = (n: number) => Math.round(n * 100) / 100;
+// (G18.73) KB/s ต่อบอทแยกตามชนิดเฟรม/ข้อความ ในช่วงวัด · บอทสำรวจ: ประมาณต่อส่วน เทียบไบต์ patch จริงของมัน
+const kbps = (bytes: number, bots = 1) => Math.round((bytes / 1024 / sec / bots) * 100) / 100;
+const breakdownOut = breakdown === "on" ? {
+  perBotKBps: Object.fromEntries([...byKind].map(([k, v]) => [k, kbps(v - (byKindA.get(k) ?? 0), botCount)] as const).filter(([, v]) => v > 0).sort((p, q) => q[1] - p[1])),
+  probe: {
+    estimatedPatchKBps: Object.fromEntries(Object.entries(probe.bytes).map(([k, v]) => [k, kbps(v - probeA[k as keyof typeof probeA])])),
+    actualPatchKBps: kbps(probeActual.patch - probeActualA),
+  },
+} : undefined;
 const result = {
   label,
   bots: botCount,
@@ -399,6 +434,7 @@ const result = {
   field: botCount - towns,
   spread: { mode: spread, ...spreadAt, ...(atHomePct === undefined ? {} : { atHomePct }) },
   view,
+  breakdown: breakdownOut,
   seconds: Math.round(sec),
   players: b.players,
   rooms: b.byRoom,
