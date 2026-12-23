@@ -277,11 +277,11 @@ test("G9.78 MapArt plan mode: a painted map (town) plans its one painting as the
   assert.deepEqual(files.map((f) => [f.url, f.inView]), [["/art/v71/map/meadow-01.webp", true], ["/art/v64/prop-shadow.png", true]]);
 });
 
-test("G9.78 wiring: the world preloads through the decode worker with data saver and ?preload=0 off switches; the scene feeds it every frame", () => {
+test("G9.78 wiring: the world preloads through the decode worker, off unless ?preload=1 and off on data saver; the scene feeds it every frame", () => {
   const world = src("art/world/world.ts");
   assert.match(world, /new MapPreloader\(/);
   assert.match(world, /sharedBitmapDecoder\(\)\.warm\(url, signal\)/);
-  assert.match(world, /get\("preload"\) === "0"/);
+  assert.match(world, /const PRELOAD_OFF = typeof location === "undefined" \|\| new URLSearchParams\(location\.search\)\.get\("preload"\) !== "1";/, "ปิดไว้ก่อน (หัวหน้า 23 ธ.ค.)");
   assert.match(world, /saveData === true/);
   assert.match(world, /"meadow-01": \[youngleafAtlasUrl\]/);
   assert.match(world, /__upclassPreload/);

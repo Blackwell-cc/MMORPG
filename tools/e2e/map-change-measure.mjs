@@ -19,7 +19,7 @@
 //   --throttle-from-start  slow the line (and CPU) from page load, not only during the legs (G9.78: time spent in a map counts)
 //   --dwell S         stand still S seconds in the start map before each leg (G9.78: preload while the player is in town)
 //                     frame times while standing are kept in the row (dwellFrames: p50/p95/p99/max ms, frames over 50 ms)
-//   --query k=v&k=v   extra page parameters, e.g. --query preload=0 (G9.78: preload off, to compare)
+//   --query k=v&k=v   extra page parameters, e.g. --query preload=1 (G9.78: preload is off unless this is given)
 //   --walk S          hold one walk key (WASD) for S seconds from the moment the cover opens, on the same line (G9.78:
 //                     how long the player sees blurry ground or missing props while walking on) · row.walk
 //   --walk-dir D      up|down|left|right|auto per leg, comma separated (default auto: towards the map centre)

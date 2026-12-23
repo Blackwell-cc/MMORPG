@@ -189,8 +189,11 @@ function makeMixer(audio: AudioContext): Record<SoundGroup, { gain: GainNode; au
 const CALM = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** ชั้นท่าพุ่งอ่านค่านี้ทุกเฟรม (ผู้เล่นเปลี่ยนการตั้งค่าเครื่องแล้วเห็นผลทันที · e2e จำลองได้โดยไม่โหลดหน้าใหม่) */
 const REDUCED_MOTION = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : undefined;
-/** (G9.78) ?preload=0 = ไม่โหลดแมพถัดไปล่วงหน้า (เทียบเวลาเปลี่ยนแมพ/เฟรมแบบเปิด-ปิด) */
-const PRELOAD_OFF = typeof location !== "undefined" && new URLSearchParams(location.search).get("preload") === "0";
+/**
+ * (G9.78) โหลดแมพถัดไปล่วงหน้า ปิดไว้ก่อน เปิดด้วย ?preload=1 (หัวหน้าตัดสิน 23 ธ.ค.: รอวัดเฟรมตอนโหลดล่วงหน้าทำงานก่อน)
+ * ?preload=0 ก็ยังเป็นปิด (สคริปต์วัดเดิมใช้)
+ */
+const PRELOAD_OFF = typeof location === "undefined" || new URLSearchParams(location.search).get("preload") !== "1";
 /** (G9.78) เบราว์เซอร์/ผู้เล่นตั้งประหยัดเน็ต (อ่านทุกครั้ง ผู้เล่นเปลี่ยนระหว่างเล่นได้) */
 function saveData(): boolean {
   return typeof navigator !== "undefined" && (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
@@ -269,7 +272,7 @@ export class ArtWorld implements WorldRenderer {
   private props: PropLayer | undefined;
   /** (G9.78) จอโหลดบังแมพอยู่ (ฉากตั้งทุกเฟรม): ภาพแมพโหลดเฉพาะของในจอที่จุดมาถึง */
   private arrivalFocus = false;
-  /** (G9.78) โหลดไฟล์ของแมพถัดไปล่วงหน้าตอนแมพนี้ว่าง (?preload=0 ปิด) · ฉากบอกแมพถัดไปทุกเฟรมผ่าน preloadNext */
+  /** (G9.78) โหลดไฟล์ของแมพถัดไปล่วงหน้าตอนแมพนี้ว่าง (ปิดไว้ก่อน ?preload=1 เปิด) · ฉากบอกแมพถัดไปทุกเฟรมผ่าน preloadNext */
   private readonly preloader = PRELOAD_OFF
     ? undefined
     : new MapPreloader({
