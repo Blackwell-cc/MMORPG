@@ -196,6 +196,8 @@ export interface WorldRenderer {
   mapChangeItems?(): { done: number; total: number; failures: number; bytesAt?: number };
   /** (G9.77) ขอไฟล์ภาพที่โหลดพลาดใหม่ */
   retryArt?(): number;
+  /** (G9.80) จอแรกปิดแล้ว (เข้าเกมเสร็จ) · ตัววาดโลกเริ่มโหลดเสียงจริง */
+  arrived?(): void;
   outfitPortrait?(): PlayerStats["outfitPortrait"];
   rangedPortrait?(archer: boolean): PlayerStats["rangedPortrait"];
   rangedCast?(e: import("@upclass/shared").ActionEvent, elapsed: number): void;

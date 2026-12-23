@@ -88,7 +88,7 @@ import { MarkArt } from "./archer-mark.ts";
 import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
 import { retryYoungleafAtlas, YoungleafView } from "./youngleaf-view.ts";
 import { splitDamage, YOUNGLEAF_LOOKS, youngleafKey } from "./youngleaf-look.ts";
-import { CENTER, monsterTag, placeFor, SFX, sfxFor, type SfxPlace } from "./sfx-bank.ts";
+import { CENTER, monsterTag, placeFor, SFX, SFX_GATE, sfxFor, type SfxPlace } from "./sfx-bank.ts";
 import { toDemo, UNIT } from "./units.ts";
 import { warmSkillFx } from "../skill-warmup.ts";
 import { PropLayer } from "./props.ts";
@@ -156,8 +156,8 @@ export function prepareAudio(): void {
   if (earlyAudio || typeof AudioContext === "undefined") return;
   try {
     earlyAudio = new AudioContext();
-    // (G16.33) โหลดและถอดรหัสเสียงจริงระหว่างโหลดเกม
-    void SFX.load(earlyAudio);
+    // (G16.33) เสียงจริง · (G9.80) โหลดหลังจอแรกเปิด (SFX_GATE.allow ใน arrived) ไม่ใช่ระหว่างโหลดเกม
+    SFX_GATE.want(earlyAudio);
   } catch {
     // ไม่มีเสียงก็เล่นได้
   }
@@ -483,6 +483,11 @@ export class ArtWorld implements WorldRenderer {
   }
 
   /** (G9.77) ขอไฟล์ภาพที่โหลดพลาดใหม่ (ภาพแมพ แผ่นมอน) · คืนจำนวนที่ขอใหม่ */
+  /** (G9.80) จอแรกปิดแล้ว: เริ่มโหลดเสียงจริง (ก่อนหน้านั้นใช้เสียงสังเคราะห์) */
+  arrived(): void {
+    SFX_GATE.allow();
+  }
+
   retryArt(): number {
     return (this.props?.art?.retryFailed() ?? 0) + retryForestSheets() + retryYoungleafAtlas();
   }
@@ -923,7 +928,7 @@ export class ArtWorld implements WorldRenderer {
     if (this.audio || typeof AudioContext === "undefined") return;
     this.audio = earlyAudio ?? new AudioContext();
     if (this.audio.state === "suspended") void this.audio.resume();
-    void SFX.load(this.audio);
+    SFX_GATE.want(this.audio);
     this.mixer = makeMixer(this.audio);
     this.applyVolumes(soundSettings.get());
   }

@@ -13,6 +13,7 @@ import {
   SFX_FILES,
   SFX_POOLS,
   SfxBank,
+  SfxLoadGate,
   sfxFor,
 } from "../src/art/world/sfx-bank.ts";
 
@@ -165,4 +166,52 @@ test("SfxBank.play: ตีโดนเฟดหยุดเสียงฟัน
   assert.equal(stops.length, 1);
   assert.equal(bank.played.swing, 1);
   assert.equal(bank.played.hit, 1);
+});
+
+test("G9.80 SfxLoadGate: no sound file loads before the first screen opens; then the first swing plays the real sound, and a swing before that plays nothing late", async () => {
+  const fetched: string[] = [];
+  const bank = new SfxBank("/x/", async (url) => {
+    fetched.push(url);
+    return okFetch();
+  });
+  const gate = new SfxLoadGate(bank);
+  const { audio, made } = fakeAudio();
+  const swing = sfxFor("basic", 0, false)!;
+  // ระหว่างโหลดเกม: มีบริบทเสียงแล้ว (สร้างตอนโหลด / กดปุ่มครั้งแรก) แต่ยังไม่โหลดไฟล์
+  gate.want(audio);
+  gate.want(audio);
+  assert.deepEqual(fetched, [], "จอแรกยังขึ้นอยู่ ไม่โหลดเสียง");
+  assert.equal(gate.allowed, false);
+  // ตีก่อนเสียงมา: play คืน false ทันที (world.ts ใช้เสียงสังเคราะห์แทน) ไม่สร้างเสียงไว้เล่นทีหลัง
+  assert.equal(bank.play(audio, audio as unknown as AudioNode, swing), false);
+  assert.equal(made.gains.length, 0, "ไม่มีเสียงค้างไว้เล่นทีหลัง");
+  // จอแรกปิด: โหลดครั้งเดียว ทุกไฟล์
+  gate.allow();
+  gate.allow();
+  gate.want(audio);
+  assert.equal(fetched.length, SFX_FILES.length, "โหลดครั้งเดียว");
+  await bank.load(audio);
+  assert.equal(made.gains.length, 0, "เสียงที่ตีก่อนหน้าไม่ดังตามมาทีหลัง");
+  // ตีครั้งแรกในทุ่ง (หลังเสียงมา): เสียงจริง
+  assert.equal(bank.play(audio, audio as unknown as AudioNode, swing), true);
+  assert.equal(made.gains.length, 1);
+});
+
+test("G9.80 SfxLoadGate: the first screen may close before an audio context exists; loading starts once one does", () => {
+  const loads: unknown[] = [];
+  const gate = new SfxLoadGate({ load: (a) => (loads.push(a), Promise.resolve()) });
+  gate.allow();
+  assert.equal(loads.length, 0);
+  const { audio } = fakeAudio();
+  gate.want(audio);
+  assert.deepEqual(loads, [audio]);
+});
+
+test("G9.80 world renderer: sounds are asked for through the gate only, and allowed when the first screen closes", async () => {
+  const { readFileSync } = await import("node:fs");
+  const world = readFileSync(new URL("../src/art/world/world.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(world, /SFX\.load\(/, "ไม่โหลดเสียงตรง ๆ");
+  assert.match(world, /arrived\(\): void \{\s*SFX_GATE\.allow\(\);/);
+  const scene = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
+  assert.match(scene, /this\.hud\.arrived\?\.\(\);[\s\S]{0,120}this\.world\.arrived\?\.\(\);/);
 });

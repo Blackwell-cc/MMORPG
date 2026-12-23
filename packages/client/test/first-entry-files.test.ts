@@ -191,3 +191,33 @@ test("G9.80 field scene: map pictures are held while the first screen or a map-c
   const src = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
   assert.match(src, /holdMapPictures\(!!this\.arrival \|\| !!this\.transferScreen\?\.isShown\);/);
 });
+
+test("G9.80 guard: the start loaders never request a file that only ?warrior=old or a map (opened or not) needs", async () => {
+  const { readdirSync, existsSync, readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const pub = fileURLToPath(new URL("../public/", import.meta.url));
+  // โฟลเดอร์ภาพแมพ = โฟลเดอร์ใต้ public/art ที่มี manifest.json ของแมพ (มีชิ้นพื้น tiles) ทุกแมพ ทั้งที่เปิดและยังปิด
+  const isMap = (dir: string): boolean => {
+    const file = `${pub}art/${dir}/manifest.json`;
+    if (!existsSync(file)) return false;
+    try {
+      return Array.isArray((JSON.parse(readFileSync(file, "utf8")) as { tiles?: unknown }).tiles);
+    } catch {
+      return false;
+    }
+  };
+  const mapDirs = readdirSync(pub + "art", { withFileTypes: true })
+    .filter((d) => d.isDirectory() && isMap(d.name))
+    .map((d) => `/art/${d.name}/`);
+  assert.ok(!mapDirs.includes("/art/v62/"), "v62 = ภาพตัววาดโลก ไม่ใช่แมพ");
+  assert.ok(mapDirs.includes("/art/v64/") && mapDirs.includes("/art/v69/"), "พบโฟลเดอร์ทุ่งและเมือง");
+  const world = fakeScene();
+  preloadWorldArt(world.scene);
+  const hud = await hudLoaderUrls();
+  const asked = [...world.urls, ...hud.images, ...hud.fetched];
+  const oldOnly = OLD_WARRIOR_ART.map((n) => WORLD_ART[n].file);
+  const bad = asked.filter(
+    (u) => oldOnly.some((f) => u.endsWith(f)) || u.includes("/art/v71/map/") || mapDirs.some((d) => u.includes(d)) || u.endsWith("hud/meadow.png"),
+  );
+  assert.deepEqual(bad, [], "ไฟล์ที่จอแรกไม่ได้ใช้");
+});

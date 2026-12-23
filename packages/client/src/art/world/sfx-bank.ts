@@ -323,4 +323,30 @@ export class SfxBank {
 
 /** คลังเดียวของเกม */
 export const SFX = new SfxBank(`${import.meta.env?.BASE_URL ?? "/"}audio/sfx/`);
+
+/**
+ * (G9.80) เสียงจริง (43 ไฟล์ 429 kB) โหลดหลังจอแรกเปิด ไม่แย่งเน็ตกับจอแรก
+ * want() = มีบริบทเสียงแล้ว (สร้างตอนโหลดเกม หรือกดปุ่มครั้งแรก) จำไว้ ยังไม่โหลดจนกว่า allow()
+ * allow() = จอแรกปิดแล้ว เริ่มโหลด · ระหว่างยังไม่มา SFX.play คืน false ทันที ผู้เรียกใช้เสียงสังเคราะห์ ไม่มีเสียงค้างเล่นทีหลัง
+ */
+export class SfxLoadGate {
+  private audio: BaseAudioContext | undefined;
+  private open = false;
+  constructor(private readonly bank: Pick<SfxBank, "load">) {}
+
+  get allowed(): boolean {
+    return this.open;
+  }
+
+  want(audio: BaseAudioContext): void {
+    this.audio ??= audio;
+    if (this.open) void this.bank.load(this.audio);
+  }
+
+  allow(): void {
+    this.open = true;
+    if (this.audio) void this.bank.load(this.audio);
+  }
+}
+export const SFX_GATE = new SfxLoadGate(SFX);
 if (import.meta.env?.DEV) Object.assign(globalThis, { __upclassSfx: SFX });
