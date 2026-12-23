@@ -11,6 +11,7 @@
 //   spread=on|off (บอทในทุ่งกระจายทั่วแมพ ดู spread.mts) map=<mapId> (บอทเริ่มแมพนี้ · แมพที่ปิดอยู่เปิดสวิตช์ตาม MAP_SWITCHES)
 //   เช่น --plan 30:C:on:new:near=off:spread=on:map=caravan-camp-01,30:C:on:new:near=on:spread=on:map=caravan-camp-01 --town 0
 //   (G18.73 ทีม E) area=on|off = เหตุการณ์ต่อสู้ส่งเฉพาะคนใกล้ (load-server --area) · ชื่อรอบมี -area เมื่อเปิด
+//   compact=on (UPCLASS_COMPACT_STATE=1 ตำแหน่ง float32) owner=on (UPCLASS_OWNER_FIELDS=1 ช่องส่วนตัวเฉพาะเจ้าของ) · ชื่อรอบ -compact -owner
 // --stop-if-online: ก่อนแต่ละรอบอ่าน /health ของเกมจริง (อ่านอย่างเดียว) มีผู้เล่นออนไลน์ = หยุดก่อนรอบถัดไป (รอบที่วัดอยู่วัดจนจบ)
 // --plan: จำนวนบอท:ไดรฟ์:worker คั่นด้วยจุลภาค (worker on = ค่าตั้งต้นของเกมจริง · off = UPCLASS_CHECKPOINT_WORKER=0)
 // ตัวเลขในตาราง (เฉพาะขั้นวัด ช่วงละ 5 วินาที): loop p50 = มัธยฐานของ p50 รายช่วง · p99 = มัธยฐาน/แย่สุดของ p99 รายช่วง
@@ -61,6 +62,9 @@ export interface PlanStep {
   near?: boolean;
   /** (G18.73 ทีม E) เหตุการณ์ต่อสู้ส่งเฉพาะคนใกล้ · ไม่ใส่ = ตามค่าตั้งต้นของเซิร์ฟเวอร์ (ปิด) */
   area?: boolean;
+  /** (G18.73 ทีม E) UPCLASS_COMPACT_STATE=1 และ UPCLASS_OWNER_FIELDS=1 (อ่านตอนโหลดโมดูล จึงตั้งทาง env) */
+  compact?: boolean;
+  owner?: boolean;
   /** (G18.69) บอทในทุ่งกระจายทั่วแมพ (bots.mts --spread on) · ไม่ใส่ = ล่ารอบจุดเกิดด้วยกัน */
   spread?: boolean;
   /** (G18.69) แมพเริ่มของบอทที่ไม่ได้เริ่มเมือง · ไม่ใส่ = ทุ่งหญ้า · (G18.70) farm = วน 7 แมพที่มีมอน */
@@ -84,14 +88,14 @@ export function parsePlan(text: string): PlanStep[] {
     // ช่องที่ 4 new|old ไม่ใส่ก็ได้ ถึงจะมี near= spread= map= town= ต่อท้าย
     const c = rest[0] !== undefined && !rest[0].includes("=") ? rest.shift() : undefined;
     const bots = Number(n);
-    const bad = () => new Error(`--plan ผิดรูปแบบ: ${part} (ต้องเป็น จำนวน:ไดรฟ์:on|off[:new|old][:near=on|off][:area=on|off][:spread=on|off][:map=<mapId>|farm][:town=<0..1>])`);
+    const bad = () => new Error(`--plan ผิดรูปแบบ: ${part} (ต้องเป็น จำนวน:ไดรฟ์:on|off[:new|old][:near=on|off][:area=on|off][:compact=on|off][:owner=on|off][:spread=on|off][:map=<mapId>|farm][:town=<0..1>])`);
     if (!Number.isInteger(bots) || bots < 1 || !drive || !/^[A-Za-z]$/.test(drive) || (w !== "on" && w !== "off") || (c !== undefined && c !== "new" && c !== "old"))
       throw bad();
     const step: PlanStep = { bots, drive: drive.toUpperCase(), worker: w === "on", crowd: c !== "old" };
     for (const kv of rest) {
       const [k, v, ...more] = kv.split("=");
       if (more.length || !v) throw bad();
-      if ((k === "near" || k === "spread" || k === "area") && (v === "on" || v === "off") && step[k] === undefined) step[k] = v === "on";
+      if ((k === "near" || k === "spread" || k === "area" || k === "compact" || k === "owner") && (v === "on" || v === "off") && step[k] === undefined) step[k] = v === "on";
       else if (k === "map" && /^[a-z0-9-]+$/.test(v) && step.map === undefined) step.map = v;
       else if (k === "town" && /^(0(\.\d+)?|1)$/.test(v) && step.town === undefined) step.town = Number(v);
       else throw bad();
@@ -119,7 +123,7 @@ export function matrixPlan(bots: readonly number[], drive: string, setups: reado
 export function planTag(step: PlanStep, rep = 1, repeat = 1): string {
   return (
     `${step.drive}${step.bots}-${step.worker ? "on" : "off"}${step.crowd ? "" : "-old"}${step.map ? `-${step.map.replace(/-0?1$/, "")}` : ""}` +
-    `${step.spread === undefined ? "" : step.spread ? "-spread" : "-onespot"}${step.near === undefined ? "" : step.near ? "-near" : "-all"}${step.area ? "-area" : ""}` +
+    `${step.spread === undefined ? "" : step.spread ? "-spread" : "-onespot"}${step.near === undefined ? "" : step.near ? "-near" : "-all"}${step.area ? "-area" : ""}${step.compact ? "-compact" : ""}${step.owner ? "-owner" : ""}` +
     `${step.town === undefined ? "" : `-t${step.town}`}${repeat > 1 ? `-r${rep}` : ""}`
   );
 }
@@ -322,7 +326,12 @@ function cleanEnv(worker: boolean): NodeJS.ProcessEnv {
 
 /** env ของเซิร์ฟเวอร์และบอท: บอทต้องเห็นผังแมพเดียวกัน (spread.mts) · near ส่งด้วย --near ของ load-server */
 function stepEnv(step: PlanStep): NodeJS.ProcessEnv {
-  return { ...cleanEnv(step.worker), ...mapSwitches(step) };
+  return {
+    ...cleanEnv(step.worker),
+    ...mapSwitches(step),
+    ...(step.compact ? { UPCLASS_COMPACT_STATE: "1" } : {}),
+    ...(step.owner ? { UPCLASS_OWNER_FIELDS: "1" } : {}),
+  };
 }
 
 /** โค้ดนี้มีสวิตช์ส่งเฉพาะมอนใกล้หรือยัง (ทีม E G18.69) */
@@ -506,10 +515,13 @@ async function runPoint(port: number, dir: string, step: PlanStep, tag: string, 
     ...(step.map ? { map: step.map } : {}),
     ...(step.near === undefined ? {} : { near: step.near }),
     ...(step.area === undefined ? {} : { area: step.area }),
+    ...(step.compact === undefined ? {} : { compact: step.compact }),
+    ...(step.owner === undefined ? {} : { owner: step.owner }),
     ...(step.town === undefined ? {} : { town: step.town }),
     ...(result.spread ? { spread: result.spread } : {}),
     ...(result.view ? { view: result.view } : {}),
     ...(result.breakdown ? { breakdown: result.breakdown } : {}),
+    ...(result.coverage ? { coverage: result.coverage } : {}),
     minutes,
     seconds: Math.round((Date.now() - t0) / 1000),
     joined: result.bots_side.joined,

@@ -13,7 +13,7 @@ import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { Client, type Room } from "@colyseus/sdk";
-import { C2S, ROOM_FIELD, readJoinRedirect } from "@upclass/shared";
+import { C2S, ROOM_FIELD, S2C, readJoinRedirect, type HitEvent } from "@upclass/shared";
 import { spreadSpot, spreadStats } from "./spread.mts";
 import { slotPlace } from "./start-maps.mts";
 import { PatchProbe, frameKind } from "./breakdown.mts";
@@ -80,6 +80,12 @@ if (!(churnPerMin >= 0)) {
   console.error("--churn ต้องเป็นตัวเลขตั้งแต่ 0");
   process.exit(2);
 }
+// (G18.73 แชมป์ E 23 ธ.ค.) ตรวจว่าไม่มีใครพลาดผลฮิตที่ต้องได้ (สวิตช์ areaEvents): บอททุ่ง COVER_BOTS ตัวแรกจดมอนที่ตีและผลฮิตที่ได้
+//   ผลฮิตบนมอนทุกครั้งมีผู้ตีเป็นบอทซึ่งได้ของตัวเองเสมอ รวมของทุกบอท = ผลฮิตทั้งหมด · ผลฮิตบนมอนที่บอทตัวอย่างตีภายใน 0.2–7 วินาทีก่อน
+//   ต้องถึงบอทตัวนั้น (ห้องนับว่าล็อกอยู่ 8 วินาที) · ไม่ถึง = missed · บอทตัวอย่างไม่ออกเข้าใหม่ (--churn)
+const COVER_BOTS = 8;
+const hitsSeen = new Map<string, { targetId: string; monster: boolean; at: number }>();
+const hitKeyOf = (h: HitEvent) => `${h.actionId}:${h.hitIndex}:${h.targetId}`;
 const tally = { deaths: 0, joined: 0, joinFailed: 0, rejoins: 0, cycles: 0, online: 0, sent: 0, recvMsgs: 0, recvBytes: 0, patches: 0, attacks: 0, errors: [] as string[] };
 /** ช่วงละ 5 วินาทีฝั่งบอท (สร้างก่อนบอทตัวแรกเข้า) */
 let botWindows: BotWindows | null = null;
@@ -98,6 +104,12 @@ class Bot {
   private stopping = false;
   /** (G18.69 --churn) กำลังออกแล้วเข้าใหม่ · ended = จบรอบแล้ว ห้ามเข้าใหม่ */
   private cycling = false;
+  /** (G18.73) บอทตัวอย่างของการตรวจผลฮิต: มอนที่ตี (เวลาส่ง) และผลฮิตที่ได้ */
+  private readonly aims = new Map<string, number[]>();
+  private readonly got = new Set<string>();
+  get covered(): boolean {
+    return !this.town && this.fieldIndex < COVER_BOTS;
+  }
   private ended = false;
   private anchor: Vec | null = null;
   private dir: Vec = { x: 0, y: 0 };
@@ -144,6 +156,13 @@ class Bot {
     const room = this.room;
     if (!room) throw new Error("พาไปห้องอื่นเกิน 4 ครั้ง");
     room.onMessage("*", () => tally.recvMsgs++);
+    // (G18.73) ข้อความที่มีตัวรับเฉพาะไม่ผ่าน "*" จึงนับเองด้วย
+    room.onMessage(S2C.hit, (h: HitEvent) => {
+      tally.recvMsgs++;
+      const key = hitKeyOf(h);
+      if (!hitsSeen.has(key)) hitsSeen.set(key, { targetId: h.targetId, monster: h.targetKind === "monster", at: Date.now() });
+      if (this.covered) this.got.add(key);
+    });
     // (G18.73) บอททุ่งตัวแรกเป็นบอทสำรวจ
     const isProbe = breakdown === "on" && !this.town && this.fieldIndex === 0;
     room.onStateChange(() => {
@@ -279,6 +298,11 @@ class Bot {
           this.nextAttack = now + 600 + Math.random() * 300;
           tally.attacks++;
           this.send(C2S.attack, { requestId: `${this.name}-${++this.attackSeq}`, kind: "basic", aimX: target.x, aimY: target.y, targetId: target.id });
+          if (this.covered) {
+            const times = this.aims.get(target.id);
+            if (times) times.push(Date.now());
+            else this.aims.set(target.id, [Date.now()]);
+          }
         }
         return;
       }
@@ -324,8 +348,22 @@ class Bot {
   }
 
   /** (G18.69 --churn) ออนไลน์อยู่และพร้อมออกแล้วเข้าใหม่ */
+  /** (G18.73) ผลฮิตบนมอนที่บอทนี้ตีอยู่ในช่วง [from, to] ที่ควรได้ และที่ไม่ได้ */
+  coverage(from: number, to: number): { expected: number; missed: number } {
+    let expected = 0;
+    let missed = 0;
+    for (const [key, h] of hitsSeen) {
+      if (!h.monster || h.at < from || h.at > to) continue;
+      const times = this.aims.get(h.targetId);
+      if (!times || !times.some((t) => h.at >= t + 200 && h.at <= t + 7000)) continue;
+      expected++;
+      if (!this.got.has(key)) missed++;
+    }
+    return { expected, missed };
+  }
+
   canCycle(): boolean {
-    return !!this.room && !this.stopping && !this.cycling && !this.ended;
+    return !this.covered && !!this.room && !this.stopping && !this.cycling && !this.ended;
   }
 
   /** (G18.69 --churn) ออกจากเกม รอ awayMs แล้วเข้าใหม่ด้วยตัวละครเดิม · ฟื้นแล้วเดินกลับจุดประจำเหมือนหลังล้ม */
@@ -482,6 +520,10 @@ const placesPct = placeCount ? { home: pctOf(places.home), down: pctOf(places.do
 const seen = bots.filter((x) => !x.town).map((x) => x.monstersSeen()).filter((n): n is number => n !== undefined).sort((p, q) => p - q);
 const view = seen.length ? { fieldBots: seen.length, monstersMin: seen[0]!, monstersMedian: seen[Math.floor(seen.length / 2)]!, monstersMax: seen[seen.length - 1]! } : undefined;
 if (churner) clearInterval(churner);
+// (G18.73) รอข้อความที่ยังมาไม่ถึง 1 วินาที แล้วนับผลฮิตที่ควรได้ในช่วงวัด (ไม่นับวินาทีสุดท้าย)
+await sleep(1000);
+const coverRows = bots.filter((x) => x.covered).map((x) => x.coverage(marks.measureStart!, end - 1000));
+const coverage = { sampleBots: coverRows.length, expected: coverRows.reduce((a, r) => a + r.expected, 0), missed: coverRows.reduce((a, r) => a + r.missed, 0) };
 marks.leaveStart = Date.now();
 await Promise.all(bots.map((x) => x.stop()));
 // เก็บต่อหลังบอทออก (เซิร์ฟเวอร์บันทึกตัวละครตอนออก)
@@ -516,6 +558,7 @@ const result = {
   spread: { mode: spread, ...spreadAt, ...(atHomePct === undefined ? {} : { atHomePct, places: placesPct }) },
   view,
   breakdown: breakdownOut,
+  coverage,
   seconds: Math.round(sec),
   players: b.players,
   rooms: b.byRoom,
