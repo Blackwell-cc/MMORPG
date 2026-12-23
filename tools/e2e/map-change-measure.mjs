@@ -20,6 +20,9 @@
 //   --dwell S         stand still S seconds in the start map before each leg (G9.78: preload while the player is in town)
 //                     frame times while standing are kept in the row (dwellFrames: p50/p95/p99/max ms, frames over 50 ms)
 //   --query k=v&k=v   extra page parameters, e.g. --query preload=0 (G9.78: preload off, to compare)
+//   --walk S          hold one walk key (WASD) for S seconds from the moment the cover opens, on the same line (G9.78:
+//                     how long the player sees blurry ground or missing props while walking on) · row.walk
+//   --walk-dir D      up|down|left|right|auto per leg, comma separated (default auto: towards the map centre)
 //   --timeout S       give up a leg after S seconds (default 150)
 //   --size WxH        window size (default 1366x768) · --label L (file name prefix) · --chrome <path>
 // Writes rows.json (one row per leg), files-<from>-<to>.json (every request of the leg), enter-log.json and screenshots.
@@ -48,6 +51,11 @@ const LABEL = opt("label", path.basename(OUT));
 const [VW, VH] = opt("size", "1366x768").split("x").map(Number);
 const WARP = args.includes("--warp");
 const QUERY = opt("query", "");
+const WALK = Number(opt("walk", "0")) * 1000;
+const WALK_DIRS = opt("walk-dir", "auto").split(",");
+/** frames sampled after the cover opens (ms) */
+const AFTER_MS = Math.max(10000, WALK + 2000);
+const WALK_KEYS = { up: ["KeyW", "w", 87], down: ["KeyS", "s", 83], left: ["KeyA", "a", 65], right: ["KeyD", "d", 68] };
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const T0 = Date.now();
@@ -170,8 +178,12 @@ const PROBE_INIT = `(() => {
       if (m.wx < v.x - pad || m.wx > v.x + v.width + pad || m.wy < v.y - pad || m.wy > v.y + v.height + pad) continue;
       mons.push(typeof m.artReady === "function" ? (m.artReady() ? 1 : 0) : 1);
     }
+    // props in view whose picture is not drawn yet (MapArt.visibleFiles / cache: same fields in old and new builds)
+    const art = w.props && w.props.art; let propsMissing = null;
+    if (art && art.visibleFiles && art.cache) { propsMissing = 0; for (const f of art.visibleFiles) { const e = art.cache.get(f); if (!e || !e.bitmap) propsMissing++; } }
     return { map: s.mapId, shown: a ? a.tilesShown : null, bare: a ? a.tilesFallback : null, pending: a ? a.tilesPending : null,
-      monsters: mons.length, monstersMissing: mons.filter((x) => !x).length };
+      monsters: mons.length, monstersMissing: mons.filter((x) => !x).length, propsMissing,
+      x: s.predictor ? Math.round(s.predictor.x) : null, y: s.predictor ? Math.round(s.predictor.y) : null };
   }
   // (G9.78) frame times of the whole page, reset at each dwell start (town frames with preload on vs off)
   st.gaps = []; st.lastFrame = 0;
@@ -187,7 +199,7 @@ const PROBE_INIT = `(() => {
       if (st.cur && sc && sc.shown && sc.help && st.cur.helpAt === undefined) st.cur.helpAt = Math.round(now - st.cur.shownAt);
       if (st.cur && sc && !sc.shown && st.cur.openAt === undefined) { st.cur.openAt = now; st.cur.atOpen = sample(); st.cur.after = []; st.cur.screen = sc; }
       if (st.cur && st.cur.openAt !== undefined) {
-        if (now - st.cur.openAt <= 10000) st.cur.after.push({ ...sample(), t: Math.round(now - st.cur.shownAt), o: Math.round(now - st.cur.openAt) });
+        if (now - st.cur.openAt <= ${AFTER_MS}) st.cur.after.push({ ...sample(), t: Math.round(now - st.cur.shownAt), o: Math.round(now - st.cur.openAt) });
         else { st.rows.push(st.cur); st.cur = null; }
       }
     } catch (e) { st.err = String(e).slice(0, 120); }
@@ -221,6 +233,9 @@ for (const [from, to] of ROUTE) {
   const t = Date.now();
   bytes.leg = true; bytes.maxGap = 0; bytes.gapFrom = 0; bytes.lastData = Date.now();
   let midShot = false, openShot = false, lateShot = false, row, helpSeen;
+  // (G9.78) walk on from the moment the cover opens
+  const walk = { dir: WALK_DIRS[Math.min(rows.length, WALK_DIRS.length - 1)] ?? "auto", key: null, downAt: null, upAt: null };
+  const walkKey = async (type) => { const [code, key, vk] = WALK_KEYS[walk.dir]; await send("Input.dispatchKeyEvent", { type, code, key, windowsVirtualKeyCode: vk }); };
   while (Date.now() - t < LEG_TIMEOUT) {
     const st = await ev("({ n: __mc.rows.length, cur: __mc.cur && { shownAt: __mc.cur.shownAt, openAt: __mc.cur.openAt, helpAt: __mc.cur.helpAt, pct: __mc.cur.pcts.at(-1) }, now: performance.now(), err: __mc.err })").catch(() => undefined);
     if (st?.cur?.helpAt !== undefined && !helpSeen) {
@@ -229,12 +244,19 @@ for (const [from, to] of ROUTE) {
     }
     if (st?.cur && st.cur.openAt === undefined && !midShot && st.now - st.cur.shownAt > 1500) { midShot = true; await shot(`${LABEL}-${to}-cover`); }
     if (st?.cur?.openAt !== undefined && bytes.leg) { const g = Date.now() - bytes.lastData; if (g > bytes.maxGap) { bytes.maxGap = g; bytes.gapFrom = bytes.lastData; } bytes.leg = false; } // byte gaps count only while the cover is up
+    if (WALK && st?.cur?.openAt !== undefined && walk.downAt === null) {
+      if (walk.dir === "auto") walk.dir = await ev(`(() => { const s = __upclass.scene, l = s.world.layout, x = s.predictor.x, y = s.predictor.y;
+        const dx = l.width / 2 - x, dy = l.height / 2 - y; return Math.abs(dy) >= Math.abs(dx) ? (dy < 0 ? "up" : "down") : (dx < 0 ? "left" : "right"); })()`).catch(() => "up");
+      walk.key = WALK_KEYS[walk.dir][0]; await walkKey("keyDown"); walk.downAt = Math.round(st.now - st.cur.openAt);
+    }
+    if (WALK && walk.downAt !== null && walk.upAt === null && st?.cur?.openAt !== undefined && st.now - st.cur.openAt >= WALK) { await walkKey("keyUp"); walk.upAt = Math.round(st.now - st.cur.openAt); }
     if (st?.cur?.openAt !== undefined && !openShot) { openShot = true; await shot(`${LABEL}-${to}-open`); }
     if (st?.cur?.openAt !== undefined && !lateShot && st.now - st.cur.openAt >= 600) { lateShot = true; await shot(`${LABEL}-${to}-open600`); }
     if (st && st.n > before) { row = await ev(`__mc.rows[${before}]`); break; }
     await sleep(100);
   }
   bytes.leg = false;
+  if (walk.downAt !== null && walk.upAt === null) { await walkKey("keyUp").catch(() => undefined); walk.upAt = -1; }
   if (!FROM_START) await throttle(false);
   const log2 = await ev("(__upclass.town.transferLog ? __upclass.town.transferLog() : null)").catch(() => null);
   const last = Array.isArray(log2) ? log2[log2.length - 1] : undefined;
@@ -242,7 +264,7 @@ for (const [from, to] of ROUTE) {
   const after = row.after ?? [];
   // every request from the start of the dwell to 10 s after the open, timed in seconds from the screen showing
   const c0 = row.shownEpoch, open = row.shownEpoch + (row.openAt - row.shownAt);
-  const files = [...bytes.reqs.values()].filter((r) => r.start >= dwellFrom && r.start <= open + 10000)
+  const files = [...bytes.reqs.values()].filter((r) => r.start >= dwellFrom && r.start <= open + AFTER_MS)
     .map((r) => ({ ...r, s: +((r.start - c0) / 1000).toFixed(2), e: r.end ? +((r.end - c0) / 1000).toFixed(2) : null, kb: r.n !== undefined ? Math.round(r.n / 1000) : null, start: undefined, end: undefined, n: undefined }))
     .sort((a, b) => a.s - b.s);
   fs.writeFileSync(path.join(OUT, `files-${from}-${to}.json`), JSON.stringify(files, null, 1));
@@ -266,6 +288,17 @@ for (const [from, to] of ROUTE) {
     cover: { maxGapMs: bytes.maxGap, requests: during.length, downloadedMB: sum(during.filter((f) => f.status === 200 && !f.cache)), revalidated: during.filter((f) => f.status === 304 || f.cache).length,
       workerMB: sum(during.filter((f) => f.k === "w")), pageMB: sum(during.filter((f) => f.k === "p")),
       biggest: [...during].sort((x, y) => (y.kb ?? 0) - (x.kb ?? 0)).slice(0, 8).map((f) => `${f.k}:${f.u.split("/").slice(-2).join("/")} ${((f.kb ?? 0) / 1000).toFixed(2)}MB ${f.s}→${f.e ?? "?"}s`) },
+    // (G9.78) walking on after the open: time (ms, frame-weighted) with blurry ground tiles / props in view not drawn / monsters without art
+    walk: WALK ? (() => {
+      const w = after.filter((x) => x.o <= walk.upAt + 500 || walk.upAt < 0);
+      const msWith = (k) => { let n = 0; for (let i = 1; i < w.length; i++) if ((w[i - 1][k] ?? 0) > 0) n += w[i].o - w[i - 1].o; return n; };
+      const lastWith = (k) => { const x = [...w].reverse().find((v) => (v[k] ?? 0) > 0); return x ? x.o : null; };
+      const a0 = w[0], a1 = w[w.length - 1];
+      return { dir: walk.dir, downAt: walk.downAt, upAt: walk.upAt, movedPx: a0 && a1 && a0.x !== null ? Math.round(Math.hypot(a1.x - a0.x, a1.y - a0.y)) : null,
+        blurryMs: msWith("bare"), maxBlurry: Math.max(0, ...w.map((x) => x.bare ?? 0)), lastBlurryMs: lastWith("bare"),
+        propsMissingMs: msWith("propsMissing"), maxPropsMissing: Math.max(0, ...w.map((x) => x.propsMissing ?? 0)), lastPropsMissingMs: lastWith("propsMissing"),
+        monstersMissingMs: msWith("monstersMissing"), frames: w.length };
+    })() : null,
     // (G9.78) what the preload had loaded before the leg (null = this build has no preload hook)
     preload,
     dwellFrames,
