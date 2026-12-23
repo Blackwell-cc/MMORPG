@@ -4,16 +4,16 @@
 //   โอกาสและความแรงคริติคอล (LUK): ทุกการโจมตีที่คริได้ · เจาะเกราะ (DEX): ไม่นับเกราะมอนส่วนนั้น (เกราะ = เลเวลมอน)
 //   ร่ายเวทไว (DEX · Mage): ร่ายและคูลดาวน์สกิลเมจสั้นลง · พลังป้องกันเวท: ยังไม่มีมอนที่โจมตีด้วยเวท
 // false = หน้าตัวละครแสดงตัวเลขตามสูตร แต่บอกว่า "ยังไม่มีผลในเกม" ไม่อ้างผลที่เซิร์ฟเวอร์ยังไม่มี
-// หัวหน้าเปิดห้าค่าเป็น true เองตอนรวมเซิร์ฟเวอร์ของทีม H (ข้อความแสดงผลจริงเขียนไว้แล้ว) · ส่วนไหนเลื่อน ปล่อยเป็น false
+// เปิดครบห้าค่าแล้วตอนรวมเซิร์ฟเวอร์ของทีม H (23 ธ.ค.) · เหลือ mdef รอมอนที่โจมตีด้วยเวท · เปลี่ยน
 // ที่นี่ที่เดียว (แถวพลังต่อสู้ กล่องรายละเอียด และคำแนะนำปุ่ม + ตามกันหมด)
 
 export const NOVICE_LIVE: Readonly<Record<"critPct" | "critDamagePct" | "attackSpeedPct" | "dodgePct" | "penetrationPct" | "castSpeedPct" | "mdef", boolean>> = {
   critPct: true,
-  critDamagePct: false,
-  attackSpeedPct: false,
-  dodgePct: false,
-  penetrationPct: false,
-  castSpeedPct: false,
+  critDamagePct: true,
+  attackSpeedPct: true,
+  dodgePct: true,
+  penetrationPct: true,
+  castSpeedPct: true,
   mdef: false,
 };
 export type NoviceLiveKey = keyof typeof NOVICE_LIVE;
