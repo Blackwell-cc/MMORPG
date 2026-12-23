@@ -76,7 +76,7 @@ test("G9.78 MapArt.update starts the six ground pieces in view first, not the ro
 
 test("G9.78 MapArt: while a loading screen covers the map, only files the first screen draws start; the ground picture and near files wait and start in priority order when it opens", () => {
   const stream = { file: "stream-2.png", x: 5000, y: 3500, w: 900, h: 500 }; // ในจอ
-  const bridge = { file: "bridge.png", x: 6500, y: 3700, w: 400, h: 300 }; // รอบจอ (ในระยะโหลดล่วงหน้า)
+  const bridge = { file: "bridge.png", x: 6700, y: 3700, w: 400, h: 300 }; // รอบจอ (ในระยะโหลดล่วงหน้า ห่าง 351 เกินแถบที่จอโหลดรอ)
   const { art, started, pending, finish, request } = fakeArt({ sprites: [stream, bridge] });
   art.setFocus(true);
   // manifest มา: ภาพพื้นรวมกับเงาเข้าคิวก่อนเฟรมแรก (loadManifest)
@@ -96,7 +96,7 @@ test("G9.78 MapArt: while a loading screen covers the map, only files the first 
   assert.deepEqual(after(), ["/art/v71/map/meadow-01.webp"], "จอเปิด: ภาพพื้นรวม (รองชิ้นที่ยังไม่มา) ทันที · ไฟล์รอบจอรอ 300 ms ให้รู้ทิศที่เดิน");
   (art as unknown as { ringFrom: number }).ringFrom = 0;
   finish([]);
-  // (G9.78 1.1) รอบจอ 3 ช่อง ใกล้ก่อน: สะพานห่างขอบขวา 151 · 7-4 7-5 ห่าง 371 · แถวบนห่าง 451
+  // (G9.78 1.1) รอบจอ 3 ช่อง ใกล้ก่อน: สะพานห่างขอบขวา 351 · 7-4 7-5 ห่าง 371 · แถวบนห่าง 451
   assert.deepEqual(after().slice(1), ["bridge.png", "ground/7-4.webp", "ground/7-5.webp"], "ไฟล์รอบจอไม่เกิน 3 ไฟล์ ใกล้กล้องก่อน");
   finish([...pending.keys()].filter((f) => f !== "/art/v71/map/meadow-01.webp"));
   assert.deepEqual(after().slice(4).sort(), ["ground/4-3.webp", "ground/5-3.webp", "ground/6-3.webp"].sort());
@@ -252,4 +252,28 @@ test("G9.78 1.1 MapArt: a file in view that has been loading for 15 s no longer 
   assert.ok(started.length > n, "ค้างเกิน 15 วินาที: รอบจอเริ่มต่อ");
   assert.ok(started.length - n <= 3, "ยังไม่เกิน 3 ช่อง");
   void before;
+});
+
+test("G9.78 1.2 MapArt: under the loading screen, files within 200 px of the view load after the files in view, nearest first, and the screen waits for them", () => {
+  const near = { file: "rock.png", x: 6400, y: 3700, w: 100, h: 100 }; // ห่างขอบขวา 51 = ในแถบ
+  const edge = { file: "bridge.png", x: 6520, y: 3700, w: 300, h: 200 }; // ห่าง 171 = ในแถบ
+  const far = { file: "sign.png", x: 6600, y: 3700, w: 100, h: 100 }; // ห่าง 251 = รอจอเปิด
+  const { art, started, pending, finish } = fakeArt({ sprites: [near, edge, far] });
+  const a = art as unknown as { arrivalItems(): { done: number; total: number }; stat: { tilesShown: number; tilesFallback: number }; tilesPartial: number; ready: boolean };
+  a.tilesPartial = 0;
+  art.setFocus(true);
+  art.update(ARRIVAL);
+  a.stat.tilesShown = 6;
+  a.stat.tilesFallback = 6;
+  assert.deepEqual(started.map((s) => s.file).sort(), [...IN_VIEW].sort(), "ของในจอก่อน แถบรอบจอรอ");
+  assert.equal(a.arrivalItems().total, 6 + 2, "จอโหลดนับชิ้นพื้นในจอ 6 + แถบรอบจอ 2 (ป้ายห่าง 251 ไม่นับ)");
+  finish([...pending.keys()]);
+  a.stat.tilesFallback = 0;
+  assert.deepEqual(started.slice(6).map((s) => s.file), ["rock.png", "bridge.png"], "แถบรอบจอ ใกล้ก่อน");
+  const mid = a.arrivalItems();
+  assert.ok(mid.done < mid.total, "แถบยังไม่มา = จอโหลดยังไม่ครบ");
+  finish([...pending.keys()]);
+  const end = a.arrivalItems();
+  assert.equal(end.done, end.total, "แถบมาครบ = จอโหลดครบ");
+  assert.ok(!started.some((s) => s.file === "sign.png" || NEAR.includes(s.file)), "ไฟล์รอบจอที่ไกลกว่าแถบยังรอจอเปิด");
 });

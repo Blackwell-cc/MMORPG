@@ -247,6 +247,12 @@ const RING_OPEN_WAIT_MS = 300;
  */
 const RING_INVIEW_HOLD_MS = 15000;
 /**
+ * (G9.78 1.2) จอโหลดรอไฟล์รอบจอที่ห่างกล้องไม่เกินเท่านี้ด้วย (พิกเซลโลก) โหลดหลังของในจอ ใกล้ก่อน 3 ไฟล์พร้อมกัน
+ * วัดที่ 1.6 Mbps (ceddf5f9): จอเปิดแล้วเดินซ้าย ของประกอบหาย 9 วินาที จาก bridge.png 0.57 MB ห่างขอบซ้าย 162
+ * (ตอไม้ 25 หิน 57) · 150 ไม่ถึงสะพาน · 200 = 862 kB จอโหลดนานขึ้นราว 4 วินาที
+ */
+const COVER_BAND_PX = 200;
+/**
  * ลำดับความสำคัญของคิวโหลด (เลขน้อยโหลดก่อน)
  * (G9.78) stale = อยู่ในคิวแต่เฟรมนี้ไม่ได้ขอแล้ว (ห่างกล้องเกินระยะโหลดล่วงหน้า)
  * (G9.78 1.1) ไฟล์ stale ออกจากคิวท้าย update() (เดิมโหลดทีหลังสุด) · กล้องกลับมาใกล้ก็ขอใหม่
@@ -312,6 +318,8 @@ export class MapArt {
   /** เฟรมล่าสุดมีชิ้นพื้นในจอที่ยังเป็นสีเรียบ (drawGround ตั้ง drawFlat อ่าน) */
   private groundBare = true;
   private visibleFiles?: ReadonlySet<string>;
+  /** (G9.78 1.2) ไฟล์รอบจอที่จอโหลดรอด้วย (ห่างกล้องไม่เกิน COVER_BAND_PX ไม่อยู่ในจอ) เฟรมล่าสุด */
+  private bandFiles?: ReadonlySet<string>;
   /** (G9.77) manifest โหลดพลาด (ขอใหม่ได้) · ชิ้นพื้นในจอที่โหลดพลาดในเฟรมล่าสุด */
   private manifestFailed = false;
   private failedTiles = 0;
@@ -332,13 +340,16 @@ export class MapArt {
     // (G9.77) ไฟล์ที่ไบต์มาบางส่วนแล้วนับเป็นเศษ เปอร์เซ็นต์ขยับตามเน็ตระหว่างโหลดภาพใหญ่
     let missing = tilesFallback - this.tilesPartial;
     let failures = 0;
-    for (const file of this.visibleFiles ?? []) {
-      const e = this.cache.get(file);
-      // The initial screen requires every visible sprite. A failed request must not count as loaded.
-      if (!e?.bitmap) missing += 1 - (this.partial.get(file) ?? 0);
-      if (e?.failed) failures++;
+    for (const list of [this.visibleFiles, this.bandFiles]) {
+      for (const file of list ?? []) {
+        const e = this.cache.get(file);
+        // The initial screen requires every visible sprite. A failed request must not count as loaded.
+        if (!e?.bitmap) missing += 1 - (this.partial.get(file) ?? 0);
+        if (e?.failed) failures++;
+      }
     }
-    const total = tilesShown + (this.visibleFiles?.size ?? 0);
+    // (G9.78 1.2) ไฟล์รอบจอที่ห่างไม่เกิน COVER_BAND_PX นับด้วย: จอโหลดเปิดเมื่อมาครบ
+    const total = tilesShown + (this.visibleFiles?.size ?? 0) + (this.bandFiles?.size ?? 0);
     return { done: total - missing, total, failures: failures + this.failedTiles };
   }
 
@@ -436,6 +447,8 @@ export class MapArt {
     if (!this.focus) return false;
     // ภาพพื้นรวม: แมพที่พื้นเป็นภาพเดียว (paintedInGround) คือพื้นในจอ · แมพแยกชิ้นใช้แค่รองชิ้นที่ยังไม่มา (หลังจอเปิด)
     if (file === this.groundPicture) return !this.layout.paintedInGround;
+    // (G9.78 1.2) ไฟล์รอบจอใกล้กล้องไม่เกิน COVER_BAND_PX โหลดระหว่างจอขึ้นด้วย (กติการอบจอของ pick ยังใช้: หลังของในจอ 3 ไฟล์)
+    if (this.bandFiles?.has(file)) return false;
     return pri !== PRI.tileInView && pri !== PRI.spriteInView && pri !== PRI.shadow;
   }
 
@@ -864,17 +877,23 @@ export class MapArt {
     const ahead = h
       ? { x: Math.min(view.x, view.x + h.x * PRELOAD_PAD), y: Math.min(view.y, view.y + h.y * PRELOAD_PAD), width: view.width + Math.abs(h.x) * PRELOAD_PAD, height: view.height + Math.abs(h.y) * PRELOAD_PAD }
       : undefined;
-    const rankOf = (x0: number, y0: number, x1: number, y1: number): number => {
-      if (ahead && !intersects(ahead, x0, y0, x1, y1)) return Infinity;
+    const gapOf = (x0: number, y0: number, x1: number, y1: number): number => {
       const gx = Math.max(0, view.x - x1, x0 - (view.x + view.width));
       const gy = Math.max(0, view.y - y1, y0 - (view.y + view.height));
       return Math.hypot(gx, gy);
     };
+    const rankOf = (x0: number, y0: number, x1: number, y1: number): number =>
+      ahead && !intersects(ahead, x0, y0, x1, y1) ? Infinity : gapOf(x0, y0, x1, y1);
+    const band = new Set<string>();
+    this.bandFiles = band;
     for (const t of m.tiles) {
       const x1 = t.x + t.worldWidth;
       const y1 = t.y + t.worldHeight;
       if (intersects(view, t.x, t.y, x1, y1)) this.request(t.file, t.worldWidth, t.worldHeight, PRI.tileInView);
-      else if (intersects(view, t.x, t.y, x1, y1, PRELOAD_PAD)) this.request(t.file, t.worldWidth, t.worldHeight, PRI.tileNear, undefined, rankOf(t.x, t.y, x1, y1));
+      else if (intersects(view, t.x, t.y, x1, y1, PRELOAD_PAD)) {
+        if (gapOf(t.x, t.y, x1, y1) <= COVER_BAND_PX) band.add(t.file);
+        this.request(t.file, t.worldWidth, t.worldHeight, PRI.tileNear, undefined, rankOf(t.x, t.y, x1, y1));
+      }
       else if (!intersects(view, t.x, t.y, x1, y1, RELEASE_PAD) && (this.cache.has(t.file) || this.pending.has(t.file) || this.queue.has(t.file))) this.release(t.file);
     }
     // ภาพของประกอบ: ใช้ไฟล์ร่วมกันหลายชิ้น ขอเมื่อมีชิ้นไหนเข้าใกล้กล้อง คืนเมื่อไม่มีชิ้นไหนอยู่ใกล้เลย
@@ -885,10 +904,13 @@ export class MapArt {
     for (const list of [this.water, this.deck, this.depth, this.actors]) {
       for (const o of list) {
         if (intersects(view, o.left, o.top, o.right, o.bottom)) seen.add(o.spec.file);
+        else if (gapOf(o.left, o.top, o.right, o.bottom) <= COVER_BAND_PX) band.add(o.spec.file);
         if (intersects(view, o.left, o.top, o.right, o.bottom, PRELOAD_PAD)) near.add(o.spec.file);
         if (intersects(view, o.left, o.top, o.right, o.bottom, RELEASE_PAD)) keep.add(o.spec.file);
       }
     }
+    // ไฟล์เดียววางหลายที่: มีชิ้นในจอ = นับเป็นของในจอ ไม่นับซ้ำในแถบรอบจอ
+    for (const f of seen) band.delete(f);
     for (const list of [this.water, this.deck, this.depth, this.actors]) {
       for (const o of list) {
         if (!near.has(o.spec.file)) continue;
