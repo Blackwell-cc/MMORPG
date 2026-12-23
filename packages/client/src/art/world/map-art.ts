@@ -233,8 +233,18 @@ const ACTOR_SHADOW: [number, number] = [48, 12];
 /** โหลดภาพพร้อมกันได้ไม่เกินเท่านี้ (= จำนวนการเชื่อมต่อต่อเครื่องของเบราว์เซอร์ HTTP/1.1 ที่เหลือรอคิวตามลำดับความสำคัญของเรา ไม่ใช่ตามลำดับที่ขอ) */
 const MAX_INFLIGHT = 6;
 /**
+ * (G9.78 1.1) ไฟล์รอบจอ (ชิ้นพื้น/ของประกอบที่ยังไม่อยู่ในจอ) โหลดพร้อมกันไม่เกินเท่านี้ ช่องที่เหลือว่างไว้ให้ไฟล์ที่เข้าจอ
+ * และไม่เริ่มไฟล์รอบจอใหม่ระหว่างที่ไฟล์ในจอยังโหลดอยู่ (เน็ตทั้งเส้นไปที่ของในจอ) · ไฟล์ที่เริ่มแล้วไม่ยกเลิก (เซิร์ฟเวอร์ไม่รับขอต่อกลางไฟล์)
+ * วัดที่ 1.6 Mbps (5af82f9b): จอเปิดแล้วเดินซ้าย 6 ช่องเป็นชิ้นรอบจอด้านบน/ขวาทั้งหมด ชิ้นซ้ายรอช่อง 5–6 วินาที
+ * พื้นเบลอ 6.7 วินาที ของประกอบหาย 10 วินาที
+ */
+const RING_SLOTS = 3;
+/** (G9.78 1.1) จอเปิดแล้วรอเท่านี้ก่อนเริ่มไฟล์รอบจอ (รู้ก่อนว่าผู้เล่นเดินไปทางไหน) ms */
+const RING_OPEN_WAIT_MS = 300;
+/**
  * ลำดับความสำคัญของคิวโหลด (เลขน้อยโหลดก่อน)
- * (G9.78) stale = อยู่ในคิวแต่เฟรมนี้ไม่ได้ขอแล้ว (ห่างกล้องเกินระยะโหลดล่วงหน้า แต่ยังไม่ถึงระยะคืน) โหลดทีหลังสุด
+ * (G9.78) stale = อยู่ในคิวแต่เฟรมนี้ไม่ได้ขอแล้ว (ห่างกล้องเกินระยะโหลดล่วงหน้า)
+ * (G9.78 1.1) ไฟล์ stale ออกจากคิวท้าย update() (เดิมโหลดทีหลังสุด) · กล้องกลับมาใกล้ก็ขอใหม่
  */
 const PRI = { tileInView: 0, minimap: 1, shadow: 1, spriteInView: 2, tileNear: 3, spriteNear: 4, stale: 9 } as const;
 
@@ -256,7 +266,15 @@ export class MapArt {
   private actors: PlacedProp[] = [];
   private markerList: readonly MarkerSpec[] = [];
   /** ภาพที่รอคิวโหลด → ขนาดที่จะย่อ และลำดับความสำคัญ */
-  private readonly queue = new Map<string, { w?: number; h?: number; pri: number; px?: [number, number] }>();
+  private readonly queue = new Map<string, { w?: number; h?: number; pri: number; px?: [number, number]; rank?: number }>();
+  /** (G9.78 1.1) ลำดับความสำคัญตอนเริ่มโหลดของไฟล์ (นับไฟล์รอบจอ/ในจอที่กำลังโหลด) */
+  private readonly startedPri = new Map<string, number>();
+  /** (G9.78 1.1) ทิศที่กล้องกำลังเลื่อนตามตัวเรา · undefined = ยืนนิ่ง */
+  private heading: { x: number; y: number } | undefined;
+  private lastCentre: { x: number; y: number } | undefined;
+  private stillFrames = 0;
+  /** (G9.78 1.1) เวลา (performance.now) ที่ไฟล์รอบจอเริ่มได้หลังจอโหลดเปิด */
+  private ringFrom = 0;
   /** แผ่นท่าพัก v71 ตามแบบ (null = แมพนี้ไม่มี/โหลดไม่ได้ ใช้ภาพนิ่งเดิม) */
   private idle: Record<string, IdleSheet> | null = null;
   private readonly sheetFiles = new Set<string>();
@@ -402,7 +420,10 @@ export class MapArt {
   setFocus(on: boolean): void {
     if (this.focus === on) return;
     this.focus = on;
-    if (!on) this.pump();
+    if (!on) {
+      this.ringFrom = performance.now() + RING_OPEN_WAIT_MS;
+      this.pump();
+    }
   }
 
   /** (G9.78) ไฟล์นี้ต้องรอจอโหลดเปิดก่อน */
@@ -628,7 +649,7 @@ export class MapArt {
   }
 
   /** ขอภาพ (ถ้ายังไม่มี) เข้าคิวตามลำดับความสำคัญ · ขอซ้ำด้วยเลขที่น้อยกว่า = เลื่อนคิวขึ้น · px = ย่อเป็นขนาดพิกเซลนี้ตรง ๆ */
-  private request(file: string, worldW?: number, worldH?: number, pri: number = PRI.spriteNear, px?: [number, number]): void {
+  private request(file: string, worldW?: number, worldH?: number, pri: number = PRI.spriteNear, px?: [number, number], rank?: number): void {
     if (this.planned) {
       const had = this.planned.get(file);
       if (had === undefined || pri < had) this.planned.set(file, pri);
@@ -640,7 +661,9 @@ export class MapArt {
     const queued = this.queue.get(file);
     if (queued) {
       if (pri < queued.pri) queued.pri = pri;
-    } else this.queue.set(file, { w: worldW, h: worldH, pri, ...(px ? { px } : {}) });
+      // (G9.78 1.1) ไฟล์เดียววางหลายที่: ใช้ที่ใกล้กล้องที่สุด
+      if (rank !== undefined && (queued.rank === undefined || rank < queued.rank)) queued.rank = rank;
+    } else this.queue.set(file, { w: worldW, h: worldH, pri, ...(px ? { px } : {}), ...(rank !== undefined ? { rank } : {}) });
     if (!this.batching) this.pump();
   }
 
@@ -669,19 +692,52 @@ export class MapArt {
   /** เริ่มโหลดภาพที่สำคัญที่สุดในคิวจนเต็มจำนวนที่โหลดพร้อมกันได้ */
   private pump(): void {
     while (this.pending.size < MAX_INFLIGHT && this.queue.size > 0 && !this.disposed) {
-      let best: string | undefined;
-      let bestPri = Infinity;
-      for (const [file, q] of this.queue) {
-        if (q.pri < bestPri && !this.held(file, q.pri)) {
-          bestPri = q.pri;
-          best = file;
-        }
-      }
+      const best = this.pick();
       if (best === undefined) return;
       const q = this.queue.get(best)!;
       this.queue.delete(best);
+      this.startedPri.set(best, q.pri);
       this.start(best, q.w, q.h, q.pri, q.px);
     }
+  }
+
+  /**
+   * ไฟล์ที่ควรเริ่มต่อไป: ไฟล์ในจอ ภาพพื้นรวม และเงา ตามลำดับความสำคัญก่อนเสมอ
+   * (G9.78 1.1) ไฟล์รอบจอ: rank น้อยก่อน (ใกล้กล้อง · เดินอยู่ = เฉพาะด้านที่เดินไป ด้านอื่นรอจนหยุดเดิน ดู requestView)
+   * ไม่เกิน RING_SLOTS ไฟล์ ไม่เริ่มระหว่างไฟล์ในจอยังโหลด และไม่เริ่มใน RING_OPEN_WAIT_MS แรกหลังจอโหลดเปิด
+   */
+  private pick(): string | undefined {
+    let best: string | undefined;
+    let bestPri = Infinity;
+    let ring: string | undefined;
+    let ringKey = Infinity;
+    let ringPri = Infinity;
+    for (const [file, q] of this.queue) {
+      if (this.held(file, q.pri)) continue;
+      if (q.pri < PRI.tileNear) {
+        if (q.pri < bestPri) {
+          bestPri = q.pri;
+          best = file;
+        }
+        continue;
+      }
+      const key = q.rank ?? Number.MAX_VALUE;
+      if (key === Infinity) continue;
+      if (key < ringKey || (key === ringKey && q.pri < ringPri)) {
+        ring = file;
+        ringKey = key;
+        ringPri = q.pri;
+      }
+    }
+    if (best !== undefined) return best;
+    if (ring === undefined || this.ringFrom > performance.now()) return undefined;
+    let ringBusy = 0;
+    for (const file of this.pending.keys()) {
+      const p = this.startedPri.get(file);
+      if (p === PRI.tileInView || p === PRI.spriteInView) return undefined;
+      if (p !== undefined && p >= PRI.tileNear) ringBusy++;
+    }
+    return ringBusy < RING_SLOTS ? ring : undefined;
   }
 
   /** โหลดจริง ย่อให้เท่าขนาดที่แสดง × ความละเอียดจอ */
@@ -761,23 +817,57 @@ export class MapArt {
     // เดิมขอทีละไฟล์แล้วเริ่มทันที: 6 ช่องแรกได้ไฟล์ตามลำดับใน manifest (ชิ้นพื้นเรียงจากแถวบน)
     // ชิ้นพื้นแถวเหนือจอ (ยังไม่เห็น) จึงได้ช่องก่อนชิ้นในจอ (ทุ่ง 1.6 Mbps: ชิ้นในจอรอช่อง 2–11 วินาที)
     // ความสำคัญคิดใหม่ทุกเฟรม: ไฟล์ที่เฟรมก่อนอยู่ในจอแต่ตอนนี้ไม่อยู่ ไม่ได้ลำดับในจอค้างไว้
-    for (const [file, q] of this.queue) if (file !== this.groundPicture && file !== m.shadow.file) q.pri = PRI.stale;
+    // (G9.78 1.1) ทิศที่กล้องเลื่อน (ตามตัวเราที่เดิน): เรียงไฟล์รอบจอด้านที่เดินไปก่อน · นิ่ง 30 เฟรม = ยืน
+    const cx = view.x + view.width / 2;
+    const cy = view.y + view.height / 2;
+    if (this.lastCentre) {
+      const dx = cx - this.lastCentre.x;
+      const dy = cy - this.lastCentre.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 200) {
+        // กล้องกระโดด (ย้ายแมพ วาร์ป centerOn) ไม่ใช่การเดิน
+        this.heading = undefined;
+        this.stillFrames = 0;
+      } else if (d > 0.3) {
+        this.heading = { x: dx / d, y: dy / d };
+        this.stillFrames = 0;
+      } else if (++this.stillFrames > 30) this.heading = undefined;
+    }
+    this.lastCentre = { x: cx, y: cy };
+    for (const [file, q] of this.queue) {
+      if (file === this.groundPicture || file === m.shadow.file) continue;
+      q.pri = PRI.stale;
+      q.rank = undefined;
+    }
     this.batching = true;
     try {
       this.requestView(m, view);
     } finally {
       this.batching = false;
     }
+    for (const [file, q] of this.queue) if (q.pri === PRI.stale) this.queue.delete(file);
     this.pump();
   }
 
   /** (G9.78) ส่วนขอ/คืนไฟล์ของ update() (ไม่เริ่มโหลดเอง) */
   private requestView(m: Manifest, view: Rect): void {
+    // (G9.78 1.1) ลำดับไฟล์รอบจอ: ห่างกล้องน้อยก่อน (ระยะเท่ากัน = ชิ้นพื้นก่อน ดู pick) · เดินอยู่ = เฉพาะไฟล์ที่กล้องจะไปถึงถ้าเดินต่อ
+    // (ในกรอบกล้องที่เลื่อนไป PRELOAD_PAD ตามทิศที่เดิน) ไฟล์ด้านหลัง/ด้านข้าง = Infinity (รอจนหยุดเดิน)
+    const h = this.heading;
+    const ahead = h
+      ? { x: Math.min(view.x, view.x + h.x * PRELOAD_PAD), y: Math.min(view.y, view.y + h.y * PRELOAD_PAD), width: view.width + Math.abs(h.x) * PRELOAD_PAD, height: view.height + Math.abs(h.y) * PRELOAD_PAD }
+      : undefined;
+    const rankOf = (x0: number, y0: number, x1: number, y1: number): number => {
+      if (ahead && !intersects(ahead, x0, y0, x1, y1)) return Infinity;
+      const gx = Math.max(0, view.x - x1, x0 - (view.x + view.width));
+      const gy = Math.max(0, view.y - y1, y0 - (view.y + view.height));
+      return Math.hypot(gx, gy);
+    };
     for (const t of m.tiles) {
       const x1 = t.x + t.worldWidth;
       const y1 = t.y + t.worldHeight;
       if (intersects(view, t.x, t.y, x1, y1)) this.request(t.file, t.worldWidth, t.worldHeight, PRI.tileInView);
-      else if (intersects(view, t.x, t.y, x1, y1, PRELOAD_PAD)) this.request(t.file, t.worldWidth, t.worldHeight, PRI.tileNear);
+      else if (intersects(view, t.x, t.y, x1, y1, PRELOAD_PAD)) this.request(t.file, t.worldWidth, t.worldHeight, PRI.tileNear, undefined, rankOf(t.x, t.y, x1, y1));
       else if (!intersects(view, t.x, t.y, x1, y1, RELEASE_PAD) && (this.cache.has(t.file) || this.pending.has(t.file) || this.queue.has(t.file))) this.release(t.file);
     }
     // ภาพของประกอบ: ใช้ไฟล์ร่วมกันหลายชิ้น ขอเมื่อมีชิ้นไหนเข้าใกล้กล้อง คืนเมื่อไม่มีชิ้นไหนอยู่ใกล้เลย
@@ -796,16 +886,19 @@ export class MapArt {
       for (const o of list) {
         if (!near.has(o.spec.file)) continue;
         const pri = seen.has(o.spec.file) ? PRI.spriteInView : PRI.spriteNear;
+        // (G9.78 1.1) ชิ้นนี้อยู่ในระยะโหลดล่วงหน้า: ลำดับรอบจอของชิ้นนี้ (ไฟล์เดียวหลายชิ้น ใช้ชิ้นที่ใกล้ที่สุด) · ไกลกว่านั้นไม่นับ
+        const rank =
+          pri === PRI.spriteNear && intersects(view, o.left, o.top, o.right, o.bottom, PRELOAD_PAD) ? rankOf(o.left, o.top, o.right, o.bottom) : undefined;
         // แผ่นท่าพัก: ถอดทั้งแผ่นครั้งเดียว (ย่อเหลือ 2 เท่าของขนาดแสดง) ใช้ร่วมทุกคนแบบเดียวกัน
-        if (o.anim) this.request(o.spec.file, undefined, undefined, pri, this.sheetPixels(o.anim.sheet));
+        if (o.anim) this.request(o.spec.file, undefined, undefined, pri, this.sheetPixels(o.anim.sheet), rank);
         else {
           const size = this.decodeSize.get(o.spec.file) ?? o.spec;
           // Keep large terrain cutouts at native resolution even at high zoom.
           if ((this.layout.id === "spirit-wreck-01" && size.file==="props/ship.webp") ||
               (this.layout.id === "moon-mirror-01" && size.file === "props/water.webp") ||
               (this.layout.id === "thunder-plateau-01" && size.file === "props/mesa.webp"))
-            this.request(o.spec.file, undefined, undefined, pri);
-          else this.request(o.spec.file, size.worldWidth, size.worldHeight, pri);
+            this.request(o.spec.file, undefined, undefined, pri, undefined, rank);
+          else this.request(o.spec.file, size.worldWidth, size.worldHeight, pri, undefined, rank);
         }
       }
     }
