@@ -1,7 +1,12 @@
+// ⚠ (หัวหน้าสั่ง 23 ธ.ค. จากผล H) ตัวละครในสคริปต์นี้มาทางทดลอง (ไม่ผ่าน Novice): ไม่คิดอุปกรณ์และ DEF มอนตีเต็ม (Lv 20 มี HP 328)
+//   ใช้ได้กับสิ่งที่ "เห็น" (การโดน ตัวเลข แถบปาร์ตี้ ภาพ ประตู AUTO เปิดค้าง) · ห้ามสรุปเรื่องรอดตาย ดาเมจ หรือความเร็วฟาร์ม
+//   ถ้าจะวัดเรื่องเหล่านั้น: ใช้สวิตช์แบบออนไลน์ UPCLASS_NOVICE_ENTRY=1 UPCLASS_TRIAL_CLASSES=0 ไม่ใช้ --playtest และตัวละครที่ผ่าน Novice มาแล้ว
 // (แชมป์ 23 ธ.ค.) สองผู้เล่นในเบราว์เซอร์กับสวิตช์ส่งเฉพาะที่อยู่ใกล้ (NEAR_MONSTERS AREA_EVENTS COMPACT_STATE OWNER_FIELDS)
 // มอนโผล่กลางจอ · B เห็นการตีของ A · ปาร์ตี้ห่างกัน · เดินเข้ากลางการต่อสู้ · AUTO · Archer · แผนที่ · ค่าของตัวเอง · สายหลุด 5 วินาที
 // ใช้: node tools/e2e/near-check.mjs --client http://localhost:5231 --port 2735 --size 1920x1080 --out <โฟลเดอร์> --tag on|off
 //   --b-class warrior|archer|mage (B) · --c-class archer|mage (ผู้เล่นคนที่สาม C ใช้แค่ข้อ n6) · Archer/Mage ต้องเปิดเซิร์ฟเวอร์ทดสอบด้วย --playtest
+//   --only g1873: ตรวจ AUTO ที่แก้ใน G18.73 (สวิตช์เปิด) c0 ข้อความมุมจอ · c1 หลุดนานจนได้รหัสใหม่ · c3 เริ่ม AUTO ก่อนจุดเกิดมา · c4 สองคนเดินอิสระ 60 วินาที
+//   --only corner: เข้าแมพ ยืนที่จุดเริ่ม อ่านข้อความมุมจอ (ใช้กับสวิตช์ปิด เทียบกับ c0)
 //   --only auto: n0 ปาร์ตี้ แล้ว AUTO ของ A 60 วินาที --rounds ครั้ง (เริ่มจุดเดิม) และ n6 ยิงไกลที่จุดเดิม · ทุกข้อบันทึกเหตุที่ AUTO หยุดและสถานะ AUTO ทุก 250 ms
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -318,7 +323,8 @@ const AUTO_TRACE_JS = `(() => { const sc = __upclass.scene; if (sc.__at) return 
   setInterval(() => { try { const st = l.state; if (!st) return; const me = meOf(), r = a.run, R = (a.config?.radius ?? 15) * 64, o = r?.origin;
     let alive = 0, inArea = 0; st.monsters.forEach((m) => { if (m.hp > 0 && m.mode !== "dead") { alive++; if (o && Math.hypot(m.x - o.x, m.y - o.y) <= R) inArea++; } });
     const f = r?.focus ? st.monsters.get(r.focus) : undefined;
-    at.samples.push({ t: Math.round(performance.now()), on: !!r, roam: !!a.config?.roam, radius: a.config?.radius, paused: r?.paused ?? null, focus: r?.focus ?? null, fd: f && me ? Math.round(Math.hypot(f.x - me.x, f.y - me.y)) : null,
+    at.samples.push({ t: Math.round(performance.now()), on: !!r, roam: !!a.config?.roam, radius: a.config?.radius, paused: r?.paused ?? null, site: r?.site ?? null, sid: l.sessionId,
+      ox: r ? Math.round(r.origin.x) : null, oy: r ? Math.round(r.origin.y) : null, focus: r?.focus ?? null, fd: f && me ? Math.round(Math.hypot(f.x - me.x, f.y - me.y)) : null,
       known: st.monsters.size, alive, inArea, hp: me?.hp, x: Math.round(me?.x ?? -1), y: Math.round(me?.y ?? -1) });
     if (at.samples.length > 6000) at.samples.shift(); } catch {} }, 250);
   return true; })()`;
@@ -419,6 +425,148 @@ try {
   for (const p of [pa, pb, pc].filter(Boolean)) { await p.eval(TRACK_JS); await p.eval(AUTO_TRACE_JS); }
   const size = await mapSize(pa);
   const home = await pos(pa);
+  /** ข้อความมุมจอ "มอนใกล้ตัว N" (G18.73: นับในกล่องเดียวกับที่ห้องส่ง ไม่ขึ้นกับสวิตช์) */
+  const corner = (p) => p.eval(`(() => { const m = document.body.innerText.match(/มอนใกล้ตัว\\s*(\\d+)/); const l = __upclass.scene.link, q = l.state.players.get(l.sessionId);
+    return { n: m ? Number(m[1]) : null, known: l.state.monsters.size, at: { x: Math.round(q.x), y: Math.round(q.y) } }; })()`);
+  const cornerAt = async (p) => { const xs = []; for (let i = 0; i < 6; i++) { xs.push(await corner(p)); await sleep(500); } return { n: [Math.min(...xs.map((x) => x.n)), Math.max(...xs.map((x) => x.n))], known: xs[0].known, at: xs[0].at }; };
+  if (ONLY === "corner") {
+    await walkTo(pa, home.x, home.y, 60_000);
+    await sleep(2000);
+    const c = await cornerAt(pa);
+    await pa.shotAs("c0-corner");
+    check("c0", "ข้อความมุมจอ มอนใกล้ตัว ที่จุดเริ่ม (เทียบสวิตช์เปิด/ปิด)", c.n[0] !== null, c);
+    throw "done";
+  }
+  if (ONLY === "g1873") {
+    const sidOf = (p) => p.eval("__upclass.scene.link.sessionId");
+    const ownHitsSince = async (p, t) => (await p.eval(`__upclass.scene.__at.hits.filter((h) => h.t >= ${t} && h.mine).map((h) => h.t)`));
+    // c0 ข้อความมุมจอที่จุดเริ่ม
+    {
+      await sleep(2000);
+      const c = await cornerAt(pa);
+      await pa.shotAs("c0-corner");
+      check("c0", "ข้อความมุมจอ มอนใกล้ตัว ที่จุดเริ่ม (เทียบสวิตช์เปิด/ปิด)", c.n[0] !== null, c);
+    }
+    // c1 AUTO เปิดอยู่ แล้วสายหลุด 35 วินาที (เกินที่ห้องรอ 30 วินาที) จนต่อกลับได้รหัสใหม่ · บันทึกว่า AUTO หยุดไหม เหตุผลอะไร เมื่อไร · แล้วเปิด AUTO ใหม่ ต้องตีโดนใน 6 วินาที
+    {
+      const sid0 = await sidOf(pa);
+      await startAutoOn(pa);
+      await sleep(8000);
+      const tDrop = await pageNow(pa);
+      await pa.send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+      await sleep(35_000);
+      await pa.send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+      const back = await waitFor("ต่อใหม่", () => pa.read("__upclass.scene.link.status === 'connected' && !!__upclass.predicted()"), 90_000).catch(() => false);
+      const tBack = await pageNow(pa);
+      await sleep(2000);
+      const sid1 = await sidOf(pa);
+      const stops = (await pa.eval(`__upclass.scene.__at.stops.filter((x) => x.t >= ${tDrop})`)).map((x) => ({ reason: x.reason, afterDropMs: x.t - tDrop }));
+      const stillOn = await pa.eval("__upclass.scene.auto.active");
+      let restarted = false;
+      if (!stillOn) { await startAutoOn(pa); restarted = true; }
+      const t2 = await pageNow(pa);
+      await sleep(6000);
+      const hits = await ownHitsSince(pa, t2);
+      const firstHitMs = hits.length ? hits[0] - t2 : null;
+      await stopAuto(pa);
+      await pa.shotAs("c1-after-new-session");
+      check("c1", "สายหลุด 35 วินาทีระหว่าง AUTO: ต่อกลับได้รหัสใหม่ · ถ้า AUTO ยังเปิด ต้องตีต่อใน 6 วินาที · ถ้าหยุด บันทึกเหตุผล แล้วเปิดใหม่ต้องตีโดนใน 6 วินาที",
+        !!back && sid1 !== sid0 && hits.length > 0 && firstHitMs <= 6000,
+        { newSession: sid1 !== sid0, reconnectMs: tBack - tDrop, autoStillOnAfter: stillOn, stops, restartedByScript: restarted, ownHitsIn6s: hits.length, firstHitMs });
+    }
+    // c3 ตั้งเป้าเฉพาะบางชนิด บันทึก แล้วเปิดหน้าใหม่โดยกักคำขอจุดเกิดไว้ 5 วินาที: เปิดปิดหน้าต่าง AUTO และกดเริ่มก่อนจุดเกิดมา · เป้าและค่าที่บันทึกต้องเหมือนเดิมก่อนและหลัง
+    {
+      const slotKey = await pa.eval("Object.keys(localStorage).find((k) => k.startsWith('upclass.auto.v1.hollowwood-01')) ?? null");
+      await pa.eval(`document.querySelector('[data-hunt="settings"]')?.click()`);
+      await waitFor("หน้า AUTO", () => pa.eval(`!!document.querySelector("dialog.auto-window")?.open`), 10_000);
+      const want = await pa.eval(`(() => { const bs = [...document.querySelectorAll("dialog.auto-window .au-targets button")];
+        for (const b of bs) if (b.getAttribute("aria-pressed") === "true") b.click();
+        bs.slice(0, 2).forEach((b) => b.click()); return [...__upclass.scene.auto.config.targets].sort(); })()`);
+      await pa.eval(`document.querySelector("dialog.auto-window .au-close")?.click()`);
+      await sleep(800);
+      const key = slotKey ?? (await pa.eval("Object.keys(localStorage).find((k) => k.startsWith('upclass.auto.v1.hollowwood-01')) ?? null"));
+      const savedOf = (p) => p.eval(`(() => { try { const v = JSON.parse(localStorage.getItem(${JSON.stringify(key)}) ?? "null"); return v ? [...(v.targets ?? [])].sort() : null; } catch { return "bad"; } })()`);
+      const saved0 = await savedOf(pa);
+      // กักคำขอจุดเกิด: ห่อ link.requestMonsterSites ตั้งแต่หน้าเริ่ม (ตอบ false = ยังไม่ส่ง ฉากจะขอซ้ำเอง) จนกว่าจะปล่อย
+      await pa.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__holdSites = true; (function hold() { const l = window.__upclass?.scene?.link;
+        if (l && l.requestMonsterSites && !l.__held) { const o = l.requestMonsterSites.bind(l); l.requestMonsterSites = () => (window.__holdSites ? false : o()); l.__held = true; return; }
+        setTimeout(hold, 2); })();` });
+      await pa.send("Page.reload", {});
+      await waitFor("A เข้าแมพอีกครั้ง", async () => {
+        const v = await pa.read("(() => { const sc = __upclass?.scene; return sc && sc.link.status === 'connected' && sc.mapId && __upclass.predicted() ? true : false; })()");
+        const clear = await pa.eval('document.querySelector(".map-cover:not([hidden])") === null && !document.querySelector("#arrival")').catch(() => false);
+        return v && clear ? true : undefined;
+      }, 120_000, 200);
+      await pa.eval(TRACK_JS); await pa.eval(AUTO_TRACE_JS);
+      const ready = () => pa.eval("(() => { const sc = __upclass.scene; return { held: !!sc.link.__held, near: sc.link.state?.nearMonsters === true, sites: sc.monsterSites?.mapId === sc.mapId }; })()");
+      const r0 = await ready();
+      await pa.eval(`document.querySelector('[data-hunt="settings"]')?.click()`);
+      await waitFor("หน้า AUTO", () => pa.eval(`!!document.querySelector("dialog.auto-window")?.open`), 10_000);
+      const inWindow = await pa.eval("[...__upclass.scene.auto.config.targets].sort()");
+      const pressed = await pa.eval(`document.querySelectorAll('dialog.auto-window .au-targets button[aria-pressed="true"]').length`);
+      await pa.eval(`document.querySelector("dialog.auto-window .au-close")?.click()`);
+      await sleep(300);
+      await pa.eval(`document.querySelector('[data-hunt="settings"]')?.click()`);
+      await waitFor("หน้า AUTO", () => pa.eval(`!!document.querySelector("dialog.auto-window")?.open`), 10_000);
+      await pa.eval(`document.querySelector(".auto-window .au-go")?.click()`);
+      const started = await waitFor("AUTO เริ่ม", () => pa.eval("__upclass.scene.auto.active === true"), 8_000).catch(() => false);
+      const r1 = await ready();
+      const running = await pa.eval("[...__upclass.scene.auto.config.targets].sort()");
+      const saved1 = await savedOf(pa);
+      await sleep(5000);
+      await pa.eval("window.__holdSites = false");
+      const gotSites = await waitFor("จุดเกิดมาถึง", async () => ((await ready()).sites ? true : undefined), 10_000).catch(() => false);
+      const t3 = await pageNow(pa);
+      await sleep(4000);
+      const after = await pa.eval("[...__upclass.scene.auto.config.targets].sort()");
+      const saved2 = await savedOf(pa);
+      const hits = await ownHitsSince(pa, t3);
+      const on = await pa.eval("__upclass.scene.auto.active");
+      await stopAuto(pa);
+      const same = (x) => JSON.stringify(x) === JSON.stringify(want);
+      check("c3", "เริ่ม AUTO ก่อนจุดเกิดมา (เปิดปิดหน้าต่างตอนนั้นด้วย): เป้าและค่าที่บันทึกเหมือนเดิมก่อน/ระหว่าง/หลังจุดเกิดมา",
+        r0.held && !r0.sites && same(inWindow) && same(running) && same(after) && same(saved0) && same(saved1) && same(saved2) && started,
+        { want, saved0, sitesBeforeStart: r0, inWindow, pressedButtons: pressed, started, atStart: r1, running, saved1, sitesArrived: gotSites, after, saved2, autoOnAfter: on, ownHits4s: hits.length });
+    }
+    // c4 A และ B เดินอิสระ (ทั่วทั้งพื้นที่) จากจุดเดียวกัน 60 วินาที: ไม่เดินไปจุดเกิดเดียวกันซ้ำ ๆ · ไม่ยืนนิ่งไม่มีเป้าเกิน 6 วินาที
+    {
+      await walkTo(pa, home.x, home.y, 90_000);
+      const nb = await freeNear(pb, home.x + 60, home.y);
+      await walkTo(pb, nb.x, nb.y, 90_000);
+      const roamOn = async (p) => {
+        await p.eval(`document.querySelector('[data-hunt="settings"]')?.click()`);
+        await waitFor("หน้า AUTO", () => p.eval(`!!document.querySelector("dialog.auto-window")?.open`), 10_000);
+        await p.eval(`(() => { for (const b of document.querySelectorAll("dialog.auto-window .au-targets button")) if (b.getAttribute("aria-pressed") !== "true") b.click();
+          const m = document.querySelectorAll("dialog.auto-window .au-mode button"); m[1]?.click(); return true; })()`);
+        await p.eval(`document.querySelector(".auto-window .au-go")?.click()`);
+        await waitFor("AUTO เริ่ม", () => p.eval("__upclass.scene.auto.active === true"), 8_000);
+        return p.eval("__upclass.scene.auto.config.roam");
+      };
+      const ta = await pageNow(pa), tb = await pageNow(pb);
+      const roam = [await roamOn(pa), await roamOn(pb)];
+      await sleep(60_000);
+      const ta1 = await pageNow(pa), tb1 = await pageNow(pb);
+      const on = [await pa.eval("__upclass.scene.auto.active"), await pb.eval("__upclass.scene.auto.active")];
+      await pa.shotAs("c4-roam-A"); await pb.shotAs("c4-roam-B");
+      await stopAuto(pa); await stopAuto(pb);
+      const A4 = await traceOf(pa, ta, ta1), B4 = await traceOf(pb, tb, tb1);
+      fs.writeFileSync(path.join(OUT, `trace-${TAG}-c4.json`), JSON.stringify({ A: A4.raw, B: B4.raw }));
+      // ยืนนิ่งไม่มีเป้า: ขยับน้อยกว่า 24 px จากจุดที่เริ่มยืน และไม่มีเป้า
+      const still = (sm) => { let from = null, best = 0, at = null; for (const x of sm) { if (!x.on || x.focus) { from = null; continue; }
+          if (!from || Math.hypot(x.x - from.x, x.y - from.y) >= 24) { from = x; continue; } const d = x.t - from.t; if (d > best) { best = d; at = { x: from.x, y: from.y, site: x.site }; } } return { longestMs: best, at }; };
+      // จุดเกิดเดียวกัน: เทียบตัวอย่างตามลำดับเวลา (สองหน้าเก็บทุก 250 ms)
+      const sa = A4.raw.samples, sb = B4.raw.samples; let same = 0, run = 0, longest = 0;
+      for (let i = 0; i < Math.min(sa.length, sb.length); i++) { if (sa[i].site && sa[i].site === sb[i].site) { same++; run += 250; longest = Math.max(longest, run); } else run = 0; }
+      const kills = (tr) => tr.raw.hits.filter((h) => h.mine && h.killed).length;
+      const sA = still(sa), sB = still(sb);
+      check("c4", "สองคนเดินอิสระจากจุดเดียวกัน 60 วินาที: ไม่มุ่งไปจุดเกิดเดียวกันนานเกิน 3 วินาทีต่อเนื่อง · ไม่ยืนนิ่งไม่มีเป้าเกิน 6 วินาที",
+        roam.every(Boolean) && on.every(Boolean) && longest <= 3000 && sA.longestMs <= 6000 && sB.longestMs <= 6000,
+        { roam, stillOn: on, sameSiteSamples: same, sameSiteLongestMs: longest, stillA: sA, stillB: sB, killsA: kills(A4), killsB: kills(B4),
+          sitesA: [...new Set(sa.map((x) => x.site).filter(Boolean))].length, sitesB: [...new Set(sb.map((x) => x.site).filter(Boolean))].length,
+          stopsA: A4.stops.map((x) => x.reason), stopsB: B4.stops.map((x) => x.reason), knownA: A4.known });
+    }
+    throw "done";
+  }
   if (ONLY === "auto") {
     // AUTO 60 วินาที ROUNDS ครั้ง เริ่มจุดเดิม ในปาร์ตี้ B ยืนข้าง ๆ (เหมือนรอบที่ AUTO ปิดเอง)
     const joined = await joinParty();
