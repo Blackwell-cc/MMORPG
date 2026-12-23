@@ -1,0 +1,169 @@
+// (G18.73 step 2, แชมป์ E 23 ธ.ค. 2026) ทดสอบก่อนเขียนโค้ด: เหตุการณ์ต่อสู้ (S2C.action S2C.hit S2C.mageBolt) ใครต้องได้รับ
+// วันนี้ (ไม่มีสวิตช์): ทุกคนในห้องได้ทุกเหตุการณ์ · ข้อที่ไม่ติด todo ผ่านอยู่แล้วและต้องผ่านต่อเมื่อสวิตช์ปิด
+// สวิตช์ areaEvents (ยังไม่สร้าง รอผลวัดสัดส่วนจากช่องวัดโหลด H + E): ข้อที่ติด todo คือกติกาที่ต้องเป็น
+// รันจริงทุกครั้ง แต่ยังไม่ทำให้ชุดทดสอบล้ม · สร้างโค้ดแล้วถอด todo ออก
+//
+// กติกา (หน้าออกแบบ G18.73 ข้อ 2): กล่องเดียวกับมอน G18.69 · ได้รับเมื่อกล่องของเรา (เพิ่ม ±1950×1250 เอาออก ±2250×1550)
+// มีผู้ทำ เป้า หรือจุดกลางของวงท่า · ผู้ทำและผู้เล่นที่โดนได้รับเสมอ · ท่าเตือนของมอนใช้กล่องเอาออก (กว้างกว่า)
+// คนที่อยู่ไกลกว่านั้นไม่ได้รับ · ข้อความอื่น (รางวัล ปาร์ตี้ แชท เควส) ไม่เกี่ยว ส่งเฉพาะคนอยู่แล้ว
+import { test, before, after, afterEach } from "node:test";
+import assert from "node:assert/strict";
+import type { ColyseusTestServer } from "@colyseus/testing";
+import { C2S } from "@upclass/shared";
+import { createServer } from "../../src/app.ts";
+import { createMemoryServices } from "../../src/testing/memory-services.ts";
+import { resetFieldRoomConfig, type FieldRoomConfig } from "../../src/rooms/config.ts";
+import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
+import { bootFreePort } from "./boot-free-port.ts";
+import { join, makeRoom, newRequestId, sendAndWait, until, type TestPlayer } from "./helpers.ts";
+
+let colyseus: ColyseusTestServer;
+before(async () => {
+  colyseus = await bootFreePort(createServer(createMemoryServices()));
+});
+afterEach(async () => {
+  resetFieldRoomConfig();
+  await colyseus.cleanup();
+});
+after(async () => {
+  await colyseus.shutdown();
+});
+
+const TODO = "G18.73 step 2 ยังไม่สร้าง (รอผลวัดสัดส่วน)";
+const SPAWN = { x: 1050, y: 800 };
+const SLIME = { x: 1100, y: 800 };
+/** ในกล่องเพิ่มของ A (ห่าง 350 px) */
+const NEARBY = { x: 1400, y: 950 };
+/** พ้นกล่องเอาออกของทุกจุดที่สู้ (ห่างเกิน 2250 ในแกน x) */
+const FAR = { x: 6500, y: 3500 };
+/** ในกล่องเพิ่มของจุดสู้ แต่ห่างพอไม่ให้สไลม์เห็น */
+const EDGE_IN = { x: 2900, y: 800 };
+/** เกินกล่องเอาออก (ห่าง 2500 ในแกน x) */
+const EDGE_OUT = { x: 3600, y: 800 };
+const AREA = { areaEvents: true } as unknown as Partial<FieldRoomConfig>;
+
+let keySeq = 0;
+const teleport = (room: FieldRoom, p: TestPlayer, at: { x: number; y: number }) => {
+  const s = room.state.players.get(p.sessionId)!;
+  s.x = at.x;
+  s.y = at.y;
+  room.advance(50);
+};
+const steps = (room: FieldRoom, ms: number) => {
+  for (let t = 0; t < ms; t += 250) room.advance(250);
+};
+
+/** A สู้กับสไลม์ข้างจุดเกิด · C ยืนใกล้ · B อยู่ไกลสุดแมพ */
+async function fight(extra: Partial<FieldRoomConfig> = {}) {
+  const { room } = await makeRoom(colyseus, { slimes: [SLIME], spawn: SPAWN, arrivalGuardMs: 0, ...extra });
+  const slime = room.monster("slime-1")!;
+  (slime as { def: unknown }).def = { ...slime.def, aggroRadius: 300 };
+  const a = await join(colyseus, room, `key-area-a-${++keySeq}`, "A");
+  const c = await join(colyseus, room, `key-area-c-${keySeq}`, "C");
+  const b = await join(colyseus, room, `key-area-b-${keySeq}`, "B");
+  teleport(room, c, NEARBY);
+  teleport(room, b, FAR);
+  await sendAndWait(room, a, C2S.arrived, {});
+  return { room, slime, a, b, c };
+}
+
+/** A ตีสไลม์หนึ่งครั้ง · คืนรหัสท่าที่ A ได้ (รอจน A ได้ผลฮิตของท่านั้น) */
+async function strike(room: FieldRoom, a: TestPlayer): Promise<string> {
+  const before = a.hits.length;
+  await sendAndWait(room, a, C2S.attack, { requestId: newRequestId("area"), kind: "basic", aimX: SLIME.x, aimY: SLIME.y, targetId: "slime-1" });
+  room.advance(600);
+  await until(() => a.hits.slice(before).some((h) => h.targetKind === "monster"), "A ได้ผลฮิตของตัวเอง");
+  return a.hits.slice(before).find((h) => h.targetKind === "monster")!.actionId;
+}
+
+/** สไลม์ตี A จนได้ผลฮิตบน A · คืนรหัสท่าของสไลม์ */
+async function slimeHitsA(room: FieldRoom, a: TestPlayer): Promise<string> {
+  const before = a.hits.length;
+  steps(room, 4000);
+  await until(() => a.hits.slice(before).some((h) => h.targetKind === "player" && h.targetId === a.sessionId), "สไลม์ตี A");
+  return a.hits.slice(before).find((h) => h.targetKind === "player" && h.targetId === a.sessionId)!.actionId;
+}
+
+/** รอให้ข้อความที่ส่งแล้วไปถึงเครื่องนี้: ข้อความกับ patch ไปทางเดียวกันตามลำดับ ได้ patch ที่ใหม่กว่า = ได้ข้อความก่อนหน้าครบแล้ว */
+const settle = async (room: FieldRoom, p: TestPlayer) => {
+  room.advance(50);
+  const t = room.state.serverTime;
+  await until(() => p.state.serverTime >= t, "patch ใหม่ถึงเครื่องแล้ว");
+};
+const got = (p: TestPlayer, actionId: string) => ({
+  action: p.actions.some((e) => e.actionId === actionId),
+  hit: p.hits.some((h) => h.actionId === actionId),
+});
+
+// ---------- วันนี้ / สวิตช์ปิด: ทุกคนได้ (ต้องผ่านต่อ) ----------
+
+test("G18.73 สวิตช์ปิด: ท่าของ A และผลฮิตบนสไลม์ ไปถึงทุกคนในห้อง ใกล้หรือไกล", async () => {
+  const { room, a, b, c } = await fight();
+  const id = await strike(room, a);
+  await until(() => got(b, id).hit && got(c, id).hit, "B และ C ได้ผลฮิต");
+  for (const p of [a, b, c]) assert.deepEqual(got(p, id), { action: true, hit: true });
+});
+
+test("G18.73 สวิตช์ปิด: ท่าเตือนของสไลม์และผลฮิตบน A ไปถึงทุกคนในห้อง", async () => {
+  const { room, a, b, c } = await fight();
+  await strike(room, a);
+  const id = await slimeHitsA(room, a);
+  await until(() => got(b, id).hit && got(c, id).hit, "B และ C ได้ผลฮิตบน A");
+  for (const p of [a, b, c]) assert.deepEqual(got(p, id), { action: true, hit: true });
+});
+
+// ---------- สวิตช์ areaEvents เปิด (กติกาที่ต้องเป็น) ----------
+
+for (const nearMonsters of [false, true]) {
+  const tag = nearMonsters ? "มอนใกล้ตัวเปิด" : "มอนใกล้ตัวปิด";
+
+  test(`G18.73 สวิตช์เปิด (${tag}): ท่าของ A ไปถึง A และ C ที่ยืนใกล้ ไม่ถึง B ที่อยู่ไกล`, { todo: TODO }, async () => {
+    const { room, a, b, c } = await fight({ ...AREA, nearMonsters });
+    const id = await strike(room, a);
+    await until(() => got(c, id).hit, "C ได้ผลฮิต");
+    await settle(room, b);
+    assert.deepEqual(got(a, id), { action: true, hit: true }, "ผู้ทำได้เสมอ");
+    assert.deepEqual(got(c, id), { action: true, hit: true }, "คนใกล้ได้");
+    assert.deepEqual(got(b, id), { action: false, hit: false }, "คนไกลไม่ได้");
+  });
+
+  test(`G18.73 สวิตช์เปิด (${tag}): สไลม์ตี A · A (คนโดน) และ C ได้ท่าเตือนกับผลฮิต · B ไม่ได้`, { todo: TODO }, async () => {
+    const { room, a, b, c } = await fight({ ...AREA, nearMonsters });
+    await strike(room, a);
+    const id = await slimeHitsA(room, a);
+    await until(() => got(c, id).hit, "C ได้ผลฮิตบน A");
+    await settle(room, b);
+    assert.deepEqual(got(a, id), { action: true, hit: true }, "คนโดนได้ทั้งท่าเตือนและผลฮิต");
+    assert.deepEqual(got(c, id), { action: true, hit: true });
+    assert.deepEqual(got(b, id), { action: false, hit: false });
+  });
+
+  test(`G18.73 สวิตช์เปิด (${tag}): เดินเข้ากล่องแล้วได้ เดินพ้นกล่องเอาออกแล้วหยุดได้ (เหมือนมอน G18.69)`, { todo: TODO }, async () => {
+    const { room, a, b } = await fight({ ...AREA, nearMonsters });
+    teleport(room, b, EDGE_IN);
+    room.advance(300);
+    const seen = await strike(room, a);
+    await until(() => got(b, seen).hit, "B ในกล่องได้");
+    teleport(room, b, EDGE_OUT);
+    room.advance(300);
+    const missed = await strike(room, a);
+    await settle(room, b);
+    assert.deepEqual(got(b, missed), { action: false, hit: false }, "พ้นกล่องเอาออกแล้วไม่ได้");
+  });
+
+  test(`G18.73 สวิตช์เปิด (${tag}): ท่าเตือนของมอนใช้กล่องเอาออก (คนที่ยืนระหว่างกล่องเพิ่มกับกล่องเอาออกยังได้)`, { todo: TODO }, async () => {
+    const { room, a, b } = await fight({ ...AREA, nearMonsters });
+    // ระยะ x 2100 จากสไลม์: เกินกล่องเพิ่ม (1950) ไม่เกินกล่องเอาออก (2250) · เข้ามาจากข้างในจึงยังอยู่ในชุด
+    teleport(room, b, EDGE_IN);
+    room.advance(300);
+    teleport(room, b, { x: SLIME.x + 2100, y: SLIME.y });
+    room.advance(300);
+    await strike(room, a);
+    const id = await slimeHitsA(room, a);
+    await until(() => got(b, id).action, "B ได้ท่าเตือนของสไลม์");
+  });
+}
+
+test.todo("G18.73 สวิตช์เปิด: S2C.mageBolt (ลูกศร ลูกไฟ) ไปถึงผู้ยิง เป้า และคนที่กล่องมีจุดเริ่มหรือจุดจบ · ไม่ถึงคนไกล");
+test.todo("G18.73 สวิตช์เปิด: ผลฮิตที่ฆ่ามอน ไปถึงทุกเครื่องที่ยังเห็นมอนตัวนั้น (มุมมอง G18.69) แม้คนตีจะอยู่นอกกล่อง");
+test.todo("G18.73 สวิตช์เปิด: ส่งแบบเข้ารหัสครั้งเดียว (broadcast except) ไม่เข้ารหัสต่อคน · จำนวนคนได้รับเท่ากับชุดในกล่อง");
