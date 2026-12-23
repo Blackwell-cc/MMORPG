@@ -7,9 +7,10 @@ export class AccountError extends Error { constructor(readonly status:number,mes
 /**
  * (G17.35 แชมป์ 23 ธ.ค. 2026) คิวตรวจรหัสผ่าน: ตรวจพร้อมกัน running ครั้ง (ครั้งละ 128 MiB) ที่เหลือรอตามลำดับมาก่อนได้ก่อน
  * รอได้ waiting คน คนละไม่เกิน waitMs · ที่อยู่เดียว (IP) ถือที่ได้ perAddress ที่ (ตรวจอยู่ + รอ) · เกิน = BUSY_TEXT ทันที
+ * perAddress 8 (หัวหน้า 23 ธ.ค.): เพื่อนที่ลองเล่นด้วยกันในบ้านเดียวใช้ที่อยู่เดียวกัน · ยังเหลือที่ส่วนใหญ่ของ 22 ที่ให้คนอื่น
  * ด่านนับครั้งต่อ IP ใน auth/setup.ts ทำงานก่อนถึงคิวเหมือนเดิม
  */
-export const PASSWORD_QUEUE={running:2,waiting:20,waitMs:10_000,perAddress:4};
+export const PASSWORD_QUEUE={running:2,waiting:20,waitMs:10_000,perAddress:8};
 export const BUSY_TEXT="มีคำขอมาก กรุณารอสักครู่";
 /** คนที่รอตรวจรหัสผ่าน: who = ที่อยู่ของคนขอ · signal = ปิดหน้าแล้ว (ออกจากคิว) */
 export interface PasswordTurn{who?:string;signal?:AbortSignal}

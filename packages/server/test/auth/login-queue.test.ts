@@ -90,22 +90,24 @@ test("the queue holds 2 checking + 20 waiting: the 23rd is refused at once, the 
   }
 });
 
-test("one address can hold at most 4 places; other addresses still get in line", async () => {
+test("one address can hold at most 8 places; other addresses still get in line", async () => {
   const { accounts, check } = make();
+  const limit = PASSWORD_QUEUE.perAddress;
+  assert.equal(limit, 8);
   try {
-    await addUsers(accounts, 6);
+    await addUsers(accounts, limit + 2);
     check.state.hold = true;
     const same = "198.51.100.7";
-    const mine = Array.from({ length: 4 }, (_, i) => accounts.login(`hunter${i}`, `${pass} ${i}`, { who: same }));
+    const mine = Array.from({ length: limit }, (_, i) => accounts.login(`hunter${i}`, `${pass} ${i}`, { who: same }));
     await settle();
-    await assert.rejects(accounts.login("hunter4", `${pass} 4`, { who: same }), busy);
-    const other = accounts.login("hunter5", `${pass} 5`, { who: "203.0.113.50" });
+    await assert.rejects(accounts.login(`hunter${limit}`, `${pass} ${limit}`, { who: same }), busy);
+    const other = accounts.login(`hunter${limit + 1}`, `${pass} ${limit + 1}`, { who: "203.0.113.50" });
     await settle();
-    assert.deepEqual(accounts.passwordQueue, { running: 2, waiting: 3 });
+    assert.deepEqual(accounts.passwordQueue, { running: 2, waiting: limit + 1 - 2 });
     check.releaseAll();
-    assert.equal((await Promise.all([...mine, other])).length, 5);
+    assert.equal((await Promise.all([...mine, other])).length, limit + 1);
     // ที่คืนแล้ว: ที่อยู่เดิมเข้าคิวได้อีก
-    assert.equal((await accounts.login("hunter4", `${pass} 4`, { who: same })).username, "hunter4");
+    assert.equal((await accounts.login(`hunter${limit}`, `${pass} ${limit}`, { who: same })).username, `hunter${limit}`);
   } finally {
     accounts.close();
   }
@@ -188,15 +190,15 @@ async function http(accounts: Accounts) {
   return { post, close: () => new Promise<void>((r) => server.close(() => r())) };
 }
 
-test("HTTP with the real 128 MiB check: 10 sign-ups from 10 addresses at once all succeed; one address sending 6 gets 4", async () => {
+test("HTTP with the real 128 MiB check: 10 sign-ups from 10 addresses at once all succeed; one address sending 10 gets 8", async () => {
   const accounts = new Accounts(":memory:");
   const api = await http(accounts);
   try {
     const many = await Promise.all(Array.from({ length: 10 }, (_, i) => api.post("register", { username: `crowd${i}`, password: pass }, `203.0.113.${i}`)));
     assert.deepEqual(many.map((r) => r.status), Array(10).fill(200));
-    const same = await Promise.all(Array.from({ length: 6 }, (_, i) => api.post("login", { username: `crowd${i}`, password: pass }, "198.51.100.7")));
+    const same = await Promise.all(Array.from({ length: 10 }, (_, i) => api.post("login", { username: `crowd${i}`, password: pass }, "198.51.100.7")));
     const statuses = same.map((r) => r.status).sort();
-    assert.deepEqual(statuses, [200, 200, 200, 200, 429, 429]);
+    assert.deepEqual(statuses, [...Array(8).fill(200), 429, 429]);
     const refused = await Promise.all(same.filter((r) => r.status === 429).map((r) => r.json() as Promise<{ message: string }>));
     assert.ok(refused.every((b) => b.message === BUSY_TEXT));
   } finally {
