@@ -10,6 +10,7 @@ import {ROOM_AMBER} from "@upclass/shared/data/world.ts";
 import { C2S } from "@upclass/shared";
 import { AMBER_OPEN } from "@upclass/shared/data/west-access.ts";
 import { AMBER_ROOT } from "@upclass/shared/data/maps.ts";
+import { farmCrowdPlans } from "@upclass/shared/data/farm-crowd.ts";
 import { AMBER_GEAR, AMBER_ITEMS } from "@upclass/shared/data/amber.generated.ts";
 
 import { AMBER_SITES, AMBER_TYPES } from "@upclass/shared/data/forest-monsters.ts";
@@ -82,7 +83,7 @@ test("real room: kill, break, collect, equip and respawn at amber",{skip:!AMBER_
    const a=await join(server,room,key,"Hunter");
    const p=room.state.players.get(a.sessionId)!;
    assert.equal(p.level,41);
-   assert.equal(room.state.monsters.size,38);
+   assert.equal(room.state.monsters.size,38+farmCrowdPlans(AMBER_ROOT.id).length); // G6.78 จุดเดิมของ Codex + จุดเพิ่มแมพฟาร์ม
    const m=room.monster("hollow.grove-goldfish-bell.36-1")!;
    let broke=false;
    for(let attack=0;attack<40&&m.alive;attack++){

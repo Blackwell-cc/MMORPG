@@ -8,6 +8,7 @@ import {ROOM_WATCHTOWER} from "@upclass/shared/data/world.ts";
 import { C2S } from "@upclass/shared";
 import { WEST_OPEN } from "@upclass/shared/data/west-access.ts";
 import { WATCHTOWER } from "@upclass/shared/data/maps.ts";
+import { farmCrowdPlans } from "@upclass/shared/data/farm-crowd.ts";
 import { TOWER_GEAR, TOWER_ITEMS } from "@upclass/shared/data/tower.generated.ts";
 
 import { TOWER_SITES, TOWER_TYPES } from "@upclass/shared/data/forest-monsters.ts";
@@ -65,7 +66,7 @@ test("real room: kill, break, collect, equip and respawn in tower",{skip:!WEST_O
    const a=await join(server,room,key,"Hunter");
    const p=room.state.players.get(a.sessionId)!;
    p.level=25;
-   assert.equal(room.state.monsters.size,38);
+   assert.equal(room.state.monsters.size,38+farmCrowdPlans(WATCHTOWER.id).length); // G6.78 จุดเดิมของ Codex + จุดเพิ่มแมพฟาร์ม
    const m=room.monster("hollow.tower-blossom-mantis.21-1")!;
    let broke=false;
    for(let attack=0;attack<40&&m.alive;attack++){

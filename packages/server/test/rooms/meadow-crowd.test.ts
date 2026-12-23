@@ -10,6 +10,8 @@ import {
   meadowStart, meadowUnderCanopy,
 } from "@upclass/shared/data/meadow-crowd.ts";
 import { meadowVariants } from "@upclass/shared/data/meadow-levels.ts";
+import { planCrowd } from "@upclass/shared/data/field-crowd.ts";
+import { meadowCrowdInput } from "@upclass/shared/data/meadow-crowd.ts";
 import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import { isBlocked } from "@upclass/shared/rules/collision.ts";
 import { createServer } from "../../src/app.ts";
@@ -91,6 +93,12 @@ test("ทุกช่อง 960×720 ที่เดินถึงมีมอ�
     if (d < R.slimeNearPx) assert.ok(s.level <= 4, `${s.id} ใกล้ประตูแต่ Lv ${s.level}`);
     if (d > 4000) assert.ok(s.level >= 8, `${s.id} ขอบแมพแต่ Lv ${s.level}`);
   }
+});
+
+test("(G6.78) ตัววางทุกแมพ (field-crowd.ts) ให้จุดเพิ่มของทุ่งใบอ่อนเท่าเดิมทุกตัว ทุกค่า ลำดับเดิม", () => {
+  const plan = planCrowd(meadowCrowdInput(currentFieldRoomConfig().collision));
+  assert.deepEqual(plan.sites, MEADOW_CROWD_SITES);
+  assert.equal(JSON.stringify(plan.sites), JSON.stringify(MEADOW_CROWD_SITES));
 });
 
 test("spawnClearOf และ respawnSpot: ว่างเกิดที่จุดเดิม · มีคนหรือของเกิดข้างๆ ฝั่งน้ำเดียวกัน · ไม่มีที่ว่างคืน null", () => {

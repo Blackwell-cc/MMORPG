@@ -14,6 +14,7 @@ import {ROOM_HOLLOWWOOD} from "@upclass/shared/data/world.ts";
 import { C2S } from "@upclass/shared";
 import { HOLLOWWOOD_OPEN } from "@upclass/shared/data/west-access.ts";
 import { HOLLOWWOOD_01 } from "@upclass/shared/data/maps.ts";
+import { farmCrowdPlans } from "@upclass/shared/data/farm-crowd.ts";
 import { STAIRS_GEAR } from "@upclass/shared/data/stairs.generated.ts";
 import { FOREST_ITEMS, FOREST_GEAR } from "@upclass/shared/data/forest-loot.generated.ts";
 import { FOREST_SITES, FOREST_TYPES } from "@upclass/shared/data/forest-monsters.ts";
@@ -114,7 +115,7 @@ test("real room: kill, break, collect, equip and respawn in forest",{skip:!HOLLO
    const a=await join(server,room,key,"Hunter");
    const p=room.state.players.get(a.sessionId)!;
    p.level=15;
-   assert.equal(room.state.monsters.size,36);
+   assert.equal(room.state.monsters.size,36+farmCrowdPlans(HOLLOWWOOD_01.id).length); // G6.78 จุดเดิมของ Codex + จุดเพิ่มแมพฟาร์ม
    const m=room.monster("hollow.thorn-chestnut.10-1")!;
    let broke=false;
    for(let attack=0;attack<18&&m.alive;attack++){
