@@ -516,14 +516,17 @@ export class ColyseusLink implements GameLink {
     return this.send(C2S.arrived, {});
   }
 
-  /** (G18.69) ห้องทุ่งเท่านั้น (เมืองไม่มีตัวรับ ส่งไปจะถูกตัดการเชื่อมต่อ) */
+  /**
+   * (G18.69) เฉพาะห้องที่บอกในสถานะว่ารับข้อความนี้ (state.nearMonsters) · ห้องที่ไม่มีตัวรับตัดการเชื่อมต่อคนส่ง
+   * แล้วเครื่องเข้าใหม่และส่งซ้ำวนไม่จบ (เช่นเซิร์ฟเวอร์ถอยรุ่นขณะแท็บยังเป็นรุ่นใหม่ หรือเมือง หรือสวิตช์ปิด)
+   */
   requestMonsterSites(): boolean {
-    if (this.roomName === ROOM_TOWN) return false;
+    if (this.state?.nearMonsters !== true) return false;
     return this.send(C2S.monsterSites, {});
   }
 
   sendAutoArea(area: AutoAreaMessage | undefined): boolean {
-    if (this.roomName === ROOM_TOWN) return false;
+    if (this.state?.nearMonsters !== true) return false;
     return this.send(C2S.autoArea, area ?? {});
   }
 

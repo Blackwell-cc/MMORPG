@@ -149,6 +149,25 @@ test("G18.69 ฉากต่อสายครบ: ขอจุดเกิด�
   assert.match(control, /if \(this\.area\.on\) this\.syncArea\(undefined, now\);/);
   assert.match(control, /for \(const \[typeId\] of this\.host\.sites\?\.\(\) \?\? \[\]\) ids\.add\(typeId\);/);
   const net = src("net/connection.ts");
-  assert.match(net, /requestMonsterSites\(\): boolean \{\n    if \(this\.roomName === ROOM_TOWN\) return false;/, "เมืองไม่มีมอน: ไม่ขอ");
-  assert.match(net, /sendAutoArea\(area: AutoAreaMessage \| undefined\): boolean \{\n    if \(this\.roomName === ROOM_TOWN\) return false;\n    return this\.send\(C2S\.autoArea, area \?\? \{\}\);/);
+  assert.match(net, /requestMonsterSites\(\): boolean \{\n    if \(this\.state\?\.nearMonsters !== true\) return false;/, "ห้องที่ไม่บอกว่ารับ (เซิร์ฟเวอร์เก่า เมือง สวิตช์ปิด): ไม่ส่ง ไม่ถูกตัดวน");
+  assert.match(net, /sendAutoArea\(area: AutoAreaMessage \| undefined\): boolean \{\n    if \(this\.state\?\.nearMonsters !== true\) return false;\n    return this\.send\(C2S\.autoArea, area \?\? \{\}\);/);
+});
+
+test("G18.69 กับ G12.17: เป้าที่เสียเลือดหลุดวงข้ามน้ำยังตีให้จบก่อน แม้มีจุดเกิด · ตายแล้วกลับวง ไม่ไปจุดเกิด (แบบรัศมี)", async () => {
+  const { MEADOW_01 } = await import("@upclass/shared/data/maps.ts");
+  const { waterBetween } = await import("../src/logic/auto-water.ts");
+  const water = waterBetween(MEADOW_01.id)!;
+  const anchor = { x: 4390, y: 2770 };
+  const config = { ...AUTO_DEFAULT, targets: ["crab.pebble"], radius: 5 };
+  const crabSites = autoSites([["crab.pebble", 6000, 3000], ["crab.pebble", 4100, 2300]]);
+  const crab = { id: "band-m17", typeId: "crab.pebble", x: 4274, y: 2436, hp: 25, maxHp: 218, shield: 0, shieldMax: 120 };
+  const plan = (cfg: typeof config, mobs: typeof crab[]) => huntOrder({ me: { x: 4344, y: 2366 }, anchor, config: cfg, mage: false, archer: true, archerReach: 500,
+    focus: "band-m17", mobs, drops: [], ready: [], avoid: () => false, clear: () => true, water, sites: crabSites });
+  assert.equal(plan(config, [crab]).kind, "attack", "G12.17: ตีให้จบก่อน");
+  const after = plan(config, []);
+  assert.ok(after.kind === "approach" && after.id === "home", "ตายแล้ว: กลับวง (แบบรัศมีไม่ใช้จุดเกิด)");
+  const roamCfg = { ...config, roam: true };
+  assert.equal(plan(roamCfg, [crab]).kind, "attack", "เดินอิสระ: เห็นเป้าที่สู้อยู่ ตีก่อน");
+  const next = plan(roamCfg, []);
+  assert.ok(next.kind === "approach" && next.id === "site:1", "เดินอิสระ: ไม่มีเป้าแล้วจึงไปจุดเกิดที่ใกล้สุด");
 });

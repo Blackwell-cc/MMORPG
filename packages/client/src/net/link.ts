@@ -62,6 +62,8 @@ export interface FieldStateLike {
   players: ReadonlyMapLike<PlayerView>;
   monsters: ReadonlyMapLike<MonsterView>;
   drops: ReadonlyMapLike<DropView>;
+  /** (G18.69) มีเฉพาะห้องที่ส่งมอนใกล้ตัว: ส่ง C2S.monsterSites และ C2S.autoArea ได้ · ไม่มี = ห้ามส่ง (ห้องไม่รู้จักแล้วตัดการเชื่อมต่อ) */
+  nearMonsters?: boolean;
 }
 
 export interface LinkEvents {

@@ -56,6 +56,7 @@ test("G18.69 สถานะแรกที่เครื่องได้ร�
   const { room } = await makeRoom(colyseus, { slimes: SLIMES, spawn: SPAWN, nearMonsters: true });
   const a = await join(colyseus, room, "key-near-first", "A");
   const want = expected(room, SPAWN);
+  assert.equal(a.state.nearMonsters, true, "ห้องบอกเครื่องว่ารับ monsterSites และ autoArea");
   assert.ok(want.length >= 3 && want.length < room.state.monsters.size, `ใกล้ ${want.length} จาก ${room.state.monsters.size}`);
   assert.deepEqual(keys(a), want, "ทันทีหลังสถานะแรก ไม่ต้องรอแพตช์ถัดไป");
   assert.ok(!a.state.monsters.has(idAt(room, SLIMES[3]!)) && !a.state.monsters.has(idAt(room, SLIMES[4]!)));
@@ -93,6 +94,7 @@ test("G18.69 สวิตช์ปิด: ทุกคนได้มอนค�
   assert.equal(nearOf(room), undefined);
   const a = await join(colyseus, room, "key-near-off", "A");
   assert.equal(a.state.monsters.size, room.state.monsters.size);
+  assert.equal(a.state.nearMonsters, undefined, "สวิตช์ปิด: สถานะเดิมไม่มีช่องนี้ เครื่องจึงไม่ส่งข้อความใหม่");
   const replies: MonsterSitesEvent[] = [];
   a.sdk.onMessage(S2C.monsterSitesResult, (e: MonsterSitesEvent) => replies.push(e));
   await sendAndWait(room, a, C2S.monsterSites, {});

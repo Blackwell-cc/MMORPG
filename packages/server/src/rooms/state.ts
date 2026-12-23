@@ -111,4 +111,9 @@ export const FieldStateNear = schema({
   players: t.map(PlayerState),
   monsters: t.map(MonsterState).view(),
   drops: t.map(DropState),
+  /**
+   * ห้องนี้รับ C2S.monsterSites และ C2S.autoArea · เครื่องผู้เล่นส่งสองข้อความนี้เฉพาะเมื่อเห็นค่านี้เป็น true
+   * เซิร์ฟเวอร์รุ่นเก่า (หรือสวิตช์ปิด) ไม่มีช่องนี้ จึงไม่ถูกตัดการเชื่อมต่อจากข้อความที่ห้องไม่รู้จัก แล้วเข้าใหม่วนไม่จบ
+   */
+  nearMonsters: t.boolean().default(true),
 });
