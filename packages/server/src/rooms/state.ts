@@ -99,3 +99,16 @@ export const FieldState = schema({
   drops: t.map(DropState),
 });
 export type FieldState = SchemaType<typeof FieldState>;
+
+/**
+ * (G18.69 แชมป์ E 23 ธ.ค. 2026) สถานะเดียวกับ FieldState ทุกช่อง ลำดับเดียวกัน ต่างแค่ monsters ติด .view()
+ * ผู้เล่นแต่ละคนได้เฉพาะมอนที่ห้องใส่ใน StateView ของตัวเอง (rooms/near-monsters.ts) · ใช้เมื่อเปิดสวิตช์ nearMonsters
+ * สวิตช์ปิด = FieldState เดิม (ไม่มีช่อง .view() ห้องจึงเข้ารหัสครั้งเดียวส่งทุกคนเหมือนเดิม)
+ */
+export const FieldStateNear = schema({
+  mapId: t.string().default(""),
+  serverTime: t.number().default(0),
+  players: t.map(PlayerState),
+  monsters: t.map(MonsterState).view(),
+  drops: t.map(DropState),
+});

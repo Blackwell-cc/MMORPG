@@ -46,6 +46,8 @@ export interface AutoWalkHost {
   npcs(): readonly { id: string; x: number; y: number }[];
   /** มอนทุกตัวในห้อง · alive=false = ตายรอเกิดใหม่ (ตำแหน่งคือที่ตาย ใกล้ถิ่นเกิดของมัน) */
   monsters(): Iterable<{ id: string; typeId: string; x: number; y: number; alive: boolean }>;
+  /** (G18.69) จุดเกิดมอนของแมพนี้จากห้อง [ชนิด, x, y] · ห้องที่ส่งเฉพาะมอนใกล้ตัว: ไม่เห็นมอนชนิดนั้นเลยก็เดินไปแถวที่มันเกิด */
+  sites?(): readonly (readonly [string, number, number])[];
   /** ตำแหน่งล่าสุดของมอนตัวนี้ (ตายแล้ว = undefined) */
   monsterPos(id: string): RoutePoint | undefined;
   /** ของตกที่เก็บได้: ของเรา (mine) หรือหมดสิทธิ์ก่อนแล้ว */
@@ -77,7 +79,7 @@ export interface AutoWalkLeg {
 const dist = (a: RoutePoint, b: RoutePoint) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** เป้า → จุดเดินช่วงถัดไปจากแมพนี้ · undefined = ไปไม่ได้จากที่นี่ (ไม่มีประตูไปแมพนั้น ไม่มีเป้า หรือเป้าในกระเป๋า) */
-export function planLeg(target: AutoWalkTarget, host: Pick<AutoWalkHost, "mapId" | "me" | "links" | "npcs" | "monsters" | "monsterPos" | "drops">): AutoWalkLeg | undefined {
+export function planLeg(target: AutoWalkTarget, host: Pick<AutoWalkHost, "mapId" | "me" | "links" | "npcs" | "monsters" | "monsterPos" | "drops" | "sites">): AutoWalkLeg | undefined {
   if (target.kind === "bag") return undefined;
   const mapId = host.mapId();
   const me = host.me();
@@ -102,7 +104,8 @@ export function planLeg(target: AutoWalkTarget, host: Pick<AutoWalkHost, "mapId"
       const m = nearestOf(all.filter((x) => x.alive), me);
       if (!m) {
         // ไม่มีตัวที่ยังอยู่: เดินไปแถวที่ตัวชนิดนี้ตาย (ใกล้ถิ่นเกิด) รอมันเกิดใหม่ ไม่มีเลย = ไปไม่ได้
-        const spot = nearestOf(all, me);
+        // (G18.69) ไม่รู้จักตัวไหนเลย (อยู่ไกลเกินที่ห้องส่ง): จุดเกิดของชนิดนี้ที่ใกล้สุด
+        const spot = nearestOf(all, me) ?? nearestOf((host.sites?.() ?? []).flatMap(([typeId, x, y], i) => typeId === target.typeId ? [{ id: `site:${i}`, x, y }] : []), me);
         return spot ? { walk: { x: spot.x, y: spot.y, stopWithin: CLICK_STOP.monster, kind: "ground", id: spot.id }, final: true } : undefined;
       }
       const id = m.id;

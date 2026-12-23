@@ -6,8 +6,8 @@ import { skillReach } from "@upclass/shared/rules/combat.ts";
 import { canPayMp } from "@upclass/shared/rules/mana.ts";
 import { archerRange, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
-import { distance, huntSupplies, autoChoice, autoLoad, autoSaved, canHunt, huntOrder, huntingSkills,
-  type AutoChoice, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
+import { distance, huntSupplies, autoChoice, autoLoad, autoSaved, canHunt, huntOrder, huntingSkills, autoArea, autoSites, AreaSync,
+  type AutoChoice, type AutoSite, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
 import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, releaseStalled, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
 import { playerSlot } from "../logic/player-slot.ts";
@@ -37,6 +37,10 @@ interface Host {
   potions: PotionControl;
   read(): Situation;
   mapName(mapId:string):string;
+  /** (G18.69) จุดเกิดมอนของแมพปัจจุบันจากห้อง [ชนิด, x, y] · ยังไม่มา = ว่าง */
+  sites?():readonly (readonly [string, number, number])[];
+  /** (G18.69) ส่งพื้นที่ล่าแบบรัศมีให้ห้อง · undefined = ปิด · false = ยังส่งไม่ได้ (หลุดอยู่) */
+  sendArea?(area:{x:number;y:number;r:number} | undefined):boolean;
   available(id:string):boolean;
   /** Archer และ Mage: สกิลนี้ยิงได้ตอนนี้ไหม (คูลดาวน์ มานา และเพิ่งยิงจบท่าก่อน) */
   rangedSkillReady(id:string):boolean;
@@ -46,7 +50,9 @@ interface Host {
   act(order:HuntOrder,now:number):boolean;
 }
 /** origin ตั้งตอนกดเริ่มเท่านั้น: เปลี่ยนรัศมีระหว่างล่าใช้จุดเริ่มเดิม · lostAt = เวลาที่สัญญาณ/สถานะห้องเริ่มหาย (G12.15) */
-type Run = { mapId:string; origin:Point; party:string|undefined; following:string|undefined; focus?:string; next:number; lostAt?:number; paused?:string };
+type Run = { mapId:string; origin:Point; party:string|undefined; following:string|undefined; focus?:string; next:number; lostAt?:number; paused?:string;
+  /** (G18.69) จุดเกิดที่กำลังเดินไปหรือยืนรอ (เดินอิสระแล้วไม่เห็นเป้า) */
+  site?:string };
 
 /** ผู้ช่วยส่งคำสั่งผ่านเส้นทางเดียวกับผู้เล่น ไม่มี timer ทำงานหลังปิดฉาก */
 export class AutoControl {
@@ -60,6 +66,8 @@ export class AutoControl {
     if (mapId === FIRST_MAP.id) return [...FIELD_MONSTER_TYPE_IDS];
     const ids = new Set<string>();
     state?.monsters?.forEach(m => ids.add(m.typeId));
+    // (G18.69) ห้องที่ส่งเฉพาะมอนใกล้ตัว: ชนิดที่อยู่ไกลมาจากจุดเกิดของห้อง
+    for (const [typeId] of this.host.sites?.() ?? []) ids.add(typeId);
     const info = (id:string) => MONSTER_TYPES[id];
     return [...ids].sort((a,b) => (info(a)?.level ?? 0)-(info(b)?.level ?? 0) || (info(a)?.name ?? a).localeCompare(info(b)?.name ?? b,"th"));
   }
@@ -173,6 +181,7 @@ export class AutoControl {
   stop(reason:string) {
     if (!this.run) return;
     this.run = undefined;
+    this.syncArea(undefined, performance.now());
     this.host.cancel();
     this.host.hud.setAuto?.(false);
     this.win.setRunning(false, reason ? "AUTO · " + reason : undefined);
@@ -201,9 +210,24 @@ export class AutoControl {
     this.win.destroy();
     this.run = undefined;
   }
+  /** (G18.69) พื้นที่ล่าที่ห้องรู้ล่าสุด · หยุดแล้วส่งปิด ลองซ้ำจนส่งได้ */
+  private readonly area = new AreaSync();
+  private syncArea(next:{x:number;y:number;r:number} | undefined, now:number) {
+    this.area.push(next, now, a => this.host.sendArea?.(a) ?? false);
+  }
+  private siteCache: { raw: readonly (readonly [string, number, number])[]; sites: AutoSite[] } | undefined;
+  private siteList(): AutoSite[] {
+    const raw = this.host.sites?.();
+    if (!raw?.length) return [];
+    if (this.siteCache?.raw !== raw) this.siteCache = { raw, sites: autoSites(raw) };
+    return this.siteCache.sites;
+  }
   tick(now:number) {
     const r = this.run;
-    if (!r) return;
+    if (!r) {
+      if (this.area.on) this.syncArea(undefined, now);
+      return;
+    }
     const h = this.host, c = this.config;
     const cur = h.read();
     const {state,me,connected,bag,ranks,serverNow,mp,maxMp} = cur;
@@ -225,6 +249,7 @@ export class AutoControl {
     r.next = now + 140;
     const anchor = c.follow ? h.party.followPos() : r.origin;
     if (!anchor) return this.stop("ไม่พบสมาชิกที่ติดตาม");
+    this.syncArea(autoArea(c, anchor), now);
     if (rangedTrial(me) && !handsAllowCast(me, me.gear)) return this.stop(me.archerTrial ? "ต้องใช้ธนู" : "ต้องใช้คทา");
     const supplies = huntSupplies(c,me,mp,maxMp,bag);
     if (supplies.stop) return this.stop(supplies.stop);
@@ -268,8 +293,11 @@ export class AutoControl {
     // ข้ามมอนที่ถูกตีแล้ว "เฉพาะ" ตัวที่มีผู้เล่นอื่นอยู่ใกล้ (ผู้เล่นอื่นกำลังสู้อยู่) · มอนที่เราเองตีทิ้งไว้หรือที่สกิลกวาดโดนเพิ่ม ต้องไม่ถูกทิ้งให้ยืนนิ่ง
     const others: Point[] = [];
     state.players?.forEach((q) => { if (q.id !== me.id && q.hp > 0) others.push({x:q.x,y:q.y}); });
-    const order = huntOrder({me,anchor,config:c,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,archer:!!me.archerTrial,archerReach:archerRange(me,serverNow),mobs,drops,ready,focus:r.focus,
+    const order = huntOrder({me,anchor,config:c,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,archer:!!me.archerTrial,archerReach:archerRange(me,serverNow),mobs,drops,ready,focus:r.focus,sites:this.siteList(),site:r.site,
       avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(this.sightOf(r.mapId),me,p)});
+    // (G18.69) จำจุดเกิดที่เลือก (ไม่เดินสลับจุด) · เห็นเป้าแล้วเลิกจำ
+    if (order.kind === "approach" && order.id.startsWith("site:")) r.site = order.id;
+    else if (order.kind !== "wait") delete r.site;
     if (order.kind === "attack") {
       // (G12.16) ตีไม่เข้า เช่นยิงข้ามลำธารแล้วเซิร์ฟเวอร์คืนเลือดเต็มทุกครั้ง: ข้ามตัวนี้ไปตัวถัดไป ไม่หยุดล่า ไม่ขึ้นข้อความ
       if (this.stall.attack(order.target, now)) {

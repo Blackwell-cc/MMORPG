@@ -70,6 +70,8 @@ export interface LinkEvents {
   mainQuestResult: (result: MainQuestResult) => void;
   action: (e: ActionEvent) => void;
   mageBolt: (e: import("@upclass/shared").MageBoltEvent) => void;
+  /** (G18.69) จุดเกิดมอนทั้งแมพ (คำตอบของ requestMonsterSites) */
+  monsterSites: (e: import("@upclass/shared").MonsterSitesEvent) => void;
   hit: (e: HitEvent) => void;
   reward: (e: RewardEvent) => void;
   pickupResult: (e: PickupResult) => void;
@@ -244,6 +246,10 @@ export interface GameLink {
   rttMs(): number;
   /** (G9.77) จอโหลดปิดแล้ว (ย้ายแมพหรือเข้าเกม): จบช่วงกันโดนตอนมาถึงของห้องทุ่ง · เมืองไม่ส่ง */
   sendArrived?(): boolean;
+  /** (G18.69) ขอจุดเกิดมอนทั้งแมพครั้งเดียวต่อห้องทุ่ง · คำตอบมาทาง on("monsterSites") · เมืองไม่ส่ง */
+  requestMonsterSites?(): boolean;
+  /** (G18.69) พื้นที่ล่าของ AUTO แบบรัศมี · undefined = ปิด · ห้องที่ส่งเฉพาะมอนใกล้ตัวส่งมอนในวงนี้ให้ด้วย */
+  sendAutoArea?(area: import("@upclass/shared").AutoAreaMessage | undefined): boolean;
   /** ทดสอบ: ตัดการเชื่อมต่อแบบไม่ตั้งใจ ให้ระบบต่อใหม่เอง */
   debugDrop(): void;
   /** ทดสอบ (โหมดจำลองเท่านั้น): ให้ตัวเราและเพื่อนจำลองล้มทันที ดูท่าล้ม-ลุก */

@@ -65,6 +65,45 @@ export const AUTO_DEFAULT: AutoChoice = {
 export const FIELD_UNITS_PER_METRE = 64;
 export const AUTO_FULL = Math.ceil(BAG_MAX_STACKS * 0.9);
 
+/** (G18.69) จุดเกิดมอนจากห้อง (S2C.monsterSitesResult) · id = "site:<ลำดับ>" คงที่ตลอดห้อง */
+export type AutoSite = Point & { id: string; typeId: string };
+export const autoSites = (raw: readonly (readonly [string, number, number])[]): AutoSite[] =>
+  raw.map(([typeId, x, y], i) => ({ id: `site:${i}`, typeId, x, y }));
+/** (G18.69) เดินอิสระแล้วไม่เห็นเป้า: เดินไปหยุดห่างจุดเกิดราวนี้ · ถึงในระยะ SITE_WAIT แล้วยืนรอ (มอนที่จุดนั้นตายอยู่ ไม่เดินสลับไปจุดอื่น) */
+export const SITE_GAP = 90;
+export const SITE_WAIT = 160;
+/**
+ * (G18.69) พื้นที่ล่าที่ส่งให้ห้อง (C2S.autoArea): แบบรัศมีเท่านั้น (รวมติดตามสมาชิก) · เดินอิสระ = ไม่ส่ง
+ * ห้องที่ส่งเฉพาะมอนใกล้ตัวจะส่งมอนในวงนี้ด้วย AUTO จึงเห็นทั้งวงแม้วงกว้างกว่าจอ
+ */
+export function autoArea(config: AutoChoice, anchor: Point): { x: number; y: number; r: number } | undefined {
+  return config.roam ? undefined : { x: Math.round(anchor.x), y: Math.round(anchor.y), r: config.radius * FIELD_UNITS_PER_METRE };
+}
+/** ส่งพื้นที่ใหม่เมื่อจุดเริ่มขยับเกิน 150 หรือรัศมีเปลี่ยน */
+export function areaMoved(a: { x: number; y: number; r: number } | undefined, b: { x: number; y: number; r: number } | undefined): boolean {
+  if (!a || !b) return a !== b;
+  return a.r !== b.r || Math.hypot(a.x - b.x, a.y - b.y) > 150;
+}
+/** (G18.69) ตั้งพื้นที่ใหม่ห่างกันอย่างน้อยเท่านี้ (ห้องรับทุก 500 ms) */
+export const AREA_GAP_MS = 1000;
+/**
+ * (G18.69) พื้นที่ล่าที่ห้องรู้ล่าสุด: ส่งเมื่อพื้นที่ขยับ (areaMoved) ไม่ถี่กว่า AREA_GAP_MS · ปิดส่งทันที
+ * ส่งไม่ได้ (หลุด ย้ายห้องอยู่) = ถือว่ายังไม่ส่ง ลองใหม่รอบหน้า
+ */
+export class AreaSync {
+  private sent: { x: number; y: number; r: number } | undefined;
+  private at = Number.NEGATIVE_INFINITY;
+  /** ห้องยังมีพื้นที่ของเราอยู่ (ต้องส่งปิดเมื่อ AUTO หยุด) */
+  get on(): boolean { return this.sent !== undefined; }
+  push(next: { x: number; y: number; r: number } | undefined, now: number, send: (area: { x: number; y: number; r: number } | undefined) => boolean): void {
+    if (!areaMoved(this.sent, next)) return;
+    if (next && now - this.at < AREA_GAP_MS) return;
+    if (!send(next)) return;
+    this.sent = next;
+    this.at = now;
+  }
+}
+
 /** (G12.9) รุ่นของค่าที่บันทึกในเครื่อง · ค่าที่ไม่มีรุ่นบันทึกก่อน G12.9 */
 export const AUTO_SAVE_VERSION = 5;
 /** ค่าเริ่มต้นเดิมก่อน G12.9 (2 ชนิดแรก) ไม่มีใครเลือกเอง */
@@ -152,6 +191,8 @@ type PlanInput = {
   me: Point; anchor: Point; mage: boolean; archer?: boolean; archerReach?: number; focus?: string | undefined; config: AutoChoice;
   mobs: Mob[]; drops: Drop[]; ready: {id:string; reach:number}[];
   avoid: (id:string) => boolean; clear: (p:Point) => boolean;
+  /** (G18.69) จุดเกิดมอนของแมพ · site = จุดที่กำลังเดินไปหรือยืนรอ (ไม่เปลี่ยนจุดจนกว่าจะเห็นเป้าหรือจุดนั้นเดินไปไม่ได้) */
+  sites?: readonly AutoSite[]; site?: string | undefined;
   /** มอนที่ถูกตีไปแล้วนี้มีผู้เล่นอื่นกำลังสู้อยู่ด้วยไหม · ไม่ส่งมา = นับว่ามี (ข้ามทุกตัวที่ไม่เต็ม เหมือนเดิม) */
   contested?: (m:Mob) => boolean;
 };
@@ -177,6 +218,13 @@ export function huntOrder(input: PlanInput): HuntOrder {
   if (drop && (!mob || mob.id !== focus) && distance(me,drop) < 500)
     return {kind:"approach",id:drop.id, point:drop,gap:CONTACT_RADIUS * .6};
   if (!mob) {
+    // (G18.69) เดินอิสระ (ไม่ได้ติดตามสมาชิก) แล้วไม่เห็นเป้า: ไปจุดเกิดของชนิดที่ติ๊กไว้ที่ใกล้สุด แล้วยืนรอที่นั่น
+    // แบบรัศมีไม่ออกนอกวง (ห้องส่งมอนทั้งวงให้อยู่แล้ว) · ติดตามสมาชิกอยู่กับสมาชิกก่อน · จุดที่เดินไปไม่ได้ = avoid
+    if (config.roam && !config.follow && input.sites?.length) {
+      const ok = (s: AutoSite) => config.targets.includes(s.typeId) && !avoid(s.id);
+      const site = input.sites.find(s => s.id === input.site && ok(s)) ?? input.sites.filter(ok).sort(nearest)[0];
+      if (site) return distance(me,site) > SITE_WAIT ? {kind:"approach",id:site.id,point:site,gap:SITE_GAP} : {kind:"wait"};
+    }
     if (!config.roam && config.back && distance(me,anchor) > 55) return {kind:"approach",id:"home",point:anchor,gap:30};
     return {kind:"wait"};
   }
