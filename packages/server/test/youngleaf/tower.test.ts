@@ -14,7 +14,7 @@ import { TOWER_GEAR, TOWER_ITEMS } from "@upclass/shared/data/tower.generated.ts
 import { TOWER_SITES, TOWER_TYPES } from "@upclass/shared/data/forest-monsters.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { SELL_PRICES } from "@upclass/shared/data/shop.ts";
-import { applyExpGain } from "@upclass/shared/rules/progression.ts";
+import { expectLevelAfterGain } from "./level-cap.ts"; // G18.71 เช็กเลเวลตามเพดาน MAX_LEVEL
 import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { rollDrops } from "@upclass/shared/rules/combat.ts";
 import { compileCollision, isBlocked } from "@upclass/shared/rules/collision.ts";
@@ -51,7 +51,7 @@ test("G6.55 sites, drops, prices and level cap",()=>{
  }
  assert.equal(found.size,40);
  for(const i of TOWER_ITEMS)assert.equal(SELL_PRICES[i.id],i.sell);
- if(WEST_OPEN)assert.equal(applyExpGain(22,0,16600).level,27);
+ if(WEST_OPEN)expectLevelAfterGain(22,16600,27); // G18.71 ตัวเลขเดิม ใช้เมื่อเพดานถึง · ต่ำกว่าต้องหยุดที่เพดาน
 });
 test("real room: kill, break, collect, equip and respawn in tower",{skip:!WEST_OPEN},async()=>{
  const dir=mkdtempSync(path(tmpdir(),"forest-room-"));

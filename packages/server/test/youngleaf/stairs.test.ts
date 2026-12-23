@@ -13,7 +13,7 @@ import { STAIRS_GEAR, STAIRS_ITEMS } from "@upclass/shared/data/stairs.generated
 import { STAIRS_SITES, STAIRS_TYPES } from "@upclass/shared/data/forest-monsters.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { SELL_PRICES } from "@upclass/shared/data/shop.ts";
-import { applyExpGain } from "@upclass/shared/rules/progression.ts";
+import { expectLevelAfterGain } from "./level-cap.ts"; // G18.71 เช็กเลเวลตามเพดาน MAX_LEVEL
 import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { rollDrops } from "@upclass/shared/rules/combat.ts";
 import { compileCollision, isBlocked } from "@upclass/shared/rules/collision.ts";
@@ -50,7 +50,7 @@ test("G6.53 sites, drops, prices and level cap",()=>{
  }
  assert.equal(found.size,49);
  for(const i of STAIRS_ITEMS)assert.equal(SELL_PRICES[i.id],i.sell);
- if(WEST_OPEN)assert.equal(applyExpGain(17,0,10700).level,22);
+ if(WEST_OPEN)expectLevelAfterGain(17,10700,22); // G18.71 ตัวเลขเดิม ใช้เมื่อเพดานถึง · ต่ำกว่าต้องหยุดที่เพดาน
 });
 test("G6.53 legacy items combine, two hands count once, no stacking or off-class bonuses",()=>{
  const worn=(slot:string,itemTypeId:string)=>({slot,itemTypeId});
