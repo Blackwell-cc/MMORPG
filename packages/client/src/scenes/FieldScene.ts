@@ -10,6 +10,7 @@ import { WARP_COST, type WarpResult } from "@upclass/shared/data/warp.ts";
 // - ทุกภาพผูกกับรหัสในสถานะ และสร้างใหม่จากสถานะทุกเฟรม จึงไม่วาดซ้ำแม้ต่อใหม่
 import Phaser from "phaser";
 import { followLoader, startArrival } from "../ui/loading.ts";
+import { holdMapPictures } from "../art/ui/map-picture.ts";
 
 import { NoviceChoice } from "../ui/class-choice.ts";
 
@@ -71,7 +72,7 @@ import { debugFlags } from "../logic/debug-flags.ts";
 import { displaySettings } from "../logic/display-settings.ts";
 import { hitKey, rewardKey, SeenOnce } from "../logic/dedupe.ts";
 import { FrameStats } from "../logic/frame-stats.ts";
-import { HeldKeyBlock, inputVector, InputSender, usableMoveKeys, type MoveKeys, type Vec2 } from "../logic/input.ts";
+import { HeldKeyBlock, inputVector, InputSender, MOVE_STALE_MS, usableMoveKeys, type MoveKeys, type Vec2 } from "../logic/input.ts";
 import { SnapshotBuffer } from "../logic/interpolation.ts";
 import { lifeLockedUntil, lifePoseAt } from "../logic/life-pose.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
@@ -389,6 +390,9 @@ export class FieldScene extends Phaser.Scene {
   private selfFacing = 0;
   private facingLockedUntil = 0;
   private lastReconcileTime = Number.NaN;
+  /** (G12.18) serverTime ล่าสุดที่เห็น และเวลาเครื่องเราตอนเห็น · ไม่ได้สถานะใหม่นานเกิน MOVE_STALE_MS = พักการส่งทิศใหม่ */
+  private stateSeenTime = Number.NaN;
+  private stateSeenAt = 0;
   private lastSelfX = Number.NaN;
   private lastSelfY = Number.NaN;
 
@@ -1004,6 +1008,8 @@ export class FieldScene extends Phaser.Scene {
       this.syncMonsters(state, now);
       this.syncDrops(state, serverNow, now, connected);
     }
+    // (G9.80) ภาพแผนที่ทั้งแมพ (มินิแมป) รอจอแรกและจอเปลี่ยนแมพเปิด ไม่แย่งเน็ตกับของที่จอโหลดรอ
+    holdMapPictures(!!this.arrival || !!this.transferScreen?.isShown);
     if (this.arrival) {
       const map = this.self && state?.mapId;
       const coverage = map ? (this.world.arrivalCoverage?.() ?? 1) : undefined;
@@ -1013,8 +1019,12 @@ export class FieldScene extends Phaser.Scene {
         this.link.sendArrived?.();
         // (G7.115) ภาพหน้าต่างที่ยังไม่รีบ (พื้นหลังหน้าตัวละคร) โหลดตอนว่างหลังจอแรกปิด
         this.hud.arrived?.();
+        // (G9.80) เสียงจริงโหลดหลังจอแรกปิด
+        this.world.arrived?.();
       }
     }
+    // (G9.78) จอโหลดขึ้นอยู่ (เข้าเกม/เปลี่ยนแมพ): ภาพแมพโหลดเฉพาะของในจอที่จุดมาถึง ของรอบจอรอจนจอเปิด
+    this.world.setArrivalFocus?.(!!this.arrival || !!this.transferScreen?.isShown);
     this.playQueuedSwing(now);
     this.updateTelegraphs(serverNow, now);
     // Esc อ่านครั้งเดียวต่อเฟรม (หยิบได้ครั้งเดียวต่อการกด) แล้วแจกให้ทุกแผงที่ปิดด้วย Esc
@@ -1229,13 +1239,21 @@ export class FieldScene extends Phaser.Scene {
     this.world.setWalkMarkers?.(this.walkMarks.live(now));
     this.creditRelease(dir, canMove && keysDir.x === 0 && keysDir.y === 0, now, delta);
     this.noteWalk(dir, keysDir, now);
+    if (Number.isFinite(state.serverTime) && state.serverTime !== this.stateSeenTime) {
+      this.stateSeenTime = state.serverTime;
+      this.stateSeenAt = now;
+    }
     if (canMove) {
-      const msg = this.moves.next(dir);
+      // (G12.18) ทิศใหม่ไม่ถี่กว่าจังหวะละข้อความ · หยุดส่งทันที · เน็ตค้าง (ไม่ได้สถานะเกิน 1 วินาที) ไม่ส่งทิศกองไว้
+      const stale = Number.isFinite(this.stateSeenTime) && now - this.stateSeenAt > MOVE_STALE_MS;
+      const msg = this.moves.next(dir, now, stale);
       if (msg) {
         this.link.sendInput(msg);
         this.serverDelay.sent({ x: msg.moveX, y: msg.moveY }, now);
       }
     }
+    // (G12.18) ตัวที่ทายเดินด้วยทิศที่ส่งไปจริง (ทิศที่ยังรอส่งยังไม่เดิน) เซิร์ฟเวอร์จึงเดินแบบเดียวกัน ไม่ดึงตัวกลับ
+    const stepDir = canMove ? this.moves.current : dir;
     // กติกาเดียวกับเซิร์ฟเวอร์: ล้มอยู่หรือกำลังลุกไม่เดินและไม่ตี ระหว่างฟันเดินช้าลง
     this.gate.lockUntil(lifeLockedUntil(mine, pose, GAME_RULES.getUpMs));
     const attacking = now >= this.selfAttackFrom && now < this.selfAttackUntil;
@@ -1245,7 +1263,7 @@ export class FieldScene extends Phaser.Scene {
       const at = thrustPoint(this.thrust.path, ownT);
       this.predictor.reset(at.x, at.y, now);
       this.lastSelfStepAt = now;
-    } else this.stepSelf(dir, delta, now, speedScale);
+    } else this.stepSelf(stepDir, delta, now, speedScale);
 
     // ทุกครั้งที่ได้สถานะชุดใหม่ เทียบตำแหน่งของเรากับที่เซิร์ฟเวอร์ยืนยัน
     if (state.serverTime !== this.lastReconcileTime || mine.x !== this.lastSelfX || mine.y !== this.lastSelfY) {
@@ -1279,7 +1297,7 @@ export class FieldScene extends Phaser.Scene {
     s.setForgeGlow?.(mine.forgeLevels?.get(mine.archerTrial ? "left-hand" : "right-hand") ?? 0);
     s.setWard?.((mine.guardUntil ?? 0) - this.serverNow, wardRankOf(mine.guardDefPct));
     // (G16.8) ท่าเดินของโครง V99g: เดินเฉพาะเฟรมที่มีคำสั่งเดินและเดินได้ ไม่มีคำสั่ง = ท่ายืนในเฟรมนี้
-    s.setWalking?.(speedScale > 0 && (dir.x !== 0 || dir.y !== 0));
+    s.setWalking?.(speedScale > 0 && (stepDir.x !== 0 || stepDir.y !== 0));
     this.noteLevel(sid, mine.level);
     this.followProxy.setPosition(this.predictor.x, this.predictor.y);
   }
@@ -2687,6 +2705,7 @@ export class FieldScene extends Phaser.Scene {
     this.seenDownAt.clear();
     this.selfPose = { kind: "alive" };
     this.lastReconcileTime = Number.NaN;
+    this.stateSeenTime = Number.NaN;
     this.clickMove.cancel("map", undefined, performance.now());
     this.rightClick = undefined;
     this.dash.reset();

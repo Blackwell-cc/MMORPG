@@ -63,7 +63,7 @@ import {
 } from "./codex/painters.js";
 import { paintDash, durationS as DASH_FX_S } from "./codex/dash-v82/paint-dash.mjs";
 import { paintWalkMarker, durationS as WALK_FX_S } from "./codex/walk-marker-v96/paint-walk-marker.mjs";
-import { ICON_COIN, iconRect, worldImages, type WorldImages } from "./assets.ts";
+import { ICON_COIN, iconRect, worldImages, worldPicture, type WorldImages } from "./assets.ts";
 import { ArcherArt } from "./archer-art.ts";
 import { BurstArt } from "./archer-burst.ts";
 import { RootArt } from "./archer-roots.ts";
@@ -88,7 +88,7 @@ import { MarkArt } from "./archer-mark.ts";
 import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
 import { retryYoungleafAtlas, YoungleafView } from "./youngleaf-view.ts";
 import { splitDamage, YOUNGLEAF_LOOKS, youngleafKey } from "./youngleaf-look.ts";
-import { CENTER, monsterTag, placeFor, SFX, sfxFor, type SfxPlace } from "./sfx-bank.ts";
+import { CENTER, monsterTag, placeFor, SFX, SFX_GATE, sfxFor, type SfxPlace } from "./sfx-bank.ts";
 import { toDemo, UNIT } from "./units.ts";
 import { warmSkillFx } from "../skill-warmup.ts";
 import { PropLayer } from "./props.ts";
@@ -156,8 +156,8 @@ export function prepareAudio(): void {
   if (earlyAudio || typeof AudioContext === "undefined") return;
   try {
     earlyAudio = new AudioContext();
-    // (G16.33) โหลดและถอดรหัสเสียงจริงระหว่างโหลดเกม
-    void SFX.load(earlyAudio);
+    // (G16.33) เสียงจริง · (G9.80) โหลดหลังจอแรกเปิด (SFX_GATE.allow ใน arrived) ไม่ใช่ระหว่างโหลดเกม
+    SFX_GATE.want(earlyAudio);
   } catch {
     // ไม่มีเสียงก็เล่นได้
   }
@@ -254,6 +254,8 @@ export class ArtWorld implements WorldRenderer {
   private img: WorldImages | undefined;
   private ground: HTMLCanvasElement | undefined;
   private props: PropLayer | undefined;
+  /** (G9.78) จอโหลดบังแมพอยู่ (ฉากตั้งทุกเฟรม): ภาพแมพโหลดเฉพาะของในจอที่จุดมาถึง */
+  private arrivalFocus = false;
   /** ระยะยกป้ายชื่อล่าสุด (ไว้ให้ e2e อ่าน) */
   /** ป้ายชื่อล่าสุด (ไว้ให้ e2e ตรวจว่าไม่ทับกัน) · กล่อง = ตำแหน่งหลังยกแล้ว พิกเซลโลก */
   /** (G15.16) ระยะยกป้ายชื่อของแต่ละคนในเฟรมนี้ (คำว่าหลบยึดเหนือป้ายที่ยกแล้ว) */
@@ -430,6 +432,7 @@ export class ArtWorld implements WorldRenderer {
           ? new MapArt(layout, () => Math.min(2, window.devicePixelRatio || 1) * this.decodeScale())
           : undefined;
     if (old && old !== art) old.dispose();
+    art?.setFocus(this.arrivalFocus);
     this.props = new PropLayer(layout, opts.collision, opts.showColliders, art);
     // ย้ายแมพ: เอฟเฟกต์ เลขดาเมจ ของที่กำลังเก็บ และวงเตือนของแมพเก่าไม่ตามมา (พิกัดคนละแมพ) · 13 ธ.ค.
     if (this.layout && this.layout.id !== layout.id) {
@@ -454,6 +457,15 @@ export class ArtWorld implements WorldRenderer {
     return typeof v === "number" && v > 0 ? v : this.scene.cameras.main.zoom;
   }
 
+  /**
+   * (G9.78) จอโหลด (เข้าเกม/เปลี่ยนแมพ) ขึ้นอยู่ไหม · ขึ้น = ภาพแมพเริ่มโหลดเฉพาะของในจอ
+   * ของรอบจอและภาพพื้นรวมรอจนจอเปิด (เน็ตช้าทั้งเส้นไปที่ของที่จอรอ)
+   */
+  setArrivalFocus(on: boolean): void {
+    this.arrivalFocus = on;
+    this.props?.art?.setFocus(on);
+  }
+
   /** ตัวเลขการโหลดพื้นแบบเป็นชิ้น (ไว้ตรวจ FPS และหน่วยความจำ) */
   arrivalCoverage(): number {
     return this.props?.art?.arrivalCoverage() ?? 1;
@@ -471,6 +483,10 @@ export class ArtWorld implements WorldRenderer {
     const bytesAt = Math.max(lastSheetBytesAt(), lastDecodeBytesAt());
     const v = this.lastView;
     if (!v) return { done: 0, total: Math.max(1, total), failures, bytesAt };
+    // (G9.78) รายการของแมพในจอยังไม่ครบ (manifest ยังไม่มา/ยังไม่วาดเฟรมแรกที่จุดมาถึง) = 0
+    // เดิมนับมอนอย่างเดียวไปก่อน สไลม์ใบไม้ (ภาพโหลดก่อนเข้าฉาก) พร้อมทันที จอขึ้น 62% แล้วค้างที่เดิม 21 วินาที
+    // (จอไม่ลดตัวเลข: ของแมพเข้ามาทีหลัง ค่าจริงตกลงไปราว 30% แล้วค่อย ๆ ไต่กลับ)
+    if (this.props?.art && !this.props.art.arrivalKnown) return { done: 0, total: 1, failures, bytesAt };
     for (const m of this.monsters.values()) {
       if (m.hidden || !m.alive) continue;
       if (m.wx < v.x - MONSTER_VIEW_PAD || m.wx > v.x + v.width + MONSTER_VIEW_PAD || m.wy < v.y - MONSTER_VIEW_PAD || m.wy > v.y + v.height + MONSTER_VIEW_PAD) continue;
@@ -480,6 +496,11 @@ export class ArtWorld implements WorldRenderer {
       else done += m.artProgress(); // (G9.77) แผ่นที่ดาวน์โหลดมาแล้วบางส่วน นับเป็นเศษ
     }
     return { done, total, failures, bytesAt };
+  }
+
+  /** (G9.80) จอแรกปิดแล้ว: เริ่มโหลดเสียงจริง (ก่อนหน้านั้นใช้เสียงสังเคราะห์) */
+  arrived(): void {
+    SFX_GATE.allow();
   }
 
   /** (G9.77) ขอไฟล์ภาพที่โหลดพลาดใหม่ (ภาพแมพ แผ่นมอน) · คืนจำนวนที่ขอใหม่ */
@@ -923,7 +944,7 @@ export class ArtWorld implements WorldRenderer {
     if (this.audio || typeof AudioContext === "undefined") return;
     this.audio = earlyAudio ?? new AudioContext();
     if (this.audio.state === "suspended") void this.audio.resume();
-    void SFX.load(this.audio);
+    SFX_GATE.want(this.audio);
     this.mixer = makeMixer(this.audio);
     this.applyVolumes(soundSettings.get());
   }
@@ -1155,12 +1176,11 @@ export class ArtWorld implements WorldRenderer {
   }
 
   /** พื้นชั่วคราว: ภาพทุ่งจากต้นแบบ HUD V34 ขยายเต็มแผนที่ ปรับสีแบบ screen.mjs (รอชิ้นพื้นจริงจาก Codex) */
-  private buildGround(img: WorldImages): HTMLCanvasElement {
+  private buildGround(src: HTMLImageElement): HTMLCanvasElement {
     const c = document.createElement("canvas");
     c.width = Math.max(1, this.worldW);
     c.height = Math.max(1, this.worldH);
     const g = c.getContext("2d")!;
-    const src = img.meadow;
     const s = Math.max(c.width / src.width, c.height / src.height);
     const dw = src.width * s;
     const dh = src.height * s;
@@ -1175,7 +1195,11 @@ export class ArtWorld implements WorldRenderer {
     if (!img || this.worldW === 0) return;
     const art = this.props?.art;
     // แมพที่มีภาพแยกชิ้นไม่ต้องสร้างพื้นผืนใหญ่ (แมพ 7680×4320 จะกินหน่วยความจำหลายร้อย MB)
-    if (!art) this.ground ??= this.buildGround(img);
+    // (G9.80) พื้นสำรอง (ทุ่ง V34) ไม่โหลดตอนเปิดเกม: แมพไม่มีภาพแยกชิ้นใช้ครั้งแรกจึงโหลด ระหว่างรอไม่วาดพื้น แล้วสร้างเมื่อภาพมา
+    if (!art && !this.ground) {
+      const meadow = worldPicture(this.scene, "meadow");
+      if (meadow) this.ground = this.buildGround(meadow);
+    }
     const dpr = this.syncCanvas();
     const ctx = this.ctx;
     const cam = this.scene.cameras.main;
@@ -1202,7 +1226,8 @@ export class ArtWorld implements WorldRenderer {
 
     // พื้น: วาดเฉพาะส่วนที่อยู่ในกล้อง (ภาพแยกชิ้น: พื้น → น้ำ → เงาของประกอบ → สะพาน)
     if (art) {
-      art.update(view);
+      // (G9.78) จอโหลดขึ้นแล้วตัวเรายังไม่มาในแมพนี้: กล้องยังไม่อยู่ที่จุดมาถึง ยังไม่ขอไฟล์ (ไม่เปลืองเน็ตกับที่ที่จะไม่เห็น)
+      if (!this.arrivalFocus || this.selfView()) art.update(view);
       art.drawGround(ctx, view);
       art.drawFlat(ctx, view);
       if (this.layout?.id === "moon-mirror-01") this.moonRipples.paint(ctx, view, now, this.players.values(), REDUCED_MOTION?.matches ?? CALM);

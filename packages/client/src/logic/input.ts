@@ -27,20 +27,37 @@ export function normalize(v: Vec2): Vec2 {
   return len === 0 ? { x: 0, y: 0 } : { x: v.x / len, y: v.y / len };
 }
 
-/** จำทิศล่าสุดที่ส่งไป แล้วสร้างข้อความใหม่เฉพาะตอนทิศเปลี่ยน */
+/**
+ * (G12.18 แชมป์ 23 ธ.ค.) ทิศเดินใหม่ส่งได้ไม่ถี่กว่าหนึ่งข้อความต่อหนึ่งจังหวะเซิร์ฟเวอร์ (50 ms)
+ * เซิร์ฟเวอร์ใช้ทิศล่าสุดที่ได้ เดินทีละจังหวะ (FieldRoom.handleInput) ทิศที่อยู่ไม่ถึงจังหวะจึงหายอยู่แล้ว
+ */
+export const MOVE_SEND_MIN_MS = 50;
+/** (G12.18) ไม่ได้สถานะจากเซิร์ฟเวอร์นานเกินนี้ (เน็ตค้าง): พักการส่งทิศใหม่ ได้สถานะแล้วส่งทิศล่าสุดทิศเดียว */
+export const MOVE_STALE_MS = 1000;
+
+/**
+ * จำทิศล่าสุดที่ส่งไป แล้วสร้างข้อความใหม่เฉพาะตอนทิศเปลี่ยน
+ * (G12.18) ให้ now: ทิศใหม่ห่างข้อความก่อนไม่ถึง MOVE_SEND_MIN_MS รอไว้ (เรียกทุกเฟรมด้วยทิศล่าสุด ทิศล่าสุดจึงชนะ)
+ * หยุด (ทิศ 0) ส่งทันทีเสมอ · stale = ไม่ได้สถานะมานาน: พักทิศใหม่ (หยุดยังส่งทันที)
+ * ตัวที่ทายต้องเดินด้วย current (ทิศที่ส่งจริง) ไม่ใช่ทิศที่อยากไป ไม่อย่างนั้นเซิร์ฟเวอร์ดึงตัวกลับ
+ */
 export class InputSender {
   private last: Vec2 = { x: 0, y: 0 };
   private seq = 0;
+  private sentAt = Number.NEGATIVE_INFINITY;
 
-  /** คืนข้อความที่ต้องส่ง หรือ null เมื่อทิศเหมือนเดิม */
-  next(dir: Vec2): InputMessage | null {
+  /** คืนข้อความที่ต้องส่ง หรือ null เมื่อทิศเหมือนเดิม (หรือยังต้องรอ) */
+  next(dir: Vec2, now?: number, stale = false): InputMessage | null {
     if (dir.x === this.last.x && dir.y === this.last.y) return null;
-    return this.force(dir);
+    const stop = dir.x === 0 && dir.y === 0;
+    if (!stop && now !== undefined && (stale || now - this.sentAt < MOVE_SEND_MIN_MS)) return null;
+    return this.force(dir, now);
   }
 
   /** ส่งทิศปัจจุบันซ้ำแม้ไม่เปลี่ยน ใช้หลังต่อใหม่ เพราะเซิร์ฟเวอร์อาจลืมทิศเดิม */
-  force(dir: Vec2): InputMessage {
+  force(dir: Vec2, now?: number): InputMessage {
     this.last = { x: dir.x, y: dir.y };
+    if (now !== undefined) this.sentAt = now;
     return { seq: ++this.seq, moveX: dir.x, moveY: dir.y };
   }
 
