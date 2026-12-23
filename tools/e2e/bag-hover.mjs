@@ -27,6 +27,7 @@
 //       ปุ่มเลือกอาชีพหายไป · ดาบและโล่เริ่มต้น: Warrior ถือต่อ · Archer/Mage ย้ายเข้ากระเป๋า (ไอคอนขึ้น ชี้แล้วกล่องขึ้น)
 //       แถบลัด: Archer ช่อง 1 เป็นท่า Archer (ไม่ใช่ดาบกวาด) · ยาช่อง 3 ยังอยู่ · ภาพ c3-*.png
 //   c4. (G15.32) เปิดหน้าเดิมแบบไม่ใส่ ?novicelab=1: ไม่มีปุ่มทดลอง
+//   c5. (G5.79 · --job mage) Mage จาก Novice: ช่อง 1 เป็นลูกไฟ I (mage541.fire.1) · วาร์ปไปทุ่ง (100 เหรียญ) กด 1 ใส่มอนที่ใกล้สุดแล้วร่ายจริง
 //   x9. ไม่มี error ในหน้าเว็บ
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -66,6 +67,7 @@ const SHIELD = "offhand.starter-shield";
 const OUTFIT = "top.traveler-outfit";
 const TRACKER = "top.tracker-outfit";
 const POTION = "potion.hp-s";
+const MAGE_FIRE_1 = "mage541.fire.1";
 const READY = "ถึง Lv.10 แล้ว · กด C เปิดหน้าตัวละครเพื่อเลือกอาชีพ";
 const name = (id) => ITEM_TYPES[id]?.name ?? id;
 
@@ -870,7 +872,8 @@ try {
         : !hands["right-hand"] && !hands["left-hand"] && inBag.every((x) => x && x.iconLoaded && /starter-(sword|shield)/.test(x.iconSrc ?? ""));
       const barOk = JOB === "archer" ? !!bar["1"] && bar["1"] !== WARRIOR_SKILL1.moveId && bar["3"] === POTION
         : JOB === "warrior" ? bar["1"] === WARRIOR_SKILL1.moveId && bar["3"] === POTION
-        : Object.values(bar).every((v) => !String(v ?? "").startsWith("warrior.")) && bar["3"] === POTION;
+        // (G5.79) Mage จาก Novice ได้ลูกไฟ I ที่ช่อง 1 (ไม่ใช่แถบว่างแบบ G5.77)
+        : bar["1"] === MAGE_FIRE_1 && Object.values(bar).every((v) => !String(v ?? "").startsWith("warrior.")) && bar["3"] === POTION;
       const cardOk = !!peek && peek.name === name(SWORD) && !!detail.after.swordCard.icon?.loaded && /starter-sword/.test(detail.after.swordCard.icon.src);
       ok3 = detail.after.job === JOB && !detail.after.classButton && !detail.after.window && gearOk && barOk && cardOk;
       await closeAll(page);
@@ -888,6 +891,46 @@ try {
     const lab = await page.eval("!!document.querySelector('.novice-lab')");
     const old = await page.eval("!!document.querySelector('.novice-panel')");
     check("c4", "เปิดหน้าเดิมแบบไม่ใส่ ?novicelab=1: ไม่มีปุ่มทดลอง ไม่มีแถบเขียว", !lab && !old, { lab, old });
+  }
+
+  // ---------- c5 (G5.79) Mage กด 1 ร่ายลูกไฟ I ในทุ่ง (ในเมืองช่องโจมตีใช้ไม่ได้) ----------
+  if (JOB === "mage") {
+    const detail = {};
+    let ok = false;
+    try {
+      const bar = Object.fromEntries(((await hud(page, "slots()")) ?? []).filter((x) => x.kind === "slot").map((x) => [x.key, x.skill?.skillId ?? x.item?.itemTypeId ?? null]));
+      detail.key1 = bar["1"];
+      await page.eval("(__upclass.scene.requestWarp('meadow-01'), true)");
+      await waitFor("ถึงทุ่ง", async () => ((await page.read("__upclass.scene.mapId")) === "meadow-01" ? true : undefined), 60_000, 300);
+      await waitFor("จอโหลดแมพหาย", async () => ((await page.eval('document.querySelector(".map-cover:not([hidden])") === null && !document.querySelector("#arrival")').catch(() => false)) ? true : undefined), 120_000, 300);
+      await sleep(1500);
+      const mob = await page.eval(`(() => { const sc = __upclass.scene, st = sc.link.state, me = __upclass.predicted(); if (!st || !me) return null;
+        const cam = sc.cameras.main, cv = sc.game.canvas, r = cv.getBoundingClientRect(), k = r.width / cv.width; let best = null;
+        st.monsters.forEach((m, id) => { if (m.hp <= 0 || m.mode === "dead") return;
+          const x = r.left + (m.x - cam.worldView.x) * cam.zoom * k, y = r.top + (m.y - cam.worldView.y) * cam.zoom * k;
+          if (x < 40 || y < 40 || x > innerWidth - 40 || y > innerHeight - 40) return; const d = Math.hypot(m.x - me.x, m.y - me.y);
+          if (!best || d < best.d) best = { id, typeId: m.typeId, x: Math.round(x), y: Math.round(y), d: Math.round(d) }; }); return best; })()`);
+      detail.target = mob;
+      // ท่าของเราที่เกมเล่นภาพ (ไม่ได้กดตีปกติในรอบนี้ ท่าใหม่จึงมาจากปุ่ม 1) · เก็บชื่อท่าไว้ดู
+      const cast = () => page.eval("(__upclass.swings ?? []).filter((w) => w.own).length");
+      const sent0 = await page.eval("({ ...(__upclass.link.sentByType ?? {}) })");
+      const before = await cast();
+      if (mob) await page.move(mob.x, mob.y);
+      await sleep(200);
+      await page.press("Digit1", "1", 49);
+      detail.casts = await waitFor("ลูกไฟ I ออก", async () => { const n = await cast(); return n > before ? n - before : undefined; }, 6_000, 150).catch(() => 0);
+      detail.moves = await page.eval("(__upclass.swings ?? []).filter((w) => w.own).slice(-3).map((w) => w.moveId)");
+      const sent1 = await page.eval("({ ...(__upclass.link.sentByType ?? {}) })");
+      detail.sent = Object.fromEntries(Object.keys(sent1).filter((k) => sent1[k] !== sent0[k]).map((k) => [k, sent1[k] - (sent0[k] ?? 0)]));
+      detail.notices = await page.eval("[...document.querySelectorAll('.hud-notice, .notice')].map((n) => n.textContent).slice(-3)").catch(() => []);
+      await sleep(600);
+      await page.shot("c5-mage-fire.png");
+      ok = detail.key1 === MAGE_FIRE_1 && detail.casts > 0 && !detail.moves.some((m) => String(m ?? "").startsWith("warrior."));
+    } catch (err) {
+      detail.error = String(err?.message ?? err);
+      await page.shot("c5-fail.png").catch(() => undefined);
+    }
+    check("c5", "(G5.79) Mage จาก Novice: ช่อง 1 เป็นลูกไฟ I · กด 1 ในทุ่งแล้วร่ายจริง", ok, detail);
   }
 
   check("x9", "ไม่มี error ในหน้าเว็บ", page.errors.length === 0, { errors: page.errors.slice(0, 5) });

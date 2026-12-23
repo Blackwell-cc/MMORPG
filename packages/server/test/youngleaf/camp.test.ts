@@ -14,7 +14,7 @@ import { CAMP_GEAR, CAMP_ITEMS } from "@upclass/shared/data/camp.generated.ts";
 import { CAMP_SITES, CAMP_TYPES } from "@upclass/shared/data/forest-monsters.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { SELL_PRICES } from "@upclass/shared/data/shop.ts";
-import { applyExpGain } from "@upclass/shared/rules/progression.ts";
+import { expectLevelAfterGain,expectOldMapCap } from "./level-cap.ts"; // G18.71 เช็กเลเวลตามเพดาน MAX_LEVEL
 import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { rollDrops } from "@upclass/shared/rules/combat.ts";
 import { compileCollision, isBlocked } from "@upclass/shared/rules/collision.ts";
@@ -52,9 +52,9 @@ test("G6.59 sites, drops, prices and level cap",()=>{
  assert.equal(found.size,40);
  for(const i of CAMP_ITEMS)assert.equal(SELL_PRICES[i.id],i.sell);
  if(CAMP_OPEN){
-   assert.equal(applyExpGain(27,0,23849).level,31);
-   assert.equal(applyExpGain(27,0,23850).level,32);
-   if(!MILL_OPEN)assert.equal(applyExpGain(32,0,50000).level,32);
+   expectLevelAfterGain(27,23849,31); // G18.71 ตัวเลขเดิม ใช้เมื่อเพดานถึง · ต่ำกว่าต้องหยุดที่เพดาน
+   expectLevelAfterGain(27,23850,32);
+   if(!MILL_OPEN)expectOldMapCap(32,50000,32); // เพดานเดิมตอนกังหันปิด
  }
 });
 test("real room: kill, break, collect, equip and respawn in camp",{skip:!CAMP_OPEN},async()=>{
