@@ -17,6 +17,8 @@ export const MAP_COVER_TEXT = {
   going: "กำลังเดินทาง",
   loading: "กำลังโหลดแผนที่",
   slow: "โหลดแผนที่นานกว่าปกติ",
+  /** (G9.77) ใกล้หมดช่วงกันโดน เน็ตช้าแต่ยังมา (ไม่มีปุ่ม) */
+  slowNet: "เน็ตช้า กำลังโหลดแผนที่ต่อ อีกสักครู่",
   ready: "พร้อมแล้ว",
   retry: "ลองใหม่",
 } as const;
@@ -56,6 +58,8 @@ export class MapLoadingScreen {
   private blocking = false;
   private joined = false;
   private helpShown = false;
+  /** (G9.77) ข้อความสงบ (เน็ตช้าแต่ยังมา) แสดงอยู่ */
+  private calmShown = false;
   private files: PerformanceObserver | undefined;
   private onRetry: (() => void) | undefined;
   shownAt = 0;
@@ -123,6 +127,7 @@ export class MapLoadingScreen {
     this.leaving = false;
     this.joined = false;
     this.helpShown = false;
+    this.calmShown = false;
     this.percent = -1;
     this.setPercent(0);
     this.setDest(mapName, mapId);
@@ -150,7 +155,7 @@ export class MapLoadingScreen {
     if (frame.mapName) this.setDest(frame.mapName, frame.mapId);
     if (frame.joined && !this.joined) {
       this.joined = true;
-      if (!this.helpShown) this.label.textContent = MAP_COVER_TEXT.loading;
+      if (!this.helpShown && !this.calmShown) this.label.textContent = MAP_COVER_TEXT.loading;
     }
     const now = performance.now();
     const items = frame.mapId ? frame.items : undefined;
@@ -168,7 +173,7 @@ export class MapLoadingScreen {
       this.leave();
       return true;
     }
-    this.help(step.help);
+    this.help(step.help, step.calm);
     return false;
   }
 
@@ -188,11 +193,14 @@ export class MapLoadingScreen {
     this.root.style.setProperty("--progress", `${v}%`);
   }
 
-  private help(on: boolean): void {
-    if (on === this.helpShown) return;
+  /** on = ข้อความโหลดนาน + ปุ่มลองใหม่ · calm = ข้อความเน็ตช้าไม่มีปุ่ม (on ชนะ) */
+  private help(on: boolean, calm = false): void {
+    const quiet = calm && !on;
+    if (on === this.helpShown && quiet === this.calmShown) return;
     this.helpShown = on;
+    this.calmShown = quiet;
     this.retryButton.hidden = !on;
-    this.label.textContent = on ? MAP_COVER_TEXT.slow : this.joined ? MAP_COVER_TEXT.loading : MAP_COVER_TEXT.going;
+    this.label.textContent = on ? MAP_COVER_TEXT.slow : quiet ? MAP_COVER_TEXT.slowNet : this.joined ? MAP_COVER_TEXT.loading : MAP_COVER_TEXT.going;
   }
 
   /** ปุ่มลองใหม่: เข้าห้องแล้ว = ขอภาพที่พลาดใหม่ · ยังเข้าห้องไม่ได้ = โหลดหน้าใหม่ (ตั๋วจำไว้ในแท็บ 30 วินาที) */
@@ -269,6 +277,7 @@ export class MapLoadingScreen {
     badge: string;
     percent: number;
     help: boolean;
+    calm: boolean;
     open?: MapCoverOpen;
     openItems?: ArrivalItems;
     openMap?: string;
@@ -280,6 +289,7 @@ export class MapLoadingScreen {
       badge: this.badge.hidden ? "" : (this.badge.getAttribute("src") ?? ""),
       percent: Math.max(0, this.percent),
       help: this.helpShown,
+      calm: this.calmShown,
       ...(this.lastOpen ? { open: this.lastOpen.why, ...(this.lastOpen.items ? { openItems: this.lastOpen.items } : {}), ...(this.lastOpen.mapId ? { openMap: this.lastOpen.mapId } : {}) } : {}),
     };
   }

@@ -265,6 +265,10 @@ export class MapArt {
   private readonly fadeV69: boolean;
   /** ตัวยกเลิกดาวน์โหลดของภาพที่กำลังโหลด (คืนภาพ/ย้ายแมพ = หยุดโหลดทันที) */
   private readonly aborts = new Map<string, AbortController>();
+  /** (G9.77) ไฟล์ที่กำลังรับไบต์: ส่วนที่ได้แล้ว 0–0.95 (ครบแต่ยังถอดรหัสไม่เสร็จ = ยังไม่นับเต็ม) */
+  private readonly partial = new Map<string, number>();
+  /** (G9.77) ผลรวมส่วนที่ได้แล้วของชิ้นพื้นในจอที่ยังวาดจากภาพแผนที่ (เฟรมล่าสุด) */
+  private tilesPartial = 0;
   /** เฟรมล่าสุดมีชิ้นพื้นในจอที่ยังเป็นสีเรียบ (drawGround ตั้ง drawFlat อ่าน) */
   private groundBare = true;
   private visibleFiles?: ReadonlySet<string>;
@@ -285,12 +289,13 @@ export class MapArt {
   arrivalItems(): { done: number; total: number; failures: number } {
     const { tilesShown, tilesFallback } = this.stat;
     if (!this.ready || !tilesShown) return { done: 0, total: 1, failures: this.manifestFailed ? 1 : 0 };
-    let missing = tilesFallback;
+    // (G9.77) ไฟล์ที่ไบต์มาบางส่วนแล้วนับเป็นเศษ เปอร์เซ็นต์ขยับตามเน็ตระหว่างโหลดภาพใหญ่
+    let missing = tilesFallback - this.tilesPartial;
     let failures = 0;
     for (const file of this.visibleFiles ?? []) {
       const e = this.cache.get(file);
       // The initial screen requires every visible sprite. A failed request must not count as loaded.
-      if (!e?.bitmap) missing++;
+      if (!e?.bitmap) missing += 1 - (this.partial.get(file) ?? 0);
       if (e?.failed) failures++;
     }
     const total = tilesShown + (this.visibleFiles?.size ?? 0);
@@ -341,6 +346,7 @@ export class MapArt {
     this.aborts.clear();
     this.queue.clear();
     this.pending.clear();
+    this.partial.clear();
   }
 
   private async loadManifest(): Promise<void> {
@@ -599,7 +605,10 @@ export class MapArt {
             ? { resizeWidth: Math.max(1, Math.round(worldW * k)), resizeHeight: Math.max(1, Math.round(worldH * k)), resizeQuality: "high" }
             : {};
         // ย่อ/ขยายตอนถอดรหัสทำนอกเธรดหลัก (ตัวเลือกเดียวกับเดิม ภาพเหมือนเดิม)
-        const bitmap = await sharedBitmapDecoder().decode(absoluteUrl(this.urlOf(file)), opts, pri <= PRI.minimap ? "high" : "low", ac.signal);
+        const onBytes = (loaded: number, total: number): void => {
+          if (this.pending.get(file) === ticket) this.partial.set(file, Math.min(0.95, loaded / total));
+        };
+        const bitmap = await sharedBitmapDecoder().decode(absoluteUrl(this.urlOf(file)), opts, pri <= PRI.minimap ? "high" : "low", ac.signal, onBytes);
         if (this.disposed || this.pending.get(file) !== ticket) {
           bitmap.close();
           return;
@@ -621,7 +630,10 @@ export class MapArt {
         else if (this.pending.get(file) === ticket) this.cache.set(file, { failed: true, bytes: 0 });
       } finally {
         if (this.aborts.get(file) === ac) this.aborts.delete(file);
-        if (this.pending.get(file) === ticket) this.pending.delete(file);
+        if (this.pending.get(file) === ticket) {
+          this.pending.delete(file);
+          this.partial.delete(file);
+        }
         this.pump();
       }
     })();
@@ -637,6 +649,7 @@ export class MapArt {
     this.aborts.get(file)?.abort();
     this.aborts.delete(file);
     this.pending.delete(file);
+    this.partial.delete(file);
     this.queue.delete(file);
   }
 
@@ -704,6 +717,7 @@ export class MapArt {
     if (this.layout.paintedInGround) {
       this.stat.tilesShown = 1;
       this.stat.tilesFallback = under ? 0 : 1;
+      this.tilesPartial = under ? 0 : (this.partial.get(this.groundPicture) ?? 0);
       this.failedTiles = this.cache.get(this.groundPicture)?.failed ? 1 : 0;
       this.groundBare = !under;
       if (under) ctx.drawImage(under, 0, 0, m.width, m.height);
@@ -717,6 +731,7 @@ export class MapArt {
     const uy = under ? under.height / m.height : 0;
     let shown = 0;
     let fallback = 0;
+    let part = 0;
     let failed = 0;
     // Overlap by at least one screen pixel, even for a fractional camera or a zoomed-out review.
     const pad = m.groundPreview ? 0.6 / Math.max(0.2, Math.abs(ctx.getTransform().a))
@@ -728,6 +743,7 @@ export class MapArt {
       if (tex) ctx.drawImage(tex, t.x - pad, t.y - pad, t.worldWidth + 2*pad, t.worldHeight + 2*pad);
       else {
         fallback += 1;
+        part += this.partial.get(t.file) ?? 0;
         if (this.cache.get(t.file)?.failed) failed += 1;
         if (under) ctx.drawImage(under, t.x * ux, t.y * uy, t.worldWidth * ux, t.worldHeight * uy, t.x, t.y, t.worldWidth, t.worldHeight);
         else {
@@ -738,6 +754,7 @@ export class MapArt {
     }
     this.stat.tilesShown = shown;
     this.stat.tilesFallback = fallback;
+    this.tilesPartial = part;
     this.failedTiles = failed;
     // พื้นในจอยังเป็นสีเรียบอยู่บางชิ้น (ไม่มีทั้งชิ้นจริงและมินิแมป): ยังไม่วาดเงา ไม่ให้เห็นเงาลอยบนพื้นเขียว
     this.groundBare = fallback > 0 && !under;

@@ -23,7 +23,8 @@ export const MAP_COVER_STALL_COVERAGE = 0.85;
 export const MAP_COVER_STALL_MS = 5000;
 /**
  * ห้องกันตัวเราจากมอนนานสุด ARRIVAL_GUARD_MS นับจากเข้าห้อง (server rooms/arrival-guard.ts)
- * จอยังบังอยู่ใกล้หมดช่วงนั้น: ขึ้นข้อความพร้อมปุ่มลองใหม่เสมอ ผู้เล่นรู้ตัว ไม่ถูกตีตายหลังจอเงียบ ๆ
+ * จอยังบังอยู่ใกล้หมดช่วงนั้น: ขึ้นข้อความเสมอ ผู้เล่นรู้ตัว ไม่ถูกตีตายหลังจอเงียบ ๆ
+ * (G9.77 หัวหน้าสั่ง) เน็ตยังมาและไม่มีไฟล์พลาด = ข้อความสงบไม่มีปุ่ม (calm) เพราะปุ่มลองใหม่ตอนนั้นไม่ช่วยอะไร
  */
 export const MAP_COVER_GUARD_MS = ARRIVAL_GUARD_MS - 5000;
 
@@ -37,7 +38,7 @@ export interface MapCoverInput {
   coverage: number | undefined;
   /** ไฟล์ของแมพนี้ที่โหลดพลาดและยังไม่ได้ขอใหม่ */
   failures: number;
-  /** เวลาที่ไบต์ของไฟล์ใหญ่ (แผ่นภาพมอน) มาถึงล่าสุด นาฬิกาเดียวกับ now · ไบต์ยังไหลเข้า = ยังคืบหน้า */
+  /** เวลาที่ไบต์ของไฟล์ (แผ่นภาพมอน ภาพแมพในเธรดถอดรหัส) มาถึงล่าสุด นาฬิกาเดียวกับ now · ไบต์ยังไหลเข้า = ยังคืบหน้า */
   bytesAt?: number;
 }
 
@@ -47,8 +48,10 @@ export interface MapCoverStep {
   open?: MapCoverOpen;
   /** ขอไฟล์ที่พลาดใหม่ตอนนี้ */
   retry: boolean;
-  /** ขึ้นข้อความโหลดนานพร้อมปุ่มลองใหม่ */
+  /** ขึ้นข้อความโหลดนานพร้อมปุ่มลองใหม่ (ไม่มีอะไรมา MAP_COVER_HELP_MS หรือใกล้หมดช่วงกันโดนแล้วมีไฟล์พลาด) */
   help: boolean;
+  /** (G9.77) ใกล้หมดช่วงกันโดน เน็ตยังมา: ข้อความสงบ ไม่มีปุ่ม */
+  calm: boolean;
 }
 
 /** เปอร์เซ็นต์จากขั้นจริง: ยังไม่เข้าห้อง 0–10 · เข้าห้องแล้ว 15 · ตัวเราอยู่ในแมพใหม่ 20 + ของในจอ 79 ส่วน */
@@ -87,7 +90,7 @@ export class MapCoverGate {
   }
 
   step(now: number, input: MapCoverInput): MapCoverStep {
-    if (this.opened) return { percent: 100, open: this.opened, retry: false, help: false };
+    if (this.opened) return { percent: 100, open: this.opened, retry: false, help: false, calm: false };
     if (input.joined && !this.joined) {
       this.joined = true;
       this.joinedAt = now;
@@ -121,10 +124,12 @@ export class MapCoverGate {
     }
     if (open) {
       this.opened = open;
-      return { percent: 100, open, retry: false, help: false };
+      return { percent: 100, open, retry: false, help: false, calm: false };
     }
     const guardEnding = this.joinedAt !== undefined && now - this.joinedAt >= MAP_COVER_GUARD_MS;
-    return { percent, retry, help: still >= MAP_COVER_HELP_MS || guardEnding };
+    // ปุ่มลองใหม่ช่วยได้เฉพาะตอนไม่มีอะไรมาเลย หรือมีไฟล์พลาด · เน็ตช้าแต่ยังมา = ข้อความสงบ
+    const help = still >= MAP_COVER_HELP_MS || (guardEnding && input.failures > 0);
+    return { percent, retry, help, calm: guardEnding && !help };
   }
 }
 
@@ -134,7 +139,7 @@ export interface ArrivalItems {
   total: number;
   /** ไฟล์ที่โหลดพลาดและยังไม่ได้ขอใหม่ */
   failures: number;
-  /** เวลาที่ไบต์ของแผ่นภาพมอนมาถึงล่าสุด (performance.now) */
+  /** เวลาที่ไบต์ของแผ่นภาพมอนหรือภาพแมพมาถึงล่าสุด (performance.now) */
   bytesAt?: number;
 }
 
