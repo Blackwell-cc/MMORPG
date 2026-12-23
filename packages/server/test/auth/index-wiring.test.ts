@@ -26,6 +26,10 @@ const WIRING: readonly (readonly [string, RegExp])[] = [
   ["Novice character entry is built", /\bnew\s+CharacterEntry\s*\(/],
   ["createServer gets the account setup", /\bcreateServer\s*\([^;]*\baccountSetup\s*\(/],
   ["shutdown closes the account store", /\bonShutdown\s*\([\s\S]*?\baccounts\?\.close\s*\(\s*\)/],
+  // (G18.76 แชมป์ ทีม H) ตัวกวาดผลเก็บของที่ล้ม: ไม่ต่อสาย = ไม่เคยกวาด · ต้องหยุดก่อนปิดไฟล์เซฟ
+  ["import startPickupSweeper", /import\s*\{[^}]*\bstartPickupSweeper\b[^}]*\}\s*from\s*"\.\/persistence\/pickup-sweeper\.ts"/],
+  ["the failed-pickup sweeper is started on the save", /^(?!\s*import\b).*\bstartPickupSweeper\s*\(\s*durable\.save\s*\)/m],
+  ["shutdown stops the failed-pickup sweeper before the save closes", /\bonShutdown\s*\([\s\S]*?\bpickupSweeper\.stop\s*\(\s*\)[\s\S]*?\bsave\.close\s*\(/],
 ];
 
 function wiringGaps(source: string): string[] {

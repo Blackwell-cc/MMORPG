@@ -39,12 +39,58 @@ export interface RewardSweeper {
 }
 
 export function startRewardSweeper(save: RewardPruner, options: RewardSweeperOptions = {}): RewardSweeper {
-  const batch = options.batch ?? 200;
-  const pauseMs = options.pauseMs ?? 25;
   const graceMs = options.graceMs ?? ROOM_REWARD_GRACE_MS;
   const now = options.now ?? Date.now;
-  const log = options.log ?? ((message: string) => console.log(message));
   const inUse = (roomId: string) => roomRewardsInUse(roomId, now(), graceMs);
+  const sweep = startBatchSweep(
+    {
+      name: "reward-sweeper",
+      prune: (after, limit) => save.pruneKillRewards(after, limit, inUse),
+      done: (deleted) => `ลบใบรับรางวัลมอนของห้องที่ปิดแล้ว ${deleted} แถว`,
+      failed: "กวาดใบรับรางวัลไม่สำเร็จ",
+    },
+    options,
+  );
+  // ห้องปิด: ใบรับของห้องยังเก็บไว้จนครบเวลารอ แล้วกวาดหนึ่งรอบ
+  const unlisten = onRoomClosed(() => sweep.later(sweep.request, graceMs + 1_000));
+  return {
+    request: sweep.request,
+    idle: sweep.idle,
+    stop() {
+      unlisten();
+      sweep.stop();
+    },
+    get deleted() {
+      return sweep.deleted;
+    },
+  };
+}
+
+/** (G18.76) งานกวาดหนึ่งแบบสำหรับ startBatchSweep */
+export interface BatchSweepJob {
+  /** ชื่อในบันทึก เช่น reward-sweeper */
+  name: string;
+  /** ชุดเดียว: อ่านไม่เกิน limit แถวต่อจาก rowid after แล้วลบที่หมดอายุ (synchronous) */
+  prune(after: number, limit: number): RewardPruneBatch;
+  /** ข้อความเมื่อจบรอบที่ลบได้ */
+  done(deleted: number): string;
+  /** ข้อความเมื่อชุดหนึ่งล้ม (รอบนั้นหยุด รอบหน้าลองใหม่) */
+  failed: string;
+}
+
+/** ตัวกวาดที่นัดงานเพิ่มได้ · นัดผ่าน later แล้ว stop() ยกเลิกให้ */
+export interface BatchSweep extends RewardSweeper {
+  later(fn: () => void, ms: number): void;
+}
+
+/**
+ * (G18.76 แชมป์ ทีม H) ตัวเดินกวาดทีละชุดที่ตัวกวาดใบรับรางวัล (ด้านบน) และตัวกวาดผลเก็บของที่ล้ม (pickup-sweeper.ts) ใช้ร่วมกัน
+ * ชุดละไม่เกิน batch แถว พัก pauseMs ระหว่างชุด · ขอกวาดตอนกำลังกวาด = กวาดซ้ำอีกรอบเมื่อจบ · timer ไม่รั้งโปรเซส
+ */
+export function startBatchSweep(job: BatchSweepJob, options: { batch?: number; pauseMs?: number; log?: (message: string) => void } = {}): BatchSweep {
+  const batch = options.batch ?? 200;
+  const pauseMs = options.pauseMs ?? 25;
+  const log = options.log ?? ((message: string) => console.log(message));
   const timers = new Set<ReturnType<typeof setTimeout>>();
   let running = false;
   let again = false;
@@ -70,16 +116,16 @@ export function startRewardSweeper(save: RewardPruner, options: RewardSweeperOpt
     if (stopped) return finish();
     let result: RewardPruneBatch;
     try {
-      result = save.pruneKillRewards(after, batch, inUse);
+      result = job.prune(after, batch);
     } catch (err) {
-      console.error("[reward-sweeper] กวาดใบรับรางวัลไม่สำเร็จ", err);
+      console.error(`[${job.name}] ${job.failed}`, err);
       again = false;
       return finish();
     }
     deleted += result.deleted;
     total += result.deleted;
     if (result.next !== null) return later(() => step(result.next!, deleted), pauseMs);
-    if (deleted > 0) log(`[reward-sweeper] ลบใบรับรางวัลมอนของห้องที่ปิดแล้ว ${deleted} แถว`);
+    if (deleted > 0) log(`[${job.name}] ${job.done(deleted)}`);
     if (again) {
       again = false;
       return later(() => step(0, 0), pauseMs);
@@ -95,15 +141,15 @@ export function startRewardSweeper(save: RewardPruner, options: RewardSweeperOpt
     running = true;
     later(() => step(0, 0), 0);
   };
-  // ห้องปิด: ใบรับของห้องยังเก็บไว้จนครบเวลารอ แล้วกวาดหนึ่งรอบ
-  const unlisten = onRoomClosed(() => later(request, graceMs + 1_000));
 
   return {
     request,
+    later: (fn, ms) => {
+      if (!stopped) later(fn, ms);
+    },
     idle: () => (running ? new Promise<void>((resolve) => waiters.push(resolve)) : Promise.resolve()),
     stop() {
       stopped = true;
-      unlisten();
       for (const timer of timers) clearTimeout(timer);
       timers.clear();
       finish();

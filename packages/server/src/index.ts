@@ -16,6 +16,7 @@ import { applyServerSwitches, serverSwitchesFromEnv } from "./server-switches.ts
 import { setTrialClasses, trialClassesFromEnv } from "./trial-classes.ts";
 import { tutorialFromEnv, tutorialServices } from "./tutorial/tutorial-switch.ts";
 import { startRewardSweeper } from "./persistence/reward-sweeper.ts";
+import { startPickupSweeper } from "./persistence/pickup-sweeper.ts";
 
 // (G17.7 แชมป์ ทีม F 16 ธ.ค.) โหมดจริงเปิดด้วย UPCLASS_ENV=production (npm run beta) · ค่าตั้งผิดกติกา = ไม่เปิด
 // ไม่ตั้ง = โหมดพัฒนาเหมือนเดิม (พอร์ต 2567 เซฟเดิม) ยกเว้นตั้งรหัสเชิญไว้: เปิดประตูรหัสเชิญให้ลองในเครื่องได้
@@ -59,6 +60,7 @@ process.on("exit", () => saveLock.release());
 const durable = createDurableServices(saveFile);
 // (G18.25 ทีม H) ใบรับรางวัลมอนของห้องที่ปิดแล้วถูกลบทีละชุดเล็ก ไฟล์เซฟจึงไม่โตตามจำนวนมอนที่ตาย
 const rewardSweeper = startRewardSweeper(durable.save);
+const pickupSweeper = startPickupSweeper(durable.save);
 const services = tutorialServices(playtest ? withPlaytestStart(durable) : durable, tutorial);
 const authOn = switches.accounts;
 const accountOrigin = switches.accountOrigin;
@@ -70,6 +72,7 @@ const stopBeta = beta.production ? startBetaRuntime(beta, saveFile) : async () =
 // ปิดเซิร์ฟเวอร์ (Ctrl+C) แล้วปิดไฟล์บันทึกให้เรียบร้อย (โหมดจริงรอไฟล์บันทึกเหตุการณ์นานสุด 2 วินาที)
 server.onShutdown(async () => {
   rewardSweeper.stop();
+  pickupSweeper.stop();
   await stopBeta();
   accounts?.close();
   await services.save.close();

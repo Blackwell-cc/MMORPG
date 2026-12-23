@@ -9,6 +9,7 @@
 // ผ่านเมื่อ: รอบ A ไม่มีบรรทัด "[message-limit] cut" · บอทหนักไม่โดนปิด 4002 · ต่อกลับตอนเต็มได้ · loop p99 ของ A ไม่เกิน B + 5 ms
 // ใช้ (ราว 3 นาที · ห้ามรันตอนเครื่องไม่ว่าง):
 //   node --import tsx tools/message-limit/load-heavy.mts [--out <โฟลเดอร์>] [--save-dir <โฟลเดอร์ไฟล์บันทึก>] [--pickup real|gone] [--rounds A,B] [--measure 50] [--warmup 20]
+//   --pickup-sweep-ms N (G18.76 ทดสอบเท่านั้น): ตัวกวาดผลเก็บของที่ล้มเก็บ N ms กวาดทุก N ms · ผลใน rounds.<รอบ>.sweeps
 //   --save-dir: ไฟล์บันทึกทิ้งได้อยู่ที่นี่ (ไม่ใส่ = --out) · ลบตอนจบ · พื้นที่ว่างของไดรฟ์นั้นต่ำกว่า 15 GB = หยุดเอง
 // ผล: <out>/load-heavy.json · server-A.log server-B.log · bots-A.json bots-B.json · ไฟล์บันทึกทิ้งได้ลบตอนจบ (--keep = เก็บไว้)
 import { randomBytes } from "node:crypto";
@@ -38,6 +39,13 @@ if (!(MEASURE_SEC >= 10) || !(WARMUP_SEC >= 15)) {
 const KEEP = args.includes("--keep");
 const SAVE_DIR = path.resolve(opt("save-dir", OUT));
 const PICKUP = opt("pickup", "real");
+// (G18.76) --pickup-sweep-ms N: ทดสอบเท่านั้น ส่งให้ load-server (เก็บผลล้ม N ms กวาดทุก N ms) · ไม่ใส่ = 10 นาทีเหมือนของจริง
+const SWEEP_MS = opt("pickup-sweep-ms", "");
+if (SWEEP_MS !== "" && !(Number.isInteger(Number(SWEEP_MS)) && Number(SWEEP_MS) >= 1000)) {
+  console.error("--pickup-sweep-ms ต้องเป็นจำนวนเต็มตั้งแต่ 1000");
+  process.exit(2);
+}
+const FREEZE_MS = 1000;
 if (PICKUP !== "real" && PICKUP !== "gone") {
   console.error("--pickup ต้องเป็น real หรือ gone");
   process.exit(2);
@@ -218,6 +226,22 @@ async function capProbe(client: Client, base: string, bot: HeavyBot): Promise<Re
   return r;
 }
 
+/** (G18.76) รอบกวาดผลล้มจากบันทึกเซิร์ฟเวอร์ · ช่วงวัด 5 วินาทีที่ทับเวลากวาด เทียบกับช่วงอื่น (เฉพาะช่วงผู้เล่นครบ) */
+function sweepsOf(serverLog: string, ws: Window[]) {
+  const passes = fs.readFileSync(serverLog, "utf8").split(/\r?\n/).filter((l) => l.includes('"ev":"pickup-sweep"')).map((l) => JSON.parse(l) as { at: number; endAt: number; before: number; after: number; deleted: number; batches: number; batchMsMax: number; countMs: number });
+  const full = ws.filter((w) => w.players >= MAX_PLAYERS - 1);
+  const during = (w: Window) => passes.some((p) => p.deleted > 0 && p.at <= w.end && p.endAt >= w.end - 5000);
+  const med = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)]! : null; };
+  const inSweep = full.filter(during), other = full.filter((w) => !during(w));
+  return {
+    passes: passes.map(({ at, endAt, before, deleted, after, batches, batchMsMax, countMs }) => ({ at, ms: endAt - at, before, deleted, after, batches, batchMsMax, countMs })),
+    windowsWithSweep: inSweep.length,
+    loopP99MedianWithSweepMs: med(inSweep.map((w) => w.loopP99Ms)),
+    loopP99MaxWithSweepMs: inSweep.length ? Math.max(...inSweep.map((w) => w.loopP99Ms)) : null,
+    loopP99MedianOtherMs: med(other.map((w) => w.loopP99Ms)),
+  };
+}
+
 type Window = { end: number; players: number; loopP99Ms: number; loopMaxMs: number; tickP95Ms: number; messages: number; messageAvgMs: number; cpuPct: number };
 function summarize(ws: Window[]) {
   const full = ws.filter((w) => w.players >= MAX_PLAYERS - 1);
@@ -252,7 +276,7 @@ async function round(name: "A" | "B"): Promise<Record<string, unknown> | undefin
   const base = `http://127.0.0.1:${port}`;
   const serverLog = path.join(OUT, `server-${name}.log`);
   const env = liveEnv(name === "B" ? { UPCLASS_MESSAGE_LIMIT: "off" } : {});
-  const server = startProcess(`server-${name}`, process.execPath, ["--import", "tsx", "tools/load/load-server.mts", "--port", String(port), "--invite", INVITE, "--save", path.join(SAVE_DIR, `load-${name}.sqlite`), "--max", String(MAX_PLAYERS)], { env, logFile: serverLog });
+  const server = startProcess(`server-${name}`, process.execPath, ["--import", "tsx", "tools/load/load-server.mts", "--port", String(port), "--invite", INVITE, "--save", path.join(SAVE_DIR, `load-${name}.sqlite`), "--max", String(MAX_PLAYERS), ...(SWEEP_MS ? ["--pickup-sweep-ms", SWEEP_MS] : [])], { env, logFile: serverLog });
   procs.push(server);
   await waitPort(port, 90_000, `เซิร์ฟเวอร์รอบ ${name}`);
   log(`รอบ ${name}: เซิร์ฟเวอร์ ${port} · บอทปกติ ${NORMAL_BOTS} + บอทหนัก ${HEAVY_BOTS}`);
@@ -277,6 +301,9 @@ async function round(name: "A" | "B"): Promise<Record<string, unknown> | undefin
   const seconds = (Date.now() - t0) / 1000;
   const windows = ((await (await fetch(`${base}/health?windows=${measureFrom}`)).json()) as { windows?: Window[] }).windows ?? [];
   out.server = summarize(windows);
+  // (G18.76) ค้างนานสุดทุกช่วงตั้งแต่เริ่มวัด (รวมช่วงที่ผู้เล่นยังไม่ครบ)
+  const loopMaxAllMs = Math.max(0, ...windows.map((w) => w.loopMaxMs));
+  (out.server as Record<string, unknown>).loopMaxAllMs = loopMaxAllMs;
   out.heavy = heavy.map((h) => ({ name: h.name, perSec: Math.round((h.sent - h.sentAt0) / seconds), closes: h.closes }));
   out.botsExit = code;
   for (const h of heavy) await h.stop();
@@ -286,7 +313,9 @@ async function round(name: "A" | "B"): Promise<Record<string, unknown> | undefin
   out.limitLine = fs.readFileSync(serverLog, "utf8").match(/\[message-limit\] (.+) per player/)?.[1] ?? null;
   const cut4002 = heavy.filter((h) => h.closes.includes(4002)).map((h) => h.name);
   check(`${name}.limit`, `ตัวจำกัด${name === "A" ? "เปิด 200/s burst 1000" : "ปิด (off)"}`, out.limitLine === (name === "A" ? "200/s burst 1000" : "off"), out.limitLine ?? "ไม่พบบรรทัดประกาศ");
-  check(`${name}.cut`, "ไม่มีผู้เล่นโดนตัด (บันทึกเซิร์ฟเวอร์ + บอทหนักไม่ได้ 4002)", cuts.length === 0 && cut4002.length === 0, { cutLines: cuts.length, cut4002 });
+  check(`${name}.cut`, "ไม่มีผู้เล่นโดนตัด (บันทึกเซิร์ฟเวอร์ + บอทหนักไม่ได้ 4002)", cuts.length === 0 && cut4002.length === 0, { cutLines: cuts.length, cut4002 })
+  check(`${name}.freeze`, `ลูปไม่ค้างเกิน ${FREEZE_MS} ms ทุกช่วงตั้งแต่เริ่มวัด`, loopMaxAllMs < FREEZE_MS, `loopMax ${loopMaxAllMs} ms`);
+  out.sweeps = sweepsOf(serverLog, windows);;
   check(`${name}.bots`, "bots.mts จบปกติ", code === 0, `exit ${code} · ${path.join(OUT, `bots-${name}.log`)}`);
   log(`รอบ ${name}: ${JSON.stringify(out.server)} · บอทหนัก ${(out.heavy as Array<{ perSec: number }>).map((h) => h.perSec).join("/")} ข้อความต่อวินาที`);
   await stopProcess(bots);
