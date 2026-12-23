@@ -643,6 +643,15 @@ test("G9.85 the bag sets the character background after its own pictures (afterW
   assert.match(bag, /\.v88-hero-panel\{[^}]*background:\$\{C\.grass\}/, "สีพื้นใต้ภาพ");
 });
 
+// (G9.85) วัดที่ 1.6 Mbps (5280435c): ตัววาดแผงด้วย canvas ขอ quest-board.png เองด้วย new Image() 0.06 วินาทีหลังคลิกกระเป๋า
+test("G9.85 the canvas panel painter (panel-surface: bag, shop, skill window) loads the board frame only after the window's own pictures, like the hub's copy", () => {
+  const ps = src("ui/panel-surface.ts").replace(/\r\n/g, "\n");
+  assert.match(ps, /import \{ afterWindowPictures, laterPicture \} from "\.\.\/art\/ui\/board-picture\.ts";/);
+  assert.match(ps, /textures\.set\(src, laterPicture\(src\) \? new Promise<void>\(\(go\)=>afterWindowPictures\(go\)\)\.then\(load\) : load\(\)\);/);
+  assert.doesNotMatch(ps, /const img = new Image\(\);\n    img\.src = src;/, "ไม่ขอทันทีตอนแผงขึ้นจอ");
+  assert.match(src("art/ui/v86-art.ts"), /insetImage\(`\$\{QUEST_ART\}quest-board\.png/, "ไฟล์เดียวกับ BOARD_URL (laterPicture)");
+});
+
 test("G9.80 cont. 5 while files in view of the map are still missing the line starts nothing new (started ones go on); after 4 s of waiting it gets one slot, so a player who keeps walking still gets every picture", async () => {
   const { m, restore } = await fresh("busy");
   let clock = 1000;

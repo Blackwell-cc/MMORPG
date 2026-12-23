@@ -1,5 +1,7 @@
 // Rasterize the nine sections onto one surface before the HUD's fractional scale.
 // Native border-image can leave transparent seams at the joins in Chromium.
+import { afterWindowPictures, laterPicture } from "../art/ui/board-picture.ts";
+
 const textures = new Map<string, Promise<HTMLImageElement>>();
 const surfaces = new Map<string, Promise<string>>();
 function raster(src: string, w: number, h: number, slice: number[], edge: number[]) {
@@ -8,8 +10,13 @@ function raster(src: string, w: number, h: number, slice: number[], edge: number
   if (cached) return cached;
   if (!textures.has(src)) {
     const img = new Image();
-    img.src = src;
-    textures.set(src,img.decode().then(()=>img));
+    const load = (): Promise<HTMLImageElement> => {
+      img.src = src;
+      return img.decode().then(()=>img);
+    };
+    // (G9.85 · แชมป์ ทีม G 23 ธ.ค. 2026 · หัวหน้าสั่ง) กรอบกระดาน (BOARD_URL 1.14 MB) รอภาพเล็กกับไอคอนของหน้าต่างที่เพิ่งเปิดเหมือนสำเนาใน board-picture
+    // วัดที่ 1.6 Mbps (5280435c): ตัวนี้ขอกรอบ 0.06 วินาทีหลังคลิกกระเป๋า นอกกติกา · ระหว่างรอ กรอบสำรองแสดงแทน (ยังไม่มี data-smooth)
+    textures.set(src, laterPicture(src) ? new Promise<void>((go)=>afterWindowPictures(go)).then(load) : load());
   }
   const result = textures.get(src)!.then(img=>{
     const canvas = document.createElement("canvas");
