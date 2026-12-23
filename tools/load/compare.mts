@@ -327,8 +327,17 @@ function stepEnv(step: PlanStep): NodeJS.ProcessEnv {
 
 /** โค้ดนี้มีสวิตช์ส่งเฉพาะมอนใกล้หรือยัง (ทีม E G18.69) */
 function nearSupported(): boolean {
+  return serverCodeHas("UPCLASS_NEAR_MONSTERS");
+}
+
+/** (G18.73 ทีม E) โค้ดนี้มีสวิตช์เหตุการณ์ต่อสู้ตามพื้นที่หรือยัง (claude/near-players 7a91c8f7) · ทีม H ชี้: ไม่มี = รอบ -area ไม่เปลี่ยนอะไร */
+function areaSupported(): boolean {
+  return serverCodeHas("UPCLASS_AREA_EVENTS");
+}
+
+function serverCodeHas(marker: string): boolean {
   const dir = path.join(root, "packages/server/src");
-  return readdirSync(dir, { recursive: true, encoding: "utf8" }).some((f) => f.endsWith(".ts") && readFileSync(path.join(dir, f), "utf8").includes("UPCLASS_NEAR_MONSTERS"));
+  return readdirSync(dir, { recursive: true, encoding: "utf8" }).some((f) => f.endsWith(".ts") && readFileSync(path.join(dir, f), "utf8").includes(marker));
 }
 
 function freeGB(dir: string): number {
@@ -555,6 +564,11 @@ async function main(): Promise<void> {
   const near = plan.some((p) => p.near);
   if (near && !nearSupported()) {
     const msg = "โค้ดนี้ยังไม่มีสวิตช์ UPCLASS_NEAR_MONSTERS (สาขาของทีม E ยังไม่รวม): รอบ near ไม่รัน";
+    if (!dry) throw new Error(msg);
+    console.log(`[dry] ⚠ ${msg}`);
+  }
+  if (plan.some((p) => p.area) && !areaSupported()) {
+    const msg = "โค้ดนี้ยังไม่มีสวิตช์ UPCLASS_AREA_EVENTS (claude/near-players ของทีม E ยังไม่รวม): รอบ area ไม่รัน";
     if (!dry) throw new Error(msg);
     console.log(`[dry] ⚠ ${msg}`);
   }
