@@ -455,6 +455,29 @@ class SqliteSaveBackend implements SaveBackend {
     return { next: rows.length < limit || !last ? null : int(last, "rid"), scanned: rows.length, deleted: drop.length };
   }
 
+  /**
+   * (G18.76 แชมป์ ทีม H) ชุดเดียวของตัวกวาดผลเก็บของที่ล้ม (pickup-sweeper.ts): อ่านไม่เกิน limit แถวต่อจาก rowid after
+   * แล้วลบเฉพาะ ok = 0 ที่ created_at < before · คำสั่งลบตรวจ ok = 0 ซ้ำ ผลสำเร็จ (claimed_drop_id) จึงไม่ถูกลบแน่นอน
+   * ไม่รอดิสก์: ไฟดับ = แถวที่ยังไม่ลบแค่อยู่ต่อ · ไฟล์ปิดแล้ว = จบ
+   */
+  pruneFailedPickups(after: number, limit: number, before: number): RewardPruneBatch {
+    if (this.#closed) return { next: null, scanned: 0, deleted: 0 };
+    assertInt(after, "after", 0);
+    assertInt(limit, "limit", 1);
+    if (!Number.isSafeInteger(before)) throw new TypeError("before ต้องเป็นจำนวนเต็ม");
+    const rows = this.#q.pickupPage.all(after, limit);
+    const drop = rows.filter((row) => int(row, "ok") === 0 && int(row, "created_at") < before).map((row) => int(row, "rid"));
+    if (drop.length > 0) {
+      this.#withoutDiskWait(() =>
+        this.#transaction("pruneFailedPickups", () => {
+          for (const rid of drop) this.#q.deleteFailedPickup.run(rid);
+        }),
+      );
+    }
+    const last = rows[rows.length - 1];
+    return { next: rows.length < limit || !last ? null : int(last, "rid"), scanned: rows.length, deleted: drop.length };
+  }
+
   /** กองของตามลำดับที่ได้มา · มีเงิน = บรรทัดเงินบรรทัดแรก (WALLET_STACK_ID) */
   /** (G8.18) ค่าวาร์ป: UPDATE เดียวมีเงื่อนไขเหรียญพอ · true = หักแล้ว */
   async chargeCoins(playerId: string, coins: number): Promise<boolean> {
@@ -1485,6 +1508,9 @@ interface Statements {
   /** (G18.25) ใบรับรางวัลทีละหน้าตาม rowid ให้ตัวกวาด */
   rewardPage: Query;
   deleteRewardRow: StatementSync;
+  /** (G18.76) หน้าของตัวกวาดผลเก็บของที่ล้ม */
+  pickupPage: Query;
+  deleteFailedPickup: StatementSync;
   updateProgress: StatementSync;
   stacksOf: Query;
   mergeTarget: Query;
@@ -1580,6 +1606,8 @@ function prepareStatements(db: DatabaseSync): Statements {
     ),
     rewardPage: q("SELECT rowid AS rid, player_id, reward_id FROM applied_rewards WHERE rowid > ? ORDER BY rowid LIMIT ?"),
     deleteRewardRow: db.prepare("DELETE FROM applied_rewards WHERE rowid = ?"),
+    pickupPage: q("SELECT rowid AS rid, ok, created_at FROM pickup_requests WHERE rowid > ? ORDER BY rowid LIMIT ?"),
+    deleteFailedPickup: db.prepare("DELETE FROM pickup_requests WHERE rowid = ? AND ok = 0"),
     updateProgress: db.prepare("UPDATE players SET level = ?, exp = ?, updated_at = ? WHERE player_id = ?"),
     stacksOf: q("SELECT stack_id, item_type_id, qty, locked, quality_json, (SELECT level FROM forge_levels WHERE stack_id=item_stacks.stack_id) AS forge_level FROM item_stacks WHERE player_id = ? ORDER BY rowid"),
     // (รอบ 10) ของใหม่ไม่รวมเข้ากองที่ล็อก (ล็อก = จำนวนในกองนั้นคงที่) เปิดกองใหม่แทน

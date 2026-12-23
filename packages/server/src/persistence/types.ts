@@ -4,6 +4,7 @@
 // (รุ่น 11 G11.17 · แชมป์ ทีม E) เพื่อนและคำขอ: social/friend-ledger.ts
 import type { FriendLedger } from "../social/friend-ledger.ts";
 import type { RewardPruner } from "./reward-sweeper.ts";
+import type { FailedPickupPruner } from "./pickup-sweeper.ts";
 import type { ForgeLedger } from "@upclass/shared/data/forge.ts";
 import type {
   BoughtBackLine,
@@ -444,7 +445,7 @@ export interface WarpFee {
   chargeCoins(playerId: string, coins: number): Promise<boolean>;
 }
 
-export interface SaveBackend extends ForgeLedger, WarpFee, SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger, ItemLedger, EquipLedger, StorageLedger, TutorialLedger, FriendLedger, RewardPruner {
+export interface SaveBackend extends ForgeLedger, WarpFee, SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger, ItemLedger, EquipLedger, StorageLedger, TutorialLedger, FriendLedger, RewardPruner, FailedPickupPruner {
   /** (แชมป์ 16 ธ.ค. G1.2) ตัว SQLite ตั้งชื่อได้เสมอ */
   nameChoice: NonNullable<SaveStore["nameChoice"]>;
   chooseName: NonNullable<SaveStore["chooseName"]>;
