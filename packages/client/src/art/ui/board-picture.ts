@@ -1,0 +1,120 @@
+// (G9.80 ต่อ · แชมป์ ทีม G 23 ธ.ค. 2026 · หัวหน้าสั่ง) กรอบกระดาน quest-board.png (1.1 MB) รอเหมือนภาพแผนที่ทั้งแมพ
+//
+// กรอบนี้ใช้กับหน้าต่างกระดานภารกิจ AUTO คลัง ร้าน กระเป๋า สกิล และหน้าต่าง HUD (CSS border-image)
+// เดิมกระเป๋าและร้านโหลดล่วงหน้าตั้งแต่สร้างฉาก: วัดที่ 1.6 Mbps เริ่มที่ 41.7 วินาที จบ 69.2 วินาที แย่งเน็ตของในจอที่จอแรกรอ
+// ตอนนี้: รอจนจอโหลดเปิดแล้วไฟล์ภาพรอบจอมาครบ หรือ 10 วินาทีหลังจอเปิด (FieldScene เรียก holdBoardPicture พร้อมภาพแผนที่)
+// เปิดหน้าต่างที่ใช้กรอบนี้ก่อนนั้น: เริ่มโหลดทันที และระหว่างรอ กรอบวาดจากภาพแทนที่สร้างด้วยโค้ด (ขนาดและผังเดียวกับภาพจริง
+// สีจากภาพจริง) ไม่ใช่ตัวหนังสือลอยไม่มีกรอบ · ภาพจริงถอดรหัสเสร็จ = เปลี่ยนเป็นภาพจริงทันที
+import { QUEST_UI, questArt } from "./v71-art.ts";
+
+/** ไฟล์กรอบกระดาน (= `${QUEST_ART}quest-board.png` ที่ v86-art และหน้าต่างต่าง ๆ ใช้) */
+export const BOARD_URL = questArt(QUEST_UI.board);
+/** คลาสบน <html> ระหว่างที่ภาพจริงยังไม่พร้อม */
+export const BOARD_WAIT_CLASS = "qb-wait";
+/** ชื่อ animation 1 ms ที่กรอบสำรองเล่น: กรอบแสดงบนจอครั้งแรก = animationstart = เริ่มโหลดภาพจริง */
+export const BOARD_NEED_ANIMATION = "qb-need";
+const STYLE_ID = "qb-wait-style";
+
+/**
+ * กล่องที่วาดกรอบนี้ (ทุกที่ที่ตั้ง border-image เป็น quest-board.png) · เทสต์ตรวจว่า CSS ของแต่ละหน้าต่างยังใช้ชื่อเหล่านี้
+ * ::before = กรอบอยู่ที่ชิ้นหลังของกล่อง · [data-smooth="1"] = panel-surface วาดผิวจากภาพจริงแล้ว (มีภาพแล้ว ไม่ต้องใช้สำรอง)
+ */
+export const BOARD_FRAMES = [".d2-panel", ".v88-pop", ".au-sheet", ".tboard-frame"] as const;
+/** กล่องที่ตั้ง border-image บนตัวเอง (คลัง หน้าต่างเปลี่ยนอาชีพ) */
+export const BOARD_OWN_FRAMES = [".sta-panel", ".ccw-panel"] as const;
+
+/**
+ * กรอบสำรองขนาด 1120 × 640 เท่าภาพจริง: ขอบทอง แถบเขียวบนล่าง กลางสีครีม (ตัดขอบ 120 96 116 96 แบบเดียวกันได้ผังเดิม)
+ * สีจากภาพจริง: ขอบ #d4a254 เขียว #2b5446 → #0f2826 ครีม #fef1d4 → #f3ddaf เส้นคั่น #201913 ขอบในครีม #c49047
+ */
+export function boardStandIn(): string {
+  const svg =
+    "<svg xmlns='http://www.w3.org/2000/svg' width='1120' height='640' viewBox='0 0 1120 640'>" +
+    "<defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#2b5446'/><stop offset='1' stop-color='#0f2826'/></linearGradient>" +
+    "<linearGradient id='c' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#fef1d4'/><stop offset='1' stop-color='#f3ddaf'/></linearGradient></defs>" +
+    "<rect width='1120' height='640' rx='16' fill='#241a12'/>" +
+    "<rect x='3' y='3' width='1114' height='634' rx='14' fill='#d4a254'/>" +
+    "<rect x='12' y='12' width='1096' height='616' rx='9' fill='url(#g)'/>" +
+    "<rect x='27' y='112' width='1066' height='434' rx='10' fill='#201913'/>" +
+    "<rect x='30' y='115' width='1060' height='428' rx='8' fill='url(#c)' stroke='#c49047' stroke-width='2'/>" +
+    "</svg>";
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+/** CSS ระหว่างรอ: กรอบสำรองแทนภาพจริง (ค่าตัดขอบและความกว้างเดิมของแต่ละหน้าต่าง) + animation ที่บอกว่ากรอบขึ้นจอแล้ว */
+export function boardWaitCss(): string {
+  const before = BOARD_FRAMES.map((s) => `html.${BOARD_WAIT_CLASS} ${s}:not([data-smooth="1"])::before`);
+  const own = BOARD_OWN_FRAMES.map((s) => `html.${BOARD_WAIT_CLASS} ${s}`);
+  return (
+    `@keyframes ${BOARD_NEED_ANIMATION}{from{opacity:1}to{opacity:1}}` +
+    `${[...before, ...own].join(",")}{border-image-source:${boardStandIn()}!important;animation:${BOARD_NEED_ANIMATION} 1ms}`
+  );
+}
+
+let image: HTMLImageElement | undefined;
+let ready = false;
+let installed = false;
+
+/** ไฟล์นี้รอ (ไม่โหลดล่วงหน้าตอนสร้างหน้าต่าง) · ใช้กรองรายการโหลดล่วงหน้าของกระเป๋าและร้าน */
+export function laterPicture(url: string): boolean {
+  return url === BOARD_URL;
+}
+
+/** ภาพจริงถอดรหัสแล้ว (กรอบสำรองเลิกใช้) */
+export function boardPictureReady(): boolean {
+  return ready;
+}
+
+/** เริ่มโหลดภาพจริงแล้ว */
+export function boardPictureStarted(): boolean {
+  return image !== undefined;
+}
+
+/** (FieldScene ทุกเฟรม) on = ยังรอ · ปล่อยแล้วเริ่มโหลด (เริ่มครั้งเดียว ไม่ยกเลิก) */
+export function holdBoardPicture(on: boolean): void {
+  install();
+  if (!on) startBoard();
+}
+
+/** หน้าต่างที่ใช้กรอบนี้ขึ้นจอแล้ว: เริ่มโหลดทันทีแม้ยังรออยู่ */
+export function needBoardPicture(): void {
+  install();
+  startBoard();
+}
+
+function startBoard(): void {
+  if (image || typeof Image === "undefined") return;
+  const img = new Image();
+  image = img;
+  img.decoding = "async";
+  img.onload = () => {
+    // ถอดรหัสก่อนสลับ: CSS ได้ภาพที่พร้อมวาด ไม่กะพริบเป็นกรอบว่างหนึ่งเฟรม
+    void Promise.resolve(img.decode?.())
+      .catch(() => undefined)
+      .then(() => {
+        ready = true;
+        if (typeof document !== "undefined") document.documentElement.classList.remove(BOARD_WAIT_CLASS);
+      });
+  };
+  // โหลดพลาด: คงกรอบสำรองไว้ (ดีกว่ากรอบหาย) · หน้าเว็บโหลดใหม่ค่อยลองอีกครั้ง
+  img.src = BOARD_URL;
+}
+
+function install(): void {
+  if (installed || typeof document === "undefined") return;
+  installed = true;
+  if (ready) return;
+  document.documentElement.classList.add(BOARD_WAIT_CLASS);
+  const style = document.createElement("style");
+  style.id = STYLE_ID;
+  style.textContent = boardWaitCss();
+  document.head.append(style);
+  // animationstart ของชิ้นหลัง (::before) ส่งขึ้นมาถึง document: หน้าต่างไหนก็ได้ที่ใช้กรอบนี้ขึ้นจอ = ต้องใช้แล้ว
+  document.addEventListener(
+    "animationstart",
+    (e) => {
+      if ((e as AnimationEvent).animationName === BOARD_NEED_ANIMATION) needBoardPicture();
+    },
+    true,
+  );
+}

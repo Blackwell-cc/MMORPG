@@ -207,11 +207,13 @@ test("G9.80 SfxLoadGate: the first screen may close before an audio context exis
   assert.deepEqual(loads, [audio]);
 });
 
-test("G9.80 world renderer: sounds are asked for through the gate only, and allowed when the first screen closes", async () => {
+test("G9.80 world renderer: sounds are asked for through the gate only, and allowed (G9.80 ต่อ) with the whole-map picture after the first screen, or at once when a sound is needed", async () => {
   const { readFileSync } = await import("node:fs");
   const world = readFileSync(new URL("../src/art/world/world.ts", import.meta.url), "utf8");
   assert.doesNotMatch(world, /SFX\.load\(/, "ไม่โหลดเสียงตรง ๆ");
   assert.match(world, /arrived\(\): void \{\s*SFX_GATE\.allow\(\);/);
   const scene = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
-  assert.match(scene, /this\.hud\.arrived\?\.\(\);[\s\S]{0,120}this\.world\.arrived\?\.\(\);/);
+  assert.match(scene, /if \(picturesFree && !this\.soundsStarted\) \{\s*this\.soundsStarted = true;\s*this\.world\.arrived\?\.\(\);/);
+  assert.doesNotMatch(scene, /this\.hud\.arrived\?\.\(\);\s*\/\/ \(G9\.80\) เสียงจริงโหลดหลังจอแรกปิด/, "ไม่เริ่มตอนจอแรกปิดแล้ว");
+  assert.match(world, /if \(real && SFX\.play\([^\n]*\) return;\s*\/\/[^\n]*\s*if \(real && !SFX_GATE\.allowed\) SFX_GATE\.allow\(\);/, "ตีก่อนเสียงเริ่มโหลด: เริ่มทันที");
 });

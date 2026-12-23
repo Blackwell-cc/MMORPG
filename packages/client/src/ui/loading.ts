@@ -98,6 +98,7 @@ export function startArrival() {
   let editing = false;
   let loadText: string | undefined;
   let seen = "";
+  let seenBytesAt = -Infinity;
   // (G9.77) เริ่มต่อห้องแล้ว: หัวข้อพักเปลี่ยนจาก "กำลังโหลดเกม" เป็น "กำลังตรวจสอบตัวละคร"
   let connecting = false;
   const restTitle = () => (connecting ? ARRIVAL_CHECKING : ARRIVAL_LOADING);
@@ -198,8 +199,13 @@ export function startArrival() {
     },
     /** (G18.60) มีไบต์เข้ามา (ไม่รู้สัดส่วน) */
     progress,
-    tick(status: LinkStatus, locationName: string | undefined, coverage: number | undefined) {
+    /** bytesAt = (G9.80 ต่อ) เวลาที่ไบต์ของไฟล์ภาพมาถึงล่าสุด (performance.now) · มาใหม่ = ยังคืบหน้า (ปุ่มลองใหม่ไม่ขึ้น) */
+    tick(status: LinkStatus, locationName: string | undefined, coverage: number | undefined, bytesAt?: number) {
       if (removed) return true;
+      if (bytesAt !== undefined && bytesAt > seenBytesAt && bytesAt <= performance.now()) {
+        seenBytesAt = bytesAt;
+        progress();
+      }
       if (status === "offline" || status === "stopped" || status === "moved" || status === "reconnecting") {
         close(); // Show the game's existing connection message and retry control.
         return true;
@@ -217,6 +223,7 @@ export function startArrival() {
         progress();
       }
       // (G18.57) ครบจอ หรือเกือบครบแต่ค้าง (ไฟล์ภาพเสีย) หรือเกิน 20 วินาที: เปิดเกม ไม่ค้างตลอดไป
+      // (G9.80 ต่อ) เกิน 20 วินาทีแล้วภาพในจอยังคืบหน้า = รอต่อ ไม่เกิน 60 วินาที (arrivalOpen)
       const open = connected && locationName && coverage !== undefined ? arrivalOpen(coverage, elapsed, now - progressAt) : undefined;
       if (!open) {
         readyAt = undefined;
