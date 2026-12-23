@@ -23,6 +23,8 @@
 //   --walk S          hold one walk key (WASD) for S seconds from the moment the cover opens, on the same line (G9.78:
 //                     how long the player sees blurry ground or missing props while walking on) · row.walk
 //   --walk-dir D      up|down|left|right|auto per leg, comma separated (default auto: towards the map centre)
+//   --throttle-at-dwell  slow the line from the start of --dwell (the start map loaded at full speed, like a returning player)
+//   --dwell-walk      walk left and right in turns (3 s each) during --dwell instead of standing (frame times while walking)
 //   --timeout S       give up a leg after S seconds (default 150)
 //   --size WxH        window size (default 1366x768) · --label L (file name prefix) · --chrome <path>
 // Writes rows.json (one row per leg), files-<from>-<to>.json (every request of the leg), enter-log.json and screenshots.
@@ -53,6 +55,8 @@ const WARP = args.includes("--warp");
 const QUERY = opt("query", "");
 const WALK = Number(opt("walk", "0")) * 1000;
 const WALK_DIRS = opt("walk-dir", "auto").split(",");
+const DWELL_WALK = args.includes("--dwell-walk");
+const THROTTLE_AT_DWELL = args.includes("--throttle-at-dwell");
 /** frames sampled after the cover opens (ms) */
 const AFTER_MS = Math.max(10000, WALK + 2000);
 const WALK_KEYS = { up: ["KeyW", "w", 87], down: ["KeyS", "s", 83], left: ["KeyA", "a", 65], right: ["KeyD", "d", 68] };
@@ -219,8 +223,15 @@ for (const [from, to] of ROUTE) {
   let dwellFrames = null;
   if (DWELL > 0) {
     log("standing in", from, "for", DWELL / 1000, "s");
+    if (THROTTLE_AT_DWELL && !FROM_START) await throttle(true);
     await ev("(window.__mc.gaps = [], true)");
-    await sleep(DWELL);
+    if (!DWELL_WALK) await sleep(DWELL);
+    else for (let i = 0, end = Date.now() + DWELL; Date.now() < end; i++) {
+      const [code, key, vk] = WALK_KEYS[i % 2 ? "right" : "left"];
+      await send("Input.dispatchKeyEvent", { type: "keyDown", code, key, windowsVirtualKeyCode: vk });
+      await sleep(Math.min(3000, Math.max(0, end - Date.now())));
+      await send("Input.dispatchKeyEvent", { type: "keyUp", code, key, windowsVirtualKeyCode: vk });
+    }
     dwellFrames = await ev(`(() => { const g = window.__mc.gaps.slice().sort((a, b) => a - b), q = (p) => +(g[Math.min(g.length - 1, Math.floor(p * g.length))] ?? 0).toFixed(1);
       return { frames: g.length, p50: q(0.5), p95: q(0.95), p99: q(0.99), max: +(g[g.length - 1] ?? 0).toFixed(1), over50: g.filter((x) => x > 50).length }; })()`).catch(() => null);
   }
@@ -302,6 +313,8 @@ for (const [from, to] of ROUTE) {
     // (G9.78) what the preload had loaded before the leg (null = this build has no preload hook)
     preload,
     dwellFrames,
+    dwellWalk: DWELL_WALK,
+    throttleAtDwell: THROTTLE_AT_DWELL,
     query: QUERY || null,
     ticketToArrive: last?.arrivedAt ? Math.round(last.arrivedAt - last.at) : null,
     warnings: [...new Set(warnings)].slice(0, 4),
