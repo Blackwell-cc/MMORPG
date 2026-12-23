@@ -6,6 +6,8 @@
 import { GROWTH, STAT_IDS } from "@upclass/shared/data/growth.ts";
 import type { StatId } from "@upclass/shared";
 import { SIGHT } from "@upclass/shared/data/archer.ts";
+import { NOVICE } from "@upclass/shared/data/novice.ts";
+import { noviceStatCost, novicePlanCost } from "@upclass/shared/rules/novice.ts";
 
 const SIGHT_ID = SIGHT.id;
 
@@ -15,6 +17,11 @@ export type StatPlan = Record<StatId, number>;
 export interface StatSource {
   stats: Record<StatId, number>;
   statPoints: number;
+  /**
+   * (G4.29) แต้มที่ลงไว้แล้ว (S2C.growth.statsAdded) เฉพาะตัวละครทาง Novice (combat.profile = "novice")
+   * มี = ค่ายิ่งสูงยิ่งใช้แต้มมาก (noviceStatCost ของ 5 + แต้มที่ลงเอง) · ไม่มี = ตัวละครแบบเดิม 1 แต้มต่อ +1 เหมือนเดิม
+   */
+  added?: Readonly<Record<StatId, number>>;
 }
 
 export function emptyPlan(): StatPlan {
@@ -46,15 +53,47 @@ export function capStats(shown: Record<StatId, number>, sight = 0, worn?: Partia
   return out;
 }
 
-/** แต้มที่เหลือหลังหักที่จัดไว้ (ไม่ติดลบ) */
-export function planLeft(src: StatSource | undefined, plan: StatPlan): number {
-  return Math.max(0, (src?.statPoints ?? 0) - planTotal(plan));
+// (G4.29 · แชมป์ ทีม G 23 ธ.ค. 2026 · เจ้าของอนุมัติ coord/balance-proposal-v2.md ข้อ 4) ค่ายิ่งสูง ยิ่งใช้แต้มมาก
+// ค่า 5–19 ใช้ 1 แต้มต่อ +1 · 20–29 ใช้ 2 · 30–39 ใช้ 3 ... นับจาก 5 + แต้มที่ลงเอง ไม่นับโบนัสอาชีพ อุปกรณ์ และ DEX จากสกิล
+// ทุกฟังก์ชันด้านล่างนับ "แต้มที่ใช้" ไม่ใช่ "จำนวนครั้งที่กด +" · เซิร์ฟเวอร์ (allocateNovice) เป็นผู้คิดแต้มจริง
+
+/** เพดานของค่า: ทาง Novice ใช้ NOVICE.statCap ตัวเดียวกับเซิร์ฟเวอร์ · แบบเดิมใช้ GROWTH */
+function capOf(src: StatSource): number {
+  return src.added ? NOVICE.statCap : GROWTH.stats.max;
 }
 
-/** กด + ได้: มีแต้มเหลือ และค่าหลังจัดยังไม่ถึงเพดาน */
+/** แต้มที่ +1 ครั้งถัดไปของค่านี้ใช้ (นับที่จัดไว้แล้วในค่านี้ด้วย) */
+export function stepCost(src: StatSource | undefined, plan: StatPlan, id: StatId): number {
+  return src?.added ? noviceStatCost(NOVICE.base[id] + src.added[id] + plan[id]) : 1;
+}
+
+/** แต้มทั้งหมดที่แผนนี้จะใช้ */
+export function planCost(src: StatSource | undefined, plan: StatPlan): number {
+  return src?.added ? novicePlanCost(plan, src.added) : planTotal(plan);
+}
+
+/** แต้มที่เหลือหลังหักที่จัดไว้ (ไม่ติดลบ) */
+export function planLeft(src: StatSource | undefined, plan: StatPlan): number {
+  return Math.max(0, (src?.statPoints ?? 0) - planCost(src, plan));
+}
+
+/** +1 ครั้งถัดไป: ใช้กี่แต้ม · ขาดอีกกี่แต้ม (0 = พอ) · ถึงเพดานแล้วหรือยัง */
+export interface NextStep {
+  cost: number;
+  missing: number;
+  atCap: boolean;
+  cap: number;
+}
+export function nextStep(src: StatSource | undefined, plan: StatPlan, id: StatId): NextStep | undefined {
+  if (!src) return undefined;
+  const cost = stepCost(src, plan, id), cap = capOf(src);
+  return { cost, missing: Math.max(0, cost - planLeft(src, plan)), atCap: src.stats[id] + plan[id] >= cap, cap };
+}
+
+/** กด + ได้: แต้มที่เหลือพอสำหรับ +1 ครั้งถัดไป และค่าหลังจัดยังไม่ถึงเพดาน */
 export function canAdd(src: StatSource | undefined, plan: StatPlan, id: StatId): boolean {
-  if (!src) return false;
-  return planLeft(src, plan) > 0 && src.stats[id] + plan[id] < GROWTH.stats.max;
+  const next = nextStep(src, plan, id);
+  return !!next && !next.atCap && next.missing === 0;
 }
 
 /** กด − ได้: เฉพาะแต้มที่จัดไว้ในเครื่อง */
@@ -79,18 +118,17 @@ export function planToAdd(plan: StatPlan): Partial<Record<StatId, number>> {
 
 /**
  * ได้ข้อมูลใหม่จากเซิร์ฟเวอร์ (เช่น ยืนยันจากอีกหน้าต่าง หรือเจ้าของลดตาราง): ตัดที่จัดไว้ให้ไม่เกินแต้มที่เหลือและเพดาน
- * ตัดจากค่าท้ายตาราง (LUK → STR) เพื่อให้ผลแน่นอน
+ * ตัดจากค่าท้ายตาราง (LUK → STR) ทีละ 1 จนแต้มที่แผนใช้พอดีกับที่เหลือ เพื่อให้ผลแน่นอน
+ * (G4.29) +1 ท้ายสุดของค่าหนึ่งคือขั้นที่แพงที่สุดของค่านั้น ตัดทีละขั้นจึงเหลือแผนมากที่สุดเท่าที่แต้มพอ
  */
 export function fitPlan(src: StatSource | undefined, plan: StatPlan): StatPlan {
   if (!src) return emptyPlan();
   const out = { ...plan };
-  for (const id of STAT_IDS) out[id] = Math.max(0, Math.min(out[id], GROWTH.stats.max - src.stats[id]));
-  let over = planTotal(out) - Math.max(0, src.statPoints);
+  const cap = capOf(src);
+  for (const id of STAT_IDS) out[id] = Math.max(0, Math.min(Math.floor(out[id]), cap - src.stats[id]));
+  const budget = Math.max(0, src.statPoints);
   for (const id of [...STAT_IDS].reverse()) {
-    if (over <= 0) break;
-    const cut = Math.min(out[id], over);
-    out[id] -= cut;
-    over -= cut;
+    while (out[id] > 0 && planCost(src, out) > budget) out[id]--;
   }
   return out;
 }

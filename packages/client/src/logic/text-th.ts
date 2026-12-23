@@ -397,6 +397,13 @@ export const TH = {
     jobLvUnknown: "Job Lv. —",
     statTitle: "ค่าสเตตัส",
     statLeft: (n: number) => `เหลือ ${n} แต้ม`,
+    // (G4.29 · แชมป์ ทีม G 23 ธ.ค. · เจ้าของขอ "บอกด้วยว่าใช้กี่แต้มในการอัพค่า status นั้นๆ") ค่ายิ่งสูงยิ่งใช้แต้มมาก
+    // ตัวเลขแรกต้องเป็นแต้มที่เหลือ (tools/e2e/town.mjs อ่านตัวเลขแรก)
+    statLeftPlan: (left: number, use: number) => `เหลือ ${left} · ใช้ ${use} แต้ม`,
+    statCost: (n: number) => `ใช้ ${n} แต้ม`,
+    statMissing: (n: number) => `ขาดอีก ${n} แต้ม`,
+    statAtCap: (key: string, cap: number) => `${key} สูงสุดแล้ว (${cap})`,
+    statCostRule: "+1 ใช้ 1 แต้ม · ค่า 20 ขึ้นไปใช้ 2 · 30 ขึ้นไปใช้ 3",
     statNames: { str: "พลัง", agi: "ว่องไว", vit: "ความอึด", int: "ปัญญา", dex: "แม่นยำ", luk: "โชค" } as Record<string, string>,
     statLess: (key: string) => `ลด ${key}`,
     statMore: (key: string) => `เพิ่ม ${key}`,
