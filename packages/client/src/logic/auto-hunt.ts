@@ -78,6 +78,29 @@ export const autoSites = (raw: readonly (readonly [string, number, number])[]): 
 export const SITE_GAP = 90;
 export const SITE_WAIT = 160;
 /**
+ * (G18.73 แชมป์ E 23 ธ.ค. · หัวหน้าอนุมัติ) ยืนรอที่จุดเกิดนานเท่านี้โดยไม่มีอะไรให้ตี = เลิกรอจุดนี้ แล้วข้ามไป SITE_SKIP_MS
+ * (D เห็น AUTO เดินอิสระยืนรอจุดที่ผู้เล่นอื่นกำลังล่า: มอนเกิดใหม่โดนคนนั้นตีก่อนทุกตัว · สวิตช์ปิดเครื่องรู้มอนทั้งแมพจึงไปฝูงอื่นเอง)
+ * จุดเกิดมีเฉพาะห้องที่ส่งมอนใกล้ตัว (สวิตช์ปิด ห้องไม่ส่งจุดเกิด) AUTO ที่ออนไลน์อยู่ตอนนี้จึงไม่เปลี่ยน
+ */
+export const SITE_GIVE_UP_MS = 5000;
+export const SITE_SKIP_MS = 15_000;
+/** (G18.73) ผู้เล่นอื่นที่ห่างจุดเกิดไม่เกินนี้และใกล้กว่าเรา = จุดนั้นมีคนดูแลแล้ว (ราวที่เขาเห็นมอนตรงนั้น) · ไกลกว่านี้ไม่นับ แมพคนแน่นจึงยังมีจุดว่าง */
+export const SITE_CLAIM = 1200;
+/** (G18.73) จุดนี้มีผู้เล่นอื่นใกล้กว่าเรา (ระยะเท่ากัน รหัสน้อยกว่าได้) · ใช้ทั้ง AUTO และทดสอบ */
+export function siteTaken(me: Point & { id: string }, others: readonly (Point & { id: string })[], s: Point): boolean {
+  const mine = distance(me, s);
+  return others.some((o) => {
+    const d = distance(o, s);
+    return d <= SITE_CLAIM && (d < mine - 1 || (Math.abs(d - mine) <= 1 && o.id < me.id));
+  });
+}
+/** (G18.73) นับเวลายืนรอที่จุดเกิด · give = จุดที่ควรข้าม · waitAt ไม่มี = ไม่ได้ยืนรอที่จุดใด */
+export function siteWait(order: HuntOrder, waitAt: number | undefined, now: number): { waitAt?: number; give?: string } {
+  if (order.kind !== "wait" || !order.site) return {};
+  const at = waitAt ?? now;
+  return now - at >= SITE_GIVE_UP_MS ? { give: order.site } : { waitAt: at };
+}
+/**
  * (G18.69) พื้นที่ล่าที่ส่งให้ห้อง (C2S.autoArea): แบบรัศมีเท่านั้น (รวมติดตามสมาชิก) · เดินอิสระ = ไม่ส่ง
  * ห้องที่ส่งเฉพาะมอนใกล้ตัวจะส่งมอนในวงนี้ด้วย AUTO จึงเห็นทั้งวงแม้วงกว้างกว่าจอ
  */
@@ -98,15 +121,48 @@ export const AREA_GAP_MS = 1000;
 export class AreaSync {
   private sent: { x: number; y: number; r: number } | undefined;
   private at = Number.NEGATIVE_INFINITY;
+  /** (G18.73) ห้องอาจไม่มีพื้นที่นี้แล้ว (ห้องใหม่ ห้องย้ายตัวเรา): ส่งซ้ำรอบหน้าแม้ไม่ขยับ */
+  private stale = false;
   /** ห้องยังมีพื้นที่ของเราอยู่ (ต้องส่งปิดเมื่อ AUTO หยุด) */
   get on(): boolean { return this.sent !== undefined; }
-  push(next: { x: number; y: number; r: number } | undefined, now: number, send: (area: { x: number; y: number; r: number } | undefined) => boolean): void {
-    if (!areaMoved(this.sent, next)) return;
+  /** (G18.73) ส่งพื้นที่เดิมอีกครั้งที่ push ถัดไป (ยังเคารพช่วงห่าง AREA_GAP_MS) */
+  invalidate(): void { this.stale = true; }
+  /** keepAlive (G18.73 ห้องส่งเฉพาะมอนใกล้ตัว) = พื้นที่ที่ไม่เปลี่ยนส่งซ้ำทุก AREA_REFRESH_MS · ห้องปฏิเสธเงียบ ๆ ได้ (ไกลจุดเริ่ม ถี่เกิน) */
+  push(next: { x: number; y: number; r: number } | undefined, now: number, send: (area: { x: number; y: number; r: number } | undefined) => boolean, keepAlive = false): void {
+    if (!next && !this.sent) this.stale = false;
+    const due = keepAlive && !!next && !!this.sent && now - this.at >= AREA_REFRESH_MS;
+    if (!areaMoved(this.sent, next) && !(this.stale && next) && !due) return;
     if (next && now - this.at < AREA_GAP_MS) return;
     if (!send(next)) return;
     this.sent = next;
     this.at = now;
+    this.stale = false;
   }
+}
+/** (G18.73) ส่งพื้นที่ที่ไม่เปลี่ยนซ้ำทุกเท่านี้ (เฉพาะห้องที่ส่งมอนใกล้ตัว) */
+export const AREA_REFRESH_MS = 5000;
+/** (G18.73) ตำแหน่งเปลี่ยนเกินเท่านี้ระหว่างรอบตัดสินใจของ AUTO (140 ms) = ห้องย้ายตัวเรา (เดินหรือพุ่งไม่ถึง) */
+export const AUTO_JUMP = 600;
+/** (G18.73) ห้องรับจุดเริ่มที่ห่างตัวไม่เกินนี้ (near-monsters.ts NEAR.auto.anchorMax) */
+export const AUTO_ANCHOR_MAX = 2500;
+/**
+ * (G18.73) ห้องย้ายตัวเราระหว่าง AUTO · near = ห้องส่งเฉพาะมอนใกล้ตัว (และไม่ได้ติดตามสมาชิก):
+ * ห่างจุดเริ่มเกิน AUTO_ANCHOR_MAX = ใช้ตำแหน่งใหม่เป็นจุดเริ่ม (ห้องไม่รับพื้นที่ที่ไกลตัว เครื่องจึงไม่รู้มอนในวงเดิม)
+ * สวิตช์ปิด = จุดเริ่มเดิม (เครื่องรู้มอนทั้งแมพ เหมือนก่อนแก้)
+ */
+export function autoJump(prev: Point | undefined, me: Point, origin: Point, near: boolean): { moved: boolean; origin: Point } {
+  const moved = !!prev && distance(prev, me) >= AUTO_JUMP;
+  return moved && near && distance(me, origin) > AUTO_ANCHOR_MAX ? { moved, origin: { x: me.x, y: me.y } } : { moved, origin };
+}
+/**
+ * (G18.73) ชนิดมอนที่เลือกเป็นเป้าได้ในแมพที่ไม่ใช่ทุ่งแรก: ที่เครื่องรู้ + จุดเกิดจากห้อง
+ * จุดเกิดยังไม่มา (ห้องส่งเฉพาะมอนใกล้ตัว เพิ่งเข้าห้อง) = เก็บชนิดที่บันทึกไว้ด้วย ไม่ตัดทิ้งทั้งรอบล่าและค่าที่บันทึก
+ */
+export function huntTypes(known: Iterable<string>, sites: Iterable<string>, sitesReady: boolean, saved: unknown, valid: (id: string) => boolean): string[] {
+  const ids = new Set<string>([...known, ...sites]);
+  const targets = !sitesReady && saved && typeof saved === "object" ? (saved as { targets?: unknown }).targets : undefined;
+  if (Array.isArray(targets)) for (const id of targets) if (typeof id === "string" && valid(id)) ids.add(id);
+  return [...ids];
 }
 
 /** (G12.9) รุ่นของค่าที่บันทึกในเครื่อง · ค่าที่ไม่มีรุ่นบันทึกก่อน G12.9 */
@@ -200,6 +256,10 @@ type PlanInput = {
   water?: ((a:Point, b:Point) => boolean) | undefined;
   /** (G18.69) จุดเกิดมอนของแมพ · site = จุดที่กำลังเดินไปหรือยืนรอ (ไม่เปลี่ยนจุดจนกว่าจะเห็นเป้าหรือจุดนั้นเดินไปไม่ได้) */
   sites?: readonly AutoSite[]; site?: string | undefined;
+  /** (G18.73) จุดนี้อยู่ในกล่องใกล้ตัวของเราไหม (มอนที่ว่างอยู่ตรงนั้นเครื่องเห็นแล้ว) · ไม่ส่งมา = ไม่รู้ */
+  seen?: ((p: Point) => boolean) | undefined;
+  /** (G18.73) ผู้เล่นอื่นอยู่ใกล้จุดนี้กว่าเรา (ระยะเท่ากันตัดสินด้วยรหัส) = ปล่อยให้คนนั้น · สองคนเดินอิสระจึงแยกจุดกัน */
+  taken?: ((s: AutoSite) => boolean) | undefined;
   /** มอนที่ถูกตีไปแล้วนี้มีผู้เล่นอื่นกำลังสู้อยู่ด้วยไหม · ไม่ส่งมา = นับว่ามี (ข้ามทุกตัวที่ไม่เต็ม เหมือนเดิม) */
   contested?: (m:Mob) => boolean;
 };
@@ -207,7 +267,7 @@ export type HuntOrder =
   | {kind:"pickup"; id:string}
   | {kind:"approach"; id:string; point:Point; gap:number}
   | {kind:"attack"; target:Mob; skill?:string}
-  | {kind:"wait"};
+  | {kind:"wait"; site?: string};
 export function distance(a: Point, b: Point) { return Math.hypot(a.x-b.x, a.y-b.y); }
 
 /** Choose an input only. The normal movement, action and pickup paths own all requests. */
@@ -235,8 +295,13 @@ export function huntOrder(input: PlanInput): HuntOrder {
     // แบบรัศมีไม่ออกนอกวง (ห้องส่งมอนทั้งวงให้อยู่แล้ว) · ติดตามสมาชิกอยู่กับสมาชิกก่อน · จุดที่เดินไปไม่ได้ = avoid
     if (config.roam && !config.follow && input.sites?.length) {
       const ok = (s: AutoSite) => config.targets.includes(s.typeId) && !avoid(s.id);
-      const site = input.sites.find(s => s.id === input.site && ok(s)) ?? input.sites.filter(ok).sort(nearest)[0];
-      if (site) return distance(me,site) > SITE_WAIT ? {kind:"approach",id:site.id,point:site,gap:SITE_GAP} : {kind:"wait"};
+      // (G18.73) จุดที่ว่าง (ไม่มีใครใกล้กว่าเรา) และอยู่นอกกล่องของเรามาก่อน: จุดในกล่องที่มีมอนว่างเราเห็นอยู่แล้ว
+      const free = (s: AutoSite) => ok(s) && !input.taken?.(s);
+      const unseen = (s: AutoSite) => !input.seen?.(s);
+      const pick = (f: (s: AutoSite) => boolean) => input.sites!.filter(f).sort(nearest)[0];
+      // ทุกจุดมีคนดูแลหรือข้ามไว้: ยืนรอที่เดิม (ไม่เดินตามไปจุดของคนอื่น) จนมีจุดว่างหรือมอนเดินเข้ามา
+      const site = input.sites.find(s => s.id === input.site && free(s)) ?? pick(s => free(s) && unseen(s)) ?? pick(free);
+      if (site) return distance(me,site) > SITE_WAIT ? {kind:"approach",id:site.id,point:site,gap:SITE_GAP} : {kind:"wait",site:site.id};
     }
     if (!config.roam && config.back && distance(me,anchor) > 55) return {kind:"approach",id:"home",point:anchor,gap:30};
     return {kind:"wait"};

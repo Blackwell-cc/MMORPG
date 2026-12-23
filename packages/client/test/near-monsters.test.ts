@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { AUTO_DEFAULT, AREA_GAP_MS, AreaSync, SITE_GAP, SITE_WAIT, areaMoved, autoArea, autoSites, huntOrder } from "../src/logic/auto-hunt.ts";
+import { AUTO_DEFAULT, AREA_GAP_MS, AreaSync, SITE_CLAIM, SITE_GAP, SITE_GIVE_UP_MS, SITE_SKIP_MS, SITE_WAIT, areaMoved, autoArea, autoSites, huntOrder, siteTaken, siteWait, type AutoSite } from "../src/logic/auto-hunt.ts";
 import { planLeg, type AutoWalkHost } from "../src/scenes/auto-walk.ts";
 import { MarkArt } from "../src/art/world/archer-mark.ts";
 
@@ -32,11 +32,74 @@ test("G18.69 AUTO เดินอิสระไม่เห็นเป้า: 
 test("G18.69 จุดที่เลือกไว้ไม่เปลี่ยน (ไม่เดินสลับสองจุด) · ถึงแล้วยืนรอ · จุดที่เดินไปไม่ได้ข้ามไปจุดถัดไป", () => {
   assert.equal(huntOrder({ ...base, site: "site:0" }).kind === "approach" && (huntOrder({ ...base, site: "site:0" }) as { id: string }).id, "site:0",
     "เลือก site:0 ไว้แล้ว แม้ site:1 ใกล้กว่า");
-  assert.deepEqual(huntOrder({ ...base, me: { x: 1000 - SITE_WAIT + 10, y: 0 }, site: "site:0" }), { kind: "wait" }, "ถึงแล้ว: รอมอนที่จุดนั้นเกิด");
+  assert.deepEqual(huntOrder({ ...base, me: { x: 1000 - SITE_WAIT + 10, y: 0 }, site: "site:0" }), { kind: "wait", site: "site:0" }, "ถึงแล้ว: รอมอนที่จุดนั้นเกิด");
   assert.equal((huntOrder({ ...base, avoid: (id: string) => id === "site:1" }) as { id: string }).id, "site:0", "site:1 เดินไปไม่ได้ (หลบ 3.5 วินาที)");
   assert.equal((huntOrder({ ...base, site: "site:2" }) as { id: string }).id, "site:1", "จุดที่เลือกไว้ไม่ใช่ชนิดที่ติ๊กแล้ว: เลือกใหม่");
   const dead = { id: "m1", typeId: LEAF, x: 1000, y: 0, hp: 0, maxHp: 10 };
-  assert.deepEqual(huntOrder({ ...base, mobs: [dead], me: { x: 980, y: 0 }, site: "site:0" }), { kind: "wait" }, "มอนที่จุดนั้นตาย: ยืนรอ");
+  assert.deepEqual(huntOrder({ ...base, mobs: [dead], me: { x: 980, y: 0 }, site: "site:0" }), { kind: "wait", site: "site:0" }, "มอนที่จุดนั้นตาย: ยืนรอ");
+});
+
+test("G18.73 roam with nothing to hit: nearest free site outside my own view first, then as before", () => {
+  const far = autoSites([[LEAF, 1000, 0], [LEAF, 400, 0], [LEAF, 2600, 0], [LEAF, -3000, 0]]);
+  const seen = (p: { x: number }) => Math.abs(p.x) <= 1950;
+  assert.equal((huntOrder({ ...base, sites: far, seen }) as { id: string }).id, "site:2", "site:1 is nearer but in view (a free monster there would be visible)");
+  assert.equal((huntOrder({ ...base, sites: far, seen, taken: (s) => s.id === "site:2" }) as { id: string }).id, "site:3", "another player is nearer to site:2");
+  assert.equal((huntOrder({ ...base, sites: far, seen: () => true }) as { id: string }).id, "site:1", "every site in view: nearest, as in G18.69");
+  assert.deepEqual(huntOrder({ ...base, sites: far, seen, taken: () => true }), { kind: "wait" }, "every site has a nearer player: wait here, do not follow them");
+  assert.equal((huntOrder({ ...base, sites: far, seen, site: "site:0" }) as { id: string }).id, "site:0", "a chosen free site stays even in view");
+  assert.equal((huntOrder({ ...base, sites: far, seen, site: "site:0", taken: (s) => s.id === "site:0" }) as { id: string }).id, "site:2", "chosen site taken by a nearer player: choose again");
+  assert.equal(huntOrder({ ...base, sites: [], seen, taken: () => true }).kind, "wait", "near switch off (no sites): unchanged");
+});
+
+test("G18.73 waiting at a site: give up after SITE_GIVE_UP_MS with nothing to hit", () => {
+  assert.equal(SITE_GIVE_UP_MS, 5000);
+  assert.equal(SITE_SKIP_MS, 15_000);
+  const wait = { kind: "wait", site: "site:4" } as const;
+  assert.deepEqual(siteWait(wait, undefined, 1000), { waitAt: 1000 });
+  assert.deepEqual(siteWait(wait, 1000, 1000 + SITE_GIVE_UP_MS - 1), { waitAt: 1000 });
+  assert.deepEqual(siteWait(wait, 1000, 1000 + SITE_GIVE_UP_MS), { give: "site:4" });
+  assert.deepEqual(siteWait({ kind: "wait" }, 1000, 99_000), {}, "waiting without a site (radius, follow, near off): no timer");
+  assert.deepEqual(siteWait({ kind: "approach", id: "m1", point: { x: 0, y: 0 }, gap: 1 }, 1000, 99_000), {}, "a target appeared: timer resets");
+});
+
+test("G18.73 a site is taken only by a nearer player within SITE_CLAIM (equal distance: lower id)", () => {
+  const s = { x: 0, y: 0 };
+  assert.equal(siteTaken({ id: "pb", x: 500, y: 0 }, [{ id: "pa", x: 400, y: 0 }], s), true);
+  assert.equal(siteTaken({ id: "pa", x: 400, y: 0 }, [{ id: "pb", x: 500, y: 0 }], s), false);
+  assert.equal(siteTaken({ id: "pb", x: 300, y: 0 }, [{ id: "pa", x: 0, y: 300 }], s), true, "tie: lower id keeps it");
+  assert.equal(siteTaken({ id: "pa", x: 300, y: 0 }, [{ id: "pb", x: 0, y: 300 }], s), false);
+  assert.equal(siteTaken({ id: "pb", x: 5000, y: 0 }, [{ id: "pa", x: SITE_CLAIM + 1, y: 0 }], s), false, "a nearer player who is still far away does not claim it");
+});
+
+test("G18.73 two players on roam starting together never head for the same site", () => {
+  const S = autoSites([[LEAF, 600, 0], [LEAF, -900, 0], [LEAF, 0, 1300], [LEAF, 1500, 900]]);
+  type P = { id: string; x: number; y: number; site?: string | undefined; waitAt?: number | undefined; avoid: Map<string, number>; visits: string[] };
+  const pl: P[] = [{ id: "pa", x: 0, y: 0, avoid: new Map(), visits: [] }, { id: "pb", x: 0, y: 0, avoid: new Map(), visits: [] }];
+  const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+  for (let t = 0; t <= 60_000; t += 140) {
+    for (const p of pl) {
+      for (const [k, until] of p.avoid) if (until <= t) p.avoid.delete(k);
+      const taken = (s: AutoSite) => siteTaken(p, pl.filter((o) => o !== p), s);
+      const order = huntOrder({ ...base, sites: S, me: p, anchor: p, site: p.site, avoid: (id: string) => p.avoid.has(id), taken, seen: () => false });
+      if (order.kind === "approach") {
+        if (p.site !== order.id) p.visits.push(order.id);
+        p.site = order.id;
+        const d = dist(p, order.point);
+        const stepLen = Math.min(31, Math.max(0, d - order.gap));
+        p.x += ((order.point.x - p.x) / d) * stepLen;
+        p.y += ((order.point.y - p.y) / d) * stepLen;
+      } else if (order.kind === "wait" && order.site) p.site = order.site;
+      const w = siteWait(order, p.waitAt, t);
+      if (w.give) {
+        p.avoid.set(w.give, t + SITE_SKIP_MS);
+        p.site = undefined;
+        p.waitAt = undefined;
+      } else p.waitAt = w.waitAt;
+    }
+    if (pl[0]!.site && pl[1]!.site) assert.notEqual(pl[0]!.site, pl[1]!.site, `same site at t=${t}`);
+  }
+  assert.deepEqual(pl.map((p) => p.visits[0]), ["site:0", "site:1"], "first choice splits (equal distance: lower id keeps the nearest)");
+  assert.ok(pl.every((p) => p.visits.length >= 3), `both move on after giving up: ${pl.map((p) => p.visits.join(" ")).join(" | ")}`);
 });
 
 test("G18.69 เห็นเป้าแล้วตีเป้า ไม่ไปจุดเกิด · ติดตามสมาชิกและแบบรัศมีไม่ใช้จุดเกิด", () => {
@@ -147,7 +210,8 @@ test("G18.69 ฉากต่อสายครบ: ขอจุดเกิด�
   const control = src("scenes/auto-control.ts");
   assert.match(control, /this\.run = undefined;\n    this\.syncArea\(undefined, performance\.now\(\)\);/);
   assert.match(control, /if \(this\.area\.on\) this\.syncArea\(undefined, now\);/);
-  assert.match(control, /for \(const \[typeId\] of this\.host\.sites\?\.\(\) \?\? \[\]\) ids\.add\(typeId\);/);
+  // (G18.73) ชนิดจากจุดเกิดยังอยู่ ผ่าน huntTypes (ตรวจละเอียดใน auto-near-keep.test.ts)
+  assert.match(control, /const sites = this\.host\.sites\?\.\(\) \?\? \[\];\n\s+const ids = huntTypes\(known, sites\.map\(\(\[typeId\]\) => typeId\)/);
   const net = src("net/connection.ts");
   assert.match(net, /requestMonsterSites\(\): boolean \{\n    if \(this\.state\?\.nearMonsters !== true\) return false;/, "ห้องที่ไม่บอกว่ารับ (เซิร์ฟเวอร์เก่า เมือง สวิตช์ปิด): ไม่ส่ง ไม่ถูกตัดวน");
   assert.match(net, /sendAutoArea\(area: AutoAreaMessage \| undefined\): boolean \{\n    if \(this\.state\?\.nearMonsters !== true\) return false;\n    return this\.send\(C2S\.autoArea, area \?\? \{\}\);/);
