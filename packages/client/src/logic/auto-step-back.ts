@@ -34,6 +34,20 @@ export type StepBack = {
 
 const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
+/** มอนที่ไล่หรือง้างท่าใส่เราอยู่ใน near px (นิยามเดียวของ "อันตราย" ทั้งตอนเริ่มถอยและตอนพักหลังถอย) */
+export function chasers<M extends Mob>(me: Point, mobs: readonly M[]): M[] {
+  return mobs.filter((m) => m.hp > 0 && (m.mode === "chase" || m.mode === "windup") && dist(me, m) < STEP_BACK.near);
+}
+
+/**
+ * (G6.85 หัวหน้าสั่ง 23 ธ.ค. หลังทดสอบในเบราว์เซอร์) พักหลังถอย pauseMs: ยังมีมอนไล่หรือง้างอยู่ใน near px = ไม่เดินไปเก็บของ
+ * (เดินกลับไปเก็บของที่ตกใกล้ฝูงทำให้ถอยเสียเปล่า) · ของที่อยู่ในระยะเก็บแล้วยังเก็บได้ · ไม่มีใครไล่หรือพักจบ = เก็บตามเดิม ของไม่ถูกข้ามถาวร
+ * ไม่เคยถอย (until 0) หรือไม่ใช่สายยิง = false เสมอ
+ */
+export function lootHeld(me: Point, mobs: readonly Mob[], s: Pick<StepBack, "ranged" | "now" | "until"> | undefined): boolean {
+  return !!s && s.ranged && s.now < s.until && chasers(me, mobs).length > 0;
+}
+
 /**
  * จุดที่จะถอยไป · undefined = ไม่ถอย (ไม่ใช่สายยิง ยังพักอยู่ HP ไม่ต่ำ มอนไล่ไม่ถึง count ตัว กำลังร่าย หรือไม่มีทางไหนไปได้)
  * area: วงล่าแบบรัศมี (จุดเริ่ม) หรือรอบสมาชิกที่ติดตาม · radius undefined = เดินอิสระ ไม่จำกัดพื้นที่
@@ -41,7 +55,7 @@ const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 export function stepBackPoint(me: Point, mobs: readonly Mob[], area: { anchor: Point; radius?: number | undefined }, s: StepBack): Point | undefined {
   if (!s.ranged || s.busy || s.now < s.until || s.maxHp <= 0 || s.hp * 100 >= s.maxHp * STEP_BACK.hpPct) return undefined;
   const alive = mobs.filter((m) => m.hp > 0 && m.mode !== "dead");
-  const close = alive.filter((m) => (m.mode === "chase" || m.mode === "windup") && dist(me, m) < STEP_BACK.near);
+  const close = chasers(me, alive);
   if (close.length < STEP_BACK.count) return undefined;
   const centre = { x: close.reduce((n, m) => n + m.x, 0) / close.length, y: close.reduce((n, m) => n + m.y, 0) / close.length };
   // ยืนตรงจุดกลางพอดี (มอนล้อมสองฝั่ง): ถอยออกจากตัวที่ใกล้สุด

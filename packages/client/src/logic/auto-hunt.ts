@@ -8,7 +8,7 @@ import { MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import { MAGE_SKILL_BOOK, MAGE_SKILLS } from "@upclass/shared/data/mage-skills.ts";
 import { trialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import type { HotbarLayout } from "./hotbar-items.ts";
-import { STEP_BACK, STEP_BACK_ID, stepBackPoint, type StepBack } from "./auto-step-back.ts";
+import { STEP_BACK, STEP_BACK_ID, lootHeld, stepBackPoint, type StepBack } from "./auto-step-back.ts";
 
 export type Point = { x: number; y: number };
 export type AutoChoice = {
@@ -297,7 +297,8 @@ export function huntOrder(input: PlanInput): HuntOrder {
     config.targets.includes(m.typeId) && (!config.fair || m.id === focus ||
     (m.hp === m.maxHp && (m.shield ?? 0) >= (m.shieldMax ?? 0)) || !(input.contested?.(m) ?? true)));
   const mob = candidates.find(m => m.id === focus) ?? candidates.sort(nearest)[0];
-  if (drop && (!mob || mob.id !== focus) && distance(me,drop) < 500)
+  // (G6.85) พักหลังถอยและยังมีมอนไล่อยู่: ไม่เดินไปเก็บของ (ยิงต่อก่อน) · ของในระยะเก็บด้านบนยังเก็บได้
+  if (drop && (!mob || mob.id !== focus) && distance(me,drop) < 500 && !lootHeld(me, input.mobs, input.stepBack))
     return {kind:"approach",id:drop.id, point:drop,gap:CONTACT_RADIUS * .6};
   if (!mob) {
     // (G18.69) เดินอิสระ (ไม่ได้ติดตามสมาชิก) แล้วไม่เห็นเป้า: ไปจุดเกิดของชนิดที่ติ๊กไว้ที่ใกล้สุด แล้วยืนรอที่นั่น

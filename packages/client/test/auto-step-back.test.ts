@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { emptyCollisionWorld, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { AUTO_DEFAULT, huntOrder } from "../src/logic/auto-hunt.ts";
-import { STEP_BACK, STEP_BACK_ID, stepBackDone, stepBackPoint, stepReachable, type StepBack } from "../src/logic/auto-step-back.ts";
+import { STEP_BACK, STEP_BACK_ID, lootHeld, stepBackDone, stepBackPoint, stepReachable, type StepBack } from "../src/logic/auto-step-back.ts";
 
 type P = { x: number; y: number };
 const me = { x: 2000, y: 2000 };
@@ -147,4 +147,56 @@ test("G6.85 wiring: potions first, client-only walk, Archer and Mage only, skill
   assert.match(field, /this\.skillBusyUntil = e\.moveId === ARCHER_BASIC\.moveId \|\| e\.moveId === MAGE_BASIC\.moveId \? 0 : this\.selfAttackUntil;/);
   const stepSrc = read("../src/logic/auto-step-back.ts");
   assert.doesNotMatch(stepSrc, /link|send|C2S/, "no message to the server");
+});
+
+// (G6.85 หัวหน้าสั่ง 23 ธ.ค.) ในเบราว์เซอร์ Archer ถอยแล้วเดินกลับไปเก็บของที่ตกใกล้ฝูง ล้มใน 4 วินาที:
+// พักหลังถอยและยังมีมอนไล่หรือง้างใน 400 px = ไม่เดินไปเก็บของ · ของในระยะเก็บยังเก็บ · ไม่มีใครไล่หรือพักจบ = เก็บตามเดิม
+const after = { x: 1780, y: 2000 };
+const between = [{ id: "loot", x: 1950, y: 2000, gear: false }];
+const hunt = (over: Record<string, unknown> = {}) => ({ me: after, anchor: after, config: { ...AUTO_DEFAULT, roam: true }, mage: false, archer: true, mobs: pack,
+  drops: between, ready: [{ id: "archer.volley", reach: Infinity }], avoid: () => false, clear: () => true, ...over });
+const paused = (over: Partial<StepBack> = {}) => low({ until: 14_000, ...over });
+
+test("G6.85 during the pause after a step-back, loot between us and a chaser is left; it is taken once the chaser is gone or the pause ends", () => {
+  const o = huntOrder(hunt({ stepBack: paused() }));
+  assert.equal(o.kind, "attack", "shoot first, do not walk back into the pack");
+  assert.equal(huntOrder(hunt({ stepBack: paused({ hp: 90 }) })).kind, "attack", "HP back above half: still paused while chased");
+  // ไล่ไม่มีแล้ว (ตาย ยืนเฉย หรือไกลเกิน 400 px): เก็บตามเดิม
+  for (const [why, mobs] of [["the chasers died", []], ["they stopped chasing", pack.map((m) => ({ ...m, mode: "idle" }))],
+    ["they are past 400 px", [chase("a", 2190, 1960), chase("b", 2190, 2040)]]] as const) {
+    const g = huntOrder(hunt({ mobs, stepBack: paused() }));
+    assert.equal(g.kind === "approach" && g.id, "loot", why);
+  }
+  // (HP above half, otherwise the ended pause allows a new step-back first, which is correct)
+  const ended = huntOrder(hunt({ stepBack: paused({ now: 14_000, hp: 90 }) }));
+  assert.equal(ended.kind === "approach" && ended.id, "loot", "the 4 s pause is over: loot as before (nothing is skipped for good)");
+  assert.equal(lootHeld(after, pack, paused()), true);
+  assert.equal(lootHeld(after, pack, paused({ now: 14_000 })), false);
+  assert.equal(lootHeld(after, pack, undefined), false);
+});
+
+test("G6.85 loot already within pick-up reach is taken during the pause", () => {
+  assert.deepEqual(huntOrder(hunt({ drops: [{ id: "feet", x: 1785, y: 2005, gear: false }], stepBack: paused() })), { kind: "pickup", id: "feet" });
+});
+
+test("G6.85 no step-back yet: every order is identical to today's", () => {
+  const scenes = [hunt(), hunt({ mobs: pack.slice(0, 1) }), hunt({ mobs: [] }), hunt({ drops: [] }), hunt({ me: { x: 1500, y: 2000 } }),
+    hunt({ drops: [{ id: "feet", x: 1785, y: 2005, gear: false }] }), hunt({ focus: "a" })];
+  for (const s of scenes) {
+    const today = huntOrder(s);
+    // never stepped back (until 0), HP high or only one chaser: same order as without any step-back input
+    assert.deepEqual(huntOrder({ ...s, stepBack: low({ hp: 90 }) }), today);
+    assert.deepEqual(huntOrder({ ...s, mobs: (s.mobs as typeof pack).slice(0, 1), stepBack: low() }), huntOrder({ ...s, mobs: (s.mobs as typeof pack).slice(0, 1) }));
+  }
+  const loot = huntOrder(hunt());
+  assert.equal(loot.kind === "approach" && loot.id, "loot", "today an Archer walks to nearby loot when it has no focus");
+});
+
+test("G6.85 Warrior and Novice looting is unchanged", () => {
+  const warrior = hunt({ archer: false });
+  const today = huntOrder(warrior);
+  assert.equal(today.kind === "approach" && today.id, "loot");
+  // auto-control never passes step-back input for them; even a stray paused input with ranged false changes nothing
+  assert.deepEqual(huntOrder({ ...warrior, stepBack: paused({ ranged: false }) }), today);
+  assert.equal(lootHeld(after, pack, paused({ ranged: false })), false);
 });
