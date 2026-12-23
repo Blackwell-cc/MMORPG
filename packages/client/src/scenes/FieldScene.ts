@@ -870,7 +870,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("buybackResult", (e) => { this.shopReq.onBuyback(e); this.resultSound(e.ok, "buy", e.requestId); }),
       l.on("lockResult", (e) => this.shopReq.onLock(e)),
       l.on("buyResult", (e) => { this.potions.onBuyResult(e); this.resultSound(e.ok, "buy", e.requestId); }),
-      l.on("useItemResult", (e) => { this.potions.onUseItemResult(e); this.resultSound(e.ok, "potion", e.requestId); }),
+      l.on("useItemResult", (e) => { this.potions.onUseItemResult(e); this.auto.used(e); this.resultSound(e.ok, "potion", e.requestId); }),
       l.on("warpResult", (e) => this.onWarpResult(e)),
       l.on("forgeResult", e => {
         if (this.forging?.requestId !== e.requestId) return;
@@ -2530,6 +2530,7 @@ export class FieldScene extends Phaser.Scene {
       this.pickupLog.push({ receivedAt: Date.now(), dropId: r.dropId, ok: r.ok, ...(r.reason ? { reason: r.reason } : {}), ...(r.stack ? { itemTypeId: r.stack.itemTypeId } : {}) });
       if (this.pickupLog.length > 100) this.pickupLog.shift();
     }
+    const before = r.stack ? (this.bag.get(r.stack.stackId)?.qty ?? 0) : 0;
     if (r.ok && r.stack) {
       this.bag.set(r.stack.stackId, r.stack);
       this.refreshBag();
@@ -2538,6 +2539,8 @@ export class FieldScene extends Phaser.Scene {
     const pending = this.pendingPickups.take(r.requestId);
     if (!pending) return; // คำตอบซ้ำของคำขอเดิม ไม่แจ้งซ้ำ
     if (r.ok) {
+      // (G4.26) เงินรอบ AUTO: นับจำนวนที่กองในกระเป๋าเพิ่มจริงตามที่เซิร์ฟเวอร์ส่งมา (ไม่เกินจำนวนบนพื้น)
+      if (r.stack) this.auto.picked(r.requestId, r.stack.itemTypeId, Math.min(pending.qty, r.stack.qty - before));
       this.hud.notice(TH.picked(itemName(r.stack?.itemTypeId ?? pending.itemTypeId), pending.qty), "good");
       this.hud.addChat?.({ kind: "loot", text: TH.r8.chatPicked(itemName(r.stack?.itemTypeId ?? pending.itemTypeId), pending.qty) });
       const actorId = this.self?.key;
