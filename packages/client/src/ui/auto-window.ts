@@ -25,6 +25,9 @@ function shortName(id: string, name: string): string {
   return name.slice(0, 7);
 }
 
+/** (G4.26) แถบเงินแบบกว้าง: สูง 58 + ระยะห่างล่าง 6 (ตรงกับ auto-window.css) */
+const MONEY_ROW = 64;
+
 export interface AutoWindowContext {
   config: AutoChoice;
   slots: HotbarLayout;
@@ -160,11 +163,13 @@ export class AutoWindow {
     const width = Math.max(1, window.innerWidth - 12);
     const height = Math.max(1, window.innerHeight - 12);
     const narrow = width < 750 && height > width;
-    const scale = Math.min(1, width / (narrow ? 590 : 1176), height / (narrow ? 540 : 700));
+    // (G4.26) แบบกว้างสูงขึ้นเท่าแถบเงิน (สูงคงที่ MONEY_ROW) ตัวหน้าต่างจึงเหลือที่เท่าเดิม ไม่ต้องเลื่อน · จอเตี้ยกว่านี้ย่อทั้งแผ่นแทน
+    const tall = 700 + MONEY_ROW;
+    const scale = Math.min(1, width / (narrow ? 590 : 1176), height / (narrow ? 540 : tall));
     const sheet = this.dialog.querySelector<HTMLElement>(".au-sheet")!;
     sheet.style.zoom = String(scale);
     sheet.style.width = narrow ? "590px" : "1176px";
-    sheet.style.height = narrow ? Math.min(1260, Math.floor(height / scale)) + "px" : "700px";
+    sheet.style.height = narrow ? Math.min(1260, Math.floor(height / scale)) + "px" : tall + "px";
     this.dialog.classList.toggle("au-narrow", narrow);
   };
 

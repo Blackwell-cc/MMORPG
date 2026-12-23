@@ -109,16 +109,20 @@
 .auto-window.au-narrow header b { font-size:24px; }
 .auto-window.au-narrow footer { padding:0 19px; font-size:14px; }
 .auto-window.au-narrow footer button { min-width:108px; }
-/* (G4.26) แถบเงินของรอบ AUTO (ค่าประมาณ) · สีและเส้นเดียวกับกล่องหยุดล่า */
-.auto-window .au-money { display:grid; grid-template-columns:auto 1fr; align-items:center; column-gap:18px; row-gap:2px; margin:0 42px 6px; padding:8px 18px; background:#f7dfad; border:1px solid #d59945; border-radius:11px; color:#6d4218; }
-.au-money > b { font-size:17px; color:#163f36; font-weight:600; }
+/* (G4.26) แถบเงินของรอบ AUTO (ค่าประมาณ) · สีและเส้นเดียวกับกล่องหยุดล่า · แบบกว้างสูงคงที่ 58 (MONEY_ROW ใน auto-window.ts) สองบรรทัดเสมอ */
+.auto-window .au-money { display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto auto; align-content:center; align-items:baseline; column-gap:18px; row-gap:1px;
+  box-sizing:border-box; height:58px; margin:0 42px 6px; padding:3px 18px; background:#f7dfad; border:1px solid #d59945; border-radius:11px; color:#6d4218; line-height:1.3; }
+.au-money > b { font-size:16px; color:#163f36; font-weight:600; white-space:nowrap; }
 .au-money .au-cells { display:flex; gap:26px; justify-content:flex-end; }
-.au-money .au-cells span { display:flex; align-items:baseline; gap:8px; }
-.au-money .au-cells small { font-size:15px; color:#815835; }
-.au-money .au-cells strong { font-size:20px; color:#163f36; }
-.au-money .au-cells em { font-style:normal; font-size:14px; color:#257044; }
+.au-money .au-cells span { display:flex; align-items:baseline; gap:8px; white-space:nowrap; }
+.au-money .au-cells small { font-size:14px; color:#815835; }
+.au-money .au-cells strong { font-size:18px; color:#163f36; }
+.au-money .au-cells em { font-style:normal; font-size:13px; color:#257044; }
 .au-money .au-cells .au-loss :is(strong, em, small) { color:#a8321c; }
-.au-money p { margin:0; font-size:15px; color:#654829; grid-column:1 / -1; }
-.au-money .au-hint { color:#8a4a16; }
-.auto-window.au-narrow .au-money { grid-template-columns:1fr; margin:0 19px 6px; padding:6px 12px; }
+.au-money p { margin:0; font-size:14px; color:#654829; white-space:nowrap; }
+.au-money .au-left { grid-column:1; }
+.au-money .au-hint { grid-column:2; justify-self:end; color:#8a4a16; }
+.au-money .au-cells[hidden] + .au-left { grid-column:1 / -1; }
+.auto-window.au-narrow .au-money { grid-template-columns:1fr; height:auto; margin:0 19px 6px; padding:6px 12px; }
+.au-narrow .au-money :is(.au-left, .au-hint) { grid-column:1; justify-self:start; white-space:normal; }
 .au-narrow .au-money .au-cells { justify-content:flex-start; flex-wrap:wrap; gap:4px 16px; }
