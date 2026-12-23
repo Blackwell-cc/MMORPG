@@ -484,6 +484,13 @@ export class MonsterBrain {
         // ไล่ตรงเข้าหา ทางตรงตันแล้วเลี้ยงหลบ (ไม่หาเส้นทาง)
         const step = Math.min(this.def.chaseSpeed * this.tauntSpeed * dt * (now < this.mageChillUntil ? .65 : 1), d - stopAt);
         const progress = this.moveToward(host, p, step, d, true);
+        // (G6.82) อยู่ในระยะเริ่มท่าแล้ว = ถึงเป้าแล้ว รอคูลดาวน์อยู่: ยังขยับเข้าใกล้ได้ แต่ไม่นับว่าไล่ไม่คืบ
+        // เดิมระยะหยุด (0.6 × ระยะท่า) คลาดเศษทศนิยม ก้าวที่คาดไว้ ~1e-14 px เดินได้ 0 → ครบ 1.2 วินาทีนับว่าติด เลิกไล่ เลือดเต็มกลางไฟต์
+        if (d <= next.triggerRange) {
+          this.chaseWindow = { ms: 0, gained: 0, expected: 0 };
+          this.setMode("chase");
+          return;
+        }
         // กติกาเดิม: ใน 1.2 วินาทีเข้าใกล้ได้รวมไม่ถึง 20% ของที่เดินได้ (เช่นติดลำธาร เลี้ยงไปมาไม่คืบ): เลิกไล่ เดินกลับบ้าน
         // วัดรวมทั้งช่วง ไม่ใช่ทีละก้าว เพราะที่ริมน้ำสไลม์อาจเลี้ยงออกแล้วไถลกลับสลับกันไป
         const w = this.chaseWindow;
