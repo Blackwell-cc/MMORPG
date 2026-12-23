@@ -189,7 +189,65 @@ test("G9.77 the main-thread fallback gets the same byte callback (no worker, or 
 
 test("G9.77 the worker reads the body once through readCounted and posts progress no more than every PROGRESS_MS", () => {
   const src = readFileSync(new URL("../src/art/world/bitmap-worker.ts", import.meta.url), "utf8");
-  assert.match(src, /const blob = await readCounted\(res, \(loaded, total\) => \{/);
-  assert.match(src, /if \(t - sentAt < PROGRESS_MS \|\| ac\.signal\.aborted\) return;/);
+  assert.match(src, /return readCounted\(res, \(loaded, total\) => \{/);
+  assert.match(src, /if \(t - sentAt < PROGRESS_MS \|\| signal\.aborted\) return;/);
   assert.doesNotMatch(src, /res\.blob\(\)/, "ไม่อ่านไฟล์ซ้ำ");
+  // (G9.86) ไบต์ที่หน้าเกมดาวน์โหลดแล้ว: ถอดรหัสอย่างเดียว
+  assert.match(src, /const blob = m\.blob \?\? \(await download\(m\.id, m\.url, m\.priority, ac\.signal\)\);/);
+});
+
+// (G9.86 · หัวหน้าสั่ง) ภาพแผนที่ทั้งแมพดาวน์โหลดร่วมกับมินิแมป (shared-bytes.ts) แล้วส่งไบต์ไปถอดรหัส
+test("G9.86 decodeBlob sends the downloaded bytes to the worker (no url to fetch) with the same options, and resolves with its bitmap", async () => {
+  const w = new FakeWorker();
+  const d = new BitmapDecoder(() => w, noMain);
+  const blob = { size: 1_160_000 } as unknown as Blob;
+  const p = d.decodeBlob(blob, OPTS, new AbortController().signal);
+  const go = w.lastGo();
+  assert.equal(go.blob, blob);
+  assert.equal(go.url, "");
+  assert.deepEqual(go.opts, OPTS);
+  const b = fakeBitmap("town-01");
+  w.reply({ id: go.id, bitmap: b });
+  assert.equal(await p, b);
+  assert.deepEqual(d.stat, { worker: 1, main: 0 });
+});
+
+test("G9.86 decodeBlob: abort tells the worker to stop and rejects with AbortError; no worker or a dead one decodes the same bytes on the main thread", async () => {
+  const g = globalThis as { createImageBitmap?: unknown };
+  const prev = g.createImageBitmap;
+  const made: { blob: unknown; opts: unknown }[] = [];
+  g.createImageBitmap = (blob: unknown, opts: unknown) => {
+    made.push({ blob, opts });
+    return Promise.resolve(fakeBitmap("main"));
+  };
+  try {
+    const w = new FakeWorker();
+    const d = new BitmapDecoder(() => w, noMain);
+    const ac = new AbortController();
+    const p = d.decodeBlob({} as Blob, OPTS, ac.signal);
+    const go = w.lastGo();
+    ac.abort();
+    await assert.rejects(p, { name: "AbortError" });
+    assert.deepEqual(w.sent[w.sent.length - 1], { t: "stop", id: go.id });
+    const blob = { size: 9 } as unknown as Blob;
+    const q = d.decodeBlob(blob, OPTS, new AbortController().signal);
+    w.onerror?.({});
+    assert.equal(((await q) as unknown as { name: string }).name, "main");
+    assert.deepEqual(made, [{ blob, opts: OPTS }], "เธรดถอดรหัสล่ม: ไบต์ชุดเดิมถอดในเธรดหลัก ไม่ดาวน์โหลดใหม่");
+    const none = new BitmapDecoder(() => undefined, noMain);
+    await none.decodeBlob(blob, {}, new AbortController().signal);
+    assert.equal(made.length, 2);
+    assert.deepEqual(none.stat, { worker: 0, main: 1 });
+  } finally {
+    g.createImageBitmap = prev;
+  }
+});
+
+test("G9.86 bytes of a shared download count on the decoder's byte clock (map-change screen)", () => {
+  let now = 5;
+  const d = new BitmapDecoder(() => undefined, noMain, () => now);
+  assert.equal(d.bytesAt, -Infinity);
+  now = 42;
+  d.heard();
+  assert.equal(d.bytesAt, 42);
 });

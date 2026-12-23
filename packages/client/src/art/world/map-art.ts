@@ -36,6 +36,7 @@ import { idleFrameAt, idleFrameRect, npcPhase, SPEAKER_MATCH, stillRect, type Id
 import { mapPicture, NPC_ART } from "../ui/v71-art.ts";
 import { litePortraitBitmap, loadNpcLite, type NpcLite } from "./npc-lite.ts";
 import { absoluteUrl, sharedBitmapDecoder } from "./bitmap-decode.ts";
+import { sharedBytes } from "./shared-bytes.ts";
 
 /** โฟลเดอร์ภาพของแต่ละแมพ แมพที่ไม่อยู่ในนี้ใช้พื้นแบบเดิม */
 const MAP_ART_DIRS: Readonly<Record<string, string>> = {
@@ -828,7 +829,21 @@ export class MapArt {
         const onBytes = (loaded: number, total: number): void => {
           if (this.pending.get(file) === ticket) this.partial.set(file, Math.min(0.95, loaded / total));
         };
-        const bitmap = await sharedBitmapDecoder().decode(absoluteUrl(this.urlOf(file)), opts, pri <= PRI.minimap ? "high" : "low", ac.signal, onBytes);
+        const decoder = sharedBitmapDecoder();
+        const url = absoluteUrl(this.urlOf(file));
+        // (G9.86 · หัวหน้าสั่ง) ภาพรองของพื้นที่เป็นไฟล์เดียวกับมินิแมป (v71 town-01.webp 1.16 MB): ดาวน์โหลดร่วมกับ HUD ครั้งเดียว
+        // แล้วส่งไบต์ไปถอดรหัสในเธรดถอดรหัส · ยกเลิกของเราไม่หยุดดาวน์โหลดที่มินิแมปยังรอ
+        const bitmap =
+          file === this.groundPicture && file === mapPicture(this.layout.id)
+            ? await decoder.decodeBlob(
+                await sharedBytes(url, ac.signal, (loaded, total) => {
+                  decoder.heard();
+                  onBytes(loaded, total);
+                }, "high"),
+                opts,
+                ac.signal,
+              )
+            : await decoder.decode(url, opts, pri <= PRI.minimap ? "high" : "low", ac.signal, onBytes);
         if (this.disposed || this.pending.get(file) !== ticket) {
           bitmap.close();
           return;

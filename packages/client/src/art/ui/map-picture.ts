@@ -5,6 +5,7 @@
 //   เดิม <img> ถอดรหัสตอน drawImage ครั้งแรกบนเธรดหลัก (เฟรมสะดุดตอนเข้าแมพ) และยังส่งขึ้นการ์ดจอเป็นเท็กซ์เจอร์ Phaser ที่ไม่ได้ใช้
 import { mapPicture } from "./v71-art.ts";
 import { inLine } from "./board-picture.ts";
+import { sharedBytes, sharedBytesStarted } from "../world/shared-bytes.ts";
 
 const blobs = new Map<string, Promise<Blob | undefined>>();
 const decoded = new Map<string, ImageBitmap | "loading" | "failed">();
@@ -18,9 +19,10 @@ function blobOf(mapId: string): Promise<Blob | undefined> {
     const ac = new AbortController();
     if (url) aborts.set(mapId, ac);
     p = url
-      ? // (G9.80 ต่อ 5) ผ่านคิวของภาพที่ปล่อยแล้ว ต่อหัวคิว (มินิแมปอยู่บนจอตลอด)
-        // ถือช่องจนไฟล์มาครบ (ไม่ใช่แค่หัวไฟล์)
-        inLine(() => fetch(url, { signal: ac.signal }).then((r) => (r.ok ? r.blob() : undefined)), true)
+      ? // (G9.80 ต่อ 5) ผ่านคิวของภาพที่ปล่อยแล้ว ต่อหัวคิว (มินิแมปอยู่บนจอตลอด) · ถือช่องจนไฟล์มาครบ (ไม่ใช่แค่หัวไฟล์)
+        // (G9.86 · หัวหน้าสั่ง) ดาวน์โหลดร่วมกับภาพรองของพื้นแมพ (MapArt): ไฟล์เดียวกันขอครั้งเดียว
+        // MapArt เริ่มไปแล้ว (กำลังโหลดหรือมาครบ) = ใช้ไบต์ชุดนั้นเลย ไม่เข้าคิว · ยกเลิกของเราไม่หยุดดาวน์โหลดที่ MapArt ยังรอ
+        (sharedBytesStarted(url) ? sharedBytes(url, ac.signal) : inLine(() => sharedBytes(url, ac.signal), true))
           .catch(() => undefined)
           .finally(() => {
             if (aborts.get(mapId) === ac) aborts.delete(mapId);
