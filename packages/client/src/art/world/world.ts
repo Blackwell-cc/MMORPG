@@ -482,12 +482,12 @@ export class ArtWorld implements WorldRenderer {
     return { done, total, failures, bytesAt };
   }
 
-  /** (G9.77) ขอไฟล์ภาพที่โหลดพลาดใหม่ (ภาพแมพ แผ่นมอน) · คืนจำนวนที่ขอใหม่ */
   /** (G9.80) จอแรกปิดแล้ว: เริ่มโหลดเสียงจริง (ก่อนหน้านั้นใช้เสียงสังเคราะห์) */
   arrived(): void {
     SFX_GATE.allow();
   }
 
+  /** (G9.77) ขอไฟล์ภาพที่โหลดพลาดใหม่ (ภาพแมพ แผ่นมอน) · คืนจำนวนที่ขอใหม่ */
   retryArt(): number {
     return (this.props?.art?.retryFailed() ?? 0) + retryForestSheets() + retryYoungleafAtlas();
   }
