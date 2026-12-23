@@ -2530,7 +2530,6 @@ export class FieldScene extends Phaser.Scene {
       this.pickupLog.push({ receivedAt: Date.now(), dropId: r.dropId, ok: r.ok, ...(r.reason ? { reason: r.reason } : {}), ...(r.stack ? { itemTypeId: r.stack.itemTypeId } : {}) });
       if (this.pickupLog.length > 100) this.pickupLog.shift();
     }
-    const before = r.stack ? (this.bag.get(r.stack.stackId)?.qty ?? 0) : 0;
     if (r.ok && r.stack) {
       this.bag.set(r.stack.stackId, r.stack);
       this.refreshBag();
@@ -2539,8 +2538,8 @@ export class FieldScene extends Phaser.Scene {
     const pending = this.pendingPickups.take(r.requestId);
     if (!pending) return; // คำตอบซ้ำของคำขอเดิม ไม่แจ้งซ้ำ
     if (r.ok) {
-      // (G4.26) เงินรอบ AUTO: นับจำนวนที่กองในกระเป๋าเพิ่มจริงตามที่เซิร์ฟเวอร์ส่งมา (ไม่เกินจำนวนบนพื้น)
-      if (r.stack) this.auto.picked(r.requestId, r.stack.itemTypeId, Math.min(pending.qty, r.stack.qty - before));
+      // (G4.26) เงินรอบ AUTO: เซิร์ฟเวอร์ให้ทั้งกองหรือไม่ให้เลย จึงนับจำนวนของกองนั้นตรง ๆ (เทียบกับกระเป๋าจะนับขาดเมื่อเก็บหลายกองติดกัน)
+      if (r.stack) this.auto.picked(r.requestId, r.stack.itemTypeId, pending.qty);
       this.hud.notice(TH.picked(itemName(r.stack?.itemTypeId ?? pending.itemTypeId), pending.qty), "good");
       this.hud.addChat?.({ kind: "loot", text: TH.r8.chatPicked(itemName(r.stack?.itemTypeId ?? pending.itemTypeId), pending.qty) });
       const actorId = this.self?.key;
