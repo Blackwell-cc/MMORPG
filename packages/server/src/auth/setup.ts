@@ -16,7 +16,7 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
  const allowed=new URL(origin).origin;
  if(secure&&!allowed.startsWith("https://"))throw new Error("Account origin must use HTTPS in production");
  const rates=new Map<string,{count:number;until:number}>();
- const send=(res:ServerResponse,status:number,data:unknown)=>{res.writeHead(status,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","Referrer-Policy":"no-referrer"});res.end(JSON.stringify(data))};
+ const send=(res:ServerResponse,status:number,data:unknown)=>{if(res.destroyed)return;res.writeHead(status,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","Referrer-Policy":"no-referrer"});res.end(JSON.stringify(data))};
  const middleware:Middleware=(req,res,next)=>{
   const path=(req.url??"").split("?")[0]!;
   if(!path.startsWith("/account-api/"))return next();
@@ -37,8 +37,11 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
     const key=ip+":"+path,rate=rates.get(key)??{count:0,until:now+60000};rates.set(key,rate);
     if(++rate.count>(path.endsWith("ticket")?120:20)||rates.size>2000)throw new AccountError(429,"คำขอมากเกินไป กรุณารอสักครู่");
     if(path==="/account-api/login"||path==="/account-api/register"){
+     // (G17.35) รอคิวตรวจรหัสผ่านตามลำดับ · ปิดหน้าระหว่างรอ = ออกจากคิว
+     const leaving=new AbortController();res.on("close",()=>{if(!res.writableFinished)leaving.abort()});
+     const turn={who:ip,signal:leaving.signal};
      const input=await body(req);
-     const result=path.endsWith("register")?await accounts.register(input.username,input.password,entry?[]:input.legacy):await accounts.login(input.username,input.password);
+     const result=path.endsWith("register")?await accounts.register(input.username,input.password,entry?[]:input.legacy,turn):await accounts.login(input.username,input.password,turn);
      res.setHeader("Set-Cookie",cookieName+"="+result.token+"; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800"+(secure?"; Secure":""));
      return send(res,200,{username:result.username});
     }
