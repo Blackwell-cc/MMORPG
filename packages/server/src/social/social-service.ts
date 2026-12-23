@@ -67,6 +67,8 @@ export class SocialService {
   readonly #cardWait = new Set<string>();
   /** ถามบันทึกแล้วไม่มีตัวละครนี้ (ข้ามในรายชื่อ ไม่รอ) */
   readonly #unknown = new Set<string>();
+  /** (G1.28) ตัวละครที่ถูกลบตั้งแต่เปิดเซิร์ฟเวอร์ (forgetPlayer) · ผลโหลดที่มาทีหลังกรองตัวนี้ออกเสมอ */
+  readonly #gone = new Set<string>();
   /** ที่นั่งที่เห็นในรอบล่าสุด (เชื่อมต่ออยู่) */
   #present = new Map<string, Presence>();
   /** หายจากห้อง (ย้ายแมพ/หลุด) ยังนับออนไลน์จนครบ travelGraceMs */
@@ -119,6 +121,31 @@ export class SocialService {
   stop(): void {
     if (this.#timer) clearInterval(this.#timer);
     this.#timer = undefined;
+  }
+
+  /**
+   * (G1.28 แชมป์ ทีม H 23 ธ.ค. 2026) ตัวละครถูกลบ: auth/character-entry.ts เรียกหลังลบสำเร็จเท่านั้น
+   * ลืมทุกอย่างของตัวนี้ในหน่วยความจำ แล้วโหลดรายชื่อของคนที่มีตัวนี้ (เพื่อน คำขอเข้า คำขอออก) และคนที่กำลังโหลดอยู่ใหม่จากบันทึก
+   * คนออนไลน์จึงได้รายชื่อใหม่ในรอบส่งถัดไปโดยไม่ต้องเข้าเกมใหม่ · ขอเป็นเพื่อนหรือดูโปรไฟล์ด้วยรหัสนี้ = not-found
+   * ผลโหลดรายชื่อหรือชื่อที่ค้างอยู่ตอนเรียกไม่ทำให้ตัวนี้กลับมา (#gone) · เสร็จเมื่อโหลดใหม่ครบ
+   */
+  forgetPlayer(playerId: string): Promise<void> {
+    this.#gone.add(playerId);
+    this.#unknown.add(playerId);
+    for (const memory of [this.#cards, this.#away, this.#lastSeen, this.#sent, this.#requests, this.#graphs, this.#profileTimes, this.#present] as Map<string, unknown>[]) {
+      memory.delete(playerId);
+    }
+    const viewers = new Set(this.#loading.keys());
+    for (const [viewer, graph] of this.#graphs) {
+      if (this.#names(graph, playerId)) {
+        viewers.add(viewer);
+        this.#graphs.set(viewer, this.#withoutGone(graph));
+      }
+    }
+    viewers.delete(playerId);
+    return Promise.all([...viewers].map((viewer) => this.#load(viewer))).then(() => {
+      for (const viewer of viewers) this.#push(viewer);
+    });
   }
 
   /** (G11.5 ทีม ค) ต่อรายการบล็อก · ไม่ต่อ = ไม่มีใครบล็อกใคร */
@@ -239,7 +266,7 @@ export class SocialService {
     this.#gen.set(playerId, gen);
     const p = ledger.friendGraph(playerId).then(
       (graph) => {
-        if (this.#gen.get(playerId) === gen) this.#graphs.set(playerId, graph);
+        if (this.#gen.get(playerId) === gen && !this.#gone.has(playerId)) this.#graphs.set(playerId, this.#withoutGone(graph));
         return this.#graphs.get(playerId);
       },
       (err) => {
@@ -272,13 +299,25 @@ export class SocialService {
     return ledger
       .playerCards([...want])
       .then((cards) => {
-        for (const c of cards) if (!this.#cards.has(c.playerId)) this.#cards.set(c.playerId, c);
+        for (const c of cards) if (!this.#cards.has(c.playerId) && !this.#gone.has(c.playerId)) this.#cards.set(c.playerId, c);
         for (const id of want) if (!this.#cards.has(id)) this.#unknown.add(id);
       })
       .catch((err) => console.error("[friends] โหลดชื่อเพื่อนไม่สำเร็จ", err))
       .finally(() => {
         for (const id of want) this.#cardWait.delete(id);
       });
+  }
+
+  /** (G1.28) รายชื่อนี้มีตัวละครนี้ไหม (เพื่อน คำขอเข้า คำขอออก) */
+  #names(graph: FriendGraph, playerId: string): boolean {
+    return graph.friends.some((f) => f.friendId === playerId) || graph.incoming.some((r) => r.playerId === playerId) || graph.outgoing.some((r) => r.playerId === playerId);
+  }
+
+  /** (G1.28) ตัดตัวละครที่ถูกลบออกจากรายชื่อ (ไม่มีใครถูกลบ = รายชื่อเดิม) */
+  #withoutGone(graph: FriendGraph): FriendGraph {
+    if (this.#gone.size === 0) return graph;
+    const keep = (id: string) => !this.#gone.has(id);
+    return { friends: graph.friends.filter((f) => keep(f.friendId)), incoming: graph.incoming.filter((r) => keep(r.playerId)), outgoing: graph.outgoing.filter((r) => keep(r.playerId)) };
   }
 
   #who(playerId: string): { name: string; level: number } | undefined {
@@ -340,10 +379,11 @@ export class SocialService {
     const id = fieldOf(raw, "targetId");
     const name = fieldOf(raw, "targetName");
     if (typeof id === "string" && id.length > 0 && id.length <= MAX_TARGET_ID) {
+      if (this.#gone.has(id)) return { ok: false, reason: "not-found" };
       const on = this.#online(id);
       if (on) return { ok: true, playerId: id, name: on.name };
       const card = this.#cards.get(id) ?? (ledger ? (await ledger.playerCards([id]))[0] : undefined);
-      if (!card) return { ok: false, reason: "not-found" };
+      if (!card || this.#gone.has(id)) return { ok: false, reason: "not-found" };
       this.#cards.set(id, card);
       return { ok: true, playerId: id, name: card.name };
     }
