@@ -77,48 +77,91 @@ export class SaveSoon<T> {
   }
 }
 
-/** (G12.16) ตีเป้าเดิมนานเท่านี้โดยเลือด+โล่ไม่ลงต่ำกว่าเดิมเลย = ตีไม่เข้า (เช่นยิงข้ามลำธาร เซิร์ฟเวอร์รีเซ็ตเลือดทุกครั้ง) */
+/** (G12.16) ตีเป้าเดิมนานเท่านี้ (นับเฉพาะเวลาที่ตีจริง) โดยมันถูกคืนเลือดซ้ำ ๆ หรือเลือดเต็มอยู่ตลอด = ตีไม่เข้า (เช่นยิงข้ามลำธาร) */
 export const AUTO_STALL_MS = 8000;
-/** (G12.16) ข้ามมอนตัวที่ตีไม่เข้านานเท่านี้ แล้วไปตัวถัดไป (ไม่หยุดล่า ไม่ขึ้นข้อความ) */
+/** (G12.16) เลือดไม่ลดต่ำกว่าเดิมเลยนานเท่านี้ แม้ไม่เต็ม = ฟื้นเร็วเท่าที่เราตี ก็ข้าม */
+export const AUTO_STALL_SLOW_MS = 20_000;
+/** (G12.16) ข้ามมอนตัวที่ตีไม่เข้านานเท่านี้ แล้วไปตัวถัดไป (ไม่หยุดล่า ไม่ขึ้นข้อความ) · ตัวนั้นตายหรือเกิดใหม่ = เลิกข้าม */
 export const AUTO_STALL_SKIP_MS = 20_000;
+/** เลือด+โล่ตั้งแต่สัดส่วนนี้ของค่าสูงสุดที่เห็น = "กลับมาเกือบเต็ม" */
+export const AUTO_STALL_NEAR_FULL = 0.95;
+/** ถูกคืนเกือบเต็มกี่ครั้งถึงนับว่าคืนซ้ำ ๆ */
+const STALL_RESTORES = 3;
 /** ช่วงห่างระหว่างการตัดสินใจตีสองครั้งที่นับเป็นเวลาตีได้มากที่สุด: ช่วงเดินเข้าหา เก็บของ หรือพัก ไม่นับ */
 const STALL_GAP_MS = 1000;
 
 /**
- * (G12.16) จำเลือด+โล่ต่ำสุดที่เห็นของเป้าที่กำลังตี · ตีครบ AUTO_STALL_MS (นับเฉพาะเวลาที่ตีจริง) โดยไม่มีค่าต่ำใหม่ = ตีไม่เข้า
- * ค่อย ๆ ลดลงทีละน้อยแต่ลงจริง = ไม่นับว่าตีไม่เข้า · เปลี่ยนเป้า = เริ่มนับใหม่ · ตัดสินฝั่งไคลเอนต์เท่านั้น กติกาเซิร์ฟเวอร์ไม่เปลี่ยน
+ * (G12.16) ดูว่าเป้าที่ AUTO กำลังตี "ตีเข้า" ไหม จากเลือด+โล่ (นับเฉพาะเวลาที่ตีจริง)
+ * - คืนเกือบเต็ม = เลือดลงต่ำกว่า 95% ของค่าสูงสุดแล้วกลับมาถึง 95%: เริ่มนับค่าต่ำสุดใหม่จากตรงนั้น
+ *   (ฟื้นครั้งเดียวกลางไฟต์ หรือมอนเกิดใหม่รหัสเดิม แล้วสู้ปกติ = ไม่ข้าม)
+ * - ข้ามเมื่อ: คืนเกือบเต็มตั้งแต่ 3 ครั้ง และตีมาแล้ว 8 วินาทีนับจากครั้งแรก (ยิงข้ามน้ำ เซิร์ฟเวอร์คืนเลือดทุกครั้ง)
+ *   หรือ 8 วินาทีไม่มีค่าต่ำใหม่ขณะยังเกือบเต็ม (ตีไม่เข้าเลย) หรือ 20 วินาทีไม่มีค่าต่ำใหม่เลย (ฟื้นเท่าที่ตี)
+ * ตัดสินฝั่งไคลเอนต์เท่านั้น กติกาเซิร์ฟเวอร์ไม่เปลี่ยน
  */
 export class StallWatch {
   private id: string | undefined;
+  private high = 0;
   private low = Number.POSITIVE_INFINITY;
   private spent = 0;
+  private restores = 0;
+  private restoreSpent = 0;
+  private dipped = false;
   private last = 0;
 
   /** เรียกทุกครั้งที่ AUTO สั่งตีเป้านี้ · คืน true = ตีไม่เข้าแล้ว ให้ข้ามตัวนี้ */
   attack(target: { id: string; hp: number; shield?: number | undefined }, now: number): boolean {
     const life = target.hp + Math.max(0, target.shield ?? 0);
     if (target.id !== this.id) {
+      this.clear();
       this.id = target.id;
-      this.low = life;
-      this.spent = 0;
+      this.high = this.low = life;
       this.last = now;
       return false;
     }
-    this.spent += Math.min(Math.max(0, now - this.last), STALL_GAP_MS);
+    const dt = Math.min(Math.max(0, now - this.last), STALL_GAP_MS);
     this.last = now;
+    this.spent += dt;
+    if (this.restores > 0) this.restoreSpent += dt;
+    if (life > this.high) this.high = life;
+    const nearFull = life >= this.high * AUTO_STALL_NEAR_FULL;
+    if (!nearFull) this.dipped = true;
+    else if (this.dipped) {
+      // ถูกคืนเกือบเต็ม: นับค่าต่ำสุดใหม่จากตรงนี้ (ไฟต์ปกติหลังฟื้นต้องไม่ถูกข้ามเพราะค่าต่ำเก่า)
+      this.dipped = false;
+      this.restores += 1;
+      this.low = life;
+      this.spent = 0;
+    }
     if (life < this.low) {
       this.low = life;
       this.spent = 0;
-      return false;
     }
-    if (this.spent < AUTO_STALL_MS) return false;
-    this.clear();
-    return true;
+    const stalled = (this.restores >= STALL_RESTORES && this.restoreSpent >= AUTO_STALL_MS)
+      || (nearFull && this.spent >= AUTO_STALL_MS)
+      || this.spent >= AUTO_STALL_SLOW_MS;
+    if (stalled) this.clear();
+    return stalled;
   }
 
   clear(): void {
     this.id = undefined;
+    this.high = 0;
     this.low = Number.POSITIVE_INFINITY;
-    this.spent = 0;
+    this.spent = this.restores = this.restoreSpent = 0;
+    this.dipped = false;
+  }
+}
+
+/**
+ * (G12.16) รายการข้ามผูกกับรหัสมอน: ตัวที่ข้ามไว้ตาย หายไป หรือหมดเวลาข้าม = เอาออกจากรายการ
+ * มอนเกิดใหม่ใช้รหัสเดิม (คนอื่นฆ่าตัวที่เราข้าม แล้วมันเกิดใหม่ใน 4 วินาที) ต้องตีได้อีก
+ */
+export function releaseStalled(stalled: Set<string>, avoid: Map<string, number>, alive: (id: string) => boolean): void {
+  for (const id of stalled) {
+    if (!avoid.has(id)) stalled.delete(id);
+    else if (!alive(id)) {
+      avoid.delete(id);
+      stalled.delete(id);
+    }
   }
 }
