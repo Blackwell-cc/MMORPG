@@ -6,7 +6,8 @@ import { borderImage, mapPicture, QUEST_UI, questArt } from "../ui/v71-art.ts";
 import { prefetchMapPictures } from "../ui/map-picture.ts";
 import { NOTICE_LAYER_Z } from "../../logic/notice-layer.ts";
 
-const BASE = `${import.meta.env.BASE_URL}art/v62/`;
+// import.meta.env มีเฉพาะตอนรันผ่าน Vite (เทสต์ node ไม่มี) ใช้ "/" แทน เหมือน v71-art.ts
+const BASE = `${import.meta.env?.BASE_URL ?? "/"}art/v62/`;
 
 export interface HudAsset {
   key: string;
@@ -62,7 +63,9 @@ export function hudFontsReady(): Promise<void> {
 
 /** ให้ฉากโหลดภาพพร้อมไฟล์อื่นตอน preload · ภาพแผนที่ v71 โหลดเป็นไฟล์ไว้ก่อน (ยังไม่ถอดรหัส ไม่ขึ้นการ์ดจอ) */
 export function queueHudAssets(scene: Phaser.Scene): void {
-  for (const a of Object.values(HUD_ASSETS)) {
+  for (const [name, a] of Object.entries(HUD_ASSETS)) {
+    // (G9.80) พื้นทุ่ง V34 (2.4 MB) ใช้แค่มินิแมปของแมพที่ไม่มีภาพแผนที่ (mapArt โหลดเองผ่าน hudImage เมื่อใช้)
+    if (name === "meadow") continue;
     if (!scene.textures.exists(a.key)) scene.load.image(a.key, a.url);
   }
   void prefetchMapPictures();

@@ -40,10 +40,45 @@ export const OLD_WARRIOR: boolean = typeof location !== "undefined" && new URLSe
  * วัด 23 ธ.ค.: เข้าเกมครั้งแรก 122 วินาที ตัวโหลดก่อนเข้าฉากโหลด 13–14 MB ที่จอแรกไม่ได้ใช้ราว 9.8 MB
  */
 export const OLD_WARRIOR_ART: readonly WorldArtName[] = ["run", "combo", "between"];
+/**
+ * (G9.80) ภาพที่ไม่โหลดตอนเปิดเกม โหลดเมื่อใช้ครั้งแรกด้วย worldPicture()
+ * meadow (2.4 MB) = พื้นสำรองของแมพที่ไม่มีภาพแยกชิ้น (เมืองและทุ่งเฟส 1 มีภาพแยกชิ้นทั้งคู่ จึงไม่ได้ใช้)
+ */
+export const ON_DEMAND_ART: readonly WorldArtName[] = ["meadow"];
 
-/** (G9.80) ภาพที่ตัวโหลดก่อนเข้าฉากโหลด: ทั้งหมดยกเว้นแผ่นภาพ Warrior เดิม (เว้นแต่ ?warrior=old) */
+/** (G9.80) ภาพที่ตัวโหลดก่อนเข้าฉากโหลด: ทั้งหมดยกเว้นภาพที่โหลดเมื่อใช้ และแผ่นภาพ Warrior เดิม (เว้นแต่ ?warrior=old) */
 export function bootWorldArt(oldWarrior: boolean = OLD_WARRIOR): WorldArtName[] {
-  return (Object.keys(WORLD_ART) as WorldArtName[]).filter((n) => oldWarrior || !OLD_WARRIOR_ART.includes(n));
+  return (Object.keys(WORLD_ART) as WorldArtName[]).filter(
+    (n) => !ON_DEMAND_ART.includes(n) && (oldWarrior || !OLD_WARRIOR_ART.includes(n)),
+  );
+}
+
+/** (G9.80) โหลดพลาด: ขอใหม่ได้หลังเวลานี้ (render เรียกทุกเฟรม ไม่ขอซ้ำทุกเฟรม) */
+const PICTURE_RETRY_MS = 5000;
+const pictures = new Map<WorldArtName, { img: HTMLImageElement; ready: boolean; retryAt?: number }>();
+
+/**
+ * (G9.80) ภาพที่โหลดเมื่อใช้ครั้งแรก: ฉากโหลดไว้แล้วใช้ของฉาก ไม่มีก็เริ่มโหลดเองแล้วคืน undefined จนกว่าภาพจะมา
+ * โหลดพลาด = undefined ต่อไปและขอใหม่หลัง PICTURE_RETRY_MS ไม่โยนข้อผิดพลาด
+ */
+export function worldPicture(scene: Phaser.Scene, name: WorldArtName, now: number = performance.now()): HTMLImageElement | undefined {
+  const a = WORLD_ART[name];
+  if (scene.textures.exists(a.key)) return scene.textures.get(a.key).getSourceImage() as HTMLImageElement;
+  const have = pictures.get(name);
+  if (have?.ready) return have.img;
+  if (have && (have.retryAt === undefined || now < have.retryAt)) return undefined;
+  const img = new Image();
+  img.decoding = "async";
+  const entry: { img: HTMLImageElement; ready: boolean; retryAt?: number } = { img, ready: false };
+  img.onload = () => {
+    entry.ready = true;
+  };
+  img.onerror = () => {
+    entry.retryAt = performance.now() + PICTURE_RETRY_MS;
+  };
+  img.src = urlOf(a);
+  pictures.set(name, entry);
+  return undefined;
 }
 
 export function preloadWorldArt(scene: Phaser.Scene): void {

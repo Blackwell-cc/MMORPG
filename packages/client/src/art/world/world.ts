@@ -63,7 +63,7 @@ import {
 } from "./codex/painters.js";
 import { paintDash, durationS as DASH_FX_S } from "./codex/dash-v82/paint-dash.mjs";
 import { paintWalkMarker, durationS as WALK_FX_S } from "./codex/walk-marker-v96/paint-walk-marker.mjs";
-import { ICON_COIN, iconRect, worldImages, type WorldImages } from "./assets.ts";
+import { ICON_COIN, iconRect, worldImages, worldPicture, type WorldImages } from "./assets.ts";
 import { ArcherArt } from "./archer-art.ts";
 import { BurstArt } from "./archer-burst.ts";
 import { RootArt } from "./archer-roots.ts";
@@ -1155,12 +1155,11 @@ export class ArtWorld implements WorldRenderer {
   }
 
   /** พื้นชั่วคราว: ภาพทุ่งจากต้นแบบ HUD V34 ขยายเต็มแผนที่ ปรับสีแบบ screen.mjs (รอชิ้นพื้นจริงจาก Codex) */
-  private buildGround(img: WorldImages): HTMLCanvasElement {
+  private buildGround(src: HTMLImageElement): HTMLCanvasElement {
     const c = document.createElement("canvas");
     c.width = Math.max(1, this.worldW);
     c.height = Math.max(1, this.worldH);
     const g = c.getContext("2d")!;
-    const src = img.meadow;
     const s = Math.max(c.width / src.width, c.height / src.height);
     const dw = src.width * s;
     const dh = src.height * s;
@@ -1175,7 +1174,11 @@ export class ArtWorld implements WorldRenderer {
     if (!img || this.worldW === 0) return;
     const art = this.props?.art;
     // แมพที่มีภาพแยกชิ้นไม่ต้องสร้างพื้นผืนใหญ่ (แมพ 7680×4320 จะกินหน่วยความจำหลายร้อย MB)
-    if (!art) this.ground ??= this.buildGround(img);
+    // (G9.80) พื้นสำรอง (ทุ่ง V34) ไม่โหลดตอนเปิดเกม: แมพไม่มีภาพแยกชิ้นใช้ครั้งแรกจึงโหลด ระหว่างรอไม่วาดพื้น แล้วสร้างเมื่อภาพมา
+    if (!art && !this.ground) {
+      const meadow = worldPicture(this.scene, "meadow");
+      if (meadow) this.ground = this.buildGround(meadow);
+    }
     const dpr = this.syncCanvas();
     const ctx = this.ctx;
     const cam = this.scene.cameras.main;

@@ -28,7 +28,7 @@ test("G9.80 start loader: no old warrior sheet (run, combo, between) unless ?war
   assert.ok(urls.some((u) => u.endsWith("warrior/idle.png")), "หน้า Warrior (idle) ยังโหลด");
   assert.ok(urls.some((u) => u.endsWith("v99g/rig.png")), "โครง V99g ยังโหลด");
   // ?warrior=old = โหลดครบเหมือนเดิม
-  assert.deepEqual(bootWorldArt(true), Object.keys(WORLD_ART));
+  assert.deepEqual(bootWorldArt(true), Object.keys(WORLD_ART).filter((n) => n !== "meadow"));
   for (const n of OLD_WARRIOR_ART) assert.ok(!bootWorldArt(false).includes(n), n);
 });
 
@@ -49,4 +49,102 @@ test("G9.80 an image the start loader skipped is a quiet blank, not Phaser's mis
   } finally {
     (globalThis as { document?: unknown }).document = prev;
   }
+});
+
+/** แทน Image ของเบราว์เซอร์: จดไฟล์ที่ขอ ให้เทสต์สั่งโหลดเสร็จหรือพลาดเอง */
+class FakeImage {
+  static made: FakeImage[] = [];
+  src = "";
+  decoding = "";
+  onload: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  constructor() {
+    FakeImage.made.push(this);
+  }
+}
+
+/** ตัวโหลด HUD ในเทสต์: จดภาพที่ฉากขอและไฟล์ที่ fetch ขอ */
+async function hudLoaderUrls(): Promise<{ images: string[]; fetched: string[] }> {
+  const g = globalThis as { document?: unknown; fetch?: unknown };
+  const prev = { document: g.document, fetch: g.fetch };
+  const fetched: string[] = [];
+  g.document = { getElementById: () => ({}), fonts: { load: () => Promise.resolve([]) } };
+  g.fetch = (url: string) => {
+    fetched.push(String(url));
+    return Promise.resolve({ ok: false });
+  };
+  try {
+    const { queueHudAssets } = await import("../src/art/hud/assets.ts");
+    const { scene, urls } = fakeScene();
+    queueHudAssets(scene);
+    return { images: urls, fetched };
+  } finally {
+    g.document = prev.document;
+    g.fetch = prev.fetch;
+  }
+}
+
+test("G9.80 start loaders: hud/meadow.png (2.4 MB) is not fetched before the game opens", async () => {
+  const world = fakeScene();
+  preloadWorldArt(world.scene);
+  assert.ok(!world.urls.some((u) => u.endsWith("hud/meadow.png")), "ตัววาดโลก");
+  const hud = await hudLoaderUrls();
+  assert.ok(!hud.images.some((u) => u.endsWith("hud/meadow.png")), "HUD");
+  assert.ok(hud.images.some((u) => u.endsWith("hud/icons.png")), "ไอคอน HUD ยังโหลด");
+});
+
+test("G9.80 a map without map art: the meadow ground loads on first use and arrives; a failed load retries after 5 s", async () => {
+  const g = globalThis as { Image?: unknown };
+  const prev = g.Image;
+  g.Image = FakeImage;
+  FakeImage.made = [];
+  try {
+    const { worldPicture } = await import("../src/art/world/assets.ts");
+    const { scene } = fakeScene();
+    assert.equal(worldPicture(scene, "meadow", 0), undefined, "ยังไม่มา");
+    assert.equal(FakeImage.made.length, 1);
+    assert.ok(FakeImage.made[0]!.src.endsWith("art/v62/hud/meadow.png"), FakeImage.made[0]!.src);
+    assert.equal(worldPicture(scene, "meadow", 100), undefined, "กำลังโหลด");
+    assert.equal(FakeImage.made.length, 1, "ไม่ขอซ้ำทุกเฟรม");
+    // โหลดพลาด: ไม่ขอใหม่ก่อน 5 วินาที แล้วขอใหม่
+    FakeImage.made[0]!.onerror!();
+    const failedAt = performance.now();
+    assert.equal(worldPicture(scene, "meadow", failedAt + 4000), undefined);
+    assert.equal(FakeImage.made.length, 1, "ยังไม่ขอใหม่");
+    assert.equal(worldPicture(scene, "meadow", failedAt + 5001), undefined, "ขอใหม่");
+    assert.equal(FakeImage.made.length, 2);
+    FakeImage.made[1]!.onload!();
+    assert.equal(worldPicture(scene, "meadow", failedAt + 5100), FakeImage.made[1], "ภาพพื้นสำรองมาแล้ว");
+    // ฉากโหลดภาพไว้แล้ว (หน้าทดลอง HUD) ใช้ของฉาก
+    const loaded = fakeScene([WORLD_ART.meadow.key]);
+    assert.deepEqual(worldPicture(loaded.scene, "meadow"), { key: WORLD_ART.meadow.key });
+  } finally {
+    g.Image = prev;
+  }
+});
+
+test("G9.80 the minimap of a map without a map picture still gets the meadow picture, loaded when drawn", async () => {
+  const g = globalThis as { Image?: unknown };
+  const prev = g.Image;
+  g.Image = FakeImage;
+  FakeImage.made = [];
+  try {
+    const { HUD_ASSETS, hudImage, mapArt } = await import("../src/art/hud/assets.ts");
+    assert.equal(mapArt("no-picture-01"), HUD_ASSETS.meadow);
+    const { scene } = fakeScene();
+    let arrived: unknown;
+    assert.equal(hudImage(scene, mapArt("no-picture-01"), (img) => (arrived = img)), undefined);
+    assert.ok(FakeImage.made[0]!.src.endsWith("art/v62/hud/meadow.png"));
+    FakeImage.made[0]!.onload!();
+    assert.equal(arrived, FakeImage.made[0]);
+  } finally {
+    g.Image = prev;
+  }
+});
+
+test("G9.80 world renderer: the stand-in ground is built from worldPicture only when the map has no map art", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../src/art/world/world.ts", import.meta.url), "utf8");
+  assert.match(src, /if \(!art && !this\.ground\) \{\s*const meadow = worldPicture\(this\.scene, "meadow"\);\s*if \(meadow\) this\.ground = this\.buildGround\(meadow\);/);
+  assert.doesNotMatch(src, /img\.meadow/, "ไม่อ่านพื้นทุ่งจากชุดภาพที่โหลดตอนเปิดเกม");
 });
