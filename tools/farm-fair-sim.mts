@@ -56,6 +56,7 @@ const { AUTO_DEFAULT, AUTO_DEFAULT_SKILLS, ARCHER_HUNT_SKILLS, huntOrder, huntSu
 const { RouteGrid, findRoute, RouteFollower } = await import(P("client/src/logic/route.ts"));
 const { collisionFor } = await import(P("client/src/logic/map-collision.ts"));
 const { waterBetween } = await import(P("client/src/logic/auto-water.ts"));
+const { STEP_BACK, STEP_BACK_ID, stepBackDone, stepReachable } = await import(P("client/src/logic/auto-step-back.ts"));
 const { PLAYER } = await import(P("shared/src/data/player.ts"));
 const { SKILL_BY_ID } = await import(P("shared/src/data/growth.ts"));
 const { createServer } = await import(P("server/src/app.ts"));
@@ -104,6 +105,11 @@ const KITE = Number(opt("kite", "0"));
  * เดินออกจากจุดกลางของพวกมัน dist px แล้วยิงต่อ · เว้น pauseMs ก่อนถอยครั้งต่อไป · Warrior ไม่ใช้
  */
 const RETREAT = opt("retreat", "") ? opt("retreat", "").split(",").map(Number) as [number, number, number, number] : undefined;
+/**
+ * (G6.85 แชมป์ D) --step-back: ถอยของ AUTO จริง (client/src/logic/auto-step-back.ts ผ่าน huntOrder) แทน --retreat ของตัวจำลอง
+ * ค่าเดียวกับ --retreat 50,2,4000,220 · เพิ่มตรวจขอบแมพ ประตู ตัวผู้เล่นชนของ เลี่ยงทางที่มอนเยอะ · ไม่รู้ว่าสกิลค้างอยู่ (busy=false)
+ */
+const STEP = args.includes("--step-back");
 const STEP_MS = 50;
 const AUTO_EVERY = 3; // 150 ms (เกม 140 ms)
 const POINTS = (level: number) => (level - 1) * 3;
@@ -212,7 +218,7 @@ function huntList(job: Job): string[] {
 
 async function runOne(spec: Spec, index: number) {
   // รหัสผู้เล่นมีความยาวจำกัด: ใช้ตัวย่อ (ลำดับรอบทำให้ไม่ซ้ำ)
-  const key = `f${index}-${spec.map.slice(0, 6)}-${spec.job.slice(0, 2)}${spec.level}-${spec.load.tag}-${spec.spot}-k${KITE}r${RETREAT ? 1 : 0}`;
+  const key = `f${index}-${spec.map.slice(0, 6)}-${spec.job.slice(0, 2)}${spec.level}-${spec.load.tag}-${spec.spot}-k${KITE}r${RETREAT ? 1 : 0}${STEP ? "s" : ""}`;
   const playerId = await makeCharacter(spec, key);
   const clock = { t: 2_000_000 };
   configureFieldRoom({ manualClock: clock, arrivalGuardMs: 0 });
@@ -324,6 +330,8 @@ async function runOne(spec: Spec, index: number) {
   let engagedMax = 0, engagedSum = 0, engagedTicks = 0, kites = 0, retreats = 0, retreatUntil = 0, retreatGoal: Point | undefined;
   // ระยะถึงมอนที่สู้กับเราอยู่ตัวที่ใกล้สุด (เฉพาะช่วงที่มีมอนเล็งเรา)
   let nearSum = 0, nearTicks = 0, nearInside = 0;
+  let stepGoal: Point | undefined, stepAt = 0, stepUntil = 0;
+  const gates = (room.fieldLayout.links ?? []).filter((l: any) => l.to);
   const T = MINUTES * 60_000;
   const t0 = clock.t;
   for (let step = 0; clock.t - t0 < T; step++) {
@@ -374,11 +382,15 @@ async function runOne(spec: Spec, index: number) {
         if (d.priorityOwnerId && d.priorityOwnerId !== playerId && now < d.priorityUntil) return;
         drops.push({ id, x: d.x, y: d.y, gear: !!equipmentOf(d.itemTypeId) });
       });
+      if (stepGoal && stepBackDone(stepGoal, stepAt, me, now)) stepGoal = undefined;
+      const stepBack = STEP && job !== "warrior" ? { ranged: true, hp: me.hp, maxHp: me.maxHp, now, until: stepUntil, busy: false, goal: stepGoal,
+        reachable: (a: Point, b: Point) => stepReachable(sight, water, gates, a, b) } : undefined;
       let order = huntOrder({
         me, anchor, config, contested: () => false, mage: job === "mage", archer: job === "archer", archerReach: job === "archer" ? archerRange(me, now) : undefined,
         mobs, drops, ready, focus, avoid: (id: string) => now < (backoff.get("avoid:" + id) ?? 0),
-        clear: (q: Point) => lineOfSight(sight, me, q), water,
+        clear: (q: Point) => lineOfSight(sight, me, q), water, stepBack,
       });
+      if (order.kind === "approach" && order.id === STEP_BACK_ID && !stepGoal) { stepGoal = order.point; stepAt = now; stepUntil = now + STEP_BACK.pauseMs; retreats++; }
       if (KITE > 0 && job !== "warrior" && order.kind !== "pickup") {
         // มอนที่กำลังไล่หรือง้างท่า (เครื่องผู้เล่นเห็น mode) และอยู่ใกล้กว่า KITE · ตัวที่ยืนเฉยไม่นับ
         const close = mobs.filter((m) => (m.mode === "chase" || m.mode === "windup") && Math.hypot(m.x - me.x, m.y - me.y) < KITE);
@@ -466,7 +478,7 @@ async function runOne(spec: Spec, index: number) {
     kills: rewards.length, killsPerMin: Math.round(10 * rewards.length / minutes) / 10, expPerMin: Math.round(exp / minutes),
     hitsTaken: taken.filter((h: any) => h.damage > 0).length, dmgTaken: taken.reduce((s: number, h: any) => s + h.damage, 0), hitsDealt: dealt.length,
     lootCoinsPerMin: Math.round(lootValue / minutes), potionCoinsPerMin: Math.round(potionCost / minutes),
-    kite: KITE, kiteSteps: kites, retreat: RETREAT?.join(",") ?? "", retreats,
+    kite: KITE, kiteSteps: kites, retreat: STEP ? "auto" : RETREAT?.join(",") ?? "", retreats,
     nearAttackerPx: nearTicks ? Math.round(nearSum / nearTicks) : null, attackerWithin200Pct: nearTicks ? Math.round(100 * nearInside / nearTicks) : null, hpPotions: used.hp, mpPotions: used.mp, engagedMax, engagedAvg: Math.round(10 * engagedSum / Math.max(1, engagedTicks)) / 10,
     atk: stats.atk, def: stats.def, maxHp: stats.maxHp, maxMp: stats.maxMp, skills: Object.entries(ranks).filter(([, r]) => r > 0).map(([id, r]) => `${id.split(".").slice(-2).join(".")}:${r}`).join(" "),
   };

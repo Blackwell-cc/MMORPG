@@ -8,6 +8,7 @@ import { MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import { MAGE_SKILL_BOOK, MAGE_SKILLS } from "@upclass/shared/data/mage-skills.ts";
 import { trialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import type { HotbarLayout } from "./hotbar-items.ts";
+import { STEP_BACK, STEP_BACK_ID, stepBackPoint, type StepBack } from "./auto-step-back.ts";
 
 export type Point = { x: number; y: number };
 export type AutoChoice = {
@@ -246,7 +247,7 @@ export function huntSupplies(
   return use ? {use} : {};
 }
 
-type Mob = Point & { id: string; typeId: string; hp: number; maxHp: number; shield?: number; shieldMax?: number };
+type Mob = Point & { id: string; typeId: string; hp: number; maxHp: number; shield?: number; shieldMax?: number; mode?: string };
 type Drop = Point & { id:string; gear:boolean };
 type PlanInput = {
   me: Point; anchor: Point; mage: boolean; archer?: boolean; archerReach?: number; focus?: string | undefined; config: AutoChoice;
@@ -262,6 +263,8 @@ type PlanInput = {
   taken?: ((s: AutoSite) => boolean) | undefined;
   /** มอนที่ถูกตีไปแล้วนี้มีผู้เล่นอื่นกำลังสู้อยู่ด้วยไหม · ไม่ส่งมา = นับว่ามี (ข้ามทุกตัวที่ไม่เต็ม เหมือนเดิม) */
   contested?: (m:Mob) => boolean;
+  /** (G6.85) Archer และ Mage: ถอยนาน ๆ ครั้งเมื่อ HP ต่ำและมอนไล่หลายตัว (auto-step-back.ts) · ไม่ส่งมา = ไม่ถอย */
+  stepBack?: StepBack | undefined;
 };
 export type HuntOrder =
   | {kind:"pickup"; id:string}
@@ -284,6 +287,12 @@ export function huntOrder(input: PlanInput): HuntOrder {
     distance(anchor,m) <= radius + AUTO_FINISH_MARGIN && input.water(anchor,m);
   const drop = input.drops.filter(d => inside(d) && !avoid(d.id) && (d.gear ? config.gear : config.loot)).sort(nearest)[0];
   if (drop && distance(me, drop) <= CONTACT_RADIUS) return { kind:"pickup", id:drop.id };
+  // (G6.85) ถอยก่อนเลือกเป้า: ถอยค้างอยู่ = เดินต่อ · ไม่งั้นดูว่าควรเริ่มถอยไหม (ในวงล่า หรือใกล้สมาชิกที่ติดตาม)
+  if (input.stepBack) {
+    const area = {anchor, radius: config.roam && !config.follow ? undefined : radius};
+    const goal = input.stepBack.goal ?? stepBackPoint(me, input.mobs, area, input.stepBack);
+    if (goal) return {kind:"approach", id:STEP_BACK_ID, point:goal, gap:STEP_BACK.gap};
+  }
   const candidates = input.mobs.filter(m => m.hp > 0 && (inside(m) || finishing(m)) && !avoid(m.id) &&
     config.targets.includes(m.typeId) && (!config.fair || m.id === focus ||
     (m.hp === m.maxHp && (m.shield ?? 0) >= (m.shieldMax ?? 0)) || !(input.contested?.(m) ?? true)));
