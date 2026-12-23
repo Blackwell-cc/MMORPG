@@ -6,7 +6,7 @@
 //   เดินอ้อมของด้วยตัวหาทางของเกม (client/src/logic/route.ts) · ความพร้อมของสกิลอ่านจากเซิร์ฟเวอร์ (ที่เครื่องผู้เล่นรู้อยู่แล้ว)
 // ไม่หลบท่ามอน (AUTO ไม่หลบ) · ไม่ใช้ Dash · ไม่มีผู้เล่นอื่น
 //
-//   node --import tsx tools/farm-fair-sim.mts [--minutes 3] [--only forest-stairs-01|hollowwood-01] [--job warrior] [--load naked|normal|shop] [--spot dense|normal|high] [--repeat 1] [--spread 1] [--at x,y] [--level 20] [--kite 160] [--retreat 50,2,4000,220] [--json <file>]
+//   node --import tsx tools/farm-fair-sim.mts [--minutes 3] [--only forest-stairs-01|hollowwood-01] [--job warrior] [--load naked|normal|shop] [--spot dense|normal|high] [--repeat 1] [--spread 1] [--at x,y] [--level 20] [--kite 160] [--retreat 50,2,4000,220] [--mp-line 30] [--stock 100] [--seed 1] [--json <file>]
 //
 // เซฟชั่วคราวอยู่ในโฟลเดอร์ระบบ (ลบเองตอนจบ) · ไม่แตะเซฟจริง ไม่เปิดพอร์ตที่เกมใช้ (พอร์ตว่างที่ระบบเลือกให้)
 import { spawnSync } from "node:child_process";
@@ -104,6 +104,18 @@ const KITE = Number(opt("kite", "0"));
  * Archer/Mage ถอยครั้งเดียวเมื่อ HP ต่ำกว่า hp% และมีมอนที่ไล่หรือง้างท่า (เครื่องผู้เล่นเห็น mode) ใน 400 px อย่างน้อย count ตัว
  * เดินออกจากจุดกลางของพวกมัน dist px แล้วยิงต่อ · เว้น pauseMs ก่อนถอยครั้งต่อไป · Warrior ไม่ใช้
  */
+/**
+ * (G12.19 แชมป์ D ตัวจำลองเท่านั้น ค่าเริ่มเดิมไม่เปลี่ยน) เทียบเส้นยามานา: --mp-line N แทนเส้น MP ของ AUTO_DEFAULT
+ * --stock N = ยาทุกขนาดที่ใช้ได้ N ขวด (HP เล็ก กลาง · Archer/Mage เพิ่ม MP เล็ก กลาง) แทนชุดยาปกติ ให้ไม่หมดกลางรอบ
+ * --seed N = Math.random แบบกำหนดได้ เริ่มใหม่ทุกรอบด้วย N+ลำดับรอบ (สองฝั่งได้มอนเกิดเหมือนกันตอนเริ่ม แล้วแยกตามการตัดสินใจ)
+ */
+const MP_LINE = opt("mp-line", "") === "" ? undefined : Number(opt("mp-line", ""));
+const STOCK = Number(opt("stock", "0"));
+const SEED = opt("seed", "") === "" ? undefined : Number(opt("seed", ""));
+function seedRandom(seed: number) {
+  let a = seed >>> 0;
+  Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
 const RETREAT = opt("retreat", "") ? opt("retreat", "").split(",").map(Number) as [number, number, number, number] : undefined;
 /**
  * (G6.85 แชมป์ D) --step-back: ถอยของ AUTO จริง (client/src/logic/auto-step-back.ts ผ่าน huntOrder) แทน --retreat ของตัวจำลอง
@@ -137,7 +149,9 @@ function normalGear(job: Job, level: number): string[] {
 function loadouts(job: Job, level: number): Loadout[] {
   const n = POINTS(level), main = Math.round(n * 2 / 3), vit = n - main;
   const stat = job === "warrior" ? "str" : job === "mage" ? "int" : "dex";
-  const potions: [string, number][] = [[ITEM.hpPotionS, 20], [ITEM.hpPotionM, 20], ...(job === "warrior" ? [] : [[ITEM.mpPotionM, 20] as [string, number]])];
+  const potions: [string, number][] = STOCK > 0
+    ? [[ITEM.hpPotionS, STOCK], [ITEM.hpPotionM, STOCK], ...(job === "warrior" ? [] : [[ITEM.mpPotionS, STOCK], [ITEM.mpPotionM, STOCK]] as [string, number][])]
+    : [[ITEM.hpPotionS, 20], [ITEM.hpPotionM, 20], ...(job === "warrior" ? [] : [[ITEM.mpPotionM, 20] as [string, number]])];
   return [
     // แบบทีม D: ไม่มีอุปกรณ์ ไม่ลงแต้ม ไม่มียา (สกิลเรียนเหมือนกัน)
     { tag: "naked", points: {}, gear: [], potions: [] },
@@ -219,6 +233,7 @@ function huntList(job: Job): string[] {
 async function runOne(spec: Spec, index: number) {
   // รหัสผู้เล่นมีความยาวจำกัด: ใช้ตัวย่อ (ลำดับรอบทำให้ไม่ซ้ำ)
   const key = `f${index}-${spec.map.slice(0, 6)}-${spec.job.slice(0, 2)}${spec.level}-${spec.load.tag}-${spec.spot}-k${KITE}r${RETREAT ? 1 : 0}${STEP ? "s" : ""}`;
+  if (SEED !== undefined) seedRandom(SEED + index);
   const playerId = await makeCharacter(spec, key);
   const clock = { t: 2_000_000 };
   configureFieldRoom({ manualClock: clock, arrivalGuardMs: 0 });
@@ -303,7 +318,7 @@ async function runOne(spec: Spec, index: number) {
   // หน้าต่าง AUTO ติ๊กมอนทุกชนิดของแมพไว้ให้ (autoLiveChoice กับชนิดในแมพ) = ตีทุกตัว
   const types = new Set<string>();
   room.state.monsters.forEach((m: any) => types.add(m.typeId));
-  const config = { ...AUTO_DEFAULT, targets: [...types] };
+  const config = { ...AUTO_DEFAULT, ...(MP_LINE !== undefined ? { mp: MP_LINE } : {}), targets: [...types] };
   const job = spec.job;
   const backoff = new Map<string, number>();
   let focus: string | undefined;
@@ -326,6 +341,8 @@ async function runOne(spec: Spec, index: number) {
   const hitsAt = p.hits.length;
   const used = { hp: 0, mp: 0 };
   let usedSeen = 0;
+  // ช่วงมานาไม่พอ: รอบ AUTO ที่เรียนท่าโจมตีไว้แต่ไม่มีท่าไหนจ่ายมานาไหวเลย (ไม่นับคูลดาวน์)
+  let autoTicks = 0, mpOutTicks = 0;
   let lowest = me.hp, lowestAt = 0, diedAt: number | undefined;
   let engagedMax = 0, engagedSum = 0, engagedTicks = 0, kites = 0, retreats = 0, retreatUntil = 0, retreatGoal: Point | undefined;
   // ระยะถึงมอนที่สู้กับเราอยู่ตัวที่ใกล้สุด (เฉพาะช่วงที่มีมอนเล็งเรา)
@@ -365,6 +382,13 @@ async function runOne(spec: Spec, index: number) {
       }
       const learned = (id: string) => (ranks[id] ?? 0) > 0;
       let skills = list.filter(learned);
+      const payable = (id: string) => {
+        if (job === "archer") { const s = ARCHER_SKILL_BOOK.get(id); return !!s && mp >= s.mpCost; }
+        if (job === "mage") { const s = trialMageAttack(id, ranks[id] ?? MAGE_SKILL_BOOK.get(id)?.startRank ?? 0); return !!s && !s.support && mp >= s.mp; }
+        return canPayMp(mp, id);
+      };
+      autoTicks++;
+      if (skills.length > 0 && !skills.some(payable)) mpOutTicks++;
       if (job === "archer") skills = archerHuntOrder(skills, lastArcher);
       const ready = skills.flatMap((id) => {
         if (now < (backoff.get(id) ?? 0)) return [];
@@ -471,13 +495,16 @@ async function runOne(spec: Spec, index: number) {
   }
   let potionCost = 0;
   for (const [id, n] of usedBy) potionCost += n * (buyPriceOf("potion-seller", id) ?? 0);
+  const potionsLeft = Object.fromEntries([...bag0].filter(([id]) => id.startsWith("potion.")).map(([id]) => [id.slice(7), bag1.get(id) ?? 0]));
   const out = {
     map: spec.map, job: spec.job, level: spec.level, load: spec.load.tag, spot: spec.spot, near: spot.n, spread: SPREAD, near500: [before500, after500], at: [Math.round(spot.x), Math.round(spot.y)],
     survived: diedAt === undefined, diedAtS: diedAt === undefined ? undefined : Math.round(diedAt / 100) / 10,
     lowestHp: lowest, lowestPct: Math.round(100 * lowest / stats.maxHp), lowestAtS: Math.round(lowestAt / 1000),
     kills: rewards.length, killsPerMin: Math.round(10 * rewards.length / minutes) / 10, expPerMin: Math.round(exp / minutes),
     hitsTaken: taken.filter((h: any) => h.damage > 0).length, dmgTaken: taken.reduce((s: number, h: any) => s + h.damage, 0), hitsDealt: dealt.length,
-    lootCoinsPerMin: Math.round(lootValue / minutes), potionCoinsPerMin: Math.round(potionCost / minutes),
+    lootCoinsPerMin: Math.round(lootValue / minutes), potionCoinsPerMin: Math.round(potionCost / minutes), netCoinsPerMin: Math.round((lootValue - potionCost) / minutes),
+    mpLine: config.mp, seed: SEED === undefined ? undefined : SEED + index, mpOutPct: autoTicks ? Math.round(1000 * mpOutTicks / autoTicks) / 10 : null,
+    potionsUsed: Object.fromEntries([...usedBy].map(([id, n]) => [id.slice(7), n])), potionsLeft,
     kite: KITE, kiteSteps: kites, retreat: STEP ? "auto" : RETREAT?.join(",") ?? "", retreats,
     nearAttackerPx: nearTicks ? Math.round(nearSum / nearTicks) : null, attackerWithin200Pct: nearTicks ? Math.round(100 * nearInside / nearTicks) : null, hpPotions: used.hp, mpPotions: used.mp, engagedMax, engagedAvg: Math.round(10 * engagedSum / Math.max(1, engagedTicks)) / 10,
     atk: stats.atk, def: stats.def, maxHp: stats.maxHp, maxMp: stats.maxMp, skills: Object.entries(ranks).filter(([, r]) => r > 0).map(([id, r]) => `${id.split(".").slice(-2).join(".")}:${r}`).join(" "),
