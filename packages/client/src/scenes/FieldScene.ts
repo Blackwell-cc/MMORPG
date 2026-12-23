@@ -2509,6 +2509,8 @@ export class FieldScene extends Phaser.Scene {
     // (G5.77 แชมป์) แถบลัดรู้อาชีพจากเซิร์ฟเวอร์: Archer/Mage ที่เปลี่ยนอาชีพจาก Novice ไม่มี ?archer=1 ใน URL
     this.potions.slots.setJob(hotbarJob(g, this.link.state?.players.get(this.link.sessionId)));
     this.potions.slots.syncArcher(this.knownSkillRanks);
+    // (G5.79) Mage ที่เปลี่ยนอาชีพ: สกิลที่เรียนแล้วลงช่องว่างครั้งเดียว (ตัว ?mage=1 ไม่เปลี่ยน)
+    this.potions.slots.syncMage(this.knownSkillRanks);
     this.hud.setGrowth?.(g);
     this.world.setOwnMp?.(g.mp, g.maxMp);
     this.potions.onGrowth(g); // (ยา MP · ลูกทีม ข) รู้มานาไว้ทาย "full-mp"
