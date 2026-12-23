@@ -42,6 +42,10 @@ fs.mkdirSync(OUT, { recursive: true });
 const HTTP_ERRORS = false;
 const ARCHER_MS = Number(opt("archer-sec", "75")) * 1000;
 const WARRIOR_MS = Number(opt("warrior-sec", "35")) * 1000;
+/** เส้นยา HP ของ AUTO (%) · ค่าเริ่มของเกม 55 · 20 = ให้ถอยมีโอกาสเกิดก่อนยา */
+const HP_LINE = Number(opt("hp-line", "20"));
+/** หลังถอยครั้งแรกดูต่ออีกกี่ ms (เกณฑ์หัวหน้า: รอด 10 วินาทีหลังถอย หรือล้มโดยยิงแล้วอย่างน้อย 3 ครั้ง) */
+const AFTER_MS = 10_000;
 const RUN = String(Date.now()).slice(-5);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const T0 = Date.now();
@@ -350,7 +354,7 @@ const TRACE_JS = `(() => { const sc = __upclass.scene; if (sc.__sb) return true;
   sc.huntInput = (order, now) => { try { const t = Math.round(performance.now()); const p = meOf();
       const last = sb.orders[sb.orders.length - 1]; const key = order.kind + "|" + (order.id ?? order.target?.id ?? "");
       if (!last || last.key !== key) sb.orders.push({ t, key, kind: order.kind, id: order.id ?? null, target: order.target?.id ?? null, skill: order.skill ?? null,
-        point: order.point ? { x: Math.round(order.point.x), y: Math.round(order.point.y) } : null, hp: p?.hp, maxHp: p?.maxHp, x: Math.round(p?.x ?? -1), y: Math.round(p?.y ?? -1) });
+        point: order.point ? { x: Math.round(order.point.x), y: Math.round(order.point.y) } : null, drop: !!(order.id && l.state.drops?.get?.(order.id)), chased: (() => { let n = 0; if (p) l.state.monsters.forEach((m) => { if (m.hp > 0 && (m.mode === "chase" || m.mode === "windup") && Math.hypot(m.x - p.x, m.y - p.y) < 400) n++; }); return n; })(), hp: p?.hp, maxHp: p?.maxHp, x: Math.round(p?.x ?? -1), y: Math.round(p?.y ?? -1) });
       if (order.kind === "approach" && order.id === "step-back") { const g = order.point; const s = sb.steps[sb.steps.length - 1];
         if (!s || s.goal.x !== Math.round(g.x) || s.goal.y !== Math.round(g.y)) { const close = [];
           l.state.monsters.forEach((m, k) => { if (p && m.hp > 0 && (m.mode === "chase" || m.mode === "windup") && Math.hypot(m.x - p.x, m.y - p.y) < 400) close.push(k + ":" + m.mode + ":" + Math.round(Math.hypot(m.x - p.x, m.y - p.y))); });
@@ -407,7 +411,7 @@ try {
       const walked = await walkTo(page, spot.x, spot.y, 70_000);
       log(`${job}: เดินไป ${JSON.stringify(spot)} · ${walked} · ถึง ${JSON.stringify(await pos(page))}`);
       await page.eval(TRACE_JS);
-      const cfg = await startAuto(page, 20);
+      const cfg = await startAuto(page, HP_LINE);
       const t0 = await page.eval("Math.round(performance.now())");
       const limit = job === "archer" ? ARCHER_MS : WARRIOR_MS;
       // Archer: รอจนถอยแล้วเลย 4.5 วินาทีและยิงต่อ (หรือหมดเวลา ล้ม AUTO หยุด) · Warrior: ครบเวลา
@@ -415,7 +419,7 @@ try {
         const s = await page.eval(`(() => { const sb = __upclass.scene.__sb, l = __upclass.scene.link, p = l.state.players.get(l.sessionId), n = performance.now();
           const first = sb.steps[0]; return { on: __upclass.scene.auto.active, hp: p?.hp, first: first ? n - first.t : null, shotAfter: first ? sb.orders.some((o) => o.t > first.t && o.kind === "attack") : false }; })()`);
         if (!s.on || !(s.hp > 0)) return true;
-        return job === "archer" && s.first !== null && s.first > 6500 && s.shotAfter ? true : undefined;
+        return job === "archer" && s.first !== null && s.first > AFTER_MS + 500 && s.shotAfter ? true : undefined;
       }, limit, 500).catch(() => true);
       const tr = await traceOf(page);
       await page.eval("(__upclass.scene.auto.stop?.('ทดสอบจบ'), true)").catch(() => {});
@@ -437,6 +441,18 @@ try {
         check("s2", "Archer ถอยแล้วยิงต่อภายใน 3 วินาที", st.length > 0 && again.every((g) => g.shotMs !== null && g.shotMs <= 3000), again);
         const gaps = st.slice(1).map((s, i) => s.t - st[i].t);
         check("s3", "ไม่เริ่มถอยครั้งใหม่ภายใน 4 วินาที", st.length > 0 && gaps.every((g) => g >= 4000), { steps: st.length, gapsMs: gaps });
+        if (first) {
+          const fell = tr.stops.find((x) => x.t > first.t && /ล้ม/.test(x.reason));
+          const win = (o) => o.t > first.t && o.t <= first.t + AFTER_MS;
+          const shots = tr.orders.filter((o) => win(o) && o.kind === "attack").length;
+          const lootWalks = tr.orders.filter((o) => win(o) && o.kind === "approach" && o.drop);
+          const lootWalksInPause = lootWalks.filter((o) => o.t <= first.t + 4000 && o.chased > 0);
+          const aliveMs = fell ? fell.t - first.t : null;
+          const ok = (aliveMs === null || aliveMs >= AFTER_MS) || shots >= 3;
+          check("s7", `หลังถอย 10 วินาที (เส้นยา ${HP_LINE}%): รอด หรือล้มโดยยิงแล้ว ≥ 3 ครั้ง · ไม่เดินไปเก็บของในช่วงพักขณะยังถูกไล่`, ok && lootWalksInPause.length === 0,
+            { aliveMs, fell: !!fell, shotsAfter: shots, lootWalks: lootWalks.map((o) => ({ at: o.t - first.t, hp: o.hp, chased: o.chased })), lootWalksInPause: lootWalksInPause.length,
+              hpAfter: tr.samples.filter((x) => x.t >= first.t && x.t <= first.t + AFTER_MS).filter((_, i) => i % 5 === 0).map((x) => x.hp) });
+        }
         const gateStop = tr.stops.some((s) => /ประตู/.test(s.reason));
         check("s4", "ไม่อยู่ในลำธาร และห่างประตูเกินวงประตู + 75 ทุกตำแหน่ง · AUTO ไม่หยุดเพราะใกล้ประตู",
           st.length > 0 && facts.inStream === 0 && (facts.nearestGate ?? Infinity) > 75 && !gateStop,
