@@ -41,6 +41,12 @@ export interface FarmCrowdMap {
   /** ที่วางได้ต่อมอน 1 ตัว (ไม่ใส่ = FARM_SPOTS_PER_MONSTER) · ตั้งเฉพาะแมพที่ต้องจำกัดรวมไม่เกิน FARM_MAX_PER_MAP */
   spotsPerMonster?: number;
   sites: readonly CrowdSite[];
+  /**
+   * (G6.83 แชมป์ ทีม H 23 ธ.ค.) จุดเดิมของ Codex ที่วางแล้วทับมอนตัวอื่น ย้ายไปจุดว่างที่ใกล้ที่สุดตามกติกาจุดเพิ่ม
+   * (ตาราง 40 px · openGround · ห่างมอนทุกตัวอย่างน้อย minSpacing) · รหัสในห้อง → บ้านใหม่ · ใช้เมื่อเปิดแมพฟาร์มเท่านั้น
+   * ตัววางจุดเพิ่ม (tools/farm-crowd-plan.mts) ยังใช้ตำแหน่งที่ planYoungleaf วาง จุดเพิ่มจึงไม่เปลี่ยน
+   */
+  moved?: Readonly<Record<string, Point>>;
 }
 
 /** จุดเดิมของ Codex หลังวางในห้อง (planYoungleaf) พร้อมชนิดและเลเวล · ใช้เลือกชนิดและเลเวลของจุดเพิ่ม */
@@ -530,7 +536,15 @@ export const FARM_CROWD: Readonly<Record<string, FarmCrowdMap>> = {
     },
     sites: MILL_EXTRA_SITES,
   },
-  "amber-root-01": { entrance: "mill-bridge", rules: { ...BASE_RULES, edge: { top: 570, bottom: 720, side: 660 } }, spotsPerMonster: 153, sites: AMBER_EXTRA_SITES },
+  "amber-root-01": {
+    entrance: "mill-bridge",
+    rules: { ...BASE_RULES, edge: { top: 570, bottom: 720, side: 660 } },
+    spotsPerMonster: 153,
+    sites: AMBER_EXTRA_SITES,
+    // (G6.83) ภูตรากหัวใจ Lv 40 ตัวที่ 2 ใกล้จุดเกิดผู้เล่นเกิน 402 planYoungleaf จึงดันออกไปห่าง 32 px จาก Lv 41 ตัวที่ 2 (ตัวทับกัน)
+    // ย้าย Lv 41 ตัวที่ 2 จาก (4658, 2725) ไป 132 px · ห่างจุดเกิด 464 · ห่างมอนที่ใกล้สุด 163
+    moved: { "hollow.grove-heartroot-wraith.41-2": { x: 4700, y: 2850 } },
+  },
 };
 
 /** จุดเพิ่มของแมพนี้เป็นมอนในห้อง (รหัส <typeId>-x1 …) เกิดใหม่ FARM_CROWD_RESPAWN_MS · แมพที่ไม่อยู่ในรายการ = [] */

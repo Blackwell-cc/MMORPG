@@ -48,6 +48,7 @@ import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
 import { pickNearestInReach, skillReach } from "@upclass/shared/rules/combat.ts";
 import { WARRIOR_THRUST, WARRIOR_BASH, SHIELD_ADVANCE } from "@upclass/shared/data/warrior.ts";
 import { canPayMp, REJECT_NO_MP } from "@upclass/shared/rules/mana.ts";
+import { countNear } from "@upclass/shared/rules/near-box.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 import { trialMageAttack, trialMageCooldownId } from "@upclass/shared/data/mage-541.ts";
@@ -753,6 +754,8 @@ export class FieldScene extends Phaser.Scene {
       },
       mapName: id => mapNameOf(id),
       sites: () => this.siteRows(),
+      sitesReady: () => this.link.state?.nearMonsters !== true || this.monsterSites?.mapId === this.mapId,
+      sessionId: () => this.link.sessionId,
       sendArea: area => this.link.status === "connected" && this.transferTo === undefined && (this.link.sendAutoArea?.(area) ?? false),
       available: id => this.gate.skillReadyAtServer(id) <= this.serverNow,
       rangedSkillReady: id => this.rangedSkillReady(id),
@@ -2831,7 +2834,8 @@ export class FieldScene extends Phaser.Scene {
       this.hud.setPerf({
         fps: this.game.loop.actualFps,
         players: state?.players.size ?? 0,
-        monsters: state?.monsters.size ?? 0,
+        // (G18.73) มอนใกล้ตัว: กล่องเดียวกับที่ห้องใช้ส่งมอน ไม่ขึ้นกับสวิตช์ (เดิมนับทุกตัวที่เครื่องรู้ สวิตช์เปิดแล้วเลขลดดูเหมือนมอนหาย)
+        monsters: state && mine ? countNear(mine, this.mapSize(), state.monsters) : 0,
         pingMs: this.link.rttMs(),
       });
     }

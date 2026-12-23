@@ -4,6 +4,7 @@
 // ตัวเลขและเหตุผลอยู่ในแบบ (โน้ตกลุ่ม E-near-monsters/design.md) · ขนาดแมพมาจากผังแมพของห้อง ไม่ตายตัว
 import { StateView } from "@colyseus/schema";
 import type { MonsterState } from "./state.ts";
+import { NEAR_BOX, inBox as boxHas, nearCentre as boxCentre } from "@upclass/shared/rules/near-box.ts";
 
 type Point = { readonly x: number; readonly y: number };
 type Size = { readonly width: number; readonly height: number };
@@ -11,11 +12,11 @@ type Box = { readonly w: number; readonly h: number };
 
 export const NEAR = {
   /** จอกว้างสุดที่ออกแบบไว้ 2560×1440 CSS ที่กล้อง 100% (สเกล 0.805) = 3180×1789 หน่วยโลก · ครึ่งจอ */
-  screenHalf: { w: 1590, h: 895 },
+  screenHalf: NEAR_BOX.screenHalf,
   /** เพิ่มมอนเมื่อเข้ากล่องนี้ (ครึ่งกว้าง ครึ่งสูง) = ครึ่งจอกว้างสุด + เผื่อราว 360 */
-  add: { w: 1950, h: 1250 },
+  add: NEAR_BOX.add,
   /** เอาออกเมื่อพ้นกล่องนี้ (ใหญ่กว่ากล่องเพิ่ม 300) · มอนเดินวนที่ขอบไม่กะพริบ และเข้าออกนอกจอเสมอ */
-  drop: { w: 2250, h: 1550 },
+  drop: NEAR_BOX.drop,
   /** ตรวจทุกคนทุก 5 รอบ (250 ms) แบ่งคนละรอบให้งานต่อรอบเท่ากัน */
   everyTicks: 5,
   /** ตำแหน่งเปลี่ยนเกินระยะนี้จากการตรวจครั้งก่อน (พุ่ง ฟื้น วาร์ป) = ตรวจทันที · เดินปกติ 250 ms ได้ราว 55 */
@@ -35,11 +36,10 @@ export const NEAR = {
 
 /** จุดกลางกล่อง: ตำแหน่งตัวละครที่ดันเข้าในแมพแบบเดียวกับกล้องของจอกว้างสุด (กล้องหยุดที่ขอบแมพ) · แมพเล็กกว่าจอ = กลางแมพ */
 export function nearCentre(p: Point, map: Size): Point {
-  const clamp = (v: number, half: number, size: number) => (size <= half * 2 ? size / 2 : Math.min(size - half, Math.max(half, v)));
-  return { x: clamp(p.x, NEAR.screenHalf.w, map.width), y: clamp(p.y, NEAR.screenHalf.h, map.height) };
+  return boxCentre(p, map);
 }
 
-export const inBox = (c: Point, p: Point, b: Box): boolean => Math.abs(p.x - c.x) <= b.w && Math.abs(p.y - c.y) <= b.h;
+export const inBox = (c: Point, p: Point, b: Box): boolean => boxHas(c, p, b);
 
 export type AutoArea = { x: number; y: number; r: number };
 

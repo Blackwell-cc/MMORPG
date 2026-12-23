@@ -140,7 +140,7 @@ export const TH = {
   exp: (exp: number, next: number) => (next > 0 ? `EXP ${exp}/${next}` : `EXP ${exp}`),
   hp: (hp: number, max: number) => `HP ${Math.max(0, Math.round(hp))}/${Math.round(max)}`,
   perf: (fps: number, players: number, monsters: number, pingMs: number) =>
-    `เฟรมเรต ${Math.round(fps)} · ผู้เล่น ${players} · มอน ${monsters} · หน่วง ${Math.round(pingMs)} ms`,
+    `เฟรมเรต ${Math.round(fps)} · ผู้เล่น ${players} · มอนใกล้ตัว ${monsters} · หน่วง ${Math.round(pingMs)} ms`,
   expGained: (n: number) => `+${n} EXP`,
   levelUp: (level: number) => `เลเวลอัป! ตอนนี้เลเวล ${level}`,
   picked: (name: string, qty: number) => `เก็บ ${name} ×${qty} แล้ว`,
