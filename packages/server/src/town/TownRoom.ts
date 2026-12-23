@@ -94,6 +94,7 @@ import { seatCombatStats } from "../growth/combat-stats.ts";
 import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
 import { attachFeedbackRoom } from "../feedback/feedback-room.ts";
+import { attachMessageLimit } from "../rooms/message-limit.ts";
 
 /** จำคำตอบของ interact ล่าสุดต่อผู้เล่นไม่เกินเท่านี้ (requestId เดิมได้คำตอบเดิม) */
 const ANSWER_MEMORY = 64;
@@ -242,6 +243,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     this.chat = attachChatRoom(this);
     attachFeedbackRoom(this); // (G17.32) ปุ่มส่งความเห็น
     this.cfg = currentTownRoomConfig();
+    attachMessageLimit(this, { limit: this.cfg.messageLimit, mapId: TOWN_MAP_ID }); // (G18.74) ก่อนมีคนเข้า
     this.rng = this.cfg.random;
     this.desk = getTransferDesk();
     this.exits = new LinkWatcher(TOWN_MAP_ID, this.cfg.layout, this.desk);
