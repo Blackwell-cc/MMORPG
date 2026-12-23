@@ -317,15 +317,15 @@ try {
       check(`p4w. (G12.16) ${EXPECT_SKIP}: ข้ามเฉพาะตอนถูกคืนเลือด (A) หรือสู้ปกติไม่ข้ามผิด (B) · AUTO ไม่ปิดตัวเอง`, alwaysOn && on.length > 0 && (pathA || pathB), summary);
     }
     if (EXPECT_KILL) {
-      // (G12.17) ฆ่าได้: เป้าเป็นตัวนี้แล้วหายไปพร้อม EXP เพิ่ม · ถูกรีเซ็ต: เลือด+โล่จากต่ำกว่าครึ่งกลับมาเกือบเต็ม (95%) โดย EXP ไม่เพิ่ม
+      // (G12.17) ฆ่าได้: เป้าเป็นตัวนี้แล้วหายไปพร้อม EXP เพิ่ม · (G6.82) ถูกรีเซ็ต: HP ของตัวนี้เพิ่มขึ้น ≥ 10% ของ HP เต็ม โดย EXP ไม่เพิ่ม (นับจากเลือดเท่าไรก็ได้)
       // กลับวงหลังฆ่า: ภายใน 15 วินาทีหลังฆ่าครั้งแรก ระยะถึงจุดเริ่มของ AUTO ลดลงจากตอนฆ่า (หรือมีเป้าใหม่ในวง)
       const life = (t) => (t.hp ?? 0) + (t.shield ?? 0);
       const kills = [], resets = [];
       for (let i = 1; i < trace.length; i++) {
         const a = trace[i - 1], b = trace[i];
         if (a.focus === EXPECT_KILL && b.focus !== EXPECT_KILL && (b.exp ?? 0) !== (a.exp ?? 0)) kills.push({ s: b.s, me: a.me, mob: a.mob, home: a.home });
-        if (a.focus === EXPECT_KILL && b.focus === EXPECT_KILL && a.maxHp && life(a) < a.maxHp * 0.5 && life(b) >= life(a) + a.maxHp * 0.45 && b.exp === a.exp)
-          resets.push({ s: b.s, from: life(a), to: life(b), me: b.me, mob: b.mob });
+        if (a.focus === EXPECT_KILL && b.focus === EXPECT_KILL && a.maxHp && (b.hp ?? 0) >= (a.hp ?? 0) + a.maxHp * 0.1 && b.exp === a.exp)
+          resets.push({ s: b.s, from: life(a), to: life(b), hp: [a.hp, b.hp], d: a.d, me: b.me, mob: b.mob });
       }
       const k0 = kills[0];
       const after = k0 ? trace.filter((t) => t.s > k0.s && t.s <= k0.s + 15) : [];
