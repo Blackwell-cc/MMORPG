@@ -127,6 +127,8 @@ test("G1.29 the bin is its own button beside the slot button, on character seats
 test("G1.29 the delete dialog: Cancel has focus first, Esc closes, Thai and English text, no reload after a delete", () => {
   assert.match(page, /<button type="button" class="stage-delete-cancel" autofocus><\/button><button type="submit" class="stage-delete-confirm" disabled><\/button>/);
   assert.match(page, /dialog\.showModal\(\);cancel\.focus\(\);/);
+  // ยกเลิกอยู่หลังช่องชื่อในหน้าเว็บ: Tab จากยกเลิกต้องวนไปช่องชื่อ ไม่หลุดออกนอกกล่อง (เจอตอนตรวจในเบราว์เซอร์)
+  assert.match(page, /const order=\[nameInput,cancel,confirm\]\.filter\(x=>!x\.disabled\);/);
   assert.match(page, /dialog\.addEventListener\("cancel",e=>\{if\(request\?\.sending\)e\.preventDefault\(\);\}\);/, "Esc ปิดได้ ยกเว้นระหว่างส่ง");
   assert.match(page, /t\("ลบแล้วเล่นตัวนี้ต่อไม่ได้","[^"]+"\)/);
   assert.match(page, /t\("ลบตัวละครแล้ว","Character deleted"\)/);
@@ -140,9 +142,9 @@ test("G1.29 pointing and chosen light use CSS on the approved art only; breathin
   assert.deepEqual(pictures, ["/art/v62/fonts/Prompt-SemiBold.ttf", "/art/loading/character-stages.png"], "ไม่มีภาพใหม่");
   assert.match(css, /\.character-stages-body::before\{[^}]*url\('\/art\/loading\/character-stages\.png'\) center\/cover[^}]*filter:blur\(26px\) brightness\(\.42\)/, "ขอบจอกว้างเป็นภาพเดิมเบลอมืด");
   assert.match(css, /\.character-stages\{position:relative;width:min\(100vw,177\.7778svh\);height:min\(100svh,56\.25vw\);/, "แท่นยังขนาดเดิม 16:9 ไม่ถูกตัด");
-  assert.match(css, /\.stage-seat:is\(:hover,:focus-within\) \.stage-slot::before\{opacity:\.62\}/, "ชี้ = แสงบนแท่น");
+  assert.match(css, /\.stage-seat:is\(:hover,:focus-within\) \.stage-slot::before\{opacity:\.85\}\n\.stage-seat:is\(:hover,:focus-within\) \.stage-slot::after\{opacity:\.5\}/, "ชี้ = แสงบนแท่นและขอบแท่นครึ่งหนึ่ง");
   assert.match(css, /\.stage-seat\.is-chosen \.stage-slot::after\{opacity:1;/, "เลือก = วงแสงบนแท่นตลอด");
-  assert.match(css, /\.stage-slots \.stage-seat:is\(:hover,:focus-within\) canvas\{translate:0 -1\.4%;filter:drop-shadow/, "ชี้ = ยกตัวและแสงตามเส้นตัว");
+  assert.match(css, /\.stage-slots \.stage-seat:is\(:hover,:focus-within\) canvas\{translate:0 -2\.2%;filter:drop-shadow/, "ชี้ = ยกตัวและแสงตามเส้นตัว");
   assert.match(css, /\.stage-seat:not\(\.has-character\):is\(:hover,:focus-within\) \.stage-name-new\{display:block\}/, "ชี้ช่องว่าง = สร้างตัวละครใหม่");
   assert.match(css, /\.stage-figure canvas\{transform-origin:50% 94%;[^}]*animation:stage-breathe/, "หายใจจากเท้า");
   const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion:reduce)"));

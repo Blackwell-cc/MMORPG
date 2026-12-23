@@ -41,14 +41,15 @@
 .stage-slot::before,.stage-slot::after{content:'';position:absolute;left:50%;top:var(--ped-y);translate:-50% -50%;border-radius:50%;pointer-events:none;mix-blend-mode:screen;opacity:0;transition:opacity .25s ease}
 .stage-slot::before{width:calc(var(--ped-w) * 1.16);height:calc(var(--ped-h) * 1.5);background:radial-gradient(closest-side,#fff2c2 0%,#ffd77ac2 36%,#ffb84a52 68%,transparent 100%)}
 .stage-slot::after{z-index:-1;width:var(--ped-w);height:var(--ped-h);background:radial-gradient(closest-side,transparent 60%,#ffe9a6 79%,#ffc04d8c 89%,transparent 100%)}
-.stage-seat:is(:hover,:focus-within) .stage-slot::before{opacity:.62}
+.stage-seat:is(:hover,:focus-within) .stage-slot::before{opacity:.85}
+.stage-seat:is(:hover,:focus-within) .stage-slot::after{opacity:.5}
 .stage-seat.is-chosen .stage-slot::before{opacity:.9}
 .stage-seat.is-chosen .stage-slot::after{opacity:1;animation:stage-ring 2.8s ease-in-out infinite}
 .stage-figure canvas{transform-origin:50% 94%;filter:drop-shadow(0 0 0 #fff1c200) drop-shadow(0 0 0 #ffc45a00) brightness(1) saturate(1);transition:translate .25s ease,filter .25s ease;animation:stage-breathe 4.2s ease-in-out infinite}
 .stage-seat:nth-child(2) canvas{animation-delay:-1.4s}.stage-seat:nth-child(3) canvas{animation-delay:-2.8s}
 .stage-slots:has(:where(.is-chosen.has-character)) .stage-seat:not(:where(.is-chosen)) canvas{filter:drop-shadow(0 0 0 #fff1c200) drop-shadow(0 0 0 #ffc45a00) brightness(.86) saturate(.88)}
-.stage-slots .stage-seat:is(:hover,:focus-within) canvas{translate:0 -1.4%;filter:drop-shadow(0 0 .16cqw #fff1c2) drop-shadow(0 0 .8cqw #ffc45ab3) brightness(1.05) saturate(1.04)}
-.stage-slots .stage-seat.is-chosen canvas{filter:drop-shadow(0 0 .22cqw #fff4d0) drop-shadow(0 0 1.15cqw #ffbf4ae6) brightness(1.07) saturate(1.06)}
+.stage-slots .stage-seat:is(:hover,:focus-within) canvas{translate:0 -2.2%;filter:drop-shadow(0 0 .2cqw #fff1c2) drop-shadow(0 0 .95cqw #ffc45ad9) brightness(1.06) saturate(1.05)}
+.stage-slots .stage-seat.is-chosen canvas{filter:drop-shadow(0 0 .24cqw #fff4d0) drop-shadow(0 0 1.3cqw #ffbf4a) brightness(1.08) saturate(1.06)}
 .stage-seat:is(:hover,:focus-within) .stage-figure:not(.stage-empty)::before{scale:.86;opacity:.75}
 .stage-empty span{transition:scale .22s ease,filter .22s ease}.stage-empty span::before{transition:border-color .22s,box-shadow .22s,background-color .22s}
 .stage-seat:is(:hover,:focus-within,.is-chosen) .stage-empty span{scale:1.1;filter:drop-shadow(0 0 .9cqw #ffc24d) brightness(1.12)}

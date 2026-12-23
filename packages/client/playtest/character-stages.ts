@@ -194,6 +194,14 @@ export async function showCharacterStages() {
   cancel.onclick=()=>{if(!request?.sending)dialog.close();};
   dialog.addEventListener("cancel",e=>{if(request?.sending)e.preventDefault();});
   dialog.addEventListener("close",()=>{request=undefined;requestIndex=-1;});
+  // Tab วนในกล่องตามลำดับที่เห็น: ช่องชื่อ → ยกเลิก → ลบ (ปุ่มที่กดไม่ได้ข้าม) · เปิดมาอยู่ที่ยกเลิก กด Tab แล้วถึงช่องชื่อ
+  dialog.addEventListener("keydown",e=>{
+    if(e.key!=="Tab")return;
+    const order=[nameInput,cancel,confirm].filter(x=>!x.disabled);
+    const at=order.indexOf(document.activeElement as HTMLInputElement|HTMLButtonElement);
+    e.preventDefault();
+    order[(at+(e.shiftKey?-1:1)+order.length)%order.length]?.focus();
+  });
   const afterDelete=(fresh:Slot[]|undefined,text:string)=>{
     if(fresh)slots=fresh;
     selected=selectAfterDelete(slots,selected);
