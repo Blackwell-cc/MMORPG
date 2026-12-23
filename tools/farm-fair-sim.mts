@@ -6,7 +6,7 @@
 //   เดินอ้อมของด้วยตัวหาทางของเกม (client/src/logic/route.ts) · ความพร้อมของสกิลอ่านจากเซิร์ฟเวอร์ (ที่เครื่องผู้เล่นรู้อยู่แล้ว)
 // ไม่หลบท่ามอน (AUTO ไม่หลบ) · ไม่ใช้ Dash · ไม่มีผู้เล่นอื่น
 //
-//   node --import tsx tools/farm-fair-sim.mts [--minutes 3] [--only forest-stairs-01|hollowwood-01] [--job warrior] [--load naked|normal|shop] [--spot dense|normal|high] [--repeat 1] [--spread 1] [--at x,y] [--level 20] [--kite 160] [--retreat 50,2,4000,220] [--mp-line 30] [--stock 100] [--seed 1] [--json <file>]
+//   node --import tsx tools/farm-fair-sim.mts [--minutes 3] [--only forest-stairs-01|hollowwood-01] [--job warrior] [--load naked|normal|shop] [--spot dense|normal|high] [--repeat 1] [--spread 1] [--at x,y] [--level 20] [--kite 160] [--retreat 50,2,4000,220] [--mp-line 30] [--stock 100] [--seed 1] [--mp-amount 2] [--json <file>]
 //
 // เซฟชั่วคราวอยู่ในโฟลเดอร์ระบบ (ลบเองตอนจบ) · ไม่แตะเซฟจริง ไม่เปิดพอร์ตที่เกมใช้ (พอร์ตว่างที่ระบบเลือกให้)
 import { spawnSync } from "node:child_process";
@@ -36,6 +36,13 @@ if (process.env.FAIR_SIM_CHILD !== "1") {
 }
 
 const P = (p: string) => new URL(`../packages/${p}`, import.meta.url).href;
+const POTIONS = await import(P("shared/src/data/consumables.ts"));
+if (MP_AMOUNT !== 1) {
+  // ต้องเป็นตารางเดียวกับที่เซิร์ฟเวอร์และ auto-hunt โหลด (ชื่อแพ็กเกจ) ไม่งั้นแก้ฝั่งเดียว
+  const viaPackage = await import("@upclass/shared/data/consumables.ts");
+  if (viaPackage.CONSUMABLES !== POTIONS.CONSUMABLES) throw new Error("--mp-amount: ตารางยาคนละชุดกับของเซิร์ฟเวอร์");
+  for (const def of Object.values(POTIONS.CONSUMABLES) as any[]) if ((def.mp ?? 0) > 0) def.mp = Math.round(def.mp * MP_AMOUNT);
+}
 const { C2S, S2C } = await import(P("shared/src/index.ts"));
 const { ROOM_STAIRS, ROOM_HOLLOWWOOD } = await import(P("shared/src/data/world.ts"));
 const { expToNextLevel } = await import(P("shared/src/data/progression.ts"));
@@ -112,6 +119,11 @@ const KITE = Number(opt("kite", "0"));
 const MP_LINE = opt("mp-line", "") === "" ? undefined : Number(opt("mp-line", ""));
 const STOCK = Number(opt("stock", "0"));
 const SEED = opt("seed", "") === "" ? undefined : Number(opt("seed", ""));
+/**
+ * (G12.19 แชมป์ D ตัวจำลองเท่านั้น) --mp-amount K = ยา MP ทุกขนาดฟื้น MP เป็น K เท่า (ราคาเท่าเดิม) · แก้ตารางในหน่วยความจำของโปรเซสนี้
+ * ซึ่งเซิร์ฟเวอร์ (FieldRoom consumableOf) และ huntSupplies ใช้ร่วมกัน · ไม่แตะ consumables.ts
+ */
+const MP_AMOUNT = Number(opt("mp-amount", "1"));
 function seedRandom(seed: number) {
   let a = seed >>> 0;
   Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -343,6 +355,8 @@ async function runOne(spec: Spec, index: number) {
   let usedSeen = 0;
   // ช่วงมานาไม่พอ: รอบ AUTO ที่เรียนท่าโจมตีไว้แต่ไม่มีท่าไหนจ่ายมานาไหวเลย (ไม่นับคูลดาวน์)
   let autoTicks = 0, mpOutTicks = 0;
+  // MP ที่ได้จริงเทียบกับที่ขวดให้ได้ (ส่วนต่าง = ล้นเกิน MP สูงสุด)
+  let mpGot = 0, mpNominal = 0;
   let lowest = me.hp, lowestAt = 0, diedAt: number | undefined;
   let engagedMax = 0, engagedSum = 0, engagedTicks = 0, kites = 0, retreats = 0, retreatUntil = 0, retreatGoal: Point | undefined;
   // ระยะถึงมอนที่สู้กับเราอยู่ตัวที่ใกล้สุด (เฉพาะช่วงที่มีมอนเล็งเรา)
@@ -370,6 +384,7 @@ async function runOne(spec: Spec, index: number) {
     engagedSum += engaged; engagedTicks++;
     for (; usedSeen < results.use!.length; usedSeen++) {
       const r = results.use![usedSeen];
+      if (r.ok && POTIONS.restoresMp(POTIONS.consumableOf(r.itemTypeId))) { mpGot += r.mpRestored ?? 0; mpNominal += POTIONS.consumableOf(r.itemTypeId).mp; }
       if (r.ok) { if (String(r.itemTypeId).includes("mp")) used.mp++; else used.hp++; usedBy.set(r.itemTypeId, (usedBy.get(r.itemTypeId) ?? 0) + 1); }
     }
     if (step % AUTO_EVERY === 0) {
@@ -503,6 +518,8 @@ async function runOne(spec: Spec, index: number) {
     kills: rewards.length, killsPerMin: Math.round(10 * rewards.length / minutes) / 10, expPerMin: Math.round(exp / minutes),
     hitsTaken: taken.filter((h: any) => h.damage > 0).length, dmgTaken: taken.reduce((s: number, h: any) => s + h.damage, 0), hitsDealt: dealt.length,
     lootCoinsPerMin: Math.round(lootValue / minutes), potionCoinsPerMin: Math.round(potionCost / minutes), netCoinsPerMin: Math.round((lootValue - potionCost) / minutes),
+    mpAmount: MP_AMOUNT, bottlesPerMin: { hp: Math.round(10 * used.hp / minutes) / 10, mp: Math.round(10 * used.mp / minutes) / 10 },
+    mpWastedPct: mpNominal ? Math.round(1000 * (1 - mpGot / mpNominal)) / 10 : null, mpPerBottle: used.mp ? Math.round(mpGot / used.mp) : null,
     mpLine: config.mp, seed: SEED === undefined ? undefined : SEED + index, mpOutPct: autoTicks ? Math.round(1000 * mpOutTicks / autoTicks) / 10 : null,
     potionsUsed: Object.fromEntries([...usedBy].map(([id, n]) => [id.slice(7), n])), potionsLeft,
     kite: KITE, kiteSteps: kites, retreat: STEP ? "auto" : RETREAT?.join(",") ?? "", retreats,
