@@ -150,7 +150,8 @@ test("G9.86 the minimap joins a download MapArt already started without waiting 
   g.createImageBitmap = () => Promise.resolve(new FakeBitmap());
   const f = fakeFetch();
   try {
-    const m = await import("../src/art/ui/map-picture.ts?case=shared");
+    const q = "shared";
+    const m = await import(`../src/art/ui/map-picture.ts?case=${q}`);
     const ground = new AbortController();
     const pg = sharedBytes(TOWN, ground.signal, undefined, "high"); // MapArt ขอภาพรองของพื้นก่อน
     m.holdMapPictures(false); // เมืองเปิด
