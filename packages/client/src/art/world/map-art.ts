@@ -236,7 +236,8 @@ const RING_SLOTS = 3;
 const RING_OPEN_WAIT_MS = 300;
 /**
  * ลำดับความสำคัญของคิวโหลด (เลขน้อยโหลดก่อน)
- * (G9.78) stale = อยู่ในคิวแต่เฟรมนี้ไม่ได้ขอแล้ว (ห่างกล้องเกินระยะโหลดล่วงหน้า แต่ยังไม่ถึงระยะคืน) โหลดทีหลังสุด
+ * (G9.78) stale = อยู่ในคิวแต่เฟรมนี้ไม่ได้ขอแล้ว (ห่างกล้องเกินระยะโหลดล่วงหน้า)
+ * (G9.78 1.1) ไฟล์ stale ออกจากคิวท้าย update() (เดิมโหลดทีหลังสุด) · กล้องกลับมาใกล้ก็ขอใหม่
  */
 const PRI = { tileInView: 0, minimap: 1, shadow: 1, spriteInView: 2, tileNear: 3, spriteNear: 4, stale: 9 } as const;
 
@@ -645,7 +646,6 @@ export class MapArt {
    * ไฟล์ที่ควรเริ่มต่อไป: ไฟล์ในจอ ภาพพื้นรวม และเงา ตามลำดับความสำคัญก่อนเสมอ
    * (G9.78 1.1) ไฟล์รอบจอ: rank น้อยก่อน (ใกล้กล้อง · เดินอยู่ = เฉพาะด้านที่เดินไป ด้านอื่นรอจนหยุดเดิน ดู requestView)
    * ไม่เกิน RING_SLOTS ไฟล์ ไม่เริ่มระหว่างไฟล์ในจอยังโหลด และไม่เริ่มใน RING_OPEN_WAIT_MS แรกหลังจอโหลดเปิด
-   * ไฟล์ที่ไม่ได้ขอเฟรมนี้แล้ว (stale) ไม่เริ่ม
    */
   private pick(): string | undefined {
     let best: string | undefined;
@@ -662,7 +662,7 @@ export class MapArt {
         }
         continue;
       }
-      const key = q.pri === PRI.stale ? Infinity : (q.rank ?? Number.MAX_VALUE);
+      const key = q.rank ?? Number.MAX_VALUE;
       if (key === Infinity) continue;
       if (key < ringKey || (key === ringKey && q.pri < ringPri)) {
         ring = file;
@@ -786,6 +786,7 @@ export class MapArt {
     } finally {
       this.batching = false;
     }
+    for (const [file, q] of this.queue) if (q.pri === PRI.stale) this.queue.delete(file);
     this.pump();
   }
 

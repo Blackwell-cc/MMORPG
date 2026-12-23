@@ -220,3 +220,15 @@ test("G9.78 1.1 MapArt: standing still again (30 still frames) lets files on eve
   finish([...pending.keys()]);
   assert.ok(started.slice(n + 3).some((s) => s.file === "ground/7-4.webp" || s.file === "ground/7-5.webp"), "แล้วด้านหลัง");
 });
+
+test("G9.78 1.1 MapArt: a queued file that is no longer near the view leaves the queue (it used to wait last forever, which also kept the map counted as busy)", () => {
+  const { art } = fakeArt();
+  const queue = (art as unknown as { queue: Map<string, unknown> }).queue;
+  // กล้องแถว 2–3: แถว 1 อยู่ในระยะโหลดล่วงหน้า (ห่าง 60) เข้าคิว
+  art.update({ x: 3900, y: 1500, width: 3700, height: 900 });
+  assert.ok(queue.has("ground/4-1.webp"));
+  // กล้องมาที่จุดมาถึง: แถว 1 ห่าง 1891 เกินระยะโหลดล่วงหน้า = ออกจากคิว
+  art.update(ARRIVAL);
+  assert.equal(queue.has("ground/4-1.webp"), false);
+  assert.ok(queue.has("ground/7-3.webp"), "ชิ้นที่ยังอยู่ใกล้ยังรอคิว");
+});
