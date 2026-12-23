@@ -6,7 +6,7 @@
 //   เดินอ้อมของด้วยตัวหาทางของเกม (client/src/logic/route.ts) · ความพร้อมของสกิลอ่านจากเซิร์ฟเวอร์ (ที่เครื่องผู้เล่นรู้อยู่แล้ว)
 // ไม่หลบท่ามอน (AUTO ไม่หลบ) · ไม่ใช้ Dash · ไม่มีผู้เล่นอื่น
 //
-//   node --import tsx tools/farm-fair-sim.mts [--minutes 3] [--only forest-stairs-01|hollowwood-01] [--job warrior] [--load naked|normal|shop] [--spot dense|normal|high] [--repeat 1] [--spread 1] [--at x,y] [--level 20] [--kite 160] [--json <file>]
+//   node --import tsx tools/farm-fair-sim.mts [--minutes 3] [--only forest-stairs-01|hollowwood-01] [--job warrior] [--load naked|normal|shop] [--spot dense|normal|high] [--repeat 1] [--spread 1] [--at x,y] [--level 20] [--kite 160] [--retreat 50,2,4000,220] [--json <file>]
 //
 // เซฟชั่วคราวอยู่ในโฟลเดอร์ระบบ (ลบเองตอนจบ) · ไม่แตะเซฟจริง ไม่เปิดพอร์ตที่เกมใช้ (พอร์ตว่างที่ระบบเลือกให้)
 import { spawnSync } from "node:child_process";
@@ -98,6 +98,12 @@ const LEVEL = Number(opt("level", "0"));
  * มอนทุกตัวในสองแมพนี้ไล่ช้ากว่าเดิน (ไล่สูงสุด 152 · เดิน 220)
  */
 const KITE = Number(opt("kite", "0"));
+/**
+ * (ข้อเสนอให้ทีม D ทดลองในตัวจำลองเท่านั้น) ถอยนาน ๆ ครั้ง: "hp,count,pauseMs,dist" เช่น 50,2,4000,220
+ * Archer/Mage ถอยครั้งเดียวเมื่อ HP ต่ำกว่า hp% และมีมอนที่ไล่หรือง้างท่า (เครื่องผู้เล่นเห็น mode) ใน 400 px อย่างน้อย count ตัว
+ * เดินออกจากจุดกลางของพวกมัน dist px แล้วยิงต่อ · เว้น pauseMs ก่อนถอยครั้งต่อไป · Warrior ไม่ใช้
+ */
+const RETREAT = opt("retreat", "") ? opt("retreat", "").split(",").map(Number) as [number, number, number, number] : undefined;
 const STEP_MS = 50;
 const AUTO_EVERY = 3; // 150 ms (เกม 140 ms)
 const POINTS = (level: number) => (level - 1) * 3;
@@ -205,7 +211,8 @@ function huntList(job: Job): string[] {
 }
 
 async function runOne(spec: Spec, index: number) {
-  const key = `fair-${index}-k${KITE}-${spec.map}-${spec.job}-${spec.level}-${spec.load.tag}-${spec.spot}`;
+  // รหัสผู้เล่นมีความยาวจำกัด: ใช้ตัวย่อ (ลำดับรอบทำให้ไม่ซ้ำ)
+  const key = `f${index}-${spec.map.slice(0, 6)}-${spec.job.slice(0, 2)}${spec.level}-${spec.load.tag}-${spec.spot}-k${KITE}r${RETREAT ? 1 : 0}`;
   const playerId = await makeCharacter(spec, key);
   const clock = { t: 2_000_000 };
   configureFieldRoom({ manualClock: clock, arrivalGuardMs: 0 });
@@ -314,7 +321,9 @@ async function runOne(spec: Spec, index: number) {
   const used = { hp: 0, mp: 0 };
   let usedSeen = 0;
   let lowest = me.hp, lowestAt = 0, diedAt: number | undefined;
-  let engagedMax = 0, engagedSum = 0, engagedTicks = 0, kites = 0;
+  let engagedMax = 0, engagedSum = 0, engagedTicks = 0, kites = 0, retreats = 0, retreatUntil = 0, retreatGoal: Point | undefined;
+  // ระยะถึงมอนที่สู้กับเราอยู่ตัวที่ใกล้สุด (เฉพาะช่วงที่มีมอนเล็งเรา)
+  let nearSum = 0, nearTicks = 0, nearInside = 0;
   const T = MINUTES * 60_000;
   const t0 = clock.t;
   for (let step = 0; clock.t - t0 < T; step++) {
@@ -327,6 +336,12 @@ async function runOne(spec: Spec, index: number) {
       if (b.alive && b.targetSession === sid) engaged++;
     }
     engagedMax = Math.max(engagedMax, engaged);
+    if (engaged > 0) {
+      let best = Infinity;
+      for (const id of room.state.monsters.keys()) { const b = room.monster(id); if (b.alive && b.targetSession === sid) best = Math.min(best, Math.hypot(b.state.x - me.x, b.state.y - me.y)); }
+      nearSum += best; nearTicks++;
+      if (best <= 200) nearInside++;
+    }
     engagedSum += engaged; engagedTicks++;
     for (; usedSeen < results.use!.length; usedSeen++) {
       const r = results.use![usedSeen];
@@ -379,6 +394,24 @@ async function runOne(spec: Spec, index: number) {
             break;
           }
         }
+      }
+      if (RETREAT && job !== "warrior") {
+        const [hpPct, count, pauseMs, dist] = RETREAT;
+        if (retreatGoal && Math.hypot(retreatGoal.x - me.x, retreatGoal.y - me.y) <= 30) retreatGoal = undefined;
+        if (!retreatGoal && now >= retreatUntil && me.hp * 100 < me.maxHp * hpPct) {
+          const close = mobs.filter((m) => (m.mode === "chase" || m.mode === "windup") && Math.hypot(m.x - me.x, m.y - me.y) < 400);
+          if (close.length >= count) {
+            const cx = close.reduce((s, m) => s + m.x, 0) / close.length, cy = close.reduce((s, m) => s + m.y, 0) / close.length;
+            const base = Math.atan2(me.y - cy, me.x - cx), radius = config.radius * 64;
+            for (const turn of [0, Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2]) {
+              const q = { x: me.x + Math.cos(base + turn) * dist, y: me.y + Math.sin(base + turn) * dist };
+              if (Math.hypot(q.x - anchor.x, q.y - anchor.y) > radius || !lineOfSight(sight, me, q) || water?.(me, q)) continue;
+              retreatGoal = q; retreatUntil = now + pauseMs; retreats++;
+              break;
+            }
+          }
+        }
+        if (retreatGoal) order = { kind: "approach", id: "retreat", point: retreatGoal, gap: 24 };
       }
       if (order.kind === "attack") {
         focus = order.target.id;
@@ -433,7 +466,8 @@ async function runOne(spec: Spec, index: number) {
     kills: rewards.length, killsPerMin: Math.round(10 * rewards.length / minutes) / 10, expPerMin: Math.round(exp / minutes),
     hitsTaken: taken.filter((h: any) => h.damage > 0).length, dmgTaken: taken.reduce((s: number, h: any) => s + h.damage, 0), hitsDealt: dealt.length,
     lootCoinsPerMin: Math.round(lootValue / minutes), potionCoinsPerMin: Math.round(potionCost / minutes),
-    kite: KITE, kiteSteps: kites, hpPotions: used.hp, mpPotions: used.mp, engagedMax, engagedAvg: Math.round(10 * engagedSum / Math.max(1, engagedTicks)) / 10,
+    kite: KITE, kiteSteps: kites, retreat: RETREAT?.join(",") ?? "", retreats,
+    nearAttackerPx: nearTicks ? Math.round(nearSum / nearTicks) : null, attackerWithin200Pct: nearTicks ? Math.round(100 * nearInside / nearTicks) : null, hpPotions: used.hp, mpPotions: used.mp, engagedMax, engagedAvg: Math.round(10 * engagedSum / Math.max(1, engagedTicks)) / 10,
     atk: stats.atk, def: stats.def, maxHp: stats.maxHp, maxMp: stats.maxMp, skills: Object.entries(ranks).filter(([, r]) => r > 0).map(([id, r]) => `${id.split(".").slice(-2).join(".")}:${r}`).join(" "),
   };
   await sdk.leave(true);
