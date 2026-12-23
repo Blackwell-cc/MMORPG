@@ -6,7 +6,7 @@
 //   เดินอ้อมของด้วยตัวหาทางของเกม (client/src/logic/route.ts) · ความพร้อมของสกิลอ่านจากเซิร์ฟเวอร์ (ที่เครื่องผู้เล่นรู้อยู่แล้ว)
 // ไม่หลบท่ามอน (AUTO ไม่หลบ) · ไม่ใช้ Dash · ไม่มีผู้เล่นอื่น
 //
-//   node --import tsx tools/farm-fair-sim.mts [--minutes 3] [--only forest-stairs-01|hollowwood-01] [--job warrior] [--load naked|normal|shop] [--spot dense|normal|high] [--repeat 1] [--spread 1] [--json <file>]
+//   node --import tsx tools/farm-fair-sim.mts [--minutes 3] [--only forest-stairs-01|hollowwood-01] [--job warrior] [--load naked|normal|shop] [--spot dense|normal|high] [--repeat 1] [--spread 1] [--at x,y] [--level 20] [--kite 160] [--json <file>]
 //
 // เซฟชั่วคราวอยู่ในโฟลเดอร์ระบบ (ลบเองตอนจบ) · ไม่แตะเซฟจริง ไม่เปิดพอร์ตที่เกมใช้ (พอร์ตว่างที่ระบบเลือกให้)
 import { spawnSync } from "node:child_process";
@@ -76,8 +76,8 @@ setTrialClasses(false);
 
 type Job = "warrior" | "mage" | "archer";
 type Point = { x: number; y: number };
-interface Loadout { tag: "naked" | "normal" | "shop"; points: Partial<Record<"str" | "vit" | "int" | "dex", number>>; gear: string[]; potions: [string, number][] }
-type Spot = "dense" | "normal" | "high";
+interface Loadout { tag: "naked" | "normal" | "shop" | "d"; points: Partial<Record<"str" | "vit" | "int" | "dex", number>>; gear: string[]; potions: [string, number][] }
+type Spot = "dense" | "normal" | "high" | "at";
 interface Spec { map: string; room: string; level: number; job: Job; load: Loadout; spot: Spot }
 
 const MINUTES = Number(opt("minutes", "3"));
@@ -88,6 +88,16 @@ const SPOT = opt("spot", "");
 const REPEAT = Math.max(1, Number(opt("repeat", "1")));
 /** (ทดลองในตัวจำลองเท่านั้น) ขยายกลุ่มรอบจุดที่เลือก: บ้านของมอนในรัศมี 500 px ห่างจากจุดกลางกลุ่มเป็น F เท่า (ช่องว่างที่ใกล้ที่สุด) */
 const SPREAD = Number(opt("spread", "1"));
+/** จุดยืนที่กำหนดเอง "x,y" (เช่นจุดที่ทีม D วัด) · ใช้แทน --spot */
+const AT = opt("at", "") ? opt("at", "").split(",").map(Number) as [number, number] : undefined;
+/** เลเวลแทนค่าของแมพ (เช่น Lv 20 ในป่าโพรงไม้) · ใช้คู่ --only */
+const LEVEL = Number(opt("level", "0"));
+/**
+ * (ข้อเสนอให้ทีม D ทดลองในตัวจำลองเท่านั้น) AUTO ของ Archer/Mage ถอยเมื่อมีมอนที่ไล่หรือง้างท่าเข้ามาใกล้กว่า KITE px:
+ * เดินออกจากจุดกลางของมอนที่ใกล้ 220 px (ลองทิศหลบ ±45° ±90° ถ้าทิศตรงติดของหรือออกนอกวง AUTO) แล้วค่อยยิงต่อ
+ * มอนทุกตัวในสองแมพนี้ไล่ช้ากว่าเดิน (ไล่สูงสุด 152 · เดิน 220)
+ */
+const KITE = Number(opt("kite", "0"));
 const STEP_MS = 50;
 const AUTO_EVERY = 3; // 150 ms (เกม 140 ms)
 const POINTS = (level: number) => (level - 1) * 3;
@@ -120,6 +130,8 @@ function loadouts(job: Job, level: number): Loadout[] {
     // แบบทีม D: ไม่มีอุปกรณ์ ไม่ลงแต้ม ไม่มียา (สกิลเรียนเหมือนกัน)
     { tag: "naked", points: {}, gear: [], potions: [] },
     { tag: "normal", points: { [stat]: main, vit }, gear: normalGear(job, level), potions },
+    // แบบที่ทีม D วัด: ไม่มีของ ไม่ลงแต้ม แต่มียา HP 60 ขวด (ขวดเล็ก 30 ขวดกลาง 30)
+    { tag: "d", points: {}, gear: [], potions: [[ITEM.hpPotionS, 30], [ITEM.hpPotionM, 30]] },
     // ขั้นต่ำของคนไม่มีดวงดรอป: ของฝึกหัดจากช่างตีเหล็ก (อาวุธ หมวก เสื้อ กางเกง) · แต้มและยาแบบเดียวกัน
     { tag: "shop", points: { [stat]: main, vit }, gear: [`weapon.training-${job === "warrior" ? "sword" : job === "mage" ? "staff" : "bow"}`, "hat.training-cap", "top.training-shirt", "bottom.training-pants"], potions },
   ];
@@ -137,7 +149,7 @@ const rid = (p = "fair") => `${p}-${++seq}`;
  * มอนในห้อง: บ้านและจำนวนเพื่อนบ้านในรัศมี 500 px · หนาแน่นสุด = มากสุด · ปกติ = มัธยฐาน
  * กลุ่มบนสุด = มอนเลเวลสูงสุดของแมพลบ 2 ขึ้นไป (จุดที่ตัวเลเวลตันฟาร์ม) ที่มีเพื่อนบ้านมากสุด
  */
-function spotsOf(room: any): Record<Spot, Point & { n: number }> {
+function spotsOf(room: any): Record<Exclude<Spot, "at">, Point & { n: number }> {
   const homes = [...room.state.monsters.keys()].map((id: string) => { const b = room.monster(id); return { ...b.site as Point, level: b.def.level ?? 0 }; });
   const scored = homes.map((h) => ({ ...h, n: homes.filter((o) => Math.hypot(o.x - h.x, o.y - h.y) <= 500).length - 1 }));
   const sorted = [...scored].sort((a, b) => a.n - b.n || a.x - b.x || a.y - b.y);
@@ -193,7 +205,7 @@ function huntList(job: Job): string[] {
 }
 
 async function runOne(spec: Spec, index: number) {
-  const key = `fair-${index}-${spec.map}-${spec.job}-${spec.level}-${spec.load.tag}-${spec.spot}`;
+  const key = `fair-${index}-k${KITE}-${spec.map}-${spec.job}-${spec.level}-${spec.load.tag}-${spec.spot}`;
   const playerId = await makeCharacter(spec, key);
   const clock = { t: 2_000_000 };
   configureFieldRoom({ manualClock: clock, arrivalGuardMs: 0 });
@@ -247,7 +259,8 @@ async function runOne(spec: Spec, index: number) {
   }
   await tick(4);
   // เริ่มที่จุด (เลือดและมานาเต็มเหมือนเดินมาถึง)
-  const spot = spotsOf(room)[spec.spot];
+  const spot = spec.spot === "at" ? { x: AT![0], y: AT![1], n: 0 } : spotsOf(room)[spec.spot];
+  spot.n = [...room.state.monsters.keys()].filter((id: string) => { const s = room.monster(id).site; return Math.hypot(s.x - spot.x, s.y - spot.y) <= 500; }).length - (spec.spot === "at" ? 0 : 1);
   const world = room.cfg.collision;
   const group = [...room.state.monsters.keys()].map((id: string) => room.monster(id)).filter((b: any) => Math.hypot(b.site.x - spot.x, b.site.y - spot.y) <= 500);
   const before500 = group.length - 1;
@@ -261,7 +274,7 @@ async function runOne(spec: Spec, index: number) {
   }
   const homesNow = [...room.state.monsters.keys()].map((id: string) => room.monster(id).site);
   const after500 = homesNow.filter((h: Point) => Math.hypot(h.x - spot.x, h.y - spot.y) <= 500).length - 1;
-  me.x = spot.x + 70; me.y = spot.y + 40;
+  if (spec.spot === "at") { me.x = spot.x; me.y = spot.y; } else { me.x = spot.x + 70; me.y = spot.y + 40; }
   me.hp = me.maxHp; rt.growth.mp = rt.growth.maxMp;
   const stats = { atk: 0, def: 0, maxHp: me.maxHp, maxMp: rt.growth.maxMp };
   {
@@ -301,7 +314,7 @@ async function runOne(spec: Spec, index: number) {
   const used = { hp: 0, mp: 0 };
   let usedSeen = 0;
   let lowest = me.hp, lowestAt = 0, diedAt: number | undefined;
-  let engagedMax = 0, engagedSum = 0, engagedTicks = 0;
+  let engagedMax = 0, engagedSum = 0, engagedTicks = 0, kites = 0;
   const T = MINUTES * 60_000;
   const t0 = clock.t;
   for (let step = 0; clock.t - t0 < T; step++) {
@@ -346,11 +359,27 @@ async function runOne(spec: Spec, index: number) {
         if (d.priorityOwnerId && d.priorityOwnerId !== playerId && now < d.priorityUntil) return;
         drops.push({ id, x: d.x, y: d.y, gear: !!equipmentOf(d.itemTypeId) });
       });
-      const order = huntOrder({
+      let order = huntOrder({
         me, anchor, config, contested: () => false, mage: job === "mage", archer: job === "archer", archerReach: job === "archer" ? archerRange(me, now) : undefined,
         mobs, drops, ready, focus, avoid: (id: string) => now < (backoff.get("avoid:" + id) ?? 0),
         clear: (q: Point) => lineOfSight(sight, me, q), water,
       });
+      if (KITE > 0 && job !== "warrior" && order.kind !== "pickup") {
+        // มอนที่กำลังไล่หรือง้างท่า (เครื่องผู้เล่นเห็น mode) และอยู่ใกล้กว่า KITE · ตัวที่ยืนเฉยไม่นับ
+        const close = mobs.filter((m) => (m.mode === "chase" || m.mode === "windup") && Math.hypot(m.x - me.x, m.y - me.y) < KITE);
+        if (close.length) {
+          const cx = close.reduce((s, m) => s + m.x, 0) / close.length, cy = close.reduce((s, m) => s + m.y, 0) / close.length;
+          const base = Math.atan2(me.y - cy, me.x - cx);
+          const radius = config.radius * 64;
+          for (const turn of [0, Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2]) {
+            const q = { x: me.x + Math.cos(base + turn) * 220, y: me.y + Math.sin(base + turn) * 220 };
+            if (Math.hypot(q.x - anchor.x, q.y - anchor.y) > radius || !lineOfSight(sight, me, q) || water?.(me, q)) continue;
+            order = { kind: "approach", id: "kite", point: q, gap: 24 };
+            kites++;
+            break;
+          }
+        }
+      }
       if (order.kind === "attack") {
         focus = order.target.id;
         goal = undefined; follower = undefined; sendInput(0, 0);
@@ -404,7 +433,7 @@ async function runOne(spec: Spec, index: number) {
     kills: rewards.length, killsPerMin: Math.round(10 * rewards.length / minutes) / 10, expPerMin: Math.round(exp / minutes),
     hitsTaken: taken.filter((h: any) => h.damage > 0).length, dmgTaken: taken.reduce((s: number, h: any) => s + h.damage, 0), hitsDealt: dealt.length,
     lootCoinsPerMin: Math.round(lootValue / minutes), potionCoinsPerMin: Math.round(potionCost / minutes),
-    hpPotions: used.hp, mpPotions: used.mp, engagedMax, engagedAvg: Math.round(10 * engagedSum / Math.max(1, engagedTicks)) / 10,
+    kite: KITE, kiteSteps: kites, hpPotions: used.hp, mpPotions: used.mp, engagedMax, engagedAvg: Math.round(10 * engagedSum / Math.max(1, engagedTicks)) / 10,
     atk: stats.atk, def: stats.def, maxHp: stats.maxHp, maxMp: stats.maxMp, skills: Object.entries(ranks).filter(([, r]) => r > 0).map(([id, r]) => `${id.split(".").slice(-2).join(".")}:${r}`).join(" "),
   };
   await sdk.leave(true);
@@ -414,11 +443,12 @@ async function runOne(spec: Spec, index: number) {
 }
 
 const specs: Spec[] = [];
-for (const [map, room, level] of [["forest-stairs-01", ROOM_STAIRS, 20], ["hollowwood-01", ROOM_HOLLOWWOOD, 15]] as const) {
+for (const [map, room, mapLevel] of [["forest-stairs-01", ROOM_STAIRS, 20], ["hollowwood-01", ROOM_HOLLOWWOOD, 15]] as const) {
   if (ONLY && ONLY !== map) continue;
+  const level = LEVEL > 0 ? LEVEL : mapLevel;
   for (const job of ["warrior", "mage", "archer"] as Job[]) {
     if (JOB && JOB !== job) continue;
-    for (const load of loadouts(job, level)) for (const spot of (SPOT ? [SPOT as Spot] : ["dense", "normal"] as const)) {
+    for (const load of loadouts(job, level)) for (const spot of (AT ? ["at" as Spot] : SPOT ? [SPOT as Spot] : ["dense", "normal"] as const)) {
       if (LOAD && LOAD !== load.tag) continue;
       for (let i = 0; i < REPEAT; i++) specs.push({ map, room, level, job, load, spot });
     }
