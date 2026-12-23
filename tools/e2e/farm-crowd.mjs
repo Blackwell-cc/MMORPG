@@ -13,6 +13,15 @@
 //   f4. เดินไปใกล้ขอบแมพที่ใกล้สุด ภาพ f4-edge · เฟรมเรต 3 วินาที
 //   f5. ตีมอนเลเวลต่ำสุดที่ใกล้สุดจนตาย: กลับมาภายใน 3.5–6.5 วินาที (เกิดใหม่ 4 วินาที) และไม่โผล่ทับผู้เล่น (ห่างอย่างน้อย 80 px)
 //   f9. ไม่มี error ในหน้าเว็บ · f9h (--http-errors) ไม่มีไฟล์หาย
+// (แชมป์ 23 ธ.ค. · ดูแมพฟาร์มในเกม) --look เพิ่ม:
+//   f2 ตรวจทั้งวงเท้า (รัศมีตัวของชนิดนั้น MONSTER_TYPES หรือ farm-crowd.ts) ไม่ใช่แค่จุดกลาง
+//   g1. ยืนกลางฝูงที่แน่นที่สุด (จุดเดินได้ที่ใกล้กลางฝูง) เฟรมเรต 3 วินาที ภาพ g1-densest
+//   g2. AUTO ที่จุดนั้น 60 วินาที (ทุกชนิดเป้า รัศมีเดิม ตีปกติ): ฆ่าได้ · ไม่มีมอนเลือดเพิ่ม ≥ 10% โดยไม่ตาย (เติมเลือด)
+//       · ไม่มีมอนค้าง (โหมดไล่ ขยับ < 4 px นาน 3 วินาที และห่างผู้เล่น > 150) · AUTO ไม่ปิดเอง · ตัวละครไม่ล้ม
+//       · เวลาเกิดใหม่ของตัวที่ตาย (ตาย → กลับมา) และระยะจากผู้เล่นตอนเกิด
+//   g3. ประตูขาเข้า (FARM_CROWD[แมพ].entrance): เดินด้วยตัวนำทางของเกมออกไปแมพข้าง แล้วกลับเข้ามาทางประตูนี้
+//       มาถึงแล้วยืนนิ่ง 5 วินาที: ไม่โดนตี (HP ไม่ลด) · มอนที่ใกล้สุด · ภาพ g3-arrival
+//   g4. จากประตูขาเข้าเดินด้วยตัวนำทางไปประตูถัดไป (ประตูอื่นที่ใกล้สุด) ถึงแมพปลายทาง
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -40,6 +49,8 @@ if (FORBIDDEN.includes(GAME_PORT) || FORBIDDEN.includes(Number(new URL(CLIENT).p
 }
 fs.mkdirSync(OUT, { recursive: true });
 const HTTP_ERRORS = args.includes("--http-errors");
+const LOOK = args.includes("--look");
+const AUTO_MS = Number(opt("auto-sec", "60")) * 1000;
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..").replace(/\\/g, "/");
 const RUN = String(Date.now()).slice(-5);
 const NAME = `ฟาร์ม${RUN}`;
@@ -242,8 +253,18 @@ const placement = (page) => page.eval(`(async () => {
   const st = __upclass.scene.link.state; const id = __upclass.scene.mapId; const layout = mc.layoutFor(id);
   const world = mc.collisionFor(id, { width: layout?.width ?? 1, height: layout?.height ?? 1 });
   const alive = []; st.monsters.forEach((m, k) => { if (m.hp > 0 && m.mode !== "dead") alive.push({ id: k, x: Math.round(m.x), y: Math.round(m.y), typeId: m.typeId, level: m.level }); });
-  const blocked = alive.filter((m) => col.isBlocked(world, m.x, m.y, 6));
-  return { map: id, width: layout?.width, height: layout?.height, alive: alive.length, blocked, mons: alive }; })()`);
+  let radius = () => 6, src = "จุดกลาง (6 px)";
+  if (${LOOK}) {
+    const slime = await import("/@fs/${ROOT}/packages/shared/src/data/slime.ts");
+    const farm = await import("/@fs/${ROOT}/packages/shared/src/data/farm-crowd.ts");
+    const byType = new Map(); for (const p of farm.farmCrowdPlans(id)) byType.set(p.def.typeId, p.def.bodyRadius);
+    const fallback = Math.max(0, ...byType.values());
+    const miss = new Set();
+    radius = (t) => slime.MONSTER_TYPES[t]?.bodyRadius ?? byType.get(t) ?? (miss.add(t), fallback);
+    src = () => ({ foot: true, fallbackRadius: fallback, unknownTypes: [...miss] });
+  }
+  const blocked = alive.filter((m) => col.isBlocked(world, m.x, m.y, radius(m.typeId))).map((m) => ({ ...m, r: radius(m.typeId) }));
+  return { map: id, width: layout?.width, height: layout?.height, alive: alive.length, blocked, mons: alive, radius: typeof src === "function" ? src() : src }; })()`);
 const fps = (page) => page.eval(`new Promise((res) => { let n = 0; const t0 = performance.now(); const tick = () => { n++; if (performance.now() - t0 < 3000) requestAnimationFrame(tick); else res(Math.round(n / ((performance.now() - t0) / 1000))); }; requestAnimationFrame(tick); })`);
 const walkable = (page, x, y) => page.eval(`(async () => { const mc = await import("/src/logic/map-collision.ts"); const col = await import("/@fs/${ROOT}/packages/shared/src/rules/collision.ts");
   const id = __upclass.scene.mapId; const l = mc.layoutFor(id); return !col.isBlocked(mc.collisionFor(id, { width: l.width, height: l.height }), ${x}, ${y}, 24); })()`);
@@ -274,6 +295,141 @@ async function killOne(page, id, limitMs = 70_000) {
     if (pressed) await page.mouse("mouseReleased", W / 2, H / 2).catch(() => {});
   }
   return 0;
+}
+
+/** รอจนอยู่ในแมพนี้ จอโหลดหาย และเชื่อมต่อแล้ว */
+const settledIn = (mapId, ms) => waitFor(`อยู่ใน ${mapId}`, async () => {
+  const v = await page.read("(() => { const sc = __upclass?.scene; return sc && sc.link.status === 'connected' && sc.mapId && __upclass.predicted() ? { map: sc.mapId } : false; })()");
+  const clear = await page.eval('document.querySelector(".map-cover:not([hidden])") === null && !document.querySelector("#arrival")').catch(() => false);
+  return v && v.map === mapId && clear ? v : undefined;
+}, ms, 300);
+const myHp = () => page.read("(() => { const l = __upclass.scene.link; const p = l.state.players.get(l.sessionId); return p ? { hp: p.hp, maxHp: p.maxHp, level: p.level } : false; })()");
+/** เดินด้วยตัวนำทางของเกมไปประตูที่ไปแมพ to (linkId ถ้าระบุ) แล้วรอถึงแมพนั้น */
+async function gateTo(from, to, linkId, ms = 180_000) {
+  const t0 = Date.now();
+  const ok = await page.eval(`__upclass.autoWalk.startAutoWalk(${JSON.stringify({ kind: "gate", mapId: from, toMapId: to, ...(linkId ? { linkId } : {}) })})`);
+  if (!ok) return { ok: false, why: "ตัวนำทางไม่เริ่ม (ไม่มีทาง)" };
+  const r = await settledIn(to, ms).catch((e) => ({ error: e.message }));
+  const last = await page.eval("(() => { const l = __upclass.autoWalk.log; return l[l.length - 1] ?? null; })()").catch(() => null);
+  return { ok: !r.error, ms: Date.now() - t0, ...(r.error ? { why: r.error, walk: last } : {}) };
+}
+async function lookDense(p0) {
+  // g1 ยืนกลางฝูงที่แน่นที่สุด
+  const dense = p0.mons.map((m) => ({ ...m, n: p0.mons.filter((o) => Math.hypot(o.x - m.x, o.y - m.y) < 500).length })).sort((a, b) => b.n - a.n)[0];
+  let stand = null;
+  for (const r of [0, 60, 120, 180, 240]) {
+    for (const a of [0, 1.57, 3.14, 4.71, 0.78, 2.36, 3.93, 5.5]) {
+      const p = { x: Math.round(dense.x + Math.cos(a) * r), y: Math.round(dense.y + Math.sin(a) * r) };
+      if (await walkable(page, p.x, p.y)) { stand = p; break; }
+    }
+    if (stand) break;
+  }
+  const stop = stand ? await walk(page, stand.x, stand.y, 90_000) : "no-spot";
+  await sleep(1500);
+  const rate = await fps(page);
+  await page.shot("g1-densest");
+  check("g1", "ยืนกลางฝูงที่แน่นที่สุด: เฟรมเรต · ภาพ g1-densest", !!stand && stop !== "no-route" && rate > 0, { crowd: { x: dense.x, y: dense.y, n: dense.n }, stand, stop, fps: rate, hp: await myHp() });
+
+  // g2 AUTO 60 วินาที
+  const detail = {};
+  let ok = false;
+  try {
+    await page.eval(`document.querySelector('[data-hunt="settings"]')?.click()`);
+    await waitFor("หน้า AUTO เปิด", () => page.eval(`!!document.querySelector("dialog.auto-window")?.open`), 10_000);
+    await page.eval(`(() => { for (const b of document.querySelectorAll("dialog.auto-window .au-targets button")) if (b.getAttribute("aria-pressed") !== "true") b.click(); return true; })()`);
+    detail.config = await page.eval("(() => { const c = __upclass.scene.auto.config; return { radius: c.radius, targets: c.targets.length }; })()");
+    await page.eval(`document.querySelector(".auto-window .au-go")?.click()`);
+    await waitFor("AUTO เริ่ม", () => page.eval("__upclass.scene.auto.active === true"), 8_000);
+    const t0 = Date.now();
+    const seen = new Map(); // id → { hp, maxHp, x, y, still (ms ที่ไล่แต่ไม่ขยับ), deadAt }
+    const refills = [], stuck = [], respawns = [], offs = [];
+    let kills = 0, minHp = Infinity, deaths = 0, exp0 = null, exp1 = null;
+    while (Date.now() - t0 < AUTO_MS) {
+      const snap = await page.eval(`(() => { const s = __upclass.scene, l = s.link, me = l.state.players.get(l.sessionId); const out = [];
+        l.state.monsters.forEach((m, id) => out.push([id, Math.round(m.hp), m.maxHp, Math.round(m.x), Math.round(m.y), m.mode]));
+        return { now: performance.now(), on: s.auto.active, me: me ? { x: Math.round(me.x), y: Math.round(me.y), hp: me.hp, exp: me.exp } : null, mons: out,
+          avoid: [...(s.auto.avoid ?? [])].map(([k]) => k) }; })()`).catch(() => null);
+      if (!snap) { await sleep(500); continue; }
+      const t = Date.now() - t0;
+      if (!snap.on) offs.push(t);
+      if (snap.me) { minHp = Math.min(minHp, snap.me.hp); if (snap.me.hp <= 0) deaths += 1; exp0 ??= snap.me.exp; exp1 = snap.me.exp; }
+      for (const [id, hp, maxHp, x, y, mode] of snap.mons) {
+        const prev = seen.get(id);
+        const dead = hp <= 0 || mode === "dead";
+        if (prev) {
+          if (!prev.dead && dead) { kills += 1; prev.deadAt = t; }
+          if (prev.dead && !dead && prev.deadAt !== undefined) respawns.push({ id, ms: t - prev.deadAt, fromPlayer: snap.me ? Math.round(Math.hypot(x - snap.me.x, y - snap.me.y)) : null });
+          if (!prev.dead && !dead && hp >= prev.hp + maxHp * 0.1) refills.push({ id, t, from: prev.hp, to: hp, maxHp });
+          const moved = Math.hypot(x - prev.x, y - prev.y);
+          const far = snap.me ? Math.hypot(x - snap.me.x, y - snap.me.y) > 150 : false;
+          prev.still = mode === "chase" && moved < 4 && far ? (prev.still ?? 0) + (t - prev.t) : 0;
+          if (prev.still >= 3000 && !prev.flagged) { prev.flagged = true; stuck.push({ id, t, x, y, d: snap.me ? Math.round(Math.hypot(x - snap.me.x, y - snap.me.y)) : null }); }
+        }
+        seen.set(id, { ...(prev ?? {}), hp, maxHp, x, y, dead, t, still: prev?.still ?? 0, flagged: prev?.flagged, deadAt: dead ? (prev?.deadAt ?? (prev && !prev.dead ? t : undefined)) : undefined });
+      }
+      detail.avoid = snap.avoid;
+      await sleep(500);
+    }
+    await page.shot("g2-auto-end");
+    await page.eval("(__upclass.scene.auto.stop?.('ทดสอบจบ'), true)").catch(() => {});
+    Object.assign(detail, { kills, expGained: (exp1 ?? 0) - (exp0 ?? 0), refills, stuck, respawns: respawns.slice(0, 8), autoOffAt: offs.slice(0, 3), minPlayerHp: minHp, playerDown: deaths > 0 });
+    ok = kills > 0 && refills.length === 0 && stuck.length === 0 && offs.length === 0 && deaths === 0;
+  } catch (err) {
+    detail.error = String(err?.message ?? err);
+    await page.shot("g2-fail").catch(() => undefined);
+  }
+  check("g2", `AUTO ที่จุดแน่นสุด ${AUTO_MS / 1000} วินาที: ฆ่าได้ ไม่มีมอนเติมเลือด ไม่มีมอนค้าง AUTO ไม่ปิดเอง ตัวละครไม่ล้ม`, ok, detail);
+}
+async function lookGates() {
+  const info = await page.eval(`(async () => { const mc = await import("/src/logic/map-collision.ts"); const farm = await import("/@fs/${ROOT}/packages/shared/src/data/farm-crowd.ts");
+    const id = __upclass.scene.mapId; return { entrance: farm.FARM_CROWD[id]?.entrance, links: (mc.layoutFor(id)?.links ?? []).map((l) => ({ id: l.id, to: l.to, x: l.x, y: l.y, arrive: l.arrive })) }; })()`);
+  const entrance = info.links.find((l) => l.id === info.entrance);
+  // g3 ออกทางประตูขาเข้า แล้วกลับเข้ามา
+  const d3 = { entrance, links: info.links.map((l) => `${l.id}→${l.to}`) };
+  let ok3 = false;
+  try {
+    if (!entrance?.to) throw new Error(`ประตูขาเข้า ${info.entrance} ไม่มีปลายทาง`);
+    d3.out = await gateTo(MAP, entrance.to, entrance.id);
+    if (!d3.out.ok) throw new Error(`ออกไป ${entrance.to} ไม่ได้`);
+    await sleep(1500);
+    d3.back = await gateTo(entrance.to, MAP);
+    if (!d3.back.ok) throw new Error(`กลับ ${MAP} ไม่ได้`);
+    const hp0 = await myHp();
+    const at = await me(page);
+    const watch = [];
+    for (let i = 0; i < 10; i++) {
+      await sleep(500);
+      const h = await myHp();
+      const near = await page.eval(`(() => { const l = __upclass.scene.link, me = __upclass.predicted(); let best = null;
+        l.state.monsters.forEach((m, id) => { if (m.hp <= 0 || m.mode === "dead") return; const d = Math.hypot(m.x - me.x, m.y - me.y); if (!best || d < best.d) best = { id, d: Math.round(d), mode: m.mode }; }); return best; })()`);
+      watch.push({ hp: h.hp, near });
+    }
+    await page.shot("g3-arrival");
+    const lost = hp0.hp - Math.min(...watch.map((w) => w.hp));
+    d3.arrival = { at: at && { x: Math.round(at.x), y: Math.round(at.y) }, fromGateArrive: at && entrance.arrive ? Math.round(Math.hypot(at.x - entrance.arrive.x, at.y - entrance.arrive.y)) : null,
+      hp: [hp0.hp, Math.min(...watch.map((w) => w.hp))], nearest: watch.map((w) => w.near?.d ?? null), nearestEnd: watch[watch.length - 1].near };
+    ok3 = lost <= 0;
+  } catch (err) {
+    d3.error = String(err?.message ?? err);
+    await page.shot("g3-fail").catch(() => undefined);
+  }
+  check("g3", "ออกทางประตูขาเข้าแล้วกลับเข้ามา: มาถึงแล้วยืนนิ่ง 5 วินาทีไม่โดนตี · ภาพ g3-arrival", ok3, d3);
+
+  // g4 จากประตูขาเข้าไปประตูถัดไป
+  const d4 = {};
+  let ok4 = false;
+  try {
+    const here = await me(page);
+    const next = info.links.filter((l) => l.to && l.id !== info.entrance && l.to !== entrance?.to).sort((a, b) => Math.hypot(a.x - here.x, a.y - here.y) - Math.hypot(b.x - here.x, b.y - here.y))[0];
+    if (!next) throw new Error("ไม่มีประตูอื่นที่เปิดอยู่");
+    d4.next = { id: next.id, to: next.to, distance: Math.round(Math.hypot(next.x - here.x, next.y - here.y)) };
+    d4.walk = await gateTo(MAP, next.to, next.id, 240_000);
+    if (d4.walk.ok) await page.shot("g4-next-map");
+    ok4 = d4.walk.ok;
+  } catch (err) {
+    d4.error = String(err?.message ?? err);
+  }
+  check("g4", "จากประตูขาเข้าเดินด้วยตัวนำทางไปประตูถัดไป ถึงแมพปลายทาง", ok4, d4);
 }
 
 const br = await launch();
@@ -320,6 +476,8 @@ try {
     check("f3", "ข้างฝูงที่แน่นที่สุด: ภาพ f3-crowd · เฟรมเรต", stop !== "no-route" && rate > 0, { crowd: { x: dense.x, y: dense.y, n: dense.n }, stand, stop, fps: rate, monstersWithin600: near, me: await me(page).then((m) => m && { x: Math.round(m.x), y: Math.round(m.y) }) });
   }
 
+  if (LOOK) await lookDense(p0);
+
   // f4 ใกล้ขอบแมพที่ใกล้สุด
   {
     const m0 = await me(page);
@@ -345,7 +503,7 @@ try {
     const at = await me(page);
     check("f4", "ใกล้ขอบแมพ: ภาพ f4-edge · เฟรมเรต", !!pick && stop !== "no-route" && rate > 0, { pick, stop, fps: rate, me: at && { x: Math.round(at.x), y: Math.round(at.y) } });
   }
-  check("f2", "มอนไม่อยู่ในต้นไม้ หน้าผา หรือของประกอบ (จุดกลางตัวไม่อยู่ในของชน ตรวจ 3 ครั้ง)", blockedSeen.length === 0, { alive: p0.alive, blocked: blockedSeen.slice(0, 8) });
+  check("f2", LOOK ? "มอนไม่อยู่ในต้นไม้ หน้าผา หรือของประกอบ (ทั้งวงเท้าไม่ทับของชน ตรวจทุกครั้งที่ดู)" : "มอนไม่อยู่ในต้นไม้ หน้าผา หรือของประกอบ (จุดกลางตัวไม่อยู่ในของชน ตรวจ 3 ครั้ง)", blockedSeen.length === 0, { alive: p0.alive, radius: p0.radius, blocked: blockedSeen.slice(0, 8) });
 
   // f5 เกิดใหม่
   {
@@ -377,6 +535,8 @@ try {
     }
     check("f5", "ฆ่าแล้วเกิดใหม่ราว 4 วินาที (3.5–6.5) ไม่โผล่ทับผู้เล่น (≥ 80 px)", ok, detail);
   }
+
+  if (LOOK) await lookGates();
 
   check("f9", "ไม่มี error ในหน้าเว็บ", page.errors.length === 0, page.errors.length ? page.errors.slice(0, 3).join(" | ") : "ไม่มี");
   if (HTTP_ERRORS) {

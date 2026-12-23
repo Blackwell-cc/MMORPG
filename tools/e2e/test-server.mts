@@ -189,7 +189,16 @@ const jobLevelFor = (() => {
 })();
 // G8.33 optional fixture for the level-10 shopping/equip scenario. Test DB only.
 const trainingPrefix = opt("bron-level-10-for", "");
-if (give.length > 0 || giveFor || jobLevelFor || trainingPrefix) {
+// (แชมป์ 23 ธ.ค. ดูแมพฟาร์ม) --level-for ชื่อขึ้นต้น=เลเวล: ตัวละครใหม่ที่ชื่อขึ้นต้นแบบนี้เริ่มที่เลเวลนั้น (เซฟทดสอบเท่านั้น) ไว้ยืนในแมพมอน Lv.30–40 ได้
+const levelFor = (() => {
+  const raw = opt("level-for", "");
+  if (!raw) return undefined;
+  const at = raw.indexOf("=");
+  const level = Number(raw.slice(at + 1));
+  if (at < 1 || !Number.isInteger(level) || level < 1) throw new Error(`--level-for ผิดรูปแบบ: ${raw} (ใช้ ชื่อขึ้นต้น=เลเวล)`);
+  return { prefix: raw.slice(0, at), level };
+})();
+if (give.length > 0 || giveFor || jobLevelFor || trainingPrefix || levelFor) {
   const db = new DatabaseSync(saveFile, { timeout: 5000 });
   const insert = db.prepare("INSERT OR IGNORE INTO item_stacks (stack_id, player_id, item_type_id, qty, created_at) VALUES (?, ?, ?, ?, ?)");
   // (รอบ 12) เหรียญอยู่ในกระเป๋าเงิน players.coins (รุ่น 3) ไม่ใช่กองของ · currency.coin:N = เพิ่มเงิน N
@@ -204,6 +213,11 @@ if (give.length > 0 || giveFor || jobLevelFor || trainingPrefix) {
       if (forgeTest || (trainingPrefix && name.startsWith(trainingPrefix))) {
         db.prepare("UPDATE players SET level = 10 WHERE player_id = ?").run(p.playerId);
         p.level = 10;
+      }
+      if (levelFor && name.startsWith(levelFor.prefix)) {
+        db.prepare("UPDATE players SET level = ? WHERE player_id = ?").run(levelFor.level, p.playerId);
+        p.level = levelFor.level;
+        console.log(`ทดสอบ: ตัวละครใหม่ ${p.name} เริ่ม Lv ${levelFor.level}`);
       }
       const seen = new Map<string, number>();
       const list = giveFor && name.startsWith(giveFor.prefix) ? giveFor.give : give;
