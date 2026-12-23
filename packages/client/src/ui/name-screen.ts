@@ -127,6 +127,8 @@ export class NameScreen {
       this.input.select();
     } else if (!show && !this.el.hidden) {
       this.el.hidden = true;
+      // (G9.80 ต่อ 2) ภาพของหน้าสร้างตัวละครที่ยังไม่มาและตัวเราไม่ใช้ ไม่แย่งเน็ตกับจอโหลดแรก
+      this.creator.stop();
       if (document.activeElement instanceof HTMLElement && this.el.contains(document.activeElement))
         document.activeElement.blur();
       return;

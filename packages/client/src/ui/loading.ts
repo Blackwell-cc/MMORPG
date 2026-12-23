@@ -1,4 +1,4 @@
-import { ARRIVAL_LOAD_TEXT_AFTER_MS, arrivalOpen, arrivalPercent, arrivalRetryDue, loadFraction, loadingTitle } from "../logic/loading.ts";
+import { ARRIVAL_LOAD_TEXT_AFTER_MS, ARRIVAL_READY_MS, arrivalOpen, arrivalPercent, arrivalRetryDue, loadFraction, loadingTitle } from "../logic/loading.ts";
 import type { LinkStatus } from "../logic/text-th.ts";
 
 /**
@@ -74,7 +74,7 @@ export function startArrival() {
   let readyAt: number | undefined;
   // (G18.57) ภาพในจอสูงสุดที่เคยถึง และเวลาที่ขึ้นล่าสุด: ไม่คืบหน้า = ไฟล์เสีย ไม่ต้องรอตลอดไป
   let bestCoverage = 0;
-  let progressAt = 0;
+  // (G9.80 ต่อ 2) ช่วงเงียบของการเปิดใช้ lastProgress (ไบต์ของไฟล์ใดก็ได้) แทนเวลาที่ภาพในจอขึ้นล่าสุด
   let removed = false;
   let leaving = false;
 
@@ -173,7 +173,6 @@ export function startArrival() {
       if (status !== "connected" || check === "checking") return true;
       started = true;
       startedAt = performance.now();
-      progressAt = startedAt;
       loadText = undefined;
       progress();
       root.classList.remove("checking-name", "naming");
@@ -200,7 +199,7 @@ export function startArrival() {
     /** (G18.60) มีไบต์เข้ามา (ไม่รู้สัดส่วน) */
     progress,
     /** bytesAt = (G9.80 ต่อ) เวลาที่ไบต์ของไฟล์ภาพมาถึงล่าสุด (performance.now) · มาใหม่ = ยังคืบหน้า (ปุ่มลองใหม่ไม่ขึ้น) */
-    tick(status: LinkStatus, locationName: string | undefined, coverage: number | undefined, bytesAt?: number) {
+    tick(status: LinkStatus, locationName: string | undefined, coverage: number | undefined, bytesAt?: number, maxMs?: number) {
       if (removed) return true;
       if (bytesAt !== undefined && bytesAt > seenBytesAt && bytesAt <= performance.now()) {
         seenBytesAt = bytesAt;
@@ -219,19 +218,20 @@ export function startArrival() {
       advance(reduced ? available : Math.min(available, Math.floor(elapsed / 6)));
       if (coverage !== undefined && coverage > bestCoverage) {
         bestCoverage = coverage;
-        progressAt = now;
         progress();
       }
       // (G18.57) ครบจอ หรือเกือบครบแต่ค้าง (ไฟล์ภาพเสีย) หรือเกิน 20 วินาที: เปิดเกม ไม่ค้างตลอดไป
       // (G9.80 ต่อ) เกิน 20 วินาทีแล้วภาพในจอยังคืบหน้า = รอต่อ ไม่เกิน 60 วินาที (arrivalOpen)
-      const open = connected && locationName && coverage !== undefined ? arrivalOpen(coverage, elapsed, now - progressAt) : undefined;
+      // (G9.80 ต่อ 2 · หัวหน้าสั่ง) เน็ตยุ่งไม่ใช่เน็ตค้าง: เปิดก่อนครบเมื่อไม่มีไบต์ของไฟล์ใดเข้ามาเลย 5 วินาที (lastProgress:
+      // ไบต์ภาพแมพ/แผ่นมอน ไฟล์หน้าเว็บโหลดเสร็จ ภาพในจอขึ้น) หรือถึงเพดานของแมพนี้ (มีมอน 55 · เมือง 75 วินาที)
+      const open = connected && locationName && coverage !== undefined ? arrivalOpen(coverage, elapsed, now - lastProgress, maxMs) : undefined;
       if (!open) {
         readyAt = undefined;
         return false;
       }
       // Require consecutive painted frames at the player's camera, not just a loaded manifest.
       readyAt ??= now;
-      if (now - readyAt < 120 || (!reduced && elapsed < 650)) return false;
+      if (now - readyAt < ARRIVAL_READY_MS || (!reduced && elapsed < 650)) return false;
       if (open !== "full") console.warn(`[arrival] เปิดเกมก่อนภาพในจอครบ (${open} · ภาพในจอ ${Math.round((coverage ?? 0) * 100)}%)`);
       leaving = true;
       stallShown = false;

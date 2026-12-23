@@ -30,7 +30,7 @@ import {
   d2Fit,
   type D2SpriteId,
 } from "../art/ui/v86-art.ts";
-import { boardPictureReady, laterPicture } from "../art/ui/board-picture.ts";
+import { boardPictureReady, laterPicture, needWindowPictures, windowPicture } from "../art/ui/board-picture.ts";
 import {
   V97_AUTO_PANEL,
   V97_SHOP_FILTER,
@@ -227,12 +227,8 @@ export class D2Shop {
   /** ภาพ D2 ที่โหลดล่วงหน้า (ถือไว้ให้โหลดจนจบ) · ภาพ V97 โหลดตอนเปิดครั้งแรก (loadV97Art) · read().artReady บอกว่าครบหรือยัง */
   private v97Art: readonly HTMLImageElement[] = [];
   // (G9.80 ต่อ) กรอบกระดาน (1.1 MB) ไม่โหลดตอนสร้าง: รอหลังจอเปิด หรือเปิดหน้าต่างแล้วโหลดทันที (board-picture.ts)
-  private readonly preload: HTMLImageElement[] = [...d2ArtUrls().filter((u) => !laterPicture(u)), PORTRAIT.smith, PORTRAIT.prim].map((url) => {
-    const i = new Image();
-    i.decoding = "async";
-    i.src = url;
-    return i;
-  });
+  // (G9.80 ต่อ 2) รูปคนขายและปุ่มกระดาน: รอภาพในจอแรกครบ · เปิดร้าน = เริ่มทันที (board-picture.ts)
+  private readonly preload: HTMLImageElement[] = [...d2ArtUrls().filter((u) => !laterPicture(u)), PORTRAIT.smith, PORTRAIT.prim].map((url) => windowPicture(url));
   private readonly bagPanel: HTMLElement;
   private readonly shopPanel: HTMLElement;
   private readonly prim: PrimBrew;
@@ -396,6 +392,7 @@ export class D2Shop {
   }
 
   openShop(view: ShopView, onClose?: () => void): void {
+    needWindowPictures();
     const same = this.mode === "shop" && this.view?.npcId === view.npcId;
     this.view = copyView(view);
     this.onClosed = onClose;
@@ -1513,7 +1510,7 @@ export class D2Shop {
     return {
       open: this.isOpen,
       artReady: [...this.preload, ...this.v97Art].every((i) => i.complete && i.naturalWidth > 0) && boardPictureReady(),
-      artMissing: [...this.preload, ...this.v97Art].filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.src),
+      artMissing: [...this.preload, ...this.v97Art].filter((i) => i.src && i.complete && i.naturalWidth === 0).map((i) => i.src),
       mode: this.mode,
       bagOpen: this.bagOpen,
       shopOpen: this.shopOpen,

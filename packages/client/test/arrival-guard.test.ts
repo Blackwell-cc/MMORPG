@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ARRIVAL_CHECKING, ARRIVAL_LOADING, type ArrivalLoader, failArrival, followLoader, startArrival } from "../src/ui/loading.ts";
 import {
-  ARRIVAL_CAP_MS, ARRIVAL_MAX_MS, ARRIVAL_RETRY_STALL_MS, ARRIVAL_STALL_MS, arrivalOpen, arrivalRetryDue, loadFraction, loadingTitle,
+  ARRIVAL_CAP_MS, ARRIVAL_MAX_MS, ARRIVAL_READY_MS, ARRIVAL_RETRY_STALL_MS, ARRIVAL_STALL_MS, ARRIVAL_TOWN_MAX_MS, arrivalOpen, arrivalRetryDue, arrivalShare, loadFraction, loadingTitle,
 } from "../src/logic/loading.ts";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
@@ -603,7 +603,7 @@ test("G9.80 first screen: in-view pictures still arriving past 20 s keep it up u
   }
 });
 
-test("G9.80 first screen: past 20 s, 5 s without in-view progress opens it as before (at any coverage); still loading at 60 s opens at the limit", () => {
+test("G9.80 first screen: past 20 s, 5 s with nothing arriving opens it as before (at any coverage); still loading at 55 s opens at the limit", () => {
   const stop = runArrival((ms) => Math.min(0.5, ms / 60_000), 70_000); // หยุดที่ 30 วินาที 50%
   assert.ok(stop.openAt !== undefined && stop.openAt >= 30_000 + ARRIVAL_STALL_MS && stop.openAt < 30_000 + ARRIVAL_STALL_MS + 500, String(stop.openAt));
   assert.match(stop.warns.join(), /capped/);
@@ -632,7 +632,103 @@ test("G9.80 first screen: picture bytes still arriving count as progress, so ret
   }
 });
 
-test("G9.80 the first screen's 60 s limit equals the room's arrival shield (ARRIVAL_GUARD_MS)", async () => {
-  const { ARRIVAL_GUARD_MS } = await import("@upclass/shared");
-  assert.equal(ARRIVAL_MAX_MS, ARRIVAL_GUARD_MS);
+// ── (G9.80 ต่อ 2 · แชมป์ ทีม G 23 ธ.ค. 2026 · หัวหน้าสั่ง) เน็ตยุ่งไม่ใช่เน็ตค้าง · เพดานสองค่า ─────────────────────
+// วัด b5e22bd2 ที่ 1.6 Mbps: จอแรกเปิดที่ 31% ทั้งที่เน็ตยังเต็ม (ไฟล์ในจอต่อคิวหลังภาพหน้าสร้างตัวละครและหน้าต่าง 5 วินาที
+// ภาพในจอไม่ขึ้น = เดิมนับว่าค้าง) · เข้าทุ่งตรง ๆ จอเปิด 1.2 วินาทีหลังช่วงกันโดน 60 วินาทีของห้องหมด
+// แก้: ช่วงเงียบ = ไม่มีไบต์ของไฟล์ใดเลยเข้ามา · แมพที่มีมอนเพดาน 55 วินาที · เมือง 75 วินาที
+
+/** จอแรกบนเน็ตที่ยังส่งไบต์มา (ไฟล์ไหนก็ได้) ถึง bytesUntil · files = ไฟล์หน้าเว็บโหลดเสร็จทุกวินาทีแทนไบต์ · คืนเวลาที่ขึ้น "พร้อมแล้ว" */
+function runLine(coverageAt: (ms: number) => number, bytesUntil: number, maxMs?: number, files = false) {
+  const page = arrivalPage();
+  useGlobals(page);
+  const perf = globalThis.performance as { now: () => number };
+  const realNow = perf.now;
+  const warns: string[] = [];
+  const realWarn = console.warn;
+  let clock = 1000;
+  perf.now = () => clock;
+  console.warn = (...m: unknown[]) => void warns.push(m.join(" "));
+  try {
+    const arrival = startArrival()!;
+    arrival.waitForName("connected", "ready", false);
+    const label = page.root.querySelector(".arrival-readout span")!;
+    for (let ms = 0; ms <= 100_000; ms += 50) {
+      clock = 1000 + ms;
+      if (files && ms <= bytesUntil && ms % 1000 === 0) for (const fn of page.observers) fn();
+      const bytesAt = files ? undefined : 1000 + Math.min(ms, bytesUntil);
+      arrival.tick("connected", "ทุ่งหญ้า", coverageAt(ms), bytesAt, maxMs);
+      if (label.textContent === "พร้อมแล้ว") return { openAt: ms, warns };
+    }
+    return { openAt: undefined, warns };
+  } finally {
+    perf.now = realNow;
+    console.warn = realWarn;
+  }
+}
+
+test("G9.80 cont. 2 a busy line is not a stalled line: in view stuck at 31% while other files still bring bytes keeps the first screen up to the 55 s limit", () => {
+  // เดิม: ภาพในจอหยุดขึ้นที่ 9 วินาที = เปิดที่ 20 วินาที (เพดานเดิม + 5 วินาทีที่ภาพในจอไม่ขึ้น)
+  const bytes = runLine((ms) => Math.min(0.31, ms / 30_000), Infinity);
+  assert.ok(bytes.openAt !== undefined && bytes.openAt >= ARRIVAL_MAX_MS && bytes.openAt < ARRIVAL_MAX_MS + 500, String(bytes.openAt));
+  assert.match(bytes.warns.join(), /capped/);
+  // ไฟล์ของหน้าเว็บที่โหลดเสร็จเรื่อย ๆ (ไม่รู้ไบต์ เช่นภาพหน้าต่าง) ก็นับว่าเน็ตยังมา
+  const files = runLine((ms) => Math.min(0.31, ms / 30_000), Infinity, undefined, true);
+  assert.ok(files.openAt !== undefined && files.openAt >= ARRIVAL_MAX_MS && files.openAt < ARRIVAL_MAX_MS + 500, String(files.openAt));
+  // เกือบครบ (90%) ก็รอต่อเมื่อไบต์ยังมา: "stalled" มีไว้สำหรับไฟล์เสีย
+  const near = runLine((ms) => Math.min(0.9, ms / 10_000), Infinity);
+  assert.ok(near.openAt !== undefined && near.openAt >= ARRIVAL_MAX_MS, String(near.openAt));
+});
+
+test("G9.80 cont. 2 the first screen opens early only when nothing at all has arrived for 5 s", () => {
+  const quiet = runLine((ms) => Math.min(0.31, ms / 30_000), 40_000); // เน็ตหยุดที่ 40 วินาที
+  assert.ok(quiet.openAt !== undefined && quiet.openAt >= 40_000 + ARRIVAL_STALL_MS && quiet.openAt < 40_000 + ARRIVAL_STALL_MS + 500, String(quiet.openAt));
+  assert.match(quiet.warns.join(), /capped/);
+  const broken = runLine((ms) => Math.min(0.95, ms / 3000), 3000); // ไฟล์สุดท้ายเสีย เน็ตเงียบตั้งแต่ 3 วินาที
+  assert.ok(broken.openAt !== undefined && broken.openAt >= 3000 + ARRIVAL_STALL_MS && broken.openAt < 3000 + ARRIVAL_STALL_MS + 500, String(broken.openAt));
+  assert.match(broken.warns.join(), /stalled/);
+  const early = runLine((ms) => Math.min(0.31, ms / 30_000), 6000); // เงียบตั้งแต่ 9.3 วินาที (ภาพในจอขึ้นล่าสุด): เปิดที่ 20 วินาทีเหมือนเดิม
+  assert.ok(early.openAt !== undefined && early.openAt >= ARRIVAL_CAP_MS && early.openAt < ARRIVAL_CAP_MS + 500, String(early.openAt));
+  const full = runLine((ms) => Math.min(1, ms / 70_000), Infinity, ARRIVAL_TOWN_MAX_MS); // ครบก่อนเพดาน = เปิดทันที ไม่มีคำเตือน
+  assert.ok(full.openAt !== undefined && full.openAt >= 70_000 && full.openAt < 70_500, String(full.openAt));
+  assert.deepEqual(full.warns, []);
+});
+
+test("G9.80 cont. 2 two limits: maps with monsters 55 s, the town (no monsters) 75 s", () => {
+  assert.equal(ARRIVAL_MAX_MS, 55_000);
+  assert.equal(ARRIVAL_TOWN_MAX_MS, 75_000);
+  const town = runLine(() => 0.5, Infinity, ARRIVAL_TOWN_MAX_MS);
+  assert.ok(town.openAt !== undefined && town.openAt >= ARRIVAL_TOWN_MAX_MS && town.openAt < ARRIVAL_TOWN_MAX_MS + 500, String(town.openAt));
+  // ฉากเลือกเพดานตามแมพ: เมือง = 75 วินาที ที่เหลือ (มีมอน) = 55 วินาที
+  const scene = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
+  assert.match(scene, /const maxMs = map === TOWN_MAP_ID \? ARRIVAL_TOWN_MAX_MS : ARRIVAL_MAX_MS;/);
+  assert.match(scene, /this\.arrival\.tick\([^;]*this\.world\.artBytesAt\?\.\(\), maxMs\)/);
+});
+
+test("G9.80 cont. 2 maps with monsters: the first screen is gone before the room's 60 s arrival shield ends, even with the room's clock 2 s earlier", async () => {
+  const { ArrivalGuard, ARRIVAL_GUARD_MS } = await import("../../server/src/rooms/arrival-guard.ts");
+  // ห้องเริ่มนับตอนได้ที่นั่ง จอนี้เริ่มนับตอนตรวจชื่อเสร็จ: วัดได้ห่าง ~0.3 วินาที ทดสอบที่ 0 ถึง 2 วินาที
+  for (const lead of [0, 300, 1000, 2000]) {
+    const guard = new ArrivalGuard();
+    const player = { move: { x: 1, y: 0 }, buffered: {} };
+    guard.start(player, 0);
+    const r = runLine(() => 0.79, Infinity); // เน็ตยุ่งตลอด ภาพในจอไม่ครบ (วัดในทุ่ง 79%)
+    assert.ok(r.openAt !== undefined);
+    // "พร้อมแล้ว" ขึ้นแล้ว จอค่อยจาง 280 + 420 ms (เครื่องที่ไม่ลดภาพเคลื่อนไหว · ui/loading.ts) แล้วส่ง arrived
+    const goneAt = lead + r.openAt + 280 + 420;
+    assert.ok(guard.active(player, goneAt), `ห้องเริ่มก่อน ${lead} ms: จอหายที่ ${goneAt} ms ช่วงกันโดนต้องยังอยู่`);
+    assert.ok(ARRIVAL_GUARD_MS - goneAt >= 2000, `เหลือ ${ARRIVAL_GUARD_MS - goneAt} ms`);
+  }
+  // ขอบบนตามตัวเลข: เพดาน + ห้องเริ่มก่อน 2 วินาที + เฟรมพร้อม + จาง + เฟรมช้า 100 ms ยังไม่ถึงช่วงกันโดน
+  assert.ok(ARRIVAL_MAX_MS + 2000 + ARRIVAL_READY_MS + 280 + 420 + 100 < ARRIVAL_GUARD_MS);
+});
+
+test("G9.80 cont. 2 the first screen counts the player's own character next to the map pieces", () => {
+  assert.equal(arrivalShare({ done: 30, total: 40 }, { done: 0, total: 4 }), 30 / 44, "ตัวเรายังไม่มา = ยังไม่ครบ");
+  assert.equal(arrivalShare({ done: 40, total: 40 }, { done: 3, total: 4 }), 43 / 44, "แผนที่ครบแต่ตัวเรายังขาด = ยังไม่เปิด");
+  assert.equal(arrivalShare({ done: 40, total: 40 }, { done: 4, total: 4 }), 1);
+  assert.equal(arrivalShare({ done: 0, total: 0 }, { done: 4, total: 4 }), 0, "แผนที่ยังไม่รู้ชิ้น = 0 เหมือนเดิม");
+  assert.equal(arrivalShare(undefined, { done: 1, total: 4 }), 0.25, "ไม่มีภาพแผนที่แยกชิ้น: ตัวเราอย่างเดียว");
+  assert.equal(arrivalShare(undefined, { done: 0, total: 0 }), 1);
+  assert.match(readFileSync(new URL("../src/art/world/world.ts", import.meta.url), "utf8"),
+    /arrivalCoverage\(\): number \{\s*return arrivalShare\(this\.props\?\.art\?\.arrivalItems\(\), this\.selfLookItems\(\)\);/);
 });

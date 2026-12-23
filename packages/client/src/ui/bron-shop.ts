@@ -5,6 +5,7 @@ import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { EXTRA_ITEM_ICONS } from "../art/ui/item-art.ts";
 import { itemSources } from "../logic/bag-v88.ts";
 import "./bron-shop.css";
+import { windowPicture } from "../art/ui/board-picture.ts";
 
 function label(parent: HTMLElement, tag: string, value: string, cls = "") {
   const node = document.createElement(tag);
@@ -18,8 +19,8 @@ export function bronHeader(panel: HTMLElement, switchTab: (forge: boolean) => vo
   const nav = label(panel, "div", "", "bron-nav");
   for (const [title, icon] of [["ร้านอุปกรณ์", "shop"], ["ตีบวก", "upgrade"], ["สร้างอุปกรณ์", "make"], ["หลอมคืน", "melt"]] as const) {
     const tab = label(nav, "span", title);
-    const image = document.createElement("img");
-    image.src = "/art/bron/" + icon + ".svg";
+    // (G9.80 ต่อ 2) แท็บสร้างพร้อมร้าน (หน้าต่างยังปิด): ไอคอนรอภาพในจอแรกครบ · เปิดร้าน = เริ่มทันที · ระหว่างรอเห็นชื่อแท็บ
+    const image = windowPicture("/art/bron/" + icon + ".svg", document.createElement("img"));
     image.alt = "";
     tab.prepend(image);
     if (icon === "upgrade" || icon === "shop") {

@@ -31,6 +31,7 @@ import { WarriorCareer } from "./warrior-career.ts";
 import { createSkillFrame, createSkillNode, drawSkillLink } from "./skill-frame.ts";
 import { ArcherSkillBoard } from "./archer-skill-board.ts";
 import { el, img } from "./town-panels.ts";
+import { needWindowPictures, startPicture, windowPicture } from "../art/ui/board-picture.ts";
 
 const STYLE_ID = "upclass-skill-window-style";
 const seconds = (ms?: number) => ms === undefined ? "—" : `${Number((ms / 1000).toFixed(2))} วินาที`;
@@ -115,7 +116,10 @@ export class SkillWindow {
 
   /** ใช้ภาพสีต้นฉบับเดียวกันใน Canvas ของช่องลัดและระหว่างลาก */
   skillImage(id: string): HTMLImageElement | undefined {
-    return this.images.get(id);
+    const image = this.images.get(id);
+    // (G9.80 ต่อ 2) แถบลัดบนจอแรกวาดไอคอนนี้: เริ่มโหลดทันที (ไอคอนอื่นรอภาพในจอแรกครบ)
+    if (image) startPicture(image);
+    return image;
   }
 
   private readonly preload: HTMLImageElement[];
@@ -133,11 +137,8 @@ export class SkillWindow {
   ) {
     ensureD2Style();
     ensureStyle();
-    this.preload = [D2_CREST, D2_CLOSE, v109Art("btn-primary"), v109Art("btn-secondary"), skillLock, ...skillChrome.map(v109Art)].map((url) => {
-      const i = new Image();
-      i.src = url;
-      return i;
-    });
+    // (G9.80 ต่อ 2) ภาพของหน้าต่างนี้รอภาพในจอแรกครบ · เปิดหน้าต่าง = เริ่มทันที · ไอคอนบนแถบลัดเริ่มทันที (skillImage)
+    this.preload = [D2_CREST, D2_CLOSE, v109Art("btn-primary"), v109Art("btn-secondary"), skillLock, ...skillChrome.map(v109Art)].map((url) => windowPicture(url));
     this.root = el("div", "d2 skw", host);
     this.root.hidden = true;
     this.stage = el("div", "d2-stage", this.root);
@@ -203,6 +204,7 @@ export class SkillWindow {
 
   open(archer = false): void {
     if (this.opened) return;
+    needWindowPictures();
     this.frame.hidden = archer;
     if (archer) {
       this.archerCareer ??= new ArcherCareer(this.root, {
@@ -283,7 +285,7 @@ export class SkillWindow {
     const { btn, tag, lv } = createSkillNode(this.board, id, def?.name ?? id, def?.kind ?? "", x, y);
     const url = skillArt(id);
     if (url) {
-      const image = img(url, "skw-node-ico", btn);
+      const image = windowPicture(url, img("", "skw-node-ico", btn, true));
       image.onload = () => this.deps.onArtLoad?.();
       this.images.set(id, image);
       this.preload.push(image);

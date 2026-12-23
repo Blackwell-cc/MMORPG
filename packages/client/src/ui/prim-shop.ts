@@ -94,10 +94,11 @@ export class PrimBrew {
     this.nav = el("div", "prim-nav", host);
     this.panel = el("div", "prim-brew", host);
     this.shopBtn = button(this.nav, "", "d2-btn", () => switchTab(false));
-    itemIcon(ITEM.hpPotionM, this.shopBtn, 28);
+    // (G9.80 ต่อ 2) ร้านสร้างพร้อมฉาก (ปิดอยู่): ไอคอนแท็บรอภาพในจอแรกครบ · ระหว่างรอเห็นชื่อแท็บ
+    itemIcon(ITEM.hpPotionM, this.shopBtn, 28, "", undefined, true);
     text(this.shopBtn, "ของใช้");
     this.brewBtn = button(this.nav, "", "d2-btn", () => switchTab(true));
-    itemIcon(ITEM.hibiscus, this.brewBtn, 26);
+    itemIcon(ITEM.hibiscus, this.brewBtn, 26, "", undefined, true);
     text(this.brewBtn, WORKSHOP.length>POTION_RECIPES.length?"คราฟต์":"ปรุงยา");
     this.show(false, false);
   }

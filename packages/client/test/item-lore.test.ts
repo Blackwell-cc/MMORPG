@@ -138,7 +138,8 @@ test("G7.115 พื้นหลังหน้าตัวละคร (glade 70
   assert.match(src("scenes/FieldScene.ts"), /this\.arrival = undefined;\n[^\n]*\n        this\.link\.sendArrived\?\.\(\);\n[^\n]*\n        this\.hud\.arrived\?\.\(\);/);
   assert.match(src("art/hud/art-hud.ts"), /arrived\(\): void \{\n    this\.v88\.warmArt\(\);\n  \}/);
   const ui = src("ui/bag-v88.ts");
-  assert.match(ui, /warmArt\(\): void \{\n    whenIdle\(\(\) => \{\n      this\.v97Art = loadV97Art\(\);\n    \}\);\n  \}/);
+  // (G9.80 ต่อ 2) และรอภาพในจอแรกกับรอบจอครบก่อน (board-picture whenPicturesFree) แล้วค่อยตอนว่าง
+  assert.match(ui, /warmArt\(\): void \{\n[^\n]*\n    whenPicturesFree\(\(\) => whenIdle\(\(\) => \{\n      this\.v97Art = loadV97Art\(\);\n    \}\)\);\n  \}/);
   // เปิดหน้าต่างก่อนว่าง: โหลดทันทีตอนเปิดครั้งแรก (ไม่เปลี่ยน)
   assert.match(ui, /if \(!this\.opened\) \{\n      this\.opened = true;\n      this\.v97Art = loadV97Art\(\);/);
   // แถบโหลดจอแรกไม่รอภาพนี้ (ไม่ใส่ในตัวโหลด Phaser)

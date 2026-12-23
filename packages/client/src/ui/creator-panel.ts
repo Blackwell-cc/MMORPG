@@ -1,5 +1,6 @@
 import type { TrialJob } from "../logic/class-pick.ts";
-import { Portrait, slotNames, type Slot, dyes, sheet, armor, loadNovicePreview, drawNovicePreview } from "./creator-art.ts";
+import { keptAfterName } from "./creator-drop.ts";
+import { Portrait, slotNames, type Slot, dyes, sheet, armor, loadNovicePreview, drawNovicePreview, creatorPicture, dropCreatorPictures, lookUrls } from "./creator-art.ts";
 import village from "../../../../previews/creator-b/village-clean.webp";
 import logo from "../art/brand/upclass-online.webp";
 import css from "./creator-style.css?raw";
@@ -111,6 +112,8 @@ export class Creator {
   private view: HTMLCanvasElement;
   private buttons: HTMLButtonElement[] = [];
   private version = 0;
+  /** (G9.80 ต่อ 2) รอบที่เปิดจอนี้ (start) · stop ที่ยกเลิกภาพ = จบรอบ */
+  private round = 0;
   en = false;
   constructor(
     private root: HTMLElement,
@@ -194,8 +197,25 @@ export class Creator {
   start() {
     if (this.started) return;
     this.started = true;
-    this.root.style.backgroundImage = 'url("' + village + '")';
+    // (G9.80 ต่อ 2) พื้นหลังโหลดผ่านรายการของหน้านี้ (ยกเลิกได้ตอนยืนยันชื่อ) แล้วค่อยใส่ (ไฟล์เดิม เริ่มเวลาเดิม)
+    const round = ++this.round;
+    void creatorPicture(village).then(() => {
+      if (this.started && round === this.round) this.root.style.backgroundImage = 'url("' + village + '")';
+    }, () => undefined);
     void this.load();
+  }
+  /**
+   * (G9.80 ต่อ 2 · หัวหน้าสั่ง) ยืนยันชื่อแล้ว (จอนี้ปิด): ภาพของหน้านี้ที่ยังไม่มาและตัวเราไม่ใช้ ยกเลิก ไม่แย่งเน็ตกับภาพในจอแรก
+   * เก็บไว้: หน้า + ผมทรงที่เลือก (หัวของเราในเกม) ชุด Novice โครงตัว · ยกเลิก: ผมทรงอื่น แถบผม หุ่นหน้าสร้างตัว พื้นหลังหมู่บ้าน
+   * เปิดจอนี้อีก = โหลดใหม่ (start)
+   */
+  stop() {
+    if (!this.started) return;
+    const dropped = dropCreatorPictures(keptAfterName(lookUrls(this.female, this.selection.style)));
+    if (!dropped.length) return;
+    this.started = false;
+    this.round++;
+    this.version++;
   }
   private async load() {
     const version = ++this.version;

@@ -12,6 +12,8 @@ import Phaser from "phaser";
 import { followLoader, startArrival } from "../ui/loading.ts";
 import { holdMapPictures } from "../art/ui/map-picture.ts";
 import { holdBoardPicture } from "../art/ui/board-picture.ts";
+import { ARRIVAL_MAX_MS, ARRIVAL_TOWN_MAX_MS } from "../logic/loading.ts";
+import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 
 import { NoviceChoice } from "../ui/class-choice.ts";
 
@@ -1028,7 +1030,9 @@ export class FieldScene extends Phaser.Scene {
       const map = this.self && state?.mapId;
       const coverage = map ? (this.world.arrivalCoverage?.() ?? 1) : undefined;
       // (G9.80 ต่อ) ไบต์ของไฟล์ภาพที่ยังเข้ามา = ยังคืบหน้า (ปุ่มลองใหม่ไม่ขึ้นระหว่างนั้น)
-      if (this.arrival.tick(this.link.status, map ? mapNameOf(map) : undefined, coverage, this.world.artBytesAt?.())) {
+      // (G9.80 ต่อ 2 · หัวหน้าสั่ง) เพดานจอแรก: แมพที่มีมอน 55 วินาที (เปิดก่อนช่วงกันโดน 60 วินาทีของห้องหมดเสมอ) · เมือง (ไม่มีมอน) 75 วินาที
+      const maxMs = map === TOWN_MAP_ID ? ARRIVAL_TOWN_MAX_MS : ARRIVAL_MAX_MS;
+      if (this.arrival.tick(this.link.status, map ? mapNameOf(map) : undefined, coverage, this.world.artBytesAt?.(), maxMs)) {
         this.arrival = undefined;
         // (G9.77) จอแรกปิดแล้ว: จบช่วงกันโดนตอนเข้าเกม (ห้องทุ่งเท่านั้น)
         this.link.sendArrived?.();

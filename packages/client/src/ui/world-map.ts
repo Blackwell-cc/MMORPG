@@ -8,6 +8,7 @@ import { ensureHudStyle } from "../art/hud/assets.ts";
 import { TH } from "../logic/text-th.ts";
 import { fitWorldMap, labelsUnderMarks, mapPercent, worldFromMap, type WorldMapMarker } from "../logic/world-map.ts";
 import { borderImage, MAP_UI, mapUiArt } from "../art/ui/v71-art.ts";
+import { needWindowPictures, windowPicture } from "../art/ui/board-picture.ts";
 
 export interface WorldMapView {
   mapId: string;
@@ -42,9 +43,8 @@ function img(src: string, className: string, parent?: HTMLElement): HTMLImageEle
   const i = el("img", className, parent);
   i.alt = "";
   i.draggable = false;
-  i.decoding = "async";
-  i.src = src;
-  return i;
+  // (G9.80 ต่อ 2) หน้าต่างนี้สร้างพร้อมฉาก (ซ่อนอยู่): ไอคอนรอภาพในจอแรกครบ · เปิดแผนที่ = เริ่มทันที
+  return windowPicture(src, i);
 }
 
 export class WorldMap {
@@ -196,6 +196,7 @@ export class WorldMap {
 
   /** เปิดแผนที่ของแมพนี้ (เปิดอยู่แล้วแต่แมพเปลี่ยน วาดป้ายใหม่) */
   open(view: WorldMapView): void {
+    needWindowPictures();
     if (this.view?.mapId !== view.mapId) this.atlas?.hide();
     this.setView(view);
     this.root.hidden = false;
