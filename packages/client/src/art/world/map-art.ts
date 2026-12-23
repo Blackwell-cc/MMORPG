@@ -253,6 +253,13 @@ const COVER_BAND_PX = 200;
  */
 const COVER_BAND_WAIT_MS = 5000;
 /**
+ * (G9.80 ต่อ · แชมป์ ทีม G) หลังจอโหลดเปิด ภาพแผนที่ทั้งแมพ (ภาพรองของพื้นแมพแยกชิ้น = ไฟล์เดียวกับภาพมินิแมป v71)
+ * รอจนไฟล์ในจอและรอบจอไม่มีอะไรรอหรือกำลังโหลด หรือครบเท่านี้นับจากจอเปิด อะไรมาก่อนก็เริ่มตอนนั้น ms
+ * วัดที่ 1.6 Mbps (23 ธ.ค.): meadow-01.webp 878 kB เริ่มพร้อมจอเปิด ชิ้นพื้น 7-4 7-5 มาช้าลง 0.5 วินาที (เดินขวาพื้นเบลอ 2.4 วินาที)
+ * town-01.webp 1.16 MB แบบเดียวกันตอนเข้าเกม · HUD (มินิแมป แผนที่ใหญ่) ใช้ picturesFree เดียวกัน (FieldScene)
+ */
+export const MAP_PICTURE_WAIT_MS = 10_000;
+/**
  * ลำดับความสำคัญของคิวโหลด (เลขน้อยโหลดก่อน)
  * (G9.78) stale = อยู่ในคิวแต่เฟรมนี้ไม่ได้ขอแล้ว (ห่างกล้องเกินระยะโหลดล่วงหน้า)
  * (G9.78 1.1) ไฟล์ stale ออกจากคิวท้าย update() (เดิมโหลดทีหลังสุด) · กล้องกลับมาใกล้ก็ขอใหม่
@@ -301,6 +308,15 @@ export class MapArt {
    * ชิ้นพื้นและไฟล์ของประกอบ/ประตู/คนในกล้อง + เงา · ภาพพื้นรวม ของรอบกล้อง รอในคิวจนจอเปิด
    */
   private focus = false;
+  /**
+   * (G9.80 ต่อ) จอโหลดนี้คือจอแรกตอนเข้าเกม: แถบรอบจอเริ่มเมื่อไฟล์ในจอไม่มีอะไรรอหรือกำลังโหลดแล้วเท่านั้น
+   * (ไม่ใช้ทางออก RING_INVIEW_HOLD_MS ของ pick · จอแรกรอของในจอนานสุด 60 วินาที ไฟล์ใหญ่ที่ 1.6 Mbps ใช้เกิน 15 วินาทีได้)
+   */
+  private entry = false;
+  /** (G9.80 ต่อ) เวลาที่จอโหลดปิดล่าสุด (สร้างแมพโดยไม่มีจอโหลด = เวลาสร้าง) */
+  private openedAt = performance.now();
+  /** (G9.80 ต่อ) ภาพแผนที่ทั้งแมพเริ่มได้แล้วหลังจอเปิดรอบนี้ (ไม่กลับไปรออีกจนจอโหลดขึ้นใหม่) */
+  private picturesOpen = false;
   /** (G9.78) กำลังไล่ขอไฟล์ของเฟรมนี้ (update): เก็บเข้าคิวก่อน เริ่มโหลดครั้งเดียวตอนจบตามลำดับความสำคัญ */
   private batching = false;
   private frameStat: number[] = [];
@@ -394,21 +410,52 @@ export class MapArt {
    * (G9.78) เปิด/ปิดโหมดจอโหลด (ดู focus) · ปิดแล้วเริ่มไฟล์ที่รอไว้ตามลำดับความสำคัญทันที
    * ไฟล์ที่เริ่มโหลดไปแล้วโหลดต่อ (เซิร์ฟเวอร์ไม่รับขอต่อกลางไฟล์ ยกเลิกแล้วต้องโหลดใหม่ทั้งไฟล์)
    */
-  setFocus(on: boolean): void {
-    if (this.focus === on) return;
+  setFocus(on: boolean, entry = false): void {
+    const wasEntry = this.entry;
+    this.entry = on && entry;
+    if (this.focus === on) {
+      if (wasEntry && !this.entry) this.pump();
+      return;
+    }
     this.focus = on;
-    if (on) this.bandUntil = undefined;
+    if (on) {
+      this.bandUntil = undefined;
+      this.picturesOpen = false;
+    }
     if (!on) {
-      this.ringFrom = performance.now() + RING_OPEN_WAIT_MS;
+      this.openedAt = performance.now();
+      this.ringFrom = this.openedAt + RING_OPEN_WAIT_MS;
       this.pump();
     }
   }
 
+  /**
+   * (G9.80 ต่อ) ภาพแผนที่ทั้งแมพ (ภาพรองของพื้น และภาพมินิแมป/แผนที่ใหญ่ของ HUD) เริ่มโหลดได้แล้ว:
+   * จอโหลดปิดแล้ว และไฟล์ในจอกับรอบจอมาครบ หรือครบ MAP_PICTURE_WAIT_MS นับจากจอเปิด · ได้แล้วไม่กลับไปรอจนจอโหลดขึ้นใหม่
+   */
+  get picturesFree(): boolean {
+    if (this.focus) return false;
+    if (!this.picturesOpen && (performance.now() - this.openedAt >= MAP_PICTURE_WAIT_MS || this.aroundLoaded())) this.picturesOpen = true;
+    return this.picturesOpen;
+  }
+
+  /**
+   * (G9.80 ต่อ) ไฟล์ในจอและรอบจอ (ระยะโหลดล่วงหน้า) ไม่มีอะไรรอคิวหรือกำลังโหลด (ไม่นับภาพพื้นรวมเอง)
+   * ไฟล์ด้านหลังทิศที่เดิน (rank Infinity เริ่มเมื่อหยุดเดิน) ไม่นับ · ไฟล์ที่โหลดพลาดไม่อยู่ในคิว ไม่กันไว้
+   */
+  private aroundLoaded(): boolean {
+    if (!this.arrivalKnown) return false;
+    for (const file of this.pending.keys()) if (file !== this.groundPicture) return false;
+    for (const [file, q] of this.queue) if (file !== this.groundPicture && q.rank !== Infinity) return false;
+    return true;
+  }
+
   /** (G9.78) ไฟล์นี้ต้องรอจอโหลดเปิดก่อน */
   private held(file: string, pri: number): boolean {
-    if (!this.focus) return false;
     // ภาพพื้นรวม: แมพที่พื้นเป็นภาพเดียว (paintedInGround) คือพื้นในจอ · แมพแยกชิ้นใช้แค่รองชิ้นที่ยังไม่มา (หลังจอเปิด)
-    if (file === this.groundPicture) return !this.layout.paintedInGround;
+    // (G9.80 ต่อ) แมพแยกชิ้น: หลังจอเปิดยังรอจนไฟล์รอบจอมาครบหรือครบ 10 วินาที (picturesFree) ไม่แย่งเน็ตชิ้นพื้นรอบจอ
+    if (file === this.groundPicture) return !this.layout.paintedInGround && !this.picturesFree;
+    if (!this.focus) return false;
     // (G9.78 1.2) ไฟล์รอบจอใกล้กล้องไม่เกิน COVER_BAND_PX โหลดระหว่างจอขึ้นด้วย (กติการอบจอของ pick ยังใช้: หลังของในจอ 3 ไฟล์)
     // เกิน COVER_BAND_WAIT_MS: ไฟล์แถบที่ยังไม่เริ่มรอจอเปิดเหมือนไฟล์รอบจออื่น
     if (this.coverBand()?.has(file)) return false;
@@ -714,7 +761,8 @@ export class MapArt {
     for (const file of this.pending.keys()) {
       const s = this.startedPri.get(file);
       if (!s) continue;
-      if ((s.pri === PRI.tileInView || s.pri === PRI.spriteInView) && now - s.at < RING_INVIEW_HOLD_MS) return undefined;
+      // (G9.80 ต่อ) จอแรก: แถบรอบจอรอจนของในจอโหลดเสร็จทุกไฟล์ ไม่มีกำหนด 15 วินาที (จอแรกมีเพดานของมันเอง)
+      if ((s.pri === PRI.tileInView || s.pri === PRI.spriteInView) && (this.entry || now - s.at < RING_INVIEW_HOLD_MS)) return undefined;
       if (s.pri >= PRI.tileNear) ringBusy++;
     }
     return ringBusy < RING_SLOTS ? ring : undefined;

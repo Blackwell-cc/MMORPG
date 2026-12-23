@@ -526,6 +526,8 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private arrival: ReturnType<typeof startArrival>;
+  /** (G9.80 ต่อ) เริ่มโหลดเสียงจริงแล้ว (ครั้งแรกที่ภาพแผนที่ทั้งแมพเริ่มได้หลังจอแรกเปิด) */
+  private soundsStarted = false;
   private readonly meetClerk = {
     label: "คุยกับมีนา", walking: false,
     onPress: () => {
@@ -1008,23 +1010,30 @@ export class FieldScene extends Phaser.Scene {
       this.syncMonsters(state, now);
       this.syncDrops(state, serverNow, now, connected);
     }
-    // (G9.80) ภาพแผนที่ทั้งแมพ (มินิแมป) รอจอแรกและจอเปลี่ยนแมพเปิด ไม่แย่งเน็ตกับของที่จอโหลดรอ
-    holdMapPictures(!!this.arrival || !!this.transferScreen?.isShown);
     if (this.arrival) {
       const map = this.self && state?.mapId;
       const coverage = map ? (this.world.arrivalCoverage?.() ?? 1) : undefined;
-      if (this.arrival.tick(this.link.status, map ? mapNameOf(map) : undefined, coverage)) {
+      // (G9.80 ต่อ) ไบต์ของไฟล์ภาพที่ยังเข้ามา = ยังคืบหน้า (ปุ่มลองใหม่ไม่ขึ้นระหว่างนั้น)
+      if (this.arrival.tick(this.link.status, map ? mapNameOf(map) : undefined, coverage, this.world.artBytesAt?.())) {
         this.arrival = undefined;
         // (G9.77) จอแรกปิดแล้ว: จบช่วงกันโดนตอนเข้าเกม (ห้องทุ่งเท่านั้น)
         this.link.sendArrived?.();
         // (G7.115) ภาพหน้าต่างที่ยังไม่รีบ (พื้นหลังหน้าตัวละคร) โหลดตอนว่างหลังจอแรกปิด
         this.hud.arrived?.();
-        // (G9.80) เสียงจริงโหลดหลังจอแรกปิด
-        this.world.arrived?.();
       }
     }
     // (G9.78) จอโหลดขึ้นอยู่ (เข้าเกม/เปลี่ยนแมพ): ภาพแมพโหลดเฉพาะของในจอที่จุดมาถึง ของรอบจอรอจนจอเปิด
-    this.world.setArrivalFocus?.(!!this.arrival || !!this.transferScreen?.isShown);
+    // (G9.80 ต่อ) จอแรก: แถบรอบจอ 200 พิกเซลรอจนของในจอครบทุกไฟล์
+    this.world.setArrivalFocus?.(!!this.arrival || !!this.transferScreen?.isShown, !!this.arrival);
+    // (G9.80) ภาพแผนที่ทั้งแมพ (มินิแมป) รอจอแรกและจอเปลี่ยนแมพเปิด ไม่แย่งเน็ตกับของที่จอโหลดรอ
+    // (G9.80 ต่อ) หลังจอเปิดยังรอจนไฟล์ภาพในจอและรอบจอมาครบ หรือ 10 วินาที (ไฟล์เดียวกับภาพรองของพื้น ดู MapArt.picturesFree)
+    const picturesFree = !this.arrival && !this.transferScreen?.isShown && (this.world.mapPicturesFree?.() ?? true);
+    holdMapPictures(!picturesFree);
+    // (G9.80) เสียงจริงโหลดหลังจอแรกเปิด · (G9.80 ต่อ) พร้อมภาพแผนที่ทั้งแมพ (ต้องใช้เสียงก่อนนั้น cue() เริ่มเอง)
+    if (picturesFree && !this.soundsStarted) {
+      this.soundsStarted = true;
+      this.world.arrived?.();
+    }
     this.playQueuedSwing(now);
     this.updateTelegraphs(serverNow, now);
     // Esc อ่านครั้งเดียวต่อเฟรม (หยิบได้ครั้งเดียวต่อการกด) แล้วแจกให้ทุกแผงที่ปิดด้วย Esc

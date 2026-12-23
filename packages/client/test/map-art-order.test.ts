@@ -74,7 +74,7 @@ test("G9.78 MapArt.update starts the six ground pieces in view first, not the ro
   assert.ok(started.every((s) => s.pri === 0));
 });
 
-test("G9.78 MapArt: while a loading screen covers the map, only files the first screen draws start; the ground picture and near files wait and start in priority order when it opens", () => {
+test("G9.78 MapArt: while a loading screen covers the map, only files the first screen draws start; near files start in priority order when it opens, and (G9.80) the ground picture after them", () => {
   const stream = { file: "stream-2.png", x: 5000, y: 3500, w: 900, h: 500 }; // ในจอ
   const bridge = { file: "bridge.png", x: 6700, y: 3700, w: 400, h: 300 }; // รอบจอ (ในระยะโหลดล่วงหน้า ห่าง 351 เกินแถบที่จอโหลดรอ)
   const { art, started, pending, finish, request } = fakeArt({ sprites: [stream, bridge] });
@@ -84,6 +84,7 @@ test("G9.78 MapArt: while a loading screen covers the map, only files the first 
   request("prop-shadow.png", 1);
   assert.deepEqual(started.map((s) => s.file), ["prop-shadow.png"], "ภาพพื้นรวมรอ เงา (เล็ก ใช้วาดทันที) เริ่มได้");
   art.update(ARRIVAL);
+  (art as unknown as { stat: { tilesShown: number } }).stat.tilesShown = 6;
   assert.equal(pending.size, 6);
   finish([...pending.keys()]);
   finish([...pending.keys()]);
@@ -93,15 +94,60 @@ test("G9.78 MapArt: while a loading screen covers the map, only files the first 
   assert.equal(started.length, during.length, "ไม่มีอะไรเริ่มเพิ่มจนจอเปิด");
   art.setFocus(false);
   const after = () => started.slice(during.length).map((s) => s.file);
-  assert.deepEqual(after(), ["/art/v71/map/meadow-01.webp"], "จอเปิด: ภาพพื้นรวม (รองชิ้นที่ยังไม่มา) ทันที · ไฟล์รอบจอรอ 300 ms ให้รู้ทิศที่เดิน");
+  assert.deepEqual(after(), [], "จอเปิด: ไฟล์รอบจอรอ 300 ms ให้รู้ทิศที่เดิน · (G9.80 ต่อ) ภาพพื้นรวมรอไฟล์รอบจอ");
   (art as unknown as { ringFrom: number }).ringFrom = 0;
   finish([]);
   // (G9.78 1.1) รอบจอ 3 ช่อง ใกล้ก่อน: สะพานห่างขอบขวา 351 · 7-4 7-5 ห่าง 371 · แถวบนห่าง 451
-  assert.deepEqual(after().slice(1), ["bridge.png", "ground/7-4.webp", "ground/7-5.webp"], "ไฟล์รอบจอไม่เกิน 3 ไฟล์ ใกล้กล้องก่อน");
-  finish([...pending.keys()].filter((f) => f !== "/art/v71/map/meadow-01.webp"));
-  assert.deepEqual(after().slice(4).sort(), ["ground/4-3.webp", "ground/5-3.webp", "ground/6-3.webp"].sort());
+  assert.deepEqual(after(), ["bridge.png", "ground/7-4.webp", "ground/7-5.webp"], "ไฟล์รอบจอไม่เกิน 3 ไฟล์ ใกล้กล้องก่อน");
   finish([...pending.keys()]);
-  assert.equal(after().at(-1), "ground/7-3.webp", "มุม (ห่าง 584) ท้ายสุด");
+  assert.deepEqual(after().slice(3).sort(), ["ground/4-3.webp", "ground/5-3.webp", "ground/6-3.webp"].sort());
+  finish([...pending.keys()]);
+  assert.equal(after().at(-1), "ground/7-3.webp", "มุม (ห่าง 584) ท้ายสุดของรอบจอ");
+  assert.equal(art.picturesFree, false, "รอบจอยังโหลด: ภาพแผนที่ทั้งแมพยังรอ");
+  finish([...pending.keys()]);
+  assert.equal(after().at(-1), "/art/v71/map/meadow-01.webp", "(G9.80 ต่อ) รอบจอครบ: ภาพพื้นรวม (= ภาพมินิแมป) เริ่มต่อทันที");
+  assert.equal(art.picturesFree, true);
+});
+
+test("G9.80 MapArt: the whole-map picture starts 10 s after the open even while files around the view still load, and waits again under the next loading screen", () => {
+  const { art, started, pending, finish, request } = fakeArt();
+  const a = art as unknown as { stat: { tilesShown: number }; ringFrom: number; openedAt: number };
+  art.setFocus(true);
+  request("/art/v71/map/meadow-01.webp", 1);
+  art.update(ARRIVAL);
+  a.stat.tilesShown = 6;
+  finish([...pending.keys()]);
+  art.setFocus(false);
+  a.ringFrom = 0;
+  finish([]);
+  assert.equal(pending.size, 3, "รอบจอ 3 ไฟล์กำลังโหลด");
+  assert.ok(!started.some((s) => s.file.endsWith("meadow-01.webp")));
+  a.openedAt = performance.now() - 9_999;
+  finish([]);
+  assert.ok(!started.some((s) => s.file.endsWith("meadow-01.webp")), "ยังไม่ครบ 10 วินาที");
+  a.openedAt = performance.now() - 10_000;
+  finish([]);
+  assert.equal(started.at(-1)!.file, "/art/v71/map/meadow-01.webp", "ครบ 10 วินาทีหลังจอเปิด: เริ่ม (ช่องว่างยังเหลือ)");
+  assert.equal(art.picturesFree, true);
+  art.setFocus(true);
+  assert.equal(art.picturesFree, false, "จอโหลดขึ้นใหม่: รอใหม่");
+  art.setFocus(false);
+  assert.equal(art.picturesFree, false, "จอเปิดรอบใหม่: นับ 10 วินาทีใหม่");
+});
+
+test("G9.80 MapArt: files behind the walking direction (they start only when the player stops) do not keep the whole-map picture waiting", () => {
+  const { art, pending, finish } = fakeArt();
+  const a = art as unknown as { stat: { tilesShown: number }; ringFrom: number; queue: Map<string, { pri: number; rank?: number }> };
+  art.setFocus(true);
+  art.update(ARRIVAL);
+  a.stat.tilesShown = 6;
+  finish([...pending.keys()]);
+  art.setFocus(false);
+  a.ringFrom = 0;
+  for (let i = 0; i < 4; i++) finish([...pending.keys()]);
+  assert.equal(pending.size, 0);
+  a.queue.set("ground/0-0.webp", { pri: 3, rank: Infinity });
+  assert.equal(art.picturesFree, true, "เหลือแต่ไฟล์ด้านหลังทิศที่เดิน = รอบจอครบแล้ว");
 });
 
 test("G9.78 MapArt: on a map drawn as one picture, the picture is the ground in view, so it does not wait for the loading screen", () => {
@@ -143,10 +189,10 @@ test("G9.78 world: the cover counts nothing until the map's list is known (leaf 
   const world = src("art/world/world.ts");
   assert.match(world, /mapChangeItems\(\)[\s\S]*?if \(this\.props\?\.art && !this\.props\.art\.arrivalKnown\) return \{ done: 0, total: 1, failures, bytesAt \};[\s\S]*?for \(const m of this\.monsters\.values\(\)\)/, "ยังไม่รู้ของแมพ = 0 ก่อนนับมอน");
   assert.match(world, /if \(!this\.arrivalFocus \|\| this\.selfView\(\)\) art\.update\(view\);/, "จอโหลดขึ้น ตัวเรายังไม่มา = ยังไม่ขอไฟล์");
-  assert.match(world, /if \(old && old !== art\) old\.dispose\(\);\s*art\?\.setFocus\(this\.arrivalFocus\);/, "แมพใหม่รับโหมดจอโหลดตั้งแต่สร้าง");
-  assert.match(world, /setArrivalFocus\(on: boolean\): void \{\s*this\.arrivalFocus = on;\s*this\.props\?\.art\?\.setFocus\(on\);/);
+  assert.match(world, /if \(old && old !== art\) old\.dispose\(\);\s*art\?\.setFocus\(this\.arrivalFocus, this\.arrivalEntry\);/, "แมพใหม่รับโหมดจอโหลดตั้งแต่สร้าง");
+  assert.match(world, /setArrivalFocus\(on: boolean, entry = false\): void \{\s*this\.arrivalFocus = on;\s*this\.arrivalEntry = on && entry;\s*this\.props\?\.art\?\.setFocus\(on, this\.arrivalEntry\);/);
   const scene = src("scenes/FieldScene.ts");
-  assert.match(scene, /this\.world\.setArrivalFocus\?\.\(!!this\.arrival \|\| !!this\.transferScreen\?\.isShown\);/, "จอแรกและจอเปลี่ยนแมพ");
+  assert.match(scene, /this\.world\.setArrivalFocus\?\.\(!!this\.arrival \|\| !!this\.transferScreen\?\.isShown, !!this\.arrival\);/, "จอแรกและจอเปลี่ยนแมพ · (G9.80 ต่อ) จอแรก = แถบรอบจอรอของในจอครบ");
 });
 
 /** (G9.78 1.1) จอเพิ่งเปิดที่จุดมาถึง ของในจอโหลดครบ · ไฟล์รอบจอยังรอ 300 ms จนเรียก wait() */
@@ -307,4 +353,49 @@ test("G9.78 1.2 MapArt: the band waits until nothing in view is loading, counts 
   art.setFocus(false);
   art.setFocus(true);
   assert.equal(a.bandUntil, undefined, "จอโหลดขึ้นใหม่ = เริ่มนับใหม่");
+});
+
+test("G9.80 MapArt: under the first screen the band starts only once every file in view is done (no 15 s way out), and it counts in the total from the start so the percentage never drops", () => {
+  const band = [21, 71].map((gap, i) => ({ file: `b${i}.png`, x: 6349 + gap, y: 3700, w: 40, h: 40 }));
+  const { art, started, pending, finish } = fakeArt({ sprites: band });
+  const a = art as unknown as {
+    arrivalItems(): { done: number; total: number };
+    stat: { tilesShown: number; tilesFallback: number };
+    tilesPartial: number;
+    startedPri: Map<string, { pri: number; at: number }>;
+    bandUntil?: number;
+  };
+  a.tilesPartial = 0;
+  art.setFocus(true, true);
+  art.update(ARRIVAL);
+  a.stat.tilesShown = 6;
+  a.stat.tilesFallback = 6;
+  assert.equal(a.arrivalItems().total, 6 + 2, "แถบอยู่ในตัวหารตั้งแต่ต้น");
+  finish([...pending.keys()].slice(0, 5));
+  a.stat.tilesFallback = 1;
+  for (const s of a.startedPri.values()) s.at -= 15_001;
+  art.update(ARRIVAL);
+  assert.ok(!started.some((s) => s.file.startsWith("b")), "จอแรก: ไฟล์ในจอโหลดนานเกิน 15 วินาที แถบก็ยังรอ");
+  const mid = a.arrivalItems();
+  assert.ok(mid.done <= 5 && mid.total === 8, "ยังไม่ครบ");
+  finish([...pending.keys()]);
+  a.stat.tilesFallback = 0;
+  assert.deepEqual(started.slice(6).map((s) => s.file), ["b0.png", "b1.png"], "ของในจอครบ: แถบเริ่ม ใกล้ก่อน");
+  assert.ok(a.bandUntil !== undefined, "จับเวลา 5 วินาทีของแถบเหมือนจอเปลี่ยนแมพ");
+  const end = a.arrivalItems();
+  assert.ok(end.done >= mid.done && end.done < end.total, "เปอร์เซ็นต์ไม่ถอย แถบยังไม่มา");
+});
+
+test("G9.80 MapArt: under a map-change screen the band keeps the 15 s way out (unchanged), and leaving first-screen mode applies it at once", () => {
+  const band = [21].map((gap, i) => ({ file: `b${i}.png`, x: 6349 + gap, y: 3700, w: 40, h: 40 }));
+  const { art, started, pending, finish } = fakeArt({ sprites: band });
+  const a = art as unknown as { startedPri: Map<string, { pri: number; at: number }> };
+  art.setFocus(true, true);
+  art.update(ARRIVAL);
+  finish([...pending.keys()].slice(0, 5));
+  for (const s of a.startedPri.values()) s.at -= 15_001;
+  art.update(ARRIVAL);
+  assert.ok(!started.some((s) => s.file === "b0.png"));
+  art.setFocus(true, false);
+  assert.ok(started.some((s) => s.file === "b0.png"), "จอเปลี่ยนแมพ: ไฟล์ในจอค้างเกิน 15 วินาที แถบเริ่มได้");
 });

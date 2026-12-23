@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ARRIVAL_CHECKING, ARRIVAL_LOADING, type ArrivalLoader, failArrival, followLoader, startArrival } from "../src/ui/loading.ts";
 import {
-  ARRIVAL_CAP_MS, ARRIVAL_RETRY_STALL_MS, ARRIVAL_STALL_MS, arrivalOpen, arrivalRetryDue, loadFraction, loadingTitle,
+  ARRIVAL_CAP_MS, ARRIVAL_MAX_MS, ARRIVAL_RETRY_STALL_MS, ARRIVAL_STALL_MS, arrivalOpen, arrivalRetryDue, loadFraction, loadingTitle,
 } from "../src/logic/loading.ts";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
@@ -266,7 +266,11 @@ test("G18.57 arrivalOpen: full, stalled near the end, or capped; slow progress k
   assert.equal(arrivalOpen(0.95, 3000, ARRIVAL_STALL_MS - 1), undefined);
   assert.equal(arrivalOpen(0.95, 3000, ARRIVAL_STALL_MS), "stalled");
   assert.equal(arrivalOpen(0.1, ARRIVAL_CAP_MS - 1, 0), undefined);
-  assert.equal(arrivalOpen(0.1, ARRIVAL_CAP_MS, 0), "capped");
+  assert.equal(arrivalOpen(0.1, ARRIVAL_CAP_MS, ARRIVAL_STALL_MS), "capped");
+  // (G9.80 ต่อ) เกิน 20 วินาทีแล้วยังคืบหน้า = รอต่อ ไม่เกิน 60 วินาที
+  assert.equal(arrivalOpen(0.1, ARRIVAL_CAP_MS, ARRIVAL_STALL_MS - 1), undefined);
+  assert.equal(arrivalOpen(0.1, ARRIVAL_MAX_MS - 1, 0), undefined);
+  assert.equal(arrivalOpen(0.1, ARRIVAL_MAX_MS, 0), "capped");
   assert.ok(ARRIVAL_CAP_MS >= 3 * 6400, "เพดานต้องเผื่อเครื่องช้าที่วัดได้หลายเท่า");
 });
 
@@ -570,4 +574,65 @@ test("G9.77 first title: loading the game until the client starts connecting, th
   } finally {
     v.restore();
   }
+});
+
+// ── (G9.80 ต่อ · แชมป์ ทีม G 23 ธ.ค. 2026 · หัวหน้าสั่ง) จอแรกเปิดเมื่อเมืองครบ ─────────────────────────────
+// วัดที่ 1.6 Mbps: จอแรกเปิดที่เพดาน 20 วินาที ภาพในจอ 16–17% เห็นแต่พื้นไม่มีอาคาร และอีก 10 วินาทีก็ยังไม่มี
+// เจ้าของสั่งให้โหลดครบก่อนเข้า (เปลี่ยนแมพทำแบบนั้นแล้ว): ภาพในจอยังคืบหน้า = รอต่อถึง 60 วินาที
+
+test("G9.80 first screen: in-view pictures still arriving past 20 s keep it up until complete, the percentage keeps climbing, and retry never shows", () => {
+  const v = firstVisit();
+  try {
+    assert.equal(v.arrival.waitForName("connected", "ready", false), false);
+    const label = v.page.root.kids.get(".arrival-readout span")!;
+    const strong = v.page.root.kids.get("strong")!;
+    const pct = new Map<number, number>();
+    let openAt: number | undefined;
+    v.run(70_000, (ms) => {
+      if (openAt !== undefined) return;
+      v.arrival.tick("connected", "หมู่บ้านนักผจญภัย", Math.min(1, ms / 45_000));
+      pct.set(ms, Number(String(strong.textContent).replace("%", "")));
+      if (label.textContent === "พร้อมแล้ว") openAt = ms;
+    });
+    assert.ok(openAt !== undefined && openAt >= 45_000 && openAt < 45_500, String(openAt));
+    const p = (ms: number) => pct.get(ms)!;
+    assert.ok(p(10_000) < p(20_000) && p(20_000) < p(30_000) && p(30_000) < p(44_000) && p(44_000) <= 99, `${p(10_000)} ${p(20_000)} ${p(30_000)} ${p(44_000)}`);
+    assert.equal(v.firstRetryAt, undefined, "ภาพในจอยังคืบหน้า: ไม่มีปุ่มลองใหม่");
+  } finally {
+    v.restore();
+  }
+});
+
+test("G9.80 first screen: past 20 s, 5 s without in-view progress opens it as before (at any coverage); still loading at 60 s opens at the limit", () => {
+  const stop = runArrival((ms) => Math.min(0.5, ms / 60_000), 70_000); // หยุดที่ 30 วินาที 50%
+  assert.ok(stop.openAt !== undefined && stop.openAt >= 30_000 + ARRIVAL_STALL_MS && stop.openAt < 30_000 + ARRIVAL_STALL_MS + 500, String(stop.openAt));
+  assert.match(stop.warns.join(), /capped/);
+  const early = runArrival((ms) => Math.min(0.3, ms / 30_000), 70_000); // หยุดที่ 9 วินาที: เปิดที่ 20 วินาทีเหมือนเดิม
+  assert.ok(early.openAt !== undefined && early.openAt >= ARRIVAL_CAP_MS && early.openAt < ARRIVAL_CAP_MS + 500, String(early.openAt));
+  const long = runArrival((ms) => ms / 100_000, 70_000); // คืบตลอดแต่ช้า
+  assert.ok(long.openAt !== undefined && long.openAt >= ARRIVAL_MAX_MS && long.openAt < ARRIVAL_MAX_MS + 500, String(long.openAt));
+  assert.match(long.warns.join(), /capped/);
+});
+
+test("G9.80 first screen: picture bytes still arriving count as progress, so retry cannot show while they come in", () => {
+  const v = firstVisit();
+  try {
+    v.arrival.waitForName("connected", "ready", false);
+    let bytesAt = -Infinity;
+    // ตัวเรายังไม่มาในแมพ (จอเปิดเองไม่ได้) แต่ไบต์ของไฟล์ภาพยังเข้า: เดิมปุ่มขึ้นที่ 21 วินาที
+    v.run(40_000, (ms) => {
+      if (ms <= 35_000) bytesAt = 1000 + ms;
+      v.arrival.tick("connected", undefined, undefined, bytesAt);
+    });
+    assert.equal(v.firstRetryAt, undefined, "ไบต์ยังเข้า = ไม่มีปุ่ม");
+    v.run(52_000, () => v.arrival.tick("connected", undefined, undefined, bytesAt));
+    assert.ok(v.retryAt !== undefined && v.retryAt >= 35_000 + ARRIVAL_RETRY_STALL_MS && v.retryAt <= 35_000 + ARRIVAL_RETRY_STALL_MS + 600, String(v.retryAt));
+  } finally {
+    v.restore();
+  }
+});
+
+test("G9.80 the first screen's 60 s limit equals the room's arrival shield (ARRIVAL_GUARD_MS)", async () => {
+  const { ARRIVAL_GUARD_MS } = await import("@upclass/shared");
+  assert.equal(ARRIVAL_MAX_MS, ARRIVAL_GUARD_MS);
 });

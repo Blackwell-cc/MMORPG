@@ -186,10 +186,12 @@ test("G9.80 map pictures wait for the loading screen; then only the current map 
   }
 });
 
-test("G9.80 field scene: map pictures are held while the first screen or a map-change screen is up", async () => {
+test("G9.80 field scene: map pictures are held while the first screen or a map-change screen is up, and (G9.80 ต่อ) after the open until the files around the view are in or 10 s pass", async () => {
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
-  assert.match(src, /holdMapPictures\(!!this\.arrival \|\| !!this\.transferScreen\?\.isShown\);/);
+  assert.match(src, /const picturesFree = !this\.arrival && !this\.transferScreen\?\.isShown && \(this\.world\.mapPicturesFree\?\.\(\) \?\? true\);\s*holdMapPictures\(!picturesFree\);/);
+  const world = readFileSync(new URL("../src/art/world/world.ts", import.meta.url), "utf8");
+  assert.match(world, /mapPicturesFree\(\): boolean \{\s*return this\.props\?\.art\?\.picturesFree \?\? true;/, "HUD ใช้กติกาเดียวกับภาพรองของพื้นใน MapArt");
 });
 
 test("G9.80 guard: the start loaders never request a file that only ?warrior=old or a map (opened or not) needs", async () => {

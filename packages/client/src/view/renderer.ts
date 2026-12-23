@@ -190,8 +190,12 @@ export interface DamageSpec {
 export type ScreenRect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
 export interface WorldRenderer {
-  /** (G9.80) จอแรกปิดแล้ว (เข้าเกมเสร็จ) · ตัววาดโลกเริ่มโหลดเสียงจริง */
+  /** (G9.80) ตัววาดโลกเริ่มโหลดเสียงจริง · (G9.80 ต่อ) เรียกเมื่อ mapPicturesFree ครั้งแรกหลังจอแรกเปิด */
   arrived?(): void;
+  /** (G9.80 ต่อ) หลังจอโหลดเปิด ไฟล์ภาพในจอและรอบจอมาครบ หรือครบ 10 วินาที: ภาพแผนที่ทั้งแมพและเสียงจริงเริ่มได้ */
+  mapPicturesFree?(): boolean;
+  /** (G9.80 ต่อ) เวลาที่ไบต์ของไฟล์ภาพมาถึงล่าสุด (performance.now) */
+  artBytesAt?(): number;
   /** Fraction of the initial visible map already drawn. */
   arrivalCoverage?(): number;
   /** (G9.77) ของในจอที่จอโหลดเปลี่ยนแมพรอ (ชิ้นพื้น ของประกอบ ประตู คน มอน) */
@@ -199,7 +203,7 @@ export interface WorldRenderer {
   /** (G9.77) ขอไฟล์ภาพที่โหลดพลาดใหม่ */
   retryArt?(): number;
   /** (G9.78) จอโหลดขึ้นอยู่: ภาพแมพโหลดเฉพาะของในจอที่จุดมาถึง ของรอบจอรอจนจอเปิด */
-  setArrivalFocus?(on: boolean): void;
+  setArrivalFocus?(on: boolean, entry?: boolean): void;
   outfitPortrait?(): PlayerStats["outfitPortrait"];
   rangedPortrait?(archer: boolean): PlayerStats["rangedPortrait"];
   rangedCast?(e: import("@upclass/shared").ActionEvent, elapsed: number): void;

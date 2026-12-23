@@ -256,6 +256,8 @@ export class ArtWorld implements WorldRenderer {
   private props: PropLayer | undefined;
   /** (G9.78) จอโหลดบังแมพอยู่ (ฉากตั้งทุกเฟรม): ภาพแมพโหลดเฉพาะของในจอที่จุดมาถึง */
   private arrivalFocus = false;
+  /** (G9.80 ต่อ) จอโหลดที่ขึ้นอยู่คือจอแรกตอนเข้าเกม (แถบรอบจอรอของในจอครบทุกไฟล์) */
+  private arrivalEntry = false;
   /** ระยะยกป้ายชื่อล่าสุด (ไว้ให้ e2e อ่าน) */
   /** ป้ายชื่อล่าสุด (ไว้ให้ e2e ตรวจว่าไม่ทับกัน) · กล่อง = ตำแหน่งหลังยกแล้ว พิกเซลโลก */
   /** (G15.16) ระยะยกป้ายชื่อของแต่ละคนในเฟรมนี้ (คำว่าหลบยึดเหนือป้ายที่ยกแล้ว) */
@@ -432,7 +434,7 @@ export class ArtWorld implements WorldRenderer {
           ? new MapArt(layout, () => Math.min(2, window.devicePixelRatio || 1) * this.decodeScale())
           : undefined;
     if (old && old !== art) old.dispose();
-    art?.setFocus(this.arrivalFocus);
+    art?.setFocus(this.arrivalFocus, this.arrivalEntry);
     this.props = new PropLayer(layout, opts.collision, opts.showColliders, art);
     // ย้ายแมพ: เอฟเฟกต์ เลขดาเมจ ของที่กำลังเก็บ และวงเตือนของแมพเก่าไม่ตามมา (พิกัดคนละแมพ) · 13 ธ.ค.
     if (this.layout && this.layout.id !== layout.id) {
@@ -461,9 +463,20 @@ export class ArtWorld implements WorldRenderer {
    * (G9.78) จอโหลด (เข้าเกม/เปลี่ยนแมพ) ขึ้นอยู่ไหม · ขึ้น = ภาพแมพเริ่มโหลดเฉพาะของในจอ
    * ของรอบจอและภาพพื้นรวมรอจนจอเปิด (เน็ตช้าทั้งเส้นไปที่ของที่จอรอ)
    */
-  setArrivalFocus(on: boolean): void {
+  setArrivalFocus(on: boolean, entry = false): void {
     this.arrivalFocus = on;
-    this.props?.art?.setFocus(on);
+    this.arrivalEntry = on && entry;
+    this.props?.art?.setFocus(on, this.arrivalEntry);
+  }
+
+  /** (G9.80 ต่อ) เวลาที่ไบต์ของไฟล์ภาพ (แผ่นภาพมอน ภาพแมพในเธรดถอดรหัส) มาถึงล่าสุด (performance.now) · จอแรกนับเป็นความคืบหน้าของปุ่มลองใหม่ */
+  artBytesAt(): number {
+    return Math.max(lastSheetBytesAt(), lastDecodeBytesAt());
+  }
+
+  /** (G9.80 ต่อ) ภาพแผนที่ทั้งแมพของ HUD เริ่มโหลดได้แล้ว (เหมือนภาพรองของพื้น ดู MapArt.picturesFree) · แมพไม่มีภาพแยกชิ้น = ได้เลย */
+  mapPicturesFree(): boolean {
+    return this.props?.art?.picturesFree ?? true;
   }
 
   /** ตัวเลขการโหลดพื้นแบบเป็นชิ้น (ไว้ตรวจ FPS และหน่วยความจำ) */
@@ -498,7 +511,10 @@ export class ArtWorld implements WorldRenderer {
     return { done, total, failures, bytesAt };
   }
 
-  /** (G9.80) จอแรกปิดแล้ว: เริ่มโหลดเสียงจริง (ก่อนหน้านั้นใช้เสียงสังเคราะห์) */
+  /**
+   * (G9.80) เริ่มโหลดเสียงจริง (ก่อนหน้านั้นใช้เสียงสังเคราะห์) · (G9.80 ต่อ) FieldScene เรียกเมื่อภาพแผนที่ทั้งแมพเริ่มได้หลังจอแรกเปิด
+   * (ไฟล์รอบจอมาครบหรือ 10 วินาทีหลังจอเปิด) · ต้องใช้เสียงจริงก่อนนั้น (ตี ลองฟัง) cue() เปิดเองทันที
+   */
   arrived(): void {
     SFX_GATE.allow();
   }
@@ -985,6 +1001,8 @@ export class ArtWorld implements WorldRenderer {
       }
       const real = sfxFor(kind, index, critical, tag);
       if (real && SFX.play(a, out.gain, real, Math.random, at ? this.placeOf(at.wx, at.wy) : CENTER)) return;
+      // (G9.80 ต่อ) ต้องใช้เสียงจริงแล้วแต่ยังไม่ได้เริ่มโหลด: เริ่มเดี๋ยวนี้ ครั้งนี้ใช้เสียงสังเคราะห์ไปก่อน
+      if (real && !SFX_GATE.allowed) SFX_GATE.allow();
       playWarriorSound(out.audio, kind, index, critical);
     } catch {
       // เสียงเล่นไม่ได้ไม่ควรทำให้เกมหยุด
