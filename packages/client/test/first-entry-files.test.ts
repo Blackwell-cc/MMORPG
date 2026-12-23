@@ -164,6 +164,7 @@ test("G9.80 map pictures wait for the loading screen; then only the current map 
   g.ImageBitmap = FakeBitmap;
   g.createImageBitmap = () => Promise.resolve(new FakeBitmap());
   try {
+    (await import("../src/art/world/shared-bytes.ts")).forgetSharedBytes(); // (G9.86) ไฟล์ที่ดาวน์โหลดร่วมจากเทสต์อื่น
     const { holdMapPictures, mapPictureBitmap, mapPicturesHeld } = await import("../src/art/ui/map-picture.ts");
     assert.equal(mapPicturesHeld(), true, "เปิดเกม = รอจอโหลด");
     assert.equal(mapPictureBitmap("town-01"), undefined);
@@ -203,6 +204,7 @@ test("G9.80 cont. 4 a map-change cover cancels the map picture still downloading
   const tick = () => new Promise((r) => setTimeout(r, 0));
   try {
     const q = "pause";
+    (await import("../src/art/world/shared-bytes.ts")).forgetSharedBytes(); // (G9.86) ภาพเมืองจากเทสต์ก่อนหน้ายังเก็บไว้
     const m = await import(`../src/art/ui/map-picture.ts?case=${q}`);
     m.holdMapPictures(false); // เมืองเปิด รอบจอครบ
     assert.equal(m.mapPictureBitmap("town-01"), undefined);

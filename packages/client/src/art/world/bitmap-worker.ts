@@ -6,6 +6,7 @@
 //
 // รับ { t: "go", id, url, opts, priority } → ตอบ { id, bitmap } (ส่งต่อแบบโอนเจ้าของ ไม่คัดลอก) หรือ { id, error }
 // รับ { t: "stop", id } → ยกเลิกการโหลดนั้น (ไม่ตอบ)
+// (G9.86) "go" ที่มี blob = ไบต์ที่หน้าเกมดาวน์โหลดแล้ว (ไฟล์ที่ใช้ร่วมกับมินิแมป): ถอดรหัสอย่างเดียว
 // (G9.77) ระหว่างรับไฟล์ ตอบ { id, loaded, total } ทุก ~PROGRESS_MS ให้จอโหลดเปลี่ยนแมพนับไบต์ (ดู fetch-bytes.ts)
 import type { DecodeReply, DecodeRequest } from "./bitmap-decode.ts";
 import { readCounted } from "./fetch-bytes.ts";
@@ -19,6 +20,18 @@ const scope = self as unknown as {
 };
 const running = new Map<number, AbortController>();
 
+async function download(id: number, url: string, priority: string, signal: AbortSignal): Promise<Blob> {
+  const res = await fetch(url, { signal, priority } as RequestInit);
+  if (!res.ok) throw new Error(`${url} ${res.status}`);
+  let sentAt = 0;
+  return readCounted(res, (loaded, total) => {
+    const t = performance.now();
+    if (t - sentAt < PROGRESS_MS || signal.aborted) return;
+    sentAt = t;
+    scope.postMessage({ id, loaded, total });
+  });
+}
+
 scope.onmessage = (ev) => {
   const m = ev.data;
   if (m.t === "stop") {
@@ -30,15 +43,7 @@ scope.onmessage = (ev) => {
   running.set(m.id, ac);
   void (async () => {
     try {
-      const res = await fetch(m.url, { signal: ac.signal, priority: m.priority } as RequestInit);
-      if (!res.ok) throw new Error(`${m.url} ${res.status}`);
-      let sentAt = 0;
-      const blob = await readCounted(res, (loaded, total) => {
-        const t = performance.now();
-        if (t - sentAt < PROGRESS_MS || ac.signal.aborted) return;
-        sentAt = t;
-        scope.postMessage({ id: m.id, loaded, total });
-      });
+      const blob = m.blob ?? (await download(m.id, m.url, m.priority, ac.signal));
       const bitmap = await createImageBitmap(blob, m.opts);
       if (ac.signal.aborted) {
         bitmap.close();

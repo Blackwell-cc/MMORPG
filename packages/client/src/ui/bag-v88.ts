@@ -26,7 +26,7 @@ import { HUD_ASSETS } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
 import { combatIcons, statChrome, v109Art } from "../art/ui/v109-art.ts";
 import { D2_BOARD_IMAGE, D2_CLOSE, D2_COLORS as C, D2_CREST, D2_TYPE as T, d2Art, d2ArtUrls, d2BoardImageScaled, d2BorderImage } from "../art/ui/v86-art.ts";
-import { laterPicture, needWindowPictures, onPicturesPaused, picturesFree, whenPicturesFree, windowPicture } from "../art/ui/board-picture.ts";
+import { afterWindowPictures, laterPicture, needWindowPictures, onPicturesPaused, picturesFree, whenPicturesFree, windowPicture } from "../art/ui/board-picture.ts";
 import { V97_BAG_ICON, V97_EMPTY_SLOT, V97_GLADE, V97_POINTER, V97_SHADOW, V97_STEP_ICON, loadV97Art, pauseV97Art, v97Art, v97EmptySlotUrls } from "../art/ui/v97-art.ts";
 import { WORN_ICON, wornIconUrls } from "../art/ui/item-art.ts";
 import {
@@ -177,6 +177,8 @@ export class V88Windows {
   private v97Art: readonly HTMLImageElement[] = [];
   /** (G9.80 ต่อ 4) warmArt ลงทะเบียนครั้งเดียว (ตัวหยุดตอนจอเปลี่ยนแมพไม่ซ้อน) */
   private warmed = false;
+  /** (G9.85) ฉากหลัง glade ตั้งแล้ว */
+  private gladeSet = false;
   private bag: BagLine[] = [];
   private wallet: number | undefined;
   private stats: PlayerStats | undefined;
@@ -277,6 +279,7 @@ export class V88Windows {
       // (G9.80 ต่อ 5 แก้ 2) ชุด V97 ที่ถือไว้ (ภาพร้าน ภาพหน้าต่างอื่น) เข้าคิว · ภาพของกระเป๋าบนจอมาจาก CSS/รูปบนจอเอง
       this.v97Art = loadV97Art(true);
       this.root.hidden = false;
+      this.showGlade();
       document.addEventListener("keydown", this.onKey);
       document.addEventListener("pointerdown", this.onDocPointer, true);
       window.addEventListener("resize", this.onResize);
@@ -294,6 +297,23 @@ export class V88Windows {
     this.layout();
     this.render();
     if (key === "bag") this.ui.grid.scrollTop = 0;
+  }
+
+  /**
+   * (G9.85 · หัวหน้าสั่ง) ฉากหลังหน้าตัวละคร: โหลดไว้แล้ว (ชุด V97 ตอนว่าง) = ตั้งทันที · ยังไม่มา = รอรูปบนจอของหน้าต่างมาครบ (สูงสุด 6 วินาที)
+   * วัดที่ 1.6 Mbps (ff6a282b): glade 700 kB เริ่มพร้อมไอคอนไอเทมตอนคลิก แบ่งเน็ตกัน ไอคอนครบ 11.1 วินาที
+   */
+  private showGlade(): void {
+    if (this.gladeSet) return;
+    const url = v97Art("glade");
+    const set = (): void => {
+      if (this.gladeSet) return;
+      this.gladeSet = true;
+      const panel = this.cu.hero.parentElement;
+      if (panel) panel.style.backgroundImage = `url("${url}")`;
+    };
+    if (this.v97Art.some((i) => i.complete && i.naturalWidth > 0 && i.getAttribute("src") === url)) return set();
+    afterWindowPictures(set);
   }
 
   /** ปิดหน้าต่างเดียว · ไม่เหลือหน้าต่างไหน = ปิดทั้งหมด */
@@ -571,7 +591,7 @@ export class V88Windows {
     const panel = el("div", "v88-hero-panel d2-abs", p);
     const [gx, gy] = V97_GLADE.at;
     place(panel, gx, gy, V97_GLADE.size[0], V97_GLADE.size[1]);
-    panel.style.backgroundImage = `url("${v97Art("glade")}")`;
+    // (G9.85) ฉากหลัง (700 kB) ตั้งตอนเปิดหน้าต่าง หลังภาพเล็กกับไอคอนของหน้าต่างมาครบ (showGlade) · ระหว่างรอเป็นสีพื้น (C.grass)
     const name = el("b", "v88-hero-name d2-abs", panel);
     place(name, 75, 12, 220, 34);
     const cls = el("span", "v88-hero-cls d2-abs", panel);

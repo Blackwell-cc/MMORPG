@@ -184,7 +184,10 @@ test("G9.77 MapArt.arrivalItems: map files still arriving count as a fraction (b
   const { art } = fakeArt({ tiles: 4, fallback: 2, tilesPartial: 0.5, files: { "props/stream-1.png": "loading", "props/gate.webp": "ok" }, partial: { "props/stream-1.png": 0.25 } });
   assert.deepEqual(art.arrivalItems(), { done: 6 - (2 - 0.5) - (1 - 0.25), total: 6, failures: 0 });
   const art2 = src("art/world/map-art.ts");
-  assert.match(art2, /decode\(absoluteUrl\(this\.urlOf\(file\)\), opts, [^)]*ac\.signal, onBytes\)/, "ไบต์จากเธรดถอดรหัสส่งกลับมาที่ไฟล์นั้น");
+  assert.match(art2, /const url = absoluteUrl\(this\.urlOf\(file\)\);/);
+  assert.match(art2, /decode\(url, opts, [^)]*ac\.signal, onBytes\)/, "ไบต์จากเธรดถอดรหัสส่งกลับมาที่ไฟล์นั้น");
+  // (G9.86) ภาพรองของพื้นที่ดาวน์โหลดร่วมกับมินิแมป: ไบต์ส่งมาที่ไฟล์นั้นและนาฬิกาไบต์ของจอโหลด
+  assert.match(art2, /sharedBytes\(url, ac\.signal, \(loaded, total\) => \{\s*decoder\.heard\(\);\s*onBytes\(loaded, total\);/);
   assert.match(art2, /this\.partial\.set\(file, Math\.min\(0\.95, loaded \/ total\)\)/, "ไบต์ครบแต่ยังถอดรหัสไม่เสร็จ ไม่นับเต็ม");
   assert.match(art2, /part \+= this\.partial\.get\(t\.file\) \?\? 0;/, "ชิ้นพื้นที่ยังวาดจากภาพแผนที่นับเศษที่มาแล้ว");
 });

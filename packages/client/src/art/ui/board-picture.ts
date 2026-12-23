@@ -87,7 +87,7 @@ let holding = true;
 // วัดที่ 1.6 Mbps (HTTP/2): ปล่อยครบ 10 วินาทีหลังเมืองเปิดระหว่างเดินไปประตู = ภาพหน้าต่าง ~95 ไฟล์ แผ่นหมวก 1.5 MB
 // ภาพแมพ 1.16 MB กรอบกระดาน 1.14 MB ชุดหน้าตัวละคร ขอพร้อมกัน HTTP/2 แบ่งเน็ตเท่ากันทุกไฟล์ ของบนทาง 6 ไฟล์ไม่เสร็จเลยจนถึงตั๋ว
 // ไฟล์ในจอของแมพมาก่อน (setLineBusy): ระหว่างนั้นไม่เริ่มไฟล์ใหม่ · รอติดกันเกิน LINE_STARVE_MS = ได้ 1 ช่อง (เดินไม่หยุดก็ยังโหลดจนครบ)
-// เปิดหน้าต่าง (needWindowPictures) = ทุกภาพที่รอเริ่มทันทีเหมือนเดิม
+// เปิดหน้าต่าง (needWindowPictures) = รูปบนจอของหน้าต่างเริ่มทันที คิวรอจนรูปเหล่านั้นมาครบ (G9.85)
 /** ภาพที่ปล่อยแล้วโหลดพร้อมกันได้เท่านี้ */
 export const LINE_SLOTS = 2;
 /** ไฟล์ในจอของแมพรอติดกันนานเท่านี้ (ms): ภาพที่รอได้ 1 ช่อง */
@@ -125,7 +125,93 @@ function scanSoon(): void {
   requestAnimationFrame(() => {
     scanAsked = false;
     startShown();
+    checkBurst(true);
   });
+}
+
+/**
+ * (G9.85 · แชมป์ ทีม G 23 ธ.ค. 2026 · หัวหน้าสั่ง) เปิดหน้าต่าง: ภาพเล็กและไอคอนไอเทมของหน้าต่างนั้นมาก่อน
+ * กรอบกระดาน (1.14 MB) ฉากหลังหน้าตัวละคร (glade 700 kB) และคิวของภาพที่ปล่อยแล้วรอจนรูปบนจอของหน้าต่างมาครบ
+ * หรือ WINDOW_HEAVY_MS นับจากเปิด อะไรมาก่อนก็เริ่มตอนนั้น · ระหว่างรอ กรอบสำรองกับสีพื้นแสดงแทน
+ * วัดที่ 1.6 Mbps (ff6a282b): เปิดกระเป๋าที่มีของ 13 กอง ภาพเล็กของกระเป๋ามาครบ 9.7 วินาที ไอคอนไอเทม 11.1 วินาทีหลังคลิก
+ * ไฟล์ที่เริ่มพร้อมกันแบ่งเน็ตกัน: กรอบกระดาน + glade + ไอคอน ~2.6 MB
+ */
+export const WINDOW_HEAVY_MS = 6000;
+/** เวลาที่ภาพหนักของหน้าต่างเริ่มแน่นอน (performance.now) · ไม่มีหน้าต่างรอ = -Infinity */
+let burstUntil = Number.NEGATIVE_INFINITY;
+/** เฟรมที่ผ่านไปหลังเปิดหน้าต่างล่าสุด (เฟรมเดียวกับที่เปิด หน้าต่างยังสร้างรูปอยู่ ไม่นับว่ามาครบ) */
+let burstFrames = 0;
+let burstTimer: ReturnType<typeof setTimeout> | undefined;
+/** กรอบกระดานเริ่มเมื่อรูปของหน้าต่างมาครบ */
+let boardAfter = false;
+const heavy: (() => void)[] = [];
+
+function clock(): number {
+  return typeof performance === "undefined" ? 0 : performance.now();
+}
+
+function inBurst(): boolean {
+  return burstUntil !== Number.NEGATIVE_INFINITY;
+}
+
+/** (G9.85) รูปบนจอของหน้าต่างที่เพิ่งเปิดยังโหลดอยู่ (ไว้ตรวจ) */
+export function windowPicturesLoading(): boolean {
+  return inBurst();
+}
+
+/**
+ * (G9.85) ภาพหนักของหน้าต่าง (ฉากหลังหน้าตัวละคร): เริ่มเมื่อรูปบนจอของหน้าต่างที่เพิ่งเปิดมาครบ หรือ WINDOW_HEAVY_MS หลังเปิด
+ * ไม่มีหน้าต่างรอ = ทันที
+ */
+export function afterWindowPictures(start: () => void): void {
+  if (inBurst()) heavy.push(start);
+  else start();
+}
+
+function startBurst(): void {
+  burstFrames = 0;
+  if (inBurst()) return; // เปิดหน้าต่างอื่นระหว่างรอ: ไม่ต่อเวลา (ภาพหนักรอไม่เกิน WINDOW_HEAVY_MS จากการเปิดครั้งแรก)
+  burstUntil = clock() + WINDOW_HEAVY_MS;
+  // เฟรมไม่เดิน (แท็บซ่อน ฉากหยุด): ครบเวลาก็เริ่ม
+  if (typeof setTimeout === "function") {
+    const t = setTimeout(() => {
+      burstTimer = undefined;
+      endBurst();
+    }, WINDOW_HEAVY_MS);
+    (t as unknown as { unref?: () => void }).unref?.();
+    burstTimer = t;
+  }
+}
+
+/** frame = เรียกจากเฟรมใหม่ (setLineBusy หรือ requestAnimationFrame) */
+function checkBurst(frame: boolean): void {
+  if (!inBurst()) return;
+  if (frame && burstFrames++ === 0) startShown(); // เฟรมแรกหลังเปิด: รูปที่หน้าต่างสร้างตอนเปิดอยู่บนจอแล้ว
+  if (clock() < burstUntil) {
+    if (burstFrames === 0) return;
+    for (const img of flying.keys()) if (!img.complete && onScreen(img)) return;
+  }
+  endBurst();
+}
+
+function endBurst(): void {
+  if (!inBurst()) return;
+  burstUntil = Number.NEGATIVE_INFINITY;
+  if (burstTimer !== undefined) clearTimeout(burstTimer);
+  burstTimer = undefined;
+  if (boardAfter) {
+    boardAfter = false;
+    // จอโหลดขึ้นอยู่และไม่มีหน้าต่างที่ใช้กรอบนี้บนจอ = รอปล่อย (ใส่คิวตอนปล่อย)
+    if (!holding || boardShown()) startBoard();
+  }
+  for (const start of heavy.splice(0)) {
+    try {
+      start();
+    } catch {
+      // ผู้เรียกพลาดเอง: ไม่ให้ค้างตัวอื่น
+    }
+  }
+  pumpLine();
 }
 
 /** รูปในคิวที่ขึ้นจอแล้วเริ่มทันที (ไม่นับช่อง) */
@@ -139,6 +225,8 @@ function startShown(): void {
 }
 
 function lineSlots(now: number): number {
+  // (G9.85) รูปบนจอของหน้าต่างที่เพิ่งเปิดมาก่อน
+  if (inBurst()) return 0;
   if (!lineBusy) return LINE_SLOTS;
   // (G9.80 ต่อ 5 แก้ 2 · หัวหน้าสั่ง) จอโหลดขึ้นอยู่ (จอแรกหรือจอเปลี่ยนแมพ แต่เปิดหน้าต่างระหว่างนั้น): ไฟล์ในจอของแมพก่อนเสมอ ไม่มีช่องกันอด
   if (holding) return 0;
@@ -205,6 +293,7 @@ export function setLineBusy(on: boolean): void {
     lastScan = now;
     startShown();
   }
+  checkBurst(true);
   pumpLine();
 }
 
@@ -313,12 +402,14 @@ export function heldPictures(): number {
   return held.size;
 }
 
-/** หน้าต่างเปิดแล้ว: ทุกภาพที่รออยู่เริ่มทันที (กรอบกระดาน ภาพหน้าต่าง แผ่นหมวก) */
+/** หน้าต่างเปิดแล้ว: ภาพที่รออยู่บนจอเริ่มทันที · กรอบกระดานกับคิวเริ่มเมื่อรูปบนจอของหน้าต่างมาครบ (G9.85) */
 export function needWindowPictures(): void {
   install();
+  // (G9.85) ก่อนปล่อย: คิวที่เพิ่งปล่อยไม่เริ่ม 2 ไฟล์แรกแย่งรูปของหน้าต่าง
+  startBurst();
   release();
-  startBoard();
-  // (G9.80 ต่อ 5 แก้ 2 · หัวหน้าสั่ง) เริ่มทันทีเฉพาะภาพที่อยู่บนจอ (ของหน้าต่างที่เปิด) + กรอบกระดาน · ที่เหลืออยู่ในคิวทีละ 2
+  if (!image) boardAfter = true;
+  // (G9.80 ต่อ 5 แก้ 2 · หัวหน้าสั่ง) เริ่มทันทีเฉพาะภาพที่อยู่บนจอ (ของหน้าต่างที่เปิด) · ที่เหลืออยู่ในคิวทีละ 2
   // วัดที่ 1.6 Mbps: เปิดกระเป๋า 5 วินาทีหลังเมืองเปิด = เริ่มทุกภาพที่รอ ~177 ไฟล์พร้อมกัน ภาพเล็กของกระเป๋าเอง (3–10 kB) มาครบ 10 วินาทีหลังคลิก
   startShown();
   scanSoon();

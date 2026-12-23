@@ -11,7 +11,8 @@ import { readCounted } from "./fetch-bytes.ts";
 export type DecodePriority = "high" | "low";
 
 export type DecodeRequest =
-  | { t: "go"; id: number; url: string; opts: ImageBitmapOptions; priority: DecodePriority }
+  /** (G9.86) blob = ไบต์ที่ดาวน์โหลดแล้ว (ไฟล์ที่ใช้ร่วมกับมินิแมป): ถอดรหัสอย่างเดียว ไม่โหลด url */
+  | { t: "go"; id: number; url: string; opts: ImageBitmapOptions; priority: DecodePriority; blob?: Blob }
   | { t: "stop"; id: number };
 
 export type DecodeReply =
@@ -83,6 +84,24 @@ export class BitmapDecoder {
       this.stat.main += 1;
       return this.fallback(url, opts, priority, signal, bytes);
     }
+    return this.viaWorker(w, signal, bytes, (id) => ({ t: "go", id, url, opts, priority }), () => this.fallback(url, opts, priority, signal, bytes));
+  };
+
+  /**
+   * (G9.86) ไบต์ที่ได้มาแล้ว (ดาวน์โหลดร่วม shared-bytes.ts): ถอดรหัสและย่อในเธรดถอดรหัสเหมือน decode
+   * ไม่มีเธรดถอดรหัส = ถอดในเธรดหลักแบบทางสำรองเดิม · ยกเลิกด้วย signal (ได้ AbortError)
+   */
+  readonly decodeBlob = (blob: Blob, opts: ImageBitmapOptions, signal: AbortSignal): Promise<ImageBitmap> => {
+    const onMain = (): Promise<ImageBitmap> => (signal.aborted ? Promise.reject(abortError()) : createImageBitmap(blob, opts));
+    const w = this.ensureWorker();
+    if (!w) {
+      this.stat.main += 1;
+      return onMain();
+    }
+    return this.viaWorker(w, signal, () => undefined, (id) => ({ t: "go", id, url: "", opts, priority: "high", blob }), onMain);
+  };
+
+  private viaWorker(w: WorkerLike, signal: AbortSignal, bytes: OnBytes, msg: (id: number) => DecodeRequest, again: () => Promise<ImageBitmap>): Promise<ImageBitmap> {
     if (signal.aborted) return Promise.reject(abortError());
     const id = ++this.nextId;
     this.stat.worker += 1;
@@ -108,12 +127,17 @@ export class BitmapDecoder {
           done();
           this.stat.worker -= 1;
           this.stat.main += 1;
-          this.fallback(url, opts, priority, signal, bytes).then(resolve, reject);
+          again().then(resolve, reject);
         },
       });
-      w.postMessage({ t: "go", id, url, opts, priority });
+      w.postMessage(msg(id));
     });
-  };
+  }
+
+  /** (G9.86) ไบต์ของไฟล์ภาพแมพมาถึงจากทางอื่น (ดาวน์โหลดร่วม) · นับเหมือนไบต์ของ decode */
+  heard(): void {
+    this.bytesAt = this.now();
+  }
 
   /** งานที่ยังรอคำตอบจากเธรดถอดรหัส */
   get inFlight(): number {
