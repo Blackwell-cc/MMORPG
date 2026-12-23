@@ -125,6 +125,16 @@ export function statPreview(src: PreviewSource | undefined, add: StatAdd, planne
 
 }
 
+/** (G4.29) ชื่อสั้นสำหรับบรรทัดคำแนะนำใต้แถวค่าเมื่อข้อความเต็มยาวเกินบรรทัด (ข้อความเต็มยังอยู่ในคำแนะนำของปุ่ม) */
+const SHORT: Record<PreviewKey, string> = {
+  atk: "โจมตี", def: "ป้องกัน", matk: "โจมตีเวท", mdef: "ป้องกันเวท", maxHp: "HP", maxMp: "MP", critPct: "คริ",
+  critDamagePct: "แรงคริ", attackSpeedPct: "ตีไว", dodgePct: "หลบ", penetrationPct: "เจาะเกราะ", castSpeedPct: "ร่ายไว",
+};
+/** แบบสั้น เช่น "โจมตี +1 · HP +4" · ค่าที่ยังไม่มีผลไม่ใส่ (บอกในข้อความเต็ม) */
+export function previewShort(lines: readonly PreviewLine[]): string {
+  return lines.filter((l) => !l.pending).map((l) => `${SHORT[l.key]} ${signed(l.delta)}${l.unit ?? ""}`).join(" · ");
+}
+
 /** ข้อความคำแนะนำของปุ่ม + เช่น "STR +1 → พลังโจมตี +1" · ไม่มีอะไรเปลี่ยน = "" */
 export function previewText(stat: StatId, lines: readonly PreviewLine[]): string {
   if (lines.length === 0) return "";

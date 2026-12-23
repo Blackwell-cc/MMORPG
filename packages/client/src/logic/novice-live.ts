@@ -4,17 +4,18 @@
 //   โอกาสและความแรงคริติคอล (LUK): ทุกการโจมตีที่คริได้ · เจาะเกราะ (DEX): ไม่นับเกราะมอนส่วนนั้น (เกราะ = เลเวลมอน)
 //   ร่ายเวทไว (DEX · Mage): ร่ายและคูลดาวน์สกิลเมจสั้นลง · พลังป้องกันเวท: ยังไม่มีมอนที่โจมตีด้วยเวท
 // false = หน้าตัวละครแสดงตัวเลขตามสูตร แต่บอกว่า "ยังไม่มีผลในเกม" ไม่อ้างผลที่เซิร์ฟเวอร์ยังไม่มี
-// ส่วนไหนของเซิร์ฟเวอร์เลื่อนออกไป เปลี่ยนค่านั้นเป็น false ที่นี่ที่เดียว (แถวพลังต่อสู้ กล่องรายละเอียด และคำแนะนำปุ่ม + ตามกันหมด)
+// หัวหน้าเปิดห้าค่าเป็น true เองตอนรวมเซิร์ฟเวอร์ของทีม H (ข้อความแสดงผลจริงเขียนไว้แล้ว) · ส่วนไหนเลื่อน ปล่อยเป็น false
+// ที่นี่ที่เดียว (แถวพลังต่อสู้ กล่องรายละเอียด และคำแนะนำปุ่ม + ตามกันหมด)
 
-export const NOVICE_LIVE = {
+export const NOVICE_LIVE: Readonly<Record<"critPct" | "critDamagePct" | "attackSpeedPct" | "dodgePct" | "penetrationPct" | "castSpeedPct" | "mdef", boolean>> = {
   critPct: true,
-  critDamagePct: true,
-  attackSpeedPct: true,
-  dodgePct: true,
-  penetrationPct: true,
-  castSpeedPct: true,
+  critDamagePct: false,
+  attackSpeedPct: false,
+  dodgePct: false,
+  penetrationPct: false,
+  castSpeedPct: false,
   mdef: false,
-} as const;
+};
 export type NoviceLiveKey = keyof typeof NOVICE_LIVE;
 
 /** ค่านี้มีผลในเกมแล้วหรือยัง (ค่าที่ไม่อยู่ในรายการ เช่น ATK DEF HP MP มีผลอยู่แล้ว) */
