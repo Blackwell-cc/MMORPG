@@ -8,6 +8,8 @@
 // เปอร์เซ็นต์ = ขั้นที่ผ่านจริง + ส่วนของของในจอที่โหลดแล้ว (ไม่ใช่ตัวจับเวลา) · ถึง 100 เมื่อเปิดเท่านั้น
 
 import { ARRIVAL_GUARD_MS } from "@upclass/shared";
+import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
+import { ARRIVAL_MAX_MS, ARRIVAL_TOWN_MAX_MS } from "./loading.ts";
 
 /** แสดงอย่างน้อยเท่านี้ แมพที่อยู่ในแคชผ่านเร็วโดยไม่กะพริบ */
 export const MAP_COVER_MIN_MS = 500;
@@ -28,7 +30,17 @@ export const MAP_COVER_STALL_MS = 5000;
  */
 export const MAP_COVER_GUARD_MS = ARRIVAL_GUARD_MS - 5000;
 
-export type MapCoverOpen = "full" | "stalled";
+/**
+ * (G9.82 หัวหน้าสั่ง 23 ธ.ค.) เพดานของจอเปลี่ยนแมพ เท่ากับจอแรก: แมพมีมอน 55 วินาที · เมือง 75 วินาที
+ * นับจากตอนเครื่องได้ห้องใหม่ (ใกล้ตอนห้องเริ่มช่วงกันโดนที่สุดที่เครื่องรู้ · ห้องเริ่มก่อนได้ไม่เกินเวลาส่งคำตอบมา)
+ * 55 + ห้องเริ่มก่อน 2 + จาง 0.42 วินาที < 60: ผู้เล่นเน็ตช้ามากไม่ถูกตีอยู่หลังจอ · ภาพยังโหลดต่อหลังจอเปิด (เหมือนจอแรก)
+ */
+export function mapCoverLimit(mapId: string | undefined): number {
+  return mapId === TOWN_MAP_ID ? ARRIVAL_TOWN_MAX_MS : ARRIVAL_MAX_MS;
+}
+
+/** full = ของในจอครบ · stalled = ไฟล์เสียถาวร · capped = (G9.82) ถึงเพดานเวลา ภาพยังไม่ครบ */
+export type MapCoverOpen = "full" | "stalled" | "capped";
 
 /** ของที่จอโหลดเห็นในเฟรมนี้ */
 export interface MapCoverInput {
@@ -40,6 +52,10 @@ export interface MapCoverInput {
   failures: number;
   /** เวลาที่ไบต์ของไฟล์ (แผ่นภาพมอน ภาพแมพในเธรดถอดรหัส) มาถึงล่าสุด นาฬิกาเดียวกับ now · ไบต์ยังไหลเข้า = ยังคืบหน้า */
   bytesAt?: number;
+  /** (G9.82) เวลาที่เครื่องได้ห้องใหม่จริง (นาฬิกาเดียวกับ now) · ไม่มี = เฟรมแรกที่เห็น joined */
+  joinedAt?: number;
+  /** (G9.82) เพดานนับจากได้ห้องใหม่ (mapCoverLimit) · ไม่มี = ไม่มีเพดาน */
+  maxMs?: number;
 }
 
 export interface MapCoverStep {
@@ -93,7 +109,8 @@ export class MapCoverGate {
     if (this.opened) return { percent: 100, open: this.opened, retry: false, help: false, calm: false };
     if (input.joined && !this.joined) {
       this.joined = true;
-      this.joinedAt = now;
+      // (G9.82) ใช้เวลาที่ได้ห้องจริง: เฟรมที่ช้า (แท็บซ่อน เครื่องยุ่ง) ไม่ทำให้เพดานเลื่อนออกไป
+      this.joinedAt = input.joinedAt !== undefined && input.joinedAt <= now ? input.joinedAt : now;
       this.progressAt = now;
     }
     // (G9.77) ไฟล์ที่ยังรับไบต์อยู่ไม่นับว่านิ่ง: ไม่ขึ้นข้อความหรือปุ่มลองใหม่ระหว่างนั้น (ยกเว้นใกล้หมดช่วงกันโดน)
@@ -121,6 +138,9 @@ export class MapCoverGate {
       // ไฟล์เสียถาวร (ลองครบแล้วยังพลาด) ไม่ขังผู้เล่นไว้หลังจอ: ของเกือบครบและนิ่ง = เข้าได้
       if (coverage !== undefined && coverage >= MAP_COVER_STALL_COVERAGE && input.failures > 0 &&
           this.retries >= MAP_COVER_AUTO_RETRIES && still >= MAP_COVER_STALL_MS && now - this.shownAt >= MAP_COVER_MIN_MS) open = "stalled";
+      // (G9.82) ถึงเพดาน: เปิดแม้ภาพยังไม่ครบ (ตัวเราอยู่ในแมพใหม่แล้ว) · ก่อนนั้นกติกาข้อความ/ปุ่มลองใหม่ของ G9.77 เหมือนเดิม
+      else if (coverage !== undefined && input.maxMs !== undefined && this.joinedAt !== undefined &&
+          now - this.joinedAt >= input.maxMs && now - this.shownAt >= MAP_COVER_MIN_MS) open = "capped";
     }
     if (open) {
       this.opened = open;

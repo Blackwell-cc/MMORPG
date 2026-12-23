@@ -93,6 +93,7 @@ import { worldMapMarkers } from "../logic/world-map.ts";
 import { isTownMap, nearestInteractable, newlyCompleted, npcAt, questLines, townNpcs, withinTalkRange, type TrackerLine } from "../logic/town.ts";
 import { QuestBoard, TalkDialog } from "../ui/town-panels.ts";
 import { MapLoadingScreen } from "../ui/map-loading.ts";
+import { mapCoverLimit } from "../logic/map-loading.ts";
 import { UiSounds } from "../ui/ui-sounds.ts";
 import { dropClaim, dropHidden } from "../logic/world-rules.ts";
 import { MainQuestControl } from "./main-quest-control.ts";
@@ -495,6 +496,8 @@ export class FieldScene extends Phaser.Scene {
   private transferTo: string | undefined;
   /** ได้ห้องใหม่แล้วหลังได้ตั๋ว (ห้องปลายทาง หรือห้องที่เซิร์ฟเวอร์พาไปแทน) */
   private transferJoined = false;
+  /** (G9.82) เวลาที่ได้ห้องใหม่ครั้งแรกของการย้ายนี้ (performance.now): จอเปลี่ยนแมพนับเพดานจากตอนนี้ */
+  private transferJoinedAt: number | undefined;
   private trackerLines: TrackerLine[] = [];
   /** (แชมป์ G10.19) บทสอน V109b ฝั่งหน้าจอ · ไม่มีเมื่อ HUD ไม่มีราง */
   private tutorial?: TutorialControl;
@@ -2096,6 +2099,7 @@ export class FieldScene extends Phaser.Scene {
     this.auto.stop("เปลี่ยนแผนที่");
     this.transferTo = e.toMapId;
     this.transferJoined = false;
+    this.transferJoinedAt = undefined;
     // ลืมทิศที่ส่งไปแล้ว: ห้องใหม่ได้ "หยุด" ตอนเข้า ไม่ได้ทิศที่ค้างจากแมพเก่า
     this.moves.force({ x: 0, y: 0 });
     this.heldBlock.blockHeld(this.rawMoveKeys());
@@ -2125,7 +2129,14 @@ export class FieldScene extends Phaser.Scene {
       const items = here !== undefined && this.mapId === here ? (this.world.mapChangeItems?.() ?? { done: 1, total: 1, failures: 0 }) : undefined;
       const open = screen.tick(
         this.link.status,
-        { joined: this.transferJoined && connected, ...(here ? { mapId: here, mapName: mapNameOf(here) } : {}), ...(items ? { items } : {}) },
+        {
+          joined: this.transferJoined && connected,
+          ...(here ? { mapId: here, mapName: mapNameOf(here) } : {}),
+          ...(items ? { items } : {}),
+          // (G9.82) เพดานเท่าจอแรก: แมพมีมอน 55 วินาที เมือง 75 วินาที นับจากได้ห้องใหม่
+          ...(this.transferJoinedAt !== undefined ? { joinedAt: this.transferJoinedAt } : {}),
+          maxMs: mapCoverLimit(here ?? this.transferTo),
+        },
         () => this.world.retryArt?.() ?? 0,
       );
       if (!open) return;
@@ -2135,6 +2146,7 @@ export class FieldScene extends Phaser.Scene {
     this.heldBlock.blockHeld(this.rawMoveKeys());
     this.transferTo = undefined;
     this.transferJoined = false;
+    this.transferJoinedAt = undefined;
     // (G9.77) จอโหลดเปิดแล้ว: บอกห้องว่าเริ่มเล่น (จบช่วงกันโดนตอนมาถึง ห้องทุ่งเท่านั้น)
     this.link.sendArrived?.();
     // (G9.77) ระหว่างจอขึ้นปุ่มถูกกันไว้ทั้งหมด: ทิ้งปุ่มที่กดค้างไว้ในคิว ไม่ให้ทำงานตอนจอปิด
@@ -2690,7 +2702,11 @@ export class FieldScene extends Phaser.Scene {
     this.growthReq.resend();
     this.storage.onRoomChanged();
     this.storageWin?.close();
-    if (this.transferTo) this.transferJoined = true;
+    if (this.transferTo) {
+      this.transferJoined = true;
+      // (G9.82) ห้องเริ่มช่วงกันโดนตอนเราเข้า ก่อนคำตอบนี้มาถึงไม่นาน · ห้องถัดไป (ถูกพาไปห้องอื่น) เริ่มหลังนี้ = นับจากครั้งแรกปลอดภัยกว่า
+      this.transferJoinedAt ??= performance.now();
+    }
     // (ลูกทีม ก) ห้องใหม่ส่ง growth ตอนเข้า · ระหว่างนั้นไม่ทายมานา
     this.knownMp = undefined;
     this.clearWorld();

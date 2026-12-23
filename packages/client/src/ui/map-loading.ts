@@ -32,6 +32,9 @@ export interface MapCoverFrame {
   mapName?: string;
   /** ของในจอของแมพนั้น · undefined = ฉากยังไม่ได้สร้างแมพนั้น */
   items?: ArrivalItems;
+  /** (G9.82) เวลาที่ได้ห้องใหม่ (performance.now) และเพดานนับจากตอนนั้น (logic mapCoverLimit) */
+  joinedAt?: number;
+  maxMs?: number;
 }
 
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, parent?: HTMLElement): HTMLElementTagNameMap[K] {
@@ -164,6 +167,8 @@ export class MapLoadingScreen {
       coverage: items ? itemsCoverage(items) : undefined,
       failures: items?.failures ?? 0,
       ...(items?.bytesAt !== undefined ? { bytesAt: items.bytesAt } : {}),
+      ...(frame.joinedAt !== undefined ? { joinedAt: frame.joinedAt } : {}),
+      ...(frame.maxMs !== undefined ? { maxMs: frame.maxMs } : {}),
     });
     if (step.retry) retry();
     this.setPercent(step.percent);
