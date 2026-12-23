@@ -37,6 +37,11 @@ export interface FieldRoomConfig {
    * เปิดด้วย UPCLASS_NEAR_MONSTERS=1 (เซิร์ฟเวอร์ทดลองและเครื่องมือวัดโหลด) · กฎของเกมทุกอย่างยังอ่านมอนครบจากสถานะห้อง
    */
   nearMonsters?: boolean;
+  /**
+   * (G18.73 step 2 แชมป์ E 23 ธ.ค.) เหตุการณ์ต่อสู้ (action hit mageBolt) ส่งเฉพาะคนใกล้ (rooms/area-events.ts) · ค่าเริ่มปิด
+   * เปิดด้วย UPCLASS_AREA_EVENTS=1 (เซิร์ฟเวอร์ทดลองและเครื่องมือวัดโหลด) · กฎของเกมไม่เปลี่ยน เปลี่ยนแค่ใครได้รับข้อความ
+   */
+  areaEvents?: boolean;
   /** (G6.76) ชุดมอนเควสหลักของทุ่งใบอ่อน: ไม่ตั้งหรือ true = 32 จุด + จุดเพิ่มทั่วทุ่ง เกิดใหม่ 4 วินาที · false = 32 จุดเดิม 8 วินาที */
   meadowCrowd?: boolean;
   /** (G6.78) แมพฟาร์ม (farm-crowd.ts: ป่าโพรงไม้ บันไดป่า): ไม่ตั้งหรือ true = จุดเดิมของ Codex + จุดเพิ่ม เกิดใหม่ 4 วินาที ไม่โผล่ทับผู้เล่นหรือของบนพื้น
@@ -112,6 +117,7 @@ function defaults(): FieldRoomConfig {
     youngleafSites: YOUNGLEAF_SITES,
     youngleafMinDistance: YOUNGLEAF_SPAWN_MIN_DISTANCE,
     nearMonsters: process.env.UPCLASS_NEAR_MONSTERS === "1",
+    areaEvents: process.env.UPCLASS_AREA_EVENTS === "1",
   };
 }
 
