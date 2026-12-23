@@ -216,6 +216,11 @@ export interface PointNumbers {
 /** (G18.70) spread=on แต่บอทอยู่จุดของตัวเองน้อยกว่านี้ = ผลไม่ใช่แบบกระจาย (บอทกองกันที่จุดเกิด) */
 export const MIN_AT_HOME_PCT = 80;
 
+/** (G18.70) เวลาของบอทที่มีจุดประจำ (bots.mts spread.places ทุก 5 วินาทีในขั้นวัด) · ไม่กระจาย = "-" */
+export function placesText(places: { home: number; down: number; returning: number; lost: number } | undefined): string {
+  return places ? `${places.home} / ${places.down} / ${places.returning} / ${places.lost}` : "-";
+}
+
 /** จากผลของ bots.mts และแถวขั้นวัด */
 export function pointNumbers(result: any, m: MeasureRow, minutes: number): PointNumbers {
   const sw = (result.windows?.server ?? []).filter((w: ServerWindowLike) => w.phase === "measure") as ServerWindowLike[];
@@ -517,7 +522,7 @@ async function runPoint(port: number, dir: string, step: PlanStep, tag: string, 
     .map((x) => [x.loopP50Ms ?? 0, x.loopP99Ms, x.loopMaxMs, x.commits?.all.checkpoints ?? 0, x.commits?.byOperation.applyKillReward?.count ?? 0]);
   console.log(
     `[compare ${tag}] เข้า ${row.joined}/${step.bots} · loop p50 ${m.loopP50Ms} p99 ${m.loopP99Ms.median}/${m.loopP99Ms.worst} max ${m.loopMaxMs} ms · สะดุด ${m.stallWindows}/${m.windows}` +
-      ` · tick p95 ${m.tickP95Ms.median}/${m.tickP95Ms.worst} ms · ${m.recvKBpsPerBot} KB/s ต่อบอท${numbers.atHomePct === undefined ? "" : ` · อยู่จุดตัวเอง ${numbers.atHomePct}%`} · ckpt เกม ${row.gameCheckpoints} worker ${row.workerCheckpoints ?? "-"} · CPU เครื่อง ${cpuPct}%` +
+      ` · tick p95 ${m.tickP95Ms.median}/${m.tickP95Ms.worst} ms · ${m.recvKBpsPerBot} KB/s ต่อบอท${numbers.atHomePct === undefined ? "" : ` · ไม่หลง ${numbers.atHomePct}% (จุดตัวเอง/ล้ม/เดินกลับ/หลง ${placesText(result.spread?.places)})`} · ckpt เกม ${row.gameCheckpoints} worker ${row.workerCheckpoints ?? "-"} · CPU เครื่อง ${cpuPct}%` +
       (stable.stable ? "" : ` · ยังไม่นิ่ง: ${stable.notes.join(", ")}`),
   );
   return { row, series, stable };
@@ -628,8 +633,8 @@ async function main(): Promise<void> {
   // (G18.70) ตารางที่สอง: ตัวเลขตามเกณฑ์ LIMITS
   const up = Number(opt("upload-mbps", "0"));
   console.log(`\nเกณฑ์ (เสนอ): ${LIMITS.map((l) => l.label).join(" · ")} · ช่วงสะดุด 0 ที่ 30 คนลงไป 1 ต่อนาทีที่ 60 คน · ${up ? `รวม ≤ ${r1(uploadKBps(up) / 2)} KB/s` : `รวมเกิน ${TOTAL_KBPS_WATCH} KB/s = ต้องดู`}`);
-  console.log("| รอบ | แมพ | ใกล้ | นาที | tick เฉลี่ย / p95 / max ms | ห้องใช้เธรด | loop p99 / max ms | สะดุด | ping p95 | CPU เซิร์ฟเวอร์ | RSS MB | heap | KB/s ต่อบอท / รวม | มอนในสถานะต่อบอท | ล้มต่อนาทีต่อบอท | นิ่ง | ผล |");
-  console.log("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+  console.log("| รอบ | แมพ | ใกล้ | นาที | tick เฉลี่ย / p95 / max ms | ห้องใช้เธรด | loop p99 / max ms | สะดุด | ping p95 | CPU เซิร์ฟเวอร์ | RSS MB | heap | KB/s ต่อบอท / รวม | มอนในสถานะต่อบอท | ล้มต่อนาทีต่อบอท | เวลา จุดตัวเอง / ล้ม / เดินกลับ / หลง % | นิ่ง | ผล |");
+  console.log("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
   for (const r of rows) {
     if (r.error) continue;
     const p = r.numbers as PointNumbers;
@@ -637,7 +642,7 @@ async function main(): Promise<void> {
     const verdict = l.fails.length ? `🔴 ${l.fails.join("; ")}` : l.warns.length ? `🟡 ${l.warns.join("; ")}` : "🟢";
     console.log(
       `| ${r.tag} | ${r.map ?? "meadow-01"} | ${r.near ? "on" : "off"} | ${r.minutes} | ${p.tickAvgMs} / ${p.tickP95Ms} / ${p.tickMaxMs} | ${p.threadSharePct}% | ${p.loopP99Ms} / ${p.loopMaxMs} | ${p.stallWindows} | ${p.pingP95Ms} |` +
-        ` ${p.serverCpuPct}% | ${p.rssMB} | ${p.heapGrowthPct > 0 ? "+" : ""}${p.heapGrowthPct}% | ${p.kbpsPerBot} / ${p.kbpsTotal} | ${r.view ? `${r.view.monstersMin}–${r.view.monstersMax} (${r.view.monstersMedian})` : "-"} | ${p.deathsPerMinPerBot} | ${r.stable?.stable ? "นิ่ง" : `ไม่: ${(r.stable?.notes ?? []).join(", ")}`} | ${verdict} |`,
+        ` ${p.serverCpuPct}% | ${p.rssMB} | ${p.heapGrowthPct > 0 ? "+" : ""}${p.heapGrowthPct}% | ${p.kbpsPerBot} / ${p.kbpsTotal} | ${r.view ? `${r.view.monstersMin}–${r.view.monstersMax} (${r.view.monstersMedian})` : "-"} | ${p.deathsPerMinPerBot} | ${placesText(r.spread?.places)} | ${r.stable?.stable ? "นิ่ง" : `ไม่: ${(r.stable?.notes ?? []).join(", ")}`} | ${verdict} |`,
     );
   }
   const file = opt("out", "");

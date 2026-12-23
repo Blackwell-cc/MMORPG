@@ -293,6 +293,9 @@ test("compare.mts G18.70: ชุดรอบ camp/farm × ใกล้ปิด/
   assert.deepEqual(checkLimits({ ...ok, atHomePct: 80 }), { fails: [], warns: [] });
   assert.deepEqual(checkLimits({ ...ok, atHomePct: 79 }).warns, ["บอทอยู่จุดของตัวเอง 79% น้อยกว่า 80%: ผลไม่ใช่แบบกระจาย"]);
   assert.deepEqual(checkLimits({ ...ok, atHomePct: 79 }).fails, []);
+  const { placesText } = await import("../../../../tools/load/compare.mts");
+  assert.equal(placesText({ home: 70, down: 10, returning: 15, lost: 5 }), "70 / 10 / 15 / 5");
+  assert.equal(placesText(undefined), "-");
   // 60 คน: ยอมช่วงสะดุด 1 ต่อนาทีที่วัด
   assert.deepEqual([allowedStalls(30, 1), allowedStalls(60, 1), allowedStalls(60, 3)], [0, 1, 3]);
   assert.deepEqual(checkLimits({ ...ok, bots: 60, stallWindows: 1 }).fails, []);
