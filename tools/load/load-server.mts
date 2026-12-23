@@ -11,6 +11,9 @@
 //   --farm-crowd off = แมพฟาร์มใช้จุดเดิมของ Codex เกิดใหม่ 8 วินาที (ก่อน G6.78) ไว้เทียบ · ค่าเริ่ม on เหมือนเกมจริง
 // (G6.76 23 ธ.ค.) --meadow-crowd off = ทุ่งใบอ่อนใช้ 32 จุดเควสหลักเดิม เกิดใหม่ 8 วินาที (ก่อน G6.76) ไว้เทียบโหลด · ค่าเริ่ม on เหมือนเกมจริง
 // (G18.23 18 ธ.ค.) ตัวเลือกวัดผลบนไฟล์บันทึกทิ้งได้เท่านั้น ไม่เปลี่ยนค่าตั้งต้นของเกมจริง (npm run beta ไม่ผ่านไฟล์นี้ และรอดิสก์ FULL เสมอ):
+// (G18.76 23 ธ.ค. แชมป์ ทีม H) ตัวกวาดผลเก็บของที่ล้มทำงานเหมือนเซิร์ฟเวอร์จริง (index.ts: เก็บ 10 นาที กวาดทุก 10 นาที)
+//   --pickup-sweep-ms N = ทดสอบเท่านั้น: เก็บผลล้ม N ms และกวาดทุก N ms · พิมพ์ {"ev":"pickup-sweep"} ต่อรอบ
+//   (ผลล้มก่อน/หลังกวาด ชุด เวลาชุดนานสุด) ให้ load-heavy.mts เทียบช่วงวัดที่มีการกวาดกับช่วงที่ไม่มี
 //   --sync normal    SQLite ไม่รอดิสก์ทุก COMMIT (เทียบกับ full ที่เป็นค่าตั้งต้น)
 //   --commit-timing  วัดเวลา COMMIT ต่อรายการ (G18.24 เหมือน UPCLASS_COMMIT_TIMING=1) /health มี commits และแต่ละช่วง 5 วินาทีมี commits ของช่วงนั้น
 //                    เพิ่มราว 77 µs ต่อ COMMIT: รอบที่ไม่ได้วัด COMMIT ไม่ต้องเปิด
@@ -19,6 +22,7 @@ import fs from "node:fs";
 import path from "node:path";
 import v8 from "node:v8";
 import vm from "node:vm";
+import { DatabaseSync } from "node:sqlite";
 import type { WorldStore } from "@upclass/shared";
 import { MAX_LEVEL } from "@upclass/shared/data/progression.ts";
 import { MAP_ROOMS, TOWN_MAP_ID, roomForMap } from "@upclass/shared/data/world.ts";
@@ -29,6 +33,7 @@ import { compactState } from "../../packages/server/src/rooms/state.ts";
 import { betaServerSetup } from "../../packages/server/src/beta/setup.ts";
 import { serverStats } from "../../packages/server/src/beta/instrument.ts";
 import { createDurableServices } from "../../packages/server/src/persistence/index.ts";
+import { startPickupSweeper, type FailedPickupPruner } from "../../packages/server/src/persistence/pickup-sweeper.ts";
 import { CommitTiming, activeCommitTiming } from "../../packages/server/src/persistence/commit-timing.ts";
 import { botIndex, mapSlot } from "./start-maps.mts";
 
@@ -46,6 +51,11 @@ const saveFile = path.resolve(opt("save", path.join(os.tmpdir(), `upclass-load-$
 const invite = opt("invite", "UPC-LOAD-TEST");
 const townPrefix = opt("town-prefix", "botT");
 const sync = opt("sync", "full");
+const sweepMs = opt("pickup-sweep-ms", "");
+if (sweepMs !== "" && !(Number.isInteger(Number(sweepMs)) && Number(sweepMs) >= 1000)) {
+  console.error("--pickup-sweep-ms ต้องเป็นจำนวนเต็มตั้งแต่ 1000");
+  process.exit(2);
+}
 if (sync !== "full" && sync !== "normal") {
   console.error("--sync ต้องเป็น full หรือ normal");
   process.exit(2);
@@ -138,7 +148,48 @@ const world: WorldStore = {
   advanceQuest: (input) => base.advanceQuest(input),
 };
 const server = createServer({ ...durable, world }, betaServerSetup(cfg));
-server.onShutdown(() => durable.save.close());
+/** ผลล้มในเซฟตอนนี้ (การเชื่อมต่ออ่านอย่างเดียวแยก · เฉพาะ --pickup-sweep-ms) */
+function failedRows(): { n: number; ms: number } {
+  const t = performance.now();
+  const db = new DatabaseSync(saveFile, { readOnly: true });
+  try {
+    return { n: Number((db.prepare("SELECT COUNT(*) AS n FROM pickup_requests WHERE ok = 0").get() as { n: number }).n), ms: Math.round((performance.now() - t) * 100) / 100 };
+  } finally {
+    db.close();
+  }
+}
+type SweepPass = { at: number; before: number; countMs: number; deleted: number; batches: number; batchMsTotal: number; batchMsMax: number };
+let pass: SweepPass | undefined;
+const watchedPruner: FailedPickupPruner = {
+  pruneFailedPickups(after, limit, before) {
+    if (after === 0) {
+      const c = failedRows();
+      pass = { at: Date.now(), before: c.n, countMs: c.ms, deleted: 0, batches: 0, batchMsTotal: 0, batchMsMax: 0 };
+    }
+    const t = performance.now();
+    const r = durable.save.pruneFailedPickups(after, limit, before);
+    const ms = performance.now() - t;
+    if (pass) {
+      pass.deleted += r.deleted;
+      pass.batches++;
+      pass.batchMsTotal = Math.round((pass.batchMsTotal + ms) * 100) / 100;
+      pass.batchMsMax = Math.max(pass.batchMsMax, Math.round(ms * 100) / 100);
+      if (r.next === null) {
+        const c = failedRows();
+        console.log(JSON.stringify({ ev: "pickup-sweep", ...pass, after: c.n, endAt: Date.now() }));
+        pass = undefined;
+      }
+    }
+    return r;
+  },
+};
+const pickupSweeper = sweepMs
+  ? startPickupSweeper(watchedPruner, { keepMs: Number(sweepMs), everyMs: Number(sweepMs) })
+  : startPickupSweeper(durable.save);
+server.onShutdown(() => {
+  pickupSweeper.stop();
+  return durable.save.close();
+});
 await server.listen(port, "127.0.0.1");
 // (G18.69 แชมป์ E 23 ธ.ค.) --heap-log <ไฟล์> = ทุก --heap-every วินาที (ค่าตั้งต้น 30) เก็บขยะเต็มรอบก่อน แล้วจด heap ต่อบรรทัด (JSON)
 //   rooms/players = ห้องและคนตอนจด (ทีม H: ห้องที่ว่างอาจปิดแล้วเปิดใหม่ เทียบ heap ที่จำนวนคนเท่ากัน)
@@ -160,4 +211,4 @@ if (heapLog) {
     fs.appendFileSync(heapLog, `${JSON.stringify(line)}\n`);
   }, every * 1000).unref();
 }
-console.log(JSON.stringify({ ev: "load-server", port, saveFile, townPrefix, sync, commitTiming: activeCommitTiming() !== undefined, meadowCrowd: crowd, area: area || (process.env.UPCLASS_AREA_EVENTS === "1" ? "on (env)" : "off"), near: near || (process.env.UPCLASS_NEAR_MONSTERS === "1" ? "on (env)" : "off"), fieldMap: fieldMap || "default", farmCrowd, botLevel: botLevel || "1", maps: Object.keys(MAP_ROOMS).length, compact: compactState ? "on (env)" : "off" }));
+console.log(JSON.stringify({ ev: "load-server", port, saveFile, townPrefix, sync, pickupSweepMs: sweepMs ? Number(sweepMs) : 600000, commitTiming: activeCommitTiming() !== undefined, meadowCrowd: crowd, area: area || (process.env.UPCLASS_AREA_EVENTS === "1" ? "on (env)" : "off"), near: near || (process.env.UPCLASS_NEAR_MONSTERS === "1" ? "on (env)" : "off"), fieldMap: fieldMap || "default", farmCrowd, botLevel: botLevel || "1", maps: Object.keys(MAP_ROOMS).length, compact: compactState ? "on (env)" : "off" }));
