@@ -25,6 +25,7 @@
 //   --matrix = ทุกแบบ × near ปิด/เปิด × จำนวนบอท ทุกขั้น spread=on: camp = ค่ายกระโจมทุกตัว town=0 · farm = map=farm town=0.125 · meadow = ทุ่งใบอ่อน town=0
 //   node --import tsx tools/load/compare.mts --matrix 12,30,60 --setups camp,farm --near off,on --drive C --dir-C <โฟลเดอร์ทิ้งได้บน C>
 //        [--dry] [--minutes 1] [--extend 3] [--warmup 20] [--min-free-gb 10] [--upload-mbps <อัปโหลดบ้าน>] [--stop-if-online http://127.0.0.1:8097] [--out ผล.json]
+//   --breakdown off = บอทไม่นับไบต์แยกชนิด (G18.73 ทีม E ค่าตั้งต้น on) ใช้เมื่อบอทหนักเองจนตัวเลขเพี้ยน
 //   --dry = พิมพ์รอบ สวิตช์ คำสั่ง และเวลาที่คาด ไม่เปิดเซิร์ฟเวอร์ · --extend = รอบที่ตัวเลขครึ่งแรกกับครึ่งหลังต่างกันเกิน 20% วัดซ้ำนานขึ้นเป็นนาทีนี้
 //     (ค่าตั้งต้น 3 กับ --matrix · 0 = ไม่วัดซ้ำ) · ทุกรอบเทียบเกณฑ์ LIMITS แล้วพิมพ์ตารางที่สอง 🟢 ผ่าน 🟡 ต้องดู 🔴 เกิน
 //   ไดรฟ์ที่ว่างน้อยกว่า --min-free-gb ไม่รัน
@@ -407,6 +408,8 @@ function botArgs(url: string, step: PlanStep, label: string, out: string, minute
     "--import", "tsx", "tools/load/bots.mts", "--url", url, "--invite", INVITE, "--bots", String(step.bots), "--town", String(step.town ?? opt("town", "0.3")),
     "--minutes", String(minutes), "--warmup", warmupOf(step), "--tail", opt("tail", "5"), "--label", label, "--out", out,
     ...(step.spread ? ["--spread", "on"] : []), ...(maps > 1 ? ["--maps", String(maps)] : []),
+    // (G18.73) ไบต์แยกตามชนิดของทีม E · off ถ้าบอทหนักเอง (🟡 บอทหนักเอง ที่ 60 คน)
+    ...(opt("breakdown", "") ? ["--breakdown", opt("breakdown", "")] : []),
   ];
 }
 
