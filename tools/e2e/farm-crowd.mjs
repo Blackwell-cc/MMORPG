@@ -216,6 +216,11 @@ async function waitFor(what, fn, timeoutMs = 30_000, every = 150) {
 }
 
 const me = (page) => page.read("__upclass.predicted() ?? false");
+/** ตัวละครใหม่เจอหน้าตั้งชื่อก่อน · สคริปต์นี้ไม่ได้ทดสอบหน้านั้น: กดยืนยันชื่อจาก ?name= ทันที (แบบ bag-hover.mjs) */
+const AUTO_NAME_JS = `(() => { setInterval(() => { try {
+  const n = globalThis.__upclass?.naming?.(); if (!n || n.flow.phase !== "editing") return;
+  if (n.flow.error === "taken") n.flow.setText(n.flow.text + Math.floor(Math.random() * 10));
+  n.submit(); } catch {} }, 150); })()`;
 async function walk(page, x, y, timeoutMs = 40_000) {
   const startAt = await page.eval(`(() => { const sc = __upclass.scene; const p = __upclass.predicted(); if (!p) return false;
     const t = performance.now(); return sc.clickMove.start(p, { x: ${x}, y: ${y}, kind: "ground" }, t) ? t : "no-route"; })()`);
@@ -277,6 +282,7 @@ const blockedSeen = [];
 try {
   log(`farm-crowd.mjs · ${MAP} · ${CLIENT} · เซิร์ฟเวอร์ ${GAME_PORT} · ${SIZE} · ชื่อ ${NAME} · ผลที่ ${OUT}`);
   // f1
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: AUTO_NAME_JS });
   await page.send("Page.navigate", { url: `${CLIENT}/?slot=farm${RUN}&name=${encodeURIComponent(NAME)}&mute=1&port=${GAME_PORT}` });
   const entered = await waitFor("เข้าแมพ", async () => {
     const v = await page.read("(() => { const sc = __upclass?.scene; return sc && sc.link.status === 'connected' && sc.mapId && __upclass.predicted() ? { map: sc.mapId } : false; })()");
@@ -317,13 +323,16 @@ try {
   // f4 ใกล้ขอบแมพที่ใกล้สุด
   {
     const m0 = await me(page);
-    const edges = [{ side: "left", x: 140, y: m0.y }, { side: "right", x: p0.width - 140, y: m0.y }, { side: "top", x: m0.x, y: 160 }, { side: "bottom", x: m0.x, y: p0.height - 160 }]
-      .sort((a, b) => Math.hypot(a.x - m0.x, a.y - m0.y) - Math.hypot(b.x - m0.x, b.y - m0.y));
+    // ขอบแมพมักเป็นต้นไม้หรือหน้าผา: ไล่จากขอบเข้ามาทีละ 80 px (ถึง 900) หาจุดที่เดินได้จุดแรก ใกล้ขอบที่สุด
+    const sides = [{ side: "left", d: m0.x }, { side: "right", d: p0.width - m0.x }, { side: "top", d: m0.y }, { side: "bottom", d: p0.height - m0.y }].sort((a, b) => a.d - b.d);
     let pick = null;
-    for (const e of edges) {
-      for (const off of [0, 120, 240, -120, -240, 360]) {
-        const p = e.side === "left" || e.side === "right" ? { x: e.x, y: Math.round(e.y + off) } : { x: Math.round(e.x + off), y: e.y };
-        if (await walkable(page, p.x, p.y)) { pick = { ...p, side: e.side }; break; }
+    for (const { side } of sides) {
+      for (let inset = 120; inset <= 900 && !pick; inset += 80) {
+        for (const off of [0, 160, -160, 320, -320, 480, -480]) {
+          const p = side === "left" ? { x: inset, y: Math.round(m0.y + off) } : side === "right" ? { x: p0.width - inset, y: Math.round(m0.y + off) }
+            : side === "top" ? { x: Math.round(m0.x + off), y: inset } : { x: Math.round(m0.x + off), y: p0.height - inset };
+          if (await walkable(page, p.x, p.y)) { pick = { ...p, side, inset }; break; }
+        }
       }
       if (pick) break;
     }
