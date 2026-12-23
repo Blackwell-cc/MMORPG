@@ -240,7 +240,7 @@ try {
       const st = __upclass.link?.state, id = a.run?.focus, m = id ? st?.monsters?.get?.(id) : undefined; // view() ใช้ key และไม่มีเลเวล: อ่านจากสถานะห้อง
       return { focus: id ?? null, type: m?.typeId ?? null, lv: m?.level ?? null, hp: m ? Math.round(m.hp) : null, maxHp: m?.maxHp ?? null, shield: m?.shield ?? null,
         d: m && me ? Math.round(Math.hypot(m.x - me.x, m.y - me.y)) : null, mob: m ? [Math.round(m.x), Math.round(m.y)] : null,
-        skipped: [...(a.avoid ?? [])].filter(([k, u]) => u - performance.now() > 4000 && !!st?.monsters?.get?.(k)).map(([k]) => k), exp: me?.exp, lvMe: me?.level }; })()`);
+        skipped: [...(a.avoid ?? [])].filter(([k, u]) => u - performance.now() > 4000 && !!st?.monsters?.get?.(k)).map(([k]) => k), exp: me?.exp, lvMe: me?.level, me: me ? [Math.round(me.x), Math.round(me.y)] : null }; })()`);
     const trace = [];
     const rows = [];
     const t0 = Date.now();
