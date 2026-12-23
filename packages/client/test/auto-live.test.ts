@@ -162,6 +162,19 @@ test("G12.16 only time spent attacking counts: walking, picking up or waiting be
   assert.equal(c.attack({ id: "a", hp: 100 }, 7500), false, "clear (a new hunt) starts over");
 });
 
+test("G12.16 a monster that dies and respawns with the same id starts a fresh count (found in the browser run 23 Dec)", () => {
+  // the browser run: band-m17 fought down to 42 and died; respawned at full HP and was skipped at 164 -> 138 because the old low was kept
+  const w = new StallWatch();
+  let t = 0;
+  for (const life of [291, 243, 211, 185, 121, 73, 42]) assert.equal(w.attack({ id: "band-m17", hp: life }, (t += 1000)), false);
+  // dead for 7 s: AUTO sees its focus gone and clears (auto-control.ts), then the same id comes back
+  w.clear();
+  t += 7000;
+  for (const life of [307, 290, 259, 228, 164, 138, 100, 60, 20]) assert.equal(w.attack({ id: "band-m17", hp: life }, (t += 1000)), false, `not skipped at ${life}`);
+  const src = readFileSync(new URL("../src/scenes/auto-control.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  assert.match(src, /else if \(r\.focus && !mobs\.some\(m=>m\.id===r\.focus\)\) \{[^}]*delete r\.focus;\s*this\.stall\.clear\(\);/, "AUTO clears the count when its target dies");
+});
+
 test("G12.16 AUTO skips a stalled target through the avoid list for 20 s, without stopping or a notice", () => {
   const src = readFileSync(new URL("../src/scenes/auto-control.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   const at = src.indexOf("this.stall.attack(order.target, now)");

@@ -274,7 +274,11 @@ export class AutoControl {
       }
       r.focus = order.target.id;
     }
-    else if (r.focus && !mobs.some(m=>m.id===r.focus)) delete r.focus;
+    else if (r.focus && !mobs.some(m=>m.id===r.focus)) {
+      // เป้าตายหรือหายไป: มอนเกิดใหม่ใช้รหัสเดิม (เช่น band-m17) ล้างค่าต่ำสุดของชีวิตก่อน ไม่งั้นตัวใหม่ถูกข้ามทั้งที่เลือดลดอยู่ (G12.16 พบ 23 ธ.ค.)
+      delete r.focus;
+      this.stall.clear();
+    }
     if (!h.act(order,now) && order.kind === "approach") this.avoid.set(order.id,now+3500);
   }
 }
