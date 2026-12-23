@@ -1,0 +1,480 @@
+// (แชมป์ 23 ธ.ค.) สองผู้เล่นในเบราว์เซอร์กับสวิตช์ส่งเฉพาะที่อยู่ใกล้ (NEAR_MONSTERS AREA_EVENTS COMPACT_STATE OWNER_FIELDS)
+// มอนโผล่กลางจอ · B เห็นการตีของ A · ปาร์ตี้ห่างกัน · เดินเข้ากลางการต่อสู้ · AUTO · Archer · แผนที่ · ค่าของตัวเอง · สายหลุด 5 วินาที
+// ใช้: node tools/e2e/near-check.mjs --client http://localhost:5231 --port 2735 --size 1920x1080 --out <โฟลเดอร์> --tag on|off
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import net from "node:net";
+import { fileURLToPath } from "node:url";
+
+const args = process.argv.slice(2);
+const opt = (name, fallback) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 && args[i + 1] && !args[i + 1].startsWith("--") ? args[i + 1] : fallback;
+};
+const CLIENT = opt("client", "http://localhost:5231").replace(/\/$/, "");
+const GAME_PORT = Number(opt("port", "2735"));
+const SIZE = opt("size", "1366x768");
+const [W, H] = SIZE.split("x").map(Number);
+const OUT = path.resolve(opt("out", path.join(os.tmpdir(), `upclass-near-${Date.now()}`)));
+const GL = opt("gl", process.platform === "win32" ? "d3d11" : "swiftshader");
+const GL_FLAGS = { d3d11: ["--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu"], swiftshader: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }[GL] ?? [];
+const FORBIDDEN = [2567, 5173, 8080, 8096, 8097];
+if (FORBIDDEN.includes(GAME_PORT) || FORBIDDEN.includes(Number(new URL(CLIENT).port))) {
+  console.error(`ห้ามใช้พอร์ต ${FORBIDDEN.join(" ")}`);
+  process.exit(2);
+}
+fs.mkdirSync(OUT, { recursive: true });
+const HTTP_ERRORS = args.includes("--http-errors");
+const LOOK = args.includes("--look");
+const AUTO_MS = Number(opt("auto-sec", "60")) * 1000;
+/** --auto-only (กับ --look): เข้าแมพ แล้วทำแค่ g1 g2 (ยืนกลางฝูง + AUTO) ไว้ลองเลเวลอื่นเร็ว ๆ */
+const AUTO_ONLY = LOOK && args.includes("--auto-only");
+/** --gates-only (กับ --look): เข้าแมพ แล้วทำแค่ g3 g4 (ประตูขาเข้าและประตูถัดไป) · ราว 1–2 นาที */
+const GATES_ONLY = LOOK && args.includes("--gates-only");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..").replace(/\\/g, "/");
+const RUN = String(Date.now()).slice(-5);
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const T0 = Date.now();
+const log = (...m) => console.log(`[${((Date.now() - T0) / 1000).toFixed(1).padStart(6)}s]`, ...m);
+
+const results = [];
+function check(id, title, ok, detail) {
+  results.push({ id, title, ok, detail });
+  log(`${ok ? "ผ่าน" : "ไม่ผ่าน"} · ${id}. ${title} · ${typeof detail === "string" ? detail : JSON.stringify(detail)}`);
+}
+
+function findChrome() {
+  return [
+    opt("chrome", process.env.CHROME_PATH),
+    "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
+    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Google/Chrome/Application/chrome.exe"),
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/google-chrome",
+  ].filter(Boolean).find((p) => fs.existsSync(p));
+}
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.unref();
+    srv.on("error", reject);
+    srv.listen(0, "127.0.0.1", () => {
+      const { port } = srv.address();
+      srv.close(() => resolve(port));
+    });
+  });
+}
+
+class Page {
+  constructor(ws) {
+    this.ws = ws;
+    this.id = 0;
+    this.pending = new Map();
+    this.errors = [];
+    /** (G18.72 --http-errors) คำขอที่ตอบ ≥ 400 หรือล้ม · ทั้งหน้าและ worker */
+    this.http = [];
+    this.requests = new Map();
+    ws.addEventListener("message", (m) => {
+      const msg = JSON.parse(m.data);
+      if (HTTP_ERRORS) this.watchHttp(msg);
+      if (msg.method === "Runtime.exceptionThrown") this.errors.push((msg.params.exceptionDetails.exception?.description ?? msg.params.exceptionDetails.text).slice(0, 300));
+      if (msg.method === "Runtime.consoleAPICalled" && msg.params.type === "error") this.errors.push(msg.params.args.map((a) => a.value ?? a.description ?? "").join(" ").slice(0, 300));
+      if (msg.id && this.pending.has(msg.id)) {
+        this.pending.get(msg.id)(msg);
+        this.pending.delete(msg.id);
+      }
+    });
+  }
+  send(method, params = {}, timeoutMs = 20_000, sessionId = undefined) {
+    return new Promise((resolve, reject) => {
+      const i = ++this.id;
+      const timer = setTimeout(() => (this.pending.delete(i), reject(new Error(`${method} ไม่ตอบ`))), timeoutMs);
+      this.pending.set(i, (msg) => {
+        clearTimeout(timer);
+        if (msg.error) reject(new Error(`${method}: ${msg.error.message}`));
+        else resolve(msg.result);
+      });
+      this.ws.send(JSON.stringify(sessionId ? { id: i, method, params, sessionId } : { id: i, method, params }));
+    });
+  }
+  /** (G18.72) บันทึกคำขอที่ตอบ ≥ 400 หรือล้ม · worker (ตัวโหลดภาพแผนที่) ต่อผ่าน Target.setAutoAttach แบบ flatten */
+  watchHttp(msg) {
+    const where = msg.sessionId ? "worker" : "page";
+    const key = `${msg.sessionId ?? ""}|${msg.params?.requestId}`;
+    if (msg.method === "Target.attachedToTarget" && /worker/.test(msg.params.targetInfo.type)) {
+      this.send("Network.enable", {}, 20_000, msg.params.sessionId).catch(() => {});
+    } else if (msg.method === "Network.requestWillBeSent") {
+      this.requests.set(key, msg.params.request.url);
+    } else if (msg.method === "Network.responseReceived" && msg.params.response.status >= 400) {
+      this.http.push({ at: Math.round((Date.now() - T0) / 1000), where, status: msg.params.response.status, url: msg.params.response.url });
+    } else if (msg.method === "Network.loadingFailed" && !msg.params.canceled) {
+      this.http.push({ at: Math.round((Date.now() - T0) / 1000), where, status: msg.params.errorText, url: this.requests.get(key) ?? "?" });
+    }
+    if (msg.method === "Network.loadingFinished" || msg.method === "Network.loadingFailed") this.requests.delete(key);
+  }
+  async eval(expression) {
+    const r = await this.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+    return r.result?.value;
+  }
+  async read(expr) {
+    for (let i = 0; i < 5; i++) {
+      const v = await this.eval(`globalThis.__upclass ? (${expr}) : undefined`).catch(() => undefined);
+      if (v !== undefined) return v;
+      await sleep(100);
+    }
+    return undefined;
+  }
+  async shot(name) {
+    const { data } = await this.send("Page.captureScreenshot", { format: "png" });
+    const file = path.join(OUT, `${name}-${SIZE}.png`);
+    fs.writeFileSync(file, Buffer.from(data, "base64"));
+    return file;
+  }
+  async mouse(type, x, y, buttons = 0) {
+    await this.send("Input.dispatchMouseEvent", { type, x, y, button: type === "mouseMoved" && !buttons ? "none" : "left", buttons, clickCount: type === "mouseMoved" ? 0 : 1 });
+  }
+  async click(x, y) {
+    await this.mouse("mouseMoved", x, y);
+    await this.mouse("mousePressed", x, y, 1);
+    await sleep(40);
+    await this.mouse("mouseReleased", x, y);
+  }
+  async key(code, key, vk) {
+    await this.send("Input.dispatchKeyEvent", { type: "keyDown", code, key, windowsVirtualKeyCode: vk });
+    await sleep(40);
+    await this.send("Input.dispatchKeyEvent", { type: "keyUp", code, key, windowsVirtualKeyCode: vk });
+  }
+  type(text) {
+    return this.send("Input.insertText", { text });
+  }
+  path() {
+    return this.eval("location.pathname + location.search").catch(() => "");
+  }
+}
+
+async function launch() {
+  const chrome = findChrome();
+  if (!chrome) throw new Error("ไม่พบ Chrome");
+  const debugPort = await freePort();
+  const proc = spawn(chrome, [
+    "--headless=new", `--remote-debugging-port=${debugPort}`, `--user-data-dir=${path.join(OUT, "profile")}`, `--window-size=${W},${H}`,
+    "--no-first-run", "--no-default-browser-check", "--no-proxy-server", "--mute-audio", "--hide-scrollbars", ...GL_FLAGS,
+    "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "about:blank",
+  ], { stdio: "ignore" });
+  let target;
+  for (let i = 0; i < 50 && !target; i++) {
+    await sleep(200);
+    try {
+      target = (await (await fetch(`http://127.0.0.1:${debugPort}/json/list`)).json()).find((t) => t.type === "page");
+    } catch { /* ยังไม่พร้อม */ }
+  }
+  if (!target) throw new Error("เปิด Chrome ไม่ได้");
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => (ws.addEventListener("open", resolve, { once: true }), ws.addEventListener("error", reject, { once: true })));
+  const page = new Page(ws);
+  await page.send("Page.enable");
+  await page.send("Runtime.enable");
+  if (HTTP_ERRORS) {
+    await page.send("Network.enable");
+    await page.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
+  }
+  await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+  return { page, proc, debugPort, exited: new Promise((r) => proc.once("exit", r)) };
+}
+
+async function closeChrome(br) {
+  try {
+    const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${br.debugPort}/json/version`)).json();
+    const ws = new WebSocket(webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => (ws.addEventListener("open", resolve, { once: true }), ws.addEventListener("error", reject, { once: true })));
+    ws.send(JSON.stringify({ id: 1, method: "Browser.close" }));
+  } catch { /* ปิดแล้ว */ }
+  await Promise.race([br.exited, sleep(8000)]);
+  if (br.proc.exitCode === null) br.proc.kill();
+}
+
+async function waitFor(what, fn, timeoutMs = 30_000, every = 150) {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    const v = await fn().catch(() => undefined);
+    if (v) return v;
+    await sleep(every);
+  }
+  throw new Error(`รอ "${what}" เกิน ${timeoutMs / 1000} วินาที`);
+}
+
+const me = (page) => page.read("__upclass.predicted() ?? false");
+/** ตัวละครใหม่เจอหน้าตั้งชื่อก่อน · สคริปต์นี้ไม่ได้ทดสอบหน้านั้น: กดยืนยันชื่อจาก ?name= ทันที (แบบ bag-hover.mjs) */
+const AUTO_NAME_JS = `(() => { setInterval(() => { try {
+  const n = globalThis.__upclass?.naming?.(); if (!n || n.flow.phase !== "editing") return;
+  if (n.flow.error === "taken") n.flow.setText(n.flow.text + Math.floor(Math.random() * 10));
+  n.submit(); } catch {} }, 150); })()`;
+async function walk(page, x, y, timeoutMs = 40_000) {
+  const startAt = await page.eval(`(() => { const sc = __upclass.scene; const p = __upclass.predicted(); if (!p) return false;
+    const t = performance.now(); return sc.clickMove.start(p, { x: ${x}, y: ${y}, kind: "ground" }, t) ? t : "no-route"; })()`);
+  if (startAt === "no-route" || startAt === false) return "no-route";
+  const rec = await waitFor(`เดินถึง (${Math.round(x)}, ${Math.round(y)})`, () =>
+    page.read(`(() => { const r = __upclass.scene.clickMove.log.find((r) => r.at === ${startAt}); return r && r.stop ? { stop: r.stop } : false; })()`), timeoutMs, 150).catch(() => ({ stop: "timeout" }));
+  await sleep(200);
+  return rec.stop;
+}
+
+// ---------- near-only check (G18.x, แชมป์ 23 ธ.ค.) ----------
+const ROLE_OUT = (r) => path.join(OUT, r);
+async function launchAs(role) {
+  const chrome = findChrome();
+  const debugPort = await freePort();
+  fs.mkdirSync(ROLE_OUT(role), { recursive: true });
+  const proc = spawn(chrome, ["--headless=new", `--remote-debugging-port=${debugPort}`, `--user-data-dir=${path.join(ROLE_OUT(role), "profile")}`, `--window-size=${W},${H}`,
+    "--no-first-run", "--no-default-browser-check", "--no-proxy-server", "--mute-audio", "--hide-scrollbars", ...GL_FLAGS,
+    "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "about:blank"], { stdio: "ignore" });
+  let target;
+  for (let i = 0; i < 50 && !target; i++) { await sleep(200); try { target = (await (await fetch(`http://127.0.0.1:${debugPort}/json/list`)).json()).find((t) => t.type === "page"); } catch { /* ยัง */ } }
+  if (!target) throw new Error("เปิด Chrome ไม่ได้");
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => (ws.addEventListener("open", resolve, { once: true }), ws.addEventListener("error", reject, { once: true })));
+  const page = new Page(ws);
+  page.role = role;
+  await page.send("Page.enable"); await page.send("Runtime.enable"); await page.send("Network.enable");
+  await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+  page.shotAs = async (name) => { const { data } = await page.send("Page.captureScreenshot", { format: "png" }); const f = path.join(OUT, `${TAG}-${role}-${name}.png`); fs.writeFileSync(f, Buffer.from(data, "base64")); return f; };
+  return { page, proc, debugPort, exited: new Promise((r) => proc.once("exit", r)) };
+}
+/** ทุกเฟรม: มอนที่โผล่ใหม่ในสถานะ (ยังมีชีวิต) อยู่ในจอลึกเท่าไร · จำนวนภาพมอน/ผู้เล่นเทียบสถานะ (ซ้ำ) */
+const TRACK_JS = `(() => { const sc = __upclass.scene; if (sc.__nt) return true; const nt = sc.__nt = { pops: [], known: new Map(), frames: 0, maxDupM: 0, maxDupP: 0 };
+  const tick = () => { try { nt.frames++; const st = sc.link.state; const cam = sc.cameras.main.worldView; const now = performance.now();
+    if (st) { const seen = new Set(); st.monsters.forEach((m, k) => { seen.add(k); const alive = m.hp > 0 && m.mode !== "dead";
+        if (!nt.known.has(k) && nt.frames > 60 && alive) { const inX = Math.min(m.x - cam.x, cam.right - m.x), inY = Math.min(m.y - cam.y, cam.bottom - m.y);
+          const depth = Math.min(inX, inY); nt.pops.push({ t: Math.round(now), id: k, typeId: m.typeId, x: Math.round(m.x), y: Math.round(m.y), depth: Math.round(depth), full: m.hp >= m.maxHp }); }
+        nt.known.set(k, now); });
+      for (const k of [...nt.known.keys()]) if (!seen.has(k)) nt.known.delete(k);
+      nt.maxDupM = Math.max(nt.maxDupM, sc.monsters.size - st.monsters.size); nt.maxDupP = Math.max(nt.maxDupP, sc.others.size - (st.players.size - 1)); } } catch {} requestAnimationFrame(tick); };
+  requestAnimationFrame(tick); return true; })()`;
+const enterAs = async (p, role, extra = "") => {
+  await p.send("Page.addScriptToEvaluateOnNewDocument", { source: AUTO_NAME_JS });
+  await p.send("Page.navigate", { url: `${CLIENT}/?slot=near${role}${RUN}&name=${encodeURIComponent(`ใกล้${role}${RUN}`)}&mute=1&port=${GAME_PORT}${extra}` });
+  return waitFor(`${role} เข้าแมพ`, async () => {
+    const v = await p.read("(() => { const sc = __upclass?.scene; return sc && sc.link.status === 'connected' && sc.mapId && __upclass.predicted() ? { map: sc.mapId, sid: sc.link.sessionId } : false; })()");
+    const clear = await p.eval('document.querySelector(".map-cover:not([hidden])") === null && !document.querySelector("#arrival")').catch(() => false);
+    return v && clear ? v : undefined;
+  }, 240_000, 500);
+};
+const pos = (p) => p.read("(() => { const q = __upclass.predicted(); return q ? { x: Math.round(q.x), y: Math.round(q.y) } : false; })()");
+const walkTo = async (p, x, y, ms = 60_000) => {
+  const at = await p.eval(`(() => { const t = performance.now(); return __upclass.scene.clickMove.start(__upclass.predicted(), { x: ${x}, y: ${y}, kind: "ground" }, t) ? t : false; })()`);
+  if (!at) return "no-route";
+  const r = await waitFor("เดินถึง", () => p.read(`(() => { const r = __upclass.scene.clickMove.log.find((r) => r.at === ${at}); return r && r.stop ? r.stop : false; })()`), ms, 200).catch(() => "timeout");
+  return r;
+};
+const freeNear = (p, x, y, minD = 0) => p.eval(`(async () => { const mc = await import("/src/logic/map-collision.ts"); const col = await import("/@fs/${ROOT}/packages/shared/src/rules/collision.ts");
+  const id = __upclass.scene.mapId, l = mc.layoutFor(id), w = mc.collisionFor(id, { width: l.width, height: l.height });
+  for (let r = ${minD}; r < ${minD} + 900; r += 60) for (let a = 0; a < 6.28; a += 0.5) { const px = ${x} + Math.cos(a) * r, py = ${y} + Math.sin(a) * r;
+    if (px < 80 || py < 80 || px > l.width - 80 || py > l.height - 80) continue;
+    if ((l.links ?? []).some((g) => g.to && Math.hypot(g.x - px, g.y - py) < g.radius + 120)) continue;
+    if (!col.isBlocked(w, px, py, 24)) return { x: Math.round(px), y: Math.round(py) }; }
+  return null; })()`);
+const mapSize = (p) => p.eval(`(async () => { const mc = await import("/src/logic/map-collision.ts"); const l = mc.layoutFor(__upclass.scene.mapId); return { w: l.width, h: l.height }; })()`);
+const startAutoOn = async (p) => {
+  await p.eval(`document.querySelector('[data-hunt="settings"]')?.click()`);
+  await waitFor("หน้า AUTO", () => p.eval(`!!document.querySelector("dialog.auto-window")?.open`), 10_000);
+  await p.eval(`(() => { for (const b of document.querySelectorAll("dialog.auto-window .au-targets button")) if (b.getAttribute("aria-pressed") !== "true") b.click(); return true; })()`);
+  await p.eval(`document.querySelector(".auto-window .au-go")?.click()`);
+  await waitFor("AUTO เริ่ม", () => p.eval("__upclass.scene.auto.active === true"), 8_000);
+};
+const stopAuto = (p) => p.eval("(__upclass.scene.auto.stop?.('ทดสอบ'), true)").catch(() => {});
+const hitsOf = (p) => p.eval("__upclass.hits.map((h) => ({ k: h.actionId + '|' + h.hitIndex + '|' + h.targetId, t: h.targetId, shown: h.shown, killed: !!h.killed, dmg: h.damage }))");
+const monsterTable = (p) => p.eval(`(() => { const o = {}; __upclass.scene.link.state.monsters.forEach((m, k) => o[k] = { hp: Math.round(m.hp), mode: m.mode, x: Math.round(m.x), y: Math.round(m.y) }); return o; })()`);
+
+const NEAR = ["UPCLASS_NEAR_MONSTERS", "UPCLASS_AREA_EVENTS", "UPCLASS_COMPACT_STATE", "UPCLASS_OWNER_FIELDS"];
+const TAG = opt("tag", "run");
+const A = await launchAs("A");
+const B = await launchAs("B");
+const pa = A.page, pb = B.page;
+const errs = () => ({ A: pa.errors.slice(0, 5), B: pb.errors.slice(0, 5) });
+try {
+  log(`near-check · ${TAG} · ${CLIENT} · ${GAME_PORT} · ${SIZE}`);
+  const ea = await enterAs(pa, "A");
+  const eb = await enterAs(pb, "B", "&archer=1");
+  check("n0", "สองผู้เล่นเข้าแมพเดียวกัน", ea.map === eb.map, { A: ea, B: eb });
+  await sleep(2500);
+  await pa.eval(TRACK_JS); await pb.eval(TRACK_JS);
+  const size = await mapSize(pa);
+
+  // n1 เดินข้ามแมพ (มีพุ่ง) ดูมอนโผล่กลางจอ
+  {
+    const start = await pos(pa);
+    const legs = [[size.w * 0.15, size.h * 0.2], [size.w * 0.85, size.h * 0.25], [size.w * 0.8, size.h * 0.8], [size.w * 0.2, size.h * 0.75]];
+    const stops = [];
+    let worst = 0;
+    const n0 = (await pa.eval("__upclass.scene.__nt.pops.length"));
+    for (const [lx, ly] of legs) {
+      const spot = await freeNear(pa, lx, ly);
+      if (!spot) continue;
+      const at = await pa.eval(`(() => { const t = performance.now(); return __upclass.scene.clickMove.start(__upclass.predicted(), { x: ${spot.x}, y: ${spot.y}, kind: "ground" }, t) ? t : false; })()`);
+      if (!at) { stops.push("no-route"); continue; }
+      const end = Date.now() + 70_000; let k = 0, stop = null;
+      while (Date.now() < end) {
+        await sleep(250);
+        if (++k % 6 === 0) await pa.send("Input.dispatchKeyEvent", { type: "keyDown", code: "ShiftLeft", key: "Shift", windowsVirtualKeyCode: 16 }).then(() => sleep(40)).then(() => pa.send("Input.dispatchKeyEvent", { type: "keyUp", code: "ShiftLeft", key: "Shift", windowsVirtualKeyCode: 16 }));
+        const d = await pa.eval(`Math.max(0, ...__upclass.scene.__nt.pops.slice(${n0}).filter((p) => !p.full || true).map((p) => p.depth))`);
+        if (d > worst + 60 && d > 200) { worst = d; await pa.shotAs(`n1-pop-${d}`); }
+        stop = await pa.read(`(() => { const r = __upclass.scene.clickMove.log.find((r) => r.at === ${at}); return r && r.stop ? r.stop : false; })()`);
+        if (stop) break;
+      }
+      stops.push(stop ?? "timeout");
+    }
+    const pops = (await pa.eval("__upclass.scene.__nt.pops")).slice(n0);
+    const inside = pops.filter((p) => p.depth > 40);
+    const deep = pops.filter((p) => p.depth > 200);
+    check("n1", "เดินข้ามแมพ (มีพุ่ง): มอนโผล่ใหม่ในจอ (ลึกกว่า 40 px จากขอบ) · ตัวที่มีเลือดเต็ม = น่าจะเกิดใหม่", true,
+      { stops, newMonsters: pops.length, inside: inside.length, insideFullHp: inside.filter((p) => p.full).length, deeperThan200: deep.length, worstDepth: Math.max(0, ...pops.map((p) => p.depth)), sample: deep.slice(0, 6), dupSprites: await pa.eval("[__upclass.scene.__nt.maxDupM, __upclass.scene.__nt.maxDupP]") });
+    await walkTo(pa, start.x, start.y, 90_000);
+  }
+
+  // n2 ยืนใกล้กันแล้วสู้: B เห็นการตี ตัวเลข และการฆ่าของ A
+  const sidA = ea.sid;
+  {
+    const a = await pos(pa);
+    const spot = await freeNear(pb, a.x + 120, a.y, 0);
+    await walkTo(pb, spot.x, spot.y, 90_000);
+    const ha0 = (await hitsOf(pa)).length, hb0 = (await hitsOf(pb)).length;
+    const sb0 = await pb.eval(`__upclass.swings.filter((s) => s.actorId === ${JSON.stringify(sidA)}).length`);
+    const sa0 = await pa.eval("__upclass.swings.filter((s) => s.own).length");
+    await startAutoOn(pa);
+    await sleep(20_000);
+    await stopAuto(pa);
+    await sleep(1000);
+    const ha = (await hitsOf(pa)).slice(ha0), hb = (await hitsOf(pb)).slice(hb0);
+    const keysB = new Set(hb.map((h) => h.k));
+    const missing = ha.filter((h) => !keysB.has(h.k));
+    const sb = (await pb.eval(`__upclass.swings.filter((s) => s.actorId === ${JSON.stringify(sidA)}).length`)) - sb0;
+    const sa = (await pa.eval("__upclass.swings.filter((s) => s.own).length")) - sa0;
+    const dist = await pb.eval(`(() => { const st = __upclass.scene.link.state, a = st.players.get(${JSON.stringify(sidA)}), me = __upclass.predicted(); return a ? Math.round(Math.hypot(a.x - me.x, a.y - me.y)) : null; })()`);
+    await pb.shotAs("n2-b-sees-a");
+    check("n2", "ยืนใกล้กันแล้ว A ตี (AUTO 20 วินาที): B เห็นท่าตี ตัวเลขดาเมจ และการฆ่าของ A ครบ", ha.length > 0 && missing.length === 0 && sb >= sa * 0.9,
+      { hitsA: ha.length, hitsSeenByB: ha.length - missing.length, missing: missing.slice(0, 5), killsA: ha.filter((h) => h.killed).length, killsSeenByB: hb.filter((h) => h.killed).length,
+        shownOnB: hb.filter((h) => h.shown).length + "/" + hb.length, swingsA: sa, swingsSeenByB: sb, distAB: dist });
+  }
+
+  // n3 ปาร์ตี้ ห่างกันเกินจอ · n4 B เดินเข้าไปกลางการต่อสู้ของ A
+  {
+    const nameB = `ใกล้B${RUN}`;
+    await pa.eval(`__upclass.scene.link.sendParty("invite", { requestId: "inv${RUN}", targetName: ${JSON.stringify(nameB)} })`);
+    const inv = await waitFor("B ได้คำเชิญ", () => pb.eval("(() => { const d = __upclass.party.debug(); return d.invites?.[0]?.inviteId ?? false; })()"), 15_000).catch(() => null);
+    if (inv) await pb.eval(`__upclass.scene.link.sendParty("answer", { requestId: "ans${RUN}", inviteId: ${JSON.stringify(inv)}, accept: true })`);
+    const joined = await waitFor("ปาร์ตี้ครบ 2", () => pb.eval("(() => { const v = __upclass.party.debug().view; return v && v.members && v.members.length === 2 ? true : false; })()"), 15_000).catch(() => false);
+    const a = await pos(pa);
+    const far = await freeNear(pb, a.x, a.y, 1500);
+    await walkTo(pb, far.x, far.y, 90_000);
+    const expB0 = await pb.eval("(() => { const l = __upclass.scene.link; const p = l.state.players.get(l.sessionId); return { exp: p.exp, level: p.level }; })()");
+    await startAutoOn(pa);
+    const rows = [];
+    for (let i = 0; i < 12; i++) {
+      await sleep(2500);
+      const ownA = await pa.eval("(() => { const l = __upclass.scene.link; const p = l.state.players.get(l.sessionId); return { hp: p.hp, maxHp: p.maxHp, level: p.level }; })()");
+      const rowB = await pb.eval(`(() => { const v = __upclass.party.debug().view; const m = v?.members?.find((m) => m.name === ${JSON.stringify(`ใกล้A${RUN}`)}); return m ? { hp: m.hp, maxHp: m.maxHp, level: m.level, mapId: m.mapId, online: m.online } : null; })()`);
+      rows.push({ ownA, rowB });
+    }
+    const expB1 = await pb.eval("(() => { const l = __upclass.scene.link; const p = l.state.players.get(l.sessionId); return { exp: p.exp, level: p.level }; })()");
+    await pb.shotAs("n3-party-far");
+    const bad = rows.filter((r) => !r.rowB || r.rowB.maxHp <= 0 || r.rowB.level !== r.ownA.level || Math.abs(r.rowB.hp - r.ownA.hp) > r.ownA.maxHp * 0.35);
+    check("n3", "ปาร์ตี้ ห่างกันเกินจอ: แถบ HP และเลเวลของ A ในปาร์ตี้ของ B ถูก · EXP แบ่งมาถึง B", joined && bad.length === 0,
+      { joined, invite: !!inv, samples: rows.filter((_, i) => i % 3 === 0), mismatches: bad.slice(0, 3), expB: [expB0, expB1], distAB: Math.round(Math.hypot(far.x - a.x, far.y - a.y)) });
+    // n4: A ยังสู้อยู่ B เดินเข้าไป · มอนรอบ A ใน B ต้องตรงกับใน A (เลือด ท่า ตำแหน่ง)
+    const aNow = await pos(pa);
+    const near = await freeNear(pb, aNow.x + 100, aNow.y, 0);
+    await walkTo(pb, near.x, near.y, 90_000);
+    await sleep(1500);
+    const [ta, tb] = [await monsterTable(pa), await monsterTable(pb)];
+    const aHere = await pos(pa);
+    const diffs = [], absentInB = [];
+    for (const [k, m] of Object.entries(ta)) {
+      if (Math.hypot(m.x - aHere.x, m.y - aHere.y) > 700) continue;
+      const o = tb[k];
+      if (!o) { absentInB.push(k); continue; }
+      if (o.mode !== m.mode || Math.abs(o.hp - m.hp) > 0 || Math.hypot(o.x - m.x, o.y - m.y) > 40) diffs.push({ k, A: m, B: o });
+    }
+    const stuckDead = Object.entries(tb).filter(([, m]) => m.mode === "dead").length;
+    await pb.shotAs("n4-walk-into-fight");
+    await stopAuto(pa);
+    check("n4", "B เดินเข้าไปกลางการต่อสู้ของ A: มอนรอบ A ใน B ตรงกับใน A (เลือด ท่า ตำแหน่ง) ไม่มีตัวหาย", absentInB.length === 0 && diffs.length <= 1,
+      { compared: Object.keys(ta).length, absentInB: absentInB.slice(0, 5), diffs: diffs.slice(0, 4), deadInB: stuckDead });
+  }
+
+  // n5 AUTO 60 วินาที (A): หาเป้าได้ตลอด ไม่ยืนนิ่งเพราะรายการสั้น
+  {
+    await startAutoOn(pa);
+    let idle = 0, longest = 0, kills0 = (await hitsOf(pa)).filter((h) => h.killed).length;
+    for (let i = 0; i < 120; i++) {
+      await sleep(500);
+      const s = await pa.eval("(() => { const a = __upclass.scene.auto; return { on: a.active, focus: a.run?.focus ?? null }; })()");
+      idle = s.on && !s.focus ? idle + 500 : 0; longest = Math.max(longest, idle);
+    }
+    const on = await pa.eval("__upclass.scene.auto.active");
+    const kills = (await hitsOf(pa)).filter((h) => h.killed).length - kills0;
+    await stopAuto(pa);
+    check("n5", "AUTO 60 วินาที: หาเป้าได้ตลอด ไม่ว่างนานเกิน 5 วินาที", on && longest <= 5000 && kills > 0, { kills, longestNoTargetMs: longest, stillOn: on });
+  }
+
+  // n6 Archer (B) ยิงไกลและสกิลวง ด้วย AUTO 20 วินาที: ทุกการโดนมีตำแหน่ง (ตัวเลขขึ้น)
+  {
+    await pb.eval(`__upclass.growth().requestLearn({ "archer.volley": 2, "archer.pierce": 1 })`).catch(() => {});
+    await sleep(800);
+    await pb.eval(`(__upclass.hotbar.place("1", "archer.pierce"), __upclass.hotbar.place("2", "archer.volley"), true)`).catch(() => {});
+    const h0 = (await hitsOf(pb)).length;
+    await startAutoOn(pb);
+    await sleep(20_000);
+    await stopAuto(pb);
+    const h = (await hitsOf(pb)).slice(h0);
+    check("n6", "Archer AUTO 20 วินาที: การโดนทุกครั้งแสดงตัวเลขที่ตัวมอน (shown)", h.length > 0 && h.every((x) => x.shown), { hits: h.length, notShown: h.filter((x) => !x.shown).length, kills: h.filter((x) => x.killed).length });
+  }
+
+  // n7 แผนที่เล็กและแผนที่ใหญ่: ภาพ + จำนวนมอนในสถานะ
+  {
+    const n = await pa.eval("__upclass.scene.link.state.monsters.size");
+    await pa.shotAs("n7-minimap");
+    await pa.eval("__upclass.worldMap.open()");
+    await sleep(800);
+    const wm = await pa.eval("__upclass.worldMap.read()");
+    await pa.shotAs("n7-bigmap");
+    await pa.eval("__upclass.worldMap.close()");
+    check("n7", "แผนที่เล็ก/ใหญ่: ภาพ n7-minimap n7-bigmap · จำนวนมอนที่เครื่องนี้รู้", true, { monstersInState: n, bigMapLabels: wm?.labels?.length, others: wm?.others });
+  }
+
+  // n8 ค่าของตัวเอง (OWNER_FIELDS) และของอีกคน
+  {
+    const own = await pa.eval("(() => { const l = __upclass.scene.link; const p = l.state.players.get(l.sessionId); return { hp: p.hp, maxHp: p.maxHp, mp: p.mp, maxMp: p.maxMp, exp: p.exp, level: p.level, statPoints: p.statPoints, skillPoints: p.skillPoints, coins: p.coins }; })()");
+    const hud = await pa.eval(`[...document.querySelectorAll(".hud-portrait, .hud-bars, [class*='hud']")].map((e) => e.textContent).join(" ").replace(/\\s+/g, " ").slice(0, 300)`);
+    const other = await pb.eval(`(() => { const p = __upclass.scene.link.state.players.get(${JSON.stringify(sidA)}); if (!p) return null; const o = {}; for (const k of ["name", "level", "hp", "maxHp", "mp", "maxMp", "exp", "x", "y"]) o[k] = p[k]; return o; })()`);
+    const bag = await pa.eval("(__upclass.view().bag ?? []).length").catch(() => null);
+    const slots = await pa.eval("JSON.stringify(__upclassHud?.slots?.() ?? null).slice(0, 200)").catch(() => null);
+    check("n8", "ค่าของตัวเอง (HP MP EXP แต้ม กระเป๋า ช่องลัด) มีครบ · อีกคนเห็นชื่อ เลเวล HP ไม่ว่างไม่เป็น 0", own.maxHp > 0 && own.level > 0 && !!other && other.level > 0 && other.maxHp > 0,
+      { own, hudText: hud, bagItems: bag, hotbar: slots, otherSeenByB: other });
+  }
+
+  // n9 สายหลุด 5 วินาที (A ออฟไลน์) แล้วต่อใหม่: มอนและผู้เล่นกลับมาครบ ไม่ซ้ำ
+  {
+    const before = await pa.eval("({ m: __upclass.scene.link.state.monsters.size, p: __upclass.scene.link.state.players.size })");
+    await pa.send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    await sleep(5000);
+    await pa.send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    const back = await waitFor("ต่อใหม่", () => pa.read("__upclass.scene.link.status === 'connected' && !!__upclass.predicted()"), 60_000).catch(() => false);
+    await sleep(3000);
+    const after = await pa.eval("({ m: __upclass.scene.link.state.monsters.size, p: __upclass.scene.link.state.players.size, sprites: __upclass.scene.monsters.size, others: __upclass.scene.others.size, dup: [__upclass.scene.__nt.maxDupM, __upclass.scene.__nt.maxDupP] })");
+    const bSees = await pb.eval(`!!__upclass.scene.link.state.players.get(${JSON.stringify(sidA)}) || [...__upclass.scene.link.state.players.values()].some((p) => p.name === ${JSON.stringify(`ใกล้A${RUN}`)})`);
+    await pa.shotAs("n9-after-reconnect");
+    check("n9", "สายหลุด 5 วินาทีแล้วต่อใหม่: กลับมาเชื่อม มอนและผู้เล่นครบ ภาพไม่ซ้ำ", !!back && after.sprites === after.m && after.others === after.p - 1 && bSees, { before, after, reconnected: !!back, bSeesA: bSees });
+  }
+  check("n10", "error ในหน้าเว็บ/คอนโซล (A และ B)", pa.errors.length === 0 && pb.errors.length === 0, errs());
+} catch (err) {
+  check("x", "สคริปต์หยุดกลางทาง", false, String(err?.stack ?? err).slice(0, 600));
+} finally {
+  fs.writeFileSync(path.join(OUT, `near-${TAG}.json`), JSON.stringify(results, null, 1));
+  await closeChrome(A); await closeChrome(B);
+  log(`จบ · ผ่าน ${results.filter((r) => r.ok).length}/${results.length}`);
+}
