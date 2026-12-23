@@ -44,6 +44,19 @@ test("G9.80 cont. 2 the creator itself loads as before; only the name being conf
   assert.match(screen, /this\.el\.hidden = true;\s*\/\/[^\n]*\n\s*this\.creator\.stop\(\);/);
 });
 
+test("G9.80 cont. 3 the stone plinth (187 kB) loads through the creator's own list, so confirming the name drops it like the other creator pictures", () => {
+  const plinth = "/art/loading/novice-stone-plinth-v2.webp";
+  assert.equal(keptAfterName(["/assets/M-face-d.png"])(plinth), false, "ยืนยันชื่อ = ยกเลิกแท่นหิน");
+  const loads = new Map([[new Pending(plinth), plinth] as const]);
+  assert.deepEqual(dropPictures(loads, keptAfterName([])), [plinth]);
+  const panel = src("ui/creator-panel.ts");
+  assert.match(panel, /const PLINTH = `\$\{import\.meta\.env\?\.BASE_URL \?\? "\/"\}art\/loading\/novice-stone-plinth-v2\.webp`;/);
+  const start = panel.slice(panel.indexOf("  start() {"), panel.indexOf("  stop() {"));
+  assert.ok(start.includes("void creatorPicture(PLINTH).then(() => {"), "void creatorPicture(PLINTH).then(() => {");
+  assert.ok(start.includes("this.find(\".nm-plinth\").style.backgroundImage = 'url(\"' + PLINTH + '\")';"), "this.find(\".nm-plinth\").style.backgroundImage = 'url(\"' + PL");
+  assert.doesNotMatch(src("ui/creator-style.css"), /stone-plinth/, "CSS ไม่ขอไฟล์เอง (CSS ยกเลิกไม่ได้)");
+});
+
 const head = (sheet?: () => boolean): CharacterHead => ({ key: "M03:2:0", back() {}, front() {}, ...(sheet ? { hatSheet: sheet } : {}) });
 
 test("G9.80 cont. 2 the player's own character counts as in view: head, the hat sheet only under a training cap, worn pieces, the Novice outfit", () => {
@@ -77,9 +90,9 @@ test("G9.80 cont. 2 the 1.5 MB hat sheet no longer loads with the first head: so
   const hw = src("art/world/headwear.ts");
   assert.doesNotMatch(hw, /\nimage\.src = url;/, "ไม่เริ่มตอนโหลดโมดูล");
   assert.doesNotMatch(hw, /await ready/, "หัวไม่รอแผ่นหมวก");
-  assert.match(hw, /function startSheet\(\): void \{\s*if \(started\) return;\s*started = true;\s*image\.src = url;/);
+  assert.match(hw, /function startSheet\(\)[^{]*\{\s*if \(started\) return undefined;\s*started = true;\s*image\.src = url;/);
   assert.match(hw, /\nwhenPicturesFree\(startSheet\);/);
   // สวมหมวกจากแผ่นนี้ระหว่างรอ = เริ่มทันที ใช้หัวไม่สวมหมวกแทน (ไม่อบภาพครึ่งแผ่นลงแคช)
-  assert.match(hw, /if \(item && !sheetReady\) \{\s*if \(sheetDone\) return fit\("bare"\);\s*startSheet\(\);\s*return \(standIn \?\?= \{ \.\.\.fit\("bare"\), waiting: true \}\);/);
+  assert.match(hw, /if \(item && !sheetReady\) \{\s*if \(sheetDone\) return fit\("bare"\);\s*wantSheet\(\);\s*return \(standIn \?\?= \{ \.\.\.fit\("bare"\), waiting: true \}\);/);
   assert.match(src("scenes/FieldScene.ts"), /holdBoardPicture\(!picturesFree\);/);
 });

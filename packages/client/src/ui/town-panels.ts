@@ -15,6 +15,7 @@ import { portraitPlacement, PORTRAIT_CANVAS } from "../logic/npc-idle.ts";
 import { NPC_LITE_ROOT, paintLitePortrait } from "../art/world/npc-lite.ts";
 import type { SpeakerArt } from "../view/renderer.ts";
 import { borderImage, QUEST_UI, questArt } from "../art/ui/v71-art.ts";
+import { windowPicture } from "../art/ui/board-picture.ts";
 
 const STYLE_ID = "upclass-town-panels-style";
 /** ลายน้ำอาคารกิลด์บนกระดาน (ภาพอาคาร v69 ไฟล์เดียวกับในฉาก) แสดงเมื่อรายการสั้น */
@@ -344,7 +345,8 @@ export class QuestBoard {
     this.frame.setAttribute("role", "dialog");
     this.frame.style.setProperty("--skin", borderImage(questArt(QUEST_UI.board), QUEST_UI.board.nineSlice));
     const head = el("div", "tboard-head", this.frame);
-    img(questArt(QUEST_UI.ledger), "tboard-ledger", head);
+    // (G9.80 ต่อ 3) กระดานภารกิจยังปิดตอนจอแรก: ไอคอนสมุดรอภาพในจอแรกครบ
+    windowPicture(questArt(QUEST_UI.ledger), img("", "tboard-ledger", head, true));
     el("span", "tboard-title", head).textContent = TH.town.boardTitle;
     closeButton(head, TH.town.close, () => this.close());
     this.body = el("div", "tboard-body", this.frame);

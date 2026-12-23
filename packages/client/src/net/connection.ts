@@ -263,6 +263,9 @@ export class ColyseusLink implements GameLink {
   private readonly retryDelayMs: number;
   /** ทดสอบ: ห้องที่ได้หลังหมดเวลาแล้วออกทิ้ง (กันเข้าซ้อน) */
   lateJoinsLeft = 0;
+  /** (G9.82 ต่อ) เวลา (performance.now) ที่ครั้งที่กำลังเข้าห้องเริ่มขอ */
+  private attemptAt: number | undefined;
+  private joinedFrom: number | undefined;
 
   constructor(opts: {
     playerKey: string;
@@ -300,6 +303,15 @@ export class ColyseusLink implements GameLink {
 
   get sessionId(): string {
     return this.room?.sessionId ?? "";
+  }
+
+  /**
+   * (G9.82 ต่อ · หัวหน้าสั่ง 23 ธ.ค.) เวลา (performance.now) ที่ครั้งที่ได้ห้องปัจจุบันเริ่มขอ: ก่อนเซิร์ฟเวอร์รับเราเข้าห้องเสมอ
+   * ช่วงกันโดนตอนมาถึงของห้องเริ่มตอนเซิร์ฟเวอร์รับเรา คำตอบว่าได้ห้องมาถึงช้ากว่านั้นได้หลายวินาทีเมื่อเน็ตเต็ม
+   * (วัดที่ 1.6 Mbps: คำตอบขอห้องทุ่งใช้ 6.0 วินาที ครั้งแรกหมดเวลา 12 วินาที) · นับเพดานจอเปลี่ยนแมพจากเวลานี้ = จอเปิดก่อนช่วงกันโดนจบเสมอ
+   */
+  get joinStartedAt(): number | undefined {
+    return this.joinedFrom;
   }
 
   get state(): FieldStateLike | undefined {
@@ -654,6 +666,7 @@ export class ColyseusLink implements GameLink {
     const token = tryToken ? this.tokens.load() : undefined;
     if (token) {
       try {
+        this.attemptAt = performance.now();
         const room = await this.timed(this.client.reconnect(token), "reconnect");
         console.info("[link] resumed previous session from stored token");
         return room;
@@ -664,6 +677,7 @@ export class ColyseusLink implements GameLink {
     }
     const ticket = this.transfer?.ticket ?? this.pendingTicket;
     const options: JoinOptions = ticket ? { ...this.joinOptions, transferTicket: ticket } : this.joinOptions;
+    this.attemptAt = performance.now();
     return this.timed(this.client.joinOrCreate(this.roomName, options), `join ${this.roomName}`);
   }
 
@@ -682,6 +696,7 @@ export class ColyseusLink implements GameLink {
     const isReplacement = this.everJoined;
     this.room = room;
     this.everJoined = true;
+    this.joinedFrom = this.attemptAt;
     // เข้าห้องแล้ว ตั๋วถูกใช้ไปแล้ว (หรือเซิร์ฟเวอร์ไม่รับ) ไม่ใส่ซ้ำตอนเข้าใหม่ครั้งหน้า
     this.transfer = undefined;
     this.pendingTicket = undefined;

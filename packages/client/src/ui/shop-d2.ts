@@ -123,7 +123,8 @@ export function skin(node: HTMLElement, id: D2SpriteId): void {
 /** ภาพ D2 ที่ไม่ยืด วางที่ (x, y) ขนาดตาม manifest (รวมขอบโปร่ง) */
 export function sprite(id: D2SpriteId, parent: HTMLElement, x: number, y: number, className = ""): HTMLImageElement {
   const s = D2_SPRITES[id];
-  const i = img(d2Art(id), `d2-abs ${className}`, parent);
+  // (G9.80 ต่อ 3) ภาพในหน้าต่างร้าน/กระเป๋า (รูปคนขาย ปุ่มย้าย ป้ายล็อก): รอภาพในจอแรกครบเหมือนภาพหน้าต่างอื่น · เปิดหน้าต่าง = เริ่มทันที
+  const i = windowPicture(d2Art(id), img("", `d2-abs ${className}`, parent, true));
   place(i, x - 4, y - 4, s.size[0] + 8, s.size[1] + 8);
   return i;
 }
@@ -661,7 +662,7 @@ export class D2Shop {
       // V97: ปุ่ม (x, กว้าง) ที่ y 218 · ไอคอน 22 × 22 ที่ x+2 · ตัวหนังสือที่ x+29
       const [x, w] = V97_SHOP_FILTER[c];
       place(b, x, V97_SHOP_FILTER_Y, w, 34);
-      img(v97Art(V97_SHOP_ICON[c]), "d2-cat-img", b).setAttribute("aria-hidden", "true");
+      windowPicture(v97Art(V97_SHOP_ICON[c]), img("", "d2-cat-img", b, true)).setAttribute("aria-hidden", "true");
       el("span", "", b).textContent = TH.d2.categories[c]!;
       b.dataset.cat = c;
       b.addEventListener("click", () => {

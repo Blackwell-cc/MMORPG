@@ -40,6 +40,8 @@ function fakeArt(opts: { sprites?: Sprite[]; paintedInGround?: boolean } = {}) {
     cache: new Map(),
     aborts: new Map(),
     partial: new Map(),
+    frameNeed: new Map(),
+    cutOnce: new Set(),
     decodeSize: new Map(),
     sheetFiles: new Set(),
     water: [], deck, depth: [], actors: [],
@@ -253,6 +255,54 @@ test("G9.78 1.1 MapArt: while walking, only files ahead start (left or right ali
   }
 });
 
+// (G9.80 ต่อ 5 · หัวหน้าสั่ง) วัดที่ 1.6 Mbps: เมืองเปิดแล้วเดินไปประตูทันที ไฟล์รอบจุดเกิดที่ยังวิ่งอยู่กินเน็ตของของบนทาง (พื้นเบลอ 11.2 วินาที)
+test("G9.80 cont. 5 MapArt: walking after the open, a running file behind or beside the walk that is under half in is cancelled, once, so files ahead get the line; standing still, past half or already cancelled once = it keeps loading", () => {
+  const { art, started, pending, before, wait } = opened();
+  wait();
+  art.update(ARRIVAL); // ยืนอยู่: ไฟล์รอบจอ 3 ไฟล์เริ่ม (ใกล้ก่อน: คอลัมน์ 7 และแถว 3)
+  const ring = started.slice(before).map((s) => s.file);
+  assert.equal(ring.length, 3);
+  const inner = art as unknown as { aborts: Map<string, AbortController>; partial: Map<string, number>; pending: Map<string, number>; cutFiles: number };
+  const acs = new Map(ring.map((f) => [f, new AbortController()] as const));
+  for (const [f, ac] of acs) inner.aborts.set(f, ac);
+  const [f0, f1, f2] = ring as [string, string, string];
+  inner.partial.set(f1, 0.6); // มาเกินครึ่งแล้ว
+  for (let i = 0; i < 40; i++) art.update(ARRIVAL);
+  assert.equal(inner.cutFiles, 0, "ยืนเฉย ๆ = ไม่ยกเลิก");
+  // เดินซ้ายทีละ 2 px จนคอลัมน์ 3 (ด้านหน้า) เข้าระยะโหลดล่วงหน้า · ไฟล์ที่โหลดอยู่อยู่ด้านหลังและด้านบน
+  for (let x = 2; x <= 120; x += 2) art.update(shift(-x));
+  assert.equal(acs.get(f0)!.signal.aborted, true, "ด้านหลัง ไม่ถึงครึ่ง = ยกเลิก");
+  assert.equal(acs.get(f2)!.signal.aborted, true);
+  assert.equal(acs.get(f1)!.signal.aborted, false, "เกินครึ่ง = โหลดต่อ");
+  assert.ok(pending.has(f1) && !pending.has(f0) && !pending.has(f2));
+  assert.equal(inner.cutFiles, 2);
+  const ahead = started.slice(before + 3).map((s) => s.file);
+  assert.ok(ahead.includes("ground/3-4.webp") && ahead.includes("ground/3-5.webp"), `ด้านหน้าได้ช่อง: ${ahead}`);
+  // ไฟล์ที่เคยยกเลิกเริ่มใหม่ (เช่นหยุดเดินแล้วเดินต่อ): เดินอีกก็ไม่ยกเลิกซ้ำ · ไฟล์ด้านหน้าที่โหลดอยู่ก็ไม่ยกเลิก
+  const again = new AbortController();
+  inner.pending.set(f0, 99);
+  inner.aborts.set(f0, again);
+  const front = new AbortController();
+  inner.aborts.set("ground/3-4.webp", front);
+  for (let x = 122; x <= 160; x += 2) art.update(shift(-x));
+  assert.equal(again.signal.aborted, false, "ยกเลิกได้ครั้งเดียว");
+  assert.equal(front.signal.aborted, false, "ทางที่เดินไป = โหลดต่อ");
+  assert.equal(inner.cutFiles, 2);
+});
+
+test("G9.80 cont. 5 MapArt.viewLoading is true only while a file in view is missing, and the scene passes it to the picture line every frame", () => {
+  const { art, finish, pending } = opened();
+  const v = () => (art as unknown as { viewLoading: boolean }).viewLoading;
+  assert.equal(v(), false, "ของในจอครบ");
+  art.update(shift(-1000)); // 3-4 3-5 เข้าจอ
+  assert.equal(v(), true);
+  finish(["ground/3-4.webp", "ground/3-5.webp"]);
+  art.update(shift(-1000));
+  assert.equal(v(), false, `ครบอีกครั้ง (ที่ค้าง: ${[...pending.keys()]})`);
+  assert.match(src("art/world/world.ts"), /mapViewLoading\(\): boolean \{\s*return this\.props\?\.art\?\.viewLoading \?\? false;/);
+  assert.match(src("scenes/FieldScene.ts"), /setLineBusy\(this\.world\.mapViewLoading\?\.\(\) \?\? false\);/);
+});
+
 test("G9.78 1.1 MapArt: standing still again (30 still frames) lets files on every side start, closest first", () => {
   const { art, started, pending, finish, wait } = opened();
   for (let x = 2; x <= 20; x += 2) art.update(shift(-x));
@@ -355,7 +405,7 @@ test("G9.78 1.2 MapArt: the band waits until nothing in view is loading, counts 
   assert.equal(a.bandUntil, undefined, "จอโหลดขึ้นใหม่ = เริ่มนับใหม่");
 });
 
-test("G9.80 MapArt: under the first screen the band starts only once every file in view is done (no 15 s way out), and it counts in the total from the start so the percentage never drops", () => {
+test("G9.80 cont. 3 MapArt: under the first screen the band neither counts nor loads (files out of the camera wait for the open), then loads first after it, nearest first", () => {
   const band = [21, 71].map((gap, i) => ({ file: `b${i}.png`, x: 6349 + gap, y: 3700, w: 40, h: 40 }));
   const { art, started, pending, finish } = fakeArt({ sprites: band });
   const a = art as unknown as {
@@ -364,26 +414,56 @@ test("G9.80 MapArt: under the first screen the band starts only once every file 
     tilesPartial: number;
     startedPri: Map<string, { pri: number; at: number }>;
     bandUntil?: number;
+    ringFrom: number;
   };
   a.tilesPartial = 0;
   art.setFocus(true, true);
   art.update(ARRIVAL);
   a.stat.tilesShown = 6;
   a.stat.tilesFallback = 6;
-  assert.equal(a.arrivalItems().total, 6 + 2, "แถบอยู่ในตัวหารตั้งแต่ต้น");
+  assert.equal(a.arrivalItems().total, 6, "จอแรก: นับเฉพาะของในกล้อง ไม่นับแถบรอบจอ");
   finish([...pending.keys()].slice(0, 5));
   a.stat.tilesFallback = 1;
   for (const s of a.startedPri.values()) s.at -= 15_001;
   art.update(ARRIVAL);
-  assert.ok(!started.some((s) => s.file.startsWith("b")), "จอแรก: ไฟล์ในจอโหลดนานเกิน 15 วินาที แถบก็ยังรอ");
-  const mid = a.arrivalItems();
-  assert.ok(mid.done <= 5 && mid.total === 8, "ยังไม่ครบ");
+  assert.ok(!started.some((s) => s.file.startsWith("b")), "จอแรก: แถบไม่เริ่มระหว่างจอขึ้น");
   finish([...pending.keys()]);
   a.stat.tilesFallback = 0;
-  assert.deepEqual(started.slice(6).map((s) => s.file), ["b0.png", "b1.png"], "ของในจอครบ: แถบเริ่ม ใกล้ก่อน");
-  assert.ok(a.bandUntil !== undefined, "จับเวลา 5 วินาทีของแถบเหมือนจอเปลี่ยนแมพ");
-  const end = a.arrivalItems();
-  assert.ok(end.done >= mid.done && end.done < end.total, "เปอร์เซ็นต์ไม่ถอย แถบยังไม่มา");
+  art.update(ARRIVAL);
+  assert.ok(!started.some((s) => s.file.startsWith("b")), "ของในกล้องครบแล้วแถบก็ยังรอจอเปิด");
+  const full = a.arrivalItems();
+  assert.equal(full.done, full.total, "ของในกล้องครบ = 100% เปิดได้เลย ไม่รอแถบ 5 วินาที");
+  assert.equal(a.bandUntil, undefined, "แถบไม่ได้เริ่ม = ไม่จับเวลา");
+  art.setFocus(false);
+  finish([...pending.keys()]); // ภาพพื้นรวม
+  a.ringFrom = 0;
+  art.update(ARRIVAL);
+  assert.deepEqual(started.filter((s) => s.file.startsWith("b")).map((s) => s.file), ["b0.png", "b1.png"], "จอเปิดแล้ว: แถบเริ่มก่อน ใกล้ก่อน");
+});
+
+// (G9.80 ต่อ 4 · หัวหน้าสั่ง) วัดที่ 1.6 Mbps: เมืองยังเริ่มชิ้นพื้นรอบประตู 4 ชิ้นกับของประกอบหลังได้ตั๋วเข้าทุ่ง (ราว 1.3 MB)
+test("G9.80 cont. 4 MapArt: once a ticket to another map arrives, the old map starts nothing more and cancels its running downloads; if the new room is the same map after all, it loads on", () => {
+  const { art, started, pending, finish, wait } = opened();
+  wait();
+  art.update(ARRIVAL); // รอบจอเริ่มโหลด
+  assert.ok(pending.size > 0);
+  const aborts = (art as unknown as { aborts: Map<string, AbortController> }).aborts;
+  const running = [...pending.keys()].map((f) => {
+    const ac = new AbortController();
+    aborts.set(f, ac);
+    return ac;
+  });
+  art.setLeaving(true); // ได้ตั๋วเข้าทุ่ง
+  assert.ok(running.every((ac) => ac.signal.aborted), "ไฟล์ที่กำลังโหลดถูกยกเลิก");
+  for (const f of [...pending.keys()]) pending.delete(f); // แบบ finally ของ start() หลังยกเลิก
+  const n = started.length;
+  art.update(shift(-1000)); // ใต้จอยังเดินอยู่ (กล้องขยับ)
+  finish([]);
+  assert.equal(started.length, n, "ระหว่างรอห้องใหม่ไม่เริ่มไฟล์ใหม่ (รวมชิ้นที่เข้ากล้อง)");
+  art.setLeaving(false); // ห้องใหม่เป็นแมพเดิม
+  art.update(shift(-1000));
+  assert.ok(started.length > n, "โหลดต่อ");
+  assert.ok(started.slice(n).some((s) => s.file === "ground/3-4.webp"), "ชิ้นในกล้องได้ก่อน");
 });
 
 test("G9.80 MapArt: under a map-change screen the band keeps the 15 s way out (unchanged), and leaving first-screen mode applies it at once", () => {

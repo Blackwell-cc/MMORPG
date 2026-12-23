@@ -26,8 +26,8 @@ import { HUD_ASSETS } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
 import { combatIcons, statChrome, v109Art } from "../art/ui/v109-art.ts";
 import { D2_BOARD_IMAGE, D2_CLOSE, D2_COLORS as C, D2_CREST, D2_TYPE as T, d2Art, d2ArtUrls, d2BoardImageScaled, d2BorderImage } from "../art/ui/v86-art.ts";
-import { laterPicture, needWindowPictures, whenPicturesFree, windowPicture } from "../art/ui/board-picture.ts";
-import { V97_BAG_ICON, V97_EMPTY_SLOT, V97_GLADE, V97_POINTER, V97_SHADOW, V97_STEP_ICON, loadV97Art, v97Art, v97EmptySlotUrls } from "../art/ui/v97-art.ts";
+import { laterPicture, needWindowPictures, onPicturesPaused, picturesFree, whenPicturesFree, windowPicture } from "../art/ui/board-picture.ts";
+import { V97_BAG_ICON, V97_EMPTY_SLOT, V97_GLADE, V97_POINTER, V97_SHADOW, V97_STEP_ICON, loadV97Art, pauseV97Art, v97Art, v97EmptySlotUrls } from "../art/ui/v97-art.ts";
 import { WORN_ICON, wornIconUrls } from "../art/ui/item-art.ts";
 import {
   barFraction,
@@ -175,6 +175,8 @@ export class V88Windows {
   /** (G15.26) หน้าต่างที่แสดงอยู่ · opened = มีอย่างน้อยหนึ่งหน้าต่าง */
   private readonly shown: Record<PanelKey, boolean> = { character: false, bag: false };
   private v97Art: readonly HTMLImageElement[] = [];
+  /** (G9.80 ต่อ 4) warmArt ลงทะเบียนครั้งเดียว (ตัวหยุดตอนจอเปลี่ยนแมพไม่ซ้อน) */
+  private warmed = false;
   private bag: BagLine[] = [];
   private wallet: number | undefined;
   private stats: PlayerStats | undefined;
@@ -328,10 +330,20 @@ export class V88Windows {
    * เปิดหน้าต่างก่อนนั้น = open() โหลดทันทีเหมือนเดิม (loadV97Art โหลดครั้งเดียว เรียกซ้ำไม่โหลดใหม่)
    */
   warmArt(): void {
+    if (this.warmed) return;
+    this.warmed = true;
     // (G9.80 ต่อ 2) และรอภาพในจอแรกกับรอบจอครบก่อน (ภาพรอบจอยังมาหลังจอเปิด)
-    whenPicturesFree(() => whenIdle(() => {
-      this.v97Art = loadV97Art();
-    }));
+    // (G9.80 ต่อ 4) จอเปลี่ยนแมพขึ้นก่อนเบราว์เซอร์ว่าง = รอปล่อยครั้งถัดไป
+    const warm = (): void =>
+      whenPicturesFree(() => whenIdle(() => {
+        if (!picturesFree()) return warm();
+        this.v97Art = loadV97Art(true);
+      }));
+    warm();
+    // (G9.80 ต่อ 4 · หัวหน้าสั่ง) จอเปลี่ยนแมพขึ้นตอนชุดนี้ยังโหลด: หยุดรูปที่ยังไม่เสร็จ แล้วโหลดต่อหลังจอใหม่เปิดและรอบจอครบ
+    onPicturesPaused(() => {
+      if (pauseV97Art()) warm();
+    });
   }
 
   /** (G15.32) ปุ่ม "เลือกอาชีพ" ในหน้าตัวละคร · open ไม่ใส่ = ซ่อนปุ่ม (ไม่ใช่ Novice หรือยังไม่ถึง Lv.10) */
@@ -724,7 +736,7 @@ export class V88Windows {
     for (const key of combatIcons) {
       const row = el("div", "v88-combat-row", combat);
       row.dataset.combat = key;
-      img(v109Art(key), "", row);
+      windowPicture(v109Art(key), img("", "", row, true));
       el("span", "", row).textContent = COMBAT_ROW_LABELS[key];
       values[key] = el("b", "", row);
       values[key].textContent = "—";

@@ -1,7 +1,7 @@
 // (แชมป์ G16.33/G16.35) คลังเสียงจริง: ไฟล์ครบไม่มีเกิน เหตุการณ์ไปชุดที่ถูก ไม่สุ่มซ้ำติดกัน ซ้ายขวาและระยะ
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   CENTER,
@@ -211,9 +211,27 @@ test("G9.80 world renderer: sounds are asked for through the gate only, and allo
   const { readFileSync } = await import("node:fs");
   const world = readFileSync(new URL("../src/art/world/world.ts", import.meta.url), "utf8");
   assert.doesNotMatch(world, /SFX\.load\(/, "ไม่โหลดเสียงตรง ๆ");
-  assert.match(world, /arrived\(\): void \{\s*SFX_GATE\.allow\(\);/);
+  assert.match(world, /arrived\(\): void \{(\s*\/\/[^\n]*)*\s*whenPicturesFree\(\(\) => SFX_GATE\.allow\(\)\);/, "(G9.80 ต่อ 5 แก้) ผ่านคิวของภาพที่ปล่อยแล้ว");
   const scene = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
   assert.match(scene, /if \(picturesFree && !this\.soundsStarted\) \{\s*this\.soundsStarted = true;\s*this\.world\.arrived\?\.\(\);/);
   assert.doesNotMatch(scene, /this\.hud\.arrived\?\.\(\);\s*\/\/ \(G9\.80\) เสียงจริงโหลดหลังจอแรกปิด/, "ไม่เริ่มตอนจอแรกปิดแล้ว");
   assert.match(world, /if \(real && SFX\.play\([^\n]*\) return;\s*\/\/[^\n]*\s*if \(real && !SFX_GATE\.allowed\) SFX_GATE\.allow\(\);/, "ตีก่อนเสียงเริ่มโหลด: เริ่มทันที");
+});
+
+// (G9.80 ต่อ 5 แก้) วัดที่ 1.6 Mbps: ปล่อยครบ 10 วินาทีระหว่างเดินในเมือง เสียง 43 ไฟล์ขอพร้อมกันนอกคิว แบ่งเน็ตกับชิ้นพื้นในจอ
+test("G9.80 cont. 5 fix: the sounds load through the queue of released pictures (one slot until all are decoded); a fight that needs them first still starts them at once", async () => {
+  let done!: () => void;
+  const gate = new SfxLoadGate({ load: () => new Promise<void>((r) => (done = r)) });
+  gate.want({} as BaseAudioContext);
+  const p = gate.allow();
+  assert.ok(p && typeof p.then === "function", "คืน promise ให้คิวนับช่อง");
+  let landed = false;
+  void p!.then(() => (landed = true));
+  done();
+  await p;
+  assert.equal(landed, true);
+  assert.equal(new SfxLoadGate({ load: () => Promise.resolve() }).allow(), undefined, "ยังไม่มีบริบทเสียง = ไม่มีอะไรถือช่อง");
+  const world = readFileSync(new URL("../src/art/world/world.ts", import.meta.url), "utf8");
+  assert.match(world, /arrived\(\): void \{[\s\S]*?whenPicturesFree\(\(\) => SFX_GATE\.allow\(\)\);\s*\}/);
+  assert.match(world, /if \(real && !SFX_GATE\.allowed\) SFX_GATE\.allow\(\);/, "ต้องใช้เสียงก่อน = เริ่มทันที");
 });

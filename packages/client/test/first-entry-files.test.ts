@@ -186,6 +186,49 @@ test("G9.80 map pictures wait for the loading screen; then only the current map 
   }
 });
 
+test("G9.80 cont. 4 a map-change cover cancels the map picture still downloading (town-01.webp kept loading under the meadow cover to 43 s), loads it anew after the next release, and keeps one that finished", async () => {
+  const g = globalThis as { fetch?: unknown; ImageBitmap?: unknown; createImageBitmap?: unknown };
+  const prev = { fetch: g.fetch, ImageBitmap: g.ImageBitmap, createImageBitmap: g.createImageBitmap };
+  class FakeBitmap {
+    close(): void {}
+  }
+  const calls: { url: string; signal: AbortSignal | undefined; answer: () => void }[] = [];
+  g.fetch = (url: string, init?: { signal?: AbortSignal }) =>
+    new Promise((resolve, reject) => {
+      calls.push({ url: String(url), signal: init?.signal, answer: () => resolve({ ok: true, blob: () => Promise.resolve({}) }) });
+      init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+    });
+  g.ImageBitmap = FakeBitmap;
+  g.createImageBitmap = () => Promise.resolve(new FakeBitmap());
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  try {
+    const q = "pause";
+    const m = await import(`../src/art/ui/map-picture.ts?case=${q}`);
+    m.holdMapPictures(false); // เมืองเปิด รอบจอครบ
+    assert.equal(m.mapPictureBitmap("town-01"), undefined);
+    assert.equal(calls.length, 1);
+    m.holdMapPictures(true); // เดินเข้าประตูทุ่งตอนภาพเมืองยังโหลด
+    assert.equal(calls[0]!.signal?.aborted, true, "ยกเลิกไฟล์ที่ยังดาวน์โหลด");
+    await tick();
+    m.holdMapPictures(true); // ทุกเฟรมใต้จอ
+    assert.equal(m.mapPictureBitmap("town-01"), undefined, "ยังรอ (ไม่นับเป็นโหลดพลาด)");
+    assert.equal(calls.length, 1);
+    m.holdMapPictures(false); // ทุ่งเปิดแล้ว รอบจอครบ
+    m.mapPictureBitmap("meadow-01");
+    assert.equal(m.mapPictureBitmap("town-01"), undefined);
+    assert.deepEqual(calls.map((c) => c.url), ["/art/v71/map/town-01.webp", "/art/v71/map/meadow-01.webp", "/art/v71/map/town-01.webp"], "ภาพเมืองโหลดใหม่ ไม่ค้างเป็นพลาด");
+    calls[1]!.answer();
+    await tick();
+    await tick();
+    assert.ok(m.mapPictureBitmap("meadow-01") instanceof FakeBitmap, "ภาพทุ่งมาแล้ว");
+    m.holdMapPictures(true); // จอเปลี่ยนแมพครั้งถัดไป
+    assert.ok(m.mapPictureBitmap("meadow-01") instanceof FakeBitmap, "ภาพที่ถอดรหัสแล้วยังใช้ได้");
+    assert.equal(calls[1]!.signal?.aborted, false, "ไฟล์ที่มาครบแล้วไม่ถูกยกเลิก");
+  } finally {
+    Object.assign(g, prev);
+  }
+});
+
 test("G9.80 field scene: map pictures are held while the first screen or a map-change screen is up, and (G9.80 ต่อ) after the open until the files around the view are in or 10 s pass", async () => {
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
