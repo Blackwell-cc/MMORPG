@@ -203,10 +203,10 @@ async function closeChrome(br) {
   if (br.proc.exitCode === null) br.proc.kill();
 }
 
-async function waitFor(what, fn, timeoutMs = 30_000, every = 150) {
+async function waitFor(what, fn, timeoutMs = 30_000, every = 150, fatalErrors = false) {
   const end = Date.now() + timeoutMs;
   while (Date.now() < end) {
-    const v = await fn().catch(() => undefined);
+    const v = await fn().catch((err) => { if (fatalErrors && err?.fatal) throw err; return undefined; });
     if (v) return v;
     await sleep(every);
   }
@@ -270,14 +270,55 @@ async function newNovice(page, user, pass, name) {
   }, 180_000, 500);
 }
 
-/** เปลี่ยนอาชีพด้วยข้อความจริง (หน้าเลือกอาชีพส่ง C2S.changeJob แบบเดียวกัน) */
+/**
+ * เปลี่ยนอาชีพด้วยข้อความจริง (หน้าเลือกอาชีพส่ง C2S.changeJob แบบเดียวกัน)
+ * สำเร็จแล้วเกมโหลดหน้าใหม่เอง (FieldScene: changeJobResult ok → location.reload()) ค่าใน globalThis หายหมด
+ * จึงรอ: เครื่องหมายก่อนส่งหายไป (โหลดใหม่แล้ว) → ฉากใหม่เข้าแมพเสร็จ → สถานะเป็นอาชีพใหม่ · ปฏิเสธ = ไม่โหลดใหม่ อ่านผลจากตัวฟัง
+ */
 async function changeJob(page, jobId) {
-  await page.eval(`(() => { const l = __upclass.scene.link; globalThis.__sbJob = null; l.on?.("changeJobResult", (e) => { globalThis.__sbJob = e; });
+  const sent = await page.eval(`(() => { const l = __upclass.scene.link; globalThis.__sbBeforeReload = true; globalThis.__sbJob = null;
+    l.on?.("changeJobResult", (e) => { globalThis.__sbJob = e; });
     return l.sendChangeJob({ requestId: "sb-job-${RUN}", jobId: ${JSON.stringify(jobId)} }); })()`);
-  const r = await waitFor("ผลเปลี่ยนอาชีพ", () => page.eval("globalThis.__sbJob"), 15_000);
-  if (!r.ok) throw new Error(`เปลี่ยนอาชีพไม่ได้ ${JSON.stringify(r)}`);
-  return waitFor("อาชีพใหม่ในสถานะ", () => page.read(`(() => { const l = __upclass.scene.link; const p = l.state.players.get(l.sessionId);
-    return p && !p.novice && ${jobId === "archer" ? "p.archerTrial" : "!p.archerTrial && !p.mageTrial"} ? { level: p.level, hp: p.hp, maxHp: p.maxHp, archer: !!p.archerTrial } : false; })()`), 10_000);
+  if (!sent) throw new Error("ส่งคำขอเปลี่ยนอาชีพไม่ได้");
+  await waitFor("โหลดหน้าใหม่หลังเปลี่ยนอาชีพ", async () => {
+    const v = await page.eval("({ before: globalThis.__sbBeforeReload === true, job: globalThis.__sbJob ?? null })");
+    if (v.before && v.job && v.job.ok === false) throw Object.assign(new Error(`เปลี่ยนอาชีพไม่ได้ ${JSON.stringify(v.job)}`), { fatal: true });
+    return v.before ? undefined : true;
+  }, 30_000, 250, true);
+  return waitFor("อาชีพใหม่ในฉากที่โหลดใหม่", async () => {
+    const clear = await page.eval('document.querySelector(".map-cover:not([hidden])") === null && !document.querySelector("#arrival")').catch(() => false);
+    if (!clear) return undefined;
+    return page.read(`(() => { const l = __upclass.scene.link; const p = l.state?.players.get(l.sessionId);
+      return l.status === "connected" && p && !p.novice && ${jobId === "archer" ? "p.archerTrial" : "!p.archerTrial && !p.mageTrial"} ? { level: p.level, hp: p.hp, maxHp: p.maxHp, archer: !!p.archerTrial, map: l.state.mapId } : false; })()`);
+  }, 90_000, 400);
+}
+
+/**
+ * ของร้านแบบตัวจำลอง --load shop (tools/farm-fair-sim.mts loadouts): แต้ม 2/3 สเตตัสหลัก (dex/str) 1/3 vit · เรียนสกิลตามลำดับท่าของ AUTO จนแต้มหมด
+ * · สวมอาวุธฝึกหัด หมวก เสื้อ กางเกง (ยาได้จาก --give ของเซิร์ฟเวอร์) · ส่งข้อความจริงชุดเดียวกับหน้าต่างสเตตัส สกิล กระเป๋า
+ */
+async function gearUp(page, jobId) {
+  return page.eval(`(async () => { const sc = __upclass.scene, l = sc.link; const ah = await import("/src/logic/auto-hunt.ts");
+    const gr = await import("/@fs/${ROOT}/packages/shared/src/data/growth.ts");
+    const wait = (ev, n0, ms = 6000) => new Promise((res) => { const got = []; const off = l.on(ev, (e) => { got.push(e); off(); res(e); }); setTimeout(() => { off(); res(null); }, ms); });
+    let n = 0; const rid = (k) => "sb-" + k + "-${RUN}-" + (n++);
+    const lv = l.state.players.get(l.sessionId).level, pts = (lv - 1) * 3, main = Math.round(pts * 2 / 3), stat = ${JSON.stringify(jobId === "archer" ? "dex" : "str")};
+    const out = { points: { [stat]: main, vit: pts - main } };
+    let w = wait("allocateStatsResult"); l.sendAllocateStats({ requestId: rid("stat"), add: out.points }); const al = await w; out.alloc = al ? al.ok : "no-answer";
+    const list = ${jobId === "archer" ? "[...ah.ARCHER_HUNT_SKILLS]" : "ah.AUTO_DEFAULT_SKILLS.filter((id) => gr.SKILL_BY_ID.has(id) && ah.autoSkillOk(id))"};
+    let ranks = { ...(sc.knownSkillRanks ?? {}) }; out.learned = [];
+    for (let round = 0; round < 12; round++) { let any = false;
+      for (const id of list) { w = wait("learnSkillsResult"); l.sendLearnSkills({ requestId: rid("learn"), ranks: { [id]: (ranks[id] ?? 0) + 1 } }); const r = await w;
+        if (r && r.ok) { ranks = { ...r.growth.skillRanks }; any = true; out.learned.push(id); } }
+      if (!any) break; }
+    out.ranks = ranks;
+    const gear = [${JSON.stringify(jobId === "archer" ? "weapon.training-bow" : "weapon.training-sword")}, "hat.training-cap", "top.training-shirt", "bottom.training-pants"]; out.equip = {};
+    for (const g of gear) { const e = [...sc.bag.entries()].find(([, it]) => it.itemTypeId === g); if (!e) { out.equip[g] = "not-in-bag"; continue; }
+      w = wait("equipResult"); l.sendEquip({ requestId: rid("equip"), stackId: e[0] }); const r = await w; out.equip[g] = r ? (r.ok ? "ok" : r.reason) : "no-answer"; }
+    await new Promise((r) => setTimeout(r, 1500));
+    const p = l.state.players.get(l.sessionId); out.after = { hp: p.hp, maxHp: p.maxHp, gear: [...(p.gear ?? [])] };
+    out.bag = [...sc.bag.values()].filter((it) => /^potion\\./.test(it.itemTypeId)).map((it) => it.itemTypeId + ":" + it.qty);
+    return out; })()`);
 }
 
 const pos = (p) => p.read("(() => { const q = __upclass.predicted(); return q ? { x: Math.round(q.x), y: Math.round(q.y) } : false; })()");
@@ -359,6 +400,8 @@ try {
       if (!entered.novice) throw new Error("ตัวละครใหม่ไม่ใช่ Novice (เซิร์ฟเวอร์ไม่ได้เปิด UPCLASS_NOVICE_ENTRY?)");
       const changed = await changeJob(page, job);
       log(`${job}: เปลี่ยนอาชีพ ${JSON.stringify(changed)}`);
+      const kit = await gearUp(page, job);
+      log(`${job}: ของร้าน ${JSON.stringify(kit)}`);
       const spot = await highSpot(page);
       if (!spot) throw new Error("ไม่พบจุดยืนใกล้กลุ่มมอนเลเวลสูงสุด");
       const walked = await walkTo(page, spot.x, spot.y, 70_000);
@@ -380,7 +423,7 @@ try {
       const pts = [...tr.samples.filter((s) => s.on).map((s) => ({ x: s.x, y: s.y })), ...tr.steps.map((s) => s.goal)];
       const facts = await mapFacts(page, pts);
       const hp = tr.samples.map((s) => s.hp / s.maxHp);
-      out[job] = { entered, changed, spot, walked, cfg, t0, facts, lowestPct: hp.length ? Math.round(100 * Math.min(...hp)) : null, ...tr };
+      out[job] = { entered, changed, kit, spot, walked, cfg, t0, facts, lowestPct: hp.length ? Math.round(100 * Math.min(...hp)) : null, ...tr };
       const attacks = tr.orders.filter((o) => o.kind === "attack").length;
       if (job === "archer") {
         const st = tr.steps, first = st[0];
