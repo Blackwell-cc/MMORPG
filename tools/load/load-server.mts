@@ -15,7 +15,10 @@
 //   --commit-timing  วัดเวลา COMMIT ต่อรายการ (G18.24 เหมือน UPCLASS_COMMIT_TIMING=1) /health มี commits และแต่ละช่วง 5 วินาทีมี commits ของช่วงนั้น
 //                    เพิ่มราว 77 µs ต่อ COMMIT: รอบที่ไม่ได้วัด COMMIT ไม่ต้องเปิด
 import os from "node:os";
+import fs from "node:fs";
 import path from "node:path";
+import v8 from "node:v8";
+import vm from "node:vm";
 import type { WorldStore } from "@upclass/shared";
 import { MAX_LEVEL } from "@upclass/shared/data/progression.ts";
 import { MAP_ROOMS, TOWN_MAP_ID, roomForMap } from "@upclass/shared/data/world.ts";
@@ -126,4 +129,22 @@ const world: WorldStore = {
 const server = createServer({ ...durable, world }, betaServerSetup(cfg));
 server.onShutdown(() => durable.save.close());
 await server.listen(port, "127.0.0.1");
+// (G18.69 แชมป์ E 23 ธ.ค.) --heap-log <ไฟล์> = ทุก --heap-every วินาที (ค่าตั้งต้น 30) เก็บขยะเต็มรอบก่อน แล้วจด heap ต่อบรรทัด (JSON)
+//   ใช้แยก heap ที่โตจริงออกจากขยะที่ยังไม่เก็บ ในรอบวัดยาว · การเก็บขยะเต็มรอบหยุดเธรดเกมครู่หนึ่ง ไม่ใช้กับรอบวัดความลื่น
+const heapLog = opt("heap-log", "");
+if (heapLog) {
+  const every = Number(opt("heap-every", "30"));
+  v8.setFlagsFromString("--expose_gc");
+  const gc = vm.runInNewContext("gc") as () => void;
+  const t0 = Date.now();
+  const mb = (n: number) => Math.round((n / 1048576) * 10) / 10;
+  setInterval(() => {
+    const t = performance.now();
+    gc();
+    const gcMs = Math.round((performance.now() - t) * 10) / 10;
+    const m = process.memoryUsage();
+    const line = { sec: Math.round((Date.now() - t0) / 1000), heapMB: mb(m.heapUsed), rssMB: mb(m.rss), externalMB: mb(m.external), arrayBuffersMB: mb(m.arrayBuffers), gcMs };
+    fs.appendFileSync(heapLog, `${JSON.stringify(line)}\n`);
+  }, every * 1000).unref();
+}
 console.log(JSON.stringify({ ev: "load-server", port, saveFile, townPrefix, sync, commitTiming: activeCommitTiming() !== undefined, meadowCrowd: crowd, near: near || (process.env.UPCLASS_NEAR_MONSTERS === "1" ? "on (env)" : "off"), fieldMap: fieldMap || "default", farmCrowd, botLevel: botLevel || "1", maps: Object.keys(MAP_ROOMS).length }));

@@ -375,6 +375,8 @@ function serverArgs(port: number, save: string, step: PlanStep): string[] {
     "--meadow-crowd", step.crowd ? "on" : "off", "--farm-crowd", step.crowd ? "on" : "off",
     ...(step.near === undefined ? [] : ["--near", step.near ? "on" : "off"]),
     ...(step.map ? ["--field-map", fieldMapsOf(step).join(","), "--bot-level", "auto"] : []),
+    // (G18.69 ทีม E) --heap-log <โฟลเดอร์> = เซิร์ฟเวอร์จด heap หลังเก็บขยะ ทุก --heap-every วินาที ลง <ชื่อไฟล์บันทึก>.heap.jsonl
+    ...(opt("heap-log", "") ? ["--heap-log", path.join(opt("heap-log", ""), path.basename(save).replace(/\.sqlite$/, ".heap.jsonl")), "--heap-every", opt("heap-every", "30")] : []),
   ];
 }
 
@@ -415,6 +417,8 @@ function botArgs(url: string, step: PlanStep, label: string, out: string, minute
     ...(step.spread ? ["--spread", "on"] : []), ...(maps > 1 ? ["--maps", String(maps)] : []),
     // (G18.73) ไบต์แยกตามชนิดของทีม E · off ถ้าบอทหนักเอง (🟡 บอทหนักเอง ที่ 60 คน)
     ...(opt("breakdown", "") ? ["--breakdown", opt("breakdown", "")] : []),
+    // (G18.69 ทีม E) --churn <n> = บอททุ่ง n ตัวต่อนาทีออกแล้วเข้าใหม่ (รอบวัด heap ยาว)
+    ...(opt("churn", "") ? ["--churn", opt("churn", "")] : []),
   ];
 }
 

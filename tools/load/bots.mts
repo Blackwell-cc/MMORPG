@@ -73,7 +73,14 @@ if (!Number.isInteger(mapCount) || mapCount < 1) {
  */
 const HUNT_LEASH = 800;
 const HOME_ZONE = HUNT_LEASH + 140 + 120;
-const tally = { deaths: 0, joined: 0, joinFailed: 0, rejoins: 0, online: 0, sent: 0, recvMsgs: 0, recvBytes: 0, patches: 0, attacks: 0, errors: [] as string[] };
+// (G18.69 แชมป์ E 23 ธ.ค.) --churn <n> = ในขั้นวัด ทุก 60/n วินาที บอททุ่ง 1 ตัว (สุ่ม ไม่ใช่บอทสำรวจตัวแรก) ออกจากเกม
+//   แล้วเข้าใหม่ด้วยตัวละครเดิมหลังหายไป 5–30 วินาที เหมือนคนเข้าออกตอนเย็น ใช้กับรอบวัด heap ยาว · 0 = ไม่มี (ค่าตั้งต้น)
+const churnPerMin = Number(opt("churn", "0"));
+if (!(churnPerMin >= 0)) {
+  console.error("--churn ต้องเป็นตัวเลขตั้งแต่ 0");
+  process.exit(2);
+}
+const tally = { deaths: 0, joined: 0, joinFailed: 0, rejoins: 0, cycles: 0, online: 0, sent: 0, recvMsgs: 0, recvBytes: 0, patches: 0, attacks: 0, errors: [] as string[] };
 /** ช่วงละ 5 วินาทีฝั่งบอท (สร้างก่อนบอทตัวแรกเข้า) */
 let botWindows: BotWindows | null = null;
 /** (G18.73) ไบต์ที่ได้รับรวมทุกบอท แยกตาม frameKind · บอทสำรวจหนึ่งตัว: ประมาณต่อส่วน และไบต์ patch จริงของมัน */
@@ -89,6 +96,9 @@ type Seen = { name?: string; x: number; y: number };
 class Bot {
   private room: Room | null = null;
   private stopping = false;
+  /** (G18.69 --churn) กำลังออกแล้วเข้าใหม่ · ended = จบรอบแล้ว ห้ามเข้าใหม่ */
+  private cycling = false;
+  private ended = false;
   private anchor: Vec | null = null;
   private dir: Vec = { x: 0, y: 0 };
   private nextTurn = 0;
@@ -119,7 +129,7 @@ class Bot {
     this.name = `${town ? "botT" : "botF"}${runTag.slice(0, 3)}${index}`;
   }
 
-  async start(): Promise<void> {
+  async start(again = false): Promise<void> {
     let roomName = ROOM_FIELD;
     for (let i = 0; i < 4; i++) {
       try {
@@ -167,7 +177,8 @@ class Bot {
       tally.rejoins++;
       setTimeout(() => void this.start().catch((e) => tally.errors.push(`${this.name} เข้าใหม่ไม่ได้ ${String(e?.message ?? e)}`)), 1000 + Math.random() * 1000);
     });
-    tally.joined++;
+    if (again) tally.cycles++;
+    else tally.joined++;
     tally.online++;
     this.pingPending = false;
     this.nextPing = Date.now() + Math.random() * 1000;
@@ -312,7 +323,41 @@ class Bot {
     return (this.room?.state as { monsters?: { size: number } } | undefined)?.monsters?.size;
   }
 
+  /** (G18.69 --churn) ออนไลน์อยู่และพร้อมออกแล้วเข้าใหม่ */
+  canCycle(): boolean {
+    return !!this.room && !this.stopping && !this.cycling && !this.ended;
+  }
+
+  /** (G18.69 --churn) ออกจากเกม รอ awayMs แล้วเข้าใหม่ด้วยตัวละครเดิม · ฟื้นแล้วเดินกลับจุดประจำเหมือนหลังล้ม */
+  async cycle(awayMs: number): Promise<void> {
+    const room = this.room;
+    if (!room || !this.canCycle()) return;
+    this.cycling = true;
+    this.stopping = true;
+    this.halt();
+    try {
+      await room.leave();
+    } catch {
+      // ปิดอยู่แล้ว
+    }
+    this.room = null;
+    await sleep(awayMs);
+    try {
+      if (this.ended) return;
+      this.stopping = false;
+      this.down = false;
+      this.travel = undefined;
+      if (this.home) this.spot = this.home;
+      await this.start(true);
+    } catch (e) {
+      tally.errors.push(`${this.name} เข้าใหม่ (churn) ไม่ได้ ${String((e as Error)?.message ?? e)}`);
+    } finally {
+      this.cycling = false;
+    }
+  }
+
   async stop(): Promise<void> {
+    this.ended = true;
     this.stopping = true;
     this.halt();
     try {
@@ -392,6 +437,16 @@ for (const b of bots) {
 void Promise.allSettled(starts).then(() => (marks.joinEnd = Date.now()));
 await sleep(warmupSec * 1000);
 marks.measureStart = Date.now();
+// (G18.69 --churn) ทุก 60/n วินาที บอททุ่งที่ออนไลน์อยู่ 1 ตัวออกแล้วเข้าใหม่ (ไม่ใช่บอทสำรวจ ไบต์แยกชนิดจึงต่อเนื่อง)
+const churnPool = bots.filter((x) => !x.town && x.fieldIndex > 0);
+const churner =
+  churnPerMin > 0 && churnPool.length
+    ? setInterval(() => {
+        const ready = churnPool.filter((x) => x.canCycle());
+        const pick = ready[Math.floor(Math.random() * ready.length)];
+        if (pick) void pick.cycle(5000 + Math.random() * 25000);
+      }, 60_000 / churnPerMin)
+    : undefined;
 const a = await health();
 const tallyA = { ...tally, errors: [] };
 const byKindA = new Map(byKind);
@@ -426,6 +481,7 @@ const placesPct = placeCount ? { home: pctOf(places.home), down: pctOf(places.do
 // (G18.69) มอนในสถานะของบอททุ่งแต่ละตัว ตอนจบช่วงวัด
 const seen = bots.filter((x) => !x.town).map((x) => x.monstersSeen()).filter((n): n is number => n !== undefined).sort((p, q) => p - q);
 const view = seen.length ? { fieldBots: seen.length, monstersMin: seen[0]!, monstersMedian: seen[Math.floor(seen.length / 2)]!, monstersMax: seen[seen.length - 1]! } : undefined;
+if (churner) clearInterval(churner);
 marks.leaveStart = Date.now();
 await Promise.all(bots.map((x) => x.stop()));
 // เก็บต่อหลังบอทออก (เซิร์ฟเวอร์บันทึกตัวละครตอนออก)
@@ -481,6 +537,7 @@ const result = {
     joined: tally.joined,
     joinFailed: tally.joinFailed,
     rejoins: tally.rejoins,
+    ...(churnPerMin > 0 ? { churn: { perMin: churnPerMin, cycles: tally.cycles } } : {}),
     sentPerSec: r1((tally.sent - tallyA.sent) / sec),
     attacksPerSec: r1((tally.attacks - tallyA.attacks) / sec),
     recvKBpsPerBot: r2((tally.recvBytes - tallyA.recvBytes) / 1024 / sec / botCount),
