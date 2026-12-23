@@ -99,6 +99,29 @@ let running = 0;
 let lineGen = 0;
 let lineBusy = false;
 let busySince = 0;
+/**
+ * (G9.80 ต่อ 5 แก้ · หัวหน้าสั่ง) รูปในคิวที่อยู่บนจอแล้ว (หน้าต่างเปิดอยู่: ไอคอนกระเป๋า ร้าน สกิล) เริ่มทันทีไม่รอช่อง
+ * เดิม d8d1c389: ไอคอนที่หน้าต่างสร้างหลังเปิดรอช่อง · แผ่นหมวก 1.5 MB กับภาพแมพ 1.16 MB ถือ 2 ช่องได้ 13 วินาทีที่ 1.6 Mbps
+ * = กระเป๋าเปิดแล้วช่องไอคอนว่าง · รูปที่ติดหน้าต่างทีหลังตรวจทุก LINE_SCAN_MS จาก setLineBusy (ดู isConnected ก่อน ถูก)
+ */
+export const LINE_SCAN_MS = 250;
+let lastScan = Number.NEGATIVE_INFINITY;
+
+/** รูปนี้อยู่บนจอ: ดูกล่องแม่ (<img> ที่ยังไม่มี src อาจไม่มีกล่องของตัวเอง) · หน้าต่างที่ซ่อนอยู่ = ไม่ */
+function onScreen(img: HTMLImageElement): boolean {
+  if (!img.isConnected) return false;
+  return shown(img.parentElement ?? img);
+}
+
+/** รูปในคิวที่ขึ้นจอแล้วเริ่มทันที (ไม่นับช่อง) */
+function startShown(): void {
+  for (let i = line.length - 1; i >= 0; i--) {
+    const job = line[i]!;
+    if (!job.img || job.url === undefined || !onScreen(job.img)) continue;
+    line.splice(i, 1);
+    if (!job.img.getAttribute?.("src")) launch(job.img, job.url);
+  }
+}
 
 function lineSlots(now: number): number {
   if (!lineBusy) return LINE_SLOTS;
@@ -116,15 +139,15 @@ function pumpLine(): void {
   while (line.length > 0 && running < lineSlots(now)) runJob(line.shift()!);
 }
 
-/** เริ่มงานนี้ (นับช่องจนรูปโหลดเสร็จ/พลาด หรือ promise ที่ run คืนจบ) */
-function runJob(job: Job): void {
+/** เริ่มงานนี้ (นับช่องจนรูปโหลดเสร็จ/พลาด หรือ promise ที่ run คืนจบ) · count = false: เริ่มทันทีนอกช่อง (เปิดหน้าต่าง) */
+function runJob(job: Job, count = true): void {
   const gen = lineGen;
-  running++;
+  if (count) running++;
   let ended = false;
   const done = (): void => {
     if (ended) return;
     ended = true;
-    if (gen !== lineGen) return;
+    if (!count || gen !== lineGen) return;
     running--;
     pumpLine();
   };
@@ -153,9 +176,9 @@ function runJob(job: Job): void {
   else done();
 }
 
-/** ทุกงานในคิวเริ่มทันที (เปิดหน้าต่าง) */
+/** ทุกงานในคิวเริ่มทันที (เปิดหน้าต่าง) · ไม่นับช่อง: ของที่เข้าคิวหลังจากนี้ยังได้ 2 ช่องตามเดิม */
 function flushLine(): void {
-  for (const job of line.splice(0)) runJob(job);
+  for (const job of line.splice(0)) runJob(job, false);
 }
 
 /**
@@ -163,8 +186,13 @@ function flushLine(): void {
  * ที่เริ่มไปแล้วโหลดต่อ (ไม่ยกเลิก)
  */
 export function setLineBusy(on: boolean): void {
-  if (on && !lineBusy) busySince = typeof performance === "undefined" ? 0 : performance.now();
+  const now = typeof performance === "undefined" ? 0 : performance.now();
+  if (on && !lineBusy) busySince = now;
   lineBusy = on;
+  if (line.length > 0 && now - lastScan >= LINE_SCAN_MS) {
+    lastScan = now;
+    startShown();
+  }
   pumpLine();
 }
 
@@ -248,8 +276,9 @@ function pause(): void {
 /** ภาพของหน้าต่างที่ยังปิด: ตั้ง src เมื่อภาพในจอแรกครบ (ปล่อยแล้ว = ทันที) · img = รูปในหน้าต่าง (ไม่ใส่ = รูปโหลดล่วงหน้า) */
 export function windowPicture(url: string, img: HTMLImageElement = new Image()): HTMLImageElement {
   img.decoding = "async";
-  if (free) queueJob({ img, url });
-  else held.set(img, url);
+  if (!free) held.set(img, url);
+  else if (onScreen(img)) launch(img, url); // (G9.80 ต่อ 5 แก้) หน้าต่างที่เปิดอยู่สร้างรูปนี้ = ไม่รอช่อง
+  else queueJob({ img, url });
   return img;
 }
 
@@ -289,6 +318,7 @@ function release(): void {
   held.clear();
   for (const start of waiting.splice(0)) line.push({ run: start });
   if (!image) line.push({ board: true });
+  startShown();
   pumpLine();
 }
 let installed = false;

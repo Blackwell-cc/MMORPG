@@ -320,6 +320,69 @@ test("G9.80 cont. 5 released pictures load two at a time (the next starts when o
   }
 });
 
+// (G9.80 ต่อ 5 แก้ · หัวหน้าสั่ง) d8d1c389: ไอคอนที่หน้าต่างที่เปิดอยู่สร้างทีหลังรอช่อง แผ่นหมวกกับภาพแมพถือ 2 ช่องได้ 13 วินาทีที่ 1.6 Mbps
+test("G9.80 cont. 5 fix: an icon an open window creates starts at once even while two big files hold both slots; one attached a moment later starts within 250 ms; a hidden window's icon still waits", async () => {
+  const { m, restore } = await fresh("onscreen");
+  let clock = 1000;
+  Object.defineProperty(performance, "now", { value: () => clock, configurable: true, writable: true });
+  try {
+    for (let i = 0; i < 2; i++) m.whenPicturesFree(() => new Promise(() => {})); // แผ่นหมวก ภาพแมพ: ถือช่องนาน
+    m.holdBoardPicture(true);
+    m.holdBoardPicture(false);
+    assert.equal(m.boardPictureStarted(), false, "2 ช่องเต็ม");
+    m.setLineBusy(false); // ตรวจครั้งแรก
+    const open = new FakeImage();
+    open.isConnected = true; // ช่องในกระเป๋าที่เปิดอยู่
+    m.windowPicture("/art/v100/items/potion.png", open as unknown as HTMLImageElement);
+    assert.equal(open.src, "/art/v100/items/potion.png", "บนจอ = เริ่มทันที");
+    const hidden = m.windowPicture("/art/v100/items/sword.png") as unknown as FakeImage;
+    const later = m.windowPicture("/art/v100/items/shield.png") as unknown as FakeImage;
+    assert.equal(hidden.src, "");
+    assert.equal(later.src, "");
+    later.isConnected = true; // ติดหน้าต่างที่เปิดอยู่ทีหลัง
+    clock += 100;
+    m.setLineBusy(false);
+    assert.equal(later.src, "", "ยังไม่ถึงรอบตรวจ");
+    clock += m.LINE_SCAN_MS;
+    m.setLineBusy(false);
+    assert.equal(later.src, "/art/v100/items/shield.png", "ภายในรอบตรวจ");
+    assert.equal(hidden.src, "", "หน้าต่างที่ซ่อนอยู่ = รอช่อง");
+    // กล่องแม่ที่ซ่อนอยู่ (display:none) = ไม่นับว่าบนจอ แม้รูปติดหน้าเว็บแล้ว
+    const boxed = m.windowPicture("/art/v100/items/ring.png") as unknown as FakeImage & { parentElement?: unknown };
+    boxed.isConnected = true;
+    boxed.parentElement = { isConnected: true, getClientRects: () => [] };
+    clock += m.LINE_SCAN_MS;
+    m.setLineBusy(false);
+    assert.equal(boxed.src, "", "กล่องแม่ซ่อน = รอ");
+    assert.equal(m.linePictures(), 3, "sword ring กรอบกระดาน");
+  } finally {
+    delete (performance as unknown as { now?: unknown }).now;
+    restore();
+  }
+});
+
+test("G9.80 cont. 5 fix: pictures a window opening starts do not count against the two slots, so pictures queued after it still get two", async () => {
+  const { m, restore } = await fresh("flushcount");
+  try {
+    const pics = ["a", "b", "c", "d"].map((k) => m.windowPicture(`/art/v97/${k}.png`) as unknown as FakeImage);
+    m.holdBoardPicture(true);
+    m.holdBoardPicture(false); // a b
+    m.needWindowPictures(); // c d กรอบกระดาน เริ่มทันที
+    assert.ok(pics.every((p) => p.src));
+    const next = ["e", "f"].map((k) => m.windowPicture(`/art/v97/${k}.png`) as unknown as FakeImage);
+    assert.deepEqual(next.map((p) => p.src), ["", ""], "a b ยังถือ 2 ช่อง");
+    pics[2]!.finish(); // c (เริ่มนอกช่อง) จบ: ไม่คืนช่อง
+    assert.equal(next[0]!.src, "");
+    pics[0]!.finish();
+    assert.equal(next[0]!.src, "/art/v97/e.png", "a จบ = e");
+    assert.equal(next[1]!.src, "");
+    pics[1]!.finish();
+    assert.equal(next[1]!.src, "/art/v97/f.png");
+  } finally {
+    restore();
+  }
+});
+
 test("G9.80 cont. 5 while files in view of the map are still missing the line starts nothing new (started ones go on); after 4 s of waiting it gets one slot, so a player who keeps walking still gets every picture", async () => {
   const { m, restore } = await fresh("busy");
   let clock = 1000;
