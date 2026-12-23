@@ -8,6 +8,7 @@ import { FIELD_SLIME_COUNT } from "@upclass/shared/data/slime.ts";
 import { YOUNGLEAF_SITES, YOUNGLEAF_SPAWN_MIN_DISTANCE, type YoungleafSite } from "@upclass/shared/data/youngleaf.ts";
 import { compileCollision, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { Point } from "@upclass/shared/rules/geometry.ts";
+import { messageLimitFromEnv, type MessageLimit } from "./message-limit.ts";
 
 /**
  * ตัวเลือก ข ของช่องโหว่ตีข้ามน้ำ (รอเจ้าของตัดสิน · ค่าเริ่มปิด เกมจริงไม่เปลี่ยน)
@@ -59,6 +60,8 @@ export interface FieldRoomConfig {
   /** สุ่มจุดเกิดผู้เล่นห่างจากจุดเกิดไม่เกินนี้ */
   playerSpawnJitter: number;
   reconnectWindowSeconds: number;
+  /** (G18.74) ข้อความต่อผู้เล่น (message-limit.ts) · ค่าเริ่มจาก UPCLASS_MESSAGE_LIMIT หรือ 200 ต่อวินาที ถัง 1000 */
+  messageLimit: MessageLimit;
   /** (G9.77) ช่วงกันโดนตอนมาถึงแมพ (rooms/arrival-guard.ts) · 0 = ไม่กัน (ชุดทดสอบเดิมผ่าน makeRoom) */
   arrivalGuardMs: number;
   /**
@@ -106,6 +109,7 @@ function defaults(): FieldRoomConfig {
     playerSpawn: { x: MEADOW_01.spawn.x, y: MEADOW_01.spawn.y },
     playerSpawnJitter: 100,
     reconnectWindowSeconds: RECONNECT_WINDOW_SECONDS,
+    messageLimit: messageLimitFromEnv(),
     arrivalGuardMs: ARRIVAL_GUARD_MS,
     collision: meadowCollision,
     sight: meadowSight,

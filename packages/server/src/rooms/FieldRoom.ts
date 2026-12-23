@@ -132,6 +132,7 @@ import { copyGear, GearReads, loadEquipped, syncGear, syncGearBonus } from "./ge
 import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
 import { attachFeedbackRoom } from "../feedback/feedback-room.ts";
+import { attachMessageLimit } from "./message-limit.ts";
 import { checkJoinOptions, dashSeqOf, parseAttack, parseDash, parseInput, parsePickup, RequestMemory } from "./validate.ts";
 
 /** ลบของหมดเวลาและซิงก์ของบนพื้นทุกเท่านี้ · ทดลอง */
@@ -387,6 +388,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.chat = attachChatRoom(this);
     attachFeedbackRoom(this); // (G17.32) ปุ่มส่งความเห็น
     this.cfg = this.fieldConfig();
+    attachMessageLimit(this, { limit: this.cfg.messageLimit, mapId: this.fieldLayout.id }); // (G18.74) ก่อนมีคนเข้า
     // (G18.69) สวิตช์เปิด: สถานะช่องเดียวกันแต่ monsters ส่งตามมุมมองของแต่ละคน · ต้องตั้งก่อนเขียนอะไรลงสถานะ
     if (this.cfg.nearMonsters) {
       this.state = new FieldStateNear();

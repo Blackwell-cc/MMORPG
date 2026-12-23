@@ -4,6 +4,7 @@
 // ไม่ตั้ง UPCLASS_COMBAT_STATS = ผลอุปกรณ์เปิด (npm run dev) · =0 = ปิด (ออนไลน์วันนี้ =0 + Novice + บัญชี)
 import { combatStatsFromEnv, setClassTrial, setCombatStats, setGearEffects } from "./growth/combat-stats.ts";
 import { enableAccountNoviceMode } from "./growth/novice-mode.ts";
+import { messageLimitFromEnv, type MessageLimit } from "./rooms/message-limit.ts";
 
 export interface ServerSwitches {
   /** UPCLASS_NOVICE_ENTRY=1: ตัวละครใหม่เป็น Novice ผ่านบัญชี (ต้องมีบัญชี) */
@@ -18,6 +19,11 @@ export interface ServerSwitches {
   readonly gearEffects: boolean;
   /** UPCLASS_CLASS_BALANCE=1: งบคลาสทดลอง (มีผลเมื่อผลอุปกรณ์เปิด) */
   readonly classBalance: boolean;
+  /**
+   * (G18.74) UPCLASS_MESSAGE_LIMIT: ข้อความต่อผู้เล่น (rooms/message-limit.ts) · ไม่ตั้ง = 200 ต่อวินาที ถัง 1000 · off = ปิด
+   * ห้องอ่านค่าเองตอนสร้าง (rooms/config.ts town/config.ts) · อ่านที่นี่ด้วยให้ค่าผิดรูปหยุดเซิร์ฟเวอร์ตั้งแต่เปิด
+   */
+  readonly messageLimit: MessageLimit;
 }
 
 /** อ่านสวิตช์ (ไม่ตั้งค่าอะไร) · ค่าที่ขัดกันโยนข้อผิดพลาดตั้งแต่เปิดเซิร์ฟเวอร์ */
@@ -35,6 +41,7 @@ export function serverSwitchesFromEnv(env: NodeJS.ProcessEnv = process.env): Ser
     combatStats,
     gearEffects: env.UPCLASS_COMBAT_STATS === undefined || combatStats,
     classBalance: env.UPCLASS_CLASS_BALANCE === "1",
+    messageLimit: messageLimitFromEnv(env),
   };
 }
 

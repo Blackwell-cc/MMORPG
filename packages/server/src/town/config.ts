@@ -7,6 +7,7 @@ import { TOWN_MAP_ID, townFallbackLayout } from "@upclass/shared/data/world.ts";
 import { compileCollision, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { ManualClock } from "../rooms/config.ts";
 import { linkLayoutFor } from "../world/layouts.ts";
+import { messageLimitFromEnv, type MessageLimit } from "../rooms/message-limit.ts";
 
 export interface TownRoomConfig {
   random: () => number;
@@ -19,6 +20,8 @@ export interface TownRoomConfig {
   /** สุ่มจุดเกิดห่างจากจุดเกิดของผังไม่เกินนี้ */
   playerSpawnJitter: number;
   reconnectWindowSeconds: number;
+  /** (G18.74) ข้อความต่อผู้เล่น (rooms/message-limit.ts) · ค่าเริ่มจาก UPCLASS_MESSAGE_LIMIT หรือ 200 ต่อวินาที ถัง 1000 */
+  messageLimit: MessageLimit;
 }
 
 export interface TownRoomOverrides extends Partial<TownRoomConfig> {
@@ -61,6 +64,7 @@ export function currentTownRoomConfig(): TownRoomConfig {
     random: Math.random,
     playerSpawnJitter: 48,
     reconnectWindowSeconds: RECONNECT_WINDOW_SECONDS,
+    messageLimit: messageLimitFromEnv(),
     ...rest,
     layout,
     collision,

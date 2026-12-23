@@ -27,6 +27,7 @@ test("G7.104 UPCLASS_COMBAT_STATS: unset = gear effects on (npm run dev) · 0 = 
 test("G7.104 the online settings read as: gear off, G4.20 off, accounts and Novice on", () => {
   assert.deepEqual(serverSwitchesFromEnv(ONLINE), {
     noviceEntry: true, accounts: true, accountOrigin: "http://localhost:5173", combatStats: false, gearEffects: false, classBalance: false,
+    messageLimit: { perSecond: 200, burst: 1000 }, // (G18.74) ไม่ตั้ง UPCLASS_MESSAGE_LIMIT = ค่าเริ่ม
   });
   assert.equal(describeServerSwitches(serverSwitchesFromEnv(ONLINE)), "ผลอุปกรณ์ ปิด · ค่าพลัง G4.20 ปิด · งบคลาส ปิด · บัญชี เปิด · Novice เปิด");
 });
