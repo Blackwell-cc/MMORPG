@@ -90,6 +90,9 @@
 .stage-creator .nm-swatches button:is(:hover,:focus-visible){box-shadow:0 0 0 .12em #fff1c4,0 0 .7em #ffcf6acc;translate:0 -1px}
 .stage-creator :is(.nm-submit,.stage-creator-back):is(:hover,:focus-visible):not(:disabled),.stage-creator-back:is(:hover,:focus-visible){border-color:#ffe7a6;box-shadow:0 0 .8em #ffcf6ab3,0 3px 0 #402610}
 .stage-creator :is(.nm-roll,.nm-undo,[data-lang]):is(:hover,:focus-visible){filter:brightness(1.15) drop-shadow(0 0 .35em #ffcf6acc)}
+/* ข้อความในหน้า (ลบแล้ว ยังอยู่ในเกม กำลังโหลด) อยู่บรรทัดเดียวกับคำโปรย: ซ่อนคำโปรยระหว่างมีข้อความ ไม่ให้ตัวหนังสือซ้อนกัน */
+.character-stages header p{transition:opacity .2s ease}
+.character-stages:has(.stage-message:not(:empty)) header p{opacity:0}
 @media (prefers-reduced-motion:reduce){
   .stage-figure canvas,.stage-slot::after{animation:none!important}
   .stage-slot::before,.stage-slot::after,.stage-seat *,.stage-seat *::before,.stage-seat *::after,.stage-creator *,.stage-creator-back{transition-duration:0s!important}

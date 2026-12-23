@@ -51,6 +51,24 @@ export class DeleteRequest<S> {
   }
 }
 
+/**
+ * ทำอะไรต่อเมื่อเซิร์ฟเวอร์ตอบ · กล่องอาจถูกปิดระหว่างรอ (Chrome: Esc ครั้งที่สองปิดกล่องได้แม้กันไว้)
+ * ลบแล้ว/ช่องว่างแล้ว = ใช้ช่องใหม่และแจ้งในหน้าเสมอ ไม่ว่ากล่องยังเปิดอยู่หรือไม่
+ * ปัญหา (ยังอยู่ในเกม ชื่อไม่ตรง เน็ตหลุด) = แจ้งในกล่องถ้ายังเปิด · ปิดไปแล้วแจ้งในหน้า ไม่เงียบ
+ */
+export type DeleteStep<S> =
+  | { seats: "use"; slots: S[]; page: string }
+  | { seats: "refetch"; page: string }
+  | { seats: "keep"; dialog: string; retypeName: boolean }
+  | { seats: "keep"; page: string };
+export function deleteAnswerStep<S>(outcome: DeleteOutcome<S>, dialogOpen: boolean, en: boolean): DeleteStep<S> {
+  if (outcome.kind === "deleted") return { seats: "use", slots: outcome.slots, page: en ? "Character deleted" : "ลบตัวละครแล้ว" };
+  if (outcome.kind === "empty") return { seats: "refetch", page: deleteProblemText("empty", en) };
+  const text = outcome.kind === "problem" ? deleteProblemText(outcome.reason, en) : en || !outcome.message ? deleteProblemText("", en) : outcome.message;
+  if (dialogOpen) return { seats: "keep", dialog: text, retypeName: outcome.kind === "problem" && outcome.reason === "name-mismatch" };
+  return { seats: "keep", page: text };
+}
+
 type Seat = { slot: string; character: { name: string } | null };
 
 /** ช่องที่เลือกหลังลบ: ช่องเดิมยังมีตัวละคร = เลือกช่องเดิม · ไม่มี = ตัวแรกที่เหลือ · ไม่เหลือเลย = ช่องเดิม (ปุ่มกลายเป็นสร้างตัวละคร) */

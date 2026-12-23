@@ -10,7 +10,7 @@ import { MageArt } from "../src/art/world/mage-art.ts";
 import { ArcherArt } from "../src/art/world/archer-art.ts";
 import { outfitReady } from "../src/art/world/outfit-layers.ts";
 import { lookBits, type WornGear } from "../src/logic/warrior-look.ts";
-import { DeleteRequest, deleteProblemText, seatKey, selectAfterDelete } from "./stage-delete.ts";
+import { DeleteRequest, deleteAnswerStep, seatKey, selectAfterDelete } from "./stage-delete.ts";
 import "./character-stages.css";
 
 type Character = {name:string;level:number;job:"novice"|"warrior"|"mage"|"archer";appearance:string;equipment:EquippedItem[]};
@@ -202,27 +202,33 @@ export async function showCharacterStages() {
     e.preventDefault();
     order[(at+(e.shiftKey?-1:1)+order.length)%order.length]?.focus();
   });
-  const afterDelete=(fresh:Slot[]|undefined,text:string)=>{
-    if(fresh)slots=fresh;
-    selected=selectAfterDelete(slots,selected);
-    buildSeats();dialog.close();update();say(text);buttons[selected]?.focus();
-  };
   q<HTMLFormElement>(".stage-delete-form").onsubmit=async e=>{
     e.preventDefault();
     const r=request;if(!r||!r.canSend(nameInput.value))return;
     const pending=r.send(nameInput.value,(path,body)=>accountPost<unknown>(path,body));
     busy=true;renderDelete();update();
     const outcome=await pending;
-    busy=false;
-    if(!outcome||request!==r){update();return;}
-    if(outcome.kind==="deleted")return afterDelete(outcome.slots,t("ลบตัวละครแล้ว","Character deleted"));
-    if(outcome.kind==="empty"){
-      let fresh:Slot[]|undefined;try{fresh=(await accountPost<{slots:Slot[]}>("characters")).slots;}catch{}
-      return afterDelete(fresh,deleteProblemText("empty",english));
+    if(!outcome){busy=false;update();return;}
+    // กล่องอาจปิดไปแล้วระหว่างรอ (Esc สองครั้ง): ผลลบยังต้องขึ้นในหน้า ปัญหาแจ้งในหน้าแทนกล่อง
+    const open=request===r&&dialog.open;
+    const step=deleteAnswerStep(outcome,open,english);
+    if(step.seats==="keep"){
+      busy=false;
+      if("dialog" in step){problem.textContent=step.dialog;renderDelete();update();if(step.retypeName){nameInput.focus();nameInput.select();}}
+      // กล่องปิดระหว่างส่ง: ปุ่มถังถูกปิดไว้ตอนนั้น โฟกัสจึงหลุดไปที่หน้า · พาโฟกัสกลับมาที่ถังของตัวนั้น
+      else {update();say(step.page);if(!document.activeElement||document.activeElement===document.body)(bins[selected]??buttons[selected])?.focus();}
+      return;
     }
-    problem.textContent=outcome.kind==="problem"?deleteProblemText(outcome.reason,english):english||!outcome.message?deleteProblemText("",english):outcome.message;
-    renderDelete();update();
-    if(outcome.kind==="problem"&&outcome.reason==="name-mismatch"){nameInput.focus();nameInput.select();}
+    let fresh:Slot[]|undefined=step.seats==="use"?step.slots:undefined;
+    if(step.seats==="refetch"){try{fresh=(await accountPost<{slots:Slot[]}>("characters")).slots;}catch{}}
+    busy=false;
+    if(fresh)slots=fresh;
+    selected=selectAfterDelete(slots,selected);
+    buildSeats();
+    if(request===r&&dialog.open)dialog.close();
+    update();say(step.page);
+    // ปุ่มถังที่โฟกัสอยู่หายไปกับช่องที่ลบ: ให้โฟกัสกลับมาที่ช่องที่เลือก (ถ้าผู้เล่นไม่ได้ไปโฟกัสที่อื่นแล้ว)
+    if(open||!document.activeElement||document.activeElement===document.body)buttons[selected]?.focus();
   };
   const activate=()=>{const slot=slots[selected];if(!slot||busy)return;if(slot.character)play(slot);else create(slot);};
   enter.onclick=activate;

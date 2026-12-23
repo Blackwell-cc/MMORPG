@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { DeleteRequest, deleteProblemText, sameName, seatKey, selectAfterDelete } from "../playtest/stage-delete.ts";
+import { DeleteRequest, deleteAnswerStep, deleteProblemText, sameName, seatKey, selectAfterDelete } from "../playtest/stage-delete.ts";
 
 type Character = { name: string; level: number; job: string };
 type Slot = { slot: "main" | "extra" | "third"; character: Character | null };
@@ -89,6 +89,34 @@ test("G1.29 replies from H's interface become the right outcome", async () => {
   assert.deepEqual(await down.send("Champ", async () => null), { kind: "failed" });
 });
 
+test("G1.29 an answer that arrives after the dialog was closed (Esc twice) still updates the page", async () => {
+  // ลบสำเร็จ: ใช้ช่องใหม่เสมอ ไม่ว่ากล่องเปิดหรือปิด
+  const fake = fakeAccount(roster());
+  const r = new DeleteRequest<Slot>("main", "Champ");
+  const pending = r.send("Champ", fake.post);
+  const dialogOpen = false; // Esc สองครั้งระหว่างรอ: กล่องปิดไปแล้ว
+  const outcome = (await pending)!;
+  const step = deleteAnswerStep(outcome, dialogOpen, false);
+  assert.equal(step.seats, "use");
+  assert.deepEqual(step.seats === "use" && step.slots.map((s) => s.character?.name ?? null), [null, "แชมป์น้อย", null], "ช่องที่ลบว่างทันที");
+  assert.deepEqual(deleteAnswerStep(outcome, true, false), step, "กล่องเปิดอยู่ก็ทำเหมือนกัน");
+  assert.equal("page" in step && step.page, "ลบตัวละครแล้ว");
+  const en = deleteAnswerStep(outcome, false, true);
+  assert.equal("page" in en && en.page, "Character deleted");
+
+  // ช่องว่างอยู่แล้ว: ขอรายชื่อใหม่และแจ้งในหน้า ทั้งกล่องเปิดและปิด
+  for (const open of [true, false]) assert.deepEqual(deleteAnswerStep<Slot>({ kind: "empty" }, open, false), { seats: "refetch", page: "ช่องนี้ว่างอยู่แล้ว" });
+
+  // ปัญหา: กล่องเปิด = ในกล่อง · กล่องปิด = ในหน้า ไม่เงียบ
+  const online = { kind: "problem", reason: "online" } as const;
+  assert.deepEqual(deleteAnswerStep<Slot>(online, true, false), { seats: "keep", dialog: "ตัวละครนี้ยังอยู่ในเกม ออกจากเกมก่อนแล้วลองใหม่", retypeName: false });
+  assert.deepEqual(deleteAnswerStep<Slot>(online, false, false), { seats: "keep", page: "ตัวละครนี้ยังอยู่ในเกม ออกจากเกมก่อนแล้วลองใหม่" });
+  assert.deepEqual(deleteAnswerStep<Slot>({ kind: "problem", reason: "name-mismatch" }, true, true), { seats: "keep", dialog: "The name does not match. Type it exactly as shown.", retypeName: true });
+  assert.deepEqual(deleteAnswerStep<Slot>({ kind: "failed", message: "คำขอมากเกินไป กรุณารอสักครู่" }, false, false), { seats: "keep", page: "คำขอมากเกินไป กรุณารอสักครู่" });
+  assert.deepEqual(deleteAnswerStep<Slot>({ kind: "failed", message: "Too many requests" }, false, true), { seats: "keep", page: "Could not delete the character. Try again." }, "อังกฤษไม่ใช้ข้อความไทยจากเซิร์ฟเวอร์");
+  assert.deepEqual(deleteAnswerStep<Slot>({ kind: "failed" }, true, false), { seats: "keep", dialog: "ลบตัวละครไม่สำเร็จ กรุณาลองใหม่", retypeName: false });
+});
+
 test("G1.29 every reason has its own Thai and English text; online uses the owner's wording", () => {
   assert.equal(deleteProblemText("online", false), "ตัวละครนี้ยังอยู่ในเกม ออกจากเกมก่อนแล้วลองใหม่");
   const reasons = ["online", "name-mismatch", "empty", "something-new"];
@@ -131,10 +159,13 @@ test("G1.29 the delete dialog: Cancel has focus first, Esc closes, Thai and Engl
   assert.match(page, /const order=\[nameInput,cancel,confirm\]\.filter\(x=>!x\.disabled\);/);
   assert.match(page, /dialog\.addEventListener\("cancel",e=>\{if\(request\?\.sending\)e\.preventDefault\(\);\}\);/, "Esc ปิดได้ ยกเว้นระหว่างส่ง");
   assert.match(page, /t\("ลบแล้วเล่นตัวนี้ต่อไม่ได้","[^"]+"\)/);
-  assert.match(page, /t\("ลบตัวละครแล้ว","Character deleted"\)/);
   assert.match(page, /r\.send\(nameInput\.value,\(path,body\)=>accountPost<unknown>\(path,body\)\)/);
-  assert.match(page, /buildSeats\(\);dialog\.close\(\);update\(\);say\(text\);/);
-  assert.doesNotMatch(page.slice(page.indexOf("const afterDelete")), /location\.(reload|assign)\(\)/, "ลบแล้วไม่รีโหลดหน้า");
+  // ผลที่ตอบกลับใช้เสมอแม้กล่องปิดไปแล้วระหว่างรอ (เดิม request!==r แล้วออกเลย ช่องค้างตัวที่ลบไปแล้ว)
+  assert.match(page, /const open=request===r&&dialog\.open;\n\s*const step=deleteAnswerStep\(outcome,open,english\);/);
+  assert.doesNotMatch(page, /request!==r/);
+  assert.match(page, /buildSeats\(\);\n\s*if\(request===r&&dialog\.open\)dialog\.close\(\);\n\s*update\(\);say\(step\.page\);/);
+  assert.match(page, /else \{update\(\);say\(step\.page\);if\(!document\.activeElement\|\|document\.activeElement===document\.body\)\(bins\[selected\]\?\?buttons\[selected\]\)\?\.focus\(\);\}/, "กล่องปิดแล้วและมีปัญหา = แจ้งในหน้า โฟกัสกลับที่ถัง");
+  assert.doesNotMatch(page.slice(page.indexOf("const step=deleteAnswerStep")), /location\.(reload|assign)\(\)/, "ลบแล้วไม่รีโหลดหน้า");
 });
 
 test("G1.29 pointing and chosen light use CSS on the approved art only; breathing stops with reduced motion", () => {
@@ -147,6 +178,7 @@ test("G1.29 pointing and chosen light use CSS on the approved art only; breathin
   assert.match(css, /\.stage-slots \.stage-seat:is\(:hover,:focus-within\) canvas\{translate:0 -2\.2%;filter:drop-shadow/, "ชี้ = ยกตัวและแสงตามเส้นตัว");
   assert.match(css, /\.stage-seat:not\(\.has-character\):is\(:hover,:focus-within\) \.stage-name-new\{display:block\}/, "ชี้ช่องว่าง = สร้างตัวละครใหม่");
   assert.match(css, /\.stage-figure canvas\{transform-origin:50% 94%;[^}]*animation:stage-breathe/, "หายใจจากเท้า");
+  assert.match(css, /\.character-stages:has\(\.stage-message:not\(:empty\)\) header p\{opacity:0\}/, "ข้อความในหน้าไม่ซ้อนคำโปรย");
   const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion:reduce)"));
   assert.match(reduced, /\.stage-figure canvas,\.stage-slot::after\{animation:none!important\}/);
   // กฎหรี่ตัวที่ไม่ได้เลือกต้องเบากว่ากฎชี้ ไม่งั้นชี้ตัวอื่นแล้วไม่มีแสง
