@@ -102,7 +102,7 @@ async function main(): Promise<void> {
   const farm = FARM_CROWD[mapId]!;
   const size = { "hollowwood-01": maps.HOLLOWWOOD_01, "forest-stairs-01": maps.FOREST_STAIRS, "watchtower-01": maps.WATCHTOWER, "caravan-camp-01": maps.CARAVAN_CAMP, "windmill-bluff-01": maps.WINDMILL_BLUFF, "amber-root-01": maps.AMBER_ROOT }[mapId]!;
   const entrance = size.links!.find((l) => l.id === farm.entrance)!.arrive;
-  const input = farmCrowdInput({ width: size.width, height: size.height }, farm.rules, open, live.old, entrance);
+  const input = farmCrowdInput({ width: size.width, height: size.height }, farm.rules, open, live.old, entrance, farm.spotsPerMonster);
   const plan = planCrowd(input);
   const { sites } = plan;
   console.log(`// สร้างด้วย tools/farm-crowd-plan.mts ${mapId} (${new Date().toLocaleDateString("sv-SE")} · จุดเดิมของ Codex ${live.old.length} จุด · ที่วางได้ร่วมทุกชุดสวิตช์)`);

@@ -21,6 +21,8 @@ export interface CrowdRules {
   cellH: number;
   /** ห่างขอบแมพ (แถบป่าหรือหน้าผารอบแมพ) · บนห่างกว่าเพราะภาพมอนสูงขึ้นจากเท้า */
   edge: { top: number; bottom: number; side: number };
+  /** (G6.78) พื้นที่สี่เหลี่ยมที่เดินได้แต่ภาพเป็นป่าทึบหรือหน้าผา (มุมแมพ แนวผาเฉียง) ที่ขอบตรงครอบไม่ได้ · ไม่ใส่ = ไม่มี */
+  avoid?: readonly { x0: number; y0: number; x1: number; y1: number }[];
   /** ใต้ภาพของสูง (ต้นไม้ หน้าผา สิ่งก่อสร้าง สูงตั้งแต่ minHeight): ชนแค่โคน แต่ภาพบังมอนที่ยืนหลัง
    *  กว้าง halfWidth × ความสูงภาพ (+ ตัวมอน 22) จากโคนขึ้นไป up × ความสูง และลงมา down px */
   canopy: { minHeight: number; halfWidth: number; up: number; down: number };
@@ -106,6 +108,7 @@ export function openGround(layout: MapLayout, world: CollisionWorld, rules: Crow
   const links = layout.links ?? [];
   return (p) =>
     p.x >= rules.edge.side && p.y >= rules.edge.top && p.x <= world.width - rules.edge.side && p.y <= world.height - rules.edge.bottom &&
+    !(rules.avoid ?? []).some((a) => p.x >= a.x0 && p.x <= a.x1 && p.y >= a.y0 && p.y <= a.y1) &&
     reach(p.x, p.y) && !isBlocked(world, p.x, p.y, rules.clearance) && !canopy(p) &&
     Math.hypot(p.x - layout.spawn.x, p.y - layout.spawn.y) >= rules.spawnSafe &&
     !links.some((l) => Math.hypot(p.x - l.x, p.y - l.y) < rules.gateSafe || Math.hypot(p.x - l.arrive.x, p.y - l.arrive.y) < rules.gateSafe);

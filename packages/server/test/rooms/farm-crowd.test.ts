@@ -2,16 +2,16 @@
 // ไม่โผล่ทับผู้เล่นหรือของบนพื้น · ค่ามอน (HP ดาเมจ EXP ของดรอป) เท่าเดิม · จุดเพิ่มใช้ได้ทั้งตอนไม่เปิดสวิตช์ ชุดของลิงก์ออนไลน์ และเปิดทุกแมพ
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FARM_CROWD, FARM_CROWD_RESPAWN_MS, FARM_PICK, farmCrowdInput, farmCrowdPlans, farmSiteDef } from "@upclass/shared/data/farm-crowd.ts";
+import { FARM_CROWD, FARM_CROWD_RESPAWN_MS, FARM_MAX_PER_MAP, FARM_PICK, farmCrowdInput, farmCrowdPlans, farmSiteDef } from "@upclass/shared/data/farm-crowd.ts";
 import { openGround, planCrowd, reachFrom } from "@upclass/shared/data/field-crowd.ts";
-import { FOREST_SITES, STAIRS_SITES } from "@upclass/shared/data/forest-monsters.ts";
-import { FOREST_STAIRS, HOLLOWWOOD_01, type MapLayout } from "@upclass/shared/data/maps.ts";
+import { AMBER_SITES, CAMP_SITES, FOREST_SITES, MILL_SITES, STAIRS_SITES, TOWER_SITES } from "@upclass/shared/data/forest-monsters.ts";
+import { AMBER_ROOT, CARAVAN_CAMP, FOREST_STAIRS, HOLLOWWOOD_01, WATCHTOWER, WINDMILL_BLUFF, type MapLayout } from "@upclass/shared/data/maps.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import type { YoungleafSite } from "@upclass/shared/data/youngleaf.ts";
 import { compileCollision } from "@upclass/shared/rules/collision.ts";
 import { createServer } from "../../src/app.ts";
 import { configureFieldRoom, resetFieldRoomConfig } from "../../src/rooms/config.ts";
-import { ForestStairsRoom, HollowwoodRoom } from "../../src/rooms/FieldRoom.ts";
+import { AmberRootRoom, CaravanCampRoom, ForestStairsRoom, HollowwoodRoom, WatchtowerRoom, WindmillBluffRoom } from "../../src/rooms/FieldRoom.ts";
 import { planYoungleaf } from "../../src/rooms/spawns.ts";
 import { DropState } from "../../src/rooms/state.ts";
 import { RESPAWN_DROP_CLEAR } from "../../src/rooms/respawn-spot.ts";
@@ -19,10 +19,14 @@ import { memorySaves } from "../persistence/temp-save.ts";
 import { bootFreePort } from "./boot-free-port.ts";
 import { openReports } from "../../../../tools/farm-crowd-plan.mts";
 
-type FarmRoomClass = typeof HollowwoodRoom | typeof ForestStairsRoom;
+type FarmRoomClass = typeof HollowwoodRoom | typeof ForestStairsRoom | typeof WatchtowerRoom | typeof CaravanCampRoom | typeof WindmillBluffRoom | typeof AmberRootRoom;
 const MAPS: { layout: MapLayout; codex: readonly YoungleafSite[]; room: FarmRoomClass }[] = [
   { layout: HOLLOWWOOD_01, codex: FOREST_SITES, room: HollowwoodRoom },
   { layout: FOREST_STAIRS, codex: STAIRS_SITES, room: ForestStairsRoom },
+  { layout: WATCHTOWER, codex: TOWER_SITES, room: WatchtowerRoom },
+  { layout: CARAVAN_CAMP, codex: CAMP_SITES, room: CaravanCampRoom },
+  { layout: WINDMILL_BLUFF, codex: MILL_SITES, room: WindmillBluffRoom },
+  { layout: AMBER_ROOT, codex: AMBER_SITES, room: AmberRootRoom },
 ];
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -32,13 +36,16 @@ function oldSites(layout: MapLayout, codex: readonly YoungleafSite[]) {
 
 test("แมพฟาร์ม: จุดเพิ่มใช้แถวมอนที่มีอยู่ ค่ามอนเท่าเดิม เปลี่ยนแค่เกิดใหม่ 4 วินาที · รหัสไม่ซ้ำ", () => {
   assert.equal(FARM_CROWD_RESPAWN_MS, 4000);
-  assert.deepEqual(Object.keys(FARM_CROWD).sort(), [FOREST_STAIRS.id, HOLLOWWOOD_01.id].sort());
+  assert.deepEqual(Object.keys(FARM_CROWD).sort(), MAPS.map((m) => m.layout.id).sort());
   for (const { layout, codex } of MAPS) {
     const farm = FARM_CROWD[layout.id]!;
     const old = oldSites(layout, codex);
-    // ราว 100 ตัวต่อแมพ (ทุ่งใบอ่อน 107) · จุดเดิมของ Codex 36 จุดอยู่ครบ
-    assert.equal(old.length, 36, layout.id);
-    assert.ok(old.length + farm.sites.length >= 90 && old.length + farm.sites.length <= 110, `${layout.id} รวม ${old.length + farm.sites.length}`);
+    // จุดเดิมของ Codex อยู่ครบ · รวมไม่เกิน FARM_MAX_PER_MAP (ทุ่งใบอ่อน 107) · แมพเล็กได้น้อยกว่าตามความหนาแน่นเดิม
+    // แมพที่ตั้ง spotsPerMonster (พื้นโล่งมาก) ต้องได้ใกล้เพดาน
+    const total = old.length + farm.sites.length;
+    assert.equal(old.length, codex.length, layout.id);
+    assert.ok(total <= FARM_MAX_PER_MAP && total >= 55 && farm.sites.length >= 20, `${layout.id} รวม ${total}`);
+    if (farm.spotsPerMonster !== undefined) assert.ok(total >= FARM_MAX_PER_MAP - 10, `${layout.id} รวม ${total}`);
     const plans = farmCrowdPlans(layout.id);
     assert.equal(plans.length, farm.sites.length);
     const ids = [...old.map((o) => o.id), ...plans.map((p) => p.id)];
@@ -97,7 +104,7 @@ test("แมพฟาร์ม: ไม่เปิดสวิตช์ ชุ�
     }
     for (const s of farm.sites) spots.forEach((set, i) => assert.ok(set.has(`${s.x},${s.y}`), `${layout.id} ${s.id} วางไม่ได้ในชุด ${reports[i]!.set}`));
     const entrance = layout.links!.find((l) => l.id === farm.entrance)!.arrive;
-    const plan = planCrowd(farmCrowdInput(layout, farm.rules, (p) => spots.every((set) => set.has(`${p.x},${p.y}`)), live.old, entrance));
+    const plan = planCrowd(farmCrowdInput(layout, farm.rules, (p) => spots.every((set) => set.has(`${p.x},${p.y}`)), live.old, entrance, farm.spotsPerMonster));
     assert.deepEqual(plan.sites, farm.sites, `${layout.id}: รันใหม่ tools/farm-crowd-plan.mts ${layout.id}`);
   }
 });
@@ -118,12 +125,12 @@ async function farmRooms(t: import("node:test").TestContext, klass: FarmRoomClas
 }
 
 for (const { layout, codex, room: klass } of MAPS) {
-  test(`ห้อง ${layout.id}: จุดเดิม 36 ตำแหน่งเดิม + จุดเพิ่ม เกิดใหม่ 4 วินาที ไม่ทับของบนพื้น · farmCrowd false = 36 จุด 8 วินาทีแบบก่อน G6.78`, async (t) => {
+  test(`ห้อง ${layout.id}: จุดเดิมของ Codex ตำแหน่งเดิม + จุดเพิ่ม เกิดใหม่ 4 วินาที ไม่ทับของบนพื้น · farmCrowd false = จุดเดิม 8 วินาทีแบบก่อน G6.78`, async (t) => {
     const { before, room } = await farmRooms(t, klass);
     const old = oldSites(layout, codex);
     const farm = FARM_CROWD[layout.id]!;
-    assert.equal(before.state.monsters.size, 36, layout.id);
-    assert.equal(room.state.monsters.size, 36 + farm.sites.length, layout.id);
+    assert.equal(before.state.monsters.size, old.length, layout.id);
+    assert.equal(room.state.monsters.size, old.length + farm.sites.length, layout.id);
     for (const o of old) {
       const a = before.monster(o.id);
       const b = room.monster(o.id);
