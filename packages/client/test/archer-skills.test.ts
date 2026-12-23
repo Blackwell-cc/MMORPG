@@ -126,14 +126,15 @@ test("Archer MP • board follows server costs, passives and normal arrows stay 
 });
 
 test("Archer MP • sustained shooting outpaces regeneration from a full starting pool",()=>{
-  for(const [id,period] of [[BRAND.id,ARCHER_BRAND.cooldownMs],[VOLLEY.id,ARCHER_VOLLEY.durationMs]] as const){
+  // (G4.26) Volley costs 6 MP now, so the same pool lasts about 14 seconds of non-stop casting (it was 25 at 4 MP).
+  for(const [id,period,min,max] of [[BRAND.id,ARCHER_BRAND.cooldownMs,18000,30000],[VOLLEY.id,ARCHER_VOLLEY.durationMs,12000,18000]] as const){
     const cost=skillMpCost(id);
     let pool={mp:Number(GROWTH.mp.max),carry:0}, casts=0;
     while(pool.mp>=cost && casts<100){
       pool=regenMp(pool.mp-cost,GROWTH.mp.max,pool.carry,period);
       casts++;
     }
-    assert.ok(casts*period>=18000 && casts*period<=30000);
+    assert.ok(casts*period>=min && casts*period<=max,id+" "+casts*period+" ms");
     assert.ok(pool.mp<cost);
   }
 });

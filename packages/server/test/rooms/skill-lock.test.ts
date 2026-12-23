@@ -47,7 +47,7 @@ test("Q: เมาส์ชี้ทางตรงข้าม (180 องศ�
   const a = await join(colyseus, room, "key-skill-lock-away", "A");
   const ev = await skill(room, a, "q-away", { x: 800, y: 800 });
   await until(() => a.hits.some((h) => h.targetId === "slime-1"), "สไลม์โดน");
-  assert.equal(hpOf(room, "slime-1"), HP - DAMAGE, "โดนเต็ม 74 ครั้งเดียว");
+  assert.equal(hpOf(room, "slime-1"), HP - DAMAGE, "โดนเต็มดาเมจดาบกวาดครั้งเดียว");
   assert.equal(ev.targetId, "slime-1");
   assert.equal(ev.angle, 0, "ทิศท่า = ทางสไลม์ (ขวา) ไม่ใช่ทางเมาส์ (ซ้าย = π)");
   assert.equal(room.state.players.get(a.sessionId)!.facing, 0, "ตัวละครหันหาสไลม์");

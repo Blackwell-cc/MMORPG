@@ -10,6 +10,7 @@ test("Novice previews show the exact new VIT and INT effects without legacy Warr
 });
 test("Archer DEX preview works after its permanent bonus and preserves invested points",()=>{
  const added={dex:15,agi:9,vit:3},src:PreviewSource={level:10,jobId:"archer",stats:noviceStats(added,"archer"),skillRanks:{},combat:noviceCombat(10,"archer",added)};
- assert.deepEqual(Object.fromEntries(statPreview(src,{dex:1}).map(x=>[x.key,x.delta])),{atk:1});
+ // (G4.29) DEX also raises penetration (G4.28), shown with the + so the player sees what DEX does
+ assert.deepEqual(Object.fromEntries(statPreview(src,{dex:1}).map(x=>[x.key,x.delta])),{atk:1,penetrationPct:0.5});
  assert.equal(src.stats.dex,25);
 });

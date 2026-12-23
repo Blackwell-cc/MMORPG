@@ -10,6 +10,7 @@ import { NEAR_BOX, inBox, nearCentre } from "@upclass/shared/rules/near-box.ts";
 import { distance, huntSupplies, autoChoice, autoLoad, autoSaved, canHunt, huntOrder, huntingSkills, autoArea, autoSites, AreaSync, SITE_SKIP_MS, siteTaken, siteWait,
   autoJump, huntTypes,
   type AutoChoice, type AutoSite, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
+import { AutoCoins } from "../logic/auto-coins.ts";
 import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, releaseStalled, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
 import { waterBetween } from "../logic/auto-water.ts";
@@ -133,6 +134,19 @@ export class AutoControl {
   get active() { return !!this.run; }
   get open() { return this.win.isOpen; }
 
+  /** (G4.26) เงินของรอบ AUTO (ประมาณ): เริ่มนับใหม่ตอนเปิด AUTO ค้างไว้ตอนหยุด · นับเฉพาะผลที่เซิร์ฟเวอร์ยืนยัน */
+  private readonly coins = new AutoCoins();
+  private moneyAt = 0;
+  private money(now = performance.now()) { return this.coins.view(now, this.host.read().bag); }
+  /** เซิร์ฟเวอร์ยืนยันว่าเก็บของได้ qty ชิ้น (คำตอบซ้ำของคำขอเดิมไม่นับ) */
+  picked(requestId:string, itemTypeId:string, qty:number) {
+    if (this.run) this.coins.picked(requestId, itemTypeId, qty, performance.now());
+  }
+  /** เซิร์ฟเวอร์ตอบผลใช้ยา (ใช้เองหรือ AUTO ใช้) · นับเฉพาะที่ใช้ได้จริง */
+  used(r:{requestId:string; itemTypeId:string; ok:boolean}) {
+    if (this.run && r.ok) this.coins.used(r.requestId, r.itemTypeId, performance.now());
+  }
+
   /** ค่าตั้งที่ล่าไม่ได้ (ใช้ตอนเริ่ม ตอนติ๊กในหน้าต่าง และระหว่างล่า) · ไม่มีปัญหา = undefined */
   private problem(config:AutoChoice, cur:Situation):string|undefined {
     const h = this.host;
@@ -172,6 +186,7 @@ export class AutoControl {
       this.avoid.clear();
       this.stalled.clear();
       this.stall.clear();
+      this.coins.start(performance.now());
       h.hud.setAuto?.(true);
       h.hud.notice("AUTO เริ่มล่า · เดินเองหรือกด AUTO เพื่อหยุด", "info");
       return undefined;
@@ -197,7 +212,7 @@ export class AutoControl {
     }
     this.win.open({config:structuredClone(this.config),slots:h.potions.slots.entries(),
       ranks:s.ranks ?? {}, mage:!!s.me.mageTrial,archer:!!s.me.archerTrial,area:h.mapName(mapId),types,isField:mapId === FIRST_MAP.id,inParty:!!h.party.partyId(),
-      following:!!h.party.followPos(),running:!!this.run,note:note ?? this.problem(this.config, s),change,go,party:()=>{ this.win.close(); h.party.toggleWindow(); }});
+      following:!!h.party.followPos(),running:!!this.run,money:this.money(),note:note ?? this.problem(this.config, s),change,go,party:()=>{ this.win.close(); h.party.toggleWindow(); }});
   }
 
   pickupFailed(id:string, full:boolean) {
@@ -210,8 +225,10 @@ export class AutoControl {
     if (!this.run) return;
     this.run = undefined;
     this.syncArea(undefined, performance.now());
+    this.coins.stop(performance.now());
     this.host.cancel();
     this.host.hud.setAuto?.(false);
+    if (this.win.isOpen) this.win.setMoney(this.money());
     this.win.setRunning(false, reason ? "AUTO · " + reason : undefined);
     if (reason) this.host.hud.notice("AUTO · " + reason,"info");
   }
@@ -276,6 +293,11 @@ export class AutoControl {
       return this.stop("อยู่ใกล้ประตูย้ายแผนที่");
     if (c.leave && r.party && r.party !== h.party.partyId()) return this.stop("ออกจากปาร์ตี้");
     if (r.following !== h.party.followingId()) return this.stop("เปลี่ยนการติดตาม");
+    // (G4.26) หน้าต่างเปิดระหว่างล่า: แถบเงินตามทุกครึ่งวินาที
+    if (this.win.isOpen && now >= this.moneyAt) {
+      this.moneyAt = now + 500;
+      this.win.setMoney(this.coins.view(now, bag));
+    }
     if (now < r.next) return;
     r.next = now + 140;
     // (G18.73) ห้องส่งเฉพาะมอนใกล้ตัว: ห้องใหม่ หรือห้องย้ายตัวเรา = ส่งพื้นที่ล่าอีกครั้ง · ย้ายไกลเกิน 2,500 จากจุดเริ่ม = ใช้ตำแหน่งใหม่เป็นจุดเริ่ม

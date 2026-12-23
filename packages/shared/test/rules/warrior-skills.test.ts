@@ -7,8 +7,11 @@ import {
   WARRIOR_BASH,
   WARRIOR_CLEAVE,
   WARRIOR_GUARD,
+  WARRIOR_QUAKE,
   WARRIOR_RALLY,
+  WARRIOR_SKILL1,
   WARRIOR_SKILLS,
+  WARRIOR_STORM,
   WARRIOR_THRUST,
   guardedDamage,
   warriorGuardBuff,
@@ -37,13 +40,12 @@ test("5 สกิลอยู่ใน WARRIOR_SKILLS และ MOVES · เว�
   }
 });
 
-test("ดาเมจตามระดับ = round(74 × (ฐาน + เพิ่มต่อระดับ × (ระดับ − 1)) / 120) · ตารางท่าเก็บค่าระดับ 1", () => {
-  assert.deepEqual([1, 2, 10].map((r) => warriorSkillDamage("warrior.thrust", r)), [83, 93, 167]);
-  assert.deepEqual([1, 2].map((r) => warriorSkillDamage("warrior.bash", r)), [62, 71]);
-  assert.deepEqual([1, 2].map((r) => warriorSkillDamage("warrior.cleave", r)), [130, 145]);
+test("ดาเมจตามระดับ = round(60 × (ฐาน + เพิ่มต่อระดับ × (ระดับ − 1)) / 120) · บัฟตั้งโล่ตามระดับ", () => {
+  assert.deepEqual([1, 2, 10].map((r) => warriorSkillDamage("warrior.thrust", r)), [68, 75, 135]);
+  assert.deepEqual([1, 2].map((r) => warriorSkillDamage("warrior.bash", r)), [50, 58]);
+  assert.deepEqual([1, 2].map((r) => warriorSkillDamage("warrior.cleave", r)), [105, 118]);
   assert.equal(warriorSkillDamage("warrior.thrust", 0), 0, "ยังไม่เรียน = 0");
-  assert.equal(warriorSkillDamage("warrior.skill1", 3, 74), 74, "ดาบกวาดคงค่าเดิม");
-  for (const m of [WARRIOR_THRUST, WARRIOR_BASH, WARRIOR_CLEAVE]) assert.equal(m.beats[0]!.damage, warriorSkillDamage(m.moveId, 1));
+  assert.equal(warriorSkillDamage("warrior.skill1", 3, 60), 60, "ดาบกวาดไม่มีตารางตามระดับ ใช้ค่าของท่า");
   // (V108) ตั้งโล่ = บัฟ DEF ตามระดับ · ระดับเกิน 5 ใช้ค่าระดับ 5 · ค่าทดลอง ยังไม่อนุมัติ
   assert.deepEqual([0, 1, 2, 3, 4, 5, 10].map(warriorGuardBuff), [
     { defPct: 0, durationMs: 0 }, { defPct: 10, durationMs: 8000 }, { defPct: 15, durationMs: 8000 }, { defPct: 20, durationMs: 8000 },
@@ -51,6 +53,12 @@ test("ดาเมจตามระดับ = round(74 × (ฐาน + เพ�
   ]);
   // ดาเมจ × 100 ÷ (100 + DEF%) ปัดเศษ ขั้นต่ำ 1 · ดาเมจ 0 คง 0
   assert.deepEqual([[100, 10], [100, 30], [6, 10], [1, 30], [0, 30], [50, 0]].map(([d, p]) => guardedDamage(d!, p!)), [91, 77, 5, 1, 0, 50]);
+});
+
+test("ตารางท่าเก็บดาเมจระดับ 1 ค่าเดียวกับสูตร", () => {
+  assert.equal(WARRIOR_SKILL1.beats[0]!.damage, 60);
+  const moves = [WARRIOR_THRUST, WARRIOR_BASH, WARRIOR_CLEAVE, WARRIOR_STORM, WARRIOR_QUAKE];
+  assert.deepEqual(moves.map((m) => [m.moveId, m.beats[0]!.damage]), moves.map((m) => [m.moveId, warriorSkillDamage(m.moveId, 1)]));
 });
 
 test("วงรี: hypot(dx, dy / yScale) <= radius · กระแทกโล่: วงหน้าตัว · คำรามกว้างกว่าผ่าหนัก", () => {

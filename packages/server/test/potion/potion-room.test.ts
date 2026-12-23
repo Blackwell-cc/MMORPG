@@ -350,17 +350,17 @@ const CART = [
 ];
 const CART_COST = 2 * priceOf(POTION) + priceOf(MID) + priceOf(BIG);
 
-test("รอบ 2 คุยกับแม่ค้าน้ำยา: เปิดร้าน ขายยา 3 ขนาด (12/30/75) รับซื้อเฉพาะยา · ร้านรับซื้อไม่ขายอะไร รับทุกอย่างที่มีราคา", async () => {
+test("รอบ 2 คุยกับแม่ค้าน้ำยา: เปิดร้าน ขายยา 3 ขนาด (HP 8/18/42 · MP 5/18/42) รับซื้อเฉพาะยา · ร้านรับซื้อไม่ขายอะไร รับทุกอย่างที่มีราคา", async () => {
   const seller = await enterTown("potion-r2-open", { layout: NEAR_BUYER });
   const open = (await ask<InteractionEvent>(seller.c, C2S.interact, { requestId: "open-seller", targetId: BUYER.id })).msg as InteractionEvent;
   assert.equal(open.kind, "shop");
   assert.deepEqual(open.shop!.stock, [
-    { itemTypeId: POTION, price: 12 },
-    { itemTypeId: MID, price: 30 },
-    { itemTypeId: BIG, price: 75 },
-    { itemTypeId: ITEM.mpPotionS, price: 12 },
-    { itemTypeId: ITEM.mpPotionM, price: 30 },
-    { itemTypeId: ITEM.mpPotionL, price: 75 },
+    { itemTypeId: POTION, price: 8 },
+    { itemTypeId: MID, price: 18 },
+    { itemTypeId: BIG, price: 42 },
+    { itemTypeId: ITEM.mpPotionS, price: 5 },
+    { itemTypeId: ITEM.mpPotionM, price: 18 },
+    { itemTypeId: ITEM.mpPotionL, price: 42 },
   ]);
   assert.deepEqual(open.shop!.offers.map((o) => o.itemTypeId).sort(), [BIG, MID, POTION, MP_S, MP_M, MP_L].sort());
   await seller.c.sdk.leave();
@@ -380,7 +380,7 @@ test("รอบ 2 ขายตามร้าน: แม่ค้ารับย
   await give(seller.c.playerId, ITEM.slimeJelly, 3);
   const sold = (await ask<SellResult>(seller.c, C2S.sell, { requestId: "sell-big", npcId: BUYER.id, itemTypeId: BIG, qty: 1 })).msg as SellResult;
   assert.equal(sold.ok, true);
-  assert.equal(sold.coinsGained, 37);
+  assert.equal(sold.coinsGained, 21);
   const jelly = (await ask<SellResult>(seller.c, C2S.sell, { requestId: "sell-jelly", npcId: BUYER.id, itemTypeId: ITEM.slimeJelly, qty: 1 })).msg as SellResult;
   assert.equal(jelly.ok, false);
   assert.equal(jelly.reason, "not-sellable");
@@ -388,7 +388,7 @@ test("รอบ 2 ขายตามร้าน: แม่ค้ารับย
 
   const trader = await enterTown("potion-r2-sell", { layout: NEAR_TRADER });
   const big = (await ask<SellResult>(trader.c, C2S.sell, { requestId: "sell-big-2", npcId: TRADER.id, itemTypeId: BIG, qty: 1 })).msg as SellResult;
-  assert.equal(big.coinsGained, 37);
+  assert.equal(big.coinsGained, 21);
   const j = (await ask<SellResult>(trader.c, C2S.sell, { requestId: "sell-jelly-2", npcId: TRADER.id, itemTypeId: ITEM.slimeJelly, qty: 3 })).msg as SellResult;
   assert.equal(j.ok, true);
   const bag = await bagOf(trader.c.playerId);
@@ -437,7 +437,7 @@ test("รอบ 2 ตะกร้าไม่ผ่าน: ไกลร้าน
   const r = (await buyCart(poor.c, "poor-cart-dup", [{ itemTypeId: BIG, qty: 1 }, { itemTypeId: BIG, qty: 9 }])).msg;
   assert.equal(r.reason, "duplicate-item");
   assert.equal(r.failedItemTypeId, BIG);
-  const p = (await buyCart(poor.c, "poor-cart-2", [{ itemTypeId: BIG, qty: 7 }])).msg;
+  const p = (await buyCart(poor.c, "poor-cart-2", [{ itemTypeId: BIG, qty: Math.floor(500 / priceOf(BIG)) + 1 }])).msg;
   assert.equal(p.reason, "not-enough-coins");
   assert.equal(p.coinsSpent, 0);
   const bag = await bagOf(poor.c.playerId);
@@ -512,12 +512,12 @@ function setMp(room: FieldRoom, c: Client, mp: number) {
   rt.mpCarry = 0;
 }
 
-test("(ยา MP) ค่าทดลอง: เล็ก 16 กลาง 40 ใหญ่ 100 MP ไม่ฟื้น HP · คูลดาวน์ 3 วินาทีกลุ่ม mp · แม่ค้าขาย 12/30/75", () => {
+test("(ยา MP) ค่าทดลอง: เล็ก 30 กลาง 80 ใหญ่ 200 MP ไม่ฟื้น HP · คูลดาวน์ 3 วินาทีกลุ่ม mp · แม่ค้าขาย 5/18/42", () => {
   assert.deepEqual(
     [MP_S, MP_M, MP_L].map((t) => [CONSUMABLES[t]!.mp, CONSUMABLES[t]!.heal, CONSUMABLES[t]!.cooldownMs, CONSUMABLES[t]!.cooldownGroup]),
-    [[16, 0, 3000, "mp"], [40, 0, 3000, "mp"], [100, 0, 3000, "mp"]],
+    [[30, 0, 3000, "mp"], [80, 0, 3000, "mp"], [200, 0, 3000, "mp"]],
   );
-  assert.deepEqual([MP_S, MP_M, MP_L].map((t) => buyPriceOf(BUYER.id, t)), [12, 30, 75]);
+  assert.deepEqual([MP_S, MP_M, MP_L].map((t) => buyPriceOf(BUYER.id, t)), [5, 18, 42]);
 });
 
 test("(ยา MP) ฟื้นมานาไม่เกิน MP สูงสุด ไม่แตะ HP · หัก 1 ขวด · เจ้าของได้ S2C.growth ค่าใหม่", async () => {
@@ -533,20 +533,20 @@ test("(ยา MP) ฟื้นมานาไม่เกิน MP สูงส�
   setMp(room, c, max - 100);
   const r = (await useItem(c, "mp-1", MP_M)).msg;
   assert.equal(r.ok, true, JSON.stringify(r));
-  assert.deepEqual([r.mpRestored, r.mpAfter, r.healed, r.hpAfter], [40, max - 60, 0, hp0]);
+  assert.deepEqual([r.mpRestored, r.mpAfter, r.healed, r.hpAfter], [80, max - 20, 0, hp0]);
   assert.ok(r.readyAt > 0);
-  assert.equal(rt.growth.mp, max - 60);
+  assert.equal(rt.growth.mp, max - 20);
   assert.equal(me.hp, hp0, "ยา MP ไม่ฟื้น HP");
   assert.equal(qtyOf(await bagOf(c.playerId), MP_M), 1);
   room.advance(50);
-  await until(() => growths.at(-1)?.mp === max - 60, "เครื่องผู้เล่นเห็นมานาใหม่ (S2C.growth)");
+  await until(() => growths.at(-1)?.mp === max - 20, "เครื่องผู้เล่นเห็นมานาใหม่ (S2C.growth)");
 
   await give(c.playerId, MP_S, 1);
   assert.equal((await useItem(c, "mp-small-block", MP_S)).msg.reason, "cooldown");
   room.advance(CONSUMABLES[MP_S]!.cooldownMs);
   setMp(room, c, max - 31);
   const vial = (await useItem(c, "mp-small", MP_S)).msg;
-  assert.deepEqual([vial.ok, vial.mpRestored, vial.mpAfter, vial.healed], [true, 16, max - 15, 0]);
+  assert.deepEqual([vial.ok, vial.mpRestored, vial.mpAfter, vial.healed], [true, 30, max - 1, 0]);
   assert.equal(qtyOf(await bagOf(c.playerId), MP_S), 0);
 
   // ขาดน้อยกว่าค่าฟื้น: ฟื้นแค่ที่ขาด
@@ -616,8 +616,8 @@ test("(ยา MP) ส่งซ้ำ: requestId เดิม 4 ครั้ง�
   const replies = c.answers.slice(before).map((a) => strip(a.msg as UseItemResult));
   for (const r of replies) assert.deepEqual(r, replies[0]);
   const first = replies[0] as unknown as UseItemResult;
-  assert.deepEqual([first.ok, first.mpRestored, first.mpAfter], [true, 40, 50]);
-  assert.equal(rt.growth.mp, 50, "ฟื้นครั้งเดียว");
+  assert.deepEqual([first.ok, first.mpRestored, first.mpAfter], [true, 80, 90]);
+  assert.equal(rt.growth.mp, 90, "ฟื้นครั้งเดียว");
   assert.equal(qtyOf(await bagOf(c.playerId), MP_M), 2, "หักครั้งเดียว");
 
   room.advance(CONSUMABLES[MP_M]!.cooldownMs * 2);
@@ -630,7 +630,7 @@ test("(ยา MP) ส่งซ้ำ: requestId เดิม 4 ครั้ง�
   const next = await enterField("mp-potion-dup");
   setMp(next.room, next.c, 10);
   const stored = (await useItem(next.c, "mp-dup-1", MP_M)).msg;
-  assert.deepEqual([stored.ok, stored.itemTypeId, stored.mpRestored, stored.mpAfter, stored.readyAt, stored.healed], [true, MP_M, 40, 50, first.readyAt, 0]);
+  assert.deepEqual([stored.ok, stored.itemTypeId, stored.mpRestored, stored.mpAfter, stored.readyAt, stored.healed], [true, MP_M, 80, 90, first.readyAt, 0]);
   assert.equal(seatOf(next.room, next.c).growth.mp, 10, "ไม่ฟื้นซ้ำในห้องใหม่");
   assert.equal(qtyOf(await bagOf(next.c.playerId), MP_M), 2, "ไม่หักซ้ำ");
   await next.c.sdk.leave();

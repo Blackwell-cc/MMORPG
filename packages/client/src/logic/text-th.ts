@@ -141,7 +141,8 @@ export const TH = {
   hp: (hp: number, max: number) => `HP ${Math.max(0, Math.round(hp))}/${Math.round(max)}`,
   perf: (fps: number, players: number, monsters: number, pingMs: number) =>
     `เฟรมเรต ${Math.round(fps)} · ผู้เล่น ${players} · มอนใกล้ตัว ${monsters} · หน่วง ${Math.round(pingMs)} ms`,
-  expGained: (n: number) => `+${n} EXP`,
+  /** pct = มอนเลเวลต่ำกว่าเรามาก ได้ EXP ไม่เต็ม (G4.27) */
+  expGained: (n: number, pct?: number) => pct ? `+${n} EXP (มอนเลเวลต่ำ ได้ ${pct}%)` : `+${n} EXP`,
   levelUp: (level: number) => `เลเวลอัป! ตอนนี้เลเวล ${level}`,
   picked: (name: string, qty: number) => `เก็บ ${name} ×${qty} แล้ว`,
   nothingToPick: "ไม่มีของใกล้ ๆ ให้เก็บ",
@@ -168,12 +169,12 @@ export const TH = {
     sweepKey: "Q",
     // แชทระบบ (บรรทัดละเหตุการณ์ที่เซิร์ฟเวอร์ยืนยัน)
     chatEntered: (mapName: string) => `เข้าสู่${mapName}`,
-    chatExp: (n: number) => `ได้รับ ${n} Base EXP`,
+    chatExp: (n: number, pct?: number) => pct ? `ได้รับ ${n} Base EXP (มอนเลเวลต่ำกว่าเรา ได้ ${pct}%)` : `ได้รับ ${n} Base EXP`,
     chatLevel: (level: number) => `เลเวลอัปเป็น Lv. ${level}`,
     chatPicked: (name: string, qty: number) => `${name} ×${qty}`,
     /** ท่ามอนโดนตอนช่วงหลบของ Dash (HitEvent.dodged ของทีม ก): ลอยเหนือตัวแทนเลขดาเมจ */
     dodged: "หลบ",
-    chatDodged: "หลบการโจมตีด้วย Dash",
+    chatDodged: "หลบการโจมตีได้", // (G4.28) ใช้ทั้งหลบด้วยพุ่งและหลบจาก AGI
     chatQuest: (title: string, progress: number, goal: number) => `${title} ${progress} / ${goal}`,
     chatQuestDone: (title: string) => `${title} สำเร็จ`,
     chatSold: (name: string, qty: number, coins: string) => `${name} ×${qty} ได้ ${coins} เหรียญ`,
@@ -397,6 +398,15 @@ export const TH = {
     jobLvUnknown: "Job Lv. —",
     statTitle: "ค่าสเตตัส",
     statLeft: (n: number) => `เหลือ ${n} แต้ม`,
+    // (G4.29 · แชมป์ ทีม G 23 ธ.ค. · เจ้าของขอ "บอกด้วยว่าใช้กี่แต้มในการอัพค่า status นั้นๆ") ค่ายิ่งสูงยิ่งใช้แต้มมาก
+    // ตัวเลขแรกต้องเป็นแต้มที่เหลือ (tools/e2e/town.mjs อ่านตัวเลขแรก)
+    statLeftPlan: (left: number, use: number) => `เหลือ ${left} · ใช้ ${use} แต้ม`,
+    statCost: (n: number) => `ใช้ ${n} แต้ม`,
+    statMissing: (n: number) => `ขาดอีก ${n} แต้ม`,
+    statAtCap: (key: string, cap: number) => `${key} สูงสุดแล้ว (${cap})`,
+    // (G4.29) ค่าที่ใช้คิดแต้ม = 5 + แต้มที่ลงเอง ไม่นับโบนัสอาชีพและอุปกรณ์ (ค่าที่หน้าต่างแสดงรวมทั้งหมด)
+    statCostRule: "นับแต้มที่ลงเอง · ถึง 20 ใช้ 2 · ถึง 30 ใช้ 3",
+    statCounted: (n: number) => `นับที่ลงเอง ${n}`,
     statNames: { str: "พลัง", agi: "ว่องไว", vit: "ความอึด", int: "ปัญญา", dex: "แม่นยำ", luk: "โชค" } as Record<string, string>,
     statLess: (key: string) => `ลด ${key}`,
     statMore: (key: string) => `เพิ่ม ${key}`,

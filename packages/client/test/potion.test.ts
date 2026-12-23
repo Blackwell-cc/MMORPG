@@ -28,12 +28,12 @@ test("ปุ่มใช้ยา: บอกเหตุทันทีโดย
 test("(รอบ 2) สินค้าของแม่ค้าน้ำยา 3 ขนาดไปถึงแท็บซื้อของร้าน D2 ผ่าน readShop (ราคาจากเซิร์ฟเวอร์)", () => {
   const e: InteractionEvent = { requestId: "r", targetId: "potion-seller", kind: "shop", shop: { npcId: "potion-seller", offers: [], stock: SHOP_STOCK["potion-seller"]!.map((s) => ({ ...s })), buyback: [] } };
   assert.deepEqual(readShop(e)?.stock, [
-    { itemTypeId: POTION, price: 12 },
-    { itemTypeId: ITEM.hpPotionM, price: 30 },
-    { itemTypeId: ITEM.hpPotionL, price: 75 },
-    { itemTypeId: ITEM.mpPotionS, price: 12 },
-    { itemTypeId: ITEM.mpPotionM, price: 30 },
-    { itemTypeId: ITEM.mpPotionL, price: 75 },
+    { itemTypeId: POTION, price: 8 },
+    { itemTypeId: ITEM.hpPotionM, price: 18 },
+    { itemTypeId: ITEM.hpPotionL, price: 42 },
+    { itemTypeId: ITEM.mpPotionS, price: 5 },
+    { itemTypeId: ITEM.mpPotionM, price: 18 },
+    { itemTypeId: ITEM.mpPotionL, price: 42 },
   ]);
   assert.equal(SHOP_STOCK["town-buyer"], undefined, "ร้านรับซื้อเลิกขายยา");
 });

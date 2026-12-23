@@ -9,6 +9,7 @@
 import type { AttackKind } from "@upclass/shared";
 import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
 import { nextComboIndex } from "@upclass/shared/rules/combat.ts";
+import { eventRate, speedsUp } from "@upclass/shared/rules/attack-speed.ts";
 
 export interface ActionGateConfig {
   basicMoveId: string;
@@ -31,6 +32,8 @@ export interface ActionPlan {
   startAt: number;
   /** ท่าจะเริ่มหลังคำขอไปถึงนานเท่านี้ (รอท่าเดิมจบ) */
   waitMs: number;
+  /** (G4.28) อัตราที่ทายไว้ (ตีไวล่าสุดจาก S2C.growth) · เวลาท่า = move ÷ rate · ท่าที่มีคูลดาวน์ = 1 */
+  rate: number;
 }
 
 /** ท่าที่เซิร์ฟเวอร์ยืนยันแล้ว ส่วนที่ต้องใช้จาก ActionEvent */
@@ -39,6 +42,8 @@ export interface ConfirmedAction {
   moveId: string;
   comboIndex?: number;
   startedAt: number;
+  /** (G4.28) ActionEvent.rate · ไม่มี = 1 */
+  rate?: number;
 }
 
 export class ActionGate {
@@ -51,12 +56,19 @@ export class ActionGate {
   private lockedUntil = Number.NEGATIVE_INFINITY;
   /** (ลูกทีม ง 13 ธ.ค.) เวลาเซิร์ฟเวอร์ที่พุ่งล่าสุดตัดท่า: ท่าที่เริ่มก่อนนี้จบไม่เกินเวลานี้ */
   private cutAt = Number.NEGATIVE_INFINITY;
+  /** (G4.28) ตีไวของเราตาม S2C.growth ล่าสุด: ใช้ทายท่าที่ยังไม่ได้คำตอบเท่านั้น เวลาที่ยืนยันแล้วมาจาก ActionEvent.rate */
+  private rate = 1;
 
   constructor(private readonly cfg: ActionGateConfig) {}
 
+  /** (G4.28) attackSpeedPct ÷ 100 จาก S2C.growth ล่าสุด */
+  setRate(rate: number): void {
+    this.rate = Number.isFinite(rate) && rate > 0 ? rate : 1;
+  }
+
   /** เวลาเซิร์ฟเวอร์ที่ท่านี้จบจริง: ตามตารางท่า หรือเร็วกว่าถ้าถูกพุ่งตัด */
-  endOf(e: Pick<ConfirmedAction, "startedAt">, move: MoveDef): number {
-    const end = e.startedAt + move.durationMs;
+  endOf(e: Pick<ConfirmedAction, "startedAt" | "rate">, move: MoveDef): number {
+    const end = e.startedAt + move.durationMs / eventRate(e);
     return e.startedAt <= this.cutAt ? Math.min(end, this.cutAt) : end;
   }
 
@@ -125,11 +137,11 @@ export class ActionGate {
       });
       const move = getMove(this.cfg.basicMoveId, comboIndex);
       if (!move) return null;
-      return { kind, moveId: move.moveId, comboIndex, move, startAt, waitMs: startAt - arrival };
+      return { kind, moveId: move.moveId, comboIndex, move, startAt, waitMs: startAt - arrival, rate: this.rate };
     }
     const move = getMove(skillId);
     if (!move || move.moveId === this.cfg.basicMoveId) return null;
-    return { kind, moveId: move.moveId, comboIndex: null, move, startAt, waitMs: startAt - arrival };
+    return { kind, moveId: move.moveId, comboIndex: null, move, startAt, waitMs: startAt - arrival, rate: speedsUp(kind, move) ? this.rate : 1 };
   }
 
   sent(requestId: string, plan: ActionPlan): void {
@@ -144,7 +156,7 @@ export class ActionGate {
     this.actionEndsAt = Math.max(this.actionEndsAt, this.endOf(e, move));
     if (e.moveId === this.cfg.basicMoveId) {
       this.comboIndex = e.comboIndex ?? 0;
-      this.comboEndsAt = e.startedAt + move.durationMs;
+      this.comboEndsAt = e.startedAt + move.durationMs / eventRate(e);
     } else {
       // (G5.19) สกิลทุกท่า: คูลดาวน์ของท่านั้นนับจากเวลาเริ่ม (เซิร์ฟเวอร์ตั้งที่ startAttack)
       this.comboIndex = null;

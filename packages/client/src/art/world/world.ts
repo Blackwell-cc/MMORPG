@@ -1,5 +1,6 @@
 import { paintMageCast, paintMageGround, paintMageImpact, paintMageStatus } from "./mage-battle-fx.ts";
 import { trialMageAttack } from "@upclass/shared/data/mage-541.ts";
+import { spellTimeOf } from "@upclass/shared/rules/attack-speed.ts";
 import type { HitEvent } from "@upclass/shared";
 import { ForestView, retryForestSheets } from "./forest-view.ts";
 import { lastSheetBytesAt } from "./sheet-fetch.ts";
@@ -599,8 +600,10 @@ export class ArtWorld implements WorldRenderer {
     const spell=trialMageAttack(e.moveId,e.mageRank);
     if(spell) {
       const visibleStart=nowS()-Math.min(Math.max(elapsed,0),100)/1000;
-      this.mage541Fx.set(e.actionId,{action:e,start:visibleStart,impact:Math.max(100,e.resolvesAt-e.startedAt),spell,beats:spell.move.beats.map(beat=>beat.atMs)});
-      this.mage.cast(e,visibleStart);
+      // (G4.28) เวท 541 เร็วขึ้นตามตัวเร่งที่เซิร์ฟเวอร์ใช้จริง (บัฟเร่ง × ร่ายเวทไว) = จังหวะแรกที่ประกาศ ÷ จังหวะแรกในตาราง
+      const time=spellTimeOf(e,spell.move);
+      this.mage541Fx.set(e.actionId,{action:e,start:visibleStart,impact:Math.max(100,e.resolvesAt-e.startedAt),spell,beats:spell.move.beats.map(beat=>beat.atMs*time)});
+      this.mage.cast(e,visibleStart,1/time);
       return;
     }
     (this.archer.has(e.actorId) ? this.archer : this.mage).cast(e,start);
@@ -815,6 +818,7 @@ export class ArtWorld implements WorldRenderer {
       angle: spec.angle,
       startAt: nowS() - (spec.elapsedMs ?? 0) / 1000,
       own: spec.own,
+      ...(spec.rate !== undefined ? { rate: spec.rate } : {}),
     });
     if (!a) return;
     view.startAction(a);

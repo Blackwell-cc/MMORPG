@@ -1,5 +1,7 @@
 # MP potions (team ข)
 
+> **Values changed 23 Dec 2026 (G4.26, approved by the owner):** MP 30 / 80 / 200, buy 5 / 18 / 42, sell back 2 / 9 / 21; HP potions buy 8 / 18 / 42, sell back 4 / 9 / 21. The numbers below are the original ones. See [balance v2](balance-proposal-v2.md).
+
 14 December 2026 · team ข (items and saving) · branch `claude/mp-potions` (from `origin/main` `47738ef`)
 
 ## In short

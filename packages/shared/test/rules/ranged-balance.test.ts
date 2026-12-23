@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ARCHER_BASIC } from "../../src/data/archer.ts";
 import { MAGE_BASIC } from "../../src/data/mage.ts";
+import { trialMageAttack } from "../../src/data/mage-541.ts";
 import { WARRIOR_BASIC_COMBO } from "../../src/data/warrior.ts";
 import { basicPower, rangedSkillScale, RANGED_SKILL_SCALE } from "../../src/rules/class-opening.ts";
 
@@ -23,6 +24,9 @@ test("only the Archer and Mage skills are scaled, never the basic shots or Warri
 });
 
 test("a rank 1 spell beats a basic cast of the same length, so spending MP is worth it", () => {
-  const fire1 = 13 * RANGED_SKILL_SCALE.mage; // trialMageAttack fire I: 13 damage per 1050 ms cast
+  // (G4.26) tier I/II/III: 19/23/28 damage per 1050 ms cast
+  const [one, two, three] = [1, 2, 3].map((tier) => trialMageAttack(`mage541.fire.${tier}`)!.move.beats[0]!.damage);
+  assert.deepEqual([one, two, three], [19, 23, 28]);
+  const fire1 = one! * RANGED_SKILL_SCALE.mage;
   assert.ok(fire1 > basicPower("mage", MAGE_BASIC.moveId, 17) * 1.05);
 });

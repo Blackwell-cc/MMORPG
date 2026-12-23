@@ -45,7 +45,7 @@ test("โหมดจำลอง: เริ่มมียา · ยา MP ห�
   // ใช้สกิลแล้วมานาลด → ยา MP ฟื้น (ไม่เกินสูงสุด) ไม่แตะ HP
   link.sendAttack(skill("q1"));
   await until(() => growths.some((g) => g.mp < g.maxMp), "มานาลดหลังสกิล");
-  server.mp = 50;
+  server.mp = 30;
   server.mpCarry = 0;
   const me = [...server.players.values()][0]!;
   const hp0 = me.hp;
@@ -53,12 +53,12 @@ test("โหมดจำลอง: เริ่มมียา · ยา MP ห�
   link.sendUseItem!({ requestId: "mp-1", itemTypeId: MP });
   await until(() => uses.filter((u) => u.requestId === "mp-1").length === 2, "ผล 2 ครั้ง");
   const [a, b] = uses.filter((u) => u.requestId === "mp-1");
-  assert.deepEqual([a!.ok, a!.mpRestored, a!.mpAfter, a!.healed], [true, 40, 90, 0]);
+  assert.deepEqual([a!.ok, a!.mpRestored, a!.mpAfter, a!.healed], [true, 80, 110, 0]);
   assert.deepEqual({ ...b, inventory: undefined }, { ...a, inventory: undefined }, "ส่งซ้ำได้ผลเดิม");
-  assert.equal(server.mp, 90, "ฟื้นครั้งเดียว");
+  assert.equal(server.mp, 110, "ฟื้นครั้งเดียว");
   assert.equal(me.hp, hp0, "ยา MP ไม่แตะ HP");
   assert.equal(qtyOf(b!.inventory, MP), mp0 - 1, "หักครั้งเดียว");
-  await until(() => growths.at(-1)?.mp === 90, "ส่ง growth มานาใหม่");
+  await until(() => growths.at(-1)?.mp === 110, "ส่ง growth มานาใหม่");
 
   // คูลดาวน์แยกกลุ่ม: ยา MP ติด · ยา HP ใช้ได้ทันที
   link.sendUseItem!({ requestId: "mp-2", itemTypeId: MP });

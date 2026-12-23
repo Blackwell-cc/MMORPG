@@ -51,8 +51,8 @@ export const WARRIOR_SKILL1: MoveDef = {
     {
       /** เวลาตามภาพ: ดาบเริ่มเคลื่อน 197 โดน 258 รอยดาบจบ 359 · docs/21 */
       swingAtMs: 197, atMs: 258, swingEndMs: 359,
-      /** 74 = ดาเมจรวมต่อการใช้เท่าแบบ 3 จังหวะเดิม (17+21+36) · ทดลอง */
-      damage: 74,
+      /** (G4.26 เจ้าของอนุมัติ 23 ธ.ค.) เดิม 74 ลดให้ใกล้ Archer และ Mage เมื่อมีมานาพอ */
+      damage: 60,
       /** ระยะ 320 กว้างกว่าตีปกติ (165–194) ชัดเจน · ทดลอง (เดโมใช้ 326) */
       reach: 320,
       /** ดันถอย ภาพค้าง และพุ่งตัว ใช้ค่าของจังหวะปิดท้ายเดิม · ทดลอง */
@@ -67,10 +67,10 @@ export const WARRIOR_SKILL1: MoveDef = {
 // รูปพื้นที่: coord/visual-handoff-v100 (ทางพุ่ง 360 × 100) v101/v102b (โล่ วงรีผ่าหนัก) previews/warrior-play-v103/moves.mjs (วงรีคำราม)
 // การตัดสินใจชั่วคราวของหัวหน้า (รอเจ้าของ): coord notes playtest-contract.md
 
-/** ฐานคิดดาเมจสกิล: ดาบกวาด 74 = 120% ของ V53 · ดาเมจสกิล = round(74 × เปอร์เซ็นต์ / 120) */
-export const WARRIOR_SKILL_DAMAGE_BASE = { damage: 74, pct: 120 } as const;
+/** ฐานคิดดาเมจสกิล: ดาบกวาด 60 = 120% ของ V53 · ดาเมจสกิล = round(60 × เปอร์เซ็นต์ / 120) */
+export const WARRIOR_SKILL_DAMAGE_BASE = { damage: 60, pct: 120 } as const;
 
-/** เปอร์เซ็นต์ที่ระดับ 1 และเพิ่มต่อระดับ (V53 tuning) · ดาบกวาดไม่ปรับตามระดับรอบนี้ (คง 74) */
+/** เปอร์เซ็นต์ที่ระดับ 1 และเพิ่มต่อระดับ (V53 tuning) · ดาบกวาดไม่ปรับตามระดับรอบนี้ (คง 60) */
 export const WARRIOR_SKILL_TUNING: Readonly<Record<string, { basePct: number; stepPct: number }>> = {
   "warrior.edge": { basePct: 30, stepPct: 5 },
   "warrior.storm": { basePct: 65, stepPct: 8 },
@@ -128,7 +128,7 @@ export const WARRIOR_THRUST: MoveDef = {
   durationMs: 794, cooldownMs: 5000,
   width: 100,
   travel: { fromMs: 264, toMs: 454 },
-  beats: [{ swingAtMs: 214, atMs: 264, swingEndMs: 454, damage: 83, reach: 360, push: 0, hitStopMs: 40, lunge: 0 }],
+  beats: [{ swingAtMs: 214, atMs: 264, swingEndMs: 454, damage: 68, reach: 360, push: 0, hitStopMs: 40, lunge: 0 }],
 };
 
 /**
@@ -143,7 +143,7 @@ export const WARRIOR_BASH: MoveDef = {
   radius: 82.5, offset: 82.5,
   travel: { fromMs:SHIELD_ADVANCE.fromMs, toMs:SHIELD_ADVANCE.toMs },
   beats: [{
-    swingAtMs: 206, atMs: 302, damage: 62, reach: 165, push: 0, hitStopMs: 56, lunge: 0,
+    swingAtMs: 206, atMs: 302, damage: 50, reach: 165, push: 0, hitStopMs: 56, lunge: 0,
     knockback: { distance: 40, ms: 120 }, interrupt: true, stun: true,
   }],
 };
@@ -156,7 +156,7 @@ export const WARRIOR_CLEAVE: MoveDef = {
   moveId: "warrior.cleave", name: "ผ่าหนัก", actor: "player", targeting: "ellipse", telegraphed: false,
   durationMs: 1239, cooldownMs: 7000,
   radius: 320, yScale: 0.62,
-  beats: [{ swingAtMs: 506, atMs: 696, damage: 130, reach: 320, push: 0, hitStopMs: 70, lunge: 0, sideFactor: 0.5 }],
+  beats: [{ swingAtMs: 506, atMs: 696, damage: 105, reach: 320, push: 0, hitStopMs: 70, lunge: 0, sideFactor: 0.5 }],
 };
 
 /**
@@ -188,12 +188,12 @@ export const WARRIOR_RALLY: MoveDef = {
 export const WARRIOR_STORM: MoveDef = {
   moveId: "warrior.storm", name: "พายุคมดาบ", actor: "player", targeting: "ellipse", telegraphed: false,
   durationMs: 1343, cooldownMs: 14000, radius: 165, yScale: 0.68,
-  beats: [293, 620, 947].map(atMs => ({ swingAtMs: atMs - 133, atMs, damage: 40, reach: 165, push: 0, hitStopMs: 20, lunge: 0 })),
+  beats: [293, 620, 947].map(atMs => ({ swingAtMs: atMs - 133, atMs, damage: 33, reach: 165, push: 0, hitStopMs: 20, lunge: 0 })),
 };
 export const WARRIOR_QUAKE: MoveDef = {
   moveId: "warrior.quake", name: "โล่สะเทือนปฐพี", actor: "player", targeting: "ellipse", telegraphed: false,
   durationMs: 977, cooldownMs: 12000, radius: 320, yScale: 0.68,
-  beats: [{ swingAtMs: 302, atMs: 472, damage: 89, reach: 320, push: 0, hitStopMs: 60, lunge: 0 }],
+  beats: [{ swingAtMs: 302, atMs: 472, damage: 73, reach: 320, push: 0, hitStopMs: 60, lunge: 0 }],
 };
 export const WARRIOR_VALOR: MoveDef = {
   moveId: "warrior.valor", name: "ธงชัยนักรบ", actor: "player", targeting: "ellipse", telegraphed: false,

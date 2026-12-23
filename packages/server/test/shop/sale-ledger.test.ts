@@ -42,13 +42,13 @@ async function give(s: DurableServices, playerId: string, itemTypeId: string, qt
 const sell = (s: DurableServices, playerId: string, requestId: string, itemTypeId: unknown, qty: unknown) =>
   s.shop.sell({ requestId, playerId, npcId: BUYER, itemTypeId, qty });
 
-test("ราคาที่เสนอ: เยลลี่ชิ้นละ 2 (รอบ 2 ยา HP 6/15/37 ค่าทดลอง) · เหรียญและชื่อแปลก ๆ ขายไม่ได้", () => {
+test("ราคาที่เสนอ: เยลลี่ชิ้นละ 2 (ยา HP 4/9/21 · ยา MP 2/9/21 ค่าทดลอง) · เหรียญและชื่อแปลก ๆ ขายไม่ได้", () => {
   // (อุปกรณ์ ขั้น B 14 ธ.ค.) อุปกรณ์ฝึกหัดรับซื้อครึ่งราคาซื้อปัดลง ของเก่าคงราคารับซื้อ (ราคาทดลอง · ตรวจรายตัวใน shared/test/rules/equipment-data.test.ts)
   assert.deepEqual(
     // (G7.21 แชมป์ 15 ธ.ค. แก้ตั้งใจ) ของดรอปทุ่งใบอ่อน 26 ชิ้นตรวจราคาเทียบ JSON ของ Codex ใน test/youngleaf/youngleaf-data.test.ts
     Object.fromEntries(Object.entries(SELL_PRICES).filter(([id]) => !EQUIPMENT_ITEM_IDS.includes(id) && !MEADOW_LOOT_ITEM_IDS.includes(id))),
-    // (รวมราคาของป่า G6.39) (ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP ขายคืน 6/15/37 (ค่าทดลอง)
-    { ...Object.fromEntries(FOREST_ITEMS.filter(i => !EQUIPMENT_ITEM_IDS.includes(i.id)).map(i => [i.id, i.sell])), [JELLY]: 2, [ITEM.hpPotionS]: 6, [ITEM.hpPotionM]: 15, [ITEM.hpPotionL]: 37, [ITEM.mpPotionS]: 6, [ITEM.mpPotionM]: 15, [ITEM.mpPotionL]: 37 },
+    // (รวมราคาของป่า G6.39) (ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP ขายคืน 2/9/21 ยา HP 4/9/21 (G4.26 ครึ่งราคาซื้อปัดลง)
+    { ...Object.fromEntries(FOREST_ITEMS.filter(i => !EQUIPMENT_ITEM_IDS.includes(i.id)).map(i => [i.id, i.sell])), [JELLY]: 2, [ITEM.hpPotionS]: 4, [ITEM.hpPotionM]: 9, [ITEM.hpPotionL]: 21, [ITEM.mpPotionS]: 2, [ITEM.mpPotionM]: 9, [ITEM.mpPotionL]: 21 },
   );
   assert.equal(Object.keys(SELL_PRICES).length, 7 + new Set([...EQUIPMENT_ITEM_IDS.filter(id=>id!==ITEM.noviceShirt&&id!==ITEM.novicePants&&id!==ITEM.starterSword&&id!==ITEM.starterShield), ...MEADOW_LOOT_ITEM_IDS, ...FOREST_ITEMS.map(i => i.id)]).size);
 

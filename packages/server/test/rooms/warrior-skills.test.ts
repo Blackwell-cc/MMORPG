@@ -1,12 +1,12 @@
 // (G5.13–G5.16 แชมป์ 15 ธ.ค. 2026) 5 สกิล Warrior รอบทดสอบในห้องแมพจริง · ค่าทดลอง ยังไม่อนุมัติ
-// ตัวสุ่ม 0.1 ไม่ติดคริติคอล · Warrior Lv.1 ดาเมจ = ค่าตามระดับ (แทง 83 กระแทก 62 ผ่า 130) · สไลม์ HP 120 รัศมี 22 · BREAK ปิด (ค่าเริ่ม)
+// ตัวสุ่ม 0.1 ไม่ติดคริติคอล · Warrior Lv.1 ดาเมจ = ค่าตามระดับ (แทง 68 กระแทก 50 ผ่า 105) · สไลม์ HP 120 รัศมี 22 · BREAK ปิด (ค่าเริ่ม)
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, type PartyInvitesEvent, type PartySnapshot } from "@upclass/shared";
 import { buildCollisionGrid, emptyCollisionWorld, isBlocked, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
-import { guardedDamage } from "@upclass/shared/data/warrior.ts";
+import { guardedDamage, WARRIOR_SKILL1, warriorSkillDamage } from "@upclass/shared/data/warrior.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import type { Point } from "@upclass/shared/rules/geometry.ts";
 import { bootFreePort } from "./boot-free-port.ts";
@@ -50,6 +50,8 @@ function learn(room: FieldRoom, p: TestPlayer, ranks: Record<string, number>) {
 const mpOf = (room: FieldRoom, p: TestPlayer): number => (room as any).runtimes.get(p.sessionId).growth.mp;
 const playerOf = (room: FieldRoom, p: TestPlayer) => room.state.players.get(p.sessionId)!;
 const slime = (room: FieldRoom, n: number) => room.monster(`slime-${n}`)!;
+/** ดาเมจของสกิลที่ระดับ rank จากตารางจริง (ตัวเลขของตารางตรวจใน shared/test/rules/warrior-skills.test.ts) */
+const dmg = (id: string, rank = 1) => warriorSkillDamage(`warrior.${id}`, rank);
 
 function cast(room: FieldRoom, p: TestPlayer, skillId: string, aim: Point, requestId = newRequestId()) {
   return sendAndWait(room, p, C2S.attack, { requestId, kind: "skill", skillId, aimX: aim.x, aimY: aim.y });
@@ -84,6 +86,8 @@ test("ผ่าหนัก: วงรีรอบตัว r320 × 0.62 ตั�
   const a = await join(colyseus, room, "key-cleave-a", "A");
   const b = await join(colyseus, room, "key-cleave-b", "B");
   learn(room, a, { "warrior.cleave": 1 });
+  const low = dmg("cleave") - 10; // ตัวใกล้สุดเลือดน้อยกว่าดาเมจ: ต้องตายและดาเมจไม่เกินเลือดที่เหลือ
+  slime(room, 1).state.hp = low;
   const rid = newRequestId();
   await cast(room, a, "warrior.cleave", { x: 1150, y: 800 }, rid);
   await cast(room, a, "warrior.cleave", { x: 1150, y: 800 }, rid); // ส่งซ้ำรหัสเดิม
@@ -93,12 +97,13 @@ test("ผ่าหนัก: วงรีรอบตัว r320 × 0.62 ตั�
   assert.deepEqual(act.area, { shape: "ellipse", x: 1000, y: 800, radius: 320, yScale: 0.62 });
   assert.equal(act.resolvesAt - act.startedAt, 696);
   room.advance(650);
-  assert.equal(slime(room, 1).state.hp, 120, "ยังไม่ถึง 696");
+  assert.equal(slime(room, 1).state.hp, low, "ยังไม่ถึง 696");
   room.advance(100);
-  assert.deepEqual([1, 2, 3, 4].map((n) => slime(room, n).state.hp), [0, 120 - 65, 120, 120]);
+  const side = Math.round(dmg("cleave") * 0.5);
+  assert.deepEqual([1, 2, 3, 4].map((n) => slime(room, n).state.hp), [0, 120 - side, 120, 120]);
   await until(() => a.hits.length === 2 && b.hits.length === 2, "ทั้งสองจอได้ผลโดน 2");
   const view = (hs: TestPlayer["hits"]) => hs.map((h) => [h.targetId, h.damage, h.side ?? false, h.killed]);
-  assert.deepEqual(view(a.hits), [["slime-1", 120, false, true], ["slime-2", 65, true, false]]);
+  assert.deepEqual(view(a.hits), [["slime-1", low, false, true], ["slime-2", side, true, false]]);
   assert.deepEqual(view(b.hits), view(a.hits), "สองจอเห็นตรงกัน");
   await sleep(50);
   assert.equal(a.hits.length, 2, "ส่งซ้ำไม่ตีซ้ำ");
@@ -122,7 +127,7 @@ test("ผ่าหนัก: มอนหลังกำแพงไม่โด
   assert.ok(slime(room, 2).state.hp < 120, "ฝั่งเดียวกัน");
 });
 
-test("กระแทกโล่: วงหน้าตัว 62 · ข้างหลังไม่โดน · ขัดท่าทุบที่ง้าง (ไม่มีดาเมจ) · กระเด็น 40 · สตัน 1150 · ระดับ 2 = 71", async () => {
+test("กระแทกโล่: วงหน้าตัว 50 · ข้างหลังไม่โดน · ขัดท่าทุบที่ง้าง (ไม่มีดาเมจ) · กระเด็น 40 · สตัน 1150 · ระดับ 2 = 58", async () => {
   const { room } = await setup([{ x: 1050, y: 800 }, { x: 900, y: 800 }]);
   const a = await join(colyseus, room, "key-bash-a", "A");
   const front = slime(room, 1);
@@ -140,7 +145,7 @@ test("กระแทกโล่: วงหน้าตัว 62 · ข้า�
   assert.equal(act.area?.shape, "circle");
   room.advance(350);
   assert.ok(room.now < slam.resolvesAt, "กระแทกก่อนท่าทุบลง");
-  assert.equal(front.state.hp, 120 - 18 - 62);
+  assert.equal(front.state.hp, 120 - 18 - dmg("bash"));
   assert.equal(front.attack, null, "ท่าทุบถูกขัด");
   assert.equal(front.state.mode, "stunned");
   assert.equal(slime(room, 2).state.hp, 120, "ข้างหลังไม่โดน");
@@ -150,14 +155,14 @@ test("กระแทกโล่: วงหน้าตัว 62 · ข้า�
   assert.equal(playerOf(room, a).hp, 100, "ท่าที่ถูกขัดไม่มีดาเมจ");
   await until(() => a.hits.some((h) => h.interrupted), "ผลโดนบอกว่าขัดท่า");
   const hit = a.hits.find((h) => h.interrupted)!;
-  assert.deepEqual([hit.damage, Math.round(hit.knockback!.toX - startX), hit.stunUntil! - act.startedAt], [62, 40, 302 + 1150]);
+  assert.deepEqual([hit.damage, Math.round(hit.knockback!.toX - startX), hit.stunUntil! - act.startedAt], [dmg("bash"), 40, 302 + 1150]);
 
   room.advance(6000);
-  learn(room, a, { "warrior.bash": 2 });
-  const hp = front.state.hp;
+  learn(room, a, { "warrior.bash": 1 }); // เริ่มที่ระดับ 1 อยู่แล้ว ลงเพิ่ม 1 = ระดับ 2
+  const hp = (front.state.hp = 120); // เลือดเต็ม จะได้เห็นดาเมจระดับ 2 ทั้งก้อน
   await cast(room, a, "warrior.bash", { x: front.state.x, y: front.state.y });
   room.advance(350);
-  assert.ok(hp - front.state.hp === 71 || front.state.hp === 0, `ระดับ 2 = 71 (เหลือ ${front.state.hp})`);
+  assert.equal(hp - front.state.hp, dmg("bash", 2), "ดาเมจระดับ 2");
 });
 
 test("กระแทกโล่: กระเด็นหยุดที่กำแพง ไม่ทะลุ", async () => {
@@ -280,7 +285,7 @@ test("แทงเปิดทาง: พุ่ง 360 ตามทางเล�
   assert.deepEqual([playerOf(room, a).x, playerOf(room, a).y], [1000, 800], "ยืนง้างก่อน 264");
   room.advance(300);
   assert.ok(Math.abs(playerOf(room, a).x - 1360) < 0.01, `ถึงปลายทาง (x ${playerOf(room, a).x})`);
-  assert.deepEqual([1, 2, 3, 4].map((n) => slime(room, n).state.hp), [120 - 83, 120 - 83, 120, 120]);
+  assert.deepEqual([1, 2, 3, 4].map((n) => slime(room, n).state.hp), [120 - dmg("thrust"), 120 - dmg("thrust"), 120, 120]);
   room.advance(400);
   await until(() => a.hits.length === 2 && b.hits.length === 2, "ผลโดน 2 ทั้งสองจอ");
   assert.deepEqual(a.hits.map((h) => h.targetId).sort(), ["slime-1", "slime-2"], "ตัวละครั้งเดียว");
@@ -326,7 +331,7 @@ test("ผ่าหนักฟาดข้ามน้ำได้ (น้ำไ
   learn(room, a, { "warrior.cleave": 1 });
   await cast(room, a, "warrior.cleave", { x: 1220, y: 800 });
   room.advance(750);
-  assert.equal(slime(room, 1).state.hp, 0, "โดนข้ามน้ำ (130 เกิน HP 120)");
+  assert.equal(slime(room, 1).state.hp, 120 - dmg("cleave"), "โดนข้ามน้ำเต็มดาเมจ");
   room.advance(600);
   await cast(room, a, "warrior.thrust", { x: 1500, y: 800 });
   await until(() => a.actions.some((e) => e.moveId === "warrior.thrust"), "ประกาศแทง");
@@ -347,7 +352,7 @@ test("G4.15 พายุคมดาบใช้มานาหนเดีย�
   room.advance(1000);
   await until(() => a.hits.filter(h => h.targetKind === "monster").length === 3, "สามจังหวะ");
   assert.deepEqual(a.hits.filter(h => h.targetKind === "monster").map(h => [h.targetId,h.hitIndex,h.damage]),
-    [[ "slime-1", 0, 40 ], [ "slime-1", 1, 40 ], [ "slime-1", 2, 40 ]]);
+    [0, 1, 2].map(i => ["slime-1", i, dmg("storm")]));
   assert.equal(slime(room, 2).state.hp, 120);
 });
 
@@ -357,10 +362,10 @@ test("G4.15 โล่สะเทือนปฐพีเพิ่มควา�
   learn(room, a, { "warrior.quake": 1 });
   await cast(room, a, "warrior.quake", SPAWN);
   room.advance(1000);
-  assert.equal(slime(room, 1).state.hp, 31);
+  assert.equal(slime(room, 1).state.hp, 120 - dmg("quake"));
   await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: 1130, aimY: 800 });
   room.advance(150);
-  assert.equal(slime(room, 1).state.hp, 11);
+  assert.equal(slime(room, 1).state.hp, 120 - dmg("quake") - 20, "ตีปกติ 18 บนเกราะร้าว = 20");
 });
 
 test("G4.15 ธงชัยเพิ่มดาเมจให้เจ้าของ ไม่ให้คนที่อยู่นอกปาร์ตี้ และหมดอายุเอง", async () => {
@@ -402,7 +407,7 @@ test("G4.15 คมสายฟ้าชิ่งเฉพาะการตี�
     room.advance(450);
     if (i < 2) assert.equal(slime(room, 2).state.hp, 120);
   }
-  assert.equal(slime(room, 2).state.hp, 101);
+  assert.equal(slime(room, 2).state.hp, 120 - dmg("edge"));
 });
 
 const seat414 = (room: FieldRoom, p: TestPlayer) => (room as any).runtimes.get(p.sessionId);
@@ -438,8 +443,8 @@ test("G4.14 cleave applies execute below 30% and 70% secondary damage", async ()
   side.state.hp = 300;
   await cast(room, a, "warrior.cleave", main.state);
   room.advance(750);
-  assert.equal(main.state.hp, 0);
-  assert.equal(side.state.hp, 300 - Math.round(268 * 0.7));
+  assert.equal(main.state.hp, 299 - Math.round(dmg("cleave", 10) * 1.25), "299 of 1000 is below 30%");
+  assert.equal(side.state.hp, 300 - Math.round(dmg("cleave", 10) * 0.7), "exactly 30% gets no execute bonus");
 });
 
 test("G4.14 storm fourth contact and larger radius, quake stun and extended fracture", async () => {
@@ -449,9 +454,9 @@ test("G4.14 storm fourth contact and larger radius, quake stun and extended frac
   const m = sturdy(room);
   await cast(room, a, "warrior.storm", SPAWN);
   room.advance(1200);
-  assert.equal(m.state.hp, 1000 - 3 * 84);
+  assert.equal(m.state.hp, 1000 - 3 * dmg("storm", 10));
   room.advance(200);
-  assert.equal(m.state.hp, 1000 - 4 * 84);
+  assert.equal(m.state.hp, 1000 - 4 * dmg("storm", 10));
   const at = room.now + 472;
   await cast(room, a, "warrior.quake", SPAWN);
   room.advance(500);
@@ -462,7 +467,7 @@ test("G4.14 storm fourth contact and larger radius, quake stun and extended frac
 test("G4.14 extra wave every third sweep, no extra cost", async () => {
   const { room } = await setup([{ x: 1100, y: 800 }]);
   const a = await join(colyseus, room, "bonus-sweep", "A");
-  const m = sturdy(room);
+  const m = sturdy(room), sweep = WARRIOR_SKILL1.beats[0]!.damage;
   learn(room, a, { "warrior.skill1": 8 });
   for (let n = 1; n <= 3; n++) {
     m.state.x = 1100;
@@ -470,7 +475,7 @@ test("G4.14 extra wave every third sweep, no extra cost", async () => {
     await cast(room, a, "warrior.skill1", m.state);
     assert.equal(mpOf(room, a), mp - 8);
     room.advance(550);
-    assert.equal(m.state.hp, 1000 - n * 74 - (n === 3 ? 59 : 0));
+    assert.equal(m.state.hp, 1000 - n * sweep - (n === 3 ? Math.round(sweep * 0.8) : 0));
     room.advance(800);
   }
 });
@@ -482,7 +487,7 @@ test("G4.14 edge hits two other targets on second basic hit", async () => {
   for (let n = 0; n < 2; n++) {
     await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: 1100, aimY: 800 });
     room.advance(350);
-    for (const i of [2,3]) assert.equal(slime(room, i).state.hp, n ? 74 : 120);
+    for (const i of [2,3]) assert.equal(slime(room, i).state.hp, n ? 120 - dmg("edge", 10) : 120);
   }
 });
 
@@ -618,7 +623,7 @@ test("Bash slides toward the selected target before nearest, hits on arrival onc
   assert.equal(playerOf(room,a).x,1118);
   const hits=a.hits.filter(h=>h.actionId===e.actionId);
   assert.deepEqual(hits.map(h=>h.targetId),["slime-2"]);
-  assert.equal(hits[0]!.damage,62);
+  assert.equal(hits[0]!.damage,dmg("bash"));
   assert.ok(hits[0]!.stunUntil!>e.resolvesAt);
 });
 
@@ -634,7 +639,7 @@ for(const [i,[dx,dy]] of [[240,0],[-240,0],[0,240],[0,-240]].entries()){
   room.advance(350);
   await until(()=>a.hits.some(h=>h.actionId===e.actionId));
   assert.equal(a.hits.filter(h=>h.actionId===e.actionId).length,1);
-  assert.equal(a.hits.find(h=>h.actionId===e.actionId)!.damage,62);
+  assert.equal(a.hits.find(h=>h.actionId===e.actionId)!.damage,dmg("bash"));
  });
 }
 
@@ -649,7 +654,7 @@ test("Bash stays in place for a close target and falls back when a supplied targ
  assert.equal(e.path!.toY,e.path!.y);
  room.advance(350);
  await until(()=>a.hits.some(h=>h.actionId===e.actionId));
- assert.equal(a.hits.find(h=>h.actionId===e.actionId)!.damage,62);
+ assert.equal(a.hits.find(h=>h.actionId===e.actionId)!.damage,dmg("bash"));
 });
 
 test("Bash slide stops before a wall and never damages or stuns a target behind it",async()=>{

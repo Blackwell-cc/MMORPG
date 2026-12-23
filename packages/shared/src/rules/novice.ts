@@ -14,8 +14,29 @@ export function noviceStats(added: Partial<StatBlock>, job: NoviceClass): StatBl
   for (const id of IDS) out[id] += whole(added[id]) + (CLASS_PROFILES[job].bonus[id] ?? 0);
   return out;
 }
+/** (G4.29) Points needed to raise a stat from `value` to `value + 1`. Counts the base 5 and allocated points, not job, gear or skill bonuses. */
+export function noviceStatCost(value: number): number {
+  return Math.max(1, Math.floor(whole(value) / NOVICE.statCostStep));
+}
+/** Points needed to put `add` more on top of the `added` points already in one stat. */
+export function noviceRaiseCost(id: StatId, added: number, add: number): number {
+  let cost = 0;
+  const from = NOVICE.base[id] + whole(added);
+  for (let v = from; v < from + whole(add); v++) cost += noviceStatCost(v);
+  return cost;
+}
+/** Points needed for several stats at once. Without `added`: what that whole build has cost. */
+export function novicePlanCost(plan: Partial<StatBlock>, added: Partial<StatBlock> = {}): number {
+  return IDS.reduce((sum, id) => sum + noviceRaiseCost(id, whole(added[id]), whole(plan[id])), 0);
+}
+export function novicePointsEarned(level: number): number {
+  let points: number = NOVICE.pointsAtStart;
+  for (let l = 2; l <= levelOf(level); l++) points += NOVICE.pointsPerLevel + Math.floor(l / NOVICE.pointsBonusEvery);
+  return points;
+}
+/** Characters saved before G4.29 keep their stats: a build that now costs more than earned shows 0 until the level catches up. */
 export function novicePointsLeft(level: number, added: Partial<StatBlock>): number {
-  return Math.max(0, NOVICE.pointsAtStart + (levelOf(level) - 1) * NOVICE.pointsPerLevel - IDS.reduce((sum, id) => sum + whole(added[id]), 0));
+  return Math.max(0, novicePointsEarned(level) - novicePlanCost(added));
 }
 export function allocateNovice(level: number, job: NoviceClass, current: StatBlock, raw: unknown): AllocateDecision {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, reason: "bad-request" };
@@ -24,7 +45,9 @@ export function allocateNovice(level: number, job: NoviceClass, current: StatBlo
   for (const [key, n] of Object.entries(raw)) {
     if (!IDS.includes(key as StatId)) return { ok: false, reason: "unknown-stat" };
     if (typeof n !== "number" || !Number.isSafeInteger(n) || n < 0) return { ok: false, reason: "bad-request" };
-    if (n) { add[key as StatId] = n; spent += n; }
+    // More than the cap can never fit; stopping here also keeps the cost loop short for absurd requests.
+    if (n > NOVICE.statCap) return { ok: false, reason: "over-cap", stat: key as StatId };
+    if (n) { add[key as StatId] = n; spent += noviceRaiseCost(key as StatId, whole(current[key as StatId]), n); }
   }
   if (!spent) return { ok: false, reason: "nothing-to-add" };
   if (spent > novicePointsLeft(level, current)) return { ok: false, reason: "not-enough-points" };
@@ -38,7 +61,11 @@ export interface NoviceGear {
   stats?: Partial<StatBlock>;
   atk?: number; matk?: number; def?: number; mdef?: number; hp?: number; mp?: number;
 }
-export interface NoviceCombat extends CombatStatsView { maxMp: number; }
+export interface NoviceCombat extends CombatStatsView {
+  maxMp: number; attackSpeedPct: number; dodgePct: number; critDamagePct: number; penetrationPct: number; castSpeedPct: number;
+}
+const tenth = (n: number): number => Math.round(n * 10) / 10;
+const above = (stat: number): number => Math.max(0, stat - 5);
 /** Baselines already include five in each stat; allocated points, job, gear each enter once. */
 export function noviceCombat(level: number, job: NoviceClass, added: Partial<StatBlock>, gear: NoviceGear = {}): NoviceCombat {
   const L = levelOf(level) - 1;
@@ -52,7 +79,26 @@ export function noviceCombat(level: number, job: NoviceClass, added: Partial<Sta
     def: stats.vit + whole(gear.def), mdef: stats.int + whole(gear.mdef),
     maxHp: NOVICE.hp + L * NOVICE.hpPerLevel + (stats.vit - 5) * NOVICE.hpPerVit + profile.hp + whole(gear.hp),
     maxMp: NOVICE.mp + L * NOVICE.mpPerLevel + (stats.int - 5) * NOVICE.mpPerInt + profile.mp + whole(gear.mp),
-    critPct: 5, live: true,
+    critPct: tenth(Math.min(NOVICE.critCap, NOVICE.crit + above(stats.luk) * NOVICE.critPerLuk)),
+    critDamagePct: NOVICE.critDamage + above(stats.luk) * NOVICE.critDamagePerLuk,
+    attackSpeedPct: tenth(100 + Math.min(NOVICE.attackSpeedCap, above(stats.agi) * NOVICE.attackSpeedPerAgi)),
+    dodgePct: tenth(Math.min(NOVICE.dodgeCap, stats.agi * NOVICE.dodgePerAgi)),
+    penetrationPct: tenth(Math.min(NOVICE.penetrationCap, above(stats.dex) * NOVICE.penetrationPerDex)),
+    castSpeedPct: tenth(100 + (job === "mage" ? Math.min(NOVICE.castSpeedCap, above(stats.dex) * NOVICE.castSpeedPerDex) : 0)),
+    live: true,
   };
 }
 export function noviceDefenseFactor(def: number): number { return NOVICE.defenseK / (NOVICE.defenseK + whole(def)); }
+/** (G4.26) MP per second. */
+export function noviceMpRegen(job: NoviceClass, maxMp: number, peaceful: boolean): number {
+  return whole(maxMp) * CLASS_PROFILES[job].mpRegenPct / 100 * (peaceful ? 3 : 1);
+}
+/**
+ * (G4.28) Damage factor against a monster. Its DEF (and MDEF) equals its level unless `armor` says otherwise, and its HP table
+ * already includes that DEF, so an attacker with no penetration deals exactly the listed damage (factor 1).
+ * An armored monster passes a higher `armor` and takes less; penetration ignores its share of the DEF.
+ */
+export function monsterArmorFactor(level: number, penetrationPct: number, armor = whole(level)): number {
+  const usual = whole(level), pen = Math.min(100, Math.max(0, penetrationPct)) / 100;
+  return (NOVICE.defenseK + usual) / (NOVICE.defenseK + Math.max(0, armor) * (1 - pen));
+}

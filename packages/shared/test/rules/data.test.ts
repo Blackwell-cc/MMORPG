@@ -30,8 +30,8 @@ test("ดาบกวาดตรงกับภาพที่อนุมั�
   assert.deepEqual([beat.swingAtMs, beat.atMs, beat.swingEndMs, WARRIOR_SKILL1.durationMs], [197, 258, 359, 583]);
   assert.equal(deg(WARRIOR_SKILL1.spread!), 164);
   assert.equal(WARRIOR_SKILL1.cooldownMs, 1280, "คูลดาวน์คงเดิม");
-  // ค่าทดลองของเรา ไม่ใช่ตัวเลขเดโม
-  assert.equal(beat.damage, 17 + 21 + 36, "ดาเมจรวมต่อการใช้เท่าแบบ 3 จังหวะเดิม");
+  // ค่าทดลองของเรา ไม่ใช่ตัวเลขเดโม · (G4.26 เจ้าของอนุมัติ 23 ธ.ค.) 60 จากเดิม 74
+  assert.equal(beat.damage, 60, "ดาเมจต่อการใช้หนึ่งครั้ง");
   assert.deepEqual([beat.reach, beat.push, beat.hitStopMs, beat.lunge], [320, 76, 66, 23]);
   const basicMax = Math.max(...WARRIOR_BASIC_COMBO.map((s) => s.beats[0]!.reach));
   assert.ok(beat.reach > basicMax + 100, `ระยะสกิล ${beat.reach} กว้างกว่าตีปกติ ${basicMax} ชัดเจน`);

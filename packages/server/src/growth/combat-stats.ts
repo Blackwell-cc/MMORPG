@@ -31,8 +31,7 @@ export function equippedStats(seat: GrowthSeat) {
 import { warriorCombatStats, type CombatStatsView, type GearStats } from "@upclass/shared/rules/derived-stats.ts";
 import { effectiveStats, skillRanksOf } from "@upclass/shared/rules/growth.ts";
 import type { GrowthSeat } from "./room-growth.ts";
-import { noviceClassOf, noviceCombat } from "@upclass/shared/rules/novice.ts";
-import { CLASS_PROFILES } from "@upclass/shared/data/novice.ts";
+import { noviceClassOf, noviceCombat, noviceMpRegen } from "@upclass/shared/rules/novice.ts";
 
 let on = false;
 
@@ -55,7 +54,7 @@ export function combatStatsFromEnv(env: NodeJS.ProcessEnv = process.env): boolea
 }
 
 export function seatMpRegen(seat: GrowthSeat, peaceful: boolean): number | undefined {
-  return seat.noviceProfile ? CLASS_PROFILES[noviceClassOf(seat.jobId)].mpRegen * (peaceful ? 3 : 1) : undefined;
+  return seat.noviceProfile ? noviceMpRegen(noviceClassOf(seat.jobId), seat.maxMp, peaceful) : undefined;
 }
 
 /**
