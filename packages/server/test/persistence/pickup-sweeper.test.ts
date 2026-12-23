@@ -3,6 +3,7 @@
 // · ผลล้มที่ถูกลบแล้วส่งซ้ำ = ตัดสินใหม่ · กวาดตอนเริ่มและตามรอบ · stop() แล้วไม่กวาดอีก ปิดเซฟได้
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
 import { DatabaseSync } from "node:sqlite";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { FAILED_PICKUP_KEEP_MS, startPickupSweeper, type FailedPickupPruner } from "../../src/persistence/pickup-sweeper.ts";
@@ -140,4 +141,107 @@ test("G18.76 sweeps at start and then every period; after stop() it sweeps no mo
 
   await s.save.close();
   assert.deepEqual(s.save.pruneFailedPickups(0, 10, clock), { next: null, scanned: 0, deleted: 0 }, "ปิดเซฟแล้ว = ไม่ทำอะไร");
+});
+
+/** ผลล้มเก่าจำนวนมากในรายการเดียว (เตรียมข้อมูลเร็ว ๆ ด้วยการเชื่อมต่ออีกตัว) */
+function insertOldFailures(file: string, playerId: string, n: number, at: number): void {
+  const raw = new DatabaseSync(file, { enableForeignKeyConstraints: true });
+  try {
+    raw.exec("BEGIN");
+    const ins = raw.prepare("INSERT INTO pickup_requests (player_id, request_id, drop_id, claimed_drop_id, ok, result_json, created_at) VALUES (?, ?, 'gone', NULL, 0, ?, ?)");
+    for (let i = 0; i < n; i++) ins.run(playerId, `bulk-${i}`, JSON.stringify({ requestId: `bulk-${i}`, dropId: "gone", ok: false, reason: "too-far" }), at);
+    raw.exec("COMMIT");
+  } finally {
+    raw.close();
+  }
+}
+
+/** จับ console.error ระหว่าง fn (ตัวกวาดเขียนที่นี่เมื่อชุดหนึ่งล้ม) */
+async function errorsDuring(fn: () => Promise<void>): Promise<unknown[][]> {
+  const seen: unknown[][] = [];
+  const original = console.error;
+  console.error = (...args: unknown[]) => void seen.push(args);
+  try {
+    await fn();
+  } finally {
+    console.error = original;
+  }
+  return seen;
+}
+
+test("G18.76 closing the server in the middle of a sweep neither throws nor writes afterwards (stop then close, and close without stop)", async (t) => {
+  for (const order of ["stop-then-close", "close-only"] as const) {
+    const saves = tempSaves(t);
+    const s = saves.open();
+    const me = await s.save.loadOrCreatePlayer(`sweep-close-${order}`, "C");
+    insertOldFailures(saves.file, me.playerId, 300, 1);
+    let calls = 0;
+    const counting: FailedPickupPruner = {
+      pruneFailedPickups(after, limit, cutoff) {
+        calls++;
+        return s.save.pruneFailedPickups(after, limit, cutoff);
+      },
+    };
+    const errors = await errorsDuring(async () => {
+      const sweeper = startPickupSweeper(counting, { batch: 50, pauseMs: 40, log: () => {} });
+      assert.equal(await waitFor(() => calls >= 1, 3_000), true);
+      // ปิดแบบเซิร์ฟเวอร์ (index.ts: stop ก่อน save.close) หรือปิดเซฟเฉย ๆ ลืม stop
+      if (order === "stop-then-close") sweeper.stop();
+      await s.save.close();
+      const atClose = pickupRows(saves.file).length;
+      const callsAtClose = calls;
+      assert.ok(atClose > 0 && atClose < 300, `${order}: ปิดกลางรอบ (เหลือ ${atClose} แถว)`);
+      await new Promise((resolve) => setTimeout(resolve, 250)); // นานกว่า 6 ช่วงพัก
+      await sweeper.idle();
+      assert.equal(pickupRows(saves.file).length, atClose, `${order}: ปิดแล้วไม่ลบอะไรอีก`);
+      if (order === "stop-then-close") assert.equal(calls, callsAtClose, "stop แล้วไม่มีชุดถัดไป");
+      else assert.ok(calls <= callsAtClose + 1, "ลืม stop: ชุดถัดไปเจอเซฟที่ปิดแล้ว จบรอบเงียบ ๆ");
+      sweeper.stop();
+    });
+    assert.deepEqual(errors, [], `${order}: ไม่มีข้อผิดพลาด`);
+  }
+});
+
+test("G18.76 the first sweep at start doesn't delay listening: no batch runs during start, the server listens mid-sweep, the loop keeps turning", async (t) => {
+  const saves = tempSaves(t);
+  const s = saves.open();
+  const me = await s.save.loadOrCreatePlayer("sweep-listen", "L");
+  const TOTAL = 2_000;
+  insertOldFailures(saves.file, me.playerId, TOTAL, 1);
+  let calls = 0;
+  let longestBatchMs = 0;
+  const counting: FailedPickupPruner = {
+    pruneFailedPickups(after, limit, cutoff) {
+      calls++;
+      const t0 = performance.now();
+      try {
+        return s.save.pruneFailedPickups(after, limit, cutoff);
+      } finally {
+        longestBatchMs = Math.max(longestBatchMs, performance.now() - t0);
+      }
+    },
+  };
+  let lastTick = performance.now();
+  let longestGapMs = 0;
+  const ticker = setInterval(() => {
+    const now = performance.now();
+    longestGapMs = Math.max(longestGapMs, now - lastTick);
+    lastTick = now;
+  }, 5);
+  t.after(() => clearInterval(ticker));
+
+  // ค่าเริ่มเหมือนเซิร์ฟเวอร์จริง: ชุดละ 200 แถว พัก 25 ms (2,000 แถว = 10 ชุด อย่างน้อย 225 ms)
+  const sweeper = startPickupSweeper(counting, { log: () => {} });
+  assert.equal(calls, 0, "เริ่มตัวกวาดแล้วยังไม่มีชุดไหนทำ (ชุดแรกรอรอบถัดไปของลูป)");
+  const server = createServer();
+  t.after(() => new Promise<void>((resolve) => server.close(() => resolve())));
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const deletedAtListen = sweeper.deleted;
+  assert.ok(deletedAtListen < TOTAL, `เปิดรับการเชื่อมต่อได้ก่อนกวาดจบ (ลบไปแล้ว ${deletedAtListen}/${TOTAL})`);
+  await sweeper.idle();
+  sweeper.stop();
+  assert.equal(sweeper.deleted, TOTAL);
+  assert.ok(calls >= 10, `ชุดละไม่เกิน 200 แถว: ${calls} ชุด`);
+  assert.ok(longestGapMs < 250, `ลูปไม่ค้างระหว่างกวาด: ช่วงห่างนานสุด ${longestGapMs.toFixed(1)} ms ชุดนานสุด ${longestBatchMs.toFixed(1)} ms`);
+  t.diagnostic(`listen ตอนลบไป ${deletedAtListen}/${TOTAL} · ชุดนานสุด ${longestBatchMs.toFixed(2)} ms · ลูปห่างนานสุด ${longestGapMs.toFixed(1)} ms · ${calls} ชุด`);
 });
