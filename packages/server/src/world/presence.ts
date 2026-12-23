@@ -87,6 +87,11 @@ export class PresenceBoard {
     return true;
   }
 
+  /** (G1.28 แชมป์ ทีม H) ห้องที่ตัวละครเพิ่งออกยังบันทึกไม่เสร็จ (ใช้ตอนลบตัวละคร: ยังไม่เสร็จ = ยังไม่ให้ลบ) */
+  isSettling(playerId: string): boolean {
+    return this.#settling.has(playerId);
+  }
+
   #settleAfter(playerId: string, pending: Promise<unknown>): void {
     const before = this.#settling.get(playerId);
     const done: Promise<void> = Promise.all([before, pending])

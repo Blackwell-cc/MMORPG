@@ -48,6 +48,8 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
     const token=cookie(req);const session=accounts.session(token);if(!token||!session)throw new AccountError(401,"กรุณาเข้าสู่ระบบ");
     if(entry&&path==="/account-api/characters")return send(res,200,{slots:await entry.roster(session.id)});
     if(entry&&path==="/account-api/create-character")return send(res,200,await entry.create(session.id,await body(req)));
+    // (G1.28) ลบตัวละคร {slot,name} → {ok:true,slots} | {ok:false,reason} · ด่านเดียวกับสร้างตัวละคร (คุกกี้ ต้นทาง จำนวนครั้ง ขนาดคำขอ)
+    if(entry&&path==="/account-api/delete-character")return send(res,200,await entry.delete(session.id,await body(req)));
     if(path==="/account-api/ticket")return send(res,200,{ticket:accounts.ticket(token)});
     if(path==="/account-api/logout"){accounts.logout(token);res.setHeader("Set-Cookie",cookieName+"=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"+(secure?"; Secure":""));return send(res,200,{ok:true})}
     throw new AccountError(404,"ไม่พบคำสั่ง");
@@ -59,6 +61,10 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
   const Base=base.wrapRoom?.(klass,name)??klass;
   const Guard=class extends (Base as new(...a:any[])=>Room){
    private readonly accountSessions=new Map<string,string>();
+   // (G1.28) ตัวละครที่จองไว้ตั้งแต่ตรวจชื่อใน onAuth จนจบ onJoin (ลบตัวละครระหว่างนี้ = online) · joining = อยู่ใน onJoin
+   private readonly entering=new Map<string,()=>void>();
+   private readonly joining=new Set<string>();
+   private letGo(sessionId:string){const release=this.entering.get(sessionId);this.entering.delete(sessionId);release?.()}
    override async onCreate(options:any){
     await Base.prototype.onCreate?.call(this,options);
     this.clock.setInterval(()=>{for(const client of this.clients){if(!accounts.activeSessionHash(this.accountSessions.get(client.sessionId)))client.leave(4214,"Session expired")}},30000);
@@ -73,11 +79,26 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
    }
    override async onAuth(client:any,options:any,context:any){
     let key:string;try{key=accounts.player(options?.accountTicket,options?.accountSlot,entry?"warrior":options?.mageTrial===true?"mage":options?.archerTrial===true?"archer":"warrior")}catch{throw new ServerError(4214,"กรุณาเข้าสู่ระบบ")}
-    if(entry&&!entry.named(key))throw new ServerError(4214,"กรุณาสร้างตัวละครก่อนเข้าเกม");
-    this.accountSessions.set(client.sessionId,accounts.admission(options.accountTicket)!);
-    const safe={...options,playerKey:key,...(entry?{mageTrial:false,archerTrial:false}:{})};
-    const parent=Base.prototype.onAuth;
-    return parent?await parent.call(this,client,safe,context):true;
+    const named=entry?.named(key) as {player_id:string}|undefined;
+    if(entry&&!named)throw new ServerError(4214,"กรุณาสร้างตัวละครก่อนเข้าเกม");
+    // (G1.28) จองต่อจากตรวจชื่อทันที (ไม่มี await คั่น) · กำลังลบอยู่ = เหมือนไม่มีตัวละคร
+    const release=named?entry!.enter(named.player_id):undefined;
+    if(named&&!release)throw new ServerError(4214,"กรุณาสร้างตัวละครก่อนเข้าเกม");
+    if(release)this.entering.set(client.sessionId,release);
+    try{
+     this.accountSessions.set(client.sessionId,accounts.admission(options.accountTicket)!);
+     const safe={...options,playerKey:key,...(entry?{mageTrial:false,archerTrial:false}:{})};
+     const parent=Base.prototype.onAuth;
+     const result=parent?await parent.call(this,client,safe,context):true;
+     // Colyseus เรียก onJoin ต่อทันที หรือทิ้งการเข้า (ปิดหน้าไปก่อน) โดยไม่เรียก onJoin: ไม่ได้เข้า onJoin = ปล่อยจอง
+     if(release){const t=setTimeout(()=>{if(this.entering.get(client.sessionId)===release&&!this.joining.has(client.sessionId))this.letGo(client.sessionId)},1000);t.unref?.()}
+     return result;
+    }catch(e){this.letGo(client.sessionId);throw e}
+   }
+   override async onJoin(client:any,...rest:any[]){
+    this.joining.add(client.sessionId);
+    try{return await Base.prototype.onJoin?.call(this,client,...rest)}
+    finally{this.joining.delete(client.sessionId);this.letGo(client.sessionId)}
    }
   };
   return Guard as unknown as T;

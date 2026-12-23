@@ -5,6 +5,7 @@ import { playerNameKey } from "@upclass/shared/rules/player-name.ts";
 import { decideFriend, type FriendStep } from "@upclass/shared/rules/friends.ts";
 import { FRIENDS } from "@upclass/shared/data/friends.ts";
 import type { FriendFailReason, FriendOutcome } from "@upclass/shared";
+import { liveSql } from "./deleted-character.ts";
 import { linkedFor, type BlockEntry, type FriendCommit, type FriendGraph, type NameLookup, type PlayerCard } from "../social/friend-ledger.ts";
 
 type Row = Record<string, unknown>;
@@ -52,11 +53,12 @@ export function prepareFriendStatements(db: DatabaseSync): FriendStatements {
     insertRequest: db.prepare("INSERT INTO friend_requests (from_id, to_id, created_at) VALUES (?, ?, ?)"),
     deleteRequest: db.prepare("DELETE FROM friend_requests WHERE from_id = ? AND to_id = ?"),
     setStar: db.prepare("UPDATE friend_links SET favorite = ? WHERE player_id = ? AND friend_id = ?"),
-    card: db.prepare("SELECT player_id, name, level, updated_at FROM players WHERE player_id = ?"),
+    // (G1.28 แชมป์ ทีม H) ตัวละครที่ลบแล้ว (deleted-character.ts) ไม่มีบัตร ค้นชื่อไม่เจอ และไม่อยู่ในรายการบล็อก (แถวยังอยู่ในเซฟ)
+    card: db.prepare(`SELECT player_id, name, level, updated_at FROM players WHERE player_id = ? AND ${liveSql()}`),
     byKey: db.prepare("SELECT player_id FROM players WHERE name_key = ?"),
-    byName: db.prepare("SELECT player_id FROM players WHERE name = ? LIMIT 2"),
+    byName: db.prepare(`SELECT player_id FROM players WHERE name = ? AND ${liveSql()} LIMIT 2`),
     blocks: db.prepare(
-      "SELECT b.blocked_id, p.name, b.created_at FROM chat_blocks b JOIN players p ON p.player_id = b.blocked_id WHERE b.blocker_id = ? ORDER BY b.created_at, b.blocked_id",
+      `SELECT b.blocked_id, p.name, b.created_at FROM chat_blocks b JOIN players p ON p.player_id = b.blocked_id WHERE b.blocker_id = ? AND ${liveSql("p")} ORDER BY b.created_at, b.blocked_id`,
     ),
     blockEither: db.prepare("SELECT 1 FROM chat_blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?) LIMIT 1"),
     insertBlock: db.prepare("INSERT INTO chat_blocks (blocker_id, blocked_id, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING"),

@@ -1,14 +1,34 @@
 import { randomUUID } from "node:crypto";
 import { isAppearance } from "@upclass/shared/rules/appearance.ts";
-import { playerNameProblem, normalizePlayerName } from "@upclass/shared/rules/player-name.ts";
+import { playerNameProblem, normalizePlayerName, playerNameKey } from "@upclass/shared/rules/player-name.ts";
 import { noviceClassOf } from "@upclass/shared/rules/novice.ts";
 import type { SaveBackend } from "../persistence/types.ts";
+import { getPresence, type PresenceBoard } from "../world/presence.ts";
 import { AccountError, type Accounts } from "./accounts.ts";
 
 export const CHARACTER_SLOTS = ["main", "extra", "third"] as const;
 
+/** (G1.28) ลบไม่ได้เพราะ: พิมพ์ชื่อไม่ตรง · ตัวละครยังอยู่ในเกม (ห้อง ที่นั่งรอต่อใหม่ กำลังเข้าห้อง หรือยังบันทึกไม่เสร็จ) · ช่องว่าง */
+export type DeleteCharacterReason = "name-mismatch" | "online" | "empty";
+
+export interface CharacterEntryOptions {
+  /** ทะเบียนที่นั่ง (ค่าเริ่ม = ตัวกลางของเซิร์ฟเวอร์) */
+  presence?: () => PresenceBoard;
+  now?: () => number;
+}
+
 export class CharacterEntry {
-  constructor(private accounts: Accounts, private save: SaveBackend) {}
+  /** (G1.28) ตัวละครที่กำลังเข้าห้อง: ผ่านด่านบัญชีแล้วจนจบ onJoin (setup.ts) · ระหว่างนี้ลบไม่ได้ */
+  readonly #entering = new Map<string, number>();
+  /** (G1.28) ตัวละครที่กำลังลบ: ด่านบัญชีไม่ให้เข้าห้อง */
+  readonly #deleting = new Set<string>();
+  readonly #presence: () => PresenceBoard;
+  readonly #now: () => number;
+
+  constructor(private accounts: Accounts, private save: SaveBackend, options: CharacterEntryOptions = {}) {
+    this.#presence = options.presence ?? getPresence;
+    this.#now = options.now ?? Date.now;
+  }
 
   named(key: string) {
     return this.accounts.db.prepare("SELECT player_id FROM players WHERE player_key=? AND name_chosen=1").get(key);
@@ -23,6 +43,48 @@ export class CharacterEntry {
       if (!row) return {slot, character:null};
       return {slot, character:{name:row.name,level:row.level,job:noviceClassOf(row.job_id),appearance:row.look??"M01:3:0",equipment:await this.save.getEquipped(row.player_id)}};
     }));
+  }
+
+  /**
+   * (G1.28) ด่านบัญชีจองตัวละครที่กำลังเข้าห้อง · คืนตัวปล่อย (เรียกซ้ำได้) · กำลังลบอยู่ = undefined (ห้ามเข้า)
+   * ต้องเรียกต่อจาก named() โดยไม่มี await คั่น
+   */
+  enter(playerId: string): (() => void) | undefined {
+    if (this.#deleting.has(playerId)) return undefined;
+    this.#entering.set(playerId, (this.#entering.get(playerId) ?? 0) + 1);
+    let held = true;
+    return () => {
+      if (!held) return;
+      held = false;
+      const left = (this.#entering.get(playerId) ?? 1) - 1;
+      if (left > 0) this.#entering.set(playerId, left);
+      else this.#entering.delete(playerId);
+    };
+  }
+
+  /**
+   * (G1.28 แชมป์ ทีม H 23 ธ.ค. 2026 เจ้าของสั่ง) ลบตัวละครในช่องของบัญชีนี้ · เซิร์ฟเวอร์เทียบชื่อที่พิมพ์เอง (กุญแจชื่อ ตัวพิมพ์เล็กใหญ่ไม่ต่าง)
+   * ตัวละครอยู่ในห้อง ที่นั่งรอต่อใหม่ กำลังเข้าห้อง หรือห้องที่เพิ่งออกยังบันทึกไม่เสร็จ = online
+   * ตรวจเหล่านี้กับเริ่มลบต่อกันโดยไม่มี await คั่น การเข้าห้องที่มาทีหลังจึงเห็นว่ากำลังลบ หรือช่องว่างแล้ว
+   * ข้อมูลไม่หาย (persistence/deleted-character.ts) · สำเร็จ = รายชื่อช่องใหม่ รูปเดียวกับ /characters
+   */
+  async delete(accountId: string, input: unknown) {
+    const data = input as {slot?:unknown;name?:unknown}|null;
+    if (!data || typeof data.slot !== "string" || typeof data.name !== "string") throw new AccountError(400,"ข้อมูลตัวละครไม่ถูกต้อง");
+    const key = this.accounts.slotKey(accountId,data.slot);
+    const row = this.accounts.db.prepare("SELECT player_id,name FROM players WHERE player_key=? AND name_chosen=1").get(key) as {player_id:string;name:string}|undefined;
+    const fail = (reason: DeleteCharacterReason) => ({ok:false as const,reason});
+    if (!row) return fail("empty");
+    if (playerNameKey(data.name) !== playerNameKey(row.name)) return fail("name-mismatch");
+    const id = row.player_id, presence = this.#presence();
+    if (this.#entering.has(id) || this.#deleting.has(id) || presence.where(id) || presence.isSettling(id)) return fail("online");
+    this.#deleting.add(id);
+    try {
+      if (!(await this.save.deleteCharacter({playerId:id,playerKey:key,now:this.#now()}))) return fail("empty");
+    } finally {
+      this.#deleting.delete(id);
+    }
+    return {ok:true as const,slots:await this.roster(accountId)};
   }
 
   async create(accountId: string, input: unknown) {
