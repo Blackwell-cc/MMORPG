@@ -23,6 +23,7 @@
 //       มาถึงแล้วยืนนิ่ง 5 วินาที: ไม่โดนตี (HP ไม่ลด) · มอนที่ใกล้สุด · ภาพ g3-arrival
 //   g4. จากประตูขาเข้าเดินด้วยตัวนำทางไปประตูถัดไป (ประตูอื่นที่ใกล้สุด) ถึงแมพปลายทาง
 //   --auto-only: ทำแค่ f1 g1 g2 f9 (ลองเลเวลอื่น) · g1 g2 บันทึกเลเวลจริงในเกม
+//   --gates-only: ทำแค่ f1 g3 g4 f9 · จุดยืน/จุดขอบแมพไม่เลือกที่ใกล้วงประตู · g3 g4 ไม่ตรวจถ้าตัวละครไม่อยู่ในแมพนี้แล้ว
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -54,6 +55,8 @@ const LOOK = args.includes("--look");
 const AUTO_MS = Number(opt("auto-sec", "60")) * 1000;
 /** --auto-only (กับ --look): เข้าแมพ แล้วทำแค่ g1 g2 (ยืนกลางฝูง + AUTO) ไว้ลองเลเวลอื่นเร็ว ๆ */
 const AUTO_ONLY = LOOK && args.includes("--auto-only");
+/** --gates-only (กับ --look): เข้าแมพ แล้วทำแค่ g3 g4 (ประตูขาเข้าและประตูถัดไป) · ราว 1–2 นาที */
+const GATES_ONLY = LOOK && args.includes("--gates-only");
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..").replace(/\\/g, "/");
 const RUN = String(Date.now()).slice(-5);
 const NAME = `ฟาร์ม${RUN}`;
@@ -273,8 +276,11 @@ const placement = (page) => page.eval(`(async () => {
     if (Math.hypot(a.x - b.x, a.y - b.y) < (radius(a.typeId) + radius(b.typeId)) / 2) overlaps.push([a.id, b.id, a.x, a.y]); }
   return { map: id, width: layout?.width, height: layout?.height, alive: alive.length, blocked, overlaps: overlaps.length, overlapSample: overlaps.slice(0, 5), mons: alive, radius: typeof src === "function" ? src() : src }; })()`);
 const fps = (page) => page.eval(`new Promise((res) => { let n = 0; const t0 = performance.now(); const tick = () => { n++; if (performance.now() - t0 < 3000) requestAnimationFrame(tick); else res(Math.round(n / ((performance.now() - t0) / 1000))); }; requestAnimationFrame(tick); })`);
+/** เดินได้ และ (แชมป์ 23 ธ.ค.) ห่างวงประตูที่ย้ายแมพได้อย่างน้อยรัศมีวง + 80 px: จุดยืนหรือจุดขอบแมพไม่พาเข้าประตูไปแมพอื่น */
 const walkable = (page, x, y) => page.eval(`(async () => { const mc = await import("/src/logic/map-collision.ts"); const col = await import("/@fs/${ROOT}/packages/shared/src/rules/collision.ts");
-  const id = __upclass.scene.mapId; const l = mc.layoutFor(id); return !col.isBlocked(mc.collisionFor(id, { width: l.width, height: l.height }), ${x}, ${y}, 24); })()`);
+  const id = __upclass.scene.mapId; const l = mc.layoutFor(id);
+  if ((l.links ?? []).some((g) => g.to && Math.hypot(g.x - ${x}, g.y - ${y}) < g.radius + 80)) return false;
+  return !col.isBlocked(mc.collisionFor(id, { width: l.width, height: l.height }), ${x}, ${y}, 24); })()`);
 
 /** ตีมอนตัวนี้จนตาย: เดินเข้าใกล้ แล้วกดเมาส์ซ้ายค้างที่ตัวมัน (ตามตัวที่ขยับ) · คืนเวลาที่ตาย (ms ของเครื่องนี้) */
 async function killOne(page, id, limitMs = 70_000) {
@@ -391,6 +397,13 @@ async function lookGates() {
   const info = await page.eval(`(async () => { const mc = await import("/src/logic/map-collision.ts"); const farm = await import("/@fs/${ROOT}/packages/shared/src/data/farm-crowd.ts");
     const id = __upclass.scene.mapId; return { entrance: farm.FARM_CROWD[id]?.entrance, links: (mc.layoutFor(id)?.links ?? []).map((l) => ({ id: l.id, to: l.to, x: l.x, y: l.y, arrive: l.arrive })) }; })()`);
   const entrance = info.links.find((l) => l.id === info.entrance);
+  // ตัวละครต้องยังอยู่ในแมพที่ดู (เคยตายแล้วเดินเข้าประตูไปแมพอื่น ผลข้อต่อมาจึงเป็นของแมพอื่น)
+  const here = await page.eval("__upclass.scene.mapId");
+  if (here !== MAP) {
+    check("g3", "ออกทางประตูขาเข้าแล้วกลับเข้ามา", false, `ไม่ได้ตรวจ: ตัวละครอยู่ ${here} ไม่ใช่ ${MAP}`);
+    check("g4", "จากประตูขาเข้าไปประตูถัดไป", false, `ไม่ได้ตรวจ: ตัวละครอยู่ ${here} ไม่ใช่ ${MAP}`);
+    return;
+  }
   // g3 ออกทางประตูขาเข้า แล้วกลับเข้ามา
   const d3 = { entrance, links: info.links.map((l) => `${l.id}→${l.to}`) };
   let ok3 = false;
@@ -462,7 +475,8 @@ try {
   blockedSeen.push(...p0.blocked.map((b) => ({ at: "enter", ...b })));
   log(`มอน ${p0.alive} ตัว · ขนาดแมพ ${p0.width}×${p0.height} · อยู่ในของชน ${p0.blocked.length} · ทับกัน ${p0.overlaps} คู่ ${JSON.stringify(p0.overlapSample)}`);
 
-  if (AUTO_ONLY) await lookDense(p0);
+  if (GATES_ONLY) await lookGates();
+  else if (AUTO_ONLY) await lookDense(p0);
   else {
   // f3 ข้างฝูงที่แน่นที่สุด
   {
