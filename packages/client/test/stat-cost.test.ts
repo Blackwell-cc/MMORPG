@@ -171,7 +171,7 @@ import { plusView } from "../src/logic/stat-cost-view.ts";
 import { TH } from "../src/logic/text-th.ts";
 import { previewShort, previewText, statPreview, TH_PENDING, type PreviewSource } from "../src/logic/stat-preview.ts";
 import { combatRows } from "../src/logic/combat-stats-view.ts";
-import { detailRows } from "../src/ui/combat-details.ts";
+import { detailRows, detailTitle } from "../src/ui/combat-details.ts";
 import { NOVICE_LIVE } from "../src/logic/novice-live.ts";
 import { basicCycle } from "@upclass/shared/rules/class-opening.ts";
 const live = (key: string) => (NOVICE_LIVE as Record<string, boolean>)[key] !== false;
@@ -284,5 +284,13 @@ test("G4.29 the cost counts only the player's own points: the hint says so when 
   assert.equal(plusView("STR", nextStep(wFar, emptyPlan(), "str"), { effect: "", shown: 35 }, true).hint, "ใช้ 3 แต้ม · ขาดอีก 2 แต้ม");
   const wMix = novice({ str: 14 }, 0, "warrior"); // shown 24 (2-point look), counted 19 → 1 point, 0 left
   assert.equal(plusView("STR", nextStep(wMix, emptyPlan(), "str"), { effect: "", shown: 24 }, true).hint, "ใช้ 1 แต้ม (นับที่ลงเอง 19) · ขาดอีก 1 แต้ม");
-  assert.equal(TH.v88.statCostRule, "นับเฉพาะแต้มที่ลงเอง · ถึง 20 ใช้ 2 แต้ม · ถึง 30 ใช้ 3");
+  assert.equal(TH.v88.statCostRule, "นับแต้มที่ลงเอง · ถึง 20 ใช้ 2 · ถึง 30 ใช้ 3");
+});
+
+test("G4.29 the details sheet names a Novice as Novice, not as the Warrior whose sword moves it uses", () => {
+  const at = (jobId: string, profile?: "novice") => ({ jobId, level: 7, combat: { ...(profile ? { profile } : {}) } }) as unknown as Parameters<typeof detailTitle>[0];
+  assert.equal(detailTitle(at("novice", "novice"), "warrior"), "Novice  ·  Lv.7");
+  assert.equal(detailTitle(at("warrior", "novice"), "warrior"), "Warrior  ·  Lv.7");
+  assert.equal(detailTitle(at("mage", "novice"), "mage"), "Mage  ·  Lv.7");
+  assert.equal(detailTitle(at("hunter-trainee"), "warrior"), "Warrior  ·  Lv.7", "the older path keeps its name");
 });

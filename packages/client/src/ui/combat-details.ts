@@ -3,11 +3,16 @@ import { progressionCombat } from "@upclass/shared/rules/derived-stats.ts";
 import { WARRIOR_COMBAT } from "@upclass/shared/data/warrior.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import { NOVICE } from "@upclass/shared/data/novice.ts";
+import { noviceClassOf } from "@upclass/shared/rules/novice.ts";
 import type { StatPlan } from "../logic/stat-plan.ts";
 import { combatAfter, type PreviewSource } from "../logic/stat-preview.ts";
 import { noviceLive } from "../logic/novice-live.ts";
 
 const label = {warrior:"Warrior", mage:"Mage", archer:"Archer"};
+/** ชื่ออาชีพบนหัวกล่อง · Novice ใช้ท่าดาบของ Warrior (role) แต่ยังไม่ใช่ Warrior */
+export function detailTitle(source: Pick<PreviewSource, "jobId" | "level" | "combat">, role: OpeningClass): string {
+  return (source.combat.profile === "novice" && noviceClassOf(source.jobId) === "novice" ? "Novice" : label[role]) + "  ·  Lv." + source.level;
+}
 /** [ชื่อ, ค่า, ค่าหลังจัดแต้ม?, คำอธิบายบรรทัดเดียว?] · ค่า "" = หัวข้อ */
 export type DetailRow = [string, string, string?, string?];
 // (G4.29 · แชมป์ ทีม G 23 ธ.ค.) ค่าใหม่ของทาง Novice: บอกว่าแต้มไหนเพิ่ม และค่าไหนยังไม่มีผลในเกม (logic/novice-live.ts)
@@ -93,7 +98,8 @@ export function detailRows(source: PreviewSource, add: StatPlan, role: OpeningCl
 
 export function renderDetails(host: HTMLElement, source: PreviewSource, add: StatPlan, role: OpeningClass, maxMp: number) {
   const { rows, footer } = detailRows(source, add, role, maxMp);
-  const key = JSON.stringify([role,rows]);
+  const title = detailTitle(source, role);
+  const key = JSON.stringify([title,rows]);
   if (host.dataset.values === key) return;
   host.dataset.values = key;
   host.replaceChildren();
@@ -103,7 +109,7 @@ export function renderDetails(host: HTMLElement, source: PreviewSource, add: Sta
     p.append(node);
     return node;
   };
-  const hero=put(host,"header",label[role]+"  ·  Lv."+source.level);
+  const hero=put(host,"header",title);
   put(hero,"small",rows.some(r=>r[2]) ? "สีเขียวแสดงค่าหลังจัดแต้ม" : "รวมอุปกรณ์ที่สวมอยู่");
   for(const [name,value,planned,note] of rows){
     if(!value){put(host,"h4",name); continue;}

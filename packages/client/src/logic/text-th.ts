@@ -405,7 +405,7 @@ export const TH = {
     statMissing: (n: number) => `ขาดอีก ${n} แต้ม`,
     statAtCap: (key: string, cap: number) => `${key} สูงสุดแล้ว (${cap})`,
     // (G4.29) ค่าที่ใช้คิดแต้ม = 5 + แต้มที่ลงเอง ไม่นับโบนัสอาชีพและอุปกรณ์ (ค่าที่หน้าต่างแสดงรวมทั้งหมด)
-    statCostRule: "นับเฉพาะแต้มที่ลงเอง · ถึง 20 ใช้ 2 แต้ม · ถึง 30 ใช้ 3",
+    statCostRule: "นับแต้มที่ลงเอง · ถึง 20 ใช้ 2 · ถึง 30 ใช้ 3",
     statCounted: (n: number) => `นับที่ลงเอง ${n}`,
     statNames: { str: "พลัง", agi: "ว่องไว", vit: "ความอึด", int: "ปัญญา", dex: "แม่นยำ", luk: "โชค" } as Record<string, string>,
     statLess: (key: string) => `ลด ${key}`,

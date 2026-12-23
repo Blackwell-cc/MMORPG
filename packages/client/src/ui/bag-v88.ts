@@ -727,9 +727,9 @@ export class V88Windows {
       });
       return { id, value, gain, gear, minus, plus, cost };
     });
-    // (G4.29) ใต้แถว LUK ถึงขอบขวาของกรอบตัวละคร (ปุ่มคืนแต้มอยู่ต่ำลงไป)
+    // (G4.29) ใต้แถว LUK กว้างถึงขอบขวาของปุ่ม + (เลยไปคือกรอบไม้ของหน้าต่าง) · ปุ่มคืนแต้มอยู่ต่ำลงไป
     const hint = el("div", "v88-stat-hint d2-abs", p);
-    place(hint, R.key, R.y + (STAT_IDS.length - 1) * R.gap + R.h / 2 + 1, V88_PANELS.character[0] + V88_PANELS.character[2] - 12 - R.key, 20);
+    place(hint, R.key, R.y + (STAT_IDS.length - 1) * R.gap + R.h / 2 + 1, R.plus + R.button - R.key, 20);
     // คืนแต้ม = ล้างที่จัดไว้ (ยังไม่ส่ง)
     const reset = el("button", "d2-abs v88-stat-reset", p);
     reset.type = "button";
