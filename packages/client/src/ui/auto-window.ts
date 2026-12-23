@@ -5,6 +5,7 @@ import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { skillArt } from "../art/ui/v109-art.ts";
 import { QUEST_ART } from "../art/ui/v71-art.ts";
 import { autoGoLabel } from "../logic/auto-live.ts";
+import { coinLines, type CoinView } from "../logic/auto-coins.ts";
 import { AUTO_FULL, autoChoice, autoSkillOk, autoSkillRank, skillDef, type AutoChoice } from "../logic/auto-hunt.ts";
 import { HOTBAR_KEYS, type HotbarLayout } from "../logic/hotbar-items.ts";
 import { itemIcon } from "./item-icon.ts";
@@ -23,6 +24,9 @@ function shortName(id: string, name: string): string {
   if (mage) return `${mage[1]![0]!.toUpperCase()}${mage[1]!.slice(1)} ${mage[2] === "advanced" ? "Adv" : "I".repeat(Number(mage[2]))}`;
   return name.slice(0, 7);
 }
+
+/** (G4.26) แถบเงินแบบกว้าง: สูง 58 + ระยะห่างล่าง 6 (ตรงกับ auto-window.css) */
+const MONEY_ROW = 64;
 
 export interface AutoWindowContext {
   config: AutoChoice;
@@ -44,6 +48,8 @@ export interface AutoWindowContext {
   /** ปุ่มหลัก: เริ่มล่า (คืนเหตุผลถ้าเริ่มไม่ได้) หรือหยุดล่า */
   go: () => string | undefined;
   party: () => void;
+  /** (G4.26) เงินของรอบ AUTO ตอนเปิดหน้าต่าง · ระหว่างล่าส่งค่าใหม่ทาง setMoney */
+  money?: CoinView | undefined;
 }
 
 const panel = `
@@ -90,6 +96,7 @@ const panel = `
       <button class="au-party-button">เปิดเมนูปาร์ตี้ <b>›</b></button>
     </section>
   </div>
+  <div class="au-money" aria-live="off"><b></b><div class="au-cells"></div><p class="au-left"></p><p class="au-hint" hidden></p></div>
   <footer><span role="status"></span><button class="au-back" hidden>‹ กลับ</button><button class="au-go"></button></footer>
 </div>`;
 
@@ -126,6 +133,27 @@ export class AutoWindow {
 
   get isOpen() { return this.dialog.open; }
 
+  /** (G4.26) แถบเงินของรอบ AUTO: ได้เงิน จ่ายค่ายา เหลือ และยาเหลือใช้ได้อีก (ค่าประมาณ อยู่ในหน้าต่างนี้เท่านั้น ไม่ขึ้นทับเกม) */
+  setMoney(view: CoinView): void {
+    const box = this.dialog.querySelector<HTMLElement>(".au-money")!;
+    const lines = coinLines(view);
+    box.querySelector("b")!.textContent = lines.title;
+    const cells = box.querySelector<HTMLElement>(".au-cells")!;
+    cells.hidden = !lines.cells.length;
+    cells.replaceChildren(...lines.cells.map(c => {
+      const cell = document.createElement("span");
+      cell.classList.toggle("au-loss", c.loss);
+      el("small", "", cell).textContent = c.label;
+      el("strong", "", cell).textContent = c.total;
+      el("em", "", cell).textContent = c.perMin;
+      return cell;
+    }));
+    box.querySelector(".au-left")!.textContent = lines.left;
+    const hint = box.querySelector<HTMLElement>(".au-hint")!;
+    hint.hidden = !lines.hint;
+    hint.textContent = lines.hint ?? "";
+  }
+
   /** สถานะการล่าเปลี่ยน (หยุดเอง พักเพราะค่าตั้ง หรือกลับมาล่าต่อ): ปุ่มหลักและข้อความในหน้าต่างตามทันที */
   setRunning(running: boolean, text?: string): void {
     if (this.dialog.open) this.onRunning?.(running, text);
@@ -135,11 +163,13 @@ export class AutoWindow {
     const width = Math.max(1, window.innerWidth - 12);
     const height = Math.max(1, window.innerHeight - 12);
     const narrow = width < 750 && height > width;
-    const scale = Math.min(1, width / (narrow ? 590 : 1176), height / (narrow ? 540 : 700));
+    // (G4.26) แบบกว้างสูงขึ้นเท่าแถบเงิน (สูงคงที่ MONEY_ROW) ตัวหน้าต่างจึงเหลือที่เท่าเดิม ไม่ต้องเลื่อน · จอเตี้ยกว่านี้ย่อทั้งแผ่นแทน
+    const tall = 700 + MONEY_ROW;
+    const scale = Math.min(1, width / (narrow ? 590 : 1176), height / (narrow ? 540 : tall));
     const sheet = this.dialog.querySelector<HTMLElement>(".au-sheet")!;
     sheet.style.zoom = String(scale);
     sheet.style.width = narrow ? "590px" : "1176px";
-    sheet.style.height = narrow ? Math.min(1260, Math.floor(height / scale)) + "px" : "700px";
+    sheet.style.height = narrow ? Math.min(1260, Math.floor(height / scale)) + "px" : tall + "px";
     this.dialog.classList.toggle("au-narrow", narrow);
   };
 
@@ -320,6 +350,7 @@ export class AutoWindow {
       else note(idle());
     };
     show(false);
+    if (ctx.money) this.setMoney(ctx.money);
     if (ctx.note) note(ctx.note, true);
     this.restore = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
     window.addEventListener("resize", this.fit);

@@ -37,7 +37,7 @@ export function trialMageAttack(id: string | undefined, learned?: number): Trial
     : element === "lightning" && !advanced && milestone ? "shock"
     : element === "earth" ? advanced ? advancedRank >= 5 ? "stagger" : undefined : tier === 3 ? "stun" : milestone ? "stagger" : undefined : undefined;
   const offsets = advanced && (element !== "fire" || advancedRank < 10) ? [500, 850, 1200] : [500];
-  const power = advanced ? element === "fire" && advancedRank === 10 ? 55 : advancedRank === 10 ? 16 : advancedRank >= 5 && element === "lightning" ? 14 : 12 : element === "lightning" && tier === 3 ? 39 : [13,16,20][tier-1]!;
+  const power = advanced ? element === "fire" && advancedRank === 10 ? 55 : advancedRank === 10 ? 16 : advancedRank >= 5 && element === "lightning" ? 14 : 12 : element === "lightning" && tier === 3 ? 39 : [19,23,28][tier-1]!;
   return {
     shape, size, status, rank:advancedRank, mp:advanced ? 22 : element === "spirit" ? 8 : 13,
     move: {

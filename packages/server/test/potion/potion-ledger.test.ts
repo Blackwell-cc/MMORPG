@@ -48,8 +48,8 @@ const buy = (s: DurableServices, playerId: string, requestId: string, qty: unkno
 const use = (s: DurableServices, playerId: string, requestId: string, itemTypeId: string = POTION) =>
   s.items.use({ requestId, playerId, itemTypeId, healed: 40, hpAfter: 90, readyAt: 5000 });
 
-test("ค่าทดลองตามที่เจ้าของรับทราบ: 12 เหรียญ ฟื้น 40 คูลดาวน์ 3000 ms (รอบ 2: ซื้อได้ 9,999 ต่อบรรทัด กองละ 9,999)", () => {
-  assert.equal(PRICE, 12);
+test("ค่าทดลองตามที่เจ้าของรับทราบ (G4.26): 8 เหรียญ ฟื้น 40 คูลดาวน์ 3000 ms (รอบ 2: ซื้อได้ 9,999 ต่อบรรทัด กองละ 9,999)", () => {
+  assert.equal(PRICE, 8);
   assert.deepEqual(CONSUMABLES[POTION], { itemTypeId: POTION, heal: 40, cooldownMs: 3000, cooldownGroup: "hp", status: "experimental" });
   assert.equal(BUY_MAX_QTY, 9999);
   assert.equal(ITEM_TYPES[POTION]!.maxStack, 9999);

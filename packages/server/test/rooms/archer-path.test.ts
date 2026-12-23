@@ -72,11 +72,12 @@ test("Novice Lv10 becomes Archer, earns Job 10 from real kills, spends all 9 poi
   assert.equal((await learn(room,p,{[PIERCE.id]:1})).ok,false,"Job 1 ยังไม่มีแต้ม");
 
   // 2) เก็บ Job EXP จากการฆ่ามอนจริง (ทางรางวัล grantKillExp เดียวกับในเกม)
-  //    สไลม์จริงให้ Job EXP 6 ต่อตัว ต้องฆ่า 410 ตัว จึงตั้ง EXP ของแต่ละตัวให้พอดี 1 Job Lv ต่อการฆ่า
+  //    สไลม์จริงให้ Job EXP 6 ต่อตัว ต้องฆ่า 1,850 ตัว (ตาราง Job ของคลาส) จึงตั้ง EXP ของแต่ละตัวให้พอดี 1 Job Lv ต่อการฆ่า
+  //    และตั้งเลเวลมอนเท่าผู้เล่น ไม่ให้ติดกติกามอนเลเวลต่ำให้ EXP น้อยลง (G4.27)
   for(let i=1;i<=KILLS;i++){
     const brain=room.monster(`slime-${i}`)!;
-    const need=GROWTH.job.expToNext[i-1]!;
-    (brain as unknown as {def:typeof brain.def}).def={...brain.def,exp:need*2};
+    const need=GROWTH.job.classExpToNext[i-1]!;
+    (brain as unknown as {def:typeof brain.def}).def={...brain.def,exp:need*2,level:room.state.players.get(p.sessionId)!.level};
     brain.state.hp=1;
     clock.t+=3000;
     const before=p.rewards.length;
@@ -141,8 +142,8 @@ test("Novice Lv10 becomes Archer, earns Job 10 from real kills, spends all 9 poi
 // ตัว Novice จึงได้ค่าพลังแบบ progression ไม่มี profile novice ไคลเอนต์ไม่สร้างแผงเลือกอาชีพ · เปิดสมดุลคลาสด้วย
 // (UPCLASS_CLASS_BALANCE) เพราะเดิมตัว Novice ได้คลาสตั้งต้นทดลองไปด้วย (MP ของ Mage ถูกทับตอนเข้าเกมใหม่)
 for(const row of [
-  {job:"archer" as const,add:{dex:15,agi:9,vit:3},hp:166,mp:58},
-  {job:"mage" as const,add:{int:15,dex:9,vit:3},hp:156,mp:108},
+  {job:"archer" as const,add:{dex:17,agi:11,vit:4},hp:170,mp:76},
+  {job:"mage" as const,add:{int:17,dex:11,vit:4},hp:160,mp:130},
 ])test(`G1.26 with gear effects and class balance on, a Novice keeps the Novice formula and changes into ${row.job} at Lv10`,async()=>{
   const prior=setGearEffects(true);setClassTrial(true);
   try{
@@ -155,7 +156,7 @@ for(const row of [
     assert.equal(start.jobId,"novice");assert.equal(start.combat!.maxHp,novice.maxHp);assert.equal(start.maxMp,novice.maxMp);
     assert.equal(room.state.players.get(p.sessionId)!.maxHp,novice.maxHp);
     p.sdk.send(C2S.noviceLab,{requestId:newRequestId(),action:"to10"});
-    await until(()=>room.state.players.get(p.sessionId)!.level===10&&p.growths.at(-1)?.statPoints===27,"Lv10 27 แต้ม");
+    await until(()=>room.state.players.get(p.sessionId)!.level===10&&p.growths.at(-1)?.statPoints===34,"Lv10 34 แต้ม");
     assert.equal(p.growths.at(-1)!.combat?.profile,"novice");
     const allocations:AllocateStatsResult[]=[];p.sdk.onMessage(S2C.allocateStatsResult,(m:AllocateStatsResult)=>allocations.push(m));
     p.sdk.send(C2S.allocateStats,{requestId:newRequestId(),add:row.add});

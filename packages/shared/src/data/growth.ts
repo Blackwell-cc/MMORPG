@@ -9,7 +9,6 @@
 
 import type { StatBlock, StatId } from "../services.ts";
 import type { StatFormulaMode } from "../rules/stat-formulas.ts";
-import { EXP_TO_NEXT } from "./progression.ts";
 
 /** ลำดับสเตตัสบนจอ (ตามเดโมกระเป๋า V37/V88 ของ Codex: STR AGI VIT INT DEX LUK) */
 export const STAT_IDS: readonly StatId[] = ["str", "agi", "vit", "int", "dex", "luk"];
@@ -63,11 +62,10 @@ export const GROWTH = {
     startJobId: "hunter-trainee",
     /** เลเวลอาชีพสูงสุดของฮันเตอร์ฝึกหัด · เอกสาร 3.2 ตกลงแล้ว (เปลี่ยนอาชีพที่ Lv 10 / Job 10 ทำภายหลัง) */
     maxLevel: 10,
-    /**
-     * Job EXP ที่ต้องเก็บเพื่อขึ้นจาก Job Lv นั้น (ช่อง 0 = Job 1 → 2) · Claude ใส่ชั่วคราว: ยืมตาราง EXP ตัวละคร
-     * (data/progression.ts ของทีม ก) ไปก่อน เพราะ Codex ไม่มีตัวอย่าง · รอเจ้าของ
-     */
-    expToNext: EXP_TO_NEXT.slice(0,9) as readonly number[],
+    /** Job EXP ที่ต้องเก็บเพื่อขึ้นจาก Job Lv นั้น (ช่อง 0 = Job 1 → 2) ก่อนเปลี่ยนอาชีพ (Novice และฮันเตอร์ฝึกหัด) */
+    expToNext: [60, 90, 130, 180, 240, 310, 390, 480, 580] as readonly number[],
+    /** (G4.27 เจ้าของอนุมัติ 23 ธ.ค.) หลังเปลี่ยนอาชีพที่ Lv 10: Job 10 มาราวเลเวล 15 */
+    classExpToNext: [250, 450, 700, 900, 1150, 1400, 1700, 2050, 2500] as readonly number[],
     /**
      * Job EXP ที่ได้ต่อ EXP ตัวละคร 1 หน่วยเมื่อล่ามอน (ทีม ก ใช้ในขั้น 2) · ตัวอย่าง Codex
      * previews/field-hud/hud32.mjs:73 ("ได้รับ 24 Base EXP และ 12 Job EXP" = ครึ่งหนึ่ง) · รอเจ้าของ

@@ -35,13 +35,13 @@ export const SELL_PRICES: Readonly<Record<string, number>> = {
   [ITEM.rangerLeaf]: 40,
   [ITEM.puffcapBook]: 25,
   // (ร้านยารอบ 2 · เจ้าของเลือก 14 ธ.ค.) ขายคืนครึ่งราคาปัดลง · ค่าทดลอง ยังไม่อนุมัติ
-  [ITEM.hpPotionS]: 6,
-  [ITEM.hpPotionM]: 15,
-  [ITEM.hpPotionL]: 37,
-  // ยา MP รับซื้อครึ่งราคา ปัดเศษลง (เล็ก 6 · กลาง 15 · ใหญ่ 37) · **ค่าทดลอง รอเจ้าของ** (G8.31)
-  [ITEM.mpPotionS]: 6,
-  [ITEM.mpPotionM]: 15,
-  [ITEM.mpPotionL]: 37,
+  [ITEM.hpPotionS]: 4,
+  [ITEM.hpPotionM]: 9,
+  [ITEM.hpPotionL]: 21,
+  // ยา MP รับซื้อครึ่งราคา ปัดเศษลง (เล็ก 2 · กลาง 9 · ใหญ่ 21) · **ค่าทดลอง รอเจ้าของ** (G8.31)
+  [ITEM.mpPotionS]: 2,
+  [ITEM.mpPotionM]: 9,
+  [ITEM.mpPotionL]: 21,
   // (อุปกรณ์ ขั้น B · 14 ธ.ค.) ครึ่งราคาซื้อปัดลง · ค่าทดลอง ยังไม่อนุมัติ
   ...Object.fromEntries(Object.entries(LEGACY_EQUIPMENT_VALUES).map(([id, price]) => [id, Math.floor(price / 2)])),
   // (G7.21 แชมป์ 15 ธ.ค. 2026) ของดรอปทุ่งใบอ่อน 26 ชิ้น · ราคา = sellPrice ใน data/Monster/*.json ของ Codex (meadow-01.md)
@@ -101,16 +101,16 @@ export interface ShopStockLine {
 /**
  * สินค้าของแต่ละร้าน (รหัส NPC → รายการ) · ห้ามเติมจากภาพตัวอย่าง D2
  * ร้านพริม B ขายยา HP และ MP อย่างละ 3 ขนาด · ร้านรับซื้อ (town-buyer) รับซื้ออย่างเดียว
- * (G8.31) **ราคา HP 12 / 30 / 75 · MP 12 / 30 / 75 เหรียญ = ค่าทดลอง รอเจ้าของ** (ยามานาขวดเล็ก 12 เพิ่มในร้านพริม B)
+ * (G8.31) **(G4.26 เจ้าของอนุมัติ 23 ธ.ค.) ราคา HP 8 / 18 / 42 · MP 5 / 18 / 42 เหรียญ เดิม 12 / 30 / 75 = ค่าทดลอง รอเจ้าของ** (ยามานาขวดเล็กเพิ่มในร้านพริม B)
  */
 export const SHOP_STOCK: Readonly<Record<string, readonly ShopStockLine[]>> = {
   "potion-seller": [
-    { itemTypeId: ITEM.hpPotionS, price: 12 },
-    { itemTypeId: ITEM.hpPotionM, price: 30 },
-    { itemTypeId: ITEM.hpPotionL, price: 75 },
-    { itemTypeId: ITEM.mpPotionS, price: 12 },
-    { itemTypeId: ITEM.mpPotionM, price: 30 },
-    { itemTypeId: ITEM.mpPotionL, price: 75 },
+    { itemTypeId: ITEM.hpPotionS, price: 8 },
+    { itemTypeId: ITEM.hpPotionM, price: 18 },
+    { itemTypeId: ITEM.hpPotionL, price: 42 },
+    { itemTypeId: ITEM.mpPotionS, price: 5 },
+    { itemTypeId: ITEM.mpPotionM, price: 18 },
+    { itemTypeId: ITEM.mpPotionL, price: 42 },
   ],
   // G8.33 เฉพาะของฝึกหัด ของเก่ารับซื้อและคืนของเดิมได้
   smith: TRAINING.map(({ id, price }) => ({ itemTypeId: id, price })),

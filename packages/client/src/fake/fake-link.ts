@@ -912,7 +912,7 @@ class FakeServer {
     // (ลูกทีม ก 14 ธ.ค.) เหมือนห้องจริง: รางวัลบอก Job EXP ด้วย · Job เต็มแล้วไม่ได้เพิ่มและไม่บอก
     const jobGained = jobExpFromBaseExp(gained);
     if (jobGained > 0 && this.jobLevel < GROWTH.job.maxLevel) {
-      const job = applyJobExpGain(this.jobLevel, this.jobExp, jobGained);
+      const job = applyJobExpGain(this.jobLevel, this.jobExp, jobGained, GROWTH.job.startJobId);
       this.jobLevel = job.jobLevel;
       this.jobExp = job.jobExp;
       me.jobLevel = job.jobLevel;

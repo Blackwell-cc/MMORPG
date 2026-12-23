@@ -16,7 +16,7 @@ import {
 import { WARRIOR_SKILL1 } from "../../src/data/warrior.ts";
 import { applyExpGain } from "../../src/rules/progression.ts";
 import { createRng, randomInt } from "../../src/rules/random.ts";
-import { EXP_TO_NEXT, MAX_LEVEL } from "../../src/data/progression.ts";
+import { EXP_TO_NEXT, MAX_LEVEL, expAfterLevelGap } from "../../src/data/progression.ts";
 
 test("วงกลม: แตะขอบด้วยรัศมีตัวนับว่าโดน ออกนอกวงไม่โดน", () => {
   const area = { shape: "circle", x: 0, y: 0, radius: 100 } as const;
@@ -155,14 +155,25 @@ test("แบ่ง EXP ตามดาเมจ ผลรวมเท่าเ�
 
 test("EXP และเลเวล: ขึ้นเลเวลเมื่อครบ EXP ที่เกินยกไป ขึ้นหลายเลเวลได้ หยุดที่เลเวลสูงสุด", () => {
   assert.equal(EXP_TO_NEXT.length, MAX_LEVEL - 1, "มีตารางครบทุกเลเวลจนถึงเลเวลสูงสุด");
+  // (G4.27) ตารางที่เจ้าของอนุมัติ 23 ธ.ค. 2026
+  assert.deepEqual([...EXP_TO_NEXT], [60, 130, 210, 300, 430, 560, 700, 850, 1000, 2800, 3600, 4400, 5200, 6200, 7500, 10000, 12500, 15000, 18000]);
   assert.deepEqual(applyExpGain(1, 0, 12), { level: 1, exp: 12, expToNext: 60, leveledUp: false, levelsGained: 0 });
-  assert.deepEqual(applyExpGain(1, 55, 12), { level: 2, exp: 7, expToNext: 90, leveledUp: true, levelsGained: 1 });
-  assert.deepEqual(applyExpGain(1, 0, 60 + 90 + 5), { level: 3, exp: 5, expToNext: 130, leveledUp: true, levelsGained: 2 });
+  assert.deepEqual(applyExpGain(1, 55, 12), { level: 2, exp: 7, expToNext: 130, leveledUp: true, levelsGained: 1 });
+  assert.deepEqual(applyExpGain(1, 0, 60 + 130 + 5), { level: 3, exp: 5, expToNext: 210, leveledUp: true, levelsGained: 2 });
   // 21 ธ.ค. เพดานเลเวล 20 ทั้งเกม ไม่ขึ้นกับแมพที่เปิด
   assert.equal(MAX_LEVEL, 20);
-  assert.deepEqual(applyExpGain(9, 570, 50), { level: 10, exp: 40, expToNext: 690, leveledUp: true, levelsGained: 1 });
-  assert.deepEqual(applyExpGain(19, 2120, 50), { level: 20, exp: 0, expToNext: 0, leveledUp: true, levelsGained: 1 });
+  assert.deepEqual(applyExpGain(9, 990, 50), { level: 10, exp: 40, expToNext: 2800, leveledUp: true, levelsGained: 1 });
+  assert.deepEqual(applyExpGain(19, 17990, 50), { level: 20, exp: 0, expToNext: 0, leveledUp: true, levelsGained: 1 });
   assert.deepEqual(applyExpGain(20, 0, 999), { level: 20, exp: 0, expToNext: 0, leveledUp: false, levelsGained: 0 });
+});
+
+test("(G4.27) EXP จากมอนที่เลเวลต่ำกว่า: ห่าง 5 เหลือ 70% ห่าง 8 เหลือ 40% ห่าง 11 เหลือ 10% · ปัดลง ไม่ต่ำกว่า 1", () => {
+  const at = (below: number, exp = 100) => expAfterLevelGap(exp, 15, 15 - below);
+  assert.deepEqual([0, 4, 5, 7, 8, 10, 11, 14].map((below) => at(below)), [100, 100, 70, 70, 40, 40, 10, 10]);
+  assert.equal(expAfterLevelGap(100, 3, 12), 100, "มอนเลเวลสูงกว่าได้เต็ม ไม่ได้เพิ่ม");
+  assert.equal(at(8, 12), 4, "4.8 ปัดลง");
+  assert.deepEqual([5, 8, 11].map((below) => at(below, 1)), [1, 1, 1], "EXP 1 ยังได้ 1");
+  assert.equal(at(11, 0), 0, "ไม่มี EXP ก็ไม่แถม");
 });
 
 test("ดรอป (G6.46): สุ่มทุกแถว ได้หลายแถวเก็บชิ้นที่หายากสุดชิ้นเดียว จำนวน 1 · ไม่ได้สักแถว = ไม่ดรอป · seed เดิมผลเดิม", () => {

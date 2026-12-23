@@ -10,9 +10,17 @@ import type { StatBlock, StatId } from "@upclass/shared";
 import { COMBAT_ROW_LABELS, type CombatRowId } from "./combat-stats-view.ts";
 import { noviceClassOf, noviceCombat } from "@upclass/shared/rules/novice.ts";
 import { CLASS_PROFILES } from "@upclass/shared/data/novice.ts";
+import { noviceLive } from "./novice-live.ts";
 
-export type PreviewKey = "atk" | "def" | "matk" | "mdef" | "maxHp" | "critPct" | "maxMp";
-const KEYS: readonly PreviewKey[] = ["atk", "def", "matk", "mdef", "maxHp", "critPct", "maxMp"];
+/** (G4.29) ต่อท้ายค่าที่เซิร์ฟเวอร์ยังไม่ใช้ เช่น "ตีไว +0.6% (ยังไม่มีผล)" */
+export const TH_PENDING = "(ยังไม่มีผล)";
+
+export type PreviewKey = "atk" | "def" | "matk" | "mdef" | "maxHp" | "critPct" | "maxMp"
+  | "attackSpeedPct" | "dodgePct" | "critDamagePct" | "penetrationPct" | "castSpeedPct";
+// (G4.29 · แชมป์ ทีม G 23 ธ.ค.) ค่าใหม่ของ G4.28 (ทาง Novice เท่านั้น ตัวละครแบบเดิมไม่มีค่าเหล่านี้ จึงไม่มีบรรทัดเพิ่ม)
+const KEYS: readonly PreviewKey[] = ["atk", "def", "matk", "mdef", "maxHp", "critPct", "maxMp", "attackSpeedPct", "dodgePct", "critDamagePct", "penetrationPct", "castSpeedPct"];
+/** ค่าที่เป็นร้อยละ: ทาง Novice แสดง % ต่อท้าย (ตัวละครแบบเดิมคงข้อความเดิม) */
+const PCT = new Set<PreviewKey>(["critPct", "attackSpeedPct", "dodgePct", "critDamagePct", "penetrationPct", "castSpeedPct"]);
 
 
 /** แถวในหน้าต่าง (MDEF ยังไม่มีแถว แสดงในคำแนะนำของปุ่ม + เท่านั้น) */
@@ -24,6 +32,11 @@ export const PREVIEW_ROW: Readonly<Record<PreviewKey, CombatRowId | undefined>> 
   mdef: undefined,
   maxHp: "stat-maxhp",
   maxMp: undefined,
+  attackSpeedPct: "stat-aspd",
+  dodgePct: undefined,
+  critDamagePct: undefined,
+  penetrationPct: undefined,
+  castSpeedPct: undefined,
 };
 
 const LABEL: Record<PreviewKey, string> = {
@@ -34,6 +47,11 @@ const LABEL: Record<PreviewKey, string> = {
   mdef: "พลังป้องกันเวท",
   maxHp: COMBAT_ROW_LABELS["stat-maxhp"],
   maxMp: "MP สูงสุด",
+  attackSpeedPct: "ตีไว",
+  dodgePct: "โอกาสหลบ",
+  critDamagePct: "ความแรงคริติคอล",
+  penetrationPct: "เจาะเกราะ",
+  castSpeedPct: "ร่ายเวทไว",
 };
 
 export interface PreviewSource {
@@ -53,6 +71,10 @@ export interface PreviewLine {
   key: PreviewKey;
   label: string;
   delta: number;
+  /** (G4.29) "%" สำหรับค่าร้อยละของทาง Novice · ไม่มี = ไม่มีหน่วย (แบบเดิม) */
+  unit?: string;
+  /** (G4.29) ค่านี้เซิร์ฟเวอร์ยังไม่ใช้ (logic/novice-live.ts) · คำแนะนำต่อท้ายว่า "ยังไม่มีผล" */
+  pending?: true;
 }
 
 function calc(src: PreviewSource, stats: StatBlock): CombatStatsView {
@@ -91,17 +113,41 @@ export function statPreview(src: PreviewSource | undefined, add: StatAdd, planne
   const from = plus(src.stats, planned);
   const before = calc(src, from);
   const after = calc(src, plus(from, add));
+  const novice = src.combat.profile === "novice";
   return KEYS.flatMap((key) => {
     const a=after[key], b=before[key];
-    return typeof a === "number" && typeof b === "number" && a !== b ? [{ key, label: LABEL[key], delta: Math.round((a-b)*100)/100 }] : [];
+    if (typeof a !== "number" || typeof b !== "number" || a === b) return [];
+    const line: PreviewLine = { key, label: LABEL[key], delta: Math.round((a-b)*100)/100 };
+    if (novice && PCT.has(key)) line.unit = "%";
+    if (novice && !noviceLive(key)) line.pending = true;
+    return [line];
   });
 
+}
+
+/** (G4.29) ชื่อสั้นสำหรับบรรทัดคำแนะนำใต้แถวค่าเมื่อข้อความเต็มยาวเกินบรรทัด (ข้อความเต็มยังอยู่ในคำแนะนำของปุ่ม) */
+const SHORT: Record<PreviewKey, string> = {
+  atk: "โจมตี", def: "ป้องกัน", matk: "โจมตีเวท", mdef: "ป้องกันเวท", maxHp: "HP", maxMp: "MP", critPct: "คริ",
+  critDamagePct: "แรงคริ", attackSpeedPct: "ตีไว", dodgePct: "หลบ", penetrationPct: "เจาะเกราะ", castSpeedPct: "ร่ายไว",
+};
+/** แบบสั้น เช่น "โจมตี +1 · HP +4" · ค่าที่ยังไม่มีผลไม่ใส่ (บอกในข้อความเต็ม) */
+export function previewShort(lines: readonly PreviewLine[]): string {
+  return lines.filter((l) => !l.pending).map((l) => `${SHORT[l.key]} ${signed(l.delta)}${l.unit ?? ""}`).join(" · ");
 }
 
 /** ข้อความคำแนะนำของปุ่ม + เช่น "STR +1 → พลังโจมตี +1" · ไม่มีอะไรเปลี่ยน = "" */
 export function previewText(stat: StatId, lines: readonly PreviewLine[]): string {
   if (lines.length === 0) return "";
-  return `${stat.toUpperCase()} +1 → ${lines.map((l) => `${l.label} ${signed(l.delta)}`).join(" · ")}`;
+  return `${stat.toUpperCase()} +1 → ${lines.map((l) => `${l.label} ${signed(l.delta)}${l.unit ?? ""}${l.pending ? ` ${TH_PENDING}` : ""}`).join(" · ")}`;
+}
+
+/**
+ * (G4.29) ค่าพลังต่อสู้หลังลงแต้มตามแผน add (สูตรเดียวกับ statPreview) ให้กล่องรายละเอียดแสดง "→ ค่าใหม่"
+ * ไม่ตรงกับเซิร์ฟเวอร์หรือสวิตช์ปิด = ค่าเดิมของเซิร์ฟเวอร์ (ไม่เดาตัวเลข)
+ */
+export function combatAfter(src: PreviewSource, add: StatAdd): CombatStatsView {
+  if (!src.combat.live || !previewInSync(src)) return src.combat;
+  return { ...src.combat, ...calc(src, plus(src.stats, add)) };
 }
 
 /** (G7.77) คำแนะนำส่วนจากอุปกรณ์ เช่น "จากอุปกรณ์ +5" */

@@ -873,7 +873,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("buybackResult", (e) => { this.shopReq.onBuyback(e); this.resultSound(e.ok, "buy", e.requestId); }),
       l.on("lockResult", (e) => this.shopReq.onLock(e)),
       l.on("buyResult", (e) => { this.potions.onBuyResult(e); this.resultSound(e.ok, "buy", e.requestId); }),
-      l.on("useItemResult", (e) => { this.potions.onUseItemResult(e); this.resultSound(e.ok, "potion", e.requestId); }),
+      l.on("useItemResult", (e) => { this.potions.onUseItemResult(e); this.auto.used(e); this.resultSound(e.ok, "potion", e.requestId); }),
       l.on("warpResult", (e) => this.onWarpResult(e)),
       l.on("forgeResult", e => {
         if (this.forging?.requestId !== e.requestId) return;
@@ -2527,9 +2527,9 @@ export class FieldScene extends Phaser.Scene {
 
   private onReward(e: RewardEvent): void {
     if (!this.rewardsSeen.first(rewardKey(e))) return;
-    this.hud.notice(TH.expGained(e.expGained), "good");
+    this.hud.notice(TH.expGained(e.expGained, e.expPct), "good");
     if (e.leveledUp) this.hud.notice(TH.levelUp(e.level), "good");
-    this.hud.addChat?.({ kind: "combat", text: TH.r8.chatExp(e.expGained) });
+    this.hud.addChat?.({ kind: "combat", text: TH.r8.chatExp(e.expGained, e.expPct) });
     if (e.leveledUp) this.hud.addChat?.({ kind: "system", text: TH.r8.chatLevel(e.level) });
   }
 
@@ -2546,6 +2546,8 @@ export class FieldScene extends Phaser.Scene {
     const pending = this.pendingPickups.take(r.requestId);
     if (!pending) return; // คำตอบซ้ำของคำขอเดิม ไม่แจ้งซ้ำ
     if (r.ok) {
+      // (G4.26) เงินรอบ AUTO: เซิร์ฟเวอร์ให้ทั้งกองหรือไม่ให้เลย จึงนับจำนวนของกองนั้นตรง ๆ (เทียบกับกระเป๋าจะนับขาดเมื่อเก็บหลายกองติดกัน)
+      if (r.stack) this.auto.picked(r.requestId, r.stack.itemTypeId, pending.qty);
       this.hud.notice(TH.picked(itemName(r.stack?.itemTypeId ?? pending.itemTypeId), pending.qty), "good");
       this.hud.addChat?.({ kind: "loot", text: TH.r8.chatPicked(itemName(r.stack?.itemTypeId ?? pending.itemTypeId), pending.qty) });
       const actorId = this.self?.key;

@@ -56,7 +56,8 @@ test("Hollowwood 36 homes, 18 profiles, approved one-winner probabilities and 58
     assert.equal(ITEM_TYPES[i.id]?.name,i.name);
     assert.equal(SELL_PRICES[i.id],i.sell);
  }
- if(HOLLOWWOOD_OPEN)assert.equal(applyExpGain(10,0,4750).level,15);
+ // (G4.27) Lv 10 → 15 = 2,800 + 3,600 + 4,400 + 5,200 + 6,200 (เดิม 4,750)
+ if(HOLLOWWOOD_OPEN){assert.equal(applyExpGain(10,0,22199).level,14);assert.equal(applyExpGain(10,0,22200).level,15);}
 });
 
 test("all equipment: grant, pick up once, restrictions, swaps, rolled stats and SQLite reopen", async()=>{

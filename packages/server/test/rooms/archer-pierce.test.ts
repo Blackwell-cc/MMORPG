@@ -861,13 +861,13 @@ test("Burst lasts 5/6/7/8/10 seconds at cast rank, with 16 seconds between activ
   }
 });
 
-test("Seed is free at rank one, costs 4 MP once and marks only the two nearest neighbours",async()=>{
+test("Seed is free at rank one, costs 6 MP once and marks only the two nearest neighbours",async()=>{
   const {room,p}=await field([1340,1450,1410,1370,1490].map(at));
   const rt=room["runtimes"].get(p.sessionId)!;
   assert.equal(p.growths[0]!.skillRanks[SEED.id],1);
   const before=rt.growth.mp, id=newRequestId();
   await plant(room,p,id); await plant(room,p,id);
-  assert.equal(rt.growth.mp,before-4);
+  assert.equal(rt.growth.mp,before-6);
   room.advance(600);
   await until(()=>p.hits.length>=3);
   assert.equal(p.bolts.length,1);
@@ -1582,6 +1582,8 @@ test("G7.101 balanced Rain keeps the live normal-arrow reference after equipment
     await rainShot(room,p);
     room.advance(1700);
     await until(()=>p.hits.length===4);
-    assert.deepEqual(p.hits.slice(1).map(h=>h.damage),[0,1,2].map(i=>rainDamage(5,i,arrow)));
+    // (G4.26) Archer skills count a normal arrow as 20/17 of its damage. The normal arrow itself did not change.
+    const reference=Math.round(arrow*20/17);
+    assert.deepEqual(p.hits.slice(1).map(h=>h.damage),[0,1,2].map(i=>rainDamage(5,i,reference)));
   } finally { balance.setClassTrial(priorClass); balance.setGearEffects(priorGear); }
 });

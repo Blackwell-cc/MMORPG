@@ -28,7 +28,7 @@ const obtainable = Object.keys(ITEM_TYPES).filter((id) => itemOrigins(id).length
 
 test("G7.115 ยาทุกขวด: คำอธิบายสร้างจาก CONSUMABLES (ฟื้นเท่าไร ใช้ซ้ำได้ทุกกี่วินาที) ตัวเดียวกับเซิร์ฟเวอร์", () => {
   assert.equal(lore(ITEM.hpPotionS), "ฟื้น HP 40 · ใช้ซ้ำได้ทุก 3 วินาที");
-  assert.equal(lore(ITEM.mpPotionS), "ฟื้น MP 16 · ใช้ซ้ำได้ทุก 3 วินาที");
+  assert.equal(lore(ITEM.mpPotionS), "ฟื้น MP 30 · ใช้ซ้ำได้ทุก 3 วินาที");
   const ids = Object.keys(CONSUMABLES);
   assert.ok(ids.length >= 6, `${ids.length}`);
   for (const id of ids) {

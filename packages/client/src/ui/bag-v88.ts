@@ -58,8 +58,9 @@ import {
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import type { StatId } from "@upclass/shared";
 import { equipStateOf } from "../logic/equip.ts";
-import { addPoint, canAdd, canRemove, capStats, sightDexOf, emptyPlan, fitPlan, planLeft, planToAdd, planTotal, removePoint, type StatPlan, type StatSource } from "../logic/stat-plan.ts";
-import { fromGearText, PREVIEW_ROW, previewText, signed, statPreview, type PreviewSource } from "../logic/stat-preview.ts";
+import { addPoint, canAdd, canRemove, capStats, sightDexOf, emptyPlan, fitPlan, nextStep, planCost, planLeft, planToAdd, planTotal, removePoint, type StatPlan, type StatSource } from "../logic/stat-plan.ts";
+import { plusView, type PlusView } from "../logic/stat-cost-view.ts";
+import { fromGearText, PREVIEW_ROW, previewShort, previewText, signed, statPreview, type PreviewSource } from "../logic/stat-preview.ts";
 import { activeGearTotals, gearCombat, type GearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { BAG_CAPACITY, bagSlotCount } from "../logic/shop-cart.ts";
 import { TH } from "../logic/text-th.ts";
@@ -154,7 +155,9 @@ interface StatUi {
   sheet: HTMLElement;
   body: HTMLElement;
   left: HTMLElement;
-  rows: Array<{ id: StatId; value: HTMLElement; gain: HTMLElement; gear: HTMLElement; minus: HTMLButtonElement; plus: HTMLButtonElement }>;
+  rows: Array<{ id: StatId; value: HTMLElement; gain: HTMLElement; gear: HTMLElement; minus: HTMLButtonElement; plus: HTMLButtonElement; cost: HTMLElement }>;
+  /** (G4.29) บรรทัดใต้แถวค่า: + ที่ชี้หรือโฟกัสใช้กี่แต้ม ได้อะไร ขาดกี่แต้ม · ไม่ได้ชี้ = กติกาแต้ม (ทาง Novice เท่านั้น) */
+  hint: HTMLElement;
   reset: HTMLButtonElement;
   confirm: HTMLButtonElement;
   confirmText: HTMLElement;
@@ -190,6 +193,8 @@ export class V88Windows {
   private statPending = false;
   /** (G4.22) ปุ่ม + ที่เมาส์ชี้หรือโฟกัสอยู่ (ยังไม่กด) · กดแล้วล้าง จนชี้ใหม่ */
   private hoverStat: StatId | undefined;
+  /** (G4.29) ปุ่ม + ที่ชี้หรือโฟกัสอยู่ (รวมปุ่มที่กดไม่ได้) สำหรับบรรทัดคำแนะนำ · กดแล้วยังอยู่ ออกจากปุ่มจึงล้าง */
+  private hintStat: StatId | undefined;
   private category: V88Category = "all";
   private query = "";
   private sort: V88Sort = "bag";
@@ -322,7 +327,7 @@ export class V88Windows {
     const d = this.detail;
     if (d && (key === "character") === (d.equippedSlot !== undefined)) this.closeDetail();
     if (key === "bag") this.lockMode = false;
-    if (key === "character") this.hoverStat = undefined;
+    if (key === "character") this.hoverStat = this.hintStat = undefined;
     if (key === "character") this.closeSheet();
     this.shown[key] = false;
     this.panels[key].hidden = true;
@@ -337,7 +342,7 @@ export class V88Windows {
     this.opened = false;
     this.lockMode = false;
     // (G4.22) ปิดตอนเมาส์ยังชี้ + อยู่ ไม่มี pointerleave: ล้างที่ชี้ไว้ เปิดใหม่ไม่ค้างผลดูก่อนกด
-    this.hoverStat = undefined;
+    this.hoverStat = this.hintStat = undefined;
     for (const k of PANEL_KEYS) {
       this.shown[k] = false;
       this.panels[k].hidden = true;
@@ -452,8 +457,10 @@ export class V88Windows {
     if (!g?.stats || typeof g.statPoints !== "number") return;
     // Stat allocation caps exclude passive bonuses.
     // (G7.108) Novice: g.stats includes worn gear, but the server cap (allocateNovice) counts only points, base and job.
-    const worn = g.combat?.profile === "novice" ? this.wornGear().stats : undefined;
-    return { stats: capStats(g.stats, sightDexOf(g), worn), statPoints: g.statPoints };
+    const novice = g.combat?.profile === "novice";
+    const worn = novice ? this.wornGear().stats : undefined;
+    // (G4.29) ทาง Novice: ค่ายิ่งสูงยิ่งใช้แต้มมาก คิดจาก 5 + แต้มที่ลงเอง (statsAdded) · แบบเดิม 1 แต้มต่อ +1
+    return { stats: capStats(g.stats, sightDexOf(g), worn), statPoints: g.statPoints, ...(novice && g.statsAdded ? { added: g.statsAdded } : {}) };
   }
 
   setActions(a: ShopActions): void {
@@ -699,18 +706,30 @@ export class V88Windows {
       const minus = this.statButton(p, "less", R.minus, top, TH.v88.statLess(key), () => this.changePlan(removePoint(this.plan, id)));
       const plus = this.statButton(p, "more", R.plus, top, TH.v88.statMore(key), () => this.changePlan(addPoint(this.statSource(), this.plan, id)));
       minus.dataset.stat = plus.dataset.stat = id;
+      // (G4.29) ป้ายแต้มที่ +1 ครั้งถัดไปใช้ มุมขวาบนของปุ่ม + (ทาง Novice) · ไม่รับการกด
+      // สูง 16 เริ่มเหนือปุ่ม 6 = ช่องว่างระหว่างแถวพอดี ไม่ทับปุ่มแถวบน
+      const cost = el("span", "v88-stat-cost d2-abs", p);
+      cost.setAttribute("aria-hidden", "true");
+      place(cost, R.plus + R.button - 12, top - (R.gap - R.h), 20, 16);
       // (G4.22) ชี้หรือโฟกัส + = ดูผลก่อนกด · กดแล้วเลิกดู (แสดงเป็นแต้มที่จัดไว้แทน)
+      // (G4.29) บรรทัดคำแนะนำตามปุ่มที่ชี้อยู่ รวมปุ่มที่แต้มไม่พอ (aria-disabled จึงยังชี้และโฟกัสได้) · กดแล้วยังบอกขั้นถัดไป
       const hover = (on: boolean) => {
         const next = on ? id : this.hoverStat === id ? undefined : this.hoverStat;
-        if (next !== this.hoverStat) (this.hoverStat = next), this.renderStats();
+        const hint = on ? id : this.hintStat === id ? undefined : this.hintStat;
+        if (next !== this.hoverStat || hint !== this.hintStat) (this.hoverStat = next), (this.hintStat = hint), this.renderStats();
       };
       plus.addEventListener("pointerenter", () => hover(true));
       plus.addEventListener("pointerleave", () => hover(false));
       plus.addEventListener("focus", () => hover(true));
       plus.addEventListener("blur", () => hover(false));
-      plus.addEventListener("click", () => hover(false));
-      return { id, value, gain, gear, minus, plus };
+      plus.addEventListener("click", () => {
+        if (this.hoverStat === id) (this.hoverStat = undefined), this.renderStats();
+      });
+      return { id, value, gain, gear, minus, plus, cost };
     });
+    // (G4.29) ใต้แถว LUK กว้างถึงขอบขวาของปุ่ม + (เลยไปคือกรอบไม้ของหน้าต่าง) · ปุ่มคืนแต้มอยู่ต่ำลงไป
+    const hint = el("div", "v88-stat-hint d2-abs", p);
+    place(hint, R.key, R.y + (STAT_IDS.length - 1) * R.gap + R.h / 2 + 1, R.plus + R.button - R.key, 20);
     // คืนแต้ม = ล้างที่จัดไว้ (ยังไม่ส่ง)
     const reset = el("button", "d2-abs v88-stat-reset", p);
     reset.type = "button";
@@ -764,7 +783,7 @@ export class V88Windows {
       gains[key] = el("span", "v88-gain", row);
       gears[key] = el("span", "v88-gear", row);
     }
-    return { left, rows, reset, confirm, confirmText, combat: values, combatGain: gains, combatGear: gears, combatHead, toggle, sheet, body };
+    return { left, rows, hint, reset, confirm, confirmText, combat: values, combatGain: gains, combatGear: gears, combatHead, toggle, sheet, body };
   }
 
   /** ปุ่ม − / + ของแถวสเตตัส: พื้น V109 กับภาพ V97 minus/plus 14 × 14 (เหมือนตะกร้าร้าน) */
@@ -1303,13 +1322,15 @@ export class V88Windows {
     const GEAR_ROW: Partial<Record<CombatRowId, number>> = { "stat-atk": gear.atk, "stat-def": gear.def, "stat-matk": gear.matk, "stat-maxhp": gear.hp, "stat-crit": (gear.bonus?.crit ?? 0) / 100 };
     for (const r of combatRows(this.growth?.combat, this.stats?.maxHp)) {
       const b = st.combat[r.id];
-      b.textContent = r.id === "stat-aspd" && preview ? basicCycle(role).perSecond.toFixed(2)+" /วิ" : r.value;
+      // (G4.29) ทาง Novice แสดงความเร็วโจมตีเป็น % จากเซิร์ฟเวอร์ (AGI เพิ่ม) · แบบเดิมแสดงครั้งต่อวินาทีเหมือนเดิม
+      const noviceRow = this.growth?.combat?.profile === "novice";
+      b.textContent = r.id === "stat-aspd" && preview && !noviceRow ? basicCycle(role).perSecond.toFixed(2)+" /วิ" : r.value;
       const line = lines.find((l) => PREVIEW_ROW[l.key] === r.id);
-      st.combatGain[r.id].textContent = line ? ` ${signed(line.delta)}` : "";
+      st.combatGain[r.id].textContent = line ? ` ${signed(line.delta)}${line.unit ?? ""}` : "";
       st.combatGain[r.id].classList.toggle("preview", !!line && !!hover);
       const fromGear = GEAR_ROW[r.id] ?? 0;
       st.combatGear[r.id].textContent = fromGear ? `(${signed(fromGear)})` : "";
-      const hint = [r.id === "stat-aspd" ? "จำนวนครั้งต่อวินาทีเมื่อโจมตีต่อเนื่อง" : r.hint, fromGear ? fromGearText(signed(fromGear)) : ""].filter(Boolean).join(" · ");
+      const hint = [r.id === "stat-aspd" && !noviceRow ? "จำนวนครั้งต่อวินาทีเมื่อโจมตีต่อเนื่อง" : r.hint, fromGear ? fromGearText(signed(fromGear)) : ""].filter(Boolean).join(" · ");
       if (hint) b.parentElement!.title = hint;
       else b.parentElement!.removeAttribute("title");
     }
@@ -1317,7 +1338,11 @@ export class V88Windows {
     const extra = [...(["damage","guard","break"] as const).map(id=>gear.bonus?.[id]?optionText({id,value:gear.bonus[id]}):""),gear.mdef ? `พลังป้องกันเวท ${signed(gear.mdef)}` : "", gear.mp ? `MP ${signed(gear.mp)}` : ""].filter(Boolean).join(" · ");
     if (extra) st.combatHead.title = fromGearText(extra);
     else st.combatHead.removeAttribute("title");
-    st.left.textContent = src ? TH.v88.statLeft(planLeft(src, this.plan)) : "";
+    // (G4.29) ทาง Novice: หัวบอกแต้มที่เหลือหลังแผนและแต้มที่แผนใช้ · แบบเดิมคงข้อความเดิม
+    const rising = !!src?.added;
+    const use = rising ? planCost(src, this.plan) : 0;
+    st.left.textContent = !src ? "" : use > 0 ? TH.v88.statLeftPlan(planLeft(src, this.plan), use) : TH.v88.statLeft(planLeft(src, this.plan));
+    const views = {} as Record<StatId, PlusView>;
     for (const r of st.rows) {
       const n = this.plan[r.id] + (hover === r.id ? 1 : 0);
       r.value.textContent = src ? String(this.growth?.stats?.[r.id] ?? src.stats[r.id]) : "—";
@@ -1331,11 +1356,32 @@ export class V88Windows {
       else if (fromGear) r.value.parentElement!.title = fromGearText(signed(fromGear));
       else r.value.parentElement!.removeAttribute("title");
       r.minus.disabled = busy || !canRemove(this.plan, r.id);
-      r.plus.disabled = busy || !canAdd(src, this.plan, r.id);
       // + ชี้แล้วบอกผลของแต้มถัดไป (ไม่มีอะไรเปลี่ยน = ไม่มีคำแนะนำ)
-      const next = r.plus.disabled ? "" : previewText(r.id, statPreview(preview, { [r.id]: 1 }, planned));
-      if (next) r.plus.title = next;
+      // (G4.29) ทาง Novice บอกแต้มที่ใช้ด้วย: "ใช้ 2 แต้ม · STR +1 → พลังโจมตี +1" · ไม่พอ "ขาดอีก 1 แต้ม" · ค่าสูงสุดบอกว่าสูงสุดแล้ว
+      const step = busy || !canAdd(src, this.plan, r.id) ? [] : statPreview(preview, { [r.id]: 1 }, planned);
+      // ค่าที่หน้าต่างแสดง (รวมโบนัสอาชีพและอุปกรณ์) + ที่จัดไว้: ถ้าอยู่คนละขั้นแต้มกับค่าที่นับ คำแนะนำบอกค่าที่นับ
+      const shown = (this.growth?.stats?.[r.id] ?? src?.stats[r.id] ?? 0) + this.plan[r.id];
+      const v = views[r.id] = plusView(r.id.toUpperCase(), nextStep(src, this.plan, r.id), { effect: previewText(r.id, step), short: previewShort(step), shown }, rising);
+      if (rising) {
+        // ปุ่มที่แต้มไม่พอยังชี้และโฟกัสได้ เพื่อบอกว่าขาดกี่แต้ม (addPoint ไม่ลงแต้มให้อยู่แล้ว)
+        r.plus.disabled = busy;
+        r.plus.setAttribute("aria-disabled", String(v.off));
+      } else {
+        r.plus.disabled = busy || v.off;
+        r.plus.removeAttribute("aria-disabled");
+      }
+      r.plus.setAttribute("aria-label", v.aria);
+      if (v.title) r.plus.title = v.title;
       else r.plus.removeAttribute("title");
+      r.cost.textContent = busy ? "" : v.badge;
+      r.cost.dataset.tone = v.tone;
+    }
+    // (G4.29) บรรทัดเดียวไม่ล้น: ข้อความเต็มยาวเกิน = ใช้แบบสั้นลง (ข้อความเต็มอยู่ในคำแนะนำของปุ่ม) · หน้าต่างย่อด้วย scale จึงพอดีทุกขนาด
+    const listed = !rising ? [] : this.hintStat ? views[this.hintStat].hints : [TH.v88.statCostRule];
+    const hints = listed.length ? listed : [""];
+    for (const [i, text] of hints.entries()) {
+      st.hint.textContent = text;
+      if (i === hints.length - 1 || st.hint.scrollWidth <= st.hint.clientWidth + 1) break;
     }
     const none = planTotal(this.plan) === 0;
     st.reset.disabled = busy || none;
@@ -1595,10 +1641,13 @@ export class V88Windows {
             gear: r.gear.textContent ?? "",
             plusTitle: r.plus.title,
             minus: { disabled: r.minus.disabled, box: boxOf(r.minus) },
-            plus: { disabled: r.plus.disabled, box: boxOf(r.plus) },
+            plus: { disabled: r.plus.disabled, off: r.plus.getAttribute("aria-disabled") === "true", label: r.plus.getAttribute("aria-label") ?? "", box: boxOf(r.plus) },
+            cost: { text: r.cost.textContent ?? "", tone: r.cost.dataset.tone ?? "", box: boxOf(r.cost) },
             icons: [...r.minus.querySelectorAll("img"), ...r.plus.querySelectorAll("img")].every((i) => i.complete && i.naturalWidth > 0),
           })),
           hover: this.hoverStat ?? null,
+          // (G4.29) บรรทัดคำแนะนำแต้มใต้แถวค่า
+          hint: { text: this.cu.stat.hint.textContent ?? "", box: boxOf(this.cu.stat.hint), clipped: this.cu.stat.hint.scrollWidth > this.cu.stat.hint.clientWidth + 1 },
           // (G4.22 G7.77) ค่าพลังต่อสู้ต่อแถว: ค่า ส่วนที่จะเปลี่ยน ส่วนจากอุปกรณ์
           combat: Object.fromEntries((Object.keys(this.cu.stat.combat) as CombatRowId[]).map((id) => [id, {
             value: this.cu.stat.combat[id].textContent ?? "",
@@ -1697,13 +1746,18 @@ export function ensureStyle(): void {
 .v88-combat-row .v88-gain{margin-left:-5px;font-weight:600}
 .v88-stat-btn,.v88-stat-reset,.v88-stat-confirm{display:grid;place-items:center;cursor:pointer;border:0;padding:0;background:transparent center/100% 100% no-repeat;font:${T.emphasis} 16px/1.25 ${font};color:${C.ink}}
 .v88-stat-btn{background-image:url("${v109Art("stat-btn")}");background-size:34px 34px}
-.v88-stat-btn:disabled{cursor:default;background-image:url("${v109Art("stat-btn-off")}")}
-.v88-stat-btn:disabled img{opacity:.55}
+.v88-stat-btn:is(:disabled,[aria-disabled=true]){cursor:default;background-image:url("${v109Art("stat-btn-off")}")}
+.v88-stat-btn:is(:disabled,[aria-disabled=true]) img{opacity:.55}
+.v88-stat-cost{display:grid;place-items:center;box-sizing:border-box;pointer-events:none;border-radius:9px;border:1px solid #b88743;background:#f6e7bf;color:#6a4720;font:${T.emphasis} 13px/1 ${font};font-variant-numeric:tabular-nums;box-shadow:0 1px 0 #5a3d1c55}
+.v88-stat-cost:empty{display:none}
+.v88-stat-cost[data-tone=dear]{background:#e8b04a;border-color:#8a5a1c;color:#3b2310}
+.v88-stat-cost[data-tone=short]{background:#eadfd2;border-color:#b0806b;color:#9b3f2a}
+.v88-stat-hint{font:${T.regular} 14px/20px ${font};color:${C.sub};white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v88-stat-reset{background-image:url("${v109Art("btn-secondary")}")}
 .v88-stat-confirm{background-image:url("${v109Art("btn-primary")}");color:#fff1be}
 :is(.v88-stat-reset,.v88-stat-confirm):disabled{cursor:default;filter:saturate(.6);opacity:.72}
-:is(.v88-stat-btn,.v88-stat-reset,.v88-stat-confirm):enabled:hover{filter:brightness(1.1)}
-:is(.v88-stat-btn,.v88-stat-reset,.v88-stat-confirm):enabled:active{transform:translateY(1px)}
+:is(.v88-stat-btn,.v88-stat-reset,.v88-stat-confirm):enabled:not([aria-disabled=true]):hover{filter:brightness(1.1)}
+:is(.v88-stat-btn,.v88-stat-reset,.v88-stat-confirm):enabled:not([aria-disabled=true]):active{transform:translateY(1px)}
 .v88-more,.v88-sheet button{cursor:pointer;pointer-events:auto}
 .v88-more{float:right;background:#245747;color:#fff2c1;border:1px solid #b88743;border-radius:8px;font:inherit;font-size:15px;line-height:28px;padding:0 13px}
 .v88-more:hover,.v88-more[aria-expanded=true]{background:#163e35;color:#ffdd82}
@@ -1719,6 +1773,7 @@ export function ensureStyle(): void {
 .v88-sheet-body>div{display:flex;align-items:center;min-height:34px;gap:7px;font-size:17px;letter-spacing:-.15px}
 .v88-sheet-body b{margin-left:auto;color:#1d5346;font-variant-numeric:tabular-nums}
 .v88-sheet-body strong{color:#04723c;background:#d2efc2;padding:1px 6px;border-radius:6px}
+.v88-sheet-body>p{margin:-5px 0 5px;color:#81552d;font-size:14px;line-height:1.35}
 .v88-sheet-body footer{white-space:pre-line;margin:15px 0 0;padding:10px 12px;background:#f5e3b9;border-radius:7px;color:#704a2a;font-size:15px;line-height:1.55}
 .v88-combat{border-top:1px solid #c9a66b;padding-top:10px;color:${C.ink}}
 .v88-combat-row{display:flex;gap:9px;height:31px;align-items:center;font:${T.regular} 15px/1.3 ${font};border-bottom:1px dotted #c9a66b99}

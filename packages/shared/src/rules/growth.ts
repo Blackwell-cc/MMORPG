@@ -7,6 +7,7 @@
 // - เจ้าของเปลี่ยนตัวเลขในตารางแล้วมีผลกับทุกคนทันที (ถ้าลดลงจนต่ำกว่าที่ลงไปแล้ว แต้มคงเหลือเป็น 0 ไม่ติดลบ ค่าที่ลงไว้ยังอยู่)
 
 import { GROWTH, SKILL_BY_ID, SKILLS, STAT_IDS, type SkillDef } from "../data/growth.ts";
+import { FIRST_CLASSES } from "../data/novice.ts";
 import type { GrowthSnapshot } from "../protocol.ts";
 import type { GrowthRecord, StatBlock, StatId } from "../services.ts";
 import { warriorCombatStats } from "./derived-stats.ts";
@@ -183,10 +184,11 @@ export function decideLearn(
 
 // ---------- เลเวลอาชีพ (ทีม ก ใช้ในขั้น 2) ----------
 
-/** Job EXP ที่ต้องใช้ขึ้น Job Lv ถัดไป · ถึงเลเวลอาชีพสูงสุดแล้ว = 0 */
-export function jobExpToNext(jobLevel: number): number {
+/** Job EXP ที่ต้องใช้ขึ้น Job Lv ถัดไป · ถึงเลเวลอาชีพสูงสุดแล้ว = 0 · jobId = อาชีพที่บันทึกไว้ (Warrior Mage Archer ใช้ตารางหลังเปลี่ยนอาชีพ) */
+export function jobExpToNext(jobLevel: number, jobId?: string): number {
   if (lvl(jobLevel) >= GROWTH.job.maxLevel) return 0;
-  return GROWTH.job.expToNext[lvl(jobLevel) - 1] ?? 0;
+  const table = (FIRST_CLASSES as readonly string[]).includes(jobId ?? "") ? GROWTH.job.classExpToNext : GROWTH.job.expToNext;
+  return table[lvl(jobLevel) - 1] ?? 0;
 }
 
 export interface JobLevelResult {
@@ -198,12 +200,12 @@ export interface JobLevelResult {
 }
 
 /** บวก Job EXP แล้วขึ้น Job Lv เมื่อครบ (กติกาเดียวกับ applyExpGain) · ถึงสูงสุดแล้ว Job EXP เป็น 0 */
-export function applyJobExpGain(jobLevel: number, jobExp: number, gained: number): JobLevelResult {
+export function applyJobExpGain(jobLevel: number, jobExp: number, gained: number, jobId?: string): JobLevelResult {
   let lv = lvl(jobLevel);
   let xp = whole(jobExp) + whole(gained);
   const start = lv;
   while (lv < GROWTH.job.maxLevel) {
-    const need = jobExpToNext(lv);
+    const need = jobExpToNext(lv, jobId);
     if (need <= 0 || xp < need) break;
     xp -= need;
     lv += 1;
@@ -212,7 +214,7 @@ export function applyJobExpGain(jobLevel: number, jobExp: number, gained: number
     lv = GROWTH.job.maxLevel;
     xp = 0;
   }
-  return { jobLevel: lv, jobExp: xp, jobExpToNext: jobExpToNext(lv), leveledUp: lv > start, levelsGained: lv - start };
+  return { jobLevel: lv, jobExp: xp, jobExpToNext: jobExpToNext(lv, jobId), leveledUp: lv > start, levelsGained: lv - start };
 }
 
 /** Job EXP จากการล่า = EXP ตัวละครที่ได้ × อัตราในตาราง (ปัดลง) · ทีม ก ใช้ในขั้น 2 */
@@ -244,7 +246,7 @@ export function growthSnapshot(g: GrowthInput): GrowthSnapshot {
     jobLevel: lvl(g.jobLevel),
     jobMaxLevel: GROWTH.job.maxLevel,
     jobExp: whole(g.jobExp),
-    jobExpToNext: jobExpToNext(g.jobLevel),
+    jobExpToNext: jobExpToNext(g.jobLevel, g.jobId),
     mp: whole(g.mp),
     maxMp: whole(g.maxMp),
     stats,

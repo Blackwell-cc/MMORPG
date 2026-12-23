@@ -1334,7 +1334,7 @@ class SqliteSaveBackend implements SaveBackend {
           const current=this.#q.playerById.get(playerId)!;
           const progress=applyExpGain(int(current,"level"),int(current,"exp"),grant.baseExp??0);
           const currentJob=this.#q.jobOf.get(playerId)!;
-          const job=applyJobExpGain(int(currentJob,"job_level"),int(currentJob,"job_exp"),grant.jobExp??0);
+          const job=applyJobExpGain(int(currentJob,"job_level"),int(currentJob,"job_exp"),grant.jobExp??0,String(currentJob["job_id"]));
           this.#q.updateProgress.run(progress.level,progress.exp,now,playerId);
           this.#q.updateJob.run(job.jobLevel,job.jobExp,now,playerId);
           for (const it of grant.items) {
