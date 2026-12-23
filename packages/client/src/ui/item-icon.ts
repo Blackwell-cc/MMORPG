@@ -3,6 +3,7 @@
 // (V97) ไอเทมที่มีข้อมูลจริงแต่ยังไม่มีภาพ = ป้าย unknown-48/64 ของ Codex · รหัสที่ไม่มีข้อมูลเลยยังเป็นวงกลมเส้นประ
 
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
+import { windowPicture } from "../art/ui/board-picture.ts";
 import { ICON } from "../art/hud/paint.ts";
 import { pickItemIcon } from "../art/ui/item-art.ts";
 import { el, img } from "./town-panels.ts";
@@ -26,12 +27,13 @@ function ensureStyle(): void {
  * วางไอคอนของรหัสไอเทมนี้ขนาด size (px ในผังของหน้าต่าง)
  * prefer: 64 = ช่องกระเป๋า (ภาพ jelly-64) · 48 = การ์ดร้าน ตะกร้า (ภาพ jelly-48) · ไม่ระบุ = เลือกตามขนาด
  */
-export function itemIcon(itemTypeId: string | undefined, parent: HTMLElement, size: number, className = "", prefer?: 48 | 64): HTMLElement {
+export function itemIcon(itemTypeId: string | undefined, parent: HTMLElement, size: number, className = "", prefer?: 48 | 64, held = false): HTMLElement {
   ensureStyle();
   const pick = pickItemIcon(itemTypeId, size, prefer);
   let node: HTMLElement;
   if (pick.kind === "art" || pick.kind === "unknown") {
-    node = img(pick.url, `ui-item ${className}`, parent);
+    // (G9.80 ต่อ 2) held = ไอคอนในหน้าต่างที่ยังปิด: รอภาพในจอแรกครบ · เปิดหน้าต่าง = เริ่มทันที (board-picture.ts)
+    node = held ? windowPicture(pick.url, img("", `ui-item ${className}`, parent, true)) : img(pick.url, `ui-item ${className}`, parent);
     node.setAttribute("draggable", "false");
   } else if (pick.kind === "coin") {
     node = el("i", `ui-item ui-item-coin ${className}`, parent);

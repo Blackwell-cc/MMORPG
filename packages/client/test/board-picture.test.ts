@@ -166,6 +166,15 @@ test("G9.80 cont. 2 the bag, shop and skill window build their pictures held; op
   for (const s of [bag, shop]) assert.match(s, /filter\(\(i\) => i\.src && i\.complete && i\.naturalWidth === 0\)/);
   // HUD บนจอแรกไม่เปลี่ยน: แถบลัด รูปตัวละคร ปุ่มเมนู ไม่ใช้ windowPicture
   assert.doesNotMatch(src("art/hud/art-hud.ts"), /windowPicture/);
+  // แผนที่ (สร้างพร้อมฉาก): ไอคอนรอ · เปิดแผนที่ = เริ่มทันที
+  const map = src("ui/world-map.ts");
+  assert.match(map, /function img\([^)]*\): HTMLImageElement \{[^}]*return windowPicture\(src, i\);/);
+  assert.match(map, /open\(view: WorldMapView\): void \{\s*needWindowPictures\(\);/);
+  // ร้านยา: ไอคอนสองแท็บรอ (ชื่อแท็บแสดงระหว่างรอ) · itemIcon แบบเดิมยังขอภาพทันที
+  const prim = src("ui/prim-shop.ts");
+  assert.match(prim, /itemIcon\(ITEM\.hpPotionM, this\.shopBtn, 28, "", undefined, true\);/);
+  assert.match(prim, /itemIcon\(ITEM\.hibiscus, this\.brewBtn, 26, "", undefined, true\);/);
+  assert.match(src("ui/item-icon.ts"), /node = held \? windowPicture\(pick\.url, img\("", `ui-item \$\{className\}`, parent, true\)\) : img\(pick\.url,/);
 });
 
 test("G9.80 board picture: the stand-in has the real picture's size and layout, so every window keeps its own slices and edge widths", () => {
