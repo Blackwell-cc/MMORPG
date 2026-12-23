@@ -137,12 +137,12 @@ test("G9.80 cont. 2 other waiting pictures (the hat sheet) start once, together 
   }
 });
 
-test("G9.80 cont. 2 closed windows' pictures wait for the first view; a window opening starts them all at once; the hotbar's own icons start at once", async () => {
+test("G9.80 cont. 2 closed windows' pictures wait for the first view; a window opening starts its own (on screen) at once and the rest through the line; the hotbar's own icons start at once", async () => {
   const { m, restore } = await fresh("windows");
   try {
     const skill = m.windowPicture("/art/v109/skill-thrust.png");
     const portrait = m.windowPicture("/art/v81/npc/portraits/smith.webp");
-    const dom = { src: "", decoding: "", getAttribute(this: { src: string }, n: string) { return n === "src" && this.src ? this.src : null; } } as unknown as HTMLImageElement;
+    const dom = { src: "", decoding: "", isConnected: true, getClientRects: () => [{}], getAttribute(this: { src: string }, n: string) { return n === "src" && this.src ? this.src : null; } } as unknown as HTMLImageElement;
     assert.equal(m.windowPicture("/art/v97/plus.png", dom), dom, "รูปในหน้าต่าง: คืนตัวเดิม");
     let hat = 0;
     m.whenPicturesFree(() => hat++);
@@ -154,12 +154,12 @@ test("G9.80 cont. 2 closed windows' pictures wait for the first view; a window o
     assert.equal(portrait.src, "");
     m.startPicture(skill); // ซ้ำ = ไม่ทำอะไร
     m.needWindowPictures(); // เปิดหน้าต่างก่อนปล่อย
-    assert.equal(portrait.src, "/art/v81/npc/portraits/smith.webp");
-    assert.equal(dom.src, "/art/v97/plus.png");
-    assert.equal(hat, 1, "ของที่รออื่น ๆ เริ่มด้วย");
+    assert.equal(dom.src, "/art/v97/plus.png", "(ต่อ 5 แก้ 2) ภาพบนจอของหน้าต่างที่เปิด = ทันที");
     assert.equal(m.boardPictureStarted(), true, "กรอบกระดานเริ่มด้วย");
+    assert.equal(portrait.src, "/art/v81/npc/portraits/smith.webp", "ที่เหลือเข้าคิว ช่องที่ 1");
+    assert.equal(hat, 1, "ช่องที่ 2");
     assert.equal(m.heldPictures(), 0);
-    assert.equal(m.windowPicture("/art/v97/minus.png").src, "/art/v97/minus.png", "ปล่อยแล้ว = ขอทันที");
+    assert.equal(m.windowPicture("/art/v97/minus.png").src, "", "ปล่อยแล้วแต่ไม่อยู่บนจอ = รอช่อง");
   } finally {
     restore();
   }
@@ -283,7 +283,7 @@ const tick = () => new Promise((r) => setImmediate(r));
 
 // (G9.80 ต่อ 5 · หัวหน้าสั่ง) วัดที่ 1.6 Mbps (HTTP/2): ปล่อยครบ 10 วินาทีหลังเมืองเปิดระหว่างเดิน = ~95 ไฟล์ + แผ่นหมวก ภาพแมพ กรอบกระดาน
 // ขอพร้อมกัน ของบนทาง 6 ไฟล์ไม่เสร็จเลยจนถึงตั๋ว
-test("G9.80 cont. 5 released pictures load two at a time (the next starts when one lands); the map picture's download goes to the head of the line; a window opening starts every waiting one at once", async () => {
+test("G9.80 cont. 5 released pictures load two at a time (the next starts when one lands); the map picture's download goes to the head of the line; a window opening starts its own pictures and the board at once", async () => {
   const { m, restore } = await fresh("line");
   try {
     assert.equal(m.LINE_SLOTS, 2);
@@ -310,11 +310,12 @@ test("G9.80 cont. 5 released pictures load two at a time (the next starts when o
     assert.equal(pics[2]!.src, "/art/v97/c.png", "ภาพแมพเสร็จ = ไฟล์ถัดไป");
     assert.equal(pics[3]!.src, "");
     assert.equal(hat, 0);
+    pics[3]!.isConnected = true; // (ต่อ 5 แก้ 2) d อยู่ในหน้าต่างที่เปิด
     m.needWindowPictures(); // เปิดหน้าต่าง
-    assert.equal(pics[3]!.src, "/art/v97/d.png", "ทุกภาพที่รอเริ่มทันที");
-    assert.equal(hat, 1);
-    assert.equal(m.boardPictureStarted(), true);
-    assert.equal(m.linePictures(), 0);
+    assert.equal(pics[3]!.src, "/art/v97/d.png", "ภาพบนจอเริ่มทันที");
+    assert.equal(m.boardPictureStarted(), true, "กรอบกระดานเริ่มทันที");
+    assert.equal(hat, 0, "ที่เหลือยังอยู่ในคิว");
+    assert.equal(m.linePictures(), 2, "แผ่นหมวก + งานกรอบกระดาน (เริ่มแล้ว จบทันทีเมื่อถึงคิว)");
   } finally {
     restore();
   }
@@ -361,24 +362,109 @@ test("G9.80 cont. 5 fix: an icon an open window creates starts at once even whil
   }
 });
 
-test("G9.80 cont. 5 fix: pictures a window opening starts do not count against the two slots, so pictures queued after it still get two", async () => {
-  const { m, restore } = await fresh("flushcount");
+/** กล่องหน้าต่างปลอม (ติดหน้าเว็บแล้ว แสดงเมื่อ shown) และรูปในกล่องนั้น */
+type Box = { isConnected: boolean; shown: boolean; getClientRects(): object[] };
+const box = (): Box => ({ isConnected: true, shown: false, getClientRects() { return this.shown ? [{}] : []; } });
+function inBox(m: { windowPicture(url: string, img?: HTMLImageElement): HTMLImageElement }, url: string, parent: Box): FakeImage {
+  const i = new FakeImage() as FakeImage & { parentElement?: Box };
+  i.isConnected = true;
+  i.parentElement = parent;
+  m.windowPicture(url, i as unknown as HTMLImageElement);
+  return i;
+}
+/** requestAnimationFrame ปลอม: เก็บไว้ เรียกเมื่อ frame() */
+function frames() {
+  const g = globalThis as Record<string, unknown>;
+  const prev = g.requestAnimationFrame;
+  const waiting: (() => void)[] = [];
+  g.requestAnimationFrame = (f: () => void) => waiting.push(f);
+  return { frame: () => { for (const f of waiting.splice(0)) f(); }, restore: () => { g.requestAnimationFrame = prev; } };
+}
+
+// (G9.80 ต่อ 5 แก้ 2 · หัวหน้าสั่ง) วัดที่ 1.6 Mbps: เปิดกระเป๋า 5 วินาทีหลังเมืองเปิด เริ่มทุกภาพที่รอ ~177 ไฟล์ ภาพเล็กของกระเป๋าเองมาครบ 10 วินาทีหลังคลิก
+test("G9.80 cont. 5 fix 2: opening the bag starts its own pictures (once it shows, by the next frame) and the board; the shop's and the world map's stay in line; switching window or tab starts that one's; closing leaves the rest in line and everything still loads", async () => {
+  const { m, restore } = await fresh("open-bag");
+  const f = frames();
+  let clock = 1000;
+  Object.defineProperty(performance, "now", { value: () => clock, configurable: true, writable: true });
   try {
-    const pics = ["a", "b", "c", "d"].map((k) => m.windowPicture(`/art/v97/${k}.png`) as unknown as FakeImage);
+    const bag = box(), shop = box(), map = box(), shopTab = box();
+    const bagPics = ["bag-all", "bag-use", "empty-head"].map((k) => inBox(m, `/art/v97/${k}.png`, bag));
+    const shopPics = ["shop-all", "shop-use"].map((k) => inBox(m, `/art/v97/${k}.png`, shop));
+    const tabPic = inBox(m, "/art/v86/shop/tab.png", shopTab);
+    const mapPics = ["compass", "landmark"].map((k) => inBox(m, `/art/v71/map/${k}.png`, map));
+    let hat = 0;
+    m.whenPicturesFree(() => {
+      hat++;
+      return new Promise(() => {});
+    });
     m.holdBoardPicture(true);
-    m.holdBoardPicture(false); // a b
-    m.needWindowPictures(); // c d กรอบกระดาน เริ่มทันที
-    assert.ok(pics.every((p) => p.src));
-    const next = ["e", "f"].map((k) => m.windowPicture(`/art/v97/${k}.png`) as unknown as FakeImage);
-    assert.deepEqual(next.map((p) => p.src), ["", ""], "a b ยังถือ 2 ช่อง");
-    pics[2]!.finish(); // c (เริ่มนอกช่อง) จบ: ไม่คืนช่อง
-    assert.equal(next[0]!.src, "");
-    pics[0]!.finish();
-    assert.equal(next[0]!.src, "/art/v97/e.png", "a จบ = e");
-    assert.equal(next[1]!.src, "");
-    pics[1]!.finish();
-    assert.equal(next[1]!.src, "/art/v97/f.png");
+    m.holdBoardPicture(false); // เมืองเปิด
+    m.setLineBusy(true); // เดินอยู่ ชิ้นพื้นในจอยังขาด: คิวไม่เริ่มอะไรใหม่
+    const started = (list: FakeImage[]) => list.filter((i) => i.src).length;
+    const before = [...bagPics, ...shopPics, tabPic, ...mapPics].filter((i) => i.src);
+    for (const i of before) i.finish(); // 2 ไฟล์แรกตอนปล่อย (ก่อนเดิน)
+    // เปิดกระเป๋า: needWindowPictures มาก่อน root.hidden = false
+    m.needWindowPictures();
+    assert.equal(m.boardPictureStarted(), true, "กรอบกระดานเริ่มทันที");
+    bag.shown = true;
+    f.frame(); // เฟรมถัดไป (ก่อนวาด)
+    assert.equal(started(bagPics), 3, "ภาพของกระเป๋าบนจอเริ่มภายในเฟรมถัดไป");
+    assert.equal(started(shopPics) + started(mapPics) + started([tabPic]) - before.filter((i) => !bagPics.includes(i)).length, 0, "ร้านและแผนที่โลกยังอยู่ในคิว");
+    assert.equal(hat, 0);
+    // สลับไปหน้าต่างร้าน (ไม่เรียก needWindowPictures เช่นแท็บในหน้าต่างเดียวกัน): รอบตรวจ 250 มิลลิวินาที
+    shop.shown = true;
+    clock += m.LINE_SCAN_MS;
+    m.setLineBusy(true);
+    assert.equal(started(shopPics), 2, "หน้าต่างที่สลับมาเริ่มของตัวเอง");
+    assert.equal(tabPic.src, "", "แท็บที่ยังซ่อน = รอ");
+    shopTab.shown = true; // กดแท็บ
+    clock += m.LINE_SCAN_MS;
+    m.setLineBusy(true);
+    assert.equal(tabPic.src, "/art/v86/shop/tab.png");
+    // ปิดทุกหน้าต่าง: ที่เหลือยังอยู่ในคิว · ของในจอของแมพครบ = ทีละ 2 จนหมด
+    bag.shown = shop.shown = shopTab.shown = false;
+    assert.ok(m.linePictures() > 0);
+    m.setLineBusy(false);
+    for (let n = 0; n < 20 && m.linePictures() > 0; n++) {
+      for (const i of FakeImage.made) if (i.src && !i.complete) i.finish();
+      m.setLineBusy(false);
+    }
+    assert.equal(m.linePictures(), 0, "สุดท้ายโหลดครบทุกภาพ");
+    assert.equal(started(mapPics), 2);
+    assert.equal(hat, 1);
   } finally {
+    delete (performance as unknown as { now?: unknown }).now;
+    f.restore();
+    restore();
+  }
+});
+
+test("G9.80 cont. 5 fix 2: a window opened during the first screen starts its own pictures, while the rest give way to map files in view with no starving slot until the cover is gone", async () => {
+  const { m, restore } = await fresh("open-under-cover");
+  const f = frames();
+  let clock = 1000;
+  Object.defineProperty(performance, "now", { value: () => clock, configurable: true, writable: true });
+  try {
+    const bag = box();
+    const own = inBox(m, "/art/v97/bag-all.png", bag);
+    const other = m.windowPicture("/art/v86/shop/merchant.png") as unknown as FakeImage;
+    m.holdBoardPicture(true); // จอแรก
+    m.setLineBusy(true); // ชิ้นพื้นในจอยังมาไม่ครบ
+    bag.shown = true;
+    m.needWindowPictures(); // เปิดกระเป๋าระหว่างจอแรก
+    assert.equal(own.src, "/art/v97/bag-all.png", "ของหน้าต่างที่เปิด = ทันที");
+    assert.equal(other.src, "", "ที่เหลือรอไฟล์ในจอของแมพ");
+    clock += 10_000;
+    m.holdBoardPicture(true);
+    m.setLineBusy(true);
+    assert.equal(other.src, "", "จอยังขึ้นอยู่: ไม่มีช่องกันอด แม้รอเกิน 4 วินาที");
+    m.holdBoardPicture(false); // จอเปิด
+    m.setLineBusy(true);
+    assert.equal(other.src, "/art/v86/shop/merchant.png", "จอเปิดแล้ว รอเกิน 4 วินาที = 1 ช่อง");
+  } finally {
+    delete (performance as unknown as { now?: unknown }).now;
+    f.restore();
     restore();
   }
 });

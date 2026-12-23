@@ -274,7 +274,8 @@ export class V88Windows {
     needWindowPictures();
     if (!this.opened) {
       this.opened = true;
-      this.v97Art = loadV97Art();
+      // (G9.80 ต่อ 5 แก้ 2) ชุด V97 ที่ถือไว้ (ภาพร้าน ภาพหน้าต่างอื่น) เข้าคิว · ภาพของกระเป๋าบนจอมาจาก CSS/รูปบนจอเอง
+      this.v97Art = loadV97Art(true);
       this.root.hidden = false;
       document.addEventListener("keydown", this.onKey);
       document.addEventListener("pointerdown", this.onDocPointer, true);

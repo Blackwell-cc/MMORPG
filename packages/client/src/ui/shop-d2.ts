@@ -450,7 +450,8 @@ export class D2Shop {
   private show(): void {
     const opening = this.root.hidden;
     if (opening) {
-      this.v97Art = loadV97Art();
+      // (G9.80 ต่อ 5 แก้ 2) ชุด V97 ที่ถือไว้เข้าคิว · ภาพของร้านบนจอมาจาก CSS/รูปบนจอเอง
+      this.v97Art = loadV97Art(true);
       this.root.hidden = false;
       document.addEventListener("keydown", this.onKey);
       window.addEventListener("resize", this.onResize);
@@ -1003,7 +1004,7 @@ export class D2Shop {
 
   private render(): void {
     if (this.mode === "closed") return;
-    if (this.root.hidden) this.v97Art = loadV97Art();
+    if (this.root.hidden) this.v97Art = loadV97Art(true);
     this.root.hidden = false;
     // ตะกร้าตามกระเป๋า/รายการล่าสุดที่เซิร์ฟเวอร์ยืนยัน (ไม่ตัดระหว่างรอผล ให้เห็นสิ่งที่ส่งไป)
     if (!this.pending()) for (const t of TABS) this.carts[t] = reconcile(this.carts[t], this.sources(t));
