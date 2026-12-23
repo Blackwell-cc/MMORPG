@@ -57,6 +57,13 @@ if (crowd !== "on" && crowd !== "off") {
 }
 // (G18.69 แชมป์ E 23 ธ.ค.) --near on|off = สวิตช์ส่งเฉพาะมอนใกล้ตัว (ไม่ใส่ = ตาม UPCLASS_NEAR_MONSTERS)
 const near = opt("near", "");
+// (G18.73 step 2 แชมป์ E 23 ธ.ค.) --area on|off = เหตุการณ์ต่อสู้ส่งเฉพาะคนใกล้ (ไม่ใส่ = ตาม UPCLASS_AREA_EVENTS)
+//   โค้ดที่ยังไม่มีสวิตช์นี้ (ก่อน claude/near-players 7a91c8f7) ไม่รู้จักค่านี้ ห้องจึงส่งทุกคนเหมือนเดิม
+const area = opt("area", "");
+if (area !== "" && area !== "on" && area !== "off") {
+  console.error("--area ต้องเป็น on หรือ off");
+  process.exit(2);
+}
 if (near !== "" && near !== "on" && near !== "off") {
   console.error("--near ต้องเป็น on หรือ off");
   process.exit(2);
@@ -88,6 +95,7 @@ const roomCfg = {
   ...(crowd === "off" ? { meadowCrowd: false } : {}),
   ...(farmCrowd === "off" ? { farmCrowd: false } : {}),
   ...(near ? { nearMonsters: near === "on" } : {}),
+  ...(area ? { areaEvents: area === "on" } : {}),
 };
 if (Object.keys(roomCfg).length) configureFieldRoom(roomCfg);
 
@@ -150,4 +158,4 @@ if (heapLog) {
     fs.appendFileSync(heapLog, `${JSON.stringify(line)}\n`);
   }, every * 1000).unref();
 }
-console.log(JSON.stringify({ ev: "load-server", port, saveFile, townPrefix, sync, commitTiming: activeCommitTiming() !== undefined, meadowCrowd: crowd, near: near || (process.env.UPCLASS_NEAR_MONSTERS === "1" ? "on (env)" : "off"), fieldMap: fieldMap || "default", farmCrowd, botLevel: botLevel || "1", maps: Object.keys(MAP_ROOMS).length }));
+console.log(JSON.stringify({ ev: "load-server", port, saveFile, townPrefix, sync, commitTiming: activeCommitTiming() !== undefined, meadowCrowd: crowd, area: area || (process.env.UPCLASS_AREA_EVENTS === "1" ? "on (env)" : "off"), near: near || (process.env.UPCLASS_NEAR_MONSTERS === "1" ? "on (env)" : "off"), fieldMap: fieldMap || "default", farmCrowd, botLevel: botLevel || "1", maps: Object.keys(MAP_ROOMS).length }));

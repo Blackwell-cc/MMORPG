@@ -10,6 +10,7 @@
 // (G18.69 แชมป์ E 23 ธ.ค.) ท้ายแต่ละขั้นใส่เพิ่มได้ (ไม่ใส่ = เหมือนเดิม): near=on|off (สวิตช์ส่งเฉพาะมอนใกล้ตัว)
 //   spread=on|off (บอทในทุ่งกระจายทั่วแมพ ดู spread.mts) map=<mapId> (บอทเริ่มแมพนี้ · แมพที่ปิดอยู่เปิดสวิตช์ตาม MAP_SWITCHES)
 //   เช่น --plan 30:C:on:new:near=off:spread=on:map=caravan-camp-01,30:C:on:new:near=on:spread=on:map=caravan-camp-01 --town 0
+//   (G18.73 ทีม E) area=on|off = เหตุการณ์ต่อสู้ส่งเฉพาะคนใกล้ (load-server --area) · ชื่อรอบมี -area เมื่อเปิด
 // --stop-if-online: ก่อนแต่ละรอบอ่าน /health ของเกมจริง (อ่านอย่างเดียว) มีผู้เล่นออนไลน์ = หยุดก่อนรอบถัดไป (รอบที่วัดอยู่วัดจนจบ)
 // --plan: จำนวนบอท:ไดรฟ์:worker คั่นด้วยจุลภาค (worker on = ค่าตั้งต้นของเกมจริง · off = UPCLASS_CHECKPOINT_WORKER=0)
 // ตัวเลขในตาราง (เฉพาะขั้นวัด ช่วงละ 5 วินาที): loop p50 = มัธยฐานของ p50 รายช่วง · p99 = มัธยฐาน/แย่สุดของ p99 รายช่วง
@@ -58,6 +59,8 @@ export interface PlanStep {
   crowd: boolean;
   /** (G18.69) สวิตช์ส่งเฉพาะมอนใกล้ตัว · ไม่ใส่ = ตามค่าตั้งต้นของเซิร์ฟเวอร์ (ปิด) */
   near?: boolean;
+  /** (G18.73 ทีม E) เหตุการณ์ต่อสู้ส่งเฉพาะคนใกล้ · ไม่ใส่ = ตามค่าตั้งต้นของเซิร์ฟเวอร์ (ปิด) */
+  area?: boolean;
   /** (G18.69) บอทในทุ่งกระจายทั่วแมพ (bots.mts --spread on) · ไม่ใส่ = ล่ารอบจุดเกิดด้วยกัน */
   spread?: boolean;
   /** (G18.69) แมพเริ่มของบอทที่ไม่ได้เริ่มเมือง · ไม่ใส่ = ทุ่งหญ้า · (G18.70) farm = วน 7 แมพที่มีมอน */
@@ -81,14 +84,14 @@ export function parsePlan(text: string): PlanStep[] {
     // ช่องที่ 4 new|old ไม่ใส่ก็ได้ ถึงจะมี near= spread= map= town= ต่อท้าย
     const c = rest[0] !== undefined && !rest[0].includes("=") ? rest.shift() : undefined;
     const bots = Number(n);
-    const bad = () => new Error(`--plan ผิดรูปแบบ: ${part} (ต้องเป็น จำนวน:ไดรฟ์:on|off[:new|old][:near=on|off][:spread=on|off][:map=<mapId>|farm][:town=<0..1>])`);
+    const bad = () => new Error(`--plan ผิดรูปแบบ: ${part} (ต้องเป็น จำนวน:ไดรฟ์:on|off[:new|old][:near=on|off][:area=on|off][:spread=on|off][:map=<mapId>|farm][:town=<0..1>])`);
     if (!Number.isInteger(bots) || bots < 1 || !drive || !/^[A-Za-z]$/.test(drive) || (w !== "on" && w !== "off") || (c !== undefined && c !== "new" && c !== "old"))
       throw bad();
     const step: PlanStep = { bots, drive: drive.toUpperCase(), worker: w === "on", crowd: c !== "old" };
     for (const kv of rest) {
       const [k, v, ...more] = kv.split("=");
       if (more.length || !v) throw bad();
-      if ((k === "near" || k === "spread") && (v === "on" || v === "off") && step[k] === undefined) step[k] = v === "on";
+      if ((k === "near" || k === "spread" || k === "area") && (v === "on" || v === "off") && step[k] === undefined) step[k] = v === "on";
       else if (k === "map" && /^[a-z0-9-]+$/.test(v) && step.map === undefined) step.map = v;
       else if (k === "town" && /^(0(\.\d+)?|1)$/.test(v) && step.town === undefined) step.town = Number(v);
       else throw bad();
@@ -116,7 +119,7 @@ export function matrixPlan(bots: readonly number[], drive: string, setups: reado
 export function planTag(step: PlanStep, rep = 1, repeat = 1): string {
   return (
     `${step.drive}${step.bots}-${step.worker ? "on" : "off"}${step.crowd ? "" : "-old"}${step.map ? `-${step.map.replace(/-0?1$/, "")}` : ""}` +
-    `${step.spread === undefined ? "" : step.spread ? "-spread" : "-onespot"}${step.near === undefined ? "" : step.near ? "-near" : "-all"}` +
+    `${step.spread === undefined ? "" : step.spread ? "-spread" : "-onespot"}${step.near === undefined ? "" : step.near ? "-near" : "-all"}${step.area ? "-area" : ""}` +
     `${step.town === undefined ? "" : `-t${step.town}`}${repeat > 1 ? `-r${rep}` : ""}`
   );
 }
@@ -374,6 +377,7 @@ function serverArgs(port: number, save: string, step: PlanStep): string[] {
     "--import", "tsx", "tools/load/load-server.mts", "--port", String(port), "--invite", INVITE, "--save", save, "--max", "0", "--commit-timing",
     "--meadow-crowd", step.crowd ? "on" : "off", "--farm-crowd", step.crowd ? "on" : "off",
     ...(step.near === undefined ? [] : ["--near", step.near ? "on" : "off"]),
+    ...(step.area === undefined ? [] : ["--area", step.area ? "on" : "off"]),
     ...(step.map ? ["--field-map", fieldMapsOf(step).join(","), "--bot-level", "auto"] : []),
     // (G18.69 ทีม E) --heap-log <โฟลเดอร์> = เซิร์ฟเวอร์จด heap หลังเก็บขยะ ทุก --heap-every วินาที ลง <ชื่อไฟล์บันทึก>.heap.jsonl
     ...(opt("heap-log", "") ? ["--heap-log", path.join(opt("heap-log", ""), path.basename(save).replace(/\.sqlite$/, ".heap.jsonl")), "--heap-every", opt("heap-every", "30")] : []),
@@ -492,6 +496,7 @@ async function runPoint(port: number, dir: string, step: PlanStep, tag: string, 
     meadow: step.crowd ? "new" : "old",
     ...(step.map ? { map: step.map } : {}),
     ...(step.near === undefined ? {} : { near: step.near }),
+    ...(step.area === undefined ? {} : { area: step.area }),
     ...(step.town === undefined ? {} : { town: step.town }),
     ...(result.spread ? { spread: result.spread } : {}),
     ...(result.view ? { view: result.view } : {}),
