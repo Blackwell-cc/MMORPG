@@ -10,12 +10,13 @@ import {ROOM_AMBER} from "@upclass/shared/data/world.ts";
 import { C2S } from "@upclass/shared";
 import { AMBER_OPEN } from "@upclass/shared/data/west-access.ts";
 import { AMBER_ROOT } from "@upclass/shared/data/maps.ts";
+import { farmCrowdPlans } from "@upclass/shared/data/farm-crowd.ts";
 import { AMBER_GEAR, AMBER_ITEMS } from "@upclass/shared/data/amber.generated.ts";
 
 import { AMBER_SITES, AMBER_TYPES } from "@upclass/shared/data/forest-monsters.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { SELL_PRICES } from "@upclass/shared/data/shop.ts";
-import { applyExpGain } from "@upclass/shared/rules/progression.ts";
+import { capBelow,expectLevelAfterGain,expectOldMapCap,expectStopsAtCap,levelAfterKill } from "./level-cap.ts"; // G18.71 เช็กเลเวลตามเพดาน MAX_LEVEL
 import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { rollDrops } from "@upclass/shared/rules/combat.ts";
 import { compileCollision, isBlocked } from "@upclass/shared/rules/collision.ts";
@@ -62,9 +63,9 @@ test("G6.74 sites, drops, prices and level cap",()=>{
  assert.equal(found.size,36);
  for(const i of AMBER_ITEMS)assert.equal(SELL_PRICES[i.id],i.sell);
  if(AMBER_OPEN){
-   assert.equal(applyExpGain(37,0,42099).level,41);
-   assert.equal(applyExpGain(37,0,42100).level,42);
-   assert.equal(applyExpGain(37,0,50000).level,42);
+   expectLevelAfterGain(37,42099,41); // G18.71 ตัวเลขเดิม ใช้เมื่อเพดานถึง · ต่ำกว่าต้องหยุดที่เพดาน
+   expectLevelAfterGain(37,42100,42);
+   expectOldMapCap(37,50000,42); // เพดานเดิมของแมพบนสุด
  }
 });
 test("real room: kill, break, collect, equip and respawn at amber",{skip:!AMBER_OPEN},async()=>{
@@ -82,7 +83,7 @@ test("real room: kill, break, collect, equip and respawn at amber",{skip:!AMBER_
    const a=await join(server,room,key,"Hunter");
    const p=room.state.players.get(a.sessionId)!;
    assert.equal(p.level,41);
-   assert.equal(room.state.monsters.size,38);
+   assert.equal(room.state.monsters.size,38+farmCrowdPlans(AMBER_ROOT.id).length); // G6.78 จุดเดิมของ Codex + จุดเพิ่มแมพฟาร์ม
    const m=room.monster("hollow.grove-goldfish-bell.36-1")!;
    let broke=false;
    for(let attack=0;attack<40&&m.alive;attack++){
@@ -99,8 +100,9 @@ test("real room: kill, break, collect, equip and respawn at amber",{skip:!AMBER_
    const bag=await services.save.getInventory(playerId);
    const hat=bag.find(i=>i.itemTypeId==="ag-diadem")!;
    assert.ok(hat.quality);
-   assert.equal(p.level,42);
-   assert.equal((await services.save.loadOrCreatePlayer(key,"Hunter")).level,42);
+   assert.equal(p.level,levelAfterKill(41,42)); // G18.71 เพดานต่ำกว่า 42 = คงเลเวลเดิม EXP 0
+   if(capBelow(42))expectStopsAtCap(p,41);
+   assert.equal((await services.save.loadOrCreatePlayer(key,"Hunter")).level,levelAfterKill(41,42));
    await sendAndWait(room,a,C2S.equip,{requestId:newRequestId(),stackId:hat.stackId});
    assert.ok((await services.equipment.getEquipped(playerId)).some(w=>w.itemTypeId===hat.itemTypeId));
    for(let n=0;n<520;n++)room.advance(25);

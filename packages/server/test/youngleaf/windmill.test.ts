@@ -10,12 +10,13 @@ import {ROOM_MILL} from "@upclass/shared/data/world.ts";
 import { C2S } from "@upclass/shared";
 import { AMBER_OPEN,MILL_OPEN } from "@upclass/shared/data/west-access.ts";
 import { WINDMILL_BLUFF } from "@upclass/shared/data/maps.ts";
+import { farmCrowdPlans } from "@upclass/shared/data/farm-crowd.ts";
 import { MILL_GEAR, MILL_ITEMS } from "@upclass/shared/data/windmill.generated.ts";
 
 import { MILL_SITES, MILL_TYPES } from "@upclass/shared/data/forest-monsters.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { SELL_PRICES } from "@upclass/shared/data/shop.ts";
-import { applyExpGain } from "@upclass/shared/rules/progression.ts";
+import { capBelow,expectLevelAfterGain,expectOldMapCap,expectStopsAtCap,levelAfterKill } from "./level-cap.ts"; // G18.71 เช็กเลเวลตามเพดาน MAX_LEVEL
 import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { rollDrops } from "@upclass/shared/rules/combat.ts";
 import { compileCollision, isBlocked } from "@upclass/shared/rules/collision.ts";
@@ -62,9 +63,9 @@ test("G6.68 sites, drops, prices and level cap",()=>{
  assert.equal(found.size,36);
  for(const i of MILL_ITEMS)assert.equal(SELL_PRICES[i.id],i.sell);
  if(MILL_OPEN){
-   assert.equal(applyExpGain(32,0,32349).level,36);
-   assert.equal(applyExpGain(32,0,32350).level,37);
-   if(!AMBER_OPEN)assert.equal(applyExpGain(32,0,50000).level,37);
+   expectLevelAfterGain(32,32349,36); // G18.71 ตัวเลขเดิม ใช้เมื่อเพดานถึง · ต่ำกว่าต้องหยุดที่เพดาน
+   expectLevelAfterGain(32,32350,37);
+   if(!AMBER_OPEN)expectOldMapCap(32,50000,37); // เพดานเดิมตอนรากอำพันปิด
  }
 });
 test("real room: kill, break, collect, equip and respawn at windmill",{skip:!MILL_OPEN},async()=>{
@@ -82,7 +83,7 @@ test("real room: kill, break, collect, equip and respawn at windmill",{skip:!MIL
    const a=await join(server,room,key,"Hunter");
    const p=room.state.players.get(a.sessionId)!;
    assert.equal(p.level,36);
-   assert.equal(room.state.monsters.size,38);
+   assert.equal(room.state.monsters.size,38+farmCrowdPlans(WINDMILL_BLUFF.id).length); // G6.78 จุดเดิมของ Codex + จุดเพิ่มแมพฟาร์ม
    const m=room.monster("hollow.mill-flour-mimic.31-1")!;
    let broke=false;
    for(let attack=0;attack<40&&m.alive;attack++){
@@ -99,8 +100,9 @@ test("real room: kill, break, collect, equip and respawn at windmill",{skip:!MIL
    const bag=await services.save.getInventory(playerId);
    const hat=bag.find(i=>i.itemTypeId==="wb-diadem")!;
    assert.ok(hat.quality);
-   assert.equal(p.level,37);
-   assert.equal((await services.save.loadOrCreatePlayer(key,"Hunter")).level,37);
+   assert.equal(p.level,levelAfterKill(36,37)); // G18.71 เพดานต่ำกว่า 37 = คงเลเวลเดิม EXP 0
+   if(capBelow(37))expectStopsAtCap(p,36);
+   assert.equal((await services.save.loadOrCreatePlayer(key,"Hunter")).level,levelAfterKill(36,37));
    await sendAndWait(room,a,C2S.equip,{requestId:newRequestId(),stackId:hat.stackId});
    assert.ok((await services.equipment.getEquipped(playerId)).some(w=>w.itemTypeId===hat.itemTypeId));
    for(let n=0;n<520;n++)room.advance(25);

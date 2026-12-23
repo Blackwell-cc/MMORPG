@@ -2,19 +2,16 @@
 // 32 จุดของเควสหลัก (MAIN_QUEST_SITES = data/Monster/meadow-levels/sites.json ของ Codex) คงเดิม · จุดเพิ่มอยู่ในรายการนี้แยกต่างหาก
 // จุดเพิ่มคำนวณด้วย tools/meadow-crowd-plan.mts จากแผนที่จริง แล้ววางเป็นค่าตายตัว (ไม่สุ่ม) · เลเวลและชนิดใช้แถวที่มีอยู่ของ
 // MEADOW_LEVEL_PROFILES เท่านั้น (HP ดาเมจ EXP ของรางวัลเท่าเดิม) · เกิดใหม่ 4 วินาทีเฉพาะชุดนี้ของทุ่งใบอ่อน แมพอื่นเท่าเดิม
-import { isBlocked, type CollisionWorld } from "../rules/collision.ts";
+import type { CollisionWorld } from "../rules/collision.ts";
+import type { Point } from "../rules/geometry.ts";
+import { canopyOf, crowdCell, openGround, reachFrom, type CrowdPlanInput, type CrowdRules, type CrowdSite } from "./field-crowd.ts";
 import { MAIN_QUEST_SITES } from "./main-quests.ts";
-import { MEADOW_01, PROP_DEFS } from "./maps.ts";
+import { MEADOW_01 } from "./maps.ts";
 import { MEADOW_LEVEL_PROFILES } from "./meadow-levels.ts";
 import { MONSTER_TYPES, type MonsterTypeDef } from "./slime.ts";
 
-export interface MeadowSite {
-  id: string;
-  key: string;
-  level: number;
-  x: number;
-  y: number;
-}
+/** (G6.78) รูปแบบเดียวกับ CrowdSite ของตัววางทุกแมพ (field-crowd.ts) */
+export type MeadowSite = CrowdSite;
 
 /** เกิดใหม่ของมอนทุ่งใบอ่อนชุดเควสหลัก (เดิม 8 วินาทีทุกชนิด) */
 export const MEADOW_CROWD_RESPAWN_MS = 4000;
@@ -51,10 +48,10 @@ export const MEADOW_CROWD_RULES = {
   perCell: 2,
   busyPerCell: 3,
   busyNearPx: 1800,
-} as const;
+} as const satisfies CrowdRules & Record<string, unknown>;
 
-export function meadowCell(p: { x: number; y: number }): { col: number; row: number } {
-  return { col: Math.floor(p.x / MEADOW_CROWD_RULES.cellW), row: Math.floor(p.y / MEADOW_CROWD_RULES.cellH) };
+export function meadowCell(p: Point): { col: number; row: number } {
+  return crowdCell(MEADOW_CROWD_RULES, p);
 }
 
 /** จุดโผล่ประตูหมู่บ้าน (ผู้เล่นใหม่เข้าทุ่งตรงนี้) */
@@ -71,28 +68,18 @@ export function meadowCellWant(col: number, row: number): number {
 }
 
 /** จุด p อยู่ใต้ภาพของสูง (ต้นไม้ หน้าผา สิ่งก่อสร้าง) ของทุ่งใบอ่อน */
-export function meadowUnderCanopy(p: { x: number; y: number }): boolean {
-  const c = MEADOW_CROWD_RULES.canopy;
-  for (const prop of MEADOW_01.props) {
-    const h = PROP_DEFS[prop.id]?.height ?? 0;
-    if (h < c.minHeight) continue;
-    if (Math.abs(p.x - prop.x) < c.halfWidth * h + 22 && p.y > prop.y - c.up * h && p.y < prop.y + c.down) return true;
-  }
-  return false;
+let meadowCanopy: ((p: Point) => boolean) | undefined;
+export function meadowUnderCanopy(p: Point): boolean {
+  meadowCanopy ??= canopyOf(MEADOW_01, MEADOW_CROWD_RULES);
+  return meadowCanopy(p);
 }
 
 /**
  * ที่วางมอนเพิ่มได้ในทุ่งใบอ่อน (เครื่องมือคำนวณและการทดสอบใช้ตัวเดียวกัน): เดินถึงจากประตูหมู่บ้าน ไม่ชิดของกีดขวาง
  * ไม่อยู่ในแถบป่ารอบแมพ ไม่อยู่ใต้ต้นไม้ ห่างจุดเกิดผู้เล่น ประตู และจุดโผล่ของทุกประตู
  */
-export function meadowOpenGround(world: CollisionWorld): (p: { x: number; y: number }) => boolean {
-  const R = MEADOW_CROWD_RULES;
-  const reach = meadowReach(world);
-  return (p) =>
-    p.x >= R.edge.side && p.y >= R.edge.top && p.x <= world.width - R.edge.side && p.y <= world.height - R.edge.bottom &&
-    reach(p.x, p.y) && !isBlocked(world, p.x, p.y, R.clearance) && !meadowUnderCanopy(p) &&
-    Math.hypot(p.x - MEADOW_01.spawn.x, p.y - MEADOW_01.spawn.y) >= R.spawnSafe &&
-    !(MEADOW_01.links ?? []).some((l) => Math.hypot(p.x - l.x, p.y - l.y) < R.gateSafe || Math.hypot(p.x - l.arrive.x, p.y - l.arrive.y) < R.gateSafe);
+export function meadowOpenGround(world: CollisionWorld): (p: Point) => boolean {
+  return openGround(MEADOW_01, world, MEADOW_CROWD_RULES, meadowStart());
 }
 
 /**
@@ -100,45 +87,7 @@ export function meadowOpenGround(world: CollisionWorld): (p: { x: number; y: num
  * คืนฟังก์ชันถามว่าจุด x,y อยู่ในช่องตารางที่เดินถึงหรือไม่
  */
 export function meadowReach(world: CollisionWorld, step = 20, r = 22): (x: number, y: number) => boolean {
-  const cols = Math.floor(world.width / step);
-  const rows = Math.floor(world.height / step);
-  const open = new Uint8Array(cols * rows);
-  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-    const x = i * step + step / 2;
-    const y = j * step + step / 2;
-    if (x >= 40 + r && y >= 40 + r && x <= world.width - 40 - r && y <= world.height - 40 - r && !isBlocked(world, x, y, r)) open[j * cols + i] = 1;
-  }
-  const seen = new Uint8Array(cols * rows);
-  const start = meadowStart();
-  let best = -1;
-  let bestD = Infinity;
-  for (let k = 0; k < open.length; k++) {
-    if (!open[k]) continue;
-    const d = Math.hypot((k % cols) * step + step / 2 - start.x, Math.floor(k / cols) * step + step / 2 - start.y);
-    if (d < bestD) [best, bestD] = [k, d];
-  }
-  const queue = [best];
-  seen[best] = 1;
-  while (queue.length) {
-    const k = queue.pop()!;
-    const i = k % cols;
-    const j = Math.floor(k / cols);
-    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-      const ni = i + di;
-      const nj = j + dj;
-      if (ni < 0 || nj < 0 || ni >= cols || nj >= rows) continue;
-      const nk = nj * cols + ni;
-      if (open[nk] && !seen[nk]) {
-        seen[nk] = 1;
-        queue.push(nk);
-      }
-    }
-  }
-  return (x, y) => {
-    const i = Math.floor(x / step);
-    const j = Math.floor(y / step);
-    return i >= 0 && j >= 0 && i < cols && j < rows && seen[j * cols + i] === 1;
-  };
+  return reachFrom(world, meadowStart(), step, r);
 }
 
 // สร้างด้วย tools/meadow-crowd-plan.mts (23 ธ.ค. 2026 · แผนที่ MEADOW_01 v64 · 32 จุดเควสหลัก)
@@ -227,6 +176,55 @@ export const MEADOW_CROWD_SITES: readonly MeadowSite[] = [
 // row 4:   0+2   1+1   0+2   1+1   4+0   6+0   2+1   0+3
 // row 5:   0+2   0+2   0+2   0+2   1+2  ~1+0   1+2   0+3
 // เพิ่มตามชนิด: acorn-beetle Lv10×2, acorn-beetle Lv6×1, acorn-beetle Lv7×3, acorn-beetle Lv8×2, acorn-beetle Lv9×4, leaf-slime Lv2×1, leaf-slime Lv3×2, leaf-slime Lv4×4, pebble-crab Lv5×2, pebble-crab Lv6×4, pebble-crab Lv7×9, pebble-crab Lv8×5, puffcap Lv2×1, puffcap Lv3×1, puffcap Lv4×3, puffcap Lv5×6, rookie-goblin Lv10×4, rookie-goblin Lv11×6, rookie-goblin Lv12×4, rookie-goblin Lv8×3, rookie-goblin Lv9×4, sprout-bun Lv5×3, sprout-bun Lv6×1
+
+/**
+ * (G6.78) ข้อมูลเข้าตัววางทุกแมพ (planCrowd ใน field-crowd.ts) ของทุ่งใบอ่อน · tools/meadow-crowd-plan.mts และการทดสอบใช้ตัวนี้
+ * เลเวลตามระยะและทิศแบบจุดเดิม: ใกล้จุดเดิมใช้ค่าเฉลี่ยถ่วงระยะของจุดเดิม · ไกลออกไปตามระยะจากจุดโผล่ประตูหมู่บ้าน
+ * ชนิด: ใกล้ประตูหมู่บ้านสลับสไลม์ใบไม้ (บทสอนล่าแรก) กับเห็ด Lv ไม่เกิน 3 (เควสหลักแรก) · ที่อื่นใช้ชนิดที่มีจุดเดิมใกล้สุดและมีแถวเลเวลนั้น
+ * pick นับสลับสไลม์กับเห็ดตามลำดับที่วาง: สร้างใหม่ทุกครั้งที่วาง
+ */
+export function meadowCrowdInput(world: CollisionWorld): CrowdPlanInput {
+  const R = MEADOW_CROWD_RULES;
+  const old: readonly MeadowSite[] = MAIN_QUEST_SITES;
+  const profiles = MEADOW_LEVEL_PROFILES as Record<string, readonly { level: number }[]>;
+  const keys = Object.keys(MEADOW_LEVEL_PROFILES);
+  const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+  const start = meadowStart();
+  const levelAt = (p: Point): number => {
+    const byDistance = 1 + Math.max(0, dist(p, start) - R.levelFlatPx) / R.levelPerPx;
+    let wsum = 0;
+    let lsum = 0;
+    let nearest = Infinity;
+    for (const s of old) {
+      const d = Math.max(1, dist(p, s));
+      nearest = Math.min(nearest, d);
+      const w = 1 / (d * d);
+      wsum += w;
+      lsum += w * s.level;
+    }
+    const t = Math.min(1, Math.max(0, (nearest - R.blendFromPx) / R.blendOverPx));
+    return Math.min(12, Math.max(1, Math.round((1 - t) * (lsum / wsum) + t * byDistance)));
+  };
+  const keyAt = (p: Point, level: number): string => {
+    let best = "";
+    let bestD = Infinity;
+    for (const key of keys) {
+      if (!profiles[key]!.some((r) => r.level === level)) continue;
+      for (const s of old) if (s.key === key && dist(p, s) < bestD) [best, bestD] = [key, dist(p, s)];
+    }
+    return best;
+  };
+  let nearCount = 0;
+  const pick = (p: Point): { key: string; level: number } => {
+    const level = levelAt(p);
+    if (level <= 1) return { key: "leaf-slime", level };
+    if (dist(p, start) < R.slimeNearPx && level <= 4) {
+      return nearCount++ % 2 === 0 ? { key: "leaf-slime", level } : { key: "puffcap", level: Math.min(level, 3) };
+    }
+    return { key: keyAt(p, level), level };
+  };
+  return { world, rules: R, open: meadowOpenGround(world), old, want: (c, r) => meadowCellWant(c, r), pick };
+}
 
 const TYPE_OF: Readonly<Record<string, string>> = {
   "leaf-slime": "slime.leaf", puffcap: "puffcap.sleepy", "sprout-bun": "bun.sprout",

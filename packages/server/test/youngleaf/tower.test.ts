@@ -8,12 +8,13 @@ import {ROOM_WATCHTOWER} from "@upclass/shared/data/world.ts";
 import { C2S } from "@upclass/shared";
 import { WEST_OPEN } from "@upclass/shared/data/west-access.ts";
 import { WATCHTOWER } from "@upclass/shared/data/maps.ts";
+import { farmCrowdPlans } from "@upclass/shared/data/farm-crowd.ts";
 import { TOWER_GEAR, TOWER_ITEMS } from "@upclass/shared/data/tower.generated.ts";
 
 import { TOWER_SITES, TOWER_TYPES } from "@upclass/shared/data/forest-monsters.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { SELL_PRICES } from "@upclass/shared/data/shop.ts";
-import { applyExpGain } from "@upclass/shared/rules/progression.ts";
+import { expectLevelAfterGain } from "./level-cap.ts"; // G18.71 เช็กเลเวลตามเพดาน MAX_LEVEL
 import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { rollDrops } from "@upclass/shared/rules/combat.ts";
 import { compileCollision, isBlocked } from "@upclass/shared/rules/collision.ts";
@@ -50,7 +51,7 @@ test("G6.55 sites, drops, prices and level cap",()=>{
  }
  assert.equal(found.size,40);
  for(const i of TOWER_ITEMS)assert.equal(SELL_PRICES[i.id],i.sell);
- if(WEST_OPEN)assert.equal(applyExpGain(22,0,16600).level,27);
+ if(WEST_OPEN)expectLevelAfterGain(22,16600,27); // G18.71 ตัวเลขเดิม ใช้เมื่อเพดานถึง · ต่ำกว่าต้องหยุดที่เพดาน
 });
 test("real room: kill, break, collect, equip and respawn in tower",{skip:!WEST_OPEN},async()=>{
  const dir=mkdtempSync(path(tmpdir(),"forest-room-"));
@@ -65,7 +66,7 @@ test("real room: kill, break, collect, equip and respawn in tower",{skip:!WEST_O
    const a=await join(server,room,key,"Hunter");
    const p=room.state.players.get(a.sessionId)!;
    p.level=25;
-   assert.equal(room.state.monsters.size,38);
+   assert.equal(room.state.monsters.size,38+farmCrowdPlans(WATCHTOWER.id).length); // G6.78 จุดเดิมของ Codex + จุดเพิ่มแมพฟาร์ม
    const m=room.monster("hollow.tower-blossom-mantis.21-1")!;
    let broke=false;
    for(let attack=0;attack<40&&m.alive;attack++){

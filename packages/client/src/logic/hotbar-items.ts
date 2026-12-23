@@ -11,7 +11,8 @@ import { playerSlot } from "./player-slot.ts";
 import { consumableOf } from "@upclass/shared/data/consumables.ts";
 import { ARCHER_SKILL_BOOK, VOLLEY, PIERCE, WING, TEMPEST, BRAND, RAIN, BURST, SEED, THORNS, ROOTS } from "@upclass/shared/data/archer.ts";
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
-import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
+import { MAGE_SKILL_BOOK, MAGE_SKILLS } from "@upclass/shared/data/mage-skills.ts";
+import { trialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import { WARRIOR_SKILL1 } from "@upclass/shared/data/warrior.ts";
 import { cooldownFace, type CooldownFace } from "../art/hud/hud-math.ts";
 import { countOf } from "./potion.ts";
@@ -59,6 +60,18 @@ export type ItemSlots = Partial<Record<ItemSlotKey, string>>;
 
 /** (เฟส 2) ของในช่องหนึ่ง: ยา (รหัสของ) หรือสกิล (รหัสสกิล = รหัสท่า) */
 export type HotbarEntry = { kind: "item"; id: string } | { kind: "skill"; id: string };
+/**
+ * (G5.79 แชมป์ 23 ธ.ค.) ลำดับที่ Mage จากการเปลี่ยนอาชีพได้สกิลลงแถบเอง: สกิลโจมตีก่อน (ตามลำดับตำรา ไฟ น้ำแข็ง สายฟ้า ดิน วิญญาณ ขั้นสูง)
+ * แล้วสกิลเสริม (โล่มานา เร่งร่าย เพิ่มพลังเวท สนามหน่วง เปิดเผย) · สกิลติดตัว (passive) ไม่ลงแถบ
+ */
+export const MAGE_FILL_ORDER: readonly string[] = (() => {
+  const placeable = MAGE_SKILLS.filter((s) => s.inGame && s.kind !== "passive");
+  const attack = (id: string) => { const a = trialMageAttack(id); return a !== undefined && !a.support; };
+  return [...placeable.filter((s) => attack(s.id)), ...placeable.filter((s) => !attack(s.id))].map((s) => s.id);
+})();
+/** (G5.79) ช่องที่ Mage ได้สกิลลงก่อน: 1 2 8 แล้วช่องยา 3–7 (ช่องยาเหลือให้ยานานที่สุด) */
+export const MAGE_FILL_KEYS = ["1", "2", "8", "3", "4", "5", "6", "7"] as const;
+
 /** (G5.77) อาชีพที่แถบลัดต้องรู้จากเซิร์ฟเวอร์ (Archer และ Mage ที่ได้จากการเปลี่ยนอาชีพ Novice) */
 export type HotbarJob = "archer" | "mage";
 
@@ -135,7 +148,8 @@ export class HotbarItems {
    * ช่องจาก ?archer=1 หรือ ?mage=1 (ตัวลองชุด ตัวทดลอง) ใช้แบบเดิมทุกอย่าง ไม่เปลี่ยน
    * แถบเก็บแยกที่ upclass.hotbar.job.<อาชีพ>.<ช่อง> ที่เก็บเดิม upclass.hotbar ของ Warrior และ Novice ไม่ถูกเขียนทับ
    * ครั้งแรกเริ่มจากแถบเดิม: เก็บยาทุกช่อง (3–7) และสกิลของอาชีพนี้ ทิ้งสกิล Warrior ที่ใช้ไม่ได้ (เช่นดาบกวาดช่อง 1)
-   * Archer เติมสามท่าเริ่มต้นต่อด้วย syncArcher (ช่องว่างเท่านั้น) · Mage ไม่เติมเองเหมือนตัว ?mage=1 ผู้เล่นลากเอง
+   * Archer เติมสามท่าเริ่มต้นต่อด้วย syncArcher (ช่องว่างเท่านั้น) · (G5.79) Mage เติมสกิลที่เรียนแล้วด้วย syncMage (ช่องว่างเท่านั้น)
+   * ตัว ?mage=1 ยังไม่เติมเอง (ไม่ผ่าน setJob)
    * คืน true เมื่อเปลี่ยนแถบ
    */
   setJob(job: HotbarJob | undefined): boolean {
@@ -143,6 +157,7 @@ export class HotbarItems {
     const carried = this.slots;
     this.job = job;
     if (job === "archer") this.keepSkills = false;
+    this.introduced.clear();
     let raw: string | null | undefined;
     try {
       raw = this.storage?.getItem(this.layoutKey);
@@ -150,7 +165,7 @@ export class HotbarItems {
       raw = undefined;
     }
     if (parseObject(raw)) {
-      this.slots = job === "archer" ? this.readArcher(raw) : parseHotbar(raw) ?? {};
+      this.slots = job === "archer" ? this.readArcher(raw) : this.readMage(raw);
       return true;
     }
     const book: ReadonlyMap<string, unknown> = job === "archer" ? ARCHER_SKILL_BOOK : MAGE_SKILL_BOOK;
@@ -183,6 +198,29 @@ export class HotbarItems {
     });
     if (changed) this.save();
   }
+  /**
+   * (G5.79 แชมป์ 23 ธ.ค.) Mage ที่เปลี่ยนอาชีพจาก Novice (setJob("mage")): สกิลที่เรียนแล้ววางเองครั้งเดียวในช่องว่าง แบบ syncArcher
+   * Mage ใหม่มี Fire Ball I ระดับ 1 (startRank) จากเซิร์ฟเวอร์ = ช่อง 1 · เรียนสกิลใหม่ทีหลัง = ลงช่องว่างถัดไปตอน growth ครั้งต่อไป
+   * ไม่ทับยาหรือสกิลที่วางไว้ · สกิลที่เคยลงแล้ว (introduced จำในที่เก็บ) ไม่ใส่กลับแม้ผู้เล่นเอาออกหรือโหลดหน้าใหม่
+   * ช่องเต็ม = หยุดเงียบ ๆ สกิลนั้นนับว่าแนะนำแล้ว (ไม่โผล่ทีหลังตอนช่องว่าง ผู้เล่นลากจากหน้าต่างสกิลเอง)
+   * ตัว ?mage=1, Archer, Warrior, Novice ไม่เปลี่ยน · คืน true เมื่อแถบหรือความจำเปลี่ยน
+   */
+  syncMage(ranks: Readonly<Record<string, number>>): boolean {
+    if (this.job !== "mage") return false;
+    let changed = false;
+    for (const id of MAGE_FILL_ORDER) {
+      if (!((ranks[id] ?? 0) > 0) || this.introduced.has(id)) continue;
+      if (!this.keyOfSkill(id)) {
+        const k = MAGE_FILL_KEYS.find((key) => !this.slots[key]);
+        if (k) this.slots[k] = { kind: "skill", id };
+      }
+      this.introduced.add(id);
+      changed = true;
+    }
+    if (changed) this.save();
+    return changed;
+  }
+
   /**
    * ยังไม่มีหน้าต่างสกิล: สกิลออกจากแถบไม่ได้ (ลากออก วางยาทับ) ย้าย/สลับช่องได้
    * ทีม ค ตั้งเป็น false เมื่อหน้าต่างสกิลลากสกิลกลับมาวางได้แล้ว
@@ -324,12 +362,23 @@ export class HotbarItems {
     return this.rangedSlot ? HOTBAR_LAYOUT_KEY + "." + this.slot : HOTBAR_LAYOUT_KEY;
   }
 
-  private readArcher(raw: string | null | undefined): HotbarLayout {
+  /** สกิลที่เคยลงแถบเองแล้ว (เฉพาะของอาชีพนี้) · แถบที่บันทึกก่อนมีช่องนี้ = ว่าง */
+  private readIntroduced(raw: string | null | undefined, book: ReadonlyMap<string, unknown>): void {
     const seen = parseObject(raw)?.introduced;
     if (Array.isArray(seen)) for (const id of seen) {
-      if (typeof id==="string" && ARCHER_SKILL_BOOK.has(id)) this.introduced.add(id);
+      if (typeof id === "string" && book.has(id)) this.introduced.add(id);
     }
+  }
+
+  private readArcher(raw: string | null | undefined): HotbarLayout {
+    this.readIntroduced(raw, ARCHER_SKILL_BOOK);
     return parseHotbar(raw,true) ?? {};
+  }
+
+  /** (G5.79) แถบ Mage ที่บันทึกไว้ · แถบเก่าก่อน G5.79 ไม่มี introduced ยังอ่านได้ */
+  private readMage(raw: string | null | undefined): HotbarLayout {
+    this.readIntroduced(raw, MAGE_SKILL_BOOK);
+    return parseHotbar(raw) ?? {};
   }
 
   private load(): HotbarLayout {
@@ -348,7 +397,8 @@ export class HotbarItems {
 
   private save(): void {
     try {
-      this.storage?.setItem(this.layoutKey, JSON.stringify(this.archer ? {...this.slots,introduced:[...this.introduced]} : this.slots));
+      const remember = this.archer || this.job === "mage";
+      this.storage?.setItem(this.layoutKey, JSON.stringify(remember ? {...this.slots,introduced:[...this.introduced]} : this.slots));
     } catch {
       // เขียนไม่ได้ (โหมดส่วนตัว พื้นที่เต็ม) = ใช้ได้ในหน้านี้ แต่ไม่จำ
     }

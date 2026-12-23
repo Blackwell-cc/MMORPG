@@ -13,17 +13,22 @@
 //   p2. หน้าแท่น: ช่องว่าง ปุ่มสร้างตัวละคร → หน้าสร้าง Novice → ตั้งชื่อ → เข้าเกม (entry=1)
 //   p3. เข้าเมือง: ชื่อตรง อาชีพ Novice ไม่มีหน้าตั้งชื่อซ้ำ บทสอนขั้น 1/7 รับเควสกับมีนา ตัวติดตามไม่มี first-steps
 //   p4–p10. บทสอนมีนา 7 ขั้น: รับเควส → ไปทุ่ง → ล่าสไลม์ใบไม้ 3 → เก็บเยลลี่ → กลับเมือง → ขาย 1 ให้โทบี้ → ส่งเควส
-//           รางวัลตอนส่ง: 30 EXP 15 Job EXP 8 เหรียญ ยา HP เล็ก 2 ขวด
+//           รางวัลตอนส่ง: อ่านจาก TUTORIAL_COMPLETION_REWARD (shared/data/tutorial.ts) ตอนเริ่มรัน ไม่เขียนเลขตายตัว
+//           ส่งเควส: ปุ่ม "ส่งเควส" บรรทัดสุดท้ายของบทพูดเปิดการ์ดเควส แล้วกด "ส่งเควส" บนการ์ด (.qo-accept) เหมือนตอนรับเควส (G18.72)
 //   p11. รางวัลครั้งเดียว: ยืนยันซ้ำส่งไม่ได้ คุยซ้ำไม่มีปุ่มส่ง ของไม่เพิ่ม
 //   p12. กดปุ่ม "กลับหน้าเลือกตัวละคร" ในหน้าตั้งค่า (G1.27) → หน้าเลือกตัวละครเห็นตัวเดิม → ออกจากระบบ → เข้าสู่ระบบใหม่ → เข้าเกม:
 //        ตัวเดิม ของเดิม บทสอนจบแล้ว
 //   p12b. กดปุ่ม "ออกจากระบบ" ในหน้าตั้งค่า (G1.27) → หน้าบัญชี · เปิดลิงก์เกมตรงถูกส่งกลับหน้าบัญชี · เข้าสู่ระบบใหม่ไปหน้าเลือกเห็นตัวเดิม
 //   p13. ไม่มี error ในหน้าเว็บ
-import { spawn } from "node:child_process";
+//   p13h. (ใส่ --http-errors) ไม่มีไฟล์หาย: ทุกคำขอไปที่หน้าเว็บ (--client) ทั้งของหน้าและของ worker (ภาพแผนที่) ตอบไม่ต่ำกว่า 400
+//         และไม่ล้มกลางทาง · คำขอไปเซิร์ฟเวอร์เกม (บัญชี 401 ตอนยังไม่เข้าสู่ระบบเป็นปกติ) แค่บันทึก ไม่นับ · ผลทั้งหมดใน http-errors.json
+// ตัวเลือก: --http-errors · --chrome <path> · --gl d3d11|swiftshader · --size · --out
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import net from "node:net";
+import { fileURLToPath } from "node:url";
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {
@@ -47,7 +52,18 @@ fs.mkdirSync(OUT, { recursive: true });
 const JELLY = "mat.slime-jelly";
 const POTION = "potion.hp-s";
 const COIN = "currency.coin";
-const REWARD = { coins: 8, baseExp: 30, jobExp: 15, potions: 2 };
+// (G18.72) รางวัลจบบทสอนจากข้อมูลเกม (owner อนุมัติ 3fa277e4: 60 เหรียญ ยา HP เล็ก 10 ยา MP เล็ก 10) · อ่านผ่าน tsx ครั้งเดียวตอนเริ่ม
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const rewardRun = spawnSync(process.execPath, ["--import", "tsx", "-e",
+  "import('./packages/shared/src/data/tutorial.ts').then((m) => console.log(JSON.stringify(m.TUTORIAL_COMPLETION_REWARD)))"], { cwd: ROOT, encoding: "utf8" });
+if (rewardRun.status !== 0) { console.error("อ่าน TUTORIAL_COMPLETION_REWARD ไม่ได้", rewardRun.stderr.slice(0, 300)); process.exit(2); }
+const DATA_REWARD = JSON.parse(rewardRun.stdout.trim().split("\n").at(-1));
+const REWARD = { coins: DATA_REWARD.coins, baseExp: DATA_REWARD.baseExp, jobExp: DATA_REWARD.jobExp, items: Object.fromEntries(DATA_REWARD.items.map((i) => [i.itemTypeId, i.qty])) };
+const REWARD_ITEMS = Object.keys(REWARD.items);
+const ITEM_NAMES = { "potion.hp-s": "ยา HP เล็ก", "potion.mp-s": "ยา MP เล็ก" };
+const REWARD_TEXT = [`${REWARD.baseExp} EXP`, `${REWARD.jobExp} Job EXP`, `${REWARD.coins} เหรียญ`,
+  ...REWARD_ITEMS.map((id) => `${ITEM_NAMES[id] ?? id} ${REWARD.items[id]} ขวด`)].join(" ");
+const HTTP_ERRORS = args.includes("--http-errors");
 const RUN = String(Date.now()).slice(-6);
 // บัญชีทดสอบของรอบนี้เท่านั้น (เซฟทิ้งได้) · ไม่พิมพ์รหัสผ่านลงผล
 const USER = `np_${RUN}`;
@@ -93,8 +109,12 @@ class Page {
     this.id = 0;
     this.pending = new Map();
     this.errors = [];
+    /** (G18.72 --http-errors) คำขอที่ตอบ ≥ 400 หรือล้ม · ทั้งหน้าและ worker */
+    this.http = [];
+    this.requests = new Map();
     ws.addEventListener("message", (m) => {
       const msg = JSON.parse(m.data);
+      if (HTTP_ERRORS) this.watchHttp(msg);
       if (msg.method === "Runtime.exceptionThrown") this.errors.push((msg.params.exceptionDetails.exception?.description ?? msg.params.exceptionDetails.text).slice(0, 300));
       if (msg.method === "Runtime.consoleAPICalled" && msg.params.type === "error") this.errors.push(msg.params.args.map((a) => a.value ?? a.description ?? "").join(" ").slice(0, 300));
       if (msg.id && this.pending.has(msg.id)) {
@@ -103,7 +123,7 @@ class Page {
       }
     });
   }
-  send(method, params = {}, timeoutMs = 20_000) {
+  send(method, params = {}, timeoutMs = 20_000, sessionId = undefined) {
     return new Promise((resolve, reject) => {
       const i = ++this.id;
       const timer = setTimeout(() => (this.pending.delete(i), reject(new Error(`${method} ไม่ตอบ`))), timeoutMs);
@@ -112,8 +132,23 @@ class Page {
         if (msg.error) reject(new Error(`${method}: ${msg.error.message}`));
         else resolve(msg.result);
       });
-      this.ws.send(JSON.stringify({ id: i, method, params }));
+      this.ws.send(JSON.stringify(sessionId ? { id: i, method, params, sessionId } : { id: i, method, params }));
     });
+  }
+  /** (G18.72) บันทึกคำขอที่ตอบ ≥ 400 หรือล้ม · worker (ตัวโหลดภาพแผนที่) ต่อผ่าน Target.setAutoAttach แบบ flatten */
+  watchHttp(msg) {
+    const where = msg.sessionId ? "worker" : "page";
+    const key = `${msg.sessionId ?? ""}|${msg.params?.requestId}`;
+    if (msg.method === "Target.attachedToTarget" && /worker/.test(msg.params.targetInfo.type)) {
+      this.send("Network.enable", {}, 20_000, msg.params.sessionId).catch(() => {});
+    } else if (msg.method === "Network.requestWillBeSent") {
+      this.requests.set(key, msg.params.request.url);
+    } else if (msg.method === "Network.responseReceived" && msg.params.response.status >= 400) {
+      this.http.push({ at: Math.round((Date.now() - T0) / 1000), where, status: msg.params.response.status, url: msg.params.response.url });
+    } else if (msg.method === "Network.loadingFailed" && !msg.params.canceled) {
+      this.http.push({ at: Math.round((Date.now() - T0) / 1000), where, status: msg.params.errorText, url: this.requests.get(key) ?? "?" });
+    }
+    if (msg.method === "Network.loadingFinished" || msg.method === "Network.loadingFailed") this.requests.delete(key);
   }
   async eval(expression) {
     const r = await this.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
@@ -178,6 +213,10 @@ async function launch() {
   const page = new Page(ws);
   await page.send("Page.enable");
   await page.send("Runtime.enable");
+  if (HTTP_ERRORS) {
+    await page.send("Network.enable");
+    await page.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
+  }
   await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
   return { page, proc, debugPort, exited: new Promise((r) => proc.once("exit", r)) };
 }
@@ -288,6 +327,7 @@ const purse = (page) =>
   page.eval(`(() => { const s = [...__upclass.scene.bag.values()]; const sum = (id) => s.filter((x) => x.itemTypeId === id).reduce((n, x) => n + x.qty, 0);
     const l = __upclass.scene.link; const p = l.state?.players.get(l.sessionId); const g = __upclass.scene.noviceGrowth ?? globalThis.__npGrowth;
     return { coins: sum(${JSON.stringify(COIN)}), potions: sum(${JSON.stringify(POTION)}), jelly: sum(${JSON.stringify(JELLY)}), stacks: s.length,
+      items: Object.fromEntries(${JSON.stringify(REWARD_ITEMS)}.map((id) => [id, sum(id)])),
       level: p?.level, exp: p?.exp, expToNext: p?.expToNext, jobId: g?.jobId, jobLevel: g?.jobLevel, jobExp: g?.jobExp, jobExpToNext: g?.jobExpToNext }; })()`);
 const gained = (a, b, lv, xp, next) => (b[lv] === a[lv] ? b[xp] - a[xp] : b[lv] === a[lv] + 1 ? a[next] - a[xp] + b[xp] : NaN);
 const watchGrowth = (page) => page.eval("__upclass.link.on('growth', (g) => { globalThis.__npGrowth = g; })");
@@ -588,6 +628,10 @@ try {
     const before = await purse(page);
     const label = await meetMina(page);
     const talk = await talkThrough(page, "p10-report", "ส่งเควส");
+    // (G18.72) ปุ่มในบทพูดเปิดการ์ดเควส: ส่งจริงด้วยปุ่ม "ส่งเควส" บนการ์ด เหมือน p4 กด "รับเควส"
+    await sleep(600);
+    await page.shot("p10-card");
+    const handIn = await clickEl(page, ".qo-accept", "ปุ่มส่งเควสบนการ์ด");
     await waitFor("บทสอนจบ", async () => {
       const t = await tut(page);
       return !t || t.step === "done" ? true : undefined;
@@ -598,11 +642,13 @@ try {
     await page.shot("p10-done");
     const got = {
       coins: afterReward.coins - before.coins, baseExp: gained(before, afterReward, "level", "exp", "expToNext"),
-      jobExp: gained(before, afterReward, "jobLevel", "jobExp", "jobExpToNext"), potions: afterReward.potions - before.potions,
+      jobExp: gained(before, afterReward, "jobLevel", "jobExp", "jobExpToNext"),
+      items: Object.fromEntries(REWARD_ITEMS.map((id) => [id, afterReward.items[id] - before.items[id]])),
     };
-    check("p10", "ส่งเควสกับมีนา: 30 EXP 15 Job EXP 8 เหรียญ ยา HP เล็ก 2 ขวด · บทสอนจบ",
-      talk.action === "ส่งเควส" && got.coins === REWARD.coins && got.baseExp === REWARD.baseExp && got.jobExp === REWARD.jobExp && got.potions === REWARD.potions,
-      { guideLabel: label, talk, got, before, after: afterReward });
+    check("p10", `ส่งเควสกับมีนา (ปุ่มบนการ์ด): ${REWARD_TEXT} · บทสอนจบ`,
+      talk.action === "ส่งเควส" && handIn.includes("ส่งเควส") && got.coins === REWARD.coins && got.baseExp === REWARD.baseExp && got.jobExp === REWARD.jobExp &&
+        REWARD_ITEMS.every((id) => got.items[id] === REWARD.items[id]),
+      { guideLabel: label, talk, handIn, got, want: REWARD, before, after: afterReward });
   } catch (err) {
     await page.shot("p10-fail");
     check("p10", "ส่งเควสกับมีนา", false, err.message);
@@ -621,8 +667,9 @@ try {
     if (d) await page.shot("p11-talk-again");
     await page.key("Escape", "Escape", 27);
     check("p11", "รางวัลครั้งเดียว: ยืนยันซ้ำส่งไม่ได้ คุยซ้ำไม่มีปุ่มส่ง ของไม่เพิ่ม",
-      again === false && (!d || !d.action) && !!afterReward && later.coins === afterReward.coins && later.potions === afterReward.potions && later.exp === afterReward.exp,
-      { confirmAgain: again, talkAgain: d && { npcId: d.npcId, action: d.action }, coins: [afterReward?.coins, later.coins], potions: [afterReward?.potions, later.potions] });
+      again === false && (!d || !d.action) && !!afterReward && later.coins === afterReward.coins && later.exp === afterReward.exp &&
+        REWARD_ITEMS.every((id) => later.items[id] === afterReward.items[id]),
+      { confirmAgain: again, talkAgain: d && { npcId: d.npcId, action: d.action }, coins: [afterReward?.coins, later.coins], items: [afterReward?.items, later.items] });
   } catch (err) {
     check("p11", "รางวัลครั้งเดียว", false, err.message);
   }
@@ -699,6 +746,13 @@ try {
   }
 
   check("p13", "ไม่มี error ในหน้าเว็บ", page.errors.length === 0, page.errors.length ? page.errors.slice(0, 3).join(" | ") : "ไม่มี");
+  if (HTTP_ERRORS) {
+    const origin = new URL(CLIENT).origin;
+    const files = page.http.filter((h) => { try { return new URL(h.url).origin === origin; } catch { return false; } });
+    fs.writeFileSync(path.join(OUT, "http-errors.json"), JSON.stringify({ files, other: page.http.filter((h) => !files.includes(h)) }, null, 2));
+    check("p13h", "ไม่มีไฟล์หาย (หน้าเว็บและ worker ตอบไม่ต่ำกว่า 400 ไม่ล้ม)", files.length === 0,
+      files.length ? files.slice(0, 5).map((h) => `${h.status} ${h.where} ${h.url}`).join(" | ") : `ไม่มี · คำขอไปที่อื่นที่ตอบ ≥ 400: ${page.http.length - files.length}`);
+  }
   fs.writeFileSync(path.join(OUT, "tutorial-log.json"), JSON.stringify(tlog ?? [], null, 2));
 } finally {
   await closeChrome(br);
