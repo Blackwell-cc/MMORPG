@@ -7,19 +7,23 @@
 //   node --import tsx tools/load/compare.mts --plan 12:C:on,30:C:on,30:C:off --dir-C <โฟลเดอร์บนไดรฟ์ C> [--dir-D <โฟลเดอร์บนไดรฟ์ D>]
 //        [--minutes 1] [--warmup 15] [--tail 5] [--repeat 1] [--port 2913] [--town 0.3] [--out ผล.json] [--stop-if-online http://127.0.0.1:8097]
 //
+// (G18.69 แชมป์ E 23 ธ.ค.) ท้ายแต่ละขั้นใส่เพิ่มได้ (ไม่ใส่ = เหมือนเดิม): near=on|off (สวิตช์ส่งเฉพาะมอนใกล้ตัว)
+//   spread=on|off (บอทในทุ่งกระจายทั่วแมพ ดู spread.mts) map=<mapId> (บอทเริ่มแมพนี้ · แมพที่ปิดอยู่เปิดสวิตช์ตาม MAP_SWITCHES)
+//   เช่น --plan 30:C:on:new:near=off:spread=on:map=caravan-camp-01,30:C:on:new:near=on:spread=on:map=caravan-camp-01 --town 0
 // --stop-if-online: ก่อนแต่ละรอบอ่าน /health ของเกมจริง (อ่านอย่างเดียว) มีผู้เล่นออนไลน์ = หยุดก่อนรอบถัดไป (รอบที่วัดอยู่วัดจนจบ)
 // --plan: จำนวนบอท:ไดรฟ์:worker คั่นด้วยจุลภาค (worker on = ค่าตั้งต้นของเกมจริง · off = UPCLASS_CHECKPOINT_WORKER=0)
 // ตัวเลขในตาราง (เฉพาะขั้นวัด ช่วงละ 5 วินาที): loop p50 = มัธยฐานของ p50 รายช่วง · p99 = มัธยฐาน/แย่สุดของ p99 รายช่วง
 //   · max = สูงสุดของทุกช่วง · สะดุด = ช่วงที่ max ถึง 100 ms · ckpt เกม = checkpoint ในเธรดเกมตลอดรอบ · ckpt worker = ของเธรดแยก
 // Windows จับเวลา event loop ทีละราว 15 ms: เครื่องว่าง p50 ราว 15 ms (ไม่ใช่การสะดุด)
 //
-// (G18.70 23 ธ.ค. แชมป์ ทีม H) ผู้เล่นหลายสิบคน: ตัวที่ 5 ของแผน = แบบ (ไม่ใส่ = meadow แบบเดิม) · ตัวที่ 6 = ส่งเฉพาะมอนใกล้ (ไม่ใส่ = off)
-//   meadow = บอทในทุ่งเริ่มทุ่งใบอ่อน (แบบ G18.23 สวิตช์แมพปิด) · camp = ทุกตัวในค่ายกระโจม (110 ตัว) ไม่มีบอทเมือง
-//   spread = บอท 1/8 อยู่เมือง ที่เหลือวน 7 แมพที่มีมอน · camp และ spread เปิดสวิตช์แมพชุดเดียวกับเกมออนไลน์ (tools/test-live-maps.mts)
-//     บอทเลเวลเหมาะกับแมพ (load-server --bot-level auto) และเดินกระจายจากจุดเกิดก่อนล่า (bots --scatter 8)
-//   on = UPCLASS_NEAR_MONSTERS=1 (G18.69 ทีม E) · โค้ดที่ยังไม่มีสวิตช์นี้ = ไม่รัน (ไม่ให้ได้ผลซ้ำกับ off โดยไม่รู้ตัว)
+// (G18.70 23 ธ.ค. แชมป์ ทีม H) ผู้เล่นหลายสิบคน ต่อจากช่องของทีม E:
+//   map=farm = บอทในทุ่งวน 7 แมพที่มีมอน (start-maps.mts FARM_MAPS) · town=<0..1> = สัดส่วนบอทเมืองของขั้นนี้ (ไม่ใส่ = --town)
+//   ขั้นที่มี map: บอทเลเวลเหมาะกับแมพ (load-server --bot-level auto) · แมพที่ไม่มีใน MAP_SWITCHES และ farm เปิดสวิตช์ชุดเดียวกับเกมออนไลน์
+//   spread=on: อุ่นเครื่องตั้งต้น 45 วินาที (บอทเดินถึงจุดของตัวเองก่อนวัด แมพกว้างสุดราว 20 วินาทีจากกลางแมพ)
+//   near=on: โค้ดที่ยังไม่มีสวิตช์ UPCLASS_NEAR_MONSTERS = ไม่รัน (ไม่ให้ได้ผลซ้ำกับ off โดยไม่รู้ตัว)
 //   old ตัวที่ 4 = ปิดจุดเพิ่มทั้งทุ่งใบอ่อนและแมพฟาร์ม (ก่อน G6.76 และ G6.78)
-//   node --import tsx tools/load/compare.mts --matrix 12,30,60 --setups camp,spread --near off,on --drive C --dir-C <โฟลเดอร์ทิ้งได้บน C>
+//   --matrix = ทุกแบบ × near ปิด/เปิด × จำนวนบอท ทุกขั้น spread=on: camp = ค่ายกระโจมทุกตัว town=0 · farm = map=farm town=0.125 · meadow = ทุ่งใบอ่อน town=0
+//   node --import tsx tools/load/compare.mts --matrix 12,30,60 --setups camp,farm --near off,on --drive C --dir-C <โฟลเดอร์ทิ้งได้บน C>
 //        [--dry] [--minutes 1] [--extend 3] [--warmup 20] [--min-free-gb 10] [--upload-mbps <อัปโหลดบ้าน>] [--stop-if-online http://127.0.0.1:8097] [--out ผล.json]
 //   --dry = พิมพ์รอบ สวิตช์ คำสั่ง และเวลาที่คาด ไม่เปิดเซิร์ฟเวอร์ · --extend = รอบที่ตัวเลขครึ่งแรกกับครึ่งหลังต่างกันเกิน 20% วัดซ้ำนานขึ้นเป็นนาทีนี้
 //     (ค่าตั้งต้น 3 กับ --matrix · 0 = ไม่วัดซ้ำ) · ทุกรอบเทียบเกณฑ์ LIMITS แล้วพิมพ์ตารางที่สอง 🟢 ผ่าน 🟡 ต้องดู 🔴 เกิน
@@ -32,6 +36,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { STALL_MS, type BotWindow, type ServerWindowLike } from "./samples.mts";
 import { LIVE_MAPS, switchesFor } from "../test-live-maps.mts";
+import { FARM_MAPS } from "./start-maps.mts";
 
 const args = process.argv.slice(2);
 const opt = (name: string, fallback: string): string => {
@@ -43,9 +48,6 @@ const FORBIDDEN_PORTS = [2567, 5173, 8080, 8096, 8097, 20249];
 const FORBIDDEN_DIRS = ["c:/upclass-beta", "d:/upclass-wt/beta"];
 const INVITE = "UPC-LOAD-TEST";
 
-/** (G18.70) บอทในทุ่งเริ่มที่ไหน */
-export type Setup = "meadow" | "camp" | "spread";
-const SETUPS: readonly Setup[] = ["meadow", "camp", "spread"];
 
 export interface PlanStep {
   bots: number;
@@ -53,37 +55,83 @@ export interface PlanStep {
   worker: boolean;
   /** (G6.76) ชุดมอนปัจจุบัน (new) หรือจุดเดิม 8 วินาที (old) · (G18.70) old ปิดจุดเพิ่มของแมพฟาร์มด้วย */
   crowd: boolean;
-  /** (G18.70) meadow แบบเดิม · camp ค่ายกระโจมทุกตัว · spread วน 7 แมพที่มีมอน */
-  setup: Setup;
-  /** (G18.70) UPCLASS_NEAR_MONSTERS=1 ส่งเฉพาะมอนใกล้ (G18.69 ทีม E) */
-  near: boolean;
+  /** (G18.69) สวิตช์ส่งเฉพาะมอนใกล้ตัว · ไม่ใส่ = ตามค่าตั้งต้นของเซิร์ฟเวอร์ (ปิด) */
+  near?: boolean;
+  /** (G18.69) บอทในทุ่งกระจายทั่วแมพ (bots.mts --spread on) · ไม่ใส่ = ล่ารอบจุดเกิดด้วยกัน */
+  spread?: boolean;
+  /** (G18.69) แมพเริ่มของบอทที่ไม่ได้เริ่มเมือง · ไม่ใส่ = ทุ่งหญ้า · (G18.70) farm = วน 7 แมพที่มีมอน */
+  map?: string;
+  /** (G18.70) สัดส่วนบอทเมืองของขั้นนี้ · ไม่ใส่ = --town */
+  town?: number;
 }
 
-/** "12:C:on,30:C:off:old,60:C:on:new:camp:on" → ขั้นตอน · ผิดรูปแบบ = โยนข้อผิดพลาด */
+/** (G18.69) สวิตช์ที่ต้องเปิดให้แมพนี้มีในเซิร์ฟเวอร์ (cleanEnv ลบ UPCLASS_* ทั้งหมด) · ตาม shared/data/west-access.ts
+ *  (G18.70) แมพที่ไม่มีที่นี่แต่อยู่ในเกมออนไลน์ และ map=farm = เปิดชุดเดียวกับเกมออนไลน์ (tools/test-live-maps.mts) */
+export const MAP_SWITCHES: Readonly<Record<string, readonly string[]>> = {
+  "caravan-camp-01": ["UPCLASS_HOLLOWWOOD", "UPCLASS_WEST_FIELDS", "UPCLASS_CARAVAN_CAMP"],
+};
+/** (G18.70) map=farm */
+export const FARM = "farm";
+
+/** "12:C:on,30:C:off:old,30:C:on:near=on:spread=on:map=farm:town=0.125" → ขั้นตอน · ผิดรูปแบบ = โยนข้อผิดพลาด */
 export function parsePlan(text: string): PlanStep[] {
   return text.split(",").filter(Boolean).map((part) => {
-    const [n, drive, w, c, setup, near, ...rest] = part.trim().split(":");
+    const [n, drive, w, ...rest] = part.trim().split(":");
+    // ช่องที่ 4 new|old ไม่ใส่ก็ได้ ถึงจะมี near= spread= map= town= ต่อท้าย
+    const c = rest[0] !== undefined && !rest[0].includes("=") ? rest.shift() : undefined;
     const bots = Number(n);
-    if (
-      !Number.isInteger(bots) || bots < 1 || !drive || !/^[A-Za-z]$/.test(drive) || (w !== "on" && w !== "off") || (c !== undefined && c !== "new" && c !== "old") ||
-      (setup !== undefined && !SETUPS.includes(setup as Setup)) || (near !== undefined && near !== "on" && near !== "off") || rest.length
-    )
-      throw new Error(`--plan ผิดรูปแบบ: ${part} (ต้องเป็น จำนวน:ไดรฟ์:on|off[:new|old[:meadow|camp|spread[:off|on]]])`);
-    return { bots, drive: drive.toUpperCase(), worker: w === "on", crowd: c !== "old", setup: (setup ?? "meadow") as Setup, near: near === "on" };
+    const bad = () => new Error(`--plan ผิดรูปแบบ: ${part} (ต้องเป็น จำนวน:ไดรฟ์:on|off[:new|old][:near=on|off][:spread=on|off][:map=<mapId>|farm][:town=<0..1>])`);
+    if (!Number.isInteger(bots) || bots < 1 || !drive || !/^[A-Za-z]$/.test(drive) || (w !== "on" && w !== "off") || (c !== undefined && c !== "new" && c !== "old"))
+      throw bad();
+    const step: PlanStep = { bots, drive: drive.toUpperCase(), worker: w === "on", crowd: c !== "old" };
+    for (const kv of rest) {
+      const [k, v, ...more] = kv.split("=");
+      if (more.length || !v) throw bad();
+      if ((k === "near" || k === "spread") && (v === "on" || v === "off") && step[k] === undefined) step[k] = v === "on";
+      else if (k === "map" && /^[a-z0-9-]+$/.test(v) && step.map === undefined) step.map = v;
+      else if (k === "town" && /^(0(\.\d+)?|1)$/.test(v) && step.town === undefined) step.town = Number(v);
+      else throw bad();
+    }
+    return step;
   });
 }
 
-/** (G18.70) ทุกแบบ × ใกล้ปิด/เปิด × ทุกจำนวนบอท บนไดรฟ์เดียว worker เปิด ชุดมอนปัจจุบัน · รอบเล็กก่อนในแต่ละชุด */
-export function matrixPlan(bots: readonly number[], drive: string, setups: readonly Setup[], nears: readonly boolean[]): PlanStep[] {
-  for (const s of setups) if (!SETUPS.includes(s)) throw new Error(`--setups ไม่รู้จัก ${s}`);
+/** (G18.70) แบบของ --matrix: บอทในทุ่งเริ่มที่ไหน และสัดส่วนบอทเมือง */
+export const SETUPS: Readonly<Record<string, Pick<PlanStep, "map" | "town">>> = {
+  meadow: { town: 0 },
+  camp: { map: "caravan-camp-01", town: 0 },
+  farm: { map: FARM, town: 0.125 },
+};
+
+/** (G18.70) ทุกแบบ × ใกล้ปิด/เปิด × ทุกจำนวนบอท บนไดรฟ์เดียว worker เปิด ชุดมอนปัจจุบัน บอทกระจายทั่วแมพ · รอบเล็กก่อนในแต่ละชุด */
+export function matrixPlan(bots: readonly number[], drive: string, setups: readonly string[], nears: readonly boolean[]): PlanStep[] {
+  for (const s of setups) if (!SETUPS[s]) throw new Error(`--setups ไม่รู้จัก ${s} (${Object.keys(SETUPS).join(" ")})`);
   for (const n of bots) if (!Number.isInteger(n) || n < 1) throw new Error(`--matrix ผิด: ${n}`);
   if (!/^[A-Za-z]$/.test(drive)) throw new Error(`--drive ผิด: ${drive}`);
-  return setups.flatMap((setup) => nears.flatMap((near) => bots.map((n) => ({ bots: n, drive: drive.toUpperCase(), worker: true, crowd: true, setup, near }))));
+  return setups.flatMap((s) => nears.flatMap((near) => bots.map((n) => ({ bots: n, drive: drive.toUpperCase(), worker: true, crowd: true, near, spread: true, ...SETUPS[s] }))));
 }
 
-/** ชื่อรอบ: แบบเดิมไม่เปลี่ยน (C30-on, C10-on-old) · เพิ่ม -camp -spread -near */
+/** ชื่อรอบ: แบบเดิมไม่เปลี่ยน (C30-on, C10-on-old) · (G18.69) -<แมพ> -spread|-onespot -near|-all · (G18.70) -t<สัดส่วนเมือง> */
 export function planTag(step: PlanStep, rep = 1, repeat = 1): string {
-  return `${step.drive}${step.bots}-${step.worker ? "on" : "off"}${step.crowd ? "" : "-old"}${step.setup === "meadow" ? "" : `-${step.setup}`}${step.near ? "-near" : ""}${repeat > 1 ? `-r${rep}` : ""}`;
+  return (
+    `${step.drive}${step.bots}-${step.worker ? "on" : "off"}${step.crowd ? "" : "-old"}${step.map ? `-${step.map.replace(/-0?1$/, "")}` : ""}` +
+    `${step.spread === undefined ? "" : step.spread ? "-spread" : "-onespot"}${step.near === undefined ? "" : step.near ? "-near" : "-all"}` +
+    `${step.town === undefined ? "" : `-t${step.town}`}${repeat > 1 ? `-r${rep}` : ""}`
+  );
+}
+
+/** (G18.70) แมพเริ่มของบอทในทุ่ง (load-server --field-map) */
+export function fieldMapsOf(step: PlanStep): string[] {
+  return !step.map ? [] : step.map === FARM ? [...FARM_MAPS] : [step.map];
+}
+
+/** สวิตช์แมพของขั้นนี้: ไม่มี map = ปิดหมดแบบ G18.23 · แมพใน MAP_SWITCHES = ตามนั้น (G18.69) · ที่เหลือ = ชุดเกมออนไลน์ (G18.70) */
+export function mapSwitches(step: PlanStep): Record<string, string> {
+  if (!step.map) return {};
+  const own = step.map !== FARM ? MAP_SWITCHES[step.map] : undefined;
+  if (own) return Object.fromEntries(own.map((k) => [k, "1"]));
+  for (const m of fieldMapsOf(step)) if (!LIVE_MAPS.includes(m)) throw new Error(`map=${m}: ไม่มีในเกมออนไลน์และไม่มีใน MAP_SWITCHES`);
+  return switchesFor(LIVE_MAPS);
 }
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -255,12 +303,9 @@ function cleanEnv(worker: boolean): NodeJS.ProcessEnv {
   return env;
 }
 
-/** (G18.70) camp และ spread เปิดสวิตช์แมพชุดเดียวกับเกมออนไลน์ · meadow สวิตช์ปิดแบบ G18.23 · near = UPCLASS_NEAR_MONSTERS=1 */
+/** env ของเซิร์ฟเวอร์และบอท: บอทต้องเห็นผังแมพเดียวกัน (spread.mts) · near ส่งด้วย --near ของ load-server */
 function stepEnv(step: PlanStep): NodeJS.ProcessEnv {
-  const env = cleanEnv(step.worker);
-  if (step.setup !== "meadow") Object.assign(env, switchesFor(LIVE_MAPS));
-  if (step.near) env.UPCLASS_NEAR_MONSTERS = "1";
-  return env;
+  return { ...cleanEnv(step.worker), ...mapSwitches(step) };
 }
 
 /** โค้ดนี้มีสวิตช์ส่งเฉพาะมอนใกล้หรือยัง (ทีม E G18.69) */
@@ -314,7 +359,8 @@ function serverArgs(port: number, save: string, step: PlanStep): string[] {
   return [
     "--import", "tsx", "tools/load/load-server.mts", "--port", String(port), "--invite", INVITE, "--save", save, "--max", "0", "--commit-timing",
     "--meadow-crowd", step.crowd ? "on" : "off", "--farm-crowd", step.crowd ? "on" : "off",
-    ...(step.setup === "meadow" ? [] : ["--start", step.setup, "--bot-level", "auto"]),
+    ...(step.near === undefined ? [] : ["--near", step.near ? "on" : "off"]),
+    ...(step.map ? ["--field-map", fieldMapsOf(step).join(","), "--bot-level", "auto"] : []),
   ];
 }
 
@@ -345,12 +391,14 @@ async function startServer(port: number, save: string, step: PlanStep): Promise<
   return child;
 }
 
+const warmupOf = (step: PlanStep): string => opt("warmup", step.spread ? "45" : "15");
+
 function botArgs(url: string, step: PlanStep, label: string, out: string, minutes: number): string[] {
-  const town = step.setup === "camp" ? "0" : step.setup === "spread" ? opt("spread-town", "0.125") : opt("town", "0.3");
+  const maps = fieldMapsOf(step).length;
   return [
-    "--import", "tsx", "tools/load/bots.mts", "--url", url, "--invite", INVITE, "--bots", String(step.bots), "--town", town,
-    "--minutes", String(minutes), "--warmup", opt("warmup", step.setup === "meadow" ? "15" : "20"), "--tail", opt("tail", "5"),
-    "--scatter", step.setup === "meadow" ? "0" : opt("scatter", "8"), "--label", label, "--out", out,
+    "--import", "tsx", "tools/load/bots.mts", "--url", url, "--invite", INVITE, "--bots", String(step.bots), "--town", String(step.town ?? opt("town", "0.3")),
+    "--minutes", String(minutes), "--warmup", warmupOf(step), "--tail", opt("tail", "5"), "--label", label, "--out", out,
+    ...(step.spread ? ["--spread", "on"] : []), ...(maps > 1 ? ["--maps", String(maps)] : []),
   ];
 }
 
@@ -375,7 +423,7 @@ function removeSave(file: string): string[] {
 
 /** เวลาที่คาดต่อรอบ (วินาที): เปิดเซิร์ฟเวอร์ บอทเข้าทีละ 150 ms อุ่นเครื่อง วัด หลังออก พัก */
 function estimateSec(step: PlanStep, minutes: number): number {
-  return Math.round(8 + step.bots * 0.15 + Number(opt("warmup", step.setup === "meadow" ? "15" : "20")) + minutes * 60 + Number(opt("tail", "5")) + 2);
+  return Math.round(8 + step.bots * 0.15 + Number(warmupOf(step)) + minutes * 60 + Number(opt("tail", "5")) + 2);
 }
 
 interface PointResult {
@@ -422,8 +470,11 @@ async function runPoint(port: number, dir: string, step: PlanStep, tag: string, 
     drive: step.drive,
     worker: step.worker,
     meadow: step.crowd ? "new" : "old",
-    setup: step.setup,
-    near: step.near,
+    ...(step.map ? { map: step.map } : {}),
+    ...(step.near === undefined ? {} : { near: step.near }),
+    ...(step.town === undefined ? {} : { town: step.town }),
+    ...(result.spread ? { spread: result.spread } : {}),
+    ...(result.view ? { view: result.view } : {}),
     minutes,
     seconds: Math.round((Date.now() - t0) / 1000),
     joined: result.bots_side.joined,
@@ -463,7 +514,7 @@ async function runPoint(port: number, dir: string, step: PlanStep, tag: string, 
 async function main(): Promise<void> {
   const matrix = opt("matrix", "");
   const plan = matrix
-    ? matrixPlan(matrix.split(",").map(Number), opt("drive", "C"), opt("setups", "camp,spread").split(",") as Setup[], opt("near", "off,on").split(",").map((v) => {
+    ? matrixPlan(matrix.split(",").map(Number), opt("drive", "C"), opt("setups", "camp,farm").split(","), opt("near", "off,on").split(",").map((v) => {
         if (v !== "on" && v !== "off") throw new Error(`--near ต้องเป็น off,on: ${v}`);
         return v === "on";
       }))
@@ -497,15 +548,14 @@ async function main(): Promise<void> {
   if (dry) {
     const url = `http://127.0.0.1:${port}`;
     let total = 0;
-    const live = switchesFor(LIVE_MAPS);
-    const off = Object.entries(live).filter(([, v]) => v === "0").map(([k]) => k.replace("UPCLASS_", ""));
-    console.log(`[dry] สวิตช์แมพของ camp/spread: ชุดเกมออนไลน์ ${LIVE_MAPS.length} แมพ · ปิด ${off.join(" ")}`);
     for (const step of plan) {
       const tag = planTag(step);
       const sec = estimateSec(step, minutes);
       total += sec;
       const file = path.join(dirs.get(step.drive)!, `load-${tag}.sqlite`);
-      console.log(`[dry] ${tag} · ~${Math.round(sec / 6) / 10} นาที · near ${step.near ? "on" : "off"}`);
+      const sw = mapSwitches(step);
+      const on = Object.entries(sw).filter(([, v]) => v === "1").map(([k]) => k.replace("UPCLASS_", ""));
+      console.log(`[dry] ${tag} · ~${Math.round(sec / 6) / 10} นาที · near ${step.near ? "on" : "off"} · สวิตช์แมพ ${on.length ? on.join(" ") : "ปิดหมด"}`);
       console.log(`      server: node ${serverArgs(port, file, step).join(" ")}`);
       console.log(`      bots:   node ${botArgs(url, step, tag, file.replace(/\.sqlite$/, ".json"), minutes).join(" ")}`);
     }
@@ -566,16 +616,16 @@ async function main(): Promise<void> {
   // (G18.70) ตารางที่สอง: ตัวเลขตามเกณฑ์ LIMITS
   const up = Number(opt("upload-mbps", "0"));
   console.log(`\nเกณฑ์ (เสนอ): ${LIMITS.map((l) => l.label).join(" · ")} · ช่วงสะดุด 0 ที่ 30 คนลงไป 1 ต่อนาทีที่ 60 คน · ${up ? `รวม ≤ ${r1(uploadKBps(up) / 2)} KB/s` : `รวมเกิน ${TOTAL_KBPS_WATCH} KB/s = ต้องดู`}`);
-  console.log("| รอบ | แบบ | ใกล้ | นาที | tick เฉลี่ย / p95 / max ms | ห้องใช้เธรด | loop p99 / max ms | สะดุด | ping p95 | CPU เซิร์ฟเวอร์ | RSS MB | heap | KB/s ต่อบอท / รวม | ล้มต่อนาทีต่อบอท | นิ่ง | ผล |");
-  console.log("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+  console.log("| รอบ | แมพ | ใกล้ | นาที | tick เฉลี่ย / p95 / max ms | ห้องใช้เธรด | loop p99 / max ms | สะดุด | ping p95 | CPU เซิร์ฟเวอร์ | RSS MB | heap | KB/s ต่อบอท / รวม | มอนในสถานะต่อบอท | ล้มต่อนาทีต่อบอท | นิ่ง | ผล |");
+  console.log("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
   for (const r of rows) {
     if (r.error) continue;
     const p = r.numbers as PointNumbers;
     const l = r.limits as { fails: string[]; warns: string[] };
     const verdict = l.fails.length ? `🔴 ${l.fails.join("; ")}` : l.warns.length ? `🟡 ${l.warns.join("; ")}` : "🟢";
     console.log(
-      `| ${r.tag} | ${r.setup} | ${r.near ? "on" : "off"} | ${r.minutes} | ${p.tickAvgMs} / ${p.tickP95Ms} / ${p.tickMaxMs} | ${p.threadSharePct}% | ${p.loopP99Ms} / ${p.loopMaxMs} | ${p.stallWindows} | ${p.pingP95Ms} |` +
-        ` ${p.serverCpuPct}% | ${p.rssMB} | ${p.heapGrowthPct > 0 ? "+" : ""}${p.heapGrowthPct}% | ${p.kbpsPerBot} / ${p.kbpsTotal} | ${p.deathsPerMinPerBot} | ${r.stable?.stable ? "นิ่ง" : `ไม่: ${(r.stable?.notes ?? []).join(", ")}`} | ${verdict} |`,
+      `| ${r.tag} | ${r.map ?? "meadow-01"} | ${r.near ? "on" : "off"} | ${r.minutes} | ${p.tickAvgMs} / ${p.tickP95Ms} / ${p.tickMaxMs} | ${p.threadSharePct}% | ${p.loopP99Ms} / ${p.loopMaxMs} | ${p.stallWindows} | ${p.pingP95Ms} |` +
+        ` ${p.serverCpuPct}% | ${p.rssMB} | ${p.heapGrowthPct > 0 ? "+" : ""}${p.heapGrowthPct}% | ${p.kbpsPerBot} / ${p.kbpsTotal} | ${r.view ? `${r.view.monstersMin}–${r.view.monstersMax} (${r.view.monstersMedian})` : "-"} | ${p.deathsPerMinPerBot} | ${r.stable?.stable ? "นิ่ง" : `ไม่: ${(r.stable?.notes ?? []).join(", ")}`} | ${verdict} |`,
     );
   }
   const file = opt("out", "");
@@ -589,9 +639,9 @@ async function main(): Promise<void> {
           machine: { cpu: os.cpus()[0]?.model, cores: os.cpus().length, ramGB: r1(os.totalmem() / 2 ** 30), node: process.version },
           method:
             `per run: fresh load-server.mts (FULL, --commit-timing, --max 0, UPCLASS_CHECKPOINT_WORKER as listed) with a throwaway save in --dir-<drive>, deleted after; ` +
-            `bots.mts warmup ${opt("warmup", "15/20")} s, measure ${minutes} min (rerun ${extend} min when the halves differ > 20%), tail ${opt("tail", "5")} s; ` +
-            `meadow: map switches off, town ${opt("town", "0.3")}; camp/spread (G18.70): live map switches, bot level by map, scatter ${opt("scatter", "8")} s; ` +
-            `camp: all bots in caravan-camp-01; spread: ${opt("spread-town", "0.125")} town, rest round-robin over 7 monster maps; near = UPCLASS_NEAR_MONSTERS=1`,
+            `bots.mts warmup ${opt("warmup", "15 (45 with spread=on)")} s, measure ${minutes} min (rerun ${extend} min when the halves differ > 20%), tail ${opt("tail", "5")} s; ` +
+            `town share per step (town=) or ${opt("town", "0.3")}; no map: map switches off; map=<id>: MAP_SWITCHES or the live set, bot level by map (G18.70); ` +
+            `map=farm: field bots round-robin over ${FARM_MAPS.join(" ")}; spread=on: bots walk to their own grid spot first (G18.69); near = load-server --near`,
           limits: LIMITS,
           columns: { series: "[loopP50Ms, loopP99Ms, loopMaxMs, gameThreadCheckpoints, killRewardCommits] per 5 s measure window" },
           stopped: stopped || null,

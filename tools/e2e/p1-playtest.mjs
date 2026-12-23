@@ -32,6 +32,12 @@ const EXTRA = Object.fromEntries(new URLSearchParams(opt("params", "")));
 const ARCHER_RUNS = Number(opt("archer-runs", "0"));
 // --archer-hunt SEC: Archer ใหม่ล่ากับ AUTO นาน SEC วินาทีในทุ่ง (มอนหนาแน่น) · ดูว่าล่าต่อเนื่อง ไม่หยุดเอง และเก็บของได้
 const ARCHER_HUNT = Number(opt("archer-hunt", "0"));
+// (G12.16) กรณีบังคับยิงข้ามลำธาร (ใช้คู่กับ test-server --meadow-spawn จาก tools/e2e/across-water-plan.mts):
+//   --hunt-only <ชนิดมอน> ติ๊กเฉพาะชนิดนี้ · --hunt-radius <เมตร> รัศมี AUTO · --expect-skip <รหัสมอน> ตรวจว่า AUTO ยิงตัวนี้ข้ามน้ำ
+//   เลือด+โล่ไม่ลดใหม่ราว 8 วินาที แล้วข้าม ไปตัวอื่นหรือพัก "ไม่มีเป้า" โดย AUTO ไม่ปิดตัวเอง · ตัวนั้นตาย = เซิร์ฟเวอร์ไม่กันการยิงข้ามน้ำ (รายงานเป็นผล)
+const HUNT_ONLY = opt("hunt-only", "");
+const HUNT_RADIUS = Number(opt("hunt-radius", "0"));
+const EXPECT_SKIP = opt("expect-skip", "");
 fs.mkdirSync(OUT, { recursive: true });
 const T0 = Date.now();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -152,6 +158,25 @@ async function startAuto(keys, label) {
     }
     for (const b of d.querySelectorAll(".au-targets button")) if (b.getAttribute("aria-pressed") !== "true") b.click();
     return out; })()`);
+  if (HUNT_ONLY) {
+    // ปุ่มเป้าอาจรวมหลายชนิด: ปิดทุกปุ่ม แล้วลองเปิดทีละปุ่ม เก็บปุ่มที่ทำให้ค่าที่ AUTO ใช้ (มีผลทันที G12.15) เป็นชนิดนี้ชนิดเดียว
+    const only = await ev(`(() => { const bs = [...document.querySelectorAll("dialog.auto-window .au-targets button")];
+      for (const b of bs) if (b.getAttribute("aria-pressed") === "true") b.click();
+      for (const b of bs) { b.click(); const t = __upclass.scene.auto.config.targets; if (t.length === 1 && t[0] === ${JSON.stringify(HUNT_ONLY)}) return t; b.click(); }
+      return __upclass.scene.auto.config.targets; })()`);
+    log(`ติ๊กเฉพาะ ${HUNT_ONLY}: AUTO ใช้ ${JSON.stringify(only)}`);
+    if (only.length !== 1 || only[0] !== HUNT_ONLY) throw new Error(`ติ๊กเฉพาะ ${HUNT_ONLY} ไม่ได้ (${JSON.stringify(only)})`);
+  }
+  if (HUNT_RADIUS) {
+    await ev(`document.querySelector(".auto-window .au-more")?.click()`);
+    await sleep(200);
+    await ev(`(() => { const r = document.querySelector('dialog.auto-window input[name="radius"]'); r.value = "${HUNT_RADIUS}"; r.dispatchEvent(new Event("input")); return true; })()`);
+    await sleep(200);
+    const radius = await ev("__upclass.scene.auto.config.radius");
+    log(`รัศมี AUTO: ${radius} ม.`);
+    if (radius !== HUNT_RADIUS) throw new Error(`ตั้งรัศมี ${HUNT_RADIUS} ไม่ได้ (${radius})`);
+    await ev(`document.querySelector(".auto-window .au-back")?.click()`);
+  }
   await sleep(600);
   await shot(`auto-window-${label}-${W}`);
   await ev(`document.querySelector(".auto-window .au-go")?.click()`);
@@ -210,24 +235,81 @@ try {
       const near = me ? v.monsters.filter((m) => m.hp > 0 && Math.hypot(m.x - me.x, m.y - me.y) < 900).length : -1;
       return { on: s.auto.active, swings: (__upclass.swings.__p1 ?? []).length, picked: s.pickupLog.filter((r) => r.ok).length,
         level: me?.level, exp: me?.exp, near, monsters: v?.monsters?.length, at: me ? [Math.round(me.x), Math.round(me.y)] : null }; })()`);
+    // (G12.16) ทุก 2 วินาที: เป้าของ AUTO (รหัส ชนิด เลเวล เลือด โล่ ระยะ) และตัวที่ AUTO ข้ามอยู่ · อธิบายช่วงที่ไม่ได้ EXP ทีหลังได้
+    const focusNow = () => ev(`(() => { const a = __upclass.scene.auto, v = __upclass.view(), me = v?.players?.find((p) => p.self);
+      const st = __upclass.link?.state, id = a.run?.focus, m = id ? st?.monsters?.get?.(id) : undefined; // view() ใช้ key และไม่มีเลเวล: อ่านจากสถานะห้อง
+      return { focus: id ?? null, type: m?.typeId ?? null, lv: m?.level ?? null, hp: m ? Math.round(m.hp) : null, maxHp: m?.maxHp ?? null, shield: m?.shield ?? null,
+        d: m && me ? Math.round(Math.hypot(m.x - me.x, m.y - me.y)) : null, mob: m ? [Math.round(m.x), Math.round(m.y)] : null,
+        skipped: [...(a.avoid ?? [])].filter(([k, u]) => u - performance.now() > 4000 && !!st?.monsters?.get?.(k)).map(([k]) => k), exp: me?.exp, lvMe: me?.level, me: me ? [Math.round(me.x), Math.round(me.y)] : null }; })()`);
+    const trace = [];
     const rows = [];
     const t0 = Date.now();
+    const every = EXPECT_SKIP ? 1_000 : 2_000;
+    let tagShot = false;
     while (Date.now() - t0 < ARCHER_HUNT * 1000) {
-      await sleep(10_000);
+      await sleep(every);
+      const f = await focusNow();
+      trace.push({ s: Math.round((Date.now() - t0) / 1000), ...f, on: await autoOn() });
+      if (EXPECT_SKIP) log(`เป้า ${trace.at(-1).s}s · ${JSON.stringify(trace.at(-1))}`);
+      // (G6.77) ภาพหนึ่งภาพตอนมีเป้า: ป้ายชื่อในภาพเทียบเลเวลจากสถานะห้องของมอนที่อยู่ในจอ
+      if (!tagShot && f.focus) {
+        tagShot = true;
+        await shot("level-tags");
+        log(`ภาพ level-tags · มอนในจอ ${JSON.stringify(await ev(`(() => { const st = __upclass.link?.state; return (__upclass.view()?.monsters ?? [])
+          .filter((m) => m.screen && m.screen.x > 0 && m.screen.y > 0 && m.screen.x < innerWidth && m.screen.y < innerHeight)
+          .map((m) => ({ id: m.key, lv: st?.monsters?.get?.(m.key)?.level, type: m.typeId, sx: Math.round(m.screen.x), sy: Math.round(m.screen.y) })); })()`))}`);
+      }
+      if (trace.length % (10_000 / every)) continue;
       const r = await sample();
       rows.push({ s: Math.round((Date.now() - t0) / 1000), ...r });
-      log(`ล่า ${rows.at(-1).s}s · ${JSON.stringify(r)}`);
+      log(`ล่า ${rows.at(-1).s}s · ${JSON.stringify(r)} · เป้า ${JSON.stringify(f)}`);
       if (!r.on) break;
     }
+    fs.writeFileSync(path.join(OUT, "hunt-samples.json"), JSON.stringify({ rows, trace }, null, 1));
+    // ตัวที่ AUTO ข้ามเพราะตีไม่เข้า (G12.16): เห็นในรายการข้ามอย่างน้อยหนึ่งครั้ง
+    const skippedIds = [...new Set(trace.flatMap((t) => t.skipped))];
+    if (EXPECT_SKIP) {
+      // (G12.16 รอบ 2) ผ่านได้สองทาง · ทุกครั้งที่ข้ามต้องมีเหตุ (ไม่ข้ามผิด):
+      //   A) ปูอยู่ข้ามน้ำ ถูกคืนเกือบเต็มซ้ำ ๆ แล้ว AUTO ข้าม ไปตัวอื่นหรือพัก โดย AUTO ไม่ปิดตัวเอง
+      //   B) ปูข้ามสะพานมา สู้ปกติจนตาย (รวมชีวิตถัดไปหลังเกิดใหม่) ไม่มีการข้ามเลย
+      const life = (t) => (t.hp ?? 0) + (t.shield ?? 0);
+      const on = trace.filter((t) => t.focus === EXPECT_SKIP);
+      const skips = trace.filter((t, i) => t.skipped.includes(EXPECT_SKIP) && !(trace[i - 1]?.skipped ?? []).includes(EXPECT_SKIP));
+      const judged = skips.map((sk) => {
+        const before = on.filter((t) => t.s < sk.s && t.s >= sk.s - 10);
+        const top = Math.max(0, ...before.map(life));
+        const last3 = before.slice(-3).map(life);
+        const falling = last3.length === 3 && last3[0] > last3[1] && last3[1] > last3[2] && last3[2] < top * 0.9;
+        const restores = before.filter((t, i) => i > 0 && life(t) >= top * 0.95 && life(before[i - 1]) < top * 0.95).length;
+        const nearFull = before.length > 0 && life(before.at(-1)) >= top * 0.95;
+        return { at: sk.s, lives: before.map(life), restores, nearFull, falling, ok: !falling && (restores > 0 || nearFull) };
+      });
+      // ตายกี่ครั้ง: เป้าเป็นตัวนี้แล้วหายไปพร้อม EXP เพิ่ม
+      let kills = 0, lives2 = false;
+      for (let i = 1; i < trace.length; i++) {
+        if (trace[i - 1].focus === EXPECT_SKIP && trace[i].focus !== EXPECT_SKIP && (trace[i].exp ?? 0) !== (trace[i - 1].exp ?? 0)) kills++;
+        if (kills > 0 && trace[i].focus === EXPECT_SKIP) lives2 = true;
+      }
+      const alwaysOn = trace.every((t) => t.on);
+      const pathA = judged.length > 0 && judged.every((j) => j.ok);
+      const pathB = judged.length === 0 && kills > 0;
+      const path = pathA ? "A ข้ามเพราะถูกคืนเลือด" : pathB ? "B ปูข้ามมา สู้ปกติ ไม่ข้ามผิด" : "ไม่เข้าทางไหน";
+      const summary = { path, firstShot: on[0]?.s, skips: judged, kills, secondLife: lives2, alwaysOn, me: trace.filter((t, i) => i % 5 === 0).map((t) => ({ s: t.s, me: t.me, mob: t.mob, focus: t.focus })) };
+      log(`ยิงข้ามน้ำ ${EXPECT_SKIP}: ${JSON.stringify(summary)}`);
+      check(`p4w. (G12.16) ${EXPECT_SKIP}: ข้ามเฉพาะตอนถูกคืนเลือด (A) หรือสู้ปกติไม่ข้ามผิด (B) · AUTO ไม่ปิดตัวเอง`, alwaysOn && on.length > 0 && (pathA || pathB), summary);
+    }
+    log(`เป้าที่ AUTO ข้ามระหว่างล่า: ${skippedIds.length ? skippedIds.join(", ") : "ไม่มี"} · บันทึกทุก 2 วินาทีใน hunt-samples.json`);
     await shot("archer-hunt-end");
+    // (G6.77) ป้ายชื่อมอนในภาพนี้เทียบกับเลเวลในบันทึกเป้า ณ ตอนถ่าย
+    log(`ภาพ archer-hunt-end · เป้าตอนถ่าย ${JSON.stringify(await focusNow())}`);
     const stopRec = await ev("(__upclass.scene.hud.__p1t ?? []).filter((n) => /^AUTO ·/.test(n.m))");
     await stopAuto();
     // ทุกช่วง 30 วินาทียิงเพิ่ม (ไม่ยืนนิ่ง) · AUTO เปิดตลอด · เก็บของได้
     const steady = rows.every((r, i) => i < 3 || r.swings > rows[i - 3].swings);
     const last = rows.at(-1) ?? {};
-    check(`p4h. Archer AUTO ล่าในทุ่ง ${ARCHER_HUNT} วินาที: ไม่หยุดเอง ยิงต่อเนื่องทุก 30 วินาที และเก็บของได้`,
+    if (!EXPECT_SKIP) check(`p4h. Archer AUTO ล่าในทุ่ง ${ARCHER_HUNT} วินาที: ไม่หยุดเอง ยิงต่อเนื่องทุก 30 วินาที และเก็บของได้`,
       rows.length > 0 && rows.every((r) => r.on) && steady && last.picked > 0,
-      { samples: rows.length, swings: last.swings, picked: last.picked, level: last.level, exp: last.exp, monsters: last.monsters, stops: stopRec });
+      { samples: rows.length, swings: last.swings, picked: last.picked, level: last.level, exp: last.exp, monsters: last.monsters, stops: stopRec, skipped: skippedIds });
     check("p8. ไม่มี error ในหน้าเกม", errors.length === 0, errors.slice(0, 5));
     throw Object.assign(new Error("archer-hunt"), { quick: true });
   }

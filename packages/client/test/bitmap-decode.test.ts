@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { BitmapDecoder, type Decode, type DecodeReply, type DecodeRequest, type WorkerLike } from "../src/art/world/bitmap-decode.ts";
 
 /** ImageBitmap ปลอม (node ไม่มี) จำว่าถูกคืนหน่วยความจำหรือยัง */
@@ -142,4 +143,53 @@ test("a worker that dies redoes its waiting jobs on the main thread and stays of
   assert.deepEqual(calls, ["a.webp", "b.webp", "c.webp"]);
   assert.deepEqual(d.stat, { worker: 0, main: 3 });
   assert.equal(w.sent.filter((m) => m.t === "go").length, 2, "nothing new is sent to a dead worker");
+});
+
+// ---------- (G9.77) ไบต์ระหว่างโหลด: จอโหลดเปลี่ยนแมพรู้ว่าเน็ตยังมา ----------
+
+test("G9.77 bytes the worker reports reach the caller and the decoder's byte clock; the job stays open until its bitmap", async () => {
+  const w = new FakeWorker();
+  let now = 100;
+  const d = new BitmapDecoder(() => w, noMain, () => now);
+  assert.equal(d.bytesAt, -Infinity);
+  const seen: Array<[number, number]> = [];
+  const p = d.decode("http://x/art/v64/stream-1.png", {}, "low", new AbortController().signal, (l, t) => seen.push([l, t]));
+  const go = w.lastGo();
+  now = 250;
+  w.reply({ id: go.id, loaded: 400_000, total: 1_677_924 });
+  assert.deepEqual(seen, [[400_000, 1_677_924]]);
+  assert.equal(d.bytesAt, 250);
+  assert.equal(d.inFlight, 1, "ไบต์ยังไม่ใช่คำตอบสุดท้าย");
+  w.reply({ id: 999, loaded: 1, total: 2 });
+  assert.equal(seen.length, 1, "งานที่ยกเลิกไปแล้ว/ไม่รู้จัก ไม่สนใจ");
+  const b = fakeBitmap("stream-1");
+  w.reply({ id: go.id, bitmap: b });
+  assert.equal(await p, b);
+  assert.equal(d.inFlight, 0);
+});
+
+test("G9.77 the main-thread fallback gets the same byte callback (no worker, or the worker broke mid-job)", async () => {
+  const calls: Array<number> = [];
+  const main: Decode = async (_u, _o, _p, _s, onBytes) => {
+    onBytes?.(5, 10);
+    return fakeBitmap("m");
+  };
+  let now = 7;
+  const d = new BitmapDecoder(() => undefined, main, () => now);
+  await d.decode("a", {}, "low", new AbortController().signal, (l) => calls.push(l));
+  assert.deepEqual(calls, [5]);
+  assert.equal(d.bytesAt, 7);
+  const w = new FakeWorker();
+  const d2 = new BitmapDecoder(() => w, main, () => (now = 9));
+  const p = d2.decode("b", {}, "low", new AbortController().signal, (l) => calls.push(l));
+  w.onerror?.({});
+  await p;
+  assert.deepEqual(calls, [5, 5], "งานที่ค้างทำใหม่ในเธรดหลัก ยังส่งไบต์ให้ผู้เรียก");
+});
+
+test("G9.77 the worker reads the body once through readCounted and posts progress no more than every PROGRESS_MS", () => {
+  const src = readFileSync(new URL("../src/art/world/bitmap-worker.ts", import.meta.url), "utf8");
+  assert.match(src, /const blob = await readCounted\(res, \(loaded, total\) => \{/);
+  assert.match(src, /if \(t - sentAt < PROGRESS_MS \|\| ac\.signal\.aborted\) return;/);
+  assert.doesNotMatch(src, /res\.blob\(\)/, "ไม่อ่านไฟล์ซ้ำ");
 });

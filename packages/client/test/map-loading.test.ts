@@ -98,16 +98,47 @@ test("G9.77 a file that stays broken after every retry does not lock the player 
   for (let t = 0; t <= 60_000; t += 100) assert.equal(low.step(t, { joined: true, coverage: 0.6, failures: 2 }).open, undefined);
 });
 
-test("G9.77 before the room's arrival protection (60 s from joining) runs out, the Thai message and retry button show even while files still trickle in", () => {
+test("G9.77 before the room's arrival protection (60 s from joining) runs out, a message always shows: calm without a button while files still arrive, the retry button when a file failed", () => {
   assert.ok(MAP_COVER_GUARD_MS < ARRIVAL_GUARD_MS && MAP_COVER_GUARD_MS >= ARRIVAL_GUARD_MS - 10_000);
   const g = new MapCoverGate(0);
   g.step(0, { joined: false, coverage: undefined, failures: 0 });
-  let help = false;
+  let s = g.step(0, { joined: false, coverage: undefined, failures: 0 });
   let t = 1000;
   // ของในจอเพิ่มทีละนิดทุก 5 วินาที (ไม่ถึงเกณฑ์ "ไม่คืบหน้า")
-  for (let c = 0.1; t < 1000 + MAP_COVER_GUARD_MS; t += 5000, c += 0.05) help = g.step(t, { joined: true, coverage: Math.min(0.95, c), failures: 0 }).help;
-  assert.equal(help, false, "ยังไม่ใกล้หมดช่วงกันโดน");
-  assert.equal(g.step(1000 + MAP_COVER_GUARD_MS, { joined: true, coverage: 0.96, failures: 0 }).help, true);
+  for (let c = 0.1; t < 1000 + MAP_COVER_GUARD_MS; t += 5000, c += 0.05) s = g.step(t, { joined: true, coverage: Math.min(0.95, c), failures: 0 });
+  assert.deepEqual([s.help, s.calm], [false, false], "ยังไม่ใกล้หมดช่วงกันโดน");
+  s = g.step(1000 + MAP_COVER_GUARD_MS, { joined: true, coverage: 0.96, failures: 0 });
+  assert.deepEqual([s.help, s.calm], [false, true], "เน็ตยังมา: ข้อความสงบ ไม่มีปุ่ม (ปุ่มตอนนี้ไม่ช่วยอะไร)");
+  s = g.step(1100 + MAP_COVER_GUARD_MS, { joined: true, coverage: 0.96, failures: 1 });
+  assert.deepEqual([s.help, s.calm], [true, false], "มีไฟล์พลาด: ปุ่มลองใหม่");
+  s = g.step(1200 + MAP_COVER_GUARD_MS, { joined: true, coverage: 0.97, failures: 0 });
+  assert.deepEqual([s.help, s.calm], [false, true], "ขอใหม่แล้วมาต่อ: กลับเป็นข้อความสงบ");
+  // ไม่มีอะไรมาเลย 20 วินาที (หลังช่วงกันโดน) = ปุ่มลองใหม่
+  s = g.step(1200 + MAP_COVER_GUARD_MS + MAP_COVER_HELP_MS, { joined: true, coverage: 0.97, failures: 0 });
+  assert.deepEqual([s.help, s.calm], [true, false]);
+});
+
+test("G9.77 bytes still arriving (big monster sheet) count as progress: no help or retry while they flow; help 20 s after they stop; the protection notice still shows", () => {
+  const g = new MapCoverGate(0);
+  g.step(0, { joined: true, coverage: 0.5, failures: 0 });
+  // ชีต 2.7 MB ที่ 0.8 Mbps ~27 วินาที: ของในจอไม่เพิ่มเลย แต่ไบต์มาทุกวินาที
+  for (let t = 1000; t <= 30_000; t += 1000) {
+    const s = g.step(t, { joined: true, coverage: 0.5, failures: 0, bytesAt: t - 200 });
+    assert.equal(s.help, false, `ไบต์ยังมา ไม่ขึ้นข้อความ (${t} ms)`);
+  }
+  assert.equal(g.step(30_000 + MAP_COVER_HELP_MS - 300, { joined: true, coverage: 0.5, failures: 0, bytesAt: 29_800 }).help, false);
+  assert.equal(g.step(29_800 + MAP_COVER_HELP_MS, { joined: true, coverage: 0.5, failures: 0, bytesAt: 29_800 }).help, true, "ไบต์หยุด 20 วินาที = ขึ้นข้อความ");
+  // เวลาไบต์ในอนาคตหรือเก่ากว่าความคืบหน้าล่าสุด ไม่ยืดเวลา
+  const h = new MapCoverGate(0);
+  h.step(0, { joined: true, coverage: 0.5, failures: 0 });
+  assert.equal(h.step(MAP_COVER_HELP_MS, { joined: true, coverage: 0.5, failures: 0, bytesAt: 999_999 }).help, true);
+  // ใกล้หมดช่วงกันโดน ไบต์ยังมา: ข้อความสงบ ไม่มีปุ่ม
+  const p = new MapCoverGate(0);
+  p.step(0, { joined: true, coverage: 0.5, failures: 0 });
+  const before = p.step(MAP_COVER_GUARD_MS - 1, { joined: true, coverage: 0.5, failures: 0, bytesAt: MAP_COVER_GUARD_MS - 2 });
+  assert.deepEqual([before.help, before.calm], [false, false]);
+  const at = p.step(MAP_COVER_GUARD_MS, { joined: true, coverage: 0.5, failures: 0, bytesAt: MAP_COVER_GUARD_MS - 1 });
+  assert.deepEqual([at.help, at.calm], [false, true]);
 });
 
 test("G9.77 itemsCoverage counts pieces; nothing in view is complete", () => {
@@ -118,7 +149,7 @@ test("G9.77 itemsCoverage counts pieces; nothing in view is complete", () => {
 // ---------- ภาพที่รอ: ชิ้นพื้น ไฟล์ของประกอบ/ประตู/คน (MapArt) และมอน ----------
 
 /** MapArt สร้างใน node ไม่ได้ (import.meta.env) จึงตั้งค่าภายในตรง ๆ เพื่อทดสอบการนับ */
-function fakeArt(opts: { tiles: number; fallback: number; files: Record<string, "ok" | "failed" | "loading">; failedTiles?: number; manifestFailed?: boolean; ready?: boolean }) {
+function fakeArt(opts: { tiles: number; fallback: number; files: Record<string, "ok" | "failed" | "loading">; failedTiles?: number; manifestFailed?: boolean; ready?: boolean; partial?: Record<string, number>; tilesPartial?: number }) {
   const art = Object.create(MapArt.prototype) as MapArt & Record<string, unknown>;
   const cache = new Map<string, { bitmap?: object; failed?: boolean; bytes: number }>();
   for (const [file, st] of Object.entries(opts.files)) {
@@ -131,6 +162,8 @@ function fakeArt(opts: { tiles: number; fallback: number; files: Record<string, 
     visibleFiles: new Set(Object.keys(opts.files)),
     cache,
     failedTiles: opts.failedTiles ?? 0,
+    partial: new Map(Object.entries(opts.partial ?? {})),
+    tilesPartial: opts.tilesPartial ?? 0,
     manifestFailed: !!opts.manifestFailed,
     disposed: false,
   });
@@ -143,6 +176,15 @@ test("G9.77 MapArt.arrivalItems: ground pieces in view drawn from real art + vis
   assert.equal(art.arrivalCoverage(), 4 / 7, "จอแรกใช้ตัวนับเดียวกัน");
   const { art: none } = fakeArt({ tiles: 0, fallback: 0, files: {}, ready: false, manifestFailed: true });
   assert.deepEqual(none.arrivalItems(), { done: 0, total: 1, failures: 1 }, "manifest ยังไม่มา/พลาด = 0 จาก 1");
+});
+
+test("G9.77 MapArt.arrivalItems: map files still arriving count as a fraction (bytes from the decode worker), so the percent moves during big prop files", () => {
+  const { art } = fakeArt({ tiles: 4, fallback: 2, tilesPartial: 0.5, files: { "props/stream-1.png": "loading", "props/gate.webp": "ok" }, partial: { "props/stream-1.png": 0.25 } });
+  assert.deepEqual(art.arrivalItems(), { done: 6 - (2 - 0.5) - (1 - 0.25), total: 6, failures: 0 });
+  const art2 = src("art/world/map-art.ts");
+  assert.match(art2, /decode\(absoluteUrl\(this\.urlOf\(file\)\), opts, [^)]*ac\.signal, onBytes\)/, "ไบต์จากเธรดถอดรหัสส่งกลับมาที่ไฟล์นั้น");
+  assert.match(art2, /this\.partial\.set\(file, Math\.min\(0\.95, loaded \/ total\)\)/, "ไบต์ครบแต่ยังถอดรหัสไม่เสร็จ ไม่นับเต็ม");
+  assert.match(art2, /part \+= this\.partial\.get\(t\.file\) \?\? 0;/, "ชิ้นพื้นที่ยังวาดจากภาพแผนที่นับเศษที่มาแล้ว");
 });
 
 test("G9.77 MapArt.retryFailed forgets failed files so the next frame asks for them again, and reloads a failed manifest", async () => {
@@ -180,6 +222,9 @@ test("G9.77 monster art: slime uses preloaded art; youngleaf waits for its sheet
     }
   }
   Object.defineProperty(globalThis, "Image", { value: FakeImage, configurable: true, writable: true });
+  // ไม่มี fetch = โหลดภาพแบบธรรมดาทันที (ทางที่นับไบต์ทดสอบใน sheet-fetch.test.ts)
+  const realFetch = globalThis.fetch;
+  Object.defineProperty(globalThis, "fetch", { value: undefined, configurable: true, writable: true });
   try {
     const key = Object.keys(YOUNGLEAF_LOOKS).find((k) => k !== "leaf-slime")!;
     const v = new YoungleafView("y", "youngleaf." + key, YOUNGLEAF_LOOKS[key as keyof typeof YOUNGLEAF_LOOKS]);
@@ -195,16 +240,22 @@ test("G9.77 monster art: slime uses preloaded art; youngleaf waits for its sheet
     assert.equal(v.artFailed(), false);
   } finally {
     Reflect.deleteProperty(globalThis, "Image");
+    Object.defineProperty(globalThis, "fetch", { value: realFetch, configurable: true, writable: true });
   }
 });
 
 test("G9.77 forest monsters count as ready only when their sheet decoded; a failed sheet is asked again with a new query", () => {
   const forest = src("art/world/forest-view.ts");
-  assert.match(forest, /override artReady\(\)\{return !!this\.atlas\?\.complete&&this\.atlas\.naturalWidth>0;\}/);
-  assert.match(forest, /override artFailed\(\)\{return !!this\.atlas\?\.complete&&!this\.atlas\.naturalWidth;\}/);
-  assert.match(forest, /export function retryForestSheets\(\)/);
+  assert.match(forest, /override artReady\(\)\{return sheetReady\(this\.atlas\);\}/);
+  assert.match(forest, /override artFailed\(\)\{return sheetFailed\(this\.atlas\);\}/);
+  assert.match(forest, /override artProgress\(\)\{return sheetFraction\(this\.atlas\);\}/, "ไบต์ที่มาแล้วนับเป็นเศษ");
+  assert.match(forest, /export function retryForestSheets\(\)[\s\S]*?if\(!sheetFailed\(img\)\)continue;\s*loadSheetImage\(img,url\+/, "ขอใหม่เฉพาะแผ่นที่พลาด ไม่ขอซ้ำระหว่างโหลด");
+  assert.equal((forest.match(/new Image\(\)/g) ?? []).length, 1, "สร้างภาพที่เดียว (sheetOf) แผ่นละครั้ง");
+  assert.match(forest, /if\(!atlas\)\{atlas=new Image\(\);sheets\.set\(url,atlas\);loadSheetImage\(atlas,url\)\}/);
   const world = src("art/world/world.ts");
   assert.match(world, /mapChangeItems\(\)[\s\S]*?this\.props\?\.art\?\.arrivalItems\(\)[\s\S]*?m\.artReady\(\)/, "มอนในจอนับรวมกับของแมพ");
+  assert.match(world, /else if \(m\.artFailed\(\)\) failures\+\+;\s*else done \+= m\.artProgress\(\);/, "แผ่นที่โหลดมาบางส่วนนับเป็นเศษ");
+  assert.match(world, /const bytesAt = Math\.max\(lastSheetBytesAt\(\), lastDecodeBytesAt\(\)\);[\s\S]*?return \{ done, total, failures, bytesAt \};/, "ไบต์ของแผ่นภาพมอนหรือภาพแมพ");
   assert.match(world, /retryArt\(\): number \{\s*return \(this\.props\?\.art\?\.retryFailed\(\) \?\? 0\) \+ retryForestSheets\(\) \+ retryYoungleafAtlas\(\);/);
 });
 
@@ -387,6 +438,31 @@ test("G9.77 screen: failed files retried automatically; after MAP_COVER_HELP_MS 
   assert.equal(reloads.length, 0);
   assert.equal(button.hidden, true);
   assert.equal(screen.isShown, true, "ยังไม่ปล่อยเข้า");
+});
+
+test("G9.77 screen: slow line near the end of the arrival protection = a calm line without a button while bytes arrive; the retry button only once a file fails", () => {
+  const { screen, button } = screenPage();
+  screen.show("ทุ่งใบอ่อน", "meadow-01");
+  const frame = (failures = 0) => ({ joined: true, mapId: "meadow-01", mapName: "ทุ่งใบอ่อน", items: { ...items(3, 9, failures), bytesAt: clock - 50 } });
+  for (let t = 0; t < MAP_COVER_GUARD_MS; t += 500) {
+    screen.tick("connected", frame(), () => 0);
+    assert.equal(screen.read().calm || screen.read().help, false, `ไบต์ยังมา ยังไม่ใกล้หมดช่วงกันโดน (${t} ms)`);
+    clock += 500;
+  }
+  screen.tick("connected", frame(), () => 0);
+  assert.equal(screen.read().calm, true);
+  assert.equal(screen.read().help, false);
+  assert.equal(button.hidden, true, "ไม่มีปุ่ม: ตอนนี้กดแล้วไม่ช่วยอะไร");
+  assert.equal(screen.read().text, `${MAP_COVER_TEXT.slowNet} ทุ่งใบอ่อน`);
+  clock += 100;
+  screen.tick("connected", frame(1), () => 0);
+  assert.equal(button.hidden, false, "มีไฟล์พลาด: ปุ่มลองใหม่");
+  assert.equal(screen.read().text, `${MAP_COVER_TEXT.slow} ทุ่งใบอ่อน`);
+  assert.equal(screen.read().calm, false);
+  clock += 100;
+  screen.tick("connected", frame(), () => 0);
+  assert.equal(button.hidden, true, "ขอใหม่แล้วมาต่อ: กลับเป็นข้อความสงบ");
+  assert.equal(screen.read().text, `${MAP_COVER_TEXT.slowNet} ทุ่งใบอ่อน`);
 });
 
 test("G9.77 screen: stuck before the new room answers = the retry button reloads the page (ticket kept for 30 s in this tab)", () => {

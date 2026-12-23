@@ -32,6 +32,11 @@ export interface ManualClock {
 
 export interface FieldRoomConfig {
   questLevelBands?: boolean;
+  /**
+   * (G18.69 แชมป์ E 23 ธ.ค.) ส่งให้ผู้เล่นแต่ละคนเฉพาะมอนใกล้ตัว (rooms/near-monsters.ts) · ค่าเริ่ม = ปิด
+   * เปิดด้วย UPCLASS_NEAR_MONSTERS=1 (เซิร์ฟเวอร์ทดลองและเครื่องมือวัดโหลด) · กฎของเกมทุกอย่างยังอ่านมอนครบจากสถานะห้อง
+   */
+  nearMonsters?: boolean;
   /** (G6.76) ชุดมอนเควสหลักของทุ่งใบอ่อน: ไม่ตั้งหรือ true = 32 จุด + จุดเพิ่มทั่วทุ่ง เกิดใหม่ 4 วินาที · false = 32 จุดเดิม 8 วินาที */
   meadowCrowd?: boolean;
   /** (G6.78) แมพฟาร์ม (farm-crowd.ts: ป่าโพรงไม้ บันไดป่า): ไม่ตั้งหรือ true = จุดเดิมของ Codex + จุดเพิ่ม เกิดใหม่ 4 วินาที ไม่โผล่ทับผู้เล่นหรือของบนพื้น
@@ -106,6 +111,7 @@ function defaults(): FieldRoomConfig {
     monsterBreak: true,
     youngleafSites: YOUNGLEAF_SITES,
     youngleafMinDistance: YOUNGLEAF_SPAWN_MIN_DISTANCE,
+    nearMonsters: process.env.UPCLASS_NEAR_MONSTERS === "1",
   };
 }
 

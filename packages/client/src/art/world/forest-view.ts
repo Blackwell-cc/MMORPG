@@ -2,6 +2,7 @@ import { forestArt } from "@upclass/shared/data/forest-monsters.ts";
 import type { WorldImages } from "./assets.ts";
 import { SlimeView } from "./slime.ts";
 import { calmNow,paintBreak } from "./monster-break.ts";
+import { loadSheetImage, sheetFailed, sheetFraction, sheetReady } from "./sheet-fetch.ts";
 import { WARRIOR_HEIGHT_DEMO } from "./youngleaf-view.ts";
 
 export const forestAtlasUrl = new URL("../../../../../data/Monster/hollowwood-shapes/field-review/atlas.png",import.meta.url).href;
@@ -23,15 +24,16 @@ let sheetRetries=0;
 export function retryForestSheets():number{
   let n=0;
   for(const [url,img] of sheets){
-    if(!img.complete||img.naturalWidth)continue;
-    img.src=url+(url.includes("?")?"&":"?")+"retry="+(++sheetRetries);
+    if(!sheetFailed(img))continue;
+    loadSheetImage(img,url+(url.includes("?")?"&":"?")+"retry="+(++sheetRetries));
     n++;
   }
   return n;
 }
 function sheetOf(url:string){
   let atlas=sheets.get(url);
-  if(!atlas){atlas=new Image();atlas.src=url;sheets.set(url,atlas)}
+  // (G9.77) โหลดผ่าน fetch นับไบต์ให้จอโหลดเปลี่ยนแมพ (sheet-fetch.ts) · แผ่นละครั้งเดียวต่อหน้า
+  if(!atlas){atlas=new Image();sheets.set(url,atlas);loadSheetImage(atlas,url)}
   return atlas;
 }
 /** ภาพย่อมอนป่า (ใช้ในหน้าต่างตั้งค่า AUTO) · ตัดจากภาพชุดเดียวกับที่วาดในเกม · ภาพชุดยังโหลดไม่เสร็จ = วาดทีหลังเมื่อโหลดเสร็จ · ไม่มีภาพ = undefined */
@@ -61,10 +63,7 @@ export class ForestView extends SlimeView {
     this.art=forestArt.get(typeId)!;
     this.burst=true;
     if(typeof Image!=="undefined"){
-      const url=atlasUrlOf(typeId);
-      let atlas=sheets.get(url);
-      if(!atlas){atlas=new Image();atlas.src=url;sheets.set(url,atlas)}
-      this.atlas=atlas;
+      this.atlas=sheetOf(atlasUrlOf(typeId));
     }
   }
   // Approved camp heights use the 152-world-pixel crested Warrior, including plume.
@@ -76,8 +75,9 @@ export class ForestView extends SlimeView {
     return result;
   }
   override lift(){return 0;}
-  override artReady(){return !!this.atlas?.complete&&this.atlas.naturalWidth>0;}
-  override artFailed(){return !!this.atlas?.complete&&!this.atlas.naturalWidth;}
+  override artReady(){return sheetReady(this.atlas);}
+  override artFailed(){return sheetFailed(this.atlas);}
+  override artProgress(){return sheetFraction(this.atlas);}
   override shadowScale(){return this.bodyHeight()/60;}
   protected override respawn(){super.respawn();this.burst=true;}
   startStrike(now:number,elapsed:number,wind:number,id=""){

@@ -9,6 +9,7 @@ import { drawStun } from "./codex/youngleaf/youngleaf-break/stun.mjs";
 import type { WorldImages } from "./assets.ts";
 import { calmNow, paintBreak } from "./monster-break.ts";
 import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
+import { loadSheetImage, sheetFraction } from "./sheet-fetch.ts";
 import { RIG_SCALE } from "./warrior-rig.ts";
 import { UNIT } from "./units.ts";
 import { lookFlip, lookScale, RIG_MS, type RigFamily, type YoungleafLook } from "./youngleaf-look.ts";
@@ -30,6 +31,12 @@ let loading = false;
 /** (G9.77) แผ่นภาพโหลดพลาด: ไม่ขอซ้ำทุกเฟรม รอ retryYoungleafAtlas() */
 let atlasFailed = false;
 let atlasRetries = 0;
+/** (G9.77) แผ่นที่กำลังโหลด (นับไบต์ให้จอโหลดผ่าน sheet-fetch.ts) */
+let atlasImg: HTMLImageElement | undefined;
+/** (G9.77) ส่วนของแผ่นภาพที่มาถึงแล้ว 0–1 (ตัดช่องเสร็จ = 1) */
+function atlasProgress(): number {
+  return cells ? 1 : sheetFraction(atlasImg);
+}
 /** (G9.77) ขอแผ่นภาพใหม่ถ้าครั้งก่อนพลาด · คืน 1 ถ้าขอใหม่ */
 export function retryYoungleafAtlas(): number {
   if (!atlasFailed) return 0;
@@ -42,6 +49,7 @@ function atlasCells(): HTMLCanvasElement[] | undefined {
   if (cells || loading || atlasFailed || typeof Image === "undefined") return cells;
   loading = true;
   const img = new Image();
+  atlasImg = img;
   img.decoding = "async";
   img.onerror = () => {
     loading = false;
@@ -55,7 +63,7 @@ function atlasCells(): HTMLCanvasElement[] | undefined {
       return c;
     });
   };
-  img.src = atlasRetries ? `${ATLAS_URL}?retry=${atlasRetries}` : ATLAS_URL;
+  loadSheetImage(img, atlasRetries ? `${ATLAS_URL}?retry=${atlasRetries}` : ATLAS_URL);
   return undefined;
 }
 
@@ -139,6 +147,10 @@ export class YoungleafView extends SlimeView {
 
   override artFailed(): boolean {
     return atlasFailed;
+  }
+
+  override artProgress(): number {
+    return atlasProgress();
   }
 
   override barOffset(): number {

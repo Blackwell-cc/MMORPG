@@ -27,6 +27,8 @@ import { setTrialClasses } from "../../packages/server/src/trial-classes.ts";
 //               แต่ใช้พอร์ตและไฟล์บันทึกทิ้งได้ของโปรเซสนี้ ไม่แตะ novice-lab.sqlite · ปุ่มทดลองขึ้นเฉพาะหน้าเว็บในเครื่องที่ใส่ ?novicelab=1
 // --main-quest (แชมป์ G12.16 · 23 ธ.ค.): ทุ่งใบอ่อนใช้ชุดมอนของเควสหลักเหมือนเซิร์ฟเวอร์จริง (G6.76: 107 ตัว เกิดใหม่ 4 วินาที)
 //               ตั้ง questLevelBands: true ให้ห้องทุ่ง ไม่เปิดบทสอนและไม่ย้ายจุดเกิด (บทสอนยังใช้ UPCLASS_TUTORIAL=1 ตามเดิม)
+// --meadow-spawn x,y (แชมป์ G12.16 · 23 ธ.ค.): จุดเกิดในทุ่งของโปรเซสนี้ (ไม่สุ่มเลื่อน) เช่น 4786,1450 = ฝั่งตะวันออกริมลำธาร
+//               ใช้ลอง AUTO ยิงข้ามน้ำ (จุดเดียวกับเทสต์ห้อง stream-banks.test.ts ACROSS_PLAYER)
 import os from "node:os";
 import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
@@ -105,9 +107,15 @@ if (playtest) setPlaytest(true);
 const noviceLab = args.includes("--novice-lab");
 // (G12.16) ต้องตั้งก่อนสร้างห้อง: ห้องทุ่งอ่านค่าตั้งตอน onCreate
 const mainQuestCrowd = args.includes("--main-quest");
-if (mainQuestCrowd) {
-  configureFieldRoom({ questLevelBands: true });
-  console.log("ทดสอบ: ทุ่งใบอ่อนใช้มอนชุดเควสหลัก (107 ตัว เกิดใหม่ 4 วินาที) เฉพาะโปรเซสนี้");
+const meadowSpawn = /^(\d+),(\d+)$/.exec(opt("meadow-spawn", ""));
+if (mainQuestCrowd || meadowSpawn) {
+  // configureFieldRoom แทนค่าที่ตั้งไว้ทั้งชุด: รวมทุกตัวเลือกไว้ในครั้งเดียว
+  configureFieldRoom({
+    ...(mainQuestCrowd ? { questLevelBands: true } : {}),
+    ...(meadowSpawn ? { playerSpawn: { x: Number(meadowSpawn[1]), y: Number(meadowSpawn[2]) }, playerSpawnJitter: 0 } : {}),
+  });
+  if (mainQuestCrowd) console.log("ทดสอบ: ทุ่งใบอ่อนใช้มอนชุดเควสหลัก (107 ตัว เกิดใหม่ 4 วินาที) เฉพาะโปรเซสนี้");
+  if (meadowSpawn) console.log(`ทดสอบ: จุดเกิดในทุ่ง ${meadowSpawn[1]},${meadowSpawn[2]} เฉพาะโปรเซสนี้`);
 }
 // (G1 · แชมป์ ทีม G 22 ธ.ค. 2026) ทางเข้าบัญชีและ Novice แบบเซิร์ฟเวอร์จริง (index.ts) บนพอร์ตและเซฟทดสอบ ใช้ tools/e2e/new-player.mjs:
 //   UPCLASS_ACCOUNTS=1 UPCLASS_NOVICE_ENTRY=1 UPCLASS_ACCOUNT_ORIGIN=http://localhost:<พอร์ต vite> = สมัครบัญชี สร้าง Novice เริ่มในเมือง บทสอนเปิด ของตั้งต้น Novice

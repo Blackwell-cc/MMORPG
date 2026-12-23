@@ -34,6 +34,7 @@ import {
   type RejectedEvent,
   type RewardEvent,
   type TransferEvent,
+  type MonsterSitesEvent,
 } from "@upclass/shared";
 import { NPC_BY_ID, TALK_RANGE, type NpcDef } from "@upclass/shared/data/npcs.ts";
 import { mainQuestMarker, type MainQuestMarker } from "../logic/main-quest-marker.ts";
@@ -394,6 +395,12 @@ export class FieldScene extends Phaser.Scene {
 
   private readonly others = new Map<string, Remote<PlayerSprite>>();
   private readonly monsters = new Map<string, Remote<MonsterSprite>>();
+  /** (G18.69) จุดเกิดมอนของห้องปัจจุบัน (ขอครั้งเดียวต่อห้อง) · AUTO เดินอิสระและปุ่มนำทางเควสใช้เมื่อไม่เห็นมอนชนิดนั้น */
+  private monsterSites: MonsterSitesEvent | undefined;
+  private sitesKey = "";
+  private siteRows(): MonsterSitesEvent["sites"] {
+    return this.monsterSites && this.monsterSites.mapId === this.mapId ? this.monsterSites.sites : [];
+  }
   private readonly drops = new Map<string, DropSprite>();
   private readonly telegraphs = new Map<string, LiveTelegraph>();
   private readonly seenKeys = new Set<string>();
@@ -733,6 +740,8 @@ export class FieldScene extends Phaser.Scene {
         };
       },
       mapName: id => mapNameOf(id),
+      sites: () => this.siteRows(),
+      sendArea: area => this.link.status === "connected" && this.transferTo === undefined && (this.link.sendAutoArea?.(area) ?? false),
       available: id => this.gate.skillReadyAtServer(id) <= this.serverNow,
       rangedSkillReady: id => this.rangedSkillReady(id),
       lastArcherSkill: () => this.lastArcherSkill,
@@ -822,6 +831,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("mageBolt", (e) => { if (!document.hidden) this.world.rangedBolt?.(e, Math.max(0, this.serverNow-e.launchedAt)); }),
       l.on("hit", (e) => this.onHit(e)),
       l.on("reward", (e) => this.onReward(e)),
+      l.on("monsterSites", (e) => { this.monsterSites = e; }),
       // (ลูกทีม ก 14 ธ.ค.) เก็บแค่มานาไว้ทาย "no-mp" ก่อนส่งสกิล
       l.on("growth", (g) => this.onGrowth(g)),
       l.on("allocateStatsResult", (e) => this.growthReq.onResult(e)),
@@ -999,6 +1009,9 @@ export class FieldScene extends Phaser.Scene {
     if (state) {
       if (state.mapId && state.mapId !== this.mapId) this.applyMap(state.mapId);
       this.chatMapEntered(state.mapId, connected);
+      // (G18.69) ขอจุดเกิดมอนครั้งเดียวต่อห้อง (รหัสในห้องเปลี่ยน = ห้องใหม่) · เมืองไม่ส่ง
+      const sitesKey = `${state.mapId}|${this.link.sessionId}`;
+      if (connected && state.mapId && this.sitesKey !== sitesKey && this.link.requestMonsterSites?.()) this.sitesKey = sitesKey;
       this.syncPlayers(state, now, delta, connected);
       this.stepDashTrails(state, now);
       this.syncMonsters(state, now);
@@ -2509,6 +2522,8 @@ export class FieldScene extends Phaser.Scene {
     // (G5.77 แชมป์) แถบลัดรู้อาชีพจากเซิร์ฟเวอร์: Archer/Mage ที่เปลี่ยนอาชีพจาก Novice ไม่มี ?archer=1 ใน URL
     this.potions.slots.setJob(hotbarJob(g, this.link.state?.players.get(this.link.sessionId)));
     this.potions.slots.syncArcher(this.knownSkillRanks);
+    // (G5.79) Mage ที่เปลี่ยนอาชีพ: สกิลที่เรียนแล้วลงช่องว่างครั้งเดียว (ตัว ?mage=1 ไม่เปลี่ยน)
+    this.potions.slots.syncMage(this.knownSkillRanks);
     this.hud.setGrowth?.(g);
     this.world.setOwnMp?.(g.mp, g.maxMp);
     this.potions.onGrowth(g); // (ยา MP · ลูกทีม ข) รู้มานาไว้ทาย "full-mp"
@@ -2972,6 +2987,7 @@ export class FieldScene extends Phaser.Scene {
       me: () => this.selfPos(),
       links: () => layoutFor(this.mapId)?.links ?? [],
       npcs: () => this.npcs,
+      sites: () => this.siteRows(),
       monsters: () => {
         const out: { id: string; typeId: string; x: number; y: number; alive: boolean }[] = [];
         this.link.state?.monsters.forEach((m, key) => {

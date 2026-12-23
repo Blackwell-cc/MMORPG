@@ -2,6 +2,8 @@ import { paintMageCast, paintMageGround, paintMageImpact, paintMageStatus } from
 import { trialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import type { HitEvent } from "@upclass/shared";
 import { ForestView, retryForestSheets } from "./forest-view.ts";
+import { lastSheetBytesAt } from "./sheet-fetch.ts";
+import { lastDecodeBytesAt } from "./bitmap-decode.ts";
 // ตัววาดโลกด้วยภาพที่เจ้าของอนุมัติ: วาดลงผืนผ้าใบ 2D ที่วางทับกล้อง Phaser ด้วยฟังก์ชันวาดของ Codex
 // ทำไมใช้ผืนผ้าใบ 2D: ภาพต้นแบบของ Codex ทั้งตัวละคร เอฟเฟกต์ เลข และเสียง เขียนด้วย Canvas 2D
 // เรียกโค้ดเดิมได้ตรงตัว จึงได้ภาพตรงต้นแบบที่สุดโดยไม่วาดใหม่ Phaser ยังดูแลฉาก กล้อง และการกดปุ่มเหมือนเดิม
@@ -461,19 +463,23 @@ export class ArtWorld implements WorldRenderer {
    * (G9.77) ของที่จอโหลดเปลี่ยนแมพรอ: ชิ้นพื้นและไฟล์ของประกอบ/ประตู/คนในกล้อง (MapArt) + มอนในกล้องที่ภาพยังไม่มา
    * กล้อง = เฟรมที่วาดล่าสุด (ภาพที่เห็นจริง) · แมพไม่มีภาพแยกชิ้น = พื้นวาดเองทันที
    */
-  mapChangeItems(): { done: number; total: number; failures: number } {
+  mapChangeItems(): { done: number; total: number; failures: number; bytesAt: number } {
     const map = this.props?.art?.arrivalItems() ?? { done: 0, total: 0, failures: 0 };
     let { done, total, failures } = map;
+    // (G9.77) ไบต์ของแผ่นภาพมอนที่ยังไหลเข้า = ยังคืบหน้า (จอโหลดไม่ขึ้นลองใหม่ระหว่างนั้น)
+    // (G9.77) ไบต์ของแผ่นภาพมอน (หน้าเกม) หรือภาพแมพ (เธรดถอดรหัส) มาถึงล่าสุด = เน็ตยังมา
+    const bytesAt = Math.max(lastSheetBytesAt(), lastDecodeBytesAt());
     const v = this.lastView;
-    if (!v) return { done: 0, total: Math.max(1, total), failures };
+    if (!v) return { done: 0, total: Math.max(1, total), failures, bytesAt };
     for (const m of this.monsters.values()) {
       if (m.hidden || !m.alive) continue;
       if (m.wx < v.x - MONSTER_VIEW_PAD || m.wx > v.x + v.width + MONSTER_VIEW_PAD || m.wy < v.y - MONSTER_VIEW_PAD || m.wy > v.y + v.height + MONSTER_VIEW_PAD) continue;
       total++;
       if (m.artReady()) done++;
       else if (m.artFailed()) failures++;
+      else done += m.artProgress(); // (G9.77) แผ่นที่ดาวน์โหลดมาแล้วบางส่วน นับเป็นเศษ
     }
-    return { done, total, failures };
+    return { done, total, failures, bytesAt };
   }
 
   /** (G9.77) ขอไฟล์ภาพที่โหลดพลาดใหม่ (ภาพแมพ แผ่นมอน) · คืนจำนวนที่ขอใหม่ */

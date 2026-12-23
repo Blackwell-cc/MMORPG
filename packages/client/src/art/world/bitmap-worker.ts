@@ -6,7 +6,12 @@
 //
 // รับ { t: "go", id, url, opts, priority } → ตอบ { id, bitmap } (ส่งต่อแบบโอนเจ้าของ ไม่คัดลอก) หรือ { id, error }
 // รับ { t: "stop", id } → ยกเลิกการโหลดนั้น (ไม่ตอบ)
+// (G9.77) ระหว่างรับไฟล์ ตอบ { id, loaded, total } ทุก ~PROGRESS_MS ให้จอโหลดเปลี่ยนแมพนับไบต์ (ดู fetch-bytes.ts)
 import type { DecodeReply, DecodeRequest } from "./bitmap-decode.ts";
+import { readCounted } from "./fetch-bytes.ts";
+
+/** ส่งความคืบหน้าของไฟล์หนึ่งไม่ถี่กว่านี้ (ไฟล์ 1.6 MB ที่ 0.8 Mbps ~16 วินาที = ~100 ข้อความ) */
+const PROGRESS_MS = 150;
 
 const scope = self as unknown as {
   onmessage: ((ev: MessageEvent<DecodeRequest>) => void) | null;
@@ -27,7 +32,14 @@ scope.onmessage = (ev) => {
     try {
       const res = await fetch(m.url, { signal: ac.signal, priority: m.priority } as RequestInit);
       if (!res.ok) throw new Error(`${m.url} ${res.status}`);
-      const bitmap = await createImageBitmap(await res.blob(), m.opts);
+      let sentAt = 0;
+      const blob = await readCounted(res, (loaded, total) => {
+        const t = performance.now();
+        if (t - sentAt < PROGRESS_MS || ac.signal.aborted) return;
+        sentAt = t;
+        scope.postMessage({ id: m.id, loaded, total });
+      });
+      const bitmap = await createImageBitmap(blob, m.opts);
       if (ac.signal.aborted) {
         bitmap.close();
         return;

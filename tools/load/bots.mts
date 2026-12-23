@@ -9,13 +9,13 @@
 //   ฝั่งเซิร์ฟเวอร์จาก /health?windows= · ฝั่งบอท: ping ทุกบอททุก 1 วินาที (เวลาที่เซิร์ฟเวอร์ตอบ = ที่ผู้เล่นรู้สึก) และความหน่วงของโปรเซสบอทเอง
 //   ผลเต็มอยู่ใน --out (ช่อง windows) · หน้าจอพิมพ์เฉพาะสรุป
 //   เซิร์ฟเวอร์เปิด --commit-timing (G18.24): แต่ละช่วงมี COMMIT/checkpoint ของช่วงนั้น · สรุปขั้นมี commits · stalls = ช่วงสะดุดคู่กับ COMMIT
-// (G18.70 23 ธ.ค. แชมป์ ทีม H) --scatter <วินาที> = หลังเข้าห้อง เดินทิศสุ่มทิศเดียว 0.5–1 เท่าของเวลานี้ก่อนเริ่มล่า (ไม่ใส่ = 0 แบบเดิม)
-//   ให้บอทแมพเดียวกันกระจายออกจากจุดเกิด ไม่กองล่ามอนกลุ่มเดียว · ล้มแล้วฟื้นนับใน bots_side.deaths
 import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { Client, type Room } from "@colyseus/sdk";
 import { C2S, ROOM_FIELD, readJoinRedirect } from "@upclass/shared";
+import { spreadSpot, spreadStats } from "./spread.mts";
+import { slotPlace } from "./start-maps.mts";
 import { BotWindows, STALL_MS, WINDOW_MS, appendWindows, stallList, summarizePhases, tagPhases, type BotCounters, type Marks, type ServerWindowLike } from "./samples.mts";
 
 const args = process.argv.slice(2);
@@ -43,7 +43,20 @@ const out = opt("out", "");
 const label = opt("label", `N${botCount}`);
 const tailSec = Number(opt("tail", "10"));
 const runTag = randomBytes(3).toString("hex");
-const scatterSec = Number(opt("scatter", "0"));
+// (G18.69 แชมป์ E 23 ธ.ค.) --spread on = บอทในทุ่งเดินไปจุดของตัวเองที่กระจายทั่วแมพก่อน (spread.mts) แล้วจึงล่าและเดินเล่นรอบจุดนั้น
+//   ติดน้ำหรือของกีดขวาง (3 วินาทีเข้าใกล้ไม่ถึง 40) = ใช้จุดที่ยืนอยู่ · off (ค่าเดิม) = ทุกตัวล่ารอบจุดเกิดของแมพด้วยกัน
+const spread = opt("spread", "off");
+if (spread !== "on" && spread !== "off") {
+  console.error("--spread ต้องเป็น on หรือ off");
+  process.exit(2);
+}
+// (G18.70 แชมป์ ทีม H 23 ธ.ค.) --maps <n> = เซิร์ฟเวอร์วนบอทในทุ่งไป n แมพ (load-server --field-map หลายแมพ · start-maps.mts)
+//   --spread on จึงกระจายตามลำดับของบอทในแมพของตัวเอง ไม่ใช่ลำดับในบอททุ่งทั้งหมด · ล้มแล้วฟื้นนับใน bots_side.deaths
+const mapCount = Number(opt("maps", "1"));
+if (!Number.isInteger(mapCount) || mapCount < 1) {
+  console.error("--maps ต้องเป็นจำนวนเต็มตั้งแต่ 1");
+  process.exit(2);
+}
 
 // ---------- ตัวนับฝั่งบอท ----------
 const tally = { deaths: 0, joined: 0, joinFailed: 0, rejoins: 0, online: 0, sent: 0, recvMsgs: 0, recvBytes: 0, patches: 0, attacks: 0, errors: [] as string[] };
@@ -53,6 +66,7 @@ let botWindows: BotWindows | null = null;
 type Vec = { x: number; y: number };
 type Mon = { id: string; x: number; y: number; hp: number; mode: string };
 type Me = { x: number; y: number; hp: number; downAt: number };
+type Seen = { name?: string; x: number; y: number };
 
 class Bot {
   private room: Room | null = null;
@@ -60,15 +74,16 @@ class Bot {
   private anchor: Vec | null = null;
   private dir: Vec = { x: 0, y: 0 };
   private nextTurn = 0;
+  /** (G18.69 --spread on) จุดที่ต้องเดินไปก่อน · undefined = ยังไม่คำนวณ · null = ถึงแล้วหรือไม่มี */
+  private spot: Vec | null | undefined;
+  private travel: { at: number; d: number } | undefined;
   private nextAttack = 0;
   private seq = 0;
   private attackSeq = 0;
   private timer: NodeJS.Timeout | null = null;
   private nextPing = 0;
   private pingPending = false;
-  /** (G18.70) เดินกระจายก่อนล่าจนถึงเวลานี้ · ล้มอยู่หรือไม่ (นับครั้งที่ล้ม) */
-  private scatterUntil = 0;
-  private scatterDir: Vec = { x: 0, y: 0 };
+  /** (G18.70) ล้มอยู่หรือไม่ (นับครั้งที่ล้ม) */
   private down = false;
   readonly key: string;
   readonly name: string;
@@ -77,6 +92,8 @@ class Bot {
     private readonly client: Client,
     readonly index: number,
     readonly town: boolean,
+    /** ลำดับในบอททุ่ง (0..) สำหรับ --spread */
+    readonly fieldIndex = 0,
   ) {
     this.key = `load-${runTag}-${index}-${randomBytes(8).toString("hex")}`;
     this.name = `${town ? "botT" : "botF"}${runTag.slice(0, 3)}${index}`;
@@ -124,11 +141,6 @@ class Bot {
     this.pingPending = false;
     this.nextPing = Date.now() + Math.random() * 1000;
     this.timer = setInterval(() => this.think(), 250);
-    if (scatterSec > 0) {
-      const a = Math.random() * Math.PI * 2;
-      this.scatterDir = { x: Math.cos(a), y: Math.sin(a) };
-      this.scatterUntil = Date.now() + scatterSec * 1000 * (0.5 + Math.random() * 0.5);
-    }
   }
 
   /** ping หนึ่งครั้ง: เซิร์ฟเวอร์ตอบทันทีบนเธรดเกม เซิร์ฟเวอร์สะดุดเท่าไร ping ก็ช้าเท่านั้น · ยังไม่ได้คำตอบไม่ส่งซ้ำ */
@@ -178,9 +190,24 @@ class Bot {
     }
     this.down = false;
     const now = Date.now();
-    if (now < this.scatterUntil) {
-      this.anchor = null;
-      return this.move(this.scatterDir.x, this.scatterDir.y);
+
+    // (G18.69) --spread on: เดินไปจุดของตัวเองก่อน ยังไม่ล่า · ถึงหรือติดแล้วล่ารอบจุดที่ยืน
+    if (spread === "on" && !this.town && this.spot !== null) {
+      const mapId = (room.state as { mapId?: string }).mapId;
+      if (this.spot === undefined && mapId) {
+        // (G18.70) หลายแมพ: ลำดับและจำนวนบอทในแมพของตัวเอง
+        const place = mapCount > 1 ? slotPlace(this.index, towns, botCount, mapCount) : { ordinal: this.fieldIndex, count: botCount - towns };
+        this.spot = spreadSpot(mapId, place.ordinal, place.count) ?? null;
+      }
+      const spot = this.spot;
+      if (spot) {
+        const d = Math.hypot(spot.x - me.x, spot.y - me.y);
+        if (!this.travel || d < this.travel.d - 40) this.travel = { at: now, d };
+        if (d > 120 && now - this.travel.at < 3000) return this.move(spot.x - me.x, spot.y - me.y);
+        this.spot = null;
+        this.anchor = { x: me.x, y: me.y };
+        this.move(0, 0);
+      }
     }
 
     if (!this.town && state.monsters) {
@@ -217,6 +244,20 @@ class Bot {
         this.move(Math.cos(a), Math.sin(a));
       }
     }
+  }
+
+  /** (G18.69) ตำแหน่งบอททุ่งทุกตัวในห้องเดียวกับตัวนี้ (ผู้เล่นส่งถึงทุกคน) */
+  fieldBots(): Vec[] {
+    const out: Vec[] = [];
+    (this.room?.state as { players?: { forEach(fn: (p: Seen) => void): void } } | undefined)?.players?.forEach((p) => {
+      if (p.name?.startsWith("botF")) out.push({ x: p.x, y: p.y });
+    });
+    return out;
+  }
+
+  /** (G18.69) มอนในสถานะของบอทตัวนี้ (สวิตช์ปิด = ทั้งแมพ · เปิด = เฉพาะใกล้ตัว) · ยังไม่เข้า = undefined */
+  monstersSeen(): number | undefined {
+    return (this.room?.state as { monsters?: { size: number } } | undefined)?.monsters?.size;
   }
 
   async stop(): Promise<void> {
@@ -261,7 +302,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // ---------- เริ่ม ----------
 const client = new Client(url);
 const towns = Math.round(botCount * townShare);
-const bots = Array.from({ length: botCount }, (_, i) => new Bot(client, i + 1, i < towns));
+const bots = Array.from({ length: botCount }, (_, i) => new Bot(client, i + 1, i < towns, i - towns));
 console.log(`[load ${label}] บอท ${botCount} ตัว (เมือง ${towns} ทุ่ง ${botCount - towns}) · อุ่นเครื่อง ${warmupSec} วิ · วัด ${minutes} นาที · หลังออก ${tailSec} วิ · ${url}`);
 const idle = await health();
 const botCpu0 = process.cpuUsage();
@@ -310,6 +351,11 @@ while (Date.now() < end) {
 const b = samples[samples.length - 1]!;
 const botCpu = process.cpuUsage(botCpu0);
 const botWallMs = Date.now() - idle.at || 1;
+// (G18.69) บอททุ่งกระจายแค่ไหนตอนจบช่วงวัด
+const spreadAt = spreadStats(bots.find((x) => !x.town && x.fieldBots().length)?.fieldBots() ?? []);
+// (G18.69) มอนในสถานะของบอททุ่งแต่ละตัว ตอนจบช่วงวัด
+const seen = bots.filter((x) => !x.town).map((x) => x.monstersSeen()).filter((n): n is number => n !== undefined).sort((p, q) => p - q);
+const view = seen.length ? { fieldBots: seen.length, monstersMin: seen[0]!, monstersMedian: seen[Math.floor(seen.length / 2)]!, monstersMax: seen[seen.length - 1]! } : undefined;
 marks.leaveStart = Date.now();
 await Promise.all(bots.map((x) => x.stop()));
 // เก็บต่อหลังบอทออก (เซิร์ฟเวอร์บันทึกตัวละครตอนออก)
@@ -332,6 +378,8 @@ const result = {
   bots: botCount,
   town: towns,
   field: botCount - towns,
+  spread: { mode: spread, ...spreadAt },
+  view,
   seconds: Math.round(sec),
   players: b.players,
   rooms: b.byRoom,

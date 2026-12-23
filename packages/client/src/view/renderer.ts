@@ -193,7 +193,7 @@ export interface WorldRenderer {
   /** Fraction of the initial visible map already drawn. */
   arrivalCoverage?(): number;
   /** (G9.77) ของในจอที่จอโหลดเปลี่ยนแมพรอ (ชิ้นพื้น ของประกอบ ประตู คน มอน) */
-  mapChangeItems?(): { done: number; total: number; failures: number };
+  mapChangeItems?(): { done: number; total: number; failures: number; bytesAt?: number };
   /** (G9.77) ขอไฟล์ภาพที่โหลดพลาดใหม่ */
   retryArt?(): number;
   outfitPortrait?(): PlayerStats["outfitPortrait"];
