@@ -10,6 +10,7 @@ import { distance, huntSupplies, autoChoice, autoLoad, autoSaved, canHunt, huntO
   type AutoChoice, type AutoSite, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
 import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, releaseStalled, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
+import { waterBetween } from "../logic/auto-water.ts";
 import { playerSlot } from "../logic/player-slot.ts";
 import { dropClaim, dropHidden } from "../logic/world-rules.ts";
 import type { FieldStateLike } from "../net/link.ts";
@@ -294,7 +295,7 @@ export class AutoControl {
     const others: Point[] = [];
     state.players?.forEach((q) => { if (q.id !== me.id && q.hp > 0) others.push({x:q.x,y:q.y}); });
     const order = huntOrder({me,anchor,config:c,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,archer:!!me.archerTrial,archerReach:archerRange(me,serverNow),mobs,drops,ready,focus:r.focus,sites:this.siteList(),site:r.site,
-      avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(this.sightOf(r.mapId),me,p)});
+      avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(this.sightOf(r.mapId),me,p),water:waterBetween(r.mapId)});
     // (G18.69) จำจุดเกิดที่เลือก (ไม่เดินสลับจุด) · เห็นเป้าแล้วเลิกจำ
     if (order.kind === "approach" && order.id.startsWith("site:")) r.site = order.id;
     else if (order.kind !== "wait") delete r.site;

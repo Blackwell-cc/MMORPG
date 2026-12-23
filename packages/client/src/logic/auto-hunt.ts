@@ -64,6 +64,11 @@ export const AUTO_DEFAULT: AutoChoice = {
 // ระยะทดลองสำหรับทุ่งใบอ่อน ปรับได้โดยไม่กระทบระยะโจมตีจริง
 export const FIELD_UNITS_PER_METRE = 64;
 export const AUTO_FULL = Math.ceil(BAG_MAX_STACKS * 0.9);
+/**
+ * (G12.17) ตีเป้าที่สู้อยู่ให้จบได้ไกลจากวงล่าไม่เกินเท่านี้ (5 เมตร) เฉพาะตอนที่เดินกลับวงแล้วจะมีลำธารคั่นกับเป้า
+ * (ข้ามน้ำกลับ = เซิร์ฟเวอร์คืนเลือดมอนเต็ม ไม่มีวันฆ่าได้) · ไกลกว่านี้ทิ้งเป้าแล้วกลับวงตามเดิม
+ */
+export const AUTO_FINISH_MARGIN = 5 * FIELD_UNITS_PER_METRE;
 
 /** (G18.69) จุดเกิดมอนจากห้อง (S2C.monsterSitesResult) · id = "site:<ลำดับ>" คงที่ตลอดห้อง */
 export type AutoSite = Point & { id: string; typeId: string };
@@ -191,6 +196,8 @@ type PlanInput = {
   me: Point; anchor: Point; mage: boolean; archer?: boolean; archerReach?: number; focus?: string | undefined; config: AutoChoice;
   mobs: Mob[]; drops: Drop[]; ready: {id:string; reach:number}[];
   avoid: (id:string) => boolean; clear: (p:Point) => boolean;
+  /** (G12.17) เส้นตรง a→b ผ่านลำธารไหม · แมพไม่มีลำธาร = ไม่ส่งมา */
+  water?: ((a:Point, b:Point) => boolean) | undefined;
   /** (G18.69) จุดเกิดมอนของแมพ · site = จุดที่กำลังเดินไปหรือยืนรอ (ไม่เปลี่ยนจุดจนกว่าจะเห็นเป้าหรือจุดนั้นเดินไปไม่ได้) */
   sites?: readonly AutoSite[]; site?: string | undefined;
   /** มอนที่ถูกตีไปแล้วนี้มีผู้เล่นอื่นกำลังสู้อยู่ด้วยไหม · ไม่ส่งมา = นับว่ามี (ข้ามทุกตัวที่ไม่เต็ม เหมือนเดิม) */
@@ -209,9 +216,15 @@ export function huntOrder(input: PlanInput): HuntOrder {
   const radius = config.radius * FIELD_UNITS_PER_METRE;
   const inside = (p: Point) => config.roam || distance(anchor,p) <= radius;
   const nearest = (a:Point,b:Point) => distance(me,a)-distance(me,b);
+  const reach = input.archer ? (input.archerReach ?? ARCHER_RANGE) - 20 : mage ? MAGE_RANGE - 20 : 132;
+  // (G12.17) เป้าที่สู้อยู่ (เสียเลือดหรือโล่แล้ว ยังอยู่ในระยะตี) หลุดวงไปไม่เกิน AUTO_FINISH_MARGIN
+  // และวงอยู่อีกฝั่งน้ำ: ตีให้จบก่อน ไม่เดินข้ามน้ำกลับ (ข้ามแล้วเซิร์ฟเวอร์คืนเลือดเต็ม) · ฆ่าแล้วค่อยกลับวง
+  const finishing = (m: Mob) => !!input.water && m.id === focus && distance(me,m) <= reach &&
+    (m.hp < m.maxHp || (m.shield ?? 0) < (m.shieldMax ?? 0)) &&
+    distance(anchor,m) <= radius + AUTO_FINISH_MARGIN && input.water(anchor,m);
   const drop = input.drops.filter(d => inside(d) && !avoid(d.id) && (d.gear ? config.gear : config.loot)).sort(nearest)[0];
   if (drop && distance(me, drop) <= CONTACT_RADIUS) return { kind:"pickup", id:drop.id };
-  const candidates = input.mobs.filter(m => m.hp > 0 && inside(m) && !avoid(m.id) &&
+  const candidates = input.mobs.filter(m => m.hp > 0 && (inside(m) || finishing(m)) && !avoid(m.id) &&
     config.targets.includes(m.typeId) && (!config.fair || m.id === focus ||
     (m.hp === m.maxHp && (m.shield ?? 0) >= (m.shieldMax ?? 0)) || !(input.contested?.(m) ?? true)));
   const mob = candidates.find(m => m.id === focus) ?? candidates.sort(nearest)[0];
@@ -229,7 +242,6 @@ export function huntOrder(input: PlanInput): HuntOrder {
     return {kind:"wait"};
   }
   const d = distance(me,mob);
-  const reach = input.archer ? (input.archerReach ?? ARCHER_RANGE) - 20 : mage ? MAGE_RANGE - 20 : 132;
   const open = clear(mob);
   if (open) {
     // Warrior: ระยะของท่าเอง · Archer และ Mage: สกิลทุกท่ายิงได้ในระยะเดียวกับการยิงธรรมดา

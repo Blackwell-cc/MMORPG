@@ -7,6 +7,7 @@ import {ROOM_STAIRS} from "@upclass/shared/data/world.ts";
 import { C2S } from "@upclass/shared";
 import { WEST_OPEN } from "@upclass/shared/data/west-access.ts";
 import { FOREST_STAIRS } from "@upclass/shared/data/maps.ts";
+import { farmCrowdPlans } from "@upclass/shared/data/farm-crowd.ts";
 import { STAIRS_GEAR, STAIRS_ITEMS } from "@upclass/shared/data/stairs.generated.ts";
 
 import { STAIRS_SITES, STAIRS_TYPES } from "@upclass/shared/data/forest-monsters.ts";
@@ -76,7 +77,7 @@ test("real room: kill, break, collect, equip and respawn in stairs",{skip:!WEST_
    const a=await join(server,room,key,"Hunter");
    const p=room.state.players.get(a.sessionId)!;
    p.level=20;
-   assert.equal(room.state.monsters.size,36);
+   assert.equal(room.state.monsters.size,36+farmCrowdPlans(FOREST_STAIRS.id).length); // G6.78 จุดเดิมของ Codex + จุดเพิ่มแมพฟาร์ม
    const m=room.monster("hollow.stairs-hidden-pear.16-1")!;
    let broke=false;
    for(let attack=0;attack<40&&m.alive;attack++){

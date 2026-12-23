@@ -8,6 +8,7 @@ import {ROOM_CAMP} from "@upclass/shared/data/world.ts";
 import { C2S } from "@upclass/shared";
 import { CAMP_OPEN,MILL_OPEN } from "@upclass/shared/data/west-access.ts";
 import { CARAVAN_CAMP } from "@upclass/shared/data/maps.ts";
+import { farmCrowdPlans } from "@upclass/shared/data/farm-crowd.ts";
 import { CAMP_GEAR, CAMP_ITEMS } from "@upclass/shared/data/camp.generated.ts";
 
 import { CAMP_SITES, CAMP_TYPES } from "@upclass/shared/data/forest-monsters.ts";
@@ -69,7 +70,7 @@ test("real room: kill, break, collect, equip and respawn in camp",{skip:!CAMP_OP
    const a=await join(server,room,key,"Hunter");
    const p=room.state.players.get(a.sessionId)!;
    p.level=30;
-   assert.equal(room.state.monsters.size,38);
+   assert.equal(room.state.monsters.size,38+farmCrowdPlans(CARAVAN_CAMP.id).length); // G6.78 จุดเดิมของ Codex + จุดเพิ่มแมพฟาร์ม
    const m=room.monster("hollow.camp-provision-rat.26-1")!;
    let broke=false;
    for(let attack=0;attack<40&&m.alive;attack++){
@@ -175,7 +176,7 @@ test("G7.95 real room: new helmet kill, collect, equip and respawn",{skip:!CAMP_
    const a=await join(server,room,key,"Hunter");
    const p=room.state.players.get(a.sessionId)!;
    p.level=30;
-   assert.equal(room.state.monsters.size,38);
+   assert.equal(room.state.monsters.size,38+farmCrowdPlans(CARAVAN_CAMP.id).length); // G6.78 จุดเดิมของ Codex + จุดเพิ่มแมพฟาร์ม
    const m=room.monster("hollow.camp-red-bluff-bison.30-1")!;
    m.state.hp=1; // Isolate the authoritative reward/pickup/equip flow from combat balance.
    let broke=false;
