@@ -19,7 +19,7 @@ export function sameName(typed: string, name: string): boolean {
 
 /** ข้อความในกล่องลบตามเหตุที่เซิร์ฟเวอร์ตอบ */
 export function deleteProblemText(reason: string, en: boolean): string {
-  if (reason === "online") return en ? "This character is still in the game. Leave the game first, then try again." : "ตัวละครนี้ยังอยู่ในเกม ออกจากเกมก่อนแล้วลองใหม่";
+  if (reason === "online") return en ? "This character is still in the game. If you just left, wait about a minute and try again." : "ตัวละครนี้ยังอยู่ในเกม ถ้าเพิ่งออกมา รอราว 1 นาทีแล้วลองใหม่";
   if (reason === "name-mismatch") return en ? "The name does not match. Type it exactly as shown." : "ชื่อไม่ตรงกับตัวละคร พิมพ์ให้ตรงตามที่เห็น";
   if (reason === "empty") return en ? "This slot is already empty." : "ช่องนี้ว่างอยู่แล้ว";
   return en ? "Could not delete the character. Try again." : "ลบตัวละครไม่สำเร็จ กรุณาลองใหม่";

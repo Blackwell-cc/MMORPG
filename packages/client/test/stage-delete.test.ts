@@ -109,16 +109,16 @@ test("G1.29 an answer that arrives after the dialog was closed (Esc twice) still
 
   // ปัญหา: กล่องเปิด = ในกล่อง · กล่องปิด = ในหน้า ไม่เงียบ
   const online = { kind: "problem", reason: "online" } as const;
-  assert.deepEqual(deleteAnswerStep<Slot>(online, true, false), { seats: "keep", dialog: "ตัวละครนี้ยังอยู่ในเกม ออกจากเกมก่อนแล้วลองใหม่", retypeName: false });
-  assert.deepEqual(deleteAnswerStep<Slot>(online, false, false), { seats: "keep", page: "ตัวละครนี้ยังอยู่ในเกม ออกจากเกมก่อนแล้วลองใหม่" });
+  assert.deepEqual(deleteAnswerStep<Slot>(online, true, false), { seats: "keep", dialog: "ตัวละครนี้ยังอยู่ในเกม ถ้าเพิ่งออกมา รอราว 1 นาทีแล้วลองใหม่", retypeName: false });
+  assert.deepEqual(deleteAnswerStep<Slot>(online, false, false), { seats: "keep", page: "ตัวละครนี้ยังอยู่ในเกม ถ้าเพิ่งออกมา รอราว 1 นาทีแล้วลองใหม่" });
   assert.deepEqual(deleteAnswerStep<Slot>({ kind: "problem", reason: "name-mismatch" }, true, true), { seats: "keep", dialog: "The name does not match. Type it exactly as shown.", retypeName: true });
   assert.deepEqual(deleteAnswerStep<Slot>({ kind: "failed", message: "คำขอมากเกินไป กรุณารอสักครู่" }, false, false), { seats: "keep", page: "คำขอมากเกินไป กรุณารอสักครู่" });
   assert.deepEqual(deleteAnswerStep<Slot>({ kind: "failed", message: "Too many requests" }, false, true), { seats: "keep", page: "Could not delete the character. Try again." }, "อังกฤษไม่ใช้ข้อความไทยจากเซิร์ฟเวอร์");
   assert.deepEqual(deleteAnswerStep<Slot>({ kind: "failed" }, true, false), { seats: "keep", dialog: "ลบตัวละครไม่สำเร็จ กรุณาลองใหม่", retypeName: false });
 });
 
-test("G1.29 every reason has its own Thai and English text; online uses the owner's wording", () => {
-  assert.equal(deleteProblemText("online", false), "ตัวละครนี้ยังอยู่ในเกม ออกจากเกมก่อนแล้วลองใหม่");
+test("G1.29 every reason has its own Thai and English text; online tells a player who just left to wait", () => {
+  assert.equal(deleteProblemText("online", false), "ตัวละครนี้ยังอยู่ในเกม ถ้าเพิ่งออกมา รอราว 1 นาทีแล้วลองใหม่");
   const reasons = ["online", "name-mismatch", "empty", "something-new"];
   for (const en of [false, true]) {
     const texts = reasons.map((r) => deleteProblemText(r, en));
