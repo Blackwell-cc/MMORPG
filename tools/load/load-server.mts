@@ -13,7 +13,7 @@
 import os from "node:os";
 import path from "node:path";
 import type { WorldStore } from "@upclass/shared";
-import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
+import { TOWN_MAP_ID, roomForMap } from "@upclass/shared/data/world.ts";
 import { createServer } from "../../packages/server/src/app.ts";
 import { readBetaConfig } from "../../packages/server/src/beta/config.ts";
 import { configureFieldRoom } from "../../packages/server/src/rooms/config.ts";
@@ -45,7 +45,21 @@ if (crowd !== "on" && crowd !== "off") {
   console.error("--meadow-crowd ต้องเป็น on หรือ off");
   process.exit(2);
 }
-if (crowd === "off") configureFieldRoom({ meadowCrowd: false });
+// (G18.69 แชมป์ E 23 ธ.ค.) --near on|off = สวิตช์ส่งเฉพาะมอนใกล้ตัว (ไม่ใส่ = ตาม UPCLASS_NEAR_MONSTERS)
+const near = opt("near", "");
+if (near !== "" && near !== "on" && near !== "off") {
+  console.error("--near ต้องเป็น on หรือ off");
+  process.exit(2);
+}
+// --field-map <mapId> = บอทตัวละครใหม่ที่ไม่ได้เริ่มเมือง เริ่มที่แมพนี้ (แมพที่ปิดอยู่ต้องตั้งสวิตช์แมพก่อน เช่น Caravan Camp:
+//   UPCLASS_HOLLOWWOOD=1 UPCLASS_WEST_FIELDS=1 UPCLASS_CARAVAN_CAMP=1)
+const fieldMap = opt("field-map", "");
+if (fieldMap && !roomForMap(fieldMap)) {
+  console.error(`--field-map ${fieldMap}: แมพนี้ไม่เปิดในเซิร์ฟเวอร์นี้ (ตั้งสวิตช์แมพก่อน)`);
+  process.exit(2);
+}
+const roomCfg = { ...(crowd === "off" ? { meadowCrowd: false } : {}), ...(near ? { nearMonsters: near === "on" } : {}) };
+if (Object.keys(roomCfg).length) configureFieldRoom(roomCfg);
 
 const cfg = readBetaConfig({
   UPCLASS_ENV: "production",
@@ -70,11 +84,11 @@ durable.save.loadOrCreatePlayer = async (playerKey, name) => {
 const base = durable.world;
 const world: WorldStore = {
   setLastMap: (playerId, m) => base.setLastMap(playerId, m),
-  getLastMap: async (playerId) => (await base.getLastMap(playerId)) ?? (names.get(playerId)?.startsWith(townPrefix) ? TOWN_MAP_ID : null),
+  getLastMap: async (playerId) => (await base.getLastMap(playerId)) ?? (names.get(playerId)?.startsWith(townPrefix) ? TOWN_MAP_ID : fieldMap || null),
   getQuests: (playerId) => base.getQuests(playerId),
   advanceQuest: (input) => base.advanceQuest(input),
 };
 const server = createServer({ ...durable, world }, betaServerSetup(cfg));
 server.onShutdown(() => durable.save.close());
 await server.listen(port, "127.0.0.1");
-console.log(JSON.stringify({ ev: "load-server", port, saveFile, townPrefix, sync, commitTiming: activeCommitTiming() !== undefined, meadowCrowd: crowd }));
+console.log(JSON.stringify({ ev: "load-server", port, saveFile, townPrefix, sync, commitTiming: activeCommitTiming() !== undefined, meadowCrowd: crowd, near: near || (process.env.UPCLASS_NEAR_MONSTERS === "1" ? "on (env)" : "off"), fieldMap: fieldMap || "default" }));
