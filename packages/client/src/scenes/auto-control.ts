@@ -8,7 +8,7 @@ import { archerRange, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { distance, huntSupplies, autoChoice, autoLoad, autoSaved, canHunt, huntOrder, huntingSkills,
   type AutoChoice, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
-import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
+import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, releaseStalled, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
 import { playerSlot } from "../logic/player-slot.ts";
 import { dropClaim, dropHidden } from "../logic/world-rules.ts";
@@ -79,6 +79,8 @@ export class AutoControl {
   private readonly avoid = new Map<string,number>();
   /** (G12.16) เป้าที่ตีไม่เข้า (เลือด+โล่ไม่ลดใหม่ราว 8 วินาที) ข้ามไปตัวถัดไปราว 20 วินาที */
   private readonly stall = new StallWatch();
+  /** (G12.16) มอนที่ข้ามเพราะตีไม่เข้า (อยู่ใน avoid) · ตายหรือเกิดใหม่ = เอาออกจาก avoid ทันที */
+  private readonly stalled = new Set<string>();
   // ข้อมูลการชนต่อแมพ (AUTO ใช้ได้ทุกแมพ · โหลดครั้งแรกที่ใช้แล้วจำไว้)
   private readonly sights = new Map<string,ReturnType<typeof collisionFor>>();
   private sightOf(mapId:string) {
@@ -132,6 +134,7 @@ export class AutoControl {
       h.cancel();
       this.run = {mapId,origin:{x:me.x,y:me.y},party:h.party.partyId(),following:h.party.followingId(),next:0};
       this.avoid.clear();
+      this.stalled.clear();
       this.stall.clear();
       h.hud.setAuto?.(true);
       h.hud.notice("AUTO เริ่มล่า · เดินเองหรือกด AUTO เพื่อหยุด", "info");
@@ -260,6 +263,8 @@ export class AutoControl {
       return move && h.available(id) && mp !== undefined && canPayMp(mp,id) ? [{id,reach:skillReach(move)}] : [];
     });
     for (const [key,until] of this.avoid) if (until <= now) this.avoid.delete(key);
+    // (G12.16) ตัวที่ข้ามไว้ตายหรือหายไป (คนอื่นฆ่า แล้วเกิดใหม่รหัสเดิม): ตีได้อีก
+    releaseStalled(this.stalled, this.avoid, id => mobs.some(m => m.id === id));
     // ข้ามมอนที่ถูกตีแล้ว "เฉพาะ" ตัวที่มีผู้เล่นอื่นอยู่ใกล้ (ผู้เล่นอื่นกำลังสู้อยู่) · มอนที่เราเองตีทิ้งไว้หรือที่สกิลกวาดโดนเพิ่ม ต้องไม่ถูกทิ้งให้ยืนนิ่ง
     const others: Point[] = [];
     state.players?.forEach((q) => { if (q.id !== me.id && q.hp > 0) others.push({x:q.x,y:q.y}); });
@@ -269,12 +274,17 @@ export class AutoControl {
       // (G12.16) ตีไม่เข้า เช่นยิงข้ามลำธารแล้วเซิร์ฟเวอร์คืนเลือดเต็มทุกครั้ง: ข้ามตัวนี้ไปตัวถัดไป ไม่หยุดล่า ไม่ขึ้นข้อความ
       if (this.stall.attack(order.target, now)) {
         this.avoid.set(order.target.id, now + AUTO_STALL_SKIP_MS);
+        this.stalled.add(order.target.id);
         delete r.focus;
         return;
       }
       r.focus = order.target.id;
     }
-    else if (r.focus && !mobs.some(m=>m.id===r.focus)) delete r.focus;
+    else if (r.focus && !mobs.some(m=>m.id===r.focus)) {
+      // เป้าตายหรือหายไป: มอนเกิดใหม่ใช้รหัสเดิม (เช่น band-m17) ล้างค่าต่ำสุดของชีวิตก่อน ไม่งั้นตัวใหม่ถูกข้ามทั้งที่เลือดลดอยู่ (G12.16 พบ 23 ธ.ค.)
+      delete r.focus;
+      this.stall.clear();
+    }
     if (!h.act(order,now) && order.kind === "approach") this.avoid.set(order.id,now+3500);
   }
 }

@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { AUTO_STALL_MS, AUTO_STALL_SKIP_MS, StallWatch } from "../src/logic/auto-live.ts";
+import { AUTO_STALL_MS, AUTO_STALL_SKIP_MS, AUTO_STALL_SLOW_MS, StallWatch, releaseStalled } from "../src/logic/auto-live.ts";
 import { AUTO_BLIP_MS, AUTO_SAVE_DELAY_MS, SaveSoon, autoBlip, autoGoLabel, autoLiveChoice, autoPress, autoProblemStep } from "../src/logic/auto-live.ts";
 import { AUTO_DEFAULT, AUTO_SAVE_VERSION, autoLoad, autoSaved, canHunt } from "../src/logic/auto-hunt.ts";
 import { FIELD_MONSTER_TYPE_IDS } from "@upclass/shared/data/slime.ts";
@@ -162,12 +162,64 @@ test("G12.16 only time spent attacking counts: walking, picking up or waiting be
   assert.equal(c.attack({ id: "a", hp: 100 }, 7500), false, "clear (a new hunt) starts over");
 });
 
+test("G12.16 a monster that dies and respawns with the same id starts a fresh count (found in the browser run 23 Dec)", () => {
+  // the browser run: band-m17 fought down to 42 and died; respawned at full HP and was skipped at 164 -> 138 because the old low was kept
+  const w = new StallWatch();
+  let t = 0;
+  for (const life of [291, 243, 211, 185, 121, 73, 42]) assert.equal(w.attack({ id: "band-m17", hp: life }, (t += 1000)), false);
+  // dead for 7 s: AUTO sees its focus gone and clears (auto-control.ts), then the same id comes back
+  w.clear();
+  t += 7000;
+  for (const life of [307, 290, 259, 228, 164, 138, 100, 60, 20]) assert.equal(w.attack({ id: "band-m17", hp: life }, (t += 1000)), false, `not skipped at ${life}`);
+  const src = readFileSync(new URL("../src/scenes/auto-control.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  assert.match(src, /else if \(r\.focus && !mobs\.some\(m=>m\.id===r\.focus\)\) \{[^}]*delete r\.focus;\s*this\.stall\.clear\(\);/, "AUTO clears the count when its target dies");
+});
+
+/** ป้อนค่าเลือด+โล่ทีละ 250 ms · คืนเวลาที่ถูกข้าม หรือ undefined */
+function feed(w: StallWatch, id: string, lives: (t: number) => number, until: number, from = 0): number | undefined {
+  for (let t = from; t <= until; t += 250) if (w.attack({ id, hp: lives(t) }, t)) return t;
+  return undefined;
+}
+
+test("G12.16 lead cases: respawn with the same id, healed mid-fight, reset on every hit, damage equal to healing", () => {
+  // 1. ตายแล้วเกิดใหม่รหัสเดิม แล้วสู้ปกติ (แม้ไม่ได้ clear: เลือดเต็มใหม่นับเป็นคืนเกือบเต็ม)
+  const a = new StallWatch();
+  assert.equal(feed(a, "m", (t) => Math.max(10, 300 - t / 40), 11_500), undefined, "first life fought down");
+  assert.equal(feed(a, "m", (t) => Math.max(5, 300 - (t - 16_000) / 40), 30_000, 16_000), undefined, "respawn at full, fought down: no skip");
+  // 2. ฟื้นกลางไฟต์ครั้งเดียว (เซิร์ฟเวอร์คืนเลือดตอนอยู่ข้ามน้ำ หรือกลับบ้าน) แล้วสู้ปกติช้า ๆ ไม่ลงต่ำกว่าค่าก่อนฟื้นนาน 25 วินาที
+  const b = new StallWatch();
+  const healed = (t: number) => t < 3000 ? 300 - t / 20 : 300 - (t - 3000) / 200; // ก่อนฟื้นลงถึง 150 · หลังฟื้นลง 5 ต่อวินาที ถึง 150 ราว 30 วินาที
+  assert.equal(feed(b, "m", healed, 33_000), undefined, "healed once then a fair slow fight: no skip");
+  // 3. คืนเต็มทุกครั้งที่ตี (ยิงข้ามลำธาร)
+  const c = new StallWatch();
+  const skipC = feed(c, "m", (t) => (t % 500 === 0 ? 338 : 300), 20_000);
+  assert.ok(skipC !== undefined && skipC >= AUTO_STALL_MS && skipC <= AUTO_STALL_MS + 1000, `reset on every hit: skip about 8 s (${skipC})`);
+  // 4. ตีเท่าที่ฟื้น (เลือดวนอยู่กลาง ๆ ไม่เคยเกือบเต็ม)
+  const d = new StallWatch();
+  const skipD = feed(d, "m", (t) => (t < 1000 ? 300 - t / 10 : 200 + ((t / 250) % 2) * 10), 40_000);
+  assert.ok(skipD !== undefined && skipD >= AUTO_STALL_SLOW_MS && skipD <= AUTO_STALL_SLOW_MS + 1500, `damage equal to healing: skip after the longer limit (${skipD})`);
+});
+
+test("G12.16 a skipped monster that dies or respawns can be targeted again; expired skips leave the list", () => {
+  const avoid = new Map<string, number>([["m1", 30_000], ["m2", 30_000], ["drop-9", 3_000]]);
+  const stalled = new Set(["m1", "m2", "m3"]);
+  const alive = new Set(["m2"]);
+  releaseStalled(stalled, avoid, (id) => alive.has(id));
+  assert.equal(avoid.has("m1"), false, "m1 died (another player killed it): skip lifted, its respawn is a target again");
+  assert.equal(avoid.has("m2"), true, "m2 still alive: still skipped");
+  assert.equal(avoid.has("drop-9"), true, "other avoid entries are untouched");
+  assert.deepEqual([...stalled], ["m2"], "m3 had already expired from avoid");
+  const src = readFileSync(new URL("../src/scenes/auto-control.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  assert.match(src, /releaseStalled\(this\.stalled, this\.avoid, id => mobs\.some\(m => m\.id === id\)\);/, "checked every decision");
+  assert.match(src, /this\.avoid\.set\(order\.target\.id, now \+ AUTO_STALL_SKIP_MS\);\s*this\.stalled\.add\(order\.target\.id\);/);
+});
+
 test("G12.16 AUTO skips a stalled target through the avoid list for 20 s, without stopping or a notice", () => {
   const src = readFileSync(new URL("../src/scenes/auto-control.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   const at = src.indexOf("this.stall.attack(order.target, now)");
   assert.ok(at > 0, "every attack decision goes through the stall check");
-  const block = src.slice(at, at + 220);
-  assert.match(block, /this\.avoid\.set\(order\.target\.id, now \+ AUTO_STALL_SKIP_MS\);\s*delete r\.focus;\s*return;/);
+  const block = src.slice(at, at + 280);
+  assert.match(block, /this\.avoid\.set\(order\.target\.id, now \+ AUTO_STALL_SKIP_MS\);\s*this\.stalled\.add\(order\.target\.id\);\s*delete r\.focus;\s*return;/);
   assert.doesNotMatch(block, /this\.stop\(|notice\(/, "not a stop and no notice");
-  assert.match(src, /this\.avoid\.clear\(\);\s*this\.stall\.clear\(\);/, "a new hunt starts with a fresh count");
+  assert.match(src, /this\.avoid\.clear\(\);\s*this\.stalled\.clear\(\);\s*this\.stall\.clear\(\);/, "a new hunt starts with a fresh count");
 });
