@@ -2,6 +2,7 @@ import { FIELD_MONSTER_TYPE_IDS } from "@upclass/shared/data/slime.ts";
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
+import { CONSUMABLES, type ConsumableDef } from "@upclass/shared/data/consumables.ts";
 import { CONTACT_RADIUS } from "./walk-pickup.ts";
 import { ARCHER_RANGE, ARCHER_SKILL_BOOK, BRAND, PIERCE, RAIN, SEED, TEMPEST, THORNS, VOLLEY } from "@upclass/shared/data/archer.ts";
 import { MAGE_RANGE } from "@upclass/shared/data/mage.ts";
@@ -232,16 +233,26 @@ export function canHunt(config: AutoChoice, usable: string[]): string | undefine
   if (!config.basic && !usable.some(isHuntSkill)) return "เลือกโจมตีธรรมดาหรือสกิลทำดาเมจที่ใช้ได้";
 }
 
+/**
+ * ยาที่ AUTO ใช้ · ต่ำกว่าเส้นที่ตั้ง (HP ก่อน แล้ว MP) = ใช้ 1 ขวด (คูลดาวน์และการส่งอยู่ที่ potion-control เหมือนเดิม)
+ * (G6.86 แชมป์ D 23 ธ.ค.) ขนาด: ขวดเล็กสุดที่มีและฟื้นกลับถึงเส้นได้ · ไม่มีขวดไหนถึง = ขวดใหญ่สุดที่มี
+ * (ทุกขนาดใช้คูลดาวน์ร่วม: ดื่มขวดเล็กตอน HP ต่ำมากเสียการฟื้นไปทั้งรอบ) · ปริมาณฟื้นอ่านจากตารางของใช้ (potions) ไม่เขียนตัวเลขเอง
+ */
 export function huntSupplies(
   config:AutoChoice, me:{hp:number;maxHp:number}, mp:number | undefined, maxMp:number,
   bag:Iterable<{itemTypeId:string;qty:number}>,
+  potions: Readonly<Record<string, ConsumableDef>> = CONSUMABLES,
 ): {stop?:string; use?:string} {
   const stacks = [...bag].filter(i => i.itemTypeId !== ITEM.coin && i.qty > 0);
   if (stacks.length >= AUTO_FULL) return {stop:"กระเป๋าใกล้เต็ม"};
   const hp = me.hp * 100 < me.maxHp * config.hp;
   if (!hp && !(mp !== undefined && mp * 100 < maxMp * config.mp)) return {};
   const items = hp ? [ITEM.hpPotionS, ITEM.hpPotionM, ITEM.hpPotionL] : [ITEM.mpPotionS, ITEM.mpPotionM, ITEM.mpPotionL];
-  const use = items.find(id=>stacks.some(i=>i.itemTypeId===id));
+  const amount = (id: string) => (hp ? potions[id]?.heal : potions[id]?.mp) ?? 0;
+  // ที่มีในกระเป๋า เรียงจากฟื้นน้อยไปมาก (เท่ากัน = เล็ก กลาง ใหญ่ ตามเดิม)
+  const owned = items.filter(id => stacks.some(i => i.itemTypeId === id)).sort((a, b) => amount(a) - amount(b));
+  const now = hp ? me.hp : mp!, max = hp ? me.maxHp : maxMp, line = hp ? config.hp : config.mp;
+  const use = owned.find(id => (now + amount(id)) * 100 >= max * line) ?? owned[owned.length - 1];
   // (G12.10) ยามานาหมดไม่หยุด: ตีธรรมดาต่อ หรือรอมานาถ้าปิดตีธรรมดา
   // (เจ้าของสั่ง 21 ธ.ค.) ยา HP หมดก็ไม่หยุด: ล่าต่อจนกว่าตัวละครจะล้ม (tick หยุดเองเมื่อ hp <= 0)
   return use ? {use} : {};
