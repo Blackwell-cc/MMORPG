@@ -46,6 +46,7 @@ import { STORAGE_NPC_ID } from "@upclass/shared/data/storage.ts";
 import { DASH } from "@upclass/shared/data/dash.ts";
 import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
 import { pickNearestInReach, skillReach } from "@upclass/shared/rules/combat.ts";
+import { attackRate, eventRate, spellTimeOf } from "@upclass/shared/rules/attack-speed.ts";
 import { WARRIOR_THRUST, WARRIOR_BASH, SHIELD_ADVANCE } from "@upclass/shared/data/warrior.ts";
 import { canPayMp, REJECT_NO_MP } from "@upclass/shared/rules/mana.ts";
 import { countNear } from "@upclass/shared/rules/near-box.ts";
@@ -461,6 +462,8 @@ export class FieldScene extends Phaser.Scene {
   private auto!: AutoControl;
   private autoRoute: { id:string; x:number; y:number; until:number } | undefined;
   private maxMp = 0;
+  /** (G4.28) ตีไวของเรา (attackSpeedPct ÷ 100 จาก S2C.growth ล่าสุด) ใช้ทายท่าที่ยังไม่ได้คำตอบ · เวลาที่ยืนยันแล้วมาจาก ActionEvent.rate */
+  private ownRate = 1;
   private noviceJobLabel: string | undefined;
   private novicePanel: NoviceChoice | undefined;
   private noviceGrowth: GrowthSnapshot | undefined;
@@ -1778,8 +1781,9 @@ export class FieldScene extends Phaser.Scene {
       : wantsSeed && now < this.seedQueuedUntil ? SEED : wantsTempest ? TEMPEST
       : wantsPierce && this.serverNow + buffer >= this.pierceReady ? PIERCE
       : fire && untilFire <= buffer ? fire : thornsReady ? THORNS : wantsVolley ? VOLLEY : wantsSeed ? SEED : undefined;
-    if (wantsThorns && !requested && this.thornReady-this.serverNow < ARCHER_BASIC.durationMs+buffer && (this.knownMp ?? 0)>=THORNS.mpCost) return;
-    if (fire && !requested && untilFire < ARCHER_BASIC.durationMs+buffer && (this.knownMp ?? 0) >= fire.mpCost) return;
+    const shotMs = ARCHER_BASIC.durationMs / this.ownRate;
+    if (wantsThorns && !requested && this.thornReady-this.serverNow < shotMs+buffer && (this.knownMp ?? 0)>=THORNS.mpCost) return;
+    if (fire && !requested && untilFire < shotMs+buffer && (this.knownMp ?? 0) >= fire.mpCost) return;
     const requestId = this.newRequestId();
     const skill = requested && (this.knownMp ?? 0) >= requested.mpCost ? requested : undefined;
     if (requested && !skill) hint("มานาไม่พอ · ยิงปกติระหว่างรอฟื้น");
@@ -2231,14 +2235,14 @@ export class FieldScene extends Phaser.Scene {
     // เล่นภาพรอยฟันตอนที่ท่าจะเริ่มจริง (รอท่าเดิมจบถ้ายังไม่จบ) ไม่รอคำตอบจากเซิร์ฟเวอร์ · เลขดาเมจรอ HitEvent
     const startLocal = now + plan.waitMs;
     if (now >= this.selfAttackUntil) this.selfAttackFrom = startLocal;
-    this.selfAttackUntil = startLocal + plan.move.durationMs;
+    this.selfAttackUntil = startLocal + plan.move.durationMs / plan.rate;
     this.selfAttackMoveId = plan.moveId;
     this.facingLockedUntil = this.selfAttackUntil;
     if (kind === "skill") {
       this.skillLockId = targetId;
       this.skillLockUntil = this.selfAttackUntil;
     }
-    this.queueSwing({ at: startLocal, requestId, angle, spec: this.swingSpecFor(plan.move, plan), ...(targetId ? { targetId } : {}) }, now);
+    this.queueSwing({ at: startLocal, requestId, angle, spec: this.swingSpecFor(plan.move, plan, plan.rate), ...(targetId ? { targetId } : {}) }, now);
     return true;
   }
 
@@ -2264,16 +2268,18 @@ export class FieldScene extends Phaser.Scene {
   }
 
   /** ภาพรอยฟันจากตารางท่า: ระยะไกลสุดของจังหวะในท่า ความกว้างพัดของสกิล */
-  private swingSpecFor(move: MoveDef, plan: Pick<ActionPlan, "kind" | "comboIndex">): QueuedSwing["spec"] {
+  private swingSpecFor(move: MoveDef, plan: Pick<ActionPlan, "kind" | "comboIndex">, rate = 1): QueuedSwing["spec"] {
     const reach = Math.max(0, ...move.beats.map((b) => b.reach));
     const spec: QueuedSwing["spec"] = {
       kind: plan.kind,
       moveId: move.moveId,
-      durationMs: Math.min(move.durationMs, TUNING.maxSwingMs),
+      durationMs: Math.min(move.durationMs / rate, TUNING.maxSwingMs),
       reach,
       arc: move.spread ?? TUNING.basicSwingArc,
     };
     if (plan.comboIndex !== null) spec.comboIndex = plan.comboIndex;
+    // (G4.28) ตีไว: ท่าทางเล่นเร็วขึ้นเท่าที่เซิร์ฟเวอร์ใช้ (ท่าของเราที่ทายไว้ใช้ค่าจาก S2C.growth)
+    if (rate !== 1) spec.rate = rate;
     return spec;
   }
 
@@ -2319,11 +2325,13 @@ export class FieldScene extends Phaser.Scene {
     const own = e.actorId === this.link.sessionId;
     const trial = trialMageAttack(e.moveId);
     if ((trial || e.moveId === MAGE_BASIC.moveId || e.moveId === ARCHER_BASIC.moveId || e.moveId === VOLLEY.id || e.moveId === PIERCE.id || e.moveId === TEMPEST.id || e.moveId === THORNS.id || e.moveId === SEED.id || e.moveId === BRAND.id || e.moveId === RAIN.id) && e.actorKind === "player") {
-      const duration = trial ? trial.move.durationMs : e.moveId === THORNS.id ? ARCHER_THORNS.durationMs : e.moveId === SEED.id ? ARCHER_SEED.durationMs : e.moveId === RAIN.id ? ARCHER_RAIN.durationMs : e.moveId === BRAND.id ? ARCHER_BRAND.durationMs : e.moveId === TEMPEST.id ? ARCHER_TEMPEST.durationMs : e.moveId === PIERCE.id ? ARCHER_PIERCE.durationMs : e.moveId === VOLLEY.id ? ARCHER_VOLLEY.durationMs :
-        e.moveId === ARCHER_BASIC.moveId ? ARCHER_BASIC.durationMs : MAGE_PERIOD_MS;
+      // (G4.28) ตีไว: ยิงปกติ ศรสามดอก ศรฝังเมล็ด ร่ายปกติ สั้นลงตาม ActionEvent.rate (ท่าอื่นไม่มี rate)
+      const duration = (trial ? trial.move.durationMs : e.moveId === THORNS.id ? ARCHER_THORNS.durationMs : e.moveId === SEED.id ? ARCHER_SEED.durationMs : e.moveId === RAIN.id ? ARCHER_RAIN.durationMs : e.moveId === BRAND.id ? ARCHER_BRAND.durationMs : e.moveId === TEMPEST.id ? ARCHER_TEMPEST.durationMs : e.moveId === PIERCE.id ? ARCHER_PIERCE.durationMs : e.moveId === VOLLEY.id ? ARCHER_VOLLEY.durationMs :
+        e.moveId === ARCHER_BASIC.moveId ? ARCHER_BASIC.durationMs : MAGE_PERIOD_MS) / eventRate(e);
       if (own) {
         if (trial) {
-          this.mage541Ready.set(trialMageCooldownId(e.moveId),e.startedAt+trial.move.cooldownMs);
+          // (G4.28) คูลดาวน์ตามตัวเร่งที่เซิร์ฟเวอร์ใช้จริง (บัฟเร่ง × ร่ายเวทไว) อ่านจากจังหวะแรกของเหตุการณ์นี้
+          this.mage541Ready.set(trialMageCooldownId(e.moveId),e.startedAt+trial.move.cooldownMs*spellTimeOf(e,trial.move));
           if(e.requestId===this.mage541Request) {
             this.mage541Request=undefined;
             this.mage541Action=e.actionId;
@@ -2395,7 +2403,7 @@ export class FieldScene extends Phaser.Scene {
     const move = getMove(e.moveId, e.comboIndex ?? 0);
     if (!move) return;
     const kind: AttackKind = isSkillMove(e.moveId) ? "skill" : "basic";
-    const spec = this.swingSpecFor(move, { kind, comboIndex: kind === "basic" ? (e.comboIndex ?? 0) : null });
+    const spec = this.swingSpecFor(move, { kind, comboIndex: kind === "basic" ? (e.comboIndex ?? 0) : null }, eventRate(e));
     this.world.playSwing({ ...spec, from, angle, own, actorId: e.actorId, elapsedMs: Math.max(0, this.serverNow - e.startedAt) });
     if (kind === "skill" && e.angle !== undefined) this.world.setSwingAngle?.(e.actorId, e.moveId, e.angle);
     if (e.path) this.world.setStrikePath?.(e.actorId, e.moveId, e.path);
@@ -2420,7 +2428,7 @@ export class FieldScene extends Phaser.Scene {
     const q = this.queuedSwing;
     if (q && q.requestId === e.requestId) {
       const kind: AttackKind = isSkillMove(e.moveId) ? "skill" : "basic";
-      q.spec = this.swingSpecFor(move, { kind, comboIndex: kind === "basic" ? (e.comboIndex ?? 0) : null });
+      q.spec = this.swingSpecFor(move, { kind, comboIndex: kind === "basic" ? (e.comboIndex ?? 0) : null }, eventRate(e));
       if (e.angle !== undefined) q.hitAngle = e.angle;
     } else if (matched && e.angle !== undefined) {
       // (G16.8) ภาพเริ่มไปแล้ว: พัดดาบกวาดใช้มุมที่เซิร์ฟเวอร์ตรวจโดน
@@ -2573,6 +2581,8 @@ export class FieldScene extends Phaser.Scene {
       this.novicePanel.update(g,this.link.state?.players.get(this.link.sessionId)?.level??1);
     }
     this.noviceJobLabel = g.combat?.profile === "novice" ? ({novice:"Novice",warrior:"Warrior",mage:"Mage",archer:"Archer"}[g.jobId] ?? "Novice") : undefined;
+    this.ownRate = attackRate(g.combat);
+    this.gate.setRate(this.ownRate);
     // (ลูกทีม ก 14 ธ.ค.) เก็บแค่มานาไว้ทาย "no-mp" ก่อนส่งสกิล
     this.maxMp = g.maxMp;
     this.knownMp = g.mp;

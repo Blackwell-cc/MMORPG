@@ -78,7 +78,8 @@ import { playerAttackMultiplier } from "@upclass/shared/data/progression.ts";
 import { attackFactor, defenseFactor, referenceCombatStats } from "@upclass/shared/rules/derived-stats.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
 import { noviceModeOn } from "../growth/novice-mode.ts";
-import { noviceDefenseFactor, noviceClassOf } from "@upclass/shared/rules/novice.ts";
+import { noviceDefenseFactor, noviceClassOf, monsterArmorFactor } from "@upclass/shared/rules/novice.ts";
+import { attackRate, castTimeFactor, speedsUp } from "@upclass/shared/rules/attack-speed.ts";
 import { changeFirstClass } from "../growth/change-job.ts";
 import { seatMpRegen } from "../growth/combat-stats.ts";
 // (ลูกทีม ก 14 ธ.ค. ขั้น 2) มานาและ Job EXP จากการล่า · ตัวเลขอยู่ใน data/growth.ts
@@ -1127,6 +1128,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       return;
     }
     const p = rt.state;
+    // (G4.28) ตีไวและร่ายเวทไวของสาย Novice: อ่านครั้งเดียวตอนท่าเริ่ม ค่าที่เปลี่ยนกลางท่าไม่ขยับจังหวะที่ต่อคิวไว้
+    const speedStats = rt.growth.noviceProfile ? seatCombatStats(rt.growth, p.level) : undefined;
+    const speed = attackRate(speedStats);
     if (experimental) {
       rt.growth.mp -= experimental.mp;
       rt.growth.markDirty();
@@ -1165,23 +1169,26 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const m = target!;
       const move = experimental?.move ?? (thorns ? ARCHER_THORNS : seed ? ARCHER_SEED : rain ? ARCHER_RAIN : brand ? ARCHER_BRAND : tempest ? ARCHER_TEMPEST : pierce ? ARCHER_PIERCE : volley ? ARCHER_VOLLEY : p.archerTrial ? ARCHER_BASIC : MAGE_BASIC);
       const buffs=this.mageBuffs.get(rt);
-      const haste=experimental && buffs && buffs.haste>startAt ? 1-buffs.hastePct : 1;
+      // (G4.28) ร่ายเวทไวคูณเข้าตัวเร่งเดิมของเวท 541 (จังหวะโดนและคูลดาวน์) · ตีปกติกับสกิลที่ไม่มีคูลดาวน์ใช้ตีไว (rate)
+      const haste=experimental ? (buffs && buffs.haste>startAt ? 1-buffs.hastePct : 1) * castTimeFactor(speedStats) : 1;
+      const rate=!experimental && speedsUp(msg.kind, move) ? speed : 1;
       if (experimental) rt.skillReadyAt.set(trialMageCooldownId(move.moveId), startAt + move.cooldownMs*haste);
       const rank = volley || pierce || tempest ? this.skillRank(rt, move.moveId) : 0;
       if (pierce) rt.skillReadyAt.set(PIERCE.id, startAt + ARCHER_PIERCE.cooldownMs);
       if (!experimental && msg.kind === "skill" && move.cooldownMs > 0) rt.skillReadyAt.set(move.moveId,startAt + move.cooldownMs);
       p.facing = angleTo(p, m.state);
-      rt.actionEndsAt = startAt + move.durationMs;
+      rt.actionEndsAt = startAt + move.durationMs / rate;
       event.moveId = move.moveId;
       event.targetId = m.id;
       event.angle = p.facing;
-      event.resolvesAt = startAt + move.beats[0]!.atMs*haste;
+      event.resolvesAt = startAt + move.beats[0]!.atMs*haste/rate;
+      if (rate !== 1) event.rate = rate;
       const cast = new CastProgress(0);
       if (p.archerTrial) aimMark(rt,cast,m.id,m.spawnSeq,move.moveId,this.skillRank(rt,MARK.id));
       if (PULSE_MOVES.has(move.moveId)) cast.pulse = startPulse(rt,this.skillRank(rt,PULSE.id));
       if (seed || thorns) cast.dewEvery = dewInterval(this.skillRank(rt,DEW.id));
       move.beats.forEach((beat, hitIndex) => this.pendingHits.push({
-        at: startAt + beat.atMs*haste, sessionId: rt.sessionId, actionId, hitIndex, targetId: m.id,
+        at: startAt + beat.atMs*haste/rate, sessionId: rt.sessionId, actionId, hitIndex, targetId: m.id,
         move, beat, angle: p.facing, cast, mage: { spawn: m.spawnSeq },
         ...(experimental ? { mage541: { attack: experimental, origin: { x:p.x,y:p.y }, focus: { x:m.state.x,y:m.state.y }, targetSpawn:m.spawnSeq }, baseDamage:beat.damage } : {}),
         ...(pierce ? { baseDamage: pierceDamage(rank) } : {}),
@@ -1206,11 +1213,12 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const target = pickLockTarget(p, aim, alive, beat.reach, msg.targetId, WARRIOR_COMBAT.reachTolerance);
       p.facing = target ? angleTo(p, target) : aimAngle;
       rt.comboIndex = index;
-      rt.comboEndsAt = startAt + move.durationMs;
-      rt.actionEndsAt = startAt + move.durationMs;
+      rt.comboEndsAt = startAt + move.durationMs / speed;
+      rt.actionEndsAt = startAt + move.durationMs / speed;
       event.moveId = move.moveId;
       event.comboIndex = index;
-      event.resolvesAt = startAt + beat.atMs;
+      event.resolvesAt = startAt + beat.atMs / speed;
+      if (speed !== 1) event.rate = speed;
       // ไม่มีมอนในระยะ: ยังฟันได้ (ฟันวืด) แต่ไม่มีจังหวะโดนให้ตัดสิน
       if (target) {
         event.targetId = target.id;
@@ -1619,8 +1627,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       baseDamage: Math.round(basePower * factor * (execute ? 1 + B.cleave.executePct / 100 : 1) * (1 + (counter + banner) / 100) * (vulnerable ? 1.1 : 1)),
       level: rt.state.level,
       rng: this.rng,
-      criticalChance: effects ? stats.critPct / 100 : WARRIOR_COMBAT.criticalChance,
-      criticalMultiplier: WARRIOR_COMBAT.criticalMultiplier,
+      // (G4.28) สาย Novice: โอกาสและดาเมจคริติคอลจากค่าพลังเสมอ แม้สวิตช์ผลอุปกรณ์ปิด · ทางอื่นเหมือนเดิม
+      criticalChance: rt.growth.noviceProfile || effects ? stats.critPct / 100 : WARRIOR_COMBAT.criticalChance,
+      criticalMultiplier: rt.growth.noviceProfile ? (stats.critDamagePct ?? WARRIOR_COMBAT.criticalMultiplier * 100) / 100 : WARRIOR_COMBAT.criticalMultiplier,
       attackFactor: power,
     });
     // Rain uses the same roll as the shooter's basic attack, then takes one share.
@@ -1660,6 +1669,12 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       }
     }
     if (factor !== 1) hit.side = true;
+    // (G4.28) เกราะมอนและเจาะเกราะของสาย Novice: คูณครั้งเดียวต่อการโดน ก่อนโล่และ BREAK
+    // ส่วนที่มาจากการโดนนี้ (ฝน หนาม เมล็ด ระเบิด ถ่าน ล่า ผลอุปกรณ์ เวท 541 และไฟไหม้แต่ละจังหวะที่เข้าทางนี้) รวมอยู่ใน damage แล้ว
+    if (rt.growth.noviceProfile && damage > 0) {
+      const armor = monsterArmorFactor(m.def.level ?? 1, stats.penetrationPct ?? 0);
+      if (armor !== 1) damage = Math.max(1, Math.round(damage * armor));
+    }
     const shieldDef = m.shielded ? undefined : m.shieldDef;
     // BREAK can clear the windup, so resolve an interrupt before draining the shield.
     if (!m.shielded && h.beat.interrupt && m.interrupt()) {
@@ -2571,7 +2586,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private hitPlayer(sid: string, rt: PlayerRuntime, attack: PendingAttack, damage: number, from: Point, sourceKey?:string, by?: MonsterBrain) {
     const p = rt.state;
     // (ลูกทีม ก 13 ธ.ค.) ช่วงหลบของ Dash: ท่าพลาด ดาเมจ 0 ไม่ตัดการฟื้นเลือด ทุกคนเห็นว่าหลบ
-    if (rt.dash.dodging(this.now) || (damage > 0 && openingClass(rt.growth) && this.rng() < dodgePct(equippedStats(rt.growth).agi) / 100)) {
+    // (G4.28) สาย Novice หลบตามค่าหลบ (สุ่มเฉพาะตัวที่มีโอกาส) · คลาสทดลองเดิมและตัวเดิมเหมือนเดิมทุกอย่าง
+    const noviceDodge = damage > 0 && rt.growth.noviceProfile ? seatCombatStats(rt.growth, p.level).dodgePct ?? 0 : 0;
+    if (rt.dash.dodging(this.now) || (damage > 0 && openingClass(rt.growth) && this.rng() < dodgePct(equippedStats(rt.growth).agi) / 100)
+      || (noviceDodge > 0 && this.rng() < noviceDodge / 100)) {
       const miss: HitEvent = { actionId: attack.actionId, hitIndex: 0, targetId: sid, targetKind: "player", damage: 0, critical: false, hpAfter: p.hp, killed: false, dodged: true };
       this.sendPlayerHit(sid, rt, from, by, miss);
       return;
