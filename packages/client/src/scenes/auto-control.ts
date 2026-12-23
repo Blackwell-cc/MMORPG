@@ -6,7 +6,8 @@ import { skillReach } from "@upclass/shared/rules/combat.ts";
 import { canPayMp } from "@upclass/shared/rules/mana.ts";
 import { archerRange, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
-import { distance, huntSupplies, autoChoice, autoLoad, autoSaved, canHunt, huntOrder, huntingSkills, autoArea, autoSites, AreaSync,
+import { NEAR_BOX, inBox, nearCentre } from "@upclass/shared/rules/near-box.ts";
+import { distance, huntSupplies, autoChoice, autoLoad, autoSaved, canHunt, huntOrder, huntingSkills, autoArea, autoSites, AreaSync, SITE_SKIP_MS, siteTaken, siteWait,
   type AutoChoice, type AutoSite, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
 import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, releaseStalled, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
@@ -53,7 +54,9 @@ interface Host {
 /** origin ตั้งตอนกดเริ่มเท่านั้น: เปลี่ยนรัศมีระหว่างล่าใช้จุดเริ่มเดิม · lostAt = เวลาที่สัญญาณ/สถานะห้องเริ่มหาย (G12.15) */
 type Run = { mapId:string; origin:Point; party:string|undefined; following:string|undefined; focus?:string; next:number; lostAt?:number; paused?:string;
   /** (G18.69) จุดเกิดที่กำลังเดินไปหรือยืนรอ (เดินอิสระแล้วไม่เห็นเป้า) */
-  site?:string };
+  site?:string;
+  /** (G18.73) เริ่มยืนรอที่จุดเกิดนั้นเมื่อไร (ไม่มีอะไรให้ตี) */
+  siteWaitAt?:number };
 
 /** ผู้ช่วยส่งคำสั่งผ่านเส้นทางเดียวกับผู้เล่น ไม่มี timer ทำงานหลังปิดฉาก */
 export class AutoControl {
@@ -292,13 +295,27 @@ export class AutoControl {
     // (G12.16) ตัวที่ข้ามไว้ตายหรือหายไป (คนอื่นฆ่า แล้วเกิดใหม่รหัสเดิม): ตีได้อีก
     releaseStalled(this.stalled, this.avoid, id => mobs.some(m => m.id === id));
     // ข้ามมอนที่ถูกตีแล้ว "เฉพาะ" ตัวที่มีผู้เล่นอื่นอยู่ใกล้ (ผู้เล่นอื่นกำลังสู้อยู่) · มอนที่เราเองตีทิ้งไว้หรือที่สกิลกวาดโดนเพิ่ม ต้องไม่ถูกทิ้งให้ยืนนิ่ง
-    const others: Point[] = [];
-    state.players?.forEach((q) => { if (q.id !== me.id && q.hp > 0) others.push({x:q.x,y:q.y}); });
+    const others: (Point & {id:string})[] = [];
+    state.players?.forEach((q) => { if (q.id !== me.id && q.hp > 0) others.push({x:q.x,y:q.y,id:q.id}); });
+    // (G18.73) จุดเกิดที่คนอื่นอยู่ใกล้กว่าเรา (เท่ากันตัดสินด้วยรหัส) และกล่องใกล้ตัวของเรา (กล่องเดียวกับที่ห้องส่งมอน)
+    const taken = (s:Point) => siteTaken(me, others, s);
+    const size = layoutFor(r.mapId) ?? FIRST_MAP;
+    const centre = nearCentre(me, size);
+    const seen = (p:Point) => inBox(centre, p, NEAR_BOX.add);
     const order = huntOrder({me,anchor,config:c,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,archer:!!me.archerTrial,archerReach:archerRange(me,serverNow),mobs,drops,ready,focus:r.focus,sites:this.siteList(),site:r.site,
-      avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(this.sightOf(r.mapId),me,p),water:waterBetween(r.mapId)});
+      avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(this.sightOf(r.mapId),me,p),water:waterBetween(r.mapId),seen,taken});
     // (G18.69) จำจุดเกิดที่เลือก (ไม่เดินสลับจุด) · เห็นเป้าแล้วเลิกจำ
     if (order.kind === "approach" && order.id.startsWith("site:")) r.site = order.id;
+    else if (order.kind === "wait" && order.site) r.site = order.site;
     else if (order.kind !== "wait") delete r.site;
+    // (G18.73) ยืนรอที่จุดเกิดราว 5 วินาทีไม่มีอะไรให้ตี: ข้ามจุดนี้ 15 วินาที ไปจุดถัดไป
+    const waiting = siteWait(order, r.siteWaitAt, now);
+    if (waiting.give) {
+      this.avoid.set(waiting.give, now + SITE_SKIP_MS);
+      delete r.site;
+      delete r.siteWaitAt;
+    } else if (waiting.waitAt === undefined) delete r.siteWaitAt;
+    else r.siteWaitAt = waiting.waitAt;
     if (order.kind === "attack") {
       // (G12.16) ตีไม่เข้า เช่นยิงข้ามลำธารแล้วเซิร์ฟเวอร์คืนเลือดเต็มทุกครั้ง: ข้ามตัวนี้ไปตัวถัดไป ไม่หยุดล่า ไม่ขึ้นข้อความ
       if (this.stall.attack(order.target, now)) {
