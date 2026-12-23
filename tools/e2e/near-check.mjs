@@ -303,16 +303,22 @@ const monsterTable = (p) => p.eval(`(() => { const o = {}; __upclass.scene.link.
 const AUTO_TRACE_JS = `(() => { const sc = __upclass.scene; if (sc.__at) return true; const at = sc.__at = { stops: [], samples: [], hits: [] };
   const a = sc.auto, l = sc.link; const meOf = () => l.state?.players.get(l.sessionId);
   const stop0 = a.stop.bind(a);
-  a.stop = (reason) => { if (a.active) { const p = meOf(); at.stops.push({ t: Math.round(performance.now()), reason, hp: p?.hp, maxHp: p?.maxHp, x: Math.round(p?.x ?? -1), y: Math.round(p?.y ?? -1), windowOpen: a.open }); } return stop0(reason); };
+  // ตอนหยุด: เลเวล HP ยา HP ที่เหลือ มอนที่อยู่ใกล้ (160 px) และจำนวนครั้งที่โดนตีใน 5 วินาทีก่อนหยุด
+  a.stop = (reason) => { if (a.active) { const p = meOf(); let potions = 0; sc.bag.forEach((it) => { if (String(it.itemTypeId).startsWith("potion.hp")) potions += it.qty; });
+      const near = []; l.state?.monsters.forEach((m, k) => { if (p && m.hp > 0 && m.mode !== "dead" && Math.hypot(m.x - p.x, m.y - p.y) < 160) near.push(k + ":" + m.mode); });
+      const since = Date.now() - 5000, hitsOnMe = sc.hitLog.filter((h) => h.targetId === l.sessionId && h.receivedAt >= since);
+      at.stops.push({ t: Math.round(performance.now()), reason, level: p?.level, hp: p?.hp, maxHp: p?.maxHp, potionsHp: potions, x: Math.round(p?.x ?? -1), y: Math.round(p?.y ?? -1), windowOpen: a.open,
+        roam: !!a.config?.roam, nearMonsters: near, hitsOnMe5s: hitsOnMe.length, damageOnMe5s: hitsOnMe.reduce((n, h) => n + (h.damage ?? 0), 0), attackers5s: [...new Set(hitsOnMe.map((h) => h.actionId))].length }); } return stop0(reason); };
   const hl = sc.hitLog, push0 = hl.push.bind(hl);
   hl.push = (...es) => { for (const e of es) { try { const m = l.state.monsters.get(e.targetId), me = meOf(), cam = sc.cameras.main.worldView;
-      at.hits.push({ t: Math.round(performance.now()), action: e.actionId, id: e.targetId, shown: e.shown, killed: !!e.killed,
+      let mine = false; if (m && me) { let best = Infinity, who = null; l.state.players.forEach((q, k) => { const d = Math.hypot(q.x - m.x, q.y - m.y); if (q.hp > 0 && d < best) { best = d; who = k; } }); mine = who === l.sessionId; }
+      at.hits.push({ t: Math.round(performance.now()), action: e.actionId, id: e.targetId, mine, shown: e.shown, killed: !!e.killed,
         d: m && me ? Math.round(Math.hypot(m.x - me.x, m.y - me.y)) : null, depth: m ? Math.round(Math.min(m.x - cam.x, cam.right - m.x, m.y - cam.y, cam.bottom - m.y)) : null }); } catch {} }
     if (at.hits.length > 3000) at.hits.shift(); return push0(...es); };
   setInterval(() => { try { const st = l.state; if (!st) return; const me = meOf(), r = a.run, R = (a.config?.radius ?? 15) * 64, o = r?.origin;
     let alive = 0, inArea = 0; st.monsters.forEach((m) => { if (m.hp > 0 && m.mode !== "dead") { alive++; if (o && Math.hypot(m.x - o.x, m.y - o.y) <= R) inArea++; } });
     const f = r?.focus ? st.monsters.get(r.focus) : undefined;
-    at.samples.push({ t: Math.round(performance.now()), on: !!r, paused: r?.paused ?? null, focus: r?.focus ?? null, fd: f && me ? Math.round(Math.hypot(f.x - me.x, f.y - me.y)) : null,
+    at.samples.push({ t: Math.round(performance.now()), on: !!r, roam: !!a.config?.roam, radius: a.config?.radius, paused: r?.paused ?? null, focus: r?.focus ?? null, fd: f && me ? Math.round(Math.hypot(f.x - me.x, f.y - me.y)) : null,
       known: st.monsters.size, alive, inArea, hp: me?.hp, x: Math.round(me?.x ?? -1), y: Math.round(me?.y ?? -1) });
     if (at.samples.length > 6000) at.samples.shift(); } catch {} }, 250);
   return true; })()`;
@@ -321,12 +327,12 @@ const pageNow = (p) => p.eval("Math.round(performance.now())");
 const traceOf = async (p, t0, t1) => {
   const at = await p.eval(`(() => { const a = __upclass.scene.__at, own = new Set(__upclass.swings.filter((s) => s.own).map((s) => s.actionId));
     const w = (x) => x.t >= ${t0} && x.t <= ${t1};
-    return { stops: a.stops.filter(w), samples: a.samples.filter(w), hits: a.hits.filter(w).map((h) => ({ ...h, own: own.has(h.action) })) }; })()`);
+    return { stops: a.stops.filter(w), samples: a.samples.filter(w), hits: a.hits.filter(w).map((h) => ({ ...h, own: h.mine || own.has(h.action) })) }; })()`);
   const s = at.samples; let idle = 0, longestIdle = 0, lastT = t0;
   for (const x of s) { idle = x.on && !x.focus ? idle + (x.t - lastT) : 0; lastT = x.t; longestIdle = Math.max(longestIdle, idle); }
   const nums = (k) => s.map((x) => x[k]).filter((v) => typeof v === "number");
   const own = at.hits.filter((h) => h.own);
-  return { stops: at.stops, samples: s.length, onShare: s.length ? Math.round(100 * s.filter((x) => x.on).length / s.length) : 0, longestNoTargetMs: longestIdle,
+  return { stops: at.stops, samples: s.length, mode: [...new Set(s.filter((x) => x.on).map((x) => (x.roam ? "roam" : `circle ${x.radius} m`)))], onShare: s.length ? Math.round(100 * s.filter((x) => x.on).length / s.length) : 0, longestNoTargetMs: longestIdle,
     paused: [...new Set(s.map((x) => x.paused).filter(Boolean))], minHp: Math.min(...nums("hp")), down: s.some((x) => x.hp <= 0),
     known: [Math.min(...nums("known")), Math.max(...nums("known"))], inArea: [Math.min(...nums("inArea")), Math.max(...nums("inArea"))],
     ownHits: own.length, ownKills: own.filter((h) => h.killed).length, ownNotShown: own.filter((h) => !h.shown).length,
