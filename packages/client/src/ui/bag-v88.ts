@@ -26,7 +26,7 @@ import { HUD_ASSETS } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
 import { combatIcons, statChrome, v109Art } from "../art/ui/v109-art.ts";
 import { D2_BOARD_IMAGE, D2_CLOSE, D2_COLORS as C, D2_CREST, D2_TYPE as T, d2Art, d2ArtUrls, d2BoardImageScaled, d2BorderImage } from "../art/ui/v86-art.ts";
-import { laterPicture } from "../art/ui/board-picture.ts";
+import { laterPicture, needWindowPictures, whenPicturesFree, windowPicture } from "../art/ui/board-picture.ts";
 import { V97_BAG_ICON, V97_EMPTY_SLOT, V97_GLADE, V97_POINTER, V97_SHADOW, V97_STEP_ICON, loadV97Art, v97Art, v97EmptySlotUrls } from "../art/ui/v97-art.ts";
 import { WORN_ICON, wornIconUrls } from "../art/ui/item-art.ts";
 import {
@@ -119,10 +119,8 @@ const POPUP_EQUIP_EXTRA = 44;
 
 /** โหลดภาพไว้ก่อน (ถือ Image ไว้ ภาพอยู่ในหน่วยความจำ ช่องที่ใช้ url เดียวกันวาดได้ทันที) */
 function preloadImage(url: string): HTMLImageElement {
-  const i = new Image();
-  i.decoding = "async";
-  i.src = url;
-  return i;
+  // (G9.80 ต่อ 2) ภาพของหน้าต่างที่ยังปิด: รอภาพในจอแรกครบ · เปิดหน้าต่าง = เริ่มทันที (board-picture.ts)
+  return windowPicture(url);
 }
 
 interface CharUi {
@@ -271,6 +269,7 @@ export class V88Windows {
 
   open(key: PanelKey = "bag"): void {
     if (this.isShown(key)) return;
+    needWindowPictures();
     if (!this.opened) {
       this.opened = true;
       this.v97Art = loadV97Art();
@@ -329,9 +328,10 @@ export class V88Windows {
    * เปิดหน้าต่างก่อนนั้น = open() โหลดทันทีเหมือนเดิม (loadV97Art โหลดครั้งเดียว เรียกซ้ำไม่โหลดใหม่)
    */
   warmArt(): void {
-    whenIdle(() => {
+    // (G9.80 ต่อ 2) และรอภาพในจอแรกกับรอบจอครบก่อน (ภาพรอบจอยังมาหลังจอเปิด)
+    whenPicturesFree(() => whenIdle(() => {
       this.v97Art = loadV97Art();
-    });
+    }));
   }
 
   /** (G15.32) ปุ่ม "เลือกอาชีพ" ในหน้าตัวละคร · open ไม่ใส่ = ซ่อนปุ่ม (ไม่ใช่ Novice หรือยังไม่ถึง Lv.10) */
@@ -739,7 +739,8 @@ export class V88Windows {
     const b = el("button", `v88-stat-btn ${cls} d2-abs`, p);
     b.type = "button";
     place(b, x, y, V88_STAT.rows.button, V88_STAT.rows.h);
-    const icon = img(v97Art(cls === "less" ? "minus" : "plus"), "d2-step-ico", b);
+    // (G9.80 ต่อ 2) ไอคอนในหน้าต่างที่ยังปิด: รอภาพในจอแรกครบ · เปิดหน้าต่าง = เริ่มทันที
+    const icon = windowPicture(v97Art(cls === "less" ? "minus" : "plus"), img("", "d2-step-ico", b, true));
     icon.setAttribute("aria-hidden", "true");
     icon.width = icon.height = V97_STEP_ICON;
     b.setAttribute("aria-label", aria);
@@ -829,7 +830,7 @@ export class V88Windows {
       b.type = "button";
       skin(b, "tab");
       place(b, 25.5, 252 + i * 66.5, 137, 56);
-      img(v97Art(V97_BAG_ICON[c]), "v88-cat-img", b).setAttribute("aria-hidden", "true");
+      windowPicture(v97Art(V97_BAG_ICON[c]), img("", "v88-cat-img", b, true)).setAttribute("aria-hidden", "true");
       el("span", "", b).textContent = TH.v88.categories[c] ?? c;
       b.dataset.cat = c;
       b.addEventListener("click", () => {
@@ -866,7 +867,7 @@ export class V88Windows {
     pop.style.setProperty("--v88-board", d2BoardImageScaled(0.84));
     keepInside(pop);
     // ลูกศร V97 (24 × 12) วางที่ arrowX − 12 · ขึ้น = ซ้อนขอบบนกรอบ 2 หน่วย · ลง = ซ้อนขอบล่าง (openDetail)
-    const arrow = img(v97Art("pointer-up"), "v88-arrow", pop);
+    const arrow = windowPicture(v97Art("pointer-up"), img("", "v88-arrow", pop, true));
     arrow.setAttribute("aria-hidden", "true");
     const ico = el("div", "v88-pop-ico d2-abs", pop);
     skin(ico, "slot-item");
@@ -1465,7 +1466,7 @@ export class V88Windows {
       /** (G15.26) หน้าต่างที่แสดงอยู่ */
       shown: { character: this.isShown("character"), bag: this.isShown("bag") },
       artReady: [...this.preload, ...this.v97Art].every((i) => i.complete && i.naturalWidth > 0),
-      artMissing: [...this.preload, ...this.v97Art].filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.src),
+      artMissing: [...this.preload, ...this.v97Art].filter((i) => i.src && i.complete && i.naturalWidth === 0).map((i) => i.src),
       fit: { ...this.fit },
       panels: { character: this.isShown("character") ? boxOf(this.panels.character) : null, bag: this.isShown("bag") ? boxOf(this.panels.bag) : null },
       hidden: [...V88_HIDDEN],

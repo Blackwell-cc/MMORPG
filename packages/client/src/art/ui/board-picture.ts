@@ -65,6 +65,48 @@ export function whenPicturesFree(start: () => void): void {
   if (free) start();
   else waiting.push(start);
 }
+
+// (G9.80 ต่อ 2 · หัวหน้าสั่ง 23 ธ.ค.) ภาพของหน้าต่างที่ยังปิดซึ่งเดิมโหลดตอนสร้างฉาก (ไอคอนสกิล/ปุ่ม v109 ช่องว่าง v97 รูปคนขาย
+// ปุ่มกระดาน): วัดที่ 1.6 Mbps ~1.1 MB ขอพร้อมกันที่ 34–39 วินาที ต่อคิวยาวถึง 68 วินาที แย่งภาพในจอแรก
+// ตอนนี้รอกติกาเดียวกับกรอบนี้ · หน้าต่างเปิด (needWindowPictures หรือกรอบขึ้นจอ) = เริ่มทั้งหมดทันที
+// ของที่ HUD บนจอแรกใช้ (เช่นไอคอนสกิลบนแถบลัด) เรียก startPicture เอง: เริ่มทันทีเหมือนเดิม
+const held = new Map<HTMLImageElement, string>();
+
+/** ภาพของหน้าต่างที่ยังปิด: ตั้ง src เมื่อภาพในจอแรกครบ (ปล่อยแล้ว = ทันที) · img = รูปในหน้าต่าง (ไม่ใส่ = รูปโหลดล่วงหน้า) */
+export function windowPicture(url: string, img: HTMLImageElement = new Image()): HTMLImageElement {
+  img.decoding = "async";
+  if (free) img.src = url;
+  else held.set(img, url);
+  return img;
+}
+
+/** ภาพนี้ขึ้นจอแล้ว (เช่นไอคอนสกิลบนแถบลัด): เริ่มทันทีแม้ยังรออยู่ · ไม่ได้รอ = ไม่ทำอะไร */
+export function startPicture(img: HTMLImageElement): void {
+  const url = held.get(img);
+  if (url === undefined) return;
+  held.delete(img);
+  img.src = url;
+}
+
+/** ภาพที่ยังรออยู่ (ไว้ตรวจ) */
+export function heldPictures(): number {
+  return held.size;
+}
+
+/** หน้าต่างเปิดแล้ว: ทุกภาพที่รออยู่เริ่มทันที (กรอบกระดาน ภาพหน้าต่าง แผ่นหมวก) */
+export function needWindowPictures(): void {
+  install();
+  release();
+}
+
+function release(): void {
+  startBoard();
+  if (free) return;
+  free = true;
+  for (const [img, url] of held) img.src = url;
+  held.clear();
+  for (const start of waiting.splice(0)) start();
+}
 let installed = false;
 
 /** ไฟล์นี้รอ (ไม่โหลดล่วงหน้าตอนสร้างหน้าต่าง) · ใช้กรองรายการโหลดล่วงหน้าของกระเป๋าและร้าน */
@@ -85,17 +127,12 @@ export function boardPictureStarted(): boolean {
 /** (FieldScene ทุกเฟรม) on = ยังรอ · ปล่อยแล้วเริ่มโหลด (เริ่มครั้งเดียว ไม่ยกเลิก) */
 export function holdBoardPicture(on: boolean): void {
   install();
-  if (on) return;
-  startBoard();
-  if (free) return;
-  free = true;
-  for (const start of waiting.splice(0)) start();
+  if (!on) release();
 }
 
-/** หน้าต่างที่ใช้กรอบนี้ขึ้นจอแล้ว: เริ่มโหลดทันทีแม้ยังรออยู่ */
+/** หน้าต่างที่ใช้กรอบนี้ขึ้นจอแล้ว: เริ่มโหลดทันทีแม้ยังรออยู่ · (G9.80 ต่อ 2) พร้อมภาพหน้าต่างที่รออยู่ */
 export function needBoardPicture(): void {
-  install();
-  startBoard();
+  needWindowPictures();
 }
 
 function startBoard(): void {

@@ -111,6 +111,63 @@ test("G9.80 cont. 2 other waiting pictures (the hat sheet) start once, together 
   }
 });
 
+test("G9.80 cont. 2 closed windows' pictures wait for the first view; a window opening starts them all at once; the hotbar's own icons start at once", async () => {
+  const { m, restore } = await fresh("windows");
+  try {
+    const skill = m.windowPicture("/art/v109/skill-thrust.png");
+    const portrait = m.windowPicture("/art/v81/npc/portraits/smith.webp");
+    const dom = { src: "", decoding: "" } as unknown as HTMLImageElement;
+    assert.equal(m.windowPicture("/art/v97/plus.png", dom), dom, "รูปในหน้าต่าง: คืนตัวเดิม");
+    let hat = 0;
+    m.whenPicturesFree(() => hat++);
+    m.holdBoardPicture(true);
+    assert.equal(skill.src, "", "จอแรกยังรอ: ยังไม่ขอไฟล์");
+    assert.equal(m.heldPictures(), 3);
+    m.startPicture(skill); // แถบลัดบนจอแรกวาดไอคอนนี้
+    assert.equal(skill.src, "/art/v109/skill-thrust.png");
+    assert.equal(portrait.src, "");
+    m.startPicture(skill); // ซ้ำ = ไม่ทำอะไร
+    m.needWindowPictures(); // เปิดหน้าต่างก่อนปล่อย
+    assert.equal(portrait.src, "/art/v81/npc/portraits/smith.webp");
+    assert.equal(dom.src, "/art/v97/plus.png");
+    assert.equal(hat, 1, "ของที่รออื่น ๆ เริ่มด้วย");
+    assert.equal(m.boardPictureStarted(), true, "กรอบกระดานเริ่มด้วย");
+    assert.equal(m.heldPictures(), 0);
+    assert.equal(m.windowPicture("/art/v97/minus.png").src, "/art/v97/minus.png", "ปล่อยแล้ว = ขอทันที");
+  } finally {
+    restore();
+  }
+  const later = await fresh("windows-release");
+  try {
+    const icon = later.m.windowPicture("/art/v109/btn-primary.png");
+    later.m.holdBoardPicture(true);
+    assert.equal(icon.src, "");
+    later.m.holdBoardPicture(false); // ภาพในจอแรกและรอบจอครบ
+    assert.equal(icon.src, "/art/v109/btn-primary.png");
+  } finally {
+    later.restore();
+  }
+});
+
+test("G9.80 cont. 2 the bag, shop and skill window build their pictures held; opening starts them; the hotbar's skill icons still start at once", () => {
+  const bag = src("ui/bag-v88.ts");
+  const shop = src("ui/shop-d2.ts");
+  const skill = src("ui/skill-window.ts");
+  assert.match(bag, /function preloadImage\(url: string\): HTMLImageElement \{[^}]*return windowPicture\(url\);/);
+  assert.match(bag, /open\(key: PanelKey = "bag"\): void \{\s*if \(this\.isShown\(key\)\) return;\s*needWindowPictures\(\);/);
+  assert.match(bag, /whenPicturesFree\(\(\) => whenIdle\(/, "ภาพ v97 ทั้งชุดหลังจอแรก: รอภาพรอบจอด้วย");
+  assert.match(shop, /PORTRAIT\.smith, PORTRAIT\.prim\]\.map\(\(url\) => windowPicture\(url\)\)/);
+  assert.match(shop, /openShop\(view: ShopView, onClose\?: \(\) => void\): void \{\s*needWindowPictures\(\);/);
+  assert.match(skill, /skillChrome\.map\(v109Art\)\]\.map\(\(url\) => windowPicture\(url\)\)/);
+  assert.match(skill, /const image = windowPicture\(url, img\("", "skw-node-ico", btn, true\)\);/);
+  assert.match(skill, /skillImage\(id: string\)[^{]*\{\s*const image = this\.images\.get\(id\);[\s\S]*?if \(image\) startPicture\(image\);/);
+  assert.match(skill, /open\(archer = false\): void \{\s*if \(this\.opened\) return;\s*needWindowPictures\(\);/);
+  // รูปที่ยังรอ (ไม่มี src) ไม่นับว่าหาย
+  for (const s of [bag, shop]) assert.match(s, /filter\(\(i\) => i\.src && i\.complete && i\.naturalWidth === 0\)/);
+  // HUD บนจอแรกไม่เปลี่ยน: แถบลัด รูปตัวละคร ปุ่มเมนู ไม่ใช้ windowPicture
+  assert.doesNotMatch(src("art/hud/art-hud.ts"), /windowPicture/);
+});
+
 test("G9.80 board picture: the stand-in has the real picture's size and layout, so every window keeps its own slices and edge widths", () => {
   const png = readFileSync(new URL("../public/art/v71/quest/quest-board.png", import.meta.url));
   const size = [png.readUInt32BE(16), png.readUInt32BE(20)];

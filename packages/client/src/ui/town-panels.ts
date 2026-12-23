@@ -27,12 +27,13 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: str
   return node;
 }
 
-export function img(src: string, className: string, parent?: HTMLElement): HTMLImageElement {
+export function img(src: string, className: string, parent?: HTMLElement, later = false): HTMLImageElement {
   const i = el("img", className, parent);
   i.alt = "";
   i.draggable = false;
   i.decoding = "async";
-  i.src = src;
+  // (G9.80 ต่อ 2) later = ยังไม่ใส่ src (ผู้เรียกใส่เองตอนปล่อยภาพ · board-picture windowPicture)
+  if (!later) i.src = src;
   return i;
 }
 
