@@ -12,7 +12,7 @@ const label = {warrior:"Warrior", mage:"Mage", archer:"Archer"};
 export type DetailRow = [string, string, string?, string?];
 // (G4.29 · แชมป์ ทีม G 23 ธ.ค.) ค่าใหม่ของทาง Novice: บอกว่าแต้มไหนเพิ่ม และค่าไหนยังไม่มีผลในเกม (logic/novice-live.ts)
 const NOT_YET = "ยังไม่มีผลในเกม";
-const by = (stat: string, per: number, cap: string, live: boolean) => `${stat} +1 → +${per}% (สูงสุด ${cap})${live ? "" : ` · ${NOT_YET}`}`;
+const by = (stat: string, per: number, cap: string) => `${stat} +1 → +${per}% (สูงสุด ${cap})`;
 
 /** แถวของกล่องรายละเอียด (แยกจากการวาด เพื่อทดสอบได้) */
 export function detailRows(source: PreviewSource, add: StatPlan, role: OpeningClass, maxMp: number): { rows: DetailRow[]; footer: string } {
@@ -55,30 +55,39 @@ export function detailRows(source: PreviewSource, add: StatPlan, role: OpeningCl
 
   /** (G4.29) ทาง Novice: ค่าจาก S2C.growth.combat · ค่าหลังจัดแต้มจากสูตรเดียวกับเซิร์ฟเวอร์ (combatAfter) */
   function noviceRows(): { rows: DetailRow[]; footer: string } {
-    const crit = WARRIOR_COMBAT.criticalMultiplier * 100;
+    // คำอธิบาย: แต้มไหนเพิ่มเท่าไร · ค่านี้ทำอะไรในเกม (สวิตช์ปิด = บอกว่ายังไม่มีผล)
+    const note = (how: string, key: string, what: string) => `${how} · ${noviceLive(key) ? what : NOT_YET}`;
     rows.push(["การโจมตีปกติ", ""]);
     line(mage ? "พลังโจมตีเวท" : "พลังโจมตี", mage ? c.matk : c.atk, mage ? next.matk : next.atk, "",
       mage ? "INT +1 → +1" : role === "archer" ? "DEX +1 → +1 (ธนู)" : "STR +1 → +1");
-    rows.push(["ความเร็วโจมตี", cycle.perSecond.toFixed(2)+" ครั้ง/วิ", undefined, noviceLive("attackSpeedPct") ? undefined : "รอบท่าตีธรรมดาตอนนี้"]);
-    pct("ตีไว", c.attackSpeedPct, next.attackSpeedPct, by("AGI", NOVICE.attackSpeedPerAgi, `${100 + NOVICE.attackSpeedCap}%`, noviceLive("attackSpeedPct")));
-    if (mage) pct("ร่ายเวทไว", c.castSpeedPct, next.castSpeedPct, by("DEX", NOVICE.castSpeedPerDex, `${100 + NOVICE.castSpeedCap}%`, noviceLive("castSpeedPct")));
+    // ความเร็วโจมตีเป็นครั้งต่อวินาที: รอบท่าตีธรรมดา × ตีไว (สวิตช์ปิด = รอบท่าเดิม)
+    const rate = (v: typeof c) => noviceLive("attackSpeedPct") ? (v.attackSpeedPct ?? 100) / 100 : 1;
+    const perSecond = (v: typeof c) => (cycle.perSecond * rate(v)).toFixed(2);
+    rows.push(["ความเร็วโจมตี", perSecond(c) + " ครั้ง/วิ", perSecond(next) !== perSecond(c) ? perSecond(next) + " ครั้ง/วิ" : undefined]);
+    pct("ตีไว", c.attackSpeedPct, next.attackSpeedPct, note(by("AGI", NOVICE.attackSpeedPerAgi, `${100 + NOVICE.attackSpeedCap}%`), "attackSpeedPct", "ตีธรรมดาและสกิลที่ไม่มีคูลดาวน์เร็วขึ้น"));
+    // ร่ายเวทไวมีผลกับสกิลเมจเท่านั้น จึงแสดงเฉพาะ Mage
+    if (mage) pct("ร่ายเวทไว", c.castSpeedPct, next.castSpeedPct, note(by("DEX", NOVICE.castSpeedPerDex, `${100 + NOVICE.castSpeedCap}%`), "castSpeedPct", "ร่ายสกิลเมจเร็วขึ้น คูลดาวน์สั้นลง"));
     rows.push([mage ? "เวลาร่ายก่อนปล่อย" : role==="archer" ? "เวลาง้างธนู" : "เวลาถึงจังหวะฟัน", Math.round(first.atMs)+" มิลลิวินาที"]);
     line("ระยะโจมตีแรก", first.reach, first.reach, " px");
-    pct("โอกาสคริติคอล", c.critPct, next.critPct, by("LUK", NOVICE.critPerLuk, `${NOVICE.critCap}%`, noviceLive("critPct")));
-    // ความแรงคริติคอล: เซิร์ฟเวอร์ยังใช้ ×1.5 คงที่ จึงแสดงค่าที่เกมใช้จริง ไม่ใช่ค่าตามสูตร LUK
-    if (noviceLive("critDamagePct")) pct("ความแรงคริติคอล", c.critDamagePct, next.critDamagePct, `LUK +1 → +${NOVICE.critDamagePerLuk}%`);
+    pct("โอกาสคริติคอล", c.critPct, next.critPct, note(by("LUK", NOVICE.critPerLuk, `${NOVICE.critCap}%`), "critPct", "ทุกการโจมตีที่คริติคอลได้"));
+    // ความแรงคริติคอล: สวิตช์ปิด = เกมยังใช้ ×1.5 คงที่ จึงแสดงค่าที่เกมใช้จริง ไม่ใช่ค่าตามสูตร LUK
+    const crit = WARRIOR_COMBAT.criticalMultiplier * 100;
+    if (noviceLive("critDamagePct")) pct("ความแรงคริติคอล", c.critDamagePct, next.critDamagePct, `LUK +1 → +${NOVICE.critDamagePerLuk}% · ดาเมจตอนติดคริติคอล`);
     else line("ความแรงคริติคอล", crit, crit, "%", `ตอนนี้คงที่ ${crit}% · LUK เพิ่มความแรง ${NOT_YET}`);
-    pct("เจาะเกราะ", c.penetrationPct, next.penetrationPct, `ไม่นับเกราะมอนตามเปอร์เซ็นต์นี้ · ${by("DEX", NOVICE.penetrationPerDex, `${NOVICE.penetrationCap}%`, noviceLive("penetrationPct"))}`);
+    // เจาะเกราะ: เกราะมอนเท่าเลเวลมอน ผลจึงต่างตามมอน ไม่บอกเป็นดาเมจกี่เปอร์เซ็นต์
+    pct("เจาะเกราะ", c.penetrationPct, next.penetrationPct, note(by("DEX", NOVICE.penetrationPerDex, `${NOVICE.penetrationCap}%`), "penetrationPct", "ไม่นับเกราะมอนส่วนนี้ · มอนเลเวลต่ำเกราะน้อย จึงได้ผลน้อย"));
     rows.push(["การป้องกันและการฟื้นตัว",""]);
     line("HP สูงสุด", c.maxHp, next.maxHp, "", `VIT +1 → +${NOVICE.hpPerVit}`);
     // MP สูงสุดจากแถบตัวละคร (รวมอุปกรณ์) · ส่วนที่จะเพิ่มจากแต้ม INT คิดจากสูตร
     const mpGain = (next.maxMp ?? 0) - (c.maxMp ?? 0);
     line("MP สูงสุด", maxMp, maxMp + mpGain, "", `INT +1 → +${NOVICE.mpPerInt}`);
     line("พลังป้องกัน", c.def, next.def, "", "ลดดาเมจที่โดน · VIT +1 → +1");
-    line("พลังป้องกันเวท", c.mdef, next.mdef, "", `INT +1 → +1${noviceLive("mdef") ? "" : " · ยังไม่มีมอนที่โจมตีด้วยเวท จึงยังไม่มีผล"}`);
-    pct("โอกาสหลบ", c.dodgePct, next.dodgePct, `AGI +1 → +${NOVICE.dodgePerAgi}% (สูงสุด ${NOVICE.dodgeCap}%)${noviceLive("dodgePct") ? "" : ` · ${NOT_YET}`}`);
+    line("พลังป้องกันเวท", c.mdef, next.mdef, "", note("INT +1 → +1", "mdef", "ลดดาเมจเวทที่โดน").replace(NOT_YET, "ยังไม่มีมอนที่โจมตีด้วยเวท จึงยังไม่มีผล"));
+    pct("โอกาสหลบ", c.dodgePct, next.dodgePct, note(by("AGI", NOVICE.dodgePerAgi, `${NOVICE.dodgeCap}%`), "dodgePct", "โอกาสที่มอนตีพลาด"));
     rows.push(["พุ่งหลบ", "Shift"]);
-    return { rows, footer: "ค่าที่เขียนว่า \"ยังไม่มีผลในเกม\" คิดตามสูตรแล้ว แต่เซิร์ฟเวอร์ยังไม่ใช้\nความเร็ววัดจากรอบท่าต่อเนื่อง ดาเมจก่อนคริติคอลและโบนัสโล่แตก" };
+    // บอกในท้ายกล่องเฉพาะเมื่อมีค่าที่ปิดสวิตช์อยู่ (พลังป้องกันเวทบอกในบรรทัดของตัวเองแล้ว)
+    const off = (["attackSpeedPct", "castSpeedPct", "critPct", "critDamagePct", "penetrationPct", "dodgePct"] as const).some((k) => !noviceLive(k));
+    return { rows, footer: (off ? `ค่าที่เขียนว่า "${NOT_YET}" คิดตามสูตรแล้ว แต่เซิร์ฟเวอร์ยังไม่ใช้\n` : "") + "ความเร็ววัดจากรอบท่าต่อเนื่อง ดาเมจก่อนคริติคอลและโบนัสโล่แตก" };
   }
 }
 

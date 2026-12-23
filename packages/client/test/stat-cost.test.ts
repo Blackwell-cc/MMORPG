@@ -172,6 +172,7 @@ import { previewText, statPreview, TH_PENDING, type PreviewSource } from "../src
 import { combatRows } from "../src/logic/combat-stats-view.ts";
 import { detailRows } from "../src/ui/combat-details.ts";
 import { NOVICE_LIVE } from "../src/logic/novice-live.ts";
+import { basicCycle } from "@upclass/shared/rules/class-opening.ts";
 
 const previewOf = (added: Partial<StatBlock>, level = 10, job: "novice" | "warrior" | "mage" | "archer" = "novice"): PreviewSource => {
   const a = { ...zero(), ...added };
@@ -203,48 +204,54 @@ test("G4.29 legacy + keeps the old look: no badge, no hint, title is the effect 
   assert.deepEqual([none.off, none.title], [true, ""]);
 });
 
-test("G4.29 +AGI +LUK +DEX show their new values and say which ones the server does not use yet", () => {
+test("G4.29 +AGI +LUK +DEX show their new values; only magic defence says it has no effect yet", () => {
   const p = previewOf({ agi: 5, luk: 5, dex: 5 });
   const agi = statPreview(p, { agi: 1 });
   assert.deepEqual(Object.fromEntries(agi.map((l) => [l.key, l.delta])), { attackSpeedPct: 0.6, dodgePct: 0.3 });
-  assert.equal(previewText("agi", agi), `AGI +1 → ตีไว +0.6% ${TH_PENDING} · โอกาสหลบ +0.3% ${TH_PENDING}`);
+  assert.equal(previewText("agi", agi), "AGI +1 → ตีไว +0.6% · โอกาสหลบ +0.3%");
   const luk = statPreview(p, { luk: 1 });
   assert.deepEqual(Object.fromEntries(luk.map((l) => [l.key, l.delta])), { critPct: 0.4, critDamagePct: 1 });
-  assert.equal(previewText("luk", luk), `LUK +1 → โอกาสคริติคอล +0.4% · ความแรงคริติคอล +1% ${TH_PENDING}`, "crit chance is live, crit damage is not");
+  assert.equal(previewText("luk", luk), "LUK +1 → โอกาสคริติคอล +0.4% · ความแรงคริติคอล +1%");
+  const int = statPreview(p, { int: 1 });
+  assert.equal(previewText("int", int), `INT +1 → พลังโจมตีเวท +1 · พลังป้องกันเวท +1 ${TH_PENDING} · MP สูงสุด +2`, "no monster attacks with magic yet");
   const mage = statPreview(previewOf({ dex: 5 }, 10, "mage"), { dex: 1 });
   assert.deepEqual(Object.fromEntries(mage.map((l) => [l.key, l.delta])), { penetrationPct: 0.5, castSpeedPct: 0.5 }, "cast speed is Mage only");
   assert.deepEqual(Object.fromEntries(statPreview(p, { dex: 1 }).map((l) => [l.key, l.delta])), { penetrationPct: 0.5 }, "Novice DEX: no ATK, no cast speed");
   // every line marked pending is exactly a value the server does not use
-  for (const l of [...agi, ...luk, ...mage]) assert.equal(!!l.pending, !(NOVICE_LIVE as Record<string, boolean>)[l.key], l.key);
+  for (const l of [...agi, ...luk, ...mage, ...int]) assert.equal(!!l.pending, (NOVICE_LIVE as Record<string, boolean>)[l.key] === false, l.key);
 });
 
 test("G4.29 combat rows: attack speed gets its value for Novice; legacy rows unchanged", () => {
   const rows = Object.fromEntries(combatRows(noviceCombat(10, "novice", { agi: 10 })).map((r) => [r.id, r]));
   assert.equal(rows["stat-aspd"]!.value, "106%");
-  assert.match(rows["stat-aspd"]!.hint, /^AGI \+1 → ตีไว \+0\.6% \(สูงสุด 140%\) · ยังไม่มีผลในเกม$/);
-  assert.match(rows["stat-crit"]!.hint, /^LUK \+1 → \+0\.4% \(สูงสุด 60%\) · ตีแรง ×1\.5$/);
+  assert.equal(rows["stat-aspd"]!.hint, "AGI +1 → +0.6% (สูงสุด 140%) · ตีธรรมดาและสกิลที่ไม่มีคูลดาวน์เร็วขึ้น");
+  assert.equal(rows["stat-crit"]!.hint, "LUK +1 → +0.4% (สูงสุด 60%) · ตีแรง 150% (LUK +1 → +1%)");
   const legacy = Object.fromEntries(combatRows({ atk: 10, def: 1, matk: 1, mdef: 1, maxHp: 50, critPct: 5, live: true }).map((r) => [r.id, r]));
   assert.equal(legacy["stat-aspd"]!.value, "—");
   assert.equal(legacy["stat-aspd"]!.hint, "ยังไม่มีระบบนี้");
 });
 
-test("G4.29 details sheet: new rows with a one-line note, planned values, nothing claims an unused effect", () => {
+test("G4.29 details sheet: new rows with a one-line note and planned values; Mage-only cast speed", () => {
   const p = previewOf({ agi: 5, luk: 5, dex: 5, int: 3 }, 10, "mage");
   const plan = { ...emptyPlan(), agi: 1, luk: 1, dex: 1, int: 1 };
   const { rows, footer } = detailRows(p, plan, "mage", 40);
   const by = Object.fromEntries(rows.map((r) => [r[0], r]));
-  assert.deepEqual(by["ตีไว"], ["ตีไว", "103%", "103.6%", "AGI +1 → +0.6% (สูงสุด 140%) · ยังไม่มีผลในเกม"]);
+  assert.deepEqual(by["ตีไว"], ["ตีไว", "103%", "103.6%", "AGI +1 → +0.6% (สูงสุด 140%) · ตีธรรมดาและสกิลที่ไม่มีคูลดาวน์เร็วขึ้น"]);
+  const perSecond = basicCycle("mage").perSecond;
+  // attacks per second = the basic cycle × attack speed; the arrow shows only when the rounded number changes
+  const now = (perSecond * 1.03).toFixed(2), after = (perSecond * 1.036).toFixed(2);
+  assert.deepEqual(by["ความเร็วโจมตี"]!.slice(0, 3), ["ความเร็วโจมตี", now + " ครั้ง/วิ", after !== now ? after + " ครั้ง/วิ" : undefined]);
   // Mage DEX = 5 + 5 put in + 3 from the class = 13: 8 above 5 → 4% (the class bonus counts for the effect, not for the cost)
-  assert.deepEqual(by["ร่ายเวทไว"]!.slice(0, 3), ["ร่ายเวทไว", "104%", "104.5%"]);
-  assert.deepEqual(by["โอกาสคริติคอล"], ["โอกาสคริติคอล", "7%", "7.4%", "LUK +1 → +0.4% (สูงสุด 60%)"]);
-  assert.deepEqual(by["ความแรงคริติคอล"]!.slice(0, 3), ["ความแรงคริติคอล", "150%", undefined], "the game still uses ×1.5");
-  assert.match(by["ความแรงคริติคอล"]![3]!, /ยังไม่มีผลในเกม/);
-  assert.deepEqual(by["เจาะเกราะ"]!.slice(0, 3), ["เจาะเกราะ", "4%", "4.5%"]);
-  assert.match(by["พลังป้องกันเวท"]![3]!, /ยังไม่มีมอนที่โจมตีด้วยเวท/);
-  assert.deepEqual(by["โอกาสหลบ"]!.slice(0, 3), ["โอกาสหลบ", "3%", "3.3%"]);
+  assert.deepEqual(by["ร่ายเวทไว"], ["ร่ายเวทไว", "104%", "104.5%", "DEX +1 → +0.5% (สูงสุด 140%) · ร่ายสกิลเมจเร็วขึ้น คูลดาวน์สั้นลง"]);
+  assert.deepEqual(by["โอกาสคริติคอล"], ["โอกาสคริติคอล", "7%", "7.4%", "LUK +1 → +0.4% (สูงสุด 60%) · ทุกการโจมตีที่คริติคอลได้"]);
+  assert.deepEqual(by["ความแรงคริติคอล"], ["ความแรงคริติคอล", "155%", "156%", "LUK +1 → +1% · ดาเมจตอนติดคริติคอล"]);
+  // penetration: no damage percentage promised (a monster's DEF equals its level)
+  assert.deepEqual(by["เจาะเกราะ"], ["เจาะเกราะ", "4%", "4.5%", "DEX +1 → +0.5% (สูงสุด 50%) · ไม่นับเกราะมอนส่วนนี้ · มอนเลเวลต่ำเกราะน้อย จึงได้ผลน้อย"]);
+  assert.deepEqual(by["พลังป้องกันเวท"]![3], "INT +1 → +1 · ยังไม่มีมอนที่โจมตีด้วยเวท จึงยังไม่มีผล");
+  assert.deepEqual(by["โอกาสหลบ"], ["โอกาสหลบ", "3%", "3.3%", "AGI +1 → +0.3% (สูงสุด 15%) · โอกาสที่มอนตีพลาด"]);
   assert.deepEqual(by["MP สูงสุด"]!.slice(0, 3), ["MP สูงสุด", "40", "42"]);
-  assert.match(footer, /ยังไม่มีผลในเกม/);
+  assert.doesNotMatch(footer, /ยังไม่มีผล/, "every switch but magic defence is on");
   assert.equal(detailRows(previewOf({}, 10, "warrior"), emptyPlan(), "warrior", 30).rows.some((r) => r[0] === "ร่ายเวทไว"), false, "cast speed only for Mage");
-  // every note that names a value not in use says so
-  for (const key of ["ตีไว", "ร่ายเวทไว", "เจาะเกราะ", "โอกาสหลบ"]) assert.match(by[key]![3]!, /ยังไม่มีผลในเกม/, key);
+  // only magic defence says it has no effect
+  assert.deepEqual(rows.filter((r) => /ยังไม่มีผล/.test(r[3] ?? "")).map((r) => r[0]), ["พลังป้องกันเวท"]);
 });
