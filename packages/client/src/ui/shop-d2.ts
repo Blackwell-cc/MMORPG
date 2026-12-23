@@ -30,6 +30,7 @@ import {
   d2Fit,
   type D2SpriteId,
 } from "../art/ui/v86-art.ts";
+import { boardPictureReady, laterPicture } from "../art/ui/board-picture.ts";
 import {
   V97_AUTO_PANEL,
   V97_SHOP_FILTER,
@@ -225,7 +226,8 @@ export class D2Shop {
   private readonly stopSmoothing: () => void;
   /** ภาพ D2 ที่โหลดล่วงหน้า (ถือไว้ให้โหลดจนจบ) · ภาพ V97 โหลดตอนเปิดครั้งแรก (loadV97Art) · read().artReady บอกว่าครบหรือยัง */
   private v97Art: readonly HTMLImageElement[] = [];
-  private readonly preload: HTMLImageElement[] = [...d2ArtUrls(), PORTRAIT.smith, PORTRAIT.prim].map((url) => {
+  // (G9.80 ต่อ) กรอบกระดาน (1.1 MB) ไม่โหลดตอนสร้าง: รอหลังจอเปิด หรือเปิดหน้าต่างแล้วโหลดทันที (board-picture.ts)
+  private readonly preload: HTMLImageElement[] = [...d2ArtUrls().filter((u) => !laterPicture(u)), PORTRAIT.smith, PORTRAIT.prim].map((url) => {
     const i = new Image();
     i.decoding = "async";
     i.src = url;
@@ -1510,7 +1512,7 @@ export class D2Shop {
     const q = <E extends Element>(root: Element, sel: string) => [...root.querySelectorAll<E>(sel)];
     return {
       open: this.isOpen,
-      artReady: [...this.preload, ...this.v97Art].every((i) => i.complete && i.naturalWidth > 0),
+      artReady: [...this.preload, ...this.v97Art].every((i) => i.complete && i.naturalWidth > 0) && boardPictureReady(),
       artMissing: [...this.preload, ...this.v97Art].filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.src),
       mode: this.mode,
       bagOpen: this.bagOpen,

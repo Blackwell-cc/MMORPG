@@ -11,6 +11,7 @@ import { WARP_COST, type WarpResult } from "@upclass/shared/data/warp.ts";
 import Phaser from "phaser";
 import { followLoader, startArrival } from "../ui/loading.ts";
 import { holdMapPictures } from "../art/ui/map-picture.ts";
+import { holdBoardPicture } from "../art/ui/board-picture.ts";
 
 import { NoviceChoice } from "../ui/class-choice.ts";
 
@@ -1029,6 +1030,8 @@ export class FieldScene extends Phaser.Scene {
     // (G9.80 ต่อ) หลังจอเปิดยังรอจนไฟล์ภาพในจอและรอบจอมาครบ หรือ 10 วินาที (ไฟล์เดียวกับภาพรองของพื้น ดู MapArt.picturesFree)
     const picturesFree = !this.arrival && !this.transferScreen?.isShown && (this.world.mapPicturesFree?.() ?? true);
     holdMapPictures(!picturesFree);
+    // (G9.80 ต่อ) กรอบกระดาน quest-board.png (กระดานภารกิจ AUTO คลัง ร้าน กระเป๋า) รอแบบเดียวกัน · เปิดหน้าต่างก่อนนั้น = โหลดทันที มีกรอบสำรอง
+    holdBoardPicture(!picturesFree);
     // (G9.80) เสียงจริงโหลดหลังจอแรกเปิด · (G9.80 ต่อ) พร้อมภาพแผนที่ทั้งแมพ (ต้องใช้เสียงก่อนนั้น cue() เริ่มเอง)
     if (picturesFree && !this.soundsStarted) {
       this.soundsStarted = true;

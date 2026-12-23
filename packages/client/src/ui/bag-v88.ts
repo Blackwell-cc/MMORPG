@@ -26,6 +26,7 @@ import { HUD_ASSETS } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
 import { combatIcons, statChrome, v109Art } from "../art/ui/v109-art.ts";
 import { D2_BOARD_IMAGE, D2_CLOSE, D2_COLORS as C, D2_CREST, D2_TYPE as T, d2Art, d2ArtUrls, d2BoardImageScaled, d2BorderImage } from "../art/ui/v86-art.ts";
+import { laterPicture } from "../art/ui/board-picture.ts";
 import { V97_BAG_ICON, V97_EMPTY_SLOT, V97_GLADE, V97_POINTER, V97_SHADOW, V97_STEP_ICON, loadV97Art, v97Art, v97EmptySlotUrls } from "../art/ui/v97-art.ts";
 import { WORN_ICON, wornIconUrls } from "../art/ui/item-art.ts";
 import {
@@ -168,7 +169,8 @@ export class V88Windows {
   private readonly panels: Record<PanelKey, HTMLElement>;
   /** ภาพที่หน้าต่างใช้ (โหลดไว้ตั้งแต่เริ่ม) · ภาพ V97 โหลดตอนเปิดครั้งแรก (loadV97Art) · read().artReady */
   // (G7.115) + ภาพช่องว่าง 7 ช่องของหน้าตัวละคร (~60 KB) ไม่รอ loadV97Art ตอนเปิดครั้งแรก
-  private readonly preload: HTMLImageElement[] = [...d2ArtUrls(), ...statChrome.map(v109Art), HUD_ASSETS.hero.url, HUD_ASSETS.icons.url, ...v97EmptySlotUrls()].map(preloadImage);
+  // (G9.80 ต่อ) กรอบกระดาน (1.1 MB) ไม่โหลดตอนสร้าง: รอหลังจอเปิด หรือเปิดหน้าต่างแล้วโหลดทันที (board-picture.ts)
+  private readonly preload: HTMLImageElement[] = [...d2ArtUrls().filter((u) => !laterPicture(u)), ...statChrome.map(v109Art), HUD_ASSETS.hero.url, HUD_ASSETS.icons.url, ...v97EmptySlotUrls()].map(preloadImage);
   /** (G7.115) ไอคอนของที่สวมอยู่ โหลดตั้งแต่ setEquipped ครั้งแรก (ตอนเข้าเกม) ถือไว้ให้ภาพอยู่ในหน่วยความจำ · คีย์ = url */
   private readonly wornArt = new Map<string, HTMLImageElement>();
   private opened = false;
