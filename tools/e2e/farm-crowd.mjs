@@ -216,6 +216,11 @@ async function waitFor(what, fn, timeoutMs = 30_000, every = 150) {
 }
 
 const me = (page) => page.read("__upclass.predicted() ?? false");
+/** ตัวละครใหม่เจอหน้าตั้งชื่อก่อน · สคริปต์นี้ไม่ได้ทดสอบหน้านั้น: กดยืนยันชื่อจาก ?name= ทันที (แบบ bag-hover.mjs) */
+const AUTO_NAME_JS = `(() => { setInterval(() => { try {
+  const n = globalThis.__upclass?.naming?.(); if (!n || n.flow.phase !== "editing") return;
+  if (n.flow.error === "taken") n.flow.setText(n.flow.text + Math.floor(Math.random() * 10));
+  n.submit(); } catch {} }, 150); })()`;
 async function walk(page, x, y, timeoutMs = 40_000) {
   const startAt = await page.eval(`(() => { const sc = __upclass.scene; const p = __upclass.predicted(); if (!p) return false;
     const t = performance.now(); return sc.clickMove.start(p, { x: ${x}, y: ${y}, kind: "ground" }, t) ? t : "no-route"; })()`);
@@ -277,6 +282,7 @@ const blockedSeen = [];
 try {
   log(`farm-crowd.mjs · ${MAP} · ${CLIENT} · เซิร์ฟเวอร์ ${GAME_PORT} · ${SIZE} · ชื่อ ${NAME} · ผลที่ ${OUT}`);
   // f1
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: AUTO_NAME_JS });
   await page.send("Page.navigate", { url: `${CLIENT}/?slot=farm${RUN}&name=${encodeURIComponent(NAME)}&mute=1&port=${GAME_PORT}` });
   const entered = await waitFor("เข้าแมพ", async () => {
     const v = await page.read("(() => { const sc = __upclass?.scene; return sc && sc.link.status === 'connected' && sc.mapId && __upclass.predicted() ? { map: sc.mapId } : false; })()");
