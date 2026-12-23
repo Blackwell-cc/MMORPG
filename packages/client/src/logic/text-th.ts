@@ -141,7 +141,8 @@ export const TH = {
   hp: (hp: number, max: number) => `HP ${Math.max(0, Math.round(hp))}/${Math.round(max)}`,
   perf: (fps: number, players: number, monsters: number, pingMs: number) =>
     `เฟรมเรต ${Math.round(fps)} · ผู้เล่น ${players} · มอนใกล้ตัว ${monsters} · หน่วง ${Math.round(pingMs)} ms`,
-  expGained: (n: number) => `+${n} EXP`,
+  /** pct = มอนเลเวลต่ำกว่าเรามาก ได้ EXP ไม่เต็ม (G4.27) */
+  expGained: (n: number, pct?: number) => pct ? `+${n} EXP (มอนเลเวลต่ำ ได้ ${pct}%)` : `+${n} EXP`,
   levelUp: (level: number) => `เลเวลอัป! ตอนนี้เลเวล ${level}`,
   picked: (name: string, qty: number) => `เก็บ ${name} ×${qty} แล้ว`,
   nothingToPick: "ไม่มีของใกล้ ๆ ให้เก็บ",
@@ -168,7 +169,7 @@ export const TH = {
     sweepKey: "Q",
     // แชทระบบ (บรรทัดละเหตุการณ์ที่เซิร์ฟเวอร์ยืนยัน)
     chatEntered: (mapName: string) => `เข้าสู่${mapName}`,
-    chatExp: (n: number) => `ได้รับ ${n} Base EXP`,
+    chatExp: (n: number, pct?: number) => pct ? `ได้รับ ${n} Base EXP (มอนเลเวลต่ำกว่าเรา ได้ ${pct}%)` : `ได้รับ ${n} Base EXP`,
     chatLevel: (level: number) => `เลเวลอัปเป็น Lv. ${level}`,
     chatPicked: (name: string, qty: number) => `${name} ×${qty}`,
     /** ท่ามอนโดนตอนช่วงหลบของ Dash (HitEvent.dodged ของทีม ก): ลอยเหนือตัวแทนเลขดาเมจ */

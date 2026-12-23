@@ -47,7 +47,7 @@ import { SHADOWVEIL_PAVILION, EMBERCLIFF_FLATS, FROSTGLASS_BASIN, SPIRIT_WRECK, 
 import { WARRIOR_BASH, SHIELD_ADVANCE } from "@upclass/shared/data/warrior.ts";
 import type { MoveBeat, MoveDef } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
-import { expAfterLevelGap, expToNextLevel } from "@upclass/shared/data/progression.ts";
+import { expAfterLevelGap, expToNextLevel, levelGapPct } from "@upclass/shared/data/progression.ts";
 import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import {
   SKILL_STUN_FALLBACK_MS,
@@ -1927,7 +1927,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const rewardId = killRewardId(this.roomId, m.id, life, row.playerId);
       // (G4.27) มอนที่เลเวลต่ำกว่าผู้เล่นมาก ให้ EXP และ Job EXP น้อยลง คิดแยกรายคนในปาร์ตี้
       const gap = (exp: number) => expAfterLevelGap(exp, rt.state.level, m.def.level ?? 1);
-      this.grantKillExp(rt, m.id, rewardId, gap(row.exp), gap(job));
+      this.grantKillExp(rt, m.id, rewardId, gap(row.exp), gap(job), levelGapPct(rt.state.level, m.def.level ?? 1));
       // (G11.3) คืนมานาจากการล่าเฉพาะคนที่ตีเอง · ส่วนแบ่งปาร์ตี้ได้ EXP อย่างเดียว (ไม่มีปาร์ตี้ = ทุกแถวตีเอง)
       if (!row.byDamage) continue;
       this.refundHuntMp(rt, row.playerId === killerId ? cast : undefined);
@@ -1989,7 +1989,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
    * EXP และ Job EXP ของรางวัลเดียวกัน บันทึกในรายการเดียว (rewardId เดิมไม่บวกซ้ำ ค่าไม่ถอยหลัง)
    * Job Lv ตันที่ GROWTH.job.maxLevel (applyJobExpGain) · Job ขึ้นได้แต้มสกิลเอง (คิดจาก Job Lv ใน S2C.growth)
    */
-  private grantKillExp(rt: PlayerRuntime, monsterId: string, rewardId: string, gained: number, jobGained: number) {
+  private grantKillExp(rt: PlayerRuntime, monsterId: string, rewardId: string, gained: number, jobGained: number, expPct = 100) {
     const p = rt.state;
     const r = applyExpGain(p.level, p.exp, gained);
     p.level = r.level;
@@ -2012,6 +2012,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       playerId: rt.playerId,
       monsterId,
       expGained: gained,
+      ...(expPct < 100 ? { expPct } : {}),
       level: r.level,
       exp: r.exp,
       expToNext: r.expToNext,

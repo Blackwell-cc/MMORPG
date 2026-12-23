@@ -20,11 +20,13 @@ export const EXP_TO_NEXT: readonly number[] = [
 export const LOW_MONSTER_EXP: readonly { below: number; pct: number }[] = [
   { below: 11, pct: 10 }, { below: 8, pct: 40 }, { below: 5, pct: 70 },
 ];
+/** เปอร์เซ็นต์ EXP ที่ผู้เล่นเลเวลนี้ได้จากมอนเลเวลนั้น */
+export function levelGapPct(playerLevel: number, monsterLevel: number): number {
+  return LOW_MONSTER_EXP.find((row) => playerLevel - monsterLevel >= row.below)?.pct ?? 100;
+}
 /** EXP (หรือ Job EXP) ที่ได้หลังคิดระยะห่างเลเวล · ปัดลง แต่ไม่ต่ำกว่า 1 ถ้าเดิมมี */
 export function expAfterLevelGap(exp: number, playerLevel: number, monsterLevel: number): number {
-  if (!(exp > 0)) return 0;
-  const pct = LOW_MONSTER_EXP.find((row) => playerLevel - monsterLevel >= row.below)?.pct ?? 100;
-  return Math.max(1, Math.floor((exp * pct) / 100));
+  return exp > 0 ? Math.max(1, Math.floor((exp * levelGapPct(playerLevel, monsterLevel)) / 100)) : 0;
 }
 
 /** EXP ที่ต้องใช้ขึ้นเลเวลถัดไป คืน 0 เมื่อถึงเลเวลสูงสุดแล้ว */

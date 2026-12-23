@@ -2519,9 +2519,9 @@ export class FieldScene extends Phaser.Scene {
 
   private onReward(e: RewardEvent): void {
     if (!this.rewardsSeen.first(rewardKey(e))) return;
-    this.hud.notice(TH.expGained(e.expGained), "good");
+    this.hud.notice(TH.expGained(e.expGained, e.expPct), "good");
     if (e.leveledUp) this.hud.notice(TH.levelUp(e.level), "good");
-    this.hud.addChat?.({ kind: "combat", text: TH.r8.chatExp(e.expGained) });
+    this.hud.addChat?.({ kind: "combat", text: TH.r8.chatExp(e.expGained, e.expPct) });
     if (e.leveledUp) this.hud.addChat?.({ kind: "system", text: TH.r8.chatLevel(e.level) });
   }
 
