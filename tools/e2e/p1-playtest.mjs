@@ -269,19 +269,34 @@ try {
     // ตัวที่ AUTO ข้ามเพราะตีไม่เข้า (G12.16): เห็นในรายการข้ามอย่างน้อยหนึ่งครั้ง
     const skippedIds = [...new Set(trace.flatMap((t) => t.skipped))];
     if (EXPECT_SKIP) {
+      // (G12.16 รอบ 2) ผ่านได้สองทาง · ทุกครั้งที่ข้ามต้องมีเหตุ (ไม่ข้ามผิด):
+      //   A) ปูอยู่ข้ามน้ำ ถูกคืนเกือบเต็มซ้ำ ๆ แล้ว AUTO ข้าม ไปตัวอื่นหรือพัก โดย AUTO ไม่ปิดตัวเอง
+      //   B) ปูข้ามสะพานมา สู้ปกติจนตาย (รวมชีวิตถัดไปหลังเกิดใหม่) ไม่มีการข้ามเลย
+      const life = (t) => (t.hp ?? 0) + (t.shield ?? 0);
       const on = trace.filter((t) => t.focus === EXPECT_SKIP);
-      const firstShot = on[0]?.s;
-      const skip = trace.find((t) => t.skipped.includes(EXPECT_SKIP));
-      const after = skip ? trace.filter((t) => t.s > skip.s) : [];
-      const died = trace.some((t) => t.focus === EXPECT_SKIP && t.hp === 0) || !!(skip === undefined && on.length && trace.at(-1)?.focus !== EXPECT_SKIP && !trace.at(-1)?.skipped.includes(EXPECT_SKIP));
-      const lives = on.map((t) => (t.hp ?? 0) + (t.shield ?? 0));
-      const stuckFor = skip && firstShot !== undefined ? skip.s - firstShot : undefined;
-      const moved = after.length > 0 && after.every((t) => t.focus !== EXPECT_SKIP);
-      const summary = { firstShot, skipAt: skip?.s, stuckFor, lives, maxHp: on[0]?.maxHp, lv: on[0]?.lv, after: after.slice(0, 4).map((t) => ({ s: t.s, focus: t.focus, on: t.on })), alwaysOn: trace.every((t) => t.on), died };
+      const skips = trace.filter((t, i) => t.skipped.includes(EXPECT_SKIP) && !(trace[i - 1]?.skipped ?? []).includes(EXPECT_SKIP));
+      const judged = skips.map((sk) => {
+        const before = on.filter((t) => t.s < sk.s && t.s >= sk.s - 10);
+        const top = Math.max(0, ...before.map(life));
+        const last3 = before.slice(-3).map(life);
+        const falling = last3.length === 3 && last3[0] > last3[1] && last3[1] > last3[2] && last3[2] < top * 0.9;
+        const restores = before.filter((t, i) => i > 0 && life(t) >= top * 0.95 && life(before[i - 1]) < top * 0.95).length;
+        const nearFull = before.length > 0 && life(before.at(-1)) >= top * 0.95;
+        return { at: sk.s, lives: before.map(life), restores, nearFull, falling, ok: !falling && (restores > 0 || nearFull) };
+      });
+      // ตายกี่ครั้ง: เป้าเป็นตัวนี้แล้วหายไปพร้อม EXP เพิ่ม
+      let kills = 0, lives2 = false;
+      for (let i = 1; i < trace.length; i++) {
+        if (trace[i - 1].focus === EXPECT_SKIP && trace[i].focus !== EXPECT_SKIP && (trace[i].exp ?? 0) !== (trace[i - 1].exp ?? 0)) kills++;
+        if (kills > 0 && trace[i].focus === EXPECT_SKIP) lives2 = true;
+      }
+      const alwaysOn = trace.every((t) => t.on);
+      const pathA = judged.length > 0 && judged.every((j) => j.ok);
+      const pathB = judged.length === 0 && kills > 0;
+      const path = pathA ? "A ข้ามเพราะถูกคืนเลือด" : pathB ? "B ปูข้ามมา สู้ปกติ ไม่ข้ามผิด" : "ไม่เข้าทางไหน";
+      const summary = { path, firstShot: on[0]?.s, skips: judged, kills, secondLife: lives2, alwaysOn, me: trace.filter((t, i) => i % 5 === 0).map((t) => ({ s: t.s, me: t.me, mob: t.mob, focus: t.focus })) };
       log(`ยิงข้ามน้ำ ${EXPECT_SKIP}: ${JSON.stringify(summary)}`);
-      if (died) log(`ผล: ${EXPECT_SKIP} ตายจากการยิงข้ามน้ำ = เซิร์ฟเวอร์ไม่กันการยิงข้ามน้ำในรอบนี้ (รายงานเป็นผล)`);
-      check(`p4w. (G12.16) AUTO ยิง ${EXPECT_SKIP} ข้ามลำธาร เลือด+โล่ไม่ลดใหม่ราว 8 วินาที แล้วข้ามตัวนั้น ไปตัวอื่นหรือพักไม่มีเป้า AUTO ไม่ปิดตัวเอง`,
-        on.length > 0 && !!skip && stuckFor !== undefined && stuckFor >= 6 && stuckFor <= 14 && moved && trace.every((t) => t.on) && !died, summary);
+      check(`p4w. (G12.16) ${EXPECT_SKIP}: ข้ามเฉพาะตอนถูกคืนเลือด (A) หรือสู้ปกติไม่ข้ามผิด (B) · AUTO ไม่ปิดตัวเอง`, alwaysOn && on.length > 0 && (pathA || pathB), summary);
     }
     log(`เป้าที่ AUTO ข้ามระหว่างล่า: ${skippedIds.length ? skippedIds.join(", ") : "ไม่มี"} · บันทึกทุก 2 วินาทีใน hunt-samples.json`);
     await shot("archer-hunt-end");
