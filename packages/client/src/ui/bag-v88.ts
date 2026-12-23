@@ -60,7 +60,7 @@ import type { StatId } from "@upclass/shared";
 import { equipStateOf } from "../logic/equip.ts";
 import { addPoint, canAdd, canRemove, capStats, sightDexOf, emptyPlan, fitPlan, nextStep, planCost, planLeft, planToAdd, planTotal, removePoint, type StatPlan, type StatSource } from "../logic/stat-plan.ts";
 import { plusView, type PlusView } from "../logic/stat-cost-view.ts";
-import { fromGearText, PREVIEW_ROW, previewText, signed, statPreview, type PreviewSource } from "../logic/stat-preview.ts";
+import { fromGearText, PREVIEW_ROW, previewShort, previewText, signed, statPreview, type PreviewSource } from "../logic/stat-preview.ts";
 import { activeGearTotals, gearCombat, type GearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { BAG_CAPACITY, bagSlotCount } from "../logic/shop-cart.ts";
 import { TH } from "../logic/text-th.ts";
@@ -1358,8 +1358,10 @@ export class V88Windows {
       r.minus.disabled = busy || !canRemove(this.plan, r.id);
       // + ชี้แล้วบอกผลของแต้มถัดไป (ไม่มีอะไรเปลี่ยน = ไม่มีคำแนะนำ)
       // (G4.29) ทาง Novice บอกแต้มที่ใช้ด้วย: "ใช้ 2 แต้ม · STR +1 → พลังโจมตี +1" · ไม่พอ "ขาดอีก 1 แต้ม" · ค่าสูงสุดบอกว่าสูงสุดแล้ว
-      const effect = busy || !canAdd(src, this.plan, r.id) ? "" : previewText(r.id, statPreview(preview, { [r.id]: 1 }, planned));
-      const v = views[r.id] = plusView(r.id.toUpperCase(), nextStep(src, this.plan, r.id), effect, rising);
+      const step = busy || !canAdd(src, this.plan, r.id) ? [] : statPreview(preview, { [r.id]: 1 }, planned);
+      // ค่าที่หน้าต่างแสดง (รวมโบนัสอาชีพและอุปกรณ์) + ที่จัดไว้: ถ้าอยู่คนละขั้นแต้มกับค่าที่นับ คำแนะนำบอกค่าที่นับ
+      const shown = (this.growth?.stats?.[r.id] ?? src?.stats[r.id] ?? 0) + this.plan[r.id];
+      const v = views[r.id] = plusView(r.id.toUpperCase(), nextStep(src, this.plan, r.id), { effect: previewText(r.id, step), short: previewShort(step), shown }, rising);
       if (rising) {
         // ปุ่มที่แต้มไม่พอยังชี้และโฟกัสได้ เพื่อบอกว่าขาดกี่แต้ม (addPoint ไม่ลงแต้มให้อยู่แล้ว)
         r.plus.disabled = busy;
@@ -1374,7 +1376,13 @@ export class V88Windows {
       r.cost.textContent = busy ? "" : v.badge;
       r.cost.dataset.tone = v.tone;
     }
-    st.hint.textContent = !rising ? "" : this.hintStat ? views[this.hintStat].hint : TH.v88.statCostRule;
+    // (G4.29) บรรทัดเดียวไม่ล้น: ข้อความเต็มยาวเกิน = ใช้แบบสั้นลง (ข้อความเต็มอยู่ในคำแนะนำของปุ่ม) · หน้าต่างย่อด้วย scale จึงพอดีทุกขนาด
+    const listed = !rising ? [] : this.hintStat ? views[this.hintStat].hints : [TH.v88.statCostRule];
+    const hints = listed.length ? listed : [""];
+    for (const [i, text] of hints.entries()) {
+      st.hint.textContent = text;
+      if (i === hints.length - 1 || st.hint.scrollWidth <= st.hint.clientWidth + 1) break;
+    }
     const none = planTotal(this.plan) === 0;
     st.reset.disabled = busy || none;
     st.confirm.disabled = busy || none || !this.actions?.allocateStats;

@@ -83,11 +83,15 @@ export interface NextStep {
   missing: number;
   atCap: boolean;
   cap: number;
+  /** (G4.29) ทาง Novice: ค่าที่ใช้คิดแต้ม = 5 + แต้มที่ลงเอง + ที่จัดไว้ (ไม่นับโบนัสอาชีพ อุปกรณ์ และ DEX จากสกิล) */
+  counted?: number;
 }
 export function nextStep(src: StatSource | undefined, plan: StatPlan, id: StatId): NextStep | undefined {
   if (!src) return undefined;
   const cost = stepCost(src, plan, id), cap = capOf(src);
-  return { cost, missing: Math.max(0, cost - planLeft(src, plan)), atCap: src.stats[id] + plan[id] >= cap, cap };
+  const next: NextStep = { cost, missing: Math.max(0, cost - planLeft(src, plan)), atCap: src.stats[id] + plan[id] >= cap, cap };
+  if (src.added) next.counted = NOVICE.base[id] + src.added[id] + plan[id];
+  return next;
 }
 
 /** กด + ได้: แต้มที่เหลือพอสำหรับ +1 ครั้งถัดไป และค่าหลังจัดยังไม่ถึงเพดาน */

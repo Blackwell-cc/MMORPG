@@ -96,11 +96,11 @@ test("G4.29 every plan the + buttons allow, the server accepts with the same cos
 test("G4.29 not enough points: + is off and says how many are missing", () => {
   const src = novice({ str: 15 }, 1); // STR 20: next + costs 2, only 1 left
   assert.equal(canAdd(src, emptyPlan(), "str"), false);
-  assert.deepEqual(nextStep(src, emptyPlan(), "str"), { cost: 2, missing: 1, atCap: false, cap: NOVICE.statCap });
+  assert.deepEqual(nextStep(src, emptyPlan(), "str"), { cost: 2, missing: 1, atCap: false, cap: NOVICE.statCap, counted: 20 });
   assert.equal(addPoint(src, emptyPlan(), "str").str, 0, "pressing does nothing");
   assert.equal(canAdd(src, emptyPlan(), "agi"), true, "a cheap stat still fits");
   const afterAgi = addPoint(src, emptyPlan(), "agi");
-  assert.deepEqual(nextStep(src, afterAgi, "str"), { cost: 2, missing: 2, atCap: false, cap: NOVICE.statCap }, "the plan already used the last point");
+  assert.deepEqual(nextStep(src, afterAgi, "str"), { cost: 2, missing: 2, atCap: false, cap: NOVICE.statCap, counted: 20 }, "the plan already used the last point");
 });
 
 test("G4.29 at the cap the + is off and the step says so", () => {
@@ -168,10 +168,14 @@ test("G4.29 legacy characters (no novice profile) still pay 1 per point, exactly
 // ---- what the + button and the combat rows say (G4.29) ----
 import { noviceCombat } from "@upclass/shared/rules/novice.ts";
 import { plusView } from "../src/logic/stat-cost-view.ts";
-import { previewText, statPreview, TH_PENDING, type PreviewSource } from "../src/logic/stat-preview.ts";
+import { TH } from "../src/logic/text-th.ts";
+import { previewShort, previewText, statPreview, TH_PENDING, type PreviewSource } from "../src/logic/stat-preview.ts";
 import { combatRows } from "../src/logic/combat-stats-view.ts";
 import { detailRows } from "../src/ui/combat-details.ts";
 import { NOVICE_LIVE } from "../src/logic/novice-live.ts";
+import { basicCycle } from "@upclass/shared/rules/class-opening.ts";
+const live = (key: string) => (NOVICE_LIVE as Record<string, boolean>)[key] !== false;
+const mark = (key: string) => live(key) ? "" : ` ${TH_PENDING}`;
 
 const previewOf = (added: Partial<StatBlock>, level = 10, job: "novice" | "warrior" | "mage" | "archer" = "novice"): PreviewSource => {
   const a = { ...zero(), ...added };
@@ -185,6 +189,8 @@ test("G4.29 + text: cost, effect, missing points and the cap", () => {
   assert.equal(effect, "STR +1 → พลังโจมตี +1");
   const dear = plusView("STR", nextStep(src, emptyPlan(), "str"), effect, true);
   assert.deepEqual([dear.off, dear.badge, dear.tone, dear.hint], [false, "2", "dear", "ใช้ 2 แต้ม · STR +1 → พลังโจมตี +1"]);
+  assert.deepEqual(plusView("STR", nextStep(src, emptyPlan(), "str"), { effect, short: "โจมตี +1", shown: 20 }, true).hints,
+    ["ใช้ 2 แต้ม · STR +1 → พลังโจมตี +1", "ใช้ 2 แต้ม · โจมตี +1", "ใช้ 2 แต้ม"], "long to short; the window uses the first that fits");
   assert.equal(dear.aria, "เพิ่ม STR · ใช้ 2 แต้ม · STR +1 → พลังโจมตี +1");
   const cheap = plusView("AGI", nextStep(src, emptyPlan(), "agi"), "", true);
   assert.deepEqual([cheap.badge, cheap.tone, cheap.hint], ["1", "cheap", "ใช้ 1 แต้ม"]);
@@ -192,59 +198,91 @@ test("G4.29 + text: cost, effect, missing points and the cap", () => {
   assert.deepEqual([short.off, short.badge, short.tone, short.hint], [true, "2", "short", "ใช้ 2 แต้ม · ขาดอีก 1 แต้ม"]);
   const cap = plusView("DEX", nextStep(novice({ dex: NOVICE.statCap - 5 }, 9), emptyPlan(), "dex"), "", true);
   assert.deepEqual([cap.off, cap.badge, cap.tone, cap.hint], [true, "", "cap", `DEX สูงสุดแล้ว (${NOVICE.statCap})`]);
-  assert.deepEqual(plusView("STR", undefined, "", true), { off: true, badge: "", tone: "", hint: "", title: "", aria: "เพิ่ม STR" });
+  assert.deepEqual(plusView("STR", undefined, "", true), { off: true, badge: "", tone: "", hint: "", hints: [], title: "", aria: "เพิ่ม STR" });
 });
 
 test("G4.29 legacy + keeps the old look: no badge, no hint, title is the effect only", () => {
   const legacy: StatSource = { stats: { str: 40, agi: 1, vit: 1, int: 1, dex: 1, luk: 1 }, statPoints: 2 };
   const v = plusView("STR", nextStep(legacy, emptyPlan(), "str"), "STR +1 → พลังโจมตี +1", false);
-  assert.deepEqual(v, { off: false, badge: "", tone: "", hint: "", title: "STR +1 → พลังโจมตี +1", aria: "เพิ่ม STR" });
+  assert.deepEqual(v, { off: false, badge: "", tone: "", hint: "", hints: [], title: "STR +1 → พลังโจมตี +1", aria: "เพิ่ม STR" });
   const none = plusView("STR", nextStep({ ...legacy, statPoints: 0 }, emptyPlan(), "str"), "", false);
   assert.deepEqual([none.off, none.title], [true, ""]);
 });
 
-test("G4.29 +AGI +LUK +DEX show their new values and say which ones the server does not use yet", () => {
+test("G4.29 +AGI +LUK +DEX show their new values; only magic defence says it has no effect yet", () => {
   const p = previewOf({ agi: 5, luk: 5, dex: 5 });
   const agi = statPreview(p, { agi: 1 });
   assert.deepEqual(Object.fromEntries(agi.map((l) => [l.key, l.delta])), { attackSpeedPct: 0.6, dodgePct: 0.3 });
-  assert.equal(previewText("agi", agi), `AGI +1 → ตีไว +0.6% ${TH_PENDING} · โอกาสหลบ +0.3% ${TH_PENDING}`);
+  assert.equal(previewText("agi", agi), `AGI +1 → ตีไว +0.6%${mark("attackSpeedPct")} · โอกาสหลบ +0.3%${mark("dodgePct")}`);
   const luk = statPreview(p, { luk: 1 });
   assert.deepEqual(Object.fromEntries(luk.map((l) => [l.key, l.delta])), { critPct: 0.4, critDamagePct: 1 });
-  assert.equal(previewText("luk", luk), `LUK +1 → โอกาสคริติคอล +0.4% · ความแรงคริติคอล +1% ${TH_PENDING}`, "crit chance is live, crit damage is not");
+  assert.equal(previewText("luk", luk), `LUK +1 → โอกาสคริติคอล +0.4%${mark("critPct")} · ความแรงคริติคอล +1%${mark("critDamagePct")}`);
+  assert.equal(previewShort(luk), ["คริ +0.4%", "แรงคริ +1%"].filter((_, i) => live(["critPct", "critDamagePct"][i]!)).join(" · "), "short form leaves out values with no effect yet");
+  const int = statPreview(p, { int: 1 });
+  assert.equal(previewText("int", int), `INT +1 → พลังโจมตีเวท +1 · พลังป้องกันเวท +1 ${TH_PENDING} · MP สูงสุด +2`, "no monster attacks with magic yet");
   const mage = statPreview(previewOf({ dex: 5 }, 10, "mage"), { dex: 1 });
   assert.deepEqual(Object.fromEntries(mage.map((l) => [l.key, l.delta])), { penetrationPct: 0.5, castSpeedPct: 0.5 }, "cast speed is Mage only");
   assert.deepEqual(Object.fromEntries(statPreview(p, { dex: 1 }).map((l) => [l.key, l.delta])), { penetrationPct: 0.5 }, "Novice DEX: no ATK, no cast speed");
   // every line marked pending is exactly a value the server does not use
-  for (const l of [...agi, ...luk, ...mage]) assert.equal(!!l.pending, !(NOVICE_LIVE as Record<string, boolean>)[l.key], l.key);
+  for (const l of [...agi, ...luk, ...mage, ...int]) assert.equal(!!l.pending, (NOVICE_LIVE as Record<string, boolean>)[l.key] === false, l.key);
 });
 
 test("G4.29 combat rows: attack speed gets its value for Novice; legacy rows unchanged", () => {
   const rows = Object.fromEntries(combatRows(noviceCombat(10, "novice", { agi: 10 })).map((r) => [r.id, r]));
   assert.equal(rows["stat-aspd"]!.value, "106%");
-  assert.match(rows["stat-aspd"]!.hint, /^AGI \+1 → ตีไว \+0\.6% \(สูงสุด 140%\) · ยังไม่มีผลในเกม$/);
-  assert.match(rows["stat-crit"]!.hint, /^LUK \+1 → \+0\.4% \(สูงสุด 60%\) · ตีแรง ×1\.5$/);
+  assert.equal(rows["stat-aspd"]!.hint, `AGI +1 → +0.6% (สูงสุด 140%) · ${live("attackSpeedPct") ? "ตีธรรมดาและสกิลที่ไม่มีคูลดาวน์เร็วขึ้น" : "ยังไม่มีผลในเกม"}`);
+  assert.equal(rows["stat-crit"]!.hint, `LUK +1 → +0.4% (สูงสุด 60%) · ตีแรง ${live("critDamagePct") ? "150% (LUK +1 → +1%)" : "×1.5"}`);
   const legacy = Object.fromEntries(combatRows({ atk: 10, def: 1, matk: 1, mdef: 1, maxHp: 50, critPct: 5, live: true }).map((r) => [r.id, r]));
   assert.equal(legacy["stat-aspd"]!.value, "—");
   assert.equal(legacy["stat-aspd"]!.hint, "ยังไม่มีระบบนี้");
 });
 
-test("G4.29 details sheet: new rows with a one-line note, planned values, nothing claims an unused effect", () => {
+test("G4.29 details sheet: new rows with a one-line note and planned values; Mage-only cast speed", () => {
   const p = previewOf({ agi: 5, luk: 5, dex: 5, int: 3 }, 10, "mage");
   const plan = { ...emptyPlan(), agi: 1, luk: 1, dex: 1, int: 1 };
   const { rows, footer } = detailRows(p, plan, "mage", 40);
   const by = Object.fromEntries(rows.map((r) => [r[0], r]));
-  assert.deepEqual(by["ตีไว"], ["ตีไว", "103%", "103.6%", "AGI +1 → +0.6% (สูงสุด 140%) · ยังไม่มีผลในเกม"]);
+  const note = (key: string, what: string) => live(key) ? what : "ยังไม่มีผลในเกม";
+  assert.deepEqual(by["ตีไว"], ["ตีไว", "103%", "103.6%", `AGI +1 → +0.6% (สูงสุด 140%) · ${note("attackSpeedPct", "ตีธรรมดาและสกิลที่ไม่มีคูลดาวน์เร็วขึ้น")}`]);
+  const perSecond = basicCycle("mage").perSecond, aspd = live("attackSpeedPct");
+  // attacks per second = the basic cycle × attack speed (switch off = the cycle as today); the arrow shows only when the rounded number changes
+  const now = (perSecond * (aspd ? 1.03 : 1)).toFixed(2), after = (perSecond * (aspd ? 1.036 : 1)).toFixed(2);
+  assert.deepEqual(by["ความเร็วโจมตี"]!.slice(0, 3), ["ความเร็วโจมตี", now + " ครั้ง/วิ", after !== now ? after + " ครั้ง/วิ" : undefined]);
   // Mage DEX = 5 + 5 put in + 3 from the class = 13: 8 above 5 → 4% (the class bonus counts for the effect, not for the cost)
-  assert.deepEqual(by["ร่ายเวทไว"]!.slice(0, 3), ["ร่ายเวทไว", "104%", "104.5%"]);
-  assert.deepEqual(by["โอกาสคริติคอล"], ["โอกาสคริติคอล", "7%", "7.4%", "LUK +1 → +0.4% (สูงสุด 60%)"]);
-  assert.deepEqual(by["ความแรงคริติคอล"]!.slice(0, 3), ["ความแรงคริติคอล", "150%", undefined], "the game still uses ×1.5");
-  assert.match(by["ความแรงคริติคอล"]![3]!, /ยังไม่มีผลในเกม/);
-  assert.deepEqual(by["เจาะเกราะ"]!.slice(0, 3), ["เจาะเกราะ", "4%", "4.5%"]);
-  assert.match(by["พลังป้องกันเวท"]![3]!, /ยังไม่มีมอนที่โจมตีด้วยเวท/);
-  assert.deepEqual(by["โอกาสหลบ"]!.slice(0, 3), ["โอกาสหลบ", "3%", "3.3%"]);
+  assert.deepEqual(by["ร่ายเวทไว"], ["ร่ายเวทไว", "104%", "104.5%", `DEX +1 → +0.5% (สูงสุด 140%) · ${note("castSpeedPct", "ร่ายสกิลเมจเร็วขึ้น คูลดาวน์สั้นลง")}`]);
+  assert.deepEqual(by["โอกาสคริติคอล"], ["โอกาสคริติคอล", "7%", "7.4%", `LUK +1 → +0.4% (สูงสุด 60%) · ${note("critPct", "ทุกการโจมตีที่คริติคอลได้")}`]);
+  assert.deepEqual(by["ความแรงคริติคอล"], live("critDamagePct") ? ["ความแรงคริติคอล", "155%", "156%", "LUK +1 → +1% · ดาเมจตอนติดคริติคอล"]
+    : ["ความแรงคริติคอล", "150%", undefined, "ตอนนี้คงที่ 150% · LUK เพิ่มความแรง ยังไม่มีผลในเกม"], "switch off = the ×1.5 the game uses");
+  // penetration: no damage percentage promised (a monster's DEF equals its level)
+  assert.deepEqual(by["เจาะเกราะ"], ["เจาะเกราะ", "4%", "4.5%", `DEX +1 → +0.5% (สูงสุด 50%) · ${note("penetrationPct", "ไม่นับเกราะมอนส่วนนี้ · มอนเลเวลต่ำเกราะน้อย จึงได้ผลน้อย")}`]);
+  assert.deepEqual(by["พลังป้องกันเวท"]![3], "INT +1 → +1 · ยังไม่มีมอนที่โจมตีด้วยเวท จึงยังไม่มีผล");
+  assert.deepEqual(by["โอกาสหลบ"], ["โอกาสหลบ", "3%", "3.3%", `AGI +1 → +0.3% (สูงสุด 15%) · ${note("dodgePct", "โอกาสที่มอนตีพลาด")}`]);
   assert.deepEqual(by["MP สูงสุด"]!.slice(0, 3), ["MP สูงสุด", "40", "42"]);
-  assert.match(footer, /ยังไม่มีผลในเกม/);
+  const anyOff = ["attackSpeedPct", "castSpeedPct", "critPct", "critDamagePct", "penetrationPct", "dodgePct"].some((k) => !live(k));
+  assert.equal(/ยังไม่มีผลในเกม" คิดตามสูตร/.test(footer), anyOff, "the footer explains only while a switch is off");
   assert.equal(detailRows(previewOf({}, 10, "warrior"), emptyPlan(), "warrior", 30).rows.some((r) => r[0] === "ร่ายเวทไว"), false, "cast speed only for Mage");
-  // every note that names a value not in use says so
-  for (const key of ["ตีไว", "ร่ายเวทไว", "เจาะเกราะ", "โอกาสหลบ"]) assert.match(by[key]![3]!, /ยังไม่มีผลในเกม/, key);
+  // a note says "no effect" exactly when its switch is off (magic defence: no monster attacks with magic)
+  const SWITCH: Record<string, string> = { "ตีไว": "attackSpeedPct", "ร่ายเวทไว": "castSpeedPct", "โอกาสคริติคอล": "critPct", "ความแรงคริติคอล": "critDamagePct", "เจาะเกราะ": "penetrationPct", "โอกาสหลบ": "dodgePct", "พลังป้องกันเวท": "mdef" };
+  for (const r of rows) assert.equal(/ยังไม่มีผล/.test(r[3] ?? ""), SWITCH[r[0]] !== undefined && !live(SWITCH[r[0]]!), r[0]);
+});
+
+test("G4.29 the cost counts only the player's own points: the hint says so when the shown value is in another cost step", () => {
+  // Warrior: STR shown 22 = 5 + 12 put in + 5 from the class; the cost counts 5 + 12 = 17 → 1 point, though 22 looks like a 2-point value
+  const w = novice({ str: 12 }, 4, "warrior");
+  assert.equal(w.stats.str, 22);
+  const next = nextStep(w, emptyPlan(), "str")!;
+  assert.deepEqual([next.cost, next.counted], [1, 17]);
+  const v = plusView("STR", next, { effect: "STR +1 → พลังโจมตี +1", short: "โจมตี +1", shown: 22 }, true);
+  assert.equal(v.hint, "ใช้ 1 แต้ม (นับที่ลงเอง 17) · STR +1 → พลังโจมตี +1");
+  assert.equal(v.hints.at(-1), "ใช้ 1 แต้ม (นับที่ลงเอง 17)", "even the shortest line keeps the counted value");
+  // same cost step (shown 17, counted 17): no extra words
+  assert.equal(plusView("STR", nextStep(novice({ str: 12 }, 4), emptyPlan(), "str"), { effect: "STR +1 → พลังโจมตี +1", shown: 17 }, true).hint, "ใช้ 1 แต้ม · STR +1 → พลังโจมตี +1");
+  // not enough points with a class bonus: still the counted value
+  const wShort = novice({ str: 15 }, 1, "warrior"); // shown 25, counted 20 → 2 points, 1 left
+  assert.equal(plusView("STR", nextStep(wShort, emptyPlan(), "str"), { effect: "", shown: 25 }, true).hint, "ใช้ 2 แต้ม · ขาดอีก 1 แต้ม", "25 and 20 are both 2-point values");
+  const wFar = novice({ str: 25 }, 1, "warrior"); // shown 35 (3-point look), counted 30 → 3 points
+  assert.equal(plusView("STR", nextStep(wFar, emptyPlan(), "str"), { effect: "", shown: 35 }, true).hint, "ใช้ 3 แต้ม · ขาดอีก 2 แต้ม");
+  const wMix = novice({ str: 14 }, 0, "warrior"); // shown 24 (2-point look), counted 19 → 1 point, 0 left
+  assert.equal(plusView("STR", nextStep(wMix, emptyPlan(), "str"), { effect: "", shown: 24 }, true).hint, "ใช้ 1 แต้ม (นับที่ลงเอง 19) · ขาดอีก 1 แต้ม");
+  assert.equal(TH.v88.statCostRule, "นับเฉพาะแต้มที่ลงเอง · ถึง 20 ใช้ 2 แต้ม · ถึง 30 ใช้ 3");
 });
