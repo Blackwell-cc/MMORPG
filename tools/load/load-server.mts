@@ -26,6 +26,7 @@ import { createServer } from "../../packages/server/src/app.ts";
 import { readBetaConfig } from "../../packages/server/src/beta/config.ts";
 import { configureFieldRoom } from "../../packages/server/src/rooms/config.ts";
 import { betaServerSetup } from "../../packages/server/src/beta/setup.ts";
+import { serverStats } from "../../packages/server/src/beta/instrument.ts";
 import { createDurableServices } from "../../packages/server/src/persistence/index.ts";
 import { CommitTiming, activeCommitTiming } from "../../packages/server/src/persistence/commit-timing.ts";
 import { botIndex, mapSlot } from "./start-maps.mts";
@@ -130,6 +131,7 @@ const server = createServer({ ...durable, world }, betaServerSetup(cfg));
 server.onShutdown(() => durable.save.close());
 await server.listen(port, "127.0.0.1");
 // (G18.69 แชมป์ E 23 ธ.ค.) --heap-log <ไฟล์> = ทุก --heap-every วินาที (ค่าตั้งต้น 30) เก็บขยะเต็มรอบก่อน แล้วจด heap ต่อบรรทัด (JSON)
+//   rooms/players = ห้องและคนตอนจด (ทีม H: ห้องที่ว่างอาจปิดแล้วเปิดใหม่ เทียบ heap ที่จำนวนคนเท่ากัน)
 //   ใช้แยก heap ที่โตจริงออกจากขยะที่ยังไม่เก็บ ในรอบวัดยาว · การเก็บขยะเต็มรอบหยุดเธรดเกมครู่หนึ่ง ไม่ใช้กับรอบวัดความลื่น
 const heapLog = opt("heap-log", "");
 if (heapLog) {
@@ -143,7 +145,8 @@ if (heapLog) {
     gc();
     const gcMs = Math.round((performance.now() - t) * 10) / 10;
     const m = process.memoryUsage();
-    const line = { sec: Math.round((Date.now() - t0) / 1000), heapMB: mb(m.heapUsed), rssMB: mb(m.rss), externalMB: mb(m.external), arrayBuffersMB: mb(m.arrayBuffers), gcMs };
+    const st = serverStats();
+    const line = { sec: Math.round((Date.now() - t0) / 1000), rooms: st.rooms, players: st.players, heapMB: mb(m.heapUsed), rssMB: mb(m.rss), externalMB: mb(m.external), arrayBuffersMB: mb(m.arrayBuffers), gcMs };
     fs.appendFileSync(heapLog, `${JSON.stringify(line)}\n`);
   }, every * 1000).unref();
 }
