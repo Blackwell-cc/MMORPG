@@ -38,6 +38,8 @@ class HarnessScene extends Phaser.Scene {
 
   preload(): void {
     preloadArtHud(this);
+    // (G9.80) ตัวโหลด HUD ไม่โหลดพื้นทุ่งแล้ว หน้าทดลอง HUD ใช้เป็นพื้นหลังจึงโหลดเอง
+    this.load.image(HUD_ASSETS.meadow.key, HUD_ASSETS.meadow.url);
   }
 
   create(): void {

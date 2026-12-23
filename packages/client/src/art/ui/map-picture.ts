@@ -3,7 +3,7 @@
 // - ก่อนเข้าเกมโหลดแค่ไฟล์ (0.74 MB ต่อแมพ) เก็บเป็น Blob ยังไม่ถอดรหัส
 // - ถอดรหัสด้วย createImageBitmap (นอกเธรดหลัก) เมื่อ HUD ต้องใช้แมพนั้นจริง เก็บไว้แค่แมพที่ใช้อยู่
 //   เดิม <img> ถอดรหัสตอน drawImage ครั้งแรกบนเธรดหลัก (เฟรมสะดุดตอนเข้าแมพ) และยังส่งขึ้นการ์ดจอเป็นเท็กซ์เจอร์ Phaser ที่ไม่ได้ใช้
-import { MAP_PICTURES, mapPicture } from "./v71-art.ts";
+import { mapPicture } from "./v71-art.ts";
 
 const blobs = new Map<string, Promise<Blob | undefined>>();
 const decoded = new Map<string, ImageBitmap | "loading" | "failed">();
@@ -22,9 +22,18 @@ function blobOf(mapId: string): Promise<Blob | undefined> {
   return p;
 }
 
-/** โหลดไฟล์ภาพแผนที่ทุกแมพล่วงหน้า (ยังไม่ถอดรหัส) */
-export function prefetchMapPictures(): Promise<void> {
-  return Promise.all(Object.keys(MAP_PICTURES).map(blobOf)).then(() => undefined);
+/**
+ * (G9.80) ภาพแผนที่รอจอโหลดเปิดก่อน: ไม่โหลดตอนเปิดเกม ไม่โหลดระหว่างจอแรกหรือจอเปลี่ยนแมพขึ้นอยู่
+ * (เดิมโหลดทุกแมพที่เปิดตอนเปิดเกม เมืองและทุ่ง 2.04 MB ที่ 1.6 Mbps ราว 10 วินาที ก่อนจอแรก)
+ * จอเปิดแล้ว HUD ขอภาพของแมพที่อยู่ (mapPictureBitmap) จึงเริ่มโหลด: เข้าเกมที่เมือง = town-01.webp หลังเมืองเปิด
+ * FieldScene ตั้งทุกเฟรมตามจอโหลด
+ */
+let held = true;
+export function holdMapPictures(on: boolean): void {
+  held = on;
+}
+export function mapPicturesHeld(): boolean {
+  return held;
 }
 
 /** มีภาพแผนที่ v71 ของแมพนี้ไหม */
@@ -40,7 +49,7 @@ export function mapPictureBitmap(mapId: string): ImageBitmap | undefined {
   const have = decoded.get(mapId);
   if (have instanceof ImageBitmap) return have;
   if (have) return undefined;
-  if (!hasMapPicture(mapId)) return undefined;
+  if (!hasMapPicture(mapId) || held) return undefined;
   decoded.set(mapId, "loading");
   void blobOf(mapId)
     .then((b) => (b ? createImageBitmap(b) : undefined))

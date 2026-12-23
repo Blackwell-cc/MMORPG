@@ -10,6 +10,7 @@ import { WARP_COST, type WarpResult } from "@upclass/shared/data/warp.ts";
 // - ทุกภาพผูกกับรหัสในสถานะ และสร้างใหม่จากสถานะทุกเฟรม จึงไม่วาดซ้ำแม้ต่อใหม่
 import Phaser from "phaser";
 import { followLoader, startArrival } from "../ui/loading.ts";
+import { holdMapPictures } from "../art/ui/map-picture.ts";
 
 import { NoviceChoice } from "../ui/class-choice.ts";
 
@@ -1004,6 +1005,8 @@ export class FieldScene extends Phaser.Scene {
       this.syncMonsters(state, now);
       this.syncDrops(state, serverNow, now, connected);
     }
+    // (G9.80) ภาพแผนที่ทั้งแมพ (มินิแมป) รอจอแรกและจอเปลี่ยนแมพเปิด ไม่แย่งเน็ตกับของที่จอโหลดรอ
+    holdMapPictures(!!this.arrival || !!this.transferScreen?.isShown);
     if (this.arrival) {
       const map = this.self && state?.mapId;
       const coverage = map ? (this.world.arrivalCoverage?.() ?? 1) : undefined;
@@ -1013,6 +1016,8 @@ export class FieldScene extends Phaser.Scene {
         this.link.sendArrived?.();
         // (G7.115) ภาพหน้าต่างที่ยังไม่รีบ (พื้นหลังหน้าตัวละคร) โหลดตอนว่างหลังจอแรกปิด
         this.hud.arrived?.();
+        // (G9.80) เสียงจริงโหลดหลังจอแรกปิด
+        this.world.arrived?.();
       }
     }
     // (G9.78) จอโหลดขึ้นอยู่ (เข้าเกม/เปลี่ยนแมพ): ภาพแมพโหลดเฉพาะของในจอที่จุดมาถึง ของรอบจอรอจนจอเปิด
