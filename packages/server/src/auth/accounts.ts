@@ -4,10 +4,27 @@ const derive=(password:string,salt:string)=>new Promise<Buffer>((resolve,reject)
 const hash=(text:string)=>createHash("sha256").update(text).digest("hex");
 const random=()=>randomBytes(32).toString("base64url");
 export class AccountError extends Error { constructor(readonly status:number,message:string){super(message)} }
+/**
+ * (G17.35 แชมป์ 23 ธ.ค. 2026) คิวตรวจรหัสผ่าน: ตรวจพร้อมกัน running ครั้ง (ครั้งละ 128 MiB) ที่เหลือรอตามลำดับมาก่อนได้ก่อน
+ * รอได้ waiting คน คนละไม่เกิน waitMs · ที่อยู่เดียว (IP) ถือที่ได้ perAddress ที่ (ตรวจอยู่ + รอ) · เกิน = BUSY_TEXT ทันที
+ * perAddress 8 (หัวหน้า 23 ธ.ค.): เพื่อนที่ลองเล่นด้วยกันในบ้านเดียวใช้ที่อยู่เดียวกัน · ยังเหลือที่ส่วนใหญ่ของ 22 ที่ให้คนอื่น
+ * ด่านนับครั้งต่อ IP ใน auth/setup.ts ทำงานก่อนถึงคิวเหมือนเดิม
+ */
+export const PASSWORD_QUEUE={running:2,waiting:20,waitMs:10_000,perAddress:8};
+export const BUSY_TEXT="มีคำขอมาก กรุณารอสักครู่";
+/** คนที่รอตรวจรหัสผ่าน: who = ที่อยู่ของคนขอ · signal = ปิดหน้าแล้ว (ออกจากคิว) */
+export interface PasswordTurn{who?:string;signal?:AbortSignal}
+export interface AccountOptions{derive?:(password:string,salt:string)=>Promise<Buffer>;queue?:Partial<typeof PASSWORD_QUEUE>}
 export class Accounts {
  private busy=0;
+ private readonly queue:{go:()=>void}[]=[];
+ private readonly held=new Map<string,number>();
+ private readonly derive:(password:string,salt:string)=>Promise<Buffer>;
+ private readonly rules:typeof PASSWORD_QUEUE;
  readonly db:DatabaseSync;
- constructor(file:string,private now=Date.now){
+ constructor(file:string,private now=Date.now,options:AccountOptions={}){
+  this.derive=options.derive??derive;
+  this.rules={...PASSWORD_QUEUE,...options.queue};
   this.db=new DatabaseSync(file);
   this.db.exec(`PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS login_accounts(id TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL, password TEXT NOT NULL, created_at INTEGER NOT NULL) STRICT;
@@ -16,19 +33,46 @@ CREATE TABLE IF NOT EXISTS login_tickets(token TEXT PRIMARY KEY, session_token T
 CREATE TABLE IF NOT EXISTS login_characters(account_id TEXT NOT NULL REFERENCES login_accounts(id), job TEXT NOT NULL, slot TEXT NOT NULL, raw_key TEXT NOT NULL, stored_key TEXT NOT NULL UNIQUE, PRIMARY KEY(account_id,job,slot)) STRICT;
 CREATE INDEX IF NOT EXISTS login_session_account ON login_sessions(account_id);`);
  }
- private async password(value:unknown,salt=randomBytes(16).toString("hex")){
-  if(typeof value!=="string"||value.length<8||value.length>128)throw new AccountError(400,"ใช้รหัสผ่านตั้งแต่ 8 ถึง 128 ตัวอักษร");
-  if(this.busy>=2)throw new AccountError(429,"มีคำขอมาก กรุณารอสักครู่");
-  this.busy++;
+ /** ตรวจอยู่กี่ครั้ง รออยู่กี่คน */
+ get passwordQueue(){return {running:this.busy,waiting:this.queue.length}}
+ /** (G17.35) ได้ที่ตรวจทันที หรือรอคิวจนถึงตา · คืน who ให้ done ภายหลัง */
+ private async turn({who="?",signal}:PasswordTurn={}){
+  if(signal?.aborted)throw new AccountError(499,"ยกเลิกคำขอแล้ว");
+  const mine=this.held.get(who)??0;
+  if(mine>=this.rules.perAddress||(this.busy>=this.rules.running&&this.queue.length>=this.rules.waiting))throw new AccountError(429,BUSY_TEXT);
+  this.held.set(who,mine+1);
+  if(this.busy<this.rules.running){this.busy++;return who}
   try{
-   const key=await derive(value,salt);
-   return salt+":"+key.toString("hex");
-  }finally{this.busy--}
+   await new Promise<void>((resolve,reject)=>{
+    const quit=()=>{clearTimeout(timer);signal?.removeEventListener("abort",abort)};
+    const leave=(error:AccountError)=>{quit();const i=this.queue.indexOf(place);if(i>=0)this.queue.splice(i,1);reject(error)};
+    const abort=()=>leave(new AccountError(499,"ยกเลิกคำขอแล้ว"));
+    const place={go:()=>{quit();this.busy++;resolve()}};
+    const timer=setTimeout(()=>leave(new AccountError(429,BUSY_TEXT)),this.rules.waitMs);
+    signal?.addEventListener("abort",abort,{once:true});
+    this.queue.push(place);
+   });
+  }catch(e){this.done(who,false);throw e}
+  return who;
  }
- async register(username:unknown,password:unknown,legacy:unknown=[]){
+ /** คืนที่ของ who · ran = ตรวจจบแล้ว ให้คนต่อไปในคิว */
+ private done(who:string,ran:boolean){
+  const left=(this.held.get(who)??1)-1;
+  if(left>0)this.held.set(who,left);else this.held.delete(who);
+  if(ran){this.busy--;this.queue.shift()?.go()}
+ }
+ private async password(value:unknown,salt=randomBytes(16).toString("hex"),turn?:PasswordTurn){
+  if(typeof value!=="string"||value.length<8||value.length>128)throw new AccountError(400,"ใช้รหัสผ่านตั้งแต่ 8 ถึง 128 ตัวอักษร");
+  const who=await this.turn(turn);
+  try{
+   const key=await this.derive(value,salt);
+   return salt+":"+key.toString("hex");
+  }finally{this.done(who,true)}
+ }
+ async register(username:unknown,password:unknown,legacy:unknown=[],turn?:PasswordTurn){
   if(typeof username!=="string"||!/^[a-zA-Z0-9_]{3,24}$/.test(username))throw new AccountError(400,"ชื่อบัญชีใช้ A–Z ตัวเลขหรือ _ จำนวน 3–24 ตัว");
   const name=username.toLowerCase();
-  const encoded=await this.password(password);
+  const encoded=await this.password(password,undefined,turn);
   const id=randomBytes(16).toString("hex");
   try{
    this.db.exec("BEGIN IMMEDIATE");
@@ -46,19 +90,23 @@ CREATE INDEX IF NOT EXISTS login_session_account ON login_sessions(account_id);`
    this.db.exec("COMMIT");
   }
   catch(e){if(this.db.isTransaction)this.db.exec("ROLLBACK");if(e instanceof AccountError)throw e;if(this.db.prepare("SELECT id FROM login_accounts WHERE username=?").get(name))throw new AccountError(409,"ไม่สามารถใช้ชื่อบัญชีนี้ได้");throw e}
-  return this.login(name,password);
+  // (G17.35) เพิ่งตรวจรหัสผ่านไปแล้ว: เปิดเซสชันเลย ไม่ตรวจซ้ำ (เดิมเรียก login = ตรวจสองครั้งต่อการสมัคร)
+  return this.open(id,name);
  }
- async login(username:unknown,password:unknown){
+ async login(username:unknown,password:unknown,turn?:PasswordTurn){
   if(typeof username!=="string"||typeof password!=="string"||password.length<8||password.length>128)throw new AccountError(401,"ชื่อบัญชีหรือรหัสผ่านไม่ถูกต้อง");
   const row=this.db.prepare("SELECT * FROM login_accounts WHERE username=?").get(username.toLowerCase()) as {id:string;username:string;password:string}|undefined;
   const salt=row?.password.split(":")[0]??"00000000000000000000000000000000";
-  const actual=await this.password(password,salt);
+  const actual=await this.password(password,salt,turn);
   const expected=row?.password??salt+":"+"0".repeat(128);
   if(!timingSafeEqual(Buffer.from(actual),Buffer.from(expected))||!row)throw new AccountError(401,"ชื่อบัญชีหรือรหัสผ่านไม่ถูกต้อง");
+  return this.open(row.id,row.username);
+ }
+ private open(accountId:string,username:string){
   const token=random();
-  this.db.prepare("INSERT INTO login_sessions VALUES(?,?,?)").run(hash(token),row.id,this.now()+7*86400000);
+  this.db.prepare("INSERT INTO login_sessions VALUES(?,?,?)").run(hash(token),accountId,this.now()+7*86400000);
   this.prune();
-  return {token,username:row.username};
+  return {token,username};
  }
  session(token:string|undefined){
   if(!token||token.length>100)return undefined;
