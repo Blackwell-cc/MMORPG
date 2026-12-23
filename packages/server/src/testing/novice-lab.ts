@@ -36,7 +36,7 @@ export function wrapNoviceLab<T extends Constructor>(Base: T): T {
           if(target<=p.level) {sendGrowth(client,rt.growth,p.level);return;}
           const level=applyExpGain(p.level,p.exp,gained);
           const jobGained=jobExpFromBaseExp(gained);
-          const job=applyJobExpGain(rt.growth.jobLevel,rt.growth.jobExp,jobGained);
+          const job=applyJobExpGain(rt.growth.jobLevel,rt.growth.jobExp,jobGained,rt.growth.jobId);
           const saved: PlayerProgress=await getServices().save.applyKillReward({
             rewardId:`novice-lab:${rt.playerId}:${requestId}`,playerId:rt.playerId,
             expGained:gained,newLevel:level.level,newExp:level.exp,

@@ -10,7 +10,22 @@ export const MAX_LEVEL = 20;
  * EXP ที่ต้องเก็บเพื่อขึ้นจากเลเวลนั้นไปเลเวลถัดไป · ทดลอง
  * ช่องที่ 0 คือเลเวล 1 → 2 ไปจนถึงเลเวล 9 → 10
  */
-export const EXP_TO_NEXT: readonly number[] = [60, 90, 130, 180, 240, 310, 390, 480, 580, 690, 810, 940, 1080, 1230, 1390, 1560, 1740, 1930, 2130];
+export const EXP_TO_NEXT: readonly number[] = [
+  // (G4.27 เจ้าของอนุมัติ 23 ธ.ค. 2026) ถึง Lv 10 ใน 15–20 นาที · Lv 20 ราว 1 ชั่วโมงครึ่ง (เดิม Lv 20 ราว 20 นาที)
+  60, 130, 210, 300, 430, 560, 700, 850, 1000,
+  2800, 3600, 4400, 5200, 6200, 7500, 10000, 12500, 15000, 18000,
+];
+
+/** (G4.27) มอนที่เลเวลต่ำกว่าผู้เล่นตั้งแต่ below ขึ้นไป ให้ EXP เหลือ pct เปอร์เซ็นต์ (เรียงจากห่างมากไปน้อย) */
+export const LOW_MONSTER_EXP: readonly { below: number; pct: number }[] = [
+  { below: 11, pct: 10 }, { below: 8, pct: 40 }, { below: 5, pct: 70 },
+];
+/** EXP (หรือ Job EXP) ที่ได้หลังคิดระยะห่างเลเวล · ปัดลง แต่ไม่ต่ำกว่า 1 ถ้าเดิมมี */
+export function expAfterLevelGap(exp: number, playerLevel: number, monsterLevel: number): number {
+  if (!(exp > 0)) return 0;
+  const pct = LOW_MONSTER_EXP.find((row) => playerLevel - monsterLevel >= row.below)?.pct ?? 100;
+  return Math.max(1, Math.floor((exp * pct) / 100));
+}
 
 /** EXP ที่ต้องใช้ขึ้นเลเวลถัดไป คืน 0 เมื่อถึงเลเวลสูงสุดแล้ว */
 export function expToNextLevel(level: number): number {

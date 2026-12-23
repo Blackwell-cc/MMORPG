@@ -21,8 +21,9 @@ const opt = (name: string, fallback: string) => {
 const PLAYERS = Number(opt("players", "1"));
 const MINUTES = Number(opt("minutes", "60"));
 
-const HIT = (lv: number) => 27 + 1.5 * (lv - 1);
-const HITS_PER_S = 3.5;
+// (G4.27) คอมโบ 3 ดาบของ Novice เฉลี่ย 26 × พลังโจมตี ÷ 10 × คริติคอลเฉลี่ย 1.025 · ลงแต้ม 2 ใน 3 ที่ STR
+const HIT = (lv: number) => 26 * 1.025 * (10 + (lv - 1) + 2 * (lv - 1)) / 10;
+const HITS_PER_S = 3.23;
 const OVERHEAD_S = 1;
 const SPEED = PLAYER.walkSpeed / 1.25;
 

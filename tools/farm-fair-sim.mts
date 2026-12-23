@@ -39,6 +39,7 @@ const P = (p: string) => new URL(`../packages/${p}`, import.meta.url).href;
 const { C2S, S2C } = await import(P("shared/src/index.ts"));
 const { ROOM_STAIRS, ROOM_HOLLOWWOOD } = await import(P("shared/src/data/world.ts"));
 const { expToNextLevel } = await import(P("shared/src/data/progression.ts"));
+const { novicePointsEarned, noviceRaiseCost } = await import(P("shared/src/rules/novice.ts"));
 const { applyJobExpGain, jobExpFromBaseExp } = await import(P("shared/src/rules/growth.ts"));
 const { BAG_MAX_STACKS } = await import(P("shared/src/data/bag-cap.ts"));
 const { ITEM } = await import(P("shared/src/data/items.ts"));
@@ -77,7 +78,7 @@ setTrialClasses(false);
 
 type Job = "warrior" | "mage" | "archer";
 type Point = { x: number; y: number };
-interface Loadout { tag: "naked" | "normal" | "shop" | "d"; points: Partial<Record<"str" | "vit" | "int" | "dex", number>>; gear: string[]; potions: [string, number][] }
+interface Loadout { tag: "naked" | "normal" | "shop" | "d"; points: Record<string, number>; gear: string[]; potions: [string, number][] }
 type Spot = "dense" | "normal" | "high" | "at";
 interface Spec { map: string; room: string; level: number; job: Job; load: Loadout; spot: Spot }
 
@@ -124,13 +125,27 @@ const RETREAT = opt("retreat", "") ? opt("retreat", "").split(",").map(Number) a
 const STEP = args.includes("--step-back");
 const STEP_MS = 50;
 const AUTO_EVERY = 3; // 150 ms (เกม 140 ms)
-const POINTS = (level: number) => (level - 1) * 3;
+// (G4.29) แต้มและราคาต่อแต้มตามกฎจริงของเกม · --build main:2,vit:1 = แบ่งแต้มที่มีเป็นส่วน (main = ค่าหลักของอาชีพ)
+const BUILD = opt("build", "main:2,vit:1").split(",").map((s) => s.split(":") as [string, string]);
+function spend(stat: string, level: number): Record<string, number> {
+  const total = novicePointsEarned(level), weights = BUILD.reduce((n, [, w]) => n + Number(w), 0);
+  const out: Record<string, number> = {};
+  let left = total;
+  for (const [i, [name, w]] of BUILD.entries()) {
+    const id = name === "main" ? stat : name;
+    let budget = i === BUILD.length - 1 ? left : Math.min(left, Math.round(total * Number(w) / weights));
+    let added = out[id] ?? 0;
+    for (let cost = noviceRaiseCost(id, added, 1); cost <= budget; cost = noviceRaiseCost(id, added, 1)) { added++; budget -= cost; left -= cost; }
+    if (added) out[id] = added;
+  }
+  return out;
+}
 
 /**
  * ของที่ผู้เล่นปกติมี (สมมติ บอกหัวหน้า):
  * Lv 20 ที่บันไดป่า: ชุดดรอปป่าโพรงไม้ Lv 15 ของอาชีพตัวเองครบทุกช่อง (มือหลัก มือรอง หัว ตัว ขา) · ลงแต้มหลัก 2 ส่วน VIT 1 ส่วน
  * Lv 15 ที่ป่าโพรงไม้: ชุดดรอปป่าโพรงไม้ Lv 10 + ซองธนูปีกโอ๊ก (ทุ่งใบอ่อน) · ลงแต้มแบบเดียวกัน
- * ยา: HP ขวดเล็ก 20 + ขวดกลาง 20 (ทุกอาชีพ) · Mage และ Archer เพิ่มยามานาขวดกลาง 20 · AUTO ใช้ขวดเล็กก่อนตามเกม
+ * ยา: HP ขวดเล็ก 20 + ขวดกลาง 20 และยามานาขวดกลาง 20 (ทุกอาชีพ) · AUTO ใช้ขวดเล็กก่อนตามเกม
  * ของร้าน: ของฝึกหัดจากช่างตีเหล็กเท่านั้น (คนที่ดวงดรอปไม่ดี) · เปล่า: แบบทีม D ไม่มีของ ไม่ลงแต้ม ไม่มียา
  * ผลต่อรอบสุ่มต่างกัน (ห้องใช้ Math.random): กรณีก้ำกึ่งให้ใช้ --repeat
  */
@@ -147,19 +162,18 @@ function normalGear(job: Job, level: number): string[] {
   return ["hw-amberwing-bow", ITEM.oakQuiver, head, body, legs];
 }
 function loadouts(job: Job, level: number): Loadout[] {
-  const n = POINTS(level), main = Math.round(n * 2 / 3), vit = n - main;
   const stat = job === "warrior" ? "str" : job === "mage" ? "int" : "dex";
   const potions: [string, number][] = STOCK > 0
-    ? [[ITEM.hpPotionS, STOCK], [ITEM.hpPotionM, STOCK], ...(job === "warrior" ? [] : [[ITEM.mpPotionS, STOCK], [ITEM.mpPotionM, STOCK]] as [string, number][])]
-    : [[ITEM.hpPotionS, 20], [ITEM.hpPotionM, 20], ...(job === "warrior" ? [] : [[ITEM.mpPotionM, 20] as [string, number]])];
+    ? [[ITEM.hpPotionS, STOCK], [ITEM.hpPotionM, STOCK], [ITEM.mpPotionS, STOCK], [ITEM.mpPotionM, STOCK]]
+    : [[ITEM.hpPotionS, 20], [ITEM.hpPotionM, 20], [ITEM.mpPotionM, 20]];
   return [
     // แบบทีม D: ไม่มีอุปกรณ์ ไม่ลงแต้ม ไม่มียา (สกิลเรียนเหมือนกัน)
     { tag: "naked", points: {}, gear: [], potions: [] },
-    { tag: "normal", points: { [stat]: main, vit }, gear: normalGear(job, level), potions },
+    { tag: "normal", points: spend(stat, level), gear: normalGear(job, level), potions },
     // แบบที่ทีม D วัด: ไม่มีของ ไม่ลงแต้ม แต่มียา HP 60 ขวด (ขวดเล็ก 30 ขวดกลาง 30)
     { tag: "d", points: {}, gear: [], potions: [[ITEM.hpPotionS, 30], [ITEM.hpPotionM, 30]] },
     // ขั้นต่ำของคนไม่มีดวงดรอป: ของฝึกหัดจากช่างตีเหล็ก (อาวุธ หมวก เสื้อ กางเกง) · แต้มและยาแบบเดียวกัน
-    { tag: "shop", points: { [stat]: main, vit }, gear: [`weapon.training-${job === "warrior" ? "sword" : job === "mage" ? "staff" : "bow"}`, "hat.training-cap", "top.training-shirt", "bottom.training-pants"], potions },
+    { tag: "shop", points: spend(stat, level), gear: [`weapon.training-${job === "warrior" ? "sword" : job === "mage" ? "staff" : "bow"}`, "hat.training-cap", "top.training-shirt", "bottom.training-pants"], potions },
   ];
 }
 

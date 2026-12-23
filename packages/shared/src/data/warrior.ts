@@ -51,8 +51,8 @@ export const WARRIOR_SKILL1: MoveDef = {
     {
       /** เวลาตามภาพ: ดาบเริ่มเคลื่อน 197 โดน 258 รอยดาบจบ 359 · docs/21 */
       swingAtMs: 197, atMs: 258, swingEndMs: 359,
-      /** 74 = ดาเมจรวมต่อการใช้เท่าแบบ 3 จังหวะเดิม (17+21+36) · ทดลอง */
-      damage: 74,
+      /** (G4.26 เจ้าของอนุมัติ 23 ธ.ค.) เดิม 74 ลดให้ใกล้ Archer และ Mage เมื่อมีมานาพอ */
+      damage: 60,
       /** ระยะ 320 กว้างกว่าตีปกติ (165–194) ชัดเจน · ทดลอง (เดโมใช้ 326) */
       reach: 320,
       /** ดันถอย ภาพค้าง และพุ่งตัว ใช้ค่าของจังหวะปิดท้ายเดิม · ทดลอง */
@@ -67,8 +67,8 @@ export const WARRIOR_SKILL1: MoveDef = {
 // รูปพื้นที่: coord/visual-handoff-v100 (ทางพุ่ง 360 × 100) v101/v102b (โล่ วงรีผ่าหนัก) previews/warrior-play-v103/moves.mjs (วงรีคำราม)
 // การตัดสินใจชั่วคราวของหัวหน้า (รอเจ้าของ): coord notes playtest-contract.md
 
-/** ฐานคิดดาเมจสกิล: ดาบกวาด 74 = 120% ของ V53 · ดาเมจสกิล = round(74 × เปอร์เซ็นต์ / 120) */
-export const WARRIOR_SKILL_DAMAGE_BASE = { damage: 74, pct: 120 } as const;
+/** ฐานคิดดาเมจสกิล: ดาบกวาด 60 = 120% ของ V53 · ดาเมจสกิล = round(60 × เปอร์เซ็นต์ / 120) */
+export const WARRIOR_SKILL_DAMAGE_BASE = { damage: 60, pct: 120 } as const;
 
 /** เปอร์เซ็นต์ที่ระดับ 1 และเพิ่มต่อระดับ (V53 tuning) · ดาบกวาดไม่ปรับตามระดับรอบนี้ (คง 74) */
 export const WARRIOR_SKILL_TUNING: Readonly<Record<string, { basePct: number; stepPct: number }>> = {

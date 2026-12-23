@@ -31,8 +31,9 @@ export function basicPower(role: OpeningClass, moveId: string, original: number)
  * และสกิลเมจขั้น I (13 ต่อครั้ง · 13 MP) แพ้ตีธรรมดา · ตีธรรมดาใช้ basicPower (55 / 93 ≈ 86 / 89 ต่อวินาที)
  * Archer: เปอร์เซ็นต์ในข้อมูลคิดจากศรธรรมดา 17 จึงคูณ 55/17 ให้ตามศรที่แรงขึ้น (ไม่เพิ่มอีก: MP แค่ 1 จึงยิงสกิลได้เกือบทุกครั้ง)
  * Mage: ร่ายหนึ่งครั้งใช้เวลา 1.05 วิ เท่ากับตีธรรมดาหนึ่งครั้ง (93) จึงต้องแรงกว่าราว 1.1 เท่าถึงคุ้ม MP (วงระเบิดและสถานะเสริมอีกชั้น)
+ * (G4.26 เจ้าของอนุมัติ 23 ธ.ค.) Archer คูณเพิ่ม 20/17 ให้เวลาล่าใกล้ Warrior เมื่อมีมานาพอ · Mage เพิ่มที่พลังท่าขั้น I–III ใน mage-541.ts
  */
-export const RANGED_SKILL_SCALE = { archer: (55 / 17) * 1.0, mage: 8 } as const;
+export const RANGED_SKILL_SCALE = { archer: (55 / 17) * (20 / 17), mage: 8 } as const;
 export function rangedSkillScale(moveId: string): number {
   if (moveId.startsWith("archer.") && moveId !== ARCHER_BASIC.moveId) return RANGED_SKILL_SCALE.archer;
   if (moveId.startsWith("mage541.")) return RANGED_SKILL_SCALE.mage;

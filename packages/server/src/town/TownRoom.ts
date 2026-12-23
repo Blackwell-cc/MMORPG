@@ -570,7 +570,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
  rt.saves=rt.saves.catch(err=>console.error("[mainQuest] previous save",err)).then(async()=>{
  await handleMainQuest(client,raw,{playerId:rt.playerId,mapId:TOWN_MAP_ID,position:{x:rt.state.x,y:rt.state.y},frozen:this.exits.isFrozen(rt.playerId,this.readClock())});
  const tutorial=getServices().tutorial;
- if(tutorial){const p=await tutorial.progress(rt.playerId);rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);rt.growth.applyJob(applyJobExpGain(p.jobLevel,p.jobExp,0),rt.state);
+ if(tutorial){const p=await tutorial.progress(rt.playerId);rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);rt.growth.applyJob(applyJobExpGain(p.jobLevel,p.jobExp,0,rt.growth.jobId),rt.state);
  rt.state.maxHp=seatCombatStats(rt.growth,p.level).maxHp; /* (G10.44) สูตร HP ของ main (G4.20 G4.21) หลังอัปเดต Job */sendGrowth(client,rt.growth,p.level);}
  }).catch(err=>console.error("[mainQuest] action save",err));
  await rt.saves;
@@ -652,7 +652,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     });
     await sendMainQuest(client,rt.playerId);
     const tutorial=getServices().tutorial;
-    if(tutorial){const p=await tutorial.progress(rt.playerId);rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);rt.growth.applyJob(applyJobExpGain(p.jobLevel,p.jobExp,0),rt.state);
+    if(tutorial){const p=await tutorial.progress(rt.playerId);rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);rt.growth.applyJob(applyJobExpGain(p.jobLevel,p.jobExp,0,rt.growth.jobId),rt.state);
       rt.state.maxHp=seatCombatStats(rt.growth,p.level).maxHp; /* (G10.44) สูตร HP ของ main (G4.20 G4.21) หลังอัปเดต Job */
       sendGrowth(client,rt.growth,p.level);
     }
