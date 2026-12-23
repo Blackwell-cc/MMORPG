@@ -4,6 +4,7 @@
 // - ถอดรหัสด้วย createImageBitmap (นอกเธรดหลัก) เมื่อ HUD ต้องใช้แมพนั้นจริง เก็บไว้แค่แมพที่ใช้อยู่
 //   เดิม <img> ถอดรหัสตอน drawImage ครั้งแรกบนเธรดหลัก (เฟรมสะดุดตอนเข้าแมพ) และยังส่งขึ้นการ์ดจอเป็นเท็กซ์เจอร์ Phaser ที่ไม่ได้ใช้
 import { mapPicture } from "./v71-art.ts";
+import { inLine } from "./board-picture.ts";
 
 const blobs = new Map<string, Promise<Blob | undefined>>();
 const decoded = new Map<string, ImageBitmap | "loading" | "failed">();
@@ -17,8 +18,9 @@ function blobOf(mapId: string): Promise<Blob | undefined> {
     const ac = new AbortController();
     if (url) aborts.set(mapId, ac);
     p = url
-      ? fetch(url, { signal: ac.signal })
-          .then((r) => (r.ok ? r.blob() : undefined))
+      ? // (G9.80 ต่อ 5) ผ่านคิวของภาพที่ปล่อยแล้ว ต่อหัวคิว (มินิแมปอยู่บนจอตลอด)
+        // ถือช่องจนไฟล์มาครบ (ไม่ใช่แค่หัวไฟล์)
+        inLine(() => fetch(url, { signal: ac.signal }).then((r) => (r.ok ? r.blob() : undefined)), true)
           .catch(() => undefined)
           .finally(() => {
             if (aborts.get(mapId) === ac) aborts.delete(mapId);

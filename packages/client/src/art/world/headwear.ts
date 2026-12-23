@@ -20,12 +20,13 @@ let sheetDone = false;
 let sheetWorn = false;
 /** รอบโหลด: รอบที่ถูกหยุดแล้วไม่ตั้ง sheetReady/sheetDone (decode ของรอบเก่าพลาดเพราะถูกหยุด ไม่ใช่แผ่นเสีย) */
 let round = 0;
-function startSheet(): void {
-  if (started) return;
+// (G9.80 ต่อ 5) คืน promise ของการถอดรหัส: คิวของ board-picture นับช่องจนแผ่นนี้โหลดเสร็จ
+function startSheet(): Promise<unknown> | undefined {
+  if (started) return undefined;
   started = true;
   image.src = url;
   const r = ++round;
-  void image.decode().then(() => { if (r === round) sheetReady = true; }, () => undefined).finally(() => { if (r === round) sheetDone = true; });
+  return image.decode().then(() => { if (r === round) sheetReady = true; }, () => undefined).finally(() => { if (r === round) sheetDone = true; });
 }
 function wantSheet(): void {
   sheetWorn = true;

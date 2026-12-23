@@ -253,6 +253,14 @@ const COVER_BAND_PX = 200;
  */
 const COVER_BAND_WAIT_MS = 5000;
 /**
+ * (G9.80 ต่อ 5 · แชมป์ ทีม G 23 ธ.ค. 2026 · หัวหน้าสั่ง) หลังจอเปิด ระหว่างเดิน: ไฟล์ที่กำลังโหลดแต่ไม่อยู่ในจอ
+ * และไม่อยู่ทางที่เดินไป ยกเลิกแล้วคืนเข้าคิว ถ้ายังมาไม่ถึงเท่านี้ (สัดส่วนไบต์) · ไฟล์เดียวยกเลิกได้ครั้งเดียว
+ * วัดที่ 1.6 Mbps (HTTP/2): เมืองเปิดแล้วเดินไปประตูทันที ช่องโหลดยังเป็นแถบรอบจุดเกิด (เริ่มหลังเปิดตั้งแต่ G9.80 ต่อ 3)
+ * ของบนทาง 6 ไฟล์ (cottage stump fir wagon wall ชิ้นพื้น 5-0) ไม่เสร็จใน 7–11 วินาที · พื้นเบลอ 11.2 วินาที ของประกอบขาด 11.0 วินาที
+ * HTTP/2 แบ่งเน็ตเท่ากันทุกไฟล์ที่กำลังโหลด: ไฟล์ด้านหลังที่ยังวิ่งอยู่กินเน็ตของไฟล์บนทาง
+ */
+const CUT_MAX_PART = 0.5;
+/**
  * (G9.80 ต่อ · แชมป์ ทีม G) หลังจอโหลดเปิด ภาพแผนที่ทั้งแมพ (ภาพรองของพื้นแมพแยกชิ้น = ไฟล์เดียวกับภาพมินิแมป v71)
  * รอจนไฟล์ในจอและรอบจอไม่มีอะไรรอหรือกำลังโหลด หรือครบเท่านี้นับจากจอเปิด อะไรมาก่อนก็เริ่มตอนนั้น ms
  * วัดที่ 1.6 Mbps (23 ธ.ค.): meadow-01.webp 878 kB เริ่มพร้อมจอเปิด ชิ้นพื้น 7-4 7-5 มาช้าลง 0.5 วินาที (เดินขวาพื้นเบลอ 2.4 วินาที)
@@ -335,6 +343,13 @@ export class MapArt {
   private readonly aborts = new Map<string, AbortController>();
   /** (G9.77) ไฟล์ที่กำลังรับไบต์: ส่วนที่ได้แล้ว 0–0.95 (ครบแต่ยังถอดรหัสไม่เสร็จ = ยังไม่นับเต็ม) */
   private readonly partial = new Map<string, number>();
+  /**
+   * (G9.80 ต่อ 5) เฟรมนี้ไฟล์ไหนต้องใช้แค่ไหน (รวมไฟล์ที่กำลังโหลด): 0 = ในจอ · เลขจำกัด = รอบจอด้านที่เดินไป/ใกล้กล้อง
+   * · Infinity = ด้านหลัง/ด้านข้างระหว่างเดิน · ไม่มี = ห่างเกินระยะโหลดล่วงหน้า
+   */
+  private readonly frameNeed = new Map<string, number>();
+  /** (G9.80 ต่อ 5) ไฟล์ที่เคยยกเลิกระหว่างเดินแล้ว (ไม่ยกเลิกซ้ำ: เดินกลับไปกลับมาไม่ทำให้เริ่มใหม่ไม่จบ) */
+  private readonly cutOnce = new Set<string>();
   /** (G9.77) ผลรวมส่วนที่ได้แล้วของชิ้นพื้นในจอที่ยังวาดจากภาพแผนที่ (เฟรมล่าสุด) */
   private tilesPartial = 0;
   /** เฟรมล่าสุดมีชิ้นพื้นในจอที่ยังเป็นสีเรียบ (drawGround ตั้ง drawFlat อ่าน) */
@@ -699,6 +714,11 @@ export class MapArt {
 
   /** ขอภาพ (ถ้ายังไม่มี) เข้าคิวตามลำดับความสำคัญ · ขอซ้ำด้วยเลขที่น้อยกว่า = เลื่อนคิวขึ้น · px = ย่อเป็นขนาดพิกเซลนี้ตรง ๆ */
   private request(file: string, worldW?: number, worldH?: number, pri: number = PRI.spriteNear, px?: [number, number], rank?: number): void {
+    if (this.batching) {
+      const need = pri < PRI.tileNear ? 0 : (rank ?? Number.MAX_VALUE);
+      const had = this.frameNeed.get(file);
+      if (had === undefined || need < had) this.frameNeed.set(file, need);
+    }
     if (this.pending.has(file) || this.disposed) return;
     const have = this.cache.get(file);
     if (have && !this.wantsSharper(file, have, worldW, worldH)) return;
@@ -888,6 +908,7 @@ export class MapArt {
       q.pri = PRI.stale;
       q.rank = undefined;
     }
+    this.frameNeed.clear();
     this.batching = true;
     try {
       this.requestView(m, view);
@@ -895,7 +916,66 @@ export class MapArt {
       this.batching = false;
     }
     for (const [file, q] of this.queue) if (q.pri === PRI.stale) this.queue.delete(file);
+    this.cutOffPath();
     this.pump();
+  }
+
+  /**
+   * (G9.80 ต่อ 5 · หัวหน้าสั่ง) เดินอยู่หลังจอเปิด และมีไฟล์ในจอหรือด้านที่เดินไปรอ/กำลังโหลด: ไฟล์ที่กำลังโหลดแต่ไม่อยู่ในจอ
+   * และไม่อยู่ทางที่เดินไป (frameNeed Infinity หรือไม่ได้ขอเฟรมนี้) ยกเลิก ไม่ให้กินเน็ตของไฟล์บนทาง
+   * เบรก: ไม่ยกเลิกไฟล์ที่มาเกิน CUT_MAX_PART · ไฟล์เดียวยกเลิกได้ครั้งเดียว · ไม่ยกเลิกภาพพื้นรวมและเงา
+   * ไฟล์ที่ยกเลิกกลับเข้าคิวเองเมื่อเข้าใกล้กล้องอีก (ด้านหลังระหว่างเดิน = rank Infinity เริ่มเมื่อหยุดเดิน ดู pick)
+   */
+  private cutOffPath(): void {
+    if (!this.heading || this.focus || this.leaving || this.disposed || this.pending.size === 0) return;
+    const shadow = this.manifest?.shadow.file;
+    const keep = (f: string): boolean => f === this.groundPicture || f === shadow;
+    let wanted = false;
+    for (const [file, q] of this.queue) {
+      if (keep(file) || this.held(file, q.pri)) continue;
+      if (q.pri < PRI.tileNear || (q.rank !== undefined && q.rank !== Infinity)) {
+        wanted = true;
+        break;
+      }
+    }
+    if (!wanted) {
+      for (const file of this.pending.keys()) {
+        const need = this.frameNeed.get(file);
+        if (!keep(file) && need !== undefined && need !== Infinity) {
+          wanted = true;
+          break;
+        }
+      }
+    }
+    if (!wanted) return;
+    for (const file of [...this.pending.keys()]) {
+      if (keep(file) || this.cutOnce.has(file)) continue;
+      const need = this.frameNeed.get(file);
+      if (need !== undefined && need !== Infinity) continue;
+      if ((this.partial.get(file) ?? 0) >= CUT_MAX_PART) continue;
+      this.cutOnce.add(file);
+      this.aborts.get(file)?.abort();
+      this.aborts.delete(file);
+      this.pending.delete(file);
+      this.partial.delete(file);
+      this.startedPri.delete(file);
+    }
+  }
+
+  /** (G9.80 ต่อ 5) จำนวนไฟล์ที่ยกเลิกระหว่างเดิน (ตัววัด) */
+  get cutFiles(): number {
+    return this.cutOnce.size;
+  }
+
+  /**
+   * (G9.80 ต่อ 5) ไฟล์ในจอยังไม่มา (รอคิวหรือกำลังโหลด · ไม่นับภาพพื้นรวม เงา และไฟล์ที่ยังรอจอเปิด):
+   * ภาพที่ปล่อยแล้ว (หน้าต่าง หมวก ชุดหน้าตัวละคร ภาพแมพ) รอช่อง ดู board-picture.ts setLineBusy
+   */
+  get viewLoading(): boolean {
+    const shadow = this.manifest?.shadow.file;
+    for (const [file, q] of this.queue) if (q.pri < PRI.tileNear && file !== this.groundPicture && file !== shadow && !this.held(file, q.pri)) return true;
+    for (const file of this.pending.keys()) if (this.frameNeed.get(file) === 0 && file !== this.groundPicture && file !== shadow) return true;
+    return false;
   }
 
   /** (G9.78) ส่วนขอ/คืนไฟล์ของ update() (ไม่เริ่มโหลดเอง) */

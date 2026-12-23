@@ -237,7 +237,7 @@ test("G9.80 cont. 3 icons of closed windows built with a src at start are now he
 
 // (G9.80 ต่อ 4 · หัวหน้าสั่ง 23 ธ.ค.) วัดที่ 1.6 Mbps HTTP/2: เดินเข้าทุ่งหลังเมืองเปิด ภาพที่รอทั้งชุดเริ่ม 4.6 วินาทีก่อนได้ตั๋ว
 // และยังโหลดใต้จอเปลี่ยนแมพ (กรอบกระดานถึง 45 วินาที ภาพแผนที่เมือง 43 แผ่นหมวก 64) จอทุ่งเปิด 79.7 วินาที
-test("G9.80 cont. 4 a map-change cover (the hold comes back) sends released pictures still loading and off screen back to waiting; finished ones and ones on screen keep theirs; the board picture in flight restarts; all start again at the next release", async () => {
+test("G9.80 cont. 4 a map-change cover (the hold comes back) sends released pictures still loading and off screen back to waiting; finished ones and ones on screen keep theirs; the board picture restarts; (cont. 5) the line starts again two at a time", async () => {
   const { m, restore } = await fresh("pause");
   try {
     let paused = 0;
@@ -246,12 +246,13 @@ test("G9.80 cont. 4 a map-change cover (the hold comes back) sends released pict
     const done = m.windowPicture("/art/v97/plus.png") as unknown as FakeImage;
     const open = m.windowPicture("/art/v81/npc/portraits/smith.webp") as unknown as FakeImage;
     m.holdBoardPicture(true);
-    m.holdBoardPicture(false); // เมืองเปิด รอบจอครบ: ปล่อย
-    const board = FakeImage.made.find((i) => i.src === m.BOARD_URL)!;
-    assert.ok(board, "กรอบกระดานเริ่มโหลด");
+    m.holdBoardPicture(false); // เมืองเปิด รอบจอครบ: ปล่อย (ทีละ 2: hidden, done)
     assert.equal(hidden.src, "/art/v109/skill-thrust.png");
-    done.finish();
+    assert.equal(open.src, "", "ช่องเต็ม: รอคิว");
+    done.finish(); // ช่องว่าง: open เริ่ม
+    assert.equal(open.src, "/art/v81/npc/portraits/smith.webp");
     open.isConnected = true; // หน้าต่างนี้เปิดอยู่บนจอ
+    assert.equal(m.boardPictureStarted(), false, "กรอบกระดานอยู่ท้ายคิว");
     assert.equal(paused, 0);
 
     m.holdBoardPicture(true); // เดินเข้าประตูทุ่ง: จอเปลี่ยนแมพขึ้น
@@ -260,24 +261,91 @@ test("G9.80 cont. 4 a map-change cover (the hold comes back) sends released pict
     assert.equal(hidden.getAttribute("src"), null, "ยังโหลดและไม่ได้อยู่บนจอ = หยุด");
     assert.equal(done.src, "/art/v97/plus.png", "โหลดเสร็จแล้ว = ไม่แตะ");
     assert.equal(open.src, "/art/v81/npc/portraits/smith.webp", "อยู่บนจอ = โหลดต่อ");
-    assert.equal(board.getAttribute("src"), null, "กรอบกระดานที่ยังโหลด = หยุด");
-    assert.equal(m.boardPictureStarted(), false);
+    assert.equal(m.linePictures(), 0, "ที่ยังไม่เริ่ม (กรอบกระดาน) กลับไปรอ");
     m.holdBoardPicture(true); // ทุกเฟรมใต้จอ: ไม่หยุดซ้ำ
     assert.equal(paused, 1);
     const late = m.windowPicture("/art/v97/minus.png") as unknown as FakeImage;
     assert.equal(late.src, "", "รูปที่สร้างระหว่างจอเปลี่ยนแมพรอ");
 
-    m.holdBoardPicture(false); // ทุ่งเปิดแล้ว รอบจอครบ
+    m.holdBoardPicture(false); // ทุ่งเปิดแล้ว: ช่องเริ่มนับใหม่ (open ที่ยังโหลดจากรอบก่อนไม่นับ)
     assert.equal(hidden.src, "/art/v109/skill-thrust.png", "ที่หยุดไว้เริ่มใหม่");
     assert.equal(late.src, "/art/v97/minus.png");
-    assert.equal(m.boardPictureStarted(), true);
-    const boards = FakeImage.made.filter((i) => i.src === m.BOARD_URL);
-    assert.equal(boards.length, 1);
-    assert.notEqual(boards[0], board, "กรอบกระดานโหลดใหม่ด้วยรูปใหม่ (รูปเดิมไม่ตั้ง ready)");
-    board.onload?.(); // รูปเดิมไม่มีผลแล้ว
-    await Promise.resolve();
-    assert.equal(m.boardPictureReady(), false);
+    assert.equal(m.boardPictureStarted(), false);
+    hidden.finish();
+    assert.equal(m.boardPictureStarted(), true, "ช่องว่าง: กรอบกระดาน");
+    assert.equal(FakeImage.made.filter((i) => i.src === m.BOARD_URL).length, 1);
   } finally {
+    restore();
+  }
+});
+
+const tick = () => new Promise((r) => setImmediate(r));
+
+// (G9.80 ต่อ 5 · หัวหน้าสั่ง) วัดที่ 1.6 Mbps (HTTP/2): ปล่อยครบ 10 วินาทีหลังเมืองเปิดระหว่างเดิน = ~95 ไฟล์ + แผ่นหมวก ภาพแมพ กรอบกระดาน
+// ขอพร้อมกัน ของบนทาง 6 ไฟล์ไม่เสร็จเลยจนถึงตั๋ว
+test("G9.80 cont. 5 released pictures load two at a time (the next starts when one lands); the map picture's download goes to the head of the line; a window opening starts every waiting one at once", async () => {
+  const { m, restore } = await fresh("line");
+  try {
+    assert.equal(m.LINE_SLOTS, 2);
+    const pics = ["a", "b", "c", "d"].map((k) => m.windowPicture(`/art/v97/${k}.png`) as unknown as FakeImage);
+    let hat = 0;
+    m.whenPicturesFree(() => {
+      hat++;
+      return new Promise(() => {}); // แผ่นหมวก: ถือช่องจนโหลดเสร็จ
+    });
+    m.holdBoardPicture(true);
+    m.holdBoardPicture(false);
+    assert.deepEqual(pics.map((p) => !!p.src), [true, true, false, false], "2 ไฟล์แรก");
+    assert.equal(m.linePictures(), 4, "c d แผ่นหมวก กรอบกระดาน");
+    let asked = 0;
+    const got = m.inLine(async () => {
+      asked++;
+      return "map";
+    }, true);
+    assert.equal(asked, 0, "ช่องเต็ม: รอ");
+    pics[0]!.finish();
+    assert.equal(asked, 1, "ภาพแมพต่อหัวคิว ได้ช่องแรกที่ว่าง");
+    assert.equal(await got, "map");
+    await tick();
+    assert.equal(pics[2]!.src, "/art/v97/c.png", "ภาพแมพเสร็จ = ไฟล์ถัดไป");
+    assert.equal(pics[3]!.src, "");
+    assert.equal(hat, 0);
+    m.needWindowPictures(); // เปิดหน้าต่าง
+    assert.equal(pics[3]!.src, "/art/v97/d.png", "ทุกภาพที่รอเริ่มทันที");
+    assert.equal(hat, 1);
+    assert.equal(m.boardPictureStarted(), true);
+    assert.equal(m.linePictures(), 0);
+  } finally {
+    restore();
+  }
+});
+
+test("G9.80 cont. 5 while files in view of the map are still missing the line starts nothing new (started ones go on); after 4 s of waiting it gets one slot, so a player who keeps walking still gets every picture", async () => {
+  const { m, restore } = await fresh("busy");
+  let clock = 1000;
+  Object.defineProperty(performance, "now", { value: () => clock, configurable: true, writable: true });
+  try {
+    const pics = ["a", "b", "c"].map((k) => m.windowPicture(`/art/v97/${k}.png`) as unknown as FakeImage);
+    const started = () => pics.filter((p) => p.src).length;
+    m.holdBoardPicture(true);
+    m.setLineBusy(true); // เดินอยู่: ชิ้นพื้นในจอยังโหลด
+    m.holdBoardPicture(false); // ปล่อยตามเวลา 10 วินาที
+    assert.equal(started(), 0, "ไฟล์ในจอมาก่อน");
+    clock += 3999;
+    m.setLineBusy(true);
+    assert.equal(started(), 0);
+    clock += 1;
+    m.setLineBusy(true);
+    assert.equal(started(), 1, "รอติดกัน 4 วินาที = 1 ช่อง");
+    pics[0]!.finish();
+    assert.equal(started(), 2, "ยังรอติดกัน = ทีละ 1 ต่อไป");
+    m.setLineBusy(false); // ของในจอครบ: 2 ช่อง
+    assert.equal(started(), 3);
+    m.setLineBusy(true); // ของในจอขาดอีก: ที่เริ่มแล้วโหลดต่อ
+    assert.equal(pics[2]!.src, "/art/v97/c.png");
+    assert.equal(m.boardPictureStarted(), false, "กรอบกระดานรอช่อง");
+  } finally {
+    delete (performance as unknown as { now?: unknown }).now;
     restore();
   }
 });

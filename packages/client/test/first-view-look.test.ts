@@ -90,7 +90,7 @@ test("G9.80 cont. 2 the 1.5 MB hat sheet no longer loads with the first head: so
   const hw = src("art/world/headwear.ts");
   assert.doesNotMatch(hw, /\nimage\.src = url;/, "ไม่เริ่มตอนโหลดโมดูล");
   assert.doesNotMatch(hw, /await ready/, "หัวไม่รอแผ่นหมวก");
-  assert.match(hw, /function startSheet\(\): void \{\s*if \(started\) return;\s*started = true;\s*image\.src = url;/);
+  assert.match(hw, /function startSheet\(\)[^{]*\{\s*if \(started\) return undefined;\s*started = true;\s*image\.src = url;/);
   assert.match(hw, /\nwhenPicturesFree\(startSheet\);/);
   // สวมหมวกจากแผ่นนี้ระหว่างรอ = เริ่มทันที ใช้หัวไม่สวมหมวกแทน (ไม่อบภาพครึ่งแผ่นลงแคช)
   assert.match(hw, /if \(item && !sheetReady\) \{\s*if \(sheetDone\) return fit\("bare"\);\s*wantSheet\(\);\s*return \(standIn \?\?= \{ \.\.\.fit\("bare"\), waiting: true \}\);/);

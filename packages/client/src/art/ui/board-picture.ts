@@ -55,14 +55,14 @@ let image: HTMLImageElement | undefined;
 let ready = false;
 // (G9.80 ต่อ 2) ภาพอื่นที่รอกติกาเดียวกัน (แผ่นหมวก headwear.png): ปล่อยพร้อมกรอบนี้
 let free = false;
-const waiting: (() => void)[] = [];
+const waiting: (() => unknown)[] = [];
 
 /**
  * (G9.80 ต่อ 2 · หัวหน้าสั่ง) เริ่ม start เมื่อภาพในจอแรกและรอบจอครบ (FieldScene ปล่อย holdBoardPicture) หรือทันทีถ้าปล่อยแล้ว
  * ใช้กับภาพที่ตัวเราบนจอแรกไม่ใช้ · ใครในจอใช้ภาพนั้นก่อน = ผู้ใช้เรียกเริ่มเอง (ไม่ต้องรอ)
  */
-export function whenPicturesFree(start: () => void): void {
-  if (free) start();
+export function whenPicturesFree(start: () => unknown): void {
+  if (free) queueJob({ run: start });
   else waiting.push(start);
 }
 
@@ -82,6 +82,106 @@ const flying = new Map<HTMLImageElement, string>();
 const pausers: (() => void)[] = [];
 /** สถานะที่ FieldScene ตั้งล่าสุด (holdBoardPicture) · เปิดเกม = รอ */
 let holding = true;
+
+// (G9.80 ต่อ 5 · แชมป์ ทีม G 23 ธ.ค. 2026 · หัวหน้าสั่ง) ภาพที่ปล่อยแล้วทยอยโหลดทีละ LINE_SLOTS ไฟล์ ไม่ขอพร้อมกันทั้งหมด
+// วัดที่ 1.6 Mbps (HTTP/2): ปล่อยครบ 10 วินาทีหลังเมืองเปิดระหว่างเดินไปประตู = ภาพหน้าต่าง ~95 ไฟล์ แผ่นหมวก 1.5 MB
+// ภาพแมพ 1.16 MB กรอบกระดาน 1.14 MB ชุดหน้าตัวละคร ขอพร้อมกัน HTTP/2 แบ่งเน็ตเท่ากันทุกไฟล์ ของบนทาง 6 ไฟล์ไม่เสร็จเลยจนถึงตั๋ว
+// ไฟล์ในจอของแมพมาก่อน (setLineBusy): ระหว่างนั้นไม่เริ่มไฟล์ใหม่ · รอติดกันเกิน LINE_STARVE_MS = ได้ 1 ช่อง (เดินไม่หยุดก็ยังโหลดจนครบ)
+// เปิดหน้าต่าง (needWindowPictures) = ทุกภาพที่รอเริ่มทันทีเหมือนเดิม
+/** ภาพที่ปล่อยแล้วโหลดพร้อมกันได้เท่านี้ */
+export const LINE_SLOTS = 2;
+/** ไฟล์ในจอของแมพรอติดกันนานเท่านี้ (ms): ภาพที่รอได้ 1 ช่อง */
+export const LINE_STARVE_MS = 4000;
+type Job = { img?: HTMLImageElement; url?: string; run?: () => unknown; task?: true; board?: true };
+const line: Job[] = [];
+let running = 0;
+/** รอบของคิว: กลับมารอ (pause) = งานที่ค้างจากรอบก่อนไม่นับช่องแล้ว */
+let lineGen = 0;
+let lineBusy = false;
+let busySince = 0;
+
+function lineSlots(now: number): number {
+  if (!lineBusy) return LINE_SLOTS;
+  return now - busySince >= LINE_STARVE_MS ? 1 : 0;
+}
+
+function queueJob(job: Job, first = false): void {
+  if (first) line.unshift(job);
+  else line.push(job);
+  pumpLine();
+}
+
+function pumpLine(): void {
+  const now = typeof performance === "undefined" ? 0 : performance.now();
+  while (line.length > 0 && running < lineSlots(now)) runJob(line.shift()!);
+}
+
+/** เริ่มงานนี้ (นับช่องจนรูปโหลดเสร็จ/พลาด หรือ promise ที่ run คืนจบ) */
+function runJob(job: Job): void {
+  const gen = lineGen;
+  running++;
+  let ended = false;
+  const done = (): void => {
+    if (ended) return;
+    ended = true;
+    if (gen !== lineGen) return;
+    running--;
+    pumpLine();
+  };
+  if (job.img && job.url !== undefined) {
+    if (job.img.getAttribute?.("src")) return done();
+    launch(job.img, job.url);
+    if (job.img.complete || typeof job.img.addEventListener !== "function") return done();
+    job.img.addEventListener("load", done, { once: true });
+    job.img.addEventListener("error", done, { once: true });
+    return;
+  }
+  if (job.board) {
+    const img = startBoard();
+    if (!img || img.complete || typeof img.addEventListener !== "function") return done();
+    img.addEventListener("load", done, { once: true });
+    img.addEventListener("error", done, { once: true });
+    return;
+  }
+  let r: unknown;
+  try {
+    r = job.run?.();
+  } catch {
+    r = undefined;
+  }
+  if (r && typeof (r as Promise<unknown>).then === "function") (r as Promise<unknown>).then(done, done);
+  else done();
+}
+
+/** ทุกงานในคิวเริ่มทันที (เปิดหน้าต่าง) */
+function flushLine(): void {
+  for (const job of line.splice(0)) runJob(job);
+}
+
+/**
+ * (G9.80 ต่อ 5) FieldScene ทุกเฟรม: ไฟล์ในจอของแมพยังไม่มา (MapArt.viewLoading) = ภาพที่ปล่อยแล้วรอช่อง
+ * ที่เริ่มไปแล้วโหลดต่อ (ไม่ยกเลิก)
+ */
+export function setLineBusy(on: boolean): void {
+  if (on && !lineBusy) busySince = typeof performance === "undefined" ? 0 : performance.now();
+  lineBusy = on;
+  pumpLine();
+}
+
+/**
+ * (G9.80 ต่อ 5) งานโหลดอื่นที่ใช้คิวนี้ (ภาพแมพของ HUD): run เริ่มเมื่อได้ช่อง คืนผลของ run
+ * first = ต่อหัวคิว (มินิแมปอยู่บนจอตลอด)
+ */
+export function inLine<T>(run: () => Promise<T>, first = false): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    queueJob({ task: true, run: () => run().then(resolve, (e: unknown) => { reject(e); }) }, first);
+  });
+}
+
+/** ภาพที่ปล่อยแล้วแต่ยังรอช่อง (ไว้ตรวจ) */
+export function linePictures(): number {
+  return line.length;
+}
 
 function launch(img: HTMLImageElement, url: string): void {
   img.src = url;
@@ -119,6 +219,16 @@ export function picturesFree(): boolean {
 function pause(): void {
   if (!free) return;
   free = false;
+  // (G9.80 ต่อ 5) งานที่ยังไม่เริ่มกลับไปรอ (กรอบกระดาน: ปล่อยครั้งหน้าใส่คิวใหม่) · งานอื่นของคิว (ภาพแมพ) อยู่ต่อ: ตัวเองยกเลิกแล้ว
+  const tasks: Job[] = [];
+  for (const job of line.splice(0)) {
+    if (job.task) tasks.push(job);
+    else if (job.img && job.url !== undefined) held.set(job.img, job.url);
+    else if (job.run) waiting.push(job.run);
+  }
+  line.push(...tasks);
+  lineGen++;
+  running = 0;
   if (image && !image.complete && !boardShown()) {
     image.onload = null;
     image.removeAttribute("src");
@@ -138,13 +248,19 @@ function pause(): void {
 /** ภาพของหน้าต่างที่ยังปิด: ตั้ง src เมื่อภาพในจอแรกครบ (ปล่อยแล้ว = ทันที) · img = รูปในหน้าต่าง (ไม่ใส่ = รูปโหลดล่วงหน้า) */
 export function windowPicture(url: string, img: HTMLImageElement = new Image()): HTMLImageElement {
   img.decoding = "async";
-  if (free) launch(img, url);
+  if (free) queueJob({ img, url });
   else held.set(img, url);
   return img;
 }
 
 /** ภาพนี้ขึ้นจอแล้ว (เช่นไอคอนสกิลบนแถบลัด): เริ่มทันทีแม้ยังรออยู่ · ไม่ได้รอ = ไม่ทำอะไร */
 export function startPicture(img: HTMLImageElement): void {
+  const at = line.findIndex((j) => j.img === img);
+  if (at >= 0) {
+    const [job] = line.splice(at, 1);
+    if (!img.getAttribute("src")) launch(img, job!.url!);
+    return;
+  }
   const url = held.get(img);
   if (url === undefined) return;
   held.delete(img);
@@ -160,16 +276,20 @@ export function heldPictures(): number {
 export function needWindowPictures(): void {
   install();
   release();
+  startBoard();
+  flushLine();
 }
 
+/** (G9.80 ต่อ 5) ปล่อย = ทุกอย่างที่รอเข้าคิว (ภาพหน้าต่าง ของที่รออื่น แล้วกรอบกระดาน) */
 function release(): void {
-  startBoard();
   if (free) return;
   free = true;
   // (G9.80 ต่อ 3) ผู้เรียกใส่ src เองไปแล้ว (เช่นรูปคนขายร้านพริมตอนเปิดร้าน) = ไม่ทับด้วยภาพที่จองไว้
-  for (const [img, url] of held) if (!img.getAttribute("src")) launch(img, url);
+  for (const [img, url] of held) if (!img.getAttribute("src")) line.push({ img, url });
   held.clear();
-  for (const start of waiting.splice(0)) start();
+  for (const start of waiting.splice(0)) line.push({ run: start });
+  if (!image) line.push({ board: true });
+  pumpLine();
 }
 let installed = false;
 
@@ -205,8 +325,9 @@ export function needBoardPicture(): void {
   needWindowPictures();
 }
 
-function startBoard(): void {
-  if (image || typeof Image === "undefined") return;
+/** เริ่มโหลดกรอบจริง (ครั้งเดียว) · คืนรูปที่เพิ่งเริ่ม (เริ่มไปแล้ว/ไม่มี Image = undefined) */
+function startBoard(): HTMLImageElement | undefined {
+  if (image || typeof Image === "undefined") return undefined;
   const img = new Image();
   image = img;
   img.decoding = "async";

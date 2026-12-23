@@ -40,6 +40,8 @@ function fakeArt(opts: { sprites?: Sprite[]; paintedInGround?: boolean } = {}) {
     cache: new Map(),
     aborts: new Map(),
     partial: new Map(),
+    frameNeed: new Map(),
+    cutOnce: new Set(),
     decodeSize: new Map(),
     sheetFiles: new Set(),
     water: [], deck, depth: [], actors: [],
@@ -251,6 +253,54 @@ test("G9.78 1.1 MapArt: while walking, only files ahead start (left or right ali
     assert.ok(walking.every((f) => !(behind as readonly string[]).includes(f) && !f.includes("-3.")), `เดิน ${dir}: ไม่เริ่มไฟล์ด้านหลังหรือแถวบน: ${walking}`);
     assert.ok(walking.some((f) => (ahead as readonly string[]).includes(f)), `เดิน ${dir}: ชิ้นด้านหน้าเริ่ม: ${walking}`);
   }
+});
+
+// (G9.80 ต่อ 5 · หัวหน้าสั่ง) วัดที่ 1.6 Mbps: เมืองเปิดแล้วเดินไปประตูทันที ไฟล์รอบจุดเกิดที่ยังวิ่งอยู่กินเน็ตของของบนทาง (พื้นเบลอ 11.2 วินาที)
+test("G9.80 cont. 5 MapArt: walking after the open, a running file behind or beside the walk that is under half in is cancelled, once, so files ahead get the line; standing still, past half or already cancelled once = it keeps loading", () => {
+  const { art, started, pending, before, wait } = opened();
+  wait();
+  art.update(ARRIVAL); // ยืนอยู่: ไฟล์รอบจอ 3 ไฟล์เริ่ม (ใกล้ก่อน: คอลัมน์ 7 และแถว 3)
+  const ring = started.slice(before).map((s) => s.file);
+  assert.equal(ring.length, 3);
+  const inner = art as unknown as { aborts: Map<string, AbortController>; partial: Map<string, number>; pending: Map<string, number>; cutFiles: number };
+  const acs = new Map(ring.map((f) => [f, new AbortController()] as const));
+  for (const [f, ac] of acs) inner.aborts.set(f, ac);
+  const [f0, f1, f2] = ring as [string, string, string];
+  inner.partial.set(f1, 0.6); // มาเกินครึ่งแล้ว
+  for (let i = 0; i < 40; i++) art.update(ARRIVAL);
+  assert.equal(inner.cutFiles, 0, "ยืนเฉย ๆ = ไม่ยกเลิก");
+  // เดินซ้ายทีละ 2 px จนคอลัมน์ 3 (ด้านหน้า) เข้าระยะโหลดล่วงหน้า · ไฟล์ที่โหลดอยู่อยู่ด้านหลังและด้านบน
+  for (let x = 2; x <= 120; x += 2) art.update(shift(-x));
+  assert.equal(acs.get(f0)!.signal.aborted, true, "ด้านหลัง ไม่ถึงครึ่ง = ยกเลิก");
+  assert.equal(acs.get(f2)!.signal.aborted, true);
+  assert.equal(acs.get(f1)!.signal.aborted, false, "เกินครึ่ง = โหลดต่อ");
+  assert.ok(pending.has(f1) && !pending.has(f0) && !pending.has(f2));
+  assert.equal(inner.cutFiles, 2);
+  const ahead = started.slice(before + 3).map((s) => s.file);
+  assert.ok(ahead.includes("ground/3-4.webp") && ahead.includes("ground/3-5.webp"), `ด้านหน้าได้ช่อง: ${ahead}`);
+  // ไฟล์ที่เคยยกเลิกเริ่มใหม่ (เช่นหยุดเดินแล้วเดินต่อ): เดินอีกก็ไม่ยกเลิกซ้ำ · ไฟล์ด้านหน้าที่โหลดอยู่ก็ไม่ยกเลิก
+  const again = new AbortController();
+  inner.pending.set(f0, 99);
+  inner.aborts.set(f0, again);
+  const front = new AbortController();
+  inner.aborts.set("ground/3-4.webp", front);
+  for (let x = 122; x <= 160; x += 2) art.update(shift(-x));
+  assert.equal(again.signal.aborted, false, "ยกเลิกได้ครั้งเดียว");
+  assert.equal(front.signal.aborted, false, "ทางที่เดินไป = โหลดต่อ");
+  assert.equal(inner.cutFiles, 2);
+});
+
+test("G9.80 cont. 5 MapArt.viewLoading is true only while a file in view is missing, and the scene passes it to the picture line every frame", () => {
+  const { art, finish, pending } = opened();
+  const v = () => (art as unknown as { viewLoading: boolean }).viewLoading;
+  assert.equal(v(), false, "ของในจอครบ");
+  art.update(shift(-1000)); // 3-4 3-5 เข้าจอ
+  assert.equal(v(), true);
+  finish(["ground/3-4.webp", "ground/3-5.webp"]);
+  art.update(shift(-1000));
+  assert.equal(v(), false, `ครบอีกครั้ง (ที่ค้าง: ${[...pending.keys()]})`);
+  assert.match(src("art/world/world.ts"), /mapViewLoading\(\): boolean \{\s*return this\.props\?\.art\?\.viewLoading \?\? false;/);
+  assert.match(src("scenes/FieldScene.ts"), /setLineBusy\(this\.world\.mapViewLoading\?\.\(\) \?\? false\);/);
 });
 
 test("G9.78 1.1 MapArt: standing still again (30 still frames) lets files on every side start, closest first", () => {

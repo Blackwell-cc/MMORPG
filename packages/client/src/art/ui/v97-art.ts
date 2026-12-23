@@ -5,6 +5,7 @@
 // ตัวเลขทุกตัวคัดจาก manifest.json หรือจากตารางในสเปก (เทสต์ v97-art.test.ts เทียบกับไฟล์ที่คัดมา)
 
 import type { V88Category } from "../../logic/bag-v88.ts";
+import { windowPicture } from "./board-picture.ts";
 import type { CategoryFilter } from "../../logic/shop-cart.ts";
 
 export const V97_ART = `${import.meta.env?.BASE_URL ?? "/"}art/v97/`;
@@ -153,7 +154,8 @@ let v97Images: HTMLImageElement[] | undefined;
  * โหลดภาพ V97 ทั้งชุดครั้งเดียวเมื่อหน้าต่างแรก (กระเป๋าหรือร้าน) เปิด · ไม่โหลดตอนเริ่มเกม
  * (ราว 880 KB รวม glade 700 KB ไม่ให้แย่งการเข้าเกมของเครื่องช้า) · ถือรูปไว้ให้โหลดจนจบ
  */
-export function loadV97Art(): readonly HTMLImageElement[] {
+/** queue = (G9.80 ต่อ 5) โหลดล่วงหน้าตอนว่าง: ทยอยผ่านคิวของ board-picture · เปิดหน้าต่าง = ไม่ใส่ (ขอทันที) */
+export function loadV97Art(queue = false): readonly HTMLImageElement[] {
   const urls = v97ArtUrls();
   v97Images ??= urls.map(() => {
     const i = new Image();
@@ -162,7 +164,9 @@ export function loadV97Art(): readonly HTMLImageElement[] {
   });
   // (G9.80 ต่อ 4) รูปที่ถูกหยุดตอนจอเปลี่ยนแมพขึ้น (ไม่มี src) โหลดต่อ · รูปที่มี src แล้วไม่ขอซ้ำ
   v97Images.forEach((i, k) => {
-    if (!i.getAttribute("src")) i.src = urls[k]!;
+    if (i.getAttribute("src")) return;
+    if (queue) windowPicture(urls[k]!, i);
+    else i.src = urls[k]!;
   });
   return v97Images;
 }

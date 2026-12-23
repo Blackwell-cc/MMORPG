@@ -194,6 +194,8 @@ export interface WorldRenderer {
   arrived?(): void;
   /** (G9.80 ต่อ) หลังจอโหลดเปิด ไฟล์ภาพในจอและรอบจอมาครบ หรือครบ 10 วินาที: ภาพแผนที่ทั้งแมพและเสียงจริงเริ่มได้ */
   mapPicturesFree?(): boolean;
+  /** (G9.80 ต่อ 5) ไฟล์ในจอของแมพยังไม่มา */
+  mapViewLoading?(): boolean;
   /** (G9.80 ต่อ) เวลาที่ไบต์ของไฟล์ภาพมาถึงล่าสุด (performance.now) */
   artBytesAt?(): number;
   /** Fraction of the initial visible map already drawn. */

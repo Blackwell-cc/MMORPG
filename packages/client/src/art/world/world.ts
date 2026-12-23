@@ -482,6 +482,11 @@ export class ArtWorld implements WorldRenderer {
   }
 
   /** (G9.80 ต่อ) ภาพแผนที่ทั้งแมพของ HUD เริ่มโหลดได้แล้ว (เหมือนภาพรองของพื้น ดู MapArt.picturesFree) · แมพไม่มีภาพแยกชิ้น = ได้เลย */
+  /** (G9.80 ต่อ 5) ไฟล์ในจอของแมพยังไม่มา: ภาพที่ปล่อยแล้วรอช่อง */
+  mapViewLoading(): boolean {
+    return this.props?.art?.viewLoading ?? false;
+  }
+
   mapPicturesFree(): boolean {
     return this.props?.art?.picturesFree ?? true;
   }

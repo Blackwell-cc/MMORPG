@@ -337,7 +337,7 @@ export class V88Windows {
     const warm = (): void =>
       whenPicturesFree(() => whenIdle(() => {
         if (!picturesFree()) return warm();
-        this.v97Art = loadV97Art();
+        this.v97Art = loadV97Art(true);
       }));
     warm();
     // (G9.80 ต่อ 4 · หัวหน้าสั่ง) จอเปลี่ยนแมพขึ้นตอนชุดนี้ยังโหลด: หยุดรูปที่ยังไม่เสร็จ แล้วโหลดต่อหลังจอใหม่เปิดและรอบจอครบ
