@@ -234,14 +234,14 @@ const monster = (page, id) => page.read(`(() => { const m = __upclass.scene.link
 const placement = (page) => page.eval(`(async () => {
   const mc = await import("/src/logic/map-collision.ts");
   const col = await import("/@fs/${ROOT}/packages/shared/src/rules/collision.ts");
-  const st = __upclass.scene.link.state; const id = st.mapId ?? __upclass.view().mapId; const layout = mc.layoutFor(id);
+  const st = __upclass.scene.link.state; const id = __upclass.scene.mapId; const layout = mc.layoutFor(id);
   const world = mc.collisionFor(id, { width: layout?.width ?? 1, height: layout?.height ?? 1 });
   const alive = []; st.monsters.forEach((m, k) => { if (m.hp > 0 && m.mode !== "dead") alive.push({ id: k, x: Math.round(m.x), y: Math.round(m.y), typeId: m.typeId, level: m.level }); });
   const blocked = alive.filter((m) => col.isBlocked(world, m.x, m.y, 6));
   return { map: id, width: layout?.width, height: layout?.height, alive: alive.length, blocked, mons: alive }; })()`);
 const fps = (page) => page.eval(`new Promise((res) => { let n = 0; const t0 = performance.now(); const tick = () => { n++; if (performance.now() - t0 < 3000) requestAnimationFrame(tick); else res(Math.round(n / ((performance.now() - t0) / 1000))); }; requestAnimationFrame(tick); })`);
 const walkable = (page, x, y) => page.eval(`(async () => { const mc = await import("/src/logic/map-collision.ts"); const col = await import("/@fs/${ROOT}/packages/shared/src/rules/collision.ts");
-  const id = __upclass.view().mapId; const l = mc.layoutFor(id); return !col.isBlocked(mc.collisionFor(id, { width: l.width, height: l.height }), ${x}, ${y}, 24); })()`);
+  const id = __upclass.scene.mapId; const l = mc.layoutFor(id); return !col.isBlocked(mc.collisionFor(id, { width: l.width, height: l.height }), ${x}, ${y}, 24); })()`);
 
 /** ตีมอนตัวนี้จนตาย: เดินเข้าใกล้ แล้วกดเมาส์ซ้ายค้างที่ตัวมัน (ตามตัวที่ขยับ) · คืนเวลาที่ตาย (ms ของเครื่องนี้) */
 async function killOne(page, id, limitMs = 70_000) {
@@ -279,7 +279,7 @@ try {
   // f1
   await page.send("Page.navigate", { url: `${CLIENT}/?slot=farm${RUN}&name=${encodeURIComponent(NAME)}&mute=1&port=${GAME_PORT}` });
   const entered = await waitFor("เข้าแมพ", async () => {
-    const v = await page.read("(() => { const v = __upclass.view(); return v && v.status === 'connected' ? { map: v.mapId } : false; })()");
+    const v = await page.read("(() => { const sc = __upclass?.scene; return sc && sc.link.status === 'connected' && sc.mapId && __upclass.predicted() ? { map: sc.mapId } : false; })()");
     const clear = await page.eval('document.querySelector(".map-cover:not([hidden])") === null && !document.querySelector("#arrival")').catch(() => false);
     return v && clear ? v : undefined;
   }, 240_000, 500).catch((e) => ({ error: e.message }));

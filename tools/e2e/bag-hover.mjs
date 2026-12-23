@@ -901,24 +901,31 @@ try {
       const bar = Object.fromEntries(((await hud(page, "slots()")) ?? []).filter((x) => x.kind === "slot").map((x) => [x.key, x.skill?.skillId ?? x.item?.itemTypeId ?? null]));
       detail.key1 = bar["1"];
       await page.eval("(__upclass.scene.requestWarp('meadow-01'), true)");
-      await waitFor("ถึงทุ่ง", async () => ((await page.read("__upclass.view()?.mapId")) === "meadow-01" ? true : undefined), 60_000, 300);
+      await waitFor("ถึงทุ่ง", async () => ((await page.read("__upclass.scene.mapId")) === "meadow-01" ? true : undefined), 60_000, 300);
       await waitFor("จอโหลดแมพหาย", async () => ((await page.eval('document.querySelector(".map-cover:not([hidden])") === null && !document.querySelector("#arrival")').catch(() => false)) ? true : undefined), 120_000, 300);
       await sleep(1500);
-      const mob = await page.eval(`(() => { const v = __upclass.view(), me = v.players.find((p) => p.self);
-        const m = v.monsters.filter((m) => m.hp > 0 && m.screen && m.screen.x > 40 && m.screen.y > 40 && m.screen.x < innerWidth - 40 && m.screen.y < innerHeight - 40)
-          .sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0];
-        return m ? { key: m.key, x: Math.round(m.screen.x), y: Math.round(m.screen.y), d: Math.round(Math.hypot(m.x - me.x, m.y - me.y)) } : null; })()`);
+      const mob = await page.eval(`(() => { const sc = __upclass.scene, st = sc.link.state, me = __upclass.predicted(); if (!st || !me) return null;
+        const cam = sc.cameras.main, cv = sc.game.canvas, r = cv.getBoundingClientRect(), k = r.width / cv.width; let best = null;
+        st.monsters.forEach((m, id) => { if (m.hp <= 0 || m.mode === "dead") return;
+          const x = r.left + (m.x - cam.worldView.x) * cam.zoom * k, y = r.top + (m.y - cam.worldView.y) * cam.zoom * k;
+          if (x < 40 || y < 40 || x > innerWidth - 40 || y > innerHeight - 40) return; const d = Math.hypot(m.x - me.x, m.y - me.y);
+          if (!best || d < best.d) best = { id, typeId: m.typeId, x: Math.round(x), y: Math.round(y), d: Math.round(d) }; }); return best; })()`);
       detail.target = mob;
-      const cast = () => page.eval(`(__upclass.swings ?? []).filter((w) => w.own && w.moveId === "${MAGE_FIRE_1}").length`);
+      // ท่าของเราที่เกมเล่นภาพ (ไม่ได้กดตีปกติในรอบนี้ ท่าใหม่จึงมาจากปุ่ม 1) · เก็บชื่อท่าไว้ดู
+      const cast = () => page.eval("(__upclass.swings ?? []).filter((w) => w.own).length");
+      const sent0 = await page.eval("({ ...(__upclass.link.sentByType ?? {}) })");
       const before = await cast();
       if (mob) await page.move(mob.x, mob.y);
       await sleep(200);
       await page.press("Digit1", "1", 49);
       detail.casts = await waitFor("ลูกไฟ I ออก", async () => { const n = await cast(); return n > before ? n - before : undefined; }, 6_000, 150).catch(() => 0);
+      detail.moves = await page.eval("(__upclass.swings ?? []).filter((w) => w.own).slice(-3).map((w) => w.moveId)");
+      const sent1 = await page.eval("({ ...(__upclass.link.sentByType ?? {}) })");
+      detail.sent = Object.fromEntries(Object.keys(sent1).filter((k) => sent1[k] !== sent0[k]).map((k) => [k, sent1[k] - (sent0[k] ?? 0)]));
       detail.notices = await page.eval("[...document.querySelectorAll('.hud-notice, .notice')].map((n) => n.textContent).slice(-3)").catch(() => []);
       await sleep(600);
       await page.shot("c5-mage-fire.png");
-      ok = detail.key1 === MAGE_FIRE_1 && detail.casts > 0;
+      ok = detail.key1 === MAGE_FIRE_1 && detail.casts > 0 && !detail.moves.some((m) => String(m ?? "").startsWith("warrior."));
     } catch (err) {
       detail.error = String(err?.message ?? err);
       await page.shot("c5-fail.png").catch(() => undefined);
