@@ -1,4 +1,5 @@
 // Shared D2 layout. Class-specific data, actions and persistence stay in their controllers.
+import { windowPicture } from "../art/ui/board-picture.ts";
 import { v109Art } from "../art/ui/v109-art.ts";
 import { D2_BOARD_IMAGE, D2_CLOSE, D2_CONFIRM_IMAGE, D2_CREST } from "../art/ui/v86-art.ts";
 import { SKILL_WINDOW as W } from "../logic/skill-tree.ts";
@@ -33,7 +34,8 @@ export function createSkillFrame(stage: HTMLElement, heading: string, subtitle: 
   const career = el("button", "skw-nav d2-abs", head);
   place(career, 1040, 12, 150, 40);
   career.textContent = "เส้นทางอาชีพ  ›";
-  img(v109Art("icon-skill-point"), "skw-star", pill);
+  // (G9.80 ต่อ 3) หน้าต่างสกิลยังปิดตอนจอแรก: ไอคอนรอภาพในจอแรกครบ · เปิดหน้าต่าง = เริ่มทันที
+  windowPicture(v109Art("icon-skill-point"), img("", "skw-star", pill, true));
   const points = el("span", "", pill);
   const close = el("button", "d2-close d2-abs", head);
   close.type = "button";
@@ -101,7 +103,7 @@ export function createSkillFrame(stage: HTMLElement, heading: string, subtitle: 
   const info = (x: number, icon: "icon-mp" | "icon-cooldown" | "icon-cast", label: string) => {
     const box = el("div", "skw-info d2-abs", d);
     place(box, x, 105, 137, 44);
-    img(v109Art(icon), "skw-info-icon", box);
+    windowPicture(v109Art(icon), img("", "skw-info-icon", box, true));
     el("span", "skw-info-label", box).textContent = label;
     return el("b", "skw-info-value", box);
   };

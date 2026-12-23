@@ -5,6 +5,9 @@ import village from "../../../../previews/creator-b/village-clean.webp";
 import logo from "../art/brand/upclass-online.webp";
 import css from "./creator-style.css?raw";
 
+/** (G9.80 ต่อ 3 · หัวหน้าสั่ง) แท่นหินใต้ตัวละคร 187 kB: เดิมเป็น CSS ซึ่งซ่อนจอแล้วยังโหลดต่อจนจบ · ตอนนี้ยกเลิกได้ตอนยืนยันชื่อ */
+const PLINTH = `${import.meta.env?.BASE_URL ?? "/"}art/loading/novice-stone-plinth-v2.webp`;
+
 const looks = [
   [
     "ผมยาวถักเปีย",
@@ -201,6 +204,9 @@ export class Creator {
     const round = ++this.round;
     void creatorPicture(village).then(() => {
       if (this.started && round === this.round) this.root.style.backgroundImage = 'url("' + village + '")';
+    }, () => undefined);
+    void creatorPicture(PLINTH).then(() => {
+      if (this.started && round === this.round) this.find(".nm-plinth").style.backgroundImage = 'url("' + PLINTH + '")';
     }, () => undefined);
     void this.load();
   }

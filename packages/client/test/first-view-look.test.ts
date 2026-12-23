@@ -44,6 +44,19 @@ test("G9.80 cont. 2 the creator itself loads as before; only the name being conf
   assert.match(screen, /this\.el\.hidden = true;\s*\/\/[^\n]*\n\s*this\.creator\.stop\(\);/);
 });
 
+test("G9.80 cont. 3 the stone plinth (187 kB) loads through the creator's own list, so confirming the name drops it like the other creator pictures", () => {
+  const plinth = "/art/loading/novice-stone-plinth-v2.webp";
+  assert.equal(keptAfterName(["/assets/M-face-d.png"])(plinth), false, "ยืนยันชื่อ = ยกเลิกแท่นหิน");
+  const loads = new Map([[new Pending(plinth), plinth] as const]);
+  assert.deepEqual(dropPictures(loads, keptAfterName([])), [plinth]);
+  const panel = src("ui/creator-panel.ts");
+  assert.match(panel, /const PLINTH = `\$\{import\.meta\.env\?\.BASE_URL \?\? "\/"\}art\/loading\/novice-stone-plinth-v2\.webp`;/);
+  const start = panel.slice(panel.indexOf("  start() {"), panel.indexOf("  stop() {"));
+  assert.ok(start.includes("void creatorPicture(PLINTH).then(() => {"), "void creatorPicture(PLINTH).then(() => {");
+  assert.ok(start.includes("this.find(\".nm-plinth\").style.backgroundImage = 'url(\"' + PLINTH + '\")';"), "this.find(\".nm-plinth\").style.backgroundImage = 'url(\"' + PL");
+  assert.doesNotMatch(src("ui/creator-style.css"), /stone-plinth/, "CSS ไม่ขอไฟล์เอง (CSS ยกเลิกไม่ได้)");
+});
+
 const head = (sheet?: () => boolean): CharacterHead => ({ key: "M03:2:0", back() {}, front() {}, ...(sheet ? { hatSheet: sheet } : {}) });
 
 test("G9.80 cont. 2 the player's own character counts as in view: head, the hat sheet only under a training cap, worn pieces, the Novice outfit", () => {

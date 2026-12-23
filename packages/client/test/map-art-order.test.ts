@@ -355,7 +355,7 @@ test("G9.78 1.2 MapArt: the band waits until nothing in view is loading, counts 
   assert.equal(a.bandUntil, undefined, "จอโหลดขึ้นใหม่ = เริ่มนับใหม่");
 });
 
-test("G9.80 MapArt: under the first screen the band starts only once every file in view is done (no 15 s way out), and it counts in the total from the start so the percentage never drops", () => {
+test("G9.80 cont. 3 MapArt: under the first screen the band neither counts nor loads (files out of the camera wait for the open), then loads first after it, nearest first", () => {
   const band = [21, 71].map((gap, i) => ({ file: `b${i}.png`, x: 6349 + gap, y: 3700, w: 40, h: 40 }));
   const { art, started, pending, finish } = fakeArt({ sprites: band });
   const a = art as unknown as {
@@ -364,26 +364,31 @@ test("G9.80 MapArt: under the first screen the band starts only once every file 
     tilesPartial: number;
     startedPri: Map<string, { pri: number; at: number }>;
     bandUntil?: number;
+    ringFrom: number;
   };
   a.tilesPartial = 0;
   art.setFocus(true, true);
   art.update(ARRIVAL);
   a.stat.tilesShown = 6;
   a.stat.tilesFallback = 6;
-  assert.equal(a.arrivalItems().total, 6 + 2, "แถบอยู่ในตัวหารตั้งแต่ต้น");
+  assert.equal(a.arrivalItems().total, 6, "จอแรก: นับเฉพาะของในกล้อง ไม่นับแถบรอบจอ");
   finish([...pending.keys()].slice(0, 5));
   a.stat.tilesFallback = 1;
   for (const s of a.startedPri.values()) s.at -= 15_001;
   art.update(ARRIVAL);
-  assert.ok(!started.some((s) => s.file.startsWith("b")), "จอแรก: ไฟล์ในจอโหลดนานเกิน 15 วินาที แถบก็ยังรอ");
-  const mid = a.arrivalItems();
-  assert.ok(mid.done <= 5 && mid.total === 8, "ยังไม่ครบ");
+  assert.ok(!started.some((s) => s.file.startsWith("b")), "จอแรก: แถบไม่เริ่มระหว่างจอขึ้น");
   finish([...pending.keys()]);
   a.stat.tilesFallback = 0;
-  assert.deepEqual(started.slice(6).map((s) => s.file), ["b0.png", "b1.png"], "ของในจอครบ: แถบเริ่ม ใกล้ก่อน");
-  assert.ok(a.bandUntil !== undefined, "จับเวลา 5 วินาทีของแถบเหมือนจอเปลี่ยนแมพ");
-  const end = a.arrivalItems();
-  assert.ok(end.done >= mid.done && end.done < end.total, "เปอร์เซ็นต์ไม่ถอย แถบยังไม่มา");
+  art.update(ARRIVAL);
+  assert.ok(!started.some((s) => s.file.startsWith("b")), "ของในกล้องครบแล้วแถบก็ยังรอจอเปิด");
+  const full = a.arrivalItems();
+  assert.equal(full.done, full.total, "ของในกล้องครบ = 100% เปิดได้เลย ไม่รอแถบ 5 วินาที");
+  assert.equal(a.bandUntil, undefined, "แถบไม่ได้เริ่ม = ไม่จับเวลา");
+  art.setFocus(false);
+  finish([...pending.keys()]); // ภาพพื้นรวม
+  a.ringFrom = 0;
+  art.update(ARRIVAL);
+  assert.deepEqual(started.filter((s) => s.file.startsWith("b")).map((s) => s.file), ["b0.png", "b1.png"], "จอเปิดแล้ว: แถบเริ่มก่อน ใกล้ก่อน");
 });
 
 test("G9.80 MapArt: under a map-change screen the band keeps the 15 s way out (unchanged), and leaving first-screen mode applies it at once", () => {

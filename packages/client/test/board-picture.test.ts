@@ -20,6 +20,10 @@ class FakeImage {
   decode() {
     return Promise.resolve();
   }
+  /** แอตทริบิวต์ src (ว่าง = ไม่มี) เหมือน <img> จริง */
+  getAttribute(name: string) {
+    return name === "src" && this.src ? this.src : null;
+  }
 }
 
 /** หน้าเว็บปลอม: คลาสบน <html> สไตล์ที่เพิ่ม และตัวฟังเหตุการณ์ของ document */
@@ -116,7 +120,7 @@ test("G9.80 cont. 2 closed windows' pictures wait for the first view; a window o
   try {
     const skill = m.windowPicture("/art/v109/skill-thrust.png");
     const portrait = m.windowPicture("/art/v81/npc/portraits/smith.webp");
-    const dom = { src: "", decoding: "" } as unknown as HTMLImageElement;
+    const dom = { src: "", decoding: "", getAttribute(this: { src: string }, n: string) { return n === "src" && this.src ? this.src : null; } } as unknown as HTMLImageElement;
     assert.equal(m.windowPicture("/art/v97/plus.png", dom), dom, "รูปในหน้าต่าง: คืนตัวเดิม");
     let hat = 0;
     m.whenPicturesFree(() => hat++);
@@ -175,6 +179,38 @@ test("G9.80 cont. 2 the bag, shop and skill window build their pictures held; op
   assert.match(prim, /itemIcon\(ITEM\.hpPotionM, this\.shopBtn, 28, "", undefined, true\);/);
   assert.match(prim, /itemIcon\(ITEM\.hibiscus, this\.brewBtn, 26, "", undefined, true\);/);
   assert.match(src("ui/item-icon.ts"), /node = held \? windowPicture\(pick\.url, img\("", `ui-item \$\{className\}`, parent, true\)\) : img\(pick\.url,/);
+});
+
+test("G9.80 cont. 3 a held picture whose src the window already set itself (the shop's portrait) is not overwritten at the release", async () => {
+  const { m, restore } = await fresh("own-src");
+  try {
+    const portrait = m.windowPicture("/art/v86/shop/merchant.png", new FakeImage() as unknown as HTMLImageElement);
+    const icon = m.windowPicture("/art/v97/shop-all.png", new FakeImage() as unknown as HTMLImageElement);
+    m.holdBoardPicture(true);
+    assert.equal(portrait.src, "");
+    portrait.src = "/art/v81/npc/portraits/prim.webp"; // ร้านพริมใส่รูปของตัวเอง
+    m.needWindowPictures();
+    assert.equal(portrait.src, "/art/v81/npc/portraits/prim.webp", "ไม่ทับรูปที่หน้าต่างใส่เอง");
+    assert.equal(icon.src, "/art/v97/shop-all.png", "รูปอื่นเริ่มตามปกติ");
+  } finally {
+    restore();
+  }
+});
+
+test("G9.80 cont. 3 icons of closed windows built with a src at start are now held: shop and bag sprites, shop tabs, stat icons, skill-frame icons, the quest board's ledger", () => {
+  const shop = src("ui/shop-d2.ts");
+  assert.ok(shop.includes("const i = windowPicture(d2Art(id), img(\"\", `d2-abs ${className}`, parent, true));"), "const i = windowPicture(d2Art(id), img(\"\", `d2-abs ${classNa");
+  assert.match(shop, /export function sprite\([^)]*\): HTMLImageElement \{\s*const s = D2_SPRITES\[id\];[^}]*windowPicture\(d2Art\(id\)/, "sprite() ทุกตัวรอ");
+  assert.ok(shop.includes("windowPicture(v97Art(V97_SHOP_ICON[c]), img(\"\", \"d2-cat-img\", b, true))"), "windowPicture(v97Art(V97_SHOP_ICON[c]), img(\"\", \"d2-cat-img\"");
+  const bag = src("ui/bag-v88.ts");
+  assert.ok(bag.includes("windowPicture(v109Art(key), img(\"\", \"\", row, true));"), "windowPicture(v109Art(key), img(\"\", \"\", row, true));");
+  const frame = src("ui/skill-frame.ts");
+  assert.ok(frame.includes("windowPicture(v109Art(\"icon-skill-point\"), img(\"\", \"skw-star\", pill, true));"), "windowPicture(v109Art(\"icon-skill-point\"), img(\"\", \"skw-star");
+  assert.ok(frame.includes("windowPicture(v109Art(icon), img(\"\", \"skw-info-icon\", box, true));"), "windowPicture(v109Art(icon), img(\"\", \"skw-info-icon\", box, t");
+  const board = src("ui/town-panels.ts");
+  assert.ok(board.includes("windowPicture(questArt(QUEST_UI.ledger), img(\"\", \"tboard-ledger\", head, true));"), "windowPicture(questArt(QUEST_UI.ledger), img(\"\", \"tboard-led");
+  // ทุกหน้าต่างนี้มีกรอบกระดาน: กรอบขึ้นจอครั้งแรก = ปล่อยภาพที่รอทั้งหมด (needBoardPicture)
+  for (const cls of [".d2-panel", ".tboard-frame"]) assert.ok(src("art/ui/board-picture.ts").includes(`"${cls}"`), cls);
 });
 
 test("G9.80 board picture: the stand-in has the real picture's size and layout, so every window keeps its own slices and edge widths", () => {

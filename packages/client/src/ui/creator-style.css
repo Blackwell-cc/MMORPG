@@ -330,7 +330,8 @@
   height: 28%;
   left: 5.5%;
   top: 85%;
-  background: url("/art/loading/novice-stone-plinth-v2.webp") center / 100% 100% no-repeat;
+  /* (G9.80 ต่อ 3) ภาพแท่นหินใส่จาก creator-panel.ts (โหลดผ่านรายการของหน้านี้ ยกเลิกได้ตอนยืนยันชื่อ) */
+  background: center / 100% 100% no-repeat;
 }
 .nm-plinth::after {
   content: "";

@@ -724,7 +724,7 @@ export class V88Windows {
     for (const key of combatIcons) {
       const row = el("div", "v88-combat-row", combat);
       row.dataset.combat = key;
-      img(v109Art(key), "", row);
+      windowPicture(v109Art(key), img("", "", row, true));
       el("span", "", row).textContent = COMBAT_ROW_LABELS[key];
       values[key] = el("b", "", row);
       values[key].textContent = "—";

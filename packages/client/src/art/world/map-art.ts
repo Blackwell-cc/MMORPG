@@ -363,7 +363,8 @@ export class MapArt {
     // (G9.77) ไฟล์ที่ไบต์มาบางส่วนแล้วนับเป็นเศษ เปอร์เซ็นต์ขยับตามเน็ตระหว่างโหลดภาพใหญ่
     let missing = tilesFallback - this.tilesPartial;
     let failures = 0;
-    const band = this.coverBand();
+    // (G9.80 ต่อ 3 · หัวหน้าสั่ง) จอแรก: นับเฉพาะของในกล้อง แถบรอบจอรอจอเปิด (วัด 1.6 Mbps: แถบ 1.05–1.16 MB มาก่อนจอเปิด และจอรอแถบเต็ม 5 วินาที)
+    const band = this.entry ? undefined : this.coverBand();
     for (const list of [this.visibleFiles, band]) {
       for (const file of list ?? []) {
         const e = this.cache.get(file);
@@ -458,7 +459,8 @@ export class MapArt {
     if (!this.focus) return false;
     // (G9.78 1.2) ไฟล์รอบจอใกล้กล้องไม่เกิน COVER_BAND_PX โหลดระหว่างจอขึ้นด้วย (กติการอบจอของ pick ยังใช้: หลังของในจอ 3 ไฟล์)
     // เกิน COVER_BAND_WAIT_MS: ไฟล์แถบที่ยังไม่เริ่มรอจอเปิดเหมือนไฟล์รอบจออื่น
-    if (this.coverBand()?.has(file)) return false;
+    // (G9.80 ต่อ 3) จอแรก: ไฟล์แถบรอบจอรอจอเปิดเหมือนไฟล์รอบจออื่น (เริ่มก่อนไฟล์อื่นเพราะใกล้กล้องที่สุด) · จอเปลี่ยนแมพยังโหลดแถบระหว่างจอขึ้น
+    if (!this.entry && this.coverBand()?.has(file)) return false;
     return pri !== PRI.tileInView && pri !== PRI.spriteInView && pri !== PRI.shadow;
   }
 

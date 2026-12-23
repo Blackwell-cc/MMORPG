@@ -85,7 +85,7 @@ export function startPicture(img: HTMLImageElement): void {
   const url = held.get(img);
   if (url === undefined) return;
   held.delete(img);
-  img.src = url;
+  if (!img.getAttribute("src")) img.src = url;
 }
 
 /** ภาพที่ยังรออยู่ (ไว้ตรวจ) */
@@ -103,7 +103,8 @@ function release(): void {
   startBoard();
   if (free) return;
   free = true;
-  for (const [img, url] of held) img.src = url;
+  // (G9.80 ต่อ 3) ผู้เรียกใส่ src เองไปแล้ว (เช่นรูปคนขายร้านพริมตอนเปิดร้าน) = ไม่ทับด้วยภาพที่จองไว้
+  for (const [img, url] of held) if (!img.getAttribute("src")) img.src = url;
   held.clear();
   for (const start of waiting.splice(0)) start();
 }
