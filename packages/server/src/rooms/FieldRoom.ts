@@ -422,9 +422,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // (G6.78) แมพฟาร์ม (farm-crowd.ts): จุดเดิมของ Codex ตำแหน่งเดิม + จุดเพิ่ม เกิดใหม่ 4 วินาที ไม่โผล่ทับผู้เล่นหรือของบนพื้น (แบบ G6.76)
     // ค่ามอน (HP ดาเมจ EXP ของดรอป) เท่าเดิม เปลี่ยนแค่เวลาเกิดใหม่ · farmCrowd: false = แบบก่อน G6.78
     const farm = this.cfg.farmCrowd !== false && FARM_CROWD[this.fieldLayout.id] !== undefined;
+    // (G6.83) จุดเดิมของ Codex ที่วางแล้วทับตัวอื่น ย้ายตาม FARM_CROWD[แมพ].moved (แมพฟาร์มเท่านั้น)
+    const moved = farm ? FARM_CROWD[this.fieldLayout.id]!.moved ?? {} : {};
     const clearOfPlayers = (p: { x: number; y: number }) => spawnClearOf(p, this.state.players.values(), this.state.drops.values());
     for (const plan of planYoungleaf(this.cfg.collision, this.cfg.playerSpawn, this.cfg.youngleafSites, this.cfg.youngleafMinDistance)) {
-      const brain = new MonsterBrain(plan.id, farm ? { ...plan.def, respawnMs: FARM_CROWD_RESPAWN_MS } : plan.def, plan.home, this, giveUp, stream);
+      const brain = new MonsterBrain(plan.id, farm ? { ...plan.def, respawnMs: FARM_CROWD_RESPAWN_MS } : plan.def, moved[plan.id] ?? plan.home, this, giveUp, stream);
       if (farm) brain.spawnClear = clearOfPlayers;
       this.monsterBrains.set(brain.id, brain);
       this.state.monsters.set(brain.id, brain.state);

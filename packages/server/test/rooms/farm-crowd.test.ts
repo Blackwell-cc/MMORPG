@@ -87,6 +87,12 @@ test("แมพฟาร์ม: จุดเพิ่มไม่ทับขอ
     }
     // ทุกชนิดได้จุดเพิ่ม
     for (const k of keys) assert.ok(farm.sites.some((s) => s.key === k), `${layout.id} ${k} ไม่มีจุดเพิ่ม`);
+    // (G6.83) จุดเดิมที่ย้าย: มีอยู่จริง วางได้ตามกติกาจุดเพิ่ม (ตาราง 40 px) ห่างมอนทุกตัวอย่างน้อย minSpacing
+    for (const [id, p] of Object.entries(farm.moved ?? {})) {
+      assert.ok(old.some((o) => o.id === id), `${layout.id} ย้าย ${id} ไม่มีจุดนี้`);
+      assert.ok((p.x - R.edge.side) % 40 === 0 && (p.y - R.edge.top) % 40 === 0 && open(p), `${layout.id} ย้าย ${id} ที่วางไม่ได้`);
+      for (const o of [...old.filter((o) => o.id !== id), ...farm.sites]) assert.ok(dist(p, o) >= R.minSpacing, `${layout.id} ย้าย ${id} ชิด ${o.id}`);
+    }
   }
 });
 
@@ -134,7 +140,10 @@ for (const { layout, codex, room: klass } of MAPS) {
     for (const o of old) {
       const a = before.monster(o.id);
       const b = room.monster(o.id);
-      assert.deepEqual([b.state.x, b.state.y, b.state.level], [a.state.x, a.state.y, a.state.level], `${layout.id} ${o.id} ย้าย`);
+      // (G6.83) ตัวที่ทับตัวอื่นย้ายตาม farm.moved เมื่อเปิดแมพฟาร์ม · ตัวอื่นอยู่ที่เดิม
+      const to = farm.moved?.[o.id];
+      assert.deepEqual([a.state.x, a.state.y], [o.x, o.y], `${layout.id} ${o.id} ปิดแมพฟาร์มแล้วย้าย`);
+      assert.deepEqual([b.state.x, b.state.y, b.state.level], [to?.x ?? a.state.x, to?.y ?? a.state.y, a.state.level], `${layout.id} ${o.id} ย้าย`);
       assert.equal(a.def.respawnMs, 8000, o.id);
       assert.equal(a.spawnClear, undefined, o.id);
       assert.equal(b.def.respawnMs, FARM_CROWD_RESPAWN_MS, o.id);
