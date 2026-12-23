@@ -27,6 +27,7 @@ import {
   S2C,
   SERVER_TICK_MS,
   type ActionEvent,
+  type MonsterSitesEvent,
   type AreaShape,
   type AttackMessage,
   type HitEvent,
@@ -117,7 +118,8 @@ import { DashMotor } from "./dash.ts";
 import { streamRuleFor, MonsterBrain, layoutSpawns, moveBodyNoSink, type MonsterHost, type PendingAttack } from "./monsters.ts";
 import { planYoungleaf } from "./spawns.ts";
 import { layoutDrops } from "../loot/drop-layout.ts";
-import { DropState, FieldState, PlayerState } from "./state.ts";
+import { DropState, FieldState, FieldStateNear, PlayerState } from "./state.ts";
+import { NearMonsters, type NearPlayer } from "./near-monsters.ts";
 // (G11.2 G11.3 แชมป์ ทีม E) ปาร์ตี้: ตะขอห้อง และกติกาแบ่ง EXP/ของ
 import { attachPartyRoom, type PartyRoomHandle } from "../party/party-room.ts";
 import { planKillDrops, splitKillExp } from "@upclass/shared/rules/party.ts";
@@ -269,6 +271,9 @@ const requestIdOf = (raw: unknown): string | undefined =>
     ? (raw as { requestId: string }).requestId.slice(0, 64)
     : undefined;
 
+/** (G18.69) ผู้เล่นในรูปที่ rooms/near-monsters.ts ใช้ */
+const nearPlayerOf = (rt: PlayerRuntime): NearPlayer => ({ sessionId: rt.sessionId, x: rt.state.x, y: rt.state.y, markTargetId: rt.state.markTargetId });
+
 export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHost {
   override state = new FieldState();
   protected readonly fieldLayout: MapLayout = MEADOW_01;
@@ -280,6 +285,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   now = 0;
   rng: Rng = Math.random;
   private cfg: FieldRoomConfig = currentFieldRoomConfig();
+  /** (G18.69) สวิตช์ nearMonsters เปิด: ใครได้รับมอนตัวไหน (rooms/near-monsters.ts) · ปิด = ไม่มี ทุกคนได้ครบเหมือนเดิม */
+  private near?: NearMonsters;
+  /** (G18.69) เวลาที่แต่ละคนขอจุดเกิดมอนล่าสุด (ลบตอนออกห้อง) */
+  private readonly sitesAskedAt = new Map<string, number>();
 
   /** ขอบชนของแมพ (สมองมอนใช้ด้วย) */
   get collision(): CollisionWorld {
@@ -345,6 +354,19 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     [C2S.learnSkills]: (client: Client, msg: unknown) => this.handleGrowth("skills", client, msg),
     // (แชมป์ 16 ธ.ค. G1.2) ตั้งชื่อตอนเข้าเกมครั้งแรก ทั้งเมืองและทุ่ง
     [C2S.chooseName]: (client: Client, msg: unknown) => this.handleName(client, msg),
+    // (G18.69) จุดเกิดมอนทั้งแมพ: เครื่องผู้เล่นขอครั้งเดียวต่อห้อง · ตอบไม่ถี่กว่า 5 วินาทีต่อคน (กันขอซ้ำเพื่อดึงข้อมูลไม่หยุด)
+    [C2S.monsterSites]: (client: Client) => {
+      const last = this.sitesAskedAt.get(client.sessionId) ?? -Infinity;
+      const now = this.readClock();
+      if (now - last < 5000) return;
+      this.sitesAskedAt.set(client.sessionId, now);
+      client.send(S2C.monsterSitesResult, this.monsterSites());
+    },
+    // (G18.69) พื้นที่ล่าของ AUTO · สวิตช์ปิด = รับแล้วไม่ทำอะไร · มีผลแค่ว่าส่งมอนตัวไหน ไม่เปลี่ยนว่าตีอะไรได้
+    [C2S.autoArea]: (client: Client, msg: unknown) => {
+      const rt = this.runtimes.get(client.sessionId);
+      if (rt && this.near) this.near.setAuto(nearPlayerOf(rt), msg, this.now);
+    },
   }, (client) => {
     const rt = this.runtimes.get(client.sessionId);
     if (rt) this.arrival.end(rt);
@@ -358,6 +380,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.chat = attachChatRoom(this);
     attachFeedbackRoom(this); // (G17.32) ปุ่มส่งความเห็น
     this.cfg = this.fieldConfig();
+    // (G18.69) สวิตช์เปิด: สถานะช่องเดียวกันแต่ monsters ส่งตามมุมมองของแต่ละคน · ต้องตั้งก่อนเขียนอะไรลงสถานะ
+    if (this.cfg.nearMonsters) {
+      this.state = new FieldStateNear();
+      this.near = new NearMonsters(this.fieldLayout);
+    }
     this.rng = this.cfg.random;
     this.now = this.readClock();
     this.exits = new LinkWatcher(this.fieldLayout.id, linkLayoutFor(this.fieldLayout.id) ?? this.fieldLayout);
@@ -451,6 +478,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
     this.runtimes.set(rt.sessionId, rt);
     this.state.players.set(rt.sessionId, rt.state);
+    // (G18.69) มุมมองของคนนี้พร้อมมอนใกล้ตัว ก่อนห้องส่งสถานะแรก (ส่งหลัง onJoin จบ)
+    if (this.near) client.view = this.near.join(nearPlayerOf(rt), this.nearList());
     // (G9.77) ที่นั่งใหม่ทุกแบบ (ตั๋ว ส่งต่อ เข้าเกม เปิดหน้าใหม่) ไม่ถูกมอนเลือกจนกว่าจะเริ่มเล่น · ต่อใหม่ที่นั่งเดิม (onReconnect) ไม่เริ่มใหม่
     this.arrival.start(rt, this.now, this.cfg.arrivalGuardMs);
     this.takeSeat(rt.playerId);
@@ -487,6 +516,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     rt.state.pageClosed = false;
     rt.reconnection = null;
     this.keepOutOfObstacles(rt.state);
+    if (this.near) {
+      this.near.refresh(nearPlayerOf(rt), this.nearList());
+      const view = this.near.viewOf(rt.sessionId);
+      if (view) client.view = view;
+    }
     sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
@@ -497,6 +531,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   /** ออกเอง หรือหลุดแล้วไม่กลับภายในเวลารอ: นำตัวละครออกจากห้อง (ความคืบหน้าบันทึกไว้แล้ว) */
   override onLeave(client: Client) {
+    // (G18.69) ทิ้งมุมมองและพื้นที่ AUTO ก่อน (หน้าเก่าที่ถูกแทนไม่มีตัวละครในห้องแล้ว)
+    this.near?.leave(client.sessionId);
+    this.sitesAskedAt.delete(client.sessionId);
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
     this.exits.forget(rt.playerId);
@@ -2083,6 +2120,24 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     for (const rt of this.runtimes.values()) {
       if (rt.growth.dirty) flushGrowth(this.clients.getById(rt.sessionId), rt.growth, rt.state.level);
     }
+    // (G18.69) ท้ายรอบ: ปรับว่าใครได้รับมอนตัวไหนจากตำแหน่งล่าสุด (กฎของเกมในรอบนี้ใช้มอนครบไปแล้ว)
+    if (this.near) this.near.tick(this.nearPlayers(), this.nearList());
+  }
+
+  /** (G18.69) มอนทุกตัวที่อยู่ในสถานะห้อง (สไลม์ซ่อนของ Mage เข้าเมื่อเผยตัว) */
+  private nearList() {
+    return [...this.monsterBrains.values()].filter((b) => this.state.monsters.get(b.id) === b.state);
+  }
+
+  private *nearPlayers(): Iterable<NearPlayer> {
+    for (const rt of this.runtimes.values()) yield nearPlayerOf(rt);
+  }
+
+  /** (G18.69) สวิตช์ปิด = รายการว่าง (AUTO และปุ่มนำทางเหมือนเดิมทุกอย่าง) · เฉพาะมอนที่อยู่ในสถานะห้องแล้ว (สไลม์ซ่อนของ Mage ยังไม่นับ) */
+  private monsterSites(): MonsterSitesEvent {
+    const sites: MonsterSitesEvent["sites"] = [];
+    if (this.near) for (const b of this.nearList()) sites.push([b.state.typeId, Math.round(b.site.x), Math.round(b.site.y)]);
+    return { mapId: this.fieldLayout.id, sites };
   }
 
   private updatePlayer(rt: PlayerRuntime, dt: number) {

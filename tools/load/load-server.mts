@@ -5,21 +5,31 @@
 //
 //   node --import tsx tools/load/load-server.mts --port 2902 --invite UPC-LOAD-TEST --save D:\tmp\load.sqlite [--max 0]
 //        [--sync full|normal] [--commit-timing] [--meadow-crowd on|off]
+// (G18.70 23 ธ.ค. แชมป์ ทีม H) --field-map ใส่ได้หลายแมพคั่นด้วยจุลภาค = วนบอทในทุ่งตามลำดับบอท (tools/load/start-maps.mts) · แมพเดียว = ทุกตัวแมพนั้น
+//   --bot-level auto = ตัวละครใหม่ของบอทในทุ่งได้เลเวลที่เหมาะกับแมพเริ่ม (ทุ่ง 1 ป่าโพรงไม้ 12 บันไดป่า 18 ที่เหลือเพดาน MAX_LEVEL) · ตัวเลข = ทุกตัวเลเวลนั้น
+//     ไม่ใส่ = เลเวล 1 แบบเดิม · ตั้งด้วย applyKillReward ครั้งเดียวตอนสร้างตัวละคร (เป็น COMMIT ในขั้นเข้าเกม ไม่ใช่ขั้นวัด)
+//   --farm-crowd off = แมพฟาร์มใช้จุดเดิมของ Codex เกิดใหม่ 8 วินาที (ก่อน G6.78) ไว้เทียบ · ค่าเริ่ม on เหมือนเกมจริง
 // (G6.76 23 ธ.ค.) --meadow-crowd off = ทุ่งใบอ่อนใช้ 32 จุดเควสหลักเดิม เกิดใหม่ 8 วินาที (ก่อน G6.76) ไว้เทียบโหลด · ค่าเริ่ม on เหมือนเกมจริง
 // (G18.23 18 ธ.ค.) ตัวเลือกวัดผลบนไฟล์บันทึกทิ้งได้เท่านั้น ไม่เปลี่ยนค่าตั้งต้นของเกมจริง (npm run beta ไม่ผ่านไฟล์นี้ และรอดิสก์ FULL เสมอ):
 //   --sync normal    SQLite ไม่รอดิสก์ทุก COMMIT (เทียบกับ full ที่เป็นค่าตั้งต้น)
 //   --commit-timing  วัดเวลา COMMIT ต่อรายการ (G18.24 เหมือน UPCLASS_COMMIT_TIMING=1) /health มี commits และแต่ละช่วง 5 วินาทีมี commits ของช่วงนั้น
 //                    เพิ่มราว 77 µs ต่อ COMMIT: รอบที่ไม่ได้วัด COMMIT ไม่ต้องเปิด
 import os from "node:os";
+import fs from "node:fs";
 import path from "node:path";
+import v8 from "node:v8";
+import vm from "node:vm";
 import type { WorldStore } from "@upclass/shared";
-import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
+import { MAX_LEVEL } from "@upclass/shared/data/progression.ts";
+import { MAP_ROOMS, TOWN_MAP_ID, roomForMap } from "@upclass/shared/data/world.ts";
 import { createServer } from "../../packages/server/src/app.ts";
 import { readBetaConfig } from "../../packages/server/src/beta/config.ts";
 import { configureFieldRoom } from "../../packages/server/src/rooms/config.ts";
 import { betaServerSetup } from "../../packages/server/src/beta/setup.ts";
+import { serverStats } from "../../packages/server/src/beta/instrument.ts";
 import { createDurableServices } from "../../packages/server/src/persistence/index.ts";
 import { CommitTiming, activeCommitTiming } from "../../packages/server/src/persistence/commit-timing.ts";
+import { botIndex, mapSlot } from "./start-maps.mts";
 
 const args = process.argv.slice(2);
 const opt = (name: string, fallback: string): string => {
@@ -45,7 +55,49 @@ if (crowd !== "on" && crowd !== "off") {
   console.error("--meadow-crowd ต้องเป็น on หรือ off");
   process.exit(2);
 }
-if (crowd === "off") configureFieldRoom({ meadowCrowd: false });
+// (G18.69 แชมป์ E 23 ธ.ค.) --near on|off = สวิตช์ส่งเฉพาะมอนใกล้ตัว (ไม่ใส่ = ตาม UPCLASS_NEAR_MONSTERS)
+const near = opt("near", "");
+// (G18.73 step 2 แชมป์ E 23 ธ.ค.) --area on|off = เหตุการณ์ต่อสู้ส่งเฉพาะคนใกล้ (ไม่ใส่ = ตาม UPCLASS_AREA_EVENTS)
+//   โค้ดที่ยังไม่มีสวิตช์นี้ (ก่อน claude/near-players 7a91c8f7) ไม่รู้จักค่านี้ ห้องจึงส่งทุกคนเหมือนเดิม
+const area = opt("area", "");
+if (area !== "" && area !== "on" && area !== "off") {
+  console.error("--area ต้องเป็น on หรือ off");
+  process.exit(2);
+}
+if (near !== "" && near !== "on" && near !== "off") {
+  console.error("--near ต้องเป็น on หรือ off");
+  process.exit(2);
+}
+// --field-map <mapId> = บอทตัวละครใหม่ที่ไม่ได้เริ่มเมือง เริ่มที่แมพนี้ (แมพที่ปิดอยู่ต้องตั้งสวิตช์แมพก่อน เช่น Caravan Camp:
+//   UPCLASS_HOLLOWWOOD=1 UPCLASS_WEST_FIELDS=1 UPCLASS_CARAVAN_CAMP=1)
+const fieldMap = opt("field-map", "");
+const fieldMaps = fieldMap ? fieldMap.split(",") : [];
+for (const m of fieldMaps) {
+  if (!roomForMap(m)) {
+    console.error(`--field-map ${m}: แมพนี้ไม่เปิดในเซิร์ฟเวอร์นี้ (ตั้งสวิตช์แมพก่อน)`);
+    process.exit(2);
+  }
+}
+const farmCrowd = opt("farm-crowd", "on");
+if (farmCrowd !== "on" && farmCrowd !== "off") {
+  console.error("--farm-crowd ต้องเป็น on หรือ off");
+  process.exit(2);
+}
+/** (G18.70) --bot-level auto: เลเวลบอทตามแมพเริ่ม (ราวเลเวลล่างสุดของมอนในแมพ ไม่เกินเพดาน) · ไม่มีในตาราง = เพดาน */
+const AUTO_LEVEL: Readonly<Record<string, number>> = { "meadow-01": 1, "hollowwood-01": 12, "forest-stairs-01": 18 };
+const botLevel = opt("bot-level", "");
+if (botLevel !== "" && botLevel !== "auto" && !(Number.isInteger(Number(botLevel)) && Number(botLevel) >= 1)) {
+  console.error("--bot-level ต้องเป็น auto หรือเลเวลเป็นตัวเลข");
+  process.exit(2);
+}
+// configureFieldRoom แทนที่ค่าเดิมทั้งชุด จึงตั้งทุกค่าในครั้งเดียว
+const roomCfg = {
+  ...(crowd === "off" ? { meadowCrowd: false } : {}),
+  ...(farmCrowd === "off" ? { farmCrowd: false } : {}),
+  ...(near ? { nearMonsters: near === "on" } : {}),
+  ...(area ? { areaEvents: area === "on" } : {}),
+};
+if (Object.keys(roomCfg).length) configureFieldRoom(roomCfg);
 
 const cfg = readBetaConfig({
   UPCLASS_ENV: "production",
@@ -61,20 +113,49 @@ const durable = createDurableServices(saveFile, {
 });
 // จำชื่อของแต่ละ playerId ตอนโหลดตัวละคร เพื่อเลือกแมพเริ่มของตัวละครใหม่
 const names = new Map<string, string>();
+/** (G18.70) แมพเริ่มของบอทในทุ่งเมื่อ --field-map มีหลายแมพ */
+const starts = new Map<string, string>();
 const loadOrCreate = durable.save.loadOrCreatePlayer.bind(durable.save);
 durable.save.loadOrCreatePlayer = async (playerKey, name) => {
-  const p = await loadOrCreate(playerKey, name);
+  let p = await loadOrCreate(playerKey, name);
   names.set(p.playerId, name);
+  const index = botIndex(playerKey);
+  if (index !== undefined && !name.startsWith(townPrefix)) {
+    const map = fieldMaps.length ? fieldMaps[mapSlot(index, fieldMaps.length)]! : "meadow-01";
+    if (fieldMaps.length > 1) starts.set(p.playerId, map);
+    const want = botLevel === "auto" ? Math.min(MAX_LEVEL, AUTO_LEVEL[map] ?? MAX_LEVEL) : botLevel ? Number(botLevel) : 1;
+    if (p.level < want) p = await durable.save.applyKillReward({ rewardId: `load-level-${p.playerId}`, playerId: p.playerId, expGained: 0, newLevel: want, newExp: 0 });
+  }
   return p;
 };
 const base = durable.world;
 const world: WorldStore = {
   setLastMap: (playerId, m) => base.setLastMap(playerId, m),
-  getLastMap: async (playerId) => (await base.getLastMap(playerId)) ?? (names.get(playerId)?.startsWith(townPrefix) ? TOWN_MAP_ID : null),
+  getLastMap: async (playerId) => (await base.getLastMap(playerId)) ?? (names.get(playerId)?.startsWith(townPrefix) ? TOWN_MAP_ID : (starts.get(playerId) ?? fieldMaps[0] ?? null)),
   getQuests: (playerId) => base.getQuests(playerId),
   advanceQuest: (input) => base.advanceQuest(input),
 };
 const server = createServer({ ...durable, world }, betaServerSetup(cfg));
 server.onShutdown(() => durable.save.close());
 await server.listen(port, "127.0.0.1");
-console.log(JSON.stringify({ ev: "load-server", port, saveFile, townPrefix, sync, commitTiming: activeCommitTiming() !== undefined, meadowCrowd: crowd }));
+// (G18.69 แชมป์ E 23 ธ.ค.) --heap-log <ไฟล์> = ทุก --heap-every วินาที (ค่าตั้งต้น 30) เก็บขยะเต็มรอบก่อน แล้วจด heap ต่อบรรทัด (JSON)
+//   rooms/players = ห้องและคนตอนจด (ทีม H: ห้องที่ว่างอาจปิดแล้วเปิดใหม่ เทียบ heap ที่จำนวนคนเท่ากัน)
+//   ใช้แยก heap ที่โตจริงออกจากขยะที่ยังไม่เก็บ ในรอบวัดยาว · การเก็บขยะเต็มรอบหยุดเธรดเกมครู่หนึ่ง ไม่ใช้กับรอบวัดความลื่น
+const heapLog = opt("heap-log", "");
+if (heapLog) {
+  const every = Number(opt("heap-every", "30"));
+  v8.setFlagsFromString("--expose_gc");
+  const gc = vm.runInNewContext("gc") as () => void;
+  const t0 = Date.now();
+  const mb = (n: number) => Math.round((n / 1048576) * 10) / 10;
+  setInterval(() => {
+    const t = performance.now();
+    gc();
+    const gcMs = Math.round((performance.now() - t) * 10) / 10;
+    const m = process.memoryUsage();
+    const st = serverStats();
+    const line = { sec: Math.round((Date.now() - t0) / 1000), rooms: st.rooms, players: st.players, heapMB: mb(m.heapUsed), rssMB: mb(m.rss), externalMB: mb(m.external), arrayBuffersMB: mb(m.arrayBuffers), gcMs };
+    fs.appendFileSync(heapLog, `${JSON.stringify(line)}\n`);
+  }, every * 1000).unref();
+}
+console.log(JSON.stringify({ ev: "load-server", port, saveFile, townPrefix, sync, commitTiming: activeCommitTiming() !== undefined, meadowCrowd: crowd, area: area || (process.env.UPCLASS_AREA_EVENTS === "1" ? "on (env)" : "off"), near: near || (process.env.UPCLASS_NEAR_MONSTERS === "1" ? "on (env)" : "off"), fieldMap: fieldMap || "default", farmCrowd, botLevel: botLevel || "1", maps: Object.keys(MAP_ROOMS).length }));

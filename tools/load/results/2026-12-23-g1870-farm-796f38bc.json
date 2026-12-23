@@ -1,0 +1,1647 @@
+{
+ "code": "796f38bc",
+ "date": "2026-12-23T03:26:49.795Z",
+ "machine": {
+  "cpu": "Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz",
+  "cores": 12,
+  "ramGB": 31.9,
+  "node": "v24.24.0"
+ },
+ "method": "per run: fresh load-server.mts (FULL, --commit-timing, --max 0, UPCLASS_CHECKPOINT_WORKER as listed) with a throwaway save in --dir-<drive>, deleted after; bots.mts warmup 15 (45 with spread=on) s, measure 1 min (rerun 3 min when the halves differ > 20%), tail 5 s; town share per step (town=) or 0.3; no map: map switches off; map=<id>: MAP_SWITCHES or the live set, bot level by map (G18.70); map=farm: field bots round-robin over meadow-01 hollowwood-01 forest-stairs-01 watchtower-01 caravan-camp-01 windmill-bluff-01 amber-root-01; spread=on: bots walk to their own grid spot first (G18.69); near = load-server --near",
+ "limits": [
+  {
+   "key": "tickP95Ms",
+   "max": 16,
+   "label": "tick p95 ≤ 16 ms (หนึ่งเฟรมจอ)"
+  },
+  {
+   "key": "tickMaxMs",
+   "max": 50,
+   "label": "tick max ≤ 50 ms (หนึ่งรอบ)"
+  },
+  {
+   "key": "threadSharePct",
+   "max": 35,
+   "label": "ห้องใช้เธรด ≤ 35%"
+  },
+  {
+   "key": "loopP99Ms",
+   "max": 50,
+   "label": "loop p99 ≤ 50 ms"
+  },
+  {
+   "key": "pingP95Ms",
+   "max": 30,
+   "label": "ping p95 ≤ 30 ms"
+  },
+  {
+   "key": "serverCpuPct",
+   "max": 70,
+   "label": "CPU เซิร์ฟเวอร์ ≤ 70% ของหนึ่งคอร์"
+  },
+  {
+   "key": "rssMB",
+   "max": 400,
+   "label": "RSS ≤ 400 MB"
+  },
+  {
+   "key": "kbpsPerBot",
+   "max": 20,
+   "label": "≤ 20 KB/s ต่อผู้เล่น"
+  }
+ ],
+ "columns": {
+  "series": "[loopP50Ms, loopP99Ms, loopMaxMs, gameThreadCheckpoints, killRewardCommits] per 5 s measure window"
+ },
+ "stopped": null,
+ "rows": [
+  {
+   "tag": "C12-on-farm-spread-all-t0.125",
+   "bots": 12,
+   "drive": "C",
+   "worker": true,
+   "meadow": "new",
+   "map": "farm",
+   "near": false,
+   "town": 0.125,
+   "spread": {
+    "mode": "on",
+    "bots": 2,
+    "cells1024": 2,
+    "medianNearest": 2301,
+    "atHomePct": 100,
+    "places": {
+     "home": 65,
+     "down": 15,
+     "returning": 20,
+     "lost": 0
+    }
+   },
+   "view": {
+    "fieldBots": 10,
+    "monstersMin": 58,
+    "monstersMedian": 103,
+    "monstersMax": 110
+   },
+   "breakdown": {
+    "perBotKBps": {
+     "patch": 9.57,
+     "msg:action": 0.3,
+     "msg:hit": 0.17,
+     "msg:growth": 0.01
+    },
+    "probe": {
+     "estimatedPatchKBps": {
+      "self": 0.1,
+      "players": 0.12,
+      "monsters": 9.25,
+      "drops": 0
+     },
+     "actualPatchKBps": 11.92
+    }
+   },
+   "minutes": 1,
+   "seconds": 114,
+   "joined": 12,
+   "joinFailed": 0,
+   "botErrors": 0,
+   "msgErrors": 0,
+   "serverCpuPct": 8.5,
+   "systemCpuPct": 7.4,
+   "rssMBMax": 159,
+   "rooms": {
+    "town": {
+     "rooms": 1,
+     "players": 2
+    },
+    "forest-stairs": {
+     "rooms": 1,
+     "players": 2
+    },
+    "watchtower": {
+     "rooms": 1,
+     "players": 2
+    },
+    "caravan-camp": {
+     "rooms": 1,
+     "players": 2
+    },
+    "windmill-bluff": {
+     "rooms": 1,
+     "players": 1
+    },
+    "amber-root": {
+     "rooms": 1,
+     "players": 1
+    },
+    "field": {
+     "rooms": 1,
+     "players": 1
+    },
+    "hollowwood": {
+     "rooms": 1,
+     "players": 1
+    }
+   },
+   "measure": {
+    "windows": 12,
+    "stallWindows": 0,
+    "loopP50Ms": 15.5,
+    "loopP99Ms": {
+     "median": 24.7,
+     "worst": 25
+    },
+    "loopMaxMs": 35.3,
+    "pingP95Ms": 6,
+    "pingMaxMs": 8,
+    "tickP95Ms": {
+     "median": 0.72,
+     "worst": 0.84
+    },
+    "recvKBpsPerBot": 10.05,
+    "killRewards": 10,
+    "killRewardAvgMs": 2.88,
+    "gameCheckpointsMeasure": 0,
+    "gameCheckpointMaxMs": 0
+   },
+   "numbers": {
+    "bots": 12,
+    "minutes": 1,
+    "tickAvgMs": 0.31,
+    "tickP95Ms": 0.84,
+    "tickMaxMs": 2.5,
+    "threadSharePct": 5,
+    "loopP99Ms": 25,
+    "loopMaxMs": 35.3,
+    "stallWindows": 0,
+    "pingP95Ms": 6,
+    "serverCpuPct": 8.5,
+    "rssMB": 159,
+    "heapGrowthPct": 3.2,
+    "kbpsPerBot": 10.05,
+    "kbpsTotal": 120.6,
+    "botCpuPct": 6.6,
+    "botLoopMaxMs": 22.2,
+    "deathsPerMinPerBot": 2.58,
+    "atHomePct": 100
+   },
+   "limits": {
+    "fails": [],
+    "warns": []
+   },
+   "stable": {
+    "stable": true,
+    "notes": []
+   },
+   "gameCheckpoints": 0,
+   "gameCheckpointMaxMs": 0,
+   "workerCheckpointsDuringCommit": 0,
+   "workerCheckpoints": 55,
+   "workerCheckpointMaxMs": 3.3,
+   "workerFallbacks": 0,
+   "workerBusy": 0,
+   "workerErrors": 0,
+   "leftFiles": []
+  },
+  {
+   "tag": "C30-on-farm-spread-all-t0.125",
+   "bots": 30,
+   "drive": "C",
+   "worker": true,
+   "meadow": "new",
+   "map": "farm",
+   "near": false,
+   "town": 0.125,
+   "spread": {
+    "mode": "on",
+    "bots": 4,
+    "cells1024": 4,
+    "medianNearest": 1600,
+    "atHomePct": 93,
+    "places": {
+     "home": 41,
+     "down": 16,
+     "returning": 36,
+     "lost": 7
+    }
+   },
+   "view": {
+    "fieldBots": 26,
+    "monstersMin": 58,
+    "monstersMedian": 103,
+    "monstersMax": 110
+   },
+   "breakdown": {
+    "perBotKBps": {
+     "patch": 10.47,
+     "msg:action": 0.69,
+     "msg:hit": 0.39
+    },
+    "probe": {
+     "estimatedPatchKBps": {
+      "self": 0.16,
+      "players": 0.4,
+      "monsters": 11.43,
+      "drops": 0
+     },
+     "actualPatchKBps": 14.9
+    }
+   },
+   "minutes": 1,
+   "seconds": 117,
+   "joined": 30,
+   "joinFailed": 0,
+   "botErrors": 0,
+   "msgErrors": 0,
+   "serverCpuPct": 11.2,
+   "systemCpuPct": 5.5,
+   "rssMBMax": 160,
+   "rooms": {
+    "town": {
+     "rooms": 1,
+     "players": 4
+    },
+    "caravan-camp": {
+     "rooms": 1,
+     "players": 4
+    },
+    "windmill-bluff": {
+     "rooms": 1,
+     "players": 4
+    },
+    "amber-root": {
+     "rooms": 1,
+     "players": 4
+    },
+    "field": {
+     "rooms": 1,
+     "players": 4
+    },
+    "hollowwood": {
+     "rooms": 1,
+     "players": 4
+    },
+    "forest-stairs": {
+     "rooms": 1,
+     "players": 3
+    },
+    "watchtower": {
+     "rooms": 1,
+     "players": 3
+    }
+   },
+   "measure": {
+    "windows": 12,
+    "stallWindows": 0,
+    "loopP50Ms": 15.7,
+    "loopP99Ms": {
+     "median": 25.1,
+     "worst": 25.5
+    },
+    "loopMaxMs": 28.9,
+    "pingP95Ms": 6,
+    "pingMaxMs": 10,
+    "tickP95Ms": {
+     "median": 0.9,
+     "worst": 1
+    },
+    "recvKBpsPerBot": 11.59,
+    "killRewards": 17,
+    "killRewardAvgMs": 1.62,
+    "gameCheckpointsMeasure": 0,
+    "gameCheckpointMaxMs": 0
+   },
+   "numbers": {
+    "bots": 30,
+    "minutes": 1,
+    "tickAvgMs": 0.36,
+    "tickP95Ms": 1,
+    "tickMaxMs": 2.44,
+    "threadSharePct": 5.8,
+    "loopP99Ms": 25.5,
+    "loopMaxMs": 28.9,
+    "stallWindows": 0,
+    "pingP95Ms": 6,
+    "serverCpuPct": 11.2,
+    "rssMB": 160,
+    "heapGrowthPct": -1.5,
+    "kbpsPerBot": 11.59,
+    "kbpsTotal": 347.1,
+    "botCpuPct": 10.4,
+    "botLoopMaxMs": 24.2,
+    "deathsPerMinPerBot": 2.53,
+    "atHomePct": 93
+   },
+   "limits": {
+    "fails": [],
+    "warns": []
+   },
+   "stable": {
+    "stable": true,
+    "notes": []
+   },
+   "gameCheckpoints": 0,
+   "gameCheckpointMaxMs": 0,
+   "workerCheckpointsDuringCommit": 0,
+   "workerCheckpoints": 57,
+   "workerCheckpointMaxMs": 4,
+   "workerFallbacks": 0,
+   "workerBusy": 0,
+   "workerErrors": 0,
+   "leftFiles": []
+  },
+  {
+   "tag": "C60-on-farm-spread-all-t0.125",
+   "bots": 60,
+   "drive": "C",
+   "worker": true,
+   "meadow": "new",
+   "map": "farm",
+   "near": false,
+   "town": 0.125,
+   "spread": {
+    "mode": "on",
+    "bots": 8,
+    "cells1024": 6,
+    "medianNearest": 1047,
+    "atHomePct": 98,
+    "places": {
+     "home": 51,
+     "down": 12,
+     "returning": 34,
+     "lost": 2
+    }
+   },
+   "view": {
+    "fieldBots": 52,
+    "monstersMin": 58,
+    "monstersMedian": 103,
+    "monstersMax": 110
+   },
+   "breakdown": {
+    "perBotKBps": {
+     "patch": 11.08,
+     "msg:action": 1.52,
+     "msg:hit": 0.88,
+     "msg:growth": 0.01
+    },
+    "probe": {
+     "estimatedPatchKBps": {
+      "self": 0.13,
+      "players": 0.87,
+      "monsters": 12.57,
+      "drops": 0.02
+     },
+     "actualPatchKBps": 16.55
+    }
+   },
+   "minutes": 1,
+   "seconds": 121,
+   "joined": 60,
+   "joinFailed": 0,
+   "botErrors": 0,
+   "msgErrors": 0,
+   "serverCpuPct": 13.4,
+   "systemCpuPct": 5.9,
+   "rssMBMax": 176,
+   "rooms": {
+    "town": {
+     "rooms": 1,
+     "players": 8
+    },
+    "hollowwood": {
+     "rooms": 1,
+     "players": 8
+    },
+    "forest-stairs": {
+     "rooms": 1,
+     "players": 8
+    },
+    "watchtower": {
+     "rooms": 1,
+     "players": 8
+    },
+    "caravan-camp": {
+     "rooms": 1,
+     "players": 7
+    },
+    "windmill-bluff": {
+     "rooms": 1,
+     "players": 7
+    },
+    "amber-root": {
+     "rooms": 1,
+     "players": 7
+    },
+    "field": {
+     "rooms": 1,
+     "players": 7
+    }
+   },
+   "measure": {
+    "windows": 11,
+    "stallWindows": 0,
+    "loopP50Ms": 15.8,
+    "loopP99Ms": {
+     "median": 27.9,
+     "worst": 31.3
+    },
+    "loopMaxMs": 38.4,
+    "pingP95Ms": 9,
+    "pingMaxMs": 25,
+    "tickP95Ms": {
+     "median": 1.15,
+     "worst": 1.33
+    },
+    "recvKBpsPerBot": 13.48,
+    "killRewards": 45,
+    "killRewardAvgMs": 1.22,
+    "gameCheckpointsMeasure": 0,
+    "gameCheckpointMaxMs": 0
+   },
+   "numbers": {
+    "bots": 60,
+    "minutes": 1,
+    "tickAvgMs": 0.43,
+    "tickP95Ms": 1.33,
+    "tickMaxMs": 4.71,
+    "threadSharePct": 6.9,
+    "loopP99Ms": 31.3,
+    "loopMaxMs": 38.4,
+    "stallWindows": 0,
+    "pingP95Ms": 9,
+    "serverCpuPct": 13.4,
+    "rssMB": 176,
+    "heapGrowthPct": -8.7,
+    "kbpsPerBot": 13.48,
+    "kbpsTotal": 809.5,
+    "botCpuPct": 14.5,
+    "botLoopMaxMs": 23.8,
+    "deathsPerMinPerBot": 2.38,
+    "atHomePct": 98
+   },
+   "limits": {
+    "fails": [],
+    "warns": [
+     "รวม 809.5 KB/s เกิน 600: เทียบกับความเร็วอัปโหลดบ้าน (--upload-mbps)"
+    ]
+   },
+   "stable": {
+    "stable": true,
+    "notes": []
+   },
+   "gameCheckpoints": 0,
+   "gameCheckpointMaxMs": 0,
+   "workerCheckpointsDuringCommit": 0,
+   "workerCheckpoints": 59,
+   "workerCheckpointMaxMs": 6.4,
+   "workerFallbacks": 0,
+   "workerBusy": 0,
+   "workerErrors": 0,
+   "leftFiles": []
+  },
+  {
+   "tag": "C12-on-farm-spread-near-t0.125",
+   "bots": 12,
+   "drive": "C",
+   "worker": true,
+   "meadow": "new",
+   "map": "farm",
+   "near": true,
+   "town": 0.125,
+   "spread": {
+    "mode": "on",
+    "bots": 2,
+    "cells1024": 2,
+    "medianNearest": 2345,
+    "atHomePct": 100,
+    "places": {
+     "home": 66,
+     "down": 15,
+     "returning": 19,
+     "lost": 0
+    }
+   },
+   "view": {
+    "fieldBots": 10,
+    "monstersMin": 44,
+    "monstersMedian": 50,
+    "monstersMax": 64
+   },
+   "breakdown": {
+    "perBotKBps": {
+     "patch": 5.69,
+     "msg:action": 0.3,
+     "msg:hit": 0.17,
+     "msg:growth": 0.01
+    },
+    "probe": {
+     "estimatedPatchKBps": {
+      "self": 0.1,
+      "players": 0.13,
+      "monsters": 6.24,
+      "drops": 0
+     },
+     "actualPatchKBps": 8.25
+    }
+   },
+   "minutes": 1,
+   "seconds": 114,
+   "joined": 12,
+   "joinFailed": 0,
+   "botErrors": 0,
+   "msgErrors": 0,
+   "serverCpuPct": 8.3,
+   "systemCpuPct": 6.3,
+   "rssMBMax": 166,
+   "rooms": {
+    "town": {
+     "rooms": 1,
+     "players": 2
+    },
+    "forest-stairs": {
+     "rooms": 1,
+     "players": 2
+    },
+    "watchtower": {
+     "rooms": 1,
+     "players": 2
+    },
+    "caravan-camp": {
+     "rooms": 1,
+     "players": 2
+    },
+    "windmill-bluff": {
+     "rooms": 1,
+     "players": 1
+    },
+    "amber-root": {
+     "rooms": 1,
+     "players": 1
+    },
+    "field": {
+     "rooms": 1,
+     "players": 1
+    },
+    "hollowwood": {
+     "rooms": 1,
+     "players": 1
+    }
+   },
+   "measure": {
+    "windows": 12,
+    "stallWindows": 0,
+    "loopP50Ms": 15.6,
+    "loopP99Ms": {
+     "median": 25,
+     "worst": 25.5
+    },
+    "loopMaxMs": 28.5,
+    "pingP95Ms": 6,
+    "pingMaxMs": 9,
+    "tickP95Ms": {
+     "median": 0.82,
+     "worst": 0.88
+    },
+    "recvKBpsPerBot": 6.16,
+    "killRewards": 10,
+    "killRewardAvgMs": 1.73,
+    "gameCheckpointsMeasure": 0,
+    "gameCheckpointMaxMs": 0
+   },
+   "numbers": {
+    "bots": 12,
+    "minutes": 1,
+    "tickAvgMs": 0.34,
+    "tickP95Ms": 0.88,
+    "tickMaxMs": 2.47,
+    "threadSharePct": 5.4,
+    "loopP99Ms": 25.5,
+    "loopMaxMs": 28.5,
+    "stallWindows": 0,
+    "pingP95Ms": 6,
+    "serverCpuPct": 8.3,
+    "rssMB": 166,
+    "heapGrowthPct": 3.1,
+    "kbpsPerBot": 6.16,
+    "kbpsTotal": 74.1,
+    "botCpuPct": 6,
+    "botLoopMaxMs": 24.3,
+    "deathsPerMinPerBot": 2.58,
+    "atHomePct": 100
+   },
+   "limits": {
+    "fails": [],
+    "warns": []
+   },
+   "stable": {
+    "stable": true,
+    "notes": []
+   },
+   "gameCheckpoints": 0,
+   "gameCheckpointMaxMs": 0,
+   "workerCheckpointsDuringCommit": 0,
+   "workerCheckpoints": 55,
+   "workerCheckpointMaxMs": 17.7,
+   "workerFallbacks": 0,
+   "workerBusy": 0,
+   "workerErrors": 0,
+   "leftFiles": []
+  },
+  {
+   "tag": "C30-on-farm-spread-near-t0.125-long",
+   "bots": 30,
+   "drive": "C",
+   "worker": true,
+   "meadow": "new",
+   "map": "farm",
+   "near": true,
+   "town": 0.125,
+   "spread": {
+    "mode": "on",
+    "bots": 4,
+    "cells1024": 4,
+    "medianNearest": 775,
+    "atHomePct": 92,
+    "places": {
+     "home": 39,
+     "down": 14,
+     "returning": 38,
+     "lost": 8
+    }
+   },
+   "view": {
+    "fieldBots": 26,
+    "monstersMin": 31,
+    "monstersMedian": 47,
+    "monstersMax": 72
+   },
+   "breakdown": {
+    "perBotKBps": {
+     "patch": 5.62,
+     "msg:action": 0.69,
+     "msg:hit": 0.38,
+     "msg:growth": 0.01
+    },
+    "probe": {
+     "estimatedPatchKBps": {
+      "self": 0.17,
+      "players": 0.42,
+      "monsters": 4.74,
+      "drops": 0
+     },
+     "actualPatchKBps": 6.65
+    }
+   },
+   "minutes": 3,
+   "seconds": 237,
+   "joined": 30,
+   "joinFailed": 0,
+   "botErrors": 0,
+   "msgErrors": 0,
+   "serverCpuPct": 11.1,
+   "systemCpuPct": 9,
+   "rssMBMax": 208,
+   "rooms": {
+    "town": {
+     "rooms": 1,
+     "players": 4
+    },
+    "caravan-camp": {
+     "rooms": 1,
+     "players": 4
+    },
+    "windmill-bluff": {
+     "rooms": 1,
+     "players": 4
+    },
+    "amber-root": {
+     "rooms": 1,
+     "players": 4
+    },
+    "field": {
+     "rooms": 1,
+     "players": 4
+    },
+    "hollowwood": {
+     "rooms": 1,
+     "players": 4
+    },
+    "forest-stairs": {
+     "rooms": 1,
+     "players": 3
+    },
+    "watchtower": {
+     "rooms": 1,
+     "players": 3
+    }
+   },
+   "measure": {
+    "windows": 35,
+    "stallWindows": 0,
+    "loopP50Ms": 15.8,
+    "loopP99Ms": {
+     "median": 26.1,
+     "worst": 27.2
+    },
+    "loopMaxMs": 38.7,
+    "pingP95Ms": 8,
+    "pingMaxMs": 16,
+    "tickP95Ms": {
+     "median": 1,
+     "worst": 1.19
+    },
+    "recvKBpsPerBot": 6.68,
+    "killRewards": 59,
+    "killRewardAvgMs": 1.61,
+    "gameCheckpointsMeasure": 0,
+    "gameCheckpointMaxMs": 0
+   },
+   "numbers": {
+    "bots": 30,
+    "minutes": 3,
+    "tickAvgMs": 0.37,
+    "tickP95Ms": 1.19,
+    "tickMaxMs": 3.34,
+    "threadSharePct": 5.9,
+    "loopP99Ms": 27.2,
+    "loopMaxMs": 38.7,
+    "stallWindows": 0,
+    "pingP95Ms": 8,
+    "serverCpuPct": 11.1,
+    "rssMB": 208,
+    "heapGrowthPct": 15.4,
+    "kbpsPerBot": 6.68,
+    "kbpsTotal": 201.2,
+    "botCpuPct": 6.9,
+    "botLoopMaxMs": 23.2,
+    "deathsPerMinPerBot": 2.52,
+    "atHomePct": 92
+   },
+   "limits": {
+    "fails": [],
+    "warns": [
+     "heap โต 15.4% ในขั้นวัด"
+    ]
+   },
+   "stable": {
+    "stable": true,
+    "notes": []
+   },
+   "gameCheckpoints": 0,
+   "gameCheckpointMaxMs": 0,
+   "workerCheckpointsDuringCommit": 0,
+   "workerCheckpoints": 117,
+   "workerCheckpointMaxMs": 3.4,
+   "workerFallbacks": 0,
+   "workerBusy": 0,
+   "workerErrors": 0,
+   "leftFiles": [],
+   "shortRun": {
+    "tag": "C30-on-farm-spread-near-t0.125",
+    "stable": {
+     "stable": false,
+     "notes": [
+      "CPU % 13.1 → 9.4"
+     ]
+    },
+    "numbers": {
+     "bots": 30,
+     "minutes": 1,
+     "tickAvgMs": 0.38,
+     "tickP95Ms": 1.09,
+     "tickMaxMs": 2.5,
+     "threadSharePct": 6.1,
+     "loopP99Ms": 27.8,
+     "loopMaxMs": 39.6,
+     "stallWindows": 0,
+     "pingP95Ms": 8,
+     "serverCpuPct": 11.3,
+     "rssMB": 179,
+     "heapGrowthPct": 19,
+     "kbpsPerBot": 6.69,
+     "kbpsTotal": 200.5,
+     "botCpuPct": 8.6,
+     "botLoopMaxMs": 25.1,
+     "deathsPerMinPerBot": 2.53,
+     "atHomePct": 92
+    }
+   }
+  },
+  {
+   "tag": "C60-on-farm-spread-near-t0.125",
+   "bots": 60,
+   "drive": "C",
+   "worker": true,
+   "meadow": "new",
+   "map": "farm",
+   "near": true,
+   "town": 0.125,
+   "spread": {
+    "mode": "on",
+    "bots": 8,
+    "cells1024": 6,
+    "medianNearest": 627,
+    "atHomePct": 98,
+    "places": {
+     "home": 49,
+     "down": 15,
+     "returning": 35,
+     "lost": 2
+    }
+   },
+   "view": {
+    "fieldBots": 52,
+    "monstersMin": 27,
+    "monstersMedian": 48,
+    "monstersMax": 80
+   },
+   "breakdown": {
+    "perBotKBps": {
+     "patch": 6.54,
+     "msg:action": 1.51,
+     "msg:hit": 0.85,
+     "msg:growth": 0.01
+    },
+    "probe": {
+     "estimatedPatchKBps": {
+      "self": 0.12,
+      "players": 0.84,
+      "monsters": 4.37,
+      "drops": 0.02
+     },
+     "actualPatchKBps": 6.54
+    }
+   },
+   "minutes": 1,
+   "seconds": 121,
+   "joined": 60,
+   "joinFailed": 0,
+   "botErrors": 0,
+   "msgErrors": 0,
+   "serverCpuPct": 15.5,
+   "systemCpuPct": 6.9,
+   "rssMBMax": 209,
+   "rooms": {
+    "town": {
+     "rooms": 1,
+     "players": 8
+    },
+    "hollowwood": {
+     "rooms": 1,
+     "players": 8
+    },
+    "forest-stairs": {
+     "rooms": 1,
+     "players": 8
+    },
+    "watchtower": {
+     "rooms": 1,
+     "players": 8
+    },
+    "caravan-camp": {
+     "rooms": 1,
+     "players": 7
+    },
+    "windmill-bluff": {
+     "rooms": 1,
+     "players": 7
+    },
+    "amber-root": {
+     "rooms": 1,
+     "players": 7
+    },
+    "field": {
+     "rooms": 1,
+     "players": 7
+    }
+   },
+   "measure": {
+    "windows": 11,
+    "stallWindows": 0,
+    "loopP50Ms": 16.1,
+    "loopP99Ms": {
+     "median": 31.4,
+     "worst": 32.8
+    },
+    "loopMaxMs": 35.9,
+    "pingP95Ms": 12,
+    "pingMaxMs": 20,
+    "tickP95Ms": {
+     "median": 1.27,
+     "worst": 1.42
+    },
+    "recvKBpsPerBot": 8.88,
+    "killRewards": 40,
+    "killRewardAvgMs": 1.23,
+    "gameCheckpointsMeasure": 0,
+    "gameCheckpointMaxMs": 0
+   },
+   "numbers": {
+    "bots": 60,
+    "minutes": 1,
+    "tickAvgMs": 0.45,
+    "tickP95Ms": 1.42,
+    "tickMaxMs": 3.55,
+    "threadSharePct": 7.2,
+    "loopP99Ms": 32.8,
+    "loopMaxMs": 35.9,
+    "stallWindows": 0,
+    "pingP95Ms": 12,
+    "serverCpuPct": 15.5,
+    "rssMB": 209,
+    "heapGrowthPct": 26.2,
+    "kbpsPerBot": 8.88,
+    "kbpsTotal": 535.1,
+    "botCpuPct": 10.9,
+    "botLoopMaxMs": 23.1,
+    "deathsPerMinPerBot": 2.48,
+    "atHomePct": 98
+   },
+   "limits": {
+    "fails": [],
+    "warns": [
+     "heap โต 26.2% ในขั้นวัด"
+    ]
+   },
+   "stable": {
+    "stable": true,
+    "notes": []
+   },
+   "gameCheckpoints": 0,
+   "gameCheckpointMaxMs": 0,
+   "workerCheckpointsDuringCommit": 0,
+   "workerCheckpoints": 59,
+   "workerCheckpointMaxMs": 4.5,
+   "workerFallbacks": 0,
+   "workerBusy": 0,
+   "workerErrors": 0,
+   "leftFiles": []
+  }
+ ],
+ "series": {
+  "C12-on-farm-spread-all-t0.125": [
+   [
+    15.5,
+    24.4,
+    25.1,
+    0,
+    1
+   ],
+   [
+    15.5,
+    24.7,
+    27.1,
+    0,
+    3
+   ],
+   [
+    15.5,
+    24.9,
+    26.1,
+    0,
+    1
+   ],
+   [
+    15.6,
+    24.8,
+    25.5,
+    0,
+    0
+   ],
+   [
+    15.4,
+    24.7,
+    25,
+    0,
+    0
+   ],
+   [
+    15.5,
+    24.9,
+    35.3,
+    0,
+    1
+   ],
+   [
+    15.8,
+    20.5,
+    23.2,
+    0,
+    0
+   ],
+   [
+    15.4,
+    22.8,
+    24.9,
+    0,
+    0
+   ],
+   [
+    15.6,
+    25,
+    25.4,
+    0,
+    2
+   ],
+   [
+    15.5,
+    24.4,
+    25.1,
+    0,
+    0
+   ],
+   [
+    15.4,
+    24.2,
+    25.3,
+    0,
+    1
+   ],
+   [
+    15.5,
+    24.9,
+    25.3,
+    0,
+    1
+   ]
+  ],
+  "C30-on-farm-spread-all-t0.125": [
+   [
+    15.7,
+    24.5,
+    25,
+    0,
+    0
+   ],
+   [
+    15.7,
+    25,
+    25.7,
+    0,
+    0
+   ],
+   [
+    15.7,
+    25.1,
+    25.8,
+    0,
+    4
+   ],
+   [
+    15.9,
+    25.4,
+    26.6,
+    0,
+    2
+   ],
+   [
+    15.8,
+    25.2,
+    26.7,
+    0,
+    0
+   ],
+   [
+    15.6,
+    25.3,
+    26.2,
+    0,
+    1
+   ],
+   [
+    15.5,
+    24.2,
+    24.5,
+    0,
+    2
+   ],
+   [
+    15.8,
+    25.5,
+    28,
+    0,
+    3
+   ],
+   [
+    15.9,
+    25,
+    27,
+    0,
+    1
+   ],
+   [
+    15.7,
+    24.7,
+    25.5,
+    0,
+    1
+   ],
+   [
+    15.6,
+    25.1,
+    27.8,
+    0,
+    2
+   ],
+   [
+    15.6,
+    24.7,
+    28.9,
+    0,
+    1
+   ]
+  ],
+  "C60-on-farm-spread-all-t0.125": [
+   [
+    15.8,
+    27.7,
+    29.5,
+    0,
+    2
+   ],
+   [
+    15.6,
+    27.9,
+    34.5,
+    0,
+    6
+   ],
+   [
+    15.6,
+    27.9,
+    33.9,
+    0,
+    3
+   ],
+   [
+    15.9,
+    31.3,
+    36.5,
+    0,
+    3
+   ],
+   [
+    15.8,
+    27,
+    32.4,
+    0,
+    5
+   ],
+   [
+    16,
+    27.9,
+    33.5,
+    0,
+    4
+   ],
+   [
+    15.6,
+    28,
+    31.2,
+    0,
+    4
+   ],
+   [
+    15.5,
+    27.5,
+    38.4,
+    0,
+    3
+   ],
+   [
+    15.9,
+    27.4,
+    37,
+    0,
+    3
+   ],
+   [
+    16.2,
+    28.1,
+    37.9,
+    0,
+    5
+   ],
+   [
+    15.9,
+    26.9,
+    32.3,
+    0,
+    7
+   ]
+  ],
+  "C12-on-farm-spread-near-t0.125": [
+   [
+    15.5,
+    25.1,
+    25.6,
+    0,
+    1
+   ],
+   [
+    15.5,
+    24.4,
+    25.5,
+    0,
+    1
+   ],
+   [
+    15.4,
+    24.4,
+    24.7,
+    0,
+    1
+   ],
+   [
+    15.5,
+    25.1,
+    25.6,
+    0,
+    0
+   ],
+   [
+    15.5,
+    24.9,
+    25.4,
+    0,
+    0
+   ],
+   [
+    15.9,
+    25,
+    28.3,
+    0,
+    3
+   ],
+   [
+    15.8,
+    25,
+    25.6,
+    0,
+    0
+   ],
+   [
+    15.6,
+    25,
+    28.5,
+    0,
+    2
+   ],
+   [
+    15.7,
+    25.1,
+    27.5,
+    0,
+    1
+   ],
+   [
+    15.5,
+    24.7,
+    25.2,
+    0,
+    0
+   ],
+   [
+    15.8,
+    25.2,
+    26.6,
+    0,
+    1
+   ],
+   [
+    15.7,
+    25.5,
+    25.9,
+    0,
+    0
+   ]
+  ],
+  "C30-on-farm-spread-near-t0.125-long": [
+   [
+    16.2,
+    25.6,
+    26.1,
+    0,
+    0
+   ],
+   [
+    15.8,
+    26.2,
+    27,
+    0,
+    1
+   ],
+   [
+    16.2,
+    27.2,
+    28.7,
+    0,
+    4
+   ],
+   [
+    16,
+    26.4,
+    27.2,
+    0,
+    1
+   ],
+   [
+    15.9,
+    26.7,
+    27.9,
+    0,
+    1
+   ],
+   [
+    15.6,
+    26.5,
+    31.6,
+    0,
+    1
+   ],
+   [
+    15.9,
+    26.2,
+    27.6,
+    0,
+    1
+   ],
+   [
+    15.7,
+    26.2,
+    28,
+    0,
+    1
+   ],
+   [
+    15.7,
+    26,
+    26.5,
+    0,
+    0
+   ],
+   [
+    15.5,
+    24.9,
+    26.1,
+    0,
+    0
+   ],
+   [
+    15.8,
+    27.2,
+    30.3,
+    0,
+    2
+   ],
+   [
+    16.1,
+    25.8,
+    30.2,
+    0,
+    4
+   ],
+   [
+    15.4,
+    24.8,
+    25.6,
+    0,
+    2
+   ],
+   [
+    15.6,
+    26,
+    26.6,
+    0,
+    0
+   ],
+   [
+    15.6,
+    26.7,
+    29.5,
+    0,
+    2
+   ],
+   [
+    15.9,
+    25.8,
+    26.4,
+    0,
+    4
+   ],
+   [
+    15.7,
+    25.9,
+    26.4,
+    0,
+    5
+   ],
+   [
+    15.5,
+    26.1,
+    27.4,
+    0,
+    2
+   ],
+   [
+    15.5,
+    26.1,
+    28.9,
+    0,
+    1
+   ],
+   [
+    17.6,
+    26.6,
+    27.9,
+    0,
+    2
+   ],
+   [
+    15.9,
+    26.6,
+    31.4,
+    0,
+    1
+   ],
+   [
+    18,
+    26.8,
+    30.3,
+    0,
+    1
+   ],
+   [
+    15.7,
+    26.7,
+    38.7,
+    0,
+    1
+   ],
+   [
+    15.7,
+    26.2,
+    32,
+    0,
+    2
+   ],
+   [
+    15.7,
+    26,
+    29.1,
+    0,
+    1
+   ],
+   [
+    16,
+    26.1,
+    28.1,
+    0,
+    1
+   ],
+   [
+    15.7,
+    25.7,
+    26.2,
+    0,
+    3
+   ],
+   [
+    16.1,
+    27.2,
+    29,
+    0,
+    3
+   ],
+   [
+    15.7,
+    26.1,
+    32.5,
+    0,
+    1
+   ],
+   [
+    15.9,
+    26.5,
+    29.6,
+    0,
+    2
+   ],
+   [
+    15.7,
+    26,
+    26.9,
+    0,
+    1
+   ],
+   [
+    15.9,
+    26.1,
+    31,
+    0,
+    3
+   ],
+   [
+    15.8,
+    25.8,
+    27.2,
+    0,
+    1
+   ],
+   [
+    16.1,
+    26,
+    30.3,
+    0,
+    4
+   ],
+   [
+    15.5,
+    24.5,
+    25.9,
+    0,
+    0
+   ]
+  ],
+  "C60-on-farm-spread-near-t0.125": [
+   [
+    15.6,
+    24.7,
+    25.4,
+    0,
+    1
+   ],
+   [
+    15.8,
+    26.2,
+    32.7,
+    0,
+    4
+   ],
+   [
+    15.9,
+    31.5,
+    33.3,
+    0,
+    3
+   ],
+   [
+    16.1,
+    29.9,
+    31.7,
+    0,
+    4
+   ],
+   [
+    15.8,
+    32.8,
+    35.9,
+    0,
+    3
+   ],
+   [
+    16.2,
+    31.4,
+    33.3,
+    0,
+    4
+   ],
+   [
+    16.4,
+    31.7,
+    33.4,
+    0,
+    3
+   ],
+   [
+    16.4,
+    27.4,
+    30.9,
+    0,
+    3
+   ],
+   [
+    16,
+    32.3,
+    35.5,
+    0,
+    7
+   ],
+   [
+    16.1,
+    31.6,
+    33.1,
+    0,
+    6
+   ],
+   [
+    16.8,
+    30.5,
+    33.4,
+    0,
+    2
+   ]
+  ]
+ }
+}

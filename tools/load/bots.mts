@@ -14,6 +14,9 @@ import { writeFileSync } from "node:fs";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { Client, type Room } from "@colyseus/sdk";
 import { C2S, ROOM_FIELD, readJoinRedirect } from "@upclass/shared";
+import { spreadSpot, spreadStats } from "./spread.mts";
+import { slotPlace } from "./start-maps.mts";
+import { PatchProbe, frameKind } from "./breakdown.mts";
 import { BotWindows, STALL_MS, WINDOW_MS, appendWindows, stallList, summarizePhases, tagPhases, type BotCounters, type Marks, type ServerWindowLike } from "./samples.mts";
 
 const args = process.argv.slice(2);
@@ -41,28 +44,77 @@ const out = opt("out", "");
 const label = opt("label", `N${botCount}`);
 const tailSec = Number(opt("tail", "10"));
 const runTag = randomBytes(3).toString("hex");
+// (G18.69 แชมป์ E 23 ธ.ค.) --spread on = บอทในทุ่งเดินไปจุดของตัวเองที่กระจายทั่วแมพก่อน (spread.mts) แล้วจึงล่าและเดินเล่นรอบจุดนั้น
+//   ติดน้ำหรือของกีดขวาง (3 วินาทีเข้าใกล้ไม่ถึง 40) = ใช้จุดที่ยืนอยู่ · off (ค่าเดิม) = ทุกตัวล่ารอบจุดเกิดของแมพด้วยกัน
+const spread = opt("spread", "off");
+if (spread !== "on" && spread !== "off") {
+  console.error("--spread ต้องเป็น on หรือ off");
+  process.exit(2);
+}
+// (G18.70 แชมป์ ทีม H 23 ธ.ค.) --maps <n> = เซิร์ฟเวอร์วนบอทในทุ่งไป n แมพ (load-server --field-map หลายแมพ · start-maps.mts)
+//   --spread on จึงกระจายตามลำดับของบอทในแมพของตัวเอง ไม่ใช่ลำดับในบอททุ่งทั้งหมด · ล้มแล้วฟื้นนับใน bots_side.deaths
+const mapCount = Number(opt("maps", "1"));
+// (G18.73 แชมป์ E 23 ธ.ค.) --breakdown on (ค่าตั้งต้น) = นับไบต์ที่ได้รับแยกตามชนิดเฟรมและชนิดข้อความ (ทุกบอท)
+//   และบอททุ่งตัวแรกประมาณไบต์ patch ของตัวเอง ผู้เล่นอื่น มอน ของดรอป (breakdown.mts) · off = ไม่นับ
+const breakdown = opt("breakdown", "on");
+if (breakdown !== "on" && breakdown !== "off") {
+  console.error("--breakdown ต้องเป็น on หรือ off");
+  process.exit(2);
+}
+if (!Number.isInteger(mapCount) || mapCount < 1) {
+  console.error("--maps ต้องเป็นจำนวนเต็มตั้งแต่ 1");
+  process.exit(2);
+}
 
 // ---------- ตัวนับฝั่งบอท ----------
-const tally = { joined: 0, joinFailed: 0, rejoins: 0, online: 0, sent: 0, recvMsgs: 0, recvBytes: 0, patches: 0, attacks: 0, errors: [] as string[] };
+/**
+ * (G18.69) --spread on: ล่าเฉพาะมอนที่ห่างจุดหยุดไม่เกิน HUNT_LEASH · เขตบ้าน = สายจูง + ระยะตี (140) + ระยะถึงจุด (120)
+ * บอทที่ทำงานถูก (ล่ารอบจุดของตัวเอง) จึงอยู่ในเขตบ้านเสมอ
+ */
+const HUNT_LEASH = 800;
+const HOME_ZONE = HUNT_LEASH + 140 + 120;
+// (G18.69 แชมป์ E 23 ธ.ค.) --churn <n> = ในขั้นวัด ทุก 60/n วินาที บอททุ่ง 1 ตัว (สุ่ม ไม่ใช่บอทสำรวจตัวแรก) ออกจากเกม
+//   แล้วเข้าใหม่ด้วยตัวละครเดิมหลังหายไป 5–30 วินาที เหมือนคนเข้าออกตอนเย็น ใช้กับรอบวัด heap ยาว · 0 = ไม่มี (ค่าตั้งต้น)
+const churnPerMin = Number(opt("churn", "0"));
+if (!(churnPerMin >= 0)) {
+  console.error("--churn ต้องเป็นตัวเลขตั้งแต่ 0");
+  process.exit(2);
+}
+const tally = { deaths: 0, joined: 0, joinFailed: 0, rejoins: 0, cycles: 0, online: 0, sent: 0, recvMsgs: 0, recvBytes: 0, patches: 0, attacks: 0, errors: [] as string[] };
 /** ช่วงละ 5 วินาทีฝั่งบอท (สร้างก่อนบอทตัวแรกเข้า) */
 let botWindows: BotWindows | null = null;
+/** (G18.73) ไบต์ที่ได้รับรวมทุกบอท แยกตาม frameKind · บอทสำรวจหนึ่งตัว: ประมาณต่อส่วน และไบต์ patch จริงของมัน */
+const byKind = new Map<string, number>();
+const probe = new PatchProbe();
+const probeActual = { patch: 0 };
 
 type Vec = { x: number; y: number };
 type Mon = { id: string; x: number; y: number; hp: number; mode: string };
 type Me = { x: number; y: number; hp: number; downAt: number };
+type Seen = { name?: string; x: number; y: number };
 
 class Bot {
   private room: Room | null = null;
   private stopping = false;
+  /** (G18.69 --churn) กำลังออกแล้วเข้าใหม่ · ended = จบรอบแล้ว ห้ามเข้าใหม่ */
+  private cycling = false;
+  private ended = false;
   private anchor: Vec | null = null;
   private dir: Vec = { x: 0, y: 0 };
   private nextTurn = 0;
+  /** (G18.69 --spread on) จุดที่ต้องเดินไปก่อน · undefined = ยังไม่คำนวณ · null = ถึงแล้วหรือไม่มี */
+  private spot: Vec | null | undefined;
+  private travel: { at: number; d: number } | undefined;
   private nextAttack = 0;
   private seq = 0;
   private attackSeq = 0;
   private timer: NodeJS.Timeout | null = null;
   private nextPing = 0;
   private pingPending = false;
+  /** (G18.70) ล้มอยู่หรือไม่ (นับครั้งที่ล้ม) */
+  private down = false;
+  /** (G18.69) --spread on: จุดประจำของบอท (ฟื้นที่จุดเกิดแล้วเดินกลับมาที่นี่) · null = ไม่มี */
+  private home: Vec | null = null;
   readonly key: string;
   readonly name: string;
 
@@ -70,12 +122,14 @@ class Bot {
     private readonly client: Client,
     readonly index: number,
     readonly town: boolean,
+    /** ลำดับในบอททุ่ง (0..) สำหรับ --spread */
+    readonly fieldIndex = 0,
   ) {
     this.key = `load-${runTag}-${index}-${randomBytes(8).toString("hex")}`;
     this.name = `${town ? "botT" : "botF"}${runTag.slice(0, 3)}${index}`;
   }
 
-  async start(): Promise<void> {
+  async start(again = false): Promise<void> {
     let roomName = ROOM_FIELD;
     for (let i = 0; i < 4; i++) {
       try {
@@ -90,14 +144,25 @@ class Bot {
     const room = this.room;
     if (!room) throw new Error("พาไปห้องอื่นเกิน 4 ครั้ง");
     room.onMessage("*", () => tally.recvMsgs++);
-    room.onStateChange(() => tally.patches++);
+    // (G18.73) บอททุ่งตัวแรกเป็นบอทสำรวจ
+    const isProbe = breakdown === "on" && !this.town && this.fieldIndex === 0;
+    room.onStateChange(() => {
+      tally.patches++;
+      if (isProbe) probe.see(room.state as Parameters<PatchProbe["see"]>[0], room.sessionId);
+    });
     try {
       // นับขนาดข้อมูลที่ได้รับ (สถานะ + ข้อความ) จากตัวเชื่อมต่อของ SDK
       const events = (room as unknown as { connection: { events: { onmessage?: (e: { data: ArrayBuffer | string }) => void } } }).connection.events;
       const orig = events.onmessage;
       if (orig) {
         events.onmessage = (e) => {
-          tally.recvBytes += typeof e.data === "string" ? e.data.length : e.data.byteLength;
+          const size = typeof e.data === "string" ? e.data.length : e.data.byteLength;
+          tally.recvBytes += size;
+          if (breakdown === "on") {
+            const kind = frameKind(e.data);
+            byKind.set(kind, (byKind.get(kind) ?? 0) + size);
+            if (isProbe && kind === "patch") probeActual.patch += size;
+          }
           orig(e);
         };
       }
@@ -112,7 +177,8 @@ class Bot {
       tally.rejoins++;
       setTimeout(() => void this.start().catch((e) => tally.errors.push(`${this.name} เข้าใหม่ไม่ได้ ${String(e?.message ?? e)}`)), 1000 + Math.random() * 1000);
     });
-    tally.joined++;
+    if (again) tally.cycles++;
+    else tally.joined++;
     tally.online++;
     this.pingPending = false;
     this.nextPing = Date.now() + Math.random() * 1000;
@@ -159,14 +225,46 @@ class Bot {
     const me = state.players?.get(room.sessionId);
     if (!me) return;
     this.anchor ??= { x: me.x, y: me.y };
-    if (me.hp <= 0 || me.downAt > 0) return this.move(0, 0);
+    if (me.hp <= 0 || me.downAt > 0) {
+      if (!this.down) {
+        tally.deaths++;
+        // (G18.69) ฟื้นที่จุดเกิดของแมพ: เดินกลับจุดประจำใหม่ จับเวลาติดใหม่ (ไม่งั้นเวลาที่ล้มอยู่นับเป็น "ติด")
+        this.travel = undefined;
+        if (this.home) this.spot = this.home;
+      }
+      this.down = true;
+      return this.move(0, 0);
+    }
+    this.down = false;
     const now = Date.now();
+
+    // (G18.69) --spread on: เดินไปจุดของตัวเองก่อน ยังไม่ล่า · ถึงหรือติดแล้วล่ารอบจุดที่ยืน
+    if (spread === "on" && !this.town && this.spot !== null) {
+      const mapId = (room.state as { mapId?: string }).mapId;
+      if (this.spot === undefined && mapId) {
+        // (G18.70) หลายแมพ: ลำดับและจำนวนบอทในแมพของตัวเอง
+        const place = mapCount > 1 ? slotPlace(this.index, towns, botCount, mapCount) : { ordinal: this.fieldIndex, count: botCount - towns };
+        this.spot = spreadSpot(mapId, place.ordinal, place.count) ?? null;
+        this.home = this.spot;
+      }
+      const spot = this.spot;
+      if (spot) {
+        const d = Math.hypot(spot.x - me.x, spot.y - me.y);
+        if (!this.travel || d < this.travel.d - 40) this.travel = { at: now, d };
+        if (d > 120 && now - this.travel.at < 3000) return this.move(spot.x - me.x, spot.y - me.y);
+        this.spot = null;
+        this.anchor = { x: me.x, y: me.y };
+        this.move(0, 0);
+      }
+    }
 
     if (!this.town && state.monsters) {
       let best: Mon | null = null;
       let bestD = 700;
       state.monsters.forEach((m) => {
         if (m.hp <= 0 || m.mode === "dead") return;
+        // (G18.69) มีจุดประจำ: ล่าเฉพาะรอบจุดนั้น ไม่ไล่มอนต่อกันจนออกไปไกล
+        if (this.home && Math.hypot(m.x - this.anchor!.x, m.y - this.anchor!.y) > HUNT_LEASH) return;
         const d = Math.hypot(m.x - me.x, m.y - me.y);
         if (d < bestD) {
           best = m;
@@ -198,7 +296,68 @@ class Bot {
     }
   }
 
+  /** (G18.69) ตำแหน่งบอททุ่งทุกตัวในห้องเดียวกับตัวนี้ (ผู้เล่นส่งถึงทุกคน) */
+  fieldBots(): Vec[] {
+    const out: Vec[] = [];
+    (this.room?.state as { players?: { forEach(fn: (p: Seen) => void): void } } | undefined)?.players?.forEach((p) => {
+      if (p.name?.startsWith("botF")) out.push({ x: p.x, y: p.y });
+    });
+    return out;
+  }
+
+  /**
+   * (G18.69 แก้ G18.70) --spread on: บอทอยู่ไหนเทียบกับจุดประจำ · ไม่มีจุดหรือยังไม่เข้า = undefined
+   * home = ในเขตบ้าน (HOME_ZONE) · down = ล้มอยู่ · returning = เดินกลับจุด (หลังฟื้นที่จุดเกิดของแมพ)
+   * lost = ยังยืนอยู่ ไม่ได้เดินกลับ แต่อยู่นอกเขตบ้าน (อาการบั๊กเดิม: ทิ้งจุดแล้วล่าแถวจุดเกิด)
+   */
+  place(): "home" | "down" | "returning" | "lost" | undefined {
+    const me = (this.room?.state as { players?: { get(id: string): Me | undefined } } | undefined)?.players?.get(this.room!.sessionId);
+    if (!this.home || !me) return undefined;
+    if (this.down) return "down";
+    if (this.spot) return "returning";
+    return Math.hypot(me.x - this.home.x, me.y - this.home.y) <= HOME_ZONE ? "home" : "lost";
+  }
+
+  /** (G18.69) มอนในสถานะของบอทตัวนี้ (สวิตช์ปิด = ทั้งแมพ · เปิด = เฉพาะใกล้ตัว) · ยังไม่เข้า = undefined */
+  monstersSeen(): number | undefined {
+    return (this.room?.state as { monsters?: { size: number } } | undefined)?.monsters?.size;
+  }
+
+  /** (G18.69 --churn) ออนไลน์อยู่และพร้อมออกแล้วเข้าใหม่ */
+  canCycle(): boolean {
+    return !!this.room && !this.stopping && !this.cycling && !this.ended;
+  }
+
+  /** (G18.69 --churn) ออกจากเกม รอ awayMs แล้วเข้าใหม่ด้วยตัวละครเดิม · ฟื้นแล้วเดินกลับจุดประจำเหมือนหลังล้ม */
+  async cycle(awayMs: number): Promise<void> {
+    const room = this.room;
+    if (!room || !this.canCycle()) return;
+    this.cycling = true;
+    this.stopping = true;
+    this.halt();
+    try {
+      await room.leave();
+    } catch {
+      // ปิดอยู่แล้ว
+    }
+    this.room = null;
+    await sleep(awayMs);
+    try {
+      if (this.ended) return;
+      this.stopping = false;
+      this.down = false;
+      this.travel = undefined;
+      if (this.home) this.spot = this.home;
+      await this.start(true);
+    } catch (e) {
+      tally.errors.push(`${this.name} เข้าใหม่ (churn) ไม่ได้ ${String((e as Error)?.message ?? e)}`);
+    } finally {
+      this.cycling = false;
+    }
+  }
+
   async stop(): Promise<void> {
+    this.ended = true;
     this.stopping = true;
     this.halt();
     try {
@@ -240,7 +399,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // ---------- เริ่ม ----------
 const client = new Client(url);
 const towns = Math.round(botCount * townShare);
-const bots = Array.from({ length: botCount }, (_, i) => new Bot(client, i + 1, i < towns));
+const bots = Array.from({ length: botCount }, (_, i) => new Bot(client, i + 1, i < towns, i - towns));
 console.log(`[load ${label}] บอท ${botCount} ตัว (เมือง ${towns} ทุ่ง ${botCount - towns}) · อุ่นเครื่อง ${warmupSec} วิ · วัด ${minutes} นาที · หลังออก ${tailSec} วิ · ${url}`);
 const idle = await health();
 const botCpu0 = process.cpuUsage();
@@ -278,17 +437,51 @@ for (const b of bots) {
 void Promise.allSettled(starts).then(() => (marks.joinEnd = Date.now()));
 await sleep(warmupSec * 1000);
 marks.measureStart = Date.now();
+// (G18.69 --churn) ทุก 60/n วินาที บอททุ่งที่ออนไลน์อยู่ 1 ตัวออกแล้วเข้าใหม่ (ไม่ใช่บอทสำรวจ ไบต์แยกชนิดจึงต่อเนื่อง)
+const churnPool = bots.filter((x) => !x.town && x.fieldIndex > 0);
+const churner =
+  churnPerMin > 0 && churnPool.length
+    ? setInterval(() => {
+        const ready = churnPool.filter((x) => x.canCycle());
+        const pick = ready[Math.floor(Math.random() * ready.length)];
+        if (pick) void pick.cycle(5000 + Math.random() * 25000);
+      }, 60_000 / churnPerMin)
+    : undefined;
 const a = await health();
 const tallyA = { ...tally, errors: [] };
+const byKindA = new Map(byKind);
+const probeA = { ...probe.bytes };
+const probeActualA = probeActual.patch;
 const samples: Array<Health & { at: number }> = [a];
+// (G18.70) ที่อยู่ของบอทที่มีจุดประจำ นับทุก 5 วินาทีตลอดช่วงวัด (ไม่ใช่ภาพเดียวตอนจบ)
+const places = { home: 0, down: 0, returning: 0, lost: 0 };
+const notePlaces = () => {
+  for (const x of bots) {
+    const at = x.place();
+    if (at) places[at]++;
+  }
+};
+notePlaces();
 const end = Date.now() + minutes * 60_000;
 while (Date.now() < end) {
   await sleep(Math.min(5000, Math.max(0, end - Date.now())));
   samples.push(await health());
+  notePlaces();
 }
 const b = samples[samples.length - 1]!;
 const botCpu = process.cpuUsage(botCpu0);
 const botWallMs = Date.now() - idle.at || 1;
+// (G18.69) บอททุ่งกระจายแค่ไหนตอนจบช่วงวัด
+const spreadAt = spreadStats(bots.find((x) => !x.town && x.fieldBots().length)?.fieldBots() ?? []);
+// (G18.69 แก้ G18.70) บอทที่มีจุดประจำ: กี่ % ของเวลาไม่หลง (อยู่เขตบ้าน ล้ม หรือเดินกลับ) · ไม่มี = --spread off)
+const placeCount = places.home + places.down + places.returning + places.lost;
+const pctOf = (n: number) => Math.round((n / placeCount) * 100);
+const atHomePct = placeCount ? 100 - pctOf(places.lost) : undefined;
+const placesPct = placeCount ? { home: pctOf(places.home), down: pctOf(places.down), returning: pctOf(places.returning), lost: pctOf(places.lost) } : undefined;
+// (G18.69) มอนในสถานะของบอททุ่งแต่ละตัว ตอนจบช่วงวัด
+const seen = bots.filter((x) => !x.town).map((x) => x.monstersSeen()).filter((n): n is number => n !== undefined).sort((p, q) => p - q);
+const view = seen.length ? { fieldBots: seen.length, monstersMin: seen[0]!, monstersMedian: seen[Math.floor(seen.length / 2)]!, monstersMax: seen[seen.length - 1]! } : undefined;
+if (churner) clearInterval(churner);
 marks.leaveStart = Date.now();
 await Promise.all(bots.map((x) => x.stop()));
 // เก็บต่อหลังบอทออก (เซิร์ฟเวอร์บันทึกตัวละครตอนออก)
@@ -306,11 +499,23 @@ const ticks = b.tick.total - a.tick.total;
 const msgs = b.messages.total - a.messages.total;
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const r2 = (n: number) => Math.round(n * 100) / 100;
+// (G18.73) KB/s ต่อบอทแยกตามชนิดเฟรม/ข้อความ ในช่วงวัด · บอทสำรวจ: ประมาณต่อส่วน เทียบไบต์ patch จริงของมัน
+const kbps = (bytes: number, bots = 1) => Math.round((bytes / 1024 / sec / bots) * 100) / 100;
+const breakdownOut = breakdown === "on" ? {
+  perBotKBps: Object.fromEntries([...byKind].map(([k, v]) => [k, kbps(v - (byKindA.get(k) ?? 0), botCount)] as const).filter(([, v]) => v > 0).sort((p, q) => q[1] - p[1])),
+  probe: {
+    estimatedPatchKBps: Object.fromEntries(Object.entries(probe.bytes).map(([k, v]) => [k, kbps(v - probeA[k as keyof typeof probeA])])),
+    actualPatchKBps: kbps(probeActual.patch - probeActualA),
+  },
+} : undefined;
 const result = {
   label,
   bots: botCount,
   town: towns,
   field: botCount - towns,
+  spread: { mode: spread, ...spreadAt, ...(atHomePct === undefined ? {} : { atHomePct, places: placesPct }) },
+  view,
+  breakdown: breakdownOut,
   seconds: Math.round(sec),
   players: b.players,
   rooms: b.byRoom,
@@ -326,12 +531,13 @@ const result = {
     eventLoopP99MsWorst: r2(Math.max(...samples.map((s) => s.eventLoop.lastMinute.p99Ms), b.eventLoop.p99Ms)),
     eventLoopMaxMs: r2(Math.max(...samples.map((s) => s.eventLoop.maxMs))),
     rssMB: { idle: idle.memoryMB.rss, max: Math.max(...samples.map((s) => s.memoryMB.rss)) },
-    heapMB: { idle: idle.memoryMB.heapUsed, max: Math.max(...samples.map((s) => s.memoryMB.heapUsed)) },
+    heapMB: { idle: idle.memoryMB.heapUsed, max: Math.max(...samples.map((s) => s.memoryMB.heapUsed)), measureStart: a.memoryMB.heapUsed, measureEnd: b.memoryMB.heapUsed },
   },
   bots_side: {
     joined: tally.joined,
     joinFailed: tally.joinFailed,
     rejoins: tally.rejoins,
+    ...(churnPerMin > 0 ? { churn: { perMin: churnPerMin, cycles: tally.cycles } } : {}),
     sentPerSec: r1((tally.sent - tallyA.sent) / sec),
     attacksPerSec: r1((tally.attacks - tallyA.attacks) / sec),
     recvKBpsPerBot: r2((tally.recvBytes - tallyA.recvBytes) / 1024 / sec / botCount),
@@ -339,6 +545,8 @@ const result = {
     patchesPerSecPerBot: r1((tally.patches - tallyA.patches) / sec / botCount),
     msgsPerSecPerBot: r1((tally.recvMsgs - tallyA.recvMsgs) / sec / botCount),
     botProcessCpuPct: r1(((botCpu.user + botCpu.system) / 1000 / botWallMs) * 100),
+    deaths: tally.deaths,
+    deathsPerMinPerBot: r2((tally.deaths - tallyA.deaths) / (sec / 60) / botCount),
     errors: tally.errors.slice(0, 20),
   },
   // แยกตามขั้น: ค่า server.* ข้างบนวัดรวมตั้งแต่เปิดเซิร์ฟเวอร์ (ความหน่วงทั้งนาทีปนช่วงเปิดและบอทเข้า) ให้ดูที่นี่แทน

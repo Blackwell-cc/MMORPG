@@ -111,6 +111,13 @@ export const C2S = {
   chatSync: "chatSync",
   /** (G17.32 แชมป์ ทีม G 22 ธ.ค.) ส่งความเห็นถึงทีม · คำตอบ S2C.feedbackResult · ดู FeedbackSendMessage ใน feedback.ts · ทุกแมพ */
   feedbackSend: "feedbackSend",
+  /**
+   * (G18.69 แชมป์ E 23 ธ.ค.) พื้นที่ล่าของ AUTO แบบรัศมี · AutoAreaMessage = เปิด · {} = ปิด (หยุด AUTO เดินอิสระ ย้ายแมพ)
+   * ห้องที่เปิดสวิตช์ nearMonsters ส่งมอนในวงนี้ให้ด้วย · มีผลแค่สิ่งที่ส่ง ไม่เปลี่ยนว่าตีอะไรได้
+   */
+  autoArea: "autoArea",
+  /** (G18.69 แชมป์ E 23 ธ.ค.) ขอจุดเกิดมอนทั้งแมพ (ไม่มีข้อมูล) · คำตอบ S2C.monsterSitesResult · ขอครั้งเดียวต่อห้อง */
+  monsterSites: "monsterSites",
 } as const;
 
 /** ทิศที่ผู้เล่นกดเดิน ค่า -1 ถึง 1 เซิร์ฟเวอร์คุมความเร็วเอง ส่งเมื่อทิศเปลี่ยน */
@@ -424,6 +431,8 @@ export const S2C = {
   chatReportResult: "chatReportResult",
   /** (G17.32 แชมป์ ทีม G 22 ธ.ค.) คำตอบของ C2S.feedbackSend · ดู FeedbackResult */
   feedbackResult: "feedbackResult",
+  /** (G18.69 แชมป์ E 23 ธ.ค.) คำตอบของ C2S.monsterSites · จุดเกิดมอนทั้งแมพ · ดู MonsterSitesEvent */
+  monsterSitesResult: "monsterSitesResult",
 } as const;
 
 /** พื้นที่ของท่า ใช้วาดวงเตือนและตรวจการโดนฝั่งเซิร์ฟเวอร์ angle เป็นเรเดียน */
@@ -1221,3 +1230,19 @@ export const CLOSE_CODE_MOVED = 4311;
 
 /** เหตุผลใน RejectedEvent: ได้ตั๋วย้ายแมพแล้ว ยืนรอเปลี่ยนห้อง ตีไม่ได้ (และเดินไม่ได้) */
 export const REJECT_TRANSFERRING = "transferring";
+
+/** (G18.69) C2S.autoArea · จุดเริ่ม AUTO และรัศมี (หน่วยโลก) · เซิร์ฟเวอร์ตัดรัศมีที่ 30 เมตร และไม่รับจุดที่ไกลตัวเกิน */
+export interface AutoAreaMessage {
+  x: number;
+  y: number;
+  r: number;
+}
+
+/**
+ * (G18.69) S2C.monsterSitesResult (คำตอบของ C2S.monsterSites) · จุดเกิดของมอนทุกตัวในแมพ (ชนิด x y ปัดเป็นจำนวนเต็ม) จากห้องจริง
+ * ห้องที่ส่งเฉพาะมอนใกล้ตัว: AUTO แบบเดินอิสระและปุ่มนำทางเควสใช้เดินไปแถวที่มอนชนิดนั้นเกิด
+ */
+export interface MonsterSitesEvent {
+  mapId: string;
+  sites: [typeId: string, x: number, y: number][];
+}

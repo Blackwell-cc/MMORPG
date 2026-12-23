@@ -209,7 +209,10 @@ test("compare.mts: แผน จำนวน:ไดรฟ์:worker · แถว
   assert.deepEqual(parsePlan("12:C:on, 30:c:off"), [{ bots: 12, drive: "C", worker: true, crowd: true }, { bots: 30, drive: "C", worker: false, crowd: true }]);
   // (G6.76) ตัวที่ 4: old = 32 จุดเดิมของทุ่งใบอ่อน · new = ชุดปัจจุบัน
   assert.deepEqual(parsePlan("10:C:on:old,10:C:on:new"), [{ bots: 10, drive: "C", worker: true, crowd: false }, { bots: 10, drive: "C", worker: true, crowd: true }]);
-  for (const bad of ["12:C", "0:C:on", "12:CD:on", "12:C:yes", "x:C:on", "10:C:on:both", "10:C:on:old:x"]) assert.throws(() => parsePlan(bad), /--plan/, bad);
+  // (G18.70) map=farm และ town= ต่อจากช่องของทีม E (G18.69)
+  assert.deepEqual(parsePlan("60:C:on:near=on:spread=on:map=farm:town=0.125"), [{ bots: 60, drive: "C", worker: true, crowd: true, near: true, spread: true, map: "farm", town: 0.125 }]);
+  assert.deepEqual(parsePlan("12:C:on:town=0").map((p) => p.town), [0]);
+  for (const bad of ["12:C", "0:C:on", "12:CD:on", "12:C:yes", "x:C:on", "10:C:on:both", "10:C:on:old:x", "10:C:on:town=2", "10:C:on:town=x", "10:C:on:town=0:town=1"]) assert.throws(() => parsePlan(bad), /--plan/, bad);
   const kills = (n: number, ms: number) => ({ [KILL_REWARD_OP]: cw(n, ms) });
   const server = tagPhases(
     [
@@ -244,4 +247,89 @@ test("compare.mts: แผน จำนวน:ไดรฟ์:worker · แถว
   // A server without commit timing: no kills, no checkpoints, nothing invented.
   const bare = measureRow(tagPhases([sw(45_000, { loopP99Ms: 16 })], marks), []);
   assert.deepEqual([bare.windows, bare.killRewards, bare.killRewardAvgMs, bare.gameCheckpointsMeasure, bare.loopP50Ms, bare.pingP95Ms], [1, 0, 0, 0, 0, 0]);
+});
+
+// (G18.70 แชมป์ ทีม H 23 ธ.ค. 2026) ผู้เล่นหลายสิบคน: ชุดรอบ ชื่อรอบ เกณฑ์ และความนิ่งของขั้นวัด (ไม่ต่อเซิร์ฟเวอร์)
+test("compare.mts G18.70: ชุดรอบ camp/farm × ใกล้ปิด/เปิด · ชื่อรอบเดิมไม่เปลี่ยน · สวิตช์แมพ · เกณฑ์ · ครึ่งแรกกับครึ่งหลัง", async () => {
+  const { matrixPlan, parsePlan, planTag, fieldMapsOf, mapSwitches, checkLimits, allowedStalls, stability, uploadKBps } = await import("../../../../tools/load/compare.mts");
+  const { FARM_MAPS } = await import("../../../../tools/load/start-maps.mts");
+  const { LIVE_MAPS, switchesFor } = await import("../../../../tools/test-live-maps.mts");
+  const plan = matrixPlan([12, 30, 60], "c", ["camp", "farm"], [false, true]);
+  assert.equal(plan.length, 12);
+  assert.deepEqual(plan.map((p) => planTag(p)).slice(0, 4), ["C12-on-caravan-camp-spread-all-t0", "C30-on-caravan-camp-spread-all-t0", "C60-on-caravan-camp-spread-all-t0", "C12-on-caravan-camp-spread-near-t0"]);
+  assert.equal(planTag(plan[11]!), "C60-on-farm-spread-near-t0.125");
+  assert.ok(plan.every((p) => p.spread === true && p.worker && p.crowd));
+  // ชื่อรอบของแผนเดิม (G18.23 G6.76) และของทีม E (G18.69) เหมือนเดิม
+  assert.deepEqual(parsePlan("30:C:on,10:C:off:old").map((p) => planTag(p)), ["C30-on", "C10-off-old"]);
+  assert.equal(planTag(parsePlan("30:C:on:new:near=on:spread=off:map=caravan-camp-01")[0]!), "C30-on-caravan-camp-onespot-near");
+  assert.equal(planTag(parsePlan("30:C:on")[0]!, 2, 3), "C30-on-r2");
+  assert.throws(() => matrixPlan([12], "C", ["town"], [false]), /--setups/);
+  assert.throws(() => matrixPlan([0], "C", ["camp"], [false]), /--matrix/);
+  // แมพเริ่มและสวิตช์: ไม่มี map = ปิดหมด · Caravan Camp = ชุดของทีม E · farm = 7 แมพ สวิตช์ชุดเกมออนไลน์ · แมพนอกเกมออนไลน์ = ผิด
+  const [meadow, camp, farm] = parsePlan("10:C:on,10:C:on:map=caravan-camp-01,10:C:on:map=farm");
+  assert.deepEqual([fieldMapsOf(meadow!), fieldMapsOf(camp!), fieldMapsOf(farm!)], [[], ["caravan-camp-01"], [...FARM_MAPS]]);
+  assert.deepEqual(mapSwitches(meadow!), {});
+  assert.deepEqual(mapSwitches(camp!), { UPCLASS_HOLLOWWOOD: "1", UPCLASS_WEST_FIELDS: "1", UPCLASS_CARAVAN_CAMP: "1" });
+  assert.deepEqual(mapSwitches(farm!), switchesFor(LIVE_MAPS));
+  assert.ok(FARM_MAPS.every((m) => LIVE_MAPS.includes(m)), "ทั้ง 7 แมพอยู่ในเกมออนไลน์");
+  assert.deepEqual(mapSwitches(parsePlan("10:C:on:map=windmill-bluff-01")[0]!), switchesFor(LIVE_MAPS));
+  assert.throws(() => mapSwitches(parsePlan("10:C:on:map=bell-pines-01")[0]!), /ไม่มีในเกมออนไลน์/);
+
+  const ok = {
+    bots: 30, minutes: 1, tickAvgMs: 0.8, tickP95Ms: 3, tickMaxMs: 9, threadSharePct: 6, loopP99Ms: 22, loopMaxMs: 40, stallWindows: 0, pingP95Ms: 4,
+    serverCpuPct: 12, rssMB: 150, heapGrowthPct: 3, kbpsPerBot: 14, kbpsTotal: 420, botCpuPct: 20, botLoopMaxMs: 30, deathsPerMinPerBot: 0.5,
+  };
+  assert.deepEqual(checkLimits(ok), { fails: [], warns: [] });
+  const bad = checkLimits({ ...ok, tickMaxMs: 51, kbpsPerBot: 21, stallWindows: 1, heapGrowthPct: 15, botCpuPct: 80 });
+  assert.deepEqual(bad.fails.map((f) => f.split(":")[0]), ["tick max ≤ 50 ms (หนึ่งรอบ)", "≤ 20 KB/s ต่อผู้เล่น", "ช่วงสะดุด ≤ 0"]);
+  assert.equal(bad.warns.length, 2);
+  // รวม KB/s: ไม่รู้อัปโหลด = ต้องดูเมื่อเกิน 600 · รู้แล้ว = เกินครึ่งของอัปโหลด = เกินเกณฑ์
+  assert.deepEqual(checkLimits({ ...ok, kbpsTotal: 700 }).fails, []);
+  assert.match(checkLimits({ ...ok, kbpsTotal: 700 }).warns[0]!, /^รวม 700 KB\/s เกิน 600/);
+  assert.equal(uploadKBps(4), 488.3);
+  assert.match(checkLimits({ ...ok, kbpsTotal: 300 }, 4).fails[0]!, /^รวม ≤ 244.2 KB\/s/);
+  assert.deepEqual(checkLimits({ ...ok, kbpsTotal: 700 }, 20), { fails: [], warns: [] });
+  // spread=on: บอทอยู่จุดของตัวเองน้อยกว่า 80% = ต้องดู (ผลไม่ใช่แบบกระจาย) · ไม่กระจาย (ไม่มีค่า) = ไม่ดู
+  assert.deepEqual(checkLimits({ ...ok, atHomePct: 80 }), { fails: [], warns: [] });
+  assert.deepEqual(checkLimits({ ...ok, atHomePct: 79 }).warns, ["บอทอยู่จุดของตัวเอง 79% น้อยกว่า 80%: ผลไม่ใช่แบบกระจาย"]);
+  assert.deepEqual(checkLimits({ ...ok, atHomePct: 79 }).fails, []);
+  const { placesText } = await import("../../../../tools/load/compare.mts");
+  assert.equal(placesText({ home: 70, down: 10, returning: 15, lost: 5 }), "70 / 10 / 15 / 5");
+  assert.equal(placesText(undefined), "-");
+  // 60 คน: ยอมช่วงสะดุด 1 ต่อนาทีที่วัด
+  assert.deepEqual([allowedStalls(30, 1), allowedStalls(60, 1), allowedStalls(60, 3)], [0, 1, 3]);
+  assert.deepEqual(checkLimits({ ...ok, bots: 60, stallWindows: 1 }).fails, []);
+
+  // ความนิ่ง: 12 ช่วงวัด ครึ่งแรกกับครึ่งหลังเท่ากัน = นิ่ง · tick p95 ครึ่งหลังโตเกิน 20% = ไม่นิ่ง
+  const win = (i: number, tickP95Ms: number) => sw(40_000 + 5_000 * (i + 1), { tickP95Ms, cpuPct: 10, loopP99Ms: 20 });
+  const botWin = (i: number): BotWindow => ({
+    end: 40_000 + 5_000 * (i + 1), sec: 5, online: 30, sentPerSec: 0, attacksPerSec: 0, recvKBps: 420, patchesPerSec: 0, pings: 30, pingP50Ms: 2, pingP95Ms: 4, pingMaxMs: 6, slowPings: 0, botLoopMaxMs: 1, errors: 0,
+  });
+  const flat = tagPhases(Array.from({ length: 12 }, (_, i) => win(i, 3)), marks);
+  const b = tagPhases(Array.from({ length: 12 }, (_, i) => botWin(i)), marks);
+  assert.deepEqual(stability(flat, b), { stable: true, notes: [] });
+  const rising = tagPhases(Array.from({ length: 12 }, (_, i) => win(i, i < 6 ? 3 : 5)), marks);
+  const r = stability(rising, b);
+  assert.equal(r.stable, false);
+  assert.match(r.notes[0]!, /^tick p95 ms 3 → 5$/);
+  assert.equal(stability(tagPhases([win(0, 3)], marks), b).stable, false);
+});
+
+// (G18.70) บอทในทุ่งหลายแมพ: เซิร์ฟเวอร์และบอทใช้สูตรเดียวกัน
+test("start-maps.mts G18.70: บอทในทุ่งวนแมพตามลำดับ · ลำดับและจำนวนในแมพของตัวเอง · ลำดับบอทจาก playerKey", async () => {
+  const { botIndex, mapSlot, slotPlace } = await import("../../../../tools/load/start-maps.mts");
+  assert.equal(botIndex("load-a1b2c3-17-00ff00ff00ff00ff"), 17);
+  assert.equal(botIndex("player-17"), undefined);
+  // 12 บอท เมือง 2 (ลำดับ 1–2) 7 แมพ: บอททุ่ง 10 ตัวได้ช่อง 2 3 4 5 6 0 1 2 3 4
+  assert.deepEqual(Array.from({ length: 10 }, (_, i) => mapSlot(i + 3, 7)), [2, 3, 4, 5, 6, 0, 1, 2, 3, 4]);
+  assert.deepEqual(slotPlace(3, 2, 12, 7), { slot: 2, ordinal: 0, count: 2 });
+  assert.deepEqual(slotPlace(10, 2, 12, 7), { slot: 2, ordinal: 1, count: 2 });
+  assert.deepEqual(slotPlace(8, 2, 12, 7), { slot: 0, ordinal: 0, count: 1 });
+  // 60 บอท เมือง 8: บอททุ่ง 52 ตัวได้ลำดับ 0.. ไม่ซ้ำในแมพของตัวเอง และจำนวนในแมพตรงกัน
+  const places = Array.from({ length: 52 }, (_, i) => slotPlace(i + 9, 8, 60, 7));
+  for (let s = 0; s < 7; s++) {
+    const here = places.filter((p) => p.slot === s);
+    assert.deepEqual(here.map((p) => p.ordinal), here.map((_, i) => i));
+    assert.ok(here.length >= 7 && here.every((p) => p.count === here.length));
+  }
 });
