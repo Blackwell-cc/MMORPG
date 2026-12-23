@@ -67,6 +67,12 @@ if (!Number.isInteger(mapCount) || mapCount < 1) {
 }
 
 // ---------- ตัวนับฝั่งบอท ----------
+/**
+ * (G18.69) --spread on: ล่าเฉพาะมอนที่ห่างจุดหยุดไม่เกิน HUNT_LEASH · เขตบ้าน = สายจูง + ระยะตี (140) + ระยะถึงจุด (120)
+ * บอทที่ทำงานถูก (ล่ารอบจุดของตัวเอง) จึงอยู่ในเขตบ้านเสมอ
+ */
+const HUNT_LEASH = 800;
+const HOME_ZONE = HUNT_LEASH + 140 + 120;
 const tally = { deaths: 0, joined: 0, joinFailed: 0, rejoins: 0, online: 0, sent: 0, recvMsgs: 0, recvBytes: 0, patches: 0, attacks: 0, errors: [] as string[] };
 /** ช่วงละ 5 วินาทีฝั่งบอท (สร้างก่อนบอทตัวแรกเข้า) */
 let botWindows: BotWindows | null = null;
@@ -247,7 +253,7 @@ class Bot {
       state.monsters.forEach((m) => {
         if (m.hp <= 0 || m.mode === "dead") return;
         // (G18.69) มีจุดประจำ: ล่าเฉพาะรอบจุดนั้น ไม่ไล่มอนต่อกันจนออกไปไกล
-        if (this.home && Math.hypot(m.x - this.anchor!.x, m.y - this.anchor!.y) > 800) return;
+        if (this.home && Math.hypot(m.x - this.anchor!.x, m.y - this.anchor!.y) > HUNT_LEASH) return;
         const d = Math.hypot(m.x - me.x, m.y - me.y);
         if (d < bestD) {
           best = m;
@@ -288,10 +294,17 @@ class Bot {
     return out;
   }
 
-  /** (G18.69) --spread on: อยู่ห่างจุดประจำไม่เกิน 500 px · ไม่มีจุดหรือยังไม่เข้า = undefined */
-  atHome(): boolean | undefined {
+  /**
+   * (G18.69 แก้ G18.70) --spread on: บอทอยู่ไหนเทียบกับจุดประจำ · ไม่มีจุดหรือยังไม่เข้า = undefined
+   * home = ในเขตบ้าน (HOME_ZONE) · down = ล้มอยู่ · returning = เดินกลับจุด (หลังฟื้นที่จุดเกิดของแมพ)
+   * lost = ยังยืนอยู่ ไม่ได้เดินกลับ แต่อยู่นอกเขตบ้าน (อาการบั๊กเดิม: ทิ้งจุดแล้วล่าแถวจุดเกิด)
+   */
+  place(): "home" | "down" | "returning" | "lost" | undefined {
     const me = (this.room?.state as { players?: { get(id: string): Me | undefined } } | undefined)?.players?.get(this.room!.sessionId);
-    return this.home && me ? Math.hypot(me.x - this.home.x, me.y - this.home.y) <= 500 : undefined;
+    if (!this.home || !me) return undefined;
+    if (this.down) return "down";
+    if (this.spot) return "returning";
+    return Math.hypot(me.x - this.home.x, me.y - this.home.y) <= HOME_ZONE ? "home" : "lost";
   }
 
   /** (G18.69) มอนในสถานะของบอทตัวนี้ (สวิตช์ปิด = ทั้งแมพ · เปิด = เฉพาะใกล้ตัว) · ยังไม่เข้า = undefined */
@@ -385,19 +398,31 @@ const byKindA = new Map(byKind);
 const probeA = { ...probe.bytes };
 const probeActualA = probeActual.patch;
 const samples: Array<Health & { at: number }> = [a];
+// (G18.70) ที่อยู่ของบอทที่มีจุดประจำ นับทุก 5 วินาทีตลอดช่วงวัด (ไม่ใช่ภาพเดียวตอนจบ)
+const places = { home: 0, down: 0, returning: 0, lost: 0 };
+const notePlaces = () => {
+  for (const x of bots) {
+    const at = x.place();
+    if (at) places[at]++;
+  }
+};
+notePlaces();
 const end = Date.now() + minutes * 60_000;
 while (Date.now() < end) {
   await sleep(Math.min(5000, Math.max(0, end - Date.now())));
   samples.push(await health());
+  notePlaces();
 }
 const b = samples[samples.length - 1]!;
 const botCpu = process.cpuUsage(botCpu0);
 const botWallMs = Date.now() - idle.at || 1;
 // (G18.69) บอททุ่งกระจายแค่ไหนตอนจบช่วงวัด
 const spreadAt = spreadStats(bots.find((x) => !x.town && x.fieldBots().length)?.fieldBots() ?? []);
-// (G18.69) บอทที่มีจุดประจำ: กี่ % อยู่ใกล้จุดของตัวเองตอนจบช่วงวัด (ไม่มี = --spread off)
-const homes = bots.map((x) => x.atHome()).filter((v): v is boolean => v !== undefined);
-const atHomePct = homes.length ? Math.round((homes.filter(Boolean).length / homes.length) * 100) : undefined;
+// (G18.69 แก้ G18.70) บอทที่มีจุดประจำ: กี่ % ของเวลาไม่หลง (อยู่เขตบ้าน ล้ม หรือเดินกลับ) · ไม่มี = --spread off)
+const placeCount = places.home + places.down + places.returning + places.lost;
+const pctOf = (n: number) => Math.round((n / placeCount) * 100);
+const atHomePct = placeCount ? 100 - pctOf(places.lost) : undefined;
+const placesPct = placeCount ? { home: pctOf(places.home), down: pctOf(places.down), returning: pctOf(places.returning), lost: pctOf(places.lost) } : undefined;
 // (G18.69) มอนในสถานะของบอททุ่งแต่ละตัว ตอนจบช่วงวัด
 const seen = bots.filter((x) => !x.town).map((x) => x.monstersSeen()).filter((n): n is number => n !== undefined).sort((p, q) => p - q);
 const view = seen.length ? { fieldBots: seen.length, monstersMin: seen[0]!, monstersMedian: seen[Math.floor(seen.length / 2)]!, monstersMax: seen[seen.length - 1]! } : undefined;
@@ -432,7 +457,7 @@ const result = {
   bots: botCount,
   town: towns,
   field: botCount - towns,
-  spread: { mode: spread, ...spreadAt, ...(atHomePct === undefined ? {} : { atHomePct }) },
+  spread: { mode: spread, ...spreadAt, ...(atHomePct === undefined ? {} : { atHomePct, places: placesPct }) },
   view,
   breakdown: breakdownOut,
   seconds: Math.round(sec),
