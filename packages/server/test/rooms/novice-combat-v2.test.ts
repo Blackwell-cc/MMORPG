@@ -286,3 +286,39 @@ test("G4.28 a legacy character keeps its timing, crit and damage", async () => {
   assert.equal(low.critical, true, "rng 0 is under the old 5%");
   assert.equal(high.damage, low.damage, "no armor factor outside the Novice line");
 });
+
+// (G6.87) ฟันถี่ขึ้นต้องไม่ผลักมอนถี่ขึ้นจนเข้าไม่ถึงตัว: เดิมกอบลินตี 17 ครั้งใน 30 วิ เหลือ 0 เมื่อตีไว +40%
+test("G6.87 a goblin still reaches a sword fighter who swings 40% faster", async () => {
+  const attacks: number[] = [];
+  for (const agi of [0, 67]) {
+    const { room } = await makeRoom(server, {
+      slimes: [], spawn: { x: 1000, y: 800 }, monsterBreak: true, random: () => 0.5,
+      youngleafMinDistance: 0, youngleafSites: [{ typeId: "goblin.rookie", dx: 120, dy: 0 }],
+    });
+    const p = await join(server, room, `g687-${newRequestId()}`, "ผลัก");
+    await until(() => p.growths.length > 0, "growth แรก");
+    const rt = () => room["runtimes"].get(p.sessionId)!;
+    rt().growth.record.statsAdded.agi = agi;
+    const me = room.state.players.get(p.sessionId)!;
+    const [id] = [...room.state.monsters.keys()];
+    const m = room.monster(id!)!;
+    m.state.maxHp = m.state.hp = 10_000_000;
+    let started = 0;
+    const from = room.now;
+    let last = m.attack;
+    const step = (ms: number) => {
+      room.advance(ms);
+      if (m.attack && m.attack !== last) started++;
+      last = m.attack;
+    };
+    while (room.now - from < 15_000) {
+      me.hp = me.maxHp;
+      await sendAndWait(room, p, C2S.attack, { requestId: newRequestId(), aimX: m.state.x, aimY: m.state.y, kind: "basic", targetId: id });
+      step(50);
+      while (room.now + 50 < rt().actionEndsAt) step(50);
+    }
+    attacks.push(started);
+  }
+  assert.ok(attacks[0]! >= 5, `base speed: ${attacks[0]} attacks`);
+  assert.ok(attacks[1]! >= attacks[0]! * 0.7, `+40% speed: ${attacks[1]} attacks against ${attacks[0]} at base speed`);
+});

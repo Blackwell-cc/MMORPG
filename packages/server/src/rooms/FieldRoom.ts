@@ -265,6 +265,8 @@ interface PendingHit {
   sessionId: string;
   move: MoveDef;
   beat: MoveBeat;
+  /** (G6.87) แรงผลักที่หารด้วยตีไวแล้ว: ฟันถี่ขึ้นแต่ผลักรวมต่อวินาทีเท่าเดิม มอนจึงยังเข้าถึงตัว · ไม่มี = beat.push */
+  push?: number;
   /** ตีปกติ: เป้าที่ล็อกไว้ */
   targetId?: string;
   /** สกิลกวาด: มุมที่ล็อกไว้ตอนเริ่มท่า */
@@ -1222,7 +1224,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       // ไม่มีมอนในระยะ: ยังฟันได้ (ฟันวืด) แต่ไม่มีจังหวะโดนให้ตัดสิน
       if (target) {
         event.targetId = target.id;
-        this.pendingHits.push({ cast: new CastProgress(0), at: event.resolvesAt, actionId, hitIndex: 0, sessionId: rt.sessionId, move, beat, targetId: target.id, angle: p.facing });
+        this.pendingHits.push({ cast: new CastProgress(0), at: event.resolvesAt, actionId, hitIndex: 0, sessionId: rt.sessionId, move, beat, push: beat.push / speed, targetId: target.id, angle: p.facing });
       }
     } else {
       const base = WARRIOR_SKILLS[msg.skillId ?? WARRIOR_SKILL1.moveId]!;
@@ -1697,7 +1699,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       s.shield = r.shieldAfter;
       if (r.broke && !r.killed) m.stun(r.stunUntil);
       else s.stunUntil = r.stunUntil;
-      m.onDamaged(rt.playerId, rt.sessionId, r.credit, rt.state, h.beat.push);
+      m.onDamaged(rt.playerId, rt.sessionId, r.credit, rt.state, h.push ?? h.beat.push);
       hit.damage = r.absorbed + r.dealt;
       hit.absorbed = r.absorbed;
       hit.shieldAfter = r.shieldAfter;
@@ -1708,7 +1710,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     } else {
       const dealt = m.shielded ? 0 : Math.min(damage, s.hp); // ทีม ก: ตัวเลือก ข (ปิดอยู่ shielded เป็น false เสมอ)
       s.hp -= dealt;
-      m.onDamaged(rt.playerId, rt.sessionId, dealt, rt.state, h.beat.push);
+      m.onDamaged(rt.playerId, rt.sessionId, dealt, rt.state, h.push ?? h.beat.push);
       hit.damage = dealt;
       killed = s.hp <= 0;
     }
