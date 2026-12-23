@@ -1,0 +1,1307 @@
+{
+ "code": "796f38bc",
+ "date": "2026-12-23T03:40:08.424Z",
+ "machine": {
+  "cpu": "Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz",
+  "cores": 12,
+  "ramGB": 31.9,
+  "node": "v24.24.0"
+ },
+ "method": "per run: fresh load-server.mts (FULL, --commit-timing, --max 0, UPCLASS_CHECKPOINT_WORKER as listed) with a throwaway save in --dir-<drive>, deleted after; bots.mts warmup 15 (45 with spread=on) s, measure 1 min (rerun 0 min when the halves differ > 20%), tail 5 s; town share per step (town=) or 0; no map: map switches off; map=<id>: MAP_SWITCHES or the live set, bot level by map (G18.70); map=farm: field bots round-robin over meadow-01 hollowwood-01 forest-stairs-01 watchtower-01 caravan-camp-01 windmill-bluff-01 amber-root-01; spread=on: bots walk to their own grid spot first (G18.69); near = load-server --near",
+ "limits": [
+  {
+   "key": "tickP95Ms",
+   "max": 16,
+   "label": "tick p95 ≤ 16 ms (หนึ่งเฟรมจอ)"
+  },
+  {
+   "key": "tickMaxMs",
+   "max": 50,
+   "label": "tick max ≤ 50 ms (หนึ่งรอบ)"
+  },
+  {
+   "key": "threadSharePct",
+   "max": 35,
+   "label": "ห้องใช้เธรด ≤ 35%"
+  },
+  {
+   "key": "loopP99Ms",
+   "max": 50,
+   "label": "loop p99 ≤ 50 ms"
+  },
+  {
+   "key": "pingP95Ms",
+   "max": 30,
+   "label": "ping p95 ≤ 30 ms"
+  },
+  {
+   "key": "serverCpuPct",
+   "max": 70,
+   "label": "CPU เซิร์ฟเวอร์ ≤ 70% ของหนึ่งคอร์"
+  },
+  {
+   "key": "rssMB",
+   "max": 400,
+   "label": "RSS ≤ 400 MB"
+  },
+  {
+   "key": "kbpsPerBot",
+   "max": 20,
+   "label": "≤ 20 KB/s ต่อผู้เล่น"
+  }
+ ],
+ "columns": {
+  "series": "[loopP50Ms, loopP99Ms, loopMaxMs, gameThreadCheckpoints, killRewardCommits] per 5 s measure window"
+ },
+ "stopped": null,
+ "rows": [
+  {
+   "tag": "C30-on-spread-all",
+   "bots": 30,
+   "drive": "C",
+   "worker": true,
+   "meadow": "new",
+   "near": false,
+   "spread": {
+    "mode": "on",
+    "bots": 30,
+    "cells1024": 12,
+    "medianNearest": 237,
+    "atHomePct": 76,
+    "places": {
+     "home": 52,
+     "down": 6,
+     "returning": 19,
+     "lost": 24
+    }
+   },
+   "view": {
+    "fieldBots": 30,
+    "monstersMin": 107,
+    "monstersMedian": 107,
+    "monstersMax": 107
+   },
+   "breakdown": {
+    "perBotKBps": {
+     "patch": 12.62,
+     "msg:action": 4.01,
+     "msg:hit": 2.96,
+     "msg:growth": 0.02,
+     "msg:mainQuest": 0.01,
+     "msg:reward": 0.01
+    },
+    "probe": {
+     "estimatedPatchKBps": {
+      "self": 0.04,
+      "players": 2.64,
+      "monsters": 7.93,
+      "drops": 0.08
+     },
+     "actualPatchKBps": 12.62
+    }
+   },
+   "minutes": 1,
+   "seconds": 117,
+   "joined": 30,
+   "joinFailed": 0,
+   "botErrors": 0,
+   "msgErrors": 0,
+   "serverCpuPct": 5.9,
+   "systemCpuPct": 9.1,
+   "rssMBMax": 146,
+   "rooms": {
+    "field": {
+     "rooms": 1,
+     "players": 30
+    }
+   },
+   "measure": {
+    "windows": 12,
+    "stallWindows": 0,
+    "loopP50Ms": 15.4,
+    "loopP99Ms": {
+     "median": 22.3,
+     "worst": 26
+    },
+    "loopMaxMs": 33.3,
+    "pingP95Ms": 7,
+    "pingMaxMs": 27,
+    "tickP95Ms": {
+     "median": 4.3,
+     "worst": 4.99
+    },
+    "recvKBpsPerBot": 19.49,
+    "killRewards": 80,
+    "killRewardAvgMs": 0.84,
+    "gameCheckpointsMeasure": 0,
+    "gameCheckpointMaxMs": 0
+   },
+   "numbers": {
+    "bots": 30,
+    "minutes": 1,
+    "tickAvgMs": 1.49,
+    "tickP95Ms": 4.99,
+    "tickMaxMs": 12.78,
+    "threadSharePct": 3,
+    "loopP99Ms": 26,
+    "loopMaxMs": 33.3,
+    "stallWindows": 0,
+    "pingP95Ms": 7,
+    "serverCpuPct": 5.9,
+    "rssMB": 146,
+    "heapGrowthPct": 3.6,
+    "kbpsPerBot": 19.49,
+    "kbpsTotal": 588.8,
+    "botCpuPct": 13.8,
+    "botLoopMaxMs": 31.8,
+    "deathsPerMinPerBot": 1.17,
+    "atHomePct": 76
+   },
+   "limits": {
+    "fails": [],
+    "warns": [
+     "บอทอยู่จุดของตัวเอง 76% น้อยกว่า 80%: ผลไม่ใช่แบบกระจาย"
+    ]
+   },
+   "stable": {
+    "stable": true,
+    "notes": []
+   },
+   "gameCheckpoints": 0,
+   "gameCheckpointMaxMs": 0,
+   "workerCheckpointsDuringCommit": 0,
+   "workerCheckpoints": 57,
+   "workerCheckpointMaxMs": 9.6,
+   "workerFallbacks": 0,
+   "workerBusy": 0,
+   "workerErrors": 0,
+   "leftFiles": []
+  },
+  {
+   "tag": "C30-on-spread-near",
+   "bots": 30,
+   "drive": "C",
+   "worker": true,
+   "meadow": "new",
+   "near": true,
+   "spread": {
+    "mode": "on",
+    "bots": 30,
+    "cells1024": 12,
+    "medianNearest": 208,
+    "atHomePct": 75,
+    "places": {
+     "home": 49,
+     "down": 6,
+     "returning": 20,
+     "lost": 25
+    }
+   },
+   "view": {
+    "fieldBots": 30,
+    "monstersMin": 32,
+    "monstersMedian": 46,
+    "monstersMax": 50
+   },
+   "breakdown": {
+    "perBotKBps": {
+     "patch": 6.63,
+     "msg:action": 3.55,
+     "msg:hit": 2.53,
+     "msg:growth": 0.02,
+     "msg:mainQuest": 0.01
+    },
+    "probe": {
+     "estimatedPatchKBps": {
+      "self": 0.06,
+      "players": 2.21,
+      "monsters": 2.67,
+      "drops": 0.07
+     },
+     "actualPatchKBps": 5.86
+    }
+   },
+   "minutes": 1,
+   "seconds": 117,
+   "joined": 30,
+   "joinFailed": 0,
+   "botErrors": 0,
+   "msgErrors": 0,
+   "serverCpuPct": 9.4,
+   "systemCpuPct": 8.1,
+   "rssMBMax": 171,
+   "rooms": {
+    "field": {
+     "rooms": 1,
+     "players": 30
+    }
+   },
+   "measure": {
+    "windows": 12,
+    "stallWindows": 0,
+    "loopP50Ms": 15.5,
+    "loopP99Ms": {
+     "median": 23.7,
+     "worst": 25
+    },
+    "loopMaxMs": 48.9,
+    "pingP95Ms": 7,
+    "pingMaxMs": 20,
+    "tickP95Ms": {
+     "median": 4.28,
+     "worst": 4.66
+    },
+    "recvKBpsPerBot": 12.88,
+    "killRewards": 56,
+    "killRewardAvgMs": 0.98,
+    "gameCheckpointsMeasure": 0,
+    "gameCheckpointMaxMs": 0
+   },
+   "numbers": {
+    "bots": 30,
+    "minutes": 1,
+    "tickAvgMs": 1.81,
+    "tickP95Ms": 4.66,
+    "tickMaxMs": 8.87,
+    "threadSharePct": 3.6,
+    "loopP99Ms": 25,
+    "loopMaxMs": 48.9,
+    "stallWindows": 0,
+    "pingP95Ms": 7,
+    "serverCpuPct": 9.4,
+    "rssMB": 171,
+    "heapGrowthPct": 5.2,
+    "kbpsPerBot": 12.88,
+    "kbpsTotal": 382.3,
+    "botCpuPct": 11.5,
+    "botLoopMaxMs": 49.2,
+    "deathsPerMinPerBot": 1.27,
+    "atHomePct": 75
+   },
+   "limits": {
+    "fails": [],
+    "warns": [
+     "บอทอยู่จุดของตัวเอง 75% น้อยกว่า 80%: ผลไม่ใช่แบบกระจาย"
+    ]
+   },
+   "stable": {
+    "stable": false,
+    "notes": [
+     "CPU % 8.55 → 12.2"
+    ]
+   },
+   "gameCheckpoints": 0,
+   "gameCheckpointMaxMs": 0,
+   "workerCheckpointsDuringCommit": 0,
+   "workerCheckpoints": 57,
+   "workerCheckpointMaxMs": 6.6,
+   "workerFallbacks": 0,
+   "workerBusy": 0,
+   "workerErrors": 0,
+   "leftFiles": []
+  },
+  {
+   "tag": "C30-on-caravan-camp-spread-all",
+   "bots": 30,
+   "drive": "C",
+   "worker": true,
+   "meadow": "new",
+   "map": "caravan-camp-01",
+   "near": false,
+   "spread": {
+    "mode": "on",
+    "bots": 30,
+    "cells1024": 14,
+    "medianNearest": 369,
+    "atHomePct": 97,
+    "places": {
+     "home": 45,
+     "down": 14,
+     "returning": 39,
+     "lost": 3
+    }
+   },
+   "view": {
+    "fieldBots": 30,
+    "monstersMin": 110,
+    "monstersMedian": 110,
+    "monstersMax": 110
+   },
+   "breakdown": {
+    "perBotKBps": {
+     "patch": 19.97,
+     "msg:action": 5.76,
+     "msg:hit": 3.66,
+     "msg:growth": 0.01
+    },
+    "probe": {
+     "estimatedPatchKBps": {
+      "self": 0.11,
+      "players": 3.73,
+      "monsters": 13.39,
+      "drops": 0.03
+     },
+     "actualPatchKBps": 19.97
+    }
+   },
+   "minutes": 1,
+   "seconds": 117,
+   "joined": 30,
+   "joinFailed": 0,
+   "botErrors": 0,
+   "msgErrors": 0,
+   "serverCpuPct": 6.3,
+   "systemCpuPct": 8.7,
+   "rssMBMax": 150,
+   "rooms": {
+    "caravan-camp": {
+     "rooms": 1,
+     "players": 30
+    }
+   },
+   "measure": {
+    "windows": 12,
+    "stallWindows": 0,
+    "loopP50Ms": 15.5,
+    "loopP99Ms": {
+     "median": 24.2,
+     "worst": 25.6
+    },
+    "loopMaxMs": 46.2,
+    "pingP95Ms": 8,
+    "pingMaxMs": 20,
+    "tickP95Ms": {
+     "median": 5.66,
+     "worst": 6.57
+    },
+    "recvKBpsPerBot": 29.46,
+    "killRewards": 22,
+    "killRewardAvgMs": 1.01,
+    "gameCheckpointsMeasure": 0,
+    "gameCheckpointMaxMs": 0
+   },
+   "numbers": {
+    "bots": 30,
+    "minutes": 1,
+    "tickAvgMs": 1.86,
+    "tickP95Ms": 6.57,
+    "tickMaxMs": 20.9,
+    "threadSharePct": 3.7,
+    "loopP99Ms": 25.6,
+    "loopMaxMs": 46.2,
+    "stallWindows": 0,
+    "pingP95Ms": 8,
+    "serverCpuPct": 6.3,
+    "rssMB": 150,
+    "heapGrowthPct": 3.4,
+    "kbpsPerBot": 29.46,
+    "kbpsTotal": 882.1,
+    "botCpuPct": 13,
+    "botLoopMaxMs": 26.6,
+    "deathsPerMinPerBot": 2.7,
+    "atHomePct": 97
+   },
+   "limits": {
+    "fails": [
+     "≤ 20 KB/s ต่อผู้เล่น: 29.46"
+    ],
+    "warns": [
+     "รวม 882.1 KB/s เกิน 600: เทียบกับความเร็วอัปโหลดบ้าน (--upload-mbps)"
+    ]
+   },
+   "stable": {
+    "stable": true,
+    "notes": []
+   },
+   "gameCheckpoints": 0,
+   "gameCheckpointMaxMs": 0,
+   "workerCheckpointsDuringCommit": 0,
+   "workerCheckpoints": 57,
+   "workerCheckpointMaxMs": 3,
+   "workerFallbacks": 0,
+   "workerBusy": 0,
+   "workerErrors": 0,
+   "leftFiles": []
+  },
+  {
+   "tag": "C30-on-caravan-camp-spread-near",
+   "bots": 30,
+   "drive": "C",
+   "worker": true,
+   "meadow": "new",
+   "map": "caravan-camp-01",
+   "near": true,
+   "spread": {
+    "mode": "on",
+    "bots": 30,
+    "cells1024": 14,
+    "medianNearest": 612,
+    "atHomePct": 97,
+    "places": {
+     "home": 45,
+     "down": 15,
+     "returning": 37,
+     "lost": 3
+    }
+   },
+   "view": {
+    "fieldBots": 30,
+    "monstersMin": 26,
+    "monstersMedian": 48,
+    "monstersMax": 54
+   },
+   "breakdown": {
+    "perBotKBps": {
+     "patch": 10.87,
+     "msg:action": 5.64,
+     "msg:hit": 3.63,
+     "msg:growth": 0.01
+    },
+    "probe": {
+     "estimatedPatchKBps": {
+      "self": 0.11,
+      "players": 3.73,
+      "monsters": 4.4,
+      "drops": 0.05
+     },
+     "actualPatchKBps": 9.37
+    }
+   },
+   "minutes": 1,
+   "seconds": 116,
+   "joined": 30,
+   "joinFailed": 0,
+   "botErrors": 0,
+   "msgErrors": 0,
+   "serverCpuPct": 8.9,
+   "systemCpuPct": 6.3,
+   "rssMBMax": 174,
+   "rooms": {
+    "caravan-camp": {
+     "rooms": 1,
+     "players": 30
+    }
+   },
+   "measure": {
+    "windows": 12,
+    "stallWindows": 0,
+    "loopP50Ms": 15.5,
+    "loopP99Ms": {
+     "median": 24.5,
+     "worst": 24.9
+    },
+    "loopMaxMs": 38.5,
+    "pingP95Ms": 9,
+    "pingMaxMs": 23,
+    "tickP95Ms": {
+     "median": 4.15,
+     "worst": 5.31
+    },
+    "recvKBpsPerBot": 20.39,
+    "killRewards": 29,
+    "killRewardAvgMs": 1.64,
+    "gameCheckpointsMeasure": 0,
+    "gameCheckpointMaxMs": 0
+   },
+   "numbers": {
+    "bots": 30,
+    "minutes": 1,
+    "tickAvgMs": 1.99,
+    "tickP95Ms": 5.31,
+    "tickMaxMs": 10.96,
+    "threadSharePct": 4,
+    "loopP99Ms": 24.9,
+    "loopMaxMs": 38.5,
+    "stallWindows": 0,
+    "pingP95Ms": 9,
+    "serverCpuPct": 8.9,
+    "rssMB": 174,
+    "heapGrowthPct": 0,
+    "kbpsPerBot": 20.39,
+    "kbpsTotal": 604.6,
+    "botCpuPct": 11.2,
+    "botLoopMaxMs": 23.6,
+    "deathsPerMinPerBot": 2.67,
+    "atHomePct": 97
+   },
+   "limits": {
+    "fails": [
+     "≤ 20 KB/s ต่อผู้เล่น: 20.39"
+    ],
+    "warns": [
+     "รวม 604.6 KB/s เกิน 600: เทียบกับความเร็วอัปโหลดบ้าน (--upload-mbps)"
+    ]
+   },
+   "stable": {
+    "stable": true,
+    "notes": []
+   },
+   "gameCheckpoints": 0,
+   "gameCheckpointMaxMs": 0,
+   "workerCheckpointsDuringCommit": 0,
+   "workerCheckpoints": 57,
+   "workerCheckpointMaxMs": 5.7,
+   "workerFallbacks": 0,
+   "workerBusy": 0,
+   "workerErrors": 0,
+   "leftFiles": []
+  },
+  {
+   "tag": "C10-on-spread-all",
+   "bots": 10,
+   "drive": "C",
+   "worker": true,
+   "meadow": "new",
+   "near": false,
+   "spread": {
+    "mode": "on",
+    "bots": 10,
+    "cells1024": 6,
+    "medianNearest": 529,
+    "atHomePct": 82,
+    "places": {
+     "home": 52,
+     "down": 8,
+     "returning": 22,
+     "lost": 18
+    }
+   },
+   "view": {
+    "fieldBots": 10,
+    "monstersMin": 107,
+    "monstersMedian": 107,
+    "monstersMax": 107
+   },
+   "breakdown": {
+    "perBotKBps": {
+     "patch": 10.55,
+     "msg:action": 1.44,
+     "msg:hit": 1.02,
+     "msg:growth": 0.02,
+     "msg:mainQuest": 0.01,
+     "msg:reward": 0.01
+    },
+    "probe": {
+     "estimatedPatchKBps": {
+      "self": 0.17,
+      "players": 0.72,
+      "monsters": 7.71,
+      "drops": 0.03
+     },
+     "actualPatchKBps": 10.55
+    }
+   },
+   "minutes": 1,
+   "seconds": 113,
+   "joined": 10,
+   "joinFailed": 0,
+   "botErrors": 0,
+   "msgErrors": 0,
+   "serverCpuPct": 4,
+   "systemCpuPct": 5.9,
+   "rssMBMax": 141,
+   "rooms": {
+    "field": {
+     "rooms": 1,
+     "players": 10
+    }
+   },
+   "measure": {
+    "windows": 12,
+    "stallWindows": 0,
+    "loopP50Ms": 15.5,
+    "loopP99Ms": {
+     "median": 19,
+     "worst": 23.1
+    },
+    "loopMaxMs": 33.5,
+    "pingP95Ms": 6,
+    "pingMaxMs": 8,
+    "tickP95Ms": {
+     "median": 1.86,
+     "worst": 2.25
+    },
+    "recvKBpsPerBot": 13.03,
+    "killRewards": 25,
+    "killRewardAvgMs": 1.1,
+    "gameCheckpointsMeasure": 0,
+    "gameCheckpointMaxMs": 0
+   },
+   "numbers": {
+    "bots": 10,
+    "minutes": 1,
+    "tickAvgMs": 0.77,
+    "tickP95Ms": 2.25,
+    "tickMaxMs": 3.45,
+    "threadSharePct": 1.5,
+    "loopP99Ms": 23.1,
+    "loopMaxMs": 33.5,
+    "stallWindows": 0,
+    "pingP95Ms": 6,
+    "serverCpuPct": 4,
+    "rssMB": 141,
+    "heapGrowthPct": 5.5,
+    "kbpsPerBot": 13.03,
+    "kbpsTotal": 130.4,
+    "botCpuPct": 8.1,
+    "botLoopMaxMs": 31,
+    "deathsPerMinPerBot": 1.6,
+    "atHomePct": 82
+   },
+   "limits": {
+    "fails": [],
+    "warns": []
+   },
+   "stable": {
+    "stable": true,
+    "notes": []
+   },
+   "gameCheckpoints": 0,
+   "gameCheckpointMaxMs": 0,
+   "workerCheckpointsDuringCommit": 0,
+   "workerCheckpoints": 55,
+   "workerCheckpointMaxMs": 6.8,
+   "workerFallbacks": 0,
+   "workerBusy": 0,
+   "workerErrors": 0,
+   "leftFiles": []
+  },
+  {
+   "tag": "C10-on-spread-near",
+   "bots": 10,
+   "drive": "C",
+   "worker": true,
+   "meadow": "new",
+   "near": true,
+   "spread": {
+    "mode": "on",
+    "bots": 10,
+    "cells1024": 6,
+    "medianNearest": 637,
+    "atHomePct": 86,
+    "places": {
+     "home": 56,
+     "down": 12,
+     "returning": 18,
+     "lost": 14
+    }
+   },
+   "view": {
+    "fieldBots": 10,
+    "monstersMin": 26,
+    "monstersMedian": 44,
+    "monstersMax": 50
+   },
+   "breakdown": {
+    "perBotKBps": {
+     "patch": 4.56,
+     "msg:action": 1.32,
+     "msg:hit": 0.88,
+     "msg:growth": 0.01,
+     "msg:mainQuest": 0.01
+    },
+    "probe": {
+     "estimatedPatchKBps": {
+      "self": 0.17,
+      "players": 0.61,
+      "monsters": 2.28,
+      "drops": 0.02
+     },
+     "actualPatchKBps": 3.73
+    }
+   },
+   "minutes": 1,
+   "seconds": 114,
+   "joined": 10,
+   "joinFailed": 0,
+   "botErrors": 0,
+   "msgErrors": 0,
+   "serverCpuPct": 4.4,
+   "systemCpuPct": 5,
+   "rssMBMax": 154,
+   "rooms": {
+    "field": {
+     "rooms": 1,
+     "players": 10
+    }
+   },
+   "measure": {
+    "windows": 12,
+    "stallWindows": 0,
+    "loopP50Ms": 15.5,
+    "loopP99Ms": {
+     "median": 19.9,
+     "worst": 21.4
+    },
+    "loopMaxMs": 24.6,
+    "pingP95Ms": 4.5,
+    "pingMaxMs": 7,
+    "tickP95Ms": {
+     "median": 2.27,
+     "worst": 2.43
+    },
+    "recvKBpsPerBot": 6.86,
+    "killRewards": 14,
+    "killRewardAvgMs": 1.4,
+    "gameCheckpointsMeasure": 0,
+    "gameCheckpointMaxMs": 0
+   },
+   "numbers": {
+    "bots": 10,
+    "minutes": 1,
+    "tickAvgMs": 1,
+    "tickP95Ms": 2.43,
+    "tickMaxMs": 4.52,
+    "threadSharePct": 2,
+    "loopP99Ms": 21.4,
+    "loopMaxMs": 24.6,
+    "stallWindows": 0,
+    "pingP95Ms": 4.5,
+    "serverCpuPct": 4.4,
+    "rssMB": 154,
+    "heapGrowthPct": 3.6,
+    "kbpsPerBot": 6.86,
+    "kbpsTotal": 67.9,
+    "botCpuPct": 5.8,
+    "botLoopMaxMs": 23.7,
+    "deathsPerMinPerBot": 1.6,
+    "atHomePct": 86
+   },
+   "limits": {
+    "fails": [],
+    "warns": []
+   },
+   "stable": {
+    "stable": true,
+    "notes": []
+   },
+   "gameCheckpoints": 0,
+   "gameCheckpointMaxMs": 0,
+   "workerCheckpointsDuringCommit": 0,
+   "workerCheckpoints": 55,
+   "workerCheckpointMaxMs": 20.1,
+   "workerFallbacks": 0,
+   "workerBusy": 0,
+   "workerErrors": 0,
+   "leftFiles": []
+  }
+ ],
+ "series": {
+  "C30-on-spread-all": [
+   [
+    15.4,
+    22,
+    24.5,
+    0,
+    7
+   ],
+   [
+    15.4,
+    23.8,
+    32.2,
+    0,
+    6
+   ],
+   [
+    15.5,
+    22.5,
+    28.8,
+    0,
+    5
+   ],
+   [
+    15.4,
+    21.7,
+    28.6,
+    0,
+    6
+   ],
+   [
+    15.4,
+    24.4,
+    25.5,
+    0,
+    9
+   ],
+   [
+    15.5,
+    22.9,
+    30.5,
+    0,
+    9
+   ],
+   [
+    15.4,
+    21.6,
+    25.9,
+    0,
+    5
+   ],
+   [
+    15.5,
+    22,
+    26.4,
+    0,
+    8
+   ],
+   [
+    15.5,
+    21.5,
+    33.3,
+    0,
+    3
+   ],
+   [
+    15.4,
+    21.7,
+    25.1,
+    0,
+    0
+   ],
+   [
+    15.4,
+    22.9,
+    27.7,
+    0,
+    14
+   ],
+   [
+    15.5,
+    26,
+    29.8,
+    0,
+    8
+   ]
+  ],
+  "C30-on-spread-near": [
+   [
+    15.5,
+    22.4,
+    24.6,
+    0,
+    6
+   ],
+   [
+    15.5,
+    23.3,
+    33,
+    0,
+    7
+   ],
+   [
+    15.5,
+    23.7,
+    24.9,
+    0,
+    1
+   ],
+   [
+    15.4,
+    23.5,
+    34.2,
+    0,
+    8
+   ],
+   [
+    15.5,
+    24.1,
+    25.1,
+    0,
+    4
+   ],
+   [
+    15.4,
+    25,
+    33.5,
+    0,
+    6
+   ],
+   [
+    15.4,
+    23.3,
+    24.3,
+    0,
+    5
+   ],
+   [
+    15.5,
+    24.6,
+    25.5,
+    0,
+    0
+   ],
+   [
+    15.5,
+    23.7,
+    29.1,
+    0,
+    4
+   ],
+   [
+    15.4,
+    23.1,
+    33.1,
+    0,
+    4
+   ],
+   [
+    15.4,
+    24.4,
+    48.9,
+    0,
+    4
+   ],
+   [
+    15.5,
+    24,
+    25,
+    0,
+    7
+   ]
+  ],
+  "C30-on-caravan-camp-spread-all": [
+   [
+    15.5,
+    23.1,
+    24.5,
+    0,
+    0
+   ],
+   [
+    15.6,
+    25.6,
+    46.2,
+    0,
+    4
+   ],
+   [
+    15.4,
+    24.2,
+    31,
+    0,
+    2
+   ],
+   [
+    15.5,
+    25.4,
+    33.2,
+    0,
+    5
+   ],
+   [
+    15.5,
+    22,
+    24.3,
+    0,
+    5
+   ],
+   [
+    15.5,
+    25,
+    26.8,
+    0,
+    1
+   ],
+   [
+    15.5,
+    24.2,
+    25,
+    0,
+    2
+   ],
+   [
+    15.6,
+    24.3,
+    26,
+    0,
+    1
+   ],
+   [
+    15.5,
+    23.3,
+    26.2,
+    0,
+    0
+   ],
+   [
+    15.5,
+    23.9,
+    25.5,
+    0,
+    1
+   ],
+   [
+    15.5,
+    24.7,
+    25.4,
+    0,
+    1
+   ],
+   [
+    15.4,
+    23.5,
+    24.8,
+    0,
+    0
+   ]
+  ],
+  "C30-on-caravan-camp-spread-near": [
+   [
+    15.6,
+    24.5,
+    29.4,
+    0,
+    2
+   ],
+   [
+    15.5,
+    24.9,
+    26.4,
+    0,
+    4
+   ],
+   [
+    15.4,
+    23,
+    32.4,
+    0,
+    4
+   ],
+   [
+    15.6,
+    23.9,
+    28.8,
+    0,
+    3
+   ],
+   [
+    15.5,
+    24.6,
+    29.2,
+    0,
+    3
+   ],
+   [
+    15.5,
+    24.7,
+    30,
+    0,
+    0
+   ],
+   [
+    15.5,
+    24.9,
+    26.5,
+    0,
+    3
+   ],
+   [
+    15.5,
+    23.9,
+    27.8,
+    0,
+    3
+   ],
+   [
+    15.5,
+    23.5,
+    31.3,
+    0,
+    0
+   ],
+   [
+    15.5,
+    24.5,
+    38.5,
+    0,
+    3
+   ],
+   [
+    15.5,
+    24.6,
+    28.2,
+    0,
+    0
+   ],
+   [
+    15.4,
+    23.2,
+    23.5,
+    0,
+    4
+   ]
+  ],
+  "C10-on-spread-all": [
+   [
+    15.5,
+    19.2,
+    20,
+    0,
+    3
+   ],
+   [
+    15.5,
+    19.3,
+    23.8,
+    0,
+    1
+   ],
+   [
+    15.5,
+    20.7,
+    24.1,
+    0,
+    2
+   ],
+   [
+    15.4,
+    18.8,
+    20.1,
+    0,
+    1
+   ],
+   [
+    15.5,
+    18.7,
+    19.7,
+    0,
+    3
+   ],
+   [
+    15.5,
+    18.8,
+    19.2,
+    0,
+    0
+   ],
+   [
+    15.5,
+    18.8,
+    21.8,
+    0,
+    2
+   ],
+   [
+    15.5,
+    19.1,
+    24.6,
+    0,
+    5
+   ],
+   [
+    15.5,
+    23.1,
+    33.5,
+    0,
+    4
+   ],
+   [
+    15.5,
+    18.6,
+    20.6,
+    0,
+    0
+   ],
+   [
+    15.5,
+    21.5,
+    24.3,
+    0,
+    4
+   ],
+   [
+    15.4,
+    18.3,
+    19.5,
+    0,
+    0
+   ]
+  ],
+  "C10-on-spread-near": [
+   [
+    15.5,
+    21.1,
+    24.3,
+    0,
+    4
+   ],
+   [
+    15.5,
+    19.4,
+    20.7,
+    0,
+    0
+   ],
+   [
+    15.5,
+    19.6,
+    21.4,
+    0,
+    0
+   ],
+   [
+    15.5,
+    19.9,
+    22.5,
+    0,
+    1
+   ],
+   [
+    15.5,
+    19.8,
+    22.6,
+    0,
+    2
+   ],
+   [
+    15.5,
+    19.3,
+    20.3,
+    0,
+    0
+   ],
+   [
+    15.5,
+    19.8,
+    20.9,
+    0,
+    0
+   ],
+   [
+    15.5,
+    20.4,
+    24.6,
+    0,
+    1
+   ],
+   [
+    15.5,
+    20.4,
+    23.9,
+    0,
+    2
+   ],
+   [
+    15.6,
+    19.6,
+    20.2,
+    0,
+    0
+   ],
+   [
+    15.5,
+    21.4,
+    23.9,
+    0,
+    4
+   ],
+   [
+    15.5,
+    20.2,
+    21.1,
+    0,
+    0
+   ]
+  ]
+ }
+}
