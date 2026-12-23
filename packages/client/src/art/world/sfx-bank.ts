@@ -343,9 +343,10 @@ export class SfxLoadGate {
     if (this.open) void this.bank.load(this.audio);
   }
 
-  allow(): void {
+  /** (G9.80 ต่อ 5 แก้) คืน promise ของการโหลด: คิวภาพที่ปล่อยแล้วนับช่องจนเสียงครบ */
+  allow(): Promise<void> | undefined {
     this.open = true;
-    if (this.audio) void this.bank.load(this.audio);
+    return this.audio ? this.bank.load(this.audio) : undefined;
   }
 }
 export const SFX_GATE = new SfxLoadGate(SFX);

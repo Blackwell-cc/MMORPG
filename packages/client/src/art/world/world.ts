@@ -91,6 +91,7 @@ import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
 import { retryYoungleafAtlas, YoungleafView } from "./youngleaf-view.ts";
 import { splitDamage, YOUNGLEAF_LOOKS, youngleafKey } from "./youngleaf-look.ts";
 import { CENTER, monsterTag, placeFor, SFX, SFX_GATE, sfxFor, type SfxPlace } from "./sfx-bank.ts";
+import { whenPicturesFree } from "../ui/board-picture.ts";
 import { toDemo, UNIT } from "./units.ts";
 import { warmSkillFx } from "../skill-warmup.ts";
 import { PropLayer } from "./props.ts";
@@ -541,7 +542,10 @@ export class ArtWorld implements WorldRenderer {
    * (ไฟล์รอบจอมาครบหรือ 10 วินาทีหลังจอเปิด) · ต้องใช้เสียงจริงก่อนนั้น (ตี ลองฟัง) cue() เปิดเองทันที
    */
   arrived(): void {
-    SFX_GATE.allow();
+    // (G9.80 ต่อ 5 แก้ · แชมป์ ทีม G) วัดที่ 1.6 Mbps (HTTP/2): ปล่อยครบ 10 วินาทีระหว่างเดินในเมือง เสียง 43 ไฟล์ (429 kB) ขอพร้อมกันนอกคิว
+    // แบ่งเน็ตกับชิ้นพื้นในจอที่ยังขาด · ตอนนี้เข้าคิวเดียวกับภาพที่ปล่อยแล้ว (ไฟล์ในจอของแมพมาก่อน ถือ 1 ช่องจนครบ)
+    // ต้องใช้เสียงจริงก่อนนั้น (ตี โดนตี) = playSound เริ่มเองทันทีเหมือนเดิม
+    whenPicturesFree(() => SFX_GATE.allow());
   }
 
   /** (G9.77) ขอไฟล์ภาพที่โหลดพลาดใหม่ (ภาพแมพ แผ่นมอน) · คืนจำนวนที่ขอใหม่ */
