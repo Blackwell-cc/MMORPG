@@ -210,7 +210,8 @@ test("G18.69 ฉากต่อสายครบ: ขอจุดเกิด�
   const control = src("scenes/auto-control.ts");
   assert.match(control, /this\.run = undefined;\n    this\.syncArea\(undefined, performance\.now\(\)\);/);
   assert.match(control, /if \(this\.area\.on\) this\.syncArea\(undefined, now\);/);
-  assert.match(control, /for \(const \[typeId\] of this\.host\.sites\?\.\(\) \?\? \[\]\) ids\.add\(typeId\);/);
+  // (G18.73) ชนิดจากจุดเกิดยังอยู่ ผ่าน huntTypes (ตรวจละเอียดใน auto-near-keep.test.ts)
+  assert.match(control, /const sites = this\.host\.sites\?\.\(\) \?\? \[\];\n\s+const ids = huntTypes\(known, sites\.map\(\(\[typeId\]\) => typeId\)/);
   const net = src("net/connection.ts");
   assert.match(net, /requestMonsterSites\(\): boolean \{\n    if \(this\.state\?\.nearMonsters !== true\) return false;/, "ห้องที่ไม่บอกว่ารับ (เซิร์ฟเวอร์เก่า เมือง สวิตช์ปิด): ไม่ส่ง ไม่ถูกตัดวน");
   assert.match(net, /sendAutoArea\(area: AutoAreaMessage \| undefined\): boolean \{\n    if \(this\.state\?\.nearMonsters !== true\) return false;\n    return this\.send\(C2S\.autoArea, area \?\? \{\}\);/);

@@ -121,15 +121,48 @@ export const AREA_GAP_MS = 1000;
 export class AreaSync {
   private sent: { x: number; y: number; r: number } | undefined;
   private at = Number.NEGATIVE_INFINITY;
+  /** (G18.73) ห้องอาจไม่มีพื้นที่นี้แล้ว (ห้องใหม่ ห้องย้ายตัวเรา): ส่งซ้ำรอบหน้าแม้ไม่ขยับ */
+  private stale = false;
   /** ห้องยังมีพื้นที่ของเราอยู่ (ต้องส่งปิดเมื่อ AUTO หยุด) */
   get on(): boolean { return this.sent !== undefined; }
-  push(next: { x: number; y: number; r: number } | undefined, now: number, send: (area: { x: number; y: number; r: number } | undefined) => boolean): void {
-    if (!areaMoved(this.sent, next)) return;
+  /** (G18.73) ส่งพื้นที่เดิมอีกครั้งที่ push ถัดไป (ยังเคารพช่วงห่าง AREA_GAP_MS) */
+  invalidate(): void { this.stale = true; }
+  /** keepAlive (G18.73 ห้องส่งเฉพาะมอนใกล้ตัว) = พื้นที่ที่ไม่เปลี่ยนส่งซ้ำทุก AREA_REFRESH_MS · ห้องปฏิเสธเงียบ ๆ ได้ (ไกลจุดเริ่ม ถี่เกิน) */
+  push(next: { x: number; y: number; r: number } | undefined, now: number, send: (area: { x: number; y: number; r: number } | undefined) => boolean, keepAlive = false): void {
+    if (!next && !this.sent) this.stale = false;
+    const due = keepAlive && !!next && !!this.sent && now - this.at >= AREA_REFRESH_MS;
+    if (!areaMoved(this.sent, next) && !(this.stale && next) && !due) return;
     if (next && now - this.at < AREA_GAP_MS) return;
     if (!send(next)) return;
     this.sent = next;
     this.at = now;
+    this.stale = false;
   }
+}
+/** (G18.73) ส่งพื้นที่ที่ไม่เปลี่ยนซ้ำทุกเท่านี้ (เฉพาะห้องที่ส่งมอนใกล้ตัว) */
+export const AREA_REFRESH_MS = 5000;
+/** (G18.73) ตำแหน่งเปลี่ยนเกินเท่านี้ระหว่างรอบตัดสินใจของ AUTO (140 ms) = ห้องย้ายตัวเรา (เดินหรือพุ่งไม่ถึง) */
+export const AUTO_JUMP = 600;
+/** (G18.73) ห้องรับจุดเริ่มที่ห่างตัวไม่เกินนี้ (near-monsters.ts NEAR.auto.anchorMax) */
+export const AUTO_ANCHOR_MAX = 2500;
+/**
+ * (G18.73) ห้องย้ายตัวเราระหว่าง AUTO · near = ห้องส่งเฉพาะมอนใกล้ตัว (และไม่ได้ติดตามสมาชิก):
+ * ห่างจุดเริ่มเกิน AUTO_ANCHOR_MAX = ใช้ตำแหน่งใหม่เป็นจุดเริ่ม (ห้องไม่รับพื้นที่ที่ไกลตัว เครื่องจึงไม่รู้มอนในวงเดิม)
+ * สวิตช์ปิด = จุดเริ่มเดิม (เครื่องรู้มอนทั้งแมพ เหมือนก่อนแก้)
+ */
+export function autoJump(prev: Point | undefined, me: Point, origin: Point, near: boolean): { moved: boolean; origin: Point } {
+  const moved = !!prev && distance(prev, me) >= AUTO_JUMP;
+  return moved && near && distance(me, origin) > AUTO_ANCHOR_MAX ? { moved, origin: { x: me.x, y: me.y } } : { moved, origin };
+}
+/**
+ * (G18.73) ชนิดมอนที่เลือกเป็นเป้าได้ในแมพที่ไม่ใช่ทุ่งแรก: ที่เครื่องรู้ + จุดเกิดจากห้อง
+ * จุดเกิดยังไม่มา (ห้องส่งเฉพาะมอนใกล้ตัว เพิ่งเข้าห้อง) = เก็บชนิดที่บันทึกไว้ด้วย ไม่ตัดทิ้งทั้งรอบล่าและค่าที่บันทึก
+ */
+export function huntTypes(known: Iterable<string>, sites: Iterable<string>, sitesReady: boolean, saved: unknown, valid: (id: string) => boolean): string[] {
+  const ids = new Set<string>([...known, ...sites]);
+  const targets = !sitesReady && saved && typeof saved === "object" ? (saved as { targets?: unknown }).targets : undefined;
+  if (Array.isArray(targets)) for (const id of targets) if (typeof id === "string" && valid(id)) ids.add(id);
+  return [...ids];
 }
 
 /** (G12.9) รุ่นของค่าที่บันทึกในเครื่อง · ค่าที่ไม่มีรุ่นบันทึกก่อน G12.9 */
