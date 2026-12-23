@@ -289,6 +289,10 @@ test("compare.mts G18.70: ชุดรอบ camp/farm × ใกล้ปิด/
   assert.equal(uploadKBps(4), 488.3);
   assert.match(checkLimits({ ...ok, kbpsTotal: 300 }, 4).fails[0]!, /^รวม ≤ 244.2 KB\/s/);
   assert.deepEqual(checkLimits({ ...ok, kbpsTotal: 700 }, 20), { fails: [], warns: [] });
+  // spread=on: บอทอยู่จุดของตัวเองน้อยกว่า 80% = ต้องดู (ผลไม่ใช่แบบกระจาย) · ไม่กระจาย (ไม่มีค่า) = ไม่ดู
+  assert.deepEqual(checkLimits({ ...ok, atHomePct: 80 }), { fails: [], warns: [] });
+  assert.deepEqual(checkLimits({ ...ok, atHomePct: 79 }).warns, ["บอทอยู่จุดของตัวเอง 79% น้อยกว่า 80%: ผลไม่ใช่แบบกระจาย"]);
+  assert.deepEqual(checkLimits({ ...ok, atHomePct: 79 }).fails, []);
   // 60 คน: ยอมช่วงสะดุด 1 ต่อนาทีที่วัด
   assert.deepEqual([allowedStalls(30, 1), allowedStalls(60, 1), allowedStalls(60, 3)], [0, 1, 3]);
   assert.deepEqual(checkLimits({ ...ok, bots: 60, stallWindows: 1 }).fails, []);

@@ -208,7 +208,12 @@ export interface PointNumbers {
   botCpuPct: number;
   botLoopMaxMs: number;
   deathsPerMinPerBot: number;
+  /** (G18.69 G18.70) spread=on: % บอทที่อยู่ห่างจุดของตัวเองไม่เกิน 500 px ตอนจบขั้นวัด · ไม่กระจาย = ไม่มี */
+  atHomePct?: number;
 }
+
+/** (G18.70) spread=on แต่บอทอยู่จุดของตัวเองน้อยกว่านี้ = ผลไม่ใช่แบบกระจาย (บอทกองกันที่จุดเกิด) */
+export const MIN_AT_HOME_PCT = 80;
 
 /** จากผลของ bots.mts และแถวขั้นวัด */
 export function pointNumbers(result: any, m: MeasureRow, minutes: number): PointNumbers {
@@ -234,6 +239,7 @@ export function pointNumbers(result: any, m: MeasureRow, minutes: number): Point
     botCpuPct: result.bots_side.botProcessCpuPct,
     botLoopMaxMs: r1(worst(bw.map((w) => w.botLoopMaxMs))),
     deathsPerMinPerBot: result.bots_side.deathsPerMinPerBot ?? 0,
+    ...(typeof result.spread?.atHomePct === "number" ? { atHomePct: result.spread.atHomePct } : {}),
   };
 }
 
@@ -272,6 +278,8 @@ export function checkLimits(p: PointNumbers, uploadMbps = 0): { fails: string[];
     if (p.kbpsTotal > cap) fails.push(`รวม ≤ ${cap} KB/s (ครึ่งของอัปโหลด ${uploadMbps} Mbit/s): ${p.kbpsTotal}`);
   } else if (p.kbpsTotal > TOTAL_KBPS_WATCH) warns.push(`รวม ${p.kbpsTotal} KB/s เกิน ${TOTAL_KBPS_WATCH}: เทียบกับความเร็วอัปโหลดบ้าน (--upload-mbps)`);
   if (p.heapGrowthPct > 10) warns.push(`heap โต ${p.heapGrowthPct}% ในขั้นวัด`);
+  if (p.atHomePct !== undefined && p.atHomePct < MIN_AT_HOME_PCT)
+    warns.push(`บอทอยู่จุดของตัวเอง ${p.atHomePct}% น้อยกว่า ${MIN_AT_HOME_PCT}%: ผลไม่ใช่แบบกระจาย`);
   if (p.botCpuPct > 50 || p.botLoopMaxMs > 100) warns.push(`บอทหนักเอง (CPU ${p.botCpuPct}% loop ${p.botLoopMaxMs} ms): ping และ KB/s อาจเพี้ยน`);
   return { fails, warns };
 }
@@ -505,7 +513,7 @@ async function runPoint(port: number, dir: string, step: PlanStep, tag: string, 
     .map((x) => [x.loopP50Ms ?? 0, x.loopP99Ms, x.loopMaxMs, x.commits?.all.checkpoints ?? 0, x.commits?.byOperation.applyKillReward?.count ?? 0]);
   console.log(
     `[compare ${tag}] เข้า ${row.joined}/${step.bots} · loop p50 ${m.loopP50Ms} p99 ${m.loopP99Ms.median}/${m.loopP99Ms.worst} max ${m.loopMaxMs} ms · สะดุด ${m.stallWindows}/${m.windows}` +
-      ` · tick p95 ${m.tickP95Ms.median}/${m.tickP95Ms.worst} ms · ${m.recvKBpsPerBot} KB/s ต่อบอท · ckpt เกม ${row.gameCheckpoints} worker ${row.workerCheckpoints ?? "-"} · CPU เครื่อง ${cpuPct}%` +
+      ` · tick p95 ${m.tickP95Ms.median}/${m.tickP95Ms.worst} ms · ${m.recvKBpsPerBot} KB/s ต่อบอท${numbers.atHomePct === undefined ? "" : ` · อยู่จุดตัวเอง ${numbers.atHomePct}%`} · ckpt เกม ${row.gameCheckpoints} worker ${row.workerCheckpoints ?? "-"} · CPU เครื่อง ${cpuPct}%` +
       (stable.stable ? "" : ` · ยังไม่นิ่ง: ${stable.notes.join(", ")}`),
   );
   return { row, series, stable };
