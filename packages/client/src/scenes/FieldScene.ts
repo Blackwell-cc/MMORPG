@@ -760,6 +760,7 @@ export class FieldScene extends Phaser.Scene {
       available: id => this.gate.skillReadyAtServer(id) <= this.serverNow,
       rangedSkillReady: id => this.rangedSkillReady(id),
       lastArcherSkill: () => this.lastArcherSkill,
+      castBusy: () => performance.now() < this.skillBusyUntil,
       cancel: () => {
         this.autoRoute = undefined;
         // No following frame to release movement when supplies run out in another tab.
@@ -1607,6 +1608,8 @@ export class FieldScene extends Phaser.Scene {
   private mageSkillReset=false;
   private mage541Window?: ReturnType<typeof mage541Picker>;
   private mage541Request?: string;
+  /** (G6.85) ส่งหรือร่ายสกิลของ Archer/Mage ค้างถึงเวลานี้ (เวลาเครื่อง) · AUTO ไม่ถอยก่อนพ้นเวลานี้ */
+  private skillBusyUntil = 0;
   private mage541Action?: string;
 
   private isMage541(): boolean {
@@ -1671,6 +1674,7 @@ export class FieldScene extends Phaser.Scene {
     if (!this.link.sendAttack({kind:"skill",skillId:id,requestId,aimX:Math.round(aim.x),aimY:Math.round(aim.y),...(targetId ? {targetId} : {})})) return "ส่งคำสั่งไม่สำเร็จ";
     this.mage541Request=this.rangedRequest=requestId;
     this.rangedReady=this.serverNow+1300;
+    this.skillBusyUntil=performance.now()+1300;
     this.stopMapWalk(performance.now());
     return MAGE_CASTING;
   }
@@ -1786,6 +1790,7 @@ export class FieldScene extends Phaser.Scene {
       if (skill === PIERCE) this.pierceQueuedUntil = 0;
       if (skill && archer) this.lastArcherSkill = skill.id;
       this.rangedRequest = requestId;
+      if (skill) this.skillBusyUntil = performance.now() + 1300;
       if (!archer) this.stopMapWalk(performance.now());
       // Confirmation replaces this timeout with the authoritative cast clock.
       this.rangedReady = this.serverNow + 1300;
@@ -2338,6 +2343,8 @@ export class FieldScene extends Phaser.Scene {
         this.selfAttackFrom = this.toLocal(e.startedAt,local);
         this.selfAttackUntil = this.toLocal(e.startedAt+duration,local);
         this.facingLockedUntil = this.selfAttackUntil;
+        // (G6.85) ท่าสกิล (ไม่ใช่ยิงธรรมดา) กำลังเล่น: AUTO ยังไม่ถอยจนจบท่า · ยิงธรรมดายืนยันแล้ว = ไม่ค้าง
+        this.skillBusyUntil = e.moveId === ARCHER_BASIC.moveId || e.moveId === MAGE_BASIC.moveId ? 0 : this.selfAttackUntil;
       }
       if (!document.hidden && (!own || trial || this.rangedLock === e.targetId)) this.world.rangedCast?.(e,Math.max(0,this.serverNow-e.startedAt));
       this.noteSwing({at:performance.now(),own,moveId:e.moveId,actorId:e.actorId,actionId:e.actionId,angle:e.angle ?? 0,targetId:e.targetId});
@@ -2608,6 +2615,7 @@ export class FieldScene extends Phaser.Scene {
   private onRejected(e: RejectedEvent): void {
     if (e.requestId && this.mage541Request===e.requestId) {
       this.mage541Request=undefined;
+      this.skillBusyUntil=0;
       this.mage541Window?.showResult(e.reason === "mage-no-target"
         ? "เป้าอยู่นอกระยะหรือมีสิ่งกีดขวาง"
         : e.reason === "unknown-skill" ? "เซิร์ฟเวอร์นี้ยังไม่ได้เปิด Mage 5–4–1" : rejectText(e.reason));
@@ -2626,6 +2634,7 @@ export class FieldScene extends Phaser.Scene {
     if (e.requestId && this.rangedRequest === e.requestId) {
       this.rangedRequest = undefined;
       this.rangedReady = this.serverNow + 180;
+      this.skillBusyUntil = 0;
       if (e.reason === "mage-no-target") {
         if (performance.now() >= this.rangedNoticeAt) {
           this.hud.notice("ขยับให้พ้นสิ่งกีดขวางหรือเข้าใกล้เป้าหมาย", "info");

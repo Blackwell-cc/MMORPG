@@ -13,6 +13,7 @@ import { distance, huntSupplies, autoChoice, autoLoad, autoSaved, canHunt, huntO
 import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, releaseStalled, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
 import { waterBetween } from "../logic/auto-water.ts";
+import { STEP_BACK, STEP_BACK_ID, stepBackDone, stepReachable } from "../logic/auto-step-back.ts";
 import { playerSlot } from "../logic/player-slot.ts";
 import { dropClaim, dropHidden } from "../logic/world-rules.ts";
 import type { FieldStateLike } from "../net/link.ts";
@@ -53,6 +54,8 @@ interface Host {
   rangedSkillReady(id:string):boolean;
   /** (G12.14) Archer: สกิลที่ยิงไปล่าสุด (ท่าไม่มีคูลดาวน์ผลัดกัน) */
   lastArcherSkill?():string|undefined;
+  /** (G6.85) Archer และ Mage: ส่งหรือร่ายสกิล (ไม่ใช่ยิงธรรมดา) ค้างอยู่ · ไม่ส่งมา = ไม่ค้าง */
+  castBusy?():boolean;
   cancel():void;
   act(order:HuntOrder,now:number):boolean;
 }
@@ -63,7 +66,9 @@ type Run = { mapId:string; origin:Point; party:string|undefined; following:strin
   /** (G18.73) เริ่มยืนรอที่จุดเกิดนั้นเมื่อไร (ไม่มีอะไรให้ตี) */
   siteWaitAt?:number;
   /** (G18.73) ตำแหน่งตอนตัดสินใจครั้งก่อน (จับการที่ห้องย้ายตัวเรา) */
-  lastAt?:Point };
+  lastAt?:Point;
+  /** (G6.85) จุดที่กำลังถอยไป · เริ่มถอยเมื่อไร · ห้ามถอยครั้งใหม่ก่อนเวลานี้ */
+  stepGoal?:Point; stepAt?:number; stepUntil?:number };
 
 /** ผู้ช่วยส่งคำสั่งผ่านเส้นทางเดียวกับผู้เล่น ไม่มี timer ทำงานหลังปิดฉาก */
 export class AutoControl {
@@ -110,6 +115,10 @@ export class AutoControl {
   private readonly stalled = new Set<string>();
   // ข้อมูลการชนต่อแมพ (AUTO ใช้ได้ทุกแมพ · โหลดครั้งแรกที่ใช้แล้วจำไว้)
   private readonly sights = new Map<string,ReturnType<typeof collisionFor>>();
+  /** (G6.85) ประตูย้ายแมพของแมพนี้ (ถอยไม่เข้าใกล้ ไม่งั้น AUTO หยุดเพราะใกล้ประตู) */
+  private gatesOf(mapId:string) {
+    return layoutFor(mapId)?.links?.filter(link=>link.to) ?? [];
+  }
   private sightOf(mapId:string) {
     let s = this.sights.get(mapId);
     if (!s) this.sights.set(mapId, s = collisionFor(mapId, FIRST_MAP));
@@ -331,8 +340,19 @@ export class AutoControl {
     const size = layoutFor(r.mapId) ?? FIRST_MAP;
     const centre = nearCentre(me, size);
     const seen = (p:Point) => inBox(centre, p, NEAR_BOX.add);
+    // (G6.85) ถอยครั้งก่อนถึงจุดแล้วหรือเดินนานเกิน: เลิกถอย (เวลาพักนับจากตอนเริ่มถอย)
+    if (r.stepGoal && stepBackDone(r.stepGoal, r.stepAt ?? now, me, now)) { delete r.stepGoal; delete r.stepAt; }
+    const sight = this.sightOf(r.mapId);
+    const stepBack = ranged ? {ranged, hp:me.hp, maxHp:me.maxHp, now, until:r.stepUntil ?? 0, busy:h.castBusy?.() ?? false, goal:r.stepGoal,
+      reachable:(a:Point,b:Point) => stepReachable(sight, waterBetween(r.mapId), this.gatesOf(r.mapId), a, b)} : undefined;
     const order = huntOrder({me,anchor,config:c,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,archer:!!me.archerTrial,archerReach:archerRange(me,serverNow),mobs,drops,ready,focus:r.focus,sites:this.siteList(),site:r.site,
-      avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(this.sightOf(r.mapId),me,p),water:waterBetween(r.mapId),seen,taken});
+      avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(sight,me,p),water:waterBetween(r.mapId),seen,taken,stepBack});
+    if (order.kind === "approach" && order.id === STEP_BACK_ID) {
+      // เริ่มถอยครั้งใหม่: จำจุด เวลาเริ่ม และพักก่อนถอยครั้งต่อไป · ไม่แตะจุดเกิดที่จำไว้และเป้าเดิม (ถอยเสร็จยิงตัวเดิมต่อ)
+      if (!r.stepGoal) { r.stepGoal = order.point; r.stepAt = now; r.stepUntil = now + STEP_BACK.pauseMs; }
+      if (!h.act(order,now)) { delete r.stepGoal; delete r.stepAt; }
+      return;
+    }
     // (G18.69) จำจุดเกิดที่เลือก (ไม่เดินสลับจุด) · เห็นเป้าแล้วเลิกจำ
     if (order.kind === "approach" && order.id.startsWith("site:")) r.site = order.id;
     else if (order.kind === "wait" && order.site) r.site = order.site;
