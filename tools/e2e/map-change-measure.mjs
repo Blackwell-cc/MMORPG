@@ -24,6 +24,7 @@
 //                     how long the player sees blurry ground or missing props while walking on) · row.walk
 //   --walk-dir D      up|down|left|right|auto per leg, comma separated (default auto: towards the map centre)
 //   --throttle-at-dwell  slow the line from the start of --dwell (the start map loaded at full speed, like a returning player)
+//   --walk-turn       turn around halfway through --walk (G9.78 1.1: files behind the player were skipped while walking)
 //   --dwell-walk      walk left and right in turns (3 s each) during --dwell instead of standing (frame times while walking)
 //   --timeout S       give up a leg after S seconds (default 150)
 //   --size WxH        window size (default 1366x768) · --label L (file name prefix) · --chrome <path>
@@ -56,6 +57,8 @@ const QUERY = opt("query", "");
 const WALK = Number(opt("walk", "0")) * 1000;
 const WALK_DIRS = opt("walk-dir", "auto").split(",");
 const DWELL_WALK = args.includes("--dwell-walk");
+const WALK_TURN = args.includes("--walk-turn");
+const OPPOSITE = { up: "down", down: "up", left: "right", right: "left" };
 const THROTTLE_AT_DWELL = args.includes("--throttle-at-dwell");
 /** frames sampled after the cover opens (ms) */
 const AFTER_MS = Math.max(10000, WALK + 2000);
@@ -245,7 +248,7 @@ for (const [from, to] of ROUTE) {
   bytes.leg = true; bytes.maxGap = 0; bytes.gapFrom = 0; bytes.lastData = Date.now();
   let midShot = false, openShot = false, lateShot = false, row, helpSeen;
   // (G9.78) walk on from the moment the cover opens
-  const walk = { dir: WALK_DIRS[Math.min(rows.length, WALK_DIRS.length - 1)] ?? "auto", key: null, downAt: null, upAt: null };
+  const walk = { dir: WALK_DIRS[Math.min(rows.length, WALK_DIRS.length - 1)] ?? "auto", key: null, downAt: null, upAt: null, turnAt: null, firstDir: null };
   const walkKey = async (type) => { const [code, key, vk] = WALK_KEYS[walk.dir]; await send("Input.dispatchKeyEvent", { type, code, key, windowsVirtualKeyCode: vk }); };
   while (Date.now() - t < LEG_TIMEOUT) {
     const st = await ev("({ n: __mc.rows.length, cur: __mc.cur && { shownAt: __mc.cur.shownAt, openAt: __mc.cur.openAt, helpAt: __mc.cur.helpAt, pct: __mc.cur.pcts.at(-1) }, now: performance.now(), err: __mc.err })").catch(() => undefined);
@@ -259,6 +262,9 @@ for (const [from, to] of ROUTE) {
       if (walk.dir === "auto") walk.dir = await ev(`(() => { const s = __upclass.scene, l = s.world.layout, x = s.predictor.x, y = s.predictor.y;
         const dx = l.width / 2 - x, dy = l.height / 2 - y; return Math.abs(dy) >= Math.abs(dx) ? (dy < 0 ? "up" : "down") : (dx < 0 ? "left" : "right"); })()`).catch(() => "up");
       walk.key = WALK_KEYS[walk.dir][0]; await walkKey("keyDown"); walk.downAt = Math.round(st.now - st.cur.openAt);
+    }
+    if (WALK_TURN && walk.downAt !== null && walk.turnAt === null && walk.upAt === null && st?.cur?.openAt !== undefined && st.now - st.cur.openAt >= walk.downAt + WALK / 2) {
+      await walkKey("keyUp"); walk.firstDir = walk.dir; walk.dir = OPPOSITE[walk.dir]; await walkKey("keyDown"); walk.turnAt = Math.round(st.now - st.cur.openAt);
     }
     if (WALK && walk.downAt !== null && walk.upAt === null && st?.cur?.openAt !== undefined && st.now - st.cur.openAt >= WALK) { await walkKey("keyUp"); walk.upAt = Math.round(st.now - st.cur.openAt); }
     if (st?.cur?.openAt !== undefined && !openShot) { openShot = true; await shot(`${LABEL}-${to}-open`); }
@@ -305,7 +311,7 @@ for (const [from, to] of ROUTE) {
       const msWith = (k) => { let n = 0; for (let i = 1; i < w.length; i++) if ((w[i - 1][k] ?? 0) > 0) n += w[i].o - w[i - 1].o; return n; };
       const lastWith = (k) => { const x = [...w].reverse().find((v) => (v[k] ?? 0) > 0); return x ? x.o : null; };
       const a0 = w[0], a1 = w[w.length - 1];
-      return { dir: walk.dir, downAt: walk.downAt, upAt: walk.upAt, movedPx: a0 && a1 && a0.x !== null ? Math.round(Math.hypot(a1.x - a0.x, a1.y - a0.y)) : null,
+      return { dir: walk.firstDir ? `${walk.firstDir}>${walk.dir}` : walk.dir, downAt: walk.downAt, turnAt: walk.turnAt, upAt: walk.upAt, movedPx: a0 && a1 && a0.x !== null ? Math.round(Math.hypot(a1.x - a0.x, a1.y - a0.y)) : null,
         blurryMs: msWith("bare"), maxBlurry: Math.max(0, ...w.map((x) => x.bare ?? 0)), lastBlurryMs: lastWith("bare"),
         propsMissingMs: msWith("propsMissing"), maxPropsMissing: Math.max(0, ...w.map((x) => x.propsMissing ?? 0)), lastPropsMissingMs: lastWith("propsMissing"),
         monstersMissingMs: msWith("monstersMissing"), frames: w.length };
