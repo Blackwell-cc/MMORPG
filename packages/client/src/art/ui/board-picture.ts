@@ -113,6 +113,21 @@ function onScreen(img: HTMLImageElement): boolean {
   return shown(img.parentElement ?? img);
 }
 
+/**
+ * (G9.80 ต่อ 5 แก้ 2 · หัวหน้าสั่ง) หน้าต่างเรียก needWindowPictures ก่อนแสดงได้: ตรวจอีกครั้งก่อนวาดเฟรมถัดไป (requestAnimationFrame)
+ * และ setLineBusy เฟรมถัดไปตรวจโดยไม่รอรอบ 250 มิลลิวินาที
+ */
+let scanAsked = false;
+function scanSoon(): void {
+  lastScan = Number.NEGATIVE_INFINITY;
+  if (scanAsked || typeof requestAnimationFrame !== "function") return;
+  scanAsked = true;
+  requestAnimationFrame(() => {
+    scanAsked = false;
+    startShown();
+  });
+}
+
 /** รูปในคิวที่ขึ้นจอแล้วเริ่มทันที (ไม่นับช่อง) */
 function startShown(): void {
   for (let i = line.length - 1; i >= 0; i--) {
@@ -125,6 +140,8 @@ function startShown(): void {
 
 function lineSlots(now: number): number {
   if (!lineBusy) return LINE_SLOTS;
+  // (G9.80 ต่อ 5 แก้ 2 · หัวหน้าสั่ง) จอโหลดขึ้นอยู่ (จอแรกหรือจอเปลี่ยนแมพ แต่เปิดหน้าต่างระหว่างนั้น): ไฟล์ในจอของแมพก่อนเสมอ ไม่มีช่องกันอด
+  if (holding) return 0;
   return now - busySince >= LINE_STARVE_MS ? 1 : 0;
 }
 
@@ -139,15 +156,15 @@ function pumpLine(): void {
   while (line.length > 0 && running < lineSlots(now)) runJob(line.shift()!);
 }
 
-/** เริ่มงานนี้ (นับช่องจนรูปโหลดเสร็จ/พลาด หรือ promise ที่ run คืนจบ) · count = false: เริ่มทันทีนอกช่อง (เปิดหน้าต่าง) */
-function runJob(job: Job, count = true): void {
+/** เริ่มงานนี้ (นับช่องจนรูปโหลดเสร็จ/พลาด หรือ promise ที่ run คืนจบ) */
+function runJob(job: Job): void {
   const gen = lineGen;
-  if (count) running++;
+  running++;
   let ended = false;
   const done = (): void => {
     if (ended) return;
     ended = true;
-    if (!count || gen !== lineGen) return;
+    if (gen !== lineGen) return;
     running--;
     pumpLine();
   };
@@ -174,11 +191,6 @@ function runJob(job: Job, count = true): void {
   }
   if (r && typeof (r as Promise<unknown>).then === "function") (r as Promise<unknown>).then(done, done);
   else done();
-}
-
-/** ทุกงานในคิวเริ่มทันที (เปิดหน้าต่าง) · ไม่นับช่อง: ของที่เข้าคิวหลังจากนี้ยังได้ 2 ช่องตามเดิม */
-function flushLine(): void {
-  for (const job of line.splice(0)) runJob(job, false);
 }
 
 /**
@@ -306,7 +318,10 @@ export function needWindowPictures(): void {
   install();
   release();
   startBoard();
-  flushLine();
+  // (G9.80 ต่อ 5 แก้ 2 · หัวหน้าสั่ง) เริ่มทันทีเฉพาะภาพที่อยู่บนจอ (ของหน้าต่างที่เปิด) + กรอบกระดาน · ที่เหลืออยู่ในคิวทีละ 2
+  // วัดที่ 1.6 Mbps: เปิดกระเป๋า 5 วินาทีหลังเมืองเปิด = เริ่มทุกภาพที่รอ ~177 ไฟล์พร้อมกัน ภาพเล็กของกระเป๋าเอง (3–10 kB) มาครบ 10 วินาทีหลังคลิก
+  startShown();
+  scanSoon();
 }
 
 /** (G9.80 ต่อ 5) ปล่อย = ทุกอย่างที่รอเข้าคิว (ภาพหน้าต่าง ของที่รออื่น แล้วกรอบกระดาน) */
@@ -373,6 +388,7 @@ function startBoard(): HTMLImageElement | undefined {
   };
   // โหลดพลาด: คงกรอบสำรองไว้ (ดีกว่ากรอบหาย) · หน้าเว็บโหลดใหม่ค่อยลองอีกครั้ง
   img.src = BOARD_URL;
+  return img;
 }
 
 function install(): void {

@@ -140,8 +140,9 @@ test("G7.115 พื้นหลังหน้าตัวละคร (glade 70
   const ui = src("ui/bag-v88.ts");
   // (G9.80 ต่อ 2) และรอภาพในจอแรกกับรอบจอครบก่อน (board-picture whenPicturesFree) แล้วค่อยตอนว่าง
   assert.match(ui, /warmArt\(\): void \{[\s\S]*?const warm = \(\): void =>\n      whenPicturesFree\(\(\) => whenIdle\(\(\) => \{\n        if \(!picturesFree\(\)\) return warm\(\);\n        this\.v97Art = loadV97Art\(true\);\n      \}\)\);\n    warm\(\);/);
-  // เปิดหน้าต่างก่อนว่าง: โหลดทันทีตอนเปิดครั้งแรก (ไม่เปลี่ยน)
-  assert.match(ui, /if \(!this\.opened\) \{\n      this\.opened = true;\n      this\.v97Art = loadV97Art\(\);/);
+  // เปิดหน้าต่างก่อนว่าง: (G9.80 ต่อ 5 แก้ 2) ชุดที่ถือไว้เข้าคิวของภาพที่ปล่อยแล้ว · glade บนจอเป็นพื้นหลัง CSS เบราว์เซอร์ขอเองตอนแสดง
+  assert.match(ui, /if \(!this\.opened\) \{\n      this\.opened = true;\n(      \/\/[^\n]*\n)*      this\.v97Art = loadV97Art\(true\);/);
+  assert.match(ui, /panel\.style\.backgroundImage = `url\("\$\{v97Art\("glade"\)\}"\)`;/);
   // แถบโหลดจอแรกไม่รอภาพนี้ (ไม่ใส่ในตัวโหลด Phaser)
   assert.doesNotMatch(src("art/hud/assets.ts"), /glade|v97/);
 });
