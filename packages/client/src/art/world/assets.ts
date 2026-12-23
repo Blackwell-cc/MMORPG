@@ -30,18 +30,47 @@ const urlOf = (a: { file: string; base?: string }): string => ("base" in a && a.
 export type WorldArtName = keyof typeof WORLD_ART;
 export type WorldImages = Record<WorldArtName, HTMLImageElement>;
 
+/**
+ * (G9.80) ?warrior=old = วาด Warrior ด้วยแผ่นภาพเดิม (กติกาเดียวกับ RIG_ON ใน warrior-rig.ts กลับด้าน)
+ * ปกติวาดด้วยโครง V99g ซึ่งอ่านแค่ idle rig และโล่หมาป่าคราม
+ */
+export const OLD_WARRIOR: boolean = typeof location !== "undefined" && new URLSearchParams(location.search).get("warrior") === "old";
+/**
+ * (G9.80) แผ่นภาพ Warrior เดิม (วิ่ง ท่าตี ท่าระหว่างตี) ใช้เฉพาะ ?warrior=old · 5.06 MB ที่ 1.6 Mbps ราว 25 วินาทีของจอแรก
+ * วัด 23 ธ.ค.: เข้าเกมครั้งแรก 122 วินาที ตัวโหลดก่อนเข้าฉากโหลด 13–14 MB ที่จอแรกไม่ได้ใช้ราว 9.8 MB
+ */
+export const OLD_WARRIOR_ART: readonly WorldArtName[] = ["run", "combo", "between"];
+
+/** (G9.80) ภาพที่ตัวโหลดก่อนเข้าฉากโหลด: ทั้งหมดยกเว้นแผ่นภาพ Warrior เดิม (เว้นแต่ ?warrior=old) */
+export function bootWorldArt(oldWarrior: boolean = OLD_WARRIOR): WorldArtName[] {
+  return (Object.keys(WORLD_ART) as WorldArtName[]).filter((n) => oldWarrior || !OLD_WARRIOR_ART.includes(n));
+}
+
 export function preloadWorldArt(scene: Phaser.Scene): void {
-  for (const a of Object.values(WORLD_ART)) {
+  for (const name of bootWorldArt()) {
+    const a = WORLD_ART[name];
     if (!scene.textures.exists(a.key)) scene.load.image(a.key, urlOf(a));
   }
   loadCombatFont();
+}
+
+/** (G9.80) ภาพว่าง 1 × 1 แทนภาพที่ไม่ได้โหลด (วาดแล้วไม่เห็นอะไร ไม่ใช่กล่องเขียวภาพหายของ Phaser ไม่ทำให้ drawImage พัง) */
+let blank: HTMLCanvasElement | undefined;
+function blankImage(): HTMLImageElement {
+  if (!blank) {
+    blank = document.createElement("canvas");
+    blank.width = 1;
+    blank.height = 1;
+  }
+  return blank as unknown as HTMLImageElement;
 }
 
 /** ภาพต้นฉบับที่โหลดแล้ว ใช้วาดบนผืนผ้าใบ 2D (ฟังก์ชันวาดของ Codex รับภาพแบบนี้) */
 export function worldImages(scene: Phaser.Scene): WorldImages {
   const out = {} as WorldImages;
   for (const [name, { key }] of Object.entries(WORLD_ART) as [WorldArtName, { key: string }][]) {
-    out[name] = scene.textures.get(key).getSourceImage() as HTMLImageElement;
+    // (G9.80) ภาพที่ไม่ได้โหลดตอนเปิดเกม (แผ่นภาพ Warrior เดิม) = ภาพว่าง ไม่ใช่ภาพหายของ Phaser
+    out[name] = scene.textures.exists(key) ? (scene.textures.get(key).getSourceImage() as HTMLImageElement) : blankImage();
   }
   return out;
 }
