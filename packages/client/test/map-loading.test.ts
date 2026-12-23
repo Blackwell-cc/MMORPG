@@ -6,8 +6,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   itemsCoverage, MAP_COVER_AUTO_RETRIES, MAP_COVER_HELP_MS, MAP_COVER_MIN_MS, MAP_COVER_PAINT_MS, MAP_COVER_RETRY_MS,
-  MAP_COVER_GUARD_MS, MAP_COVER_STALL_MS, MapCoverGate, mapCoverPercent,
+  MAP_COVER_GUARD_MS, MAP_COVER_STALL_MS, MapCoverGate, mapCoverLimit, mapCoverPercent,
 } from "../src/logic/map-loading.ts";
+import { ARRIVAL_MAX_MS, ARRIVAL_TOWN_MAX_MS } from "../src/logic/loading.ts";
+import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { ARRIVAL_GUARD_MS } from "@upclass/shared";
 import { MAP_COVER_TEXT, MapLoadingScreen } from "../src/ui/map-loading.ts";
 import { MapArt } from "../src/art/world/map-art.ts";
@@ -496,4 +498,103 @@ test("G9.77 scene: the transfer stays open (no input sent, journey waits) until 
   assert.match(scene, /if \(!this\.transferScreen\?\.isShown && this\.journey\?\.timedOut\(/, "จอโหลดขึ้นอยู่ไม่ยกเลิกนำทาง");
   // เดิมใช้อยู่แล้ว: ระหว่างย้ายแมพไม่ส่งคำสั่งเดิน/ตี (transferTo ยังอยู่จนจอเปิด)
   assert.match(scene, /connected: this\.link\.status === "connected" && this\.transferTo === undefined/);
+});
+
+// ---------- (G9.82 หัวหน้าสั่ง 23 ธ.ค.) เพดานของจอเปลี่ยนแมพ ----------
+
+test("G9.82 the map-change cover opens at 55 s at the latest on maps with monsters and 75 s in town, counted from getting the new room", () => {
+  assert.equal(mapCoverLimit("meadow-01"), ARRIVAL_MAX_MS, "เท่าจอแรก");
+  assert.equal(mapCoverLimit(TOWN_MAP_ID), ARRIVAL_TOWN_MAX_MS);
+  assert.equal(mapCoverLimit(undefined), ARRIVAL_MAX_MS, "ยังไม่รู้แมพ = เพดานที่สั้นกว่า");
+  assert.deepEqual([ARRIVAL_MAX_MS, ARRIVAL_TOWN_MAX_MS], [55_000, 75_000]);
+  for (const [map, limit] of [["meadow-01", 55_000], [TOWN_MAP_ID, 75_000]] as const) {
+    const g = new MapCoverGate(0);
+    g.step(0, { joined: false, coverage: undefined, failures: 0 });
+    // เข้าห้องที่ 2 วินาที · เน็ตช้ามากแต่ยังมาตลอด: ภาพในจอค้าง 60%
+    const at = (t: number) => g.step(t, { joined: true, coverage: 0.6, failures: 0, bytesAt: t - 100, joinedAt: 2000, maxMs: mapCoverLimit(map) });
+    let s = at(2000);
+    for (let t = 2500; t < 2000 + limit; t += 500) {
+      s = at(t);
+      assert.equal(s.open, undefined, `${map} ยังไม่ถึงเพดาน (${t} ms)`);
+      assert.equal(s.help, false, "ไบต์ยังมา: ไม่มีปุ่มลองใหม่ (G9.77)");
+    }
+    s = at(2000 + limit);
+    assert.equal(s.open, "capped", `${map}: เปิดที่ ${limit} ms หลังได้ห้อง`);
+    assert.equal(s.percent, 100);
+    assert.equal(at(2000 + limit + 500).open, "capped", "เปิดแล้วไม่ปิดกลับ");
+  }
+  // ภาพครบก่อนเพดาน = เปิดแบบครบเหมือนเดิม
+  const quick = new MapCoverGate(0);
+  quick.step(0, { joined: true, coverage: 1, failures: 0, maxMs: 55_000 });
+  assert.equal(quick.step(MAP_COVER_MIN_MS, { joined: true, coverage: 1, failures: 0, maxMs: 55_000 }).open, "full");
+});
+
+test("G9.82 the limit counts from the real join time even if the first frame comes late; no limit before the room places our player or without maxMs", () => {
+  // แท็บซ่อน/เครื่องยุ่ง: เฟรมแรกหลังได้ห้องมาช้า 9 วินาที · เพดานยังนับจากตอนได้ห้อง
+  const late = new MapCoverGate(0);
+  assert.equal(late.step(10_000, { joined: true, coverage: 0.5, failures: 0, joinedAt: 1000, maxMs: 55_000 }).open, undefined);
+  assert.equal(late.step(55_999, { joined: true, coverage: 0.5, failures: 0, joinedAt: 1000, maxMs: 55_000 }).open, undefined);
+  assert.equal(late.step(56_000, { joined: true, coverage: 0.5, failures: 0, joinedAt: 1000, maxMs: 55_000 }).open, "capped", "1 + 55 วินาที");
+  // เวลาได้ห้องในอนาคต (นาฬิกาเพี้ยน) ไม่ยืดเพดาน: ใช้เวลาเฟรมนั้นแทน
+  const future = new MapCoverGate(0);
+  future.step(1000, { joined: true, coverage: 0.5, failures: 0, joinedAt: 999_999, maxMs: 55_000 });
+  assert.equal(future.step(56_000, { joined: true, coverage: 0.5, failures: 0, maxMs: 55_000 }).open, "capped");
+  // ห้องยังไม่ส่งตัวเรามา (coverage ยังไม่มี): ไม่เปิดไปเห็นแมพว่าง · ปุ่มลองใหม่ของ G9.77 ยังทำงาน
+  const empty = new MapCoverGate(0);
+  empty.step(0, { joined: true, coverage: undefined, failures: 0, joinedAt: 0, maxMs: 55_000 });
+  const s = empty.step(60_000, { joined: true, coverage: undefined, failures: 0, joinedAt: 0, maxMs: 55_000 });
+  assert.equal(s.open, undefined);
+  assert.equal(s.help, true, "ไม่มีอะไรมา 20 วินาที = ข้อความกับปุ่มลองใหม่");
+  assert.equal(empty.step(60_100, { joined: true, coverage: 0.4, failures: 0, joinedAt: 0, maxMs: 55_000 }).open, "capped", "ตัวเรามาแล้วเลยเพดาน = เปิด");
+  // ยังไม่ได้ห้องใหม่: ห้องยังไม่เริ่มช่วงกันโดน ไม่นับเพดาน
+  const waiting = new MapCoverGate(0);
+  assert.equal(waiting.step(90_000, { joined: false, coverage: undefined, failures: 0, maxMs: 55_000 }).open, undefined);
+  // ไม่ส่ง maxMs = ไม่มีเพดาน (ตัวตัดสินเดิมของ G9.77)
+  const none = new MapCoverGate(0);
+  none.step(0, { joined: true, coverage: 0.5, failures: 0 });
+  assert.equal(none.step(120_000, { joined: true, coverage: 0.5, failures: 0, bytesAt: 119_900 }).open, undefined);
+});
+
+test("G9.82 maps with monsters: the cover is gone before the room's 60 s arrival shield ends, even with the room's clock 2 s earlier", async () => {
+  const { ArrivalGuard, ARRIVAL_GUARD_MS: SERVER_GUARD_MS } = await import("../../server/src/rooms/arrival-guard.ts");
+  assert.equal(SERVER_GUARD_MS, ARRIVAL_GUARD_MS);
+  // ห้องเริ่มนับตอนเราเข้า (onJoin) · เครื่องรู้ตอนคำตอบมาถึง: ช้ากว่าห้อง 0–2 วินาที
+  for (const lead of [0, 300, 1000, 2000]) {
+    const guard = new ArrivalGuard();
+    const player = { move: { x: 1, y: 0 }, buffered: {} };
+    guard.start(player, 0);
+    const g = new MapCoverGate(lead - 400); // จอขึ้นตอนได้ตั๋ว ก่อนเข้าห้องใหม่
+    let openAt: number | undefined;
+    for (let t = lead; t < 120_000 && openAt === undefined; t += 100) { // เฟรมช้า 100 ms
+      if (g.step(t, { joined: true, coverage: 0.79, failures: 0, bytesAt: t - 50, joinedAt: lead, maxMs: mapCoverLimit("meadow-01") }).open) openAt = t;
+    }
+    assert.ok(openAt !== undefined);
+    const goneAt = openAt + 420; // จาง 420 ms (ui/map-loading.ts)
+    assert.ok(guard.active(player, goneAt), `ห้องเริ่มก่อน ${lead} ms: จอหายที่ ${goneAt} ms ช่วงกันโดนต้องยังอยู่`);
+    assert.ok(ARRIVAL_GUARD_MS - goneAt >= 2000, `เหลือ ${ARRIVAL_GUARD_MS - goneAt} ms`);
+  }
+  assert.ok(ARRIVAL_MAX_MS + 2000 + 420 + 100 < ARRIVAL_GUARD_MS);
+  assert.match(src("ui/map-loading.ts"), /this\.reduced \? 0 : 420\);/, "เวลาจางที่นับไว้ตรงกับจอจริง");
+});
+
+test("G9.82 screen and scene: the cover opens at the limit with the room's join time; pictures keep loading after it opens", () => {
+  const { screen, button } = screenPage();
+  screen.show("ทุ่งใบอ่อน", "meadow-01");
+  const joinedAt = clock + 300;
+  const frame = () => ({ joined: true, mapId: "meadow-01", mapName: "ทุ่งใบอ่อน", items: { ...items(3, 9), bytesAt: clock - 50 }, joinedAt, maxMs: mapCoverLimit("meadow-01") });
+  clock += 300;
+  for (; clock < joinedAt + ARRIVAL_MAX_MS; clock += 500) {
+    assert.equal(screen.tick("connected", frame(), () => 0), false);
+    assert.equal(button.hidden, true, "ไบต์ยังมา: ไม่มีปุ่มลองใหม่");
+  }
+  assert.equal(screen.tick("connected", frame(), () => 0), true, "ถึง 55 วินาที: เปิด");
+  assert.equal(screen.read().open, "capped");
+  assert.equal(screen.read().text, `${MAP_COVER_TEXT.ready} ทุ่งใบอ่อน`);
+  const scene = src("scenes/FieldScene.ts");
+  assert.match(scene, /if \(this\.transferTo\) \{\s*this\.transferJoined = true;[^}]*this\.transferJoinedAt \?\?= performance\.now\(\);/, "จดเวลาได้ห้องตอนได้ห้องจริง");
+  assert.match(scene, /this\.transferTo = e\.toMapId;\s*this\.transferJoined = false;\s*this\.transferJoinedAt = undefined;/);
+  assert.match(scene, /joinedAt: this\.transferJoinedAt \}[^\n]*\n\s*maxMs: mapCoverLimit\(here \?\? this\.transferTo\),/);
+  // ภาพไม่หยุดโหลดเมื่อจอเปิด: ฉากไม่สั่งหยุด/ยกเลิกภาพแมพตอนมาถึง
+  const body = scene.slice(scene.indexOf("private checkArrival("), scene.indexOf("private *targetCandidates("));
+  assert.doesNotMatch(body, /cancel(Art|Pictures)|stopArt|abort/);
 });
