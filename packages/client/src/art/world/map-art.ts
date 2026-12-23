@@ -246,6 +246,13 @@ const RING_INVIEW_HOLD_MS = 15000;
  */
 const COVER_BAND_PX = 200;
 /**
+ * (G9.78 1.2) จอโหลดรอแถบรอบจอนานสุดเท่านี้ นับจากไฟล์แรกของแถบเริ่มโหลด (ไฟล์แถบเริ่มได้เมื่อของในจอไม่มีอะไรรอแล้ว)
+ * = ราว 1 MB ที่ 1.6 Mbps ใกล้ก่อน · ไฟล์ที่ยังไม่มาเลิกนับ โหลดต่อหลังจอเปิด
+ * ตรวจ 23 ธ.ค. (ทุกจุดมาถึงของ 22 แมพ ที่จอ 1366 × 768 และ 1920 × 1080): แถบ 200 พิกเซลเกิน 1 MB 61 จาก 194 จุด
+ * สูงสุด 5.8 MB (ทุ่ง จุดเกิด 1920 × 1080) · ขนาดไฟล์ไม่มีใน manifest รู้ได้หลังเริ่มโหลดเท่านั้น จึงจำกัดเป็นเวลาแทนไบต์
+ */
+const COVER_BAND_WAIT_MS = 5000;
+/**
  * ลำดับความสำคัญของคิวโหลด (เลขน้อยโหลดก่อน)
  * (G9.78) stale = อยู่ในคิวแต่เฟรมนี้ไม่ได้ขอแล้ว (ห่างกล้องเกินระยะโหลดล่วงหน้า)
  * (G9.78 1.1) ไฟล์ stale ออกจากคิวท้าย update() (เดิมโหลดทีหลังสุด) · กล้องกลับมาใกล้ก็ขอใหม่
@@ -313,6 +320,13 @@ export class MapArt {
   private visibleFiles?: ReadonlySet<string>;
   /** (G9.78 1.2) ไฟล์รอบจอที่จอโหลดรอด้วย (ห่างกล้องไม่เกิน COVER_BAND_PX ไม่อยู่ในจอ) เฟรมล่าสุด */
   private bandFiles?: ReadonlySet<string>;
+  /** (G9.78 1.2) จอโหลดรอแถบรอบจอถึงเวลานี้ (ตั้งเมื่อไฟล์แรกของแถบเริ่ม ล้างเมื่อจอโหลดขึ้นใหม่) */
+  private bandUntil?: number;
+
+  /** (G9.78 1.2) แถบรอบจอที่จอโหลดยังรออยู่ (เกินเวลา COVER_BAND_WAIT_MS = ไม่รอแล้ว) */
+  private coverBand(now: number = performance.now()): ReadonlySet<string> | undefined {
+    return this.bandUntil !== undefined && now > this.bandUntil ? undefined : this.bandFiles;
+  }
   /** (G9.77) manifest โหลดพลาด (ขอใหม่ได้) · ชิ้นพื้นในจอที่โหลดพลาดในเฟรมล่าสุด */
   private manifestFailed = false;
   private failedTiles = 0;
@@ -333,7 +347,8 @@ export class MapArt {
     // (G9.77) ไฟล์ที่ไบต์มาบางส่วนแล้วนับเป็นเศษ เปอร์เซ็นต์ขยับตามเน็ตระหว่างโหลดภาพใหญ่
     let missing = tilesFallback - this.tilesPartial;
     let failures = 0;
-    for (const list of [this.visibleFiles, this.bandFiles]) {
+    const band = this.coverBand();
+    for (const list of [this.visibleFiles, band]) {
       for (const file of list ?? []) {
         const e = this.cache.get(file);
         // The initial screen requires every visible sprite. A failed request must not count as loaded.
@@ -342,7 +357,7 @@ export class MapArt {
       }
     }
     // (G9.78 1.2) ไฟล์รอบจอที่ห่างไม่เกิน COVER_BAND_PX นับด้วย: จอโหลดเปิดเมื่อมาครบ
-    const total = tilesShown + (this.visibleFiles?.size ?? 0) + (this.bandFiles?.size ?? 0);
+    const total = tilesShown + (this.visibleFiles?.size ?? 0) + (band?.size ?? 0);
     return { done: total - missing, total, failures: failures + this.failedTiles };
   }
 
@@ -382,6 +397,7 @@ export class MapArt {
   setFocus(on: boolean): void {
     if (this.focus === on) return;
     this.focus = on;
+    if (on) this.bandUntil = undefined;
     if (!on) {
       this.ringFrom = performance.now() + RING_OPEN_WAIT_MS;
       this.pump();
@@ -394,7 +410,8 @@ export class MapArt {
     // ภาพพื้นรวม: แมพที่พื้นเป็นภาพเดียว (paintedInGround) คือพื้นในจอ · แมพแยกชิ้นใช้แค่รองชิ้นที่ยังไม่มา (หลังจอเปิด)
     if (file === this.groundPicture) return !this.layout.paintedInGround;
     // (G9.78 1.2) ไฟล์รอบจอใกล้กล้องไม่เกิน COVER_BAND_PX โหลดระหว่างจอขึ้นด้วย (กติการอบจอของ pick ยังใช้: หลังของในจอ 3 ไฟล์)
-    if (this.bandFiles?.has(file)) return false;
+    // เกิน COVER_BAND_WAIT_MS: ไฟล์แถบที่ยังไม่เริ่มรอจอเปิดเหมือนไฟล์รอบจออื่น
+    if (this.coverBand()?.has(file)) return false;
     return pri !== PRI.tileInView && pri !== PRI.spriteInView && pri !== PRI.shadow;
   }
 
@@ -655,7 +672,9 @@ export class MapArt {
       if (best === undefined) return;
       const q = this.queue.get(best)!;
       this.queue.delete(best);
-      this.startedPri.set(best, { pri: q.pri, at: performance.now() });
+      const at = performance.now();
+      this.startedPri.set(best, { pri: q.pri, at });
+      if (this.focus && this.bandUntil === undefined && this.bandFiles?.has(best)) this.bandUntil = at + COVER_BAND_WAIT_MS;
       this.start(best, q.w, q.h, q.pri, q.px);
     }
   }

@@ -277,3 +277,34 @@ test("G9.78 1.2 MapArt: under the loading screen, files within 200 px of the vie
   assert.equal(end.done, end.total, "แถบมาครบ = จอโหลดครบ");
   assert.ok(!started.some((s) => s.file === "sign.png" || NEAR.includes(s.file)), "ไฟล์รอบจอที่ไกลกว่าแถบยังรอจอเปิด");
 });
+
+test("G9.78 1.2 MapArt: the band waits until nothing in view is loading, counts for at most 5 s after its first file starts, then unstarted band files wait for the screen to open", () => {
+  const band = [21, 71, 121, 171].map((gap, i) => ({ file: `b${i}.png`, x: 6349 + gap, y: 3700, w: 40, h: 40 }));
+  const { art, started, pending, finish } = fakeArt({ sprites: band });
+  const a = art as unknown as { arrivalItems(): { done: number; total: number }; stat: { tilesShown: number; tilesFallback: number }; tilesPartial: number; bandUntil?: number };
+  a.tilesPartial = 0;
+  art.setFocus(true);
+  art.update(ARRIVAL);
+  a.stat.tilesShown = 6;
+  a.stat.tilesFallback = 6;
+  assert.deepEqual(started.map((s) => s.file).sort(), [...IN_VIEW].sort(), "ของในจอก่อน");
+  assert.equal(a.bandUntil, undefined, "แถบยังไม่เริ่ม = ยังไม่จับเวลา");
+  // ของในจอยังโหลดอยู่บางส่วน: แถบยังไม่เริ่ม (ไม่แย่งเน็ตของในจอ)
+  finish([...pending.keys()].slice(0, 5));
+  assert.ok(!started.some((s) => s.file.startsWith("b")), "ของในจอยังโหลด แถบไม่เริ่ม");
+  const before = performance.now();
+  finish([...pending.keys()]);
+  a.stat.tilesFallback = 0;
+  assert.deepEqual(started.slice(6).map((s) => s.file), ["b0.png", "b1.png", "b2.png"], "แถบ ใกล้ก่อน 3 ไฟล์");
+  assert.ok(a.bandUntil! >= before + 5000 && a.bandUntil! <= performance.now() + 5000, "จับเวลา 5 วินาทีจากไฟล์แรกของแถบ");
+  assert.equal(a.arrivalItems().total, 6 + 4, "แถบนับในจอโหลด");
+  // เกิน 5 วินาที: แถบไม่นับแล้ว จอโหลดครบ · ไฟล์แถบที่ยังไม่เริ่มรอจอเปิด
+  a.bandUntil = performance.now() - 1;
+  const end = a.arrivalItems();
+  assert.deepEqual([end.done, end.total], [6, 6], "เลิกนับแถบ");
+  finish(["b0.png"]);
+  assert.ok(!started.some((s) => s.file === "b3.png"), "ไฟล์แถบที่ยังไม่เริ่มรอจอเปิด");
+  art.setFocus(false);
+  art.setFocus(true);
+  assert.equal(a.bandUntil, undefined, "จอโหลดขึ้นใหม่ = เริ่มนับใหม่");
+});
