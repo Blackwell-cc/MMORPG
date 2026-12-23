@@ -2,11 +2,14 @@
 // สองรอบ เซิร์ฟเวอร์ใหม่ทุกรอบ: A = ตัวจำกัดเปิด (ค่าตั้งต้น 200/s burst 1000) · B = UPCLASS_MESSAGE_LIMIT=off · เทียบความหน่วง loop
 // แต่ละรอบ: tools/load/load-server.mts --max 30 (สวิตช์แบบออนไลน์: แมพที่เปิด + ส่งเฉพาะของใกล้ตัวทั้งสี่ + UPCLASS_COMBAT_STATS=0)
 //   + tools/load/bots.mts 25 ตัว (ราว 4 ข้อความต่อวินาที) + บอทหนัก 5 ตัวในไฟล์นี้ (ราว 56 ข้อความต่อวินาที: input 40 attack 4 pickup 10 ping 2)
+//   pickup ของบอทหนัก (--pickup real ค่าตั้งต้น) ขอของจริงชิ้นแรกบนพื้นซ้ำ = ผลล้มบันทึกลงเซฟทุกครั้ง (FULL commit)
+//   รอบแรก 23 ธ.ค. เซฟอยู่ D (จานหมุน ~14 commit/s): เซิร์ฟเวอร์ค้าง 50 วินาที · เซิร์ฟเวอร์จริงอยู่ C (SSD) จึงใช้ --save-dir บน C
 // รอบ A ช่วงอุ่นเครื่องลองผู้เล่นปกติเน็ตหลุดตอนเต็ม: บอทหนักหลุด (ไม่ได้ตั้งใจออก) → คนใหม่เข้าแทน (เต็มอีกครั้ง)
 //   → บอทหนักต่อกลับด้วยรหัสต่อใหม่ = ต้องเข้าได้ · คนใหม่อีกคนเข้า = ต้องได้ "เซิร์ฟเวอร์เต็ม" (4321)
 // ผ่านเมื่อ: รอบ A ไม่มีบรรทัด "[message-limit] cut" · บอทหนักไม่โดนปิด 4002 · ต่อกลับตอนเต็มได้ · loop p99 ของ A ไม่เกิน B + 5 ms
 // ใช้ (ราว 3 นาที · ห้ามรันตอนเครื่องไม่ว่าง):
-//   node --import tsx tools/message-limit/load-heavy.mts [--out <โฟลเดอร์>] [--rounds A,B] [--measure 50] [--warmup 20]
+//   node --import tsx tools/message-limit/load-heavy.mts [--out <โฟลเดอร์>] [--save-dir <โฟลเดอร์ไฟล์บันทึก>] [--pickup real|gone] [--rounds A,B] [--measure 50] [--warmup 20]
+//   --save-dir: ไฟล์บันทึกทิ้งได้อยู่ที่นี่ (ไม่ใส่ = --out) · ลบตอนจบ · พื้นที่ว่างของไดรฟ์นั้นต่ำกว่า 15 GB = หยุดเอง
 // ผล: <out>/load-heavy.json · server-A.log server-B.log · bots-A.json bots-B.json · ไฟล์บันทึกทิ้งได้ลบตอนจบ (--keep = เก็บไว้)
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
@@ -33,6 +36,14 @@ if (!(MEASURE_SEC >= 10) || !(WARMUP_SEC >= 15)) {
   process.exit(2);
 }
 const KEEP = args.includes("--keep");
+const SAVE_DIR = path.resolve(opt("save-dir", OUT));
+const PICKUP = opt("pickup", "real");
+if (PICKUP !== "real" && PICKUP !== "gone") {
+  console.error("--pickup ต้องเป็น real หรือ gone");
+  process.exit(2);
+}
+/** พื้นที่ว่างต่ำสุดของไดรฟ์ไฟล์บันทึก (GB) */
+const MIN_FREE_GB = 15;
 const INVITE = "UPC-LOAD-TEST";
 const MAX_PLAYERS = 30;
 const NORMAL_BOTS = 25;
@@ -133,11 +144,13 @@ class HeavyBot {
       const t = best as Mon | null;
       this.send(C2S.attack, { requestId: `${this.name}-a${++this.reqSeq}`, kind: "basic", aimX: t?.x ?? (me?.x ?? 0) + 60, aimY: t?.y ?? me?.y ?? 0, ...(t ? { targetId: t.id } : {}) });
     }
+    // --pickup real (ค่าตั้งต้น): ขอของจริงชิ้นแรกบนพื้นซ้ำ ๆ · ไกลหรือยังไม่ใช่ของเรา = ผลล้มที่บันทึกลงเซฟทุกครั้ง (กรณีหนัก)
+    // --pickup gone: ขอของที่ไม่อยู่บนพื้นแล้ว เซิร์ฟเวอร์ตอบ not-found ทันที ไม่เขียนเซฟ
     while (this.budget.pickup >= 1) {
       this.budget.pickup--;
       let dropId = "";
-      state.drops?.forEach((d, k) => (dropId ||= d.id ?? k));
-      this.send(C2S.pickup, { requestId: `${this.name}-p${++this.reqSeq}`, dropId: dropId || `none-${this.reqSeq}` });
+      if (PICKUP === "real") state.drops?.forEach((d, k) => (dropId ||= d.id ?? k));
+      this.send(C2S.pickup, { requestId: `${this.name}-p${++this.reqSeq}`, dropId: dropId || `gone-${this.name}-${this.reqSeq}` });
     }
     while (this.budget.ping >= 1) {
       this.budget.ping--;
@@ -151,7 +164,8 @@ class HeavyBot {
     this.timer = null;
     const room = this.room;
     this.room = null;
-    await room?.leave().catch(() => {});
+    // เซิร์ฟเวอร์ค้างอยู่ไม่ตอบการออก: ไม่รอเกิน 3 วินาที
+    await Promise.race([room?.leave().catch(() => {}), sleep(3000)]);
   }
 }
 
@@ -225,7 +239,11 @@ function summarize(ws: Window[]) {
 
 const procs: Array<ReturnType<typeof startProcess>> = [];
 let heavy: HeavyBot[] = [];
-const report: Record<string, unknown> = { run: RUN, startedAt: new Date().toISOString(), heavyRate: HEAVY_RATE, rounds: {} };
+const report: Record<string, unknown> = { run: RUN, startedAt: new Date().toISOString(), heavyRate: HEAVY_RATE, pickup: PICKUP, saveDir: SAVE_DIR, rounds: {} };
+const freeGB = (): number => {
+  const s = fs.statfsSync(SAVE_DIR);
+  return (s.bavail * s.bsize) / 1024 ** 3;
+};
 
 async function round(name: "A" | "B"): Promise<Record<string, unknown> | undefined> {
   const out: Record<string, unknown> = { limit: name === "A" ? "ค่าตั้งต้น" : "off" };
@@ -234,7 +252,7 @@ async function round(name: "A" | "B"): Promise<Record<string, unknown> | undefin
   const base = `http://127.0.0.1:${port}`;
   const serverLog = path.join(OUT, `server-${name}.log`);
   const env = liveEnv(name === "B" ? { UPCLASS_MESSAGE_LIMIT: "off" } : {});
-  const server = startProcess(`server-${name}`, process.execPath, ["--import", "tsx", "tools/load/load-server.mts", "--port", String(port), "--invite", INVITE, "--save", path.join(OUT, `load-${name}.sqlite`), "--max", String(MAX_PLAYERS)], { env, logFile: serverLog });
+  const server = startProcess(`server-${name}`, process.execPath, ["--import", "tsx", "tools/load/load-server.mts", "--port", String(port), "--invite", INVITE, "--save", path.join(SAVE_DIR, `load-${name}.sqlite`), "--max", String(MAX_PLAYERS)], { env, logFile: serverLog });
   procs.push(server);
   await waitPort(port, 90_000, `เซิร์ฟเวอร์รอบ ${name}`);
   log(`รอบ ${name}: เซิร์ฟเวอร์ ${port} · บอทปกติ ${NORMAL_BOTS} + บอทหนัก ${HEAVY_BOTS}`);
@@ -279,7 +297,10 @@ async function round(name: "A" | "B"): Promise<Record<string, unknown> | undefin
 async function cleanup(): Promise<void> {
   for (const h of heavy) await h.stop().catch(() => {});
   for (const p of procs.reverse()) await stopProcess(p).catch(() => {});
-  if (!KEEP && fs.existsSync(OUT)) for (const f of fs.readdirSync(OUT)) if (/^load-[AB]\.sqlite/.test(f)) fs.rmSync(path.join(OUT, f), { force: true, maxRetries: 10, retryDelay: 300 });
+  if (!KEEP && fs.existsSync(SAVE_DIR)) {
+    for (const f of fs.readdirSync(SAVE_DIR)) if (/^load-[AB]\.sqlite/.test(f)) fs.rmSync(path.join(SAVE_DIR, f), { force: true, maxRetries: 10, retryDelay: 300 });
+    if (SAVE_DIR !== OUT && fs.readdirSync(SAVE_DIR).length === 0) fs.rmdirSync(SAVE_DIR);
+  }
 }
 
 let finishing: Promise<void> | null = null;
@@ -305,7 +326,14 @@ setTimeout(() => {
 
 try {
   fs.mkdirSync(OUT, { recursive: true });
-  log(`load-heavy.mts · รอบ ${ROUNDS.join(",")} · อุ่นเครื่อง ${WARMUP_SEC} s วัด ${MEASURE_SEC} s · ผลที่ ${OUT}`);
+  fs.mkdirSync(SAVE_DIR, { recursive: true });
+  if (freeGB() < MIN_FREE_GB) throw new Error(`ไดรฟ์ของ ${SAVE_DIR} ว่าง ${freeGB().toFixed(1)} GB ต่ำกว่า ${MIN_FREE_GB}`);
+  setInterval(() => {
+    if (freeGB() >= MIN_FREE_GB) return;
+    check("x.disk", `ไดรฟ์ไฟล์บันทึกว่างต่ำกว่า ${MIN_FREE_GB} GB`, false, `${freeGB().toFixed(1)} GB · หยุดเอง`);
+    void finish(1);
+  }, 5000).unref();
+  log(`load-heavy.mts · รอบ ${ROUNDS.join(",")} · อุ่นเครื่อง ${WARMUP_SEC} s วัด ${MEASURE_SEC} s · pickup ${PICKUP} · ผลที่ ${OUT} · ไฟล์บันทึก ${SAVE_DIR} (ว่าง ${freeGB().toFixed(1)} GB)`);
   const got: Record<string, Record<string, unknown> | undefined> = {};
   for (const r of ROUNDS as Array<"A" | "B">) got[r] = await round(r).catch((e) => (check(`${r}.x`, `รอบ ${r} หยุดกลางทาง`, false, String(e?.stack ?? e)), undefined));
   const a = got.A?.server as { loopP99MedianMs: number; windows: number } | undefined;
