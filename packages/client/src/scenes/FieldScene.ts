@@ -1005,6 +1005,8 @@ export class FieldScene extends Phaser.Scene {
       this.syncMonsters(state, now);
       this.syncDrops(state, serverNow, now, connected);
     }
+    // (G9.80) ภาพแผนที่ทั้งแมพ (มินิแมป) รอจอแรกและจอเปลี่ยนแมพเปิด ไม่แย่งเน็ตกับของที่จอโหลดรอ
+    holdMapPictures(!!this.arrival || !!this.transferScreen?.isShown);
     if (this.arrival) {
       const map = this.self && state?.mapId;
       const coverage = map ? (this.world.arrivalCoverage?.() ?? 1) : undefined;
@@ -1018,8 +1020,6 @@ export class FieldScene extends Phaser.Scene {
         this.world.arrived?.();
       }
     }
-    // (G9.80) ภาพแผนที่ทั้งแมพ (มินิแมป) รอจอแรกและจอเปลี่ยนแมพเปิด ไม่แย่งเน็ตกับของที่จอโหลดรอ
-    holdMapPictures(!!this.arrival || !!this.transferScreen?.isShown);
     this.playQueuedSwing(now);
     this.updateTelegraphs(serverNow, now);
     // Esc อ่านครั้งเดียวต่อเฟรม (หยิบได้ครั้งเดียวต่อการกด) แล้วแจกให้ทุกแผงที่ปิดด้วย Esc

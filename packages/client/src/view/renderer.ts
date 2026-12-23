@@ -190,14 +190,14 @@ export interface DamageSpec {
 export type ScreenRect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
 export interface WorldRenderer {
+  /** (G9.80) จอแรกปิดแล้ว (เข้าเกมเสร็จ) · ตัววาดโลกเริ่มโหลดเสียงจริง */
+  arrived?(): void;
   /** Fraction of the initial visible map already drawn. */
   arrivalCoverage?(): number;
   /** (G9.77) ของในจอที่จอโหลดเปลี่ยนแมพรอ (ชิ้นพื้น ของประกอบ ประตู คน มอน) */
   mapChangeItems?(): { done: number; total: number; failures: number; bytesAt?: number };
   /** (G9.77) ขอไฟล์ภาพที่โหลดพลาดใหม่ */
   retryArt?(): number;
-  /** (G9.80) จอแรกปิดแล้ว (เข้าเกมเสร็จ) · ตัววาดโลกเริ่มโหลดเสียงจริง */
-  arrived?(): void;
   outfitPortrait?(): PlayerStats["outfitPortrait"];
   rangedPortrait?(archer: boolean): PlayerStats["rangedPortrait"];
   rangedCast?(e: import("@upclass/shared").ActionEvent, elapsed: number): void;
