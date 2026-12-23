@@ -85,6 +85,8 @@ class Bot {
   private pingPending = false;
   /** (G18.70) ล้มอยู่หรือไม่ (นับครั้งที่ล้ม) */
   private down = false;
+  /** (G18.69) --spread on: จุดประจำของบอท (ฟื้นที่จุดเกิดแล้วเดินกลับมาที่นี่) · null = ไม่มี */
+  private home: Vec | null = null;
   readonly key: string;
   readonly name: string;
 
@@ -184,7 +186,12 @@ class Bot {
     if (!me) return;
     this.anchor ??= { x: me.x, y: me.y };
     if (me.hp <= 0 || me.downAt > 0) {
-      if (!this.down) tally.deaths++;
+      if (!this.down) {
+        tally.deaths++;
+        // (G18.69) ฟื้นที่จุดเกิดของแมพ: เดินกลับจุดประจำใหม่ จับเวลาติดใหม่ (ไม่งั้นเวลาที่ล้มอยู่นับเป็น "ติด")
+        this.travel = undefined;
+        if (this.home) this.spot = this.home;
+      }
       this.down = true;
       return this.move(0, 0);
     }
@@ -198,6 +205,7 @@ class Bot {
         // (G18.70) หลายแมพ: ลำดับและจำนวนบอทในแมพของตัวเอง
         const place = mapCount > 1 ? slotPlace(this.index, towns, botCount, mapCount) : { ordinal: this.fieldIndex, count: botCount - towns };
         this.spot = spreadSpot(mapId, place.ordinal, place.count) ?? null;
+        this.home = this.spot;
       }
       const spot = this.spot;
       if (spot) {
@@ -215,6 +223,8 @@ class Bot {
       let bestD = 700;
       state.monsters.forEach((m) => {
         if (m.hp <= 0 || m.mode === "dead") return;
+        // (G18.69) มีจุดประจำ: ล่าเฉพาะรอบจุดนั้น ไม่ไล่มอนต่อกันจนออกไปไกล
+        if (this.home && Math.hypot(m.x - this.anchor!.x, m.y - this.anchor!.y) > 800) return;
         const d = Math.hypot(m.x - me.x, m.y - me.y);
         if (d < bestD) {
           best = m;
@@ -253,6 +263,12 @@ class Bot {
       if (p.name?.startsWith("botF")) out.push({ x: p.x, y: p.y });
     });
     return out;
+  }
+
+  /** (G18.69) --spread on: อยู่ห่างจุดประจำไม่เกิน 500 px · ไม่มีจุดหรือยังไม่เข้า = undefined */
+  atHome(): boolean | undefined {
+    const me = (this.room?.state as { players?: { get(id: string): Me | undefined } } | undefined)?.players?.get(this.room!.sessionId);
+    return this.home && me ? Math.hypot(me.x - this.home.x, me.y - this.home.y) <= 500 : undefined;
   }
 
   /** (G18.69) มอนในสถานะของบอทตัวนี้ (สวิตช์ปิด = ทั้งแมพ · เปิด = เฉพาะใกล้ตัว) · ยังไม่เข้า = undefined */
@@ -353,6 +369,9 @@ const botCpu = process.cpuUsage(botCpu0);
 const botWallMs = Date.now() - idle.at || 1;
 // (G18.69) บอททุ่งกระจายแค่ไหนตอนจบช่วงวัด
 const spreadAt = spreadStats(bots.find((x) => !x.town && x.fieldBots().length)?.fieldBots() ?? []);
+// (G18.69) บอทที่มีจุดประจำ: กี่ % อยู่ใกล้จุดของตัวเองตอนจบช่วงวัด (ไม่มี = --spread off)
+const homes = bots.map((x) => x.atHome()).filter((v): v is boolean => v !== undefined);
+const atHomePct = homes.length ? Math.round((homes.filter(Boolean).length / homes.length) * 100) : undefined;
 // (G18.69) มอนในสถานะของบอททุ่งแต่ละตัว ตอนจบช่วงวัด
 const seen = bots.filter((x) => !x.town).map((x) => x.monstersSeen()).filter((n): n is number => n !== undefined).sort((p, q) => p - q);
 const view = seen.length ? { fieldBots: seen.length, monstersMin: seen[0]!, monstersMedian: seen[Math.floor(seen.length / 2)]!, monstersMax: seen[seen.length - 1]! } : undefined;
@@ -378,7 +397,7 @@ const result = {
   bots: botCount,
   town: towns,
   field: botCount - towns,
-  spread: { mode: spread, ...spreadAt },
+  spread: { mode: spread, ...spreadAt, ...(atHomePct === undefined ? {} : { atHomePct }) },
   view,
   seconds: Math.round(sec),
   players: b.players,
