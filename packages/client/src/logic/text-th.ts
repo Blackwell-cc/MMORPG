@@ -174,7 +174,7 @@ export const TH = {
     chatPicked: (name: string, qty: number) => `${name} ×${qty}`,
     /** ท่ามอนโดนตอนช่วงหลบของ Dash (HitEvent.dodged ของทีม ก): ลอยเหนือตัวแทนเลขดาเมจ */
     dodged: "หลบ",
-    chatDodged: "หลบการโจมตีด้วย Dash",
+    chatDodged: "หลบการโจมตีได้", // (G4.28) ใช้ทั้งหลบด้วยพุ่งและหลบจาก AGI
     chatQuest: (title: string, progress: number, goal: number) => `${title} ${progress} / ${goal}`,
     chatQuestDone: (title: string) => `${title} สำเร็จ`,
     chatSold: (name: string, qty: number, coins: string) => `${name} ×${qty} ได้ ${coins} เหรียญ`,
