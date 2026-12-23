@@ -10,6 +10,7 @@ import { distance, huntSupplies, autoChoice, autoLoad, autoSaved, canHunt, huntO
   type AutoChoice, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
 import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, releaseStalled, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
+import { waterBetween } from "../logic/auto-water.ts";
 import { playerSlot } from "../logic/player-slot.ts";
 import { dropClaim, dropHidden } from "../logic/world-rules.ts";
 import type { FieldStateLike } from "../net/link.ts";
@@ -269,7 +270,7 @@ export class AutoControl {
     const others: Point[] = [];
     state.players?.forEach((q) => { if (q.id !== me.id && q.hp > 0) others.push({x:q.x,y:q.y}); });
     const order = huntOrder({me,anchor,config:c,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,archer:!!me.archerTrial,archerReach:archerRange(me,serverNow),mobs,drops,ready,focus:r.focus,
-      avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(this.sightOf(r.mapId),me,p)});
+      avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(this.sightOf(r.mapId),me,p),water:waterBetween(r.mapId)});
     if (order.kind === "attack") {
       // (G12.16) ตีไม่เข้า เช่นยิงข้ามลำธารแล้วเซิร์ฟเวอร์คืนเลือดเต็มทุกครั้ง: ข้ามตัวนี้ไปตัวถัดไป ไม่หยุดล่า ไม่ขึ้นข้อความ
       if (this.stall.attack(order.target, now)) {
