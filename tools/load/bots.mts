@@ -9,6 +9,8 @@
 //   ฝั่งเซิร์ฟเวอร์จาก /health?windows= · ฝั่งบอท: ping ทุกบอททุก 1 วินาที (เวลาที่เซิร์ฟเวอร์ตอบ = ที่ผู้เล่นรู้สึก) และความหน่วงของโปรเซสบอทเอง
 //   ผลเต็มอยู่ใน --out (ช่อง windows) · หน้าจอพิมพ์เฉพาะสรุป
 //   เซิร์ฟเวอร์เปิด --commit-timing (G18.24): แต่ละช่วงมี COMMIT/checkpoint ของช่วงนั้น · สรุปขั้นมี commits · stalls = ช่วงสะดุดคู่กับ COMMIT
+// (G18.70 23 ธ.ค. แชมป์ ทีม H) --scatter <วินาที> = หลังเข้าห้อง เดินทิศสุ่มทิศเดียว 0.5–1 เท่าของเวลานี้ก่อนเริ่มล่า (ไม่ใส่ = 0 แบบเดิม)
+//   ให้บอทแมพเดียวกันกระจายออกจากจุดเกิด ไม่กองล่ามอนกลุ่มเดียว · ล้มแล้วฟื้นนับใน bots_side.deaths
 import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { monitorEventLoopDelay } from "node:perf_hooks";
@@ -41,9 +43,10 @@ const out = opt("out", "");
 const label = opt("label", `N${botCount}`);
 const tailSec = Number(opt("tail", "10"));
 const runTag = randomBytes(3).toString("hex");
+const scatterSec = Number(opt("scatter", "0"));
 
 // ---------- ตัวนับฝั่งบอท ----------
-const tally = { joined: 0, joinFailed: 0, rejoins: 0, online: 0, sent: 0, recvMsgs: 0, recvBytes: 0, patches: 0, attacks: 0, errors: [] as string[] };
+const tally = { deaths: 0, joined: 0, joinFailed: 0, rejoins: 0, online: 0, sent: 0, recvMsgs: 0, recvBytes: 0, patches: 0, attacks: 0, errors: [] as string[] };
 /** ช่วงละ 5 วินาทีฝั่งบอท (สร้างก่อนบอทตัวแรกเข้า) */
 let botWindows: BotWindows | null = null;
 
@@ -63,6 +66,10 @@ class Bot {
   private timer: NodeJS.Timeout | null = null;
   private nextPing = 0;
   private pingPending = false;
+  /** (G18.70) เดินกระจายก่อนล่าจนถึงเวลานี้ · ล้มอยู่หรือไม่ (นับครั้งที่ล้ม) */
+  private scatterUntil = 0;
+  private scatterDir: Vec = { x: 0, y: 0 };
+  private down = false;
   readonly key: string;
   readonly name: string;
 
@@ -117,6 +124,11 @@ class Bot {
     this.pingPending = false;
     this.nextPing = Date.now() + Math.random() * 1000;
     this.timer = setInterval(() => this.think(), 250);
+    if (scatterSec > 0) {
+      const a = Math.random() * Math.PI * 2;
+      this.scatterDir = { x: Math.cos(a), y: Math.sin(a) };
+      this.scatterUntil = Date.now() + scatterSec * 1000 * (0.5 + Math.random() * 0.5);
+    }
   }
 
   /** ping หนึ่งครั้ง: เซิร์ฟเวอร์ตอบทันทีบนเธรดเกม เซิร์ฟเวอร์สะดุดเท่าไร ping ก็ช้าเท่านั้น · ยังไม่ได้คำตอบไม่ส่งซ้ำ */
@@ -159,8 +171,17 @@ class Bot {
     const me = state.players?.get(room.sessionId);
     if (!me) return;
     this.anchor ??= { x: me.x, y: me.y };
-    if (me.hp <= 0 || me.downAt > 0) return this.move(0, 0);
+    if (me.hp <= 0 || me.downAt > 0) {
+      if (!this.down) tally.deaths++;
+      this.down = true;
+      return this.move(0, 0);
+    }
+    this.down = false;
     const now = Date.now();
+    if (now < this.scatterUntil) {
+      this.anchor = null;
+      return this.move(this.scatterDir.x, this.scatterDir.y);
+    }
 
     if (!this.town && state.monsters) {
       let best: Mon | null = null;
@@ -326,7 +347,7 @@ const result = {
     eventLoopP99MsWorst: r2(Math.max(...samples.map((s) => s.eventLoop.lastMinute.p99Ms), b.eventLoop.p99Ms)),
     eventLoopMaxMs: r2(Math.max(...samples.map((s) => s.eventLoop.maxMs))),
     rssMB: { idle: idle.memoryMB.rss, max: Math.max(...samples.map((s) => s.memoryMB.rss)) },
-    heapMB: { idle: idle.memoryMB.heapUsed, max: Math.max(...samples.map((s) => s.memoryMB.heapUsed)) },
+    heapMB: { idle: idle.memoryMB.heapUsed, max: Math.max(...samples.map((s) => s.memoryMB.heapUsed)), measureStart: a.memoryMB.heapUsed, measureEnd: b.memoryMB.heapUsed },
   },
   bots_side: {
     joined: tally.joined,
@@ -339,6 +360,8 @@ const result = {
     patchesPerSecPerBot: r1((tally.patches - tallyA.patches) / sec / botCount),
     msgsPerSecPerBot: r1((tally.recvMsgs - tallyA.recvMsgs) / sec / botCount),
     botProcessCpuPct: r1(((botCpu.user + botCpu.system) / 1000 / botWallMs) * 100),
+    deaths: tally.deaths,
+    deathsPerMinPerBot: r2((tally.deaths - tallyA.deaths) / (sec / 60) / botCount),
     errors: tally.errors.slice(0, 20),
   },
   // แยกตามขั้น: ค่า server.* ข้างบนวัดรวมตั้งแต่เปิดเซิร์ฟเวอร์ (ความหน่วงทั้งนาทีปนช่วงเปิดและบอทเข้า) ให้ดูที่นี่แทน

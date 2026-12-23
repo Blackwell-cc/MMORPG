@@ -206,10 +206,14 @@ test("COMMIT ต่อขั้น (G18.24): ช่วงสะดุดตร�
 // (G18.23 G18.28 แชมป์ ทีม H 23 ธ.ค. 2026) ตัวเทียบหลายรอบ tools/load/compare.mts: แผนรอบและแถวของขั้นวัด (ไม่ต่อเซิร์ฟเวอร์)
 test("compare.mts: แผน จำนวน:ไดรฟ์:worker · แถวขั้นวัด p50 p99 max สะดุด ping COMMIT ค่าตีมอน checkpoint ในเธรดเกม", async () => {
   const { parsePlan, measureRow } = await import("../../../../tools/load/compare.mts");
-  assert.deepEqual(parsePlan("12:C:on, 30:c:off"), [{ bots: 12, drive: "C", worker: true, crowd: true }, { bots: 30, drive: "C", worker: false, crowd: true }]);
+  const base = { setup: "meadow", near: false };
+  assert.deepEqual(parsePlan("12:C:on, 30:c:off"), [{ bots: 12, drive: "C", worker: true, crowd: true, ...base }, { bots: 30, drive: "C", worker: false, crowd: true, ...base }]);
   // (G6.76) ตัวที่ 4: old = 32 จุดเดิมของทุ่งใบอ่อน · new = ชุดปัจจุบัน
-  assert.deepEqual(parsePlan("10:C:on:old,10:C:on:new"), [{ bots: 10, drive: "C", worker: true, crowd: false }, { bots: 10, drive: "C", worker: true, crowd: true }]);
-  for (const bad of ["12:C", "0:C:on", "12:CD:on", "12:C:yes", "x:C:on", "10:C:on:both", "10:C:on:old:x"]) assert.throws(() => parsePlan(bad), /--plan/, bad);
+  assert.deepEqual(parsePlan("10:C:on:old,10:C:on:new"), [{ bots: 10, drive: "C", worker: true, crowd: false, ...base }, { bots: 10, drive: "C", worker: true, crowd: true, ...base }]);
+  // (G18.70) ตัวที่ 5 แบบ ตัวที่ 6 ส่งเฉพาะมอนใกล้
+  assert.deepEqual(parsePlan("60:C:on:new:camp:on"), [{ bots: 60, drive: "C", worker: true, crowd: true, setup: "camp", near: true }]);
+  assert.deepEqual(parsePlan("30:C:on:new:spread"), [{ bots: 30, drive: "C", worker: true, crowd: true, setup: "spread", near: false }]);
+  for (const bad of ["12:C", "0:C:on", "12:CD:on", "12:C:yes", "x:C:on", "10:C:on:both", "10:C:on:old:x", "10:C:on:new:camp:yes", "10:C:on:new:camp:on:x"]) assert.throws(() => parsePlan(bad), /--plan/, bad);
   const kills = (n: number, ms: number) => ({ [KILL_REWARD_OP]: cw(n, ms) });
   const server = tagPhases(
     [
@@ -244,4 +248,50 @@ test("compare.mts: แผน จำนวน:ไดรฟ์:worker · แถว
   // A server without commit timing: no kills, no checkpoints, nothing invented.
   const bare = measureRow(tagPhases([sw(45_000, { loopP99Ms: 16 })], marks), []);
   assert.deepEqual([bare.windows, bare.killRewards, bare.killRewardAvgMs, bare.gameCheckpointsMeasure, bare.loopP50Ms, bare.pingP95Ms], [1, 0, 0, 0, 0, 0]);
+});
+
+// (G18.70 แชมป์ ทีม H 23 ธ.ค. 2026) ผู้เล่นหลายสิบคน: ชุดรอบ ชื่อรอบ เกณฑ์ และความนิ่งของขั้นวัด (ไม่ต่อเซิร์ฟเวอร์)
+test("compare.mts G18.70: ชุดรอบ camp/spread × ใกล้ปิด/เปิด · ชื่อรอบเดิมไม่เปลี่ยน · เกณฑ์ · ครึ่งแรกกับครึ่งหลัง", async () => {
+  const { matrixPlan, parsePlan, planTag, checkLimits, allowedStalls, stability, uploadKBps } = await import("../../../../tools/load/compare.mts");
+  const plan = matrixPlan([12, 30, 60], "c", ["camp", "spread"], [false, true]);
+  assert.equal(plan.length, 12);
+  assert.deepEqual(plan.map((p) => planTag(p)).slice(0, 4), ["C12-on-camp", "C30-on-camp", "C60-on-camp", "C12-on-camp-near"]);
+  assert.equal(planTag(plan[11]!), "C60-on-spread-near");
+  // ชื่อรอบของแผนเดิม (G18.23 G6.76) เหมือนเดิม
+  assert.deepEqual(parsePlan("30:C:on,10:C:off:old").map((p) => planTag(p)), ["C30-on", "C10-off-old"]);
+  assert.equal(planTag(parsePlan("30:C:on")[0]!, 2, 3), "C30-on-r2");
+  assert.throws(() => matrixPlan([12], "C", ["town" as never], [false]), /--setups/);
+  assert.throws(() => matrixPlan([0], "C", ["camp"], [false]), /--matrix/);
+
+  const ok = {
+    bots: 30, minutes: 1, tickAvgMs: 0.8, tickP95Ms: 3, tickMaxMs: 9, threadSharePct: 6, loopP99Ms: 22, loopMaxMs: 40, stallWindows: 0, pingP95Ms: 4,
+    serverCpuPct: 12, rssMB: 150, heapGrowthPct: 3, kbpsPerBot: 14, kbpsTotal: 420, botCpuPct: 20, botLoopMaxMs: 30, deathsPerMinPerBot: 0.5,
+  };
+  assert.deepEqual(checkLimits(ok), { fails: [], warns: [] });
+  const bad = checkLimits({ ...ok, tickMaxMs: 51, kbpsPerBot: 21, stallWindows: 1, heapGrowthPct: 15, botCpuPct: 80 });
+  assert.deepEqual(bad.fails.map((f) => f.split(":")[0]), ["tick max ≤ 50 ms (หนึ่งรอบ)", "≤ 20 KB/s ต่อผู้เล่น", "ช่วงสะดุด ≤ 0"]);
+  assert.equal(bad.warns.length, 2);
+  // รวม KB/s: ไม่รู้อัปโหลด = ต้องดูเมื่อเกิน 600 · รู้แล้ว = เกินครึ่งของอัปโหลด = เกินเกณฑ์
+  assert.deepEqual(checkLimits({ ...ok, kbpsTotal: 700 }).fails, []);
+  assert.match(checkLimits({ ...ok, kbpsTotal: 700 }).warns[0]!, /^รวม 700 KB\/s เกิน 600/);
+  assert.equal(uploadKBps(4), 488.3);
+  assert.match(checkLimits({ ...ok, kbpsTotal: 300 }, 4).fails[0]!, /^รวม ≤ 244.2 KB\/s/);
+  assert.deepEqual(checkLimits({ ...ok, kbpsTotal: 700 }, 20), { fails: [], warns: [] });
+  // 60 คน: ยอมช่วงสะดุด 1 ต่อนาทีที่วัด
+  assert.deepEqual([allowedStalls(30, 1), allowedStalls(60, 1), allowedStalls(60, 3)], [0, 1, 3]);
+  assert.deepEqual(checkLimits({ ...ok, bots: 60, stallWindows: 1 }).fails, []);
+
+  // ความนิ่ง: 12 ช่วงวัด ครึ่งแรกกับครึ่งหลังเท่ากัน = นิ่ง · tick p95 ครึ่งหลังโตเกิน 20% = ไม่นิ่ง
+  const win = (i: number, tickP95Ms: number) => sw(40_000 + 5_000 * (i + 1), { tickP95Ms, cpuPct: 10, loopP99Ms: 20 });
+  const botWin = (i: number): BotWindow => ({
+    end: 40_000 + 5_000 * (i + 1), sec: 5, online: 30, sentPerSec: 0, attacksPerSec: 0, recvKBps: 420, patchesPerSec: 0, pings: 30, pingP50Ms: 2, pingP95Ms: 4, pingMaxMs: 6, slowPings: 0, botLoopMaxMs: 1, errors: 0,
+  });
+  const flat = tagPhases(Array.from({ length: 12 }, (_, i) => win(i, 3)), marks);
+  const b = tagPhases(Array.from({ length: 12 }, (_, i) => botWin(i)), marks);
+  assert.deepEqual(stability(flat, b), { stable: true, notes: [] });
+  const rising = tagPhases(Array.from({ length: 12 }, (_, i) => win(i, i < 6 ? 3 : 5)), marks);
+  const r = stability(rising, b);
+  assert.equal(r.stable, false);
+  assert.match(r.notes[0]!, /^tick p95 ms 3 → 5$/);
+  assert.equal(stability(tagPhases([win(0, 3)], marks), b).stable, false);
 });
