@@ -236,6 +236,11 @@ class Bot {
     return out;
   }
 
+  /** (G18.69) มอนในสถานะของบอทตัวนี้ (สวิตช์ปิด = ทั้งแมพ · เปิด = เฉพาะใกล้ตัว) · ยังไม่เข้า = undefined */
+  monstersSeen(): number | undefined {
+    return (this.room?.state as { monsters?: { size: number } } | undefined)?.monsters?.size;
+  }
+
   async stop(): Promise<void> {
     this.stopping = true;
     this.halt();
@@ -329,6 +334,9 @@ const botCpu = process.cpuUsage(botCpu0);
 const botWallMs = Date.now() - idle.at || 1;
 // (G18.69) บอททุ่งกระจายแค่ไหนตอนจบช่วงวัด
 const spreadAt = spreadStats(bots.find((x) => !x.town && x.fieldBots().length)?.fieldBots() ?? []);
+// (G18.69) มอนในสถานะของบอททุ่งแต่ละตัว ตอนจบช่วงวัด
+const seen = bots.filter((x) => !x.town).map((x) => x.monstersSeen()).filter((n): n is number => n !== undefined).sort((p, q) => p - q);
+const view = seen.length ? { fieldBots: seen.length, monstersMin: seen[0]!, monstersMedian: seen[Math.floor(seen.length / 2)]!, monstersMax: seen[seen.length - 1]! } : undefined;
 marks.leaveStart = Date.now();
 await Promise.all(bots.map((x) => x.stop()));
 // เก็บต่อหลังบอทออก (เซิร์ฟเวอร์บันทึกตัวละครตอนออก)
@@ -352,6 +360,7 @@ const result = {
   town: towns,
   field: botCount - towns,
   spread: { mode: spread, ...spreadAt },
+  view,
   seconds: Math.round(sec),
   players: b.players,
   rooms: b.byRoom,

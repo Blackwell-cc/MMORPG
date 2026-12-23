@@ -7,6 +7,9 @@
 //   node --import tsx tools/load/compare.mts --plan 12:C:on,30:C:on,30:C:off --dir-C <โฟลเดอร์บนไดรฟ์ C> [--dir-D <โฟลเดอร์บนไดรฟ์ D>]
 //        [--minutes 1] [--warmup 15] [--tail 5] [--repeat 1] [--port 2913] [--town 0.3] [--out ผล.json] [--stop-if-online http://127.0.0.1:8097]
 //
+// (G18.69 แชมป์ E 23 ธ.ค.) ท้ายแต่ละขั้นใส่เพิ่มได้ (ไม่ใส่ = เหมือนเดิม): near=on|off (สวิตช์ส่งเฉพาะมอนใกล้ตัว)
+//   spread=on|off (บอทในทุ่งกระจายทั่วแมพ ดู spread.mts) map=<mapId> (บอทเริ่มแมพนี้ · แมพที่ปิดอยู่เปิดสวิตช์ตาม MAP_SWITCHES)
+//   เช่น --plan 30:C:on:new:near=off:spread=on:map=caravan-camp-01,30:C:on:new:near=on:spread=on:map=caravan-camp-01 --town 0
 // --stop-if-online: ก่อนแต่ละรอบอ่าน /health ของเกมจริง (อ่านอย่างเดียว) มีผู้เล่นออนไลน์ = หยุดก่อนรอบถัดไป (รอบที่วัดอยู่วัดจนจบ)
 // --plan: จำนวนบอท:ไดรฟ์:worker คั่นด้วยจุลภาค (worker on = ค่าตั้งต้นของเกมจริง · off = UPCLASS_CHECKPOINT_WORKER=0)
 // ตัวเลขในตาราง (เฉพาะขั้นวัด ช่วงละ 5 วินาที): loop p50 = มัธยฐานของ p50 รายช่วง · p99 = มัธยฐาน/แย่สุดของ p99 รายช่วง
@@ -36,16 +39,38 @@ export interface PlanStep {
   worker: boolean;
   /** (G6.76) ชุดมอนทุ่งใบอ่อนปัจจุบัน (new) หรือ 32 จุดเดิม (old) */
   crowd: boolean;
+  /** (G18.69) สวิตช์ส่งเฉพาะมอนใกล้ตัว · ไม่ใส่ = ตามค่าตั้งต้นของเซิร์ฟเวอร์ (ปิด) */
+  near?: boolean;
+  /** (G18.69) บอทในทุ่งกระจายทั่วแมพ (bots.mts --spread on) · ไม่ใส่ = ล่ารอบจุดเกิดด้วยกัน */
+  spread?: boolean;
+  /** (G18.69) แมพเริ่มของบอทที่ไม่ได้เริ่มเมือง · ไม่ใส่ = ทุ่งหญ้า */
+  map?: string;
 }
+
+/** (G18.69) สวิตช์ที่ต้องเปิดให้แมพนี้มีในเซิร์ฟเวอร์ (cleanEnv ลบ UPCLASS_* ทั้งหมด) · ตาม shared/data/west-access.ts */
+export const MAP_SWITCHES: Readonly<Record<string, readonly string[]>> = {
+  "caravan-camp-01": ["UPCLASS_HOLLOWWOOD", "UPCLASS_WEST_FIELDS", "UPCLASS_CARAVAN_CAMP"],
+};
 
 /** "12:C:on,30:C:off:old" → ขั้นตอน · ผิดรูปแบบ = โยนข้อผิดพลาด */
 export function parsePlan(text: string): PlanStep[] {
   return text.split(",").filter(Boolean).map((part) => {
-    const [n, drive, w, c, ...rest] = part.trim().split(":");
+    const [n, drive, w, ...rest] = part.trim().split(":");
+    // ช่องที่ 4 new|old ไม่ใส่ก็ได้ ถึงจะมี near= spread= map= ต่อท้าย
+    const c = rest[0] !== undefined && !rest[0].includes("=") ? rest.shift() : undefined;
     const bots = Number(n);
-    if (!Number.isInteger(bots) || bots < 1 || !drive || !/^[A-Za-z]$/.test(drive) || (w !== "on" && w !== "off") || (c !== undefined && c !== "new" && c !== "old") || rest.length)
-      throw new Error(`--plan ผิดรูปแบบ: ${part} (ต้องเป็น จำนวน:ไดรฟ์:on|off[:new|old])`);
-    return { bots, drive: drive.toUpperCase(), worker: w === "on", crowd: c !== "old" };
+    const bad = () => new Error(`--plan ผิดรูปแบบ: ${part} (ต้องเป็น จำนวน:ไดรฟ์:on|off[:new|old][:near=on|off][:spread=on|off][:map=<mapId>])`);
+    if (!Number.isInteger(bots) || bots < 1 || !drive || !/^[A-Za-z]$/.test(drive) || (w !== "on" && w !== "off") || (c !== undefined && c !== "new" && c !== "old"))
+      throw bad();
+    const step: PlanStep = { bots, drive: drive.toUpperCase(), worker: w === "on", crowd: c !== "old" };
+    for (const kv of rest) {
+      const [k, v, ...more] = kv.split("=");
+      if (more.length || !v) throw bad();
+      if ((k === "near" || k === "spread") && (v === "on" || v === "off") && step[k] === undefined) step[k] = v === "on";
+      else if (k === "map" && /^[a-z0-9-]+$/.test(v) && step.map === undefined) step.map = v;
+      else throw bad();
+    }
+    return step;
   });
 }
 
@@ -100,10 +125,11 @@ export function measureRow(server: readonly (ServerWindowLike & { loopP50Ms?: nu
   };
 }
 
-function cleanEnv(worker: boolean): NodeJS.ProcessEnv {
+function cleanEnv(worker: boolean, map?: string): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env };
   for (const k of Object.keys(env)) if (k.startsWith("UPCLASS_") || k === "PORT") delete env[k];
   env.UPCLASS_CHECKPOINT_WORKER = worker ? "1" : "0";
+  for (const k of map ? (MAP_SWITCHES[map] ?? []) : []) env[k] = "1";
   return env;
 }
 
@@ -143,10 +169,11 @@ function waitExit(child: ChildProcess, ms: number): Promise<boolean> {
   });
 }
 
-async function startServer(port: number, save: string, worker: boolean, crowd: boolean): Promise<ChildProcess> {
-  const child = spawn(process.execPath, ["--import", "tsx", "tools/load/load-server.mts", "--port", String(port), "--invite", INVITE, "--save", save, "--max", "0", "--commit-timing", "--meadow-crowd", crowd ? "on" : "off"], {
+async function startServer(port: number, save: string, step: PlanStep): Promise<ChildProcess> {
+  const extra = [...(step.near === undefined ? [] : ["--near", step.near ? "on" : "off"]), ...(step.map ? ["--field-map", step.map] : [])];
+  const child = spawn(process.execPath, ["--import", "tsx", "tools/load/load-server.mts", "--port", String(port), "--invite", INVITE, "--save", save, "--max", "0", "--commit-timing", "--meadow-crowd", step.crowd ? "on" : "off", ...extra], {
     cwd: root,
-    env: cleanEnv(worker),
+    env: cleanEnv(step.worker, step.map),
     stdio: ["ignore", "pipe", "pipe"],
   });
   let err = "";
@@ -174,8 +201,8 @@ function runBots(url: string, step: PlanStep, label: string, out: string): Promi
   const child = spawn(
     process.execPath,
     ["--import", "tsx", "tools/load/bots.mts", "--url", url, "--invite", INVITE, "--bots", String(step.bots), "--town", opt("town", "0.3"),
-      "--minutes", opt("minutes", "1"), "--warmup", opt("warmup", "15"), "--tail", opt("tail", "5"), "--label", label, "--out", out],
-    { cwd: root, env: cleanEnv(step.worker), stdio: ["ignore", "pipe", "pipe"] },
+      "--minutes", opt("minutes", "1"), "--warmup", opt("warmup", "15"), "--tail", opt("tail", "5"), "--label", label, "--out", out, ...(step.spread ? ["--spread", "on"] : [])],
+    { cwd: root, env: cleanEnv(step.worker, step.map), stdio: ["ignore", "pipe", "pipe"] },
   );
   let tail = "";
   const keep = (d: unknown) => (tail = (tail + String(d)).slice(-1500));
@@ -231,13 +258,13 @@ async function main(): Promise<void> {
           break plan;
         }
       }
-      const tag = `${step.drive}${step.bots}-${step.worker ? "on" : "off"}${step.crowd ? "" : "-old"}${repeat > 1 ? `-r${rep}` : ""}`;
+      const tag = `${step.drive}${step.bots}-${step.worker ? "on" : "off"}${step.crowd ? "" : "-old"}${step.map ? `-${step.map.replace(/-0?1$/, "")}` : ""}${step.spread === undefined ? "" : step.spread ? "-spread" : "-onespot"}${step.near === undefined ? "" : step.near ? "-near" : "-all"}${repeat > 1 ? `-r${rep}` : ""}`;
       if (await health(url)) throw new Error(`มีเซิร์ฟเวอร์อยู่ที่ ${url} แล้ว: ไม่ยิงเซิร์ฟเวอร์ที่ไม่ได้เปิดเอง`);
       const save = path.join(dirs.get(step.drive)!, `load-${tag}-${process.pid}.sqlite`);
       const out = path.join(dirs.get(step.drive)!, `load-${tag}-${process.pid}.json`);
       const cpu0 = os.cpus();
       const t0 = Date.now();
-      const server = await startServer(port, save, step.worker, step.crowd);
+      const server = await startServer(port, save, step);
       let bots: { code: number | null; tail: string } = { code: null, tail: "" };
       let end: Record<string, any> | undefined;
       try {
@@ -270,6 +297,10 @@ async function main(): Promise<void> {
         drive: step.drive,
         worker: step.worker,
         meadow: step.crowd ? "new" : "old",
+        ...(step.map ? { map: step.map } : {}),
+        ...(step.near === undefined ? {} : { near: step.near }),
+        ...(result.spread ? { spread: result.spread } : {}),
+        ...(result.view ? { view: result.view } : {}),
         seconds: Math.round((Date.now() - t0) / 1000),
         joined: result.bots_side.joined,
         joinFailed: result.bots_side.joinFailed,
