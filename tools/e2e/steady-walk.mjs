@@ -293,6 +293,22 @@ try {
     check("w1", "WASD: กดครั้งแรกส่งทันที · เปลี่ยนทิศส่ง · ปล่อยแล้วส่งหยุด", !!first && first.t - t0 < 120 && first.x === 1 && !!stop && sends.some((s) => s.x === 1 && s.y === 1),
       { ...r, firstSendMs: first ? Math.round(first.t - t0) : null, stopAfterReleaseMs: stop ? Math.round(stop.t - tUp) : null, sends });
   }
+  // w1t แตะ WASD สั้น ๆ: แตะ D 3 ครั้ง (40 ms) และแตะเฉียง W+D · ทุกแตะต้องขยับและหยุด ไม่ไถลต่อ
+  {
+    const p0 = await me(page);
+    await begin();
+    for (let i = 0; i < 3; i++) { await holdKeys(["d"], 40); await releaseKeys(["d"]); await sleep(250); }
+    await holdKeys(["w", "d"], 60); await releaseKeys(["w", "d"]); await sleep(250);
+    await holdKeys(["a"], 20); await releaseKeys(["a"]);
+    await sleep(900);
+    const sends = await page.eval("__upclass.scene.__sw.sends.map((s) => ({ t: Math.round(s.t), x: s.x, y: s.y }))");
+    const r = await finish();
+    const p1 = await me(page);
+    const srv = await page.eval("(() => { const l = __upclass.scene.link; const p = l.state.players.get(l.sessionId); return { x: p.x, y: p.y }; })()");
+    const lastStop = sends.length && !sends[sends.length - 1].x && !sends[sends.length - 1].y;
+    check("w1t", "แตะ WASD สั้น ๆ และแตะเฉียง: ทุกแตะส่ง · ข้อความสุดท้ายคือหยุด · ตัวที่ทายตรงกับเซิร์ฟเวอร์หลังนิ่ง", lastStop && sends.some((s) => s.x === 1 && s.y === -1) && Math.hypot(p1.x - srv.x, p1.y - srv.y) < 3,
+      { ...r, moved: Math.round(Math.hypot(p1.x - p0.x, p1.y - p0.y)), restGapPx: Math.round(Math.hypot(p1.x - srv.x, p1.y - srv.y) * 10) / 10, sends });
+  }
   // w2 คลิกเดิน: ทิศระหว่างสองทิศ (22°) และอีกสองทิศ
   for (const deg of [22, 10, 33]) {
     const spot = await freeSpot(deg, 700);

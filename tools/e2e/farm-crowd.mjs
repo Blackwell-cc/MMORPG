@@ -267,7 +267,11 @@ const placement = (page) => page.eval(`(async () => {
     src = () => ({ foot: true, fallbackRadius: fallback, unknownTypes: [...miss] });
   }
   const blocked = alive.filter((m) => col.isBlocked(world, m.x, m.y, radius(m.typeId))).map((m) => ({ ...m, r: radius(m.typeId) }));
-  return { map: id, width: layout?.width, height: layout?.height, alive: alive.length, blocked, mons: alive, radius: typeof src === "function" ? src() : src }; })()`);
+  // (ดูแมพ) มอนทับกัน: คู่ที่ห่างกันน้อยกว่าครึ่งของรัศมีรวม (ดูเป็นก้อนเดียว)
+  const overlaps = [];
+  for (let i = 0; i < alive.length; i++) for (let j = i + 1; j < alive.length; j++) { const a = alive[i], b = alive[j];
+    if (Math.hypot(a.x - b.x, a.y - b.y) < (radius(a.typeId) + radius(b.typeId)) / 2) overlaps.push([a.id, b.id, a.x, a.y]); }
+  return { map: id, width: layout?.width, height: layout?.height, alive: alive.length, blocked, overlaps: overlaps.length, overlapSample: overlaps.slice(0, 5), mons: alive, radius: typeof src === "function" ? src() : src }; })()`);
 const fps = (page) => page.eval(`new Promise((res) => { let n = 0; const t0 = performance.now(); const tick = () => { n++; if (performance.now() - t0 < 3000) requestAnimationFrame(tick); else res(Math.round(n / ((performance.now() - t0) / 1000))); }; requestAnimationFrame(tick); })`);
 const walkable = (page, x, y) => page.eval(`(async () => { const mc = await import("/src/logic/map-collision.ts"); const col = await import("/@fs/${ROOT}/packages/shared/src/rules/collision.ts");
   const id = __upclass.scene.mapId; const l = mc.layoutFor(id); return !col.isBlocked(mc.collisionFor(id, { width: l.width, height: l.height }), ${x}, ${y}, 24); })()`);
@@ -456,7 +460,7 @@ try {
   // f2 (ครั้งที่ 1)
   let p0 = await placement(page);
   blockedSeen.push(...p0.blocked.map((b) => ({ at: "enter", ...b })));
-  log(`มอน ${p0.alive} ตัว · ขนาดแมพ ${p0.width}×${p0.height} · อยู่ในของชน ${p0.blocked.length}`);
+  log(`มอน ${p0.alive} ตัว · ขนาดแมพ ${p0.width}×${p0.height} · อยู่ในของชน ${p0.blocked.length} · ทับกัน ${p0.overlaps} คู่ ${JSON.stringify(p0.overlapSample)}`);
 
   if (AUTO_ONLY) await lookDense(p0);
   else {
