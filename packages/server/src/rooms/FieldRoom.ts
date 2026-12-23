@@ -119,6 +119,7 @@ import { streamRuleFor, MonsterBrain, layoutSpawns, moveBodyNoSink, type Monster
 import { planYoungleaf } from "./spawns.ts";
 import { layoutDrops } from "../loot/drop-layout.ts";
 import { DropState, FieldState, FieldStateNear, PlayerState } from "./state.ts";
+import { OwnFields } from "./own-fields.ts";
 import { NearMonsters, type NearPlayer } from "./near-monsters.ts";
 // (G11.2 G11.3 แชมป์ ทีม E) ปาร์ตี้: ตะขอห้อง และกติกาแบ่ง EXP/ของ
 import { attachPartyRoom, type PartyRoomHandle } from "../party/party-room.ts";
@@ -287,6 +288,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private cfg: FieldRoomConfig = currentFieldRoomConfig();
   /** (G18.69) สวิตช์ nearMonsters เปิด: ใครได้รับมอนตัวไหน (rooms/near-monsters.ts) · ปิด = ไม่มี ทุกคนได้ครบเหมือนเดิม */
   private near?: NearMonsters;
+  /** (G18.73) สวิตช์ UPCLASS_OWNER_FIELDS: ช่องส่วนตัวส่งเฉพาะเจ้าของ (rooms/own-fields.ts) · ปิด = ไม่ทำอะไร */
+  private readonly own = new OwnFields();
   /** (G18.69) เวลาที่แต่ละคนขอจุดเกิดมอนล่าสุด (ลบตอนออกห้อง) */
   private readonly sitesAskedAt = new Map<string, number>();
 
@@ -480,6 +483,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.state.players.set(rt.sessionId, rt.state);
     // (G18.69) มุมมองของคนนี้พร้อมมอนใกล้ตัว ก่อนห้องส่งสถานะแรก (ส่งหลัง onJoin จบ)
     if (this.near) client.view = this.near.join(nearPlayerOf(rt), this.nearList());
+    // (G18.73) ช่องส่วนตัวของตัวเองอยู่ในมุมมองก่อนสถานะแรก (ใช้มุมมองมอนใกล้ตัวถ้ามี)
+    this.own.show(client, rt.state);
     // (G9.77) ที่นั่งใหม่ทุกแบบ (ตั๋ว ส่งต่อ เข้าเกม เปิดหน้าใหม่) ไม่ถูกมอนเลือกจนกว่าจะเริ่มเล่น · ต่อใหม่ที่นั่งเดิม (onReconnect) ไม่เริ่มใหม่
     this.arrival.start(rt, this.now, this.cfg.arrivalGuardMs);
     this.takeSeat(rt.playerId);
@@ -521,6 +526,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const view = this.near.viewOf(rt.sessionId);
       if (view) client.view = view;
     }
+    // (G18.73) Client ใหม่ของการต่อใหม่ไม่มีมุมมองติดมา: ใส่ตัวเองกลับ (ได้ในสถานะแรกหรือ patch ถัดไป)
+    this.own.show(client, rt.state);
     sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
@@ -533,6 +540,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   override onLeave(client: Client) {
     // (G18.69) ทิ้งมุมมองและพื้นที่ AUTO ก่อน (หน้าเก่าที่ถูกแทนไม่มีตัวละครในห้องแล้ว)
     this.near?.leave(client.sessionId);
+    this.own.leave(client.sessionId);
     this.sitesAskedAt.delete(client.sessionId);
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
