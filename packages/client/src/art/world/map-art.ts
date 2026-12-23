@@ -242,6 +242,11 @@ const RING_SLOTS = 3;
 /** (G9.78 1.1) จอเปิดแล้วรอเท่านี้ก่อนเริ่มไฟล์รอบจอ (รู้ก่อนว่าผู้เล่นเดินไปทางไหน) ms */
 const RING_OPEN_WAIT_MS = 300;
 /**
+ * (G9.78 1.1) ไฟล์ในจอโหลดนานเกินเท่านี้ ไม่กันไฟล์รอบจออีก ms · การโหลดไฟล์ภาพไม่มีเวลาหมด (ไม่จบไม่พลาด = ค้างใน pending ตลอด)
+ * ไม่มีกติกานี้ ไฟล์ในจอที่ค้างไฟล์เดียวทำให้รอบจอไม่เริ่มอีกเลยจนเดินไกลพอ (หัวหน้าตรวจ 23 ธ.ค.)
+ */
+const RING_INVIEW_HOLD_MS = 15000;
+/**
  * ลำดับความสำคัญของคิวโหลด (เลขน้อยโหลดก่อน)
  * (G9.78) stale = อยู่ในคิวแต่เฟรมนี้ไม่ได้ขอแล้ว (ห่างกล้องเกินระยะโหลดล่วงหน้า)
  * (G9.78 1.1) ไฟล์ stale ออกจากคิวท้าย update() (เดิมโหลดทีหลังสุด) · กล้องกลับมาใกล้ก็ขอใหม่
@@ -267,8 +272,8 @@ export class MapArt {
   private markerList: readonly MarkerSpec[] = [];
   /** ภาพที่รอคิวโหลด → ขนาดที่จะย่อ และลำดับความสำคัญ */
   private readonly queue = new Map<string, { w?: number; h?: number; pri: number; px?: [number, number]; rank?: number }>();
-  /** (G9.78 1.1) ลำดับความสำคัญตอนเริ่มโหลดของไฟล์ (นับไฟล์รอบจอ/ในจอที่กำลังโหลด) */
-  private readonly startedPri = new Map<string, number>();
+  /** (G9.78 1.1) ลำดับความสำคัญและเวลาตอนเริ่มโหลดของไฟล์ (นับไฟล์รอบจอ/ในจอที่กำลังโหลด) */
+  private readonly startedPri = new Map<string, { pri: number; at: number }>();
   /** (G9.78 1.1) ทิศที่กล้องกำลังเลื่อนตามตัวเรา · undefined = ยืนนิ่ง */
   private heading: { x: number; y: number } | undefined;
   private lastCentre: { x: number; y: number } | undefined;
@@ -696,7 +701,7 @@ export class MapArt {
       if (best === undefined) return;
       const q = this.queue.get(best)!;
       this.queue.delete(best);
-      this.startedPri.set(best, q.pri);
+      this.startedPri.set(best, { pri: q.pri, at: performance.now() });
       this.start(best, q.w, q.h, q.pri, q.px);
     }
   }
@@ -704,7 +709,7 @@ export class MapArt {
   /**
    * ไฟล์ที่ควรเริ่มต่อไป: ไฟล์ในจอ ภาพพื้นรวม และเงา ตามลำดับความสำคัญก่อนเสมอ
    * (G9.78 1.1) ไฟล์รอบจอ: rank น้อยก่อน (ใกล้กล้อง · เดินอยู่ = เฉพาะด้านที่เดินไป ด้านอื่นรอจนหยุดเดิน ดู requestView)
-   * ไม่เกิน RING_SLOTS ไฟล์ ไม่เริ่มระหว่างไฟล์ในจอยังโหลด และไม่เริ่มใน RING_OPEN_WAIT_MS แรกหลังจอโหลดเปิด
+   * ไม่เกิน RING_SLOTS ไฟล์ ไม่เริ่มระหว่างไฟล์ในจอยังโหลด (ไม่เกิน RING_INVIEW_HOLD_MS) และไม่เริ่มใน RING_OPEN_WAIT_MS แรกหลังจอโหลดเปิด
    */
   private pick(): string | undefined {
     let best: string | undefined;
@@ -730,12 +735,14 @@ export class MapArt {
       }
     }
     if (best !== undefined) return best;
-    if (ring === undefined || this.ringFrom > performance.now()) return undefined;
+    const now = performance.now();
+    if (ring === undefined || this.ringFrom > now) return undefined;
     let ringBusy = 0;
     for (const file of this.pending.keys()) {
-      const p = this.startedPri.get(file);
-      if (p === PRI.tileInView || p === PRI.spriteInView) return undefined;
-      if (p !== undefined && p >= PRI.tileNear) ringBusy++;
+      const s = this.startedPri.get(file);
+      if (!s) continue;
+      if ((s.pri === PRI.tileInView || s.pri === PRI.spriteInView) && now - s.at < RING_INVIEW_HOLD_MS) return undefined;
+      if (s.pri >= PRI.tileNear) ringBusy++;
     }
     return ringBusy < RING_SLOTS ? ring : undefined;
   }

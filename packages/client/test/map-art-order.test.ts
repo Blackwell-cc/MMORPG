@@ -232,3 +232,24 @@ test("G9.78 1.1 MapArt: a queued file that is no longer near the view leaves the
   assert.equal(queue.has("ground/4-1.webp"), false);
   assert.ok(queue.has("ground/7-3.webp"), "ชิ้นที่ยังอยู่ใกล้ยังรอคิว");
 });
+
+test("G9.78 1.1 MapArt: a file in view that has been loading for 15 s no longer holds back the ring (a map file has no time limit, so a hung download would block it for good)", () => {
+  const { art, started, pending, finish, before, wait } = opened();
+  wait();
+  art.update(ARRIVAL);
+  finish([...pending.keys()]);
+  finish([...pending.keys()]);
+  // ไปทางซ้าย 1000 (กล้องกระโดด): 3-4 3-5 เข้าจอ เริ่มทันที แล้วค้าง (ไม่จบไม่พลาด)
+  art.update(shift(-1000));
+  const hung = ["ground/3-4.webp", "ground/3-5.webp"];
+  assert.ok(hung.every((f) => pending.has(f)));
+  const n = started.length;
+  art.update(shift(-1000));
+  assert.equal(started.length, n, "ไฟล์ในจอเพิ่งเริ่ม: รอบจอรอ");
+  const at = (art as unknown as { startedPri: Map<string, { pri: number; at: number }> }).startedPri;
+  for (const f of hung) at.get(f)!.at -= 15001;
+  art.update(shift(-1000));
+  assert.ok(started.length > n, "ค้างเกิน 15 วินาที: รอบจอเริ่มต่อ");
+  assert.ok(started.length - n <= 3, "ยังไม่เกิน 3 ช่อง");
+  void before;
+});
