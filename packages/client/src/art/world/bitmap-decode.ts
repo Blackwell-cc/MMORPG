@@ -6,19 +6,25 @@
 // → ส่งงานไปเธรดถอดรหัส (bitmap-worker.ts) ได้ ImageBitmap ตัวเดียวกัน (ตัวเลือกเดียวกัน) โอนกลับมาแบบไม่คัดลอก
 // ไม่มี Worker / Worker เปิดไม่ได้ / ?bitmapworker=0 = ทำในเธรดหลักแบบเดิมทุกอย่าง
 // (G9.77) ไบต์ที่มาถึงระหว่างโหลด: onBytes ของผู้เรียก + lastDecodeBytesAt() ให้จอโหลดเปลี่ยนแมพรู้ว่าเน็ตยังมา
-import { readCounted } from "./fetch-bytes.ts";
+// (G9.78) warm(url): ดาวน์โหลดอย่างเดียวให้ไฟล์ไปรอในแคชของเบราว์เซอร์ (โหลดแมพถัดไปล่วงหน้า) ไม่นับเป็นงานถอดรหัส
+//   (inFlight) และไม่ขยับนาฬิกาไบต์ของจอโหลด
+import { drain, readCounted } from "./fetch-bytes.ts";
 
 export type DecodePriority = "high" | "low";
 
 export type DecodeRequest =
   | { t: "go"; id: number; url: string; opts: ImageBitmapOptions; priority: DecodePriority }
+  /** (G9.78) ดาวน์โหลดอย่างเดียว (ความสำคัญต่ำ) */
+  | { t: "warm"; id: number; url: string }
   | { t: "stop"; id: number };
 
 export type DecodeReply =
   | { id: number; bitmap: ImageBitmap }
   | { id: number; error: string }
   /** (G9.77) ไบต์ที่ได้แล้วของไฟล์นี้ (ระหว่างโหลด ยังไม่ใช่คำตอบสุดท้าย) */
-  | { id: number; loaded: number; total: number };
+  | { id: number; loaded: number; total: number }
+  /** (G9.78) ดาวน์โหลดล่วงหน้าเสร็จ: ไบต์ที่อ่านได้ */
+  | { id: number; warmed: number };
 
 /** (G9.77) ไบต์ที่ได้แล้ว / ทั้งไฟล์ (รู้ขนาดจริงเท่านั้น) */
 export type OnBytes = (loaded: number, total: number) => void;
@@ -41,6 +47,13 @@ export const decodeOnMainThread: Decode = async (url, opts, priority, signal, on
   return createImageBitmap(blob, opts);
 };
 
+/** (G9.78) ทางเดิมของ warm: ดาวน์โหลดในเธรดหลัก (อ่านแล้วทิ้ง) */
+export async function warmOnMainThread(url: string, signal: AbortSignal): Promise<number> {
+  const res = await fetch(url, { signal, priority: "low" } as RequestInit);
+  if (!res.ok) throw new Error(`${url} ${res.status}`);
+  return drain(res);
+}
+
 const abortError = (): Error => {
   const e = new Error("ยกเลิกการโหลดภาพ");
   e.name = "AbortError";
@@ -61,6 +74,8 @@ export class BitmapDecoder {
   private broken = false;
   private nextId = 0;
   private readonly waiting = new Map<number, Waiting>();
+  /** (G9.78) งานดาวน์โหลดล่วงหน้าที่รอคำตอบ (แยกจาก waiting: ไม่นับใน inFlight) */
+  private readonly warming = new Map<number, { resolve(n: number): void; reject(e: unknown): void; retry(): void }>();
   /** งานที่ส่งไปเธรดถอดรหัส / ที่ทำในเธรดหลัก (ไว้รายงานใน __upclassMapArt) */
   readonly stat = { worker: 0, main: 0 };
   /** (G9.77) เวลาที่ไบต์ของไฟล์ไหนก็ได้มาถึงล่าสุด (นาฬิกาเดียวกับ now) · ยังไม่เคย = -Infinity */
@@ -115,6 +130,46 @@ export class BitmapDecoder {
     });
   };
 
+  /**
+   * (G9.78) ดาวน์โหลด url ให้ไปรอในแคชของเบราว์เซอร์ (ความสำคัญต่ำ ไม่ถอดรหัส) · คืนไบต์ที่อ่านได้
+   * ยกเลิกด้วย signal (ได้ AbortError) · ไม่มี Worker / Worker ล่ม = ทำในเธรดหลัก
+   */
+  warm(url: string, signal: AbortSignal, fallback: (url: string, signal: AbortSignal) => Promise<number> = warmOnMainThread): Promise<number> {
+    const w = this.ensureWorker();
+    if (!w) return fallback(url, signal);
+    if (signal.aborted) return Promise.reject(abortError());
+    const id = ++this.nextId;
+    return new Promise<number>((resolve, reject) => {
+      const onAbort = (): void => {
+        if (!this.warming.delete(id)) return;
+        this.worker?.postMessage({ t: "stop", id });
+        reject(abortError());
+      };
+      signal.addEventListener("abort", onAbort, { once: true });
+      const done = (): void => signal.removeEventListener("abort", onAbort);
+      this.warming.set(id, {
+        resolve: (n) => {
+          done();
+          resolve(n);
+        },
+        reject: (e) => {
+          done();
+          reject(e);
+        },
+        retry: () => {
+          done();
+          fallback(url, signal).then(resolve, reject);
+        },
+      });
+      w.postMessage({ t: "warm", id, url });
+    });
+  }
+
+  /** (G9.78) งานดาวน์โหลดล่วงหน้าที่ยังรอคำตอบ */
+  get warmInFlight(): number {
+    return this.warming.size;
+  }
+
   /** งานที่ยังรอคำตอบจากเธรดถอดรหัส */
   get inFlight(): number {
     return this.waiting.size;
@@ -140,6 +195,16 @@ export class BitmapDecoder {
   }
 
   private reply(r: DecodeReply): void {
+    const warm = this.warming.get(r.id);
+    if (warm) {
+      if ("loaded" in r) return;
+      this.warming.delete(r.id);
+      if ("warmed" in r) warm.resolve(r.warmed);
+      else if ("error" in r) warm.reject(new Error(r.error));
+      else r.bitmap.close();
+      return;
+    }
+    if ("warmed" in r) return;
     const job = this.waiting.get(r.id);
     if ("loaded" in r) {
       job?.bytes(r.loaded, r.total);
@@ -162,8 +227,9 @@ export class BitmapDecoder {
     this.broken = true;
     this.worker?.terminate?.();
     this.worker = undefined;
-    const jobs = [...this.waiting.values()];
+    const jobs = [...this.waiting.values(), ...this.warming.values()];
     this.waiting.clear();
+    this.warming.clear();
     for (const j of jobs) j.retry();
   }
 }

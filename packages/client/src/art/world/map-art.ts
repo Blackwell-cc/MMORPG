@@ -174,6 +174,13 @@ interface Entry {
 }
 
 /** ตัวเลขไว้ตรวจการโหลดพื้นระหว่างเดิน (?fps=1 และ e2e) */
+/** (G9.78) ไฟล์ที่ MapArt จะขอในกล้องหนึ่ง: ที่อยู่เต็ม (ตรงกับที่ถอดรหัสจริง) + ลำดับความสำคัญ (inView = จอโหลดรอไฟล์นี้) */
+export interface PlannedFile {
+  url: string;
+  pri: number;
+  inView: boolean;
+}
+
 export interface MapArtStats {
   ready: boolean;
   tilesShown: number;
@@ -332,13 +339,60 @@ export class MapArt {
   private stat = { loads: 0, releases: 0, failures: 0, tilesShown: 0, tilesFallback: 0, propsDrawn: 0, redecodes: 0 };
   private disposed = false;
 
+  /** (G9.78) manifest โหลดเสร็จ (สำเร็จหรือพลาด) */
+  private readonly loaded: Promise<void>;
+  /** (G9.78) โหมดวางแผน (planArrival): ไฟล์ที่จะขอ → ลำดับความสำคัญ แทนการโหลด */
+  private readonly planned: Map<string, number> | undefined;
+
   constructor(
     readonly layout: MapLayout,
     private readonly scale: () => number,
+    planOnly = false,
   ) {
     this.base = `${import.meta.env.BASE_URL}${MAP_ART_DIRS[layout.id] ?? ""}`;
     this.fadeV69 = (MAP_ART_DIRS[layout.id] ?? "").endsWith("v69/");
-    void this.loadManifest();
+    this.planned = planOnly ? new Map() : undefined;
+    this.loaded = this.loadManifest();
+  }
+
+  /**
+   * (G9.78) ไฟล์ภาพที่แมพนี้ใช้ในกล้องขนาด view ที่จุด at เรียงตามลำดับที่ MapArt จะโหลด (ไว้โหลดล่วงหน้า)
+   * อ่าน manifest จริงแล้วเลือกไฟล์ด้วย update() ตัวเดียวกับตอนเล่น ที่อยู่ไฟล์จึงตรงกับตอนเข้าแมพ (ใช้แคชเดียวกัน)
+   * ไม่ถอดรหัส ไม่เก็บภาพ · แมพแยกชิ้นไม่เอาภาพพื้นรวม (ใช้รองชิ้นหลังจอเปิด และโหลดไว้ตั้งแต่เข้าเกม)
+   */
+  static async planArrival(layout: MapLayout, scale: () => number, at: { x: number; y: number }, view: { width: number; height: number }): Promise<PlannedFile[]> {
+    const art = new MapArt(layout, scale, true);
+    try {
+      await art.loaded;
+      return art.plannedFiles(at, view);
+    } finally {
+      art.dispose();
+    }
+  }
+
+  /** (G9.78) โหมดวางแผน: ไฟล์ที่ update() ขอเมื่อกล้องขนาด view อยู่กลางจุด at (ชิดขอบแมพแบบกล้องจริง) */
+  plannedFiles(at: { x: number; y: number }, view: { width: number; height: number }): PlannedFile[] {
+    const m = this.manifest;
+    if (!m || !this.planned) return [];
+    const w = Math.min(view.width, m.width);
+    const h = Math.min(view.height, m.height);
+    const x = Math.max(0, Math.min(m.width - w, at.x - w / 2));
+    const y = Math.max(0, Math.min(m.height - h, at.y - h / 2));
+    this.update({ x, y, width: w, height: h });
+    const painted = !!this.layout.paintedInGround;
+    // จอโหลดรอ: ชิ้นพื้นในจอ ภาพในจอ เงา (ภาพแผนที่ย่อไม่รอ) · แมพที่วาดทั้งแมพในภาพเดียว (เมือง) = ภาพนั้นคือพื้น
+    // ไฟล์ที่จอโหลดรอมาก่อน แล้วค่อยไฟล์รอบจอ
+    const waited = (file: string, pri: number): boolean =>
+      pri === PRI.tileInView || pri === PRI.spriteInView || pri === PRI.shadow || (painted && file === this.groundPicture);
+    return [...this.planned]
+      .filter(([file]) => painted || file !== this.groundPicture)
+      .map(([file, pri]) => ({ url: absoluteUrl(this.urlOf(file)), pri, inView: waited(file, pri) }))
+      .sort((p, q) => Number(q.inView) - Number(p.inView) || p.pri - q.pri);
+  }
+
+  /** (G9.78) ไฟล์ที่รอคิวหรือกำลังโหลดอยู่ (การโหลดแมพถัดไปล่วงหน้ารอจนเป็น 0) */
+  get busyFiles(): number {
+    return this.queue.size + this.pending.size;
   }
 
   /**
@@ -575,6 +629,11 @@ export class MapArt {
 
   /** ขอภาพ (ถ้ายังไม่มี) เข้าคิวตามลำดับความสำคัญ · ขอซ้ำด้วยเลขที่น้อยกว่า = เลื่อนคิวขึ้น · px = ย่อเป็นขนาดพิกเซลนี้ตรง ๆ */
   private request(file: string, worldW?: number, worldH?: number, pri: number = PRI.spriteNear, px?: [number, number]): void {
+    if (this.planned) {
+      const had = this.planned.get(file);
+      if (had === undefined || pri < had) this.planned.set(file, pri);
+      return;
+    }
     if (this.pending.has(file) || this.disposed) return;
     const have = this.cache.get(file);
     if (have && !this.wantsSharper(file, have, worldW, worldH)) return;

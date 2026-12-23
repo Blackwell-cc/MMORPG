@@ -26,6 +26,10 @@ const RIGS: Readonly<Record<RigFamily, typeof drawGlade>> = { glade: drawGlade, 
 
 /** แผ่นภาพ 3 × 2 ช่องละ 512 → ช่องแยก (โหลดครั้งเดียวต่อหน้า ระหว่างโหลดวาดสไลม์เดิมแทน) */
 const ATLAS_URL = `${import.meta.env?.BASE_URL ?? "/"}art/youngleaf/concepts.png`;
+/** (G9.78) ที่อยู่แผ่นภาพมอนทุ่ง (โหลดล่วงหน้าก่อนเข้าทุ่ง ที่อยู่ต้องตรงกับที่โหลดจริงเพื่อใช้แคชเดียวกัน) */
+export function youngleafAtlasUrl(): string {
+  return ATLAS_URL;
+}
 let cells: HTMLCanvasElement[] | undefined;
 let loading = false;
 /** (G9.77) แผ่นภาพโหลดพลาด: ไม่ขอซ้ำทุกเฟรม รอ retryYoungleafAtlas() */

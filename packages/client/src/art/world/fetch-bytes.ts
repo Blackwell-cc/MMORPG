@@ -24,3 +24,18 @@ export async function readCounted(res: Response, onBytes: (loaded: number, total
   }
   return new Blob(chunks as BlobPart[], { type: res.headers.get("content-type") ?? "" });
 }
+
+/**
+ * (G9.78) อ่านเนื้อไฟล์ให้จบแล้วทิ้ง (โหลดล่วงหน้า): ไฟล์ไปอยู่ในแคชของเบราว์เซอร์ ไม่เก็บไบต์หรือภาพไว้ในหน่วยความจำของเกม
+ * คืนจำนวนไบต์ที่อ่านได้ · อ่านขาดกลางทาง = โยน error (ยกเลิกด้วย signal ของ fetch ได้)
+ */
+export async function drain(res: Response): Promise<number> {
+  if (!res.body) return (await res.arrayBuffer()).byteLength;
+  const reader = res.body.getReader();
+  let n = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return n;
+    n += value.byteLength;
+  }
+}

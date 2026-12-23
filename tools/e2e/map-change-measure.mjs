@@ -18,6 +18,8 @@
 //   --net kbps:ms     line speed and latency during each leg, page and decode worker both (default: not slowed)
 //   --throttle-from-start  slow the line (and CPU) from page load, not only during the legs (G9.78: time spent in a map counts)
 //   --dwell S         stand still S seconds in the start map before each leg (G9.78: preload while the player is in town)
+//                     frame times while standing are kept in the row (dwellFrames: p50/p95/p99/max ms, frames over 50 ms)
+//   --query k=v&k=v   extra page parameters, e.g. --query preload=0 (G9.78: preload off, to compare)
 //   --timeout S       give up a leg after S seconds (default 150)
 //   --size WxH        window size (default 1366x768) · --label L (file name prefix) · --chrome <path>
 // Writes rows.json (one row per leg), files-<from>-<to>.json (every request of the leg), enter-log.json and screenshots.
@@ -45,11 +47,12 @@ const LEG_TIMEOUT = Number(opt("timeout", "150")) * 1000;
 const LABEL = opt("label", path.basename(OUT));
 const [VW, VH] = opt("size", "1366x768").split("x").map(Number);
 const WARP = args.includes("--warp");
+const QUERY = opt("query", "");
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const T0 = Date.now();
 const log = (...m) => console.log(`[${((Date.now() - T0) / 1000).toFixed(1).padStart(6)}s]`, ...m);
-const GAME = `${CLIENT}/?slot=mc&name=${encodeURIComponent("ย้ายแมพ" + String(Date.now()).slice(-5))}&mute=1&port=${PORT}`;
+const GAME = `${CLIENT}/?slot=mc&name=${encodeURIComponent("ย้ายแมพ" + String(Date.now()).slice(-5))}&mute=1&port=${PORT}${QUERY ? "&" + QUERY : ""}`;
 
 const freePort = () => new Promise((res, rej) => { const s = net.createServer(); s.unref(); s.on("error", rej); s.listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => res(port)); }); });
 const chrome = [opt("chrome", process.env.CHROME_PATH), "C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
@@ -170,7 +173,12 @@ const PROBE_INIT = `(() => {
     return { map: s.mapId, shown: a ? a.tilesShown : null, bare: a ? a.tilesFallback : null, pending: a ? a.tilesPending : null,
       monsters: mons.length, monstersMissing: mons.filter((x) => !x).length };
   }
+  // (G9.78) frame times of the whole page, reset at each dwell start (town frames with preload on vs off)
+  st.gaps = []; st.lastFrame = 0;
   function frame() {
+    const tf = performance.now();
+    if (st.lastFrame) st.gaps.push(tf - st.lastFrame);
+    st.lastFrame = tf;
     try {
       const sc = __upclass.town.transferScreen && __upclass.town.transferScreen();
       const now = performance.now();
@@ -196,7 +204,14 @@ for (const [from, to] of ROUTE) {
   if (here !== from) { log("not at", from, "but", here); rows.push({ from, to, error: `at ${here}` }); break; }
   // (G9.78) stand still in the start map first: the map files of the next map may load meanwhile
   const dwellFrom = Date.now();
-  if (DWELL > 0) { log("standing in", from, "for", DWELL / 1000, "s"); await sleep(DWELL); }
+  let dwellFrames = null;
+  if (DWELL > 0) {
+    log("standing in", from, "for", DWELL / 1000, "s");
+    await ev("(window.__mc.gaps = [], true)");
+    await sleep(DWELL);
+    dwellFrames = await ev(`(() => { const g = window.__mc.gaps.slice().sort((a, b) => a - b), q = (p) => +(g[Math.min(g.length - 1, Math.floor(p * g.length))] ?? 0).toFixed(1);
+      return { frames: g.length, p50: q(0.5), p95: q(0.95), p99: q(0.99), max: +(g[g.length - 1] ?? 0).toFixed(1), over50: g.filter((x) => x > 50).length }; })()`).catch(() => null);
+  }
   const preload = await ev("globalThis.__upclassPreload ? __upclassPreload() : null").catch(() => null);
   const before = await ev("__mc.rows.length");
   if (!FROM_START) await throttle(true);
@@ -253,6 +268,8 @@ for (const [from, to] of ROUTE) {
       biggest: [...during].sort((x, y) => (y.kb ?? 0) - (x.kb ?? 0)).slice(0, 8).map((f) => `${f.k}:${f.u.split("/").slice(-2).join("/")} ${((f.kb ?? 0) / 1000).toFixed(2)}MB ${f.s}→${f.e ?? "?"}s`) },
     // (G9.78) what the preload had loaded before the leg (null = this build has no preload hook)
     preload,
+    dwellFrames,
+    query: QUERY || null,
     ticketToArrive: last?.arrivedAt ? Math.round(last.arrivedAt - last.at) : null,
     warnings: [...new Set(warnings)].slice(0, 4),
   };

@@ -198,6 +198,8 @@ export interface WorldRenderer {
   retryArt?(): number;
   /** (G9.78) จอโหลดขึ้นอยู่: ภาพแมพโหลดเฉพาะของในจอที่จุดมาถึง ของรอบจอรอจนจอเปิด */
   setArrivalFocus?(on: boolean): void;
+  /** (G9.78) เรียกทุกเฟรม: แมพที่อยู่ + แมพที่ควรโหลดไฟล์ไว้ล่วงหน้า (ไม่มี = undefined) */
+  preloadNext?(here: string | undefined, next: string | undefined): void;
   outfitPortrait?(): PlayerStats["outfitPortrait"];
   rangedPortrait?(archer: boolean): PlayerStats["rangedPortrait"];
   rangedCast?(e: import("@upclass/shared").ActionEvent, elapsed: number): void;

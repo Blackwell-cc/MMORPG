@@ -2,8 +2,10 @@ import { paintMageCast, paintMageGround, paintMageImpact, paintMageStatus } from
 import { trialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import type { HitEvent } from "@upclass/shared";
 import { ForestView, retryForestSheets } from "./forest-view.ts";
-import { lastSheetBytesAt } from "./sheet-fetch.ts";
-import { lastDecodeBytesAt } from "./bitmap-decode.ts";
+import { lastSheetBytesAt, sheetsInFlight } from "./sheet-fetch.ts";
+import { absoluteUrl, lastDecodeBytesAt, sharedBitmapDecoder } from "./bitmap-decode.ts";
+import { MapPreloader } from "../../logic/map-preload.ts";
+import { layoutFor } from "../../logic/map-collision.ts";
 // ตัววาดโลกด้วยภาพที่เจ้าของอนุมัติ: วาดลงผืนผ้าใบ 2D ที่วางทับกล้อง Phaser ด้วยฟังก์ชันวาดของ Codex
 // ทำไมใช้ผืนผ้าใบ 2D: ภาพต้นแบบของ Codex ทั้งตัวละคร เอฟเฟกต์ เลข และเสียง เขียนด้วย Canvas 2D
 // เรียกโค้ดเดิมได้ตรงตัว จึงได้ภาพตรงต้นแบบที่สุดโดยไม่วาดใหม่ Phaser ยังดูแลฉาก กล้อง และการกดปุ่มเหมือนเดิม
@@ -86,7 +88,7 @@ import { markers as rallyMarkers } from "./codex/warrior-v99g/warrior-play-v103/
 import { trainingCapOn, lookBits, type WornGear } from "../../logic/warrior-look.ts";
 import { MarkArt } from "./archer-mark.ts";
 import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
-import { retryYoungleafAtlas, YoungleafView } from "./youngleaf-view.ts";
+import { retryYoungleafAtlas, YoungleafView, youngleafAtlasUrl } from "./youngleaf-view.ts";
 import { splitDamage, YOUNGLEAF_LOOKS, youngleafKey } from "./youngleaf-look.ts";
 import { CENTER, monsterTag, placeFor, SFX, sfxFor, type SfxPlace } from "./sfx-bank.ts";
 import { toDemo, UNIT } from "./units.ts";
@@ -187,6 +189,17 @@ function makeMixer(audio: AudioContext): Record<SoundGroup, { gain: GainNode; au
 const CALM = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** ชั้นท่าพุ่งอ่านค่านี้ทุกเฟรม (ผู้เล่นเปลี่ยนการตั้งค่าเครื่องแล้วเห็นผลทันที · e2e จำลองได้โดยไม่โหลดหน้าใหม่) */
 const REDUCED_MOTION = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : undefined;
+/** (G9.78) ?preload=0 = ไม่โหลดแมพถัดไปล่วงหน้า (เทียบเวลาเปลี่ยนแมพ/เฟรมแบบเปิด-ปิด) */
+const PRELOAD_OFF = typeof location !== "undefined" && new URLSearchParams(location.search).get("preload") === "0";
+/** (G9.78) เบราว์เซอร์/ผู้เล่นตั้งประหยัดเน็ต (อ่านทุกครั้ง ผู้เล่นเปลี่ยนระหว่างเล่นได้) */
+function saveData(): boolean {
+  return typeof navigator !== "undefined" && (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
+}
+/**
+ * (G9.78) แผ่นภาพมอนที่แมพนี้ต้องใช้ตอนจอโหลดเปิด (โหลดล่วงหน้าพร้อมภาพแมพ) · ทุ่งใบอ่อน = สไลม์ (ไม่มีแผ่นภาพ) + มอนใบอ่อน
+ * (shared/src/data/slime.ts YOUNGLEAF_SITES) · ป่า/แมพอื่นยังไม่ใส่ (ForestView โหลดแผ่นตอนสร้างมอน งานต่อ)
+ */
+const MONSTER_SHEETS: Readonly<Record<string, readonly (() => string)[]>> = { "meadow-01": [youngleafAtlasUrl] };
 /** ระยะ (พิกเซลโลก) ที่ได้ยินเสียงของคนอื่นหรือมอน */
 const HEAR_RANGE = 700;
 
@@ -256,6 +269,21 @@ export class ArtWorld implements WorldRenderer {
   private props: PropLayer | undefined;
   /** (G9.78) จอโหลดบังแมพอยู่ (ฉากตั้งทุกเฟรม): ภาพแมพโหลดเฉพาะของในจอที่จุดมาถึง */
   private arrivalFocus = false;
+  /** (G9.78) โหลดไฟล์ของแมพถัดไปล่วงหน้าตอนแมพนี้ว่าง (?preload=0 ปิด) · ฉากบอกแมพถัดไปทุกเฟรมผ่าน preloadNext */
+  private readonly preloader = PRELOAD_OFF
+    ? undefined
+    : new MapPreloader({
+        busy: () => {
+          const art = this.props?.art;
+          return this.arrivalFocus || sheetsInFlight() > 0 || sharedBitmapDecoder().inFlight > 0 || (!!art && (!art.ready || art.busyFiles > 0));
+        },
+        urgent: () => {
+          const a = this.props?.art?.arrivalItems();
+          return !!a && a.total - a.done - a.failures > 0.001;
+        },
+        plan: (to, from) => this.arrivalFiles(to, from),
+        warm: (url, signal) => sharedBitmapDecoder().warm(url, signal),
+      });
   /** ระยะยกป้ายชื่อล่าสุด (ไว้ให้ e2e อ่าน) */
   /** ป้ายชื่อล่าสุด (ไว้ให้ e2e ตรวจว่าไม่ทับกัน) · กล่อง = ตำแหน่งหลังยกแล้ว พิกเซลโลก */
   /** (G15.16) ระยะยกป้ายชื่อของแต่ละคนในเฟรมนี้ (คำว่าหลบยึดเหนือป้ายที่ยกแล้ว) */
@@ -366,6 +394,8 @@ export class ArtWorld implements WorldRenderer {
     (globalThis as { __upclassMapArt?: () => MapArtStats | undefined }).__upclassMapArt = () => this.mapArtStats();
     // ลำดับภาพที่โหลดเสร็จของแมพปัจจุบัน (ไว้ตรวจว่าพื้นในจอมาก่อนภาพอาคาร) · 13 ธ.ค.
     (globalThis as { __upclassMapArtOrder?: () => unknown }).__upclassMapArtOrder = () => this.props?.art?.loadOrder();
+    // (G9.78) อ่านอย่างเดียว: การโหลดแมพถัดไปล่วงหน้า (tools/e2e/map-change-measure.mjs บันทึกตอนเริ่มเปลี่ยนแมพ)
+    (globalThis as { __upclassPreload?: () => unknown }).__upclassPreload = () => this.preloader?.stats() ?? { off: true };
     (globalThis as { __upclassPlates?: () => unknown }).__upclassPlates = () => this.plateLifts;
     // (G15.5) อ่านอย่างเดียว: ระดับจริงของแต่ละกลุ่มเสียง ให้ทดสอบแบบ ?mute=1 ตรวจว่าค่าที่ตั้งถึงทางเสียงโดยไม่ต้องได้ยิน
     (globalThis as { __upclassSound?: () => unknown }).__upclassSound = () => ({
@@ -376,6 +406,7 @@ export class ArtWorld implements WorldRenderer {
   }
 
   destroy(): void {
+    this.preloader?.stop();
     this.scene.game.events.off(Phaser.Core.Events.POST_RENDER, this.onRender);
     window.removeEventListener("pointerdown", this.onGesture);
     window.removeEventListener("keydown", this.onGesture);
@@ -455,6 +486,29 @@ export class ArtWorld implements WorldRenderer {
   private decodeScale(): number {
     const v = this.scene.registry.get(DECODE_SCALE_KEY) as number | undefined;
     return typeof v === "number" && v > 0 ? v : this.scene.cameras.main.zoom;
+  }
+
+  /**
+   * (G9.78) เรียกทุกเฟรม: here = แมพที่ตัวเราอยู่ · next = แมพที่ควรโหลดล่วงหน้า (logic/map-preload.ts preloadTarget)
+   * เบราว์เซอร์บอกว่าประหยัดเน็ต (Save-Data) = ไม่โหลดล่วงหน้า
+   */
+  preloadNext(here: string | undefined, next: string | undefined): void {
+    this.preloader?.tick(here, saveData() ? undefined : next);
+  }
+
+  /**
+   * (G9.78) ไฟล์ที่จอแรกของแมพ to (มาจาก from) ต้องใช้ เรียงตามที่ควรโหลดก่อน: ภาพแมพในจอ → แผ่นภาพมอน → ภาพแมพรอบจอ
+   * จุดมาถึงเหมือนเซิร์ฟเวอร์ (server/src/world/links.ts arrivalPoint): ประตูของแมพ to ที่ชี้กลับมา from ไม่มี = จุดเกิด
+   */
+  private async arrivalFiles(to: string, from: string): Promise<string[]> {
+    const sheets = (MONSTER_SHEETS[to] ?? []).map((u) => absoluteUrl(u()));
+    const layout = layoutFor(to);
+    if (!layout || !hasMapArt(to)) return sheets;
+    const back = layout.links?.find((l) => l.to === from);
+    const at = back ? back.arrive : layout.spawn;
+    const cam = this.scene.cameras.main.worldView;
+    const files = await MapArt.planArrival(layout, () => Math.min(2, window.devicePixelRatio || 1) * this.decodeScale(), at, { width: cam.width, height: cam.height });
+    return [...files.filter((f) => f.inView).map((f) => f.url), ...sheets, ...files.filter((f) => !f.inView).map((f) => f.url)];
   }
 
   /**

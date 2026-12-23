@@ -24,6 +24,11 @@ export interface SheetFetchDeps {
   revokeObjectURL?: (url: string) => void;
 }
 
+/** (G9.78) แผ่นภาพที่กำลังดาวน์โหลดอยู่ (การโหลดล่วงหน้ารอจนเป็น 0) */
+export function sheetsInFlight(): number {
+  return inflight.size;
+}
+
 /** เวลา (performance.now) ที่ไบต์ของแผ่นภาพมาถึงล่าสุด · ยังไม่เคย = -Infinity */
 export function lastSheetBytesAt(): number {
   return bytesAt;

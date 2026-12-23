@@ -84,6 +84,7 @@ import { aimAngle, pickNearestTarget, type TargetCandidate } from "../logic/targ
 import { formatSeconds, itemName, QUIET_REJECTS, rejectText, TH, type LinkStatus } from "../logic/text-th.ts";
 import { menuShortcut } from "../logic/menu-shortcuts.ts";
 import { gateLegs, WorldJourney } from "../logic/world-journey.ts";
+import { preloadTarget } from "../logic/map-preload.ts";
 import { worldMapMarkers } from "../logic/world-map.ts";
 import { isTownMap, nearestInteractable, newlyCompleted, npcAt, questLines, townNpcs, withinTalkRange, type TrackerLine } from "../logic/town.ts";
 import { QuestBoard, TalkDialog } from "../ui/town-panels.ts";
@@ -1017,6 +1018,16 @@ export class FieldScene extends Phaser.Scene {
     }
     // (G9.78) จอโหลดขึ้นอยู่ (เข้าเกม/เปลี่ยนแมพ): ภาพแมพโหลดเฉพาะของในจอที่จุดมาถึง ของรอบจอรอจนจอเปิด
     this.world.setArrivalFocus?.(!!this.arrival || !!this.transferScreen?.isShown);
+    // (G9.78) โหลดไฟล์ของแมพถัดไปไว้ล่วงหน้าตอนแมพนี้ว่าง: นำทางอยู่ = แมพถัดไปของเส้นทาง · เมือง = ทุ่ง
+    // นอกนั้น = ประตูที่กำลังเดินไปหรือยืนใกล้ (logic/map-preload.ts)
+    if (this.world.preloadNext) {
+      const target = preloadTarget(this.mapId, this.selfPos(), {
+        journeyTo: this.journey?.current?.to,
+        gates: layoutFor(this.mapId)?.links ?? [],
+        heading: this.clickMove.route?.at(-1),
+      });
+      this.world.preloadNext(this.mapId || undefined, target);
+    }
     this.playQueuedSwing(now);
     this.updateTelegraphs(serverNow, now);
     // Esc อ่านครั้งเดียวต่อเฟรม (หยิบได้ครั้งเดียวต่อการกด) แล้วแจกให้ทุกแผงที่ปิดด้วย Esc
