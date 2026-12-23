@@ -22,6 +22,7 @@
 //   g3. ประตูขาเข้า (FARM_CROWD[แมพ].entrance): เดินด้วยตัวนำทางของเกมออกไปแมพข้าง แล้วกลับเข้ามาทางประตูนี้
 //       มาถึงแล้วยืนนิ่ง 5 วินาที: ไม่โดนตี (HP ไม่ลด) · มอนที่ใกล้สุด · ภาพ g3-arrival
 //   g4. จากประตูขาเข้าเดินด้วยตัวนำทางไปประตูถัดไป (ประตูอื่นที่ใกล้สุด) ถึงแมพปลายทาง
+//   --auto-only: ทำแค่ f1 g1 g2 f9 (ลองเลเวลอื่น) · g1 g2 บันทึกเลเวลจริงในเกม
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -51,6 +52,8 @@ fs.mkdirSync(OUT, { recursive: true });
 const HTTP_ERRORS = args.includes("--http-errors");
 const LOOK = args.includes("--look");
 const AUTO_MS = Number(opt("auto-sec", "60")) * 1000;
+/** --auto-only (กับ --look): เข้าแมพ แล้วทำแค่ g1 g2 (ยืนกลางฝูง + AUTO) ไว้ลองเลเวลอื่นเร็ว ๆ */
+const AUTO_ONLY = LOOK && args.includes("--auto-only");
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..").replace(/\\/g, "/");
 const RUN = String(Date.now()).slice(-5);
 const NAME = `ฟาร์ม${RUN}`;
@@ -372,7 +375,7 @@ async function lookDense(p0) {
     }
     await page.shot("g2-auto-end");
     await page.eval("(__upclass.scene.auto.stop?.('ทดสอบจบ'), true)").catch(() => {});
-    Object.assign(detail, { kills, expGained: (exp1 ?? 0) - (exp0 ?? 0), refills, stuck, respawns: respawns.slice(0, 8), autoOffAt: offs.slice(0, 3), minPlayerHp: minHp, playerDown: deaths > 0 });
+    Object.assign(detail, { levelInGame: (await myHp())?.level, kills, expGained: (exp1 ?? 0) - (exp0 ?? 0), refills, stuck, respawns: respawns.slice(0, 8), autoOffAt: offs.slice(0, 3), minPlayerHp: minHp, playerDown: deaths > 0 });
     ok = kills > 0 && refills.length === 0 && stuck.length === 0 && offs.length === 0 && deaths === 0;
   } catch (err) {
     detail.error = String(err?.message ?? err);
@@ -455,6 +458,8 @@ try {
   blockedSeen.push(...p0.blocked.map((b) => ({ at: "enter", ...b })));
   log(`มอน ${p0.alive} ตัว · ขนาดแมพ ${p0.width}×${p0.height} · อยู่ในของชน ${p0.blocked.length}`);
 
+  if (AUTO_ONLY) await lookDense(p0);
+  else {
   // f3 ข้างฝูงที่แน่นที่สุด
   {
     const start = await me(page);
@@ -537,6 +542,7 @@ try {
   }
 
   if (LOOK) await lookGates();
+  }
 
   check("f9", "ไม่มี error ในหน้าเว็บ", page.errors.length === 0, page.errors.length ? page.errors.slice(0, 3).join(" | ") : "ไม่มี");
   if (HTTP_ERRORS) {
