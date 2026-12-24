@@ -9,6 +9,7 @@ import type { MonsterAttackStep, MonsterMotion, MonsterTypeDef } from "@upclass/
 import { compileCollision, moveBody, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { angleTo, clamp, distance, type Point } from "@upclass/shared/rules/geometry.ts";
 import type { MonsterShieldDef } from "@upclass/shared/rules/monster-shield.ts";
+import { SHIELD_FLOW } from "@upclass/shared/data/group-combat.ts";
 import { knockbackProgress } from "@upclass/shared/rules/skill-area.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
 import { currentFieldRoomConfig, type GiveUpReset } from "./config.ts";
@@ -114,6 +115,8 @@ export class MonsterBrain {
     return now<this.offBalanceUntil ? 1.5 : this.attack||this.charge ? .8 : 1;
   }
   private attackReadyAt = 0;
+  /** (G3.10) โล่แตกแล้ว: โล่กลับมาเต็มเวลานี้ (หลังสตันจากโล่แตกหาย SHIELD_FLOW.refillAfterStunMs) · 0 = ไม่รอ */
+  private shieldRefillAt = 0;
   private respawnAt = 0;
   /** กำลังเดินกลับบ้านหลังไล่ไกลเกิน leashRadius */
   private returning = false;
@@ -218,6 +221,15 @@ export class MonsterBrain {
   }
 
   /** (G5.14) กระแทกโล่ขัดท่าที่กำลังง้าง: ท่านั้นถูกยกเลิก ไม่มีผลโดน · คืน true ถ้ามีท่าให้ขัด */
+  /**
+   * (G3.10) โล่แตก: สตันถึง until แล้วนับเวลาให้โล่กลับมาเต็มหลังสตันนั้นหาย SHIELD_FLOW.refillAfterStunMs
+   * สตันจากท่าอื่นทีหลังไม่เลื่อนเวลาฟื้น · ถึงเวลาแล้วยังสตันอยู่ โล่ฟื้นตอนสตันหาย
+   */
+  shieldBroke(until: number) {
+    this.stun(until);
+    this.shieldRefillAt = until + SHIELD_FLOW.refillAfterStunMs;
+  }
+
   interrupt(): boolean {
     if (!this.attack) return false;
     this.attack = null;
@@ -375,6 +387,7 @@ export class MonsterBrain {
     this.state.shield = max;
     this.state.shieldMax = max;
     this.state.stunUntil = 0;
+    this.shieldRefillAt = 0;
   }
 
   /** ผู้เล่นหลุดหรือตาย เลิกไล่คนนั้น */
@@ -420,6 +433,11 @@ export class MonsterBrain {
       }
       this.state.stunUntil = 0;
       this.setMode("idle");
+    }
+    // (G3.10) โล่กลับมาเต็มในทีเดียวเมื่อถึงเวลา (แถบเต็มกลับ อ่านง่ายกว่าค่อยๆ เพิ่ม)
+    if (this.shieldRefillAt > 0 && now >= this.shieldRefillAt) {
+      this.shieldRefillAt = 0;
+      if (this.state.shield < this.state.shieldMax) this.state.shield = this.state.shieldMax;
     }
 
     if (this.attack) {

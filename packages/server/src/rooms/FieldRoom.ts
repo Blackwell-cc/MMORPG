@@ -77,6 +77,7 @@ import {
 import { compileCollision, isBlocked, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { angleTo, clamp, distance, isInArea, type Point } from "@upclass/shared/rules/geometry.ts";
 import { applyShieldHit, shieldHitKey } from "@upclass/shared/rules/monster-shield.ts";
+import { GROUP_HITS, groupHitIndex } from "@upclass/shared/data/group-combat.ts";
 import { playerAttackMultiplier } from "@upclass/shared/data/progression.ts";
 import { attackFactor, defenseFactor, referenceCombatStats } from "@upclass/shared/rules/derived-stats.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
@@ -1411,13 +1412,18 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const candidates = [...this.monsterBrains.values()].filter(m =>
       m.alive && !m.shieldedFrom(p) && lineOfSight(this.cfg.sight,cast.origin,m.state));
     const targets = new Set(trialMageTargets(cast.attack,cast.origin,focus,candidates.map(m=>m.state)));
+    const power=this.mageBuffs.get(rt);
+    const boost = (m: MonsterBrain) => {
+      const shock = this.mageShock.get(m);
+      const vulnerable = shock?.spawn === m.spawnSeq && shock.until > this.now ? 1.2 : 1;
+      return vulnerable*(1+(power && power.power>this.now ? power.powerPct : 0)+rt.growth.mageSkillRank("mage541.mastery")*.01);
+    };
     for (const m of candidates) {
       if (!targets.has(m.state)) continue;
-      const shock = this.mageShock.get(m);
-      const power=this.mageBuffs.get(rt);
-      const vulnerable = shock?.spawn === m.spawnSeq && shock.until > this.now ? 1.2 : 1;
-      this.hitMonster(rt,m,h,vulnerable*(1+(power && power.power>this.now ? power.powerPct : 0)+rt.growth.mageSkillRank("mage541.mastery")*.01));
-
+      // (G3.9) เวทเป้าเดี่ยวกระจายรอบจุดโดน · เวทวง เส้น โซ่ โดนหลายตัวอยู่แล้ว ไม่กระจายเพิ่ม
+      const impact = { x: m.state.x, y: m.state.y };
+      this.hitMonster(rt,m,h,boost(m));
+      if (cast.attack.shape === "single") this.splashAround(rt, m, h, impact, (o) => boost(o) * GROUP_HITS.ranged.sidePct / 100);
     }
   }
 
@@ -1600,7 +1606,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       if (result === "hit") {
         if (h.thornRank || h.fireRank || h.seedRank) return this.spreadArrow(rt,m,h);
         if (h.windRank && h.hitIndex === 0) this.splitVolley(rt, m, h, h.windRank);
+        // (G3.9) ลูกธนูและลูกเวทเป้าเดี่ยวกระจายรอบจุดโดน · ยิงกระจาย (volley) แตกเป็นหลายลูกอยู่แล้ว ไม่กระจายเพิ่ม
+        const impact = { x: m.state.x, y: m.state.y };
         this.hitMonster(rt, m, h);
+        if (!h.windRank && h.volleyRank === undefined) this.splashAround(rt, m, h, impact, () => GROUP_HITS.ranged.sidePct / 100);
         if (p.archerTrial) this.finishArrowBeat(rt,h);
       }
       return;
@@ -1609,7 +1618,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const m = h.targetId ? this.monsterBrains.get(h.targetId) : undefined;
       // เป้าต้องยังอยู่ในระยะตอนถึงจังหวะโดน ไม่อย่างนั้นฟันวืด
       if (!m || !m.alive || distance(p, m.state) > h.beat.reach + WARRIOR_COMBAT.reachTolerance) return;
+      const swing: AreaShape = { shape: "cone", x: p.x, y: p.y, radius: h.beat.reach, angle: angleTo(p, m.state), spread: GROUP_HITS.melee.arcDeg * Math.PI / 180 };
       this.hitMonster(rt, m, h);
+      // (G3.9) ตีปกติดาบและ Novice: ตัวอื่นในวงดาบ (พัดหน้าตัวไปทางตัวหลัก รัศมีเท่าระยะตีของจังหวะนี้) โดนด้วย
+      this.groupHits(rt, m, h, (o) => isInArea(swing, o.state.x, o.state.y, o.def.bodyRadius), p, GROUP_HITS.melee.maxTargets, () => GROUP_HITS.melee.sidePct / 100);
       return;
     }
     // (G5.16) ตั้งโล่ คำรามท้ารบ: ไม่มีดาเมจ
@@ -1632,8 +1644,29 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const inside = [...this.monsterBrains.values()]
       .filter((m) => m.alive && isInArea(area, m.state.x, m.state.y, m.def.bodyRadius))
       .sort((a, b) => distance(p, a.state) - distance(p, b.state))
-      .slice(0, WARRIOR_COMBAT.maxTargetsPerBeat);
-    for (const m of inside) if (m.alive) this.hitMonster(rt, m, h);
+      .slice(0, GROUP_HITS.melee.maxTargets);
+    // (G3.9) ตัวใกล้สุดเต็ม ตัวอื่นเท่ากันทุกท่าดาบ (เดิมกวาดโดนเต็มทุกตัว สูงสุด 8)
+    const side = Math.max(GROUP_HITS.melee.sidePct / 100, h.beat.sideFactor ?? 0);
+    inside.forEach((m, i) => { if (m.alive) this.hitMonster(rt, m, h, i > 0 ? side : 1); });
+  }
+
+  /**
+   * (G3.9 แชมป์ ทีม H 25 ธ.ค.) ตีหมู่: มอนตัวอื่นที่ inside บอกว่าโดน เรียงจากใกล้ from รวมตัวหลักไม่เกิน max ตัว · เซิร์ฟเวอร์เลือกเอง
+   * ฮิตข้างได้รหัสจังหวะของตัวเอง (groupHitIndex) ดาเมจคูณ factorOf และไม่นับสะสม (hitMonster group)
+   */
+  private groupHits(rt: PlayerRuntime, main: MonsterBrain, h: PendingHit, inside: (m: MonsterBrain) => boolean, from: Point, max: number, factorOf: (m: MonsterBrain) => number) {
+    const p = rt.state;
+    [...this.monsterBrains.values()]
+      .filter((m) => m !== main && m.alive && !m.shieldedFrom(p) && inside(m) && lineOfSight(this.cfg.sight, from, m.state))
+      .sort((a, b) => distance(from, a.state) - distance(from, b.state))
+      .slice(0, Math.max(0, max - 1))
+      .forEach((m, k) => { if (m.alive) this.hitMonster(rt, m, { ...h, hitIndex: groupHitIndex(h.hitIndex, k), targetId: m.id }, factorOf(m), true); });
+  }
+
+  /** (G3.9) ลูกธนู ลูกเวท และเวท 541 เป้าเดี่ยว: กระจายรอบจุดโดน รัศมี GROUP_HITS.ranged.radius */
+  private splashAround(rt: PlayerRuntime, main: MonsterBrain, h: PendingHit, impact: Point, factorOf: (m: MonsterBrain) => number) {
+    const area: AreaShape = { shape: "circle", x: impact.x, y: impact.y, radius: GROUP_HITS.ranged.radius };
+    this.groupHits(rt, main, h, (m) => isInArea(area, m.state.x, m.state.y, m.def.bodyRadius), impact, GROUP_HITS.ranged.maxTargets, factorOf);
   }
 
   /**
@@ -1642,10 +1675,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
    *   เครดิต EXP = โล่ที่หักจริง + HP ที่หักจริง (ชั่วคราว รอเจ้าของ · หัวหน้าตัดสิน 15 ธ.ค. 2026)
    * (G5.13–G5.15) ฮิตรหัสเดิม (ผู้ตี ท่า จังหวะ มอน รุ่นการเกิด) คิดครั้งเดียว · ตัวที่รอดได้ผลเสริมของจังหวะ (ขัดท่า กระเด็น สตัน)
    */
-  private hitMonster(rt: PlayerRuntime, m: MonsterBrain, h: PendingHit, factor = 1) {
+  private hitMonster(rt: PlayerRuntime, m: MonsterBrain, h: PendingHit, factor = 1, group = false) {
     if (!m.acceptHit(shieldHitKey(rt.playerId, h.actionId, h.hitIndex, m.id, m.spawnSeq))) return;
     // Commit only after acceptHit. Secondary lightning never increments the combo.
-    const basic = h.move.moveId === "warrior.basic" && h.hitIndex === 0;
+    // (G3.9) group = ฮิตข้างของตีหมู่: ไม่นับโต้กลับ ดาบคม ล่า ถ่าน น้ำค้าง ชีพจร ระเบิดตอนฆ่า และสถานะเวท
+    const basic = h.move.moveId === "warrior.basic" && h.hitIndex === 0 && !group;
     const counter = basic && rt.counterUntil > h.at ? traitValue("riposte", this.skillRank(rt, "warrior.riposte")) : 0;
     if (counter && --rt.counters <= 0) rt.counterUntil = 0;
     const execute = h.move.moveId === "warrior.cleave" && h.cast.tier === 2 && m.state.hp * 100 < m.state.maxHp * B.cleave.executeBelow;
@@ -1692,7 +1726,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
     // Check before Brand applies/refreshes its mark. Rain's three beats share
     // CastProgress, while overlapping casts have independent victim sets.
-    const mark = h.emberPct ? rt.brands.get(m.id) : undefined;
+    const mark = h.emberPct && !group ? rt.brands.get(m.id) : undefined;
     const emberPct = mark && mark.spawn === m.spawnSeq && mark.until > this.now
       && !h.cast.emberTargets?.has(m.id) ? h.emberPct : 0;
     if (emberPct) {
@@ -1705,7 +1739,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // (G6.91) มอนที่เลิกไล่ไม่รับดาเมจเฉพาะจากคนที่ยืนอีกฝั่งลำธาร
     const immune = m.shieldedFrom(rt.state);
     const hit: HitEvent = { actionId: h.actionId, hitIndex: h.hitIndex, targetId: m.id, targetKind: "monster", damage: 0, critical: roll.critical, hpAfter: 0, killed: false };
-    if (h.cast.hunt && !h.burstRank && !immune && damage > 0) {
+    if (h.cast.hunt && !group && !h.burstRank && !immune && damage > 0) {
       const arrowScale = ranged ? basicPower(ranged,ARCHER_BASIC.moveId,ARCHER_BASIC.beats[0].damage) / ARCHER_BASIC.beats[0].damage : 1;
       const hunt = contactMark(rt,h.cast,m.id,m.spawnSeq,power * arrowScale);
       if (hunt) {
@@ -1713,7 +1747,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         hit.huntMark = {casterId:rt.sessionId,count:hunt.count,bonusPct:hunt.bonusPct,x:s.x,y:s.y};
       }
     }
-    if (factor !== 1) hit.side = true;
+    if (factor !== 1 || group) hit.side = true;
     // (G4.28) เกราะมอนและเจาะเกราะของสาย Novice: คูณครั้งเดียวต่อการโดน ก่อนโล่และ BREAK
     // ส่วนที่มาจากการโดนนี้ (ฝน หนาม เมล็ด ระเบิด ถ่าน ล่า ผลอุปกรณ์ เวท 541 และไฟไหม้แต่ละจังหวะที่เข้าทางนี้) รวมอยู่ใน damage แล้ว
     if (rt.growth.noviceProfile && damage > 0) {
@@ -1742,12 +1776,15 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     let killed: boolean;
     if (shieldDef) {
       const extra = s.shield > 0 ? rt.growth.fractions.take("break",damage,bonus?.break ?? 0) : 0;
-      const shieldDamage = s.shield > 0 ? Math.min(Math.round(damage*m.shieldFactor(h.at)),Math.max(s.shield,damage)) : damage;
+      // (G3.10) ดาเมจแบ่งลงโล่กับเลือด: ตัวคูณโล่ของมอน (เสียหลัก > 1) เพิ่มแค่ส่วนที่ลงโล่ ไม่ล้นเป็นดาเมจเลือด · ตั้งการ์ด (< 1) ลดทั้งฮิตแบบเดิม
+      const guard = s.shield > 0 ? m.shieldFactor(h.at) : 1;
+      const shieldDamage = guard < 1 ? Math.round(damage*guard) : damage;
       const r = applyShieldHit({ hp: s.hp, shield: s.shield, stunUntil: s.stunUntil }, shieldDef, shieldDamage, h.at,
-        (h.move.moveId === "warrior.bash" && h.cast.tier ? B.bash.breakPct / 100 : 0) + extra / Math.max(1,damage));
+        Math.max(0, guard - 1) + (h.move.moveId === "warrior.bash" && h.cast.tier ? B.bash.breakPct / 100 : 0) + extra / Math.max(1,damage),
+        this.cfg.shieldSplitPct);
       s.hp = r.hpAfter;
       s.shield = r.shieldAfter;
-      if (r.broke && !r.killed) m.stun(r.stunUntil);
+      if (r.broke && !r.killed) m.shieldBroke(r.stunUntil);
       else s.stunUntil = r.stunUntil;
       m.onDamaged(rt.playerId, rt.sessionId, r.credit, rt.state, h.push ?? h.beat.push);
       hit.damage = r.absorbed + r.dealt;
@@ -1768,8 +1805,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       (h.cast.emberTargets ??= new Set()).add(m.id);
       hit.emberPct = emberPct;
     }
-    if (hit.damage > 0 && h.cast.dewEvery && !h.burstRank) this.applyDew(rt,h.cast,hit);
-    if (hit.damage > 0 && h.cast.pulse && !h.burstRank) {
+    if (hit.damage > 0 && !group && h.cast.dewEvery && !h.burstRank) this.applyDew(rt,h.cast,hit);
+    if (hit.damage > 0 && !group && h.cast.pulse && !h.burstRank) {
       const step = countPulse(rt,h.cast,m.id);
       if (step) {
         const mp = rt.growth.mp;
@@ -1796,14 +1833,14 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     hit.hpAfter = s.hp;
     hit.killed = killed;
     if (h.burstRank) hit.burstHit = true;
-    if (killed && empowered && (rt.burstNextAt ?? 0) <= this.now) {
+    if (killed && empowered && !group && (rt.burstNextAt ?? 0) <= this.now) {
       rt.burstNextAt = this.now + FIRE_BURST.intervalMs;
       hit.burst = {x:s.x, y:s.y};
       h.cast.burst = {...hit.burst, rank:rt.state.burstRank};
     }
     if (!killed && !immune) {
       this.applyHitEffects(rt,m,h,hit);
-      if (hit.damage>0 && h.mage541 && !h.mage541.dot) this.applyMageStatus(m,h,h.mage541,hit);
+      if (hit.damage>0 && !group && h.mage541 && !h.mage541.dot) this.applyMageStatus(m,h,h.mage541,hit);
     }
     this.sendMonsterHit(rt, m, hit);
     if (hit.damage && h.move.moveId === "warrior.thrust" && h.cast.tier === 2 && ++h.cast.contacts === B.thrust.contacts) this.restoreMp(rt, B.thrust.mp);
@@ -1848,10 +1885,12 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const inside = [...this.monsterBrains.values()]
       .filter((m) => m.alive && isInArea(area, m.state.x, m.state.y, m.def.bodyRadius) && lineOfSight(this.cfg.sight, p, m.state))
       .sort((a, b) => distance(p, a.state) - distance(p, b.state))
-      .slice(0, WARRIOR_COMBAT.maxTargetsPerBeat);
-    const side = h.beat.sideFactor;
+      .slice(0, GROUP_HITS.melee.maxTargets);
+    // (G3.9) ตัวใกล้สุดเต็ม ตัวอื่น GROUP_HITS.melee.sidePct เท่ากันทุกท่าดาบ (เดิมผ่าหนัก 50% ท่าอื่นเต็ม สูงสุด 8 ตัว)
+    // ท่าที่ตั้งตัวข้างสูงกว่านี้ (โบนัสผ่าหนักระดับ 5) ใช้ค่าของท่า
+    const side = Math.max(GROUP_HITS.melee.sidePct / 100, h.beat.sideFactor ?? 0);
     inside.forEach((m, i) => {
-      if (m.alive) this.hitMonster(rt, m, h, i > 0 && side !== undefined ? side : 1);
+      if (m.alive) this.hitMonster(rt, m, h, i > 0 ? side : 1);
     });
   }
 

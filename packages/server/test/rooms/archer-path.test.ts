@@ -28,7 +28,8 @@ after(async()=>{await server.shutdown();setNoviceMode(false);});
 
 /** สไลม์ 9 ตัวไว้ฆ่าเก็บ Job (ตัวละ 1 Job Lv) และอีก 1 ตัวเลือดเต็มไว้รับสกิล */
 const KILLS=GROWTH.job.maxLevel-1;
-const slimes=[...Array.from({length:KILLS},(_,i)=>({x:1180,y:560+i*60})),{x:1240,y:800}];
+// (G3.9) ลูกธนูกระจายรอบจุดโดน 90 px: วางสลับสองแถวให้ห่างกันเกินวงกระจาย (เดิมแถวเดียวห่าง 60)
+const slimes=[...Array.from({length:KILLS},(_,i)=>({x:1180+(i%2)*140,y:560+i*60})),{x:1460,y:800}];
 const target=`slime-${KILLS+1}`;
 
 async function enter(room:FieldRoom,key:string){
