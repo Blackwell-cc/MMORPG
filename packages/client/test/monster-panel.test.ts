@@ -2,9 +2,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { hudLayout } from "../src/art/hud/v34-layout.ts";
 import { ARCHER_SKILL_ELEMENT, ELEMENTS, ELEMENT_EDGE_MULTIPLIER, elementMultiplier } from "@upclass/shared/rules/elements.ts";
 import { ARCHER_PATHS, archerElement } from "../src/logic/archer-skills.ts";
-import { MONSTER_PANEL_IDLE_MS, MONSTER_PANEL_SIZE, MonsterPanelTracker, elementRow, elementTip, monsterPanelPlace, noticeTop, resistOf, type PanelMonster } from "../src/logic/monster-panel.ts";
+import { HERO_TOP_PX, NOTICE_ROWS_MAX, noticeRow, MONSTER_PANEL_IDLE_MS, MONSTER_PANEL_SIZE, MonsterPanelTracker, elementRow, elementTip, monsterPanelPlace, noticeTop, resistOf, type PanelMonster } from "../src/logic/monster-panel.ts";
 import { LEVEL_GAP_BASE, LEVEL_GAP_STEPS, levelGapColor } from "../src/logic/level-color.ts";
 import { monsterNameColor, setMonsterLabelLevel } from "../src/art/world/monster-mark.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
@@ -288,4 +289,32 @@ test("G15.38 world.ts ส่งสีเป็นอาร์กิวเมน�
   assert.doesNotMatch(world, /labelCache|labelKey/);
   const scene = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
   assert.match(scene, /import \{ setMonsterLabelLevel \} from "\.\.\/art\/world\/monster-mark\.ts";/);
+});
+
+// (ตรวจจอ 1366×768 แชมป์ 25 ธ.ค. 2026) ข้อความ 3 แถวที่ถูกดันลงใต้กรอบเคยทับตัวเราและการต่อสู้กลางจอ
+test("G15.37 ข้อความแจ้งใต้กรอบแสดงเฉพาะแถวใหม่สุดที่ไม่ทับชื่อตัวเรา · จอเล็ก 1 แถว · กรอบหายแสดงครบ", () => {
+  assert.equal(monsterPanelPlace(1366, 768, 85).noticeRows, 1);
+  assert.equal(monsterPanelPlace(1920, 1080, 85).noticeRows, 4);
+  assert.equal(monsterPanelPlace(2560, 1440, 85).noticeRows, NOTICE_ROWS_MAX);
+  for (const [w, h] of [...SCREENS, [1366, 768], [1280, 720], [2560, 1440]] as const)
+    for (const pc of PERCENTS) {
+      const p = monsterPanelPlace(w, h, pc);
+      assert.ok(p.noticeRows >= 1 && p.noticeRows <= NOTICE_ROWS_MAX, `${w}×${h} @${pc}%`);
+      // แถวสุดท้ายที่แสดงจบเหนือชื่อตัวเรา (กลางจอ − HERO_TOP_PX) ยกเว้นจอที่ไม่พอแม้แถวเดียว
+      const L = hudLayout(w, h, pc), row = noticeRow(L.css);
+      const bottom = noticeTop(w, h, pc) + p.noticePush + p.noticeRows * row.h + (p.noticeRows - 1) * row.gap;
+      if (p.noticeRows > 1) assert.ok(bottom <= h / 2 - HERO_TOP_PX + 0.01, `${w}×${h} @${pc}% ${bottom}`);
+      if (p.noticeRows < NOTICE_ROWS_MAX) assert.ok(bottom + row.gap + row.h > h / 2 - HERO_TOP_PX, `${w}×${h} @${pc}% ใส่ได้อีกแถว`);
+    }
+  // ขนาดแถวตรงกับ CSS ของ HUD และจำนวนมากสุดเท่า MAX_NOTICES
+  const assets = readFileSync(new URL("../src/art/hud/assets.ts", import.meta.url), "utf8");
+  assert.match(assets, /\.ahud-notices\{[^}]*gap:calc\(7px\*var\(--t\)\)/);
+  assert.match(assets, /\.ahud-notice\{padding:calc\(5px\*var\(--t\)\) [^;]*;[^}]*border:2px solid[^}]*font-size:calc\(17px\*var\(--t\)\);line-height:1\.5/);
+  assert.match(readFileSync(new URL("../src/art/hud/art-hud.ts", import.meta.url), "utf8"), new RegExp(`const MAX_NOTICES = ${NOTICE_ROWS_MAX};`));
+  // ซ่อนแถวเก่า (ใหม่สุดต่อท้าย) ขณะกรอบเปิด · กรอบหายหรือพอครบ = ไม่มีป้าย
+  const ui = readFileSync(new URL("../src/ui/monster-panel.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  assert.match(ui, /\[data-mp-rows="\$\{i \+ 1\}"\] \.ahud-notice:nth-last-child\(n\+\$\{i \+ 2\}\)\{display:none\}/);
+  assert.match(ui, /const rows = this\.root\.hidden \|\| this\.rows >= NOTICE_ROWS_MAX \? "" : String\(this\.rows\);/);
+  assert.match(ui, /if \(rows\) parent\?\.setAttribute\("data-mp-rows", rows\);\n    else parent\?\.removeAttribute\("data-mp-rows"\);/);
+  assert.match(readFileSync(new URL("../src/art/hud/art-hud.ts", import.meta.url), "utf8"), /const node = el\("div", `ahud-notice \$\{tone\}`, this\.noticeBox\);/, "ข้อความใหม่ต่อท้ายกล่อง");
 });

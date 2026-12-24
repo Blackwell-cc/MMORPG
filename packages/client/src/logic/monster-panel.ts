@@ -18,6 +18,12 @@ const EDGE_HOLD_MS = 4000;
  */
 export const MONSTER_PANEL_SIZE = { w: 300, h: 80 } as const;
 const GAP = 8;
+/** แถวข้อความแจ้งมากสุด เท่า MAX_NOTICES ใน art-hud.ts */
+export const NOTICE_ROWS_MAX = 5;
+/** (G15.37 ตรวจจอ 1366×768 แชมป์ 25 ธ.ค. 2026) แถวข้อความแจ้ง: สูง 35.5·t + เส้นกรอบ 4 ห่างกัน 7·t (.ahud-notice ใน assets.ts) */
+export const noticeRow = (css: number) => ({ h: 35.5 * css + 4, gap: 7 * css });
+/** ชื่อและหัวตัวเราอยู่สูงจากเท้าราวนี้ที่กล้อง 100% · กล้องตามตัวเรา เท้าจึงอยู่กลางจอ */
+export const HERO_TOP_PX = 150;
 
 export interface PanelMonster {
   id: string;
@@ -162,7 +168,7 @@ export class MonsterPanelTracker {
  * ที่วางบนจอ: กลางจอ ใต้แถวปุ่มลัดบน · ไม่ทับกรอบตัวละคร แผนที่ย่อ แถวปุ่มลัด และแถบล่าง
  * scale = --t ของ HUD (ย่อลงเองถ้าช่องระหว่างกรอบตัวละครกับแผนที่ย่อแคบ)
  */
-export function monsterPanelPlace(width: number, height: number, percent: number): { x: number; y: number; scale: number; box: Box; noticePush: number } {
+export function monsterPanelPlace(width: number, height: number, percent: number): { x: number; y: number; scale: number; box: Box; noticePush: number; noticeRows: number } {
   const L = hudLayout(width, height, percent);
   const b = blockRects(width, height, percent);
   const top = b.shortcuts.y + b.shortcuts.h + GAP;
@@ -175,7 +181,13 @@ export function monsterPanelPlace(width: number, height: number, percent: number
   const h = MONSTER_PANEL_SIZE.h * scale;
   const x = Math.round(Math.min(Math.max(width / 2 - w / 2, left), right - w));
   const y = Math.round(top);
-  return { x, y, scale, box: { x, y, w, h }, noticePush: Math.max(0, Math.ceil(y + h + GAP - noticeTop(width, height, percent))) };
+  const notice = noticeTop(width, height, percent);
+  const noticePush = Math.max(0, Math.ceil(y + h + GAP - notice));
+  // (ตรวจจอ 1366×768) ข้อความที่ถูกดันลงใต้กรอบเคยลงไปทับตัวเราและการต่อสู้กลางจอ: แสดงเฉพาะแถวใหม่สุดที่พอดีเหนือชื่อตัวเรา (อย่างน้อย 1)
+  const row = noticeRow(L.css);
+  const below = height / 2 - HERO_TOP_PX - (notice + noticePush);
+  const noticeRows = Math.max(1, Math.min(NOTICE_ROWS_MAX, Math.floor((below + row.gap) / (row.h + row.gap))));
+  return { x, y, scale, box: { x, y, w, h }, noticePush, noticeRows };
 }
 
 /** ขอบบนของแถวข้อความแจ้งกลางจอ · สูตรเดียวกับ ArtHud.layout (เทสต์ตรวจว่าตรงกัน) */
