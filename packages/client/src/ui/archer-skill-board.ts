@@ -12,7 +12,15 @@ import { TH } from "../logic/text-th.ts";
 import { boxOf, place } from "./shop-d2.ts";
 import { createSkillFrame, createSkillNode, drawSkillLink } from "./skill-frame.ts";
 import { el } from "./town-panels.ts";
+import { SkillResetButton } from "./skill-reset.ts";
+import type { ResetState } from "../logic/skill-reset.ts";
 import "./archer-skill-board.css";
+
+/** (G4.8) ข้อมูลที่ปุ่มรีเซ็ตแต้มของ Archer ต้องได้จากหน้าต่างสกิล (แต้มที่ได้คืนนับในผังนี้) */
+export interface ArcherResetDeps {
+  info(): Omit<ResetState, "refund" | "needsTicket">;
+  send(): boolean;
+}
 
 export const liveSkills = [VOLLEY, PIERCE, WING, TEMPEST, BRAND, RAIN, EMBER, BURST, SEED, THORNS, DEW, ROOTS, SIGHT, MARK, PULSE] as const;
 type LiveId = typeof liveSkills[number]["codexId"];
@@ -90,8 +98,12 @@ export class ArcherSkillBoard {
   private submitted: LiveId = "volley";
   private points = 0;
   private previewState = { plan:initialPlan(), accepted:initialPlan(), budget:budgets[0]! };
+  /** (G4.8) ปุ่มหัวหน้าต่าง: ผังจริง = รีเซ็ตแต้ม · ลองผัง = เปิดแผนทดลอง (เลือกแต้มทดลองอยู่ในแผงนั้น) */
+  private readonly resetPoints?: SkillResetButton;
+  private needsTicket = false;
 
   sync(g?: GrowthView) {
+    this.needsTicket = g?.skillResetNeedsTicket === true;
     const rank = g?.skillRanks?.[VOLLEY.id];
     if (rank === undefined || g?.skillPoints === undefined) return;
     const ranks = { ...initialPlan() };
@@ -116,6 +128,11 @@ export class ArcherSkillBoard {
     this.budget = this.points + spent(this.accepted);
   }
 
+  /** (G4.8) ผลรีเซ็ตมาแล้ว: ข้อมูลใหม่มาทาง sync · วาดปุ่มใหม่ */
+  resetOutcome() {
+    if (!this.frame.hidden) this.render();
+  }
+
   outcome(ok: boolean) {
     if (!this.pending) return;
     this.pending = false;
@@ -132,9 +149,20 @@ export class ArcherSkillBoard {
 
   constructor(stage: HTMLElement, close: () => void, openCareer: () => void,
     private readonly learn: (ranks: Record<string, number>) => boolean,
-    private readonly drag?: (skillId:string, e:PointerEvent) => void) {
+    private readonly drag?: (skillId:string, e:PointerEvent) => void,
+    reset?: ArcherResetDeps) {
     const ui = this.ui = createSkillFrame(stage, "ผังสกิลนักธนู", "Archer · คลาส 1", close);
     this.frame = ui.frame;
+    if (reset) this.resetPoints = new SkillResetButton(ui.summary, ui.frame, {
+      state: () => {
+        const info = reset.info();
+        const refund = liveSkills.reduce((n, sk) => n + Math.max(0, this.ranks[sk.codexId] - sk.startRank), 0);
+        return { ...info, refund, needsTicket: this.needsTicket, pending: info.pending || this.pending };
+      },
+      send: () => reset.send(),
+      active: () => !this.preview,
+      fallback: () => { ui.planPanel.hidden = !ui.planPanel.hidden; },
+    });
     this.mode = el("button","skw-nav d2-abs",ui.head);
     place(this.mode, 438, 12, 100, 40);
     this.liveNote = el("div","skw-plan-note",ui.planPanel);
@@ -216,7 +244,7 @@ export class ArcherSkillBoard {
       ui.planPanel.hidden = true;
       openCareer();
     };
-    ui.summary.onclick = () => {
+    if (!reset) ui.summary.onclick = () => {
       ui.planPanel.hidden = !ui.planPanel.hidden;
     };
     ui.minus.onclick = () => this.change(-1);
@@ -244,6 +272,7 @@ export class ArcherSkillBoard {
   }
 
   dismissPanel() {
+    if (this.resetPoints?.dismiss()) return true;
     if (this.ui.planPanel.hidden) return false;
     this.ui.planPanel.hidden = true;
     this.ui.summary.focus();
@@ -294,13 +323,18 @@ export class ArcherSkillBoard {
     ui.note.hidden = live;
     this.liveNote.hidden = !live;
     ui.points.textContent = live ? TH.skills.points(this.points - used) : `แต้มทดลองคงเหลือ ${budget - used}`;
-    ui.summary.textContent = `ดูแผน · ${paid.length} สกิล · ${used} แต้ม  ▾`;
+    // (G4.8) ผังจริง: ปุ่มนี้คือรีเซ็ตแต้ม (จำนวนสกิลและแต้มในแผนอยู่ที่ปุ่มยืนยัน) · ลองผัง: เปิดแผนทดลอง
+    if (live && this.resetPoints) this.resetPoints.render();
+    else {
+      this.resetPoints?.render();
+      ui.summary.textContent = `แผนทดลอง · ${paid.length} สกิล · ${used} แต้ม  ▾`;
+    }
     ui.confirm.disabled = ARCHER_IDS.every(id => plan[id] === this.accepted[id]);
     ui.confirm.textContent = ui.confirm.disabled && used ? "ยืนยันแผนทดลองแล้ว" : "ยืนยันแผนทดลอง";
     ui.reset.disabled = !used && !spent(this.accepted);
     if (live) {
       ui.confirm.disabled = ui.reset.disabled = !used || this.pending;
-      ui.confirm.textContent = this.pending ? "กำลังบันทึก…" : used ? `ยืนยันอัปสกิล · ${used} แต้ม` : "ยืนยันอัปสกิล";
+      ui.confirm.textContent = this.pending ? "กำลังบันทึก…" : used ? `ยืนยันอัปสกิล · ${paid.length} สกิล · ${used} แต้ม` : "ยืนยันอัปสกิล";
     }
     this.budgetSelect.value = String(budget);
     for (const opt of this.budgetSelect.options) opt.disabled = Number(opt.value) < used;

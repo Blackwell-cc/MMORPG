@@ -118,6 +118,8 @@ export interface LinkEvents {
   allocateStatsResult: (e: AllocateStatsResult) => void;
   /** (ลูกทีม ข เพิ่ม 14 ธ.ค.) ผลยืนยันแต้มสกิล (S2C.learnSkillsResult) */
   learnSkillsResult: (e: LearnSkillsResult) => void;
+  /** (G4.8) ผลรีเซ็ตแต้มสกิล (S2C.resetSkillsResult) */
+  resetSkillsResult: (e: import("@upclass/shared").ResetSkillsResult) => void;
   changeJobResult: (e: import("@upclass/shared").ChangeJobResult) => void;
   /** (G11.2 แชมป์ ทีม E) สถานะปาร์ตี้ทั้งก้อน (S2C.party) ตอนเปลี่ยนและตอนได้ที่นั่งใหม่ · null = ไม่มีปาร์ตี้ */
   party: (e: PartySnapshot) => void;
@@ -205,6 +207,8 @@ export interface GameLink {
    */
   sendAllocateStats?(msg: AllocateStatsMessage): boolean;
   sendLearnSkills?(msg: LearnSkillsMessage): boolean;
+  /** (G4.8) รีเซ็ตแต้มสกิลของผังปัจจุบัน · ไม่มี = การเชื่อมต่อนี้รีเซ็ตไม่ได้ */
+  sendResetSkills?(msg: import("@upclass/shared").ResetSkillsMessage): boolean;
   sendNoviceLab?(msg: import("@upclass/shared").NoviceLabMessage): boolean;
   sendChangeJob?(msg: import("@upclass/shared").ChangeJobMessage): boolean;
   /**

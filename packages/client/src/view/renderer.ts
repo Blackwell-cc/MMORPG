@@ -455,7 +455,8 @@ export interface GrowthView {
 
 /** (แชมป์ เพิ่ม 15 ธ.ค. G4.4) ผลคำขอเติบโต: stats = ลงแต้มสเตตัส · skills = ลงแต้มสกิล */
 export interface GrowthOutcome {
-  kind: "stats" | "skills";
+  /** (G4.8) reset = ผลรีเซ็ตแต้มสกิล */
+  kind: "stats" | "skills" | "reset";
   ok: boolean;
 }
 
@@ -474,6 +475,10 @@ export interface ShopActions {
   allocateStats?(add: Partial<StatBlock>): boolean;
   /** (แชมป์ เพิ่ม 15 ธ.ค. G4.6) อัปสกิลจากหน้าต่างสกิล (C2S.learnSkills ครั้งเดียว) · ranks = ระดับเป้าหมายหลังยืนยัน */
   learnSkills?(ranks: Record<string, number>): boolean;
+  /** (G4.8) ปุ่มรีเซ็ตแต้ม: ส่ง C2S.resetSkills · false = ไม่ได้ส่ง */
+  resetSkills?(): boolean;
+  /** (G4.8) สถานะที่ปุ่มรีเซ็ตแต้มต้องรู้ก่อนกด */
+  resetInfo?(): { pending: boolean; canSend: boolean; tickets: number };
 }
 
 /** (ลูกทีม ก รอบ 19) ปุ่มในกล่องสถานะการเชื่อมต่อ เช่น "ลองอีกครั้ง" */

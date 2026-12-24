@@ -879,6 +879,11 @@ export class FieldScene extends Phaser.Scene {
         this.growthReq.onLearnResult(e);
         this.mage541Window?.outcome(e.ok,e.ok ? (e.spent===0 ? "คืนแต้มสกิลแล้ว" : "เรียนสกิลสำเร็จ") : rejectText(e.reason ?? "bad-request"));
       }),
+      // (G4.8) ผลรีเซ็ตแต้มสกิล: ข้อมูลเติบโตใหม่ไปทุกหน้าต่างสกิล (Mage ใช้ setGrowth จาก onGrowth)
+      l.on("resetSkillsResult", (e) => {
+        this.growthReq.onResetResult(e);
+        this.mage541Window?.resetOutcome(e.ok ? TH.skills.resetPoints.done(e.refunded, e.ticketUsed) : (e.reason && TH.skills.resetPoints.reasons[e.reason]) || TH.skills.resetPoints.fail);
+      }),
       l.on("changeJobResult",e=>{
         this.novicePanel?.result(e);this.onGrowth(e.growth);
         if(e.ok&&!e.repeated)location.reload();
@@ -1641,6 +1646,15 @@ export class FieldScene extends Phaser.Scene {
   private mage541Choice = "mage541.fire.1";
   private mageSkillPoints=0;
   private mageSkillReset=false;
+  /** (G4.8) รีเซ็ตแต้มสกิลตอนนี้ต้องใช้ตั๋ว (S2C.growth.skillResetNeedsTicket) */
+  private resetNeedsTicket=false;
+
+  /** (G4.8) ตั๋วคืนวิชาในกระเป๋า */
+  private resetTickets(): number {
+    let n = 0;
+    for (const s of this.bag.values()) if (s.itemTypeId === ITEM.skillResetTicket) n += s.qty;
+    return n;
+  }
   private mage541Window?: ReturnType<typeof mage541Picker>;
   private mage541Request?: string;
   /** (G6.85) ส่งหรือร่ายสกิลของ Archer/Mage ค้างถึงเวลานี้ (เวลาเครื่อง) · AUTO ไม่ถอยก่อนพ้นเวลานี้ */
@@ -1672,8 +1686,9 @@ export class FieldScene extends Phaser.Scene {
       selected:this.mage541Choice,
       ranks:this.knownSkillRanks ?? {},
       points:this.mageSkillPoints,
-      canReset:this.mageSkillReset,
-      resetSkills:()=>this.growthReq.requestLearn({},undefined,true),
+      needsTicket:this.resetNeedsTicket,
+      resetSkills:()=>this.growthReq.requestReset(),
+      resetInfo:()=>({pending:this.growthReq.learnBusy,canSend:this.growthReq.canReset,tickets:this.resetTickets()}),
     });
   }
 
@@ -2641,7 +2656,8 @@ export class FieldScene extends Phaser.Scene {
     this.knownSkillRanks = { ...g.skillRanks };
     this.mageSkillPoints=g.skillPoints;
     this.mageSkillReset=g.mageSkillReset===true;
-    this.mage541Window?.setGrowth(this.knownSkillRanks,this.mageSkillPoints,this.mageSkillReset);
+    this.resetNeedsTicket=g.skillResetNeedsTicket===true;
+    this.mage541Window?.setGrowth(this.knownSkillRanks,this.mageSkillPoints,this.resetNeedsTicket);
     // (G5.77 แชมป์) แถบลัดรู้อาชีพจากเซิร์ฟเวอร์: Archer/Mage ที่เปลี่ยนอาชีพจาก Novice ไม่มี ?archer=1 ใน URL
     this.potions.slots.setJob(hotbarJob(g, this.link.state?.players.get(this.link.sessionId)));
     this.potions.slots.syncArcher(this.knownSkillRanks);
@@ -3820,6 +3836,9 @@ export class FieldScene extends Phaser.Scene {
       unequip: (slot) => this.equips.requestUnequip(slot),
       allocateStats: (add) => this.growthReq.requestAllocate(add),
       learnSkills: (ranks) => this.growthReq.requestLearn(ranks),
+      // (G4.8) ปุ่มรีเซ็ตแต้มของหน้าต่างสกิลทุกอาชีพ
+      resetSkills: () => this.growthReq.requestReset(),
+      resetInfo: () => ({ pending: this.growthReq.learnBusy, canSend: this.growthReq.canReset, tickets: this.resetTickets() }),
     });
   }
 

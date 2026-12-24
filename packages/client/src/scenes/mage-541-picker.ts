@@ -9,6 +9,9 @@ import { createSkillFrame, createSkillNode, drawSkillLink } from "../ui/skill-fr
 import { ensureStyle } from "../ui/skill-window.ts";
 import { ensureStyle as ensureD2Style, place } from "../ui/shop-d2.ts";
 import { el } from "../ui/town-panels.ts";
+import { SkillResetButton } from "../ui/skill-reset.ts";
+import type { ResetState } from "../logic/skill-reset.ts";
+import { TH } from "../logic/text-th.ts";
 import "./mage-skill-board.css";
 
 const elements = [
@@ -70,8 +73,11 @@ export function mage541Picker(options:{
   selected:string;
   ranks:Readonly<Record<string,number>>;
   points:number;
-  canReset:boolean;
+  /** (G4.8) รีเซ็ตต้องใช้ตั๋ว (growth.skillResetNeedsTicket) */
+  needsTicket:boolean;
+  /** (G4.8) ปุ่มรีเซ็ตแต้มที่หัวหน้าต่าง (แทน "ดูแผน" และปุ่ม "รีแต้ม" เดิมของเซิร์ฟเวอร์ทดสอบ) */
   resetSkills:()=>boolean;
+  resetInfo:()=>Omit<ResetState,"refund"|"needsTicket">;
 }) {
   ensureD2Style();
   ensureStyle();
@@ -84,11 +90,6 @@ export function mage541Picker(options:{
   classOne.textContent="คลาส 1";
   place(classOne,438,12,100,40);
   ui.career.textContent="คลาส 2";
-  const resetSkills=el("button","skw-nav d2-abs",ui.board);
-  place(resetSkills,553,501,165,34);
-  resetSkills.type="button";
-  resetSkills.textContent="รีแต้ม";
-  resetSkills.title="คืนแต้มสกิล Mage ที่ยืนยันไปแล้วทั้งหมด";
   const nodes=el("div","mage-nodes",ui.board);
   const cast=el("button","skw-nav d2-abs mage-cast",ui.dt.status.parentElement!);
   cast.type="button";
@@ -101,7 +102,7 @@ export function mage541Picker(options:{
   place(ui.dt.effect,21,78,426,37);
   ui.note.textContent="ใช้แต้มเมื่อกดยืนยันอัปสกิล";
 
-  let ranks=options.ranks, points=options.points, canReset=options.canReset, plan:Record<string,number>={};
+  let ranks=options.ranks, points=options.points, needsTicket=options.needsTicket, plan:Record<string,number>={};
   let selected=MAGE_SKILL_BOOK.get(options.selected) ?? MAGE_SKILLS[0]!;
   let page=selected.page, pending=false;
   let status="";
@@ -226,17 +227,15 @@ export function mage541Picker(options:{
     classOne.setAttribute("aria-pressed",String(page===1));
     ui.career.setAttribute("aria-pressed",String(page===2));
     ui.points.textContent=`แต้มสกิลคงเหลือ ${points-spent()}`;
-    ui.summary.textContent=`ดูแผน · ${Object.keys(plan).length} สกิล · ${spent()} แต้ม ▾`;
+    resetPoints.render();
     ui.changes.replaceChildren(...Object.entries(plan).map(([id,r])=>{
       const row=el("div","mage-plan-row");
       row.textContent=`${MAGE_SKILL_BOOK.get(id)!.name} · Lv. ${r}`;
       return row;
     }));
-    resetSkills.hidden=!canReset;
-    resetSkills.disabled=pending || !MAGE_SKILLS.some(s=>base(s)>s.startRank);
     ui.reset.disabled=pending || !spent();
     ui.confirm.disabled=pending || !spent();
-    ui.confirm.textContent=pending?"กำลังบันทึก…":"ยืนยันอัปสกิล";
+    ui.confirm.textContent=pending?"กำลังบันทึก…":spent()?`ยืนยันอัปสกิล · ${Object.keys(plan).length} สกิล · ${spent()} แต้ม`:"ยืนยันอัปสกิล";
     renderBoard();
     renderDetail();
   }
@@ -250,7 +249,15 @@ export function mage541Picker(options:{
     render();
   };
   ui.reset.onclick=()=>{plan={};render();};
-  resetSkills.onclick=()=>{if(options.resetSkills()){pending=true;status="กำลังคืนแต้ม…";render();}};
+  // (G4.8) แต้มที่ได้คืน = ระดับที่เกินระดับเริ่มต้นของทุกสกิล Mage · ฟรีหรือใช้ตั๋วตามเซิร์ฟเวอร์
+  const resetPoints=new SkillResetButton(ui.summary,ui.frame,{
+    state:()=>{
+      const info=options.resetInfo();
+      const refund=MAGE_SKILLS.reduce((n,sk)=>n+Math.max(0,base(sk)-sk.startRank),0);
+      return {...info,refund,needsTicket,pending:info.pending||pending};
+    },
+    send:()=>{const sent=options.resetSkills();if(sent){status=TH.skills.resetPoints.sending;render();}return sent;},
+  });
   ui.confirm.onclick=()=>{if(options.learn({...plan})){pending=true;render();}};
   cast.onclick=()=>showResult(options.cast(selected.id));
   const layout=()=>{
@@ -260,7 +267,7 @@ export function mage541Picker(options:{
   window.addEventListener("resize",layout);
   panel.addEventListener("pointerdown",e=>e.stopPropagation());
   panel.addEventListener("keydown",e=>{
-    if(e.code==="Escape"){e.stopPropagation();options.close();}
+    if(e.code==="Escape"){e.stopPropagation();if(!resetPoints.dismiss())options.close();}
     if(e.code==="KeyQ" && !e.repeat && !cast.disabled){e.preventDefault();e.stopPropagation();cast.click();}
   });
   layout();
@@ -274,10 +281,15 @@ export function mage541Picker(options:{
       status=message;
       render();
     },
-    setGrowth(next:Readonly<Record<string,number>>,available:number,reset:boolean){
-      const changedReset=canReset!==reset;
-      canReset=reset;
-      if(!changedReset && available===points && Object.keys(next).length===Object.keys(ranks).length &&
+    /** (G4.8) ผลรีเซ็ตแต้ม (ข้อมูลใหม่มาทาง setGrowth) */
+    resetOutcome(message:string){
+      status=message;
+      render();
+    },
+    setGrowth(next:Readonly<Record<string,number>>,available:number,ticket:boolean){
+      const changedTicket=needsTicket!==ticket;
+      needsTicket=ticket;
+      if(!changedTicket && available===points && Object.keys(next).length===Object.keys(ranks).length &&
         Object.keys(next).every(key=>next[key]===ranks[key])) return;
       ranks=next;
       points=available;

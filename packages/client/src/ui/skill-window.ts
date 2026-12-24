@@ -7,7 +7,7 @@ import { smoothPanels } from "./panel-surface.ts";
 // (G5.82 เจ้าของสั่ง 25 ธ.ค.) Novice เห็น "ผังสกิล Novice" (logic/novice-tree.ts) จนกว่าจะเปลี่ยนอาชีพ: เลือกผังจาก growth.skillTree ของเซิร์ฟเวอร์
 //   สร้างช่องทั้งสองผังไว้ครั้งเดียวบนกระดานเดียวกัน แล้วซ่อนผังที่ไม่ใช้ · ปุ่มเส้นทางอาชีพคงเดิม
 
-import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
+import { SKILLS } from "@upclass/shared/data/growth.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { skillArt, skillChrome, skillLock, v109Art } from "../art/ui/v109-art.ts";
 import { D2_CLOSE, D2_COLORS as C, D2_CREST, D2_TYPE as T, d2Fit } from "../art/ui/v86-art.ts";
@@ -24,6 +24,9 @@ import {
   type SkillLineId,
 } from "../logic/skill-tree.ts";
 import { NOVICE_LINES, NOVICE_NODES, isNoviceSkill, noviceEffectText, noviceTiming } from "../logic/novice-tree.ts";
+import { NOVICE_SKILLS } from "@upclass/shared/data/novice-skills.ts";
+import { refundPoints, type ResetState } from "../logic/skill-reset.ts";
+import { SkillResetButton } from "./skill-reset.ts";
 import { changeRank, dependent, previewPlan, validPlan, type SkillPlan } from "../logic/skill-plan.ts";
 import { bonusTier } from "@upclass/shared/data/warrior-bonuses.ts";
 import { skillDetails } from "../logic/skill-details.ts";
@@ -107,7 +110,8 @@ export class SkillWindow {
   private readonly points: HTMLElement;
   private readonly levels: HTMLElement;
   private plan: SkillPlan = {};
-  private readonly summary: HTMLButtonElement;
+  /** (G4.8) ปุ่มรีเซ็ตแต้มที่หัวหน้าต่าง (เดิม "ดูแผน") */
+  private readonly resetPoints: SkillResetButton;
   private readonly planPanel: HTMLElement;
   private readonly warriorCareer: WarriorCareer;
   private archerCareer?: ArcherCareer;
@@ -168,8 +172,11 @@ export class SkillWindow {
     this.points = ui.points;
     this.board = ui.board;
     this.links = ui.links;
-    this.summary = ui.summary;
     this.planPanel = ui.planPanel;
+    this.resetPoints = new SkillResetButton(ui.summary, ui.frame, {
+      state: () => this.resetState(),
+      send: () => this.actions?.resetSkills?.() ?? false,
+    });
     this.changes = ui.changes;
     this.levels = ui.levels;
     this.dt = ui.dt;
@@ -238,7 +245,13 @@ export class SkillWindow {
         growth: () => this.growth,
       });
       this.archer ??= new ArcherSkillBoard(this.stage, () => this.close(), () => this.careers.open(),
-        ranks => this.actions?.learnSkills?.(ranks) ?? false, this.deps.beginSkillDrag);
+        ranks => this.actions?.learnSkills?.(ranks) ?? false, this.deps.beginSkillDrag, {
+          info: () => {
+            const info = this.actions?.resetInfo?.();
+            return { tickets: info?.tickets ?? 0, pending: info?.pending ?? false, canSend: !!this.actions?.resetSkills && (info?.canSend ?? false) };
+          },
+          send: () => this.actions?.resetSkills?.() ?? false,
+        });
       this.archer.sync(this.growth);
       this.archer.show();
     } else if (this.archer) this.archer.frame.hidden = true;
@@ -288,6 +301,11 @@ export class SkillWindow {
   }
 
   growthOutcome(o: GrowthOutcome): void {
+    if (o.kind === "reset") {
+      this.archer?.resetOutcome();
+      if (this.opened) this.render();
+      return;
+    }
     if (o.kind !== "skills") return;
     this.archer?.outcome(o.ok);
     if (!this.pending) return;
@@ -326,6 +344,19 @@ export class SkillWindow {
       if (def?.kind !== "passive" && nodeState(id, this.growth?.skillRanks, this.growth?.skillPoints) === "learned") this.deps.beginSkillDrag?.(id, e);
     });
     return { id, tree, btn, tag, lv, label, row };
+  }
+
+  /** (G4.8) สถานะปุ่มรีเซ็ตแต้ม: แต้มที่ได้คืนนับจากผังที่แสดง · ฟรีหรือใช้ตั๋วตามเซิร์ฟเวอร์ */
+  private resetState(): ResetState {
+    const info = this.actions?.resetInfo?.();
+    const g = this.growth;
+    return {
+      refund: refundPoints(g?.skillRanks, this.tree === "novice" ? NOVICE_SKILLS : SKILLS),
+      needsTicket: g?.skillResetNeedsTicket === true,
+      tickets: info?.tickets ?? 0,
+      pending: this.pending || (info?.pending ?? false),
+      canSend: !!this.actions?.resetSkills && (info?.canSend ?? false),
+    };
   }
 
   /** (G5.82) ผังของตัวละครนี้ตอนนี้ · เซิร์ฟเวอร์บอก "novice" = ผัง Novice · อื่น ๆ หรือไม่บอก = ผัง Warrior เดิม */
@@ -367,6 +398,7 @@ export class SkillWindow {
     if (e.key !== "Escape" || !this.opened) return;
     e.stopPropagation();
     if (this.frame.hidden && this.archer?.dismissPanel()) return;
+    if (!this.frame.hidden && this.resetPoints.dismiss()) return;
     if (this.careers.isOpen) {
       e.preventDefault();
       this.careers.back();
@@ -413,8 +445,9 @@ export class SkillWindow {
     const disabled = this.pending || !ids.length;
     this.reset.disabled = disabled;
     this.confirm.disabled = disabled || !this.actions?.learnSkills || !validPlan(this.growth, this.plan);
-    this.confirm.textContent = this.pending ? TH.skills.sending : spent ? `ยืนยันอัปสกิล · ${spent} แต้ม` : "ยืนยันอัปสกิล";
-    this.summary.textContent = `ดูแผน · ${ids.length} สกิล · ${spent} แต้ม  ▾`;
+    // (G4.8) ปุ่ม "ดูแผน" กลายเป็นรีเซ็ตแต้ม: จำนวนสกิลและแต้มในแผนย้ายมาที่ปุ่มยืนยัน (ระดับในแผนยังขึ้นบนผัง "Lv. 3 (+1)")
+    this.confirm.textContent = this.pending ? TH.skills.sending : spent ? `ยืนยันอัปสกิล · ${ids.length} สกิล · ${spent} แต้ม` : "ยืนยันอัปสกิล";
+    this.resetPoints.render();
     if (!spent) this.planPanel.hidden = true;
     // รักษาโฟกัสเมื่อข้อมูลมานาหรือค่าอื่นเปลี่ยนระหว่างเลือกแผน
     const key = JSON.stringify(this.plan);
@@ -631,6 +664,16 @@ export function ensureStyle(): void {
 .skw-board::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--dial) center/69% auto no-repeat;opacity:.42;pointer-events:none}
 .skw-nav{border:1px solid #ac9059;background:#112d30;border-radius:8px;color:#ffdf98;font:600 16px/1.4 ${font};cursor:pointer}
 .skw-nav:hover,.skw-nav:focus-visible{background:#285449}
+/* (G4.8) ปุ่มรีเซ็ตแต้ม (ui/skill-reset.ts): กดไม่ได้ยังชี้ดูเหตุผลได้ · ป้ายตอนชี้ · กล่องยืนยัน */
+.skr-btn.skr-off{opacity:.6;cursor:default}
+.skr-tip[hidden],.skr-shade[hidden]{display:none!important}
+.skr-tip{z-index:8;box-sizing:border-box;padding:8px 12px;border-radius:8px;background:#102a2b;border:1px solid #bd9855;color:#fff2cd;font:500 14px/1.55 ${font};white-space:pre-line;pointer-events:none;box-shadow:0 6px 18px #0009}
+.skr-shade{z-index:9;background:#0b1a1aa6;border-radius:16px}
+.skr-box{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:10px;padding:24px 28px 22px;background:#f6e9c9;border:2px solid #bd9855;border-radius:14px;box-shadow:0 10px 30px #000a}
+.skr-title{font:${T.emphasis} 22px/1.3 ${font};color:#70421a}
+.skr-body{font:500 17px/1.6 ${font};color:#3d2a14;text-align:center;white-space:pre-line}
+.skr-row{display:flex;gap:14px;margin-top:auto}
+.skr-row button{width:160px;height:43px}
 .skw .skw-plan[hidden]{display:none}
 .skw .skw-plan{z-index:6;box-shadow:0 8px 35px #13221fb0;height:auto!important;max-height:480px}
 .skw .skw-plan-title{cursor:pointer;border:none}
