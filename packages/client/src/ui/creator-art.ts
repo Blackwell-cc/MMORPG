@@ -30,9 +30,15 @@ function surface(w: number, h = w) {
 // วัดที่ 1.6 Mbps ยืนยันชื่อทันที: ผมทุกทรง หน้า พื้นหลังหมู่บ้าน ~2.6 MB ยังโหลดต่อระหว่างจอโหลดแรก แย่งเน็ตกับภาพในจอ
 // หัวของผู้เล่นในเกม (sheet ที่มีทรง) ไม่อยู่ในรายการนี้: ยกเลิกไม่ได้
 const creatorLoads = new Map<HTMLImageElement, string>();
+let creatorStarted = 0;
+/** (G18.67) ภาพของหน้าสร้างตัวละคร: กำลังโหลดกี่ไฟล์ และเริ่มโหลดไปแล้วกี่ไฟล์ (อ่านอย่างเดียว ตัวโหลดสคริปต์ล่วงหน้ารอให้ภาพเหล่านี้เสร็จก่อน) */
+export const creatorLoadState = () => ({ loading: creatorLoads.size, started: creatorStarted });
 async function image(url: string, creator = false) {
   const img = new Image();
-  if (creator) creatorLoads.set(img, url);
+  if (creator) {
+    creatorLoads.set(img, url);
+    creatorStarted++;
+  }
   img.src = url;
   try {
     await img.decode();

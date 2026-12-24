@@ -1,9 +1,28 @@
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import { characterPicker } from "./playtest/plugin.ts";
+import { gameFileList, PREFETCH_META, type ChunkInfo } from "./src/logic/game-prefetch.ts";
+
+// (G18.67 · แชมป์ ทีม G 24 ธ.ค. 2026) หน้าเลือกตัวละครได้รายชื่อไฟล์ของหน้าเกม (ชื่อมีรหัสของ build นี้) ใน <meta> ไว้โหลดล่วงหน้าแบบลำดับต่ำ
+const gameFiles: Plugin = {
+  name: "upclass-game-files",
+  apply: "build",
+  transformIndexHtml: {
+    order: "post",
+    handler(_html, ctx) {
+      if (!ctx.bundle || !ctx.filename.replace(/\\/g, "/").endsWith("/characters.html")) return;
+      const chunks: ChunkInfo[] = Object.values(ctx.bundle).flatMap((f) => f.type !== "chunk" ? [] : [{
+        fileName: f.fileName, isEntry: f.isEntry, facadeModuleId: f.facadeModuleId, imports: f.imports, dynamicImports: f.dynamicImports,
+        css: [...((f as { viteMetadata?: { importedCss?: Set<string> } }).viteMetadata?.importedCss ?? [])],
+      }]);
+      const files = gameFileList(chunks);
+      return files.length ? [{ tag: "meta", attrs: { name: PREFETCH_META, content: files.join(" ") }, injectTo: "head" }] : undefined;
+    },
+  },
+};
 
 export default defineConfig({
-  plugins: [characterPicker()],
+  plugins: [characterPicker(), gameFiles],
   define: {
     "process.env.UPCLASS_SHADOWVEIL_PAVILION": JSON.stringify(process.env.UPCLASS_SHADOWVEIL_PAVILION === "1" ? "1" : "0"),
     "process.env.UPCLASS_EMBERCLIFF_FLATS": JSON.stringify(process.env.UPCLASS_EMBERCLIFF_FLATS === "1" ? "1" : "0"),

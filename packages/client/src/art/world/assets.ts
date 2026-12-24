@@ -31,6 +31,17 @@ export type WorldArtName = keyof typeof WORLD_ART;
 export type WorldImages = Record<WorldArtName, HTMLImageElement>;
 
 /**
+ * (G18.67 · แชมป์ ทีม G 24 ธ.ค. 2026) ภาพจากชุดนี้ที่ภาพตัวละคร (drawPortrait ของทุกอาชีพและชิ้นชุดใน outfitLayers) อ่าน
+ * หน้าเลือกตัวละครโหลดเฉพาะชุดนี้ (1.7 MB) แทนทั้ง WORLD_ART (10.9 MB ราว 46 วินาทีที่ 1.6 Mbps) ภาพตัวละครหน้าตาเดิมทุกอาชีพ
+ * ภาพตัวละครอ่านภาพใหม่ = เพิ่มชื่อที่นี่ ไม่อย่างนั้นเทสต์ portrait-art ไม่ผ่าน (ชิ้นที่สวมจะไม่หายเงียบ ๆ)
+ */
+export const PORTRAIT_ART = ["idle", "rig", "wolfShield", "travelerShield"] as const satisfies readonly WorldArtName[];
+export type PortraitArtName = (typeof PORTRAIT_ART)[number];
+export type PortraitImages = Pick<WorldImages, PortraitArtName>;
+/** ที่อยู่ไฟล์ของภาพในชุด (ที่เดียวกับที่ฉากเกมโหลด) */
+export const worldArtUrl = (name: WorldArtName): string => urlOf(WORLD_ART[name]);
+
+/**
  * (G9.80) ?warrior=old = วาด Warrior ด้วยแผ่นภาพเดิม (กติกาเดียวกับ RIG_ON ใน warrior-rig.ts กลับด้าน)
  * ปกติวาดด้วยโครง V99g ซึ่งอ่านแค่ idle rig และโล่หมาป่าคราม
  */

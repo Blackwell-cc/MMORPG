@@ -4,8 +4,9 @@ import { NameScreen } from "../src/ui/name-screen.ts";
 import { NameFlow, randomName } from "../src/logic/player-name.ts";
 import { encodeAppearance } from "@upclass/shared/rules/appearance.ts";
 import type { NameResult, EquippedItem } from "@upclass/shared";
-import { loadNovicePreview, Portrait, sheet } from "../src/ui/creator-art.ts";
-import { WORLD_ART, type WorldImages } from "../src/art/world/assets.ts";
+import { creatorLoadState, loadNovicePreview, Portrait, sheet } from "../src/ui/creator-art.ts";
+import { startGamePrefetch } from "../src/logic/game-prefetch.ts";
+import { PORTRAIT_ART, worldArtUrl, type PortraitImages } from "../src/art/world/assets.ts";
 import { MageArt } from "../src/art/world/mage-art.ts";
 import { ArcherArt } from "../src/art/world/archer-art.ts";
 import { outfitReady } from "../src/art/world/outfit-layers.ts";
@@ -19,13 +20,14 @@ const labels = { novice:"Novice", warrior:"Warrior", mage:"Mage", archer:"Archer
 // (G1.29 · แชมป์ ทีม G 23 ธ.ค. 2026) ไอคอนถังขยะเส้นเดียวสีตามปุ่ม ไม่ใช่ภาพวาดใหม่
 const BIN='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9.5 7V4.6h5V7M6.4 7l1.1 12.4h9L17.6 7M10.2 10.6v5.6M13.8 10.6v5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-let portraitArt:Promise<WorldImages>|undefined;
+// (G18.67) โหลดเฉพาะภาพที่ภาพตัวละครอ่าน (PORTRAIT_ART 1.7 MB) ไม่ใช่ทั้ง WORLD_ART (10.9 MB)
+let portraitArt:Promise<PortraitImages>|undefined;
 const mageArt=new MageArt(), archerArt=new ArcherArt();
 function loadPortraitArt() {
-  return portraitArt ??= Promise.all(Object.entries(WORLD_ART).map(async ([key,asset])=>{
-    const img=new Image();img.src=("base" in asset?"/art/":"/art/v62/")+asset.file;
+  return portraitArt ??= Promise.all(PORTRAIT_ART.map(async key=>{
+    const img=new Image();img.src=worldArtUrl(key);
     await img.decode();return [key,img] as const;
-  })).then(entries=>Object.fromEntries(entries) as WorldImages).catch(error=>{portraitArt=undefined;throw error;});
+  })).then(entries=>Object.fromEntries(entries) as PortraitImages).catch(error=>{portraitArt=undefined;throw error;});
 }
 
 async function paintCharacter(canvas: HTMLCanvasElement, character: Character) {
@@ -82,6 +84,7 @@ export async function showCharacterStages() {
   let slots:Slot[]=[];
   let selected=0;
   let busy=false;
+  let painting=0;
   const t=(th:string,en:string)=>english?en:th;
   // (G1.29) หนึ่งช่อง = แท่น (.stage-seat) ที่มีปุ่มช่อง (.stage-slot) กับปุ่มลบแยกกัน ไม่ซ้อนในปุ่มช่อง
   const seats:HTMLElement[]=[],buttons:HTMLButtonElement[]=[],bins:(HTMLButtonElement|undefined)[]=[],keys:string[]=[];
@@ -157,7 +160,7 @@ export async function showCharacterStages() {
       const button=document.createElement("button");button.type="button";button.className="stage-slot";button.dataset.slot=slot.slot;
       button.innerHTML=`<span class="stage-figure"></span><span class="stage-label"><strong class="stage-name"></strong><strong class="stage-name-new" aria-hidden="true"></strong><small class="stage-job"></small></span>`;
       const figure=button.querySelector<HTMLElement>(".stage-figure")!;
-      if(slot.character){const canvas=document.createElement("canvas");canvas.width=500;canvas.height=520;figure.append(canvas);void paintCharacter(canvas,slot.character).catch(()=>{figure.textContent=slot.character!.name;});}
+      if(slot.character){const canvas=document.createElement("canvas");canvas.width=500;canvas.height=520;figure.append(canvas);painting++;void paintCharacter(canvas,slot.character).catch(()=>{figure.textContent=slot.character!.name;}).finally(()=>{painting--;});}
       else {figure.classList.add("stage-empty");figure.innerHTML='<span aria-hidden="true">+</span>';}
       button.onclick=()=>{selected=i;update();if(!slot.character)create(slot);};
       button.ondblclick=()=>{if(slot.character)play(slot);};
@@ -243,5 +246,13 @@ export async function showCharacterStages() {
     if(requestedIndex>=0)selected=requestedIndex;
     buildSeats();
     message.textContent="";update();
+    // (G18.67) สคริปต์ของหน้าเกมโหลดล่วงหน้าแบบลำดับต่ำ เมื่อภาพของหน้านี้โหลดครบแล้ว: ภาพตัวละคร ภาพหน้าสร้างตัวละคร รูปในหน้า
+    // ยังไม่มีตัวละครเลย = รอหน้าสร้างตัวละครโหลดภาพเสร็จก่อน (ผู้เล่นใหม่ต้องสร้างก่อนเข้าเกม ภาพหน้านั้นสำคัญกว่า)
+    const hadCharacter=slots.some(s=>s.character);
+    void startGamePrefetch(()=>{
+      const creator=creatorLoadState();
+      return document.readyState!=="complete"||painting>0||creator.loading>0||(!hadCharacter&&creator.started===0)
+        ||[...document.images].some(img=>!img.complete&&img.loading!=="lazy");
+    });
   }catch{message.textContent=t("โหลดตัวละครไม่ได้ กรุณารีเฟรชหน้า","Could not load characters. Refresh to retry.");}
 }

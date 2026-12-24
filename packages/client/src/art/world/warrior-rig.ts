@@ -43,13 +43,9 @@ const JUMP_PX = 65;
 /** (V108) บัฟที่ไม่เห็นท่าร่าย: เริ่มที่เวลานี้ในบัฟ = หลังแสงพุ่งจบ (ไม่เล่นช่วงเปิดซ้ำเมื่อเพิ่งเห็นผู้เล่น) */
 const WARD_SETTLED_S = 1;
 
-export function warriorKit(bits: number) {
-  return {
-    head: "none", body: bits & 1 ? "wolf" : "armor", legs: bits & 2 ? "wolf" : "linen",
-    "right-hand": bits & 4 ? "wolf" : hasMain(bits) ? "blade" : "none",
-    "left-hand": bits & 8 ? "wolf" : hasOff(bits) ? "shield" : "none",
-  };
-}
+// (G18.67) ย้ายไป warrior-kit.ts (ไฟล์เบา ภาพตัวละครหน้าเลือกตัวละครใช้) ส่งต่อที่นี่ให้ที่อื่นใช้ได้เหมือนเดิม
+import { warriorKit } from "./warrior-kit.ts";
+export { warriorKit };
 
 /** ภาพที่โครงใช้ (จาก WorldImages) */
 export interface RigArt extends Partial<OutfitImages> {
