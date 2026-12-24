@@ -13,7 +13,7 @@ test("no client code reads room lists as state?.players.x: the lists can be miss
   for (const name of readdirSync(SRC, { recursive: true, encoding: "utf8" })) {
     if (!name.endsWith(".ts")) continue;
     readFileSync(join(SRC, name), "utf8").split("\n").forEach((line, i) => {
-      if (/state\?\.(players|monsters|drops)\.\w/.test(line)) bad.push(`${name}:${i + 1}`);
+      if (/\?\.(players|monsters|drops)\.\w/.test(line)) bad.push(`${name}:${i + 1}`);
     });
   }
   assert.deepEqual(bad, [], "ใช้ state?.players?.get(…) แทน");

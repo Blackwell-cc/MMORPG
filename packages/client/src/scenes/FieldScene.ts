@@ -3323,7 +3323,7 @@ export class FieldScene extends Phaser.Scene {
         const out: { id: string; itemTypeId: string; x: number; y: number; mine: boolean }[] = [];
         const st = this.link.state;
         const myId = st ? this.myView(st)?.id || undefined : undefined;
-        st?.drops.forEach((d, key) => {
+        st?.drops?.forEach((d, key) => {
           const claim = dropClaim(d, myId, this.serverNow);
           if (claim !== "other") out.push({ id: key, itemTypeId: d.itemTypeId, x: d.x, y: d.y, mine: claim === "mine" });
         });
