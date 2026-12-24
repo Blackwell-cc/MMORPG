@@ -128,6 +128,7 @@ export function itemFromParts(itemTypeId: string): { lines: string[]; monsters: 
   const origins = itemOrigins(itemTypeId), T = TH.v88.origin, lines: string[] = [];
   for (const o of origins) {
     if (o.kind === "starter") lines.push(T.starter);
+    else if (o.kind === "class-change") lines.push(T.classChange);
     else if (o.kind === "shop") lines.push(T.shop(npcText(o.npcId)));
     else if (o.kind === "workshop") lines.push(T.workshop(npcText(o.npcId)));
     else if (o.kind === "guild-report") lines.push(T.guildReport(npcInSentence("guild-clerk")));

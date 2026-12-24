@@ -187,3 +187,9 @@ export function itemGrade(itemTypeId: string): ItemGrade {
 /** (G7.105 · G7.30) ดาบและโล่เริ่มต้นที่ตัวละครได้ตอนเข้าเกมในโหมด Novice: ช่องที่สวม → ชนิด
  * เซิร์ฟเวอร์ (sqlite-backend #starterArms) และแผงที่มาของไอเทม (data/item-origins.ts) อ่านตารางนี้ที่เดียว */
 export const STARTER_ARMS = [["right-hand", ITEM.starterSword], ["left-hand", ITEM.starterShield]] as const;
+
+/**
+ * (G7.106 แชมป์ 24 ธ.ค. 2026) อาวุธ 1 ชิ้นที่ได้ฟรีตอนเปลี่ยนจาก Novice: ของที่มีภาพในมือแล้วและใช้ได้ที่ Lv.10
+ * Warrior ใช้ดาบและโล่เริ่มต้นต่อ จึงไม่มีแถว · เซิร์ฟเวอร์ (sqlite-backend #classArm) และแผงที่มาของไอเทมอ่านตารางนี้ที่เดียว
+ */
+export const CLASS_ARMS: Readonly<Record<string, string>> = { archer: ITEM.acornBow, mage: ITEM.leafStaff };
