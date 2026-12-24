@@ -182,7 +182,10 @@ export class PotionControl {
 
   /** (รอบ 2) หน้าช่องยาบนแถบลัด · เรียกทุกเฟรม (HUD วาดใหม่เฉพาะตอนเปลี่ยน) */
   updateSlots(): void {
-    this.host.hud.setItemSlots?.(this.slots.faces([...this.host.bag()], this.host.serverNow(), (id) => this.readyOf(id)));
+    const bag = [...this.host.bag()];
+    // (G2.12) ยาเริ่มต้นจากเซิร์ฟเวอร์ลงช่อง 7 8 ที่ว่าง ครั้งเดียวต่อชนิด (แถบที่บันทึกไว้แล้วก็ได้)
+    this.slots.fillStarterPotions(bag);
+    this.host.hud.setItemSlots?.(this.slots.faces(bag, this.host.serverNow(), (id) => this.readyOf(id)));
   }
 
   /** (ยา MP) ฉากส่งต่อ S2C.growth มาให้ (รู้มานาไว้ทาย "full-mp") */

@@ -35,6 +35,8 @@ const OLD_ITEM_SLOT_KEYS = ["3", "4", "5", "6", "7"] as const;
 export const HOTBAR_ITEMS_KEY = "upclass.hotbarItems";
 /** (เฟส 2) ที่เก็บใหม่: ทั้ง 8 ช่อง ทั้งยาและสกิล (ในเครื่องนี้ แบบเดียวกับขนาด HUD) */
 export const HOTBAR_LAYOUT_KEY = "upclass.hotbar";
+/** (G2.12) ยาเริ่มต้นที่เติมช่อง 7 8 ไปแล้ว (รายการรหัสยา JSON) · ในเครื่องนี้ แบบเดียวกับแถบ */
+export const HOTBAR_STARTER_KEY = "upclass.hotbar.starterPotions";
 
 /**
  * สกิลที่อยู่ช่อง 1 ตอนเริ่ม · (G2.12 เจ้าของสั่ง 25 ธ.ค.) ฟันฉับ ของ Novice (ตัวละครใหม่เป็น Novice)
@@ -267,6 +269,49 @@ export class HotbarItems {
     if (freed[0] && !this.keyOfSkill(main)) this.slots[freed[0]] = { kind: "skill", id: main };
     if (changed) this.save();
     return changed;
+  }
+
+  /**
+   * (G2.12 แชมป์ 25 ธ.ค. หัวหน้าสั่ง) เซิร์ฟเวอร์ใส่ยาเริ่มต้น (HP 5 MP 5) ในกระเป๋าครั้งเดียวต่อตัวละคร ทั้งตัวใหม่และตัวเดิม
+   * ยาขวดเล็กแต่ละชนิดที่เห็นในกระเป๋าครั้งแรก: ลงช่องค่าเริ่มต้น (HP ช่อง 7 MP ช่อง 8) เมื่อช่องนั้นว่างและยาชนิดนั้นยังไม่อยู่บนแถบ
+   * ไม่แทนของที่ผู้เล่นวางไว้ · ชนิดละครั้งเดียว (จำในเครื่องนี้) ผู้เล่นเอาออกแล้วไม่กลับมาเอง · แถบตัวลองชุด (?archer=1 ?mage=1) ไม่เติม
+   * ฉากเรียกทุกเฟรมจาก updateSlots: ทำครบแล้ว = คืนทันที · คืน true เมื่อแถบเปลี่ยน (บันทึกแล้ว)
+   */
+  fillStarterPotions(bag: readonly { itemTypeId?: string; qty: number }[]): boolean {
+    if (this.rangedSlot) return false;
+    const done = (this.starterSeen ??= this.readStarterSeen());
+    const todo = (Object.entries(DEFAULT_POTIONS) as [HotbarKey, string][]).filter(([, id]) => !done.has(id));
+    if (todo.length === 0) return false;
+    let changed = false;
+    let seen = false;
+    for (const [key, id] of todo) {
+      if (countOf(bag, id) <= 0) continue;
+      done.add(id);
+      seen = true;
+      if (this.slots[key] || HOTBAR_KEYS.some((k) => sameEntry(this.slots[k], { kind: "item", id }))) continue;
+      this.slots[key] = { kind: "item", id };
+      changed = true;
+    }
+    if (seen) {
+      try {
+        this.storage?.setItem(HOTBAR_STARTER_KEY, JSON.stringify([...done]));
+      } catch {
+        // เขียนไม่ได้ = จำในหน้านี้เท่านั้น
+      }
+    }
+    if (changed) this.save();
+    return changed;
+  }
+
+  private starterSeen?: Set<string>;
+
+  private readStarterSeen(): Set<string> {
+    try {
+      const v: unknown = JSON.parse(this.storage?.getItem(HOTBAR_STARTER_KEY) ?? "[]");
+      return new Set(Array.isArray(v) ? v.filter((id): id is string => typeof id === "string") : []);
+    } catch {
+      return new Set();
+    }
   }
 
   /**
