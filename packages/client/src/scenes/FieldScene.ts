@@ -2752,7 +2752,7 @@ export class FieldScene extends Phaser.Scene {
     this.potions.slots.syncMage(this.knownSkillRanks);
     // (G2.12) ผัง Novice ใช้สกิล Novice บนแถบ (ดาบกวาดที่ค้างในช่อง → ฟันฉับ) · ผัง Warrior กลับกัน
     this.skillTree = g.skillTree;
-    this.potions.slots.syncTree(g.skillTree);
+    this.potions.slots.syncTree(g.skillTree, this.knownSkillRanks);
     this.hud.setGrowth?.(g);
     this.world.setOwnMp?.(g.mp, g.maxMp);
     this.potions.onGrowth(g); // (ยา MP · ลูกทีม ข) รู้มานาไว้ทาย "full-mp"
