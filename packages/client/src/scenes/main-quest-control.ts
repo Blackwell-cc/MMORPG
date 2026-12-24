@@ -1,4 +1,5 @@
 import { storyOffer, type TalkAction } from "../logic/quest-offer.ts";
+import type { NextGoal } from "../logic/next-goal.ts";
 import type { MainQuestAction, MainQuestPoint, MainQuestResult, MainQuestView } from "@upclass/shared/data/main-quests.ts";
 export interface MainQuestHost {
  connected():boolean;
@@ -13,6 +14,10 @@ export interface MainQuestHost {
  /** (G16.43) เสียงของตัวเรา: questAccept ตอนรับเควสสำเร็จ · deny ตอนยืนยันไม่ได้ */
  sound?(kind:string):void;
  notice(text:string):void;
+ /** (G10.62) เป้าถัดไปหลังเควสหลักตอนสุดท้าย (ล่าถึง Lv 10 · เลือกอาชีพ · แมพที่เหมาะ) · ไม่ส่งมา = คงคำว่า สำเร็จแล้ว */
+ nextGoal?():NextGoal|undefined;
+ /** (G10.62) เปิดหน้าตัวละคร (ปุ่มเลือกอาชีพอยู่ในหน้านั้น) */
+ openCharacter?():void;
 }
 /** Presents server snapshots. Navigation and dialogue never advance objectives. */
 export class MainQuestControl {
@@ -41,28 +46,36 @@ export class MainQuestControl {
  }
  reconnect():void { if(this.pending)this.host.send(this.pending); }
  get point():MainQuestPoint|undefined {
-  const v=this.view;if(!v||v.status==="locked"||v.status==="complete")return;
+  const v=this.view;if(!v||v.status==="locked")return;
+  if(v.status==="complete")return this.next?.target;
   return v.canAccept||v.canSubmit?v.npc:v.objective?.target;
  }
  get near():boolean {
   const p=this.point,me=this.host.position();
   return !!p&&!!me&&p.mapId===this.host.mapId()&&Math.hypot(p.x-me.x,p.y-me.y)<=140;
  }
+ /** (G10.62) จบตอนสุดท้ายแล้ว (ไม่มีเควสหลักถัดไปให้รับ) = เป้าถัดไปตามเลเวลและอาชีพ */
+ private get next():NextGoal|undefined { return this.view?.status==="complete"?this.host.nextGoal?.():undefined; }
  get line(){
   const v=this.view;if(!v||v.status==="locked")return;
+  const next=this.next;if(next)return next.line;
   const o=v.objective;
   return {questId:v.questId+":"+v.status+":"+(o?.key??""),title:v.title,
    objective:v.status==="complete"?"สำเร็จแล้ว":v.canAccept?"คุยเพื่อรับเควส":v.canSubmit?"กลับไปส่งภารกิจ":o?.label??"ตรวจภารกิจ",
    progress:o?.progress??0,goal:o?.goal??1,completed:v.status==="complete"};
  }
  get guide(){
+  const next=this.next;
+  if(next?.openCharacter&&this.host.openCharacter){const open=()=>this.host.openCharacter?.();return {label:"เปิดหน้าตัวละคร",walking:false,onPress:open};}
   if(!this.point)return;
+  if(next&&this.near)return;
   const walking=this.host.walking?.()??false;
   return {label:walking?"หยุดนำทาง":this.near?"คุย / ตรวจ":"นำทาง",walking,onPress:()=>walking?this.host.stopNavigation?.():this.press()};
  }
  press():void {
   const v=this.view,p=this.point;if(!v||!p||!this.host.connected())return;
   if(!this.near){this.host.navigate(p);return;}
+  if(v.status==="complete")return;
   const action=v.canAccept?"accept":v.canSubmit?"submit":v.objective?.key!=="hunt"?"interact":undefined;
   const text=v.dialogue.map(l=>l.speaker+" — "+l.text);
   let button: TalkAction | undefined;

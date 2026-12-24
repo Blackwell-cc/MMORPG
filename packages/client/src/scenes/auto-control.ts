@@ -1,4 +1,5 @@
 import { FIRST_MAP, type ItemStack, type MonsterView, type PlayerView } from "@upclass/shared";
+import type { QuestHunt } from "../logic/quest-hunt.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { equipmentOf, handsAllowCast } from "@upclass/shared/data/equipment.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
@@ -57,6 +58,8 @@ interface Host {
   lastArcherSkill?():string|undefined;
   /** (G6.85) Archer และ Mage: ส่งหรือร่ายสกิล (ไม่ใช่ยิงธรรมดา) ค้างอยู่ · ไม่ส่งมา = ไม่ค้าง */
   castBusy?():boolean;
+  /** (G12.20) เป้าล่าของเควสหลักที่ตามอยู่ (ยังไม่ครบ) · ไม่มี = เลือกตัวใกล้สุดเหมือนเดิม */
+  questHunt?():QuestHunt|undefined;
   cancel():void;
   act(order:HuntOrder,now:number):boolean;
 }
@@ -368,7 +371,7 @@ export class AutoControl {
     const stepBack = ranged ? {ranged, hp:me.hp, maxHp:me.maxHp, now, until:r.stepUntil ?? 0, busy:h.castBusy?.() ?? false, goal:r.stepGoal,
       reachable:(a:Point,b:Point) => stepReachable(sight, waterBetween(r.mapId), this.gatesOf(r.mapId), a, b)} : undefined;
     const order = huntOrder({me,anchor,config:c,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,archer:!!me.archerTrial,archerReach:archerRange(me,serverNow),mobs,drops,ready,focus:r.focus,sites:this.siteList(),site:r.site,
-      avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(sight,me,p),water:waterBetween(r.mapId),seen,taken,stepBack});
+      avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(sight,me,p),water:waterBetween(r.mapId),seen,taken,quest:h.questHunt?.(),stepBack});
     if (order.kind === "approach" && order.id === STEP_BACK_ID) {
       // เริ่มถอยครั้งใหม่: จำจุด เวลาเริ่ม และพักก่อนถอยครั้งต่อไป · ไม่แตะจุดเกิดที่จำไว้และเป้าเดิม (ถอยเสร็จยิงตัวเดิมต่อ)
       if (!r.stepGoal) { r.stepGoal = order.point; r.stepAt = now; r.stepUntil = now + STEP_BACK.pauseMs; }
