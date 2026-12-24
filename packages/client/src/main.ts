@@ -27,6 +27,9 @@ function loadGame(): Promise<typeof import("./game-start.ts")> {
   return gameCode;
 }
 if (startGameEarly(location.search, readStay(), import.meta.env.DEV)) void loadGame();
+// (G18.67) จำผลเฉพาะการเปิดลิงก์ธรรมดา: ลิงก์ที่บอกเองว่าอยู่ต่อ (มาจากหน้าเลือกตัวละคร เลือกอาชีพมาแล้ว) ไม่ได้ตอบว่าลิงก์ธรรมดาครั้งหน้าจะอยู่ต่อไหม
+const plainVisit = !startGameEarly(location.search, null, import.meta.env.DEV);
+const remember = (stays: boolean) => { if (plainVisit) rememberStay(stays); };
 
 async function createLink(): Promise<GameLink> {
   const params = new URLSearchParams(location.search);
@@ -67,14 +70,14 @@ async function goPickClass(): Promise<boolean> {
 
 async function boot(): Promise<void> {
   if (!(import.meta.env.DEV && new URLSearchParams(location.search).get("fake")==="1") && !(await requireAccount())) {
-    rememberStay(false);
+    remember(false);
     return;
   }
   if (await goPickClass()) {
-    rememberStay(false);
+    remember(false);
     return;
   }
-  rememberStay(true);
+  remember(true);
   void loadGame();
   // (G17.6 แชมป์ ทีม F) ไฟล์ build จริงบอกตรง ๆ ว่ายังเป็นเบต้า (ตอนพัฒนาดูได้ด้วย ?beta=1)
   if (betaUiEnabled(import.meta.env.PROD, location.search)) {

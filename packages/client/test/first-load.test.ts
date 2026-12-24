@@ -116,7 +116,10 @@ test("G18.67 main.ts: scripts start early only by the rule, otherwise once the c
   const s = src("src/main.ts");
   assert.equal(s.match(/(?<!typeof )import\("\.\/game-start\.ts"\)/g)?.length, 1, "one import (types aside), inside loadGame");
   assert.match(s, /if \(startGameEarly\(location\.search, readStay\(\), import\.meta\.env\.DEV\)\) void loadGame\(\);/);
-  assert.match(s, /if \(await goPickClass\(\)\) \{\n\s+rememberStay\(false\);\n\s+return;\n\s+\}\n\s+rememberStay\(true\);\n\s+void loadGame\(\);/);
+  assert.match(s, /if \(await goPickClass\(\)\) \{\n\s+remember\(false\);\n\s+return;\n\s+\}\n\s+remember\(true\);\n\s+void loadGame\(\);/);
+  // only plain visits are remembered: a link that already says "stay" (entry=1, class chosen) answers nothing about the next plain visit
+  assert.match(s, /const plainVisit = !startGameEarly\(location\.search, null, import\.meta\.env\.DEV\);\nconst remember = \(stays: boolean\) => \{ if \(plainVisit\) rememberStay\(stays\); \};/);
+  assert.equal((s.match(/rememberStay\(/g) ?? []).length, 1, "rememberStay is only called through remember()");
   assert.match(s, /boot\(\)\.catch\([\s\S]*failArrival\(\);/, "boot failure (a script that won't load) = the retry button");
 });
 
