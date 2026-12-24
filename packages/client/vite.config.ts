@@ -1,28 +1,66 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, runnerImport, type HtmlTagDescriptor, type Plugin } from "vite";
 import { characterPicker } from "./playtest/plugin.ts";
-import { gameFileList, PREFETCH_META, type ChunkInfo } from "./src/logic/game-prefetch.ts";
+import { gameFileList, PREFETCH_META, TOWN_META, type ChunkInfo } from "./src/logic/game-prefetch.ts";
+import type { EntryFileGroups } from "./src/art/world/entry-files.ts";
+
+const CLIENT_ROOT = fileURLToPath(new URL(".", import.meta.url));
+
+/**
+ * (G18.67 ต่อ · แชมป์ ทีม G 25 ธ.ค. 2026 · หัวหน้าสั่ง) ไฟล์ของการเข้าเมืองครั้งแรก เรียงตามที่จอโหลดใช้ (src/art/world/entry-files.ts)
+ * รันโค้ดของเกมตัวจริงผ่าน module runner ของ Vite (import.meta.env เหมือนหน้าเกม) ด้วยรหัสโฟลเดอร์ภาพชุดเดียวกับหน้าเกม (__UPCLASS_ART_V__)
+ * = ที่อยู่และ ?v= ตรงกับที่หน้าเกมขอ · อ่าน manifest ของเมืองจาก public/ · พลาด = ไม่มีรายชื่อ (หน้าสร้างตัวละครไม่โหลดเมืองล่วงหน้า) และเตือนใน log
+ */
+export async function townEntry(versions: Readonly<Record<string, string>>, root = CLIENT_ROOT): Promise<{ groups: EntryFileGroups; list: string[] }> {
+  const { module } = await runnerImport<typeof import("./src/art/world/entry-files.ts")>(join(root, "src/art/world/entry-files.ts"), {
+    root, configFile: false, logLevel: "silent", define: { __UPCLASS_ART_V__: JSON.stringify(versions) },
+  });
+  const pub = join(root, "public");
+  const groups = await module.townEntryFiles(async (p) => {
+    try {
+      return await readFile(join(pub, p));
+    } catch {
+      return undefined;
+    }
+  });
+  return { groups, list: module.entryFileOrder(groups) };
+}
 
 // (G18.67 · แชมป์ ทีม G 24 ธ.ค. 2026) หน้าเลือกตัวละครได้รายชื่อไฟล์ของหน้าเกม (ชื่อมีรหัสของ build นี้) ใน <meta> ไว้โหลดล่วงหน้าแบบลำดับต่ำ
-const gameFiles: Plugin = {
-  name: "upclass-game-files",
-  apply: "build",
-  transformIndexHtml: {
-    order: "post",
-    handler(_html, ctx) {
-      if (!ctx.bundle || !ctx.filename.replace(/\\/g, "/").endsWith("/characters.html")) return;
-      const chunks: ChunkInfo[] = Object.values(ctx.bundle).flatMap((f) => f.type !== "chunk" ? [] : [{
-        fileName: f.fileName, isEntry: f.isEntry, facadeModuleId: f.facadeModuleId, imports: f.imports, dynamicImports: f.dynamicImports,
-        css: [...((f as { viteMetadata?: { importedCss?: Set<string> } }).viteMetadata?.importedCss ?? [])],
-      }]);
-      const files = gameFileList(chunks);
-      return files.length ? [{ tag: "meta", attrs: { name: PREFETCH_META, content: files.join(" ") }, injectTo: "head" }] : undefined;
+// (G18.67 ต่อ) และไฟล์ของการเข้าเมืองครั้งแรก (townEntry) ใน <meta name="upclass-town-files"> · เริ่มคิดตอน buildStart คู่กับการ build
+function gameFiles(art: { versions(): Readonly<Record<string, string>> }): Plugin {
+  let town: Promise<string[]> = Promise.resolve([]);
+  return {
+    name: "upclass-game-files",
+    apply: "build",
+    buildStart() {
+      town = townEntry(art.versions()).then((t) => t.list, (err: unknown) => {
+        this.warn(`ไม่มีรายชื่อไฟล์ของเมืองให้หน้าสร้างตัวละคร: ${err instanceof Error ? err.message : String(err)}`);
+        return [];
+      });
     },
-  },
-};
+    transformIndexHtml: {
+      order: "post",
+      async handler(_html, ctx) {
+        if (!ctx.bundle || !ctx.filename.replace(/\\/g, "/").endsWith("/characters.html")) return;
+        const chunks: ChunkInfo[] = Object.values(ctx.bundle).flatMap((f) => f.type !== "chunk" ? [] : [{
+          fileName: f.fileName, isEntry: f.isEntry, facadeModuleId: f.facadeModuleId, imports: f.imports, dynamicImports: f.dynamicImports,
+          css: [...((f as { viteMetadata?: { importedCss?: Set<string> } }).viteMetadata?.importedCss ?? [])],
+        }]);
+        const files = gameFileList(chunks);
+        const townFiles = await town;
+        const tags: HtmlTagDescriptor[] = [];
+        if (files.length) tags.push({ tag: "meta", attrs: { name: PREFETCH_META, content: files.join(" ") }, injectTo: "head" });
+        if (townFiles.length) tags.push({ tag: "meta", attrs: { name: TOWN_META, content: townFiles.join(" ") }, injectTo: "head" });
+        return tags.length ? tags : undefined;
+      },
+    },
+  };
+}
 
 /**
  * (G9.88 ต่อ 2 · แชมป์ ทีม G 25 ธ.ค. 2026 · หัวหน้าสั่ง) รหัสเนื้อหาของแต่ละโฟลเดอร์ใน public/art (ชื่อและเนื้อหาทุกไฟล์ข้างใน)
@@ -58,11 +96,13 @@ export function artFolderVersions(artDir: string): Record<string, string> {
 export const ART_VERSIONS_FILE = "art-versions.json";
 
 /** (G9.88 ต่อ 2) ตอน build: ใส่รหัสในหน้าเกม (__UPCLASS_ART_V__) และเขียน dist/art-versions.json · vite dev ไม่มีรหัส (ที่อยู่เดิม) */
-export function artVersions(artDir = fileURLToPath(new URL("./public/art", import.meta.url))): Plugin {
+export function artVersions(artDir = fileURLToPath(new URL("./public/art", import.meta.url))): Plugin & { versions(): Readonly<Record<string, string>> } {
   let versions: Record<string, string> = {};
   return {
     name: "upclass-art-versions",
     apply: "build",
+    // (G18.67 ต่อ) รหัสชุดเดียวกันให้รายชื่อไฟล์ของเมือง (gameFiles)
+    versions: () => versions,
     config() {
       versions = artFolderVersions(artDir);
       return { define: { __UPCLASS_ART_V__: JSON.stringify(versions) } };
@@ -73,8 +113,10 @@ export function artVersions(artDir = fileURLToPath(new URL("./public/art", impor
   };
 }
 
+const art = artVersions();
+
 export default defineConfig({
-  plugins: [characterPicker(), gameFiles, artVersions()],
+  plugins: [characterPicker(), gameFiles(art), art],
   define: {
     "process.env.UPCLASS_SHADOWVEIL_PAVILION": JSON.stringify(process.env.UPCLASS_SHADOWVEIL_PAVILION === "1" ? "1" : "0"),
     "process.env.UPCLASS_EMBERCLIFF_FLATS": JSON.stringify(process.env.UPCLASS_EMBERCLIFF_FLATS === "1" ? "1" : "0"),

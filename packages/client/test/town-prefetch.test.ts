@@ -1,0 +1,225 @@
+// (G18.67 ต่อ · แชมป์ ทีม G 25 ธ.ค. 2026 · หัวหน้าสั่ง) หน้าสร้างตัวละครโหลดไฟล์ของการเข้าเมืองครั้งแรกล่วงหน้า (ไบต์เข้าแคช)
+// ลำดับ: ภาพของหน้าเอง → ไฟล์ของหน้าเกม → ของในจอ → กล่องคุย → แถบรอบจอ → ที่เหลือ → ภาพของหน้าต่าง → รูปมอนในใบเควส
+// หยุดระหว่างหน้าโหลดภาพ · หยุดเมื่อออกจากหน้า · ปิดด้วย Save-Data และ ?prefetch=0 · ที่อยู่ต้องตรงกับที่เกมขอ (ทาง ?v= ต่าง = โหลดซ้ำ)
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { PrefetchQueue, PREFETCH_META, PREFETCH_POLL_MS, PREFETCH_QUIET_MS, TOWN_META, TOWN_SLOTS, type PrefetchHost } from "../src/logic/game-prefetch.ts";
+import { versionedArt } from "../src/art/world/art-version.ts";
+
+const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+const QUIET_POLLS = PREFETCH_QUIET_MS / PREFETCH_POLL_MS;
+
+/** หน้าปลอม: wait() หนึ่งครั้ง = หนึ่งรอบ · ไฟล์ใช้ took รอบ · busy(poll) = หน้ากำลังโหลดภาพ */
+function page(busy: (poll: number) => boolean, took = 3) {
+  let poll = 0;
+  const due: { at: number; go: () => void }[] = [];
+  const asked: { url: string; poll: number; signal: AbortSignal }[] = [];
+  const host: Omit<PrefetchHost, "files"> = {
+    off: false,
+    busy: () => busy(poll),
+    wait: async () => {
+      poll++;
+      for (const d of due.splice(0)) (poll >= d.at ? d.go() : due.push(d));
+      await new Promise((resolve) => setImmediate(resolve));
+    },
+    fetch: (url, signal) => {
+      asked.push({ url, poll, signal });
+      return new Promise((resolve, reject) => {
+        signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+        due.push({ at: poll + took, go: () => resolve({ ok: true, body: new ReadableStream({ start(c) { c.enqueue(new Uint8Array(4)); c.close(); } }) }) });
+      });
+    },
+  };
+  return { host, asked, poll: () => poll };
+}
+
+const TOWN = ["/art/v69/prop-shadow.png?v=a", "/art/v69/ground/3-1.webp?v=a", "/art/v71/quest/dialog.png", "/art/v69/ground/5-1.webp?v=a", "/art/v69/gates/west.png?v=a", "/art/youngleaf/concepts.png"];
+
+test("G18.67 ต่อ order: the game files first, one at a time, then the town files in list order, a few at a time, each starting as soon as a slot frees", async () => {
+  const { host, asked } = page(() => false);
+  const q = new PrefetchQueue(host);
+  const run = q.add(["/assets/game-start.js", "/assets/index.js"], 1);
+  q.add(TOWN, TOWN_SLOTS);
+  const r = await run;
+  assert.deepEqual(r.done, ["/assets/game-start.js", "/assets/index.js", ...TOWN]);
+  assert.deepEqual(asked.map((a) => a.url), ["/assets/game-start.js", "/assets/index.js", ...TOWN], "ขอตามลำดับ ไม่ซ้ำ");
+  const at = (u: string) => asked.find((a) => a.url === u)!.poll;
+  assert.ok(at("/assets/index.js") >= at("/assets/game-start.js") + 3, "ไฟล์ของหน้าเกมทีละไฟล์");
+  assert.ok(at(TOWN[0]!) >= QUIET_POLLS, "เริ่มหลังหน้าเงียบ");
+  // ไฟล์ของเมือง 3 ไฟล์แรกเริ่มพร้อมกัน (ไฟล์ที่ 4 รอช่อง) · ไม่มีรอเงียบใหม่ระหว่างไฟล์
+  assert.equal(at(TOWN[1]!), at(TOWN[0]!));
+  assert.equal(at(TOWN[2]!), at(TOWN[0]!));
+  assert.ok(at(TOWN[3]!) > at(TOWN[0]!) && at(TOWN[3]!) <= at(TOWN[0]!) + 4, "ไฟล์ที่ 4 เริ่มเมื่อไฟล์แรกเสร็จ ไม่รอเงียบ 1.5 วินาที");
+  assert.equal(TOWN_SLOTS, 3);
+});
+
+test("G18.67 ต่อ the page needs the line: every file in flight stops and goes back to the front in order; the queue waits for quiet, then goes on", async () => {
+  // หน้าตั้งชื่อเปิดภาพใหม่ (เลือกทรงผม) รอบ 10–14 ระหว่างไฟล์ของเมือง 3 ไฟล์กำลังโหลด
+  const { host, asked } = page((poll) => poll >= 10 && poll <= 14, 20);
+  const q = new PrefetchQueue(host);
+  const r = await q.add(TOWN.slice(0, 4), TOWN_SLOTS);
+  assert.equal(r.paused, 1);
+  assert.deepEqual(r.done, TOWN.slice(0, 4));
+  const first = asked.slice(0, 3);
+  assert.ok(first.every((a) => a.signal.aborted), "ทั้ง 3 ไฟล์ที่กำลังโหลดหยุด");
+  assert.deepEqual(asked.slice(3, 6).map((a) => a.url), TOWN.slice(0, 3), "เริ่มใหม่ตามลำดับเดิม");
+  assert.ok(asked[3]!.poll >= 14 + QUIET_POLLS, "รอหน้าเงียบก่อนต่อ");
+});
+
+test("G18.67 ต่อ the player leaves: stop() aborts the files in flight and nothing starts again, also not on a later add", async () => {
+  const { host, asked, poll } = page(() => false, 50);
+  const q = new PrefetchQueue(host);
+  const run = q.add(TOWN, TOWN_SLOTS);
+  while (asked.length < 3) await host.wait(PREFETCH_POLL_MS);
+  q.stop();
+  const r = await run;
+  assert.ok(asked.every((a) => a.signal.aborted), "ไฟล์ที่กำลังโหลดหยุดทั้งหมด");
+  assert.deepEqual(r.done, []);
+  assert.deepEqual(r.skipped, [], "หยุดเอง ไม่ใช่โหลดพลาด");
+  assert.deepEqual(q.waiting, [], "คิวว่าง");
+  q.add(["/art/v69/ground/0-0.webp?v=a"], TOWN_SLOTS);
+  const before = poll();
+  for (let i = 0; i < 10; i++) await host.wait(PREFETCH_POLL_MS);
+  assert.ok(poll() > before);
+  assert.equal(asked.length, 3, "หยุดแล้วไม่เริ่มอะไรอีก");
+});
+
+test("G18.67 ต่อ the queue started again after it ran empty (town asked for later) first waits for the page to be quiet", async () => {
+  const { host, asked, poll } = page((p) => p >= 20 && p <= 30);
+  const q = new PrefetchQueue(host);
+  await q.add(["/assets/game-start.js"], 1);
+  // หน้าตั้งชื่อเปิด (ภาพของหน้าโหลดรอบ 20–30) แล้วผู้เล่นใหม่ได้ไฟล์ของเมืองหลังภาพเหล่านั้น
+  while (poll() < 20) await host.wait(PREFETCH_POLL_MS);
+  await q.add(TOWN.slice(0, 2), TOWN_SLOTS);
+  assert.ok(asked[1]!.poll >= 30 + QUIET_POLLS, `เริ่มหลังหน้าเงียบ (ขอที่รอบ ${asked[1]!.poll})`);
+});
+
+/** หน้าเลือกตัวละครปลอมใน node: meta ของ build, Save-Data, ?prefetch, pagehide */
+async function characterPage(opts: { saveData?: boolean; search?: string }) {
+  const g = globalThis as Record<string, unknown>;
+  const saved = Object.fromEntries(["document", "navigator", "location", "addEventListener", "fetch"].map((k) => [k, g[k]]));
+  const asked: { url: string; init: RequestInit }[] = [];
+  const listeners: Record<string, () => void> = {};
+  const meta: Record<string, string> = { [PREFETCH_META]: "/assets/game-start.js", [TOWN_META]: TOWN.join(" ") };
+  Object.defineProperty(globalThis, "navigator", { value: { connection: { saveData: !!opts.saveData } }, configurable: true, writable: true });
+  g.document = { querySelector: (sel: string) => {
+    const name = /meta\[name="([^"]+)"\]/.exec(sel)?.[1];
+    return name && meta[name] ? { content: meta[name] } : null;
+  } };
+  g.location = { search: opts.search ?? "" };
+  g.addEventListener = (type: string, fn: () => void) => (listeners[type] = fn);
+  g.fetch = (url: string, init: RequestInit) => {
+    asked.push({ url, init });
+    return new Promise(() => undefined);
+  };
+  const restore = () => {
+    for (const [k, v] of Object.entries(saved)) {
+      if (k === "navigator") Object.defineProperty(globalThis, "navigator", { value: v, configurable: true, writable: true });
+      else if (v === undefined) delete g[k];
+      else g[k] = v;
+    }
+  };
+  const mod = await import("../src/logic/game-prefetch.ts");
+  return { mod, asked, listeners, restore };
+}
+
+test("G18.67 ต่อ Save-Data and ?prefetch=0 download nothing, the town included; otherwise the files go out as low-priority same-origin fetches and pagehide stops them", async () => {
+  for (const opts of [{ saveData: true }, { search: "?prefetch=0" }]) {
+    const p = await characterPage(opts);
+    try {
+      void p.mod.startGamePrefetch(() => false);
+      p.mod.prefetchTown();
+      await new Promise((resolve) => setTimeout(resolve, PREFETCH_QUIET_MS + 600));
+      assert.deepEqual(p.asked, [], JSON.stringify(opts));
+      p.mod.stopGamePrefetch();
+    } finally {
+      p.restore();
+    }
+  }
+  const p = await characterPage({});
+  try {
+    void p.mod.startGamePrefetch(() => false);
+    p.mod.prefetchTown();
+    await new Promise((resolve) => setTimeout(resolve, PREFETCH_QUIET_MS + 600));
+    assert.deepEqual(p.asked.map((a) => a.url), ["/assets/game-start.js"], "ไฟล์ของหน้าเกมก่อน ทีละไฟล์");
+    assert.equal((p.asked[0]!.init as { priority?: string }).priority, "low");
+    assert.equal(p.asked[0]!.init.credentials, "same-origin");
+    const signal = p.asked[0]!.init.signal!;
+    p.listeners.pagehide!();
+    assert.equal(signal.aborted, true, "ออกจากหน้า = หยุด");
+  } finally {
+    p.restore();
+  }
+});
+
+test("G18.67 ต่อ character page: the town joins the queue on the empty page and the name page, and entering the game stops the queue first", () => {
+  const s = read("playtest/character-stages.ts").replace(/\r\n/g, "\n");
+  assert.match(s, /void startGamePrefetch\([\s\S]*?\n    \}\);\n    if\(!hadCharacter\)prefetchTown\(\);/, "ยังไม่มีตัวละคร");
+  assert.match(s, /function create\(slot:Slot\) \{\n    if \(busy\) return;\n    busy=true;update\(\);root\.hidden=true;\n    prefetchTown\(\);/, "หน้าตั้งชื่อ");
+  assert.match(s, /stopGamePrefetch\(\);[^\n]*\n    location\.assign\("\/\?"\+params\.toString\(\)\);/, "เข้าเกม: หยุดก่อนย้ายหน้า");
+  assert.doesNotMatch(read("src/ui/name-screen.ts"), /prefetch/i, "หน้าตั้งชื่อในเกม (name-control) ไม่โหลดเมือง");
+});
+
+test("G18.67 ต่อ entryFileOrder: view, talk, band, rest, windows, quest; a file in two groups keeps its first place", async () => {
+  const { entryFileOrder } = await import("../src/art/world/entry-files.ts");
+  const order = entryFileOrder({ view: ["v1", "v2"], talk: ["t1", "v2"], band: ["b1"], rest: ["r1", "w1"], windows: ["w1", "w2"], quest: ["q1"] });
+  assert.deepEqual(order, ["v1", "v2", "t1", "b1", "r1", "w1", "w2", "q1"]);
+});
+
+test("G18.67 ต่อ the build's town list (real game code through Vite's module runner) asks for exactly what the game asks for: same paths, same ?v=, in screen order", async () => {
+  const { townEntry } = await import("../vite.config.ts");
+  const versions = { v69: "aaaa11112222", v71: "bbbb11112222", v81: "cccc11112222" };
+  const { groups, list } = await townEntry(versions);
+  assert.ok(list.length > 100, `ทั้งเมือง (ได้ ${list.length})`);
+  assert.equal(new Set(list).size, list.length, "ไม่ซ้ำ");
+  // ที่อยู่: ไฟล์มีจริงใน public/ · ภาพแมพ (MapArt.urlOf) = versionedArt ของหน้าเกมด้วยรหัสชุดเดียวกัน (มี ?v= ครั้งเดียว)
+  const pub = fileURLToPath(new URL("../public", import.meta.url));
+  for (const url of list) assert.ok(existsSync(pub + decodeURIComponent(url.split("?")[0]!)), `ไม่มีไฟล์ ${url}`);
+  for (const url of [...groups.view, ...groups.band, ...groups.rest]) {
+    const path = url.split("?")[0]!;
+    assert.equal(url, versionedArt(path, versions), `ที่อยู่ภาพแมพไม่ตรงกับที่หน้าเกมขอ: ${url}`);
+    if (path.startsWith("/art/v69/")) assert.ok(url.endsWith(`?v=${versions.v69}`), url);
+  }
+  // ทุกชิ้นพื้นของเมือง (manifest ตัวจริง) อยู่ในรายการด้วย ?v= ของ v69
+  const manifest = JSON.parse(read("public/art/v69/manifest.json")) as { tiles: { file: string }[]; shadow: { file: string } };
+  for (const t of manifest.tiles) assert.ok(list.includes(`/art/v69/${t.file}?v=${versions.v69}`), t.file);
+  // ลำดับ
+  assert.equal(list[0], `/art/v69/${manifest.shadow.file}?v=${versions.v69}`, "เงาก่อน (จอโหลดเปิดด้วยเงา)");
+  const { talkPictureUrls, questMonsterSheetUrl } = await import("../src/art/ui/entry-pictures.ts");
+  const at = (u: string) => list.indexOf(u);
+  assert.deepEqual(groups.talk, talkPictureUrls(), "กล่องคุย: ฟังก์ชันเดียวกับ FieldScene");
+  assert.ok(groups.view.length > 10 && groups.band.length > 0 && groups.rest.length > 40);
+  const lastView = Math.max(...groups.view.map(at));
+  const talkAt = groups.talk.map(at).filter((i) => i > lastView);
+  assert.ok(talkAt.length > 0 && Math.min(...talkAt) === lastView + 1, "กล่องคุยต่อจากของในจอ");
+  assert.ok(Math.min(...groups.band.map(at)) > Math.max(...talkAt), "แถบรอบจอหลังกล่องคุย");
+  assert.ok(Math.min(...groups.rest.map(at)) > Math.max(...groups.band.map(at)), "ที่เหลือหลังแถบรอบจอ");
+  assert.ok(groups.windows.includes(`/art/v71/map/town-01.webp?v=${versions.v71}`), "ภาพแผนที่ของ HUD (= ภาพพื้นรวมของเมือง มีรุ่นเหมือนที่ HUD ขอ) อยู่กลุ่มภาพของหน้าต่าง");
+  // ภาพของหน้าต่าง กล่องคุย ใบเควส: หน้าเกมขอแบบไม่มี ?v= (questArt d2Art v109Art ไม่ใส่รุ่น) รายการต้องไม่มีเช่นกัน
+  for (const url of [...groups.talk, ...groups.windows, ...groups.quest]) if (!url.startsWith("/art/v71/map/")) assert.ok(!url.includes("?"), url);
+  assert.ok(!groups.rest.includes(`/art/v71/map/town-01.webp?v=${versions.v71}`));
+  assert.equal(list.at(-1), questMonsterSheetUrl(), "รูปมอนในใบเควสท้ายสุด");
+  // เกมขอภาพเหล่านี้ด้วยฟังก์ชันเดียวกัน
+  const scene = read("src/scenes/FieldScene.ts");
+  assert.match(scene, /const TALK_PICTURES = talkPictureUrls\(\);/);
+  assert.match(scene, /this\.entryPictures\.start\(\[questMonsterSheetUrl\(\)\]\);/);
+  assert.match(read("src/ui/shop-d2.ts"), /\[\.\.\.d2ArtUrls\(\)\.filter\(\(u\) => !laterPicture\(u\)\), PORTRAIT\.smith, PORTRAIT\.prim\]\.map\(\(url\) => windowPicture\(url\)\)/);
+  assert.match(read("src/ui/skill-window.ts"), /\[D2_CREST, D2_CLOSE, v109Art\("btn-primary"\), v109Art\("btn-secondary"\), skillLock, \.\.\.skillChrome\.map\(v109Art\)\]\.map\(\(url\) => windowPicture\(url\)\)/);
+});
+
+test("G18.67 ต่อ the build puts the town list in characters.html with the same folder codes as the game page, from the town only", () => {
+  const cfg = read("vite.config.ts");
+  assert.match(cfg, /const art = artVersions\(\);[\s\S]*plugins: \[characterPicker\(\), gameFiles\(art\), art\]/);
+  assert.match(cfg, /town = townEntry\(art\.versions\(\)\)\.then\(\(t\) => t\.list,/);
+  assert.match(cfg, /define: \{ __UPCLASS_ART_V__: JSON\.stringify\(versions\) \}/);
+  assert.match(cfg, /tags\.push\(\{ tag: "meta", attrs: \{ name: TOWN_META, content: townFiles\.join\(" "\) \}, injectTo: "head" \}\)/);
+  const files = read("src/art/world/entry-files.ts");
+  assert.match(files, /MapArt\.entryFiles\(TOWN_01, noviceSpawn\(\), size\)/);
+  assert.doesNotMatch(files, /MAP_LAYOUTS|generated\.ts/, "ไม่อ้างผังแมพที่ล็อก");
+  // จุดเกิดเดียวกับเซิร์ฟเวอร์ (TownRoom.spawnPoint ตอนมาครั้งแรก)
+  const room = readFileSync(new URL("../../server/src/town/TownRoom.ts", import.meta.url), "utf8");
+  assert.match(room, /clerk\.x - 111 \+ randomBetween[\s\S]*?clerk\.y \+ 42 \+ randomBetween/);
+  assert.match(files, /\{ x: clerk\.x - 111, y: clerk\.y \+ 42 \}/);
+});

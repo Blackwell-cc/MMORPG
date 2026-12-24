@@ -675,12 +675,25 @@ export class MapArt {
   }
 
   /**
+   * (G18.67 ต่อ · แชมป์ ทีม G 25 ธ.ค. 2026 · หัวหน้าสั่ง) แบบเดียวกับ neighbourFiles แต่แยกของในจอ (view: เงากับไฟล์ที่ทับกล้อง)
+   * ออกจากแถบรอบจอ (band) · ใช้ตอน build: รายชื่อไฟล์ของเมืองที่หน้าสร้างตัวละครโหลดล่วงหน้า (entry-files.ts)
+   */
+  static async entryFiles(layout: MapLayout, at: { x: number; y: number }, size: { width: number; height: number }): Promise<{ view: string[]; band: string[]; rest: string[] }> {
+    const plan = new MapArt(layout, () => 1, true);
+    await plan.loaded;
+    plan.dispose();
+    const { view, band, rest } = plan.filesAround({ x: at.x - size.width / 2, y: at.y - size.height / 2, width: size.width, height: size.height });
+    return { view, band, rest };
+  }
+
+  /**
    * (G9.88 ต่อ 3) ไฟล์ทั้งแมพเรียงตามระยะจากกล้อง view: arrival = ในจอและแถบรอบจอ (COVER_BAND_PX) กับเงา = ที่จอโหลดรอ
    * rest = ที่เหลือ (ภาพแผนที่ทั้งแมพของ HUD ก่อน แล้วใกล้ก่อน) · แมพพื้นภาพเดียว: ภาพพื้นคือของในจอ
+   * (G18.67 ต่อ) arrival แยกเป็น view (เงาและไฟล์ที่ทับกล้อง) กับ band (ห่างไม่เกิน COVER_BAND_PX) ให้ entryFiles
    */
-  private filesAround(view: Rect): { arrival: string[]; rest: string[] } {
+  private filesAround(view: Rect): { arrival: string[]; rest: string[]; view: string[]; band: string[] } {
     const m = this.manifest;
-    if (!m) return { arrival: [], rest: [] };
+    if (!m) return { arrival: [], rest: [], view: [], band: [] };
     const gap = new Map<string, number>();
     const near = (file: string, x0: number, y0: number, x1: number, y1: number): void => {
       const g = Math.hypot(Math.max(0, view.x - x1, x0 - (view.x + view.width)), Math.max(0, view.y - y1, y0 - (view.y + view.height)));
@@ -693,11 +706,14 @@ export class MapArt {
     const byGap = (a: string, b: string): number => gap.get(a)! - gap.get(b)!;
     const files = [...gap.keys()].sort(byGap);
     const url = (f: string): string => absoluteUrl(this.urlOf(f));
-    const arrival = [m.shadow.file, ...files.filter((f) => gap.get(f)! <= COVER_BAND_PX)];
+    const inView = [m.shadow.file, ...files.filter((f) => gap.get(f)! === 0)];
+    const band = files.filter((f) => gap.get(f)! > 0 && gap.get(f)! <= COVER_BAND_PX);
     const rest = [...(this.layout.paintedInGround ? [] : [this.groundPicture]), ...files.filter((f) => gap.get(f)! > COVER_BAND_PX)];
     const seen = new Set<string>();
     const once = (list: string[]): string[] => list.filter((f) => !seen.has(f) && !!seen.add(f)).map(url);
-    return { arrival: once(arrival), rest: once(rest) };
+    const v = once(inView);
+    const b = once(band);
+    return { arrival: [...v, ...b], rest: once(rest), view: v, band: b };
   }
 
   /**
