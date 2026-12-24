@@ -8,6 +8,7 @@ import type { CollisionWorld } from "../rules/collision.ts";
 import type { Point } from "../rules/geometry.ts";
 import type { CrowdPlanInput, CrowdRules, CrowdSite } from "./field-crowd.ts";
 import { MONSTER_TYPES, type MonsterTypeDef } from "./slime.ts";
+import { FARM_PACKS } from "./farm-packs-data.ts";
 
 /** เกิดใหม่ของมอนแมพในรายการ (เดิม 8 วินาทีทุกชนิด) */
 export const FARM_CROWD_RESPAWN_MS = 4000;
@@ -47,6 +48,27 @@ export interface FarmCrowdMap {
    * ตัววางจุดเพิ่ม (tools/farm-crowd-plan.mts) ยังใช้ตำแหน่งที่ planYoungleaf วาง จุดเพิ่มจึงไม่เปลี่ยน
    */
   moved?: Readonly<Record<string, Point>>;
+  /**
+   * (G6.95) มอนเป็นฝูง (farm-packs-data.ts): sites = ตัวใหม่ของฝูง · moved = จุดเดิมของ Codex ทุกตัวย้ายเข้าฝูง (รหัส ชนิด เลเวลเดิม)
+   * มอนทุกตัวของแมพเดินเล่นไม่เกิน FARM_PACK_WANDER (ฝูงไม่แตก) · จุดเพิ่มแบบเดิม (tools/farm-crowd-plan.mts) ไม่ใช้กับแมพนี้แล้ว
+   */
+  packed?: boolean;
+}
+
+/** (G6.95) มอนในฝูงเดินเล่นห่างบ้านไม่เกินนี้ (เดิม 90–100) · ระยะห่างฝูงและห่างถนนใน farm-packs.ts คิดจากค่านี้ */
+export const FARM_PACK_WANDER = 40;
+
+/** (G6.95) แมพที่จัดฝูงแล้ว: ตัวใหม่ของฝูง = sites · จุดเดิมของ Codex ย้ายเข้าฝูง = moved (แทนจุดเพิ่มและการย้ายแบบ G6.78 G6.83) */
+function packed(mapId: string, base: Omit<FarmCrowdMap, "sites">): FarmCrowdMap {
+  // ยังไม่มีฝูง (เครื่องมือกำลังคำนวณครั้งแรก) = ไม่มีตัวใหม่ · farm-packs.test.ts ตรวจว่าทุกแมพที่จัดฝูงมีฝูงครบ
+  const members = (FARM_PACKS[mapId] ?? []).flatMap((p) => p.members);
+  const isNew = (id: string) => /^x\d+$/.test(id);
+  return {
+    ...base,
+    sites: members.filter((m) => isNew(m.id)),
+    moved: Object.fromEntries(members.filter((m) => !isNew(m.id)).map((m) => [m.id, { x: m.x, y: m.y }])),
+    packed: true,
+  };
 }
 
 /** จุดเดิมของ Codex หลังวางในห้อง (planYoungleaf) พร้อมชนิดและเลเวล · ใช้เลือกชนิดและเลเวลของจุดเพิ่ม */
@@ -123,183 +145,6 @@ export function farmSiteDef(site: Pick<CrowdSite, "key" | "level">, respawnMs?: 
   return respawnMs === undefined ? def : { ...def, respawnMs };
 }
 
-// สร้างด้วย tools/farm-crowd-plan.mts hollowwood-01 (2026-12-23 · จุดเดิมของ Codex 36 จุด · ที่วางได้ร่วมทุกชุดสวิตช์)
-const HOLLOWWOOD_SITES: readonly CrowdSite[] = [
-  { id: "x1", key: "bank-finskip", level: 14, x: 440, y: 520 },
-  { id: "x2", key: "bank-finskip", level: 14, x: 960, y: 520 },
-  { id: "x3", key: "bank-finskip", level: 13, x: 2640, y: 520 },
-  { id: "x4", key: "longwing-hornet", level: 12, x: 4360, y: 600 },
-  { id: "x5", key: "longwing-hornet", level: 12, x: 4800, y: 520 },
-  { id: "x6", key: "longwing-hornet", level: 12, x: 6320, y: 560 },
-  { id: "x7", key: "longwing-hornet", level: 11, x: 7200, y: 520 },
-  { id: "x8", key: "bank-finskip", level: 14, x: 800, y: 1040 },
-  { id: "x9", key: "bank-finskip", level: 14, x: 840, y: 1400 },
-  { id: "x10", key: "log-grub", level: 14, x: 3760, y: 1400 },
-  { id: "x11", key: "log-grub", level: 14, x: 4040, y: 1040 },
-  { id: "x12", key: "longwing-hornet", level: 12, x: 4520, y: 1040 },
-  { id: "x13", key: "longwing-hornet", level: 12, x: 4760, y: 1320 },
-  { id: "x14", key: "thorn-chestnut", level: 11, x: 6680, y: 1120 },
-  { id: "x15", key: "longwing-hornet", level: 11, x: 6240, y: 1280 },
-  { id: "x16", key: "longwing-hornet", level: 11, x: 6760, y: 720 },
-  { id: "x17", key: "thorn-chestnut", level: 10, x: 7120, y: 960 },
-  { id: "x18", key: "thorn-chestnut", level: 10, x: 7200, y: 1400 },
-  { id: "x19", key: "bank-finskip", level: 14, x: 480, y: 1480 },
-  { id: "x20", key: "bank-finskip", level: 14, x: 1240, y: 2120 },
-  { id: "x21", key: "log-grub", level: 14, x: 2000, y: 1600 },
-  { id: "x22", key: "log-grub", level: 14, x: 3240, y: 1440 },
-  { id: "x23", key: "log-grub", level: 14, x: 3480, y: 1920 },
-  { id: "x24", key: "longwing-hornet", level: 12, x: 4440, y: 1480 },
-  { id: "x25", key: "log-grub", level: 14, x: 4120, y: 1800 },
-  { id: "x26", key: "longwing-hornet", level: 12, x: 4760, y: 1800 },
-  { id: "x27", key: "longwing-hornet", level: 13, x: 4880, y: 1560 },
-  { id: "x28", key: "thorn-chestnut", level: 11, x: 5720, y: 1640 },
-  { id: "x29", key: "longwing-hornet", level: 12, x: 5160, y: 1800 },
-  { id: "x30", key: "thorn-chestnut", level: 11, x: 5440, y: 1960 },
-  { id: "x31", key: "thorn-chestnut", level: 11, x: 5760, y: 1920 },
-  { id: "x32", key: "maple-fang", level: 17, x: 480, y: 2760 },
-  { id: "x33", key: "log-grub", level: 15, x: 1840, y: 2280 },
-  { id: "x34", key: "maple-fang", level: 17, x: 960, y: 2560 },
-  { id: "x35", key: "maple-fang", level: 16, x: 1440, y: 2720 },
-  { id: "x36", key: "log-grub", level: 14, x: 3680, y: 2560 },
-  { id: "x37", key: "slate-pangolin", level: 15, x: 3280, y: 2840 },
-  { id: "x38", key: "slate-pangolin", level: 15, x: 4440, y: 2160 },
-  { id: "x39", key: "longwing-hornet", level: 12, x: 4760, y: 2480 },
-  { id: "x40", key: "slate-pangolin", level: 15, x: 4240, y: 2720 },
-  { id: "x41", key: "longwing-hornet", level: 12, x: 4880, y: 2160 },
-  { id: "x42", key: "thorn-chestnut", level: 11, x: 5240, y: 2200 },
-  { id: "x43", key: "slate-pangolin", level: 15, x: 5360, y: 2600 },
-  { id: "x44", key: "thorn-chestnut", level: 10, x: 5600, y: 2840 },
-  { id: "x45", key: "longwing-hornet", level: 11, x: 5760, y: 2440 },
-  { id: "x46", key: "thorn-chestnut", level: 11, x: 6520, y: 2760 },
-  { id: "x47", key: "thorn-chestnut", level: 10, x: 6880, y: 2800 },
-  { id: "x48", key: "maple-fang", level: 17, x: 920, y: 3000 },
-  { id: "x49", key: "maple-fang", level: 17, x: 640, y: 3320 },
-  { id: "x50", key: "maple-fang", level: 17, x: 920, y: 3560 },
-  { id: "x51", key: "maple-fang", level: 16, x: 2120, y: 2920 },
-  { id: "x52", key: "log-grub", level: 14, x: 2520, y: 3080 },
-  { id: "x53", key: "maple-fang", level: 16, x: 2120, y: 3320 },
-  { id: "x54", key: "slate-pangolin", level: 16, x: 2680, y: 3560 },
-  { id: "x55", key: "log-grub", level: 14, x: 2880, y: 2880 },
-  { id: "x56", key: "slate-pangolin", level: 15, x: 3800, y: 2960 },
-  { id: "x57", key: "slate-pangolin", level: 15, x: 2880, y: 3280 },
-  { id: "x58", key: "slate-pangolin", level: 15, x: 4880, y: 2920 },
-  { id: "x59", key: "slate-pangolin", level: 15, x: 5560, y: 3200 },
-  { id: "x60", key: "thorn-chestnut", level: 10, x: 6200, y: 2920 },
-  { id: "x61", key: "thorn-chestnut", level: 10, x: 6560, y: 3440 },
-  { id: "x62", key: "thorn-chestnut", level: 10, x: 7200, y: 3400 },
-  { id: "x63", key: "maple-fang", level: 17, x: 520, y: 3880 },
-  { id: "x64", key: "maple-fang", level: 16, x: 2360, y: 3600 },
-  { id: "x65", key: "maple-fang", level: 17, x: 2760, y: 3880 },
-  { id: "x66", key: "slate-pangolin", level: 15, x: 5120, y: 3880 },
-  { id: "x67", key: "thorn-chestnut", level: 11, x: 6000, y: 3840 },
-];
-// ต่อช่อง (เดิม+เพิ่ม · ~ = เดินไม่ถึง) รวม 36+67 = 103
-// row 0:   0+1   0+1   0+1  ~0+0   0+1   0+1   0+1   0+1
-// row 1:   0+2   5+0   1+0   0+1   0+3   5+0   0+2   0+3
-// row 2:   0+1   0+1   2+1   1+2   0+3   1+4   3+1   2+0
-// row 3:   0+1   0+3   2+0   1+2   0+3   0+4   1+2   0+1
-// row 4:   0+3   3+0   0+4   1+3   2+0   0+2   0+2   0+1
-// row 5:   0+1   3+0   0+2  ~1+0   2+0   0+1   0+1  ~0+0
-// เพิ่มตามชนิด: bank-finskip Lv13×1, bank-finskip Lv14×6, log-grub Lv14×9, log-grub Lv15×1, longwing-hornet Lv11×4, longwing-hornet Lv12×10, longwing-hornet Lv13×1, maple-fang Lv16×4, maple-fang Lv17×7, slate-pangolin Lv15×9, slate-pangolin Lv16×1, thorn-chestnut Lv10×7, thorn-chestnut Lv11×7
-// สร้างด้วย tools/farm-crowd-plan.mts forest-stairs-01 (2026-12-23 · จุดเดิมของ Codex 36 จุด · ที่วางได้ร่วมทุกชุดสวิตช์)
-const STAIRS_SITES: readonly CrowdSite[] = [
-  { id: "x1", key: "stairs-wavefin-viper", level: 17, x: 1800, y: 400 },
-  { id: "x2", key: "stairs-hidden-pear", level: 16, x: 2800, y: 440 },
-  { id: "x3", key: "stairs-hidden-pear", level: 16, x: 3120, y: 400 },
-  { id: "x4", key: "stairs-hidden-pear", level: 16, x: 3320, y: 680 },
-  { id: "x5", key: "stairs-hidden-pear", level: 16, x: 3840, y: 400 },
-  { id: "x6", key: "stairs-ringtail-civet", level: 17, x: 5440, y: 400 },
-  { id: "x7", key: "stairs-wavefin-viper", level: 17, x: 1720, y: 720 },
-  { id: "x8", key: "stairs-wavefin-viper", level: 18, x: 1440, y: 920 },
-  { id: "x9", key: "stairs-wavefin-viper", level: 18, x: 1400, y: 1280 },
-  { id: "x10", key: "stairs-wavefin-viper", level: 17, x: 2240, y: 840 },
-  { id: "x11", key: "stairs-wavefin-viper", level: 17, x: 2640, y: 840 },
-  { id: "x12", key: "stairs-wavefin-viper", level: 17, x: 1920, y: 1040 },
-  { id: "x13", key: "stairs-wavefin-viper", level: 17, x: 2440, y: 1120 },
-  { id: "x14", key: "stairs-hidden-pear", level: 17, x: 3680, y: 760 },
-  { id: "x15", key: "stairs-hidden-pear", level: 16, x: 3320, y: 1080 },
-  { id: "x16", key: "stairs-hidden-pear", level: 16, x: 2920, y: 1160 },
-  { id: "x17", key: "stairs-hidden-pear", level: 17, x: 3800, y: 1320 },
-  { id: "x18", key: "stairs-ringtail-civet", level: 18, x: 5760, y: 720 },
-  { id: "x19", key: "stairs-wavefin-viper", level: 18, x: 440, y: 2000 },
-  { id: "x20", key: "stairs-wavefin-viper", level: 17, x: 1720, y: 1440 },
-  { id: "x21", key: "stairs-wavefin-viper", level: 18, x: 1320, y: 1680 },
-  { id: "x22", key: "stairs-ember-squirrel", level: 20, x: 1560, y: 1960 },
-  { id: "x23", key: "stairs-ember-squirrel", level: 20, x: 1840, y: 2120 },
-  { id: "x24", key: "stairs-ember-squirrel", level: 19, x: 2360, y: 1440 },
-  { id: "x25", key: "stairs-ember-squirrel", level: 20, x: 1920, y: 1840 },
-  { id: "x26", key: "stairs-ember-squirrel", level: 19, x: 2560, y: 2120 },
-  { id: "x27", key: "stairs-hidden-pear", level: 16, x: 3520, y: 1440 },
-  { id: "x28", key: "stairs-hidden-pear", level: 17, x: 3800, y: 1640 },
-  { id: "x29", key: "stairs-hidden-pear", level: 16, x: 3280, y: 1960 },
-  { id: "x30", key: "stairs-ringtail-civet", level: 17, x: 4720, y: 1440 },
-  { id: "x31", key: "stairs-hidden-pear", level: 17, x: 4120, y: 1520 },
-  { id: "x32", key: "stairs-ringtail-civet", level: 17, x: 4440, y: 1680 },
-  { id: "x33", key: "stairs-ringtail-civet", level: 17, x: 4200, y: 1880 },
-  { id: "x34", key: "stairs-ringtail-civet", level: 17, x: 4520, y: 1960 },
-  { id: "x35", key: "stairs-hidden-pear", level: 17, x: 3920, y: 2000 },
-  { id: "x36", key: "stairs-ringtail-civet", level: 17, x: 4960, y: 1720 },
-  { id: "x37", key: "stairs-gale-hawk", level: 19, x: 5320, y: 2000 },
-  { id: "x38", key: "stairs-gale-hawk", level: 19, x: 4800, y: 2080 },
-  { id: "x39", key: "stairs-sunhorn-ram", level: 21, x: 800, y: 2320 },
-  { id: "x40", key: "stairs-ember-squirrel", level: 20, x: 2280, y: 2240 },
-  { id: "x41", key: "stairs-ember-squirrel", level: 19, x: 2720, y: 2360 },
-  { id: "x42", key: "stairs-ember-squirrel", level: 20, x: 1960, y: 2400 },
-  { id: "x43", key: "stairs-ember-squirrel", level: 20, x: 2240, y: 2560 },
-  { id: "x44", key: "stairs-ember-squirrel", level: 20, x: 2560, y: 2680 },
-  { id: "x45", key: "stairs-sunhorn-ram", level: 21, x: 1960, y: 2840 },
-  { id: "x46", key: "stairs-ember-squirrel", level: 19, x: 2960, y: 2200 },
-  { id: "x47", key: "stairs-gale-hawk", level: 19, x: 3800, y: 2400 },
-  { id: "x48", key: "stairs-ember-squirrel", level: 20, x: 3320, y: 2440 },
-  { id: "x49", key: "stairs-ember-squirrel", level: 20, x: 2880, y: 2600 },
-  { id: "x50", key: "stairs-gale-hawk", level: 19, x: 4280, y: 2160 },
-  { id: "x51", key: "stairs-gale-hawk", level: 19, x: 4200, y: 2600 },
-  { id: "x52", key: "stairs-gale-hawk", level: 19, x: 4480, y: 2720 },
-  { id: "x53", key: "stairs-gale-hawk", level: 19, x: 3880, y: 2800 },
-  { id: "x54", key: "stairs-gale-hawk", level: 19, x: 5480, y: 2480 },
-  { id: "x55", key: "stairs-gale-hawk", level: 20, x: 5760, y: 2160 },
-  { id: "x56", key: "stairs-ember-squirrel", level: 20, x: 2480, y: 3040 },
-  { id: "x57", key: "stairs-gale-hawk", level: 19, x: 3600, y: 3040 },
-  { id: "x58", key: "stairs-gale-hawk", level: 19, x: 4600, y: 3000 },
-  { id: "x59", key: "stairs-gale-hawk", level: 19, x: 4240, y: 3040 },
-  { id: "x60", key: "stairs-gale-hawk", level: 19, x: 5520, y: 2920 },
-];
-// ต่อช่อง (เดิม+เพิ่ม · ~ = เดินไม่ถึง) รวม 36+60 = 96
-// row 0:  ~0+0   0+1   0+1   0+2   0+1   0+1  ~0+0
-// row 1:   5+0   1+3   0+4   0+4   9+0   3+0   0+1
-// row 2:   0+1   0+4   0+3   0+3   0+6   0+3  ~0+0
-// row 3:   2+1   7+0   0+6   0+4   2+4   4+1   0+1
-// row 4:  ~1+0   2+0   0+1   0+1   0+2   0+1  ~0+0
-// เพิ่มตามชนิด: stairs-ember-squirrel Lv19×4, stairs-ember-squirrel Lv20×10, stairs-gale-hawk Lv19×12, stairs-gale-hawk Lv20×1, stairs-hidden-pear Lv16×8, stairs-hidden-pear Lv17×5, stairs-ringtail-civet Lv17×6, stairs-ringtail-civet Lv18×1, stairs-sunhorn-ram Lv21×2, stairs-wavefin-viper Lv17×7, stairs-wavefin-viper Lv18×4
-// สร้างด้วย tools/farm-crowd-plan.mts watchtower-01 (2026-12-23 · จุดเดิมของ Codex 38 จุด · ที่วางได้ร่วมทุกชุดสวิตช์)
-const TOWER_EXTRA_SITES: readonly CrowdSite[] = [
-  { id: "x1", key: "tower-cistern-toad", level: 23, x: 490, y: 530 },
-  { id: "x2", key: "tower-blossom-mantis", level: 21, x: 3010, y: 370 },
-  { id: "x3", key: "tower-pennant-bat", level: 23, x: 3410, y: 690 },
-  { id: "x4", key: "tower-pennant-bat", level: 23, x: 3930, y: 610 },
-  { id: "x5", key: "tower-pennant-bat", level: 23, x: 3690, y: 810 },
-  { id: "x6", key: "tower-blossom-mantis", level: 21, x: 2930, y: 930 },
-  { id: "x7", key: "tower-blossom-mantis", level: 22, x: 3250, y: 1090 },
-  { id: "x8", key: "tower-pennant-bat", level: 23, x: 3610, y: 1090 },
-  { id: "x9", key: "tower-pennant-bat", level: 23, x: 3050, y: 1330 },
-  { id: "x10", key: "tower-sheaf-reaper", level: 25, x: 3770, y: 1330 },
-  { id: "x11", key: "tower-hearth-boar", level: 26, x: 330, y: 1810 },
-  { id: "x12", key: "tower-blossom-mantis", level: 21, x: 2770, y: 1450 },
-  { id: "x13", key: "tower-roof-mole", level: 24, x: 2090, y: 1930 },
-  { id: "x14", key: "tower-sheaf-reaper", level: 25, x: 3330, y: 1450 },
-  { id: "x15", key: "tower-sheaf-reaper", level: 25, x: 2970, y: 1890 },
-  { id: "x16", key: "tower-sheaf-reaper", level: 25, x: 3850, y: 1610 },
-  { id: "x17", key: "tower-pennant-bat", level: 23, x: 4170, y: 1850 },
-  { id: "x18", key: "tower-roof-mole", level: 24, x: 1570, y: 2370 },
-  { id: "x19", key: "tower-sheaf-reaper", level: 25, x: 2770, y: 2330 },
-  { id: "x20", key: "tower-sheaf-reaper", level: 26, x: 4450, y: 2170 },
-];
-// ต่อช่อง (เดิม+เพิ่ม · ~ = เดินไม่ถึง) รวม 38+20 = 58
-// row 0:   0+1   1+0   2+0   0+2   0+1
-// row 1:   8+0   1+0   2+0   0+6   6+0
-// row 2:   0+1   6+0   0+2   3+2   0+2
-// row 3:  ~5+0   1+1   0+1   3+0   0+1
-// เพิ่มตามชนิด: tower-blossom-mantis Lv21×3, tower-blossom-mantis Lv22×1, tower-cistern-toad Lv23×1, tower-hearth-boar Lv26×1, tower-pennant-bat Lv23×6, tower-roof-mole Lv24×2, tower-sheaf-reaper Lv25×5, tower-sheaf-reaper Lv26×1
 // สร้างด้วย tools/farm-crowd-plan.mts caravan-camp-01 (2026-12-23 · จุดเดิมของ Codex 38 จุด · ที่วางได้ร่วมทุกชุดสวิตช์)
 const CAMP_EXTRA_SITES: readonly CrowdSite[] = [
   { id: "x1", key: "camp-undertow", level: 27, x: 680, y: 560 },
@@ -505,14 +350,14 @@ const AMBER_EXTRA_SITES: readonly CrowdSite[] = [
 
 /** แมพที่มีจุดเพิ่มแล้ว (รหัสแมพ → ประตูเข้า กติกา จุดเพิ่ม) */
 export const FARM_CROWD: Readonly<Record<string, FarmCrowdMap>> = {
-  "hollowwood-01": { entrance: "meadow-hollow", rules: { ...FARM_BASE_RULES, edge: { top: 520, bottom: 440, side: 400 } }, sites: HOLLOWWOOD_SITES },
-  "forest-stairs-01": { entrance: "moss-pass", rules: { ...FARM_BASE_RULES, edge: { top: 400, bottom: 440, side: 440 } }, sites: STAIRS_SITES },
-  "watchtower-01": {
+  // (G6.95) รอบ 1 จัดฝูงแล้ว: ป่าโพรงไม้ บันไดป่า หอคอย (จุดเพิ่มแบบ G6.78 เดิม 67 60 20 จุด แทนด้วยตัวใหม่ของฝูง)
+  "hollowwood-01": packed("hollowwood-01", { entrance: "meadow-hollow", rules: { ...FARM_BASE_RULES, edge: { top: 520, bottom: 440, side: 400 } } }),
+  "forest-stairs-01": packed("forest-stairs-01", { entrance: "moss-pass", rules: { ...FARM_BASE_RULES, edge: { top: 400, bottom: 440, side: 440 } } }),
+  "watchtower-01": packed("watchtower-01", {
     entrance: "north-bridge",
     // ใต้พุ่มต้นสนแคระมุมบนขวา (ภาพกว้างกว่ากติกาใต้ของสูง)
     rules: { ...FARM_BASE_RULES, edge: { top: 330, bottom: 300, side: 330 }, avoid: [{ x0: 3670, y0: 150, x1: 4250, y1: 580 }] },
-    sites: TOWER_EXTRA_SITES,
-  },
+  }),
   "caravan-camp-01": {
     entrance: "tower-road",
     // มุมล่างซ้ายและมุมบนขวาเป็นป่าทึบลึกกว่าแถบขอบ
@@ -560,7 +405,16 @@ export function farmCrowdPlans(mapId: string): { id: string; def: MonsterTypeDef
   const map = FARM_CROWD[mapId];
   if (!map) return [];
   return map.sites.map((site) => {
-    const def = farmSiteDef(site, FARM_CROWD_RESPAWN_MS);
+    const def = farmPackDef(mapId, farmSiteDef(site, FARM_CROWD_RESPAWN_MS));
     return { id: `${def.typeId}-${site.id}`, def, home: { x: site.x, y: site.y } };
   });
+}
+
+/**
+ * ค่ามอนในห้องของแมพฟาร์ม: เกิดใหม่ FARM_CROWD_RESPAWN_MS · (G6.95) แมพที่จัดฝูงแล้วเดินเล่นไม่เกิน FARM_PACK_WANDER
+ * ห้องใช้กับจุดเดิมของ Codex (farmCrowdPlans ใช้กับตัวใหม่) · ค่าอื่น (HP ดาเมจ EXP ของดรอป) เท่าเดิม
+ */
+export function farmPackDef(mapId: string, def: MonsterTypeDef): MonsterTypeDef {
+  const out = { ...def, respawnMs: FARM_CROWD_RESPAWN_MS };
+  return FARM_CROWD[mapId]?.packed ? { ...out, wanderRadius: Math.min(def.wanderRadius, FARM_PACK_WANDER) } : out;
 }
