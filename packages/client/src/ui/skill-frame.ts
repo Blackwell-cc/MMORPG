@@ -1,10 +1,10 @@
 // Shared D2 layout. Class-specific data, actions and persistence stay in their controllers.
 import { windowPicture } from "../art/ui/board-picture.ts";
 import { v109Art } from "../art/ui/v109-art.ts";
-import { D2_BOARD_IMAGE, D2_CLOSE, D2_CONFIRM_IMAGE, D2_CREST } from "../art/ui/v86-art.ts";
+import { D2_BOARD_IMAGE, D2_CLOSE, D2_CREST } from "../art/ui/v86-art.ts";
 import { SKILL_WINDOW as W } from "../logic/skill-tree.ts";
 import { TH } from "../logic/text-th.ts";
-import { keepInside, place } from "./shop-d2.ts";
+import { keepInside, place, setD2ConfirmArt } from "./shop-d2.ts";
 import { el, img } from "./town-panels.ts";
 
 const assetRoot = `${import.meta.env?.BASE_URL ?? "/"}art/`;
@@ -127,9 +127,7 @@ export function createSkillFrame(stage: HTMLElement, heading: string, subtitle: 
   const btn = el("button", "d2-confirm d2-abs skw-up", d);
   btn.type = "button";
   place(btn, 79, 463, 368, 43);
-  btn.style.setProperty("--d2-next", D2_CONFIRM_IMAGE("next.png"));
-  btn.style.setProperty("--d2-next-hover", D2_CONFIRM_IMAGE("next-hover.png"));
-  btn.style.setProperty("--d2-next-pressed", D2_CONFIRM_IMAGE("next-pressed.png"));
+  setD2ConfirmArt(btn);
   const btnMain = el("span", "skw-up-main", btn);
   const btnCost = el("span", "skw-up-cost", btn);
   const reset = el("button", "skw-reset d2-abs", d);

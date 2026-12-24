@@ -795,8 +795,9 @@ export function ensureStyle(): void {
 .skw-pips i.planned{background:#68e2be}
 .skw-minus,.skw-reset,.skw-confirm{border:0;padding:0;cursor:pointer;font:${T.emphasis} 17px/1.35 ${font};color:${C.ink};background:transparent}
 .skw-minus{font-size:25px;border-radius:8px;background:#294846;color:#ffdf9d;border:1px solid #b69765}
-.skw-reset{border-image:url("${v109Art("btn-secondary")}") 0 36 fill / 0 18px stretch}
-.skw-confirm{border-image:url("${v109Art("btn-primary")}") 0 36 fill / 0 18px stretch;color:#fff2c3;font-size:18px}
+/* (G5.82 เจ้าของเห็นเส้นกลางปุ่ม) ภาพเดียวกันยืดเต็มปุ่มรองใต้กรอบ 9 ส่วน: รอยต่อของชิ้นตอนหน้าต่างย่อขยายไม่เห็นพื้นมืด (ดู setD2ConfirmArt) */
+.skw-reset{border-image:url("${v109Art("btn-secondary")}") 0 36 fill / 0 18px stretch;background:url("${v109Art("btn-secondary")}") 0 0/100% 100% no-repeat border-box}
+.skw-confirm{border-image:url("${v109Art("btn-primary")}") 0 36 fill / 0 18px stretch;background:url("${v109Art("btn-primary")}") 0 0/100% 100% no-repeat border-box;color:#fff2c3;font-size:18px}
 :is(.skw-minus,.skw-reset,.skw-confirm):enabled:hover{filter:brightness(1.15)}
 :is(.skw-minus,.skw-reset,.skw-confirm):enabled:active{transform:translateY(1px)}
 :is(.skw-minus,.skw-reset,.skw-confirm):disabled{cursor:default;opacity:.54;filter:saturate(.55)}
