@@ -17,9 +17,10 @@ test("G7.101 current meadow class kits reproduce each approved row winner with o
   const close = (a:number,b:number,id:string) => assert.ok(Math.abs(a-b) < 1e-10, id + " " + a + " vs " + b);
   // The drop weights are frozen (youngleaf.ts): the 18% goal was set for the 2460 EXP that Lv 10 needed in the G7.68 review.
   // Since G4.27 Lv 10 needs 4240, so the chance of one kill is unchanged and a player makes more kills on the way.
+  // (G6.92 team H 25 Dec) Monster packs and group hits: Lv 10 now needs 13,010; quests give 9,720 of it, drop chances per kill unchanged.
   const xp = review.target;
   assert.equal(xp,2460);
-  assert.equal(EXP_TO_NEXT.slice(0,9).reduce((s,n)=>s+n,0),4240);
+  assert.equal(EXP_TO_NEXT.slice(0,9).reduce((s,n)=>s+n,0),13010);
   for (const [i, key] of FIELD_MONSTER_TYPE_IDS.entries()) {
     const monster = MONSTER_TYPES[key]!;
     const table = monster.drops;
