@@ -12,7 +12,7 @@ import {meadowVariants} from "@upclass/shared/data/meadow-levels.ts";
 import { meadowCrowdPlans } from "@upclass/shared/data/meadow-crowd.ts";
 import { FARM_CROWD, FARM_CROWD_RESPAWN_MS, farmCrowdPlans } from "@upclass/shared/data/farm-crowd.ts";
 import { wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
-import { spawnClearOf } from "./respawn-spot.ts";
+import { aliveMonsters, spawnClearOf } from "./respawn-spot.ts";
 import { handleMainQuest, sendMainQuest } from "../main-quest/room-main-quest.ts";
 // ห้องแมพทุ่งล่า วง 1 · เจ้าของไฟล์: ลูกทีม ก (ต่อจากฐานของหัวหน้า)
 // เซิร์ฟเวอร์ตัดสินทุกอย่าง: การเดิน การโดน ดาเมจ EXP เลเวล ของดรอป และการเก็บของ
@@ -432,7 +432,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       // (G6.76) ค่าเริ่ม: 32 จุดเควสหลัก + จุดเพิ่มทั่วทุ่ง (meadow-crowd.ts) เกิดใหม่ 4 วินาที ไม่โผล่ทับผู้เล่นหรือของบนพื้น
       // meadowCrowd: false = 32 จุดเดิม เกิดใหม่ 8 วินาทีแบบก่อน G6.76 (เทียบโหลดและทดสอบ)
       const crowd = this.cfg.meadowCrowd !== false;
-      const clear = (p: { x: number; y: number }) => spawnClearOf(p, this.state.players.values(), this.state.drops.values());
+      // (G6.92) มอนเป็นกลุ่ม: ไม่เกิดทับเพื่อนในกลุ่มที่ยังมีชีวิตด้วย
+      const clear = (p: { x: number; y: number }) => spawnClearOf(p, this.state.players.values(), this.state.drops.values(), aliveMonsters(this.monsterBrains.values()));
       for(const plan of crowd ? meadowCrowdPlans() : meadowVariants()){const home=nearestFree(this.cfg.collision,plan.home.x,plan.home.y,plan.def.bodyRadius);const brain=new MonsterBrain(plan.id,plan.def,home,this,giveUp,stream);if(crowd)brain.spawnClear=clear;this.monsterBrains.set(brain.id,brain);this.state.monsters.set(brain.id,brain.state);}
     }else{
     const homes = this.cfg.slimeSpawns ?? layoutSpawns(this.cfg.slimeCount, this.rng, this.cfg.collision, SLIME_LEAF);
@@ -449,7 +450,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const farm = this.cfg.farmCrowd !== false && FARM_CROWD[this.fieldLayout.id] !== undefined;
     // (G6.83) จุดเดิมของ Codex ที่วางแล้วทับตัวอื่น ย้ายตาม FARM_CROWD[แมพ].moved (แมพฟาร์มเท่านั้น)
     const moved = farm ? FARM_CROWD[this.fieldLayout.id]!.moved ?? {} : {};
-    const clearOfPlayers = (p: { x: number; y: number }) => spawnClearOf(p, this.state.players.values(), this.state.drops.values());
+    const clearOfPlayers = (p: { x: number; y: number }) => spawnClearOf(p, this.state.players.values(), this.state.drops.values(), aliveMonsters(this.monsterBrains.values()));
     for (const plan of planYoungleaf(this.cfg.collision, this.cfg.playerSpawn, this.cfg.youngleafSites, this.cfg.youngleafMinDistance)) {
       const brain = new MonsterBrain(plan.id, farm ? { ...plan.def, respawnMs: FARM_CROWD_RESPAWN_MS } : plan.def, moved[plan.id] ?? plan.home, this, giveUp, stream);
       if (farm) brain.spawnClear = clearOfPlayers;
