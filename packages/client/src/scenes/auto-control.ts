@@ -135,6 +135,8 @@ export class AutoControl {
     host.hud.onAuto?.(settings => this.toggle(settings));
   }
   get active() { return !!this.run; }
+  /** (G2.15) ปุ่ม Z = กดปุ่ม AUTO (เริ่ม/หยุด ไม่เปิดหน้าตั้งค่า) */
+  press() { this.toggle(false); }
   get open() { return this.win.isOpen; }
 
   /** (G4.26) เงินของรอบ AUTO (ประมาณ): เริ่มนับใหม่ตอนเปิด AUTO ค้างไว้ตอนหยุด · นับเฉพาะผลที่เซิร์ฟเวอร์ยืนยัน */
