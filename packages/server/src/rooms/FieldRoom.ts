@@ -670,7 +670,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     st.maxHp = maxWarriorHp(progress.level, growth);
     st.hp = st.maxHp;
     // (G1.30) เข้าเกมใหม่: ยืนที่เดิม · มีตั๋วที่ใช้ได้ placeByTicket ย้ายไปจุดมาถึงทีหลัง
-    const at = progress.spot ? standAt(this.cfg.collision, progress.spot) : this.spawnPoint();
+    const at = progress.spot ? standAt(this.cfg.collision, progress.spot, linkLayoutFor(this.fieldLayout.id) ?? this.fieldLayout) : this.spawnPoint();
     st.x = at.x;
     st.y = at.y;
     return {

@@ -446,7 +446,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     });
     this.lastRedeem.set(progress.playerId, arrival.result);
     // (G1.30) ตั๋วจากประตูก่อน · ไม่มีตั๋ว = ยืนที่เดิม · ไม่เคยจด = จุดเกิด
-    const at = arrival.at ?? (spot ? standAt(this.cfg.collision, spot) : this.spawnPoint(firstVisit));
+    const at = arrival.at ?? (spot ? standAt(this.cfg.collision, spot, this.cfg.layout) : this.spawnPoint(firstVisit));
     st.x = at.x;
     st.y = at.y;
     return {

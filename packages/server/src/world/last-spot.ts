@@ -3,9 +3,11 @@
 //   ทั้งห้องเป็นรายการเดียว ไม่รอดิสก์ (saveSpots ใน persistence/sqlite-backend.ts)
 // ไม่จดตอนล้ม (hp 0): กติกาล้มเดิมจดแมพล่าสุดเป็นเมืองและลืมจุดแล้ว · จุดของแมพที่ไม่ใช่แมพล่าสุดไม่ถูกเขียน
 
+import type { MapLayout } from "@upclass/shared/data/maps.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { clamp, type Point } from "@upclass/shared/rules/geometry.ts";
+import { checkLinks } from "./links.ts";
 import { recordArrival, worldStore } from "./world-services.ts";
 
 /** จดคนที่ขยับทุกเท่านี้ (เซิร์ฟเวอร์ดับกะทันหัน = ย้อนไม่เกินเท่านี้) */
@@ -89,9 +91,13 @@ export async function loadLastSpot(playerId: string, mapId: string): Promise<Poi
   }
 }
 
-/** ที่ยืนจริงตอนเข้า: จุดเดิมถ้าว่าง ไม่ว่าง (ผังแมพเปลี่ยน) = ที่ว่างที่ใกล้ที่สุดในแมพ */
-export function standAt(world: CollisionWorld, spot: Point, radius: number = PLAYER.bodyRadius): Point {
-  const x = clamp(spot.x, radius, world.width - radius);
-  const y = clamp(spot.y, radius, world.height - radius);
-  return nearestFree(world, x, y, radius);
+/**
+ * ที่ยืนจริงตอนเข้า: จุดเดิมถ้าว่าง ไม่ว่าง (ผังแมพเปลี่ยน) = ที่ว่างที่ใกล้ที่สุดในแมพ
+ * จดไว้ในวงประตูที่เปิดอยู่ (ออกตอนกำลังข้ามแมพแล้วไปไม่ถึง) = จุดที่โผล่หน้าประตูนั้น ไม่เกิดคาวงประตู
+ */
+export function standAt(world: CollisionWorld, spot: Point, layout: Pick<MapLayout, "links">, radius: number = PLAYER.bodyRadius): Point {
+  const free = (p: Point) => nearestFree(world, clamp(p.x, radius, world.width - radius), clamp(p.y, radius, world.height - radius), radius);
+  const p = free(spot);
+  const gate = checkLinks(p, layout);
+  return gate ? free(gate.arrive) : p;
 }
