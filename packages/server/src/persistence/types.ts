@@ -202,7 +202,25 @@ export interface GrowthLedger {
   loadGrowth(playerId: string): Promise<GrowthLoad>;
   commitStats(input: GrowthCommit<AllocateDecision>): Promise<GrowthOutcome<AllocateDecision>>;
   commitSkills(input: GrowthCommit<LearnDecision>): Promise<GrowthOutcome<LearnDecision>>;
+  /**
+   * (G4.8 แชมป์ ทีม H 25 ธ.ค.) คืนแต้มสกิลทั้งหมด และหักตั๋วคืนวิชา 1 ใบเมื่อ decide บอก ในรายการเดียวกัน
+   * requestId ที่สำเร็จแล้ว (ห้องไหนก็ได้ หลังต่อใหม่ก็ได้) = ผลเดิม ไม่หักตั๋วซ้ำ · ไม่มีตั๋ว = no-ticket ไม่เปลี่ยนอะไร
+   * ไม่มีเมธอดนี้ (ระบบในหน่วยความจำ) = รีเซ็ตฟรีได้ แต่รีเซ็ตที่ต้องใช้ตั๋วตอบ no-ticket
+   */
+  resetSkills?(input: SkillResetCommit): Promise<SkillResetOutcome>;
 }
+
+export type SkillResetDecision =
+  | { ok: true; refunded: number; ticket?: string }
+  | { ok: false; reason: "nothing-to-reset" | "no-ticket" };
+export interface SkillResetCommit {
+  playerId: string;
+  requestId: string;
+  decide: (current: GrowthRecord) => SkillResetDecision;
+}
+export type SkillResetOutcome =
+  | { repeated: false; decision: SkillResetDecision; ticketUsed: boolean; record: GrowthRecord }
+  | { repeated: true; refunded: number; ticketUsed: boolean; record: GrowthRecord };
 
 export interface FirstClassCommit {
   playerId: string;

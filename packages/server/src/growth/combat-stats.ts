@@ -32,6 +32,7 @@ import { warriorCombatStats, type CombatStatsView, type GearStats } from "@upcla
 import { effectiveStats, skillRanksOf } from "@upclass/shared/rules/growth.ts";
 import type { GrowthSeat } from "./room-growth.ts";
 import { noviceClassOf, noviceCombat, noviceMpRegen } from "@upclass/shared/rules/novice.ts";
+import { NOVICE_BODY, NOVICE_CALM } from "@upclass/shared/rules/novice-skills.ts";
 
 let on = false;
 
@@ -54,7 +55,8 @@ export function combatStatsFromEnv(env: NodeJS.ProcessEnv = process.env): boolea
 }
 
 export function seatMpRegen(seat: GrowthSeat, peaceful: boolean): number | undefined {
-  return seat.noviceProfile ? noviceMpRegen(noviceClassOf(seat.jobId), seat.maxMp, peaceful) : undefined;
+  // (G5.81 แชมป์ ทีม H) ใจนิ่ง (ติดตัว Novice): มานาฟื้นไวขึ้นตามเปอร์เซ็นต์ของระดับ · เปลี่ยนอาชีพแล้วหยุดทำงาน
+  return seat.noviceProfile ? noviceMpRegen(noviceClassOf(seat.jobId), seat.maxMp, peaceful) * (100 + seat.noviceValue(NOVICE_CALM)) / 100 : undefined;
 }
 
 /**
@@ -67,7 +69,13 @@ export function seatCombatStats(seat: GrowthSeat, level: number, gear?: GearStat
   // ถ้าเช็ก progress ก่อน ตัว Novice ได้ค่าพลัง progression (profile ไม่ใช่ novice) HUD ขึ้น Warrior และไม่มีแผงเลือกอาชีพ
   // อุปกรณ์เข้าแบบเดิมของทาง Novice (gearBonus และ gear ที่ส่งมา) · (G7.103) MP จากอุปกรณ์เข้าทาง seat.noviceGear() เหมือน refreshNoviceMp
   // (G5.78) แต้มรวม DEX จากเนตรเวหาของ Archer (seat.noviceAdded) ให้ตรงกับ DEX ที่หน้าตัวละครแสดง
-  if (seat.noviceProfile) return noviceCombat(level, noviceClassOf(seat.jobId), seat.noviceAdded(), { ...seat.noviceGear(), ...gear });
+  if (seat.noviceProfile) {
+    const out = noviceCombat(level, noviceClassOf(seat.jobId), seat.noviceAdded(), { ...seat.noviceGear(), ...gear });
+    // (G5.81 แชมป์ ทีม H) ร่างกายแข็งแรง (ติดตัว Novice): HP สูงสุดเพิ่มตามเปอร์เซ็นต์ของระดับ · เปลี่ยนอาชีพแล้วหยุดทำงาน
+    const body = seat.noviceValue(NOVICE_BODY);
+    if (body) out.maxHp = Math.round(out.maxHp * (100 + body) / 100);
+    return out;
+  }
   if (progress) {
     const result = progressionCombat({ level, jobId:seat.jobId, stats:equippedStats(seat), skillRanks: skillRanksOf(seat.record.skillsLearned),
     gear:gear ?? gearCombat(seat.worn) },seat.combatLive ? "full" : "level");

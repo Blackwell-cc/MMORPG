@@ -32,7 +32,7 @@ const skill = (s: Omit<NoviceSkill, "codexId" | "inGame" | "needs"> & { needs?: 
 export const NOVICE_SKILLS: readonly NoviceSkill[] = [
   skill({ id: "novice.slash", name: "ฟันฉับ", kind: "active", startRank: 1, maxRank: 3, mpCost: 6, cooldownMs: 1280,
     move: "warrior.skill1", effect: [100, 115, 130], detail: "ฟันกวาดเป็นพัดกว้างด้านหน้า แรง {v}% ของดาบกวาด" }),
-  skill({ id: "novice.push", name: "โล่ผลัก", kind: "active", startRank: 0, maxRank: 3, mpCost: 8, cooldownMs: 4000,
+  skill({ id: "novice.push", name: "โล่ผลัก", kind: "active", startRank: 0, maxRank: 3, mpCost: 8, cooldownMs: 6000,
     move: "warrior.bash", effect: [100, 120, 140], detail: "กระแทกโล่ให้ศัตรูชะงัก แรง {v}% ของกระแทกโล่" }),
   skill({ id: "novice.breath", name: "พักหายใจลึก", kind: "active", startRank: 0, maxRank: 3, mpCost: 10, cooldownMs: 15000,
     effect: [15, 20, 25], detail: "หายใจลึกฟื้นเลือด {v}% ของ HP สูงสุด" }),
