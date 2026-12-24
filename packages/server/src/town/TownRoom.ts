@@ -78,8 +78,9 @@ import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMos
 // (G11.2 แชมป์ ทีม E) ปาร์ตี้อยู่รอดข้ามแมพ: เมืองรับข้อความปาร์ตี้เหมือนทุ่ง
 import { attachPartyRoom, type PartyRoomHandle } from "../party/party-room.ts";
 import { getTransferDesk, type RedeemResult, type TransferDesk } from "../world/transfer-desk.ts";
-import { questSnapshot, sendQuestSnapshot, worldStore } from "../world/world-services.ts";
+import { questSnapshot, recordClassPathTalk, sendQuestSnapshot, worldStore } from "../world/world-services.ts";
 import { loadLastSpot, SpotKeeper, standAt } from "../world/last-spot.ts";
+import { CLASS_TRAINER_ID, TRAINER_LINES, trainerStage } from "@upclass/shared/data/class-path-quest.ts";
 import { currentTownRoomConfig, type TownRoomConfig } from "./config.ts";
 import { parseInteract, requestIdOf } from "./validate.ts";
 import type { EquipDecision } from "../items/equipment-service.ts";
@@ -631,6 +632,21 @@ export class TownRoom extends Room<{ state: FieldState }> {
       // (คลัง N10) ของในคลังตอนคุย · อ่านไม่ได้ = คุยได้ตามปกติแต่ไม่มี storage (ไม่เปิดหน้าต่างคลังว่างที่ผิด)
       const storage = await this.storageOf(rt.playerId);
       if (storage) event.storage = storage;
+      return { answer: { type: S2C.interaction, payload: event }, quests: null };
+    }
+    if (npc.id === CLASS_TRAINER_ID) {
+      // (G10.65 แชมป์) ครูนาเดีย: บทตามตัวเรา · Novice Lv 10 = นับเควสเลือกเส้นทางอาชีพ (ครั้งเดียว) แล้วปลดล็อกการเปลี่ยนอาชีพ
+      // บันทึกไม่สำเร็จ = คุยได้ตามปกติแต่ไม่ปลดล็อก (ไม่มี classPath) คุยใหม่ครั้งหน้าลองนับใหม่
+      const stage = trainerStage(rt.growth.jobId, rt.state.level);
+      event.lines = [TRAINER_LINES[stage]];
+      if (stage === "quest") {
+        try {
+          await recordClassPathTalk(rt.playerId);
+          event.classPath = true;
+        } catch (err) {
+          console.error("[TownRoom] บันทึกเควสเลือกเส้นทางอาชีพไม่สำเร็จ", err);
+        }
+      }
       return { answer: { type: S2C.interaction, payload: event }, quests: null };
     }
     let quests: QuestEvent | null = null;

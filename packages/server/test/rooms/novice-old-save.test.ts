@@ -20,6 +20,7 @@ import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import { resetPresence } from "../../src/world/presence.ts";
 import { resetTransferDesk } from "../../src/world/transfer-desk.ts";
 import { bootFreePort } from "./boot-free-port.ts";
+import { recordClassPathTalk } from "../../src/world/world-services.ts";
 import { makeRoom, newRequestId, until } from "./helpers.ts";
 
 const dir = mkdtempSync(joinPath(tmpdir(), "upclass-novice-old-"));
@@ -51,6 +52,7 @@ async function oldNovice(key: string) {
   await services.save.applyKillReward({ rewardId: `${key}-to10`, playerId, expGained: 4240, newLevel: 10, newExp: 0, newJobLevel: 10, newJobExp: 0, rewardJobId: "hunter-trainee" });
   const old = await services.growth.commitSkills({ playerId, requestId: `${key}-old`, decide: (cur) => decideLearn(10, cur.skillsLearned, OLD_WARRIOR_RANKS) });
   assert.ok(!old.repeated && old.decision.ok && old.decision.spent === 9, `old save spent all 9 points: ${JSON.stringify(old)}`);
+  await recordClassPathTalk(playerId); // (G10.65) คุยกับครูนาเดียแล้ว จึงเปลี่ยนอาชีพได้
   return playerId;
 }
 

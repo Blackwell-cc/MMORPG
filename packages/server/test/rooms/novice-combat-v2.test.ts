@@ -23,7 +23,7 @@ import { seatCombatStats, setGearEffects } from "../../src/growth/combat-stats.t
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { bootFreePort } from "./boot-free-port.ts";
-import { makeRoom, join, until, newRequestId, sendAndWait, type TestPlayer } from "./helpers.ts";
+import { makeRoom, join, until, newRequestId, sendAndWait, type TestPlayer,metTrainer } from "./helpers.ts";
 
 let server: ColyseusTestServer;
 before(async () => {
@@ -58,7 +58,7 @@ async function hero(job: Job, opts: { added?: Partial<StatBlock>; random?: () =>
     if (job !== "novice") {
       const answers: ChangeJobResult[] = [];
       p.sdk.onMessage(S2C.changeJobResult, (m: ChangeJobResult) => answers.push(m));
-      p.sdk.send(C2S.changeJob, { requestId: newRequestId(), jobId: job });
+      await metTrainer(room, p); p.sdk.send(C2S.changeJob, { requestId: newRequestId(), jobId: job });
       await until(() => answers.length === 1, "เปลี่ยนอาชีพ");
       assert.equal(answers[0]!.ok, true, JSON.stringify(answers[0]));
     }

@@ -9,6 +9,7 @@ import { NPCS, NPC_BY_ID } from "@upclass/shared/data/npcs.ts";
 import { TUTORIAL_TARGETS } from "@upclass/shared/data/tutorial.ts";
 import { TOWN_V69_ACTORS, TOWN_V69_MARKERS } from "@upclass/shared/data/town-v69.generated.ts";
 import { questPointNpc } from "../src/logic/main-quest-marker.ts";
+import { CLASS_TRAINER_ID } from "@upclass/shared/data/class-path-quest.ts";
 import { npcInit, shownMarkers } from "../src/logic/town-markers.ts";
 
 /** จุดที่ไม่ใช่คนและไม่ใช่สิ่งของ: ไปดูสถานที่ (ไม่มีป้ายลอย ใช้นำทาง) · เพิ่มได้เมื่อบทบอกว่าเป็นสถานที่เท่านั้น */
@@ -79,6 +80,13 @@ test("G10.64 Kai and Luna are real townspeople on their portrait art, each on th
 
 test("G10.64 the tutorial quest also only sends the player to drawn people", () => {
   for (const t of Object.values(TUTORIAL_TARGETS)) if (t.kind === "npc") drawnPerson(t.npcId);
+});
+
+test("G10.65 the class-path quest sends the player to Nadia, a drawn person on the trainer marker", () => {
+  drawnPerson(CLASS_TRAINER_ID);
+  const n = NPC_BY_ID.get(CLASS_TRAINER_ID)!;
+  assert.equal(n.name, "นาเดีย · ครูฝึก");
+  assert.ok(TOWN_V69_MARKERS.some((m) => m.label === "ครูฝึก" && m.x === n.x), "ยืนที่ป้ายครูฝึกในภาพ");
 });
 
 test("G10.64 the scene hands every townsperson to the painter through npcInit (Kai and Luna keep their plate)", async () => {

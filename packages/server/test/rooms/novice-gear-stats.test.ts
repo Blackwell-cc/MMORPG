@@ -37,7 +37,7 @@ import { createMemoryGrowthLedger } from "../../src/growth/memory-growth.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { bootFreePort } from "./boot-free-port.ts";
-import { makeRoom, watch, until, newRequestId } from "./helpers.ts";
+import { makeRoom, watch, until, newRequestId,metTrainer } from "./helpers.ts";
 
 /**
  * The character window's own preview code (client logic/stat-preview.ts), loaded at run time so the test checks the real thing.
@@ -158,7 +158,7 @@ for (const mode of [
       p.sdk.send(C2S.noviceLab, { requestId: newRequestId(), action: "to10" });
       await until(() => room.state.players.get(p.sessionId)!.level === 10, "Lv10");
       if (role !== "novice") {
-        p.sdk.send(C2S.changeJob, { requestId: newRequestId(), jobId: role });
+        await metTrainer(room, p); p.sdk.send(C2S.changeJob, { requestId: newRequestId(), jobId: role });
         await until(() => p.jobs.length === 1, "เปลี่ยนอาชีพ");
         assert.equal(p.jobs[0]!.ok, true, JSON.stringify(p.jobs[0]));
       }

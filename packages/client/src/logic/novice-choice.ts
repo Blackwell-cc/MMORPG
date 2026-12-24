@@ -33,6 +33,8 @@ export function choicePreview(job: FirstClass, level: number, added: Partial<Sta
 
 const REASON: Record<NonNullable<ChangeJobResult["reason"]>, string> = {
   "not-ready": "ต้องมีเลเวล 10 ก่อน",
+  // (G10.65) เซิร์ฟเวอร์ล็อกจนกว่าจะคุยกับครูนาเดีย (เควสเลือกเส้นทางอาชีพ)
+  trainer: "ไปคุยกับครูนาเดียที่ลานฝึกในเมืองก่อน แล้วจึงเลือกอาชีพได้",
   "not-next": "เลือกอาชีพไปแล้ว",
   "unknown-job": "ไม่พบอาชีพนี้",
   busy: "รอให้ท่าโจมตีจบก่อน",

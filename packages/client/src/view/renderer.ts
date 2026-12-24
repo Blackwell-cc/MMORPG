@@ -372,6 +372,8 @@ export interface QuestLine {
   completed: boolean;
   /** (แชมป์ G10.19) หน่วยท้ายจำนวน เช่น "ขวด" "ตัว" (V110: ซื้อยา 0/1 ขวด) */
   unit?: string;
+  /** (แชมป์ G10.65) เควสที่เพิ่งขึ้นเอง (เควสเลือกเส้นทางอาชีพ): กรอบเควสติดป้าย NEW */
+  fresh?: true;
 }
 
 /** (ลูกทีม ค เพิ่ม r8) ชนิดบรรทัดแชทระบบ: ระบบ (เข้าแมพ ภารกิจ) · ได้รับ (เก็บของ) · ต่อสู้ (EXP) · ขาย · (G11.4) chat = ข้อความผู้เล่น */
@@ -483,6 +485,8 @@ export interface ShopActions {
   resetSkills?(): boolean;
   /** (G4.8) สถานะที่ปุ่มรีเซ็ตแต้มต้องรู้ก่อนกด */
   resetInfo?(): { pending: boolean; canSend: boolean; tickets: number };
+  /** (แชมป์ G5.84) ปุ่ม "เส้นทางอาชีพ" ในหน้าสกิลของ Novice: เปิดหน้าเส้นทางอาชีพ (Novice → Warrior / Archer / Mage) */
+  openClassPath?(): void;
 }
 
 /** (ลูกทีม ก รอบ 19) ปุ่มในกล่องสถานะการเชื่อมต่อ เช่น "ลองอีกครั้ง" */

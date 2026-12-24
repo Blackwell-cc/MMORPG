@@ -31,6 +31,8 @@ export type ServiceNpcId = keyof typeof SERVICE_NPC_NAMES;
 export const STORY_NPC_NAMES = {
   kai: { no: 14, name: "ไค", role: "เพื่อนคู่แข่ง" },
   luna: { no: 15, name: "ลูน่า", role: "นักเวทสาว" },
+  // (G10.65) ลำดับ 04 ครูฝึกที่ลานฝึก: เควสเลือกเส้นทางอาชีพตอน Lv 10
+  trainer: { no: 4, name: "นาเดีย", role: "ครูฝึก" },
 } as const satisfies Record<string, TownCastName>;
 
 export type StoryNpcId = keyof typeof STORY_NPC_NAMES;

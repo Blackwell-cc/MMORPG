@@ -19,7 +19,7 @@ import { setNoviceMode } from "../../src/growth/novice-mode.ts";
 import { seatCombatStats, seatMpRegen } from "../../src/growth/combat-stats.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import { bootFreePort } from "./boot-free-port.ts";
-import { makeRoom, join, until, newRequestId, sendAndWait, type TestPlayer } from "./helpers.ts";
+import { makeRoom, join, until, newRequestId, sendAndWait, type TestPlayer,metTrainer } from "./helpers.ts";
 
 let server: ColyseusTestServer;
 before(async () => {
@@ -192,11 +192,11 @@ test("G5.81 breath heals at once, costs 10 MP, has its own cooldown, refuses at 
 });
 
 test("G5.81 job change: Novice points leave with the tree, the new class starts with today's points, Novice passives stop", async () => {
-  const { p, rt, learn, snap } = await novice();
+  const { room, p, rt, learn, snap } = await novice();
   assert.equal((await learn({ "novice.body": 3 })).ok, true);
   const answers: ChangeJobResult[] = [];
   p.sdk.onMessage(S2C.changeJobResult, (m: ChangeJobResult) => answers.push(m));
-  p.sdk.send(C2S.changeJob, { requestId: newRequestId(), jobId: "warrior" });
+  await metTrainer(room, p); p.sdk.send(C2S.changeJob, { requestId: newRequestId(), jobId: "warrior" });
   await until(() => answers.length === 1, "เปลี่ยนอาชีพ");
   assert.equal(answers[0]!.ok, true, JSON.stringify(answers[0]));
   assert.deepEqual(rt().growth.record.skillsLearned, {});

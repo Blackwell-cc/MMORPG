@@ -19,7 +19,7 @@ import {resetFieldRoomConfig} from "../../src/rooms/config.ts";
 import {getServices} from "../../src/services.ts";
 import type {FieldRoom} from "../../src/rooms/FieldRoom.ts";
 import {bootFreePort} from "./boot-free-port.ts";
-import {makeRoom,watch,until,newRequestId,sendAndWait,type TestPlayer} from "./helpers.ts";
+import {makeRoom,watch,until,newRequestId,sendAndWait,type TestPlayer,metTrainer} from "./helpers.ts";
 
 let server:ColyseusTestServer;
 before(async()=>{setNoviceMode(true);server=await bootFreePort(createServer(createMemoryServices(),{wrapRoom:wrapNoviceLab}));});
@@ -61,7 +61,7 @@ test("Novice Lv10 becomes Archer, earns Job 10 from real kills, spends all 9 poi
   // 1) Novice Lv.10 แล้วเลือก Archer ผ่านข้อความเปลี่ยนอาชีพจริง
   p.sdk.send(C2S.noviceLab,{requestId:newRequestId(),action:"to10"});
   await until(()=>room.state.players.get(p.sessionId)!.level===10,"Lv10");
-  p.sdk.send(C2S.changeJob,{requestId:newRequestId(),jobId:"archer"});
+  await metTrainer(room,p);p.sdk.send(C2S.changeJob,{requestId:newRequestId(),jobId:"archer"});
   await until(()=>p.jobs.length===1,"ผลเปลี่ยนอาชีพ");
   const chosen=p.jobs[0]!;
   assert.equal(chosen.ok,true,JSON.stringify(chosen));
@@ -162,7 +162,7 @@ for(const row of [
     const allocations:AllocateStatsResult[]=[];p.sdk.onMessage(S2C.allocateStatsResult,(m:AllocateStatsResult)=>allocations.push(m));
     p.sdk.send(C2S.allocateStats,{requestId:newRequestId(),add:row.add});
     await until(()=>allocations.length===1,"ลงแต้ม");assert.equal(allocations[0]!.ok,true);
-    p.sdk.send(C2S.changeJob,{requestId:newRequestId(),jobId:row.job});
+    await metTrainer(room,p);p.sdk.send(C2S.changeJob,{requestId:newRequestId(),jobId:row.job});
     await until(()=>p.jobs.length===1,"เปลี่ยนอาชีพ");
     const after=p.jobs[0]!;
     assert.equal(after.ok,true,JSON.stringify(after));
@@ -191,7 +191,7 @@ test("a fresh Archer with empty hands shoots its basic arrow and three rank-1 sk
   const p=await enter(room,"archer-bare-"+newRequestId()),rt=seat(room,p),st=room.state.players.get(p.sessionId)!;
   p.sdk.send(C2S.noviceLab,{requestId:newRequestId(),action:"to10"});
   await until(()=>st.level===10,"Lv10");
-  p.sdk.send(C2S.changeJob,{requestId:newRequestId(),jobId:"archer"});
+  await metTrainer(room,p);p.sdk.send(C2S.changeJob,{requestId:newRequestId(),jobId:"archer"});
   await until(()=>p.jobs.length===1&&p.jobs[0]!.ok,"เป็น Archer");
   assert.equal(st.gear.get("right-hand"),undefined,"ยังไม่มีธนู");assert.equal(st.gear.get("left-hand"),undefined);
   const slime=room.monster("slime-1")!;

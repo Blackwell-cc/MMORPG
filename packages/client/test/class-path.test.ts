@@ -1,0 +1,32 @@
+// (แชมป์ G5.84 · 25 ธ.ค. 2026) หน้าเส้นทางอาชีพ: Warrior / Archer / Mage ตามลำดับเกม · สายถัดไปจากข้อมูลที่มี · ไม่มีข้อมูล = กำลังพัฒนา
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { CHOOSE_NOTE, IN_DEVELOPMENT, classBranches, classPaths, type PathJob } from "../src/logic/class-path.ts";
+
+const warrior: PathJob[] = [
+  { id: "warrior", name: "นักรบ", english: "Warrior", tier: 1, text: "ดาบ" },
+  { id: "blade", name: "อัศวินคมดาบ", english: "Blade Knight", tier: 2, from: "warrior" },
+  { id: "master", name: "จ้าวคมดาบ", english: "Swordmaster", tier: 3, from: "blade" },
+  { id: "paladin", name: "พาลาดิน", english: "Paladin", tier: 2, from: "warrior" },
+];
+
+test("G5.84 the three first classes come Warrior, Archer, Mage; a class without path data has no branches (shown as กำลังพัฒนา)", () => {
+  const paths = classPaths({ warrior });
+  assert.deepEqual(paths.map((p) => p.id), ["warrior", "archer", "mage"]);
+  assert.equal(paths[0]!.name, "นักรบ");
+  assert.equal(paths[0]!.text, "ดาบ");
+  const mage = paths[2]!;
+  assert.deepEqual([mage.name, mage.english, mage.text, mage.branches], ["Mage", "Mage", undefined, []], "ไม่แต่งชื่อไทยหรือคำอธิบาย");
+  assert.equal(IN_DEVELOPMENT, "กำลังพัฒนา");
+});
+
+test("G5.84 next branches: every class 2 from class 1, each with its class 3 when there is one", () => {
+  const b = classBranches(warrior);
+  assert.deepEqual(b.map((x) => [x.second.id, x.third?.id]), [["blade", "master"], ["paladin", undefined]]);
+  assert.deepEqual(classBranches([]), []);
+});
+
+test("G5.84 the choose button says why it cannot be pressed", () => {
+  assert.match(CHOOSE_NOTE.trainer, /ครูนาเดีย/);
+  assert.match(CHOOSE_NOTE.level, /Lv 10/);
+});

@@ -23,7 +23,7 @@ test("town-01 is a town with clerk, board and two guards; the meadow has no NPCs
   assert.equal(isTownMap("town-01"), true);
   assert.equal(isTownMap("meadow-01"), false);
   // คุย/เปิดได้: เจ้าหน้าที่ กระดาน และร้านรับซื้อ (ทีม ข รอบ 8) · ยามหน้ากิลด์ต้องมี · NPC อื่นที่เซิร์ฟเวอร์เพิ่ม (เช่นยามประตูเมืองของทีม ข) ต้องเป็นตัวประกอบ
-  assert.deepEqual(npcs.filter((n) => n.role !== "ambient").map((n) => n.id).sort(), ["guild-clerk", "kai", "luna", "potion-seller", "quest-board", "smith", "storage-clerk", "town-buyer"]); // (G10.64) ไค ลูน่า คนในเควสหลัก // (คลัง N10) เจ้าหน้าที่คลัง
+  assert.deepEqual(npcs.filter((n) => n.role !== "ambient").map((n) => n.id).sort(), ["guild-clerk", "kai", "luna", "potion-seller", "quest-board", "smith", "storage-clerk", "town-buyer", "trainer"]); // (G10.64) ไค ลูน่า คนในเควสหลัก · (G10.65) ครูนาเดีย // (คลัง N10) เจ้าหน้าที่คลัง
   // ร้านรับซื้อเป็น role "talk" ที่มี shop: true (เซิร์ฟเวอร์ตอบ kind "shop") ไม่ใช่บทบาทใหม่
   assert.deepEqual(npcs.filter((n) => n.shop === true).map((n) => [n.id, n.role]), [["town-buyer", "talk"], ["potion-seller", "talk"], ["smith", "talk"]]); // (ร้านยารอบ 2) แม่ค้าน้ำยา · (อุปกรณ์ ขั้น B) ช่างตีเหล็ก
   for (const id of ["gate-guard-east", "gate-guard-west"]) assert.ok(npcs.some((n) => n.id === id && n.role === "ambient"), id);

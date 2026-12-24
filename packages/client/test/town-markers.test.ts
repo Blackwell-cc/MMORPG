@@ -61,7 +61,7 @@ test("v69 town: labels shown = clerk + board + the open gate; scenery-only NPCs 
   const shown = shownMarkers(TOWN_V69_MARKERS as MarkerSpec[], npcsOnMap("town-01"), TOWN_01.links ?? []);
   assert.deepEqual(
     shown.map((s) => s.npcId ?? s.linkId).sort(),
-    ["guild-clerk", "kai", "luna", "meadow-gate", "potion-seller", "quest-board", "smith", "storage-clerk", "town-buyer"],
+    ["guild-clerk", "kai", "luna", "meadow-gate", "potion-seller", "quest-board", "smith", "storage-clerk", "town-buyer", "trainer"],
   );
   // (G10.64) ไคและลูน่า: ภาพไม่มีป้ายให้ ป้ายชื่อขึ้นเหนือหัวสูงเท่าคนอื่น · ลูน่ายืนชิดมีนา ป้ายจึงยกเหนือป้ายมีนาหนึ่งแถว
   const mina = shown.find((s) => s.npcId === "guild-clerk")!;

@@ -57,7 +57,7 @@ test("G8.21: ชื่อร่างเนื้อเรื่อง 14–20 �
   const all = NPCS.map((n) => n.name).join("|") + "|" + FIRST_STEPS_QUEST.objective;
   // (G10.64 · 25 ธ.ค.) ไคและลูน่าเข้าเกมแล้วเพราะเควสหลักให้ไปคุย (STORY_NPC_NAMES) · ที่เหลือยังเป็นร่าง
   const inGame = new Set<string>(Object.values(STORY_NPC_NAMES).map((c) => c.name));
-  assert.deepEqual([...inGame].sort(), ["ลูน่า", "ไค"].sort());
+  assert.deepEqual([...inGame].sort(), ["นาเดีย", "ลูน่า", "ไค"].sort()); // (G10.65) นาเดีย = ลำดับ 04 ไม่ใช่ร่าง
   for (const name of STORY_DRAFTS.filter((n) => !inGame.has(n))) assert.ok(!all.includes(name), `${name} ยังเป็นร่าง`);
   // ยามเป็นตัวประกอบ ไม่มีป้ายในเกม: ชื่ออ็อตโต เลโอ เคน นีล ยังไม่ใส่ (cast.md ใช้รหัสจริงเฉพาะ 5 จุดบริการ)
   for (const n of NPCS.filter((x) => x.role === "ambient")) {

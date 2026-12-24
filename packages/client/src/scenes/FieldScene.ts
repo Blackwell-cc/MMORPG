@@ -110,6 +110,13 @@ import { EntryPictures, questMonsterSheetUrl, talkPictureUrls } from "../art/ui/
 import { UiSounds } from "../ui/ui-sounds.ts";
 import { dropClaim, dropHidden } from "../logic/world-rules.ts";
 import { MainQuestControl } from "./main-quest-control.ts";
+import { ClassPathControl } from "../logic/class-path-control.ts";
+import { ClassPathPage } from "../ui/class-path-page.ts";
+import { classPaths } from "../logic/class-path.ts";
+import { CLASS_CHOICE_LEVEL } from "../logic/novice-choice.ts";
+import { WARRIOR_PATH } from "../ui/warrior-career.ts";
+import { ARCHER_PATH } from "../ui/archer-career.ts";
+import { CLASS_TRAINER_ID } from "@upclass/shared/data/class-path-quest.ts";
 import type { MainQuestPoint } from "@upclass/shared/data/main-quests.ts";
 import { TutorialControl } from "./tutorial-control.ts";
 
@@ -536,6 +543,13 @@ export class FieldScene extends Phaser.Scene {
   /** (แชมป์ G10.19) บทสอน V109b ฝั่งหน้าจอ · ไม่มีเมื่อ HUD ไม่มีราง */
   private tutorial?: TutorialControl;
   private mainQuest?: MainQuestControl;
+  /** (แชมป์ G10.65) เควสเลือกเส้นทางอาชีพ: Novice Lv 10 ไปคุยกับครูนาเดีย */
+  private classPath?: ClassPathControl;
+  /** (G10.65) เปิดหน้าเลือกอาชีพ (ตัวที่ NoviceChoice ส่งให้ปุ่มในหน้าตัวละคร) · undefined = ยังเลือกไม่ได้ */
+  private classChoiceOpen?: () => void;
+  /** (G5.84) หน้าเส้นทางอาชีพ · growth ล่าสุดที่หน้านั้นอ่าน */
+  private classPathPage?: ClassPathPage;
+  private lastGrowth?: GrowthSnapshot;
   private pendingMainPoint?: MainQuestPoint;
   /** (G10.62) แมพที่เริ่มเดินไปประตูทอดนี้ · ข้ามมาแมพอื่นแล้ว = เดินทอดถัดไปต่อ */
   private pendingMainFrom?: string;
@@ -674,6 +688,11 @@ export class FieldScene extends Phaser.Scene {
       nextGoal:()=>{const lv=this.link.state?.players.get(this.link.sessionId)?.level;return lv===undefined||this.growthJob===undefined?undefined:nextGoal({novice:this.growthJob==="novice",level:lv,mapName:mapNameOf});},
       // ปุ่มเดียวกับรูปโปรไฟล์ซ้ายบน (กด C ได้ผลเดียวกัน)
       openCharacter:()=>document.querySelector<HTMLElement>('[data-hud="portrait"]')?.click(),
+    });
+    this.classPath = new ClassPathControl({
+      jobId:()=>this.growthJob,level:()=>this.link.state?.players.get(this.link.sessionId)?.level,mapId:()=>this.mapId,
+      position:()=>this.selfPos(),navigate:p=>this.navigateMainQuest(p),walking:()=>!!this.pendingMainPoint||this.mainWalkActive,
+      stopNavigation:()=>this.cancelMainNavigation(),talk:id=>this.requestInteract(id,performance.now(),this.link.status==="connected"),
     });
     if (this.hud.chat) {
       this.chat = new ChatControl({
@@ -915,8 +934,10 @@ export class FieldScene extends Phaser.Scene {
         this.growthReq.onResetResult(e);
         this.mage541Window?.resetOutcome(e.ok ? TH.skills.resetPoints.done(e.refunded, e.ticketUsed) : (e.reason && TH.skills.resetPoints.reasons[e.reason]) || TH.skills.resetPoints.fail);
       }),
+      // (G10.65) เซิร์ฟเวอร์บอกตอนเข้าห้องว่าคุยกับครูนาเดียแล้วหรือยัง
+      l.on("classPath",e=>{if(this.classPath)this.classPath.talked=e.talked===true;this.classPathPage?.update();}),
       l.on("changeJobResult",e=>{
-        this.novicePanel?.result(e);this.onGrowth(e.growth);
+        this.novicePanel?.result(e);this.classPathPage?.result(e);this.onGrowth(e.growth);
         if(e.ok&&!e.repeated)location.reload();
       }),
       l.on("pickupResult", (e) => this.onPickupResult(e)),
@@ -1075,10 +1096,10 @@ export class FieldScene extends Phaser.Scene {
           : TH.helpTown);
       }
       this.hud.setQuests?.(this.questTrackerLines());
-      this.hud.setQuestGuide?.(this.canMeetClerk ? this.meetClerk : this.tutorial.ownsTracker ? this.tutorial.guide : this.mainQuest?.guide);
-      // (แชมป์ G10.19) ! / ? เหนือหัว NPC ที่ขั้นนี้ต้องไปหา (เฉพาะในเมือง)
-      this.world.setQuestMark?.(this.town ? this.tutorial.questMark ?? this.mainQuestMark : undefined);
-    } else this.world.setQuestMark?.(this.town ? this.mainQuestMark : undefined);
+      this.hud.setQuestGuide?.(this.canMeetClerk ? this.meetClerk : this.tutorial.ownsTracker ? this.tutorial.guide : this.classPath?.guide ?? this.mainQuest?.guide);
+      // (แชมป์ G10.19) ! / ? เหนือหัว NPC ที่ขั้นนี้ต้องไปหา (เฉพาะในเมือง) · (G10.65) ! เหนือครูนาเดียเมื่อเควสเลือกเส้นทางอาชีพเปิด
+      this.world.setQuestMark?.(this.town ? this.tutorial.questMark ?? this.classMark ?? this.mainQuestMark : undefined);
+    } else this.world.setQuestMark?.(this.town ? this.classMark ?? this.mainQuestMark : undefined);
     // (แชมป์ 1.2.8) การกดตั้งแต่เฟรมก่อนเป็นของเฟรมนี้ · ต้องมาก่อนทุกที่ที่อ่านปุ่ม (syncPlayers อ่าน Shift)
     if (this.auto.open) this.keyTaps.clear();
     this.keyTaps.beginFrame();
@@ -2149,7 +2170,11 @@ export class FieldScene extends Phaser.Scene {
       return;
     }
     this.board?.close();
-    this.talk?.open(e.targetId, NPC_BY_ID.get(e.targetId)?.name ?? e.targetId, this.tutorial?.dialogue(e.targetId) ?? e.lines ?? [], this.tutorial?.talkAction(e.targetId));
+    // (G10.65) คุยกับครูนาเดียแล้วเซิร์ฟเวอร์ปลดล็อก: เควสหายจากกรอบ ปุ่มในหน้าคุยเปิดหน้าเลือกอาชีพ
+    if (e.classPath && this.classPath) { this.classPath.talked = true; this.classPathPage?.update(); }
+    // (G5.84) ปุ่มในหน้าคุยเปิดหน้าเส้นทางอาชีพ (เลือกอาชีพได้ในหน้านั้น)
+    const classAction = e.classPath ? { label: "ดูเส้นทางอาชีพ", onPress: () => { this.talk?.close(); this.openClassPath(); } } : undefined;
+    this.talk?.open(e.targetId, NPC_BY_ID.get(e.targetId)?.name ?? e.targetId, this.tutorial?.dialogue(e.targetId) ?? e.lines ?? [], this.tutorial?.talkAction(e.targetId) ?? classAction);
   }
 
   /** ความคืบหน้าภารกิจจากเซิร์ฟเวอร์ (ส่งตอนเข้าห้องและเมื่อเปลี่ยน) ตัวติดตามและกระดานแสดงตามนี้อย่างเดียว */
@@ -2175,6 +2200,32 @@ export class FieldScene extends Phaser.Scene {
     this.pendingMainPoint=undefined;this.mainWalkActive=false;
     this.autoWalk.stopAutoWalk();this.clickMove.cancel("replaced",this.selfPos(),performance.now());
   }
+  /** (แชมป์ G5.84) หน้าเส้นทางอาชีพ Novice → Warrior / Archer / Mage · สร้างครั้งแรกที่เปิด */
+  private openClassPath():void {
+    this.classPathPage??=new ClassPathPage(document.body,{
+      player:()=>{const me=this.link.state?.players.get(this.link.sessionId);return me?{name:me.name,level:me.level}:undefined;},
+      growth:()=>this.lastGrowth,
+      paths:()=>classPaths({warrior:WARRIOR_PATH,archer:ARCHER_PATH}),
+      state:()=>{
+        const level=this.link.state?.players.get(this.link.sessionId)?.level??0;
+        if(this.growthJob!=="novice")return "classed";
+        if(level<CLASS_CHOICE_LEVEL)return "level";
+        return this.classPath?.locked?"trainer":"ready";
+      },
+      choose:job=>this.link.sendChangeJob?.({requestId:this.newRequestId(),jobId:job})??false,
+      goToTrainer:()=>this.goToTrainer(),
+    });
+    this.classPathPage.show();
+  }
+  /** (G10.65) ! เหนือครูนาเดียตอนเควสเลือกเส้นทางอาชีพเปิด */
+  private get classMark():{npcId:string;kind:"accept"}|undefined {
+    return this.classPath?.open?{npcId:CLASS_TRAINER_ID,kind:"accept"}:undefined;
+  }
+  /** (G10.65) กดปุ่มเลือกอาชีพก่อนคุยกับครู: บอกเหตุผลแล้วพาไปหาครูนาเดีย (ข้ามแมพได้) */
+  private goToTrainer():void {
+    this.hud.notice("ไปคุยกับครูนาเดียที่ลานฝึกในเมืองก่อน แล้วจึงเลือกอาชีพได้","warn");
+    this.classPath?.press();
+  }
   private navigateMainQuest(point:MainQuestPoint):void {
     this.talk?.close();
     const me=this.selfPos();if(!me)return;
@@ -2198,7 +2249,9 @@ export class FieldScene extends Phaser.Scene {
   }
   private questTrackerLines(): QuestLine[] {
     const t = this.tutorial;
-    if (!t?.ownsTracker) { const line=this.mainQuest?.line; return line?[line]:this.trackerLines; }
+    // (G10.65) เควสเลือกเส้นทางอาชีพขึ้นบนสุดเมื่อเปิด (แม้เควสหลักยังไม่จบ)
+    const classLine=this.classPath?.line;
+    if (!t?.ownsTracker) { const line=this.mainQuest?.line; const base=line?[line]:this.trackerLines; return classLine?[classLine,...base]:base; }
     const line = t.questLine;
     if (line && this.canMeetClerk) {
       return [{ ...line, objective: "กด E คุยกับมีนาเพื่อรับเควส" }];
@@ -2745,10 +2798,16 @@ export class FieldScene extends Phaser.Scene {
     if (g.combat?.profile === "novice") {
       this.noviceGrowth=g;
       // (G15.32) ไม่มีแถบเขียวซ้ายจอแล้ว: ปุ่ม "เลือกอาชีพ" ในหน้าตัวละคร (Lv.10 ขึ้นไป) · ปุ่มทดลองเฉพาะ ?novicelab=1 ในเครื่อง
-      this.novicePanel ??= new NoviceChoice(action=>{this.link.sendNoviceLab?.({requestId:this.newRequestId(),action});},jobId=>this.link.sendChangeJob?.({requestId:this.newRequestId(),jobId})??false,this.hud);
+      // (G10.65) ปุ่มเลือกอาชีพในกระเป๋าและหน้าตัวละคร: ยังไม่ได้คุยกับครูนาเดีย = พาไปหาครูก่อน (เซิร์ฟเวอร์ล็อกอยู่แล้ว)
+      this.novicePanel ??= new NoviceChoice(action=>{this.link.sendNoviceLab?.({requestId:this.newRequestId(),action});},jobId=>this.link.sendChangeJob?.({requestId:this.newRequestId(),jobId})??false,{
+        notice:(text,tone)=>this.hud.notice(text,tone),
+        setClassChoice:open=>{this.classChoiceOpen=open;this.hud.setClassChoice?.(open&&(()=>this.classPath?.locked?this.goToTrainer():open()));},
+      });
       this.novicePanel.update(g,this.link.state?.players.get(this.link.sessionId)?.level??1);
     }
     this.growthJob = g.jobId;
+    this.lastGrowth = g;
+    this.classPathPage?.update();
     this.noviceJobLabel = g.combat?.profile === "novice" ? ({novice:"Novice",warrior:"Warrior",mage:"Mage",archer:"Archer"}[g.jobId] ?? "Novice") : undefined;
     this.ownRate = attackRate(g.combat);
     this.gate.setRate(this.ownRate);
@@ -3948,6 +4007,8 @@ export class FieldScene extends Phaser.Scene {
       learnSkills: (ranks) => this.growthReq.requestLearn(ranks),
       // (G4.8) ปุ่มรีเซ็ตแต้มของหน้าต่างสกิลทุกอาชีพ
       resetSkills: () => this.growthReq.requestReset(),
+      // (G5.84) ปุ่ม "เส้นทางอาชีพ" ในหน้าสกิลของ Novice
+      openClassPath: () => this.openClassPath(),
       resetInfo: () => ({ pending: this.growthReq.learnBusy, canSend: this.growthReq.canReset, tickets: this.resetTickets() }),
     });
   }
