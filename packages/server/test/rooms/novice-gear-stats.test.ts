@@ -167,8 +167,8 @@ for (const mode of [
       assert.equal(seat().noviceProfile, true);
       assert.equal(noviceClassOf(seat().jobId), role);
 
-      // The Novice game never empties the weapon hand (G7.105). Novice and Warrior hold the starter sword;
-      // the Archer starts with an empty hand after the class change, so it first holds a plain training bow (no stats).
+      // The Novice game never empties the weapon hand (G7.105). Novice and Warrior hold the starter sword and
+      // the Archer its free acorn bow (G7.106), so the Archer first holds a plain training bow (no stats).
       if (role === "archer") await ask(p, C2S.equip, { stackId: await giveItem(p.rt().playerId, "weapon.training-bow", key, "plain") });
       const stacks: string[] = [];
       for (const k of KIT[role]) stacks.push(await giveItem(p.rt().playerId, k.item, key));
@@ -227,8 +227,9 @@ for (const mode of [
       assert.equal(me().maxHp, bareHp, "room HP max = before");
       assert.equal(sum(seat().worn.stats), 0, "no stats from gear left");
       const bag = p.inventories.at(-1)!.stacks;
-      for (const k of KIT[role]) {
-        const stack = bag.find((s) => s.itemTypeId === k.item);
+      for (const [i, k] of KIT[role].entries()) {
+        // By id: the free acorn bow (G7.106) is the same type as the kit bow.
+        const stack = bag.find((s) => s.itemTypeId === k.item && s.stackId === stacks[i]);
         assert.ok(stack, `${k.item} back in the bag`);
         await ask(p, C2S.equip, { stackId: stack.stackId });
       }

@@ -40,7 +40,9 @@ import { noviceClassOf } from "@upclass/shared/rules/novice.ts";
 import { noviceModeOn } from "../growth/novice-mode.ts";
 /** (G7.105) Receipt of the one-time Novice starter sword and shield grant. */
 export const STARTER_ARMS_REWARD = "starter-kit:novice-arms:v1";
-import { ITEM, STARTER_ARMS } from "@upclass/shared/data/items.ts";
+/** (G7.106) One class weapon per character, at the class change or at the next login of an older class character. */
+export const CLASS_ARM_REWARD = "starter-kit:class-arm:v1";
+import { CLASS_ARMS, ITEM, STARTER_ARMS } from "@upclass/shared/data/items.ts";
 import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import { FIRST_CLASSES, NOVICE } from "@upclass/shared/data/novice.ts";
@@ -259,7 +261,11 @@ class SqliteSaveBackend implements SaveBackend {
       }
       // (G7.98 Codex) old starter shirt/pants go to the archive first, then (G7.105) starter arms.
       if(found)this.#archiveStarter(playerId,now);
-      if(noviceModeOn())this.#starterArms(playerId,now);
+      if(noviceModeOn()){
+        this.#starterArms(playerId,now);
+        const job=this.#q.jobOf.get(playerId);
+        if(job)this.#classArm(playerId,str(job,"job_id"),now);
+      }
       return found?toProgress(found):{ playerId, name, level: 1, exp: 0 };
     });
   }
@@ -303,6 +309,20 @@ class SqliteSaveBackend implements SaveBackend {
       if(p.wear)this.#q.insertEquipped.run(playerId,p.slot,stackId,p.id,0,now,now,null);
       else this.#q.insertStack.run(stackId,playerId,p.id,1,now,null);
     }
+  }
+
+  // (G7.106 แชมป์ 24 ธ.ค. 2026) A new Archer or Mage gets one bow or staff. Runs inside the class change (or login)
+  // transaction, once per character. The weapon goes in the main hand; a hand holding another item sends it to the bag,
+  // and a full bag leaves it for a later login, with no receipt. Someone who already holds a usable weapon gets nothing.
+  #classArm(playerId:string,jobId:string,now:number):void{
+    const id=CLASS_ARMS[jobId];
+    if(!id)return;
+    const held=this.#q.equippedAt.get(playerId,"right-hand");
+    if(held&&allowsEquipment(equipmentOf(str(held,"item_type_id"))!,noviceClassOf(jobId)))return;
+    if(held&&int(this.#q.countStacks.get(playerId)!,"n")>=BAG_MAX_STACKS)return;
+    if(!Number(this.#q.insertReward.run(playerId,CLASS_ARM_REWARD,0,now).changes))return;
+    if(held)this.#q.insertStack.run(randomUUID(),playerId,id,1,now,null);
+    else this.#q.insertEquipped.run(playerId,"right-hand",randomUUID(),id,0,now,now,null);
   }
 
   /** (G7.107) Starter sword and shield worn in a hand that the class `jobId` cannot hold. Warrior keeps both. */
@@ -1180,7 +1200,7 @@ class SqliteSaveBackend implements SaveBackend {
         .run(input.jobId,Date.now(),input.playerId,NOVICE.changeLevel);
       if(Number(changed.changes)!==1)throw new Error("Class compare-and-set failed");
       for(const [slot,row]of stow)this.#unequipRow(input.playerId,slot,row);
-      // (G7.106, owner's call) Equipping the class weapon goes here, in this same transaction.
+      this.#classArm(input.playerId,input.jobId,Date.now());
       return{ok:true,repeated:false,growth:load()};
     });
   }

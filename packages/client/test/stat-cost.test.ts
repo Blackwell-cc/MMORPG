@@ -229,8 +229,8 @@ test("G4.29 +AGI +LUK +DEX show their new values; only magic defence says it has
 
 test("G4.29 combat rows: attack speed gets its value for Novice; legacy rows unchanged", () => {
   const rows = Object.fromEntries(combatRows(noviceCombat(10, "novice", { agi: 10 })).map((r) => [r.id, r]));
-  assert.equal(rows["stat-aspd"]!.value, "106%");
-  assert.equal(rows["stat-aspd"]!.hint, `AGI +1 → +0.6% (สูงสุด 140%) · ${live("attackSpeedPct") ? "ตีธรรมดาและสกิลที่ไม่มีคูลดาวน์เร็วขึ้น" : "ยังไม่มีผลในเกม"}`);
+  assert.equal(rows["stat-aspd"]!.value, "81%");
+  assert.equal(rows["stat-aspd"]!.hint, `AGI +1 → +0.6% (สูงสุด +40%) · ${live("attackSpeedPct") ? "ตีธรรมดาและสกิลที่ไม่มีคูลดาวน์เร็วขึ้น" : "ยังไม่มีผลในเกม"}`);
   assert.equal(rows["stat-crit"]!.hint, `LUK +1 → +0.4% (สูงสุด 60%) · ตีแรง ${live("critDamagePct") ? "150% (LUK +1 → +1%)" : "×1.5"}`);
   const legacy = Object.fromEntries(combatRows({ atk: 10, def: 1, matk: 1, mdef: 1, maxHp: 50, critPct: 5, live: true }).map((r) => [r.id, r]));
   assert.equal(legacy["stat-aspd"]!.value, "—");
@@ -243,7 +243,7 @@ test("G4.29 details sheet: new rows with a one-line note and planned values; Mag
   const { rows, footer } = detailRows(p, plan, "mage", 40);
   const by = Object.fromEntries(rows.map((r) => [r[0], r]));
   const note = (key: string, what: string) => live(key) ? what : "ยังไม่มีผลในเกม";
-  assert.deepEqual(by["ตีไว"], ["ตีไว", "103%", "103.6%", `AGI +1 → +0.6% (สูงสุด 140%) · ${note("attackSpeedPct", "ตีธรรมดาและสกิลที่ไม่มีคูลดาวน์เร็วขึ้น")}`]);
+  assert.deepEqual(by["ตีไว"], ["ตีไว", "103%", "103.6%", `AGI +1 → +0.6% (สูงสุด +40%) · ${note("attackSpeedPct", "ตีธรรมดาและสกิลที่ไม่มีคูลดาวน์เร็วขึ้น")}`]);
   const perSecond = basicCycle("mage").perSecond, aspd = live("attackSpeedPct");
   // attacks per second = the basic cycle × attack speed (switch off = the cycle as today); the arrow shows only when the rounded number changes
   const now = (perSecond * (aspd ? 1.03 : 1)).toFixed(2), after = (perSecond * (aspd ? 1.036 : 1)).toFixed(2);

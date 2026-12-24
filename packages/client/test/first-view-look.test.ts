@@ -94,5 +94,5 @@ test("G9.80 cont. 2 the 1.5 MB hat sheet no longer loads with the first head: so
   assert.match(hw, /\nwhenPicturesFree\(startSheet\);/);
   // สวมหมวกจากแผ่นนี้ระหว่างรอ = เริ่มทันที ใช้หัวไม่สวมหมวกแทน (ไม่อบภาพครึ่งแผ่นลงแคช)
   assert.match(hw, /if \(item && !sheetReady\) \{\s*if \(sheetDone\) return fit\("bare"\);\s*wantSheet\(\);\s*return \(standIn \?\?= \{ \.\.\.fit\("bare"\), waiting: true \}\);/);
-  assert.match(src("scenes/FieldScene.ts"), /holdBoardPicture\(!picturesFree\);/);
+  assert.match(src("scenes/FieldScene.ts"), /holdBoardPicture\(!picturesFree && !this\.restOpen\);/);
 });

@@ -32,6 +32,8 @@ export interface MapCoverFrame {
   mapName?: string;
   /** ของในจอของแมพนั้น · undefined = ฉากยังไม่ได้สร้างแมพนั้น */
   items?: ArrivalItems;
+  /** (G9.87) ของที่เหลือหลังของในจอครบ 0–1 */
+  rest?: number;
   /** (G9.82) เวลาที่ได้ห้องใหม่ (performance.now) และเพดานนับจากตอนนั้น (logic mapCoverLimit) */
   joinedAt?: number;
   maxMs?: number;
@@ -166,6 +168,7 @@ export class MapLoadingScreen {
       joined: frame.joined,
       coverage: items ? itemsCoverage(items) : undefined,
       failures: items?.failures ?? 0,
+      ...(frame.rest !== undefined ? { rest: frame.rest } : {}),
       ...(items?.bytesAt !== undefined ? { bytesAt: items.bytesAt } : {}),
       ...(frame.joinedAt !== undefined ? { joinedAt: frame.joinedAt } : {}),
       ...(frame.maxMs !== undefined ? { maxMs: frame.maxMs } : {}),

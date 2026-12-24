@@ -47,7 +47,7 @@ function ensureStyle(): void {
 .ccw-gold:hover:not(:disabled),.ccw-pale:hover{filter:brightness(1.05)}
 .ccw-gold:disabled{filter:grayscale(.75) opacity(.6);cursor:default}
 .ccw-gold:focus-visible,.ccw-pale:focus-visible,.ccw-close:focus-visible{outline:3px solid #ffda80;outline-offset:2px}
-.ccw-info{margin:0;min-height:56px;white-space:pre-line;font-size:18px;color:#163f35;font-weight:600}
+.ccw-info{margin:0;min-height:84px;white-space:pre-line;font-size:18px;color:#163f35;font-weight:600}
 .ccw-status{margin:0;min-height:25px;font-size:17px;color:#b24a1c}
 .ccw-status.ok{color:#15584b}
 .novice-lab{position:fixed;left:12px;bottom:12px;z-index:40;display:flex;gap:6px;padding:6px;border-radius:8px;background:#113e36e6;border:1px solid #c5a15a;font:500 12px/1.4 Prompt,Tahoma,sans-serif}

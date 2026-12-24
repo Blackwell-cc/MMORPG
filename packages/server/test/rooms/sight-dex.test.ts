@@ -19,7 +19,7 @@ import {
   type AllocateStatsResult, type ChangeJobResult, type CombatStatsView, type EquipResult, type GrowthSnapshot, type InventorySnapshot, type LearnSkillsResult,
   type StatBlock, type StatId,
 } from "@upclass/shared";
-import { ITEM } from "@upclass/shared/data/items.ts";
+import { CLASS_ARMS, ITEM } from "@upclass/shared/data/items.ts";
 import { ARCHER_RANGE, SIGHT, VOLLEY, archerRange } from "@upclass/shared/data/archer.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import { equipmentClassOf } from "@upclass/shared/data/equipment.ts";
@@ -173,7 +173,7 @@ for (const path of ["novice", "normal"] as const) {
       const kit: string[] = [];
       for (const item of KIT) kit.push(await giveItem(p.rt().playerId, item, key, "rare"));
 
-      // Novice path: right after the class change the hand is empty, so Sight gives no DEX until a bow is held.
+      // Novice path: with an empty hand (becomeArcher takes the free bow off) Sight gives no DEX until a bow is held.
       const phases = path === "novice" ? (["no bow", "bow", "bow + kit"] as const) : (["bow", "bow + kit"] as const);
       for (const phase of phases) {
         if (phase === "bow") await equip(p, bowStack);
@@ -257,7 +257,14 @@ async function becomeArcher(p: Seen) {
   p.sdk.send(C2S.changeJob, { requestId: newRequestId(), jobId: "archer" });
   await until(() => p.jobs.length === 1, "เปลี่ยนอาชีพ");
   assert.equal(p.jobs[0]!.ok, true, JSON.stringify(p.jobs[0]));
-  assert.equal(p.inventories.at(-1)?.equipped?.some((e) => e.slot === "right-hand") ?? false, false, "no weapon right after the class change");
+  const hand = () => p.inventories.at(-1)?.equipped?.find((e) => e.slot === "right-hand")?.itemTypeId;
+  assert.equal(hand(), CLASS_ARMS.archer, "G7.106: the free bow is in the hand right after the class change");
+  // These tests also measure an empty hand. The Novice game never empties it (G7.105), so lift that rule for one step.
+  setNoviceMode(false);
+  const n = p.answers.length;
+  p.sdk.send(C2S.unequip, { requestId: newRequestId(), slot: "right-hand" });
+  await until(() => p.answers.length > n && hand() === undefined, "ถอดธนูฟรี");
+  setNoviceMode(true);
 }
 
 test("G5.78 Archer ทาง Novice เรียนเนตรเวหาจริง: ไม่ถือธนูไม่ได้ DEX ถือแล้วได้ทันที อัประดับแล้วขึ้นทันที ถอดแล้วหาย สวมกลับเท่าเดิม ระยะยิง +ระดับ%", async (t) => {

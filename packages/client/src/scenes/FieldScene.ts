@@ -11,7 +11,7 @@ import { WARP_COST, type WarpResult } from "@upclass/shared/data/warp.ts";
 import Phaser from "phaser";
 import { followLoader, startArrival } from "../ui/loading.ts";
 import { holdMapPictures } from "../art/ui/map-picture.ts";
-import { holdBoardPicture, setLineBusy } from "../art/ui/board-picture.ts";
+import { holdBoardPicture, pictureItems, setCoverRush, setLineBusy } from "../art/ui/board-picture.ts";
 import { ARRIVAL_MAX_MS, ARRIVAL_TOWN_MAX_MS } from "../logic/loading.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 
@@ -42,6 +42,9 @@ import {
 } from "@upclass/shared";
 import { NPC_BY_ID, TALK_RANGE, type NpcDef } from "@upclass/shared/data/npcs.ts";
 import { mainQuestMarker, type MainQuestMarker } from "../logic/main-quest-marker.ts";
+import { questHunt } from "../logic/quest-hunt.ts";
+import { nextGoal, nextHop } from "../logic/next-goal.ts";
+import { PotionHint, hasSellableDrops, hpPotionCount } from "../logic/potion-hint.ts";
 import { STORAGE_NPC_ID } from "@upclass/shared/data/storage.ts";
 import { DASH } from "@upclass/shared/data/dash.ts";
 import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
@@ -95,7 +98,9 @@ import { worldMapMarkers } from "../logic/world-map.ts";
 import { isTownMap, nearestInteractable, newlyCompleted, npcAt, questLines, townNpcs, withinTalkRange, type TrackerLine } from "../logic/town.ts";
 import { QuestBoard, TalkDialog } from "../ui/town-panels.ts";
 import { MapLoadingScreen } from "../ui/map-loading.ts";
-import { mapCoverLimit } from "../logic/map-loading.ts";
+import { itemsCoverage, mapCoverLimit } from "../logic/map-loading.ts";
+import { restShare, type RestItems } from "../logic/entry-rest.ts";
+import { EntryPictures, questMonsterSheetUrl, talkPictureUrls } from "../art/ui/entry-pictures.ts";
 import { UiSounds } from "../ui/ui-sounds.ts";
 import { dropClaim, dropHidden } from "../logic/world-rules.ts";
 import { MainQuestControl } from "./main-quest-control.ts";
@@ -142,6 +147,8 @@ import type {
 
 /** (G16.40) กดสกิลที่เหลือเวลารอเกินนี้ถึงมีเสียงทำไม่ได้ (กดก่อนพร้อมนิดเดียวยังส่งล่วงหน้าได้) */
 const SKILL_DENY_MS = 300;
+/** (G9.87) ภาพกล่องคุย ใบเควส และผู้พูดในบท */
+const TALK_PICTURES = talkPictureUrls();
 /** (G16.40) เสียงทำไม่ได้ดังห่างกันอย่างน้อยเท่านี้ ไม่รัวตอนกดซ้ำ */
 const DENY_GAP_MS = 600;
 
@@ -467,6 +474,10 @@ export class FieldScene extends Phaser.Scene {
   private noviceJobLabel: string | undefined;
   private novicePanel: NoviceChoice | undefined;
   private noviceGrowth: GrowthSnapshot | undefined;
+  /** (G10.62) อาชีพจาก S2C.growth ล่าสุด · ยังไม่มา = ยังไม่บอกเป้าถัดไป */
+  private growthJob: string | undefined;
+  /** (G10.63) ยา HP หมดแล้วบอกให้ขายของที่โทบี้ แล้วซื้อยาที่พริม */
+  private readonly potionHint = new PotionHint();
   private basicQueuedAt = Number.NEGATIVE_INFINITY;
   /** (ลูกทีม ก 14 ธ.ค.) มานาล่าสุดจาก S2C.growth · ยังไม่รู้ = ไม่ทาย ให้เซิร์ฟเวอร์ตัดสิน (แถบมานาเป็นงานทีม ค) */
   private knownMp: number | undefined;
@@ -496,6 +507,9 @@ export class FieldScene extends Phaser.Scene {
   private board: QuestBoard | undefined;
   /** (G9.77) จอโหลดเปลี่ยนแมพ (หน้าตาจอแรก) แทนการ์ดย้ายพื้นที่เดิม */
   private transferScreen: MapLoadingScreen | undefined;
+  /** (G9.87) ภาพกล่องคุยและใบเควส พร้อมก่อนจอโหลดเปิด · restOpen = จอโหลดขึ้นอยู่และของในจอครบแล้ว */
+  private readonly entryPictures = new EntryPictures();
+  private restOpen = false;
   /** แมพปลายทางระหว่างย้ายแมพ (จอเปลี่ยนแมพแสดงอยู่) */
   private transferTo: string | undefined;
   /** ได้ห้องใหม่แล้วหลังได้ตั๋ว (ห้องปลายทาง หรือห้องที่เซิร์ฟเวอร์พาไปแทน) */
@@ -507,6 +521,8 @@ export class FieldScene extends Phaser.Scene {
   private tutorial?: TutorialControl;
   private mainQuest?: MainQuestControl;
   private pendingMainPoint?: MainQuestPoint;
+  /** (G10.62) แมพที่เริ่มเดินไปประตูทอดนี้ · ข้ามมาแมพอื่นแล้ว = เดินทอดถัดไปต่อ */
+  private pendingMainFrom?: string;
   private mainWalkActive=false;
   private mainQuestMarker?: Phaser.GameObjects.Text;
   /** (แชมป์ G10.60) ! / ? ของเควสหลักเหนือป้ายชื่อ NPC ที่เป็นจุดหมาย (เฉพาะในเมือง) */
@@ -637,6 +653,10 @@ export class FieldScene extends Phaser.Scene {
       // (G16.43) เปิดหน้าคุยเควสหลัก = เสียงพลิกหน้า k2 · รับเควสสำเร็จ = a10 · ไม่สำเร็จ = เสียงทำไม่ได้
       talk:(id,title,lines,action)=>{if(id!=="main-quest-completed")this.uiSound("talk");this.talk?.open(id,title,lines,action);},
       sound:k=>this.uiSound(k),
+      // (G10.62) จบเควสหลักตอนสุดท้ายแล้ว: กล่องเควสบอกเป้าถัดไป · เลเวลจากห้อง อาชีพจาก growth (ยังไม่มา = ยังไม่บอก)
+      nextGoal:()=>{const lv=this.link.state?.players.get(this.link.sessionId)?.level;return lv===undefined||this.growthJob===undefined?undefined:nextGoal({novice:this.growthJob==="novice",level:lv,mapName:mapNameOf});},
+      // ปุ่มเดียวกับรูปโปรไฟล์ซ้ายบน (กด C ได้ผลเดียวกัน)
+      openCharacter:()=>document.querySelector<HTMLElement>('[data-hud="portrait"]')?.click(),
     });
     if (this.hud.chat) {
       this.chat = new ChatControl({
@@ -764,6 +784,7 @@ export class FieldScene extends Phaser.Scene {
       rangedSkillReady: id => this.rangedSkillReady(id),
       lastArcherSkill: () => this.lastArcherSkill,
       castBusy: () => performance.now() < this.skillBusyUntil,
+      questHunt: () => questHunt(this.mainQuest?.view, this.mapId),
       cancel: () => {
         this.autoRoute = undefined;
         // No following frame to release movement when supplies run out in another tab.
@@ -1042,7 +1063,8 @@ export class FieldScene extends Phaser.Scene {
       // (G9.80 ต่อ) ไบต์ของไฟล์ภาพที่ยังเข้ามา = ยังคืบหน้า (ปุ่มลองใหม่ไม่ขึ้นระหว่างนั้น)
       // (G9.80 ต่อ 2 · หัวหน้าสั่ง) เพดานจอแรก: แมพที่มีมอน 55 วินาที (เปิดก่อนช่วงกันโดน 60 วินาทีของห้องหมดเสมอ) · เมือง (ไม่มีมอน) 75 วินาที
       const maxMs = map === TOWN_MAP_ID ? ARRIVAL_TOWN_MAX_MS : ARRIVAL_MAX_MS;
-      if (this.arrival.tick(this.link.status, map ? mapNameOf(map) : undefined, coverage, this.world.artBytesAt?.(), maxMs)) {
+      const rest = this.coverRest(coverage !== undefined && coverage >= 1);
+      if (this.arrival.tick(this.link.status, map ? mapNameOf(map) : undefined, coverage, this.world.artBytesAt?.(), maxMs, rest)) {
         this.arrival = undefined;
         // (G9.77) จอแรกปิดแล้ว: จบช่วงกันโดนตอนเข้าเกม (ห้องทุ่งเท่านั้น)
         this.link.sendArrived?.();
@@ -1059,9 +1081,13 @@ export class FieldScene extends Phaser.Scene {
     // (G9.80) ภาพแผนที่ทั้งแมพ (มินิแมป) รอจอแรกและจอเปลี่ยนแมพเปิด ไม่แย่งเน็ตกับของที่จอโหลดรอ
     // (G9.80 ต่อ) หลังจอเปิดยังรอจนไฟล์ภาพในจอและรอบจอมาครบ หรือ 10 วินาที (ไฟล์เดียวกับภาพรองของพื้น ดู MapArt.picturesFree)
     const picturesFree = !this.arrival && !this.transferScreen?.isShown && (this.world.mapPicturesFree?.() ?? true);
-    holdMapPictures(!picturesFree);
+    // (G9.87 เจ้าของสั่ง) จอโหลดขึ้นอยู่และของในจอครบแล้ว: ภาพของทุกหน้าต่างและมินิแมปโหลดใต้จอ ไม่รอจอเปิด
+    const coverUp = !!this.arrival || !!this.transferScreen?.isShown;
+    if (!coverUp) this.restOpen = false;
+    setCoverRush(this.restOpen);
+    holdMapPictures(!picturesFree && !this.restOpen);
     // (G9.80 ต่อ) กรอบกระดาน quest-board.png (กระดานภารกิจ AUTO คลัง ร้าน กระเป๋า) รอแบบเดียวกัน · เปิดหน้าต่างก่อนนั้น = โหลดทันที มีกรอบสำรอง
-    holdBoardPicture(!picturesFree);
+    holdBoardPicture(!picturesFree && !this.restOpen);
     // (G9.80 ต่อ 5 · หัวหน้าสั่ง) ภาพที่ปล่อยแล้วทยอยทีละ 2 ไฟล์ ไฟล์ในจอของแมพมาก่อน
     setLineBusy(this.world.mapViewLoading?.() ?? false);
     // (G9.80) เสียงจริงโหลดหลังจอแรกเปิด · (G9.80 ต่อ) พร้อมภาพแผนที่ทั้งแมพ (ต้องใช้เสียงก่อนนั้น cue() เริ่มเอง)
@@ -1174,10 +1200,16 @@ export class FieldScene extends Phaser.Scene {
 
   /** (G3.6 แชมป์) แผงฟื้นอัตโนมัติแบบ C: เวลาที่เหลือจาก downAt ของเซิร์ฟเวอร์ · ตัวเราเท่านั้น · ทุ่งใบอ่อนเท่านั้น */
   private updateRevive(state: FieldStateLike | undefined): void {
-    if (!this.hud.setRevive) return;
     const sid = this.link.sessionId;
     const mine = sid ? state?.players.get(sid) : undefined;
     const view = reviveView({ mapId: this.mapId, self: mine, serverNow: this.serverNow });
+    // (G10.63) ยาขวดสุดท้ายหมด หรือล้มตอนไม่มียา: บอกให้ขายของแล้วซื้อยา หลังหน้าฟื้นปิดแล้วเท่านั้น
+    if (mine) {
+      const hint = this.potionHint.frame({ now: performance.now(), down: mine.hp <= 0 || view.show, potions: hpPotionCount(this.bag.values()),
+        sellable: () => hasSellableDrops(this.bag.values()), shopOpen: !!this.shop || !!this.storageWin?.isOpen });
+      if (hint) { this.hud.notice(hint, "info"); this.hud.addChat?.({ kind: "system", text: hint }); }
+    }
+    if (!this.hud.setRevive) return;
     if (!view.show) return this.hud.setRevive(view, undefined);
     const cam = this.cameras.main;
     const p = this.selfPos() ?? (mine ? { x: mine.x, y: mine.y } : undefined);
@@ -2049,12 +2081,15 @@ export class FieldScene extends Phaser.Scene {
     const me=this.selfPos();if(!me)return;
     if(point.mapId!==this.mapId){
       this.pendingMainPoint=undefined;
-      if(this.autoWalk.startAutoWalk({kind:"gate",mapId:this.mapId,toMapId:point.mapId}))this.pendingMainPoint=point;
+      // (G10.62) แมพที่ไม่ติดกัน (เช่นเมือง → ป่า): เดินไปประตูของแมพถัดไปในเส้นทางก่อน ถึงแล้วค่อยเดินทอดต่อ
+      const hop=nextHop(this.mapId,point.mapId)??point.mapId;
+      if(this.autoWalk.startAutoWalk({kind:"gate",mapId:this.mapId,toMapId:hop})){this.pendingMainPoint=point;this.pendingMainFrom=this.mapId;}
     }else this.mainWalkActive=this.clickMove.start(me,this.clickTarget(point),performance.now());
   }
   private frameMainQuest():void {
-    if(this.pendingMainPoint?.mapId===this.mapId && this.transferTo===undefined){
-      const p=this.pendingMainPoint;this.pendingMainPoint=undefined;this.navigateMainQuest(p);
+    const pend=this.pendingMainPoint;
+    if(pend&&this.transferTo===undefined&&(pend.mapId===this.mapId||(this.mapId!==this.pendingMainFrom&&!this.autoWalk.autoWalking))){
+      this.pendingMainPoint=undefined;this.navigateMainQuest(pend);
     }
     const point=this.mainQuest?.point;
     this.mainQuestMark=undefined;
@@ -2149,7 +2184,7 @@ export class FieldScene extends Phaser.Scene {
         {
           joined: this.transferJoined && connected,
           ...(here ? { mapId: here, mapName: mapNameOf(here) } : {}),
-          ...(items ? { items } : {}),
+          ...(items ? { items, rest: this.coverRest(itemsCoverage(items) >= 1) } : {}),
           // (G9.82) เพดานเท่าจอแรก: แมพมีมอน 55 วินาที เมือง 75 วินาที นับจากได้ห้องใหม่
           ...(this.transferJoinedAt !== undefined ? { joinedAt: this.transferJoinedAt } : {}),
           maxMs: mapCoverLimit(here ?? this.transferTo),
@@ -2181,6 +2216,20 @@ export class FieldScene extends Phaser.Scene {
       this.cancelJourney();
       this.hud.notice("ถึง" + mapNameOf(state.mapId) + "แล้ว", "good");
     }
+  }
+
+  /**
+   * (G9.87 เจ้าของสั่ง 24 ธ.ค.) ของที่จอโหลดรอหลังของในจอครบ 0–1: กล่องคุย ใบเควส ภาพผู้พูดของแมพนี้
+   * ภาพของหน้าต่างที่รออยู่ในคิว และไฟล์ที่เหลือของแมพ (G9.88) · กล่องคุยเริ่มโหลดพร้อมของในจอ
+   */
+  private coverRest(viewReady: boolean): number {
+    this.entryPictures.start(TALK_PICTURES);
+    if (!viewReady) return 0;
+    this.restOpen = true;
+    this.entryPictures.start([questMonsterSheetUrl()]);
+    const faces: RestItems = { done: 0, total: this.npcs.length };
+    for (const n of this.npcs) if (this.world.speakerArt?.({ x: n.x, y: n.y }) !== "loading") faces.done++;
+    return restShare(this.entryPictures.items(), pictureItems(), faces, this.world.mapRestItems?.());
   }
 
   private *targetCandidates(): Generator<TargetCandidate> {
@@ -2580,6 +2629,7 @@ export class FieldScene extends Phaser.Scene {
       this.novicePanel ??= new NoviceChoice(action=>{this.link.sendNoviceLab?.({requestId:this.newRequestId(),action});},jobId=>this.link.sendChangeJob?.({requestId:this.newRequestId(),jobId})??false,this.hud);
       this.novicePanel.update(g,this.link.state?.players.get(this.link.sessionId)?.level??1);
     }
+    this.growthJob = g.jobId;
     this.noviceJobLabel = g.combat?.profile === "novice" ? ({novice:"Novice",warrior:"Warrior",mage:"Mage",archer:"Archer"}[g.jobId] ?? "Novice") : undefined;
     this.ownRate = attackRate(g.combat);
     this.gate.setRate(this.ownRate);

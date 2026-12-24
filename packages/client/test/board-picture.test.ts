@@ -767,5 +767,5 @@ test("G9.80 board picture: every window that draws quest-board.png is one of the
 test("G9.80 board picture: the bag and shop no longer preload it at start; the scene holds it with the whole-map picture; the shop's art check waits for it", () => {
   for (const file of ["ui/bag-v88.ts", "ui/shop-d2.ts"]) assert.match(src(file), /\[\.\.\.d2ArtUrls\(\)\.filter\(\(u\) => !laterPicture\(u\)\),/, file);
   assert.match(src("ui/shop-d2.ts"), /artReady: [^\n]*&& boardPictureReady\(\),/);
-  assert.match(src("scenes/FieldScene.ts"), /holdMapPictures\(!picturesFree\);[\s\S]{0,200}holdBoardPicture\(!picturesFree\);/);
+  assert.match(src("scenes/FieldScene.ts"), /holdMapPictures\(!picturesFree && !this\.restOpen\);[\s\S]{0,200}holdBoardPicture\(!picturesFree && !this\.restOpen\);/);
 });

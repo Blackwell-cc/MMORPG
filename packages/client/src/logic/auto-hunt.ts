@@ -10,6 +10,7 @@ import { MAGE_SKILL_BOOK, MAGE_SKILLS } from "@upclass/shared/data/mage-skills.t
 import { trialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import type { HotbarLayout } from "./hotbar-items.ts";
 import { STEP_BACK, STEP_BACK_ID, lootHeld, stepBackPoint, type StepBack } from "./auto-step-back.ts";
+import { questCounts, type QuestHunt } from "./quest-hunt.ts";
 
 export type Point = { x: number; y: number };
 export type AutoChoice = {
@@ -258,7 +259,7 @@ export function huntSupplies(
   return use ? {use} : {};
 }
 
-type Mob = Point & { id: string; typeId: string; hp: number; maxHp: number; shield?: number; shieldMax?: number; mode?: string };
+type Mob = Point & { id: string; typeId: string; level?: number | undefined; hp: number; maxHp: number; shield?: number; shieldMax?: number; mode?: string };
 type Drop = Point & { id:string; gear:boolean };
 type PlanInput = {
   me: Point; anchor: Point; mage: boolean; archer?: boolean; archerReach?: number; focus?: string | undefined; config: AutoChoice;
@@ -276,6 +277,8 @@ type PlanInput = {
   contested?: (m:Mob) => boolean;
   /** (G6.85) Archer และ Mage: ถอยนาน ๆ ครั้งเมื่อ HP ต่ำและมอนไล่หลายตัว (auto-step-back.ts) · ไม่ส่งมา = ไม่ถอย */
   stepBack?: StepBack | undefined;
+  /** (G12.20) เป้าล่าของเควสหลักที่ตามอยู่ · มีในวงและติ๊กชนิดนั้นไว้ = ตีก่อนตัวใกล้สุด · ไม่ส่งมา = เลือกตัวใกล้สุดเหมือนเดิม */
+  quest?: QuestHunt | undefined;
 };
 export type HuntOrder =
   | {kind:"pickup"; id:string}
@@ -307,7 +310,8 @@ export function huntOrder(input: PlanInput): HuntOrder {
   const candidates = input.mobs.filter(m => m.hp > 0 && (inside(m) || finishing(m)) && !avoid(m.id) &&
     config.targets.includes(m.typeId) && (!config.fair || m.id === focus ||
     (m.hp === m.maxHp && (m.shield ?? 0) >= (m.shieldMax ?? 0)) || !(input.contested?.(m) ?? true)));
-  const mob = candidates.find(m => m.id === focus) ?? candidates.sort(nearest)[0];
+  // (G12.20) ตัวที่สู้อยู่ตีต่อจนจบ · ไม่มีแล้วเลือกมอนที่นับให้เควสก่อน (เฉพาะในวงและชนิดที่ติ๊ก) · ไม่มีเลยตีตัวใกล้สุดเหมือนเดิม
+  const mob = candidates.find(m => m.id === focus) ?? candidates.filter(m => questCounts(input.quest, m)).sort(nearest)[0] ?? candidates.sort(nearest)[0];
   // (G6.85) พักหลังถอยและยังมีมอนไล่อยู่: ไม่เดินไปเก็บของ (ยิงต่อก่อน) · ของในระยะเก็บด้านบนยังเก็บได้
   if (drop && (!mob || mob.id !== focus) && distance(me,drop) < 500 && !lootHeld(me, input.mobs, input.stepBack))
     return {kind:"approach",id:drop.id, point:drop,gap:CONTACT_RADIUS * .6};

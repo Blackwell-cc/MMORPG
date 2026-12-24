@@ -3,10 +3,11 @@
 // - ร้าน: SHOP_STOCK (server items/item-service.ts buy และ buyCart อ่านผ่าน buyPriceOf / shopStockOf)
 // - โต๊ะทำของ: WORKSHOP ที่ WORKSHOP_NPC (item-service runBrew และ TownRoom answerBrew)
 // - ดาบโล่เริ่มต้น: STARTER_ARMS (persistence/sqlite-backend.ts #starterArms ตอนเข้าเกมในโหมด Novice)
+// - อาวุธตอนเปลี่ยนอาชีพ: CLASS_ARMS (persistence/sqlite-backend.ts #classArm)
 // - รายงานตัวที่กิลด์ (จบบทสอน): TUTORIAL_COMPLETION_REWARD (tutorial/tutorial-service.ts step:report-guild)
 // - เควสหลัก: MAIN_QUEST_DATA reward.items (main-quest/main-quest-service.ts submit)
 // ไม่นับ: ชุดเริ่มเล่นทดสอบ (playtest.ts เฉพาะเครื่องทดสอบ) ซื้อคืน คลัง และของที่ย้ายจากเซฟเก่า (เป็นของเดิมของผู้เล่น)
-import { STARTER_ARMS } from "./items.ts";
+import { CLASS_ARMS, STARTER_ARMS } from "./items.ts";
 import { SHOP_STOCK } from "./shop.ts";
 import { WORKSHOP, WORKSHOP_NPC } from "./workshop.ts";
 import { TUTORIAL_COMPLETION_REWARD } from "./tutorial.ts";
@@ -14,6 +15,7 @@ import { MAIN_QUEST_DATA } from "./main-quests.ts";
 
 export type ItemOrigin =
   | { kind: "starter" }
+  | { kind: "class-change" }
   | { kind: "shop"; npcId: string }
   | { kind: "workshop"; npcId: string }
   | { kind: "guild-report" }
@@ -25,6 +27,7 @@ interface QuestReward { id: string; title: string; reward?: { items?: readonly {
 export function itemOrigins(itemTypeId: string): ItemOrigin[] {
   const out: ItemOrigin[] = [];
   if (STARTER_ARMS.some(([, id]) => id === itemTypeId)) out.push({ kind: "starter" });
+  if (Object.values(CLASS_ARMS).includes(itemTypeId)) out.push({ kind: "class-change" });
   for (const [npcId, stock] of Object.entries(SHOP_STOCK)) {
     if (stock.some((line) => line.itemTypeId === itemTypeId)) out.push({ kind: "shop", npcId });
   }

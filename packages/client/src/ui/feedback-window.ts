@@ -82,9 +82,14 @@ export class FeedbackWindow extends HudWindow {
     this.count = el("span", "fb-count", box);
     this.count.setAttribute("aria-hidden", "true");
     el("p", "fb-privacy", this.form).textContent = T.privacy;
-    this.status = el("p", "fb-status", this.form);
+    // (G15.33) ผลการส่งและปุ่มส่งอยู่แถวเดียวกันในพื้นครีม ไม่วางบนแถบเขียวล่างที่เตี้ยกว่าปุ่ม
+    const actions = el("div", "fb-actions", this.form);
+    this.status = el("p", "fb-status", actions);
     this.status.setAttribute("role", "status");
     this.status.setAttribute("aria-live", "polite");
+    this.sendBtn = el("button", "set-btn set-done fb-send", actions);
+    this.sendBtn.type = "button";
+    this.sendBtn.addEventListener("click", () => void this.submit());
 
     // ---- ส่งแล้ว ----
     this.done = el("div", "fb-done", this.body);
@@ -104,9 +109,6 @@ export class FeedbackWindow extends HudWindow {
     // ---- แถบล่าง ----
     this.noteLeft.textContent = "Ctrl+Enter ส่ง · Esc ปิด";
     this.noteRight.textContent = "";
-    this.sendBtn = el("button", "set-btn set-done fb-send", this.noteRight);
-    this.sendBtn.type = "button";
-    this.sendBtn.addEventListener("click", () => void this.submit());
     this.choose("bug", false);
   }
 
@@ -302,7 +304,8 @@ function ensureFeedbackStyle(): void {
 .fb-count{position:absolute;right:12px;bottom:6px;font-size:14px;color:#80603a;pointer-events:none}
 .fb-count.over{color:#b3261e;font-weight:600}
 .fb-privacy{margin:0;font-size:14px;color:#80603a}
-.fb-status{margin:0;min-height:24px;font-size:16px;font-weight:600;color:#1f5b4c;white-space:normal}
+.fb-actions{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:auto;padding-bottom:8px}
+.fb-status{flex:1;min-width:0;margin:0;min-height:24px;font-size:16px;font-weight:600;color:#1f5b4c;white-space:normal}
 .fb-status.bad{color:#b3261e}
 .fb-done{align-items:center;justify-content:center;text-align:center;gap:8px}
 .fb-done-th{font:600 30px Prompt,Tahoma,sans-serif;color:#183f39}

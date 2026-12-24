@@ -224,7 +224,29 @@ function startShown(): void {
   }
 }
 
+/**
+ * (G9.87 แชมป์ · เจ้าของสั่ง 24 ธ.ค. 2026) จอโหลดขึ้นอยู่และของในจอครบแล้ว: ภาพของทุกหน้าต่างโหลดใต้จอพร้อมกันเท่านี้
+ * ผู้เล่นยังไม่เดิน ไม่มีภาพแมพให้แย่งเน็ต · วัดผ่านลิงก์ ไฟล์เล็กเสียเวลาไปกลับ 0.15–0.25 วินาทีต่อไฟล์ ทีละ 2 ไฟล์จึงช้า
+ */
+export const COVER_SLOTS = 12;
+let rush = false;
+export function setCoverRush(on: boolean): void {
+  if (rush === on) return;
+  rush = on;
+  if (on) pumpLine();
+}
+
+/** (G9.87) ภาพของหน้าต่างที่จอโหลดรอ: จำนวนสูงสุดที่เคยค้าง และที่จบแล้ว (โหลดพลาด = จบ) */
+let peak = 0;
+export function pictureItems(): { done: number; total: number } {
+  const board = image || line.some((j) => j.board) ? 0 : 1;
+  const left = held.size + waiting.length + line.length + running + board;
+  peak = left === 0 ? 0 : Math.max(peak, left);
+  return { done: peak - left, total: peak };
+}
+
 function lineSlots(now: number): number {
+  if (rush) return COVER_SLOTS;
   // (G9.85) รูปบนจอของหน้าต่างที่เพิ่งเปิดมาก่อน
   if (inBurst()) return 0;
   if (!lineBusy) return LINE_SLOTS;

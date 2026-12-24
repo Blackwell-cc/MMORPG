@@ -2,7 +2,8 @@ import { accountStatus, accountHref, accountPost } from "../src/logic/account.ts
 import archer from "./archer.png?url";
 import mage from "./mage-03.png?url";
 import { classGameHref, pickerUsesSharedServer } from "../src/logic/class-pick.ts";
-import { defaultEndpoint } from "../src/net/connection.ts";
+// (G18.67) endpoint.ts ไม่ดึงสคริปต์ connection (Colyseus ข้อมูลแมพ) มาหน้าเลือกตัวละคร
+import { defaultEndpoint } from "../src/net/endpoint.ts";
 import { fetchBetaInfo } from "../src/logic/invite-code.ts";
 
 // (G18.29 แชมป์ ทีม H) ไฟล์ build จริง (เบต้าออนไลน์): ไม่มี /__playtest ไม่สลับพอร์ต ไม่มีห้อง Warrior Lv.10
@@ -19,8 +20,6 @@ const choice = document.querySelector<HTMLElement>("#choice")!;
 const enter = document.querySelector<HTMLButtonElement>("#enter")!;
 const note = document.querySelector<HTMLParagraphElement>("#note")!;
 const lab = document.querySelector<HTMLButtonElement>("#lab")!;
-document.querySelector<HTMLImageElement>("#mage")!.src = mage;
-document.querySelector<HTMLImageElement>("#archer")!.src = archer;
 let card: Card = "warrior";
 let extra: Job = "warrior";
 let revision = 0;
@@ -83,13 +82,34 @@ window.addEventListener("pageshow", () => select(card));
 select("warrior");
 const oldPicker=document.querySelector<HTMLElement>("main")!;
 oldPicker.hidden=true;
+// (G18.67) ภาพการ์ด Mage/Archer ของหน้าเลือกแบบเดิม โหลดเมื่อแสดงหน้านั้น (หน้าเลือกตัวละครแบบใหม่ไม่ใช้ ~350 kB)
+const showOldPicker=()=>{
+ document.querySelector<HTMLImageElement>("#mage")!.src = mage;
+ document.querySelector<HTMLImageElement>("#archer")!.src = archer;
+ oldPicker.hidden=false;
+};
+// (G18.67) สคริปต์ของหน้าโหลดไม่ได้ (เน็ตหลุด หรือเซิร์ฟเวอร์อัปเดตแล้ว ไฟล์ชื่อเดิมหายไป): บอกตรง ๆ พร้อมปุ่มโหลดใหม่ ไม่ปล่อยหน้าว่าง
+const reloadLine=()=>{
+ if(document.querySelector(".reload-line"))return;
+ const en=localStorage.getItem("upclass.entry.language")==="en";
+ const line=document.createElement("p");
+ line.className="account-line reload-line";line.setAttribute("role","alert");
+ line.textContent=en?"Some game files did not load · ":"โหลดไฟล์ของหน้าไม่ครบ · ";
+ const again=document.createElement("button");again.type="button";again.textContent=en?"Reload":"โหลดใหม่";
+ again.onclick=()=>location.reload();
+ line.append(again);
+ const message=document.querySelector(".stage-message");
+ if(message)message.after(line);else document.body.append(line);
+};
+window.addEventListener("vite:preloadError",reloadLine);
 void accountStatus().then(async status=>{
  if(status?.characterEntry){
    if(!status.authenticated){location.replace(accountHref());return;}
-   const {showCharacterStages}=await import("./character-stages.ts");
-   await showCharacterStages();return;
+   let stages:typeof import("./character-stages.ts");
+   try{stages=await import("./character-stages.ts");}catch{reloadLine();return;}
+   await stages.showCharacterStages();return;
  }
- oldPicker.hidden=false;
+ showOldPicker();
  if (online) {
    enter.disabled = true;
    const info=await fetchBetaInfo(defaultEndpoint());
@@ -104,4 +124,4 @@ void accountStatus().then(async status=>{
  const logout=document.createElement("button");logout.type="button";logout.textContent="ออกจากระบบ";
  logout.onclick=()=>{logout.disabled=true;void accountPost("logout").then(()=>location.assign(accountHref())).catch(()=>{logout.disabled=false;logout.textContent="ลองออกจากระบบอีกครั้ง"})};
  line.append(label,logout);document.querySelector("main")!.append(line);
-}).catch(()=>{oldPicker.hidden=false;note.textContent="ติดต่อระบบบัญชีไม่ได้ กรุณาโหลดใหม่";enter.disabled=true});
+}).catch(()=>{showOldPicker();note.textContent="ติดต่อระบบบัญชีไม่ได้ กรุณาโหลดใหม่";enter.disabled=true});
