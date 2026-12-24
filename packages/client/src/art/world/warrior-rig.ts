@@ -196,17 +196,8 @@ export class RigState {
       paintShieldOrbit(ctx, now - ward.start, ward.until - now, calm, front, now - this.block);
       ctx.restore();
     };
-    // (G5.85) พักหายใจลึก: ครึ่งหลังก่อนตัว ครึ่งหน้าหลังตัว ตามเท้าเสมอ ไม่กลับซ้ายขวาตามตัวละคร
-    const breath = (front: boolean) => {
-      if (!alive || !(now - this.breathAt < NOVICE_BREATH_S)) return;
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(1 / UNIT, 1 / UNIT);
-      paintNoviceBreath(ctx, art, now - this.breathAt, front, calm);
-      ctx.restore();
-    };
     orbit(false);
-    breath(false);
+    if (alive) this.paintBreath(ctx, x, y, now, false, calm, art);
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(RIG_SCALE * face * ((pose as { mirror?: number }).mirror ?? 1), RIG_SCALE);
@@ -241,7 +232,7 @@ export class RigState {
     }
     ctx.restore();
     orbit(true);
-    breath(true);
+    if (alive) this.paintBreath(ctx, x, y, now, true, calm, art);
     if (run?.def.id === "storm") {
       ctx.save();
       ctx.translate(x, y);
@@ -323,6 +314,17 @@ export class RigState {
   /** (G5.85) พักหายใจลึก: เริ่มที่ at (วินาทีนาฬิกาวาด) */
   breathe(at: number): void {
     this.breathAt = at;
+  }
+
+  /** (G5.85) พักหายใจลึก: ครึ่งหลังก่อนตัว ครึ่งหน้าหลังตัว ตามเท้าเสมอ ไม่กลับซ้ายขวาตามตัวละคร */
+  private paintBreath(ctx: CanvasRenderingContext2D, x: number, y: number, now: number, front: boolean, calm: boolean, art: RigArt): void {
+    const age = now - this.breathAt;
+    if (!(age < NOVICE_BREATH_S)) return;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(1 / UNIT, 1 / UNIT);
+    paintNoviceBreath(ctx, art, age, front, calm);
+    ctx.restore();
   }
 
   /** ม้วน ล้ม หรือท่าถูกตัด: เลิกวงเวทที่ยังไม่ถึงจังหวะโดน (คลื่นที่ปล่อยแล้วจางต่อจนจบ) */
