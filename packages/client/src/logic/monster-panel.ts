@@ -3,7 +3,7 @@
 import type { HitEvent } from "@upclass/shared";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { ELEMENT_EDGE_MULTIPLIER, ELEMENT_NAME, weakTo, type AttackElement, type Element } from "@upclass/shared/rules/elements.ts";
-import { blockRects, hudLayout, type Box } from "../art/hud/v34-layout.ts";
+import { V34, blockRects, hudLayout, type Box } from "../art/hud/v34-layout.ts";
 
 /** หายไปเมื่อไม่ได้สู้นานเท่านี้ */
 export const MONSTER_PANEL_IDLE_MS = 5000;
@@ -120,7 +120,7 @@ export class MonsterPanelTracker {
  * ที่วางบนจอ: กลางจอ ใต้แถวปุ่มลัดบน · ไม่ทับกรอบตัวละคร แผนที่ย่อ แถวปุ่มลัด และแถบล่าง
  * scale = --t ของ HUD (ย่อลงเองถ้าช่องระหว่างกรอบตัวละครกับแผนที่ย่อแคบ)
  */
-export function monsterPanelPlace(width: number, height: number, percent: number): { x: number; y: number; scale: number; box: Box } {
+export function monsterPanelPlace(width: number, height: number, percent: number): { x: number; y: number; scale: number; box: Box; noticePush: number } {
   const L = hudLayout(width, height, percent);
   const b = blockRects(width, height, percent);
   const top = b.shortcuts.y + b.shortcuts.h + GAP;
@@ -133,6 +133,12 @@ export function monsterPanelPlace(width: number, height: number, percent: number
   const h = MONSTER_PANEL_SIZE.h * scale;
   const x = Math.round(Math.min(Math.max(width / 2 - w / 2, left), right - w));
   const y = Math.round(top);
-  return { x, y, scale, box: { x, y, w, h } };
+  return { x, y, scale, box: { x, y, w, h }, noticePush: Math.max(0, Math.ceil(y + h + GAP - noticeTop(width, height, percent))) };
+}
+
+/** ขอบบนของแถวข้อความแจ้งกลางจอ · สูตรเดียวกับ ArtHud.layout (เทสต์ตรวจว่าตรงกัน) */
+export function noticeTop(width: number, height: number, percent: number): number {
+  const L = hudLayout(width, height, percent);
+  return Math.round(L.stacked ? L.topY + 340 * L.css : L.margin + (V34.shortcuts.labelY + 14 - V34.shortcuts.anchor.y) * L.canvas);
 }
 
