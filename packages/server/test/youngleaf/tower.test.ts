@@ -70,6 +70,7 @@ test("real room: kill, break, collect, equip and respawn in tower",{skip:!WEST_O
    const m=room.monster("hollow.tower-blossom-mantis.21-1")!;
    let broke=false;
    for(let attack=0;attack<40&&m.alive;attack++){
+     p.hp=p.maxHp; // (G3.7) no automatic revive any more: the level 1 health of this player must last the whole fight
      p.x=m.state.x+48;p.y=m.state.y;
      await sendAndWait(room,a,C2S.attack,{requestId:newRequestId(),kind:"basic",targetId:m.id,aimX:m.state.x,aimY:m.state.y});
      for(let n=0;n<36;n++){room.advance(25);if(m.state.stunUntil>room.now)broke=true;}

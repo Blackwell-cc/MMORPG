@@ -310,7 +310,7 @@ test("ต่อเข้าเกม: ตัวเตรียมสร้าง
   const scene = src("scenes/FieldScene.ts");
   assert.match(scene, /this\.firstUse = r\.warm;/);
   assert.match(scene, /if \(!viewReady\) return 0;[\s\S]*?const jobId = me\?\.archerTrial \? "archer" : me\?\.mageTrial \? "mage" : this\.growthJob;\s*this\.firstUse\?\.plan\(\{ jobId, monsterTypes: this\.mapMonsterTypes\(\) \}\);\s*return restShare\([^;]*this\.world\.mapRestItems\?\.\(\), this\.firstUse\?\.items\(\)\);/);
-  assert.match(scene, /if \(!coverUp\) this\.restOpen = false;[\s\S]{0,200}this\.firstUse\?\.setActive\(this\.restOpen\);/, "จอเปิด = หยุดในเฟรมนั้น");
+  assert.match(scene, /if \(!coverUp\) this\.restOpen = false;(?:(?!this\.restOpen = )[\s\S]){0,900}this\.firstUse\?\.setActive\(this\.restOpen\);/, "จอเปิด = หยุดในเฟรมนั้น");
   assert.match(scene, /this\.firstUse\?\.destroy\?\.\(\);/);
   const warm = src("art/first-use-warm.ts");
   assert.match(warm, /const POST_RENDER = "postrender";/);

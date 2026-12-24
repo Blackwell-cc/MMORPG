@@ -4,7 +4,7 @@
 // ชื่อคำในหน้าจอตามภาพที่เจ้าของอนุมัติ: previews/auto-settings/b-party/{roster,sharing}.png และ previews/party-actions/*.png
 import { LOOT_PRIORITY_MS, type PartyEvent, type PartyFailReason, type PartyMemberView, type PartyView } from "@upclass/shared";
 import { PARTY, PARTY_EXP_LABEL, PARTY_LOOT_LABEL, type PartyExpMode, type PartyLootMode } from "@upclass/shared/data/party.ts";
-import { PLAYER } from "@upclass/shared/data/player.ts";
+import { DEATH } from "@upclass/shared/data/death.ts";
 import { blockRects, hudLayout } from "../art/hud/v34-layout.ts";
 
 /** ค่าทดลองของกรอบปาร์ตี้ (ยังไม่อนุมัติ) */
@@ -124,7 +124,7 @@ export const PARTY_TH = {
   hudExpand: "ขยายกรอบปาร์ตี้",
   offline: "ออฟไลน์",
   lowHp: "HP ต่ำ",
-  reviving: (s: number) => (s > 0 ? `รอฟื้น ${s} วิ` : "กำลังฟื้น…"),
+  reviving: (s: number) => (s > 0 ? `รอฟื้น ${s} วิ` : "กำลังกลับเมือง…"),
   meters: (m: number) => `${m} ม.`,
   needServer: "ปาร์ตี้ใช้ได้เมื่อต่อเซิร์ฟเวอร์",
 } as const;
@@ -221,10 +221,10 @@ export function metersBetween(a: Vec, b: Vec): number {
   return Math.max(0, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / PARTY_HUD.unitsPerMeter));
 }
 
-/** วินาทีที่เหลือก่อนฟื้นเอง (กติกาเดียวกับการ์ดฟื้น G3.6: downAt + PLAYER.respawnMs) ปัดขึ้น */
+/** วินาทีที่เหลือก่อนกลับไปเกิดที่เมืองเอง (G3.7: downAt + DEATH.autoTownMs) ปัดขึ้น */
 export function reviveSeconds(downAt: number, serverNow: number): number {
   if (!(downAt > 0)) return 0;
-  return Math.max(0, Math.ceil((downAt + PLAYER.respawnMs - serverNow) / 1000));
+  return Math.max(0, Math.ceil((downAt + DEATH.autoTownMs - serverNow) / 1000));
 }
 
 export type MemberStateKind = "leader" | "down" | "low" | "offline" | "away" | "following" | "none";

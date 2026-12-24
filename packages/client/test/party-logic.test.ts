@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { PartyMemberView, PartyView } from "@upclass/shared";
-import { PLAYER } from "@upclass/shared/data/player.ts";
+import { DEATH } from "@upclass/shared/data/death.ts";
 import {
   arrowFor,
   barText,
@@ -10,6 +10,7 @@ import {
   memberRows,
   metersBetween,
   PARTY_HUD,
+  PARTY_TH,
   partyEventText,
   partyFailText,
   partyFramePlace,
@@ -96,10 +97,13 @@ test("following shows when nothing more urgent", () => {
   assert.equal(rows[1]!.state.kind, "following");
 });
 
-test("revive countdown uses downAt + PLAYER.respawnMs", () => {
+test("revive countdown uses downAt + DEATH.autoTownMs (G3.7)", () => {
   assert.equal(reviveSeconds(0, 5_000), 0);
-  assert.equal(reviveSeconds(10_000, 10_000), Math.ceil(PLAYER.respawnMs / 1000));
-  assert.equal(reviveSeconds(10_000, 10_000 + PLAYER.respawnMs + 1), 0);
+  assert.equal(reviveSeconds(10_000, 10_000), Math.ceil(DEATH.autoTownMs / 1000));
+  assert.equal(reviveSeconds(10_000, 10_000 + DEATH.autoTownMs + 1), 0);
+  // เลย 3 วินาทีของกติกาเดิมแล้วยังเลือกอยู่ = ยังนับ · ครบ 30 วินาที = กำลังกลับเมือง
+  assert.equal(PARTY_TH.reviving(reviveSeconds(10_000, 10_000 + 3_001)), "รอฟื้น 27 วิ");
+  assert.equal(PARTY_TH.reviving(reviveSeconds(10_000, 10_000 + DEATH.autoTownMs)), "กำลังกลับเมือง…");
 });
 
 test("arrows cover 8 directions with screen y pointing down", () => {

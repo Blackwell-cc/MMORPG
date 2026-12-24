@@ -35,8 +35,8 @@ after(async () => {
   await colyseus.shutdown();
 });
 
-/** ช่องส่วนตัวทั้ง 14 (state.ts own()) */
-const PRIVATE = ["exp", "expToNext", "dashReadyAt", "paceUntil", "rallyShield", "wingReadyAt", "wingRank", "burstReadyAt", "rootsReadyAt", "sightRank", "markTargetId", "markCount", "jobLevel", "novice"] as const;
+/** ช่องส่วนตัวทั้ง 15 (state.ts own()) */
+const PRIVATE = ["exp", "expToNext", "dashReadyAt", "paceUntil", "rallyShield", "wingReadyAt", "wingRank", "burstReadyAt", "rootsReadyAt", "sightRank", "markTargetId", "markCount", "jobLevel", "novice", "townAt"] as const;
 /** ช่องที่ภาพของคนอื่นใช้ ต้องยังได้ */
 const PUBLIC = ["id", "name", "x", "y", "level", "hp", "maxHp", "dashUntil", "guardUntil", "wingUntil", "burstUntil", "burstRank", "rootShield", "downAt", "upAt", "disconnected", "pageClosed", "mageTrial", "archerTrial", "starterOutfit"] as const;
 const SPAWN = { x: 1000, y: 800 };
