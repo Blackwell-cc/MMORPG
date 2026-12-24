@@ -127,15 +127,21 @@ export async function openOnline(o, d) {
     return false;
   };
   if (!host) {
+    let waiting = false;
+    const tryLink = async (got) => {
+      if (!got.host) return false;
+      d.say("      ได้ลิงก์แล้ว");
+      if (!waiting) d.say("[4/5] รอให้ลิงก์ใช้ได้ (บางครั้งนานถึง 2 นาที)…");
+      waiting = true;
+      return ready(got.host);
+    };
     let got = await openTunnel();
     if (got.problem && ours === undefined) return fail("เปิดลิงก์ชั่วคราวไม่ได้", got.problem);
-    if (got.host) d.say("      ได้ลิงก์แล้ว");
-    d.say("[4/5] รอให้ลิงก์ใช้ได้ (บางครั้งนานถึง 2 นาที)…");
-    if (!got.host || !(await ready(got.host))) {
-      d.say(`      ลิงก์นี้ไม่ขึ้นใน ${wait.limit / 60_000} นาที ขอลิงก์ใหม่อีกครั้ง (ครั้งเดียว)`);
+    if (!(await tryLink(got))) {
+      d.say(got.host ? `      ลิงก์นี้ไม่ขึ้นใน ${wait.limit / 60_000} นาที ขอลิงก์ใหม่อีกครั้ง (ครั้งเดียว)` : "      ยังไม่ได้ลิงก์ ขอลิงก์ใหม่อีกครั้ง (ครั้งเดียว)");
       await stopOurs();
       got = await openTunnel();
-      if (!got.host || !(await ready(got.host))) {
+      if (!(await tryLink(got))) {
         await stopOurs();
         return fail("ลิงก์ชั่วคราวไม่ขึ้นทั้งสองครั้ง เกมยังไม่ได้เปิดและไม่ได้แตะเซฟ ลองดับเบิลคลิกใหม่อีกครั้งภายหลัง", got.problem ?? `ลิงก์ ${got.host} ไม่ตอบใน ${wait.limit / 1000} วินาที (DNS หรือขอบเครือข่าย Cloudflare)`);
       }

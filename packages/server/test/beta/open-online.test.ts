@@ -177,6 +177,9 @@ test("hostname never comes: ask for a new one only once, then stop our tunnel an
   assert.equal(noName.r.code, 1, "cloudflared never gives a name: retried once, then stop");
   assert.equal(noName.calls.tunnels, 2);
   assert.deepEqual(noName.calls.stopped, [9000, 9001]);
+  has(noName.text, "ยังไม่ได้ลิงก์ ขอลิงก์ใหม่อีกครั้ง (ครั้งเดียว)");
+  assert.ok(!noName.text.includes("ไม่ขึ้นใน"), "no minutes claimed when there was no name");
+  assert.ok(!noName.text.includes("[4/5]"), "no wait step without a link");
 });
 
 test("wrong version: check refuses before the tunnel opens, save untouched", async () => {
