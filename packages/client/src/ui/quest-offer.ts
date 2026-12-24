@@ -1,4 +1,5 @@
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
+import { consumableOf } from "@upclass/shared/data/consumables.ts";
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
 import { pickItemIcon } from "../art/ui/item-art.ts";
@@ -93,7 +94,7 @@ export function openQuestOffer(host: HTMLElement, data: QuestOffer, action: (() 
   const gold = rewardTile(grid, r.coins.toLocaleString("en-US"), "เหรียญ");
   gold.style.background = "url(" + HUD_ASSETS.icons.url + ") " + iconBackground(ICON.coin) + " / 500% 500% no-repeat";
   for (const it of r.items) {
-    const badge = rewardTile(grid, it.qty + " ขวด", ITEM_TYPES[it.itemTypeId]!.name);
+    const badge = rewardTile(grid, `${it.qty} ${consumableOf(it.itemTypeId) ? "ขวด" : "ชิ้น"}`, ITEM_TYPES[it.itemTypeId]!.name);
     item(badge, it.itemTypeId);
     // (G7.113 แชมป์ 23 ธ.ค.) ชี้ของรางวัลค้าง = กล่องรายละเอียดชุดเดียวกับกระเป๋า
     if (badge.parentElement) hoverItem(badge.parentElement, () => ({ itemTypeId: it.itemTypeId, name: ITEM_TYPES[it.itemTypeId]!.name, qty: it.qty }));
