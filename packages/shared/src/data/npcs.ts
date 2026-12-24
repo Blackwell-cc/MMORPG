@@ -12,6 +12,7 @@
 import { TOWN_01_SPOTS } from "./maps.ts";
 import { TOWN_V69_ACTORS, TOWN_V69_LANDMARKS, TOWN_V69_MARKERS } from "./town-v69.generated.ts";
 import { npcLabel, storyNpcLabel } from "./npc-names.ts";
+import { CLASS_TRAINER_ID, TRAINER_LINES } from "./class-path-quest.ts";
 import { STORAGE_NPC_ID } from "./storage.ts";
 import { TOWN_MAP_ID } from "./world.ts";
 
@@ -125,6 +126,9 @@ export const NPCS: readonly NpcDef[] = [
   // ลูน่า = ภาพ healer (หญิงสาวชุดคลุมถือคทา ใกล้นักเวทสาวที่สุดในภาพเมือง ภาพหน้าคนพูดเดิมของลูน่า) ตัวที่ใกล้มีนาที่สุด
   // บทเมื่อไม่มีเควสให้คุย = คิวแนะนำตัวของ Codex คำต่อคำ (ไค E2-12 · ลูน่า E3-10 ใน MAIN_QUEST_CUES) · ไม่แต่งบทใหม่
   { id: "kai", name: storyNpcLabel("kai"), mapId: TOWN_MAP_ID, ...sceneActorNear("traveler", TOWN_01_SPOTS.clerk), role: "talk", ownPlate: true, lines: ["ฉันชื่อไค เพิ่งรับเควสเหมือนกัน ไว้เจอกันในทุ่งนะ"] },
+  // (G10.65 แชมป์) ครูนาเดียยืนที่ป้าย "ครูฝึก" ในภาพเมือง (ภาพ hunter ที่ลานฝึก) ป้ายชื่อขึ้นจากป้ายในภาพ
+  // บทเปลี่ยนตามตัวเรา (class-path-quest.ts TRAINER_LINES) · เซิร์ฟเวอร์เลือกบทและนับเควส · lines นี้ = บทตอนยังไม่ถึง Lv 10
+  { id: CLASS_TRAINER_ID, name: storyNpcLabel("trainer"), mapId: TOWN_MAP_ID, ...talkMarkerLabelled("ครูฝึก"), role: "talk", lines: [TRAINER_LINES.early] },
   { id: "luna", name: storyNpcLabel("luna"), mapId: TOWN_MAP_ID, ...sceneActorNear("healer", TOWN_01_SPOTS.clerk), role: "talk", ownPlate: true, lines: ["ฉันลูน่านะ กำลังช่วยมีนาอ่านบันทึกเก่าอยู่"] },
 ];
 

@@ -14,7 +14,7 @@ import {configureEntry,resetEntry} from "../../src/world/entry.ts";
 import {getServices} from "../../src/services.ts";
 import {expToNextLevel} from "@upclass/shared/data/progression.ts";
 import {bootFreePort} from "./boot-free-port.ts";
-import {makeRoom,join,until,newRequestId,sendAndWait} from "./helpers.ts";
+import {makeRoom,join,until,newRequestId,sendAndWait,metTrainer} from "./helpers.ts";
 
 let server:ColyseusTestServer;
 before(async()=>{setNoviceMode(true);server=await bootFreePort(createServer(createMemoryServices(),{wrapRoom:wrapNoviceLab}));});
@@ -114,7 +114,7 @@ for(const row of [
  const allocations:AllocateStatsResult[]=[];p.sdk.onMessage(S2C.allocateStatsResult,m=>allocations.push(m));
  p.sdk.send(C2S.allocateStats,{requestId:newRequestId(),add:row.add});
  await until(()=>allocations.length===1);assert.equal(allocations[0]!.ok,true);
- const id=newRequestId();p.sdk.send(C2S.changeJob,{requestId:id,jobId:row.job});
+ await metTrainer(room,p);const id=newRequestId();p.sdk.send(C2S.changeJob,{requestId:id,jobId:row.job});
  await until(()=>answers.length===2);const chosen=answers[1]!.growth;
  assert.equal(chosen.jobId,row.job);assert.equal(chosen.statPoints,0);assert.equal(chosen.jobLevel,1);
  assert.equal(chosen.combat!.maxHp,row.hp);assert.equal(chosen.maxMp,row.mp);
@@ -158,7 +158,7 @@ test("the town route uses the same persisted class and bonus rules",async()=>{
  await until(()=>growths.length>0);
  sdk.send(C2S.noviceLab,{requestId:newRequestId(),action:"to10"});
  await until(()=>growths.at(-1)!.statPoints===34);
- sdk.send(C2S.changeJob,{requestId:newRequestId(),jobId:"mage"});
+ await metTrainer(room,sdk);sdk.send(C2S.changeJob,{requestId:newRequestId(),jobId:"mage"});
  await until(()=>answers.length===1);
  assert.equal(answers[0]!.ok,true);assert.equal(answers[0]!.growth.jobId,"mage");
  assert.equal(answers[0]!.growth.combat!.maxHp,144);assert.equal(answers[0]!.growth.maxMp,96);

@@ -40,7 +40,7 @@ import type { MonsterBrain } from "../../src/rooms/monsters.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { bootFreePort } from "./boot-free-port.ts";
-import { makeRoom, watch, until, newRequestId } from "./helpers.ts";
+import { makeRoom, watch, until, newRequestId,metTrainer } from "./helpers.ts";
 
 /** The character window's own code (client logic), loaded at run time: a literal import would pull browser-only modules into the server typecheck. */
 interface PreviewSource { level: number; jobId: string; stats: StatBlock; skillRanks: Readonly<Record<string, number>>; combat: CombatStatsView; gear?: GearStats }
@@ -254,7 +254,7 @@ async function becomeArcher(p: Seen) {
   const me = () => p.room.state.players.get(p.sessionId)!;
   p.sdk.send(C2S.noviceLab, { requestId: newRequestId(), action: "to10" });
   await until(() => me().level === 10, "Lv10");
-  p.sdk.send(C2S.changeJob, { requestId: newRequestId(), jobId: "archer" });
+  await metTrainer(p.room, p); p.sdk.send(C2S.changeJob, { requestId: newRequestId(), jobId: "archer" });
   await until(() => p.jobs.length === 1, "เปลี่ยนอาชีพ");
   assert.equal(p.jobs[0]!.ok, true, JSON.stringify(p.jobs[0]));
   const hand = () => p.inventories.at(-1)?.equipped?.find((e) => e.slot === "right-hand")?.itemTypeId;
