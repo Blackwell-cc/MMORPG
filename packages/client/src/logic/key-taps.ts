@@ -28,6 +28,11 @@ export class KeyTaps<K extends string> {
     key.on(downEvent, () => this.pending.push(name));
   }
 
+  /** (G2.14) การกดที่ไม่ได้มาจากคีย์บอร์ด (คลิกช่องแถบลัดบน HUD) · เข้าคิวเดียวกับการกดปุ่ม */
+  push(name: K): void {
+    this.pending.push(name);
+  }
+
   /** ต้นเฟรม: การกดที่รอไว้เป็นของเฟรมนี้ · ของเฟรมก่อนที่ไม่มีใครหยิบ ทิ้ง */
   beginFrame(): void {
     this.frame = this.pending;

@@ -1,5 +1,8 @@
-/** Physical keys also work while the OS keyboard layout is Thai. · (G15.30) C = character page, same as clicking the portrait */
-export const MENU_KEYS = { bag: "I", skills: "K", quest: "J", map: "M", party: "P", character: "C" } as const;
+/**
+ * Physical keys also work while the OS keyboard layout is Thai. · (G15.30) C = character page, same as clicking the portrait
+ * (G2.15 แชมป์ 25 ธ.ค. 2026 เจ้าของสั่ง) Z = เปิด/ปิด AUTO เหมือนกดปุ่ม AUTO (ไม่ใช่หน้าต่าง: ฉากส่งให้ AUTO เอง)
+ */
+export const MENU_KEYS = { bag: "I", skills: "K", quest: "J", map: "M", party: "P", character: "C", auto: "Z" } as const;
 export type MenuShortcut = keyof typeof MENU_KEYS;
 const actions = new Map((Object.keys(MENU_KEYS) as MenuShortcut[]).map(action => ["Key" + MENU_KEYS[action], action]));
 

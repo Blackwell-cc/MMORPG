@@ -1,4 +1,5 @@
 import { MONSTER_TYPES, type MonsterTypeDef } from "@upclass/shared/data/slime.ts";
+import { levelGapColor } from "../../logic/level-color.ts";
 
 type Element = NonNullable<MonsterTypeDef["element"]>;
 export const elementArt = {
@@ -18,6 +19,17 @@ export function monsterCaption(typeId: string, actual?: number): string {
   const lv = actual || def.level;
   const level = lv ? `Lv. ${lv}` : "";
   return [level, def.name].filter(Boolean).join("  ");
+}
+
+/** (G15.38) เลเวลตัวเรา · ฉากตั้งทุกเฟรมจากสถานะห้อง (เลเวลอัป = ป้ายเปลี่ยนสีเฟรมถัดไป) */
+let selfLevel: number | undefined;
+export function setMonsterLabelLevel(level: number | undefined): void {
+  selfLevel = level;
+}
+
+/** (G15.38 แชมป์ 25 ธ.ค. 2026 เจ้าของสั่ง) สีชื่อบนป้ายมอนตามเลเวลที่ห่างจากเรา (logic/level-color.ts ที่เดียวกับกรอบมอน) */
+export function monsterNameColor(typeId: string, actual?: number): string {
+  return levelGapColor(actual || MONSTER_TYPES[typeId]?.level, selfLevel);
 }
 
 /** Shared with the classic minimap. Decode each approved medal only once. */

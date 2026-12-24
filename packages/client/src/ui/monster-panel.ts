@@ -3,7 +3,9 @@
 // ข้อความแจ้งกลางจอของ HUD (.ahud-notices) เลื่อนลงใต้กรอบเมื่อกรอบเปิด ด้วยตัวแปร --mp-push บนกล่องเกม
 // ใช้คุณสมบัติ translate ซึ่งแยกจาก transform ที่ HUD ตั้งเอง จึงไม่ต้องแก้ art-hud.ts · เลื่อนแบบนุ่ม ข้อความที่โชว์อยู่ไม่กระโดด
 import { elementArt } from "../art/world/monster-mark.ts";
-import { MONSTER_PANEL_SIZE, monsterPanelPlace, type MonsterPanelView } from "../logic/monster-panel.ts";
+import { MONSTER_PANEL_SIZE, monsterPanelPlace, timesText, type ElementRow, type MonsterPanelView } from "../logic/monster-panel.ts";
+import type { Element } from "@upclass/shared/rules/elements.ts";
+import { ELEMENT_NAME } from "@upclass/shared/rules/elements.ts";
 
 const STYLE_ID = "mpanel-style";
 const S = MONSTER_PANEL_SIZE;
@@ -15,16 +17,27 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent: 
   return n;
 }
 
+/** (G15.37) ไอคอนธาตุเดิมบนป้ายชื่อมอน (elementArt) · alt = ชื่อธาตุ */
+function icon(e: Element, parent: HTMLElement): HTMLImageElement {
+  const img = el("img", "mp-ic", parent);
+  img.src = elementArt[e];
+  img.alt = ELEMENT_NAME[e];
+  img.draggable = false;
+  return img;
+}
+
 export class MonsterPanel {
   readonly root: HTMLElement;
-  private readonly badge: HTMLImageElement;
   private readonly name: HTMLElement;
   private readonly lv: HTMLElement;
   private readonly hpFill: HTMLElement;
   private readonly hpNum: HTMLElement;
   private readonly shieldBar: HTMLElement;
   private readonly shieldFill: HTMLElement;
-  private readonly line: HTMLElement;
+  /** (G15.37) แถวสัญลักษณ์ธาตุ · ชี้เมาส์ = คำอธิบาย (title) */
+  private readonly row: HTMLElement;
+  private rowKey = "";
+  private colorKey = "";
   private placeKey = "";
   private push = 0;
   private pushed = "";
@@ -40,8 +53,6 @@ export class MonsterPanel {
     // อยู่ก่อนชั้น HUD: ชั้น z เท่ากัน ตัวที่มาทีหลังวาดทับ ข้อความแจ้งของ HUD จึงอยู่บนกรอบนี้
     host.insertBefore(this.root, host.querySelector(".ahud"));
     const head = el("div", "mp-head", this.root);
-    this.badge = el("img", "mp-el", head);
-    this.badge.alt = "";
     this.name = el("b", "mp-name", head);
     this.lv = el("span", "mp-lv", head);
     const hp = el("div", "mp-bar mp-hp", this.root);
@@ -49,7 +60,32 @@ export class MonsterPanel {
     this.hpNum = el("span", "mp-num", hp);
     this.shieldBar = el("div", "mp-bar mp-sh", this.root);
     this.shieldFill = el("i", "", this.shieldBar);
-    this.line = el("div", "mp-line", this.root);
+    this.row = el("div", "mp-row", this.root);
+    // แถวธาตุรับเมาส์ (ชี้ดูคำอธิบาย) แต่การกดไม่ไปถึงเกม: ไม่ตี ไม่เดิน (แบบ keepClickFromGame ของ HUD)
+    this.row.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    this.row.addEventListener("pointerdown", (e) => e.stopPropagation());
+  }
+
+  /** (G15.37) [ธาตุมอน] แพ้ [..] ×1.5 · ต้าน [..] ×0.75 · สร้างใหม่เฉพาะเมื่อธาตุเปลี่ยน */
+  private buildRow(r: ElementRow): void {
+    const key = `${r.monster}|${r.weak.join()}|${r.resist.join()}|${r.strongX}|${r.weakX}`;
+    if (key === this.rowKey) return;
+    this.rowKey = key;
+    this.row.replaceChildren();
+    icon(r.monster, this.row).classList.add("mp-me");
+    const group = (word: string, list: readonly Element[], times: number, cls: string) => {
+      const g = el("span", `mp-g ${cls}`, this.row);
+      el("span", "mp-w", g).textContent = word;
+      for (const e of list) icon(e, g);
+      el("span", "mp-x", g).textContent = timesText(times);
+    };
+    if (r.weak.length) group("แพ้", r.weak, r.strongX, "mp-weak");
+    if (r.weak.length && r.resist.length) el("span", "mp-sep", this.row).textContent = "·";
+    if (r.resist.length) group("ต้าน", r.resist, r.weakX, "mp-resist");
+    if (!r.weak.length && !r.resist.length) el("span", "mp-w", this.row).textContent = "ไม่แพ้ ไม่ต้านธาตุใด";
   }
 
   private text(n: HTMLElement, t: string): void {
@@ -83,10 +119,15 @@ export class MonsterPanel {
       this.syncPush();
       return;
     }
-    if (this.shown !== v.id) {
-      this.shown = v.id;
-      const src = elementArt[v.element];
-      if (this.badge.getAttribute("src") !== src) this.badge.src = src;
+    this.shown = v.id;
+    this.buildRow(v.row);
+    if (this.row.title !== v.tip) {
+      this.row.title = v.tip;
+      this.row.setAttribute("aria-label", v.tip);
+    }
+    if (this.colorKey !== v.nameColor) {
+      this.colorKey = v.nameColor;
+      this.root.style.setProperty("--mp-name", v.nameColor);
     }
     this.text(this.name, v.name);
     this.text(this.lv, `Lv ${v.level}`);
@@ -94,7 +135,6 @@ export class MonsterPanel {
     this.text(this.hpNum, `${v.hp.toLocaleString("th-TH")} / ${v.maxHp.toLocaleString("th-TH")}`);
     this.shieldBar.hidden = !v.shield;
     if (v.shield) this.shieldFill.style.width = `${(v.shield.pct * 100).toFixed(1)}%`;
-    this.text(this.line, v.line);
     this.root.dataset.edge = v.edge;
     if (this.root.hidden) this.root.hidden = false;
     this.syncPush();
@@ -109,9 +149,12 @@ export class MonsterPanel {
       level: this.lv.textContent ?? "",
       hp: this.hpNum.textContent ?? "",
       shield: !this.shieldBar.hidden,
-      line: this.line.textContent ?? "",
+      line: this.row.textContent ?? "",
+      tip: this.row.title,
+      icons: [...this.row.querySelectorAll<HTMLImageElement>("img")].map((i) => i.alt),
+      nameColor: this.colorKey,
       edge: this.root.dataset.edge ?? "",
-      badge: this.badge.getAttribute("src") ?? "",
+      badge: this.row.querySelector<HTMLImageElement>(".mp-me")?.getAttribute("src") ?? "",
       noticePush: this.pushed,
     };
   }
@@ -128,24 +171,30 @@ function ensureStyle(): void {
   st.id = STYLE_ID;
   st.textContent = `
 .mpanel{position:absolute;left:0;top:0;z-index:1;width:${S.w}px;height:${S.h}px;box-sizing:border-box;transform-origin:0 0;pointer-events:none;user-select:none;-webkit-user-select:none;
-  padding:6px 14px 6px;display:grid;grid-template-rows:24px 18px auto 1fr;row-gap:4px;background:#102b2df0;border:2px solid #efc777;border-radius:13px;box-shadow:0 5px 16px #0006;
-  font:500 14px/1.3 Prompt,Tahoma,sans-serif;color:#fff1ce}
+  padding:4px 10px 5px;display:grid;grid-template-rows:20px 14px auto 20px;row-gap:3px;background:#102b2df0;border:2px solid #efc777;border-radius:11px;box-shadow:0 4px 12px #0006;
+  font:500 12px/1.3 Prompt,Tahoma,sans-serif;color:#fff1ce}
 .mpanel[hidden]{display:none}
 .ahud-notices{translate:0 var(--mp-push,0px);transition:translate .2s ease-out}
-.mp-head{display:flex;align-items:center;gap:7px;min-width:0}
-.mp-el{width:22px;height:22px;flex:none}
-.mp-name{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mp-lv{flex:none;color:#efc777;font-weight:600}
-.mp-bar{position:relative;border-radius:9px;background:#071718;border:1px solid #efc77799;overflow:hidden}
+.mp-head{display:flex;align-items:baseline;gap:6px;min-width:0;color:var(--mp-name,#fffaf0)}
+.mp-name{font-weight:600;font-size:14px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp-lv{flex:none;font-weight:600;font-size:12px}
+.mp-bar{position:relative;border-radius:7px;background:#071718;border:1px solid #efc77799;overflow:hidden}
 .mp-bar>i{position:absolute;inset:0 auto 0 0;display:block}
 .mp-hp>i{background:linear-gradient(#f06a55,#b8322a)}
-.mp-num{position:absolute;inset:0;text-align:center;font-size:12px;line-height:16px;font-weight:600;text-shadow:0 1px 2px #000}
-.mp-sh{height:5px;border-radius:3px}
+.mp-num{position:absolute;inset:0;text-align:center;font-size:11px;line-height:12px;font-weight:600;text-shadow:0 1px 2px #000}
+.mp-sh{height:4px;border-radius:2px}
 .mp-sh[hidden]{display:none}
 .mp-sh>i{background:linear-gradient(#cfe9ff,#6fa6d6)}
-.mp-line{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:center}
-.mpanel[data-edge=strong] .mp-line{color:#9be37f}
-.mpanel[data-edge=weak] .mp-line{color:#ffb28a}
+.mp-row{display:flex;align-items:center;gap:4px;justify-self:start;max-width:100%;white-space:nowrap;overflow:hidden;pointer-events:auto;cursor:help}
+.mp-g{display:inline-flex;align-items:center;gap:2px}
+.mp-ic{width:16px;height:16px;flex:none}
+.mp-me{width:18px;height:18px;margin-right:2px}
+.mp-x{font-weight:600;margin-left:1px}
+.mp-weak .mp-x{color:#9be37f}
+.mp-resist .mp-x{color:#ffb28a}
+.mp-sep{opacity:.6}
+.mpanel[data-edge=strong] .mp-row{text-shadow:0 0 4px #4bd36a}
+.mpanel[data-edge=weak] .mp-row{text-shadow:0 0 4px #e0663a}
 `;
   document.head.appendChild(st);
 }

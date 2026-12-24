@@ -568,6 +568,8 @@ export interface HudView {
   setSkillSlots?(faces: SkillSlotFace[]): void;
   /** (ลูกทีม ง เฟส 2) ผู้เล่นลากสกิลลงช่อง/ออกจากช่อง · from "skill" = จากหน้าต่างสกิล · อื่น ๆ = ปุ่มช่องเดิม · to undefined = ปล่อยนอกช่อง */
   onArcherSkill?(handler: (skillId:string) => void): void;
+  /** (G2.14) คลิกช่องแถบลัด 1–8 (key = "1"…"8") หรือกล่อง Shift (key = "dash") = ทางเดียวกับกดปุ่ม */
+  onSlotPress?(handler: (key: string) => void): void;
   setRootsStatus?(rank:number, activeMs:number, shield:number): void;
   setBurstStatus?(rank:number, activeMs:number): void;
   setWingStatus?(rank:number, activeMs:number): void;

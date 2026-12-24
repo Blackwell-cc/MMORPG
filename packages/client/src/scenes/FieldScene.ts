@@ -12,6 +12,7 @@ import Phaser from "phaser";
 import { followLoader, startArrival } from "../ui/loading.ts";
 import { holdMapPictures } from "../art/ui/map-picture.ts";
 import { holdBoardPicture, pictureItems, setCoverRush, setLineBusy } from "../art/ui/board-picture.ts";
+import { setMonsterLabelLevel } from "../art/world/monster-mark.ts";
 import { ARRIVAL_MAX_MS, ARRIVAL_TOWN_MAX_MS } from "../logic/loading.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 
@@ -187,8 +188,8 @@ const HOTBAR_KEY_NAMES: ReadonlyArray<[HotbarKeyName, string]> = [
 ];
 /** ช่อง 1 ของแถบลัด · (G2.12 เจ้าของสั่ง 25 ธ.ค.) เลิกปุ่ม Q: กดเลข 1 ใช้สกิลช่อง 1 ตามปกติ กด Q ไม่ทำอะไร (เว้นไว้ใช้อย่างอื่น) */
 const Q_SLOT_KEY = "1";
-const ARCHER_HELP = "WASD เดิน · คลิกมอนล็อกยิง · 1–8 ใช้สกิลหรือยา · K ลากจัดสกิล · Esc เลิกล็อก";
-const RANGED_HELP = "WASD หรือคลิกขวา เดิน · คลิกมอนเพื่อล็อกยิง · 1–8 ร่ายเวทหรือใช้ยา · Esc เลิกล็อก · Shift พุ่ง · เดินทับเพื่อเก็บของ";
+const ARCHER_HELP = "WASD เดิน · คลิกมอนล็อกยิง · 1–8 หรือคลิกช่อง ใช้สกิลหรือยา · Z AUTO · K ลากจัดสกิล · Esc เลิกล็อก";
+const RANGED_HELP = "WASD หรือคลิกขวา เดิน · คลิกมอนเพื่อล็อกยิง · 1–8 หรือคลิกช่อง ร่ายเวทหรือใช้ยา · Z AUTO · Esc เลิกล็อก · Shift พุ่ง · เดินทับเพื่อเก็บของ";
 /** (แชมป์ 1.2.8) ปุ่มที่ทำงานครั้งต่อการกด (ไม่ใช่กดค้าง) · นับจากเหตุการณ์กดลงทั้งหมด ไม่ใช้ JustDown (logic/key-taps.ts) */
 /** (G11.19 แชมป์ ทีม E) O = เปิด/ปิดรายชื่อเพื่อน (ยังไม่มีปุ่มในเมนู HUD) */
 const ONE_SHOT_KEYS = ["ESC", "E", "O", "SHIFT", "F8", "F9"] as const satisfies readonly KeyName[];
@@ -831,6 +832,20 @@ export class FieldScene extends Phaser.Scene {
     // (แชมป์ 1.2.8) จำการกดจากเหตุการณ์กดลง (ปุ่มค้างไม่นับซ้ำ) · ปุ่มถูกทำลายพร้อมฉาก ตัวฟังหายไปด้วย · WASD ยังอ่านแบบกดค้าง (isDown)
     this.keyTaps.clear();
     this.hud.onArcherSkill?.(key => { if (this.rangedPlayer()?.archerTrial) this.queueArcher(key); });
+    // (G2.14 แชมป์ 25 ธ.ค. 2026 เจ้าของสั่ง) คลิกช่องแถบลัด = กดเลขช่องนั้น (คิวเดียวกัน readHotbarKeys อ่านเฟรมถัดไป)
+    // กล่อง Shift = กด Shift: เลิกเดินทาง หยุด AUTO แล้วพุ่ง (ทางเดียวกับคีย์บอร์ด)
+    this.hud.onSlotPress?.(key => {
+      if (key === "dash") {
+        this.cancelJourney();
+        this.auto.stop("กลับมาควบคุมเอง");
+        this.cancelMainNavigation();
+        this.keyTaps.push("SHIFT");
+        return;
+      }
+      if (!HOTBAR_TAPS.has(key)) return;
+      this.cancelMainNavigation();
+      this.keyTaps.push(key);
+    });
     for (const [name, key] of HOTBAR_KEY_NAMES) this.keyTaps.watch(key, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
     for (const name of ONE_SHOT_KEYS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
     for (const name of MOVE_TAPS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
@@ -1236,9 +1251,13 @@ export class FieldScene extends Phaser.Scene {
     const panel = this.monsterPanel;
     if (!panel) return;
     const t = performance.now();
+    // (G15.37) เล็งอย่างเดียวไม่เปิดกรอบ: กรอบขึ้นหลังการตีของเราโดน (monsterTrack.hit) · เล็งตัวเดิมต่อ = กรอบไม่หาย
     this.monsterTrack.aim(this.rangedLock ?? (this.meleeTarget && this.meleeTarget.until > now ? this.meleeTarget.id : undefined), t);
     panel.place(this.scale.width, this.scale.height, this.hud.hudPercent?.() ?? 85);
-    panel.update(state ? this.monsterTrack.view(t, (id) => state.monsters.get(id), this.selfPos(), this.growthJob) : undefined);
+    // (G15.38) สีชื่อตามเลเวลเราจากสถานะห้อง: เลเวลอัปแล้วเปลี่ยนเฟรมถัดไป
+    const myLevel = state?.players.get(this.link.sessionId)?.level;
+    setMonsterLabelLevel(myLevel);
+    panel.update(state ? this.monsterTrack.view(t, (id) => state.monsters.get(id), this.selfPos(), this.growthJob, myLevel) : undefined);
   }
 
   /** (G3.6 แชมป์) แผงฟื้นแบบ C ของตัวเรา · (G3.8) เซิร์ฟเวอร์ให้เลือก = มีปุ่ม ทุกแมพ · เซิร์ฟเวอร์รุ่นเก่า = นับถอยหลังเดิม ทุ่งใบอ่อนเท่านั้น */
@@ -2675,9 +2694,9 @@ export class FieldScene extends Phaser.Scene {
 
   private onReward(e: RewardEvent): void {
     if (!this.roomSeen.firstReward(e)) return;
-    this.hud.notice(TH.expGained(e.expGained, e.expPct), "good");
+    // (G15.39 แชมป์ 25 ธ.ค. 2026 เจ้าของสั่ง) EXP ไม่ขึ้นกลางจออีก: บอกในแชตบรรทัดเดียว Base + Job · เลเวลอัปยังขึ้นกลางจอ
     if (e.leveledUp) this.hud.notice(TH.levelUp(e.level), "good");
-    this.hud.addChat?.({ kind: "combat", text: TH.r8.chatExp(e.expGained, e.expPct) });
+    this.hud.addChat?.({ kind: "combat", text: TH.r8.chatExp(e.expGained, e.expPct, e.jobExpGained) });
     if (e.leveledUp) this.hud.addChat?.({ kind: "system", text: TH.r8.chatLevel(e.level) });
   }
 
@@ -3701,6 +3720,8 @@ export class FieldScene extends Phaser.Scene {
     const target = e.target;
     if (target instanceof Element && target.closest("input,textarea,select,[contenteditable],[role=textbox]")) return;
     e.preventDefault();
+    // (G2.15) Z = กดปุ่ม AUTO · พิมพ์แชตอยู่ไม่ทำงาน (ช่องพิมพ์ด้านบน) · หน้าต่างอื่นที่เปิดอยู่ AUTO บอกเอง
+    if (action === "auto") return void this.auto.press();
     if (this.worldMap?.isOpen) {
       this.worldMap.close();
       if (action === "map") return;
