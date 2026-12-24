@@ -1,4 +1,4 @@
-// (G6.95 แชมป์ ทีม G 25 ธ.ค. 2026) มอนเป็นฝูงในแมพอื่นที่เปิดอยู่ รอบ 1: ป่าโพรงไม้ บันไดป่า หอคอย
+// (G6.95 แชมป์ ทีม G 25 ธ.ค. 2026) มอนเป็นฝูงในแมพอื่นที่เปิดอยู่ รอบ 1: ป่าโพรงไม้ บันไดป่า หอคอย · รอบ 2: ค่ายกระโจม กังหันลม ป่ารากอำพัน
 // หัวหน้าสั่ง: นอกทุ่งมอนเข้าตีก่อน 180 px ช่วยกันในวง 260 สูงสุด 3 ตัว (G6.93) จึงใช้ฝูงละ 3–5 ตัว · ตีฝูงหนึ่งแล้วไม่ลากฝูงข้างๆ
 // เว้นถนนอย่างน้อย 200 px · จำนวนรวมไม่น้อยกว่าเดิม · จุดมอนเดิมของ Codex คงรหัส ชนิด เลเวลครบ · เส้นถนนที่จางเติมมือได้
 import assert from "node:assert/strict";
@@ -10,8 +10,8 @@ import { FARM_PACKS } from "@upclass/shared/data/farm-packs-data.ts";
 import { FARM_PACK_RULES, farmPackSize } from "@upclass/shared/data/farm-packs.ts";
 import { matchMin, packMembers, roadGapOf } from "@upclass/shared/data/field-packs.ts";
 import { FIELD_ROADS } from "@upclass/shared/data/field-roads.ts";
-import { FOREST_SITES, STAIRS_SITES, TOWER_SITES } from "@upclass/shared/data/forest-monsters.ts";
-import { FOREST_STAIRS, HOLLOWWOOD_01, WATCHTOWER, type MapLayout } from "@upclass/shared/data/maps.ts";
+import { AMBER_SITES, CAMP_SITES, FOREST_SITES, MILL_SITES, STAIRS_SITES, TOWER_SITES } from "@upclass/shared/data/forest-monsters.ts";
+import { AMBER_ROOT, CARAVAN_CAMP, FOREST_STAIRS, HOLLOWWOOD_01, WATCHTOWER, WINDMILL_BLUFF, type MapLayout } from "@upclass/shared/data/maps.ts";
 import { PACK_DEFAULT, packRuleFor } from "@upclass/shared/data/monster-pack.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import type { YoungleafSite } from "@upclass/shared/data/youngleaf.ts";
@@ -21,11 +21,16 @@ import { openReports } from "../../../../tools/farm-crowd-plan.mts";
 import { packedMapIds, planMapPacks } from "../../../../tools/map-packs-plan.mts";
 
 const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
-/** รอบ 1 · จำนวนก่อนจัดฝูง (จุดเดิมของ Codex + จุดเพิ่ม G6.78) */
-const ROUND1: { layout: MapLayout; codex: readonly YoungleafSite[]; before: number }[] = [
+/** แมพที่จัดฝูงแล้ว · จำนวนก่อนจัดฝูง (จุดเดิมของ Codex + จุดเพิ่ม G6.78) */
+const PACKED: { layout: MapLayout; codex: readonly YoungleafSite[]; before: number }[] = [
+  // รอบ 1
   { layout: HOLLOWWOOD_01, codex: FOREST_SITES, before: 36 + 67 },
   { layout: FOREST_STAIRS, codex: STAIRS_SITES, before: 36 + 60 },
   { layout: WATCHTOWER, codex: TOWER_SITES, before: 38 + 20 },
+  // รอบ 2
+  { layout: CARAVAN_CAMP, codex: CAMP_SITES, before: 38 + 72 },
+  { layout: WINDMILL_BLUFF, codex: MILL_SITES, before: 38 + 24 },
+  { layout: AMBER_ROOT, codex: AMBER_SITES, before: 38 + 72 },
 ];
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 const oldSites = (layout: MapLayout, codex: readonly YoungleafSite[]) =>
@@ -41,9 +46,9 @@ test("ฝูงนอกทุ่ง: กติกามาจากการเ
   assert.equal(R.roadClear, PACK_DEFAULT.aggroRadius + FARM_PACK_WANDER);
   assert.ok(R.roadClear >= 200);
   assert.deepEqual([R.minSize, R.maxSize], [3, 5]);
-  assert.deepEqual(await packedMapIds(), ROUND1.map((m) => m.layout.id).sort());
-  assert.deepEqual(Object.keys(FARM_PACKS).sort(), ROUND1.map((m) => m.layout.id).sort());
-  for (const { layout } of ROUND1) {
+  assert.deepEqual(await packedMapIds(), PACKED.map((m) => m.layout.id).sort());
+  assert.deepEqual(Object.keys(FARM_PACKS).sort(), PACKED.map((m) => m.layout.id).sort());
+  for (const { layout } of PACKED) {
     assert.equal(FARM_CROWD[layout.id]!.packed, true, layout.id);
     // (G6.94) ระยะทั้งหมดเท่ากติกากลาง (ระยะห่างฝูงคิดจากค่านี้) · เพดานเข้าตีก่อน maxAggro ตั้งต่อแมพได้ (บันไดป่า 1)
     const { maxAggro: _own, ...rule } = packRuleFor(layout.id)!;
@@ -59,7 +64,7 @@ test("ฝูงนอกทุ่ง: กติกามาจากการเ
 
 test("ฝูงนอกทุ่ง: ทุกฝูง 3–5 ตัวชิดกัน · ทุกตัวห่างตัวของฝูงอื่นอย่างน้อย 340 และห่างขอบถนนอย่างน้อย 220 · รวมไม่น้อยกว่าเดิม", () => {
   const R = FARM_PACK_RULES;
-  for (const { layout, codex, before } of ROUND1) {
+  for (const { layout, codex, before } of PACKED) {
     const packs = FARM_PACKS[layout.id]!;
     const members = packMembers(packs);
     const gap = roadGapOf(FIELD_ROADS[layout.id]!);
@@ -99,7 +104,7 @@ test("ฝูงนอกทุ่ง: ทุกฝูง 3–5 ตัวชิ�
 });
 
 test("ฝูงนอกทุ่ง: รันตัววางใหม่ได้ผลเท่าไฟล์ · ทุกตัววางได้ทั้งตอนไม่เปิดสวิตช์ ชุดของลิงก์ออนไลน์ และเปิดทุกแมพ", async () => {
-  for (const { layout } of ROUND1) {
+  for (const { layout } of PACKED) {
     const reports = openReports(layout.id, 20);
     assert.deepEqual(reports.map((r) => r.set), ["none", "live", "all"]);
     const sets = reports.map((r) => new Set(r.spots.map(([x, y]) => `${x},${y}`)));

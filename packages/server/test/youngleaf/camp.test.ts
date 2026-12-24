@@ -173,12 +173,15 @@ test("G7.95 real room: new helmet kill, collect, equip and respawn",{skip:!CAMP_
  await services.world.setLastMap(playerId,CARAVAN_CAMP.id);
  const server=await bootFreePort(createServer(services));
  try{
-   configureFieldRoom({manualClock:{t:1_000_000},random:()=>{const ds=CAMP_TYPES.find(t=>t.typeId==="hollow.camp-red-bluff-bison.30")?.drops ?? CAMP_TYPES.find(t=>t.typeId.includes("red-bluff-bison"))!.drops;const at=ds.findIndex(d=>d.itemTypeId==="cc-guard-helm");return ds.slice(0,at).reduce((s,d)=>s+d.chance,0)+ds[at]!.chance/2},monsterBreak:true});
+   configureFieldRoom({manualClock:{t:1_000_000},random:()=>{const ds=CAMP_TYPES.find(t=>t.typeId==="hollow.camp-red-bluff-bison.30")?.drops ?? CAMP_TYPES.find(t=>t.typeId.includes("red-bluff-bison"))!.drops;const at=ds.findIndex(d=>d.itemTypeId==="cc-guard-helm");return ds.slice(0,at).reduce((s,d)=>s+d.chance,0)+ds[at]!.chance/2},monsterBreak:true,monsterPack:null});
+   // (G6.95 รอบ 2) วัวผาแดง 30-1 อยู่ในฝูงแล้ว: ปิดการช่วยกันสู้ (G6.93) เทสต์นี้ดูของดรอปของมอนตัวเดียว
    const room=await server.createRoom(ROOM_CAMP,{}) as unknown as FieldRoom;
    const a=await join(server,room,key,"Hunter");
    const p=room.state.players.get(a.sessionId)!;
    p.level=30;
    assert.equal(room.state.monsters.size,38+farmCrowdPlans(CARAVAN_CAMP.id).length); // G6.78 จุดเดิมของ Codex + จุดเพิ่มแมพฟาร์ม
+   // (G6.95 รอบ 2) ตีปกติโดนวัวข้างๆ ในฝูงด้วย (G3.9 กวาดเป็นกรวย) ตัวที่โดนตีสู้กลับ: เลือดผู้ทดสอบสูงพอให้อยู่ถึงตอนเก็บของ
+   p.maxHp=100_000;
    const m=room.monster("hollow.camp-red-bluff-bison.30-1")!;
    m.state.hp=1; // Isolate the authoritative reward/pickup/equip flow from combat balance.
    let broke=false;
