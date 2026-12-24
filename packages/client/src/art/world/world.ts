@@ -19,7 +19,7 @@ import { getMove } from "@upclass/shared/data/moves.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { DropGlowPainter, dropGlowTier, type DropTier } from "./drop-glow.ts";
 import { drawElement, monsterCaption, monsterLevelCaption, monsterNameColor } from "./monster-mark.ts";
-import { LABEL_LAYOUT, MonsterLabelLayout, type LabelBox, type LabelCandidate, type LabelMode } from "../../logic/monster-labels.ts";
+import { LABEL_LAYOUT, MonsterLabelLayout, feetLines, type LabelBox, type LabelCandidate, type LabelMode, type LabelPlace } from "../../logic/monster-labels.ts";
 import { liftNumber, type NumberBox } from "../../logic/number-lift.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { MoonRipples } from "./paint-moon.ts";
@@ -338,10 +338,11 @@ export class ArtWorld implements WorldRenderer {
   private bonusTags: Array<{ time: number; x: number; y: number; pct: number }> = [];
   /** ซูมกล้องของเฟรมนี้ (V80 ของทีม ก: 0.805–1.5) ป้ายบนโลกใช้คงขนาดบนจอ */
   private labelZoom = 1;
-  /** (G15.40) ป้ายมอนในฝูง: เลือกป้ายเต็มหรือ "Lv. N" ต่อตัว (logic/monster-labels.ts) · labelModes อ่านได้จากเทสต์ในเบราว์เซอร์ */
+  /** (G15.40) ป้ายมอนในฝูง: เลือกป้ายเต็มหรือ "Lv. N" ต่อตัว (logic/monster-labels.ts) · labelPlaces อ่านได้จากเทสต์ในเบราว์เซอร์ */
   private readonly labelLayout = new MonsterLabelLayout();
   private readonly labelWidths = new Map<string, number>();
-  labelModes = new Map<string, LabelMode>();
+  /** (G15.43) โหมดและตำแหน่งป้ายมอนของเฟรมล่าสุด (hidden = ย้ายลงแล้วไม่มีที่ ไม่วาด) */
+  labelPlaces = new Map<string, LabelPlace>();
   /** (G15.42) ตัวที่ลดป้ายและหลอดลงเท้าในเฟรมล่าสุด (ใช้หาที่เลขดาเมจหลบ) */
   private loweredNow: ReadonlySet<SlimeView> = new Set();
   /** (แชมป์ G10.19) เครื่องหมายเควสปัจจุบัน และกรอบคลิกของมันในพิกัดโลก (วัดตอนวาด) */
@@ -1624,11 +1625,15 @@ export class ArtWorld implements WorldRenderer {
             m.wy < view.y - 130 || m.wy > view.bottom + 200) continue;
         shown.push([id, m]);
       }
-      this.labelModes = this.layoutMonsterLabels(ctx, shown, now, lowered, local);
+      this.labelPlaces = this.layoutMonsterLabels(ctx, shown, now, lowered, local);
       ctx.save();
-      for (const [id, m] of shown) this.drawMonsterLabel(ctx, m, now, lowered.has(m), this.labelModes.get(id) ?? "full");
+      // (G15.43) ตำแหน่งจากการจัดป้าย (ป้ายที่ย้ายลงอยู่บรรทัดใต้เท้า) · ป้ายที่ซ่อนไม่วาด หลอดเลือดยังวาดตามเดิม
+      for (const [id, m] of shown) {
+        const place = this.labelPlaces.get(id);
+        if (place?.mode !== "hidden") this.drawMonsterLabel(ctx, m, now, lowered.has(m), place?.mode ?? "full", place?.y);
+      }
       ctx.restore();
-    } else this.labelModes = new Map();
+    } else this.labelPlaces = new Map();
     this.drawTownTags(ctx, view, now);
     this.gateSigns = [];
     if ((village || meadow) && gatePlayer) {
@@ -2350,7 +2355,7 @@ export class ArtWorld implements WorldRenderer {
    * ตัวที่เล็ง ตัวที่เมาส์ชี้ ตัวที่ใกล้เราและไม่ทับใครได้ป้ายเต็ม ที่เหลือเหลือ "Lv. N" สีตามระดับอันตราย ·
    * ป้ายชื่อผู้เล่นนับเป็นที่ที่มีของแล้ว · แถบเลือดแสดงทุกตัวเหมือนเดิม
    */
-  private layoutMonsterLabels(ctx: CanvasRenderingContext2D, shown: ReadonlyArray<[string, SlimeView]>, now: number, lowered: ReadonlySet<SlimeView>, local: WarriorView | undefined): Map<string, LabelMode> {
+  private layoutMonsterLabels(ctx: CanvasRenderingContext2D, shown: ReadonlyArray<[string, SlimeView]>, now: number, lowered: ReadonlySet<SlimeView>, local: WarriorView | undefined): Map<string, LabelPlace> {
     if (shown.length === 0) return new Map();
     const s = this.labelZoom > 0 ? 1 / this.labelZoom : 1;
     const px = s / UNIT;
@@ -2363,14 +2368,24 @@ export class ArtWorld implements WorldRenderer {
     let hover: string | undefined;
     let hoverD = Infinity;
     const cands: LabelCandidate[] = [];
+    // (G15.43) ที่ใต้เท้าของตัวที่ย้ายป้ายลงได้: อยู่รอบตัวผู้เล่น (PLAYER_ZONE) ไม่สตัน (ป้ายอยู่ใต้หลอดที่เท้าแล้ว)
+    // และหลอดไม่ได้ลงเท้าอยู่แล้ว (ตัวที่วิ่งมาบังหน้าเมจ) · ฝูงที่ไกลผู้เล่นใช้กติกาเดิม (G15.40: ป้ายไม่ซ่อน)
+    const feet = new Map<string, number>();
+    const players = [...this.players.values()];
+    const nearPlayer = (m: SlimeView): boolean => players.some((p) => Math.abs(m.x - p.x) <= PLAYER_ZONE.x && m.y - p.y >= -PLAYER_ZONE.above && m.y - p.y <= PLAYER_ZONE.below);
     for (const [id, m] of shown) {
       const spec = this.monsterLabelSpec(m, now, lowered.has(m));
       if (!spec) continue;
       const full = (this.labelWidth(ctx, spec.caption, spec.size) + spec.icon + 3 / UNIT) * s;
       const short = this.labelWidth(ctx, monsterLevelCaption(m.typeId, m.level) || spec.caption, spec.size) * s;
       const h = spec.icon * s;
+      const low = !lowered.has(m) && !m.stunLook(now) && nearPlayer(m) ? this.monsterLabelSpec(m, now, true)?.at : undefined;
+      if (low !== undefined) feet.set(id, low);
       const body = Math.hypot(mx - m.x, my - (m.y - toDemo(28)));
-      const onLabel = Math.abs(mx - m.x) <= full / 2 && Math.abs(my - spec.at) <= h / 2;
+      // ป้ายที่ย้ายลงแล้ว: เมาส์บนป้ายที่วาดอยู่หรือที่เดิมบนหัวก็นับ (เมาส์ค้างที่เดิมไม่ทำให้ป้ายเด้งขึ้นลง)
+      const on = (at: number): boolean => Math.abs(mx - m.x) <= full / 2 && Math.abs(my - at) <= h / 2;
+      const drawn = this.labelPlaces.get(id);
+      const onLabel = on(spec.at) || (drawn !== undefined && drawn.mode !== "hidden" && on(drawn.y));
       if ((onLabel || body < toDemo(44)) && body < hoverD) { hover = id; hoverD = body; }
       cands.push({ id, x: m.x, y: spec.at, full, short, h, rank: local ? Math.hypot(m.x - local.x, m.y - local.y) : 0, pinned: m.targeted });
     }
@@ -2381,16 +2396,28 @@ export class ArtWorld implements WorldRenderer {
       const k = 1 / UNIT;
       for (const p of this.players.values()) {
         const w = Math.max(103 * k, this.labelWidth(ctx, nameplateText(p), 18 * k) + 10 * k) * s;
-        const h = 38 * k * s;
-        reserved.push({ x: p.x - w / 2, y: p.y - 132 * k - (this.plateLiftOf.get(p) ?? 0) - h, w, h });
+        // (G15.40 รอบ 2) รวมหลอดมานาใต้ชื่อตัวเรา (+8) เหมือน drawNameplates
+        const h = (38 + (p.isSelf && overheadMpFraction(this.ownMp) !== undefined ? 8 : 0)) * k * s;
+        reserved.push({ x: p.x - w / 2, y: p.y - 132 * k - (this.plateLiftOf.get(p) ?? 0) - 38 * k * s, w, h });
       }
     }
-    return this.labelLayout.layout(cands, reserved, now, {
+    // (G15.43) ตัวผู้เล่นทุกคนก็ห้ามทับ (ป้ายชื่อปิดได้ ตัวไม่หาย)
+    const bodies: LabelBox[] = players.map((p) => ({ x: p.x - PLAYER_BODY.halfW, y: p.y - PLAYER_BODY.top, w: 2 * PLAYER_BODY.halfW, h: PLAYER_BODY.top + PLAYER_BODY.bottom }));
+    const gap = LABEL_LAYOUT.gapPx * px;
+    // (G15.43) ป้ายรอบตัวผู้เล่นที่ทับป้ายชื่อ ตัวผู้เล่น หรือป้ายอื่นแม้เหลือ "Lv. N" ย้ายลง (ตัดสินใน monster-labels.ts)
+    // บรรทัด: ใต้เท้ามอน หรือใต้เท้าผู้เล่นถ้าทับตัว · ห่างบรรทัดละป้ายใหญ่สุด (ตัวที่เล็ง) + gap
+    const step = (20 / UNIT) * s + gap;
+    for (const c of cands) {
+      const low = feet.get(c.id);
+      if (low !== undefined) c.lines = feetLines(c.x, low, c.pinned ? c.full : c.short, c.h, bodies, gap, step, FEET_LINES);
+    }
+    return this.labelLayout.place(cands, reserved.concat(bodies), now, {
       gap: LABEL_LAYOUT.gapPx * px,
       keep: LABEL_LAYOUT.keepPx * px,
       keepBonus: toDemo(LABEL_LAYOUT.keepBonusPx),
       shrinkS: LABEL_LAYOUT.shrinkS,
       growS: LABEL_LAYOUT.growS,
+      raiseS: LABEL_LAYOUT.raiseS,
     });
   }
 
@@ -2409,13 +2436,14 @@ export class ArtWorld implements WorldRenderer {
       // หลอด (slime.ts drawBar: กว้าง 70 กรอบ ±3 สูง 16 + 6 เมื่อมีโล่) · สตัน = ใต้เท้า · ตัวที่ลดป้ายลงเท้า = เลื่อนลง barOffset + 34
       const barY = stun ? m.y + 52 : below ? m.y + 34 : m.y - m.barOffset();
       out.push({ x: m.x - 38, y: barY - 3, w: 76, h: 16 + (m.shieldMax > 0 ? 6 : 0) });
-      if (names) {
+      const place = this.labelPlaces.get(id);
+      if (names && place?.mode !== "hidden") {
         const spec = this.monsterLabelSpec(m, now, below);
         if (spec) {
-          const short = this.labelModes.get(id) === "short" ? monsterLevelCaption(m.typeId, m.level) : "";
+          const short = place?.mode === "short" ? monsterLevelCaption(m.typeId, m.level) : "";
           const w = (short ? this.labelWidth(this.ctx, short, spec.size) : this.labelWidth(this.ctx, spec.caption, spec.size) + spec.icon + 3 / UNIT) * s;
           const h = spec.icon * s;
-          out.push({ x: m.x - w / 2, y: spec.at - h / 2, w, h });
+          out.push({ x: m.x - w / 2, y: (place?.y ?? spec.at) - h / 2, w, h });
         }
       }
       // คำ BREAK (break-fx.mjs ของ Codex): กลางตัว − 107 หน่วยภาพ กว้าง 132 สูง 30 ย่อขยาย max(0.75, สูง/95) · เผื่อจังหวะเด้ง
@@ -2440,10 +2468,11 @@ export class ArtWorld implements WorldRenderer {
   }
 
   /** ป้ายเต็ม = ไอคอนธาตุ + เลเวล + ชื่อ · ป้ายสั้น (G15.40) = "Lv. N" สีตามระดับอันตรายเหมือนป้ายเต็ม */
-  private drawMonsterLabel(ctx: CanvasRenderingContext2D, m: SlimeView, now: number, below: boolean, mode: LabelMode): void {
+  private drawMonsterLabel(ctx: CanvasRenderingContext2D, m: SlimeView, now: number, below: boolean, mode: LabelMode, y?: number): void {
     const spec = this.monsterLabelSpec(m, now, below);
     if (!spec) return;
-    const { at, size, icon, selected } = spec;
+    const { size, icon, selected } = spec;
+    const at = y ?? spec.at;
     const short = mode === "short" ? monsterLevelCaption(m.typeId, m.level) : "";
     const caption = short || spec.caption;
     const color = monsterNameColor(m.typeId, m.level);
@@ -2461,6 +2490,18 @@ export class ArtWorld implements WorldRenderer {
 }
 
 const V34_INK = "#36251e";
+/**
+ * (G15.43 แชมป์ 25 ธ.ค. 2026) ตัวผู้เล่นที่ป้ายมอนห้ามทับ (หน่วยเดโมจากเท้า): วัดจากภาพจอ 1366×768 ซูม 0.805
+ * หัวอยู่ใต้ป้ายชื่อ (ขอบล่าง −107) · กว้าง ~54 px จอรวมดาบ · เงาใต้เท้า ~6
+ */
+const PLAYER_BODY = { halfW: 30, top: 102, bottom: 6 } as const;
+/** ป้ายที่ย้ายลงของตัวที่เล็ง/เมาส์ชี้หาบรรทัดว่างได้กี่บรรทัด (ตัวอื่นใช้ MOVED_LINES ใน monster-labels.ts) */
+const FEET_LINES = 8;
+/**
+ * มอนรอบตัวผู้เล่นที่ป้ายย้ายลงหรือซ่อนได้ (หน่วยเดโมจากเท้าผู้เล่น): ป้ายบนหัวของตัวที่หลังเรา 80 ถึงหน้าเรา 130 อาจทับป้ายชื่อหรือตัวเรา
+ * กว้าง 150 ≈ 150 px จอที่ 1366×768 · นอกเขตนี้ป้ายอยู่บนหัวและไม่ซ่อน (G15.40)
+ */
+const PLAYER_ZONE = { x: 150, above: 80, below: 130 } as const;
 
 /**
  * (V80 กล้องของทีม ก) ป้ายที่ผูกกับโลกแต่คงขนาดบนจอ: ย่อ/ขยายรอบจุดยึด (ax, ay) ด้วย 1/ซูม
