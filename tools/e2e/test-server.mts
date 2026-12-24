@@ -50,7 +50,7 @@ import { CharacterEntry } from "../../packages/server/src/auth/character-entry.t
 import { tutorialFromEnv, tutorialServices } from "../../packages/server/src/tutorial/tutorial-switch.ts";
 import { configureEntry, GAME_NEW_CHARACTER_MAP } from "../../packages/server/src/world/entry.ts";
 import { MEADOW_DROPS } from "../../packages/shared/src/data/youngleaf.ts";
-import { ITEM } from "../../packages/shared/src/data/items.ts";
+import { ITEM, STARTER_ARMS, STARTER_POTIONS } from "../../packages/shared/src/data/items.ts";
 
 const args = process.argv.slice(2);
 const opt = (name: string, fallback: string): string => {
@@ -206,9 +206,13 @@ if (give.length > 0 || giveFor || jobLevelFor || trainingPrefix || levelFor) {
   const setJobLevel = db.prepare("UPDATE players SET job_level = ?, job_exp = 0 WHERE player_id = ? AND job_level = 1 AND job_exp = 0");
   const save = durable.save;
   const loadOrCreate = save.loadOrCreatePlayer.bind(save);
+  // (G7.116) ตัว Novice ใหม่มีดาบ โล่ และยาเริ่มเกมติดตัวแล้ว: ของชุดนั้นยังนับว่าเป็นตัวใหม่ · จัดของให้ครั้งเดียวต่อโปรเซส
+  const starterKit = new Set<string>([...STARTER_ARMS.map(([, id]) => id), ...STARTER_POTIONS.map(([id]) => id)]);
+  const prepared = new Set<string>();
   save.loadOrCreatePlayer = async (playerKey, name) => {
     const p = await loadOrCreate(playerKey, name);
-    if (p.level === 1 && p.exp === 0 && (await save.getInventory(p.playerId)).length === 0) {
+    if (p.level === 1 && p.exp === 0 && !prepared.has(p.playerId) && (await save.getInventory(p.playerId)).every((i) => starterKit.has(i.itemTypeId))) {
+      prepared.add(p.playerId);
       // ชนิดเดียวกันซ้ำ = คนละกอง (รอบ 11: ทดสอบขายหลายกองในตะกร้าเดียว) · กองแรกใช้รหัสเดิม
       if (forgeTest || (trainingPrefix && name.startsWith(trainingPrefix))) {
         db.prepare("UPDATE players SET level = 10 WHERE player_id = ?").run(p.playerId);
