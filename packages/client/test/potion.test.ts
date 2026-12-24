@@ -34,6 +34,7 @@ test("(รอบ 2) สินค้าของแม่ค้าน้ำยา
     { itemTypeId: ITEM.mpPotionS, price: 5 },
     { itemTypeId: ITEM.mpPotionM, price: 18 },
     { itemTypeId: ITEM.mpPotionL, price: 42 },
+    { itemTypeId: ITEM.dawnDrop, price: 100 }, // (G7.117) หยาดรุ่งอรุณ
   ]);
   assert.equal(SHOP_STOCK["town-buyer"], undefined, "ร้านรับซื้อเลิกขายยา");
 });

@@ -35,7 +35,7 @@ import { serverStats } from "../../packages/server/src/beta/instrument.ts";
 import { createDurableServices } from "../../packages/server/src/persistence/index.ts";
 import { startPickupSweeper, type FailedPickupPruner } from "../../packages/server/src/persistence/pickup-sweeper.ts";
 import { CommitTiming, activeCommitTiming } from "../../packages/server/src/persistence/commit-timing.ts";
-import { botIndex, mapSlot } from "./start-maps.mts";
+import { botIndex, botStartMap, mapSlot } from "./start-maps.mts";
 
 const args = process.argv.slice(2);
 const opt = (name: string, fallback: string): string => {
@@ -123,6 +123,8 @@ const cfg = readBetaConfig({
 const durable = createDurableServices(saveFile, {
   sqlite: { synchronous: sync, ...(args.includes("--commit-timing") ? { commitTiming: new CommitTiming() } : {}) },
 });
+/** บอทในทุ่ง (playerId) */
+const fieldBots = new Set<string>();
 // จำชื่อของแต่ละ playerId ตอนโหลดตัวละคร เพื่อเลือกแมพเริ่มของตัวละครใหม่
 const names = new Map<string, string>();
 /** (G18.70) แมพเริ่มของบอทในทุ่งเมื่อ --field-map มีหลายแมพ */
@@ -133,6 +135,7 @@ durable.save.loadOrCreatePlayer = async (playerKey, name) => {
   names.set(p.playerId, name);
   const index = botIndex(playerKey);
   if (index !== undefined && !name.startsWith(townPrefix)) {
+    fieldBots.add(p.playerId);
     const map = fieldMaps.length ? fieldMaps[mapSlot(index, fieldMaps.length)]! : "meadow-01";
     if (fieldMaps.length > 1) starts.set(p.playerId, map);
     const want = botLevel === "auto" ? Math.min(MAX_LEVEL, AUTO_LEVEL[map] ?? MAX_LEVEL) : botLevel ? Number(botLevel) : 1;
@@ -143,7 +146,12 @@ durable.save.loadOrCreatePlayer = async (playerKey, name) => {
 const base = durable.world;
 const world: WorldStore = {
   setLastMap: (playerId, m) => base.setLastMap(playerId, m),
-  getLastMap: async (playerId) => (await base.getLastMap(playerId)) ?? (names.get(playerId)?.startsWith(townPrefix) ? TOWN_MAP_ID : (starts.get(playerId) ?? fieldMaps[0] ?? null)),
+  getLastMap: async (playerId) => {
+    const saved = await base.getLastMap(playerId);
+    const start = starts.get(playerId) ?? fieldMaps[0] ?? null;
+    if (fieldBots.has(playerId)) return botStartMap(saved, start, TOWN_MAP_ID);
+    return saved ?? (names.get(playerId)?.startsWith(townPrefix) ? TOWN_MAP_ID : start);
+  },
   getQuests: (playerId) => base.getQuests(playerId),
   advanceQuest: (input) => base.advanceQuest(input),
 };

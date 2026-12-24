@@ -53,6 +53,8 @@ export const EXTRA_ITEM_ICONS: Readonly<Record<string, string>> = {
   [ITEM.mpPotionS]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/mp-s.png`,
   [ITEM.mpPotionM]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/mp-m.png`,
   [ITEM.mpPotionL]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/mp-l.png`,
+  // (G7.117) หยาดรุ่งอรุณยังไม่มีภาพ ใช้ป้าย unknown ของ V97 ไปก่อน · ได้ dawn-drop.png แล้ววางใน public/art/v93-extra/ และเปิดบรรทัดนี้
+  // [ITEM.dawnDrop]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/dawn-drop.png`,
   // ชุด 03 ใช้ PNG ที่รับแล้วในทางเดินใหม่เพื่อหลีกเลี่ยงแคช V93
   ...Object.fromEntries(
     EQUIPMENT_ITEM_IDS.filter(type => !Object.hasOwn(forestIcons, type) && !ICONS_PENDING.includes(type)).map((type) => {

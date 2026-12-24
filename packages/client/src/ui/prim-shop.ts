@@ -24,6 +24,7 @@ const notes: Record<string, string> = {
   [ITEM.mpPotionS]: "เติมมานาระหว่างต่อสู้ ลากขวดยาจากกระเป๋าไปวางบนแถบลัดเพื่อใช้ได้ทันที",
   [ITEM.mpPotionM]: "เหมาะกับการใช้สกิลต่อเนื่อง ฟื้นได้ไม่เกิน MP สูงสุด",
   [ITEM.mpPotionL]: "ใช้เมื่อมานาใกล้หมดและต้องร่ายสกิลต่อ ฟื้นได้ไม่เกิน MP สูงสุด",
+  [ITEM.dawnDrop]: "พกติดกระเป๋าไว้ ล้มเมื่อไรใช้ลุกขึ้นตรงนั้นได้ทันที เลือดและมานาเต็ม",
 };
 
 function text(parent: HTMLElement, label: string, cls = "", tag: "b" | "small" | "span" | "strong" = "span") {
@@ -68,7 +69,7 @@ function info(parent: HTMLElement, id: string) {
 
 export function buyDetails(parent: HTMLElement, s: CartSource, qty: number, max: number, update: (n: number) => void, add: () => void) {
   const price = el("div", "prim-price", info(parent, s.itemTypeId));
-  text(price, "ราคาต่อขวด", "", "small");
+  text(price, consumableOf(s.itemTypeId) ? "ราคาต่อขวด" : "ราคาต่อชิ้น", "", "small");
   const cost = el("div", "prim-row", price);
   itemIcon(ITEM.coin, cost, 20);
   text(cost, String(s.price), "", "b");

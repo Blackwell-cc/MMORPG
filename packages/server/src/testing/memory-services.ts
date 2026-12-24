@@ -57,6 +57,10 @@ export function createMemoryServices(): ServerServices {
       }
       return { ...p };
     },
+    async applyDeathLoss({ playerId, level, exp }) {
+      const p = players.get(playerId);
+      if (p && p.level === level && exp < p.exp) p.exp = exp;
+    },
     async getInventory(playerId) {
       return (bags.get(playerId) ?? []).map((s) => ({ ...s }));
     },
