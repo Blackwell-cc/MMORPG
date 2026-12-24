@@ -600,7 +600,7 @@ export class V88Windows {
     place(panel, gx, gy, V97_GLADE.size[0], V97_GLADE.size[1]);
     // (G9.85) ฉากหลัง (700 kB) ตั้งตอนเปิดหน้าต่าง หลังภาพเล็กกับไอคอนของหน้าต่างมาครบ (showGlade) · ระหว่างรอเป็นสีพื้น (C.grass)
     const name = el("b", "v88-hero-name d2-abs", panel);
-    place(name, 75, 12, 220, 34);
+    place(name, 81, 12, 208, 34);
     const cls = el("span", "v88-hero-cls d2-abs", panel);
     place(cls, 75, 46, 220, 24);
     const [fx, fy] = V97_GLADE.foot;

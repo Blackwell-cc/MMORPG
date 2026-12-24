@@ -1618,7 +1618,8 @@ export function ensureStyle(): void {
 .d2-panel::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:1px solid transparent;border-image:var(--d2-board)}
 .d2-stage [data-smooth="1"]::before{border:none!important;background:var(--panel-surface) center/100% 100% no-repeat}
 [data-grade]>.gear-frame{position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:9px;box-shadow:inset 0 0 0 2px var(--quality),0 2px 4px #02142150}
-[data-grade].d2-card>.gear-frame{inset:4px auto auto 4px;width:55px;height:55px}
+[data-grade].d2-card>.gear-frame{inset:5px auto auto 37.5px;width:50px;height:50px}
+[data-grade].d2-card>.d2-card-ico{position:absolute}
 [data-grade]:not(.d2-card)::before{content:none!important}
 [data-grade]:not(.d2-card){isolation:isolate;border-radius:9px;background:radial-gradient(ellipse at 52% 48%,color-mix(in srgb,var(--quality) 42%,#182133) 0%,#1b2537 80%)!important}
 [data-grade] .gear-frame::before,[data-grade] .gear-frame::after{position:absolute;display:block;z-index:3;font:bold 13px/16px Arial,sans-serif}

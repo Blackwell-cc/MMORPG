@@ -880,9 +880,9 @@ function css(): string {
 .frd-icon{display:inline-block;flex:none;width:28px;height:28px;background:url(${icons}) 0 0/500% 500% no-repeat}
 .frd-icon.big{width:43px;height:43px}
 .frd-panel{position:absolute;z-index:42;width:${P.width}px;height:${P.height}px;transform:scale(var(--zoom,1));transform-origin:100% 0;display:flex;flex-direction:column;border-radius:17px;background:linear-gradient(120deg,#fff4d8,#f7e7bd);border:2px solid #e7b363;box-shadow:0 0 0 4px #142723,0 5px 0 4px #3d271f,0 15px 32px #0c1a19aa;overflow:hidden}
-.frd-head{display:flex;align-items:center;gap:12px;height:68px;flex:none;padding:0 22px;background:linear-gradient(#245549,#133a36);color:#fff4d9;border-bottom:2px solid #cb9550}
-.frd-head h2{margin:0;font-size:27px;font-weight:600}
-.frd-online{margin-left:auto;margin-right:9px;display:flex;align-items:center;gap:9px;font-size:16px;color:#d9f6cd}
+.frd-head{display:flex;align-items:center;gap:10px;height:68px;flex:none;padding:0 14px 0 18px;background:linear-gradient(#245549,#133a36);color:#fff4d9;border-bottom:2px solid #cb9550}
+.frd-head h2{margin:0;font-size:25px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frd-online{margin-left:auto;margin-right:2px;flex:none;white-space:nowrap;display:flex;align-items:center;gap:7px;font-size:16px;color:#d9f6cd}
 .frd-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:radial-gradient(at 40% 20%,#adfa80,#45b264 63%);border:1px solid #246644}
 .frd-x{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:#fff1c8!important;border:2px solid #513415!important;color:#432e24!important;font-size:25px!important;line-height:1}
 .frd-tabs{display:flex;gap:4px;padding:4px;margin:16px 18px 0;flex:none;background:#e6d1a4;border-radius:10px;border:1px solid #c99f65;font-weight:600}
@@ -923,6 +923,7 @@ function css(): string {
 .frd-row.online .frd-job,.frd-area{font-size:14px;line-height:1.42}
 .frd-area{display:flex;align-items:center;gap:5px;color:#226052;overflow:hidden;text-overflow:ellipsis}
 .frd-area svg{color:#b36b21;flex:none}
+.frd-area>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .frd-row.off strong,.frd-row.off .frd-job,.frd-row.off small{color:#786d5f}
 .frd-quick{width:124px;flex:none;display:flex;flex-direction:column;justify-content:center}
 .frd-quick.off{flex-direction:row;align-items:center;justify-content:flex-end;gap:6px;width:auto}

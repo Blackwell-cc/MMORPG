@@ -69,8 +69,11 @@
 .prim>.prim-hide,.prim.buying>.d2-auto,.prim.buying>.d2-gear{display:none!important}
 .prim .d2-auto{left:34px!important;top:663px!important}
 .prim .d2-gear{left:178px!important;top:663px!important}
+/* (G15.34) กล่องตั้งค่าเลือกอัตโนมัติเปิดเหนือปุ่มล่าง · กรอบเกรดอุปกรณ์ล้อมไอคอนกลางการ์ด ไม่ทับชื่อ */
+.prim .v97-auto{left:34px!important;top:459px!important}
+.prim [data-grade].d2-card>.gear-frame{left:calc(50% - 31px);top:5px;width:62px;height:62px}
 .prim.selling .d2-detail{display:none}
-.d2-merchant.prim-merchant>img{object-fit:contain;width:92px!important;height:94px!important;top:7px!important;left:19px!important}
+.d2-merchant.prim-merchant>img{object-fit:contain;width:88px!important;height:90px!important;top:4px!important;left:21px!important}
 .prim-shade{pointer-events:auto}
 
 .prim-recipe:last-child{margin-bottom:0}

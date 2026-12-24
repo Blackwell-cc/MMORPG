@@ -27,6 +27,8 @@ function shortName(id: string, name: string): string {
 
 /** (G4.26) แถบเงินแบบกว้าง: สูง 58 + ระยะห่างล่าง 6 (ตรงกับ auto-window.css) */
 const MONEY_ROW = 64;
+/** (G15.34) แถวปุ่มเริ่ม/กลับบนพื้นครีม เหนือแถบเขียวล่าง (ปุ่มสูง 42 + ช่องบนล่าง) */
+const ACTION_ROW = 53;
 
 export interface AutoWindowContext {
   config: AutoChoice;
@@ -164,7 +166,7 @@ export class AutoWindow {
     const height = Math.max(1, window.innerHeight - 12);
     const narrow = width < 750 && height > width;
     // (G4.26) แบบกว้างสูงขึ้นเท่าแถบเงิน (สูงคงที่ MONEY_ROW) ตัวหน้าต่างจึงเหลือที่เท่าเดิม ไม่ต้องเลื่อน · จอเตี้ยกว่านี้ย่อทั้งแผ่นแทน
-    const tall = 700 + MONEY_ROW;
+    const tall = 700 + MONEY_ROW + ACTION_ROW;
     const scale = Math.min(1, width / (narrow ? 590 : 1176), height / (narrow ? 540 : tall));
     const sheet = this.dialog.querySelector<HTMLElement>(".au-sheet")!;
     sheet.style.zoom = String(scale);
