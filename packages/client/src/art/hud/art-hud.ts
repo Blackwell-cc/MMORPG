@@ -219,8 +219,6 @@ const SLOTS: readonly SlotDef[] = [
   ...HOTBAR_KEYS.map((n, i): SlotDef => ({ kind: "slot", tint: "#273638", key: n, name: TH.r8.emptySlot(n), hint: TH.hotbar.emptyHint(n), combat: false, box: slotBox(i) })),
 ];
 
-/** ช่องที่ Q ใช้สกิล (หัวหน้าตกลง: Q = สกิลช่อง 1) */
-const QUICK_SKILL_KEY = "1";
 /** สีพื้นช่องที่มีสกิล (สีช่อง Q เดิมของ V34) */
 const SKILL_TINT = "#9c4129";
 
@@ -379,7 +377,7 @@ export class ArtHud implements HudView {
   private perfKey = "";
   private tipSlot = -1;
   private layoutNow?: HudLayout;
-  /** (ร้านยารอบ 2) ยาบนช่อง 3–7 ตามปุ่ม · ลากจากกระเป๋า/ช่อง (ui/hotbar-drag.ts) */
+  /** (ร้านยารอบ 2) ยาบนช่อง 1–8 ตามปุ่ม (G2.12) · ลากจากกระเป๋า/ช่อง (ui/hotbar-drag.ts) */
   private itemFaces = new Map<string, ItemSlotFace>();
   private itemFacesKey = "";
   private itemDropHandler: ((drop: { from: string; itemTypeId: string; to: string | undefined }) => void) | undefined;
@@ -608,7 +606,7 @@ export class ArtHud implements HudView {
       maxStack: (id) => ITEM_TYPES[id]?.maxStack ?? 1,
       notice: (text, tone) => this.notice(text, tone),
     });
-    // (ร้านยารอบ 2) ลากยาจากกระเป๋า V88 ไปวางช่อง 3–7 · ของอื่นลากไม่ได้ (คลิกยังเปิดรายละเอียด)
+    // (ร้านยารอบ 2) ลากยาจากกระเป๋า V88 ไปวางช่อง 1–8 (G2.12) · ของอื่นลากไม่ได้ (คลิกยังเปิดรายละเอียด)
     // (ลูกทีม ง เฟส 2) ตัวลากเดียวกันลากสกิลด้วย: ยาไปทางเดิม (onItemSlotDrop) สกิลไป onSkillSlotDrop
     this.itemDrag = new HotbarDrag(this.root, {
       slotAt: (x, y) => this.itemSlotAt(x, y),
@@ -780,7 +778,7 @@ export class ArtHud implements HudView {
     this.hotbarDirty = true;
   }
 
-  /** (ร้านยารอบ 2) หน้าช่องยา 3–7 · วาดใหม่เมื่อเปลี่ยน (คูลดาวน์เปลี่ยนทุกเฟรมระหว่างนับ) */
+  /** (ร้านยารอบ 2) หน้าช่องยา 1–8 · วาดใหม่เมื่อเปลี่ยน (คูลดาวน์เปลี่ยนทุกเฟรมระหว่างนับ) */
   setItemSlots(faces: ItemSlotFace[]): void {
     const key = faces.map((f) => `${f.key}|${f.itemTypeId}|${f.count}|${f.dim ? 1 : 0}|${cooldownKey(f.cooldown)}`).join(";");
     if (key === this.itemFacesKey) return;
@@ -802,7 +800,7 @@ export class ArtHud implements HudView {
     if (this.volleyRank) SLOTS.forEach((slot,i) => {
       if (slot.kind!=="slot") return;
       const face = this.skillFaces.get(slot.key);
-      const label = face ? `${face.name} Lv. ${this.archerRanks[face.skillId] ?? 0} · ${slot.key==="1" ? "Q หรือ 1" : slot.key}` : `${slot.name} · ${slot.hint}`;
+      const label = face ? `${face.name} Lv. ${this.archerRanks[face.skillId] ?? 0} · ${slot.key}` : `${slot.name} · ${slot.hint}`;
       this.slotButtons[i]?.setAttribute("aria-label",label);
     });
     this.hotbarDirty = true;
@@ -1510,11 +1508,7 @@ export class ArtHud implements HudView {
     const kw = Math.max(25, P.measure(d.key, 18) + 10);
     P.box(x - 2, y - 5, kw, 24, 6, CREAM, INK);
     P.num(d.key, x - 2 + kw / 2, y + 6, 18, INK);
-    // Q ใช้สกิลช่อง 1 (หัวหน้าตกลง) · ป้าย Q เล็กมุมขวาล่าง (มุมซ้ายล่างโดนใบไม้ของกรอบบัง · สกิลไม่มีจำนวน มุมนี้ว่าง)
-    if (skill && d.key === QUICK_SKILL_KEY) {
-      P.box(x + d.box.w - 20, y + h - 19, 22, 20, 6, CREAM, INK);
-      P.num(TH.r8.sweepKey, x + d.box.w - 9, y + h - 9, 15, INK);
-    }
+    // (G2.12 เจ้าของสั่ง 25 ธ.ค.) เลิกปุ่ม Q: ไม่มีป้าย Q มุมช่อง 1 แล้วของกรอบบัง · สกิลไม่มีจำนวน มุมนี้ว่าง)
     c.globalAlpha = 1;
   }
 
@@ -1642,7 +1636,7 @@ export class ArtHud implements HudView {
       name.textContent = this.stats.rangedPortrait.job === "Archer" ? "ลูกศรแสงขาว" : "ลูกพลังเวท";
       hint.textContent = this.volleyRank && d.kind === "basic"
         ? `ระยะยิงก่อนบัฟ ${archerRange({sightRank:this.archerRanks[SIGHT.id] ?? 0},0)} · คลิกล็อกเป้า · Esc เลิกล็อก`
-        : "คลิกมอนสเตอร์เพื่อล็อกยิง · Q เลือกตัวใกล้ · Esc เลิกล็อก";
+        : "คลิกมอนสเตอร์เพื่อล็อกยิง · Esc เลิกล็อก";
     }
     if (this.volleyRank && d.kind === "slot") {
       const skill = this.skillFaces.get(d.key);
@@ -1659,7 +1653,7 @@ export class ArtHud implements HudView {
           : def.id===RAIN.id ? `ฝนศร ${FIRE_RAIN.waves} ระลอก · รอ ${ARCHER_RAIN.cooldownMs/1000} วิ`
           : def.id===BRAND.id ? `ระเบิดสูงสุด ${FIRE_BRAND.targets} ตัว · รอ ${ARCHER_BRAND.cooldownMs/1000} วิ` : "กดค้างเพื่อยิงต่อเนื่อง";
         name.textContent = def.name + " · Lv. " + rank;
-        hint.textContent = `${d.key==="1" ? "Q หรือ 1" : d.key} · ${info} · ${def.mpCost} MP`;
+        hint.textContent = `${d.key} · ${info} · ${def.mpCost} MP`;
       }
     }
     this.tip.replaceChildren(name, hint);

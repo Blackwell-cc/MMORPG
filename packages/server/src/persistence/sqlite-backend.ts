@@ -48,7 +48,7 @@ import { CLASS_ARMS, ITEM, ITEM_TYPES, STARTER_ARMS, STARTER_POTIONS } from "@up
 import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import { FIRST_CLASSES, NOVICE } from "@upclass/shared/data/novice.ts";
-import type { FirstClassCommit, FirstClassOutcome } from "./types.ts";
+import type { FirstClassCommit, FirstClassOutcome, SkillResetCommit, SkillResetOutcome } from "./types.ts";
 import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/growth.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
 import { applyJobExpGain } from "@upclass/shared/rules/growth.ts";
@@ -1227,6 +1227,9 @@ class SqliteSaveBackend implements SaveBackend {
         .run(input.jobId,Date.now(),input.playerId,NOVICE.changeLevel);
       if(Number(changed.changes)!==1)throw new Error("Class compare-and-set failed");
       for(const [slot,row]of stow)this.#unequipRow(input.playerId,slot,row);
+      // (G5.81 แชมป์ ทีม H) แต้มที่ลงตอนเป็น Novice หายไปกับผัง Novice (รวมแต้ม Warrior ที่ลงก่อน G5.81 ซึ่งผัง Novice คืนให้แล้ว)
+      // อาชีพใหม่เริ่มที่ Job 1 แต้ม 0 แล้วได้แต้มตาม Job Lv เท่าวันนี้พอดี
+      this.#db.prepare("DELETE FROM skill_ranks WHERE player_id=?").run(input.playerId);
       this.#classArm(input.playerId,input.jobId,Date.now());
       return{ok:true,repeated:false,growth:load()};
     });
@@ -1284,6 +1287,39 @@ class SqliteSaveBackend implements SaveBackend {
       }
       this.#q.insertGrowthRequest.run(playerId, "skills", requestId, JSON.stringify(decision.ranks), decision.spent, now);
       return { repeated: false, decision, record: this.#growthRecord(playerId, row) };
+    });
+  }
+
+  /** (G4.8 แชมป์ ทีม H) คืนแต้มสกิลทั้งหมด + หักตั๋วคืนวิชาในรายการเดียว · ผลจดใน skill_reset_requests (ตารางเดิม ไม่เพิ่มรุ่นฐานข้อมูล) */
+  async resetSkills(input: SkillResetCommit): Promise<SkillResetOutcome> {
+    this.#assertOpen();
+    const { playerId, requestId } = input;
+    assertText(playerId, "playerId");
+    assertText(requestId, "requestId");
+    return this.#transaction("resetSkills", (): SkillResetOutcome => {
+      const row = this.#q.growthOf.get(playerId);
+      if (!row) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+      const current = this.#growthRecord(playerId, row);
+      const prior = this.#db.prepare("SELECT applied_json FROM skill_reset_requests WHERE player_id=? AND request_id=?").get(playerId, requestId);
+      if (prior) {
+        const done = (JSON.parse(str(prior, "applied_json")) as { reset?: { refunded?: number; ticketUsed?: boolean } }).reset;
+        return { repeated: true, refunded: done?.refunded ?? 0, ticketUsed: done?.ticketUsed === true, record: current };
+      }
+      const decision = input.decide(current);
+      if (!decision.ok) return { repeated: false, decision, ticketUsed: false, record: current };
+      let ticketUsed = false;
+      if (decision.ticket) {
+        const stack = this.#q.useTarget.get(playerId, decision.ticket);
+        if (!stack) return { repeated: false, decision: { ok: false, reason: "no-ticket" }, ticketUsed: false, record: current };
+        const stackId = str(stack, "stack_id");
+        if (int(stack, "qty") === 1) this.#q.deleteStack.run(stackId);
+        else this.#q.takeQty.run(1, stackId);
+        ticketUsed = true;
+      }
+      this.#db.prepare("DELETE FROM skill_ranks WHERE player_id=?").run(playerId);
+      this.#db.prepare("INSERT INTO skill_reset_requests (player_id,request_id,applied_json) VALUES (?,?,?)")
+        .run(playerId, requestId, JSON.stringify({ reset: { refunded: decision.refunded, ticketUsed } }));
+      return { repeated: false, decision, ticketUsed, record: this.#growthRecord(playerId, row) };
     });
   }
 

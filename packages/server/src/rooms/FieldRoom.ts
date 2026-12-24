@@ -84,6 +84,9 @@ import { noviceModeOn } from "../growth/novice-mode.ts";
 import { noviceDefenseFactor, noviceClassOf, monsterArmorFactor } from "@upclass/shared/rules/novice.ts";
 import { attackRate, castTimeFactor, speedsUp } from "@upclass/shared/rules/attack-speed.ts";
 import { changeFirstClass } from "../growth/change-job.ts";
+import { resetSkillPoints } from "../growth/skill-reset.ts";
+import { NOVICE_SKILL_BOOK, noviceSkillDamage } from "@upclass/shared/data/novice-skills.ts";
+import { isClassSkill, NOVICE_BREATH, NOVICE_SLASH, NOVICE_VIGOR, noviceSkillForMove } from "@upclass/shared/rules/novice-skills.ts";
 import { seatMpRegen } from "../growth/combat-stats.ts";
 // (ลูกทีม ก 14 ธ.ค. ขั้น 2) มานาและ Job EXP จากการล่า · ตัวเลขอยู่ใน data/growth.ts
 import { bonusMove, bonusTier, guardSpeed, WARRIOR_BONUS_RULES as B } from "@upclass/shared/data/warrior-bonuses.ts";
@@ -372,6 +375,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     [C2S.allocateStats]: (client: Client, msg: unknown) => this.handleGrowth("stats", client, msg),
     [C2S.changeJob]: (client: Client, msg: unknown) => this.handleClassChange(client,msg),
     [C2S.learnSkills]: (client: Client, msg: unknown) => this.handleGrowth("skills", client, msg),
+    [C2S.resetSkills]: (client: Client, msg: unknown) => this.handleResetSkills(client, msg),
     // (แชมป์ 16 ธ.ค. G1.2) ตั้งชื่อตอนเข้าเกมครั้งแรก ทั้งเมืองและทุ่ง
     [C2S.chooseName]: (client: Client, msg: unknown) => this.handleName(client, msg),
     // (G18.69) จุดเกิดมอนทั้งแมพ: เครื่องผู้เล่นขอครั้งเดียวต่อห้อง · ตอบไม่ถี่กว่า 5 วินาทีต่อคน (กันขอซ้ำเพื่อดึงข้อมูลไม่หยุด)
@@ -830,7 +834,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
     this.now = this.readClock();
-    const msg = parseAttack(raw);
+    let msg = parseAttack(raw);
     if (!msg) return this.reject(client, requestIdOf(raw), "bad-request");
     // requestId เดิมไม่ทำซ้ำ ไม่ตอบซ้ำ (ส่งซ้ำเพราะเน็ตไม่ดีแล้วต้องไม่ได้ตีสองครั้ง)
     if (!rt.requests.remember(msg.requestId)) return;
@@ -839,6 +843,18 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (this.isGettingUp(rt.state)) return this.reject(client, msg.requestId, "getting-up");
     // ได้ตั๋วย้ายแมพแล้ว: ยืนรอเปลี่ยนห้อง ตีไม่ได้
     if (this.exits.isFrozen(rt.playerId, this.now)) return this.reject(client, msg.requestId, REJECT_TRANSFERRING);
+    // (G5.81 แชมป์ ทีม H) Novice ใช้ได้เฉพาะสกิล Novice: สกิลอาชีพ = class-locked · ฟันฉับ/โล่ผลักเล่นท่าดาบกวาด/กระแทกโล่เดิม
+    // (ระดับ มานา ดาเมจ คิดจากสกิล Novice ผ่าน skillRank skillCost) · พักหายใจลึก = ฟื้นเลือดทันที
+    if (rt.growth.noviceTree && msg.kind === "skill") {
+      // รหัสท่าเดิมที่สกิล Novice ใช้ (warrior.skill1 → ฟันฉับ · warrior.bash → โล่ผลัก) นับเป็นสกิล Novice: ช่องลัดและ AUTO รุ่นเก่ายังใช้ได้
+      const id = msg.skillId ?? NOVICE_SLASH;
+      const def = NOVICE_SKILL_BOOK.get(id) ?? noviceSkillForMove(id);
+      if (!def) return this.reject(client, msg.requestId, isClassSkill(id) || WARRIOR_SKILLS[id] ? "class-locked" : "unknown-skill");
+      if (def.kind !== "active") return this.reject(client, msg.requestId, "unknown-skill");
+      if (this.skillRank(rt, def.id) < 1) return this.reject(client, msg.requestId, "not-learned");
+      if (def.id === NOVICE_BREATH) return this.castBreath(client, rt, msg.requestId);
+      msg = { ...msg, skillId: def.move! };
+    }
     // Instant buffs have independent clocks and never replace a buffered arrow.
     if (rt.state.archerTrial && msg.kind === "skill" && (msg.skillId === WING.id || msg.skillId === BURST.id || msg.skillId === ROOTS.id)) {
       const p = rt.state;
@@ -881,7 +897,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
     }
     // (ลูกทีม ก 14 ธ.ค. ขั้น 2) มานาไม่พอ: ไม่รับเข้าคิว (ตรวจก่อนคูลดาวน์และ busy) · หักจริงตอนท่าเริ่มใน startAttack
-    if (msg.kind === "skill" && (experimental ? rt.growth.mp < experimental.mp : !canPayMp(rt.growth.mp, msg.skillId ?? WARRIOR_SKILL1.moveId)))
+    if (msg.kind === "skill" && (experimental ? rt.growth.mp < experimental.mp : rt.growth.mp < this.skillCost(rt, msg.skillId ?? WARRIOR_SKILL1.moveId)))
       return this.reject(client, msg.requestId, REJECT_NO_MP);
 
     this.flushBuffered(rt);
@@ -1243,7 +1259,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       // ไม่มีมอนในระยะ: ยังฟันได้ (ฟันวืด) แต่ไม่มีจังหวะโดนให้ตัดสิน
       if (target) {
         event.targetId = target.id;
-        this.pendingHits.push({ cast: new CastProgress(0), at: event.resolvesAt, actionId, hitIndex: 0, sessionId: rt.sessionId, move, beat, push: beat.push / speed, targetId: target.id, angle: p.facing });
+        // (G5.81) มือใหม่ไฟแรง (ติดตัว Novice): ตีธรรมดาแรงขึ้นตามเปอร์เซ็นต์ของระดับ
+        const vigor = rt.growth.noviceValue(NOVICE_VIGOR);
+        this.pendingHits.push({ cast: new CastProgress(0), at: event.resolvesAt, actionId, hitIndex: 0, sessionId: rt.sessionId, move, beat, push: beat.push / speed, targetId: target.id, angle: p.facing,
+          ...(vigor ? { baseDamage: Math.round(beat.damage * (100 + vigor) / 100) } : {}) });
       }
     } else {
       const base = WARRIOR_SKILLS[msg.skillId ?? WARRIOR_SKILL1.moveId]!;
@@ -1263,7 +1282,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         skillReach(move) + (bash ? SHIELD_ADVANCE.distance : 0), msg.targetId,
         bash ? 0 : WARRIOR_COMBAT.reachTolerance) : undefined;
       const angle = target ? angleTo(p, target) : aimAngle;
-      const baseDamage = warriorSkillDamage(move.moveId, rank, move.beats[0]?.damage ?? 0);
+      const novice = rt.growth.noviceTree ? noviceSkillForMove(move.moveId) : undefined;
+      // (G5.81) ฟันฉับ/โล่ผลัก: ดาเมจตามตาราง Novice (ฟังก์ชันเดียวกับที่หน้าต่างสกิลโชว์)
+      const baseDamage = novice ? noviceSkillDamage(novice.id, rank) ?? 0
+        : warriorSkillDamage(move.moveId, rank, move.beats[0]?.damage ?? 0);
       p.facing = angle;
       rt.comboIndex = null;
       rt.actionEndsAt = startAt + move.durationMs;
@@ -1296,8 +1318,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   /** หักมานาของสกิล (พอ = หักแล้วคืน true · ไม่พอ = ไม่หัก คืน false) ห้องส่ง S2C.growth ท้ายรอบ */
   private spendMp(rt: PlayerRuntime, moveId: string): boolean {
     const g = rt.growth;
-    if (!canPayMp(g.mp, moveId)) return false;
-    const cost = skillMpCost(moveId);
+    const cost = this.skillCost(rt, moveId);
+    if (g.mp < cost) return false;
     if (cost > 0) {
       g.mp -= cost;
       g.markDirty();
@@ -1902,8 +1924,64 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     return true;
   }
 
+  /** (G5.81) มานาของสกิล · ผัง Novice: ท่าดาบกวาด/กระแทกโล่ใช้มานาของฟันฉับ/โล่ผลัก */
+  private skillCost(rt: PlayerRuntime, moveId: string): number {
+    const novice = rt.growth.noviceTree ? NOVICE_SKILL_BOOK.get(moveId) ?? noviceSkillForMove(moveId) : undefined;
+    return novice ? novice.mpCost : skillMpCost(moveId);
+  }
+
+  /** (G5.81) ผลของสกิล Novice ที่ระดับปัจจุบัน */
+  private noviceEffect(rt: PlayerRuntime, id: string): number {
+    return rt.growth.noviceValue(id);
+  }
+
+  /**
+   * (G5.81) พักหายใจลึก: ฟื้น HP ทันทีตามเปอร์เซ็นต์ของ HP สูงสุด ไม่หยุดท่าที่ทำอยู่ · คูลดาวน์และมานาตาราง data/novice-skills.ts
+   * ส่ง S2C.action moveId "novice.breath" พร้อม healed ให้หน้าจอเล่นแสงฟื้นเลือดเดิม
+   */
+  private castBreath(client: Client, rt: PlayerRuntime, requestId: string) {
+    const p = rt.state;
+    const def = NOVICE_SKILL_BOOK.get(NOVICE_BREATH)!;
+    if (p.disconnected || p.dashUntil > this.now) return this.reject(client, requestId, "busy");
+    if ((rt.skillReadyAt.get(def.id) ?? 0) > this.now) return this.reject(client, requestId, "cooldown");
+    if (p.hp >= p.maxHp) return this.reject(client, requestId, "full-hp");
+    if (!this.spendMp(rt, def.id)) return this.reject(client, requestId, REJECT_NO_MP);
+    const before = p.hp;
+    p.hp = Math.min(p.maxHp, p.hp + Math.ceil(p.maxHp * this.noviceEffect(rt, def.id) / 100));
+    rt.skillReadyAt.set(def.id, this.now + def.cooldownMs);
+    this.sendPlayerAction(rt, { actionId: this.newActionId(), actorId: rt.sessionId, actorKind: "player", moveId: def.id,
+      startedAt: this.now, resolvesAt: this.now, requestId, healed: p.hp - before });
+  }
+
+  /** (G4.8) รีเซ็ตแต้มสกิลทั้งหมด · กติกาทั้งหมดอยู่ใน ../growth/skill-reset.ts · ต่อท้ายงานเปลี่ยนอาชีพ (ทำทีละคำขอ) */
+  private handleResetSkills(client: Client, raw: unknown): void {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    const previous = rt.growth.record.skillsLearned;
+    const now = this.readClock();
+    const work = rt.saves.then(() => resetSkillPoints(client, rt.growth, rt.state, raw, {
+      playerId: rt.playerId, frozen: this.exits.isFrozen(rt.playerId, now),
+      busy: rt.actionEndsAt > now || rt.state.dashUntil > now, room: "FieldRoom",
+      maxHp: () => maxWarriorHp(rt.state.level, rt.growth),
+      refreshBag: () => this.sendInventory(this.holderOf(rt.playerId, client), rt.playerId),
+    })).then(() => {
+      rt.state.sightRank = rt.growth.sightRank;
+      const learned = rt.growth.record.skillsLearned;
+      if ((rt.markFocus || rt.pulse) && [...ARCHER_SKILL_BOOK.keys()].some((id) => previous[id] !== learned[id])) {
+        resetMark(rt);
+        delete rt.pulse;
+      }
+    }).catch((err) => console.error("[FieldRoom] skill reset failed", err));
+    rt.saves = rt.growth.classWork = work;
+  }
+
   /** ระดับสกิลที่เรียนแล้ว (รวมระดับเริ่ม) */
   private skillRank(rt: PlayerRuntime, skillId: string): number {
+    // (G5.81) ผัง Novice: สกิล Novice หรือท่าเดิมที่สกิล Novice ใช้ (ดาบกวาด → ฟันฉับ) · สกิลอาชีพและติดตัว Warrior = 0
+    if (rt.growth.noviceTree) {
+      const def = NOVICE_SKILL_BOOK.get(skillId) ?? noviceSkillForMove(skillId);
+      return def ? skillRankOf(rt.growth.record.skillsLearned, def) : 0;
+    }
     if (rt.state.archerTrial) {
       const def = ARCHER_SKILL_BOOK.get(skillId);
       return def ? skillRankOf(rt.growth.record.skillsLearned, def) : 0;
@@ -2078,7 +2156,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   /** (ลูกทีม ก 14 ธ.ค.) สกิลติดตัว "แรงใจนักล่า" คืนมานาเมื่อได้ส่วนแบ่งจากมอน · ปิดในตาราง (GROWTH.mp.huntRefund) = ไม่ทำอะไร */
   private refundHuntMp(rt: PlayerRuntime, cast?: CastProgress) {
     if (!GROWTH.mp.huntRefund.enabled) return;
-    const ranks = skillRanksOf(rt.growth.record.skillsLearned);
+    // (G5.81) ผัง Novice ไม่มีแรงใจนักล่า (แต้ม Warrior ที่เคยลงก่อน G5.81 ไม่ทำงาน)
+    const ranks = rt.growth.noviceTree ? {} : skillRanksOf(rt.growth.record.skillsLearned);
     const tier = bonusTier(ranks["warrior.hunt"] ?? 0);
     const triple = tier > 0 && cast && ++cast.kills === B.hunt.kills;
     if (triple && tier === 2 && rt.state.hp > 0) {

@@ -441,6 +441,10 @@ export interface GrowthView {
   statPoints?: number;
   skillRanks?: Record<string, number>;
   skillPoints?: number;
+  /** (G5.82) ผังสกิลจาก S2C.growth.skillTree · "novice" = หน้าต่างสกิลแสดงผัง Novice */
+  skillTree?: string;
+  /** (G4.8) รีเซ็ตแต้มสกิลตอนนี้ต้องใช้ตั๋วคืนวิชา (เลยเลเวลฟรีแล้ว) · เซิร์ฟเวอร์บอก */
+  skillResetNeedsTicket?: boolean;
   /** (G5.78) DEX จากเนตรเวหาที่รวมใน stats แล้ว (S2C.growth.sightDex · Archer ทาง Novice) */
   sightDex?: number;
   /** (แชมป์ เพิ่ม 19 ธ.ค. G4.20) ค่าพลังต่อสู้ที่เซิร์ฟเวอร์คิด · แสดงผ่าน logic/combat-stats-view.ts */
@@ -449,7 +453,8 @@ export interface GrowthView {
 
 /** (แชมป์ เพิ่ม 15 ธ.ค. G4.4) ผลคำขอเติบโต: stats = ลงแต้มสเตตัส · skills = ลงแต้มสกิล */
 export interface GrowthOutcome {
-  kind: "stats" | "skills";
+  /** (G4.8) reset = ผลรีเซ็ตแต้มสกิล */
+  kind: "stats" | "skills" | "reset";
   ok: boolean;
 }
 
@@ -468,6 +473,10 @@ export interface ShopActions {
   allocateStats?(add: Partial<StatBlock>): boolean;
   /** (แชมป์ เพิ่ม 15 ธ.ค. G4.6) อัปสกิลจากหน้าต่างสกิล (C2S.learnSkills ครั้งเดียว) · ranks = ระดับเป้าหมายหลังยืนยัน */
   learnSkills?(ranks: Record<string, number>): boolean;
+  /** (G4.8) ปุ่มรีเซ็ตแต้ม: ส่ง C2S.resetSkills · false = ไม่ได้ส่ง */
+  resetSkills?(): boolean;
+  /** (G4.8) สถานะที่ปุ่มรีเซ็ตแต้มต้องรู้ก่อนกด */
+  resetInfo?(): { pending: boolean; canSend: boolean; tickets: number };
 }
 
 /** (ลูกทีม ก รอบ 19) ปุ่มในกล่องสถานะการเชื่อมต่อ เช่น "ลองอีกครั้ง" */
@@ -549,7 +558,7 @@ export interface HudView {
   setRevive?(view: ReviveView, anchor: Vec2 | undefined, choose?: (mode: import("@upclass/shared").ReviveMode) => void): void;
   /** (ลูกทีม ค เพิ่ม รอบ 11) ผลคำขอร้าน/ล็อก ครั้งเดียวต่อคำขอ */
   shopOutcome?(o: ShopOutcome): void;
-  /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) หน้าช่องยาบนแถบลัด 3–7 (ไอคอน จำนวน จาง คูลดาวน์) · ช่องที่ไม่อยู่ในรายการ = ว่าง */
+  /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) หน้าช่องยาบนแถบลัด 1–8 (ไอคอน จำนวน จาง คูลดาวน์) · ช่องที่ไม่อยู่ในรายการ = ว่าง */
   setItemSlots?(faces: ItemSlotFace[]): void;
   /** (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ของที่สวมอยู่ทั้งหมด (แทนที่ทั้งชุด) · แสดงที่ช่องในหน้าต่างตัวละคร V88 */
   setEquipped?(lines: EquippedLine[]): void;

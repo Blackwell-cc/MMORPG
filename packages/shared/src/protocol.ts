@@ -99,6 +99,11 @@ export const C2S = {
   allocateStats: "allocateStats",
   /** (ลูกทีม ข เพิ่ม 14 ธ.ค. ระบบเติบโต) ยืนยันแต้มสกิลที่จัดไว้ · คำตอบ S2C.learnSkillsResult · ดู LearnSkillsMessage · ใช้ได้ทั้งทุ่งและเมือง */
   learnSkills: "learnSkills",
+  /**
+   * (G4.8 แชมป์ ทีม H 25 ธ.ค.) คืนแต้มสกิลทั้งหมดของผังปัจจุบัน (ระดับเริ่มต้นคงไว้) · คำตอบ S2C.resetSkillsResult · ดู ResetSkillsMessage
+   * เลเวลไม่เกิน SKILL_RESET.freeUntilLevel ฟรี · สูงกว่าหักตั๋วคืนวิชา 1 ใบ (data/novice-skills.ts)
+   */
+  resetSkills: "resetSkills",
   /** (will เพิ่ม 14 ธ.ค. คลัง N10) ฝากของจากกระเป๋าเข้าคลัง · คำตอบ S2C.storageResult · ดู StorageDepositMessage · เมืองเท่านั้น */
   storageDeposit: "storageDeposit",
   /** (will เพิ่ม 14 ธ.ค. คลัง N10) ถอนของจากคลังเข้ากระเป๋า · คำตอบ S2C.storageResult · ดู StorageWithdrawMessage · เมืองเท่านั้น */
@@ -418,6 +423,8 @@ export const S2C = {
   allocateStatsResult: "allocateStatsResult",
   /** (ลูกทีม ข เพิ่ม 14 ธ.ค.) คำตอบของ C2S.learnSkills · ดู LearnSkillsResult */
   learnSkillsResult: "learnSkillsResult",
+  /** (G4.8 แชมป์ ทีม H 25 ธ.ค.) คำตอบของ C2S.resetSkills · ดู ResetSkillsResult */
+  resetSkillsResult: "resetSkillsResult",
   /** (will เพิ่ม 14 ธ.ค. คลัง N10) คำตอบของ C2S.storageDeposit และ C2S.storageWithdraw · ดู StorageResult */
   storageResult: "storageResult",
   /** (แชมป์ เพิ่ม 16 ธ.ค. G1.2) ตัวละครนี้ยังไม่ได้ตั้งชื่อ: เปิดหน้าตั้งชื่อ · ส่งถึงเจ้าตัวหลังเข้าห้องทุกครั้งจนกว่าจะตั้งสำเร็จ · ดู NameRequiredEvent */
@@ -494,6 +501,8 @@ export interface ActionEvent {
   comboIndex?: number;
   /** (G4.28) ความเร็วท่าตีปกติจากตีไว เช่น 1.12 = เวลาทุกช่วงของท่าหาร 1.12 · ไม่มี = 1 */
   rate?: number;
+  /** (G5.81 แชมป์ ทีม H) พักหายใจลึก (moveId "novice.breath"): HP ที่ฟื้นจริง · หน้าจอเล่นแสงฟื้นเลือดเดิม */
+  healed?: number;
   /** ระดับเวทที่เซิร์ฟเวอร์ใช้ตัดสิน เพื่อให้ภาพขั้นสกิลตรงกับผลจริง */
   mageRank?: number;
   /**
@@ -1038,6 +1047,13 @@ export interface GrowthSnapshot {
   /** เปิดปุ่มคืนแต้ม Mage ในเซิร์ฟเวอร์ทดสอบ */
   mageSkillReset?: boolean;
   /**
+   * (G5.81 แชมป์ ทีม H 25 ธ.ค.) ผังสกิลที่ตัวละครใช้ได้ตอนนี้ · skillRanks และ skillPoints เป็นของผังนี้
+   * "novice" = NOVICE_SKILL_BOOK (data/novice-skills.ts) · ไม่มี = ผังเดิม (Warrior SKILLS หรือผัง Archer/Mage ตามอาชีพ)
+   */
+  skillTree?: "novice" | "warrior" | "archer" | "mage";
+  /** (G4.8) รีเซ็ตแต้มสกิลตอนนี้ต้องใช้ตั๋วคืนวิชา (เลเวลเกิน SKILL_RESET.freeUntilLevel) · ไม่มี = ฟรี */
+  skillResetNeedsTicket?: boolean;
+  /**
    * (G4.20 ทีม H) ค่าพลังต่อสู้ที่เซิร์ฟเวอร์คิด (rules/derived-stats.ts) · หน้าต่างสเตตัสและหน้าตัวละครอ่านอย่างเดียว
    * ไม่มี = เซิร์ฟเวอร์รุ่นเก่า (แสดง "—")
    */
@@ -1148,7 +1164,35 @@ export type LearnSkillsFailReason =
   | "nothing-to-learn"
   | "over-cap"
   | "needs-prerequisite"
-  | "not-enough-points";
+  | "not-enough-points"
+  /** (G5.81) Novice ลงแต้มสกิลอาชีพ (Warrior Archer Mage) · ใช้ได้หลังเปลี่ยนอาชีพ */
+  | "class-locked";
+
+/**
+ * (G4.8 แชมป์ ทีม H 25 ธ.ค.) คืนแต้มสกิลทั้งหมดของผังปัจจุบัน · กติกา requestId เหมือน LearnSkillsMessage
+ * ส่งซ้ำ/ต่อใหม่แล้วส่งซ้ำด้วย requestId เดิม = ผลเดิม (repeated) ไม่หักตั๋วซ้ำ
+ */
+export interface ResetSkillsMessage {
+  requestId: string;
+}
+
+/**
+ * no-ticket = เลเวลเกิน 30 และไม่มีตั๋วคืนวิชาในกระเป๋า · nothing-to-reset = ไม่มีแต้มที่ลงไว้ให้คืน
+ * dead = ล้มอยู่ · busy = กำลังออกท่า · transferring = ถือตั๋วย้ายแมพ · save-error = บันทึกไม่สำเร็จ (ไม่หักตั๋ว ไม่คืนแต้ม)
+ */
+export type ResetSkillsFailReason = "bad-request" | "no-ticket" | "nothing-to-reset" | "dead" | "busy" | "transferring" | "save-error";
+
+export interface ResetSkillsResult {
+  requestId: string;
+  ok: boolean;
+  reason?: ResetSkillsFailReason;
+  /** สำเร็จ: แต้มที่ได้คืน */
+  refunded: number;
+  /** สำเร็จ: หักตั๋วคืนวิชา 1 ใบ */
+  ticketUsed: boolean;
+  repeated?: boolean;
+  growth: GrowthSnapshot;
+}
 
 export interface LearnSkillsResult {
   requestId: string;

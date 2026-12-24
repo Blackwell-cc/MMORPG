@@ -5,7 +5,7 @@
 // ห้องที่ไม่มีตัวรับข้อความอาจตัดการเชื่อมต่อ: ซื้อส่งเฉพาะตอนเปิดร้านในเมือง ใช้ยาส่งเฉพาะในทุ่ง
 // ราคา · ค่าฟื้น · คูลดาวน์ เป็นค่าทดลอง ยังไม่อนุมัติ
 // รอบ 2 (14 ธ.ค. เจ้าของเลือก): ซื้อทั้งตะกร้าหลายชนิดในคำขอเดียว (C2S.buyCart) · เลิกปุ่ม 1
-//   ใช้ยาจากช่องลัด 3–7 ที่ผู้เล่นลากยาไปวางเอง (logic/hotbar-items.ts จำไว้ในเครื่องนี้) · คูลดาวน์ร่วมกันทุกขนาด
+//   ใช้ยาจากช่องลัด 1–8 (G2.12) ที่ผู้เล่นลากยาไปวางเอง (logic/hotbar-items.ts จำไว้ในเครื่องนี้) · คูลดาวน์ร่วมกันทุกขนาด
 // (ยา MP · ลูกทีม ข 14 ธ.ค.) คูลดาวน์แยกตามกลุ่ม (ยา HP "hp" · ยา MP "mp") · มานาเต็มไม่ส่ง (รู้มานาจาก S2C.growth) · เลข +MP สีฟ้า
 import type Phaser from "phaser";
 import type { GrowthSnapshot, InventorySnapshot, ItemStack, RejectedEvent } from "@upclass/shared";
@@ -48,7 +48,7 @@ export class PotionControl {
   private readonly pendingBuys = new PendingRequests<BuyData>();
   private readonly pendingCarts = new PendingRequests<CartData>();
   private readonly cartsDone = new SeenOnce(256);
-  /** (รอบ 2) ยาบนช่องลัด 3–7 */
+  /** (รอบ 2) ยาบนช่องลัด (G2.12 ทุกช่อง 1–8) */
   readonly slots = new HotbarItems();
   private readonly pendingUses = new PendingRequests<{ itemTypeId: string }>();
   private readonly buysDone = new SeenOnce(256);
@@ -117,7 +117,7 @@ export class PotionControl {
     return true;
   }
 
-  /** (รอบ 2) กดเลขช่องลัด 3–7: ใช้ยาที่วางไว้ · ช่องว่าง = ไม่ทำอะไร */
+  /** (รอบ 2) กดเลขช่องลัด 1–8: ใช้ยาที่วางไว้ · ช่องว่าง = ไม่ทำอะไร */
   /** Same pending request and cooldown gates as manual potions. */
   autoUse(itemTypeId: string): void {
     if (this.pendingUses.find(() => true) || this.readyOf(itemTypeId) > this.host.serverNow()) return;
@@ -169,12 +169,12 @@ export class PotionControl {
     } else if (d.from === "bag") {
       if (this.slots.assign(d.to, d.itemTypeId)) hud.notice(TH.potion.slotSet(itemName(d.itemTypeId), d.to), "info");
       else {
-        // (ลูกทีม ง เฟส 2) บอกเหตุผล: ยาวางได้แค่ 3–7 · ช่องนี้มีสกิล · ของนี้ไม่ใช่ยา
+        // (ลูกทีม ง เฟส 2) บอกเหตุผล: ช่องนี้มีสกิล · ของนี้ไม่ใช่ยา
         const why = this.slots.assignBlock(d.to, d.itemTypeId);
         hud.notice(why === "potion-keys" ? TH.hotbar.potionKeys : why === "skill-kept" ? TH.hotbar.skillHere : TH.potion.slotOnlyUsable, "warn");
       }
     } else if (!this.slots.move(d.from, d.to) && d.from !== d.to) {
-      // (ลูกทีม ง เฟส 2) ย้าย/สลับแล้วยาจะไปอยู่ช่อง 1 / 2 / 8 = ไม่ทำ
+      // ย้าย/สลับไม่ได้ (ช่องต้นทางว่าง)
       hud.notice(TH.hotbar.potionKeys, "warn");
     }
     this.updateSlots();
@@ -182,7 +182,10 @@ export class PotionControl {
 
   /** (รอบ 2) หน้าช่องยาบนแถบลัด · เรียกทุกเฟรม (HUD วาดใหม่เฉพาะตอนเปลี่ยน) */
   updateSlots(): void {
-    this.host.hud.setItemSlots?.(this.slots.faces([...this.host.bag()], this.host.serverNow(), (id) => this.readyOf(id)));
+    const bag = [...this.host.bag()];
+    // (G2.12) ยาเริ่มต้นจากเซิร์ฟเวอร์ลงช่อง 7 8 ที่ว่าง ครั้งเดียวต่อชนิด (แถบที่บันทึกไว้แล้วก็ได้)
+    this.slots.fillStarterPotions(bag);
+    this.host.hud.setItemSlots?.(this.slots.faces(bag, this.host.serverNow(), (id) => this.readyOf(id)));
   }
 
   /** (ยา MP) ฉากส่งต่อ S2C.growth มาให้ (รู้มานาไว้ทาย "full-mp") */

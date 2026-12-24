@@ -77,6 +77,8 @@ export const ITEM = {
   campPin: "meadow.camp-pin",
   silverBadge: "meadow.silver-badge",
   amberRing: "ring.amber",
+  /** (G4.8 แชมป์ ทีม H 25 ธ.ค. 2026 เจ้าของสั่ง) ตั๋วคืนวิชา: รีเซ็ตแต้มสกิลทั้งหมดเมื่อเลเวลเกิน 30 (data/novice-skills.ts SKILL_RESET) · ทางได้ตั๋วรอ G7.117 */
+  skillResetTicket: "ticket.skill-reset",
   /** (G7.117 แชมป์ 25 ธ.ค. 2026 เจ้าของสั่ง) หยาดรุ่งอรุณ: ล้มแล้วใช้ลุกตรงนั้น (C2S.revive "here" · data/death.ts) · ไม่ใช่ยา กดดื่มไม่ได้ AUTO ไม่ใช้ · ขายที่ร้านพริม */
   dawnDrop: "revive.dawn-drop",
 } as const;
@@ -164,6 +166,8 @@ export const ITEM_TYPES: Readonly<Record<string, ItemTypeDef>> = {
     [ITEM.copperButton, "กระดุมทองแดง"], [ITEM.campPin, "เข็มกลัดค่ายเก่า", "uncommon"], [ITEM.silverBadge, "ตรายามเงิน", "rare"],
   ], 99),
   [ITEM.amberRing]: { itemTypeId: ITEM.amberRing, name: "แหวนอำพัน", maxStack: 1, grade: "epic" },
+  // (G4.8) ใช้ครั้งละ 1 ใบ · กองละ 99 แบบของใช้ทั่วไป · ค่าทดลอง
+  [ITEM.skillResetTicket]: { itemTypeId: ITEM.skillResetTicket, name: "ตั๋วคืนวิชา", maxStack: 99 },
   // (G7.117) กองละ 99 = ค่าทดลอง
   [ITEM.dawnDrop]: { itemTypeId: ITEM.dawnDrop, name: "หยาดรุ่งอรุณ", maxStack: 99 },
 };

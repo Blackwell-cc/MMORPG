@@ -51,7 +51,10 @@ import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
 import { pickNearestInReach, skillReach } from "@upclass/shared/rules/combat.ts";
 import { attackRate, eventRate, spellTimeOf } from "@upclass/shared/rules/attack-speed.ts";
 import { WARRIOR_THRUST, WARRIOR_BASH, SHIELD_ADVANCE } from "@upclass/shared/data/warrior.ts";
-import { canPayMp, REJECT_NO_MP } from "@upclass/shared/rules/mana.ts";
+import { REJECT_NO_MP } from "@upclass/shared/rules/mana.ts";
+import { NOVICE_BREATH } from "@upclass/shared/rules/novice-skills.ts";
+import { NOVICE_SKILL_BOOK } from "@upclass/shared/data/novice-skills.ts";
+import { skillMoveOf, skillMpOf } from "../logic/novice-tree.ts";
 import { countNear } from "@upclass/shared/rules/near-box.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
@@ -166,7 +169,7 @@ export interface FieldSceneDeps {
 /** ข้อความที่ castMage541 คืนเมื่อส่งคำสั่งร่ายสำเร็จ · AUTO ใช้ดูว่าร่ายออกแล้วหรือยัง */
 const MAGE_CASTING = "กำลังร่าย…";
 
-type KeyName = "W" | "A" | "S" | "D" | "Q" | "E" | "O" | "ESC" | "F8" | "F9" | "SHIFT" | HotbarKeyName | SkillKeyName;
+type KeyName = "W" | "A" | "S" | "D" | "E" | "O" | "ESC" | "F8" | "F9" | "SHIFT" | HotbarKeyName | SkillKeyName;
 /** (G5.19) ปุ่มสกิลตายตัว R T G B Y (logic/warrior-skills.ts SKILL_KEYS) */
 type SkillKeyName = (typeof SKILL_KEYS)[number][0];
 /** (ร้านยารอบ 2) ช่องลัด 3–7 ใช้ยาที่วางไว้ · เลิกปุ่ม 1 */
@@ -182,17 +185,17 @@ const HOTBAR_KEY_NAMES: ReadonlyArray<[HotbarKeyName, string]> = [
   ["SEVEN", "7"],
   ["EIGHT", "8"],
 ];
-/** Q = ใช้สกิลในช่อง 1 (หัวหน้าตกลงเฟส 2 · ค่าเริ่มต้นช่อง 1 = ดาบกวาด ผู้เล่นเห็นเหมือนเดิม) */
+/** ช่อง 1 ของแถบลัด · (G2.12 เจ้าของสั่ง 25 ธ.ค.) เลิกปุ่ม Q: กดเลข 1 ใช้สกิลช่อง 1 ตามปกติ กด Q ไม่ทำอะไร (เว้นไว้ใช้อย่างอื่น) */
 const Q_SLOT_KEY = "1";
-const ARCHER_HELP = "WASD เดิน · คลิกมอนล็อกยิง · 1–8 ใช้สกิลหรือยา · Q ช่อง 1 · K ลากจัดสกิล · Esc เลิกล็อก";
-const RANGED_HELP = "WASD หรือคลิกขวา เดิน · คลิกมอนเพื่อล็อกยิง · Q ตัวใกล้ · Esc เลิกล็อก · Shift พุ่ง · เดินทับเพื่อเก็บของ";
+const ARCHER_HELP = "WASD เดิน · คลิกมอนล็อกยิง · 1–8 ใช้สกิลหรือยา · K ลากจัดสกิล · Esc เลิกล็อก";
+const RANGED_HELP = "WASD หรือคลิกขวา เดิน · คลิกมอนเพื่อล็อกยิง · 1–8 ร่ายเวทหรือใช้ยา · Esc เลิกล็อก · Shift พุ่ง · เดินทับเพื่อเก็บของ";
 /** (แชมป์ 1.2.8) ปุ่มที่ทำงานครั้งต่อการกด (ไม่ใช่กดค้าง) · นับจากเหตุการณ์กดลงทั้งหมด ไม่ใช้ JustDown (logic/key-taps.ts) */
 /** (G11.19 แชมป์ ทีม E) O = เปิด/ปิดรายชื่อเพื่อน (ยังไม่มีปุ่มในเมนู HUD) */
-const ONE_SHOT_KEYS = ["Q", "ESC", "E", "O", "SHIFT", "F8", "F9"] as const satisfies readonly KeyName[];
+const ONE_SHOT_KEYS = ["ESC", "E", "O", "SHIFT", "F8", "F9"] as const satisfies readonly KeyName[];
 /** (G10.10 · แชมป์ 16 ธ.ค.) การกดลงของ WASD: แตะสั้นกว่าหนึ่งเฟรม (กดและปล่อยระหว่างเฟรม) ก็หยุดเดินตามคลิก (G10.44 รวมเข้า main) */
 const MOVE_TAPS = ["W", "A", "S", "D"] as const satisfies readonly KeyName[];
-/** การกดของแถบลัด: เลขช่อง "1"–"8" และ "Q" */
-const HOTBAR_TAPS: ReadonlySet<string> = new Set([...HOTBAR_KEY_NAMES.map(([, key]) => key), "Q"]);
+/** การกดของแถบลัด: เลขช่อง "1"–"8" (G2.12 เลิกปุ่ม Q) */
+const HOTBAR_TAPS: ReadonlySet<string> = new Set(HOTBAR_KEY_NAMES.map(([, key]) => key));
 /** (G5.19) การกดปุ่มสกิลตายตัว R T G B Y */
 const SKILL_TAPS: ReadonlySet<string> = new Set(SKILL_KEYS.map(([key]) => key));
 
@@ -824,7 +827,7 @@ export class FieldScene extends Phaser.Scene {
     this.followProxy = this.add.zone(FIRST_MAP.width / 2, FIRST_MAP.height / 2, 1, 1);
     cam.startFollow(this.followProxy, false, 0.25, 0.25);
 
-    this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,E,O,ESC,F8,F9,SHIFT,ONE,TWO,THREE,FOUR,FIVE,SIX,SEVEN,EIGHT,R,T,G,B,Y") as Record<KeyName, Phaser.Input.Keyboard.Key>;
+    this.keys = this.input.keyboard!.addKeys("W,A,S,D,E,O,ESC,F8,F9,SHIFT,ONE,TWO,THREE,FOUR,FIVE,SIX,SEVEN,EIGHT,R,T,G,B,Y") as Record<KeyName, Phaser.Input.Keyboard.Key>;
     // (แชมป์ 1.2.8) จำการกดจากเหตุการณ์กดลง (ปุ่มค้างไม่นับซ้ำ) · ปุ่มถูกทำลายพร้อมฉาก ตัวฟังหายไปด้วย · WASD ยังอ่านแบบกดค้าง (isDown)
     this.keyTaps.clear();
     this.hud.onArcherSkill?.(key => { if (this.rangedPlayer()?.archerTrial) this.queueArcher(key); });
@@ -833,7 +836,7 @@ export class FieldScene extends Phaser.Scene {
     for (const name of MOVE_TAPS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
     // Cancel queued main-quest travel even while transfer blocks movement.
     // (G10.44) ไม่มีปุ่ม F แล้วบน main (เก็บของเมื่อเดินชน) · ใส่ F จะอ่านปุ่มที่ไม่ได้ลงทะเบียน
-    for(const name of new Set<KeyName>([...MOVE_TAPS,"SHIFT","Q",...HOTBAR_KEY_NAMES.map(([name])=>name),...SKILL_KEYS.map(([name])=>name)])){
+    for(const name of new Set<KeyName>([...MOVE_TAPS,"SHIFT",...HOTBAR_KEY_NAMES.map(([name])=>name),...SKILL_KEYS.map(([name])=>name)])){
       this.keys[name].on(Phaser.Input.Keyboard.Events.DOWN,()=>this.cancelMainNavigation());
     }
     for (const [name] of SKILL_KEYS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
@@ -891,6 +894,11 @@ export class FieldScene extends Phaser.Scene {
       l.on("learnSkillsResult", (e) => {
         this.growthReq.onLearnResult(e);
         this.mage541Window?.outcome(e.ok,e.ok ? (e.spent===0 ? "คืนแต้มสกิลแล้ว" : "เรียนสกิลสำเร็จ") : rejectText(e.reason ?? "bad-request"));
+      }),
+      // (G4.8) ผลรีเซ็ตแต้มสกิล: ข้อมูลเติบโตใหม่ไปทุกหน้าต่างสกิล (Mage ใช้ setGrowth จาก onGrowth)
+      l.on("resetSkillsResult", (e) => {
+        this.growthReq.onResetResult(e);
+        this.mage541Window?.resetOutcome(e.ok ? TH.skills.resetPoints.done(e.refunded, e.ticketUsed) : (e.reason && TH.skills.resetPoints.reasons[e.reason]) || TH.skills.resetPoints.fail);
       }),
       l.on("changeJobResult",e=>{
         this.novicePanel?.result(e);this.onGrowth(e.growth);
@@ -1138,7 +1146,7 @@ export class FieldScene extends Phaser.Scene {
         this.talk?.close();
         if (this.isRanged()) {
           this.releaseRanged();
-          this.volleySuppressed = this.keys.Q.isDown || HOTBAR_KEY_NAMES.some(([name])=>this.keys[name].isDown);
+          this.volleySuppressed = HOTBAR_KEY_NAMES.some(([name])=>this.keys[name].isDown);
         }
       }
       if (this.talk?.isOpen && this.keyTaps.take("E")) this.talk.next();
@@ -1517,7 +1525,7 @@ export class FieldScene extends Phaser.Scene {
   // ---------- ปุ่ม → คำขอ ----------
 
   /**
-   * (ลูกทีม ง เฟส 2) อ่านเลข 1–8 และ Q ครั้งเดียวต่อเฟรม · ยาใช้ทันที (ร้านยารอบ 2: ในเมืองบอกว่าใช้ได้ในทุ่ง)
+   * (ลูกทีม ง เฟส 2) อ่านเลข 1–8 ครั้งเดียวต่อเฟรม (G2.12 เลิกปุ่ม Q) · ยาใช้ทันที (ร้านยารอบ 2: ในเมืองบอกว่าใช้ได้ในทุ่ง)
    * คืนสกิลที่กด (ฉากส่งทางเดียวกับ Q ในทุ่ง · ในเมืองไม่ทำอะไรเหมือน Q เดิม) · ช่องว่างไม่ทำอะไร
    */
   private readHotbarKeys(): string | undefined {
@@ -1529,34 +1537,54 @@ export class FieldScene extends Phaser.Scene {
     };
     for (const tap of this.keyTaps.takeAll(HOTBAR_TAPS)) {
       if (this.rangedPlayer()?.archerTrial) {
-        const key = tap==="Q" ? Q_SLOT_KEY : tap;
-        const id = this.hotbar.usableSkillAt(key);
+        const id = this.hotbar.usableSkillAt(tap);
         if (id) this.queueArcher(id);
-        else if (tap==="Q") this.hud.notice(TH.hotbar.qEmpty,"info");
-        else if (this.potions.slots.entry(key)?.kind==="item") this.potions.useSlot(key);
+        else if (this.potions.slots.entry(tap)?.kind==="item") this.potions.useSlot(tap);
         continue;
       }
-      const mageSlot=tap!=="Q" && this.isMage541() ? this.hotbar.skillAt(tap) : undefined;
-      if ((tap === "Q" || (mageSlot && MAGE_SKILL_BOOK.has(mageSlot))) && this.isMage541() && !this.naming?.open && !this.hud.windowOpen?.()
+      const mageSlot=this.isMage541() ? this.hotbar.skillAt(tap) : undefined;
+      if (mageSlot && MAGE_SKILL_BOOK.has(mageSlot) && this.isMage541() && !this.naming?.open && !this.hud.windowOpen?.()
         && !document.activeElement?.closest("input,textarea,select,[contenteditable]") && !document.querySelector("dialog[open]")) {
-        this.hud.notice(this.castMage541(mageSlot ?? this.mage541Choice),"info");
+        this.hud.notice(this.castMage541(mageSlot),"info");
         continue;
       }
-      if (this.isRanged() && (tap === "Q" || (tap === Q_SLOT_KEY && this.hotbar.skillAt(Q_SLOT_KEY)))) {
+      if (this.isRanged() && tap === Q_SLOT_KEY && this.hotbar.skillAt(Q_SLOT_KEY)) {
         this.rangedNearest = true;
         continue;
       }
-      if (tap !== "Q") press(tap);
-      // ผู้เล่นย้ายสกิลออกจากช่อง 1 แล้ว: Q ไม่ทำอะไร บอกสั้น ๆ ว่าทำไม (ในเมือง Q เงียบเหมือนเดิม)
-      else if (!this.town && this.hotbar.skillAt(Q_SLOT_KEY) === undefined) this.hud.notice(TH.hotbar.qEmpty, "info");
-      else press(Q_SLOT_KEY);
+      press(tap);
     }
-    // (G5.19) R T G B Y: สกิลตายตัว ไม่ผูกกับช่องลัด · ในเมืองเงียบเหมือน Q · ยังไม่ได้เรียน = บอกแล้วไม่ส่ง
+    // (G5.19) R T G B Y: สกิลตายตัว ไม่ผูกกับช่องลัด · ในเมืองเงียบ · ยังไม่ได้เรียน = บอกแล้วไม่ส่ง
     for (const tap of this.keyTaps.takeAll(SKILL_TAPS)) {
       const id = SKILL_KEYS.find(([key]) => key === tap)?.[1];
       if (id !== undefined && !this.town && !this.isRanged()) skill ??= this.hotbar.usableSkill(id);
     }
-    return skill;
+    // (G2.12) สกิล Novice บนแถบ: พักหายใจลึกไม่มีท่า ส่งทางแยก · ฟันฉับ/โล่ผลัก ส่งและเล่นเป็นท่าเดิม (ดาบกวาด/กระแทกโล่)
+    if (skill === NOVICE_BREATH) {
+      this.castBreath();
+      return undefined;
+    }
+    return skill === undefined ? undefined : skillMoveOf(skill);
+  }
+
+  /** (G2.12) พักหายใจลึกพร้อมอีกครั้ง (เวลาเซิร์ฟเวอร์) · ตั้งจากผลท่าของเรา */
+  private breathReadyAt = 0;
+  /** (G2.12) ผังสกิลจากเซิร์ฟเวอร์ (growth.skillTree) · "novice" = มานาของฟันฉับ/โล่ผลักตามตาราง Novice */
+  private skillTree: string | undefined;
+
+  /**
+   * (G2.12 แชมป์ 25 ธ.ค.) พักหายใจลึก: สกิล Novice ที่ไม่มีท่า ส่ง C2S.attack kind "skill" skillId "novice.breath"
+   * เซิร์ฟเวอร์ทีม H ฟื้นเลือดทันทีแล้วตอบ S2C.action moveId "novice.breath" พร้อม healed · ปฏิเสธ (HP เต็ม คูลดาวน์ มานา) ขึ้นข้อความทางเดิม
+   * ในเมือง ล้มอยู่ ยังไม่ต่อ คูลดาวน์ มานาไม่พอ: ไม่ส่ง (บอกหรือเสียงทำไม่ได้)
+   */
+  private castBreath(): void {
+    const me = this.selfPos();
+    if (this.town || !me) return;
+    if (this.link.status !== "connected" || this.transferTo !== undefined) return void this.hud.notice(TH.notConnected, "warn");
+    if (this.selfPose.kind !== "alive") return void (this.selfPose.kind === "down" && this.hud.notice(rejectText("dead"), "warn"));
+    if (this.breathReadyAt - this.serverNow > SKILL_DENY_MS) return void this.uiSound("deny");
+    if (this.knownMp !== undefined && this.knownMp < skillMpOf(NOVICE_BREATH)) return void this.hud.notice(rejectText(REJECT_NO_MP), "warn");
+    this.link.sendAttack({ requestId: this.newRequestId(), kind: "skill", skillId: NOVICE_BREATH, aimX: Math.round(me.x), aimY: Math.round(me.y) });
   }
 
   /** หน้าคูลดาวน์ของสกิลบนแถบลัด · (G5.19) คูลดาวน์แยกท่าตามที่เซิร์ฟเวอร์ยืนยัน */
@@ -1572,8 +1600,11 @@ export class FieldScene extends Phaser.Scene {
     if (skillId===RAIN.id) return cooldownFace(this.rainReady-this.serverNow,ARCHER_RAIN.cooldownMs);
     if (skillId===BRAND.id) return cooldownFace(this.brandReady-this.serverNow,ARCHER_BRAND.cooldownMs);
     if (skillId===VOLLEY.id || skillId===SEED.id) return cooldownFace(this.selfAttackUntil-performance.now(),this.rangedPeriod);
-    if (!isSkillMove(skillId)) return cooldownFace(0, 0);
-    return cooldownFace(this.gate.skillReadyAtServer(skillId) - this.serverNow, getMove(skillId)?.cooldownMs ?? 0);
+    // (G2.12) สกิล Novice: พักหายใจลึกจากผลท่าของเรา · ฟันฉับ/โล่ผลัก ใช้คูลดาวน์ของท่าเดิมที่เซิร์ฟเวอร์ยืนยัน
+    if (skillId === NOVICE_BREATH) return cooldownFace(this.breathReadyAt - this.serverNow, NOVICE_SKILL_BOOK.get(NOVICE_BREATH)?.cooldownMs ?? 0);
+    const moveId = skillMoveOf(skillId);
+    if (!isSkillMove(moveId)) return cooldownFace(0, 0);
+    return cooldownFace(this.gate.skillReadyAtServer(moveId) - this.serverNow, getMove(moveId)?.cooldownMs ?? 0);
   }
 
   private thornReady = 0;
@@ -1595,8 +1626,7 @@ export class FieldScene extends Phaser.Scene {
   private holdingArcher(id:string) {
     const key = this.potions.slots.keyOfSkill(id);
     if (!key) return false;
-    return (key===Q_SLOT_KEY && this.keys.Q.isDown) ||
-      HOTBAR_KEY_NAMES.some(([name,n])=>key===n && this.keys[name].isDown);
+    return HOTBAR_KEY_NAMES.some(([name,n])=>key===n && this.keys[name].isDown);
   }
 
   private queueArcher(id:string) {
@@ -1677,6 +1707,15 @@ export class FieldScene extends Phaser.Scene {
   private mage541Choice = "mage541.fire.1";
   private mageSkillPoints=0;
   private mageSkillReset=false;
+  /** (G4.8) รีเซ็ตแต้มสกิลตอนนี้ต้องใช้ตั๋ว (S2C.growth.skillResetNeedsTicket) */
+  private resetNeedsTicket=false;
+
+  /** (G4.8) ตั๋วคืนวิชาในกระเป๋า */
+  private resetTickets(): number {
+    let n = 0;
+    for (const s of this.bag.values()) if (s.itemTypeId === ITEM.skillResetTicket) n += s.qty;
+    return n;
+  }
   private mage541Window?: ReturnType<typeof mage541Picker>;
   private mage541Request?: string;
   /** (G6.85) ส่งหรือร่ายสกิลของ Archer/Mage ค้างถึงเวลานี้ (เวลาเครื่อง) · AUTO ไม่ถอยก่อนพ้นเวลานี้ */
@@ -1708,8 +1747,9 @@ export class FieldScene extends Phaser.Scene {
       selected:this.mage541Choice,
       ranks:this.knownSkillRanks ?? {},
       points:this.mageSkillPoints,
-      canReset:this.mageSkillReset,
-      resetSkills:()=>this.growthReq.requestLearn({},undefined,true),
+      needsTicket:this.resetNeedsTicket,
+      resetSkills:()=>this.growthReq.requestReset(),
+      resetInfo:()=>({pending:this.growthReq.learnBusy,canSend:this.growthReq.canReset,tickets:this.resetTickets()}),
     });
   }
 
@@ -1789,7 +1829,7 @@ export class FieldScene extends Phaser.Scene {
     const archer = player?.archerTrial;
     const reach = archer ? archerRange(player,this.serverNow) : MAGE_RANGE;
     if (click) this.thornQueuedUntil = this.seedQueuedUntil = this.rainQueuedUntil = this.brandQueuedUntil = this.tempestQueuedUntil = this.volleyQueuedUntil = this.pierceQueuedUntil = 0;
-    if (!this.keys.Q.isDown && !HOTBAR_KEY_NAMES.some(([name])=>this.keys[name].isDown)) this.volleySuppressed = false;
+    if (!HOTBAR_KEY_NAMES.some(([name])=>this.keys[name].isDown)) this.volleySuppressed = false;
     const manual = archer && !this.volleySuppressed && !this.hud.windowOpen?.() && !document.hidden;
     const wantsThorns = manual && !!this.knownSkillRanks?.[THORNS.id] && (now < this.thornQueuedUntil || this.holdingArcher(THORNS.id));
     const wantsSeed = manual && !!this.knownSkillRanks?.[SEED.id] && (now < this.seedQueuedUntil || this.holdingArcher(SEED.id));
@@ -2303,7 +2343,8 @@ export class FieldScene extends Phaser.Scene {
       return false;
     }
     // (ลูกทีม ก 14 ธ.ค.) มานาไม่พอ: ไม่ส่ง ไม่เล่นท่าที่เซิร์ฟเวอร์จะปฏิเสธ · เซิร์ฟเวอร์ตรวจก่อนคูลดาวน์ ที่นี่จึงตรวจก่อนเหมือนกัน
-    if (kind === "skill" && this.knownMp !== undefined && !canPayMp(this.knownMp, skillId)) {
+    // (G2.12) ผัง Novice: ดาบกวาด/กระแทกโล่ = ฟันฉับ/โล่ผลัก ใช้มานาตามตาราง Novice (เท่าที่เซิร์ฟเวอร์หัก)
+    if (kind === "skill" && this.knownMp !== undefined && this.knownMp < skillMpOf(skillId, this.skillTree === "novice")) {
       if (fresh) this.hud.notice(rejectText(REJECT_NO_MP), "warn");
       this.mpBlocked += 1;
       return false;
@@ -2420,6 +2461,15 @@ export class FieldScene extends Phaser.Scene {
     this.actionActors.set(e.actionId, e.actorId);
     if (this.actionActors.size > ACTION_ACTORS_MAX) this.actionActors.delete(this.actionActors.keys().next().value!);
     const own = e.actorId === this.link.sessionId;
+    // (G2.12) พักหายใจลึก: ไม่มีท่าให้เล่น · ของเรา = คูลดาวน์บนแถบ + บอก HP ที่ฟื้น (HP บนจอมาจากสถานะของเซิร์ฟเวอร์)
+    if (e.moveId === NOVICE_BREATH) {
+      if (own) {
+        this.breathReadyAt = e.startedAt + (NOVICE_SKILL_BOOK.get(NOVICE_BREATH)?.cooldownMs ?? 0);
+        this.hud.notice(TH.hotbar.breathHealed(e.healed ?? 0), "good");
+        this.uiSound("potion", e.requestId);
+      }
+      return;
+    }
     const trial = trialMageAttack(e.moveId);
     if ((trial || e.moveId === MAGE_BASIC.moveId || e.moveId === ARCHER_BASIC.moveId || e.moveId === VOLLEY.id || e.moveId === PIERCE.id || e.moveId === TEMPEST.id || e.moveId === THORNS.id || e.moveId === SEED.id || e.moveId === BRAND.id || e.moveId === RAIN.id) && e.actorKind === "player") {
       // (G4.28) ตีไว: ยิงปกติ ศรสามดอก ศรฝังเมล็ด ร่ายปกติ สั้นลงตาม ActionEvent.rate (ท่าอื่นไม่มี rate)
@@ -2693,12 +2743,16 @@ export class FieldScene extends Phaser.Scene {
     this.knownSkillRanks = { ...g.skillRanks };
     this.mageSkillPoints=g.skillPoints;
     this.mageSkillReset=g.mageSkillReset===true;
-    this.mage541Window?.setGrowth(this.knownSkillRanks,this.mageSkillPoints,this.mageSkillReset);
+    this.resetNeedsTicket=g.skillResetNeedsTicket===true;
+    this.mage541Window?.setGrowth(this.knownSkillRanks,this.mageSkillPoints,this.resetNeedsTicket);
     // (G5.77 แชมป์) แถบลัดรู้อาชีพจากเซิร์ฟเวอร์: Archer/Mage ที่เปลี่ยนอาชีพจาก Novice ไม่มี ?archer=1 ใน URL
     this.potions.slots.setJob(hotbarJob(g, this.link.state?.players.get(this.link.sessionId)));
     this.potions.slots.syncArcher(this.knownSkillRanks);
     // (G5.79) Mage ที่เปลี่ยนอาชีพ: สกิลที่เรียนแล้วลงช่องว่างครั้งเดียว (ตัว ?mage=1 ไม่เปลี่ยน)
     this.potions.slots.syncMage(this.knownSkillRanks);
+    // (G2.12) ผัง Novice ใช้สกิล Novice บนแถบ (ดาบกวาดที่ค้างในช่อง → ฟันฉับ) · ผัง Warrior กลับกัน
+    this.skillTree = g.skillTree;
+    this.potions.slots.syncTree(g.skillTree);
     this.hud.setGrowth?.(g);
     this.world.setOwnMp?.(g.mp, g.maxMp);
     this.potions.onGrowth(g); // (ยา MP · ลูกทีม ข) รู้มานาไว้ทาย "full-mp"
@@ -3873,6 +3927,9 @@ export class FieldScene extends Phaser.Scene {
       unequip: (slot) => this.equips.requestUnequip(slot),
       allocateStats: (add) => this.growthReq.requestAllocate(add),
       learnSkills: (ranks) => this.growthReq.requestLearn(ranks),
+      // (G4.8) ปุ่มรีเซ็ตแต้มของหน้าต่างสกิลทุกอาชีพ
+      resetSkills: () => this.growthReq.requestReset(),
+      resetInfo: () => ({ pending: this.growthReq.learnBusy, canSend: this.growthReq.canReset, tickets: this.resetTickets() }),
     });
   }
 

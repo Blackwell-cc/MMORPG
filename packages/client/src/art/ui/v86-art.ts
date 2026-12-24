@@ -124,6 +124,8 @@ export const D2_BOARD_IMAGE = (): string => insetImage(`${QUEST_ART}quest-board.
 export const d2BoardImageScaled = (scale: number): string =>
   insetImage(`${QUEST_ART}quest-board.png`, D2_BOARD.sourceInsets, D2_BOARD.targetInsets.map((v) => Math.round(v * scale * 10) / 10));
 export const D2_CONFIRM_IMAGE = (file = "next.png"): string => insetImage(`${QUEST_ART}${file}`, D2_CONFIRM.sourceInsets, D2_CONFIRM.targetInsets);
+/** (G5.82 เจ้าของเห็นเส้นกลางปุ่ม 25 ธ.ค.) ภาพเดียวกับ D2_CONFIRM_IMAGE แบบยืดเต็มปุ่ม ใช้รองใต้กรอบ 9 ส่วน (ui/shop-d2.ts setD2ConfirmArt) */
+export const D2_CONFIRM_FILL = (file = "next.png"): string => `url("${QUEST_ART}${file}")`;
 export const D2_CREST = `${QUEST_ART}guild-crest.png`;
 export const D2_CLOSE = `${QUEST_ART}close.png`;
 

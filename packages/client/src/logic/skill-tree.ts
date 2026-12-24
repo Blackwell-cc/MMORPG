@@ -4,8 +4,15 @@
 // ระดับ แต้ม และเงื่อนไขมาจาก S2C.growth เท่านั้น · ที่นี่แค่ตัดสินว่าปุ่มอัปกดได้ไหม ด้วยกติกาเดียวกับ decideLearn
 
 import { SKILL_BY_ID, SKILLS, type SkillDef, type SkillKind } from "@upclass/shared/data/growth.ts";
+import { NOVICE_SKILL_BOOK } from "@upclass/shared/data/novice-skills.ts";
+import type { NoviceLineId } from "./novice-tree.ts";
 
-export type SkillLineId = "blade" | "shield" | "heart";
+export type SkillLineId = "blade" | "shield" | "heart" | NoviceLineId;
+
+/** (G5.82) สกิลของรหัสนี้ในหน้าต่างสกิล: Warrior หรือ Novice (รหัส novice.* ไม่ชนกับ warrior.*) */
+export function skillDef(id: string): SkillDef | undefined {
+  return SKILL_BY_ID.get(id) ?? NOVICE_SKILL_BOOK.get(id);
+}
 
 /** 3 สายตามภาพ V47 (หัวสายมีไอคอนเล็ก + ชื่อ + เรียนแล้ว/ทั้งหมด) · y = กึ่งกลางหัวสาย เทียบกระดาน */
 export const SKILL_LINES: ReadonlyArray<{ id: SkillLineId; y: number }> = [
@@ -55,7 +62,7 @@ export const SKILL_WINDOW = {
 /** ระดับปัจจุบัน: จากเซิร์ฟเวอร์ · ยังไม่รู้ = ระดับเริ่มต้นของตาราง */
 export function rankOf(ranks: Readonly<Record<string, number>> | undefined, id: string): number {
   const r = ranks?.[id];
-  return typeof r === "number" && Number.isFinite(r) ? r : (SKILL_BY_ID.get(id)?.startRank ?? 0);
+  return typeof r === "number" && Number.isFinite(r) ? r : (skillDef(id)?.startRank ?? 0);
 }
 
 /**
@@ -65,7 +72,7 @@ export function rankOf(ranks: Readonly<Record<string, number>> | undefined, id: 
 export type LearnBlock = "unknown" | "not-in-game" | "max" | "needs" | "no-points" | "no-data";
 
 export function learnBlock(id: string, ranks: Readonly<Record<string, number>> | undefined, points: number | undefined): LearnBlock | undefined {
-  const def = SKILL_BY_ID.get(id);
+  const def = skillDef(id);
   if (!def) return "unknown";
   if (!def.inGame) return "not-in-game";
   if (!ranks || typeof points !== "number") return "no-data";
@@ -79,7 +86,7 @@ export function learnBlock(id: string, ranks: Readonly<Record<string, number>> |
 export type NodeState = "learned" | "ready" | "locked" | "not-in-game";
 
 export function nodeState(id: string, ranks: Readonly<Record<string, number>> | undefined, points: number | undefined): NodeState {
-  const def = SKILL_BY_ID.get(id);
+  const def = skillDef(id);
   if (!def || !def.inGame) return "not-in-game";
   if (rankOf(ranks, id) > 0) return "learned";
   const reason = learnBlock(id, ranks, points);
@@ -104,8 +111,12 @@ export function skillLinks(ranks: Readonly<Record<string, number>> | undefined):
 }
 
 /** หัวสาย "เรียนแล้ว / ทั้งหมด" (นับเฉพาะสกิลในตารางเกม) */
-export function lineCount(line: SkillLineId, ranks: Readonly<Record<string, number>> | undefined): { learned: number; total: number } {
-  const ids = Object.entries(SKILL_NODES)
+export function lineCount(
+  line: SkillLineId,
+  ranks: Readonly<Record<string, number>> | undefined,
+  nodes: Readonly<Record<string, { line: SkillLineId }>> = SKILL_NODES,
+): { learned: number; total: number } {
+  const ids = Object.entries(nodes)
     .filter(([, n]) => n.line === line)
     .map(([id]) => id);
   return { learned: ids.filter((id) => rankOf(ranks, id) > 0).length, total: ids.length };
@@ -114,12 +125,12 @@ export function lineCount(line: SkillLineId, ranks: Readonly<Record<string, numb
 /** ห่วงโซ่เงื่อนไขของสกิล (เก่าสุดก่อน) จบที่ตัวเอง · ใช้ทำแถว "ผ่านแล้ว → ครบแล้ว → เรียนได้" ในแผงขวา */
 export function needChain(id: string): Array<{ skillId: string; rank: number }> {
   const out: Array<{ skillId: string; rank: number }> = [];
-  let cur: SkillDef | undefined = SKILL_BY_ID.get(id);
+  let cur: SkillDef | undefined = skillDef(id);
   const seen = new Set<string>();
   while (cur?.needs && !seen.has(cur.id)) {
     seen.add(cur.id);
     out.unshift({ skillId: cur.needs.skillId, rank: cur.needs.rank });
-    cur = SKILL_BY_ID.get(cur.needs.skillId);
+    cur = skillDef(cur.needs.skillId);
   }
   return out;
 }

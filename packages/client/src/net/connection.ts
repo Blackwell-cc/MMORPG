@@ -496,6 +496,11 @@ export class ColyseusLink implements GameLink {
     return this.send(C2S.learnSkills, msg);
   }
 
+  /** (G4.8) รีเซ็ตแต้มสกิล · คำตอบ S2C.resetSkillsResult */
+  sendResetSkills(msg: import("@upclass/shared").ResetSkillsMessage): boolean {
+    return this.send(C2S.resetSkills, msg);
+  }
+
   sendNoviceLab(msg: import("@upclass/shared").NoviceLabMessage): boolean {
     return this.send(C2S.noviceLab, msg);
   }
@@ -798,6 +803,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.growth, (e) => this.emitter.emit("growth", e));
     room.onMessage(S2C.allocateStatsResult, (e) => this.emitter.emit("allocateStatsResult", e));
     room.onMessage(S2C.learnSkillsResult, (e) => this.emitter.emit("learnSkillsResult", e));
+    room.onMessage(S2C.resetSkillsResult, (e) => this.emitter.emit("resetSkillsResult", e));
     room.onMessage(S2C.changeJobResult,e=>this.emitter.emit("changeJobResult",e));
     // (G11.2 แชมป์ ทีม E) ปาร์ตี้
     room.onMessage(S2C.party, (e) => this.emitter.emit("party", e));

@@ -1,6 +1,6 @@
 // ร้านยา: เงื่อนไขปุ่มใช้ยา · เพิ่มโดยหัวหน้า 13 ธันวาคม 2026 (แท็บซื้ออยู่ในร้าน D2: ui/shop-d2.ts)
 // กันส่งคำขอที่รู้อยู่แล้วว่าไม่ผ่านเท่านั้น เซิร์ฟเวอร์ตัดสินยา HP และคูลดาวน์เสมอ
-// (รอบ 2 · 14 ธ.ค.) เลิกปุ่ม "1" · ใช้ยาจากช่องลัด 3–7 ที่ผู้เล่นลากยาไปวาง (logic/hotbar-items.ts)
+// (รอบ 2 · 14 ธ.ค.) เลิกปุ่ม "1" · ใช้ยาจากช่องลัด 1–8 (G2.12) ที่ผู้เล่นลากยาไปวาง (logic/hotbar-items.ts)
 
 export function countOf(bag: readonly { itemTypeId?: string; qty: number }[], itemTypeId: string): number {
   return bag.reduce((sum, s) => sum + (s.itemTypeId === itemTypeId ? Math.max(0, s.qty) : 0), 0);

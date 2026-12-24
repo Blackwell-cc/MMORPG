@@ -38,7 +38,7 @@
 //      · ติดจริง = กากบาทที่จุดหมาย · หาทางไม่ได้ = กากบาทที่จุดคลิก · คลิกถี่แสงไม่เกิน 3 · ลดเอฟเฟกต์ · หน้าเว็บค้างไม่มีกากบาท · หน้าต่าง ข ไม่วาดอะไร
 //      (รันเต็มรอบ: ต่อจากข้อ 15 · --only marker ตรวจข้อนี้ข้อเดียว)
 //  18. (ลูกทีม ง 14 ธ.ค. เฟส 2) แถบลัด 1–8 แบบ V48: กด 1 = ดาบกวาด · ลากด้วยเมาส์จริงไปช่อง 8 แล้วกด 8 · Q = สกิลช่อง 1
-//      ยาเฉพาะ 3–7 · สลับ/ย้าย/ลากออก · ระหว่างลากไม่ตี · รีโหลดแล้วช่องเดิม (รันเต็มรอบ: ต่อจากข้อ 16 · --only hotbar ตรวจข้อนี้ข้อเดียว)
+//      ยาทุกช่อง 1–8 (G2.12) · สลับ/ย้าย/ลากออก · ระหว่างลากไม่ตี · รีโหลดแล้วช่องเดิม (รันเต็มรอบ: ต่อจากข้อ 16 · --only hotbar ตรวจข้อนี้ข้อเดียว)
 // พร้อมวัด FPS เฉลี่ยและเวลาเฟรมช้าสุด 5% (p95) ของทั้งสองหน้าต่าง
 // ผลเป็นตาราง ผ่าน/ไม่ผ่าน บนจอ + results.md/results.json และภาพหน้าจอ ในโฟลเดอร์ชั่วคราว (ไม่ commit)
 //
@@ -933,7 +933,7 @@ async function skillLockCheck(a, b) {
     const ta = await a.eval("performance.now()");
     const tb = await b.eval("performance.now()");
     const hitsA0 = await a.eval("__upclass.hits.length");
-    await a.key("KeyQ", 40);
+    await a.key("Digit1", 40);
     await sleep(200); // กลางท่า (ดาบเริ่มเคลื่อน 197 โดน 258): ภาพรอยฟันบอกทิศ
     await Promise.all([a.shot(`16-swing-${tries.length + 1}`), b.shot(`16-swing-${tries.length + 1}`)]);
     await sleep(700);
@@ -973,10 +973,12 @@ async function skillLockCheck(a, b) {
 
 /**
  * (ลูกทีม ง 14 ธ.ค. เฟส 2) 18. แถบลัด 1–8 แบบ V48 (หัวหน้าอนุมัติ) · ตัวเราในเครื่องเท่านั้น จำในเครื่องนี้
- * 18  ค่าเริ่มต้น ช่อง 1 = ดาบกวาด (Q = สกิลช่อง 1) · กด 1 ข้างสไลม์ = ดาบกวาดโดนสไลม์ และ ข เห็นการโดน
+ * 18  ค่าเริ่มต้น ช่อง 1 = ดาบกวาด (G2.12 เลิกปุ่ม Q) · กด 1 ข้างสไลม์ = ดาบกวาดโดนสไลม์ และ ข เห็นการโดน
+ *     (G2.12 เจ้าของสั่ง 25 ธ.ค.) ผู้เล่นใหม่ได้ฟันฉับช่อง 1 ยาฟื้นพลังขวดเล็กช่อง 7 ยาฟื้นมานาขวดเล็กช่อง 8 · เซิร์ฟเวอร์ทดสอบไม่เปิดโหมด Novice
+ *     ตัวละครอยู่ผัง Warrior: ฟันฉับเปลี่ยนเป็นดาบกวาดเมื่อรู้ผัง · ตรวจแล้วเอายาช่อง 7 8 ออก ข้อ 18b–18d ใช้แถบเดิม (ช่อง 1 ดาบกวาด)
  * 18b ลากดาบกวาดด้วยเมาส์จริงไปช่อง 8 (hook armSkillDrag แทนหน้าต่างสกิลของทีม ค) ระหว่างลากไม่ตี · กด 8 = ดาบกวาดโดน
- *     Q ตอนช่อง 1 ว่าง = ไม่ส่งสกิล และบอกว่าช่อง 1 ไม่มีสกิล
- * 18c กติกาช่องด้วยเมาส์จริง: ยาลากไปช่อง 2 ไม่ได้ · สกิล↔ยา ที่ยาจะไปช่อง 1 ไม่ได้ · ย้าย/สลับใน 3–7 ได้ · ลากสกิลออกไม่ได้
+ *     กด Q ไม่ทำอะไร (ไม่ส่งสกิล ไม่มีข้อความ)
+ * 18c กติกาช่องด้วยเมาส์จริง (G2.12): ยาลากไปช่อง 2 และ 8 ได้ · สกิล↔ยา สลับได้ทุกช่อง · ลากสกิลออกไม่ได้
  * 18d รีโหลดแล้วช่องเดิม (upclass.hotbar ในเครื่องนี้) · จบแล้วคืนค่าเริ่มต้น (ช่อง 1 = ดาบกวาด ไม่มียา)
  */
 async function hotbarCheck(a, b, ready) {
@@ -1056,13 +1058,18 @@ async function hotbarCheck(a, b, ready) {
     const s0 = await hudSlots();
     const keys = s0.map((s) => s.key).join(" ");
     const slot1 = s0.find((s) => s.key === "1");
+    const slot7 = s0.find((s) => s.key === "7")?.item?.itemTypeId;
+    const slot8 = s0.find((s) => s.key === "8")?.item?.itemTypeId;
     const r = await sweepBy("Digit1", "18-key1");
     await barShot("18-bar-default");
+    const want0 = { 1: { kind: "skill", id: SWEEP }, 7: { kind: "item", id: ITEM.hpPotionS }, 8: { kind: "item", id: ITEM.mpPotionS } };
+    // ข้อ 18b–18d เริ่มจากแถบที่มีแค่ดาบกวาดช่อง 1 (แบบเดิม)
+    await a.eval(`(() => { const h = __upclass.potion().slots; h.clear("7"); h.clear("8"); return h.entries(); })()`);
     record(
       "18",
-      "แถบลัด 1–8: ช่อง 1 = ดาบกวาดตั้งแต่เริ่ม · กด 1 ข้างสไลม์ = ดาบกวาดโดน (ข เห็น)",
-      r.ok && keys === "Shift คลิก 1 2 3 4 5 6 7 8" && slot1?.skill?.skillId === SWEEP && JSON.stringify(l0) === JSON.stringify({ 1: { kind: "skill", id: SWEEP } }),
-      `ช่องบนจอ ${keys} · ช่อง 1 ${slot1?.skill?.name ?? "ว่าง"} · ที่จำไว้ ${show(l0)} · ${r.note}`,
+      "แถบลัด 1–8: ช่อง 1 = ดาบกวาดตั้งแต่เริ่ม (ผัง Warrior) · ช่อง 7 8 ยาขวดเล็ก (G2.12) · กด 1 ข้างสไลม์ = ดาบกวาดโดน (ข เห็น)",
+      r.ok && keys === "Shift คลิก 1 2 3 4 5 6 7 8" && slot1?.skill?.skillId === SWEEP && slot7 === ITEM.hpPotionS && slot8 === ITEM.mpPotionS && JSON.stringify(l0) === JSON.stringify(want0),
+      `ช่องบนจอ ${keys} · ช่อง 1 ${slot1?.skill?.name ?? "ว่าง"} · ช่อง 7 ${slot7 ?? "ว่าง"} · ช่อง 8 ${slot8 ?? "ว่าง"} · ที่จำไว้ ${show(l0)} · ${r.note}`,
     );
   } catch (err) {
     await a.shot("18-fail");
@@ -1083,7 +1090,7 @@ async function hotbarCheck(a, b, ready) {
     const l1 = await layout();
     const drop = (await a.eval("__upclass.hotbar.drops()")).at(-1);
     await barShot("18b-bar-slot8");
-    // Q ตอนช่อง 1 ว่าง: ไม่ส่งสกิล บอกว่าช่อง 1 ไม่มีสกิล
+    // (G2.12 เจ้าของสั่ง 25 ธ.ค.) เลิกปุ่ม Q: กด Q ไม่ทำอะไรเลย ไม่ส่งสกิล ไม่มีข้อความ
     const n0 = await a.eval("__upclassHud.notices()");
     const tq = await a.eval("performance.now()");
     await a.key("KeyQ", 40);
@@ -1094,10 +1101,10 @@ async function hotbarCheck(a, b, ready) {
     const ok =
       dragSwings.length === 0 && drop?.from === "skill" && drop?.to === "8" && drop?.ok === true &&
       JSON.stringify(l1) === JSON.stringify({ 8: { kind: "skill", id: SWEEP } }) &&
-      qSwings.length === 0 && qNote.some((n) => n.includes("ช่อง 1")) && r8.ok;
+      qSwings.length === 0 && qNote.length === 0 && r8.ok;
     record(
       "18b",
-      "ลากดาบกวาดด้วยเมาส์จริงไปช่อง 8 (ระหว่างลากไม่ตี) · กด 8 = ดาบกวาดโดน · Q ตอนช่อง 1 ว่าง = ไม่ส่ง + บอกเหตุ",
+      "ลากดาบกวาดด้วยเมาส์จริงไปช่อง 8 (ระหว่างลากไม่ตี) · กด 8 = ดาบกวาดโดน · กด Q ไม่ทำอะไร (เลิกปุ่ม Q)",
       ok,
       `ผลวาง ${JSON.stringify(drop)} · ท่าระหว่างลาก ${dragSwings.join(",") || "ไม่มี"} · ที่จำไว้ ${show(l1)} · Q: ท่า ${qSwings.join(",") || "ไม่มี"} ข้อความ "${qNote.join(" | ")}" · ${r8.note}`,
     );
@@ -1110,7 +1117,7 @@ async function hotbarCheck(a, b, ready) {
   try {
     // วางยาที่ช่อง 4 ผ่านแถบเดียวกับที่กระเป๋าใช้ (ลากยาจากกระเป๋าจริงตรวจใน town.mjs ข้อ 7p) · ยาหมดก็ยังวาดในช่อง (จาง)
     const placed = await a.eval(`__upclass.potion().slots.assign("4", ${JSON.stringify(POTION)})`);
-    const potionOn1 = await a.eval(`__upclass.potion().slots.assignBlock("1", ${JSON.stringify(POTION)})`);
+    const potionOn1 = await a.eval(`__upclass.potion().slots.assignBlock("1", ${JSON.stringify(POTION)}) ?? "ok"`);
     await sleep(200);
     const steps = [];
     const dragSlot = async (fromKey, toKey, want) => {
@@ -1128,17 +1135,18 @@ async function hotbarCheck(a, b, ready) {
     };
     const S = { kind: "skill", id: SWEEP };
     const P = { kind: "item", id: POTION };
-    await dragSlot("4", "2", { 4: P, 8: S }); // ยาไปช่อง 2 ไม่ได้
-    await dragSlot("8", "4", { 4: P, 8: S }); // สลับแล้วยาจะไปช่อง 8 ไม่ได้
-    await dragSlot("8", "5", { 4: P, 5: S }); // สกิลไปช่องว่างใน 3–7 ได้
-    await dragSlot("5", "4", { 4: S, 5: P }); // สกิล↔ยา ภายใน 3–7 สลับได้
-    await dragSlot("4", "out", { 4: S, 5: P }); // ลากสกิลออกไม่ได้ (ยังไม่มีหน้าต่างสกิล)
-    await dragSlot("4", "1", { 1: S, 5: P });
+    // (G2.12 เจ้าของสั่ง 25 ธ.ค.) ยาอยู่ได้ทุกช่อง 1–8
+    await dragSlot("4", "2", { 2: P, 8: S }); // ยาไปช่อง 2 ได้
+    await dragSlot("8", "2", { 2: S, 8: P }); // สกิล↔ยา สลับ ยาไปช่อง 8 ได้
+    await dragSlot("2", "5", { 5: S, 8: P }); // สกิลไปช่องว่าง
+    await dragSlot("5", "8", { 5: P, 8: S }); // สกิล↔ยา สลับได้
+    await dragSlot("8", "out", { 5: P, 8: S }); // ลากสกิลออกไม่ได้ (keepSkills)
+    await dragSlot("8", "1", { 1: S, 5: P });
     await barShot("18c-bar-rules");
-    const ok = placed === true && potionOn1 === "potion-keys" && steps.every((s) => s.ok);
+    const ok = placed === true && potionOn1 === "ok" && steps.every((s) => s.ok);
     record(
       "18c",
-      "กติกาช่องด้วยเมาส์จริง: ยาเฉพาะ 3–7 · สลับที่ทำให้ยาหลุด 3–7 ไม่ทำ · ย้าย/สลับได้ · ลากสกิลออกไม่ได้ · ลากไม่ตี",
+      "กติกาช่องด้วยเมาส์จริง (G2.12): ยาวางได้ทุกช่อง 1–8 · ย้าย/สลับได้ทุกช่อง · ลากสกิลออกไม่ได้",
       ok,
       `วางยาช่อง 4 ${placed} · ยาที่ช่อง 1 ${potionOn1} · ${steps.map((s) => `${s.ok ? "" : "✗ "}${s.text}`).join(" · ")}`,
     );
@@ -2695,7 +2703,7 @@ async function main() {
       }
       const hitsBefore = await a.eval("__upclass.hits.length");
       await a.move(m.screen.x, m.screen.y - 12);
-      await a.key("KeyQ", 40);
+      await a.key("Digit1", 40);
       for (let i = 0; i < 4; i++) {
         await a.click(m.screen.x, m.screen.y - 12);
         await sleep(220);
