@@ -21,6 +21,12 @@ export function monsterCaption(typeId: string, actual?: number): string {
   return [level, def.name].filter(Boolean).join("  ");
 }
 
+/** (G15.40) ป้ายสั้นของมอนในฝูงที่ป้ายเต็มจะทับตัวอื่น: "Lv. N" · ไม่มีเลเวล = "" (ใช้ป้ายเต็มแทน) */
+export function monsterLevelCaption(typeId: string, actual?: number): string {
+  const lv = actual || MONSTER_TYPES[typeId]?.level;
+  return lv ? `Lv. ${lv}` : "";
+}
+
 /** (G15.38) เลเวลตัวเรา · ฉากตั้งทุกเฟรมจากสถานะห้อง (เลเวลอัป = ป้ายเปลี่ยนสีเฟรมถัดไป) */
 let selfLevel: number | undefined;
 export function setMonsterLabelLevel(level: number | undefined): void {

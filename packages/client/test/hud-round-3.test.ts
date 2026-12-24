@@ -7,6 +7,7 @@ import path from "node:path";
 import { KeyTaps } from "../src/logic/key-taps.ts";
 import { noticeFamily } from "../src/logic/notice-family.ts";
 import { TH, rejectText } from "../src/logic/text-th.ts";
+import { textWidth } from "./font-width.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
 const read = (f: string) => fs.readFileSync(path.join(root, f), "utf8").replace(/\r\n/g, "\n");
@@ -76,13 +77,19 @@ test("G15.39 ข้อความ 'อยู่ไกลเกินไป' ท
   assert.match(hud, /const family = noticeFamily\(text\);\n    const same = this\.notices\.find\(\(n\) => noticeFamily\(n\.text\) === family\);\n    if \(same\) \{\n      if \(same\.text !== text\) \{\n        same\.text = text;\n        same\.el\.textContent = text;/);
 });
 
-test("ข้อความช่วยล่างจอ: ไม่มี Q · มี Z AUTO และคลิกช่อง ทุกแบบในทุ่ง", () => {
+test("ข้อความช่วยล่างจอ: ไม่มี Q · มี Z AUTO · ทุกแบบในทุ่งพอดีช่องว่างจอ 1366×768 (ไม่ถูกกล่องแชตและปุ่มเมนูบัง)", () => {
   const scene = read("src/scenes/FieldScene.ts");
   const archer = /const ARCHER_HELP = "([^"]*)"/.exec(scene)?.[1] ?? "";
   const ranged = /const RANGED_HELP = "([^"]*)"/.exec(scene)?.[1] ?? "";
+  // (ตรวจจอ 25 ธ.ค.) 1366×768: กล่องแชตจบ x 336 ปุ่มเมนูเริ่ม x 1057 กลางจอ 683 → กว้างได้ ~690 px ที่ 14 px
+  // ตัววัดจากไฟล์ฟอนต์อ่านกว้างกว่าเบราว์เซอร์ 3–5 px (บรรทัดเดิม 655 กับ 652) จึงตั้ง 684
+  const ROOM = 684;
+  assert.ok(ROOM < textWidth("WASD หรือคลิกขวา เดิน · Shift พุ่ง · คลิกซ้ายตี (กดค้างได้) · 1–8 หรือคลิกช่อง สกิลและยา · Z AUTO · เดินทับเพื่อเก็บของ · M แผนที่", 14), "บรรทัดที่ถูกตัดตอนตรวจจอยาวเกินจริง");
   for (const help of [TH.help, archer, ranged]) {
     assert.doesNotMatch(help, /\bQ\b/, help);
     assert.match(help, /Z AUTO/, help);
-    assert.match(help, /1–8 หรือคลิกช่อง/, help);
+    assert.ok(textWidth(help, 14) <= ROOM, `${Math.round(textWidth(help, 14))} px: ${help}`);
   }
+  assert.match(TH.help, /คลิกซ้ายตี \(กดค้างได้\)/);
+  assert.match(TH.help, /เดินทับเก็บของ · M แผนที่$/);
 });

@@ -3,7 +3,7 @@
 // ข้อความแจ้งกลางจอของ HUD (.ahud-notices) เลื่อนลงใต้กรอบเมื่อกรอบเปิด ด้วยตัวแปร --mp-push บนกล่องเกม
 // ใช้คุณสมบัติ translate ซึ่งแยกจาก transform ที่ HUD ตั้งเอง จึงไม่ต้องแก้ art-hud.ts · เลื่อนแบบนุ่ม ข้อความที่โชว์อยู่ไม่กระโดด
 import { elementArt } from "../art/world/monster-mark.ts";
-import { MONSTER_PANEL_SIZE, monsterPanelPlace, timesText, type ElementRow, type MonsterPanelView } from "../logic/monster-panel.ts";
+import { MONSTER_PANEL_SIZE, NOTICE_ROWS_MAX, monsterPanelPlace, timesText, type ElementRow, type MonsterPanelView } from "../logic/monster-panel.ts";
 import type { Element } from "@upclass/shared/rules/elements.ts";
 import { ELEMENT_NAME } from "@upclass/shared/rules/elements.ts";
 
@@ -41,6 +41,8 @@ export class MonsterPanel {
   private placeKey = "";
   private push = 0;
   private pushed = "";
+  private rows: number = NOTICE_ROWS_MAX;
+  private rowsSet = "";
   private shown = "";
   private texts = new Map<HTMLElement, string>();
 
@@ -101,15 +103,22 @@ export class MonsterPanel {
     const p = monsterPanelPlace(width, height, percent);
     this.root.style.transform = `translate(${p.x}px,${p.y}px) scale(${p.scale})`;
     this.push = p.noticePush;
+    this.rows = p.noticeRows;
     this.syncPush();
   }
 
   /** เลื่อนแถวข้อความแจ้งลงเมื่อกรอบเปิด กลับที่เดิมเมื่อกรอบหาย */
   private syncPush(): void {
     const v = this.root.hidden ? "0px" : `${this.push}px`;
-    if (v === this.pushed) return;
+    // (ตรวจจอ 1366×768) ขณะกรอบดันข้อความลง แสดงเฉพาะแถวใหม่สุดที่ไม่ทับตัวเรา (CSS ซ่อนแถวเก่ากว่า) · กรอบหาย = แสดงครบ
+    const rows = this.root.hidden || this.rows >= NOTICE_ROWS_MAX ? "" : String(this.rows);
+    if (v === this.pushed && rows === this.rowsSet) return;
     this.pushed = v;
-    this.root.parentElement?.style.setProperty("--mp-push", v);
+    this.rowsSet = rows;
+    const parent = this.root.parentElement;
+    parent?.style.setProperty("--mp-push", v);
+    if (rows) parent?.setAttribute("data-mp-rows", rows);
+    else parent?.removeAttribute("data-mp-rows");
   }
 
   update(v: MonsterPanelView | undefined): void {
@@ -156,11 +165,13 @@ export class MonsterPanel {
       edge: this.root.dataset.edge ?? "",
       badge: this.row.querySelector<HTMLImageElement>(".mp-me")?.getAttribute("src") ?? "",
       noticePush: this.pushed,
+      noticeRows: this.rowsSet,
     };
   }
 
   destroy(): void {
     this.root.parentElement?.style.removeProperty("--mp-push");
+    this.root.parentElement?.removeAttribute("data-mp-rows");
     this.root.remove();
   }
 }
@@ -175,6 +186,7 @@ function ensureStyle(): void {
   font:500 12px/1.3 Prompt,Tahoma,sans-serif;color:#fff1ce}
 .mpanel[hidden]{display:none}
 .ahud-notices{translate:0 var(--mp-push,0px);transition:translate .2s ease-out}
+${Array.from({ length: NOTICE_ROWS_MAX - 1 }, (_, i) => `[data-mp-rows="${i + 1}"] .ahud-notice:nth-last-child(n+${i + 2}){display:none}`).join("\n")}
 .mp-head{display:flex;align-items:baseline;gap:6px;min-width:0;color:var(--mp-name,#fffaf0)}
 .mp-name{font-weight:600;font-size:14px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mp-lv{flex:none;font-weight:600;font-size:12px}

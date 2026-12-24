@@ -18,7 +18,8 @@ import type { AreaShape, MonsterMode } from "@upclass/shared";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { DropGlowPainter, dropGlowTier, type DropTier } from "./drop-glow.ts";
-import { drawElement, monsterCaption, monsterNameColor } from "./monster-mark.ts";
+import { drawElement, monsterCaption, monsterLevelCaption, monsterNameColor } from "./monster-mark.ts";
+import { LABEL_LAYOUT, MonsterLabelLayout, type LabelBox, type LabelCandidate, type LabelMode } from "../../logic/monster-labels.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { MoonRipples } from "./paint-moon.ts";
 import { paintWind } from "./paint-wind.ts";
@@ -336,6 +337,10 @@ export class ArtWorld implements WorldRenderer {
   private bonusTags: Array<{ time: number; x: number; y: number; pct: number }> = [];
   /** ซูมกล้องของเฟรมนี้ (V80 ของทีม ก: 0.805–1.5) ป้ายบนโลกใช้คงขนาดบนจอ */
   private labelZoom = 1;
+  /** (G15.40) ป้ายมอนในฝูง: เลือกป้ายเต็มหรือ "Lv. N" ต่อตัว (logic/monster-labels.ts) · labelModes อ่านได้จากเทสต์ในเบราว์เซอร์ */
+  private readonly labelLayout = new MonsterLabelLayout();
+  private readonly labelWidths = new Map<string, number>();
+  labelModes = new Map<string, LabelMode>();
   /** (แชมป์ G10.19) เครื่องหมายเควสปัจจุบัน และกรอบคลิกของมันในพิกัดโลก (วัดตอนวาด) */
   private questMarkSpec?: { npcId: string; kind: QuestMarkKind };
   private readonly townTagBounds: PlateBounds[] = [];
@@ -1591,14 +1596,17 @@ export class ArtWorld implements WorldRenderer {
     }
     this.drawDropForeground(ctx, now);
     if (displaySettings.on("targetName")) {
-      ctx.save();
-      for (const m of this.monsters.values()) {
+      const shown: Array<[string, SlimeView]> = [];
+      for (const [id, m] of this.monsters) {
         if (m.hidden || m.hp <= 0 || m.wx < view.x - 170 || m.wx > view.right + 170 ||
             m.wy < view.y - 130 || m.wy > view.bottom + 200) continue;
-        this.drawMonsterLabel(ctx, m, now, lowered.has(m));
+        shown.push([id, m]);
       }
+      this.labelModes = this.layoutMonsterLabels(ctx, shown, now, lowered, local);
+      ctx.save();
+      for (const [id, m] of shown) this.drawMonsterLabel(ctx, m, now, lowered.has(m), this.labelModes.get(id) ?? "full");
       ctx.restore();
-    }
+    } else this.labelModes = new Map();
     this.drawTownTags(ctx, view, now);
     this.gateSigns = [];
     if ((village || meadow) && gatePlayer) {
@@ -2286,22 +2294,96 @@ export class ArtWorld implements WorldRenderer {
     });
   }
 
-  /** ทุกตัวแสดงเลเวลและธาตุ ตัวที่เลือกมีชื่อด้วย */
-  private drawMonsterLabel(ctx: CanvasRenderingContext2D, m: SlimeView, now: number, below: boolean): void {
+  /** ขนาดและตำแหน่งป้ายมอน (หน่วยเดโม ก่อนย่อตามซูม) · ใช้ทั้งตอนจัดป้ายและตอนวาด */
+  private monsterLabelSpec(m: SlimeView, now: number, below: boolean): { caption: string; at: number; size: number; icon: number; selected: boolean } | undefined {
     const stunned = !!m.stunLook(now);
     const selected = m.targeted && !stunned;
     const caption = monsterCaption(m.typeId, m.level);
-    if (!caption) return;
+    if (!caption) return undefined;
     // Keep BREAK, stars and bonus timer readable. A lowered bar already has a gap for its caption.
     const at = stunned ? m.y + 83 : below ? m.y + 16 : m.y - m.barOffset() - 15;
-    const size = (selected ? 15 : 13) / UNIT;
-    const icon = (selected ? 20 : 17) / UNIT;
-    atScreenSize(ctx, m.x, at, this.labelZoom, () => {
+    return { caption, at, size: (selected ? 15 : 13) / UNIT, icon: (selected ? 20 : 17) / UNIT, selected };
+  }
+
+  /** ความกว้างข้อความ (หน่วยเดโม) วัดครั้งเดียวต่อข้อความและขนาด */
+  private labelWidth(ctx: CanvasRenderingContext2D, text: string, size: number): number {
+    const key = `${size}|${text}`;
+    let w = this.labelWidths.get(key);
+    if (w === undefined) {
       ctx.font = `600 ${size}px ${NAME_FONT}`;
-      const width = ctx.measureText(caption).width;
+      w = ctx.measureText(text).width;
+      if (this.labelWidths.size > 512) this.labelWidths.clear();
+      this.labelWidths.set(key, w);
+    }
+    return w;
+  }
+
+  /**
+   * (G15.40 แชมป์ 25 ธ.ค. 2026) มอนในฝูงยืนห่างกัน ~100 px แต่ป้ายเต็มกว้างกว่า ป้ายจึงซ้อนเป็นก้อน:
+   * ตัวที่เล็ง ตัวที่เมาส์ชี้ ตัวที่ใกล้เราและไม่ทับใครได้ป้ายเต็ม ที่เหลือเหลือ "Lv. N" สีตามระดับอันตราย ·
+   * ป้ายชื่อผู้เล่นนับเป็นที่ที่มีของแล้ว · แถบเลือดแสดงทุกตัวเหมือนเดิม
+   */
+  private layoutMonsterLabels(ctx: CanvasRenderingContext2D, shown: ReadonlyArray<[string, SlimeView]>, now: number, lowered: ReadonlySet<SlimeView>, local: WarriorView | undefined): Map<string, LabelMode> {
+    if (shown.length === 0) return new Map();
+    const s = this.labelZoom > 0 ? 1 / this.labelZoom : 1;
+    const px = s / UNIT;
+    // ตัวที่เมาส์ชี้: เมาส์อยู่บนตัวมอนหรือบนป้ายเต็มของมัน · ใกล้สุดชนะ
+    const cam = this.scene.cameras.main;
+    const pointer = this.scene.input?.activePointer;
+    const mouse = pointer ? pointer.positionToCamera(cam) as Phaser.Math.Vector2 : undefined;
+    const mx = mouse ? toDemo(mouse.x) : NaN;
+    const my = mouse ? toDemo(mouse.y) : NaN;
+    let hover: string | undefined;
+    let hoverD = Infinity;
+    const cands: LabelCandidate[] = [];
+    for (const [id, m] of shown) {
+      const spec = this.monsterLabelSpec(m, now, lowered.has(m));
+      if (!spec) continue;
+      const full = (this.labelWidth(ctx, spec.caption, spec.size) + spec.icon + 3 / UNIT) * s;
+      const short = this.labelWidth(ctx, monsterLevelCaption(m.typeId, m.level) || spec.caption, spec.size) * s;
+      const h = spec.icon * s;
+      const body = Math.hypot(mx - m.x, my - (m.y - toDemo(28)));
+      const onLabel = Math.abs(mx - m.x) <= full / 2 && Math.abs(my - spec.at) <= h / 2;
+      if ((onLabel || body < toDemo(44)) && body < hoverD) { hover = id; hoverD = body; }
+      cands.push({ id, x: m.x, y: spec.at, full, short, h, rank: local ? Math.hypot(m.x - local.x, m.y - local.y) : 0, pinned: m.targeted });
+    }
+    if (hover) for (const c of cands) if (c.id === hover) c.pinned = true;
+    // ป้ายชื่อผู้เล่น (สูตรเดียวกับ drawNameplates: ขอบล่างที่ -132 สูง 38 กว้างอย่างน้อย 103 · ใช้ระยะยกของเฟรมก่อน)
+    const reserved: LabelBox[] = [];
+    if (displaySettings.on("playerNames")) {
+      const k = 1 / UNIT;
+      for (const p of this.players.values()) {
+        const w = Math.max(103 * k, this.labelWidth(ctx, nameplateText(p), 18 * k) + 10 * k) * s;
+        const h = 38 * k * s;
+        reserved.push({ x: p.x - w / 2, y: p.y - 132 * k - (this.plateLiftOf.get(p) ?? 0) - h, w, h });
+      }
+    }
+    return this.labelLayout.layout(cands, reserved, now, {
+      gap: LABEL_LAYOUT.gapPx * px,
+      keep: LABEL_LAYOUT.keepPx * px,
+      keepBonus: toDemo(LABEL_LAYOUT.keepBonusPx),
+      shrinkS: LABEL_LAYOUT.shrinkS,
+      growS: LABEL_LAYOUT.growS,
+    });
+  }
+
+  /** ป้ายเต็ม = ไอคอนธาตุ + เลเวล + ชื่อ · ป้ายสั้น (G15.40) = "Lv. N" สีตามระดับอันตรายเหมือนป้ายเต็ม */
+  private drawMonsterLabel(ctx: CanvasRenderingContext2D, m: SlimeView, now: number, below: boolean, mode: LabelMode): void {
+    const spec = this.monsterLabelSpec(m, now, below);
+    if (!spec) return;
+    const { at, size, icon, selected } = spec;
+    const short = mode === "short" ? monsterLevelCaption(m.typeId, m.level) : "";
+    const caption = short || spec.caption;
+    const color = monsterNameColor(m.typeId, m.level);
+    atScreenSize(ctx, m.x, at, this.labelZoom, () => {
+      if (short) {
+        v34Text(ctx, caption, m.x, at, size, (selected ? 4 : 3) / UNIT, color);
+        return;
+      }
+      const width = this.labelWidth(ctx, caption, size);
       const offset = (icon + 3 / UNIT) / 2;
       drawElement(ctx, m.typeId, m.x - (width + 3 / UNIT) / 2, at, icon);
-      v34Text(ctx, caption, m.x + offset, at, size, (selected ? 4 : 3) / UNIT, monsterNameColor(m.typeId, m.level));
+      v34Text(ctx, caption, m.x + offset, at, size, (selected ? 4 : 3) / UNIT, color);
     });
   }
 }
