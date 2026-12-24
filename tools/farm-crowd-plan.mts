@@ -61,6 +61,12 @@ async function openReport(mapId: string, set: string): Promise<OpenReport> {
     "plum-ridge-01": [maps.PLUM_RIDGE, []],
     "sun-ruins-01": [maps.SUN_RUINS, []],
     "wildwood-01": [maps.WILDWOOD, []],
+    "thunder-plateau-01": [maps.THUNDER_PLATEAU, []],
+    "embercliff-flats-01": [maps.EMBERCLIFF_FLATS, []],
+    "ironwhorl-quarry-01": [maps.IRONWHORL_QUARRY, []],
+    "spirit-wreck-01": [maps.SPIRIT_WRECK, []],
+    "frostglass-basin-01": [maps.FROSTGLASS_BASIN, []],
+    "shadowveil-pavilion-01": [maps.SHADOWVEIL_PAVILION, []],
   } as const;
   const [layout, codex] = table[mapId as keyof typeof table];
   const farm = FARM_CROWD[mapId] ?? WILD_CROWD[mapId]!;
@@ -97,7 +103,7 @@ async function main(): Promise<void> {
   const mapId = args[0]!;
   const jsonOut = args.includes("--json") ? args[args.indexOf("--json") + 1] : undefined;
   const { FARM_CROWD, farmCrowdInput } = await import("../packages/shared/src/data/farm-crowd.ts");
-  const { WILD_CROWD, wildCrowdInput } = await import("../packages/shared/src/data/wild-crowd.ts");
+  const { WILD_CROWD, wildCrowdInput, wildOpen } = await import("../packages/shared/src/data/wild-crowd.ts");
   const { planCrowd, crowdCellTable } = await import("../packages/shared/src/data/field-crowd.ts");
   const maps = await import("../packages/shared/src/data/maps.ts");
   const reports = openReports(mapId);
@@ -113,9 +119,10 @@ async function main(): Promise<void> {
   const open = (p: { x: number; y: number }) => sets.every((s) => s.has(key(p.x, p.y)));
   const wild = WILD_CROWD[mapId];
   const farm = FARM_CROWD[mapId] ?? wild!;
-  const size = { "hollowwood-01": maps.HOLLOWWOOD_01, "forest-stairs-01": maps.FOREST_STAIRS, "watchtower-01": maps.WATCHTOWER, "caravan-camp-01": maps.CARAVAN_CAMP, "windmill-bluff-01": maps.WINDMILL_BLUFF, "amber-root-01": maps.AMBER_ROOT, "crystal-cavern-01": maps.CRYSTAL_CAVERN, "pollen-bells-01": maps.POLLEN, "wind-rise-01": maps.WIND_RISE, "bell-pines-01": maps.BELL_PINES, "moon-mirror-01": maps.MOON_MIRROR, "plum-ridge-01": maps.PLUM_RIDGE, "sun-ruins-01": maps.SUN_RUINS, "wildwood-01": maps.WILDWOOD }[mapId]!;
+  const size = { "hollowwood-01": maps.HOLLOWWOOD_01, "forest-stairs-01": maps.FOREST_STAIRS, "watchtower-01": maps.WATCHTOWER, "caravan-camp-01": maps.CARAVAN_CAMP, "windmill-bluff-01": maps.WINDMILL_BLUFF, "amber-root-01": maps.AMBER_ROOT, "crystal-cavern-01": maps.CRYSTAL_CAVERN, "pollen-bells-01": maps.POLLEN, "wind-rise-01": maps.WIND_RISE, "bell-pines-01": maps.BELL_PINES, "moon-mirror-01": maps.MOON_MIRROR, "plum-ridge-01": maps.PLUM_RIDGE, "sun-ruins-01": maps.SUN_RUINS, "wildwood-01": maps.WILDWOOD, "thunder-plateau-01": maps.THUNDER_PLATEAU, "embercliff-flats-01": maps.EMBERCLIFF_FLATS, "ironwhorl-quarry-01": maps.IRONWHORL_QUARRY, "spirit-wreck-01": maps.SPIRIT_WRECK, "frostglass-basin-01": maps.FROSTGLASS_BASIN, "shadowveil-pavilion-01": maps.SHADOWVEIL_PAVILION }[mapId]!;
   const entrance = size.links!.find((l) => l.id === farm.entrance)!.arrive;
-  const common = live.spots.filter(([x, y]) => open({ x, y })).length;
+  const counted = wild ? wildOpen(wild, open) : open;
+  const common = live.spots.filter(([x, y]) => counted({ x, y })).length;
   if (wild) console.error(`ที่วางได้ร่วมทุกชุด ${common} · ${(common / (wild.spotsPerMonster ?? 65)).toFixed(0)} ตัวตามความหนาแน่นนี้ · ราว 100 ตัว = spotsPerMonster ${Math.round(common / 100)}`);
   const input = wild ? wildCrowdInput({ width: size.width, height: size.height }, wild, open) : farmCrowdInput({ width: size.width, height: size.height }, farm.rules, open, live.old, entrance, farm.spotsPerMonster);
   const plan = planCrowd(input);

@@ -38,12 +38,15 @@ if (process.env.FAIR_SIM_CHILD !== "1") {
 
 const P = (p: string) => new URL(`../packages/${p}`, import.meta.url).href;
 const { C2S, S2C } = await import(P("shared/src/index.ts"));
-const { ROOM_STAIRS, ROOM_HOLLOWWOOD, ROOM_CRYSTAL, ROOM_POLLEN, ROOM_WIND, ROOM_PINES, ROOM_MOON, ROOM_PLUM, ROOM_SUN, ROOM_WILDWOOD } = await import(P("shared/src/data/world.ts"));
+const { ROOM_STAIRS, ROOM_HOLLOWWOOD, ROOM_CRYSTAL, ROOM_POLLEN, ROOM_WIND, ROOM_PINES, ROOM_MOON, ROOM_PLUM, ROOM_SUN, ROOM_WILDWOOD,
+  ROOM_THUNDER, ROOM_EMBER, ROOM_IRON, ROOM_SPIRIT, ROOM_FROST, ROOM_SHADOW, ROOM_WATCHTOWER, ROOM_CAMP, ROOM_MILL, ROOM_AMBER } = await import(P("shared/src/data/world.ts"));
 const { WILD_CROWD } = await import(P("shared/src/data/wild-crowd.ts"));
 /** (G6.79) ห้องของแมพว่างที่ยืมมอน */
 const WILD_ROOMS: Record<string, string> = {
   "crystal-cavern-01": ROOM_CRYSTAL, "pollen-bells-01": ROOM_POLLEN, "wind-rise-01": ROOM_WIND, "bell-pines-01": ROOM_PINES,
   "moon-mirror-01": ROOM_MOON, "plum-ridge-01": ROOM_PLUM, "sun-ruins-01": ROOM_SUN, "wildwood-01": ROOM_WILDWOOD,
+  "thunder-plateau-01": ROOM_THUNDER, "embercliff-flats-01": ROOM_EMBER, "ironwhorl-quarry-01": ROOM_IRON,
+  "spirit-wreck-01": ROOM_SPIRIT, "frostglass-basin-01": ROOM_FROST, "shadowveil-pavilion-01": ROOM_SHADOW,
 };
 const { expToNextLevel } = await import(P("shared/src/data/progression.ts"));
 const { novicePointsEarned, noviceRaiseCost } = await import(P("shared/src/rules/novice.ts"));
@@ -539,10 +542,12 @@ async function runOne(spec: Spec, index: number) {
 const specs: Spec[] = [];
 const HUNT_MAPS: [string, string, number][] = [
   ["forest-stairs-01", ROOM_STAIRS, 20], ["hollowwood-01", ROOM_HOLLOWWOOD, 15],
+  // (G6.79 ชุด 2) แมพฟาร์มเลเวลสูงไว้เทียบ: เลเวลตั้งต้น = เลเวลบนสุดของชนิดในแมพ · ใช้คู่ --only
+  ["watchtower-01", ROOM_WATCHTOWER, 27], ["caravan-camp-01", ROOM_CAMP, 32], ["windmill-bluff-01", ROOM_MILL, 37], ["amber-root-01", ROOM_AMBER, 42],
   ...Object.entries(WILD_ROOMS).map(([id, room]) => [id, room, (WILD_CROWD as Record<string, { band: readonly [number, number] }>)[id]!.band[1]] as [string, string, number]),
 ];
 for (const [map, room, mapLevel] of HUNT_MAPS) {
-  if (!ONLY && WILD_ROOMS[map]) continue;
+  if (!ONLY && (WILD_ROOMS[map] || !["forest-stairs-01", "hollowwood-01"].includes(map))) continue;
   if (ONLY && ONLY !== map) continue;
   const level = LEVEL > 0 ? LEVEL : mapLevel;
   for (const job of ["warrior", "mage", "archer"] as Job[]) {
