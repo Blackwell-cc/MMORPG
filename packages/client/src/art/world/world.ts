@@ -341,10 +341,8 @@ export class ArtWorld implements WorldRenderer {
   private questMarkHit?: { npcId: string; x: number; y: number; hw: number; hh: number };
   /** (แชมป์ G10.60) ขอบบนของป้ายชื่อ NPC รวม ! / ? (พิกัดโลก) จากการวาดครั้งล่าสุด */
   private readonly plateTops = new Map<string, number>();
-  /** (G9.25) กรอบ HUD บนจอ ให้ป้ายประตูหมู่บ้านหลบ */
-  private hudFrames: () => readonly ScreenRect[] = () => [];
-  /** (G9.25) ป้ายประตูที่วาดในเฟรมล่าสุด (กล่อง CSS px และวิธีวาง) ให้ e2e ตรวจ */
-  private gateSigns: { id: string; box: ScreenRect; how: string }[] = [];
+  /** (G9.91) ป้ายประตูที่วาดในเฟรมล่าสุด (กล่อง CSS px และความทึบ) ให้ e2e ตรวจ */
+  private gateSigns: { id: string; box: ScreenRect; alpha: number }[] = [];
   readonly gateSignLog = () => this.gateSigns;
   /** (G10.50) กรอบธงบนจอระหว่างแสดง · ป้ายเมืองที่หลบในเฟรมล่าสุด (ให้ e2e อ่าน) */
   private bannerBox: () => ScreenRect | undefined = () => undefined;
@@ -419,10 +417,6 @@ export class ArtWorld implements WorldRenderer {
   }
 
   // ---------- WorldRenderer ----------
-
-  setHudFrames(read: () => readonly ScreenRect[]): void {
-    this.hudFrames = read;
-  }
 
   setBannerBox(read: () => ScreenRect | undefined): void {
     this.bannerBox = read;
@@ -1590,13 +1584,13 @@ export class ArtWorld implements WorldRenderer {
     if ((village || meadow) && gatePlayer) {
       ctx.save();
       ctx.scale(1 / UNIT, 1 / UNIT);
-      // (G9.25 G9.30) ป้ายทั้งสองแมพหลบกรอบ HUD ที่วัดจากจอจริง
+      // (G9.91) ป้ายปักอยู่กับที่ในโลก · อยู่ใต้ธงจบบทสอน = ไม่วาดจนธงหาย
       const banner = this.bannerBox();
-      const avoid = { frames: banner ? [...this.hudFrames(), banner] : this.hudFrames(), onPlaced: (id: string, box: ScreenRect, how: string) => this.gateSigns.push({ id, box, how }) };
-      if (meadow) paintMeadow(ctx, "sign", meadow.links ?? [], view, gatePlayer, zoom, 0, avoid);
+      const hooks = { hide: (box: ScreenRect) => !!banner && underFlag(box, banner), onPlaced: (id: string, box: ScreenRect, alpha: number) => this.gateSigns.push({ id, box, alpha }) };
+      if (meadow) paintMeadow(ctx, "sign", meadow.links ?? [], view, gatePlayer, zoom, 0, hooks);
       // (G9.50) ป้าย "เลเวลทดลอง" ของ Codex เฉพาะประตูที่เปิดด้วยสวิตช์แล้ว · ปิดสวิตช์ = ป้ายเหมือนเดิม
       const trial = ["steps-gate", "camp-gate", "amber-gate"].filter((id) => village?.links?.some((l) => l.id === id && l.to));
-      if (village) paintVillage(ctx, "sign", village.links ?? [], view, gatePlayer, zoom, 0, VILLAGE_RANGES, trial, avoid);
+      if (village) paintVillage(ctx, "sign", village.links ?? [], view, gatePlayer, zoom, 0, VILLAGE_RANGES, trial, hooks);
       ctx.restore();
     }
     this.drawNameplates(ctx);
