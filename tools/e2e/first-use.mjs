@@ -16,6 +16,8 @@
 //   รายงาน: เฟรมช้าสุดและจำนวนเฟรม ≥ 50 ms ในช่วงหลังเหตุการณ์ ครั้งแรกเทียบครั้งที่สอง
 // --trace <ปุ่ม,...|hold|all> (G18.80): บันทึก trace ของ Chrome ทุกโพรเซสช่วงกดปุ่มนั้น (เช่น pierce หรือ Q) หรือช่วงตีค้างหลังเข้าแมพ (hold)
 //   ได้ไฟล์ <out>/trace-*.json (เปิดใน DevTools/Perfetto) และสรุปในผล: แต่ละเธรดทำงานกี่ ms ในเฟรมช้าสุด เหตุการณ์ยาวสุด
+// --passes <n> (ค่าเริ่ม 2): กดทุกสกิลกี่รอบต่อการเปิดเกม (หัวหน้าขอศรทะลุ ≥ 3 ครั้งต่อรอบ: ใช้ --passes 3)
+// ผลบอกชื่อการ์ดจอที่ WebGL เห็น (gpu): SwiftShader/llvmpipe = ตัวจำลอง ตัวเลขฝั่งการ์ดจอใช้แทนเครื่องผู้เล่นไม่ได้
 //   ทำไม: เฟรมช้าของ E มีสคริปต์แค่ 4–9 ms ต้องเห็นเธรดการ์ดจอด้วย · trace ทำให้รอบช้าลงเล็กน้อย ใช้วัดหาเหตุ ไม่ใช้เทียบ A/B
 // ข้อจำกัด: เหตุการณ์ที่เกิดพร้อมกัน (สกิลแรกที่ตีโดนครั้งแรก) อยู่ในช่วงเดียวกัน · สตัน/ของตก/เลเวลอัปต้องเกิดจริงจึงมีผล
 import { spawn } from "node:child_process";
@@ -38,6 +40,12 @@ const RUNS = Number(opt("runs", "1"));
 const QUERY = opt("query", "");
 const TRACE = new Set(opt("trace", "").split(",").map((k) => k.trim()).filter(Boolean));
 const wantTrace = (key) => TRACE.has(key) || TRACE.has("all");
+const PASSES = Math.max(1, Number(opt("passes", "2")) || 2);
+/** ชื่อการ์ดจอที่ WebGL ของหน้าเห็น (แคนวาสทิ้ง ไม่แตะของเกม) */
+const GPU_NAME = `(() => { const gl = document.createElement("canvas").getContext("webgl"); if (!gl) return { webgl: false };
+  const x = gl.getExtension("WEBGL_debug_renderer_info"); const renderer = String(x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+  const vendor = String(x ? gl.getParameter(x.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR)); gl.getExtension("WEBGL_lose_context")?.loseContext();
+  return { renderer, vendor, emulated: /swiftshader|llvmpipe|software|basic render/i.test(renderer) }; })()`;
 const CLASS = opt("class", "warrior");
 const WINDOWS = !args.includes("--no-windows");
 /** ลงแต้มตามลำดับ (ค่า = ระดับเป้าหมาย) และสกิลที่วางบนช่องเลข (archer/mage) */
@@ -410,6 +418,8 @@ async function oneRun(run) {
     }, 90_000, 300).catch((e) => { throw new Error(`${e.message} · เห็น ${JSON.stringify(seen)}`); });
     await waitFor("จอโหลดหาย", async () => (await coverUp(a)) === false, 40_000, 100);
     const loadMs = Date.now() - navAt;
+    const gpu = await a.eval(GPU_NAME).catch((e) => ({ error: String(e).slice(0, 120) }));
+    log(`รอบ ${run}: การ์ดจอ ${gpu.renderer ?? JSON.stringify(gpu)}${gpu.emulated ? " (ตัวจำลอง: ตัวเลขฝั่งการ์ดจอใช้แทนเครื่องผู้เล่นไม่ได้)" : ""}`);
     const warm = await a.eval("globalThis.__upclassFirstUse ? { off: __upclassFirstUse.off, items: __upclassFirstUse.items(), stat: __upclassFirstUse.stat } : null");
     log(`รอบ ${run}: จอโหลด ${(loadMs / 1000).toFixed(1)} วินาที · เตรียม ${warm ? (warm.off ? "ปิด" : `${warm.stat.done} ชิ้น ${r1(warm.stat.mainMs)} ms นานสุด ${warm.stat.worstKey} ${r1(warm.stat.worstMs)} ms · พัง ${warm.stat.errors}`) : "ไม่มีข้อมูล (ไม่ใช่ Vite dev?)"}`);
     await a.eval(RECORDER);
@@ -428,7 +438,7 @@ async function oneRun(run) {
 
     // สกิล: รอบแรกทุกปุ่ม แล้วรอบสอง (ตั้งโล่ B คูลดาวน์ 12 วินาที: รอบสองห่างกว่านั้น)
     const skills = [];
-    for (const pass of [1, 2]) {
+    for (let pass = 1; pass <= PASSES; pass++) {
       for (const [key, code, vk] of keys) {
         const near = await closeIn(a);
         const trace = await beginTrace(br, key);
@@ -475,7 +485,7 @@ async function oneRun(run) {
         await sleep(450);
       }
     }
-    return { job, loadMs, warm, hold, skills, events, windows, errors: a.errors.slice(0, 8), warnings: a.warnings.slice(0, 8) };
+    return { job, gpu, loadMs, warm, hold, skills, events, windows, errors: a.errors.slice(0, 8), warnings: a.warnings.slice(0, 8) };
   } finally {
     await closeChrome(br);
     fs.rmSync(br.profile, { recursive: true, force: true });
