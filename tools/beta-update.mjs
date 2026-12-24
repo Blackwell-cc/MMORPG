@@ -8,6 +8,10 @@
 //   node tools/beta-update.mjs go       --new … --old … --env … --pid <PID ของเซิร์ฟเวอร์เดิม>   อัปเดตจริง
 //   node tools/beta-update.mjs rollback --old … --env … [--restore <ไฟล์สำรอง>]   ถอยกลับเอง
 //   node tools/beta-update.mjs start    --new … --env … [--set …]   เปิดเบต้าตอนไม่มีเซิร์ฟเวอร์เปิดอยู่ (เช่น หลังเครื่องรีสตาร์ต) ด้วยการตรวจชุดเดียวกับ go
+//   node tools/beta-update.mjs remember --new <โฟลเดอร์ที่เปิดอยู่> --env … [--set …]   (G17.34) จดรุ่นที่เปิดอยู่ลงไฟล์รุ่นล่าสุด ไม่เปิดหรือปิดอะไร
+// (G17.34) go / start ผ่าน และ remember = เขียนไฟล์รุ่นล่าสุด (--state ตั้งต้น %USERPROFILE%\.upclass\online-state.json) ให้ tools/open-online.cmd
+//   ไฟล์เก็บรุ่น โฟลเดอร์ ที่อยู่ไฟล์ค่าตั้ง --set พอร์ต --tmp ตัววัด tunnel · ลิงก์ (UPCLASS_PUBLIC_ORIGIN UPCLASS_ACCOUNT_ORIGIN) เก็บแค่ชื่อ
+//   --expect-version <รุ่น> = ไม่ไปต่อถ้าหน้าเกมในโฟลเดอร์ไม่ใช่รุ่นนี้ (ตรวจก่อนแตะเซฟ) · --hidden = start เปิดหน้าต่างซ่อน (เทสต์)
 // go/rehearse: --set UPCLASS_ชื่อ=ค่า (ใส่ซ้ำได้) = ค่าตั้งเพิ่มให้รุ่นใหม่โดยไม่แก้ไฟล์ค่าตั้ง เช่น --set UPCLASS_COMBAT_STATS=1 (ถอยกลับเปิดรุ่นเดิมโดยไม่มีค่านี้)
 // build: ใส่ --env และ --set ชุดเดียวกับตอนเปิด · สวิตช์แผนที่ถูกฝังในหน้าเกมตอน build (vite define) จึงต้อง build ด้วยค่าเดียวกับเซิร์ฟเวอร์
 //   build-info.json จดสวิตช์และแผนที่ที่หน้าเกมเปิด · check/rehearse/go ไม่ไปต่อถ้าไม่ตรงกับเซิร์ฟเวอร์ (รุ่น b0e06865 เคยหลุด: หน้าเกมปิดแผนที่ทั้งหมด)
@@ -26,10 +30,12 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs, parseEnv } from "node:util";
 import { clientSwitchNames, clientSwitches, mapDiff, sameMaps, serverVars, switchDiff } from "./beta-client-build.mjs";
+import { portOwner, wmiStart } from "./beta-win.mjs";
+import { defaultStateFile, stateFrom, writeState } from "./online-state.mjs";
 
 const here = fileURLToPath(new URL("..", import.meta.url));
-const MODES = ["check", "build", "rehearse", "go", "rollback", "start"];
-const usage = `ใช้: node tools/beta-update.mjs ${MODES.join("|")} --new <โฟลเดอร์> --old <โฟลเดอร์> --env <ไฟล์> [--pid <PID>] [--ref <git ref>] [--spare-port 2903] [--restore <ไฟล์สำรอง>] [--set UPCLASS_ชื่อ=ค่า] [--tmp <โฟลเดอร์>]`;
+const MODES = ["check", "build", "rehearse", "go", "rollback", "start", "remember"];
+const usage = `ใช้: node tools/beta-update.mjs ${MODES.join("|")} --new <โฟลเดอร์> --old <โฟลเดอร์> --env <ไฟล์> [--pid <PID>] [--ref <git ref>] [--spare-port 2903] [--restore <ไฟล์สำรอง>] [--set UPCLASS_ชื่อ=ค่า] [--tmp <โฟลเดอร์>] [--state <ไฟล์>] [--expect-version <รุ่น>] [--hidden]`;
 
 let values;
 let mode;
@@ -47,6 +53,9 @@ try {
       tmp: { type: "string" },
       "tunnel-metrics": { type: "string" },
       set: { type: "string", multiple: true },
+      state: { type: "string" },
+      "expect-version": { type: "string" },
+      hidden: { type: "boolean" },
     },
   });
   values = parsed.values;
@@ -67,6 +76,7 @@ const metrics = values["tunnel-metrics"] ?? "127.0.0.1:20241";
 const newRoot = values.new ? resolve(values.new) : undefined;
 const oldRoot = values.old ? resolve(values.old) : undefined;
 const envFile = values.env ? resolve(values.env) : process.env.UPCLASS_ENV_FILE ? resolve(process.env.UPCLASS_ENV_FILE) : undefined;
+const stateFile = resolve(values.state ?? defaultStateFile());
 
 // --set: ค่าที่สคริปต์ใช้ตรวจเอง (เซฟ พอร์ต ที่อยู่หน้าเกม รุ่น ไฟล์ค่าตั้ง) เปลี่ยนไม่ได้ · ค่ามีได้แค่อักษรธรรมดา (ส่งผ่าน cmd)
 const LOCKED_SETTINGS = new Set(["UPCLASS_ENV", "UPCLASS_ENV_FILE", "UPCLASS_SAVE_FILE", "UPCLASS_PORT", "UPCLASS_HOST", "UPCLASS_CLIENT_DIST", "UPCLASS_VERSION", "UPCLASS_PLAYTEST"]);
@@ -131,24 +141,7 @@ async function health(port, timeoutMs = 1500) {
   }
 }
 
-function powershell(script, env = {}) {
-  const r = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", `[Console]::OutputEncoding = [Text.Encoding]::UTF8; ${script}`], {
-    env: { ...process.env, ...env },
-    encoding: "utf8",
-    windowsHide: true,
-  });
-  return { ok: r.status === 0, out: (r.stdout ?? "").trim(), err: (r.stderr ?? "").trim() };
-}
-
-/** โปรเซสที่ฟังพอร์ตนี้อยู่ (PID และคำสั่งที่เปิด) · ไม่มี = null */
-function portOwner(port) {
-  const r = powershell(
-    `$c = Get-NetTCPConnection -State Listen -LocalPort ${Number(port)} -ErrorAction SilentlyContinue | Select-Object -First 1; ` +
-      `if ($c) { $p = Get-CimInstance Win32_Process -Filter "ProcessId=$($c.OwningProcess)"; ` +
-      `[pscustomobject]@{ pid = [int]$c.OwningProcess; cmd = [string]$p.CommandLine } | ConvertTo-Json -Compress }`,
-  );
-  return r.out ? JSON.parse(r.out) : null;
-}
+// powershell() portOwner() wmiStart() อยู่ใน beta-win.mjs (G17.34 ใช้ร่วมกับ open-online)
 
 /** ตรวจเซฟแบบอ่านอย่างเดียว (เหมือน inspectSave): ใช้ได้ไหม รุ่นข้อมูล จำนวนผู้เล่น */
 function inspect(file) {
@@ -214,13 +207,8 @@ function startServer(root, { title, overrides = {}, hidden = false, consoleLog }
   const setPart = Object.entries(sets).map(([k, v]) => `set "${k}=${v}"`).join(" & ");
   const run = `"${process.execPath}" tools\\beta-start.mjs --no-build${consoleLog ? ` > "${consoleLog}" 2>&1` : ""}`;
   const commandLine = `cmd.exe ${hidden ? "/c" : "/k"} title ${title} & ${setPart} & ${run}`;
-  const r = powershell(
-    `$si = ([wmiclass]"Win32_ProcessStartup").CreateInstance(); $si.ShowWindow = [uint16]$env:UPD_SHOW; ` +
-      `$r = ([wmiclass]"Win32_Process").Create($env:UPD_CMD, $env:UPD_DIR, $si); "$($r.ReturnValue) $($r.ProcessId)"`,
-    { UPD_CMD: commandLine, UPD_DIR: root, UPD_SHOW: hidden ? "0" : "1" },
-  );
-  const [rv, pid] = r.out.split(/\s+/).map(Number);
-  need(r.ok && rv === 0, `เปิดหน้าต่างเซิร์ฟเวอร์ไม่ได้ (Win32_Process.Create ${rv}): ${r.err}`);
+  const { ok, rv, pid, err } = wmiStart(commandLine, root, hidden ? 0 : 1);
+  need(ok, `เปิดหน้าต่างเซิร์ฟเวอร์ไม่ได้ (Win32_Process.Create ${rv}): ${err}`);
   return pid;
 }
 
@@ -328,6 +316,9 @@ async function check() {
   const shown = Object.entries(fileEnv).map(([k, v]) => (/(_FILE|_DIR|_EVERY_HOURS|_KEEP|_MAX_PLAYERS|^PORT|_PORT|_HOST)$/.test(k) || v === "1" ? `${k}=${v}` : `${k}=<ซ่อน>`));
   say(`ไฟล์ค่าตั้ง ${envFile}: ${shown.join(" · ")}`);
   const fresh = configOf(newRoot, extraSets);
+  // (G17.34) ดับเบิลคลิกเปิดเกม: หน้าเกมในโฟลเดอร์ต้องเป็นรุ่นที่จดไว้ (ตรวจก่อนแตะเซฟ)
+  const expect = values["expect-version"];
+  need(!expect || fresh.version === expect, `หน้าเกมใน ${newRoot} เป็นรุ่น ${fresh.version} ไม่ใช่รุ่นที่จดไว้ ${expect}`);
   if (Object.keys(extraSets).length) say(`ค่าตั้งเพิ่มให้รุ่นใหม่ (--set): ${Object.entries(extraSets).map(([k, v]) => `${k}=${v}`).join(" ")}`);
   say(`รุ่นใหม่ ${newRoot}: รุ่น ${fresh.version} · รุ่นข้อมูล ${fresh.schema} · พอร์ต ${fresh.port} · เซฟ ${fresh.saveFile} · รหัสเชิญ ${fresh.invites} · ผู้เล่นสูงสุด ${fresh.maxPlayers} · บันทึก ${fresh.logDir ?? "(รุ่นนี้ยังไม่มี G17.22)"}`);
   need(existsSync(join(fresh.clientDist, "index.html")) && fresh.version !== "dev", `รุ่นใหม่ยังไม่ได้ build (สั่ง build ก่อน): ${fresh.clientDist}`);
@@ -393,6 +384,32 @@ async function rollback(old, port, restoreFile) {
   say(`ถอยกลับแล้ว: รุ่น ${old.version} · ผู้เล่นในเซฟ ${after.players} · PID ${portOwner(port)?.pid}`);
 }
 
+/** (G17.34) จดรุ่นที่เปิดอยู่ให้ open-online · เขียนไม่ได้ = เตือน (การอัปเดตหรือการเปิดผ่านแล้ว ไม่นับว่าพลาด) */
+function rememberRelease(fresh, by) {
+  const { state, problem } = stateFrom({
+    version: fresh.version,
+    folder: newRoot,
+    env: envFile,
+    sets: extraSets,
+    tmp: tmpRoot,
+    port: fresh.port,
+    tunnelMetrics: metrics,
+    by,
+  });
+  if (!state) {
+    say(`เตือน: ไม่จดไฟล์รุ่นล่าสุด (${problem}) · ดับเบิลคลิกเปิดเกมจะใช้รุ่นเดิมที่จดไว้`);
+    return false;
+  }
+  try {
+    writeState(stateFile, state);
+  } catch (err) {
+    say(`เตือน: เขียนไฟล์รุ่นล่าสุด ${stateFile} ไม่ได้: ${err instanceof Error ? err.message : err}`);
+    return false;
+  }
+  say(`จดรุ่นล่าสุด ${fresh.version} ลง ${stateFile} (ดับเบิลคลิก tools/open-online.cmd จะเปิดรุ่นนี้)`);
+  return true;
+}
+
 async function main() {
   if (mode === "build") {
     need(newRoot, "ใส่ --new <โฟลเดอร์>");
@@ -454,6 +471,16 @@ async function main() {
   }
 
   const c = await check();
+  if (mode === "remember") {
+    // (G17.34) จดรุ่นที่เปิดอยู่ครั้งแรก (ก่อนมี go / start ที่จดเอง): ตรวจว่าพอร์ตตอบรุ่นของโฟลเดอร์นี้จริง
+    const c = await check();
+    need(c.live?.ok && c.live.version === c.fresh.version, `พอร์ต ${c.fresh.port} ${c.live ? `ตอบรุ่น ${c.live.version}` : "ไม่ตอบ"} ไม่ใช่รุ่น ${c.fresh.version} ของ ${newRoot} ไม่จด`);
+    const mismatch = switchMismatches(c.live, "รุ่นที่เปิดอยู่", c.wantMaps);
+    need(mismatch.length === 0, `สวิตช์หรือแผนที่ของรุ่นที่เปิดอยู่ไม่ตรงกับ --set: ${mismatch.join(" · ")}`);
+    if (!rememberRelease(c.fresh, "beta-update remember")) process.exitCode = 1;
+    return;
+  }
+
   if (mode === "check") {
     const ready = c.live?.players === 0 && c.owner && c.old;
     say(ready ? "พร้อมอัปเดต (ผู้เล่น 0 คน)" : `ยังไม่พร้อม: ${c.live ? `ผู้เล่น ${c.live.players} คน` : "เซิร์ฟเวอร์ไม่ตอบ"}${c.old ? "" : " · ไม่มี --old สำหรับถอยกลับ"}`);
@@ -528,8 +555,9 @@ async function main() {
     need(b.players >= c.save.players, "ชุดสำรองมีผู้เล่นน้อยกว่าเซฟ");
     need(!(await health(c.fresh.port)) && !portOwner(c.fresh.port), `มีโปรเซสมาฟังพอร์ต ${c.fresh.port} ระหว่างสำรอง ไม่เปิด`);
     try {
-      const cmdPid = startServer(newRoot, { title: `UPCLASS beta ${c.fresh.port} ${c.fresh.version}`, overrides: extraSets });
-      say(`เปิดรุ่น ${c.fresh.version} ในหน้าต่างใหม่ (cmd PID ${cmdPid}) รอ /health…`);
+      const hidden = values.hidden ? { hidden: true, consoleLog: join(tmpRoot, `start-${stamp}-console.log`) } : {};
+      const cmdPid = startServer(newRoot, { title: `UPCLASS beta ${c.fresh.port} ${c.fresh.version}`, overrides: extraSets, ...hidden });
+      say(`เปิดรุ่น ${c.fresh.version} ในหน้าต่าง${values.hidden ? "ซ่อน" : "ใหม่"} (cmd PID ${cmdPid}) รอ /health…`);
       const h = await waitUp(c.fresh.port, c.fresh.version);
       say(`/health รุ่น ${h.version} ผู้เล่น ${h.players}`);
       const mismatch = switchMismatches(h, "รุ่นที่เปิด", c.wantMaps);
@@ -547,6 +575,7 @@ async function main() {
     }
     const owner = portOwner(c.fresh.port);
     say(`เซิร์ฟเวอร์ PID ${owner?.pid} · หน้าต่าง "UPCLASS beta ${c.fresh.port} ${c.fresh.version}" · ชุดสำรองก่อนเปิด ${b.file}`);
+    rememberRelease(c.fresh, "beta-update start");
     const pub = await publicHealth();
     if (!pub.hostname) say(`ยังไม่มีลิงก์สาธารณะ (${metrics} ไม่ตอบ): เปิด cloudflared tunnel --url http://127.0.0.1:${c.fresh.port} --metrics ${metrics} แล้วสั่ง check`);
     else say(`ลิงก์สาธารณะ https://${pub.hostname} ${pub.health?.version === c.fresh.version ? `ตอบรุ่น ${pub.health.version}` : "ยังไม่ตอบรุ่นนี้"}`);
@@ -589,6 +618,8 @@ async function main() {
     process.exitCode = 1;
     return;
   }
+  // (G17.34) รุ่นใหม่เปิดอยู่และผ่านการตรวจในเครื่อง (ไม่ถอยกลับ) = รุ่นล่าสุด
+  rememberRelease(c.fresh, "beta-update go");
   const pub = await publicHealth();
   const owner = portOwner(c.fresh.port);
   say(`เซิร์ฟเวอร์ใหม่ PID ${owner?.pid} · ชุดสำรองก่อนอัปเดต ${b.file}${c.fresh.logDir ? ` · บันทึก ${c.fresh.logDir}\\server-<วันที่>.log` : ""}`);

@@ -1,0 +1,33 @@
+// ชนิดข้อมูลของ tools/online-state.mjs (ให้เทสต์ TypeScript import ได้)
+export interface OnlineState {
+  kind: "upclass-online-state";
+  v: 1;
+  writtenAt: string;
+  writtenBy: string;
+  version: string;
+  folder: string;
+  env: string;
+  sets: Record<string, string>;
+  origins: string[];
+  tmp: string;
+  port: number;
+  tunnelMetrics: string;
+}
+export const STATE_KIND: "upclass-online-state";
+export const STATE_V: 1;
+export const ORIGIN_SETTINGS: string[];
+export function defaultStateFile(env?: Record<string, string | undefined>): string;
+export function stateFrom(input: {
+  version: string;
+  folder: string;
+  env: string;
+  sets?: Record<string, string>;
+  tmp: string;
+  port: number;
+  tunnelMetrics: string;
+  by: string;
+  at?: Date;
+}): { state: OnlineState; problem?: undefined } | { state?: undefined; problem: string };
+export function checkState(raw: unknown): { state: OnlineState; problem?: undefined } | { state?: undefined; problem: string };
+export function readState(file: string): { state?: OnlineState; problem?: string; missing?: boolean };
+export function writeState(file: string, state: OnlineState): void;
