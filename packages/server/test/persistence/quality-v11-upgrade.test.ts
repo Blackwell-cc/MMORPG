@@ -16,6 +16,9 @@ import type { DurableServices } from "../../src/persistence/index.ts";
 import { tempSaves } from "./temp-save.ts";
 
 // เหมือน DOWNGRADE_13_TO_12 ใน forge-v11-upgrade.test.ts (คัดลอกไว้ เพราะ import ไฟล์เทสต์จะรันเทสต์นั้นซ้ำ)
+// (G1.30) รุ่น 14 = จุดยืนล่าสุด (ตารางเดียว) ดู spots-v13-upgrade.test.ts
+const DOWNGRADE_14_TO_13 = "DROP TABLE player_spots; PRAGMA user_version = 13;";
+
 const DOWNGRADE_13_TO_12 = `
   DROP TABLE forge_requests;
   DROP TABLE forge_levels;
@@ -97,7 +100,7 @@ async function exactlyOnce(s: DurableServices, q: Quality, at: "bag" | "worn" | 
 }
 
 test("G7.87 รุ่น 11 → 12: ข้อมูลเดิมครบ NULL ใช้กติกาเดิม · ของมีเกรดย้ายทุกทางได้ชิ้นเดียวแม้ส่งซ้ำ · ถอยกลับบนสำเนา", async (t) => {
-  assert.equal(SCHEMA_VERSION, 13, "รุ่น 12 เกรดรายชิ้น · รุ่น 13 ตีบวก");
+  assert.equal(SCHEMA_VERSION, 14, "รุ่น 12 เกรดรายชิ้น · รุ่น 13 ตีบวก · รุ่น 14 จุดยืนล่าสุด");
   const now = Date.now();
   const saves = tempSaves(t);
   seedV11(saves.file, now);
@@ -209,7 +212,7 @@ test("G7.87 รุ่น 11 → 12: ข้อมูลเดิมครบ NULL
     const db = new DatabaseSync(copy, { enableForeignKeyConstraints: true });
     const before = dump(db, v11Tables);
     assert.equal(Number(one(db, "SELECT COUNT(*) AS n FROM buyback_entries WHERE quality_json IS NOT NULL")!.n), 1);
-    db.exec("BEGIN IMMEDIATE"); db.exec(DOWNGRADE_13_TO_12); db.exec("COMMIT");
+    db.exec("BEGIN IMMEDIATE"); db.exec(DOWNGRADE_14_TO_13); db.exec(DOWNGRADE_13_TO_12); db.exec("COMMIT");
     assert.equal(version(db), 12);
     db.exec("BEGIN IMMEDIATE"); db.exec(DOWNGRADE_12_TO_11); db.exec("COMMIT");
     assert.equal(version(db), 11);

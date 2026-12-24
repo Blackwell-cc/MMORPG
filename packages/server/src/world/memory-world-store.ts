@@ -1,7 +1,7 @@
 // แมพล่าสุดและภารกิจแบบในหน่วยความจำ · เจ้าของไฟล์: ลูกทีม ข (เพิ่ม 12 ธันวาคม 2026)
 // ใช้เมื่อบริการไม่มีช่อง world (เช่น createMemoryServices ของหัวหน้า) กติกาเหมือนตัว SQLite แต่หายเมื่อปิดเซิร์ฟเวอร์
 
-import type { QuestRecord, WorldStore } from "@upclass/shared";
+import type { QuestRecord, SavedSpot, WorldStore } from "@upclass/shared";
 
 interface QuestRow {
   progress: number;
@@ -11,6 +11,7 @@ interface QuestRow {
 
 export function createMemoryWorldStore(): WorldStore {
   const lastMap = new Map<string, string>();
+  const lastSpot = new Map<string, SavedSpot>();
   const quests = new Map<string, Map<string, QuestRow>>();
   const view = (questId: string, r: QuestRow): QuestRecord => ({
     questId,
@@ -20,8 +21,17 @@ export function createMemoryWorldStore(): WorldStore {
   });
 
   return {
-    async setLastMap(playerId, mapId) {
+    async setLastMap(playerId, mapId, spot) {
       lastMap.set(playerId, mapId);
+      if (spot) lastSpot.set(playerId, { mapId, x: spot.x, y: spot.y });
+      else lastSpot.delete(playerId);
+    },
+    async saveSpots(mapId, spots) {
+      for (const s of spots) if (lastMap.get(s.playerId) === mapId) lastSpot.set(s.playerId, { mapId, x: s.x, y: s.y });
+    },
+    async getLastSpot(playerId) {
+      const s = lastSpot.get(playerId);
+      return s ? { ...s } : null;
     },
     async getLastMap(playerId) {
       return lastMap.get(playerId) ?? null;

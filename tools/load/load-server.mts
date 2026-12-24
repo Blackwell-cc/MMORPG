@@ -145,7 +145,9 @@ durable.save.loadOrCreatePlayer = async (playerKey, name) => {
 };
 const base = durable.world;
 const world: WorldStore = {
-  setLastMap: (playerId, m) => base.setLastMap(playerId, m),
+  setLastMap: (playerId, m, spot) => base.setLastMap(playerId, m, spot),
+  saveSpots: (m, spots) => base.saveSpots(m, spots),
+  getLastSpot: (playerId) => base.getLastSpot(playerId),
   getLastMap: async (playerId) => {
     const saved = await base.getLastMap(playerId);
     const start = starts.get(playerId) ?? fieldMaps[0] ?? null;

@@ -7,7 +7,7 @@ import { forgeStat, forgeStep, type ForgeMessage, type ForgeDecision, type Forge
 //
 // การรอดิสก์ (13 ธ.ค. 2026): synchronous ทั้งหมด = ทุก COMMIT ที่ต้องรอดิสก์ (fsync) บล็อกเธรดเกมทุกห้องจนดิสก์ตอบ
 // - ตัวละครใหม่ EXP ของ ภารกิจ: รอดิสก์ทุกรายการ (FULL) ตอบผู้เล่นแล้ว = ไฟดับก็ไม่หาย
-// - แมพล่าสุด (setLastMap ตอนเข้าห้อง): ไม่รอดิสก์ (NORMAL เฉพาะรายการนี้) เขียนลง WAL ในแคชของระบบแล้วไปต่อ
+// - แมพล่าสุดและจุดยืน (setLastMap ตอนเข้าห้อง · saveSpots): ไม่รอดิสก์ (NORMAL เฉพาะรายการนี้) เขียนลง WAL ในแคชของระบบแล้วไปต่อ
 //   ถาวรเมื่อรายการ FULL ถัดไป (fsync ทั้งไฟล์ WAL รวมรายการก่อนหน้า) checkpoint หรือปิดไฟล์
 //   โปรเซสตาย/ถูกฆ่า: ไม่หาย (อยู่ในแคชของระบบแล้ว) · ไฟดับ/Windows ล่มก่อนถาวร: ได้แมพล่าสุดก่อนหน้า
 //   ไม่มีผลกับตัวละครซ้ำ (ทะเบียนห้องอยู่ในหน่วยความจำ เริ่มใหม่ว่าง) และไม่แตะของหรือ EXP (WAL ไม่เสียรูป เสียได้แค่รายการท้าย)
@@ -31,6 +31,7 @@ import {
   type PickupResult,
   type PlayerProgress,
   type QuestRecord,
+  type SavedSpot,
   type SoldLine,
   type StatBlock,
   type StoredStack,
@@ -1342,16 +1343,42 @@ class SqliteSaveBackend implements SaveBackend {
 
   // ---------- แมพล่าสุดและภารกิจ (ฐานข้อมูลรุ่น 2) ----------
 
-  /** ไม่รอดิสก์ (ดูหัวไฟล์) · อ่านค่าใหม่ได้ทันทีจากการเชื่อมต่อเดียวกัน */
-  async setLastMap(playerId: string, mapId: string): Promise<void> {
+  /** ไม่รอดิสก์ (ดูหัวไฟล์) · อ่านค่าใหม่ได้ทันทีจากการเชื่อมต่อเดียวกัน · (G1.30) จุดยืนไปในรายการเดียวกัน */
+  async setLastMap(playerId: string, mapId: string, spot?: { x: number; y: number }): Promise<void> {
     assertText(playerId, "playerId");
     assertText(mapId, "mapId");
+    if (spot) assertSpot(spot);
     this.#withoutDiskWait(() =>
       this.#transaction("setLastMap", () => {
-        const saved = this.#q.setLastMap.run(mapId, Date.now(), playerId);
+        const now = Date.now();
+        const saved = this.#q.setLastMap.run(mapId, now, playerId);
         if (Number(saved.changes) !== 1) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+        if (spot) this.#q.putSpot.run(spot.x, spot.y, now, playerId, mapId);
+        else this.#q.dropSpot.run(playerId);
       }),
     );
+  }
+
+  /** (G1.30) ไม่รอดิสก์แบบเดียวกับแมพล่าสุด · ไม่แตะแถวใน players · คนที่แมพล่าสุดเปลี่ยนแล้วไม่ถูกเขียน */
+  async saveSpots(mapId: string, spots: readonly { playerId: string; x: number; y: number }[]): Promise<void> {
+    assertText(mapId, "mapId");
+    for (const s of spots) {
+      assertText(s.playerId, "playerId");
+      assertSpot(s);
+    }
+    if (spots.length === 0) return;
+    this.#withoutDiskWait(() =>
+      this.#transaction("saveSpots", () => {
+        const now = Date.now();
+        for (const s of spots) this.#q.putSpot.run(s.x, s.y, now, s.playerId, mapId);
+      }),
+    );
+  }
+
+  async getLastSpot(playerId: string): Promise<SavedSpot | null> {
+    this.#assertOpen();
+    const row = this.#q.spotOf.get(playerId);
+    return row ? { mapId: str(row, "map_id"), x: Number(row["x"]), y: Number(row["y"]) } : null;
   }
 
   async getLastMap(playerId: string): Promise<string | null> {
@@ -1627,6 +1654,9 @@ interface Statements {
   insertPickup: StatementSync;
   setLastMap: StatementSync;
   lastMapOf: Query;
+  putSpot: StatementSync;
+  dropSpot: StatementSync;
+  spotOf: Query;
   coinsOf: Query;
   addCoins: StatementSync;
   unlockedOfType: Query;
@@ -1735,6 +1765,13 @@ function prepareStatements(db: DatabaseSync): Statements {
     ),
     setLastMap: db.prepare("UPDATE players SET last_map_id = ?, updated_at = ? WHERE player_id = ?"),
     lastMapOf: q("SELECT last_map_id FROM players WHERE player_id = ?"),
+    // (G1.30) เขียนเฉพาะเมื่อแมพล่าสุดของคนนี้คือแมพของจุดนั้น
+    putSpot: db.prepare(
+      "INSERT INTO player_spots (player_id, map_id, x, y, saved_at) SELECT player_id, last_map_id, ?, ?, ? FROM players WHERE player_id = ? AND last_map_id = ?" +
+        " ON CONFLICT (player_id) DO UPDATE SET map_id = excluded.map_id, x = excluded.x, y = excluded.y, saved_at = excluded.saved_at",
+    ),
+    dropSpot: db.prepare("DELETE FROM player_spots WHERE player_id = ?"),
+    spotOf: q("SELECT map_id, x, y FROM player_spots WHERE player_id = ?"),
     coinsOf: q("SELECT coins FROM players WHERE player_id = ?"),
     addCoins: db.prepare("UPDATE players SET coins = coins + ?, updated_at = ? WHERE player_id = ?"),
     unlockedOfType: q(
@@ -1994,6 +2031,10 @@ function int(row: Row, key: string): number {
 
 function assertText(value: unknown, label: string): asserts value is string {
   if (typeof value !== "string" || value.length === 0) throw new TypeError(`${label} ต้องเป็นข้อความที่ไม่ว่าง`);
+}
+
+function assertSpot(p: { x: number; y: number }): void {
+  if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) throw new TypeError("จุดยืนต้องเป็นตัวเลข");
 }
 
 function assertInt(value: unknown, label: string, min: number): asserts value is number {
