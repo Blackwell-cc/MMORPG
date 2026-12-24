@@ -8,7 +8,7 @@
 //   (หลังโลกวาดเฟรมนั้นเสร็จ: postrender ต่อจาก world.ts) จอโหลดทึบบังอยู่ ผู้เล่นไม่เห็น เฟรมถัดไปโลกล้างจอเอง
 //   แคนวาสเดียวกับที่เกมวาดจริง (ขนาด ชนิด และภาพบนการ์ดจอเดียวกัน) · ตัววาดและตัวมอนเป็นตัวเดียวกับเกม
 //   ไม่แตะสถานะโลก (ไม่มีผู้เล่นหรือมอนปลอมใน world.ts ไม่มีเสียง)
-// เลือกเฉพาะของที่ใช้: สกิลของอาชีพเรา (Warrior/Novice ตอนนี้ · Archer/Mage ยังไม่มี = งานต่อ) มอนชนิดที่อยู่ในแมพนี้
+// เลือกเฉพาะของที่ใช้: สกิลของอาชีพเรา (Warrior Novice Archer Mage: class-warm.ts) มอนชนิดที่อยู่ในแมพนี้
 // ภาพมอนที่ยังโหลดไม่เสร็จไม่นับและไม่รอ (จอโหลดไม่ช้าลง) · ทำครั้งเดียวต่อหน้าเว็บ (ชื่องานซ้ำข้าม)
 // ?firstwarm=0 = ไม่เตรียม (ไว้วัดเทียบ tools/e2e/first-use.mjs) · อ่านผลตอนพัฒนา: __upclassFirstUse
 import type Phaser from "phaser";
@@ -24,6 +24,7 @@ import { UNIT } from "./world/units.ts";
 import { YOUNGLEAF_LOOKS, youngleafKey } from "./world/youngleaf-look.ts";
 import { YoungleafView } from "./world/youngleaf-view.ts";
 import { skillWarmSteps } from "./skill-warmup.ts";
+import { archerJobs, mageJobs } from "./class-warm.ts";
 
 /** ที่วาดของงานหนึ่งชิ้น: ctx ตั้งหน่วยเดโมแล้ว จุด (0, 0) = กลางแคนวาส · now = วินาทีเดียวกับ world.ts (performance.now() / 1000) */
 export interface WarmStage {
@@ -48,7 +49,7 @@ export interface FirstUsePlan {
 export function firstUseJobs(plan: FirstUsePlan): WarmJob<WarmStage>[] {
   const { img, cls, calm } = plan;
   const types = warmMonsterTypes(plan.monsterTypes).filter((t) => MONSTER_TYPES[t]);
-  const jobs: WarmJob<WarmStage>[] = [...classJobs(img, cls, calm), ...combatJobs(img, calm, types.length > 0)];
+  const jobs: WarmJob<WarmStage>[] = [...classJobs(img, cls, calm, types[0] ?? "slime.leaf"), ...combatJobs(img, calm, types.length > 0)];
   for (const t of types) jobs.push(...monsterJobs(img, t, calm));
   return jobs;
 }
@@ -71,8 +72,12 @@ function job(key: string, draw: (st: WarmStage) => void, ready?: () => boolean):
 
 // ---------- สกิลของอาชีพเรา ----------
 
-function classJobs(img: WorldImages | undefined, cls: WarmClass | undefined, calm: boolean): WarmJob<WarmStage>[] {
-  // (งานต่อ G18.12) Archer/Mage: ภาพสกิลอยู่ใน ArcherArt/MageArt ที่ขับด้วยเหตุการณ์ของห้อง ยังไม่ได้ทำชุดเตรียม
+function classJobs(img: WorldImages | undefined, cls: WarmClass | undefined, calm: boolean, targetType: string): WarmJob<WarmStage>[] {
+  // Archer/Mage: ตัววาดของอาชีพขับด้วยเหตุการณ์ของห้อง ป้อนเหตุการณ์ปลอมใส่ตัววาดชุดของตัวเอง (class-warm.ts)
+  // เป้าเป็นมอนชนิดแรกในแมพ (หรือสไลม์ใบไม้) แบบเดียวกับ world.createMonster
+  const target = () => warmMonsterView(`warm:target:${targetType}`, targetType);
+  if (cls === "archer") return archerJobs(img ?? ({} as WorldImages), calm, target);
+  if (cls === "mage") return mageJobs(img ?? ({} as WorldImages), calm, target);
   if (cls !== "warrior" && cls !== "novice") return [];
   // ขั้นเดียวกับ skill-warmup.ts (ตัววาดของเกม) วาดรอบจุด (0, 0) · ชื่องานไม่มีอาชีพ: Novice → Warrior เพิ่มเฉพาะท่าใหม่
   return skillWarmSteps(img, 0, 0, calm)

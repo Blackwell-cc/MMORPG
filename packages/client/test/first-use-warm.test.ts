@@ -3,9 +3,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { register } from "node:module";
 import { firstWarmOff, warmClassOf, warmMonsterTypes, WarmQueue, WARM_FRAME_JOBS, WARM_FRAME_MS, type WarmJob } from "../src/logic/first-use-warm.ts";
 import { restShare } from "../src/logic/entry-rest.ts";
-import { DROP_SCALE, firstUseJobs, warmMonsterView, type WarmStage } from "../src/art/first-use-warm.ts";
+import type { WarmStage } from "../src/art/first-use-warm.ts";
 import type { WorldImages } from "../src/art/world/assets.ts";
 import { DropGlowPainter } from "../src/art/world/drop-glow.ts";
 import { ForestView } from "../src/art/world/forest-view.ts";
@@ -16,6 +17,26 @@ import { MONSTER_TYPES, FIELD_MONSTER_TYPE_IDS } from "@upclass/shared/data/slim
 import { forestArt } from "@upclass/shared/data/forest-monsters.ts";
 
 globalThis.Path2D ??= class { moveTo() {} lineTo() {} bezierCurveTo() {} quadraticCurveTo() {} arc() {} ellipse() {} closePath() {} rect() {} addPath() {} } as unknown as typeof Path2D;
+
+// ตัววาด Archer/Mage นำเข้าไฟล์ภาพแบบ "?url" ของ Vite: Node ให้เป็นข้อความชื่อไฟล์แทน (ต้องลงทะเบียนก่อนนำเข้า)
+// tsx ตัด "?url" ออกก่อนถึงตัวนี้: ดูจากนามสกุลไฟล์ภาพ
+register("data:text/javascript," + encodeURIComponent([
+  "const PICTURE = ['.png', '.webp', '.jpg', '.jpeg', '.svg'];",
+  "export async function resolve(s, c, next) { const b = s.split('?')[0]; if (PICTURE.some((e) => b.endsWith(e))) return { shortCircuit: true, url: 'upclass-picture:' + b }; return next(s, c); }",
+  "export async function load(u, c, next) { if (u.startsWith('upclass-picture:')) return { shortCircuit: true, format: 'module', source: 'export default ' + JSON.stringify(u.slice(16)) }; return next(u, c); }",
+].join("\n")));
+/** Node ไม่มี Image: ภาพที่ไม่มีวันโหลดเสร็จ (ตัววาดใช้ภาพสำรองหรือข้าม) */
+class StubImage {
+  src = "";
+  naturalWidth = 0;
+  complete = false;
+  decode(): Promise<void> {
+    return new Promise(() => {});
+  }
+}
+(globalThis as { Image?: unknown }).Image ??= StubImage;
+const { DROP_SCALE, firstUseJobs, warmMonsterView } = await import("../src/art/first-use-warm.ts");
+const { MAGE_WARM_SPELLS } = await import("../src/art/class-warm.ts");
 
 const src = (p: string): string => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
 
@@ -168,14 +189,38 @@ test("แผน Warrior ในทุ่งแรก: สกิลครบ 5 ป
   assert.ok(k.indexOf("skill:rig-bash") < k.indexOf("fx:sparks"), "สกิลของเราก่อน");
 });
 
-test("Novice ไม่มีสกิล Warrior · Archer/Mage ยังไม่มีชุดสกิล (งานต่อ) แต่ได้ภาพโดนทั่วไป · เมืองไม่มีมอน = ไม่มีวงเตือน", () => {
+test("Novice ไม่มีสกิล Warrior · เมืองไม่มีมอน = ไม่มีวงเตือน", () => {
   const novice = keys(firstUseJobs({ img: fakeImages(), cls: "novice", monsterTypes: [], calm: false }));
   assert.ok(novice.includes("skill:rig-sweep") && novice.includes("skill:rig-roll"));
   assert.ok(!novice.includes("skill:rig-bash") && !novice.includes("skill:rig-ward"));
   assert.ok(!novice.includes("fx:slam"));
+});
+
+test("Archer: สกิลทุกแบบของตัวเอง ไม่มีท่า Warrior · ภาพโดนทั่วไปและมอนในแมพครบ · รอชุดท่าและภาพโหลดก่อน", () => {
   const archer = keys(firstUseJobs({ img: fakeImages(), cls: "archer", monsterTypes: ["slime.leaf"], calm: false }));
-  assert.ok(!archer.some((x) => x.startsWith("skill:")));
+  for (const want of ["archer:basic", "archer:volley", "archer:pierce", "archer:tempest", "archer:rain", "archer:brand", "archer:seed", "archer:thorns", "archer:buffs", "archer:passives", "archer:roots"]) {
+    assert.ok(archer.includes(want), want);
+  }
+  assert.ok(!archer.some((x) => x.startsWith("skill:") || x.startsWith("mage:")));
   assert.ok(archer.includes("fx:numbers") && archer.includes("mob:slime.leaf:hit"));
+  assert.ok(archer.indexOf("archer:basic") < archer.indexOf("fx:sparks"), "สกิลของเราก่อน");
+  const job = firstUseJobs({ img: fakeImages(), cls: "archer", monsterTypes: [], calm: false }).find((j) => j.key === "archer:basic")!;
+  assert.equal(job.ready?.(), false, "Node ไม่มีภาพ: ชุดท่ายังไม่พร้อม คิวไม่นับ");
+});
+
+test("Mage: ตัวร่าย ทุกเวทในสมุด (ไม่รวมสกิลติดตัว) และสถานะ · เวทวาดด้วยเส้นล้วน ไม่ต้องรอภาพ", () => {
+  const mage = firstUseJobs({ img: fakeImages(), cls: "mage", monsterTypes: ["slime.leaf"], calm: false });
+  const k = keys(mage);
+  assert.ok(k.includes("mage:basic") && k.includes("mage:status"));
+  assert.ok(MAGE_WARM_SPELLS.length >= 20, `เวท ${MAGE_WARM_SPELLS.length} บท`);
+  for (const id of ["mage541.fire.1", "mage541.ice.3", "mage541.lightning.advanced", "mage541.earth.2", "mage541.spirit.3", "mage541.shield", "mage541.slow", "mage541.reveal"]) {
+    assert.ok(k.includes(`mage:${id}`), id);
+  }
+  assert.ok(!k.includes("mage:mage541.mana") && !k.includes("mage:mage541.mastery"), "สกิลติดตัวไม่มีภาพ");
+  assert.ok(!k.some((x) => x.startsWith("skill:") || x.startsWith("archer:")));
+  assert.equal(mage.find((j) => j.key === "mage:mage541.fire.1")!.ready?.(), true);
+  assert.equal(mage.find((j) => j.key === "mage:basic")!.ready?.(), false, "ภาพชั้นของ Mage ยังไม่โหลด");
+  assert.ok(k.indexOf("mage:basic") < k.indexOf("fx:sparks"));
 });
 
 /** แสงของตกสร้างภาพเล็กด้วย document.createElement("canvas"): Node ไม่มี document ใช้ตัวปลอมชั่วคราว */
@@ -196,7 +241,8 @@ test("ทุกงานวาดได้ไม่พัง (ภาพปกต
   setNoviceParts(Object.fromEntries(NOVICE_PARTS.map((name) => [name, images[name as keyof WorldImages]])));
   withFakeDocument([], () => {
     for (const calm of [false, true]) {
-      for (const j of firstUseJobs({ img: images, cls: "warrior", monsterTypes: FIELD_MONSTER_TYPE_IDS, calm })) {
+      const all = ["warrior", "archer", "mage"].flatMap((cls) => firstUseJobs({ img: images, cls: cls as "warrior", monsterTypes: FIELD_MONSTER_TYPE_IDS, calm }));
+      for (const j of all) {
         const st = stage();
         j.run(st);
         assert.ok(st.calls.length > 0, `${j.key} ต้องวาดจริง`);
@@ -269,4 +315,34 @@ test("ต่อเข้าเกม: ตัวเตรียมสร้าง
   assert.match(warm, /const POST_RENDER = "postrender";/);
   assert.doesNotMatch(warm, /from "\.\/world\/world\.ts"/, "ไม่ import world.ts");
   assert.doesNotMatch(warm, /\bcue\(|playSound|AudioContext/, "ไม่มีเสียง");
+});
+
+test("Archer: ชุดท่าโหลดแล้ว ลูกศร แสงปล่อยศร และจุดโดนในชั้นหน้าวาดได้ไม่พัง", async () => {
+  // ตัววาด Archer โหลดชุดท่าเองตอน set() · รอให้โหลดเสร็จแล้ววาดอีกรอบ (เส้นทางเดียวกับในเกม)
+  await import("../src/art/world/codex/archer/archer.mjs");
+  await new Promise((r) => setTimeout(r, 0));
+  withFakeDocument([], () => {
+    const jobs = firstUseJobs({ img: fakeImages(), cls: "archer", monsterTypes: ["slime.leaf"], calm: false }).filter((j) => j.key.startsWith("archer:"));
+    let calls = 0;
+    for (const j of jobs) {
+      const st = stage();
+      j.run(st);
+      calls += st.calls.length;
+      assert.equal(st.calls.filter((c) => c === "save").length, st.calls.filter((c) => c === "restore").length, `${j.key} save/restore ครบคู่`);
+    }
+    assert.ok(calls > 0);
+  });
+});
+
+test("ภาพ Archer/Mage ใช้ร่วมทุกตัววาดในหน้า: ตัวเตรียมไม่สร้างแคนวาสชุดผ้าซ้ำกับโลก", async () => {
+  const { ArcherArt } = await import("../src/art/world/archer-art.ts");
+  const world = new ArcherArt();
+  const warm = new ArcherArt();
+  world.set("a", true);
+  warm.set("b", true);
+  const textures = (art: object) => (art as { textures?: object }).textures;
+  assert.ok(textures(world));
+  assert.equal(textures(world), textures(warm), "ภาพและชุดผ้า (tailor) ชุดเดียว");
+  assert.match(src("art/world/mage-art.ts"), /void sharedScholar\(\)\.then\(art => \{ this\.art = art; \}\)/);
+  assert.match(src("art/world/mage-art.ts"), /scholarLoad \?\?= loadScholar\(\)\.catch\(/);
 });

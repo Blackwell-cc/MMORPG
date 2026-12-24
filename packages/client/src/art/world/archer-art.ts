@@ -115,6 +115,9 @@ function drawWindArrow(c: Ctx, w: WindArrow, now: number, calm: boolean) {
   return true;
 }
 
+// (G18.12) ภาพและชุดผ้าที่เตรียมแล้ว (แคนวาส 1435×1096) ใช้ร่วมทุกตัววาดในหน้า: ตัวเตรียมใต้จอโหลดกับโลกใช้ชุดเดียวกัน ไม่ซ้ำในหน่วยความจำ
+let STAND: HTMLImageElement | undefined;
+let TEXTURES: { archer: HTMLImageElement; hunter: HTMLImageElement; mantles: HTMLImageElement; tailor?: object } | undefined;
 // The server owns target, release and damage. Interpolate only the visible shaft.
 export class ArcherArt {
   private bodies = new Map<string, Body>();
@@ -142,10 +145,12 @@ export class ArcherArt {
     if (body) { body.wingMs = wingMs; body.burstMs = burstMs; body.burstRank=burstRank; }
     else this.bodies.set(id, { walked: 0, wingMs, burstMs, burstRank });
     loadRig();
-    this.stand ??= texture(idle);
-    this.textures ??= { archer: texture(archer), hunter: texture(hunter), mantles: texture(mantles) };
+    this.stand ??= (STAND ??= texture(idle));
+    this.textures ??= (TEXTURES ??= { archer: texture(archer), hunter: texture(hunter), mantles: texture(mantles) });
   }
   has(id: string) { return this.bodies.has(id); }
+  /** (G18.12) ชุดท่าและภาพของ Archer โหลดครบ (ตัวเตรียมใต้จอโหลดรอจนพร้อม) · ต้อง set() ก่อนจึงเริ่มโหลด */
+  ready() { return !!rig && !!this.textures?.archer.naturalWidth && !!this.textures.hunter.naturalWidth && !!this.textures.mantles.naturalWidth; }
   private kit(base: Record<string,string>, bits: number) {
     const kit = { ...base };
     if (bits & 1) { kit.body="wolf"; kit.wrists="steel"; }

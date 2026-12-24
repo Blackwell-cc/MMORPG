@@ -33,6 +33,17 @@ async function loadScholar() {
   const [studio] = await Promise.all([import("./codex/archer/archer.mjs"), ...Object.values(layers).map(image => image.decode())]);
   return { studio, layers: { ...layers, tailor: studio.prepare(layers, "robe") } };
 }
+// (G18.12) ภาพชั้นและชุดผ้าที่เตรียมแล้ว (แคนวาส 1435×1096) ใช้ร่วมทุกตัววาดในหน้า: ตัวเตรียมใต้จอโหลดกับโลกใช้ชุดเดียวกัน
+// โหลดไม่สำเร็จ = ล้างไว้ให้ครั้งถัดไปลองใหม่ (เหมือนเดิม)
+let scholarLoad: ReturnType<typeof loadScholar> | undefined;
+let STAND: HTMLImageElement | undefined;
+function sharedScholar(): ReturnType<typeof loadScholar> {
+  scholarLoad ??= loadScholar().catch((err: unknown) => {
+    scholarLoad = undefined;
+    throw err;
+  });
+  return scholarLoad;
+}
 
 type Point = { x: number; y: number };
 interface Body {
@@ -54,10 +65,10 @@ export class MageArt {
   private art?: Awaited<ReturnType<typeof loadScholar>>;
   private pending = false;
   private load() {
-    this.stand ??= texture(idle);
+    this.stand ??= (STAND ??= texture(idle));
     if (this.art || this.pending) return;
     this.pending = true;
-    void loadScholar().then(art => { this.art = art; })
+    void sharedScholar().then(art => { this.art = art; })
       .catch(err => console.warn("Mage 03 layers unavailable", err))
       .finally(() => { this.pending = false; });
   }
@@ -117,6 +128,8 @@ export class MageArt {
   }
 
   has(id: string) { return this.bodies.has(id); }
+  /** (G18.12) ภาพชั้นของ Mage โหลดครบ (ตัวเตรียมใต้จอโหลดรอจนพร้อม) · ต้อง set() ก่อนจึงเริ่มโหลด */
+  ready() { return !!this.art; }
 
   cancel(id: string) {
     const body = this.bodies.get(id);
