@@ -1001,8 +1001,9 @@ function css(): string {
 .pty-foot button{height:46px;min-width:112px}
 .pty-foot>span{margin-right:auto}
 .pty-menu{position:absolute;z-index:47;width:330px;border-radius:12px;border:3px solid #2f2617;box-shadow:inset 0 0 0 2px #e2b55f,0 8px 18px #0007;background:#fff7e3;overflow:hidden}
-.pty-menu-head{display:flex;align-items:center;gap:12px;padding:10px 16px;background:linear-gradient(#24584a,#163d35);color:#fff3d4}
-.pty-menu-head b{font-size:22px}.pty-menu-head small{margin-left:auto;font-size:15px;color:#f4e3bd}
+.pty-menu-head{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:12px;padding:10px 16px;background:linear-gradient(#24584a,#163d35);color:#fff3d4}
+.pty-menu-head b{font-size:22px;line-height:1.25;align-self:end}.pty-menu-head>:first-child{grid-row:span 2}
+.pty-menu-head small{font-size:15px;color:#f4e3bd;align-self:start}
 .pty-menu-items{display:flex;flex-direction:column;padding:4px 14px}
 .pty-menu-item{display:flex;align-items:center;gap:16px;height:62px;font-size:20px!important;font-weight:600!important;border-bottom:1px solid #d8bd8c!important;text-align:left}
 .pty-menu-item:last-child{border-bottom:0!important}

@@ -500,7 +500,7 @@ export function ensurePanelStyle(): void {
 .tdlg-crest{width:30px;height:30px}
 .tdlg-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .tdlg-head .v71-close{margin-left:auto}
-.tdlg-text{margin:0;position:absolute;top:50px;left:165px;right:18px;bottom:61px;display:flex;align-items:center;font-size:17px;line-height:1.5;overflow:auto;color:#39291f}
+.tdlg-text{margin:0;position:absolute;top:50px;left:165px;right:18px;bottom:61px;display:flex;align-items:center;align-items:safe center;font-size:17px;line-height:1.5;overflow:auto;color:#39291f}
 .tdlg-foot{position:absolute;bottom:13px;left:165px;right:19px;display:flex;align-items:center;gap:17px;color:#685032;font-size:13px;white-space:nowrap}
 .tdlg-page{font-size:15px;font-weight:600}
 .tdlg-hint{display:flex;align-items:center}

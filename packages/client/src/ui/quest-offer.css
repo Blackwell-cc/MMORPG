@@ -64,9 +64,9 @@
 }
 .qo-job { background: linear-gradient(#9965cc,#562986); border-color: #c09de6 }
 .qo-foot { flex: none; padding: 14px 24px 17px; gap: 12px; border-top: 1px solid #d4b271; background: #e8c88838 }
-.qo-return { gap: 7px; color: #644625; font-size: 15px; margin-right: auto }
+.qo-return { gap: 7px; color: #644625; font-size: 15px; margin-right: auto; flex: 1 1 auto; min-width: 0 }
 .qo-return img { width: 28px }
-.qo-foot button { height: 44px; padding: 0 24px; border-radius: 9px; border: 2px solid #987745; box-shadow: inset 0 0 0 1px #fffae2,0 2px #715029 }
+.qo-foot button { flex: none; white-space: nowrap; height: 44px; padding: 0 24px; border-radius: 9px; border: 2px solid #987745; box-shadow: inset 0 0 0 1px #fffae2,0 2px #715029 }
 .qo-later { background: #fff8e5; color: #493a28 }
 .qo-foot .qo-accept { background: linear-gradient(#ffecab,#efb951); border-color: #99520c; color: #402908; gap: 10px; font-size: 18px }
 .qo-accept kbd { border-radius: 5px; padding: 1px 6px; font: bold 14px/1.4 Prompt,sans-serif; background: #fff6d9; border: 1px solid #995f1d; box-shadow: 0 1px #995f1d }
