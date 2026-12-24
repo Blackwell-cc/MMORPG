@@ -1,0 +1,655 @@
+{
+  "code": "185be8e8",
+  "note": "G6.92 packs: meadow 157 monsters in 32 packs. Saves on C, near monsters on, town 0. Compare with 2026-12-25-g692-meadow-107-af1de0e7.json.",
+  "date": "2026-12-24T21:19:35.610Z",
+  "machine": {
+    "cpu": "Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz",
+    "cores": 12,
+    "ramGB": 31.9,
+    "node": "v24.24.0"
+  },
+  "method": "per run: fresh load-server.mts (FULL, --commit-timing, --max 0, UPCLASS_CHECKPOINT_WORKER as listed) with a throwaway save in --dir-<drive>, deleted after; bots.mts warmup 15 (45 with spread=on) s, measure 2 min (rerun 0 min when the halves differ > 20%), tail 5 s; town share per step (town=) or 0; no map: map switches off; map=<id>: MAP_SWITCHES or the live set, bot level by map (G18.70); map=farm: field bots round-robin over meadow-01 hollowwood-01 forest-stairs-01 watchtower-01 caravan-camp-01 windmill-bluff-01 amber-root-01; spread=on: bots walk to their own grid spot first (G18.69); near = load-server --near",
+  "limits": [
+    {
+      "key": "tickP95Ms",
+      "max": 16,
+      "label": "tick p95 ≤ 16 ms (หนึ่งเฟรมจอ)"
+    },
+    {
+      "key": "tickMaxMs",
+      "max": 50,
+      "label": "tick max ≤ 50 ms (หนึ่งรอบ)"
+    },
+    {
+      "key": "threadSharePct",
+      "max": 35,
+      "label": "ห้องใช้เธรด ≤ 35%"
+    },
+    {
+      "key": "loopP99Ms",
+      "max": 50,
+      "label": "loop p99 ≤ 50 ms"
+    },
+    {
+      "key": "pingP95Ms",
+      "max": 30,
+      "label": "ping p95 ≤ 30 ms"
+    },
+    {
+      "key": "serverCpuPct",
+      "max": 70,
+      "label": "CPU เซิร์ฟเวอร์ ≤ 70% ของหนึ่งคอร์"
+    },
+    {
+      "key": "rssMB",
+      "max": 400,
+      "label": "RSS ≤ 400 MB"
+    },
+    {
+      "key": "kbpsPerBot",
+      "max": 20,
+      "label": "≤ 20 KB/s ต่อผู้เล่น"
+    }
+  ],
+  "columns": {
+    "series": "[loopP50Ms, loopP99Ms, loopMaxMs, gameThreadCheckpoints, killRewardCommits] per 5 s measure window"
+  },
+  "stopped": null,
+  "rows": [
+    {
+      "tag": "C30-on-spread-near",
+      "bots": 30,
+      "drive": "C",
+      "worker": true,
+      "meadow": "new",
+      "near": true,
+      "spread": {
+        "mode": "on",
+        "bots": 27,
+        "cells1024": 11,
+        "medianNearest": 314,
+        "atHomePct": 77,
+        "places": {
+          "home": 45,
+          "down": 6,
+          "returning": 26,
+          "lost": 23
+        }
+      },
+      "view": {
+        "fieldBots": 30,
+        "monstersMin": 0,
+        "monstersMedian": 68,
+        "monstersMax": 80
+      },
+      "breakdown": {
+        "perBotKBps": {
+          "patch": 8.43,
+          "msg:action": 3.73,
+          "msg:hit": 2.55,
+          "state": 0.46,
+          "msg:growth": 0.05,
+          "msg:mainQuest": 0.02,
+          "msg:tutorial": 0.01
+        },
+        "probe": {
+          "estimatedPatchKBps": {
+            "self": 0.15,
+            "players": 2.54,
+            "monsters": 3.96,
+            "drops": 0.07
+          },
+          "actualPatchKBps": 7.93
+        }
+      },
+      "coverage": {
+        "sampleBots": 8,
+        "expected": 1,
+        "missed": 0
+      },
+      "minutes": 2,
+      "seconds": 178,
+      "joined": 30,
+      "joinFailed": 0,
+      "botErrors": 0,
+      "msgErrors": 0,
+      "serverCpuPct": 7.7,
+      "systemCpuPct": 26.6,
+      "rssMBMax": 204,
+      "rooms": {
+        "field": {
+          "rooms": 1,
+          "players": 27
+        },
+        "town": {
+          "rooms": 1,
+          "players": 3
+        }
+      },
+      "measure": {
+        "windows": 24,
+        "stallWindows": 0,
+        "loopP50Ms": 15.7,
+        "loopP99Ms": {
+          "median": 20.4,
+          "worst": 34.1
+        },
+        "loopMaxMs": 67.2,
+        "pingP95Ms": 4,
+        "pingMaxMs": 25,
+        "tickP95Ms": {
+          "median": 2.1,
+          "worst": 3.73
+        },
+        "recvKBpsPerBot": 15.24,
+        "killRewards": 103,
+        "killRewardAvgMs": 0.66,
+        "gameCheckpointsMeasure": 0,
+        "gameCheckpointMaxMs": 0
+      },
+      "numbers": {
+        "bots": 30,
+        "minutes": 2,
+        "tickAvgMs": 0.72,
+        "tickP95Ms": 3.73,
+        "tickMaxMs": 49.84,
+        "threadSharePct": 2.5,
+        "loopP99Ms": 34.1,
+        "loopMaxMs": 67.2,
+        "stallWindows": 0,
+        "pingP95Ms": 4,
+        "serverCpuPct": 7.7,
+        "rssMB": 204,
+        "heapGrowthPct": 43.9,
+        "kbpsPerBot": 15.24,
+        "kbpsTotal": 457.9,
+        "botCpuPct": 10,
+        "botLoopMaxMs": 33.1,
+        "deathsPerMinPerBot": 1.78,
+        "atHomePct": 77
+      },
+      "limits": {
+        "fails": [],
+        "warns": [
+          "heap โต 43.9% ในขั้นวัด",
+          "บอทอยู่จุดของตัวเอง 77% น้อยกว่า 80%: ผลไม่ใช่แบบกระจาย"
+        ]
+      },
+      "stable": {
+        "stable": true,
+        "notes": []
+      },
+      "gameCheckpoints": 0,
+      "gameCheckpointMaxMs": 0,
+      "workerCheckpointsDuringCommit": 0,
+      "workerCheckpoints": 87,
+      "workerCheckpointMaxMs": 2.6,
+      "workerFallbacks": 0,
+      "workerBusy": 0,
+      "workerErrors": 0,
+      "leftFiles": []
+    },
+    {
+      "tag": "C30-on-onespot-near",
+      "bots": 30,
+      "drive": "C",
+      "worker": true,
+      "meadow": "new",
+      "near": true,
+      "spread": {
+        "mode": "off",
+        "bots": 30,
+        "cells1024": 3,
+        "medianNearest": 2
+      },
+      "view": {
+        "fieldBots": 30,
+        "monstersMin": 46,
+        "monstersMedian": 46,
+        "monstersMax": 48
+      },
+      "breakdown": {
+        "perBotKBps": {
+          "patch": 8,
+          "msg:action": 4.7,
+          "msg:hit": 3.87,
+          "msg:growth": 0.25,
+          "msg:mainQuest": 0.13,
+          "msg:reward": 0.08,
+          "state": 0.03
+        },
+        "probe": {
+          "estimatedPatchKBps": {
+            "self": 0.18,
+            "players": 5.24,
+            "monsters": 1.75,
+            "drops": 0.14
+          },
+          "actualPatchKBps": 7.93
+        }
+      },
+      "coverage": {
+        "sampleBots": 8,
+        "expected": 5982,
+        "missed": 0
+      },
+      "minutes": 2,
+      "seconds": 148,
+      "joined": 30,
+      "joinFailed": 0,
+      "botErrors": 0,
+      "msgErrors": 0,
+      "serverCpuPct": 7.8,
+      "systemCpuPct": 27.5,
+      "rssMBMax": 201,
+      "rooms": {
+        "field": {
+          "rooms": 1,
+          "players": 30
+        }
+      },
+      "measure": {
+        "windows": 24,
+        "stallWindows": 0,
+        "loopP50Ms": 15.8,
+        "loopP99Ms": {
+          "median": 28.1,
+          "worst": 34.8
+        },
+        "loopMaxMs": 45.4,
+        "pingP95Ms": 5,
+        "pingMaxMs": 22,
+        "tickP95Ms": {
+          "median": 3.22,
+          "worst": 5.21
+        },
+        "recvKBpsPerBot": 16.92,
+        "killRewards": 1802,
+        "killRewardAvgMs": 0.52,
+        "gameCheckpointsMeasure": 0,
+        "gameCheckpointMaxMs": 0
+      },
+      "numbers": {
+        "bots": 30,
+        "minutes": 2,
+        "tickAvgMs": 1.05,
+        "tickP95Ms": 5.21,
+        "tickMaxMs": 23.36,
+        "threadSharePct": 2.2,
+        "loopP99Ms": 34.8,
+        "loopMaxMs": 45.4,
+        "stallWindows": 0,
+        "pingP95Ms": 5,
+        "serverCpuPct": 7.8,
+        "rssMB": 201,
+        "heapGrowthPct": 10.3,
+        "kbpsPerBot": 16.92,
+        "kbpsTotal": 511.7,
+        "botCpuPct": 9.4,
+        "botLoopMaxMs": 28.4,
+        "deathsPerMinPerBot": 0.08
+      },
+      "limits": {
+        "fails": [],
+        "warns": [
+          "heap โต 10.3% ในขั้นวัด"
+        ]
+      },
+      "stable": {
+        "stable": true,
+        "notes": []
+      },
+      "gameCheckpoints": 0,
+      "gameCheckpointMaxMs": 0,
+      "workerCheckpointsDuringCommit": 0,
+      "workerCheckpoints": 72,
+      "workerCheckpointMaxMs": 26.7,
+      "workerFallbacks": 0,
+      "workerBusy": 0,
+      "workerErrors": 0,
+      "leftFiles": []
+    }
+  ],
+  "series": {
+    "C30-on-spread-near": [
+      [
+        15.8,
+        20.8,
+        22.2,
+        0,
+        3
+      ],
+      [
+        15.7,
+        19.5,
+        20.7,
+        0,
+        2
+      ],
+      [
+        15.5,
+        21.7,
+        26.3,
+        0,
+        4
+      ],
+      [
+        15.7,
+        34.1,
+        43.4,
+        0,
+        4
+      ],
+      [
+        15.6,
+        23.9,
+        27,
+        0,
+        11
+      ],
+      [
+        15.9,
+        24.2,
+        29.5,
+        0,
+        4
+      ],
+      [
+        15.8,
+        20.5,
+        67.2,
+        0,
+        4
+      ],
+      [
+        15.8,
+        20.5,
+        21.2,
+        0,
+        7
+      ],
+      [
+        15.8,
+        21.7,
+        31.3,
+        0,
+        5
+      ],
+      [
+        15.6,
+        19.9,
+        23.6,
+        0,
+        2
+      ],
+      [
+        15.7,
+        20,
+        20.2,
+        0,
+        3
+      ],
+      [
+        15.6,
+        20.2,
+        28,
+        0,
+        0
+      ],
+      [
+        15.9,
+        21.6,
+        23.9,
+        0,
+        5
+      ],
+      [
+        15.7,
+        20,
+        21,
+        0,
+        4
+      ],
+      [
+        15.6,
+        20.7,
+        28.2,
+        0,
+        10
+      ],
+      [
+        15.6,
+        20.2,
+        21.3,
+        0,
+        2
+      ],
+      [
+        15.7,
+        20.3,
+        25.3,
+        0,
+        1
+      ],
+      [
+        15.6,
+        20,
+        21.5,
+        0,
+        10
+      ],
+      [
+        15.9,
+        21.4,
+        31.5,
+        0,
+        0
+      ],
+      [
+        15.6,
+        20.5,
+        21.6,
+        0,
+        7
+      ],
+      [
+        15.8,
+        20.1,
+        20.5,
+        0,
+        4
+      ],
+      [
+        15.6,
+        20.2,
+        21.2,
+        0,
+        7
+      ],
+      [
+        15.9,
+        20.2,
+        22.7,
+        0,
+        3
+      ],
+      [
+        15.9,
+        20.2,
+        21.6,
+        0,
+        1
+      ]
+    ],
+    "C30-on-onespot-near": [
+      [
+        15.7,
+        28.4,
+        33.4,
+        0,
+        71
+      ],
+      [
+        15.8,
+        32.2,
+        39.7,
+        0,
+        68
+      ],
+      [
+        15.9,
+        31,
+        42.2,
+        0,
+        97
+      ],
+      [
+        16,
+        28.7,
+        31.8,
+        0,
+        76
+      ],
+      [
+        15.7,
+        27.6,
+        31,
+        0,
+        68
+      ],
+      [
+        15.6,
+        29.2,
+        35.3,
+        0,
+        107
+      ],
+      [
+        15.6,
+        29.3,
+        31.7,
+        0,
+        92
+      ],
+      [
+        15.5,
+        30.4,
+        33,
+        0,
+        91
+      ],
+      [
+        15.6,
+        27.3,
+        30.9,
+        0,
+        87
+      ],
+      [
+        15.6,
+        26.8,
+        29.2,
+        0,
+        52
+      ],
+      [
+        15.6,
+        25.9,
+        27,
+        0,
+        59
+      ],
+      [
+        15.6,
+        23.2,
+        45.2,
+        0,
+        62
+      ],
+      [
+        16,
+        27.8,
+        34.6,
+        0,
+        84
+      ],
+      [
+        15.9,
+        27.7,
+        32.8,
+        0,
+        58
+      ],
+      [
+        16,
+        25.3,
+        27.1,
+        0,
+        66
+      ],
+      [
+        16,
+        28.8,
+        33.2,
+        0,
+        89
+      ],
+      [
+        15.9,
+        29.1,
+        38.7,
+        0,
+        84
+      ],
+      [
+        15.9,
+        27.5,
+        33.4,
+        0,
+        74
+      ],
+      [
+        15.8,
+        28.9,
+        45.4,
+        0,
+        74
+      ],
+      [
+        16,
+        27,
+        34.4,
+        0,
+        65
+      ],
+      [
+        16,
+        29.8,
+        33.7,
+        0,
+        99
+      ],
+      [
+        16,
+        24.1,
+        32.1,
+        0,
+        47
+      ],
+      [
+        15.7,
+        25.2,
+        30.9,
+        0,
+        51
+      ],
+      [
+        15.6,
+        34.8,
+        41,
+        0,
+        81
+      ]
+    ]
+  }
+}
