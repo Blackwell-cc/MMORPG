@@ -91,7 +91,7 @@ import { markers as rallyMarkers } from "./codex/warrior-v99g/warrior-play-v103/
 import { trainingCapOn, lookBits, type WornGear } from "../../logic/warrior-look.ts";
 import { MarkArt } from "./archer-mark.ts";
 import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
-import { retryYoungleafAtlas, YoungleafView } from "./youngleaf-view.ts";
+import { bakeStats, retryYoungleafAtlas, YoungleafView } from "./youngleaf-view.ts";
 import { splitDamage, YOUNGLEAF_LOOKS, youngleafKey } from "./youngleaf-look.ts";
 import { CENTER, monsterTag, placeFor, SFX, SFX_GATE, sfxFor, type SfxPlace } from "./sfx-bank.ts";
 import { linePictures, picturesFree as windowPicturesFree, whenPicturesFree, windowPicturesLoading } from "../ui/board-picture.ts";
@@ -397,6 +397,8 @@ export class ArtWorld implements WorldRenderer {
     (globalThis as { __upclassMapArtOrder?: () => unknown }).__upclassMapArtOrder = () => this.props?.art?.loadOrder();
     // (G9.88 ต่อ 3) อ่านอย่างเดียว: การโหลดแมพข้างเคียงล่วงหน้า (วัดแบบเปิด-ปิดด้วย ?preload=0)
     (globalThis as { __upclassPreload?: () => unknown }).__upclassPreload = () => (NEIGHBOURS_OFF ? { off: true } : this.neighbours.stats());
+    // (G9.92) ภาพอบท่ามอนทุ่ง: สร้าง ใช้ซ้ำ ทิ้ง (tools/e2e/warp-attack-measure.mjs)
+    (globalThis as { __upclassBakes?: () => unknown }).__upclassBakes = bakeStats;
     (globalThis as { __upclassPlates?: () => unknown }).__upclassPlates = () => this.plateLifts;
     // (G15.5) อ่านอย่างเดียว: ระดับจริงของแต่ละกลุ่มเสียง ให้ทดสอบแบบ ?mute=1 ตรวจว่าค่าที่ตั้งถึงทางเสียงโดยไม่ต้องได้ยิน
     (globalThis as { __upclassSound?: () => unknown }).__upclassSound = () => ({
