@@ -1,11 +1,12 @@
 import { FOREST_SITES,STAIRS_SITES,TOWER_SITES,CAMP_SITES,MILL_SITES,AMBER_SITES } from "@upclass/shared/data/forest-monsters.ts";
-import { randomUUID as newGearId } from "node:crypto";
+import { randomInt, randomUUID as newGearId } from "node:crypto";
 import { rollForestQuality, rollMeadowQuality } from "@upclass/shared/data/meadow-quality.ts";
 import { MEADOW_ATTRIBUTES } from "@upclass/shared/data/training.ts";
 import { MEADOW_DROPS } from "@upclass/shared/data/youngleaf.ts";
 import { basicPower, openingFactor, openingJobExp, dodgePct, rangedSkillScale } from "@upclass/shared/rules/class-opening.ts";
 import { openingClass, equippedStats, classTrialOn, gearEffectsOn, meadowAttackFactor } from "../growth/combat-stats.ts";
 import { warriorCombatStats } from "@upclass/shared/rules/derived-stats.ts";
+import { ELEMENT_EDGE_MULTIPLIER, attackElementOf, elementEdge } from "@upclass/shared/rules/elements.ts";
 import { GROWTH as STAT_GROWTH } from "@upclass/shared/data/growth.ts";
 import {meadowVariants} from "@upclass/shared/data/meadow-levels.ts";
 import { meadowCrowdPlans } from "@upclass/shared/data/meadow-crowd.ts";
@@ -317,6 +318,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private readonly monsterBrains = new Map<string, MonsterBrain>();
   private pendingHits: PendingHit[] = [];
   private actionSeq = 0;
+  /** (G9.92) นำหน้า actionId 4 ตัว: รหัสท่าไม่ซ้ำข้ามห้อง (ผู้เล่นวาร์ปไปมาได้หลายห้อง) */
+  private readonly actionSalt = randomInt(36 ** 4).toString(36).padStart(4, "0");
   private nextLootSweepAt = 0;
   /** ของที่ห้องนี้สร้าง (ระบบของเป็นของทั้งเซิร์ฟเวอร์ จึงกรองเฉพาะของห้องนี้) */
   private readonly spawnedDrops = new Set<string>();
@@ -1695,6 +1698,13 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const armor = monsterArmorFactor(m.def.level ?? 1, stats.penetrationPct ?? 0);
       if (armor !== 1) damage = Math.max(1, Math.round(damage * armor));
     }
+    // (G3.5) ธาตุชนะทาง/แพ้ทาง: คูณครั้งเดียวต่อการโดน ก่อนโล่และ BREAK · Novice/Warrior ตีธรรมดา (×1) · ไฟไหม้แต่ละจังหวะคิดจากท่าต้นทางครั้งเดียว
+    const attackElement = attackElementOf({ jobId: rt.growth.jobId, moveId: h.move.moveId, burst: !!h.burstRank });
+    const elementSide = damage > 0 && !immune ? elementEdge(attackElement, m.def.element) : "normal";
+    if (elementSide !== "normal") {
+      damage = Math.max(1, Math.round(damage * ELEMENT_EDGE_MULTIPLIER[elementSide]));
+      hit.element = { edge: elementSide, attack: attackElement };
+    }
     const shieldDef = immune ? undefined : m.shieldDef;
     // BREAK can clear the windup, so resolve an interrupt before draining the shield.
     if (!immune && h.beat.interrupt && m.interrupt()) {
@@ -2520,7 +2530,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   newActionId(): string {
     this.actionSeq += 1;
-    return `a${this.actionSeq}`;
+    return `${this.actionSalt}${this.actionSeq.toString(36)}`;
   }
 
   /** ท่าของมอน (ท่าเตือน ท่าชน) จาก monsters.ts · (G18.73 step 2) สวิตช์ areaEvents: กล่องเอาออก เป้าได้เสมอ */

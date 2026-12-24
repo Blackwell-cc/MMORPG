@@ -14,7 +14,7 @@ import { vitalGem, vitalMeter } from "../vital-meter.ts";
 import { menuKeyHint, type MenuShortcut } from "../../logic/menu-shortcuts.ts";
 import { drawElement } from "../world/monster-mark.ts";
 import { MAP_LAYOUTS } from "@upclass/shared/data/maps.ts";
-import { FIELD_LINKS } from "@upclass/shared/data/meadow-gates.ts";
+import { railCoversGate } from "../world/gate-sign.ts";
 import type Phaser from "phaser";
 import type { ReviveView } from "../../logic/field-revive.ts";
 import { ReviveCard } from "../../ui/field-revive-card.ts";
@@ -23,6 +23,8 @@ import { getMove } from "@upclass/shared/data/moves.ts";
 import { GAME_RULES, TUNING } from "../../config/tuning.ts";
 import { TH, type LinkStatus } from "../../logic/text-th.ts";
 import { ChatPanel } from "../../ui/chat-panel.ts";
+import { LootFeed } from "../../ui/loot-feed.ts";
+import { lootPlace, type LootPick } from "../../logic/loot-feed.ts";
 import type {
   BagLine,
   EquippedLine,
@@ -41,7 +43,6 @@ import type {
   GrowthView,
   ShopView,
   ConnectionAction,
-  ScreenRect,
   Vec2,
 } from "../../view/renderer.ts";
 import { SettingsWindow } from "../../ui/hud-windows.ts";
@@ -84,7 +85,7 @@ import {
   type MiniRect,
 } from "./hud-math.ts";
 import { BRASS, CREAM, DARK, GOLD, ICON, INK, WHITE, makePaint, type Paint } from "./paint.ts";
-import { chatWidth, hudLayout, menuCell, shortcutCenter, slotBox, V34, type Anchor, type Box, type HudLayout } from "./v34-layout.ts";
+import { CHAT_A, chatWidth, hudLayout, menuCell, shortcutCenter, slotBox, V34, type Anchor, type Box, type HudLayout } from "./v34-layout.ts";
 import { paintArrow } from "../world/archer-art.ts";
 import { answerBoxOpen } from "../../logic/notice-layer.ts";
 import { bolt as drawMageBolt } from "../world/codex/mage/mage.mjs";
@@ -300,6 +301,10 @@ export class ArtHud implements HudView {
   private readonly chatAnchor: HTMLDivElement;
   /** (แชมป์ G11.4) แชต A ตามภาพ G11.13 · ฉากต่อกับเซิร์ฟเวอร์ผ่าน scenes/chat-control.ts */
   readonly chat: ChatPanel;
+  /** (G15.36) แถวเก็บของเหนือแชต · ตามความสูงแชตจริง (ย่อหรือซ่อนแล้วแถวเลื่อนลงตาม) */
+  private readonly lootFeed: LootFeed;
+  private readonly chatSize: ResizeObserver;
+  private chatH: number = CHAT_A.h;
   private readonly guardStatus: HTMLDivElement;
   private readonly tip: HTMLDivElement;
   private readonly rail: HTMLDivElement;
@@ -436,9 +441,6 @@ export class ArtHud implements HudView {
   /** (G3.6 แชมป์) แผงฟื้นอัตโนมัติแบบ C · สร้างเมื่อล้มครั้งแรก */
   private reviveCard?: ReviveCard;
   private lastW = 0;
-  /** (G9.25) กรอบ HUD บนจอที่วัดล่าสุด · วัดใหม่ทุก 250 ms (ขนาด HUD 50–110% เควสเปิดปิด แชทยืดหด) */
-  private framesAt = -Infinity;
-  private frames: readonly ScreenRect[] = [];
   private lastH = 0;
   private lastDpr = 0;
   private destroyed = false;
@@ -538,6 +540,12 @@ export class ArtHud implements HudView {
     // แชท (DOM ยึดมุมซ้ายล่าง)
     this.chatAnchor = el("div", "ahud-anchor ahud-chat-anchor", this.root);
     this.chat = new ChatPanel(this.chatAnchor, () => this.locked(TH.r8.chat));
+    this.lootFeed = new LootFeed(this.root, this.chatAnchor);
+    this.chatSize = new ResizeObserver(([e]) => {
+      this.chatH = e?.borderBoxSize[0]?.blockSize ?? CHAT_A.h;
+      this.placeLoot();
+    });
+    this.chatSize.observe(this.chat.box);
 
     // มินิแมป A + ตัวติดตามภารกิจ v71
     this.rail = el("div", "ahud-rail", this.root);
@@ -826,11 +834,8 @@ export class ArtHud implements HudView {
 
   setMinimap(view: MinimapView): void {
     this.minimap = view;
-    // Keep the east gate visible at the camera boundary. Controls still work at full opacity.
-    const east = view.mapId === "meadow-01" ? FIELD_LINKS.find(g => g.id === "crystal-gate")
-      : MAP_LAYOUTS[view.mapId]?.links?.find(g => ["meadow-hollow","village-stairs","caravan","cliff-pass"].includes(g.id));
-    const nearGate = !!(east && view.self && Math.hypot(view.self.x - east.x, view.self.y - east.y) < 520);
-    this.rail.classList.toggle("ahud-near-gate", nearGate);
+    // Keep east gates and their signs visible at the camera boundary. Controls still work at full opacity.
+    this.rail.classList.toggle("ahud-near-gate", railCoversGate(MAP_LAYOUTS[view.mapId], view.self));
     const name = view.mapName.trim() || TH.hud.mapFallback;
     if (this.miniName.textContent !== name) this.miniName.textContent = name;
     this.mini.hidden = false;
@@ -1000,6 +1005,23 @@ export class ArtHud implements HudView {
     this.orderNotices();
   }
 
+  /** (G15.36) เก็บของสำเร็จ: แถวเล็กเหนือแชต สีตามระดับของ */
+  loot(pick: LootPick): void {
+    if (this.destroyed) return;
+    this.placeLoot();
+    this.lootFeed.add(pick, performance.now());
+  }
+
+  private placeLoot(): void {
+    const L = this.layoutNow;
+    if (!L) return;
+    // กรอบปาร์ตี้อยู่นอก HUD (ui/party-ui.ts) อ่านกล่องจริงบนจอ
+    const party = this.host.querySelector(".pty-hud:not([hidden])")?.getBoundingClientRect();
+    const host = party && this.host.getBoundingClientRect();
+    const chat = { x: Math.round(L.margin), y: L.dockY - this.chatH * L.bottom, w: chatWidth(this.lastW, L) * L.bottom };
+    this.lootFeed.place(lootPlace(chat, L.css, party && host && { x: party.x - host.x, y: party.y - host.y, w: party.width, h: party.height }), this.lastH);
+  }
+
   /** (G8.37) กล่องที่ต้องตอบเปิดอยู่ (ยืนยัน ชวนเข้าปาร์ตี้ …): ข้อความลงไปชั้น HUD ใต้หน้าต่าง ไม่ทับกล่องนั้น · ตรวจเฉพาะตอนมีข้อความ */
   private orderNotices(): void {
     this.noticeLayer.classList.toggle("ahud-under", answerBoxOpen(document));
@@ -1019,6 +1041,7 @@ export class ArtHud implements HudView {
       }
     }
     if (this.notices.length) this.orderNotices();
+    this.lootFeed.update(performance.now());
     if (this.dash) this.refreshDash(performance.now());
     const dpr = Math.min(3, globalThis.devicePixelRatio || 1);
     if (width !== this.lastW || height !== this.lastH || dpr !== this.lastDpr) this.layout(width, height, dpr);
@@ -1046,6 +1069,8 @@ export class ArtHud implements HudView {
     this.v88.destroy();
     this.skillWindow.destroy();
     this.settingsWindow.destroy();
+    this.chatSize.disconnect();
+    this.lootFeed.destroy();
     this.chat.destroy();
     this.root.remove();
     this.noticeLayer.remove();
@@ -1185,6 +1210,7 @@ export class ArtHud implements HudView {
     if (this.menu.place(width - m, L.dockY, L.bottom, dpr)) this.staticDirty = true;
     this.chatAnchor.style.transform = `translate(${Math.round(m)}px,${Math.round(L.dockY)}px) scale(${L.bottom})`;
     this.chat.setWidth(chatWidth(width, L));
+    this.placeLoot();
     this.rail.style.transform = `translate(${-m}px,${L.topY}px) scale(${L.css})`;
     const miniPx = L.css * dpr;
     if (Math.abs(miniPx - this.miniPx) > 1e-6) {
@@ -1835,40 +1861,6 @@ export class ArtHud implements HudView {
       clipped: box(clipped),
       edgeColor: r ? { top: sample(r.x + r.w / 2, r.y, "y"), left: sample(r.x, r.y + r.h / 2, "x") } : null,
     };
-  }
-
-  /** (G9.25 แชมป์) กรอบ HUD ที่ป้ายในโลกห้ามทับ · CSS px นับจากมุมซ้ายบนของแคนวาสเกม */
-  hudFrames(): readonly ScreenRect[] {
-    const now = performance.now();
-    if (now - this.framesAt < 250) return this.frames;
-    this.framesAt = now;
-    const canvas = this.scene.game.canvas;
-    if (!canvas || this.destroyed) return (this.frames = []);
-    const c = canvas.getBoundingClientRect();
-    const host = this.host.getBoundingClientRect();
-    const boxes: ScreenRect[] = [];
-    const add = (r: { left: number; top: number; right: number; bottom: number } | null) => {
-      if (r && r.right > r.left && r.bottom > r.top) boxes.push({ x: r.left - c.left, y: r.top - c.top, w: r.right - r.left, h: r.bottom - r.top });
-    };
-    const shown = (n: HTMLElement | null | undefined) => (n && n.offsetParent !== null ? n.getBoundingClientRect() : null);
-    const union = (nodes: Iterable<Element>) => {
-      const rs = [...nodes].map((n) => n.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
-      if (rs.length === 0) return null;
-      return { left: Math.min(...rs.map((r) => r.left)), top: Math.min(...rs.map((r) => r.top)), right: Math.max(...rs.map((r) => r.right)), bottom: Math.max(...rs.map((r) => r.bottom)) };
-    };
-    // กล่องสถานะวาดบน canvas: ใช้กล่องที่วาดจริงตามแบบ (พิกัดของ host)
-    const sh = V34.status.shell;
-    const wallet = V34.status.wallet;
-    const st = this.status.screen({ x: sh.x, y: sh.y, w: sh.w, h: wallet.y + wallet.h - sh.y });
-    add({ left: host.left + st.x, top: host.top + st.y, right: host.left + st.x + st.w, bottom: host.top + st.y + st.h });
-    add(union(this.shortcuts.el.querySelectorAll(".ahud-hit")));
-    add(shown(this.mini));
-    add(shown(this.questCard));
-    add(shown(this.chat.box));
-    add(union(this.hotbar.el.querySelectorAll(".ahud-hit")));
-    add(shown(this.guardStatus));
-    add(union(this.menu.el.querySelectorAll(".ahud-hit")));
-    return (this.frames = boxes);
   }
 
   private debug() {

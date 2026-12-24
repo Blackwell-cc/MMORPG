@@ -6,6 +6,7 @@
 // เจ้าของไฟล์: หัวหน้า ลูกทีมเพิ่มช่องใหม่ได้เท่านั้น ห้ามลบหรือเปลี่ยนชื่อ และต้องเขียนบอกในรายงาน
 
 import type { ItemStack, QuestRecord, StatBlock, StatId } from "./services.ts";
+import type { AttackElement } from "./rules/elements.ts";
 import type { TutorialConfirmStep, TutorialStepId, TutorialTarget } from "./data/tutorial.ts";
 
 /** ตัวเลือกตอนเข้าห้อง */
@@ -528,6 +529,8 @@ export interface HitEvent {
   brand?: { x:number; y:number; until:number; casterId:string };
   /** G5.55 • Percentage of a normal arrow added by Ember. Already included in damage. */
   emberPct?: number;
+  /** (G3.5) ธาตุของการตีชนะทาง (strong ×1.5) หรือแพ้ทาง (weak ×0.75) มอนตัวนี้ คิดรวมใน damage แล้ว · ไม่มี = ปกติ */
+  element?: { edge: "strong" | "weak"; attack: AttackElement };
   actionId: string;
   /** ลำดับจังหวะในท่า เริ่มที่ 0 */
   hitIndex: number;

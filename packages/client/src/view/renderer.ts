@@ -224,9 +224,7 @@ export interface WorldRenderer {
   rangedImpact?(actionId: string, hitIndex?: number, targetId?: string, status?: import("@upclass/shared").HitEvent["mageStatus"], brand?: {x:number;y:number;remaining:number;casterId:string;finisher?:boolean}, seed?: {x:number;y:number;remaining:number;own:boolean}, thorns?:import("@upclass/shared").HitEvent["thorns"]): void;
   cancelRanged?(id: string): void;
   createGround(width: number, height: number): void;
-  /** (G9.25) ให้ป้ายในโลกอ่านกรอบ HUD บนจอเพื่อหลบ */
-  setHudFrames?(read: () => readonly ScreenRect[]): void;
-  /** (G10.50) กรอบธงบนจอ (ธงจบบทสอน) ระหว่างแสดง: ป้ายเมืองที่แตะกรอบไม่วาด ป้ายประตูหลบ */
+  /** (G10.50) กรอบธงบนจอ (ธงจบบทสอน) ระหว่างแสดง: ป้ายเมืองและป้ายประตูที่แตะกรอบไม่วาด */
   setBannerBox?(read: () => ScreenRect | undefined): void;
   /** (G10.50) กล่อง LEVEL UP เหนือหัวเรา (CSS px จากมุมซ้ายบนของแคนวาส) ให้ธงหลบ */
   levelUpSlot?(): ScreenRect | undefined;
@@ -488,12 +486,12 @@ export interface HudView {
   setPerf(stats: PerfStats): void;
   setHelp(text: string): void;
   notice(text: string, tone: NoticeTone): void;
+  /** (G15.36) เก็บของสำเร็จ: แถวเล็กเหนือแชต สีตามระดับ · ไม่มี = ฉากใช้ notice */
+  loot?(pick: import("../logic/loot-feed.ts").LootPick): void;
   /** เรียกทุกเฟรม ใช้ขยับข้อความแจ้งเตือนและจัดตำแหน่งเมื่อจอเปลี่ยนขนาด */
   update(now: number, width: number, height: number): void;
   /** คูลดาวน์ของช่องลัด เหลือ 0 คือพร้อม · ค่ามาจากท่าที่เซิร์ฟเวอร์ยืนยัน */
   setCooldown?(slot: HotbarSlot, remainingMs: number, totalMs: number): void;
-  /** (G9.25) กรอบ HUD ที่ป้ายในโลกห้ามทับ (สถานะ ปุ่มลัดบน มินิแมป เควส แชท ช่องลัด เมนู) · CSS px นับจากมุมซ้ายบนของแคนวาสเกม */
-  hudFrames?(): readonly ScreenRect[];
   /** เงิน (จำนวนเหรียญในกระเป๋าที่เซิร์ฟเวอร์ยืนยัน) */
   setWallet?(coins: number): void;
   /** มานา Job Lv Job EXP จาก S2C.growth ล่าสุด · ยังไม่เรียก = HUD ขึ้น "—" จาง ๆ */
