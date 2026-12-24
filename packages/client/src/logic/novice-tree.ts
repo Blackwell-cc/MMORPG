@@ -4,7 +4,7 @@
 // ข้อมูลสกิลอ่านจาก data/novice-skills.ts ของทีม H · ไม่มีเงื่อนไขก่อนเรียน จึงไม่มีเส้นเชื่อม
 // ตำแหน่งเป็นหน่วยผังเทียบมุมซ้ายบนของกระดาน (แบบเดียวกับ SKILL_NODES) · กระดานกว้าง 745 คำอธิบายใต้ผังที่ y 546
 
-import { NOVICE_SKILL_BOOK, noviceSkillEffect, type NoviceSkill } from "@upclass/shared/data/novice-skills.ts";
+import { NOVICE_SKILL_BOOK, noviceSkillDamage, noviceSkillEffect, type NoviceSkill } from "@upclass/shared/data/novice-skills.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
 
 export type NoviceLineId = "novice-active" | "novice-passive";
@@ -38,26 +38,32 @@ export function noviceMoveId(id: string): string | undefined {
   return NOVICE_SKILL_BOOK.get(id)?.move;
 }
 
-/** คำอธิบายผลของระดับนี้ ({v} ในตาราง = ผลของระดับ) · ยังไม่เรียน = บอกผลของระดับ 1 */
+/** คำอธิบายผลของระดับนี้ ({v} ในตาราง = ผลของระดับ) · ยังไม่เรียน = บอกผลของระดับ 1 · ฟันฉับ โล่ผลัก ไม่มี {v} (ตัวเลขดาเมจอยู่ในแผงขวา) */
 export function noviceEffectText(id: string, rank: number): string {
   const s = NOVICE_SKILL_BOOK.get(id);
   if (!s) return "";
   return s.detail.replace("{v}", String(noviceSkillEffect(id, Math.max(1, rank))));
 }
 
-/** แผงขวา: เปรียบเทียบผลตามระดับ (แบบเดียวกับ skillDetails ของ Warrior · ไม่มีโบนัส Lv.5 / 10) */
+/**
+ * แผงขวา: เปรียบเทียบผลตามระดับ (แบบเดียวกับ skillDetails ของ Warrior · ไม่มีโบนัส Lv.5 / 10)
+ * ฟันฉับ โล่ผลัก: ดาเมจพื้นฐานจาก noviceSkillDamage ของทีม H (ตัวเลขเดียวกับที่เซิร์ฟเวอร์ใช้ตี · 60 / 69 / 78) · สกิลอื่น: เปอร์เซ็นต์ของระดับ
+ */
 export function noviceDetails(id: string, actual: number, planned: number) {
   const s = NOVICE_SKILL_BOOK.get(id);
   if (!s) return undefined;
-  const value = (level: number) => (level === 0 ? "ยังไม่เรียน" : `${noviceSkillEffect(id, level)}%`);
+  const hits = noviceSkillDamage(id, 1) !== undefined;
+  const amount = (level: number) => (hits ? noviceSkillDamage(id, level) ?? 0 : noviceSkillEffect(id, level));
+  const unit = hits ? "" : "%";
+  const value = (level: number) => (level === 0 ? "ยังไม่เรียน" : `${amount(level)}${unit}`);
   const next = planned < s.maxRank ? planned + 1 : undefined;
   const columns = [{ kind: "actual", title: "ปัจจุบัน", rank: actual, value: value(actual) }];
   if (planned > actual) columns.push({ kind: "plan", title: "ในแผน", rank: planned, value: value(planned) });
   if (next !== undefined) columns.push({ kind: "next", title: "ถัดไป", rank: next, value: value(next) });
   const delta = next === undefined ? "ระดับสูงสุด"
     : !planned ? "เมื่อเรียนครั้งแรก"
-    : `+${noviceSkillEffect(id, next) - noviceSkillEffect(id, planned)}%`;
-  const label = s.kind === "passive" ? "ผลติดตัว" : s.id === "novice.breath" ? "ฟื้นเลือด (% ของ HP สูงสุด)" : "แรงเทียบท่าเดิม";
+    : `+${amount(next) - amount(planned)}${hits ? " หน่วย" : "%"}`;
+  const label = s.kind === "passive" ? "ผลติดตัว" : s.id === "novice.breath" ? "ฟื้นเลือด (% ของ HP สูงสุด)" : "ดาเมจกายภาพพื้นฐาน";
   return { label, columns, delta, bonuses: [] as Array<{ level: number; text: string; state: "active" | "planned" | "next" | "locked" }> };
 }
 

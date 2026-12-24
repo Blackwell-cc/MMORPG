@@ -62,15 +62,21 @@ test("แผน Novice: ตรวจกับตาราง Novice แต้ม
   assert.deepEqual(changeRank(novice, plan, "novice.slash", 1), plan, "ระดับ 3 แล้วกดเพิ่มไม่ได้");
 });
 
-test("แผงขวาของ Novice: ผลต่อระดับเป็นเปอร์เซ็นต์ คูลดาวน์จากตาราง เวลาออกท่าจากท่าเดิม", () => {
-  assert.equal(noviceEffectText("novice.slash", 2), "ฟันกวาดเป็นพัดกว้างด้านหน้า แรง 115% ของดาบกวาด");
+test("แผงขวาของ Novice: ฟันฉับ/โล่ผลักเป็นดาเมจพื้นฐาน (ทีม H) สกิลอื่นเป็นเปอร์เซ็นต์ คูลดาวน์จากตาราง เวลาออกท่าจากท่าเดิม", () => {
+  assert.equal(noviceEffectText("novice.slash", 2), "ฟันกวาดเป็นพัดด้านหน้า", "ข้อความไม่อ้างชื่อท่าอื่น");
   assert.equal(noviceEffectText("novice.body", 0), "HP สูงสุดเพิ่ม 6%", "ยังไม่เรียน = ผลระดับ 1");
   const d = skillDetails("novice.slash", 1, 2)!;
-  assert.deepEqual(d.columns.map((c) => [c.kind, c.rank, c.value]), [["actual", 1, "100%"], ["plan", 2, "115%"], ["next", 3, "130%"]]);
-  assert.equal(d.delta, "+15%");
+  assert.equal(d.label, "ดาเมจกายภาพพื้นฐาน");
+  assert.deepEqual(d.columns.map((c) => [c.kind, c.rank, c.value]), [["actual", 1, "60"], ["plan", 2, "69"], ["next", 3, "78"]]);
+  assert.equal(d.delta, "+9 หน่วย");
   assert.deepEqual(d.bonuses, []);
+  assert.deepEqual(skillDetails("novice.push", 0, 0)!.columns.map((c) => c.value), ["ยังไม่เรียน", "50"]);
+  const calm = skillDetails("novice.calm", 1, 1)!;
+  assert.deepEqual(calm.columns.map((c) => c.value), ["25%", "50%"]);
+  assert.equal(calm.delta, "+25%");
   assert.equal(skillDetails("novice.calm", 3, 3)!.delta, "ระดับสูงสุด");
   assert.equal(noviceTiming("novice.slash").cooldownMs, 1280);
+  assert.equal(noviceTiming("novice.push").cooldownMs, 6000, "ทีม H ตั้งตามท่ากระแทกโล่");
   assert.ok((noviceTiming("novice.slash").castMs ?? 0) > 0, "ใช้เวลาออกท่าของดาบกวาด");
   assert.deepEqual(noviceTiming("novice.vigor"), {});
 });
