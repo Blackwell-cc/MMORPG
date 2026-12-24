@@ -4,6 +4,7 @@
 import type { ChangeJobResult, StatBlock } from "@upclass/shared";
 import { CLASS_PROFILES, NOVICE, type FirstClass } from "@upclass/shared/data/novice.ts";
 import { noviceCombat } from "@upclass/shared/rules/novice.ts";
+import { CLASS_ARMS, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 
 /** เลเวลที่ Novice เลือกอาชีพได้ (ค่าเดียวกับเซิร์ฟเวอร์) */
 export const CLASS_CHOICE_LEVEL = NOVICE.changeLevel;
@@ -24,7 +25,10 @@ export function choicePreview(job: FirstClass, level: number, added: Partial<Sta
   const before = noviceCombat(level, "novice", added ?? {});
   const after = noviceCombat(level, job, added ?? {});
   const bonus = Object.entries(p.bonus).map(([id, n]) => id.toUpperCase() + " +" + n).join(" · ");
-  return `${bonus}\nHP +${after.maxHp - before.maxHp} · MP +${after.maxMp - before.maxMp} (รวมผลสเตตัส)`;
+  // (G7.106) อาวุธที่ได้ฟรีตอนเปลี่ยนอาชีพ อ่านจากตารางเดียวกับเซิร์ฟเวอร์ · Warrior ใช้ของเริ่มต้นต่อ
+  const arm = CLASS_ARMS[job];
+  const weapon = arm ? `ได้ฟรี: ${ITEM_TYPES[arm]!.name}` : "ใช้ดาบและโล่เดิมต่อได้เลย";
+  return `${bonus}\nHP +${after.maxHp - before.maxHp} · MP +${after.maxMp - before.maxMp} (รวมผลสเตตัส)\n${weapon}`;
 }
 
 const REASON: Record<NonNullable<ChangeJobResult["reason"]>, string> = {

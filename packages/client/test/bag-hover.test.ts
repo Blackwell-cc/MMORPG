@@ -271,9 +271,9 @@ test("G15.32 เลือกอาชีพ: ปุ่มขึ้นเฉพ�
 });
 
 test("G15.32 โบนัสก่อนยืนยัน (ข้อความเดิมของแถบ) และข้อความผลจากเซิร์ฟเวอร์ทุกเหตุผล", () => {
-  assert.equal(choicePreview("warrior", 10, {}), "STR +5 · VIT +3\nHP +42 · MP +5 (รวมผลสเตตัส)");
-  assert.equal(choicePreview("mage", 10, {}), "INT +5 · DEX +3\nHP +10 · MP +30 (รวมผลสเตตัส)");
-  assert.equal(choicePreview("archer", 10, {}), "DEX +5 · AGI +3\nHP +20 · MP +10 (รวมผลสเตตัส)");
+  assert.equal(choicePreview("warrior", 10, {}), "STR +5 · VIT +3\nHP +42 · MP +5 (รวมผลสเตตัส)\nใช้ดาบและโล่เดิมต่อได้เลย");
+  assert.equal(choicePreview("mage", 10, {}), "INT +5 · DEX +3\nHP +10 · MP +30 (รวมผลสเตตัส)\nได้ฟรี: คทาหยดใบอ่อน");
+  assert.equal(choicePreview("archer", 10, {}), "DEX +5 · AGI +3\nHP +20 · MP +10 (รวมผลสเตตัส)\nได้ฟรี: ธนูปีกด้วงลูกโอ๊ก");
   assert.equal(changeJobText({ ok: true }), "เปลี่ยนอาชีพแล้ว");
   const reasons = ["not-ready", "not-next", "unknown-job", "busy", "transferring", "dead", "save-error", "bag-full"] as const;
   for (const reason of reasons) assert.ok(changeJobText({ ok: false, reason }).length > 0, reason);
