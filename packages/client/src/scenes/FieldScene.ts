@@ -79,7 +79,7 @@ import { DashTrails, RoomBufferClock } from "../logic/dash-trail.ts";
 import { durationS as DASH_FX_S } from "../art/world/codex/dash-v82/paint-dash.mjs";
 import { debugFlags } from "../logic/debug-flags.ts";
 import { displaySettings } from "../logic/display-settings.ts";
-import { hitKey, rewardKey, SeenOnce } from "../logic/dedupe.ts";
+import { RoomSeen, SeenOnce } from "../logic/dedupe.ts";
 import { FrameStats } from "../logic/frame-stats.ts";
 import { HeldKeyBlock, inputVector, InputSender, MOVE_STALE_MS, usableMoveKeys, type MoveKeys, type Vec2 } from "../logic/input.ts";
 import { SnapshotBuffer } from "../logic/interpolation.ts";
@@ -432,9 +432,8 @@ export class FieldScene extends Phaser.Scene {
   private readonly walkPickup = new WalkPickup();
   private pickupCandidate: string | undefined;
 
-  private readonly hitsSeen = new SeenOnce();
-  private readonly actionsSeen = new SeenOnce();
-  private readonly rewardsSeen = new SeenOnce(512);
+  /** (G9.92) ท่า ดาเมจ รางวัลที่แสดงแล้วของห้องนี้ · clearWorld ลืมทั้งหมด */
+  private readonly roomSeen = new RoomSeen();
   private readonly pendingAttacks = new PendingRequests<PendingAttack>();
   private readonly pendingPickups = new PendingRequests<PendingPickup>();
   /** รหัสท่า -> ผู้ทำท่า (รหัสในห้อง) */
@@ -2387,7 +2386,7 @@ export class FieldScene extends Phaser.Scene {
   // ---------- ข้อความจากเซิร์ฟเวอร์ ----------
 
   private onAction(e: ActionEvent): void {
-    if (!this.actionsSeen.first(e.actionId)) return;
+    if (!this.roomSeen.firstAction(e.actionId)) return;
     this.actionActors.set(e.actionId, e.actorId);
     if (this.actionActors.size > ACTION_ACTORS_MAX) this.actionActors.delete(this.actionActors.keys().next().value!);
     const own = e.actorId === this.link.sessionId;
@@ -2512,7 +2511,7 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private onHit(e: HitEvent): void {
-    if (!this.hitsSeen.first(hitKey(e))) {
+    if (!this.roomSeen.firstHit(e)) {
       this.duplicateHitsIgnored++;
       return;
     }
@@ -2595,7 +2594,7 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private onReward(e: RewardEvent): void {
-    if (!this.rewardsSeen.first(rewardKey(e))) return;
+    if (!this.roomSeen.firstReward(e)) return;
     this.hud.notice(TH.expGained(e.expGained, e.expPct), "good");
     if (e.leveledUp) this.hud.notice(TH.levelUp(e.level), "good");
     this.hud.addChat?.({ kind: "combat", text: TH.r8.chatExp(e.expGained, e.expPct) });
@@ -2851,6 +2850,7 @@ export class FieldScene extends Phaser.Scene {
     this.targetedId = undefined;
     this.skillLockId = undefined;
     this.pickupCandidate = undefined;
+    this.roomSeen.roomChanged();
     this.actionActors.clear();
     this.levels.clear();
     this.seenDownAt.clear();

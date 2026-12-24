@@ -1,5 +1,5 @@
 import { FOREST_SITES,STAIRS_SITES,TOWER_SITES,CAMP_SITES,MILL_SITES,AMBER_SITES } from "@upclass/shared/data/forest-monsters.ts";
-import { randomUUID as newGearId } from "node:crypto";
+import { randomInt, randomUUID as newGearId } from "node:crypto";
 import { rollForestQuality, rollMeadowQuality } from "@upclass/shared/data/meadow-quality.ts";
 import { MEADOW_ATTRIBUTES } from "@upclass/shared/data/training.ts";
 import { MEADOW_DROPS } from "@upclass/shared/data/youngleaf.ts";
@@ -314,6 +314,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private readonly monsterBrains = new Map<string, MonsterBrain>();
   private pendingHits: PendingHit[] = [];
   private actionSeq = 0;
+  /** (G9.92) นำหน้า actionId 4 ตัว: รหัสท่าไม่ซ้ำข้ามห้อง (ผู้เล่นวาร์ปไปมาได้หลายห้อง) */
+  private readonly actionSalt = randomInt(36 ** 4).toString(36).padStart(4, "0");
   private nextLootSweepAt = 0;
   /** ของที่ห้องนี้สร้าง (ระบบของเป็นของทั้งเซิร์ฟเวอร์ จึงกรองเฉพาะของห้องนี้) */
   private readonly spawnedDrops = new Set<string>();
@@ -2468,7 +2470,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   newActionId(): string {
     this.actionSeq += 1;
-    return `a${this.actionSeq}`;
+    return `${this.actionSalt}${this.actionSeq.toString(36)}`;
   }
 
   /** ท่าของมอน (ท่าเตือน ท่าชน) จาก monsters.ts · (G18.73 step 2) สวิตช์ areaEvents: กล่องเอาออก เป้าได้เสมอ */
