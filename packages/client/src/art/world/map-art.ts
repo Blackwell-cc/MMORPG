@@ -35,7 +35,7 @@ import type { MarkerSpec } from "../../logic/town-markers.ts";
 import { idleFrameAt, idleFrameRect, npcPhase, SPEAKER_MATCH, stillRect, type IdleSheet } from "../../logic/npc-idle.ts";
 import { mapPicture, NPC_ART } from "../ui/v71-art.ts";
 import { litePortraitBitmap, loadNpcLite, type NpcLite } from "./npc-lite.ts";
-import { absoluteUrl, sharedBitmapDecoder } from "./bitmap-decode.ts";
+import { absoluteUrl, sharedBitmapDecoder, type OnBytes } from "./bitmap-decode.ts";
 import { sharedBytes } from "./shared-bytes.ts";
 
 /** โฟลเดอร์ภาพของแต่ละแมพ แมพที่ไม่อยู่ในนี้ใช้พื้นแบบเดิม */
@@ -207,6 +207,8 @@ export interface MapArtStats {
   /** เฟรมท่าพักที่วาดในเฟรมล่าสุด (ไม่นับลดการเคลื่อนไหว) */
   npcFrames: number[];
   calm: boolean;
+  /** (G9.88) ไฟล์ที่เหลือของแมพ (ดาวน์โหลดเป็นไบต์ ไม่ถอดรหัส): เสร็จ / ทั้งหมด / กำลังโหลด · ยังไม่เริ่ม = ไม่มี */
+  rest?: { done: number; total: number; inflight: number };
 }
 
 /** ระยะโหลดล่วงหน้ารอบกล้อง และระยะที่ปล่อยภาพคืน (ต้องห่างกว่าระยะโหลด จะได้ไม่โหลดซ้ำไปมาที่ขอบ) */
@@ -268,6 +270,61 @@ const CUT_MAX_PART = 0.5;
  * town-01.webp 1.16 MB แบบเดียวกันตอนเข้าเกม · HUD (มินิแมป แผนที่ใหญ่) ใช้ picturesFree เดียวกัน (FieldScene)
  */
 export const MAP_PICTURE_WAIT_MS = 10_000;
+/**
+ * (G9.88 · เจ้าของสั่ง 24 ธ.ค. 2026) "โหลดทุกอย่างของแมพนั้นให้เสร็จก่อน แล้วค่อยให้เข้า · จัดการโหลดให้แมพลื่นที่สุด"
+ * ไฟล์ที่เหลือของแมพ (ชิ้นพื้นและภาพของประกอบ/คนทุกชิ้นที่จอโหลดยังไม่นับ) ดาวน์โหลดเป็นไบต์เข้าแคชของเบราว์เซอร์
+ * ไม่ถอดรหัส (หน่วยความจำไม่โต) · ถอดรหัสยังทำใกล้กล้องตามเดิม: เดินไปถึงแล้วไฟล์มาจากแคช ไม่รอเน็ต
+ * - จอโหลด (เข้าเกม/เปลี่ยนแมพ): เริ่มเมื่อ World.mapRestItems() ถูกเรียกครั้งแรก (ของในจอครบแล้ว) พร้อมกันไม่เกินเท่านี้
+ *   ลบไฟล์ที่ยังถอดรหัสอยู่ ใกล้กล้องก่อน · จอโหลดรอไม่เกิน 20 วินาที (logic/entry-rest.ts) ที่เหลือโหลดต่อหลังจอเปิด
+ * - ไม่นับภาพพื้นรวม/มินิแมป (กติกาเดิมของ HUD: picturesFree) และเงา (โหลดระหว่างจออยู่แล้ว)
+ */
+const REST_SLOTS = 4;
+/**
+ * (G9.88) หลังจอเปิด: ไฟล์ที่เหลือโหลดต่อพร้อมกันไม่เกินเท่านี้ เฉพาะตอนไม่มีภาพที่ต้องใช้ตอนนี้รอหรือกำลังโหลด (ดู picturesWanted)
+ * ใกล้กล้องก่อน ด้านหลังทิศที่เดินทีหลัง · เดินอยู่แล้วภาพที่ต้องใช้กลับมารอ = ไฟล์ที่เหลือที่ยังมาไม่ถึงครึ่ง (CUT_MAX_PART) ยกเลิกแล้วคืนเข้ากอง
+ */
+const REST_OPEN_SLOTS = 2;
+/** (G9.88) ไฟล์ด้านหลังทิศที่เดิน: นับว่าห่างกล้องเพิ่มเท่านี้ (พิกเซลโลก) ตอนเลือกไฟล์ที่เหลือไฟล์ถัดไป */
+const REST_BEHIND_PX = 2000;
+
+/** (G9.88) ไฟล์ที่เหลือของแมพหนึ่งแมพ (ดู REST_SLOTS) */
+interface RestState {
+  total: number;
+  /** ยังไม่เริ่ม (หรือยกเลิกแล้วคืนเข้ากอง) */
+  left: Set<string>;
+  /** ทุกที่ที่ไฟล์นี้วางในแมพ (เลือกไฟล์ใกล้กล้องที่สุดก่อน) */
+  places: Map<string, Rect[]>;
+  /** มาแล้ว หรือพลาด (พลาดนับว่าเสร็จ: จอไม่รอไฟล์เสีย ถอดรหัสตอนเดินถึงลองโหลดเองอีกครั้ง) */
+  done: Set<string>;
+  /** ไบต์ที่มาแล้วบางส่วน 0–0.95 */
+  part: Map<string, number>;
+  inflight: Map<string, AbortController>;
+  /** done ที่เคยรายงานสูงสุด (ไม่ถอยหลัง) */
+  best: number;
+}
+
+/** ระยะห่างระหว่างกรอบ (0 = ซ้อนกัน) */
+const rectGap = (a: Rect, b: Rect): number =>
+  Math.hypot(Math.max(0, a.x - (b.x + b.width), b.x - (a.x + a.width)), Math.max(0, a.y - (b.y + b.height), b.y - (a.y + a.height)));
+
+/** (G9.88) ดาวน์โหลดไฟล์ทั้งไฟล์เข้าแคชของเบราว์เซอร์ ไม่เก็บไบต์ไว้เอง · ไม่ ok = พลาด */
+export async function downloadBytes(url: string, signal: AbortSignal, onBytes: OnBytes): Promise<void> {
+  const res = await fetch(url, { signal, priority: "low" } as RequestInit);
+  if (!res.ok) throw new Error(`${url} ${res.status}`);
+  const total = Number(res.headers.get("content-length")) || 0;
+  if (!res.body) {
+    await res.arrayBuffer();
+    return;
+  }
+  const reader = res.body.getReader();
+  let loaded = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    loaded += value.byteLength;
+    onBytes(loaded, total);
+  }
+}
 /**
  * ลำดับความสำคัญของคิวโหลด (เลขน้อยโหลดก่อน)
  * (G9.78) stale = อยู่ในคิวแต่เฟรมนี้ไม่ได้ขอแล้ว (ห่างกล้องเกินระยะโหลดล่วงหน้า)
@@ -368,6 +425,10 @@ export class MapArt {
   /** (G9.77) manifest โหลดพลาด (ขอใหม่ได้) · ชิ้นพื้นในจอที่โหลดพลาดในเฟรมล่าสุด */
   private manifestFailed = false;
   private failedTiles = 0;
+  /** (G9.88) กล้องเฟรมล่าสุด (เลือกไฟล์ที่เหลือที่ใกล้ที่สุด) */
+  private view?: Rect;
+  /** (G9.88) ไฟล์ที่เหลือของแมพ · เริ่มเมื่อ restItems() ถูกเรียกครั้งแรก หรือหลังจอเปิดเมื่อ picturesFree */
+  private rest?: RestState;
 
   /** Count the current camera only. Offscreen prefetch must not hold up entry. */
   arrivalCoverage(): number {
@@ -415,6 +476,160 @@ export class MapArt {
     }
     return n;
   }
+  /**
+   * (G9.88) ไฟล์ที่เหลือของแมพนี้ที่จอโหลดรอ (ดู REST_SLOTS): ชิ้นพื้นและภาพของประกอบ/คนที่ arrivalItems ไม่นับ
+   * เรียกครั้งแรก = เริ่มดาวน์โหลด · พลาด = นับว่าเสร็จ · ไบต์ที่มาบางส่วนนับเป็นเศษ · done ไม่ถอยหลัง
+   * ไม่มีอะไรเหลือ (แมพพื้นภาพเดียว ไฟล์ถอดครบแล้ว) = done เท่ากับ total
+   */
+  restItems(): { done: number; total: number } {
+    if (!this.rest) this.beginRest();
+    const r = this.rest;
+    if (!r) return { done: 0, total: 0 };
+    this.pumpRest();
+    this.sweepRest(r);
+    let done = r.done.size;
+    for (const p of r.part.values()) done += p;
+    r.best = Math.max(r.best, Math.min(r.total, done));
+    return { done: r.best, total: r.total };
+  }
+
+  /**
+   * (G9.88) รายการไฟล์ที่เหลือ: ทุกไฟล์ของแมพที่ยังไม่ถอดรหัส และจอไม่ได้นับอยู่แล้ว
+   * ไฟล์ที่ตัวโหลดภาพกำลังโหลดอยู่อยู่ในรายการด้วย (ถอดเสร็จ = เสร็จ · ถูกยกเลิกกลางทาง = ไฟล์ที่เหลือโหลดต่อเอง)
+   */
+  private beginRest(): void {
+    const m = this.manifest;
+    if (!m || this.layout.paintedInGround || this.disposed) return;
+    // จอเปลี่ยนแมพนับแถบรอบจอแล้ว (arrivalItems) · จอแรกไม่นับแถบ = แถบอยู่ในไฟล์ที่เหลือ (ใกล้สุด มาก่อน)
+    const counted = new Set<string>(this.visibleFiles ?? []);
+    if (!this.entry) for (const f of this.coverBand() ?? []) counted.add(f);
+    const skip = new Set([this.groundPicture, m.minimap.file, m.shadow.file]);
+    const places = new Map<string, Rect[]>();
+    const add = (file: string, r: Rect): void => {
+      if (counted.has(file) || skip.has(file)) return;
+      const list = places.get(file);
+      if (list) list.push(r);
+      else places.set(file, [r]);
+    };
+    for (const t of m.tiles) add(t.file, { x: t.x, y: t.y, width: t.worldWidth, height: t.worldHeight });
+    for (const list of [this.water, this.deck, this.depth, this.actors]) {
+      for (const o of list) add(o.spec.file, { x: o.left, y: o.top, width: o.right - o.left, height: o.bottom - o.top });
+    }
+    const left = new Set<string>();
+    for (const file of places.keys()) if (!this.cache.get(file)?.bitmap) left.add(file);
+    this.rest = { total: left.size, left, places, done: new Set(), part: new Map(), inflight: new Map(), best: 0 };
+  }
+
+  /** (G9.88) ไฟล์ที่เหลือที่ถอดรหัสไปแล้วระหว่างนี้ (เดินถึงก่อน) หรือถอดพลาด = เสร็จ */
+  private sweepRest(r: RestState): void {
+    for (const file of r.left) {
+      const e = this.cache.get(file);
+      if (!e?.bitmap && !e?.failed) continue;
+      r.left.delete(file);
+      r.done.add(file);
+    }
+  }
+
+  /** (G9.88) ไฟล์ที่เหลือไฟล์ถัดไป: ใกล้กล้องที่สุด (ด้านหลังทิศที่เดินทีหลัง) · ไฟล์ที่ตัวโหลดภาพกำลังโหลดอยู่ข้ามไป (ไม่ขอซ้ำ) */
+  private restNext(r: RestState): string | undefined {
+    const v = this.view;
+    const h = this.heading;
+    let best: string | undefined;
+    let bestGap = Infinity;
+    for (const file of r.left) {
+      if (this.pending.has(file) || this.cache.get(file)?.bitmap || this.cache.get(file)?.failed) continue;
+      let gap = Infinity;
+      for (const p of r.places.get(file) ?? []) {
+        let g = v ? rectGap(v, p) : 0;
+        if (v && h && (p.x + p.width / 2 - (v.x + v.width / 2)) * h.x + (p.y + p.height / 2 - (v.y + v.height / 2)) * h.y < 0) g += REST_BEHIND_PX;
+        if (g < gap) gap = g;
+      }
+      if (gap < bestGap) {
+        bestGap = gap;
+        best = file;
+      }
+    }
+    return best;
+  }
+
+  /** (G9.88) หลังจอเปิด มีภาพที่ต้องใช้ตอนนี้รอคิวหรือกำลังถอด (ในจอ ทางที่เดินไป ภาพพื้นรวมที่ปล่อยแล้ว) */
+  private picturesWanted(): boolean {
+    if (this.pending.size > 0) return true;
+    for (const [file, q] of this.queue) {
+      if (this.held(file, q.pri)) continue;
+      if (q.pri < PRI.tileNear || (q.rank !== undefined && q.rank !== Infinity)) return true;
+    }
+    return false;
+  }
+
+  /** (G9.88) เริ่มไฟล์ที่เหลือตามช่องที่ว่าง (ดู REST_SLOTS · REST_OPEN_SLOTS) */
+  private pumpRest(): void {
+    const r = this.rest;
+    if (!r || this.disposed || this.leaving) return;
+    this.sweepRest(r);
+    let slots = REST_SLOTS - this.pending.size;
+    if (!this.focus) {
+      if (this.picturesWanted()) {
+        // ภาพที่ต้องใช้ตอนนี้รออยู่: ไม่เริ่มไฟล์ที่เหลือใหม่ · เดินอยู่ (กติกาเดียวกับ cutOffPath) ไฟล์ที่เหลือที่ยังมาไม่ถึงครึ่งหลีกทาง
+        // (คืนเข้ากอง เริ่มใหม่เมื่อว่าง ใกล้กล้องก่อน) · ยืนนิ่ง = ไฟล์ที่กำลังโหลดโหลดต่อจนจบ
+        if (!this.heading) return;
+        for (const [file, ac] of r.inflight) {
+          if ((r.part.get(file) ?? 0) >= CUT_MAX_PART) continue;
+          r.inflight.delete(file);
+          r.part.delete(file);
+          r.left.add(file);
+          ac.abort();
+        }
+        return;
+      }
+      slots = REST_OPEN_SLOTS;
+    }
+    while (r.inflight.size < slots) {
+      const file = this.restNext(r);
+      if (file === undefined) return;
+      r.left.delete(file);
+      this.startRest(r, file);
+    }
+  }
+
+  /** (G9.88) ดาวน์โหลดไฟล์ที่เหลือหนึ่งไฟล์ (ไบต์เข้าแคช ไม่ถอดรหัส) */
+  private startRest(r: RestState, file: string): void {
+    const ac = new AbortController();
+    r.inflight.set(file, ac);
+    void (async () => {
+      try {
+        await this.fetchBytes(absoluteUrl(this.urlOf(file)), ac.signal, (loaded, total) => {
+          if (r.inflight.get(file) === ac && total > 0) r.part.set(file, Math.min(0.95, loaded / total));
+        });
+      } catch (err) {
+        if (ac.signal.aborted) return; // หลีกทางภาพที่ต้องใช้ หรือย้ายแมพ: คืนเข้ากองไปแล้วตอนยกเลิก
+        console.warn("[map-art] โหลดไฟล์ที่เหลือไม่ได้", file, err);
+      } finally {
+        if (r.inflight.get(file) === ac) r.inflight.delete(file);
+      }
+      r.part.delete(file);
+      r.done.add(file);
+      this.pumpRest();
+    })();
+  }
+
+  /** (G9.88) ดาวน์โหลดไบต์ของไฟล์ (แยกไว้ให้ทดสอบแทนที่ได้) */
+  private fetchBytes(url: string, signal: AbortSignal, onBytes: OnBytes): Promise<void> {
+    return downloadBytes(url, signal, onBytes);
+  }
+
+  /** (G9.88) หยุดไฟล์ที่เหลือที่กำลังโหลด (ย้ายแมพ) คืนเข้ากอง */
+  private stopRest(): void {
+    const r = this.rest;
+    if (!r) return;
+    for (const [file, ac] of r.inflight) {
+      r.part.delete(file);
+      r.left.add(file);
+      ac.abort();
+    }
+    r.inflight.clear();
+  }
+
   private readonly fade = new Map<number, number>();
   private lastFadeAt = 0;
   private stat = { loads: 0, releases: 0, failures: 0, tilesShown: 0, tilesFallback: 0, propsDrawn: 0, redecodes: 0 };
@@ -463,6 +678,7 @@ export class MapArt {
     for (const ac of this.aborts.values()) ac.abort();
     this.aborts.clear();
     this.queue.clear();
+    this.stopRest();
   }
 
   /**
@@ -523,6 +739,7 @@ export class MapArt {
     this.queue.clear();
     this.pending.clear();
     this.partial.clear();
+    this.stopRest();
   }
 
   private async loadManifest(): Promise<void> {
@@ -897,6 +1114,7 @@ export class MapArt {
     const m = this.manifest;
     if (!m) return;
     if (this.layout.paintedInGround) return;
+    this.view = view;
     // (G9.78) ไล่ขอทั้งเฟรมก่อนแล้วเริ่มโหลดทีเดียวตามลำดับความสำคัญ
     // เดิมขอทีละไฟล์แล้วเริ่มทันที: 6 ช่องแรกได้ไฟล์ตามลำดับใน manifest (ชิ้นพื้นเรียงจากแถวบน)
     // ชิ้นพื้นแถวเหนือจอ (ยังไม่เห็น) จึงได้ช่องก่อนชิ้นในจอ (ทุ่ง 1.6 Mbps: ชิ้นในจอรอช่อง 2–11 วินาที)
@@ -933,6 +1151,9 @@ export class MapArt {
     for (const [file, q] of this.queue) if (q.pri === PRI.stale) this.queue.delete(file);
     this.cutOffPath();
     this.pump();
+    // (G9.88) จอเปิดโดยยังไม่เคยเริ่มไฟล์ที่เหลือ (จอเปิดด้วยเพดานเวลาก่อนของในจอครบ): เริ่มเมื่อภาพรอบจอว่างแล้ว (picturesFree)
+    if (!this.rest && !this.focus && this.picturesFree) this.beginRest();
+    this.pumpRest();
   }
 
   /**
@@ -1378,6 +1599,7 @@ export class MapArt {
       npcFrames: this.frameStat,
       calm: CALM,
       decodes: { ...sharedBitmapDecoder().stat },
+      ...(this.rest ? { rest: { done: this.rest.done.size, total: this.rest.total, inflight: this.rest.inflight.size } } : {}),
     };
   }
 }
