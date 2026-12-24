@@ -18,8 +18,10 @@ import { MEADOW_STREAM, MonsterBrain, acrossStream, streamRuleFor, type MonsterH
 type Pt = { x: number; y: number };
 const TICK_MS = 50;
 
-/** ปูหิน band-m17 ของทุ่งใบอ่อน (บ้าน 4130,2770) ตามที่เจอในรอบเล่น */
-const CRAB = meadowCrowdPlans().find((p) => p.id === "band-m17")!;
+/** ปูหิน band-m17 ของทุ่งใบอ่อน (บ้าน 4130,2770) ตามที่เจอในรอบเล่น
+ *  (G6.92) จุดเควสย้ายเข้ากลุ่มปูแล้ว: ใช้ค่ามอนตัวจริง แต่บ้านคงไว้ที่จุดของรอบเล่น ให้ผู้เล่นยืนที่เดิมได้ */
+const CRAB_PLAN = meadowCrowdPlans().find((p) => p.id === "band-m17")!;
+const CRAB = CRAB_PLAN && { ...CRAB_PLAN, home: { x: 4130, y: 2770 } };
 
 interface Run {
   /** โหมดทุกครั้งที่เปลี่ยน [เวลา, โหมด] */
