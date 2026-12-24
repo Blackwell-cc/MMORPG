@@ -18,7 +18,7 @@ const MOBS: MinimapDot[] = [
 ].map(([x, y], i) => ({ id: `m${i}`, x: (x! * WORLD.width) / 1920, y: (y! * WORLD.height) / 1080 }));
 const SKILL_MS = getMove(GAME_RULES.skillMoveId)?.cooldownMs ?? 1280;
 const BASIC_MS = getMove(GAME_RULES.basicMoveId, 2)?.durationMs ?? 410;
-const HELP = "ทดสอบ HUD · N แจ้งเตือน · C หลุดเชื่อมต่อ · B ของเยอะ · E กระเป๋าว่าง · W เงินเยอะ · L ชื่อยาว · Space หยุดเวลา";
+const HELP = "ทดสอบ HUD · N แจ้งเตือน · G เก็บของทุกระดับ · J เก็บเยลลี่ · C หลุดเชื่อมต่อ · B ของเยอะ · E กระเป๋าว่าง · W เงินเยอะ · L ชื่อยาว · Space หยุดเวลา";
 
 const bagOf = (items: [string, number][]): BagLine[] =>
   items.map(([id, qty], i) => ({ stackId: `s${i}`, name: itemName(id), qty, itemTypeId: id }));
@@ -53,7 +53,7 @@ class HarnessScene extends Phaser.Scene {
     this.hud.setBag(bagOf([[ITEM.coin, 1248], [ITEM.slimeJelly, 3]]));
     this.stats();
     this.hud.notice(TH.expGained(24), "good");
-    this.hud.notice(TH.picked(itemName(ITEM.slimeJelly), 1), "good");
+    this.pickUp(ITEM.slimeJelly);
     this.hud.notice(TH.nothingToPick, "info");
 
     const kb = this.input.keyboard!;
@@ -62,6 +62,12 @@ class HarnessScene extends Phaser.Scene {
       this.hud.notice(TH.requestTimeout, "warn");
       this.hud.notice(TH.nothingToPick, "info");
     });
+    // (G15.36) เก็บของครบทุกระดับ: ขาว เขียว ฟ้า ม่วง ส้มทอง (ส้มทองยังไม่มีของในเกม ใช้แหวนอำพันเป็นตัวอย่าง)
+    kb.on("keydown-G", () => {
+      for (const id of [ITEM.slimeJelly, ITEM.dew, ITEM.goldAcorn, ITEM.amberRing]) this.pickUp(id);
+      this.pickUp(ITEM.amberRing, "legendary");
+    });
+    kb.on("keydown-J", () => this.pickUp(ITEM.slimeJelly));
     kb.on("keydown-C", () => {
       this.offline = !this.offline;
       if (this.offline) this.hud.setConnection("offline", TH.status.offline, TH.status.offlineHint);
@@ -81,6 +87,10 @@ class HarnessScene extends Phaser.Scene {
     });
     kb.on("keydown-SPACE", () => (this.frozen = !this.frozen));
     if (new URLSearchParams(location.search).get("selftest") === "1") setTimeout(() => this.selfTest(), 1500);
+  }
+
+  private pickUp(id: string, grade?: string): void {
+    this.hud.loot?.({ itemTypeId: id, name: itemName(id), qty: 1, grade });
   }
 
   private stats(): void {

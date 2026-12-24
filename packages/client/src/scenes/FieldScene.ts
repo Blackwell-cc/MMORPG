@@ -2617,7 +2617,10 @@ export class FieldScene extends Phaser.Scene {
     if (r.ok) {
       // (G4.26) เงินรอบ AUTO: เซิร์ฟเวอร์ให้ทั้งกองหรือไม่ให้เลย จึงนับจำนวนของกองนั้นตรง ๆ (เทียบกับกระเป๋าจะนับขาดเมื่อเก็บหลายกองติดกัน)
       if (r.stack) this.auto.picked(r.requestId, r.stack.itemTypeId, pending.qty);
-      this.hud.notice(TH.picked(itemName(r.stack?.itemTypeId ?? pending.itemTypeId), pending.qty), "good");
+      // (G15.36) แถวเล็กเหนือแชต สีตามระดับของ (อุปกรณ์ใช้เกรดของชิ้นนั้น)
+      const gotId = r.stack?.itemTypeId ?? pending.itemTypeId;
+      if (this.hud.loot) this.hud.loot({ itemTypeId: gotId, name: itemName(gotId), qty: pending.qty, grade: r.stack?.quality?.grade });
+      else this.hud.notice(TH.picked(itemName(gotId), pending.qty), "good");
       this.hud.addChat?.({ kind: "loot", text: TH.r8.chatPicked(itemName(r.stack?.itemTypeId ?? pending.itemTypeId), pending.qty) });
       const actorId = this.self?.key;
       if (!document.hidden && actorId) this.world.playPickup?.({ at: { x: pending.x, y: pending.y }, itemTypeId: pending.itemTypeId, actorId });
