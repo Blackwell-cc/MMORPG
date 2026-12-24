@@ -22,9 +22,11 @@ export const CLASS_PROFILES: Readonly<Record<NoviceClass, {
   name: string; bonus: Partial<StatBlock>; hp: number; mp: number;
   /** (G4.26) Percent of max MP per second while fighting; three times that at peace. */
   mpRegenPct: number;
+  /** (G6.88 owner 24 Dec) Attack speed before AGI, percent of the class's own move times. Novice swings the Warrior sword combo slower: 2.42 hits/s, not 3.23. */
+  attackSpeed: number;
 }>> = {
-  novice: { name: "Novice", bonus: {}, hp: 0, mp: 0, mpRegenPct: 1 },
-  warrior: { name: "Warrior", bonus: { str: 5, vit: 3 }, hp: 30, mp: 5, mpRegenPct: 1 },
-  mage: { name: "Mage", bonus: { int: 5, dex: 3 }, hp: 10, mp: 20, mpRegenPct: 1 },
-  archer: { name: "Archer", bonus: { dex: 5, agi: 3 }, hp: 20, mp: 10, mpRegenPct: 1.5 },
+  novice: { name: "Novice", bonus: {}, hp: 0, mp: 0, mpRegenPct: 1, attackSpeed: 75 },
+  warrior: { name: "Warrior", bonus: { str: 5, vit: 3 }, hp: 30, mp: 5, mpRegenPct: 1, attackSpeed: 100 },
+  mage: { name: "Mage", bonus: { int: 5, dex: 3 }, hp: 10, mp: 20, mpRegenPct: 1, attackSpeed: 100 },
+  archer: { name: "Archer", bonus: { dex: 5, agi: 3 }, hp: 20, mp: 10, mpRegenPct: 1.5, attackSpeed: 100 },
 };

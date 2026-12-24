@@ -224,7 +224,7 @@ export interface BarPreview {
  */
 const PREVIEW_K = 0.56;
 /** ขนาดหน้าต่างตามแบบ A ที่จอ 1920 × 1080 · จอเล็กกว่าย่อทั้งหน้าต่าง (ไม่ขึ้นกับขนาด HUD) */
-const WINDOW = { w: 1116, h: 690, pad: 24 } as const;
+const WINDOW = { w: 1116, h: 736, pad: 24 } as const;
 
 interface Slider {
   input: HTMLInputElement;
@@ -306,8 +306,10 @@ export class SettingsWindow extends HudWindow {
       this.tabButtons.set(t, b);
     }
     el("div", "set-forest set-art", aside);
+    // (G15.33) คอลัมน์ขวา = หน้าของหมวด + แถวปุ่มในพื้นครีม · แถบเขียวล่างของกรอบสูงแค่ 41 พิกเซล ใส่ปุ่มไม่พอดี
+    const main = el("div", "set-main", this.body);
     const pageOf = (t: SettingsTab): HTMLElement => {
-      const p = el("section", `set-page set-${t}`, this.body);
+      const p = el("section", `set-page set-${t}`, main);
       p.id = `set-page-${t}`;
       p.setAttribute("role", "tabpanel");
       p.setAttribute("aria-labelledby", `set-tab-${t}`);
@@ -359,7 +361,8 @@ export class SettingsWindow extends HudWindow {
     };
     sample(SET.sampleDefault, HUD_PERCENT.default);
     sample(SET.sampleNow, undefined);
-    for (const s of SWITCHES) if (s.tab === "screen") this.switchRow(screen, s);
+    const names = el("div", "set-pair", screen);
+    for (const s of SWITCHES) if (s.tab === "screen") this.switchRow(names, s);
 
     // ---- เสียง (G15.5 แบบ B เดิม) ----
     const sound = pageOf("sound");
@@ -440,12 +443,13 @@ export class SettingsWindow extends HudWindow {
     el("div", "set-h3", play).textContent = SET.combatInfo;
     for (const s of SWITCHES) if (s.tab === "gameplay") this.switchRow(play, s);
 
-    const choose = el("button", "set-btn set-character", play);
+    const exitRow = el("div", "set-exits", play);
+    const choose = el("button", "set-btn set-character", exitRow);
     choose.type = "button";
     choose.textContent = "กลับหน้าเลือกตัวละคร";
     choose.hidden = true;
     // (G1.27 แชมป์ ทีม G) เข้าเกมผ่านบัญชีก็มีทางออก: กลับหน้าเลือกตัวละคร (บัญชีที่มีหน้าแท่น) และออกจากระบบ · คลาสทดลองเหมือนเดิม
-    const logout = el("button", "set-btn set-logout", play);
+    const logout = el("button", "set-btn set-logout", exitRow);
     logout.type = "button";
     logout.textContent = "ออกจากระบบ";
     logout.hidden = true;
@@ -473,14 +477,15 @@ export class SettingsWindow extends HudWindow {
       choose.textContent = "เชื่อมต่อขัดข้อง · ลองกลับหน้าเลือกอีกครั้ง";
     }, { signal: this.selectAbort.signal });
 
-    // ---- แถบล่าง: บันทึกอัตโนมัติ · คืนค่าเริ่มต้น · เสร็จสิ้น ----
+    // ---- แถบล่าง: บันทึกอัตโนมัติ · Esc ปิด ----
     this.noteLeft.classList.add("snd-note");
     glyph("save", this.noteLeft);
     this.noteLeft.append(SND.savedHere);
-    this.noteRight.textContent = "";
-    this.noteRight.classList.add("set-foot-btns");
+
+    // ---- แถวปุ่ม: ส่งความเห็น (ซ้าย) · คืนค่าเริ่มต้น · เสร็จสิ้น (ขวา) ----
+    const actions = el("div", "set-actions", main);
     // (G17.32 แชมป์ ทีม G) ส่งความเห็นถึงทีม: ปิดหน้าตั้งค่าแล้วเปิดหน้าต่างความเห็น (ui/feedback-window.ts ฟังเหตุการณ์นี้)
-    const feedback = el("button", "set-btn set-feedback", this.noteRight);
+    const feedback = el("button", "set-btn set-feedback", actions);
     feedback.type = "button";
     feedback.title = FEEDBACK_TEXT.openHint;
     iconNode(ICON.mail, "set-feedback-ico", feedback);
@@ -489,7 +494,7 @@ export class SettingsWindow extends HudWindow {
       this.close();
       window.dispatchEvent(new CustomEvent(FEEDBACK_OPEN_EVENT, { detail: host }));
     });
-    const reset = el("button", "set-btn set-reset", this.noteRight);
+    const reset = el("button", "set-btn set-reset", actions);
     reset.type = "button";
     reset.title = SND.resetHint;
     glyph("reset", reset);
@@ -499,7 +504,7 @@ export class SettingsWindow extends HudWindow {
       this.display.reset();
       this.applyHud(HUD_PERCENT.default);
     });
-    const done = el("button", "set-btn set-done", this.noteRight);
+    const done = el("button", "set-btn set-done", actions);
     done.type = "button";
     done.textContent = SND.done;
     done.addEventListener("click", () => this.close());
@@ -797,7 +802,7 @@ function ensureStyle(): void {
 .snd-note{display:flex;align-items:center;gap:7px}
 .snd-note .snd-svg{width:20px;height:20px;color:#a8e0b5}
 .hwin-settings{overflow:hidden;background:radial-gradient(ellipse,#0c201d66 30%,#0a211e88)}
-.hwin-settings .tboard-frame{flex:none;width:1116px;height:690px;padding:7px 48px 0;outline:none;transform:scale(var(--win,1));transform-origin:center;color:#2e3026}
+.hwin-settings .tboard-frame{flex:none;width:${WINDOW.w}px;height:${WINDOW.h}px;padding:7px 48px 0;outline:none;transform:scale(var(--win,1));transform-origin:center;color:#2e3026}
 .hwin-settings .tboard-head{font-size:28px;gap:12px;color:#fff1c9;text-shadow:0 2px #12291f}
 .hwin-settings .hwin-head-ico{width:40px;height:40px}
 .hwin-settings .tboard-head .v71-close{right:46px;top:13px}
@@ -813,7 +818,8 @@ function ensureStyle(): void {
 .set-glyph{width:36px;height:36px;flex:none}
 .set-art{background:linear-gradient(100deg,#082d2cee,#15372b88),var(--art,none) center 27%/cover,#123b35}
 .set-forest{flex:1;margin-top:18px;border-radius:12px;border:2px solid #b38a4e;box-shadow:inset 0 0 0 2px #fff2ca88;background:linear-gradient(transparent,#54351122),var(--art,none) 18% 27%/auto 100%,#3d5a2f}
-.set-page{flex:1;min-width:0;padding:0 7px;overflow-y:auto;overflow-x:hidden}
+.set-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.set-page{flex:1;min-height:0;padding:0 7px;overflow-y:auto;overflow-x:hidden}
 .set-page[hidden]{display:none}
 .set-h2,.set-h3{display:flex;align-items:center;gap:12px;color:#183f39;font-weight:600}
 .set-h2{font-size:25px;margin-bottom:12px}
@@ -846,9 +852,13 @@ function ensureStyle(): void {
 .set-pref{height:50px}
 .set-pref-text{display:flex;flex-direction:column}
 .set-pref-text small{margin-top:3px;color:#72532f;font:500 15px Prompt,Tahoma,sans-serif}
-.set-gameplay .set-pref{height:72px;padding:0 7px}
-.set-character,.set-logout{margin:12px 7px 0;padding:8px 16px;min-height:40px;width:calc(100% - 14px);color:#ffe4a5;background:#173d31;border:1px solid #b79452;border-radius:7px}
-.set-logout{margin-top:8px;color:#173d31;background:transparent}
+.set-gameplay .set-pref{height:62px;padding:0 7px}
+.set-exits{display:flex;gap:14px;margin:8px 7px 0}
+.set-exits .set-btn{flex:1;min-width:0;height:42px;padding:0 14px;color:#ffe4a5;background:#173d31;border:1px solid #b79452;box-shadow:none}
+.set-exits .set-logout{color:#173d31;background:transparent}
+.set-exits .set-btn[hidden]{display:none}
+.set-pair{display:grid;grid-template-columns:1fr 1fr;column-gap:36px}
+.set-pair .set-row+.set-row{border-top:0}
 .set-banner{height:84px;margin:6px 0 4px;padding:0 25px;display:flex;align-items:center;gap:12px;border:2px solid #b48846;border-radius:14px;box-shadow:inset 0 0 0 2px #184039;color:#ffe9b0;font-size:26px;font-weight:600}
 .set-banner .snd-svg{width:34px;height:34px;color:#ffe9b0}
 .set-banner b{font-weight:600}
@@ -882,7 +892,7 @@ function ensureStyle(): void {
 .set-keyhint-text b{font-weight:600}
 .set-keyhint-text small{margin-top:3px;color:#72532f;font:500 16px Prompt,Tahoma,sans-serif}
 .set-or{font-size:16px;color:#664727}
-.set-field{height:178px;position:relative;margin:4px 0 12px;border-radius:13px;border:2px solid #8c6233;box-shadow:inset 0 0 0 2px #ffe2a794,inset 0 -14px 35px #37270f66;background:linear-gradient(90deg,#18301f6b,transparent 40%,#39220a13),var(--art,none) 48% 48%/cover,#55703c}
+.set-field{height:164px;position:relative;margin:4px 0 10px;border-radius:13px;border:2px solid #8c6233;box-shadow:inset 0 0 0 2px #ffe2a794,inset 0 -14px 35px #37270f66;background:linear-gradient(90deg,#18301f6b,transparent 40%,#39220a13),var(--art,none) 48% 48%/cover,#55703c}
 .set-field-tag{position:absolute;left:15px;top:13px;padding:4px 13px;border-radius:8px;border:1px solid #e7c473;color:#ffefc6;background:#112f2ce0;font-size:16px}
 .set-hero,.set-target{position:absolute;bottom:23px}
 .set-hero{left:40%;width:73px}
@@ -898,9 +908,11 @@ function ensureStyle(): void {
 .set-field.no-name .set-target-name,.set-field.no-dodge .set-dodge{visibility:hidden}
 .set-field.no-ring .set-target::before{border:0;box-shadow:none;bottom:-2px;height:15px}
 .hwin-settings .tboard-note{left:48px;right:48px;bottom:8px;height:46px;align-items:center;font-size:17px;color:#e4eedb}
-.set-foot-btns{display:flex;gap:16px}
-.set-feedback-ico{width:24px;height:24px;margin-left:-4px}
-.set-reset,.set-done{width:178px;height:43px}
+.set-actions{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:14px;margin:10px 7px 0;padding:14px 0 2px;border-top:1px solid #caa86e}
+.set-actions .set-btn{height:44px}
+.set-feedback{margin-right:auto;padding:0 20px 0 16px}
+.set-feedback-ico{width:26px;height:26px}
+.set-reset,.set-done{width:178px}
 .set-done{background:linear-gradient(#ffe58d,#e89c33);box-shadow:inset 0 0 0 2px #ffefbb,0 2px #784412}
 `;
   document.head.append(style);

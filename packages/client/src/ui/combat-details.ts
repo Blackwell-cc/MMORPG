@@ -69,7 +69,7 @@ export function detailRows(source: PreviewSource, add: StatPlan, role: OpeningCl
     const rate = (v: typeof c) => noviceLive("attackSpeedPct") ? (v.attackSpeedPct ?? 100) / 100 : 1;
     const perSecond = (v: typeof c) => (cycle.perSecond * rate(v)).toFixed(2);
     rows.push(["ความเร็วโจมตี", perSecond(c) + " ครั้ง/วิ", perSecond(next) !== perSecond(c) ? perSecond(next) + " ครั้ง/วิ" : undefined]);
-    pct("ตีไว", c.attackSpeedPct, next.attackSpeedPct, note(by("AGI", NOVICE.attackSpeedPerAgi, `${100 + NOVICE.attackSpeedCap}%`), "attackSpeedPct", "ตีธรรมดาและสกิลที่ไม่มีคูลดาวน์เร็วขึ้น"));
+    pct("ตีไว", c.attackSpeedPct, next.attackSpeedPct, note(by("AGI", NOVICE.attackSpeedPerAgi, `+${NOVICE.attackSpeedCap}%`), "attackSpeedPct", "ตีธรรมดาและสกิลที่ไม่มีคูลดาวน์เร็วขึ้น"));
     // ร่ายเวทไวมีผลกับสกิลเมจเท่านั้น จึงแสดงเฉพาะ Mage
     if (mage) pct("ร่ายเวทไว", c.castSpeedPct, next.castSpeedPct, note(by("DEX", NOVICE.castSpeedPerDex, `${100 + NOVICE.castSpeedCap}%`), "castSpeedPct", "ร่ายสกิลเมจเร็วขึ้น คูลดาวน์สั้นลง"));
     rows.push([mage ? "เวลาร่ายก่อนปล่อย" : role==="archer" ? "เวลาง้างธนู" : "เวลาถึงจังหวะฟัน", Math.round(first.atMs)+" มิลลิวินาที"]);

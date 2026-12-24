@@ -74,11 +74,11 @@ async function hero(job: Job, opts: { added?: Partial<StatBlock>; random?: () =>
 
 const own = (p: TestPlayer) => p.actions.filter((a) => a.actorId === p.sessionId);
 
-/** The rate the server should use: its own attackSpeedPct ÷ 100, and exactly the 40% cap at AGI 72. */
-function expectRate(c: { attackSpeedPct?: number }, fast: boolean): number {
+/** The rate the server should use: its own attackSpeedPct ÷ 100, and exactly the 40% cap at AGI 72. (G6.88) Novice starts at 75, not 100. */
+function expectRate(c: { attackSpeedPct?: number }, fast: boolean, base = 100): number {
   assert.equal(typeof c.attackSpeedPct, "number");
-  if (fast) assert.equal(c.attackSpeedPct, 140, "AGI 72 reaches the 40% cap");
-  else assert.ok(c.attackSpeedPct! >= 100 && c.attackSpeedPct! < 105, `base AGI: ${c.attackSpeedPct}`);
+  if (fast) assert.equal(c.attackSpeedPct, base + 40, "AGI 72 reaches the 40% cap");
+  else assert.ok(c.attackSpeedPct! >= base && c.attackSpeedPct! < base + 5, `base AGI: ${c.attackSpeedPct}`);
   return c.attackSpeedPct! / 100;
 }
 
@@ -108,7 +108,7 @@ for (const speed of [{ label: "base AGI", added: {} as Partial<StatBlock>, fast:
   for (const job of ["novice", "warrior"] as const) {
     test(`G4.28 ${job} basic combo at ${speed.label}: every time ÷ rate, combo chains, one hit per swing`, async () => {
       const { room, p, combat } = await hero(job, { added: speed.added });
-      const rate = expectRate(combat(), speed.fast);
+      const rate = expectRate(combat(), speed.fast, job === "novice" ? 75 : 100);
       const moves = await chain(room, p, 6, () => ({ kind: "basic", targetId: "slime-1" }));
       assert.deepEqual(moves.map((a) => a.comboIndex), [0, 1, 2, 0, 1, 2], "combo still chains");
       moves.forEach((a, i) => {
@@ -162,7 +162,7 @@ test("G4.28 the rate is read once when the move starts: a stat change mid-swing 
   const queued = room["pendingHits"].filter((h: { actionId: string }) => h.actionId === a.actionId);
   assert.equal(queued.length, 1);
   near(queued[0]!.at, a.resolvesAt, "queued hit time");
-  near(rt().actionEndsAt, a.startedAt + WARRIOR_BASIC_COMBO[0]!.durationMs / 1.4, "action end");
+  near(rt().actionEndsAt, a.startedAt + WARRIOR_BASIC_COMBO[0]!.durationMs / 1.15, "action end");
   near(rt().comboEndsAt, rt().actionEndsAt, "combo end");
   room.advance(600);
   await until(() => p.hits.some((h) => h.actionId === a.actionId), "โดน");

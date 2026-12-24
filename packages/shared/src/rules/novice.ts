@@ -81,7 +81,7 @@ export function noviceCombat(level: number, job: NoviceClass, added: Partial<Sta
     maxMp: NOVICE.mp + L * NOVICE.mpPerLevel + (stats.int - 5) * NOVICE.mpPerInt + profile.mp + whole(gear.mp),
     critPct: tenth(Math.min(NOVICE.critCap, NOVICE.crit + above(stats.luk) * NOVICE.critPerLuk)),
     critDamagePct: NOVICE.critDamage + above(stats.luk) * NOVICE.critDamagePerLuk,
-    attackSpeedPct: tenth(100 + Math.min(NOVICE.attackSpeedCap, above(stats.agi) * NOVICE.attackSpeedPerAgi)),
+    attackSpeedPct: tenth(profile.attackSpeed + Math.min(NOVICE.attackSpeedCap, above(stats.agi) * NOVICE.attackSpeedPerAgi)),
     dodgePct: tenth(Math.min(NOVICE.dodgeCap, stats.agi * NOVICE.dodgePerAgi)),
     penetrationPct: tenth(Math.min(NOVICE.penetrationCap, above(stats.dex) * NOVICE.penetrationPerDex)),
     castSpeedPct: tenth(100 + (job === "mage" ? Math.min(NOVICE.castSpeedCap, above(stats.dex) * NOVICE.castSpeedPerDex) : 0)),
