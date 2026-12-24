@@ -282,10 +282,13 @@ test("G15.38 ขอบขั้นสี: +2 ขาว/+3 เหลือง · 
 
 test("G15.38 world.ts ส่งสีเป็นอาร์กิวเมนต์ของ v34Text อย่างเดียว · ป้ายวาดสดทุกเฟรม (ไม่มีภาพแคช) จึงเปลี่ยนเฟรมถัดไปหลังเลเวลอัป", () => {
   const world = readFileSync(new URL("../src/art/world/world.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
-  assert.match(world, /import \{ drawElement, monsterCaption, monsterNameColor \} from "\.\/monster-mark\.ts";/);
-  assert.match(world, /v34Text\(ctx, caption, m\.x \+ offset, at, size, \(selected \? 4 : 3\) \/ UNIT, monsterNameColor\(m\.typeId, m\.level\)\);/);
-  // ป้ายวาดลงแคนวาสของเฟรมโดยตรงในลูปมอน (ไม่มีภาพป้ายเก็บไว้ที่ต้องใส่สีในคีย์)
-  assert.match(world, /for \(const m of this\.monsters\.values\(\)\) \{\n[^\n]*\n[^\n]*\n        this\.drawMonsterLabel\(ctx, m, now, lowered\.has\(m\)\);/);
+  assert.match(world, /import \{ drawElement, monsterCaption, monsterLevelCaption, monsterNameColor \} from "\.\/monster-mark\.ts";/);
+  // (G15.40) ป้ายเต็มและป้ายสั้น "Lv. N" ใช้สีเดียวกันจาก monsterNameColor ส่งเป็นอาร์กิวเมนต์ของ v34Text
+  assert.match(world, /const color = monsterNameColor\(m\.typeId, m\.level\);/);
+  assert.match(world, /v34Text\(ctx, caption, m\.x \+ offset, at, size, \(selected \? 4 : 3\) \/ UNIT, color\);/);
+  assert.match(world, /v34Text\(ctx, caption, m\.x, at, size, \(selected \? 4 : 3\) \/ UNIT, color\);/);
+  // ป้ายวาดลงแคนวาสของเฟรมโดยตรงในลูปมอน (ไม่มีภาพป้ายเก็บไว้ที่ต้องใส่สีในคีย์ · แคชแค่ความกว้างข้อความ)
+  assert.match(world, /for \(const \[id, m\] of shown\) this\.drawMonsterLabel\(ctx, m, now, lowered\.has\(m\), this\.labelModes\.get\(id\) \?\? "full"\);/);
   assert.doesNotMatch(world, /labelCache|labelKey/);
   const scene = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
   assert.match(scene, /import \{ setMonsterLabelLevel \} from "\.\.\/art\/world\/monster-mark\.ts";/);
