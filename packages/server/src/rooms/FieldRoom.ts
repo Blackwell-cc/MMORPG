@@ -10,6 +10,7 @@ import { GROWTH as STAT_GROWTH } from "@upclass/shared/data/growth.ts";
 import {meadowVariants} from "@upclass/shared/data/meadow-levels.ts";
 import { meadowCrowdPlans } from "@upclass/shared/data/meadow-crowd.ts";
 import { FARM_CROWD, FARM_CROWD_RESPAWN_MS, farmCrowdPlans } from "@upclass/shared/data/farm-crowd.ts";
+import { wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
 import { spawnClearOf } from "./respawn-spot.ts";
 import { handleMainQuest, sendMainQuest } from "../main-quest/room-main-quest.ts";
 // ห้องแมพทุ่งล่า วง 1 · เจ้าของไฟล์: ลูกทีม ก (ต่อจากฐานของหัวหน้า)
@@ -436,7 +437,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       this.monsterBrains.set(brain.id, brain);
       this.state.monsters.set(brain.id, brain.state);
     }
-    for (const plan of farm ? farmCrowdPlans(this.fieldLayout.id) : []) {
+    // (G6.79) แมพที่ไม่มีมอนของ Codex (wild-crowd.ts): ยืมชนิดที่มีอยู่ ค่ามอนเท่าเดิม เกิดใหม่ 4 วินาที ไม่ทับผู้เล่นหรือของตก
+    // farmCrowd: false = ไม่มีมอนแบบก่อน G6.79 · ห้องมีเฉพาะตอนสวิตช์แมพเปิด (app.ts)
+    const wild = this.cfg.farmCrowd !== false ? wildCrowdPlans(this.fieldLayout.id) : [];
+    for (const plan of farm ? farmCrowdPlans(this.fieldLayout.id) : wild) {
       const home = nearestFree(this.cfg.collision, plan.home.x, plan.home.y, plan.def.bodyRadius);
       const brain = new MonsterBrain(plan.id, plan.def, home, this, giveUp, stream);
       brain.spawnClear = clearOfPlayers;
