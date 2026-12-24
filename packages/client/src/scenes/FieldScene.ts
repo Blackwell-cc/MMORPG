@@ -42,6 +42,9 @@ import {
 } from "@upclass/shared";
 import { NPC_BY_ID, TALK_RANGE, type NpcDef } from "@upclass/shared/data/npcs.ts";
 import { mainQuestMarker, type MainQuestMarker } from "../logic/main-quest-marker.ts";
+import { questHunt } from "../logic/quest-hunt.ts";
+import { nextGoal, nextHop } from "../logic/next-goal.ts";
+import { PotionHint, hasSellableDrops, hpPotionCount } from "../logic/potion-hint.ts";
 import { STORAGE_NPC_ID } from "@upclass/shared/data/storage.ts";
 import { DASH } from "@upclass/shared/data/dash.ts";
 import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
@@ -471,6 +474,10 @@ export class FieldScene extends Phaser.Scene {
   private noviceJobLabel: string | undefined;
   private novicePanel: NoviceChoice | undefined;
   private noviceGrowth: GrowthSnapshot | undefined;
+  /** (G10.62) อาชีพจาก S2C.growth ล่าสุด · ยังไม่มา = ยังไม่บอกเป้าถัดไป */
+  private growthJob: string | undefined;
+  /** (G10.63) ยา HP หมดแล้วบอกให้ขายของที่โทบี้ แล้วซื้อยาที่พริม */
+  private readonly potionHint = new PotionHint();
   private basicQueuedAt = Number.NEGATIVE_INFINITY;
   /** (ลูกทีม ก 14 ธ.ค.) มานาล่าสุดจาก S2C.growth · ยังไม่รู้ = ไม่ทาย ให้เซิร์ฟเวอร์ตัดสิน (แถบมานาเป็นงานทีม ค) */
   private knownMp: number | undefined;
@@ -514,6 +521,8 @@ export class FieldScene extends Phaser.Scene {
   private tutorial?: TutorialControl;
   private mainQuest?: MainQuestControl;
   private pendingMainPoint?: MainQuestPoint;
+  /** (G10.62) แมพที่เริ่มเดินไปประตูทอดนี้ · ข้ามมาแมพอื่นแล้ว = เดินทอดถัดไปต่อ */
+  private pendingMainFrom?: string;
   private mainWalkActive=false;
   private mainQuestMarker?: Phaser.GameObjects.Text;
   /** (แชมป์ G10.60) ! / ? ของเควสหลักเหนือป้ายชื่อ NPC ที่เป็นจุดหมาย (เฉพาะในเมือง) */
@@ -644,6 +653,10 @@ export class FieldScene extends Phaser.Scene {
       // (G16.43) เปิดหน้าคุยเควสหลัก = เสียงพลิกหน้า k2 · รับเควสสำเร็จ = a10 · ไม่สำเร็จ = เสียงทำไม่ได้
       talk:(id,title,lines,action)=>{if(id!=="main-quest-completed")this.uiSound("talk");this.talk?.open(id,title,lines,action);},
       sound:k=>this.uiSound(k),
+      // (G10.62) จบเควสหลักตอนสุดท้ายแล้ว: กล่องเควสบอกเป้าถัดไป · เลเวลจากห้อง อาชีพจาก growth (ยังไม่มา = ยังไม่บอก)
+      nextGoal:()=>{const lv=this.link.state?.players.get(this.link.sessionId)?.level;return lv===undefined||this.growthJob===undefined?undefined:nextGoal({novice:this.growthJob==="novice",level:lv,mapName:mapNameOf});},
+      // ปุ่มเดียวกับรูปโปรไฟล์ซ้ายบน (กด C ได้ผลเดียวกัน)
+      openCharacter:()=>document.querySelector<HTMLElement>('[data-hud="portrait"]')?.click(),
     });
     if (this.hud.chat) {
       this.chat = new ChatControl({
@@ -771,6 +784,7 @@ export class FieldScene extends Phaser.Scene {
       rangedSkillReady: id => this.rangedSkillReady(id),
       lastArcherSkill: () => this.lastArcherSkill,
       castBusy: () => performance.now() < this.skillBusyUntil,
+      questHunt: () => questHunt(this.mainQuest?.view, this.mapId),
       cancel: () => {
         this.autoRoute = undefined;
         // No following frame to release movement when supplies run out in another tab.
@@ -1186,10 +1200,16 @@ export class FieldScene extends Phaser.Scene {
 
   /** (G3.6 แชมป์) แผงฟื้นอัตโนมัติแบบ C: เวลาที่เหลือจาก downAt ของเซิร์ฟเวอร์ · ตัวเราเท่านั้น · ทุ่งใบอ่อนเท่านั้น */
   private updateRevive(state: FieldStateLike | undefined): void {
-    if (!this.hud.setRevive) return;
     const sid = this.link.sessionId;
     const mine = sid ? state?.players.get(sid) : undefined;
     const view = reviveView({ mapId: this.mapId, self: mine, serverNow: this.serverNow });
+    // (G10.63) ยาขวดสุดท้ายหมด หรือล้มตอนไม่มียา: บอกให้ขายของแล้วซื้อยา หลังหน้าฟื้นปิดแล้วเท่านั้น
+    if (mine) {
+      const hint = this.potionHint.frame({ now: performance.now(), down: mine.hp <= 0 || view.show, potions: hpPotionCount(this.bag.values()),
+        sellable: () => hasSellableDrops(this.bag.values()), shopOpen: !!this.shop || !!this.storageWin?.isOpen });
+      if (hint) { this.hud.notice(hint, "info"); this.hud.addChat?.({ kind: "system", text: hint }); }
+    }
+    if (!this.hud.setRevive) return;
     if (!view.show) return this.hud.setRevive(view, undefined);
     const cam = this.cameras.main;
     const p = this.selfPos() ?? (mine ? { x: mine.x, y: mine.y } : undefined);
@@ -2061,12 +2081,15 @@ export class FieldScene extends Phaser.Scene {
     const me=this.selfPos();if(!me)return;
     if(point.mapId!==this.mapId){
       this.pendingMainPoint=undefined;
-      if(this.autoWalk.startAutoWalk({kind:"gate",mapId:this.mapId,toMapId:point.mapId}))this.pendingMainPoint=point;
+      // (G10.62) แมพที่ไม่ติดกัน (เช่นเมือง → ป่า): เดินไปประตูของแมพถัดไปในเส้นทางก่อน ถึงแล้วค่อยเดินทอดต่อ
+      const hop=nextHop(this.mapId,point.mapId)??point.mapId;
+      if(this.autoWalk.startAutoWalk({kind:"gate",mapId:this.mapId,toMapId:hop})){this.pendingMainPoint=point;this.pendingMainFrom=this.mapId;}
     }else this.mainWalkActive=this.clickMove.start(me,this.clickTarget(point),performance.now());
   }
   private frameMainQuest():void {
-    if(this.pendingMainPoint?.mapId===this.mapId && this.transferTo===undefined){
-      const p=this.pendingMainPoint;this.pendingMainPoint=undefined;this.navigateMainQuest(p);
+    const pend=this.pendingMainPoint;
+    if(pend&&this.transferTo===undefined&&(pend.mapId===this.mapId||(this.mapId!==this.pendingMainFrom&&!this.autoWalk.autoWalking))){
+      this.pendingMainPoint=undefined;this.navigateMainQuest(pend);
     }
     const point=this.mainQuest?.point;
     this.mainQuestMark=undefined;
@@ -2606,6 +2629,7 @@ export class FieldScene extends Phaser.Scene {
       this.novicePanel ??= new NoviceChoice(action=>{this.link.sendNoviceLab?.({requestId:this.newRequestId(),action});},jobId=>this.link.sendChangeJob?.({requestId:this.newRequestId(),jobId})??false,this.hud);
       this.novicePanel.update(g,this.link.state?.players.get(this.link.sessionId)?.level??1);
     }
+    this.growthJob = g.jobId;
     this.noviceJobLabel = g.combat?.profile === "novice" ? ({novice:"Novice",warrior:"Warrior",mage:"Mage",archer:"Archer"}[g.jobId] ?? "Novice") : undefined;
     this.ownRate = attackRate(g.combat);
     this.gate.setRate(this.ownRate);
