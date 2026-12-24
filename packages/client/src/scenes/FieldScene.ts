@@ -1305,6 +1305,7 @@ export class FieldScene extends Phaser.Scene {
       r.sprite.setAppearance?.(p.appearance);
       r.sprite.setMageTrial?.(!!p.mageTrial);
       r.sprite.setStarterOutfit?.(!!p.starterOutfit);
+      r.sprite.setNovice?.(!!p.novice);
       r.sprite.setRootShield?.((p.rootShieldUntil ?? 0)-this.serverNow,p.rootShield ?? 0);
       r.sprite.setArcherTrial?.(!!p.archerTrial, (p.wingUntil ?? 0) - this.serverNow, (p.burstUntil ?? 0) - this.serverNow, p.burstRank);
       r.sprite.setGear?.(gearOfRemote(p));
@@ -1405,6 +1406,7 @@ export class FieldScene extends Phaser.Scene {
     s.setAppearance?.(mine.appearance);
     s.setMageTrial?.(!!mine.mageTrial);
     s.setStarterOutfit?.(!!mine.starterOutfit);
+    s.setNovice?.(!!mine.novice);
     s.setRootShield?.((mine.rootShieldUntil ?? 0)-this.serverNow,mine.rootShield ?? 0);
     s.setArcherTrial?.(!!mine.archerTrial, (mine.wingUntil ?? 0) - this.serverNow, (mine.burstUntil ?? 0) - this.serverNow, mine.burstRank);
     s.setPosition(this.predictor.x, this.predictor.y);
@@ -2457,6 +2459,8 @@ export class FieldScene extends Phaser.Scene {
     const own = e.actorId === this.link.sessionId;
     // (G2.12) พักหายใจลึก: ไม่มีท่าให้เล่น · ของเรา = คูลดาวน์บนแถบ + บอก HP ที่ฟื้น (HP บนจอมาจากสถานะของเซิร์ฟเวอร์)
     if (e.moveId === NOVICE_BREATH) {
+      // (G5.85) วงแสงใบไม้รอบตัวคนใช้ ทุกคนใกล้ ๆ เห็นเหมือนกัน
+      if (!document.hidden) this.world.playBreath?.(e.actorId, this.serverNow - e.startedAt);
       if (own) {
         this.breathReadyAt = e.startedAt + (NOVICE_SKILL_BOOK.get(NOVICE_BREATH)?.cooldownMs ?? 0);
         this.hud.notice(TH.hotbar.breathHealed(e.healed ?? 0), "good");

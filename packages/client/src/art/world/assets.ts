@@ -23,12 +23,22 @@ export const WORLD_ART = {
   // (G7.59) ชั้นบนตัวชุด 03 ไม่โหลดตอนเปิดเกม: outfit-layers.ts โหลดเองเมื่อมีตัวละครในฉากสวมชิ้นนั้น
   travelerShield: { key: "art.warrior.traveler-shield", file: "v93-extra/traveler-shield.png", base: "art" },
   wolfShield: { key: "art.warrior.azure-wolf-shield", file: "v93-extra/azure-wolf-shield.png", base: "art" },
+  // (G5.85) เอฟเฟกต์สกิลมือใหม่ รวม 225 KB (วาดใน novice-fx.ts) · ทุกคนโหลดก่อนเข้าฉาก เพราะเห็นมือใหม่คนอื่นใช้ท่าได้ทันที
+  noviceSlash: { key: "art.novice.fx-slash", file: "novice-fx/slash.webp", base: "art" },
+  noviceShield: { key: "art.novice.fx-shield", file: "novice-fx/shield.webp", base: "art" },
+  noviceShove: { key: "art.novice.fx-shove", file: "novice-fx/shove.webp", base: "art" },
+  noviceBreathBack: { key: "art.novice.fx-breath-back", file: "novice-fx/breath-back.webp", base: "art" },
+  noviceBreathFront: { key: "art.novice.fx-breath-front", file: "novice-fx/breath-front.webp", base: "art" },
+  noviceHit: { key: "art.novice.fx-hit", file: "novice-fx/hit.webp", base: "art" },
+  noviceGleam: { key: "art.novice.fx-gleam", file: "novice-fx/gleam.webp", base: "art" },
 } as const;
 
 const urlOf = (a: { file: string; base?: string }): string => ("base" in a && a.base === "art" ? ART : BASE) + a.file;
 
 export type WorldArtName = keyof typeof WORLD_ART;
 export type WorldImages = Record<WorldArtName, HTMLImageElement>;
+/** (G5.85) แผ่นเอฟเฟกต์สกิลมือใหม่ */
+export type NoviceFxArtName = Extract<WorldArtName, `novice${string}`>;
 
 /**
  * (G18.67 · แชมป์ ทีม G 24 ธ.ค. 2026) ภาพจากชุดนี้ที่ภาพตัวละคร (drawPortrait ของทุกอาชีพและชิ้นชุดใน outfitLayers) อ่าน

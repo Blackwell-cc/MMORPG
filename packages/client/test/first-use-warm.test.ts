@@ -192,7 +192,11 @@ test("แผน Warrior ในทุ่งแรก: สกิลครบ 5 ป
 
 test("Novice ไม่มีสกิล Warrior · เมืองไม่มีมอน = ไม่มีวงเตือน", () => {
   const novice = keys(firstUseJobs({ img: fakeImages(), cls: "novice", monsterTypes: [], calm: false }));
-  assert.ok(novice.includes("skill:rig-sweep") && novice.includes("skill:rig-roll"));
+  // (G5.85) มือใหม่มีแสงสกิลของตัวเอง ไม่ใช้วงเวทและคลื่นไฟของดาบกวาดแล้ว
+  for (const want of ["skill:rig-swing", "skill:rig-roll", "skill:novice-slash", "skill:novice-push", "skill:novice-breath"]) assert.ok(novice.includes(want), want);
+  assert.ok(!novice.includes("skill:rig-cast") && !novice.includes("skill:rig-sweep"));
+  const warrior = keys(firstUseJobs({ img: fakeImages(), cls: "warrior", monsterTypes: [], calm: false }));
+  assert.ok(warrior.includes("skill:rig-sweep") && !warrior.some((k) => k.startsWith("skill:novice-")), "Warrior เตรียมแสงของตัวเอง");
   assert.ok(!novice.includes("skill:rig-bash") && !novice.includes("skill:rig-ward"));
   assert.ok(!novice.includes("fx:slam"));
 });

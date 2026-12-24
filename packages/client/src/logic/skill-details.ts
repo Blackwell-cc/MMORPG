@@ -3,7 +3,8 @@ import { getMove } from "@upclass/shared/data/moves.ts";
 import { warriorGuardBuff, warriorSkillDamage, TRAITS, traitValue, type Trait } from "@upclass/shared/data/warrior.ts";
 
 import { BONUS_LEVELS, WARRIOR_BONUSES } from "@upclass/shared/data/warrior-bonuses.ts";
-import { isNoviceSkill, noviceDetails } from "./novice-tree.ts";
+import { isNoviceSkill, noviceDetails, noviceSkill } from "./novice-tree.ts";
+import { noviceLevelText } from "./novice-lore.ts";
 
 export interface Milestone {
   level: number;
@@ -14,18 +15,23 @@ export interface Milestone {
 function milestones(key: string, actual: number, planned: number): Milestone[] {
   const rows = WARRIOR_BONUSES[key];
   if (!rows) return [];
-  return rows.map((text, index) => {
-    const level = BONUS_LEVELS[index]!;
-    return {
-      level, text,
-      state: actual >= level ? "active" : planned >= level ? "planned" : planned + 1 === level ? "next" : "locked",
-    };
-  });
+  return rows.map((text, index) => milestone(BONUS_LEVELS[index]!, text, actual, planned));
+}
+
+function milestone(level: number, text: string, actual: number, planned: number): Milestone {
+  return {
+    level, text,
+    state: actual >= level ? "active" : planned >= level ? "planned" : planned + 1 === level ? "next" : "locked",
+  };
 }
 
 export function skillDetails(id: string, actual: number, planned: number) {
-  // (G5.82) สกิล Novice: ผลเป็นเปอร์เซ็นต์ต่อระดับจากตารางทีม H ไม่มีโบนัส Lv.5 / 10
-  if (isNoviceSkill(id)) return noviceDetails(id, actual, planned);
+  // (G5.82 · G5.86) สกิล Novice: ไม่มีโบนัส Lv.5 / 10 · รายการตามระดับบอกสิ่งที่ได้ทุกระดับจากตารางทีม H
+  const novice = isNoviceSkill(id) ? noviceDetails(id, actual, planned) : undefined;
+  if (novice) {
+    const levels = Array.from({ length: noviceSkill(id)!.maxRank }, (_, i) => i + 1);
+    return { ...novice, bonuses: levels.map((level) => milestone(level, noviceLevelText(id, level), actual, planned)) };
+  }
   const def = SKILL_BY_ID.get(id);
   if (!def) return undefined;
   const move = def.inGame ? getMove(id) : undefined;

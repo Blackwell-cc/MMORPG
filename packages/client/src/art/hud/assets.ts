@@ -123,7 +123,7 @@ function hudCss(): string {
 .ahud-buff-tip::first-line{color:#ffde93;font-weight:700}
 .ahud-buff:is(:hover,:focus-visible) .ahud-buff-tip{display:block}
 .ahud-tip{position:absolute;transform:translate(-50%,-100%);padding:11px 16px;background:#102b2dfc;border:2px solid #efc777;border-radius:13px;box-shadow:0 5px 16px #0006;width:max-content;font-size:17px;line-height:1.45;color:#f8efd6}
-.ahud-tip strong{color:#ffe098;font-weight:600}.ahud-tip span{display:block;color:#9bf5c9}
+.ahud-tip strong{color:#ffe098;font-weight:600}.ahud-tip span{display:block;color:#9bf5c9}.ahud-tip .ahud-tip-line{color:#f8efd6}
 .ahud-rail{position:absolute;top:0;right:0;width:294px;display:grid;gap:13px;transform-origin:100% 0;transition:opacity .18s ease}
 .ahud-rail.ahud-near-gate:not(:hover):not(:focus-within){opacity:.14}
 .ahud-mini,.ahud-card{border:2px solid #dfb463;outline:2px solid #152923;border-radius:16px 7px;box-shadow:0 5px 10px #11282275;overflow:hidden}

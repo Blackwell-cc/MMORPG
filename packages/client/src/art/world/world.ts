@@ -76,6 +76,7 @@ import { EmberArt } from "./archer-fire.ts";
 import { MageArt } from "./mage-art.ts";
 import { makeAction, poseTime, WarriorView } from "./warrior.ts";
 import { RIG_ON, type RigArt } from "./warrior-rig.ts";
+import { NOVICE_HIT_S, paintNoviceHit } from "./novice-fx.ts";
 import { profiles as GAIT, scale as GAIT_SCALE } from "./codex/warrior-v99g/warrior-gait-v99c/gait.mjs";
 
 /** (G16.49) ฝีเท้านักธนู/นักเวท: ครึ่งรอบก้าววิ่งเท่านักรบ (พิกเซลโลก) · ขยับเกินนี้ในเฟรมเดียว = วาร์ป ไม่ใช่ก้าว */
@@ -95,7 +96,7 @@ import { retryYoungleafAtlas, YoungleafView } from "./youngleaf-view.ts";
 import { splitDamage, YOUNGLEAF_LOOKS, youngleafKey } from "./youngleaf-look.ts";
 import { CENTER, monsterTag, placeFor, SFX, SFX_GATE, sfxFor, type SfxPlace } from "./sfx-bank.ts";
 import { linePictures, picturesFree as windowPicturesFree, whenPicturesFree, windowPicturesLoading } from "../ui/board-picture.ts";
-import { toDemo, UNIT } from "./units.ts";
+import { toDemo, toWorld, UNIT } from "./units.ts";
 import { warmSkillFx } from "../skill-warmup.ts";
 import { PropLayer } from "./props.ts";
 import { downloadBytes, hasMapArt, MapArt, type MapArtStats } from "./map-art.ts";
@@ -726,6 +727,7 @@ export class ArtWorld implements WorldRenderer {
     return {
       setArcherTrial: (enabled,wingMs,burstMs,rank) => { this.archer.set(init.id,enabled,wingMs,burstMs,rank); syncLook(); },
       setStarterOutfit: (enabled) => { view.starterOutfit=enabled; },
+      setNovice: (novice) => { view.novice=novice; },
       setAppearance: (value) => { appearance = value; syncLook(); },
       setMageTrial: (enabled) => { this.mage.set(init.id, enabled); syncLook(); },
       setRootShield: (ms,amount) => this.roots.setShield(view,ms,amount,nowS()),
@@ -950,6 +952,8 @@ export class ArtWorld implements WorldRenderer {
     // (V108) โดนตีระหว่างบัฟตั้งโล่: วงเวทสว่างชั่วครู่ (ไม่มีบัฟ = ไม่มีภาพ)
     if (spec.targetKind === "player" && spec.targetId) this.players.get(spec.targetId)?.rig.struck(now);
     const kind = attacker?.action?.kind === "skill" && !run ? "sweep" : "basic";
+    // (G5.85) สกิลของมือใหม่: ดาวครีมกับใบไม้ (drawNoviceHits) แทนประกายไฟของดาบกวาด · เสียงและแรงสั่นคงเดิม
+    const leaf = !!attacker?.novice && attacker.action?.kind === "skill";
     if (spec.targetKind === "monster") {
       const m = spec.targetId ? this.monsters.get(spec.targetId) : undefined;
       const x = m ? m.x : toDemo(spec.at.x);
@@ -977,7 +981,7 @@ export class ArtWorld implements WorldRenderer {
       if (showMain) {
         this.effects.push({
           type: "hit",
-          kind,
+          kind: leaf ? "leaf" : kind,
           index: attacker?.action?.combo ?? 0,
           critical: spec.critical,
           broke: false,
@@ -1033,6 +1037,21 @@ export class ArtWorld implements WorldRenderer {
         contactY: p.y - 37,
       };
       if (p.isSelf) this.cue("warriorHurt");
+    }
+  }
+
+  playBreath(actorId: string, elapsedMs = 0): void {
+    this.players.get(actorId)?.rig.breathe(nowS() - Math.max(0, elapsedMs) / 1000);
+  }
+
+  /** (G5.85) ตัวที่โดนสกิลของมือใหม่: ดาวครีมกับใบไม้ (หน่วยเดโม) */
+  private drawNoviceHits(ctx: CanvasRenderingContext2D, img: WorldImages, now: number, calm: boolean): void {
+    for (const e of this.effects) {
+      if (e.kind !== "leaf" || now - e.time >= NOVICE_HIT_S) continue;
+      ctx.save();
+      ctx.scale(1 / UNIT, 1 / UNIT);
+      paintNoviceHit(ctx, img, now - e.time, toWorld(e.x as number), toWorld(e.y as number), e.critical === true, calm);
+      ctx.restore();
     }
   }
 
@@ -1208,14 +1227,14 @@ export class ArtWorld implements WorldRenderer {
    * ชั้นหน้าตัวละคร (พิกเซลโลก): แสงตอนโดนของสกิล กำแพงโล่ และเครื่องหมายเหนือมอนที่ถูกคำรามเรียก
    * คนที่อยู่ไกลกล้องข้าม
    */
-  private drawRigFront(ctx: CanvasRenderingContext2D, view: Phaser.Geom.Rectangle, now: number, calm: boolean): void {
+  private drawRigFront(ctx: CanvasRenderingContext2D, view: Phaser.Geom.Rectangle, now: number, calm: boolean, art: RigArt): void {
     ctx.save();
     ctx.scale(1 / UNIT, 1 / UNIT);
     for (const p of this.players.values()) {
       if (!p.rig.busyFront) continue;
       const pad = 420;
       if (p.wx < view.x - pad || p.wx > view.right + pad || p.wy < view.y - pad || p.wy > view.bottom + pad) continue;
-      p.rig.paintFront(ctx, p, now, calm);
+      p.rig.paintFront(ctx, p, now, calm, art);
     }
     if (this.taunts.size > 0) {
       const mobs = new Map<{ x: number; y: number; hp: number }, { called: number; mark: number; cracked: number }>();
@@ -1536,7 +1555,7 @@ export class ArtWorld implements WorldRenderer {
     if (!RIG_ON) for (const p of this.players.values()) this.drawBladeFront(ctx, p, now);
     const sparkArt = { slime: img.slime, thrustFx: img.hitFx, hitFx: img.hitFx };
     // (G6.10) ภาพโล่แตกใช้ break-fx ของ Codex ที่ตัวมอน (slime.ts/youngleaf-view.ts) · ไม่เล่นภาพ guard break เดิมของ paintSparks ซ้ำ
-    paintSparks(ctx, this.effects.filter((e) => e.type !== "death").map((e) => (e.broke ? { ...e, broke: false } : e)), now, CALM, sparkArt);
+    paintSparks(ctx, this.effects.filter((e) => e.type !== "death" && e.kind !== "leaf").map((e) => (e.broke ? { ...e, broke: false } : e)), now, CALM, sparkArt);
     for (const e of this.effects) {
       if (e.type !== "death") continue;
       // ชิ้นที่แตกเป็นภาพสไลม์: ย่อ 0.8 รอบโคนเท่าตัวสไลม์ (SLIME_ART_SCALE) ไม่ให้ตัวโตขึ้นตอนตาย · ลูกทีม ก รอบ 9
@@ -1550,7 +1569,8 @@ export class ArtWorld implements WorldRenderer {
       ctx.restore();
     }
     for (const w of this.warnings) this.drawImpact(ctx, w, now);
-    if (RIG_ON) this.drawRigFront(ctx, view, now, rigCalm);
+    if (RIG_ON) this.drawRigFront(ctx, view, now, rigCalm, img as unknown as RigArt);
+    this.drawNoviceHits(ctx, img, now, rigCalm);
     for (const p of this.players.values()) this.drawLevelUp(ctx, p, now, true);
 
     // ป้ายบนหัว: แถบ HP มอน ไอคอนของตก (ลำดับเดียวกับเดโม: ของอยู่บนตัวละคร) ชื่อผู้เล่น ชื่อของ เลขดาเมจ
