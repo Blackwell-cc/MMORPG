@@ -10,6 +10,7 @@
 import { ARRIVAL_GUARD_MS } from "@upclass/shared";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { ARRIVAL_MAX_MS, ARRIVAL_TOWN_MAX_MS } from "./loading.ts";
+import { coverProgress, RestWait } from "./entry-rest.ts";
 
 /** แสดงอย่างน้อยเท่านี้ แมพที่อยู่ในแคชผ่านเร็วโดยไม่กะพริบ */
 export const MAP_COVER_MIN_MS = 500;
@@ -48,6 +49,8 @@ export interface MapCoverInput {
   joined: boolean;
   /** ส่วนของของในจอที่พร้อมแล้ว 0–1 · undefined = ยังไม่มีตัวเราในแมพใหม่ */
   coverage: number | undefined;
+  /** (G9.87) ของที่เหลือหลังของในจอครบ 0–1 (ภาพหน้าต่าง ไฟล์ที่เหลือของแมพ) · ไม่มี = ไม่รอ */
+  rest?: number;
   /** ไฟล์ของแมพนี้ที่โหลดพลาดและยังไม่ได้ขอใหม่ */
   failures: number;
   /** เวลาที่ไบต์ของไฟล์ (แผ่นภาพมอน ภาพแมพในเธรดถอดรหัส) มาถึงล่าสุด นาฬิกาเดียวกับ now · ไบต์ยังไหลเข้า = ยังคืบหน้า */
@@ -87,6 +90,8 @@ export class MapCoverGate {
   private joined = false;
   private opened: MapCoverOpen | undefined;
   private joinedAt: number | undefined;
+  private bestRest = 0;
+  private readonly restWait = new RestWait();
 
   constructor(private readonly shownAt: number) {
     this.progressAt = shownAt;
@@ -121,7 +126,11 @@ export class MapCoverGate {
       this.best = score;
       this.progressAt = now;
     }
-    const percent = mapCoverPercent(input.joined, coverage);
+    if (coverage !== undefined && coverage >= 1 && input.rest !== undefined && input.rest > this.bestRest) {
+      this.bestRest = input.rest;
+      this.progressAt = now;
+    }
+    const percent = mapCoverPercent(input.joined, coverage === undefined ? undefined : coverProgress(coverage, input.rest));
     let retry = false;
     if (input.failures > 0 && this.retries < MAP_COVER_AUTO_RETRIES && now - this.retryAt >= MAP_COVER_RETRY_MS) {
       this.retries++;
@@ -132,7 +141,9 @@ export class MapCoverGate {
     let open: MapCoverOpen | undefined;
     if (coverage !== undefined && coverage >= 1) {
       this.readyAt ??= now;
-      if (now - this.readyAt >= MAP_COVER_PAINT_MS && now - this.shownAt >= MAP_COVER_MIN_MS) open = "full";
+      const deadline = this.joinedAt !== undefined && input.maxMs !== undefined ? this.joinedAt + input.maxMs : undefined;
+      const waiting = input.rest !== undefined && this.restWait.holds(now, input.rest, deadline);
+      if (!waiting && now - this.readyAt >= MAP_COVER_PAINT_MS && now - this.shownAt >= MAP_COVER_MIN_MS) open = "full";
     } else {
       this.readyAt = undefined;
       // ไฟล์เสียถาวร (ลองครบแล้วยังพลาด) ไม่ขังผู้เล่นไว้หลังจอ: ของเกือบครบและนิ่ง = เข้าได้

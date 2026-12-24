@@ -1,4 +1,5 @@
-import { ARRIVAL_LOAD_TEXT_AFTER_MS, ARRIVAL_READY_MS, arrivalOpen, arrivalPercent, arrivalRetryDue, loadFraction, loadingTitle } from "../logic/loading.ts";
+import { ARRIVAL_LOAD_TEXT_AFTER_MS, ARRIVAL_MAX_MS, ARRIVAL_READY_MS, arrivalOpen, arrivalPercent, arrivalRetryDue, loadFraction, loadingTitle } from "../logic/loading.ts";
+import { coverProgress, RestWait } from "../logic/entry-rest.ts";
 import type { LinkStatus } from "../logic/text-th.ts";
 
 /**
@@ -74,6 +75,9 @@ export function startArrival() {
   let readyAt: number | undefined;
   // (G18.57) ภาพในจอสูงสุดที่เคยถึง และเวลาที่ขึ้นล่าสุด: ไม่คืบหน้า = ไฟล์เสีย ไม่ต้องรอตลอดไป
   let bestCoverage = 0;
+  // (G9.87) ของในจอครบแล้วรอภาพหน้าต่างและไฟล์ที่เหลือของแมพต่อ (logic/entry-rest.ts)
+  let bestRest = 0;
+  const restWait = new RestWait();
   // (G9.80 ต่อ 2) ช่วงเงียบของการเปิดใช้ lastProgress (ไบต์ของไฟล์ใดก็ได้) แทนเวลาที่ภาพในจอขึ้นล่าสุด
   let removed = false;
   let leaving = false;
@@ -199,7 +203,7 @@ export function startArrival() {
     /** (G18.60) มีไบต์เข้ามา (ไม่รู้สัดส่วน) */
     progress,
     /** bytesAt = (G9.80 ต่อ) เวลาที่ไบต์ของไฟล์ภาพมาถึงล่าสุด (performance.now) · มาใหม่ = ยังคืบหน้า (ปุ่มลองใหม่ไม่ขึ้น) */
-    tick(status: LinkStatus, locationName: string | undefined, coverage: number | undefined, bytesAt?: number, maxMs?: number) {
+    tick(status: LinkStatus, locationName: string | undefined, coverage: number | undefined, bytesAt?: number, maxMs?: number, rest?: number) {
       if (removed) return true;
       if (bytesAt !== undefined && bytesAt > seenBytesAt && bytesAt <= performance.now()) {
         seenBytesAt = bytesAt;
@@ -212,12 +216,16 @@ export function startArrival() {
       if (leaving) return false;
       if (locationName && title.textContent !== locationName) title.textContent = locationName;
       const connected = status === "connected";
-      const available = arrivalPercent(1, connected, coverage);
+      const available = arrivalPercent(1, connected, coverage === undefined ? undefined : coverProgress(coverage, rest));
       const now = performance.now();
       const elapsed = now - startedAt;
       advance(reduced ? available : Math.min(available, Math.floor(elapsed / 6)));
       if (coverage !== undefined && coverage > bestCoverage) {
         bestCoverage = coverage;
+        progress();
+      }
+      if (rest !== undefined && rest > bestRest) {
+        bestRest = rest;
         progress();
       }
       // (G18.57) ครบจอ หรือเกือบครบแต่ค้าง (ไฟล์ภาพเสีย) หรือเกิน 20 วินาที: เปิดเกม ไม่ค้างตลอดไป
@@ -229,6 +237,8 @@ export function startArrival() {
         readyAt = undefined;
         return false;
       }
+      // (G9.87) ของในจอครบแล้ว: รอของที่เหลือต่อ (ไม่เกิน 20 วินาที และไม่เกินเพดานของแมพนี้)
+      if (open === "full" && rest !== undefined && restWait.holds(now, rest, startedAt + (maxMs ?? ARRIVAL_MAX_MS))) return false;
       // Require consecutive painted frames at the player's camera, not just a loaded manifest.
       readyAt ??= now;
       if (now - readyAt < ARRIVAL_READY_MS || (!reduced && elapsed < 650)) return false;

@@ -234,7 +234,7 @@ test("G9.80 cont. 4 a map-change cover cancels the map picture still downloading
 test("G9.80 field scene: map pictures are held while the first screen or a map-change screen is up, and (G9.80 ต่อ) after the open until the files around the view are in or 10 s pass", async () => {
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
-  assert.match(src, /const picturesFree = !this\.arrival && !this\.transferScreen\?\.isShown && \(this\.world\.mapPicturesFree\?\.\(\) \?\? true\);\s*holdMapPictures\(!picturesFree\);/);
+  assert.match(src, /const picturesFree = !this\.arrival && !this\.transferScreen\?\.isShown && \(this\.world\.mapPicturesFree\?\.\(\) \?\? true\);[\s\S]{0,500}if \(!coverUp\) this\.restOpen = false;[\s\S]{0,80}holdMapPictures\(!picturesFree && !this\.restOpen\);/);
   const world = readFileSync(new URL("../src/art/world/world.ts", import.meta.url), "utf8");
   assert.match(world, /mapPicturesFree\(\): boolean \{\s*return this\.props\?\.art\?\.picturesFree \?\? true;/, "HUD ใช้กติกาเดียวกับภาพรองของพื้นใน MapArt");
 });

@@ -25,6 +25,9 @@ const portraits = {
   ผู้เล่น: "player", ระบบ: "crest",
 } as const;
 
+/** (G9.87) ไฟล์ภาพผู้พูดในบท (ไม่รวมผู้เล่นและตรากิลด์) · จอโหลดเตรียมไว้ก่อนเข้าเกม */
+export const STORY_PORTRAITS: readonly string[] = [...new Set<string>(Object.values(portraits))].filter((s) => s !== "player" && s !== "crest");
+
 export function storyPortrait(line: string) {
   // MainQuestControl formats both regular and completed dialogue this way.
   const end = line.indexOf(" — ");

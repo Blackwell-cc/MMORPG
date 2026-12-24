@@ -701,7 +701,7 @@ test("G9.80 cont. 2 two limits: maps with monsters 55 s, the town (no monsters) 
   // ฉากเลือกเพดานตามแมพ: เมือง = 75 วินาที ที่เหลือ (มีมอน) = 55 วินาที
   const scene = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
   assert.match(scene, /const maxMs = map === TOWN_MAP_ID \? ARRIVAL_TOWN_MAX_MS : ARRIVAL_MAX_MS;/);
-  assert.match(scene, /this\.arrival\.tick\([^;]*this\.world\.artBytesAt\?\.\(\), maxMs\)/);
+  assert.match(scene, /this\.arrival\.tick\([^;]*this\.world\.artBytesAt\?\.\(\), maxMs, rest\)/);
 });
 
 test("G9.80 cont. 2 maps with monsters: the first screen is gone before the room's 60 s arrival shield ends, even with the room's clock 2 s earlier", async () => {

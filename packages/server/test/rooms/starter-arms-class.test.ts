@@ -9,7 +9,7 @@ import { join } from "node:path";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import type { Room as SdkRoom } from "@colyseus/sdk";
 import { C2S, S2C, FIRST_MAP, type ChangeJobResult } from "@upclass/shared";
-import { ITEM } from "@upclass/shared/data/items.ts";
+import { CLASS_ARMS, ITEM } from "@upclass/shared/data/items.ts";
 import { VOLLEY } from "@upclass/shared/data/archer.ts";
 import { emptyCollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { createServer } from "../../src/app.ts";
@@ -56,7 +56,7 @@ const owned = async (playerId: string, type: string) =>
   [...(await services.save.getEquipped(playerId)), ...(await services.save.getInventory(playerId))].filter((x) => x.itemTypeId === type).length;
 
 for (const jobId of ["archer", "mage"] as const) {
-  test(`G7.107 ห้องจริง: Novice ถือดาบโล่เริ่มต้น เป็น ${jobId} แล้วมือว่างทันที ยิงได้ · ส่งซ้ำและเข้าใหม่ไม่ย้ายซ้ำ`, async () => {
+  test(`G7.107 ห้องจริง: Novice ถือดาบโล่เริ่มต้น เป็น ${jobId} แล้วถืออาวุธของอาชีพทันที (G7.106) ยิงได้ · ส่งซ้ำและเข้าใหม่ไม่ย้ายซ้ำ`, async () => {
     const { room, clock } = await makeRoom(server, { slimes: [{ x: 1240, y: 800 }], spawn: { x: 1000, y: 800 }, sight });
     const key = `starter-${jobId}-` + newRequestId();
     const p = await enter(room, key);
@@ -70,10 +70,11 @@ for (const jobId of ["archer", "mage"] as const) {
     p.sdk.send(C2S.changeJob, { requestId, jobId });
     await until(() => p.jobs.length === 2, "ผลเปลี่ยนอาชีพสองครั้ง");
     assert.deepEqual(p.jobs.map((j) => [j.ok, j.repeated]), [[true, false], [true, true]], JSON.stringify(p.jobs));
-    assert.deepEqual(handsOf(room, p.sessionId), [undefined, undefined], "state.gear drops them without a relog");
+    const arm = CLASS_ARMS[jobId]!;
+    assert.deepEqual(handsOf(room, p.sessionId), [arm, undefined], "state.gear: the class weapon replaces them without a relog");
     assert.ok(p.inventories.length > seen, "the bag and C window get the new inventory");
     const bag = p.inventories.at(-1)!;
-    assert.deepEqual(bag.equipped?.filter((e) => e.slot.endsWith("-hand")) ?? [], []);
+    assert.deepEqual((bag.equipped?.filter((e) => e.slot.endsWith("-hand")) ?? []).map((e) => [e.slot, e.itemTypeId]), [["right-hand", arm]]);
     assert.deepEqual(bag.stacks.filter((x) => x.itemTypeId === SWORD || x.itemTypeId === SHIELD).map((x) => x.itemTypeId).sort(), [SHIELD, SWORD].sort());
 
     // Archer and Mage shots are accepted right away (mage-no-target was the G7.107 bug).
@@ -91,7 +92,8 @@ for (const jobId of ["archer", "mage"] as const) {
     // The room closes when the last player leaves: re-enter a new room, like logging back in.
     const next = (await makeRoom(server, { slimes: [], spawn: { x: 1000, y: 800 }, sight })).room;
     const back = await enter(next, key);
-    assert.deepEqual(handsOf(next, back.sessionId), [undefined, undefined], "relog: still empty, no regrant");
+    assert.deepEqual(handsOf(next, back.sessionId), [arm, undefined], "relog: still held, no second one");
+    assert.equal(await owned(playerId, arm), 1);
     assert.equal(await owned(playerId, SWORD), 1);
     assert.equal(await owned(playerId, SHIELD), 1);
     await back.sdk.leave();

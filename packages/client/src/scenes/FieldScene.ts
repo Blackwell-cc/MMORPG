@@ -11,7 +11,7 @@ import { WARP_COST, type WarpResult } from "@upclass/shared/data/warp.ts";
 import Phaser from "phaser";
 import { followLoader, startArrival } from "../ui/loading.ts";
 import { holdMapPictures } from "../art/ui/map-picture.ts";
-import { holdBoardPicture, setLineBusy } from "../art/ui/board-picture.ts";
+import { holdBoardPicture, pictureItems, setCoverRush, setLineBusy } from "../art/ui/board-picture.ts";
 import { ARRIVAL_MAX_MS, ARRIVAL_TOWN_MAX_MS } from "../logic/loading.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 
@@ -95,7 +95,9 @@ import { worldMapMarkers } from "../logic/world-map.ts";
 import { isTownMap, nearestInteractable, newlyCompleted, npcAt, questLines, townNpcs, withinTalkRange, type TrackerLine } from "../logic/town.ts";
 import { QuestBoard, TalkDialog } from "../ui/town-panels.ts";
 import { MapLoadingScreen } from "../ui/map-loading.ts";
-import { mapCoverLimit } from "../logic/map-loading.ts";
+import { itemsCoverage, mapCoverLimit } from "../logic/map-loading.ts";
+import { restShare, type RestItems } from "../logic/entry-rest.ts";
+import { EntryPictures, questMonsterSheetUrl, talkPictureUrls } from "../art/ui/entry-pictures.ts";
 import { UiSounds } from "../ui/ui-sounds.ts";
 import { dropClaim, dropHidden } from "../logic/world-rules.ts";
 import { MainQuestControl } from "./main-quest-control.ts";
@@ -142,6 +144,8 @@ import type {
 
 /** (G16.40) กดสกิลที่เหลือเวลารอเกินนี้ถึงมีเสียงทำไม่ได้ (กดก่อนพร้อมนิดเดียวยังส่งล่วงหน้าได้) */
 const SKILL_DENY_MS = 300;
+/** (G9.87) ภาพกล่องคุย ใบเควส และผู้พูดในบท */
+const TALK_PICTURES = talkPictureUrls();
 /** (G16.40) เสียงทำไม่ได้ดังห่างกันอย่างน้อยเท่านี้ ไม่รัวตอนกดซ้ำ */
 const DENY_GAP_MS = 600;
 
@@ -496,6 +500,9 @@ export class FieldScene extends Phaser.Scene {
   private board: QuestBoard | undefined;
   /** (G9.77) จอโหลดเปลี่ยนแมพ (หน้าตาจอแรก) แทนการ์ดย้ายพื้นที่เดิม */
   private transferScreen: MapLoadingScreen | undefined;
+  /** (G9.87) ภาพกล่องคุยและใบเควส พร้อมก่อนจอโหลดเปิด · restOpen = จอโหลดขึ้นอยู่และของในจอครบแล้ว */
+  private readonly entryPictures = new EntryPictures();
+  private restOpen = false;
   /** แมพปลายทางระหว่างย้ายแมพ (จอเปลี่ยนแมพแสดงอยู่) */
   private transferTo: string | undefined;
   /** ได้ห้องใหม่แล้วหลังได้ตั๋ว (ห้องปลายทาง หรือห้องที่เซิร์ฟเวอร์พาไปแทน) */
@@ -1042,7 +1049,8 @@ export class FieldScene extends Phaser.Scene {
       // (G9.80 ต่อ) ไบต์ของไฟล์ภาพที่ยังเข้ามา = ยังคืบหน้า (ปุ่มลองใหม่ไม่ขึ้นระหว่างนั้น)
       // (G9.80 ต่อ 2 · หัวหน้าสั่ง) เพดานจอแรก: แมพที่มีมอน 55 วินาที (เปิดก่อนช่วงกันโดน 60 วินาทีของห้องหมดเสมอ) · เมือง (ไม่มีมอน) 75 วินาที
       const maxMs = map === TOWN_MAP_ID ? ARRIVAL_TOWN_MAX_MS : ARRIVAL_MAX_MS;
-      if (this.arrival.tick(this.link.status, map ? mapNameOf(map) : undefined, coverage, this.world.artBytesAt?.(), maxMs)) {
+      const rest = this.coverRest(coverage !== undefined && coverage >= 1);
+      if (this.arrival.tick(this.link.status, map ? mapNameOf(map) : undefined, coverage, this.world.artBytesAt?.(), maxMs, rest)) {
         this.arrival = undefined;
         // (G9.77) จอแรกปิดแล้ว: จบช่วงกันโดนตอนเข้าเกม (ห้องทุ่งเท่านั้น)
         this.link.sendArrived?.();
@@ -1059,9 +1067,13 @@ export class FieldScene extends Phaser.Scene {
     // (G9.80) ภาพแผนที่ทั้งแมพ (มินิแมป) รอจอแรกและจอเปลี่ยนแมพเปิด ไม่แย่งเน็ตกับของที่จอโหลดรอ
     // (G9.80 ต่อ) หลังจอเปิดยังรอจนไฟล์ภาพในจอและรอบจอมาครบ หรือ 10 วินาที (ไฟล์เดียวกับภาพรองของพื้น ดู MapArt.picturesFree)
     const picturesFree = !this.arrival && !this.transferScreen?.isShown && (this.world.mapPicturesFree?.() ?? true);
-    holdMapPictures(!picturesFree);
+    // (G9.87 เจ้าของสั่ง) จอโหลดขึ้นอยู่และของในจอครบแล้ว: ภาพของทุกหน้าต่างและมินิแมปโหลดใต้จอ ไม่รอจอเปิด
+    const coverUp = !!this.arrival || !!this.transferScreen?.isShown;
+    if (!coverUp) this.restOpen = false;
+    setCoverRush(this.restOpen);
+    holdMapPictures(!picturesFree && !this.restOpen);
     // (G9.80 ต่อ) กรอบกระดาน quest-board.png (กระดานภารกิจ AUTO คลัง ร้าน กระเป๋า) รอแบบเดียวกัน · เปิดหน้าต่างก่อนนั้น = โหลดทันที มีกรอบสำรอง
-    holdBoardPicture(!picturesFree);
+    holdBoardPicture(!picturesFree && !this.restOpen);
     // (G9.80 ต่อ 5 · หัวหน้าสั่ง) ภาพที่ปล่อยแล้วทยอยทีละ 2 ไฟล์ ไฟล์ในจอของแมพมาก่อน
     setLineBusy(this.world.mapViewLoading?.() ?? false);
     // (G9.80) เสียงจริงโหลดหลังจอแรกเปิด · (G9.80 ต่อ) พร้อมภาพแผนที่ทั้งแมพ (ต้องใช้เสียงก่อนนั้น cue() เริ่มเอง)
@@ -2149,7 +2161,7 @@ export class FieldScene extends Phaser.Scene {
         {
           joined: this.transferJoined && connected,
           ...(here ? { mapId: here, mapName: mapNameOf(here) } : {}),
-          ...(items ? { items } : {}),
+          ...(items ? { items, rest: this.coverRest(itemsCoverage(items) >= 1) } : {}),
           // (G9.82) เพดานเท่าจอแรก: แมพมีมอน 55 วินาที เมือง 75 วินาที นับจากได้ห้องใหม่
           ...(this.transferJoinedAt !== undefined ? { joinedAt: this.transferJoinedAt } : {}),
           maxMs: mapCoverLimit(here ?? this.transferTo),
@@ -2181,6 +2193,20 @@ export class FieldScene extends Phaser.Scene {
       this.cancelJourney();
       this.hud.notice("ถึง" + mapNameOf(state.mapId) + "แล้ว", "good");
     }
+  }
+
+  /**
+   * (G9.87 เจ้าของสั่ง 24 ธ.ค.) ของที่จอโหลดรอหลังของในจอครบ 0–1: กล่องคุย ใบเควส ภาพผู้พูดของแมพนี้
+   * ภาพของหน้าต่างที่รออยู่ในคิว และไฟล์ที่เหลือของแมพ (G9.88) · กล่องคุยเริ่มโหลดพร้อมของในจอ
+   */
+  private coverRest(viewReady: boolean): number {
+    this.entryPictures.start(TALK_PICTURES);
+    if (!viewReady) return 0;
+    this.restOpen = true;
+    this.entryPictures.start([questMonsterSheetUrl()]);
+    const faces: RestItems = { done: 0, total: this.npcs.length };
+    for (const n of this.npcs) if (this.world.speakerArt?.({ x: n.x, y: n.y }) !== "loading") faces.done++;
+    return restShare(this.entryPictures.items(), pictureItems(), faces, this.world.mapRestItems?.());
   }
 
   private *targetCandidates(): Generator<TargetCandidate> {
