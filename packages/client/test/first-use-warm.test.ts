@@ -161,6 +161,7 @@ test("อาชีพ ชนิดมอน และสวิตช์วัด
   assert.equal(warmClassOf("warrior"), "warrior");
   assert.equal(warmClassOf("novice"), "novice");
   assert.equal(warmClassOf("archer"), "archer");
+  assert.equal(warmClassOf("hunter-trainee"), "warrior", "อาชีพเริ่มเดิมใช้สกิล Warrior");
   assert.equal(warmClassOf(undefined), undefined);
   assert.equal(warmClassOf("thief"), undefined);
   assert.deepEqual(warmMonsterTypes(["a", "b", "a", undefined, "", "c"]), ["a", "b", "c"]);
@@ -308,7 +309,7 @@ test("ต่อเข้าเกม: ตัวเตรียมสร้าง
   assert.ok(index.indexOf("createArtWorld(scene)") < index.indexOf("createFirstUseWarm(scene)"), "postrender ของเราต่อจากโลก");
   const scene = src("scenes/FieldScene.ts");
   assert.match(scene, /this\.firstUse = r\.warm;/);
-  assert.match(scene, /if \(!viewReady\) return 0;[\s\S]*?this\.firstUse\?\.plan\(\{ jobId: this\.growthJob, monsterTypes: this\.mapMonsterTypes\(\) \}\);\s*return restShare\([^;]*this\.world\.mapRestItems\?\.\(\), this\.firstUse\?\.items\(\)\);/);
+  assert.match(scene, /if \(!viewReady\) return 0;[\s\S]*?const jobId = me\?\.archerTrial \? "archer" : me\?\.mageTrial \? "mage" : this\.growthJob;\s*this\.firstUse\?\.plan\(\{ jobId, monsterTypes: this\.mapMonsterTypes\(\) \}\);\s*return restShare\([^;]*this\.world\.mapRestItems\?\.\(\), this\.firstUse\?\.items\(\)\);/);
   assert.match(scene, /if \(!coverUp\) this\.restOpen = false;[\s\S]{0,200}this\.firstUse\?\.setActive\(this\.restOpen\);/, "จอเปิด = หยุดในเฟรมนั้น");
   assert.match(scene, /this\.firstUse\?\.destroy\?\.\(\);/);
   const warm = src("art/first-use-warm.ts");

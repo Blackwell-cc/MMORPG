@@ -5,6 +5,9 @@
 //   (Vite ของเราเอง) npx vite --port 5301 --strictPort   (ใน packages/client)
 //   node tools/e2e/first-use.mjs --client http://localhost:5301 --port 2902 --out <โฟลเดอร์> [--runs 2] [--query firstwarm=0]
 // --query firstwarm=0 = ปิดการเตรียมใต้จอโหลด (วัดเทียบ A/B) · ผลเป็น JSON ที่ <out>/first-use.json · ลบโปรไฟล์ Chrome ทุกรอบ
+// --class warrior|archer|mage|novice (ค่าเริ่ม warrior): archer/mage ใช้ ?archer=1 / ?mage=1 (เซิร์ฟเวอร์ต้องเปิด UPCLASS_TRIAL_CLASSES=1)
+//   novice ใช้เซิร์ฟเวอร์ --novice-lab · archer/mage วางสกิลที่ลงแต้มบนช่อง 1–6 แล้วกดเลข · --no-windows ข้ามการเปิดหน้าต่าง
+// ก่อนลงแต้ม: กดเมาส์ซ้ายค้างที่มอนใกล้สุด 3 วินาทีทันทีหลังจอโหลดหาย (เจ้าของ: "เข้าวาร์ปแล้วค้าง ตีไม่ได้ ตีได้ทีละครั้ง")
 // ทำอะไร (ราว 1 นาทีต่อรอบ):
 //   1. เข้าทุ่งด้วยตัวละครใหม่ · จดเวลาจอโหลด และผลเตรียม (__upclassFirstUse: งานที่ทำ เวลาบนเธรดหลัก ชิ้นที่นานสุด)
 //   2. ลงแต้มสกิล แล้วเดินเข้าหามอนใกล้สุด กด Q R T G B Y รอบแรก แล้วรอบสอง (ห่างปุ่มละ ~2.2 วินาที)
@@ -29,6 +32,19 @@ const SIZE = opt("size", "1366x768");
 const [W, H] = SIZE.split("x").map(Number);
 const RUNS = Number(opt("runs", "1"));
 const QUERY = opt("query", "");
+const CLASS = opt("class", "warrior");
+const WINDOWS = !args.includes("--no-windows");
+/** ลงแต้มตามลำดับ (ค่า = ระดับเป้าหมาย) และสกิลที่วางบนช่องเลข (archer/mage) */
+const LEARN = {
+  warrior: [{ "warrior.skill1": 3, "warrior.guard": 1 }, { "warrior.cleave": 1, "warrior.rally": 1, "warrior.guard": 5 }],
+  archer: [{ "archer.volley": 2, "archer.brand": 2, "archer.seed": 2 }, { "archer.pierce": 1, "archer.rain": 1, "archer.thorns": 1 }],
+  mage: [{ "mage541.ice.1": 1, "mage541.lightning.1": 1, "mage541.earth.1": 1, "mage541.spirit.1": 1 }],
+  novice: [{ "warrior.skill1": 1 }],
+}[CLASS] ?? [];
+const SLOT_SKILLS = {
+  archer: ["archer.volley", "archer.pierce", "archer.brand", "archer.rain", "archer.seed", "archer.thorns"],
+  mage: ["mage541.fire.1", "mage541.ice.1", "mage541.lightning.1", "mage541.earth.1", "mage541.spirit.1"],
+}[CLASS];
 const OUT = path.resolve(opt("out", path.join(os.tmpdir(), `upclass-first-use-${Date.now()}`)));
 const GL = opt("gl", process.platform === "win32" ? "d3d11" : "swiftshader");
 const GL_FLAGS = { d3d11: ["--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu"], swiftshader: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }[GL] ?? [];
@@ -143,6 +159,12 @@ const RECORDER = `(() => {
   return true;
 })()`;
 
+/** ตัวละครใหม่เจอหน้าตั้งชื่อก่อน (แบบ farm-crowd.mjs): ยืนยันชื่อจาก ?name= ทันที ไม่ได้ทดสอบหน้านั้น */
+const AUTO_NAME = `(() => { setInterval(() => { try {
+  const n = globalThis.__upclass?.naming?.(); if (!n || n.flow.phase !== "editing") return;
+  if (n.flow.error === "taken") n.flow.setText(n.flow.text + Math.floor(Math.random() * 10));
+  n.submit(); } catch {} }, 150); })()`;
+
 class Page {
   constructor(ws) {
     this.ws = ws;
@@ -188,6 +210,9 @@ class Page {
     }
     return undefined;
   }
+  async mouse(type, x, y, buttons = 0) {
+    await this.send("Input.dispatchMouseEvent", { type, x, y, button: type === "mouseMoved" && !buttons ? "none" : "left", buttons, clickCount: type === "mouseMoved" ? 0 : 1 });
+  }
   async press(code, vk, holdMs = 50) {
     const key = code === "Escape" ? "Escape" : code.slice(3).toLowerCase();
     await this.send("Input.dispatchKeyEvent", { type: "keyDown", code, key, windowsVirtualKeyCode: vk });
@@ -221,6 +246,7 @@ async function launch(label) {
   await page.send("Runtime.enable");
   await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
   await page.send("Page.addScriptToEvaluateOnNewDocument", { source: INSTRUMENT });
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: AUTO_NAME });
   return { page, proc, debugPort, profile, exited: new Promise((r) => proc.once("exit", r)) };
 }
 
@@ -247,7 +273,9 @@ async function waitFor(what, fn, timeoutMs = 30_000, every = 120) {
 
 const SLOT = String(Date.now()).slice(-6);
 function gameUrl(run) {
-  const q = new URLSearchParams({ mute: "1", slot: `fu${run}${SLOT}`, name: `ครั้งแรก-${SLOT.slice(-3)}${run}`, port: String(GAME_PORT) });
+  const q = new URLSearchParams({ mute: "1", map: "meadow-01", slot: `fu${run}${SLOT}`, name: `fu${SLOT.slice(-4)}${run}`, port: String(GAME_PORT) });
+  if (CLASS === "archer") q.set("archer", "1");
+  if (CLASS === "mage") q.set("mage", "1");
   for (const pair of QUERY.split("&").filter(Boolean)) {
     const [k, v = ""] = pair.split("=");
     q.set(k, v);
@@ -262,7 +290,36 @@ async function learn(page, ranks) {
   return waitFor("ผลลงแต้มสกิล", async () => {
     const lines = await page.read(`__upclass.growth().log.slice(${before})`);
     return lines?.find((l) => l.kind === "skills");
-  }, 10_000);
+  }, 4_000).catch(() => ({ ok: false, reason: "no-answer" }));
+}
+
+/** จุดบนจอของตำแหน่งโลก (x, y) */
+const screenOf = (page, x, y) =>
+  page.eval(`(() => { const sc = __upclass.scene; const cam = sc.cameras.main; const cv = sc.game.canvas; const r = cv.getBoundingClientRect(); const k = r.width / cv.width;
+    return { x: r.left + (${x} - cam.worldView.x) * cam.zoom * k, y: r.top + (${y} - cam.worldView.y) * cam.zoom * k }; })()`);
+
+/** กดเมาส์ซ้ายค้างที่มอนใกล้สุด (ตามตัวที่ขยับ) ms มิลลิวินาที · นับคำขอตีที่ส่ง ท่าของเรา และฮิต */
+async function holdAttack(page, ms) {
+  const m = await nearestMonster(page);
+  const at = await page.eval("performance.now()");
+  const sent0 = (await page.read("__upclass.link.sentByType?.attack ?? 0")) ?? 0;
+  if (!m) return { none: true };
+  let p = await screenOf(page, m.x, m.y);
+  await page.mouse("mouseMoved", p.x, p.y);
+  await page.mouse("mousePressed", p.x, p.y, 1);
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    await sleep(150);
+    const now = await page.read(`(() => { const x = __upclass.scene.link.state.monsters.get(${JSON.stringify(m.id)}); return x && x.hp > 0 ? { x: x.x, y: x.y } : false; })()`);
+    if (now) p = await screenOf(page, now.x, now.y);
+    await page.mouse("mouseMoved", p.x, p.y, 1);
+  }
+  await page.mouse("mouseReleased", p.x, p.y);
+  const to = await page.eval("performance.now()");
+  const sent = ((await page.read("__upclass.link.sentByType?.attack ?? 0")) ?? 0) - sent0;
+  const swings = await page.read(`__upclass.swings.filter((s) => s.own && s.at >= ${at}).length`);
+  const hits = await page.eval(`__fu.ev.filter(([k, t]) => k === "hit" && t >= ${at} && t <= ${to}).length`);
+  return { typeId: m.typeId, distance: Math.round(m.d), sent, swings, hits, ...(await windowStats(page, at, to)) };
 }
 
 /** เดินด้วยตัวเดินตามคลิกของเกม · รอหยุด */
@@ -314,22 +371,34 @@ async function oneRun(run) {
   try {
     const navAt = Date.now();
     await a.send("Page.navigate", { url: gameUrl(run) });
+    let seen;
     await waitFor("เข้าทุ่ง", async () => {
       const v = await a.read("__upclass.view()");
+      seen = v ? { status: v.status, mapId: v.mapId, self: v.players?.some((p) => p.self), ...(await a.eval("(() => { const sc = __upclass.scene; return { naming: !!sc.naming?.open, arrival: !!sc.arrival, stateMap: sc.link.state?.mapId, text: document.body.innerText.slice(0, 160) }; })()").catch((e) => ({ probe: String(e).slice(0, 120) }))), errors: a.errors.slice(0, 3) } : await a.eval("location.href + ' ' + document.title").catch(() => "no-page");
       return v?.status === "connected" && v.mapId === "meadow-01" && v.players.some((p) => p.self) ? v : undefined;
-    }, 60_000, 300);
+    }, 90_000, 300).catch((e) => { throw new Error(`${e.message} · เห็น ${JSON.stringify(seen)}`); });
     await waitFor("จอโหลดหาย", async () => (await coverUp(a)) === false, 40_000, 100);
     const loadMs = Date.now() - navAt;
     const warm = await a.eval("globalThis.__upclassFirstUse ? { off: __upclassFirstUse.off, items: __upclassFirstUse.items(), stat: __upclassFirstUse.stat } : null");
     log(`รอบ ${run}: จอโหลด ${(loadMs / 1000).toFixed(1)} วินาที · เตรียม ${warm ? (warm.off ? "ปิด" : `${warm.stat.done} ชิ้น ${r1(warm.stat.mainMs)} ms นานสุด ${warm.stat.worstKey} ${r1(warm.stat.worstMs)} ms · พัง ${warm.stat.errors}`) : "ไม่มีข้อมูล (ไม่ใช่ Vite dev?)"}`);
     await a.eval(RECORDER);
-    for (const st of [{ "warrior.skill1": 3, "warrior.guard": 1 }, { "warrior.cleave": 1, "warrior.rally": 1, "warrior.guard": 5 }]) await learn(a, st);
+    const job = await a.read("(() => { const sc = __upclass.scene; const me = sc.link.state?.players?.get(sc.link.sessionId); return me?.archerTrial ? \"archer-trial\" : me?.mageTrial ? \"mage-trial\" : sc.growthJob ?? null; })()");
+    const hold = await holdAttack(a, 3000);
+    for (const st of LEARN) await learn(a, st);
     await sleep(800);
+    let keys = CLASS === "warrior" ? SKILL_KEYS : CLASS === "novice" ? SKILL_KEYS.slice(0, 1) : [];
+    if (SLOT_SKILLS) {
+      const ranks = (await a.read("__upclass.hotbar.ranks()")) ?? {};
+      const usable = SLOT_SKILLS.filter((id) => (ranks[id] ?? 0) > 0);
+      usable.forEach((id, i) => void a.eval(`__upclass.hotbar.place("${i + 1}", ${JSON.stringify(id)})`));
+      keys = usable.map((id, i) => [id.split(".").slice(1).join("."), `Digit${i + 1}`, 49 + i]);
+      await sleep(300);
+    }
 
     // สกิล: รอบแรกทุกปุ่ม แล้วรอบสอง (ตั้งโล่ B คูลดาวน์ 12 วินาที: รอบสองห่างกว่านั้น)
     const skills = [];
     for (const pass of [1, 2]) {
-      for (const [key, code, vk] of SKILL_KEYS) {
+      for (const [key, code, vk] of keys) {
         const near = await closeIn(a);
         const at = await a.eval("performance.now()");
         await a.press(code, vk);
@@ -361,7 +430,7 @@ async function oneRun(run) {
 
     // หน้าต่าง: เปิดครั้งแรกและครั้งที่สอง
     const windows = [];
-    for (const pass of [1, 2]) {
+    for (const pass of WINDOWS ? [1, 2] : []) {
       for (const [key, code, vk, name] of WINDOW_KEYS) {
         const at = await a.eval("performance.now()");
         await a.press(code, vk);
@@ -372,7 +441,7 @@ async function oneRun(run) {
         await sleep(450);
       }
     }
-    return { loadMs, warm, skills, events, windows, errors: a.errors.slice(0, 8), warnings: a.warnings.slice(0, 8) };
+    return { job, loadMs, warm, hold, skills, events, windows, errors: a.errors.slice(0, 8), warnings: a.warnings.slice(0, 8) };
   } finally {
     await closeChrome(br);
     fs.rmSync(br.profile, { recursive: true, force: true });
@@ -382,7 +451,7 @@ async function oneRun(run) {
 const line = (s) => `ช้าสุด ${s.worst} ms (+${s.worstAt}) อันดับ 2 ${s.second} · ≥50 ms ${s.over50}${s.loaf ? ` · เฟรมยาว ${s.loaf.ms} ms วาด ${s.loaf.render}` : ""}`;
 
 async function main() {
-  log(`first-use.mjs · ${CLIENT} · เซิร์ฟเวอร์ ${GAME_PORT} · ${SIZE} · ${RUNS} รอบ · query "${QUERY}" · ผลที่ ${OUT}`);
+  log(`first-use.mjs · ${CLIENT} · เซิร์ฟเวอร์ ${GAME_PORT} · ${SIZE} · ${RUNS} รอบ · อาชีพ ${CLASS} · query "${QUERY}" · ผลที่ ${OUT}`);
   const runs = [];
   for (let run = 1; run <= RUNS; run++) {
     const r = await oneRun(run).catch((e) => ({ error: String(e?.stack ?? e).slice(0, 500) }));
@@ -391,6 +460,7 @@ async function main() {
       log(`รอบ ${run}: หยุด · ${r.error}`);
       continue;
     }
+    log(`รอบ ${run} อาชีพ ${r.job} · ตีค้างหลังเข้าแมพ: ${r.hold.none ? "ไม่มีมอน" : `${line(r.hold)} · ส่งคำขอตี ${r.hold.sent} ท่าของเรา ${r.hold.swings} ฮิต ${r.hold.hits} · มอน ${r.hold.typeId} ห่าง ${r.hold.distance}`}`);
     for (const s of r.skills) log(`รอบ ${run} สกิล ${s.key} ครั้งที่ ${s.pass}: ${line(s)} · ฮิต ${s.hits}${s.near ? ` · ${s.near}` : " · ไม่มีมอนใกล้"}`);
     for (const [kind, e] of Object.entries(r.events)) {
       if (!e.seen) log(`รอบ ${run} ${kind}: ไม่เกิด`);
@@ -399,7 +469,7 @@ async function main() {
     for (const w of r.windows) log(`รอบ ${run} หน้าต่าง ${w.name} (${w.key}) ครั้งที่ ${w.pass}: ${line(w)}`);
     if (r.errors.length) log(`รอบ ${run} error: ${r.errors.join(" | ")}`);
   }
-  fs.writeFileSync(path.join(OUT, "first-use.json"), JSON.stringify({ size: SIZE, query: QUERY, runs }, null, 2));
+  fs.writeFileSync(path.join(OUT, "first-use.json"), JSON.stringify({ size: SIZE, query: QUERY, class: CLASS, runs }, null, 2));
   // ผ่าน = ไม่มี error · ครั้งแรกของทุกอย่างไม่มีเฟรม ≥ 50 ms (ตัวเลขไว้เทียบ A/B ไม่ใช่เกณฑ์ตัดสินเดียว)
   const firsts = runs.flatMap((r) => [
     ...(r.skills ?? []).filter((s) => s.pass === 1).map((s) => [`สกิล ${s.key}`, s]),

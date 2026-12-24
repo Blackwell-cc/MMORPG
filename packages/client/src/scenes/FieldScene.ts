@@ -2237,7 +2237,10 @@ export class FieldScene extends Phaser.Scene {
     const faces: RestItems = { done: 0, total: this.npcs.length };
     for (const n of this.npcs) if (this.world.speakerArt?.({ x: n.x, y: n.y }) !== "loading") faces.done++;
     // (G18.12) ภาพที่จ่ายแค่ครั้งแรก: สกิลของอาชีพเรา ภาพโดน สตัน ตายของมอนชนิดในแมพ เลขดาเมจ เลเวลอัป แสงของตก
-    this.firstUse?.plan({ jobId: this.growthJob, monsterTypes: this.mapMonsterTypes() });
+    // ตัวลองอาชีพ (?archer=1 / ?mage=1) มีรหัสอาชีพเดิม (hunter-trainee) แต่เล่นด้วยท่าของอาชีพที่ลอง
+    const me = this.link.sessionId ? this.link.state?.players?.get(this.link.sessionId) : undefined;
+    const jobId = me?.archerTrial ? "archer" : me?.mageTrial ? "mage" : this.growthJob;
+    this.firstUse?.plan({ jobId, monsterTypes: this.mapMonsterTypes() });
     return restShare(this.entryPictures.items(), pictureItems(), faces, this.world.mapRestItems?.(), this.firstUse?.items());
   }
 

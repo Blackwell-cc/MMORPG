@@ -126,6 +126,8 @@ export class WarmQueue<T> {
 /** อาชีพที่มีชุดเตรียมภาพสกิล (ตามรหัส jobId ของ growth) · อาชีพอื่น/ไม่รู้ = ไม่มีงานสกิล */
 export type WarmClass = "novice" | "warrior" | "archer" | "mage";
 export function warmClassOf(jobId: string | undefined): WarmClass | undefined {
+  // hunter-trainee (TRAINEE_JOB_ID) = อาชีพเริ่มเดิมก่อนมี Novice ใช้ท่าและสกิล Warrior ทั้งชุด
+  if (jobId === "hunter-trainee") return "warrior";
   return jobId === "novice" || jobId === "warrior" || jobId === "archer" || jobId === "mage" ? jobId : undefined;
 }
 
