@@ -8,8 +8,10 @@ import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, type ChangeJobResult, type GrowthSnapshot, type LearnSkillsResult, type ResetSkillsResult } from "@upclass/shared";
-import { NOVICE_SKILL_BOOK, NOVICE_SKILLS, noviceSkillEffect } from "@upclass/shared/data/novice-skills.ts";
-import { WARRIOR_BASH, WARRIOR_BASIC_COMBO, WARRIOR_SKILL1, warriorSkillDamage } from "@upclass/shared/data/warrior.ts";
+import { NOVICE_SKILL_BOOK, NOVICE_SKILLS, noviceSkillDamage, noviceSkillEffect } from "@upclass/shared/data/novice-skills.ts";
+import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
+import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
+import { WARRIOR_BASH, WARRIOR_BASIC_COMBO, WARRIOR_SKILL1, WARRIOR_SKILLS, warriorSkillDamage } from "@upclass/shared/data/warrior.ts";
 import { createServer } from "../../src/app.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
 import { wrapNoviceLab } from "../../src/testing/novice-lab.ts";
@@ -96,6 +98,15 @@ test("G5.81 table: 3 actives + 3 passives, max rank 3, actives at least 6 MP, on
   assert.equal(def("novice.push").move, WARRIOR_BASH.moveId);
   assert.equal(def("novice.slash").cooldownMs, WARRIOR_SKILL1.cooldownMs, "slash keeps the sweep's cooldown");
   assert.equal(def("novice.push").cooldownMs, WARRIOR_BASH.cooldownMs, "push keeps the shield bash's cooldown");
+  // The skill window shows these numbers; the server deals exactly these.
+  assert.deepEqual([0, 1, 2, 3].map((r) => noviceSkillDamage("novice.slash", r)), [0, 60, 69, 78]);
+  assert.deepEqual([0, 1, 2, 3].map((r) => noviceSkillDamage("novice.push", r)), [0, 50, 60, 70]);
+  for (const id of ["novice.breath", "novice.vigor", "novice.body", "novice.calm", "warrior.skill1"]) assert.equal(noviceSkillDamage(id, 1), undefined, id);
+  // Text never points at another class's skill or move (a new player does not know them).
+  const others = [...SKILL_BY_ID.values(), ...ARCHER_SKILL_BOOK.values()].map((s) => s.name)
+    .concat(Object.values(WARRIOR_SKILLS).map((m) => m.name)).filter((n): n is string => typeof n === "string" && n.length > 2);
+  for (const s of NOVICE_SKILLS) for (const name of others) assert.ok(!s.detail.includes(name), `${s.id} text names "${name}"`);
+  assert.ok(!def("novice.slash").detail.includes("{v}") && !def("novice.push").detail.includes("{v}"), "damage is shown as a number, not {v}%");
 });
 
 test("G5.81 Novice tree: own points only, old Warrior points refunded in full, class skills locked", async () => {
@@ -129,13 +140,13 @@ test("G5.81 slash from the start: sweep move, 6 MP, 60 × rank % · old id warri
   assert.equal(rt().growth.mp, mp - def("novice.slash").mpCost);
   const sweep = warriorSkillDamage(WARRIOR_SKILL1.moveId, 1, WARRIOR_SKILL1.beats[0]!.damage);
   assert.equal(sweep, 60);
-  assert.deepEqual(pendingOf(room, action!.actionId).map((h) => h.baseDamage), [Math.round(sweep * noviceSkillEffect("novice.slash", 1) / 100)]);
+  assert.deepEqual(pendingOf(room, action!.actionId).map((h) => h.baseDamage), [60]);
   assert.equal(rt().skillReadyAt.get(WARRIOR_SKILL1.moveId), action!.startedAt + def("novice.slash").cooldownMs);
   idle(room, 2000);
   rt().growth.record.skillsLearned["novice.slash"] = 2; // rank 3
   const again = await attack(room, p, { kind: "skill", skillId: "warrior.skill1" });
   assert.equal(again.action?.moveId, WARRIOR_SKILL1.moveId);
-  assert.deepEqual(pendingOf(room, again.action!.actionId).map((h) => h.baseDamage), [Math.round(sweep * 130 / 100)]);
+  assert.deepEqual(pendingOf(room, again.action!.actionId).map((h) => h.baseDamage), [78]);
 });
 
 test("G5.81 push: shield bash move, 8 MP, 50 × rank %, bash cooldown", async () => {
@@ -144,8 +155,7 @@ test("G5.81 push: shield bash move, 8 MP, 50 × rank %, bash cooldown", async ()
   const { action } = await attack(room, p, { kind: "skill", skillId: "novice.push" });
   assert.equal(action?.moveId, WARRIOR_BASH.moveId);
   assert.equal(rt().growth.mp, mp - def("novice.push").mpCost);
-  const bash = warriorSkillDamage(WARRIOR_BASH.moveId, 1, WARRIOR_BASH.beats[0]!.damage);
-  assert.deepEqual(pendingOf(room, action!.actionId).map((h) => h.baseDamage), [Math.round(bash * noviceSkillEffect("novice.push", 3) / 100)]);
+  assert.deepEqual(pendingOf(room, action!.actionId).map((h) => h.baseDamage), [70]);
   assert.equal(rt().skillReadyAt.get(WARRIOR_BASH.moveId), action!.startedAt + WARRIOR_BASH.cooldownMs);
 });
 

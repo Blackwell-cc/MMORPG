@@ -83,7 +83,7 @@ import { noviceDefenseFactor, noviceClassOf, monsterArmorFactor } from "@upclass
 import { attackRate, castTimeFactor, speedsUp } from "@upclass/shared/rules/attack-speed.ts";
 import { changeFirstClass } from "../growth/change-job.ts";
 import { resetSkillPoints } from "../growth/skill-reset.ts";
-import { NOVICE_SKILL_BOOK } from "@upclass/shared/data/novice-skills.ts";
+import { NOVICE_SKILL_BOOK, noviceSkillDamage } from "@upclass/shared/data/novice-skills.ts";
 import { isClassSkill, NOVICE_BREATH, NOVICE_SLASH, NOVICE_VIGOR, noviceSkillForMove } from "@upclass/shared/rules/novice-skills.ts";
 import { seatMpRegen } from "../growth/combat-stats.ts";
 // (ลูกทีม ก 14 ธ.ค. ขั้น 2) มานาและ Job EXP จากการล่า · ตัวเลขอยู่ใน data/growth.ts
@@ -1268,8 +1268,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         bash ? 0 : WARRIOR_COMBAT.reachTolerance) : undefined;
       const angle = target ? angleTo(p, target) : aimAngle;
       const novice = rt.growth.noviceTree ? noviceSkillForMove(move.moveId) : undefined;
-      // (G5.81) ฟันฉับ/โล่ผลัก: เปอร์เซ็นต์ของท่าเดิมที่ระดับ 1 (ดาบกวาด 60 · กระแทกโล่ 50) ตามระดับสกิล Novice
-      const baseDamage = novice ? Math.round(warriorSkillDamage(move.moveId, 1, move.beats[0]?.damage ?? 0) * this.noviceEffect(rt, novice.id) / 100)
+      // (G5.81) ฟันฉับ/โล่ผลัก: ดาเมจตามตาราง Novice (ฟังก์ชันเดียวกับที่หน้าต่างสกิลโชว์)
+      const baseDamage = novice ? noviceSkillDamage(novice.id, rank) ?? 0
         : warriorSkillDamage(move.moveId, rank, move.beats[0]?.damage ?? 0);
       p.facing = angle;
       rt.comboIndex = null;
