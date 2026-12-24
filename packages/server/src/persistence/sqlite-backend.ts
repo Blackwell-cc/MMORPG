@@ -42,7 +42,9 @@ import { noviceModeOn } from "../growth/novice-mode.ts";
 export const STARTER_ARMS_REWARD = "starter-kit:novice-arms:v1";
 /** (G7.106) One class weapon per character, at the class change or at the next login of an older class character. */
 export const CLASS_ARM_REWARD = "starter-kit:class-arm:v1";
-import { CLASS_ARMS, ITEM, STARTER_ARMS } from "@upclass/shared/data/items.ts";
+/** (G7.116) Receipt of the one-time starter potions. */
+export const STARTER_POTIONS_REWARD = "starter-kit:potions:v1";
+import { CLASS_ARMS, ITEM, ITEM_TYPES, STARTER_ARMS, STARTER_POTIONS } from "@upclass/shared/data/items.ts";
 import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import { FIRST_CLASSES, NOVICE } from "@upclass/shared/data/novice.ts";
@@ -265,6 +267,7 @@ class SqliteSaveBackend implements SaveBackend {
         this.#starterArms(playerId,now);
         const job=this.#q.jobOf.get(playerId);
         if(job)this.#classArm(playerId,str(job,"job_id"),now);
+        this.#starterPotions(playerId,now);
       }
       return found?toProgress(found):{ playerId, name, level: 1, exp: 0 };
     });
@@ -309,6 +312,17 @@ class SqliteSaveBackend implements SaveBackend {
       if(p.wear)this.#q.insertEquipped.run(playerId,p.slot,stackId,p.id,0,now,now,null);
       else this.#q.insertStack.run(stackId,playerId,p.id,1,now,null);
     }
+  }
+
+  // (G7.116 เจ้าของสั่ง 25 ธ.ค. 2026) Starter potions, once per character, new or old. They join a stack that has room.
+  // A bag without room for all of them defers the whole grant to a later login, with no receipt. No schema change.
+  #starterPotions(playerId:string,now:number):void{
+    const plan=STARTER_POTIONS.map(([id,qty])=>
+      ({id,qty,rules:{maxBagStacks:BAG_MAX_STACKS,maxStackQty:ITEM_TYPES[id]!.maxStack,stackable:true}}));
+    const slots=plan.filter(p=>!this.#q.mergeTarget.get(playerId,p.id,p.rules.maxStackQty-p.qty)).length;
+    if(int(this.#q.countStacks.get(playerId)!,"n")+slots>BAG_MAX_STACKS)return;
+    if(!Number(this.#q.insertReward.run(playerId,STARTER_POTIONS_REWARD,0,now).changes))return;
+    for(const p of plan)if(!this.#addToBag(playerId,p.id,p.qty,p.rules))throw new Error("Starter potions do not fit");
   }
 
   // (G7.106 แชมป์ 24 ธ.ค. 2026) A new Archer or Mage gets one bow or staff. Runs inside the class change (or login)
