@@ -2,6 +2,7 @@
 // Novice ต่ำกว่า Lv 10 = ล่าให้ถึง Lv 10 · Novice Lv 10 = เลือกอาชีพ (C) · มีอาชีพแล้ว = แมพที่มอนเลเวลพอดีตัว
 // ไคลเอนต์ล้วน ไม่บันทึกอะไร · จุดหมายใช้จุดเกิดมอนและจุดเกิดของแมพที่มีอยู่แล้ว
 import { MAIN_QUEST_SITES, type MainQuestPoint } from "@upclass/shared/data/main-quests.ts";
+import { MEADOW_QUEST_SITE_AT } from "@upclass/shared/data/meadow-packs.ts";
 import { AMBER_TYPES, CAMP_TYPES, FOREST_TYPES, MILL_TYPES, STAIRS_TYPES, TOWER_TYPES } from "@upclass/shared/data/forest-monsters.ts";
 import { layoutForMap, roomForMap } from "@upclass/shared/data/world.ts";
 import { FIRST_MAP } from "@upclass/shared";
@@ -27,10 +28,12 @@ export const FARM_MAPS: readonly FarmMap[] = [
 ];
 
 /** จุดเกิดในทุ่งใบอ่อนที่มอนเลเวลเท่าเรา (ได้ EXP เต็ม ไม่แรงเกินตัว) · ไม่มีเท่ากัน = ตัวที่สูงสุดที่ไม่เกินเรา */
-export function meadowSpot(level: number): (typeof MAIN_QUEST_SITES)[number] | undefined {
+export function meadowSpot(level: number): { id: string; key: string; level: number; x: number; y: number } | undefined {
   const ok = MAIN_QUEST_SITES.filter(s => s.level <= level);
   const best = Math.max(...ok.map(s => s.level));
-  return ok.find(s => s.level === best) ?? MAIN_QUEST_SITES[0];
+  const site = ok.find(s => s.level === best) ?? MAIN_QUEST_SITES[0];
+  // (G6.92) จุดเควสย้ายเข้ากลุ่มแล้ว: ตำแหน่งที่มอนอยู่จริง
+  return site && { ...site, ...MEADOW_QUEST_SITE_AT[site.id] };
 }
 
 /** แมพที่เปิดอยู่และมีมอนเลเวลครอบเรา · หลายแมพ = แมพที่มอนเริ่มสูงสุด (แมพใหม่กว่า) · ไม่มี = แมพที่ใกล้เลเวลที่สุด */

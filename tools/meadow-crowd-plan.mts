@@ -11,7 +11,7 @@
 //   ชนิด: ใกล้ประตูหมู่บ้านสลับสไลม์ใบไม้ (บทสอนล่าแรก) กับเห็ด Lv ไม่เกิน 3 (เควสหลักแรก) · ที่อื่นเป็นชนิดที่มีจุดเดิมอยู่ใกล้ที่สุดและมีเลเวลนั้น
 // (G6.78) ตัววางย้ายไป packages/shared/src/data/field-crowd.ts (planCrowd ใช้ได้ทุกแมพ) · ข้อมูลของทุ่งอยู่ใน meadowCrowdInput · ผลเท่าเดิมทุกตัว
 // (G6.92 แชมป์ ทีม G 25 ธ.ค. 2026) เจ้าของขอมอนเกาะกลุ่ม มากขึ้น เว้นเส้นทางเดิน: ใช้ตัววางกลุ่ม field-packs.ts (planPacks + meadowPackInput)
-// พิมพ์ MEADOW_PACKS แล้ววางลง meadow-crowd.ts แทนรายการเดิม · ท้ายรายการพิมพ์จำนวน ระยะห่างกลุ่ม ระยะในกลุ่ม ห่างถนน ตามชนิดและเลเวล
+// พิมพ์ MEADOW_PACKS แล้ววางลง packages/shared/src/data/meadow-packs.ts แทนรายการเดิม · ท้ายรายการพิมพ์จำนวน ระยะห่างกลุ่ม ระยะในกลุ่ม ห่างถนน ตามชนิดและเลเวล
 //   node --import tsx tools/meadow-crowd-plan.mts [--json ไฟล์]
 import { writeFileSync } from "node:fs";
 import { planPacks } from "../packages/shared/src/data/field-packs.ts";

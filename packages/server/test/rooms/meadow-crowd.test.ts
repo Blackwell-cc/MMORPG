@@ -14,6 +14,7 @@ import {
 import { meadowVariants } from "@upclass/shared/data/meadow-levels.ts";
 import { planPacks, ROAD_REACH, roadGapOf } from "@upclass/shared/data/field-packs.ts";
 import { MEADOW_ROADS } from "@upclass/shared/data/meadow-roads.ts";
+import { MEADOW_QUEST_SITE_AT } from "@upclass/shared/data/meadow-packs.ts";
 import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import { isBlocked } from "@upclass/shared/rules/collision.ts";
 import { createServer } from "../../src/app.ts";
@@ -123,6 +124,16 @@ test("(G6.92) เลเวลและเควส: ใกล้ประตู�
     const have = ALL.filter((s) => s.key === n.key && s.level >= n.min && s.level <= n.max).length;
     assert.ok(have >= n.count, `${n.key} Lv ${n.min}–${n.max}: ${have} < ${n.count}`);
   }
+});
+
+test("(G6.92) เป้าเควสล่าและจุดล่าถัดไปชี้ตำแหน่งที่วางจริงของจุดเควส (ในกลุ่ม) ไม่ใช่จุดเดิมของ Codex", () => {
+  assert.equal(Object.keys(MEADOW_QUEST_SITE_AT).length, MAIN_QUEST_SITES.length);
+  for (const site of MAIN_QUEST_SITES) {
+    const placed = MEADOW_PACK_SITES.find((s) => s.id === site.id)!;
+    assert.deepEqual(MEADOW_QUEST_SITE_AT[site.id], { x: placed.x, y: placed.y }, site.id);
+  }
+  // ตัวอย่างจากรอบเล่น: ปูหิน m17 ย้ายจาก 4130,2770 เข้ากลุ่มปู
+  assert.notDeepEqual(MEADOW_QUEST_SITE_AT.m17, { x: 4130, y: 2770 });
 });
 
 test("(G6.92) ตัววางกลุ่ม (field-packs.ts) ให้ MEADOW_PACKS เท่าเดิมทุกตัว ทุกค่า ลำดับเดิม", () => {
