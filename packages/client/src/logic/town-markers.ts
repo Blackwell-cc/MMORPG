@@ -35,9 +35,12 @@ export interface ShownMarker {
 /** จุดเท้าในข้อมูลภาพกับในเซิร์ฟเวอร์คลาดกันได้เท่านี้ (พิกเซลโลก) */
 const SAME_SPOT = 4;
 
+/** (G10.64) ความสูงป้ายของคนที่ manifest ไม่มีป้ายให้ (ไค ลูน่า) · เท่าป้ายคนทุกป้ายในเมือง v69 */
+export const PERSON_PLATE_LIFT = 167;
+
 export function shownMarkers(
   markers: readonly MarkerSpec[],
-  npcs: readonly Pick<NpcDef, "id" | "name" | "role" | "x" | "y">[],
+  npcs: readonly (Pick<NpcDef, "id" | "name" | "role" | "x" | "y"> & { ownPlate?: true })[],
   links: readonly MapLink[],
 ): ShownMarker[] {
   const out: ShownMarker[] = [];
@@ -51,6 +54,12 @@ export function shownMarkers(
     const npc = npcs.find((n) => n.role !== "ambient" && Math.abs(n.x - m.x) <= SAME_SPOT && Math.abs(n.y - m.y) <= SAME_SPOT);
     if (!npc) continue;
     out.push({ kind: npc.role === "board" ? "interact" : "talk", label: npc.name, x: m.x, y, npcId: npc.id });
+  }
+  // (G10.64 แชมป์) คนที่ข้อมูลบอกว่าภาพเมืองไม่มีป้ายให้ (ownPlate: ไค ลูน่า): ป้ายชื่อแบบเดียวกับคนอื่น
+  // คนอื่นยังต้องตรงป้ายใน manifest (ตรวจภาพกับข้อมูลคลาดกัน) ไม่ได้ป้ายสำรอง
+  for (const npc of npcs) {
+    if (!npc.ownPlate || npc.role !== "talk" || out.some((t) => t.npcId === npc.id)) continue;
+    out.push({ kind: "talk", label: npc.name, x: npc.x, y: npc.y - PERSON_PLATE_LIFT, npcId: npc.id });
   }
   return out;
 }
