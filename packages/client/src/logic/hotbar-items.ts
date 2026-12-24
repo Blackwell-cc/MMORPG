@@ -4,7 +4,7 @@ import { playerSlot } from "./player-slot.ts";
 // ยาหมดแล้วช่องยังจำไว้แต่จาง · จำตามตัวละครบนเซิร์ฟเวอร์เป็นงานทีหลัง
 //
 // (ลูกทีม ง เฟส 2 สกิลบนแถบลัด 14 ธ.ค. · หัวหน้าอนุมัติแผน) แถบลัด 8 ช่อง ปุ่ม 1–8 ตามแบบ V48 ของ Codex
-// - ช่องหนึ่งมีของได้อย่างเดียว: ยา (เฉพาะ 3–7 ตามที่เจ้าของเลือก) หรือสกิล (ช่องไหนก็ได้ 1–8)
+// - ช่องหนึ่งมีของได้อย่างเดียว: ยาหรือสกิล ช่องไหนก็ได้ 1–8 (G2.12 เจ้าของสั่ง 25 ธ.ค. เลิกจำกัดยาไว้ 3–7)
 // - สกิลที่วางได้ = เรียนแล้ว เป็นท่ากดใช้ (active / buff ไม่ใช่ติดตัว) และมีในเกมแล้ว (วันนี้มีแค่ดาบกวาด)
 // - ค่าเริ่มต้น: ช่อง 1 = ดาบกวาด (กดเลข 1 ใช้ · G2.12 เลิกปุ่ม Q) · 3–7 = ยาที่เคยวางไว้ (ย้ายมาจากที่เก็บเดิม)
 // - ยังไม่มีหน้าต่างสกิลให้ลากกลับ (ทีม ค ทำ) จึงกันสกิลหลุดออกจากแถบ (keepSkills) ไม่งั้นผู้เล่นเสียท่าไปถาวรในเครื่องนี้
@@ -18,13 +18,15 @@ import { WARRIOR_SKILL1 } from "@upclass/shared/data/warrior.ts";
 import { cooldownFace, type CooldownFace } from "../art/hud/hud-math.ts";
 import { countOf } from "./potion.ts";
 
-/** ปุ่มของช่องที่ใส่ยาได้ (ตรงกับตัวเลขบนแถบลัด V34) */
-export const ITEM_SLOT_KEYS = ["3", "4", "5", "6", "7"] as const;
-export type ItemSlotKey = (typeof ITEM_SLOT_KEYS)[number];
-
 /** (เฟส 2) ปุ่มของทั้ง 8 ช่องบนแถบลัด (V48: 1–8) */
 export const HOTBAR_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8"] as const;
 export type HotbarKey = (typeof HOTBAR_KEYS)[number];
+
+/** ปุ่มของช่องที่ใส่ยาได้ · (G2.12 เจ้าของสั่ง 25 ธ.ค.) ทุกช่อง 1–8 (เดิมร้านยารอบ 2 ใช้แค่ 3–7) */
+export const ITEM_SLOT_KEYS = HOTBAR_KEYS;
+export type ItemSlotKey = HotbarKey;
+/** ช่องของที่เก็บเดิม (ร้านยารอบ 2 เก็บแค่ 3–7) · อ่านที่เก็บเดิมด้วยช่องเหล่านี้เท่านั้น ของในช่องอื่นของที่เก็บเดิมเป็นค่าเสีย */
+const OLD_ITEM_SLOT_KEYS = ["3", "4", "5", "6", "7"] as const;
 
 /** ที่เก็บเดิมของร้านยารอบ 2 (เฉพาะยา 3–7) · เฟส 2 อ่านครั้งเดียวตอนยังไม่มีที่เก็บใหม่ ไม่เขียนทับ ไม่ลบ */
 export const HOTBAR_ITEMS_KEY = "upclass.hotbarItems";
@@ -42,7 +44,7 @@ export function isHotbarKey(key: string): key is HotbarKey {
   return (HOTBAR_KEYS as readonly string[]).includes(key);
 }
 
-/** วางของชนิดนี้ที่ช่องนี้ได้ไหม: เฉพาะช่อง 3–7 และของที่กดใช้ได้ (ยา) */
+/** วางของชนิดนี้ที่ช่องนี้ได้ไหม: ช่อง 1–8 และของที่กดใช้ได้ (ยา) */
 export function canAssign(key: string, itemTypeId: string | undefined): key is ItemSlotKey {
   return isItemSlotKey(key) && typeof itemTypeId === "string" && consumableOf(itemTypeId) !== undefined;
 }
@@ -73,7 +75,7 @@ export const MAGE_FILL_ORDER: readonly string[] = (() => {
   const attack = (id: string) => { const a = trialMageAttack(id); return a !== undefined && !a.support; };
   return [...placeable.filter((s) => attack(s.id)), ...placeable.filter((s) => !attack(s.id))].map((s) => s.id);
 })();
-/** (G5.79) ช่องที่ Mage ได้สกิลลงก่อน: 1 2 8 แล้วช่องยา 3–7 (ช่องยาเหลือให้ยานานที่สุด) */
+/** (G5.79) ช่องที่ Mage ได้สกิลลงก่อน: 1 2 8 แล้ว 3–7 (ช่องยาเดิมของผู้เล่นเก่า เหลือให้ยานานที่สุด) · ช่องที่มีของอยู่แล้วข้าม */
 export const MAGE_FILL_KEYS = ["1", "2", "8", "3", "4", "5", "6", "7"] as const;
 
 /** (G5.77) อาชีพที่แถบลัดต้องรู้จากเซิร์ฟเวอร์ (Archer และ Mage ที่ได้จากการเปลี่ยนอาชีพ Novice) */
@@ -151,7 +153,7 @@ export class HotbarItems {
    * (G5.77 แชมป์) ตัวละครที่เปลี่ยนอาชีพเป็น Archer หรือ Mage แล้ว: ใช้แถบของอาชีพนั้น
    * ช่องจาก ?archer=1 หรือ ?mage=1 (ตัวลองชุด ตัวทดลอง) ใช้แบบเดิมทุกอย่าง ไม่เปลี่ยน
    * แถบเก็บแยกที่ upclass.hotbar.job.<อาชีพ>.<ช่อง> ที่เก็บเดิม upclass.hotbar ของ Warrior และ Novice ไม่ถูกเขียนทับ
-   * ครั้งแรกเริ่มจากแถบเดิม: เก็บยาทุกช่อง (3–7) และสกิลของอาชีพนี้ ทิ้งสกิล Warrior ที่ใช้ไม่ได้ (เช่นดาบกวาดช่อง 1)
+   * ครั้งแรกเริ่มจากแถบเดิม: เก็บยาทุกช่อง และสกิลของอาชีพนี้ ทิ้งสกิล Warrior ที่ใช้ไม่ได้ (เช่นดาบกวาดช่อง 1)
    * Archer เติมสามท่าเริ่มต้นต่อด้วย syncArcher (ช่องว่างเท่านั้น) · (G5.79) Mage เติมสกิลที่เรียนแล้วด้วย syncMage (ช่องว่างเท่านั้น)
    * ตัว ?mage=1 ยังไม่เติมเอง (ไม่ผ่าน setJob)
    * คืน true เมื่อเปลี่ยนแถบ
@@ -310,7 +312,7 @@ export class HotbarItems {
     return true;
   }
 
-  /** ย้ายของจากช่อง from ไปช่อง to · ช่อง to มีของอยู่ = สลับกัน · สลับแล้วยาหลุดจาก 3–7 = ไม่ทำ (false) */
+  /** ย้ายของจากช่อง from ไปช่อง to · ช่อง to มีของอยู่ = สลับกัน · ยาและสกิลอยู่ได้ทุกช่อง 1–8 */
   move(from: string, to: string): boolean {
     if (!isHotbarKey(from) || !isHotbarKey(to) || from === to) return false;
     const moving = this.slots[from];
@@ -414,14 +416,14 @@ export function parseItemSlots(raw: string | null | undefined): ItemSlots {
   const data = parseObject(raw);
   if (!data) return {};
   const out: ItemSlots = {};
-  for (const key of ITEM_SLOT_KEYS) {
+  for (const key of OLD_ITEM_SLOT_KEYS) {
     const v = data[key];
     if (typeof v === "string" && canAssign(key, v)) out[key] = v;
   }
   return out;
 }
 
-/** (เฟส 2) ค่าเริ่มต้น: ช่อง 1 = ดาบกวาด + ยาจากที่เก็บเดิม (ช่อง 3–7 เดิม) */
+/** (เฟส 2) ค่าเริ่มต้น: ช่อง 1 = ดาบกวาด + ยาจากที่เก็บเดิม (ที่เก็บเดิมมีแค่ช่อง 3–7) */
 export function defaultHotbar(oldItemsRaw: string | null | undefined): HotbarLayout {
   const out: HotbarLayout = { "1": { kind: "skill", id: DEFAULT_SKILL_ID } };
   for (const [key, id] of Object.entries(parseItemSlots(oldItemsRaw)) as [ItemSlotKey, string][]) out[key] = { kind: "item", id };

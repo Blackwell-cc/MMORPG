@@ -1,4 +1,4 @@
-// แถบลัดเฟส 2 (ลูกทีม ง 14 ธันวาคม 2026): ช่อง 1–8 รับสกิล · ยาเฉพาะ 3–7 (เจ้าของเลือก) · ย้ายที่เก็บเดิมมาให้ยาที่วางไว้อยู่ต่อ
+// แถบลัดเฟส 2 (ลูกทีม ง 14 ธันวาคม 2026): ช่อง 1–8 รับสกิล · (G2.12 เจ้าของสั่ง 25 ธ.ค.) ยาก็ทุกช่อง 1–8 · ย้ายที่เก็บเดิมมาให้ยาที่วางไว้อยู่ต่อ
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SKILLS } from "@upclass/shared/data/growth.ts";
@@ -80,13 +80,18 @@ test("วางสกิล: ช่องไหนก็ได้ 1–8 · ม�
   assert.deepEqual(h.entries(), { "3": skill(SWEEP) });
 });
 
-test("ยา: เฉพาะ 3–7 · ช่องที่มีสกิล (ยังไม่มีหน้าต่างสกิล) วางยาทับไม่ได้ · บอกเหตุผล", () => {
+test("(G2.12) ยา: ทุกช่อง 1–8 · ช่องที่มีสกิล วางยาทับไม่ได้ (keepSkills) · บอกเหตุผล", () => {
   const h = new HotbarItems(memory());
-  assert.equal(h.assignBlock("1", S), "potion-keys");
-  assert.equal(h.assignBlock("8", S), "potion-keys");
+  assert.equal(h.assignBlock("1", S), "skill-kept", "ช่อง 1 มีดาบกวาด");
+  assert.equal(h.assignBlock("2", S), undefined);
+  assert.equal(h.assignBlock("8", S), undefined);
+  assert.equal(h.assignBlock("9", S), "potion-keys");
   assert.equal(h.assignBlock("3", ITEM.slimeJelly), "not-usable");
   assert.equal(h.assignBlock("3", S), undefined);
   assert.equal(h.assign("1", S), false);
+  assert.ok(h.assign("2", S), "ยาลงช่อง 2 ได้");
+  assert.ok(h.assign("8", M), "ยาลงช่อง 8 ได้");
+  assert.ok(h.clear("2") && h.clear("8"));
   assert.ok(h.move("1", "5"));
   assert.equal(h.assignBlock("5", S), "skill-kept");
   assert.equal(h.assign("5", S), false);
@@ -96,19 +101,24 @@ test("ยา: เฉพาะ 3–7 · ช่องที่มีสกิล (
   assert.deepEqual(h.entries(), { "5": item(S) });
 });
 
-test("ลากช่องต่อช่อง: ย้าย/สลับ · สลับแล้วยาจะไปอยู่ 1 / 2 / 8 = ไม่ทำ", () => {
+test("(G2.12) ลากช่องต่อช่อง: ย้าย/สลับได้ทุกช่อง 1–8 ทั้งยาและสกิล", () => {
   const h = new HotbarItems(memory());
   h.assign("3", S);
   h.assign("4", M);
-  assert.equal(h.move("1", "3"), false, "สกิล↔ยา: ยาจะไปช่อง 1");
-  assert.equal(h.move("3", "1"), false, "ยาไปช่อง 1");
-  assert.equal(h.move("3", "8"), false, "ยาไปช่อง 8 ที่ว่าง");
   assert.equal(h.move("3", "3"), false);
   assert.equal(h.move("2", "5"), false, "ต้นทางว่าง");
-  assert.deepEqual(h.entries(), { "1": skill(SWEEP), "3": item(S), "4": item(M) });
-  assert.ok(h.move("1", "5"), "สกิลไปช่องยาที่ว่าง");
-  assert.ok(h.move("5", "3"), "สกิล↔ยา ภายใน 3–7 สลับได้");
-  assert.deepEqual(h.entries(), { "3": skill(SWEEP), "4": item(M), "5": item(S) });
+  assert.equal(h.move("3", "9"), false, "ช่องผิด");
+  assert.ok(h.move("1", "3"), "สกิล↔ยา: ยาไปช่อง 1 ได้");
+  assert.deepEqual(h.entries(), { "1": item(S), "3": skill(SWEEP), "4": item(M) });
+  assert.ok(h.move("1", "8"), "ยาไปช่อง 8 ที่ว่าง");
+  assert.ok(h.move("4", "2"), "ยาไปช่อง 2 ที่ว่าง");
+  assert.deepEqual(h.entries(), { "2": item(M), "3": skill(SWEEP), "8": item(S) });
+  assert.ok(h.move("3", "1") && h.move("2", "4") && h.move("8", "5"));
+  assert.deepEqual(h.entries(), { "1": skill(SWEEP), "4": item(M), "5": item(S) });
+  assert.ok(h.move("1", "5"), "สกิล↔ยา");
+  assert.ok(h.move("5", "3"), "สกิลไปช่องว่าง");
+  assert.deepEqual(h.entries(), { "1": item(S), "3": skill(SWEEP), "4": item(M) });
+  assert.ok(h.move("1", "5"));
   assert.ok(h.move("3", "2"));
   assert.ok(h.move("4", "5"), "ยา↔ยา");
   assert.deepEqual(h.entries(), { "2": skill(SWEEP), "4": item(S), "5": item(M) });
@@ -126,7 +136,7 @@ test("ลากออก: ยาออกได้ · สกิลออกไ�
   assert.equal(h.keyOfSkill(SWEEP), undefined);
 });
 
-test("อ่านที่เก็บใหม่: ช่องผิด ยานอก 3–7 สกิลวางไม่ได้ ของซ้ำ ทิ้งไป · อ่านไม่ออก = ใช้ค่าเริ่มต้น · {} = ว่างจริง", () => {
+test("อ่านที่เก็บใหม่: ช่องผิด สกิลวางไม่ได้ ของซ้ำ ทิ้งไป (G2.12 ยาช่องไหนก็ได้) · อ่านไม่ออก = ใช้ค่าเริ่มต้น · {} = ว่างจริง", () => {
   const raw = JSON.stringify({
     "1": skill(SWEEP),
     "2": item(S),
@@ -139,7 +149,7 @@ test("อ่านที่เก็บใหม่: ช่องผิด ย�
     "9": item(M),
     Q: skill(SWEEP),
   });
-  assert.deepEqual(parseHotbar(raw), { "1": skill(SWEEP), "3": item(S) });
+  assert.deepEqual(parseHotbar(raw), { "1": skill(SWEEP), "2": item(S) }, "ยาซ้ำ เก็บช่องแรก");
   for (const bad of [null, undefined, "", "{", "[]", "null", "5"]) assert.equal(parseHotbar(bad), undefined, String(bad));
   assert.deepEqual(parseHotbar("{}"), {});
   assert.deepEqual(new HotbarItems(memory({ [HOTBAR_LAYOUT_KEY]: "{" })).entries(), { "1": skill(SWEEP) });

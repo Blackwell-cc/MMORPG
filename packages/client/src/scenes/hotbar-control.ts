@@ -86,7 +86,7 @@ export class HotbarControl {
     } else if (d.from === "skill") {
       ok = this.place(d.to, d.skillId);
     } else {
-      // ช่องต่อช่อง: ย้าย/สลับ · สลับแล้วยาจะไปอยู่ 1 / 2 / 8 = ไม่ทำ
+      // ช่องต่อช่อง: ย้าย/สลับ (ยาและสกิลอยู่ได้ทุกช่อง 1–8 · G2.12)
       ok = slots.move(d.from, d.to);
       if (!ok && d.from !== d.to) hud.notice(TH.hotbar.potionKeys, "warn");
     }

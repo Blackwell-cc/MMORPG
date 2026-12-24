@@ -371,7 +371,7 @@ export class ArtHud implements HudView {
   private perfKey = "";
   private tipSlot = -1;
   private layoutNow?: HudLayout;
-  /** (ร้านยารอบ 2) ยาบนช่อง 3–7 ตามปุ่ม · ลากจากกระเป๋า/ช่อง (ui/hotbar-drag.ts) */
+  /** (ร้านยารอบ 2) ยาบนช่อง 1–8 ตามปุ่ม (G2.12) · ลากจากกระเป๋า/ช่อง (ui/hotbar-drag.ts) */
   private itemFaces = new Map<string, ItemSlotFace>();
   private itemFacesKey = "";
   private itemDropHandler: ((drop: { from: string; itemTypeId: string; to: string | undefined }) => void) | undefined;
@@ -597,7 +597,7 @@ export class ArtHud implements HudView {
       maxStack: (id) => ITEM_TYPES[id]?.maxStack ?? 1,
       notice: (text, tone) => this.notice(text, tone),
     });
-    // (ร้านยารอบ 2) ลากยาจากกระเป๋า V88 ไปวางช่อง 3–7 · ของอื่นลากไม่ได้ (คลิกยังเปิดรายละเอียด)
+    // (ร้านยารอบ 2) ลากยาจากกระเป๋า V88 ไปวางช่อง 1–8 (G2.12) · ของอื่นลากไม่ได้ (คลิกยังเปิดรายละเอียด)
     // (ลูกทีม ง เฟส 2) ตัวลากเดียวกันลากสกิลด้วย: ยาไปทางเดิม (onItemSlotDrop) สกิลไป onSkillSlotDrop
     this.itemDrag = new HotbarDrag(this.root, {
       slotAt: (x, y) => this.itemSlotAt(x, y),
@@ -769,7 +769,7 @@ export class ArtHud implements HudView {
     this.hotbarDirty = true;
   }
 
-  /** (ร้านยารอบ 2) หน้าช่องยา 3–7 · วาดใหม่เมื่อเปลี่ยน (คูลดาวน์เปลี่ยนทุกเฟรมระหว่างนับ) */
+  /** (ร้านยารอบ 2) หน้าช่องยา 1–8 · วาดใหม่เมื่อเปลี่ยน (คูลดาวน์เปลี่ยนทุกเฟรมระหว่างนับ) */
   setItemSlots(faces: ItemSlotFace[]): void {
     const key = faces.map((f) => `${f.key}|${f.itemTypeId}|${f.count}|${f.dim ? 1 : 0}|${cooldownKey(f.cooldown)}`).join(";");
     if (key === this.itemFacesKey) return;

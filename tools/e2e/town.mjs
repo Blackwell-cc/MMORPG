@@ -2605,7 +2605,7 @@ async function stepUsePotion(page) {
     const p0 = await potionsOf(page);
     const m0 = await potionsOf(page, POTION_M);
     if (p0 < 1 || m0 < 1) throw new Error(`ยาเล็ก ${p0} กลาง ${m0} (ข้อ 8p ต้องผ่านก่อน)`);
-    // ลากจากกระเป๋าไปช่อง 3 และ 4 · ลากยาไปช่อง 1 (ดาบกวาด · เฟส 2 ยาเฉพาะ 3–7) ไม่รับ
+    // ลากจากกระเป๋าไปช่อง 3 และ 4 · ลากยาไปช่อง 1 (มีดาบกวาด · ช่องที่มีสกิลไม่รับยา · G2.12 ยาวางช่องว่างได้ทุกช่อง) ไม่รับ
     await dragPotionToSlot(page, POTION, "3");
     await dragPotionToSlot(page, POTION_M, "4");
     const qBefore = await hotSlot(page, "1");

@@ -1,6 +1,6 @@
 import { playerSlot } from "../src/logic/player-slot.ts";
 // ร้านยารอบ 2: ช่องลัด 3–7 ใส่ยาที่ลากมาเอง · เพิ่มโดยหัวหน้า 14 ธันวาคม 2026
-// รับเฉพาะยาที่ช่อง 3–7 (Shift / คลิก / Q ไม่รับ) · ย้าย สลับ ลากออก · จำนวนรวมทุกกอง หมดแล้วจาง · คูลดาวน์ร่วม · จำในเครื่องนี้
+// (G2.12 เจ้าของสั่ง 25 ธ.ค.) รับยาทุกช่อง 1–8 (Shift / คลิก / Q ไม่รับ) · ย้าย สลับ ลากออก · จำนวนรวมทุกกอง หมดแล้วจาง · คูลดาวน์ร่วม · จำในเครื่องนี้
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CONSUMABLES } from "@upclass/shared/data/consumables.ts";
@@ -17,10 +17,10 @@ function memory(initial?: string) {
   return { data, getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
 }
 
-test("ช่องที่รับยา: เฉพาะ 3–7 · ช่อง Shift / คลิก / Q / 1 / 2 / 8 ไม่รับ · ของที่ไม่ใช่ยา (เยลลี่ เหรียญ) ไม่รับ", () => {
-  assert.deepEqual([...ITEM_SLOT_KEYS], ["3", "4", "5", "6", "7"]);
+test("(G2.12) ช่องที่รับยา: ทุกช่อง 1–8 · ช่อง Shift / คลิก / Q / 0 / 9 ไม่รับ · ของที่ไม่ใช่ยา (เยลลี่ เหรียญ) ไม่รับ", () => {
+  assert.deepEqual([...ITEM_SLOT_KEYS], ["1", "2", "3", "4", "5", "6", "7", "8"]);
   for (const key of ITEM_SLOT_KEYS) for (const t of [S, M, L]) assert.equal(canAssign(key, t), true, `${key} ${t}`);
-  for (const key of ["Shift", "SHIFT", "คลิก", "Q", "1", "2", "8", "", "dash", "basic", "skill1"]) assert.equal(canAssign(key, S), false, key);
+  for (const key of ["Shift", "SHIFT", "คลิก", "Q", "0", "9", "", "dash", "basic", "skill1"]) assert.equal(canAssign(key, S), false, key);
   for (const t of [ITEM.slimeJelly, ITEM.coin, "potion.unknown", undefined]) assert.equal(canAssign("3", t), false, String(t));
   const h = new HotbarItems(memory());
   assert.equal(h.assign("Q", S), false);
@@ -71,7 +71,8 @@ test("จำไว้ในเครื่องนี้: เขียนทุ
   assert.equal(store.data.has(HOTBAR_ITEMS_KEY), false);
   assert.deepEqual(new HotbarItems(store).all(), { "3": S, "6": L });
 
-  assert.deepEqual(parseItemSlots(JSON.stringify({ "3": S, Q: M, "1": L, "4": ITEM.slimeJelly, "5": 42, "7": M })), { "3": S, "7": M });
+  // ที่เก็บเดิมมีแค่ 3–7: ของในช่องอื่นของที่เก็บเดิมเป็นค่าเสีย ทิ้งไป (ไม่ทับดาบกวาดช่อง 1)
+  assert.deepEqual(parseItemSlots(JSON.stringify({ "3": S, Q: M, "1": L, "8": L, "4": ITEM.slimeJelly, "5": 42, "7": M })), { "3": S, "7": M });
   for (const raw of [null, undefined, "", "{", "[]", "null", "5"]) assert.deepEqual(parseItemSlots(raw), {}, String(raw));
 
   const broken = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } };
@@ -81,7 +82,7 @@ test("จำไว้ในเครื่องนี้: เขียนทุ
   assert.deepEqual(new HotbarItems(undefined).all(), {});
 });
 
-test("(ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP วางช่อง 3–7 ได้ · คูลดาวน์ตามกลุ่ม: ยา HP ติดคูลดาวน์ ช่องยา MP ไม่ติด (readyAt ต่อชนิด)", () => {
+test("(ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP วางช่องลัดได้ · คูลดาวน์ตามกลุ่ม: ยา HP ติดคูลดาวน์ ช่องยา MP ไม่ติด (readyAt ต่อชนิด)", () => {
   const MP = ITEM.mpPotionM;
   for (const t of [ITEM.mpPotionS, MP, ITEM.mpPotionL]) assert.equal(canAssign("4", t), true, t);
   const h = new HotbarItems(memory());
