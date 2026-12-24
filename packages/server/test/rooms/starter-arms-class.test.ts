@@ -19,7 +19,7 @@ import { setNoviceMode } from "../../src/growth/novice-mode.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { bootFreePort } from "./boot-free-port.ts";
-import { makeRoom, watch, until, newRequestId, sendAndWait } from "./helpers.ts";
+import { makeRoom, watch, until, newRequestId, sendAndWait,metTrainer } from "./helpers.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "upclass-starter-class-"));
 let server: ColyseusTestServer;
@@ -66,7 +66,7 @@ for (const jobId of ["archer", "mage"] as const) {
     p.sdk.send(C2S.noviceLab, { requestId: newRequestId(), action: "to10" });
     await until(() => room.state.players.get(p.sessionId)!.level === 10, "Lv10");
     const requestId = newRequestId(), seen = p.inventories.length;
-    p.sdk.send(C2S.changeJob, { requestId, jobId });
+    await metTrainer(room, p); p.sdk.send(C2S.changeJob, { requestId, jobId });
     p.sdk.send(C2S.changeJob, { requestId, jobId });
     await until(() => p.jobs.length === 2, "ผลเปลี่ยนอาชีพสองครั้ง");
     assert.deepEqual(p.jobs.map((j) => [j.ok, j.repeated]), [[true, false], [true, true]], JSON.stringify(p.jobs));
@@ -105,7 +105,7 @@ test("G7.107 ห้องจริง: Novice เป็น Warrior ถือด�
   const p = await enter(room, "starter-warrior-" + newRequestId());
   p.sdk.send(C2S.noviceLab, { requestId: newRequestId(), action: "to10" });
   await until(() => room.state.players.get(p.sessionId)!.level === 10, "Lv10");
-  p.sdk.send(C2S.changeJob, { requestId: newRequestId(), jobId: "warrior" });
+  await metTrainer(room, p); p.sdk.send(C2S.changeJob, { requestId: newRequestId(), jobId: "warrior" });
   await until(() => p.jobs.length === 1, "ผลเปลี่ยนอาชีพ");
   assert.equal(p.jobs[0]!.ok, true);
   assert.deepEqual(handsOf(room, p.sessionId), [SWORD, SHIELD]);

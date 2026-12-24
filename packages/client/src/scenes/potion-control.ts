@@ -132,7 +132,7 @@ export class PotionControl {
   /** ใช้ยา: ตรวจสิ่งที่รู้แน่ก่อน (บอกทันที ไม่ส่ง) แล้วส่งคำขอ · requestId ใส่ได้เพื่อทดสอบส่งซ้ำ */
   useItem(itemTypeId: string, requestId?: string): boolean {
     const { link, hud } = this.host;
-    const me = link.state?.players.get(link.sessionId);
+    const me = link.state?.players?.get(link.sessionId);
     const repeat = requestId !== undefined && this.pendingUses.has(requestId);
     const forMp = restoresMp(consumableOf(itemTypeId));
     const blocked = repeat ? undefined : useBlock({

@@ -17,7 +17,7 @@
 //   จุดเริ่ม: ทั้งกลุ่มเริ่มที่จุดเดียวกัน เลือกจุดที่ได้ EXP มากสุดระหว่างจุดโผล่ประตูเลเวลต่ำกับจุดมอนที่ล่าได้ทุกจุด (กลุ่มไปตั้งที่แคมป์มอนเอง)
 //   ถ้าเริ่มที่ประตูเท่านั้น การเลือกตัวที่ดีที่สุดทีละตัวจะติดอยู่กับมอนตัวเดี่ยวระหว่างทางและไม่ไปถึงแคมป์
 //   ผล "หลัง" จึงต่ำกว่า "ก่อน" ได้ทั้งที่มอนมีแต่เพิ่มขึ้น (G6.78 รอบ 2 ใช้กับกลุ่มด้วย · รอบ 1 ใช้กับคนเดียวเท่านั้น)
-import { FARM_CROWD, FARM_CROWD_RESPAWN_MS, farmCrowdPlans } from "../packages/shared/src/data/farm-crowd.ts";
+import { FARM_CROWD, farmCrowdPlans, farmPackDef } from "../packages/shared/src/data/farm-crowd.ts";
 import { AMBER_SITES, CAMP_SITES, FOREST_SITES, MILL_SITES, STAIRS_SITES, TOWER_SITES } from "../packages/shared/src/data/forest-monsters.ts";
 import { MAIN_QUEST_SITES } from "../packages/shared/src/data/main-quests.ts";
 import { AMBER_ROOT, CARAVAN_CAMP, FOREST_STAIRS, HOLLOWWOOD_01, WATCHTOWER, WINDMILL_BLUFF, type MapLayout } from "../packages/shared/src/data/maps.ts";
@@ -145,7 +145,8 @@ function farmSetup(layout: MapLayout, codex: readonly YoungleafSite[], name: str
   const farm = FARM_CROWD[layout.id]!;
   const old = planYoungleaf(compileCollision(layout), layout.spawn, codex);
   const before = old.map((p) => mon(p.def, p.home));
-  const after = [...old.map((p) => mon({ ...p.def, respawnMs: FARM_CROWD_RESPAWN_MS }, p.home)), ...farmCrowdPlans(layout.id).map((p) => mon(p.def, p.home))];
+  // (G6.83 G6.95) จุดเดิมที่ย้าย (ทับตัวอื่น หรือเข้าฝูง) ใช้บ้านใหม่แบบห้อง · ค่ามอนแบบห้อง (farmPackDef)
+  const after = [...old.map((p) => mon(farmPackDef(layout.id, p.def), farm.moved?.[p.id] ?? p.home)), ...farmCrowdPlans(layout.id).map((p) => mon(p.def, p.home))];
   const levels = old.map((p) => p.def.level!);
   const lo = Math.min(...levels);
   const defs = [...new Map(old.map((p) => [p.def.typeId, p.def])).values()].sort((a, b) => a.level! - b.level! || a.typeId.localeCompare(b.typeId));

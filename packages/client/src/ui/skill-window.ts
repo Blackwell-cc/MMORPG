@@ -196,6 +196,8 @@ export class SkillWindow {
       },
     });
     ui.career.onclick = () => {
+      // (แชมป์ G5.84) Novice: หน้าเส้นทางอาชีพ Novice → Warrior / Archer / Mage แทนหน้านักรบ
+      if (this.growth?.jobId === "novice" && this.actions?.openClassPath) { this.close(); this.actions.openClassPath(); return; }
       this.planPanel.hidden = true;
       this.careers.open();
     };

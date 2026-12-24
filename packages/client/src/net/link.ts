@@ -69,6 +69,8 @@ export interface FieldStateLike {
 export interface LinkEvents {
   fieldPatch: () => void;
   mainQuest: (view: MainQuestView) => void;
+  /** (G10.65) เซิร์ฟเวอร์บอกว่าคุยกับครูนาเดียแล้วหรือยัง */
+  classPath: (view: import("@upclass/shared/data/class-path-quest.ts").ClassPathView) => void;
   mainQuestResult: (result: MainQuestResult) => void;
   action: (e: ActionEvent) => void;
   mageBolt: (e: import("@upclass/shared").MageBoltEvent) => void;

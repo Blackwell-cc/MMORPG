@@ -19,6 +19,7 @@ import { emptyCollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { Point } from "@upclass/shared/rules/geometry.ts";
 import { configureFieldRoom, type FieldRoomConfig, type ManualClock } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
+import { recordClassPathTalk } from "../../src/world/world-services.ts";
 
 /** ตัวสุ่มค่าคงที่ 0.1: ไม่ติดคริติคอล (โอกาส 5%) และดรอปเยลลี่ 1 ชิ้นทุกตัว (13 ธ.ค. มอนไม่ดรอปเหรียญแล้ว) */
 export const FIXED_RANDOM = () => 0.1;
@@ -122,6 +123,16 @@ export function standUp(room: FieldRoom, player: TestPlayer): void {
 
 let requestSeq = 0;
 export const newRequestId = (prefix = "req") => `${prefix}-${++requestSeq}`;
+
+/**
+ * (G10.65 แชมป์) Novice ต้องคุยกับครูนาเดียก่อนเปลี่ยนอาชีพ (เซิร์ฟเวอร์ล็อก) · เทสต์ที่ไม่ได้ทดสอบการคุยเรียกตัวนี้ก่อนส่ง C2S.changeJob
+ * บันทึกแถวเดียวกับที่ TownRoom บันทึกตอนคุยจริง (ไม่ข้ามกฎ: แค่ทำขั้นคุยให้)
+ */
+export async function metTrainer(room: object, player: { sessionId: string }): Promise<void> {
+  const rt = (room as unknown as { runtimes: Map<string, { playerId: string }> }).runtimes.get(player.sessionId);
+  if (!rt) throw new Error("metTrainer: ไม่พบผู้เล่นในห้อง");
+  await recordClassPathTalk(rt.playerId);
+}
 
 /** ส่งข้อความแล้วรอให้ห้องจัดการเสร็จ */
 export async function sendAndWait(room: FieldRoom, player: TestPlayer, type: string, payload: unknown) {
