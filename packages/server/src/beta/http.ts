@@ -5,7 +5,7 @@
 // /beta/invite   POST {code} ตรวจรหัสก่อนเข้า (เซิร์ฟเวอร์ตรวจซ้ำตอนเข้าห้องเสมอ)
 // ที่เหลือ        ไฟล์หน้าเกมที่ build แล้ว (packages/client/dist) ไม่มีไฟล์ = 404
 // Colyseus ตอบเส้นทางของตัวเอง (/matchmake/...) ก่อน ที่เหลือจึงมาถึงที่นี่ (ตัวเลือก express ของ defineServer)
-import { createReadStream, existsSync, statSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { BETA_INFO_PATH, BETA_INVITE_PATH, type BetaInfo } from "@upclass/shared/beta.ts";
@@ -120,11 +120,56 @@ export function resolveStatic(root: string, urlPath: string): string | undefined
   }
 }
 
+/**
+ * (G9.88 ต่อ 2 · แชมป์ ทีม G 25 ธ.ค. 2026 · หัวหน้าสั่ง) รหัสเนื้อหาของโฟลเดอร์ภาพ art/<โฟลเดอร์>/ ที่ build เขียนไว้
+ * (packages/client/vite.config.ts artVersions) · หน้าเกมขอไฟล์ภาพแมพด้วย ?v=<รหัส> (src/art/world/art-version.ts)
+ * วัด 24 ธ.ค. (หัวหน้า): ไฟล์ภาพทุกไฟล์ no-cache = กลับมาทุ่งถามเซิร์ฟเวอร์ราว 70 ครั้ง ครั้งละ 145–245 ms ผ่านอุโมงค์
+ */
+export const ART_VERSIONS_FILE = "art-versions.json";
+const artVersionsRead = new Map<string, { mtimeMs: number; size: number; versions: Readonly<Record<string, string>> }>();
+
+/** รหัสของโฟลเดอร์ภาพใน dist (ไม่มีไฟล์หรืออ่านไม่ได้ = ว่าง) · อ่านใหม่เมื่อไฟล์เปลี่ยน (build ทับ dist ระหว่างเปิดอยู่) */
+export function artVersionsOf(root: string): Readonly<Record<string, string>> {
+  const file = join(root, ART_VERSIONS_FILE);
+  let st: { mtimeMs: number; size: number };
+  try {
+    st = statSync(file);
+  } catch {
+    artVersionsRead.delete(root);
+    return {};
+  }
+  const have = artVersionsRead.get(root);
+  if (have && have.mtimeMs === st.mtimeMs && have.size === st.size) return have.versions;
+  const versions: Record<string, string> = {};
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
+    if (parsed && typeof parsed === "object") for (const [k, v] of Object.entries(parsed)) if (typeof v === "string" && v) versions[k] = v;
+  } catch {
+    // อ่านไม่ได้ = ไม่มีรหัส (ทุกไฟล์ no-cache เหมือนเดิม)
+  }
+  artVersionsRead.set(root, { mtimeMs: st.mtimeMs, size: st.size, versions });
+  return versions;
+}
+
+/**
+ * ไฟล์ใน art/<โฟลเดอร์>/ ที่ขอด้วย ?v= ตรงรหัสปัจจุบันของโฟลเดอร์ = เนื้อหาที่ที่อยู่นี้ไม่เปลี่ยนอีก (เก็บแคชถาวรได้)
+ * ไม่มี v · รหัสเก่าหรือไม่รู้จัก · ไฟล์นอก art/<โฟลเดอร์>/ = ไม่ใช่ (no-cache เหมือนเดิม)
+ */
+export function artVersionMatches(root: string, file: string, query: string, versions: Readonly<Record<string, string>> = artVersionsOf(root)): boolean {
+  const v = new URLSearchParams(query).get("v");
+  if (!v) return false;
+  const base = resolve(root);
+  if (!file.startsWith(base + sep)) return false;
+  const parts = file.slice(base.length + 1).split(sep);
+  return parts.length >= 3 && parts[0] === "art" && versions[parts[1]!] === v;
+}
+
 function serveFile(req: IncomingMessage, res: ServerResponse, file: string, root: string): void {
   const st = statSync(file);
   const type = TYPES[extname(file).toLowerCase()] ?? "application/octet-stream";
   // ไฟล์ใน assets/ มีรหัสในชื่อ (Vite) เก็บแคชได้นาน · index.html และอื่น ๆ ต้องถามใหม่ทุกครั้ง (อัปเดตแล้วเห็นทันที)
-  const hashed = file.startsWith(join(resolve(root), "assets") + sep);
+  // (G9.88 ต่อ 2) ไฟล์ภาพที่ขอด้วยรหัสของโฟลเดอร์ที่ตรงของตอนนี้ (?v=) เก็บได้นานเหมือนกัน
+  const hashed = file.startsWith(join(resolve(root), "assets") + sep) || artVersionMatches(root, file, (req.url ?? "").split("?")[1] ?? "");
   const etag = `W/"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
   const headers: Record<string, string | number> = {
     ...SAFE_HEADERS,
