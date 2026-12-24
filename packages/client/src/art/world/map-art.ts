@@ -636,13 +636,71 @@ export class MapArt {
   private stat = { loads: 0, releases: 0, failures: 0, tilesShown: 0, tilesFallback: 0, propsDrawn: 0, redecodes: 0 };
   private disposed = false;
 
+  /** (G9.88 ต่อ 3) manifest โหลดเสร็จ (สำเร็จหรือพลาด) */
+  private readonly loaded: Promise<void>;
+
+  /** planOnly (G9.88 ต่อ 3): อ่าน manifest อย่างเดียว ไม่ขอ ไม่โหลด ไม่ถอดรหัสไฟล์ภาพใด ๆ (ดู neighbourFiles) */
   constructor(
     readonly layout: MapLayout,
     private readonly scale: () => number,
+    private readonly planOnly = false,
   ) {
     this.base = `${import.meta.env.BASE_URL}${MAP_ART_DIRS[layout.id] ?? ""}`;
     this.fadeV69 = (MAP_ART_DIRS[layout.id] ?? "").endsWith("v69/");
-    void this.loadManifest();
+    this.loaded = this.loadManifest();
+  }
+
+  /**
+   * (G9.88 ต่อ 3) ไฟล์ของแมพ layout เมื่อมาถึงที่ at ด้วยกล้องขนาด size (โหลดแมพข้างเคียงล่วงหน้า neighbour-preload.ts)
+   * ที่อยู่เดียวกับที่โหลดจริง · อ่าน manifest ของแมพนั้น (ไฟล์เล็ก ที่อยู่มีรุ่น) ไม่ถอดรหัสอะไร · manifest พลาด = ว่าง
+   */
+  static async neighbourFiles(layout: MapLayout, at: { x: number; y: number }, size: { width: number; height: number }): Promise<{ arrival: string[]; rest: string[] }> {
+    const plan = new MapArt(layout, () => 1, true);
+    await plan.loaded;
+    plan.dispose();
+    return plan.filesAround({ x: at.x - size.width / 2, y: at.y - size.height / 2, width: size.width, height: size.height });
+  }
+
+  /**
+   * (G9.88 ต่อ 3) ไฟล์ทั้งแมพเรียงตามระยะจากกล้อง view: arrival = ในจอและแถบรอบจอ (COVER_BAND_PX) กับเงา = ที่จอโหลดรอ
+   * rest = ที่เหลือ (ภาพแผนที่ทั้งแมพของ HUD ก่อน แล้วใกล้ก่อน) · แมพพื้นภาพเดียว: ภาพพื้นคือของในจอ
+   */
+  private filesAround(view: Rect): { arrival: string[]; rest: string[] } {
+    const m = this.manifest;
+    if (!m) return { arrival: [], rest: [] };
+    const gap = new Map<string, number>();
+    const near = (file: string, x0: number, y0: number, x1: number, y1: number): void => {
+      const g = Math.hypot(Math.max(0, view.x - x1, x0 - (view.x + view.width)), Math.max(0, view.y - y1, y0 - (view.y + view.height)));
+      const had = gap.get(file);
+      if (had === undefined || g < had) gap.set(file, g);
+    };
+    if (this.layout.paintedInGround) gap.set(this.groundPicture, 0);
+    else for (const t of m.tiles) near(t.file, t.x, t.y, t.x + t.worldWidth, t.y + t.worldHeight);
+    for (const list of [this.water, this.deck, this.depth, this.actors]) for (const o of list) near(o.spec.file, o.left, o.top, o.right, o.bottom);
+    const byGap = (a: string, b: string): number => gap.get(a)! - gap.get(b)!;
+    const files = [...gap.keys()].sort(byGap);
+    const url = (f: string): string => absoluteUrl(this.urlOf(f));
+    const arrival = [m.shadow.file, ...files.filter((f) => gap.get(f)! <= COVER_BAND_PX)];
+    const rest = [...(this.layout.paintedInGround ? [] : [this.groundPicture]), ...files.filter((f) => gap.get(f)! > COVER_BAND_PX)];
+    const seen = new Set<string>();
+    const once = (list: string[]): string[] => list.filter((f) => !seen.has(f) && !!seen.add(f)).map(url);
+    return { arrival: once(arrival), rest: once(rest) };
+  }
+
+  /**
+   * (G9.88 ต่อ 3) แมพนี้ยังใช้เน็ตอยู่: จอโหลด manifest ภาพที่ต้องใช้ตอนนี้ (ในจอ ทางที่เดินไป ภาพพื้นรวม) หรือไฟล์ที่เหลือของแมพยังไม่ครบ
+   * โหลดแมพข้างเคียงรอจนไม่ใช้แล้ว
+   */
+  get lineWanted(): boolean {
+    if (this.focus || !this.ready || this.picturesWanted()) return true;
+    if (this.layout.paintedInGround) return false;
+    const r = this.rest;
+    return !r || r.left.size > 0 || r.inflight.size > 0;
+  }
+
+  /** (G9.88 ต่อ 3) กล้องกำลังเลื่อน (ตัวเราเดิน) */
+  get walking(): boolean {
+    return this.heading !== undefined;
   }
 
   /**
@@ -934,6 +992,7 @@ export class MapArt {
 
   /** ขอภาพ (ถ้ายังไม่มี) เข้าคิวตามลำดับความสำคัญ · ขอซ้ำด้วยเลขที่น้อยกว่า = เลื่อนคิวขึ้น · px = ย่อเป็นขนาดพิกเซลนี้ตรง ๆ */
   private request(file: string, worldW?: number, worldH?: number, pri: number = PRI.spriteNear, px?: [number, number], rank?: number): void {
+    if (this.planOnly) return;
     if (this.batching) {
       const need = pri < PRI.tileNear ? 0 : (rank ?? Number.MAX_VALUE);
       const had = this.frameNeed.get(file);

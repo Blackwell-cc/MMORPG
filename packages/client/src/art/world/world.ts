@@ -4,7 +4,9 @@ import { spellTimeOf } from "@upclass/shared/rules/attack-speed.ts";
 import type { HitEvent } from "@upclass/shared";
 import { ForestView, retryForestSheets } from "./forest-view.ts";
 import { lastSheetBytesAt } from "./sheet-fetch.ts";
-import { lastDecodeBytesAt } from "./bitmap-decode.ts";
+import { lastDecodeBytesAt, sharedBitmapDecoder } from "./bitmap-decode.ts";
+import { NeighbourPreload, type NeighbourGate } from "./neighbour-preload.ts";
+import { layoutFor } from "../../logic/map-collision.ts";
 // ตัววาดโลกด้วยภาพที่เจ้าของอนุมัติ: วาดลงผืนผ้าใบ 2D ที่วางทับกล้อง Phaser ด้วยฟังก์ชันวาดของ Codex
 // ทำไมใช้ผืนผ้าใบ 2D: ภาพต้นแบบของ Codex ทั้งตัวละคร เอฟเฟกต์ เลข และเสียง เขียนด้วย Canvas 2D
 // เรียกโค้ดเดิมได้ตรงตัว จึงได้ภาพตรงต้นแบบที่สุดโดยไม่วาดใหม่ Phaser ยังดูแลฉาก กล้อง และการกดปุ่มเหมือนเดิม
@@ -92,11 +94,11 @@ import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
 import { retryYoungleafAtlas, YoungleafView } from "./youngleaf-view.ts";
 import { splitDamage, YOUNGLEAF_LOOKS, youngleafKey } from "./youngleaf-look.ts";
 import { CENTER, monsterTag, placeFor, SFX, SFX_GATE, sfxFor, type SfxPlace } from "./sfx-bank.ts";
-import { whenPicturesFree } from "../ui/board-picture.ts";
+import { linePictures, picturesFree as windowPicturesFree, whenPicturesFree, windowPicturesLoading } from "../ui/board-picture.ts";
 import { toDemo, UNIT } from "./units.ts";
 import { warmSkillFx } from "../skill-warmup.ts";
 import { PropLayer } from "./props.ts";
-import { hasMapArt, MapArt, type MapArtStats } from "./map-art.ts";
+import { downloadBytes, hasMapArt, MapArt, type MapArtStats } from "./map-art.ts";
 import { NpcArtView } from "../town/npc-view.ts";
 import { drawTownTag, QUEST_MARK_HIT, questMarkCenter, townTagWidth } from "../town/town-tags.ts";
 import { levelUpLabelBox, townTagBox, underFlag } from "../../logic/tutorial-flag-layout.ts";
@@ -189,6 +191,12 @@ function makeMixer(audio: AudioContext): Record<SoundGroup, { gain: GainNode; au
 
 /** ผู้เล่นตั้งค่าลดการเคลื่อนไหวในเครื่อง ใช้โหมดแสงเบาแบบเดียวกับกล่อง "ลดแสง" ในเดโม */
 const CALM = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** (G9.88 ต่อ 3) ?preload=0 = ไม่โหลดแมพข้างเคียงล่วงหน้า (วัดเวลาเปลี่ยนแมพ/เฟรมแบบเปิด-ปิด) */
+const NEIGHBOURS_OFF = typeof location !== "undefined" && new URLSearchParams(location.search).get("preload") === "0";
+/** (G9.88 ต่อ 3) เบราว์เซอร์/ผู้เล่นตั้งประหยัดเน็ต (อ่านทุกครั้ง เปลี่ยนระหว่างเล่นได้) */
+function saveData(): boolean {
+  return typeof navigator !== "undefined" && (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
+}
 /** ชั้นท่าพุ่งอ่านค่านี้ทุกเฟรม (ผู้เล่นเปลี่ยนการตั้งค่าเครื่องแล้วเห็นผลทันที · e2e จำลองได้โดยไม่โหลดหน้าใหม่) */
 const REDUCED_MOTION = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : undefined;
 /** ระยะ (พิกเซลโลก) ที่ได้ยินเสียงของคนอื่นหรือมอน */
@@ -269,6 +277,21 @@ export class ArtWorld implements WorldRenderer {
   private plateLifts: Array<{ name: string; self: boolean; lift: number; box?: { x: number; top: number; width: number; height: number } }> = [];
   /** ผังแมพปัจจุบัน (จุดเชื่อมใช้ตัดสินป้ายทางออก) · ลูกทีม ค เพิ่ม 13 ธ.ค. */
   private layout: MapLayout | undefined;
+  /**
+   * (G9.88 ต่อ 3 · หัวหน้าสั่ง) โหลดแมพข้างเคียงล่วงหน้าแบบเงียบ (neighbour-preload.ts) ระหว่างยืนหรือเดิน
+   * เฉพาะตอนไม่มีอะไรที่ผู้เล่นต้องใช้กำลังโหลด (neighbourBusy) · ?preload=0 หรือเบราว์เซอร์ตั้งประหยัดเน็ต (Save-Data) = ไม่โหลด
+   */
+  private readonly neighbours = new NeighbourPreload({
+    busy: () => this.neighbourBusy(),
+    walking: () => this.props?.art?.walking ?? false,
+    gates: () => this.neighbourGates(),
+    files: (g) => {
+      const dest = layoutFor(g.to);
+      const v = this.lastView;
+      return dest ? MapArt.neighbourFiles(dest, g.at, { width: v?.width ?? 1920, height: v?.height ?? 1080 }) : Promise.resolve({ arrival: [], rest: [] });
+    },
+    download: downloadBytes,
+  });
   /** NPC ของเซิร์ฟเวอร์ในเมือง (createNpc) ตัวคนวาดเป็นฉากโดย MapArt ตรงนี้ใช้แค่ป้ายและปุ่ม E · ลูกทีม ค */
   private readonly npcs = new Set<NpcArtView>();
   private worldW = 0;
@@ -372,6 +395,8 @@ export class ArtWorld implements WorldRenderer {
     (globalThis as { __upclassMapArt?: () => MapArtStats | undefined }).__upclassMapArt = () => this.mapArtStats();
     // ลำดับภาพที่โหลดเสร็จของแมพปัจจุบัน (ไว้ตรวจว่าพื้นในจอมาก่อนภาพอาคาร) · 13 ธ.ค.
     (globalThis as { __upclassMapArtOrder?: () => unknown }).__upclassMapArtOrder = () => this.props?.art?.loadOrder();
+    // (G9.88 ต่อ 3) อ่านอย่างเดียว: การโหลดแมพข้างเคียงล่วงหน้า (วัดแบบเปิด-ปิดด้วย ?preload=0)
+    (globalThis as { __upclassPreload?: () => unknown }).__upclassPreload = () => (NEIGHBOURS_OFF ? { off: true } : this.neighbours.stats());
     (globalThis as { __upclassPlates?: () => unknown }).__upclassPlates = () => this.plateLifts;
     // (G15.5) อ่านอย่างเดียว: ระดับจริงของแต่ละกลุ่มเสียง ให้ทดสอบแบบ ?mute=1 ตรวจว่าค่าที่ตั้งถึงทางเสียงโดยไม่ต้องได้ยิน
     (globalThis as { __upclassSound?: () => unknown }).__upclassSound = () => ({
@@ -382,6 +407,7 @@ export class ArtWorld implements WorldRenderer {
   }
 
   destroy(): void {
+    this.neighbours.stop();
     this.scene.game.events.off(Phaser.Core.Events.POST_RENDER, this.onRender);
     window.removeEventListener("pointerdown", this.onGesture);
     window.removeEventListener("keydown", this.onGesture);
@@ -499,6 +525,42 @@ export class ArtWorld implements WorldRenderer {
    */
   mapRestItems(): { done: number; total: number } {
     return this.props?.art?.restItems() ?? { done: 0, total: 0 };
+  }
+
+  /**
+   * (G9.88 ต่อ 3) มีของที่ผู้เล่นต้องใช้กำลังโหลด: จอโหลด ภาพของแมพนี้ (ในจอ ทางที่เดินไป ไฟล์ที่เหลือของแมพ) งานถอดรหัส
+   * ภาพของหน้าต่าง/HUD ที่รอคิว และแผ่นภาพมอน (ไบต์มาภายใน 1 วินาที) · ประหยัดเน็ต = ถือว่าไม่ว่างตลอด
+   */
+  private neighbourBusy(): boolean {
+    if (this.arrivalFocus || saveData()) return true;
+    if (this.props?.art?.lineWanted) return true;
+    if (sharedBitmapDecoder().inFlight > 0) return true;
+    if (!windowPicturesFree() || linePictures() > 0 || windowPicturesLoading()) return true;
+    return performance.now() - lastSheetBytesAt() < 1000;
+  }
+
+  /**
+   * (G9.88 ต่อ 3) แมพข้างเคียงหลังประตูที่เปิดอยู่ของแมพนี้ ประตูใกล้กลางกล้อง (ตัวเรา) ก่อน · หลายประตูไปแมพเดียวกัน = ประตูที่ใกล้สุด
+   * จุดมาถึงเหมือนเซิร์ฟเวอร์ (server/src/world/links.ts arrivalPoint): ประตูของแมพปลายทางที่ชี้กลับมา ไม่มี = จุดเกิด
+   */
+  private neighbourGates(): NeighbourGate[] {
+    const here = this.layout;
+    const v = this.lastView;
+    if (!here || !v) return [];
+    const cx = v.x + v.width / 2;
+    const cy = v.y + v.height / 2;
+    const best = new Map<string, { gate: NeighbourGate; d: number }>();
+    for (const l of here.links ?? []) {
+      if (!l.to || l.to === here.id || !hasMapArt(l.to)) continue;
+      const dest = layoutFor(l.to);
+      if (!dest) continue;
+      const back = dest.links?.find((b) => b.to === here.id);
+      const at = back ? back.arrive : dest.spawn;
+      const d = Math.hypot(l.x - cx, l.y - cy);
+      const had = best.get(l.to);
+      if (!had || d < had.d) best.set(l.to, { gate: { to: l.to, at: { x: at.x, y: at.y } }, d });
+    }
+    return [...best.values()].sort((a, b) => a.d - b.d).map((b) => b.gate);
   }
 
   /**
@@ -1289,6 +1351,8 @@ export class ArtWorld implements WorldRenderer {
     if (art) {
       // (G9.78) จอโหลดขึ้นแล้วตัวเรายังไม่มาในแมพนี้: กล้องยังไม่อยู่ที่จุดมาถึง ยังไม่ขอไฟล์ (ไม่เปลืองเน็ตกับที่ที่จะไม่เห็น)
       if (!this.arrivalFocus || this.selfView()) art.update(view);
+      // (G9.88 ต่อ 3) หลังแมพนี้: แมพข้างเคียงล่วงหน้า (เริ่มเองเมื่อว่าง)
+      if (!NEIGHBOURS_OFF) this.neighbours.tick(this.layout?.id);
       art.drawGround(ctx, view);
       art.drawFlat(ctx, view);
       if (this.layout?.id === "moon-mirror-01") this.moonRipples.paint(ctx, view, now, this.players.values(), REDUCED_MOTION?.matches ?? CALM);
