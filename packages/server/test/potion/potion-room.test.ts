@@ -350,7 +350,7 @@ const CART = [
 ];
 const CART_COST = 2 * priceOf(POTION) + priceOf(MID) + priceOf(BIG);
 
-test("รอบ 2 คุยกับแม่ค้าน้ำยา: เปิดร้าน ขายยา 3 ขนาด (HP 8/18/42 · MP 5/18/42) รับซื้อเฉพาะยา · ร้านรับซื้อไม่ขายอะไร รับทุกอย่างที่มีราคา", async () => {
+test("รอบ 2 คุยกับแม่ค้าน้ำยา: เปิดร้าน ขายยา 3 ขนาด (HP 8/18/42 · MP 5/18/42) และหยาดรุ่งอรุณ 100 รับซื้อเฉพาะของที่ขาย · ร้านรับซื้อไม่ขายอะไร รับทุกอย่างที่มีราคา", async () => {
   const seller = await enterTown("potion-r2-open", { layout: NEAR_BUYER });
   const open = (await ask<InteractionEvent>(seller.c, C2S.interact, { requestId: "open-seller", targetId: BUYER.id })).msg as InteractionEvent;
   assert.equal(open.kind, "shop");
@@ -361,15 +361,16 @@ test("รอบ 2 คุยกับแม่ค้าน้ำยา: เปิ
     { itemTypeId: ITEM.mpPotionS, price: 5 },
     { itemTypeId: ITEM.mpPotionM, price: 18 },
     { itemTypeId: ITEM.mpPotionL, price: 42 },
+    { itemTypeId: ITEM.dawnDrop, price: 100 }, // (G7.117) หยาดรุ่งอรุณ
   ]);
-  assert.deepEqual(open.shop!.offers.map((o) => o.itemTypeId).sort(), [BIG, MID, POTION, MP_S, MP_M, MP_L].sort());
+  assert.deepEqual(open.shop!.offers.map((o) => o.itemTypeId).sort(), [BIG, MID, POTION, MP_S, MP_M, MP_L, ITEM.dawnDrop].sort());
   await seller.c.sdk.leave();
 
   const trader = await enterTown("potion-r2-open-trader", { layout: NEAR_TRADER });
   const t = (await ask<InteractionEvent>(trader.c, C2S.interact, { requestId: "open-trader", targetId: TRADER.id })).msg as InteractionEvent;
   assert.deepEqual(t.shop!.stock, []);
   // (อุปกรณ์ ขั้น B 14 ธ.ค.) ร้านรับซื้อรับทุกอย่างที่มีราคา รวมอุปกรณ์ 17 ชิ้น
-  assert.deepEqual(new Set(t.shop!.offers.map((o) => o.itemTypeId)), new Set([ITEM.slimeJelly, POTION, MID, BIG, MP_S, MP_M, MP_L, ...EQUIPMENT_ITEM_IDS.filter(id=>id!==ITEM.noviceShirt&&id!==ITEM.novicePants&&id!==ITEM.starterSword&&id!==ITEM.starterShield), ...MEADOW_LOOT_ITEM_IDS, ...FOREST_ITEMS.map(i => i.id)])); // (G7.21 แก้ตั้งใจ) + ของดรอปทุ่งใบอ่อน 26 ชิ้น
+  assert.deepEqual(new Set(t.shop!.offers.map((o) => o.itemTypeId)), new Set([ITEM.slimeJelly, POTION, MID, BIG, MP_S, MP_M, MP_L, ITEM.dawnDrop, ...EQUIPMENT_ITEM_IDS.filter(id=>id!==ITEM.noviceShirt&&id!==ITEM.novicePants&&id!==ITEM.starterSword&&id!==ITEM.starterShield), ...MEADOW_LOOT_ITEM_IDS, ...FOREST_ITEMS.map(i => i.id)])); // (G7.21 แก้ตั้งใจ) + ของดรอปทุ่งใบอ่อน 26 ชิ้น
 
   await trader.c.sdk.leave();
 });

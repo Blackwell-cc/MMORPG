@@ -9,12 +9,12 @@ export type CategoryFilter = "all" | ItemCategory;
 export const CATEGORIES: readonly ItemCategory[] = ["use", "weapon", "gear", "material"];
 
 /**
- * หมวดของไอเทมจากคำนำหน้ารหัส (ITEM_TYPES ยังไม่มีหมวด) · mat. = วัตถุดิบ · use./potion./food. = ของใช้
+ * หมวดของไอเทมจากคำนำหน้ารหัส (ITEM_TYPES ยังไม่มีหมวด) · mat. = วัตถุดิบ · use./potion./food./revive. = ของใช้
  * weapon. = อาวุธ · gear./armor./equip. = อุปกรณ์ · ไม่รู้จัก = วัตถุดิบ (ของดรอป)
  */
 export function categoryOf(itemTypeId: string): ItemCategory {
   const prefix = itemTypeId.split(".")[0] ?? "";
-  if (prefix === "use" || prefix === "potion" || prefix === "food") return "use";
+  if (prefix === "use" || prefix === "potion" || prefix === "food" || prefix === "revive") return "use";
   if (prefix === "weapon") return "weapon";
   if (["offhand", "hat", "top", "bottom"].includes(prefix) || prefix === "gear" || prefix === "armor" || prefix === "equip") return "gear";
   return "material";

@@ -1,0 +1,44 @@
+// (G3.7 แชมป์ 25 ธ.ค. 2026) EXP ที่เสียตอนกลับไปเกิดที่เมือง และข้อมูลของหยาดรุ่งอรุณ (G7.117)
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { consumableOf } from "../../src/data/consumables.ts";
+import { DEATH, deathExpLoss } from "../../src/data/death.ts";
+import { itemOrigins } from "../../src/data/item-origins.ts";
+import { ITEM, ITEM_TYPES } from "../../src/data/items.ts";
+import { EXP_TO_NEXT, MAX_LEVEL, expToNextLevel } from "../../src/data/progression.ts";
+import { buyPriceOf, sellPriceAt } from "../../src/data/shop.ts";
+
+test("ก่อนเลเวล 50 ไม่เสีย EXP เลย ไม่ว่ามี EXP เท่าไร", () => {
+  for (let level = 1; level < 50; level++) for (const exp of [0, 1, 999_999]) assert.equal(deathExpLoss(level, exp, 1_000_000), 0, `Lv ${level}`);
+  // ทุกเลเวลที่เล่นได้วันนี้ (ใช้ตารางจริง)
+  for (let level = 1; level <= MAX_LEVEL; level++) assert.equal(deathExpLoss(level, expToNextLevel(level)), 0, `Lv ${level}`);
+  assert.equal(EXP_TO_NEXT.length, MAX_LEVEL - 1);
+});
+
+test("ตั้งแต่เลเวล 50 เสีย 2% ของ EXP ที่เลเวลนั้นต้องใช้ ปัดลง", () => {
+  assert.equal(deathExpLoss(50, 80_000, 100_000), 2_000);
+  assert.equal(deathExpLoss(50, 80_000, 100_049), 2_000);
+  assert.equal(deathExpLoss(99, 5_000, 200_000), 4_000);
+});
+
+test("ไม่ต่ำกว่าต้นเลเวล: เสียไม่เกิน EXP ที่มี จึงไม่ลดเลเวล", () => {
+  assert.equal(deathExpLoss(50, 500, 100_000), 500);
+  assert.equal(deathExpLoss(50, 0, 100_000), 0);
+  for (const exp of [0, 1, 1_999, 2_000, 2_001, 99_999]) assert.ok(exp - deathExpLoss(50, exp, 100_000) >= 0, String(exp));
+});
+
+test("เลเวลสูงสุด (ไม่มี EXP ให้เก็บต่อ) ไม่เสีย", () => {
+  assert.equal(deathExpLoss(MAX_LEVEL, 0), 0);
+  assert.equal(deathExpLoss(60, 0, 0), 0);
+  assert.equal(deathExpLoss(60, 10, 0), 0);
+});
+
+test("หยาดรุ่งอรุณ: มีชื่อ ซื้อที่พริม 100 ขายคืนครึ่งหนึ่ง และไม่ใช่ยาที่กดดื่มได้", () => {
+  assert.equal(DEATH.item, "revive.dawn-drop");
+  assert.equal(ITEM_TYPES[ITEM.dawnDrop]?.name, "หยาดรุ่งอรุณ");
+  assert.equal(buyPriceOf("potion-seller", ITEM.dawnDrop), 100);
+  assert.equal(sellPriceAt("potion-seller", ITEM.dawnDrop), 50);
+  assert.equal(sellPriceAt("town-buyer", ITEM.dawnDrop), 50);
+  assert.equal(consumableOf(ITEM.dawnDrop), undefined);
+  assert.deepEqual(itemOrigins(ITEM.dawnDrop), [{ kind: "shop", npcId: "potion-seller" }]);
+});
