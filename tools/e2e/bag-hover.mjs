@@ -23,6 +23,7 @@
 //   h6. (G7.113) ร้านบรอน: การ์ดอุปกรณ์ใช้กล่องเดิมของบรอน ไม่ซ้อนสองกล่อง
 //   c1. (G15.32) ไม่มีแถบเขียว Novice · ปุ่มทดลองมีเพราะใส่ ?novicelab=1 · Lv.1 ไม่มีปุ่มเลือกอาชีพในหน้าตัวละคร
 //   c2. (G15.32) ปุ่มทดลอง "ถึง Lv.10": ขึ้นประกาศให้กด C ครั้งเดียว · หน้าตัวละครมีปุ่ม "เลือกอาชีพ" · กดแล้วหน้าต่างเลือกอาชีพเปิด
+//       (G18.81) ก่อนกด C คุยกับครูนาเดีย (เควสเลือกเส้นทางอาชีพ G10.65 เซิร์ฟเวอร์ล็อกเปลี่ยนอาชีพจนกว่าจะคุย)
 //   c3. (G15.32) เลือกอาชีพ (--job archer|warrior|mage ไม่ใส่ = archer) ยืนยัน: เซิร์ฟเวอร์เปลี่ยนอาชีพ (หน้าโหลดใหม่ตามเดิม)
 //       ปุ่มเลือกอาชีพหายไป · ดาบและโล่เริ่มต้น: Warrior ถือต่อ · Archer/Mage ย้ายเข้ากระเป๋า (ไอคอนขึ้น ชี้แล้วกล่องขึ้น)
 //       แถบลัด: Archer ช่อง 1 เป็นท่า Archer (ไม่ใช่ดาบกวาด) · ยาช่อง 3 ยังอยู่ · ภาพ c3-*.png
@@ -831,6 +832,14 @@ try {
       await sleep(600);
       const said = (await notices(page)).slice(n0);
       detail.notices = said;
+      // (G18.81 แชมป์ 25 ธ.ค. 2026) เควสเลือกเส้นทางอาชีพ (G10.65): ปุ่มเลือกอาชีพพาไปหาครูนาเดียจนกว่าจะคุยกับครู
+      // คุยด้วยคลิกขวา + E แบบคนเล่น แล้วรอเซิร์ฟเวอร์บอกว่าคุยแล้ว (ปุ่มดูเส้นทางอาชีพขึ้นในหน้าคุย)
+      await talkTo(page, "trainer", () => page.read("__upclass.scene.classPath?.talked === true ? true : null"));
+      detail.trainer = await page.eval("document.querySelector('.tdlg')?.textContent?.includes('ดูเส้นทางอาชีพ') ?? false").catch(() => false);
+      for (let i = 0; i < 3 && (await visible(page, ".tdlg")); i++) {
+        await page.press(...ESC);
+        await sleep(300);
+      }
       await page.press(...KEY_C);
       const r = await waitFor("ปุ่มเลือกอาชีพในหน้าตัวละคร", async () => { const x = await v88(page); return x?.shown?.character && x.character?.classButton ? x : undefined; }, 5_000);
       await page.shot("c2-class-button.png");
