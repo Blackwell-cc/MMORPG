@@ -66,7 +66,7 @@ export function noviceEffectText(id: string, rank: number): string {
 }
 
 /**
- * แผงขวา: เปรียบเทียบผลตามระดับ (แบบเดียวกับ skillDetails ของ Warrior · ไม่มีโบนัส Lv.5 / 10)
+ * แผงขวา: เปรียบเทียบผลตามระดับ (แบบเดียวกับ skillDetails ของ Warrior · รายการทุกระดับเติมใน skill-details.ts)
  * ฟันฉับ โล่ผลัก: ดาเมจพื้นฐานจาก noviceSkillDamage ของทีม H (ตัวเลขเดียวกับที่เซิร์ฟเวอร์ใช้ตี · 60 / 69 / 78) · สกิลอื่น: เปอร์เซ็นต์ของระดับ
  */
 export function noviceDetails(id: string, actual: number, planned: number) {
@@ -84,7 +84,7 @@ export function noviceDetails(id: string, actual: number, planned: number) {
     : !planned ? "เมื่อเรียนครั้งแรก"
     : `+${amount(next) - amount(planned)}${hits ? " หน่วย" : "%"}`;
   const label = s.kind === "passive" ? "ผลติดตัว" : s.id === "novice.breath" ? "ฟื้นเลือด (% ของ HP สูงสุด)" : "ดาเมจกายภาพพื้นฐาน";
-  return { label, columns, delta, bonuses: [] as Array<{ level: number; text: string; state: "active" | "planned" | "next" | "locked" }> };
+  return { label, columns, delta };
 }
 
 /** คูลดาวน์และเวลาออกท่าในแผงขวา: คูลดาวน์จากตาราง Novice เวลาออกท่าจากท่าเดิม */

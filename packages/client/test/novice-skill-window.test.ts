@@ -70,7 +70,8 @@ test("แผงขวาของ Novice: ฟันฉับ/โล่ผลั�
   assert.equal(d.label, "ดาเมจกายภาพพื้นฐาน");
   assert.deepEqual(d.columns.map((c) => [c.kind, c.rank, c.value]), [["actual", 1, "60"], ["plan", 2, "69"], ["next", 3, "78"]]);
   assert.equal(d.delta, "+9 หน่วย");
-  assert.deepEqual(d.bonuses, []);
+  // (G5.86) รายการตามระดับ: เดิมว่าง ตอนนี้บอกสิ่งที่ได้ทุกระดับ สถานะตามแผน
+  assert.deepEqual(d.bonuses.map((b) => [b.level, b.state]), [[1, "active"], [2, "planned"], [3, "next"]]);
   assert.deepEqual(skillDetails("novice.push", 0, 0)!.columns.map((c) => c.value), ["ยังไม่เรียน", "50"]);
   const calm = skillDetails("novice.calm", 1, 1)!;
   assert.deepEqual(calm.columns.map((c) => c.value), ["25%", "50%"]);

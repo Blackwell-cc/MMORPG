@@ -10,6 +10,7 @@
 import { HpMotion } from "../../logic/hp-motion.ts";
 import { skillArt } from "../ui/v109-art.ts";
 import { buffTime } from "../../logic/buff-time.ts";
+import { noviceTip } from "../../logic/novice-lore.ts";
 import { vitalGem, vitalMeter } from "../vital-meter.ts";
 import { menuKeyHint, type MenuShortcut } from "../../logic/menu-shortcuts.ts";
 import { drawElement } from "../world/monster-mark.ts";
@@ -387,6 +388,8 @@ export class ArtHud implements HudView {
   private volleyIcon?: HTMLImageElement;
   private tempestIcon?: HTMLImageElement;
   private archerRanks:Record<string,number> = {};
+  /** (G5.86) ระดับสกิลของผัง Novice (ว่างเมื่อไม่ใช่มือใหม่) · ใช้ในป้ายตอนชี้ช่อง */
+  private noviceRanks:Record<string,number> = {};
   private readonly wingStatus: HTMLElement;
   private readonly rootsStatus: HTMLElement;
   private readonly burstStatus: HTMLElement;
@@ -734,6 +737,7 @@ export class ArtHud implements HudView {
     const rank = g.skillRanks?.[VOLLEY.id] ?? 0;
     this.volleyRank = rank;
     this.archerRanks = rank ? (g.skillRanks ?? {}) : {};
+    this.noviceRanks = g.skillTree === "novice" ? (g.skillRanks ?? {}) : {};
     if (rank && !this.volleyIcon) {
       const texture = (file:string) => {
         const img = new Image();
@@ -1657,6 +1661,17 @@ export class ArtHud implements HudView {
       }
     }
     this.tip.replaceChildren(name, hint);
+    // (G5.86) สกิลมือใหม่: ชื่อกับระดับ ท่าทำอะไร ดาเมจ มานา คูลดาวน์ แล้วค่อยบอกปุ่ม
+    const novice = d.kind === "slot" ? noviceTip(this.skillFaces.get(d.key)?.skillId ?? "", this.noviceRanks[this.skillFaces.get(d.key)?.skillId ?? ""] ?? 0) : undefined;
+    if (novice) {
+      name.textContent = novice.name;
+      hint.before(...novice.lines.map((text) => {
+        const line = document.createElement("span");
+        line.className = "ahud-tip-line";
+        line.textContent = text;
+        return line;
+      }));
+    }
     const box = d.box;
     this.tip.style.left = `${box.x + box.w / 2 - V34.hotbar.anchor.x}px`;
     this.tip.style.top = `${box.y - 12 - V34.hotbar.anchor.y}px`;
