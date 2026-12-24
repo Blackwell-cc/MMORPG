@@ -15,6 +15,14 @@ export function mapSlot(index: number, n: number): number {
   return (index - 1) % n;
 }
 
+/**
+ * (G3.7) บอทในทุ่งที่แมพล่าสุดเป็นเมือง (ล้มแล้วกลับไปเกิดที่เมือง) เข้าเกมใหม่ที่แมพเริ่มของตัวเอง
+ * แทนการเดินจากเมืองกลับไปล่า ไม่งั้นบอทที่ล้มจะค้างในเมืองและโหลดของทุ่งลดลงเรื่อย ๆ
+ */
+export function botStartMap(saved: string | null, start: string | null, townMapId: string): string | null {
+  return saved === null || saved === townMapId ? start : saved;
+}
+
 /** บอทในทุ่งลำดับ index จากบอททั้งหมด total ตัว (บอทเมือง = ลำดับ 1..towns): ช่องแมพ ลำดับในแมพนั้น (0..) และจำนวนบอทในแมพนั้น */
 export function slotPlace(index: number, towns: number, total: number, n: number): { slot: number; ordinal: number; count: number } {
   const slot = mapSlot(index, n);

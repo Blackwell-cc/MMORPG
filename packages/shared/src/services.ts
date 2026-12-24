@@ -120,6 +120,8 @@ export interface SaveStore {
     /** Capture the job at reward creation so old rewards cannot overwrite a newly selected class. */
     rewardJobId?: string;
   }): Promise<PlayerProgress>;
+  /** (G3.7) ล้มแล้วกลับเมือง: EXP ในเลเวลเดิมลดเหลือ exp · เลเวลไม่ตรงหรือ EXP น้อยกว่าอยู่แล้ว = ไม่เปลี่ยน */
+  applyDeathLoss?(input: { playerId: string; level: number; exp: number }): Promise<void>;
   getInventory(playerId: string): Promise<ItemStack[]>;
   close(): Promise<void>;
 }

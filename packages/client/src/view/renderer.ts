@@ -39,7 +39,7 @@ export const DEPTH = {
 
 /**
  * ท่าล้มและลุกของผู้เล่น (เพิ่ม 12 ธ.ค. โดยหัวหน้า) ฉากคำนวณจาก PlayerView.downAt/upAt กับนาฬิกาเซิร์ฟเวอร์ แล้วส่งให้ทุกเฟรม
- * - down: elapsedMs นับจาก downAt · ช่วงแรกราว 600 ms เป็นท่าล้ม ที่เหลือนอนนิ่งจนฟื้น (PLAYER.respawnMs)
+ * - down: elapsedMs นับจาก downAt · ช่วงแรกราว 600 ms เป็นท่าล้ม ที่เหลือนอนนิ่งจนฟื้น (DEATH.autoTownMs)
  * - getUp: elapsedMs นับจาก upAt ที่จุดเกิดใหม่ · ยาว PLAYER.getUpMs
  * ตัววาดใช้ elapsedMs เลือกเฟรมอย่างเดียว ไม่ตัดสินว่าตายหรือฟื้นเอง
  */
@@ -224,9 +224,7 @@ export interface WorldRenderer {
   rangedImpact?(actionId: string, hitIndex?: number, targetId?: string, status?: import("@upclass/shared").HitEvent["mageStatus"], brand?: {x:number;y:number;remaining:number;casterId:string;finisher?:boolean}, seed?: {x:number;y:number;remaining:number;own:boolean}, thorns?:import("@upclass/shared").HitEvent["thorns"]): void;
   cancelRanged?(id: string): void;
   createGround(width: number, height: number): void;
-  /** (G9.25) ให้ป้ายในโลกอ่านกรอบ HUD บนจอเพื่อหลบ */
-  setHudFrames?(read: () => readonly ScreenRect[]): void;
-  /** (G10.50) กรอบธงบนจอ (ธงจบบทสอน) ระหว่างแสดง: ป้ายเมืองที่แตะกรอบไม่วาด ป้ายประตูหลบ */
+  /** (G10.50) กรอบธงบนจอ (ธงจบบทสอน) ระหว่างแสดง: ป้ายเมืองและป้ายประตูที่แตะกรอบไม่วาด */
   setBannerBox?(read: () => ScreenRect | undefined): void;
   /** (G10.50) กล่อง LEVEL UP เหนือหัวเรา (CSS px จากมุมซ้ายบนของแคนวาส) ให้ธงหลบ */
   levelUpSlot?(): ScreenRect | undefined;
@@ -497,12 +495,12 @@ export interface HudView {
   setPerf(stats: PerfStats): void;
   setHelp(text: string): void;
   notice(text: string, tone: NoticeTone): void;
+  /** (G15.36) เก็บของสำเร็จ: แถวเล็กเหนือแชต สีตามระดับ · ไม่มี = ฉากใช้ notice */
+  loot?(pick: import("../logic/loot-feed.ts").LootPick): void;
   /** เรียกทุกเฟรม ใช้ขยับข้อความแจ้งเตือนและจัดตำแหน่งเมื่อจอเปลี่ยนขนาด */
   update(now: number, width: number, height: number): void;
   /** คูลดาวน์ของช่องลัด เหลือ 0 คือพร้อม · ค่ามาจากท่าที่เซิร์ฟเวอร์ยืนยัน */
   setCooldown?(slot: HotbarSlot, remainingMs: number, totalMs: number): void;
-  /** (G9.25) กรอบ HUD ที่ป้ายในโลกห้ามทับ (สถานะ ปุ่มลัดบน มินิแมป เควส แชท ช่องลัด เมนู) · CSS px นับจากมุมซ้ายบนของแคนวาสเกม */
-  hudFrames?(): readonly ScreenRect[];
   /** เงิน (จำนวนเหรียญในกระเป๋าที่เซิร์ฟเวอร์ยืนยัน) */
   setWallet?(coins: number): void;
   /** มานา Job Lv Job EXP จาก S2C.growth ล่าสุด · ยังไม่เรียก = HUD ขึ้น "—" จาง ๆ */
@@ -556,8 +554,8 @@ export interface HudView {
   setShopActions?(actions: ShopActions): void;
   /** (ลูกทีม ค เพิ่ม รอบ 11) ล็อกของได้ไหมตอนนี้ (ห้องเมืองเท่านั้น ทุ่งแสดงว่าใช้ไม่ได้) */
   setLockAvailable?(available: boolean): void;
-  /** (G3.6 แชมป์) แผงฟื้นอัตโนมัติแบบ C ใต้ตัวเรา (ทุ่งใบอ่อน) · view จาก reviveView · anchor = จุดเท้าตัวเราบนจอ */
-  setRevive?(view: ReviveView, anchor: Vec2 | undefined): void;
+  /** (G3.6 แชมป์) แผงฟื้นอัตโนมัติแบบ C ใต้ตัวเรา (ทุ่งใบอ่อน) · view จาก reviveView หรือ ReviveChoice · anchor = จุดเท้าตัวเราบนจอ · choose = กดปุ่ม (G3.8) */
+  setRevive?(view: ReviveView, anchor: Vec2 | undefined, choose?: (mode: import("@upclass/shared").ReviveMode) => void): void;
   /** (ลูกทีม ค เพิ่ม รอบ 11) ผลคำขอร้าน/ล็อก ครั้งเดียวต่อคำขอ */
   shopOutcome?(o: ShopOutcome): void;
   /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) หน้าช่องยาบนแถบลัด 1–8 (ไอคอน จำนวน จาง คูลดาวน์) · ช่องที่ไม่อยู่ในรายการ = ว่าง */
@@ -585,4 +583,18 @@ export interface HudView {
 }
 
 /** ตัวสร้างตัววาดทั้งชุดสำหรับหนึ่งฉาก Codex สร้างตัวใหม่ที่หน้าตาแบบเดียวกันนี้ */
-export type RendererFactory = (scene: Phaser.Scene) => { world: WorldRenderer; hud: HudView };
+export type RendererFactory = (scene: Phaser.Scene) => { world: WorldRenderer; hud: HudView; warm?: FirstUseWarmer };
+
+/**
+ * (G18.12 แชมป์) ตัวเตรียมภาพที่ผู้เล่นจ่ายแค่ครั้งแรก (สกิลของอาชีพเรา ภาพโดน สตัน ตายของมอนในแมพ เลขดาเมจ เลเวลอัป แสงของตก)
+ * ทำใต้จอโหลดหลังของในจอครบ ทีละชิ้นต่อเฟรม · จอโหลดนับเป็นอีกกลุ่มของ restShare() · ไม่มี (ตัววาดชั่วคราว) = ไม่เตรียม
+ */
+export interface FirstUseWarmer {
+  /** อาชีพของเรา (growth.jobId) และชนิดมอนในแมพ · เรียกซ้ำได้ เพิ่มเฉพาะงานใหม่ */
+  plan(input: { jobId: string | undefined; monsterTypes: readonly string[] }): void;
+  /** งานที่ทำแล้ว/งานที่พร้อมทำ (ของที่ยังไม่พร้อมไม่นับ จอโหลดไม่รอ) */
+  items(): { done: number; total: number };
+  /** จอโหลดขึ้นอยู่และของในจอครบ = ทำงานได้ · ปิด = หยุดทันที (ไม่วาดหลังจอเปิด) */
+  setActive(on: boolean): void;
+  destroy?(): void;
+}

@@ -6,6 +6,7 @@ import Phaser from "phaser";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { GAME_RULES } from "../../config/tuning.ts";
+import { ReviveChoice } from "../../logic/revive-choice.ts";
 import { TH, itemName } from "../../logic/text-th.ts";
 import type { BagLine, HudView, MinimapDot } from "../../view/renderer.ts";
 import { HUD_ASSETS } from "./assets.ts";
@@ -18,7 +19,10 @@ const MOBS: MinimapDot[] = [
 ].map(([x, y], i) => ({ id: `m${i}`, x: (x! * WORLD.width) / 1920, y: (y! * WORLD.height) / 1080 }));
 const SKILL_MS = getMove(GAME_RULES.skillMoveId)?.cooldownMs ?? 1280;
 const BASIC_MS = getMove(GAME_RULES.basicMoveId, 2)?.durationMs ?? 410;
-const HELP = "ทดสอบ HUD · N แจ้งเตือน · C หลุดเชื่อมต่อ · B ของเยอะ · E กระเป๋าว่าง · W เงินเยอะ · L ชื่อยาว · Space หยุดเวลา";
+const HELP = "ทดสอบ HUD · N แจ้งเตือน · G เก็บของทุกระดับ · J เก็บเยลลี่ · R หน้าล้ม · C หลุดเชื่อมต่อ · B ของเยอะ · E กระเป๋าว่าง · W เงินเยอะ · L ชื่อยาว · Space หยุดเวลา";
+
+// (G3.8) หน้าล้ม กด R วน: มีหยาดรุ่งอรุณ → ไม่มี → เลเวล 50 → บันทึกไม่สำเร็จ → ปิด
+const FALLS = [undefined, { owned: 3, level: 6 }, { owned: 0, level: 6 }, { owned: 3, level: 50 }, { owned: 3, level: 6, fail: true }];
 
 const bagOf = (items: [string, number][]): BagLine[] =>
   items.map(([id, qty], i) => ({ stackId: `s${i}`, name: itemName(id), qty, itemTypeId: id }));
@@ -31,6 +35,17 @@ class HarnessScene extends Phaser.Scene {
   private offline = false;
   private longName = false;
   private lastMiniAt = Number.NEGATIVE_INFINITY;
+  private fall = 0;
+  private fellAt = 0;
+  private requests = 0;
+  private readonly choice = new ReviveChoice(
+    ({ requestId, mode }) => {
+      const ok = !FALLS[this.fall]?.fail;
+      setTimeout(() => this.choice.onResult({ requestId, ok, reason: ok ? undefined : "save-error", mode, expLost: 0 }), 700);
+      return true;
+    },
+    () => `h${++this.requests}`,
+  );
 
   constructor() {
     super("hud-harness");
@@ -53,7 +68,7 @@ class HarnessScene extends Phaser.Scene {
     this.hud.setBag(bagOf([[ITEM.coin, 1248], [ITEM.slimeJelly, 3]]));
     this.stats();
     this.hud.notice(TH.expGained(24), "good");
-    this.hud.notice(TH.picked(itemName(ITEM.slimeJelly), 1), "good");
+    this.pickUp(ITEM.slimeJelly);
     this.hud.notice(TH.nothingToPick, "info");
 
     const kb = this.input.keyboard!;
@@ -61,6 +76,16 @@ class HarnessScene extends Phaser.Scene {
       this.hud.notice(TH.levelUp(13), "good");
       this.hud.notice(TH.requestTimeout, "warn");
       this.hud.notice(TH.nothingToPick, "info");
+    });
+    // (G15.36) เก็บของครบทุกระดับ: ขาว เขียว ฟ้า ม่วง ส้มทอง (ส้มทองยังไม่มีของในเกม ใช้แหวนอำพันเป็นตัวอย่าง)
+    kb.on("keydown-G", () => {
+      for (const id of [ITEM.slimeJelly, ITEM.dew, ITEM.goldAcorn, ITEM.amberRing]) this.pickUp(id);
+      this.pickUp(ITEM.amberRing, "legendary");
+    });
+    kb.on("keydown-J", () => this.pickUp(ITEM.slimeJelly));
+    kb.on("keydown-R", () => {
+      this.fall = (this.fall + 1) % FALLS.length;
+      this.fellAt = performance.now();
     });
     kb.on("keydown-C", () => {
       this.offline = !this.offline;
@@ -81,6 +106,10 @@ class HarnessScene extends Phaser.Scene {
     });
     kb.on("keydown-SPACE", () => (this.frozen = !this.frozen));
     if (new URLSearchParams(location.search).get("selftest") === "1") setTimeout(() => this.selfTest(), 1500);
+  }
+
+  private pickUp(id: string, grade?: string): void {
+    this.hud.loot?.({ itemTypeId: id, name: itemName(id), qty: 1, grade });
   }
 
   private stats(): void {
@@ -168,6 +197,10 @@ class HarnessScene extends Phaser.Scene {
       this.hud.setPerf({ fps: this.game.loop.actualFps, players: 2, monsters: MOBS.length, pingMs: 42 });
     }
     this.hud.update(time, w, h);
+    const now = performance.now();
+    const f = FALLS[this.fall];
+    const self = f && { level: f.level, downAt: this.fellAt, upAt: 0, townAt: this.fellAt + 30_000 };
+    this.hud.setRevive?.(this.choice.frame({ self, serverNow: now, now, owned: f?.owned ?? 0 }) ?? { show: false }, { x: w / 2, y: h / 2 }, (mode) => this.choice.choose(mode, performance.now()));
   }
 }
 

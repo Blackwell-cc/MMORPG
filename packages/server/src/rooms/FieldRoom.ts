@@ -1,11 +1,12 @@
 import { FOREST_SITES,STAIRS_SITES,TOWER_SITES,CAMP_SITES,MILL_SITES,AMBER_SITES } from "@upclass/shared/data/forest-monsters.ts";
-import { randomUUID as newGearId } from "node:crypto";
+import { randomInt, randomUUID as newGearId } from "node:crypto";
 import { rollForestQuality, rollMeadowQuality } from "@upclass/shared/data/meadow-quality.ts";
 import { MEADOW_ATTRIBUTES } from "@upclass/shared/data/training.ts";
 import { MEADOW_DROPS } from "@upclass/shared/data/youngleaf.ts";
 import { basicPower, openingFactor, openingJobExp, dodgePct, rangedSkillScale } from "@upclass/shared/rules/class-opening.ts";
 import { openingClass, equippedStats, classTrialOn, gearEffectsOn, meadowAttackFactor } from "../growth/combat-stats.ts";
 import { warriorCombatStats } from "@upclass/shared/rules/derived-stats.ts";
+import { ELEMENT_EDGE_MULTIPLIER, attackElementOf, elementEdge } from "@upclass/shared/rules/elements.ts";
 import { GROWTH as STAT_GROWTH } from "@upclass/shared/data/growth.ts";
 import {meadowVariants} from "@upclass/shared/data/meadow-levels.ts";
 import { meadowCrowdPlans } from "@upclass/shared/data/meadow-crowd.ts";
@@ -42,6 +43,7 @@ import {
   type RewardEvent,
   type UseItemFailReason,
   type UseItemResult,
+  type ReviveResult,
 } from "@upclass/shared";
 import { consumableOf, restoresMp } from "@upclass/shared/data/consumables.ts";
 import { SHADOWVEIL_PAVILION, EMBERCLIFF_FLATS, FROSTGLASS_BASIN, SPIRIT_WRECK, IRONWHORL_QUARRY, THUNDER_PLATEAU, MOON_MIRROR, WIND_RISE, POLLEN, WILDWOOD, SUN_RUINS, PLUM_RIDGE, BELL_PINES, CRYSTAL_CAVERN, AMBER_ROOT, WINDMILL_BLUFF, CARAVAN_CAMP, FOREST_STAIRS, WATCHTOWER, HOLLOWWOOD_01, MEADOW_01, type MapLayout } from "@upclass/shared/data/maps.ts";
@@ -103,6 +105,8 @@ import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts
 import { performWarp } from "../world/warp.ts";
 import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMost } from "../world/presence.ts";
 import { recordArrival, sendQuestSnapshot } from "../world/world-services.ts";
+import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
+import { answerRevive, backWhileDown, DeathSeat, fallDown, isSafe, leaveWhileDown, refuseRevive, waitDown, type DeathHost, type ReviveDecision } from "./death.ts";
 import { tutorialFact } from "../tutorial/room-tutorial.ts";
 import { TUTORIAL_LOOT_ITEM } from "@upclass/shared/data/tutorial.ts";
 // (ลูกทีม ข 14 ธ.ค.) ระบบเติบโต: มานา Job สเตตัส แต้มสกิล ดู ../growth/room-growth.ts
@@ -138,7 +142,7 @@ import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
 import { attachFeedbackRoom } from "../feedback/feedback-room.ts";
 import { attachMessageLimit } from "./message-limit.ts";
-import { checkJoinOptions, dashSeqOf, parseAttack, parseDash, parseInput, parsePickup, RequestMemory } from "./validate.ts";
+import { checkJoinOptions, dashSeqOf, parseAttack, parseDash, parseInput, parsePickup, parseRevive, RequestMemory } from "./validate.ts";
 
 /** ลบของหมดเวลาและซิงก์ของบนพื้นทุกเท่านี้ · ทดลอง */
 const LOOT_SWEEP_MS = 1000;
@@ -194,7 +198,8 @@ interface PlayerRuntime {
   buffered: AttackMessage | null;
   requests: RequestMemory;
   lastDamagedAt: number;
-  respawnAt: number;
+  /** (G3.7) ล้มแล้วเลือกลุกตรงนั้นหรือกลับเมือง (./death.ts) · รับช่วงตัวละครแล้วใช้ตัวเดิมต่อ */
+  death: DeathSeat;
   regenCarry: number;
   reconnection: Deferred<Client> | null;
   /** บันทึกรางวัลต่อคิวทีละรายการ ค่าที่บันทึกจึงเรียงตามลำดับเสมอ */
@@ -316,6 +321,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private readonly monsterBrains = new Map<string, MonsterBrain>();
   private pendingHits: PendingHit[] = [];
   private actionSeq = 0;
+  /** (G9.92) นำหน้า actionId 4 ตัว: รหัสท่าไม่ซ้ำข้ามห้อง (ผู้เล่นวาร์ปไปมาได้หลายห้อง) */
+  private readonly actionSalt = randomInt(36 ** 4).toString(36).padStart(4, "0");
   private nextLootSweepAt = 0;
   /** ของที่ห้องนี้สร้าง (ระบบของเป็นของทั้งเซิร์ฟเวอร์ จึงกรองเฉพาะของห้องนี้) */
   private readonly spawnedDrops = new Set<string>();
@@ -351,6 +358,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     [C2S.pickup]: (client: Client, msg: unknown) => this.handlePickup(client, msg),
     [C2S.dash]: (client: Client, msg: unknown) => this.handleDash(client, msg),
     [C2S.useItem]: (client: Client, msg: unknown) => this.handleUseItem(client, msg),
+    [C2S.revive]: (client: Client, msg: unknown) => this.handleRevive(client, msg),
     // (อุปกรณ์ขั้น B) สวม/ถอดในทุ่งได้ · ล้มอยู่ = dead
     [C2S.equip]: (client: Client, msg: unknown) => this.handleEquip(client, msg, "equip"),
     [C2S.unequip]: (client: Client, msg: unknown) => this.handleEquip(client, msg, "unequip"),
@@ -493,6 +501,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       // ไม่โหลดจากบันทึกใหม่ (ตัวละครในหน่วยความจำเล่นต่อ) แล้วตัดหน้าเก่าด้วย CLOSE_CODE_MOVED ทางเดียวกับ releasePlayer (หน้าเก่าไม่ต่อใหม่เอง)
       const live = existing.state.disconnected ? undefined : this.clients.getById(existing.sessionId);
       rt = this.takeOver(existing, client.sessionId);
+      backWhileDown(rt, this.now); // (G3.7) เปิดหน้าใหม่ตอนล้มอยู่ = ไปเมือง
       live?.leave(CLOSE_CODE_MOVED);
     } else {
       rt = this.createRuntime(client.sessionId, progress);
@@ -539,6 +548,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     rt.state.disconnected = false;
     rt.state.pageClosed = false;
     rt.reconnection = null;
+    // (G3.7) ล้มอยู่ = เลือกต่อในเวลาที่เหลือ (townAt เดิม) · เลยเวลาแล้ว = รอบถัดไปพาไปเมือง
     this.keepOutOfObstacles(rt.state);
     if (this.near) {
       this.near.refresh(nearPlayerOf(rt), this.nearList());
@@ -563,6 +573,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.sitesAskedAt.delete(client.sessionId);
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
+    leaveWhileDown(this.deathHost, rt); // (G3.7) ก่อนลืมตั๋ว
     this.exits.forget(rt.playerId);
     this.removeRuntime(rt);
     getPresence().stand(rt.playerId, this.roomId, this.departing.track(rt.playerId, this.settleOf(rt)));
@@ -668,7 +679,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       buffered: null,
       requests: new RequestMemory(),
       lastDamagedAt: 0,
-      respawnAt: 0,
+      death: new DeathSeat(),
       regenCarry: 0,
       swordHits: 0, sweeps: 0, counters: 0, guardEndedAt: -Infinity, rallyUntil: 0, counterUntil: 0, lastBreath: this.now, lastAttack: this.now, banners: new Map(), brands: new Map(), seeds: new Map(), dewShots: 0,
       reconnection: null,
@@ -708,6 +719,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     st.expToNext = o.expToNext;
     // ล้มอยู่หรือกำลังลุก: เปิดหน้าใหม่แล้วต้องเห็นท่าเดิมต่อ ไม่เริ่มนับใหม่
     st.downAt = o.downAt;
+    st.townAt = o.townAt;
     st.upAt = o.upAt;
     // (ลูกทีม ก) เปิดหน้าใหม่แล้วคูลดาวน์ Dash ไม่เริ่มนับใหม่
     st.dashUntil = o.dashUntil;
@@ -854,6 +866,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const roots = msg.skillId === ROOTS.id;
       if ((roots ? p.rootsReadyAt : fire ? p.burstReadyAt : p.wingReadyAt) > this.now) return this.reject(client, msg.requestId, "cooldown");
       if (!this.spendMp(rt, msg.skillId)) return this.reject(client, msg.requestId, REJECT_NO_MP);
+      rt.death.safeUntil = 0;
       if (roots) {
         this.castRoots(p,rank);
       } else if (fire) {
@@ -1149,6 +1162,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       if (client) this.reject(client, msg.requestId, REJECT_NO_MP);
       return;
     }
+    // (G3.7) ออกท่าแล้ว: จบช่วงกันโดนหลังลุก
+    rt.death.safeUntil = 0;
     const p = rt.state;
     // (G4.28) ตีไวและร่ายเวทไวของสาย Novice: อ่านครั้งเดียวตอนท่าเริ่ม ค่าที่เปลี่ยนกลางท่าไม่ขยับจังหวะที่ต่อคิวไว้
     const speedStats = rt.growth.noviceProfile ? seatCombatStats(rt.growth, p.level) : undefined;
@@ -1389,12 +1404,12 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
     const lock = h.targetId ? this.monsterBrains.get(h.targetId) : undefined;
     if (cast.dot) {
-      if (lock?.alive && !lock.shielded && lock.spawnSeq === cast.targetSpawn) this.hitMonster(rt,lock,h);
+      if (lock?.alive && !lock.shieldedFrom(p) && lock.spawnSeq === cast.targetSpawn) this.hitMonster(rt,lock,h);
       return;
     }
     const focus = lock?.alive && lock.spawnSeq === cast.targetSpawn ? lock.state : cast.focus;
     const candidates = [...this.monsterBrains.values()].filter(m =>
-      m.alive && !m.shielded && lineOfSight(this.cfg.sight,cast.origin,m.state));
+      m.alive && !m.shieldedFrom(p) && lineOfSight(this.cfg.sight,cast.origin,m.state));
     const targets = new Set(trialMageTargets(cast.attack,cast.origin,focus,candidates.map(m=>m.state)));
     for (const m of candidates) {
       if (!targets.has(m.state)) continue;
@@ -1457,7 +1472,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const origin = {x:lock.state.x,y:lock.state.y};
     // Lock the blast centre and all victims on impact, before the first kill or knockback.
     const nearby = [...this.monsterBrains.values()].filter(m =>
-      m !== lock && m.alive && !m.shielded && distance(origin,m.state) <= area.radius &&
+      m !== lock && m.alive && !m.shieldedFrom(rt.state) && distance(origin,m.state) <= area.radius &&
       lineOfSight(this.cfg.sight,origin,m.state))
       .sort((a,b) => distance(origin,a.state)-distance(origin,b.state) || a.id.localeCompare(b.id));
     [lock,...nearby.slice(0,area.targets-1)].forEach((m,hitIndex) => {
@@ -1476,7 +1491,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (!origin) return;
     h.cast.burst = undefined;
     const targets = [...this.monsterBrains.values()]
-      .filter(m => m.alive && !m.shielded && distance(origin,m.state) <= FIRE_BURST.radius &&
+      .filter(m => m.alive && !m.shieldedFrom(rt.state) && distance(origin,m.state) <= FIRE_BURST.radius &&
         lineOfSight(this.cfg.sight,origin,m.state))
       .sort((a,b) => distance(origin,a.state)-distance(origin,b.state) || a.id.localeCompare(b.id))
       .slice(0,FIRE_BURST.targets);
@@ -1518,7 +1533,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
 
     // Pick once on landing. Leaving the circle dodges subsequent beats. Never hit a respawn.
-    const inside = (m:MonsterBrain) => m.alive && !m.shielded &&
+    const inside = (m:MonsterBrain) => m.alive && !m.shieldedFrom(p) &&
       distance(eye,m.state) <= area.radius && lineOfSight(this.cfg.sight,eye,m.state);
     if (!eye.targets) {
       const pack = [...this.monsterBrains.values()].filter(inside)
@@ -1565,7 +1580,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (h.mage && h.targetId) {
       const m = this.monsterBrains.get(h.targetId);
       if (!rangedTrial(p) || p.disconnected || this.exits.isFrozen(rt.playerId, this.now) ||
-          !m?.alive || m.shielded || m.spawnSeq !== h.mage.spawn) return;
+          !m?.alive || m.shieldedFrom(p) || m.spawnSeq !== h.mage.spawn) return;
       if (!h.mage.shot) {
         if (!canCast(p, m, this.cfg.sight, this.now)) return;
         p.facing = angleTo(p, m.state);
@@ -1687,8 +1702,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
     damage += rt.growth.fractions.take("damage",damage,bonus?.damage ?? 0);
     const s = m.state;
+    // (G6.91) มอนที่เลิกไล่ไม่รับดาเมจเฉพาะจากคนที่ยืนอีกฝั่งลำธาร
+    const immune = m.shieldedFrom(rt.state);
     const hit: HitEvent = { actionId: h.actionId, hitIndex: h.hitIndex, targetId: m.id, targetKind: "monster", damage: 0, critical: roll.critical, hpAfter: 0, killed: false };
-    if (h.cast.hunt && !h.burstRank && !m.shielded && damage > 0) {
+    if (h.cast.hunt && !h.burstRank && !immune && damage > 0) {
       const arrowScale = ranged ? basicPower(ranged,ARCHER_BASIC.moveId,ARCHER_BASIC.beats[0].damage) / ARCHER_BASIC.beats[0].damage : 1;
       const hunt = contactMark(rt,h.cast,m.id,m.spawnSeq,power * arrowScale);
       if (hunt) {
@@ -1703,9 +1720,16 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const armor = monsterArmorFactor(m.def.level ?? 1, stats.penetrationPct ?? 0);
       if (armor !== 1) damage = Math.max(1, Math.round(damage * armor));
     }
-    const shieldDef = m.shielded ? undefined : m.shieldDef;
+    // (G3.5) ธาตุชนะทาง/แพ้ทาง: คูณครั้งเดียวต่อการโดน ก่อนโล่และ BREAK · Novice/Warrior ตีธรรมดา (×1) · ไฟไหม้แต่ละจังหวะคิดจากท่าต้นทางครั้งเดียว
+    const attackElement = attackElementOf({ jobId: rt.growth.jobId, moveId: h.move.moveId, burst: !!h.burstRank });
+    const elementSide = damage > 0 && !immune ? elementEdge(attackElement, m.def.element) : "normal";
+    if (elementSide !== "normal") {
+      damage = Math.max(1, Math.round(damage * ELEMENT_EDGE_MULTIPLIER[elementSide]));
+      hit.element = { edge: elementSide, attack: attackElement };
+    }
+    const shieldDef = immune ? undefined : m.shieldDef;
     // BREAK can clear the windup, so resolve an interrupt before draining the shield.
-    if (!m.shielded && h.beat.interrupt && m.interrupt()) {
+    if (!immune && h.beat.interrupt && m.interrupt()) {
       hit.interrupted = true;
       const riposte = this.skillRank(rt, "warrior.riposte");
       if (riposte) {
@@ -1734,7 +1758,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       hit.stunUntil = r.stunUntil;
       killed = r.killed;
     } else {
-      const dealt = m.shielded ? 0 : Math.min(damage, s.hp); // ทีม ก: ตัวเลือก ข (ปิดอยู่ shielded เป็น false เสมอ)
+      const dealt = immune ? 0 : Math.min(damage, s.hp); // ทีม ก: ตัวเลือก ข (ปิดอยู่ immune เป็น false เสมอ)
       s.hp -= dealt;
       m.onDamaged(rt.playerId, rt.sessionId, dealt, rt.state, h.push ?? h.beat.push);
       hit.damage = dealt;
@@ -1777,7 +1801,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       hit.burst = {x:s.x, y:s.y};
       h.cast.burst = {...hit.burst, rank:rt.state.burstRank};
     }
-    if (!killed && !m.shielded) {
+    if (!killed && !immune) {
       this.applyHitEffects(rt,m,h,hit);
       if (hit.damage>0 && h.mage541 && !h.mage541.dot) this.applyMageStatus(m,h,h.mage541,hit);
     }
@@ -2149,7 +2173,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // The client cannot select the centre or supply targets. Resistant mobs
     // do not consume any of the four slots, even when closest to the caster.
     const targets = [...this.monsterBrains.values()]
-      .filter(m => m.alive && !m.shielded && !m.def.boss &&
+      .filter(m => m.alive && !m.shieldedFrom(p) && !m.def.boss &&
         distance(p,m.state) <= ROOT_GUARD.radius && lineOfSight(this.cfg.sight,p,m.state))
       .sort((a,b) => distance(p,a.state)-distance(p,b.state) || a.id.localeCompare(b.id))
       .slice(0,ROOT_GUARD.targets);
@@ -2264,7 +2288,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (p.hp <= 0) {
       rt.thrust = null;
       this.endGuard(rt);
-      if (rt.respawnAt > 0 && this.now >= rt.respawnAt) this.respawnPlayer(rt);
+      waitDown(this.deathHost, rt);
       return;
     }
     for (const marks of [rt.brands,rt.seeds]) for (const [id, mark] of marks) {
@@ -2474,20 +2498,68 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (pending) client.send(S2C.transfer, pending);
   }
 
-  /** ฟื้นที่จุดเกิดแล้วเล่นท่าลุก: เดินและตียังไม่ได้จนครบ PLAYER.getUpMs (ไม่อมตะ มอนยังตีได้) */
+  /** ลุกแล้วเล่นท่าลุก: เดินและตียังไม่ได้จนครบ PLAYER.getUpMs */
   private isGettingUp(p: PlayerState): boolean {
     return p.upAt > 0 && this.now < p.upAt + PLAYER.getUpMs;
   }
 
-  private respawnPlayer(rt: PlayerRuntime) {
+  // ---------- (G3.7) ล้มแล้วเลือก · กติกาอยู่ใน ./death.ts ----------
+
+  private readonly deathHost: DeathHost<PlayerRuntime> = {
+    now: () => this.now,
+    holdsTicket: (rt) => this.exits.isFrozen(rt.playerId, this.now),
+    seatOf: (playerId) => this.runtimeByPlayerId(playerId),
+    standUp: (rt) => this.standUp(rt),
+    sendToTown: (rt) => {
+      const ticket = this.exits.pendingTransfer(rt.playerId, this.now) ?? this.exits.warp(rt.playerId, TOWN_MAP_ID, this.now);
+      if (ticket) this.sendToPlayer(rt.playerId, S2C.transfer, ticket);
+    },
+    tell: (rt, result) => this.sendToPlayer(rt.playerId, S2C.reviveResult, result),
+    saveExpLoss: (rt) => {
+      const { playerId, state: { level, exp } } = rt;
+      rt.saves = rt.saves
+        .then(() => getServices().save.applyDeathLoss?.({ playerId, level, exp }))
+        .catch((err) => console.error(`[FieldRoom] บันทึก EXP ที่เสียตอนล้มของ ${playerId} ไม่สำเร็จ`, err));
+    },
+  };
+
+  /** C2S.revive · งานจดใน pickupWork: ย้ายแมพแล้วห้องถัดไปรอให้หักของเสร็จก่อนโหลดกระเป๋า */
+  private async handleRevive(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    this.now = this.readClock();
+    const msg = parseRevive(raw);
+    if (!msg) return client.send(S2C.reviveResult, refuseRevive(raw) satisfies ReviveResult);
+    let result: ReviveDecision;
+    try {
+      result = await this.pickupWork.track(rt.playerId, answerRevive(this.deathHost, rt, msg, getServices().items));
+    } catch (err) {
+      console.error("[FieldRoom] ลุกด้วยหยาดรุ่งอรุณไม่สำเร็จ (ระบบบันทึก)", err);
+      return client.send(S2C.reviveResult, refuseRevive(raw, "save-error") satisfies ReviveResult);
+    }
+    if (result.mode === "town") {
+      client.send(S2C.reviveResult, result satisfies ReviveResult);
+      const live = result.ok ? this.runtimeByPlayerId(rt.playerId) : undefined;
+      if (live && live.state.hp <= 0) this.deathHost.sendToTown(live);
+      return;
+    }
+    // ผลของคำขอสำเร็จไปแล้ว: อ่านกระเป๋าไม่ได้ก็ยังต้องตอบ
+    const inventory = result.ok || result.reason === "no-item"
+      ? await this.inventoryOf(rt.playerId).catch((err) => void console.error("[FieldRoom] อ่านกระเป๋าไม่สำเร็จ", err)) : undefined;
+    client.send(S2C.reviveResult, { ...result, ...(inventory ? { inventory } : {}) } satisfies ReviveResult);
+    if (result.ok && inventory) this.holderOf(rt.playerId, client).send(S2C.inventory, inventory);
+  }
+
+  /** ลุกตรงที่ล้ม HP และมานาเต็ม · แมพล่าสุดกลับมาเป็นแมพนี้ */
+  private standUp(rt: PlayerRuntime) {
     const p = rt.state;
-    const at = this.spawnPoint();
-    p.x = at.x;
-    p.y = at.y;
+    this.now = this.readClock();
+    this.keepOutOfObstacles(p);
     p.hp = p.maxHp;
     p.downAt = 0;
+    p.townAt = 0;
     p.upAt = this.now;
-    rt.respawnAt = 0;
+    void this.pickupWork.track(rt.playerId, recordArrival(rt.playerId, this.fieldLayout.id));
     rt.lastDamagedAt = this.now;
     rt.regenCarry = 0;
     // (ลูกทีม ก 14 ธ.ค.) มานาหลังฟื้น: ตาม GROWTH.mp.refillOnRespawn (ตอนนี้เต็มเหมือน HP · รอเจ้าของ)
@@ -2501,7 +2573,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   }
 
   private onPlayerKilled(rt: PlayerRuntime) {
-    // วง 1 ตายไม่มีโทษ (ฮันเตอร์ฝึกหัด เลเวล 1–10) ล้มลง แล้วฟื้นที่จุดเกิดหลัง PLAYER.respawnMs
+    // (G3.7) ล้มลงแล้วนอนรอเลือก (./death.ts) · แมพล่าสุดเป็นเมืองทันที: ออกเกมหรือเซิร์ฟเวอร์ดับตอนล้ม = กลับมาที่เมือง
     rt.brands.clear();
     resetMark(rt);
     rt.seeds.clear();
@@ -2511,8 +2583,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // Clear Archer buff timers on death so they can be renewed after respawn.
     rt.state.wingReadyAt = rt.state.wingUntil = rt.state.wingRank = 0;
     rt.state.burstReadyAt = rt.state.burstUntil = rt.state.burstRank = 0;
-    rt.state.downAt = this.now;
-    rt.respawnAt = this.now + PLAYER.respawnMs;
+    fallDown(rt, this.now);
+    void this.pickupWork.track(rt.playerId, recordArrival(rt.playerId, TOWN_MAP_ID));
     rt.buffered = null;
     rt.comboIndex = null;
     rt.dash.stop(rt.state, this.now);
@@ -2524,11 +2596,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   targetablePlayer(sessionId: string): PlayerState | undefined {
     const rt = this.runtimes.get(sessionId);
-    return rt && rt.state.hp > 0 && !rt.state.disconnected && !this.arrival.active(rt, this.now) ? rt.state : undefined;
+    return rt && this.isHittablePlayer(rt) ? rt.state : undefined;
   }
 
   *targetablePlayers(): Iterable<[string, PlayerState]> {
-    for (const [sid, rt] of this.runtimes) if (rt.state.hp > 0 && !rt.state.disconnected && !this.arrival.active(rt, this.now)) yield [sid, rt.state];
+    for (const [sid, rt] of this.runtimes) if (this.isHittablePlayer(rt)) yield [sid, rt.state];
   }
 
   sessionOfPlayer(playerId: string): string | undefined {
@@ -2537,7 +2609,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   newActionId(): string {
     this.actionSeq += 1;
-    return `a${this.actionSeq}`;
+    return `${this.actionSalt}${this.actionSeq.toString(36)}`;
   }
 
   /** ท่าของมอน (ท่าเตือน ท่าชน) จาก monsters.ts · (G18.73 step 2) สวิตช์ areaEvents: กล่องเอาออก เป้าได้เสมอ */
@@ -2665,7 +2737,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   }
 
   private isHittablePlayer(rt: PlayerRuntime): boolean {
-    return rt.state.hp > 0 && !rt.state.disconnected && !this.arrival.active(rt, this.now);
+    return rt.state.hp > 0 && !rt.state.disconnected && !this.arrival.active(rt, this.now) && !isSafe(rt, this.now);
   }
 
   private hitPlayer(sid: string, rt: PlayerRuntime, attack: PendingAttack, damage: number, from: Point, sourceKey?:string, by?: MonsterBrain) {

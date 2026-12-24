@@ -7,6 +7,7 @@ import { WORKSHOP, WORKSHOP_NPC } from "@upclass/shared/data/workshop.ts";
 // และฐานข้อมูลตรวจคำขอซ้ำในรายการเดียวกับการหักเงิน/หักของ (สำเร็จแล้วส่งซ้ำ = ผลเดิม แม้ปิดเปิดเซิร์ฟเวอร์)
 import { BREW_MAX_QTY, type BrewPotionFailReason, type BuyCartFailReason, type BuyFailReason } from "@upclass/shared";
 import { consumableOf } from "@upclass/shared/data/consumables.ts";
+import { DEATH } from "@upclass/shared/data/death.ts";
 import { BUY_MAX_QTY, buyPriceOf, shopStockOf } from "@upclass/shared/data/shop.ts";
 import type { LootOptions } from "../loot/loot-service.ts";
 import type { BrewRecord, BuyCartRecord, BuyRecord, ItemLedger, UseRecord } from "../persistence/types.ts";
@@ -56,6 +57,8 @@ export interface ItemService {
   findUse(playerId: string, requestId: string): Promise<UseRecord | undefined>;
   /** ไม่ใช่ของใช้ = "not-usable" · ไม่มีของ = "none-left" */
   use(input: UseRequest): Promise<UseRecord | "not-usable" | "none-left">;
+  /** (G3.7) หักหยาดรุ่งอรุณ 1 ชิ้นตอนลุก · ตารางคำขอเดียวกับ use (requestId เดิม = ผลเดิม) · ห้องตรวจว่าล้มอยู่แล้ว */
+  revive(input: Omit<UseRequest, "itemTypeId">): Promise<UseRecord | "none-left">;
   findBuyCart(playerId: string, requestId: string): Promise<BuyCartRecord | undefined>;
   /** (ร้านยารอบ 2) ทั้งตะกร้าในรายการเดียว ได้ครบหรือไม่ได้เลย */
   buyCart(input: BuyCartRequest): Promise<BuyCartRecord | BuyCartRefusal>;
@@ -70,6 +73,7 @@ export function createItemService(ledger: ItemLedger, options: ItemOptions = {})
   const bagRules = bagRulesOf(options.bag);
   const buys = new Map<string, ReturnType<ItemService["buy"]>>();
   const uses = new Map<string, ReturnType<ItemService["use"]>>();
+  const revives = new Map<string, ReturnType<ItemService["revive"]>>();
   const carts = new Map<string, ReturnType<ItemService["buyCart"]>>();
 
   const brews = new Map<string, ReturnType<ItemService["brew"]>>();
@@ -127,6 +131,7 @@ export function createItemService(ledger: ItemLedger, options: ItemOptions = {})
     buy: (input) => once(buys, input, runBuy),
     findUse: (playerId, requestId) => ledger.findUse(playerId, requestId),
     use: (input) => once(uses, input, runUse),
+    revive: (input) => once(revives, input, (i) => ledger.commitUse({ ...i, itemTypeId: DEATH.item })),
     findBuyCart: (playerId, requestId) => ledger.findBuyCart(playerId, requestId),
     buyCart: (input) => once(carts, input, runCart),
     findBrew: (playerId, requestId) => ledger.findBrew(playerId, requestId),

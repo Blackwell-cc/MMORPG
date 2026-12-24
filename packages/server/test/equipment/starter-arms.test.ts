@@ -43,13 +43,13 @@ async function wear(s: S, playerId: string, itemTypeId: string, slot: "right-han
   await s.save.commitEquip({ requestId: "wear-" + itemTypeId, playerId, stackId, judge: () => slot, maxBagStacks: 200 });
 }
 
-test("G7.105 ตัวใหม่ (Novice): สวมดาบเริ่มต้นและโล่เริ่มต้นทันที กระเป๋าว่าง ใบรับ 1 ค่าจากอุปกรณ์เป็น 0", async (t) => {
+test("G7.105 ตัวใหม่ (Novice): สวมดาบเริ่มต้นและโล่เริ่มต้นทันที กระเป๋ามีแค่ยาเริ่มเกม ใบรับ 1 ค่าจากอุปกรณ์เป็น 0", async (t) => {
   setNoviceMode(true);
   const saves = tempSaves(t);
   const s = saves.open();
   const { playerId } = await s.save.loadOrCreatePlayer("new-novice", "Newbie");
   assert.deepEqual(await hands(s, playerId), [["left-hand", SHIELD], ["right-hand", SWORD]]);
-  assert.deepEqual(await s.save.getInventory(playerId), []);
+  assert.deepEqual((await s.save.getInventory(playerId)).map((x) => x.itemTypeId).sort(), [ITEM.hpPotionS, ITEM.mpPotionS].sort(), "G7.116");
   assert.equal(receipts(saves.file, playerId), 1);
   assert.deepEqual(activeGearTotals(await s.save.getEquipped(playerId), "novice"), emptyGearTotals());
 });

@@ -27,6 +27,8 @@ import {
   type PickupResult,
   type PlayerView,
   type RewardEvent,
+  type ReviveMessage,
+  type ReviveResult,
   type GrowthRecord,
   type GrowthSnapshot,
   type UseItemFailReason,
@@ -49,6 +51,7 @@ import {
 } from "@upclass/shared/rules/growth.ts";
 import { canPayMp, huntRefund, mpAfterRespawn, regenMp, REJECT_NO_MP, skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { DASH } from "@upclass/shared/data/dash.ts";
+import { DEATH } from "@upclass/shared/data/death.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { MONSTER_TYPES, SLIME_LEAF } from "@upclass/shared/data/slime.ts";
@@ -161,6 +164,9 @@ class FakeServer {
   /** (ยา MP · ลูกทีม ข 14 ธ.ค.) ใช้ยาจำลอง: ผลที่สำเร็จต่อ requestId · ใช้ได้อีกเมื่อต่อกลุ่มคูลดาวน์ (นาฬิกาเซิร์ฟเวอร์จำลอง) */
   private readonly useAnswers = new Map<string, Omit<UseItemResult, "inventory">>();
   private readonly itemReadyAt = new Map<string, number>();
+  /** (G3.7) ผลที่สำเร็จต่อ requestId · ลุกด้วยหยาดรุ่งอรุณแล้วมอนทำอะไรไม่ได้ถึงเวลานี้ */
+  private readonly reviveAnswers = new Map<string, Omit<ReviveResult, "inventory">>();
+  private safeUntil = 0;
   private intent = { x: 0, y: 0 };
   /** (ลูกทีม ง 13 ธ.ค.) การพุ่งที่กำลังเล่น เวลาเซิร์ฟเวอร์จำลอง */
   private dashing: { dir: { x: number; y: number }; from: number; to: number } | undefined;
@@ -188,7 +194,7 @@ class FakeServer {
     for (let i = 1; i <= MONSTER_COUNT; i++) this.spawnMonster(`m${i}`, now);
     for (const t of YOUNGLEAF_TYPES) for (let i = 1; i <= YOUNGLEAF_PER_TYPE; i++) this.spawnMonster(`${t.typeId}-${i}`, now, t.typeId);
     // (ยา MP · ลูกทีม ข 14 ธ.ค.) โหมดจำลองไม่มีร้าน: เริ่มด้วยยา HP และ MP ไว้ลองลากลงช่องลัดและกดใช้ (ค่าสมมติ)
-    for (const [itemTypeId, qty] of [[ITEM.hpPotionS, 5], [ITEM.mpPotionM, 5]] as const) this.bag.set(`s-${itemTypeId}`, { stackId: `s-${itemTypeId}`, itemTypeId, qty });
+    for (const [itemTypeId, qty] of [[ITEM.hpPotionS, 5], [ITEM.mpPotionM, 5], [ITEM.dawnDrop, 2]] as const) this.bag.set(`s-${itemTypeId}`, { stackId: `s-${itemTypeId}`, itemTypeId, qty });
   }
 
   /** ยืนอยู่และลุกเสร็จแล้ว (เดินและตีได้) */
@@ -196,26 +202,63 @@ class FakeServer {
     return p.hp > 0 && p.downAt === 0 && now - p.upAt >= PLAYER.getUpMs;
   }
 
-  /** HP หมด: ล้ม (downAt) แล้วฟื้นที่จุดเกิดหลัง PLAYER.respawnMs และเล่นท่าลุก (upAt) · วง 1 ไม่มีโทษ */
+  /** (G3.7) HP หมด: ล้ม (downAt) รอเลือก ไม่เลือกใน DEATH.autoTownMs = กลับเมืองเอง · โหมดนี้ไม่มีเมือง จึงลุกที่จุดเกิดของทุ่ง */
   private knockDown(key: string, now: number): void {
     const p = this.players.get(key);
     if (!p || p.downAt > 0) return;
     p.hp = 0;
     p.downAt = now;
+    p.townAt = now + DEATH.autoTownMs;
     // ไม่ล้างทิศเดินที่กดค้าง: ฝั่งเกมส่งทิศใหม่เฉพาะตอนปุ่มเปลี่ยน กดค้างไว้ตลอดจึงต้องเดินต่อได้หลังลุก
-    this.later(now + PLAYER.respawnMs, () => {
-      const at = nearestFree(WORLD, SPAWN.x, SPAWN.y, PLAYER.bodyRadius);
-      p.x = at.x;
-      p.y = at.y;
-      p.hp = p.maxHp;
-      p.downAt = 0;
-      p.upAt = this.now();
-      // (ลูกทีม ก) มานาหลังฟื้นตามตาราง (ตอนนี้เต็มเหมือน HP)
-      if (key === SELF) {
-        this.mpCarry = 0;
-        this.setMp(mpAfterRespawn(this.mp, this.maxMp()));
-      }
+    this.later(p.townAt, () => {
+      if (p.downAt !== now) return;
+      if (key === SELF) this.send(() => this.emit.emit("reviveResult", { requestId: "", ok: true, mode: "town", expLost: 0, auto: true }));
+      this.standUp(key, SPAWN);
     });
+  }
+
+  private standUp(key: string, spot: { x: number; y: number }): void {
+    const p = this.players.get(key)!;
+    const at = nearestFree(WORLD, spot.x, spot.y, PLAYER.bodyRadius);
+    p.x = at.x;
+    p.y = at.y;
+    p.hp = p.maxHp;
+    p.downAt = 0;
+    p.townAt = 0;
+    p.upAt = this.now();
+    // (ลูกทีม ก) มานาหลังฟื้นตามตาราง (ตอนนี้เต็มเหมือน HP)
+    if (key === SELF) {
+      this.mpCarry = 0;
+      this.setMp(mpAfterRespawn(this.mp, this.maxMp()));
+    }
+  }
+
+  /** (G3.7) C2S.revive จำลอง: ลุกตรงนั้นหักหยาดรุ่งอรุณ 1 ชิ้น · กลับเมือง = ลุกที่จุดเกิดของทุ่ง ไม่เสีย EXP (โหมดนี้เลเวลต่ำกว่า 50) */
+  revive(msg: ReviveMessage): void {
+    const me = this.players.get(SELF)!;
+    const { requestId, mode } = msg;
+    const seen = this.reviveAnswers.get(requestId);
+    const stack = [...this.bag.values()].find((s) => s.itemTypeId === DEATH.item && s.qty > 0);
+    let answer: Omit<ReviveResult, "inventory">;
+    if (seen) answer = { ...seen, repeated: true };
+    else if (!(me.downAt > 0)) answer = { requestId, ok: false, reason: "not-down", mode, expLost: 0 };
+    else if (mode === "here" && !stack) answer = { requestId, ok: false, reason: "no-item", mode, expLost: 0 };
+    else {
+      answer = { requestId, ok: true, mode, expLost: 0 };
+      if (mode === "here") {
+        if (--stack!.qty <= 0) this.bag.delete(stack!.stackId);
+        answer.safeUntil = this.safeUntil = this.now() + DEATH.safeMs;
+      }
+      this.standUp(SELF, mode === "here" ? me : SPAWN);
+      this.reviveAnswers.set(requestId, answer);
+    }
+    const reply: ReviveResult = mode === "here" ? { ...answer, inventory: { stacks: this.inventory() } } : answer;
+    this.send(() => this.emit.emit("reviveResult", reply));
+  }
+
+  /** มอนตีหรือไล่ไม่ได้: ล้มอยู่ หรือเพิ่งลุกด้วยหยาดรุ่งอรุณ */
+  private untouchable(p: PlayerView, now: number): boolean {
+    return p.hp <= 0 || (p.id === SELF_ID && now < this.safeUntil);
   }
 
   /** ปุ่มทดสอบ F8: ล้มทั้งตัวเราและเพื่อนจำลอง */
@@ -424,6 +467,7 @@ class FakeServer {
       this.send(() => this.emit.emit("rejected", { requestId: msg.requestId, reason: "cooldown" }));
       return;
     }
+    this.safeUntil = 0; // (G3.7) ออกท่าแล้วจบช่วงกันโดน
     const facing = Math.atan2(msg.aimY - me.y, msg.aimX - me.x);
     me.facing = facing;
     const actionId = `a${++this.seq}`;
@@ -504,6 +548,7 @@ class FakeServer {
       return;
     }
     this.skillStartedAt.set(skillId, now);
+    this.safeUntil = 0; // (G3.7)
     let angle = Math.atan2(msg.aimY - me.y, msg.aimX - me.x);
     if (facesNearest(move)) {
       const lock = pickNearestInReach(me, this.monsters.values(), skillReach(move), msg.targetId);
@@ -653,7 +698,7 @@ class FakeServer {
   }
 
   private newPlayer(id: string, name: string, x: number, y: number): PlayerView {
-    return { id, name, x, y, facing: 0, hp: 100, maxHp: 100, level: 1, exp: 0, expToNext: 30, disconnected: false, downAt: 0, upAt: 0, dashUntil: 0, dashReadyAt: 0, jobLevel: 1 };
+    return { id, name, x, y, facing: 0, hp: 100, maxHp: 100, level: 1, exp: 0, expToNext: 30, disconnected: false, downAt: 0, townAt: 0, upAt: 0, dashUntil: 0, dashReadyAt: 0, jobLevel: 1 };
   }
 
   private spawnMonster(id: string, now: number, typeId = this.brains.get(id)?.typeId ?? SLIME_LEAF.typeId): void {
@@ -719,7 +764,7 @@ class FakeServer {
       m.mode = "chase";
       brain.slamReadyAt = now + rand(3200, 4800);
       for (const [key, p] of this.players) {
-        if (p.hp <= 0 || dist(p, area) > area.radius) continue; // ล้มอยู่ หรือเดินออกจากวงทัน = ไม่โดน
+        if (this.untouchable(p, now) || dist(p, area) > area.radius) continue; // ล้มอยู่ หรือเดินออกจากวงทัน = ไม่โดน
         const { damage, guarded } = this.hurt(p, randInt(6, 9));
         const hit: HitEvent = { actionId, hitIndex: 0, targetId: key, targetKind: "player", damage, critical: false, hpAfter: p.hp, killed: p.hp === 0, ...(guarded ? { guarded } : {}) };
         this.send(() => this.emit.emit("hit", hit));
@@ -787,7 +832,7 @@ class FakeServer {
       brain.strike = undefined;
       m.mode = "chase";
       for (const [key, p] of this.players) {
-        if (p.hp <= 0 || !isInArea(area, p.x, p.y, PLAYER.bodyRadius)) continue;
+        if (this.untouchable(p, now) || !isInArea(area, p.x, p.y, PLAYER.bodyRadius)) continue;
         const { damage, guarded } = this.hurt(p, raw);
         const hit: HitEvent = { actionId, hitIndex: 0, targetId: key, targetKind: "player", damage, critical: false, hpAfter: p.hp, killed: p.hp === 0, ...(guarded ? { guarded } : {}) };
         this.send(() => this.emit.emit("hit", hit));
@@ -948,7 +993,7 @@ class FakeServer {
   private nearestPlayer(m: MonsterView, range: number): PlayerView | undefined {
     let best: PlayerView | undefined;
     for (const p of this.players.values()) {
-      if (p.disconnected || p.hp <= 0) continue;
+      if (p.disconnected || this.untouchable(p, this.now())) continue;
       const d = dist(p, m);
       if (d <= range && (!best || d < dist(best, m))) best = p;
     }
@@ -1166,6 +1211,10 @@ export class FakeLink implements GameLink {
   /** (ยา MP · ลูกทีม ข 14 ธ.ค.) ใช้ยา HP/MP จำลอง (กติกาเดียวกับห้องทุ่ง) · เริ่มมียาในกระเป๋าเพราะโหมดนี้ไม่มีร้าน */
   sendUseItem(msg: UseItemMessage): boolean {
     return this.toServer(() => this.server.useItem(msg));
+  }
+
+  sendRevive(msg: ReviveMessage): boolean {
+    return this.toServer(() => this.server.revive(msg));
   }
 
   /** โหมดจำลองไม่มีร้าน: ตอบปฏิเสธแบบเดียวกับเมื่อไม่พบ NPC */

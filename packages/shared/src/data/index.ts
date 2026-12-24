@@ -4,6 +4,7 @@ export * from "./warrior.ts";
 export * from "./slime.ts";
 export * from "./items.ts";
 export * from "./player.ts";
+export * from "./death.ts";
 export * from "./progression.ts";
 export * from "./maps.ts";
 export * from "./dash.ts";

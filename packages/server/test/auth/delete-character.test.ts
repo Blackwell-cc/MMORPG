@@ -163,7 +163,7 @@ test("G1.28 delete: name check, own slots only, online refused, data kept, frien
     assert.deepEqual(roster.equipment.map((e) => e.itemTypeId).sort(), [ITEM.starterShield, ITEM.starterSword].sort());
     assert.equal(count(db, "SELECT COUNT(*) AS n FROM item_stacks WHERE player_id = ? AND item_type_id IN (?, ?)", aster2, ITEM.coin, ITEM.slimeJelly), 0);
     assert.equal(count(db, "SELECT COUNT(*) AS n FROM storage_stacks WHERE player_id = ?", aster2), 0);
-    assert.equal(count(db, "SELECT COUNT(*) AS n FROM item_stacks WHERE player_id = ?", aster), 2, "ของเดิมยังอยู่กับตัวที่ลบ");
+    assert.equal(count(db, "SELECT COUNT(*) AS n FROM item_stacks WHERE player_id = ?", aster), 4, "ของเดิม (เหรียญ เมือกสไลม์ และยาเริ่มเกม 2 กอง G7.116) ยังอยู่กับตัวที่ลบ");
     assert.deepEqual(await s.services.save.findPlayerByName("Aster"), { playerId: aster2 });
 
     // ลบได้ทุกช่อง (Mira ↔ Bryn หายด้วย)

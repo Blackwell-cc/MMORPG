@@ -13,7 +13,7 @@ import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { Client, type Room } from "@colyseus/sdk";
-import { C2S, ROOM_FIELD, S2C, readJoinRedirect, type HitEvent } from "@upclass/shared";
+import { C2S, ROOM_FIELD, S2C, readJoinRedirect, type HitEvent, type TransferEvent } from "@upclass/shared";
 import { spreadSpot, spreadStats } from "./spread.mts";
 import { slotPlace } from "./start-maps.mts";
 import { PatchProbe, frameKind } from "./breakdown.mts";
@@ -86,7 +86,9 @@ if (!(churnPerMin >= 0)) {
 const COVER_BOTS = 8;
 const hitsSeen = new Map<string, { targetId: string; monster: boolean; at: number }>();
 const hitKeyOf = (h: HitEvent) => `${h.actionId}:${h.hitIndex}:${h.targetId}`;
-const tally = { deaths: 0, joined: 0, joinFailed: 0, rejoins: 0, cycles: 0, online: 0, sent: 0, recvMsgs: 0, recvBytes: 0, patches: 0, attacks: 0, errors: [] as string[] };
+/** (G3.7) ล้มแล้วไปเมืองตามตั๋ว อยู่ในเมืองเท่านี้แล้วออกเข้าใหม่ที่แมพของตัวเอง (ms) */
+const TOWN_STAY_MS = 1500;
+const tally = { deaths: 0, returns: 0, joined: 0, joinFailed: 0, rejoins: 0, cycles: 0, online: 0, sent: 0, recvMsgs: 0, recvBytes: 0, patches: 0, attacks: 0, errors: [] as string[] };
 /** ช่วงละ 5 วินาทีฝั่งบอท (สร้างก่อนบอทตัวแรกเข้า) */
 let botWindows: BotWindows | null = null;
 /** (G18.73) ไบต์ที่ได้รับรวมทุกบอท แยกตาม frameKind · บอทสำรวจหนึ่งตัว: ประมาณต่อส่วน และไบต์ patch จริงของมัน */
@@ -104,6 +106,8 @@ class Bot {
   private stopping = false;
   /** (G18.69 --churn) กำลังออกแล้วเข้าใหม่ · ended = จบรอบแล้ว ห้ามเข้าใหม่ */
   private cycling = false;
+  /** (G3.7) กำลังแวะเมืองหลังล้ม: ไม่เดินไม่ตี */
+  private visiting = false;
   /** (G18.73) บอทตัวอย่างของการตรวจผลฮิต: มอนที่ตี (เวลาส่ง) และผลฮิตที่ได้ */
   private readonly aims = new Map<string, number[]>();
   private readonly got = new Set<string>();
@@ -141,21 +145,28 @@ class Bot {
     this.name = `${town ? "botT" : "botF"}${runTag.slice(0, 3)}${index}`;
   }
 
-  async start(again = false): Promise<void> {
-    let roomName = ROOM_FIELD;
+  /** ticket = ไปตามตั๋วย้ายแมพ (ล้มแล้วกลับเมือง) */
+  async start(why: "join" | "cycle" | "town" | "return" = "join", ticket?: TransferEvent): Promise<void> {
+    let roomName = ticket?.roomName ?? ROOM_FIELD;
+    let transferTicket = ticket?.ticket;
     for (let i = 0; i < 4; i++) {
       try {
-        this.room = await this.client.joinOrCreate(roomName, { playerKey: this.key, name: this.name, inviteCode: invite || undefined });
+        this.room = await this.client.joinOrCreate(roomName, { playerKey: this.key, name: this.name, inviteCode: invite || undefined, ...(transferTicket ? { transferTicket } : {}) });
         break;
       } catch (err) {
         const redirect = readJoinRedirect(err);
         if (!redirect) throw err;
         roomName = redirect.roomName;
+        transferTicket = undefined;
       }
     }
     const room = this.room;
     if (!room) throw new Error("พาไปห้องอื่นเกิน 4 ครั้ง");
     room.onMessage("*", () => tally.recvMsgs++);
+    room.onMessage(S2C.transfer, (e: TransferEvent) => {
+      tally.recvMsgs++;
+      void this.viaTown(e);
+    });
     // (G18.73) ข้อความที่มีตัวรับเฉพาะไม่ผ่าน "*" จึงนับเองด้วย
     room.onMessage(S2C.hit, (h: HitEvent) => {
       tally.recvMsgs++;
@@ -164,7 +175,7 @@ class Bot {
       if (this.covered) this.got.add(key);
     });
     // (G18.73) บอททุ่งตัวแรกเป็นบอทสำรวจ
-    const isProbe = breakdown === "on" && !this.town && this.fieldIndex === 0;
+    const isProbe = breakdown === "on" && !this.town && this.fieldIndex === 0 && why !== "town";
     room.onStateChange(() => {
       tally.patches++;
       if (isProbe) probe.see(room.state as Parameters<PatchProbe["see"]>[0], room.sessionId);
@@ -194,10 +205,11 @@ class Bot {
       if (this.stopping) return;
       tally.errors.push(`${this.name} หลุด ${code}`);
       tally.rejoins++;
-      setTimeout(() => void this.start().catch((e) => tally.errors.push(`${this.name} เข้าใหม่ไม่ได้ ${String(e?.message ?? e)}`)), 1000 + Math.random() * 1000);
+      setTimeout(() => void (this.cycling ? Promise.resolve() : this.start()).catch((e) => tally.errors.push(`${this.name} เข้าใหม่ไม่ได้ ${String(e?.message ?? e)}`)), 1000 + Math.random() * 1000);
     });
-    if (again) tally.cycles++;
-    else tally.joined++;
+    if (why === "cycle") tally.cycles++;
+    else if (why === "return") tally.returns++;
+    else if (why === "join") tally.joined++;
     tally.online++;
     this.pingPending = false;
     this.nextPing = Date.now() + Math.random() * 1000;
@@ -240,6 +252,7 @@ class Bot {
     const room = this.room;
     if (!room) return;
     this.ping(Date.now());
+    if (this.visiting) return;
     const state = room.state as { players?: { get(id: string): Me | undefined }; monsters?: { forEach(fn: (m: Mon) => void): void } };
     const me = state.players?.get(room.sessionId);
     if (!me) return;
@@ -247,7 +260,9 @@ class Bot {
     if (me.hp <= 0 || me.downAt > 0) {
       if (!this.down) {
         tally.deaths++;
-        // (G18.69) ฟื้นที่จุดเกิดของแมพ: เดินกลับจุดประจำใหม่ จับเวลาติดใหม่ (ไม่งั้นเวลาที่ล้มอยู่นับเป็น "ติด")
+        // (G3.7) เลือกกลับเมือง แล้วไปตามตั๋ว (viaTown) · คำขอหายก็ไปเองใน 30 วินาที
+        this.send(C2S.revive, { requestId: `${this.name}-${++this.attackSeq}`, mode: "town" });
+        // (G18.69) กลับมาที่จุดเกิดของแมพ: เดินกลับจุดประจำใหม่ จับเวลาติดใหม่ (ไม่งั้นเวลาที่ล้มอยู่นับเป็น "ติด")
         this.travel = undefined;
         if (this.home) this.spot = this.home;
       }
@@ -362,6 +377,42 @@ class Bot {
     return { expected, missed };
   }
 
+  /** ออกจากห้องแบบตั้งใจ (ไม่นับเป็นหลุด) */
+  private async quit(): Promise<void> {
+    this.stopping = true;
+    this.halt();
+    try {
+      // สายที่ขาดไปแล้วไม่ตอบการออก: รอไม่เกิน 2 วินาที
+      await Promise.race([this.room?.leave(), sleep(2000)]);
+    } catch {
+      // ปิดอยู่แล้ว
+    }
+    this.room = null;
+  }
+
+  /** (G3.7) ล้มแล้วกลับเมือง: ไปตามตั๋วแบบหน้าเกม แล้วออกเข้าใหม่ที่แมพของตัวเอง (load-server botStartMap) และเดินกลับจุดประจำ */
+  private async viaTown(ticket: TransferEvent): Promise<void> {
+    if (this.cycling || this.ended || !this.room) return;
+    this.cycling = this.visiting = true;
+    this.aims.clear(); // (G18.73) ไม่อยู่ในทุ่งแล้ว ผลฮิตช่วงนี้ไม่ต้องได้
+    try {
+      await this.quit();
+      if (this.ended) return;
+      this.stopping = false;
+      await this.start("town", ticket);
+      await sleep(TOWN_STAY_MS);
+      await this.quit();
+      if (this.ended) return;
+      this.stopping = this.down = this.visiting = false;
+      await this.start("return");
+      if (this.ended) await this.quit();
+    } catch (e) {
+      tally.errors.push(`${this.name} กลับจากเมืองไม่ได้ ${String((e as Error)?.message ?? e)}`);
+    } finally {
+      this.cycling = this.visiting = false;
+    }
+  }
+
   canCycle(): boolean {
     return !this.covered && !!this.room && !this.stopping && !this.cycling && !this.ended;
   }
@@ -386,7 +437,7 @@ class Bot {
       this.down = false;
       this.travel = undefined;
       if (this.home) this.spot = this.home;
-      await this.start(true);
+      await this.start("cycle");
     } catch (e) {
       tally.errors.push(`${this.name} เข้าใหม่ (churn) ไม่ได้ ${String((e as Error)?.message ?? e)}`);
     } finally {
@@ -589,6 +640,7 @@ const result = {
     msgsPerSecPerBot: r1((tally.recvMsgs - tallyA.recvMsgs) / sec / botCount),
     botProcessCpuPct: r1(((botCpu.user + botCpu.system) / 1000 / botWallMs) * 100),
     deaths: tally.deaths,
+    returns: tally.returns,
     deathsPerMinPerBot: r2((tally.deaths - tallyA.deaths) / (sec / 60) / botCount),
     errors: tally.errors.slice(0, 20),
   },

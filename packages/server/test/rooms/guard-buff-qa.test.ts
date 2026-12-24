@@ -14,7 +14,7 @@ import { createServer } from "../../src/app.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
-import { join, makeRoom, newRequestId, sendAndWait, until, watch, type TestPlayer } from "./helpers.ts";
+import { join, makeRoom, newRequestId, sendAndWait, standUp, until, watch, type TestPlayer } from "./helpers.ts";
 
 let colyseus: ColyseusTestServer;
 before(async () => {
@@ -176,7 +176,11 @@ test("G5.20 ตายระหว่างบัฟ: บัฟหมดทัน
   await until(() => JSON.stringify(seenBuff(a, a.sessionId)) === "[0,0]", "จอผู้ร่ายเห็นบัฟหมด");
   await until(() => JSON.stringify(seenBuff(b, a.sessionId)) === "[0,0]", "จอผู้สังเกตเห็นบัฟหมด");
 
-  advanceUntil(room, () => playerOf(room, a).hp === playerOf(room, a).maxHp && playerOf(room, a).downAt === 0, "ฟื้นที่จุดเกิด");
+  // (G3.7) ไม่ฟื้นเองในทุ่งแล้ว: ลุกด้วยหยาดรุ่งอรุณ
+  room.advance(3000);
+  assert.equal(playerOf(room, a).hp, 0, "ยังล้มอยู่");
+  standUp(room, a);
+  assert.deepEqual([playerOf(room, a).hp, playerOf(room, a).downAt], [playerOf(room, a).maxHp, 0]);
   assert.deepEqual(buffOf(room, a), [0, 0], "ฟื้นแล้วไม่มีบัฟคืน");
 
   // คูลดาวน์นับจากกด ไม่รีเซ็ตเพราะตาย
