@@ -11,7 +11,7 @@ import { WARP_COST, type WarpResult } from "@upclass/shared/data/warp.ts";
 import Phaser from "phaser";
 import { followLoader, startArrival } from "../ui/loading.ts";
 import { holdMapPictures } from "../art/ui/map-picture.ts";
-import { holdBoardPicture, pictureItems, setCoverRush, setLineBusy } from "../art/ui/board-picture.ts";
+import { boardPictureReady, holdBoardPicture, pictureItems, setCoverRush, setLineBusy } from "../art/ui/board-picture.ts";
 import { ARRIVAL_MAX_MS, ARRIVAL_TOWN_MAX_MS } from "../logic/loading.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 
@@ -1122,6 +1122,8 @@ export class FieldScene extends Phaser.Scene {
     setLineBusy(this.world.mapViewLoading?.() ?? false);
     // (G18.12) เตรียมภาพเฉพาะตอนจอโหลดบังอยู่และของในจอครบ · จอเริ่มจางออก = หยุดทันที
     this.firstUse?.setActive(this.restOpen);
+    // (G18.79) ผิวแผงกระเป๋าวาดไว้ก่อนเปิดครั้งแรก เมื่อกรอบกระดานจริงพร้อม (ใต้จอโหลดหรือหลังเปิด) ทีละขั้นต่อเฟรม
+    this.hud.warmWindows?.(boardPictureReady());
     // (G9.80) เสียงจริงโหลดหลังจอแรกเปิด · (G9.80 ต่อ) พร้อมภาพแผนที่ทั้งแมพ (ต้องใช้เสียงก่อนนั้น cue() เริ่มเอง)
     if (picturesFree && !this.soundsStarted) {
       this.soundsStarted = true;

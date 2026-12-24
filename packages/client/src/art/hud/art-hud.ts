@@ -48,6 +48,7 @@ import type {
 } from "../../view/renderer.ts";
 import { SettingsWindow } from "../../ui/hud-windows.ts";
 import { V88Windows } from "../../ui/bag-v88.ts";
+import { SurfaceWarm } from "../../ui/panel-surface.ts";
 import { HudBadges } from "../../ui/hud-badges.ts";
 import { pointBadges } from "../../logic/hud-points.ts";
 import { mageSkillSprite } from "../../scenes/mage-541-picker.ts";
@@ -338,6 +339,11 @@ export class ArtHud implements HudView {
   private readonly shopD2: D2Shop;
   /** (รอบ 12) ตัวละคร + กระเป๋า V88 ที่เปิดจากเมนู · ในร้านยังใช้กระเป๋า D2 */
   private readonly v88: V88Windows;
+  /**
+   * (G18.79 แชมป์ 25 ธ.ค. 2026 หัวหน้าสั่ง) ผิวสองแผงของกระเป๋าวาดไว้ก่อนเปิดครั้งแรก (เดิมค้าง 588–797 ms ตอนกด I)
+   * ?windowwarm=0 = ไม่วาดก่อน (ไว้วัดเทียบ tools/e2e/first-use.mjs)
+   */
+  private readonly windowWarm = new SurfaceWarm(() => (windowWarmOff() ? [] : [() => this.v88.surfaceTargets()]));
   /** (G15.25 G15.26 ทีม G) รูปโปรไฟล์กดเปิดหน้าตัวละคร + ป้ายแต้มสเตตัส (รูป) และแต้มสกิล (ปุ่มสกิล) */
   private readonly badges: HudBadges;
   private points?: { statPoints?: number; skillPoints?: number };
@@ -900,6 +906,11 @@ export class ArtHud implements HudView {
 
   bagOpen(): boolean {
     return this.v88.isOpen;
+  }
+
+  /** (G18.79) FieldScene ทุกเฟรม · ready = กรอบกระดานจริงพร้อม (boardPictureReady) · ทีละขั้นต่อเฟรม */
+  warmWindows(ready: boolean): void {
+    if (!this.destroyed) this.windowWarm.tick(ready);
   }
 
   openBag(): void {
@@ -1951,4 +1962,9 @@ type MapImage = HTMLImageElement | HTMLCanvasElement | ImageBitmap;
 
 function asMapImage(img: CanvasImageSource | undefined): MapImage | undefined {
   return img instanceof HTMLImageElement || img instanceof HTMLCanvasElement || img instanceof ImageBitmap ? img : undefined;
+}
+
+/** (G18.79) ?windowwarm=0 = ไม่วาดผิวหน้าต่างไว้ก่อน */
+function windowWarmOff(): boolean {
+  return typeof location !== "undefined" && new URLSearchParams(location.search).get("windowwarm") === "0";
 }
