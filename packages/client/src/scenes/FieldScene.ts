@@ -1207,7 +1207,6 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
-  /** (G3.6 แชมป์) แผงฟื้นอัตโนมัติแบบ C: เวลาที่เหลือจาก downAt ของเซิร์ฟเวอร์ · ตัวเราเท่านั้น · ทุ่งใบอ่อนเท่านั้น */
   /** (G15.35) มอนที่ตีล่าสุดหรือเล็งอยู่ · อ่านสถานะห้องอย่างเดียว */
   private updateMonsterPanel(now: number, state: FieldStateLike | undefined): void {
     const panel = this.monsterPanel;
@@ -1218,6 +1217,7 @@ export class FieldScene extends Phaser.Scene {
     panel.update(state ? this.monsterTrack.view(t, (id) => state.monsters.get(id), this.selfPos(), this.growthJob) : undefined);
   }
 
+  /** (G3.6 แชมป์) แผงฟื้นอัตโนมัติแบบ C: เวลาที่เหลือจาก downAt ของเซิร์ฟเวอร์ · ตัวเราเท่านั้น · ทุ่งใบอ่อนเท่านั้น */
   private updateRevive(state: FieldStateLike | undefined): void {
     const sid = this.link.sessionId;
     const mine = sid ? state?.players.get(sid) : undefined;

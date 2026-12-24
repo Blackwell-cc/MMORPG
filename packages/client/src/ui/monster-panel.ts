@@ -1,5 +1,7 @@
 // (G15.35 แชมป์ 25 ธ.ค.) กรอบข้อมูลมอนบนกลางจอ · หน้าตาใช้กรอบ สี ฟอนต์เดิมของ HUD (ข้อความแจ้ง .ahud-notice) และตราธาตุเดิมของ Codex
-// ไม่กินคลิก · วางไว้ใต้ชั้น HUD ในหน้า (หน้าต่างใหญ่และข้อความแจ้งทับได้) · สลับเป้า = เปลี่ยนข้อความ ไม่ซ่อนแล้วโชว์ใหม่
+// ไม่กินคลิก · วางไว้ใต้ชั้น HUD ในหน้า (หน้าต่างใหญ่ทับได้) · สลับเป้า = เปลี่ยนข้อความ ไม่ซ่อนแล้วโชว์ใหม่
+// ข้อความแจ้งกลางจอของ HUD (.ahud-notices) เลื่อนลงใต้กรอบเมื่อกรอบเปิด ด้วยตัวแปร --mp-push บนกล่องเกม
+// ใช้คุณสมบัติ translate ซึ่งแยกจาก transform ที่ HUD ตั้งเอง จึงไม่ต้องแก้ art-hud.ts · เลื่อนแบบนุ่ม ข้อความที่โชว์อยู่ไม่กระโดด
 import { elementArt } from "../art/world/monster-mark.ts";
 import { MONSTER_PANEL_SIZE, monsterPanelPlace, type MonsterPanelView } from "../logic/monster-panel.ts";
 
@@ -24,6 +26,8 @@ export class MonsterPanel {
   private readonly shieldFill: HTMLElement;
   private readonly line: HTMLElement;
   private placeKey = "";
+  private push = 0;
+  private pushed = "";
   private shown = "";
   private texts = new Map<HTMLElement, string>();
 
@@ -60,12 +64,23 @@ export class MonsterPanel {
     this.placeKey = key;
     const p = monsterPanelPlace(width, height, percent);
     this.root.style.transform = `translate(${p.x}px,${p.y}px) scale(${p.scale})`;
+    this.push = p.noticePush;
+    this.syncPush();
+  }
+
+  /** เลื่อนแถวข้อความแจ้งลงเมื่อกรอบเปิด กลับที่เดิมเมื่อกรอบหาย */
+  private syncPush(): void {
+    const v = this.root.hidden ? "0px" : `${this.push}px`;
+    if (v === this.pushed) return;
+    this.pushed = v;
+    this.root.parentElement?.style.setProperty("--mp-push", v);
   }
 
   update(v: MonsterPanelView | undefined): void {
     if (!v) {
       if (!this.root.hidden) this.root.hidden = true;
       this.shown = "";
+      this.syncPush();
       return;
     }
     if (this.shown !== v.id) {
@@ -82,6 +97,7 @@ export class MonsterPanel {
     this.text(this.line, v.line);
     this.root.dataset.edge = v.edge;
     if (this.root.hidden) this.root.hidden = false;
+    this.syncPush();
   }
 
   read() {
@@ -96,10 +112,12 @@ export class MonsterPanel {
       line: this.line.textContent ?? "",
       edge: this.root.dataset.edge ?? "",
       badge: this.badge.getAttribute("src") ?? "",
+      noticePush: this.pushed,
     };
   }
 
   destroy(): void {
+    this.root.parentElement?.style.removeProperty("--mp-push");
     this.root.remove();
   }
 }
@@ -113,6 +131,7 @@ function ensureStyle(): void {
   padding:6px 14px 6px;display:grid;grid-template-rows:24px 18px auto 1fr;row-gap:4px;background:#102b2df0;border:2px solid #efc777;border-radius:13px;box-shadow:0 5px 16px #0006;
   font:500 14px/1.3 Prompt,Tahoma,sans-serif;color:#fff1ce}
 .mpanel[hidden]{display:none}
+.ahud-notices{translate:0 var(--mp-push,0px);transition:translate .2s ease-out}
 .mp-head{display:flex;align-items:center;gap:7px;min-width:0}
 .mp-el{width:22px;height:22px;flex:none}
 .mp-name{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
