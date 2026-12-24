@@ -251,7 +251,7 @@ test("G15.38 สีชื่อมอนตามเลเวลห่างจ�
   assert.deepEqual([0, 3, 5, 6].map((lv) => t.view(1, world(GOBLIN), ME, "novice", lv)!.nameColor), ["#ff5b4f", "#ff9a3c", "#ffe066", LEVEL_GAP_BASE]);
   assert.equal(t.view(1, world(GOBLIN), ME, "novice")!.nameColor, LEVEL_GAP_BASE, "ไม่รู้เลเวลเรา = ขาว");
   const scene = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
-  assert.match(scene, /const myLevel = state\?\.players\.get\(this\.link\.sessionId\)\?\.level;\r?\n    setMonsterLabelLevel\(myLevel\);\r?\n    panel\.update\(state \? this\.monsterTrack\.view\(t, \(id\) => state\.monsters\.get\(id\), this\.selfPos\(\), this\.growthJob, myLevel\) : undefined\);/);
+  assert.match(scene, /const myLevel = state\?\.players\?\.get\(this\.link\.sessionId\)\?\.level;\r?\n    setMonsterLabelLevel\(myLevel\);\r?\n    panel\.update\(state \? this\.monsterTrack\.view\(t, \(id\) => state\.monsters\.get\(id\), this\.selfPos\(\), this\.growthJob, myLevel\) : undefined\);/);
   const ui = readFileSync(new URL("../src/ui/monster-panel.ts", import.meta.url), "utf8");
   assert.match(ui, /this\.root\.style\.setProperty\("--mp-name", v\.nameColor\);/);
   assert.match(ui, /\.mp-head\{[^}]*color:var\(--mp-name,#fffaf0\)\}/, "ชื่อและเลเวลในกรอบใช้สีเดียวกัน");

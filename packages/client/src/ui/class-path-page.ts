@@ -23,18 +23,19 @@ const PORTRAIT: Partial<Record<FirstClass, string>> = { warrior: art + "v109-bas
 const CHECKING = "กำลังตรวจสอบอาชีพของคุณ";
 
 const style = `
+.cp-host{position:absolute;font:500 16px Prompt,Tahoma,sans-serif}
 .cp-map{display:grid;grid-template-columns:330px 1fr;gap:26px 46px;padding:26px 30px;height:100%;box-sizing:border-box}
 .cp-novice,.cp-profile{background:#153e42;color:#fff2d4;border:2px solid #a46c45;border-radius:13px;padding:24px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:10px}
 .cp-novice small,.cp-profile small,.cp-class small{color:#efc783;font-weight:bold;letter-spacing:.06em}
 .cp-novice h3{font-size:34px}
-.cp-classes{display:grid;grid-template-rows:repeat(3,1fr);gap:18px}
+.cp-classes{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:18px;min-height:0}
 .cp-class{display:flex;align-items:center;gap:22px;padding-right:20px;border-radius:13px;border:2px solid #a46c45;background:#fff5df;box-shadow:0 3px #80653b33;overflow:hidden}
 .cp-class small{color:#8a5a26}
 .cp-class h3{font-size:26px}
 .cp-class p{color:#41524f;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .cp-class .cp-text{flex:1}
-.cp-face{width:190px;height:100%;flex:none;background:#153e42;display:grid;place-items:center;color:#efc783;font-weight:bold}
-.cp-face img{width:100%;height:100%;object-fit:contain}
+.cp-face{position:relative;overflow:hidden;width:190px;height:100%;flex:none;background:#153e42;display:grid;place-items:center;color:#efc783;font-weight:bold}
+.cp-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .cp-class button,.cp-choose button.cp-go{color:#312616;border:1px solid #ba8841;background:linear-gradient(#ffe7a5,#daaa54)}
 .cp-detail{display:grid;grid-template-columns:380px 1fr;gap:24px;padding:24px;height:100%;box-sizing:border-box}
 .cp-profile .cp-face{width:100%;height:250px;border-radius:11px;background:#0e2e31}
@@ -52,7 +53,7 @@ const style = `
 .cp-choose{margin-top:auto;display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-top:2px solid #b59560;padding-top:16px}
 .cp-choose span{flex:1;min-width:240px;font-weight:600}
 .wc-compact .cp-map,.wc-compact .cp-detail{grid-template-columns:1fr;height:auto}
-.wc-compact .cp-classes{grid-template-rows:none}
+.wc-compact .cp-classes{grid-template-rows:repeat(3,minmax(150px,auto))}
 .wc-compact .cp-branch{grid-template-columns:1fr}
 .wc-compact .cp-arrow{transform:rotate(90deg)}
 `;
@@ -76,7 +77,8 @@ export class ClassPathPage extends CareerDialog<PathClass> {
   private chooseRow: HTMLElement | undefined;
 
   constructor(host: HTMLElement, private readonly deps: ClassPathDeps) {
-    super(host, deps, "เส้นทางอาชีพ");
+    // หน้าต่างนี้อยู่ใต้ body ตรง ๆ (ไม่ได้อยู่ในหน้าสกิลที่ตั้งฟอนต์ไว้): ครอบด้วยกล่องที่ตั้งฟอนต์ของเกม
+    super(el("div", "cp-host", host), deps, "เส้นทางอาชีพ");
     if (!host.querySelector("style.cp-theme")) el("style", "cp-theme", host).textContent = style;
   }
 
