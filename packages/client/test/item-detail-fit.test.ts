@@ -107,8 +107,8 @@ test("G7.110 ทุกไอเทม: \"ได้จาก\" จองพอท
   assert.equal(star.more, 14);
   assert.equal(TH.v88.fromMore(star.more), "และอีก 14 ชนิด");
   const potion = fromPlan(itemFromParts("potion.hp-s"));
-  assert.equal(potion.wide.length, 4);
-  assert.equal(fromRoom(potion), 2 * DETAIL_LINE_H);
+  assert.equal(potion.wide.length, 5, "4 sources plus the starter potions (G7.116)");
+  assert.equal(fromRoom(potion), 3 * DETAIL_LINE_H);
 });
 
 test("G7.110 กล่องสูงสุดของแคตตาล็อก (บรรทัดยาวตัดเป็น 2 บรรทัดทุกบรรทัด) อยู่ในจอ 1366 × 768 และ 1920 × 1080 จากทุกแถวของกระเป๋า", () => {
