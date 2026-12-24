@@ -6,15 +6,18 @@ import { playerSlot } from "./player-slot.ts";
 // (ลูกทีม ง เฟส 2 สกิลบนแถบลัด 14 ธ.ค. · หัวหน้าอนุมัติแผน) แถบลัด 8 ช่อง ปุ่ม 1–8 ตามแบบ V48 ของ Codex
 // - ช่องหนึ่งมีของได้อย่างเดียว: ยาหรือสกิล ช่องไหนก็ได้ 1–8 (G2.12 เจ้าของสั่ง 25 ธ.ค. เลิกจำกัดยาไว้ 3–7)
 // - สกิลที่วางได้ = เรียนแล้ว เป็นท่ากดใช้ (active / buff ไม่ใช่ติดตัว) และมีในเกมแล้ว (วันนี้มีแค่ดาบกวาด)
-// - ค่าเริ่มต้น: ช่อง 1 = ดาบกวาด (กดเลข 1 ใช้ · G2.12 เลิกปุ่ม Q) · 3–7 = ยาที่เคยวางไว้ (ย้ายมาจากที่เก็บเดิม)
+// - ค่าเริ่มต้น (G2.12 เจ้าของสั่ง 25 ธ.ค.): ช่อง 1 = ฟันฉับ (Warrior ได้ดาบกวาดเมื่อรู้ผัง) · 7 = ยาฟื้นพลังขวดเล็ก · 8 = ยาฟื้นมานาขวดเล็ก
+//   ผู้เล่นที่มีที่เก็บเดิม (ร้านยารอบ 2 ช่อง 3–7) ได้ยาที่เคยวางไว้ ไม่ได้ยาค่าเริ่มต้นเพิ่ม · กดเลข 1 ใช้ช่อง 1 (เลิกปุ่ม Q)
 // - ยังไม่มีหน้าต่างสกิลให้ลากกลับ (ทีม ค ทำ) จึงกันสกิลหลุดออกจากแถบ (keepSkills) ไม่งั้นผู้เล่นเสียท่าไปถาวรในเครื่องนี้
 import { consumableOf } from "@upclass/shared/data/consumables.ts";
+import { ITEM } from "@upclass/shared/data/items.ts";
+import { NOVICE_PUSH, NOVICE_SLASH } from "@upclass/shared/rules/novice-skills.ts";
 import { ARCHER_SKILL_BOOK, VOLLEY, PIERCE, WING, TEMPEST, BRAND, RAIN, BURST, SEED, THORNS, ROOTS } from "@upclass/shared/data/archer.ts";
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { NOVICE_SKILL_BOOK } from "@upclass/shared/data/novice-skills.ts";
 import { MAGE_SKILL_BOOK, MAGE_SKILLS } from "@upclass/shared/data/mage-skills.ts";
 import { trialMageAttack } from "@upclass/shared/data/mage-541.ts";
-import { WARRIOR_SKILL1 } from "@upclass/shared/data/warrior.ts";
+import { WARRIOR_BASH, WARRIOR_SKILL1 } from "@upclass/shared/data/warrior.ts";
 import { cooldownFace, type CooldownFace } from "../art/hud/hud-math.ts";
 import { countOf } from "./potion.ts";
 
@@ -33,8 +36,16 @@ export const HOTBAR_ITEMS_KEY = "upclass.hotbarItems";
 /** (เฟส 2) ที่เก็บใหม่: ทั้ง 8 ช่อง ทั้งยาและสกิล (ในเครื่องนี้ แบบเดียวกับขนาด HUD) */
 export const HOTBAR_LAYOUT_KEY = "upclass.hotbar";
 
-/** สกิลที่อยู่ช่อง 1 ตอนเริ่ม (ดาบกวาด รหัสเดียวกับท่า) */
-export const DEFAULT_SKILL_ID = WARRIOR_SKILL1.moveId;
+/**
+ * สกิลที่อยู่ช่อง 1 ตอนเริ่ม · (G2.12 เจ้าของสั่ง 25 ธ.ค.) ฟันฉับ ของ Novice (ตัวละครใหม่เป็น Novice)
+ * ตัวผัง Warrior ได้ดาบกวาดแทนตอน growth แรก (syncTree) · เดิมเป็นดาบกวาด (warrior.skill1)
+ */
+export const DEFAULT_SKILL_ID = NOVICE_SLASH;
+/** (G2.12) ยาบนแถบของผู้เล่นใหม่: ช่อง 7 ยาฟื้นพลังขวดเล็ก ช่อง 8 ยาฟื้นมานาขวดเล็ก · ยาหมด = ช่องจางแต่ยังจำไว้ */
+export const DEFAULT_POTIONS: Readonly<Partial<Record<HotbarKey, string>>> = { "7": ITEM.hpPotionS, "8": ITEM.mpPotionS };
+/** (G2.12) สกิลคู่ที่ใช้ท่าเดียวกัน: ผัง Warrior → ผัง Novice (เซิร์ฟเวอร์ทีม H นับดาบกวาดเป็นฟันฉับ กระแทกโล่เป็นโล่ผลัก) */
+const NOVICE_OF_WARRIOR: Readonly<Record<string, string>> = { [WARRIOR_SKILL1.moveId]: NOVICE_SLASH, [WARRIOR_BASH.moveId]: NOVICE_PUSH };
+const WARRIOR_OF_NOVICE: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(NOVICE_OF_WARRIOR).map(([w, n]) => [n, w]));
 
 export function isItemSlotKey(key: string): key is ItemSlotKey {
   return (ITEM_SLOT_KEYS as readonly string[]).includes(key);
@@ -223,6 +234,37 @@ export class HotbarItems {
       this.introduced.add(id);
       changed = true;
     }
+    if (changed) this.save();
+    return changed;
+  }
+
+  /**
+   * (G2.12 แชมป์ 25 ธ.ค. เจ้าของสั่ง) แถบของผัง Novice ใช้สกิล Novice · แถบของผัง Warrior ใช้สกิล Warrior
+   * tree = growth.skillTree จากเซิร์ฟเวอร์ (ไม่มี = ผังเดิม Warrior) · แถบอาชีพ Archer/Mage (setJob) ตัวลองชุด ผัง archer/mage ไม่เปลี่ยน
+   * ผัง Novice: ดาบกวาด → ฟันฉับ กระแทกโล่ → โล่ผลัก ในช่องเดิม · สกิล Warrior อื่นใช้ไม่ได้ (class-locked) เอาออก
+   *   ยังไม่มีฟันฉับบนแถบ = ฟันฉับลงช่องแรกที่เพิ่งว่าง (Novice เก่าที่สกิล Warrior ค้างในช่องได้ฟันฉับแทน)
+   * ผัง Warrior กลับกัน: ฟันฉับ → ดาบกวาด โล่ผลัก → กระแทกโล่ · พักหายใจลึกเอาออก · ยังไม่มีดาบกวาด = ลงช่องแรกที่เพิ่งว่าง
+   * ไม่ดู keepSkills (เกมเปลี่ยนให้ ไม่ใช่ผู้เล่นลากออก) · ไม่แตะยา · คืน true เมื่อแถบเปลี่ยน (บันทึกแล้ว)
+   */
+  syncTree(tree: string | undefined): boolean {
+    if (this.job || this.rangedSlot || this.archer) return false;
+    const novice = tree === "novice";
+    if (!novice && tree !== undefined && tree !== "warrior") return false;
+    const swap = novice ? NOVICE_OF_WARRIOR : WARRIOR_OF_NOVICE;
+    const foreign = (id: string) => (novice ? SKILL_BY_ID.has(id) : NOVICE_SKILL_BOOK.has(id));
+    const main = novice ? NOVICE_SLASH : WARRIOR_SKILL1.moveId;
+    const freed: HotbarKey[] = [];
+    let changed = false;
+    for (const k of HOTBAR_KEYS) {
+      const e = this.slots[k];
+      if (e?.kind !== "skill" || !foreign(e.id)) continue;
+      const to = swap[e.id];
+      delete this.slots[k];
+      changed = true;
+      if (to && !this.keyOfSkill(to)) this.slots[k] = { kind: "skill", id: to };
+      else freed.push(k);
+    }
+    if (freed[0] && !this.keyOfSkill(main)) this.slots[freed[0]] = { kind: "skill", id: main };
     if (changed) this.save();
     return changed;
   }
@@ -423,10 +465,16 @@ export function parseItemSlots(raw: string | null | undefined): ItemSlots {
   return out;
 }
 
-/** (เฟส 2) ค่าเริ่มต้น: ช่อง 1 = ดาบกวาด + ยาจากที่เก็บเดิม (ที่เก็บเดิมมีแค่ช่อง 3–7) */
+/**
+ * (เฟส 2) ค่าเริ่มต้น: ช่อง 1 = สกิลเริ่มต้น + ยาจากที่เก็บเดิม (ที่เก็บเดิมมีแค่ช่อง 3–7)
+ * (G2.12) ผู้เล่นใหม่จริง (ไม่มีที่เก็บเดิมเลย) ได้ยาขวดเล็กช่อง 7 และ 8 ด้วย · ผู้เล่นเก่าที่ย้ายจากที่เก็บเดิมได้ยาที่ตัวเองวางไว้เท่านั้น
+ */
 export function defaultHotbar(oldItemsRaw: string | null | undefined): HotbarLayout {
   const out: HotbarLayout = { "1": { kind: "skill", id: DEFAULT_SKILL_ID } };
   for (const [key, id] of Object.entries(parseItemSlots(oldItemsRaw)) as [ItemSlotKey, string][]) out[key] = { kind: "item", id };
+  if (oldItemsRaw === null || oldItemsRaw === undefined) {
+    for (const [key, id] of Object.entries(DEFAULT_POTIONS) as [HotbarKey, string][]) out[key] ??= { kind: "item", id };
+  }
   return out;
 }
 

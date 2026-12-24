@@ -965,6 +965,8 @@ async function skillLockCheck(a, b) {
 /**
  * (ลูกทีม ง 14 ธ.ค. เฟส 2) 18. แถบลัด 1–8 แบบ V48 (หัวหน้าอนุมัติ) · ตัวเราในเครื่องเท่านั้น จำในเครื่องนี้
  * 18  ค่าเริ่มต้น ช่อง 1 = ดาบกวาด (G2.12 เลิกปุ่ม Q) · กด 1 ข้างสไลม์ = ดาบกวาดโดนสไลม์ และ ข เห็นการโดน
+ *     (G2.12 เจ้าของสั่ง 25 ธ.ค.) ผู้เล่นใหม่ได้ฟันฉับช่อง 1 ยาฟื้นพลังขวดเล็กช่อง 7 ยาฟื้นมานาขวดเล็กช่อง 8 · เซิร์ฟเวอร์ทดสอบไม่เปิดโหมด Novice
+ *     ตัวละครอยู่ผัง Warrior: ฟันฉับเปลี่ยนเป็นดาบกวาดเมื่อรู้ผัง · ตรวจแล้วเอายาช่อง 7 8 ออก ข้อ 18b–18d ใช้แถบเดิม (ช่อง 1 ดาบกวาด)
  * 18b ลากดาบกวาดด้วยเมาส์จริงไปช่อง 8 (hook armSkillDrag แทนหน้าต่างสกิลของทีม ค) ระหว่างลากไม่ตี · กด 8 = ดาบกวาดโดน
  *     กด Q ไม่ทำอะไร (ไม่ส่งสกิล ไม่มีข้อความ)
  * 18c กติกาช่องด้วยเมาส์จริง (G2.12): ยาลากไปช่อง 2 และ 8 ได้ · สกิล↔ยา สลับได้ทุกช่อง · ลากสกิลออกไม่ได้
@@ -1047,13 +1049,18 @@ async function hotbarCheck(a, b, ready) {
     const s0 = await hudSlots();
     const keys = s0.map((s) => s.key).join(" ");
     const slot1 = s0.find((s) => s.key === "1");
+    const slot7 = s0.find((s) => s.key === "7")?.item?.itemTypeId;
+    const slot8 = s0.find((s) => s.key === "8")?.item?.itemTypeId;
     const r = await sweepBy("Digit1", "18-key1");
     await barShot("18-bar-default");
+    const want0 = { 1: { kind: "skill", id: SWEEP }, 7: { kind: "item", id: ITEM.hpPotionS }, 8: { kind: "item", id: ITEM.mpPotionS } };
+    // ข้อ 18b–18d เริ่มจากแถบที่มีแค่ดาบกวาดช่อง 1 (แบบเดิม)
+    await a.eval(`(() => { const h = __upclass.potion().slots; h.clear("7"); h.clear("8"); return h.entries(); })()`);
     record(
       "18",
-      "แถบลัด 1–8: ช่อง 1 = ดาบกวาดตั้งแต่เริ่ม · กด 1 ข้างสไลม์ = ดาบกวาดโดน (ข เห็น)",
-      r.ok && keys === "Shift คลิก 1 2 3 4 5 6 7 8" && slot1?.skill?.skillId === SWEEP && JSON.stringify(l0) === JSON.stringify({ 1: { kind: "skill", id: SWEEP } }),
-      `ช่องบนจอ ${keys} · ช่อง 1 ${slot1?.skill?.name ?? "ว่าง"} · ที่จำไว้ ${show(l0)} · ${r.note}`,
+      "แถบลัด 1–8: ช่อง 1 = ดาบกวาดตั้งแต่เริ่ม (ผัง Warrior) · ช่อง 7 8 ยาขวดเล็ก (G2.12) · กด 1 ข้างสไลม์ = ดาบกวาดโดน (ข เห็น)",
+      r.ok && keys === "Shift คลิก 1 2 3 4 5 6 7 8" && slot1?.skill?.skillId === SWEEP && slot7 === ITEM.hpPotionS && slot8 === ITEM.mpPotionS && JSON.stringify(l0) === JSON.stringify(want0),
+      `ช่องบนจอ ${keys} · ช่อง 1 ${slot1?.skill?.name ?? "ว่าง"} · ช่อง 7 ${slot7 ?? "ว่าง"} · ช่อง 8 ${slot8 ?? "ว่าง"} · ที่จำไว้ ${show(l0)} · ${r.note}`,
     );
   } catch (err) {
     await a.shot("18-fail");

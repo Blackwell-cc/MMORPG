@@ -6,6 +6,8 @@
 
 import { NOVICE_SKILL_BOOK, noviceSkillDamage, noviceSkillEffect, type NoviceSkill } from "@upclass/shared/data/novice-skills.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
+import { skillMpCost } from "@upclass/shared/rules/mana.ts";
+import { noviceSkillForMove } from "@upclass/shared/rules/novice-skills.ts";
 
 export type NoviceLineId = "novice-active" | "novice-passive";
 
@@ -36,6 +38,24 @@ export function isNoviceSkill(id: string | undefined): boolean {
 /** ท่าเดิมที่สกิล Novice ใช้ท่า ภาพ และเวลาออกท่า (ฟันฉับ = ดาบกวาด โล่ผลัก = กระแทกโล่) · ไม่มี = undefined */
 export function noviceMoveId(id: string): string | undefined {
   return NOVICE_SKILL_BOOK.get(id)?.move;
+}
+
+/**
+ * (G2.12 แชมป์ 25 ธ.ค.) รหัสที่ส่งให้เซิร์ฟเวอร์และเล่นท่าบนจอเมื่อกดสกิลบนแถบลัด
+ * ฟันฉับ = ดาบกวาด โล่ผลัก = กระแทกโล่ (เซิร์ฟเวอร์ของทีม H นับท่าเดิมของตัวผัง Novice เป็นสกิล Novice: ระดับ มานา ดาเมจ จากตาราง Novice)
+ * พักหายใจลึกไม่มีท่า = รหัสเดิม (ฉากส่งเองทางแยก) · สกิลอาชีพอื่น = รหัสเดิม
+ */
+export function skillMoveOf(id: string): string {
+  return NOVICE_SKILL_BOOK.get(id)?.move ?? id;
+}
+
+/**
+ * (G2.12) มานาที่สกิลนี้ใช้ · สกิล Novice = ตาราง Novice (ฟันฉับ 6 ไม่ใช่ 8 ของดาบกวาด)
+ * ผัง Novice กดรหัสท่าเดิม (ดาบกวาด กระแทกโล่) = มานาของสกิล Novice ที่ใช้ท่านั้น แบบเดียวกับเซิร์ฟเวอร์ · อื่น ๆ = skillMpCost เดิม
+ */
+export function skillMpOf(id: string, noviceTree = false): number {
+  const novice = NOVICE_SKILL_BOOK.get(id) ?? (noviceTree ? noviceSkillForMove(id) : undefined);
+  return novice ? novice.mpCost : skillMpCost(id);
 }
 
 /** คำอธิบายผลของระดับนี้ ({v} ในตาราง = ผลของระดับ) · ยังไม่เรียน = บอกผลของระดับ 1 · ฟันฉับ โล่ผลัก ไม่มี {v} (ตัวเลขดาเมจอยู่ในแผงขวา) */

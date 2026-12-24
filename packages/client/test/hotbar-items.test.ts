@@ -11,9 +11,11 @@ const S = ITEM.hpPotionS;
 const M = ITEM.hpPotionM;
 const L = ITEM.hpPotionL;
 
+/** initial = ที่เก็บเดิม (ร้านยารอบ 2) · ไม่ให้ = (G2.12) แถบที่บันทึกไว้แล้วมีแค่สกิลเริ่มต้นช่อง 1 (ไม่ได้ยาค่าเริ่มต้นช่อง 7 8 ของผู้เล่นใหม่) */
 function memory(initial?: string) {
   const data = new Map<string, string>();
   if (initial !== undefined) data.set(HOTBAR_ITEMS_KEY, initial);
+  else data.set(HOTBAR_LAYOUT_KEY, JSON.stringify({ "1": { kind: "skill", id: DEFAULT_SKILL_ID } }));
   return { data, getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
 }
 
@@ -79,7 +81,8 @@ test("จำไว้ในเครื่องนี้: เขียนทุ
   const b = new HotbarItems(broken);
   assert.equal(b.assign("4", M), true);
   assert.equal(b.get("4"), M);
-  assert.deepEqual(new HotbarItems(undefined).all(), {});
+  // (G2.12) ไม่มีที่เก็บเลย = ผู้เล่นใหม่: ยาขวดเล็กช่อง 7 และ 8
+  assert.deepEqual(new HotbarItems(undefined).all(), { "7": ITEM.hpPotionS, "8": ITEM.mpPotionS });
 });
 
 test("(ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP วางช่องลัดได้ · คูลดาวน์ตามกลุ่ม: ยา HP ติดคูลดาวน์ ช่องยา MP ไม่ติด (readyAt ต่อชนิด)", () => {

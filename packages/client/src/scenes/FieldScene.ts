@@ -51,7 +51,10 @@ import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
 import { pickNearestInReach, skillReach } from "@upclass/shared/rules/combat.ts";
 import { attackRate, eventRate, spellTimeOf } from "@upclass/shared/rules/attack-speed.ts";
 import { WARRIOR_THRUST, WARRIOR_BASH, SHIELD_ADVANCE } from "@upclass/shared/data/warrior.ts";
-import { canPayMp, REJECT_NO_MP } from "@upclass/shared/rules/mana.ts";
+import { REJECT_NO_MP } from "@upclass/shared/rules/mana.ts";
+import { NOVICE_BREATH } from "@upclass/shared/rules/novice-skills.ts";
+import { NOVICE_SKILL_BOOK } from "@upclass/shared/data/novice-skills.ts";
+import { skillMoveOf, skillMpOf } from "../logic/novice-tree.ts";
 import { countNear } from "@upclass/shared/rules/near-box.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
@@ -1520,7 +1523,32 @@ export class FieldScene extends Phaser.Scene {
       const id = SKILL_KEYS.find(([key]) => key === tap)?.[1];
       if (id !== undefined && !this.town && !this.isRanged()) skill ??= this.hotbar.usableSkill(id);
     }
-    return skill;
+    // (G2.12) สกิล Novice บนแถบ: พักหายใจลึกไม่มีท่า ส่งทางแยก · ฟันฉับ/โล่ผลัก ส่งและเล่นเป็นท่าเดิม (ดาบกวาด/กระแทกโล่)
+    if (skill === NOVICE_BREATH) {
+      this.castBreath();
+      return undefined;
+    }
+    return skill === undefined ? undefined : skillMoveOf(skill);
+  }
+
+  /** (G2.12) พักหายใจลึกพร้อมอีกครั้ง (เวลาเซิร์ฟเวอร์) · ตั้งจากผลท่าของเรา */
+  private breathReadyAt = 0;
+  /** (G2.12) ผังสกิลจากเซิร์ฟเวอร์ (growth.skillTree) · "novice" = มานาของฟันฉับ/โล่ผลักตามตาราง Novice */
+  private skillTree: string | undefined;
+
+  /**
+   * (G2.12 แชมป์ 25 ธ.ค.) พักหายใจลึก: สกิล Novice ที่ไม่มีท่า ส่ง C2S.attack kind "skill" skillId "novice.breath"
+   * เซิร์ฟเวอร์ทีม H ฟื้นเลือดทันทีแล้วตอบ S2C.action moveId "novice.breath" พร้อม healed · ปฏิเสธ (HP เต็ม คูลดาวน์ มานา) ขึ้นข้อความทางเดิม
+   * ในเมือง ล้มอยู่ ยังไม่ต่อ คูลดาวน์ มานาไม่พอ: ไม่ส่ง (บอกหรือเสียงทำไม่ได้)
+   */
+  private castBreath(): void {
+    const me = this.selfPos();
+    if (this.town || !me) return;
+    if (this.link.status !== "connected" || this.transferTo !== undefined) return void this.hud.notice(TH.notConnected, "warn");
+    if (this.selfPose.kind !== "alive") return void (this.selfPose.kind === "down" && this.hud.notice(rejectText("dead"), "warn"));
+    if (this.breathReadyAt - this.serverNow > SKILL_DENY_MS) return void this.uiSound("deny");
+    if (this.knownMp !== undefined && this.knownMp < skillMpOf(NOVICE_BREATH)) return void this.hud.notice(rejectText(REJECT_NO_MP), "warn");
+    this.link.sendAttack({ requestId: this.newRequestId(), kind: "skill", skillId: NOVICE_BREATH, aimX: Math.round(me.x), aimY: Math.round(me.y) });
   }
 
   /** หน้าคูลดาวน์ของสกิลบนแถบลัด · (G5.19) คูลดาวน์แยกท่าตามที่เซิร์ฟเวอร์ยืนยัน */
@@ -1536,8 +1564,11 @@ export class FieldScene extends Phaser.Scene {
     if (skillId===RAIN.id) return cooldownFace(this.rainReady-this.serverNow,ARCHER_RAIN.cooldownMs);
     if (skillId===BRAND.id) return cooldownFace(this.brandReady-this.serverNow,ARCHER_BRAND.cooldownMs);
     if (skillId===VOLLEY.id || skillId===SEED.id) return cooldownFace(this.selfAttackUntil-performance.now(),this.rangedPeriod);
-    if (!isSkillMove(skillId)) return cooldownFace(0, 0);
-    return cooldownFace(this.gate.skillReadyAtServer(skillId) - this.serverNow, getMove(skillId)?.cooldownMs ?? 0);
+    // (G2.12) สกิล Novice: พักหายใจลึกจากผลท่าของเรา · ฟันฉับ/โล่ผลัก ใช้คูลดาวน์ของท่าเดิมที่เซิร์ฟเวอร์ยืนยัน
+    if (skillId === NOVICE_BREATH) return cooldownFace(this.breathReadyAt - this.serverNow, NOVICE_SKILL_BOOK.get(NOVICE_BREATH)?.cooldownMs ?? 0);
+    const moveId = skillMoveOf(skillId);
+    if (!isSkillMove(moveId)) return cooldownFace(0, 0);
+    return cooldownFace(this.gate.skillReadyAtServer(moveId) - this.serverNow, getMove(moveId)?.cooldownMs ?? 0);
   }
 
   private thornReady = 0;
@@ -2264,7 +2295,8 @@ export class FieldScene extends Phaser.Scene {
       return false;
     }
     // (ลูกทีม ก 14 ธ.ค.) มานาไม่พอ: ไม่ส่ง ไม่เล่นท่าที่เซิร์ฟเวอร์จะปฏิเสธ · เซิร์ฟเวอร์ตรวจก่อนคูลดาวน์ ที่นี่จึงตรวจก่อนเหมือนกัน
-    if (kind === "skill" && this.knownMp !== undefined && !canPayMp(this.knownMp, skillId)) {
+    // (G2.12) ผัง Novice: ดาบกวาด/กระแทกโล่ = ฟันฉับ/โล่ผลัก ใช้มานาตามตาราง Novice (เท่าที่เซิร์ฟเวอร์หัก)
+    if (kind === "skill" && this.knownMp !== undefined && this.knownMp < skillMpOf(skillId, this.skillTree === "novice")) {
       if (fresh) this.hud.notice(rejectText(REJECT_NO_MP), "warn");
       this.mpBlocked += 1;
       return false;
@@ -2381,6 +2413,15 @@ export class FieldScene extends Phaser.Scene {
     this.actionActors.set(e.actionId, e.actorId);
     if (this.actionActors.size > ACTION_ACTORS_MAX) this.actionActors.delete(this.actionActors.keys().next().value!);
     const own = e.actorId === this.link.sessionId;
+    // (G2.12) พักหายใจลึก: ไม่มีท่าให้เล่น · ของเรา = คูลดาวน์บนแถบ + บอก HP ที่ฟื้น (HP บนจอมาจากสถานะของเซิร์ฟเวอร์)
+    if (e.moveId === NOVICE_BREATH) {
+      if (own) {
+        this.breathReadyAt = e.startedAt + (NOVICE_SKILL_BOOK.get(NOVICE_BREATH)?.cooldownMs ?? 0);
+        this.hud.notice(TH.hotbar.breathHealed(e.healed ?? 0), "good");
+        this.uiSound("potion", e.requestId);
+      }
+      return;
+    }
     const trial = trialMageAttack(e.moveId);
     if ((trial || e.moveId === MAGE_BASIC.moveId || e.moveId === ARCHER_BASIC.moveId || e.moveId === VOLLEY.id || e.moveId === PIERCE.id || e.moveId === TEMPEST.id || e.moveId === THORNS.id || e.moveId === SEED.id || e.moveId === BRAND.id || e.moveId === RAIN.id) && e.actorKind === "player") {
       // (G4.28) ตีไว: ยิงปกติ ศรสามดอก ศรฝังเมล็ด ร่ายปกติ สั้นลงตาม ActionEvent.rate (ท่าอื่นไม่มี rate)
@@ -2657,6 +2698,9 @@ export class FieldScene extends Phaser.Scene {
     this.potions.slots.syncArcher(this.knownSkillRanks);
     // (G5.79) Mage ที่เปลี่ยนอาชีพ: สกิลที่เรียนแล้วลงช่องว่างครั้งเดียว (ตัว ?mage=1 ไม่เปลี่ยน)
     this.potions.slots.syncMage(this.knownSkillRanks);
+    // (G2.12) ผัง Novice ใช้สกิล Novice บนแถบ (ดาบกวาดที่ค้างในช่อง → ฟันฉับ) · ผัง Warrior กลับกัน
+    this.skillTree = g.skillTree;
+    this.potions.slots.syncTree(g.skillTree);
     this.hud.setGrowth?.(g);
     this.world.setOwnMp?.(g.mp, g.maxMp);
     this.potions.onGrowth(g); // (ยา MP · ลูกทีม ข) รู้มานาไว้ทาย "full-mp"
