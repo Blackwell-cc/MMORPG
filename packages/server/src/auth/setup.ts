@@ -3,6 +3,7 @@ import {Room,ServerError} from "colyseus";
 import type {CreateServerOptions} from "../app.ts";
 import {Accounts,AccountError} from "./accounts.ts";
 import type {CharacterEntry} from "./character-entry.ts";
+import {entryMapHint} from "./entry-hint.ts";
 type Middleware=(req:IncomingMessage,res:ServerResponse,next:()=>void)=>void;
 const cookieName="upclass_account";
 function cookie(req:IncomingMessage){const m=(req.headers.cookie??"").match(/(?:^|;\s*)upclass_account=([A-Za-z0-9_-]{43})(?:;|$)/);return m?.[1]}
@@ -50,7 +51,8 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
     if(entry&&path==="/account-api/create-character")return send(res,200,await entry.create(session.id,await body(req)));
     // (G1.28) ลบตัวละคร {slot,name} → {ok:true,slots} | {ok:false,reason} · ด่านเดียวกับสร้างตัวละคร (คุกกี้ ต้นทาง จำนวนครั้ง ขนาดคำขอ)
     if(entry&&path==="/account-api/delete-character")return send(res,200,await entry.delete(session.id,await body(req)));
-    if(path==="/account-api/ticket")return send(res,200,{ticket:accounts.ticket(token)});
+    // (G9.90) ส่ง {slot} มาด้วย = ตอบแมพที่ตัวละครในช่องนั้นจะได้เข้า (คำใบ้ให้หน้าเกมขอห้องที่ถูกตั้งแต่ครั้งแรก ห้องยังตัดสินเอง) · entry-hint.ts
+    if(path==="/account-api/ticket"){const input=await body(req).catch(()=>({}));const map=entry?await entryMapHint(accounts,entry,session.id,input?.slot):undefined;const ticket=accounts.ticket(token);return send(res,200,map?{ticket,map}:{ticket})}
     if(path==="/account-api/logout"){accounts.logout(token);res.setHeader("Set-Cookie",cookieName+"=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"+(secure?"; Secure":""));return send(res,200,{ok:true})}
     throw new AccountError(404,"ไม่พบคำสั่ง");
    }catch(e){send(res,e instanceof AccountError?e.status:500,{message:e instanceof AccountError?e.message:"ระบบบัญชีไม่พร้อม กรุณาลองใหม่"})}
