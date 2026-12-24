@@ -345,6 +345,7 @@ export const TH = {
     /** (G7.30) ที่มาที่ไม่ใช่มอน ตาม data/item-origins.ts (ตารางเดียวกับที่เซิร์ฟเวอร์ให้ของ) */
     origin: {
       starter: "ติดตัวมาตั้งแต่สร้างตัวละคร",
+      classChange: "ได้ 1 ชิ้นตอนเปลี่ยนอาชีพ",
       shop: (npc: string) => `ซื้อจาก ${npc}`,
       workshop: (npc: string) => `ทำได้ที่ ${npc}`,
       guildReport: (npc: string) => `รางวัลรายงานตัวกับ${npc}`,

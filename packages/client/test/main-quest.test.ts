@@ -1,5 +1,6 @@
 import type {TalkAction} from "../src/logic/quest-offer.ts";
 import {MAIN_QUEST_DATA} from "@upclass/shared/data/main-quests.ts";
+import {mainQuestReward} from "@upclass/shared/data/quest-pace.ts";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {MainQuestControl,type MainQuestHost} from "../src/scenes/main-quest-control.ts";
@@ -27,7 +28,7 @@ for(let ep=2;ep<=6;ep++)test("ตอน "+ep+" snapshots do not advance; accept 
  const offer=f.talks[0]!.action!.offer!,q=MAIN_QUEST_DATA[ep-2]!;
  assert.equal(offer.title,q.title);assert.equal(offer.goals.length,q.objectives.length);
  assert.equal(offer.goals[0]!.count,q.objectives[0].target.quantity+" ตัว");
- assert.deepEqual(offer.reward,{baseExp:q.reward.experience,jobExp:q.reward.jobExperience,coins:q.reward.coins,items:q.reward.items});
+ assert.deepEqual(offer.reward,mainQuestReward(q));
  f.talks[0]!.action!.onPress();f.talks[0]!.action!.onPress();assert.equal(f.sent.length,1);
  assert.equal(f.sent[0]!.action,"accept");
  c.receive(view(ep,"active"));assert.equal(f.talks.length,1);assert.equal(c.line?.progress,0);

@@ -1,4 +1,5 @@
 import { MAIN_QUEST_DATA, MAIN_QUEST_GOALS, mainQuestPoint } from "@upclass/shared/data/main-quests.ts";
+import { mainQuestReward } from "@upclass/shared/data/quest-pace.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { MONSTER_TYPES, SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import { TUTORIAL_GOALS, TUTORIAL_LOOT_ITEM, TUTORIAL_COMPLETION_REWARD } from "@upclass/shared/data/tutorial.ts";
@@ -80,6 +81,6 @@ export function storyOffer(id: string): QuestOffer | undefined {
         location: point.mapId === "town-01" ? "หมู่บ้านนักผจญภัย" : "ทุ่งใบอ่อน", count: o.goal + " ครั้ง",
       };
     }),
-    reward: { baseExp: q.reward.experience, jobExp: q.reward.jobExperience, coins: q.reward.coins, items: q.reward.items },
+    reward: mainQuestReward(q),
   };
 }

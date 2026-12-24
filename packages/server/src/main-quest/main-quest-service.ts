@@ -1,4 +1,5 @@
 import { MAIN_QUEST_DATA, MAIN_QUEST_GOALS, MAIN_QUEST_CUES, MAIN_QUEST_SITES, mainQuestPoint, type MainQuestView, type MainQuestAction, type MainQuestPoint } from "@upclass/shared/data/main-quests.ts";
+import { mainQuestReward } from "@upclass/shared/data/quest-pace.ts";
 import type { SaveBackend } from "../persistence/types.ts";
 import { bagRulesOf } from "../shop/shop-service.ts";
 const data=MAIN_QUEST_DATA as readonly any[];
@@ -49,7 +50,7 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf()){
   }
   if(s.view.status!=="ready")return {ok:false,reason:"not-ready"};
   const r=await store.commitQuestStep({playerId,questId:q.id,goal:2,expectProgress:1,eventId:"submit",bagRules:rules,
-   grant:{coins:q.reward.coins,baseExp:q.reward.experience,jobExp:q.reward.jobExperience,items:q.reward.items}});
+   grant:mainQuestReward(q)});
   return r==="bag-full"?{ok:false,reason:"bag-full"}:{ok:true,repeated:r==="stale",completedDialogue:r==="advanced"?lines(q.completedCues):undefined};
  }
  async function kill(playerId:string,event:{key:string;typeId:string;level:number;mapId:string}){
