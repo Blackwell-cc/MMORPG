@@ -274,13 +274,18 @@ function apartPacks(input: PackPlanInput, spots: readonly Point[], centres: read
     if (k >= 0 && dist(groups[g]!.mid, slots[k]!.c) ** 2 < NO) groupAt.set(k, g);
   });
   let total = 0;
+  // (G6.95 รอบ 2) ถึงเพดาน limit ระหว่างขั้นนี้ได้ (ค่ายกระโจม ป่ารากอำพัน): เผื่อที่ให้กลุ่มจุดเดิมที่ยังไม่ถึงคิวก่อนตั้งฝูงใหม่
+  // (กลุ่มละอย่างน้อย minSize) ไม่อย่างนั้นจุดเดิมที่ช่องถูกข้ามต้องย้ายไปแทนตัวใหม่ไกลและเหลือฝูง 1–2 ตัว · ฝูงใหม่ต้องได้อย่างน้อย minSize
+  const keep = (g: number) => Math.max(minSize, groups[g]!.group.length);
+  let codexLeft = [...groupAt.values()].reduce((t, g) => t + keep(g), 0);
   slots.forEach((slot, k) => {
     if (total >= R.limit) return;
     const g = groupAt.get(k);
     const grp = g === undefined ? undefined : groups[g]!;
+    if (g !== undefined) codexLeft -= keep(g);
     const kind = grp ? { key: grp.group[0]!.key, level: grp.group[0]!.level, size: Math.max(grp.size, grp.group.length) } : input.kind(slot.c);
-    const n = Math.min(kind.size, slot.got.length, R.limit - total);
-    if (n < Math.min(minSize, R.limit - total) && !grp) return;
+    const n = Math.min(kind.size, slot.got.length, R.limit - total - codexLeft);
+    if (n < minSize && !grp) return;
     const members = slot.got.slice(0, n).map((p) => ({ site: undefined, key: kind.key, level: input.levelAt(kind.key, kind.level, p), p }));
     const b: Built = { d: { key: kind.key, level: kind.level, size: members.length, c: slot.c }, members };
     built.push(b);
@@ -314,7 +319,7 @@ function apartPacks(input: PackPlanInput, spots: readonly Point[], centres: read
       if (!best) break;
       got.push(best);
     }
-    if (got.length < Math.min(minSize, R.limit - total)) continue;
+    if (got.length < minSize) continue;
     const kind = input.kind(c);
     const members = got.slice(0, Math.min(kind.size, got.length)).map((p) => ({ site: undefined, key: kind.key, level: input.levelAt(kind.key, kind.level, p), p }));
     built.push({ d: { key: kind.key, level: kind.level, size: members.length, c }, members });
