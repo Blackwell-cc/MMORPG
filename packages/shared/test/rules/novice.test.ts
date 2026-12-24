@@ -9,7 +9,7 @@ import { zeroStats } from "../../src/rules/growth.ts";
 
 test("new Novice has five in all stats, HP80 MP30 power10 defenses5 and no unearned points", () => {
   assert.deepEqual(noviceStats({}, "novice"), {str:5,agi:5,vit:5,int:5,dex:5,luk:5});
-  assert.deepEqual(noviceCombat(1, "novice", {}), {profile:"novice",atk:10,matk:10,def:5,mdef:5,maxHp:80,maxMp:30,critPct:5,critDamagePct:150,attackSpeedPct:100,dodgePct:1.5,penetrationPct:0,castSpeedPct:100,live:true});
+  assert.deepEqual(noviceCombat(1, "novice", {}), {profile:"novice",atk:10,matk:10,def:5,mdef:5,maxHp:80,maxMp:30,critPct:5,critDamagePct:150,attackSpeedPct:75,dodgePct:1.5,penetrationPct:0,castSpeedPct:100,live:true});
   assert.equal(novicePointsLeft(1, {}), 0);
   assert.equal(novicePointsLeft(2, {}), 3);
   assert.equal(novicePointsLeft(10, {}), 34);
@@ -97,15 +97,16 @@ test("G4.28 AGI, DEX and LUK percentages follow the table and stop at their caps
     const c=noviceCombat(1,job,added,gear);
     return [c.attackSpeedPct,c.dodgePct,c.critPct,c.critDamagePct,c.penetrationPct,c.castSpeedPct];
   };
-  assert.deepEqual(pick("novice",{agi:20}),[112,7.5,5,150,0,100]);
-  assert.deepEqual(pick("novice",{luk:20}),[100,1.5,13,170,0,100]);
-  assert.deepEqual(pick("novice",{dex:20}),[100,1.5,5,150,10,100]);
+  assert.deepEqual(pick("novice",{agi:20}),[87,7.5,5,150,0,100]);
+  assert.deepEqual(pick("novice",{luk:20}),[75,1.5,13,170,0,100]);
+  assert.deepEqual(pick("novice",{dex:20}),[75,1.5,5,150,10,100]);
   // Only the Mage casts faster. The class bonus counts: 5 + 3 + 20 = 28 DEX.
   assert.deepEqual(pick("mage",{dex:20}),[100,1.5,5,150,11.5,111.5]);
   assert.deepEqual(pick("archer",{dex:20}),[101.8,2.4,5,150,12.5,100]);
-  // Dodge stops at 15 (50 AGI), attack speed at +40 (72 AGI).
+  // Dodge stops at 15 (50 AGI), attack speed at +40 (72 AGI). (G6.88) Novice starts at 75, every other class at 100.
   assert.deepEqual([44,45,46].map(agi=>pick("novice",{agi})[1]),[14.7,15,15]);
-  assert.deepEqual([66,67,94].map(agi=>pick("novice",{agi})[0]),[139.6,140,140]);
+  assert.deepEqual([66,67,94].map(agi=>pick("novice",{agi})[0]),[114.6,115,115]);
+  assert.deepEqual([66,67,94].map(agi=>pick("warrior",{agi})[0]),[139.6,140,140]);
   // Cast speed stops at +40 (85 DEX).
   assert.deepEqual([76,77,78].map(dex=>pick("mage",{dex})[5]),[139.5,140,140]);
   // Crit 60 and penetration 50 are past 99 in one stat, only gear reaches them. Crit damage has no cap.

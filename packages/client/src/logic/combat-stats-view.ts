@@ -70,7 +70,7 @@ export function combatRows(combat: CombatStatsView | undefined, maxHp?: number):
       "stat-hit":"สูตรความแม่นยำยังไม่เปิดในรุ่นทดลองนี้",
       // (G4.29) ค่าใหม่ของ G4.28: บอกแต้มที่เพิ่ม และค่าที่เซิร์ฟเวอร์ยังไม่ใช้ (logic/novice-live.ts)
       "stat-crit":`LUK +1 → +${NOVICE.critPerLuk}% (สูงสุด ${NOVICE.critCap}%)${notYet("critPct")} · ตีแรง ${noviceLive("critDamagePct") ? `${combat.critDamagePct ?? 150}% (LUK +1 → +${NOVICE.critDamagePerLuk}%)` : "×1.5"}`,
-      "stat-aspd":`AGI +1 → +${NOVICE.attackSpeedPerAgi}% (สูงสุด ${100 + NOVICE.attackSpeedCap}%) · ${noviceLive("attackSpeedPct") ? "ตีธรรมดาและสกิลที่ไม่มีคูลดาวน์เร็วขึ้น" : "ยังไม่มีผลในเกม"}`,
+      "stat-aspd":`AGI +1 → +${NOVICE.attackSpeedPerAgi}% (สูงสุด +${NOVICE.attackSpeedCap}%) · ${noviceLive("attackSpeedPct") ? "ตีธรรมดาและสกิลที่ไม่มีคูลดาวน์เร็วขึ้น" : "ยังไม่มีผลในเกม"}`,
       "stat-maxhp":"VIT +1 → HP สูงสุด +4 · เลเวลขึ้น HP +6",
     })[id] : combat.progression && id === "stat-atk" ? "STR หรือ DEX 1 แต้ม เพิ่มพลังโจมตี 1" : combat.progression && id === "stat-def" ? "VIT และ AGI เพิ่มพลังป้องกัน คำนวณหลังปัดเศษ" : combat.progression && id === "stat-crit" ? "LUK 1 แต้ม เพิ่มโอกาสคริติคอล 0.1 จุดเปอร์เซ็นต์" : combat.live || id === "stat-hit" || id === "stat-aspd" || id === "stat-crit" ? LIVE_HINT[id] : COMBAT_OFF_HINT,
 

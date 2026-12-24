@@ -14,7 +14,7 @@ import { keepInside } from "./shop-d2.ts";
 import { el, img } from "./town-panels.ts";
 
 const STYLE_ID = "upclass-party-style";
-const WIN = { width: 1176, height: 700 } as const;
+const WIN = { width: 1176, height: 744 } as const;
 /** กรอบ HUD C (ขนาดตอน HUD 85% จอ 1920) */
 const HUD = PARTY_FRAME;
 
@@ -327,6 +327,8 @@ export class PartyWindow {
         empty.textContent = PARTY_TH.free(free);
         cards.push(empty);
       }
+      // (G15.33) ห้าคนอยู่ครบในหน้าเดียว: ตั้งแต่สี่ใบใช้การ์ดเตี้ยลง
+      this.list.classList.toggle("many", cards.length >= 4);
       this.list.replaceChildren(...cards);
     }
     // จุดนัดพบ: แผนที่ของหัวหน้า และจำนวนคนที่อยู่พื้นที่เดียวกับเรา (ข้อมูลจริง ไม่ใช่ตัวอย่าง)
@@ -930,7 +932,7 @@ function css(): string {
 .pty-win button:focus-visible,.pty-win input:focus-visible,.pty-invite-card button:focus-visible,.pty-menu button:focus-visible,.pty-hud-row:focus-visible{outline:3px solid #df7a25;outline-offset:2px}
 .pty-icon{display:inline-block;flex:none;width:30px;height:30px;background:url(${icons}) 0 0/500% 500% no-repeat}
 .pty-win{position:absolute;inset:0;z-index:40;background:#0b1e1a73}
-.pty-win[hidden],.pty-hud[hidden],.pty-invite-card[hidden],.pty-follow[hidden],.pty-menu[hidden],.pty-confirm[hidden],.pty-hud-more[hidden]{display:none!important}
+.pty-win [hidden],.pty-win[hidden],.pty-hud[hidden],.pty-invite-card[hidden],.pty-follow[hidden],.pty-menu[hidden],.pty-confirm[hidden],.pty-hud-more[hidden]{display:none!important}
 .pty-stage{position:absolute;left:50%;top:50%;width:${WIN.width}px;height:${WIN.height}px;transform:translate(-50%,-50%) scale(var(--zoom,1));display:flex;flex-direction:column;border-radius:18px;border:3px solid #3b2a17;box-shadow:inset 0 0 0 3px #d8ac63,0 10px 26px #0009;background:linear-gradient(#1f4c43,#123630)}
 .pty-head{height:66px;display:flex;align-items:center;justify-content:center;position:relative;color:#fff3d4}
 .pty-head h2{margin:0;display:flex;align-items:center;gap:12px;font-size:30px;font-weight:600}
@@ -946,6 +948,14 @@ function css(): string {
 .pty-pill{font-size:17px;padding:4px 16px;border-radius:99px;background:#d8efd5;border:1px solid #8fbf8c;color:#245b45}
 .pty-list{display:flex;flex-direction:column;gap:12px;overflow:auto;min-height:0;padding:2px}
 .pty-card{display:flex;align-items:center;gap:22px;padding:12px 20px 12px 18px;border-radius:12px;border:1.5px solid #d3b07a;background:linear-gradient(#fffaf0,#fbeed4);box-shadow:0 2px 0 #c9a46d55;position:relative}
+.pty-list.many{gap:8px}
+.pty-list.many .pty-card{padding:7px 18px 7px 14px;gap:16px}
+.pty-list.many .pty-pic{width:64px;height:64px}
+.pty-list.many .pty-info{gap:1px}
+.pty-list.many .pty-line b{font-size:19px}.pty-list.many .pty-line small{font-size:15px}
+.pty-list.many .pty-meter{font-size:14px;line-height:18px}.pty-list.many .pty-gauge{height:11px}
+.pty-list.many .pty-state{font-size:13px;line-height:15px}
+.pty-list.many .pty-empty{padding:9px;font-size:16px}
 .pty-card.picked{border-color:#e0a53e;box-shadow:inset 0 0 0 2px #f4c36a,0 2px 0 #c9a46d55;background:linear-gradient(#fff6d6,#fbe7b8)}
 .pty-card.off{filter:saturate(.45);opacity:.8}
 .pty-pic{position:relative;flex:none;width:86px;height:86px;border-radius:50%;background:radial-gradient(#fcda87,#31756a);border:3px solid #e0b36a;box-shadow:0 0 0 2px #6b4a26}
@@ -958,9 +968,10 @@ function css(): string {
 .pty-line b{font-size:22px;font-weight:600}.pty-line small{font-size:17px;color:#4f5f52}
 .pty-badge{margin-left:auto;font-size:14px;font-weight:600;color:#fff4dc;background:#8a4d1d;border-radius:99px;padding:1px 12px}
 .pty-badge.you{background:#1d5446}
-.pty-more{margin-left:auto;width:38px;height:28px;border-radius:7px;background:#ead7a8;border:1px solid #b89155;font-weight:700;line-height:20px}
-.pty-badge+.pty-more{margin-left:6px}
-.pty-card.picked .pty-more{background:#1d5446;color:#fff}
+.pty-win .pty-more{margin-left:auto;width:38px;height:28px;border-radius:7px;background:#ead7a8;border:1px solid #b89155;font-weight:700;line-height:20px}
+.pty-win .pty-more:hover{background:#f6e6bd}.pty-win .pty-list.many .pty-more{height:22px;line-height:14px}
+.pty-win .pty-badge+.pty-more{margin-left:6px}
+.pty-win .pty-card.picked .pty-more{background:#1d5446;color:#fff}
 .pty-meter{display:flex;align-items:center;gap:14px;font-size:15px;font-weight:600}
 .pty-meter span{width:28px}.pty-meter em{font-style:normal;width:44px;text-align:right}
 .pty-gauge{flex:1;height:13px;background:#3e2e24;border:2px solid #241e1a;border-radius:9px;overflow:hidden}
@@ -982,10 +993,12 @@ function css(): string {
 .pty-teal b{color:#ffda83;font-size:28px}
 .pty-seats,.pty-pending,.pty-note{margin:8px 0 0;font-size:16px;color:#5e5038;min-height:22px}
 .pty-pending{color:#8a5a1d}
+.pty-note:empty{display:none}
 .pty-rules{margin-top:10px;border-radius:13px;border:1px solid #c19357;background:#fff6de;padding:2px 16px 14px}
 .pty-rule{display:flex;align-items:center;gap:10px;font-size:18px;line-height:36px}
 .pty-rule b{margin-left:auto;color:#175341;font-weight:600}
-.pty-foot{height:64px;display:flex;align-items:center;gap:12px;padding:0 22px 0 30px;color:#fff3d4;font-size:16px}
+.pty-foot{height:72px;display:flex;align-items:center;gap:14px;padding:0 24px 0 30px;color:#fff3d4;font-size:16px}
+.pty-foot button{height:46px;min-width:112px}
 .pty-foot>span{margin-right:auto}
 .pty-menu{position:absolute;z-index:47;width:330px;border-radius:12px;border:3px solid #2f2617;box-shadow:inset 0 0 0 2px #e2b55f,0 8px 18px #0007;background:#fff7e3;overflow:hidden}
 .pty-menu-head{display:flex;align-items:center;gap:12px;padding:10px 16px;background:linear-gradient(#24584a,#163d35);color:#fff3d4}
