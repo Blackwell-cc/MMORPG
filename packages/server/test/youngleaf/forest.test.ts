@@ -111,7 +111,8 @@ test("real room: kill, break, collect, equip and respawn in forest",{skip:!HOLLO
  await services.world.setLastMap(playerId,HOLLOWWOOD_01.id);
  const server=await bootFreePort(createServer(services));
  try{
-   configureFieldRoom({manualClock:{t:1_000_000},random:()=>.00045,monsterBreak:true});
+   // (G6.93) monsterPack ปิด: ตัวละครนี้มีเลือด Lv 1 เทสต์นี้ดูฆ่า เก็บ สวม เกิดใหม่ของมอนตัวเดียว · ฝูงรุม: rooms/monster-pack.test.ts
+   configureFieldRoom({manualClock:{t:1_000_000},random:()=>.00045,monsterBreak:true,monsterPack:null});
    const room=await server.createRoom(ROOM_HOLLOWWOOD,{}) as unknown as FieldRoom;
    const a=await join(server,room,key,"Hunter");
    const p=room.state.players.get(a.sessionId)!;
