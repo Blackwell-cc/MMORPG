@@ -18,7 +18,7 @@ import type { AreaShape, MonsterMode } from "@upclass/shared";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { DropGlowPainter, dropGlowTier, type DropTier } from "./drop-glow.ts";
-import { drawElement, monsterCaption } from "./monster-mark.ts";
+import { drawElement, monsterCaption, monsterNameColor } from "./monster-mark.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { MoonRipples } from "./paint-moon.ts";
 import { paintWind } from "./paint-wind.ts";
@@ -2281,7 +2281,7 @@ export class ArtWorld implements WorldRenderer {
       const width = ctx.measureText(caption).width;
       const offset = (icon + 3 / UNIT) / 2;
       drawElement(ctx, m.typeId, m.x - (width + 3 / UNIT) / 2, at, icon);
-      v34Text(ctx, caption, m.x + offset, at, size, (selected ? 4 : 3) / UNIT);
+      v34Text(ctx, caption, m.x + offset, at, size, (selected ? 4 : 3) / UNIT, monsterNameColor(m.typeId, m.level));
     });
   }
 }

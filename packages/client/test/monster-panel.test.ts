@@ -264,3 +264,28 @@ test("G15.38 สีชื่อมอนตามเลเวลห่างจ�
   setMonsterLabelLevel(undefined);
   assert.equal(monsterNameColor("goblin.rookie"), LEVEL_GAP_BASE);
 });
+
+// (G15.38 หัวหน้าสั่ง) ขอบของแต่ละขั้นสี และป้ายชื่อในโลกใช้สีเดียวกัน
+test("G15.38 ขอบขั้นสี: +2 ขาว/+3 เหลือง · +4 เหลือง/+5 ส้ม · +7 ส้ม/+8 แดง · มอนเลเวลต่ำกว่าเรา = ขาว", () => {
+  const WHITE = LEVEL_GAP_BASE, YELLOW = "#ffe066", ORANGE = "#ff9a3c", RED = "#ff5b4f";
+  const me = 20;
+  const edges: [number, string][] = [[2, WHITE], [3, YELLOW], [4, YELLOW], [5, ORANGE], [7, ORANGE], [8, RED], [-1, WHITE], [-15, WHITE], [0, WHITE]];
+  for (const [gap, color] of edges) assert.equal(levelGapColor(me + gap, me), color, `+${gap}`);
+  // ป้ายในโลก: เลเวลเราจากฉาก · เลเวลอัปข้ามขอบ = สีเปลี่ยนทันที
+  setMonsterLabelLevel(5);
+  assert.equal(monsterNameColor("goblin.rookie", 13), RED, "+8");
+  setMonsterLabelLevel(6);
+  assert.equal(monsterNameColor("goblin.rookie", 13), ORANGE, "+7 หลังเลเวลอัป");
+  setMonsterLabelLevel(undefined);
+});
+
+test("G15.38 world.ts ส่งสีเป็นอาร์กิวเมนต์ของ v34Text อย่างเดียว · ป้ายวาดสดทุกเฟรม (ไม่มีภาพแคช) จึงเปลี่ยนเฟรมถัดไปหลังเลเวลอัป", () => {
+  const world = readFileSync(new URL("../src/art/world/world.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  assert.match(world, /import \{ drawElement, monsterCaption, monsterNameColor \} from "\.\/monster-mark\.ts";/);
+  assert.match(world, /v34Text\(ctx, caption, m\.x \+ offset, at, size, \(selected \? 4 : 3\) \/ UNIT, monsterNameColor\(m\.typeId, m\.level\)\);/);
+  // ป้ายวาดลงแคนวาสของเฟรมโดยตรงในลูปมอน (ไม่มีภาพป้ายเก็บไว้ที่ต้องใส่สีในคีย์)
+  assert.match(world, /for \(const m of this\.monsters\.values\(\)\) \{\n[^\n]*\n[^\n]*\n        this\.drawMonsterLabel\(ctx, m, now, lowered\.has\(m\)\);/);
+  assert.doesNotMatch(world, /labelCache|labelKey/);
+  const scene = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
+  assert.match(scene, /import \{ setMonsterLabelLevel \} from "\.\.\/art\/world\/monster-mark\.ts";/);
+});
