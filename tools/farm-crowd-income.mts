@@ -21,7 +21,7 @@ import { FARM_CROWD, FARM_CROWD_RESPAWN_MS, farmCrowdPlans } from "../packages/s
 import { AMBER_SITES, CAMP_SITES, FOREST_SITES, MILL_SITES, STAIRS_SITES, TOWER_SITES } from "../packages/shared/src/data/forest-monsters.ts";
 import { MAIN_QUEST_SITES } from "../packages/shared/src/data/main-quests.ts";
 import { AMBER_ROOT, CARAVAN_CAMP, FOREST_STAIRS, HOLLOWWOOD_01, WATCHTOWER, WINDMILL_BLUFF, type MapLayout } from "../packages/shared/src/data/maps.ts";
-import { MEADOW_CROWD_RESPAWN_MS, MEADOW_CROWD_SITES, meadowSiteDef, meadowStart } from "../packages/shared/src/data/meadow-crowd.ts";
+import { MEADOW_CROWD_RESPAWN_MS, MEADOW_PACK_SITES, meadowSiteDef, meadowStart } from "../packages/shared/src/data/meadow-crowd.ts";
 import { MAX_LEVEL, playerMaxHp } from "../packages/shared/src/data/progression.ts";
 import { PLAYER } from "../packages/shared/src/data/player.ts";
 import { sellPriceOf } from "../packages/shared/src/data/shop.ts";
@@ -183,7 +183,8 @@ const SETUPS: Record<string, () => Setup> = {
     name: "ทุ่งใบอ่อน",
     start: meadowStart(),
     before: MAIN_QUEST_SITES.map((s) => mon(meadowSiteDef(s), s)),
-    after: [...MAIN_QUEST_SITES, ...MEADOW_CROWD_SITES].map((s) => mon(meadowSiteDef(s, MEADOW_CROWD_RESPAWN_MS), s)),
+    // (G6.92) ตำแหน่งจริงในกลุ่ม (32 จุดเควสย้ายเข้ากลุ่ม)
+    after: MEADOW_PACK_SITES.map((s) => mon(meadowSiteDef(s, MEADOW_CROWD_RESPAWN_MS), s)),
     levels: [1, 12],
   }),
 };
