@@ -7,17 +7,17 @@ import type { Room as SdkRoom } from "@colyseus/sdk";
 import { C2S, S2C, type TransferEvent } from "@upclass/shared";
 import { FARM_CROWD, FARM_CROWD_RESPAWN_MS, FARM_MAX_PER_MAP, FARM_PICK } from "@upclass/shared/data/farm-crowd.ts";
 import { openGround, planCrowd, reachFrom } from "@upclass/shared/data/field-crowd.ts";
-import { BELL_PINES, CRYSTAL_CAVERN, MOON_MIRROR, PLUM_RIDGE, POLLEN, SUN_RUINS, WILDWOOD, WIND_RISE, type MapLayout, type MapLink } from "@upclass/shared/data/maps.ts";
+import { BELL_PINES, CRYSTAL_CAVERN, EMBERCLIFF_FLATS, FROSTGLASS_BASIN, IRONWHORL_QUARRY, MOON_MIRROR, PLUM_RIDGE, POLLEN, SHADOWVEIL_PAVILION, SPIRIT_WRECK, SUN_RUINS, THUNDER_PLATEAU, WILDWOOD, WIND_RISE, type MapLayout, type MapLink } from "@upclass/shared/data/maps.ts";
 import { meadowSiteDef } from "@upclass/shared/data/meadow-crowd.ts";
 import { MEADOW_LEVEL_PROFILES } from "@upclass/shared/data/meadow-levels.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
-import { WILD_CROWD, isMeadowKey, wildCrowdInput, wildCrowdPlans, wildSiteDef, type WildCrowdMap } from "@upclass/shared/data/wild-crowd.ts";
+import { WILD_CROWD, isMeadowKey, pathPatches, wildCrowdInput, wildCrowdPlans, wildSiteDef, type WildCrowdMap } from "@upclass/shared/data/wild-crowd.ts";
 import { roomForMap } from "@upclass/shared/data/world.ts";
 import { compileCollision, isBlocked } from "@upclass/shared/rules/collision.ts";
 import { createServer } from "../../src/app.ts";
 import { configureFieldRoom, resetFieldRoomConfig } from "../../src/rooms/config.ts";
-import { BellPinesRoom, CrystalCavernRoom, MoonMirrorRoom, PlumRidgeRoom, PollenRoom, SunRuinsRoom, WildwoodRoom, WindRiseRoom } from "../../src/rooms/FieldRoom.ts";
+import { BellPinesRoom, CrystalCavernRoom, EmbercliffFlatsRoom, FrostglassBasinRoom, IronwhorlQuarryRoom, MoonMirrorRoom, PlumRidgeRoom, PollenRoom, ShadowveilPavilionRoom, SpiritWreckRoom, SunRuinsRoom, ThunderPlateauRoom, WildwoodRoom, WindRiseRoom } from "../../src/rooms/FieldRoom.ts";
 import { RESPAWN_DROP_CLEAR } from "../../src/rooms/respawn-spot.ts";
 import { DropState } from "../../src/rooms/state.ts";
 import { linkLayoutFor } from "../../src/world/layouts.ts";
@@ -27,8 +27,9 @@ import { memorySaves } from "../persistence/temp-save.ts";
 import { bootFreePort } from "./boot-free-port.ts";
 import { openReports } from "../../../../tools/farm-crowd-plan.mts";
 
-type WildRoomClass = typeof CrystalCavernRoom | typeof PollenRoom | typeof WindRiseRoom | typeof BellPinesRoom | typeof MoonMirrorRoom | typeof PlumRidgeRoom | typeof SunRuinsRoom | typeof WildwoodRoom;
-/** ชุดที่ 1 (Lv 8–20) · ชุดที่ 2 (Lv 27–44) ตามหลังหัวหน้าตรวจ */
+type WildRoomClass = typeof CrystalCavernRoom | typeof PollenRoom | typeof WindRiseRoom | typeof BellPinesRoom | typeof MoonMirrorRoom | typeof PlumRidgeRoom | typeof SunRuinsRoom | typeof WildwoodRoom
+  | typeof ThunderPlateauRoom | typeof EmbercliffFlatsRoom | typeof IronwhorlQuarryRoom | typeof SpiritWreckRoom | typeof FrostglassBasinRoom | typeof ShadowveilPavilionRoom;
+/** ชุดที่ 1 (Lv 8–20) · ชุดที่ 2 (Lv 27–44) */
 const MAPS: { layout: MapLayout; room: WildRoomClass }[] = [
   { layout: CRYSTAL_CAVERN, room: CrystalCavernRoom },
   { layout: POLLEN, room: PollenRoom },
@@ -38,7 +39,15 @@ const MAPS: { layout: MapLayout; room: WildRoomClass }[] = [
   { layout: PLUM_RIDGE, room: PlumRidgeRoom },
   { layout: SUN_RUINS, room: SunRuinsRoom },
   { layout: WILDWOOD, room: WildwoodRoom },
+  { layout: THUNDER_PLATEAU, room: ThunderPlateauRoom },
+  { layout: EMBERCLIFF_FLATS, room: EmbercliffFlatsRoom },
+  { layout: IRONWHORL_QUARRY, room: IronwhorlQuarryRoom },
+  { layout: SPIRIT_WRECK, room: SpiritWreckRoom },
+  { layout: FROSTGLASS_BASIN, room: FrostglassBasinRoom },
+  { layout: SHADOWVEIL_PAVILION, room: ShadowveilPavilionRoom },
 ];
+/** เลเวลสูงสุดที่มีแถวให้ยืม (ภูตรากหัวใจ Lv 42) · ป้ายที่สูงกว่านี้ได้ถึงแค่เลเวลนี้ */
+const TOP_LEVEL = Math.max(...Object.keys(MONSTER_TYPES).filter((id) => id.startsWith("hollow.")).map((id) => Number(id.split(".").at(-1))));
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 const xy = (p: { x: number; y: number }) => ({ x: p.x, y: p.y });
 
@@ -85,9 +94,9 @@ test("แมพว่าง: ชนิดที่มีอยู่ ค่า�
       const own = levelsOf(s.key);
       assert.ok(own.includes(s.level), `${layout.id} ${s.id} ${s.key} ไม่มีแถว Lv ${s.level}`);
     }
-    // เลเวลครบป้ายของแมพ (ต่ำสุดฝั่งที่มาจากแมพเลเวลต่ำ ถึงสูงสุด)
+    // เลเวลครบป้ายของแมพ (ต่ำสุดฝั่งที่มาจากแมพเลเวลต่ำ ถึงสูงสุด) · ศาลาเงาหมอก 39–44 ได้ถึง Lv 42 ที่มีแถว
     const levels = map.sites.map((s) => s.level);
-    assert.deepEqual([Math.min(...levels), Math.max(...levels)], [lo, hi], `${layout.id} เลเวลไม่ครบป้าย`);
+    assert.deepEqual([Math.min(...levels), Math.max(...levels)], [lo, Math.min(hi, TOP_LEVEL)], `${layout.id} เลเวลไม่ครบป้าย`);
     // ทุกชนิดในถิ่นได้มอนพอให้เห็น · ถ้ำผลึกมีชนิดในช่วง Lv 8–10 แค่ 4 ชนิด
     const keys = [...new Set(map.habitats.map((h) => h.key))];
     assert.ok(keys.length >= (layout.id === "crystal-cavern-01" ? 4 : 5) && keys.length <= 6, `${layout.id} ${keys.length} ชนิด`);
@@ -119,6 +128,11 @@ test("แมพว่าง: ไม่ทับของกีดขวาง �
       // จุดลงเมื่อมาจากแมพข้างเคียง = arrive ของประตูในแมพนี้ (world/links.ts arrivalPoint)
       for (const l of layout.links ?? []) assert.ok(dist(s, l) >= R.gateSafe && dist(s, l.arrive) >= R.gateSafe, `${layout.id} ${s.id} ใกล้ประตู ${l.id}`);
       for (const o of map.sites) if (o !== s) assert.ok(dist(s, o) >= R.minSpacing, `${layout.id} ${s.id} ชิด ${o.id}`);
+      // แมพที่กำหนดกลุ่มตามทาง (ป่าพฤกษา): ทุกจุดอยู่ในกลุ่มใดกลุ่มหนึ่งบนทางเดิน
+      if (map.paths && map.patches) {
+        const { every, radius } = map.patches;
+        assert.ok(pathPatches(map.paths, every).some((c) => dist(s, c) <= radius), `${layout.id} ${s.id} ไม่อยู่ในกลุ่มตามทาง`);
+      }
       const near = Math.min(...[...home.values()].map((c) => dist(s, c)));
       assert.ok(dist(s, home.get(s.key)!) <= near + FARM_PICK.habitatSlackPx, `${layout.id} ${s.id} ${s.key} ไกลถิ่น`);
     }
