@@ -24,6 +24,9 @@ export const PACK_DEFAULT: MonsterPackRule = { aggroRadius: 180, helpRadius: 260
 /** แมพที่ต่างจากค่ากลาง · null = ไม่มีกติกานี้ */
 export const PACK_BY_MAP: Readonly<Record<string, Partial<MonsterPackRule> | null>> = {
   "meadow-01": null,
+  // (G6.94 ทีม H 25 ธ.ค.) บันไดป่า Lv 20 ฝูงจริง (G6.95) ชุดปกติ AUTO + ยา 3 นาที: เพดาน 2 นักเวทและนักธนูใช้ยา 58–67% ของรายได้
+  // เพดาน 1: ยา 24–38% รอดครบ EXP ต่อนาทีลดราว 5% · ป่าโพรงไม้ Lv 13–15 เพดาน 2 ผ่านเป้าแล้ว (ยา 14–53%)
+  "forest-stairs-01": { maxAggro: 1 },
 };
 
 /** เขตพัก: มอนที่เรายังไม่ได้ตีไม่เข้าตีและเลิกไล่ · จุดเกิดใช้ spawn.clearRadius ของแมพ */
