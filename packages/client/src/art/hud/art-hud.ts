@@ -23,6 +23,8 @@ import { getMove } from "@upclass/shared/data/moves.ts";
 import { GAME_RULES, TUNING } from "../../config/tuning.ts";
 import { TH, type LinkStatus } from "../../logic/text-th.ts";
 import { ChatPanel } from "../../ui/chat-panel.ts";
+import { LootFeed } from "../../ui/loot-feed.ts";
+import { lootPlace, type LootPick } from "../../logic/loot-feed.ts";
 import type {
   BagLine,
   EquippedLine,
@@ -84,7 +86,7 @@ import {
   type MiniRect,
 } from "./hud-math.ts";
 import { BRASS, CREAM, DARK, GOLD, ICON, INK, WHITE, makePaint, type Paint } from "./paint.ts";
-import { chatWidth, hudLayout, menuCell, shortcutCenter, slotBox, V34, type Anchor, type Box, type HudLayout } from "./v34-layout.ts";
+import { CHAT_A, chatWidth, hudLayout, menuCell, shortcutCenter, slotBox, V34, type Anchor, type Box, type HudLayout } from "./v34-layout.ts";
 import { paintArrow } from "../world/archer-art.ts";
 import { answerBoxOpen } from "../../logic/notice-layer.ts";
 import { bolt as drawMageBolt } from "../world/codex/mage/mage.mjs";
@@ -300,6 +302,10 @@ export class ArtHud implements HudView {
   private readonly chatAnchor: HTMLDivElement;
   /** (แชมป์ G11.4) แชต A ตามภาพ G11.13 · ฉากต่อกับเซิร์ฟเวอร์ผ่าน scenes/chat-control.ts */
   readonly chat: ChatPanel;
+  /** (G15.36) แถวเก็บของเหนือแชต · ตามความสูงแชตจริง (ย่อหรือซ่อนแล้วแถวเลื่อนลงตาม) */
+  private readonly lootFeed: LootFeed;
+  private readonly chatSize: ResizeObserver;
+  private chatH: number = CHAT_A.h;
   private readonly guardStatus: HTMLDivElement;
   private readonly tip: HTMLDivElement;
   private readonly rail: HTMLDivElement;
@@ -538,6 +544,12 @@ export class ArtHud implements HudView {
     // แชท (DOM ยึดมุมซ้ายล่าง)
     this.chatAnchor = el("div", "ahud-anchor ahud-chat-anchor", this.root);
     this.chat = new ChatPanel(this.chatAnchor, () => this.locked(TH.r8.chat));
+    this.lootFeed = new LootFeed(this.root, this.chatAnchor);
+    this.chatSize = new ResizeObserver(([e]) => {
+      this.chatH = e?.borderBoxSize[0]?.blockSize ?? CHAT_A.h;
+      this.placeLoot();
+    });
+    this.chatSize.observe(this.chat.box);
 
     // มินิแมป A + ตัวติดตามภารกิจ v71
     this.rail = el("div", "ahud-rail", this.root);
@@ -1000,6 +1012,23 @@ export class ArtHud implements HudView {
     this.orderNotices();
   }
 
+  /** (G15.36) เก็บของสำเร็จ: แถวเล็กเหนือแชต สีตามระดับของ */
+  loot(pick: LootPick): void {
+    if (this.destroyed) return;
+    this.placeLoot();
+    this.lootFeed.add(pick, performance.now());
+  }
+
+  private placeLoot(): void {
+    const L = this.layoutNow;
+    if (!L) return;
+    // กรอบปาร์ตี้อยู่นอก HUD (ui/party-ui.ts) อ่านกล่องจริงบนจอ
+    const party = this.host.querySelector(".pty-hud:not([hidden])")?.getBoundingClientRect();
+    const host = party && this.host.getBoundingClientRect();
+    const chat = { x: Math.round(L.margin), y: L.dockY - this.chatH * L.bottom, w: chatWidth(this.lastW, L) * L.bottom };
+    this.lootFeed.place(lootPlace(chat, L.css, party && host && { x: party.x - host.x, y: party.y - host.y, w: party.width, h: party.height }), this.lastH);
+  }
+
   /** (G8.37) กล่องที่ต้องตอบเปิดอยู่ (ยืนยัน ชวนเข้าปาร์ตี้ …): ข้อความลงไปชั้น HUD ใต้หน้าต่าง ไม่ทับกล่องนั้น · ตรวจเฉพาะตอนมีข้อความ */
   private orderNotices(): void {
     this.noticeLayer.classList.toggle("ahud-under", answerBoxOpen(document));
@@ -1019,6 +1048,7 @@ export class ArtHud implements HudView {
       }
     }
     if (this.notices.length) this.orderNotices();
+    this.lootFeed.update(performance.now());
     if (this.dash) this.refreshDash(performance.now());
     const dpr = Math.min(3, globalThis.devicePixelRatio || 1);
     if (width !== this.lastW || height !== this.lastH || dpr !== this.lastDpr) this.layout(width, height, dpr);
@@ -1046,6 +1076,8 @@ export class ArtHud implements HudView {
     this.v88.destroy();
     this.skillWindow.destroy();
     this.settingsWindow.destroy();
+    this.chatSize.disconnect();
+    this.lootFeed.destroy();
     this.chat.destroy();
     this.root.remove();
     this.noticeLayer.remove();
@@ -1185,6 +1217,7 @@ export class ArtHud implements HudView {
     if (this.menu.place(width - m, L.dockY, L.bottom, dpr)) this.staticDirty = true;
     this.chatAnchor.style.transform = `translate(${Math.round(m)}px,${Math.round(L.dockY)}px) scale(${L.bottom})`;
     this.chat.setWidth(chatWidth(width, L));
+    this.placeLoot();
     this.rail.style.transform = `translate(${-m}px,${L.topY}px) scale(${L.css})`;
     const miniPx = L.css * dpr;
     if (Math.abs(miniPx - this.miniPx) > 1e-6) {

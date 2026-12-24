@@ -488,6 +488,8 @@ export interface HudView {
   setPerf(stats: PerfStats): void;
   setHelp(text: string): void;
   notice(text: string, tone: NoticeTone): void;
+  /** (G15.36) เก็บของสำเร็จ: แถวเล็กเหนือแชต สีตามระดับ · ไม่มี = ฉากใช้ notice */
+  loot?(pick: import("../logic/loot-feed.ts").LootPick): void;
   /** เรียกทุกเฟรม ใช้ขยับข้อความแจ้งเตือนและจัดตำแหน่งเมื่อจอเปลี่ยนขนาด */
   update(now: number, width: number, height: number): void;
   /** คูลดาวน์ของช่องลัด เหลือ 0 คือพร้อม · ค่ามาจากท่าที่เซิร์ฟเวอร์ยืนยัน */
