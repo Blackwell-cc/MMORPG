@@ -31,7 +31,7 @@ export interface MageFlight {
 }
 
 export function canCast(p: PlayerState, m: MonsterBrain | undefined, sight: CollisionWorld, now: number): m is MonsterBrain {
-  return !!m && m.alive && !m.shielded && !p.disconnected && p.hp > 0 &&
+  return !!m && m.alive && !(m.shielded && m.shieldedFrom(p)) && !p.disconnected && p.hp > 0 &&
     // (G7.64) ถืออาวุธของอาชีพตัวเองได้ (คทา ตำรา ธนู) · ของอาชีพอื่นในมือ = ร่าย/ยิงไม่ได้
     p.dashUntil <= now && handsAllowCast(p, p.gear) &&
     distance(p, m.state) <= (p.archerTrial ? archerRange(p, now) : MAGE_RANGE) && lineOfSight(sight, p, m.state);

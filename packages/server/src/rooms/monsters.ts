@@ -117,6 +117,10 @@ export class MonsterBrain {
   private respawnAt = 0;
   /** กำลังเดินกลับบ้านหลังไล่ไกลเกิน leashRadius */
   private returning = false;
+  /** (G6.91) เกิน leash รอบนี้เติมเลือดไปแล้ว: ไม่เติมซ้ำจนกว่าจะกลับถึงเขตบ้าน (โดนตีระหว่างทางเลือดต้องลดจริง) */
+  private leashRefilled = false;
+  /** (G6.91) โดนตีตอนเลยเขต leash: ยืนตีสวนอยู่กับที่ 1 ท่า ไม่ก้าวตามออกไปอีก */
+  private holdGround = false;
   private push = { x: 0, y: 0 };
   /** เวลาที่เดินเล่นแล้วไม่คืบหน้าติดกัน */
   private stuckMs = 0;
@@ -128,7 +132,7 @@ export class MonsterBrain {
   private chaseWindow = { ms: 0, gained: 0, expected: 0 };
   /** เลิกไล่เพราะไปไม่ถึงแล้ว: ไม่หาเป้าจนกว่าจะโดนตีอีกครั้ง (สไลม์ไม่เข้าตีก่อนอยู่แล้ว) */
   private passiveUntilHit = false;
-  /** ตัวเลือก ข: ไม่รับดาเมจถึงเวลานี้ (0 = ไม่มี) · หมดก่อนถ้ากลับเข้าเขตเดินเล่นรอบบ้าน */
+  /** ตัวเลือก ข: ไม่รับดาเมจจากคนที่ยืนอีกฝั่งลำธารถึงเวลานี้ (0 = ไม่มี) · หมดก่อนถ้ากลับเข้าเขตเดินเล่นรอบบ้าน */
   private shieldUntil = 0;
   /** (G6.10) รหัสฮิตที่คิดแล้วในชีวิตนี้ (shieldHitKey) ฮิตรหัสเดิมไม่คิดซ้ำ · ล้างเมื่อเกิดใหม่ */
   private readonly hitKeys = new Set<string>();
@@ -162,9 +166,14 @@ export class MonsterBrain {
     return this.state.hp > 0 && this.state.mode !== "dead";
   }
 
-  /** ตัวเลือก ข: กำลังเดินกลับหลังเลิกไล่ ไม่รับดาเมจ (ห้องตัดสินดาเมจเป็น 0) */
+  /** ตัวเลือก ข: อยู่ในช่วงกันตีข้ามน้ำหลังเลิกไล่ · กันใครบ้างดู shieldedFrom */
   get shielded(): boolean {
     return this.shieldUntil > 0;
+  }
+
+  /** (G6.91) ไม่รับดาเมจจากคนที่ยืนตรง from (ห้องตัดสินดาเมจเป็น 0) · กันเฉพาะคนละฝั่งลำธาร คนที่เดินถึงตัวมอนได้ตีเข้าเสมอ */
+  shieldedFrom(from: Point): boolean {
+    return this.shielded && this.stream !== undefined && acrossStream(this.stream, this.state, from);
   }
 
   /** (G6.10) ค่าโล่ที่ใช้จริง: ห้องเปิด BREAK และชนิดนี้มีโล่ · undefined = หัก HP ตรงแบบเดิม */
@@ -305,6 +314,8 @@ export class MonsterBrain {
     this.flareCount = 0;
     this.wanderTo = null;
     this.returning = false;
+    this.leashRefilled = false;
+    this.holdGround = false;
     this.push = { x: 0, y: 0 };
     this.stuckMs = 0;
     this.detour = 0;
@@ -321,8 +332,8 @@ export class MonsterBrain {
 
   /** ห้องเรียกหลังหัก HP แล้ว: จำดาเมจ หันไปหาคนตี และถอยตามแรงดัน */
   onDamaged(playerId: string, sessionId: string, dealt: number, from: Point, push: number) {
-    // ตัวเลือก ข: ระหว่างเดินกลับไม่รับดาเมจ ไม่จำคนตี ไม่หันไปไล่ ไม่ถอยตามแรงดัน
-    if (this.shielded) return;
+    // ตัวเลือก ข: ระหว่างเดินกลับไม่รับดาเมจจากอีกฝั่งน้ำ ไม่จำคนตี ไม่หันไปไล่ ไม่ถอยตามแรงดัน · (G6.91) ฝั่งเดียวกันตีเข้าและหันมาสู้ตามปกติ
+    if (this.shieldedFrom(from)) return;
     this.damageBy.set(playerId, (this.damageBy.get(playerId) ?? 0) + dealt);
     if (this.targetSession === null) this.targetSession = sessionId;
     this.returning = false;
@@ -468,16 +479,18 @@ export class MonsterBrain {
     if (target && next) {
       const [sessionId, p] = target;
       if (this.stream && !this.def.typeId.startsWith("hollow.") && this.giveUpReset?.giveUpAcrossWater && acrossStream(this.stream, this.state, p)) {
-        this.giveUpChase(host);
+        this.giveUpChase(host, true);
         return;
       }
       const d = distance(this.state, p);
       this.state.facing = angleTo(this.state, p);
       if (d <= next.triggerRange && now >= this.attackReadyAt) {
+        // (G6.91) ตีสวนนอกเขต leash ได้ 1 ท่าต่อการโดนตี 1 ครั้ง แล้วเดินกลับต่อ (ยืนล่อเฉยๆ ลากต่อไม่ได้)
+        if (this.holdGround) this.returning = true;
         this.startAttack(host, next, sessionId);
         return;
       }
-      if (rooted) { this.setMode("idle"); return; }
+      if (rooted || this.holdGround) { this.setMode("idle"); return; }
       const stopAt = Math.max(next.triggerRange * CHASE_STOP_FACTOR, this.def.bodyRadius + PLAYER.bodyRadius);
       this.wanderTo = null;
       if (d > stopAt) {
@@ -501,7 +514,8 @@ export class MonsterBrain {
           const stuck = w.gained < w.expected * STUCK_PROGRESS;
           this.chaseWindow = { ms: 0, gained: 0, expected: 0 };
           if (stuck) {
-            this.giveUpChase(host);
+            // (G6.91) ติดของฝั่งเดียวกัน: เลิกไล่เหมือนแผนที่อื่น ไม่เติมเลือด ไม่กันดาเมจ · เติมเฉพาะเมื่อเป้าอยู่อีกฝั่งน้ำ
+            this.giveUpChase(host, this.stream !== undefined && acrossStream(this.stream, this.state, p));
             return;
           }
         }
@@ -518,6 +532,7 @@ export class MonsterBrain {
   }
 
   private pickTarget(host: MonsterHost): [string, PlayerState] | undefined {
+    this.holdGround = false;
     // (G5.16) ถูกคำรามท้ารบเรียก: ไล่ผู้เรียกจนหมดเวลา (ไม่สนระยะเลิกไล่) · ผู้เรียกตายหรือหลุด = เลิก
     if (this.state.tauntUntil > 0) {
       const p = host.now < this.state.tauntUntil ? host.targetablePlayer(this.state.tauntBy) : undefined;
@@ -528,9 +543,21 @@ export class MonsterBrain {
       this.clearTaunt();
     }
     const awayFromHome = distance(this.home, this.state);
+    if (awayFromHome <= this.def.wanderRadius) this.leashRefilled = false;
     // ไล่ไกลจากบ้านเกินระยะ: เลิกไล่และเดินกลับ ไม่หาเป้าใหม่จนกว่าจะถึงบ้าน (ถูกตีระหว่างทางแล้วไล่ใหม่ได้)
     if (awayFromHome > this.def.leashRadius) {
-      if (!this.returning) this.disengage(host);
+      if (!this.returning && this.giveUpReset) {
+        if (!this.leashRefilled) {
+          this.leashRefilled = true;
+          this.disengage(host);
+        }
+        // (G6.91) โดนตีตอนเลยเขต: สู้คนที่อยู่ในระยะท่าอยู่กับที่
+        const foe = this.targetSession !== null ? host.targetablePlayer(this.targetSession) : undefined;
+        if (foe && distance(this.state, foe) <= (this.nextAttack?.triggerRange ?? 0)) {
+          this.holdGround = true;
+          return [this.targetSession!, foe];
+        }
+      }
       this.returning = true;
     }
     if (this.returning) {
@@ -701,9 +728,12 @@ export class MonsterBrain {
     this.setMode("idle");
   }
 
-  /** ไล่แล้วไปไม่ถึง: เลิกไล่ เดินกลับบ้าน ไม่ไล่จนกว่าจะโดนตีอีกครั้ง (สวิตช์ ข ปิด: ดาเมจที่จำไว้ยังอยู่ ใช้แบ่ง EXP ตามเดิม · เปิด: ดู disengage) */
-  private giveUpChase(host: MonsterHost) {
-    this.disengage(host);
+  /**
+   * ไล่แล้วไปไม่ถึง: เลิกไล่ เดินกลับบ้าน ไม่ไล่จนกว่าจะโดนตีอีกครั้ง
+   * acrossWater = เป้าอยู่อีกฝั่งลำธาร: ทิ้งรอบนี้ (ดู disengage) · ไม่ใช่ หรือสวิตช์ ข ปิด: เลือดและดาเมจที่จำไว้ยังอยู่ ใช้แบ่ง EXP ตามเดิม
+   */
+  private giveUpChase(host: MonsterHost, acrossWater: boolean) {
+    if (acrossWater) this.disengage(host);
     this.targetSession = null;
     this.passiveUntilHit = true;
     this.detour = 0;
@@ -714,8 +744,8 @@ export class MonsterBrain {
   }
 
   /**
-   * เลิกไล่ (ไล่ไม่ถึง หรือไกลบ้านเกิน leashRadius): ถ้าเปิดตัวเลือก ข เลือดเต็ม ล้างรายชื่อคนตี (ไม่มี EXP จากรอบนี้)
-   * และเริ่มช่วงไม่รับดาเมจระหว่างเดินกลับ · ปิดอยู่ไม่ทำอะไร (พฤติกรรมเดิม)
+   * เลิกไล่ (เป้าอยู่อีกฝั่งน้ำ หรือไกลบ้านเกิน leashRadius ครั้งแรกของรอบ): ถ้าเปิดตัวเลือก ข เลือดเต็ม ล้างรายชื่อคนตี (ไม่มี EXP จากรอบนี้)
+   * และเริ่มช่วงไม่รับดาเมจจากอีกฝั่งน้ำระหว่างเดินกลับ (shieldedFrom) · ปิดอยู่ไม่ทำอะไร (พฤติกรรมเดิม)
    */
   private disengage(host: MonsterHost) {
     const rule = this.giveUpReset;

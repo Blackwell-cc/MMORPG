@@ -60,6 +60,8 @@ import {
   type ChatSendMessage,
   type AutoAreaMessage,
   type MonsterSitesEvent,
+  type ReviveMessage,
+  type ReviveResult,
 } from "@upclass/shared";
 import { ROOM_TOWN, roomForMap, TRANSFER_TICKET_MS } from "@upclass/shared/data/world.ts";
 import { TUNING } from "../config/tuning.ts";
@@ -455,6 +457,9 @@ export class ColyseusLink implements GameLink {
   /** (G8.18) วาร์ปจากหน้าแผนที่โลก */
   sendWarp(msg: WarpMessage): boolean { return this.send(C2S.warp, msg); }
 
+  /** (G3.7 แชมป์) ล้มแล้วเลือกลุกตรงนั้นหรือกลับเมือง */
+  sendRevive(msg: ReviveMessage): boolean { return this.send(C2S.revive, msg); }
+
   sendBrewPotion(msg: BrewPotionMessage): boolean {
     return this.send(BREW_POTION_MESSAGE, msg);
   }
@@ -808,6 +813,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.friendEvent, (e) => this.emitter.emit("friendEvent", e));
     room.onMessage(S2C.profileResult, (e) => this.emitter.emit("profileResult", e));
     room.onMessage(S2C.warpResult, (e: WarpResult) => this.emitter.emit("warpResult", e));
+    room.onMessage(S2C.reviveResult, (e: ReviveResult) => this.emitter.emit("reviveResult", e));
     room.onMessage(S2C.monsterSitesResult, (e: MonsterSitesEvent) => this.emitter.emit("monsterSites", e));
     room.onMessage(S2C.transfer, (e: TransferEvent) => this.beginTransfer(room, e));
 

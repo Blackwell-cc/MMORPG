@@ -84,6 +84,11 @@ export const C2S = {
   forgeItem: "forgeItem",
   /** (G8.18) วาร์ปไปแมพที่เปิดแล้วจากหน้าแผนที่โลก · เสียเหรียญ WARP_COST · ตอบ S2C.warpResult แล้ว S2C.transfer */
   warp: "warp",
+  /**
+   * (G3.7 แชมป์ 25 ธ.ค. เจ้าของสั่ง) ล้มอยู่แล้วเลือก: ลุกตรงนั้นด้วยหยาดรุ่งอรุณ หรือกลับไปเกิดที่เมือง · คำตอบ S2C.reviveResult · ดู ReviveMessage
+   * ส่งเฉพาะเมื่อ PlayerView.townAt ของเรามากกว่า 0 (เซิร์ฟเวอร์รุ่นเก่าไม่มีช่องนี้และไม่รู้จักข้อความนี้ จะตัดการเชื่อมต่อ)
+   */
+  revive: "revive",
   brewPotion: "brewPotion",
   /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) สวมของ 1 ชิ้นจากกระเป๋า · เซิร์ฟเวอร์หาช่องจากชนิดเอง · คำตอบ S2C.equipResult · ดู EquipMessage */
   equip: "equip",
@@ -398,6 +403,8 @@ export const S2C = {
   forgeResult: "forgeResult",
   /** (G8.18) ผลวาร์ป · สำเร็จแล้วตามด้วย S2C.transfer */
   warpResult: "warpResult",
+  /** (G3.7 แชมป์ 25 ธ.ค.) คำตอบของ C2S.revive และแจ้งเมื่อเซิร์ฟเวอร์ส่งกลับเมืองเอง · ดู ReviveResult */
+  reviveResult: "reviveResult",
   brewPotionResult: "brewPotionResult",
   /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) คำตอบของ C2S.equip และ C2S.unequip · ดู EquipResult */
   equipResult: "equipResult",
@@ -884,6 +891,40 @@ export interface UseItemResult {
    */
   mpRestored?: number;
   mpAfter?: number;
+}
+
+// ---------- (G3.7 แชมป์ 25 ธ.ค. 2026) ล้มแล้วเลือก ----------
+
+/** here = ใช้หยาดรุ่งอรุณ 1 ชิ้นลุกตรงที่ล้ม · town = กลับไปเกิดที่เมือง */
+export type ReviveMode = "here" | "town";
+
+/** ส่งซ้ำหรือต่อใหม่แล้วส่งซ้ำด้วย requestId เดิม = ผลเดิม (repeated) ไม่หักของซ้ำ ไม่เสีย EXP ซ้ำ */
+export interface ReviveMessage {
+  requestId: string;
+  mode: ReviveMode;
+}
+
+/**
+ * no-item: ไม่มีหยาดรุ่งอรุณ (ยังล้มอยู่ เลือกใหม่ได้) · not-down: ไม่ได้ล้มอยู่ (รวมอยู่ในเมือง) · busy: คำขอก่อนหน้ายังไม่เสร็จ
+ * transferring: กำลังกลับเมืองอยู่แล้ว · bad-request: รูปคำขอผิด · save-error: บันทึกไม่สำเร็จ (ไม่หักของ ยังล้มอยู่ ลองใหม่ได้)
+ */
+export type ReviveFailReason = "no-item" | "not-down" | "transferring" | "busy" | "bad-request" | "save-error";
+
+export interface ReviveResult {
+  /** "" = เซิร์ฟเวอร์ส่งกลับเมืองเอง ไม่ได้ตอบคำขอ (ดู auto) หรือคำขอไม่มีรหัสที่ใช้ได้ */
+  requestId: string;
+  ok: boolean;
+  reason?: ReviveFailReason;
+  mode: ReviveMode;
+  /** town สำเร็จ: EXP ที่เสีย (data/death.ts · ก่อนเลเวล 50 = 0) · อย่างอื่น = 0 · town สำเร็จแล้วตามด้วย S2C.transfer */
+  expLost: number;
+  /** here สำเร็จ: มอนทำอะไรไม่ได้ถึงเวลานี้ (เวลาเซิร์ฟเวอร์) · จบก่อนทันทีที่ออกท่าโจมตี */
+  safeUntil?: number;
+  /** town ที่เซิร์ฟเวอร์เลือกให้: ครบ 30 วินาที หรือหลุดตอนล้มแล้วกลับมา */
+  auto?: boolean;
+  repeated?: boolean;
+  /** here: กระเป๋าทั้งใบตอนตอบ (สำเร็จ หรือ no-item) */
+  inventory?: InventorySnapshot;
 }
 
 /**

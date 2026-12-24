@@ -368,6 +368,8 @@ export const TH = {
       "weapon.traveler-sword": "ดาบของนักเดินทาง ถือมือหลัก ใช้ได้ตอนเป็น Novice และ Warrior",
       "weapon.starter-sword": "ดาบเล่มแรกที่ติดตัวมาตั้งแต่เริ่ม ใช้ได้ตอนเป็น Novice และ Warrior",
       "offhand.starter-shield": "โล่ใบแรกที่ติดตัวมาตั้งแต่เริ่ม ใช้ได้ตอนเป็น Novice และ Warrior",
+      // (G7.117 แชมป์ 25 ธ.ค.) ร่างข้อความ รอเจ้าของ
+      "revive.dawn-drop": "แสงแรกของรุ่งอรุณในหยดน้ำค้าง ล้มแล้วใช้ลุกขึ้นตรงนั้นได้ทันที",
     } as Record<string, string>,
     describeNone: "ยังไม่มีคำอธิบาย",
     /**

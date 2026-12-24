@@ -751,7 +751,8 @@ test("ข เต็มชุด ไม่มีช่วงไม่รับด
   assert.equal(l.exp, 0);
 });
 
-test("ข เปิด: ลากสไลม์เกิน leash 600 แล้วเลือดเต็ม ล้างคนตี ตีระหว่างเดินกลับไม่เข้า ถึงเขตบ้านแล้วตีเข้าตามปกติ", async (t) => {
+// (G6.91 เจ้าของสั่ง 25 ธ.ค.) เดิมตีระหว่างเดินกลับได้ 0 แม้ยืนข้างตัว · ตอนนี้ช่วงไม่รับดาเมจกันเฉพาะคนที่ยืนอีกฝั่งลำธาร คนฝั่งเดียวกันตีเข้า
+test("ข เปิด: ลากสไลม์เกิน leash 600 แล้วเลือดเต็ม ล้างคนตี ตีระหว่างเดินกลับเข้าและหันมาสู้ (ฝั่งเดียวกัน) กลับถึงบ้านแล้วเลือดไม่เติมซ้ำ", async (t) => {
   const { room } = await makeRoom(colyseus, { slimes: [{ x: 1000, y: 800 }], spawn: { x: 1150, y: 800 }, slimeGiveUpReset: B_FULL });
   const a = await join(colyseus, room, "key-reset-leash", "A");
   const me = room.state.players.get(a.sessionId)!;
@@ -774,20 +775,23 @@ test("ข เปิด: ลากสไลม์เกิน leash 600 แล้
   room.advance(50);
   assert.equal(slime.hp, SLIME_LEAF.maxHp, "เกิน leash แล้วเลือดเต็ม");
   assert.equal(brain.damageBy.size, 0, "ล้างรายชื่อคนตี");
-  assert.equal(brain.shielded, true, "เดินกลับไม่รับดาเมจ");
-  // ตีระหว่างเดินกลับ: ดาเมจ 0 ไม่ไล่กลับ
+  assert.equal(brain.shielded, true, "ช่วงกันตีข้ามน้ำระหว่างเดินกลับ");
+  assert.equal(brain.targetSession, null, "เลิกไล่");
+  // ตีระหว่างเดินกลับจากฝั่งเดียวกัน: ดาเมจเข้าเต็ม หันมาสู้
   room.advance(SWEEP_EVERY_MS);
   me.x = slime.x + 150;
   me.y = slime.y;
   const hitsBefore = a.hits.length;
   await sweep();
   room.advance(SWEEP_LANDS_MS);
-  assert.equal(slime.hp, SLIME_LEAF.maxHp, "ตีระหว่างเดินกลับไม่เข้า");
-  assert.equal(brain.damageBy.size, 0);
-  assert.equal(brain.targetSession, null, "ไม่หันมาไล่");
+  assert.equal(slime.hp, SLIME_LEAF.maxHp - SWEEP, "ตีระหว่างเดินกลับเข้า");
+  assert.equal(brain.damageBy.size, 1);
+  assert.equal(brain.targetSession, a.sessionId, "หันมาสู้");
   await until(() => a.hits.length > hitsBefore, "เครื่องผู้เล่นได้ผลการตี");
-  assert.equal(a.hits.at(-1)!.damage, 0, "ผลการตีที่ส่งให้เครื่องผู้เล่นเป็น 0");
-  // เดินกลับเข้าเขตเดินเล่นรอบบ้านแล้ว ช่วงไม่รับดาเมจหมด ตีเข้าตามปกติ
+  assert.equal(a.hits.at(-1)!.damage, SWEEP, "ผลการตีที่ส่งให้เครื่องผู้เล่นไม่ใช่ 0");
+  // ผู้เล่นเดินจากไป: กลับเข้าเขตเดินเล่นรอบบ้าน ช่วงกันตีข้ามน้ำหมด เลือดยังเท่าที่เหลือ
+  me.x = 3000;
+  me.y = 2400;
   const shieldStart = ms;
   while (brain.shielded && ms < 60_000) {
     room.advance(50);
@@ -796,11 +800,12 @@ test("ข เปิด: ลากสไลม์เกิน leash 600 แล้
   t.diagnostic(`เดินกลับจากเกิน leash ถึงเขตบ้าน (≤ ${SLIME_LEAF.wanderRadius}) ใช้ ${((ms - shieldStart) / 1000 + SWEEP_EVERY_MS / 1000 + 0.35).toFixed(1)} วินาที ที่ความเร็วเดิน ${SLIME_LEAF.wanderSpeed}`);
   assert.equal(brain.shielded, false);
   assert.ok(Math.hypot(slime.x - 1000, slime.y - 800) <= SLIME_LEAF.wanderRadius + 1, "หมดตอนกลับถึงเขตบ้าน");
+  assert.equal(slime.hp, SLIME_LEAF.maxHp - SWEEP, "ไม่เติมเลือดซ้ำ");
   me.x = slime.x + 150;
   me.y = slime.y;
   await sweep();
   room.advance(SWEEP_LANDS_MS);
-  assert.equal(slime.hp, SLIME_LEAF.maxHp - SWEEP, "ถึงเขตบ้านแล้วตีเข้าตามปกติ");
+  assert.equal(slime.hp, SLIME_LEAF.maxHp - 2 * SWEEP, "ถึงเขตบ้านแล้วตีเข้าตามปกติ");
 });
 
 test("ข ปิด (ตั้งปิดเอง · ค่าเริ่มเปิดตั้งแต่ G6.2): ลากเกิน leash แล้วเลือดยังเท่าเดิม จำคนตีไว้ ไม่มีช่วงไม่รับดาเมจ", async () => {

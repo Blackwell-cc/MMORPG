@@ -1367,12 +1367,12 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
     const lock = h.targetId ? this.monsterBrains.get(h.targetId) : undefined;
     if (cast.dot) {
-      if (lock?.alive && !lock.shielded && lock.spawnSeq === cast.targetSpawn) this.hitMonster(rt,lock,h);
+      if (lock?.alive && !lock.shieldedFrom(p) && lock.spawnSeq === cast.targetSpawn) this.hitMonster(rt,lock,h);
       return;
     }
     const focus = lock?.alive && lock.spawnSeq === cast.targetSpawn ? lock.state : cast.focus;
     const candidates = [...this.monsterBrains.values()].filter(m =>
-      m.alive && !m.shielded && lineOfSight(this.cfg.sight,cast.origin,m.state));
+      m.alive && !m.shieldedFrom(p) && lineOfSight(this.cfg.sight,cast.origin,m.state));
     const targets = new Set(trialMageTargets(cast.attack,cast.origin,focus,candidates.map(m=>m.state)));
     for (const m of candidates) {
       if (!targets.has(m.state)) continue;
@@ -1435,7 +1435,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const origin = {x:lock.state.x,y:lock.state.y};
     // Lock the blast centre and all victims on impact, before the first kill or knockback.
     const nearby = [...this.monsterBrains.values()].filter(m =>
-      m !== lock && m.alive && !m.shielded && distance(origin,m.state) <= area.radius &&
+      m !== lock && m.alive && !m.shieldedFrom(rt.state) && distance(origin,m.state) <= area.radius &&
       lineOfSight(this.cfg.sight,origin,m.state))
       .sort((a,b) => distance(origin,a.state)-distance(origin,b.state) || a.id.localeCompare(b.id));
     [lock,...nearby.slice(0,area.targets-1)].forEach((m,hitIndex) => {
@@ -1454,7 +1454,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (!origin) return;
     h.cast.burst = undefined;
     const targets = [...this.monsterBrains.values()]
-      .filter(m => m.alive && !m.shielded && distance(origin,m.state) <= FIRE_BURST.radius &&
+      .filter(m => m.alive && !m.shieldedFrom(rt.state) && distance(origin,m.state) <= FIRE_BURST.radius &&
         lineOfSight(this.cfg.sight,origin,m.state))
       .sort((a,b) => distance(origin,a.state)-distance(origin,b.state) || a.id.localeCompare(b.id))
       .slice(0,FIRE_BURST.targets);
@@ -1496,7 +1496,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
 
     // Pick once on landing. Leaving the circle dodges subsequent beats. Never hit a respawn.
-    const inside = (m:MonsterBrain) => m.alive && !m.shielded &&
+    const inside = (m:MonsterBrain) => m.alive && !m.shieldedFrom(p) &&
       distance(eye,m.state) <= area.radius && lineOfSight(this.cfg.sight,eye,m.state);
     if (!eye.targets) {
       const pack = [...this.monsterBrains.values()].filter(inside)
@@ -1543,7 +1543,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (h.mage && h.targetId) {
       const m = this.monsterBrains.get(h.targetId);
       if (!rangedTrial(p) || p.disconnected || this.exits.isFrozen(rt.playerId, this.now) ||
-          !m?.alive || m.shielded || m.spawnSeq !== h.mage.spawn) return;
+          !m?.alive || m.shieldedFrom(p) || m.spawnSeq !== h.mage.spawn) return;
       if (!h.mage.shot) {
         if (!canCast(p, m, this.cfg.sight, this.now)) return;
         p.facing = angleTo(p, m.state);
@@ -1665,8 +1665,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
     damage += rt.growth.fractions.take("damage",damage,bonus?.damage ?? 0);
     const s = m.state;
+    // (G6.91) มอนที่เลิกไล่ไม่รับดาเมจเฉพาะจากคนที่ยืนอีกฝั่งลำธาร
+    const immune = m.shieldedFrom(rt.state);
     const hit: HitEvent = { actionId: h.actionId, hitIndex: h.hitIndex, targetId: m.id, targetKind: "monster", damage: 0, critical: roll.critical, hpAfter: 0, killed: false };
-    if (h.cast.hunt && !h.burstRank && !m.shielded && damage > 0) {
+    if (h.cast.hunt && !h.burstRank && !immune && damage > 0) {
       const arrowScale = ranged ? basicPower(ranged,ARCHER_BASIC.moveId,ARCHER_BASIC.beats[0].damage) / ARCHER_BASIC.beats[0].damage : 1;
       const hunt = contactMark(rt,h.cast,m.id,m.spawnSeq,power * arrowScale);
       if (hunt) {
@@ -1681,9 +1683,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const armor = monsterArmorFactor(m.def.level ?? 1, stats.penetrationPct ?? 0);
       if (armor !== 1) damage = Math.max(1, Math.round(damage * armor));
     }
-    const shieldDef = m.shielded ? undefined : m.shieldDef;
+    const shieldDef = immune ? undefined : m.shieldDef;
     // BREAK can clear the windup, so resolve an interrupt before draining the shield.
-    if (!m.shielded && h.beat.interrupt && m.interrupt()) {
+    if (!immune && h.beat.interrupt && m.interrupt()) {
       hit.interrupted = true;
       const riposte = this.skillRank(rt, "warrior.riposte");
       if (riposte) {
@@ -1712,7 +1714,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       hit.stunUntil = r.stunUntil;
       killed = r.killed;
     } else {
-      const dealt = m.shielded ? 0 : Math.min(damage, s.hp); // ทีม ก: ตัวเลือก ข (ปิดอยู่ shielded เป็น false เสมอ)
+      const dealt = immune ? 0 : Math.min(damage, s.hp); // ทีม ก: ตัวเลือก ข (ปิดอยู่ immune เป็น false เสมอ)
       s.hp -= dealt;
       m.onDamaged(rt.playerId, rt.sessionId, dealt, rt.state, h.push ?? h.beat.push);
       hit.damage = dealt;
@@ -1755,7 +1757,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       hit.burst = {x:s.x, y:s.y};
       h.cast.burst = {...hit.burst, rank:rt.state.burstRank};
     }
-    if (!killed && !m.shielded) {
+    if (!killed && !immune) {
       this.applyHitEffects(rt,m,h,hit);
       if (hit.damage>0 && h.mage541 && !h.mage541.dot) this.applyMageStatus(m,h,h.mage541,hit);
     }
@@ -2070,7 +2072,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // The client cannot select the centre or supply targets. Resistant mobs
     // do not consume any of the four slots, even when closest to the caster.
     const targets = [...this.monsterBrains.values()]
-      .filter(m => m.alive && !m.shielded && !m.def.boss &&
+      .filter(m => m.alive && !m.shieldedFrom(p) && !m.def.boss &&
         distance(p,m.state) <= ROOT_GUARD.radius && lineOfSight(this.cfg.sight,p,m.state))
       .sort((a,b) => distance(p,a.state)-distance(p,b.state) || a.id.localeCompare(b.id))
       .slice(0,ROOT_GUARD.targets);
