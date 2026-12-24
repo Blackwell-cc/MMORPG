@@ -44,6 +44,9 @@ scope.onmessage = (ev) => {
   void (async () => {
     try {
       const blob = m.blob ?? (await download(m.id, m.url, m.priority, ac.signal));
+      // (G9.88 ต่อ 4 · แชมป์ ทีม G 25 ธ.ค. 2026) ไบต์ครบแล้ว: ความคืบหน้าส่งไม่ถี่กว่า PROGRESS_MS ก้อนสุดท้ายอาจไม่ได้ส่ง
+      // หน้าเกมรู้ว่าไฟล์นี้เหลือแต่ถอดรหัส ไม่ใช้เน็ตแล้ว (ช่องของไฟล์ที่เหลือของแมพใต้จอโหลด ดู REST_SLOTS ใน map-art.ts)
+      if (!m.blob && !ac.signal.aborted) scope.postMessage({ id: m.id, loaded: blob.size, total: blob.size });
       const bitmap = await createImageBitmap(blob, m.opts);
       if (ac.signal.aborted) {
         bitmap.close();

@@ -276,8 +276,12 @@ export const MAP_PICTURE_WAIT_MS = 10_000;
  * ไฟล์ที่เหลือของแมพ (ชิ้นพื้นและภาพของประกอบ/คนทุกชิ้นที่จอโหลดยังไม่นับ) ดาวน์โหลดเป็นไบต์เข้าแคชของเบราว์เซอร์
  * ไม่ถอดรหัส (หน่วยความจำไม่โต) · ถอดรหัสยังทำใกล้กล้องตามเดิม: เดินไปถึงแล้วไฟล์มาจากแคช ไม่รอเน็ต
  * - จอโหลด (เข้าเกม/เปลี่ยนแมพ): เริ่มเมื่อ World.mapRestItems() ถูกเรียกครั้งแรก (ของในจอครบแล้ว) พร้อมกันไม่เกินเท่านี้
- *   ลบไฟล์ที่ยังถอดรหัสอยู่ ใกล้กล้องก่อน · จอโหลดรอไม่เกิน 20 วินาที (logic/entry-rest.ts) ที่เหลือโหลดต่อหลังจอเปิด
+ *   ลบไฟล์ของตัวโหลดภาพที่ยังรับไบต์อยู่ ใกล้กล้องก่อน · จอโหลดรอไม่เกิน 20 วินาที (logic/entry-rest.ts) ที่เหลือโหลดต่อหลังจอเปิด
  * - ไม่นับภาพพื้นรวม/มินิแมป (กติกาเดิมของ HUD: picturesFree) และเงา (โหลดระหว่างจออยู่แล้ว)
+ * (G9.88 ต่อ 4 · แชมป์ ทีม G 25 ธ.ค. 2026 · หัวหน้าสั่ง) เดิมลบทุกไฟล์ที่ตัวโหลดภาพถืออยู่ รวมไฟล์ที่ไบต์ครบแล้วและเหลือแต่ถอดรหัส
+ * (ไม่ใช้เน็ต): เข้าเมืองจอ 1280 × 720 ตัวโหลดภาพถือไฟล์รอบจอ 3 ไฟล์ (RING_SLOTS) ตลอดที่ไล่ 22 ไฟล์ 5.2 MB ในระยะ PRELOAD_PAD
+ * ถอดทีละไฟล์ในเธรดถอดรหัสเดียว = ไฟล์ที่เหลืออีก 54 ไฟล์ 19.5 MB ได้ช่องเดียวช่วงนั้น เน็ตว่างระหว่างถอด
+ * ตอนนี้ไฟล์ที่ไบต์ครบแล้วไม่นับ (bytesIn) = ไฟล์ที่รับไบต์พร้อมกันยังไม่เกิน 4 เท่าเดิม
  */
 const REST_SLOTS = 4;
 /**
@@ -430,6 +434,8 @@ export class MapArt {
   private view?: Rect;
   /** (G9.88) ไฟล์ที่เหลือของแมพ · เริ่มเมื่อ restItems() ถูกเรียกครั้งแรก หรือหลังจอเปิดเมื่อ picturesFree */
   private rest?: RestState;
+  /** (G9.88 ต่อ 4) ไฟล์ของตัวโหลดภาพที่ไบต์ครบแล้ว เหลือแต่ถอดรหัส (ไม่ใช้เน็ต ดู REST_SLOTS) · สร้างเมื่อใช้ครั้งแรก */
+  private bytesIn?: Set<string>;
 
   /** Count the current camera only. Offscreen prefetch must not hold up entry. */
   arrivalCoverage(): number {
@@ -563,12 +569,19 @@ export class MapArt {
     return false;
   }
 
+  /** (G9.88 ต่อ 4) ไฟล์ของตัวโหลดภาพที่ยังรับไบต์อยู่ (ไบต์ครบแล้วกำลังถอดรหัส = ไม่นับ) */
+  private receiving(): number {
+    let n = 0;
+    for (const file of this.pending.keys()) if (!this.bytesIn?.has(file)) n++;
+    return n;
+  }
+
   /** (G9.88) เริ่มไฟล์ที่เหลือตามช่องที่ว่าง (ดู REST_SLOTS · REST_OPEN_SLOTS) */
   private pumpRest(): void {
     const r = this.rest;
     if (!r || this.disposed || this.leaving) return;
     this.sweepRest(r);
-    let slots = REST_SLOTS - this.pending.size;
+    let slots = REST_SLOTS - this.receiving();
     if (!this.focus) {
       if (this.picturesWanted()) {
         // ภาพที่ต้องใช้ตอนนี้รออยู่: ไม่เริ่มไฟล์ที่เหลือใหม่ · เดินอยู่ (กติกาเดียวกับ cutOffPath) ไฟล์ที่เหลือที่ยังมาไม่ถึงครึ่งหลีกทาง
@@ -798,6 +811,7 @@ export class MapArt {
     this.queue.clear();
     this.pending.clear();
     this.partial.clear();
+    this.bytesIn?.clear();
     this.stopRest();
   }
 
@@ -1092,6 +1106,7 @@ export class MapArt {
   private start(file: string, worldW: number | undefined, worldH: number | undefined, pri: number, px?: [number, number]): void {
     const ticket = ++this.ticket;
     this.pending.set(file, ticket);
+    this.bytesIn?.delete(file);
     this.stat.loads += 1;
     const k = this.scale();
     const ac = new AbortController();
@@ -1105,7 +1120,10 @@ export class MapArt {
             : {};
         // ย่อ/ขยายตอนถอดรหัสทำนอกเธรดหลัก (ตัวเลือกเดียวกับเดิม ภาพเหมือนเดิม)
         const onBytes = (loaded: number, total: number): void => {
-          if (this.pending.get(file) === ticket) this.partial.set(file, Math.min(0.95, loaded / total));
+          if (this.pending.get(file) !== ticket) return;
+          this.partial.set(file, Math.min(0.95, loaded / total));
+          // (G9.88 ต่อ 4) ไบต์ครบ: เหลือแต่ถอดรหัส ช่องเน็ตของไฟล์นี้ว่างให้ไฟล์ที่เหลือ (REST_SLOTS)
+          if (total > 0 && loaded >= total) (this.bytesIn ??= new Set()).add(file);
         };
         const decoder = sharedBitmapDecoder();
         const url = absoluteUrl(this.urlOf(file));
@@ -1146,6 +1164,7 @@ export class MapArt {
         if (this.pending.get(file) === ticket) {
           this.pending.delete(file);
           this.partial.delete(file);
+          this.bytesIn?.delete(file);
         }
         this.pump();
       }
@@ -1163,6 +1182,7 @@ export class MapArt {
     this.aborts.delete(file);
     this.pending.delete(file);
     this.partial.delete(file);
+    this.bytesIn?.delete(file);
     this.queue.delete(file);
   }
 

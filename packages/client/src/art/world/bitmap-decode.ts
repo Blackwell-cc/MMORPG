@@ -39,6 +39,8 @@ export const decodeOnMainThread: Decode = async (url, opts, priority, signal, on
   const res = await fetch(url, { signal, priority } as RequestInit);
   if (!res.ok) throw new Error(`${url} ${res.status}`);
   const blob = onBytes ? await readCounted(res, onBytes) : await res.blob();
+  // (G9.88 ต่อ 4) ไบต์ครบ (ไม่รู้ขนาดก็บอกตอนนี้) เหมือนเธรดถอดรหัส
+  onBytes?.(blob.size, blob.size);
   return createImageBitmap(blob, opts);
 };
 
