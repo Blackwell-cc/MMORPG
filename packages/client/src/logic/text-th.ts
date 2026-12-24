@@ -125,6 +125,8 @@ export const TH = {
     boardNoteTracker: "รับและส่งภารกิจที่กระดานในเมือง",
     trackerOpen: "เปิดรายการภารกิจ",
     questDone: "สำเร็จ",
+    /** (G15.41) ป้ายเควสใหม่บนกรอบเควสขวา */
+    questNew: "NEW",
     questProgress: (n: number, goal: number) => `${n} / ${goal}`,
     questComplete: (title: string) => `ภารกิจสำเร็จ: ${title}`,
   },
