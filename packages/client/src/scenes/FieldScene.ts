@@ -142,6 +142,7 @@ import type {
   PlayerSprite,
   QuestLine,
   RendererFactory,
+  FirstUseWarmer,
   SwingSpec,
   TelegraphHandle,
   WorldRenderer,
@@ -514,6 +515,8 @@ export class FieldScene extends Phaser.Scene {
   /** (G9.87) ภาพกล่องคุยและใบเควส พร้อมก่อนจอโหลดเปิด · restOpen = จอโหลดขึ้นอยู่และของในจอครบแล้ว */
   private readonly entryPictures = new EntryPictures();
   private restOpen = false;
+  /** (G18.12) ภาพที่จ่ายแค่ครั้งแรก เตรียมใต้จอโหลดหลังของในจอครบ (ตัววาดชั่วคราวไม่มี) */
+  private firstUse: FirstUseWarmer | undefined;
   /** แมพปลายทางระหว่างย้ายแมพ (จอเปลี่ยนแมพแสดงอยู่) */
   private transferTo: string | undefined;
   /** ได้ห้องใหม่แล้วหลังได้ตั๋ว (ห้องปลายทาง หรือห้องที่เซิร์ฟเวอร์พาไปแทน) */
@@ -592,6 +595,7 @@ export class FieldScene extends Phaser.Scene {
     this.world = r.world;
     this.hud = r.hud;
     this.monsterPanel = new MonsterPanel(this.game.canvas?.parentElement ?? document.body);
+    this.firstUse = r.warm;
     if (import.meta.env?.DEV && new URLSearchParams(location.search).get("sight") === "1") {
       this.sightMeter = new ArcherSightMeter();
     }
@@ -941,6 +945,7 @@ export class FieldScene extends Phaser.Scene {
       this.monsterPanel = undefined;
       this.sightMeter = undefined;
       this.auto.destroy();
+      this.firstUse?.destroy?.();
       this.world.destroy?.();
       this.hud.destroy?.();
       this.fpsBox?.destroy();
@@ -1091,6 +1096,8 @@ export class FieldScene extends Phaser.Scene {
     // (G9.87 เจ้าของสั่ง) จอโหลดขึ้นอยู่และของในจอครบแล้ว: ภาพของทุกหน้าต่างและมินิแมปโหลดใต้จอ ไม่รอจอเปิด
     const coverUp = !!this.arrival || !!this.transferScreen?.isShown;
     if (!coverUp) this.restOpen = false;
+    // (G18.12) เตรียมภาพเฉพาะตอนจอโหลดบังอยู่และของในจอครบ · จอเริ่มจางออก = หยุดทันที
+    this.firstUse?.setActive(this.restOpen);
     setCoverRush(this.restOpen);
     holdMapPictures(!picturesFree && !this.restOpen);
     // (G9.80 ต่อ) กรอบกระดาน quest-board.png (กระดานภารกิจ AUTO คลัง ร้าน กระเป๋า) รอแบบเดียวกัน · เปิดหน้าต่างก่อนนั้น = โหลดทันที มีกรอบสำรอง
@@ -2247,7 +2254,19 @@ export class FieldScene extends Phaser.Scene {
     this.entryPictures.start([questMonsterSheetUrl()]);
     const faces: RestItems = { done: 0, total: this.npcs.length };
     for (const n of this.npcs) if (this.world.speakerArt?.({ x: n.x, y: n.y }) !== "loading") faces.done++;
-    return restShare(this.entryPictures.items(), pictureItems(), faces, this.world.mapRestItems?.());
+    // (G18.12) ภาพที่จ่ายแค่ครั้งแรก: สกิลของอาชีพเรา ภาพโดน สตัน ตายของมอนชนิดในแมพ เลขดาเมจ เลเวลอัป แสงของตก
+    // ตัวลองอาชีพ (?archer=1 / ?mage=1) มีรหัสอาชีพเดิม (hunter-trainee) แต่เล่นด้วยท่าของอาชีพที่ลอง
+    const me = this.link.sessionId ? this.link.state?.players?.get(this.link.sessionId) : undefined;
+    const jobId = me?.archerTrial ? "archer" : me?.mageTrial ? "mage" : this.growthJob;
+    this.firstUse?.plan({ jobId, monsterTypes: this.mapMonsterTypes() });
+    return restShare(this.entryPictures.items(), pictureItems(), faces, this.world.mapRestItems?.(), this.firstUse?.items());
+  }
+
+  /** (G18.12) ชนิดมอนที่ห้องนี้ส่งมา (ห้องที่ส่งเฉพาะมอนใกล้ตัว = ชนิดรอบตัวเรา) */
+  private mapMonsterTypes(): string[] {
+    const types = new Set<string>();
+    this.link.state?.monsters.forEach((m) => types.add(m.typeId));
+    return [...types];
   }
 
   private *targetCandidates(): Generator<TargetCandidate> {
