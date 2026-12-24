@@ -16,8 +16,9 @@ import { drawElement } from "../world/monster-mark.ts";
 import { MAP_LAYOUTS } from "@upclass/shared/data/maps.ts";
 import { railCoversGate } from "../world/gate-sign.ts";
 import type Phaser from "phaser";
-import type { ReviveView } from "../../logic/field-revive.ts";
+import type { CardLane, ReviveView } from "../../logic/field-revive.ts";
 import { ReviveCard } from "../../ui/field-revive-card.ts";
+import type { ReviveMode } from "@upclass/shared";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { GAME_RULES, TUNING } from "../../config/tuning.ts";
@@ -85,7 +86,7 @@ import {
   type MiniRect,
 } from "./hud-math.ts";
 import { BRASS, CREAM, DARK, GOLD, ICON, INK, WHITE, makePaint, type Paint } from "./paint.ts";
-import { CHAT_A, chatWidth, hudLayout, menuCell, shortcutCenter, slotBox, V34, type Anchor, type Box, type HudLayout } from "./v34-layout.ts";
+import { blockRects, CHAT_A, chatWidth, hudLayout, menuCell, shortcutCenter, slotBox, V34, type Anchor, type Box, type HudLayout } from "./v34-layout.ts";
 import { paintArrow } from "../world/archer-art.ts";
 import { answerBoxOpen } from "../../logic/notice-layer.ts";
 import { bolt as drawMageBolt } from "../world/codex/mage/mage.mjs";
@@ -1052,10 +1053,16 @@ export class ArtHud implements HudView {
   }
 
   /** (G3.6 แชมป์) แผงฟื้นอัตโนมัติแบบ C ใต้ตัวเรา สเกลเดียวกับ HUD (--t ขนาด HUD 75–110%) */
-  setRevive(view: ReviveView, anchor: Vec2 | undefined): void {
+  setRevive(view: ReviveView, anchor: Vec2 | undefined, choose?: (mode: ReviveMode) => void): void {
     if (this.destroyed || (!view.show && !this.reviveCard)) return;
-    this.reviveCard ??= new ReviveCard(this.root);
-    this.reviveCard.update(view, anchor, this.lastW, this.lastH, this.layoutNow?.css ?? 1);
+    // (G3.8) อยู่เหนือหน้าต่างที่เปิดค้าง (กระเป๋า ร้าน): มีเวลาเลือก 30 วินาที ต้องเห็นปุ่ม
+    this.reviveCard ??= new ReviveCard(this.host);
+    let lane: CardLane | undefined;
+    if (view.show && view.phase === "choose") {
+      const { chat, menu } = blockRects(this.lastW, this.lastH, this.percent);
+      lane = { left: chat.x + chat.w + 10, right: menu.x - 10 };
+    }
+    this.reviveCard.update(view, anchor, this.lastW, this.lastH, this.layoutNow?.css ?? 1, lane, choose);
   }
 
   destroy(): void {

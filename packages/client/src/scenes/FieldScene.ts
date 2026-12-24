@@ -62,6 +62,7 @@ import { MARK, ROOTS, ROOT_GUARD, THORNS, ARCHER_THORNS, SEED, ARCHER_SEED, BURS
 import { MAGE_BASIC, MAGE_PERIOD_MS, MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import { GAME_RULES, TUNING } from "../config/tuning.ts";
 import { reviveView } from "../logic/field-revive.ts";
+import { ReviveChoice, dawnDropCount } from "../logic/revive-choice.ts";
 import { mapArt } from "../art/hud/assets.ts";
 import { FpsBox } from "../debug/fps-box.ts";
 import { ActionGate, type ActionPlan } from "../logic/action-gate.ts";
@@ -441,6 +442,9 @@ export class FieldScene extends Phaser.Scene {
   private readonly levels = new Map<string, number>();
   private lastMinimapAt = 0;
   private readonly newRequestId = createRequestIdFactory();
+  /** (G3.8) ล้มแล้วเลือก: ลุกตรงนี้ หรือกลับเมือง */
+  private readonly reviveChoice = new ReviveChoice((msg) => this.link.sendRevive?.(msg) ?? false, () => this.newRequestId());
+  private readonly chooseRevive = (mode: "here" | "town") => void this.reviveChoice.choose(mode, performance.now());
   private readonly bag = new Map<string, ItemStack>();
   /** (อุปกรณ์ขั้น B) ของที่สวมอยู่ ตามที่เซิร์ฟเวอร์ยืนยัน (ไม่อยู่ใน bag) */
   private forging?: ForgeMessage;
@@ -896,6 +900,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("buyResult", (e) => { this.potions.onBuyResult(e); this.resultSound(e.ok, "buy", e.requestId); }),
       l.on("useItemResult", (e) => { this.potions.onUseItemResult(e); this.auto.used(e); this.resultSound(e.ok, "potion", e.requestId); }),
       l.on("warpResult", (e) => this.onWarpResult(e)),
+      l.on("reviveResult", (e) => { this.reviveChoice.onResult(e); if (e.inventory) this.onInventory(e.inventory); }),
       l.on("forgeResult", e => {
         if (this.forging?.requestId !== e.requestId) return;
         this.forging = undefined;
@@ -1198,11 +1203,12 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
-  /** (G3.6 แชมป์) แผงฟื้นอัตโนมัติแบบ C: เวลาที่เหลือจาก downAt ของเซิร์ฟเวอร์ · ตัวเราเท่านั้น · ทุ่งใบอ่อนเท่านั้น */
+  /** (G3.6 แชมป์) แผงฟื้นแบบ C ของตัวเรา · (G3.8) เซิร์ฟเวอร์ให้เลือก = มีปุ่ม ทุกแมพ · เซิร์ฟเวอร์รุ่นเก่า = นับถอยหลังเดิม ทุ่งใบอ่อนเท่านั้น */
   private updateRevive(state: FieldStateLike | undefined): void {
     const sid = this.link.sessionId;
     const mine = sid ? state?.players.get(sid) : undefined;
-    const view = reviveView({ mapId: this.mapId, self: mine, serverNow: this.serverNow });
+    const view = this.reviveChoice.frame({ self: mine, serverNow: this.serverNow, now: performance.now(), owned: dawnDropCount(this.bag.values()) })
+      ?? reviveView({ mapId: this.mapId, self: mine, serverNow: this.serverNow });
     // (G10.63) ยาขวดสุดท้ายหมด หรือล้มตอนไม่มียา: บอกให้ขายของแล้วซื้อยา หลังหน้าฟื้นปิดแล้วเท่านั้น
     if (mine) {
       const hint = this.potionHint.frame({ now: performance.now(), down: mine.hp <= 0 || view.show, potions: hpPotionCount(this.bag.values()),
@@ -1213,7 +1219,7 @@ export class FieldScene extends Phaser.Scene {
     if (!view.show) return this.hud.setRevive(view, undefined);
     const cam = this.cameras.main;
     const p = this.selfPos() ?? (mine ? { x: mine.x, y: mine.y } : undefined);
-    this.hud.setRevive(view, p ? { x: (p.x - cam.worldView.x) * cam.zoom, y: (p.y - cam.worldView.y) * cam.zoom } : undefined);
+    this.hud.setRevive(view, p ? { x: (p.x - cam.worldView.x) * cam.zoom, y: (p.y - cam.worldView.y) * cam.zoom } : undefined, this.chooseRevive);
   }
 
   /** ท่าล้ม/ลุกของผู้เล่นคนนี้ตอนนี้ จาก downAt/upAt กับนาฬิกาเซิร์ฟเวอร์ */
