@@ -62,6 +62,8 @@ export interface PackSense {
   reaches(a: Point, b: Point): boolean;
   /** victim เพิ่งโดน sessionId ตีครั้งแรกของการต่อสู้นี้: ให้ตัวใกล้ๆ มาช่วย */
   callHelp(victim: MonsterBrain, sessionId: string): void;
+  /** (G6.92) มีมอนไล่คนนี้อยู่ครบเพดานแล้ว (maxAggro): ไม่เข้าตีก่อนเพิ่ม */
+  crowded?(sessionId: string): boolean;
 }
 
 export interface PendingAttack {
@@ -656,7 +658,7 @@ export class MonsterBrain {
       let bestD = aggro;
       for (const [sid, p] of host.targetablePlayers()) {
         const d = distance(this.state, p);
-        if (d <= bestD && !(this.pack && (this.pack.inHaven(p) || !this.pack.reaches(this.state, p)))) {
+        if (d <= bestD && !(this.pack && (this.pack.inHaven(p) || !this.pack.reaches(this.state, p) || this.pack.crowded?.(sid)))) {
           best = [sid, p];
           bestD = d;
         }

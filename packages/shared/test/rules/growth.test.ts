@@ -160,18 +160,19 @@ test("Job EXP: ขึ้น Job Lv เมื่อครบ ทบหลาย�
 
 test("(G4.27) ตาราง Job EXP สองชุด: ก่อนเปลี่ยนอาชีพใช้ตารางเดิม · Warrior Mage Archer ใช้ตารางคลาส", () => {
   const steps = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-  const trainee = [60, 90, 130, 180, 240, 310, 390, 480, 580, 0];
+  // (G6.92 25 ธ.ค.) ตาราง Novice ×2.6 ตามตาราง EXP ตัวละคร Lv 2–10 ที่ใหญ่ขึ้น (เดิม 60 90 130 180 240 310 390 480 580)
+  const trainee = [160, 230, 340, 470, 620, 810, 1010, 1250, 1510, 0];
   for (const id of [undefined, "novice", GROWTH.job.startJobId, "unknown"]) assert.deepEqual(steps.map((lv) => jobExpToNext(lv, id)), trainee, String(id));
   const cls = [250, 450, 700, 900, 1150, 1400, 1700, 2050, 2500, 0];
   for (const id of ["warrior", "mage", "archer"]) assert.deepEqual(steps.map((lv) => jobExpToNext(lv, id)), cls, id);
   // EXP เท่ากัน อาชีพต่างกัน ขึ้นไม่เท่ากัน และยอดที่ต้องเก็บถัดไปมาจากตารางเดียวกัน
-  assert.deepEqual(applyJobExpGain(1, 0, 280), { jobLevel: 4, jobExp: 0, jobExpToNext: 180, leveledUp: true, levelsGained: 3 });
-  assert.deepEqual(applyJobExpGain(1, 0, 280, "mage"), { jobLevel: 2, jobExp: 30, jobExpToNext: 450, leveledUp: true, levelsGained: 1 });
+  assert.deepEqual(applyJobExpGain(1, 0, 750), { jobLevel: 4, jobExp: 20, jobExpToNext: 470, leveledUp: true, levelsGained: 3 });
+  assert.deepEqual(applyJobExpGain(1, 0, 750, "mage"), { jobLevel: 3, jobExp: 50, jobExpToNext: 700, leveledUp: true, levelsGained: 2 });
   assert.deepEqual(applyJobExpGain(9, 0, 2499, "archer"), { jobLevel: 9, jobExp: 2499, jobExpToNext: 2500, leveledUp: false, levelsGained: 0 });
   assert.deepEqual(applyJobExpGain(9, 2499, 1, "archer"), { jobLevel: 10, jobExp: 0, jobExpToNext: 0, leveledUp: true, levelsGained: 1 });
   // หน้าต่างของผู้เล่นได้ยอดจากตารางของอาชีพตัวเอง
   const view = (jobId: string) => growthSnapshot({ level: 10, jobId, jobLevel: 1, jobExp: 0, mp: 0, maxMp: 1, record: freshGrowth() }).jobExpToNext;
-  assert.deepEqual([view("novice"), view("warrior")], [60, 250]);
+  assert.deepEqual([view("novice"), view("warrior")], [160, 250]);
 });
 
 test("ข้อมูลส่งเจ้าของ (S2C.growth) คิดจากค่าบนเซิร์ฟเวอร์ทั้งหมด · มานาและสูตรสเตตัสยังคืนค่าเดิม", () => {

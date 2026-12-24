@@ -7,7 +7,6 @@ import { C2S, type ActionEvent } from "@upclass/shared";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import { WARRIOR_SKILL1 } from "@upclass/shared/data/warrior.ts";
-import { GROUP_HITS } from "@upclass/shared/data/group-combat.ts";
 import { createServer } from "../../src/app.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
 import type { ServerServices } from "../../src/services.ts";
@@ -96,14 +95,14 @@ test("ฆ่ามอนได้ EXP ตามตาราง เลเวล�
     expGained: 12,
     level: 2,
     exp: 7,
-    expToNext: 130,
+    expToNext: 500, // (G6.92 25 ธ.ค.) Lv 2→3 500 เดิม 130
     leveledUp: true,
-    // (14 ธ.ค. ขั้น 2) Job EXP = EXP 12 × 0.5 · ยังไม่ถึง 60 จึงยัง Job 1
+    // (14 ธ.ค. ขั้น 2) Job EXP = EXP 12 × 0.5 · ยังไม่ถึงขั้นแรก (160 เดิม 60) จึงยัง Job 1
     jobExpGained: 6,
     jobLevel: 1,
     jobLeveledUp: false,
   });
-  assert.deepEqual([me.level, me.exp, me.expToNext, me.maxHp, me.hp], [2, 7, 130, 112, 112], "เลเวล 2 HP สูงสุด 112 และฟื้นเต็ม");
+  assert.deepEqual([me.level, me.exp, me.expToNext, me.maxHp, me.hp], [2, 7, 500, 112, 112], "เลเวล 2 HP สูงสุด 112 และฟื้นเต็ม");
   await room.settleSaves();
   const saved = await services.save.loadOrCreatePlayer("key-level-up-1", "Lv");
   assert.deepEqual([saved.level, saved.exp], [2, 7], "บันทึกถาวรผ่าน SaveStore");
@@ -228,13 +227,11 @@ test("ดาบกวาดฟันเดียว: โดนทุกตัว
   assert.equal(room.monster("slime-1")!.state.hp, 120, "ยังไม่ถึงเวลาโดน 258");
   room.advance(50);
   await until(() => monsterHits().length === 3, "โดน 3 ตัวพร้อมกันที่ 258");
-  // (G3.9) ตัวใกล้สุดเต็ม ตัวอื่น GROUP_HITS.melee.sidePct (เดิมโดนเต็มทุกตัว)
-  const side = Math.round(SWEEP * GROUP_HITS.melee.sidePct / 100);
-  for (const [id, dealt] of [["slime-1", SWEEP], ["slime-2", side], ["slime-3", side]] as const) {
+  for (const id of ["slime-1", "slime-2", "slime-3"]) {
     assert.deepEqual(
       monsterHits().filter((h) => h.targetId === id).map((h) => [h.hitIndex, h.damage, h.hpAfter]),
-      [[0, dealt, SLIME_LEAF.maxHp - dealt]],
-      `${id} โดนครั้งเดียว ${dealt}`,
+      [[0, SWEEP, SLIME_LEAF.maxHp - SWEEP]],
+      `${id} โดนครั้งเดียว ${SWEEP}`,
     );
   }
   for (const id of ["slime-4", "slime-5", "slime-6"]) assert.equal(room.monster(id)!.state.hp, 120, `${id} ไม่โดน`);

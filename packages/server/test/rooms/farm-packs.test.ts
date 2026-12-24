@@ -45,7 +45,10 @@ test("ฝูงนอกทุ่ง: กติกามาจากการเ
   assert.deepEqual(Object.keys(FARM_PACKS).sort(), ROUND1.map((m) => m.layout.id).sort());
   for (const { layout } of ROUND1) {
     assert.equal(FARM_CROWD[layout.id]!.packed, true, layout.id);
-    assert.deepEqual(packRuleFor(layout.id), PACK_DEFAULT, `${layout.id} ใช้กติกากลางของ G6.93`);
+    // (G6.94) ระยะทั้งหมดเท่ากติกากลาง (ระยะห่างฝูงคิดจากค่านี้) · เพดานเข้าตีก่อน maxAggro ตั้งต่อแมพได้ (บันไดป่า 1)
+    const { maxAggro: _own, ...rule } = packRuleFor(layout.id)!;
+    const { maxAggro: _base, ...base } = PACK_DEFAULT;
+    assert.deepEqual(rule, base, `${layout.id} ใช้กติกากลางของ G6.93`);
     // ค่าถนนต่อแมพอยู่ใน tools/roads · เส้นที่เติมมือในข้อมูลตรงกับในค่า
     const config = JSON.parse(readFileSync(`${ROOT}/tools/roads/${layout.id}.json`, "utf8")) as { world: number[]; hand?: unknown[] };
     assert.deepEqual(config.world, [layout.width, layout.height], layout.id);

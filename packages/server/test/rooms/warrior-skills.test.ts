@@ -100,7 +100,7 @@ test("ผ่าหนัก: วงรีรอบตัว r320 × 0.62 ตั�
   room.advance(650);
   assert.equal(slime(room, 1).state.hp, low, "ยังไม่ถึง 696");
   room.advance(100);
-  // (G3.9) ตัวข้างของท่าดาบทุกท่า GROUP_HITS.melee.sidePct (เดิมผ่าหนัก 50%)
+  // (G3.9) ตัวข้างของผ่าหนัก GROUP_HITS.melee.sidePct เท่าตีปกติ (เดิม 50%)
   const side = Math.round(dmg("cleave") * GROUP_HITS.melee.sidePct / 100);
   assert.deepEqual([1, 2, 3, 4].map((n) => slime(room, n).state.hp), [0, 120 - side, 120, 120]);
   await until(() => a.hits.length === 2 && b.hits.length === 2, "ทั้งสองจอได้ผลโดน 2");
@@ -552,8 +552,6 @@ test("G4.14 triple kill counted per cast, hunt bonus only once for four kills", 
   const { room } = await setup([1100,1150,1200,1250].map(x => ({x,y:800})));
   const a = await join(colyseus, room, "bonus-hunt", "A");
   learn(room, a, { "warrior.quake": 10, "warrior.hunt": 10 });
-  // (G3.9) ตัวข้างโดน 70%: เลือดไม่เกินดาเมจตัวข้าง ทั้ง 4 ตัวจึงตายในท่าเดียวแบบเดิม
-  for (const n of [1, 2, 3, 4]) slime(room, n).state.hp = Math.floor(dmg("quake", 10) * GROUP_HITS.melee.sidePct / 100);
   const p = playerOf(room,a), rt = seat414(room,a);
   rt.growth.mp = 30;
   p.hp = 40;

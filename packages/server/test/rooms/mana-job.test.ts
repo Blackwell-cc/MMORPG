@@ -209,13 +209,14 @@ test("Job EXP แบ่งตามดาเมจแบบเดียวกั
 
 test("Job ขึ้นถึง 10 แล้วตัน: ได้แต้มสกิลตามตาราง · ล่าต่อไม่ได้ Job EXP และไม่บันทึกส่วน Job", async () => {
   const player = await services.save.loadOrCreatePlayer("job-cap-a", "Cap");
-  // Job 9 เหลืออีก 1 ถึง 10 (580 ต่อขั้นสุดท้าย)
-  await services.save.applyKillReward({ rewardId: "seed-job-cap", playerId: player.playerId, expGained: 0, newLevel: 1, newExp: 0, newJobLevel: 9, newJobExp: 579 });
+  // Job 9 เหลืออีก 1 ถึง 10 (ขั้นสุดท้ายตามตาราง Novice · G6.92 25 ธ.ค. 1,510 เดิม 580)
+  const last = GROWTH.job.expToNext[8]! - 1;
+  await services.save.applyKillReward({ rewardId: "seed-job-cap", playerId: player.playerId, expGained: 0, newLevel: 1, newExp: 0, newJobLevel: 9, newJobExp: last });
   const { room } = await makeRoom(colyseus, NEAR);
   const a = await join(colyseus, room, "job-cap-a", "Cap");
   const b = await join(colyseus, room, "job-cap-b", "Watcher");
   await until(() => a.growths.length >= 1, "growth แรก");
-  assert.deepEqual([a.growths[0]!.jobLevel, a.growths[0]!.jobExp], [9, 579]);
+  assert.deepEqual([a.growths[0]!.jobLevel, a.growths[0]!.jobExp], [9, last]);
 
   await killSlime(room, a);
   await until(() => a.rewards.length === 1, "ได้รางวัล");
