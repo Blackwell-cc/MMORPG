@@ -33,9 +33,11 @@ type Shot = MageBoltEvent & { origin: Point; d: number; angle: number; last: num
 type Rig = typeof import("./codex/archer/archer.mjs");
 let rig: Rig | undefined;
 let loading: Promise<void> | undefined;
+/** (G18.78) ท่า rig ของ Archer โหลดไม่ได้ (ไม่ลองซ้ำในหน้านี้) */
+let rigFailed = false;
 function loadRig() {
   loading ??= import("./codex/archer/archer.mjs").then(module => { rig = module; })
-    .catch(error => { console.warn("Archer animation unavailable", error); });
+    .catch(error => { rigFailed = true; console.warn("Archer animation unavailable", error); });
 }
 const zero = { x: 0, y: 0, a: 0 };
 // Source rig keys are in the original 800 ms clip. Retiming only the draw
@@ -146,6 +148,18 @@ export class ArcherArt {
     this.textures ??= { archer: texture(archer), hunter: texture(hunter), mantles: texture(mantles) };
   }
   has(id: string) { return this.bodies.has(id); }
+  /**
+   * (G18.78 · แชมป์ ทีม G 25 ธ.ค. 2026 · หัวหน้าสั่ง) ภาพของตัวเองที่ภาพหน้าตัวละครใช้ (ท่า rig และภาพ archer hunter mantles)
+   * "loading" ยังมาไม่ครบ (หรือยังไม่ได้ set) · "ready" ครบ วาดได้ · "failed" ไฟล์ไหนโหลดไม่ได้ (หน้าเลือกตัวละครแสดงชื่อแทน)
+   */
+  portraitPictures(): "loading" | "ready" | "failed" {
+    if (rigFailed) return "failed";
+    const art = this.textures;
+    if (!art) return "loading";
+    const own = [art.archer, art.hunter, art.mantles];
+    if (own.some(i => i.complete && !i.naturalWidth)) return "failed";
+    return rig && own.every(i => i.complete && i.naturalWidth) ? "ready" : "loading";
+  }
   private kit(base: Record<string,string>, bits: number) {
     const kit = { ...base };
     if (bits & 1) { kit.body="wolf"; kit.wrists="steel"; }

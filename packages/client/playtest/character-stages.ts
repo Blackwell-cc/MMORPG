@@ -43,8 +43,20 @@ async function paintCharacter(canvas: HTMLCanvasElement, character: Character) {
   canvas.width=388;canvas.height=524;
   const c=canvas.getContext("2d")!;
   // Use the same equipment, hair fitting and class painters as the live HUD.
-  const deadline=performance.now()+12000;
-  while(performance.now()<deadline){
+  // (G18.78 · แชมป์ ทีม G 25 ธ.ค. 2026 · หัวหน้าสั่ง) Archer: รอภาพของตัวเองจนมาครบไม่ว่าเน็ตช้าแค่ไหน (เดิมเลิกที่ 12 วินาที เห็นแต่ชื่อ
+  // ที่ 1.6 Mbps) · ภาพไหนโหลดไม่ได้ = เลิกทันที · 12 วินาทีนับหลังภาพของตัวเองครบ (เหลือรอแค่ภาพชุดที่สวม) · Mage/Novice เหมือนเดิม
+  let deadline=performance.now()+12000;
+  for(;;){
+    if(archer){
+      const own=archerArt.portraitPictures();
+      if(own==="failed")break;
+      if(own==="loading"){
+        deadline=performance.now()+12000;
+        await new Promise<void>(resolve=>setTimeout(resolve,60));
+        continue;
+      }
+    }
+    if(performance.now()>=deadline)break;
     if(outfitReady(bits)){
       c.clearRect(0,0,canvas.width,canvas.height);
       const drawn=archer?archerArt.drawPortrait(c,art,bits,head,true):mageArt.drawPortrait(c,art,bits,mage,head,true);
