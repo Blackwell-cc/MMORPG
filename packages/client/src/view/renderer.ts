@@ -51,6 +51,8 @@ export interface PlayerSprite {
   setRootShield?(remainingMs:number, shield:number): void;
   setArcherTrial?(enabled: boolean, wingMs?: number, burstMs?:number, burstRank?:number): void;
   setStarterOutfit?(enabled: boolean): void;
+  /** (G5.85) ยังเป็นมือใหม่ (PlayerView.novice): แสงสกิลใช้ชุดของมือใหม่แทนของ Warrior */
+  setNovice?(novice: boolean): void;
   setPosition(x: number, y: number): void;
   /** ทิศที่หัน เรเดียน */
   setFacing(angle: number): void;
@@ -241,6 +243,8 @@ export interface WorldRenderer {
   setOwnMp?(mp: number, maxMp: number): void;
   /** แสงเลเวลอัปที่ตัวผู้เล่น เรียกครั้งเดียวต่อรางวัลที่เซิร์ฟเวอร์ยืนยัน */
   playLevelUp?(actorId: string): void;
+  /** (G5.85) พักหายใจลึกของมือใหม่ (เราและคนอื่น): วงแสงใบไม้ลอยขึ้นตามตัว */
+  playBreath?(actorId: string, elapsedMs?: number): void;
   /** ภาพของลอยเข้าตัวหลังเซิร์ฟเวอร์ยืนยันว่าเก็บสำเร็จ เรียกครั้งเดียวต่อคำขอ */
   playPickup?(spec: { at: Vec2; itemTypeId: string; actorId: string }): void;
   /** (G16.40) เสียงของตัวเรา ตรงกลาง: dash buy sell potion quest deny warp */

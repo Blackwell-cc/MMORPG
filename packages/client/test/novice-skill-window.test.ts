@@ -13,6 +13,11 @@ import { isPlaceableSkill } from "../src/logic/hotbar-items.ts";
 import { TH } from "../src/logic/text-th.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
+/** ขนาดและความโปร่งใสจากหัวไฟล์ WebP (VP8X) */
+const webpSize = (b: Buffer) => {
+  assert.equal(b.toString("latin1", 8, 16), "WEBPVP8X");
+  return { w: b.readUIntLE(24, 3) + 1, h: b.readUIntLE(27, 3) + 1, alpha: (b[20]! & 16) !== 0 };
+};
 const novice = { jobLevel: 3, skillRanks: { "novice.slash": 1 }, skillPoints: 2, skillTree: "novice" };
 
 test("ผัง Novice: ท่ากดใช้ 3 ช่องแถวบน ติดตัว 3 ช่องแถวล่าง ครบทุกสกิลของทีม H อยู่ในกระดาน", () => {
@@ -31,16 +36,12 @@ test("ผัง Novice: ท่ากดใช้ 3 ช่องแถวบน �
   assert.equal(TH.skills.noviceTitle, "ผังสกิล Novice");
 });
 
-test("ไอคอน Novice: ตารางเดียวใน v109-art.ts ใช้ภาพเดิมตามคำขอภาพ ทุกไฟล์มีจริง", () => {
+test("ไอคอน Novice: ตารางเดียวใน v109-art.ts ภาพของตัวเอง 256×256 ไม่ซ้ำกันและไม่ใช้ภาพ Warrior (G5.83)", () => {
   assert.deepEqual(Object.keys(NOVICE_ICONS).sort(), NOVICE_SKILLS.map((s) => s.id).sort());
-  assert.equal(NOVICE_ICONS["novice.slash"], "v109/skill-sweep.png");
-  assert.equal(NOVICE_ICONS["novice.push"], "v109/skill-bash.png");
-  assert.equal(NOVICE_ICONS["novice.breath"], "v109/skill-breather.png");
-  assert.equal(NOVICE_ICONS["novice.vigor"], "v109/skill-edge.png");
-  assert.equal(NOVICE_ICONS["novice.body"], "v109/skill-heart.png");
-  assert.equal(NOVICE_ICONS["novice.calm"], "v109/skill-steadfast.png");
+  assert.equal(new Set(Object.values(NOVICE_ICONS)).size, NOVICE_SKILLS.length, "คนละภาพ");
   for (const [id, file] of Object.entries(NOVICE_ICONS)) {
-    assert.ok(fs.existsSync(path.join(root, "public/art", file)), `${id}: public/art/${file}`);
+    assert.match(file, /^novice-skills\//, `${id} ภาพของมือใหม่เอง`);
+    assert.deepEqual(webpSize(fs.readFileSync(path.join(root, "public/art", file))), { w: 256, h: 256, alpha: true }, id);
     assert.ok(skillArt(id)?.endsWith(file), `${id} ใช้ภาพจากตาราง`);
   }
   assert.ok(skillArt("warrior.skill1")?.endsWith("v109/skill-sweep.png"), "Warrior ไม่เปลี่ยน");

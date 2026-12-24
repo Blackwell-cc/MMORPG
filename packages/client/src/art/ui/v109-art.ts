@@ -15,16 +15,16 @@ export function v109Art(key: (typeof skillChrome)[number] | (typeof statChrome)[
 }
 
 /**
- * (G5.82) ไอคอนสกิล Novice · จุดเดียวที่ต้องแก้เมื่อภาพใหม่ของ Codex มา (G5.83 · coord/art-request-2026-12-25.md)
- * ระหว่างรอใช้ไอคอน Warrior ตามตารางในคำขอภาพ · ภาพใหม่มาแล้ว: วางไฟล์ใน public/art/ แล้วเปลี่ยนค่าขวามือ เช่น "novice/novice-slash.png"
+ * (G5.82 · G5.83) ไอคอนสกิล Novice ของตัวเอง 256×256 ไม่ใช้ร่วมกับ Warrior · สร้างด้วย tools/novice-fx/icons.mjs
+ * จุดเดียวที่ต้องแก้เมื่อเปลี่ยนภาพ (หน้าต่างสกิล ออโต้ แถบลัด อ่านจาก skillArt): วางไฟล์ใน public/art/ แล้วเปลี่ยนค่าขวามือ
  */
 export const NOVICE_ICONS: Readonly<Record<string, string>> = {
-  "novice.slash": "v109/skill-sweep.png", // ระหว่างรอ: ดาบกวาด
-  "novice.push": "v109/skill-bash.png", // ระหว่างรอ: กระแทกโล่
-  "novice.breath": "v109/skill-breather.png", // ระหว่างรอ: พักหายใจ
-  "novice.vigor": "v109/skill-edge.png", // ระหว่างรอ: คมสายฟ้า
-  "novice.body": "v109/skill-heart.png", // ระหว่างรอ: หัวใจเหล็ก
-  "novice.calm": "v109/skill-steadfast.png", // ระหว่างรอ: ตั้งหลัก
+  "novice.slash": "novice-skills/slash.webp", // ดาบสั้นกับเสี้ยวใบไม้
+  "novice.push": "novice-skills/push.webp", // โล่ไม้ดันไปข้างหน้า
+  "novice.breath": "novice-skills/breath.webp", // ลมหายใจเขียว
+  "novice.vigor": "novice-skills/vigor.webp", // กำปั้นกับประกายอุ่น
+  "novice.body": "novice-skills/body.webp", // หัวใจบนวงปีไม้
+  "novice.calm": "novice-skills/calm.webp", // หยดมานานิ่ง
 };
 
 export function skillArt(id: string): string | undefined {

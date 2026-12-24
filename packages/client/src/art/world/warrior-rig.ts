@@ -27,6 +27,7 @@ import { stormFront } from "./codex/warrior-v99g/warrior-play-v103/effects.mjs";
 import { UNIT } from "./units.ts";
 import { StrikeRun, strikeOf, type StrikePathView } from "./warrior-strikes.ts";
 import { paintShieldOrbit } from "./warrior-shield-orbit.ts";
+import { NOVICE_BREATH_S, NOVICE_SLASH_LEAD_S, NOVICE_SLASH_S, noviceGleamAt, paintNoviceBreath, paintNoviceGleam, paintNoviceSlash, type NoviceFxArt } from "./novice-fx.ts";
 
 /** วาด Warrior ด้วยโครง V99g (ค่าเริ่ม) · ?warrior=old = ภาพเดิม */
 export const RIG_ON: boolean = typeof location === "undefined" || new URLSearchParams(location.search).get("warrior") !== "old";
@@ -48,7 +49,7 @@ import { warriorKit } from "./warrior-kit.ts";
 export { warriorKit };
 
 /** ภาพที่โครงใช้ (จาก WorldImages) */
-export interface RigArt extends Partial<OutfitImages> {
+export interface RigArt extends Partial<OutfitImages>, NoviceFxArt {
   idle: CanvasImageSource;
   rig: CanvasImageSource;
   wolfShield: CanvasImageSource;
@@ -62,7 +63,7 @@ export interface RigActor {
   readonly wy: number;
   readonly facing: 1 | -1;
   readonly life: LifePose;
-  readonly action: (RigAction & { facing: 1 | -1 }) | undefined;
+  readonly action: (RigAction & { facing: 1 | -1; angle?: number }) | undefined;
   readonly isSelf: boolean;
   /** เลื่อนจริงภายใน 0.12 วินาทีล่าสุด (WarriorView.moving) */
   readonly moving: boolean;
@@ -111,6 +112,10 @@ export class RigState {
   cast: { time: number; contactS: number } | undefined;
   /** คลื่นและรอยร้าวของ Q ณ จังหวะโดน (พิกเซลโลก) */
   fan: { time: number; area: SweepArea; originTip: [number, number] } | undefined;
+  /** (G5.85) ท่าล่าสุดร่ายตอนเป็นมือใหม่ (จำตอนเริ่มท่า): ฟันฉับแทนวงเวท คลื่นไฟ และรอยร้าว */
+  private novice = false;
+  /** (G5.85) พักหายใจลึก: เวลาเริ่ม (วินาทีนาฬิกาวาด) */
+  private breathAt = Number.NEGATIVE_INFINITY;
   /** (G5.19) สกิล R T G B Y ที่กำลังร่ายหรือแสงยังค้าง (warrior-strikes.ts) */
   run: StrikeRun | undefined;
   /**
@@ -191,7 +196,17 @@ export class RigState {
       paintShieldOrbit(ctx, now - ward.start, ward.until - now, calm, front, now - this.block);
       ctx.restore();
     };
+    // (G5.85) พักหายใจลึก: ครึ่งหลังก่อนตัว ครึ่งหน้าหลังตัว ตามเท้าเสมอ ไม่กลับซ้ายขวาตามตัวละคร
+    const breath = (front: boolean) => {
+      if (!alive || !(now - this.breathAt < NOVICE_BREATH_S)) return;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(1 / UNIT, 1 / UNIT);
+      paintNoviceBreath(ctx, art, now - this.breathAt, front, calm);
+      ctx.restore();
+    };
     orbit(false);
+    breath(false);
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(RIG_SCALE * face * ((pose as { mirror?: number }).mirror ?? 1), RIG_SCALE);
@@ -202,10 +217,17 @@ export class RigState {
     }
     if (run) {
       const t = now - run.cast.start;
-      const params = { rig: pose, bits, dy: run.cast.dy };
+      const params = { rig: pose, bits, dy: run.cast.dy, fx: art };
       run.def.trail?.(ctx, t, params, calm);
       paintBody();
       run.def.edge(ctx, t, params, calm);
+    } else if (attack && attack.kind === "skill" && this.novice) {
+      // (G5.85) ฟันฉับ: แสงครีมบนใบดาบ ไม่ใช่ริบบิ้นไฟของดาบกวาด
+      paintBody();
+      if (hasMain(bits)) {
+        const { root, tip } = socket(pose, bits);
+        paintNoviceGleam(ctx, art, root, tip, noviceGleamAt(motionMs(attack, now) / 1000), calm);
+      }
     } else if (attack && hasMain(bits)) {
       const fx = { action: attack, rig: pose, bits };
       const t = motionMs(attack, now) / 1000;
@@ -219,6 +241,7 @@ export class RigState {
     }
     ctx.restore();
     orbit(true);
+    breath(true);
     if (run?.def.id === "storm") {
       ctx.save();
       ctx.translate(x, y);
@@ -238,8 +261,8 @@ export class RigState {
    * (G5.19) เริ่มสกิล R T G B Y: ภาพทั้งหมดใช้นาฬิกาเดียวกับท่า (a.startAt) · x, y = เท้าตอนเริ่ม (พิกเซลโลก)
    * ท่าอื่น (ดาบกวาด ตีปกติ) ไม่แตะ · ท่าใหม่ทับท่าเก่า (แสงเก่าที่ยังค้างหายไป)
    */
-  startStrike(a: RigAction & { angle: number; facing: 1 | -1 }, x: number, y: number): StrikeRun | undefined {
-    const def = strikeOf(a.move.moveId);
+  startStrike(a: RigAction & { angle: number; facing: 1 | -1 }, x: number, y: number, novice = false): StrikeRun | undefined {
+    const def = strikeOf(a.move.moveId, novice);
     if (!def) return undefined;
     this.run?.mute();
     const run = new StrikeRun(def, x, y, a.angle, a.startAt, a.facing);
@@ -291,9 +314,15 @@ export class RigState {
   }
 
   /** เริ่มท่าใหม่: Q เริ่มวงเวทที่เท้า · ท่าตีปกติไม่มี */
-  startAction(a: RigAction): void {
+  startAction(a: RigAction, novice = false): void {
+    this.novice = novice;
     // (G5.19) สกิล R T G B Y มีวงที่พื้นของตัวเอง (startStrike) ไม่ใช้วงเวทของ Q
     this.cast = a.kind === "skill" && !strikeOf(a.move.moveId) ? { time: a.startAt, contactS: (a.move.beats[0]?.atMs ?? 0) / 1000 } : undefined;
+  }
+
+  /** (G5.85) พักหายใจลึก: เริ่มที่ at (วินาทีนาฬิกาวาด) */
+  breathe(at: number): void {
+    this.breathAt = at;
   }
 
   /** ม้วน ล้ม หรือท่าถูกตัด: เลิกวงเวทที่ยังไม่ถึงจังหวะโดน (คลื่นที่ปล่อยแล้วจางต่อจนจบ) */
@@ -337,6 +366,7 @@ export class RigState {
         run.def.ground(ctx, t, { cast: run.cast, contact, images, bits: v.rigBits }, calm);
       }
     }
+    if (this.novice && (this.cast || this.fan)) return this.paintSlash(ctx, v, now, calm, art);
     const fan = this.fan;
     if (fan) {
       const age = now - fan.time;
@@ -352,17 +382,36 @@ export class RigState {
   }
 
   /**
+   * (G5.85) ฟันฉับของมือใหม่: เสี้ยวเริ่มพร้อมดาบที่เหวี่ยงลง ตามเท้าจนถึงจังหวะโดน แล้วตรึงที่โลกในพัดที่เซิร์ฟเวอร์ตรวจ
+   * ท่าถูกตัดก่อนโดน (cancelCast) = ไม่มีเสี้ยว
+   */
+  private paintSlash(ctx: CanvasRenderingContext2D, v: RigActor, now: number, calm: boolean, art?: RigArt): void {
+    const cast = this.cast;
+    const fan = this.fan;
+    if (fan && (!cast || fan.time >= cast.time)) {
+      const age = now - fan.time;
+      paintNoviceSlash(ctx, art, age, fan.area.x, fan.area.y, fan.area.angle, calm);
+      if (age >= NOVICE_SLASH_S) this.cast = this.fan = undefined;
+      return;
+    }
+    if (!cast) return;
+    const age = now - cast.time - cast.contactS;
+    if (age >= -NOVICE_SLASH_LEAD_S && age < 0) paintNoviceSlash(ctx, art, age, v.wx, v.wy, v.action?.angle ?? (v.facing < 0 ? Math.PI : 0), calm);
+    else if (age >= NOVICE_SLASH_S) this.cast = undefined;
+  }
+
+  /**
    * (G5.19) ชั้นหน้าตัวละคร (พิกเซลโลก): แสงตอนโดนของสกิล แสงที่ตัวที่ถูกแทง และกำแพงโล่
    * แสงตอนโดนขึ้นเมื่อโดนจริง หรือท่าที่ขึ้นแม้ไม่โดน (V101 front)
    */
-  paintFront(ctx: CanvasRenderingContext2D, v: RigActor, now: number, calm: boolean): void {
+  paintFront(ctx: CanvasRenderingContext2D, v: RigActor, now: number, calm: boolean, art?: RigArt): void {
     if (v.life.kind !== "alive") return;
     const run = this.run;
     const contact = run?.contact;
     if (run && contact?.point && (run.def.groundStrike || run.def.showOnMiss || contact.hits.length)) {
       const age = now - contact.time;
       if (age >= 0 && age < run.def.burstS) {
-        run.def.burst(ctx, age, { point: contact.point, dx: run.cast.dx, dy: run.cast.dy, points: contact.points, cast: run.cast }, calm);
+        run.def.burst(ctx, age, { point: contact.point, dx: run.cast.dx, dy: run.cast.dy, points: contact.points, cast: run.cast, ...(art ? { fx: art } : {}) }, calm);
       }
     }
     if (run?.def.contactFx) {
