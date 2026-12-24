@@ -42,6 +42,7 @@ import {
 } from "@upclass/shared";
 import { NPC_BY_ID, TALK_RANGE, type NpcDef } from "@upclass/shared/data/npcs.ts";
 import { mainQuestMarker, questPointNpc, type MainQuestMarker } from "../logic/main-quest-marker.ts";
+import { npcInit } from "../logic/town-markers.ts";
 import { questHunt } from "../logic/quest-hunt.ts";
 import { nextGoal, nextHop } from "../logic/next-goal.ts";
 import { PotionHint, hasSellableDrops, hpPotionCount } from "../logic/potion-hint.ts";
@@ -1209,7 +1210,7 @@ export class FieldScene extends Phaser.Scene {
     this.npcInRange = undefined;
     this.npcs = townNpcs(mapId);
     for (const n of this.npcs) {
-      const sprite = this.world.createNpc?.({ id: n.id, name: n.name, role: n.role, x: n.x, y: n.y });
+      const sprite = this.world.createNpc?.(npcInit(n));
       if (sprite) this.npcSprites.set(n.id, sprite);
     }
     this.talk?.close();

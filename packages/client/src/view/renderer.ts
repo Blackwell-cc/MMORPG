@@ -123,6 +123,8 @@ export interface NpcInit {
   id: string;
   name: string;
   role: "talk" | "board" | "ambient";
+  /** (G10.64) ภาพเมืองไม่มีป้ายให้คนนี้ (ไค ลูน่า): ตัววาดใช้ป้ายชื่อสำรอง · ไม่ส่งต่อ = คนนี้ไม่มีป้ายและไม่มี ! / ? */
+  ownPlate?: true;
   /** จุดเท้าในพิกัดโลก (กระดาน: โคนกระดาน) */
   x: number;
   y: number;

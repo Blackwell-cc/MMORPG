@@ -63,10 +63,11 @@ test("v69 town: labels shown = clerk + board + the open gate; scenery-only NPCs 
     shown.map((s) => s.npcId ?? s.linkId).sort(),
     ["guild-clerk", "kai", "luna", "meadow-gate", "potion-seller", "quest-board", "smith", "storage-clerk", "town-buyer"],
   );
-  // (G10.64) ไคและลูน่า: ภาพไม่มีป้ายให้ ป้ายชื่อขึ้นเหนือหัวสูงเท่าคนอื่น
+  // (G10.64) ไคและลูน่า: ภาพไม่มีป้ายให้ ป้ายชื่อขึ้นเหนือหัวสูงเท่าคนอื่น · ลูน่ายืนชิดมีนา ป้ายจึงยกเหนือป้ายมีนาหนึ่งแถว
+  const mina = shown.find((s) => s.npcId === "guild-clerk")!;
   for (const id of ["kai", "luna"]) {
     const n = npcsOnMap("town-01").find((x) => x.id === id)!;
-    assert.deepEqual(shown.filter((s) => s.npcId === id).map((s) => [s.label, s.x, s.y]), [[n.name, n.x, n.y - 167]], id);
+    assert.deepEqual(shown.filter((s) => s.npcId === id).map((s) => [s.label, s.x, s.y]), [[n.name, n.x, id === "luna" ? mina.y - 44 : n.y - 167]], id);
   }
   // (คลัง N10 · 14 ธ.ค.) เจ้าหน้าที่คลังมีป้ายแล้ว: ป้ายขึ้นที่ merchant คนที่ 4420, 2990 (ไม่ใช่พ่อค้าตลาดที่รหัสป้ายซ้ำกัน)
   const clerk = shown.find((s) => s.npcId === "storage-clerk")!;

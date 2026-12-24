@@ -7,6 +7,7 @@
 // คนประกอบฉากอื่น (ช่างตีเหล็ก แม่ค้า ...) ยังไม่มีบทในเซิร์ฟเวอร์ จึงไม่มีป้าย
 import type { MapLink } from "@upclass/shared/data/maps.ts";
 import type { NpcDef } from "@upclass/shared/data/npcs.ts";
+import type { NpcInit } from "../view/renderer.ts";
 
 /** ป้าย 1 ป้ายใน manifest (x, y = จุดเท้าหรือจุดของสิ่งนั้น · offsetY = ป้ายลอยสูงกว่าจุดนั้นเท่านี้) */
 export interface MarkerSpec {
@@ -37,6 +38,13 @@ const SAME_SPOT = 4;
 
 /** (G10.64) ความสูงป้ายของคนที่ manifest ไม่มีป้ายให้ (ไค ลูน่า) · เท่าป้ายคนทุกป้ายในเมือง v69 */
 export const PERSON_PLATE_LIFT = 167;
+/** (G10.64) ป้ายสองคนที่ยืนชิดกัน (มีนา 4055 ลูน่า 4225) กว้างรวมกันเกินระยะห่าง: ป้ายสำรองยกขึ้นหนึ่งแถว ไม่ทับกัน */
+const PLATE_NEAR = { x: 210, y: 44 };
+
+/** (G10.64) สิ่งที่ฉากส่งให้ตัววาดต่อ NPC หนึ่งคน · รวม ownPlate ไม่งั้นไคกับลูน่าไม่มีป้ายในเกม (เจอตอนเล่นจริง) */
+export function npcInit(n: NpcDef): NpcInit {
+  return { id: n.id, name: n.name, role: n.role, x: n.x, y: n.y, ...(n.ownPlate ? { ownPlate: true as const } : {}) };
+}
 
 export function shownMarkers(
   markers: readonly MarkerSpec[],
@@ -59,7 +67,9 @@ export function shownMarkers(
   // คนอื่นยังต้องตรงป้ายใน manifest (ตรวจภาพกับข้อมูลคลาดกัน) ไม่ได้ป้ายสำรอง
   for (const npc of npcs) {
     if (!npc.ownPlate || npc.role !== "talk" || out.some((t) => t.npcId === npc.id)) continue;
-    out.push({ kind: "talk", label: npc.name, x: npc.x, y: npc.y - PERSON_PLATE_LIFT, npcId: npc.id });
+    const y = npc.y - PERSON_PLATE_LIFT;
+    const beside = out.find((t) => t.npcId && Math.abs(t.x - npc.x) < PLATE_NEAR.x && Math.abs(t.y - y) < PLATE_NEAR.y);
+    out.push({ kind: "talk", label: npc.name, x: npc.x, y: beside ? beside.y - PLATE_NEAR.y : y, npcId: npc.id });
   }
   return out;
 }

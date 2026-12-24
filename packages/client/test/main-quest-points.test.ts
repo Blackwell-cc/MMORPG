@@ -9,7 +9,7 @@ import { NPCS, NPC_BY_ID } from "@upclass/shared/data/npcs.ts";
 import { TUTORIAL_TARGETS } from "@upclass/shared/data/tutorial.ts";
 import { TOWN_V69_ACTORS, TOWN_V69_MARKERS } from "@upclass/shared/data/town-v69.generated.ts";
 import { questPointNpc } from "../src/logic/main-quest-marker.ts";
-import { shownMarkers } from "../src/logic/town-markers.ts";
+import { npcInit, shownMarkers } from "../src/logic/town-markers.ts";
 
 /** จุดที่ไม่ใช่คนและไม่ใช่สิ่งของ: ไปดูสถานที่ (ไม่มีป้ายลอย ใช้นำทาง) · เพิ่มได้เมื่อบทบอกว่าเป็นสถานที่เท่านั้น */
 const PLACES: Readonly<Record<string, { near: string; within: number }>> = {
@@ -39,7 +39,7 @@ function drawnPerson(npcId: string): void {
   assert.equal(npc.mapId, "town-01", `${npcId}: ตอนนี้มีภาพคนเฉพาะเมือง`);
   const actor = TOWN_V69_ACTORS.find((a) => Math.abs(a.x - npc.x) <= SAME && Math.abs(a.y - npc.y) <= SAME);
   assert.ok(actor, `${npcId} ยืนบนตัวคนที่วาดในเมือง (${npc.x}, ${npc.y})`);
-  const plate = shownMarkers(TOWN_V69_MARKERS, NPCS.filter((n) => n.mapId === npc.mapId), []).find((t) => t.npcId === npcId);
+  const plate = shownMarkers(TOWN_V69_MARKERS, NPCS.filter((n) => n.mapId === npc.mapId).map(npcInit), []).find((t) => t.npcId === npcId);
   assert.ok(plate, `${npcId} มีป้ายชื่อ`);
   assert.equal(plate.label, npc.name);
   assert.match(npc.name, / · /, `${npcId} ป้ายแบบ "ชื่อ · หน้าที่"`);
@@ -79,4 +79,18 @@ test("G10.64 Kai and Luna are real townspeople on their portrait art, each on th
 
 test("G10.64 the tutorial quest also only sends the player to drawn people", () => {
   for (const t of Object.values(TUTORIAL_TARGETS)) if (t.kind === "npc") drawnPerson(t.npcId);
+});
+
+test("G10.64 the scene hands every townsperson to the painter through npcInit (Kai and Luna keep their plate)", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const scene = await readFile(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
+  assert.match(scene, /this\.world\.createNpc\?\.\(npcInit\(n\)\)/);
+  assert.equal(npcInit(NPC_BY_ID.get("kai")!).ownPlate, true);
+  assert.equal("ownPlate" in npcInit(NPC_BY_ID.get("guild-clerk")!), false);
+});
+
+test("G10.64 name plates of people standing side by side do not cover each other", () => {
+  const tags = shownMarkers(TOWN_V69_MARKERS, NPCS.filter((n) => n.mapId === "town-01").map(npcInit), []).filter((t) => t.npcId);
+  assert.ok(tags.length >= 8);
+  for (const a of tags) for (const b of tags) if (a !== b) assert.ok(Math.abs(a.x - b.x) >= 200 || Math.abs(a.y - b.y) >= 42, `${a.npcId} กับ ${b.npcId}`);
 });
