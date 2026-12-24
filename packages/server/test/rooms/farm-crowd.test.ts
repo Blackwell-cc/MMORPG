@@ -2,7 +2,8 @@
 // ไม่โผล่ทับผู้เล่นหรือของบนพื้น · ค่ามอน (HP ดาเมจ EXP ของดรอป) เท่าเดิม · จุดเพิ่มใช้ได้ทั้งตอนไม่เปิดสวิตช์ ชุดของลิงก์ออนไลน์ และเปิดทุกแมพ
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FARM_CROWD, FARM_CROWD_RESPAWN_MS, FARM_MAX_PER_MAP, FARM_PICK, farmCrowdInput, farmCrowdPlans, farmSiteDef } from "@upclass/shared/data/farm-crowd.ts";
+import { FARM_CROWD, FARM_CROWD_RESPAWN_MS, FARM_MAX_PER_MAP, FARM_PACK_WANDER, FARM_PICK, farmCrowdInput, farmCrowdPlans, farmSiteDef } from "@upclass/shared/data/farm-crowd.ts";
+import { FARM_PACK_RULES } from "@upclass/shared/data/farm-packs.ts";
 import { openGround, planCrowd, reachFrom } from "@upclass/shared/data/field-crowd.ts";
 import { AMBER_SITES, CAMP_SITES, FOREST_SITES, MILL_SITES, STAIRS_SITES, TOWER_SITES } from "@upclass/shared/data/forest-monsters.ts";
 import { AMBER_ROOT, CARAVAN_CAMP, FOREST_STAIRS, HOLLOWWOOD_01, WATCHTOWER, WINDMILL_BLUFF, type MapLayout } from "@upclass/shared/data/maps.ts";
@@ -42,9 +43,10 @@ test("แมพฟาร์ม: จุดเพิ่มใช้แถวมอ
     const old = oldSites(layout, codex);
     // จุดเดิมของ Codex อยู่ครบ · รวมไม่เกิน FARM_MAX_PER_MAP (ทุ่งใบอ่อน 107) · แมพเล็กได้น้อยกว่าตามความหนาแน่นเดิม
     // แมพที่ตั้ง spotsPerMonster (พื้นโล่งมาก) ต้องได้ใกล้เพดาน
+    // (G6.95) แมพที่จัดฝูงแล้วรวมไม่เกินเพดานของฝูง (farm-packs.test.ts ตรวจกติกาฝูง)
     const total = old.length + farm.sites.length;
     assert.equal(old.length, codex.length, layout.id);
-    assert.ok(total <= FARM_MAX_PER_MAP && total >= 55 && farm.sites.length >= 20, `${layout.id} รวม ${total}`);
+    assert.ok(total <= (farm.packed ? FARM_PACK_RULES.limit : FARM_MAX_PER_MAP) && total >= 55 && farm.sites.length >= 20, `${layout.id} รวม ${total}`);
     if (farm.spotsPerMonster !== undefined) assert.ok(total >= FARM_MAX_PER_MAP - 10, `${layout.id} รวม ${total}`);
     const plans = farmCrowdPlans(layout.id);
     assert.equal(plans.length, farm.sites.length);
@@ -53,8 +55,10 @@ test("แมพฟาร์ม: จุดเพิ่มใช้แถวมอ
     for (const p of plans) {
       const codexDef = MONSTER_TYPES[p.def.typeId]!;
       assert.ok(codexDef, p.id);
-      assert.deepEqual({ ...p.def, respawnMs: codexDef.respawnMs }, codexDef, `${p.id} ค่ามอนไม่ตรงของ Codex`);
+      // (G6.95) แมพที่จัดฝูงแล้วเดินเล่นไม่เกิน FARM_PACK_WANDER · ค่าอื่นเท่าของ Codex
+      assert.deepEqual({ ...p.def, respawnMs: codexDef.respawnMs, wanderRadius: codexDef.wanderRadius }, codexDef, `${p.id} ค่ามอนไม่ตรงของ Codex`);
       assert.equal(p.def.respawnMs, FARM_CROWD_RESPAWN_MS, p.id);
+      assert.equal(p.def.wanderRadius, farm.packed ? Math.min(codexDef.wanderRadius, FARM_PACK_WANDER) : codexDef.wanderRadius, p.id);
     }
     for (const s of farm.sites) assert.equal(farmSiteDef(s), MONSTER_TYPES[`hollow.${s.key}.${s.level}`], s.id);
   }
@@ -72,6 +76,8 @@ test("แมพฟาร์ม: จุดเพิ่มไม่ทับขอ
     const old = oldSites(layout, codex);
     // ทุกประตูในผังเดินถึงกันได้ (เดินถึงจากประตูเลเวลต่ำ = เดินถึงจากทุกประตู)
     for (const l of layout.links ?? []) assert.ok(reach(l.arrive.x, l.arrive.y), `${layout.id} ประตู ${l.id} เดินไม่ถึง`);
+    // (G6.95) แมพที่จัดฝูงแล้ว: ที่วาง ระยะห่าง ถิ่น และจุดเดิมที่ย้าย ตรวจตามกติกาฝูงใน farm-packs.test.ts
+    if (farm.packed) continue;
     const keys = [...new Set(old.map((o) => o.key))];
     const center = (k: string) => {
       const own = old.filter((o) => o.key === k);
@@ -108,6 +114,8 @@ test("แมพฟาร์ม: ไม่เปิดสวิตช์ ชุ�
       assert.deepEqual(r.old, live.old, `${layout.id} ${r.set} จุดเดิมย้าย`);
       for (const l of r.links) assert.ok(l.reached, `${layout.id} ${r.set} ประตู ${l.id} เดินไม่ถึง`);
     }
+    // (G6.95) แมพที่จัดฝูงแล้ว: ตาราง 20 px และตัววางฝูงตรวจใน farm-packs.test.ts
+    if (farm.packed) continue;
     for (const s of farm.sites) spots.forEach((set, i) => assert.ok(set.has(`${s.x},${s.y}`), `${layout.id} ${s.id} วางไม่ได้ในชุด ${reports[i]!.set}`));
     const entrance = layout.links!.find((l) => l.id === farm.entrance)!.arrive;
     const plan = planCrowd(farmCrowdInput(layout, farm.rules, (p) => spots.every((set) => set.has(`${p.x},${p.y}`)), live.old, entrance, farm.spotsPerMonster));
@@ -147,12 +155,16 @@ for (const { layout, codex, room: klass } of MAPS) {
       assert.equal(a.def.respawnMs, 8000, o.id);
       assert.equal(a.spawnClear, undefined, o.id);
       assert.equal(b.def.respawnMs, FARM_CROWD_RESPAWN_MS, o.id);
-      assert.deepEqual({ ...b.def, respawnMs: 8000 }, a.def, `${o.id} ค่ามอนเปลี่ยน`);
+      // (G6.95) แมพที่จัดฝูงแล้วเดินเล่นไม่เกิน FARM_PACK_WANDER
+      assert.equal(b.def.wanderRadius, farm.packed ? Math.min(a.def.wanderRadius, FARM_PACK_WANDER) : a.def.wanderRadius, o.id);
+      assert.deepEqual({ ...b.def, respawnMs: 8000, wanderRadius: a.def.wanderRadius }, a.def, `${o.id} ค่ามอนเปลี่ยน`);
     }
     for (const s of farm.sites) {
       const m = room.monster(`hollow.${s.key}.${s.level}-${s.id}`);
       assert.deepEqual([m.state.x, m.state.y, m.state.level], [s.x, s.y, s.level], s.id);
     }
+    // (G6.95) แมพที่จัดฝูงแล้ว: ทุกตัวในห้องเดินเล่นไม่เกิน FARM_PACK_WANDER
+    if (farm.packed) for (const m of room.monsterBrains.values()) assert.ok(m.def.wanderRadius <= FARM_PACK_WANDER, `${layout.id} ${m.id} เดินเล่น ${m.def.wanderRadius}`);
     // ตัวเดิมของ Codex เกิดใหม่ 4 วินาที · ของตกทับจุดเกิด = เกิดข้างๆ
     const m = room.monster(old[0]!.id);
     const drop = new DropState();

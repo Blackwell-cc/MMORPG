@@ -1,0 +1,7 @@
+{
+  "image": "packages/client/public/art/v71/map/hollowwood-01.webp",
+  "world": [7680, 4320],
+  "mask": { "mode": "redder", "rMin": 104, "rMax": 200, "rgMin": -6, "gbMin": 22 },
+  "keep": 2500,
+  "ignore": [[580, 345, 720, 445]]
+}

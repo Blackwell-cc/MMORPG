@@ -114,11 +114,11 @@ export function openGround(layout: MapLayout, world: CollisionWorld, rules: Crow
     !links.some((l) => Math.hypot(p.x - l.x, p.y - l.y) < rules.gateSafe || Math.hypot(p.x - l.arrive.x, p.y - l.arrive.y) < rules.gateSafe);
 }
 
-/** ที่วางได้ทั้งแมพ (ตาราง 40 px เริ่มที่ขอบตามกติกา) เรียงแถวจากบนลงล่าง ซ้ายไปขวา */
-export function crowdSpots(world: Pick<CollisionWorld, "width" | "height">, rules: Pick<CrowdRules, "edge">, open: (p: Point) => boolean): Point[] {
+/** ที่วางได้ทั้งแมพ (ตาราง 40 px เริ่มที่ขอบตามกติกา · (G6.95) ฝูงใช้ step 20) เรียงแถวจากบนลงล่าง ซ้ายไปขวา */
+export function crowdSpots(world: Pick<CollisionWorld, "width" | "height">, rules: Pick<CrowdRules, "edge">, open: (p: Point) => boolean, step = 40): Point[] {
   const spots: Point[] = [];
-  for (let y = rules.edge.top; y <= world.height - rules.edge.bottom; y += 40) {
-    for (let x = rules.edge.side; x <= world.width - rules.edge.side; x += 40) {
+  for (let y = rules.edge.top; y <= world.height - rules.edge.bottom; y += step) {
+    for (let x = rules.edge.side; x <= world.width - rules.edge.side; x += step) {
       if (open({ x, y })) spots.push({ x, y });
     }
   }

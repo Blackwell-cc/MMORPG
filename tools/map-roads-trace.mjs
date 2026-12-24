@@ -8,7 +8,18 @@
 // ทิ้งหิน เต็นท์ ต้นเบิร์ช 4) อุดรูเล็ก (ไม้กระดานสะพาน) 5) บางเป็นเส้นกลาง (Zhang-Suen) แล้วเดินเป็นเส้น ตัดกิ่งปลายลอยสั้น
 // 6) ลดจุดด้วย Douglas-Peucker 7) ครึ่งความกว้างของแต่ละเส้น = เปอร์เซ็นไทล์ 90 ของระยะถึงขอบถนนตามเส้นกลาง
 // --check <png>: ภาพตรวจ (ถนนชมพูจาง เส้นกลางเหลือง) ไว้ดูว่าตรงภาพจริง
+//
+// (G6.95 แชมป์ ทีม G 25 ธ.ค.) แมพอื่น: ค่าต่อแมพอยู่ tools/roads/<แมพ>.json (ภาพ ขนาดโลก สีถนน ส่วนที่ไม่นับ เส้นเติมมือ)
+//   node tools/map-roads-trace.mjs --all --out packages/shared/src/data/field-roads.ts [--check-dir <โฟลเดอร์>]
+//   เขียน FIELD_ROADS ของทุกแมพในโฟลเดอร์นั้นลงไฟล์เดียว · ภาพตรวจ <แมพ>.png: ที่ลากได้เหลือง เส้นเติมมือฟ้า
+//   ภาพ .webp แปลงเป็น PNG ด้วย ffmpeg ก่อน (ต้องมี ffmpeg ในเครื่อง)
+//   mask.mode "grey" = แบบทุ่งใบอ่อน (ถนนเทา) · "redder" = ดินแดงกว่าหญ้า (r − g ≥ rgMin) · ignore = กรอบ [x0, y0, x1, y1] พิกัดภาพที่ไม่นับ
+//   (ต้นไม้ใบแดง หลังคา กองฟาง) · maxHalf = ทิ้งเส้นที่ครึ่งความกว้างเกินนี้ (px ภาพ: ก้อนสี ไม่ใช่ถนน)
+//   hand = เส้นที่ภาพจางจนลากเองไม่ได้ ใส่มือเป็นพิกัดภาพ { half, line } · ต้องดูภาพตรวจทุกครั้งที่แก้
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import zlib from "node:zlib";
 
 const args = process.argv.slice(2);
@@ -18,8 +29,26 @@ const [WORLD_W, WORLD_H] = opt("world", "7680x4320").split("x").map(Number);
 const NAME = opt("name", "MEADOW_ROADS");
 const CHECK = opt("check", "");
 // สีถนน (ทุ่งใบอ่อน v64): ถนน ~ (100–125, 113–130, 111–118) · หญ้า ~ (38–46, 100, 100) · หิน (141,134,95) · สะพาน (174,140,122)
-const R_MIN = Number(opt("r-min", "78")), R_MAX = Number(opt("r-max", "165")), SPREAD = Number(opt("spread", "34")), GB = Number(opt("gb", "22")), B_MIN = Number(opt("b-min", "80"));
-const KEEP = Number(opt("keep", "6000")), HOLE = Number(opt("hole", "1500")), SPUR = Number(opt("spur", "40")), EPS = Number(opt("eps", "1.5"));
+/** ค่าตั้งต้น = ทุ่งใบอ่อน (ผลเดิมทุกจุด) */
+const CLI_OPTIONS = {
+  mask: { mode: "grey", rMin: Number(opt("r-min", "78")), rMax: Number(opt("r-max", "165")), spread: Number(opt("spread", "34")), gb: Number(opt("gb", "22")), bMin: Number(opt("b-min", "80")) },
+  keep: Number(opt("keep", "6000")), hole: Number(opt("hole", "1500")), spur: Number(opt("spur", "40")), eps: Number(opt("eps", "1.5")),
+};
+
+/** สีของจุดนี้เป็นถนนไหม ตามค่าของแมพ */
+function roadColour(m) {
+  if (m.mode === "redder") return (r, g, b) => r >= m.rMin && r <= m.rMax && r - g >= m.rgMin && g - b >= (m.gbMin ?? -255);
+  return (r, g, b) => r >= m.rMin && r <= m.rMax && Math.max(r, g, b) - Math.min(r, g, b) <= m.spread && Math.abs(g - b) <= m.gb && b >= m.bMin;
+}
+
+/** อ่านภาพ PNG หรือ WebP (แปลงด้วย ffmpeg ไปไฟล์ชั่วคราว) */
+export function readImage(file) {
+  if (!/\.webp$/i.test(file)) return readPng(file);
+  const tmp = path.join(os.tmpdir(), `roads-${process.pid}-${path.basename(file, ".webp")}.png`);
+  const r = spawnSync("ffmpeg", ["-loglevel", "error", "-y", "-i", file, tmp], { encoding: "utf8" });
+  if (r.status !== 0) throw new Error(`ffmpeg แปลง ${file} ไม่ได้: ${r.error?.message ?? r.stderr}`);
+  try { return readPng(tmp); } finally { fs.rmSync(tmp, { force: true }); }
+}
 
 export function readPng(file) {
   const b = fs.readFileSync(file);
@@ -63,13 +92,13 @@ export function writePng(file, { w, h, data }) {
 }
 
 /** ภาพแผนที่ย่อ → เส้นกลางถนน (พิกัดภาพ) และครึ่งความกว้าง (px ภาพ) */
-export function traceRoads(im) {
+export function traceRoads(im, o = CLI_OPTIONS) {
   const { w, h, data } = im;
+  const { keep: KEEP, hole: HOLE, spur: SPUR, eps: EPS } = o;
+  const isRoad = roadColour(o.mask);
   const raw = new Uint8Array(w * h);
-  for (let i = 0; i < w * h; i++) {
-    const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
-    raw[i] = r >= R_MIN && r <= R_MAX && Math.max(r, g, b) - Math.min(r, g, b) <= SPREAD && Math.abs(g - b) <= GB && b >= B_MIN ? 1 : 0;
-  }
+  for (let i = 0; i < w * h; i++) raw[i] = isRoad(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]) ? 1 : 0;
+  for (const [x0, y0, x1, y1] of o.ignore ?? []) for (let y = Math.max(0, y0); y < Math.min(h, y1); y++) raw.fill(0, y * w + Math.max(0, x0), y * w + Math.min(w, x1));
   // เกลี่ย: 7×7 มีจุดถนนอย่างน้อย 42%
   const sm = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -160,13 +189,70 @@ export function traceRoads(im) {
     for (let i = 1; i < P.length - 1; i++) { const d = Math.abs((b[0] - a[0]) * (a[1] - P[i][1]) - (a[0] - P[i][0]) * (b[1] - a[1])) / Math.max(1e-9, Math.hypot(b[0] - a[0], b[1] - a[1])); if (d > best) [best, bi] = [d, i]; }
     return best <= EPS ? [a, b] : [...dp(P.slice(0, bi + 1)).slice(0, -1), ...dp(P.slice(bi))];
   };
-  const roads = kept.map((l) => { const v = l.map((k) => dt[k]).sort((a, b) => a - b); return { half: v[Math.floor(0.9 * (v.length - 1))], line: dp(l.map(pt)) }; });
+  const roads = kept.map((l) => { const v = l.map((k) => dt[k]).sort((a, b) => a - b); return { half: v[Math.floor(0.9 * (v.length - 1))], line: dp(l.map(pt)) }; })
+    .filter((r) => o.maxHalf === undefined || r.half <= o.maxHalf);
   // เรียงตามจุดแรก (บนลงล่าง ซ้ายไปขวา) ให้ผลอ่านง่ายและเดิมทุกครั้ง
   roads.sort((a, b) => a.line[0][1] - b.line[0][1] || a.line[0][0] - b.line[0][0]);
   return { mask, roads };
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, "/").split("/").pop())) {
+/** เส้นพิกัดภาพ → พิกัดโลก */
+function toWorld(im, worldW, worldH, roads) {
+  const sx = worldW / im.w, sy = worldH / im.h;
+  return roads.map((r) => ({ half: Math.round(r.half * sx), line: r.line.map(([x, y]) => [Math.round((x + 0.5) * sx), Math.round((y + 0.5) * sy)]), ...(r.hand ? { hand: true } : {}) }));
+}
+
+/** ภาพตรวจ: ที่นับเป็นถนนชมพูจาง เส้นที่ลากได้เหลือง เส้นเติมมือฟ้า กรอบที่ไม่นับแดง */
+function checkPicture(file, im, mask, roads, ignore = []) {
+  const out = Buffer.from(im.data);
+  for (let i = 0; i < im.w * im.h; i++) if (mask[i]) { out[i * 4] = (out[i * 4] + 255) >> 1; out[i * 4 + 1] >>= 1; out[i * 4 + 2] = (out[i * 4 + 2] + 200) >> 1; }
+  const put = (x, y, c) => { if (x < 0 || y < 0 || x >= im.w || y >= im.h) return; const k = (y * im.w + x) * 4; out[k] = c[0]; out[k + 1] = c[1]; out[k + 2] = c[2]; };
+  for (const [x0, y0, x1, y1] of ignore) for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) put(x, y, [255, 40, 40]);
+  for (const [x0, y0, x1, y1] of ignore) for (let y = y0; y <= y1; y++) for (const x of [x0, x1]) put(x, y, [255, 40, 40]);
+  for (const r of roads) for (let i = 1; i < r.line.length; i++) {
+    const [a, b] = r.line[i - 1], [c, d] = r.line[i], n = Math.ceil(Math.hypot(c - a, d - b));
+    for (let t = 0; t <= n; t++) { const x = Math.round(a + ((c - a) * t) / n), y = Math.round(b + ((d - b) * t) / n); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) put(x + dx, y + dy, r.hand ? [40, 230, 255] : [255, 255, 0]); }
+  }
+  writePng(file, { w: im.w, h: im.h, data: out });
+}
+
+/** แมพจาก tools/roads/<แมพ>.json → เส้นพิกัดโลก (ลากได้ + เติมมือ) */
+export function traceMap(config, checkFile) {
+  const im = readImage(config.image);
+  const o = { ...CLI_OPTIONS, ...config, mask: { ...CLI_OPTIONS.mask, ...config.mask } };
+  const { mask, roads } = traceRoads(im, o);
+  const all = [...roads, ...(config.hand ?? []).map((r) => ({ ...r, hand: true }))];
+  if (checkFile) checkPicture(checkFile, im, mask, all, config.ignore);
+  return toWorld(im, config.world[0], config.world[1], all);
+}
+
+const lineText = (r) => `  { half: ${r.half}, line: [${r.line.map(([x, y]) => `[${x}, ${y}]`).join(", ")}]${r.hand ? ", hand: true" : ""} },`;
+
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, "/").split("/").pop()) && args.includes("--all")) {
+  const dir = opt("dir", "tools/roads"), out = opt("out", ""), checkDir = opt("check-dir", "");
+  if (!out) throw new Error("--all ต้องมี --out <ไฟล์ .ts>");
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort();
+  const text = [
+    `// สร้างด้วย node tools/map-roads-trace.mjs --all --out ${out.replace(/\\/g, "/")} จากค่าต่อแมพใน ${dir}/*.json · ห้ามแก้มือ รันใหม่เมื่อภาพหรือค่าเปลี่ยน`,
+    `// เส้นกลางถนนพิกัดโลก · half = ครึ่งความกว้าง (px โลก) · hand = เส้นที่เติมมือเพราะภาพจาง`,
+    `import type { RoadLine } from "./field-packs.ts";`,
+    ``,
+    `export const FIELD_ROADS: Readonly<Record<string, readonly RoadLine[]>> = {`,
+  ];
+  for (const f of files) {
+    const id = f.replace(/\.json$/, "");
+    const config = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
+    const roads = traceMap(config, checkDir ? path.join(checkDir, `${id}.png`) : "");
+    const halves = roads.map((r) => r.half).sort((a, b) => a - b);
+    text.push(`  // ${config.image} · ${roads.length} เส้น (เติมมือ ${roads.filter((r) => r.hand).length}) · ครึ่งความกว้าง p50 ${halves[halves.length >> 1]} สูงสุด ${halves[halves.length - 1]}`);
+    text.push(`  "${id}": [`, ...roads.map((r) => "  " + lineText(r)), `  ],`);
+    console.error(`${id}: ${roads.length} เส้น (เติมมือ ${roads.filter((r) => r.hand).length})`);
+  }
+  text.push(`};`, ``);
+  fs.writeFileSync(out, text.join("\n"));
+}
+
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, "/").split("/").pop()) && !args.includes("--all")) {
   const im = readPng(IMAGE);
   const sx = WORLD_W / im.w, sy = WORLD_H / im.h;
   const { mask, roads } = traceRoads(im);

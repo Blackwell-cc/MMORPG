@@ -10,7 +10,7 @@ import { ELEMENT_EDGE_MULTIPLIER, attackElementOf, elementEdge } from "@upclass/
 import { GROWTH as STAT_GROWTH } from "@upclass/shared/data/growth.ts";
 import {meadowVariants} from "@upclass/shared/data/meadow-levels.ts";
 import { meadowCrowdPlans } from "@upclass/shared/data/meadow-crowd.ts";
-import { FARM_CROWD, FARM_CROWD_RESPAWN_MS, farmCrowdPlans } from "@upclass/shared/data/farm-crowd.ts";
+import { FARM_CROWD, farmCrowdPlans, farmPackDef } from "@upclass/shared/data/farm-crowd.ts";
 import { wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
 import { aliveMonsters, spawnClearOf } from "./respawn-spot.ts";
 import { handleMainQuest, sendMainQuest } from "../main-quest/room-main-quest.ts";
@@ -449,10 +449,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // ค่ามอน (HP ดาเมจ EXP ของดรอป) เท่าเดิม เปลี่ยนแค่เวลาเกิดใหม่ · farmCrowd: false = แบบก่อน G6.78
     const farm = this.cfg.farmCrowd !== false && FARM_CROWD[this.fieldLayout.id] !== undefined;
     // (G6.83) จุดเดิมของ Codex ที่วางแล้วทับตัวอื่น ย้ายตาม FARM_CROWD[แมพ].moved (แมพฟาร์มเท่านั้น)
+    // (G6.95) แมพที่จัดฝูงแล้ว: จุดเดิมทุกตัวย้ายเข้าฝูงตาม moved และเดินเล่นไม่เกิน FARM_PACK_WANDER (farmPackDef)
     const moved = farm ? FARM_CROWD[this.fieldLayout.id]!.moved ?? {} : {};
     const clearOfPlayers = (p: { x: number; y: number }) => spawnClearOf(p, this.state.players.values(), this.state.drops.values(), aliveMonsters(this.monsterBrains.values()));
     for (const plan of planYoungleaf(this.cfg.collision, this.cfg.playerSpawn, this.cfg.youngleafSites, this.cfg.youngleafMinDistance)) {
-      const brain = new MonsterBrain(plan.id, farm ? { ...plan.def, respawnMs: FARM_CROWD_RESPAWN_MS } : plan.def, moved[plan.id] ?? plan.home, this, giveUp, stream);
+      const brain = new MonsterBrain(plan.id, farm ? farmPackDef(this.fieldLayout.id, plan.def) : plan.def, moved[plan.id] ?? plan.home, this, giveUp, stream);
       if (farm) brain.spawnClear = clearOfPlayers;
       this.monsterBrains.set(brain.id, brain);
       this.state.monsters.set(brain.id, brain.state);
