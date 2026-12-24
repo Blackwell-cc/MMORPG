@@ -28,6 +28,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { sharedLine } from "./shared-line.mjs";
 
 const REPO = fileURLToPath(new URL("../..", import.meta.url));
 const args = process.argv.slice(2);
@@ -76,50 +77,8 @@ if (BUILD) {
 }
 if (!fs.existsSync(path.join(DIST, "index.html"))) { console.error("No client build in", DIST, "(pass --build)"); process.exit(2); }
 
-// ---- 2. the shared line: one queue per direction for every connection ----
-const line = (() => {
-  const st = { rate: 0, half: 0, queue: 0 };
-  const dirs = { down: { last: 0, paused: new Set(), bytes: [] }, up: { last: 0, paused: new Set(), bytes: [] } };
-  const now = () => performance.now();
-  const relay = (name, src, dst) => {
-    const d = dirs[name];
-    src.on("data", (buf) => {
-      const t = now();
-      d.bytes.push([t, buf.length]);
-      const rate = st.rate ? (name === "down" ? st.rate : st.rate / 2) : Infinity;
-      const dep = Math.max(t, d.last) + buf.length / rate;
-      d.last = dep;
-      const wait = dep + st.half - t;
-      if (wait <= 0.5) dst.write(buf);
-      else setTimeout(() => { if (!dst.destroyed) dst.write(buf); }, wait);
-      if (st.rate && dep - t > st.queue && !d.paused.has(src)) { src.pause(); d.paused.add(src); }
-    });
-    src.on("end", () => setTimeout(() => dst.end(), Math.max(0, d.last + st.half - now()) + 1));
-    src.on("error", () => dst.destroy());
-    src.on("close", () => d.paused.delete(src));
-  };
-  const server = net.createServer((client) => {
-    const up = net.connect(PORT, "127.0.0.1");
-    client.setNoDelay(true); up.setNoDelay(true);
-    relay("up", client, up); relay("down", up, client);
-    up.on("error", () => client.destroy()); client.on("error", () => up.destroy());
-  });
-  const resume = setInterval(() => {
-    const t = now();
-    for (const d of Object.values(dirs)) if (d.last - t < st.queue / 2) { for (const s of d.paused) s.resume(); d.paused.clear(); }
-  }, 5);
-  return {
-    listen: () => new Promise((r, j) => { server.once("error", j); server.listen(LINE_PORT, "127.0.0.1", r); }),
-    set(spec) {
-      if (spec === "off") Object.assign(st, { rate: 0, half: 0, queue: 0 });
-      else { const [kbps, rtt, queue] = spec.split(":").map(Number); Object.assign(st, { rate: kbps / 8, half: (rtt || 0) / 2, queue: queue || 250 }); }
-    },
-    /** ms of bytes waiting on the way down (a game message sent now waits this long) */
-    backlog: () => Math.max(0, dirs.down.last - now()),
-    downBytes: (from, to) => dirs.down.bytes.reduce((s, [t, n]) => (t >= from && t < to ? s + n : s), 0),
-    close: () => { clearInterval(resume); server.close(); for (const d of Object.values(dirs)) d.bytes.length = 0; },
-  };
-})();
+// ---- 2. the shared line: one queue per direction for every connection (shared-line.mjs) ----
+const line = sharedLine(LINE_PORT, PORT);
 
 // ---- 3. production server, throwaway save, own empty settings file ----
 fs.rmSync(path.dirname(SAVE), { recursive: true, force: true });

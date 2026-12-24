@@ -20,6 +20,7 @@
 //   node tools/e2e/first-entry-measure.mjs --build --out <dir>
 //   node tools/e2e/first-entry-measure.mjs --dist <dir> --out <dir> --rounds 2 --net 1600:300
 // Options: --port 2667 · --net 24000:60 (kbps:ms, upload half; "off" = not slowed) · --cpu 1 · --size 1280x720
+//          --line 24000:60:250 (one shared line through a proxy on --line-port 5174, replaces --net) · --server-env "NEAR_MONSTERS=1"
 //          --name-s 10 · --stand-s 10 · --meadow-s 4 · --timeout 180 (s per step) · --switches "HOLLOWWOOD,…" (map
 //          switches UPCLASS_<name>=1; set them like the online game's settings) · --save <…/upclass-first-entry/save.sqlite>
 //          · --chrome <path> · --keep-profiles
@@ -32,6 +33,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { sharedLine } from "./shared-line.mjs";
 
 const REPO = fileURLToPath(new URL("../..", import.meta.url));
 const args = process.argv.slice(2);
@@ -39,7 +41,13 @@ const opt = (n, f) => { const i = args.indexOf(`--${n}`); return i >= 0 && args[
 const FORBIDDEN = [2567, 5173, 8080, 8096, 8097, 18799];
 const PORT = Number(opt("port", "2667"));
 if (FORBIDDEN.includes(PORT) || !(PORT > 1024 && PORT < 65536)) { console.error("Use your own port (not 2567/5173/8080/8096/8097/18799)."); process.exit(2); }
-const ORIGIN = `http://127.0.0.1:${PORT}`;
+// (G9.92) --line kbps:rttMs:queueMs: one shared line for every connection through a local proxy (shared-line.mjs) instead of
+// Chrome's per-target emulation (--net), which slows the page and each worker on its own and may skip the decode worker
+const LINE = opt("line", ""), LINE_PORT = Number(opt("line-port", "5174"));
+if (LINE && (FORBIDDEN.includes(LINE_PORT) || !(LINE_PORT > 1024 && LINE_PORT < 65536))) { console.error("Use your own line port."); process.exit(2); }
+const SERVER = `http://127.0.0.1:${PORT}`;
+const GAME_PORT = LINE ? LINE_PORT : PORT;
+const ORIGIN = `http://127.0.0.1:${GAME_PORT}`;
 const OUT = path.resolve(opt("out", path.join(os.tmpdir(), `upclass-first-entry-${Date.now()}`)));
 const DIST = path.resolve(opt("dist", path.join(OUT, "dist")));
 const BUILD = args.includes("--build");
@@ -93,6 +101,8 @@ Object.assign(env, {
   UPCLASS_ACCOUNTS: "1", UPCLASS_NOVICE_ENTRY: "1", UPCLASS_TUTORIAL: "1",
 });
 for (const s of SWITCHES) env[`UPCLASS_${s}`] = "1";
+// --server-env "NEAR_MONSTERS=1": room switches like the online game's settings (each becomes UPCLASS_<name>)
+for (const kv of opt("server-env", "").split(",").filter(Boolean)) { const [k, val = "1"] = kv.split("="); env[`UPCLASS_${k}`] = val; }
 const srvLog = fs.openSync(path.join(OUT, "server.log"), "w");
 const server = spawn(process.execPath, [path.join(REPO, "tools/beta-start.mjs"), "--no-build"], { cwd: REPO, env, stdio: ["ignore", srvLog, srvLog] });
 started.add(server.pid);
@@ -101,10 +111,12 @@ server.on("exit", (c) => { serverExit = c; });
 for (let t = Date.now(); ; await sleep(500)) {
   if (serverExit !== undefined) { console.error("server stopped: see", path.join(OUT, "server.log")); process.exit(1); }
   if (Date.now() - t > 120_000) { console.error("server did not answer in 120 s"); cleanup(); process.exit(1); }
-  const ok = await fetch(ORIGIN + "/").then((r) => r.ok, () => false);
+  const ok = await fetch(SERVER + "/").then((r) => r.ok, () => false);
   if (ok) break;
 }
-log("server up on", ORIGIN);
+const line = LINE ? sharedLine(LINE_PORT, PORT) : undefined;
+if (line) { await line.listen(); line.set(LINE); }
+log("server up on", SERVER, line ? `· page and game through the shared line ${LINE} on ${ORIGIN}` : "");
 
 // ---- 3. Chrome through DevTools (page + decode worker sessions) ----
 const freePort = () => new Promise((res, rej) => { const s = net.createServer(); s.unref(); s.on("error", rej); s.listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => res(port)); }); });
@@ -113,9 +125,9 @@ const chrome = [opt("chrome", process.env.CHROME_PATH), "C:/Program Files/Google
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome"].filter(Boolean).find((p) => fs.existsSync(p));
 if (!chrome) { console.error("Chrome not found: pass --chrome <path>"); cleanup(); process.exit(2); }
 const GL = process.platform === "win32" ? ["--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
-const BLOCK = FORBIDDEN.flatMap((p) => [`*://*:${p}/*`, `*://*:${p}`]);
+const BLOCK = [...FORBIDDEN, ...(LINE ? [PORT] : [])].flatMap((p) => [`*://*:${p}/*`, `*://*:${p}`]);
 const [KBPS, LAT] = NET === "off" ? [0, 0] : NET.split(":").map(Number);
-const CONDITIONS = NET === "off" ? { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }
+const CONDITIONS = NET === "off" || LINE ? { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }
   : { offline: false, latency: LAT, downloadThroughput: (KBPS * 1000) / 8, uploadThroughput: (KBPS * 500) / 8 };
 
 async function openChrome(profile) {
@@ -214,7 +226,7 @@ const MB = (n) => Math.round((n / 1e6) * 100) / 100;
 async function runOne(v, round) {
   const name = `${v.label}-r${round}`, dir = path.join(OUT, name);
   fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
-  const q = new URLSearchParams(v.query); q.set("mute", "1"); q.set("port", String(PORT));
+  const q = new URLSearchParams(v.query); q.set("mute", "1"); q.set("port", String(GAME_PORT));
   const query = q.toString();
   const c = await openChrome(path.join(dir, "profile"));
   const reqs = new Map(), done = [];
@@ -232,10 +244,10 @@ async function runOne(v, round) {
       r.end = Date.now(); r.bytes = p.encodedDataLength ?? 0; if (m.method === "Network.loadingFailed") r.failed = p.canceled ? "canceled" : p.errorText; done.push(r);
     }
   });
-  const result = { run: name, variant: v.label, query: v.query, net: NET, cpu: CPU, size: `${VW}x${VH}`, versioned };
+  const result = { run: name, variant: v.label, query: v.query, net: LINE ? `line ${LINE}` : NET, cpu: CPU, size: `${VW}x${VH}`, versioned };
   try {
     // sign up with a throwaway account (local server only), straight to the character page with this run's query
-    await c.send("Page.navigate", { url: `${ORIGIN}/account.html?port=${PORT}&next=${encodeURIComponent("/characters.html?" + query)}` });
+    await c.send("Page.navigate", { url: `${ORIGIN}/account.html?port=${GAME_PORT}&next=${encodeURIComponent("/characters.html?" + query)}` });
     await c.until("sign-up page", SIGNIN);
     const user = "fe" + randomBytes(5).toString("hex"), pass = randomBytes(12).toString("base64url");
     await c.ev(`(() => { document.querySelector("#register").click();
@@ -340,6 +352,7 @@ try {
     for (const v of order) rows.push(await runOne(v, round));
   }
 } finally {
+  line?.close();
   cleanup();
 }
 fs.writeFileSync(path.join(OUT, "rows.json"), JSON.stringify(rows, null, 2));
