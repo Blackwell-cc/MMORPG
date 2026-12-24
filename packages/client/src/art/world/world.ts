@@ -20,6 +20,7 @@ import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { DropGlowPainter, dropGlowTier, type DropTier } from "./drop-glow.ts";
 import { drawElement, monsterCaption, monsterLevelCaption, monsterNameColor } from "./monster-mark.ts";
 import { LABEL_LAYOUT, MonsterLabelLayout, type LabelBox, type LabelCandidate, type LabelMode } from "../../logic/monster-labels.ts";
+import { liftNumber, type NumberBox } from "../../logic/number-lift.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { MoonRipples } from "./paint-moon.ts";
 import { paintWind } from "./paint-wind.ts";
@@ -341,6 +342,8 @@ export class ArtWorld implements WorldRenderer {
   private readonly labelLayout = new MonsterLabelLayout();
   private readonly labelWidths = new Map<string, number>();
   labelModes = new Map<string, LabelMode>();
+  /** (G15.42) ตัวที่ลดป้ายและหลอดลงเท้าในเฟรมล่าสุด (ใช้หาที่เลขดาเมจหลบ) */
+  private loweredNow: ReadonlySet<SlimeView> = new Set();
   /** (แชมป์ G10.19) เครื่องหมายเควสปัจจุบัน และกรอบคลิกของมันในพิกัดโลก (วัดตอนวาด) */
   private questMarkSpec?: { npcId: string; kind: QuestMarkKind };
   private readonly townTagBounds: PlateBounds[] = [];
@@ -983,6 +986,12 @@ export class ArtWorld implements WorldRenderer {
       const close = hero && this.isRanged(hero.id) && Math.abs(x-hero.x) < 86 && Math.abs(y-hero.y) < 115;
       const lane = hero && this.mark.numberLane(spec.targetId,x,y,hero,this.labelZoom);
       const readout = lane ?? (close ? hero.x + (x < hero.x ? -82 : 82) : undefined);
+      // (G15.42) เลขเริ่มเหนือป้ายชื่อ หลอดเลือด คำ BREAK ของตัวนี้และตัวข้าง ๆ (ฝูงที่โดนพร้อมกัน) · ไม่แก้ตัววาดของ Codex:
+      // ตัววาดตั้งเลขที่ x + 18, y − 96 (คริ: กว้าง 96 สูง 51 · ปกติ 48 × 31) จึงส่ง numberY ที่ยกแล้วแทน
+      const boxes = this.numberObstacles(now, x, 220);
+      const painterX = (hero && this.isRanged(hero.id) && readout !== undefined ? readout - 18 : x) + 18;
+      const hpW = spec.critical ? 96 : 48, hpH = spec.critical ? 51 : 31;
+      const hpBase = liftNumber(painterX, y - 96, hpW, hpH, boxes);
       if (showMain) {
         this.effects.push({
           type: "hit",
@@ -994,14 +1003,24 @@ export class ArtWorld implements WorldRenderer {
           time: now,
           damage: part.hp,
           ...(readout !== undefined ? { numberX: readout - 18 } : {}),
+          ...(hpBase < y - 96 ? { numberY: hpBase + 96 } : {}),
           x,
           y,
           id: spec.targetId ?? "",
           angle,
         });
       }
-      if (part.shield > 0) this.shieldNumbers.push({ time: now, x: readout === undefined ? x : readout + 26, y, amount: part.shield });
-      if (part.bonusPct > 0 && part.hp > 0) this.bonusTags.push({ time: now, x: lane === undefined ? x : lane - 58, y: lane === undefined ? y : y-38, pct: part.bonusPct });
+      // (G15.42) เลขโล่สีเทาวาดที่ x − 26, y − 86 (24 px) · ป้ายโบนัสที่ x + 58, y − 112 (18 px) ซึ่งซ้อนแนวนอนกับเลข HP จึงหลบเลข HP ด้วย
+      if (part.shield > 0) {
+        const sx = readout === undefined ? x : readout + 26;
+        this.shieldNumbers.push({ time: now, x: sx, y: liftNumber(sx - 26, y - 86, 40, 20, boxes) + 86, amount: part.shield });
+      }
+      if (part.bonusPct > 0 && part.hp > 0) {
+        const bx = lane === undefined ? x : lane - 58;
+        const by = lane === undefined ? y : y - 38;
+        const mine = showMain ? [...boxes, { x: painterX - hpW / 2, y: hpBase - hpH, w: hpW, h: hpH }] : boxes;
+        this.bonusTags.push({ time: now, x: bx, y: liftNumber(bx + 58, by - 112, 56, 16, mine) + 112, pct: part.bonusPct });
+      }
       if (this.shieldNumbers.length > 24) this.shieldNumbers.shift();
       if (this.bonusTags.length > 24) this.bonusTags.shift();
       // ภาพค้างชั่วครู่ตอนท่าโดนครั้งแรก ใช้เวลา hitStopMs จากตารางท่า (ภาพเท่านั้น)
@@ -1032,12 +1051,14 @@ export class ArtWorld implements WorldRenderer {
         if (this.shieldNumbers.length > 24) this.shieldNumbers.shift();
         if (!spec.amount) return;
       }
+      // (G15.42) เลข "−N" ของ Codex (paintWarriorHurt) วาดที่ y − 93 ขนาด 42 px ทับป้ายชื่อตัวเอง: ส่ง y ที่ยกพ้นป้ายชื่อและป้ายมอนข้าง ๆ
+      const hurtBase = liftNumber(readout, p.y - 93, 80, 32, this.numberObstacles(now, readout, 200));
       p.hurt = {
         time: now,
         angle,
         amount: spec.amount,
         x: readout,
-        y: p.y,
+        y: hurtBase + 93,
         contactX: from ? (from.x + p.x) / 2 - 3 : p.x,
         contactY: p.y - 37,
       };
@@ -1584,6 +1605,7 @@ export class ArtWorld implements WorldRenderer {
     const local = this.selfView();
     const mage = local && this.isRanged(local.id) ? local : undefined;
     const lowered = new Set<SlimeView>();
+    this.loweredNow = lowered;
     for (const m of this.monsters.values()) {
       if (mage && !m.hidden && m.hp > 0 && !m.stunLook(now) &&
           Math.abs(m.x - mage.x) < 79 && m.y >= mage.y - 8 && m.y < mage.y + 116) {
@@ -1626,7 +1648,12 @@ export class ArtWorld implements WorldRenderer {
     const mobs = [...this.monsters.values()].map((m) => [m, { visible: !m.hidden && !(m.targeted && lowered.has(m)), x: m.x, y: m.y }]);
     // (G15.16) สวิตช์ "แสดงตัวเลขความเสียหาย" ในหน้าตั้งค่า หมวดหน้าจอ: ปิด = ไม่วาดเลขดาเมจ เลขโล่ และป้ายโบนัส
     if (displaySettings.on("damageNumbers")) {
-      const numbers = mage ? this.effects.map(e => typeof e.numberX === "number" ? { ...e, x: e.numberX } : e) : this.effects;
+      // (G15.42) numberY = จุดโดนที่ยกให้เลขพ้นป้ายชื่อ (เฉพาะตำแหน่งเลข ประกายยังอยู่ที่ตัวมอน)
+      const numbers = this.effects.map(e => {
+        const nx = mage && typeof e.numberX === "number" ? e.numberX : undefined;
+        const ny = typeof e.numberY === "number" ? e.numberY : undefined;
+        return nx === undefined && ny === undefined ? e : { ...e, ...(nx !== undefined ? { x: nx } : {}), ...(ny !== undefined ? { y: ny } : {}) };
+      });
       paintNumbers(ctx, numbers, now, CALM, mobs);
       this.drawShieldNumbers(ctx, now);
     }
@@ -2365,6 +2392,51 @@ export class ArtWorld implements WorldRenderer {
       shrinkS: LABEL_LAYOUT.shrinkS,
       growS: LABEL_LAYOUT.growS,
     });
+  }
+
+  /**
+   * (G15.42 แชมป์ 25 ธ.ค. 2026) กรอบที่เลขดาเมจหลบ (หน่วยเดโม) ในระยะแนวนอน reach จาก x:
+   * ป้ายชื่อมอนตามที่วาดเฟรมล่าสุด (เต็มหรือ "Lv. N") หลอดเลือด คำ BREAK ตอนสตัน และป้ายชื่อผู้เล่น
+   */
+  private numberObstacles(now: number, x: number, reach: number): NumberBox[] {
+    const out: NumberBox[] = [];
+    const s = this.labelZoom > 0 ? 1 / this.labelZoom : 1;
+    const names = displaySettings.on("targetName");
+    for (const [id, m] of this.monsters) {
+      if (m.hidden || m.hp <= 0 || Math.abs(m.x - x) > reach) continue;
+      const below = this.loweredNow.has(m);
+      const stun = m.stunLook(now);
+      // หลอด (slime.ts drawBar: กว้าง 70 กรอบ ±3 สูง 16 + 6 เมื่อมีโล่) · สตัน = ใต้เท้า · ตัวที่ลดป้ายลงเท้า = เลื่อนลง barOffset + 34
+      const barY = stun ? m.y + 52 : below ? m.y + 34 : m.y - m.barOffset();
+      out.push({ x: m.x - 38, y: barY - 3, w: 76, h: 16 + (m.shieldMax > 0 ? 6 : 0) });
+      if (names) {
+        const spec = this.monsterLabelSpec(m, now, below);
+        if (spec) {
+          const short = this.labelModes.get(id) === "short" ? monsterLevelCaption(m.typeId, m.level) : "";
+          const w = (short ? this.labelWidth(this.ctx, short, spec.size) : this.labelWidth(this.ctx, spec.caption, spec.size) + spec.icon + 3 / UNIT) * s;
+          const h = spec.icon * s;
+          out.push({ x: m.x - w / 2, y: spec.at - h / 2, w, h });
+        }
+      }
+      // คำ BREAK (break-fx.mjs ของ Codex): กลางตัว − 107 หน่วยภาพ กว้าง 132 สูง 30 ย่อขยาย max(0.75, สูง/95) · เผื่อจังหวะเด้ง
+      if (stun) {
+        const bh = m.bodyHeight();
+        const z = Math.max(0.75, bh / 95);
+        const cy = m.y - bh * 0.52 - 107 * z;
+        out.push({ x: m.x - 75 * z, y: cy - 18 * z, w: 150 * z, h: 36 * z });
+      }
+    }
+    if (displaySettings.on("playerNames")) {
+      // สูตรเดียวกับ drawNameplates: ขอบล่าง −132 สูง 38 (+8 หลอดมานาตัวเรา) กว้างอย่างน้อย 103 · ระยะยกของเฟรมก่อน
+      const k = 1 / UNIT;
+      for (const p of this.players.values()) {
+        if (Math.abs(p.x - x) > reach) continue;
+        const w = Math.max(103 * k, this.labelWidth(this.ctx, nameplateText(p), 18 * k) + 10 * k) * s;
+        const h = (38 + (p.isSelf && overheadMpFraction(this.ownMp) !== undefined ? 8 : 0)) * k * s;
+        out.push({ x: p.x - w / 2, y: p.y - 132 * k - (this.plateLiftOf.get(p) ?? 0) - 38 * k * s, w, h });
+      }
+    }
+    return out;
   }
 
   /** ป้ายเต็ม = ไอคอนธาตุ + เลเวล + ชื่อ · ป้ายสั้น (G15.40) = "Lv. N" สีตามระดับอันตรายเหมือนป้ายเต็ม */

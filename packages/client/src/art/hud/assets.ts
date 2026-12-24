@@ -148,6 +148,7 @@ function hudCss(): string {
 .ahud-tracker-title{display:flex;align-items:center;gap:7px;font-weight:600;font-size:16px;color:#164239;white-space:nowrap;min-width:0}
 .ahud-tracker-title img{width:23px;height:23px;flex:none}
 .ahud-tracker-title span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ahud-new{flex:none;display:grid;place-items:center;box-sizing:border-box;width:38px;height:20px;border:2px solid #5c1d10;border-radius:7px;background:linear-gradient(#f0773f,#bf3b1d);box-shadow:inset 0 0 0 1px #ffc58f,0 1px 0 #3a1208;color:#fff3cf;font:600 11px/1 Prompt,Tahoma,sans-serif;font-style:normal;letter-spacing:.06em;text-shadow:0 1px 0 #5c1d10}
 .ahud-tracker-line{display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap;min-width:0}
 .ahud-tracker-line>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .ahud-tracker-line b{display:flex;align-items:center;gap:3px;font-weight:600;color:#39291f;flex:none}

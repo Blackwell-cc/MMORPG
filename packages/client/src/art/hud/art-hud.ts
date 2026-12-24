@@ -863,7 +863,7 @@ export class ArtHud implements HudView {
 
   setQuests(lines: QuestLine[]): void {
     // (G10.19) ชื่อ เป้าหมาย และหน่วยอยู่ในคีย์ด้วย: ขั้นบทสอนติดกันที่เป็น 0 / 1 ทั้งคู่ยังเปลี่ยนข้อความ (V110)
-    const key = JSON.stringify(lines.map((l) => [l.questId, l.title, l.objective, l.progress, l.goal, l.completed, l.unit ?? ""]));
+    const key = JSON.stringify(lines.map((l) => [l.questId, l.title, l.objective, l.progress, l.goal, l.completed, l.unit ?? "", l.fresh ? 1 : 0]));
     if (key === this.questKey) return;
     this.questKey = key;
     if (lines.length === 0) {
@@ -874,9 +874,14 @@ export class ArtHud implements HudView {
     const rows: HTMLElement[] = [];
     for (const q of lines) {
       const title = el("div", "ahud-tracker-title");
-      const notice = el("img", "", title);
-      notice.alt = "";
-      notice.src = questArt(QUEST_UI.notice);
+      if (q.fresh) {
+        // (G15.41 แชมป์ 25 ธ.ค. 2026) เควสที่เพิ่งขึ้นเอง: ป้าย NEW แทนไอคอนประกาศ (ข้างไอคอนจะดันชื่อจนถูกตัด) · สูงไม่เกินไอคอน แถวจึงสูงเท่าเดิม
+        el("i", "ahud-new", title).textContent = TH.town.questNew;
+      } else {
+        const notice = el("img", "", title);
+        notice.alt = "";
+        notice.src = questArt(QUEST_UI.notice);
+      }
       el("span", "", title).textContent = q.title;
       const row = el("div", q.completed ? "ahud-tracker-line done" : "ahud-tracker-line");
       el("span", "", row).textContent = q.objective;
