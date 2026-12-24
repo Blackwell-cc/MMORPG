@@ -39,7 +39,8 @@ export type LabelLayoutOptions = {
 /** ค่าบนจอเป็นพิกเซล CSS · world.ts แปลงเป็นหน่วยของตัวเอง */
 // (ลองในทุ่งใบอ่อน 25 ธ.ค. ฝูง 26 ตัว 20 วิ) รอสลับเท่ากัน 0.35 วิ: สลับซ้ำเร็วสุด 684 ms · 0.5 วิ: ไม่กระพริบแต่ป้ายเต็มทับกันนานถึงครึ่งวินาที
 // จึงหดเร็ว 0.15 วิ ขยายช้า 0.6 วิ และต้องว่าง 8 px ก่อนขยาย
-export const LABEL_LAYOUT = { gapPx: 8, keepPx: 3, keepBonusPx: 40, shrinkS: 0.15, growS: 0.6 } as const;
+// (G15.40 รอบ 2) ป้ายที่ย้ายลงใต้เท้าขยับไกล (~117 หน่วยเดโม) กว่าการหดป้าย: ลงเร็ว 0.15 วิเท่าการหด แต่ขึ้นหลังว่าง 1 วิ (ขยาย 0.6 วิ)
+export const LABEL_LAYOUT = { gapPx: 8, keepPx: 3, keepBonusPx: 40, shrinkS: 0.15, growS: 0.6, dropS: 0.15, raiseS: 1 } as const;
 
 /** a ทับ b · pad บวก = ต้องห่างเพิ่ม · pad ลบ = ต้องทับลึกกว่านั้นทั้งสองแกน */
 export function boxesHit(a: LabelBox, b: LabelBox, pad: number): boolean {
@@ -74,6 +75,40 @@ export class MonsterLabelLayout {
       next.set(c.id, st);
       out.set(c.id, st.mode);
       placed.push(st.mode === "full" ? full : { x: c.x - c.short / 2, y: c.y - c.h / 2, w: c.short, h: c.h });
+    }
+    this.state = next;
+    return out;
+  }
+}
+
+/**
+ * (G15.40 รอบ 2 แชมป์ 25 ธ.ค. 2026) มอนยืนชิดหลังผู้เล่น ป้ายบนหัวมอนตกใต้ป้ายชื่อผู้เล่นพอดี
+ * (เหลือ "Lv. N" ก็ยังทับ หรือเป็นตัวที่เล็งซึ่งได้ป้ายเต็มเสมอ): ย้ายป้ายนั้นลงใต้เท้ามอนแบบตัวที่สตัน · หลอดเลือดอยู่ที่เดิม
+ * ไม่เด้งขึ้นลงตอนมอนขยับ: ลงเมื่อทับจริงเกิน keep ต่อเนื่อง dropS · ขึ้นเมื่อที่บนหัวว่างเผื่อ gap ต่อเนื่อง raiseS
+ */
+export type DropCandidate = {
+  id: string;
+  /** กรอบป้ายที่ตำแหน่งบนหัว (ความกว้างตามที่จะวาด: ตัวที่เล็ง/เมาส์ชี้ = ป้ายเต็ม · ตัวอื่น = "Lv. N") */
+  box: LabelBox;
+};
+export type LabelDropOptions = { gap: number; keep: number; dropS: number; raiseS: number };
+
+export class LabelDrop {
+  private state = new Map<string, { down: boolean; since: number }>();
+
+  /** id ที่ป้ายอยู่ใต้เท้า · plates = ป้ายชื่อผู้เล่น · ตัวที่ไม่อยู่ในรายการ (สตัน หลอดลงเท้าอยู่แล้ว ออกจอ) ลืมสถานะ */
+  update(cands: readonly DropCandidate[], plates: readonly LabelBox[], now: number, o: LabelDropOptions): Set<string> {
+    const prev = this.state;
+    const next = new Map<string, { down: boolean; since: number }>();
+    const out = new Set<string>();
+    for (const c of cands) {
+      const was = prev.get(c.id);
+      const want = plates.some((p) => boxesHit(c.box, p, was?.down ? o.gap : -o.keep));
+      let st = was;
+      if (!was || want === was.down) st = { down: want, since: now };
+      else if (now - was.since >= (want ? o.dropS : o.raiseS)) st = { down: want, since: now };
+      next.set(c.id, st!);
+      if (st!.down) out.add(c.id);
     }
     this.state = next;
     return out;

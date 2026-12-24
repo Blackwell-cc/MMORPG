@@ -19,7 +19,7 @@ import { getMove } from "@upclass/shared/data/moves.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { DropGlowPainter, dropGlowTier, type DropTier } from "./drop-glow.ts";
 import { drawElement, monsterCaption, monsterLevelCaption, monsterNameColor } from "./monster-mark.ts";
-import { LABEL_LAYOUT, MonsterLabelLayout, type LabelBox, type LabelCandidate, type LabelMode } from "../../logic/monster-labels.ts";
+import { LABEL_LAYOUT, LabelDrop, MonsterLabelLayout, type LabelBox, type LabelCandidate, type LabelMode } from "../../logic/monster-labels.ts";
 import { liftNumber, type NumberBox } from "../../logic/number-lift.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { MoonRipples } from "./paint-moon.ts";
@@ -340,6 +340,9 @@ export class ArtWorld implements WorldRenderer {
   private labelZoom = 1;
   /** (G15.40) ป้ายมอนในฝูง: เลือกป้ายเต็มหรือ "Lv. N" ต่อตัว (logic/monster-labels.ts) · labelModes อ่านได้จากเทสต์ในเบราว์เซอร์ */
   private readonly labelLayout = new MonsterLabelLayout();
+  /** (G15.40 รอบ 2) ป้ายมอนที่ย้ายลงใต้เท้าเพราะจะทับป้ายชื่อผู้เล่น (id ของเฟรมล่าสุด) */
+  private readonly labelDrop = new LabelDrop();
+  private droppedLabels: ReadonlySet<string> = new Set();
   private readonly labelWidths = new Map<string, number>();
   labelModes = new Map<string, LabelMode>();
   /** (G15.42) ตัวที่ลดป้ายและหลอดลงเท้าในเฟรมล่าสุด (ใช้หาที่เลขดาเมจหลบ) */
@@ -1626,9 +1629,12 @@ export class ArtWorld implements WorldRenderer {
       }
       this.labelModes = this.layoutMonsterLabels(ctx, shown, now, lowered, local);
       ctx.save();
-      for (const [id, m] of shown) this.drawMonsterLabel(ctx, m, now, lowered.has(m), this.labelModes.get(id) ?? "full");
+      for (const [id, m] of shown) this.drawMonsterLabel(ctx, m, now, lowered.has(m) || this.droppedLabels.has(id), this.labelModes.get(id) ?? "full");
       ctx.restore();
-    } else this.labelModes = new Map();
+    } else {
+      this.labelModes = new Map();
+      this.droppedLabels = new Set();
+    }
     this.drawTownTags(ctx, view, now);
     this.gateSigns = [];
     if ((village || meadow) && gatePlayer) {
@@ -2363,14 +2369,20 @@ export class ArtWorld implements WorldRenderer {
     let hover: string | undefined;
     let hoverD = Infinity;
     const cands: LabelCandidate[] = [];
+    // (G15.40 รอบ 2) ที่ใต้เท้าของตัวที่ย้ายป้ายลงได้: ไม่สตัน (ป้ายอยู่ใต้หลอดที่เท้าแล้ว) และหลอดไม่ได้ลงเท้าอยู่แล้ว (ตัวที่วิ่งมาบังหน้าเมจ)
+    const feet = new Map<string, number>();
     for (const [id, m] of shown) {
       const spec = this.monsterLabelSpec(m, now, lowered.has(m));
       if (!spec) continue;
       const full = (this.labelWidth(ctx, spec.caption, spec.size) + spec.icon + 3 / UNIT) * s;
       const short = this.labelWidth(ctx, monsterLevelCaption(m.typeId, m.level) || spec.caption, spec.size) * s;
       const h = spec.icon * s;
+      const low = !lowered.has(m) && !m.stunLook(now) ? this.monsterLabelSpec(m, now, true)?.at : undefined;
+      if (low !== undefined) feet.set(id, low);
       const body = Math.hypot(mx - m.x, my - (m.y - toDemo(28)));
-      const onLabel = Math.abs(mx - m.x) <= full / 2 && Math.abs(my - spec.at) <= h / 2;
+      // ป้ายที่ลงเท้าแล้ว: เมาส์บนป้ายที่เท้าหรือที่เดิมบนหัวก็นับ (เมาส์ค้างที่เดิมไม่ทำให้ป้ายเด้งขึ้นลง)
+      const on = (at: number): boolean => Math.abs(mx - m.x) <= full / 2 && Math.abs(my - at) <= h / 2;
+      const onLabel = on(spec.at) || (low !== undefined && this.droppedLabels.has(id) && on(low));
       if ((onLabel || body < toDemo(44)) && body < hoverD) { hover = id; hoverD = body; }
       cands.push({ id, x: m.x, y: spec.at, full, short, h, rank: local ? Math.hypot(m.x - local.x, m.y - local.y) : 0, pinned: m.targeted });
     }
@@ -2381,10 +2393,17 @@ export class ArtWorld implements WorldRenderer {
       const k = 1 / UNIT;
       for (const p of this.players.values()) {
         const w = Math.max(103 * k, this.labelWidth(ctx, nameplateText(p), 18 * k) + 10 * k) * s;
-        const h = 38 * k * s;
-        reserved.push({ x: p.x - w / 2, y: p.y - 132 * k - (this.plateLiftOf.get(p) ?? 0) - h, w, h });
+        // (G15.40 รอบ 2) รวมหลอดมานาใต้ชื่อตัวเรา (+8) เหมือน drawNameplates
+        const h = (38 + (p.isSelf && overheadMpFraction(this.ownMp) !== undefined ? 8 : 0)) * k * s;
+        reserved.push({ x: p.x - w / 2, y: p.y - 132 * k - (this.plateLiftOf.get(p) ?? 0) - 38 * k * s, w, h });
       }
     }
+    // (G15.40 รอบ 2) ป้ายที่จะอยู่ใต้ป้ายชื่อผู้เล่นแม้เหลือ "Lv. N" (ตัวที่เล็ง/เมาส์ชี้ = ป้ายเต็ม) ย้ายลงใต้เท้า แล้วค่อยจัดเต็ม/สั้นที่ตำแหน่งใหม่
+    this.droppedLabels = this.labelDrop.update(cands.filter((c) => feet.has(c.id)).map((c) => {
+      const w = c.pinned ? c.full : c.short;
+      return { id: c.id, box: { x: c.x - w / 2, y: c.y - c.h / 2, w, h: c.h } };
+    }), reserved, now, { gap: LABEL_LAYOUT.gapPx * px, keep: LABEL_LAYOUT.keepPx * px, dropS: LABEL_LAYOUT.dropS, raiseS: LABEL_LAYOUT.raiseS });
+    for (const c of cands) if (this.droppedLabels.has(c.id)) c.y = feet.get(c.id)!;
     return this.labelLayout.layout(cands, reserved, now, {
       gap: LABEL_LAYOUT.gapPx * px,
       keep: LABEL_LAYOUT.keepPx * px,
@@ -2410,7 +2429,7 @@ export class ArtWorld implements WorldRenderer {
       const barY = stun ? m.y + 52 : below ? m.y + 34 : m.y - m.barOffset();
       out.push({ x: m.x - 38, y: barY - 3, w: 76, h: 16 + (m.shieldMax > 0 ? 6 : 0) });
       if (names) {
-        const spec = this.monsterLabelSpec(m, now, below);
+        const spec = this.monsterLabelSpec(m, now, below || this.droppedLabels.has(id));
         if (spec) {
           const short = this.labelModes.get(id) === "short" ? monsterLevelCaption(m.typeId, m.level) : "";
           const w = (short ? this.labelWidth(this.ctx, short, spec.size) : this.labelWidth(this.ctx, spec.caption, spec.size) + spec.icon + 3 / UNIT) * s;
