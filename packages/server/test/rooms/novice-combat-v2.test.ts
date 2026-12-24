@@ -13,6 +13,8 @@ import { ARCHER_BASIC, ARCHER_SEED, ARCHER_VOLLEY, SEED, VOLLEY } from "@upclass
 import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
 import { trialMageAttack, trialMageCooldownId } from "@upclass/shared/data/mage-541.ts";
 import { monsterArmorFactor } from "@upclass/shared/rules/novice.ts";
+import { higherMonsterDamagePct } from "@upclass/shared/data/group-combat.ts";
+import { SKILL_STUN_FALLBACK_MS } from "@upclass/shared/data/warrior.ts";
 import { createServer } from "../../src/app.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
 import { wrapNoviceLab } from "../../src/testing/novice-lab.ts";
@@ -246,11 +248,37 @@ test("G4.28 monster armor and penetration apply exactly once per hit (basic, vol
     assert.ok(high.pen >= 45 && high.pen <= 50, `penetration ${high.pen}`);
     const f = monsterArmorFactor(40, high.pen);
     assert.ok(f > 1.1, `armor factor ${f}`);
+    // (G3.10) a level-40 target is far above Lv 10: the higher-monster rule (applied after armor) takes its own share
+    const g = higherMonsterDamagePct(10, 40) / 100;
     const label = `${job} ${"skillId" in shot ? shot.skillId : "basic"}: ${JSON.stringify({ bare, armored })}`;
     assert.ok(bare.some(([, d]) => Math.round(d * f) !== Math.round(Math.round(d * f) * f)), `the numbers can tell once from twice: ${label}`);
-    assert.deepEqual(armored, bare.map(([i, d]) => [i, Math.round(d * f)]), label);
+    assert.deepEqual(armored, bare.map(([i, d]) => [i, Math.max(1, Math.round(Math.round(d * f) * g))]), label);
   }
   assert.equal(ARCHER_SEED.cooldownMs, 0);
+});
+
+test("G3.10 a monster more than 2 levels above a Novice-line character takes less damage and a shorter push stun", async () => {
+  const measure = async (level: number) => {
+    const h = await hero("novice", { added: { str: 40 }, stun: false, skills: { "novice.push": 1 } });
+    setLevel(h.m, level);
+    const basic = (await oneHit(h.room, h.p))[0]!.damage;
+    const moves = await chain(h.room, h.p, 1, () => ({ kind: "skill", skillId: "novice.push" }));
+    const push = h.p.hits.find((x) => x.actionId === moves[0]!.actionId && x.targetKind === "monster" && x.stunUntil);
+    assert.ok(push, "push lands and stuns");
+    const stunMs = h.m.def.shield?.stunMs ?? SKILL_STUN_FALLBACK_MS;
+    const out = { basic, pen: h.combat().penetrationPct ?? 0, stun: push.stunUntil! - moves[0]!.resolvesAt, stunMs };
+    await server.cleanup();
+    return out;
+  };
+  const bare = await measure(0);
+  for (const [level, pct] of [[12, 100], [13, 78], [15, 34], [40, 25]] as const) {
+    assert.equal(higherMonsterDamagePct(10, level), pct, `Lv 10 vs ${level}`);
+    const at = await measure(level);
+    const f = monsterArmorFactor(level, at.pen);
+    const armored = f === 1 ? bare.basic : Math.max(1, Math.round(bare.basic * f));
+    assert.equal(at.basic, pct === 100 ? armored : Math.max(1, Math.round(armored * pct / 100)), `basic vs level ${level}`);
+    assert.equal(at.stun, Math.round(at.stunMs * pct / 100), `push stun vs level ${level}`);
+  }
 });
 
 test("G4.28 mage 541 spells: cast speed shortens hit time and cooldown through the haste factor, no rate", async () => {

@@ -9,7 +9,8 @@ export function bonusTier(rank: number) {
 export const WARRIOR_BONUS_RULES = {
   thrust: { distancePct: 20, contacts: 3, mp: 4 },
   sweep: { degrees: 190, interval: 3, wavePct: 80 },
-  cleave: { sidePct: 70, executeBelow: 30, executePct: 25 },
+  // (G3.9) ท่าดาบทุกท่าโดนตัวข้าง 70% แล้ว (data/group-combat.ts) · โบนัสระดับ 5 จึงขึ้นจาก 70 เป็น 90 ให้ยังมีผล
+  cleave: { sidePct: 90, executeBelow: 30, executePct: 25 },
   storm: { radiusPct: 15, hits: 4 },
   edge: { extra: 1, interval: 2 },
   bash: { breakPct: 25, mp: 5 },

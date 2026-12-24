@@ -3,11 +3,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SLIME_LEAF } from "../../src/data/slime.ts";
 import { applyShieldHit, isStunned, shieldHitKey, type MonsterShieldDef, type ShieldTarget } from "../../src/rules/monster-shield.ts";
+import { SHIELD_FLOW } from "../../src/data/group-combat.ts";
 
 const DEF: MonsterShieldDef = { max: 42, stunMs: 1150, bonusPct: 35 };
 const fresh = (): ShieldTarget => ({ hp: 120, shield: 42, stunUntil: 0 });
-const apply = (t: ShieldTarget, damage: number, at: number) => {
-  const r = applyShieldHit(t, DEF, damage, at);
+// เทสต์เดิม (README G6.10) ใช้ splitPct 100 = หักโล่ก่อนทั้งฮิตแบบก่อน G3.10 · กติกาใหม่อยู่ท้ายไฟล์
+const apply = (t: ShieldTarget, damage: number, at: number, splitPct = 100) => {
+  const r = applyShieldHit(t, DEF, damage, at, 0, splitPct);
   t.hp = r.hpAfter;
   t.shield = r.shieldAfter;
   t.stunUntil = r.stunUntil;
@@ -54,7 +56,7 @@ test("ฮิตที่ฆ่าล้างสตัน ดาเมจไม�
 
 test("ฆ่าทะลุโล่ในฮิตเดียว: นับโล่แตก แต่ไม่สตัน", () => {
   const t = { hp: 20, shield: 42, stunUntil: 0 };
-  const r = applyShieldHit(t, DEF, 74, 0);
+  const r = applyShieldHit(t, DEF, 74, 0, 0, 100);
   assert.deepEqual([r.absorbed, r.dealt, r.broke, r.killed, r.stunUntil, r.credit], [42, 20, true, true, 0, 62]);
 });
 
@@ -76,6 +78,28 @@ test("ไม่มีค่าโล่ = หัก HP ตรงแบบเด�
   }
   const dead = applyShieldHit({ hp: 0, shield: 42, stunUntil: 0 }, DEF, 18, 0);
   assert.deepEqual([dead.absorbed, dead.dealt, dead.killed], [0, 0, false]);
+});
+
+test("G3.10 ค่าตั้งต้น: ระหว่างมีโล่ ดาเมจลงโล่ 65% ลงเลือด 35% พร้อมกัน รวมเท่าฮิต", () => {
+  assert.equal(SHIELD_FLOW.splitPct, 65);
+  const t = fresh();
+  const a = applyShieldHit(t, DEF, 20, 0);
+  assert.deepEqual([a.absorbed, a.dealt, a.broke, a.shieldAfter, a.hpAfter, a.credit], [13, 7, false, 29, 113, 20]);
+  const b = applyShieldHit(t, DEF, 100, 0, 0, 0);
+  assert.deepEqual([b.absorbed, b.dealt, b.broke], [0, 100, false], "splitPct 0 = ลงเลือดทั้งหมด โล่ไม่ลด");
+});
+
+test("G3.10 โล่เหลือน้อยกว่าส่วนของโล่: ส่วนที่เหลือลงเลือด โล่แตก สตัน ฮิตถัดไปได้โบนัสเต็มฮิต", () => {
+  const t = { hp: 120, shield: 6, stunUntil: 0 };
+  const a = apply(t, 24, 2000, 65);
+  assert.deepEqual([a.absorbed, a.dealt, a.broke, a.stunUntil, a.credit], [6, 18, true, 3150, 24], "ส่วนโล่ 16 รับได้ 6 · เลือด 8 + 10");
+  const b = apply(t, 24, 2100, 65);
+  assert.deepEqual([b.absorbed, b.dealt, b.bonusPct], [0, 32, 35], "โล่ 0 = เข้าเลือดทั้งฮิต 24 × 1.35");
+});
+
+test("G3.10 ส่วนของเลือดฆ่าได้ทั้งที่โล่ยังเหลือ: ไม่นับโล่แตก ไม่สตัน", () => {
+  const r = applyShieldHit({ hp: 5, shield: 42, stunUntil: 0 }, DEF, 20, 0);
+  assert.deepEqual([r.absorbed, r.dealt, r.killed, r.broke, r.stunUntil, r.shieldAfter], [13, 5, true, false, 0, 29]);
 });
 
 test("รหัสฮิตแยกผู้ตี ท่า จังหวะ เป้า และรุ่นการเกิด", () => {

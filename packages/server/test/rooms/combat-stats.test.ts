@@ -181,7 +181,8 @@ test("G4.25 three classes break the same slime and earn identical Base and Job E
     await colyseus.cleanup();
     for(const role of ["mage","archer"] as const) {
       const {room} = await makeRoom(colyseus,{
-        slimes:[{x:1200,y:800}],spawn:{x:1000,y:800},monsterBreak:true,
+        // (G3.10) ฮิตแรกทำโล่แตกแบบหักโล่ก่อนทั้งฮิต (shieldSplitPct 100)
+        slimes:[{x:1200,y:800}],spawn:{x:1000,y:800},monsterBreak:true,shieldSplitPct:100,
         sight:emptyCollisionWorld(FIRST_MAP.width,FIRST_MAP.height)
       });
       const sdk = await colyseus.sdk.joinById(room.roomId,{
