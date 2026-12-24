@@ -164,7 +164,9 @@ test("G15.42 world.ts ส่งจุดเลขที่ยกแล้ว ไ
   assert.match(world, /const hurtBase = liftNumber\(readout, p\.y - 93, 80, 32, this\.numberObstacles\(now, readout, 200\)\);/);
   // กรอบที่หลบ: ชื่อตามโหมดที่วาด (G15.40) หลอด คำ BREAK ป้ายชื่อผู้เล่น
   const obstacles = /private numberObstacles\([\s\S]*?\n  \}\n/.exec(world)?.[0] ?? "";
-  assert.match(obstacles, /this\.labelModes\.get\(id\) === "short"/);
+  assert.match(obstacles, /place\?\.mode === "short"/);
+  assert.match(obstacles, /if \(names && place\?\.mode !== "hidden"\)/, "G15.43 ป้ายที่ซ่อนไม่นับ");
+  assert.match(obstacles, /y: \(place\?\.y \?\? spec\.at\) - h \/ 2/, "G15.43 ป้ายที่ย้ายลงหลบตามบรรทัดที่วาด");
   assert.match(obstacles, /m\.barOffset\(\)/);
   assert.match(obstacles, /m\.stunLook\(now\)/);
   assert.match(obstacles, /nameplateText\(p\)/);

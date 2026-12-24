@@ -288,7 +288,7 @@ test("G15.38 world.ts ส่งสีเป็นอาร์กิวเมน�
   assert.match(world, /v34Text\(ctx, caption, m\.x \+ offset, at, size, \(selected \? 4 : 3\) \/ UNIT, color\);/);
   assert.match(world, /v34Text\(ctx, caption, m\.x, at, size, \(selected \? 4 : 3\) \/ UNIT, color\);/);
   // ป้ายวาดลงแคนวาสของเฟรมโดยตรงในลูปมอน (ไม่มีภาพป้ายเก็บไว้ที่ต้องใส่สีในคีย์ · แคชแค่ความกว้างข้อความ)
-  assert.match(world, /for \(const \[id, m\] of shown\) this\.drawMonsterLabel\(ctx, m, now, lowered\.has\(m\) \|\| this\.droppedLabels\.has\(id\), this\.labelModes\.get\(id\) \?\? "full"\);/);
+  assert.match(world, /for \(const \[id, m\] of shown\) \{\n        const place = this\.labelPlaces\.get\(id\);\n        if \(place\?\.mode !== "hidden"\) this\.drawMonsterLabel\(ctx, m, now, lowered\.has\(m\), place\?\.mode \?\? "full", place\?\.y\);/);
   assert.doesNotMatch(world, /labelCache|labelKey/);
   const scene = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
   assert.match(scene, /import \{ setMonsterLabelLevel \} from "\.\.\/art\/world\/monster-mark\.ts";/);
