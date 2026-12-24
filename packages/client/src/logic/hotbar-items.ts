@@ -37,6 +37,13 @@ export const HOTBAR_ITEMS_KEY = "upclass.hotbarItems";
 export const HOTBAR_LAYOUT_KEY = "upclass.hotbar";
 /** (G2.12) ยาเริ่มต้นที่เติมช่อง 7 8 ไปแล้ว (รายการรหัสยา JSON) · ในเครื่องนี้ แบบเดียวกับแถบ */
 export const HOTBAR_STARTER_KEY = "upclass.hotbar.starterPotions";
+/**
+ * (G2.13) ช่องสกิลของผังที่เพิ่งออกไป (Warrior / Novice) ในเครื่องนี้ { ช่อง: รหัสสกิล } · แถบเก็บต่อเบราว์เซอร์
+ * เบราว์เซอร์เดียวมีหลายตัวละครคนละผัง: กลับมาผังเดิมได้ช่องเดิมคืน
+ */
+export const HOTBAR_TREE_KEY = (tree: "warrior" | "novice") => `upclass.hotbar.tree.${tree}`;
+/** (G2.13) ผังที่แถบนี้ใช้ล่าสุด: ตัวละครคนละผังเข้ามา = สลับผัง แม้แถบไม่มีสกิลของผังเดิมเหลือ */
+export const HOTBAR_TREE_LAST_KEY = "upclass.hotbar.tree.last";
 
 /**
  * สกิลที่อยู่ช่อง 1 ตอนเริ่ม · (G2.12 เจ้าของสั่ง 25 ธ.ค.) ฟันฉับ ของ Novice (ตัวละครใหม่เป็น Novice)
@@ -247,28 +254,98 @@ export class HotbarItems {
    *   ยังไม่มีฟันฉับบนแถบ = ฟันฉับลงช่องแรกที่เพิ่งว่าง (Novice เก่าที่สกิล Warrior ค้างในช่องได้ฟันฉับแทน)
    * ผัง Warrior กลับกัน: ฟันฉับ → ดาบกวาด โล่ผลัก → กระแทกโล่ · พักหายใจลึกเอาออก · ยังไม่มีดาบกวาด = ลงช่องแรกที่เพิ่งว่าง
    * ไม่ดู keepSkills (เกมเปลี่ยนให้ ไม่ใช่ผู้เล่นลากออก) · ไม่แตะยา · คืน true เมื่อแถบเปลี่ยน (บันทึกแล้ว)
+   * (G2.13 หัวหน้าสั่ง) แถบเก็บต่อเบราว์เซอร์ ไม่ใช่ต่อตัวละคร: Warrior กับ Novice ในเบราว์เซอร์เดียวเคยลบสกิลของกันจนเหลือแค่คู่ที่แปลงได้
+   *   ก่อนเอาสกิลของผังที่ออกไปออก: จำช่องสกิลของผังนั้นไว้ (HOTBAR_TREE_KEY ต่อผัง) · กลับเข้าผังเดิม: คืนสกิลที่จำไว้
+   *   เฉพาะช่องที่ว่าง สกิลที่ยังไม่อยู่บนแถบ และเรียนแล้วตาม ranks (ไม่รู้ ranks = ไม่ดูข้อนี้) · ไม่ทับของที่ผู้เล่นวางใหม่
+   *   สลับผังจริง = ผังล่าสุดที่จำไว้ (HOTBAR_TREE_LAST_KEY) ต่างจากตอนนี้ · ไม่เคยจำ (แถบก่อน G2.13) = มีสกิลของอีกผังบนแถบ
+   *   สกิลที่ผู้เล่นเอาออกเองในผังเดียวกันไม่กลับมาเอง · สกิลของอีกผังที่หลงมาในผังเดียวกัน: เอาออกและเติมลงที่จำ (ไม่ทับที่จำเดิม)
+   *   ไม่มีที่จำ (เปลี่ยนอาชีพ Novice → Warrior ครั้งแรก) = แบบเดิม · ที่เก็บเสียหรือเต็ม = ใช้ได้ต่อ แค่ไม่จำ
    */
-  syncTree(tree: string | undefined): boolean {
+  syncTree(tree: string | undefined, ranks?: Readonly<Record<string, number>>): boolean {
     if (this.job || this.rangedSlot || this.archer) return false;
     const novice = tree === "novice";
     if (!novice && tree !== undefined && tree !== "warrior") return false;
     const swap = novice ? NOVICE_OF_WARRIOR : WARRIOR_OF_NOVICE;
     const foreign = (id: string) => (novice ? SKILL_BY_ID.has(id) : NOVICE_SKILL_BOOK.has(id));
     const main = novice ? NOVICE_SLASH : WARRIOR_SKILL1.moveId;
-    const freed: HotbarKey[] = [];
-    let changed = false;
+    const back = novice ? "novice" : "warrior";
+    const other = novice ? "warrior" : "novice";
+    const leaving: Partial<Record<HotbarKey, string>> = {};
     for (const k of HOTBAR_KEYS) {
       const e = this.slots[k];
-      if (e?.kind !== "skill" || !foreign(e.id)) continue;
-      const to = swap[e.id];
+      if (e?.kind === "skill" && foreign(e.id)) leaving[k] = e.id;
+    }
+    const last = this.readLastTree();
+    const switched = last ? last !== back : Object.keys(leaving).length > 0;
+    if (last !== back) this.writeLastTree(back);
+    if (!switched && Object.keys(leaving).length === 0) return false;
+    // ที่จำของผังที่ออกไป: สลับผัง = แถบตอนนี้ · ผังเดียวกัน (สกิลหลงมา) = ที่จำเดิมเติมช่องที่หลงมา
+    const before = JSON.stringify(this.slots);
+    const kept = switched ? {} : this.readTree(other);
+    const leavingIds = new Set(Object.values(leaving));
+    for (const k of Object.keys(kept) as HotbarKey[]) if (leaving[k] || leavingIds.has(kept[k]!)) delete kept[k];
+    this.writeTree(other, { ...kept, ...leaving });
+    const freed: HotbarKey[] = [];
+    for (const k of Object.keys(leaving) as HotbarKey[]) {
+      const to = swap[leaving[k]!];
       delete this.slots[k];
-      changed = true;
       if (to && !this.keyOfSkill(to)) this.slots[k] = { kind: "skill", id: to };
       else freed.push(k);
     }
-    if (freed[0] && !this.keyOfSkill(main)) this.slots[freed[0]] = { kind: "skill", id: main };
-    if (changed) this.save();
-    return changed;
+    // ผังที่กลับเข้ามา: ช่องเดิมของสกิลที่จำไว้ (ช่องว่างเท่านั้น) · ใช้แล้วลบที่จำ (ครั้งหน้าที่ออกจากผังนี้จำใหม่)
+    if (switched) {
+      const own = (id: string) => (novice ? NOVICE_SKILL_BOOK.has(id) : SKILL_BY_ID.has(id));
+      for (const [k, id] of Object.entries(this.readTree(back)) as [HotbarKey, string][]) {
+        if (this.slots[k] || !own(id) || this.keyOfSkill(id) || !isPlaceableSkill(id, ranks)) continue;
+        this.slots[k] = { kind: "skill", id };
+      }
+      this.writeTree(back, {});
+    }
+    const empty = freed.find((k) => !this.slots[k]);
+    if (empty && !this.keyOfSkill(main)) this.slots[empty] = { kind: "skill", id: main };
+    if (JSON.stringify(this.slots) === before) return false;
+    this.save();
+    return true;
+  }
+
+  /** (G2.13) ผังล่าสุดของแถบนี้ · ไม่มี/เสีย/อ่านไม่ได้ = undefined (ดูจากสกิลบนแถบแบบเดิม) */
+  private readLastTree(): "warrior" | "novice" | undefined {
+    try {
+      const v = this.storage?.getItem(HOTBAR_TREE_LAST_KEY);
+      return v === "warrior" || v === "novice" ? v : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private writeLastTree(tree: "warrior" | "novice"): void {
+    try {
+      this.storage?.setItem(HOTBAR_TREE_LAST_KEY, tree);
+    } catch {
+      // ไม่จำ: ครั้งหน้าดูจากสกิลบนแถบแบบเดิม
+    }
+  }
+
+  /** (G2.13) ช่องสกิลที่จำไว้ของผังนี้ · ไม่มี/เสีย/อ่านไม่ได้ = ว่าง */
+  private readTree(tree: "warrior" | "novice"): Partial<Record<HotbarKey, string>> {
+    let data: Record<string, unknown> | undefined;
+    try {
+      data = parseObject(this.storage?.getItem(HOTBAR_TREE_KEY(tree)));
+    } catch {
+      return {};
+    }
+    const out: Partial<Record<HotbarKey, string>> = {};
+    for (const [k, id] of Object.entries(data ?? {})) if (isHotbarKey(k) && typeof id === "string") out[k] = id;
+    return out;
+  }
+
+  /** (G2.13) จำ ({} = ลบที่จำ) · เขียนไม่ได้ (โหมดส่วนตัว พื้นที่เต็ม) = ไม่จำ */
+  private writeTree(tree: "warrior" | "novice", slots: Partial<Record<HotbarKey, string>>): void {
+    try {
+      this.storage?.setItem(HOTBAR_TREE_KEY(tree), JSON.stringify(slots));
+    } catch {
+      // ไม่จำ: แถบยังใช้ได้
+    }
   }
 
   /**
