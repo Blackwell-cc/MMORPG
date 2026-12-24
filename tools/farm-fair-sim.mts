@@ -49,6 +49,7 @@ const WILD_ROOMS: Record<string, string> = {
   "spirit-wreck-01": ROOM_SPIRIT, "frostglass-basin-01": ROOM_FROST, "shadowveil-pavilion-01": ROOM_SHADOW,
 };
 const { expToNextLevel } = await import(P("shared/src/data/progression.ts"));
+const { packRuleFor } = await import(P("shared/src/data/monster-pack.ts"));
 const { novicePointsEarned, noviceRaiseCost } = await import(P("shared/src/rules/novice.ts"));
 const { applyJobExpGain, jobExpFromBaseExp } = await import(P("shared/src/rules/growth.ts"));
 const { BAG_MAX_STACKS } = await import(P("shared/src/data/bag-cap.ts"));
@@ -89,7 +90,7 @@ setTrialClasses(false);
 type Job = "warrior" | "mage" | "archer";
 type Point = { x: number; y: number };
 interface Loadout { tag: "naked" | "normal" | "shop" | "d"; points: Record<string, number>; gear: string[]; potions: [string, number][] }
-type Spot = "dense" | "normal" | "high" | "at";
+type Spot = "dense" | "normal" | "high" | "quiet" | "at";
 interface Spec { map: string; room: string; level: number; job: Job; load: Loadout; spot: Spot }
 
 const MINUTES = Number(opt("minutes", "3"));
@@ -133,6 +134,13 @@ const RETREAT = opt("retreat", "") ? opt("retreat", "").split(",").map(Number) a
  * ค่าเดียวกับ --retreat 50,2,4000,220 · เพิ่มตรวจขอบแมพ ประตู ตัวผู้เล่นชนของ เลี่ยงทางที่มอนเยอะ · ไม่รู้ว่าสกิลค้างอยู่ (busy=false)
  */
 const STEP = args.includes("--step-back");
+/**
+ * (G3.9 G6.93 แชมป์ ทีม H 25 ธ.ค.) --pack N,gap: ฝูงเลเวลเดียวกับผู้เล่น N ตัว (ตัวที่ใกล้จุดที่สุด) ล้อมวงรอบจุด ห่างกันข้างละ gap
+ * บ้านใหม่ของฝูงอยู่ในวง (เกิดใหม่ในฝูง) · ผู้เล่นเริ่มนอกวง 300 px จากกลางฝูง · ใช้คู่ --spot quiet (บ้านที่เพื่อนบ้านน้อยสุด) ให้ฝูงไม่ปนตัวอื่น
+ */
+const PACK_OPT = opt("pack", "") ? opt("pack", "").split(",").map(Number) as [number, number] : undefined;
+/** (G6.92) --max-aggro N: เพดานมอนที่เข้าตีก่อนต่อคน แทนค่าของแมพ (0 = ไม่จำกัด) */
+const MAX_AGGRO = opt("max-aggro", "") === "" ? undefined : Number(opt("max-aggro", ""));
 const STEP_MS = 50;
 const AUTO_EVERY = 3; // 150 ms (เกม 140 ms)
 // (G4.29) แต้มและราคาต่อแต้มตามกฎจริงของเกม · --build main:2,vit:1 = แบ่งแต้มที่มีเป็นส่วน (main = ค่าหลักของอาชีพ)
@@ -205,7 +213,7 @@ function spotsOf(room: any): Record<Exclude<Spot, "at">, Point & { n: number }> 
   const sorted = [...scored].sort((a, b) => a.n - b.n || a.x - b.x || a.y - b.y);
   const top = Math.max(...homes.map((h) => h.level));
   const high = sorted.filter((h) => h.level >= top - 2);
-  return { dense: sorted[sorted.length - 1]!, normal: sorted[Math.floor(sorted.length / 2)]!, high: high[high.length - 1]! };
+  return { dense: sorted[sorted.length - 1]!, normal: sorted[Math.floor(sorted.length / 2)]!, high: high[high.length - 1]!, quiet: sorted[0]! };
 }
 
 async function makeCharacter(spec: Spec, key: string): Promise<string> {
@@ -260,7 +268,8 @@ async function runOne(spec: Spec, index: number) {
   if (SEED !== undefined) seedRandom(SEED + index);
   const playerId = await makeCharacter(spec, key);
   const clock = { t: 2_000_000 };
-  configureFieldRoom({ manualClock: clock, arrivalGuardMs: 0 });
+  const packRule = packRuleFor(spec.map);
+  configureFieldRoom({ manualClock: clock, arrivalGuardMs: 0, ...(MAX_AGGRO !== undefined && packRule ? { monsterPack: { ...packRule, maxAggro: MAX_AGGRO } } : {}) });
   const room = await server.createRoom(spec.room, {}) as any;
   const sdk = await server.sdk.joinById(room.roomId, { playerKey: key, name: "นักล่า" });
   const p = watch(sdk) as any;
@@ -324,9 +333,23 @@ async function runOne(spec: Spec, index: number) {
     }
     spot.x = cx + (spot.x - cx) * SPREAD; spot.y = cy + (spot.y - cy) * SPREAD;
   }
+  let packIds: string[] = [];
+  if (PACK_OPT) {
+    const [n, gap] = PACK_OPT;
+    const all = [...room.state.monsters.keys()].map((id: string) => room.monster(id));
+    const gapOf = (b: any) => Math.abs((b.def.level ?? 0) - spec.level);
+    const pick = all.sort((a: any, b: any) => gapOf(a) - gapOf(b) || Math.hypot(a.site.x - spot.x, a.site.y - spot.y) - Math.hypot(b.site.x - spot.x, b.site.y - spot.y)).slice(0, n);
+    const ring = n > 1 ? gap / (2 * Math.sin(Math.PI / n)) : 0;
+    pick.forEach((b: any, j: number) => {
+      const q = nearestFree(world, spot.x + ring * Math.cos((2 * Math.PI * j) / n), spot.y + ring * Math.sin((2 * Math.PI * j) / n), b.def.bodyRadius);
+      b.site = q; b.home = q; b.state.x = q.x; b.state.y = q.y;
+    });
+    packIds = pick.map((b: any) => b.id);
+  }
   const homesNow = [...room.state.monsters.keys()].map((id: string) => room.monster(id).site);
   const after500 = homesNow.filter((h: Point) => Math.hypot(h.x - spot.x, h.y - spot.y) <= 500).length - 1;
   if (spec.spot === "at") { me.x = spot.x; me.y = spot.y; } else { me.x = spot.x + 70; me.y = spot.y + 40; }
+  if (PACK_OPT) { const q = nearestFree(world, spot.x + 300, spot.y, PLAYER.bodyRadius); me.x = q.x; me.y = q.y; }
   me.hp = me.maxHp; rt.growth.mp = rt.growth.maxMp;
   const stats = { atk: 0, def: 0, maxHp: me.maxHp, maxMp: rt.growth.maxMp };
   {
@@ -521,7 +544,7 @@ async function runOne(spec: Spec, index: number) {
   for (const [id, n] of usedBy) potionCost += n * (buyPriceOf("potion-seller", id) ?? 0);
   const potionsLeft = Object.fromEntries([...bag0].filter(([id]) => id.startsWith("potion.")).map(([id]) => [id.slice(7), bag1.get(id) ?? 0]));
   const out = {
-    map: spec.map, job: spec.job, level: spec.level, load: spec.load.tag, spot: spec.spot, near: spot.n, spread: SPREAD, near500: [before500, after500], at: [Math.round(spot.x), Math.round(spot.y)],
+    map: spec.map, job: spec.job, level: spec.level, load: spec.load.tag, spot: spec.spot, maxAggro: (MAX_AGGRO !== undefined ? MAX_AGGRO : packRule?.maxAggro) ?? 0, pack: PACK_OPT ? packIds.map((id) => room.monster(id).def.typeId).join(" ") : undefined, near: spot.n, spread: SPREAD, near500: [before500, after500], at: [Math.round(spot.x), Math.round(spot.y)],
     survived: diedAt === undefined, diedAtS: diedAt === undefined ? undefined : Math.round(diedAt / 100) / 10,
     lowestHp: lowest, lowestPct: Math.round(100 * lowest / stats.maxHp), lowestAtS: Math.round(lowestAt / 1000),
     kills: rewards.length, killsPerMin: Math.round(10 * rewards.length / minutes) / 10, expPerMin: Math.round(exp / minutes),
