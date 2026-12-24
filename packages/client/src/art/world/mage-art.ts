@@ -6,12 +6,12 @@ import { MAGE_PERIOD_MS, MAGE_RATE, MAGE_SPEED, AIM_HEIGHT } from "@upclass/shar
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import type { WarriorView } from "./warrior.ts";
 import type { SlimeView } from "./slime.ts";
-import type { WorldImages } from "./assets.ts";
+import type { PortraitImages, WorldImages } from "./assets.ts";
 import { at, focus, hug } from "./meadow-hands.mjs";
 import { fittedHead } from "./character-look.ts";
 import { outfitLayers } from "./outfit-layers.ts";
 import { noviceLayers } from "./novice-outfit.mjs";
-import { warriorKit } from "./warrior-rig.ts";
+import { warriorKit } from "./warrior-kit.ts";
 import { evaluate } from "./codex/warrior-v99g/warrior-rig-v99b/motion.mjs";
 import { UNIT } from "./units.ts";
 import { draw, skeleton, scale, charge, bolt, impact, arrive, destination } from "./codex/mage/mage.mjs";
@@ -71,7 +71,7 @@ export class MageArt {
     if (!hasOff(bits)) kit["left-hand"]="none";
     return kit;
   }
-  drawPortrait(c: Ctx, img: WorldImages, bits: number, mage: boolean, customHead?: import("./character-look.ts").CharacterHead, starter=false) {
+  drawPortrait(c: Ctx, img: PortraitImages, bits: number, mage: boolean, customHead?: import("./character-look.ts").CharacterHead, starter=false) {
     const outfit03 = noviceLayers(outfitLayers(img,bits,customHead?.key),bits,starter);
     const base = { customHead: fittedHead(customHead, outfit03, mage ? "wizard" : "steel"), face:img.idle, parts:img.rig, shield:img.wolfShield, outfit03 };
     if (!mage) {

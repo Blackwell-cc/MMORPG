@@ -12,12 +12,24 @@ import { runBetaGate, showBetaTag } from "./ui/beta-gate.ts";
 import { betaUiEnabled, fetchBetaInfo, loadInviteCode } from "./logic/invite-code.ts";
 import { hasClassChoice, needsClassPick, pickerHref } from "./logic/class-pick.ts";
 import { failArrival } from "./ui/loading.ts";
+import { readStay, rememberStay, startGameEarly } from "./logic/boot-start.ts";
 
 // (G18.61 แชมป์ ทีม G) ตัวเกม (Phaser ฉาก ภาพ ~2.7 MB) เริ่มโหลดทันทีที่ไฟล์นี้รัน ระหว่างที่ boot() ถามบัญชี/อาชีพ/รหัสเชิญ
 //   เดิมทุกอย่างอยู่ไฟล์เดียว: ต้องโหลดและอ่านครบก่อนถามเซิร์ฟเวอร์ครั้งแรก · โหลดไม่ได้ = boot() ล้ม ขึ้น "เข้าเกมไม่สำเร็จ" + ลองใหม่
 //   ไปหน้าบัญชี/หน้าเลือกอาชีพก่อน = เบราว์เซอร์เลิกโหลดเอง (catch กันข้อความ error ค้างในคอนโซล)
-const gameCode = import("./game-start.ts");
-gameCode.catch(() => undefined);
+// (G18.67) สคริปต์เกมเริ่มโหลดทันทีเฉพาะผู้เล่นที่น่าจะอยู่หน้านี้ต่อ (logic/boot-start.ts) ที่เหลือเริ่มเมื่อตรวจแล้วว่าอยู่ต่อ
+let gameCode: Promise<typeof import("./game-start.ts")> | undefined;
+function loadGame(): Promise<typeof import("./game-start.ts")> {
+  if (!gameCode) {
+    gameCode = import("./game-start.ts");
+    gameCode.catch(() => undefined);
+  }
+  return gameCode;
+}
+if (startGameEarly(location.search, readStay(), import.meta.env.DEV)) void loadGame();
+// (G18.67) จำผลเฉพาะการเปิดลิงก์ธรรมดา: ลิงก์ที่บอกเองว่าอยู่ต่อ (มาจากหน้าเลือกตัวละคร เลือกอาชีพมาแล้ว) ไม่ได้ตอบว่าลิงก์ธรรมดาครั้งหน้าจะอยู่ต่อไหม
+const plainVisit = !startGameEarly(location.search, null, import.meta.env.DEV);
+const remember = (stays: boolean) => { if (plainVisit) rememberStay(stays); };
 
 async function createLink(): Promise<GameLink> {
   const params = new URLSearchParams(location.search);
@@ -34,7 +46,7 @@ async function createLink(): Promise<GameLink> {
   const signedIn = await accountStatus();
   const connectionSlot = (signedIn?.authenticated ? "account."+signedIn.username+"." : "")+slot;
   const inviteCode = betaUiEnabled(import.meta.env.PROD, location.search) ? await runBetaGate(defaultEndpoint()) : loadInviteCode() || undefined;
-  const { ColyseusLink } = await gameCode;
+  const { ColyseusLink } = await loadGame();
   return new ColyseusLink({ playerKey, name, slot: connectionSlot, inviteCode });
 }
 
@@ -57,8 +69,16 @@ async function goPickClass(): Promise<boolean> {
 }
 
 async function boot(): Promise<void> {
-  if (!(import.meta.env.DEV && new URLSearchParams(location.search).get("fake")==="1") && !(await requireAccount())) return;
-  if (await goPickClass()) return;
+  if (!(import.meta.env.DEV && new URLSearchParams(location.search).get("fake")==="1") && !(await requireAccount())) {
+    remember(false);
+    return;
+  }
+  if (await goPickClass()) {
+    remember(false);
+    return;
+  }
+  remember(true);
+  void loadGame();
   // (G17.6 แชมป์ ทีม F) ไฟล์ build จริงบอกตรง ๆ ว่ายังเป็นเบต้า (ตอนพัฒนาดูได้ด้วย ?beta=1)
   if (betaUiEnabled(import.meta.env.PROD, location.search)) {
     showBetaTag();
@@ -93,7 +113,7 @@ async function boot(): Promise<void> {
   window.addEventListener("upclass:select-character", () => leaveGame("select"));
   window.addEventListener("upclass:logout", () => leaveGame("logout"));
   // ค่า Phaser.Game และฉากเหมือนเดิม ย้ายไป game-start.ts (link ยังไม่ต่อเซิร์ฟเวอร์จนฉากเริ่ม: รอตรงนี้ไม่เสียข้อความ)
-  const { startGame } = await gameCode;
+  const { startGame } = await loadGame();
   const game = startGame(link);
   // ตอนพัฒนาเท่านั้น: ให้สคริปต์ทดสอบในเบราว์เซอร์อ่านตำแหน่งในเกมได้ (ไม่มีในไฟล์ที่ build จริง)
   if (import.meta.env.DEV) Object.assign(window, { __upclassGame: game });

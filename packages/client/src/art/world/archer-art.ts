@@ -7,7 +7,7 @@ import { AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import type { WarriorView } from "./warrior.ts";
 import type { SlimeView } from "./slime.ts";
-import type { WorldImages } from "./assets.ts";
+import type { PortraitImages, WorldImages } from "./assets.ts";
 import { fittedHead } from "./character-look.ts";
 import { outfitLayers } from "./outfit-layers.ts";
 import { noviceLayers } from "./novice-outfit.mjs";
@@ -156,7 +156,7 @@ export class ArcherArt {
     if (!hasMain(bits)) kit["left-hand"]="none";
     return kit;
   }
-  drawPortrait(c: Ctx, img: WorldImages, bits: number, customHead?: import("./character-look.ts").CharacterHead, starter=false) {
+  drawPortrait(c: Ctx, img: PortraitImages, bits: number, customHead?: import("./character-look.ts").CharacterHead, starter=false) {
 
     const art = this.textures;
     if (!rig || !art || ![art.archer,art.hunter,art.mantles].every(img=>img.complete && img.naturalWidth)) return false;
