@@ -77,6 +77,8 @@ function defaultFiles(): string[] {
   return [
     ...readdirSync(`${ROOT}/${dir}`).filter((f) => f.endsWith(".test.ts")).sort().map((f) => `${dir}/${f}`),
     "packages/server/test/rooms/farm-crowd.test.ts",
+    // (G6.79) แมพว่างที่ยืมมอน: ทางเข้าออกจริงในห้องรันเมื่อสวิตช์แมพนั้นเปิด
+    "packages/server/test/rooms/wild-crowd.test.ts",
   ];
 }
 

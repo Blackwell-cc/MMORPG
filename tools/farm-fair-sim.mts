@@ -6,6 +6,7 @@
 //   เดินอ้อมของด้วยตัวหาทางของเกม (client/src/logic/route.ts) · ความพร้อมของสกิลอ่านจากเซิร์ฟเวอร์ (ที่เครื่องผู้เล่นรู้อยู่แล้ว)
 // ไม่หลบท่ามอน (AUTO ไม่หลบ) · ไม่ใช้ Dash · ไม่มีผู้เล่นอื่น
 //
+//   (G6.79) --only รับแมพว่างที่ยืมมอนด้วย (wild-crowd.ts เช่น wildwood-01 · เลเวลตั้งต้น = เลเวลบนสุดของป้าย) · แมพที่ปิดออนไลน์ใช้คู่ --switches all
 //   node --import tsx tools/farm-fair-sim.mts [--minutes 3] [--only forest-stairs-01|hollowwood-01] [--job warrior] [--load naked|normal|shop] [--spot dense|normal|high] [--repeat 1] [--spread 1] [--at x,y] [--level 20] [--kite 160] [--retreat 50,2,4000,220] [--mp-line 30] [--stock 100] [--seed 1] [--json <file>]
 //
 // เซฟชั่วคราวอยู่ในโฟลเดอร์ระบบ (ลบเองตอนจบ) · ไม่แตะเซฟจริง ไม่เปิดพอร์ตที่เกมใช้ (พอร์ตว่างที่ระบบเลือกให้)
@@ -27,7 +28,7 @@ if (process.env.FAIR_SIM_CHILD !== "1") {
   // ค่าคงที่ของแมพอ่าน process.env ตอนโหลด: เปิดตัวเองใหม่พร้อมสวิตช์ชุดออนไลน์
   const { SWITCH_SETS } = await import("./farm-crowd-plan.mts");
   const env = {
-    ...process.env, ...SWITCH_SETS.live!,
+    ...process.env, ...SWITCH_SETS[opt("switches", "live")]!,
     UPCLASS_COMBAT_STATS: "0", UPCLASS_CLASS_BALANCE: "0", UPCLASS_TRIAL_CLASSES: "0",
     UPCLASS_ENV: "development", FAIR_SIM_CHILD: "1",
   };
@@ -37,7 +38,13 @@ if (process.env.FAIR_SIM_CHILD !== "1") {
 
 const P = (p: string) => new URL(`../packages/${p}`, import.meta.url).href;
 const { C2S, S2C } = await import(P("shared/src/index.ts"));
-const { ROOM_STAIRS, ROOM_HOLLOWWOOD } = await import(P("shared/src/data/world.ts"));
+const { ROOM_STAIRS, ROOM_HOLLOWWOOD, ROOM_CRYSTAL, ROOM_POLLEN, ROOM_WIND, ROOM_PINES, ROOM_MOON, ROOM_PLUM, ROOM_SUN, ROOM_WILDWOOD } = await import(P("shared/src/data/world.ts"));
+const { WILD_CROWD } = await import(P("shared/src/data/wild-crowd.ts"));
+/** (G6.79) ห้องของแมพว่างที่ยืมมอน */
+const WILD_ROOMS: Record<string, string> = {
+  "crystal-cavern-01": ROOM_CRYSTAL, "pollen-bells-01": ROOM_POLLEN, "wind-rise-01": ROOM_WIND, "bell-pines-01": ROOM_PINES,
+  "moon-mirror-01": ROOM_MOON, "plum-ridge-01": ROOM_PLUM, "sun-ruins-01": ROOM_SUN, "wildwood-01": ROOM_WILDWOOD,
+};
 const { expToNextLevel } = await import(P("shared/src/data/progression.ts"));
 const { novicePointsEarned, noviceRaiseCost } = await import(P("shared/src/rules/novice.ts"));
 const { applyJobExpGain, jobExpFromBaseExp } = await import(P("shared/src/rules/growth.ts"));
@@ -530,7 +537,12 @@ async function runOne(spec: Spec, index: number) {
 }
 
 const specs: Spec[] = [];
-for (const [map, room, mapLevel] of [["forest-stairs-01", ROOM_STAIRS, 20], ["hollowwood-01", ROOM_HOLLOWWOOD, 15]] as const) {
+const HUNT_MAPS: [string, string, number][] = [
+  ["forest-stairs-01", ROOM_STAIRS, 20], ["hollowwood-01", ROOM_HOLLOWWOOD, 15],
+  ...Object.entries(WILD_ROOMS).map(([id, room]) => [id, room, (WILD_CROWD as Record<string, { band: readonly [number, number] }>)[id]!.band[1]] as [string, string, number]),
+];
+for (const [map, room, mapLevel] of HUNT_MAPS) {
+  if (!ONLY && WILD_ROOMS[map]) continue;
   if (ONLY && ONLY !== map) continue;
   const level = LEVEL > 0 ? LEVEL : mapLevel;
   for (const job of ["warrior", "mage", "archer"] as Job[]) {

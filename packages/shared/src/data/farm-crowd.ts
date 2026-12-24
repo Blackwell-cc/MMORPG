@@ -23,7 +23,7 @@ export const FARM_SPOTS_PER_MONSTER = 65;
 export const FARM_MAX_PER_MAP = 110;
 
 /** กติกาเดียวกับทุ่งใบอ่อน ต่างกันแค่ขอบแมพ (แต่ละแมพมีแถบป่าหรือหน้าผาไม่เท่ากัน) */
-const BASE_RULES: Omit<CrowdRules, "edge"> = {
+export const FARM_BASE_RULES: Omit<CrowdRules, "edge"> = {
   cellW: 960,
   cellH: 720,
   canopy: { minHeight: 200, halfWidth: 0.33, up: 0.9, down: 30 },
@@ -73,6 +73,14 @@ export const FARM_PICK = {
  * pick นับจำนวนต่อชนิดตามลำดับที่วาง: สร้างใหม่ทุกครั้งที่วาง
  */
 export function farmCrowdInput(world: Pick<CollisionWorld, "width" | "height">, rules: CrowdRules, open: (p: Point) => boolean, old: readonly FarmOldSite[], entrance: Point, spotsPerMonster: number = FARM_SPOTS_PER_MONSTER): CrowdPlanInput {
+  return { world, rules, open, old, want: (_c, _r, spots) => Math.max(1, Math.round(spots / spotsPerMonster)), pick: habitatPick(old, entrance) };
+}
+
+/**
+ * (G6.79) ตัวเลือกชนิดและเลเวลของ farmCrowdInput แยกออกมาให้แมพว่าง (wild-crowd.ts) ใช้ถิ่นที่ตั้งเองแทนจุดเดิมของ Codex
+ * ผลเท่าเดิมทุกจุด (farm-crowd.test.ts รันตัววางใหม่เทียบรายการทุกแมพ) · สร้างใหม่ทุกครั้งที่วาง (นับจำนวนต่อชนิด)
+ */
+export function habitatPick(old: readonly FarmOldSite[], entrance: Point): (p: Point) => { key: string; level: number } {
   const P = FARM_PICK;
   const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
   const keys = [...new Set(old.map((o) => o.key))];
@@ -105,7 +113,7 @@ export function farmCrowdInput(world: Pick<CollisionWorld, "width" | "height">, 
     const blend = Math.min(1, Math.max(0, (nearest - P.blendFromPx) / P.blendOverPx));
     return { key, level: Math.min(h.hi, Math.max(h.lo, Math.round((1 - blend) * (lsum / wsum) + blend * byEntrance))) };
   };
-  return { world, rules, open, old, want: (_c, _r, spots) => Math.max(1, Math.round(spots / spotsPerMonster)), pick };
+  return pick;
 }
 
 /** ชนิดมอนของจุดเพิ่ม: แถวเดียวกับจุดเดิมของ Codex (hollow.<ชนิด>.<เลเวล>) · respawnMs ส่งมาได้ */
@@ -497,19 +505,19 @@ const AMBER_EXTRA_SITES: readonly CrowdSite[] = [
 
 /** แมพที่มีจุดเพิ่มแล้ว (รหัสแมพ → ประตูเข้า กติกา จุดเพิ่ม) */
 export const FARM_CROWD: Readonly<Record<string, FarmCrowdMap>> = {
-  "hollowwood-01": { entrance: "meadow-hollow", rules: { ...BASE_RULES, edge: { top: 520, bottom: 440, side: 400 } }, sites: HOLLOWWOOD_SITES },
-  "forest-stairs-01": { entrance: "moss-pass", rules: { ...BASE_RULES, edge: { top: 400, bottom: 440, side: 440 } }, sites: STAIRS_SITES },
+  "hollowwood-01": { entrance: "meadow-hollow", rules: { ...FARM_BASE_RULES, edge: { top: 520, bottom: 440, side: 400 } }, sites: HOLLOWWOOD_SITES },
+  "forest-stairs-01": { entrance: "moss-pass", rules: { ...FARM_BASE_RULES, edge: { top: 400, bottom: 440, side: 440 } }, sites: STAIRS_SITES },
   "watchtower-01": {
     entrance: "north-bridge",
     // ใต้พุ่มต้นสนแคระมุมบนขวา (ภาพกว้างกว่ากติกาใต้ของสูง)
-    rules: { ...BASE_RULES, edge: { top: 330, bottom: 300, side: 330 }, avoid: [{ x0: 3670, y0: 150, x1: 4250, y1: 580 }] },
+    rules: { ...FARM_BASE_RULES, edge: { top: 330, bottom: 300, side: 330 }, avoid: [{ x0: 3670, y0: 150, x1: 4250, y1: 580 }] },
     sites: TOWER_EXTRA_SITES,
   },
   "caravan-camp-01": {
     entrance: "tower-road",
     // มุมล่างซ้ายและมุมบนขวาเป็นป่าทึบลึกกว่าแถบขอบ
     rules: {
-      ...BASE_RULES,
+      ...FARM_BASE_RULES,
       edge: { top: 560, bottom: 600, side: 560 },
       avoid: [
         { x0: 0, y0: 3420, x1: 1000, y1: 4617 },
@@ -523,7 +531,7 @@ export const FARM_CROWD: Readonly<Record<string, FarmCrowdMap>> = {
     entrance: "camp-pass",
     // ป่าทึบมุมบนซ้ายและบนขวา · ใบกังหัน · หน้าผาแดงแนวเฉียงมุมล่างขวา (เดินได้ แต่ภาพเป็นหิน) · ขอบล่างเป็นแถวหน้าผา
     rules: {
-      ...BASE_RULES,
+      ...FARM_BASE_RULES,
       edge: { top: 350, bottom: 430, side: 350 },
       avoid: [
         { x0: 0, y0: 0, x1: 700, y1: 560 },
@@ -538,7 +546,7 @@ export const FARM_CROWD: Readonly<Record<string, FarmCrowdMap>> = {
   },
   "amber-root-01": {
     entrance: "mill-bridge",
-    rules: { ...BASE_RULES, edge: { top: 570, bottom: 720, side: 660 } },
+    rules: { ...FARM_BASE_RULES, edge: { top: 570, bottom: 720, side: 660 } },
     spotsPerMonster: 153,
     sites: AMBER_EXTRA_SITES,
     // (G6.83) ภูตรากหัวใจ Lv 40 ตัวที่ 2 ใกล้จุดเกิดผู้เล่นเกิน 402 planYoungleaf จึงดันออกไปห่าง 32 px จาก Lv 41 ตัวที่ 2 (ตัวทับกัน)
