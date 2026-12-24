@@ -576,4 +576,18 @@ export interface HudView {
 }
 
 /** ตัวสร้างตัววาดทั้งชุดสำหรับหนึ่งฉาก Codex สร้างตัวใหม่ที่หน้าตาแบบเดียวกันนี้ */
-export type RendererFactory = (scene: Phaser.Scene) => { world: WorldRenderer; hud: HudView };
+export type RendererFactory = (scene: Phaser.Scene) => { world: WorldRenderer; hud: HudView; warm?: FirstUseWarmer };
+
+/**
+ * (G18.12 แชมป์) ตัวเตรียมภาพที่ผู้เล่นจ่ายแค่ครั้งแรก (สกิลของอาชีพเรา ภาพโดน สตัน ตายของมอนในแมพ เลขดาเมจ เลเวลอัป แสงของตก)
+ * ทำใต้จอโหลดหลังของในจอครบ ทีละชิ้นต่อเฟรม · จอโหลดนับเป็นอีกกลุ่มของ restShare() · ไม่มี (ตัววาดชั่วคราว) = ไม่เตรียม
+ */
+export interface FirstUseWarmer {
+  /** อาชีพของเรา (growth.jobId) และชนิดมอนในแมพ · เรียกซ้ำได้ เพิ่มเฉพาะงานใหม่ */
+  plan(input: { jobId: string | undefined; monsterTypes: readonly string[] }): void;
+  /** งานที่ทำแล้ว/งานที่พร้อมทำ (ของที่ยังไม่พร้อมไม่นับ จอโหลดไม่รอ) */
+  items(): { done: number; total: number };
+  /** จอโหลดขึ้นอยู่และของในจอครบ = ทำงานได้ · ปิด = หยุดทันที (ไม่วาดหลังจอเปิด) */
+  setActive(on: boolean): void;
+  destroy?(): void;
+}
