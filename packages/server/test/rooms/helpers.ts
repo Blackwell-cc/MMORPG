@@ -111,6 +111,15 @@ export async function until(check: () => boolean, label = "condition", timeoutMs
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * (G3.7) ลุกตรงที่ล้ม เหมือนหักหยาดรุ่งอรุณสำเร็จแล้ว · ใช้กับชุดทดสอบที่ไม่ได้ตรวจการหักของ (ไม่มีช่วงกันโดน)
+ * การเลือก การหักของ และการกลับเมือง: death-revive.test.ts
+ */
+export function standUp(room: FieldRoom, player: TestPlayer): void {
+  const inside = room as unknown as { runtimes: Map<string, unknown>; standUp(rt: unknown): void };
+  inside.standUp(inside.runtimes.get(player.sessionId));
+}
+
 let requestSeq = 0;
 export const newRequestId = (prefix = "req") => `${prefix}-${++requestSeq}`;
 

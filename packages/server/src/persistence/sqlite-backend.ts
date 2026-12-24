@@ -450,6 +450,19 @@ class SqliteSaveBackend implements SaveBackend {
     });
   }
 
+  /** (G3.7) ล้มแล้วกลับเมือง: ลด EXP ในเลเวลเดิมเท่านั้น เลเวลไม่ลด · เรียกซ้ำค่าเดิมไม่มีผล */
+  async applyDeathLoss(input: { playerId: string; level: number; exp: number }): Promise<void> {
+    const { playerId, level, exp } = input;
+    assertText(playerId, "playerId");
+    assertInt(level, "level", 1);
+    assertInt(exp, "exp", 0);
+    this.#transaction("applyDeathLoss", () => {
+      const now = this.#q.playerById.get(playerId);
+      if (!now) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+      if (int(now, "level") === level && exp < int(now, "exp")) this.#q.updateProgress.run(level, exp, Date.now(), playerId);
+    });
+  }
+
   /**
    * (G18.25) ชุดเดียวของตัวกวาด (reward-sweeper.ts): อ่านไม่เกิน limit แถวต่อจาก rowid after ตามลำดับ rowid
    * แล้วลบเฉพาะใบรับรางวัลมอน (killRewardRoom) ของห้องที่ inUse ตอบ false · แถวแบบอื่นไม่แตะ

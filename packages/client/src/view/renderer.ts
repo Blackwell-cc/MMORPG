@@ -39,7 +39,7 @@ export const DEPTH = {
 
 /**
  * ท่าล้มและลุกของผู้เล่น (เพิ่ม 12 ธ.ค. โดยหัวหน้า) ฉากคำนวณจาก PlayerView.downAt/upAt กับนาฬิกาเซิร์ฟเวอร์ แล้วส่งให้ทุกเฟรม
- * - down: elapsedMs นับจาก downAt · ช่วงแรกราว 600 ms เป็นท่าล้ม ที่เหลือนอนนิ่งจนฟื้น (PLAYER.respawnMs)
+ * - down: elapsedMs นับจาก downAt · ช่วงแรกราว 600 ms เป็นท่าล้ม ที่เหลือนอนนิ่งจนฟื้น (DEATH.autoTownMs)
  * - getUp: elapsedMs นับจาก upAt ที่จุดเกิดใหม่ · ยาว PLAYER.getUpMs
  * ตัววาดใช้ elapsedMs เลือกเฟรมอย่างเดียว ไม่ตัดสินว่าตายหรือฟื้นเอง
  */

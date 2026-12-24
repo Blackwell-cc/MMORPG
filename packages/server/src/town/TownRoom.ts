@@ -62,6 +62,7 @@ import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
 import { FieldState, PlayerState } from "../rooms/state.ts";
 import { OwnFields } from "../rooms/own-fields.ts";
 import { DashMotor } from "../rooms/dash.ts";
+import { refuseRevive } from "../rooms/death.ts";
 import { rangedTrial } from "@upclass/shared/data/archer.ts";
 import { playtestIdentity } from "../rooms/mage.ts";
 import { noviceModeOn } from "../growth/novice-mode.ts";
@@ -235,6 +236,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     [C2S.pickup]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "no-combat"),
     // (ร้านยา) ใช้ยาได้ในทุ่งก่อน · มีตัวรับไว้ตอบปฏิเสธ (ห้องที่ไม่มีตัวรับข้อความจะตัดการเชื่อมต่อ)
     [C2S.useItem]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
+    // (G3.7) เมืองไม่มีการล้ม
+    [C2S.revive]: (client: Client, msg: unknown) => client.send(S2C.reviveResult, refuseRevive(msg)),
   };
 
   // ---------- วงจรชีวิตห้อง ----------

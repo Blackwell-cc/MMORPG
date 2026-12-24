@@ -42,6 +42,7 @@ import {
   type RewardEvent,
   type UseItemFailReason,
   type UseItemResult,
+  type ReviveResult,
 } from "@upclass/shared";
 import { consumableOf, restoresMp } from "@upclass/shared/data/consumables.ts";
 import { SHADOWVEIL_PAVILION, EMBERCLIFF_FLATS, FROSTGLASS_BASIN, SPIRIT_WRECK, IRONWHORL_QUARRY, THUNDER_PLATEAU, MOON_MIRROR, WIND_RISE, POLLEN, WILDWOOD, SUN_RUINS, PLUM_RIDGE, BELL_PINES, CRYSTAL_CAVERN, AMBER_ROOT, WINDMILL_BLUFF, CARAVAN_CAMP, FOREST_STAIRS, WATCHTOWER, HOLLOWWOOD_01, MEADOW_01, type MapLayout } from "@upclass/shared/data/maps.ts";
@@ -100,6 +101,8 @@ import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts
 import { performWarp } from "../world/warp.ts";
 import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMost } from "../world/presence.ts";
 import { recordArrival, sendQuestSnapshot } from "../world/world-services.ts";
+import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
+import { answerRevive, backWhileDown, DeathSeat, fallDown, isSafe, leaveWhileDown, refuseRevive, waitDown, type DeathHost, type ReviveDecision } from "./death.ts";
 import { tutorialFact } from "../tutorial/room-tutorial.ts";
 import { TUTORIAL_LOOT_ITEM } from "@upclass/shared/data/tutorial.ts";
 // (ลูกทีม ข 14 ธ.ค.) ระบบเติบโต: มานา Job สเตตัส แต้มสกิล ดู ../growth/room-growth.ts
@@ -135,7 +138,7 @@ import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
 import { attachFeedbackRoom } from "../feedback/feedback-room.ts";
 import { attachMessageLimit } from "./message-limit.ts";
-import { checkJoinOptions, dashSeqOf, parseAttack, parseDash, parseInput, parsePickup, RequestMemory } from "./validate.ts";
+import { checkJoinOptions, dashSeqOf, parseAttack, parseDash, parseInput, parsePickup, parseRevive, RequestMemory } from "./validate.ts";
 
 /** ลบของหมดเวลาและซิงก์ของบนพื้นทุกเท่านี้ · ทดลอง */
 const LOOT_SWEEP_MS = 1000;
@@ -191,7 +194,8 @@ interface PlayerRuntime {
   buffered: AttackMessage | null;
   requests: RequestMemory;
   lastDamagedAt: number;
-  respawnAt: number;
+  /** (G3.7) ล้มแล้วเลือกลุกตรงนั้นหรือกลับเมือง (./death.ts) · รับช่วงตัวละครแล้วใช้ตัวเดิมต่อ */
+  death: DeathSeat;
   regenCarry: number;
   reconnection: Deferred<Client> | null;
   /** บันทึกรางวัลต่อคิวทีละรายการ ค่าที่บันทึกจึงเรียงตามลำดับเสมอ */
@@ -348,6 +352,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     [C2S.pickup]: (client: Client, msg: unknown) => this.handlePickup(client, msg),
     [C2S.dash]: (client: Client, msg: unknown) => this.handleDash(client, msg),
     [C2S.useItem]: (client: Client, msg: unknown) => this.handleUseItem(client, msg),
+    [C2S.revive]: (client: Client, msg: unknown) => this.handleRevive(client, msg),
     // (อุปกรณ์ขั้น B) สวม/ถอดในทุ่งได้ · ล้มอยู่ = dead
     [C2S.equip]: (client: Client, msg: unknown) => this.handleEquip(client, msg, "equip"),
     [C2S.unequip]: (client: Client, msg: unknown) => this.handleEquip(client, msg, "unequip"),
@@ -489,6 +494,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       // ไม่โหลดจากบันทึกใหม่ (ตัวละครในหน่วยความจำเล่นต่อ) แล้วตัดหน้าเก่าด้วย CLOSE_CODE_MOVED ทางเดียวกับ releasePlayer (หน้าเก่าไม่ต่อใหม่เอง)
       const live = existing.state.disconnected ? undefined : this.clients.getById(existing.sessionId);
       rt = this.takeOver(existing, client.sessionId);
+      backWhileDown(rt, this.now); // (G3.7) ล้มอยู่ = กลับมาแล้วไปเมือง
       live?.leave(CLOSE_CODE_MOVED);
     } else {
       rt = this.createRuntime(client.sessionId, progress);
@@ -535,6 +541,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     rt.state.disconnected = false;
     rt.state.pageClosed = false;
     rt.reconnection = null;
+    backWhileDown(rt, this.readClock()); // (G3.7) ล้มอยู่ = กลับมาแล้วไปเมือง
     this.keepOutOfObstacles(rt.state);
     if (this.near) {
       this.near.refresh(nearPlayerOf(rt), this.nearList());
@@ -559,6 +566,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.sitesAskedAt.delete(client.sessionId);
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
+    leaveWhileDown(this.deathHost, rt); // (G3.7) ก่อนลืมตั๋ว
     this.exits.forget(rt.playerId);
     this.removeRuntime(rt);
     getPresence().stand(rt.playerId, this.roomId, this.departing.track(rt.playerId, this.settleOf(rt)));
@@ -664,7 +672,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       buffered: null,
       requests: new RequestMemory(),
       lastDamagedAt: 0,
-      respawnAt: 0,
+      death: new DeathSeat(),
       regenCarry: 0,
       swordHits: 0, sweeps: 0, counters: 0, guardEndedAt: -Infinity, rallyUntil: 0, counterUntil: 0, lastBreath: this.now, lastAttack: this.now, banners: new Map(), brands: new Map(), seeds: new Map(), dewShots: 0,
       reconnection: null,
@@ -704,6 +712,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     st.expToNext = o.expToNext;
     // ล้มอยู่หรือกำลังลุก: เปิดหน้าใหม่แล้วต้องเห็นท่าเดิมต่อ ไม่เริ่มนับใหม่
     st.downAt = o.downAt;
+    st.townAt = o.townAt;
     st.upAt = o.upAt;
     // (ลูกทีม ก) เปิดหน้าใหม่แล้วคูลดาวน์ Dash ไม่เริ่มนับใหม่
     st.dashUntil = o.dashUntil;
@@ -838,6 +847,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const roots = msg.skillId === ROOTS.id;
       if ((roots ? p.rootsReadyAt : fire ? p.burstReadyAt : p.wingReadyAt) > this.now) return this.reject(client, msg.requestId, "cooldown");
       if (!this.spendMp(rt, msg.skillId)) return this.reject(client, msg.requestId, REJECT_NO_MP);
+      rt.death.safeUntil = 0;
       if (roots) {
         this.castRoots(p,rank);
       } else if (fire) {
@@ -1133,6 +1143,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       if (client) this.reject(client, msg.requestId, REJECT_NO_MP);
       return;
     }
+    // (G3.7) ออกท่าแล้ว: จบช่วงกันโดนหลังลุก
+    rt.death.safeUntil = 0;
     const p = rt.state;
     // (G4.28) ตีไวและร่ายเวทไวของสาย Novice: อ่านครั้งเดียวตอนท่าเริ่ม ค่าที่เปลี่ยนกลางท่าไม่ขยับจังหวะที่ต่อคิวไว้
     const speedStats = rt.growth.noviceProfile ? seatCombatStats(rt.growth, p.level) : undefined;
@@ -2187,7 +2199,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (p.hp <= 0) {
       rt.thrust = null;
       this.endGuard(rt);
-      if (rt.respawnAt > 0 && this.now >= rt.respawnAt) this.respawnPlayer(rt);
+      waitDown(this.deathHost, rt);
       return;
     }
     for (const marks of [rt.brands,rt.seeds]) for (const [id, mark] of marks) {
@@ -2397,20 +2409,68 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (pending) client.send(S2C.transfer, pending);
   }
 
-  /** ฟื้นที่จุดเกิดแล้วเล่นท่าลุก: เดินและตียังไม่ได้จนครบ PLAYER.getUpMs (ไม่อมตะ มอนยังตีได้) */
+  /** ลุกแล้วเล่นท่าลุก: เดินและตียังไม่ได้จนครบ PLAYER.getUpMs */
   private isGettingUp(p: PlayerState): boolean {
     return p.upAt > 0 && this.now < p.upAt + PLAYER.getUpMs;
   }
 
-  private respawnPlayer(rt: PlayerRuntime) {
+  // ---------- (G3.7) ล้มแล้วเลือก · กติกาอยู่ใน ./death.ts ----------
+
+  private readonly deathHost: DeathHost<PlayerRuntime> = {
+    now: () => this.now,
+    holdsTicket: (rt) => this.exits.isFrozen(rt.playerId, this.now),
+    seatOf: (playerId) => this.runtimeByPlayerId(playerId),
+    standUp: (rt) => this.standUp(rt),
+    sendToTown: (rt) => {
+      const ticket = this.exits.pendingTransfer(rt.playerId, this.now) ?? this.exits.warp(rt.playerId, TOWN_MAP_ID, this.now);
+      if (ticket) this.sendToPlayer(rt.playerId, S2C.transfer, ticket);
+    },
+    tell: (rt, result) => this.sendToPlayer(rt.playerId, S2C.reviveResult, result),
+    saveExpLoss: (rt) => {
+      const { playerId, state: { level, exp } } = rt;
+      rt.saves = rt.saves
+        .then(() => getServices().save.applyDeathLoss?.({ playerId, level, exp }))
+        .catch((err) => console.error(`[FieldRoom] บันทึก EXP ที่เสียตอนล้มของ ${playerId} ไม่สำเร็จ`, err));
+    },
+  };
+
+  /** C2S.revive · งานจดใน pickupWork: ย้ายแมพแล้วห้องถัดไปรอให้หักของเสร็จก่อนโหลดกระเป๋า */
+  private async handleRevive(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    this.now = this.readClock();
+    const msg = parseRevive(raw);
+    if (!msg) return client.send(S2C.reviveResult, refuseRevive(raw) satisfies ReviveResult);
+    let result: ReviveDecision;
+    try {
+      result = await this.pickupWork.track(rt.playerId, answerRevive(this.deathHost, rt, msg, getServices().items));
+    } catch (err) {
+      console.error("[FieldRoom] ลุกด้วยหยาดรุ่งอรุณไม่สำเร็จ (ระบบบันทึก)", err);
+      return client.send(S2C.reviveResult, refuseRevive(raw, "save-error") satisfies ReviveResult);
+    }
+    if (result.mode === "town") {
+      client.send(S2C.reviveResult, result satisfies ReviveResult);
+      const live = result.ok ? this.runtimeByPlayerId(rt.playerId) : undefined;
+      if (live && live.state.hp <= 0) this.deathHost.sendToTown(live);
+      return;
+    }
+    // ผลของคำขอสำเร็จไปแล้ว: อ่านกระเป๋าไม่ได้ก็ยังต้องตอบ
+    const inventory = result.ok || result.reason === "no-item"
+      ? await this.inventoryOf(rt.playerId).catch((err) => void console.error("[FieldRoom] อ่านกระเป๋าไม่สำเร็จ", err)) : undefined;
+    client.send(S2C.reviveResult, { ...result, ...(inventory ? { inventory } : {}) } satisfies ReviveResult);
+    if (result.ok && inventory) this.holderOf(rt.playerId, client).send(S2C.inventory, inventory);
+  }
+
+  /** ลุกตรงที่ล้ม HP และมานาเต็ม · แมพล่าสุดกลับมาเป็นแมพนี้ */
+  private standUp(rt: PlayerRuntime) {
     const p = rt.state;
-    const at = this.spawnPoint();
-    p.x = at.x;
-    p.y = at.y;
+    this.now = this.readClock();
+    this.keepOutOfObstacles(p);
     p.hp = p.maxHp;
     p.downAt = 0;
+    p.townAt = 0;
     p.upAt = this.now;
-    rt.respawnAt = 0;
+    void this.pickupWork.track(rt.playerId, recordArrival(rt.playerId, this.fieldLayout.id));
     rt.lastDamagedAt = this.now;
     rt.regenCarry = 0;
     // (ลูกทีม ก 14 ธ.ค.) มานาหลังฟื้น: ตาม GROWTH.mp.refillOnRespawn (ตอนนี้เต็มเหมือน HP · รอเจ้าของ)
@@ -2424,7 +2484,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   }
 
   private onPlayerKilled(rt: PlayerRuntime) {
-    // วง 1 ตายไม่มีโทษ (ฮันเตอร์ฝึกหัด เลเวล 1–10) ล้มลง แล้วฟื้นที่จุดเกิดหลัง PLAYER.respawnMs
+    // (G3.7) ล้มลงแล้วนอนรอเลือก (./death.ts) · แมพล่าสุดเป็นเมืองทันที: ออกเกมหรือเซิร์ฟเวอร์ดับตอนล้ม = กลับมาที่เมือง
     rt.brands.clear();
     resetMark(rt);
     rt.seeds.clear();
@@ -2434,8 +2494,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // Clear Archer buff timers on death so they can be renewed after respawn.
     rt.state.wingReadyAt = rt.state.wingUntil = rt.state.wingRank = 0;
     rt.state.burstReadyAt = rt.state.burstUntil = rt.state.burstRank = 0;
-    rt.state.downAt = this.now;
-    rt.respawnAt = this.now + PLAYER.respawnMs;
+    fallDown(rt, this.now);
+    void this.pickupWork.track(rt.playerId, recordArrival(rt.playerId, TOWN_MAP_ID));
     rt.buffered = null;
     rt.comboIndex = null;
     rt.dash.stop(rt.state, this.now);
@@ -2447,11 +2507,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   targetablePlayer(sessionId: string): PlayerState | undefined {
     const rt = this.runtimes.get(sessionId);
-    return rt && rt.state.hp > 0 && !rt.state.disconnected && !this.arrival.active(rt, this.now) ? rt.state : undefined;
+    return rt && this.isHittablePlayer(rt) ? rt.state : undefined;
   }
 
   *targetablePlayers(): Iterable<[string, PlayerState]> {
-    for (const [sid, rt] of this.runtimes) if (rt.state.hp > 0 && !rt.state.disconnected && !this.arrival.active(rt, this.now)) yield [sid, rt.state];
+    for (const [sid, rt] of this.runtimes) if (this.isHittablePlayer(rt)) yield [sid, rt.state];
   }
 
   sessionOfPlayer(playerId: string): string | undefined {
@@ -2588,7 +2648,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   }
 
   private isHittablePlayer(rt: PlayerRuntime): boolean {
-    return rt.state.hp > 0 && !rt.state.disconnected && !this.arrival.active(rt, this.now);
+    return rt.state.hp > 0 && !rt.state.disconnected && !this.arrival.active(rt, this.now) && !isSafe(rt, this.now);
   }
 
   private hitPlayer(sid: string, rt: PlayerRuntime, attack: PendingAttack, damage: number, from: Point, sourceKey?:string, by?: MonsterBrain) {
