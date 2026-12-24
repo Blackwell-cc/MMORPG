@@ -9,6 +9,7 @@
 
 import type { SkillDef } from "./growth.ts";
 import { ITEM } from "./items.ts";
+import { WARRIOR_SKILLS, warriorSkillDamage } from "./warrior.ts";
 
 export interface NoviceSkill extends SkillDef {
   /** ท่าเดิมที่สกิลนี้ใช้ท่าและภาพ (moveId ในตารางท่า) · ไม่มี = ติดตัว หรือแสงฟื้นเลือด */
@@ -21,7 +22,10 @@ export interface NoviceSkill extends SkillDef {
   effect: readonly number[];
   /** คูลดาวน์ของท่ากดใช้ (มิลลิวินาที) · ติดตัว = 0 */
   cooldownMs: number;
-  /** คำอธิบายสั้นสำหรับหน้าต่างสกิล ({v} = ผลของระดับนั้น) */
+  /**
+   * คำอธิบายสั้นสำหรับหน้าต่างสกิล ({v} = ผลของระดับนั้น) · ไม่อ้างชื่อท่าอื่น (ผู้เล่นใหม่ไม่รู้จัก)
+   * ฟันฉับ โล่ผลัก ไม่มี {v}: หน้าจอโชว์ดาเมจเป็นตัวเลขจาก noviceSkillDamage (60 / 69 / 78)
+   */
   detail: string;
 }
 
@@ -31,9 +35,9 @@ const skill = (s: Omit<NoviceSkill, "codexId" | "inGame" | "needs"> & { needs?: 
 /** ผัง Novice 6 สกิล · ระดับสูงสุดท่าละ 3 · ท่ากดใช้ใช้มานาอย่างน้อย 6 (เจ้าของกำหนด 23 ธ.ค.) */
 export const NOVICE_SKILLS: readonly NoviceSkill[] = [
   skill({ id: "novice.slash", name: "ฟันฉับ", kind: "active", startRank: 1, maxRank: 3, mpCost: 6, cooldownMs: 1280,
-    move: "warrior.skill1", effect: [100, 115, 130], detail: "ฟันกวาดเป็นพัดกว้างด้านหน้า แรง {v}% ของดาบกวาด" }),
-  skill({ id: "novice.push", name: "โล่ผลัก", kind: "active", startRank: 0, maxRank: 3, mpCost: 8, cooldownMs: 4000,
-    move: "warrior.bash", effect: [100, 120, 140], detail: "กระแทกโล่ให้ศัตรูชะงัก แรง {v}% ของกระแทกโล่" }),
+    move: "warrior.skill1", effect: [100, 115, 130], detail: "ฟันกวาดเป็นพัดด้านหน้า" }),
+  skill({ id: "novice.push", name: "โล่ผลัก", kind: "active", startRank: 0, maxRank: 3, mpCost: 8, cooldownMs: 6000,
+    move: "warrior.bash", effect: [100, 120, 140], detail: "ใช้โล่ดันศัตรูด้านหน้า ผลักถอยและทำให้ชะงัก" }),
   skill({ id: "novice.breath", name: "พักหายใจลึก", kind: "active", startRank: 0, maxRank: 3, mpCost: 10, cooldownMs: 15000,
     effect: [15, 20, 25], detail: "หายใจลึกฟื้นเลือด {v}% ของ HP สูงสุด" }),
   skill({ id: "novice.vigor", name: "มือใหม่ไฟแรง", kind: "passive", startRank: 0, maxRank: 3, mpCost: 0, cooldownMs: 0,
@@ -51,6 +55,19 @@ export function noviceSkillEffect(id: string, rank: number): number {
   const s = NOVICE_SKILL_BOOK.get(id);
   if (!s || !(rank >= 1)) return 0;
   return s.effect[Math.min(s.effect.length, Math.floor(rank)) - 1] ?? 0;
+}
+
+/**
+ * (G5.81) ดาเมจพื้นฐานของสกิล Novice ที่ระดับ rank (ก่อนคูณเลเวลและค่าพลัง เหมือนตัวเลขดาเมจในหน้าต่างสกิล Warrior)
+ * ฟันฉับ 60 / 69 / 78 · โล่ผลัก 50 / 60 / 70 · ระดับ 0 = 0 · สกิลที่ไม่ได้ตีมอน (ฟื้นเลือด ติดตัว) = undefined
+ * เซิร์ฟเวอร์ใช้ฟังก์ชันนี้ตัดสินดาเมจจริง: ตัวเลขบนหน้าจอกับที่โดนจริงจึงตรงกันเสมอ
+ */
+export function noviceSkillDamage(id: string, rank: number): number | undefined {
+  const s = NOVICE_SKILL_BOOK.get(id);
+  const move = s?.move ? WARRIOR_SKILLS[s.move] : undefined;
+  if (!s || !move) return undefined;
+  if (!(rank >= 1)) return 0;
+  return Math.round(warriorSkillDamage(move.moveId, 1, move.beats[0]?.damage ?? 0) * noviceSkillEffect(id, rank) / 100);
 }
 
 /**

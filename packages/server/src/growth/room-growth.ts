@@ -37,6 +37,8 @@ import { createMemoryGrowthLedger } from "./memory-growth.ts";
 import { combatStatsOn } from "./combat-stats.ts";
 import { noviceModeOn } from "./novice-mode.ts";
 import { allocateNovice, noviceClassOf, noviceCombat, novicePointsLeft, noviceStats, type NoviceGear } from "@upclass/shared/rules/novice.ts";
+import { NOVICE_SKILL_BOOK, NOVICE_SKILLS } from "@upclass/shared/data/novice-skills.ts";
+import { isClassSkill, noviceLearned, noviceSkillPointsLeft, noviceSkillValue, skillResetNeedsTicket } from "@upclass/shared/rules/novice-skills.ts";
 
 /** จำงานลงแต้มล่าสุดต่อผู้เล่นไม่เกินเท่านี้ (เหมือนร้าน) */
 const JOB_MEMORY = 64;
@@ -94,6 +96,10 @@ export class GrowthSeat {
 
   private manaMasteryBonus = 0;
   get mageSkills(): boolean { return this.trialRanged && !this.archerTrial; }
+  /** (G5.81 แชมป์ ทีม H) ตัวละครสาย Novice ที่ยังไม่เปลี่ยนอาชีพ: ใช้ผังสกิล Novice (data/novice-skills.ts) เท่านั้น */
+  get noviceTree(): boolean { return this.noviceProfile && noviceClassOf(this.jobId) === "novice"; }
+  /** (G5.81) ผลของสกิล Novice ตามระดับที่ลงไว้ · ไม่อยู่ผัง Novice (เปลี่ยนอาชีพแล้ว) = 0 ท่าติดตัว Novice หยุดทำงาน */
+  noviceValue(id: string): number { return this.noviceTree ? noviceSkillValue(this.record.skillsLearned, id) : 0; }
   get mageSkillTesting(): boolean {
     return this.mageSkills && process.env.UPCLASS_ENV !== "production" && process.env.UPCLASS_MAGE_TEST_POINTS === "1";
   }
@@ -197,6 +203,13 @@ export class GrowthSeat {
       result.skillPoints=skillPointsLeft(this.jobLevel,this.record.skillsLearned,this.mageBonusPoints);
       result.mageSkillReset=true;
     }
+    // (G5.81) ผัง Novice: ระดับและแต้มของสกิล Novice เท่านั้น · แต้ม Warrior ที่เคยลงก่อน G5.81 ไม่นับ (ได้คืนครบ ไม่เขียนเซฟ)
+    if (this.noviceTree) {
+      result.skillRanks = skillRanksOf(this.record.skillsLearned, NOVICE_SKILLS);
+      result.skillPoints = noviceSkillPointsLeft(this.jobLevel, this.record.skillsLearned);
+    }
+    result.skillTree = this.noviceTree ? "novice" : this.archerTrial ? "archer" : this.mageSkills ? "mage" : "warrior";
+    if (skillResetNeedsTicket(level)) result.skillResetNeedsTicket = true;
     return result;
   }
 
@@ -338,6 +351,13 @@ async function decideGrowth(
       const kept=Object.fromEntries(Object.entries(cur.skillsLearned).filter(([id])=>!MAGE_SKILL_BOOK.has(id)));
       return {ok:true,skillsLearned:kept,ranks:skillRanksOf(kept,MAGE_SKILL_BOOK.values()),spent:0};
     }
+    if (seat.noviceTree) {
+      // (G5.81) Novice ลงแต้มได้เฉพาะสกิล Novice · สกิลอาชีพ = class-locked (ใช้ได้หลังเปลี่ยนอาชีพ)
+      const ranks=raw["ranks"];
+      const locked=ranks && typeof ranks==="object" && !Array.isArray(ranks) ? Object.keys(ranks).find(isClassSkill) : undefined;
+      if (locked) return {ok:false,reason:"class-locked",skillId:locked};
+      return decideLearn(jobLevel,noviceLearned(cur.skillsLearned),ranks,NOVICE_SKILL_BOOK);
+    }
     return decideLearn(jobLevel,seat.archerTrial ? archerLearned(cur.skillsLearned) : cur.skillsLearned,raw["ranks"],
       seat.archerTrial ? ARCHER_SKILL_BOOK : seat.mageSkills ? MAGE_SKILL_BOOK : undefined,seat.mageBonusPoints);
   }});
@@ -355,7 +375,7 @@ function reject(client: Sendable, requestId: string | undefined, reason: string)
 }
 
 // Retired experimental ranks must not consume points. No write on login or on a rejected request.
-function archerLearned(learned: Readonly<Record<string,number>>) {
+export function archerLearned(learned: Readonly<Record<string,number>>) {
   const { "archer.stride": retired, ...current } = learned;
   return current;
 }

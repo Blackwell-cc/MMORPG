@@ -493,6 +493,8 @@ export interface ActionEvent {
   comboIndex?: number;
   /** (G4.28) ความเร็วท่าตีปกติจากตีไว เช่น 1.12 = เวลาทุกช่วงของท่าหาร 1.12 · ไม่มี = 1 */
   rate?: number;
+  /** (G5.81 แชมป์ ทีม H) พักหายใจลึก (moveId "novice.breath"): HP ที่ฟื้นจริง · หน้าจอเล่นแสงฟื้นเลือดเดิม */
+  healed?: number;
   /** ระดับเวทที่เซิร์ฟเวอร์ใช้ตัดสิน เพื่อให้ภาพขั้นสกิลตรงกับผลจริง */
   mageRank?: number;
   /**
@@ -1118,7 +1120,9 @@ export type LearnSkillsFailReason =
   | "nothing-to-learn"
   | "over-cap"
   | "needs-prerequisite"
-  | "not-enough-points";
+  | "not-enough-points"
+  /** (G5.81) Novice ลงแต้มสกิลอาชีพ (Warrior Archer Mage) · ใช้ได้หลังเปลี่ยนอาชีพ */
+  | "class-locked";
 
 /**
  * (G4.8 แชมป์ ทีม H 25 ธ.ค.) คืนแต้มสกิลทั้งหมดของผังปัจจุบัน · กติกา requestId เหมือน LearnSkillsMessage

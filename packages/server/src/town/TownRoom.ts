@@ -67,6 +67,7 @@ import { playtestIdentity } from "../rooms/mage.ts";
 import { noviceModeOn } from "../growth/novice-mode.ts";
 import { noviceClassOf } from "@upclass/shared/rules/novice.ts";
 import { changeFirstClass } from "../growth/change-job.ts";
+import { resetSkillPoints } from "../growth/skill-reset.ts";
 import { checkJoinOptions, dashSeqOf, parseDash, parseInput } from "../rooms/validate.ts";
 import { getServices } from "../services.ts";
 import { admitToMap } from "../world/entry.ts";
@@ -228,6 +229,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     [C2S.allocateStats]: (client: Client, msg: unknown) => this.handleGrowth("stats", client, msg),
     [C2S.changeJob]: (client: Client, msg: unknown) => this.handleClassChange(client,msg),
     [C2S.learnSkills]: (client: Client, msg: unknown) => this.handleGrowth("skills", client, msg),
+    [C2S.resetSkills]: (client: Client, msg: unknown) => this.handleResetSkills(client, msg),
     // (แชมป์ 16 ธ.ค. G1.2) ตั้งชื่อตอนเข้าเกมครั้งแรก ทั้งเมืองและทุ่ง
     [C2S.chooseName]: (client: Client, msg: unknown) => this.handleName(client, msg),
     // เมืองไม่มีการต่อสู้และไม่มีของบนพื้น ตอบปฏิเสธเพื่อให้เครื่องผู้เล่นรู้ ไม่ปล่อยเงียบ
@@ -677,6 +679,17 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const max = seatCombatStats(rt.growth, p.level).maxHp;
     if (p.hp > 0) p.hp = Math.min(max, p.hp + Math.max(0, max - p.maxHp));
     p.maxHp = max;
+  }
+
+  /** (G4.8 แชมป์ ทีม H) รีเซ็ตแต้มสกิลทั้งหมด · กติกาใน growth/skill-reset.ts · ในเมืองไม่มีท่าที่ค้าง (busy เสมอ false) */
+  private handleResetSkills(client: Client, raw: unknown): void {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    rt.growth.classWork = rt.growth.classWork.then(() => resetSkillPoints(client, rt.growth, rt.state, raw, {
+      playerId: rt.playerId, frozen: this.exits.isFrozen(rt.playerId, this.readClock()), busy: false, room: "TownRoom",
+      maxHp: () => seatCombatStats(rt.growth, rt.state.level).maxHp,
+      refreshBag: () => this.sendInventory(this.holderOf(rt.playerId, client), rt.playerId),
+    })).catch((err) => console.error("[TownRoom] skill reset failed", err));
   }
 
   private handleClassChange(client:Client,raw:unknown):void {
