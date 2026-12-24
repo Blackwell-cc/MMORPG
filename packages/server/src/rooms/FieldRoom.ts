@@ -77,7 +77,7 @@ import {
 import { compileCollision, isBlocked, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { angleTo, clamp, distance, isInArea, type Point } from "@upclass/shared/rules/geometry.ts";
 import { applyShieldHit, shieldHitKey } from "@upclass/shared/rules/monster-shield.ts";
-import { GROUP_HITS, groupHitIndex } from "@upclass/shared/data/group-combat.ts";
+import { GROUP_HITS, groupHitIndex, higherMonsterDamagePct } from "@upclass/shared/data/group-combat.ts";
 import { playerAttackMultiplier } from "@upclass/shared/data/progression.ts";
 import { attackFactor, defenseFactor, referenceCombatStats } from "@upclass/shared/rules/derived-stats.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
@@ -1753,6 +1753,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (rt.growth.noviceProfile && damage > 0) {
       const armor = monsterArmorFactor(m.def.level ?? 1, stats.penetrationPct ?? 0);
       if (armor !== 1) damage = Math.max(1, Math.round(damage * armor));
+      // (G3.10) มอนเลเวลสูงกว่าผู้เล่นเกิน HIGHER_MONSTER.freeLevels: ดาเมจลดตามระยะห่างเลเวล คูณครั้งเดียวต่อการโดน ก่อนโล่และ BREAK
+      const over = higherMonsterDamagePct(rt.state.level, m.def.level ?? 1);
+      if (over < 100) damage = Math.max(1, Math.round(damage * over / 100));
     }
     // (G3.5) ธาตุชนะทาง/แพ้ทาง: คูณครั้งเดียวต่อการโดน ก่อนโล่และ BREAK · Novice/Warrior ตีธรรมดา (×1) · ไฟไหม้แต่ละจังหวะคิดจากท่าต้นทางครั้งเดียว
     const attackElement = attackElementOf({ jobId: rt.growth.jobId, moveId: h.move.moveId, burst: !!h.burstRank });
@@ -1871,7 +1874,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       hit.knockback = { toX: to.x, toY: to.y, endsAt: this.now + b.knockback.ms };
     }
     if (b.stun) {
-      const until = Math.max(m.state.stunUntil, h.at + (m.def.shield?.stunMs ?? SKILL_STUN_FALLBACK_MS));
+      // (G3.10) มอนเลเวลสูงกว่าผู้เล่นเกินช่วงฟรี: สตันจากท่าสั้นลงตามสัดส่วนเดียวกับดาเมจ (โล่แตกสตันเต็มเหมือนเดิม)
+      const resist = rt.growth.noviceProfile ? higherMonsterDamagePct(rt.state.level, m.def.level ?? 1) : 100;
+      const until = Math.max(m.state.stunUntil, h.at + Math.round((m.def.shield?.stunMs ?? SKILL_STUN_FALLBACK_MS) * resist / 100));
       m.stun(until);
       hit.stunUntil = until;
     }

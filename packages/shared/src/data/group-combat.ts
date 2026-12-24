@@ -32,3 +32,20 @@ export const SHIELD_FLOW = {
   splitPct: 65,
   refillAfterStunMs: 5000,
 } as const;
+
+/**
+ * (G3.10 เกณฑ์ของหัวหน้า 25 ธ.ค.: Lv 10 สู้มอน Lv 15 ตัวเดียว มอนต้องตีโดนอย่างน้อย 3 ครั้งก่อนตาย ไม่หลบไม่กินยาต้องรู้สึกเสี่ยง)
+ * แบ่งโล่กับเลือดอย่างเดียวไม่พอ (Lv 10 ฆ่า Lv 15 ใน 1.6–3.4 วินาที มอนตีโดน 0–1 ครั้ง) จึงเพิ่มกติกานี้ · เสนอ ยังไม่อนุมัติ
+ * มอนเลเวลสูงกว่าผู้เล่นเกิน freeLevels: ดาเมจที่ผู้เล่นทำได้ลด perLevelPct ต่อเลเวลที่เกิน ไม่ต่ำกว่า floorPct
+ * สตันจากท่า (โล่ผลัก กระแทกโล่) สั้นลงสัดส่วนเดียวกัน · สตันโล่แตกเต็มเหมือนเดิม
+ * มอนเลเวลเท่ากัน ต่ำกว่า หรือสูงกว่าไม่เกิน freeLevels ไม่เปลี่ยน · perLevelPct 0 = ปิด · ใช้กับสาย Novice (G4.24) แบบเกราะมอน
+ * จำลอง Lv 10 (STR +18 VIT +9) กับ Lv 15 ตัวเดียว ไม่หลบ ไม่กินยา: 22% → ฆ่า 6–10 วินาที มอนตีโดน 2–3 ครั้ง (ใช้สกิล) 3–6 ครั้ง (ตีปกติ) ไม่ตาย
+ * 20% → โดน 1–2 / 3–6 · 25% → โดน 3–6 (ใช้สกิล) แต่ตีปกติอย่างเดียวตาย · มอนเลเวลเดียวกันในทุ่งแรกไม่เปลี่ยน
+ */
+export const HIGHER_MONSTER = { freeLevels: 2, perLevelPct: 22, floorPct: 25 };
+
+/** เปอร์เซ็นต์ดาเมจที่ผู้เล่นเลเวลนี้ทำกับมอนเลเวลนั้น (100 = เต็ม) */
+export function higherMonsterDamagePct(playerLevel: number, monsterLevel: number): number {
+  const over = Math.floor(monsterLevel) - Math.floor(playerLevel) - HIGHER_MONSTER.freeLevels;
+  return over > 0 ? Math.max(HIGHER_MONSTER.floorPct, 100 - over * HIGHER_MONSTER.perLevelPct) : 100;
+}
