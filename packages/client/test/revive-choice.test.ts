@@ -124,6 +124,26 @@ test("ส่งไม่ออก (หลุด) = บอกให้กดใ�
   assert.deepEqual(frame(1300), { show: true, phase: "leaving", mode: "town" });
 });
 
+test("กลับเมืองแล้วเสีย EXP: บอกตัวเลขจริงจากเซิร์ฟเวอร์ครั้งเดียว ทั้งที่เลือกเองและที่ครบเวลา · ไม่เสีย = ไม่บอก", () => {
+  const { frame, choice, sent } = setup({ level: 60 });
+  frame(1000);
+  choice.choose("town", 1000);
+  assert.equal(choice.onResult(reply({ requestId: "other", mode: "town" }, { expLost: 9 })), undefined, "ไม่ใช่คำขอของเรา");
+  assert.equal(choice.onResult(reply(sent[0]!, { expLost: 1234 })), "ล้มแล้วกลับเมือง เสีย 1,234 EXP");
+  assert.equal(choice.onResult(reply(sent[0]!, { expLost: 1234, repeated: true })), undefined, "คำตอบซ้ำไม่บอกอีก");
+
+  const auto = setup({ level: 60 });
+  auto.frame(29_000);
+  assert.equal(auto.choice.onResult({ requestId: "", ok: true, mode: "town", expLost: 200, auto: true }), CHOICE_TEXT.lost(200));
+
+  for (const over of [{}, { ok: false, reason: "busy" }] as const) {
+    const free = setup();
+    free.frame(1000);
+    free.choice.choose("town", 1000);
+    assert.equal(free.choice.onResult(reply(free.sent[0]!, over)), undefined);
+  }
+});
+
 test("ไม่มีหยาดรุ่งอรุณ: กด \"ลุกตรงนี้\" ไม่ได้ กลับเมืองได้ · นับจากกระเป๋า", () => {
   const { frame, choice, sent, bag } = setup({ owned: 0 });
   frame(1000);

@@ -5,7 +5,7 @@
 //   จึงออกเกม เซิร์ฟเวอร์ดับ หรือหลุดจนหมดเวลารอ แล้วกลับมา = อยู่เมือง HP เต็ม ไม่มีทางลุกฟรีในทุ่ง
 // - here: หัก 1 ชิ้นในตารางคำขอใช้ของเดิม (ผู้เล่น + requestId) สำเร็จแล้วจึงลุก · ระหว่างบันทึกไม่มีใครพากลับเมือง
 // - town: หัก EXP ครั้งเดียวต่อการล้ม แล้วไปด้วยตั๋วย้ายแมพแบบเดียวกับวาร์ป · ตั๋วหมดอายุแต่ยังนอนอยู่ = ออกใหม่ (waitDown)
-// - หลุดหรือเปิดหน้าใหม่ตอนล้ม (backWhileDown) = กลับเมืองทันทีที่กลับมา
+// - หลุดสั้น ๆ แล้วที่นั่งเดิมต่อกลับ = เวลาที่เหลือเดินต่อ ไม่เริ่มนับใหม่ · เปิดหน้าใหม่ตอนล้ม (backWhileDown) = กลับเมืองทันที
 import type { ReviveFailReason, ReviveMessage, ReviveResult } from "@upclass/shared";
 import { DEATH, deathExpLoss } from "@upclass/shared/data/death.ts";
 import type { ItemService } from "../items/item-service.ts";
@@ -69,7 +69,7 @@ export function isSafe(rt: DownPlayer, now: number): boolean {
   return now < rt.death.safeUntil;
 }
 
-/** หลุดแล้วกลับมา หรือเปิดหน้าใหม่ ทั้งที่ล้มอยู่: รอบถัดไปพากลับเมือง (ยกเว้นงานลุกที่ค้างอยู่สำเร็จ) */
+/** เปิดหน้าใหม่ทั้งที่ล้มอยู่: รอบถัดไปพากลับเมือง (ยกเว้นงานลุกที่ค้างอยู่สำเร็จ) */
 export function backWhileDown(rt: DownPlayer, now: number): void {
   if (isDown(rt)) rt.state.townAt = Math.min(rt.state.townAt, now);
 }

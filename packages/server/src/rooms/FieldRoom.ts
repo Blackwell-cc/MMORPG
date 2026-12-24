@@ -497,7 +497,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       // ไม่โหลดจากบันทึกใหม่ (ตัวละครในหน่วยความจำเล่นต่อ) แล้วตัดหน้าเก่าด้วย CLOSE_CODE_MOVED ทางเดียวกับ releasePlayer (หน้าเก่าไม่ต่อใหม่เอง)
       const live = existing.state.disconnected ? undefined : this.clients.getById(existing.sessionId);
       rt = this.takeOver(existing, client.sessionId);
-      backWhileDown(rt, this.now); // (G3.7) ล้มอยู่ = กลับมาแล้วไปเมือง
+      backWhileDown(rt, this.now); // (G3.7) เปิดหน้าใหม่ตอนล้มอยู่ = ไปเมือง
       live?.leave(CLOSE_CODE_MOVED);
     } else {
       rt = this.createRuntime(client.sessionId, progress);
@@ -544,7 +544,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     rt.state.disconnected = false;
     rt.state.pageClosed = false;
     rt.reconnection = null;
-    backWhileDown(rt, this.readClock()); // (G3.7) ล้มอยู่ = กลับมาแล้วไปเมือง
+    // (G3.7) ล้มอยู่ = เลือกต่อในเวลาที่เหลือ (townAt เดิม) · เลยเวลาแล้ว = รอบถัดไปพาไปเมือง
     this.keepOutOfObstacles(rt.state);
     if (this.near) {
       this.near.refresh(nearPlayerOf(rt), this.nearList());

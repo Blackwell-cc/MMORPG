@@ -124,7 +124,7 @@ export const PARTY_TH = {
   hudExpand: "ขยายกรอบปาร์ตี้",
   offline: "ออฟไลน์",
   lowHp: "HP ต่ำ",
-  reviving: (s: number) => (s > 0 ? `รอฟื้น ${s} วิ` : "กำลังฟื้น…"),
+  reviving: (s: number) => (s > 0 ? `รอฟื้น ${s} วิ` : "กำลังกลับเมือง…"),
   meters: (m: number) => `${m} ม.`,
   needServer: "ปาร์ตี้ใช้ได้เมื่อต่อเซิร์ฟเวอร์",
 } as const;

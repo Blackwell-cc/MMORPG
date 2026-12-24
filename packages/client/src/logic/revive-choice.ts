@@ -19,6 +19,8 @@ export const CHOICE_TEXT = {
   town: (seconds: number) => `กลับเมือง (${seconds})`,
   townNote: "ไปเริ่มใหม่ที่เมือง",
   sending: "รอสักครู่…",
+  /** กลับเมืองแล้วเสีย EXP จริงเท่านี้ (ตัวเลขจากเซิร์ฟเวอร์) */
+  lost: (exp: number) => `ล้มแล้วกลับเมือง เสีย ${exp.toLocaleString("en-US")} EXP`,
   leaving: { here: "กำลังลุกขึ้น…", town: "กำลังกลับเมือง…" } satisfies Record<ReviveMode, string>,
   group: "ล้มแล้ว เลือกว่าจะลุกตรงนี้หรือกลับเมือง",
   offline: "ยังส่งไม่ได้ ลองกดใหม่อีกครั้ง",
@@ -111,16 +113,23 @@ export class ReviveChoice {
     return true;
   }
 
-  onResult(e: ReviveResult): void {
+  /** คืนข้อความ EXP ที่เสียจริง ให้ฉากแจ้งผู้เล่น · undefined = ไม่เสีย หรือไม่ใช่คำตอบของเรา */
+  onResult(e: ReviveResult): string | undefined {
     // เซิร์ฟเวอร์ส่งกลับเมืองเอง: ไม่ได้ตอบคำขอของเรา
     if (e.ok && e.auto && this.fall) {
       this.done = "town";
-      return;
+      return lostText(e);
     }
-    if (!this.sent || e.requestId !== this.sent.requestId) return;
+    if (!this.sent || e.requestId !== this.sent.requestId) return undefined;
     this.sent = undefined;
-    if (e.ok) this.done = e.mode;
-    else if (e.reason === "transferring") this.done = "town";
+    if (e.ok) {
+      this.done = e.mode;
+      return lostText(e);
+    }
+    if (e.reason === "transferring") this.done = "town";
     else this.problem = CHOICE_TEXT.fail[e.reason ?? "bad-request"] ?? CHOICE_TEXT.fail["bad-request"];
+    return undefined;
   }
 }
+
+const lostText = (e: ReviveResult): string | undefined => (e.expLost > 0 ? CHOICE_TEXT.lost(e.expLost) : undefined);

@@ -317,7 +317,12 @@ test("compare.mts G18.70: ชุดรอบ camp/farm × ใกล้ปิด/
 
 // (G18.70) บอทในทุ่งหลายแมพ: เซิร์ฟเวอร์และบอทใช้สูตรเดียวกัน
 test("start-maps.mts G18.70: บอทในทุ่งวนแมพตามลำดับ · ลำดับและจำนวนในแมพของตัวเอง · ลำดับบอทจาก playerKey", async () => {
-  const { botIndex, mapSlot, slotPlace } = await import("../../../../tools/load/start-maps.mts");
+  const { botIndex, botStartMap, mapSlot, slotPlace } = await import("../../../../tools/load/start-maps.mts");
+  // (G3.7) ล้มแล้วแมพล่าสุดเป็นเมือง = เข้าใหม่ที่แมพเริ่ม · แมพอื่นที่บันทึกไว้ไม่เปลี่ยน
+  assert.equal(botStartMap("town-01", "hollowwood-01", "town-01"), "hollowwood-01");
+  assert.equal(botStartMap(null, "hollowwood-01", "town-01"), "hollowwood-01");
+  assert.equal(botStartMap("town-01", null, "town-01"), null, "ไม่ตั้ง --field-map = ทุ่งแรกเหมือนตัวใหม่");
+  assert.equal(botStartMap("watchtower-01", "hollowwood-01", "town-01"), "watchtower-01");
   assert.equal(botIndex("load-a1b2c3-17-00ff00ff00ff00ff"), 17);
   assert.equal(botIndex("player-17"), undefined);
   // 12 บอท เมือง 2 (ลำดับ 1–2) 7 แมพ: บอททุ่ง 10 ตัวได้ช่อง 2 3 4 5 6 0 1 2 3 4

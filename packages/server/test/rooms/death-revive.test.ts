@@ -376,7 +376,36 @@ test("ออกเกมตอนล้ม: เข้าทุ่งไม่ไ
   assert.equal(there.hp, there.maxHp);
 });
 
-test("หลุดตอนล้มแล้วต่อกลับ หรือเปิดหน้าใหม่: ไปเมืองทันที ไม่ลุกฟรีในทุ่ง ไม่ค้าง", async () => {
+test("หลุดสั้น ๆ ตอนล้มแล้วที่นั่งเดิมต่อกลับ: เวลาที่เหลือเดินต่อ ไม่เริ่มนับใหม่ และยังเลือกลุกตรงนั้นได้", async () => {
+  const { room, a, playerId } = await field("key-dawn-short", 1);
+  const me = fall(room, a);
+  const townAt = me.townAt;
+  const token = a.sdk.reconnectionToken;
+  await cutLine(room, a);
+  room.advance(10_000);
+  const back = await listen(await colyseus.sdk.reconnect(token));
+  await until(() => room.state.players.get(a.sessionId)?.disconnected === false, "กลับมา");
+  room.advance(DEATH.autoTownMs - 10_000 - 50);
+  assert.deepEqual([me.townAt, me.hp, back.transfers.length, back.revives.length], [townAt, 0, 0, 0], "เวลาเดิม ยังไม่ครบ");
+  assert.equal((await answer(room, back, "after-drop", "here")).ok, true);
+  assert.deepEqual([me.hp, me.x, me.y, await dropsOf(playerId)], [me.maxHp, SPOT.x, SPOT.y, 0]);
+
+  // ไม่เลือก: ครบเวลาเดิมแล้วไปเมือง ไม่ได้เวลาเพิ่มจากการหลุด
+  const other = await field("key-dawn-short-2");
+  const fell = fall(other.room, other.a);
+  const key = other.a.sdk.reconnectionToken;
+  await cutLine(other.room, other.a);
+  other.room.advance(DEATH.autoTownMs - 1000);
+  const again = await listen(await colyseus.sdk.reconnect(key));
+  await until(() => other.room.state.players.get(other.a.sessionId)?.disconnected === false, "กลับมา");
+  other.room.advance(950);
+  assert.equal(again.transfers.length, 0);
+  other.room.advance(50);
+  await until(() => again.transfers.length === 1, "ครบเวลาเดิม");
+  assert.deepEqual([again.transfers[0]!.toMapId, again.revives[0]?.auto, fell.hp], [TOWN_MAP_ID, true, 0]);
+});
+
+test("หลุดตอนล้มจนเลยเวลาแล้วต่อกลับ หรือเปิดหน้าใหม่: ไปเมืองทันที ไม่ลุกฟรีในทุ่ง ไม่ค้าง", async () => {
   const { room, a } = await field("key-dawn-drop");
   const me = fall(room, a);
   const token = a.sdk.reconnectionToken;

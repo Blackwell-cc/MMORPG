@@ -905,7 +905,12 @@ export class FieldScene extends Phaser.Scene {
       l.on("buyResult", (e) => { this.potions.onBuyResult(e); this.resultSound(e.ok, "buy", e.requestId); }),
       l.on("useItemResult", (e) => { this.potions.onUseItemResult(e); this.auto.used(e); this.resultSound(e.ok, "potion", e.requestId); }),
       l.on("warpResult", (e) => this.onWarpResult(e)),
-      l.on("reviveResult", (e) => { this.reviveChoice.onResult(e); if (e.inventory) this.onInventory(e.inventory); }),
+      l.on("reviveResult", (e) => {
+        const lost = this.reviveChoice.onResult(e);
+        // แจ้งในแชตด้วย: ข้อความแจ้งเตือนอาจหายไประหว่างย้ายไปเมือง
+        if (lost) { this.hud.notice(lost, "warn"); this.hud.addChat?.({ kind: "system", text: lost }); }
+        if (e.inventory) this.onInventory(e.inventory);
+      }),
       l.on("forgeResult", e => {
         if (this.forging?.requestId !== e.requestId) return;
         this.forging = undefined;

@@ -255,7 +255,7 @@ test("ล้มแล้วลุก: ตั้ง downAt ตอนล้ม upA
   assert.ok(!a.rejected.some((r) => r.requestId === "after-up"));
 });
 
-test("ล้มหรือกำลังลุกแล้วหลุด: ต่อใหม่ตอนล้มเห็นเวลาล้มเดิมแล้วไปเมือง · เปิดหน้าใหม่ตอนลุกได้ค่าลุกเดิม ไม่เริ่มนับใหม่", async () => {
+test("ล้มหรือกำลังลุกแล้วหลุด: ต่อใหม่ตอนล้มเห็นเวลาล้มเดิม ครบเวลาเดิมแล้วไปเมือง · เปิดหน้าใหม่ตอนลุกได้ค่าลุกเดิม ไม่เริ่มนับใหม่", async () => {
   const { room } = await makeRoom(colyseus, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1050, y: 800 } });
   const a = await join(colyseus, room, "key-getup-02", "A");
   const downAt = await knockDown(room, a);
@@ -269,8 +269,10 @@ test("ล้มหรือกำลังลุกแล้วหลุด: ต
   assert.equal(room.state.players.get(a.sessionId)!.downAt, downAt, "ยังล้มอยู่ เวลาล้มเดิม");
   await until(() => back.state?.players?.get(a.sessionId)?.downAt === downAt, "เครื่องที่กลับมาเห็นเวลาล้มเดิม");
 
-  // (G3.7) กลับมาทั้งที่ล้มอยู่ = ไปเมืองทันที ไม่ลุกฟรีในทุ่ง
+  // (G3.7) ไม่เลือก: ไปเมืองเมื่อครบเวลาที่นับจากตอนล้ม ไม่ลุกฟรีในทุ่ง
   const transfers = transfersOf(back);
+  room.advance(downAt + DEATH.autoTownMs - 50 - room.now);
+  assert.equal(transfers.length, 0, "ยังไม่ครบเวลา");
   room.advance(50);
   await until(() => transfers.length === 1, "ได้ตั๋วไปเมือง");
   assert.deepEqual([transfers[0]!.toMapId, room.state.players.get(a.sessionId)!.hp], [TOWN_MAP_ID, 0]);

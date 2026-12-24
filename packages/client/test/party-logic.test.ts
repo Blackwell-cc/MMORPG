@@ -10,6 +10,7 @@ import {
   memberRows,
   metersBetween,
   PARTY_HUD,
+  PARTY_TH,
   partyEventText,
   partyFailText,
   partyFramePlace,
@@ -100,6 +101,9 @@ test("revive countdown uses downAt + DEATH.autoTownMs (G3.7)", () => {
   assert.equal(reviveSeconds(0, 5_000), 0);
   assert.equal(reviveSeconds(10_000, 10_000), Math.ceil(DEATH.autoTownMs / 1000));
   assert.equal(reviveSeconds(10_000, 10_000 + DEATH.autoTownMs + 1), 0);
+  // เลย 3 วินาทีของกติกาเดิมแล้วยังเลือกอยู่ = ยังนับ · ครบ 30 วินาที = กำลังกลับเมือง
+  assert.equal(PARTY_TH.reviving(reviveSeconds(10_000, 10_000 + 3_001)), "รอฟื้น 27 วิ");
+  assert.equal(PARTY_TH.reviving(reviveSeconds(10_000, 10_000 + DEATH.autoTownMs)), "กำลังกลับเมือง…");
 });
 
 test("arrows cover 8 directions with screen y pointing down", () => {

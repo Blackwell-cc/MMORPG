@@ -65,7 +65,7 @@
 //   --only marker                    ตรวจเฉพาะข้อ 1 และ 17 (แสงจุดคลิกเดิน V96.4)
 //   --only hotbar                    ตรวจเฉพาะข้อ 1 และ 18 (แถบลัด 1–8 เฟส 2)
 //   --only mapwalk                   (แชมป์ G2.11 19 ธ.ค.) ตรวจเฉพาะข้อ 1 และ 20 (กด M คลิกขวาบนแผนที่ใหญ่แล้วเดินไปเอง)
-//   --only revive                    (แชมป์ G3.6 16 ธ.ค.) ตรวจเฉพาะข้อ 1 และ 19 (แผงฟื้นอัตโนมัติแบบ C ในทุ่งใบอ่อน)
+//   --only revive                    (แชมป์ G3.6 16 ธ.ค.) ตรวจเฉพาะข้อ 1 และ 19 (ล้มแล้วเลือก: แผงแบบ C ในทุ่งใบอ่อน แล้วกลับเมือง G3.7 G3.8)
 //   --boot-timeout 120               วินาทีที่รอหน้าเว็บโหลดเสร็จ ก่อนเริ่มนับ 30 วินาทีของการเข้าห้องในข้อ 1 (ลูกทีม ก รอบ 19)
 // หมายเหตุ FPS: headless ไม่ล็อกตามจอ (vsync) ค่าที่ได้จึงสูงกว่าจอจริงได้ ใช้ดูว่ามีเฟรมสะดุดหรือไม่ ไม่ใช่ค่าบนเครื่องเจ้าของ
 // ผลออก: exit 0 = ผ่านทุกข้อ, 1 = มีข้อไม่ผ่าน, 2 = เตรียมไม่ได้ (ไม่มีเซิร์ฟเวอร์ ไม่มี Chrome)
@@ -79,6 +79,7 @@ const path_join = path.join;
 // ผังแมพ กติกาชน และตัวหาทางเดิน: ไฟล์ TypeScript ของเกมตัวจริง (Node 24 อ่าน .ts ได้เองโดยตัด type ทิ้ง)
 const { MEADOW_01, TOWN_01 } = await import("@upclass/shared/data/maps.ts");
 const { PLAYER } = await import("@upclass/shared/data/player.ts");
+const { DEATH } = await import("@upclass/shared/data/death.ts");
 const { compileCollision, isBlocked, moveBody } = await import("@upclass/shared/rules/collision.ts");
 const { DASH } = await import("@upclass/shared/data/dash.ts");
 const { ITEM } = await import("@upclass/shared/data/items.ts");
@@ -766,22 +767,26 @@ const angleGap = (p, q) => Math.abs(Math.atan2(Math.sin(p - q), Math.cos(p - q))
  * หาของใหม่ในบันทึกด้วยเวลา ไม่ใช่จำนวน (บันทึกภาพรอยฟันเก็บ 40 รายการล่าสุด)
  */
 /**
- * (แชมป์ G3.6 16 ธ.ค.) 19. แผงฟื้นอัตโนมัติแบบ C (ผู้รักษา) ในทุ่งใบอ่อน · เวลาและแถบจาก downAt ของเซิร์ฟเวอร์
+ * (แชมป์ G3.6 16 ธ.ค. · G3.7 G3.8 25 ธ.ค.) 19. ล้มแล้วเลือก: แผงแบบ C (ผู้รักษา) มีปุ่ม · เวลาและแถบจาก townAt ของเซิร์ฟเวอร์ (30 วินาที)
  * ยั่วสไลม์ (ตีครั้งเดียวแล้วยืนให้สไลม์ตีกลับ) จนตัวเราล้ม แล้วตรวจ
- * 19  ก เห็นแผง วินาทีนับลง (ปัดขึ้น) แถบลดลงตามเวลาที่เหลือ ตรงกับ downAt + PLAYER.respawnMs ของเซิร์ฟเวอร์
+ * 19  ก เห็นแผง วินาทีนับลง (ปัดขึ้น) แถบลดลงตามเวลาที่เหลือ ตรงกับ downAt + DEATH.autoTownMs ของเซิร์ฟเวอร์ · ไม่มีหยาดรุ่งอรุณ = กดลุกตรงนี้ไม่ได้
  * 19b ข ไม่เห็นแผงตลอดเวลาที่ ก ล้ม (แผงเป็นของตัวเราเท่านั้น)
  * 19c กลับเข้าจอระหว่างล้ม: หน้า ก ไม่ได้วาด 1.2 วินาที (ค้างเธรดหลัก แทนการสลับแท็บ) แล้ววาดต่อ เวลาบนแผงต้องตรงเวลาจริง ไม่เริ่มนับใหม่
  *     (Chrome ของชุดนี้ปิดการพักแท็บเบื้องหลัง และ Page.setWebLifecycleState frozen ทำให้ Vite รีโหลดหน้า จึงใช้วิธีนี้)
- * 19d ฟื้นแล้วแผงหาย ของในกระเป๋าและ EXP เท่าก่อนล้ม (ช่วงฮันเตอร์ฝึกหัดไม่มีโทษ)
+ * 19d กด "กลับเมือง": ถึงเมือง HP เต็ม แผงหาย ของในกระเป๋าและ EXP เท่าก่อนล้ม (เลเวลต่ำกว่า 50 ไม่เสียอะไร)
+ * ล้มครั้งเดียวตรวจครบทุกข้อ (เวลาเลือก 30 วินาทีพอ) · จบแล้ว ก อยู่ในเมือง ข้อนี้จึงใช้กับ --only revive เท่านั้น
  */
 async function reviveCardCheck(a, b) {
   const card = (page) =>
     page.eval(`(() => { const el = document.querySelector(".frevive"); if (!el) return { exists: false, shown: false, title: "", barPct: 0 };
+      const btn = (mode) => { const x = el.querySelector(".frevive-" + mode); const r = x?.getBoundingClientRect();
+        return x && r.width > 0 ? { text: x.textContent, off: x.disabled, x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; };
       const bar = el.querySelector(".frevive-bar i"); return { exists: true, shown: !el.hidden && getComputedStyle(el).display !== "none",
-      title: el.querySelector(".frevive-title")?.textContent?.trim() ?? "", barPct: parseFloat(bar?.style.width ?? "") || 0 }; })()`).catch(() => ({ exists: false, shown: false, title: "", barPct: 0 }));
+      title: el.querySelector(".frevive-title")?.textContent?.trim() ?? "", barPct: parseFloat(bar?.style.width ?? "") || 0,
+      here: btn("here"), town: btn("town") }; })()`).catch(() => ({ exists: false, shown: false, title: "", barPct: 0 }));
   const bagOf = () => a.eval("[...__upclass.scene.bag.values()].map((s) => s.itemTypeId + ':' + s.qty).sort().join(',')");
   const serverNow = () => a.eval("__upclass.serverNow()").catch(() => 0);
-  const total = PLAYER.respawnMs;
+  const total = DEATH.autoTownMs;
   const secs = (t) => Number((String(t).match(/\d+/) ?? [])[0]);
 
   /** ยั่วสไลม์ (ตีเบา ๆ ทุก 5 วินาที ไม่รีบฆ่า) จนตัวเราล้ม · คืนของ/EXP ล่าสุดก่อนล้ม */
@@ -818,14 +823,15 @@ async function reviveCardCheck(a, b) {
     log(`${label}: ตัวเราไม่ล้มภายใน 3 นาที`);
     return undefined;
   }
-  const waitUp = () =>
-    waitFor("ก ฟื้น", async () => {
-      const self = me(await a.view());
-      return self && self.hp > 0 && !(self.downAt > 0) ? self : undefined;
-    }, 12_000).catch(() => undefined);
+  const waitTown = () =>
+    waitFor("ก ถึงเมือง", async () => {
+      const v = await a.view();
+      const self = me(v);
+      return v?.mapId === "town-01" && v.status === "connected" && self && self.hp > 0 && !(self.downAt > 0) ? self : undefined;
+    }, 30_000).catch(() => undefined);
 
-  // ---------- ล้มครั้งที่ 1: 19 นับลง · 19b ข ไม่เห็น · 19d ฟื้นแล้ว ----------
-  const first = await knockDown("ล้มครั้งที่ 1");
+  // ---------- 19 นับลงและปุ่ม · 19b ข ไม่เห็น ----------
+  const first = await knockDown("ล้ม");
   if (!first) {
     for (const no of ["19", "19b", "19c", "19d"]) record(no, "แผงฟื้นอัตโนมัติแบบ C", false, "ตัวเราไม่ล้มภายใน 3 นาที (สไลม์ไม่ตีกลับพอ)");
     return;
@@ -833,7 +839,7 @@ async function reviveCardCheck(a, b) {
   const samples = [];
   const bSeen = [];
   let shot = false;
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 20; i++) {
     const [ca, cb, now, v] = await Promise.all([card(a), card(b), serverNow(), a.view()]);
     const self = me(v);
     const downAt = self?.downAt ?? 0;
@@ -851,25 +857,14 @@ async function reviveCardCheck(a, b) {
   const consistent = counting.filter((x) => Math.abs(secs(x.ca.title) - Math.ceil(x.left / 1000)) <= 1 && Math.abs(x.ca.barPct - (x.left / total) * 100) <= 12);
   const bars = counting.map((x) => x.ca.barPct);
   const falling = bars.length >= 2 && bars.at(-1) < bars[0];
-  record(19, "แผงฟื้นแบบ C ของตัวเรา: วินาทีนับลงและแถบตรงเวลาที่เซิร์ฟเวอร์กำหนด", counting.length >= 3 && consistent.length === counting.length && falling,
-    `เห็นแผง ${counting.length} ครั้งระหว่างนับ · ตรงเวลาเซิร์ฟเวอร์ ${consistent.length}/${counting.length} · แถบ ${bars.map((x) => x.toFixed(0)).join("→")}% · ข้อความ ${[...new Set(counting.map((x) => x.ca.title))].map((t) => `"${t}"`).join(" → ")}`);
+  const hasDrop = (first.before?.bag ?? "").includes(`${DEATH.item}:`);
+  const last = counting.at(-1)?.ca;
+  const buttons = !!last?.town && !last.town.off && !!last.here && last.here.off === !hasDrop;
+  record(19, "แผงล้มแล้วเลือกของตัวเรา: วินาทีนับลงและแถบตรงเวลาที่เซิร์ฟเวอร์กำหนด ปุ่มครบ", counting.length >= 3 && consistent.length === counting.length && falling && buttons,
+    `เห็นแผง ${counting.length} ครั้งระหว่างนับ · ตรงเวลาเซิร์ฟเวอร์ ${consistent.length}/${counting.length} · แถบ ${bars.map((x) => x.toFixed(0)).join("→")}% · ข้อความ ${[...new Set(counting.map((x) => x.ca.title))].map((t) => `"${t}"`).join(" → ")} · ปุ่ม "${last?.here?.text ?? "ไม่มี"}"${last?.here?.off ? " (กดไม่ได้)" : ""} "${last?.town?.text ?? "ไม่มี"}"`);
   record("19b", "หน้าต่าง ข ไม่เห็นแผงของ ก", bSeen.length > 0 && bSeen.every((x) => !x), `ตรวจ ${bSeen.length} ครั้ง ข เห็นแผง ${bSeen.filter(Boolean).length} ครั้ง`);
-  const up = await waitUp();
-  await sleep(700);
-  const cardAfter = await card(a);
-  const after = up ? { bag: await bagOf(), exp: up.exp, level: up.level } : undefined;
-  await a.shot("19d-after-revive");
-  const before = first.before;
-  const same = !!after && !!before && after.bag === before.bag && after.exp === before.exp && after.level === before.level;
-  record("19d", "ฟื้นแล้วแผงหาย ของและ EXP เท่าก่อนล้ม", !!up && !cardAfter.shown && same,
-    `ฟื้น ${up ? "แล้ว" : "ไม่ฟื้นใน 12 วินาที"} · แผงหลังฟื้น ${cardAfter.shown ? "ยังอยู่" : "หาย"} · ก่อนล้ม เลเวล ${before?.level} EXP ${before?.exp} ของ [${before?.bag}] · หลังฟื้น เลเวล ${after?.level} EXP ${after?.exp} ของ [${after?.bag}]`);
 
-  // ---------- ล้มครั้งที่ 2: 19c แช่หน้าระหว่างล้มแล้วปลุก ----------
-  const second = await knockDown("ล้มครั้งที่ 2");
-  if (!second) {
-    record("19c", "กลับเข้าจอระหว่างล้ม", false, "ล้มครั้งที่ 2 ไม่สำเร็จภายใน 3 นาที");
-    return;
-  }
+  // ---------- 19c แช่หน้าระหว่างล้มแล้วปลุก (ล้มครั้งเดียวกัน) ----------
   const origin0 = await a.eval("performance.timeOrigin");
   const t0 = Date.now();
   // ไม่วาด 1.2 วินาที แล้วรอให้วาดใหม่ 2 เฟรมก่อนอ่าน
@@ -891,7 +886,21 @@ async function reviveCardCheck(a, b) {
   record("19c", "กลับเข้าจอระหว่างล้ม: แผงต่อเวลาจริง ไม่เริ่มนับใหม่", pass19c,
     `ไม่วาด 1.2 วินาที${reloaded ? " · หน้าโหลดใหม่" : ""} · อ่านหลังปลุกระหว่างยังล้ม ${whileDown.length} ครั้ง ตรง ${okReads.length} · ` +
       whileDown.slice(0, 4).map((r) => `+${r.ms}ms เหลือ ${(r.left / 1000).toFixed(2)}s แผง "${r.ca.title}" ${r.ca.barPct.toFixed(0)}%${r.ca.exists ? "" : " (ไม่มีแผง)"}`).join(" · "));
-  await waitUp();
+
+  // ---------- 19d กดกลับเมือง ----------
+  const { town } = await card(a);
+  if (town) await a.click(town.x, town.y);
+  const pressedAt = Date.now();
+  const up = town ? await waitTown() : undefined;
+  const tookMs = Date.now() - pressedAt;
+  await sleep(700);
+  const cardAfter = await card(a);
+  const after = up ? { bag: await bagOf(), exp: up.exp, level: up.level } : undefined;
+  await a.shot("19d-town");
+  const before = first.before;
+  const same = !!after && !!before && after.bag === before.bag && after.exp === before.exp && after.level === before.level;
+  record("19d", "กดกลับเมือง: ถึงเมือง HP เต็ม แผงหาย ของและ EXP เท่าก่อนล้ม", !!up && up.hp === up.maxHp && !cardAfter.shown && same,
+    `ปุ่ม ${town ? `"${town.text}"` : "ไม่มี"} · ${up ? `ถึงเมืองใน ${(tookMs / 1000).toFixed(1)} วินาที HP ${up.hp}/${up.maxHp}` : "ไม่ถึงเมืองใน 30 วินาที"} · แผง ${cardAfter.shown ? "ยังอยู่" : "หาย"} · ก่อนล้ม เลเวล ${before?.level} EXP ${before?.exp} ของ [${before?.bag}] · ในเมือง เลเวล ${after?.level} EXP ${after?.exp} ของ [${after?.bag}]`);
 }
 
 async function skillLockCheck(a, b) {
