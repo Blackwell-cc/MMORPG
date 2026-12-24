@@ -1,16 +1,12 @@
-// (แชมป์ G10.60 · 23 ธ.ค. 2026) ป้ายจุดหมายเควสหลักไม่ทับตัว NPC
-// เดิมป้ายวาดเหนือจุดหมาย 36 พิกเซลเสมอ จุดของมีนาจึงได้ป้ายชื่อซ้ำทับกลางตัว (เห็นทุกครั้งหลังจบบทสอน)
-// จุดหมายที่ยืนตรง NPC ที่มีป้ายชื่อในฉาก: ป้ายที่ซ้ำชื่อ NPC ไม่วาด ใช้ ! / ? เหนือป้ายชื่อแทน (หน้าตาเดียวกับบทสอน G10.19)
-// ป้ายที่บอกสิ่งอื่น (เช่น "ต้นฉบับรายงาน") ยกขึ้นเหนือป้ายชื่อและเครื่องหมาย · จุดที่ไม่มี NPC หรือ NPC ไม่มีป้าย คงที่เดิม
+// (แชมป์ G10.60 · 23 ธ.ค. 2026) เครื่องหมายจุดหมายเควสหลัก
+// (แชมป์ G10.64 · 25 ธ.ค. 2026) เลิกป้ายข้อความลอยทั้งหมด: เจ้าของเจอป้าย "ไค" "ลูน่า" ในเมืองและ "เห็ดปุ๊กปิ๊ก Lv2–3" กลางทุ่ง
+// ลอยบนพื้นโดยไม่มีคน · จุดคุยทุกจุดเป็นคนที่ยืนอยู่จริง (npcs.ts) จึงใช้ ! / ? เหนือป้ายชื่อของคนนั้นอย่างเดียว
+// จุดที่ไม่ใช่คน (ป้ายไม้ในทุ่ง ทางอ้อม ที่ล่ามอน) ไม่มีป้ายลอย: ใช้ปุ่มนำทาง กรอบเควส และแผนที่ย่อแทน
 import type { MainQuestPoint } from "@upclass/shared/data/main-quests.ts";
 import type { QuestMarkKind } from "./tutorial.ts";
 
 /** จุดหมายห่างจากเท้า NPC ไม่เกินนี้ถือว่ายืนตรงตัว NPC (พิกเซลโลก) */
 export const ON_NPC = 24;
-/** ป้ายของจุดหมายที่ไม่มี NPC: เหนือจุดเท่าเดิม (พิกเซลโลก) */
-export const MARKER_LIFT = 36;
-/** ช่องว่างใต้ป้ายจุดหมายถึงขอบบนของป้ายชื่อหรือ ! / ? (พิกเซลโลก) */
-export const ABOVE_PLATE = 6;
 
 export interface MarkerNpc {
   readonly id: string;
@@ -24,28 +20,15 @@ export interface MarkerNpc {
 export interface MainQuestMarker {
   /** ! (รับได้) / ? (อย่างอื่น) เหนือป้ายชื่อ NPC · คลิกแล้วเหมือนกดคุยเควสหลัก */
   mark?: { npcId: string; kind: QuestMarkKind };
-  /** ป้ายข้อความ จุดยึดกลางล่าง · undefined = ไม่วาด */
-  text?: { x: number; y: number; label: string };
 }
 
-const head = (label: string): string => label.split(" · ")[0]!.trim();
+/** NPC ที่ยืนตรงจุดหมายนี้ · undefined = จุดหมายไม่ใช่คน */
+export function questPointNpc(point: MainQuestPoint, npcs: readonly MarkerNpc[]): string | undefined {
+  return npcs.find((n) => n.mapId === point.mapId && Math.hypot(n.x - point.x, n.y - point.y) <= ON_NPC)?.id;
+}
 
-/**
- * @param accept เควสหลักรอรับอยู่ (! ทอง) · false = ส่ง/ตรวจ (? เขียว)
- * @param plateTop ขอบบนของป้ายชื่อ NPC รวม ! / ? ในพิกัดโลก · undefined = NPC นี้ไม่มีป้าย
- */
-export function mainQuestMarker(
-  point: MainQuestPoint,
-  npcs: readonly MarkerNpc[],
-  accept: boolean,
-  plateTop: (npcId: string) => number | undefined,
-): MainQuestMarker {
-  const plain = { x: point.x, y: point.y - MARKER_LIFT, label: point.label };
-  const npc = npcs.find((n) => n.mapId === point.mapId && Math.hypot(n.x - point.x, n.y - point.y) <= ON_NPC);
-  if (!npc) return { text: plain };
-  const mark = { npcId: npc.id, kind: (accept ? "accept" : "report") as QuestMarkKind };
-  const top = plateTop(npc.id);
-  if (top === undefined) return { mark, text: plain };
-  if (head(point.label) === head(npc.name)) return { mark };
-  return { mark, text: { x: point.x, y: top - ABOVE_PLATE, label: point.label } };
+/** @param accept เควสหลักรอรับอยู่ (! ทอง) · false = ส่ง/ตรวจ (? เขียว) */
+export function mainQuestMarker(point: MainQuestPoint, npcs: readonly MarkerNpc[], accept: boolean): MainQuestMarker {
+  const npcId = questPointNpc(point, npcs);
+  return npcId ? { mark: { npcId, kind: accept ? "accept" : "report" } } : {};
 }

@@ -41,7 +41,7 @@ import {
   type MonsterSitesEvent,
 } from "@upclass/shared";
 import { NPC_BY_ID, TALK_RANGE, type NpcDef } from "@upclass/shared/data/npcs.ts";
-import { mainQuestMarker, type MainQuestMarker } from "../logic/main-quest-marker.ts";
+import { mainQuestMarker, questPointNpc, type MainQuestMarker } from "../logic/main-quest-marker.ts";
 import { questHunt } from "../logic/quest-hunt.ts";
 import { nextGoal, nextHop } from "../logic/next-goal.ts";
 import { PotionHint, hasSellableDrops, hpPotionCount } from "../logic/potion-hint.ts";
@@ -538,7 +538,6 @@ export class FieldScene extends Phaser.Scene {
   /** (G10.62) แมพที่เริ่มเดินไปประตูทอดนี้ · ข้ามมาแมพอื่นแล้ว = เดินทอดถัดไปต่อ */
   private pendingMainFrom?: string;
   private mainWalkActive=false;
-  private mainQuestMarker?: Phaser.GameObjects.Text;
   /** (แชมป์ G10.60) ! / ? ของเควสหลักเหนือป้ายชื่อ NPC ที่เป็นจุดหมาย (เฉพาะในเมือง) */
   private mainQuestMark: MainQuestMarker["mark"];
   private readonly pendingInteracts = new PendingRequests<{ npcId: string }>();
@@ -2103,7 +2102,9 @@ export class FieldScene extends Phaser.Scene {
       this.hud.notice(TH.notConnected, "warn");
       return;
     }
-    if(npcId==="guild-clerk"&&this.mainQuest?.near){this.mainQuest.press();return;}
+    // (G10.64) คลิกคนที่เควสหลักให้มาคุย (มีนา ไค ลูน่า) = เปิดบทเควสหลัก · คนอื่นคุยตามปกติ
+    const mainPoint=this.mainQuest?.point;
+    if(mainPoint&&this.mainQuest?.near&&questPointNpc(mainPoint,this.npcs)===npcId){this.mainQuest.press();return;}
     if (this.pendingInteracts.find((p) => p.npcId === npcId)) return;
     const requestId = this.newRequestId();
     if (!this.link.sendInteract({ requestId, targetId: npcId })) return;
@@ -2169,17 +2170,9 @@ export class FieldScene extends Phaser.Scene {
     }
     const point=this.mainQuest?.point;
     this.mainQuestMark=undefined;
-    if(!point||point.mapId!==this.mapId||this.tutorial?.ownsTracker){this.mainQuestMarker?.setVisible(false);return;}
-    // (แชมป์ G10.60) จุดหมายที่ยืนตรง NPC ที่มีป้ายชื่อ: ป้ายไม่ทับตัว NPC · ป้ายที่ซ้ำชื่อใช้ ! / ? เหนือป้ายชื่อแทน
-    const plan=mainQuestMarker(point,this.npcs,!!this.mainQuest?.view?.canAccept,(id)=>this.world.npcPlateTop?.(id));
-    this.mainQuestMark=this.town?plan.mark:undefined;
-    if(!plan.text){this.mainQuestMarker?.setVisible(false);return;}
-    if(!this.mainQuestMarker){
-      this.mainQuestMarker=this.add.text(point.x,point.y,"",{fontFamily:"Tahoma",fontSize:"18px",color:"#ffe3a2",backgroundColor:"#183d38",padding:{x:8,y:5}})
-       .setOrigin(.5,1).setDepth(10000).setInteractive({useHandCursor:true});
-      this.mainQuestMarker.on("pointerdown",(_p:unknown,_x:number,_y:number,event:Phaser.Types.Input.EventData)=>{event.stopPropagation();this.basicQueuedAt=Number.NEGATIVE_INFINITY;this.mainQuest?.press();});
-    }
-    this.mainQuestMarker.setVisible(true).setPosition(plan.text.x,plan.text.y).setText(plan.text.label);
+    if(!point||point.mapId!==this.mapId||this.tutorial?.ownsTracker)return;
+    // (แชมป์ G10.60 G10.64) จุดหมายที่เป็นคน: ! / ? เหนือป้ายชื่อ · จุดอื่นไม่มีป้ายลอย (นำทาง กรอบเควส แผนที่ย่อ)
+    this.mainQuestMark=this.town?mainQuestMarker(point,this.npcs,!!this.mainQuest?.view?.canAccept).mark:undefined;
   }
   private questTrackerLines(): QuestLine[] {
     const t = this.tutorial;

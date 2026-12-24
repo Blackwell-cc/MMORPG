@@ -2131,12 +2131,17 @@ export const MAIN_QUEST_SITES = [
   }
 ] as const;
 const clerk=NPC_BY_ID.get("guild-clerk")!;
+// (G10.64 แชมป์ 25 ธ.ค.) ลูน่าและไคเป็นคนที่ยืนอยู่จริง (npcs.ts) · ป้ายเก่าอยู่ตรงป้ายไม้ที่วาดในทุ่ง (ของประกอบ sign ที่ 4041, 3476
+// ข้างจุดปูหินและกระต่ายใบอ่อน ตามบท "พวกปูตรงป้าย") · เดิมจุด 5050, 3700 ไม่มีป้ายในภาพ · เทสต์ main-quest-points ตรวจทุกจุด
+const luna=NPC_BY_ID.get("luna")!,kai=NPC_BY_ID.get("kai")!;
+// จุดยืนอยู่หน้าป้าย 40 px (ตัวป้ายชน ยืนบนฐานป้ายไม่ได้ · room-bands ตรวจว่าจุดไม่อยู่ในที่ชน)
+const OLD_SIGN={x:4041,y:3476+40};
 export const MAIN_QUEST_POINTS:Record<string,MainQuestPoint>={
  mina:{id:"mina",mapId:"town-01",x:clerk.x,y:clerk.y,label:"มีนา · เจ้าหน้าที่กิลด์"},
- luna:{id:"luna",mapId:"town-01",x:clerk.x-90,y:clerk.y,label:"ลูน่า"},
- "kai-return":{id:"kai-return",mapId:"town-01",x:clerk.x+90,y:clerk.y,label:"ไค"},
- "old-sign-front":{id:"old-sign-front",mapId:"meadow-01",x:5050,y:3700,label:"ป้ายเก่า"},
- "old-sign-back":{id:"old-sign-back",mapId:"meadow-01",x:5050,y:3700,label:"ด้านหลังป้าย"},
+ luna:{id:"luna",mapId:luna.mapId,x:luna.x,y:luna.y,label:luna.name},
+ "kai-return":{id:"kai-return",mapId:kai.mapId,x:kai.x,y:kai.y,label:kai.name},
+ "old-sign-front":{id:"old-sign-front",mapId:"meadow-01",...OLD_SIGN,label:"ป้ายเก่า"},
+ "old-sign-back":{id:"old-sign-back",mapId:"meadow-01",...OLD_SIGN,label:"ด้านหลังป้าย"},
  "return-route-observation":{id:"return-route-observation",mapId:"meadow-01",x:4276,y:2922,label:"ทางอ้อม"},
  "guild-original-report":{id:"guild-original-report",mapId:"town-01",x:clerk.x,y:clerk.y,label:"ต้นฉบับรายงาน"},
  "guild-revised-report":{id:"guild-revised-report",mapId:"town-01",x:clerk.x,y:clerk.y,label:"รายงานฉบับใหม่"}

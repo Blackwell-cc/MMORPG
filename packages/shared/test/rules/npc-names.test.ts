@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { NPCS, NPC_BY_ID } from "../../src/data/npcs.ts";
-import { SERVICE_NPC_NAMES, npcInSentence, npcLabel, type ServiceNpcId } from "../../src/data/npc-names.ts";
+import { SERVICE_NPC_NAMES, STORY_NPC_NAMES, npcInSentence, npcLabel, type ServiceNpcId } from "../../src/data/npc-names.ts";
 import { FIRST_STEPS_QUEST } from "../../src/data/quests.ts";
 
 /** ลำดับ 01–13 ใน cast.md (ชื่อ, หน้าที่) · 14–20 เป็นร่างเนื้อเรื่อง */
@@ -55,7 +55,10 @@ test("G8.21: เป้าภารกิจแรกเรียกชื่อ�
 
 test("G8.21: ชื่อร่างเนื้อเรื่อง 14–20 ไม่อยู่ในเกม · คนที่ยังไม่มีป้ายหรือหน้าคุยไม่ได้ชื่อ", () => {
   const all = NPCS.map((n) => n.name).join("|") + "|" + FIRST_STEPS_QUEST.objective;
-  for (const name of STORY_DRAFTS) assert.ok(!all.includes(name), `${name} ยังเป็นร่าง`);
+  // (G10.64 · 25 ธ.ค.) ไคและลูน่าเข้าเกมแล้วเพราะเควสหลักให้ไปคุย (STORY_NPC_NAMES) · ที่เหลือยังเป็นร่าง
+  const inGame = new Set<string>(Object.values(STORY_NPC_NAMES).map((c) => c.name));
+  assert.deepEqual([...inGame].sort(), ["ลูน่า", "ไค"].sort());
+  for (const name of STORY_DRAFTS.filter((n) => !inGame.has(n))) assert.ok(!all.includes(name), `${name} ยังเป็นร่าง`);
   // ยามเป็นตัวประกอบ ไม่มีป้ายในเกม: ชื่ออ็อตโต เลโอ เคน นีล ยังไม่ใส่ (cast.md ใช้รหัสจริงเฉพาะ 5 จุดบริการ)
   for (const n of NPCS.filter((x) => x.role === "ambient")) {
     for (const [name] of Object.values(CAST_01_13)) assert.ok(!n.name.includes(name), `${n.id} ยังไม่ได้ชื่อ ${name}`);
