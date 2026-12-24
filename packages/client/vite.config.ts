@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import { characterPicker } from "./playtest/plugin.ts";
@@ -21,8 +24,57 @@ const gameFiles: Plugin = {
   },
 };
 
+/**
+ * (G9.88 ต่อ 2 · แชมป์ ทีม G 25 ธ.ค. 2026 · หัวหน้าสั่ง) รหัสเนื้อหาของแต่ละโฟลเดอร์ใน public/art (ชื่อและเนื้อหาทุกไฟล์ข้างใน)
+ * ภาพเปลี่ยนแม้ไฟล์เดียว = รหัสใหม่ · หน้าเกมใช้เป็น ?v= ของไฟล์ภาพแมพ (src/art/world/art-version.ts)
+ * วัด 25 ธ.ค.: 46 โฟลเดอร์ 347 MB ราว 2.6 วินาที (ลำดับต่ำ) · รายชื่อในหน้าเกมราว 1.3 kB
+ */
+export function artFolderVersions(artDir: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!existsSync(artDir)) return out;
+  const byName = (a: { name: string }, b: { name: string }) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+  for (const d of readdirSync(artDir, { withFileTypes: true }).sort(byName)) {
+    if (!d.isDirectory()) continue;
+    const h = createHash("sha256");
+    const walk = (dir: string, rel: string): void => {
+      for (const e of readdirSync(dir, { withFileTypes: true }).sort(byName)) {
+        const p = join(dir, e.name);
+        const r = `${rel}/${e.name}`;
+        if (e.isDirectory()) walk(p, r);
+        else if (e.isFile()) {
+          const bytes = readFileSync(p);
+          h.update(`${r}\0${bytes.length}\0`);
+          h.update(bytes);
+        }
+      }
+    };
+    walk(join(artDir, d.name), "");
+    out[d.name] = h.digest("hex").slice(0, 12);
+  }
+  return out;
+}
+
+/** (G9.88 ต่อ 2) ไฟล์รหัสของโฟลเดอร์ภาพใน dist · เซิร์ฟเวอร์อ่าน (packages/server/src/beta/http.ts ART_VERSIONS_FILE) */
+export const ART_VERSIONS_FILE = "art-versions.json";
+
+/** (G9.88 ต่อ 2) ตอน build: ใส่รหัสในหน้าเกม (__UPCLASS_ART_V__) และเขียน dist/art-versions.json · vite dev ไม่มีรหัส (ที่อยู่เดิม) */
+export function artVersions(artDir = fileURLToPath(new URL("./public/art", import.meta.url))): Plugin {
+  let versions: Record<string, string> = {};
+  return {
+    name: "upclass-art-versions",
+    apply: "build",
+    config() {
+      versions = artFolderVersions(artDir);
+      return { define: { __UPCLASS_ART_V__: JSON.stringify(versions) } };
+    },
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: ART_VERSIONS_FILE, source: JSON.stringify(versions) });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [characterPicker(), gameFiles],
+  plugins: [characterPicker(), gameFiles, artVersions()],
   define: {
     "process.env.UPCLASS_SHADOWVEIL_PAVILION": JSON.stringify(process.env.UPCLASS_SHADOWVEIL_PAVILION === "1" ? "1" : "0"),
     "process.env.UPCLASS_EMBERCLIFF_FLATS": JSON.stringify(process.env.UPCLASS_EMBERCLIFF_FLATS === "1" ? "1" : "0"),

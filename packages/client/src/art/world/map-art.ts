@@ -36,6 +36,7 @@ import { idleFrameAt, idleFrameRect, npcPhase, SPEAKER_MATCH, stillRect, type Id
 import { mapPicture, NPC_ART } from "../ui/v71-art.ts";
 import { litePortraitBitmap, loadNpcLite, type NpcLite } from "./npc-lite.ts";
 import { absoluteUrl, sharedBitmapDecoder, type OnBytes } from "./bitmap-decode.ts";
+import { versionedArt } from "./art-version.ts";
 import { sharedBytes } from "./shared-bytes.ts";
 
 /** โฟลเดอร์ภาพของแต่ละแมพ แมพที่ไม่อยู่ในนี้ใช้พื้นแบบเดิม */
@@ -745,7 +746,7 @@ export class MapArt {
   private async loadManifest(): Promise<void> {
     try {
       const idleUrl = IDLE_MANIFESTS[this.layout.id];
-      const [res, idle] = await Promise.all([fetch(this.base + "manifest.json"), idleUrl ? this.loadSheets(idleUrl) : Promise.resolve(null)]);
+      const [res, idle] = await Promise.all([fetch(versionedArt(this.base + "manifest.json")), idleUrl ? this.loadSheets(idleUrl) : Promise.resolve(null)]);
       if (!res.ok) throw new Error(`manifest ${res.status}`);
       const m = (await res.json()) as Manifest;
       if (this.disposed) return;
@@ -915,7 +916,7 @@ export class MapArt {
   /** แผ่นท่าพัก v71 ของแมพนี้ (โหลดไม่ได้ = null ใช้ภาพนิ่งเดิม) */
   private async loadIdle(url: string): Promise<Record<string, IdleSheet> | null> {
     try {
-      const res = await fetch(url);
+      const res = await fetch(versionedArt(url));
       if (!res.ok) throw new Error(`idle manifest ${res.status}`);
       const m = (await res.json()) as { cast?: Record<string, IdleSheet> };
       return m.cast ?? null;
@@ -927,7 +928,8 @@ export class MapArt {
 
   /** ไฟล์ที่ขึ้นต้นด้วย / เป็นที่อยู่เต็มแล้ว (ภาพชุด v71) นอกนั้นอยู่ในโฟลเดอร์ของแมพ */
   private urlOf(file: string): string {
-    return file.startsWith("/") ? file : this.base + file;
+    // (G9.88 ต่อ 2) ที่อยู่มีรุ่นของโฟลเดอร์ภาพ (art-version.ts): เซิร์ฟเวอร์ให้เก็บแคชถาวร กลับมาแมพเดิมไม่ต้องถามอีก
+    return versionedArt(file.startsWith("/") ? file : this.base + file);
   }
 
   /** ขอภาพ (ถ้ายังไม่มี) เข้าคิวตามลำดับความสำคัญ · ขอซ้ำด้วยเลขที่น้อยกว่า = เลื่อนคิวขึ้น · px = ย่อเป็นขนาดพิกเซลนี้ตรง ๆ */
@@ -1479,7 +1481,7 @@ export class MapArt {
         } else {
           // ไฟล์เดียวกับแผ่นท่าพักที่โหลดแล้ว ใช้จากแคชของเบราว์เซอร์
           const r = stillRect(sheet);
-          const res = await fetch(NPC_ART + sheet.file, { cache: "force-cache" });
+          const res = await fetch(versionedArt(NPC_ART + sheet.file), { cache: "force-cache" });
           if (!res.ok) throw new Error(`${sheet.file} ${res.status}`);
           bitmap = await createImageBitmap(await res.blob(), r.sx, r.sy, r.sw, r.sh);
         }

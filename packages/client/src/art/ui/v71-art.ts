@@ -5,6 +5,7 @@
 // สเปก: coord/quest-ui-v71.md, coord/map-ui-v71.md, coord/visual-handoff-v72.md (สาขา codex/visual-team-v71)
 
 // import.meta.env มีเฉพาะตอนรันผ่าน Vite (เทสต์ node ไม่มี) ใช้ "/" แทน
+import { versionedArt } from "../world/art-version.ts";
 import { AMBER_OPEN, CAMP_OPEN, SHADOW_OPEN, EMBER_OPEN, FROST_OPEN, SPIRIT_OPEN, IRON_OPEN, THUNDER_OPEN, MOON_OPEN, WIND_OPEN, POLLEN_OPEN, WILDWOOD_OPEN, SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, HOLLOWWOOD_OPEN, MILL_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
 
 const ROOT = `${import.meta.env?.BASE_URL ?? "/"}art/v71/`;
@@ -131,10 +132,13 @@ export function mapUiArt(p: { file: string }): string {
   return MAP_UI_ART + p.file;
 }
 
-/** URL ภาพแผนที่ v71 ของแมพนี้ (ไม่มี = undefined) */
+/**
+ * URL ภาพแผนที่ v71 ของแมพนี้ (ไม่มี = undefined)
+ * (G9.88 ต่อ 2) มีรุ่นของโฟลเดอร์ (art-version.ts) · ที่อยู่เดียวกันทั้งพื้นแมพ (MapArt) และมินิแมป/แผนที่ใหญ่ (ดาวน์โหลดร่วมกัน)
+ */
 export function mapPicture(mapId: string): string | undefined {
   const file = MAP_PICTURES[mapId];
-  return file ? MAP_UI_ART + file : undefined;
+  return file ? versionedArt(MAP_UI_ART + file) : undefined;
 }
 
 /**
