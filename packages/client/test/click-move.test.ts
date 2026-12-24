@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { compileCollision, isBlocked, moveBody, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
-import { ClickMover, type ClickMoveTarget } from "../src/logic/click-move.ts";
+import { ClickMover, NPC_STAND_MAX, NPC_STAND_MIN, behindNpc, type ClickMoveTarget } from "../src/logic/click-move.ts";
 import { normalize } from "../src/logic/input.ts";
 
 const R = PLAYER.bodyRadius;
@@ -381,4 +381,38 @@ test("walking is the record of the walk in progress, the same object onStop deli
   assert.equal(mover.log.at(-1)!.stop, "no-route");
   const refused = mover.walking;
   assert.equal(refused, undefined);
+});
+
+// (G10.66 แชมป์ 25 ธ.ค. 2026) เดินไปคุย NPC: ไปจุดยืนหน้าหรือข้าง ไม่หยุดหลังตัว NPC (ตัวเราถูกตัว NPC และป้ายชื่อบัง)
+test("G10.66 walking to an NPC from above stops beside or in front, never behind; already in front = stop the old way", () => {
+  const open: CollisionWorld = { width: 1_000, height: 1_000, circles: [], rects: [] };
+  const at = { x: 500, y: 500 };
+  const target: ClickMoveTarget = { x: at.x, y: at.y, kind: "npc", id: "n", stopWithin: 80 };
+  for (const from of [{ x: 500, y: 150 }, { x: 470, y: 420 }, { x: 150, y: 500 }, { x: 850, y: 480 }, { x: 500, y: 900 }]) {
+    const m = new ClickMover({ radius: R });
+    m.setWorld(open);
+    assert.equal(m.start(from, target, 0), true);
+    const stand = m.walking!.stand!;
+    assert.ok(stand, `stand spot from (${from.x}, ${from.y})`);
+    const gap = Math.hypot(stand.x - at.x, stand.y - at.y);
+    assert.ok(gap >= NPC_STAND_MIN && gap <= NPC_STAND_MAX, `in talk range, not on the NPC (${gap.toFixed(0)})`);
+    assert.equal(behindNpc(stand, at), false, `not behind from (${from.x}, ${from.y})`);
+    assert.deepEqual(m.walking!.clicked, at, "the record keeps the NPC that was clicked");
+    const end = walk(open, m, from).pos;
+    assert.equal(m.lastStop, "arrived");
+    assert.ok(Math.hypot(end.x - stand.x, end.y - stand.y) <= 12, "walks to the spot");
+  }
+  const near = new ClickMover({ radius: R });
+  near.setWorld(open);
+  assert.equal(near.start({ x: 510, y: 560 }, target, 0), true);
+  assert.equal(near.walking!.stand, undefined, "already in front inside the stop range: no extra walk");
+  // ไม่มีพื้นรอบ NPC ที่เดินถึง (ปิดล้อม) = หยุดแบบเดิม
+  const boxed: CollisionWorld = { width: 1_000, height: 1_000, circles: [], rects: [
+    { x0: 380, y0: 380, x1: 620, y1: 470 }, { x0: 380, y0: 530, x1: 620, y1: 620 }, { x0: 380, y0: 470, x1: 470, y1: 530 }, { x0: 530, y0: 470, x1: 620, y1: 530 },
+  ] };
+  const shut = new ClickMover({ radius: R });
+  shut.setWorld(boxed);
+  shut.start({ x: 500, y: 150 }, target, 0);
+  assert.equal(shut.walking?.stand, undefined, "no reachable spot: today's stop");
+  assert.ok(behindNpc({ x: 500, y: 440 }, at) && !behindNpc({ x: 590, y: 440 }, at) && !behindNpc({ x: 500, y: 560 }, at));
 });

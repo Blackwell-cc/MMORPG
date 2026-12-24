@@ -73,7 +73,10 @@ export interface ClickMoveTarget {
   stopWithin?: number;
   /** ตำแหน่งล่าสุดของเป้าที่ขยับได้ · คืน undefined = เป้าหายไปแล้ว เดินต่อไปจุดล่าสุด */
   follow?: () => RoutePoint | undefined;
-  /** ชนิดของสิ่งที่คลิก (บันทึกไว้ดูเท่านั้น) */
+  /**
+   * ชนิดของสิ่งที่คลิก · (G10.66) "npc" ที่มี stopWithin = เดินไปจุดยืนคุยหน้าหรือข้าง NPC (npcStand)
+   * ไม่หยุดหลังตัว (ตัวเราถูกตัว NPC และป้ายชื่อบัง) · ไม่มีจุดแบบนั้นที่เดินถึง = หยุดแบบเดิม
+   */
   kind?: "ground" | "monster" | "npc";
   id?: string;
 }
@@ -93,6 +96,8 @@ export interface ClickMoveRecord {
   stopPos?: RoutePoint;
   /** (G2.10) หาทางใหม่ระหว่างเดินกี่ครั้ง (เดินวนไม่ใกล้ขึ้น) */
   replans?: number;
+  /** (G10.66) จุดยืนคุยที่เลือก (หน้าหรือข้าง NPC) · ไม่มี = หยุดแบบเดิม (ห่าง NPC ไม่เกิน stopWithin) */
+  stand?: RoutePoint;
 }
 
 /**
@@ -105,6 +110,21 @@ export interface ClickMoveRecord {
  * แต่ฝั่งตรงข้ามของบ้าน (ห่างกันหลายร้อย px) เลือกฝั่งที่เรายืน
  */
 export const NEAR_SIDE_WEIGHT = 0.1;
+
+/**
+ * (G10.66 แชมป์ 25 ธ.ค. 2026) จุดยืนคุยรอบ NPC (เทียบเท้า NPC): ช่องพื้นที่ห่าง NPC_STAND_MIN ถึง NPC_STAND_MAX และไม่อยู่หลัง NPC
+ * = หน้า (ล่างบนจอ) หน้าเฉียง หรือข้าง · ไม่ใกล้กว่า MIN (ตัวเราไม่ทับตัว NPC) · ไม่ไกลกว่า MAX: ตัวบนเซิร์ฟเวอร์ขาดจาก
+ * ตัวที่ทายไว้อีก 10–30 px ยังอยู่ในระยะคุย (TALK_RANGE 140) · หลายช่องเดินถึง = เลือกช่องที่ใกล้ตัวเราที่สุด (มาจากบน = ยืนข้าง)
+ */
+export const NPC_STAND_MIN = 64;
+export const NPC_STAND_MAX = 92;
+/** (G10.66) "หลัง NPC" = สูงกว่าเท้า NPC และห่างข้างไม่ถึงเท่านี้ (ครึ่งกว้างกรอบคลิก NPC 42 + ตัวเรา 42) */
+export const NPC_STAND_SIDE = 84;
+
+/** (G10.66) ยืนตรงนี้แล้วตัว NPC และป้ายชื่อบังตัวเรา (อยู่หลัง NPC บนจอ) */
+export function behindNpc(p: RoutePoint, npc: RoutePoint): boolean {
+  return p.y < npc.y && Math.abs(p.x - npc.x) < NPC_STAND_SIDE;
+}
 
 export const CLICK_STOP = {
   monster: 90,
@@ -304,6 +324,44 @@ export class ClickMover {
     return best >= 0 ? grid.centerOf(best) : undefined;
   }
 
+  /**
+   * (G10.66) จุดยืนคุยกับ NPC ที่ npc (เท้า): กลางช่องตารางที่เดินจาก from ถึงได้ ห่าง NPC_STAND_MIN–MAX ไม่อยู่หลัง NPC
+   * ไม่อยู่ในวงประตูที่ย้ายแมพ · เลือกช่องที่ใกล้ตัวเราที่สุด
+   * undefined = ใช้การหยุดแบบเดิม: ยืนในระยะ stop และไม่อยู่หลัง NPC อยู่แล้ว (ไม่ต้องขยับ) หรือไม่มีจุดที่เดินถึง
+   */
+  npcStand(from: RoutePoint, npc: RoutePoint, stop: number): RoutePoint | undefined {
+    if (Math.hypot(from.x - npc.x, from.y - npc.y) <= stop && !behindNpc(from, npc)) return undefined;
+    const grid = this.grid();
+    if (!grid) return undefined;
+    const start = grid.nearestFree(from);
+    if (start < 0) return undefined;
+    const areas = this.areasOf(grid);
+    const want = areas[start]!;
+    const pad = this.opts.radius + this.opts.ringMargin;
+    const reach = Math.ceil(NPC_STAND_MAX / grid.cell);
+    const center = grid.cellOf(npc);
+    const cc = center % grid.cols;
+    const cr = (center - cc) / grid.cols;
+    let best: RoutePoint | undefined;
+    let bestD = Infinity;
+    for (let r = Math.max(0, cr - reach); r <= Math.min(grid.rows - 1, cr + reach); r++) {
+      for (let c = Math.max(0, cc - reach); c <= Math.min(grid.cols - 1, cc + reach); c++) {
+        const i = r * grid.cols + c;
+        if (areas[i] !== want) continue;
+        const q = grid.centerOf(i);
+        const gap = Math.hypot(q.x - npc.x, q.y - npc.y);
+        if (gap < NPC_STAND_MIN || gap > NPC_STAND_MAX || behindNpc(q, npc)) continue;
+        if (this.rings.some((g) => Math.hypot(q.x - g.x, q.y - g.y) <= g.radius + pad)) continue;
+        const d = Math.hypot(q.x - from.x, q.y - from.y);
+        if (d < bestD) {
+          bestD = d;
+          best = q;
+        }
+      }
+    }
+    return best;
+  }
+
   /** ทางจาก from ไปจุดที่ไปได้ใกล้ p ที่สุด (ไม่ผ่านช่องใน this.avoid) */
   private plan(from: RoutePoint, p: RoutePoint): RoutePoint[] | undefined {
     const grid = this.grid();
@@ -343,6 +401,13 @@ export class ClickMover {
   start(from: RoutePoint, target: ClickMoveTarget, now: number): boolean {
     if (this.active) this.cancel("replaced", from, now);
     const t0 = performance.now();
+    const clicked = { x: target.x, y: target.y };
+    // (G10.66) เดินไปคุย NPC: ไปจุดยืนหน้าหรือข้าง แทนหยุดตรงที่เข้าระยะ (มาจากบนจะหยุดหลังตัว NPC)
+    const stand = target.kind === "npc" && target.stopWithin !== undefined ? this.npcStand(from, clicked, target.stopWithin) : undefined;
+    if (stand) {
+      const { stopWithin: _skip, ...rest } = target;
+      target = { ...rest, x: stand.x, y: stand.y };
+    }
     const goal = { x: target.x, y: target.y };
     this.avoidRings = [];
     this.avoid = this.avoidFor(from, goal);
@@ -351,9 +416,10 @@ export class ClickMover {
       at: now,
       kind: target.kind ?? "ground",
       from: { x: from.x, y: from.y },
-      clicked: goal,
+      clicked,
       planMs: Math.round((performance.now() - t0) * 10) / 10,
       ...(target.id ? { id: target.id } : {}),
+      ...(stand ? { stand } : {}),
     };
     this.push(record);
     if (!route) {

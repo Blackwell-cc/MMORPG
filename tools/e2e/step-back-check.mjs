@@ -1,5 +1,6 @@
 // (G6.85 แชมป์ D 23 ธ.ค.) ตรวจถอยของ AUTO ในเบราว์เซอร์ด้วยตัวละครที่ผ่าน Novice จริง (สวิตช์แบบออนไลน์ ไม่ใช้ --playtest)
 // สมัครบัญชีในเซฟทดสอบ (หน้าและปุ่มจริง) → สร้าง Novice (เซิร์ฟเวอร์ทดสอบให้เริ่ม Lv 20 ด้วย --level-for ทด=20 และเริ่มที่บันไดป่า)
+// → (G18.81) ปุ่มนำทางเควสพาไปคุยกับครูนาเดียในเมือง (เซิร์ฟเวอร์ล็อกเปลี่ยนอาชีพจนกว่าจะคุย) → เปลี่ยนอาชีพแล้วเดินกลับแมพเดิม
 // → เปลี่ยนอาชีพด้วยข้อความจริง C2S.changeJob (ข้อความเดียวกับหน้าเลือกอาชีพ) → เดินไปกลุ่มมอนเลเวลสูงสุดที่แน่นสุด
 // → เปิด AUTO (ยา HP เมื่อต่ำกว่า 20% ติ๊กมอนทุกชนิด ล่ารอบจุดยืน) จน HP ต่ำกว่าครึ่งในฝูง
 // ตรวจ:
@@ -275,6 +276,37 @@ async function newNovice(page, user, pass, name) {
 }
 
 /**
+ * (G18.81 แชมป์ 25 ธ.ค. 2026) เควสเลือกเส้นทางอาชีพ (G10.65): เซิร์ฟเวอร์ไม่ให้เปลี่ยนอาชีพจนกว่าจะคุยกับครูนาเดียในเมือง
+ * ใช้ปุ่มนำทางของเควสเอง (classPath.press: เดินข้ามแมพไปหาครู · ถึงแล้วกดอีกครั้ง = คุย) จนเซิร์ฟเวอร์บอกว่าคุยแล้ว
+ */
+async function meetTrainer(page) {
+  return waitFor("คุยกับครูนาเดีย", async () => {
+    const v = await page.eval(`(() => { const sc = __upclass.scene, c = sc.classPath;
+      if (c?.talked === true) return { done: true, map: sc.mapId };
+      if (!c?.open || sc.transferTo !== undefined || sc.link.status !== "connected") return null;
+      const walking = !!c.guide?.walking || sc.autoWalk?.autoWalking;
+      if (!walking && !sc.talk?.isOpen) c.press();
+      return null; })()`).catch(() => null);
+    return v?.done ? v : undefined;
+  }, 300_000, 1_000);
+}
+
+/** (G18.81) กลับไปแมพที่ทดสอบหลังเปลี่ยนอาชีพในเมือง: เดินเข้าประตูของแมพถัดไปในเส้นทาง (ตัวเดียวกับปุ่มนำทางเควส) จนถึง */
+async function travelTo(page, mapId) {
+  return waitFor(`เดินไป ${mapId}`, async () => {
+    const v = await page.eval(`(async () => { const sc = __upclass.scene, to = ${JSON.stringify(mapId)};
+      const clear = document.querySelector(".map-cover:not([hidden])") === null && !document.querySelector("#arrival");
+      if (sc.mapId === to && sc.transferTo === undefined && clear) return { done: true };
+      if (sc.mapId === to || !clear || sc.transferTo !== undefined || sc.link.status !== "connected" || sc.autoWalk.autoWalking) return null;
+      const ng = await import("/src/logic/next-goal.ts"); const hop = ng.nextHop(sc.mapId, to);
+      if (!hop) return { fatal: "ไม่มีทางจาก " + sc.mapId + " ไป " + to };
+      sc.autoWalk.startAutoWalk({ kind: "gate", mapId: sc.mapId, toMapId: hop }); return null; })()`);
+    if (v?.fatal) throw Object.assign(new Error(v.fatal), { fatal: true });
+    return v?.done ? true : undefined;
+  }, 300_000, 1_000, true);
+}
+
+/**
  * เปลี่ยนอาชีพด้วยข้อความจริง (หน้าเลือกอาชีพส่ง C2S.changeJob แบบเดียวกัน)
  * สำเร็จแล้วเกมโหลดหน้าใหม่เอง (FieldScene: changeJobResult ok → location.reload()) ค่าใน globalThis หายหมด
  * จึงรอ: เครื่องหมายก่อนส่งหายไป (โหลดใหม่แล้ว) → ฉากใหม่เข้าแมพเสร็จ → สถานะเป็นอาชีพใหม่ · ปฏิเสธ = ไม่โหลดใหม่ อ่านผลจากตัวฟัง
@@ -402,8 +434,15 @@ try {
       const entered = await newNovice(page, `sb${tag}${RUN}`, PASS, `ทด${job === "archer" ? "ธ" : "ด"}${RUN.slice(-3)}`);
       log(`${job}: เข้าแมพ ${JSON.stringify(entered)}`);
       if (!entered.novice) throw new Error("ตัวละครใหม่ไม่ใช่ Novice (เซิร์ฟเวอร์ไม่ได้เปิด UPCLASS_NOVICE_ENTRY?)");
+      // (G18.81) เปลี่ยนอาชีพได้หลังคุยกับครูนาเดียในเมือง · เปลี่ยนแล้วโหลดใหม่ในเมือง จึงเดินกลับแมพเดิม
+      const met = await meetTrainer(page);
+      log(`${job}: คุยกับครูนาเดียแล้ว ${JSON.stringify(met)}`);
       const changed = await changeJob(page, job);
       log(`${job}: เปลี่ยนอาชีพ ${JSON.stringify(changed)}`);
+      if (changed.map !== entered.map) {
+        await travelTo(page, entered.map);
+        log(`${job}: กลับถึง ${entered.map}`);
+      }
       const kit = await gearUp(page, job);
       log(`${job}: ของร้าน ${JSON.stringify(kit)}`);
       const spot = await highSpot(page);
