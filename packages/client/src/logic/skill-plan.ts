@@ -1,4 +1,5 @@
 import { SKILL_BY_ID, SKILLS } from "@upclass/shared/data/growth.ts";
+import { NOVICE_SKILL_BOOK } from "@upclass/shared/data/novice-skills.ts";
 import { decideLearn } from "@upclass/shared/rules/growth.ts";
 import { learnBlock, rankOf } from "./skill-tree.ts";
 
@@ -8,6 +9,8 @@ interface Source {
   jobLevel: number;
   skillRanks?: Record<string, number>;
   skillPoints?: number;
+  /** (G5.82) ผังที่เซิร์ฟเวอร์บอก · "novice" = ตรวจกับตาราง Novice */
+  skillTree?: string;
 }
 
 export function previewPlan(source: Source | undefined, plan: SkillPlan) {
@@ -39,12 +42,15 @@ export function changeRank(source: Source | undefined, plan: SkillPlan, id: stri
 /** ทวนทั้งแผนเมื่อได้ snapshot ใหม่และก่อนส่ง ใช้กติกาเดียวกับเซิร์ฟเวอร์ */
 export function validPlan(source: Source | undefined, plan: SkillPlan): boolean {
   if (!source?.skillRanks || source.skillPoints === undefined) return false;
+  // (G5.82) ผัง Novice: ตารางของทีม H · แต้มที่ใช้ได้ดูจากเซิร์ฟเวอร์ (skillPoints) อย่างเดียว ไม่ใช้สูตรแต้มของ Warrior
+  const novice = source.skillTree === "novice";
+  const book = novice ? NOVICE_SKILL_BOOK : SKILL_BY_ID;
   const learned: Record<string, number> = {};
-  for (const def of SKILL_BY_ID.values()) {
+  for (const def of book.values()) {
     const added = rankOf(source.skillRanks, def.id) - def.startRank;
     if (added > 0) learned[def.id] = added;
   }
-  const decision = decideLearn(source.jobLevel, learned, plan);
+  const decision = decideLearn(source.jobLevel, learned, plan, book, novice ? Number.MAX_SAFE_INTEGER : 0);
   return decision.ok && decision.spent <= source.skillPoints
     && Object.keys(decision.ranks).length === Object.keys(plan).length;
 }

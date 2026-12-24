@@ -3,6 +3,7 @@ import { getMove } from "@upclass/shared/data/moves.ts";
 import { warriorGuardBuff, warriorSkillDamage, TRAITS, traitValue, type Trait } from "@upclass/shared/data/warrior.ts";
 
 import { BONUS_LEVELS, WARRIOR_BONUSES } from "@upclass/shared/data/warrior-bonuses.ts";
+import { isNoviceSkill, noviceDetails } from "./novice-tree.ts";
 
 export interface Milestone {
   level: number;
@@ -23,6 +24,8 @@ function milestones(key: string, actual: number, planned: number): Milestone[] {
 }
 
 export function skillDetails(id: string, actual: number, planned: number) {
+  // (G5.82) สกิล Novice: ผลเป็นเปอร์เซ็นต์ต่อระดับจากตารางทีม H ไม่มีโบนัส Lv.5 / 10
+  if (isNoviceSkill(id)) return noviceDetails(id, actual, planned);
   const def = SKILL_BY_ID.get(id);
   if (!def) return undefined;
   const move = def.inGame ? getMove(id) : undefined;

@@ -4,6 +4,8 @@ import { smoothPanels } from "./panel-surface.ts";
 // ข้อมูลจริงเท่านั้น: ระดับ แต้มสกิล มาจาก S2C.growth · G4.12 ลองจัดแต้มในเครื่องก่อน ส่งระดับเป้าหมายเป็นชุดเมื่อยืนยัน
 // G4.11 · ภาพ V109 · ค่าเวลาอ่านจากตารางท่าจริงเท่านั้น ไม่มีท่าไม่แสดงตัวเลข
 // ลากสกิลที่เรียนแล้วไปแถบลัด: เรียก deps.beginSkillDrag (API ของทีมแถบลัดใน ui/hotbar-drag.ts) ไม่มีระบบลากของตัวเอง
+// (G5.82 เจ้าของสั่ง 25 ธ.ค.) Novice เห็น "ผังสกิล Novice" (logic/novice-tree.ts) จนกว่าจะเปลี่ยนอาชีพ: เลือกผังจาก growth.skillTree ของเซิร์ฟเวอร์
+//   สร้างช่องทั้งสองผังไว้ครั้งเดียวบนกระดานเดียวกัน แล้วซ่อนผังที่ไม่ใช้ · ปุ่มเส้นทางอาชีพคงเดิม
 
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
@@ -15,11 +17,13 @@ import {
   needChain,
   nodeState,
   rankOf,
+  skillDef,
   SKILL_LINES,
   SKILL_NODES,
   skillLinks,
   type SkillLineId,
 } from "../logic/skill-tree.ts";
+import { NOVICE_LINES, NOVICE_NODES, isNoviceSkill, noviceEffectText, noviceTiming } from "../logic/novice-tree.ts";
 import { changeRank, dependent, previewPlan, validPlan, type SkillPlan } from "../logic/skill-plan.ts";
 import { bonusTier } from "@upclass/shared/data/warrior-bonuses.ts";
 import { skillDetails } from "../logic/skill-details.ts";
@@ -38,6 +42,7 @@ const seconds = (ms?: number) => ms === undefined ? "—" : `${Number((ms / 1000
 
 // ผลหลักในเกม และคำอธิบายสกิลติดตัวที่ยังอยู่ในขั้นออกแบบ
 function effectAtRank(id: string, rank: number) {
+  if (isNoviceSkill(id)) return noviceEffectText(id, rank);
   const tier = bonusTier(rank);
   if (tier) {
     switch (id) {
@@ -79,11 +84,17 @@ export interface SkillWindowDeps {
   beginSkillDrag?(skillId: string, e: PointerEvent): void;
 }
 
+/** (G5.82) ผังที่หน้าต่างแสดง: Novice ก่อนเปลี่ยนอาชีพ · Warrior (และเซิร์ฟเวอร์ที่ยังไม่ส่ง skillTree) */
+type SkillTreeId = "warrior" | "novice";
+
 interface NodeUi {
   id: string;
+  tree: SkillTreeId;
   btn: HTMLButtonElement;
   tag: HTMLElement;
   lv: HTMLElement;
+  label: HTMLElement;
+  row: HTMLElement;
 }
 
 export class SkillWindow {
@@ -110,7 +121,13 @@ export class SkillWindow {
   private readonly confirm: HTMLButtonElement;
   private feedback = "";
   private readonly lineCounts = new Map<SkillLineId, HTMLElement>();
+  private readonly lineHeads: Array<{ tree: SkillTreeId; el: HTMLElement }> = [];
   private readonly nodes: NodeUi[] = [];
+  private readonly title: HTMLElement;
+  private readonly sub: HTMLElement;
+  private readonly legendNote: HTMLElement | null;
+  /** ผังที่วาดอยู่ (เปลี่ยนเมื่อ growth.skillTree เปลี่ยน) */
+  private shownTree: SkillTreeId | undefined;
   private readonly dt: ReturnType<typeof createSkillFrame>["dt"];
   private readonly images = new Map<string, HTMLImageElement>();
 
@@ -145,6 +162,9 @@ export class SkillWindow {
     this.stopSmoothing = smoothPanels(this.stage);
     const ui = createSkillFrame(this.stage, TH.skills.title, TH.skills.sub, () => this.close());
     this.frame = ui.frame;
+    this.title = ui.title;
+    this.sub = ui.sub;
+    this.legendNote = ui.legend.querySelector(".skw-legend-note");
     this.points = ui.points;
     this.board = ui.board;
     this.links = ui.links;
@@ -171,14 +191,20 @@ export class SkillWindow {
       this.planPanel.hidden = true;
       this.careers.open();
     };
-    for (const line of SKILL_LINES) {
-      const h = el("div", "skw-line d2-abs", this.board);
-      h.dataset.line = line.id;
-      place(h, 30, line.y - 14, 220, 28);
-      el("span", "skw-line-name", h).textContent = TH.skills.lines[line.id] ?? line.id;
-      this.lineCounts.set(line.id, el("span", "skw-line-count", h));
-    }
-    for (const [id, n] of Object.entries(SKILL_NODES)) this.nodes.push(this.buildNode(id, n.x, n.y));
+    const heads = (tree: SkillTreeId, lines: ReadonlyArray<{ id: SkillLineId; y: number }>) => {
+      for (const line of lines) {
+        const h = el("div", "skw-line d2-abs", this.board);
+        h.dataset.line = line.id;
+        place(h, 30, line.y - 14, 220, 28);
+        el("span", "skw-line-name", h).textContent = TH.skills.lines[line.id] ?? line.id;
+        this.lineCounts.set(line.id, el("span", "skw-line-count", h));
+        this.lineHeads.push({ tree, el: h });
+      }
+    };
+    heads("warrior", SKILL_LINES);
+    heads("novice", NOVICE_LINES);
+    for (const [id, n] of Object.entries(SKILL_NODES)) this.nodes.push(this.buildNode(id, n.x, n.y, "warrior"));
+    for (const [id, n] of Object.entries(NOVICE_NODES)) this.nodes.push(this.buildNode(id, n.x, n.y, "novice"));
     this.minus.addEventListener("click", () => this.adjust(-1));
     this.dt.btn.addEventListener("click", () => this.adjust(1));
     this.reset.addEventListener("click", () => {
@@ -280,9 +306,9 @@ export class SkillWindow {
 
   // ---------- สร้าง ----------
 
-  private buildNode(id: string, x: number, y: number): NodeUi {
-    const def = SKILL_BY_ID.get(id);
-    const { btn, tag, lv } = createSkillNode(this.board, id, def?.name ?? id, def?.kind ?? "", x, y);
+  private buildNode(id: string, x: number, y: number, tree: SkillTreeId): NodeUi {
+    const def = skillDef(id);
+    const { btn, tag, lv, label, row } = createSkillNode(this.board, id, def?.name ?? id, def?.kind ?? "", x, y);
     const url = skillArt(id);
     if (url) {
       const image = windowPicture(url, img("", "skw-node-ico", btn, true));
@@ -299,7 +325,31 @@ export class SkillWindow {
     btn.addEventListener("pointerdown", (e) => {
       if (def?.kind !== "passive" && nodeState(id, this.growth?.skillRanks, this.growth?.skillPoints) === "learned") this.deps.beginSkillDrag?.(id, e);
     });
-    return { id, btn, tag, lv };
+    return { id, tree, btn, tag, lv, label, row };
+  }
+
+  /** (G5.82) ผังของตัวละครนี้ตอนนี้ · เซิร์ฟเวอร์บอก "novice" = ผัง Novice · อื่น ๆ หรือไม่บอก = ผัง Warrior เดิม */
+  private get tree(): SkillTreeId {
+    return this.growth?.skillTree === "novice" ? "novice" : "warrior";
+  }
+
+  /** สลับผังที่แสดง: ซ่อนช่องและหัวแถวของอีกผัง เปลี่ยนชื่อหน้าต่าง เลือกท่าแรกของผัง */
+  private showTree(tree: SkillTreeId): void {
+    if (this.shownTree === tree) return;
+    this.shownTree = tree;
+    const novice = tree === "novice";
+    this.root.dataset.tree = tree;
+    for (const n of this.nodes) n.btn.hidden = n.label.hidden = n.row.hidden = n.tree !== tree;
+    for (const h of this.lineHeads) h.el.hidden = h.tree !== tree;
+    this.title.textContent = novice ? TH.skills.noviceTitle : TH.skills.title;
+    this.sub.textContent = novice ? TH.skills.noviceSub : TH.skills.sub;
+    this.frame.setAttribute("aria-label", this.title.textContent);
+    if (this.legendNote) this.legendNote.textContent = novice ? TH.skills.noviceNote : TH.skills.legendNote;
+    if (!this.nodes.some((n) => n.tree === tree && n.id === this.selected)) {
+      this.selected = novice ? "novice.slash" : "warrior.skill1";
+      this.feedback = "";
+    }
+    if (!this.pending) this.plan = {};
   }
 
   // ---------- จัดวาง ----------
@@ -330,16 +380,19 @@ export class SkillWindow {
 
   private render(): void {
     if (this.frame.hidden) return;
+    this.showTree(this.tree);
     const g = this.growth;
     const { ranks, spent, left: points } = previewPlan(g, this.plan);
     this.renderPlan(spent);
     this.points.textContent = typeof points === "number" ? TH.skills.points(points) : TH.skills.pointsUnknown;
+    const nodes = this.shownTree === "novice" ? NOVICE_NODES : SKILL_NODES;
     for (const [line, node] of this.lineCounts) {
-      const c = lineCount(line, ranks);
+      const c = lineCount(line, ranks, nodes);
       node.textContent = `${c.learned}/${c.total}`;
     }
     this.renderLinks(ranks);
     for (const n of this.nodes) {
+      if (n.tree !== this.shownTree) continue;
       const state = nodeState(n.id, ranks, points);
       const rank = rankOf(ranks, n.id);
       n.btn.dataset.state = state;
@@ -349,7 +402,7 @@ export class SkillWindow {
       n.lv.classList.toggle("planned", added > 0);
       n.btn.classList.toggle("selected", n.id === this.selected);
       n.btn.setAttribute("aria-pressed", String(n.id === this.selected));
-      n.btn.setAttribute("aria-label", `${SKILL_BY_ID.get(n.id)?.name ?? n.id} ${TH.skills.lv(rank)}`);
+      n.btn.setAttribute("aria-label", `${skillDef(n.id)?.name ?? n.id} ${TH.skills.lv(rank)}`);
       n.lv.textContent = added ? `Lv. ${rank} (+${added})` : state === "ready" ? TH.skills.learnable : rank > 0 ? TH.skills.lv(rank) : "";
     }
     this.renderDetail(ranks, points);
@@ -377,7 +430,7 @@ export class SkillWindow {
         item.dataset.skill = id;
         const url = skillArt(id);
         if (url) img(url, "", item);
-        el("b", "", item).textContent = SKILL_BY_ID.get(id)?.name ?? id;
+        el("b", "", item).textContent = skillDef(id)?.name ?? id;
         el("span", "", item).textContent = `Lv. ${rankOf(this.growth?.skillRanks, id)} → ${this.plan[id]}`;
         item.addEventListener("click", () => {
           this.feedback = "";
@@ -395,10 +448,12 @@ export class SkillWindow {
   /** เส้นหักฉากจากขอบขวาของสกิลก่อนหน้าไปขอบซ้ายของสกิลนี้ + ป้าย Lv. ที่ต้องมี · ครบแล้ว = เส้นทึบ ยังไม่ครบ = เส้นประ */
   private renderLinks(ranks: Readonly<Record<string, number>> | undefined): void {
     this.links.replaceChildren();
+    // ผัง Novice ไม่มีเงื่อนไขก่อนเรียน จึงไม่มีเส้น
+    if (this.shownTree === "novice") return;
     for (const l of skillLinks(ranks)) {
       const a = SKILL_NODES[l.from]!;
       const b = SKILL_NODES[l.to]!;
-      const tone = { blade: "#ab571e", shield: "#236594", heart: "#207455" }[a.line];
+      const tone = ({ blade: "#ab571e", shield: "#236594", heart: "#207455" } as Record<string, string>)[a.line] ?? "#ab571e";
       drawSkillLink(this.links, a, b, tone, `${l.from}>${l.to}`, TH.skills.lv(l.rank), l.met);
     }
   }
@@ -440,7 +495,7 @@ export class SkillWindow {
 
   private renderDetail(ranks: SkillPlan | undefined, points: number | undefined): void {
     const id = this.selected;
-    const def = SKILL_BY_ID.get(id);
+    const def = skillDef(id);
     const g = this.growth;
     const actual = rankOf(g?.skillRanks, id);
     const rank = rankOf(ranks, id);
@@ -452,7 +507,7 @@ export class SkillWindow {
       if (url) img(url, "skw-node-ico", dt.ico);
     }
     dt.ico.dataset.state = "learned";
-    const node = SKILL_NODES[id];
+    const node = SKILL_NODES[id] ?? NOVICE_NODES[id];
     dt.line.textContent = node ? (TH.skills.lines[node.line] ?? "") : "";
     dt.kind.className = `skw-tag d2-abs ${def?.kind ?? ""}`;
     dt.kind.textContent = TH.skills.kinds[def?.kind ?? ""] ?? "";
@@ -470,9 +525,11 @@ export class SkillWindow {
       : def?.kind === "passive" ? "สกิลติดตัว · ทำงานเองเมื่อเรียนแล้ว"
       : actual > 0 ? TH.skills.dragTip : "วางแต้มได้แล้ว ยืนยันก่อนลากลงแถบลัด");
     dt.status.dataset.block = this.feedback ? "" : block ?? "";
-    const move = def?.inGame ? getMove(id) : undefined;
-    dt.cooldown.textContent = seconds(move?.cooldownMs);
-    dt.cast.textContent = seconds(move?.beats[0]?.swingAtMs);
+    // สกิล Novice: คูลดาวน์จากตาราง Novice เวลาออกท่าจากท่าเดิมที่ยืมมา (ฟันฉับ = ดาบกวาด)
+    const move = def?.inGame && !isNoviceSkill(id) ? getMove(id) : undefined;
+    const novice = isNoviceSkill(id) ? noviceTiming(id) : undefined;
+    dt.cooldown.textContent = seconds(novice ? novice.cooldownMs : move?.cooldownMs);
+    dt.cast.textContent = seconds(novice ? novice.castMs : move?.beats[0]?.swingAtMs);
     dt.mana.textContent = TH.skills.manaValue(def?.mpCost ?? 0);
     // ห่วงโซ่เงื่อนไข: ผ่านแล้ว (ทึบ) / ยังไม่ผ่าน (จาง)
     dt.chain.replaceChildren();
@@ -480,7 +537,7 @@ export class SkillWindow {
     if (chain.length === 0) el("span", "skw-chain-item done", dt.chain).textContent = TH.skills.noNeeds;
     for (const c of chain) {
       const done = rankOf(ranks, c.skillId) >= c.rank;
-      const name = SKILL_BY_ID.get(c.skillId)?.name ?? c.skillId;
+      const name = skillDef(c.skillId)?.name ?? c.skillId;
       const live = rankOf(g?.skillRanks, c.skillId) >= c.rank;
       const item = el("button", `skw-chain-item ${live ? "done" : done ? "draft" : ""}`, dt.chain);
       item.type = "button";
@@ -527,6 +584,8 @@ export class SkillWindow {
     const g = this.growth;
     return {
       open: this.opened,
+      tree: this.shownTree ?? this.tree,
+      title: this.title.textContent ?? "",
       artReady: this.preload.every((i) => i.complete && i.naturalWidth > 0),
       fit: { ...this.fit },
       frame: boxOf(this.frame),
@@ -536,7 +595,7 @@ export class SkillWindow {
       confirm: { disabled: this.confirm.disabled, box: boxOf(this.confirm) },
       selected: this.selected,
       lines: SKILL_LINES.map((l) => ({ id: l.id, count: this.lineCounts.get(l.id)?.textContent ?? "" })),
-      nodes: this.nodes.map((n) => ({
+      nodes: this.nodes.filter((n) => n.tree === (this.shownTree ?? this.tree)).map((n) => ({
         id: n.id,
         state: n.btn.dataset.state ?? "",
         rank: rankOf(g?.skillRanks, n.id),
@@ -608,6 +667,9 @@ export function ensureStyle(): void {
 .skw-line-count{font-size:15px;color:${C.sub}}
 .skw-line[data-line=shield]{color:#32638b}
 .skw-line[data-line=heart]{color:#22735b}
+/* (G5.82) ผัง Novice: แถวติดตัวสีเขียวแบบใจนักรบ · ซ่อนผังที่ไม่ใช้ (.skw-line .skw-node-row ตั้ง display เอง) */
+.skw-line[data-line=novice-passive]{color:#22735b}
+.skw [hidden]{display:none!important}
 .skw-node{cursor:pointer;border:0;padding:0}
 .skw-art{background:#233331;border-radius:10px;box-shadow:0 2px 4px #3d231a44}
 .skw-art .skw-node-ico{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);border-radius:7px;pointer-events:none}

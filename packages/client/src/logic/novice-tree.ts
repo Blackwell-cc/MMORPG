@@ -1,0 +1,70 @@
+// (G5.82 แชมป์ 25 ธ.ค. 2026 เจ้าของสั่ง) ผังสกิล Novice ในหน้าต่างสกิล (K)
+// Novice เห็นผังของตัวเอง: ท่ากดใช้ 3 ท่าแถวบน สกิลติดตัว 3 กรอบแถวล่าง แผงขวาแบบเดิม
+// ผัง Warrior เป็นของตัวเองหลังเปลี่ยนอาชีพเท่านั้น (เซิร์ฟเวอร์ส่ง growth.skillTree)
+// ข้อมูลสกิลอ่านจาก data/novice-skills.ts ของทีม H · ไม่มีเงื่อนไขก่อนเรียน จึงไม่มีเส้นเชื่อม
+// ตำแหน่งเป็นหน่วยผังเทียบมุมซ้ายบนของกระดาน (แบบเดียวกับ SKILL_NODES) · กระดานกว้าง 745 คำอธิบายใต้ผังที่ y 546
+
+import { NOVICE_SKILL_BOOK, noviceSkillEffect, type NoviceSkill } from "@upclass/shared/data/novice-skills.ts";
+import { getMove } from "@upclass/shared/data/moves.ts";
+
+export type NoviceLineId = "novice-active" | "novice-passive";
+
+/** หัวแถว: ท่ากดใช้ (บน) สกิลติดตัว (ล่าง) · y = กึ่งกลางหัวแถว */
+export const NOVICE_LINES: ReadonlyArray<{ id: NoviceLineId; y: number }> = [
+  { id: "novice-active", y: 32 },
+  { id: "novice-passive", y: 280 },
+];
+
+/** ช่องสกิล Novice: สามช่องต่อแถว ห่างเท่ากันกลางกระดาน */
+export const NOVICE_NODES: Readonly<Record<string, { line: NoviceLineId; x: number; y: number }>> = {
+  "novice.slash": { line: "novice-active", x: 170, y: 130 },
+  "novice.push": { line: "novice-active", x: 372, y: 130 },
+  "novice.breath": { line: "novice-active", x: 574, y: 130 },
+  "novice.vigor": { line: "novice-passive", x: 170, y: 378 },
+  "novice.body": { line: "novice-passive", x: 372, y: 378 },
+  "novice.calm": { line: "novice-passive", x: 574, y: 378 },
+};
+
+export function noviceSkill(id: string): NoviceSkill | undefined {
+  return NOVICE_SKILL_BOOK.get(id);
+}
+
+export function isNoviceSkill(id: string | undefined): boolean {
+  return typeof id === "string" && NOVICE_SKILL_BOOK.has(id);
+}
+
+/** ท่าเดิมที่สกิล Novice ใช้ท่า ภาพ และเวลาออกท่า (ฟันฉับ = ดาบกวาด โล่ผลัก = กระแทกโล่) · ไม่มี = undefined */
+export function noviceMoveId(id: string): string | undefined {
+  return NOVICE_SKILL_BOOK.get(id)?.move;
+}
+
+/** คำอธิบายผลของระดับนี้ ({v} ในตาราง = ผลของระดับ) · ยังไม่เรียน = บอกผลของระดับ 1 */
+export function noviceEffectText(id: string, rank: number): string {
+  const s = NOVICE_SKILL_BOOK.get(id);
+  if (!s) return "";
+  return s.detail.replace("{v}", String(noviceSkillEffect(id, Math.max(1, rank))));
+}
+
+/** แผงขวา: เปรียบเทียบผลตามระดับ (แบบเดียวกับ skillDetails ของ Warrior · ไม่มีโบนัส Lv.5 / 10) */
+export function noviceDetails(id: string, actual: number, planned: number) {
+  const s = NOVICE_SKILL_BOOK.get(id);
+  if (!s) return undefined;
+  const value = (level: number) => (level === 0 ? "ยังไม่เรียน" : `${noviceSkillEffect(id, level)}%`);
+  const next = planned < s.maxRank ? planned + 1 : undefined;
+  const columns = [{ kind: "actual", title: "ปัจจุบัน", rank: actual, value: value(actual) }];
+  if (planned > actual) columns.push({ kind: "plan", title: "ในแผน", rank: planned, value: value(planned) });
+  if (next !== undefined) columns.push({ kind: "next", title: "ถัดไป", rank: next, value: value(next) });
+  const delta = next === undefined ? "ระดับสูงสุด"
+    : !planned ? "เมื่อเรียนครั้งแรก"
+    : `+${noviceSkillEffect(id, next) - noviceSkillEffect(id, planned)}%`;
+  const label = s.kind === "passive" ? "ผลติดตัว" : s.id === "novice.breath" ? "ฟื้นเลือด (% ของ HP สูงสุด)" : "แรงเทียบท่าเดิม";
+  return { label, columns, delta, bonuses: [] as Array<{ level: number; text: string; state: "active" | "planned" | "next" | "locked" }> };
+}
+
+/** คูลดาวน์และเวลาออกท่าในแผงขวา: คูลดาวน์จากตาราง Novice เวลาออกท่าจากท่าเดิม */
+export function noviceTiming(id: string): { cooldownMs?: number; castMs?: number } {
+  const s = NOVICE_SKILL_BOOK.get(id);
+  if (!s || s.kind === "passive") return {};
+  const move = s.move ? getMove(s.move) : undefined;
+  return { cooldownMs: s.cooldownMs, castMs: move?.beats[0]?.swingAtMs };
+}

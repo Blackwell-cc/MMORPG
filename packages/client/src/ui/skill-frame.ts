@@ -140,7 +140,7 @@ export function createSkillFrame(stage: HTMLElement, heading: string, subtitle: 
   confirm.type = "button";
   place(confirm, 166, 522, 281, 43);
   const dt = { ico, line, kind, name, lv, pips, effect, status, mana, cooldown, cast, chain, btn, btnMain, btnCost };
-  return { frame, head, board, links, points, career, summary, planPanel: panel, changes, note,
+  return { frame, head, title, sub, board, links, legend, points, career, summary, planPanel: panel, changes, note,
     levels, dt, minus, reset, confirm, titleNeeds };
 }
 
@@ -158,7 +158,7 @@ export function createSkillNode(board: HTMLElement, id: string, name: string, ki
   const tag = el("span", `skw-tag ${kind}`, row);
   tag.textContent = TH.skills.kinds[kind] ?? "";
   const lv = el("span", "skw-node-lv", row);
-  return { id, btn, tag, lv };
+  return { id, btn, tag, lv, label, row };
 }
 
 type Point = { x: number; y: number };

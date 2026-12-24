@@ -451,7 +451,11 @@ export const TH = {
     points: (n: number) => `แต้มสกิลคงเหลือ ${n}`,
     pointsUnknown: "แต้มสกิลคงเหลือ —",
     close: "ปิดผังสกิล",
-    lines: { blade: "คมดาบ", shield: "โล่พิทักษ์", heart: "ใจนักรบ" } as Record<string, string>,
+    lines: { blade: "คมดาบ", shield: "โล่พิทักษ์", heart: "ใจนักรบ", "novice-active": "ท่ากดใช้", "novice-passive": "ติดตัว" } as Record<string, string>,
+    /** (G5.82) Novice เห็นผังของตัวเองจนกว่าจะเปลี่ยนอาชีพ */
+    noviceTitle: "ผังสกิล Novice",
+    noviceSub: "Novice · เริ่มต้น",
+    noviceNote: "ลากท่ากดใช้ที่เรียนแล้วลงแถบลัด · ติดตัวทำงานเอง",
     kinds: { active: "กดใช้", buff: "บัฟ", passive: "ติดตัว" } as Record<string, string>,
     lv: (n: number) => `Lv. ${n}`,
     lvOf: (n: number, max: number) => `Lv. ${n} / ${max}`,
