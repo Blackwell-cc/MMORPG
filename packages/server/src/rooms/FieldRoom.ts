@@ -1658,10 +1658,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const inside = [...this.monsterBrains.values()]
       .filter((m) => m.alive && isInArea(area, m.state.x, m.state.y, m.def.bodyRadius))
       .sort((a, b) => distance(p, a.state) - distance(p, b.state))
-      .slice(0, GROUP_HITS.melee.maxTargets);
-    // (G3.9) ตัวใกล้สุดเต็ม ตัวอื่นเท่ากันทุกท่าดาบ (เดิมกวาดโดนเต็มทุกตัว สูงสุด 8)
-    const side = Math.max(GROUP_HITS.melee.sidePct / 100, h.beat.sideFactor ?? 0);
-    inside.forEach((m, i) => { if (m.alive) this.hitMonster(rt, m, h, i > 0 ? side : 1); });
+      .slice(0, WARRIOR_COMBAT.maxTargetsPerBeat);
+    // (G3.9 หัวหน้าสั่งคืน 25 ธ.ค.) ท่ากวาดโดนเต็มทุกตัว สูงสุด 8 เหมือนเดิม · ตัวข้าง 70% ใช้เฉพาะตีปกติและผ่าหนัก
+    for (const m of inside) if (m.alive) this.hitMonster(rt, m, h);
   }
 
   /**
@@ -1904,12 +1903,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const inside = [...this.monsterBrains.values()]
       .filter((m) => m.alive && isInArea(area, m.state.x, m.state.y, m.def.bodyRadius) && lineOfSight(this.cfg.sight, p, m.state))
       .sort((a, b) => distance(p, a.state) - distance(p, b.state))
-      .slice(0, GROUP_HITS.melee.maxTargets);
-    // (G3.9) ตัวใกล้สุดเต็ม ตัวอื่น GROUP_HITS.melee.sidePct เท่ากันทุกท่าดาบ (เดิมผ่าหนัก 50% ท่าอื่นเต็ม สูงสุด 8 ตัว)
-    // ท่าที่ตั้งตัวข้างสูงกว่านี้ (โบนัสผ่าหนักระดับ 5) ใช้ค่าของท่า
-    const side = Math.max(GROUP_HITS.melee.sidePct / 100, h.beat.sideFactor ?? 0);
+      .slice(0, WARRIOR_COMBAT.maxTargetsPerBeat);
+    // (G3.9 หัวหน้าสั่งคืน 25 ธ.ค.) ท่าพื้นที่โดนเต็มทุกตัว สูงสุด 8 เหมือนเดิม · ท่าที่ตั้ง sideFactor (ผ่าหนัก 70% โบนัสระดับ 5 90%) ตัวใกล้สุดเต็ม ตัวอื่นตามค่า (เดิมผ่าหนัก 50% ท่าอื่นเต็ม สูงสุด 8 ตัว)
+    const side = h.beat.sideFactor;
     inside.forEach((m, i) => {
-      if (m.alive) this.hitMonster(rt, m, h, i > 0 ? side : 1);
+      if (m.alive) this.hitMonster(rt, m, h, i > 0 && side !== undefined ? side : 1);
     });
   }
 

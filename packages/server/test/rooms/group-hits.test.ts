@@ -7,7 +7,7 @@ import type { Room as SdkRoom } from "@colyseus/sdk";
 import { C2S, FIRST_MAP, type HitEvent } from "@upclass/shared";
 import { GROUP_HITS, GROUP_HIT_INDEX, SHIELD_FLOW } from "@upclass/shared/data/group-combat.ts";
 import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
-import { WARRIOR_SKILL1 } from "@upclass/shared/data/warrior.ts";
+import { WARRIOR_COMBAT, WARRIOR_SKILL1 } from "@upclass/shared/data/warrior.ts";
 import { emptyCollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { Point } from "@upclass/shared/rules/geometry.ts";
 import { bootFreePort } from "./boot-free-port.ts";
@@ -88,16 +88,17 @@ test("G3.9 ฮิตข้างไม่นับสะสม: คมสาย�
   assert.equal(edgeHits.length, 0, "ยังไม่ถึงครั้งที่สาม คมสายฟ้าไม่ชิ่ง");
 });
 
-test("G3.9 ดาบกวาด: ตัวใกล้สุดเต็ม ตัวอื่น 70% รวมไม่เกิน 5 ตัว", async () => {
+test("G3.9 ดาบกวาด (ท่าพื้นที่) ยังโดนเต็มทุกตัว สูงสุด 8 เหมือนเดิม · ตัวข้าง 70% ใช้เฉพาะตีปกติและผ่าหนัก", async () => {
   const at = (deg: number, r: number) => ({ x: SPAWN.x + r * Math.cos((deg * Math.PI) / 180), y: SPAWN.y + r * Math.sin((deg * Math.PI) / 180) });
-  const { room } = await makeRoom(colyseus, { slimes: [at(0, 100), at(-30, 150), at(30, 150), at(-60, 200), at(60, 200), at(0, 260)], spawn: SPAWN });
+  const ring = [-60, -40, -20, 0, 20, 40, 60].map((deg) => at(deg, 120));
+  const { room } = await makeRoom(colyseus, { slimes: [at(0, 80), ...ring, at(-10, 150)], spawn: SPAWN });
   const a = await join(colyseus, room, "key-group-sweep", "A");
   await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "skill", skillId: "warrior.skill1", aimX: 1200, aimY: 800 });
   room.advance(350);
-  await until(() => monsterHits(a).length === 5, "โดน 5 ตัว");
+  await until(() => monsterHits(a).length === WARRIOR_COMBAT.maxTargetsPerBeat, "โดน 8 ตัว");
   const sweep = WARRIOR_SKILL1.beats[0]!.damage;
-  const side = Math.round(sweep * MELEE_SIDE);
-  assert.deepEqual([1, 2, 3, 4, 5, 6].map((n) => SLIME_LEAF.maxHp - slime(room, n).state.hp), [sweep, side, side, side, side, 0]);
+  assert.deepEqual(Array.from({ length: 9 }, (_, i) => SLIME_LEAF.maxHp - slime(room, i + 1).state.hp), [...Array(8).fill(sweep), 0], "8 ตัวใกล้สุดเต็ม ตัวที่ 9 ไม่โดน");
+  assert.ok(monsterHits(a).every((h) => !h.side && h.hitIndex === 0));
 });
 
 /** ผู้เล่นสายธนูหรือเวท (สวิตช์ทดลองอาชีพ) */

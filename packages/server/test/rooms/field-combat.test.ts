@@ -7,7 +7,6 @@ import { C2S, type ActionEvent } from "@upclass/shared";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import { WARRIOR_SKILL1 } from "@upclass/shared/data/warrior.ts";
-import { GROUP_HITS } from "@upclass/shared/data/group-combat.ts";
 import { createServer } from "../../src/app.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
 import type { ServerServices } from "../../src/services.ts";
@@ -228,13 +227,11 @@ test("ดาบกวาดฟันเดียว: โดนทุกตัว
   assert.equal(room.monster("slime-1")!.state.hp, 120, "ยังไม่ถึงเวลาโดน 258");
   room.advance(50);
   await until(() => monsterHits().length === 3, "โดน 3 ตัวพร้อมกันที่ 258");
-  // (G3.9) ตัวใกล้สุดเต็ม ตัวอื่น GROUP_HITS.melee.sidePct (เดิมโดนเต็มทุกตัว)
-  const side = Math.round(SWEEP * GROUP_HITS.melee.sidePct / 100);
-  for (const [id, dealt] of [["slime-1", SWEEP], ["slime-2", side], ["slime-3", side]] as const) {
+  for (const id of ["slime-1", "slime-2", "slime-3"]) {
     assert.deepEqual(
       monsterHits().filter((h) => h.targetId === id).map((h) => [h.hitIndex, h.damage, h.hpAfter]),
-      [[0, dealt, SLIME_LEAF.maxHp - dealt]],
-      `${id} โดนครั้งเดียว ${dealt}`,
+      [[0, SWEEP, SLIME_LEAF.maxHp - SWEEP]],
+      `${id} โดนครั้งเดียว ${SWEEP}`,
     );
   }
   for (const id of ["slime-4", "slime-5", "slime-6"]) assert.equal(room.monster(id)!.state.hp, 120, `${id} ไม่โดน`);
