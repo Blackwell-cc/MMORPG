@@ -6,6 +6,7 @@ import { MEADOW_DROPS } from "@upclass/shared/data/youngleaf.ts";
 import { basicPower, openingFactor, openingJobExp, dodgePct, rangedSkillScale } from "@upclass/shared/rules/class-opening.ts";
 import { openingClass, equippedStats, classTrialOn, gearEffectsOn, meadowAttackFactor } from "../growth/combat-stats.ts";
 import { warriorCombatStats } from "@upclass/shared/rules/derived-stats.ts";
+import { ELEMENT_EDGE_MULTIPLIER, attackElementOf, elementEdge } from "@upclass/shared/rules/elements.ts";
 import { GROWTH as STAT_GROWTH } from "@upclass/shared/data/growth.ts";
 import {meadowVariants} from "@upclass/shared/data/meadow-levels.ts";
 import { meadowCrowdPlans } from "@upclass/shared/data/meadow-crowd.ts";
@@ -1680,6 +1681,13 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (rt.growth.noviceProfile && damage > 0) {
       const armor = monsterArmorFactor(m.def.level ?? 1, stats.penetrationPct ?? 0);
       if (armor !== 1) damage = Math.max(1, Math.round(damage * armor));
+    }
+    // (G3.5) ธาตุชนะทาง/แพ้ทาง: คูณครั้งเดียวต่อการโดน ก่อนโล่และ BREAK · Novice/Warrior ตีธรรมดา (×1) · ไฟไหม้แต่ละจังหวะคิดจากท่าต้นทางครั้งเดียว
+    const attackElement = attackElementOf({ jobId: rt.growth.jobId, moveId: h.move.moveId, burst: !!h.burstRank });
+    const elementSide = damage > 0 ? elementEdge(attackElement, m.def.element) : "normal";
+    if (elementSide !== "normal") {
+      damage = Math.max(1, Math.round(damage * ELEMENT_EDGE_MULTIPLIER[elementSide]));
+      hit.element = { edge: elementSide, attack: attackElement };
     }
     const shieldDef = m.shielded ? undefined : m.shieldDef;
     // BREAK can clear the windup, so resolve an interrupt before draining the shield.
