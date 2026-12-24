@@ -216,8 +216,10 @@ class Page {
   }
 
   keyEvent(type, code) {
-    const VK = { KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyQ: 81 };
-    return this.send("Input.dispatchKeyEvent", { type, code, key: code.slice(3).toLowerCase(), windowsVirtualKeyCode: VK[code] ?? 0 });
+    // (G2.12) เลิกปุ่ม Q: สกิลช่อง 1 กดเลข 1
+    const VK = { KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, Digit1: 49 };
+    const key = code.startsWith("Digit") ? code.slice(5) : code.slice(3).toLowerCase();
+    return this.send("Input.dispatchKeyEvent", { type, code, key, windowsVirtualKeyCode: VK[code] ?? 0 });
   }
 
   /** ตัวนับสะสมของ Chrome (วินาที → ms) */
@@ -585,9 +587,9 @@ async function measureSkill(page, run) {
   for (let i = 1; i <= PRESSES; i++) {
     if (tfile && i === 1) await startTrace(page);
     const at = await page.eval(`(performance.mark("fb-from"), performance.now())`);
-    await page.keyEvent("keyDown", "KeyQ");
+    await page.keyEvent("keyDown", "Digit1");
     await sleep(50);
-    await page.keyEvent("keyUp", "KeyQ");
+    await page.keyEvent("keyUp", "Digit1");
     await sleep(1800);
     const to = await page.eval(`(performance.mark("fb-to"), performance.now())`);
     let trace;

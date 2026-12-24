@@ -924,7 +924,7 @@ async function skillLockCheck(a, b) {
     const ta = await a.eval("performance.now()");
     const tb = await b.eval("performance.now()");
     const hitsA0 = await a.eval("__upclass.hits.length");
-    await a.key("KeyQ", 40);
+    await a.key("Digit1", 40);
     await sleep(200); // กลางท่า (ดาบเริ่มเคลื่อน 197 โดน 258): ภาพรอยฟันบอกทิศ
     await Promise.all([a.shot(`16-swing-${tries.length + 1}`), b.shot(`16-swing-${tries.length + 1}`)]);
     await sleep(700);
@@ -1074,7 +1074,7 @@ async function hotbarCheck(a, b, ready) {
     const l1 = await layout();
     const drop = (await a.eval("__upclass.hotbar.drops()")).at(-1);
     await barShot("18b-bar-slot8");
-    // Q ตอนช่อง 1 ว่าง: ไม่ส่งสกิล บอกว่าช่อง 1 ไม่มีสกิล
+    // (G2.12 เจ้าของสั่ง 25 ธ.ค.) เลิกปุ่ม Q: กด Q ไม่ทำอะไรเลย ไม่ส่งสกิล ไม่มีข้อความ
     const n0 = await a.eval("__upclassHud.notices()");
     const tq = await a.eval("performance.now()");
     await a.key("KeyQ", 40);
@@ -1085,10 +1085,10 @@ async function hotbarCheck(a, b, ready) {
     const ok =
       dragSwings.length === 0 && drop?.from === "skill" && drop?.to === "8" && drop?.ok === true &&
       JSON.stringify(l1) === JSON.stringify({ 8: { kind: "skill", id: SWEEP } }) &&
-      qSwings.length === 0 && qNote.some((n) => n.includes("ช่อง 1")) && r8.ok;
+      qSwings.length === 0 && qNote.length === 0 && r8.ok;
     record(
       "18b",
-      "ลากดาบกวาดด้วยเมาส์จริงไปช่อง 8 (ระหว่างลากไม่ตี) · กด 8 = ดาบกวาดโดน · Q ตอนช่อง 1 ว่าง = ไม่ส่ง + บอกเหตุ",
+      "ลากดาบกวาดด้วยเมาส์จริงไปช่อง 8 (ระหว่างลากไม่ตี) · กด 8 = ดาบกวาดโดน · กด Q ไม่ทำอะไร (เลิกปุ่ม Q)",
       ok,
       `ผลวาง ${JSON.stringify(drop)} · ท่าระหว่างลาก ${dragSwings.join(",") || "ไม่มี"} · ที่จำไว้ ${show(l1)} · Q: ท่า ${qSwings.join(",") || "ไม่มี"} ข้อความ "${qNote.join(" | ")}" · ${r8.note}`,
     );
@@ -2686,7 +2686,7 @@ async function main() {
       }
       const hitsBefore = await a.eval("__upclass.hits.length");
       await a.move(m.screen.x, m.screen.y - 12);
-      await a.key("KeyQ", 40);
+      await a.key("Digit1", 40);
       for (let i = 0; i < 4; i++) {
         await a.click(m.screen.x, m.screen.y - 12);
         await sleep(220);

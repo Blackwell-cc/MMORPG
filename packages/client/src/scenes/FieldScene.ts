@@ -162,7 +162,7 @@ export interface FieldSceneDeps {
 /** ข้อความที่ castMage541 คืนเมื่อส่งคำสั่งร่ายสำเร็จ · AUTO ใช้ดูว่าร่ายออกแล้วหรือยัง */
 const MAGE_CASTING = "กำลังร่าย…";
 
-type KeyName = "W" | "A" | "S" | "D" | "Q" | "E" | "O" | "ESC" | "F8" | "F9" | "SHIFT" | HotbarKeyName | SkillKeyName;
+type KeyName = "W" | "A" | "S" | "D" | "E" | "O" | "ESC" | "F8" | "F9" | "SHIFT" | HotbarKeyName | SkillKeyName;
 /** (G5.19) ปุ่มสกิลตายตัว R T G B Y (logic/warrior-skills.ts SKILL_KEYS) */
 type SkillKeyName = (typeof SKILL_KEYS)[number][0];
 /** (ร้านยารอบ 2) ช่องลัด 3–7 ใช้ยาที่วางไว้ · เลิกปุ่ม 1 */
@@ -178,17 +178,17 @@ const HOTBAR_KEY_NAMES: ReadonlyArray<[HotbarKeyName, string]> = [
   ["SEVEN", "7"],
   ["EIGHT", "8"],
 ];
-/** Q = ใช้สกิลในช่อง 1 (หัวหน้าตกลงเฟส 2 · ค่าเริ่มต้นช่อง 1 = ดาบกวาด ผู้เล่นเห็นเหมือนเดิม) */
+/** ช่อง 1 ของแถบลัด · (G2.12 เจ้าของสั่ง 25 ธ.ค.) เลิกปุ่ม Q: กดเลข 1 ใช้สกิลช่อง 1 ตามปกติ กด Q ไม่ทำอะไร (เว้นไว้ใช้อย่างอื่น) */
 const Q_SLOT_KEY = "1";
-const ARCHER_HELP = "WASD เดิน · คลิกมอนล็อกยิง · 1–8 ใช้สกิลหรือยา · Q ช่อง 1 · K ลากจัดสกิล · Esc เลิกล็อก";
-const RANGED_HELP = "WASD หรือคลิกขวา เดิน · คลิกมอนเพื่อล็อกยิง · Q ตัวใกล้ · Esc เลิกล็อก · Shift พุ่ง · เดินทับเพื่อเก็บของ";
+const ARCHER_HELP = "WASD เดิน · คลิกมอนล็อกยิง · 1–8 ใช้สกิลหรือยา · K ลากจัดสกิล · Esc เลิกล็อก";
+const RANGED_HELP = "WASD หรือคลิกขวา เดิน · คลิกมอนเพื่อล็อกยิง · 1–8 ร่ายเวทหรือใช้ยา · Esc เลิกล็อก · Shift พุ่ง · เดินทับเพื่อเก็บของ";
 /** (แชมป์ 1.2.8) ปุ่มที่ทำงานครั้งต่อการกด (ไม่ใช่กดค้าง) · นับจากเหตุการณ์กดลงทั้งหมด ไม่ใช้ JustDown (logic/key-taps.ts) */
 /** (G11.19 แชมป์ ทีม E) O = เปิด/ปิดรายชื่อเพื่อน (ยังไม่มีปุ่มในเมนู HUD) */
-const ONE_SHOT_KEYS = ["Q", "ESC", "E", "O", "SHIFT", "F8", "F9"] as const satisfies readonly KeyName[];
+const ONE_SHOT_KEYS = ["ESC", "E", "O", "SHIFT", "F8", "F9"] as const satisfies readonly KeyName[];
 /** (G10.10 · แชมป์ 16 ธ.ค.) การกดลงของ WASD: แตะสั้นกว่าหนึ่งเฟรม (กดและปล่อยระหว่างเฟรม) ก็หยุดเดินตามคลิก (G10.44 รวมเข้า main) */
 const MOVE_TAPS = ["W", "A", "S", "D"] as const satisfies readonly KeyName[];
-/** การกดของแถบลัด: เลขช่อง "1"–"8" และ "Q" */
-const HOTBAR_TAPS: ReadonlySet<string> = new Set([...HOTBAR_KEY_NAMES.map(([, key]) => key), "Q"]);
+/** การกดของแถบลัด: เลขช่อง "1"–"8" (G2.12 เลิกปุ่ม Q) */
+const HOTBAR_TAPS: ReadonlySet<string> = new Set(HOTBAR_KEY_NAMES.map(([, key]) => key));
 /** (G5.19) การกดปุ่มสกิลตายตัว R T G B Y */
 const SKILL_TAPS: ReadonlySet<string> = new Set(SKILL_KEYS.map(([key]) => key));
 
@@ -811,7 +811,7 @@ export class FieldScene extends Phaser.Scene {
     this.followProxy = this.add.zone(FIRST_MAP.width / 2, FIRST_MAP.height / 2, 1, 1);
     cam.startFollow(this.followProxy, false, 0.25, 0.25);
 
-    this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,E,O,ESC,F8,F9,SHIFT,ONE,TWO,THREE,FOUR,FIVE,SIX,SEVEN,EIGHT,R,T,G,B,Y") as Record<KeyName, Phaser.Input.Keyboard.Key>;
+    this.keys = this.input.keyboard!.addKeys("W,A,S,D,E,O,ESC,F8,F9,SHIFT,ONE,TWO,THREE,FOUR,FIVE,SIX,SEVEN,EIGHT,R,T,G,B,Y") as Record<KeyName, Phaser.Input.Keyboard.Key>;
     // (แชมป์ 1.2.8) จำการกดจากเหตุการณ์กดลง (ปุ่มค้างไม่นับซ้ำ) · ปุ่มถูกทำลายพร้อมฉาก ตัวฟังหายไปด้วย · WASD ยังอ่านแบบกดค้าง (isDown)
     this.keyTaps.clear();
     this.hud.onArcherSkill?.(key => { if (this.rangedPlayer()?.archerTrial) this.queueArcher(key); });
@@ -820,7 +820,7 @@ export class FieldScene extends Phaser.Scene {
     for (const name of MOVE_TAPS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
     // Cancel queued main-quest travel even while transfer blocks movement.
     // (G10.44) ไม่มีปุ่ม F แล้วบน main (เก็บของเมื่อเดินชน) · ใส่ F จะอ่านปุ่มที่ไม่ได้ลงทะเบียน
-    for(const name of new Set<KeyName>([...MOVE_TAPS,"SHIFT","Q",...HOTBAR_KEY_NAMES.map(([name])=>name),...SKILL_KEYS.map(([name])=>name)])){
+    for(const name of new Set<KeyName>([...MOVE_TAPS,"SHIFT",...HOTBAR_KEY_NAMES.map(([name])=>name),...SKILL_KEYS.map(([name])=>name)])){
       this.keys[name].on(Phaser.Input.Keyboard.Events.DOWN,()=>this.cancelMainNavigation());
     }
     for (const [name] of SKILL_KEYS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
@@ -1119,7 +1119,7 @@ export class FieldScene extends Phaser.Scene {
         this.talk?.close();
         if (this.isRanged()) {
           this.releaseRanged();
-          this.volleySuppressed = this.keys.Q.isDown || HOTBAR_KEY_NAMES.some(([name])=>this.keys[name].isDown);
+          this.volleySuppressed = HOTBAR_KEY_NAMES.some(([name])=>this.keys[name].isDown);
         }
       }
       if (this.talk?.isOpen && this.keyTaps.take("E")) this.talk.next();
@@ -1486,7 +1486,7 @@ export class FieldScene extends Phaser.Scene {
   // ---------- ปุ่ม → คำขอ ----------
 
   /**
-   * (ลูกทีม ง เฟส 2) อ่านเลข 1–8 และ Q ครั้งเดียวต่อเฟรม · ยาใช้ทันที (ร้านยารอบ 2: ในเมืองบอกว่าใช้ได้ในทุ่ง)
+   * (ลูกทีม ง เฟส 2) อ่านเลข 1–8 ครั้งเดียวต่อเฟรม (G2.12 เลิกปุ่ม Q) · ยาใช้ทันที (ร้านยารอบ 2: ในเมืองบอกว่าใช้ได้ในทุ่ง)
    * คืนสกิลที่กด (ฉากส่งทางเดียวกับ Q ในทุ่ง · ในเมืองไม่ทำอะไรเหมือน Q เดิม) · ช่องว่างไม่ทำอะไร
    */
   private readHotbarKeys(): string | undefined {
@@ -1498,29 +1498,24 @@ export class FieldScene extends Phaser.Scene {
     };
     for (const tap of this.keyTaps.takeAll(HOTBAR_TAPS)) {
       if (this.rangedPlayer()?.archerTrial) {
-        const key = tap==="Q" ? Q_SLOT_KEY : tap;
-        const id = this.hotbar.usableSkillAt(key);
+        const id = this.hotbar.usableSkillAt(tap);
         if (id) this.queueArcher(id);
-        else if (tap==="Q") this.hud.notice(TH.hotbar.qEmpty,"info");
-        else if (this.potions.slots.entry(key)?.kind==="item") this.potions.useSlot(key);
+        else if (this.potions.slots.entry(tap)?.kind==="item") this.potions.useSlot(tap);
         continue;
       }
-      const mageSlot=tap!=="Q" && this.isMage541() ? this.hotbar.skillAt(tap) : undefined;
-      if ((tap === "Q" || (mageSlot && MAGE_SKILL_BOOK.has(mageSlot))) && this.isMage541() && !this.naming?.open && !this.hud.windowOpen?.()
+      const mageSlot=this.isMage541() ? this.hotbar.skillAt(tap) : undefined;
+      if (mageSlot && MAGE_SKILL_BOOK.has(mageSlot) && this.isMage541() && !this.naming?.open && !this.hud.windowOpen?.()
         && !document.activeElement?.closest("input,textarea,select,[contenteditable]") && !document.querySelector("dialog[open]")) {
-        this.hud.notice(this.castMage541(mageSlot ?? this.mage541Choice),"info");
+        this.hud.notice(this.castMage541(mageSlot),"info");
         continue;
       }
-      if (this.isRanged() && (tap === "Q" || (tap === Q_SLOT_KEY && this.hotbar.skillAt(Q_SLOT_KEY)))) {
+      if (this.isRanged() && tap === Q_SLOT_KEY && this.hotbar.skillAt(Q_SLOT_KEY)) {
         this.rangedNearest = true;
         continue;
       }
-      if (tap !== "Q") press(tap);
-      // ผู้เล่นย้ายสกิลออกจากช่อง 1 แล้ว: Q ไม่ทำอะไร บอกสั้น ๆ ว่าทำไม (ในเมือง Q เงียบเหมือนเดิม)
-      else if (!this.town && this.hotbar.skillAt(Q_SLOT_KEY) === undefined) this.hud.notice(TH.hotbar.qEmpty, "info");
-      else press(Q_SLOT_KEY);
+      press(tap);
     }
-    // (G5.19) R T G B Y: สกิลตายตัว ไม่ผูกกับช่องลัด · ในเมืองเงียบเหมือน Q · ยังไม่ได้เรียน = บอกแล้วไม่ส่ง
+    // (G5.19) R T G B Y: สกิลตายตัว ไม่ผูกกับช่องลัด · ในเมืองเงียบ · ยังไม่ได้เรียน = บอกแล้วไม่ส่ง
     for (const tap of this.keyTaps.takeAll(SKILL_TAPS)) {
       const id = SKILL_KEYS.find(([key]) => key === tap)?.[1];
       if (id !== undefined && !this.town && !this.isRanged()) skill ??= this.hotbar.usableSkill(id);
@@ -1564,8 +1559,7 @@ export class FieldScene extends Phaser.Scene {
   private holdingArcher(id:string) {
     const key = this.potions.slots.keyOfSkill(id);
     if (!key) return false;
-    return (key===Q_SLOT_KEY && this.keys.Q.isDown) ||
-      HOTBAR_KEY_NAMES.some(([name,n])=>key===n && this.keys[name].isDown);
+    return HOTBAR_KEY_NAMES.some(([name,n])=>key===n && this.keys[name].isDown);
   }
 
   private queueArcher(id:string) {
@@ -1768,7 +1762,7 @@ export class FieldScene extends Phaser.Scene {
     const archer = player?.archerTrial;
     const reach = archer ? archerRange(player,this.serverNow) : MAGE_RANGE;
     if (click) this.thornQueuedUntil = this.seedQueuedUntil = this.rainQueuedUntil = this.brandQueuedUntil = this.tempestQueuedUntil = this.volleyQueuedUntil = this.pierceQueuedUntil = 0;
-    if (!this.keys.Q.isDown && !HOTBAR_KEY_NAMES.some(([name])=>this.keys[name].isDown)) this.volleySuppressed = false;
+    if (!HOTBAR_KEY_NAMES.some(([name])=>this.keys[name].isDown)) this.volleySuppressed = false;
     const manual = archer && !this.volleySuppressed && !this.hud.windowOpen?.() && !document.hidden;
     const wantsThorns = manual && !!this.knownSkillRanks?.[THORNS.id] && (now < this.thornQueuedUntil || this.holdingArcher(THORNS.id));
     const wantsSeed = manual && !!this.knownSkillRanks?.[SEED.id] && (now < this.seedQueuedUntil || this.holdingArcher(SEED.id));

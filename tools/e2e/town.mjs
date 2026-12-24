@@ -1970,7 +1970,7 @@ async function stepUseMpPotion(page) {
     const fullDiff = sentDiff(sent0, await sentByType(page));
     // กด Q: ดาบกวาดหักมานาตอนท่าเริ่ม (เซิร์ฟเวอร์ส่ง growth) แล้วกด 4 ทันทีก่อนมานาฟื้นเต็ม
     const hp0 = (await self())?.hp;
-    await page.key("KeyQ", 40);
+    await page.key("Digit1", 40); // (G2.12) เลิกปุ่ม Q
     const low = await waitFor("มานาลดหลังกด Q", async () => {
       const m = await manaOf(page);
       return m && m.mp < m.maxMp ? m : undefined;

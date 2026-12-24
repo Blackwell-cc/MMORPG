@@ -1,7 +1,7 @@
 // แถบลัดเฟส 2 (ลูกทีม ง 14 ธันวาคม 2026 · หัวหน้าอนุมัติแผน): ฝั่งสกิลของแถบลัด 1–8
 // ใช้แถบเดียวกับยา (PotionControl.slots ของทีม จ) ไม่ทำระบบที่สอง · ยายังไปทางเดิมของร้านยา (onItemSlotDrop)
 // ที่นี่ทำแค่: รับสกิลที่ลากวาง/ย้าย/ลากออก (onSkillSlotDrop) บอกผู้เล่น และส่งหน้าช่องสกิลให้ HUD ทุกเฟรม
-// การกดปุ่ม 1–8 / Q อยู่ใน FieldScene (สกิลใช้ทางเดียวกับ Q: attack kind "skill" + skillId เซิร์ฟเวอร์ตัดสินแต้ม มานา คูลดาวน์)
+// การกดปุ่ม 1–8 อยู่ใน FieldScene (G2.12 เลิกปุ่ม Q · สกิลส่งเป็น attack kind "skill" + skillId เซิร์ฟเวอร์ตัดสินแต้ม มานา คูลดาวน์)
 import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { NOVICE_SKILL_BOOK } from "@upclass/shared/data/novice-skills.ts";

@@ -31,7 +31,7 @@ export const TH = {
     joinFailedHint: "เซิร์ฟเวอร์ไม่ตอบ กดลองอีกครั้ง หรือรีเฟรชหน้า",
     retry: "ลองอีกครั้ง",
   } satisfies Record<LinkStatus, string> & Record<string, string>,
-  help: "WASD หรือคลิกขวา เดิน · Shift พุ่ง · คลิกซ้ายตี (กดค้างได้) · Q สกิล · เดินทับเพื่อเก็บของ · M แผนที่",
+  help: "WASD หรือคลิกขวา เดิน · Shift พุ่ง · คลิกซ้ายตี (กดค้างได้) · 1–8 สกิลและยา · เดินทับเพื่อเก็บของ · M แผนที่",
   /** ในเมืองไม่มีการต่อสู้ */
   helpTown: "WASD หรือคลิกขวา เดิน · E หรือคลิก คุยกับ NPC / เปิดกระดาน · M แผนที่",
   /** (ลูกทีม ง 13 ธ.ค.) พุ่ง (Shift) */
@@ -46,8 +46,8 @@ export const TH = {
   disconnectedTag: "หลุด",
   bagTitle: "กระเป๋า",
   bagEmpty: "ว่าง",
-  skillReady: "Q สกิล: พร้อม",
-  skillWait: (sec: string) => `Q สกิล: อีก ${sec} วิ`,
+  skillReady: "สกิลช่อง 1: พร้อม",
+  skillWait: (sec: string) => `สกิลช่อง 1: อีก ${sec} วิ`,
   /** HUD ภาพจริง (src/art/hud) */
   hud: {
     wallet: "เงิน",
@@ -55,8 +55,8 @@ export const TH = {
     basicName: "โจมตีปกติ",
     basicKey: "คลิก",
     basicHint: "คลิกซ้าย · กดค้างเพื่อฟันต่อเนื่อง",
-    skillKey: "Q",
-    skillHint: "กด Q",
+    skillKey: "1",
+    skillHint: "กด 1",
     /** ชื่อพื้นที่จากแผนที่ของ Codex (previews/maps/area) ใช้เมื่อฉากไม่ส่งชื่อมา */
     mapFallback: "ทุ่งใบอ่อน",
     zoomIn: "ขยายมินิแมป",
@@ -166,7 +166,6 @@ export const TH = {
     dashKey: "Shift",
     dashHint: "กด Shift",
     emptySlot: (n: string) => `ช่อง ${n}`,
-    sweepKey: "Q",
     // แชทระบบ (บรรทัดละเหตุการณ์ที่เซิร์ฟเวอร์ยืนยัน)
     chatEntered: (mapName: string) => `เข้าสู่${mapName}`,
     chatExp: (n: number, pct?: number) => pct ? `ได้รับ ${n} Base EXP (มอนเลเวลต่ำกว่าเรา ได้ ${pct}%)` : `ได้รับ ${n} Base EXP`,
@@ -656,7 +655,7 @@ export const TH = {
   hotbar: {
     dashLabel: "พุ่ง",
     basicLabel: "โจมตี",
-    skillHint: (n: string) => (n === "1" ? "กด 1 หรือ Q เพื่อใช้ · ลากไปช่องอื่นได้" : `กด ${n} เพื่อใช้ · ลากไปช่องอื่นได้`),
+    skillHint: (n: string) => `กด ${n} เพื่อใช้ · ลากไปช่องอื่นได้`,
     emptyHint: (n: string) => ("34567".includes(n) ? "ลากยาจากกระเป๋ามาวาง · ลากออกเพื่อเอาออก" : "ช่องสกิล · ยาวางได้ที่ช่อง 3–7"),
     potionKeys: "ยาวางได้ที่ช่อง 3–7",
     skillHere: "ช่องนี้มีสกิลอยู่ · ย้ายสกิลไปช่องอื่นก่อน",
@@ -664,7 +663,6 @@ export const TH = {
     skillSet: (name: string, n: string) => `วาง${name}ที่ช่อง ${n}`,
     skillCannot: "สกิลนี้วางบนแถบลัดไม่ได้",
     notLearned: (name: string) => `ยังไม่ได้เรียน${name}`,
-    qEmpty: "Q ใช้สกิลในช่อง 1 · ตอนนี้ช่อง 1 ไม่มีสกิล",
   },
   pickupFail: {
     "not-found": "ของชิ้นนี้ไม่อยู่แล้ว",

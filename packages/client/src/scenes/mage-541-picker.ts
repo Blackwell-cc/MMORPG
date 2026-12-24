@@ -94,7 +94,7 @@ export function mage541Picker(options:{
   const cast=el("button","skw-nav d2-abs mage-cast",ui.dt.status.parentElement!);
   cast.type="button";
   place(cast,21,435,138,28);
-  cast.textContent="ร่ายเวท (Q)";
+  cast.textContent="ร่ายเวท";
   place(ui.dt.status,166,435,280,28);
   place(ui.dt.line,88,16,92,22);
   place(ui.dt.kind,182,16,53,22);
@@ -268,7 +268,6 @@ export function mage541Picker(options:{
   panel.addEventListener("pointerdown",e=>e.stopPropagation());
   panel.addEventListener("keydown",e=>{
     if(e.code==="Escape"){e.stopPropagation();if(!resetPoints.dismiss())options.close();}
-    if(e.code==="KeyQ" && !e.repeat && !cast.disabled){e.preventDefault();e.stopPropagation();cast.click();}
   });
   layout();
   render();
