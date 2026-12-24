@@ -20,7 +20,8 @@ import type { WarpMessage, WarpResult } from "@upclass/shared/data/warp.ts";
 // เข้าห้องผิด (12 ธ.ค. รอบ 2 · ทีม ข): เซิร์ฟเวอร์ปฏิเสธด้วย JOIN_REDIRECT_CODE (4310) พร้อมห้องที่ตัวละครต้องอยู่
 // - readJoinRedirect(err) → เข้าห้อง roomName นั้นด้วย {playerKey, name} ไม่มีตั๋ว ตามติดกันได้ไม่เกิน MAX_JOIN_REDIRECTS ครั้ง
 //   ครั้งที่เกินนั้นหยุดเชื่อมต่อ (สถานะ stopped) ไม่วนลองใหม่
-// - เปิดเกมใหม่ (แท็บใหม่ ไม่มีห้องที่จำไว้) จึงเข้าทุ่งก่อนแล้วถูกพาไปแมพล่าสุดเอง
+// - เปิดเกมใหม่ (แท็บใหม่ ไม่มีห้องที่จำไว้): (G9.90) ขอตั๋วบัญชีพร้อมถามแมพของตัวละคร แล้วเข้าห้องนั้นตั้งแต่ครั้งแรก
+//   (entryHintRoom) · ไม่มีคำตอบ แมพไม่มีห้องในไฟล์นี้ หรือเซิร์ฟเวอร์ไม่มีระบบบัญชี = เข้าทุ่งก่อนแล้วถูกพาไปเหมือนเดิม
 // ถูกปิดด้วย CLOSE_CODE_MOVED (4311): ตัวละครเข้าห้องใหม่จากหน้าอื่นแล้ว หน้านี้ไม่ต่อใหม่อัตโนมัติ (สถานะ moved)
 //
 // เข้าห้องค้างครึ่งทาง (ลูกทีม ก 14 ธ.ค. รอบ 19 · ../logic/join-timeout.ts): SDK ไม่มีเวลาหมดของการเข้าห้อง
@@ -156,6 +157,25 @@ export function testMapRoom(search = location.search, dev = import.meta.env.DEV)
   return mapId ? roomForMap(mapId) : undefined;
 }
 
+/**
+ * (G9.90 แชมป์ ทีม H 25 ธ.ค. 2026) แมพจากคำตอบเข้าเกม (/account-api/ticket) → ห้องที่ขอครั้งแรก
+ * ใช้เฉพาะชื่อแมพที่มีห้องเปิดในไฟล์เกมนี้ (roomForMap) · อย่างอื่น = undefined (ขอห้องตามลำดับเดิม)
+ * เป็นแค่คำใบ้: เซิร์ฟเวอร์ยังตัดสินทุกครั้ง คำใบ้ผิดหรือเก่า = ถูกพาไปห้องที่ถูกด้วย 4310 เหมือนเดิม
+ */
+export function entryHintRoom(map: unknown): string | undefined {
+  return typeof map === "string" && /^[a-z0-9-]{1,48}$/.test(map) ? roomForMap(map) : undefined;
+}
+
+/** (G9.90) ผลของด่านบัญชีก่อนเข้าห้อง: ตั๋วบัญชี ช่องตัวละคร และแมพที่ตัวละครจะได้เข้า (เมื่อขอ) */
+export interface AccountPass {
+  ticket?: string;
+  slot: string;
+  map?: string;
+}
+
+/** (G9.90) ด่านบัญชีก่อนเข้าห้องแต่ละครั้ง · wantMap = ขอแมพของตัวละครมาด้วย · undefined = เซิร์ฟเวอร์ไม่มีระบบบัญชี */
+export type AccountGate = (wantMap: boolean) => Promise<AccountPass | undefined>;
+
 /** เก็บ reconnectionToken ต่อแท็บ อายุไม่เกินช่วงที่เซิร์ฟเวอร์เก็บตัวละครไว้ */
 class TokenStore {
   constructor(private readonly key: string) {}
@@ -251,6 +271,9 @@ export class ColyseusLink implements GameLink {
   private lastTicket = "";
   /** ตั๋วที่ต้องใส่ตอนเข้าห้องครั้งถัดไป (รีเฟรชกลางทางย้ายแมพ) ใช้แล้วลบ */
   private pendingTicket: string | undefined;
+  /** (G9.90) ยังไม่ได้ถามแมพของตัวละคร: แท็บใหม่ที่ไม่ได้ระบุห้อง ไม่มีห้องที่จำไว้ ไม่มี ?map= · ถามครั้งเดียวตอนขอตั๋วครั้งแรก */
+  private hintWanted: boolean;
+  private readonly accountGate: AccountGate | undefined;
   /** จำนวนครั้งที่ตามการพาไปห้องอื่นติดกัน (เข้าห้องได้แล้วเริ่มนับใหม่) */
   private redirects = 0;
   /** ทดสอบ: การพาไปห้องอื่นที่ได้รับ (ล่าสุด 10 ครั้ง) */
@@ -277,6 +300,8 @@ export class ColyseusLink implements GameLink {
     inviteCode?: string;
     /** เทสต์: ตัวเข้าห้องปลอม และเวลาที่สั้นลง */
     client?: JoinClient;
+    /** เทสต์: ด่านบัญชีปลอม (ค่าเริ่ม = ถามระบบบัญชีของหน้าเกมจริง) */
+    accountGate?: AccountGate;
     joinTimeoutMs?: number;
     retryDelayMs?: number;
   }) {
@@ -292,7 +317,12 @@ export class ColyseusLink implements GameLink {
       this.joinOptions.archerTrial = true;
     }
     const remembered = this.rooms.load();
-    this.roomName = opts.roomName ?? testMapRoom() ?? remembered?.roomName ?? ROOM_FIELD;
+    const devMap = typeof location !== "undefined" ? testMapRoom() : undefined;
+    this.roomName = opts.roomName ?? devMap ?? remembered?.roomName ?? ROOM_FIELD;
+    // (G9.90) แท็บใหม่ที่ไม่ได้ระบุห้อง: ห้องแรกมาจากแมพที่เซิร์ฟเวอร์บอกพร้อมตั๋วบัญชี (ดู open)
+    this.hintWanted = opts.roomName === undefined && devMap === undefined && !remembered;
+    // ไม่มีหน้าเว็บ (เทสต์ที่ไม่ส่งด่านปลอม) = ไม่มีด่านบัญชี เข้าห้องทันทีโดยไม่รอเหมือนเดิม
+    this.accountGate = opts.accountGate ?? (typeof location !== "undefined" ? (wantMap) => this.browserAccountGate(wantMap) : undefined);
     // รีเฟรชกลางทางย้ายแมพ: ใช้ตั๋วเดิมเข้าห้องปลายทาง (ยังไม่หมดอายุ)
     if (remembered?.ticket && remembered.roomName === this.roomName) this.pendingTicket = remembered.ticket;
   }
@@ -651,17 +681,30 @@ export class ColyseusLink implements GameLink {
     }
   }
 
+  /** ด่านบัญชีของหน้าเกมจริง: ยังไม่เข้าระบบ = ไปหน้าบัญชี · (G9.90) wantMap = ส่งช่องตัวละครไปถามแมพที่จะได้เข้า */
+  private async browserAccountGate(wantMap: boolean): Promise<AccountPass | undefined> {
+    const {accountStatus,accountPost,accountHref} = await import("../logic/account.ts");
+    const status=await accountStatus();
+    if(!status?.enabled) return undefined;
+    if(!status.authenticated){this.moved=true;location.assign(accountHref());throw new Error("กรุณาเข้าสู่ระบบ")}
+    const selected=new URLSearchParams(location.search).get("slot");
+    const slot=selected==="picker-extra"||selected==="extra"?"extra":selected==="third"?"third":"main";
+    const response=await accountPost<{ticket?:string;map?:unknown}>("ticket", wantMap ? {slot} : {});
+    return {ticket:response.ticket, slot, ...(typeof response.map==="string" ? {map:response.map} : {})};
+  }
+
   private async open(tryToken: boolean): Promise<Room> {
-    if (typeof location !== "undefined") {
-      const {accountStatus,accountPost,accountHref} = await import("../logic/account.ts");
-      const status=await accountStatus();
-      if(status?.enabled) {
-        if(!status.authenticated){this.moved=true;location.assign(accountHref());throw new Error("กรุณาเข้าสู่ระบบ")}
-        const response=await accountPost("ticket");
-        this.joinOptions.accountTicket=response.ticket;
-        const selected=new URLSearchParams(location.search).get("slot");
-        this.joinOptions.accountSlot=selected==="picker-extra"||selected==="extra"?"extra":selected==="third"?"third":"main";
-      }
+    const pass = this.accountGate ? await this.accountGate(this.hintWanted) : undefined;
+    if (pass) {
+      this.joinOptions.accountTicket = pass.ticket;
+      this.joinOptions.accountSlot = pass.slot;
+    }
+    if (this.hintWanted) {
+      // (G9.90) ใช้คำใบ้ครั้งเดียว: ห้องที่ถูกพาไปด้วย 4310 การย้ายแมพ และการต่อใหม่ ใช้ห้องของตัวเองตามเดิม
+      this.hintWanted = false;
+      const hinted = entryHintRoom(pass?.map);
+      if (hinted && hinted !== this.roomName) console.info(`[link] entry map ${pass!.map}: first join ${hinted}`);
+      if (hinted) this.roomName = hinted;
     }
     const token = tryToken ? this.tokens.load() : undefined;
     if (token) {
