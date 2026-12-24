@@ -485,6 +485,8 @@ export interface ShopActions {
   resetSkills?(): boolean;
   /** (G4.8) สถานะที่ปุ่มรีเซ็ตแต้มต้องรู้ก่อนกด */
   resetInfo?(): { pending: boolean; canSend: boolean; tickets: number };
+  /** (แชมป์ G5.84) ปุ่ม "เส้นทางอาชีพ" ในหน้าสกิลของ Novice: เปิดหน้าเส้นทางอาชีพ (Novice → Warrior / Archer / Mage) */
+  openClassPath?(): void;
 }
 
 /** (ลูกทีม ก รอบ 19) ปุ่มในกล่องสถานะการเชื่อมต่อ เช่น "ลองอีกครั้ง" */
