@@ -108,6 +108,8 @@ import type { MainQuestPoint } from "@upclass/shared/data/main-quests.ts";
 import { TutorialControl } from "./tutorial-control.ts";
 
 import type { FieldStateLike, GameLink } from "../net/link.ts";
+import { MonsterPanelTracker } from "../logic/monster-panel.ts";
+import { MonsterPanel } from "../ui/monster-panel.ts";
 import { readShop, sellInventory, type SellResult, type ShopInfo } from "../net/shop-protocol.ts";
 import { ShopRequests } from "../logic/shop-requests.ts";
 import { EquipControl } from "./equip-control.ts";
@@ -478,6 +480,9 @@ export class FieldScene extends Phaser.Scene {
   private growthJob: string | undefined;
   /** (G10.63) ยา HP หมดแล้วบอกให้ขายของที่โทบี้ แล้วซื้อยาที่พริม */
   private readonly potionHint = new PotionHint();
+  /** (G15.35) กรอบมอนบนกลางจอ */
+  private readonly monsterTrack = new MonsterPanelTracker();
+  private monsterPanel: MonsterPanel | undefined;
   private basicQueuedAt = Number.NEGATIVE_INFINITY;
   /** (ลูกทีม ก 14 ธ.ค.) มานาล่าสุดจาก S2C.growth · ยังไม่รู้ = ไม่ทาย ให้เซิร์ฟเวอร์ตัดสิน (แถบมานาเป็นงานทีม ค) */
   private knownMp: number | undefined;
@@ -587,6 +592,7 @@ export class FieldScene extends Phaser.Scene {
     const r = this.createRenderer(this);
     this.world = r.world;
     this.hud = r.hud;
+    this.monsterPanel = new MonsterPanel(this.game.canvas?.parentElement ?? document.body);
     if (import.meta.env?.DEV && new URLSearchParams(location.search).get("sight") === "1") {
       this.sightMeter = new ArcherSightMeter();
     }
@@ -932,6 +938,8 @@ export class FieldScene extends Phaser.Scene {
       this.unsubscribe.splice(0).forEach((u) => u());
       this.mage541Window?.destroy();
       this.sightMeter?.destroy();
+      this.monsterPanel?.destroy();
+      this.monsterPanel = undefined;
       this.sightMeter = undefined;
       this.auto.destroy();
       this.world.destroy?.();
@@ -1135,6 +1143,7 @@ export class FieldScene extends Phaser.Scene {
     this.party.update(now, this.scale.width, this.scale.height);
     this.social.update(now, this.scale.width, this.scale.height);
     this.updateRevive(state);
+    this.updateMonsterPanel(now, state);
     this.updateWorldMap(now, state, esc);
 
     if (import.meta.env.DEV && this.keyTaps.take("F9")) this.link.debugDrop();
@@ -1199,6 +1208,16 @@ export class FieldScene extends Phaser.Scene {
   }
 
   /** (G3.6 แชมป์) แผงฟื้นอัตโนมัติแบบ C: เวลาที่เหลือจาก downAt ของเซิร์ฟเวอร์ · ตัวเราเท่านั้น · ทุ่งใบอ่อนเท่านั้น */
+  /** (G15.35) มอนที่ตีล่าสุดหรือเล็งอยู่ · อ่านสถานะห้องอย่างเดียว */
+  private updateMonsterPanel(now: number, state: FieldStateLike | undefined): void {
+    const panel = this.monsterPanel;
+    if (!panel) return;
+    const t = performance.now();
+    this.monsterTrack.aim(this.rangedLock ?? (this.meleeTarget && this.meleeTarget.until > now ? this.meleeTarget.id : undefined), t);
+    panel.place(this.scale.width, this.scale.height, this.hud.hudPercent?.() ?? 85);
+    panel.update(state ? this.monsterTrack.view(t, (id) => state.monsters.get(id), this.selfPos(), this.growthJob) : undefined);
+  }
+
   private updateRevive(state: FieldStateLike | undefined): void {
     const sid = this.link.sessionId;
     const mine = sid ? state?.players.get(sid) : undefined;
@@ -2497,6 +2516,7 @@ export class FieldScene extends Phaser.Scene {
       this.duplicateHitsIgnored++;
       return;
     }
+    this.monsterTrack.hit(e, performance.now(), this.actionActors.get(e.actionId) === this.link.sessionId);
     if (e.huntMark && e.huntMark.casterId === this.link.sessionId && !document.hidden) {
       this.world.confirmMark?.(e.targetId,e.huntMark);
     }
@@ -3942,6 +3962,8 @@ export class FieldScene extends Phaser.Scene {
         read: () => this.worldMap?.debug(),
       },
       monsters: () => [...this.monsters].map(([id, r]) => ({ id, x: r.rx, y: r.ry })),
+      /** (G15.35) กรอบมอนบนกลางจอ */
+      monsterPanel: () => this.monsterPanel?.read(),
       /** เมือง: NPC ที่อยู่ในระยะ แผงที่เปิดอยู่ ภารกิจ และสั่งคุยแทนการกด (ใช้ใน tools/e2e/town.mjs) */
       town: {
         isTown: () => this.town,
