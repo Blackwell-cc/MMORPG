@@ -78,7 +78,8 @@ import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMos
 // (G11.2 แชมป์ ทีม E) ปาร์ตี้อยู่รอดข้ามแมพ: เมืองรับข้อความปาร์ตี้เหมือนทุ่ง
 import { attachPartyRoom, type PartyRoomHandle } from "../party/party-room.ts";
 import { getTransferDesk, type RedeemResult, type TransferDesk } from "../world/transfer-desk.ts";
-import { questSnapshot, recordArrival, sendQuestSnapshot, worldStore } from "../world/world-services.ts";
+import { questSnapshot, sendQuestSnapshot, worldStore } from "../world/world-services.ts";
+import { loadLastSpot, SpotKeeper, standAt } from "../world/last-spot.ts";
 import { currentTownRoomConfig, type TownRoomConfig } from "./config.ts";
 import { parseInteract, requestIdOf } from "./validate.ts";
 import type { EquipDecision } from "../items/equipment-service.ts";
@@ -111,6 +112,8 @@ export interface TownAuth {
   growth: GrowthLoad;
   /** (G7.16) ของที่สวมที่บันทึกไว้ ใช้ตั้ง PlayerState.gear ก่อนผู้เล่นอื่นเห็นตัวละคร */
   equipped: EquippedItem[];
+  /** (G1.30) จุดยืนล่าสุดในเมือง · null = จุดเกิด */
+  spot: Point | null;
 }
 
 interface Answer {
@@ -181,6 +184,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
   private readonly runtimes = new Map<string, TownRuntime>();
   /** งานบันทึกภารกิจของผู้เล่นที่ออกไปแล้วแต่ยังไม่เสร็จ (ปิดห้องต้องรอ) */
   private readonly departing = new PendingWork();
+  /** (G1.30) จดจุดยืนล่าสุด ดู ../world/last-spot.ts */
+  private readonly spots = new SpotKeeper(TOWN_MAP_ID, "TownRoom");
   /** ทดสอบ/ตรวจ: ผลการใช้ตั๋วครั้งล่าสุดของผู้เล่นแต่ละคน (null = เข้ามาโดยไม่มีตั๋ว) */
   readonly lastRedeem = new Map<string, RedeemResult | null>();
 
@@ -280,11 +285,11 @@ export class TownRoom extends Room<{ state: FieldState }> {
     // ห้องเก่าเพิ่งปล่อยตัวละคร (บันทึกที่ค้างเสร็จแล้ว): อ่านค่าล่าสุดอีกครั้ง
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
     const growth=await loadGrowthFor(progress.playerId),job=noviceClassOf(growth.jobId);
-    return { progress, ticket, mageTrial:noviceModeOn()?job==="mage":mageTrial, archerTrial:noviceModeOn()?job==="archer":archerTrial, growth, equipped: await loadEquipped(getServices(), progress.playerId) };
+    return { progress, ticket, mageTrial:noviceModeOn()?job==="mage":mageTrial, archerTrial:noviceModeOn()?job==="archer":archerTrial, growth, equipped: await loadEquipped(getServices(), progress.playerId), spot: await loadLastSpot(progress.playerId, TOWN_MAP_ID) };
   }
 
   override async onJoin(client: Client) {
-    const { progress, ticket, growth, equipped, mageTrial, archerTrial } = client.auth as TownAuth;
+    const { progress, ticket, growth, equipped, mageTrial, archerTrial, spot } = client.auth as TownAuth;
     this.now = this.readClock();
     // ตรวจซ้ำ (ระหว่าง onAuth กับตอนนี้อาจมีห้องอื่นรับตัวละครไป) · จากบรรทัดนี้ถึง sit ห้ามมี await
     // Preserve transfer points and returning players' existing map.
@@ -301,7 +306,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       rt = this.takeOver(existing, client.sessionId);
       live?.leave(CLOSE_CODE_MOVED);
     } else {
-      rt = this.createRuntime(client.sessionId, progress, ticket, growth, firstVisit);
+      rt = this.createRuntime(client.sessionId, progress, ticket, growth, firstVisit, spot);
       rt.state.mageTrial = mageTrial;
       rt.state.starterOutfit = noviceModeOn();
       rt.state.novice = rt.state.starterOutfit && noviceClassOf(growth.jobId) === "novice";
@@ -325,7 +330,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     await this.sendInventory(client, rt.playerId);
     await sendQuestSnapshot(client, rt.playerId, "TownRoom", TOWN_MAP_ID);
     await sendNameRequired(client, rt.playerId, "TownRoom");
-    if (!existing) await recordArrival(rt.playerId, TOWN_MAP_ID);
+    if (!existing) await this.spots.arrive(rt.state);
   }
 
   /** (G8.18) วาร์ปจากหน้าแผนที่โลก: เสียเหรียญแล้วได้ตั๋วย้ายแมพ */
@@ -343,6 +348,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
   override onDrop(client: Client) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
+    void this.spots.save(rt.state); // (G1.30)
     rt.state.disconnected = true;
     rt.move = { x: 0, y: 0 };
     const reconnection = this.allowReconnection(client, this.cfg.reconnectWindowSeconds);
@@ -373,7 +379,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     if (!rt) return;
     this.removeRuntime(rt);
     // คุยที่ยังบันทึกภารกิจไม่เสร็จ: ห้องถัดไปรอก่อนส่งภารกิจ · ปิดห้องก็รอ
-    getPresence().stand(rt.playerId, this.roomId, this.departing.track(rt.playerId, settleAnswers(rt)));
+    getPresence().stand(rt.playerId, this.roomId, this.departing.track(rt.playerId, this.settleLeaving(rt)));
   }
 
   /**
@@ -418,7 +424,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     return nearestFree(collision, x, y, r);
   }
 
-  private createRuntime(sessionId: string, progress: PlayerProgress, ticket: string | null, growth: GrowthLoad, firstVisit: boolean): TownRuntime {
+  private createRuntime(sessionId: string, progress: PlayerProgress, ticket: string | null, growth: GrowthLoad, firstVisit: boolean, spot: Point | null): TownRuntime {
     const st = new PlayerState();
     st.jobLevel = growth.jobLevel;
     st.id = progress.playerId;
@@ -439,7 +445,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
       desk: this.desk,
     });
     this.lastRedeem.set(progress.playerId, arrival.result);
-    const at = arrival.at ?? this.spawnPoint(firstVisit);
+    // (G1.30) ตั๋วจากประตูก่อน · ไม่มีตั๋ว = ยืนที่เดิม · ไม่เคยจด = จุดเกิด
+    const at = arrival.at ?? (spot ? standAt(this.cfg.collision, spot) : this.spawnPoint(firstVisit));
     st.x = at.x;
     st.y = at.y;
     return {
@@ -490,6 +497,12 @@ export class TownRoom extends Room<{ state: FieldState }> {
     });
   }
 
+  /** (G1.30) ออกจากห้อง: จดจุดยืนครั้งสุดท้าย แล้วรองานที่ค้างของคนนี้ */
+  private settleLeaving(rt: TownRuntime): Promise<void> {
+    const spot = this.spots.leave(rt.state);
+    return Promise.all([spot, settleAnswers(rt)]).then(() => {});
+  }
+
   /** ผู้เล่นเข้าห้องอื่นด้วยตั๋ว: เอาตัวละครออก ปิดที่นั่งรอต่อใหม่ ตัดหน้าเก่า (เมืองไม่มีบันทึกค้าง) */
   private async releasePlayer(playerId: string): Promise<void> {
     const rt = this.runtimeByPlayerId(playerId);
@@ -500,7 +513,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     this.removeRuntime(rt);
     pending?.reject(new Error("moved"));
     client?.leave(CLOSE_CODE_MOVED);
-    await this.departing.track(playerId, settleAnswers(rt));
+    await this.departing.track(playerId, this.settleLeaving(rt));
   }
 
   private removeRuntime(rt: TownRuntime) {
@@ -1051,6 +1064,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       // (14 ธ.ค.) ค่าเติบโตที่เปลี่ยนรอบนี้ ส่งให้เจ้าของไม่เกินรอบละครั้ง
       if (rt.growth.dirty) flushGrowth(this.clients.getById(rt.sessionId), rt.growth, rt.state.level);
     }
+    this.spots.tick(this.now, this.state.players.values()); // (G1.30) จุดยืนของคนที่ขยับ
   }
 
   private updatePlayer(rt: TownRuntime, dt: number) {

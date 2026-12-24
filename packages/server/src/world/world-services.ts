@@ -25,10 +25,10 @@ export function resetMemoryWorldStore(): void {
   fallbacks = new WeakMap();
 }
 
-/** จดแมพล่าสุดเมื่อผู้เล่นเข้าห้องแมพ ล้มเหลวแล้วแค่บันทึก log (ไม่ขวางการเล่น) */
-export async function recordArrival(playerId: string, mapId: string): Promise<void> {
+/** จดแมพล่าสุดเมื่อผู้เล่นเข้าห้องแมพ ล้มเหลวแล้วแค่บันทึก log (ไม่ขวางการเล่น) · (G1.30) spot = จุดยืน ไม่ใส่ = ลืมจุดเดิม */
+export async function recordArrival(playerId: string, mapId: string, spot?: { x: number; y: number }): Promise<void> {
   try {
-    await worldStore().setLastMap(playerId, mapId);
+    await worldStore().setLastMap(playerId, mapId, spot);
   } catch (err) {
     console.error(`[world] จดแมพล่าสุดของ ${playerId} ไม่สำเร็จ`, err);
   }

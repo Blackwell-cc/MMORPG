@@ -144,7 +144,9 @@ if (startMap && !roomForMap(startMap)) {
 /** ตัวละครใหม่เริ่มที่ startMap: อ่านแมพล่าสุดว่างเป็น startMap ที่เหลือส่งต่อของจริง */
 function startingIn(base: WorldStore, mapId: string): WorldStore {
   return {
-    setLastMap: (playerId, m) => base.setLastMap(playerId, m),
+    setLastMap: (playerId, m, spot) => base.setLastMap(playerId, m, spot),
+    saveSpots: (m, spots) => base.saveSpots(m, spots),
+    getLastSpot: (playerId) => base.getLastSpot(playerId),
     getLastMap: async (playerId) => (await base.getLastMap(playerId)) ?? mapId,
     getQuests: (playerId) => base.getQuests(playerId),
     advanceQuest: (input) => base.advanceQuest(input),

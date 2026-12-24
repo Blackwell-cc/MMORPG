@@ -47,7 +47,7 @@ test("G7.116 ตัวใหม่: ได้ HP เล็ก 5 มานาเ�
   assert.deepEqual(await potions(s, playerId), [[MP, 5]], "ดื่มหมดแล้วไม่ได้ใหม่");
   assert.equal(receipts(saves.file, playerId), 1);
   assert.equal(sql(saves.file, (db) => Number(db.prepare("PRAGMA user_version").get()!.user_version)), SCHEMA_VERSION);
-  assert.equal(SCHEMA_VERSION, 13, "ไม่เพิ่มรุ่นฐานข้อมูล");
+  assert.equal(SCHEMA_VERSION, 14, "ยาเริ่มต้นไม่เพิ่มรุ่นฐานข้อมูล (รุ่น 14 = จุดยืนล่าสุด G1.30)");
 });
 
 test("G7.116 ตัวเดิม: ได้ครั้งเดียวตอนเข้าเกม รวมเข้ากองที่มีอยู่ · ปิดโหมด Novice = ไม่แจก", async (t) => {

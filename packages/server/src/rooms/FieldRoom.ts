@@ -105,6 +105,7 @@ import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts
 import { performWarp } from "../world/warp.ts";
 import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMost } from "../world/presence.ts";
 import { recordArrival, sendQuestSnapshot } from "../world/world-services.ts";
+import { loadLastSpot, SpotKeeper, standAt } from "../world/last-spot.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { answerRevive, backWhileDown, DeathSeat, fallDown, isSafe, leaveWhileDown, refuseRevive, waitDown, type DeathHost, type ReviveDecision } from "./death.ts";
 import { tutorialFact } from "../tutorial/room-tutorial.ts";
@@ -155,7 +156,7 @@ type UseDecision = Omit<UseItemResult, "inventory">;
 
 /** client.auth ของห้องนี้: ตัวละครที่โหลดแล้ว + ตั๋วย้ายแมพจากตัวเลือกตอนเข้า (ยังไม่ตรวจ) */
 /** (G7.16) equipped = ของที่สวมที่บันทึกไว้ ใช้ตั้ง PlayerState.gear ก่อนผู้เล่นอื่นเห็นตัวละคร */
-type FieldAuth = PlayerProgress & { mageTrial: boolean; archerTrial: boolean; transferTicket: string | null; growth: GrowthLoad; equipped: EquippedItem[] };
+type FieldAuth = PlayerProgress & { mageTrial: boolean; archerTrial: boolean; transferTicket: string | null; growth: GrowthLoad; equipped: EquippedItem[]; /** (G1.30) จุดยืนล่าสุดในแมพนี้ */ spot: Point | null };
 
 /** ข้อมูลของผู้เล่น 1 คนที่อยู่ฝั่งเซิร์ฟเวอร์เท่านั้น */
 /**
@@ -333,6 +334,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private readonly pickupWork = new PendingWork();
   /** งานบันทึกของผู้เล่นที่ออกไปแล้วแต่ยังไม่เสร็จ (ปิดห้องต้องรอ) */
   private readonly departing = new PendingWork();
+  /** (G1.30) จดจุดยืนล่าสุด ดู ../world/last-spot.ts (สร้างใน onCreate: แมพของห้องมาจากคลาสลูก) */
+  private spots!: SpotKeeper;
   /** (G11.2) ปาร์ตี้ (บริการกลาง ../party/) */
   private party?: PartyRoomHandle;
 
@@ -413,6 +416,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.rng = this.cfg.random;
     this.now = this.readClock();
     this.exits = new LinkWatcher(this.fieldLayout.id, linkLayoutFor(this.fieldLayout.id) ?? this.fieldLayout);
+    this.spots = new SpotKeeper(this.fieldLayout.id, "FieldRoom");
     this.state.mapId = this.fieldLayout.id;
     this.state.serverTime = this.now;
     // บ้านสไลม์อยู่ในเขตล่าฝั่งตะวันตกของลำธาร (HUNT_ZONE x 1840–4240) สุ่มด้วยตัวสุ่มของห้อง ทดสอบกำหนดเองได้ด้วย slimeSpawns
@@ -484,7 +488,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // ห้องเก่าเพิ่งปล่อยตัวละคร (บันทึกที่ค้างเสร็จแล้ว): อ่านค่าล่าสุดอีกครั้ง
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
     const growth=await loadGrowthFor(progress.playerId), job=noviceClassOf(growth.jobId);
-    return { ...progress, mageTrial: noviceModeOn() ? job==="mage" : mageTrial, archerTrial: noviceModeOn() ? job==="archer" : archerTrial, transferTicket, growth, equipped: await loadEquipped(getServices(), progress.playerId) };
+    return { ...progress, mageTrial: noviceModeOn() ? job==="mage" : mageTrial, archerTrial: noviceModeOn() ? job==="archer" : archerTrial, transferTicket, growth, equipped: await loadEquipped(getServices(), progress.playerId), spot: await loadLastSpot(progress.playerId, this.fieldLayout.id) };
   }
 
   override async onJoin(client: Client) {
@@ -523,12 +527,13 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     await sendQuestSnapshot(client, rt.playerId, "FieldRoom", this.fieldLayout.id);
     await sendNameRequired(client, rt.playerId, "FieldRoom");
     this.spawnTutorialJelly(rt,await getServices().tutorial?.pendingLoot(rt.playerId));
-    if (!existing) await recordArrival(rt.playerId, this.fieldLayout.id);
+    if (!existing) await this.spots.arrive(rt.state);
   }
 
   override onDrop(client: Client) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
+    void this.spots.save(rt.state); // (G1.30)
     resetMark(rt);
     delete rt.pulse;
     rt.state.disconnected = true;
@@ -576,7 +581,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     leaveWhileDown(this.deathHost, rt); // (G3.7) ก่อนลืมตั๋ว
     this.exits.forget(rt.playerId);
     this.removeRuntime(rt);
-    getPresence().stand(rt.playerId, this.roomId, this.departing.track(rt.playerId, this.settleOf(rt)));
+    getPresence().stand(rt.playerId, this.roomId, this.departing.track(rt.playerId, this.settleLeaving(rt)));
   }
 
   /**
@@ -634,7 +639,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   /**
    * กันพลาดตอนกลับเข้าเกม (ต่อใหม่ หรือเปิดหน้าใหม่รับช่วงตัวละคร): ตำแหน่งในหน่วยความจำทับของ ให้ย้ายไปที่ว่างที่ใกล้สุด
-   * ปกติไม่เกิด เพราะการเดินทุกทางผ่าน moveBodyNoSink · ฐานข้อมูลไม่เก็บตำแหน่ง (เข้าใหม่เกิดที่จุดเกิดเสมอ)
+   * ปกติไม่เกิด เพราะการเดินทุกทางผ่าน moveBodyNoSink · เข้าใหม่ใช้จุดที่บันทึกไว้ผ่าน standAt (../world/last-spot.ts)
    */
   private keepOutOfObstacles(p: PlayerState) {
     if (!isBlocked(this.cfg.collision, p.x, p.y, PLAYER.bodyRadius)) return;
@@ -664,7 +669,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     st.sightRank = growth.sightRank;
     st.maxHp = maxWarriorHp(progress.level, growth);
     st.hp = st.maxHp;
-    const at = this.spawnPoint();
+    // (G1.30) เข้าเกมใหม่: ยืนที่เดิม · มีตั๋วที่ใช้ได้ placeByTicket ย้ายไปจุดมาถึงทีหลัง
+    const at = progress.spot ? standAt(this.cfg.collision, progress.spot) : this.spawnPoint();
     st.x = at.x;
     st.y = at.y;
     return {
@@ -2259,6 +2265,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       for(const id of expired)if(id.startsWith("tutorial-jelly:")){const rt=this.runtimeByPlayerId(id.slice("tutorial-jelly:".length));if(rt)rt.saves=rt.saves.then(async()=>{this.spawnTutorialJelly(rt,await getServices().tutorial?.pendingLoot(rt.playerId));});}
       this.syncDrops();
     }
+    this.spots.tick(this.now, this.state.players.values()); // (G1.30) จุดยืนของคนที่ขยับ
     // (ลูกทีม ข) ค่าเติบโตที่เปลี่ยนรอบนี้ (มานา Job EXP · ทีม ก ขั้น 2) ส่งให้เจ้าของไม่เกินรอบละครั้ง
     for (const rt of this.runtimes.values()) {
       if (rt.growth.dirty) flushGrowth(this.clients.getById(rt.sessionId), rt.growth, rt.state.level);
@@ -2441,7 +2448,13 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.removeRuntime(rt);
     pending?.reject(new Error("moved"));
     client?.leave(CLOSE_CODE_MOVED);
-    await this.departing.track(playerId, this.settleOf(rt));
+    await this.departing.track(playerId, this.settleLeaving(rt));
+  }
+
+  /** (G1.30) ออกจากห้อง: จดจุดยืนครั้งสุดท้าย แล้วรองานที่ค้างของคนนี้ */
+  private settleLeaving(rt: PlayerRuntime): Promise<void> {
+    const spot = this.spots.leave(rt.state);
+    return Promise.all([spot, this.settleOf(rt)]).then(() => {});
   }
 
   /** งานบันทึกที่ค้างของผู้เล่น (EXP + ของที่กำลังเก็บ + ลงแต้ม) ไม่ล้ม */
@@ -2559,7 +2572,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     p.downAt = 0;
     p.townAt = 0;
     p.upAt = this.now;
-    void this.pickupWork.track(rt.playerId, recordArrival(rt.playerId, this.fieldLayout.id));
+    void this.pickupWork.track(rt.playerId, this.spots.arrive(p));
     rt.lastDamagedAt = this.now;
     rt.regenCarry = 0;
     // (ลูกทีม ก 14 ธ.ค.) มานาหลังฟื้น: ตาม GROWTH.mp.refillOnRespawn (ตอนนี้เต็มเหมือน HP · รอเจ้าของ)

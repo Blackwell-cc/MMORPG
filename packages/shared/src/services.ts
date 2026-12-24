@@ -134,15 +134,32 @@ export interface QuestRecord {
   completed: boolean;
 }
 
+/** (G1.30) จุดยืนล่าสุดของผู้เล่น ใช้ได้กับแมพ mapId เท่านั้น */
+export interface SavedSpot {
+  mapId: string;
+  x: number;
+  y: number;
+}
+
 /**
  * (ลูกทีม ข เพิ่ม 12 ธ.ค.) ข้อมูลโลกที่บันทึกถาวร: แมพล่าสุดและภารกิจ
  * ตัวจริงคือ SQLite ของลูกทีม ข · ตัวจำลองในหน่วยความจำใช้เมื่อบริการไม่มีช่อง world
  */
 export interface WorldStore {
-  /** จดว่าผู้เล่นอยู่แมพไหนล่าสุด (เรียกเมื่อเข้าห้องแมพ) */
-  setLastMap(playerId: string, mapId: string): Promise<void>;
+  /**
+   * จดว่าผู้เล่นอยู่แมพไหนล่าสุด (เรียกเมื่อเข้าห้องแมพ)
+   * (G1.30) spot = จุดยืนในแมพนั้น จดในรายการเดียวกัน · ไม่ใส่ = ลืมจุดเดิม (เข้าใหม่เกิดที่จุดเกิด เช่นล้มแล้วกลับเมือง)
+   */
+  setLastMap(playerId: string, mapId: string, spot?: { x: number; y: number }): Promise<void>;
   /** null = ยังไม่เคยจด */
   getLastMap(playerId: string): Promise<string | null>;
+  /**
+   * (G1.30) จดจุดยืนของหลายคนในแมพเดียวเป็นรายการเดียว · ข้ามคนที่แมพล่าสุดไม่ใช่ mapId แล้ว
+   * (ล้มแล้วแมพล่าสุดเป็นเมือง หรือย้ายแมพไปแล้ว) จุดของแมพเก่าจึงไม่ทับ
+   */
+  saveSpots(mapId: string, spots: readonly { playerId: string; x: number; y: number }[]): Promise<void>;
+  /** (G1.30) null = ไม่เคยจดหรือถูกลืม ใช้จุดเกิดของแมพ */
+  getLastSpot(playerId: string): Promise<SavedSpot | null>;
   /** เฉพาะภารกิจที่เคยมีความคืบหน้า ที่เหลือถือว่าเป็น 0 */
   getQuests(playerId: string): Promise<QuestRecord[]>;
   /**

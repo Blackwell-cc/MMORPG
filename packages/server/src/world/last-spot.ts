@@ -1,0 +1,97 @@
+// (G1.30 25 ธ.ค. 2026 เจ้าของสั่ง) เข้าเกมใหม่ยืนที่เดิม: จดจุดยืนล่าสุดของผู้เล่นในห้อง · ใช้ทั้ง FieldRoom และ TownRoom
+// จดเมื่อ: เข้าห้อง (รายการเดียวกับแมพล่าสุด) หลุด ออก ย้ายห้อง ปิดเซิร์ฟเวอร์ (ทุกคนผ่าน onLeave) และทุก SPOT_SAVE_MS เฉพาะคนที่ขยับ
+//   ทั้งห้องเป็นรายการเดียว ไม่รอดิสก์ (saveSpots ใน persistence/sqlite-backend.ts)
+// ไม่จดตอนล้ม (hp 0): กติกาล้มเดิมจดแมพล่าสุดเป็นเมืองและลืมจุดแล้ว · จุดของแมพที่ไม่ใช่แมพล่าสุดไม่ถูกเขียน
+
+import { PLAYER } from "@upclass/shared/data/player.ts";
+import { nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
+import { clamp, type Point } from "@upclass/shared/rules/geometry.ts";
+import { recordArrival, worldStore } from "./world-services.ts";
+
+/** จดคนที่ขยับทุกเท่านี้ (เซิร์ฟเวอร์ดับกะทันหัน = ย้อนไม่เกินเท่านี้) */
+export const SPOT_SAVE_MS = 20_000;
+/** ขยับน้อยกว่านี้ (พิกเซล) จากที่จดไว้ = ไม่จดซ้ำ */
+export const SPOT_MOVED_PX = 4;
+
+export interface SpotPlayer {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly hp: number;
+}
+
+export class SpotKeeper {
+  /** จุดที่จดล่าสุดของคนในห้อง */
+  readonly #saved = new Map<string, Point>();
+  #nextAt: number | null = null;
+
+  constructor(private readonly mapId: string, private readonly room: string) {}
+
+  /** เข้าห้องใหม่ หรือลุกตรงที่ล้ม: แมพล่าสุดเป็นแมพนี้พร้อมจุดยืน (เขียนรายการเดียว) */
+  arrive(p: SpotPlayer): Promise<void> {
+    if (!known(p)) return recordArrival(p.id, this.mapId);
+    this.#saved.set(p.id, { x: p.x, y: p.y });
+    return recordArrival(p.id, this.mapId, { x: p.x, y: p.y });
+  }
+
+  /** จดตอนนี้ (หลุด) */
+  save(p: SpotPlayer): Promise<void> {
+    return this.#write([p]);
+  }
+
+  /** ออกจากห้องจริง: จดครั้งสุดท้ายแล้วลืม */
+  leave(p: SpotPlayer): Promise<void> {
+    const work = this.#write([p]);
+    this.#saved.delete(p.id);
+    return work;
+  }
+
+  /** ท้ายทุกรอบคำนวณ: ครบเวลาแล้วจดคนที่ขยับทั้งห้องในรายการเดียว */
+  tick(now: number, players: Iterable<SpotPlayer>): void {
+    this.#nextAt ??= now + SPOT_SAVE_MS;
+    if (now < this.#nextAt) return;
+    this.#nextAt = now + SPOT_SAVE_MS;
+    void this.#write(players);
+  }
+
+  /** ไม่ล้ม: จดไม่ได้ = log แล้วลองใหม่รอบหน้า (ไม่ขวางการเล่นหรือการออก) */
+  async #write(players: Iterable<SpotPlayer>): Promise<void> {
+    const moved: { playerId: string; x: number; y: number }[] = [];
+    for (const p of players) {
+      if (p.hp <= 0 || !known(p)) continue;
+      const last = this.#saved.get(p.id);
+      if (last && Math.hypot(p.x - last.x, p.y - last.y) < SPOT_MOVED_PX) continue;
+      this.#saved.set(p.id, { x: p.x, y: p.y });
+      moved.push({ playerId: p.id, x: p.x, y: p.y });
+    }
+    if (moved.length === 0) return;
+    try {
+      await worldStore().saveSpots(this.mapId, moved);
+    } catch (err) {
+      for (const m of moved) this.#saved.delete(m.playerId);
+      console.error(`[${this.room}] จดจุดยืน ${moved.length} คนไม่สำเร็จ`, err);
+    }
+  }
+}
+
+function known(p: SpotPlayer): boolean {
+  return Number.isFinite(p.x) && Number.isFinite(p.y);
+}
+
+/** จุดที่จดไว้ของแมพนี้ · null = ไม่มี เป็นของแมพอื่น หรืออ่านไม่ได้ → ใช้จุดเกิดของแมพ */
+export async function loadLastSpot(playerId: string, mapId: string): Promise<Point | null> {
+  try {
+    const s = await worldStore().getLastSpot(playerId);
+    return s && s.mapId === mapId && Number.isFinite(s.x) && Number.isFinite(s.y) ? { x: s.x, y: s.y } : null;
+  } catch (err) {
+    console.error(`[world] อ่านจุดยืนล่าสุดของ ${playerId} ไม่สำเร็จ`, err);
+    return null;
+  }
+}
+
+/** ที่ยืนจริงตอนเข้า: จุดเดิมถ้าว่าง ไม่ว่าง (ผังแมพเปลี่ยน) = ที่ว่างที่ใกล้ที่สุดในแมพ */
+export function standAt(world: CollisionWorld, spot: Point, radius: number = PLAYER.bodyRadius): Point {
+  const x = clamp(spot.x, radius, world.width - radius);
+  const y = clamp(spot.y, radius, world.height - radius);
+  return nearestFree(world, x, y, radius);
+}
