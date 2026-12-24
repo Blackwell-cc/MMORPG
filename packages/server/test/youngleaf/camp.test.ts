@@ -65,15 +65,16 @@ test("real room: kill, break, collect, equip and respawn in camp",{skip:!CAMP_OP
  await services.world.setLastMap(playerId,CARAVAN_CAMP.id);
  const server=await bootFreePort(createServer(services));
  try{
-   configureFieldRoom({manualClock:{t:1_000_000},random:()=>.00045,monsterBreak:true});
+   configureFieldRoom({manualClock:{t:1_000_000},random:()=>.00045,monsterBreak:true,monsterPack:null});
    const room=await server.createRoom(ROOM_CAMP,{}) as unknown as FieldRoom;
    const a=await join(server,room,key,"Hunter");
    const p=room.state.players.get(a.sessionId)!;
    p.level=30;
    assert.equal(room.state.monsters.size,38+farmCrowdPlans(CARAVAN_CAMP.id).length); // G6.78 จุดเดิมของ Codex + จุดเพิ่มแมพฟาร์ม
    const m=room.monster("hollow.camp-provision-rat.26-1")!;
+   // (G3.10) โล่ฟื้นหลังสตันได้ ตัวละครนี้มีพลังตี Lv 1 จึงให้ตีได้นานพอ · (G6.93) ปิดฝูงรุม เทสต์นี้ดูมอนตัวเดียว
    let broke=false;
-   for(let attack=0;attack<40&&m.alive;attack++){
+   for(let attack=0;attack<120&&m.alive;attack++){
      p.hp=p.maxHp; // (G3.7) no automatic revive any more: the level 1 health of this player must last the whole fight
      p.x=m.state.x+48;p.y=m.state.y;
      await sendAndWait(room,a,C2S.attack,{requestId:newRequestId(),kind:"basic",targetId:m.id,aimX:m.state.x,aimY:m.state.y});

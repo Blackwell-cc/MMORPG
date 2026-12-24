@@ -119,8 +119,10 @@ test("real room: kill, break, collect, equip and respawn in forest",{skip:!HOLLO
    p.level=15;
    assert.equal(room.state.monsters.size,36+farmCrowdPlans(HOLLOWWOOD_01.id).length); // G6.78 จุดเดิมของ Codex + จุดเพิ่มแมพฟาร์ม
    const m=room.monster("hollow.thorn-chestnut.10-1")!;
+   // (G3.10) โล่ฟื้นหลังสตันได้ ตัวละครนี้มีพลังตี Lv 1 จึงให้ตีได้นานพอ · (G6.93) ปิดฝูงรุม เทสต์นี้ดูมอนตัวเดียว
    let broke=false;
-   for(let attack=0;attack<18&&m.alive;attack++){
+   for(let attack=0;attack<120&&m.alive;attack++){
+     p.hp=p.maxHp; // (G3.10) เลือด Lv 1 ต้องอยู่ได้ตลอดการสู้ที่นานขึ้น
      p.x=m.state.x+48;p.y=m.state.y;
      await sendAndWait(room,a,C2S.attack,{requestId:newRequestId(),kind:"basic",targetId:m.id,aimX:m.state.x,aimY:m.state.y});
      for(let n=0;n<36;n++){room.advance(25);if(m.state.stunUntil>room.now)broke=true;}
