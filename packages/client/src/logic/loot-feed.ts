@@ -50,21 +50,21 @@ export class LootLog {
   readonly rows: LootRow[] = [];
   private nextId = 1;
 
-  /** ของเดิมติดกัน (แถวล่างสุดเป็นชนิดและระดับเดียวกัน) = บวกจำนวนในแถวนั้นและเริ่มนับเวลาใหม่ */
+  /** ของชนิดและระดับเดียวกันยังอยู่บนจอและยังไม่เริ่มจาง = บวกจำนวนในแถวนั้น เริ่มนับเวลาใหม่ แถวอยู่ที่เดิม (AUTO เก็บเหรียญสลับของ) */
   add(p: LootPick, now: number, max = LOOT_MAX): LootRow {
     this.expire(now);
     const tier = lootTier(p.itemTypeId, p.grade);
-    const last = this.rows.at(-1);
     const until = now + LOOT_STAY_MS[tier];
-    if (last && last.itemTypeId === p.itemTypeId && last.tier === tier) {
-      last.qty += p.qty;
-      last.until = until;
-      this.trim(max);
-      return last;
+    const same = this.rows.find((r) => r.itemTypeId === p.itemTypeId && r.tier === tier && now < r.until);
+    if (same) {
+      same.qty += p.qty;
+      same.until = until;
+      this.trim(max, same);
+      return same;
     }
     const row: LootRow = { id: this.nextId++, itemTypeId: p.itemTypeId, name: p.name, tier, qty: p.qty, until };
     this.rows.push(row);
-    this.trim(max);
+    this.trim(max, row);
     return row;
   }
 
@@ -73,14 +73,12 @@ export class LootLog {
     for (let i = this.rows.length - 1; i >= 0; i--) if (now >= this.rows[i]!.until + LOOT_FADE_MS) this.rows.splice(i, 1);
   }
 
-  /** เกินจำนวน: ตัดแถวเก่าสุดของระดับต่ำสุดก่อน ของหายากจึงไม่ถูกของธรรมดาดันออก · แถวใหม่สุดไม่ถูกตัด */
-  private trim(max: number): void {
+  /** เกินจำนวน: ตัดแถวเก่าสุดของระดับต่ำสุดก่อน ของหายากจึงไม่ถูกของธรรมดาดันออก · แถวที่เพิ่งเก็บ (keep) ไม่ถูกตัด */
+  private trim(max: number, keep: LootRow): void {
     while (this.rows.length > Math.max(1, max)) {
-      let drop = 0;
-      for (let i = 1; i < this.rows.length - 1; i++) {
-        if (LOOT_TIERS.indexOf(this.rows[i]!.tier) < LOOT_TIERS.indexOf(this.rows[drop]!.tier)) drop = i;
-      }
-      this.rows.splice(drop, 1);
+      const others = this.rows.filter((r) => r !== keep);
+      const lowest = Math.min(...others.map((r) => LOOT_TIERS.indexOf(r.tier)));
+      this.rows.splice(this.rows.indexOf(others.find((r) => LOOT_TIERS.indexOf(r.tier) === lowest)!), 1);
     }
   }
 }

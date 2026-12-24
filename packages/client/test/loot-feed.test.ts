@@ -32,7 +32,7 @@ test("ระดับอ่านจากชิ้นก่อนชนิด �
   assert.equal(lootTier("no-such-item", "no-such-grade"), "common");
 });
 
-test("ของเดิมติดกันรวมเป็นแถวเดียวและเริ่มนับเวลาใหม่ · ของอื่นคั่น = แถวใหม่ล่างสุด", () => {
+test("ของเดิมที่ยังอยู่บนจอรวมในแถวเดิม เริ่มนับเวลาใหม่ แถวไม่ย้ายที่ · ของใหม่ = แถวล่างสุด", () => {
   const log = new LootLog();
   log.add(pick(ITEM.slimeJelly), 0);
   log.add(pick(ITEM.slimeJelly, 2), 3000);
@@ -40,7 +40,8 @@ test("ของเดิมติดกันรวมเป็นแถวเ�
   assert.equal(log.rows[0]!.until, 7000);
   log.add(pick(ITEM.coin, 5), 3100);
   log.add(pick(ITEM.slimeJelly), 3200);
-  assert.deepEqual(shown(log), [`${ITEM.slimeJelly}×3`, `${ITEM.coin}×5`, `${ITEM.slimeJelly}×1`]);
+  assert.deepEqual(shown(log), [`${ITEM.slimeJelly}×4`, `${ITEM.coin}×5`]);
+  assert.equal(log.rows[0]!.until, 7200);
   // อุปกรณ์ชนิดเดียวกันคนละระดับไม่รวมกัน
   log.add(pick(ITEM.trackerSword, 1, "common"), 3300);
   log.add(pick(ITEM.trackerSword, 1, "rare"), 3300);
@@ -48,19 +49,29 @@ test("ของเดิมติดกันรวมเป็นแถวเ�
   assert.equal(log.rows.at(-1)!.qty, 1);
 });
 
-test("แถวหายหลังเวลาแสดงและช่วงจาง · แถวที่จางหมดแล้วไม่ถูกรวม", () => {
+test("AUTO เก็บเหรียญสลับเยลลี่ 20 ครั้ง = สองแถวพอดี จำนวนถูก", () => {
+  const log = new LootLog();
+  for (let i = 0; i < 20; i++) log.add(i % 2 ? pick(ITEM.slimeJelly) : pick(ITEM.coin, 3), i * 500);
+  assert.deepEqual(shown(log), [`${ITEM.coin}×30`, `${ITEM.slimeJelly}×10`]);
+});
+
+test("แถวหายหลังเวลาแสดงและช่วงจาง · แถวที่เริ่มจางแล้วไม่รับจำนวนเพิ่ม ได้แถวใหม่", () => {
   const log = new LootLog();
   log.add(pick(ITEM.slimeJelly), 0);
+  log.add(pick(ITEM.slimeJelly), 4000);
+  assert.deepEqual(shown(log), [`${ITEM.slimeJelly}×1`, `${ITEM.slimeJelly}×1`]);
+  log.add(pick(ITEM.slimeJelly), 4100);
+  assert.deepEqual(shown(log), [`${ITEM.slimeJelly}×1`, `${ITEM.slimeJelly}×2`]);
   log.expire(4000 + LOOT_FADE_MS - 1);
-  assert.equal(log.rows.length, 1);
-  log.add(pick(ITEM.slimeJelly), 4000 + LOOT_FADE_MS);
-  assert.deepEqual(shown(log), [`${ITEM.slimeJelly}×1`]);
+  assert.equal(log.rows.length, 2);
+  log.expire(4000 + LOOT_FADE_MS);
+  assert.deepEqual(shown(log), [`${ITEM.slimeJelly}×2`]);
 });
 
 test("ไม่เกิน 5 แถว: ตัดของระดับต่ำที่เก่าสุดก่อน ของหายากไม่ถูกของธรรมดาดันออก", () => {
   const log = new LootLog();
   log.add(pick(ITEM.amberRing), 0);
-  for (let i = 0; i < 12; i++) log.add(pick(i % 2 ? ITEM.coin : ITEM.slimeJelly), i);
+  for (const id of [ITEM.slimeJelly, ITEM.youngLeaf, ITEM.clearSeed, ITEM.capChip, ITEM.fluff, ITEM.coin]) log.add(pick(id), 1);
   assert.equal(log.rows.length, LOOT_MAX);
   assert.equal(log.rows[0]!.itemTypeId, ITEM.amberRing);
   assert.equal(log.rows.at(-1)!.itemTypeId, ITEM.coin);
