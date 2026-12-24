@@ -52,7 +52,7 @@ const after3 = (list: MonsterBrain[], sid: string) => list.filter((b) => b.targe
 
 test("ค่าต่อแมพ: ทุ่งใบอ่อนไม่มีกติกานี้ แมพอื่นทุกแมพใช้ 180 / 260 / 3", () => {
   assert.equal(packRuleFor(FIRST_MAP.id), null);
-  assert.deepEqual(PACK_DEFAULT, { aggroRadius: 180, helpRadius: 260, maxHelpers: 3 });
+  assert.deepEqual(PACK_DEFAULT, { aggroRadius: 180, helpRadius: 260, maxHelpers: 3, maxAggro: 2 }); // (G6.92) เพดานเข้าตีก่อน: monster-pack-cap.test.ts
   for (const id of [...Object.keys(MAP_LAYOUTS), "hollowwood-01", "amber-root-01"]) if (id !== FIRST_MAP.id) assert.deepEqual(packRuleFor(id), PACK_DEFAULT, id);
 });
 

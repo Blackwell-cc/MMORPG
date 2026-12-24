@@ -10,9 +10,16 @@ export interface MonsterPackRule {
   helpRadius: number;
   /** ตัวที่มาช่วยรุมผู้เล่นคนเดียวพร้อมกันไม่เกินนี้ · 0 = ไม่ช่วยกัน */
   maxHelpers: number;
+  /**
+   * (G6.92 ทีม H 25 ธ.ค.) มีมอนรุมผู้เล่นคนนี้อยู่ครบเท่านี้แล้ว ตัวอื่นไม่เข้าตีก่อนเพิ่ม (นับทุกตัวที่ไล่คนนี้อยู่)
+   * ตัวที่โดนผู้เล่นตีสู้กลับเสมอ และตัวที่มาช่วยใช้ maxHelpers ตามเดิม · ไม่ตั้งหรือ 0 = ไม่จำกัด
+   */
+  maxAggro?: number;
 }
 
-export const PACK_DEFAULT: MonsterPackRule = { aggroRadius: 180, helpRadius: 260, maxHelpers: 3 };
+// (G6.92 ทีม H 25 ธ.ค.) maxAggro 2: ฝูง 5 ตัวเลเวลเท่ากัน ยืนตีด้วย AUTO + ยา 3 นาที (Lv 13 ป่าโพรงไม้ ชุดปกติ)
+// ไม่จำกัด: นักเวทตาย 1 ใน 2 รอบ ยา 58–83% ของรายได้ · 3: ตาย 1 ใน 3 ยา 46–70% · 2: รอดครบ ยา 30–48% ฆ่าต่อนาทีลดไม่ถึง 3%
+export const PACK_DEFAULT: MonsterPackRule = { aggroRadius: 180, helpRadius: 260, maxHelpers: 3, maxAggro: 2 };
 
 /** แมพที่ต่างจากค่ากลาง · null = ไม่มีกติกานี้ */
 export const PACK_BY_MAP: Readonly<Record<string, Partial<MonsterPackRule> | null>> = {

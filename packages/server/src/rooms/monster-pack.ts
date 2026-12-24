@@ -31,6 +31,13 @@ export function packSenseFor(rule: MonsterPackRule, layout: Pick<MapLayout, "spa
   return {
     aggroRadius: rule.aggroRadius,
     inHaven: (p) => havens.some((h) => distance(h, p) <= h.r),
+    crowded(sessionId) {
+      const cap = rule.maxAggro ?? 0;
+      if (cap <= 0) return false;
+      let n = 0;
+      for (const m of monsters()) if (m.alive && m.targetSession === sessionId && ++n >= cap) return true;
+      return false;
+    },
     reaches,
     callHelp(victim, sessionId) {
       let room = rule.maxHelpers;
