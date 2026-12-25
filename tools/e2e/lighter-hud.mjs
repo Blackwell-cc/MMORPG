@@ -9,6 +9,8 @@
 // ใช้: node tools/e2e/lighter-hud.mjs --out <โฟลเดอร์> [--seconds 15] [--checks 12] [--every 1500] [--rate 1] [--dpr 1] [--size 1366x768] [--tol 1] [--headed]
 //      [--frames-only] [--label <ชื่อ>]: วัดแค่เวลาเฟรม (ส่วน 1) ใช้เทียบก่อนและหลัง G18.85 · ผลเป็น lighter-hud-<ชื่อ>.json
 // ภาพต่างเกิน --tol จาก 255 (ค่าที่เห็นได้: สีคูณความทึบ) = ไม่ผ่าน · บอกช่องตาราง 40 × 20 px และเก็บภาพซูม pixel-<ครั้ง>-<คู่>.png ใน --out
+// ข้อยกเว้นที่รู้แล้ว (หัวหน้ารับ 25 ธ.ค.): เฉพาะ "ทั้งแถบ/เดิม" ยอมได้ไม่เกิน 80 px และต่างมากสุด 45/255 (วัดที่ --tol 1: 75 px มากสุด 41
+// ที่มุมใบไม้ซ้ายล่างและขอบเงาบน · พื้นแถบที่เก็บไว้วาดเงาตอนเฟรมแรก) · "เฉพาะช่อง/ทั้งแถบ" และ "วาดซ้ำ" ยังต้องเป็น 0
 // เปิด Vite และเซิร์ฟเวอร์ทดสอบเองบนพอร์ตว่าง ไฟล์ชั่วคราวอยู่ใน TEMP (ลบเองเมื่อจบ) · ห้ามใช้พอร์ต 2567 5173 8080 8096 8097 20249
 // ไม่แตะเกมจริง: ก่อนเริ่มอ่าน http://127.0.0.1:8097/health อย่างเดียว · exit 0 = ผ่านทั้งหมด · 1 = มีข้อที่ไม่ผ่าน · 2 = เตรียมไม่ได้
 import { spawn } from "node:child_process";
@@ -30,6 +32,8 @@ const EVERY = Number(opt("every", "1500"));
 const RATE = Number(opt("rate", "1"));
 const DPR = Number(opt("dpr", "1"));
 const TOL = Number(opt("tol", "1"));
+/** ข้อยกเว้นที่รู้แล้วของ ทั้งแถบ/เดิม (ดูหัวไฟล์) · เกินนี้ = มีอะไรเปลี่ยนจริง */
+const OLD_LIMIT = { over: 80, max: 45 };
 const [W, H] = opt("size", "1366x768").split("x").map(Number);
 const HEADED = flag("headed");
 const LEVEL = Number(opt("level", "8"));
@@ -417,11 +421,12 @@ async function main() {
     fs.rmSync(TMP, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
   }
   const pixelOk = result.pixels.every((p) => p.partialVsFull && p.partialVsFull.over === 0 && p.again && p.again.over === 0);
-  const oldOk = result.pixels.every((p) => p.fullVsOld && p.fullVsOld.over === 0);
+  const oldOk = result.pixels.every((p) => p.fullVsOld && p.fullVsOld.over <= OLD_LIMIT.over && p.fullVsOld.max <= OLD_LIMIT.max);
+  const oldExact = result.pixels.every((p) => p.fullVsOld && p.fullVsOld.over === 0);
   const partialSeen = result.pixels.some((p) => (p.partialSince ?? 0) > 0);
   const loadQuiet = !result.loadSounds.some((s) => s.k === "uiOpen" || s.k === "uiClose");
   const windowsOk = result.windows.every((w) => w.pass);
-  result.verdict = FRAMES_ONLY ? { framesOnly: true } : { pixelOk, oldOk, partialSeen, loadQuiet, windowsOk };
+  result.verdict = FRAMES_ONLY ? { framesOnly: true } : { pixelOk, oldOk, oldExact, oldLimit: OLD_LIMIT, partialSeen, loadQuiet, windowsOk };
   const file = path.join(OUT, `lighter-hud${LABEL ? "-" + LABEL : ""}.json`);
   fs.writeFileSync(file, JSON.stringify(result, null, 2));
   log("ผล", JSON.stringify(result.verdict), "→", file);
