@@ -86,7 +86,7 @@ const panel = `
     <section>
       <h2><i data-icon="18"></i>พื้นที่ล่า</h2>
       <div class="au-scene"><div class="au-ring"></div><img alt=""><span></span></div>
-      <button type="button" class="au-more au-range-open"><i data-icon="18"></i>รัศมีล่า<small></small><b>ปรับบนจอเกม ›</b></button>
+      <button type="button" class="au-range-row au-range-open"><i data-icon="18"></i>รัศมีล่า<small></small><b>ปรับบนจอเกม ›</b></button>
       <label><i data-icon="18"></i>กลับจุดเริ่มเมื่อไม่มีเป้าหมาย<input type="checkbox" name="back"></label>
       <h3>เมื่อกระเป๋าใกล้เต็มหรือยาหมด</h3>
       <div class="au-stop"><i data-icon="19"></i><div>หยุดล่าและยืนรอ<small>จัดกระเป๋าหรือเติมยา แล้วกด AUTO เพื่อเริ่มอีกครั้ง</small></div></div>
@@ -210,7 +210,7 @@ export class AutoWindow {
       if (problem) note((running ? "AUTO พักอยู่ · " : "") + problem, true);
       else note(said || idle());
     };
-    const extra = find<HTMLButtonElement>(".au-more:not(.au-range-open)");
+    const extra = find<HTMLButtonElement>(".au-more");
     // (G12.21) ระยะปรับบนจอเกมจริง: หน้านี้พับเหลือแถบเล็ก เห็นวงบนพื้นทันที
     const ranges = [...d.querySelectorAll<HTMLButtonElement>(".au-range-open")];
     for (const b of ranges) b.onclick = () => ctx.range(!more.hidden);

@@ -19,7 +19,7 @@
   border-width: 66px 36px 57px; border-image: var(--au-board) 120 96 116 fill; z-index: -1;
   background: var(--au-paper); /* (G15.47) กระดาษใต้รอยต่อ (boardPaperBacking ใน auto-window.ts) */
 }
-.auto-window :is(header, footer, h2, h3, label, .au-stop,.au-party,.au-more,.au-party-button) {
+.auto-window :is(header, footer, h2, h3, label, .au-stop,.au-party,.au-more,.au-range-row,.au-party-button) {
   display: flex; align-items: center; gap: 12px;
 }
 .auto-window i { width: 35px; height: 35px; clip-path: inset(0 1px); display: inline-block; background: var(--au-icons) 0 0/500% 500% no-repeat; flex: none; }
@@ -47,7 +47,7 @@
 .au-targets [aria-pressed=true]::after { content:"✓"; position:absolute; right:-4px; top:-6px; color:#704512; font-weight:bold; width:23px; line-height:19px; background:linear-gradient(#fff4bf,#f7bb45); border:2px solid; border-radius:50%; }
 .auto-window .au-mode { display:flex; background:#e1c89c; padding:3px; border:1px solid #bc8742; border-radius:12px; }
 .au-mode button { flex:1; color:#674b2f; min-height:42px; }
-.auto-window :is(.au-mode button[aria-pressed=true],.au-more,.au-party-button) {
+.auto-window :is(.au-mode button[aria-pressed=true],.au-more,.au-range-row,.au-party-button) {
   color:#fff2cc; border-radius:10px; background:linear-gradient(#386f5d,#113d36); box-shadow:inset 0 0 0 2px #f5bc56,0 0 0 1px #60442a;
 }
 .auto-window label { min-height: 55px; cursor:pointer; }
@@ -87,12 +87,12 @@
 .au-body strong { min-width:62px; font-size:18px; text-align:right; }
 .au-stop { background:#f7dfad; padding:13px 17px; min-height:82px; color:#6d4218; border:1px solid #d59945; border-radius:11px; font-weight:600; margin-top:12px; }
 .au-stop small { display:block; color:#815835; font-size:15px; font-weight:500; }
-.auto-window :is(.au-more,.au-party-button) { width:100%; height:57px; margin-top:20px; padding:0 18px; font-size:20px; }
+.auto-window :is(.au-more,.au-range-row,.au-party-button) { width:100%; height:57px; margin-top:20px; padding:0 18px; font-size:20px; }
 /* (G12.21) ปุ่มพับหน้านี้ไปปรับระยะบนจอเกม */
-.au-more.au-range-open b { font-size:17px; color:#ffdf9f; }
+.au-range-row b { font-size:17px; color:#ffdf9f; }
 .auto-window .au-range-open:disabled { opacity:.56; cursor:default; }
 .auto-window .au-mode .au-range-open { flex:0 0 122px; margin-left:4px; border-left:1px solid #bc8742; color:#14533f; }
-.au-more small { margin-left:auto; color:#ffdf9f; order:0; }
+:is(.au-more,.au-range-row) small { margin-left:auto; color:#ffdf9f; order:0; }
 .au-more b,.au-party-button b { font-size:32px; }
 .au-party-button b { margin-left:auto; }
 .au-scene,.au-party { border-radius:14px; border:2px solid #a87936; color:#ffefca; overflow:hidden; }

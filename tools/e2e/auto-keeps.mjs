@@ -235,7 +235,7 @@ const openSettings = async (page) => {
   await clickIn(page, '[data-hunt="settings"]');
   return waitFor("หน้า AUTO เปิด", async () => { const p = await panel(page); return p.open ? p : undefined; }, 10_000);
 };
-const savedKey = (page) => page.eval(`Object.keys(localStorage).find((k) => k.startsWith("upclass.auto.v1.")) ?? null`);
+const savedKey = (page) => page.eval(`Object.keys(localStorage).find((k) => k.startsWith("upclass.auto.v2.")) ?? null`);
 /** จุดบนพื้นห่างตัวละคร (ไม่ทับแถบ HUD) */
 const ground = { x: Math.round(W * 0.62), y: Math.round(H * 0.42) };
 
@@ -267,15 +267,17 @@ async function warrior(page) {
   p = await panel(page);
   // (G12.15) ไม่มีปุ่มบันทึก: ค่าลงเครื่องเองหลังเลิกติ๊กราว 200 ms
   const key = await waitFor("บันทึกค่าในเครื่อง", async () => { const k = await savedKey(page);
-    return k && JSON.parse(await page.eval(`localStorage.getItem(${JSON.stringify(k)})`)).targets.length === 6 ? k : undefined; }, 5_000);
+    return k && JSON.parse(await page.eval(`localStorage.getItem(${JSON.stringify(k)})`)).targets["meadow-01"]?.length === 6 ? k : undefined; }, 5_000);
   const saved = JSON.parse(await page.eval(`localStorage.getItem(${JSON.stringify(key)})`));
   check("a2", "ติ๊กกลับได้ครบทุกชนิด มีผลทันที (ไม่ต้องกดบันทึก) และลงเครื่อง 6 ชนิด", four.count === "เลือก 4 / 6" && liveFour === 4 && p.count === "เลือก 6 / 6" && !p.error && saved.targets.length === 6,
-    { four: four.count, liveFour, back: p.count, note: p.note, saved: saved.targets.length });
+    { four: four.count, liveFour, back: p.count, note: p.note, saved: saved.targets["meadow-01"].length });
   await clickIn(page, ".au-close");
 
   // a3 ค่าเก่า 4 ชนิดโหลดตามเดิม (ค่าที่บันทึกก่อน G12.9 ไม่มี v)
-  const legacy = (targets) => page.eval(`(() => { const k = ${JSON.stringify(key)}; const { v, ...rest } = JSON.parse(localStorage.getItem(k));
-    localStorage.setItem(k, JSON.stringify({ ...rest, targets: ${JSON.stringify(targets)} })); return v; })()`);
+  // (G12.24) ค่าเก่า = กุญแจแบบเดิมแยกตามแมพ และยังไม่มีชุดใหม่ของตัวละคร
+  const base = saved;
+  const legacy = (targets) => page.eval(`(() => { const k = ${JSON.stringify(key)}; const { v, ...rest } = ${JSON.stringify(base)};
+    localStorage.removeItem(k); localStorage.setItem(k.replace("upclass.auto.v2.", "upclass.auto.v1.meadow-01."), JSON.stringify({ ...rest, targets: ${JSON.stringify(targets)} })); return v; })()`);
   // รุ่นที่บันทึกต้องตรงกับ AUTO_SAVE_VERSION ในโค้ดเกม (อ่านจากไฟล์) · ถ้าบันทึกรูปแบบเก่าจะจับได้
   check("a2v", "ค่าที่บันทึกมีรุ่นตรงกับโค้ดเกม (AUTO_SAVE_VERSION)", saved.v === SAVE_VERSION, { v: saved.v, game: SAVE_VERSION });
   await legacy(["slime.leaf", "puffcap.sleepy"]);
@@ -316,9 +318,12 @@ async function warrior(page) {
   const radius1 = radius0 === 10 ? 20 : 10;
   await openSettings(page);
   const swings0 = (await ownSwings(page)).length;
-  await page.eval(`(() => { const d = document.querySelector("dialog.auto-window"); d.querySelector(".au-more").click();
-    const r = d.querySelector('input[name="radius"]'); r.value = "${radius1}"; r.dispatchEvent(new Event("input")); return true; })()`);
+  await page.eval(`(() => { const d = document.querySelector("dialog.auto-window"); d.querySelector(".au-more").click(); d.querySelector(".au-range-row").click();
+    const r = document.querySelector('.auto-range input'); r.value = "${radius1}"; r.dispatchEvent(new Event("input")); return true; })()`);
   await sleep(3000);
+  // (G12.21) ระยะปรับที่แถบเล็กบนจอเกม แล้วกลับหน้าตั้งค่าเพิ่มเติมหน้าเดิม
+  await clickIn(page, ".auto-range .ar-back");
+  await sleep(200);
   const live = await page.eval(`({ on: __upclass.scene.auto.active, radius: __upclass.scene.auto.config.radius, origin: JSON.stringify(__upclass.scene.auto.run?.origin ?? null),
     buttons: [...document.querySelectorAll("dialog.auto-window footer button")].filter((b) => !b.hidden).map((b) => b.textContent.trim()) })`);
   const swings1 = (await ownSwings(page)).length;
