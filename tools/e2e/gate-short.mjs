@@ -207,6 +207,8 @@ fs.writeFileSync(path.join(OUT, "results.json"), JSON.stringify({ px: PX, gate: 
 try { ws.send(JSON.stringify({ id: ++id, method: "Browser.close" })); } catch {}
 await sleep(1500);
 cleanup();
+// the Chrome profile and the throwaway save go (results stay); --keep-profile keeps them
+if (!args.includes("--keep-profile")) for (const p of [path.join(OUT, "profile"), SAVE, SAVE + "-wal", SAVE + "-shm"]) fs.rmSync(p, { recursive: true, force: true, maxRetries: 5, retryDelay: 400 });
 const ok = results.every((r) => r.checks && Object.values(r.checks).every(Boolean));
 log(`${ok ? "ALL PASS" : "NOT ALL PASS"} · results ${path.join(OUT, "results.json")}`);
 process.exit(ok ? 0 : 1);
