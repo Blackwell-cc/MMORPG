@@ -39,7 +39,6 @@ import { absoluteUrl, sharedBitmapDecoder, type OnBytes } from "./bitmap-decode.
 import { versionedArt } from "./art-version.ts";
 import { sharedBytes } from "./shared-bytes.ts";
 import { ViewPlanGate } from "./view-plan-gate.ts";
-import { drawPlainProp } from "./plain-prop.ts";
 
 /** โฟลเดอร์ภาพของแต่ละแมพ แมพที่ไม่อยู่ในนี้ใช้พื้นแบบเดิม */
 const MAP_ART_DIRS: Readonly<Record<string, string>> = {
@@ -78,8 +77,6 @@ const NPC_SHEET_FULL = typeof location !== "undefined" && new URLSearchParams(lo
 /** ย่อแผ่นท่าพักเหลือกี่เท่าของขนาดที่แสดงจริงบนจอ */
 const NPC_SHEET_MULT = 2;
 const CALM = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-/** (G18.87) แมพที่ drawSprite วาดเอฟเฟกต์ต่อชิ้น: ของประกอบใช้ save/restore แบบเดิม (แมพอื่นใช้ setTransform ตรง ๆ) */
-const EFFECT_PROP_MAPS = new Set(["ironwhorl-quarry-01", "thunder-plateau-01", "shadowveil-pavilion-01", "embercliff-flats-01", "frostglass-basin-01", "spirit-wreck-01"]);
 
 /** ภาพผู้พูด: ภาพนิ่ง (เฟรม 0 หักขอบใส) ความละเอียดเต็ม + ทิศของคนที่ยืนในฉาก */
 export interface SpeakerArt {
@@ -1481,8 +1478,8 @@ export class MapArt {
    * ของที่เรียงลึกกับตัวละคร (พิกเซลโลก) เรียงตาม y ที่โคนแล้ว
    * focus = เท้าตัวเรา ใช้ทำให้ของที่บังตัวเราโปร่งลง (ค่อย ๆ จางเข้าออก)
    */
-  depthSortables(view: Rect, focus: { x: number; y: number } | undefined, nowMs: number): Array<{ y: number; draw: (ctx: CanvasRenderingContext2D, unit?: number) => void }> {
-    const out: Array<{ y: number; draw: (ctx: CanvasRenderingContext2D, unit?: number) => void }> = [];
+  depthSortables(view: Rect, focus: { x: number; y: number } | undefined, nowMs: number): Array<{ y: number; draw: (ctx: CanvasRenderingContext2D) => void }> {
+    const out: Array<{ y: number; draw: (ctx: CanvasRenderingContext2D) => void }> = [];
     if (!this.manifest) return out;
     if (this.layout.paintedInGround) {
       const m = this.manifest, ground = this.bitmap(this.groundPicture);
@@ -1496,9 +1493,8 @@ export class MapArt {
           mask.ellipse(x,y-height*.66,half,height*.34,0,0,Math.PI*2);
           mask.rect(x-half*.12,y-height*.4,half*.24,height*.4);
         }
-        out.push({ y, draw: (ctx, unit) => {
+        out.push({ y, draw: ctx => {
           ctx.save();
-          if (unit !== undefined) ctx.scale(unit, unit);
           ctx.clip(mask);
           if (focus && focus.y < y && focus.y > y-height && Math.abs(focus.x-x)<half+32) ctx.globalAlpha *= .38;
           ctx.drawImage(ground,0,0,m.width,m.height);
@@ -1552,7 +1548,7 @@ export class MapArt {
       const alpha = prev < target ? Math.min(target, prev + step) : Math.max(target, prev - step);
       if (alpha >= 1) this.fade.delete(o.index);
       else this.fade.set(o.index, alpha);
-      out.push({ y: o.p.y, draw: (ctx, unit) => this.drawSprite(ctx, o, view, alpha, 0, unit) });
+      out.push({ y: o.p.y, draw: (ctx) => this.drawSprite(ctx, o, view, alpha) });
     }
     const t = nowMs / 1000;
     this.frameStat = [];
@@ -1560,7 +1556,7 @@ export class MapArt {
       if (!intersects(view, o.left, o.top, o.right, o.bottom, 12)) continue;
       const frame = o.anim && !CALM ? idleFrameAt(t, o.anim.sheet, o.anim.phase) : 0;
       if (o.anim && this.frameStat.length < 60) this.frameStat.push(frame);
-      out.push({ y: o.p.y, draw: (ctx, unit) => this.drawSprite(ctx, o, view, 1, frame, unit) });
+      out.push({ y: o.p.y, draw: (ctx) => this.drawSprite(ctx, o, view, 1, frame) });
     }
     return out;
   }
@@ -1630,11 +1626,7 @@ export class MapArt {
     return this.loadedAt;
   }
 
-  /**
-   * unit = สเกลที่ต้องคูณก่อนวาด (world.ts: พิกัดเดโม → พิกเซลโลก 1/UNIT) แทนการห่อ save/scale/restore ทีละชิ้น
-   * (G18.87) แมพที่ไม่มีเอฟเฟกต์ต่อชิ้น และชิ้นที่ไม่หมุน: setTransform ตรง ๆ (plain-prop.ts) ไม่มี save/restore
-   */
-  private drawSprite(ctx: CanvasRenderingContext2D, o: PlacedProp, view: Rect, alpha: number, frame = 0, unit?: number): void {
+  private drawSprite(ctx: CanvasRenderingContext2D, o: PlacedProp, view: Rect, alpha: number, frame = 0): void {
     const s = o.spec;
     const top = o.p.y - o.ay;
     const left = o.p.flip ? o.p.x - (s.worldWidth - o.ax) : o.p.x - o.ax;
@@ -1645,21 +1637,7 @@ export class MapArt {
       return;
     }
     this.stat.propsDrawn += 1;
-    // แผ่นอาจถูกย่อตอนถอดรหัส: คิดกรอบเฟรมตามสัดส่วนแผ่นจริง
-    let frameRect: [number, number, number, number] | undefined;
-    if (o.anim) {
-      const sheet = o.anim.sheet;
-      const f = idleFrameRect(sheet, frame);
-      const kx = img.width / (sheet.columns * sheet.cell[0]);
-      const ky = img.height / (Math.ceil(sheet.frames / sheet.columns) * sheet.cell[1]);
-      frameRect = [f.sx * kx, f.sy * ky, f.sw * kx, f.sh * ky];
-    }
-    if (!this.effectProps && !(s.spin && !CALM)) {
-      drawPlainProp(ctx, img, o.p.x, o.p.y, !!o.p.flip, o.ax, o.ay, s.worldWidth, s.worldHeight, alpha, unit, frameRect);
-      return;
-    }
     ctx.save();
-    if (unit !== undefined) ctx.scale(unit, unit);
     if (alpha < 1) ctx.globalAlpha = alpha;
     ctx.translate(o.p.x, o.p.y);
     const mine = this.layout.id === "ironwhorl-quarry-01";
@@ -1679,8 +1657,14 @@ export class MapArt {
       ctx.rotate(performance.now() * Math.PI / 14000);
       ctx.translate(-cx, -cy);
     }
-    if (frameRect) ctx.drawImage(img, frameRect[0], frameRect[1], frameRect[2], frameRect[3], -o.ax, -o.ay, s.worldWidth, s.worldHeight);
-    else ctx.drawImage(img, -o.ax, -o.ay, s.worldWidth, s.worldHeight);
+    if (o.anim) {
+      // แผ่นอาจถูกย่อตอนถอดรหัส: คิดกรอบเฟรมตามสัดส่วนแผ่นจริง
+      const sheet = o.anim.sheet;
+      const f = idleFrameRect(sheet, frame);
+      const kx = img.width / (sheet.columns * sheet.cell[0]);
+      const ky = img.height / (Math.ceil(sheet.frames / sheet.columns) * sheet.cell[1]);
+      ctx.drawImage(img, f.sx * kx, f.sy * ky, f.sw * kx, f.sh * ky, -o.ax, -o.ay, s.worldWidth, s.worldHeight);
+    } else ctx.drawImage(img, -o.ax, -o.ay, s.worldWidth, s.worldHeight);
     if(mine && s.file==="props/anvil.webp" && !CALM)paintSparks(ctx,s.worldHeight,performance.now());
     if(this.layout.id==="shadowveil-pavilion-01")paintShadow(ctx,s.file,s.worldWidth,s.worldHeight,o.ax,o.ay,CALM?0:performance.now()/1000);
     if(this.layout.id==="embercliff-flats-01")paintEmber(ctx,s.file,s.worldWidth,s.worldHeight,o.ax,o.ay,CALM?0:performance.now()/1000);
@@ -1691,10 +1675,6 @@ export class MapArt {
     ctx.restore();
   }
 
-  /** (G18.87) แมพที่วาดเอฟเฟกต์ต่อชิ้น (หมุนรถเหมือง ประกาย เงา ฯลฯ ใน drawSprite): ใช้ save/restore แบบเดิม */
-  private get effectProps(): boolean {
-    return EFFECT_PROP_MAPS.has(this.layout.id);
-  }
 
   stats(): MapArtStats {
     const m = this.manifest;

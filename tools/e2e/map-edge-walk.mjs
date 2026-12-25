@@ -1,13 +1,10 @@
 // (G18.87 · แชมป์ ทีม G 25 ธ.ค. 2026 · หัวหน้าสั่ง) ภาพแมพยังมาทันขอบจอไหม เมื่อวางแผนโหลดไม่ทุกเฟรม + ของประกอบวาดได้ภาพเดิมทุกพิกเซล
 // Do map pictures still arrive before they reach the edge of the screen now that MapArt plans its loads only when
-// something changed (G18.87)? And do the props draw to the same pixels as before?
+// something changed (G18.87)?
 //
 // One quiet headless Chrome (--mute-audio, ?mute=1), a new Novice in town, the CPU slowed --cpu times (default 4) after the
 // town is in. Phases (--phases, in this order):
 //   stand   --stand-s still in town
-//   pixel   in the page: the props in view drawn the new way and the old way (save/scale/restore, as main drew them) on two
-//           canvases, compared pixel by pixel, at the canvas size and at twice it (a 2x screen) · needs the DEV hook
-//           __upclassPropPixels (G18.87 branch); on main it reports "no hook"
 //   walk    the world-map journey town → meadow (scene.beginJourney), across town and through the warp
 //   dash    in the meadow: hold D, then A, --dash-s each, with Shift (dash) every --dash-every-ms
 //   back    the journey meadow → town, then hold D/S/A in town with Shift taps (dash in town)
@@ -19,9 +16,9 @@
 // "after:<map>" (right after a warp). Goal: bare 0 and waiting 0 outside "screen", as on main.
 //
 //   node tools/e2e/map-edge-walk.mjs [--out <folder>] [--cpu 4] [--size 1366x768] [--dpr 1] [--calm]
-//        [--phases stand,pixel,walk,dash,back] [--stand-s 6] [--dash-s 5] [--after-s 5] [--port 2667] [--client-port 5174]
+//        [--phases stand,walk,dash,back] [--stand-s 6] [--dash-s 5] [--after-s 5] [--port 2667] [--client-port 5174]
 //        [--repo <checkout>] (default: the checkout this file is in; to measure main, run a copy with --repo after
-//        checking main out there) · --keep-profile · --detail (pixel: each prop on its own, written to pixel-detail.json)
+//        checking main out there) · --keep-profile
 // Starts its own test server (throwaway save in --out) and vite dev client (DEV = __upclass hooks) from --repo, and stops
 // only what it started. Ports 2567/5173/8080/8096/8097/18799/20249 are refused. Writes <out>/results.json.
 import { spawn } from "node:child_process";
@@ -43,7 +40,7 @@ const CPU = Number(opt("cpu", "4"));
 const [W, H] = opt("size", "1366x768").split("x").map(Number);
 const DPR = Number(opt("dpr", "1"));
 const CALM = args.includes("--calm");
-const PHASES = opt("phases", "stand,pixel,walk,dash,back").split(",").filter(Boolean);
+const PHASES = opt("phases", "stand,walk,dash,back").split(",").filter(Boolean);
 const STAND_S = Number(opt("stand-s", "6"));
 const DASH_S = Number(opt("dash-s", "5"));
 const DASH_EVERY = Number(opt("dash-every-ms", "800"));
@@ -195,7 +192,7 @@ await send("Page.addScriptToEvaluateOnNewDocument", { source: `(() => {
 const slot = `me${String(Date.now()).slice(-7)}`;
 const q = new URLSearchParams({ mute: "1", slot, name: `Me${String(Date.now()).slice(-5)}`, port: String(PORT) });
 await send("Page.navigate", { url: `${CLIENT}/?${q}` });
-const result = { repo: REPO, cpu: CPU, size: `${W}x${H}`, dpr: DPR, calm: CALM, phases: PHASES, pixel: [], marks: [], errors };
+const result = { repo: REPO, cpu: CPU, size: `${W}x${H}`, dpr: DPR, calm: CALM, phases: PHASES, marks: [], errors };
 const phase = (p) => ev(`window.__me.phase = ${JSON.stringify(p)}`);
 const mark = async (what) => result.marks.push({ what, s: +((Date.now() - T0) / 1000).toFixed(1), at: await ev(`(() => { const p = __upclass.predicted && __upclass.predicted(); return { map: __upclass.scene.mapId, x: p ? Math.round(p.x) : null, y: p ? Math.round(p.y) : null, dashes: __upclass.scene.dashLog ? __upclass.scene.dashLog.length : null }; })()`).catch(() => null) });
 const artReady = `(() => { const a = globalThis.__upclassMapArt && __upclassMapArt(); return !!a && a.ready && a.tilesPending === 0 && a.tilesFallback === 0 && (a.propsWaiting ?? 0) === 0; })()`;
@@ -214,21 +211,7 @@ try {
     await phase(p);
     await mark(`${p} start`);
     if (p === "stand") await sleep(STAND_S * 1000);
-    else if (p === "pixel") {
-      await send("Emulation.setCPUThrottlingRate", { rate: 1 });
-      for (const scale of [1, 2]) {
-        const r = await ev(`globalThis.__upclassPropPixels ? __upclassPropPixels(${scale}) : "no hook"`).catch((e) => `error ${e.message}`);
-        result.pixel.push({ scale, ...(typeof r === "object" && r ? r : { note: r }) });
-        log(`pixel ×${scale}: ${typeof r === "object" && r ? `${r.props} props on ${r.width}x${r.height} (${r.covered} px covered) · ${r.diffPixels} px differ (max ${r.maxDiff}) · state left behind: ${r.stateDiffs.length ? r.stateDiffs.join(" ; ") : "same"}` : r}`);
-      }
-      if (args.includes("--detail")) {
-        // each prop on its own, both ways, with the matrix drawImage got (diagnosis for a non-zero result)
-        const d = await ev(`globalThis.__upclassPropPixels ? __upclassPropPixels(1, true) : "no hook"`).catch((e) => `error ${e.message}`);
-        fs.writeFileSync(path.join(OUT, "pixel-detail.json"), JSON.stringify(d, null, 1));
-        log(`pixel detail: ${typeof d === "object" && d ? `${d.differing} of ${d.of} props differ · smoothing ${d.smoothing} ${d.quality} · worst ${d.worst.map((w) => `#${w.index} ${w.diffPixels} px (max ${w.maxDiff})`).join(", ")}` : d}`);
-      }
-      await send("Emulation.setCPUThrottlingRate", { rate: CPU });
-    } else if (p === "walk") await journey("town-01", "meadow-01");
+    else if (p === "walk") await journey("town-01", "meadow-01");
     else if (p === "dash") {
       await holdWithDash("KeyD", DASH_S * 1000);
       await holdWithDash("KeyA", DASH_S * 1000);
@@ -263,6 +246,6 @@ await sleep(1500);
 cleanup();
 if (!args.includes("--keep-profile")) for (const p of [path.join(OUT, "profile"), SAVE, SAVE + "-wal", SAVE + "-shm"]) fs.rmSync(p, { recursive: true, force: true, maxRetries: 5, retryDelay: 400 });
 const outside = result.rows.filter((r) => r.name !== "screen");
-const ok = !result.error && outside.every((r) => r.bare === 0 && (r.waiting ?? 0) === 0) && result.pixel.every((p) => p.diffPixels === undefined || (p.diffPixels === 0 && p.stateDiffs.length === 0));
+const ok = !result.error && outside.every((r) => r.bare === 0 && (r.waiting ?? 0) === 0);
 log(`${ok ? "PASS" : "NOT PASS"} · results ${path.join(OUT, "results.json")}`);
 process.exit(ok ? 0 : 1);

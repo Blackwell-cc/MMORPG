@@ -101,7 +101,6 @@ import { splitDamage, YOUNGLEAF_LOOKS, youngleafKey } from "./youngleaf-look.ts"
 import { CENTER, monsterTag, NOVICE_HIT_MAX, NoviceHitSpread, noviceSfx, placeFor, SFX, SFX_GATE, sfxFor, type NoviceBeat, type SfxPlace } from "./sfx-bank.ts";
 import { linePictures, picturesFree as windowPicturesFree, whenPicturesFree, windowPicturesLoading } from "../ui/board-picture.ts";
 import { toDemo, toWorld, UNIT } from "./units.ts";
-import { propPixelCheck, propPixelDetail } from "./prop-pixel-check.ts";
 import { warmSkillFx } from "../skill-warmup.ts";
 import { PropLayer } from "./props.ts";
 import { downloadBytes, hasMapArt, MapArt, type MapArtStats } from "./map-art.ts";
@@ -423,8 +422,6 @@ export class ArtWorld implements WorldRenderer {
     // (G9.92) ภาพอบท่ามอนทุ่ง: สร้าง ใช้ซ้ำ ทิ้ง (tools/e2e/warp-attack-measure.mjs)
     (globalThis as { __upclassBakes?: () => unknown }).__upclassBakes = bakeStats;
     (globalThis as { __upclassPlates?: () => unknown }).__upclassPlates = () => this.plateLifts;
-    // (G18.87) DEV: ของประกอบในจอวาดแบบใหม่กับแบบเดิม เทียบทีละพิกเซล (prop-pixel-check.ts · tools/e2e/map-edge-walk.mjs)
-    if (import.meta.env?.DEV) (globalThis as { __upclassPropPixels?: (scale?: number, detail?: boolean) => unknown }).__upclassPropPixels = (scale = 1, detail = false) => this.propPixels(scale, detail);
     // (G15.5) อ่านอย่างเดียว: ระดับจริงของแต่ละกลุ่มเสียง ให้ทดสอบแบบ ?mute=1 ตรวจว่าค่าที่ตั้งถึงทางเสียงโดยไม่ต้องได้ยิน
     (globalThis as { __upclassSound?: () => unknown }).__upclassSound = () => ({
       state: this.audio?.state ?? "none",
@@ -669,30 +666,6 @@ export class ArtWorld implements WorldRenderer {
 
   mapArtStats(): MapArtStats | undefined {
     return this.props?.art?.stats();
-  }
-
-  /**
-   * (G18.87) DEV: prop-pixel-check.ts at the camera now. scale 2 = a canvas twice as big (a 2x screen).
-   * Builds the props list once more (a fade in progress moves one step, as in a frame).
-   */
-  private propPixels(scale: number, detail = false) {
-    const art = this.props?.art;
-    if (!this.props || !art) return undefined;
-    const cam = this.scene.cameras.main;
-    const view = cam.worldView;
-    const k = Math.min(2, window.devicePixelRatio || 1) * cam.zoom * scale;
-    let focus: { x: number; y: number } | undefined;
-    for (const p of this.players.values()) if (p.isSelf) focus = { x: p.wx, y: p.wy };
-    const list = this.props.sortables(view, focus, nowS() * 1000).sort((a, b) => a.y - b.y);
-    const forceOld = (on: boolean) => {
-      if (on) Object.defineProperty(art, "effectProps", { configurable: true, get: () => true });
-      else delete (art as unknown as { effectProps?: boolean }).effectProps;
-    };
-    const w = Math.round(this.canvas.width * scale);
-    const h = Math.round(this.canvas.height * scale);
-    const matrix: [number, number, number, number, number, number] = [k, 0, 0, k, -view.x * k, -view.y * k];
-    if (detail) return { map: art.layout.id, zoom: cam.zoom, k, smoothing: this.ctx.imageSmoothingEnabled, quality: this.ctx.imageSmoothingQuality, ...propPixelDetail(list, w, h, matrix, 1 / UNIT, forceOld) };
-    return { map: art.layout.id, zoom: cam.zoom, ...propPixelCheck(list, w, h, matrix, 1 / UNIT, forceOld) };
   }
 
   // Keep the status badge and character sheet on the same pose and gear.
@@ -1671,8 +1644,15 @@ export class ArtWorld implements WorldRenderer {
     let focus: { x: number; y: number } | undefined;
     for (const p of this.players.values()) if (p.isSelf) focus = { x: p.wx, y: p.wy };
     for (const o of this.props?.sortables(view, focus, now * 1000) ?? []) {
-      // (G18.87) ชิ้นคูณ 1/UNIT เองในเมทริกซ์ของชิ้น (setTransform) ไม่ห่อ save/scale/restore ทีละชิ้น
-      actors.push({ y: toDemo(o.y), draw: () => o.draw(ctx, 1 / UNIT) });
+      actors.push({
+        y: toDemo(o.y),
+        draw: () => {
+          ctx.save();
+          ctx.scale(1 / UNIT, 1 / UNIT);
+          o.draw(ctx);
+          ctx.restore();
+        },
+      });
     }
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) a.draw();
