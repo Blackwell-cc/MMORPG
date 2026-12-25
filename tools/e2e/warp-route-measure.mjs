@@ -288,7 +288,7 @@ const PROBE = `(() => {
       const sc = u && u.town && u.town.transferScreen ? u.town.transferScreen() : undefined, wall = Date.now();
       if (sc && sc.shown && !cur) { cur = { shownAt: wall, from: s.mapId, frames: { n: 0, over50: 0, over100: 0, maxMs: 0, maxAtMs: null } }; wr.changes.push(cur); }
       if (cur && sc && !sc.shown) {
-        Object.assign(cur, { goneAt: wall, goneT: now, to: s.mapId, screenMs: sc.lastShownMs, open: sc.open ?? null, openItems: sc.openItems ?? null, openMap: sc.openMap ?? null });
+        Object.assign(cur, { goneAt: wall, goneT: now, to: s.mapId, screenMs: sc.lastShownMs, open: sc.open ?? null, openItems: sc.openItems ?? null, openMap: sc.openMap ?? null, openRest: sc.openRest ?? null });
         after = cur; cur = null;
       }
     } catch (e) { wr.err = String(e).slice(0, 160); }
@@ -306,7 +306,10 @@ const SELF = `(() => { const s = __upclass.scene, v = __upclass.view ? __upclass
 const PRELOAD = `globalThis.__upclassPreload ? __upclassPreload() : null`;
 const WALK_STOP = `(() => { const s = __upclass.scene, l = s.clickMove && s.clickMove.log, r = l && l[l.length - 1];
   return r ? { stop: r.stop ?? null, at: r.stopPos ? [Math.round(r.stopPos.x), Math.round(r.stopPos.y)] : null, to: [Math.round(r.clicked.x), Math.round(r.clicked.y)], replans: r.replans ?? 0,
-    frameGapMs: Math.round(s.frameGapMs ?? 0), pose: s.selfPose ? s.selfPose.kind : null, auto: !!(s.auto && s.auto.active) } : null; })()`;
+    frameGapMs: Math.round(s.frameGapMs ?? 0), pose: s.selfPose ? s.selfPose.kind : null, auto: !!(s.auto && s.auto.active),
+    // (G9.96) where the room has us now and where the screen shows us: the room hands out the gate ticket from its own position
+    room: (() => { const k = __upclass.link, me = k && k.sessionId && k.state && k.state.players && k.state.players.get(k.sessionId); return me ? [Math.round(me.x), Math.round(me.y)] : null; })(),
+    shown: s.predictor ? [Math.round(s.predictor.x), Math.round(s.predictor.y)] : null } : null; })()`;
 const kindOf = (u) => (/\/art\//.test(u) ? "art" : /\/assets\/.*\.(js|css)(\?|$)/.test(u) ? "code" : /\.(mp3|ogg|wav|m4a|webm)(\?|$)/.test(u) ? "sound"
   : /\.html(\?|$)|^\/(\?|$)/.test(u) ? "page" : /account-api|matchmake/.test(u) ? "api" : "other");
 const folderOf = (u) => { const m = /^\/art\/([^/?]+)\//.exec(u); return m ? m[1] : kindOf(u); };
@@ -330,7 +333,7 @@ async function runOne(round) {
     else if (m.method === "Network.webSocketFrameError") links.push({ at: Date.now(), ev: "ws-error", id: p.requestId, error: p.errorMessage });
     else if (m.method === "Runtime.consoleAPICalled") {
       const text = (p.args ?? []).map((a) => a.value ?? a.description ?? "").join(" ");
-      if (/\[link\]|websocket|reconnect/i.test(text)) links.push({ at: Date.now(), ev: "console", text: text.slice(0, 240) });
+      if (/\[link\]|\[journey\]|websocket|reconnect/i.test(text)) links.push({ at: Date.now(), ev: "console", text: text.slice(0, 240) });
     } else if (m.method === "Runtime.exceptionThrown") links.push({ at: Date.now(), ev: "exception", text: (p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text ?? "").slice(0, 240) });
     if (m.method === "Network.requestWillBeSent" && !/^(data|blob|chrome-extension):/.test(p.request.url)) {
       const u = p.request.url.replace(ORIGIN, "");
@@ -464,7 +467,9 @@ function summarize(wr, marks, done) {
     if (!ch?.goneAt) { leg.error = "the screen did not close"; return; }
     Object.assign(leg, {
       walkS: Math.round((ch.shownAt - m.walkAt) / 100) / 10, screenS: Math.round((ch.goneAt - ch.shownAt) / 100) / 10, screenMs: ch.screenMs ?? null,
-      opened: ch.open ?? null, rest: ch.openItems ? `${ch.openItems.done}/${ch.openItems.total}${ch.openItems.failures ? ` (${ch.openItems.failures} failed)` : ""}` : null,
+      opened: ch.open ?? null, rest: ch.openItems ? `${ch.openItems.done}/${ch.openItems.total}${ch.openItems.failures ? ` (${ch.openItems.failures} failed)` : ""}${ch.openRest != null ? ` rest ${Math.round(ch.openRest * 100)}%` : ""}` : null,
+      // (G9.95) share of the map's rest (and window pictures) in when the cover opened: 1 = nothing of this map still to come
+      openRest: ch.openRest ?? null,
       frames: ch.frames,
     });
     // attacks while the button was held after this screen: the first one "lands" = our own swing back within 2.5 s
@@ -520,11 +525,11 @@ try {
 }
 fs.writeFileSync(path.join(OUT, "rows.json"), JSON.stringify(rows, null, 2));
 console.log(`\nline ${LINE} (entry ${ENTRY_LINE}) · hold ${HOLD_MS / 1000} s from close · frames: first ${FRAMES_MS / 1000} s after close · stay ${STAY_MS / 1000} s`);
-console.log("run  leg  warp                         walk s  screen s  opened (rest)       first attack                swings/s  frame max (at ms)  >50/>100  after close on map: files server/cache MB  then walk: server MB");
+console.log("run  leg  warp                         walk s  screen s  opened (in view, rest)         first attack                swings/s  frame max (at ms)  >50/>100  after close on map: files server/cache MB  then walk: server MB");
 for (const r of rows) {
   for (const l of r.legs ?? []) {
     const fa = l.firstAttack ?? {}, s = l.afterClose?.stay, w = l.afterClose?.walkNext;
-    console.log(`${r.run.padEnd(4)} ${String(l.leg).padEnd(4)} ${l.warp.padEnd(28)} ${String(l.walkS ?? "-").padStart(6)}  ${String(l.screenS ?? "-").padStart(8)}  ${`${l.opened ?? "-"} (${l.rest ?? "-"})`.padEnd(18)}  ${`${fa.result ?? "-"} +${fa.sentMs ?? "-"}/${fa.answerMs ?? "-"} ms`.padEnd(26)}  ${String(l.hold?.swingsPerS ?? "-").padStart(8)}  ${`${l.frames?.maxMs ?? "-"} (${l.frames?.maxAtMs ?? "-"})`.padStart(17)}  ${`${l.frames?.over50 ?? "-"}/${l.frames?.over100 ?? "-"}`.padStart(8)}  ${s ? `${s.requests} ${s.server200 + s.revalidated304}/${s.cache} ${s.serverMB}` : "-"}`.padEnd(40) + `  ${w ? `${w.server200 + w.revalidated304} ${w.serverMB}` : "-"}${l.error ? "  ERROR " + l.error : ""}`);
+    console.log(`${r.run.padEnd(4)} ${String(l.leg).padEnd(4)} ${l.warp.padEnd(28)} ${String(l.walkS ?? "-").padStart(6)}  ${String(l.screenS ?? "-").padStart(8)}  ${`${l.opened ?? "-"} (${l.rest ?? "-"})`.padEnd(28)}  ${`${fa.result ?? "-"} +${fa.sentMs ?? "-"}/${fa.answerMs ?? "-"} ms`.padEnd(26)}  ${String(l.hold?.swingsPerS ?? "-").padStart(8)}  ${`${l.frames?.maxMs ?? "-"} (${l.frames?.maxAtMs ?? "-"})`.padStart(17)}  ${`${l.frames?.over50 ?? "-"}/${l.frames?.over100 ?? "-"}`.padStart(8)}  ${s ? `${s.requests} ${s.server200 + s.revalidated304}/${s.cache} ${s.serverMB}` : "-"}`.padEnd(40) + `  ${w ? `${w.server200 + w.revalidated304} ${w.serverMB}` : "-"}${l.error ? "  ERROR " + l.error : ""}`);
   }
   const m = r.meadow;
   if (m) {

@@ -1203,7 +1203,15 @@ export class FieldScene extends Phaser.Scene {
     this.updateSpeaker();
     this.expirePending(now);
     // (G9.77) จอโหลดเปลี่ยนแมพขึ้นอยู่ = กำลังเข้าแมพถัดไป ไม่ใช่ติดประตู (เน็ตช้าโหลดแมพนานได้)
-    if (!this.transferScreen?.isShown && this.journey?.timedOut(performance.now())) this.cancelJourney("หยุดนำทาง เพราะยังผ่านประตูไม่ได้");
+    // (G9.96) ถึงประตูในเครื่องแล้วแต่ห้องยังเห็นเรานอกวง (ห้องออกตั๋วจากตำแหน่งของห้องเอง): เดินเข้าใหม่ ไม่รอ 5 วินาทีแล้วเลิก
+    if (!this.transferScreen?.isShown && this.journey) {
+      const room = this.roomSelf();
+      const gateStep = this.journey.gateStep(performance.now(), room);
+      if (gateStep === "rewalk") {
+        console.info("[journey] the room has us outside the gate ring, walking in again", room, this.journey.current?.gate.id);
+        this.walkToGate();
+      } else if (gateStep === "timeout") this.cancelJourney("หยุดนำทาง เพราะยังผ่านประตูไม่ได้");
+    }
     this.checkArrival(connected, state);
     this.autoWalk.update(now);
     this.updateHud(now, state);
@@ -3230,6 +3238,13 @@ export class FieldScene extends Phaser.Scene {
     this.journey = new WorldJourney(legs);
     this.walkToGate();
     return true;
+  }
+
+  /** (G9.96) ตำแหน่งของเราที่ห้องยืนยันล่าสุด (ไม่ใช่ตำแหน่งที่เครื่องทาย) */
+  private roomSelf(): { x: number; y: number } | undefined {
+    const id = this.link.sessionId;
+    const me = id ? this.link.state?.players?.get(id) : undefined;
+    return me ? { x: me.x, y: me.y } : undefined;
   }
 
   private walkToGate(): void {
