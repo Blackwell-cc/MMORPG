@@ -394,11 +394,11 @@ test("(pairs) ทุกงานมีคู่ :plain ต่อท้ายท�
   assert.equal(after.filter, "blur(1px)", "งานพังก็คืน ctx");
 });
 
-test("(joined ค่าเริ่ม) งานเดียวต่อเฟรมเท่าเดิม: วาดแบบรอบแรก ตัดรอบวาด แล้ววาดแบบเดิม · single = แบบเดิม", () => {
-  assert.equal(firstWarmMode("?mute=1"), "joined");
-  assert.equal(firstWarmMode("?firstwarm=pairs"), "pairs");
+test("(joined) งานเดียวต่อเฟรมเท่าเดิม: วาดแบบรอบแรก ตัดรอบวาด แล้ววาดแบบเดิม · single = แบบเดิม", () => {
+  assert.equal(firstWarmMode("?mute=1"), "pairs", "ค่าเริ่มครบที่สุด");
+  assert.equal(firstWarmMode("?firstwarm=joined"), "joined");
   assert.equal(firstWarmMode("?firstwarm=single&mute=1"), "single");
-  assert.equal(firstWarmMode("?firstwarm=0"), "joined", "ปิดเตรียมใช้ firstWarmOff");
+  assert.equal(firstWarmMode("?firstwarm=0"), "pairs", "ปิดเตรียมใช้ firstWarmOff");
   class FakeCtx {
     calls: string[] = [];
     canvas = { width: 640, height: 360 };
@@ -417,7 +417,7 @@ test("(joined ค่าเริ่ม) งานเดียวต่อเฟ�
   const c = new FakeCtx();
   const order: string[] = [];
   const ready = () => true;
-  const jobs = withPlainPass([{ key: "a", ready, run: (st) => { order.push(`a:${st.ctx.filter}`); st.ctx.filter = "drop-shadow(0 0 4px red)"; } }, { key: "b", run: () => order.push("b") }]);
+  const jobs = withPlainPass([{ key: "a", ready, run: (st) => { order.push(`a:${st.ctx.filter}`); st.ctx.filter = "drop-shadow(0 0 4px red)"; } }, { key: "b", run: () => order.push("b") }], "joined");
   assert.deepEqual(jobs.map((j) => j.key), ["a", "b"], "จำนวนงานเท่าเดิม (จอโหลดไม่ยาวขึ้นตามจำนวนเฟรม)");
   assert.equal(jobs[0]!.ready, ready);
   jobs[0]!.run({ ctx: c as unknown as CanvasRenderingContext2D, now: 1 });
@@ -434,10 +434,11 @@ test("(joined ค่าเริ่ม) งานเดียวต่อเฟ�
 
 test("ตัวขับเตรียมทุกงานที่วางแผนตามโหมด (ศร Archer อยู่ในนั้น)", () => {
   assert.match(src("art/first-use-warm.ts"), /queue\.add\(withPlainPass\(firstUseJobs\([^\n]*\), mode\)\)/);
-  const keys = withPlainPass(firstUseJobs({ img: fakeImages(), cls: "archer", monsterTypes: ["slime.leaf"], calm: false })).map((j) => j.key);
+  const keys = withPlainPass(firstUseJobs({ img: fakeImages(), cls: "archer", monsterTypes: ["slime.leaf"], calm: false }), "joined").map((j) => j.key);
   assert.ok(keys.includes("archer:pierce") && keys.includes("archer:pierce-mid") && keys.includes("archer:pierce-near"));
-  assert.ok(!keys.some((k) => k.endsWith(":plain")), "ค่าเริ่มไม่มีคู่แยก");
-  const archer = withPlainPass(firstUseJobs({ img: fakeImages(), cls: "archer", monsterTypes: ["slime.leaf"], calm: false }), "pairs").map((j) => j.key);
+  assert.ok(!keys.some((k) => k.endsWith(":plain")), "joined ไม่มีคู่แยก");
+  for (const cls of ["archer", "warrior", "mage", "novice", undefined] as const) assert.ok(firstUseJobs({ img: fakeImages(), cls, monsterTypes: [], calm: false }).some((j) => j.key === "align:fills"), `สี่เหลี่ยมพอดีพิกเซล: ${cls}`);
+  const archer = withPlainPass(firstUseJobs({ img: fakeImages(), cls: "archer", monsterTypes: ["slime.leaf"], calm: false })).map((j) => j.key);
   assert.ok(archer.includes("archer:pierce") && archer.includes("archer:pierce:plain"));
   for (const k of ["archer:pierce-mid", "archer:pierce-near"]) assert.ok(archer.includes(k) && archer.includes(`${k}:plain`), k);
   assert.equal(new Set(archer).size, archer.length, "ชื่อไม่ซ้ำ");
