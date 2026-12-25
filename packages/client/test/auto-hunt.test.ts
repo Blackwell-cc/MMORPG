@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ITEM } from "@upclass/shared/data/items.ts";
-import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
-import { ARCHER_HUNT_SKILLS, AUTO_DEFAULT, AUTO_FULL, AUTO_SAVE_VERSION, autoChoice, autoLoad, canHunt, huntOrder, huntSupplies, huntingSkills, isHuntSkill } from "../src/logic/auto-hunt.ts";
+import { bagLimit, setBagStrength } from "../src/logic/bag-room.ts";
+import { ARCHER_HUNT_SKILLS, AUTO_DEFAULT, AUTO_SAVE_VERSION, autoChoice, autoLoad, canHunt, huntOrder, huntSupplies, huntingSkills, isHuntSkill } from "../src/logic/auto-hunt.ts";
 
 const me = {x:0,y:0};
 const mob = {id:"a",typeId:"slime.leaf",hp:100,maxHp:100,x:100,y:0};
@@ -55,12 +55,17 @@ test("apply item and equipment filters separately and respect the radius",()=>{
   assert.equal(huntOrder({...base,drops:[{...drops[0]!,x:1800}]}).kind,"attack");
 });
 
-test("stop at 90% of real stack capacity, exclude wallet and handle both potion types",()=>{
+test("G7.3 stop at 90% of the bag weight, exclude wallet and handle both potion types",()=>{
   const p={hp:54,maxHp:100};
   const coins={itemTypeId:ITEM.coin,qty:30000}, hp={itemTypeId:ITEM.hpPotionS,qty:1}, mp={itemTypeId:ITEM.mpPotionM,qty:1};
-  assert.equal(AUTO_FULL,Math.ceil(BAG_MAX_STACKS*.9));
-  assert.ok(huntSupplies(AUTO_DEFAULT,p,10,100,Array(AUTO_FULL).fill(hp)).stop);
-  assert.equal(huntSupplies(AUTO_DEFAULT,p,10,100,[coins,...Array(AUTO_FULL-1).fill(hp)]).use,hp.itemTypeId);
+  assert.equal(bagLimit(),5250);
+  const jelly=(qty:number)=>({itemTypeId:ITEM.slimeJelly,qty});
+  assert.ok(huntSupplies(AUTO_DEFAULT,p,10,100,[hp,jelly(4721)]).stop);
+  assert.equal(huntSupplies(AUTO_DEFAULT,p,10,100,[coins,hp,jelly(4720)]).use,hp.itemTypeId);
+  assert.equal(setBagStrength(25),true);
+  assert.equal(huntSupplies(AUTO_DEFAULT,p,10,100,[hp,jelly(4721)]).stop,undefined,"more STR, more room");
+  assert.equal(setBagStrength(5),true);
+  assert.equal(setBagStrength(5),false);
   assert.equal(huntSupplies(AUTO_DEFAULT,{...p,hp:55},29,100,[mp]).use,mp.itemTypeId);
   assert.equal(huntSupplies(AUTO_DEFAULT,{...p,hp:55},29,100,[mp,{itemTypeId:ITEM.mpPotionS,qty:1}]).use,ITEM.mpPotionS);
   // (21 ธ.ค.) HP ต่ำและไม่มียา HP ไม่หยุดแล้ว (ใช้ยามานาตามปกติเมื่อมานาต่ำ)

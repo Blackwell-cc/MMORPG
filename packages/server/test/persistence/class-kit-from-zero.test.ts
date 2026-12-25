@@ -32,7 +32,7 @@ const receipt = (file: string, id: string, reward: string) =>
 const worn = async (s: S, id: string) => Object.fromEntries((await s.save.getEquipped(id)).map((x) => [x.slot, x.itemTypeId]));
 const bagIds = async (s: S, id: string) => (await s.save.getInventory(id)).map((x) => x.itemTypeId).sort();
 async function give(s: S, playerId: string, itemTypeId: string, requestId: string) {
-  await s.save.commitBuy({ requestId, playerId, npcId: "qa", itemTypeId, qty: 1, unitPrice: 0, bagRules: { maxBagStacks: 999, maxStackQty: 1, stackable: false } });
+  await s.save.commitBuy({ requestId, playerId, npcId: "qa", itemTypeId, qty: 1, unitPrice: 0, bagRules: { maxBagStacks: BAG_MAX_STACKS, maxStackQty: 1, stackable: false, maxWeight: Infinity } });
   return (await s.save.getInventory(playerId)).filter((x) => x.itemTypeId === itemTypeId).at(-1)!.stackId;
 }
 async function novice10(s: S, key: string) {

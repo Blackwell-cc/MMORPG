@@ -37,7 +37,9 @@ import {
   type StoredStack,
 } from "@upclass/shared";
 import { allowsEquipment, equipmentOf } from "@upclass/shared/data/equipment.ts";
-import { noviceClassOf } from "@upclass/shared/rules/novice.ts";
+import { noviceClassOf, noviceStats } from "@upclass/shared/rules/novice.ts";
+import { bagCapacity, bagWeight, bagWeightOk, itemWeight } from "@upclass/shared/rules/bag-weight.ts";
+import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { noviceModeOn } from "../growth/novice-mode.ts";
 /** (G7.105) Receipt of the one-time Novice starter sword and shield grant. */
 export const STARTER_ARMS_REWARD = "starter-kit:novice-arms:v1";
@@ -63,7 +65,7 @@ import { FIRST_CLASSES, NOVICE } from "@upclass/shared/data/novice.ts";
 import type { FirstClassCommit, FirstClassOutcome, SkillResetCommit, SkillResetOutcome } from "./types.ts";
 import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/growth.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
-import { applyJobExpGain } from "@upclass/shared/rules/growth.ts";
+import { applyJobExpGain, effectiveStats } from "@upclass/shared/rules/growth.ts";
 import { planDeposit } from "@upclass/shared/rules/storage.ts";
 import { decideName } from "./name-choice.ts";
 import { migrate } from "./schema.ts";
@@ -731,7 +733,10 @@ class SqliteSaveBackend implements SaveBackend {
           result = { requestId, dropId, ok: false, reason: "not-found" };
         } else {
           // เหรียญ (ของเก่าที่ยังดรอปอยู่) เข้ากระเป๋าเงิน ไม่ต้องมีช่องว่าง
-          const stack = itemTypeId === ITEM.coin ? this.#addCoins(playerId, qty) : this.#addToBag(playerId, itemTypeId, qty, rules, input.quality ? JSON.stringify(input.quality) : null);
+          // (G7.3) หนักเกินเก็บไม่ได้ ของอยู่บนพื้นต่อ · เยลลี่ของบทสอนเป็นของเควส รับได้เสมอ
+          const stack = itemTypeId === ITEM.coin ? this.#addCoins(playerId, qty)
+            : !dropId.startsWith("tutorial-jelly:") && this.#tooHeavy(playerId, [input], rules) ? undefined
+            : this.#addToBag(playerId, itemTypeId, qty, rules, input.quality ? JSON.stringify(input.quality) : null);
           result = stack
             ? { requestId, dropId, ok: true, stack }
             : { requestId, dropId, ok: false, reason: "bag-full" };
@@ -898,6 +903,8 @@ class SqliteSaveBackend implements SaveBackend {
         }
         const coinsSpent = bought.reduce((sum, l) => sum + l.qty * l.price, 0);
         if (!Number.isSafeInteger(coinsSpent) || this.#coinsOf(playerId) < coinsSpent) return { reason: "not-enough-coins" };
+        const heavy = this.#tooHeavy(playerId, bought, bagRules(bought[0]!.itemTypeId));
+        if (heavy) return { reason: "bag-full", entryId: heavy.entryId };
         for (const l of bought) {
           if (l.left === 0) this.#q.deleteEntry.run(l.entryId);
           else this.#q.takeEntryQty.run(l.qty, l.entryId);
@@ -952,6 +959,7 @@ class SqliteSaveBackend implements SaveBackend {
         if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
         const coinsSpent = qty * unitPrice;
         if (!Number.isSafeInteger(coinsSpent) || this.#coinsOf(playerId) < coinsSpent) return "not-enough-coins";
+        if (this.#tooHeavy(playerId, [input], bagRules)) throw new Abort("bag-full" as const);
         // กระเป๋าเต็มรู้ตอนใส่จริง: โยน Abort แล้วรายการย้อนกลับทั้งหมด (ไม่หักเงิน)
         if (!this.#addManyToBag(playerId, itemTypeId, qty, bagRules)) throw new Abort("bag-full" as const);
         if (coinsSpent > 0) this.#q.spendCoins.run(coinsSpent, Date.now(), playerId);
@@ -994,6 +1002,7 @@ class SqliteSaveBackend implements SaveBackend {
         if (prior) return prior;
         const gear = GEAR_RECIPES.find(r=>r.output===itemTypeId);
         if (gear && (qty !== 1 || this.#coinsOf(playerId)<gear.fee)) throw new Abort("not-enough");
+        const weightBefore = this.#bagWeight(playerId);
         // Consume small unlocked stacks first so an exhausted stack can free a slot.
         // Reject through Abort to undo all earlier deductions if a later step fails.
         for (const ingredient of gear ? gear.ingredients.map(m=>({itemTypeId:m.id,qty:m.qty})) : ingredients) {
@@ -1013,6 +1022,8 @@ class SqliteSaveBackend implements SaveBackend {
         const fee = gear?.fee ?? 0;
         const quality:Quality|undefined=gear?{version:1,instanceId:randomUUID(),grade:"common",options:[]}:undefined;
         if (!this.#addManyToBag(playerId, itemTypeId, qty, bagRules, quality?JSON.stringify(quality):null)) throw new Abort("bag-full");
+        // (G7.3) ชั่งหลังหักวัตถุดิบ: ผลที่เบาลงทำได้แม้กระเป๋าหนักเกินอยู่แล้ว
+        if (!bagWeightOk(weightBefore, this.#bagWeight(playerId), this.#weightLimit(playerId, bagRules))) throw new Abort("bag-full");
         if(fee)this.#q.spendCoins.run(fee,Date.now(),playerId);
         const receipt: BuyCartRecord = {
           requestId, npcId: "potion-seller", bought: [{ itemTypeId, qty, price:fee }], coinsSpent: fee,
@@ -1049,6 +1060,8 @@ class SqliteSaveBackend implements SaveBackend {
         if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
         const coinsSpent = lines.reduce((sum, l) => sum + l.qty * l.price, 0);
         if (!Number.isSafeInteger(coinsSpent) || this.#coinsOf(playerId) < coinsSpent) return { reason: "not-enough-coins" };
+        const heavy = this.#tooHeavy(playerId, lines, bagRules(lines[0]!.itemTypeId));
+        if (heavy) return { reason: "bag-full", itemTypeId: heavy.itemTypeId };
         // กระเป๋าเต็มรู้ตอนใส่จริง: โยน Abort แล้วรายการย้อนกลับทั้งหมด (ไม่หักเงิน ไม่ได้ของบรรทัดก่อนหน้า)
         for (const l of lines) {
           if (!this.#addManyToBag(playerId, l.itemTypeId, l.qty, bagRules(l.itemTypeId))) {
@@ -1250,6 +1263,7 @@ class SqliteSaveBackend implements SaveBackend {
         if (qty > have) return { reason: "not-enough" };
         const itemTypeId = str(row, "item_type_id");
         const rules = bagRules(itemTypeId);
+        if (this.#tooHeavy(playerId, [{ itemTypeId, qty }], rules)) return { reason: "bag-full" };
         const now = Date.now();
         if (qty === have) this.#q.deleteStorage.run(playerId, slot);
         else this.#q.addStorageQty.run(-qty, now, playerId, slot);
@@ -1601,6 +1615,33 @@ class SqliteSaveBackend implements SaveBackend {
     return walletLine(total);
   }
 
+  // ---------- (G7.3 แชมป์ 26 ธ.ค. 2026 เจ้าของสั่ง) น้ำหนักกระเป๋า ----------
+  // ชั่งเฉพาะการเก็บของบนพื้น ซื้อ ซื้อคืน ผสม และถอนจากคลัง · รางวัลเควส ของแจก ชุดอาชีพ และการถอดของที่สวมไม่ชั่ง (ของเป็นของผู้เล่นแล้ว)
+  // คิดใหม่จากไฟล์ทุกครั้ง ไม่บันทึก จึงไม่ขึ้นรุ่นเซฟ
+
+  /** น้ำหนักของในกระเป๋าตอนนี้ (ไม่นับของที่สวมและเงิน) */
+  #bagWeight(playerId: string): number {
+    return bagWeight(this.#q.bagTotals.all(playerId).map((r) => ({ itemTypeId: str(r, "item_type_id"), qty: int(r, "qty") })));
+  }
+
+  /** ความจุจาก STR รวมอุปกรณ์ ค่าเดียวกับที่หน้าสเตตัสแสดง */
+  #weightLimit(playerId: string, rules: BagRules): number {
+    if (rules.maxWeight !== undefined) return rules.maxWeight;
+    const row = this.#q.growthOf.get(playerId)!;
+    const added = this.#growthRecord(playerId, row).statsAdded;
+    const job = noviceClassOf(str(row, "job_id"));
+    const novice = noviceModeOn();
+    const own = novice ? noviceStats(added, job).str : effectiveStats(added).str;
+    return bagCapacity(own + activeGearTotals(this.#q.equippedOf.all(playerId).map(toEquipped), novice ? job : "warrior").stats.str);
+  }
+
+  /** บรรทัดแรกที่ใส่แล้วเกินความจุ · undefined = ใส่ได้ทั้งหมด */
+  #tooHeavy<L extends { itemTypeId: string; qty: number }>(playerId: string, lines: readonly L[], rules: BagRules): L | undefined {
+    const limit = this.#weightLimit(playerId, rules);
+    let total = this.#bagWeight(playerId);
+    return lines.find((l) => (total += itemWeight(l.itemTypeId) * l.qty) > limit);
+  }
+
   /** เพิ่มของเข้ากองเดิมถ้ารวมได้ ไม่งั้นเปิดกองใหม่ คืน undefined เมื่อกระเป๋าเต็ม */
   #addToBag(playerId: string, itemTypeId: string, qty: number, rules: BagRules, quality: string | null = null): ItemStack | undefined {
     if (quality && qty !== 1) throw new Error("Invalid equipment stack");
@@ -1725,6 +1766,7 @@ interface Statements {
   mergeTarget: Query;
   addQty: StatementSync;
   countStacks: Query;
+  bagTotals: Query;
   insertStack: StatementSync;
   pickupById: Query;
   claimOf: Query;
@@ -1830,6 +1872,7 @@ function prepareStatements(db: DatabaseSync): Statements {
       "SELECT stack_id, qty, quality_json FROM item_stacks WHERE player_id = ? AND item_type_id = ? AND qty <= ? AND locked = 0 ORDER BY rowid DESC LIMIT 1",
     ),
     addQty: db.prepare("UPDATE item_stacks SET qty = qty + ? WHERE stack_id = ?"),
+    bagTotals: q("SELECT item_type_id, SUM(qty) AS qty FROM item_stacks WHERE player_id = ? GROUP BY item_type_id"),
     countStacks: q("SELECT COUNT(*) AS n FROM item_stacks WHERE player_id = ?"),
     insertStack: db.prepare(
       "INSERT INTO item_stacks (stack_id, player_id, item_type_id, qty, created_at, quality_json) VALUES (?, ?, ?, ?, ?, ?)",

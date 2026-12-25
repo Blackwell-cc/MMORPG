@@ -5,6 +5,7 @@ import { classHatRole, type EquipmentClass } from "@upclass/shared/data/equipmen
 import { FOREST_GEAR, SETS, SET_BY_ID } from "@upclass/shared/data/field-catalog.ts";
 import { forgeBonusLine } from "@upclass/shared/data/forge.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
+import { itemWeight } from "@upclass/shared/rules/bag-weight.ts";
 import { MEADOW_GRADES, meadowLevel, optionText, type Quality } from "@upclass/shared/data/meadow-quality.ts";
 import { FIELD_ATTRIBUTES, gearBonusOf, trainingOf } from "@upclass/shared/data/training.ts";
 import { gearSets } from "@upclass/shared/rules/gear-sets.ts";
@@ -65,7 +66,7 @@ export function itemCardData(line: ItemCardLine, ctx: ItemCardContext): ItemCard
     forest ? (!forest.kind ? "ทุกอาชีพ" : ["bow", "quiver"].includes(forest.kind) ? "Archer" :
       ["staff", "spellbook"].includes(forest.kind) ? "Mage" : "Warrior") : undefined;
   const grade = q && MEADOW_GRADES[q.grade];
-  let sub = `${TH.v88.categories[info.category] ?? ""}${line.qty === undefined ? "" : ` · ${TH.v88.qty(formatCount(line.qty))}`}`;
+  let sub = `${TH.v88.categories[info.category] ?? ""}${line.qty === undefined ? "" : ` · ${TH.v88.qty(formatCount(line.qty))}`} · ${itemWeight(id)} WT`;
   if (q && grade) sub = grade.name + "  ·  Lv." + meadowLevel(id) + "  ·  " + (owner ?? training?.role ?? (id === ITEM.acornBow || id === ITEM.oakQuiver || id === ITEM.rangerLeaf ? "Archer" : id === ITEM.sporeSage || id === ITEM.leafStaff || id === ITEM.puffcapBook ? "Mage" : meadowLevel(id) === 10 ? "Warrior" : "ทุกอาชีพ"));
   // (G7.115) ยาจาก CONSUMABLES · ของดรอปที่ยังไม่มีคำอธิบายสร้างจากตารางดรอป (logic/item-lore.ts)
   const lore = itemLore(id) ?? TH.v88.describeNone;

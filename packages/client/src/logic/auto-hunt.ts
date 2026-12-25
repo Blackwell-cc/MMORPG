@@ -1,6 +1,7 @@
 import { FIELD_MONSTER_TYPE_IDS } from "@upclass/shared/data/slime.ts";
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
-import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
+import { autoStopWeight, bagWeight } from "@upclass/shared/rules/bag-weight.ts";
+import { bagLimit } from "./bag-room.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { CONSUMABLES, type ConsumableDef } from "@upclass/shared/data/consumables.ts";
 import { CONTACT_RADIUS } from "./walk-pickup.ts";
@@ -75,7 +76,6 @@ export const AUTO_DEFAULT: AutoChoice = {
 };
 // ระยะทดลองสำหรับทุ่งใบอ่อน ปรับได้โดยไม่กระทบระยะโจมตีจริง
 export const FIELD_UNITS_PER_METRE = 64;
-export const AUTO_FULL = Math.ceil(BAG_MAX_STACKS * 0.9);
 /**
  * (G12.17) ตีเป้าที่สู้อยู่ให้จบได้ไกลจากวงล่าไม่เกินเท่านี้ (5 เมตร) เฉพาะตอนที่เดินกลับวงแล้วจะมีลำธารคั่นกับเป้า
  * (ข้ามน้ำกลับ = เซิร์ฟเวอร์คืนเลือดมอนเต็ม ไม่มีวันฆ่าได้) · ไกลกว่านี้ทิ้งเป้าแล้วกลับวงตามเดิม
@@ -256,7 +256,7 @@ export function huntSupplies(
   potions: Readonly<Record<string, ConsumableDef>> = CONSUMABLES,
 ): {stop?:string; use?:string} {
   const stacks = [...bag].filter(i => i.itemTypeId !== ITEM.coin && i.qty > 0);
-  if (stacks.length >= AUTO_FULL) return {stop:"กระเป๋าใกล้เต็ม"};
+  if (bagWeight(stacks) >= autoStopWeight(bagLimit())) return {stop:"กระเป๋าใกล้เต็ม"};
   const hp = me.hp * 100 < me.maxHp * config.hp;
   if (!hp && !(mp !== undefined && mp * 100 < maxMp * config.mp)) return {};
   const items = hp ? [ITEM.hpPotionS, ITEM.hpPotionM, ITEM.hpPotionL] : [ITEM.mpPotionS, ITEM.mpPotionM, ITEM.mpPotionL];

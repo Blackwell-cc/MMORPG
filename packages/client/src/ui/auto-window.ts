@@ -7,7 +7,7 @@ import { QUEST_ART } from "../art/ui/v71-art.ts";
 import { boardPaperBacking } from "../art/ui/board-picture.ts";
 import { autoGoLabel } from "../logic/auto-live.ts";
 import { coinLines, type CoinView } from "../logic/auto-coins.ts";
-import { AUTO_FULL, autoChoice, autoSkillOk, autoSkillRank, skillDef, type AutoChoice } from "../logic/auto-hunt.ts";
+import { autoChoice, autoSkillOk, autoSkillRank, skillDef, type AutoChoice } from "../logic/auto-hunt.ts";
 import { HOTBAR_KEYS, type HotbarLayout } from "../logic/hotbar-items.ts";
 import { itemIcon } from "./item-icon.ts";
 import { autoSkillFace } from "./auto-skill-face.ts";
@@ -75,7 +75,7 @@ const panel = `
       <h3>เก็บของและหยุดล่า</h3>
       <label><i data-icon="0"></i>เก็บยา เหรียญ และวัตถุดิบ<input type="checkbox" name="loot"></label>
       <label><i data-icon="22"></i>เก็บอุปกรณ์<input type="checkbox" name="gear"></label>
-      <div class="au-stop"><i data-icon="19"></i><div>หยุดเมื่อกระเป๋าถึง 90% (${AUTO_FULL} กอง)<small>หรือเมื่อ HP ต่ำกว่าเกณฑ์แล้วไม่มียาฟื้น HP</small></div></div>
+      <div class="au-stop"><i data-icon="19"></i><div>หยุดเมื่อน้ำหนักกระเป๋าถึง 90%<small>หรือเมื่อ HP ต่ำกว่าเกณฑ์แล้วไม่มียาฟื้น HP</small></div></div>
       <button class="au-more"><i data-icon="8"></i>ตั้งค่าเพิ่มเติม<small></small><b>›</b></button>
     </section>
   </div>

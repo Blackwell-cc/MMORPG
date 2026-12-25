@@ -120,7 +120,7 @@ export async function grantPlaytestStart(services: Pick<DurableServices, "save">
     const id = `playtest-start:${playerId}:${itemTypeId}`;
     await save.commitPickup(
       { requestId: id, playerId, dropId: id, itemTypeId, qty },
-      { maxBagStacks: BAG_MAX_STACKS, maxStackQty: itemStackCap(itemTypeId), stackable: true },
+      { maxBagStacks: BAG_MAX_STACKS, maxStackQty: itemStackCap(itemTypeId), stackable: true, maxWeight: Infinity },
     );
   }
 }

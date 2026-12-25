@@ -27,7 +27,7 @@ const receipts = (file: string, id: string) =>
 let bought = 0;
 const put = (s: DurableServices, playerId: string, itemTypeId: string, qty: number, maxStackQty = 99) =>
   s.save.commitBuy({ requestId: `put-${++bought}`, playerId, npcId: "qa", itemTypeId, qty, unitPrice: 0,
-    bagRules: { maxBagStacks: BAG_MAX_STACKS, maxStackQty, stackable: maxStackQty > 1 } });
+    bagRules: { maxBagStacks: BAG_MAX_STACKS, maxStackQty, stackable: maxStackQty > 1, maxWeight: Infinity } });
 
 test("G7.116 ตัวใหม่: ได้ HP เล็ก 5 มานาเล็ก 5 ครั้งเดียว แม้เข้าพร้อมกันสองครั้ง ใช้หมดแล้วเข้าใหม่ และเปิดไฟล์ใหม่", async (t) => {
   setNoviceMode(true);
