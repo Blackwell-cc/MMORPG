@@ -4,7 +4,7 @@
 // ใช้ตอนคำนวณ (tools/map-packs-plan.mts) และในการทดสอบ · ห้องอ่านผลที่วางแล้วจาก farm-packs-data.ts ผ่าน farm-crowd.ts
 import type { Point } from "../rules/geometry.ts";
 import type { CrowdSite } from "./field-crowd.ts";
-import { packMembers, planPacks, roadGapOf, type Pack, type PackPlanInput, type PackRules, type RoadLine } from "./field-packs.ts";
+import { PackSeedError, packMembers, planPacks, roadGapOf, type Pack, type PackPlanInput, type PackRules, type RoadLine } from "./field-packs.ts";
 import { FARM_PACK_WANDER, FARM_PICK, habitatPick, type FarmOldSite } from "./farm-crowd.ts";
 import { PACK_DEFAULT } from "./monster-pack.ts";
 
@@ -66,6 +66,17 @@ export function farmPackInput(world: { width: number; height: number }, edge: Pa
     levelAt: (_key, level) => level,
     anchorSize: size,
   };
+}
+
+/** กรอบห้ามฝูง พิกัดโลก [x0, y0, x1, y1] (FIELD_NO_PACK ใน field-roads.ts) */
+export type NoPackBox = readonly [number, number, number, number];
+
+/**
+ * (G6.95 รอบ 4) จุดนี้อยู่นอกกรอบห้ามฝูงทุกกรอบ · ขยายกรอบด้วยระยะเดินเล่นของตัวในฝูง (FARM_PACK_WANDER)
+ * ตัวที่เดินเล่นรอบจุดของตัวเองจึงไม่ขึ้นไปบนสิ่งของใหญ่ (ท่อส่งน้ำ ตัวเรือ ศาลา) ที่ collision ยังเดินผ่านได้
+ */
+export function outsideNoPack(boxes: readonly NoPackBox[] = [], pad: number = FARM_PACK_WANDER): (p: Point) => boolean {
+  return (p) => boxes.every(([x0, y0, x1, y1]) => p.x < x0 - pad || p.x > x1 + pad || p.y < y0 - pad || p.y > y1 + pad);
 }
 
 /** (G6.95 รอบ 3) ความหนาแน่นที่วัดเฟรมแล้วไม่หนัก (G-G6.95-frames 25 ธ.ค.): ป่าโพรงไม้ 123 ตัวบน 7680 × 4320 · หัวหน้าสั่งให้แมพว่างไม่หนากว่านี้ */
@@ -163,7 +174,15 @@ export function planWildPacks(world: { width: number; height: number }, edge: Pa
   const grow = new Map<string, number>();
   for (;;) {
     const input = wildPackInput(world, edge, open, seeds, habitats, low, roads, rules, grow);
-    const packs = planPacks(input);
+    let packs: Pack[];
+    try {
+      packs = planPacks(input);
+    } catch (e) {
+      // (รอบ 4) จุดเดิมของชนิดนี้ไม่มีกลุ่มรับ (กรอบห้ามฝูงกินที่ในถิ่น) → ฝูงของชนิดนี้ใหญ่ขึ้น 1 (กลุ่มน้อยลง) แล้ววางใหม่ · ถึง 5 แล้วยังไม่พอ = ส่งต่อ
+      if (!(e instanceof PackSeedError) || input.anchorSize!(e.seed.key) >= (rules.maxSize ?? 5)) throw e;
+      grow.set(e.seed.key, (grow.get(e.seed.key) ?? 0) + 1);
+      continue;
+    }
     const far = [...new Set(packMembers(packs).filter((m) => outside(m.key, m) > 0).map((m) => m.key))].filter((k) => input.anchorSize!(k) < (rules.maxSize ?? 5));
     if (!far.length) return packs;
     for (const k of far) grow.set(k, (grow.get(k) ?? 0) + 1);

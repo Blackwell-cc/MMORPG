@@ -133,6 +133,13 @@ export interface Pack {
   members: CrowdSite[];
 }
 
+/** จุดเดิมที่ไม่มีกลุ่มไหนรับได้ (ที่วางไม่พอ) · ตัววางแมพว่าง (planWildPacks) ขยายฝูงของชนิดนั้นแล้ววางใหม่ */
+export class PackSeedError extends Error {
+  constructor(readonly seed: CrowdSite) {
+    super(`ไม่มีกลุ่มรับจุดเดิม ${seed.id} (${seed.key} Lv ${seed.level})`);
+  }
+}
+
 export function planPacks(input: PackPlanInput): Pack[] {
   const { world, edge, rules: R, open, seeds } = input;
   const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -425,7 +432,7 @@ function finishPacks(input: PackPlanInput, built: Built[], home?: ReadonlyMap<st
         if (score < bs) [best, bs] = [{ b, i }, score];
       }
     }
-    if (!best) throw new Error(`ไม่มีกลุ่มรับจุดเดิม ${s.id} (${s.key} Lv ${s.level})`);
+    if (!best) throw new PackSeedError(s);
     const m = best.b.members[best.i]!;
     best.b.members[best.i] = { site: s, key: s.key, level: s.level, p: m.p };
   }

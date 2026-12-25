@@ -17,6 +17,8 @@
 //   (รอบ 3) gbMax = ตัดสีเหลืองจัด (หญ้าแห้งสีทองบนดินแดง ผาอัคนี) g − b ไม่เกินค่านี้
 //   (ต้นไม้ใบแดง หลังคา กองฟาง) · maxHalf = ทิ้งเส้นที่ครึ่งความกว้างเกินนี้ (px ภาพ: ก้อนสี ไม่ใช่ถนน)
 //   hand = เส้นที่ภาพจางจนลากเองไม่ได้ ใส่มือเป็นพิกัดภาพ { half, line } · ต้องดูภาพตรวจทุกครั้งที่แก้
+//   (รอบ 4) noPack = กรอบ [x0, y0, x1, y1] พิกัดภาพที่ห้ามฝูงยืน (สิ่งของใหญ่ที่ collision ยังเดินผ่านได้ เช่น ท่อส่งน้ำ ตัวเรือ ศาลา)
+//   ไม่ใช่ถนน ไม่เปลี่ยน collision · เขียนเป็น FIELD_NO_PACK พิกัดโลกในไฟล์เดียวกัน · ภาพตรวจเป็นกรอบม่วง
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -203,13 +205,17 @@ function toWorld(im, worldW, worldH, roads) {
   return roads.map((r) => ({ half: Math.round(r.half * sx), line: r.line.map(([x, y]) => [Math.round((x + 0.5) * sx), Math.round((y + 0.5) * sy)]), ...(r.hand ? { hand: true } : {}) }));
 }
 
-/** ภาพตรวจ: ที่นับเป็นถนนชมพูจาง เส้นที่ลากได้เหลือง เส้นเติมมือฟ้า กรอบที่ไม่นับแดง */
-function checkPicture(file, im, mask, roads, ignore = []) {
+/** ภาพตรวจ: ที่นับเป็นถนนชมพูจาง เส้นที่ลากได้เหลือง เส้นเติมมือฟ้า กรอบที่ไม่นับแดง กรอบห้ามฝูงม่วง */
+function checkPicture(file, im, mask, roads, ignore = [], noPack = []) {
   const out = Buffer.from(im.data);
   for (let i = 0; i < im.w * im.h; i++) if (mask[i]) { out[i * 4] = (out[i * 4] + 255) >> 1; out[i * 4 + 1] >>= 1; out[i * 4 + 2] = (out[i * 4 + 2] + 200) >> 1; }
   const put = (x, y, c) => { if (x < 0 || y < 0 || x >= im.w || y >= im.h) return; const k = (y * im.w + x) * 4; out[k] = c[0]; out[k + 1] = c[1]; out[k + 2] = c[2]; };
   for (const [x0, y0, x1, y1] of ignore) for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) put(x, y, [255, 40, 40]);
   for (const [x0, y0, x1, y1] of ignore) for (let y = y0; y <= y1; y++) for (const x of [x0, x1]) put(x, y, [255, 40, 40]);
+  for (const [x0, y0, x1, y1] of noPack) for (let k = 0; k < 3; k++) {
+    for (let x = x0; x <= x1; x++) for (const y of [y0 + k, y1 - k]) put(x, y, [190, 60, 255]);
+    for (let y = y0; y <= y1; y++) for (const x of [x0 + k, x1 - k]) put(x, y, [190, 60, 255]);
+  }
   for (const r of roads) for (let i = 1; i < r.line.length; i++) {
     const [a, b] = r.line[i - 1], [c, d] = r.line[i], n = Math.ceil(Math.hypot(c - a, d - b));
     for (let t = 0; t <= n; t++) { const x = Math.round(a + ((c - a) * t) / n), y = Math.round(b + ((d - b) * t) / n); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) put(x + dx, y + dy, r.hand ? [40, 230, 255] : [255, 255, 0]); }
@@ -217,14 +223,20 @@ function checkPicture(file, im, mask, roads, ignore = []) {
   writePng(file, { w: im.w, h: im.h, data: out });
 }
 
-/** แมพจาก tools/roads/<แมพ>.json → เส้นพิกัดโลก (ลากได้ + เติมมือ) */
+/** กรอบพิกัดภาพ → พิกัดโลก (ขยายออกให้คลุมทั้งพิกเซลขอบ) */
+function boxesToWorld(im, worldW, worldH, boxes) {
+  const sx = worldW / im.w, sy = worldH / im.h;
+  return boxes.map(([x0, y0, x1, y1]) => [Math.floor(x0 * sx), Math.floor(y0 * sy), Math.ceil((x1 + 1) * sx), Math.ceil((y1 + 1) * sy)]);
+}
+
+/** แมพจาก tools/roads/<แมพ>.json → เส้นพิกัดโลก (ลากได้ + เติมมือ) · noPack = กรอบห้ามฝูงพิกัดโลก */
 export function traceMap(config, checkFile) {
   const im = readImage(config.image);
   const o = { ...CLI_OPTIONS, ...config, mask: { ...CLI_OPTIONS.mask, ...config.mask } };
   const { mask, roads } = traceRoads(im, o);
   const all = [...roads, ...(config.hand ?? []).map((r) => ({ ...r, hand: true }))];
-  if (checkFile) checkPicture(checkFile, im, mask, all, config.ignore);
-  return toWorld(im, config.world[0], config.world[1], all);
+  if (checkFile) checkPicture(checkFile, im, mask, all, config.ignore, config.noPack);
+  return Object.assign(toWorld(im, config.world[0], config.world[1], all), { noPack: boxesToWorld(im, config.world[0], config.world[1], config.noPack ?? []) });
 }
 
 const lineText = (r) => `  { half: ${r.half}, line: [${r.line.map(([x, y]) => `[${x}, ${y}]`).join(", ")}]${r.hand ? ", hand: true" : ""} },`;
@@ -233,6 +245,7 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, "
   const dir = opt("dir", "tools/roads"), out = opt("out", ""), checkDir = opt("check-dir", "");
   if (!out) throw new Error("--all ต้องมี --out <ไฟล์ .ts>");
   const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort();
+  const noPack = [];
   const text = [
     `// สร้างด้วย node tools/map-roads-trace.mjs --all --out ${out.replace(/\\/g, "/")} จากค่าต่อแมพใน ${dir}/*.json · ห้ามแก้มือ รันใหม่เมื่อภาพหรือค่าเปลี่ยน`,
     `// เส้นกลางถนนพิกัดโลก · half = ครึ่งความกว้าง (px โลก) · hand = เส้นที่เติมมือเพราะภาพจาง`,
@@ -247,9 +260,18 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, "
     const halves = roads.map((r) => r.half).sort((a, b) => a - b);
     text.push(`  // ${config.image} · ${roads.length} เส้น (เติมมือ ${roads.filter((r) => r.hand).length}) · ครึ่งความกว้าง p50 ${halves[halves.length >> 1]} สูงสุด ${halves[halves.length - 1]}`);
     text.push(`  "${id}": [`, ...roads.map((r) => "  " + lineText(r)), `  ],`);
-    console.error(`${id}: ${roads.length} เส้น (เติมมือ ${roads.filter((r) => r.hand).length})`);
+    console.error(`${id}: ${roads.length} เส้น (เติมมือ ${roads.filter((r) => r.hand).length})${roads.noPack.length ? ` · ห้ามฝูง ${roads.noPack.length} กรอบ` : ""}`);
+    if (roads.noPack.length) noPack.push(`  "${id}": [${roads.noPack.map((b) => `[${b.join(", ")}]`).join(", ")}],`);
   }
   text.push(`};`, ``);
+  text.push(
+    `// (G6.95 รอบ 4) กรอบที่ห้ามฝูงยืน พิกัดโลก [x0, y0, x1, y1] (noPack ใน tools/roads/*.json) · สิ่งของใหญ่ที่ collision ยังเดินผ่านได้`,
+    `// ตัววางฝูง (tools/map-packs-plan.mts) กันออกพร้อมระยะเดินเล่น · ไม่เปลี่ยน collision`,
+    `export const FIELD_NO_PACK: Readonly<Record<string, readonly (readonly [number, number, number, number])[]>> = {`,
+    ...noPack,
+    `};`,
+    ``,
+  );
   fs.writeFileSync(out, text.join("\n"));
 }
 
