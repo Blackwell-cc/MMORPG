@@ -43,8 +43,8 @@ const OUT = path.resolve(opt("out", path.join(os.tmpdir(), `upclass-window-sweep
 const SHOTS = path.join(OUT, "shots");
 const GL = opt("gl", process.platform === "win32" ? "d3d11" : "swiftshader");
 const GL_FLAGS = { d3d11: ["--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu"], swiftshader: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }[GL] ?? [];
-/** ภาพทุกบานที่ขนาดนี้และ HUD นี้ (หัวหน้าสั่ง: หน้าต่างละ 1 ภาพที่ 1920×1080) · --shot-huds 50,100,110 = ทุก HUD (G15.47 ดูรอยต่อกรอบ) */
-const SHOT_ALL = { w: 1920, h: 1080, huds: opt("shot-huds", "100").split(",").map(Number) };
+/** ภาพทุกบานที่ขนาดนี้และ HUD นี้ (หัวหน้าสั่ง: หน้าต่างละ 1 ภาพที่ 1920×1080) · --shot-huds 50,100,110 = ทุก HUD (G15.47 ดูรอยต่อกรอบ) · --shot-sizes 1366x768,1920x1080 = ภาพหลายขนาด */
+const SHOT_ALL = { sizes: opt("shot-sizes", "1920x1080").split(","), huds: opt("shot-huds", "100").split(",").map(Number) };
 /** ระยะที่ยอมให้ล้น (px CSS): ขอบมนและการปัดเศษ */
 const TOL = 1.5;
 const PROBLEMS = new Set(["outside-frame", "off-screen", "clickables-overlap", "clickable-blocked", "text-cut", "text-cut-height", "text-spills"]);
@@ -501,6 +501,31 @@ async function talkPages(page, measure, base, { offer = false } = {}) {
   }
 }
 
+/** (G5.90) หน้าเลือกอาชีพ: กดที่ภาพการ์ด → แผนผังภาพ (Mage = หน้าข้อความ) · ready = ปุ่มเลือก → ยืนยัน / ยกเลิก (ไม่กดยืนยัน) */
+async function careerPages(page, measure, base, ready = false) {
+  for (const job of ["warrior", "archer", "mage"]) {
+    if (!(await page.clickEl(`.cp-class[data-career=${job}] .cp-face`))) throw new Error(`ไม่พบการ์ด ${job}`);
+    await waitOpen(page, job === "mage" ? ".cp-detail" : ".wc-choosing .wc-map", `แผนผัง ${job}`);
+    await sleep(400);
+    await measure(`${base}-${job}`, F.career);
+    if (!ready && job !== "mage") {
+      // หน้าในของแผนผัง: สมุดสกิล (Warrior) หน้าตัวละคร (Archer) · Esc ถอยหนึ่งหน้า
+      if (!(await page.clickEl(F.career + ` [data-career=${job}] button`))) throw new Error(`${job} ไม่มีปุ่มดูข้างใน`);
+      await waitOpen(page, F.career + " :is(.wc-book, .ac-page)", `หน้าในของ ${job}`);
+      await measure(`${base}-${job}-inside`, F.career);
+      await key(page, "Esc");
+      await waitOpen(page, ".wc-choosing .wc-map", `Esc กลับแผนผัง ${job}`);
+    }
+    if (ready) {
+      if (!(await page.clickEl(F.career + " .cp-go", "เลือกอาชีพนี้"))) throw new Error(`${job} ไม่มีปุ่มเลือกอาชีพนี้`);
+      await measure(`${base}-${job}-confirm`, F.career);
+      if (!(await page.clickEl(F.career + " button", "ยกเลิก"))) throw new Error(`${job} ไม่มีปุ่มยกเลิก`);
+    }
+    if (!(await page.clickEl(F.career + " footer > button"))) throw new Error("ไม่พบปุ่มกลับ");
+    await waitOpen(page, ".cp-map", "หน้าเลือก 3 อาชีพ");
+  }
+}
+
 /** ร้าน: แท็บที่เปิดอยู่ → ขาย → ปุ่มเฟืองเลือกอัตโนมัติ (ถ้ามี) */
 async function shopTabs(page, measure, npcId, base) {
   await interact(page, npcId);
@@ -541,10 +566,7 @@ const STEPS = [
       if (!(await page.clickEl(".skw .skw-nav", "เส้นทางอาชีพ"))) throw new Error("ไม่พบปุ่ม เส้นทางอาชีพ");
       await waitOpen(page, F.career, "หน้าเส้นทางอาชีพ");
       await measure("class-path", F.career);
-      if (await page.clickEl(".cp-class")) {
-        await sleep(400);
-        if (await page.visible(".cp-detail")) await measure("class-path-detail", F.career);
-      }
+      await careerPages(page, measure, "class-path");
     } },
   { id: "career", where: "field", job: "warrior", note: "ปุ่ม เส้นทางอาชีพ ในหน้าต่างสกิล Warrior",
     run: async (page, measure) => {
@@ -640,6 +662,7 @@ const STEPS = [
       if (await page.clickEl("section.tdlg .tdlg-act", "เส้นทางอาชีพ")) {
         await waitOpen(page, F.career, "หน้าเส้นทางอาชีพ");
         await measure("class-path-nadia", F.career);
+        await careerPages(page, measure, "class-path-nadia", true);
       }
     } },
   { id: "rail-after", where: "town", job: "novice", note: "กรอบเควสหลังคุยกับครูนาเดีย", run: (page, measure) => measure("rail-after", F.rail) },
@@ -691,7 +714,7 @@ async function sizeRun(si, w, h) {
           const problems = m.issues.filter((i) => PROBLEMS.has(i.kind));
           const row = { win: name, size, hud, job: meta.job, frames: m.frames, issues: m.issues, shots: [] };
           const stem = `${name}-${size}-hud${hud}`;
-          if (w === SHOT_ALL.w && h === SHOT_ALL.h && SHOT_ALL.huds.includes(hud)) {
+          if (SHOT_ALL.sizes.includes(size) && SHOT_ALL.huds.includes(hud)) {
             await page.shot(path.join(SHOTS, `${stem}.png`));
             row.shots.push(`${stem}.png`);
           }

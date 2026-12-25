@@ -1,7 +1,7 @@
 import { button, CareerDialog, type CareerContext } from "./career-dialog.ts";
 import { el } from "./town-panels.ts";
 import "./archer-career.css";
-import type { PathJob } from "../logic/class-path.ts";
+import { firstClassNote, type PathJob } from "../logic/class-path.ts";
 
 type JobId = "archer" | "drake" | "dragonbane" | "nightstalker" | "eclipse";
 interface Job {
@@ -51,16 +51,19 @@ const jobs: Job[] = [
 ];
 /** (G5.84) ข้อมูลสายนักธนูให้หน้าเส้นทางอาชีพของ Novice (ui/class-path-page.ts) · คำอธิบาย = story เดิม */
 export const ARCHER_PATH: readonly PathJob[] = jobs.map((j) => ({ id: j.id, name: j.name, english: j.english, tier: j.tier, ...(j.from ? { from: j.from } : {}), text: j.story }));
-const paths = { forest: "อาชีพปัจจุบัน", dragon: "สายมังกร", night: "สายรัตติกาล" };
+const paths = { dragon: "สายมังกร", night: "สายรัตติกาล" };
 const title = "เส้นทางอาชีพนักธนู";
-const art = (import.meta.env.BASE_URL || "/") + "art/archer-career/";
+const art = (import.meta.env?.BASE_URL ?? "/") + "art/archer-career/";
+const scenery = (tier: number) => art + (tier === 1 ? "woodland" : "kingdoms") + ".webp?v=5";
+/** (G5.90) ภาพของหน้านี้ โหลดล่วงหน้าตอนเควสเลือกอาชีพเปิด */
+export const ARCHER_CAREER_PICTURES = [scenery(1), scenery(2), ...jobs.map((j) => art + j.id + ".webp")];
 
 function cover(parent: HTMLElement, job: Job) {
   parent.dataset.career = job.id;
   parent.dataset.branch = job.branch;
   const scene = el("div", "ac-cover", parent);
   scene.setAttribute("aria-hidden", "true");
-  scene.style.backgroundImage = 'url("' + art + (job.tier === 1 ? "woodland" : "kingdoms") + '.webp?v=5")';
+  scene.style.backgroundImage = 'url("' + scenery(job.tier) + '")';
   const [width, height, center, eye, floor] = job.portrait;
   const hero = el("img", "", scene);
   hero.alt = "";
@@ -73,15 +76,18 @@ function cover(parent: HTMLElement, job: Job) {
 }
 
 export class ArcherCareer extends CareerDialog<Job> {
-  constructor(host: HTMLElement, context: CareerContext) {
-    super(host, context, title);
+  constructor(host: HTMLElement, private readonly deps: CareerContext) {
+    super(host, deps, title);
+  }
+
+  private place(job: Job) {
+    return job.branch === "forest" ? firstClassNote(this.deps.growth()?.jobId, "archer") : paths[job.branch];
   }
 
   protected map(focus: JobId = "archer") {
     this.current = undefined;
     this.title.textContent = title;
-    this.note.textContent = "เลือกตัวละครเพื่อดูภาพเต็มและเส้นทางของแต่ละสาย";
-    this.backBtn.textContent = "กลับสู่ผังสกิล";
+    this.foot("เลือกตัวละครเพื่อดูภาพเต็มและเส้นทางของแต่ละสาย", "กลับสู่ผังสกิล", true);
     this.content.replaceChildren();
     const map = el("div", "wc-map ac-map", this.content);
     for (const tier of [1, 2, 3]) {
@@ -91,7 +97,7 @@ export class ArcherCareer extends CareerDialog<Job> {
       const card = el("article", "ac-card", map);
       cover(card, job);
       const body = el("div", "ac-label", card);
-      el("small", "", body).textContent = paths[job.branch];
+      el("small", "", body).textContent = this.place(job);
       el("h3", "", body).textContent = job.name;
       el("strong", "", body).textContent = job.english;
       el("span", "wc-mobile-tier", body).textContent = "คลาส " + job.tier;
@@ -106,13 +112,12 @@ export class ArcherCareer extends CareerDialog<Job> {
   private detail(job: Job) {
     this.current = job;
     this.title.textContent = title + "　·　คลาส " + job.tier;
-    this.note.textContent = "ดูเส้นทางอาชีพได้โดยไม่เปลี่ยนคลาสของตัวละคร";
-    this.backBtn.textContent = "กลับสู่เส้นทางอาชีพ";
+    this.foot("ดูเส้นทางอาชีพได้โดยไม่เปลี่ยนคลาสของตัวละคร", "กลับสู่เส้นทางอาชีพ");
     this.content.replaceChildren();
     const page = el("article", "ac-page", this.content);
     cover(page, job);
     const bio = el("div", "ac-info", page);
-    el("small", "", bio).textContent = paths[job.branch] + "　/　คลาส " + job.tier;
+    el("small", "", bio).textContent = this.place(job) + "　/　คลาส " + job.tier;
     el("h3", "", bio).textContent = job.name;
     el("strong", "", bio).textContent = job.english;
     el("h4", "", bio).textContent = job.place;
@@ -130,6 +135,6 @@ export class ArcherCareer extends CareerDialog<Job> {
       next.setAttribute("aria-label", label + " " + other.english);
     }
     this.content.scrollTop = 0;
-    this.backBtn.focus({ preventScroll: true });
+    this.focusBack();
   }
 }
