@@ -291,6 +291,9 @@ function combatJobs(img: WorldImages | undefined, calm: boolean, monsters: boole
     job("fx:numbers", (st) => {
       const t = st.now;
       const ctx = st.ctx;
+      // (G18.80 รอบ 6) เลขดาเมจไล่สี (codex painters: LinearGradient4 ทึบ/จาง) ในเกมวาดหลังชั้นที่ตัดรอบแล้ว = แบบ "w/ msaa load"
+      //   trace brand: มีแต่แบบรอบวาดใหม่ใน load · ตัดรอบก่อนวาด (คู่ :plain ปิด filter จึงไม่ตัด = ได้แบบรอบวาดใหม่ตามเดิม)
+      splitPass(ctx);
       paintNumbers(ctx, [hitFx("basic", false, t - 0.02, -90), hitFx("sweep", false, t - 0.2, 0), hitFx("basic", true, t - 0.4, 90)], t, calm, []);
       ctx.textAlign = "center";
       ctx.lineJoin = "round";
@@ -309,6 +312,8 @@ function combatJobs(img: WorldImages | undefined, calm: boolean, monsters: boole
     }),
     // ตัวเราโดนตี (ภาพเจ็บของ Warrior ใช้กับทุกอาชีพ)
     job("fx:hurt", (st) => {
+      // (รอบ 6) เลขที่เราโดนตีไล่สีเหมือนกัน: ได้ทั้งแบบ msaa load (งานนี้) และรอบวาดใหม่ (คู่ :plain)
+      splitPass(st.ctx);
       for (const age of [0.05, 0.3]) {
         paintWarriorHurt(st.ctx, { time: st.now - age, angle: Math.PI, amount: 9, contactX: -20, contactY: -37, x: 0, y: 0 }, st.now, img?.hurtFx, calm);
       }

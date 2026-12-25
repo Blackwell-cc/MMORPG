@@ -123,7 +123,7 @@ import { TutorialControl } from "./tutorial-control.ts";
 
 import type { FieldStateLike, GameLink } from "../net/link.ts";
 import { MonsterPanelTracker, numberKeepOut } from "../logic/monster-panel.ts";
-import { hotbarWarmCooldown, panelWarmView } from "../logic/window-warm.ts";
+import { hotbarWarmCooldown, panelWarmTypes, panelWarmView } from "../logic/window-warm.ts";
 import { MonsterPanel } from "../ui/monster-panel.ts";
 import { readShop, sellInventory, type SellResult, type ShopInfo } from "../net/shop-protocol.ts";
 import { ShopRequests } from "../logic/shop-requests.ts";
@@ -1332,8 +1332,9 @@ export class FieldScene extends Phaser.Scene {
   private warmPanelFrame(state: FieldStateLike | undefined): void {
     const panel = this.monsterPanel;
     if (!panel) return;
-    let typeId = "slime.leaf";
-    state?.monsters?.forEach?.((m: { typeId?: string }) => { if (typeId === "slime.leaf" && m.typeId) typeId = m.typeId; });
+    // (G18.80 รอบ 6) ทุกเฟรมเปลี่ยนชนิดมอน: ของแมพนี้ก่อน แล้วครบทุกธาตุ (แถวธาตุสร้างใหม่ทับของเดิม เหมือนตีตัวแรกจริง)
+    const types = panelWarmTypes(this.mapMonsterTypes());
+    const typeId = types[this.panelWarm % types.length]!;
     panel.place(this.scale.width, this.scale.height, this.hud.hudPercent?.() ?? 85);
     panel.update(panelWarmView(this.panelWarm++, typeId, this.growthJob, state?.players?.get(this.link.sessionId)?.level));
   }
