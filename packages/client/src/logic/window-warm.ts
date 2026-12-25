@@ -54,6 +54,9 @@ export interface WindowWarmLog {
 
 type State = { kind: "wait"; frames: number } | { kind: "open"; frames: number; opened: boolean; waited: number } | { kind: "done" };
 
+/** หน้าต่างที่ต้องให้จอโหลดโปร่งนิดหนึ่งแม้โหมด under (มีชั้นเบลอที่ถูกบังแล้วไม่วาด) */
+export const THIN_ACTIONS: ReadonlySet<WindowWarmAction> = new Set(["map"]);
+
 export class WindowWarm {
   private steps: WindowWarmAction[] | undefined;
   private cls: string | undefined;
@@ -116,7 +119,9 @@ export class WindowWarm {
         if (s.frames > WINDOW_WAIT_FRAMES) this.finish("timeout");
         return;
       }
-      this.deps.thin?.(this.mode === "thin");
+      // แผนที่มี backdrop-filter: ใต้จอโหลดทึบ Chrome ไม่วาดชั้นเบลอ (ถูกบังทั้งหมด) จึงไม่สร้างงานวาดเบลอ
+      //   วัด 25 ธ.ค.: under M ยังค้าง 102–108 ms · thin 11–40 ms → โหมด under โปร่ง 0.1% เฉพาะตอนเปิดแผนที่
+      this.deps.thin?.(this.mode === "thin" || THIN_ACTIONS.has(action));
       this.deps.hush?.();
       this.openOne(action);
       this.state = { kind: "open", frames: 0, opened: this.isOpen(action), waited: s.frames };

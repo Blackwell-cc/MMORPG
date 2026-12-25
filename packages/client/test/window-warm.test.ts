@@ -228,3 +228,20 @@ test("(รอบ 2) ฉากส่งแผนที่และปาร์ต
   assert.match(scene, /this\.firstUse\?\.setWindows\?\.\(\{\s*map: \{ open: \(\) => this\.onHudMenu\("map"\)/);
   assert.match(scene, /open: \(\) => \{ if \(this\.link\.sendParty && !this\.party\.windowOpen\) this\.party\.toggleWindow\(\); \}/);
 });
+
+test("(รอบ 2) โหมด under: จอโหลดโปร่งนิดหนึ่งเฉพาะตอนเปิดแผนที่ (ชั้นเบลอถูกบังแล้วไม่วาด) · ปิดแผนที่แล้วทึบคืน", () => {
+  const h = fakeHud();
+  let mapOpen = false;
+  const map = { open: () => { mapOpen = true; }, close: () => { mapOpen = false; }, isOpen: () => mapOpen };
+  const w = new WindowWarm({ ...h.deps, extra: () => ({ map }) });
+  w.plan("warrior");
+  const seen: [string | undefined, boolean][] = [];
+  for (let i = 0; i < 60 && !w.done; i++) {
+    const before = h.thin.length;
+    w.frame(true);
+    if (h.thin.length > before) seen.push([w.phase.action, h.thin.at(-1)!]);
+  }
+  assert.ok(seen.some(([p, on]) => p === "map" && on), JSON.stringify(seen));
+  assert.ok(!seen.some(([p, on]) => p !== "map" && on), JSON.stringify(seen));
+  assert.equal(h.thin.at(-1), false);
+});
