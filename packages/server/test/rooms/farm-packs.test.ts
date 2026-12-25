@@ -8,7 +8,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { FARM_CROWD, FARM_PACK_WANDER } from "@upclass/shared/data/farm-crowd.ts";
 import { FARM_PACKS } from "@upclass/shared/data/farm-packs-data.ts";
-import { FARM_PACK_RULES, farmPackSize, outsideNoPack, WILD_PACK_DENSITY, wildPackLimit } from "@upclass/shared/data/farm-packs.ts";
+import { FARM_PACK_RULES, farmPackSize, habitatGap, outsideNoPack, WILD_HOME_REACH, WILD_PACK_DENSITY, wildPackLimit } from "@upclass/shared/data/farm-packs.ts";
 import { matchMin, packMembers, roadGapOf, type Pack } from "@upclass/shared/data/field-packs.ts";
 import { FIELD_NO_PACK, FIELD_ROADS } from "@upclass/shared/data/field-roads.ts";
 import { AMBER_SITES, CAMP_SITES, FOREST_SITES, MILL_SITES, STAIRS_SITES, TOWER_SITES } from "@upclass/shared/data/forest-monsters.ts";
@@ -173,10 +173,16 @@ test("ฝูงนอกทุ่ง (รอบ 4): ไม่มีตัวใ�
   for (const p of [{ x: 59, y: 150 }, { x: 150, y: 241 }, { x: 241, y: 241 }]) assert.equal(clear(p), true, JSON.stringify(p));
   assert.equal(outsideNoPack()({ x: 0, y: 0 }), true);
   const packed = [...PACKED.map((m) => m.layout), ...WILD_PACKED];
-  // กรอบมีเฉพาะแมพที่จัดฝูงแล้ว · หัวหน้าสั่งรอบ 4: เปลือกหอยยักษ์ ศาลา เสาประตูโค้ง (ซากเรือ: เรือเล็กกับสมอ)
-  // ที่ราบอัสนีบาต (ท่อส่งน้ำ ยอดเมซา) กับตัวเรือใหญ่: กรอบกินที่ในถิ่นจนฝูงต้องไปไกลถิ่น รอหัวหน้าเลือกทาง
+  // กรอบมีเฉพาะแมพที่จัดฝูงแล้ว · หัวหน้าสั่งรอบ 4: ตัวเรือ เปลือกหอยยักษ์ ศาลา เสาประตูโค้ง
+  // ที่ราบอัสนีบาต (ท่อส่งน้ำ เมซา) ไม่ใส่กรอบ (หัวหน้าเลือก): จุดเดิม 106 = เพดานความหนาแน่น ไม่มีที่ว่างใกล้ถิ่น ใส่แล้วฝูงจิ้งจกไปอีกฟากแมพ
   for (const id of Object.keys(FIELD_NO_PACK)) assert.ok(packed.some((m) => m.id === id), id);
   for (const layout of [SPIRIT_WRECK, IRONWHORL_QUARRY, SHADOWVEIL_PAVILION, EMBERCLIFF_FLATS]) assert.ok((FIELD_NO_PACK[layout.id]?.length ?? 0) > 0, layout.id);
+  assert.equal(FIELD_NO_PACK[THUNDER_PLATEAU.id], undefined);
+  // ผ่อนเกินถิ่นเฉพาะปลาทองระฆังของซากเรือ ค่าตายตัวเหนือที่แผนใช้ไม่เกิน 100 px (ไม่ผ่อนทั่วไป)
+  assert.deepEqual(WILD_HOME_REACH, { "spirit-wreck-01": { "grove-goldfish-bell": 800 } });
+  const bellGap = habitatGap(WILD_CROWD["spirit-wreck-01"]!.habitats);
+  const bellWorst = Math.max(...packMembers(WILD_PACKS["spirit-wreck-01"]!).filter((m) => m.key === "grove-goldfish-bell").map((m) => bellGap(m.key, m)));
+  assert.ok(bellWorst > FARM_PACK_RULES.packRadius && bellWorst <= 800 && 800 - bellWorst < 100, `ปลาทองระฆังเกินถิ่น ${bellWorst.toFixed(0)}`);
   for (const layout of packed) {
     const ok = outsideNoPack(FIELD_NO_PACK[layout.id]);
     const packs = FARM_PACKS[layout.id] ?? WILD_PACKS[layout.id]!;
