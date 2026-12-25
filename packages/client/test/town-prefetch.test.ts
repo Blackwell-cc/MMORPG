@@ -237,44 +237,10 @@ test("G18.67 ต่อ character page: the town joins the queue on the empty pag
   assert.doesNotMatch(read("src/ui/name-screen.ts"), /prefetch/i, "หน้าตั้งชื่อในเกม (name-control) ไม่โหลดเมือง");
 });
 
-test("G18.67 ต่อ entryFileOrder: (G9.97 ต่อ) boot, outfit, then view, talk, band, rest, windows, quest; a file in two groups keeps its first place", async () => {
+test("G18.67 ต่อ entryFileOrder: view, talk, band, rest, windows, quest; a file in two groups keeps its first place", async () => {
   const { entryFileOrder } = await import("../src/art/world/entry-files.ts");
-  const order = entryFileOrder({ boot: ["s1", "s2"], outfit: ["o1", "s2"], view: ["v1", "v2", "o1"], talk: ["t1", "v2"], band: ["b1"], rest: ["r1", "w1"], windows: ["w1", "w2"], quest: ["q1"] });
-  assert.deepEqual(order, ["s1", "s2", "o1", "v1", "v2", "t1", "b1", "r1", "w1", "w2", "q1"]);
-});
-
-test("G9.97 ต่อ the town list starts with what the game page asks for before the map: the loading picture, the start loader's world pictures in its order, the combat font, then the Novice outfit; nothing that depends on the face, hair or a hat", async () => {
-  const { townEntry } = await import("../vite.config.ts");
-  const { groups, list } = await townEntry({ v69: "aaaa11112222", v71: "bbbb11112222", v81: "cccc11112222" });
-  const { COMBAT_FONT_URL, bootWorldArt, worldArtUrl } = await import("../src/art/world/assets.ts");
-  const { LOADING_PICTURE } = await import("../src/ui/loading-picture.ts");
-  const { noviceOutfitUrls } = await import("../src/art/world/entry-files.ts");
-  const { NOVICE_PARTS } = await import("../src/art/world/novice-outfit.mjs");
-  assert.equal(LOADING_PICTURE, "/art/loading/village-clean.webp");
-  assert.deepEqual(groups.boot, [LOADING_PICTURE, ...bootWorldArt(false).map(worldArtUrl), COMBAT_FONT_URL], "จอโหลด → ภาพที่ตัวโหลดก่อนเข้าฉากขอ (ลำดับเดียวกัน) → ฟอนต์เลขดาเมจ");
-  assert.ok(groups.boot.includes("/art/v99g/rig.png") && groups.boot.includes("/art/v62/hud/icons.png"));
-  assert.equal(groups.outfit.length, 15);
-  assert.deepEqual(groups.outfit, noviceOutfitUrls(), "ชุด Novice ที่ตัวละครใหม่ทุกคนใส่ (ไม่รวมดาบโล่: แผ่นแยก)");
-  assert.deepEqual(groups.outfit, NOVICE_PARTS.filter((n) => !n.startsWith("starter")).map((n) => `/art/novice-b-items/${n}.png`));
-  const head = [...groups.boot, ...groups.outfit];
-  assert.deepEqual(list.slice(0, head.length), head, "ก่อนภาพแมพ (หน้าเกมขอก่อนเข้าฉาก)");
-  assert.equal(list[head.length], groups.view[0], "แล้วจึงของในจอของเมือง");
-  assert.ok(!list.some((u) => u.startsWith("/assets/")), "ไม่มีภาพหน้า ผม หมวก (/assets/ ตามเพศ ทรงผม และหมวกที่สวม)");
-  const pub = fileURLToPath(new URL("../public", import.meta.url));
-  for (const url of head) assert.ok(existsSync(pub + decodeURIComponent(url)), `ไม่มีไฟล์ ${url}`);
-  // หน้าเกมขอด้วยที่อยู่เดียวกัน
-  assert.match(read("src/ui/map-loading.ts"), /import \{ LOADING_PICTURE \} from "\.\/loading-picture\.ts";/);
-  assert.match(read("src/ui/map-loading.ts"), /const SCENE = LOADING_PICTURE;/);
-  assert.match(read("src/art/world/assets.ts"), /new FontFace\("Warrior Combat", `url\(\$\{COMBAT_FONT_URL\}\)`\)/);
-});
-
-test("G9.97 ต่อ guard: Codex's novice-outfit.mjs still loads the parts the town list names (filter and address); if either changes there, this fails and entry-files.ts must follow", () => {
-  const codex = read("src/art/world/novice-outfit.mjs");
-  assert.match(codex, /const names=NOVICE_PARTS\.filter\(name=>!name\.startsWith\('starter'\)\);/, "ตัวกรองชิ้นในไฟล์ของ Codex");
-  assert.match(codex, /loading=Promise\.all\(names\.map\(name=>/, "หน้าเกมโหลดตามรายชื่อที่กรองแล้ว");
-  assert.match(codex, /image\.src=\(import\.meta\.env\?\.BASE_URL\?\?'\/'\)\+'art\/novice-b-items\/'\+name\+'\.png';/, "ที่อยู่ไฟล์ในไฟล์ของ Codex");
-  const ours = read("src/art/world/entry-files.ts").replace(/\r\n/g, "\n");
-  assert.match(ours, /NOVICE_PARTS\.filter\(\(name\) => !name\.startsWith\("starter"\)\)\.map\(\(name\) => `\$\{import\.meta\.env\?\.BASE_URL \?\? "\/"\}art\/novice-b-items\/\$\{name\}\.png`\)/);
+  const order = entryFileOrder({ view: ["v1", "v2"], talk: ["t1", "v2"], band: ["b1"], rest: ["r1", "w1"], windows: ["w1", "w2"], quest: ["q1"] });
+  assert.deepEqual(order, ["v1", "v2", "t1", "b1", "r1", "w1", "w2", "q1"]);
 });
 
 test("G18.67 ต่อ the build's town list (real game code through Vite's module runner) asks for exactly what the game asks for: same paths, same ?v=, in screen order", async () => {
@@ -294,9 +260,8 @@ test("G18.67 ต่อ the build's town list (real game code through Vite's modu
   // ทุกชิ้นพื้นของเมือง (manifest ตัวจริง) อยู่ในรายการด้วย ?v= ของ v69
   const manifest = JSON.parse(read("public/art/v69/manifest.json")) as { tiles: { file: string }[]; shadow: { file: string } };
   for (const t of manifest.tiles) assert.ok(list.includes(`/art/v69/${t.file}?v=${versions.v69}`), t.file);
-  // ลำดับ (G9.97 ต่อ: หลังกลุ่มก่อนเข้าฉากและชุด Novice)
-  assert.equal(groups.view[0], `/art/v69/${manifest.shadow.file}?v=${versions.v69}`, "เงาก่อน (จอโหลดเปิดด้วยเงา)");
-  assert.equal(list.indexOf(groups.view[0]!), groups.boot.length + groups.outfit.length);
+  // ลำดับ
+  assert.equal(list[0], `/art/v69/${manifest.shadow.file}?v=${versions.v69}`, "เงาก่อน (จอโหลดเปิดด้วยเงา)");
   const { talkPictureUrls, questMonsterSheetUrl } = await import("../src/art/ui/entry-pictures.ts");
   const at = (u: string) => list.indexOf(u);
   assert.deepEqual(groups.talk, talkPictureUrls(), "กล่องคุย: ฟังก์ชันเดียวกับ FieldScene");
