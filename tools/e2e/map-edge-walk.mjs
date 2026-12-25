@@ -21,7 +21,7 @@
 //   node tools/e2e/map-edge-walk.mjs [--out <folder>] [--cpu 4] [--size 1366x768] [--dpr 1] [--calm]
 //        [--phases stand,pixel,walk,dash,back] [--stand-s 6] [--dash-s 5] [--after-s 5] [--port 2667] [--client-port 5174]
 //        [--repo <checkout>] (default: the checkout this file is in; to measure main, run a copy with --repo after
-//        checking main out there) · --keep-profile
+//        checking main out there) · --keep-profile · --detail (pixel: each prop on its own, written to pixel-detail.json)
 // Starts its own test server (throwaway save in --out) and vite dev client (DEV = __upclass hooks) from --repo, and stops
 // only what it started. Ports 2567/5173/8080/8096/8097/18799/20249 are refused. Writes <out>/results.json.
 import { spawn } from "node:child_process";
@@ -220,6 +220,12 @@ try {
         const r = await ev(`globalThis.__upclassPropPixels ? __upclassPropPixels(${scale}) : "no hook"`).catch((e) => `error ${e.message}`);
         result.pixel.push({ scale, ...(typeof r === "object" && r ? r : { note: r }) });
         log(`pixel ×${scale}: ${typeof r === "object" && r ? `${r.props} props on ${r.width}x${r.height} (${r.covered} px covered) · ${r.diffPixels} px differ (max ${r.maxDiff}) · state left behind: ${r.stateDiffs.length ? r.stateDiffs.join(" ; ") : "same"}` : r}`);
+      }
+      if (args.includes("--detail")) {
+        // each prop on its own, both ways, with the matrix drawImage got (diagnosis for a non-zero result)
+        const d = await ev(`globalThis.__upclassPropPixels ? __upclassPropPixels(1, true) : "no hook"`).catch((e) => `error ${e.message}`);
+        fs.writeFileSync(path.join(OUT, "pixel-detail.json"), JSON.stringify(d, null, 1));
+        log(`pixel detail: ${typeof d === "object" && d ? `${d.differing} of ${d.of} props differ · smoothing ${d.smoothing} ${d.quality} · worst ${d.worst.map((w) => `#${w.index} ${w.diffPixels} px (max ${w.maxDiff})`).join(", ")}` : d}`);
       }
       await send("Emulation.setCPUThrottlingRate", { rate: CPU });
     } else if (p === "walk") await journey("town-01", "meadow-01");

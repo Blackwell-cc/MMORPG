@@ -245,6 +245,32 @@ test("G18.87 pixel check: a prop that draws differently the old way is counted, 
   }
 });
 
+test("G18.87 pixel check: the clock stands still while both pictures are drawn (mill sails turn with performance.now) and runs again after", async () => {
+  const { propPixelCheck } = await import("../src/art/world/prop-pixel-check.ts");
+  const g = globalThis as { document?: unknown };
+  const saved = g.document;
+  g.document = fakeDocument(2, 1);
+  try {
+    const seen: number[] = [];
+    const sails = { y: 0, draw: (ctx: CanvasRenderingContext2D) => {
+      const t = performance.now();
+      seen.push(t);
+      (ctx as unknown as FakeCtx).px.set([Math.floor(t * 1000) % 256, 0, 0, 255], 0);
+    } };
+    const slow = { y: 1, draw: () => { for (const end = Date.now() + 3; Date.now() < end; ); } };
+    const r = propPixelCheck([sails, slow], 2, 1, [1, 0, 0, 1, 0, 0], 1, () => {});
+    assert.equal(seen.length, 2);
+    assert.equal(seen[0], seen[1], "both pictures see the same time");
+    assert.equal(r.diffPixels, 0);
+    assert.ok(Object.hasOwn(Performance.prototype, "now") && !Object.hasOwn(performance, "now"), "performance.now is the real one again");
+    const a = performance.now();
+    for (const end = Date.now() + 2; Date.now() < end; );
+    assert.ok(performance.now() > a);
+  } finally {
+    g.document = saved;
+  }
+});
+
 test("G18.87 counters: a prop in view without its picture counts as waiting (not drawn) for that frame; plans count the frames that planned", () => {
   const art = src("art/world/map-art.ts").replace(/\r\n/g, "\n");
   assert.match(art, /const img = this\.bitmap\(s\.file\);\n    if \(!img\) \{\n      this\.stat\.propsWaiting \+= 1;\n      return;\n    \}\n    this\.stat\.propsDrawn \+= 1;/);
@@ -253,4 +279,11 @@ test("G18.87 counters: a prop in view without its picture counts as waiting (not
   assert.match(art, /propsWaiting: this\.stat\.propsWaiting,\n      plans: this\.stat\.plans,/);
   const world = src("art/world/world.ts");
   assert.match(world, /if \(import\.meta\.env\?\.DEV\) \(globalThis as \{ __upclassPropPixels\?/, "the pixel hook is only in DEV builds");
+});
+
+test("G18.87 props: plain-prop keeps the old scale/translate/flip steps (Chrome rounds setTransform's numbers to float 32: a matrix worked out in JS moved antialiased edges by ±1 in the real page) and only replaces save/restore", () => {
+  const body = src("art/world/plain-prop.ts").replace(/\r\n/g, "\n");
+  assert.match(body, /const m = ctx\.getTransform\(\);\n  if \(unit !== undefined\) ctx\.scale\(unit, unit\);\n  ctx\.translate\(x, y\);\n  if \(flip\) ctx\.scale\(-1, 1\);/);
+  assert.match(body, /ctx\.setTransform\(m\);\n\}/);
+  assert.doesNotMatch(body, /ctx\.save\(\)|ctx\.restore\(\)|m\.e \+/);
 });
