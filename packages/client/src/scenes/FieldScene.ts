@@ -115,6 +115,7 @@ import { ClassPathControl } from "../logic/class-path-control.ts";
 import { ClassPathPage } from "../ui/class-path-page.ts";
 import { classPaths } from "../logic/class-path.ts";
 import { ClassChangeWatch, classGear, classKitGears, jobKeyOf, type ClassRun, type JobKey } from "../logic/class-change.ts";
+import { StandStill } from "../logic/quiet-warm.ts";
 import { ClassChangeTitle } from "../art/world/class-change-title.ts";
 import { NOVICE } from "@upclass/shared/data/novice.ts";
 import { CLASS_CHOICE_LEVEL } from "../logic/novice-choice.ts";
@@ -514,6 +515,8 @@ export class FieldScene extends Phaser.Scene {
   private gearHeld = false;
   /** (G5.91) อาชีพที่เพิ่งเปลี่ยนสดในหน้านี้: ภาพสกิลเตรียมเงียบ ๆ หลังข้อความจาง */
   private liveClass: JobKey | undefined;
+  /** (G5.91) ตัวเรายืนนิ่งอยู่ไหม: ภาพสกิลเตรียมเฉพาะตอนยืน (ชิ้นหนึ่งค้างจอได้ เดินอยู่จะเห็นกระตุก) */
+  private readonly standStill = new StandStill();
   /** (G10.63) ยา HP หมดแล้วบอกให้ขายของที่โทบี้ แล้วซื้อยาที่พริม */
   private readonly potionHint = new PotionHint();
   /** (G15.35) กรอบมอนบนกลางจอ */
@@ -1219,7 +1222,7 @@ export class FieldScene extends Phaser.Scene {
     this.firstUse?.setActive(this.restOpen);
     // (G9.100) ของที่จอโหลดไม่รอ (แผ่นหมวกเมื่อไม่มีใครในแมพสวม) เริ่มเมื่อจอปิดและภาพที่ปล่อยแล้วไหลได้
     setCoverUp(coverUp);
-    this.warmClassArt(!coverUp && picturesFree && !this.lineCalm.fighting(now));
+    this.warmClassArt(!coverUp && picturesFree && !this.lineCalm.fighting(now), this.standStill.still(this.predictor.x, this.predictor.y, now));
     // (G9.80) เสียงจริงโหลดหลังจอแรกเปิด · (G9.80 ต่อ) พร้อมภาพแผนที่ทั้งแมพ (ต้องใช้เสียงก่อนนั้น cue() เริ่มเอง)
     if (picturesFree && !this.soundsStarted) {
       this.soundsStarted = true;
@@ -1594,16 +1597,16 @@ export class FieldScene extends Phaser.Scene {
   }
 
   /**
-   * (G5.91) เตรียมภาพของการเปลี่ยนอาชีพสดทีละชิ้น · free = ไม่มีจอโหลด ภาพของแมพครบ ไม่ได้สู้
-   * ก่อนยืนยัน: ตัวของอาชีพที่เปิดดูอยู่ (อาชีพเดียว) · หลังข้อความจางหมด: ภาพสกิลของอาชีพใหม่
+   * (G5.91) เตรียมภาพของการเปลี่ยนอาชีพสดทีละชิ้น · free = ไม่มีจอโหลด ภาพของแมพครบ ไม่ได้สู้ · still = ตัวเรายืนนิ่ง
+   * ก่อนยืนยัน: ตัวของอาชีพที่เปิดดูอยู่ (อาชีพเดียว) · หลังข้อความจางหมดและยืนนิ่ง: ภาพสกิลของอาชีพใหม่
    */
-  private warmClassArt(free: boolean): void {
+  private warmClassArt(free: boolean, still: boolean): void {
     const sid = this.link.sessionId;
     const me = sid ? this.link.state?.players?.get(sid) : undefined;
     const run = !!sid && !!this.classWatch.run(sid);
     const looking = this.classPathPage?.looking ?? this.novicePanel?.looking;
     if (free && looking && me?.novice && !run) this.classBodyReady(looking, classGear(looking, this.activeGear()));
-    this.firstUse?.quietSkills?.(this.liveClass, free && !!this.liveClass && !run && !this.classTitle?.visible);
+    this.firstUse?.quietSkills?.(this.liveClass, free && still && !!this.liveClass && !run && !this.classTitle?.visible);
   }
 
   /** (G5.91) ขอเปลี่ยนอาชีพ (ทั้งสองหน้าต่าง): กระเป๋าใหม่ถึงก่อนสถานะอาชีพ ชุดบนตัวจึงค้างตั้งแต่ส่ง */

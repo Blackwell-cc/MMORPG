@@ -7,7 +7,7 @@ import { register } from "node:module";
 import { CLASS_ARMS, ITEM } from "@upclass/shared/data/items.ts";
 import { CLASS_FX, ClassChangeWatch, classGear } from "../src/logic/class-change.ts";
 import { WarmQueue, type WarmJob } from "../src/logic/first-use-warm.ts";
-import { BODY_WAIT_MS, QUIET_REST_MS, QuietWarm, SETTLE_FRAMES } from "../src/logic/quiet-warm.ts";
+import { BODY_WAIT_MS, QUIET_REST_MS, QuietWarm, SETTLE_FRAMES, STAND_MS, StandStill } from "../src/logic/quiet-warm.ts";
 
 const src = (p: string): string => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const FRAME = 16;
@@ -124,6 +124,22 @@ test("สกิลของอาชีพใหม่: เริ่มเมื
   assert.equal(r.queue.pending(), 1, "งานมอนของแมพยังรอจอโหลดครั้งหน้า");
 });
 
+test("เดินอยู่ไม่เตรียมสกิล: ต้องยืนนิ่งครบ STAND_MS · ขยับอีก = หยุดทันทีและนับใหม่ · แก้ตำแหน่งไม่ถึงพิกเซลไม่นับ", async () => {
+  const r = rig();
+  const feet = new StandStill();
+  r.quiet.addSkills(Array.from({ length: 40 }, (_, i) => r.job(`s${i}`)));
+  let x = 100;
+  const step = (dx: number) => r.frame(() => { x += dx; r.quiet.skillsOn = feet.still(x, 50, r.state.t); });
+  for (let i = 0; i < 200; i++) assert.equal(await step(2), 0, "กำลังเดิน");
+  const stop = r.state.t;
+  for (let i = 0; i < 300 && r.ran.length < 3; i++) await step(i % 2 ? 0.2 : -0.2);
+  assert.equal(r.ran.length, 3);
+  assert.ok(r.ran[0]!.at - stop >= STAND_MS - FRAME, `เริ่ม ${r.ran[0]!.at - stop} ms หลังหยุด`);
+  for (let i = 0; i < 200; i++) assert.equal(await step(2), 0, "เดินต่อ: หยุดตั้งแต่เฟรมแรก");
+  for (let i = 0; i < 300 && r.ran.length < 4; i++) await step(0);
+  assert.equal(r.ran[3]!.key, "s3", "ทำต่อจากเดิม");
+});
+
 test("ของที่วาดเตรียม: มีชุดอาชีพ = ชุดนั้นทับของเดิม · ยังไม่มี = อาวุธของอาชีพ มือรองว่าง", () => {
   const worn = { body: "top.training-shirt", "right-hand": ITEM.starterSword, "left-hand": "shield.x" } as Parameters<typeof classGear>[1];
   const kit = { CLASS_KITS: { mage: [["right-hand", "staff.x"], ["body", "robe.x"]] } };
@@ -237,10 +253,10 @@ test("ตัวขับจริง: ตัวนักดาบวาดบน
 test("ฉาก: แสงของเรารอตัวที่วาดเตรียม · เตรียมจากหน้าเลือกอาชีพเฉพาะตอนไม่มีจอโหลด · สกิลหลังข้อความจาง", () => {
   const scene = src("scenes/FieldScene.ts");
   assert.match(scene, /\(job\) => this\.classBodyReady\(job, this\.activeGear\(\)\), \(run\) => this\.onClassSwap\(run\)\)/);
-  assert.match(scene, /this\.warmClassArt\(!coverUp && picturesFree && !this\.lineCalm\.fighting\(now\)\);/);
+  assert.match(scene, /this\.warmClassArt\(!coverUp && picturesFree && !this\.lineCalm\.fighting\(now\), this\.standStill\.still\(this\.predictor\.x, this\.predictor\.y, now\)\);/);
   const body = scene.slice(scene.indexOf("private warmClassArt("), scene.indexOf("private sendClassChange("));
   assert.match(body, /if \(free && looking && me\?\.novice && !run\) this\.classBodyReady\(looking, classGear\(looking, this\.activeGear\(\)\)\);/);
-  assert.match(body, /quietSkills\?\.\(this\.liveClass, free && !!this\.liveClass && !run && !this\.classTitle\?\.visible\)/);
+  assert.match(body, /quietSkills\?\.\(this\.liveClass, free && still && !!this\.liveClass && !run && !this\.classTitle\?\.visible\)/);
   // ผู้เล่นคนอื่นไม่รอการวาดเตรียมของเรา
   assert.equal(scene.split("this.classBodyReady(").length, 3);
   // ส่งงานให้การ์ดจอด้วยโค้ดเดียวกับ skill-warmup (ไม่ทำสำเนา)
