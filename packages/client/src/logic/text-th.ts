@@ -110,14 +110,10 @@ export const TH = {
     nothingNear: "ไม่มีใครให้คุยใกล้ ๆ",
     next: "ต่อไป",
     close: "ปิด",
-    closeHint: "E ต่อไป · Esc ปิด",
     boardTitle: "กระดานภารกิจ",
     boardEmpty: "ยังไม่มีภารกิจบนกระดาน",
     boardNote: "ภารกิจใหม่จะติดประกาศที่นี่",
     boardCloseHint: "Esc ปิด",
-    /** v71: ท้ายกล่องบทพูด (ชิป E วางด้วยโค้ดหน้าข้อความ) */
-    dialogHintNext: "ต่อไป　·　Esc ปิด",
-    dialogHintLast: "หรือ Esc ปิด",
     /** v71: หัวรายการบนกระดาน */
     guildName: "กิลด์นักผจญภัย",
     escClose: "Esc ปิด",

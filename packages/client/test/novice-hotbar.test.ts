@@ -110,7 +110,7 @@ test("ฉาก: แถบส่งท่าเดิม พักหายใ�
   assert.match(auto, /mp >= skillMpOf\(id\) \? \[\{id:moveId,reach:skillReach\(move\)\}\]/);
 });
 
-test("ยาเริ่มต้นจากเซิร์ฟเวอร์ (main: HP 5 MP 5) ลงช่อง 7 8 ที่ว่างของแถบที่บันทึกไว้แล้ว · ไม่แทนของผู้เล่น · ชนิดละครั้ง", () => {
+test("ยาเริ่มต้นจากเซิร์ฟเวอร์ ลงช่อง 7 8 ที่ว่างของแถบที่บันทึกไว้แล้ว · ไม่แทนของผู้เล่น · ชนิดละครั้ง", () => {
   const bag = (...ids: string[]) => ids.map((itemTypeId) => ({ itemTypeId, qty: 5 }));
   const store = memory({ "1": skill("warrior.skill1"), "3": item(ITEM.hpPotionM) });
   const h = new HotbarItems(store);

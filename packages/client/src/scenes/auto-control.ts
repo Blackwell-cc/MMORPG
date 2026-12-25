@@ -3,6 +3,7 @@ import type { QuestHunt } from "../logic/quest-hunt.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { equipmentOf, handsAllowCast } from "@upclass/shared/data/equipment.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
+import { isTownDummy } from "@upclass/shared/data/town-dummy.ts";
 import { skillReach } from "@upclass/shared/rules/combat.ts";
 import { skillMoveOf, skillMpOf } from "../logic/novice-tree.ts";
 import { archerRange, rangedTrial } from "@upclass/shared/data/archer.ts";
@@ -85,7 +86,7 @@ export class AutoControl {
   private typesOf(mapId:string, state?:FieldStateLike):string[] {
     if (mapId === FIRST_MAP.id) return [...FIELD_MONSTER_TYPE_IDS];
     const known = new Set<string>();
-    state?.monsters?.forEach(m => known.add(m.typeId));
+    state?.monsters?.forEach(m => { if (!isTownDummy(m)) known.add(m.typeId); });
     // (G18.69) ห้องที่ส่งเฉพาะมอนใกล้ตัว: ชนิดที่อยู่ไกลมาจากจุดเกิดของห้อง
     // (G18.73) จุดเกิดยังไม่มา: เก็บชนิดที่บันทึกไว้ (ไม่ตัดเป้าทั้งรอบล่าและค่าที่บันทึก)
     const sites = this.host.sites?.() ?? [];
@@ -345,7 +346,8 @@ export class AutoControl {
     // (G12.10) มานาไม่พอไม่หยุด: ready ด้านล่างตัดสกิลที่จ่ายมานาไม่ได้ huntOrder จึงตีธรรมดาแทน หรือรอถ้าปิดตีธรรมดา
     const mobs: MonsterView[] = [];
     const drops: (Point & {id:string;gear:boolean})[] = [];
-    state.monsters.forEach((m) => { if (m.mode !== "dead" && m.hp > 0) mobs.push(m); });
+    // (G3.12) หุ่นวัดดาเมจในเมืองไม่ใช่เป้าของ AUTO
+    state.monsters.forEach((m) => { if (m.mode !== "dead" && m.hp > 0 && !isTownDummy(m)) mobs.push(m); });
     state.drops.forEach((d,id)=>{
       if (dropHidden(d,me.id) || dropClaim(d,me.id,serverNow,h.party.partyId()) === "other") return;
       drops.push({id, x:d.x, y:d.y, gear: !!equipmentOf(d.itemTypeId)});

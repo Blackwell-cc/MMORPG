@@ -13,6 +13,7 @@ import {
   FIRST_MAP,
   ROOM_FIELD,
   S2C,
+  type HitEvent,
   type InteractionEvent,
   type InventorySnapshot,
   type QuestEvent,
@@ -21,6 +22,7 @@ import {
 } from "@upclass/shared";
 import { MEADOW_01, TOWN_01, type MapLayout } from "@upclass/shared/data/maps.ts";
 import { NPC_BY_ID, TALK_RANGE } from "@upclass/shared/data/npcs.ts";
+import { TOWN_DUMMY, type DummyRound } from "@upclass/shared/data/town-dummy.ts";
 import { FIRST_STEPS_QUEST } from "@upclass/shared/data/quests.ts";
 import { ROOM_TOWN, TOWN_MAP_ID, TRANSFER_TICKET_MS } from "@upclass/shared/data/world.ts";
 // Exercise first-steps on a server without the replacement tutorial.
@@ -163,7 +165,7 @@ test("เข้าเมือง: แมพ town-01 ไม่มีมอนแ
   const p = await enter(room, "town-key-enter");
   const state = p.sdk.state as any;
   assert.equal(state.mapId, TOWN_MAP_ID);
-  assert.equal(state.monsters.size, 0);
+  assert.deepEqual([...state.monsters.keys()], [TOWN_DUMMY.id], "(G3.12) มีแต่หุ่นวัดดาเมจ ไม่มีมอน");
   assert.equal(state.drops.size, 0);
   assert.deepEqual({ x: p.me().x, y: p.me().y }, SPAWN);
   assert.deepEqual(p.quests[0], { quests: [{ questId: FIRST_STEPS_QUEST.id, progress: 0, goal: 1, completed: false }] });
@@ -352,6 +354,65 @@ test("เมืองไม่มีการต่อสู้: โจมตี
     { requestId: "pick-1", reason: "no-combat" },
   ]);
   await p.sdk.leave();
+});
+
+test("(G3.12) หุ่นวัดดาเมจ: ไกล = no-combat ใกล้ = ตีได้ · สองคนตีพร้อมกันเลขแยกกัน · เปิดหน้าใหม่แล้วตีต่อได้ · ไม่ได้ EXP", async () => {
+  const { room } = await makeTown();
+  const a = await enter(room, "town-dummy-a");
+  const b = await enter(room, "town-dummy-b");
+  const listen = (p: TownPlayer) => {
+    const got = { rounds: [] as DummyRound[], hits: [] as HitEvent[] };
+    p.sdk.onMessage(S2C.dummyMeter, (m: DummyRound) => got.rounds.push(m));
+    p.sdk.onMessage(S2C.hit, (m: HitEvent) => got.hits.push(m));
+    p.sdk.onMessage(S2C.action, () => {});
+    p.sdk.onMessage(S2C.growth, () => {});
+    return got;
+  };
+  const la = listen(a);
+  const lb = listen(b);
+  const swing = async (p: TownPlayer, requestId: string) => {
+    const got = (room as any).waitForMessage(C2S.attack);
+    p.sdk.send(C2S.attack, { requestId, kind: "basic", targetId: TOWN_DUMMY.id, aimX: TOWN_DUMMY.x, aimY: TOWN_DUMMY.y });
+    await got;
+    room.advance(900);
+  };
+  // ยกเลิกการร่ายโดยไม่มีสนาม: ไม่ถูกตัดการเชื่อมต่อ
+  a.sdk.send(C2S.mageCancel, {});
+  const place = (p: TownPlayer, dx: number) => Object.assign(room.state.players.get(p.sessionId)!, { x: TOWN_DUMMY.x + dx, y: TOWN_DUMMY.y });
+  place(a, 500);
+  await swing(a, "far");
+  await until(() => a.rejected.length === 1, "ไกลเกินระยะ");
+  assert.deepEqual(a.rejected, [{ requestId: "far", reason: "no-combat" }]);
+
+  place(a, 90);
+  place(b, -90);
+  await swing(a, "a1");
+  await swing(a, "a2");
+  await swing(b, "b1");
+  await until(() => la.rounds.length === 2 && lb.rounds.length === 1, "ผลรอบของแต่ละคน");
+  assert.deepEqual([la.rounds[1]!.hits, lb.rounds[0]!.hits], [2, 1], "ใครตีใครนับ");
+  await until(() => la.hits.length === 3 && lb.hits.length === 3, "ทั้งสองคนเห็นดาเมจของกันและกัน");
+  assert.equal(la.rounds[1]!.total, la.hits[0]!.damage + la.hits[1]!.damage);
+  const seat = room.state.players.get(a.sessionId)!;
+  assert.deepEqual([seat.exp, seat.level], [0, 1]);
+  assert.equal(room.state.drops.size, 0);
+  assert.equal(room.state.monsters.get(TOWN_DUMMY.id)!.hp, TOWN_DUMMY.shownHp);
+
+  // เปิดหน้าใหม่: ที่เดิม นับรอบใหม่ เดินได้
+  const again = await enter(room, "town-dummy-a");
+  const lc = listen(again);
+  await swing(again, "c1");
+  await until(() => lc.rounds.length === 1, "ตีต่อได้หลังเปิดหน้าใหม่");
+  assert.deepEqual([lc.rounds[0]!.round, lc.rounds[0]!.hits], [1, 1]);
+  const from = at(room, again).x;
+  await walk(room, again, 1, 0, 500);
+  assert.ok(at(room, again).x > from + 60, "เดินต่อได้หลังตีหุ่น");
+
+  // หลุดระหว่างตี: ท่าที่ค้างไม่ทำให้ห้องล้ม
+  b.sdk.send(C2S.attack, { requestId: "b2", kind: "basic", targetId: TOWN_DUMMY.id, aimX: TOWN_DUMMY.x, aimY: TOWN_DUMMY.y });
+  await b.sdk.leave();
+  room.advance(1000);
+  await again.sdk.leave();
 });
 
 test("(G18.30) closingPage in the village: hidden at once, socket dropped by the server, later input ignored, reconnect shows the body again", async () => {

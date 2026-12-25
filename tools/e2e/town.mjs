@@ -3056,10 +3056,13 @@ async function main() {
         await a.key("KeyE");
         await sleep(200);
         const d = await a.town("dialog");
-        if (!d?.open) break;
+        if (!d?.open || d.index === (portrait.lastPage?.index ?? 0)) break;
         portrait.lastPage = d;
         lines.push(d.line);
       }
+      // (G10.70) E ไม่ปิดหน้าคุยแล้ว: ข้อความหมด = ปิดด้วย Esc
+      await a.key("Escape");
+      await sleep(200);
       const closed = !(await a.town("dialog"))?.open;
       // คุยซ้ำ: ส่งใหม่ได้ ภารกิจต้องไม่นับเกิน 1
       await a.key("KeyE");

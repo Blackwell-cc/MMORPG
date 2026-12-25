@@ -448,6 +448,8 @@ export const S2C = {
   feedbackResult: "feedbackResult",
   /** (G18.69 แชมป์ E 23 ธ.ค.) คำตอบของ C2S.monsterSites · จุดเกิดมอนทั้งแมพ · ดู MonsterSitesEvent */
   monsterSitesResult: "monsterSitesResult",
+  /** (G3.12 แชมป์ E 26 ธ.ค.) ผลรอบตีหุ่นวัดดาเมจในเมือง ส่งให้คนตีคนเดียว · ดู DummyRound (data/town-dummy.ts) */
+  dummyMeter: "dummyMeter",
 } as const;
 
 /** พื้นที่ของท่า ใช้วาดวงเตือนและตรวจการโดนฝั่งเซิร์ฟเวอร์ angle เป็นเรเดียน */
