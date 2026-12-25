@@ -1,13 +1,13 @@
 {
-  "updatedAt": "2026-12-25T20:18:21.000Z",
+  "updatedAt": "2026-12-25T22:11:00.000Z",
   "canonicalBranch": "main",
-  "codeCommit": "18266357",
-  "releasedAt": "2026-12-26T03:18:21+07:00",
-  "rollbackCommit": "8b2b5342",
+  "codeCommit": "4e572e54",
+  "releasedAt": "2026-12-26T05:11:00+07:00",
+  "rollbackCommit": "18266357",
   "saveSchema": 14,
   "mapCount": 15,
   "details": "coord/online-version.md",
-  "releaseLog": "coord/mage-rework.md",
+  "releaseLog": "coord/claude-response.md",
   "notes": "The play link and invite codes are not recorded here: this repository is public. Ask the owner. The online game must report this codeCommit in /health.",
   "previousSnapshot": {
     "updatedAt": "2026-12-21T19:53:32.716Z",
