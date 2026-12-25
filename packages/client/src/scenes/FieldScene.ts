@@ -620,6 +620,16 @@ export class FieldScene extends Phaser.Scene {
     // (G15.44 แชมป์) เลขดาเมจไม่เริ่มใต้กรอบ HUD: ฉากส่งกรอบเป็นพิกัดจอ ตัววาดโลกไม่ต้องรู้จัก HUD
     this.world.setNumberKeepOut?.(() => numberKeepOut(this.scale.width, this.scale.height, this.hud.hudPercent?.() ?? 85));
     this.firstUse = r.warm;
+    // (G18.82 รอบ 2 แชมป์) แผนที่และปาร์ตี้เปิดครั้งแรกใต้จอโหลดแรก (ทางเดียวกับปุ่ม M/P) · เปิดแล้วไม่ส่งอะไร ไม่เดินบทสอน
+    //   ปาร์ตี้: เฉพาะเมื่อห้องส่งข้อความปาร์ตี้ได้ (ไม่ได้ = toggleWindow ขึ้นป้าย "ต้องมีเซิร์ฟเวอร์" ค้างหลังจอโหลด)
+    this.firstUse?.setWindows?.({
+      map: { open: () => this.onHudMenu("map"), close: () => this.worldMap?.close(), isOpen: () => !!this.worldMap?.isOpen },
+      party: {
+        open: () => { if (this.link.sendParty && !this.party.windowOpen) this.party.toggleWindow(); },
+        close: () => { if (this.party.windowOpen) this.party.escape(); },
+        isOpen: () => this.party.windowOpen,
+      },
+    });
     if (import.meta.env?.DEV && new URLSearchParams(location.search).get("sight") === "1") {
       this.sightMeter = new ArcherSightMeter();
     }

@@ -14,7 +14,7 @@
 import type Phaser from "phaser";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import type { FirstUseWarmer, HudView } from "../view/renderer.ts";
-import { WindowWarm, windowWarmMode } from "../logic/window-warm.ts";
+import { WindowWarm, windowWarmMode, type SceneWindow, type SceneWindowAction } from "../logic/window-warm.ts";
 import { pictureItems } from "./ui/board-picture.ts";
 import { hushWindowSounds } from "../ui/ui-sounds.ts";
 import { firstWarmMode, firstWarmOff, warmFrameJobs, WARM_FRAME_JOBS, WARM_FRAME_MS, warmClassOf, warmMonsterTypes, WarmQueue, type WarmClass, type WarmJob, type WarmMode } from "../logic/first-use-warm.ts";
@@ -507,7 +507,7 @@ const POST_RENDER = "postrender";
  * (G18.82) หน้าต่างของ HUD เปิดใต้จอโหลดแรกได้ไหม (กดปุ่มเมนู + ตรวจว่าเปิดอยู่) · ไม่มี = ไม่เตรียมหน้าต่าง
  * thin: #arrival (จอโหลดแรก) โปร่ง 0.1% เฉพาะเฟรมที่หน้าต่างเปิด (?winwarm=thin)
  */
-function windowWarm(hud: Pick<HudView, "pressShortcut" | "windowOpen"> | undefined): WindowWarm | undefined {
+function windowWarm(hud: Pick<HudView, "pressShortcut" | "windowOpen"> | undefined, extra: () => Partial<Record<SceneWindowAction, SceneWindow>>): WindowWarm | undefined {
   const press = hud?.pressShortcut?.bind(hud);
   const open = hud?.windowOpen?.bind(hud);
   if (!press || !open || typeof location === "undefined") return undefined;
@@ -520,6 +520,7 @@ function windowWarm(hud: Pick<HudView, "pressShortcut" | "windowOpen"> | undefin
         return p.done >= p.total;
       },
       hush: () => hushWindowSounds(500),
+      extra,
       thin: (on) => {
         const cover = document.querySelector<HTMLElement>("#arrival");
         if (cover) cover.style.opacity = on ? "0.999" : "";
@@ -537,13 +538,22 @@ export function createFirstUseWarm(scene: Phaser.Scene, hud?: Pick<HudView, "pre
   const queue = new WarmQueue<WarmStage>();
   let active = false;
   let img: WorldImages | undefined;
-  const win = off ? undefined : windowWarm(hud);
-  if (import.meta.env?.DEV) Object.assign(globalThis, { __upclassFirstUse: { stat: queue.stat, items: () => queue.items(), off, mode, frameJobs, win } });
+  let sceneWindows: Partial<Record<SceneWindowAction, SceneWindow>> = {};
+  const win = off ? undefined : windowWarm(hud, () => sceneWindows);
+  if (import.meta.env?.DEV) Object.assign(globalThis, { __upclassFirstUse: { stat: queue.stat, items: () => queue.items(), runs: queue.runs, off, mode, frameJobs, win } });
   const worldCanvas = (): HTMLCanvasElement | null => {
     const host = scene.game.canvas?.parentElement ?? document;
     return host.querySelector<HTMLCanvasElement>("canvas.art-world");
   };
+  // (G18.80 รอบ 3) ความยาวเฟรมหลังงานแต่ละชิ้น: เทียบว่างานไหนแพง/ไม่ได้สร้างอะไรใหม่ (__upclassFirstUse.runs)
+  let lastAt = 0;
+  let lastFrom = 0;
+  let lastTo = 0;
   const onPostRender = (): void => {
+    const t = performance.now();
+    if (lastTo > lastFrom && lastAt > 0) for (let i = lastFrom; i < lastTo; i++) queue.runs[i]!.frameMs = Math.round(t - lastAt);
+    lastFrom = lastTo = queue.runs.length;
+    lastAt = t;
     win?.frame(active);
     if (!active || queue.pending() === 0) return;
     const cv = worldCanvas();
@@ -557,6 +567,7 @@ export function createFirstUseWarm(scene: Phaser.Scene, hud?: Pick<HudView, "pre
     ctx.setTransform(s, 0, 0, s, cv.width / 2, cv.height / 2);
     try {
       queue.step({ ctx, now: performance.now() / 1000 }, () => performance.now(), WARM_FRAME_MS, frameJobs);
+      lastTo = queue.runs.length;
     } finally {
       ctx.restore();
     }
@@ -593,6 +604,9 @@ export function createFirstUseWarm(scene: Phaser.Scene, hud?: Pick<HudView, "pre
     },
     setActive(on) {
       active = on && !off;
+    },
+    setWindows(windows) {
+      sceneWindows = windows;
     },
     destroy() {
       active = false;

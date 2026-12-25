@@ -12,7 +12,7 @@
 //   w3. จอโหลดหายแล้วกด W A S D และเลข 1 ได้ทันทีโดยไม่คลิกก่อน (ไม่มีช่องค้นหาหรือหน้าต่างค้างโฟกัส · ตัวละครเดิน)
 //   w4. บทสอน Novice ยังเริ่มขั้น 1/7 · ป้ายแต้ม (สเตตัส/สกิล) ยังตรงกับแต้มที่มี
 //   w5. เปิดกระเป๋า (I) และหน้าต่างสกิล (K) ครั้งแรกจริง: ของในกระเป๋าตรงกับของจริง ตัวเลขตัวละครและแต้มสกิลตรงกับครั้งที่สอง
-//   w6. ตัวเตรียมทำครบ (เปิดจริงทั้งสองหน้าต่าง) หรือปิดไว้ (--winwarm 0) · ไม่มี error ในหน้าเว็บ
+//   w6. ตัวเตรียมทำครบ (เปิดจริง กระเป๋า สกิล แผนที่ ปาร์ตี้ · รอบ 2) หรือปิดไว้ (--winwarm 0) · ไม่มี error ในหน้าเว็บ
 // ผล: <out>/window-warm-check.json · ภาพ <out>/*.png · ออก 1 ถ้ามีข้อไม่ผ่าน
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -97,7 +97,7 @@ const WATCH = `(() => {
       if (play) { sc.uiSound = (k) => { w.sounds.push({ k, t: Math.round(performance.now()), real: w.real, cover: !!document.querySelector("#arrival") }); return play(k); }; w.hooked = true; }
     }
     let open = false;
-    try { open = !!sc?.hud?.windowOpen?.(); } catch {}
+    try { open = !!sc?.hud?.windowOpen?.() || !!sc?.worldMap?.isOpen || !!sc?.party?.windowOpen; } catch {}
     const v88 = document.querySelector(".d2.v88");
     const domOpen = !!v88 && !v88.hidden && [...v88.querySelectorAll(".d2-panel")].some((p) => !p.hidden);
     const ph = globalThis.__upclassFirstUse?.win?.phase;
@@ -282,7 +282,7 @@ async function register(page) {
   return untilPath(page, "เข้าเกม", /^\/\?.*entry=1/, 30_000);
 }
 
-const KEYS = { W: ["KeyW", "w", 87], A: ["KeyA", "a", 65], S: ["KeyS", "s", 83], D: ["KeyD", "d", 68], ONE: ["Digit1", "1", 49], I: ["KeyI", "i", 73], K: ["KeyK", "k", 75], ESC: ["Escape", "Escape", 27] };
+const KEYS = { M: ["KeyM", "m", 77], P: ["KeyP", "p", 80], W: ["KeyW", "w", 87], A: ["KeyA", "a", 65], S: ["KeyS", "s", 83], D: ["KeyD", "d", 68], ONE: ["Digit1", "1", 49], I: ["KeyI", "i", 73], K: ["KeyK", "k", 75], ESC: ["Escape", "Escape", 27] };
 const pos = (page) => page.read("(() => { const p = __upclass.predicted(); return p ? { x: Math.round(p.x), y: Math.round(p.y) } : false; })()");
 const tut = (page) =>
   page.read("(() => { const r = __upclass.tutorial()?.read(); const e = r?.event; return e ? { step: e.step, i: e.stepIndex, n: e.totalSteps, mark: r.mark ?? '' } : false; })()");
@@ -385,10 +385,21 @@ try {
   const sk2 = await shownSkills(page);
   await page.key(...KEYS.K);
   await sleep(600);
+  // (รอบ 2) แผนที่และปาร์ตี้: เปิดจริงครั้งแรกได้ แสดงแมพที่อยู่ ปิดด้วย Esc ได้
+  const mp = {};
+  for (const [k, expr] of [["M", "!!__upclass.scene.worldMap?.isOpen"], ["P", "!!__upclass.scene.party?.windowOpen"]]) {
+    await page.key(...KEYS[k]);
+    await sleep(1000);
+    const on = await page.eval(expr);
+    if (k === "M") shots.push(await page.shot("real-M-1"));
+    await page.key(...KEYS.ESC);
+    await sleep(700);
+    mp[k] = { opened: on, closed: !(await page.eval(expr)) };
+  }
   check("w5", "เปิดกระเป๋าและหน้าต่างสกิลครั้งแรกจริง: ของตรงกับของจริง ตัวละครและแต้มสกิลตรงกับครั้งที่สอง",
     !!bag1 && sameItems(bag1.items, truth) && bag1.character === bag2?.character && bag1.wallet === bag2?.wallet && closedI &&
-      !!sk1 && sk1.points === sk2?.points && sk1.lines === sk2?.lines,
-    { truth, bag1, bagSame: bag1?.character === bag2?.character, skills1: sk1, skillsSame: sk1?.points === sk2?.points && sk1?.lines === sk2?.lines });
+      !!sk1 && sk1.points === sk2?.points && sk1.lines === sk2?.lines && mp.M.opened && mp.M.closed && mp.P.opened && mp.P.closed,
+    { truth, bag1, bagSame: bag1?.character === bag2?.character, skills1: sk1, skillsSame: sk1?.points === sk2?.points && sk1?.lines === sk2?.lines, mapParty: mp });
 
   // w1 w2 w6
   const w = await page.eval("globalThis.__wwc");
@@ -399,8 +410,8 @@ try {
   check("w2", "ไม่มีเสียงเปิด/ปิดหน้าต่างก่อนผู้เล่นกด · กดจริงมีเสียง", early.length === 0 && w.sounds.some((s) => s.real && s.k === "uiOpen"),
     { early, real: w.sounds.filter((s) => s.real).map((s) => s.k) });
   const opened = (fu?.log ?? []).filter((l) => l.opened).map((l) => l.action);
-  const warmOk = MODE === "0" ? opened.length === 0 : opened.includes("bag") && opened.includes("skills") && fu?.stopped === "";
-  check("w6", `ตัวเตรียม (${MODE}) ${MODE === "0" ? "ไม่เปิดหน้าต่าง" : "เปิดครบทั้งสองหน้าต่าง"} · ไม่มี error ในหน้าเว็บ`, warmOk && page.errors.length === 0, { warm: fu, errors: page.errors.slice(0, 5) });
+  const warmOk = MODE === "0" ? opened.length === 0 : ["bag", "skills", "map", "party"].every((a) => opened.includes(a)) && fu?.stopped === "";
+  check("w6", `ตัวเตรียม (${MODE}) ${MODE === "0" ? "ไม่เปิดหน้าต่าง" : "เปิดครบ กระเป๋า สกิล แผนที่ ปาร์ตี้"} · ไม่มี error ในหน้าเว็บ`, warmOk && page.errors.length === 0, { warm: fu, errors: page.errors.slice(0, 5) });
 } catch (err) {
   await page.shot("fail").catch(() => undefined);
   check("run", "รันจบ", false, String(err?.stack ?? err).slice(0, 500));

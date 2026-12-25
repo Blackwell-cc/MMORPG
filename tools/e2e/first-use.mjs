@@ -442,7 +442,7 @@ async function oneRun(run) {
     if (loadTrace) writeTrace(path.join(OUT, `trace-load-r${run}.json`), await stopTrace(loadTrace));
     const gpu = await a.eval(GPU_NAME).catch((e) => ({ error: String(e).slice(0, 120) }));
     log(`รอบ ${run}: การ์ดจอ ${gpu.renderer ?? JSON.stringify(gpu)}${gpu.emulated ? " (ตัวจำลอง: ตัวเลขฝั่งการ์ดจอใช้แทนเครื่องผู้เล่นไม่ได้)" : ""}`);
-    const warm = await a.eval("globalThis.__upclassFirstUse ? { off: __upclassFirstUse.off, items: __upclassFirstUse.items(), stat: __upclassFirstUse.stat } : null");
+    const warm = await a.eval("globalThis.__upclassFirstUse ? { off: __upclassFirstUse.off, items: __upclassFirstUse.items(), stat: __upclassFirstUse.stat, runs: __upclassFirstUse.runs ?? null } : null");
     log(`รอบ ${run}: จอโหลด ${(loadMs / 1000).toFixed(1)} วินาที · เตรียม ${warm ? (warm.off ? "ปิด" : `${warm.stat.done} ชิ้น ${r1(warm.stat.mainMs)} ms นานสุด ${warm.stat.worstKey} ${r1(warm.stat.worstMs)} ms · พัง ${warm.stat.errors}`) : "ไม่มีข้อมูล (ไม่ใช่ Vite dev?)"}`);
     await a.eval(RECORDER);
     const job = await a.read("(() => { const sc = __upclass.scene; const me = sc.link.state?.players?.get(sc.link.sessionId); return me?.archerTrial ? \"archer-trial\" : me?.mageTrial ? \"mage-trial\" : sc.growthJob ?? null; })()");

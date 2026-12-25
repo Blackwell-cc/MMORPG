@@ -128,6 +128,18 @@ test("(G18.80 รอบ 3) งาน plain ชิ้นที่สองใน�
   assert.deepEqual(withPlainPass([{ key: "x", run: () => {} }], "joined").map((j) => j.pass), ["alone"]);
 });
 
+test("(G18.80 รอบ 3) คิวจดงานที่ทำตามลำดับพร้อมเวลา (ไว้จัดอันดับงานแพง) · ตัวขับใส่ความยาวเฟรมถัดไป", () => {
+  const q = new WarmQueue<string>();
+  q.add([{ key: "a", run: () => {} }, { key: "b", run: () => {} }]);
+  q.step("f", clock(1));
+  q.step("f", clock(1));
+  assert.deepEqual(q.runs.map((r) => r.key), ["a", "b"]);
+  assert.ok(q.runs.every((r) => typeof r.ms === "number"));
+  const drv = src("art/first-use-warm.ts");
+  assert.match(drv, /queue\.runs\[i\]!\.frameMs = Math\.round\(t - lastAt\)/);
+  assert.match(drv, /runs: queue\.runs/);
+});
+
 test("คิว: งบเวลาหมดหยุดในเฟรมนั้น (ทำอย่างน้อย 1 ชิ้นเสมอ)", () => {
   const q = new WarmQueue<number>();
   let n = 0;

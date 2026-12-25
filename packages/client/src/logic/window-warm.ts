@@ -5,9 +5,18 @@
 //   - รอภาพของหน้าต่างมาครบก่อน (หน้าต่างที่ไม่มีภาพได้ pipeline ไม่ครบ) · รอนานเกินไม่รอ
 //   - ปิดด้วยปุ่มเดิมเฉพาะเมื่อหน้าต่างเปิดอยู่จริง (กดซ้ำตอนไม่ได้เปิด = เปิดค้าง) · จอโหลดหายกลางทาง = ปิดคืนทันที
 //   - Mage: หน้าต่างสกิลของ Mage อยู่นอก HUD (ตรวจว่าเปิดอยู่ไม่ได้) จึงเตรียมเฉพาะกระเป๋า
+//   - (G18.82 รอบ 2) แผนที่ (M) และปาร์ตี้ (P) เปิดครั้งแรกค้าง 102–121 ms: ฉากส่งตัวเปิด/ปิด/ตรวจมาให้ (extra) เพราะไม่ได้อยู่ใน HUD
+//     เปิดแล้วไม่ส่งอะไรไปเซิร์ฟเวอร์ ไม่เดินบทสอน ไม่จดว่าเห็น ไม่จับโฟกัส · ไม่มีตัวเปิด (เช่นเซิร์ฟเวอร์ไม่มีปาร์ตี้) = ข้าม
 import type { RestItems } from "./entry-rest.ts";
 
-export type WindowWarmAction = "bag" | "skills";
+export type WindowWarmAction = "bag" | "skills" | "map" | "party";
+export type SceneWindowAction = "map" | "party";
+/** หน้าต่างของฉาก (ไม่ได้อยู่ใน HUD): เปิด ปิด และเปิดอยู่ไหม */
+export interface SceneWindow {
+  open(): void;
+  close(): void;
+  isOpen(): boolean;
+}
 /** ?winwarm=0 ปิด (วัดเทียบ) · ค่าเริ่ม under = เปิดใต้จอโหลด · thin = จอโหลดโปร่ง 0.1% ระหว่างนั้น (Chrome ไม่ข้ามของที่จอทึบบัง) */
 export type WindowWarmMode = "off" | "under" | "thin";
 export function windowWarmMode(search: string): WindowWarmMode {
@@ -22,7 +31,7 @@ export const WINDOW_WAIT_FRAMES = 240;
 
 export interface WindowWarmDeps {
   /** กดปุ่มเมนูเดียวกับผู้เล่น (สลับเปิด/ปิด) */
-  press(action: WindowWarmAction): void;
+  press(action: "bag" | "skills"): void;
   /** มีหน้าต่างของ HUD เปิดอยู่ไหม */
   anyOpen(): boolean;
   /** ภาพของหน้าต่างมาครบแล้ว */
@@ -31,6 +40,8 @@ export interface WindowWarmDeps {
   thin?(on: boolean): void;
   /** เงียบเสียงเปิด/ปิดหน้าต่าง (เรียกก่อนกดทุกครั้ง: ผู้เล่นไม่ได้กด) */
   hush?(): void;
+  /** (รอบ 2) หน้าต่างของฉาก อ่านตอนเริ่ม (ฉากส่งมาทีหลังได้) */
+  extra?(): Partial<Record<SceneWindowAction, SceneWindow>>;
 }
 
 export interface WindowWarmLog {
@@ -92,19 +103,23 @@ export class WindowWarm {
     }
     this.wasActive = true;
     if (!this.planned) return;
-    this.steps ??= this.cls && this.cls !== "mage" ? ["bag", "skills"] : ["bag"];
+    if (!this.steps) {
+      const extra = this.deps.extra?.() ?? {};
+      this.steps = this.cls && this.cls !== "mage" ? ["bag", "skills"] : ["bag"];
+      for (const a of ["map", "party"] as const) if (extra[a]) this.steps.push(a);
+    }
     const action = this.steps[0];
     if (!action) return this.finish("");
     if (s.kind === "wait") {
-      if (!this.deps.picturesReady() || this.deps.anyOpen()) {
+      if (!this.deps.picturesReady() || this.anyOpen()) {
         s.frames++;
         if (s.frames > WINDOW_WAIT_FRAMES) this.finish("timeout");
         return;
       }
       this.deps.thin?.(this.mode === "thin");
       this.deps.hush?.();
-      this.deps.press(action);
-      this.state = { kind: "open", frames: 0, opened: this.deps.anyOpen(), waited: s.frames };
+      this.openOne(action);
+      this.state = { kind: "open", frames: 0, opened: this.isOpen(action), waited: s.frames };
       return;
     }
     s.frames++;
@@ -118,11 +133,40 @@ export class WindowWarm {
 
   private close(s: { opened: boolean }): void {
     const action = this.steps?.[0];
-    if (action && s.opened && this.deps.anyOpen()) {
+    if (action && s.opened && this.isOpen(action)) {
       this.deps.hush?.();
-      this.deps.press(action);
+      this.closeOne(action);
     }
     this.deps.thin?.(false);
+  }
+
+  private scene(action: WindowWarmAction): SceneWindow | undefined {
+    return action === "map" || action === "party" ? this.deps.extra?.()[action] : undefined;
+  }
+
+  private openOne(action: WindowWarmAction): void {
+    const w = this.scene(action);
+    if (w) w.open();
+    else if (action === "bag" || action === "skills") this.deps.press(action);
+  }
+
+  private closeOne(action: WindowWarmAction): void {
+    const w = this.scene(action);
+    if (w) w.close();
+    else if (action === "bag" || action === "skills") this.deps.press(action);
+  }
+
+  private isOpen(action: WindowWarmAction): boolean {
+    const w = this.scene(action);
+    if (w) return w.isOpen();
+    return action === "bag" || action === "skills" ? this.deps.anyOpen() : false;
+  }
+
+  /** มีหน้าต่างใดเปิดอยู่ (ของ HUD หรือของฉาก): รอ ไม่แตะ */
+  private anyOpen(): boolean {
+    if (this.deps.anyOpen()) return true;
+    const extra = this.deps.extra?.() ?? {};
+    return Object.values(extra).some((w) => w?.isOpen());
   }
 
   private finish(why: "" | "cover" | "timeout"): void {
