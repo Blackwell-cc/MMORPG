@@ -20,6 +20,8 @@ const opt = (name, fallback) => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 && args[i + 1] && !args[i + 1].startsWith("--") ? args[i + 1] : fallback;
 };
+const PIXELS_JS = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "pixel-diff-page.js"), "utf8");
+const flag = (name) => args.includes(`--${name}`);
 const [W, H] = opt("size", "1366x768").split("x").map(Number);
 const DPR = Number(opt("dpr", "1"));
 const ZOOM = opt("zoom", "");
@@ -216,7 +218,7 @@ const SETUP = `(async () => {
     im("/src/art/world/boot-cache.ts"), im("/src/art/world/warrior-kit.ts"), im("/src/art/world/character-look.ts"),
     im("/src/art/world/codex/warrior-v99g/warrior-gait-v99c/gait.mjs"), im("/src/art/world/codex/warrior-v99g/warrior-rig-v99b/motion.mjs"),
     im("/src/art/world/codex/warrior-v99g/warrior-play-v99f/poses.mjs"), im("/src/art/world/warrior-rig.ts"), im("/src/art/world/units.ts"),
-    im("/src/art/hud/hotbar-pixels.ts")]);
+    Promise.resolve(new Function(${JSON.stringify(PIXELS_JS)} + ";return { diffImages, zoomPair };")())]);
   const w = __upclass.scene.world, art = w.img, me = [...w.players.values()].find((p) => p.isSelf);
   if (!art || !me) return { error: "ยังไม่มีภาพหรือตัวละคร" };
   const zoom = ${ZOOM ? Number(ZOOM) : "__upclass.scene.cameras.main.zoom"};
