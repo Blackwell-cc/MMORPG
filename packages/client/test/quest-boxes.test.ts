@@ -136,9 +136,9 @@ test("G10.67 only the box being walked for shows stop; another box switches to i
 
 test("G10.67 the scene gives each quest walk its owner and puts the button on its own line", () => {
   const f = read("../src/scenes/FieldScene.ts");
-  assert.match(f, /walking: \(\) => this\.questNav\.isWalking\("tutorial"\),\n\s*onNavigate: \(\) => this\.questNav\.take\("tutorial"\)/);
-  assert.match(f, /navigate:p=>\{this\.questNav\.take\("main"\);this\.navigateMainQuest\(p\);\}/);
-  assert.match(f, /navigate:p=>\{this\.questNav\.take\("class"\);this\.navigateMainQuest\(p\);\}/);
+  assert.match(f, /walking: \(\) => this\.questNav\.isWalking\("tutorial"\),\n\s*onNavigate: \(\) => this\.beginQuestWalk\("tutorial"\)/);
+  assert.match(f, /navigate:p=>\{this\.beginQuestWalk\("main"\);this\.navigateMainQuest\(p\);\}/);
+  assert.match(f, /navigate:p=>\{this\.beginQuestWalk\("class"\);this\.navigateMainQuest\(p\);\}/);
   assert.match(f, /this\.questNav\.tick\(\);\n\s*this\.hud\.setQuests\?\.\(this\.questTrackerLines\(\)\);/);
   assert.doesNotMatch(f, /setQuestGuide/, "ปุ่มเดียวใต้ทุกเควสแบบเดิมไม่มีแล้ว");
 });
@@ -149,6 +149,17 @@ test("G10.67 waiting at a gate: moving, a dialog, falling or a new trip from the
   assert.match(body("controlDir"), /if \(pressed \|\| tapped \|\| click \|\| mapClick \|\| talked \|\| pose\.kind !== "alive"\) this\.dropGateWalk\(\);/);
   // เดิมไม่ยกเลิก: ห้องย้ายแมพแล้วเควสพาเดินต่อ แย่งกับการเดินทางที่เพิ่งสั่ง
   assert.match(body("beginJourney"), /this\.dropGateWalk\(\);[\s\S]*this\.walkToGate\(\);/);
+});
+
+test("G10.67 navigate on any quest box takes control like a right click: AUTO, a map trip and party follow end first", () => {
+  const f = read("../src/scenes/FieldScene.ts");
+  const at = f.indexOf("  private beginQuestWalk(");
+  // เดิม AUTO สั่งเดินทับภายใน 140 ms ปุ่มเหมือนไม่ทำงาน · ติดตามสมาชิกอยู่ = ถึงที่หมายแล้วเดินกลับไปหาสมาชิก
+  assert.match(f.slice(at, f.indexOf("\n  }\n", at)),
+    /this\.cancelJourney\(\);\s*this\.auto\.stop\("กลับมาควบคุมเอง"\);\s*this\.party\.ownMove\(\);\s*this\.followSteering=false;\s*this\.questNav\.take\(owner\);/);
+  assert.equal(f.split("this.questNav.take(").length - 1, 1, "ทุกกล่องเริ่มนำทางผ่าน beginQuestWalk");
+  // บทสอน: ยึดการควบคุมก่อนเริ่มเดิน (หลังเริ่มแล้ว การหยุด AUTO จะยกเลิกการเดินนี้เอง)
+  assert.match(read("../src/scenes/tutorial-control.ts"), /this\.deps\.onNavigate\?\.\(\);\s*const ok = walk\.startAutoWalk\(target\);/);
 });
 
 test("G10.67 a changed button or number redraws the boxes; a new press handler alone does not", () => {
