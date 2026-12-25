@@ -7,7 +7,7 @@ import { WARRIOR_BASIC_COMBO, WARRIOR_BASH, WARRIOR_STORM, WARRIOR_THRUST, WARRI
 import { makeAction, WarriorView } from "../src/art/world/warrior.ts";
 import { RIG_ON, type RigArt } from "../src/art/world/warrior-rig.ts";
 import { NULL_CTX, isNullCanvas } from "../src/art/world/null-canvas.ts";
-import { BODY_REACH, boxOutside, LEVEL_UP_PAINT_S, outsideView, reachOf } from "../src/art/world/player-reach.ts";
+import { BODY_REACH, boxOutside, LEVEL_UP_PAINT_S, LEVEL_UP_REACH, outsideView, reachOf, STRIKE_REACH } from "../src/art/world/player-reach.ts";
 import { toDemo, toWorld } from "../src/art/world/units.ts";
 
 globalThis.Path2D ??= class { moveTo() {} lineTo() {} bezierCurveTo() {} quadraticCurveTo() {} arc() {} ellipse() {} closePath() {} rect() {} addPath() {} } as unknown as typeof Path2D;
@@ -160,7 +160,7 @@ test("โครง V99g บน canvas เปล่า: หยุดหลัง�
 });
 
 /** 30 คน: ตัวเราตรงกลาง 4 คนในจอ 25 คนนอกจอรอบด้าน (เกินขอบเผื่อ) */
-test("30 คน 25 คนนอกจอ: วาด 5 (ตัวเรา + 4) · คนที่เท้าอยู่นอกจอแต่ตัวยื่นเข้ามายังวาด · ตัวเรา เลเวลอัป สกิลที่เล่นอยู่วาดเสมอ", () => {
+test("30 คน 25 คนนอกจอ: วาด 5 (ตัวเรา + 4) · คนที่เท้าอยู่นอกจอแต่ตัวยื่นเข้ามายังวาด · ตัวเราวาดเสมอ · สกิลที่เล่นอยู่และแสงเลเวลอัปเอื้อมไกลกว่าตัว", () => {
   const view = { x: 1000, y: 800, width: 1366 / 1.5, height: 768 / 1.5 };
   const cx = toDemo(view.x + view.width / 2);
   const cy = toDemo(view.y + view.height / 2);
@@ -177,13 +177,39 @@ test("30 คน 25 คนนอกจอ: วาด 5 (ตัวเรา + 4) �
     outsideView(p.x, p.y, reachOf({ self: !!p.self, levelUpAge: extra.levelUpAge ?? 99, strike: !!extra.strike }), view);
   assert.equal(players.filter((p) => !out(p)).length, 5);
   assert.equal(out({ x: cx + 99999, y: cy, self: true }), false, "ตัวเราวาดเสมอ");
-  assert.equal(out(players[10]!, { levelUpAge: LEVEL_UP_PAINT_S - 0.01 }), false);
-  assert.equal(out(players[10]!, { levelUpAge: LEVEL_UP_PAINT_S + 0.01 }), true);
-  assert.equal(out(players[10]!, { strike: true }), false);
+  // (G18.92) สกิลที่วาดกับตัวและแสงเลเวลอัป: ระยะเอื้อมยาวกว่าตัว แต่ไม่ใช่วาดเสมอ
+  const nearRight = { x: right + BODY_REACH.side + 20, y: cy };
+  assert.equal(out(nearRight), true, "ตัวไม่แตะจอ");
+  assert.equal(out(nearRight, { strike: true }), false, "สกิลยื่นเข้าจอ");
+  assert.equal(out({ x: right + STRIKE_REACH.side + 1, y: cy }, { strike: true }), true);
+  assert.equal(out({ x: left - STRIKE_REACH.side + 1, y: cy }, { strike: true }), false);
+  const below = { x: cx, y: bottom + BODY_REACH.up + 200 };
+  assert.equal(out(below), true);
+  assert.equal(out(below, { levelUpAge: LEVEL_UP_PAINT_S - 0.01 }), false, "แสงจากฟ้ายื่นเข้าจอ");
+  assert.equal(out(below, { levelUpAge: LEVEL_UP_PAINT_S + 0.01 }), true, "แสงหมดแล้ว");
+  assert.equal(out({ x: cx, y: bottom + LEVEL_UP_REACH.up + 1 }, { levelUpAge: 0 }), true);
+  assert.equal(out({ x: cx, y: top - LEVEL_UP_REACH.down - 1 }, { levelUpAge: 0 }), true);
+  assert.equal(out(players[10]!, { strike: true, levelUpAge: 0 }), true, "ไกลเกินทุกระยะ");
   // ซูม 100% และ 150% ใช้ขอบเผื่อในหน่วยโลกเดียวกัน (ภาพตัวโตตามซูมพร้อมกล้อง)
   const wide = { ...view, width: 1366, height: 768 };
   assert.equal(outsideView(toDemo(wide.x + wide.width) + BODY_REACH.side - 1, cy, BODY_REACH, wide), false);
   assert.equal(outsideView(toDemo(wide.x + wide.width) + BODY_REACH.side + 1, cy, BODY_REACH, wide), true);
+});
+
+test("(G18.92) ระยะเอื้อมของสกิลและแสงเลเวลอัปครอบกรอบที่วัดได้พร้อมเผื่อ · ระยะรวมคิดไว้ก่อน (ไม่สร้างวัตถุทุกเฟรม)", () => {
+  // กรอบมากสุดที่วาดจริง หน่วยเดโม: สกิลทุกท่าของนักรบและมือใหม่ (player-reach.mjs หมวด strike:*) · แสงเลเวลอัปตามรูปของ paintAscension
+  const strike = { side: 177.1, up: 213, down: 53.8 };
+  const light = { side: 110, up: 673, down: 110 };
+  for (const [name, measured, state] of [["strike", strike, { strike: true, levelUpAge: 99 }], ["levelUp", light, { strike: false, levelUpAge: 0 }]] as const) {
+    const reach = reachOf({ self: false, ...state })!;
+    for (const key of ["side", "up", "down"] as const) assert.ok(reach[key] >= measured[key] * 1.04 + 5, `${name} ${key} ${reach[key]} ครอบ ${measured[key]}`);
+  }
+  for (const state of [{ strike: true, levelUpAge: 99 }, { strike: false, levelUpAge: 0 }, { strike: true, levelUpAge: 0 }, { strike: false, levelUpAge: 99 }]) {
+    assert.equal(reachOf({ self: false, ...state }), reachOf({ self: false, ...state }));
+    const r = reachOf({ self: false, ...state })!;
+    for (const key of ["side", "up", "down"] as const) assert.ok(r[key] >= BODY_REACH[key], "ไม่เล็กกว่าตัว");
+  }
+  assert.equal(reachOf({ self: false, strike: false, levelUpAge: 99 }), BODY_REACH);
 });
 
 test("ป้ายชื่อ: คัดด้วยกรอบป้ายเอง (ยกแล้ว) เผื่อขอบ · แตะกล้องนิดเดียวยังวาด", () => {
@@ -209,4 +235,6 @@ test("ต่อสายใน world.ts: คัดครั้งเดียว
   assert.match(world, /const out = new Set<WarriorView>\(\);\r?\n\s+if \(this\.cullPlayers\) for \(const p of this\.players\.values\(\)\) \{/);
   // ตัวเลือกคนที่ข้าม: ตัวเราวาดเสมอ (reachOf) · แสงเลเวลอัปนับเหมือน drawLevelUp
   assert.match(world, /reachOf\(\{ self: p\.isSelf, levelUpAge: now - p\.levelUpAt \+ SKY_START, strike: p\.rig\.strikeLive\(now\) \}\)/);
+  // (G18.92) แสงเลเวลอัปของคนนอกจอ: ตัววาดชุด loot ผูกกับ canvas ของโลก ต้องข้ามก่อนเรียก (ไม่วาดลงจอจริงผิดที่)
+  assert.match(world, /if \(t > 1\.5\) return;\r?\n[^\n]*\r?\n\s+if \(isNullCanvas\(ctx\)\) return;\r?\n\s+const \{ glow, star, poly, label \} = this\.loot;/);
 });

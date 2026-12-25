@@ -22,20 +22,42 @@ export const BODY_REACH: PlayerReach = { side: 160, up: 260, down: 60 };
 export interface ReachState {
   /** ตัวเรา: วาดเสมอ */
   self: boolean;
-  /** วินาทีนับจากเลเวลอัป (แสงลงจากฟ้าสูงเกินจอ: วาดเสมอช่วงนี้) */
+  /** วินาทีนับจากเลเวลอัป (ช่วงแสงลงจากฟ้า: ใช้ LEVEL_UP_REACH) */
   levelUpAge: number;
-  /** สกิลที่วาดกับตัว (warrior-strikes) ยังเล่นอยู่ */
+  /** สกิลที่วาดกับตัว (warrior-strikes) ยังเล่นอยู่ (ใช้ STRIKE_REACH) */
   strike: boolean;
 }
 
 /** ช่วงแสงเลเวลอัปที่ตัววาดยังวาด (drawLevelUp: t > 1.5 ไม่วาด · t = อายุ + SKY_START) */
 export const LEVEL_UP_PAINT_S = 1.5;
 
-/** ระยะเอื้อมของผู้เล่นตอนนี้ · undefined = วาดเสมอ */
+/**
+ * (G18.92) สกิลที่วาดกับตัว (warrior-strikes: นักรบและมือใหม่ · Archer และ Mage ไม่มีท่านี้ ภาพร่ายของสองอาชีพอยู่ใน BODY_REACH)
+ * วัดกรอบที่วาดจริงทุกท่า (player-reach.mjs หมวด strike:*): ข้าง 177 (พายุดาบ) บน 213 (ฟันผ่า) ล่าง 54 (แทง) แล้วบวกเผื่อ
+ */
+export const STRIKE_REACH: PlayerReach = { side: 210, up: 260, down: 70 };
+
+/**
+ * (G18.92) แสงเลเวลอัปส่วนหลังตัว (drawLevelUp ใน drawWarrior · ส่วนหน้าวาดแยกให้ทุกคนเสมอ)
+ * ตามรูปของ paintAscension: ลำแสงสูง 430 เศษแสงที่ร่วงลงมาเริ่มสูงสุด 673 วงที่พื้นกว้าง 110 ใต้เท้า 110 แล้วบวกเผื่อ
+ */
+export const LEVEL_UP_REACH: PlayerReach = { side: 130, up: 720, down: 120 };
+
+const union = (...all: PlayerReach[]): PlayerReach => ({
+  side: Math.max(...all.map((r) => r.side)),
+  up: Math.max(...all.map((r) => r.up)),
+  down: Math.max(...all.map((r) => r.down)),
+});
+/** ระยะรวมที่คิดไว้ก่อน (ไม่สร้างวัตถุใหม่ทุกเฟรม) */
+const WITH_STRIKE = union(BODY_REACH, STRIKE_REACH);
+const WITH_LEVEL_UP = union(BODY_REACH, LEVEL_UP_REACH);
+const WITH_BOTH = union(BODY_REACH, STRIKE_REACH, LEVEL_UP_REACH);
+
+/** ระยะเอื้อมของผู้เล่นตอนนี้ · undefined = วาดเสมอ (ตัวเราเท่านั้น) */
 export function reachOf(s: ReachState): PlayerReach | undefined {
-  if (s.self || s.levelUpAge <= LEVEL_UP_PAINT_S) return undefined;
-  if (s.strike) return undefined;
-  return BODY_REACH;
+  if (s.self) return undefined;
+  if (s.levelUpAge <= LEVEL_UP_PAINT_S) return s.strike ? WITH_BOTH : WITH_LEVEL_UP;
+  return s.strike ? WITH_STRIKE : BODY_REACH;
 }
 
 export interface ViewRect {
