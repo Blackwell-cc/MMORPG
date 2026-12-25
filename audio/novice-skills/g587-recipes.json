@@ -1,0 +1,667 @@
+{
+ "about": "G5.87 เสียงสกิลของมือใหม่ (แชมป์ ทีม H 25 ธ.ค. 2026) · ตัวอย่างให้เจ้าของเลือก ยังไม่เข้าเกม · ตัดต่อจากไฟล์อัดจริงที่มีอยู่แล้วเท่านั้น ไม่ใช้ไฟล์ที่เสียง Warrior หรือเสียงอื่นในเกมใช้อยู่ · สร้างด้วย node tools/audio/sfx-lab.mjs build",
+ "base": "โฟลเดอร์ที่แตกชุดเสียงไว้ (ชื่อโฟลเดอร์ย่อยตาม src): kenney-impact = Kenney Impact Sounds, kenney-rpg = Kenney RPG Audio, hits = Independent.nu 37 hits/punches, metal-wood = rubberduck 100 CC0 metal and wood SFX, sword และ clash = StarNinjas 20 Sword Sound Effects, fs = Freesound",
+ "timing": {
+  "slash": "ฟันฉับ = ท่า warrior.skill1 · เงื้อ 0 ms (cue charge) · ฟัน 258 ms (cue sweep ตอนดาบถึง เล่นทุกครั้ง โดนหรือไม่) · โดน = หลังผลจากเซิร์ฟเวอร์มาถึง (ราว 258–300 ms) เฉพาะคนตี",
+  "push": "โล่ผลัก = ท่า warrior.bash · เตรียมโล่ 0 ms · ดันตัว 206 ms · โดน 302 ms · ไม่โดน = รอผล 150 ms แล้วเล่นที่ 452 ms"
+ },
+ "parts": [
+  {
+   "id": "slash_a_wind",
+   "th": "ฟันฉับ A · เงื้อ: สายหนังรัดด้ามตึง",
+   "plays": "0 ms ทุกครั้ง",
+   "len": 0.32,
+   "loud": -24,
+   "fadeOut": 0.5,
+   "layers": [
+    {
+     "src": "kenney-rpg/Audio/clothBelt.ogg",
+     "level": -16,
+     "len": 280
+    },
+    {
+     "src": "kenney-rpg/Audio/cloth4.ogg",
+     "level": -21,
+     "at": 20
+    }
+   ]
+  },
+  {
+   "id": "slash_a_cut",
+   "th": "ฟันฉับ A · ฟัน: ใบมีดตัดลม + เหล็กสั่นสั้น",
+   "plays": "258 ms ทุกครั้ง",
+   "len": 0.45,
+   "loud": -17,
+   "fadeOut": 0.45,
+   "layers": [
+    {
+     "src": "kenney-rpg/Audio/knifeSlice2.ogg",
+     "level": -12,
+     "pitch": 0.85
+    },
+    {
+     "src": "sword/sword - StarNinjas/sword.4.ogg",
+     "level": -17,
+     "pitch": 0.82,
+     "at": 18,
+     "lp": 9000,
+     "len": 260
+    }
+   ]
+  },
+  {
+   "id": "slash_a_hit",
+   "th": "ฟันฉับ A · โดน: คมเหล็กกระทบ + เนื้อ",
+   "plays": "ตอนผลโดนมาถึง เฉพาะคนตี",
+   "len": 0.55,
+   "loud": -9,
+   "sat": 1.5,
+   "layers": [
+    {
+     "src": "clash/sword_clash.5.ogg",
+     "level": -19,
+     "pitch": 0.88,
+     "lp": 10000,
+     "len": 240
+    },
+    {
+     "src": "hits/hits/hit12.mp3.flac",
+     "level": -12,
+     "at": 2
+    },
+    {
+     "src": "hits/hits/hit29.mp3.flac",
+     "level": -13,
+     "at": 5,
+     "pitch": 0.92
+    },
+    {
+     "src": "kenney-impact/Audio/impactPunch_medium_001.ogg",
+     "level": -17,
+     "at": 3
+    }
+   ]
+  },
+  {
+   "id": "slash_b_wind",
+   "th": "ฟันฉับ B · เงื้อ: มือกำด้าม + เสื้อผ้า",
+   "plays": "0 ms ทุกครั้ง",
+   "len": 0.32,
+   "loud": -20,
+   "fadeOut": 0.5,
+   "layers": [
+    {
+     "src": "kenney-rpg/Audio/beltHandle1.ogg",
+     "level": -22,
+     "lp": 8000
+    },
+    {
+     "src": "kenney-rpg/Audio/cloth2.ogg",
+     "level": -17,
+     "at": 10
+    }
+   ]
+  },
+  {
+   "id": "slash_b_cut",
+   "th": "ฟันฉับ B · ฟัน: ลมเหล็กหนัก + เหล็กสั่นท้าย",
+   "plays": "258 ms ทุกครั้ง",
+   "len": 0.45,
+   "loud": -11,
+   "fadeOut": 0.45,
+   "layers": [
+    {
+     "src": "fs/fs240640.mp3",
+     "level": -12
+    },
+    {
+     "src": "sword/sword - StarNinjas/sword.3.ogg",
+     "level": -17,
+     "pitch": 0.85,
+     "at": 45,
+     "lp": 9000,
+     "len": 240
+    }
+   ]
+  },
+  {
+   "id": "slash_b_hit",
+   "th": "ฟันฉับ B · โดน: ใบมีดสับ + เนื้อหนัก",
+   "plays": "ตอนผลโดนมาถึง เฉพาะคนตี",
+   "len": 0.55,
+   "loud": -9,
+   "sat": 1.5,
+   "layers": [
+    {
+     "src": "kenney-rpg/Audio/chop.ogg",
+     "level": -12
+    },
+    {
+     "src": "hits/hits/hit31.mp3.flac",
+     "level": -12,
+     "at": 3
+    },
+    {
+     "src": "hits/hits/hit27.mp3.flac",
+     "level": -14,
+     "at": 6,
+     "pitch": 0.9
+    },
+    {
+     "src": "clash/sword_clash.8.ogg",
+     "level": -21,
+     "pitch": 0.85,
+     "lp": 10000,
+     "len": 200
+    }
+   ]
+  },
+  {
+   "id": "push_brace",
+   "th": "โล่ผลัก · เตรียมโล่: สายหนัง + น้ำหนักโล่",
+   "plays": "0 ms ทุกครั้ง",
+   "len": 0.4,
+   "loud": -19,
+   "fadeOut": 0.5,
+   "layers": [
+    {
+     "src": "kenney-rpg/Audio/clothBelt2.ogg",
+     "level": -20,
+     "len": 300
+    },
+    {
+     "src": "kenney-rpg/Audio/dropLeather.ogg",
+     "level": -16,
+     "at": 30
+    }
+   ]
+  },
+  {
+   "id": "push_drive",
+   "th": "โล่ผลัก · ดันตัว: ผ้าสะบัด + ด้ามไม้ลั่น",
+   "plays": "206 ms ทุกครั้ง",
+   "len": 0.4,
+   "loud": -19,
+   "fadeOut": 0.5,
+   "layers": [
+    {
+     "src": "kenney-rpg/Audio/cloth1.ogg",
+     "level": -14,
+     "pitch": 0.9
+    },
+    {
+     "src": "kenney-rpg/Audio/creak3.ogg",
+     "level": -21,
+     "at": 15
+    }
+   ]
+  },
+  {
+   "id": "push_a_impact",
+   "th": "โล่ผลัก A · โดน: โล่ไม้ทุ้ม + ขอบเหล็กแตะ + ตัวกระแทก",
+   "plays": "302 ms เมื่อโดน",
+   "len": 0.7,
+   "loud": -7,
+   "sat": 1.9,
+   "layers": [
+    {
+     "src": "kenney-impact/Audio/impactWood_heavy_002.ogg",
+     "level": -11,
+     "pitch": 0.9
+    },
+    {
+     "src": "metal-wood/wood_hit_07.ogg",
+     "level": -12,
+     "at": 2
+    },
+    {
+     "src": "metal-wood/metal_sheet_05.ogg",
+     "level": -20,
+     "at": 6
+    },
+    {
+     "src": "hits/hits/hit20.mp3.flac",
+     "level": -12,
+     "at": 8
+    },
+    {
+     "src": "kenney-impact/Audio/impactPunch_heavy_002.ogg",
+     "level": -15,
+     "at": 4
+    },
+    {
+     "src": "hits/hits/hit02.mp3.flac",
+     "level": -16,
+     "at": 10
+    }
+   ]
+  },
+  {
+   "id": "push_b_impact",
+   "th": "โล่ผลัก B · โดน: โล่หุ้มเหล็กกระแทก + ไม้ + ตัวกระแทก",
+   "plays": "302 ms เมื่อโดน",
+   "len": 0.75,
+   "loud": -8.5,
+   "sat": 1.6,
+   "layers": [
+    {
+     "src": "kenney-impact/Audio/impactPlate_heavy_001.ogg",
+     "level": -11
+    },
+    {
+     "src": "metal-wood/metal_sheet_03.ogg",
+     "level": -15,
+     "at": 3
+    },
+    {
+     "src": "metal-wood/wood_hit_03.ogg",
+     "level": -14,
+     "at": 1
+    },
+    {
+     "src": "hits/hits/hit33.mp3.flac",
+     "level": -12,
+     "at": 6
+    },
+    {
+     "src": "kenney-impact/Audio/impactMetal_heavy_001.ogg",
+     "level": -17,
+     "at": 2
+    }
+   ]
+  },
+  {
+   "id": "push_extra",
+   "th": "โล่ผลัก · ตัวที่ 2 ขึ้นไป: ตัวกระแทกอย่างเดียว",
+   "plays": "ข้อเสนอ: +24 ms ต่อเป้าเพิ่ม",
+   "len": 0.45,
+   "loud": -12,
+   "sat": 1.2,
+   "layers": [
+    {
+     "src": "hits/hits/hit24.mp3.flac",
+     "level": -12
+    },
+    {
+     "src": "kenney-impact/Audio/impactPunch_heavy_000.ogg",
+     "level": -15,
+     "at": 3
+    }
+   ]
+  },
+  {
+   "id": "push_miss",
+   "th": "โล่ผลัก · ไม่โดน: เท้ายันพื้น + ผ้า",
+   "plays": "452 ms เมื่อไม่โดน",
+   "len": 0.35,
+   "loud": -21,
+   "fadeOut": 0.5,
+   "layers": [
+    {
+     "src": "kenney-impact/Audio/impactSoft_medium_001.ogg",
+     "level": -13
+    },
+    {
+     "src": "kenney-rpg/Audio/cloth3.ogg",
+     "level": -18,
+     "at": 5
+    }
+   ]
+  }
+ ],
+ "samples": [
+  {
+   "id": "novice_slash_a",
+   "th": "ฟันฉับ A: เงื้อ → ฟัน → โดน 1 ตัว",
+   "len": 1,
+   "parts": [
+    [
+     "slash_a_wind",
+     0
+    ],
+    [
+     "slash_a_cut",
+     258
+    ],
+    [
+     "slash_a_hit",
+     278
+    ]
+   ]
+  },
+  {
+   "id": "novice_slash_b",
+   "th": "ฟันฉับ B: เงื้อ → ฟัน → โดน 1 ตัว",
+   "len": 1,
+   "parts": [
+    [
+     "slash_b_wind",
+     0
+    ],
+    [
+     "slash_b_cut",
+     258
+    ],
+    [
+     "slash_b_hit",
+     278
+    ]
+   ]
+  },
+  {
+   "id": "novice_push_a",
+   "th": "โล่ผลัก A (ไม้): เตรียมโล่ → ดัน → โดน 1 ตัว",
+   "len": 1.2,
+   "parts": [
+    [
+     "push_brace",
+     0
+    ],
+    [
+     "push_drive",
+     206
+    ],
+    [
+     "push_a_impact",
+     302
+    ]
+   ]
+  },
+  {
+   "id": "novice_push_b",
+   "th": "โล่ผลัก B (หุ้มเหล็ก): เตรียมโล่ → ดัน → โดน 1 ตัว",
+   "len": 1.2,
+   "parts": [
+    [
+     "push_brace",
+     0
+    ],
+    [
+     "push_drive",
+     206
+    ],
+    [
+     "push_b_impact",
+     302
+    ]
+   ]
+  }
+ ],
+ "clips": [
+  {
+   "id": "slash_in_game",
+   "th": "ฟันฉับ ตามจังหวะในเกม: ไม่โดน · โดน 1 ตัว · โดน 3 ตัว (ข้อเสนอ ห่างกัน 24 ms)",
+   "len": 3.7,
+   "parts": [
+    [
+     "slash_b_wind",
+     0
+    ],
+    [
+     "slash_b_cut",
+     258
+    ],
+    [
+     "slash_b_wind",
+     1200
+    ],
+    [
+     "slash_b_cut",
+     1458
+    ],
+    [
+     "slash_b_hit",
+     1478
+    ],
+    [
+     "slash_b_wind",
+     2400
+    ],
+    [
+     "slash_b_cut",
+     2658
+    ],
+    [
+     "slash_b_hit",
+     2678
+    ],
+    [
+     "slash_b_hit",
+     2702,
+     -4
+    ],
+    [
+     "slash_b_hit",
+     2726,
+     -7
+    ]
+   ]
+  },
+  {
+   "id": "push_in_game",
+   "th": "โล่ผลัก ตามจังหวะในเกม: ไม่โดน · โดน 1 ตัว · โดน 3 ตัว (ข้อเสนอ ตัวกระแทกเพิ่มห่างกัน 24 ms)",
+   "len": 4,
+   "parts": [
+    [
+     "push_brace",
+     0
+    ],
+    [
+     "push_drive",
+     206
+    ],
+    [
+     "push_miss",
+     452
+    ],
+    [
+     "push_brace",
+     1300
+    ],
+    [
+     "push_drive",
+     1506
+    ],
+    [
+     "push_b_impact",
+     1602
+    ],
+    [
+     "push_brace",
+     2600
+    ],
+    [
+     "push_drive",
+     2806
+    ],
+    [
+     "push_b_impact",
+     2902
+    ],
+    [
+     "push_extra",
+     2926,
+     -2
+    ],
+    [
+     "push_extra",
+     2950,
+     -5
+    ]
+   ]
+  }
+ ],
+ "refMixes": [
+  {
+   "id": "now_slash_hit",
+   "note": "ตอนนี้: ฟันฉับโดน 1 ตัว (ไฟก่อตัว + บูมดาบกวาด + ดาบกวาดโดน ของ Warrior)",
+   "len": 1.4,
+   "items": [
+    [
+     "packages/client/public/audio/sfx/skill_charge.mp3",
+     0,
+     0.35
+    ],
+    [
+     "packages/client/public/audio/sfx/skill_burst.mp3",
+     258,
+     0.35
+    ],
+    [
+     "packages/client/public/audio/sfx/sweep_hit_1.mp3",
+     278,
+     0.35
+    ]
+   ]
+  },
+  {
+   "id": "now_slash_miss",
+   "note": "ตอนนี้: ฟันฉับไม่โดน",
+   "len": 1.4,
+   "items": [
+    [
+     "packages/client/public/audio/sfx/skill_charge.mp3",
+     0,
+     0.35
+    ],
+    [
+     "packages/client/public/audio/sfx/skill_burst.mp3",
+     258,
+     0.35
+    ]
+   ]
+  },
+  {
+   "id": "now_push_hit",
+   "note": "ตอนนี้: โล่ผลักโดน 1 ตัว (กระแทกโล่สังเคราะห์ + ตีปกติโดนของ Warrior)",
+   "len": 1.2,
+   "items": [
+    [
+     "$OUT/refs/bash_hit_sequence.wav",
+     0,
+     1
+    ],
+    [
+     "packages/client/public/audio/sfx/hit_s3.mp3",
+     302,
+     0.35
+    ]
+   ]
+  },
+  {
+   "id": "now_push_miss",
+   "note": "ตอนนี้: โล่ผลักไม่โดน",
+   "len": 1,
+   "items": [
+    [
+     "$OUT/refs/bash_miss_sequence.wav",
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "now_breath",
+   "note": "ตอนนี้: พักหายใจลึก (เสียงดื่มยา)",
+   "len": 1,
+   "items": [
+    [
+     "packages/client/public/audio/sfx/potion_p1.mp3",
+     0,
+     0.315
+    ]
+   ]
+  },
+  {
+   "id": "now_warrior_basic",
+   "note": "เทียบ: Warrior ตีปกติโดน (ฟันลม + โดน)",
+   "len": 0.9,
+   "items": [
+    [
+     "packages/client/public/audio/sfx/swing_s2.mp3",
+     0,
+     0.2975
+    ],
+    [
+     "packages/client/public/audio/sfx/hit_s3.mp3",
+     60,
+     0.35
+    ]
+   ]
+  }
+ ],
+ "refs": [
+  {
+   "id": "W swing_s2",
+   "file": "packages/client/public/audio/sfx/swing_s2.mp3",
+   "inGameGain": 0.85,
+   "note": "Warrior ตีปกติ ฟันลม"
+  },
+  {
+   "id": "W hit_s3",
+   "file": "packages/client/public/audio/sfx/hit_s3.mp3",
+   "inGameGain": 1,
+   "note": "Warrior ตีปกติโดน · ตอนนี้โล่ผลักของมือใหม่เล่นไฟล์นี้ทุกครั้งที่โดน"
+  },
+  {
+   "id": "W crit_c3",
+   "file": "packages/client/public/audio/sfx/crit_c3.mp3",
+   "inGameGain": 1,
+   "note": "Warrior คริ"
+  },
+  {
+   "id": "W skill_charge",
+   "file": "packages/client/public/audio/sfx/skill_charge.mp3",
+   "inGameGain": 1,
+   "note": "ดาบกวาดเงื้อ (ไฟก่อตัว) · ตอนนี้ฟันฉับเล่นไฟล์นี้"
+  },
+  {
+   "id": "W skill_burst",
+   "file": "packages/client/public/audio/sfx/skill_burst.mp3",
+   "inGameGain": 1,
+   "note": "ดาบกวาดถึง (บูม หินแตก ไฟ) · ตอนนี้ฟันฉับเล่นไฟล์นี้"
+  },
+  {
+   "id": "W sweep_hit_1",
+   "file": "packages/client/public/audio/sfx/sweep_hit_1.mp3",
+   "inGameGain": 1,
+   "note": "ดาบกวาดโดน · ตอนนี้ฟันฉับเล่นไฟล์นี้"
+  },
+  {
+   "id": "W sweep_hit_2",
+   "file": "packages/client/public/audio/sfx/sweep_hit_2.mp3",
+   "inGameGain": 1,
+   "note": "ดาบกวาดโดน · ตอนนี้ฟันฉับเล่นไฟล์นี้"
+  },
+  {
+   "id": "potion_p1",
+   "file": "packages/client/public/audio/sfx/potion_p1.mp3",
+   "inGameGain": 0.9,
+   "note": "ดื่มยา · ตอนนี้พักหายใจลึกเล่นไฟล์นี้"
+  },
+  {
+   "id": "W bash brace",
+   "file": "$OUT/refs/bash_brace.wav",
+   "inGameGain": 2.857,
+   "note": "กระแทกโล่ (สังเคราะห์) เตรียม · ไม่ผ่าน SFX_TRIM"
+  },
+  {
+   "id": "W bash drive",
+   "file": "$OUT/refs/bash_drive.wav",
+   "inGameGain": 2.857,
+   "note": "กระแทกโล่ (สังเคราะห์) ดัน"
+  },
+  {
+   "id": "W bash impact",
+   "file": "$OUT/refs/bash_impact.wav",
+   "inGameGain": 2.857,
+   "note": "กระแทกโล่ (สังเคราะห์) โดน · ตอนนี้โล่ผลักเล่นอันนี้"
+  },
+  {
+   "id": "W bash step",
+   "file": "$OUT/refs/bash_step.wav",
+   "inGameGain": 2.857,
+   "note": "กระแทกโล่ (สังเคราะห์) ไม่โดน"
+  }
+ ]
+}
