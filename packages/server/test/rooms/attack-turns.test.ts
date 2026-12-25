@@ -69,9 +69,9 @@ async function fight(key: string, opts: Partial<FieldRoomConfig>, level?: number
   return { room, m, a, maxWindup, maxHeld, struck: m.filter((b) => b.attackCount > 0).length };
 }
 
-test("G6.96 ค่าของแมพ: ทุ่งใบอ่อน Lv 1 ตีทีละตัว Lv 2–9 พร้อมกัน 2 ตัว (G6.102) · Lv 10 ขึ้นไปและแมพอื่นไม่จำกัด", () => {
-  assert.deepEqual(MEADOW, [{ upToLevel: 1, turns: 1 }, { upToLevel: 9, turns: 2 }]);
-  assert.deepEqual([1, 2, 3, 6, 9, 10].map((lv) => attackTurnsAt(MEADOW, lv)), [1, 2, 2, 2, 2, 0]);
+test("G6.96 ค่าของแมพ: ทุ่งใบอ่อน Lv 1 ตีทีละตัว Lv 2–7 พร้อมกัน 2 ตัว Lv 8–9 ทีละตัว (G6.102) · Lv 10 ขึ้นไปและแมพอื่นไม่จำกัด", () => {
+  assert.deepEqual(MEADOW, [{ upToLevel: 1, turns: 1 }, { upToLevel: 7, turns: 2 }, { upToLevel: 9, turns: 1 }]);
+  assert.deepEqual([1, 2, 3, 7, 8, 9, 10].map((lv) => attackTurnsAt(MEADOW, lv)), [1, 2, 2, 2, 1, 1, 0]);
   for (const id of ["hollowwood-01", "forest-stairs-01", "watchtower-01", "crystal-cavern-01", "town-01"]) assert.equal(ATTACK_TURNS_BY_MAP[id], undefined, id);
   assert.equal(attackTurnsAt(undefined, 1), 0);
   // แยกจากกติกาฝูง: ทุ่งใบอ่อนเข้าตีก่อน (G6.102) แต่ไม่ช่วยกัน
@@ -100,8 +100,8 @@ test("G6.96 เลเวลเกินตาราง (Lv 10) หรือป�
   assert.ok(off.maxWindup > CAP, `ปิดตาราง ง้างพร้อมกัน ${off.maxWindup}`);
 });
 
-test("G6.96 แถวอื่นของตาราง: Lv 2 และ Lv 9 ง้างพร้อมกัน 2 · ผลัดกันจนครบทุกตัว", async () => {
-  for (const [level, turns] of [[2, 2], [9, 2]] as const) {
+test("G6.96 แถวอื่นของตาราง: Lv 2 และ Lv 7 ง้างพร้อมกัน 2 · Lv 9 ทีละตัว · ผลัดกันจนครบทุกตัว", async () => {
+  for (const [level, turns] of [[2, 2], [7, 2], [9, 1]] as const) {
     const r = await fight(`turns-lv${level}`, {}, level);
     assert.equal(r.maxWindup, turns, `Lv ${level}`);
     assert.ok(r.maxHeld <= turns, `Lv ${level} ถือตา ${r.maxHeld}`);

@@ -61,11 +61,11 @@ test("ค่าต่อแมพ: ทุกแมพเข้าตีก่อ
   for (const id of [...Object.keys(MAP_LAYOUTS), "hollowwood-01", "amber-root-01"]) if (id !== FIRST_MAP.id && id !== "forest-stairs-01") assert.deepEqual(packRuleFor(id), PACK_DEFAULT, id);
   // (G6.94) บันไดป่าต่างแค่เพดานเข้าตีก่อน (monster-pack-cap.test.ts)
   assert.deepEqual(packRuleFor("forest-stairs-01"), { ...PACK_DEFAULT, maxAggro: 1 });
-  assert.deepEqual(MEADOW_RULE, { ...PACK_DEFAULT, maxHelpers: 0, maxAggro: 3, rush: 2.2, mercy: { upToLevel: 9, hpPct: 40 } });
+  assert.deepEqual(MEADOW_RULE, { ...PACK_DEFAULT, maxHelpers: 0, maxAggro: 5, rush: 2.2, mercy: { upToLevel: 9, hpPct: 40 } });
   assert.ok(RUSH_SPEED_CAP < PLAYER.walkSpeed, "มอนวิ่งเข้าหาไม่เร็วกว่าผู้เล่นเดิน หนีทันเสมอ");
 });
 
-test("(G6.102) ทุ่งใบอ่อนใช้ค่าของแมพ: เดินเข้าใกล้ฝูงแล้วถูกตีก่อน ไม่เกิน 3 ตัว · ตีตัวไกลไม่เรียกเพื่อน", async () => {
+test("(G6.102) ทุ่งใบอ่อนใช้ค่าของแมพ: เดินเข้าใกล้ฝูงแล้วถูกตีก่อน ไม่เกิน 5 ตัว · ตีตัวไกลไม่เรียกเพื่อน", async () => {
   const { room, m } = await packRoom(PACK, { monsterPack: undefined });
   assert.ok(m.every((b) => b.pack?.aggroRadius === MEADOW_RULE.aggroRadius));
   const a = await join(colyseus, room, "pack-meadow", "A");
