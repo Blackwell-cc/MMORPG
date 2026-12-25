@@ -1506,10 +1506,20 @@ export class ArtHud implements HudView {
    * again = วาดทั้งแถบซ้ำ (ต้องได้ภาพเดิม) · ต่างเกิน tol มีภาพซูมของช่องตารางที่ต่างมากสุด · จบด้วยวาดแบบใหม่ทั้งแถบ
    * อ่านพิกเซลจาก canvas: ใช้ในเทสต์เท่านั้น
    */
-  private hotbarPixelCheck(tol = 1, scale = 6): { partialVsFull: PixelDiff; fullVsOld: PixelDiff; again: PixelDiff; zoom: Record<string, string> } {
+  private hotbarPixelCheck(tol = 1, scale = 6): { partialVsFull: PixelDiff; fullVsOld: PixelDiff; oldVsOld: PixelDiff; again: PixelDiff; zoom: Record<string, string> } {
     const cv = this.hotbar.canvas;
     const { width, height } = cv;
-    const read = () => cv.getContext("2d")!.getImageData(0, 0, width, height).data;
+    // อ่านผ่าน canvas แยก: Chrome ย้าย canvas ที่ถูก getImageData บ่อยไปวาดด้วย CPU (ขอบและเงาต่างจาก GPU)
+    // แถบจริงจึงไม่ถูกอ่านตรง ๆ และวาดด้วยทางเดียวกับตอนเล่นเสมอ
+    const scratch = document.createElement("canvas");
+    scratch.width = width;
+    scratch.height = height;
+    const sc = scratch.getContext("2d", { willReadFrequently: true })!;
+    const read = () => {
+      sc.clearRect(0, 0, width, height);
+      sc.drawImage(cv, 0, 0);
+      return sc.getImageData(0, 0, width, height).data;
+    };
     if (this.hotbarDirty) this.drawHotbar();
     else if (this.hotbarSlotsDirty.size) this.drawHotbarSlots();
     const now = read();
@@ -1518,11 +1528,16 @@ export class ArtHud implements HudView {
     const oc = this.hotbar.begin();
     this.paintAuto(oc, this.paintBar(oc));
     const old = read();
+    // วิธีเดิมซ้ำอีกรอบ: ต่างจากตัวเองไหม (ถ้าต่าง = การวาดของเบราว์เซอร์เองไม่คงที่ ไม่ใช่ฐานที่คัดลอก)
+    const oc2 = this.hotbar.begin();
+    this.paintAuto(oc2, this.paintBar(oc2));
+    const old2 = read();
     this.drawHotbar();
     const again = read();
     const result = {
       partialVsFull: diffImages(now, full, width, height, tol),
       fullVsOld: diffImages(full, old, width, height, tol),
+      oldVsOld: diffImages(old2, old, width, height, tol),
       again: diffImages(again, full, width, height, tol),
       zoom: {} as Record<string, string>,
     };

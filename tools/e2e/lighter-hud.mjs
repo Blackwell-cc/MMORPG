@@ -7,6 +7,7 @@
 //   3. หน้าต่าง: ระหว่างจอโหลด (ตัวเตรียมเปิดกระเป๋าและสกิล hushWindowSounds 500) ต้องไม่มีเสียงหน้าต่าง
 //      แล้วเปิดและปิดทุกหน้าต่างจากปุ่มลัด I K J M P C และปุ่มเมนูที่ไม่ล็อก ทีละบาน: ต้องได้ uiOpen 1 ครั้ง และ uiClose 1 ครั้ง
 // ใช้: node tools/e2e/lighter-hud.mjs --out <โฟลเดอร์> [--seconds 15] [--checks 12] [--every 1500] [--rate 1] [--dpr 1] [--size 1366x768] [--tol 1] [--headed]
+//      [--frames-only] [--label <ชื่อ>]: วัดแค่เวลาเฟรม (ส่วน 1) ใช้เทียบก่อนและหลัง G18.85 · ผลเป็น lighter-hud-<ชื่อ>.json
 // ภาพต่างเกิน --tol จาก 255 (ค่าที่เห็นได้: สีคูณความทึบ) = ไม่ผ่าน · บอกช่องตาราง 40 × 20 px และเก็บภาพซูม pixel-<ครั้ง>-<คู่>.png ใน --out
 // เปิด Vite และเซิร์ฟเวอร์ทดสอบเองบนพอร์ตว่าง ไฟล์ชั่วคราวอยู่ใน TEMP (ลบเองเมื่อจบ) · ห้ามใช้พอร์ต 2567 5173 8080 8096 8097 20249
 // ไม่แตะเกมจริง: ก่อนเริ่มอ่าน http://127.0.0.1:8097/health อย่างเดียว · exit 0 = ผ่านทั้งหมด · 1 = มีข้อที่ไม่ผ่าน · 2 = เตรียมไม่ได้
@@ -32,6 +33,9 @@ const TOL = Number(opt("tol", "1"));
 const [W, H] = opt("size", "1366x768").split("x").map(Number);
 const HEADED = flag("headed");
 const LEVEL = Number(opt("level", "8"));
+/** วัดแค่เวลาเฟรมและการวาด (ไม่ตรวจภาพและหน้าต่าง): ใช้กับรุ่นก่อน G18.85 ที่ไม่มีตัวตรวจภาพ */
+const FRAMES_ONLY = flag("frames-only");
+const LABEL = opt("label", "");
 const FORBIDDEN = new Set([2567, 5173, 8080, 8096, 8097, 20249]);
 const REPO = path.resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const CLIENT_DIR = path.join(REPO, "packages", "client");
@@ -258,7 +262,17 @@ async function startAuto(page) {
   return !!(await page.read("__upclass.scene.auto.active"));
 }
 
-const DRAWS = "__upclassHud.hotbarDraws()";
+const DRAWS = "__upclassHud.hotbarDraws?.() ?? null";
+/** เวลาเฟรม: ช่วงห่าง requestAnimationFrame + เวลาใน update() ของ HUD (ห่อเมธอดของตัว HUD จริง ใช้ได้ทั้งรุ่นก่อนและหลัง G18.85) */
+const FRAMES_START = `(() => { const g = globalThis; g.__lhFrames = { t: [], hud: [], stop: false }; const h = g.__upclassHud?.owner;
+  if (h && !h.__lhTimed) { const u = h.update.bind(h); h.update = (...a) => { const t0 = performance.now(); try { return u(...a); } finally { g.__lhFrames?.hud.push(performance.now() - t0); } }; h.__lhTimed = true; }
+  const f = g.__lhFrames; const loop = (ts) => { if (f.stop) return; f.t.push(ts); requestAnimationFrame(loop); }; requestAnimationFrame(loop); return !!h; })()`;
+const FRAMES_STOP = `(() => { const f = globalThis.__lhFrames; f.stop = true; const gaps = f.t.slice(1).map((t, i) => t - f.t[i]).sort((a, b) => a - b);
+  const q = (a, p) => a.length ? Math.round(a[Math.min(a.length - 1, Math.floor(a.length * p))] * 100) / 100 : null;
+  const hud = f.hud.slice().sort((a, b) => a - b), sum = (a) => a.reduce((s, x) => s + x, 0);
+  return { frames: f.t.length, gapP50: q(gaps, 0.5), gapP95: q(gaps, 0.95), gapMax: q(gaps, 1), over20: gaps.filter((g) => g > 20).length, over33: gaps.filter((g) => g > 33.4).length,
+    hudCalls: hud.length, hudMean: hud.length ? Math.round((sum(hud) / hud.length) * 1000) / 1000 : null, hudP95: q(hud, 0.95), hudMax: q(hud, 1) }; })()`;
+const metrics = async (page) => Object.fromEntries(((await page.send("Performance.getMetrics").catch(() => ({ metrics: [] }))).metrics ?? []).map((m) => [m.name, m.value]));
 const WATCHER = "(() => { const s = __upclass.scene.uiSounds?.stats; return s ? { ...s } : null; })()";
 const COOLDOWNS = "__upclassHud.slots().filter((s) => s.face?.active).map((s) => s.key)";
 /** หน้าต่างที่เห็นอยู่ + เงียบโดยตั้งใจไหม (quietDialog ตัวเดียวกับเกม: กล่องคุย กระดานภารกิจ ป๊อปไอเทม ...) */
@@ -272,6 +286,9 @@ const OPEN_DIALOGS = `(async () => {
 /** ส่วน 1: นับการวาดแถบและงานตัวฟังระหว่างสู้ (ไม่อ่านพิกเซลในช่วงนี้ เพราะการตรวจภาพบังคับวาดทั้งแถบ) */
 async function countDraws(page) {
   const d0 = await page.read(DRAWS), w0 = await page.read(WATCHER);
+  await page.send("Performance.enable").catch(() => {});
+  const m0 = await metrics(page);
+  const timed = await page.eval(FRAMES_START).catch(() => false);
   const t0 = Date.now();
   let busy = 0, samples = 0;
   while (Date.now() - t0 < SECONDS * 1000) {
@@ -280,10 +297,16 @@ async function countDraws(page) {
     if (((await page.read(COOLDOWNS)) ?? []).length) busy++;
   }
   const s = (Date.now() - t0) / 1000;
+  const frames = await page.eval(FRAMES_STOP).catch(() => null);
+  const m1 = await metrics(page);
   const d1 = await page.read(DRAWS), w1 = await page.read(WATCHER);
+  // งานเธรดหลักต่อเฟรม (Chrome Performance.getMetrics): ทั้งหมด และเฉพาะ JS
+  const perFrame = (k) => (frames?.frames && m1[k] !== undefined ? Math.round(((m1[k] - m0[k]) * 1000 * 100) / frames.frames) / 100 : null);
+  const frameTimes = frames && { ...frames, hudTimed: timed, taskMsPerFrame: perFrame("TaskDuration"), scriptMsPerFrame: perFrame("ScriptDuration") };
   const per = (a, b, k) => (a && b ? r1((b[k] - a[k]) / s) : null);
   return {
     seconds: r1(s),
+    frameTimes,
     cooldownShare: samples ? Math.round((busy / samples) * 100) : 0,
     perSecond: { full: per(d0, d1, "full"), partial: per(d0, d1, "partial"), slots: per(d0, d1, "slots"), watcherRecords: per(w0, w1, "records"), watcherFlushes: per(w0, w1, "flushes"), watcherRewatch: per(w0, w1, "rewatch") },
   };
@@ -379,14 +402,14 @@ async function main() {
     if (RATE !== 1) await page.send("Emulation.setCPUThrottlingRate", { rate: RATE });
     result.draws = await countDraws(page);
     log("วาดแถบต่อวินาที", JSON.stringify(result.draws));
-    result.pixels = await pixelChecks(page);
+    result.pixels = FRAMES_ONLY ? [] : await pixelChecks(page);
     const cellText = (d) => (d?.cells ?? []).slice(0, 4).map((c) => `x${c.x}-${c.x + c.w} y${c.y}-${c.y + c.h}: ${c.count} px มาก ${c.max}`).join(" | ");
     const diffText = (d) => (d ? `เกิน ${d.tol}/255 ${d.over} px (เห็นได้ต่าง ${d.any} px มากสุด ${d.max} · RGBA ตรง ๆ มากสุด ${d.rawMax})${d.over ? " ที่ " + cellText(d) : ""}` : "อ่านไม่ได้");
-    for (const p of result.pixels) log(`ภาพ ${p.at}: คูลดาวน์ [${p.cooling}] วาดเฉพาะช่อง ${p.partialSince} รอบ · เฉพาะช่อง/ทั้งแถบ ${diffText(p.partialVsFull)} · ทั้งแถบ/เดิม ${diffText(p.fullVsOld)} · วาดซ้ำ ${diffText(p.again)}${p.images.length ? " · ภาพซูม " + p.images.map((f) => path.basename(f)).join(" ") : ""}`);
+    for (const p of result.pixels) log(`ภาพ ${p.at}: คูลดาวน์ [${p.cooling}] วาดเฉพาะช่อง ${p.partialSince} รอบ · เฉพาะช่อง/ทั้งแถบ ${diffText(p.partialVsFull)} · ทั้งแถบ/เดิม ${diffText(p.fullVsOld)} · เดิม/เดิม ${diffText(p.oldVsOld)} · วาดซ้ำ ${diffText(p.again)}${p.images.length ? " · ภาพซูม " + p.images.map((f) => path.basename(f)).join(" ") : ""}`);
     if (RATE !== 1) await page.send("Emulation.setCPUThrottlingRate", { rate: 1 });
     await page.read("(__upclass.scene.auto.active && __upclass.scene.auto.press(), true)");
     await sleep(500);
-    result.windows = await windows(page);
+    result.windows = FRAMES_ONLY ? [] : await windows(page);
     result.errors = page.errors;
   } finally {
     await closeChrome(br);
@@ -398,9 +421,11 @@ async function main() {
   const partialSeen = result.pixels.some((p) => (p.partialSince ?? 0) > 0);
   const loadQuiet = !result.loadSounds.some((s) => s.k === "uiOpen" || s.k === "uiClose");
   const windowsOk = result.windows.every((w) => w.pass);
-  result.verdict = { pixelOk, oldOk, partialSeen, loadQuiet, windowsOk };
-  fs.writeFileSync(path.join(OUT, "lighter-hud.json"), JSON.stringify(result, null, 2));
-  log("ผล", JSON.stringify(result.verdict), "→", path.join(OUT, "lighter-hud.json"));
+  result.verdict = FRAMES_ONLY ? { framesOnly: true } : { pixelOk, oldOk, partialSeen, loadQuiet, windowsOk };
+  const file = path.join(OUT, `lighter-hud${LABEL ? "-" + LABEL : ""}.json`);
+  fs.writeFileSync(file, JSON.stringify(result, null, 2));
+  log("ผล", JSON.stringify(result.verdict), "→", file);
+  if (FRAMES_ONLY) return 0;
   return pixelOk && oldOk && partialSeen && loadQuiet && windowsOk ? 0 : 1;
 }
 
