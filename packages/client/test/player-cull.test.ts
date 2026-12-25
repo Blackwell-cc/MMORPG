@@ -149,8 +149,10 @@ test("โครง V99g บน canvas เปล่า: หยุดหลัง�
   const draw = rigSource.slice(rigSource.indexOf("  draw(v: RigActor"), rigSource.indexOf("  /** ท่าที่กำลังเล่นคือสกิลที่ร่ายอยู่ไหม */"));
   const stop = draw.indexOf("if (isNullCanvas(ctx)) return;");
   assert.ok(stop > 0);
-  for (const before of ["this.phase = (this.phase + distance / STRIDE) % 1", "this.foot =", "this.drawnBits = bits", "noviceLayers(outfitLayers(", "fittedHead("]) {
-    assert.ok(draw.indexOf(before) > 0 && draw.indexOf(before) < stop, before);
+  // (ชั้นชุดอาจผ่าน cachedNoviceLayers ของภาพรองเท้าเก็บ claude/lighter-characters: ยังอยู่ก่อนจุดหยุด)
+  for (const before of [/this\.phase = \(this\.phase \+ distance \/ STRIDE\) % 1/, /this\.foot =/, /this\.drawnBits = bits/, /[nN]oviceLayers\(outfitLayers\(/, /fittedHead\(/]) {
+    const at = draw.search(before);
+    assert.ok(at > 0 && at < stop, String(before));
   }
   const after = draw.slice(stop);
   assert.doesNotMatch(after, /this\.[a-zA-Z]+\s*=[^=]/, "หลังจุดหยุดไม่เปลี่ยนสถานะ");
