@@ -123,6 +123,7 @@ import { TutorialControl } from "./tutorial-control.ts";
 
 import type { FieldStateLike, GameLink } from "../net/link.ts";
 import { MonsterPanelTracker, numberKeepOut } from "../logic/monster-panel.ts";
+import { hotbarWarmCooldown, panelWarmView } from "../logic/window-warm.ts";
 import { MonsterPanel } from "../ui/monster-panel.ts";
 import { readShop, sellInventory, type SellResult, type ShopInfo } from "../net/shop-protocol.ts";
 import { ShopRequests } from "../logic/shop-requests.ts";
@@ -503,6 +504,10 @@ export class FieldScene extends Phaser.Scene {
   private readonly potionHint = new PotionHint();
   /** (G15.35) กรอบมอนบนกลางจอ */
   private readonly monsterTrack = new MonsterPanelTracker();
+  /** (G18.80 รอบ 4 แชมป์) เฟรมของกรอบมอนที่เปิดใต้จอโหลดแรก · -1 = ไม่ได้เตรียม (กรอบตามการตีจริง) */
+  private panelWarm = -1;
+  /** (G18.80 รอบ 5) เฟรมของการเตรียมแถบลัดวาดเฉพาะช่องใต้จอโหลด · -1 = ไม่ได้เตรียม */
+  private hotbarWarm = -1;
   private monsterPanel: MonsterPanel | undefined;
   private basicQueuedAt = Number.NEGATIVE_INFINITY;
   /** (ลูกทีม ก 14 ธ.ค.) มานาล่าสุดจาก S2C.growth · ยังไม่รู้ = ไม่ทาย ให้เซิร์ฟเวอร์ตัดสิน (แถบมานาเป็นงานทีม ค) */
@@ -633,6 +638,18 @@ export class FieldScene extends Phaser.Scene {
         open: () => { if (this.link.sendParty && !this.party.windowOpen) this.party.toggleWindow(); },
         close: () => { if (this.party.windowOpen) this.party.escape(); },
         isOpen: () => this.party.windowOpen,
+      },
+      // (G18.80 รอบ 4) กรอบมอน: ตีค้างครั้งแรกทำให้ Chrome วาดกรอบซ้ำทับของเดิม (แบบ msaa load) ค้าง 27–61 ms · ไม่ส่ง ไม่เดินบทสอน
+      panel: {
+        open: () => { if (this.monsterPanel) { this.panelWarm = 0; this.warmPanelFrame(this.link.state as FieldStateLike | undefined); } },
+        close: () => { this.panelWarm = -1; this.monsterTrack.clear(); this.monsterPanel?.update(undefined); },
+        isOpen: () => this.panelWarm >= 0 && !!this.monsterPanel?.read().shown,
+      },
+      // (G18.80 รอบ 5) แถบลัดวาดเฉพาะช่อง (G18.85): วงคูลดาวน์ปลอมสลับทุกเฟรม · ปิดแล้วค่าจริงกลับมาในเฟรมถัดไป (พุ่ง: บังคับส่งใหม่)
+      hotbar: {
+        open: () => { this.hotbarWarm = 0; },
+        close: () => { this.hotbarWarm = -1; this.dashHudReadyAt = Number.NaN; },
+        isOpen: () => this.hotbarWarm >= 0,
       },
     });
     if (import.meta.env?.DEV && new URLSearchParams(location.search).get("sight") === "1") {
@@ -1227,6 +1244,7 @@ export class FieldScene extends Phaser.Scene {
     this.checkArrival(connected, state);
     this.autoWalk.update(now);
     this.updateHud(now, state);
+    if (this.hotbarWarm >= 0) this.warmHotbarFrame();
     this.hud.update(now, this.scale.width, this.scale.height);
     this.party.update(now, this.scale.width, this.scale.height);
     this.social.update(now, this.scale.width, this.scale.height);
@@ -1295,10 +1313,34 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
+  /** (G18.80 รอบ 4) กรอบมอนใต้จอโหลดแรก: ชนิดมอนตัวแรกของแมพ เลือด/เกราะสลับทุกเฟรม */
+  /**
+   * (G18.80 รอบ 5) ใต้จอโหลด: ทุกช่องที่มีของ (คลิก พุ่ง สกิล ยา) ได้วงคูลดาวน์ปลอม หลังฉากส่งค่าจริงและก่อน HUD วาด
+   * HUD จึงวาดเฉพาะช่องทับของเดิมทุกเฟรม · ไม่ส่งอะไรถึงห้อง ไม่แตะคูลดาวน์จริง
+   */
+  private warmHotbarFrame(): void {
+    const { remainingMs, totalMs } = hotbarWarmCooldown(this.hotbarWarm++);
+    const face = cooldownFace(remainingMs, totalMs);
+    this.hud.setCooldown?.("basic", remainingMs, totalMs);
+    if (this.dashSupported) this.hud.setDash?.({ readyAtMs: performance.now() + remainingMs, cooldownMs: totalMs });
+    this.hud.setSkillSlots?.(this.potions.slots.skillFaces(() => face, this.knownSkillRanks));
+    this.hud.setItemSlots?.(this.potions.slots.faces([...this.bag.values()], this.serverNow, this.serverNow + remainingMs));
+  }
+
+  private warmPanelFrame(state: FieldStateLike | undefined): void {
+    const panel = this.monsterPanel;
+    if (!panel) return;
+    let typeId = "slime.leaf";
+    state?.monsters?.forEach?.((m: { typeId?: string }) => { if (typeId === "slime.leaf" && m.typeId) typeId = m.typeId; });
+    panel.place(this.scale.width, this.scale.height, this.hud.hudPercent?.() ?? 85);
+    panel.update(panelWarmView(this.panelWarm++, typeId, this.growthJob, state?.players?.get(this.link.sessionId)?.level));
+  }
+
   /** (G15.35) มอนที่ตีล่าสุดหรือเล็งอยู่ · อ่านสถานะห้องอย่างเดียว */
   private updateMonsterPanel(now: number, state: FieldStateLike | undefined): void {
     const panel = this.monsterPanel;
     if (!panel) return;
+    if (this.panelWarm >= 0) return this.warmPanelFrame(state);
     const t = performance.now();
     // (G15.37) เล็งอย่างเดียวไม่เปิดกรอบ: กรอบขึ้นหลังการตีของเราโดน (monsterTrack.hit) · เล็งตัวเดิมต่อ = กรอบไม่หาย
     this.monsterTrack.aim(this.rangedLock ?? (this.meleeTarget && this.meleeTarget.until > now ? this.meleeTarget.id : undefined), t);
