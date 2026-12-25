@@ -97,6 +97,9 @@ export function createSkillFrame(stage: HTMLElement, heading: string, subtitle: 
   place(pips, 338, 60, 110, 8);
   const effect = el("p", "skw-status d2-abs", d);
   place(effect, 21, 77, 426, 24);
+  // (G5.86) มือใหม่: ประเภท และเป้าหมายกับระยะ · ตำแหน่งแผงของผัง Novice อยู่ใน skill-window.ts (.skw[data-tree=novice])
+  const facts = el("div", "skw-facts d2-abs", d);
+  place(facts, 21, 141, 426, 42);
   const status = el("p", "skw-status skw-tip d2-abs", d);
   place(status, 21, 437, 426, 24);
   status.setAttribute("aria-live", "polite");
@@ -137,7 +140,7 @@ export function createSkillFrame(stage: HTMLElement, heading: string, subtitle: 
   const confirm = el("button", "skw-confirm d2-abs", d);
   confirm.type = "button";
   place(confirm, 166, 522, 281, 43);
-  const dt = { ico, line, kind, name, lv, pips, effect, status, mana, cooldown, cast, chain, btn, btnMain, btnCost };
+  const dt = { ico, line, kind, name, lv, pips, effect, facts, status, mana, cooldown, cast, chain, btn, btnMain, btnCost };
   return { frame, head, title, sub, board, links, legend, points, career, summary, planPanel: panel, changes, note,
     levels, dt, minus, reset, confirm, titleNeeds };
 }

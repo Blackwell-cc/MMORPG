@@ -7,6 +7,7 @@ import { C2S, S2C, type PartyInvitesEvent, type PartySnapshot } from "@upclass/s
 import { buildCollisionGrid, emptyCollisionWorld, isBlocked, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { guardedDamage, WARRIOR_SKILL1, warriorSkillDamage } from "@upclass/shared/data/warrior.ts";
+import { GROUP_HITS } from "@upclass/shared/data/group-combat.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import type { Point } from "@upclass/shared/rules/geometry.ts";
 import { bootFreePort } from "./boot-free-port.ts";
@@ -99,7 +100,8 @@ test("ผ่าหนัก: วงรีรอบตัว r320 × 0.62 ตั�
   room.advance(650);
   assert.equal(slime(room, 1).state.hp, low, "ยังไม่ถึง 696");
   room.advance(100);
-  const side = Math.round(dmg("cleave") * 0.5);
+  // (G3.9) ตัวข้างของผ่าหนัก GROUP_HITS.melee.sidePct เท่าตีปกติ (เดิม 50%)
+  const side = Math.round(dmg("cleave") * GROUP_HITS.melee.sidePct / 100);
   assert.deepEqual([1, 2, 3, 4].map((n) => slime(room, n).state.hp), [0, 120 - side, 120, 120]);
   await until(() => a.hits.length === 2 && b.hits.length === 2, "ทั้งสองจอได้ผลโดน 2");
   const view = (hs: TestPlayer["hits"]) => hs.map((h) => [h.targetId, h.damage, h.side ?? false, h.killed]);
@@ -399,7 +401,8 @@ test("G4.15 ธงชัยเพิ่มดาเมจให้เจ้า�
 });
 
 test("G4.15 คมสายฟ้าชิ่งเฉพาะการตีปกติครั้งที่สาม", async () => {
-  const { room } = await setup([{ x: 1100, y: 800 }, { x: 1080, y: 850 }]);
+  // (G3.9) ตัวที่สองอยู่นอกวงดาบของตีปกติ (ไม่โดนตีหมู่) แต่ห่างตัวหลักไม่เกิน 200 (คมสายฟ้าชิ่งถึง)
+  const { room } = await setup([{ x: 1100, y: 800 }, { x: 1150, y: 960 }]);
   const a = await join(colyseus, room, "edge-player", "Edge");
   learn(room, a, { "warrior.edge": 1 });
   for (let i = 0; i < 3; i++) {
@@ -434,7 +437,7 @@ test("G4.14 thrust reaches 432, returns 4 MP only once across ticks", async () =
   assert.equal(slime(room, 4).state.hp, 0);
 });
 
-test("G4.14 cleave applies execute below 30% and 70% secondary damage", async () => {
+test("G4.14 cleave applies execute below 30% and 90% secondary damage at rank 5+ (G3.9: base side is 70%)", async () => {
   const { room } = await setup([{ x: 1100, y: 800 }, { x: 1200, y: 800 }]);
   const a = await join(colyseus, room, "bonus-cleave", "A");
   learn(room, a, { "warrior.cleave": 10 });
@@ -444,7 +447,7 @@ test("G4.14 cleave applies execute below 30% and 70% secondary damage", async ()
   await cast(room, a, "warrior.cleave", main.state);
   room.advance(750);
   assert.equal(main.state.hp, 299 - Math.round(dmg("cleave", 10) * 1.25), "299 of 1000 is below 30%");
-  assert.equal(side.state.hp, 300 - Math.round(dmg("cleave", 10) * 0.7), "exactly 30% gets no execute bonus");
+  assert.equal(side.state.hp, 300 - Math.round(dmg("cleave", 10) * 0.9), "exactly 30% gets no execute bonus");
 });
 
 test("G4.14 storm fourth contact and larger radius, quake stun and extended fracture", async () => {
@@ -481,7 +484,8 @@ test("G4.14 extra wave every third sweep, no extra cost", async () => {
 });
 
 test("G4.14 edge hits two other targets on second basic hit", async () => {
-  const { room } = await setup([1100,1140,1160].map(x => ({x, y:800})));
+  // (G3.9) ตัวที่ 2 3 อยู่นอกวงดาบของตีปกติ (ไม่โดนตีหมู่) แต่ห่างตัวหลักไม่เกิน 200
+  const { room } = await setup([{x:1100,y:800},{x:1150,y:960},{x:1050,y:980}]);
   const a = await join(colyseus, room, "bonus-edge", "A");
   learn(room, a, { "warrior.edge": 10 });
   for (let n = 0; n < 2; n++) {

@@ -10,6 +10,7 @@
 import { HpMotion } from "../../logic/hp-motion.ts";
 import { skillArt } from "../ui/v109-art.ts";
 import { buffTime } from "../../logic/buff-time.ts";
+import { noviceTip } from "../../logic/novice-lore.ts";
 import { vitalGem, vitalMeter } from "../vital-meter.ts";
 import { menuKeyHint, type MenuShortcut } from "../../logic/menu-shortcuts.ts";
 import { drawElement } from "../world/monster-mark.ts";
@@ -49,6 +50,8 @@ import type {
 import { SettingsWindow } from "../../ui/hud-windows.ts";
 import { V88Windows } from "../../ui/bag-v88.ts";
 import { SurfaceWarm } from "../../ui/panel-surface.ts";
+import { MENU_KEYS } from "../../logic/menu-shortcuts.ts";
+import { noticeFamily } from "../../logic/notice-family.ts";
 import { HudBadges } from "../../ui/hud-badges.ts";
 import { pointBadges } from "../../logic/hud-points.ts";
 import { mageSkillSprite } from "../../scenes/mage-541-picker.ts";
@@ -393,11 +396,16 @@ export class ArtHud implements HudView {
   private volleyIcon?: HTMLImageElement;
   private tempestIcon?: HTMLImageElement;
   private archerRanks:Record<string,number> = {};
+  /** (G5.86) ระดับสกิลของผัง Novice (ว่างเมื่อไม่ใช่มือใหม่) · ใช้ในป้ายตอนชี้ช่อง */
+  private noviceRanks:Record<string,number> = {};
   private readonly wingStatus: HTMLElement;
   private readonly rootsStatus: HTMLElement;
   private readonly burstStatus: HTMLElement;
   private archerPress?: (skillId:string) => void;
   onArcherSkill(handler: (skillId:string) => void) { this.archerPress = handler; }
+  /** (G2.14) คลิกช่องลัด/กล่อง Shift = ฉากทำเหมือนกดปุ่ม */
+  private slotPress?: (key: string) => void;
+  onSlotPress(handler: (key: string) => void) { this.slotPress = handler; }
   private skillFaces = new Map<string, SkillSlotFace>();
   private skillFacesKey = "";
   private skillDropHandler: ((drop: { from: string; skillId: string; to: string | undefined }) => void) | undefined;
@@ -512,7 +520,8 @@ export class ArtHud implements HudView {
     this.autoButton = auto;
     auto.dataset.hunt = "toggle";
     auto.setAttribute("aria-pressed", "false");
-    auto.setAttribute("aria-label", "เริ่ม AUTO");
+    auto.setAttribute("aria-label", `เริ่ม AUTO (${MENU_KEYS.auto})`);
+    auto.setAttribute("aria-keyshortcuts", MENU_KEYS.auto);
     auto.addEventListener("click", () => this.autoHandler?.(false));
     const g = hb.autoGear;
     const gear = this.hotbar.hit({ x: g.x - g.r, y: g.y - g.r, w: g.r * 2, h: g.r * 2 }, `${TH.r8.auto} · ${TH.r8.menu[7]}`);
@@ -740,6 +749,7 @@ export class ArtHud implements HudView {
     const rank = g.skillRanks?.[VOLLEY.id] ?? 0;
     this.volleyRank = rank;
     this.archerRanks = rank ? (g.skillRanks ?? {}) : {};
+    this.noviceRanks = g.skillTree === "novice" ? (g.skillRanks ?? {}) : {};
     if (rank && !this.volleyIcon) {
       const texture = (file:string) => {
         const img = new Image();
@@ -859,7 +869,7 @@ export class ArtHud implements HudView {
 
   setQuests(lines: QuestLine[]): void {
     // (G10.19) ชื่อ เป้าหมาย และหน่วยอยู่ในคีย์ด้วย: ขั้นบทสอนติดกันที่เป็น 0 / 1 ทั้งคู่ยังเปลี่ยนข้อความ (V110)
-    const key = JSON.stringify(lines.map((l) => [l.questId, l.title, l.objective, l.progress, l.goal, l.completed, l.unit ?? ""]));
+    const key = JSON.stringify(lines.map((l) => [l.questId, l.title, l.objective, l.progress, l.goal, l.completed, l.unit ?? "", l.fresh ? 1 : 0]));
     if (key === this.questKey) return;
     this.questKey = key;
     if (lines.length === 0) {
@@ -870,9 +880,14 @@ export class ArtHud implements HudView {
     const rows: HTMLElement[] = [];
     for (const q of lines) {
       const title = el("div", "ahud-tracker-title");
-      const notice = el("img", "", title);
-      notice.alt = "";
-      notice.src = questArt(QUEST_UI.notice);
+      if (q.fresh) {
+        // (G15.41 แชมป์ 25 ธ.ค. 2026) เควสที่เพิ่งขึ้นเอง: ป้าย NEW แทนไอคอนประกาศ (ข้างไอคอนจะดันชื่อจนถูกตัด) · สูงไม่เกินไอคอน แถวจึงสูงเท่าเดิม
+        el("i", "ahud-new", title).textContent = TH.town.questNew;
+      } else {
+        const notice = el("img", "", title);
+        notice.alt = "";
+        notice.src = questArt(QUEST_UI.notice);
+      }
       el("span", "", title).textContent = q.title;
       const row = el("div", q.completed ? "ahud-tracker-line done" : "ahud-tracker-line");
       el("span", "", row).textContent = q.objective;
@@ -927,7 +942,7 @@ export class ArtHud implements HudView {
   setAuto(running: boolean) {
     this.hunting = running;
     this.autoButton.setAttribute("aria-pressed", String(running));
-    this.autoButton.setAttribute("aria-label", running ? "หยุด AUTO" : "เริ่ม AUTO");
+    this.autoButton.setAttribute("aria-label", `${running ? "หยุด AUTO" : "เริ่ม AUTO"} (${MENU_KEYS.auto})`);
     this.hotbarDirty = true;
   }
 
@@ -1000,9 +1015,15 @@ export class ArtHud implements HudView {
   notice(text: string, tone: NoticeTone): void {
     if (this.destroyed) return;
     const now = this.scene.time.now;
-    // ข้อความเดิมที่ยังแสดงอยู่ ต่อเวลาแทนการซ้อนเพิ่ม
-    const same = this.notices.find((n) => n.text === text);
+    // ข้อความเดิมที่ยังแสดงอยู่ ต่อเวลาแทนการซ้อนเพิ่ม · (G15.39) เรื่องเดียวกันคนละคำ (อยู่ไกลเกินไป) = แถวเดิมเปลี่ยนคำ
+    const family = noticeFamily(text);
+    const same = this.notices.find((n) => noticeFamily(n.text) === family);
     if (same) {
+      if (same.text !== text) {
+        same.text = text;
+        same.el.textContent = text;
+        same.el.className = `ahud-notice ${tone}`;
+      }
       same.until = now + TUNING.noticeMs;
       same.el.style.opacity = "1";
       this.orderNotices();
@@ -1415,6 +1436,10 @@ export class ArtHud implements HudView {
     P.txt(active ? "กำลังล่า" : "เริ่มล่า", 1305, 1025, 19, active ? "#c0ffcb" : "#ece8df", "center");
     P.oval(hb.autoGear.x, hb.autoGear.y, hb.autoGear.r, hb.autoGear.r, CREAM, DARK);
     P.icon(ICON.settings, hb.autoGear.x, hb.autoGear.y, 25);
+    // (G2.15) ป้ายปุ่ม Z มุมซ้ายบนของ AUTO แบบเดียวกับป้ายเลขของช่องลัด
+    const zw = Math.max(25, P.measure(MENU_KEYS.auto, 18) + 10);
+    P.box(a.x - 2, a.y - 5, zw, 24, 6, CREAM, INK);
+    P.num(MENU_KEYS.auto, a.x - 2 + zw / 2, a.y + 7, 18, INK);
   }
 
   /**
@@ -1584,10 +1609,15 @@ export class ArtHud implements HudView {
     });
     b.addEventListener("focus", show);
     b.addEventListener("blur", hide);
+    // (G2.14 แชมป์ 25 ธ.ค. 2026 เจ้าของสั่ง) คลิกซ้ายที่ช่อง 1–8 ที่มีของ = ใช้ทันทีเหมือนกดเลข · กล่อง Shift = พุ่ง
+    // ลากเกิน 6 px = ย้าย (hotbar-drag กินคลิกที่ตามมา) · ปุ่ม HUD กันเมาส์จากเกม (keepClickFromGame) ตัวละครไม่เดินไม่ตี
+    // กล่องคลิก (ตีปกติ) ไม่ใช้: ตีปกติเล็งที่เมาส์ ซึ่งอยู่บนแถบ · ช่องว่าง = ป้ายเล็กแบบเดิม
     b.addEventListener("click", () => {
       itemTip().hide(b);
       const skill = d.kind==="slot" && this.skillFaces.get(d.key);
       if (this.volleyRank && this.combat && skill && !skill.dim) this.archerPress?.(skill.skillId);
+      else if (this.slotPress && d.kind === "slot" && (skill || this.itemFaces.has(d.key))) this.slotPress(d.key);
+      else if (this.slotPress && d.kind === "dash") this.slotPress("dash");
       else show();
     });
   }
@@ -1668,6 +1698,17 @@ export class ArtHud implements HudView {
       }
     }
     this.tip.replaceChildren(name, hint);
+    // (G5.86) สกิลมือใหม่: ชื่อกับระดับ ท่าทำอะไร ดาเมจ มานา คูลดาวน์ แล้วค่อยบอกปุ่ม
+    const novice = d.kind === "slot" ? noviceTip(this.skillFaces.get(d.key)?.skillId ?? "", this.noviceRanks[this.skillFaces.get(d.key)?.skillId ?? ""] ?? 0) : undefined;
+    if (novice) {
+      name.textContent = novice.name;
+      hint.before(...novice.lines.map((text) => {
+        const line = document.createElement("span");
+        line.className = "ahud-tip-line";
+        line.textContent = text;
+        return line;
+      }));
+    }
     const box = d.box;
     this.tip.style.left = `${box.x + box.w / 2 - V34.hotbar.anchor.x}px`;
     this.tip.style.top = `${box.y - 12 - V34.hotbar.anchor.y}px`;

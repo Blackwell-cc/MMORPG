@@ -2,6 +2,7 @@
 
 import { S2C, type QuestEvent, type WorldStore } from "@upclass/shared";
 import { FIRST_STEPS_QUEST, QUESTS } from "@upclass/shared/data/quests.ts";
+import { CLASS_PATH_MESSAGE, CLASS_PATH_QUEST_ID, CLASS_PATH_TALK_EVENT, type ClassPathView } from "@upclass/shared/data/class-path-quest.ts";
 import { getServices } from "../services.ts";
 import { createMemoryWorldStore } from "./memory-world-store.ts";
 
@@ -25,10 +26,21 @@ export function resetMemoryWorldStore(): void {
   fallbacks = new WeakMap();
 }
 
-/** จดแมพล่าสุดเมื่อผู้เล่นเข้าห้องแมพ ล้มเหลวแล้วแค่บันทึก log (ไม่ขวางการเล่น) */
-export async function recordArrival(playerId: string, mapId: string): Promise<void> {
+/** (G10.65 แชมป์) เซิร์ฟเวอร์บันทึกแล้วว่าคุยกับครูนาเดีย (แถวเดิมใน quest_progress) · อ่านไม่ได้ = โยนข้อผิดพลาดให้คนเรียกตัดสิน */
+export async function classPathTalked(playerId: string): Promise<boolean> {
+  const rows = await worldStore().getQuests(playerId);
+  return (rows.find((r) => r.questId === CLASS_PATH_QUEST_ID)?.progress ?? 0) >= 1;
+}
+
+/** (G10.65) นับการคุยกับครู ครั้งเดียวต่อผู้เล่น (eventId เดิมนับซ้ำไม่ได้) */
+export async function recordClassPathTalk(playerId: string): Promise<void> {
+  await worldStore().advanceQuest({ playerId, questId: CLASS_PATH_QUEST_ID, eventId: CLASS_PATH_TALK_EVENT, goal: 1 });
+}
+
+/** จดแมพล่าสุดเมื่อผู้เล่นเข้าห้องแมพ ล้มเหลวแล้วแค่บันทึก log (ไม่ขวางการเล่น) · (G1.30) spot = จุดยืน ไม่ใส่ = ลืมจุดเดิม */
+export async function recordArrival(playerId: string, mapId: string, spot?: { x: number; y: number }): Promise<void> {
   try {
-    await worldStore().setLastMap(playerId, mapId);
+    await worldStore().setLastMap(playerId, mapId, spot);
   } catch (err) {
     console.error(`[world] จดแมพล่าสุดของ ${playerId} ไม่สำเร็จ`, err);
   }
@@ -48,6 +60,8 @@ export async function sendQuestSnapshot(
   try {
     client.send(S2C.quest, await questSnapshot(playerId));
     if(getServices().mainQuest)client.send("mainQuest",await getServices().mainQuest!.view(playerId));
+    // (G10.65) คุยกับครูนาเดียแล้วหรือยัง: ตัวเก่าที่ถึง Lv 10 แล้วเห็นเควสทันทีเมื่อเข้าเกม
+    client.send(CLASS_PATH_MESSAGE, { talked: await classPathTalked(playerId) } satisfies ClassPathView);
     // (G10.2 แชมป์) บทสอนส่งพร้อมภารกิจตอนเข้าห้องและต่อใหม่ · ไม่มีบริการ = ไม่ส่ง (เครื่องผู้เล่นไม่แสดงตัวติดตาม)
     const tutorial = getServices().tutorial;
     if (tutorial && mapId) client.send(S2C.tutorial, await tutorial.view(playerId, mapId));

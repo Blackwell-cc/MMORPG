@@ -37,7 +37,7 @@ if (process.env.FAIR_SIM_CHILD !== "1") {
 }
 
 const P = (p: string) => new URL(`../packages/${p}`, import.meta.url).href;
-const { C2S, S2C } = await import(P("shared/src/index.ts"));
+const { C2S, S2C, ROOM_FIELD } = await import(P("shared/src/index.ts"));
 const { ROOM_STAIRS, ROOM_HOLLOWWOOD, ROOM_CRYSTAL, ROOM_POLLEN, ROOM_WIND, ROOM_PINES, ROOM_MOON, ROOM_PLUM, ROOM_SUN, ROOM_WILDWOOD,
   ROOM_THUNDER, ROOM_EMBER, ROOM_IRON, ROOM_SPIRIT, ROOM_FROST, ROOM_SHADOW, ROOM_WATCHTOWER, ROOM_CAMP, ROOM_MILL, ROOM_AMBER } = await import(P("shared/src/data/world.ts"));
 const { WILD_CROWD } = await import(P("shared/src/data/wild-crowd.ts"));
@@ -49,6 +49,7 @@ const WILD_ROOMS: Record<string, string> = {
   "spirit-wreck-01": ROOM_SPIRIT, "frostglass-basin-01": ROOM_FROST, "shadowveil-pavilion-01": ROOM_SHADOW,
 };
 const { expToNextLevel } = await import(P("shared/src/data/progression.ts"));
+const { packRuleFor } = await import(P("shared/src/data/monster-pack.ts"));
 const { novicePointsEarned, noviceRaiseCost } = await import(P("shared/src/rules/novice.ts"));
 const { applyJobExpGain, jobExpFromBaseExp } = await import(P("shared/src/rules/growth.ts"));
 const { BAG_MAX_STACKS } = await import(P("shared/src/data/bag-cap.ts"));
@@ -86,11 +87,11 @@ setGearEffects(false);
 setClassTrial(false);
 setTrialClasses(false);
 
-type Job = "warrior" | "mage" | "archer";
+type Job = "warrior" | "mage" | "archer" | "novice";
 type Point = { x: number; y: number };
 interface Loadout { tag: "naked" | "normal" | "shop" | "d"; points: Record<string, number>; gear: string[]; potions: [string, number][] }
-type Spot = "dense" | "normal" | "high" | "at";
-interface Spec { map: string; room: string; level: number; job: Job; load: Loadout; spot: Spot }
+type Spot = "dense" | "normal" | "high" | "quiet" | "at";
+interface Spec { map: string; room: string; level: number; job: Job; load: Loadout; spot: Spot; rep?: number }
 
 const MINUTES = Number(opt("minutes", "3"));
 const ONLY = opt("only", "");
@@ -133,6 +134,27 @@ const RETREAT = opt("retreat", "") ? opt("retreat", "").split(",").map(Number) a
  * ค่าเดียวกับ --retreat 50,2,4000,220 · เพิ่มตรวจขอบแมพ ประตู ตัวผู้เล่นชนของ เลี่ยงทางที่มอนเยอะ · ไม่รู้ว่าสกิลค้างอยู่ (busy=false)
  */
 const STEP = args.includes("--step-back");
+/**
+ * (G3.9 G6.93 แชมป์ ทีม H 25 ธ.ค.) --pack N,gap: ฝูงเลเวลเดียวกับผู้เล่น N ตัว (ตัวที่ใกล้จุดที่สุด) ล้อมวงรอบจุด ห่างกันข้างละ gap
+ * บ้านใหม่ของฝูงอยู่ในวง (เกิดใหม่ในฝูง) · ผู้เล่นเริ่มนอกวง 300 px จากกลางฝูง · ใช้คู่ --spot quiet (บ้านที่เพื่อนบ้านน้อยสุด) ให้ฝูงไม่ปนตัวอื่น
+ */
+const PACK_OPT = opt("pack", "") ? opt("pack", "").split(",").map(Number) as [number, number] : undefined;
+/** (G6.92) --max-aggro N: เพดานมอนที่เข้าตีก่อนต่อคน แทนค่าของแมพ (0 = ไม่จำกัด) */
+const MAX_AGGRO = opt("max-aggro", "") === "" ? undefined : Number(opt("max-aggro", ""));
+/**
+ * (G3.10 G6.94 แชมป์ ทีม H 25 ธ.ค.) --duel: เหลือมอนเลเวลเท่าผู้เล่น (หรือใกล้สุด) ตัวเดียว ตัวอื่นตายไม่เกิดใหม่ · บ้านมอนห่างผู้เล่นราว 150 px
+ * วัดต่อการฆ่าหนึ่งตัว: วินาทีจากฮิตแรกถึงตาย โล่แตก โล่ฟื้น มอนตีโดน · ชนิดสลับตามรอบ (--repeat) หรือเลือกด้วย --duel-type คำในรหัส
+ * --before-g310: โล่แบบก่อน G3.10 (ฮิตลงโล่ก่อนทั้งหมด splitPct 100 ไม่ฟื้นหลังแตก) ไว้เทียบ · --job novice ใช้ Novice Lv 10 (ไม่เปลี่ยนอาชีพ)
+ */
+const DUEL = args.includes("--duel");
+const DUEL_TYPE = opt("duel-type", "");
+const BEFORE_G310 = args.includes("--before-g310");
+/** (G6.94) --shield-split N: ส่วนที่ลงโล่ระหว่างมีโล่ แทน SHIELD_FLOW.splitPct (ลองค่า) */
+const SHIELD_SPLIT = opt("shield-split", "") === "" ? undefined : Number(opt("shield-split", ""));
+const { SHIELD_FLOW } = await import(P("shared/src/data/group-combat.ts"));
+if (BEFORE_G310) (SHIELD_FLOW as any).refillAfterStunMs = 1e12;
+const { NOVICE_SKILL_BOOK } = await import(P("shared/src/data/novice-skills.ts"));
+const { recordClassPathTalk } = await import(P("server/src/world/world-services.ts"));
 const STEP_MS = 50;
 const AUTO_EVERY = 3; // 150 ms (เกม 140 ms)
 // (G4.29) แต้มและราคาต่อแต้มตามกฎจริงของเกม · --build main:2,vit:1 = แบ่งแต้มที่มีเป็นส่วน (main = ค่าหลักของอาชีพ)
@@ -160,6 +182,8 @@ function spend(stat: string, level: number): Record<string, number> {
  * ผลต่อรอบสุ่มต่างกัน (ห้องใช้ Math.random): กรณีก้ำกึ่งให้ใช้ --repeat
  */
 function normalGear(job: Job, level: number): string[] {
+  // (G6.94) Novice Lv 10: ของดรอปทุ่งใบอ่อนสายดาบ (ดาบและโล่นักตามรอย หมวกหนัง ชุดนักเดินทาง · หมวกโอ๊ก Lv 10 เป็นของ Warrior)
+  if (job === "novice") return ["weapon.tracker-sword", "offhand.tracker-shield", "hat.leather-cap", "top.traveler-outfit", "bottom.traveler-pants"];
   if (level >= 15) {
     const body = "hw-slate-body", legs = "hw-slate-legs";
     if (job === "warrior") return ["hw-slate-saber", "hw-shale-wall", "hw-slate-helm", body, legs];
@@ -172,7 +196,7 @@ function normalGear(job: Job, level: number): string[] {
   return ["hw-amberwing-bow", ITEM.oakQuiver, head, body, legs];
 }
 function loadouts(job: Job, level: number): Loadout[] {
-  const stat = job === "warrior" ? "str" : job === "mage" ? "int" : "dex";
+  const stat = job === "mage" ? "int" : job === "archer" ? "dex" : "str";
   const potions: [string, number][] = STOCK > 0
     ? [[ITEM.hpPotionS, STOCK], [ITEM.hpPotionM, STOCK], [ITEM.mpPotionS, STOCK], [ITEM.mpPotionM, STOCK]]
     : [[ITEM.hpPotionS, 20], [ITEM.hpPotionM, 20], [ITEM.mpPotionM, 20]];
@@ -183,7 +207,7 @@ function loadouts(job: Job, level: number): Loadout[] {
     // แบบที่ทีม D วัด: ไม่มีของ ไม่ลงแต้ม แต่มียา HP 60 ขวด (ขวดเล็ก 30 ขวดกลาง 30)
     { tag: "d", points: {}, gear: [], potions: [[ITEM.hpPotionS, 30], [ITEM.hpPotionM, 30]] },
     // ขั้นต่ำของคนไม่มีดวงดรอป: ของฝึกหัดจากช่างตีเหล็ก (อาวุธ หมวก เสื้อ กางเกง) · แต้มและยาแบบเดียวกัน
-    { tag: "shop", points: spend(stat, level), gear: [`weapon.training-${job === "warrior" ? "sword" : job === "mage" ? "staff" : "bow"}`, "hat.training-cap", "top.training-shirt", "bottom.training-pants"], potions },
+    { tag: "shop", points: spend(stat, level), gear: [`weapon.training-${job === "mage" ? "staff" : job === "archer" ? "bow" : "sword"}`, "hat.training-cap", "top.training-shirt", "bottom.training-pants"], potions },
   ];
 }
 
@@ -205,7 +229,7 @@ function spotsOf(room: any): Record<Exclude<Spot, "at">, Point & { n: number }> 
   const sorted = [...scored].sort((a, b) => a.n - b.n || a.x - b.x || a.y - b.y);
   const top = Math.max(...homes.map((h) => h.level));
   const high = sorted.filter((h) => h.level >= top - 2);
-  return { dense: sorted[sorted.length - 1]!, normal: sorted[Math.floor(sorted.length / 2)]!, high: high[high.length - 1]! };
+  return { dense: sorted[sorted.length - 1]!, normal: sorted[Math.floor(sorted.length / 2)]!, high: high[high.length - 1]!, quiet: sorted[0]! };
 }
 
 async function makeCharacter(spec: Spec, key: string): Promise<string> {
@@ -219,8 +243,11 @@ async function makeCharacter(spec: Spec, key: string): Promise<string> {
       jobExpGained: jobExpFromBaseExp(gained), newJobLevel: next.jobLevel, newJobExp: next.jobExp, rewardJobId: jobId });
   };
   // Novice ถึง Lv 10 แล้วเปลี่ยนอาชีพด้วยข้อความจริงในห้องทุ่ง · แมพล่าสุด = แมพที่จะล่า (ห้องรับเฉพาะตัวละครของแมพนั้น)
-  await grant("to10", 10, 1, "novice", await save.loadGrowth(prog.playerId));
+  // (G6.94) Job EXP ของ Novice ลงงานตั้งต้นของตัวละครจริง (hunter-trainee) · ชื่ออื่นเซฟไม่รับ Job EXP (Novice ค้าง Job 1)
+  const start = await save.loadGrowth(prog.playerId);
+  await grant("to10", 10, 1, start.jobId ?? "novice", start);
   await (services.world as any).setLastMap(prog.playerId, spec.map);
+  if (spec.job !== "novice") {
   configureFieldRoom({ manualClock: { t: 1_000_000 }, arrivalGuardMs: 0 });
   const lobby = await server.createRoom(spec.room, {}) as any;
   const sdk = await server.sdk.joinById(lobby.roomId, { playerKey: key, name: "นักล่า" });
@@ -229,11 +256,14 @@ async function makeCharacter(spec: Spec, key: string): Promise<string> {
   for (const t of Object.values(S2C)) if (t !== S2C.changeJobResult) sdk.onMessage(t as string, () => {});
   sdk.onMessage("*", () => {});
   await until(() => lobby.state.players.get(sdk.sessionId)?.level === 10, "Lv 10", 5000);
+  // (G10.65) ต้องคุยกับครูนาเดียก่อน: บันทึกแถวเดียวกับที่ห้องเมืองบันทึกตอนคุยจริง
+  await recordClassPathTalk(prog.playerId);
   sdk.send(C2S.changeJob, { requestId: rid("job"), jobId: spec.job });
   await until(() => jobs.length > 0, "เปลี่ยนอาชีพ", 5000);
   if (!jobs[0].ok) throw new Error(`เปลี่ยนอาชีพไม่ได้ ${JSON.stringify(jobs[0])}`);
   await sdk.leave(true);
   await sleep(50);
+  }
   // เลเวลต่อถึงเป้าเป็นอาชีพนั้น (Job EXP จาก EXP ฐานแบบเดียวกับฆ่ามอน)
   if (spec.level > 10) await grant("toN", spec.level, 10, spec.job, await save.loadGrowth(prog.playerId));
   // ของในกระเป๋า: อุปกรณ์และยา (สวมทีหลังด้วยข้อความจริง)
@@ -249,6 +279,8 @@ async function makeCharacter(spec: Spec, key: string): Promise<string> {
 
 /** สกิลโจมตีที่ AUTO ใช้ของอาชีพนี้ ตามลำดับ (แถบลัดมีทุกท่าที่เรียน) */
 function huntList(job: Job): string[] {
+  // (G6.94) Novice: ท่าที่ AUTO ใช้ (ฟันฉับ โล่ผลัก) และติดตัวที่ช่วยตี · เรียนไล่ทีละระดับตามลำดับนี้
+  if (job === "novice") return ["novice.slash", "novice.push", "novice.vigor", "novice.calm", "novice.body"];
   if (job === "archer") return [...ARCHER_HUNT_SKILLS];
   if (job === "mage") return [...MAGE_SKILL_BOOK.keys()].filter((id: string) => isHuntSkill(id));
   return AUTO_DEFAULT_SKILLS.filter((id: string) => SKILL_BY_ID.has(id) && autoSkillOk(id));
@@ -260,7 +292,8 @@ async function runOne(spec: Spec, index: number) {
   if (SEED !== undefined) seedRandom(SEED + index);
   const playerId = await makeCharacter(spec, key);
   const clock = { t: 2_000_000 };
-  configureFieldRoom({ manualClock: clock, arrivalGuardMs: 0 });
+  const packRule = packRuleFor(spec.map);
+  configureFieldRoom({ manualClock: clock, arrivalGuardMs: 0, ...(BEFORE_G310 ? { shieldSplitPct: 100 } : SHIELD_SPLIT !== undefined ? { shieldSplitPct: SHIELD_SPLIT } : {}), ...(MAX_AGGRO !== undefined && packRule ? { monsterPack: { ...packRule, maxAggro: MAX_AGGRO } } : {}) });
   const room = await server.createRoom(spec.room, {}) as any;
   const sdk = await server.sdk.joinById(room.roomId, { playerKey: key, name: "นักล่า" });
   const p = watch(sdk) as any;
@@ -276,7 +309,7 @@ async function runOne(spec: Spec, index: number) {
   const sid = sdk.sessionId;
   const rt = room.runtimes.get(sid);
   const me = room.state.players.get(sid);
-  if (me.level !== spec.level || rt.growth.jobId !== spec.job) throw new Error(`ตัวละครไม่ตรง Lv${me.level} ${rt.growth.jobId}`);
+  if (me.level !== spec.level || (spec.job !== "novice" && rt.growth.jobId !== spec.job)) throw new Error(`ตัวละครไม่ตรง Lv${me.level} ${rt.growth.jobId}`);
   const tick = async (n = 1) => { for (let i = 0; i < n; i++) { room.advance(STEP_MS); await sleep(1); } };
   // ลงแต้มสเตตัส
   if (Object.keys(spec.load.points).length) {
@@ -299,13 +332,16 @@ async function runOne(spec: Spec, index: number) {
     }
     if (!any) break;
   }
-  // สวมอุปกรณ์
+  if (process.env.FAIR_DEBUG) console.error("learn", JSON.stringify({ points: p.growths.at(-1)!.skillPoints, jobLevel: p.growths.at(-1)!.jobLevel, jobId: rt.growth.jobId, first: results.learn!.slice(0, 3) }).slice(0, 600));
+  // สวมอุปกรณ์ (Novice: ชิ้นที่สวมไม่ได้ข้ามไปและบอกในผล)
+  const skippedGear: string[] = [];
   for (const g of spec.load.gear) {
     const stack = p.inventories.at(-1)!.stacks.find((s: any) => s.itemTypeId === g);
     if (!stack) throw new Error(`ไม่มี ${g} ในกระเป๋า`);
     const before = results.equip!.length;
     sdk.send(C2S.equip, { requestId: rid("equip"), stackId: stack.stackId });
     await until(() => results.equip!.length > before, "สวมของ", 5000);
+    if (!results.equip!.at(-1).ok && spec.job === "novice") { skippedGear.push(g); continue; }
     if (!results.equip!.at(-1).ok) throw new Error(`สวม ${g} ไม่ได้ ${JSON.stringify(results.equip!.at(-1))}`);
     await until(() => !p.inventories.at(-1)!.stacks.some((s: any) => s.stackId === stack.stackId), "กระเป๋าหลังสวม", 5000).catch(() => {});
   }
@@ -324,9 +360,38 @@ async function runOne(spec: Spec, index: number) {
     }
     spot.x = cx + (spot.x - cx) * SPREAD; spot.y = cy + (spot.y - cy) * SPREAD;
   }
+  let packIds: string[] = [];
+  if (PACK_OPT) {
+    const [n, gap] = PACK_OPT;
+    const all = [...room.state.monsters.keys()].map((id: string) => room.monster(id));
+    const gapOf = (b: any) => Math.abs((b.def.level ?? 0) - spec.level);
+    const pick = all.sort((a: any, b: any) => gapOf(a) - gapOf(b) || Math.hypot(a.site.x - spot.x, a.site.y - spot.y) - Math.hypot(b.site.x - spot.x, b.site.y - spot.y)).slice(0, n);
+    const ring = n > 1 ? gap / (2 * Math.sin(Math.PI / n)) : 0;
+    pick.forEach((b: any, j: number) => {
+      const q = nearestFree(world, spot.x + ring * Math.cos((2 * Math.PI * j) / n), spot.y + ring * Math.sin((2 * Math.PI * j) / n), b.def.bodyRadius);
+      b.site = q; b.home = q; b.state.x = q.x; b.state.y = q.y;
+    });
+    packIds = pick.map((b: any) => b.id);
+  }
+  let duel: { id: string; type: string; level: number; hp: number; shield: number; types: number } | undefined;
+  if (DUEL) {
+    const all = [...room.state.monsters.keys()].map((id: string) => room.monster(id));
+    const gap = (b: any) => Math.abs((b.def.level ?? 0) - spec.level);
+    const pool = all.filter((b: any) => !DUEL_TYPE || String(b.def.typeId).includes(DUEL_TYPE));
+    const least = Math.min(...pool.map(gap));
+    const types = [...new Set(pool.filter((b: any) => gap(b) === least).map((b: any) => String(b.def.typeId)))].sort();
+    const type = types[(spec.rep ?? 0) % types.length]!;
+    const pick = pool.filter((b: any) => gap(b) === least && b.def.typeId === type)
+      .sort((a: any, b: any) => Math.hypot(a.site.x - spot.x, a.site.y - spot.y) - Math.hypot(b.site.x - spot.x, b.site.y - spot.y))[0];
+    for (const b of all) if (b !== pick) b.die(1e15);
+    const q = nearestFree(world, spot.x + 220, spot.y, pick.def.bodyRadius);
+    pick.site = q; pick.home = q; pick.state.x = q.x; pick.state.y = q.y;
+    duel = { id: pick.id, type, level: pick.def.level ?? 0, hp: pick.state.maxHp, shield: pick.state.shieldMax ?? 0, types: types.length };
+  }
   const homesNow = [...room.state.monsters.keys()].map((id: string) => room.monster(id).site);
   const after500 = homesNow.filter((h: Point) => Math.hypot(h.x - spot.x, h.y - spot.y) <= 500).length - 1;
   if (spec.spot === "at") { me.x = spot.x; me.y = spot.y; } else { me.x = spot.x + 70; me.y = spot.y + 40; }
+  if (PACK_OPT) { const q = nearestFree(world, spot.x + 300, spot.y, PLAYER.bodyRadius); me.x = q.x; me.y = q.y; }
   me.hp = me.maxHp; rt.growth.mp = rt.growth.maxMp;
   const stats = { atk: 0, def: 0, maxHp: me.maxHp, maxMp: rt.growth.maxMp };
   {
@@ -375,6 +440,10 @@ async function runOne(spec: Spec, index: number) {
   const gates = (room.fieldLayout.links ?? []).filter((l: any) => l.to);
   const T = MINUTES * 60_000;
   const t0 = clock.t;
+  // (G6.94) การสู้กับมอนตัวเดียว: เริ่มที่ฮิตแรกของเรา จบที่มอนตาย
+  type Fight = { t0: number; refills: number; breaks: number; landed: number; taken: number; secs?: number };
+  const fights: Fight[] = [];
+  let fight: Fight | undefined, duelSeen = p.hits.length, duelShield = duel?.shield ?? 0;
   for (let step = 0; clock.t - t0 < T; step++) {
     const now = clock.t;
     if (me.hp <= 0) { diedAt = now - t0; break; }
@@ -409,6 +478,7 @@ async function runOne(spec: Spec, index: number) {
       const payable = (id: string) => {
         if (job === "archer") { const s = ARCHER_SKILL_BOOK.get(id); return !!s && mp >= s.mpCost; }
         if (job === "mage") { const s = trialMageAttack(id, ranks[id] ?? MAGE_SKILL_BOOK.get(id)?.startRank ?? 0); return !!s && !s.support && mp >= s.mp; }
+        if (job === "novice") { const s = NOVICE_SKILL_BOOK.get(id); return !!s && s.kind === "active" && mp >= s.mpCost; }
         return canPayMp(mp, id);
       };
       autoTicks++;
@@ -416,10 +486,14 @@ async function runOne(spec: Spec, index: number) {
       if (job === "archer") skills = archerHuntOrder(skills, lastArcher);
       const ready = skills.flatMap((id) => {
         if (now < (backoff.get(id) ?? 0)) return [];
-        const cd = rt.skillReadyAt.get(trialMageCooldownId(id)) ?? 0;
+        const cd = rt.skillReadyAt.get(job === "novice" ? (NOVICE_SKILL_BOOK.get(id)?.move ?? id) : trialMageCooldownId(id)) ?? 0;
         if (now < cd - 100) return [];
         if (job === "archer") { const s = ARCHER_SKILL_BOOK.get(id); return s && mp >= s.mpCost ? [{ id, reach: Infinity }] : []; }
         if (job === "mage") { const s = trialMageAttack(id, ranks[id] ?? MAGE_SKILL_BOOK.get(id)?.startRank ?? 0); return s && !s.support && mp >= s.mp ? [{ id, reach: Infinity }] : []; }
+        if (job === "novice") {
+          const s = NOVICE_SKILL_BOOK.get(id), mv = s?.move ? getMove(s.move) : undefined;
+          return s && s.kind === "active" && mv && mp >= s.mpCost ? [{ id, reach: skillReach(mv) }] : [];
+        }
         const move = getMove(id);
         return move && canPayMp(mp, id) ? [{ id, reach: skillReach(move) }] : [];
       });
@@ -502,6 +576,20 @@ async function runOne(spec: Spec, index: number) {
       else { const d = follower.steer(me, PLAYER.walkSpeed * STEP_MS / 1000); sendInput(d.x, d.y); if (follower.done) follower = undefined; }
     }
     await tick(1);
+    if (duel) {
+      const b = room.monster(duel.id);
+      for (; duelSeen < p.hits.length; duelSeen++) {
+        const h = p.hits[duelSeen];
+        if (h.targetKind === "monster" && h.targetId === duel.id) {
+          if (!fight && (h.damage > 0 || (h.absorbed ?? 0) > 0)) fight = { t0: clock.t - STEP_MS, refills: 0, breaks: 0, landed: 0, taken: 0 };
+          if (fight && h.broke) fight.breaks++;
+          if (fight && h.killed) { fight.secs = (clock.t - fight.t0) / 1000; fights.push(fight); fight = undefined; }
+        } else if (fight && h.targetKind === "player" && h.targetId === sid && h.damage > 0) { fight.landed++; fight.taken += h.damage; }
+      }
+      const s = b.state.shield ?? 0, max = b.state.shieldMax ?? 0;
+      if (fight && b.alive && max > 0 && s >= max && duelShield < max) fight.refills++;
+      duelShield = s;
+    }
   }
   const rewards = p.rewards.slice(rewardsAt).filter((r: any) => r.playerId === playerId);
   const hits = p.hits.slice(hitsAt);
@@ -521,7 +609,7 @@ async function runOne(spec: Spec, index: number) {
   for (const [id, n] of usedBy) potionCost += n * (buyPriceOf("potion-seller", id) ?? 0);
   const potionsLeft = Object.fromEntries([...bag0].filter(([id]) => id.startsWith("potion.")).map(([id]) => [id.slice(7), bag1.get(id) ?? 0]));
   const out = {
-    map: spec.map, job: spec.job, level: spec.level, load: spec.load.tag, spot: spec.spot, near: spot.n, spread: SPREAD, near500: [before500, after500], at: [Math.round(spot.x), Math.round(spot.y)],
+    map: spec.map, job: spec.job, level: spec.level, load: spec.load.tag, spot: spec.spot, maxAggro: (MAX_AGGRO !== undefined ? MAX_AGGRO : packRule?.maxAggro) ?? 0, pack: PACK_OPT ? packIds.map((id) => room.monster(id).def.typeId).join(" ") : undefined, near: spot.n, spread: SPREAD, near500: [before500, after500], at: [Math.round(spot.x), Math.round(spot.y)],
     survived: diedAt === undefined, diedAtS: diedAt === undefined ? undefined : Math.round(diedAt / 100) / 10,
     lowestHp: lowest, lowestPct: Math.round(100 * lowest / stats.maxHp), lowestAtS: Math.round(lowestAt / 1000),
     kills: rewards.length, killsPerMin: Math.round(10 * rewards.length / minutes) / 10, expPerMin: Math.round(exp / minutes),
@@ -531,6 +619,14 @@ async function runOne(spec: Spec, index: number) {
     potionsUsed: Object.fromEntries([...usedBy].map(([id, n]) => [id.slice(7), n])), potionsLeft,
     kite: KITE, kiteSteps: kites, retreat: STEP ? "auto" : RETREAT?.join(",") ?? "", retreats,
     nearAttackerPx: nearTicks ? Math.round(nearSum / nearTicks) : null, attackerWithin200Pct: nearTicks ? Math.round(100 * nearInside / nearTicks) : null, hpPotions: used.hp, mpPotions: used.mp, engagedMax, engagedAvg: Math.round(10 * engagedSum / Math.max(1, engagedTicks)) / 10,
+    shieldRule: BEFORE_G310 ? "before-g310" : SHIELD_SPLIT !== undefined ? `split ${SHIELD_SPLIT}` : "now", skippedGear: skippedGear.length ? skippedGear : undefined,
+    duel: duel && (() => {
+      const secs = fights.map((f) => f.secs!).sort((a, b) => a - b);
+      const mean = (k: (f: Fight) => number) => fights.length ? Math.round(100 * fights.reduce((n, f) => n + k(f), 0) / fights.length) / 100 : null;
+      return { ...duel, kills: fights.length, killS: secs.length ? secs[Math.floor(secs.length / 2)] : null, killMeanS: mean((f) => f.secs!), killMaxS: secs.at(-1) ?? null,
+        refillsPerKill: mean((f) => f.refills), refillsMax: Math.max(0, ...fights.map((f) => f.refills)), killsWithRefill: fights.filter((f) => f.refills > 0).length,
+        breaksPerKill: mean((f) => f.breaks), landedPerKill: mean((f) => f.landed), takenPctPerKill: mean((f) => Math.round(100 * f.taken / stats.maxHp)) };
+    })(),
     atk: stats.atk, def: stats.def, maxHp: stats.maxHp, maxMp: stats.maxMp, skills: Object.entries(ranks).filter(([, r]) => r > 0).map(([id, r]) => `${id.split(".").slice(-2).join(".")}:${r}`).join(" "),
   };
   await sdk.leave(true);
@@ -541,7 +637,7 @@ async function runOne(spec: Spec, index: number) {
 
 const specs: Spec[] = [];
 const HUNT_MAPS: [string, string, number][] = [
-  ["forest-stairs-01", ROOM_STAIRS, 20], ["hollowwood-01", ROOM_HOLLOWWOOD, 15],
+  ["forest-stairs-01", ROOM_STAIRS, 20], ["hollowwood-01", ROOM_HOLLOWWOOD, 15], ["meadow-01", ROOM_FIELD, 10],
   // (G6.79 ชุด 2) แมพฟาร์มเลเวลสูงไว้เทียบ: เลเวลตั้งต้น = เลเวลบนสุดของชนิดในแมพ · ใช้คู่ --only
   ["watchtower-01", ROOM_WATCHTOWER, 27], ["caravan-camp-01", ROOM_CAMP, 32], ["windmill-bluff-01", ROOM_MILL, 37], ["amber-root-01", ROOM_AMBER, 42],
   ...Object.entries(WILD_ROOMS).map(([id, room]) => [id, room, (WILD_CROWD as Record<string, { band: readonly [number, number] }>)[id]!.band[1]] as [string, string, number]),
@@ -550,11 +646,11 @@ for (const [map, room, mapLevel] of HUNT_MAPS) {
   if (!ONLY && (WILD_ROOMS[map] || !["forest-stairs-01", "hollowwood-01"].includes(map))) continue;
   if (ONLY && ONLY !== map) continue;
   const level = LEVEL > 0 ? LEVEL : mapLevel;
-  for (const job of ["warrior", "mage", "archer"] as Job[]) {
+  for (const job of (JOB === "novice" ? ["novice"] : ["warrior", "mage", "archer"]) as Job[]) {
     if (JOB && JOB !== job) continue;
     for (const load of loadouts(job, level)) for (const spot of (AT ? ["at" as Spot] : SPOT ? [SPOT as Spot] : ["dense", "normal"] as const)) {
       if (LOAD && LOAD !== load.tag) continue;
-      for (let i = 0; i < REPEAT; i++) specs.push({ map, room, level, job, load, spot });
+      for (let i = 0; i < REPEAT; i++) specs.push({ map, room, level, job, load, spot, rep: i });
     }
   }
 }

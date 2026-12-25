@@ -140,6 +140,8 @@ export class WarriorView {
   level = 1;
   disconnected = false;
   starterOutfit = false;
+  /** (G5.85) ยังเป็นมือใหม่ (PlayerView.novice): แสงสกิลใช้ชุดของมือใหม่ */
+  novice = false;
   /** ท่าล้มและลุกที่ฉากส่งมา (setLifePose) */
   life: LifePose = { kind: "alive" };
   action: WarriorAction | undefined;
@@ -234,8 +236,8 @@ export class WarriorView {
     this.facing = a.facing;
     this.samples = [];
     if (RIG_ON) {
-      this.rig.startAction(a);
-      this.rig.startStrike(a, this.wx, this.wy);
+      this.rig.startAction(a, this.novice);
+      this.rig.startStrike(a, this.wx, this.wy, this.novice);
     }
   }
 

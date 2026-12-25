@@ -24,6 +24,7 @@ import {
   type SkillLineId,
 } from "../logic/skill-tree.ts";
 import { NOVICE_LINES, NOVICE_NODES, isNoviceSkill, noviceEffectText, noviceTiming } from "../logic/novice-tree.ts";
+import { noviceFacts, noviceLore } from "../logic/novice-lore.ts";
 import { NOVICE_SKILLS } from "@upclass/shared/data/novice-skills.ts";
 import { refundPoints, type ResetState } from "../logic/skill-reset.ts";
 import { SkillResetButton } from "./skill-reset.ts";
@@ -195,6 +196,8 @@ export class SkillWindow {
       },
     });
     ui.career.onclick = () => {
+      // (แชมป์ G5.84) Novice: หน้าเส้นทางอาชีพ Novice → Warrior / Archer / Mage แทนหน้านักรบ
+      if (this.growth?.jobId === "novice" && this.actions?.openClassPath) { this.close(); this.actions.openClassPath(); return; }
       this.planPanel.hidden = true;
       this.careers.open();
     };
@@ -551,7 +554,14 @@ export class SkillWindow {
     for (let i = 0; i < (def?.maxRank ?? 0); i++) el("i", i < actual ? "on" : i < rank ? "planned" : "", dt.pips);
     const block = learnBlock(id, ranks, points);
     const required = dependent(this.plan, id);
-    dt.effect.textContent = effectAtRank(id, actual);
+    dt.effect.textContent = noviceLore(id) || effectAtRank(id, actual);
+    const facts = noviceFacts(id);
+    dt.facts.hidden = !facts;
+    dt.facts.replaceChildren();
+    for (const [label, text] of facts ? [["ประเภท", facts.type], ["เป้าหมาย", facts.target]] : []) {
+      el("b", "", dt.facts).textContent = label!;
+      el("span", "", dt.facts).textContent = text!;
+    }
     dt.status.textContent = this.feedback || (required ? `คืนแต้มของ “${required.name}” ก่อนลดระดับนี้`
       : block === "needs" ? "" : block ? (TH.skills.block[block] ?? "")
       : rank > actual ? `วางไว้ Lv. ${actual} → ${rank} · ยังไม่ใช้แต้มจริง`
@@ -713,6 +723,14 @@ export function ensureStyle(): void {
 /* (G5.82) ผัง Novice: แถวติดตัวสีเขียวแบบใจนักรบ · ซ่อนผังที่ไม่ใช้ (.skw-line .skw-node-row ตั้ง display เอง) */
 .skw-line[data-line=novice-passive]{color:#22735b}
 .skw [hidden]{display:none!important}
+/* (G5.86) แผงขวาของผัง Novice: ไม่มีเงื่อนไขก่อนเรียน จึงใช้ที่นั้นให้คำอธิบาย ประเภท เป้าหมาย และรายการสามระดับ */
+.skw-facts{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-content:start;font:${T.regular} 13.5px/20px ${font};white-space:nowrap}
+.skw-facts b{font-weight:${T.emphasis};color:#ffdc95}
+.skw-facts span{color:#cfeade}
+.skw[data-tree=novice] .skw-detail>.skw-status:not(.skw-tip){top:86px!important;height:44px!important;font-size:15px;line-height:22px}
+.skw[data-tree=novice] .skw-info{top:190px!important}
+.skw[data-tree=novice] .skw-levels{top:241px!important}
+.skw[data-tree=novice] .skw-detail>:is(.skw-section,.skw-chain){display:none}
 .skw-node{cursor:pointer;border:0;padding:0}
 .skw-art{background:#233331;border-radius:10px;box-shadow:0 2px 4px #3d231a44}
 .skw-art .skw-node-ico{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);border-radius:7px;pointer-events:none}

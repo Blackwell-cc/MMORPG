@@ -93,6 +93,7 @@ test("หลุดเกินเวลารอ ตัวละครออก�
   await earnAndMove(room, a);
   await room.settleSaves();
   const sid = a.sessionId;
+  const left = { x: room.state.players.get(sid)!.x, y: room.state.players.get(sid)!.y };
   const token = a.sdk.reconnectionToken;
   await drop(a);
   await until(() => room.state.players.get(sid)?.disconnected === true, "หลุด");
@@ -102,7 +103,8 @@ test("หลุดเกินเวลารอ ตัวละครออก�
   const again = await join(colyseus, room, "key-window-expire", "A");
   const s = room.state.players.get(again.sessionId)!;
   assert.deepEqual([s.level, s.exp], [1, 12], "ได้ EXP ที่บันทึกไว้");
-  assert.deepEqual([s.x, s.y], [1000, 800], "เกิดที่จุดเกิด");
+  assert.notDeepEqual(left, { x: 1000, y: 800 }, "เดินออกจากจุดเกิดแล้ว");
+  assert.deepEqual({ x: s.x, y: s.y }, left, "ยืนที่เดิมที่หลุดไป (G1.30)");
 });
 
 test("หลุดแล้วเปิดหน้าเกมใหม่ (ไม่มีรหัสต่อใหม่) ด้วย playerKey เดิม ได้ตัวละครเดิม ไม่ซ้ำ", async () => {

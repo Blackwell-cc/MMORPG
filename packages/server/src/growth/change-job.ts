@@ -4,6 +4,8 @@ import type {PlayerState} from "../rooms/state.ts";
 import {isRequestId} from "../shop/shop-service.ts";
 import {growthLedger,type GrowthSeat} from "./room-growth.ts";
 import {seatCombatStats} from "./combat-stats.ts";
+import {classPathTalked} from "../world/world-services.ts";
+import {classChangeLocked} from "@upclass/shared/data/class-path-quest.ts";
 
 /** First-class change is durable; bonuses are derived from the saved job, never added to spent points. */
 export async function changeFirstClass(client:{send(type:string,payload:unknown):void},seat:GrowthSeat,state:PlayerState,raw:unknown,ctx:{playerId:string;frozen:boolean;busy:boolean;refreshGear?:()=>Promise<void>}):Promise<void>{
@@ -17,6 +19,9 @@ export async function changeFirstClass(client:{send(type:string,payload:unknown)
  if(state.hp<=0){answer({ok:false,reason:"dead"});return;}
  if(ctx.busy){answer({ok:false,reason:"busy"});return;}
  if(state.level<NOVICE.changeLevel){answer({ok:false,reason:"not-ready"});return;}
+ // (G10.65) Novice must have talked to trainer Nadia first (saved quest row) · characters that already changed class are never locked.
+ try{if(classChangeLocked(seat.jobId,await classPathTalked(ctx.playerId))){answer({ok:false,reason:"trainer"});return;}}
+ catch{answer({ok:false,reason:"save-error"});return;}
  try{
   await seat.settleAllocations();
   const ledger=growthLedger();

@@ -35,8 +35,11 @@ export interface WarmStage {
 /** = DROP_ART_SCALE ใน world.ts (ไม่ import world.ts: ไฟล์ใหญ่และมี Phaser) · เทสต์ตรวจว่าตรงกัน */
 export const DROP_SCALE = 0.8;
 
-/** Novice ใช้โครงเดียวกับ Warrior แต่ไม่มีสกิล R T G B Y และตั้งโล่: เตรียมเฉพาะดาบกวาด (Q) และม้วนหน้า */
-const NOVICE_STEPS = new Set(["charge", "blade", "contact", "rig-cast", "rig-swing", "rig-roll", "rig-sweep", "poses"]);
+/**
+ * Novice ใช้โครงเดียวกับ Warrior: เตรียมท่าเหวี่ยงกับม้วนหน้า และแสงสกิลของมือใหม่เอง (G5.85)
+ * ไม่เตรียมวงเวท คลื่นไฟ รอยร้าวของดาบกวาด เพราะมือใหม่ไม่ใช้แล้ว · เปลี่ยนเป็น Warrior เมื่อไรเตรียมเพิ่มเอง (ชื่องานไม่ซ้ำ)
+ */
+const NOVICE_STEPS = new Set(["rig-swing", "rig-roll", "novice-slash", "novice-push", "novice-breath", "poses"]);
 
 export interface FirstUsePlan {
   img: WorldImages | undefined;
@@ -81,7 +84,7 @@ function classJobs(img: WorldImages | undefined, cls: WarmClass | undefined, cal
   if (cls !== "warrior" && cls !== "novice") return [];
   // ขั้นเดียวกับ skill-warmup.ts (ตัววาดของเกม) วาดรอบจุด (0, 0) · ชื่องานไม่มีอาชีพ: Novice → Warrior เพิ่มเฉพาะท่าใหม่
   return skillWarmSteps(img, 0, 0, calm)
-    .filter((s) => cls === "warrior" || NOVICE_STEPS.has(s.name))
+    .filter((s) => (cls === "warrior" ? !s.name.startsWith("novice-") : NOVICE_STEPS.has(s.name)))
     .map((s) => job(`skill:${s.name}`, (st) => s.draw(st.ctx, st.now)));
 }
 
@@ -253,6 +256,43 @@ function monsterJobs(img: WorldImages | undefined, typeId: string, calm: boolean
   return jobs;
 }
 
+// ---------- รอบวาดต้นเฟรม (G18.80) ----------
+//
+// (G18.80 แชมป์ 25 ธ.ค. 2026) ศรผ่าแนว (pierce) ครั้งแรกยังค้าง 160–200 ms แม้เตรียมงาน archer:pierce แล้ว
+// trace ของ Chrome (หมวด gpu.dawn: tools/e2e/first-use.mjs --trace load,pierce) บอกว่าการ์ดจอคอมไพล์งานวาดใหม่ 2 ชิ้น
+//   "RP((RGBA8+D24_S8 x4->1).rgba) + AnalyticRRect / TessellateWedges[Convex] + ไล่สี + จาง (AlphaOnlyPaintColor) + AnalyticClip"
+//   = ลำแสงของศรตอนกำลังจาง (windFlight ในกรอบ clip) วาดในรอบวาดแรกของเฟรม
+// ตัวเตรียมเดิมวาดของเดียวกันครบ แต่ได้แบบ "w/ msaa load" (รอบวาดที่โหลดภาพเดิมกลับมาก่อนวาดต่อ)
+//   เพราะในงานเดียวกันมีภาพที่ใช้ filter หรือเงา (Chrome ตัดรอบวาดตรงนั้น) และวาดต่อจากโลกที่ตัดรอบไปแล้ว
+//   Chrome (Skia Graphite + Dawn) แยกงานวาดสองแบบนี้ คอมไพล์แยกกัน ของที่เตรียมไว้จึงใช้ไม่ได้
+// ที่นี่: ทุกงานมีคู่ ":plain" ล้างทั้งแคนวาสก่อน (รอบวาดใหม่ เหมือนต้นเฟรมของโลก) และปิด filter/เงาเฉพาะตอนวาดคู่นี้
+//   ของทุกชิ้นจึงลงรอบวาดแรกครบ · งานเดิมยังวาดตามเดิม (ได้แบบ msaa load ที่เกมใช้หลังภาพมี filter)
+//   ล้างแคนวาสได้: จอโหลดทึบบังอยู่ และโลกวาดใหม่ทั้งจอทุกเฟรม · วาดแบบไม่มี filter ไม่ได้ไปถึงผู้เล่น
+
+/** ค่าที่ทำให้ Chrome ตัดรอบวาด (วาดลงชั้นแยกแล้ววางกลับ) · คู่ :plain ให้ค่าว่างแทนชั่วคราว */
+const LAYER_PROPS: ReadonlyArray<readonly [string, unknown]> = [["filter", "none"], ["shadowBlur", 0]];
+
+/** วาดงานหนึ่งเป็นรอบวาดแรกของแคนวาส: ล้างทั้งแคนวาส แล้ววาดโดยไม่มี filter และเงา (ตั้งค่าได้ แต่ไม่มีผล) */
+export function runPlain(st: WarmStage, job: WarmJob<WarmStage>): void {
+  const c = st.ctx;
+  const cv = c.canvas as HTMLCanvasElement | undefined;
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, cv?.width ?? 0, cv?.height ?? 0);
+  c.restore();
+  for (const [prop, value] of LAYER_PROPS) Object.defineProperty(c, prop, { configurable: true, get: () => value, set: () => {} });
+  try {
+    job.run(st);
+  } finally {
+    for (const [prop] of LAYER_PROPS) Reflect.deleteProperty(c, prop);
+  }
+}
+
+/** งานเดิม ตามด้วยคู่ ":plain" ของมันทันที (ของพร้อมพร้อมกัน ลำดับความสำคัญเดิม) */
+export function withPlainPass(jobs: readonly WarmJob<WarmStage>[]): WarmJob<WarmStage>[] {
+  return jobs.flatMap((j) => [j, { key: `${j.key}:plain`, ...(j.ready ? { ready: j.ready } : {}), run: (st: WarmStage) => runPlain(st, j) }]);
+}
+
 // ---------- ตัวขับใต้จอโหลด ----------
 
 const REDUCED = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : undefined;
@@ -307,7 +347,7 @@ export function createFirstUseWarm(scene: Phaser.Scene): FirstUseWarmer {
       for (const t of newTypes) seenTypes.add(t);
       try {
         img ??= worldImages(scene);
-        queue.add(firstUseJobs({ img, cls: newClass ? cls : undefined, monsterTypes: newTypes, calm: REDUCED?.matches ?? false }));
+        queue.add(withPlainPass(firstUseJobs({ img, cls: newClass ? cls : undefined, monsterTypes: newTypes, calm: REDUCED?.matches ?? false })));
       } catch (err) {
         // เตรียมไม่ได้ = เล่นแบบเดิม (จ่ายตอนใช้ครั้งแรก) ไม่ทำให้เกมพัง
         console.warn("[first-use-warm] วางแผนไม่ได้", err);

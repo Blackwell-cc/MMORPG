@@ -6,6 +6,7 @@ import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import { DASH, type DashDef } from "@upclass/shared/data/dash.ts";
 import { FIELD_SLIME_COUNT } from "@upclass/shared/data/slime.ts";
 import { YOUNGLEAF_SITES, YOUNGLEAF_SPAWN_MIN_DISTANCE, type YoungleafSite } from "@upclass/shared/data/youngleaf.ts";
+import type { MonsterPackRule } from "@upclass/shared/data/monster-pack.ts";
 import { compileCollision, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { Point } from "@upclass/shared/rules/geometry.ts";
 import { messageLimitFromEnv, type MessageLimit } from "./message-limit.ts";
@@ -50,6 +51,8 @@ export interface FieldRoomConfig {
   /** (G6.78) แมพฟาร์ม (farm-crowd.ts: ป่าโพรงไม้ บันไดป่า): ไม่ตั้งหรือ true = จุดเดิมของ Codex + จุดเพิ่ม เกิดใหม่ 4 วินาที ไม่โผล่ทับผู้เล่นหรือของบนพื้น
    *  false = จุดเดิมของ Codex เกิดใหม่ 8 วินาทีแบบก่อน G6.78 (เทียบโหลดและทดสอบ) */
   farmCrowd?: boolean;
+  /** (G6.93) มอนช่วยกันสู้และเข้าตีก่อน: ไม่ตั้ง = ค่าของแมพ (shared/src/data/monster-pack.ts) · null = ปิด (ทดสอบท่ามอนทีละตัว) */
+  monsterPack?: MonsterPackRule | null;
   /** ตัวสุ่มของห้อง: จุดเกิด การเดินเล่น คริติคอล และของดรอป */
   random: () => number;
   /** ใส่เมื่อทดสอบ: ห้องไม่เดินเวลาเอง ทดสอบเรียก room.advance(ms) แทน */
@@ -86,6 +89,11 @@ export interface FieldRoomConfig {
    * G6.43 เปิดทุกห้องตามที่เจ้าของยืนยัน ใช้ผลร่วมกันจากเซิร์ฟเวอร์
    */
   monsterBreak: boolean;
+  /**
+   * (G3.10 แชมป์ ทีม H 25 ธ.ค.) ระหว่างมีโล่ ฮิตลงโล่กี่เปอร์เซ็นต์ ที่เหลือลงเลือด · ไม่ใส่ = SHIELD_FLOW.splitPct (65)
+   * 100 = หักโล่ก่อนทั้งฮิตแบบก่อน G3.10 (ชุดทดสอบ BREAK เดิมใช้ค่านี้ตรวจกลไกสตันและโบนัสด้วยตัวเลขเดิม)
+   */
+  shieldSplitPct?: number;
   /**
    * (G6.3 แชมป์ 15 ธ.ค.) จุดเกิดมอนทุ่งใบอ่อน 5 ชนิด (ระยะจากจุดเกิดผู้เล่น) · ค่าเริ่ม = จุดของ Codex ชนิดละ 3
    * [] = มีแต่สไลม์ (ชุดทดสอบเดิมใช้ค่านี้ผ่าน makeRoom)

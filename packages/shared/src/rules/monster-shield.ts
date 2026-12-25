@@ -1,6 +1,8 @@
 // (G6.10 ทีม ก / แชมป์ 15 ธ.ค. 2026) โล่มอน BREAK สตัน และโบนัสระหว่างสตัน · ฟังก์ชันล้วน ห้องเกมเรียกหลังตรวจระยะ เป้า และสิทธิ์แล้ว
 // กลไกเจ้าของยืนยัน 15 ธ.ค. 2026 (previews/youngleaf-break/README.md) · ตามตัวอย่าง Guard.impact ใน previews/youngleaf-break/rules.mjs
 // ตัวเลขโล่ต่อชนิด (max stunMs bonusPct) เป็นค่าทดลอง ยังไม่อนุมัติ อยู่ใน data ของมอนแต่ละชนิด
+// (G3.10 แชมป์ ทีม H 25 ธ.ค. 2026 เจ้าของสั่ง) ระหว่างมีโล่ ดาเมจแบ่งลงโล่กับเลือดพร้อมกัน (data/group-combat.ts SHIELD_FLOW)
+import { SHIELD_FLOW } from "../data/group-combat.ts";
 
 /** ค่าโล่ของมอนหนึ่งชนิด · ค่าทดลอง ยังไม่อนุมัติ */
 export interface MonsterShieldDef {
@@ -48,9 +50,10 @@ export function isStunned(t: ShieldTarget, now: number): boolean {
 
 /**
  * ใช้ดาเมจหลังคริติคอลหนึ่งฮิต (ไม่แก้ t คืนค่าใหม่ให้ห้องเขียนเอง)
- * - หักโล่ก่อน ส่วนเกินเข้า HP · ระหว่างสตันส่วนที่เข้า HP ได้โบนัส bonusPct
+ * - (G3.10) ระหว่างมีโล่ ฮิตแบ่งลงโล่ splitPct% ที่เหลือลง HP พร้อมกัน · โล่เหลือน้อยกว่าส่วนของโล่ ส่วนที่เหลือลง HP (รวมไม่หาย)
+ *   splitPct 100 = หักโล่ก่อนทั้งฮิตแบบก่อน G3.10 · ระหว่างสตันส่วนที่เข้า HP ได้โบนัส bonusPct
  * - โล่จากค่าบวกเหลือ 0 และยังไม่ตาย = BREAK: สตันถึง now + stunMs (ห้องยกเลิกท่าที่ค้าง หยุดเดินและโจมตี)
- * - ฮิตที่ฆ่าล้างสตัน · โล่ไม่ฟื้นระหว่างสู้ (ห้องตั้งโล่เต็มเมื่อเกิดใหม่หรือรีเซ็ตการต่อสู้เต็มรอบ)
+ * - ฮิตที่ฆ่าล้างสตัน · โล่กลับมาเต็มหลังสตันจากโล่แตกหาย SHIELD_FLOW.refillAfterStunMs (ห้องนับเวลา rooms/monsters.ts)
  * - def ไม่มี (มอนไม่มีโล่) = หัก HP ตรงแบบเดิม
  */
 export function applyShieldHit(
@@ -59,13 +62,18 @@ export function applyShieldHit(
   damage: number,
   now: number,
   shieldBonus = 0,
+  splitPct: number = SHIELD_FLOW.splitPct,
 ): ShieldHitResult {
   const hit = Number.isFinite(damage) && damage > 0 && t.hp > 0 ? Math.floor(damage) : 0;
   const bonusPct = def && isStunned(t, now) ? def.bonusPct : 0;
+  const up = def !== undefined && t.shield > 0;
+  // ส่วนของโล่ · ที่เหลือลง HP ทันที
+  const toShield = up ? Math.round((hit * Math.min(100, Math.max(0, splitPct))) / 100) : 0;
   // โบนัสกระแทกโล่หักเกจเท่านั้น ส่วนที่เกินเกจไม่ล้นไปเป็นดาเมจ HP
-  const absorbed = def ? Math.min(Math.max(0, t.shield), hit + Math.round(hit * shieldBonus)) : 0;
+  const absorbed = up ? Math.min(t.shield, toShield + Math.round(toShield * shieldBonus)) : 0;
   const shieldAfter = Math.max(0, t.shield - absorbed);
-  const dealt = Math.min(t.hp, Math.round((Math.max(0, hit - absorbed) * (100 + bonusPct)) / 100));
+  const toHp = hit - toShield + Math.max(0, toShield - absorbed);
+  const dealt = Math.min(t.hp, Math.round((toHp * (100 + bonusPct)) / 100));
   const hpAfter = t.hp - dealt;
   const killed = t.hp > 0 && hpAfter <= 0;
   const broke = absorbed > 0 && shieldAfter === 0;

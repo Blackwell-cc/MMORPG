@@ -28,8 +28,9 @@ const SLIME = "slime-1";
 const AT = { x: 1100, y: 800 };
 const aim = { aimX: AT.x, aimY: AT.y };
 
+// (G3.10) ชุดนี้ตรวจกลไก BREAK ด้วยตัวเลขแบบหักโล่ก่อนทั้งฮิต (shieldSplitPct 100) · ค่าเริ่ม 65/35 ตรวจใน group-hits.test.ts
 async function breakRoom(on = true) {
-  return makeRoom(colyseus, { slimes: [AT], spawn: { x: 1050, y: 800 }, monsterBreak: on });
+  return makeRoom(colyseus, { slimes: [AT], spawn: { x: 1050, y: 800 }, monsterBreak: on, shieldSplitPct: 100 });
 }
 const swing = (room: FieldRoom, p: TestPlayer, kind: "basic" | "skill" = "basic") =>
   sendAndWait(room, p, C2S.attack, { requestId: newRequestId(), kind, ...aim });

@@ -796,7 +796,8 @@ test("Burst excludes other Archers and arrows that land after expiry",async()=>{
 });
 
 test("A normal arrow gains 10% while Burst is active and can ignite a pack without a fire combo",async()=>{
-  const {room,p}=await field([1340,1450].map(at));
+  // (G3.9) ตัวที่สองอยู่นอกวงกระจายของลูกธนู (90 + ตัว 22) แต่ยังอยู่ในวงระเบิด 200
+  const {room,p}=await field([1340,1480].map(at));
   await p.learn(burstRanks);
   const basic=()=>sendAndWait(room,p,C2S.attack,{kind:"basic",requestId:newRequestId(),targetId:"slime-1",aimX:0,aimY:0});
   await basic(); room.advance(700);

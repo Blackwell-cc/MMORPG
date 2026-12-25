@@ -348,7 +348,7 @@ for (const order of [
   assert.deepEqual(await redirected(enter(town, KEY)), TO_FIELD);
   const back = await enter(field, KEY);
   assert.equal(me(field, back).id, id);
-  assert.deepEqual({ x: me(field, back).x, y: me(field, back).y }, FIELD_START);
+  assert.deepEqual({ x: me(field, back).x, y: me(field, back).y }, GATE.arrive, "ปิดตอนยืนในวงประตู: เกิดหน้าประตู (G1.30)");
   const expected = applyExpGain(1, 0, SLIME_LEAF.exp);
   assert.deepEqual({ level: me(field, back).level, exp: me(field, back).exp }, { level: expected.level, exp: expected.exp }, "EXP ที่ค้างตอนปิดบันทึกครบ");
   await until(() => back.inventories.length >= 1, "ได้กระเป๋า");

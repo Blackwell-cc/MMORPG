@@ -51,6 +51,8 @@ export interface PlayerSprite {
   setRootShield?(remainingMs:number, shield:number): void;
   setArcherTrial?(enabled: boolean, wingMs?: number, burstMs?:number, burstRank?:number): void;
   setStarterOutfit?(enabled: boolean): void;
+  /** (G5.85) ยังเป็นมือใหม่ (PlayerView.novice): แสงสกิลใช้ชุดของมือใหม่แทนของ Warrior */
+  setNovice?(novice: boolean): void;
   setPosition(x: number, y: number): void;
   /** ทิศที่หัน เรเดียน */
   setFacing(angle: number): void;
@@ -123,6 +125,8 @@ export interface NpcInit {
   id: string;
   name: string;
   role: "talk" | "board" | "ambient";
+  /** (G10.64) ภาพเมืองไม่มีป้ายให้คนนี้ (ไค ลูน่า): ตัววาดใช้ป้ายชื่อสำรอง · ไม่ส่งต่อ = คนนี้ไม่มีป้ายและไม่มี ! / ? */
+  ownPlate?: true;
   /** จุดเท้าในพิกัดโลก (กระดาน: โคนกระดาน) */
   x: number;
   y: number;
@@ -241,6 +245,8 @@ export interface WorldRenderer {
   setOwnMp?(mp: number, maxMp: number): void;
   /** แสงเลเวลอัปที่ตัวผู้เล่น เรียกครั้งเดียวต่อรางวัลที่เซิร์ฟเวอร์ยืนยัน */
   playLevelUp?(actorId: string): void;
+  /** (G5.85) พักหายใจลึกของมือใหม่ (เราและคนอื่น): วงแสงใบไม้ลอยขึ้นตามตัว */
+  playBreath?(actorId: string, elapsedMs?: number): void;
   /** ภาพของลอยเข้าตัวหลังเซิร์ฟเวอร์ยืนยันว่าเก็บสำเร็จ เรียกครั้งเดียวต่อคำขอ */
   playPickup?(spec: { at: Vec2; itemTypeId: string; actorId: string }): void;
   /** (G16.40) เสียงของตัวเรา ตรงกลาง: dash buy sell potion quest deny warp */
@@ -366,6 +372,8 @@ export interface QuestLine {
   completed: boolean;
   /** (แชมป์ G10.19) หน่วยท้ายจำนวน เช่น "ขวด" "ตัว" (V110: ซื้อยา 0/1 ขวด) */
   unit?: string;
+  /** (แชมป์ G10.65) เควสที่เพิ่งขึ้นเอง (เควสเลือกเส้นทางอาชีพ): กรอบเควสติดป้าย NEW */
+  fresh?: true;
 }
 
 /** (ลูกทีม ค เพิ่ม r8) ชนิดบรรทัดแชทระบบ: ระบบ (เข้าแมพ ภารกิจ) · ได้รับ (เก็บของ) · ต่อสู้ (EXP) · ขาย · (G11.4) chat = ข้อความผู้เล่น */
@@ -477,6 +485,8 @@ export interface ShopActions {
   resetSkills?(): boolean;
   /** (G4.8) สถานะที่ปุ่มรีเซ็ตแต้มต้องรู้ก่อนกด */
   resetInfo?(): { pending: boolean; canSend: boolean; tickets: number };
+  /** (แชมป์ G5.84) ปุ่ม "เส้นทางอาชีพ" ในหน้าสกิลของ Novice: เปิดหน้าเส้นทางอาชีพ (Novice → Warrior / Archer / Mage) */
+  openClassPath?(): void;
 }
 
 /** (ลูกทีม ก รอบ 19) ปุ่มในกล่องสถานะการเชื่อมต่อ เช่น "ลองอีกครั้ง" */
@@ -570,6 +580,8 @@ export interface HudView {
   setSkillSlots?(faces: SkillSlotFace[]): void;
   /** (ลูกทีม ง เฟส 2) ผู้เล่นลากสกิลลงช่อง/ออกจากช่อง · from "skill" = จากหน้าต่างสกิล · อื่น ๆ = ปุ่มช่องเดิม · to undefined = ปล่อยนอกช่อง */
   onArcherSkill?(handler: (skillId:string) => void): void;
+  /** (G2.14) คลิกช่องแถบลัด 1–8 (key = "1"…"8") หรือกล่อง Shift (key = "dash") = ทางเดียวกับกดปุ่ม */
+  onSlotPress?(handler: (key: string) => void): void;
   setRootsStatus?(rank:number, activeMs:number, shield:number): void;
   setBurstStatus?(rank:number, activeMs:number): void;
   setWingStatus?(rank:number, activeMs:number): void;

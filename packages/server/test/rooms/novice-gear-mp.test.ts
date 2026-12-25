@@ -26,7 +26,7 @@ import { createMemoryGrowthLedger } from "../../src/growth/memory-growth.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { bootFreePort } from "./boot-free-port.ts";
-import { makeRoom, watch, until, newRequestId } from "./helpers.ts";
+import { makeRoom, watch, until, newRequestId,metTrainer } from "./helpers.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "upclass-novice-gear-mp-"));
 let server: ColyseusTestServer;
@@ -112,7 +112,7 @@ for (const mode of [
     const p = await enter(room, key);
     p.sdk.send(C2S.noviceLab, { requestId: newRequestId(), action: "to10" });
     await until(() => room.state.players.get(p.sessionId)!.level === 10, "Lv10");
-    p.sdk.send(C2S.changeJob, { requestId: newRequestId(), jobId: "mage" });
+    await metTrainer(room, p); p.sdk.send(C2S.changeJob, { requestId: newRequestId(), jobId: "mage" });
     await until(() => p.jobs.length === 1, "เปลี่ยนเป็น Mage");
     assert.equal(p.jobs[0]!.ok, true, JSON.stringify(p.jobs[0]));
     assert.equal(p.rt().growth.noviceProfile, true);

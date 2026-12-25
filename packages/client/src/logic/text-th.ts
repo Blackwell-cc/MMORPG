@@ -31,7 +31,8 @@ export const TH = {
     joinFailedHint: "เซิร์ฟเวอร์ไม่ตอบ กดลองอีกครั้ง หรือรีเฟรชหน้า",
     retry: "ลองอีกครั้ง",
   } satisfies Record<LinkStatus, string> & Record<string, string>,
-  help: "WASD หรือคลิกขวา เดิน · Shift พุ่ง · คลิกซ้ายตี (กดค้างได้) · 1–8 สกิลและยา · เดินทับเพื่อเก็บของ · M แผนที่",
+  // (G2.15) Z เปิด/ปิด AUTO · ไม่มี Q แล้ว (G2.12) · (ตรวจจอ 1366×768) ต้องกว้างไม่เกินช่องระหว่างกล่องแชตกับปุ่มเมนู ~690 px
+  help: "WASD/คลิกขวา เดิน · Shift พุ่ง · คลิกซ้ายตี (กดค้างได้) · 1–8 สกิลและยา · Z AUTO · เดินทับเก็บของ · M แผนที่",
   /** ในเมืองไม่มีการต่อสู้ */
   helpTown: "WASD หรือคลิกขวา เดิน · E หรือคลิก คุยกับ NPC / เปิดกระดาน · M แผนที่",
   /** (ลูกทีม ง 13 ธ.ค.) พุ่ง (Shift) */
@@ -124,6 +125,8 @@ export const TH = {
     boardNoteTracker: "รับและส่งภารกิจที่กระดานในเมือง",
     trackerOpen: "เปิดรายการภารกิจ",
     questDone: "สำเร็จ",
+    /** (G15.41) ป้ายเควสใหม่บนกรอบเควสขวา */
+    questNew: "NEW",
     questProgress: (n: number, goal: number) => `${n} / ${goal}`,
     questComplete: (title: string) => `ภารกิจสำเร็จ: ${title}`,
   },
@@ -168,7 +171,9 @@ export const TH = {
     emptySlot: (n: string) => `ช่อง ${n}`,
     // แชทระบบ (บรรทัดละเหตุการณ์ที่เซิร์ฟเวอร์ยืนยัน)
     chatEntered: (mapName: string) => `เข้าสู่${mapName}`,
-    chatExp: (n: number, pct?: number) => pct ? `ได้รับ ${n} Base EXP (มอนเลเวลต่ำกว่าเรา ได้ ${pct}%)` : `ได้รับ ${n} Base EXP`,
+    // (G15.39) EXP บอกในแชตบรรทัดเดียว (ไม่ขึ้นกลางจอแล้ว) · Job EXP 0 (เลเวลอาชีพเต็ม) ไม่บอก
+    chatExp: (n: number, pct?: number, job?: number) =>
+      `ได้รับ ${n} Base EXP${job ? ` · ${job} Job EXP` : ""}${pct ? ` (มอนเลเวลต่ำกว่าเรา ได้ ${pct}%)` : ""}`,
     chatLevel: (level: number) => `เลเวลอัปเป็น Lv. ${level}`,
     chatPicked: (name: string, qty: number) => `${name} ×${qty}`,
     /** ท่ามอนโดนตอนช่วงหลบของ Dash (HitEvent.dodged ของทีม ก): ลอยเหนือตัวแทนเลขดาเมจ */

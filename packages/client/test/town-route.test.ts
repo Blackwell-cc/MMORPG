@@ -6,10 +6,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MAP_LAYOUTS, type MapLink } from "@upclass/shared/data/maps.ts";
-import { NPC_BY_ID, TALK_RANGE } from "@upclass/shared/data/npcs.ts";
+import { NPCS, NPC_BY_ID, TALK_RANGE } from "@upclass/shared/data/npcs.ts";
+import { interactive } from "../src/logic/town.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { compileCollision, isBlocked, moveBody, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
-import { CLICK_STOP, ClickMover, type ClickMoveRing, type ClickMoveTarget } from "../src/logic/click-move.ts";
+import { CLICK_STOP, ClickMover, NPC_STAND_SIDE, type ClickMoveRing, type ClickMoveTarget } from "../src/logic/click-move.ts";
 import { normalize } from "../src/logic/input.ts";
 
 const R = PLAYER.bodyRadius;
@@ -199,4 +200,47 @@ test("a click on a building's roof goes to the side facing the player, not aroun
     const end = mover.log.at(-1)!.route!.at(-1)!;
     assert.ok(side === "north" ? end.y < 400 : end.y > 600, `from the ${side} the walk ends on the ${side} side (${end.x}, ${end.y})`);
   }
+});
+
+// (G10.66 แชมป์ 25 ธ.ค. 2026) เดินไปคุย NPC ทุกตัวในเมืองจากบน ล่าง ซ้าย ขวา: หยุดหน้าหรือข้าง NPC ไม่หยุดหลังตัว
+// (เดิมมาจากบนหยุดหลังครูนาเดีย ตัวเราถูกตัวครูและป้ายชื่อบัง) · ตัวบนเซิร์ฟเวอร์อยู่ในระยะคุย · ไม่เข้าประตู
+test("G10.66 walking to every town NPC from above, below, left and right stops in front of or beside it, inside talk range", () => {
+  const people = NPCS.filter((n) => n.mapId === TOWN.id && interactive(n));
+  assert.ok(people.length >= 8, "town NPCs");
+  const probe = new ClickMover({ radius: R });
+  probe.setWorld(world, rings);
+  const bad: string[] = [];
+  const fallback: string[] = [];
+  let runs = 0;
+  for (const n of people) {
+    const sides = { above: { x: n.x, y: n.y - 320 }, below: { x: n.x, y: n.y + 320 }, left: { x: n.x - 320, y: n.y }, right: { x: n.x + 320, y: n.y } };
+    for (const [side, want] of Object.entries(sides)) {
+      const from = probe.reachableNear(SPAWN, want, 40);
+      if (!from) {
+        bad.push(`${n.id} ${side}: no open ground to start from`);
+        continue;
+      }
+      for (const delayMs of [60, 250]) {
+        runs++;
+        const label = `${n.id} from ${side} ${delayMs}ms`;
+        const mover = new ClickMover({ radius: R });
+        mover.setWorld(world, rings);
+        if (!mover.start(from, npc(n.id), 0)) {
+          bad.push(`${label}: refused (${mover.lastStop})`);
+          continue;
+        }
+        const rec = mover.walking!;
+        const { server, crossed } = walkTown(mover, from, { fps: 60, delayMs });
+        const gap = Math.hypot(server.x - n.x, server.y - n.y);
+        if (crossed) bad.push(`${label}: walked into gate ${crossed}`);
+        else if (mover.lastStop !== "arrived" || gap > TALK_RANGE - 16) bad.push(`${label}: ${mover.lastStop}, server ${gap.toFixed(0)} px away`);
+        else if (!rec.stand) fallback.push(label);
+        // ตัวบนเซิร์ฟเวอร์ขาดจากจุดยืนได้ราว 30 px: หลัง NPC = สูงกว่าเท้าเกิน 30 px และซ้อนตัว NPC
+        else if (server.y < n.y - 30 && Math.abs(server.x - n.x) < NPC_STAND_SIDE - 30) bad.push(`${label}: stopped behind at (${server.x.toFixed(0)}, ${server.y.toFixed(0)})`);
+      }
+    }
+  }
+  assert.deepEqual(bad, [], `${bad.length}/${runs} failed`);
+  // ทุก NPC ในเมืองมีจุดยืนหน้าหรือข้างที่เดินถึง: ไม่มีตัวไหนต้องใช้การหยุดแบบเดิม
+  assert.deepEqual(fallback.filter((l) => !/ from below /.test(l)), [], "only a walk from below may already be in front and stop the old way");
 });

@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { ITEM } from "@upclass/shared/data/items.ts";
-import { DEFAULT_SKILL_ID, HOTBAR_LAYOUT_KEY, HOTBAR_STARTER_KEY, HotbarItems } from "../src/logic/hotbar-items.ts";
+import { DEFAULT_SKILL_ID, HOTBAR_LAYOUT_KEY, HOTBAR_STARTER_KEY, HOTBAR_TREE_KEY, HOTBAR_TREE_LAST_KEY, HotbarItems } from "../src/logic/hotbar-items.ts";
 import { skillMoveOf, skillMpOf } from "../src/logic/novice-tree.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -99,7 +99,7 @@ test("ฉาก: แถบส่งท่าเดิม พักหายใ�
   assert.match(scene, /return skill === undefined \? undefined : skillMoveOf\(skill\);/);
   assert.match(scene, /if \(skill === NOVICE_BREATH\) \{\s+this\.castBreath\(\);/);
   assert.match(scene, /kind: "skill", skillId: NOVICE_BREATH/);
-  assert.match(scene, /this\.potions\.slots\.syncTree\(g\.skillTree\);/);
+  assert.match(scene, /this\.potions\.slots\.syncTree\(g\.skillTree, this\.knownSkillRanks\);/);
   assert.match(scene, /this\.knownMp < skillMpOf\(skillId, this\.skillTree === "novice"\)/);
   assert.match(scene, /if \(e\.moveId === NOVICE_BREATH\) \{[\s\S]{0,400}?this\.breathReadyAt = e\.startedAt/);
   assert.match(scene, /TH\.hotbar\.breathHealed\(e\.healed \?\? 0\)/);
@@ -147,4 +147,132 @@ test("ยาเริ่มต้นจากเซิร์ฟเวอร์ (
 
 test("ฉาก: แถบยาเติมยาเริ่มต้นจากกระเป๋าทุกเฟรมก่อนวาดหน้าช่อง", () => {
   assert.match(read("src/scenes/potion-control.ts"), /this\.slots\.fillStarterPotions\(bag\);\s+this\.host\.hud\.setItemSlots\?\.\(this\.slots\.faces\(bag,/);
+});
+
+// ---- (G2.13 แชมป์ 25 ธ.ค. 2026 หัวหน้าสั่ง) แถบเก็บต่อเบราว์เซอร์: Warrior กับ Novice ในเบราว์เซอร์เดียวไม่ลบสกิลของกัน ----
+
+const WARRIOR_FIVE = {
+  "1": skill("warrior.skill1"),
+  "2": skill("warrior.thrust"),
+  "3": skill("warrior.bash"),
+  "4": skill("warrior.cleave"),
+  "6": skill("warrior.guard"),
+  "7": item(HP),
+  "8": item(MP),
+};
+const WARRIOR_RANKS = { "warrior.skill1": 1, "warrior.thrust": 1, "warrior.bash": 1, "warrior.cleave": 1, "warrior.guard": 1 };
+const NOVICE_RANKS = { "novice.slash": 1, "novice.push": 1, "novice.breath": 1 };
+
+test("G2.13 Warrior จัด 5 สกิล → เข้าตัว Novice → กลับ Warrior: ได้ 5 สกิลช่องเดิม ยาไม่ถูกแตะ", () => {
+  const store = memory(WARRIOR_FIVE);
+  const h = new HotbarItems(store);
+  assert.equal(h.syncTree("novice", NOVICE_RANKS), true);
+  assert.deepEqual(h.entries(), { "1": skill("novice.slash"), "3": skill("novice.push"), "7": item(HP), "8": item(MP) });
+  assert.deepEqual(JSON.parse(store.data.get(HOTBAR_TREE_KEY("warrior"))!), {
+    "1": "warrior.skill1", "2": "warrior.thrust", "3": "warrior.bash", "4": "warrior.cleave", "6": "warrior.guard",
+  });
+  assert.equal(h.syncTree("warrior", WARRIOR_RANKS), true);
+  assert.deepEqual(h.entries(), WARRIOR_FIVE);
+  assert.deepEqual(JSON.parse(store.data.get(HOTBAR_LAYOUT_KEY)!), WARRIOR_FIVE);
+  assert.equal(h.syncTree("warrior", WARRIOR_RANKS), false, "ครั้งที่สองไม่เปลี่ยน");
+  // หน้าใหม่ (เปิดเกมใหม่ด้วยตัว Novice อีกครั้ง) ก็สลับไปมาได้ครบเหมือนกัน
+  const again = new HotbarItems(store);
+  assert.equal(again.syncTree("novice", NOVICE_RANKS), true);
+  assert.equal(new HotbarItems(store).syncTree("warrior", WARRIOR_RANKS), true);
+  assert.deepEqual(new HotbarItems(store).entries(), WARRIOR_FIVE);
+});
+
+test("G2.13 คืนเฉพาะช่องที่ว่าง: ของที่ผู้เล่นวางใหม่ในผังอื่นไม่ถูกทับ · ผัง Novice ได้ช่องของตัวเองคืนเหมือนกัน", () => {
+  const store = memory(WARRIOR_FIVE);
+  const h = new HotbarItems(store);
+  h.syncTree("novice", NOVICE_RANKS);
+  // ตอนเป็น Novice: วางยา HP ขวดกลางที่ช่อง 2 (เดิมแทงหอก) และพักหายใจลึกที่ช่อง 4 (เดิมฟันกวาด)
+  const HPM = ITEM.hpPotionM;
+  assert.equal(h.assign("2", HPM), true);
+  assert.equal(h.placeSkill("4", "novice.breath", NOVICE_RANKS), true);
+  assert.equal(h.syncTree("warrior", WARRIOR_RANKS), true);
+  assert.deepEqual(h.entries(), {
+    "1": skill("warrior.skill1"), "2": item(HPM), "3": skill("warrior.bash"), "4": skill("warrior.cleave"),
+    "6": skill("warrior.guard"), "7": item(HP), "8": item(MP),
+  });
+  assert.equal(h.syncTree("novice", NOVICE_RANKS), true);
+  assert.deepEqual(h.entries(), {
+    "1": skill("novice.slash"), "2": item(HPM), "3": skill("novice.push"), "4": skill("novice.breath"), "7": item(HP), "8": item(MP),
+  });
+});
+
+test("G2.13 คืนเฉพาะสกิลที่เรียนแล้ว · สกิล Warrior ที่หลงมาบนแถบ Novice เติมลงที่จำ ไม่ทับที่จำเดิม", () => {
+  const store = memory(WARRIOR_FIVE);
+  const h = new HotbarItems(store);
+  h.syncTree("novice", NOVICE_RANKS);
+  // สกิล Warrior หลงมาที่ช่อง 5 ตอนเป็น Novice (ทางใดก็ตาม): ผังเดิม = เอาออก และเติมช่อง 5 ลงที่จำของ Warrior
+  assert.equal(h.placeSkill("5", "warrior.thrust"), true);
+  assert.equal(h.syncTree("novice", NOVICE_RANKS), true);
+  assert.equal(h.entries()["5"], undefined);
+  assert.deepEqual(JSON.parse(store.data.get(HOTBAR_TREE_KEY("warrior"))!), {
+    "1": "warrior.skill1", "3": "warrior.bash", "4": "warrior.cleave", "5": "warrior.thrust", "6": "warrior.guard",
+  }, "แทงหอกย้ายจากช่อง 2 ไปช่อง 5 (ช่องล่าสุด) ไม่ซ้ำสองช่อง");
+  // ยังไม่ได้เรียนโล่ป้องกัน = ไม่คืน
+  const { "warrior.guard": _guard, ...noGuard } = WARRIOR_RANKS;
+  assert.equal(h.syncTree("warrior", noGuard), true);
+  assert.deepEqual(h.entries(), {
+    "1": skill("warrior.skill1"), "3": skill("warrior.bash"), "4": skill("warrior.cleave"), "5": skill("warrior.thrust"),
+    "7": item(HP), "8": item(MP),
+  });
+});
+
+test("G2.13 ตัว Novice ล้างแถบสกิลจนว่าง แล้วตัว Warrior กลับเข้ามา: ยังได้ช่องเดิมคืน (จำผังล่าสุดไว้)", () => {
+  const store = memory(WARRIOR_FIVE);
+  const h = new HotbarItems(store);
+  h.syncTree("novice", NOVICE_RANKS);
+  assert.equal(store.data.get(HOTBAR_TREE_LAST_KEY), "novice");
+  h.keepSkills = false; // ผู้เล่นปลดล็อกช่องสกิลแล้วลากออก
+  assert.equal(h.clear("1"), true);
+  assert.equal(h.clear("3"), true);
+  assert.deepEqual(h.entries(), { "7": item(HP), "8": item(MP) });
+  assert.equal(h.syncTree("warrior", WARRIOR_RANKS), true, "ไม่มีสกิล Novice บนแถบ แต่ผังล่าสุดคือ Novice = สลับผัง");
+  assert.deepEqual(h.entries(), WARRIOR_FIVE);
+  assert.equal(store.data.get(HOTBAR_TREE_LAST_KEY), "warrior");
+  // ผู้เล่นเอาสกิลออกเองในผังเดียวกัน: ไม่กลับมาเอง
+  assert.equal(h.clear("4"), true);
+  assert.equal(h.syncTree("warrior", WARRIOR_RANKS), false);
+  assert.equal(h.entries()["4"], undefined);
+});
+
+test("G2.13 เปลี่ยนอาชีพจริง Novice → Warrior ครั้งแรก (ไม่มีที่จำ): ฟันฉับ → ดาบกวาดช่องเดิม เหมือนเดิม", () => {
+  const store = memory({ "1": skill("novice.slash"), "2": skill("novice.breath"), "3": skill("novice.push"), "7": item(HP), "8": item(MP) });
+  const h = new HotbarItems(store);
+  assert.equal(store.data.has(HOTBAR_TREE_KEY("warrior")), false);
+  assert.equal(h.syncTree("warrior", { "warrior.skill1": 1, "warrior.bash": 1 }), true);
+  assert.deepEqual(h.entries(), { "1": skill("warrior.skill1"), "3": skill("warrior.bash"), "7": item(HP), "8": item(MP) });
+  // ผัง Novice ถูกจำไว้ (ตัว Novice อีกตัวในเบราว์เซอร์นี้เข้ามาก็ได้แถบเดิม)
+  assert.deepEqual(JSON.parse(store.data.get(HOTBAR_TREE_KEY("novice"))!), { "1": "novice.slash", "2": "novice.breath", "3": "novice.push" });
+  assert.deepEqual(JSON.parse(store.data.get(HOTBAR_TREE_KEY("warrior"))!), {}, "ที่จำของผังที่เข้ามาใช้แล้วล้าง");
+});
+
+test("G2.13 ที่เก็บเสีย อ่านไม่ได้ หรือเต็ม: แถบยังสลับผังได้แบบเดิม ไม่พัง", () => {
+  // ค่าที่จำเสีย/ผิดรูป
+  for (const bad of ["not json", "[1,2]", JSON.stringify({ "9": "warrior.thrust", "2": 5, "3": "nope.skill", "4": "novice.slash" })]) {
+    const store = memory({ "1": skill("novice.slash"), "7": item(HP) });
+    store.data.set(HOTBAR_TREE_KEY("warrior"), bad);
+    const h = new HotbarItems(store);
+    assert.equal(h.syncTree("warrior", WARRIOR_RANKS), true);
+    assert.deepEqual(h.entries(), { "1": skill("warrior.skill1"), "7": item(HP) }, bad);
+  }
+  // พื้นที่เต็ม (setItem โยน) และอ่านไม่ได้ (getItem โยนเฉพาะที่จำ)
+  const data = new Map<string, string>([[HOTBAR_LAYOUT_KEY, JSON.stringify(WARRIOR_FIVE)]]);
+  const full = {
+    getItem: (k: string) => {
+      if (k.startsWith("upclass.hotbar.tree.")) throw new Error("denied");
+      return data.get(k) ?? null;
+    },
+    setItem: () => {
+      throw new Error("QuotaExceededError");
+    },
+  };
+  const h = new HotbarItems(full);
+  assert.equal(h.syncTree("novice", NOVICE_RANKS), true);
+  assert.deepEqual(h.entries(), { "1": skill("novice.slash"), "3": skill("novice.push"), "7": item(HP), "8": item(MP) });
+  assert.equal(h.syncTree("warrior", WARRIOR_RANKS), true);
+  assert.deepEqual(h.entries(), { "1": skill("warrior.skill1"), "3": skill("warrior.bash"), "7": item(HP), "8": item(MP) }, "ไม่ได้จำ = แบบเดิม");
 });

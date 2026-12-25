@@ -1,5 +1,5 @@
 // ฐานข้อมูลรุ่น 2: แมพล่าสุด ภารกิจไม่นับซ้ำ อยู่รอดหลังปิดเปิด อัปเดตไฟล์รุ่น 1 ไม่เสียข้อมูล
-// และยืนยันว่าไม่เก็บตำแหน่งผู้เล่น (ผังแมพ v64 เปลี่ยนแล้วตัวละครเก่าไม่เกิดในต้นไม้/น้ำ) · เจ้าของไฟล์: ลูกทีม ข
+// (G1.30 เจ้าของสั่ง 25 ธ.ค.) ตำแหน่งผู้เล่นเก็บในตาราง player_spots ที่เดียว ผังแมพเปลี่ยนแล้วไม่เกิดในต้นไม้/น้ำ: ตอนเข้าเลื่อนไปที่ว่าง (test/world/return-spot.test.ts) · เจ้าของไฟล์: ลูกทีม ข
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
@@ -15,13 +15,13 @@ import { memorySaves, tempSaves } from "./temp-save.ts";
 const Q = FIRST_STEPS_QUEST;
 const TALK = talkEventId("guild-clerk");
 
-test("ฐานข้อมูลรุ่นล่าสุด (13 · 5 ระบบเติบโต 6 ยา 7 ตะกร้า 8 สวมและถอด 9 คลัง 10 ตั้งชื่อ 11 เพื่อน 12 เกรด 13 ตีบวก) และไม่มีคอลัมน์ตำแหน่ง (x, y) ในตารางไหนเลย", (t) => {
+test("ฐานข้อมูลรุ่นล่าสุด (13 · 5 ระบบเติบโต 6 ยา 7 ตะกร้า 8 สวมและถอด 9 คลัง 10 ตั้งชื่อ 11 เพื่อน 12 เกรด 13 ตีบวก 14 จุดยืน) · คอลัมน์ตำแหน่ง (x, y) มีในตาราง player_spots ที่เดียว", (t) => {
   const saves = tempSaves(t);
   saves.open();
   // เปิดอ่านอย่างเดียว ต้องปิดก่อนตัวช่วยลบโฟลเดอร์ (Windows ลบไฟล์ที่เปิดอยู่ไม่ได้)
   const raw = new DatabaseSync(saves.file, { readOnly: true });
   try {
-    assert.equal(SCHEMA_VERSION, 13); // รุ่น 5 growth (main) · 6 ยา · 7 ตะกร้า · 8 สวมและถอด (อุปกรณ์ขั้น B 14 ธ.ค.) · 9 คลัง (N10 14 ธ.ค.) · 10 ตั้งชื่อ (G1.2 16 ธ.ค.) · 11 เพื่อน (G11.17 16 ธ.ค.)
+    assert.equal(SCHEMA_VERSION, 14); // รุ่น 5 growth (main) · 6 ยา · 7 ตะกร้า · 8 สวมและถอด (อุปกรณ์ขั้น B 14 ธ.ค.) · 9 คลัง (N10 14 ธ.ค.) · 10 ตั้งชื่อ (G1.2 16 ธ.ค.) · 11 เพื่อน (G11.17 16 ธ.ค.)
     assert.equal((raw.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, SCHEMA_VERSION);
     const tables = (raw.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((r) => r.name);
     assert.deepEqual(tables.sort(), [
@@ -45,6 +45,7 @@ test("ฐานข้อมูลรุ่นล่าสุด (13 · 5 ระ�
       "novice_outfit_archive",
       "pickup_requests",
       "player_appearance",
+      "player_spots",
       "players",
       "quest_events",
       "quest_progress",
@@ -56,6 +57,7 @@ test("ฐานข้อมูลรุ่นล่าสุด (13 · 5 ระ�
       "storage_stacks",
     ]);
     for (const table of tables) {
+      if (table === "player_spots") continue;
       const cols = (raw.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((r) => r.name);
       for (const col of cols) assert.doesNotMatch(col, /^(x|y|pos|position|pos_x|pos_y|last_x|last_y)$/i, `${table}.${col}`);
     }
@@ -75,6 +77,45 @@ test("แมพล่าสุด: เริ่มเป็น null จดแล
   await assert.rejects(world.setLastMap("ghost", "town-01"), /ไม่พบผู้เล่น/);
   await assert.rejects(world.setLastMap(p.playerId, ""), TypeError);
   assert.equal(await world.getLastMap("ghost"), null);
+});
+
+/** (G1.30) กติกาจุดยืนชุดเดียวกัน ทั้งตัว SQLite และตัวในหน่วยความจำ */
+async function spotRules(world: WorldStore, a: string, b: string): Promise<void> {
+  assert.equal(await world.getLastSpot(a), null, "ยังไม่เคยจด");
+  await world.saveSpots("meadow-01", [{ playerId: a, x: 1, y: 2 }]);
+  assert.equal(await world.getLastSpot(a), null, "ยังไม่มีแมพล่าสุด = ไม่จด");
+  await world.setLastMap(a, "meadow-01", { x: 100.25, y: 200.5 });
+  await world.setLastMap(b, "town-01", { x: 7, y: 8 });
+  assert.deepEqual(await world.getLastSpot(a), { mapId: "meadow-01", x: 100.25, y: 200.5 });
+  // ทั้งห้องรายการเดียว: คนที่แมพล่าสุดไม่ใช่แมพนี้แล้ว (ย้ายแมพ หรือล้ม) ไม่ถูกทับ
+  await world.saveSpots("meadow-01", [{ playerId: a, x: 300, y: 400 }, { playerId: b, x: 1, y: 1 }]);
+  assert.deepEqual(await world.getLastSpot(a), { mapId: "meadow-01", x: 300, y: 400 });
+  assert.deepEqual(await world.getLastSpot(b), { mapId: "town-01", x: 7, y: 8 });
+  await world.saveSpots("meadow-01", []);
+  // จดแมพโดยไม่บอกจุด (ล้ม → เมือง) = ลืมจุดเดิม
+  await world.setLastMap(a, "town-01");
+  assert.equal(await world.getLastSpot(a), null);
+  await world.saveSpots("meadow-01", [{ playerId: a, x: 5, y: 5 }]);
+  assert.equal(await world.getLastSpot(a), null, "งานจดของแมพเก่าที่มาช้าไม่ทำให้จุดกลับมา");
+}
+
+test("G1.30 จุดยืนล่าสุด (SQLite): จดพร้อมแมพ จดทั้งห้อง ไม่ทับข้ามแมพ ลืมเมื่อจดแมพเปล่า อยู่รอดหลังปิดเปิด", async (t) => {
+  const saves = tempSaves(t);
+  let s = saves.open();
+  const a = (await s.save.loadOrCreatePlayer("spot-key-a", "A")).playerId, b = (await s.save.loadOrCreatePlayer("spot-key-b", "B")).playerId;
+  await spotRules(s.world, a, b);
+  await assert.rejects(s.world.setLastMap(a, "town-01", { x: Number.NaN, y: 1 }), TypeError);
+  await assert.rejects(s.world.saveSpots("town-01", [{ playerId: a, x: 1, y: Infinity }]), TypeError);
+  await assert.rejects(s.world.setLastMap("ghost", "town-01", { x: 1, y: 1 }), /ไม่พบผู้เล่น/);
+  await s.world.saveSpots("town-01", [{ playerId: a, x: 11, y: 12 }, { playerId: "ghost", x: 1, y: 1 }]);
+  await s.save.close();
+  s = saves.open();
+  assert.deepEqual(await s.world.getLastSpot(a), { mapId: "town-01", x: 11, y: 12 });
+  assert.equal(await s.world.getLastSpot("ghost"), null);
+});
+
+test("G1.30 จุดยืนล่าสุด (ตัวในหน่วยความจำ): กติกาเดียวกับ SQLite", async () => {
+  await spotRules(createMemoryWorldStore(), "mem-a", "mem-b");
 });
 
 /** กติกาภารกิจชุดเดียวกัน ใช้ทดสอบทั้งตัว SQLite และตัวในหน่วยความจำ */

@@ -14,12 +14,20 @@
 //      ระหว่างนั้นจดเวลาจริงของ: ฮิตแรกบนมอน คริติคอล สตัน โล่แตก มอนตาย ของตก เลเวลอัป เราโดนตี (จากเหตุการณ์ของห้อง)
 //   3. เปิดหน้าต่าง I K J M P C ครั้งแรกและครั้งที่สอง (Esc ปิด)
 //   รายงาน: เฟรมช้าสุดและจำนวนเฟรม ≥ 50 ms ในช่วงหลังเหตุการณ์ ครั้งแรกเทียบครั้งที่สอง
+// --trace <ปุ่ม,...|hold|all> (G18.80): บันทึก trace ของ Chrome ทุกโพรเซสช่วงกดปุ่มนั้น (เช่น pierce หรือ Q) หรือช่วงตีค้างหลังเข้าแมพ (hold)
+//   --trace load = ทั้งช่วงจอโหลด เฉพาะงานสร้าง pipeline/shader ของ Skia และ Dawn (ดูว่าตัวเตรียมใต้จอโหลดทำอะไรแล้ว) ไฟล์ trace-load-r<รอบ>.json
+//   ได้ไฟล์ <out>/trace-*.json (เปิดใน DevTools/Perfetto) และสรุปในผล: แต่ละเธรดทำงานกี่ ms ในเฟรมช้าสุด เหตุการณ์ยาวสุด
+// --inject <ไฟล์.js> (G18.80): ใส่สคริปต์ในหน้าก่อนเกมโหลด ผล __inj.take(เริ่ม, จบ) ของแต่ละปุ่มอยู่ใน skills[].inj (draw-kinds.inject.js = ชนิดการวาดที่เห็นครั้งแรก)
+// --passes <n> (ค่าเริ่ม 2): กดทุกสกิลกี่รอบต่อการเปิดเกม (หัวหน้าขอศรทะลุ ≥ 3 ครั้งต่อรอบ: ใช้ --passes 3)
+// ผลบอกชื่อการ์ดจอที่ WebGL เห็น (gpu): SwiftShader/llvmpipe = ตัวจำลอง ตัวเลขฝั่งการ์ดจอใช้แทนเครื่องผู้เล่นไม่ได้
+//   ทำไม: เฟรมช้าของ E มีสคริปต์แค่ 4–9 ms ต้องเห็นเธรดการ์ดจอด้วย · trace ทำให้รอบช้าลงเล็กน้อย ใช้วัดหาเหตุ ไม่ใช้เทียบ A/B
 // ข้อจำกัด: เหตุการณ์ที่เกิดพร้อมกัน (สกิลแรกที่ตีโดนครั้งแรก) อยู่ในช่วงเดียวกัน · สตัน/ของตก/เลเวลอัปต้องเกิดจริงจึงมีผล
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import net from "node:net";
+import { GPU_BUILD_CATEGORIES, startTrace, stopTrace, summarizeFrame, writeTrace } from "./frame-trace.mjs";
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {
@@ -32,6 +40,16 @@ const SIZE = opt("size", "1366x768");
 const [W, H] = SIZE.split("x").map(Number);
 const RUNS = Number(opt("runs", "1"));
 const QUERY = opt("query", "");
+const TRACE = new Set(opt("trace", "").split(",").map((k) => k.trim()).filter(Boolean));
+const wantTrace = (key) => TRACE.has(key) || TRACE.has("all");
+const PASSES = Math.max(1, Number(opt("passes", "2")) || 2);
+// (G18.80) --inject <ไฟล์.js>: สคริปต์ที่ใส่ในหน้าก่อนเกมโหลด (เช่น tools/e2e/draw-kinds.inject.js) · มี __inj.take(from, to) = ผลต่อปุ่มในช่วงนั้น
+const INJECT = opt("inject", "") ? fs.readFileSync(path.resolve(opt("inject", "")), "utf8") : "";
+/** ชื่อการ์ดจอที่ WebGL ของหน้าเห็น (แคนวาสทิ้ง ไม่แตะของเกม) */
+const GPU_NAME = `(() => { const gl = document.createElement("canvas").getContext("webgl"); if (!gl) return { webgl: false };
+  const x = gl.getExtension("WEBGL_debug_renderer_info"); const renderer = String(x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+  const vendor = String(x ? gl.getParameter(x.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR)); gl.getExtension("WEBGL_lose_context")?.loseContext();
+  return { renderer, vendor, emulated: /swiftshader|llvmpipe|software|basic render/i.test(renderer) }; })()`;
 const CLASS = opt("class", "warrior");
 const WINDOWS = !args.includes("--no-windows");
 /** ลงแต้มตามลำดับ (ค่า = ระดับเป้าหมาย) และสกิลที่วางบนช่องเลข (archer/mage) */
@@ -144,10 +162,10 @@ const RECORDER = `(() => {
     } else if (e.targetId === l.sessionId && e.damage > 0 && !e.dodged) mark("hurt");
   });
   const level = () => { let v = 0; l.state?.players.forEach((p) => { if (p.id === selfId) v = p.level; }); return v; };
-  let drops = l.state?.drops.size ?? 0;
+  let drops = l.state?.drops?.size ?? 0;
   let lvl = level();
   const poll = () => {
-    const n = l.state?.drops.size ?? 0;
+    const n = l.state?.drops?.size ?? 0;
     if (n > drops) mark("drop");
     drops = n;
     const v = level();
@@ -247,6 +265,7 @@ async function launch(label) {
   await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
   await page.send("Page.addScriptToEvaluateOnNewDocument", { source: INSTRUMENT });
   await page.send("Page.addScriptToEvaluateOnNewDocument", { source: AUTO_NAME });
+  if (INJECT) await page.send("Page.addScriptToEvaluateOnNewDocument", { source: INJECT });
   return { page, proc, debugPort, profile, exited: new Promise((r) => proc.once("exit", r)) };
 }
 
@@ -299,11 +318,34 @@ const screenOf = (page, x, y) =>
     return { x: r.left + (${x} - cam.worldView.x) * cam.zoom * k, y: r.top + (${y} - cam.worldView.y) * cam.zoom * k }; })()`);
 
 /** กดเมาส์ซ้ายค้างที่มอนใกล้สุด (ตามตัวที่ขยับ) ms มิลลิวินาที · นับคำขอตีที่ส่ง ท่าของเรา และฮิต */
-async function holdAttack(page, ms) {
+/** (G18.80) เริ่ม trace และจดเวลาเทียบนาฬิกา · ไม่ต้องการ = undefined */
+async function beginTrace(br, key) {
+  if (!wantTrace(key)) return undefined;
+  const h = await startTrace(br.debugPort);
+  const mark = `fu:${key}:${Date.now()}`;
+  const markPageMs = await br.page.eval(`(console.timeStamp(${JSON.stringify(mark)}), performance.now())`);
+  return { h, mark, markPageMs };
+}
+
+/** หยุด trace เขียนไฟล์ · เฟรมช้าสุด ≥ 50 ms ในช่วง = สรุปว่าแต่ละเธรดทำอะไรในเฟรมนั้น */
+async function endTrace(t, name, from, stats) {
+  if (!t) return undefined;
+  const events = await stopTrace(t.h);
+  const file = `trace-${name}.json`;
+  writeTrace(path.join(OUT, file), events);
+  if (!(stats.worst >= 50) || stats.worstAt === null) return { file, events: events.length };
+  const to = from + stats.worstAt;
+  return { file, events: events.length, ...summarizeFrame(events, { mark: t.mark, markPageMs: t.markPageMs, from: to - stats.worst, to }) };
+}
+
+const traceLine = (tr) => (tr?.busy ? ` · trace ${tr.file}: ${tr.busy.slice(0, 3).map(([k, ms]) => `${k} ${ms}`).join(" · ")} · ยาวสุด ${tr.longest.slice(0, 3).map((x) => `${x.name}${x.fn ? "(" + x.fn + ")" : ""} ${x.ms}`).join(", ")}` : tr ? ` · trace ${tr.file}` : "");
+
+async function holdAttack(page, ms, br) {
   const m = await nearestMonster(page);
+  if (!m) return { none: true };
+  const trace = br ? await beginTrace(br, "hold") : undefined;
   const at = await page.eval("performance.now()");
   const sent0 = (await page.read("__upclass.link.sentByType?.attack ?? 0")) ?? 0;
-  if (!m) return { none: true };
   let p = await screenOf(page, m.x, m.y);
   await page.mouse("mouseMoved", p.x, p.y);
   await page.mouse("mousePressed", p.x, p.y, 1);
@@ -319,7 +361,9 @@ async function holdAttack(page, ms) {
   const sent = ((await page.read("__upclass.link.sentByType?.attack ?? 0")) ?? 0) - sent0;
   const swings = await page.read(`__upclass.swings.filter((s) => s.own && s.at >= ${at}).length`);
   const hits = await page.eval(`__fu.ev.filter(([k, t]) => k === "hit" && t >= ${at} && t <= ${to}).length`);
-  return { typeId: m.typeId, distance: Math.round(m.d), sent, swings, hits, ...(await windowStats(page, at, to)) };
+  const stats = await windowStats(page, at, to);
+  const tr = await endTrace(trace, "hold", at, stats);
+  return { typeId: m.typeId, distance: Math.round(m.d), sent, swings, hits, ...stats, ...(tr ? { trace: tr } : {}) };
 }
 
 /** เดินด้วยตัวเดินตามคลิกของเกม · รอหยุด */
@@ -369,6 +413,8 @@ async function oneRun(run) {
   const br = await launch(`r${run}`);
   const a = br.page;
   try {
+    // (G18.80) --trace load: จอโหลดทั้งช่วง (ชุดเบา GPU_BUILD_CATEGORIES) ไว้ดูว่าตัวเตรียมสร้าง pipeline ไหนแล้ว
+    const loadTrace = wantTrace("load") ? await startTrace(br.debugPort, GPU_BUILD_CATEGORIES) : undefined;
     const navAt = Date.now();
     await a.send("Page.navigate", { url: gameUrl(run) });
     let seen;
@@ -379,11 +425,14 @@ async function oneRun(run) {
     }, 90_000, 300).catch((e) => { throw new Error(`${e.message} · เห็น ${JSON.stringify(seen)}`); });
     await waitFor("จอโหลดหาย", async () => (await coverUp(a)) === false, 40_000, 100);
     const loadMs = Date.now() - navAt;
+    if (loadTrace) writeTrace(path.join(OUT, `trace-load-r${run}.json`), await stopTrace(loadTrace));
+    const gpu = await a.eval(GPU_NAME).catch((e) => ({ error: String(e).slice(0, 120) }));
+    log(`รอบ ${run}: การ์ดจอ ${gpu.renderer ?? JSON.stringify(gpu)}${gpu.emulated ? " (ตัวจำลอง: ตัวเลขฝั่งการ์ดจอใช้แทนเครื่องผู้เล่นไม่ได้)" : ""}`);
     const warm = await a.eval("globalThis.__upclassFirstUse ? { off: __upclassFirstUse.off, items: __upclassFirstUse.items(), stat: __upclassFirstUse.stat } : null");
     log(`รอบ ${run}: จอโหลด ${(loadMs / 1000).toFixed(1)} วินาที · เตรียม ${warm ? (warm.off ? "ปิด" : `${warm.stat.done} ชิ้น ${r1(warm.stat.mainMs)} ms นานสุด ${warm.stat.worstKey} ${r1(warm.stat.worstMs)} ms · พัง ${warm.stat.errors}`) : "ไม่มีข้อมูล (ไม่ใช่ Vite dev?)"}`);
     await a.eval(RECORDER);
     const job = await a.read("(() => { const sc = __upclass.scene; const me = sc.link.state?.players?.get(sc.link.sessionId); return me?.archerTrial ? \"archer-trial\" : me?.mageTrial ? \"mage-trial\" : sc.growthJob ?? null; })()");
-    const hold = await holdAttack(a, 3000);
+    const hold = await holdAttack(a, 3000, br);
     for (const st of LEARN) await learn(a, st);
     await sleep(800);
     let keys = CLASS === "warrior" ? SKILL_KEYS : CLASS === "novice" ? SKILL_KEYS.slice(0, 1) : [];
@@ -397,15 +446,19 @@ async function oneRun(run) {
 
     // สกิล: รอบแรกทุกปุ่ม แล้วรอบสอง (ตั้งโล่ B คูลดาวน์ 12 วินาที: รอบสองห่างกว่านั้น)
     const skills = [];
-    for (const pass of [1, 2]) {
+    for (let pass = 1; pass <= PASSES; pass++) {
       for (const [key, code, vk] of keys) {
         const near = await closeIn(a);
+        const trace = await beginTrace(br, key);
         const at = await a.eval("performance.now()");
         await a.press(code, vk);
         await sleep(SKILL_WINDOW_MS);
         const to = await a.eval("performance.now()");
         const hits = await a.eval(`__fu.ev.filter(([k, t]) => k === "hit" && t >= ${at} && t <= ${to}).length`);
-        skills.push({ key, pass, near, hits, ...(await windowStats(a, at, to)) });
+        const stats = await windowStats(a, at, to);
+        const tr = await endTrace(trace, `${key}-p${pass}-r${run}`, at, stats);
+        const inj = INJECT ? await a.eval(`globalThis.__inj?.take?.(${at}, ${to}) ?? null`).catch(() => null) : null;
+        skills.push({ key, pass, near, hits, ...stats, ...(tr ? { trace: tr } : {}), ...(inj ? { inj } : {}) });
         await sleep(400);
       }
     }
@@ -441,7 +494,9 @@ async function oneRun(run) {
         await sleep(450);
       }
     }
-    return { job, loadMs, warm, hold, skills, events, windows, errors: a.errors.slice(0, 8), warnings: a.warnings.slice(0, 8) };
+    // (G18.80) --inject: ทุกชนิดที่หน้าเคยวาด พร้อมเวลา (ms ของ performance.now) ไว้เทียบกับช่วงจอโหลด
+    const injAll = INJECT ? await a.eval("globalThis.__inj?.take?.(0, 1e12) ?? null").catch(() => null) : null;
+    return { job, gpu, loadMs, warm, hold, skills, events, windows, ...(injAll ? { injAll } : {}), errors: a.errors.slice(0, 8), warnings: a.warnings.slice(0, 8) };
   } finally {
     await closeChrome(br);
     fs.rmSync(br.profile, { recursive: true, force: true });
@@ -460,8 +515,8 @@ async function main() {
       log(`รอบ ${run}: หยุด · ${r.error}`);
       continue;
     }
-    log(`รอบ ${run} อาชีพ ${r.job} · ตีค้างหลังเข้าแมพ: ${r.hold.none ? "ไม่มีมอน" : `${line(r.hold)} · ส่งคำขอตี ${r.hold.sent} ท่าของเรา ${r.hold.swings} ฮิต ${r.hold.hits} · มอน ${r.hold.typeId} ห่าง ${r.hold.distance}`}`);
-    for (const s of r.skills) log(`รอบ ${run} สกิล ${s.key} ครั้งที่ ${s.pass}: ${line(s)} · ฮิต ${s.hits}${s.near ? ` · ${s.near}` : " · ไม่มีมอนใกล้"}`);
+    log(`รอบ ${run} อาชีพ ${r.job} · ตีค้างหลังเข้าแมพ: ${r.hold.none ? "ไม่มีมอน" : `${line(r.hold)}${traceLine(r.hold.trace)} · ส่งคำขอตี ${r.hold.sent} ท่าของเรา ${r.hold.swings} ฮิต ${r.hold.hits} · มอน ${r.hold.typeId} ห่าง ${r.hold.distance}`}`);
+    for (const s of r.skills) log(`รอบ ${run} สกิล ${s.key} ครั้งที่ ${s.pass}: ${line(s)}${traceLine(s.trace)} · ฮิต ${s.hits}${s.near ? ` · ${s.near}` : " · ไม่มีมอนใกล้"}`);
     for (const [kind, e] of Object.entries(r.events)) {
       if (!e.seen) log(`รอบ ${run} ${kind}: ไม่เกิด`);
       else log(`รอบ ${run} ${kind} (${e.seen} ครั้ง): แรก ${line(e.first)}${e.second ? ` | สอง ${line(e.second)}` : " | ไม่มีครั้งที่สองที่ห่างพอ"}`);

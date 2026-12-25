@@ -26,6 +26,7 @@ import { shieldSocket } from "./codex/warrior-v99g/warrior-play-v101/motion.mjs"
 import { duration as wardDuration, times as WARD_TIMES, wardPose } from "./codex/warrior-v99g/warrior-play-v108/ward.mjs";
 import { paintCast as wardCast, paintEdge as wardEdge } from "./codex/warrior-v99g/warrior-play-v108/aegis.mjs";
 import { chime, shimmer } from "./codex/warrior-v99g/warrior-play-v108/chime.mjs";
+import { paintNoviceGuard, paintNovicePush, paintNoviceSlide, type NoviceFxArt } from "./novice-fx.ts";
 
 export type { StrikeBurst, StrikeCast, StrikeContact };
 
@@ -67,9 +68,9 @@ export interface StrikeDef {
   /** รอยหลังตัว (วาดก่อนชุด) */
   trail?(c: CanvasRenderingContext2D, t: number, p: { rig: Rig; bits: number; dy: number }, calm: boolean): void;
   /** แสงติดตัว (วาดหลังชุด พื้นที่โครง) */
-  edge(c: CanvasRenderingContext2D, t: number, p: { rig: Rig; bits: number; dy: number }, calm: boolean): void;
-  /** แสงตอนโดน (พิกเซลโลก หน้าตัวละคร) */
-  burst(c: CanvasRenderingContext2D, age: number, p: StrikeBurst, calm: boolean): void;
+  edge(c: CanvasRenderingContext2D, t: number, p: { rig: Rig; bits: number; dy: number; fx?: NoviceFxArt }, calm: boolean): void;
+  /** แสงตอนโดน (พิกเซลโลก หน้าตัวละคร) · fx = แผ่นภาพของมือใหม่ (G5.85) */
+  burst(c: CanvasRenderingContext2D, age: number, p: StrikeBurst & { fx?: NoviceFxArt }, calm: boolean): void;
   /** แทงเปิดทาง: แสงที่ตัวที่โดนแต่ละตัว (ตามเวลาที่ HitEvent มา) */
   contactFx?(c: CanvasRenderingContext2D, age: number, p: { x: number; y: number; dx: number; dy: number }, calm: boolean): void;
   contactFxS?: number;
@@ -250,9 +251,24 @@ export const STRIKES: ReadonlyMap<string, StrikeDef> = new Map(
     v103("storm", WARRIOR_STORM.moveId), v103("quake", WARRIOR_QUAKE.moveId), v103("valor", WARRIOR_VALOR.moveId)].map((s) => [s.moveId, s]),
 );
 
-/** ท่านี้มีตัววาดสกิลใหม่ไหม (ไม่มี = ดาบกวาดหรือตีปกติ ใช้ตัววาด V99g เดิม) */
-export function strikeOf(moveId: string | undefined): StrikeDef | undefined {
-  return moveId === undefined ? undefined : STRIKES.get(moveId);
+/**
+ * (G5.85) โล่ผลักของมือใหม่: ท่าตัวละคร เวลา จุดชน เสียง เหมือนกระแทกโล่ทุกอย่าง เปลี่ยนเฉพาะแสง (ไม้ ครีม ใบไม้ ไม่มีวงเวทและโล่ฟ้าทอง)
+ * หน้าโล่โผล่ตรงจังหวะผลักเสมอ (showOnMiss) ไม่ต้องรอผลโดน · คลื่นกับเศษไม้ขึ้นเมื่อโดนจริง
+ */
+const push: StrikeDef = {
+  ...bash,
+  ground: (c, t, { cast }, calm) => paintNoviceSlide(c, t, cast, calm),
+  edge: (c, t, { rig, fx }, calm) => paintNoviceGuard(c, fx, t, rig.left.hand, calm),
+  burst: (c, age, { point, dx, dy, points, fx }, calm) => paintNovicePush(c, fx, age, point.x, point.y, dx, dy, points.length > 0, calm),
+  burstS: 0.405,
+  showOnMiss: true,
+};
+/** ท่าที่มือใหม่ใช้ร่วมกับ Warrior แต่มีแสงของตัวเอง */
+export const NOVICE_STRIKES: ReadonlyMap<string, StrikeDef> = new Map([[push.moveId, push]]);
+
+/** ท่านี้มีตัววาดสกิลใหม่ไหม (ไม่มี = ดาบกวาดหรือตีปกติ ใช้ตัววาด V99g เดิม) · novice = คนร่ายเป็นมือใหม่ (เลือกจากอาชีพ ไม่ใช่รหัสท่า) */
+export function strikeOf(moveId: string | undefined, novice = false): StrikeDef | undefined {
+  return moveId === undefined ? undefined : ((novice ? NOVICE_STRIKES.get(moveId) : undefined) ?? STRIKES.get(moveId));
 }
 
 /** รอผลโดนจากเซิร์ฟเวอร์หลังจังหวะโดนได้นานเท่านี้ก่อนเลือกเสียง "โดน" หรือ "ไม่โดน" (HitEvent มาหลังภาพราวครึ่ง RTT) */

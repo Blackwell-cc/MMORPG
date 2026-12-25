@@ -11,7 +11,8 @@
 
 import { TOWN_01_SPOTS } from "./maps.ts";
 import { TOWN_V69_ACTORS, TOWN_V69_LANDMARKS, TOWN_V69_MARKERS } from "./town-v69.generated.ts";
-import { npcLabel } from "./npc-names.ts";
+import { npcLabel, storyNpcLabel } from "./npc-names.ts";
+import { CLASS_TRAINER_ID, TRAINER_LINES } from "./class-path-quest.ts";
 import { STORAGE_NPC_ID } from "./storage.ts";
 import { TOWN_MAP_ID } from "./world.ts";
 
@@ -52,6 +53,22 @@ function talkMarkerLabelled(label: string): { x: number; y: number } {
   return { x: found[0]!.x, y: found[0]!.y };
 }
 
+/**
+ * (G10.64) ตัวประกอบภาพ sprite ในฉากเมือง v69 ที่ยืนใกล้จุด near ที่สุด (ตัวประกอบเท่านั้น ไม่ทับคนที่มีป้ายในฉากอยู่แล้ว)
+ * ใช้วางคนในเนื้อเรื่องบนตัวที่วาดอยู่จริง · ไม่มี = error ตอนโหลด
+ */
+function sceneActorNear(sprite: string, near: { x: number; y: number }): { x: number; y: number } {
+  let best: { x: number; y: number } | undefined;
+  let bestD = Infinity;
+  for (const a of TOWN_V69_ACTORS) {
+    if (a.sprite !== sprite || a.role !== "ambient") continue;
+    const d = Math.hypot(a.x - near.x, a.y - near.y);
+    if (d < bestD) (best = { x: a.x, y: a.y }), (bestD = d);
+  }
+  if (!best) throw new Error(`ไม่พบตัวประกอบภาพ ${sprite} ในฉากเมือง v69`);
+  return best;
+}
+
 export type NpcRole = "talk" | "board" | "ambient";
 
 export interface NpcDef {
@@ -67,6 +84,8 @@ export interface NpcDef {
   shop?: true;
   /** (คลัง N10) เจ้าหน้าที่คลัง: คุยแล้วได้ InteractionEvent.storage และรับ C2S.storageDeposit / storageWithdraw · ต้องเป็น role "talk" */
   storage?: true;
+  /** (G10.64) ภาพเมืองไม่มีป้ายให้คนนี้ (ตัวประกอบที่กลายเป็นคนในเนื้อเรื่อง): ฝั่งผู้เล่นวาดป้ายชื่อเหนือหัวเอง ความสูงเท่าป้ายคนอื่น */
+  ownPlate?: true;
 }
 
 /** ระยะคุยสูงสุดจากตัวผู้เล่นถึงจุดเท้า NPC (พิกเซลโลก) · ค่าทดลอง */
@@ -102,6 +121,15 @@ export const NPCS: readonly NpcDef[] = [
   { id: "smith", name: npcLabel("smith"), mapId: TOWN_MAP_ID, ...talkMarker("smith"), role: "talk", lines: [], shop: true },
   // (คลัง N10 · เจ้าของเลือก 14 ธ.ค.) เจ้าหน้าที่คลังที่มีป้ายในฉาก v69 (ภาพ merchant ที่ 4420, 2990) · ไม่มีบทพูด คุยแล้วได้ของในคลัง
   { id: STORAGE_NPC_ID, name: npcLabel("storage-clerk"), mapId: TOWN_MAP_ID, ...talkMarkerLabelled("เจ้าหน้าที่คลัง"), role: "talk", lines: [], storage: true },
+  // (G10.64 แชมป์ 25 ธ.ค.) คนที่เควสหลักให้ไปคุย ยืนบนตัวประกอบที่วาดอยู่จริงข้างกิลด์ (เดิมเป็นจุดว่างข้างมีนา ±90 มีแค่ป้ายลอย)
+  // ไค = ภาพ traveler (ผมทอง ผ้าพันคอน้ำเงิน ภาพหน้าคนพูดเดิมของไคใน quest-dialogue.ts) ตัวที่ใกล้มีนาที่สุด
+  // ลูน่า = ภาพ healer (หญิงสาวชุดคลุมถือคทา ใกล้นักเวทสาวที่สุดในภาพเมือง ภาพหน้าคนพูดเดิมของลูน่า) ตัวที่ใกล้มีนาที่สุด
+  // บทเมื่อไม่มีเควสให้คุย = คิวแนะนำตัวของ Codex คำต่อคำ (ไค E2-12 · ลูน่า E3-10 ใน MAIN_QUEST_CUES) · ไม่แต่งบทใหม่
+  { id: "kai", name: storyNpcLabel("kai"), mapId: TOWN_MAP_ID, ...sceneActorNear("traveler", TOWN_01_SPOTS.clerk), role: "talk", ownPlate: true, lines: ["ฉันชื่อไค เพิ่งรับเควสเหมือนกัน ไว้เจอกันในทุ่งนะ"] },
+  // (G10.65 แชมป์) ครูนาเดียยืนที่ป้าย "ครูฝึก" ในภาพเมือง (ภาพ hunter ที่ลานฝึก) ป้ายชื่อขึ้นจากป้ายในภาพ
+  // บทเปลี่ยนตามตัวเรา (class-path-quest.ts TRAINER_LINES) · เซิร์ฟเวอร์เลือกบทและนับเควส · lines นี้ = บทตอนยังไม่ถึง Lv 10
+  { id: CLASS_TRAINER_ID, name: storyNpcLabel("trainer"), mapId: TOWN_MAP_ID, ...talkMarkerLabelled("ครูฝึก"), role: "talk", lines: [TRAINER_LINES.early] },
+  { id: "luna", name: storyNpcLabel("luna"), mapId: TOWN_MAP_ID, ...sceneActorNear("healer", TOWN_01_SPOTS.clerk), role: "talk", ownPlate: true, lines: ["ฉันลูน่านะ กำลังช่วยมีนาอ่านบันทึกเก่าอยู่"] },
 ];
 
 export const NPC_BY_ID: ReadonlyMap<string, NpcDef> = new Map(NPCS.map((n) => [n.id, n]));

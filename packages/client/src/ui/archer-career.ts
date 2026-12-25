@@ -1,6 +1,7 @@
 import { button, CareerDialog, type CareerContext } from "./career-dialog.ts";
 import { el } from "./town-panels.ts";
 import "./archer-career.css";
+import type { PathJob } from "../logic/class-path.ts";
 
 type JobId = "archer" | "drake" | "dragonbane" | "nightstalker" | "eclipse";
 interface Job {
@@ -48,6 +49,8 @@ const jobs: Job[] = [
     portrait: [1254, 1254, 635, 461, 1190],
   },
 ];
+/** (G5.84) ข้อมูลสายนักธนูให้หน้าเส้นทางอาชีพของ Novice (ui/class-path-page.ts) · คำอธิบาย = story เดิม */
+export const ARCHER_PATH: readonly PathJob[] = jobs.map((j) => ({ id: j.id, name: j.name, english: j.english, tier: j.tier, ...(j.from ? { from: j.from } : {}), text: j.story }));
 const paths = { forest: "อาชีพปัจจุบัน", dragon: "สายมังกร", night: "สายรัตติกาล" };
 const title = "เส้นทางอาชีพนักธนู";
 const art = (import.meta.env.BASE_URL || "/") + "art/archer-career/";

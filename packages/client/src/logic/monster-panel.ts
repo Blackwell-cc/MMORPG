@@ -2,8 +2,9 @@
 // ฟังก์ชันล้วน: อ่านสถานะห้อง ฮิตจากเซิร์ฟเวอร์ และตารางธาตุ shared เดียวกับเซิร์ฟเวอร์ ไม่คิดดาเมจเอง
 import type { HitEvent } from "@upclass/shared";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
-import { ELEMENT_EDGE_MULTIPLIER, ELEMENT_NAME, weakTo, type AttackElement, type Element } from "@upclass/shared/rules/elements.ts";
+import { ELEMENTS, ELEMENT_EDGE_MULTIPLIER, ELEMENT_NAME, elementMultiplier, weakTo, type AttackElement, type Element } from "@upclass/shared/rules/elements.ts";
 import { V34, blockRects, hudLayout, type Box } from "../art/hud/v34-layout.ts";
+import { levelGapColor } from "./level-color.ts";
 
 /** หายไปเมื่อไม่ได้สู้นานเท่านี้ */
 export const MONSTER_PANEL_IDLE_MS = 5000;
@@ -11,9 +12,18 @@ export const MONSTER_PANEL_IDLE_MS = 5000;
 export const MONSTER_PANEL_RANGE = 900;
 /** ผลธาตุของสกิลค้างไว้นานเท่านี้ ลูกธนู/ตีปกติที่ตามมาไม่ลบผลนั้นทันที */
 const EDGE_HOLD_MS = 4000;
-/** ขนาดกรอบในหน่วยแบบ (คูณ --t ของ HUD) */
-export const MONSTER_PANEL_SIZE = { w: 420, h: 96 } as const;
+/**
+ * ขนาดกรอบในหน่วยแบบ (คูณ --t ของ HUD)
+ * (G15.37 แชมป์ 25 ธ.ค. 2026 เจ้าของสั่ง) เล็กลงเพราะบังตอนเล่น: 300×80 = 60% ของพื้นที่เดิม 420×96
+ */
+export const MONSTER_PANEL_SIZE = { w: 300, h: 80 } as const;
 const GAP = 8;
+/** แถวข้อความแจ้งมากสุด เท่า MAX_NOTICES ใน art-hud.ts */
+export const NOTICE_ROWS_MAX = 5;
+/** (G15.37 ตรวจจอ 1366×768 แชมป์ 25 ธ.ค. 2026) แถวข้อความแจ้ง: สูง 35.5·t + เส้นกรอบ 4 ห่างกัน 7·t (.ahud-notice ใน assets.ts) */
+export const noticeRow = (css: number) => ({ h: 35.5 * css + 4, gap: 7 * css });
+/** ชื่อและหัวตัวเราอยู่สูงจากเท้าราวนี้ที่กล้อง 100% · กล้องตามตัวเรา เท้าจึงอยู่กลางจอ */
+export const HERO_TOP_PX = 150;
 
 export interface PanelMonster {
   id: string;
@@ -38,9 +48,35 @@ export interface MonsterPanelView {
   /** 0–1 */
   hpPct: number;
   shield?: { now: number; max: number; pct: number };
-  line: string;
+  /** (G15.37) แถวสัญลักษณ์ธาตุ: [ธาตุมอน] แพ้ [..] ×1.5 · ต้าน [..] ×0.75 */
+  row: ElementRow;
+  /** (G15.37) คำอธิบายเต็มเมื่อชี้เมาส์ที่แถวธาตุ */
+  tip: string;
   edge: "strong" | "weak" | "normal" | "none";
+  /** (G15.38) สีชื่อตามเลเวลที่ห่างจากเรา */
+  nameColor: string;
 }
+
+/** (G15.37) ธาตุที่มอนแพ้ (ตีแล้ว ×strong) และต้าน (ตีแล้ว ×weak) จากตารางเดียวกับเซิร์ฟเวอร์ */
+export interface ElementRow {
+  monster: Element;
+  weak: Element[];
+  resist: Element[];
+  strongX: number;
+  weakX: number;
+}
+
+/** ธาตุที่ตีมอนธาตุนี้แล้วได้ดาเมจน้อยลง (×0.75) */
+export function resistOf(defender: Element): Element[] {
+  return ELEMENTS.filter((a) => elementMultiplier(a, defender) < 1);
+}
+
+export function elementRow(monster: Element): ElementRow {
+  return { monster, weak: weakTo(monster), resist: resistOf(monster), strongX: ELEMENT_EDGE_MULTIPLIER.strong, weakX: ELEMENT_EDGE_MULTIPLIER.weak };
+}
+
+/** ตัวคูณแบบที่ผู้เล่นอ่าน: 1.5 → "×1.5" */
+export const timesText = (n: number) => `×${n}`;
 
 type JobKind = "plain" | "element";
 /** Novice และ Warrior ตีธรรมดาทุกท่า · Archer และ Mage ตีตามธาตุสกิล */
@@ -48,15 +84,21 @@ export const jobKind = (jobId: string | undefined): JobKind => (jobId === "arche
 
 const pct = (n: number, d: number) => (d > 0 ? Math.max(0, Math.min(1, n / d)) : 0);
 
-/** บรรทัดผลธาตุ (คำไทยสั้น) */
-export function edgeLine(job: JobKind, monster: Element, result?: { edge: "strong" | "weak" | "normal"; attack?: AttackElement }): string {
-  const parts = [`ธาตุ${ELEMENT_NAME[monster]}`];
+/**
+ * (G15.37) คำอธิบายเมื่อชี้เมาส์ที่แถวธาตุ (คำไทยเต็ม) · ตัวคูณจาก ELEMENT_EDGE_MULTIPLIER เท่านั้น
+ * Novice/Warrior ไม่มีธาตุ: บอกว่าดาเมจปกติ แต่ยังบอกว่ามอนแพ้และต้านอะไร (ไว้เลือกอาชีพ/สกิลทีหลัง)
+ */
+export function elementTip(job: JobKind, monster: Element, result?: { edge: "strong" | "weak" | "normal"; attack?: AttackElement }): string {
+  const row = elementRow(monster);
+  const names = (list: readonly Element[]) => list.map((e) => ELEMENT_NAME[e]).join(" ");
+  const parts = [`มอนธาตุ${ELEMENT_NAME[monster]}`];
+  if (row.weak.length) parts.push(`แพ้ธาตุ${names(row.weak)} ดาเมจ ${timesText(row.strongX)}`);
+  if (row.resist.length) parts.push(`ต้านธาตุ${names(row.resist)} ดาเมจ ${timesText(row.weakX)}`);
+  if (!row.weak.length && !row.resist.length) parts.push("ไม่แพ้และไม่ต้านธาตุใด");
   if (job === "plain") parts.push("การตีของคุณไม่มีธาตุ ดาเมจปกติ");
   else if (result?.edge === "strong" || result?.edge === "weak")
-    parts.push(`สกิล${ELEMENT_NAME[result.attack ?? "normal"]}ของคุณ${result.edge === "strong" ? "ได้เปรียบ" : "เสียเปรียบ"} ดาเมจ ×${ELEMENT_EDGE_MULTIPLIER[result.edge]}`);
+    parts.push(`สกิล${ELEMENT_NAME[result.attack ?? "normal"]}ของคุณ${result.edge === "strong" ? "ได้เปรียบ" : "เสียเปรียบ"} ดาเมจ ${timesText(ELEMENT_EDGE_MULTIPLIER[result.edge])}`);
   else if (result) parts.push("การตีของคุณได้ดาเมจปกติ");
-  const weak = weakTo(monster);
-  parts.push(weak.length ? `แพ้ธาตุ${weak.map((e) => ELEMENT_NAME[e]).join(" ")}` : "ไม่แพ้ธาตุใด");
   return parts.join(" · ");
 }
 
@@ -75,10 +117,13 @@ export class MonsterPanelTracker {
     else if (!this.result || this.result.id !== e.targetId || now - this.result.at > EDGE_HOLD_MS) this.result = { id: e.targetId, edge: "normal", at: now };
   }
 
-  /** เป้าที่เล็งอยู่ (ล็อกยิง/ตี) นับเป็นกำลังสู้ */
+  /**
+   * เป้าที่เล็งอยู่ (ล็อกยิง/ตี)
+   * (G15.37 เจ้าของสั่ง) เล็งเฉย ๆ ไม่เปิดกรอบ: กรอบขึ้นหลังการตีของเราโดนแล้วเท่านั้น (hit own)
+   * เล็งตัวที่กรอบโชว์อยู่ = ยังสู้ (ยิงช้าหรือรอคูลดาวน์ กรอบไม่หาย) · เล็งตัวอื่นไม่เปลี่ยนกรอบ
+   */
   aim(id: string | undefined, now: number): void {
-    if (!id) return;
-    this.focus = id;
+    if (!id || id !== this.focus) return;
     this.lastFight = now;
   }
 
@@ -87,7 +132,7 @@ export class MonsterPanelTracker {
     this.result = undefined;
   }
 
-  view(now: number, get: (id: string) => PanelMonster | undefined, me: { x: number; y: number } | undefined, jobId: string | undefined): MonsterPanelView | undefined {
+  view(now: number, get: (id: string) => PanelMonster | undefined, me: { x: number; y: number } | undefined, jobId: string | undefined, myLevel?: number): MonsterPanelView | undefined {
     const id = this.focus;
     if (!id) return undefined;
     const m = get(id);
@@ -101,17 +146,20 @@ export class MonsterPanelTracker {
     const job = jobKind(jobId);
     const r = this.result?.id === id ? this.result : undefined;
     const sm = m.shieldMax ?? 0;
+    const level = m.level ?? def?.level ?? 1;
     return {
       id,
       name: def?.name ?? m.typeId,
-      level: m.level ?? def?.level ?? 1,
+      level,
       element,
       hp: Math.max(0, Math.round(m.hp)),
       maxHp: Math.round(m.maxHp),
       hpPct: pct(m.hp, m.maxHp),
       ...(sm > 0 ? { shield: { now: Math.max(0, Math.round(m.shield ?? 0)), max: sm, pct: pct(m.shield ?? 0, sm) } } : {}),
-      line: edgeLine(job, element, r),
+      row: elementRow(element),
+      tip: elementTip(job, element, r),
       edge: job === "plain" ? "normal" : r?.edge ?? "none",
+      nameColor: levelGapColor(level, myLevel),
     };
   }
 }
@@ -120,7 +168,7 @@ export class MonsterPanelTracker {
  * ที่วางบนจอ: กลางจอ ใต้แถวปุ่มลัดบน · ไม่ทับกรอบตัวละคร แผนที่ย่อ แถวปุ่มลัด และแถบล่าง
  * scale = --t ของ HUD (ย่อลงเองถ้าช่องระหว่างกรอบตัวละครกับแผนที่ย่อแคบ)
  */
-export function monsterPanelPlace(width: number, height: number, percent: number): { x: number; y: number; scale: number; box: Box; noticePush: number } {
+export function monsterPanelPlace(width: number, height: number, percent: number): { x: number; y: number; scale: number; box: Box; noticePush: number; noticeRows: number } {
   const L = hudLayout(width, height, percent);
   const b = blockRects(width, height, percent);
   const top = b.shortcuts.y + b.shortcuts.h + GAP;
@@ -133,7 +181,13 @@ export function monsterPanelPlace(width: number, height: number, percent: number
   const h = MONSTER_PANEL_SIZE.h * scale;
   const x = Math.round(Math.min(Math.max(width / 2 - w / 2, left), right - w));
   const y = Math.round(top);
-  return { x, y, scale, box: { x, y, w, h }, noticePush: Math.max(0, Math.ceil(y + h + GAP - noticeTop(width, height, percent))) };
+  const notice = noticeTop(width, height, percent);
+  const noticePush = Math.max(0, Math.ceil(y + h + GAP - notice));
+  // (ตรวจจอ 1366×768) ข้อความที่ถูกดันลงใต้กรอบเคยลงไปทับตัวเราและการต่อสู้กลางจอ: แสดงเฉพาะแถวใหม่สุดที่พอดีเหนือชื่อตัวเรา (อย่างน้อย 1)
+  const row = noticeRow(L.css);
+  const below = height / 2 - HERO_TOP_PX - (notice + noticePush);
+  const noticeRows = Math.max(1, Math.min(NOTICE_ROWS_MAX, Math.floor((below + row.gap) / (row.h + row.gap))));
+  return { x, y, scale, box: { x, y, w, h }, noticePush, noticeRows };
 }
 
 /** ขอบบนของแถวข้อความแจ้งกลางจอ · สูตรเดียวกับ ArtHud.layout (เทสต์ตรวจว่าตรงกัน) */

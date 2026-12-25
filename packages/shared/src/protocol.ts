@@ -661,6 +661,11 @@ export interface InteractionEvent {
    * มีช่องนี้ = เปิดหน้าต่างคลัง · อ่านคลังไม่ได้ = ไม่มีช่องนี้ (คุยได้ตามปกติ)
    */
   storage?: StorageSnapshot;
+  /**
+   * (G10.65 แชมป์ 25 ธ.ค.) คุยกับครูนาเดียครั้งนี้เซิร์ฟเวอร์บันทึกเควสเลือกเส้นทางอาชีพแล้ว (หรือบันทึกไว้ก่อนแล้ว ยังเป็น Novice)
+   * = ปลดล็อกการเปลี่ยนอาชีพ เครื่องผู้เล่นเปิดหน้าเส้นทางอาชีพ · ไม่มีช่องนี้ = คุยธรรมดา
+   */
+  classPath?: true;
 }
 
 /** (will เพิ่ม 14 ธ.ค. คลัง N10) ของ 1 ช่องในคลัง · slot = เลขช่อง 0 ถึง maxSlots - 1 */
@@ -1111,7 +1116,8 @@ export interface ChangeJobResult {
   requestId: string;
   ok: boolean;
   /** bag-full (G7.107): no bag room for the starter sword or shield the new class cannot hold; nothing changed. */
-  reason?: "not-ready" | "not-next" | "unknown-job" | "busy" | "transferring" | "dead" | "save-error" | "bag-full";
+  /** (G10.65) "trainer" = ยังไม่ได้คุยกับครูนาเดีย (เควสเลือกเส้นทางอาชีพ) */
+  reason?: "not-ready" | "not-next" | "unknown-job" | "busy" | "transferring" | "dead" | "save-error" | "bag-full" | "trainer";
   repeated?: boolean;
   growth: GrowthSnapshot;
 }

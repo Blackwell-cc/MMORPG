@@ -9,6 +9,7 @@ import type { MonsterAttackStep, MonsterMotion, MonsterTypeDef } from "@upclass/
 import { compileCollision, moveBody, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { angleTo, clamp, distance, type Point } from "@upclass/shared/rules/geometry.ts";
 import type { MonsterShieldDef } from "@upclass/shared/rules/monster-shield.ts";
+import { SHIELD_FLOW } from "@upclass/shared/data/group-combat.ts";
 import { knockbackProgress } from "@upclass/shared/rules/skill-area.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
 import { currentFieldRoomConfig, type GiveUpReset } from "./config.ts";
@@ -52,6 +53,19 @@ export interface MonsterHost {
   resolveMonsterAttack(monster: MonsterBrain, attack: PendingAttack): void;
 }
 
+/** (G6.93) กติกาฝูงของแมพ (./monster-pack.ts) · มอนที่ไม่มีค่านี้ไม่ช่วยกันและไม่ตีก่อน (ทุ่งใบอ่อน) */
+export interface PackSense {
+  readonly aggroRadius: number;
+  /** ยืนในเขตพัก (จุดเกิด ประตู จุดที่โผล่จากประตู) */
+  inHaven(p: Point): boolean;
+  /** เดินตรงถึงกันได้ ไม่มีกำแพงหรือน้ำคั่น */
+  reaches(a: Point, b: Point): boolean;
+  /** victim เพิ่งโดน sessionId ตีครั้งแรกของการต่อสู้นี้: ให้ตัวใกล้ๆ มาช่วย */
+  callHelp(victim: MonsterBrain, sessionId: string): void;
+  /** (G6.92) มีมอนไล่คนนี้อยู่ครบเพดานแล้ว (maxAggro): ไม่เข้าตีก่อนเพิ่ม */
+  crowded?(sessionId: string): boolean;
+}
+
 export interface PendingAttack {
   actionId: string;
   landed?: boolean;
@@ -92,6 +106,12 @@ export class MonsterBrain {
    * ตั้งแล้ว: site ไม่ว่างเกิดข้างๆ (respawn-spot.ts) และใช้จุดนั้นเป็นบ้านของชีวิตนี้ · ไม่มีที่ว่างเลยรอ RESPAWN_RETRY_MS
    */
   spawnClear: ((p: Point) => boolean) | undefined = undefined;
+  /** (G6.93) ห้องตั้งให้เฉพาะแมพที่มีกติกาฝูง */
+  pack: PackSense | undefined = undefined;
+  /** (G6.93) การต่อสู้นี้เรียกเพื่อนไปแล้ว หรือตัวนี้เองมาเพราะเพื่อนเรียก: ไม่เรียก (ต่อ) อีก */
+  private packCalled = false;
+  /** (G6.93) มาช่วยรุมคนนี้ */
+  private helping: string | null = null;
   /** นับรอบชีวิต เพิ่มทุกครั้งที่เกิดใหม่ ใช้ทำรหัสรางวัลไม่ซ้ำต่อชีวิต */
   spawnSeq = 1;
   /** ดาเมจที่ผู้เล่นแต่ละคนทำในชีวิตนี้ คีย์คือรหัสถาวร เรียงตามลำดับที่ตีก่อน */
@@ -114,6 +134,8 @@ export class MonsterBrain {
     return now<this.offBalanceUntil ? 1.5 : this.attack||this.charge ? .8 : 1;
   }
   private attackReadyAt = 0;
+  /** (G3.10) โล่แตกแล้ว: โล่กลับมาเต็มเวลานี้ (หลังสตันจากโล่แตกหาย SHIELD_FLOW.refillAfterStunMs) · 0 = ไม่รอ */
+  private shieldRefillAt = 0;
   private respawnAt = 0;
   /** กำลังเดินกลับบ้านหลังไล่ไกลเกิน leashRadius */
   private returning = false;
@@ -218,6 +240,15 @@ export class MonsterBrain {
   }
 
   /** (G5.14) กระแทกโล่ขัดท่าที่กำลังง้าง: ท่านั้นถูกยกเลิก ไม่มีผลโดน · คืน true ถ้ามีท่าให้ขัด */
+  /**
+   * (G3.10) โล่แตก: สตันถึง until แล้วนับเวลาให้โล่กลับมาเต็มหลังสตันนั้นหาย SHIELD_FLOW.refillAfterStunMs
+   * สตันจากท่าอื่นทีหลังไม่เลื่อนเวลาฟื้น · ถึงเวลาแล้วยังสตันอยู่ โล่ฟื้นตอนสตันหาย
+   */
+  shieldBroke(until: number) {
+    this.stun(until);
+    this.shieldRefillAt = until + SHIELD_FLOW.refillAfterStunMs;
+  }
+
   interrupt(): boolean {
     if (!this.attack) return false;
     this.attack = null;
@@ -335,15 +366,43 @@ export class MonsterBrain {
     // ตัวเลือก ข: ระหว่างเดินกลับไม่รับดาเมจจากอีกฝั่งน้ำ ไม่จำคนตี ไม่หันไปไล่ ไม่ถอยตามแรงดัน · (G6.91) ฝั่งเดียวกันตีเข้าและหันมาสู้ตามปกติ
     if (this.shieldedFrom(from)) return;
     this.damageBy.set(playerId, (this.damageBy.get(playerId) ?? 0) + dealt);
-    if (this.targetSession === null) this.targetSession = sessionId;
+    if (this.targetSession === null) this.engage(sessionId);
     this.returning = false;
     this.passiveUntilHit = false;
+    if (this.pack && !this.packCalled) {
+      this.packCalled = true;
+      this.pack.callHelp(this, sessionId);
+    }
     // (G6.10) สตันอยู่: ไม่ถอยตามแรงดัน (หยุดการเคลื่อนที่จนฟื้น)
     if (!this.attack && push > 0 && this.state.stunUntil === 0 && this.state.rootUntil === 0) {
       const d = distance(from, this.state) || 1;
       this.push.x += ((this.state.x - from.x) / d) * push;
       this.push.y += ((this.state.y - from.y) / d) * push;
     }
+  }
+
+  /** เริ่มการต่อสู้ใหม่กับคนนี้ (ก่อนหน้านี้ไม่มีเป้า) */
+  private engage(sessionId: string) {
+    this.targetSession = sessionId;
+    this.packCalled = false;
+    this.helping = null;
+  }
+
+  /**
+   * (G6.93) เพื่อนโดนตี มาช่วยไล่คนตี · false = มาไม่ได้ (ตาย มีเป้าอยู่แล้ว กำลังกลับบ้าน หรือเลิกไล่เพราะไปไม่ถึง)
+   * ไม่นับเป็นดาเมจ ไม่เรียกตัวอื่นต่อ · ระยะเลิกไล่และเดินกลับบ้านตามเดิม
+   */
+  joinFight(sessionId: string): boolean {
+    if (!this.alive || this.targetSession !== null || this.returning || this.passiveUntilHit) return false;
+    this.engage(sessionId);
+    this.packCalled = true;
+    this.helping = sessionId;
+    return true;
+  }
+
+  /** (G6.93) ตอนนี้กำลังช่วยรุมคนนี้อยู่ */
+  helpingAgainst(sessionId: string): boolean {
+    return this.alive && this.helping === sessionId && this.targetSession === sessionId;
   }
 
   /** ท่าถัดไปในวงท่าโจมตี */
@@ -375,6 +434,7 @@ export class MonsterBrain {
     this.state.shield = max;
     this.state.shieldMax = max;
     this.state.stunUntil = 0;
+    this.shieldRefillAt = 0;
   }
 
   /** ผู้เล่นหลุดหรือตาย เลิกไล่คนนั้น */
@@ -386,6 +446,7 @@ export class MonsterBrain {
   /** เปลี่ยนรหัสห้องของผู้เล่นที่กลับเข้ามาในตัวใหม่ */
   renameSession(from: string, to: string) {
     if (this.targetSession === from) this.targetSession = to;
+    if (this.helping === from) this.helping = to;
     if (this.attack?.targetSession === from) this.attack.targetSession = to;
     if (this.state.tauntBy === from) this.state.tauntBy = to;
   }
@@ -420,6 +481,11 @@ export class MonsterBrain {
       }
       this.state.stunUntil = 0;
       this.setMode("idle");
+    }
+    // (G3.10) โล่กลับมาเต็มในทีเดียวเมื่อถึงเวลา (แถบเต็มกลับ อ่านง่ายกว่าค่อยๆ เพิ่ม)
+    if (this.shieldRefillAt > 0 && now >= this.shieldRefillAt) {
+      this.shieldRefillAt = 0;
+      if (this.state.shield < this.state.shieldMax) this.state.shield = this.state.shieldMax;
     }
 
     if (this.attack) {
@@ -571,7 +637,9 @@ export class MonsterBrain {
     if (this.passiveUntilHit) return undefined;
     if (this.targetSession !== null) {
       const p = host.targetablePlayer(this.targetSession);
-      if (p && distance(this.state, p) <= this.def.loseInterestDistance) return [this.targetSession, p];
+      // (G6.93) หนีเข้าเขตพักแล้ว: ตัวที่ยังไม่เคยโดนตีเลิกไล่ · ตัวที่โดนตีสู้ต่อตามเดิม (ยืนตีฟรีจากประตูไม่ได้)
+      const spared = p && this.pack && !this.damageBy.has(p.id) && this.pack.inHaven(p);
+      if (p && !spared && distance(this.state, p) <= this.def.loseInterestDistance) return [this.targetSession, p];
       this.targetSession = null;
     }
     // เป้าหลุดไปแล้ว: เปลี่ยนไปไล่คนที่ทำดาเมจมากที่สุดที่ยังอยู่ใกล้
@@ -585,17 +653,18 @@ export class MonsterBrain {
         bestDamage = dmg;
       }
     }
-    if (!best && this.def.aggroRadius > 0) {
-      let bestD = this.def.aggroRadius;
+    const aggro = Math.max(this.def.aggroRadius, this.pack?.aggroRadius ?? 0);
+    if (!best && aggro > 0) {
+      let bestD = aggro;
       for (const [sid, p] of host.targetablePlayers()) {
         const d = distance(this.state, p);
-        if (d <= bestD) {
+        if (d <= bestD && !(this.pack && (this.pack.inHaven(p) || !this.pack.reaches(this.state, p) || this.pack.crowded?.(sid)))) {
           best = [sid, p];
           bestD = d;
         }
       }
     }
-    if (best) this.targetSession = best[0];
+    if (best) this.engage(best[0]);
     return best;
   }
 
