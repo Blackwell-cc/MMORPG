@@ -88,6 +88,7 @@ import {
   type MiniProjection,
   type MiniRect,
 } from "./hud-math.ts";
+import { AUTO_REACH, devicePixels, hotbarChange, overlaps, ringRegion, slotFaceKeys, slotReach, SPRIG_REACH, type FaceKeys } from "./hotbar-redraw.ts";
 import { BRASS, CREAM, DARK, GOLD, ICON, INK, WHITE, makePaint, type Paint } from "./paint.ts";
 import { blockRects, CHAT_A, chatWidth, hudLayout, menuCell, shortcutCenter, slotBox, V34, type Anchor, type Box, type HudLayout } from "./v34-layout.ts";
 import { paintArrow } from "../world/archer-art.ts";
@@ -136,16 +137,60 @@ class CanvasPanel {
     return true;
   }
 
-  /** ล้างแล้วตั้งพิกัดให้วาดด้วยพิกัดภาพ 1920×1080 ได้ตรง ๆ */
-  begin(): CanvasRenderingContext2D {
+  /** ล้างแล้วตั้งพิกัดให้วาดด้วยพิกัดภาพ 1920×1080 ได้ตรง ๆ · (G18.85) under = ชั้นฐานที่วาดไว้แล้ว คัดลอกลงก่อน */
+  begin(under?: HTMLCanvasElement): CanvasRenderingContext2D {
     const c = this.ctx;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    if (under) c.drawImage(under, 0, 0);
+    this.prepare(c);
+    return c;
+  }
+
+  /** พิกัดภาพ 1920 และค่าตั้งต้นที่การวาดของแผงใช้ */
+  prepare(c: CanvasRenderingContext2D): void {
     c.setTransform(this.px, 0, 0, this.px, -this.frame.x * this.px, -this.frame.y * this.px);
     c.lineJoin = "round";
     c.imageSmoothingQuality = "high";
     c.globalAlpha = 1;
+  }
+
+  /**
+   * (G18.85) วาดใหม่เฉพาะกรอบหนึ่ง: ตัดตามพิกเซลจริง ล้าง คัดลอกชั้นฐาน แล้วตั้งพิกัดภาพ · จบด้วย endRegion()
+   * ผู้เรียกวาดทุกชิ้นที่ทับกรอบซ้ำตามลำดับเดิม ภาพในกรอบจึงเท่ากับวาดทั้งแผง
+   */
+  beginRegion(b: Box, under?: HTMLCanvasElement): CanvasRenderingContext2D {
+    const c = this.ctx;
+    const d = devicePixels(b, this.frame, this.px, this.canvas);
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.beginPath();
+    c.rect(d.x, d.y, d.w, d.h);
+    c.clip();
+    c.clearRect(d.x, d.y, d.w, d.h);
+    if (under && d.w > 0 && d.h > 0) c.drawImage(under, d.x, d.y, d.w, d.h, d.x, d.y, d.w, d.h);
+    this.prepare(c);
     return c;
+  }
+
+  endRegion(): void {
+    this.ctx.restore();
+  }
+
+  private base?: { canvas: HTMLCanvasElement; px: number };
+  /** (G18.85) ชั้นฐานที่ไม่เปลี่ยนตามเกม (กรอบแถบลัดพร้อมเงา) วาดครั้งเดียวต่อความละเอียด · ขนาดเท่าแผง */
+  underlay(paint: (c: CanvasRenderingContext2D) => void): HTMLCanvasElement {
+    const b = this.base;
+    if (b && b.px === this.px && b.canvas.width === this.canvas.width && b.canvas.height === this.canvas.height) return b.canvas;
+    const canvas = b?.canvas ?? document.createElement("canvas");
+    canvas.width = this.canvas.width;
+    canvas.height = this.canvas.height;
+    const c = canvas.getContext("2d");
+    if (!c) throw new Error("canvas 2D ไม่พร้อม");
+    this.prepare(c);
+    paint(c);
+    this.base = { canvas, px: this.px };
+    return canvas;
   }
 
   /** กล่องในพิกัดภาพ → พิกัดจอ (CSS px) */
@@ -382,7 +427,7 @@ export class ArtHud implements HudView {
   private layoutNow?: HudLayout;
   /** (ร้านยารอบ 2) ยาบนช่อง 1–8 ตามปุ่ม (G2.12) · ลากจากกระเป๋า/ช่อง (ui/hotbar-drag.ts) */
   private itemFaces = new Map<string, ItemSlotFace>();
-  private itemFacesKey = "";
+  private itemKeys?: FaceKeys;
   private itemDropHandler: ((drop: { from: string; itemTypeId: string; to: string | undefined }) => void) | undefined;
   private readonly itemDrag: HotbarDrag;
   /** (ลูกทีม ง เฟส 2) สกิลบนช่อง 1–8 ตามปุ่ม · ฉากส่งมาทุกเฟรม (วาดใหม่เมื่อเปลี่ยน) */
@@ -401,12 +446,16 @@ export class ArtHud implements HudView {
   private slotPress?: (key: string) => void;
   onSlotPress(handler: (key: string) => void) { this.slotPress = handler; }
   private skillFaces = new Map<string, SkillSlotFace>();
-  private skillFacesKey = "";
+  private skillKeys?: FaceKeys;
   private skillDropHandler: ((drop: { from: string; skillId: string; to: string | undefined }) => void) | undefined;
   private readonly slotButtons: HTMLButtonElement[] = [];
 
   private statusDirty = true;
   private hotbarDirty = true;
+  /** (G18.85) ช่องที่วงคูลดาวน์เปลี่ยนอย่างเดียว วาดเฉพาะช่อง · "dash" "basic" หรือปุ่ม 1–8 */
+  private readonly hotbarSlotsDirty = new Set<string>();
+  /** (G18.85) นับการวาดแถบลัด: full ทั้งแถบ · partial รอบที่วาดเฉพาะช่อง · slots จำนวนช่องที่วาดเฉพาะ */
+  private readonly hotbarDraws = { full: 0, partial: 0, slots: 0 };
   private readonly mageSkillAtlases=new Map<string,HTMLImageElement>();
 
   private drawSkillArt(c: CanvasRenderingContext2D, P: Paint, id: string, x: number, y: number): void {
@@ -785,16 +834,20 @@ export class ArtHud implements HudView {
     const face = cooldownFace(remainingMs, totalMs);
     if (cooldownKey(face) === cooldownKey(this.cooldowns[slot])) return;
     this.cooldowns[slot] = face;
-    this.hotbarDirty = true;
+    // (G18.85) คลิกวาดเฉพาะกล่องของมัน · skill1 ไม่ได้วาดบนแถบแล้ว (ช่องสกิล 1–8 มาทาง setSkillSlots) จึงไม่วาดใหม่
+    if (slot === "basic") this.hotbarSlotsDirty.add("basic");
   }
 
   /** (ร้านยารอบ 2) หน้าช่องยา 1–8 · วาดใหม่เมื่อเปลี่ยน (คูลดาวน์เปลี่ยนทุกเฟรมระหว่างนับ) */
   setItemSlots(faces: ItemSlotFace[]): void {
-    const key = faces.map((f) => `${f.key}|${f.itemTypeId}|${f.count}|${f.dim ? 1 : 0}|${cooldownKey(f.cooldown)}`).join(";");
-    if (key === this.itemFacesKey) return;
-    this.itemFacesKey = key;
+    // (G18.85) ยา จำนวน หรือจางเปลี่ยน = วาดทั้งแถบ · วงคูลดาวน์ขยับอย่างเดียว = วาดเฉพาะช่องนั้น
+    const keys = slotFaceKeys(faces, (f) => `${f.key}|${f.itemTypeId}|${f.count}|${f.dim ? 1 : 0}`);
+    const change = hotbarChange(this.itemKeys, keys);
+    if (change === "same") return;
+    this.itemKeys = keys;
     this.itemFaces = new Map(faces.map((f) => [f.key, f]));
-    this.hotbarDirty = true;
+    if (change === "full") this.hotbarDirty = true;
+    else for (const k of change) this.hotbarSlotsDirty.add(k);
   }
 
   onItemSlotDrop(handler: (drop: { from: string; itemTypeId: string; to: string | undefined }) => void): void {
@@ -803,10 +856,16 @@ export class ArtHud implements HudView {
 
   /** (ลูกทีม ง เฟส 2) หน้าช่องสกิล 1–8 · วาดใหม่เมื่อเปลี่ยน (คูลดาวน์เปลี่ยนทุกเฟรมระหว่างนับ) */
   setSkillSlots(faces: SkillSlotFace[]): void {
-    const key = faces.map((f) => `${f.key}|${f.skillId}|${this.archerRanks[f.skillId] ?? 0}|${f.dim ? 1 : 0}|${cooldownKey(f.cooldown)}`).join(";");
-    if (key === this.skillFacesKey) return;
-    this.skillFacesKey = key;
+    // (G18.85) สกิล ระดับ หรือจางเปลี่ยน = วาดทั้งแถบ (และป้ายปุ่มอ่านออกเสียง) · วงคูลดาวน์ขยับอย่างเดียว = วาดเฉพาะช่องนั้น
+    const keys = slotFaceKeys(faces, (f) => `${f.key}|${f.skillId}|${this.archerRanks[f.skillId] ?? 0}|${f.dim ? 1 : 0}`);
+    const change = hotbarChange(this.skillKeys, keys);
+    if (change === "same") return;
+    this.skillKeys = keys;
     this.skillFaces = new Map(faces.map((f) => [f.key, f]));
+    if (change !== "full") {
+      for (const k of change) this.hotbarSlotsDirty.add(k);
+      return;
+    }
     if (this.volleyRank) SLOTS.forEach((slot,i) => {
       if (slot.kind!=="slot") return;
       const face = this.skillFaces.get(slot.key);
@@ -1068,6 +1127,7 @@ export class ArtHud implements HudView {
     if (this.statusDirty) this.drawStatus();
     if (this.staticDirty) this.drawStatic();
     if (this.hotbarDirty) this.drawHotbar();
+    else if (this.hotbarSlotsDirty.size) this.drawHotbarSlots();
     if (this.miniDirty) this.drawMinimap();
   }
 
@@ -1216,7 +1276,7 @@ export class ArtHud implements HudView {
     const face = d ? cooldownFace(d.readyAtMs - nowMs, d.cooldownMs) : cooldownFace(0, 0);
     if (cooldownKey(face) === cooldownKey(this.dashFace)) return;
     this.dashFace = face;
-    this.hotbarDirty = true;
+    this.hotbarSlotsDirty.add("dash");
   }
 
   // ---------- จัดวาง ----------
@@ -1394,8 +1454,69 @@ export class ArtHud implements HudView {
 
   private drawHotbar(): void {
     this.hotbarDirty = false;
-    const c = this.hotbar.begin();
-    const P = this.paintBar(c);
+    this.hotbarSlotsDirty.clear();
+    this.hotbarDraws.full++;
+    const c = this.hotbar.begin(this.hotbarBase());
+    const P = makePaint(c, this.images.icons);
+    this.paintBarTop(c, P);
+    this.paintAuto(c, P);
+  }
+
+  /**
+   * (G18.85) วงคูลดาวน์ขยับ: วาดเฉพาะกรอบวงของช่องนั้น · คัดลอกฐาน แล้ววาดทุกชิ้นที่ทับกรอบตามลำดับเดิม
+   * (ช่อง ช่อใบไม้ AUTO) ภาพจึงเท่ากับวาดทั้งแถบ · ส่วนอื่นของแถบไม่แตะ
+   */
+  private drawHotbarSlots(): void {
+    const base = this.hotbarBase();
+    for (const key of this.hotbarSlotsDirty) {
+      const d = SLOTS.find((s) => (s.kind === "slot" ? s.key === key : s.kind === key));
+      if (!d) continue;
+      const region = ringRegion(d);
+      const c = this.hotbar.beginRegion(region, base);
+      const P = makePaint(c, this.images.icons);
+      this.paintBarTop(c, P, region);
+      if (overlaps(AUTO_REACH, region)) this.paintAuto(c, P);
+      this.hotbar.endRegion();
+      this.hotbarDraws.slots++;
+    }
+    this.hotbarSlotsDirty.clear();
+    this.hotbarDraws.partial++;
+  }
+
+  /** (G18.85) ฐานแถบลัด (กรอบใหญ่ + กล่อง Shift / คลิก พร้อมเงา) ไม่เปลี่ยนตามเกม วาดครั้งเดียวต่อความละเอียด */
+  private hotbarBase(): HTMLCanvasElement {
+    return this.hotbar.underlay((c) => this.paintBarShells(makePaint(c, this.images.icons)));
+  }
+
+  /** (G18.85) ภาพแถบตอนนี้ (หลังวาดเฉพาะช่อง) เทียบกับวาดทั้งแถบใหม่ และกับวิธีเดิมที่วาดกรอบทุกครั้ง · นับพิกเซลที่ต่าง */
+  private hotbarPixelCheck(): { pixels: number; partialVsFull: { diff: number; max: number }; fullVsOld: { diff: number; max: number } } {
+    const cv = this.hotbar.canvas;
+    const read = (canvas: HTMLCanvasElement) => canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
+    const compare = (a: Uint8ClampedArray, b: Uint8ClampedArray) => {
+      let diff = 0, max = 0;
+      for (let i = 0; i < a.length; i += 4) {
+        const m = Math.max(Math.abs(a[i]! - b[i]!), Math.abs(a[i + 1]! - b[i + 1]!), Math.abs(a[i + 2]! - b[i + 2]!), Math.abs(a[i + 3]! - b[i + 3]!));
+        if (m) diff++;
+        if (m > max) max = m;
+      }
+      return { diff, max };
+    };
+    if (this.hotbarDirty) this.drawHotbar();
+    else if (this.hotbarSlotsDirty.size) this.drawHotbarSlots();
+    const now = read(cv);
+    this.drawHotbar();
+    const full = read(cv);
+    const old = document.createElement("canvas");
+    old.width = cv.width;
+    old.height = cv.height;
+    const oc = old.getContext("2d")!;
+    this.hotbar.prepare(oc);
+    this.paintAuto(oc, this.paintBar(oc));
+    return { pixels: cv.width * cv.height, partialVsFull: compare(now, full), fullVsOld: compare(full, read(old)) };
+  }
+
+  /** กลุ่ม AUTO ขวาของแถบ (วาดหลังช่องทั้งหมด) */
+  private paintAuto(c: CanvasRenderingContext2D, P: Paint): void {
     const hb = V34.hotbar;
     const a = hb.auto;
     const active = this.hunting;
@@ -1437,17 +1558,28 @@ export class ArtHud implements HudView {
    */
   paintBar(c: CanvasRenderingContext2D): Paint {
     const P = makePaint(c, this.images.icons);
+    this.paintBarShells(P);
+    this.paintBarTop(c, P);
+    return P;
+  }
+
+  /** ฐานแถบ: กรอบใหญ่ + กล่อง Shift / คลิก (ไม่เปลี่ยนตามเกม แถบจริงวาดครั้งเดียวลงชั้นฐาน G18.85) */
+  private paintBarShells(P: Paint): void {
     const hb = V34.hotbar;
     P.shell(hb.shell.x, hb.shell.y, hb.shell.w, hb.shell.h, P.grad(hb.shell.y, hb.shell.h, "#28544e", "#13292e"), 24);
     // (เฟส 2) กล่อง Shift / คลิก (V48) ฐานเดียวกับแถบลัด
     const ab = ACTION_BOX;
     P.shell(ab.x, ab.y, ab.w, ab.h, P.grad(ab.y, ab.h, "#28544e", "#13292e"), 16);
+  }
+
+  /** ช่องทั้งหมดแล้วช่อใบไม้ · (G18.85) only = วาดเฉพาะชิ้นที่อาจทับกรอบนี้ */
+  private paintBarTop(c: CanvasRenderingContext2D, P: Paint, only?: Box): void {
     for (const d of SLOTS) {
+      if (only && !overlaps(slotReach(d), only)) continue;
       if (d.kind === "slot") this.drawBarSlot(c, P, d);
       else this.drawActionCell(c, P, d);
     }
-    P.sprig(554, 1048, 1, 0.87);
-    return P;
+    if (!only || overlaps(SPRIG_REACH, only)) P.sprig(554, 1048, 1, 0.87);
   }
 
   /** กุญแจ V95 กึ่งกลางที่ (x, y) ในพิกัดของกลุ่ม · ยังโหลดไม่เสร็จก็ข้าม (โหลดเสร็จวาดใหม่ทั้งหมด) */
@@ -1959,6 +2091,10 @@ export class ArtHud implements HudView {
           box: rect(this.slotButtons[i]),
           ...(d.kind === "slot" ? { item: this.itemFaces.get(d.key) ?? null, skill: this.skillFaces.get(d.key) ?? null } : {}),
         })),
+      /** (G18.85) นับการวาดแถบลัด (ทั้งแถบ / รอบที่วาดเฉพาะช่อง / จำนวนช่อง) */
+      hotbarDraws: () => ({ ...this.hotbarDraws }),
+      /** (G18.85) ภาพหลังวาดเฉพาะช่องเทียบวาดทั้งแถบ และเทียบวิธีเดิม · อ่านพิกเซล (ใช้ในเทสต์เท่านั้น) */
+      hotbarPixelCheck: () => this.hotbarPixelCheck(),
       notices: () => this.notices.map((n) => n.text),
       miniFrame: () => this.readMiniFrame(),
       bag: () => this.shopD2.read(),
