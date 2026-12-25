@@ -7,7 +7,7 @@
 //     text-cut           scrollWidth > clientWidth + 1 ในกล่องที่ซ่อนส่วนเกินโดยไม่มี "…"
 //     text-cut-height    ข้อความสูงเกินกล่องที่ซ่อนส่วนเกิน (ไม่ใช่กล่องเลื่อน)
 //     text-spills        ข้อความยาวเกินกล่องของมันแล้วไหลออกไปทับของข้าง ๆ
-//   ข้อมูล (ไม่ถือเป็นปัญหา): text-ellipsis (ตัดด้วย … ตั้งใจ) · text-hscroll (กล่องเลื่อนแนวนอน) · decor-outside (ลวดลายไม่มีข้อความ กดไม่ได้ ยื่นนอกกรอบ)
+//   ข้อมูล (ไม่ถือเป็นปัญหา): popover-covers (กล่องลอย .d2-popover ที่เปิดอยู่บังของข้างใต้ ตั้งใจ) · text-ellipsis (ตัดด้วย … ตั้งใจ) · text-hscroll (กล่องเลื่อนแนวนอน) · decor-outside (ลวดลายไม่มีข้อความ กดไม่ได้ ยื่นนอกกรอบ)
 // ภาพ: เฉพาะหน้าต่างที่มีปัญหา (กรอบชมพูรอบชิ้นที่ติด) + หน้าต่างละ 1 ภาพที่ 1920×1080 HUD 100% (ไม่มีกรอบ)
 // ผล: <out>/report.txt (อ่านง่าย รวมปัญหาเดียวกันทุกขนาด) · <out>/report.json (ทุกค่า) · <out>/shots/*.png
 //
@@ -107,7 +107,7 @@ const MEASURE = String.raw`((frameSel, TOL) => {
     const cs = getComputedStyle(el);
     if (cs.display === "inline" || cs.display === "contents") return false;
     if (hasText(el)) return true;
-    return el.children.length > 0 && [...el.children].every((c) => getComputedStyle(c).display.startsWith("inline") && c.tagName !== "IMG") && !!el.innerText.trim();
+    return el.children.length > 0 && [...el.children].every((c) => getComputedStyle(c).display.startsWith("inline") && c.tagName !== "IMG") && !!el.innerText?.trim();
   };
   /** กรอบรวมของตัวอักษรในชิ้นนี้ (ไม่นับข้อความในลูกที่วางแบบ absolute/fixed ซึ่งมีกล่องของตัวเอง) */
   const textRect = (el) => {
@@ -143,7 +143,7 @@ const MEASURE = String.raw`((frameSel, TOL) => {
       const s = shown(el);
       if (!s) continue;
       const isClick = clickable(el);
-      if (isClick) { clicks.push({ el, s, frame: fname }); nClick++; }
+      if (isClick) { if (!clicks.some((c) => c.el === el)) clicks.push({ el, s, frame: fname }); nClick++; }
       const over = { left: f.left - s.left, top: f.top - s.top, right: s.right - f.right, bottom: s.bottom - f.bottom };
       if (Math.max(...Object.values(over)) > TOL) {
         const off = { left: -s.left, top: -s.top, right: s.right - W, bottom: s.bottom - H };
@@ -180,13 +180,17 @@ const MEASURE = String.raw`((frameSel, TOL) => {
       if (R - L <= 2 || B - T <= 2) continue;
       const hit = document.elementFromPoint((L + R) / 2, (T + B) / 2);
       const top = !hit ? "ไม่มีชิ้นไหน" : a.el.contains(hit) ? "ชิ้นแรกอยู่บน" : b.el.contains(hit) ? "ชิ้นที่สองอยู่บน" : "มีของอื่นบังทั้งคู่";
-      issues.push({ kind: "clickables-overlap", what: "clickable", frame: a.frame === b.frame ? a.frame : a.frame + " | " + b.frame, el: label(a.el) + "  ×  " + label(b.el), box: box({ left: L, top: T, right: R, bottom: B }), detail: "ทับกัน " + Math.round(R - L) + "×" + Math.round(B - T) + " px · " + top });
+      // กล่องลอยที่เปิดอยู่ (.d2-popover) บังของนอกกล่อง = ตั้งใจ: เป็นข้อมูล ไม่ใช่ปัญหา
+      const pa = a.el.closest(".d2-popover"), pb = b.el.closest(".d2-popover");
+      const popTop = pa !== pb && hit && ((pa && pa.contains(hit)) || (pb && pb.contains(hit)));
+      issues.push({ kind: popTop ? "popover-covers" : "clickables-overlap", what: "clickable", frame: a.frame === b.frame ? a.frame : a.frame + " | " + b.frame, el: label(a.el) + "  ×  " + label(b.el), box: box({ left: L, top: T, right: R, bottom: B }), detail: "ทับกัน " + Math.round(R - L) + "×" + Math.round(B - T) + " px · " + top });
     }
     const cx = (a.s.left + a.s.right) / 2, cy = (a.s.top + a.s.bottom) / 2;
     if (cx < 0 || cy < 0 || cx >= W || cy >= H) continue;
     const hit = document.elementFromPoint(cx, cy);
     if (hit && !a.el.contains(hit) && !hit.contains(a.el) && getComputedStyle(hit).pointerEvents !== "none") {
-      issues.push({ kind: "clickable-blocked", what: "clickable", frame: a.frame, el: label(a.el), box: box(a.s), detail: "กลางปุ่มโดนบังโดย " + label(hit) });
+      const pop = hit.closest(".d2-popover");
+      issues.push({ kind: pop && !pop.contains(a.el) ? "popover-covers" : "clickable-blocked", what: "clickable", frame: a.frame, el: label(a.el), box: box(a.s), detail: "กลางปุ่มโดนบังโดย " + label(hit) });
     }
   }
   return { viewport: { w: W, h: H }, frames: out, issues };
@@ -432,11 +436,18 @@ async function setHud(page, percent) {
 }
 
 async function learnOnce(page) {
-  const before = await page.read("__upclass.growth().log.length");
-  const sent = await page.read(`__upclass.growth().requestLearn({ "warrior.skill1": 1 })`);
-  if (!sent) return "ส่งคำขอลงแต้มไม่ได้";
-  const r = await waitFor("ผลลงแต้มสกิล", async () => (await page.read(`__upclass.growth().log.slice(${before})`))?.find((l) => l.kind === "skills"), 5_000).catch(() => undefined);
-  return r?.ok ? "ok" : `ลงแต้มไม่ผ่าน ${JSON.stringify(r ?? "ไม่มีคำตอบ").slice(0, 120)}`;
+  // เซิร์ฟเวอร์รับ "ขั้นเป้าหมาย" ไม่ใช่ +1: อ่านขั้นที่มีแล้วขอขั้นถัดไป · ตัวที่ลงไม่ได้ (เต็ม/ยังไม่ปลด) ลองตัวถัดไป
+  const ranks = (await page.read("__upclass.hotbar.ranks()")) ?? {};
+  const ids = [...new Set(["warrior.skill1", ...Object.keys(ranks)])];
+  let last;
+  for (const id of ids) {
+    const before = await page.read("__upclass.growth().log.length");
+    const sent = await page.read(`__upclass.growth().requestLearn({ ${JSON.stringify(id)}: ${(ranks[id] ?? 0) + 1} })`);
+    if (!sent) return "ส่งคำขอลงแต้มไม่ได้";
+    last = await waitFor("ผลลงแต้มสกิล", async () => (await page.read(`__upclass.growth().log.slice(${before})`))?.find((l) => l.kind === "skills"), 5_000).catch(() => undefined);
+    if (last?.ok) return "ok";
+  }
+  return `ลงแต้มไม่ผ่าน ${JSON.stringify(last ?? "ไม่มีคำตอบ").slice(0, 120)}`;
 }
 
 /** เดินเข้าเมืองด้วยการนำทางของเกม (ประตูทุ่ง → เมือง) */
@@ -655,7 +666,8 @@ async function sizeRun(si, w, h) {
     meta.level = await page.read("__upclass.scene.link.state?.players?.get(__upclass.scene.link.sessionId)?.level ?? null");
     log(`${w}×${h}: ${meta.job} Lv ${meta.level}`);
     for (const step of STEPS) {
-      if (step.job && step.job !== meta.job) continue;
+      // ฮันเตอร์ฝึกหัด (TRAINEE_JOB_ID) = Warrior ขั้นแรก ใช้หน้าต่างสกิลสาย Warrior
+      if (step.job && step.job !== (meta.job === "hunter-trainee" ? "warrior" : meta.job)) continue;
       if (ONLY.length && !ONLY.includes(step.id)) continue;
       if (step.where === "town" && (await mapId(page)) !== "town-01" && !(await goTown(page))) {
         results.push({ win: step.id, size, hud: "-", job: meta.job, error: "เดินเข้าเมืองไม่สำเร็จ" });
