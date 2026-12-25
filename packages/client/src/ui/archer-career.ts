@@ -95,6 +95,7 @@ export class ArcherCareer extends CareerDialog<Job> {
     }
     for (const job of jobs) {
       const card = el("article", "ac-card", map);
+      card.dataset.tier = String(job.tier);
       cover(card, job);
       const body = el("div", "ac-label", card);
       el("small", "", body).textContent = this.place(job);

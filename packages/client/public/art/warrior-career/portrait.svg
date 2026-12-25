@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- V109's sprite sheet uses a teal matte. Key that hue at draw time,
+       keeping the brighter blues of the Paladin shields opaque. -->
+  <filter id="teal" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+    <feColorMatrix values="-11 11 0 0 0
+                            0 -12 12 0 -0.48
+                            0 0 0 0 0
+                            0 0 0 0 1" />
+    <feColorMatrix values="0 0 0 0 0
+                           0 0 0 0 0
+                           0 0 0 0 0
+                          -1 1 0 0 1" />
+    <feComposite in="SourceGraphic" operator="in" />
+  </filter>
+</svg>
