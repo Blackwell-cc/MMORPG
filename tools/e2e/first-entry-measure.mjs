@@ -16,7 +16,8 @@
 // (G9.97) the player's real path: --from-root opens the game link "/" first (no account → the sign-in page, as for a new
 //    player), then --account-s on the sign-in page (the "register" tab after 1 s, then typing) → register → the empty character
 //    page (--stage-s before "create") → name page → the name goes at --path-s after the first page (not before the name page
-//    + 1 s). The sign-in page's frames and downloads are a row of their own ("account page"); the game page keeps only ?port.
+//    + 1 s). The clock starts when the game link's page is in (a fresh profile can hold that first request for seconds).
+//    The sign-in page's frames and downloads are a row of their own ("account page"); the game page keeps only ?port.
 //    Compare builds: one --dist per run, e.g. main r1, new r1, new r2, main r2 with --variants on: --from-root --path-s 20.
 //
 // Runs everything itself, on 127.0.0.1 only, and stops only what it started (by PID):
@@ -285,6 +286,11 @@ async function runOne(v, round) {
       await c.send("Page.navigate", { url: `${ORIGIN}/?${query}` });
       await c.until("sign-in page from the game link", SIGNIN);
       pathAt.signin = Date.now();
+      // the clock starts when the game link's page is in: a fresh Chrome profile can hold that first request for seconds
+      // (6–11 s on 25 Dec runs, 5 kB), which a player's own browser does not do
+      const rootDoc = done.find((r) => r.phase === "root" && /^\/\?/.test(r.u) && !r.failed);
+      pathAt.navigate = pathAt.start;
+      if (rootDoc?.end) pathAt.start = rootDoc.end;
       phase = "signup"; await c.ev(`(__fe.phase = "account", true)`);
       await sleep(1000);
       await c.ev(`(document.querySelector("#register").click(), true)`);
@@ -351,7 +357,7 @@ async function runOne(v, round) {
     result.map = await c.ev("__upclass.scene.mapId");
     if (FROM_ROOT) {
       const fromStart = (t) => (t ? Math.round((t - pathAt.start) / 100) / 10 : null);
-      result.path = { signinS: fromStart(pathAt.signin), registerTabS: fromStart(pathAt.register), accountSubmitS: fromStart(pathAt.accountSubmit),
+      result.path = { firstPageWaitS: Math.round((pathAt.start - pathAt.navigate) / 100) / 10, signinS: fromStart(pathAt.signin), registerTabS: fromStart(pathAt.register), accountSubmitS: fromStart(pathAt.accountSubmit),
         characterPageS: fromStart(pathAt.stage), namePageS: fromStart(pathAt.name), nameArtS: fromStart(nameArtAt), submitS: fromStart(submitAt),
         late: PATH_MS != null && submitAt - pathAt.start > PATH_MS + 500, townFromStartS: fromStart(a.goneAt) };
     }

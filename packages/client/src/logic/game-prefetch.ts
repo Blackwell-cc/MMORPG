@@ -52,6 +52,12 @@ export const TOWN_SLOTS = 3;
  * ช่องเท่าไฟล์ของเมือง: สคริปต์ไฟล์สุดท้ายกำลังโหลด = ช่องที่เหลือเป็นไฟล์ของเมือง (ไม่รอให้สคริปต์เสร็จทุกไฟล์)
  */
 export const GAME_SLOTS = 3;
+/**
+ * (G9.97 · วัด 25 ธ.ค. 5 Mbit) ไฟล์แรกของรายการเกม (game-start ไฟล์ใหญ่ที่สุด 2.8 MB: gameFileList เรียงไว้แรก) โหลดคนเดียวเต็มเน็ต
+ * แบ่ง 3 ทางแล้วไม่เสร็จในเวลาที่ผู้เล่นอยู่หน้าเข้าสู่ระบบ (~6 วินาที) ถูกตัดตอนกดส่ง แล้วหน้าเกมโหลดใหม่ทั้งไฟล์
+ * (ลองให้โหลดต่อหลังออกจากหน้าแบบ keepalive แล้ว: แย่งเน็ตกับภาพของหน้าถัดไป เข้าเมืองช้าลง จึงไม่ใช้)
+ */
+export const GAME_FIRST_SLOTS = 1;
 
 export interface PrefetchHost {
   files: readonly string[];
@@ -240,7 +246,8 @@ export function startGamePrefetch(busy: () => boolean): Promise<PrefetchResult> 
   page = q;
   // (G18.67 ต่อ) ออกจากหน้า (ปิด ย้อนกลับ ไปหน้าอื่น): หยุดทุกไฟล์
   addEventListener("pagehide", () => q.stop(), { once: true });
-  const run = q.add(files, GAME_SLOTS).catch(() => ({ done: [], skipped: [...files], paused: 0 }));
+  const run = q.add(files.slice(0, 1), GAME_FIRST_SLOTS).catch(() => ({ done: [], skipped: [...files], paused: 0 }));
+  q.add(files.slice(1), GAME_SLOTS);
   if (townWanted && !gameOnly()) q.add(metaFiles(TOWN_META), TOWN_SLOTS);
   return run;
 }

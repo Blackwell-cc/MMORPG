@@ -1,5 +1,5 @@
 import {accountStatus,accountPost} from "../logic/account.ts";
-import {prefetchTown,startGamePrefetch} from "../logic/game-prefetch.ts";
+import {prefetchTown,startGamePrefetch,stopGamePrefetch} from "../logic/game-prefetch.ts";
 const q=<T extends HTMLElement>(s:string)=>document.querySelector<T>(s)!;
 const form=q<HTMLFormElement>("form"),username=q<HTMLInputElement>("#username"),password=q<HTMLInputElement>("#password"),confirm=q<HTMLInputElement>("#confirm"),submit=q<HTMLButtonElement>("#submit"),message=q("#message");
 const params=new URLSearchParams(location.search),next=params.get("next");
@@ -18,7 +18,8 @@ q<HTMLButtonElement>("#reveal").onclick=()=>{const reveal=password.type==="passw
 form.onsubmit=async e=>{
  e.preventDefault();if(!form.reportValidity())return;
  if(mode==="register"&&password.value!==confirm.value){message.textContent="รหัสผ่านทั้งสองช่องไม่ตรงกัน";confirm.focus();return}
- submit.disabled=true;message.textContent="กำลังตรวจสอบ…";
+ // (G9.97) กดส่ง: หยุดโหลดล่วงหน้า (ไฟล์ที่ค้างถูกตัดตอนย้ายหน้าอยู่แล้ว) เน็ตช้าว่างให้คำขอบัญชีและหน้าถัดไปทันที
+ submit.disabled=true;stopGamePrefetch();message.textContent="กำลังตรวจสอบ…";
  try{
  const legacy:Array<{job:string;slot:string;key:string}>=[];
  if(mode==="register"&&!freshEntry&&q<HTMLInputElement>("#legacy").checked){
@@ -30,11 +31,13 @@ form.onsubmit=async e=>{
   }
  }
  await accountPost(mode,{username:username.value.trim(),password:password.value,legacy});password.value="";confirm.value="";location.assign(target)}
- catch(error){message.textContent=error instanceof Error?error.message:"กรุณาลองใหม่";submit.disabled=false}
+ catch(error){void startGamePrefetch(pageBusy);message.textContent=error instanceof Error?error.message:"กรุณาลองใหม่";submit.disabled=false}
 };
 // (G9.97 แชมป์ ทีม G 25 ธ.ค. 2026 · หัวหน้าสั่ง) ระหว่างผู้เล่นพิมพ์: โหลดสคริปต์ของหน้าเกมล่วงหน้า หลังภาพและฟอนต์ของหน้านี้ครบ (ทุกคนต้องใช้ ไม่ขึ้นกับบัญชี)
 // แท็บสร้างบัญชี = บัญชีใหม่ ตัวละครแรกเริ่มที่เมือง: ต่อคิวด้วยไฟล์ของการเข้าเมืองครั้งแรก · Save-Data / ?prefetch=0 = ไม่โหลด (game-prefetch.ts)
-void startGamePrefetch(()=>document.readyState!=="complete"||document.fonts?.status==="loading"||[...document.images].some(img=>!img.complete));
+const pageBusy=()=>document.readyState!=="complete"||document.fonts?.status==="loading"||[...document.images].some(img=>!img.complete);
+// ภาพและแบบอักษรของหน้าเข้าก่อน แล้วจึงโหลดล่วงหน้า (ส่งไม่ผ่านแล้วเริ่มใหม่ด้วยกติกาเดียวกัน)
+void startGamePrefetch(pageBusy);
 void accountStatus().then(status=>{
  freshEntry=status?.characterEntry===true;if(freshEntry){q("#legacy-row").hidden=true;target=pickerTarget;}
  if(!status?.enabled){submit.disabled=true;message.textContent="ระบบบัญชียังไม่เปิดบนเซิร์ฟเวอร์นี้"}
