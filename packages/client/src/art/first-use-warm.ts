@@ -100,6 +100,20 @@ export function ovalGradientJob(): WarmJob<WarmStage> {
         x += 24;
       }
     }
+    // (G18.80 รอบ 4) กล่องไล่สีวงกลม (fillRect) ที่ตำแหน่งเศษพิกเซล/หมุนนิด แบบแสงไฟของ Archer brand (archer-fire bloom/flare)
+    //   brand bt-1 ค้าง 80 ms: RP(x4->1) AnalyticRRect + RadialGradient8 AlphaOnly ยังสร้างตอนใช้จริง
+    for (const [n, alpha, turn] of [[5, 0.6, 0], [5, 0.73, 0.12], [8, 0.6, 0.12], [4, 0.6, 0], [4, 0.48, 0.12]] as const) {
+      c.save();
+      c.translate(x + 12.37, 30.61);
+      c.rotate(turn);
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, 11.3);
+      for (let i = 0; i < n; i++) g.addColorStop(i / (n - 1), i % 2 ? "#ffb22c90" : "#fff7ac");
+      c.fillStyle = g;
+      c.globalAlpha = alpha;
+      c.fillRect(-11.3, -11.3, 22.6, 22.6);
+      c.restore();
+      x += 24;
+    }
     c.globalAlpha = 1;
     c.globalCompositeOperation = "source-over";
   });
@@ -138,9 +152,10 @@ export function filteredImageJobs(): WarmJob<WarmStage>[] {
       c.fillStyle = "#33445501";
       c.fill();
     }
-    for (const [k, y] of [[1, 70], [2, 40]] as const) {
+    // (G18.80 รอบ 4) เพิ่มตำแหน่งเศษพิกเซลและหมุนนิด (มอนจริงยืนตำแหน่งเศษ = PerEdgeAAQuad) · brand bt-1: PerEdgeAAQuad + TableColorFilter
+    for (const [k, y, turn, dx] of [[1, 70, 0, 0], [2, 40, 0, 0], [1.37, 100, 0, 0.43], [1, 120, 0.1, 0.5]] as const) {
       c.save();
-      c.setTransform(k, 0, 0, k, 0, 0);
+      c.setTransform(k * Math.cos(turn), k * Math.sin(turn), -k * Math.sin(turn), k * Math.cos(turn), dx, dx);
       let x = 4;
       for (const filter of WORLD_IMAGE_FILTERS) {
         for (const alpha of [1, 0.5]) {
@@ -162,7 +177,8 @@ export function filteredImageJobs(): WarmJob<WarmStage>[] {
       c.restore();
     }
   };
-  return [job("align:filters", run(false)), job("align:filters-msaa", run(true))];
+  // คู่ :plain เก็บ filter สีไว้: ได้รอบวาดแรก + filter สี (แบบที่ brand ค้าง) · งานอื่นคู่ :plain ยังปิด filter ทั้งหมดตามเดิม
+  return [{ ...job("align:filters", run(false)), colorFilters: true }, { ...job("align:filters-msaa", run(true)), colorFilters: true }];
 }
 
 export function alignedFillJob(): WarmJob<WarmStage> {
@@ -452,12 +468,32 @@ export function runPlain(st: WarmStage, job: WarmJob<WarmStage>): void {
     c.restore();
     st.cleared = true;
   }
-  for (const [prop, value] of LAYER_PROPS) Object.defineProperty(c, prop, { configurable: true, get: () => value, set: () => {} });
+  for (const [prop, value] of LAYER_PROPS) {
+    const native = job.colorFilters && prop === "filter" ? nativeSetter(c, prop) : undefined;
+    if (native) {
+      // filter สีล้วนผ่านไปถึงแคนวาส · blur/เงา/url = ไม่มีผล (ตัดรอบวาด)
+      let shown: unknown = value;
+      Object.defineProperty(c, prop, { configurable: true, get: () => shown, set: (v: unknown) => { shown = v; native.call(c, colorOnlyFilter(String(v)) ? v : value); } });
+    } else Object.defineProperty(c, prop, { configurable: true, get: () => value, set: () => {} });
+  }
   try {
     job.run(st);
   } finally {
     for (const [prop] of LAYER_PROPS) Reflect.deleteProperty(c, prop);
   }
+}
+
+/** filter ที่ Chrome ใส่ในสีของการวาดเลย (ไม่วาดลงชั้นแยก) */
+export function colorOnlyFilter(f: string): boolean {
+  return f !== "none" && !/blur|drop-shadow|url\(/.test(f);
+}
+
+function nativeSetter(c: object, prop: string): ((v: unknown) => void) | undefined {
+  for (let p = Object.getPrototypeOf(c); p; p = Object.getPrototypeOf(p)) {
+    const d = Object.getOwnPropertyDescriptor(p, prop);
+    if (d) return d.set;
+  }
+  return undefined;
 }
 
 /**

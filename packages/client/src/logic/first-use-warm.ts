@@ -24,6 +24,8 @@ export interface WarmJob<T> {
    * "plain" ล้างแคนวาสก่อน (รอบวาดแรก) ถ้ามีงานแบบอื่นก่อนหน้าในเฟรม การล้างจะทิ้งงานนั้นไป · "alone" = เฟรมละชิ้นเสมอ
    */
   pass?: "plain" | "normal" | "alone";
+  /** (G18.80 รอบ 4) คู่ :plain ยังใช้ filter สีล้วน (brightness invert grayscale …: ไม่ตัดรอบวาด) · ปิดเฉพาะ blur/เงา */
+  colorFilters?: boolean;
   run: (stage: T) => void;
 }
 
