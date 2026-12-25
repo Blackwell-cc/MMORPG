@@ -266,12 +266,13 @@ async function pile(page) {
   for (const [shape, at] of [["line", LINE], ["heap", HEAP]]) {
     for (const who of ["auto", "hand"]) { out[`${shape}.${who}`] = []; for (let i = 0; i < Number(opt("rounds", "3")); i++) out[`${shape}.${who}`].push(await collect(page, at, who === "hand")); }
   }
-  const mid = (k) => { const v = out[k].map((r) => r.ms).sort((a, b) => a - b); return v[v.length >> 1]; };
+  // คนเดิน (สคริปต์) เลยกองจนเก็บไม่ครบ = ไม่นับรอบนั้น
+  const mid = (k) => { const v = out[k].map((r) => r.ms).filter((ms) => ms > 0 || k.endsWith("auto")).sort((a, b) => a - b); return v[v.length >> 1]; };
   const sum = Object.fromEntries(Object.keys(out).map((k) => [k, mid(k)]));
   fs.writeFileSync(path.join(OUT, `pile-${LABEL}.json`), JSON.stringify(out));
-  const rows = Object.values(out).flat();
+  const rows = Object.entries(out).filter(([k]) => k.endsWith("auto")).flatMap(([, v]) => v);
   check("p1", `ของ 10 ชิ้น (${LABEL}) มัธยฐาน ms`, rows.every((r) => r.ms > 0) && (LABEL === "before" || (sum["line.auto"] <= sum["line.hand"] * 1.15 && sum["heap.auto"] <= sum["heap.hand"] * 1.15)), sum);
-  check("p2", "ไม่ขอชิ้นเดิมซ้ำ", rows.every((r) => r.twice === 0 && r.asks === 10), rows.map((r) => `${r.asks}/${r.twice}`).join(" "));
+  check("p2", "AUTO ขอครบ 10 ชิ้น ไม่ขอชิ้นเดิมซ้ำ", rows.every((r) => r.twice === 0 && r.asks === 10), rows.map((r) => `${r.asks}/${r.twice}`).join(" "));
 }
 
 // ---------- G12.24 ----------
@@ -310,30 +311,37 @@ async function keep(page) {
 }
 
 // ---------- G12.23 ----------
-const BOOKS = { warrior: SKILL_BY_ID, archer: ARCHER_SKILL_BOOK, mage: MAGE_SKILL_BOOK, novice: NOVICE_SKILL_BOOK };
+const BOOKS = { warrior: SKILL_BY_ID, archer: ARCHER_SKILL_BOOK, roots: ARCHER_SKILL_BOOK, mage: MAGE_SKILL_BOOK, novice: NOVICE_SKILL_BOOK };
 async function learn(page, job, ids) {
   const need = new Map();
-  const add = (id, rank) => { const s = BOOKS[job].get(id); if (s?.needs) for (const n of [s.needs].flat()) add(n.skillId, n.rank); need.set(id, Math.max(need.get(id) ?? 0, rank)); };
+  const add = (id, rank) => { const s = BOOKS[job].get(id); for (const n of [s?.needs, s?.alsoNeeds].flat().filter(Boolean)) add(n.skillId, n.rank); need.set(id, Math.max(need.get(id) ?? 0, rank)); };
   ids.forEach((id) => add(id, 1));
   for (const [id, rank] of need) {
     for (let r = 1; r <= rank; r++) {
       if (((await page.eval("__upclass.hotbar.ranks()")) ?? {})[id] >= r) continue;
       await page.eval(`__upclass.growth().requestLearn({ ${JSON.stringify(id)}: ${r} })`);
-      await waitFor(`เรียน ${id} ${r}`, async () => ((await page.eval("__upclass.hotbar.ranks()")) ?? {})[id] >= r, 5_000).catch(() => log("เรียนไม่ได้", id, r));
+      await waitFor(`เรียน ${id} ${r}`, async () => ((await page.eval("__upclass.hotbar.ranks()")) ?? {})[id] >= r, 5_000).catch(async () => log("เรียนไม่ได้", id, r, JSON.stringify(await page.eval("__upclass.growth().log.slice(-2)")), JSON.stringify(await page.eval("__upclass.hotbar.ranks()"))));
     }
   }
 }
 async function buffs(page, job, ids, extra = {}, seconds = 13) {
-  await join(page, job[0], extra);
+  await join(page, job === "roots" ? "t" : job[0], extra);
   await learn(page, job, ids);
-  await page.eval(`(${JSON.stringify(ids)}.forEach((id, i) => __upclass.hotbar.place(String(i + 1), id)), 1)`);
+  // วางที่ช่องที่ไม่มีสกิลอื่นอยู่ (แถบไม่ให้ทับสกิล เช่น ฟันฉับของ Novice อยู่ช่อง 1)
+  const keys = await page.eval(`${JSON.stringify(ids)}.map((id) => { const s = __upclass.hotbar.slots(); const k = "12345678".split("").find((k) => s[k]?.kind !== "skill" || s[k].id === id); __upclass.hotbar.place(k, id); return k; })`);
   await settings(page);
-  const offered = await page.eval(`[...document.querySelectorAll('.auto-window input[aria-label^="ช่อง"]')].slice(0, ${ids.length}).map((i) => !i.disabled && !i.checked)`);
-  for (let i = 0; i < ids.length; i++) await page.eval(`(() => { const e = document.querySelector('.auto-window input[aria-label^="ช่อง ${i + 1}"]'); if (e && !e.checked) e.click(); return 1; })()`);
+  const box = (k) => `document.querySelector('.auto-window input[aria-label^="ช่อง ${k} "]')`;
+  const offered = [];
+  for (const k of keys) offered.push(await page.eval(`(() => { const e = ${box(k)}; return !!e && !e.disabled && !e.checked; })()`));
+  for (const k of keys) await page.eval(`(() => { const e = ${box(k)}; if (e && !e.checked) e.click(); return 1; })()`);
   await page.shot(`buffs-${job}-${W}.png`);
   await page.click(".au-close");
+  if (job === "novice") log("เลือด", await stage("/hp?percent=65"));
   await toggle(page, true);
   const t0 = await page.eval("performance.now()");
+  // บัฟ Archer และลมหายใจ Novice ไม่อยู่ในบันทึกท่าตี: จดทุกครั้งที่เวลาหมดบัฟ (ห้อง) หรือคูลดาวน์ลมหายใจ (คำตอบของห้อง) เปลี่ยน
+  await page.eval(`(() => { const l = ${S}.link, log = __upclass.swings.__r2, was = {}; const t = setInterval(() => { const p = l.state.players.get(l.sessionId); if (!${S}.auto.active) return clearInterval(t);
+    for (const [k, id] of [["wingUntil", "archer.wing"], ["burstUntil", "archer.burst"], ["rootShieldUntil", "archer.roots"], ["breathReadyAt", "novice.breath"]]) { const v = (k === "breathReadyAt" ? ${S}[k] : p?.[k]) ?? 0; if (v > (was[k] ?? 0)) log.push({ id, at: performance.now(), left: v - __upclass.serverNow() }); was[k] = v; } }, 40); return 1; })()`);
   await sleep(seconds * 1000);
   const casts = (await page.eval("__upclass.swings.__r2")).filter((s) => s.at >= t0).map((s) => ({ id: s.id, s: +((s.at - t0) / 1000).toFixed(1) }));
   const mana = await page.eval("__upclass.mana()");
@@ -343,14 +351,15 @@ async function buffs(page, job, ids, extra = {}, seconds = 13) {
   return { offered, by, others: casts.filter((c) => !ids.includes(c.id)).length, mp: mana?.mp };
 }
 async function buff(page) {
-  for (const [job, ids, extra] of [["warrior", ["warrior.guard", "warrior.valor"], {}], ["archer", ["archer.wing", "archer.burst", "archer.roots"], { archer: "1" }], ["mage", ["mage541.shield", "mage541.haste", "mage541.power"], { mage: "1" }]]) {
+  const jobs = opt("jobs", "warrior,archer,roots,mage").split(",");
+  for (const [job, ids, extra] of [["warrior", ["warrior.guard", "warrior.valor"], {}], ["archer", ["archer.wing", "archer.burst"], { archer: "1" }], ["roots", ["archer.roots"], { archer: "1" }], ["mage", ["mage541.shield", "mage541.haste", "mage541.power"], { mage: "1" }]].filter(([job]) => jobs.includes(job))) {
     const r = await buffs(page, job, ids, extra);
-    check(`b-${job}`, `${job}: AUTO ร่ายบัฟที่ติ๊กเอง และยังตีต่อ`, r.offered.every(Boolean) && ids.filter((id) => id !== "archer.roots").every((id) => r.by[id].length >= 1 && r.by[id].length <= 3) && r.others > 0, r);
+    check(`b-${job}`, `${job}: AUTO ร่ายบัฟที่ติ๊กเอง และยังตีต่อ`, r.offered.every(Boolean) && ids.every((id) => r.by[id].length >= 1 && r.by[id].length <= 3) && r.others > 0, r);
   }
 }
 async function novice(page) {
   const r = await buffs(page, "novice", ["novice.breath"], {}, 20);
-  check("b-novice", "Novice: ลมหายใจ (ฟื้น) เลือกได้", r.offered.every(Boolean) && r.others > 0, r);
+  check("b-novice", "Novice: ลมหายใจ (ฟื้น) เลือกได้", r.offered.every(Boolean) && r.by["novice.breath"].length >= 1 && r.by["novice.breath"].every((s, i, a) => !i || s - a[i - 1] >= 14.5) && r.others > 0, r);
 }
 
 const br = await launch();

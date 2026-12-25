@@ -4,6 +4,7 @@
 // คำสั่ง (127.0.0.1 เท่านั้น · ผู้เล่นคนแรกในห้องทุ่งล่าสุด):
 //   /tp?x=&y=        วางผู้เล่นที่จุดนี้
 //   /pile?at=x,y;x,y วางของบนพื้นจุดละ 1 ชิ้น (ของผู้เล่นคนนี้)
+//   /hp?percent=     ตั้งเลือดผู้เล่น (ดูว่า AUTO ใช้สกิลฟื้นเลือด)
 //   /state           ตำแหน่ง พื้นที่ล่าที่ห้องรับไว้จริง จำนวนคำขอเก็บของและชิ้นที่ได้
 import http from "node:http";
 import { ITEM } from "@upclass/shared/data/items.ts";
@@ -42,6 +43,10 @@ http.createServer((req, res) => {
     rt.state.x = Number(url.searchParams.get("x"));
     rt.state.y = Number(url.searchParams.get("y"));
     return say({ ok: true });
+  }
+  if (url.pathname === "/hp") {
+    rt.state.hp = Math.round((rt.state.maxHp * Number(url.searchParams.get("percent"))) / 100);
+    return say({ hp: rt.state.hp, maxHp: rt.state.maxHp });
   }
   if (url.pathname === "/pile") {
     asks = [];
