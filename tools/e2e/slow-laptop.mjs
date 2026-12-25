@@ -381,7 +381,7 @@ const ranksNow = (page) => page.read("__upclass.hotbar.ranks()");
 async function noviceSkills(page) {
   const has = (r) => Object.entries(r ?? {}).some(([id, n]) => /slash|skill1/.test(id) && n > 0);
   if (!has(await ranksNow(page))) {
-    if (!(await learn(page, { "novice.slash": 1 }))) await learn(page, { "warrior.skill1": 1 });
+    if (!(await learn(page, { "novice.slash": 1 }))) await learn(page, { "warrior.thrust": 1, "warrior.skill1": 1 });
     await sleep(400);
   }
   const ranks = await ranksNow(page);
@@ -394,11 +394,12 @@ async function noviceSkills(page) {
 /** Warrior (--playtest: Job สูงสุด): เรียนสกิลทำดาเมจทุกตัว (ตามลำดับที่ต้องเรียนก่อน) แล้ววางบนช่อง 1–6 */
 const WARRIOR_HUNT = ["warrior.skill1", "warrior.thrust", "warrior.bash", "warrior.cleave", "warrior.storm", "warrior.quake"];
 async function warriorSkills(page) {
+  // (G5.92) ทุกท่าเริ่ม 0: รอแค่รู้ระดับ แล้วลงท่าที่ต้องเรียนก่อนด้วย (รวม 13 จาก 14 แต้ม)
   await waitFor("รู้ระดับสกิลตั้งต้น", async () => {
     const r = await ranksNow(page);
-    return r && (r["warrior.skill1"] ?? 0) > 0 ? r : undefined;
+    return r && "warrior.skill1" in r ? r : undefined;
   }, 15_000).catch(() => undefined);
-  for (const step of [{ "warrior.skill1": 3, "warrior.guard": 1 }, { "warrior.cleave": 3, "warrior.rally": 2 }, { "warrior.storm": 1, "warrior.quake": 1 }]) await learn(page, step);
+  for (const step of [{ "warrior.thrust": 1, "warrior.bash": 1, "warrior.skill1": 3, "warrior.guard": 1 }, { "warrior.cleave": 3, "warrior.rally": 2 }, { "warrior.storm": 1, "warrior.quake": 1 }]) await learn(page, step);
   await sleep(400);
   const ranks = (await ranksNow(page)) ?? {};
   const use = WARRIOR_HUNT.filter((id) => (ranks[id] ?? 0) > 0);

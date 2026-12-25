@@ -1,0 +1,97 @@
+// (แชมป์ G5.92 · 26 ธ.ค. 2026) ลงแต้มสกิลในเมืองหลังเปลี่ยนอาชีพ ผ่านห้องเมืองจริง + SQLite จริง
+// เดิมห้องเมืองปฏิเสธคำขอลงสกิลของ Mage ทุกคำขอ · ตอนนี้ Mage ลงได้เหมือนอาชีพอื่น และเซิร์ฟเวอร์ยังตัดสินเอง:
+// เฉพาะสกิลในผังอาชีพตัวเอง แต้มพอ เรียนท่าก่อนหน้าแล้ว ไม่เกินระดับสูงสุด · รีเซ็ตแต้มและลงสเตตัสในเมืองใช้ได้ด้วย
+import {test,before,after,afterEach} from "node:test";
+import assert from "node:assert/strict";
+import {mkdtempSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import type {ColyseusTestServer} from "@colyseus/testing";
+import {C2S,S2C,type AllocateStatsResult,type ChangeJobResult,type GrowthSnapshot,type LearnSkillsResult,type RejectedEvent,type ResetSkillsResult} from "@upclass/shared";
+import {ROOM_TOWN,TOWN_MAP_ID} from "@upclass/shared/data/world.ts";
+import {configureEntry,resetEntry} from "../../src/world/entry.ts";
+import {createServer} from "../../src/app.ts";
+import {createDurableServices,type DurableServices} from "../../src/persistence/index.ts";
+import {wrapNoviceLab} from "../../src/testing/novice-lab.ts";
+import {setNoviceMode} from "../../src/growth/novice-mode.ts";
+import type {TownRoom} from "../../src/town/TownRoom.ts";
+import {bootFreePort} from "../rooms/boot-free-port.ts";
+import {metTrainer,until,newRequestId} from "../rooms/helpers.ts";
+
+const dir=mkdtempSync(join(tmpdir(),"upclass-town-skills-"));
+let server:ColyseusTestServer,services:DurableServices;
+before(async()=>{setNoviceMode(true);configureEntry({newCharacterMap:TOWN_MAP_ID});services=createDurableServices(join(dir,"save.sqlite"));server=await bootFreePort(createServer(services,{wrapRoom:wrapNoviceLab}));});
+afterEach(async()=>{await server.cleanup();});
+after(async()=>{await server.shutdown();await services.save.close();setNoviceMode(false);resetEntry();rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:50});});
+
+type Answer={ok:boolean;reason?:string;skillId?:string;growth?:GrowthSnapshot;refunded?:number};
+const town=async()=>await server.createRoom(ROOM_TOWN,{}) as unknown as TownRoom;
+
+async function enter(room:TownRoom,key:string){
+ const sdk=await server.sdk.joinById(room.roomId,{playerKey:key,name:"ลงแต้มในเมือง"});
+ const growths:GrowthSnapshot[]=[],answers:Answer[]=[];
+ sdk.onMessage(S2C.growth,m=>growths.push(m));
+ for(const type of [S2C.changeJobResult,S2C.learnSkillsResult,S2C.allocateStatsResult,S2C.resetSkillsResult])
+  sdk.onMessage(type,(m:ChangeJobResult|LearnSkillsResult|AllocateStatsResult|ResetSkillsResult)=>answers.push(m as Answer));
+ sdk.onMessage(S2C.rejected,(m:RejectedEvent)=>answers.push({ok:false,reason:m.reason}));
+ sdk.onMessage("*",()=>{});
+ await until(()=>growths.length>0,"growth ตอนเข้า");
+ const rt=()=>(room as any).runtimes.get(sdk.sessionId)!;
+ const ask=async(type:string,payload:object)=>{const n=answers.length;sdk.send(type,{requestId:newRequestId(),...payload});await until(()=>answers.length>n,type);return answers.at(-1)!;};
+ const learn=(ranks:Record<string,number>)=>ask(C2S.learnSkills,{ranks});
+ const become=async(jobId:string)=>{
+  sdk.send(C2S.noviceLab,{requestId:newRequestId(),action:"to10"});await until(()=>rt().state.level===10,"Lv 10");
+  await metTrainer(room,sdk);
+  const done=await ask(C2S.changeJob,{jobId});assert.equal(done.ok,true,JSON.stringify(done));return done;
+ };
+ return {sdk,rt,ask,learn,become};
+}
+
+test("G5.92 a new Mage beside the trainer learns Mage skills in town, and the town room saves them",async()=>{
+ const key="town-mage-"+newRequestId(),room=await town(),p=await enter(room,key);
+ const changed=await p.become("mage");
+ assert.equal(changed.growth!.skillPoints,5);assert.equal(changed.growth!.skillRanks["mage541.fire.1"]??0,0);
+ const first=await p.learn({"mage541.fire.1":2,"mage541.mana":1});
+ assert.equal(first.ok,true,JSON.stringify(first));
+ assert.equal(first.growth!.skillRanks["mage541.fire.1"],2);assert.equal(first.growth!.skillPoints,2);
+ await p.sdk.leave(true);await until(()=>(room as any).runtimes.size===0,"ออกจากห้อง");
+ const back=await enter(await town(),key);
+ const saved=back.rt().growth.snapshot(back.rt().state.level) as GrowthSnapshot;
+ assert.equal(saved.jobId,"mage");assert.equal(saved.skillRanks["mage541.fire.1"],2);assert.equal(saved.skillRanks["mage541.mana"],1);assert.equal(saved.skillPoints,2);
+});
+
+test("G5.92 the town still refuses a Mage: unknown ids, Warrior and Archer skills, a missing earlier skill, too high a rank, no points left",async()=>{
+ const p=await enter(await town(),"town-mage-no-"+newRequestId());
+ await p.become("mage");
+ for(const id of ["mage541.nothing","warrior.thrust","archer.pierce","novice.slash"])
+  assert.equal((await p.learn({[id]:1})).reason,"unknown-skill",id);
+ assert.equal((await p.learn({"mage541.fire.1":1,"warrior.thrust":1})).reason,"unknown-skill","ปนกันก็ไม่ลงให้ทั้งชุด");
+ assert.equal((await p.learn({"mage541.fire.2":1})).ok,false,"ยังไม่ได้เรียนท่าก่อนหน้า");
+ assert.equal((await p.learn({"mage541.fire.1":999})).ok,false,"เกินระดับสูงสุด");
+ assert.equal((await p.learn({"mage541.mana":6})).ok,false,"มี 5 แต้ม");
+ assert.deepEqual(p.rt().growth.record.skillsLearned,{},"ที่ถูกปฏิเสธต้องไม่ลงให้เลย");
+ assert.equal((await p.learn({"mage541.mana":5})).ok,true);
+ const none=await p.learn({"mage541.fire.1":1});
+ assert.equal(none.ok,false);assert.equal(none.reason,"not-enough-points");
+});
+
+test("G5.92 point reset and stat points work for a Mage in town",async()=>{
+ const p=await enter(await town(),"town-mage-reset-"+newRequestId());
+ await p.become("mage");
+ assert.equal((await p.learn({"mage541.fire.1":3})).ok,true);
+ const reset=await p.ask(C2S.resetSkills,{});
+ assert.equal(reset.ok,true,JSON.stringify(reset));assert.equal(reset.refunded,3);
+ assert.equal(reset.growth!.skillPoints,5);assert.equal(reset.growth!.skillRanks["mage541.fire.1"]??0,0);
+ assert.equal((await p.ask(C2S.allocateStats,{add:{int:1}})).ok,true);
+});
+
+test("G5.92 Warrior, Archer and Novice in town behave as before",async()=>{
+ const room=await town();
+ for(const [job,own,other] of [["warrior","warrior.thrust","mage541.fire.1"],["archer","archer.volley","mage541.fire.1"]] as const){
+  const p=await enter(room,`town-${job}-`+newRequestId());await p.become(job);
+  assert.equal((await p.learn({[other]:1})).reason,"unknown-skill",job);
+  const ok=await p.learn({[own]:1});assert.equal(ok.ok,true,`${job} ${JSON.stringify(ok)}`);assert.equal(ok.growth!.skillPoints,4);
+ }
+ const novice=await enter(room,"town-novice-"+newRequestId());
+ assert.equal((await novice.learn({"mage541.fire.1":1})).reason,"class-locked");
+});

@@ -581,6 +581,12 @@ async function measureSpot(page, where, run) {
  * ต่อครั้ง: สกิลออกไหม (swings ของเรา warrior.skill1) · เฟรมช้าสุดใน 1.8 วินาทีหลังกด และงาน JS ในเฟรมนั้น · เฟรมยาว (LoAF) ที่มีสคริปต์ช้าสุด
  */
 async function measureSkill(page, run) {
+  // (G5.92) สกิลอาชีพเริ่ม 0 และแถบลัดว่าง: ลงแทงเปิดทาง 1 ดาบกวาด 1 (จาก 5 แต้มตั้งต้น) แล้ววางดาบกวาดช่อง 1 ก่อนวัด
+  const sweepRank = async () => (await page.read("__upclass.hotbar.ranks()"))?.["warrior.skill1"];
+  await waitFor("รู้ระดับสกิล", async () => ((await sweepRank()) !== undefined ? true : undefined), 15_000);
+  if (!((await sweepRank()) > 0)) await page.eval(`__upclass.growth().requestLearn({ "warrior.thrust": 1, "warrior.skill1": 1 })`);
+  await waitFor("เรียนดาบกวาด", async () => ((await sweepRank()) > 0 ? true : undefined), 15_000);
+  await page.eval(`__upclass.hotbar.place("1", "warrior.skill1")`);
   await sleep(3000);
   const presses = [];
   const tfile = TRACE ? path.join(OUT, `trace-${TAG}-r${run}.json`) : undefined;

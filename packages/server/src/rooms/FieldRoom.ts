@@ -114,7 +114,7 @@ import { answerRevive, backWhileDown, DeathSeat, fallDown, isSafe, leaveWhileDow
 import { tutorialFact } from "../tutorial/room-tutorial.ts";
 import { TUTORIAL_LOOT_ITEM } from "@upclass/shared/data/tutorial.ts";
 // (ลูกทีม ข 14 ธ.ค.) ระบบเติบโต: มานา Job สเตตัส แต้มสกิล ดู ../growth/room-growth.ts
-import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth } from "../growth/room-growth.ts";
+import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, refuseForeignMageSkill, sendGrowth } from "../growth/room-growth.ts";
 import { seatCombatStats } from "../growth/combat-stats.ts";
 import type { GrowthLoad } from "../persistence/types.ts";
 import { killRewardId, roomClosed, roomOpened } from "../persistence/room-rewards.ts";
@@ -2524,12 +2524,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private async handleGrowth(kind: "stats" | "skills", client: Client, raw: unknown) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
-    if (kind === "skills" && rt.state.mageTrial) {
-      const request=raw as {requestId?:unknown;ranks?:Record<string,unknown>} | null;
-      if (request?.ranks && Object.keys(request.ranks).some(id=>!MAGE_SKILL_BOOK.has(id))) {
-        return this.reject(client,typeof request.requestId==="string" ? request.requestId : undefined,"unknown-skill");
-      }
-    }
+    if (kind === "skills" && rt.state.mageTrial && refuseForeignMageSkill(client, raw)) return;
     const previous = rt.growth.record.skillsLearned;
     await handleGrowthRequest(kind, client, rt.growth, raw, {
       playerId: rt.playerId,

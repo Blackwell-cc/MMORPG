@@ -94,7 +94,7 @@ import { isRequestId, type ShopService } from "../shop/shop-service.ts";
 import type { BuybackRecord, BuyCartRecord, BuyRecord, CartSaleRecord, GrowthLoad, SaleRecord } from "../persistence/types.ts";
 import type { ItemService } from "../items/item-service.ts";
 import type { StorageDecision } from "../items/storage-service.ts";
-import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth } from "../growth/room-growth.ts";
+import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, refuseForeignMageSkill, sendGrowth } from "../growth/room-growth.ts";
 import { seatCombatStats } from "../growth/combat-stats.ts";
 import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
@@ -701,10 +701,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
   private async handleGrowth(kind: "stats" | "skills", client: Client, raw: unknown) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
-    if (kind === "skills" && rt.state.mageTrial) {
-      const id = (raw as { requestId?: unknown } | null)?.requestId;
-      return this.reject(client, typeof id === "string" ? id : undefined, "unknown-skill");
-    }
+    // (G5.92) Mage ลงแต้มในเมืองได้เหมือนอาชีพอื่น (เดิมปฏิเสธทุกคำขอ)
+    if (kind === "skills" && rt.state.mageTrial && refuseForeignMageSkill(client, raw)) return;
     await handleGrowthRequest(kind, client, rt.growth, raw, {
       playerId: rt.playerId,
       level: rt.state.level,

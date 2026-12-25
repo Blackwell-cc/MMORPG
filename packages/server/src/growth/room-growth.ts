@@ -281,6 +281,14 @@ const requestIdOf = (raw: unknown): string | undefined => {
   return typeof id === "string" && id.length > 0 ? id.slice(0, MAX_REQUEST_ID_LENGTH) : undefined;
 };
 
+/** (G5.92) Mage ลงแต้มได้เฉพาะสกิลในผัง Mage: มีรหัสอื่นปน = ตอบ unknown-skill แล้วคืน true (ทุ่งและเมืองใช้ตัวเดียวกัน) */
+export function refuseForeignMageSkill(client: Sendable, raw: unknown): boolean {
+  const request = raw as { requestId?: unknown; ranks?: Record<string, unknown> } | null | undefined;
+  if (!request?.ranks || Object.keys(request.ranks).every((id) => MAGE_SKILL_BOOK.has(id))) return false;
+  reject(client, requestIdOf(raw), "unknown-skill");
+  return true;
+}
+
 /** รับ C2S.allocateStats ("stats") หรือ C2S.learnSkills ("skills") แล้วตอบเจ้าของตัวละคร */
 export async function handleGrowthRequest(
   kind: "stats" | "skills",

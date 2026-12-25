@@ -64,10 +64,11 @@ const SETTLE_MS = Math.max(0, Number(opt("settle", "6000")) || 0);
 const SHOTS = opt("shots", "").split(",").map((k) => k.trim().toUpperCase()).filter(Boolean);
 /** ลงแต้มตามลำดับ (ค่า = ระดับเป้าหมาย) และสกิลที่วางบนช่องเลข (archer/mage) */
 const LEARN = {
-  warrior: [{ "warrior.skill1": 3, "warrior.guard": 1 }, { "warrior.cleave": 1, "warrior.rally": 1, "warrior.guard": 5 }],
+  // (G5.92) สกิลอาชีพเริ่ม 0: ลงท่าที่ต้องเรียนก่อนด้วย (Warrior รวม 12 จาก 14 แต้ม)
+  warrior: [{ "warrior.thrust": 1, "warrior.bash": 1, "warrior.skill1": 3, "warrior.guard": 1 }, { "warrior.cleave": 1, "warrior.rally": 1, "warrior.guard": 5 }],
   archer: [{ "archer.volley": 2, "archer.brand": 2, "archer.seed": 2 }, { "archer.pierce": 1, "archer.rain": 1, "archer.thorns": 1 }],
-  mage: [{ "mage541.ice.1": 1, "mage541.lightning.1": 1, "mage541.earth.1": 1, "mage541.spirit.1": 1 }],
-  novice: [{ "warrior.skill1": 1 }],
+  mage: [{ "mage541.fire.1": 1, "mage541.ice.1": 1, "mage541.lightning.1": 1, "mage541.earth.1": 1, "mage541.spirit.1": 1 }],
+  novice: [{ "warrior.thrust": 1, "warrior.skill1": 1 }],
 }[CLASS] ?? [];
 const SLOT_SKILLS = {
   archer: ["archer.volley", "archer.pierce", "archer.brand", "archer.rain", "archer.seed", "archer.thorns"],
@@ -461,6 +462,11 @@ async function oneRun(run) {
     for (const st of WINDOWS_ONLY ? [] : LEARN) await learn(a, st);
     await sleep(WINDOWS_ONLY ? SETTLE_MS : 800);
     let keys = WINDOWS_ONLY ? [] : CLASS === "warrior" ? SKILL_KEYS : CLASS === "novice" ? SKILL_KEYS.slice(0, 1) : [];
+    if (keys.length) {
+      // (G5.92) แถบลัดไม่วางดาบกวาดให้แล้ว · เซิร์ฟเวอร์โหมด Novice ไม่ได้เรียนดาบกวาด: ช่อง 1 เป็นฟันฉับตามค่าเริ่ม
+      const ranks = (await a.read("__upclass.hotbar.ranks()")) ?? {};
+      if ((ranks["warrior.skill1"] ?? 0) > 0) await a.eval(`__upclass.hotbar.place("1", "warrior.skill1")`);
+    }
     if (SLOT_SKILLS && !WINDOWS_ONLY) {
       const ranks = (await a.read("__upclass.hotbar.ranks()")) ?? {};
       const usable = SLOT_SKILLS.filter((id) => (ranks[id] ?? 0) > 0);
