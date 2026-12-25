@@ -4,6 +4,7 @@ import { WARRIOR_COMBAT } from "@upclass/shared/data/warrior.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import { NOVICE } from "@upclass/shared/data/novice.ts";
 import { noviceClassOf } from "@upclass/shared/rules/novice.ts";
+import { bagCapacity } from "@upclass/shared/rules/bag-weight.ts";
 import type { StatPlan } from "../logic/stat-plan.ts";
 import { combatAfter, type PreviewSource } from "../logic/stat-preview.ts";
 import { noviceLive } from "../logic/novice-live.ts";
@@ -64,7 +65,7 @@ export function detailRows(source: PreviewSource, add: StatPlan, role: OpeningCl
     const note = (how: string, key: string, what: string) => `${how} · ${noviceLive(key) ? what : NOT_YET}`;
     rows.push(["การโจมตีปกติ", ""]);
     line(mage ? "พลังโจมตีเวท" : "พลังโจมตี", mage ? c.matk : c.atk, mage ? next.matk : next.atk, "",
-      mage ? "INT +1 → +1" : role === "archer" ? "DEX +1 → +1 (ธนู)" : "STR +1 → +1");
+      mage ? "INT +1 → +1" : role === "archer" ? `DEX +1 → +1 · STR +1 → +${NOVICE.archerAtkPerStr}` : "STR +1 → +1");
     // ความเร็วโจมตีเป็นครั้งต่อวินาที: รอบท่าตีธรรมดา × ตีไว (สวิตช์ปิด = รอบท่าเดิม)
     const rate = (v: typeof c) => noviceLive("attackSpeedPct") ? (v.attackSpeedPct ?? 100) / 100 : 1;
     const perSecond = (v: typeof c) => (cycle.perSecond * rate(v)).toFixed(2);
@@ -90,6 +91,9 @@ export function detailRows(source: PreviewSource, add: StatPlan, role: OpeningCl
     line("พลังป้องกันเวท", c.mdef, next.mdef, "", note("INT +1 → +1", "mdef", "ลดดาเมจเวทที่โดน").replace(NOT_YET, "ยังไม่มีมอนที่โจมตีด้วยเวท จึงยังไม่มีผล"));
     pct("โอกาสหลบ", c.dodgePct, next.dodgePct, note(by("AGI", NOVICE.dodgePerAgi, `${NOVICE.dodgeCap}%`), "dodgePct", "โอกาสที่มอนตีพลาด"));
     rows.push(["พุ่งหลบ", "Shift"]);
+    // (G4.32) STR ช่วยทุกอาชีพ: แบกของได้มากขึ้น (ค่าเดียวกับหน้าต่างกระเป๋า rules/bag-weight.ts)
+    rows.push(["กระเป๋า", ""]);
+    line("น้ำหนักที่แบกได้", bagCapacity(source.stats.str), bagCapacity(stats.str), " WT", `STR +1 → +${bagCapacity(1) - bagCapacity(0)} WT`);
     // บอกในท้ายกล่องเฉพาะเมื่อมีค่าที่ปิดสวิตช์อยู่ (พลังป้องกันเวทบอกในบรรทัดของตัวเองแล้ว)
     const off = (["attackSpeedPct", "castSpeedPct", "critPct", "critDamagePct", "penetrationPct", "dodgePct"] as const).some((k) => !noviceLive(k));
     return { rows, footer: (off ? `ค่าที่เขียนว่า "${NOT_YET}" คิดตามสูตรแล้ว แต่เซิร์ฟเวอร์ยังไม่ใช้\n` : "") + "ความเร็ววัดจากรอบท่าต่อเนื่อง ดาเมจก่อนคริติคอลและโบนัสโล่แตก" };

@@ -15,7 +15,7 @@ import {
   MEADOW_CROWD_RESPAWN_MS, MEADOW_LOOSE_RULES, MEADOW_LOOSE_SITES, MEADOW_PACK_RULES, MEADOW_PACK_SITES, MEADOW_PACKS, MEADOW_QUEST_TALK_POINTS,
   meadowCrowdPlans, meadowLooseInput, meadowRoadGap, meadowStart,
 } from "@upclass/shared/data/meadow-crowd.ts";
-import { PACK_DEFAULT } from "@upclass/shared/data/monster-pack.ts";
+import { PACK_PLAN_SIGHT } from "@upclass/shared/data/monster-pack.ts";
 import { WILD_CROWD, wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
 import { WILD_PACKS } from "@upclass/shared/data/wild-packs-data.ts";
 import { currentFieldRoomConfig } from "../../src/rooms/config.ts";
@@ -57,9 +57,9 @@ test("(G6.100) ทุกแมพที่จัดฝูงมีตัวเ�
 
 test("(G6.100) ระยะ: ห่างตัวในฝูง ≥ 420 นอกทุ่ง (220 ในทุ่ง) · ห่างขอบถนน ≥ 40 · นอกกรอบห้ามฝูงรวมเดินเล่น 120 · ห่างตัวเดี่ยวกลุ่มอื่น ≥ 90", () => {
   // ผู้เล่นตีตัวเดี่ยวที่เดินเล่นสุด 120 ด้วยระยะประชิด ~60 · ตัวในฝูงเดินเล่นสุด 40: ยังห่างตัวในฝูงเกินระยะตีก่อน 180 (420 − 120 − 40 − 60 = 200)
-  assert.equal(FARM_LOOSE_RULES.packClear, PACK_DEFAULT.aggroRadius + FARM_PACK_WANDER + LOOSE_WANDER + 80);
+  assert.equal(FARM_LOOSE_RULES.packClear, PACK_PLAN_SIGHT + FARM_PACK_WANDER + LOOSE_WANDER + 80);
   assert.equal(FARM_LOOSE_RULES.wander, LOOSE_WANDER);
-  assert.ok(FARM_LOOSE_RULES.packClear - FARM_PACK_WANDER - LOOSE_WANDER - 60 > PACK_DEFAULT.aggroRadius);
+  assert.ok(FARM_LOOSE_RULES.packClear - FARM_PACK_WANDER - LOOSE_WANDER - 60 > PACK_PLAN_SIGHT);
   for (const [id, groups] of Object.entries(FIELD_LOOSE)) {
     const R = rulesOf(id);
     const pack = packMembers(packsOf(id));

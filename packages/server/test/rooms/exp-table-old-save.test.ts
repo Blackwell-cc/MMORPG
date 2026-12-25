@@ -1,5 +1,5 @@
-// (G3.9 G6.92 แชมป์ ทีม H 25 ธ.ค. 2026) ตาราง EXP Lv 2–10 และตาราง Job ของ Novice ใหญ่ขึ้นราว 3 เท่า
-// ตัวละครเก่าที่มี EXP ค้างในเลเวล: ไม่เลเวลเด้ง ไม่เลเวลลด เข้าห้องแล้วเลเวลและ EXP เท่าที่เซฟไว้ ล่าต่อได้ EXP บวกจากเดิม
+// (G3.9 G6.92 · G4.31 แชมป์ ทีม H 26 ธ.ค. 2026) ตาราง EXP และ Job เล็กลง: ตัวละครเก่าไม่เสียเลเวล ไม่เสีย EXP
+// ตัวละครที่ EXP ค้างเกินขั้นใหม่: เข้าห้องแล้วเลเวลและ EXP เท่าที่เซฟไว้ แล้วขึ้นเลเวลพร้อม EXP ที่เหลือตอนได้ EXP ครั้งถัดไป (ไม่แปลงเซฟ)
 // ไฟล์เซฟ SQLite จริงในโฟลเดอร์ชั่วคราว (ลบตอนจบ) · ห้องทุ่งจริง · ไม่มีเสียง ไม่มีเบราว์เซอร์
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join as joinPath } from "node:path";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S } from "@upclass/shared";
-import { EXP_TO_NEXT, expToNextLevel } from "@upclass/shared/data/progression.ts";
+import { EXP_TO_NEXT, MAX_LEVEL, expToNextLevel } from "@upclass/shared/data/progression.ts";
 import { GROWTH } from "@upclass/shared/data/growth.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
 import { applyJobExpGain } from "@upclass/shared/rules/growth.ts";
@@ -21,9 +21,12 @@ import { resetTransferDesk } from "../../src/world/transfer-desk.ts";
 import { bootFreePort } from "./boot-free-port.ts";
 import { join, makeRoom, newRequestId, sendAndWait, until } from "./helpers.ts";
 
-/** ตารางก่อน 25 ธ.ค. (G4.27) */
-const OLD_EXP = [60, 130, 210, 300, 430, 560, 700, 850, 1000];
-const OLD_JOB = [60, 90, 130, 180, 240, 310, 390, 480, 580];
+/** ตารางก่อน 26 ธ.ค. (G6.92 และ Lv 10 ขึ้นไปจาก G4.27) */
+const OLD_EXP = [60, 500, 800, 1100, 1450, 1800, 2150, 2450, 2700, 2800, 3600, 4400, 5200, 6200, 7500, 10000, 12500, 15000, 18000];
+const OLD_JOB = [160, 230, 340, 470, 620, 810, 1010, 1250, 1510];
+const OLD_CLASS_JOB = [250, 450, 700, 900, 1150, 1400, 1700, 2050, 2500];
+const below = (level: number) => EXP_TO_NEXT.slice(0, level - 1).reduce((s, n) => s + n, 0);
+const jobBelow = (table: readonly number[], jobLevel: number) => table.slice(0, jobLevel - 1).reduce((s, n) => s + n, 0);
 const NOVICE_JOB = GROWTH.job.startJobId;
 
 const dir = mkdtempSync(joinPath(tmpdir(), "upclass-exp-old-"));
@@ -46,37 +49,37 @@ after(async () => {
   rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
 });
 
-test("G6.92 ตารางใหม่ไม่น้อยกว่าตารางเดิมทุกขั้น: ทุกค่าที่เซฟเดิมได้ คงเลเวลและ EXP เดิม (ตัวละครและ Job)", () => {
-  for (let lv = 1; lv <= OLD_EXP.length; lv++) {
-    assert.ok(expToNextLevel(lv) >= OLD_EXP[lv - 1]!, `Lv ${lv}: ${expToNextLevel(lv)} < ${OLD_EXP[lv - 1]}`);
-    for (let exp = 0; exp < OLD_EXP[lv - 1]!; exp++) {
-      const r = applyExpGain(lv, exp, 0);
-      if (r.level !== lv || r.exp !== exp) assert.fail(`Lv ${lv} EXP ${exp} → Lv ${r.level} EXP ${r.exp}`);
+test("G4.31 ทุกขั้นเร็วขึ้นหรือเท่าเดิม · ทุกค่าที่เซฟเดิมมีได้: เลเวลไม่ลด EXP ที่เก็บมาอยู่ครบ (ตัวละครและ Job)", () => {
+  for (let lv = 1; lv < MAX_LEVEL; lv++) {
+    assert.ok(expToNextLevel(lv) <= OLD_EXP[lv - 1]!, `Lv ${lv}`);
+    for (let exp = 0; exp < OLD_EXP[lv - 1]!; exp += lv < 10 ? 1 : 7) {
+      const r = applyExpGain(lv, exp, 1);
+      if (r.level < lv) assert.fail(`Lv ${lv} EXP ${exp} → Lv ${r.level}`);
+      if (r.level < MAX_LEVEL && below(r.level) + r.exp !== below(lv) + exp + 1) assert.fail(`Lv ${lv} EXP ${exp} → Lv ${r.level} EXP ${r.exp} ไม่ครบ`);
     }
   }
-  for (let jl = 1; jl <= OLD_JOB.length; jl++) {
-    assert.ok(GROWTH.job.expToNext[jl - 1]! >= OLD_JOB[jl - 1]!, `Job ${jl}`);
-    for (let je = 0; je < OLD_JOB[jl - 1]!; je++) {
-      const r = applyJobExpGain(jl, je, 0, NOVICE_JOB);
-      if (r.jobLevel !== jl || r.jobExp !== je) assert.fail(`Job ${jl} EXP ${je} → Job ${r.jobLevel} EXP ${r.jobExp}`);
+  for (const [old, table, jobId] of [[OLD_JOB, GROWTH.job.expToNext, NOVICE_JOB], [OLD_CLASS_JOB, GROWTH.job.classExpToNext, "archer"]] as const) for (let jl = 1; jl <= old.length; jl++) {
+    assert.ok(table[jl - 1]! <= old[jl - 1]!, `${jobId} Job ${jl}`);
+    for (let je = 0; je < old[jl - 1]!; je++) {
+      const r = applyJobExpGain(jl, je, 1, jobId);
+      if (r.jobLevel < jl) assert.fail(`Job ${jl} EXP ${je} → Job ${r.jobLevel}`);
+      if (r.jobLevel < GROWTH.job.maxLevel && jobBelow(table, r.jobLevel) + r.jobExp !== jobBelow(table, jl) + je + 1) assert.fail(`Job ${jl} EXP ${je} → Job ${r.jobLevel} EXP ${r.jobExp} ไม่ครบ`);
     }
   }
-  // Lv 10 ขึ้นไปไม่เปลี่ยน · Lv 9→10 ต่อกับ Lv 10→11 ไม่สะดุด
-  assert.deepEqual(EXP_TO_NEXT.slice(9, 14), [2800, 3600, 4400, 5200, 6200]);
-  assert.ok(EXP_TO_NEXT[8]! <= EXP_TO_NEXT[9]!, "Lv 9→10 ไม่มากกว่า Lv 10→11");
 });
 
 /** เซฟแบบตัวละครที่เล่นก่อนเปลี่ยนตาราง: EXP และ Job EXP ค้างเกือบเต็มขั้นของตารางเดิม */
 const OLD_SAVES = [
-  { key: "old-exp-lv1", level: 1, exp: 40, jobLevel: 1, jobExp: 50 },
-  { key: "old-exp-lv3", level: 3, exp: 205, jobLevel: 3, jobExp: 125 },
-  { key: "old-exp-lv9", level: 9, exp: 990, jobLevel: 9, jobExp: 570 },
-  { key: "old-exp-lv10", level: 10, exp: 2790, jobLevel: 10, jobExp: 0 },
+  { key: "old-exp-lv1", level: 1, exp: 40, jobLevel: 1, jobExp: 50, after: 1 },
+  { key: "old-exp-lv3", level: 3, exp: 790, jobLevel: 3, jobExp: 330, after: 5 },
+  { key: "old-exp-lv6", level: 6, exp: 400, jobLevel: 6, jobExp: 200, after: 6 },
+  { key: "old-exp-lv9", level: 9, exp: 2690, jobLevel: 9, jobExp: 1500, after: 10 },
+  { key: "old-exp-lv10", level: 10, exp: 2790, jobLevel: 10, jobExp: 0, after: 11 },
 ] as const;
 
-test("G6.92 ตัวละครเก่ามี EXP ค้าง: เข้าห้องเลเวลและ EXP เท่าเดิม ล่าต่อได้ EXP บวกจากเดิม ออกแล้วเข้าใหม่ค่าเดิม", async () => {
+test("G4.31 ตัวละครเก่ามี EXP ค้าง: เข้าห้องเลเวลและ EXP เท่าเดิม ตัวถัดไปขึ้นเลเวลที่ค้างพร้อม EXP ที่เหลือ ออกแล้วเข้าใหม่ค่าเดิม", async () => {
   for (const s of OLD_SAVES) {
-    assert.ok(s.exp < OLD_EXP[s.level - 1]! || s.level >= 10, `${s.key} เป็นค่าที่ตารางเดิมเซฟได้`);
+    assert.ok(s.exp < OLD_EXP[s.level - 1]!, `${s.key} เป็นค่าที่ตารางเดิมเซฟได้`);
     const { playerId } = await services.save.loadOrCreatePlayer(s.key, "ตัวเก่า");
     let gained = s.exp;
     for (let l = 1; l < s.level; l++) gained += OLD_EXP[l - 1] ?? 0;
@@ -101,7 +104,8 @@ test("G6.92 ตัวละครเก่ามี EXP ค้าง: เข้�
     assert.ok(got > 0, `${s.key} ได้ EXP`);
     const want = applyExpGain(s.level, s.exp, got);
     assert.deepEqual([me().level, me().exp], [want.level, want.exp], `${s.key} หลังล่า`);
-    if (s.level >= 3) assert.equal(me().level, s.level, `${s.key} ไม่เลเวลเด้ง`);
+    if (s.level > 1) assert.equal(me().level, s.after, `${s.key} ขึ้นเลเวลที่ค้างอยู่`);
+    assert.equal(below(me().level) + me().exp, below(s.level) + s.exp + got, `${s.key} EXP ไม่หาย`);
 
     // ออกแล้วเข้าใหม่: ค่าที่เซฟตรงกับในห้อง
     (p.sdk as any).reconnection.enabled = false;

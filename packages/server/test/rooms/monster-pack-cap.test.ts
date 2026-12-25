@@ -49,9 +49,9 @@ const on = (list: MonsterBrain[], sid: string) => list.filter((b) => b.alive && 
 /** เลือดเต็มตลอด: ทดสอบการเลือกเป้า ไม่ใช่การตาย */
 const keepAlive = (room: FieldRoom, p: TestPlayer) => { const s = state(room, p); s.hp = s.maxHp; };
 
-test("G6.92 ค่าของแมพ: เพดาน 2 ทุกแมพที่มีกติกาฝูง · บันไดป่า Lv 20 เพดาน 1 (G6.94) · ทุ่งใบอ่อนไม่มีกติกานี้", () => {
+test("G6.92 ค่าของแมพ: เพดาน 2 ทุกแมพที่มีกติกาฝูง · บันไดป่า Lv 20 เพดาน 1 (G6.94) · ทุ่งใบอ่อน 3 (G6.102)", () => {
   assert.equal(CAP, 2);
-  assert.equal(packRuleFor("meadow-01"), null);
+  assert.equal(packRuleFor("meadow-01")!.maxAggro, 3); // (G6.102) ตีพร้อมกันไม่เกิน 2: ATTACK_TURNS_BY_MAP
   assert.equal(packRuleFor("hollowwood-01")!.maxAggro, CAP);
   assert.equal(packRuleFor("watchtower-01")!.maxAggro, CAP);
   assert.equal(packRuleFor("forest-stairs-01")!.maxAggro, 1);
