@@ -1,7 +1,7 @@
 // (G5.84 แชมป์ 25 ธ.ค. 2026) หน้าเส้นทางอาชีพจากหน้าสกิล: Novice → Warrior / Archer / Mage · กดอาชีพดูสายถัดไปก่อนตัดสินใจ
 // ข้อมูลสายมาจากหน้าเส้นทางอาชีพที่มีอยู่ (warrior-career.ts · archer-career.ts ตามแผน docs/design/03-2-growth-path.md)
 // อาชีพที่ยังไม่มีข้อมูลขึ้น "กำลังพัฒนา" ไม่แต่งชื่อหรือคำอธิบายเอง · ตรรกะล้วน ไม่มี DOM
-import { CLASS_PROFILES, type FirstClass } from "@upclass/shared/data/novice.ts";
+import { CLASS_PROFILES, NOVICE, type FirstClass } from "@upclass/shared/data/novice.ts";
 
 export const IN_DEVELOPMENT = "กำลังพัฒนา";
 
@@ -53,6 +53,12 @@ export function classPaths(source: Partial<Record<FirstClass, readonly PathJob[]
     if (root?.text) out.text = root.text;
     return out;
   });
+}
+
+/** (G5.90) ป้ายของคลาส 1 บนแผนผังภาพ: เป็นอาชีพนี้อยู่ = อาชีพปัจจุบัน · Novice หรืออาชีพแรกอื่น = เลเวลที่เปลี่ยนได้ */
+export function firstClassNote(jobId: string | undefined, id: FirstClass): string {
+  const other = jobId === "novice" || (jobId !== id && PATH_ORDER.some((p) => p === jobId));
+  return other ? "เปลี่ยนได้ที่ Lv. " + NOVICE.changeLevel : "อาชีพปัจจุบัน";
 }
 
 /** ปุ่ม "เลือกอาชีพนี้" ตอนนี้: พร้อม · ยังไม่ถึง Lv 10 · ต้องคุยกับครูนาเดียก่อน · มีอาชีพแล้ว */

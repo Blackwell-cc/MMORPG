@@ -3,9 +3,23 @@ import { keepInside } from "./shop-d2.ts";
 import { el } from "./town-panels.ts";
 import { careerStyle } from "./warrior-career-style.ts";
 
+/** (G5.90) ที่วาดของการเลือกอาชีพบนแถบล่างของแผนผัง */
+export interface ChooseSlot {
+  /** ข้อความสถานะ · ว่าง = คำแนะนำเดิมของแผนผัง */
+  note(text: string): void;
+  preview: HTMLElement;
+  actions: HTMLElement;
+}
+/** (G5.90) แผนผังที่เปิดจากหน้าเลือกอาชีพ: แถบล่างมีปุ่มเลือก · ถอยจากแผนผัง = กลับไปหน้าเลือก 3 อาชีพ */
+export interface CareerChoose {
+  draw(slot: ChooseSlot): void;
+  back(): void;
+}
+
 export interface CareerContext {
   player(): { name: string; level: number } | undefined;
   growth(): GrowthView | undefined;
+  choosing?: CareerChoose;
 }
 
 export function button(parent: HTMLElement, title: string, click: () => void) {
@@ -19,15 +33,18 @@ export function button(parent: HTMLElement, title: string, click: () => void) {
 export abstract class CareerDialog<Job extends { id: string }> {
   private readonly dialog: HTMLDialogElement;
   private readonly sheet: HTMLElement;
+  private readonly slot?: ChooseSlot;
+  private hint = "";
+  private onMap = false;
   protected readonly title: HTMLElement;
   private readonly info: HTMLElement;
   protected readonly content: HTMLElement;
-  protected readonly note: HTMLElement;
-  protected readonly backBtn: HTMLButtonElement;
+  private readonly note: HTMLElement;
+  private readonly backBtn: HTMLButtonElement;
   protected current?: Job;
   protected abstract map(focus?: Job["id"]): void;
 
-  constructor(host: HTMLElement, private readonly context: CareerContext, label: string) {
+  constructor(protected readonly host: HTMLElement, private readonly context: CareerContext, label: string) {
     this.dialog = el("dialog", "wc-dialog", host);
     this.dialog.setAttribute("aria-label", label);
     keepInside(this.dialog);
@@ -36,15 +53,43 @@ export abstract class CareerDialog<Job extends { id: string }> {
     const top = el("header", "", this.sheet);
     this.title = el("h2", "", top);
     this.info = el("span", "", top);
-    button(top, "×", () => this.close()).setAttribute("aria-label", "กลับสู่ผังสกิล");
+    button(top, "×", () => this.close()).setAttribute("aria-label", context.choosing ? "ปิด" : "กลับสู่ผังสกิล");
     this.content = el("div", "wc-body", this.sheet);
     const bottom = el("footer", "", this.sheet);
     this.note = el("span", "", bottom);
+    if (context.choosing) {
+      const text = el("div", "wc-choose-text", bottom);
+      text.append(this.note);
+      this.note.setAttribute("role", "status");
+      this.slot = {
+        note: text => { this.note.textContent = text || this.hint; },
+        preview: el("small", "", text),
+        actions: el("div", "wc-choose", bottom),
+      };
+    }
     this.backBtn = button(bottom, "", () => this.back());
     this.dialog.oncancel = e => { e.preventDefault(); this.back(); };
   }
 
   get isOpen() { return this.dialog.open; }
+
+  /** แถบล่างของหน้าที่แสดงอยู่ · onMap = แผนผังทั้งสาย (ที่เดียวที่มีปุ่มเลือกอาชีพ) */
+  protected foot(note: string, back: string, onMap = false) {
+    this.hint = note;
+    this.note.textContent = note;
+    this.backBtn.textContent = onMap && this.context.choosing ? "กลับไปเลือกอาชีพ" : back;
+    this.onMap = onMap;
+    this.drawChoose();
+  }
+
+  /** (G5.90) วาดปุ่มเลือกอาชีพใหม่ตามสถานะล่าสุด (หน้าอื่นนอกจากแผนผัง = ไม่มีปุ่ม) */
+  drawChoose() {
+    if (!this.slot) return;
+    this.slot.preview.textContent = "";
+    this.slot.actions.replaceChildren();
+    this.sheet.classList.toggle("wc-choosing", this.onMap);
+    if (this.onMap) this.context.choosing!.draw(this.slot);
+  }
 
   layout() {
     if (!this.isOpen) return;
@@ -55,10 +100,10 @@ export abstract class CareerDialog<Job extends { id: string }> {
     this.sheet.style.zoom = String(compact ? 1 : scale);
   }
 
-  open() {
+  open(focus?: Job["id"]) {
     this.dialog.showModal();
     this.layout();
-    this.map();
+    this.map(focus);
     this.refresh();
   }
 
@@ -69,8 +114,13 @@ export abstract class CareerDialog<Job extends { id: string }> {
 
   back() {
     if (this.current) this.map(this.current.id);
-    else this.close();
+    else {
+      this.close();
+      this.context.choosing?.back();
+    }
   }
+
+  protected focusBack() { this.backBtn.focus({ preventScroll: true }); }
 
   refresh() {
     if (!this.isOpen) return;
