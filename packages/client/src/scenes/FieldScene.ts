@@ -883,6 +883,7 @@ export class FieldScene extends Phaser.Scene {
       available: id => this.gate.skillReadyAtServer(id) <= this.serverNow,
       rangedSkillReady: id => this.rangedSkillReady(id),
       offCooldown: id => !this.skillCooldownFace(id).active,
+      feet: () => this.selfPos(),
       requested: id => this.claimedDrops.has(id) || !!this.pendingPickups.find(p => p.dropId === id),
       lastArcherSkill: () => this.lastArcherSkill,
       castBusy: () => performance.now() < this.skillBusyUntil,

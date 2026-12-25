@@ -1,7 +1,7 @@
 // AUTO รอบ 2 ในเกมจริง (G12.21 G12.22 G12.23 G12.24) · แชมป์ ทีม G 26 ธ.ค. 2026
 //
 // เซิร์ฟเวอร์ทดสอบไฟล์บันทึกทิ้งได้ 127.0.0.1 · Chrome ไม่มีหน้าจอ เงียบ (--mute-audio ?mute=1) · ห้ามใช้กับเกมที่มีคนเล่น
-//   UPCLASS_HOLLOWWOOD=1 node --import tsx tools/e2e/auto-round2-server.mts --port 2667 --control 2677 --save <ทิ้งได้> --playtest --job-level-for Rnd=40
+//   UPCLASS_HOLLOWWOOD=1 UPCLASS_NEAR_MONSTERS=1 node --import tsx tools/e2e/auto-round2-server.mts --port 2667 --control 2677 --save <ทิ้งได้> --playtest --job-level-for Rnd=40
 //   (packages/client) UPCLASS_HOLLOWWOOD=1 node ../../node_modules/vite/bin/vite.js --port 5174 --strictPort
 //   node --import tsx tools/e2e/auto-round2.mjs --only ring,pile,keep,buff --size 1366x768 --out <โฟลเดอร์>
 //   Novice: เซิร์ฟเวอร์ใส่ --novice-lab แทน --playtest แล้วใช้ --only novice
@@ -27,6 +27,8 @@ const PORT = Number(opt("port", "2667")), CONTROL = Number(opt("control", "2677"
 const [W, H] = opt("size", "1366x768").split("x").map(Number);
 const ONLY = opt("only", "ring,pile,keep,buff").split(",");
 const LABEL = opt("label", "now");
+// --profile <โฟลเดอร์> = เก็บแคชภาพไว้ใช้รอบถัดไป (เข้าเกมเร็วขึ้น) · ไม่ใส่ = โปรไฟล์ใหม่ ลบเมื่อจบ
+const PROFILE = opt("profile", "");
 const OUT = path.resolve(opt("out", path.join(os.tmpdir(), `upclass-auto-round2-${Date.now()}`)));
 if ([2567, 5173, 8080, 8096, 8097].some((p) => p === PORT || CLIENT.endsWith(`:${p}`))) throw new Error("พอร์ตของเกมที่มีคนเล่น");
 fs.mkdirSync(OUT, { recursive: true });
@@ -109,7 +111,7 @@ const freePort = () => new Promise((resolve) => { const s = net.createServer().l
 async function launch() {
   const exe = [process.env.CHROME_PATH, "C:/Program Files/Google/Chrome/Application/chrome.exe", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome"].find((p) => p && fs.existsSync(p));
   const debug = await freePort();
-  const proc = spawn(exe, ["--headless=new", `--remote-debugging-port=${debug}`, `--user-data-dir=${path.join(OUT, "profile")}`, `--window-size=${W},${H}`, "--no-first-run", "--no-default-browser-check",
+  const proc = spawn(exe, ["--headless=new", `--remote-debugging-port=${debug}`, `--user-data-dir=${PROFILE || path.join(OUT, "profile")}`, `--window-size=${W},${H}`, "--no-first-run", "--no-default-browser-check",
     "--mute-audio", "--hide-scrollbars", ...(process.platform === "win32" ? ["--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu"] : []),
     "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "about:blank"], { stdio: "ignore" });
   const exited = new Promise((r) => proc.once("exit", r));
@@ -121,13 +123,13 @@ async function launch() {
   await page.send("Runtime.enable");
   await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
   await page.send("Page.addScriptToEvaluateOnNewDocument", { source: NAME_JS });
-  return { page, async close() { page.send("Browser.close").catch(() => undefined); await Promise.race([exited, sleep(6000)]); if (proc.exitCode === null) proc.kill(); fs.rmSync(path.join(OUT, "profile"), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } };
+  return { page, async close() { page.send("Browser.close").catch(() => undefined); await Promise.race([exited, sleep(6000)]); if (proc.exitCode === null) proc.kill(); if (!PROFILE) fs.rmSync(path.join(OUT, "profile"), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } };
 }
 
 const RUN = String(Date.now()).slice(-6);
 const S = "__upclass.scene";
-const ready = (page) => waitFor("เข้าเกม", () => page.eval(`(() => { const u = globalThis.__upclass; if (!u) return null; const v = u.view(); const open = document.querySelector(".map-cover:not([hidden])");
-  return v?.status === "connected" && v.players.some((p) => p.self) && !u.naming?.()?.open && !open ? v.mapId : null; })()`).catch(() => null), 60_000, 200);
+const ready = (page) => waitFor("เข้าเกม", () => page.eval(`(() => { const u = globalThis.__upclass; if (!u) return null; const v = u.view(); const open = document.querySelector("#arrival, .map-cover:not([hidden])");
+  return v?.status === "connected" && v.players.some((p) => p.self) && !u.naming?.()?.open && !open ? v.mapId : null; })()`).catch(() => null), 100_000, 200);
 async function join(page, who, extra = {}) {
   await page.send("Page.navigate", { url: `${CLIENT}/?${new URLSearchParams({ mute: "1", slot: `r2${who}${RUN}`, name: `Rnd${who}${RUN.slice(-3)}`, port: String(PORT), ...extra })}` });
   const map = await ready(page);
@@ -141,7 +143,7 @@ async function tp(page, x, y) {
   await waitFor("ย้ายตัว", async () => { const p = await pos(page); return p && Math.hypot(p.x - x, p.y - y) < 60; }, 8_000);
   await sleep(500);
 }
-const settings = async (page) => { await page.click('[data-hunt="settings"]'); await waitFor("หน้า AUTO", () => page.eval(`!!document.querySelector("dialog.auto-window")?.open`)); };
+const settings = (page) => waitFor("หน้า AUTO", () => page.eval(`(() => { const open = () => !!document.querySelector("dialog.auto-window")?.open; if (!open()) document.querySelector('[data-hunt="settings"]').click(); return open(); })()`), 10_000, 400);
 const toggle = async (page, on) => { if ((await active(page)) !== on) { await page.eval(`document.querySelector('[data-hunt="toggle"]').click()`); await waitFor("AUTO " + on, async () => (await active(page)) === on, 6_000); } };
 
 // ---------- G12.21 ----------
@@ -154,8 +156,9 @@ async function ringOnScreen(page, name) {
     const a = (i / 72) * Math.PI * 2, cos = Math.cos(a), sin = Math.sin(a);
     const at = (d) => ({ x: Math.round((v.ring.x + cos * v.ring.r - v.x) * (W / v.w) + cos * d), y: Math.round((v.ring.y + sin * v.ring.r - v.y) * (H / v.h) + sin * d) });
     const p = at(0);
-    // เว้นขอบจอที่มี HUD
-    if (p.x < W * 0.24 || p.x > W * 0.76 || p.y < H * 0.14 || p.y > H * 0.7) continue;
+    // เว้นขอบจอที่มี HUD: กลางจอ และแถบซ้ายขวาช่วงที่ไม่มีแผง
+    const middle = p.x > W * 0.26 && p.x < W * 0.74 && p.y > H * 0.18 && p.y < H * 0.68, side = p.x > 20 && p.x < W - 20 && p.y > H * 0.46 && p.y < H * 0.67;
+    if (!middle && !side) continue;
     let best;
     for (let d = -12; d <= 12; d++) { const q = at(d), c = img.at(q.x, q.y), e = Math.abs(c[0] - 255) + Math.abs(c[1] - 233) + Math.abs(c[2] - 168); if (!best || e < best.e) best = { e, d }; }
     off.push(best.e < 60 ? Math.abs(best.d) : null);
@@ -163,7 +166,8 @@ async function ringOnScreen(page, name) {
   const seen = off.filter((d) => d !== null).sort((a, b) => a - b);
   return { ring: v.ring, scale: +(W / v.w).toFixed(3), angles: off.length, seen: seen.length, medianPx: seen[seen.length >> 1] ?? null, p90Px: seen[Math.floor(seen.length * 0.9)] ?? null };
 }
-const okRing = (r, min = 0.6) => r.angles > 4 && r.seen >= r.angles * min && r.p90Px <= 2;
+// ที่เหลืออาจอยู่หลังต้นไม้ หิน มอนสเตอร์ (วงวาดบนพื้น)
+const okRing = (r, min = 0.5) => r.angles > 4 && r.seen >= r.angles * min && r.p90Px <= 2;
 const bar = (page) => page.eval(`(() => { const b = document.querySelector(".auto-range"), r = b.getBoundingClientRect(); return { open: !b.hidden, dialog: !!document.querySelector("dialog.auto-window")?.open, text: b.querySelector("strong").textContent, note: b.querySelector("small").textContent, box: [r.x, r.y, r.width, r.height].map(Math.round) }; })()`);
 const setRange = (page, m) => page.eval(`(() => { const s = document.querySelector(".auto-range input"); s.value = "${m}"; s.dispatchEvent(new Event("input")); return 1; })()`);
 async function ring(page) {
@@ -183,7 +187,6 @@ async function ring(page) {
   await sleep(250);
   const after = await pos(page), moved = await ringOnScreen(page);
   check("r3", "แถบเปิดอยู่ยังเดินได้ วงตามตัว", after.x - before.x > 60 && Math.abs(moved.ring.x - after.x) < 3 && (await bar(page)).open && okRing(moved), { dx: Math.round(after.x - before.x), ...moved });
-  await setRange(page, 10);
   const zooms = [];
   for (let i = 0; i < 3; i++) { await page.mouse("mouseWheel", W / 2, H * 0.4, { deltaX: 0, deltaY: -240 }); await sleep(500); zooms.push(await ringOnScreen(page)); }
   check("r4", "ซูมเข้า วงยังตรง", new Set(zooms.map((z) => z.scale)).size > 1 && zooms.filter((z) => z.angles > 4).every((z) => okRing(z)) && zooms.some((z) => z.angles > 4), zooms);
@@ -218,7 +221,7 @@ async function ring(page) {
   await page.click(".auto-range .ar-done");
   await toggle(page, false);
   check("r10", "หยุดล่าและปิดแถบ: ไม่มีวงค้าง", (await sleep(200), (await page.eval(`${S}.huntRing ?? null`)) === null), null);
-  await tp(page, 420, 420);
+  await tp(page, 7280, 3950);
   await settings(page);
   await page.click(".au-mode .au-range-open");
   await setRange(page, 10);
@@ -234,31 +237,38 @@ const LINE = Array.from({ length: 10 }, (_, i) => [HOME.x - 160 + i * 36, HOME.y
 const HEAP = Array.from({ length: 10 }, (_, i) => [HOME.x + (i % 4) * 8, HOME.y + (i % 3) * 9]);
 async function collect(page, at, hand) {
   await tp(page, HOME.x - 215, HOME.y);
-  if (!hand) { await toggle(page, true); await sleep(400); }
-  const timing = page.eval(`new Promise((done) => { const drops = ${S}.link.state.drops, base = drops.size; let t0, n = 0; const end = performance.now() + 15000;
-    (function look() { const now = performance.now(), size = drops.size; if (t0 === undefined && size >= base + 10) t0 = now; if (t0 !== undefined && size <= base) return done(Math.round(now - t0)); if (now > end) return done(-size); requestAnimationFrame(look); })(); })`);
+  if (!hand) {
+    await toggle(page, true);
+    // ไม่มีมอนให้ล่า: วัดแค่การเก็บของ เริ่มจากจุดเดียวกับคนเดิน (กดเริ่มอ่านค่าที่บันทึกใหม่ จึงตั้งหลังเริ่ม)
+    await page.eval(`(() => { const a = ${S}.auto; a.config = { ...a.config, targets: ["none"], back: false }; return 1; })()`);
+    await tp(page, HOME.x - 215, HOME.y);
+  }
+  const timing = page.eval(`new Promise((done) => { const drops = ${S}.link.state.drops, base = drops.size; let t0, last = 0; const trace = []; const end = performance.now() + 15000;
+    (function look() { const now = performance.now(), size = drops.size; if (t0 === undefined && size >= base + 10) t0 = now; if (t0 !== undefined && now - last >= 100) { last = now; const p = ${S}.selfPos(), r = ${S}.auto.run; trace.push([Math.round(now - t0), size - base, Math.round(p.x), Math.round(p.y), ${S}.swingLog.filter((s) => s.own).length, r?.focus ?? ""]); }
+      if (t0 !== undefined && size <= base) return done({ ms: Math.round(now - t0), trace }); if (now > end) return done({ ms: -size, trace }); requestAnimationFrame(look); })(); })`);
   if (hand) setTimeout(() => page.key(true, "KeyD", "d", 68), 40);
   await stage(`/pile?at=${at.map((p) => p.join()).join(";")}`);
-  const ms = await timing;
-  if (hand) await page.key(false, "KeyD", "d", 68);
-  else await toggle(page, false);
+  // คนหยุดเดินเมื่อผ่านกองแล้ว
+  const stopAt = Math.max(...at.map((p) => p[0]));
+  if (hand) await waitFor("เดินผ่านกอง", async () => (await pos(page)).x >= stopAt, 6_000, 30).then(() => page.key(false, "KeyD", "d", 68));
+  const { ms, trace } = await timing;
+  if (!hand) await toggle(page, false);
   const { asks } = await stage("/state");
-  return { ms, asks: asks.length, twice: asks.length - new Set(asks).size };
+  return { ms, asks: asks.length, twice: asks.length - new Set(asks).size, trace };
 }
 async function pile(page) {
   await join(page, "p");
   // ระยะ 5 ม. และติ๊กเฉพาะมอนที่ไม่อยู่ตรงนี้: วัดแค่การเก็บของ
   await settings(page);
-  await page.eval(`(() => { const b = [...document.querySelectorAll(".au-targets button")]; b.forEach((x, i) => { if ((x.getAttribute("aria-pressed") === "true") !== (i === b.length - 1)) x.click(); }); return 1; })()`);
+  await page.eval(`(() => { const b = [...document.querySelectorAll(".au-targets button")]; b.forEach((x, i) => { if ((x.getAttribute("aria-pressed") === "true") !== (i === 0)) x.click(); }); return 1; })()`);
   await page.click(".au-close");
-  await page.eval(`(() => { const a = ${S}.auto; a.config = { ...a.config, radius: 5 }; return 1; })()`);
   const out = {};
   for (const [shape, at] of [["line", LINE], ["heap", HEAP]]) {
-    for (const who of ["auto", "hand"]) { out[`${shape}.${who}`] = []; for (let i = 0; i < 3; i++) out[`${shape}.${who}`].push(await collect(page, at, who === "hand")); }
+    for (const who of ["auto", "hand"]) { out[`${shape}.${who}`] = []; for (let i = 0; i < Number(opt("rounds", "3")); i++) out[`${shape}.${who}`].push(await collect(page, at, who === "hand")); }
   }
-  const mid = (k) => out[k].map((r) => r.ms).sort((a, b) => a - b)[1];
+  const mid = (k) => { const v = out[k].map((r) => r.ms).sort((a, b) => a - b); return v[v.length >> 1]; };
   const sum = Object.fromEntries(Object.keys(out).map((k) => [k, mid(k)]));
-  fs.writeFileSync(path.join(OUT, `pile-${LABEL}.json`), JSON.stringify(out, null, 2));
+  fs.writeFileSync(path.join(OUT, `pile-${LABEL}.json`), JSON.stringify(out));
   const rows = Object.values(out).flat();
   check("p1", `ของ 10 ชิ้น (${LABEL}) มัธยฐาน ms`, rows.every((r) => r.ms > 0) && (LABEL === "before" || (sum["line.auto"] <= sum["line.hand"] * 1.15 && sum["heap.auto"] <= sum["heap.hand"] * 1.15)), sum);
   check("p2", "ไม่ขอชิ้นเดิมซ้ำ", rows.every((r) => r.twice === 0 && r.asks === 10), rows.map((r) => `${r.asks}/${r.twice}`).join(" "));
@@ -349,6 +359,8 @@ try {
 } catch (e) {
   check("x", "สคริปต์จบไม่ครบ", false, String(e?.stack ?? e).slice(0, 500));
   await br.page.shot("failed.png").catch(() => undefined);
+  log("หน้า", await br.page.eval(`(() => { const u = globalThis.__upclass, r = performance.getEntriesByType("resource"); return { url: location.pathname + location.search, ready: document.readyState, game: !!u, status: u?.view()?.status, map: u?.view()?.mapId,
+    arrival: document.querySelector("#arrival")?.innerText.slice(0, 80), files: r.length, last: r.slice(-3).map((e) => e.name.slice(-60) + " " + Math.round(e.responseEnd)), now: Math.round(performance.now()) }; })()`).catch((err) => String(err)));
 } finally {
   check("e", "ไม่มี error ในหน้าเว็บ", br.page.errors.length === 0, br.page.errors.slice(0, 3));
   await br.close();

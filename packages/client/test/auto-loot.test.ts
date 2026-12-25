@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { AUTO_DEFAULT, distance, huntOrder, type Point } from "../src/logic/auto-hunt.ts";
-import { LOOT_BATCH, LOOT_GAP_MS, touchedDrops, wantsDrop, type AutoDrop } from "../src/logic/auto-loot.ts";
+import { PICKUP_RANGE } from "@upclass/shared";
+import { LOOT_BATCH, LOOT_GAP_MS, LOOT_ROOM_REACH, touchedDrops, touches, wantsDrop, type AutoDrop } from "../src/logic/auto-loot.ts";
 import { CONTACT_RADIUS, WalkPickup } from "../src/logic/walk-pickup.ts";
 
 const src = (p: string) => readFileSync(new URL("../src/" + p, import.meta.url), "utf8").replace(/\r\n/g, "\n");
@@ -12,9 +13,19 @@ const drop = (id: string, x: number, y = 0): AutoDrop => ({ id, x, y, gear: fals
 
 test("takes everything the feet touch at once, nearest first, up to one batch", () => {
   const pile = [drop("far", CONTACT_RADIUS + 1), drop("b", 20), drop("a", 5), drop("edge", CONTACT_RADIUS)];
-  assert.deepEqual(touchedDrops({ x: 0, y: 0 }, pile), ["a", "b", "edge"]);
-  assert.equal(touchedDrops({ x: 0, y: 0 }, Array.from({ length: 30 }, (_, i) => drop("d" + i, i / 10))).length, LOOT_BATCH);
-  assert.equal(touchedDrops({ x: 0, y: 0 }, []).length, 0);
+  const at = { x: 0, y: 0 };
+  assert.deepEqual(touchedDrops(at, at, pile), ["a", "b", "edge"]);
+  assert.equal(touchedDrops(at, at, Array.from({ length: 30 }, (_, i) => drop("d" + i, i / 10))).length, LOOT_BATCH);
+  assert.equal(touchedDrops(at, at, []).length, 0);
+});
+
+test("the foot on screen counts while the room still lags behind, but never where the room would refuse", () => {
+  const d = { x: 0, y: 0 };
+  assert.ok(touches(d, { x: 30, y: 0 }, { x: -44, y: 0 }), "0.2 s behind");
+  assert.ok(touches(d, { x: 90, y: 0 }, { x: 30, y: 0 }), "the room says we stand on it");
+  assert.equal(touches(d, { x: 0, y: 0 }, { x: LOOT_ROOM_REACH + 1, y: 0 }), false);
+  assert.equal(touches(d, { x: 45, y: 0 }, { x: 45, y: 0 }), false, "same contact distance as walking by hand");
+  assert.ok(LOOT_ROOM_REACH < PICKUP_RANGE);
 });
 
 test("equipment and other loot follow their own ticks", () => {
@@ -23,7 +34,8 @@ test("equipment and other loot follow their own ticks", () => {
   assert.equal(wantsDrop({ gear: true, loot: false }, false), false);
 });
 
-const FRAME = 1000 / 60, ANSWER = 90;
+/** ห้องเห็นตัวเราช้ากว่าจอเท่านี้ (วัดในเกมจริงบนเครื่องเดียวกัน) */
+const FRAME = 1000 / 60, ANSWER = 90, LAG = 120;
 /** ของ 10 ชิ้นรอบจุดที่มอนตาย (วงรัศมีราว 90) เหมือนฝูงเล็กตายพร้อมกัน */
 const PILE: AutoDrop[] = [[30, 10], [58, -22], [84, 14], [110, -30], [132, 8], [120, 46], [92, 60], [62, 44], [40, -48], [150, -20]].map(([x, y], i) => drop("d" + i, x!, y!));
 type Run = { ms: number; sent: string[]; perSecond: number; stoppedMs: number };
@@ -33,34 +45,37 @@ function play(pile: readonly AutoDrop[], mode: "old" | "new" | "hand"): Run {
   const asked = new Map<string, number>();
   const times: number[] = [], sent: string[] = [];
   const walk = new WalkPickup();
+  const track: Point[] = [];
   let goal: (Point & { gap: number }) | undefined, next = 0, lootAt = 0, stoppedMs = 0, now = 0;
   const ask = (id: string) => { asked.set(id, now); sent.push(id); times.push(now); };
-  const decide = (drops: AutoDrop[]) => huntOrder({ me, anchor: me, config: { ...AUTO_DEFAULT, roam: true }, mage: false, mobs: [], drops, ready: [], avoid: () => false, clear: () => true });
+  const decide = (room: Point, drops: AutoDrop[], feet?: Point) => huntOrder({ me: room, feet, anchor: room, config: { ...AUTO_DEFAULT, roam: true }, mage: false, mobs: [], drops, ready: [], avoid: () => false, clear: () => true });
   for (; now < 60_000 && left.size; now += FRAME) {
     for (const [id, at] of asked) if (now - at >= ANSWER) { left.delete(id); asked.delete(id); }
     const open = [...left.values()].filter((d) => !asked.has(d.id));
+    track.push({ ...me });
+    const room = track[Math.max(0, track.length - 1 - Math.round(LAG / FRAME))]!;
     if (mode === "hand") {
       // คนเดินไปชิ้นใกล้สุดที่ยังไม่ได้ขอ ไม่หยุด · เกมขอให้เองทีละชิ้นต่อ 125 ms
-      const id = walk.next(now, me, open);
+      const id = walk.next(now, room, open);
       if (id) ask(id);
       const to = [...left.values()].filter((d) => !asked.has(d.id)).sort((a, b) => distance(me, a) - distance(me, b))[0];
       goal = to && { ...to, gap: 0 };
     } else if (mode === "old") {
       if (now >= next) {
         next = now + 140;
-        const o = decide([...left.values()]);
+        const o = decide(room, [...left.values()]);
         if (o.kind === "pickup") { goal = undefined; if (!asked.has(o.id)) ask(o.id); }
         else goal = o.kind === "approach" ? { ...o.point, gap: o.gap } : undefined;
       }
     } else {
       if (now >= lootAt) {
-        const touched = touchedDrops(me, open);
+        const touched = touchedDrops(me, room, open);
         touched.forEach(ask);
         if (touched.length) { lootAt = now + LOOT_GAP_MS; next = now; }
       }
       if (now >= next) {
         next = now + 140;
-        const o = decide(open.filter((d) => !asked.has(d.id)));
+        const o = decide(room, open.filter((d) => !asked.has(d.id)), me);
         if (o.kind === "pickup") next = lootAt;
         else goal = o.kind === "approach" ? { ...o.point, gap: o.gap } : undefined;
       }

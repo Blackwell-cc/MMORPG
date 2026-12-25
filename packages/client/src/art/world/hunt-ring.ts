@@ -15,7 +15,7 @@ export function paintHuntRing(ctx: CanvasRenderingContext2D, ring: HuntRing, vie
     ctx.beginPath();
     ctx.rect(view.x - 24, view.y - 24, view.width + 48, view.height + 48);
     if (seen === "line") ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2);
-    ctx.fillStyle = "#071c245c";
+    ctx.fillStyle = "#04121899";
     ctx.fill("evenodd");
   }
   if (seen === "line") {

@@ -284,6 +284,8 @@ export function huntSupplies(
 type Mob = Point & { id: string; typeId: string; level?: number | undefined; hp: number; maxHp: number; shield?: number; shieldMax?: number; mode?: string };
 type Drop = Point & { id:string; gear:boolean };
 type PlanInput = {
+  /** (G12.22) ตัวเราบนจอ (นำหน้าตำแหน่งที่ห้องรู้เล็กน้อย) ใช้เลือกของที่จะเดินไปเก็บ · ไม่ส่งมา = me */
+  feet?: Point | undefined;
   me: Point; anchor: Point; mage: boolean; archer?: boolean; archerReach?: number; focus?: string | undefined; config: AutoChoice;
   mobs: Mob[]; drops: Drop[]; ready: {id:string; reach:number}[];
   avoid: (id:string) => boolean; clear: (p:Point) => boolean;
@@ -323,8 +325,9 @@ export function huntOrder(input: PlanInput): HuntOrder {
   const finishing = (m: Mob) => !!input.water && m.id === focus && distance(me,m) <= reach &&
     (m.hp < m.maxHp || (m.shield ?? 0) < (m.shieldMax ?? 0)) &&
     distance(anchor,m) <= radius + AUTO_FINISH_MARGIN && input.water(anchor,m);
-  const drop = input.drops.filter(d => inside(d) && !avoid(d.id) && (d.gear ? config.gear : config.loot)).sort(nearest)[0];
-  if (drop && distance(me, drop) <= CONTACT_RADIUS) return { kind:"pickup", id:drop.id };
+  const feet = input.feet ?? me;
+  const drop = input.drops.filter(d => inside(d) && !avoid(d.id) && (d.gear ? config.gear : config.loot)).sort((a,b) => distance(feet,a)-distance(feet,b))[0];
+  if (drop && distance(feet, drop) <= CONTACT_RADIUS) return { kind:"pickup", id:drop.id };
   // (G6.85) ถอยก่อนเลือกเป้า: ถอยค้างอยู่ = เดินต่อ · ไม่งั้นดูว่าควรเริ่มถอยไหม (ในวงล่า หรือใกล้สมาชิกที่ติดตาม)
   if (input.stepBack) {
     const area = {anchor, radius: config.roam && !config.follow ? undefined : radius};

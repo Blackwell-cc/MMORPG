@@ -13,7 +13,7 @@ import { distance, huntSupplies, autoChoice, canHunt, huntOrder, huntingSkills, 
   type AutoChoice, type AutoSite, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
 import { AutoCoins } from "../logic/auto-coins.ts";
 import { BuffClock, dueBuff, instantBuff } from "../logic/auto-buff.ts";
-import { LOOT_GAP_MS, touchedDrops, wantsDrop, type AutoDrop } from "../logic/auto-loot.ts";
+import { LOOT_GAP_MS, LOOT_ROOM_REACH, touchedDrops, wantsDrop, type AutoDrop } from "../logic/auto-loot.ts";
 import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, releaseStalled, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
 import { waterBetween } from "../logic/auto-water.ts";
@@ -21,7 +21,6 @@ import { huntRing, ringOnView, type HuntRing } from "../logic/hunt-ring.ts";
 import { STEP_BACK, STEP_BACK_ID, stepBackDone, stepReachable } from "../logic/auto-step-back.ts";
 import { loadAuto, saveAuto, savedTargets } from "../logic/auto-save.ts";
 import { playerSlot } from "../logic/player-slot.ts";
-import { CONTACT_RADIUS } from "../logic/walk-pickup.ts";
 import { dropClaim, dropHidden } from "../logic/world-rules.ts";
 import type { FieldStateLike } from "../net/link.ts";
 import { AutoRangeBar } from "../ui/auto-range-bar.ts";
@@ -62,6 +61,8 @@ interface Host {
   rangedSkillReady(id:string):boolean;
   /** (G12.23) คูลดาวน์ของสกิลนี้หมดแล้วไหม ทุกอาชีพ (หน้าเดียวกับแถบลัด) */
   offCooldown(id:string):boolean;
+  /** (G12.22) ตัวเราบนจอ (นำหน้าตำแหน่งที่ห้องรู้เล็กน้อย) */
+  feet(): Point | undefined;
   /** (G12.22) ขอเก็บชิ้นนี้ไปแล้ว (รอคำตอบ หรือได้แล้วและกำลังหายจากพื้น) */
   requested(dropId:string):boolean;
   /** (G12.14) Archer: สกิลที่ยิงไปล่าสุด (ท่าไม่มีคูลดาวน์ผลัดกัน) */
@@ -375,8 +376,9 @@ export class AutoControl {
       this.win.setMoney(this.coins.view(now, bag));
     }
     // (G12.22) ทุกเฟรม: ขอทุกชิ้นที่เท้าแตะโดยไม่หยุดเดิน แล้วเลือกที่ไปต่อทันที (ไม่รอรอบตัดสินใจ)
+    const feet = h.feet() ?? me;
     if (!r.paused && now >= (r.lootAt ?? 0)) {
-      const touched = touchedDrops(me, this.dropList(cur, CONTACT_RADIUS));
+      const touched = touchedDrops(feet, me, this.dropList(cur, LOOT_ROOM_REACH));
       for (const id of touched) h.act({kind:"pickup",id},now);
       if (touched.length) {
         r.lootAt = now + LOOT_GAP_MS;
@@ -450,7 +452,7 @@ export class AutoControl {
     const sight = this.sightOf(r.mapId);
     const stepBack = ranged ? {ranged, hp:me.hp, maxHp:me.maxHp, now, until:r.stepUntil ?? 0, busy:h.castBusy?.() ?? false, goal:r.stepGoal,
       reachable:(a:Point,b:Point) => stepReachable(sight, waterBetween(r.mapId), this.gatesOf(r.mapId), a, b)} : undefined;
-    const order = huntOrder({me,anchor,config:c,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,archer:!!me.archerTrial,archerReach:archerRange(me,serverNow),mobs,drops,ready,focus:r.focus,sites:this.siteList(),site:r.site,
+    const order = huntOrder({me,feet,anchor,config:c,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,archer:!!me.archerTrial,archerReach:archerRange(me,serverNow),mobs,drops,ready,focus:r.focus,sites:this.siteList(),site:r.site,
       avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(sight,me,p),water:waterBetween(r.mapId),seen,taken,quest:h.questHunt?.(),stepBack});
     // (G12.22) ยังเหลือชิ้นที่เท้าแตะ (กองใหญ่กว่าหนึ่งครั้งที่ขอได้): เดินหรือยืนต่อ ขอที่เหลือในเฟรมถัด ๆ ไป
     if (order.kind === "pickup") {
