@@ -2388,6 +2388,10 @@ export class ArtWorld implements WorldRenderer {
     // (G15.43) ที่ใต้เท้าของตัวที่ย้ายป้ายลงได้: อยู่รอบตัวผู้เล่น (PLAYER_ZONE) ไม่สตัน (ป้ายอยู่ใต้หลอดที่เท้าแล้ว)
     // และหลอดไม่ได้ลงเท้าอยู่แล้ว (ตัวที่วิ่งมาบังหน้าเมจ) · ฝูงที่ไกลผู้เล่นใช้กติกาเดิม (G15.40: ป้ายไม่ซ่อน)
     const feet = new Map<string, number>();
+    // (G15.45 แชมป์ 25 ธ.ค. 2026 หัวหน้าสั่ง) ตัวที่สตัน: ป้ายอยู่ใต้เท้าอยู่แล้ว (monsterLabelSpec: m.y + 83) · ฝูงที่สตันพร้อมกัน
+    // ยืนชิดกันป้ายเคยซ้อนกัน ("Lv. 4" "Lv. 2" ทับ "Lv. 3 สไลม์ใบไม้") เพราะไม่มีบรรทัดให้ย้าย · ตอนนี้หาบรรทัดว่างถัดลงไป
+    // แบบเดียวกับป้ายที่ย้ายลง ทุกระยะจากผู้เล่น
+    const stunned = new Set<string>();
     const players = [...this.players.values()];
     const nearPlayer = (m: SlimeView): boolean => players.some((p) => Math.abs(m.x - p.x) <= PLAYER_ZONE.x && m.y - p.y >= -PLAYER_ZONE.above && m.y - p.y <= PLAYER_ZONE.below);
     for (const [id, m] of shown) {
@@ -2398,6 +2402,7 @@ export class ArtWorld implements WorldRenderer {
       const h = spec.icon * s;
       const low = !lowered.has(m) && !m.stunLook(now) && nearPlayer(m) ? this.monsterLabelSpec(m, now, true)?.at : undefined;
       if (low !== undefined) feet.set(id, low);
+      else if (m.stunLook(now)) stunned.add(id);
       const body = Math.hypot(mx - m.x, my - (m.y - toDemo(28)));
       // ป้ายที่ย้ายลงแล้ว: เมาส์บนป้ายที่วาดอยู่หรือที่เดิมบนหัวก็นับ (เมาส์ค้างที่เดิมไม่ทำให้ป้ายเด้งขึ้นลง)
       const on = (at: number): boolean => Math.abs(mx - m.x) <= full / 2 && Math.abs(my - at) <= h / 2;
@@ -2425,7 +2430,7 @@ export class ArtWorld implements WorldRenderer {
     // บรรทัด: ใต้เท้ามอน หรือใต้เท้าผู้เล่นถ้าทับตัว · ห่างบรรทัดละป้ายใหญ่สุด (ตัวที่เล็ง) + gap
     const step = (20 / UNIT) * s + gap;
     for (const c of cands) {
-      const low = feet.get(c.id);
+      const low = feet.get(c.id) ?? (stunned.has(c.id) ? c.y + step : undefined);
       if (low !== undefined) c.lines = feetLines(c.x, low, c.pinned ? c.full : c.short, c.h, bodies, gap, step, FEET_LINES);
     }
     return this.labelLayout.place(cands, reserved.concat(bodies), now, {
