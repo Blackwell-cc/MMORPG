@@ -128,6 +128,11 @@ export class ClassChoiceWindow {
     return !this.root.hidden;
   }
 
+  /** (G5.91) อาชีพที่กดดูอยู่ */
+  get looking(): FirstClass | undefined {
+    return this.isOpen ? this.selected : undefined;
+  }
+
   update(g: Pick<GrowthView, "jobId" | "statsAdded">, level: number): void {
     this.growth = g;
     this.level = level;
@@ -154,6 +159,8 @@ export class ClassChoiceWindow {
 
   result(e: ChangeJobResult): void {
     this.pending = false;
+    // (G5.91) สำเร็จ = ปิดทันที ไม่บังแสงเปลี่ยนอาชีพ (เดิมการโหลดหน้าใหม่ปิดให้)
+    if (e.ok) this.close();
     this.status.textContent = changeJobText(e);
     this.status.classList.toggle("ok", e.ok);
     this.render();
@@ -281,6 +288,11 @@ export class NoviceChoice {
     }
     if (reachedClassLevel(this.lastLevel, level, g.jobId)) this.hud.notice(CLASS_READY_NOTICE, "good");
     this.lastLevel = level;
+  }
+
+  /** (G5.91) อาชีพที่กดดูอยู่ในหน้าต่างเล็ก */
+  get looking(): FirstClass | undefined {
+    return this.window.looking;
   }
 
   result(e: ChangeJobResult): void {

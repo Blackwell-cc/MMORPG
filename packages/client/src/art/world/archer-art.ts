@@ -152,6 +152,12 @@ export class ArcherArt {
     this.textures ??= (TEXTURES ??= { archer: texture(archer), hunter: texture(hunter), mantles: texture(mantles) });
   }
   has(id: string) { return this.bodies.has(id); }
+  /** (G5.91) โหลดท่าและภาพไว้ก่อน (ยังไม่มีตัวไหนเป็นนักธนู) · ready() บอกว่าครบหรือยัง */
+  preload() {
+    loadRig();
+    this.stand ??= (STAND ??= texture(idle));
+    this.textures ??= (TEXTURES ??= { archer: texture(archer), hunter: texture(hunter), mantles: texture(mantles) });
+  }
   /**
    * (G18.78 · แชมป์ ทีม G 25 ธ.ค. 2026 · หัวหน้าสั่ง) ภาพของตัวเองที่ภาพหน้าตัวละครใช้ (ท่า rig และภาพ archer hunter mantles)
    * "loading" ยังมาไม่ครบ (หรือยังไม่ได้ set) · "ready" ครบ วาดได้ · "failed" ไฟล์ไหนโหลดไม่ได้ (หน้าเลือกตัวละครแสดงชื่อแทน)

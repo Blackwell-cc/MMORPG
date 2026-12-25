@@ -155,8 +155,10 @@ test("พักหายใจลึก: ครึ่งหลังก่อน
 
 test("ต่อสายในเกม: อาชีพมาจากสถานะที่เซิร์ฟเวอร์ส่งให้ทุกคน ทั้งตัวเราและคนอื่น · พักหายใจเห็นทุกคน", () => {
   const scene = read("src/scenes/FieldScene.ts");
-  assert.match(scene, /r\.sprite\.setNovice\?\.\(!!p\.novice\)/, "คนอื่น");
-  assert.match(scene, /s\.setNovice\?\.\(!!mine\.novice\)/, "ตัวเรา");
+  // (G5.91) ผ่านหน้าตา look (lookOf อ่านสถานะ) ที่ค้างค่าเดิมไว้ระหว่างแสงเปลี่ยนอาชีพ
+  assert.match(scene, /novice: !!p\.novice,/);
+  assert.match(scene, /lookOf\(p, gearOfRemote\(p\)\)[\s\S]*?r\.sprite\.setNovice\?\.\(look\.novice\)/, "คนอื่น");
+  assert.match(scene, /lookOf\(mine, undefined\)[\s\S]*?\bs\.setNovice\?\.\(look\.novice\)/, "ตัวเรา");
   assert.match(scene, /if \(e\.moveId === NOVICE_BREATH\) \{[^}]*playBreath\?\.\(e\.actorId/, "ก่อนแยกว่าเป็นของเรา");
   const world = read("src/art/world/world.ts");
   // (G5.89) ใบไม้ตัดสินจากท่าของผลโดนนั้นเอง (hit-cast.ts) ไม่ใช่ท่าที่ทำอยู่ตอนนี้

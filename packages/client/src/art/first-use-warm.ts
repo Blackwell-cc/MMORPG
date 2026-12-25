@@ -26,8 +26,10 @@ import { SLIME_ART_SCALE, SlimeView } from "./world/slime.ts";
 import { UNIT } from "./world/units.ts";
 import { YOUNGLEAF_LOOKS, youngleafKey } from "./world/youngleaf-look.ts";
 import { YoungleafView } from "./world/youngleaf-view.ts";
-import { skillWarmSteps } from "./skill-warmup.ts";
-import { archerJobs, mageJobs } from "./class-warm.ts";
+import { flushWarmCanvas, skillWarmSteps } from "./skill-warmup.ts";
+import { archerJobs, bodyJob, mageJobs } from "./class-warm.ts";
+import { QuietWarm } from "../logic/quiet-warm.ts";
+import { lookBits } from "../logic/warrior-look.ts";
 
 /** ที่วาดของงานหนึ่งชิ้น: ctx ตั้งหน่วยเดโมแล้ว จุด (0, 0) = กลางแคนวาส · now = วินาทีเดียวกับ world.ts (performance.now() / 1000) */
 export interface WarmStage {
@@ -537,6 +539,8 @@ export function withPlainPass(jobs: readonly WarmJob<WarmStage>[], mode: WarmMod
 // ---------- ตัวขับใต้จอโหลด ----------
 
 const REDUCED = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : undefined;
+/** (G5.91) แคนวาสที่ไม่แสดงของงานหลังจอเปิด: กว้างพอให้ผู้ใช้สกิลกับเป้า (ห่าง 240) อยู่ในภาพ */
+const QUIET_CANVAS = { width: 1024, height: 768 } as const;
 /** ชื่อเหตุการณ์ Phaser.Core.Events.POST_RENDER (ไม่ import Phaser ตอนรัน) */
 const POST_RENDER = "postrender";
 
@@ -586,6 +590,34 @@ export function createFirstUseWarm(scene: Phaser.Scene, hud?: Pick<HudView, "pre
     const host = scene.game.canvas?.parentElement ?? document;
     return host.querySelector<HTMLCanvasElement>("canvas.art-world");
   };
+  const stageScale = (): number => Math.min(2, window.devicePixelRatio || 1) * (scene.cameras.main?.zoom || 1) * UNIT;
+  // (G5.91) เปลี่ยนอาชีพสด: งานเดียวกันบนแคนวาสที่ไม่แสดง ขนาดและสเกลเดียวกับโลก (ไม่มีจอโหลดบัง จึงวาดทับโลกไม่ได้)
+  let offscreen: { cv: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | undefined;
+  const quiet = new QuietWarm<WarmStage>(queue, {
+    clock: () => performance.now(),
+    stage: () => {
+      if (!offscreen) {
+        const cv = document.createElement("canvas");
+        cv.width = QUIET_CANVAS.width;
+        cv.height = QUIET_CANVAS.height;
+        const ctx = cv.getContext("2d");
+        if (!ctx) return undefined;
+        offscreen = { cv, ctx };
+      }
+      const { cv, ctx } = offscreen;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      // งานแบบปกติวาดต่อจากภาพเดิม (msaa load) เหมือนวาดทับโลก · คู่ :plain ล้างใหม่เองใน runPlain
+      splitPass(ctx);
+      const s = stageScale();
+      ctx.setTransform(s, 0, 0, s, cv.width / 2, cv.height / 2);
+      return { ctx, now: performance.now() / 1000 };
+    },
+    flush: () => (offscreen ? flushWarmCanvas(offscreen.cv, offscreen.ctx) : Promise.resolve()),
+    idle: () => { offscreen = undefined; },
+  });
+  const calmNow = (): boolean => REDUCED?.matches ?? false;
+  if (import.meta.env?.DEV) Object.assign(globalThis, { __upclassQuietWarm: quiet });
   // (G18.80 รอบ 3) ความยาวเฟรมหลังงานแต่ละชิ้น: เทียบว่างานไหนแพง/ไม่ได้สร้างอะไรใหม่ (__upclassFirstUse.runs)
   let lastAt = 0;
   let lastFrom = 0;
@@ -596,14 +628,17 @@ export function createFirstUseWarm(scene: Phaser.Scene, hud?: Pick<HudView, "pre
     lastFrom = lastTo = queue.runs.length;
     lastAt = t;
     win?.frame(active);
+    if (!active && !off) {
+      quiet.frame();
+      lastTo = queue.runs.length;
+      return;
+    }
     if (!active || queue.pending() === 0) return;
     const cv = worldCanvas();
     if (!cv || !cv.width || !cv.height) return;
     const ctx = cv.getContext("2d");
     if (!ctx) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const zoom = scene.cameras.main?.zoom || 1;
-    const s = dpr * zoom * UNIT;
+    const s = stageScale();
     ctx.save();
     ctx.setTransform(s, 0, 0, s, cv.width / 2, cv.height / 2);
     try {
@@ -645,6 +680,32 @@ export function createFirstUseWarm(scene: Phaser.Scene, hud?: Pick<HudView, "pre
     },
     setActive(on) {
       active = on && !off;
+    },
+    bodyReady(jobId, look) {
+      const cls = warmClassOf(jobId);
+      if (off || !cls || cls === "novice") return true;
+      try {
+        return quiet.bodyReady(cls, () => {
+          img ??= worldImages(scene);
+          const body = { bits: lookBits(look.gear), starterOutfit: look.starterOutfit === true, ...(look.appearance ? { appearance: look.appearance } : {}) };
+          return withPlainPass([bodyJob(cls, img ?? ({} as WorldImages), body, calmNow())], mode);
+        });
+      } catch (err) {
+        console.warn("[first-use-warm] เตรียมตัวของอาชีพไม่ได้", err);
+        return true;
+      }
+    },
+    quietSkills(jobId, on) {
+      quiet.skillsOn = on && !off;
+      const cls = warmClassOf(jobId);
+      if (!quiet.skillsOn || !cls || seenClasses.has(cls)) return;
+      seenClasses.add(cls);
+      try {
+        img ??= worldImages(scene);
+        quiet.addSkills(withPlainPass(classJobs(img, cls, calmNow(), [...seenTypes][0] ?? "slime.leaf"), mode));
+      } catch (err) {
+        console.warn("[first-use-warm] เตรียมสกิลของอาชีพใหม่ไม่ได้", err);
+      }
     },
     setWindows(windows) {
       sceneWindows = windows;

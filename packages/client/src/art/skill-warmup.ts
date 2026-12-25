@@ -392,6 +392,15 @@ function noviceWarmSteps(img: WorldImages, cx: number, cy: number, calm: boolean
 
 let started = false;
 
+/** ส่งงานวาดของแคนวาสที่ไม่แสดงไปการ์ดจอ (เธรดหลักไม่ต้องรอ) · ใช้ร่วมกับ first-use-warm.ts (G5.91) */
+export function flushWarmCanvas(cv: HTMLCanvasElement, ctx: CanvasRenderingContext2D): Promise<void> {
+  const flushed =
+    typeof createImageBitmap === "function"
+      ? createImageBitmap(cv).then((b) => b.close())
+      : Promise.resolve(void ctx.getImageData(0, 0, 1, 1));
+  return flushed.catch(() => void ctx.getImageData(0, 0, 1, 1));
+}
+
 /**
  * เตรียมครั้งเดียวต่อหน้า (เรียกซ้ำได้) · scale = สเกลหน่วยเดโมของโลกตอนนี้ (dpr × ซูมกล้อง × UNIT)
  * ขั้นละเฟรม (requestAnimationFrame) · พังเองไม่ทำให้เกมพัง
@@ -439,15 +448,9 @@ export function warmSkillFx(img: WorldImages | undefined, scale: number, calm: b
     skillWarmStat.mainMs = Math.round((skillWarmStat.mainMs + performance.now() - s0) * 10) / 10;
     skillWarmStat.steps = i + 1;
     const last = i === steps.length - 1;
-    const flushed =
-      typeof createImageBitmap === "function"
-        ? createImageBitmap(cv).then((b) => b.close())
-        : Promise.resolve(void ctx.getImageData(0, 0, 1, 1));
-    void flushed
-      .catch(() => ctx.getImageData(0, 0, 1, 1))
-      .then(() => {
-        if (last) skillWarmStat.readyMs = Math.round(performance.now() - t0);
-      });
+    void flushWarmCanvas(cv, ctx).then(() => {
+      if (last) skillWarmStat.readyMs = Math.round(performance.now() - t0);
+    });
     if (!last) requestAnimationFrame(() => next(i + 1));
   };
   requestAnimationFrame(() => next(0));

@@ -71,6 +71,8 @@ export interface PlayerSprite {
   setGear?(gear: Partial<Record<EquipSlot, string>> | undefined): void;
   /** (G5.19 แชมป์ · V108) บัฟตั้งโล่ DEF ส่งทุกเฟรม · leftMs = PlayerView.guardUntil − เวลาเซิร์ฟเวอร์ (≤ 0 = ไม่มีบัฟ) · rank = ระดับตั้งโล่ (ภาพประกาย) */
   setWard?(leftMs: number, rank: number): void;
+  /** (G5.91) แสงเปลี่ยนอาชีพ (logic/class-change.ts) · undefined = ไม่มี */
+  setClassFx?(fx: import("../logic/class-change.ts").ClassFxView | undefined): void;
   destroy(): void;
 }
 
@@ -261,6 +263,10 @@ export interface WorldRenderer {
   playPickup?(spec: { at: Vec2; itemTypeId: string; actorId: string }): void;
   /** (G16.40) เสียงของตัวเรา ตรงกลาง: dash buy sell potion quest deny warp */
   playSound?(kind: string): void;
+  /** (G5.91) โหลดภาพอาชีพแรก (นักธนู นักเวท) และชุดที่จะได้ (gears) ไว้ก่อน · เรียกซ้ำได้ */
+  preloadJobArt?(gears?: readonly import("../logic/warrior-look.ts").WornGear[]): void;
+  /** (G5.91) ภาพของอาชีพนี้และของที่สวม (gear) ครบ วาดได้ทั้งตัวไหม · เรียกแล้วเริ่มโหลดชิ้นที่ยังขาด */
+  jobArtReady?(job: import("../logic/class-change.ts").JobKey, gear?: import("../logic/warrior-look.ts").WornGear): boolean;
   /** ท่าของมอนที่ไม่มีวงเตือน (เช่น สไลม์เบียด) elapsedMs = ท่าเริ่มไปแล้วกี่มิลลิวินาที */
   playMonsterMove?(spec: { actorId: string; moveId: string; elapsedMs: number; targetId?: string }): void;
   /**
@@ -618,6 +624,13 @@ export interface FirstUseWarmer {
   items(): { done: number; total: number };
   /** จอโหลดขึ้นอยู่และของในจอครบ = ทำงานได้ · ปิด = หยุดทันที (ไม่วาดหลังจอเปิด) */
   setActive(on: boolean): void;
+  /**
+   * (G5.91) วาดตัวของอาชีพที่กำลังจะเปลี่ยนหนึ่งครั้งบนแคนวาสที่ไม่แสดง ก่อนจังหวะสลับชุด (gear = ของที่จะสวมจริง)
+   * เรียกทุกเฟรมที่ต้องการ (หน้าเลือกอาชีพเปิดอยู่ · แสงกำลังรอ) · true = วาดแล้วหรือไม่ต้องรอ · ภาพต้องโหลดครบก่อน (jobArtReady)
+   */
+  bodyReady?(jobId: string, look: { gear: import("../logic/warrior-look.ts").WornGear; appearance?: string; starterOutfit?: boolean }): boolean;
+  /** (G5.91) หลังเปลี่ยนอาชีพสด: เตรียมภาพสกิลของอาชีพใหม่ทีละชิ้นบนแคนวาสที่ไม่แสดง · on = ตอนนี้ว่าง (ไม่สู้ ไม่มีจอโหลด) */
+  quietSkills?(jobId: string | undefined, on: boolean): void;
   /** (G18.82 รอบ 2) หน้าต่างของฉากที่เปิดใต้จอโหลดแรกได้ (แผนที่ ปาร์ตี้) · ไม่ส่ง = ไม่เตรียม */
   setWindows?(windows: Partial<Record<"map" | "party" | "panel" | "hotbar", { open(): void; close(): void; isOpen(): boolean }>>): void;
   destroy?(): void;
