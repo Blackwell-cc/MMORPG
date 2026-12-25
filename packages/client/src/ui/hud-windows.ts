@@ -15,7 +15,6 @@ import { displaySettings, type DisplayKey, type DisplaySettings, type DisplaySto
 import { MENU_KEYS } from "../logic/menu-shortcuts.ts";
 import { HOTBAR_KEYS } from "../logic/hotbar-items.ts";
 import { SOUND_GROUPS, soundSettings, type SoundGroup, type SoundSettings, type SoundStore } from "../logic/sound-settings.ts";
-import { SKILL_KEYS } from "../logic/warrior-skills.ts";
 import { TH } from "../logic/text-th.ts";
 import { FEEDBACK_OPEN_EVENT, FEEDBACK_TEXT } from "../logic/feedback-send.ts";
 import { closeButton, el, ensurePanelStyle, keepFromGame } from "./town-panels.ts";
@@ -145,8 +144,8 @@ const SWITCHES: ReadonlyArray<{ key: DisplayKey; tab: SettingsTab; title: string
 ];
 
 /**
- * คู่มือปุ่ม (อ่านอย่างเดียว) ตามโค้ดล่าสุด: scenes/FieldScene.ts (WASD Q E M Shift 1–8 R T G B Y คลิกซ้าย/ขวา) และ F7 ใน art/world/world.ts
- * (G2.12 เจ้าของสั่ง 25 ธ.ค.) เลิกปุ่ม Q: เลข 1–8 ใช้ช่องลัด · R T G B Y ปุ่มสกิลตายตัว (G5.19 logic/warrior-skills.ts SKILL_KEYS)
+ * คู่มือปุ่ม (อ่านอย่างเดียว) ตามโค้ดล่าสุด: scenes/FieldScene.ts (WASD E M Shift 1–8 คลิกซ้าย/ขวา) และ F7 ใน art/world/world.ts
+ * (เจ้าของสั่ง 25 ธ.ค.) สกิลใช้ด้วยเลข 1–8 ตามช่องที่วางเท่านั้น: เลิกปุ่ม Q (G2.12) และ R T G B Y (G5.92)
  */
 const CONTROLS: ReadonlyArray<{ title: string; icon: number; rows: ReadonlyArray<readonly [string, string]> }> = [
   {
@@ -157,14 +156,13 @@ const CONTROLS: ReadonlyArray<{ title: string; icon: number; rows: ReadonlyArray
       ["เดินไปยังจุดที่เลือก", "คลิกขวา"],
       ["โจมตีปกติ", "คลิกซ้าย"],
       ["พุ่งหลบ", "Shift"],
-      ["สกิลแต่ละท่า", SKILL_KEYS.map(([k]) => k).join(" ")],
     ],
   },
   {
     title: SET.shortcuts,
     icon: ICON.huntBook,
     rows: [
-      ["ใช้ช่องลัด", `${HOTBAR_KEYS[0]}–${HOTBAR_KEYS[HOTBAR_KEYS.length - 1]}`],
+      ["ใช้สกิลหรือยาในช่องลัด", `${HOTBAR_KEYS[0]}–${HOTBAR_KEYS[HOTBAR_KEYS.length - 1]}`],
       ["คุยกับ NPC", "E"],
       ["เก็บของ", "เดินทับ"],
       ["เปิดแผนที่", MENU_KEYS.map],

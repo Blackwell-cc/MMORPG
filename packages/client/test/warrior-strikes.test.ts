@@ -1,8 +1,8 @@
-// (G5.19 แชมป์) สกิล R T G B Y ฝั่งภาพ: ปุ่ม ทางพุ่ง เวลาท่าของ Codex ตรงตารางท่า การร่ายหนึ่งครั้ง และขั้นเตรียมภาพ
+// (G5.19 แชมป์) ห้าสกิลของ Warrior ฝั่งภาพ: ทางพุ่ง เวลาท่าของ Codex ตรงตารางท่า การร่ายหนึ่งครั้ง และขั้นเตรียมภาพ
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { WARRIOR_STORM, WARRIOR_QUAKE, WARRIOR_VALOR, WARRIOR_BASH, WARRIOR_CLEAVE, WARRIOR_GUARD, WARRIOR_RALLY, WARRIOR_SKILL1, WARRIOR_THRUST } from "@upclass/shared/data/warrior.ts";
-import { facesNearest, isSkillMove, SKILL_KEYS, skillKeyOf, thrustPoint, wardRankOf } from "../src/logic/warrior-skills.ts";
+import { facesNearest, isSkillMove, thrustPoint, wardRankOf } from "../src/logic/warrior-skills.ts";
 import { STRIKES, strikeOf, StrikeRun } from "../src/art/world/warrior-strikes.ts";
 import { makeAction, WarriorView } from "../src/art/world/warrior.ts";
 import { RIG_ON } from "../src/art/world/warrior-rig.ts";
@@ -14,13 +14,7 @@ globalThis.Path2D ??= class { moveTo() {} lineTo() {} bezierCurveTo() {} quadrat
 
 const FIVE = [WARRIOR_THRUST, WARRIOR_BASH, WARRIOR_CLEAVE, WARRIOR_GUARD, WARRIOR_RALLY];
 
-test("ปุ่มสกิล R แทง T กระแทกโล่ G ผ่าหนัก B ตั้งโล่ Y คำราม (ชั่วคราว รอเจ้าของ) · Q ยังเป็นดาบกวาด", () => {
-  assert.deepEqual(
-    SKILL_KEYS.map(([k, id]) => `${k}:${id}`),
-    [`R:${WARRIOR_THRUST.moveId}`, `T:${WARRIOR_BASH.moveId}`, `G:${WARRIOR_CLEAVE.moveId}`, `B:${WARRIOR_GUARD.moveId}`, `Y:${WARRIOR_RALLY.moveId}`],
-  );
-  assert.equal(skillKeyOf(WARRIOR_GUARD.moveId), "B");
-  assert.equal(skillKeyOf(WARRIOR_SKILL1.moveId), undefined);
+test("ท่าที่เป็นสกิล: ดาบกวาดและห้าท่าของ Warrior · ตีปกติและรหัสแปลกไม่ใช่", () => {
   for (const m of [...FIVE, WARRIOR_SKILL1]) assert.equal(isSkillMove(m.moveId), true, m.moveId);
   for (const id of ["warrior.basic", "toString", "", "nope"]) assert.equal(isSkillMove(id), false, id);
 });

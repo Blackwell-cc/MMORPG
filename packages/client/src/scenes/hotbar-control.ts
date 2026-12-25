@@ -41,7 +41,7 @@ export class HotbarControl {
     return id === undefined ? undefined : this.usableSkill(id);
   }
 
-  /** (G5.19) สกิลนี้กดใช้ได้ไหมตอนนี้ (เรียนแล้ว) · ปุ่มตายตัว R T G B Y ใช้ทางนี้ · ไม่ได้ = บอกผู้เล่นแล้วคืน undefined */
+  /** (G5.19) สกิลนี้กดใช้ได้ไหมตอนนี้ (เรียนแล้ว) · ไม่ได้ = บอกผู้เล่นแล้วคืน undefined */
   usableSkill(id: string): string | undefined {
     const ranks = this.host.skillRanks();
     if (ranks !== undefined && (ranks[id] ?? 0) <= 0) {

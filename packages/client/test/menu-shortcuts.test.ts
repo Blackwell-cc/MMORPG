@@ -3,7 +3,6 @@ import { test } from "node:test";
 import fs from "node:fs";
 import path from "node:path";
 import { MENU_KEYS, menuShortcut, menuKeyHint } from "../src/logic/menu-shortcuts.ts";
-import { SKILL_KEYS } from "../src/logic/warrior-skills.ts";
 
 const base = {
   code: "KeyI", defaultPrevented: false, repeat: false, isComposing: false,
@@ -24,7 +23,6 @@ test("HUD and physical keys use the same map, including Thai layout", () => {
 test("C is the character page and no other game key uses it", () => {
   assert.equal(menuShortcut({...base, code:"KeyC"}), "character");
   assert.equal(menuKeyHint("character"), "C");
-  for (const [key] of SKILL_KEYS) assert.notEqual(key, "C", "Warrior skill key");
   const keys = Object.values(MENU_KEYS);
   assert.equal(new Set(keys).size, keys.length, "menu keys are unique");
   for (const flag of ["repeat","ctrlKey","metaKey","altKey","shiftKey","isComposing","defaultPrevented"]) {
@@ -40,10 +38,21 @@ test("leave held keys, IME composition and browser commands alone", () => {
 
 const read = (f: string) => fs.readFileSync(path.resolve(import.meta.dirname, "..", f), "utf8").replace(/\r\n/g, "\n");
 
+// (G5.92 แชมป์ ทีม H 26 ธ.ค. 2026 เจ้าของสั่ง) สกิลใช้ด้วยเลข 1–8 ตามช่องที่วางเท่านั้น: ไม่มีปุ่มตัวอักษรของสกิล (เดิม Q และ R T G B Y ของ Warrior)
+test("G5.92 skills are used only through the numbered slots: no letter key is registered or listed in the help", () => {
+  const scene = read("src/scenes/FieldScene.ts");
+  const keys = /addKeys\("([^"]+)"\)/.exec(scene)![1]!.split(",");
+  assert.deepEqual(keys, ["W", "A", "S", "D", "E", "O", "ESC", "F8", "F9", "SHIFT", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT"]);
+  for (const code of ["KeyQ", "KeyR", "KeyT", "KeyG", "KeyB", "KeyY"]) assert.equal(menuShortcut({ ...base, code }), undefined, code);
+  const help = read("src/ui/hud-windows.ts");
+  const controls = help.slice(help.indexOf("const CONTROLS"), help.indexOf("\n];", help.indexOf("const CONTROLS")));
+  assert.match(controls, /\["ใช้สกิลหรือยาในช่องลัด", /);
+  assert.doesNotMatch(controls, /"(Q|R|T|G|B|Y)"|สกิลแต่ละท่า/);
+});
+
 // (G2.15 แชมป์ 25 ธ.ค. 2026 เจ้าของสั่ง) Z เปิด/ปิด AUTO เหมือนกดปุ่ม AUTO · ไม่ทำงานตอนพิมพ์แชต
 test("G2.15 Z is the AUTO button: physical key, no other game key, not while typing, labelled on the button", () => {
   assert.equal(menuShortcut({...base, code:"KeyZ"}), "auto");
-  for (const [key] of SKILL_KEYS) assert.notEqual(key, "Z", "Warrior skill key");
   for (const flag of ["repeat","ctrlKey","metaKey","altKey","shiftKey","isComposing"]) {
     assert.equal(menuShortcut({...base, code:"KeyZ", [flag]:true}), undefined, flag);
   }

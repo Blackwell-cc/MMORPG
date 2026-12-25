@@ -78,7 +78,7 @@ import { equipmentClassOf, activeEquipment, handsAllowCast } from "@upclass/shar
 import { gearOfEquipped, gearOfRemote } from "../logic/warrior-look.ts";
 import { journalEntries } from "../logic/quest-journal.ts";
 import { KeyTaps } from "../logic/key-taps.ts";
-import { facesNearest, isSkillMove, SKILL_KEYS, thrustPoint, wardRankOf, type ThrustPath } from "../logic/warrior-skills.ts";
+import { facesNearest, isSkillMove, thrustPoint, wardRankOf, type ThrustPath } from "../logic/warrior-skills.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { DashControl, dashDirection, type DashBlock } from "../logic/dash.ts";
 import { DashTrails, RoomBufferClock } from "../logic/dash-trail.ts";
@@ -180,9 +180,7 @@ export interface FieldSceneDeps {
 /** ข้อความที่ castMage541 คืนเมื่อส่งคำสั่งร่ายสำเร็จ · AUTO ใช้ดูว่าร่ายออกแล้วหรือยัง */
 const MAGE_CASTING = "กำลังร่าย…";
 
-type KeyName = "W" | "A" | "S" | "D" | "E" | "O" | "ESC" | "F8" | "F9" | "SHIFT" | HotbarKeyName | SkillKeyName;
-/** (G5.19) ปุ่มสกิลตายตัว R T G B Y (logic/warrior-skills.ts SKILL_KEYS) */
-type SkillKeyName = (typeof SKILL_KEYS)[number][0];
+type KeyName = "W" | "A" | "S" | "D" | "E" | "O" | "ESC" | "F8" | "F9" | "SHIFT" | HotbarKeyName;
 /** (ร้านยารอบ 2) ช่องลัด 3–7 ใช้ยาที่วางไว้ · เลิกปุ่ม 1 */
 /** (ลูกทีม ง เฟส 2) ปุ่มเลข 1–8 ของแถบลัด (ร้านยารอบ 2 ใช้ 3–7) · ไม่ผูกเลข 0 และล้อเมาส์ */
 type HotbarKeyName = "ONE" | "TWO" | "THREE" | "FOUR" | "FIVE" | "SIX" | "SEVEN" | "EIGHT";
@@ -207,8 +205,6 @@ const ONE_SHOT_KEYS = ["ESC", "E", "O", "SHIFT", "F8", "F9"] as const satisfies 
 const MOVE_TAPS = ["W", "A", "S", "D"] as const satisfies readonly KeyName[];
 /** การกดของแถบลัด: เลขช่อง "1"–"8" (G2.12 เลิกปุ่ม Q) */
 const HOTBAR_TAPS: ReadonlySet<string> = new Set(HOTBAR_KEY_NAMES.map(([, key]) => key));
-/** (G5.19) การกดปุ่มสกิลตายตัว R T G B Y */
-const SKILL_TAPS: ReadonlySet<string> = new Set(SKILL_KEYS.map(([key]) => key));
 
 interface Remote<S> {
   sprite: S;
@@ -881,7 +877,7 @@ export class FieldScene extends Phaser.Scene {
     this.followProxy = this.add.zone(FIRST_MAP.width / 2, FIRST_MAP.height / 2, 1, 1);
     cam.startFollow(this.followProxy, false, 0.25, 0.25);
 
-    this.keys = this.input.keyboard!.addKeys("W,A,S,D,E,O,ESC,F8,F9,SHIFT,ONE,TWO,THREE,FOUR,FIVE,SIX,SEVEN,EIGHT,R,T,G,B,Y") as Record<KeyName, Phaser.Input.Keyboard.Key>;
+    this.keys = this.input.keyboard!.addKeys("W,A,S,D,E,O,ESC,F8,F9,SHIFT,ONE,TWO,THREE,FOUR,FIVE,SIX,SEVEN,EIGHT") as Record<KeyName, Phaser.Input.Keyboard.Key>;
     // (แชมป์ 1.2.8) จำการกดจากเหตุการณ์กดลง (ปุ่มค้างไม่นับซ้ำ) · ปุ่มถูกทำลายพร้อมฉาก ตัวฟังหายไปด้วย · WASD ยังอ่านแบบกดค้าง (isDown)
     this.keyTaps.clear();
     this.hud.onArcherSkill?.(key => { if (this.rangedPlayer()?.archerTrial) this.queueArcher(key); });
@@ -904,10 +900,9 @@ export class FieldScene extends Phaser.Scene {
     for (const name of MOVE_TAPS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
     // Cancel queued main-quest travel even while transfer blocks movement.
     // (G10.44) ไม่มีปุ่ม F แล้วบน main (เก็บของเมื่อเดินชน) · ใส่ F จะอ่านปุ่มที่ไม่ได้ลงทะเบียน
-    for(const name of new Set<KeyName>([...MOVE_TAPS,"SHIFT",...HOTBAR_KEY_NAMES.map(([name])=>name),...SKILL_KEYS.map(([name])=>name)])){
+    for(const name of new Set<KeyName>([...MOVE_TAPS,"SHIFT",...HOTBAR_KEY_NAMES.map(([name])=>name)])){
       this.keys[name].on(Phaser.Input.Keyboard.Events.DOWN,()=>this.cancelMainNavigation());
     }
-    for (const [name] of SKILL_KEYS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
     // Menus and switching tabs do not take control of the character.
     // (G12.10) Only walking takes control back: attacks, skills and potions run alongside AUTO.
     const manual: KeyName[] = ["W", "A", "S", "D", "SHIFT"];
@@ -1670,11 +1665,6 @@ export class FieldScene extends Phaser.Scene {
         continue;
       }
       press(tap);
-    }
-    // (G5.19) R T G B Y: สกิลตายตัว ไม่ผูกกับช่องลัด · ในเมืองเงียบ · ยังไม่ได้เรียน = บอกแล้วไม่ส่ง
-    for (const tap of this.keyTaps.takeAll(SKILL_TAPS)) {
-      const id = SKILL_KEYS.find(([key]) => key === tap)?.[1];
-      if (id !== undefined && !this.town && !this.isRanged()) skill ??= this.hotbar.usableSkill(id);
     }
     // (G2.12) สกิล Novice บนแถบ: พักหายใจลึกไม่มีท่า ส่งทางแยก · ฟันฉับ/โล่ผลัก ส่งและเล่นเป็นท่าเดิม (ดาบกวาด/กระแทกโล่)
     if (skill === NOVICE_BREATH) {
