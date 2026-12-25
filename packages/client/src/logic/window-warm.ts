@@ -29,6 +29,8 @@ export interface WindowWarmDeps {
   picturesReady(): boolean;
   /** จอโหลดโปร่งนิดหนึ่ง (โหมด thin) · on = ระหว่างเปิดหน้าต่าง */
   thin?(on: boolean): void;
+  /** เงียบเสียงเปิด/ปิดหน้าต่าง (เรียกก่อนกดทุกครั้ง: ผู้เล่นไม่ได้กด) */
+  hush?(): void;
 }
 
 export interface WindowWarmLog {
@@ -63,6 +65,11 @@ export class WindowWarm {
     if (cls) this.cls = cls;
   }
 
+  /** ขั้นตอนตอนนี้ (ไว้ตรวจใน e2e) */
+  get phase(): { kind: State["kind"]; action: WindowWarmAction | undefined } {
+    return { kind: this.state.kind, action: this.state.kind === "done" ? undefined : this.steps?.[0] };
+  }
+
   get done(): boolean {
     return this.state.kind === "done";
   }
@@ -95,6 +102,7 @@ export class WindowWarm {
         return;
       }
       this.deps.thin?.(this.mode === "thin");
+      this.deps.hush?.();
       this.deps.press(action);
       this.state = { kind: "open", frames: 0, opened: this.deps.anyOpen(), waited: s.frames };
       return;
@@ -110,7 +118,10 @@ export class WindowWarm {
 
   private close(s: { opened: boolean }): void {
     const action = this.steps?.[0];
-    if (action && s.opened && this.deps.anyOpen()) this.deps.press(action);
+    if (action && s.opened && this.deps.anyOpen()) {
+      this.deps.hush?.();
+      this.deps.press(action);
+    }
     this.deps.thin?.(false);
   }
 

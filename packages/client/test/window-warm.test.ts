@@ -8,10 +8,12 @@ import { WINDOW_HOLD_FRAMES, WINDOW_WAIT_FRAMES, WindowWarm, windowWarmMode, typ
 function fakeHud(opts: { ready?: () => boolean; noOpen?: WindowWarmAction[] } = {}) {
   const presses: string[] = [];
   const thin: boolean[] = [];
+  let hushed = 0;
   let open: WindowWarmAction | undefined;
   return {
     presses,
     thin,
+    get hushed() { return hushed; },
     get open() { return open; },
     deps: {
       press: (a: WindowWarmAction) => {
@@ -22,6 +24,7 @@ function fakeHud(opts: { ready?: () => boolean; noOpen?: WindowWarmAction[] } = 
       anyOpen: () => open !== undefined,
       picturesReady: opts.ready ?? (() => true),
       thin: (on: boolean) => thin.push(on),
+      hush: () => { hushed++; },
     },
   };
 }
@@ -50,6 +53,7 @@ test("Warrior: เปิดกระเป๋า ค้างไว้ไม่�
   assert.equal(h.open, undefined, "ปิดด้วยปุ่มเดิม");
   run(w, 1 + WINDOW_HOLD_FRAMES);
   assert.deepEqual(h.presses, ["bag", "bag", "skills", "skills"]);
+  assert.equal(h.hushed, 4, "เงียบเสียงหน้าต่างก่อนกดทุกครั้ง");
   assert.equal(h.open, undefined);
   assert.equal(w.done, true);
   assert.deepEqual(w.items(), { done: 1, total: 1 });
@@ -154,4 +158,15 @@ test("ต่อเข้าเกม: ตัวเตรียมได้ HUD �
   assert.match(drv, /win\?\.frame\(active\);/);
   assert.match(drv, /win\?\.plan\(cls\);/);
   assert.match(drv, /win\?\.items\(\)/);
+});
+
+test("เสียงหน้าต่าง: ช่วงเงียบตามเวลา ไม่ค้าง", async () => {
+  const { hushWindowSounds, windowSoundsHushed } = await import("../src/ui/ui-sounds.ts");
+  assert.equal(windowSoundsHushed(), false);
+  hushWindowSounds(40);
+  assert.equal(windowSoundsHushed(), true);
+  await new Promise((r) => setTimeout(r, 60));
+  assert.equal(windowSoundsHushed(), false);
+  const drv = readFileSync(new URL("../src/art/first-use-warm.ts", import.meta.url), "utf8");
+  assert.match(drv, /hush: \(\) => hushWindowSounds\(\d+\)/);
 });

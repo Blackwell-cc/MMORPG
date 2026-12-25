@@ -16,6 +16,7 @@ import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import type { FirstUseWarmer, HudView } from "../view/renderer.ts";
 import { WindowWarm, windowWarmMode } from "../logic/window-warm.ts";
 import { pictureItems } from "./ui/board-picture.ts";
+import { hushWindowSounds } from "../ui/ui-sounds.ts";
 import { firstWarmMode, firstWarmOff, warmFrameJobs, WARM_FRAME_JOBS, WARM_FRAME_MS, warmClassOf, warmMonsterTypes, WarmQueue, type WarmClass, type WarmJob, type WarmMode } from "../logic/first-use-warm.ts";
 import { worldImages, type WorldImages } from "./world/assets.ts";
 import { ellipse, makeLootPainters, paintAscension, paintNumbers, paintSlamImpact, paintSlamWarning, paintSparks, paintWarriorHurt, SKY_START } from "./world/codex/painters.js";
@@ -421,6 +422,7 @@ function windowWarm(hud: Pick<HudView, "pressShortcut" | "windowOpen"> | undefin
         const p = pictureItems();
         return p.done >= p.total;
       },
+      hush: () => hushWindowSounds(500),
       thin: (on) => {
         const cover = document.querySelector<HTMLElement>("#arrival");
         if (cover) cover.style.opacity = on ? "0.999" : "";
