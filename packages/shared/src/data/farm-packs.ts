@@ -4,7 +4,7 @@
 // ใช้ตอนคำนวณ (tools/map-packs-plan.mts) และในการทดสอบ · ห้องอ่านผลที่วางแล้วจาก farm-packs-data.ts ผ่าน farm-crowd.ts
 import type { Point } from "../rules/geometry.ts";
 import type { CrowdSite } from "./field-crowd.ts";
-import { roadGapOf, type PackPlanInput, type PackRules, type RoadLine } from "./field-packs.ts";
+import { packMembers, planPacks, roadGapOf, type Pack, type PackPlanInput, type PackRules, type RoadLine } from "./field-packs.ts";
 import { FARM_PACK_WANDER, FARM_PICK, habitatPick, type FarmOldSite } from "./farm-crowd.ts";
 import { PACK_DEFAULT } from "./monster-pack.ts";
 
@@ -81,13 +81,14 @@ export function wildPackLimit(world: { width: number; height: number }, seeds: n
  * ทุกตัวอยู่ครบ รหัส ชนิด เลเวลเดิม ย้ายเข้าฝูงชนิดเดียวกัน · ฝูงใหม่ถามชนิดและเลเวลจากถิ่นที่ตั้งเอง (habitatPick ถิ่น + จุดต่ำสุด low
  * แบบ wildCrowdInput) · ขนาดฝูงตามเลเวลเฉลี่ยของชนิดในจุดเดิม · ตัวใหม่รหัสต่อจากจุดเดิมตัวสุดท้าย
  */
-export function wildPackInput(world: { width: number; height: number }, edge: PackPlanInput["edge"], open: (p: Point) => boolean, seeds: readonly CrowdSite[], habitats: readonly FarmOldSite[], low: Point, roads: readonly RoadLine[], rules: PackRules = FARM_PACK_RULES): PackPlanInput {
+export function wildPackInput(world: { width: number; height: number }, edge: PackPlanInput["edge"], open: (p: Point) => boolean, seeds: readonly CrowdSite[], habitats: readonly FarmOldSite[], low: Point, roads: readonly RoadLine[], rules: PackRules = FARM_PACK_RULES, grow: ReadonlyMap<string, number> = new Map()): PackPlanInput {
   const gap = roadGapOf(roads);
   const pick = habitatPick(habitats, low);
   const outside = habitatGap(habitats);
   // แมพที่จุดเดิมหนากว่าป่าโพรงไม้อยู่แล้ว (ถ้ำผลึก): ไม่เพิ่มตัว และทุกชนิดฝูงละ maxSize ให้จุดเดิมทุกตัวลงช่องได้ (ขนาดตามเลเวลได้ช่องไม่พอ)
   const dense = seeds.length > Math.round(WILD_PACK_DENSITY * world.width * world.height);
-  const size = dense ? () => rules.maxSize ?? 5 : farmPackSize(seeds);
+  const base = farmPackSize(seeds);
+  const size = (key: string) => (dense ? rules.maxSize ?? 5 : Math.min(rules.maxSize ?? 5, base(key) + (grow.get(key) ?? 0)));
   const top = Math.max(0, ...seeds.map((s) => Number(/^x(\d+)$/.exec(s.id)?.[1] ?? 0)));
   const R: PackRules = { ...rules, limit: wildPackLimit(world, seeds.length, rules) };
   return {
@@ -105,7 +106,7 @@ export function wildPackInput(world: { width: number; height: number }, edge: Pa
     seedGroups: wildSeedGroups(seeds, size),
     anchorCost: (key, got) => {
       const worst = Math.max(...got.map((p) => outside(key, p)));
-      return worst > 0 ? 1e11 + worst * worst : 0;
+      return worst > 0 ? 1e11 + 1e3 * worst * worst : 0;
     },
     newId: (n) => `x${top + n}`,
   };
@@ -151,4 +152,20 @@ export function habitatGap(habitats: readonly FarmOldSite[]): (key: string, p: P
     return [k, { x: own.reduce((t, h) => t + h.x, 0) / own.length, y: own.reduce((t, h) => t + h.y, 0) / own.length }];
   }));
   return (key, p) => dist(p, home.get(key)!) - Math.min(...[...home.values()].map((c) => dist(p, c))) - FARM_PICK.habitatSlackPx;
+}
+
+/**
+ * (G6.95 รอบ 3) ฝูงของแมพว่าง: วางตาม wildPackInput · ชนิดที่มีตัวเกินถิ่น (habitatGap > 0 เพราะช่องในถิ่นไม่พอกับจำนวนกลุ่ม) ฝูงใหญ่ขึ้นทีละ 1
+ * (ไม่เกิน maxSize) แล้ววางใหม่ จนไม่มีตัวเกินถิ่นหรือขยายไม่ได้แล้ว · ไม่สุ่ม
+ */
+export function planWildPacks(world: { width: number; height: number }, edge: PackPlanInput["edge"], open: (p: Point) => boolean, seeds: readonly CrowdSite[], habitats: readonly FarmOldSite[], low: Point, roads: readonly RoadLine[], rules: PackRules = FARM_PACK_RULES): Pack[] {
+  const outside = habitatGap(habitats);
+  const grow = new Map<string, number>();
+  for (;;) {
+    const input = wildPackInput(world, edge, open, seeds, habitats, low, roads, rules, grow);
+    const packs = planPacks(input);
+    const far = [...new Set(packMembers(packs).filter((m) => outside(m.key, m) > 0).map((m) => m.key))].filter((k) => input.anchorSize!(k) < (rules.maxSize ?? 5));
+    if (!far.length) return packs;
+    for (const k of far) grow.set(k, (grow.get(k) ?? 0) + 1);
+  }
 }

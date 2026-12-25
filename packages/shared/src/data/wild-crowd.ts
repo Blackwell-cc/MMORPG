@@ -1908,18 +1908,20 @@ export const WILD_CROWD: Readonly<Record<string, WildCrowdMap>> = {
     habitats: WILDWOOD_HABITATS, sites: WILDWOOD_SITES,
     paths: WILDWOOD_PATHS, patches: { every: 1100, radius: 330 },
   },
-  "thunder-plateau-01": {
+  // (G6.95 รอบ 3) จัดฝูงแล้ว: จุดเดิม 106 จุดเป็น seeds
+  "thunder-plateau-01": packedWild("thunder-plateau-01", {
     band: [27, 32], entrance: "tower-pass", low: { x: 3568, y: 584 },
     rules: { ...FARM_BASE_RULES, edge: { top: 300, bottom: 330, side: 330 } },
     spotsPerMonster: 86,
     habitats: THUNDER_HABITATS, sites: THUNDER_SITES,
-  },
-  "embercliff-flats-01": {
+  }),
+  // (G6.95 รอบ 3) จัดฝูงแล้ว: จุดเดิม 98 จุดเป็น seeds
+  "embercliff-flats-01": packedWild("embercliff-flats-01", {
     band: [30, 35], entrance: "thunder-east", low: { x: 6913, y: 2070 },
     rules: { ...FARM_BASE_RULES, edge: { top: 330, bottom: 380, side: 380 } },
     spotsPerMonster: 91,
     habitats: EMBER_HABITATS, sites: EMBER_SITES,
-  },
+  }),
   "ironwhorl-quarry-01": {
     band: [32, 37], entrance: "storm-road", low: { x: 1900, y: 1100 },
     rules: { ...FARM_BASE_RULES, edge: { top: 330, bottom: 380, side: 380 } },

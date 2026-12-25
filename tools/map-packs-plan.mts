@@ -25,7 +25,7 @@ export async function packedMapIds(kind?: "farm" | "wild"): Promise<string[]> {
 /** ฝูงของแมพนี้ (คำนวณใหม่จากแผนที่ ถนน และจุดเดิม) · reports = openReports(mapId, 20) ที่คำนวณไว้แล้ว (การทดสอบใช้ซ้ำ) */
 export async function planMapPacks(mapId: string, reports: OpenReport[] = openReports(mapId, 20)) {
   const { planPacks } = await import("../packages/shared/src/data/field-packs.ts");
-  const { farmPackInput, wildPackInput } = await import("../packages/shared/src/data/farm-packs.ts");
+  const { farmPackInput, planWildPacks } = await import("../packages/shared/src/data/farm-packs.ts");
   const { FARM_CROWD } = await import("../packages/shared/src/data/farm-crowd.ts");
   const { WILD_CROWD } = await import("../packages/shared/src/data/wild-crowd.ts");
   const { FIELD_ROADS } = await import("../packages/shared/src/data/field-roads.ts");
@@ -45,7 +45,7 @@ export async function planMapPacks(mapId: string, reports: OpenReport[] = openRe
   const wild = WILD_CROWD[mapId];
   if (wild) {
     const seeds = wild.seeds ?? wild.sites;
-    return { packs: planPacks(wildPackInput(world, wild.rules.edge, open, seeds, wild.habitats, wild.low, FIELD_ROADS[mapId]!)), old: seeds };
+    return { packs: planWildPacks(world, wild.rules.edge, open, seeds, wild.habitats, wild.low, FIELD_ROADS[mapId]!), old: seeds };
   }
   const farm = FARM_CROWD[mapId]!;
   const live = reports.find((r) => r.set === "live")!;

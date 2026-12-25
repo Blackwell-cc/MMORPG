@@ -74,7 +74,8 @@ test("แมพว่าง: ชนิดที่มีอยู่ ค่า�
   for (const { layout } of MAPS) {
     const map = WILD_CROWD[layout.id]!;
     const [lo, hi] = map.band;
-    assert.ok(map.sites.length >= 90 && map.sites.length <= FARM_MAX_PER_MAP, `${layout.id} ${map.sites.length} ตัว`);
+    // (G6.95 รอบ 3) แมพที่จัดฝูงแล้วใช้เพดานฝูง 150 แบบแมพฟาร์มที่จัดฝูง (จำนวนตามความหนาแน่นป่าโพรงไม้ ตรวจใน farm-packs.test.ts)
+    assert.ok(map.sites.length >= 90 && map.sites.length <= (map.packed ? FARM_PACK_RULES.limit : FARM_MAX_PER_MAP), `${layout.id} ${map.sites.length} ตัว`);
     const plans = wildCrowdPlans(layout.id);
     assert.equal(plans.length, map.sites.length);
     // (G6.95 รอบ 3) แมพที่จัดฝูงแล้วเดินเล่นไม่เกิน FARM_PACK_WANDER · ค่าอื่นเท่าเดิม
