@@ -346,8 +346,9 @@ test("G7.106 ตัวละครเดิมที่เปลี่ยนอ�
   for (const key of Object.keys(ids)) await s.save.loadOrCreatePlayer(key, key);
   assert.deepEqual(await hands(s, ids["empty-archer"]!), [["right-hand", ITEM.acornBow]]);
   assert.equal(await owned(s, ids["armed-archer"]!, ITEM.acornBow), 1);
-  assert.equal(armReceipts(saves.file, ids["armed-archer"]!), 0);
-  assert.equal(armReceipts(saves.file, ids["old-warrior"]!), 0);
+  // (G7.122) ชุดอาชีพย้อนหลังออกใบรับอาวุธไปด้วย ธนูที่ถืออยู่ไม่ซ้ำ และรอบหน้ามือว่างก็ไม่ได้เพิ่ม
+  assert.equal(armReceipts(saves.file, ids["armed-archer"]!), 1);
+  assert.equal(armReceipts(saves.file, ids["old-warrior"]!), 1);
 });
 
 test("G7.106 ตัวละครเดิมที่มือถือของอาชีพอื่นอยู่: อาวุธเข้ากระเป๋า · กระเป๋าเต็ม = รอเข้าเกมครั้งหน้า", async (t) => {

@@ -8,14 +8,14 @@ import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { migrate, SCHEMA_VERSION } from "../../src/persistence/schema.ts";
-import { CLASS_ARM_REWARD, STARTER_ARMS_REWARD, STARTER_POTIONS_REWARD } from "../../src/persistence/sqlite-backend.ts";
+import { CLASS_ARM_REWARD, CLASS_KIT_REWARD, CLASS_SKILLS_REWARD, STARTER_ARMS_REWARD, STARTER_POTIONS_REWARD } from "../../src/persistence/sqlite-backend.ts";
 import { killRewardId, killRewardRoom, roomClosed, roomOpened, roomRewardsInUse } from "../../src/persistence/room-rewards.ts";
 import { startRewardSweeper, type RewardPruner, type RewardSweeperOptions } from "../../src/persistence/reward-sweeper.ts";
 import { tempSaves } from "./temp-save.ts";
 
 const GRACE = 60_000;
 /** One-time receipts that live in applied_rewards today (starter kits, playtest start, novice lab). */
-const ONE_TIME = ["starter-kit:novice-b:v1", STARTER_ARMS_REWARD, CLASS_ARM_REWARD, STARTER_POTIONS_REWARD];
+const ONE_TIME = ["starter-kit:novice-b:v1", STARTER_ARMS_REWARD, CLASS_ARM_REWARD, STARTER_POTIONS_REWARD, CLASS_KIT_REWARD, CLASS_SKILLS_REWARD];
 
 function rewardIds(file: string, playerId: string): string[] {
   const raw = new DatabaseSync(file, { readOnly: true });

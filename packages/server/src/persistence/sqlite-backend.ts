@@ -45,7 +45,7 @@ export const STARTER_ARMS_REWARD = "starter-kit:novice-arms:v1";
 export const CLASS_ARM_REWARD = "starter-kit:class-arm:v1";
 /** (G7.116) Receipt of the one-time starter potions. */
 export const STARTER_POTIONS_REWARD = "starter-kit:potions:v1";
-/** (G7.120) Receipt of the class kit (weapon, off-hand, hat, shirt, pants) worn at the class change, once per character. */
+/** (G7.120) Receipt of the class kit (weapon, off-hand, hat, shirt, pants), once per character: worn at the class change, or (G7.122) in the bag at the next login of an older class character. */
 export const CLASS_KIT_REWARD = "starter-kit:class-kit:v1";
 /**
  * (G5.92) Receipt: this character's first-class skills start from 0. Written at the class change, or once at login
@@ -281,6 +281,7 @@ class SqliteSaveBackend implements SaveBackend {
         const job=this.#q.jobOf.get(playerId);
         if(job)this.#classArm(playerId,str(job,"job_id"),now);
         this.#starterPotions(playerId,now);
+        if(job)this.#lateClassKit(playerId,str(job,"job_id"),now);
       }
       return found?toProgress(found):{ playerId, name, level: 1, exp: 0 };
     });
@@ -390,6 +391,23 @@ class SqliteSaveBackend implements SaveBackend {
       this.#q.insertEquipped.run(playerId,p.slot,randomUUID(),p.id,0,now,now,null);
     }
     if(plan.hat)this.#q.insertStack.run(randomUUID(),playerId,plan.hat,1,now,null);
+  }
+
+  /**
+   * (G7.122 เจ้าของสั่ง 26 ธ.ค. 2026) ตัวที่เปลี่ยนอาชีพก่อน G7.120: ชุดอาชีพและหมวกลงกระเป๋าครั้งเดียวตอนเข้าเกม ไม่ถอดหรือสวมแทนของที่ใส่อยู่
+   * ใบรับเดียวกับชุดตอนเปลี่ยนอาชีพ จึงได้ทางใดทางหนึ่งเท่านั้น · ได้ธนูหรือคทาเดี่ยว (G7.106) ไปแล้ว หรือสวมของชนิดเดียวกันอยู่ ไม่ให้ชิ้นนั้นซ้ำ
+   * กระเป๋าไม่พอทั้งชุด = รอเข้าเกมรอบหน้า ไม่มีใบรับ · ไม่ขึ้นรุ่นเซฟ
+   */
+  #lateClassKit(playerId:string,jobId:string,now:number):void{
+    const plan=this.#classKitPlan(playerId,jobId);
+    if(!plan)return;
+    const armed=!!this.#db.prepare("SELECT 1 FROM applied_rewards WHERE player_id=? AND reward_id=?").get(playerId,CLASS_ARM_REWARD);
+    const items=plan.pieces.filter(p=>!(armed&&p.id===CLASS_ARMS[jobId])&&!(p.worn&&str(p.worn,"item_type_id")===p.id)).map(p=>p.id);
+    if(plan.hat)items.push(plan.hat);
+    if(int(this.#q.countStacks.get(playerId)!,"n")+items.length>BAG_MAX_STACKS)return;
+    if(!Number(this.#q.insertReward.run(playerId,CLASS_KIT_REWARD,0,now).changes))return;
+    this.#q.insertReward.run(playerId,CLASS_ARM_REWARD,0,now);
+    for(const id of items)this.#q.insertStack.run(randomUUID(),playerId,id,1,now,null);
   }
 
   /** (G7.107) Starter sword and shield worn in a hand that the class `jobId` cannot hold. Warrior keeps both. */

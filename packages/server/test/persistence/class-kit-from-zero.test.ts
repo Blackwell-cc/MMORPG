@@ -5,7 +5,7 @@
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { CLASS_KIT_HATS, CLASS_KITS, ITEM } from "@upclass/shared/data/items.ts";
+import { CLASS_ARMS, CLASS_KIT_HATS, CLASS_KITS, ITEM } from "@upclass/shared/data/items.ts";
 import { allowsEquipment, equipmentOf } from "@upclass/shared/data/equipment.ts";
 import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 import { FREE_RANKS_BEFORE_G592, GROWTH, SKILLS } from "@upclass/shared/data/growth.ts";
@@ -170,3 +170,56 @@ for (const job of ["warrior", "archer", "mage"] as const) {
     }
   });
 }
+
+/** ตัวที่เปลี่ยนอาชีพก่อน G7.120: มีอาชีพแล้ว ไม่มีใบรับชุด · armed = ได้ธนูหรือคทาเดี่ยว (G7.106) ไปแล้ว */
+function oldClass(file: string, playerId: string, job: string, armed: boolean) {
+  sql(file, (db) => {
+    db.prepare("UPDATE players SET job_id=?, job_level=2, level=12 WHERE player_id=?").run(job, playerId);
+    if (armed) db.prepare("INSERT OR IGNORE INTO applied_rewards (player_id, reward_id, exp_gained, applied_at) VALUES (?,?,0,1)").run(playerId, CLASS_ARM_REWARD);
+  });
+}
+
+for (const job of ["warrior", "archer", "mage"] as const) {
+  test(`G7.122 ${job} ที่เปลี่ยนอาชีพไปก่อนแล้ว: ชุดและหมวกลงกระเป๋าครั้งเดียวตอนเข้าเกม ของที่สวมไม่ถูกแตะ`, async (t) => {
+    setNoviceMode(true);
+    const saves = tempSaves(t);
+    let s = saves.open();
+    const playerId = await novice10(s, "late-" + job);
+    const wornBefore = await worn(s, playerId), bagBefore = await bagIds(s, playerId);
+    oldClass(saves.file, playerId, job, job !== "warrior");
+    await s.save.close();
+    s = saves.open();
+    await Promise.all([1, 2, 3].map(() => s.save.loadOrCreatePlayer("late-" + job, "Ten")));
+    // ธนูและคทาได้ไปแล้วตาม G7.106 จึงไม่ซ้ำ · Warrior ได้ดาบด้วย
+    const due = [...CLASS_KITS[job]!.map(([, id]) => id).filter((id) => id !== CLASS_ARMS[job]), CLASS_KIT_HATS[job]!];
+    assert.equal(due.length, job === "warrior" ? 5 : 4);
+    assert.deepEqual(await bagIds(s, playerId), [...bagBefore, ...due].sort());
+    assert.deepEqual(await worn(s, playerId), wornBefore, "ของที่สวมอยู่เท่าเดิม");
+    for (const r of [CLASS_KIT_REWARD, CLASS_ARM_REWARD]) assert.equal(receipt(saves.file, playerId, r), 1, r);
+    // ขายหรือทิ้งแล้วเข้าใหม่ไม่ได้อีก
+    sql(saves.file, (db) => db.prepare("DELETE FROM item_stacks WHERE player_id=?").run(playerId));
+    await s.save.close();
+    s = saves.open();
+    await s.save.loadOrCreatePlayer("late-" + job, "Ten");
+    assert.deepEqual(await bagIds(s, playerId), []);
+  });
+}
+
+test("G7.122 กระเป๋าไม่พอทั้งชุด: ไม่ให้บางชิ้น ไม่มีใบรับ เข้าเกมรอบที่มีที่ว่างจึงได้ · Novice ไม่ได้", async (t) => {
+  setNoviceMode(true);
+  const saves = tempSaves(t);
+  const s = saves.open();
+  const playerId = await novice10(s, "late-full");
+  await s.save.loadOrCreatePlayer("late-full", "Ten");
+  assert.equal(receipt(saves.file, playerId, CLASS_KIT_REWARD), 0, "Novice ไม่ได้ชุด");
+  oldClass(saves.file, playerId, "archer", true);
+  for (let i = (await s.save.getInventory(playerId)).length; i < BAG_MAX_STACKS - 3; i++) await give(s, playerId, ITEM.leatherCap, "fill-" + i);
+  const full = await bagIds(s, playerId);
+  await s.save.loadOrCreatePlayer("late-full", "Ten");
+  assert.deepEqual(await bagIds(s, playerId), full);
+  assert.equal(receipt(saves.file, playerId, CLASS_KIT_REWARD), 0);
+  sql(saves.file, (db) => db.prepare("DELETE FROM item_stacks WHERE stack_id=(SELECT stack_id FROM item_stacks WHERE player_id=? AND item_type_id=? LIMIT 1)").run(playerId, ITEM.leatherCap));
+  await s.save.loadOrCreatePlayer("late-full", "Ten");
+  assert.equal((await s.save.getInventory(playerId)).length, BAG_MAX_STACKS);
+  assert.equal(receipt(saves.file, playerId, CLASS_KIT_REWARD), 1);
+});

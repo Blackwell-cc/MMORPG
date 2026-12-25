@@ -5,7 +5,7 @@
 // - ดาบโล่เริ่มต้น: STARTER_ARMS (persistence/sqlite-backend.ts #starterArms ตอนเข้าเกมในโหมด Novice)
 // - ยาเริ่มเกม: STARTER_POTIONS (persistence/sqlite-backend.ts #starterPotions ตอนเข้าเกมในโหมด Novice ครั้งเดียว)
 // - อาวุธตอนเปลี่ยนอาชีพ: CLASS_ARMS (persistence/sqlite-backend.ts #classArm ตัวที่เปลี่ยนอาชีพก่อน G7.120)
-// - ชุดตอนเปลี่ยนอาชีพ: CLASS_KITS (persistence/sqlite-backend.ts #classKit · G7.120 อาวุธ มือรอง เสื้อ กางเกง) และหมวก CLASS_KIT_HATS
+// - ชุดตอนเปลี่ยนอาชีพ: CLASS_KITS (persistence/sqlite-backend.ts #giveClassKit · G7.120 อาวุธ มือรอง เสื้อ กางเกง) และหมวก CLASS_KIT_HATS · ตัวที่เปลี่ยนก่อนหน้านั้นได้ลงกระเป๋าตอนเข้าเกม (#lateClassKit G7.122)
 // - รายงานตัวที่กิลด์ (จบบทสอน): TUTORIAL_COMPLETION_REWARD (tutorial/tutorial-service.ts step:report-guild)
 // - เควสหลัก: MAIN_QUEST_DATA reward.items (main-quest/main-quest-service.ts submit)
 // ไม่นับ: ชุดเริ่มเล่นทดสอบ (playtest.ts เฉพาะเครื่องทดสอบ) ซื้อคืน คลัง และของที่ย้ายจากเซฟเก่า (เป็นของเดิมของผู้เล่น)
