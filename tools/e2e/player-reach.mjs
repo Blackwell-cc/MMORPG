@@ -11,10 +11,14 @@
 //   ผ่าน = ไม่มีข้อผิดพลาดหรือ console.error · สถานะ A B C หลัง 300 เฟรมเท่ากัน · ภาพ B เฟรมแรกที่เห็นในรอบ 2 เท่ารอบ 1 ช่องเดิม:
 //   ต่างเกิน 1/255 ไม่เกิน 16 px ต่อเฟรม และต่างไม่เกิน 16/255 (ท่าผิดจะต่างเป็นพัน px) · มือใหม่กับนักรบได้ 0 px ทุกรอบ
 //   นักธนูกับนักเวทมีจุดต่างเองไม่กี่ px แม้วาดทุกเฟรม (รอบ 3 และ A ก็ต่าง ขึ้นลงเองแต่ละรอบ: นักธนูถึง 7 px, นักเวท 5 px สูงสุด 9/255)
-// crowd: ผู้เล่น 8 และ 30 คน ส่วนใหญ่นอกกล้อง วิ่งและตี · CPU ช้าลง --rate เท่า · สลับปิด/เปิด (world.cullPlayers) ปิด เปิด
+// crowd: ผู้เล่น 8 และ 30 คน ส่วนใหญ่นอกกล้อง วิ่งและตี · CPU ช้าลง --rate เท่า · สลับปิด/เปิด (world.cullPlayers) ตาม --order (ค่าตั้งต้น ปิด เปิด เปิด ปิด)
 //   ผล: ช่วงห่างเฟรม (เฉลี่ย p95) เวลางาน Chrome ต่อเฟรม และจำนวนตัวที่วาดต่อเฟรม
-// ใช้: node tools/e2e/player-reach.mjs --out <โฟลเดอร์> [--only reach,twins,crowd] [--rate 4] [--seconds 6] [--size 1366x768] [--dpr 1] [--headed]
-// ไม่แตะเกมจริง · exit 0 = ผ่านทุกข้อที่ตรวจ · 1 = มีกรอบเกิน BODY_REACH หรือแฝดไม่เท่ากัน · 2 = เตรียมไม่ได้
+// edge (G18.92): ทุกอาชีพ ยืนเลยระยะเอื้อมที่ขอบกล้องทดลองทั้งสี่ด้านแล้วตีเข้าหากล้องทุกท่า · แสงเลเวลอัป · เดินข้ามขอบขณะตี (จากซ้าย จากล่าง)
+//   A วาดทุกเฟรม · B ใช้กฎคัดของเกม (playersOutside) · B ถูกข้าม = ภาพ A ในกล้องต้องว่าง · B วาด = ภาพช่อง B ตรงรอบอ้างอิง (B วาดทุกเฟรม เวลาเดิม) ทุก px
+// profile (G18.92): ตัวอย่าง CPU ของ V8 ระหว่าง 30 คน (ในกล้อง 5) CPU ×--rate ข้ามการวาดเปิดและปิด · กลุ่มของ frame-groups.mjs และเวลารวมของฟังก์ชันหลักต่อเฟรม
+// reach วัด Archer/Mage หลังภาพโหลดครบ · สกิล 8 ทิศ · แสงเลเวลอัปด้วยตัววาดชุด loot ที่ผูกกับตัวจด · แต่ละหมวดเทียบระยะที่เกมใช้ (สกิล = STRIKE เลเวลอัป = LEVEL_UP)
+// ใช้: node tools/e2e/player-reach.mjs --out <โฟลเดอร์> [--only reach,twins,edge,crowd,profile] [--classes novice,warrior,archer,mage] [--rate 4] [--seconds 6] [--order off,on,on,off] [--profile-seconds 15] [--profile-cull on,off] [--size 1366x768] [--dpr 1] [--headed]
+// ไม่แตะเกมจริง · exit 0 = ผ่านทุกข้อที่ตรวจ · 1 = มีกรอบเกินระยะที่เกมใช้ ภาพโผล่ที่ขอบกล้อง หรือแฝดไม่เท่ากัน · 2 = เตรียมไม่ได้
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
@@ -300,6 +304,7 @@ const TRACKER = `(() => {
 const MEASURE = `(async () => {
   const im = (p) => import(p);
   const [warriorMod, strikes, reach, units, novice] = await Promise.all([im("/src/art/world/warrior.ts"), im("/src/art/world/warrior-strikes.ts"), im("/src/art/world/player-reach.ts"), im("/src/art/world/units.ts"), im("/src/art/world/novice-fx.ts")]);
+  const painters = await im("/src/art/world/codex/painters.js");
   const w = __upclass.scene.world, img = w.img;
   const me = [...w.players.values()].find((p) => p.isSelf);
   if (!img || !me) return { error: "ยังไม่มีภาพหรือตัวละคร" };
@@ -337,6 +342,7 @@ const MEASURE = `(async () => {
       } catch (e) { errors.push(cat + ": " + String(e?.message ?? e).slice(0, 160)); T.take(); }
     }
   }
+  const ANGLES = [0, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4, Math.PI, (-3 * Math.PI) / 4, -Math.PI / 2, -Math.PI / 4];
   const act = (p, moveId, start, extra = {}) => p.startAction(warriorMod.makeAction({ moveId, kind: moveId === "warrior.basic" ? "basic" : "skill", angle: extra.angle ?? 0, startAt: start, own: false, ...extra }));
   const BITS = [0, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65535, 4 | 8, 16 | 32 | 64 | 128, 1 | 2 | 4 | 8];
   const HAIR = [undefined, "M01:3:0", "M04:2:0", "M07:5:0", "M08:9:0", "F01:1:0", "F04:2:0", "F05:3:0", "F07:4:0", "F09:6:0"];
@@ -367,17 +373,38 @@ const MEASURE = `(async () => {
   for (const look of [{ bits: 0 }, { bits: 4 | 8 }, { bits: 65535, hair: "M07:5:0" }, { bits: 1 | 2, novice: true }]) {
     for (const [moveId, def] of [...strikes.STRIKES, ...(look.novice ? strikes.NOVICE_STRIKES : [])]) {
       const { p, sprite } = make(look);
-      for (const angle of [0, Math.PI, 1.2]) { const s = t0 + 30 + 2 * angle; act(p, moveId, s, { angle }); frames("strike:" + def.id, p, s, s + def.durationS + 0.3, 1 / 30); }
+      // (G18.92) 8 ทิศ ทุก 1/60 วิ (ท่ายาวสุดของทุกอาชีพที่ใช้สกิลกับตัว: นักรบและมือใหม่)
+      ANGLES.forEach((angle, i) => { const s = t0 + 30 + 2 * i; act(p, moveId, s, { angle }); frames("strike:" + def.id, p, s, s + def.durationS + 0.3, 1 / 60); });
       sprite.destroy();
     }
     if (look.novice) { const { p, sprite } = make(look); const s = t0 + 40; act(p, "warrior.skill1", s); frames("noviceSlash", p, s, s + 1.2, 1 / 30); sprite.destroy(); }
   }
   // แสงเลเวลอัป (วาดเสมอช่วงนี้: วัดไว้เป็นข้อมูล)
-  { const { p, sprite } = probe(); const s = t0 + 50; p.levelUpAt = s; frames("levelUp", p, s, s + 1.6, 1 / 20); sprite.destroy(); }
+  // (G18.92) ตัววาดชุด loot ของโลกผูกกับ canvas จริง (แสง ประกาย เศษแสง ตัวอักษรไม่ผ่าน T): วัดด้วยชุดที่ผูกกับ T
+  // เฉพาะส่วนหลังตัวที่ drawWarrior วาด (ส่วนหน้าวาดแยกให้ทุกคนเสมอ) · ทั้งแบบปกติและแบบสงบ ทุก 1/240 วิ ตลอดช่วงที่ยังวาด
+  {
+    const { p, sprite } = probe();
+    for (const calm of [false, true]) {
+      const loot = painters.makeLootPainters(T, { checked: calm });
+      for (let t = painters.SKY_START; t <= reach.LEVEL_UP_PAINT_S + 1e-9; t += 1 / 240) {
+        try { painters.paintAscension(T, { x: p.x, y: p.y }, t, false, calm, loot); keep("levelUp", T.take(), p); } catch (e) { errors.push("levelUp: " + String(e?.message ?? e).slice(0, 160)); T.take(); }
+      }
+    }
+    sprite.destroy();
+  }
   // นักธนู: ปีก วงไฟ ร่ายทุกท่า · นักเวท: ยืน วิ่ง ร่าย
   const monster = [...w.monsters.values()][0];
   const ranged = [];
   for (const job of ["archer", "mage"]) for (const bits of [0, 4 | 8, 65535]) ranged.push({ job, bits });
+  // (G18.92) ชุดท่าและภาพของ Archer/Mage โหลดตอนตั้งอาชีพครั้งแรก: รอให้พร้อมก่อนวัด (รอบก่อนวัดได้ภาพว่าง ไม่มีหมวดนี้เลย)
+  for (const r of ranged) {
+    const { p, sprite } = probe((s, p) => { p.setGear(r.bits); if (r.job === "archer") s.setArcherTrial(true, 6000, 6000, 3); else s.setMageTrial(true); });
+    w.drawWarrior(T, img, p, t0, false); T.take();
+    sprite.destroy();
+  }
+  for (let i = 0; i < 150 && !(w.archer.ready() && w.mage.ready()); i++) await sleep(100);
+  if (!(w.archer.ready() && w.mage.ready())) errors.push("ภาพ Archer/Mage ยังไม่พร้อม");
+  await sleep(1500);
   for (const r of ranged) {
     const { p, sprite } = probe((s, p) => { p.setGear(r.bits); if (r.job === "archer") s.setArcherTrial(true, 6000, 6000, 3); else s.setMageTrial(true); s.setForgeGlow(9); s.setRootShield?.(6000, 40); });
     const cat = r.job;
@@ -399,7 +426,7 @@ const MEASURE = `(async () => {
   globalThis.Path2D = OrigPath;
   const r1 = (v) => Math.round(v * 10) / 10;
   const result = Object.fromEntries(Object.entries(out).map(([k, v]) => [k, { left: r1(v.left), right: r1(v.right), up: r1(v.up), down: r1(v.down), frames: v.frames }]));
-  return { result, body: reach.BODY_REACH, unit: units.UNIT, errors: [...new Set(errors)].slice(0, 20) };
+  return { result, body: reach.BODY_REACH, strike: reach.reachOf({ self: false, levelUpAge: 99, strike: true }), levelUp: reach.reachOf({ self: false, levelUpAge: 0, strike: false }), unit: units.UNIT, errors: [...new Set(errors)].slice(0, 20) };
 })()`;
 
 
@@ -591,6 +618,214 @@ const TWINS = `(async () => {
   return { results, errors: [...new Set(errors)].slice(0, 30) };
 })()`;
 
+/**
+ * (G18.92) ในหน้าเกม: ผู้เล่นยืนหรือเดินตีที่ขอบกล้องทดลอง ทุกอาชีพ ทุกท่า ทุกขอบ (ซ้าย ขวา บน ล่าง) แสงเลเวลอัป และเดินข้ามขอบขณะตี
+ * แฝด A วาดทุกเฟรม · แฝด B ใช้กฎคัดของเกมเอง (world.playersOutside กับกล้องทดลอง) · ทั้งคู่วาดลง canvas เดียว คนละช่อง ตัดภาพที่ขอบกล้อง
+ * เฟรมที่ B ถูกข้าม: ภาพของ A ในกล้องต้องว่าง (ถ้าระยะเอื้อมสั้นไป ภาพจะโผล่เข้ามาตรงนี้) · เฟรมที่ B วาด: ภาพ B เท่ากับ A
+ * ผ่าน = ต่างเกิน 1/255 ไม่เกิน 16 px ต่อเฟรม และไม่เกิน 16/255 (กฎเดียวกับแฝด)
+ */
+const EDGE = `(async () => {
+  const [nullMod, painters, reach, units, strikes] = await Promise.all([import("/src/art/world/null-canvas.ts"), import("/src/art/world/codex/painters.js"), import("/src/art/world/player-reach.ts"), import("/src/art/world/units.ts"), import("/src/art/world/warrior-strikes.ts")]);
+  const NULL = nullMod.NULL_CTX, U = units.UNIT, D = units.toDemo;
+  const w = __upclass.scene.world, img = w.img;
+  const me = [...w.players.values()].find((p) => p.isSelf);
+  const real = [...w.monsters.values()][0];
+  if (!img || !me) return { error: "ยังไม่มีภาพหรือตัวละคร" };
+  const errors = [];
+  const origError = console.error;
+  console.error = (...a) => { errors.push("console.error: " + a.map((x) => String(x?.message ?? x)).join(" ").slice(0, 200)); origError.apply(console, a); };
+  const onError = (e) => errors.push("error: " + String(e.message ?? e).slice(0, 200));
+  window.addEventListener("error", onError);
+  const realNow = performance.now;
+  let clock = realNow.call(performance);
+  const k = devicePixelRatio * __upclass.scene.cameras.main.zoom;
+  // กล้องทดลอง (พิกเซลโลก) ห่างจากกล้องจริงและผู้เล่นจริง · ช่องละขนาดกล้องบนจอ
+  const view = { x: Math.round(me.wx + 5000), y: Math.round(me.wy - 200), width: 640, height: 400 };
+  // ช่องห่างกัน GAP px: ขอบภาพที่ฟุ้งข้ามรอยต่อ (ลายเส้นขอบนุ่ม) ไม่ตกลงช่องข้าง
+  const RW = Math.ceil(view.width * k), RH = Math.ceil(view.height * k), GAP = 24, OX = RW + GAP;
+  const cv = document.createElement("canvas"); cv.width = RW + OX; cv.height = RH;
+  const cs = cv.getContext("2d", { willReadFrequently: true });
+  const L = D(view.x), R = D(view.x + view.width), T = D(view.y), B = D(view.y + view.height), MX = (L + R) / 2, MY = (T + B) / 2;
+  // ช่อง i: พิกัดเดโม → พิกเซลแบบจอเกม (1 เดโม = UNIT พิกเซลโลก) · ตัดภาพที่ขอบกล้อง · ลำดับวาดเหมือน world.render (รอยดาบ รากไม้ ตัว รากไม้ด้านหน้า)
+  const paintAt = (p, now, i) => {
+    cs.save();
+    cs.setTransform(1, 0, 0, 1, 0, 0);
+    cs.beginPath(); cs.rect(i * OX, 0, RW, RH); cs.clip();
+    cs.setTransform(k * U, 0, 0, k * U, i * OX - view.x * k, -view.y * k);
+    if (p.samples.length) painters.paintBlade(cs, p.samples, now, p.action?.kind === "skill", false, p.action?.combo ?? 0);
+    w.roots.player(cs, p, now, false, false);
+    w.drawWarrior(cs, img, p, now, false);
+    w.roots.player(cs, p, now, false, true);
+    cs.restore();
+  };
+  const STRIKE_IDS = [...strikes.STRIKES.keys()], NOVICE_IDS = [...strikes.NOVICE_STRIKES.keys()];
+  const isStrike = (moveId, novice) => STRIKE_IDS.includes(moveId) || (novice && NOVICE_IDS.includes(moveId));
+  const CLASSES = {
+    novice: { setup: (s) => { s.setNovice(true); s.setStarterOutfit(true); s.setGear(undefined); }, novice: true, moves: ["warrior.basic", "novice.slash", ...NOVICE_IDS], cross: NOVICE_IDS[0] ?? "novice.slash", ranged: false },
+    warrior: { setup: (s) => { s.setNovice(false); s.setForgeGlow(9); }, moves: ["warrior.basic", ...STRIKE_IDS], cross: "warrior.storm", ranged: false },
+    archer: { setup: (s) => { s.setNovice(false); s.setArcherTrial(true, 6000, 6000, 3); s.setRootShield(4000, 30); s.setForgeGlow(9); }, moves: ["archer.basic", "archer.volley", "archer.pierce", "archer.brand", "archer.seed", "archer.thorns", "archer.rain", "archer.tempest"], cross: "archer.pierce", ranged: true },
+    mage: { setup: (s) => { s.setNovice(false); s.setMageTrial(true); s.setForgeGlow(9); }, moves: ["mage.basic"], cross: "mage.basic", ranged: true },
+  };
+  const ONLY = ${JSON.stringify(opt("classes", ""))};
+  if (ONLY) for (const key of Object.keys(CLASSES)) if (!ONLY.split(",").includes(key)) delete CLASSES[key];
+  const body = reach.BODY_REACH;
+  const strikeReach = reach.reachOf({ self: false, levelUpAge: 99, strike: true });
+  const lightReach = reach.reachOf({ self: false, levelUpAge: 0, strike: false });
+  // เท้า (เดโม) ห่างขอบ gap เลยระยะเอื้อม r · ท่าหันเข้าหากล้อง
+  const EDGES = {
+    left: (r, gap) => ({ x: L - r.side - gap, y: MY, angle: 0 }),
+    right: (r, gap) => ({ x: R + r.side + gap, y: MY, angle: Math.PI }),
+    top: (r, gap) => ({ x: MX, y: T - r.down - gap, angle: Math.PI / 2 }),
+    bottom: (r, gap) => ({ x: MX, y: B + r.up + gap, angle: -Math.PI / 2 }),
+  };
+  // เป้าของ Archer/Mage กลางกล้องทดลอง (มอนในเครื่อง ไม่ผ่านเซิร์ฟเวอร์)
+  // แสงเลเวลอัปวาดส่วนหนึ่ง (แสงฟุ้ง ดาว เศษแสง ตัวอักษร) ผ่านชุด loot ที่ผูกกับ canvas ของโลก: ระหว่างตรวจผูกชุดใหม่กับ canvas ทดลอง
+  const lootBefore = w.loot;
+  w.loot = painters.makeLootPainters(cs, { checked: matchMedia("(prefers-reduced-motion: reduce)").matches });
+  const mob = w.createMonster({ id: "edge-mob", typeId: real?.typeId ?? "leaf-slime" });
+  mob.setPosition(MX * U, MY * U); mob.setHp?.(100, 100);
+  let n = 0;
+  const act = (cls, sprites, views, ids, moveId, angle) => sprites.forEach((s, i) => {
+    const p = views[i], id = ids[i];
+    try {
+      if (cls.ranged) w.rangedCast({ actorId: id, targetId: "edge-mob", moveId, actionId: id + "-cast-" + (++n), startedAt: 0, resolvesAt: 450, kind: moveId.endsWith(".basic") ? "basic" : "skill", mageRank: 3, angle }, 0);
+      else w.playSwing({ actorId: id, moveId, kind: moveId.endsWith(".basic") ? "basic" : "skill", angle, own: false, from: { x: p.wx, y: p.wy }, durationMs: 500, reach: 80, arc: 1, ...(moveId.endsWith(".basic") ? { comboIndex: 0 } : {}) });
+    } catch (e) { errors.push(moveId + ": " + String(e?.message ?? e).slice(0, 160)); }
+  });
+  const results = {}, images = {};
+  // ภาพทั้งช่องเป็นเลขย่อ (FNV-1a 32 บิตทุกไบต์): เทียบรอบอ้างอิงกับรอบจริงแบบตรงทุก px
+  const hashOf = (d) => { let h = 2166136261; for (let i = 0; i < d.length; i++) h = Math.imul(h ^ d[i], 16777619); return h >>> 0; };
+  // ต่างแบบที่เห็นบนจอ (สีคูณความทึบแล้ว 0–255) · b ไม่มี = เทียบกับว่าง · getImageData คืนสีหารความทึบ เศษปัดที่ความทึบต่ำจึงดูใหญ่เกินจริง
+  const seen = (a, b) => {
+    let over = 0, max = 0;
+    for (let i = 0; i < a.length; i += 4) {
+      const aa = a[i + 3], ba = b ? b[i + 3] : 0;
+      let m = Math.abs(aa - ba);
+      for (let j = 0; j < 3; j++) { const d = Math.abs((a[i + j] * aa - (b ? b[i + j] * ba : 0)) / 255); if (d > m) m = d; }
+      if (m > 1) over++;
+      if (m > max) max = m;
+    }
+    return { over, max: Math.round(max) };
+  };
+  // หนึ่งรอบของหนึ่งแบบ: ref ไม่มี = รอบอ้างอิง (B วาดทุกเฟรม เก็บเลขย่อของช่อง B ในเฟรมที่เกมจะวาด) · ref มี = รอบจริง (B ใช้กฎคัดของเกม)
+  // --edge-self: รอบจริงก็วาด B ทุกเฟรม (ตรวจตัวเทสต์เอง: ต้องตรงรอบอ้างอิงทุกเฟรม)
+  const SELF = ${JSON.stringify(flag("edge-self"))};
+  const pass = (cname, cls, sname, sc, start, ref, tag) => {
+    const ids = ["A", "B"].map((t) => "edge" + t + "-" + tag + "-" + cname + "-" + sname);
+    const sprites = ids.map((id) => w.createPlayer({ id, isSelf: false }));
+    const views = ids.map((id) => w.players.get(id));
+    // ยืนที่จุดเริ่มก่อน 2 วิ (ไม่นับเป็นกำลังเดิน)
+    clock = start - 2000;
+    const p0 = sc.pos(0);
+    sprites.forEach((s) => { cls.setup(s); s.setLabel("Edge", 5); s.setHp(100, 100); s.setPosition(p0.x * U, p0.y * U); });
+    const out = { frames: sc.frames, hidden: 0, shown: 0, leakPx: 0, leakMax: 0, mismatch: 0, missPx: 0, missMax: 0, overPx: 0, overMax: 0, worst: -1, ok: true };
+    const hashes = [];
+    for (let f = 0; f < sc.frames; f++) {
+      clock = start + (f * 1000) / 60;
+      const now = clock / 1000;
+      const pos = sc.pos(f);
+      if (f > 0 && sc.moving) sprites.forEach((s) => s.setPosition(pos.x * U, pos.y * U));
+      sc.events?.(f, sprites, views, ids, now);
+      let hidden = false;
+      try {
+        hidden = w.playersOutside(view, now).has(views[1]);
+        cs.setTransform(1, 0, 0, 1, 0, 0);
+        cs.clearRect(0, 0, cv.width, RH);
+        paintAt(views[0], now, 0);
+        if (hidden && ref && !SELF) w.drawWarrior(NULL, img, views[1], now, false);
+        else paintAt(views[1], now, 1);
+      } catch (e) { errors.push(cname + " " + sname + " f" + f + ": " + String(e?.message ?? e).slice(0, 160)); }
+      if (!ref) {
+        if (!hidden) { const data = cs.getImageData(OX, 0, RW, RH).data; hashes[f] = { hash: hashOf(data), data }; }
+        continue;
+      }
+      const da = cs.getImageData(0, 0, RW, RH).data;
+      let bad = false;
+      if (hidden) {
+        // เกมข้าม B: ภาพของ A ในกล้องต้องว่าง (ถ้าระยะเอื้อมสั้นไป ภาพจะโผล่ตรงนี้)
+        const leak = seen(da);
+        out.hidden++; out.leakPx = Math.max(out.leakPx, leak.over); out.leakMax = Math.max(out.leakMax, leak.max);
+        bad = leak.over > 0;
+      } else {
+        // เกมวาด B: ภาพช่อง B ต้องตรงกับรอบอ้างอิงที่ B วาดทุกเฟรมทุก px (ตำแหน่งเดียวกัน เวลาเดียวกัน)
+        const db = cs.getImageData(OX, 0, RW, RH).data;
+        out.shown++;
+        // ไม่ตรงทุก px: วัดว่าต่างจากรอบอ้างอิงที่ตำแหน่งเดียวกันแค่ไหนบนจอ (สองรอบที่วาดเหมือนกันทุกอย่างก็ต่างกันได้ไม่กี่ px: ดู --edge-self)
+        if (!ref[f]) { out.mismatch++; bad = true; }
+        else if (hashOf(db) !== ref[f].hash) {
+          const miss = seen(db, ref[f].data);
+          out.mismatch++; out.missPx = Math.max(out.missPx, miss.over); out.missMax = Math.max(out.missMax, miss.max);
+          bad = miss.over > 16 || miss.max > 16;
+        }
+        const vsA = seen(da, db);
+        out.overPx = Math.max(out.overPx, vsA.over); out.overMax = Math.max(out.overMax, vsA.max);
+      }
+      if (bad && out.ok) {
+        out.ok = false; out.worst = f;
+        if (Object.keys(images).filter((key) => key.startsWith(cname + ":")).length < 12) images[cname + ":" + sname] = { name: cname, scenario: sname, frame: f, hidden, url: cv.toDataURL("image/png") };
+      }
+    }
+    sprites.forEach((s) => s.destroy());
+    return { out, hashes };
+  };
+  const run = (cname, cls, sname, sc) => {
+    const start = clock;
+    // รอบอุ่น (ภาพที่อบหรือเก็บไว้ตอนใช้ครั้งแรก) → รอบอ้างอิง → รอบจริง · ทั้งสามรอบเริ่มจากเวลาเดียวกัน
+    pass(cname, cls, sname, sc, start, null, "warm");
+    const { hashes } = pass(cname, cls, sname, sc, start, null, "ref");
+    const { out } = pass(cname, cls, sname, sc, start, hashes, "run");
+    hashes.length = 0;
+    clock = start + (sc.frames * 1000) / 60 + 3000;
+    return out;
+  };
+  // อุ่นภาพทุกอาชีพ (ชุด ปีก เวท) แล้วรอโหลด
+  for (const [name, cls] of Object.entries(CLASSES)) {
+    const s = w.createPlayer({ id: "edge-warm-" + name, isSelf: false });
+    cls.setup(s); s.setPosition(me.wx + 40, me.wy);
+    const p = w.players.get("edge-warm-" + name);
+    paintAt(p, clock / 1000, 0);
+    s.destroy();
+  }
+  for (let i = 0; i < 150 && !(w.archer.ready() && w.mage.ready()); i++) await new Promise((r) => setTimeout(r, 100));
+  await new Promise((r) => setTimeout(r, 3000));
+  clock = realNow.call(performance);
+  try {
+    performance.now = () => clock;
+    for (const [cname, cls] of Object.entries(CLASSES)) {
+      const list = (results[cname] = {});
+      // 1) ยืนนิ่ง เลยระยะตัว 2 หน่วย ทุกขอบ
+      for (const [e, at] of Object.entries(EDGES)) list["idle:" + e] = run(cname, cls, "idle-" + e, { frames: 40, pos: () => at(body, 2) });
+      // 2) ทุกท่า ทุกขอบ: ยืนเลยระยะที่เกมใช้ระหว่างท่านั้น 2 หน่วย ตีเข้าหากล้อง
+      for (const moveId of cls.moves) {
+        const strike = !cls.ranged && isStrike(moveId, cls.novice);
+        const r = strike ? strikeReach : body;
+        const dur = strike ? (strikes.STRIKES.get(moveId) ?? strikes.NOVICE_STRIKES.get(moveId))?.durationS ?? 1.2 : 1.4;
+        for (const [e, at] of Object.entries(EDGES)) {
+          const pos = at(r, 2);
+          list[moveId + ":" + e] = run(cname, cls, moveId + "-" + e, { frames: Math.ceil((dur + 0.4) * 60), pos: () => pos, events: (f, s, v, ids) => { if (f === 2) act(cls, s, v, ids, moveId, pos.angle); } });
+        }
+      }
+      // 3) แสงเลเวลอัป ทุกขอบ
+      for (const [e, at] of Object.entries(EDGES)) {
+        const pos = at(lightReach, 2);
+        list["levelUp:" + e] = run(cname, cls, "levelUp-" + e, { frames: 100, pos: () => pos, events: (f, s, v) => { if (f === 2) v.forEach((p) => (p.levelUpAt = clock / 1000)); } });
+      }
+      // 4) เดินข้ามขอบขณะตี: จากซ้ายเข้ากล้อง และจากล่างขึ้นมา (ท่าที่เอื้อมไกลสุดของอาชีพ ซ้ำทุก 40 เฟรม) · จากล่างมีเลเวลอัปกลางทาง
+      const sx = L - strikeReach.side - 260, ex = L + 40;
+      list["cross:left"] = run(cname, cls, "cross-left", { frames: 160, moving: true, pos: (f) => ({ x: sx + ((ex - sx) * f) / 159, y: MY }), events: (f, s, v, ids) => { if (f % 40 === 2) act(cls, s, v, ids, cls.cross, 0); } });
+      const sy = B + lightReach.up + 80, ey = B - 30;
+      list["cross:bottom"] = run(cname, cls, "cross-bottom", { frames: 200, moving: true, pos: (f) => ({ x: MX, y: sy + ((ey - sy) * f) / 199 }), events: (f, s, v, ids) => { if (f % 40 === 2) act(cls, s, v, ids, cls.cross, -Math.PI / 2); if (f === 120) v.forEach((p) => (p.levelUpAt = clock / 1000)); } });
+    }
+  } finally {
+    performance.now = realNow;
+    console.error = origError;
+    window.removeEventListener("error", onError);
+    mob.destroy();
+    w.loot = lootBefore;
+  }
+  return { results, images, view, self: SELF, reach: { body, strike: strikeReach, levelUp: lightReach }, errors: [...new Set(errors)].slice(0, 30) };
+})()`;
+
 /** ในหน้าเกม: ผู้เล่นทดลอง n คน (inside คนในกล้อง ที่เหลือนอกกล้อง) วิ่งไปมาและตีทุก 1.5 วิ · ตัวขับวิ่งทุกเฟรม */
 const CROWD_SETUP = (n, inside) => `(() => {
   const w = __upclass.scene.world, view = __upclass.scene.cameras.main.worldView;
@@ -644,8 +879,9 @@ const CROWD_MEASURE = (ms) => `(async () => {
 })()`;
 
 async function main() {
-  const only = new Set(opt("only", "reach,twins,crowd").split(","));
+  const only = new Set(opt("only", "reach,twins,edge,crowd,profile").split(","));
   const RATE = Number(opt("rate", "4")), SECONDS = Number(opt("seconds", "6"));
+  const ORDER = opt("order", "off,on,on,off").split(",").map((x) => x === "on");
   const health = await fetch("http://127.0.0.1:8097/health").then((r) => r.status, () => "ไม่ตอบ");
   log(`เกมจริง /health: ${health} (อ่านอย่างเดียว)`);
   fs.mkdirSync(OUT, { recursive: true });
@@ -664,15 +900,21 @@ async function main() {
       const r = m.result?.value;
       if (r?.error) throw new Error(r.error);
       result.reach = r;
-      const always = (cat) => cat === "levelUp" || cat.startsWith("strike:");
+      // (G18.92) สกิลที่วาดกับตัวเทียบ STRIKE_REACH รวมตัว · แสงเลเวลอัปเทียบ LEVEL_UP_REACH รวมตัว · ที่เหลือเทียบ BODY_REACH
+      const limitOf = (cat) => (cat.startsWith("strike:") ? r.strike : cat === "levelUp" ? r.levelUp : r.body);
+      const limitName = (cat) => (cat.startsWith("strike:") ? "STRIKE" : cat === "levelUp" ? "LEVEL_UP" : "BODY");
       const side = (v) => Math.max(v.left, v.right);
       for (const [cat, v] of Object.entries(r.result).sort()) {
-        const fits = side(v) <= r.body.side && v.up <= r.body.up && v.down <= r.body.down;
-        if (!fits && !always(cat)) failed++;
+        const lim = limitOf(cat);
+        const fits = side(v) <= lim.side && v.up <= lim.up && v.down <= lim.down;
+        if (!fits) failed++;
         const world = (d) => Math.round(d * r.unit);
-        log(`${cat.padEnd(18)} ซ้าย ${v.left} ขวา ${v.right} บน ${v.up} ล่าง ${v.down} (เดโม) = ข้าง ${world(side(v))} บน ${world(v.up)} ล่าง ${world(v.down)} px โลก · ${v.frames} เฟรม ${fits ? "อยู่ในขอบ" : always(cat) ? "เกินขอบ (หมวดนี้วาดเสมอ)" : "เกินขอบ"}`);
+        const room = Math.min(lim.side - side(v), lim.up - v.up, lim.down - v.down);
+        log(`${cat.padEnd(18)} ซ้าย ${v.left} ขวา ${v.right} บน ${v.up} ล่าง ${v.down} (เดโม) = ข้าง ${world(side(v))} บน ${world(v.up)} ล่าง ${world(v.down)} px โลก · ${v.frames} เฟรม · ${fits ? `อยู่ใน ${limitName(cat)} (เหลือ ${r1(room)})` : `เกิน ${limitName(cat)} ${r1(-room)}`}`);
       }
-      log(`BODY_REACH ข้าง ${r.body.side} บน ${r.body.up} ล่าง ${r.body.down} (เดโม) = ${Math.round(r.body.side * r.unit)} / ${Math.round(r.body.up * r.unit)} / ${Math.round(r.body.down * r.unit)} px โลก`);
+      for (const [name, lim] of [["BODY_REACH", r.body], ["STRIKE (รวมตัว)", r.strike], ["LEVEL_UP (รวมตัว)", r.levelUp]]) log(`${name} ข้าง ${lim.side} บน ${lim.up} ล่าง ${lim.down} (เดโม) = ${Math.round(lim.side * r.unit)} / ${Math.round(lim.up * r.unit)} / ${Math.round(lim.down * r.unit)} px โลก`);
+      const missing = ["archer:idle", "archer:cast", "mage:idle", "mage:cast", "levelUp"].filter((cat) => !r.result[cat]);
+      if (missing.length) { failed++; log(`ไม่ได้วัด: ${missing.join(" ")}`); }
       if (r.errors.length) log(`ข้อผิดพลาดระหว่างวัด: ${r.errors.join(" | ")}`);
     }
     if (only.has("twins")) {
@@ -697,6 +939,32 @@ async function main() {
       }
       if (r.errors.length) { failed++; log(`ข้อผิดพลาด: ${r.errors.join(" | ")}`); } else log("ไม่มีข้อผิดพลาดหรือ console.error");
     }
+    if (only.has("edge")) {
+      const m = await br.page.send("Runtime.evaluate", { expression: EDGE, returnByValue: true, awaitPromise: true }, 900_000);
+      if (m.exceptionDetails) throw new Error(m.exceptionDetails.exception?.description ?? m.exceptionDetails.text);
+      const r = m.result?.value;
+      if (r?.error) throw new Error(r.error);
+      for (const im of Object.values(r.images ?? {})) {
+        const name = im.name;
+        const file = path.join(OUT, `edge-${name}-${im.scenario}-f${im.frame}.png`);
+        fs.writeFileSync(file, Buffer.from(String(im.url).replace(/^data:image\/png;base64,/, ""), "base64"));
+        log(`ภาพขอบกล้อง ${name} ${im.scenario} เฟรม ${im.frame} (${im.hidden ? "B ถูกข้าม: ช่อง A ต้องว่าง" : "B วาด: ช่อง A | ช่อง B"}) ${file}`);
+      }
+      delete r.images;
+      result.edge = r;
+      log(`ขอบกล้อง${r.self ? " (ตรวจตัวเทสต์: B วาดทุกเฟรมทั้งสองรอบ)" : ""}: กล้องทดลอง ${r.view.width}x${r.view.height} px โลก · ระยะ (เดโม) ตัว ${JSON.stringify(r.reach.body)} สกิล ${JSON.stringify(r.reach.strike)} เลเวลอัป ${JSON.stringify(r.reach.levelUp)}`);
+      for (const [name, list] of Object.entries(r.results)) {
+        const all = Object.entries(list);
+        const bad = all.filter(([, v]) => !v.ok);
+        const top = (key) => Math.max(0, ...all.map(([, v]) => v[key]));
+        const sum = (key) => all.reduce((s, [, v]) => s + v[key], 0);
+        const crossed = all.filter(([k]) => k.startsWith("cross:")).every(([, v]) => v.hidden > 0 && v.shown > 0);
+        if (bad.length || !crossed) failed++;
+        log(`${name.padEnd(8)} ${all.length} แบบ · เฟรมที่ B ถูกข้าม ${sum("hidden")} (ภาพ A โผล่ในกล้องมากสุด ${top("leakPx")} px ${top("leakMax")}/255) · เฟรมที่ B วาด ${sum("shown")} ภาพ B ตรงรอบอ้างอิงทุก px ${sum("shown") - sum("mismatch")}/${sum("shown")} ที่เหลือต่างมากสุด ${top("missPx")} px ${top("missMax")}/255 (ข้อมูล: B เทียบ A คนละช่อง มากสุด ${top("overPx")} px ${top("overMax")}/255) · เดินข้ามขอบ ${crossed ? "มีทั้งข้ามและวาด" : "ไม่ครบ"} · ${bad.length ? "ไม่ผ่าน " + bad.map(([k, v]) => `${k} f${v.worst}`).join(" ") : "ผ่าน"}`);
+        for (const [k, v] of all.filter(([key]) => key.startsWith("cross:"))) log(`${name.padEnd(8)}   ${k} ข้าม ${v.hidden} วาด ${v.shown} · โผล่ ${v.leakPx} px · ตรงรอบอ้างอิง ${v.shown - v.mismatch}/${v.shown} (ที่เหลือ ${v.missPx} px ${v.missMax}/255) · B เทียบ A ${v.overPx} px ${v.overMax}/255`);
+      }
+      if (r.errors.length) { failed++; log(`ข้อผิดพลาด: ${r.errors.join(" | ")}`); } else log("ไม่มีข้อผิดพลาดหรือ console.error");
+    }
     if (only.has("crowd")) {
       result.crowd = [];
       await br.page.send("Performance.enable");
@@ -704,7 +972,8 @@ async function main() {
         await br.page.eval(CROWD_SETUP(n, inside));
         await sleep(3000);
         await br.page.send("Emulation.setCPUThrottlingRate", { rate: RATE });
-        for (const cull of [false, true, false, true]) {
+        // (G18.92) ลำดับสลับ ปิด เปิด เปิด ปิด (ABBA): ค่าที่ไหลตามเวลาหักล้างกัน · --order เปลี่ยนได้
+        for (const cull of ORDER) {
           await br.page.eval(`(__upclass.scene.world.cullPlayers = ${cull}, true)`);
           await sleep(1000);
           const before = await br.page.send("Performance.getMetrics");
@@ -719,6 +988,80 @@ async function main() {
         await br.page.send("Emulation.setCPUThrottlingRate", { rate: 1 });
         await br.page.eval("(globalThis.__crowd?.stop(), true)");
       }
+    }
+    if (only.has("profile")) {
+      // (G18.92) ตัวอย่าง CPU ของ V8 ระหว่างผู้เล่น 30 คน (ในกล้อง 5) CPU ×RATE: จัดกลุ่มด้วย frame-groups.mjs (กลุ่มเดียวกับ slow-laptop.mjs)
+      // และเวลารวมของฟังก์ชันหลักต่อเฟรม (รวมทุกอย่างที่มันเรียก) · ไฟล์ .cpuprofile เก็บไว้ใน --out
+      const { groupProfile, codePath } = await import("./frame-groups.mjs");
+      const KEYS = [
+        ["drawWarrior (ทุกผู้เล่น ทางวาดตัว)", /art\/world\/world\.ts$/, "drawWarrior"],
+        ["ArcherArt.draw", /art\/world\/archer-art\.ts$/, "draw"],
+        ["MageArt.draw", /art\/world\/mage-art\.ts$/, "draw"],
+        ["warrior-rig draw", /art\/world\/warrior-rig\.ts$/, "draw"],
+        ["ป้ายชื่อ drawNameplates", /art\/world\/world\.ts$/, "drawNameplates"],
+        ["การหลบกันของป้าย stackPlates", /logic\/nameplates\.ts$/, "stackPlates"],
+        ["ป้ายมอน layoutMonsterLabels", /art\/world\/world\.ts$/, "layoutMonsterLabels"],
+        ["คัดผู้เล่น playersOutside", /art\/world\/world\.ts$/, "playersOutside"],
+        ["แสงเลเวลอัป drawLevelUp", /art\/world\/world\.ts$/, "drawLevelUp"],
+        ["เวลาท่า emitActionEffects", /art\/world\/world\.ts$/, "emitActionEffects"],
+        ["WarriorView.tick", /art\/world\/warrior\.ts$/, "tick"],
+        ["world.render ทั้งหมด", /art\/world\/world\.ts$/, "render"],
+      ].map(([label, re, fn]) => ({ label, re, fn }));
+      const inclusive = (profile, frames) => {
+        const nodes = new Map(profile.nodes.map((x) => [x.id, x]));
+        const parent = new Map();
+        for (const x of profile.nodes) for (const c of x.children ?? []) parent.set(c, x.id);
+        const memo = new Map();
+        const labelsOf = (id) => {
+          let hit = memo.get(id);
+          if (hit) return hit;
+          const set = new Set();
+          for (let cur = id; cur !== undefined; cur = parent.get(cur)) {
+            const f = nodes.get(cur).callFrame, p = codePath(f.url);
+            for (const key of KEYS) if (key.fn === f.functionName && key.re.test(p)) set.add(key.label);
+          }
+          memo.set(id, (hit = [...set]));
+          return hit;
+        };
+        const deltas = profile.timeDeltas ?? [];
+        const typical = [...deltas].filter((d) => d > 0).sort((a, b) => a - b)[Math.floor(deltas.length / 2)] ?? 500;
+        const sum = new Map(KEYS.map((key) => [key.label, 0]));
+        for (let i = 0; i < profile.samples.length; i++) {
+          const us = deltas[i + 1] > 0 ? deltas[i + 1] : typical;
+          for (const label of labelsOf(profile.samples[i])) sum.set(label, sum.get(label) + us);
+        }
+        return [...sum].map(([label, us]) => ({ label, msPerFrame: Math.round((us / 1000 / Math.max(1, frames)) * 100) / 100 }));
+      };
+      result.profile = [];
+      await br.page.send("Performance.enable");
+      await br.page.send("Profiler.enable");
+      const PS = Number(opt("profile-seconds", "15"));
+      const CULLS = opt("profile-cull", "on,off").split(",").map((x) => x === "on");
+      await br.page.eval(CROWD_SETUP(30, 5));
+      await sleep(3000);
+      await br.page.send("Emulation.setCPUThrottlingRate", { rate: RATE });
+      for (const cull of CULLS) {
+        await br.page.eval(`(__upclass.scene.world.cullPlayers = ${cull}, true)`);
+        await sleep(1500);
+        await br.page.send("Profiler.setSamplingInterval", { interval: 500 });
+        await br.page.send("Profiler.start");
+        const before = await br.page.send("Performance.getMetrics");
+        const r = await br.page.eval(CROWD_MEASURE(PS * 1000));
+        const after = await br.page.send("Performance.getMetrics");
+        const prof = (await br.page.send("Profiler.stop", {}, 120_000)).profile;
+        const metric = (mm, name) => mm.metrics.find((x) => x.name === name)?.value ?? 0;
+        const taskMs = ((metric(after, "TaskDuration") - metric(before, "TaskDuration")) * 1000) / Math.max(1, r.frames);
+        const g = groupProfile(prof, { frames: Math.max(1, r.frames), top: 25 });
+        const keys = inclusive(prof, r.frames);
+        fs.writeFileSync(path.join(OUT, `crowd-30-${cull ? "on" : "off"}.cpuprofile`), JSON.stringify(prof));
+        result.profile.push({ players: 30, inside: 5, cull, rate: RATE, ...r, taskMsPerFrame: Math.round(taskMs * 100) / 100, busyMsPerFrame: g.busyMsPerFrame, idleMsPerFrame: g.idleMsPerFrame, groups: g.groups, keys, topFns: g.topFns, nativeTop: g.nativeTop, worldLines: g.worldLines, samples: g.samples, intervalUs: g.intervalUs });
+        log(`โปรไฟล์ 30 คน ข้ามการวาด ${cull ? "เปิด" : "ปิด"} · CPU ×${RATE}: ${r.frames} เฟรม · งาน Chrome ${Math.round(taskMs * 100) / 100} ms/เฟรม · เธรดหลักไม่ว่าง ${g.busyMsPerFrame} ms/เฟรม · ตัวที่วาด ${r.paintedMean}`);
+        log(`  กลุ่ม (ms/เฟรม): ${g.groups.map((x) => `${x.group} ${x.msPerFrame}`).join(" · ")}`);
+        log(`  ฟังก์ชันหลัก (รวมที่เรียกต่อ): ${keys.map((x) => `${x.label} ${x.msPerFrame}`).join(" · ")}`);
+        log(`  อันดับฟังก์ชัน: ${g.topFns.slice(0, 12).map((x) => `${x.fn} ${x.path.split("/").pop()}:${x.line} ${x.msPerFrame}`).join(" · ")}`);
+      }
+      await br.page.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+      await br.page.eval("(globalThis.__crowd?.stop(), true)");
     }
     result.pageErrors = br.page.errors.slice(0, 10);
     if (result.pageErrors.length) log(`ข้อผิดพลาดของหน้า: ${result.pageErrors.join(" | ")}`);
