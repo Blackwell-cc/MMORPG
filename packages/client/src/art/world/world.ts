@@ -19,7 +19,7 @@ import { getMove } from "@upclass/shared/data/moves.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { DropGlowPainter, dropGlowTier, type DropTier } from "./drop-glow.ts";
 import { drawElement, monsterCaption, monsterLevelCaption, monsterNameColor } from "./monster-mark.ts";
-import { LABEL_LAYOUT, MonsterLabelLayout, feetLines, type LabelBox, type LabelCandidate, type LabelMode, type LabelPlace } from "../../logic/monster-labels.ts";
+import { LABEL_LAYOUT, MonsterLabelLayout, labelLines, type LabelBox, type LabelCandidate, type LabelMode, type LabelPlace } from "../../logic/monster-labels.ts";
 import { NUMBER_MAX_LIFT, NUMBER_RISE, liveNumberBox, numberKeepOutBoxes, numberSides, placeNumber, type NumberBox } from "../../logic/number-lift.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { MoonRipples } from "./paint-moon.ts";
@@ -2431,7 +2431,8 @@ export class ArtWorld implements WorldRenderer {
     const step = (20 / UNIT) * s + gap;
     for (const c of cands) {
       const low = feet.get(c.id) ?? (stunned.has(c.id) ? c.y + step : undefined);
-      if (low !== undefined) c.lines = feetLines(c.x, low, c.pinned ? c.full : c.short, c.h, bodies, gap, step, FEET_LINES);
+      // (G15.46) ตัวที่เล็ง/ชี้ลงใต้เท้าผู้เล่นได้ · ตัวอื่นอยู่ใต้เท้าตัวเองเท่านั้น (ไม่งั้นยืนใต้เท้าผู้เล่นแบบไม่มีเจ้าของ)
+      if (low !== undefined) c.lines = labelLines(c, low, bodies, gap, step, FEET_LINES);
     }
     return this.labelLayout.place(cands, reserved.concat(bodies), now, {
       gap: LABEL_LAYOUT.gapPx * px,
