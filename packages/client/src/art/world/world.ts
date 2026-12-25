@@ -119,7 +119,7 @@ import { displaySettings } from "../../logic/display-settings.ts";
 import { TH } from "../../logic/text-th.ts";
 import { itemWorldArt } from "../ui/item-art.ts";
 import { outfitReady } from "./outfit-layers.ts";
-import { NULL_CTX } from "./null-canvas.ts";
+import { NULL_CTX, isNullCanvas } from "./null-canvas.ts";
 import { boxOutside, outsideView, reachOf, type ViewRect } from "./player-reach.ts";
 
 /** (ลูกทีม ค รอบ 12) ภาพของตก V93 ที่โหลดแล้ว ตามรหัสไอเทม · ความสูงตัววุ้นเดิมของ loot.mjs ที่ s = 1 (y −18 ถึง 16) */
@@ -2160,6 +2160,8 @@ export class ArtWorld implements WorldRenderer {
     // เดโมนับเวลาจากมอนตาย ฟ้าเริ่มที่ SKY_START เราเริ่มนับเมื่อเซิร์ฟเวอร์ยืนยันเลเวลอัป
     const t = now - p.levelUpAt + SKY_START;
     if (t > 1.5) return;
+    // (G18.92) ผู้เล่นนอกจอ (canvas เปล่า): ตัววาดชุด loot ผูกกับ canvas ของโลก จะวาดลงจอจริงผิดที่ · แสงนี้ไม่มีสถานะ ข้ามได้ทั้งหมด
+    if (isNullCanvas(ctx)) return;
     const { glow, star, poly, label } = this.loot;
     paintAscension(ctx, { x: p.x, y: p.y }, t, front, CALM, { glow, star, poly, label });
   }
