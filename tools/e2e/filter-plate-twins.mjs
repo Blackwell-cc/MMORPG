@@ -5,6 +5,9 @@
 //   อาวุธ +9 (แสงอาวุธ lighter) · ถ่ายที่ แสงขาวตอนโดน สะดุ้ง สะดุ้งกลางท่าตี (ริบบิ้น lighter) เลือดหมด กำลังล้ม นอนอยู่
 // ผล: ต่อภาพ จำนวนพิกเซลที่ต่างเกิน 1/255 และ 16/255 ค่าต่างสูงสุดและตำแหน่ง ของ A↔B (ผลของแผ่น) และ A↔C (ตัวควบคุม)
 //   ไฟล์ <out>/<อาชีพ>-<ท่า>-{old,new}.png · -diff.png (ต่าง ×8) · -zoom6.png (เก่า | ใหม่ | ต่าง ×8 รอบจุดต่างสูงสุด ขยาย 6 เท่า)
+// --lie 10: ผู้เล่นนักรบ +9 นอนล้มข้างตัวเราในจอ เกมวาดเองตามปกติ · สลับ เดิม แผ่น แผ่น เดิม ช่องละ 10 วิ (trace ทุกช่อง)
+//   ผล: saveLayer ต่อเฟรม เวลางานเธรดการ์ดจอ (CrGpuMain) และเธรดหลักของหน้าต่อวินาที ช่วงห่างเฟรม (เฉลี่ย p95 สูงสุด)
+// แผ่นที่ต้องวางก่อนเพราะชิ้น lighter: twins.txt คอลัมน์ "แผ่น/เฟรม" = วางแผ่นกี่ครั้ง (ชิ้นที่วาดตรงกี่ชิ้น) ในเฟรมที่ถ่าย และมากสุดทั้งช่วง
 // ใช้: เปิด Vite และเซิร์ฟเวอร์ทดสอบ (--playtest) เองก่อน แล้ว
 //   node tools/e2e/filter-plate-twins.mjs --client http://localhost:5231 --port 2735 --out <โฟลเดอร์> [--classes novice,warrior] [--dpr 1]
 // ไม่แตะเกมจริง · exit 0 = วาดได้ทุกภาพไม่มีข้อผิดพลาด (ตัวเลขต่างให้คนดู) · 2 = เตรียมไม่ได้
@@ -13,6 +16,7 @@ import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
+import { startTrace, stopTrace } from "./frame-trace.mjs";
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {
@@ -131,7 +135,9 @@ const TWINS = (classes) => `(async () => {
   const ranged = (name) => name === "archer" || name === "mage";
   // เฟรม (60 ต่อวิ) ที่ถ่าย · โดนตีที่ 20 และ 44 (กลางท่าตีที่ 40) · เลือดหมด 80 · ล้ม 90
   const SHOTS = { flash: 21, flinch: 27, "swing-flash": 45, "swing-flinch": 52, hp0: 84, falling: 96, down: 150 };
+  let last = null, most = 0;
   const paint = (p, now, slot) => {
+    const b0 = slot === 1 ? { ...plate.plateStats } : null;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, slot * CW, 0);
     ctx.fillStyle = "#5d7f3c"; ctx.fillRect(0, 0, CW, CH);
@@ -140,6 +146,7 @@ const TWINS = (classes) => `(async () => {
     plate.plateMode.on = slot === 1;
     try { w.drawWarrior(ctx, img, p, now, false); } finally { plate.plateMode.on = true; }
     ctx.restore();
+    if (b0) { last = { uses: plate.plateStats.uses - b0.uses, flushes: plate.plateStats.flushes - b0.flushes, direct: plate.plateStats.direct - b0.direct }; most = Math.max(most, last.flushes); }
   };
   const stat = (a, b) => {
     let over1 = 0, over16 = 0, max = 0, at = 0;
@@ -171,7 +178,7 @@ const TWINS = (classes) => `(async () => {
       const swing = () => all((s, p, id) => ranged(name)
         ? w.rangedCast({ actorId: id, targetId: monster?.id, moveId: name + ".basic", actionId: id + "-cast", startedAt: 0, resolvesAt: 450, kind: "basic", mageRank: 3, angle: 0.4 }, 0)
         : w.playSwing({ actorId: id, moveId: "warrior.basic", kind: "basic", angle: 0.4, own: false, from: { x: p.wx, y: p.wy }, durationMs: 500, reach: 80, arc: 1, comboIndex: 0 }));
-      results[name] = {};
+      results[name] = {}; most = 0;
       for (let f = 0; f <= 150; f++) {
         clock = start + (f * 1000) / 60;
         const now = clock / 1000;
@@ -185,7 +192,7 @@ const TWINS = (classes) => `(async () => {
         const grab = (i) => ctx.getImageData(i * CW, 0, CW, CH).data;
         const a = grab(0), b = grab(1), c = grab(2);
         const ab = stat(a, b), ac = stat(a, c);
-        results[name][shot] = { plate: ab, control: ac };
+        results[name][shot] = { plate: ab, control: ac, flush: last };
         // ภาพ: เก่า ใหม่ ต่าง ×8 · ซูม 6 เท่ารอบจุดต่างสูงสุด (60×60 px)
         const part = (i) => { const c2 = document.createElement("canvas"); c2.width = CW; c2.height = CH; c2.getContext("2d").drawImage(cs, i * CW, 0, CW, CH, 0, 0, CW, CH); return c2; };
         const diff = document.createElement("canvas"); diff.width = CW; diff.height = CH;
@@ -199,6 +206,7 @@ const TWINS = (classes) => `(async () => {
         shots[name + "-" + shot] = { old: part(0).toDataURL(), new: part(1).toDataURL(), diff: diff.toDataURL(), zoom6: zoom.toDataURL() };
       }
       sprites.forEach((s) => s.destroy());
+      results[name].mostFlushes = most;
     }
   } finally {
     performance.now = realNow;
@@ -207,6 +215,43 @@ const TWINS = (classes) => `(async () => {
   const stats = Object.fromEntries(Object.keys(before).map((key) => [key, plate.plateStats[key] - before[key]]));
   return { k, CW, CH, results, shots, errors, plateStats: stats };
 })()`;
+
+/** ผู้เล่นนอนล้มในจอ: ช่องละ seconds วิ เดิม แผ่น แผ่น เดิม · trace ทุกช่อง */
+async function lie(page, debugPort, seconds) {
+  const setup = await page.eval(`(async () => {
+    const plate = await import("/src/art/world/filter-plate.ts");
+    globalThis.__plate = plate;
+    const w = __upclass.scene.world, me = [...w.players.values()].find((p) => p.isSelf);
+    const s = w.createPlayer({ id: "lie-warrior", isSelf: false });
+    s.setNovice(false); s.setForgeGlow(9); s.setLabel("Lie", 5); s.setPosition(me.wx + 90, me.wy + 10); s.setHp(0, 100); s.setLifePose({ kind: "down", elapsedMs: 0 });
+    globalThis.__lieSprite = s;
+    globalThis.__frames = []; const tick = (t) => { __frames.push(t); requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+    return true; })()`);
+  if (!setup) throw new Error("ตั้งผู้เล่นนอนไม่ได้");
+  await sleep(2500);
+  const lines = [`ผู้เล่นนอนล้ม (นักรบ +9) ${seconds} วิต่อช่อง · ลำดับ เดิม แผ่น แผ่น เดิม`, "ช่อง | saveLayer/เฟรม | การ์ดจอ ms/วิ | หลักของหน้า ms/วิ | เฟรม เฉลี่ย p95 สูงสุด (ms) | เฟรม"];
+  for (const [i, on] of [false, true, true, false].entries()) {
+    await page.eval(`(__plate.plateMode.on = ${on}, __frames.length = 0, true)`);
+    await sleep(300);
+    const h = await startTrace(debugPort, ["toplevel", "disabled-by-default-skia", "gpu", "viz"]);
+    await page.eval("(__frames.length = 0, true)");
+    await sleep(seconds * 1000);
+    const frames = await page.eval("__frames.slice()");
+    const ev = await stopTrace(h, 60_000);
+    const names = new Map();
+    for (const e of ev) if (e.ph === "M" && e.name === "thread_name") names.set(e.pid + ":" + e.tid, e.args?.name);
+    const busy = (thread) => ev.filter((e) => e.ph === "X" && e.name === "ThreadControllerImpl::RunTask" && names.get(e.pid + ":" + e.tid) === thread).reduce((a, e) => a + (e.dur ?? 0), 0) / 1000;
+    const layers = ev.filter((e) => e.name === "SkCanvas::saveLayer").length;
+    const gaps = frames.slice(1).map((t, j) => t - frames[j]).sort((a, b) => a - b);
+    const avg = gaps.reduce((a, b) => a + b, 0) / Math.max(1, gaps.length);
+    const p95 = gaps[Math.floor(gaps.length * 0.95)] ?? 0, max = gaps.at(-1) ?? 0;
+    const r1 = (v) => Math.round(v * 10) / 10;
+    lines.push(`${i + 1} ${on ? "แผ่น" : "เดิม"} | ${r1(layers / Math.max(1, frames.length))} | ${r1(busy("CrGpuMain") / seconds)} | ${r1(busy("CrRendererMain") / seconds)} | ${r1(avg)} ${r1(p95)} ${r1(max)} | ${frames.length}`);
+    log(lines.at(-1));
+  }
+  await page.eval("(__plate.plateMode.on = true, __lieSprite.destroy(), true)");
+  return lines;
+}
 
 async function main() {
   const chrome = findChrome();
@@ -244,14 +289,24 @@ async function main() {
     }, 90_000, 300);
     await waitFor("จอโหลดหาย", async () => (await page.read("(() => { const sc = __upclass.scene; return !!sc.arrival || !!sc.transferScreen?.isShown; })()")) === false, 60_000, 150);
     await sleep(1500);
+    const LIE = Number(opt("lie", "0"));
+    if (LIE > 0) {
+      const lines = await lie(page, debugPort, LIE);
+      fs.writeFileSync(path.join(OUT, "lie.txt"), lines.join("\n") + "\n");
+      console.log(lines.join("\n"));
+      if (page.errors.length) code = 1;
+      return;
+    }
     const classes = opt("classes", "novice,warrior,archer,mage").split(",");
     log("ถ่ายภาพคู่", classes.join(" "));
     const r = await page.eval(TWINS(classes), 600_000);
     if (r?.error) throw new Error(r.error);
     for (const [key, set] of Object.entries(r.shots)) for (const [kind, url] of Object.entries(set)) fs.writeFileSync(path.join(OUT, `${key}-${kind}.png`), Buffer.from(url.split(",")[1], "base64"));
-    const lines = [`ภาพคู่แผ่นรอง filter · ซูม×dpr ${r.k} · ช่อง ${r.CW}×${r.CH} px · แผ่น: ${JSON.stringify(r.plateStats)}`, "อาชีพ ท่า | แผ่น (A↔B): ต่าง>1 ต่าง>16 สูงสุด @x,y | ตัวควบคุม (A↔C): ต่าง>1 สูงสุด"];
-    for (const [name, shots] of Object.entries(r.results)) for (const [shot, v] of Object.entries(shots))
-      lines.push(`${name} ${shot} | ${v.plate.over1} ${v.plate.over16} ${v.plate.max} @${v.plate.x},${v.plate.y} | ${v.control.over1} ${v.control.max}`);
+    const lines = [`ภาพคู่แผ่นรอง filter · ซูม×dpr ${r.k} · ช่อง ${r.CW}×${r.CH} px · แผ่น: ${JSON.stringify(r.plateStats)}`, "อาชีพ ท่า | แผ่น/เฟรม (ชิ้นตรง) | แผ่น (A↔B): ต่าง>1 ต่าง>16 สูงสุด @x,y | ตัวควบคุม (A↔C): ต่าง>1 สูงสุด"];
+    for (const [name, shots] of Object.entries(r.results)) for (const [shot, v] of Object.entries(shots)) {
+      if (shot === "mostFlushes") lines.push(`${name}: วางแผ่นมากสุด ${v} ครั้งต่อเฟรม (151 เฟรม)`);
+      else lines.push(`${name} ${shot} | แผ่น/เฟรม ${v.flush?.flushes ?? "-"} (ตรง ${v.flush?.direct ?? "-"}) | ${v.plate.over1} ${v.plate.over16} ${v.plate.max} @${v.plate.x},${v.plate.y} | ${v.control.over1} ${v.control.max}`);
+    }
     const errs = [...r.errors, ...page.errors];
     if (errs.length) (lines.push("ข้อผิดพลาด:"), lines.push(...errs.slice(0, 12)), (code = 1));
     fs.writeFileSync(path.join(OUT, "twins.txt"), lines.join("\n") + "\n");
