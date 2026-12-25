@@ -81,23 +81,25 @@ export function openQuestOffer(host: HTMLElement, data: QuestOffer, action: (() 
     node(text, "span", "", goal.location);
     node(row, "b", "qo-count", goal.count);
   }
-  section(body, journal?.entry.status === "สำเร็จแล้ว" ? "รางวัลของภารกิจ (ตามข้อมูลปัจจุบัน)" : "รางวัลเมื่อส่งเควส");
-  const grid = node(body, "div", "qo-rewards");
   const r = data.reward;
-  if (r.items.length === 2) grid.classList.add("qo-rewards-five");
-  const xp = rewardTile(grid, "+" + r.baseExp, "EXP ตัวละคร");
-  xp.classList.add("qo-exp");
-  xp.textContent = "EXP";
-  const job = rewardTile(grid, "+" + r.jobExp, "EXP อาชีพ");
-  job.classList.add("qo-job");
-  job.textContent = "JOB";
-  const gold = rewardTile(grid, r.coins.toLocaleString("en-US"), "เหรียญ");
-  gold.style.background = "url(" + HUD_ASSETS.icons.url + ") " + iconBackground(ICON.coin) + " / 500% 500% no-repeat";
-  for (const it of r.items) {
-    const badge = rewardTile(grid, `${it.qty} ${consumableOf(it.itemTypeId) ? "ขวด" : "ชิ้น"}`, ITEM_TYPES[it.itemTypeId]!.name);
-    item(badge, it.itemTypeId);
-    // (G7.113 แชมป์ 23 ธ.ค.) ชี้ของรางวัลค้าง = กล่องรายละเอียดชุดเดียวกับกระเป๋า
-    if (badge.parentElement) hoverItem(badge.parentElement, () => ({ itemTypeId: it.itemTypeId, name: ITEM_TYPES[it.itemTypeId]!.name, qty: it.qty }));
+  if (r) {
+    section(body, journal?.entry.status === "สำเร็จแล้ว" ? "รางวัลของภารกิจ (ตามข้อมูลปัจจุบัน)" : "รางวัลเมื่อส่งเควส");
+    const grid = node(body, "div", "qo-rewards");
+    if (r.items.length === 2) grid.classList.add("qo-rewards-five");
+    const xp = rewardTile(grid, "+" + r.baseExp, "EXP ตัวละคร");
+    xp.classList.add("qo-exp");
+    xp.textContent = "EXP";
+    const job = rewardTile(grid, "+" + r.jobExp, "EXP อาชีพ");
+    job.classList.add("qo-job");
+    job.textContent = "JOB";
+    const gold = rewardTile(grid, r.coins.toLocaleString("en-US"), "เหรียญ");
+    gold.style.background = "url(" + HUD_ASSETS.icons.url + ") " + iconBackground(ICON.coin) + " / 500% 500% no-repeat";
+    for (const it of r.items) {
+      const badge = rewardTile(grid, `${it.qty} ${consumableOf(it.itemTypeId) ? "ขวด" : "ชิ้น"}`, ITEM_TYPES[it.itemTypeId]!.name);
+      item(badge, it.itemTypeId);
+      // (G7.113 แชมป์ 23 ธ.ค.) ชี้ของรางวัลค้าง = กล่องรายละเอียดชุดเดียวกับกระเป๋า
+      if (badge.parentElement) hoverItem(badge.parentElement, () => ({ itemTypeId: it.itemTypeId, name: ITEM_TYPES[it.itemTypeId]!.name, qty: it.qty }));
+    }
   }
   const foot = node(modal, "footer", "qo-foot");
   const recipient = node(foot, "span", "qo-return");

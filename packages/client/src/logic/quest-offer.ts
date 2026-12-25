@@ -18,7 +18,8 @@ export interface QuestOffer {
   level: string;
   recipient: string;
   goals: QuestGoal[];
-  reward: {
+  /** (G10.67) ไม่มี = เควสนี้ไม่ให้รางวัล (เลือกเส้นทางอาชีพ) การ์ดไม่แสดงหมวดรางวัล */
+  reward?: {
     baseExp: number;
     jobExp: number;
     coins: number;

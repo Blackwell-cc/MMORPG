@@ -682,7 +682,7 @@ export class FieldScene extends Phaser.Scene {
     });
     // (G16.48) เสียงปุ่ม หน้าต่าง แท็บ ทั้งเกม (ปุ่มในกล่องคุยก็ใช้ตัวนี้)
     this.uiSounds = new UiSounds((k) => this.uiSound(k));
-    this.board = new QuestBoard(host, () => journalEntries(this.tutorial?.flow.event, this.mainQuest?.view, this.tutorial?.tally));
+    this.board = new QuestBoard(host, () => journalEntries(this.tutorial?.flow.event, this.mainQuest?.view, this.tutorial?.tally, this.classPath?.line));
 
     this.transferScreen = new MapLoadingScreen();
     this.naming = new NameControl(host, {
@@ -721,7 +721,8 @@ export class FieldScene extends Phaser.Scene {
       });
       this.tutorial.frame(); // Hold the first prompt until the arrival screen has closed.
     }
-    this.autoWalk.onAutoWalkEnd = why => { if(why !== "arrived")this.pendingMainPoint=undefined; };
+    // (G10.67) นำทางหยุดเองเพราะติดหรือประตูไม่พาไป: บอกเหตุคำเดียวกับการเดินจากแผนที่
+    this.autoWalk.onAutoWalkEnd = why => { if(why !== "arrived")this.pendingMainPoint=undefined; if(why === "blocked")this.hud.notice("เส้นทางถูกกีดขวาง","warn"); };
     this.mainQuest = new MainQuestControl({
       connected:()=>this.link.status==="connected",position:()=>this.selfPos(),mapId:()=>this.mapId,
       walking:()=>this.questNav.isWalking("main"),
@@ -2317,6 +2318,11 @@ export class FieldScene extends Phaser.Scene {
     this.hud.notice("ไปคุยกับครูนาเดียที่ลานฝึกในเมืองก่อน แล้วจึงเลือกอาชีพได้","warn");
     this.classPath?.press();
   }
+  /** (G10.67) ยืนรอประตูอยู่ ตัวเดินตามคลิกหยุดแล้ว จึงไม่มี onStop มาบอกว่าผู้เล่นคุมเอง ล้ม หรือหลุด */
+  private dropGateWalk():void {
+    this.pendingMainPoint=undefined;
+    if(this.autoWalk.waiting)this.autoWalk.stopAutoWalk();
+  }
   private navigateMainQuest(point:MainQuestPoint):void {
     this.talk?.close();
     const me=this.selfPos();if(!me)return;
@@ -3026,6 +3032,7 @@ export class FieldScene extends Phaser.Scene {
 
   private onStatus(status: LinkStatus, detail?: string, canRetry?: boolean): void {
     if (status !== "connected" && status !== "transferring") this.cancelJourney();
+    if (status === "offline" || status === "moved" || status === "stopped") this.dropGateWalk();
     // (G12.15) หลุดแล้วต่อใหม่ภายในราว 2 วินาที AUTO ล่าต่อ · ย้ายห้อง ถูกย้าย หรือเลิกต่อ หยุด "ขาดการเชื่อมต่อ" ทันที
     this.auto.linkStatus(status, performance.now());
     // (ลูกทีม ก รอบ 19) เข้าห้องหมดเวลาติดกัน: ข้อความพร้อมปุ่มลองอีกครั้ง
@@ -3275,12 +3282,14 @@ export class FieldScene extends Phaser.Scene {
     else if (pose.kind !== "alive") this.clickMove.cancel("down", me, now);
     const dialogOpen = !!(this.talk?.isOpen || this.board?.isOpen);
     if (dialogOpen && !this.dialogWasOpen && !this.auto.active) this.clickMove.cancel("dialog", me, now);
+    const talked = dialogOpen && !this.dialogWasOpen;
     this.dialogWasOpen = dialogOpen;
     const click = this.rightClick;
-    if(pressed || tapped || click)this.pendingMainPoint=undefined;
     this.rightClick = undefined;
     const mapClick = this.mapClick;
     this.mapClick = undefined;
+    // (G10.67) คุมเอง เปิดบทพูด หรือล้ม ระหว่างยืนรอประตู: เลิกนำทางทันที
+    if (pressed || tapped || click || mapClick || talked || pose.kind !== "alive") this.dropGateWalk();
     // (G11.2) ขยับเอง = หยุดติดตามสมาชิก · ไม่ขยับ = เดินตามสมาชิกที่ติดตาม (ระบบเดินตามคลิก)
     if (pressed || click || mapClick) {
       this.party.ownMove();

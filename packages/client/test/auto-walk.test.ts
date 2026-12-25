@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import type { MapLink } from "@upclass/shared/data/maps.ts";
 import type { ClickMoveRecord, ClickMoveStop, ClickMoveTarget } from "../src/logic/click-move.ts";
 import { WalkPickup } from "../src/logic/walk-pickup.ts";
-import { AutoWalk, GATE_WAIT_MS, planLeg, type AutoWalkEnd, type AutoWalkHost, type AutoWalkTarget } from "../src/scenes/auto-walk.ts";
+import { AutoWalk, ENTRY_RETRY_MS, ENTRY_WAIT_MS, GATE_EDGE_PX, GATE_WAIT_MS, WAIT_FRAME_CAP_MS, planLeg, type AutoWalkEnd, type AutoWalkHost, type AutoWalkTarget } from "../src/scenes/auto-walk.ts";
 
 const link = (id: string, x: number, y: number, to: string): MapLink => ({ id, label: id, x, y, radius: 50, arrive: { x, y: y + 100 }, to });
 
@@ -70,6 +70,11 @@ function setup(over: Partial<AutoWalkHost> = {}) {
     aw.onClickStop(rec, now);
   };
   return { ...f, aw, ends, stop };
+}
+
+/** เรียก update ทุก 16 ms ตั้งแต่หลัง from ถึง to */
+function frames(aw: AutoWalk, from: number, to: number) {
+  for (let t = from + 16; t <= to; t += 16) aw.update(t);
 }
 
 test("ชนิดเป้าของทีม A (มี x y linkId เพิ่ม) ใช้กับตัวนำทางได้ตรง ๆ", () => {
@@ -145,9 +150,9 @@ test("เป้าคือประตู: ถึงแมพปลายทา
   const b = setup();
   b.aw.startAutoWalk({ kind: "gate", mapId: "town-01", toMapId: "meadow-01" });
   b.stop("arrived", 0);
-  b.aw.update(GATE_WAIT_MS - 1);
+  frames(b.aw, 0, GATE_WAIT_MS - 100);
   assert.equal(b.aw.autoWalking, true);
-  b.aw.update(GATE_WAIT_MS + 1);
+  frames(b.aw, GATE_WAIT_MS - 100, GATE_WAIT_MS + 100);
   assert.deepEqual(b.ends, ["blocked"]);
 });
 
@@ -253,4 +258,128 @@ test("restart mid-walk: the old leg's replaced stop arrives during walk() and do
   f.st.map = "meadow-01";
   aw.update(20);
   assert.deepEqual(ends, ["cancelled", "arrived"]);
+});
+
+// (G10.67) ประตู: จุดหมายต้องไม่หายก่อนห้องย้ายแมพ
+const toMeadow = { kind: "gate", mapId: "town-01", toMapId: "meadow-01" } as const;
+
+test("G10.67 A: the room moves us 3.1 s after we reach the gate, in normal frames or in one long frame: still arrived", () => {
+  for (const longFrame of [false, true]) {
+    const s = setup();
+    s.aw.startAutoWalk(toMeadow);
+    s.stop("arrived", 0);
+    if (longFrame) s.aw.update(3100);
+    else frames(s.aw, 0, 3100);
+    assert.equal(s.aw.waiting, true);
+    assert.deepEqual(s.ends, [], longFrame ? "one long frame" : "normal frames");
+    s.st.map = "meadow-01";
+    s.aw.onMapChanged("meadow-01", 3110);
+    s.aw.update(3116);
+    assert.deepEqual(s.ends, ["arrived"]);
+  }
+  const hang = setup();
+  hang.aw.startAutoWalk(toMeadow);
+  hang.stop("arrived", 0);
+  hang.aw.update(60_000);
+  assert.deepEqual(hang.ends, [], "one frame counts at most WAIT_FRAME_CAP_MS");
+  assert.ok(WAIT_FRAME_CAP_MS < GATE_WAIT_MS);
+});
+
+test("G10.67 B: blocked at the ring edge waits for the room, blocked far from the gate ends at once", () => {
+  const s = setup();
+  s.aw.startAutoWalk(toMeadow);
+  const gate = s.host.links().find((l) => l.to === "meadow-01")!;
+  s.host.me = () => ({ x: gate.x, y: gate.y + (gate.radius ?? 0) + GATE_EDGE_PX - 1 });
+  s.stop("blocked", 0);
+  assert.equal(s.aw.waiting, true);
+  assert.deepEqual(s.ends, []);
+  s.st.map = "meadow-01";
+  s.aw.onMapChanged("meadow-01", 200);
+  s.aw.update(210);
+  assert.deepEqual(s.ends, ["arrived"]);
+
+  const never = setup();
+  never.aw.startAutoWalk(toMeadow);
+  never.host.me = s.host.me;
+  never.stop("blocked", 0);
+  frames(never.aw, 0, GATE_WAIT_MS + 100);
+  assert.deepEqual(never.ends, ["blocked"], "a closed gate still ends, after the limit");
+
+  const far = setup();
+  far.aw.startAutoWalk(toMeadow);
+  far.host.me = () => ({ x: gate.x, y: gate.y + (gate.radius ?? 0) + GATE_EDGE_PX + 1 });
+  far.stop("blocked", 0);
+  assert.deepEqual(far.ends, ["blocked"]);
+});
+
+/** ข้ามจากทุ่งเข้าเมืองเพื่อไปหา NPC จนถึงเฟรมที่ห้องย้ายเสร็จ */
+function crossToGuild() {
+  const s = setup();
+  s.st.map = "meadow-01";
+  s.aw.startAutoWalk({ kind: "npc", mapId: "town-01", npcId: "guild" });
+  s.stop("transfer", 0);
+  s.st.map = "town-01";
+  s.aw.onMapChanged("town-01", 10);
+  return s;
+}
+
+test("G10.67 C: walking not allowed or no route on the first frames after arrival: the next leg starts once it can", () => {
+  const s = crossToGuild();
+  s.st.canWalk = false;
+  s.aw.update(20);
+  s.aw.update(36);
+  assert.equal(s.aw.autoWalking, true);
+  s.st.canWalk = true;
+  s.aw.update(52);
+  assert.equal(s.st.walks.length, 2);
+  assert.equal(s.aw.waiting, false);
+  assert.equal(s.aw.log.at(-1)!.hops, 1, "one gate counted once");
+  s.stop("arrived", 60);
+  assert.deepEqual(s.ends, ["arrived"]);
+
+  const r = crossToGuild();
+  r.st.walkOk = false;
+  r.aw.update(20);
+  assert.deepEqual(r.ends, []);
+  r.st.walkOk = true;
+  r.aw.update(20 + ENTRY_RETRY_MS - 1);
+  assert.equal(r.aw.waiting, true, "not every frame");
+  r.aw.update(20 + ENTRY_RETRY_MS);
+  assert.equal(r.aw.waiting, false);
+  r.stop("arrived", 400);
+  assert.deepEqual(r.ends, ["arrived"]);
+
+  const never = crossToGuild();
+  never.st.canWalk = false;
+  never.aw.update(20);
+  frames(never.aw, 20, 20 + ENTRY_WAIT_MS + 100);
+  assert.deepEqual(never.ends, ["blocked"], "bounded");
+  assert.equal(never.aw.log.at(-1)!.stop, "no-leg");
+});
+
+test("G10.67 waiting at the gate: the player's stop ends it at once and the later map change starts nothing", () => {
+  const s = setup();
+  s.st.map = "meadow-01";
+  s.aw.startAutoWalk({ kind: "npc", mapId: "town-01", npcId: "guild" });
+  assert.equal(s.aw.waiting, false, "walking, not waiting");
+  s.stop("arrived", 0);
+  s.aw.update(16);
+  assert.equal(s.aw.waiting, true);
+  s.aw.stopAutoWalk();
+  assert.deepEqual([s.aw.waiting, s.aw.autoWalking], [false, false]);
+  s.st.map = "town-01";
+  s.aw.onMapChanged("town-01", 30);
+  frames(s.aw, 30, 500);
+  assert.deepEqual(s.ends, ["cancelled"]);
+  assert.equal(s.st.walks.length, 1);
+});
+
+test("G10.67 waiting at the gate but the room puts us on another map: cancelled at once", () => {
+  const s = setup();
+  s.aw.startAutoWalk(toMeadow);
+  s.stop("arrived", 0);
+  s.st.map = "forest-01";
+  s.aw.onMapChanged("forest-01", 20);
+  assert.deepEqual(s.ends, ["cancelled"]);
+  assert.equal(s.aw.autoWalking, false);
 });

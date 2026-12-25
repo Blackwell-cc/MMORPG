@@ -1,6 +1,8 @@
 import { MAIN_QUEST_DATA, type MainQuestView } from "@upclass/shared/data/main-quests.ts";
 import { TUTORIAL_GOALS, TUTORIAL_QUEST_ID } from "@upclass/shared/data/tutorial.ts";
 import type { TutorialEvent } from "../net/tutorial-protocol.ts";
+import { NOVICE } from "@upclass/shared/data/novice.ts";
+import type { QuestLine } from "../view/renderer.ts";
 import { FIRST_HUNT, storyOffer, type QuestOffer } from "./quest-offer.ts";
 import { tutorialQuestLine, TUTORIAL_TEXT } from "./tutorial.ts";
 import { tutorialShownStep, type TutorialTally } from "./quest-box.ts";
@@ -17,8 +19,29 @@ function finished(id: string, offer: QuestOffer): JournalEntry {
   return { id, offer, status: "สำเร็จแล้ว", action: "รับรางวัลแล้ว" };
 }
 
+/** (G10.67) เควสเลือกเส้นทางอาชีพ: ใช้หัวข้อและรายการย่อยชุดเดียวกับกล่องขวาจอ (ClassPathControl.line) */
+function classEntry(line: QuestLine): JournalEntry {
+  const parts = line.parts ?? [];
+  const places = ["ลานฝึกในเมือง", "หน้าเส้นทางอาชีพ"];
+  return {
+    id: line.questId,
+    offer: {
+      title: line.title, category: "เควสอาชีพ", level: String(NOVICE.changeLevel), recipient: "ครูนาเดีย",
+      goals: parts.map((p, i) => ({ icon: i === 0 ? "talk" : "inspect", title: p.label, location: places[i] ?? "", count: p.done ? "สำเร็จ" : "1 ครั้ง" })),
+    },
+    status: "กำลังทำ",
+    action: parts.find(p => p.now)?.label ?? line.objective,
+    progress: line.progress + " / " + line.goal,
+  };
+}
+
 /** Only the server's current step has a reliable progress count, including after reconnect. */
-export function journalEntries(tutorial?: TutorialEvent, story?: MainQuestView, tally?: TutorialTally): JournalEntry[] {
+export function journalEntries(tutorial?: TutorialEvent, story?: MainQuestView, tally?: TutorialTally, classLine?: QuestLine): JournalEntry[] {
+  const rows = questRows(tutorial, story, tally);
+  return classLine ? [classEntry(classLine), ...rows] : rows;
+}
+
+function questRows(tutorial?: TutorialEvent, story?: MainQuestView, tally?: TutorialTally): JournalEntry[] {
   if (tutorial && tutorial.step !== "done") {
     const line = tutorialQuestLine(tutorial);
     if (!line) return [];

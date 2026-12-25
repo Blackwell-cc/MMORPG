@@ -6,6 +6,7 @@ import { journalEntries } from "../src/logic/quest-journal.ts";
 import { stackPlates } from "../src/logic/nameplates.ts";
 import type { TutorialEvent } from "../src/net/tutorial-protocol.ts";
 import { FIRST_HUNT, storyOffer } from "../src/logic/quest-offer.ts";
+import { CLASS_PATH_LINE_ID, ClassPathControl } from "../src/logic/class-path-control.ts";
 
 const tutorial = (step: TutorialEvent["step"]): TutorialEvent => ({
   step, stepIndex: 0, totalSteps: 7, progress: 0, goal: 1, target: null,
@@ -56,6 +57,28 @@ test("server progress and turn-in state replace the current row without modifyin
   assert.equal(ready.status, "พร้อมส่ง");
   assert.equal(ready.progress, undefined);
   assert.match(ready.action, /มีนา/);
+});
+
+test("G10.67 the class quest is in the journal with the same parts as its box, and leaves with the box", () => {
+  let job = "novice";
+  const c = new ClassPathControl({
+    jobId: () => job, level: () => 10, mapId: () => "meadow-01", position: () => undefined,
+    navigate: () => {}, walking: () => false, stopNavigation: () => {}, talk: () => {},
+  });
+  const rows = () => journalEntries(tutorial("done"), story(1, "active"), undefined, c.line);
+  const without = rows();
+  assert.ok(without.every(r => r.id !== CLASS_PATH_LINE_ID), "not known from the server yet");
+  c.talked = false;
+  const [row, ...rest] = rows();
+  assert.deepEqual(rest, without, "the other rows do not change");
+  assert.deepEqual([row?.id, row?.status, row?.action, row?.progress], [CLASS_PATH_LINE_ID, "กำลังทำ", "คุยครูนาเดีย", "0 / 2"]);
+  assert.deepEqual(row?.offer.goals.map(g => [g.title, g.count]), [["คุยครูนาเดีย", "1 ครั้ง"], ["เลือกอาชีพ", "1 ครั้ง"]]);
+  assert.equal(row?.offer.reward, undefined);
+  c.talked = true;
+  assert.deepEqual([rows()[0]?.action, rows()[0]?.progress, rows()[0]?.offer.goals[0]?.count], ["เลือกอาชีพ", "1 / 2", "สำเร็จ"]);
+  assert.equal(journalEntries(tutorial("hunt-slime"), undefined, undefined, c.line).length, 2, "also during the tutorial");
+  job = "warrior";
+  assert.deepEqual(rows(), without);
 });
 
 test("player and party bars clear the fixed NPC name and quest marker without moving distant bars", () => {

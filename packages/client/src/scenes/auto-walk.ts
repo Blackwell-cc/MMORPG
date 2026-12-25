@@ -64,14 +64,26 @@ export interface AutoWalkHost {
 export const MAX_HOPS = 2;
 /** หยุดห่างของตกเท่านี้ (ในระยะเก็บ เผื่อตัวที่เซิร์ฟเวอร์ยืนยันขาดจากตัวที่ทาย) */
 export const DROP_STOP = CONTACT_RADIUS * 0.6;
-/** ถึงกลางประตูแล้วห้องไม่ย้ายภายในเท่านี้ = ประตูปิด/ไปไม่ได้ จบแบบติด */
-export const GATE_WAIT_MS = 3000;
+/**
+ * ถึงประตูแล้วห้องไม่ย้ายภายในเท่านี้ = ประตูปิด/ไปไม่ได้ จบแบบติด
+ * (G10.67) เดิม 3 วินาทีตามนาฬิกา: หน้าเว็บค้างหรือข้อความย้ายแมพมาช้าก็หมดเวลา จุดหมายหาย แล้วห้องค่อยย้าย ตัวละครยืนเฉยในเมือง
+ */
+export const GATE_WAIT_MS = 6000;
+/** (G10.67) เวลารอนับทีละเฟรม เฟรมละไม่เกินเท่านี้ (แบบ frameCapMs ของ click-move) หน้าเว็บค้างเฟรมเดียวไม่กินเวลารอ */
+export const WAIT_FRAME_CAP_MS = 100;
+/** (G10.67) ถึงแมพใหม่แล้วยังเริ่มเดินไม่ได้: ลองใหม่ห่างกันเท่านี้ ไม่เกิน ENTRY_WAIT_MS แล้วจบแบบติด */
+export const ENTRY_RETRY_MS = 250;
+export const ENTRY_WAIT_MS = 3000;
+/** (G10.67) ตัวเดินบอก "ติด" ห่างขอบวงประตูไม่เกินเท่านี้ = ห้องหยุดตัวเรารอย้ายแมพแล้ว ข้อความย้ายยังมาไม่ถึง */
+export const GATE_EDGE_PX = 48;
 
 /** จุดหมายของการเดินช่วงนี้ · final = ถึงแล้วจบ (ไม่ใช่ประตูทางผ่าน) */
 export interface AutoWalkLeg {
   walk: ClickMoveTarget;
   /** ประตูที่ต้องเข้า: แมพที่จะไปถึง */
   viaMap?: string;
+  /** รัศมีวงของประตูนั้น */
+  ring?: number;
   final: boolean;
   npcId?: string;
 }
@@ -87,7 +99,7 @@ export function planLeg(target: AutoWalkTarget, host: Pick<AutoWalkHost, "mapId"
   if (target.mapId !== mapId) {
     // ประตูบนแมพนี้ที่พาไปแมพของเป้า (บทสอนมีแค่เมือง ↔ ทุ่ง ไม่ต้องหาหลายทอด)
     const gate = nearestOf(host.links().filter((l) => l.to === target.mapId), me);
-    return gate ? { walk: { x: gate.x, y: gate.y, kind: "ground", id: gate.id }, viaMap: target.mapId, final: false } : undefined;
+    return gate ? { walk: { x: gate.x, y: gate.y, kind: "ground", id: gate.id }, viaMap: target.mapId, ring: gate.radius, final: false } : undefined;
   }
   switch (target.kind) {
     case "npc": {
@@ -97,7 +109,7 @@ export function planLeg(target: AutoWalkTarget, host: Pick<AutoWalkHost, "mapId"
     case "gate": {
       const links = host.links().filter((l) => l.to === target.toMapId);
       const gate = links.find((l) => l.id === target.linkId) ?? nearestOf(links, me);
-      return gate ? { walk: { x: gate.x, y: gate.y, kind: "ground", id: gate.id }, viaMap: target.toMapId, final: true } : undefined;
+      return gate ? { walk: { x: gate.x, y: gate.y, kind: "ground", id: gate.id }, viaMap: target.toMapId, ring: gate.radius, final: true } : undefined;
     }
     case "monster": {
       const all = [...host.monsters()].filter((x) => x.typeId === target.typeId);
@@ -144,14 +156,23 @@ export class AutoWalk implements AutoWalkApi {
   private leg: AutoWalkLeg | undefined;
   private rec: Readonly<ClickMoveRecord> | undefined;
   private current: AutoWalkRecord | undefined;
-  /** เข้าประตูแล้ว รอถึงแมพนี้ */
+  /** เข้าประตูแล้ว รอถึงแมพนี้ · ถึงแล้วยังค้างไว้จนขาต่อไปเริ่มเดินจริง */
   private awaitMap: string | undefined;
-  private awaitSince = 0;
+  /** ถึงแมพที่รอแล้ว เหลือเริ่มเดินขาต่อไป */
+  private entered = false;
+  private waitedMs = 0;
+  private frameAt = 0;
+  private retryAt = 0;
 
   constructor(private readonly host: AutoWalkHost) {}
 
   get autoWalking(): boolean {
     return this.target !== undefined;
+  }
+
+  /** (G10.67) ยืนรอประตูหรือรอเริ่มขาต่อไป (ตัวเดินตามคลิกหยุดอยู่ จึงไม่มี onStop มาบอกเมื่อผู้เล่นคุมเอง) */
+  get waiting(): boolean {
+    return this.awaitMap !== undefined;
   }
 
   startAutoWalk(target: AutoWalkTarget): boolean {
@@ -187,20 +208,18 @@ export class AutoWalk implements AutoWalkApi {
     this.rec = undefined;
     const why = rec.stop;
     const leg = this.leg;
-    if (why === "arrived") {
-      if (leg?.viaMap) {
-        // ถึงกลางประตูแล้วแต่ห้องยังไม่ย้าย: รอ transfer (ประตูย้ายเมื่อเข้ารัศมี) ไม่ถือว่าติด
-        this.awaitMap = leg.viaMap;
-        this.awaitSince = now;
-        return;
-      }
-      if (leg?.npcId) this.host.interact(leg.npcId);
-      this.finish("arrived", why, now);
+    // ถึงกลางประตูแล้วแต่ห้องยังไม่ย้าย: รอ transfer (ประตูย้ายเมื่อเข้ารัศมี) ไม่ถือว่าติด
+    // (G10.67) ติดที่ขอบวงก็รอเหมือนกัน: เซิร์ฟเวอร์หยุดตัวเราทันทีที่ออกตั๋ว ตัวเดินอาจบอก "ติด" ก่อนข้อความย้ายมาถึง
+    if (leg?.viaMap && (why === "arrived" || why === "transfer" || (why === "blocked" && this.atGate(leg)))) {
+      this.awaitMap = leg.viaMap;
+      this.entered = false;
+      this.waitedMs = 0;
+      this.frameAt = now;
       return;
     }
-    if (why === "transfer" && leg?.viaMap) {
-      this.awaitMap = leg.viaMap;
-      this.awaitSince = now;
+    if (why === "arrived") {
+      if (leg?.npcId) this.host.interact(leg.npcId);
+      this.finish("arrived", why, now);
       return;
     }
     this.finish(why === "blocked" || why === "no-route" ? "blocked" : "cancelled", why, now);
@@ -208,28 +227,43 @@ export class AutoWalk implements AutoWalkApi {
 
   /** ทุกเฟรม (หลังรู้แมพและสถานะย้ายแมพของเฟรมนี้) */
   update(now: number): void {
-    if (!this.target) return;
-    if (this.awaitMap !== undefined) {
-      if (this.host.transferring()) return;
-      const mapId = this.host.mapId();
-      if (mapId !== this.awaitMap) {
-        if (now - this.awaitSince > GATE_WAIT_MS) this.finish("blocked", "blocked", now);
-        return;
-      }
-      this.awaitMap = undefined;
+    const frameMs = Math.min(Math.max(0, now - this.frameAt), WAIT_FRAME_CAP_MS);
+    this.frameAt = now;
+    if (!this.target || this.awaitMap === undefined || this.host.transferring()) return;
+    this.waitedMs += frameMs;
+    if (this.host.mapId() !== this.awaitMap) {
+      if (this.waitedMs > GATE_WAIT_MS) this.finish("blocked", "blocked", now);
+      return;
+    }
+    if (!this.entered) {
+      this.entered = true;
+      this.waitedMs = 0;
+      this.retryAt = now;
       const record = this.current!;
       record.hops++;
       if (this.leg?.final) return this.finish("arrived", "arrived", now);
       if (record.hops > MAX_HOPS) return this.finish("blocked", "hop-limit", now);
-      if (!this.host.canWalk()) return;
-      if (!this.walkLeg(now)) this.finish("blocked", "no-leg", now);
     }
+    // (G10.67) เลิกรอเมื่อขาต่อไปเริ่มเดินจริงเท่านั้น: เดิมเลิกรอก่อน เฟรมนั้นเดินไม่ได้พอดี = ไม่เริ่มอีกเลย กล่องค้างที่ "หยุดนำทาง"
+    if (this.host.canWalk() && now >= this.retryAt) {
+      this.retryAt = now + ENTRY_RETRY_MS;
+      if (this.walkLeg(now)) {
+        this.awaitMap = undefined;
+        return;
+      }
+    }
+    if (this.waitedMs > ENTRY_WAIT_MS) this.finish("blocked", "no-leg", now);
   }
 
-  /** ฉากย้ายแมพเอง (ไม่ได้มาจากนำทาง) หรือเปลี่ยนแมพแบบอื่น */
+  /** ฉากย้ายแมพเอง (ไม่ได้มาจากนำทาง) หรือเปลี่ยนแมพแบบอื่น · รอประตูอยู่แต่ไปโผล่แมพอื่น = เลิกทันทีเหมือนกัน */
   onMapChanged(mapId: string, now: number): void {
     if (!this.target || this.awaitMap === mapId) return;
-    if (this.awaitMap === undefined) this.finish("cancelled", "map", now);
+    this.finish("cancelled", "map", now);
+  }
+
+  private atGate(leg: AutoWalkLeg): boolean {
+    const me = this.host.me();
+    return !!me && dist(me, leg.walk) <= (leg.ring ?? 0) + GATE_EDGE_PX;
   }
 
   private walkLeg(now: number): boolean {
