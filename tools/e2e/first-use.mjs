@@ -55,6 +55,9 @@ const WINDOWS = !args.includes("--no-windows");
 // (G18.79) --windows-only: ไม่สู้ ไม่ลงแต้ม ไม่กดสกิล · หลังจอโหลดหายรอ --settle ms (ค่าเริ่ม 6000) แล้วเปิดหน้าต่าง
 //   วัดการเปิดกระเป๋า (I) และหน้าต่างสกิล (K) ครั้งแรกโดยไม่มีเอฟเฟกต์ต่อสู้ปน · ผลมี surfaces (__upclassSurfaces ก่อน/หลังเปิด) และเลือดตอนเปิด
 const WINDOWS_ONLY = args.includes("--windows-only");
+// (G18.80 รอบ 4) --profile: โปรไฟล์ JS ของหน้า (สุ่มทุก 0.5 ms) ตั้งแต่จอโหลดหายจนจบรอบ → profile-r<run>.cpuprofile
+//   เฟรมที่ค้างบนเธรดหลัก (เช่น crit 414 ms ใน Phaser step) ดูได้ว่าฟังก์ชันไหน: tools/e2e/profile-at.mjs
+const PROFILE = args.includes("--profile");
 const SETTLE_MS = Math.max(0, Number(opt("settle", "6000")) || 0);
 // (G18.79 รอบ 2) --shots I,K: ภาพจอ shot-<ปุ่ม>-r<รอบ>.png ตอนเปิดครั้งแรก (รอเพิ่ม 600 ms ให้ผิวแผงขึ้นครบ) · ถ่ายหลังวัดเฟรมแล้ว
 //   แต่หน้าต่างถัดไปช้าตามไปด้วย: ใช้รอบแยกที่ไม่เอาตัวเลขเวลา
@@ -413,6 +416,7 @@ async function windowStats(page, from, to) {
   const loaf = await page.eval(`(__fb.loaf ?? []).filter((e) => e.startTime >= ${from} - 50 && e.startTime <= ${to}).sort((p, q) => q.duration - p.duration).slice(0, 1)`);
   return {
     worst: r1(gaps[0] ?? 0),
+    fromMs: Math.round(from),
     worstAt: worstRow ? Math.round(worstRow[0] - from) : null,
     second: r1(gaps[1] ?? 0),
     over50: gaps.filter((g) => g >= 50).length,
@@ -445,6 +449,13 @@ async function oneRun(run) {
     const warm = await a.eval("globalThis.__upclassFirstUse ? { off: __upclassFirstUse.off, items: __upclassFirstUse.items(), stat: __upclassFirstUse.stat, runs: __upclassFirstUse.runs ?? null } : null");
     log(`รอบ ${run}: จอโหลด ${(loadMs / 1000).toFixed(1)} วินาที · เตรียม ${warm ? (warm.off ? "ปิด" : `${warm.stat.done} ชิ้น ${r1(warm.stat.mainMs)} ms นานสุด ${warm.stat.worstKey} ${r1(warm.stat.worstMs)} ms · พัง ${warm.stat.errors}`) : "ไม่มีข้อมูล (ไม่ใช่ Vite dev?)"}`);
     await a.eval(RECORDER);
+    let profileFrom;
+    if (PROFILE) {
+      await a.send("Profiler.enable");
+      await a.send("Profiler.setSamplingInterval", { interval: 500 });
+      await a.send("Profiler.start");
+      profileFrom = await a.eval("performance.now()");
+    }
     const job = await a.read("(() => { const sc = __upclass.scene; const me = sc.link.state?.players?.get(sc.link.sessionId); return me?.archerTrial ? \"archer-trial\" : me?.mageTrial ? \"mage-trial\" : sc.growthJob ?? null; })()");
     const hold = WINDOWS_ONLY ? null : await holdAttack(a, 3000, br);
     for (const st of WINDOWS_ONLY ? [] : LEARN) await learn(a, st);
@@ -523,7 +534,15 @@ async function oneRun(run) {
     // (G18.80) --inject: ทุกชนิดที่หน้าเคยวาด พร้อมเวลา (ms ของ performance.now) ไว้เทียบกับช่วงจอโหลด
     const injAll = INJECT ? await a.eval("globalThis.__inj?.take?.(0, 1e12) ?? null").catch(() => null) : null;
     const surfaces = { before, after: { surfaces: await a.eval(SURFACES), self: await a.read(SELF_HP) } };
-    return { job, gpu, loadMs, warm, hold, skills, events, windows, surfaces, ...(injAll ? { injAll } : {}), errors: a.errors.slice(0, 8), warnings: a.warnings.slice(0, 8) };
+    let profile;
+    if (PROFILE) {
+      const to = await a.eval("performance.now()");
+      const { profile: p } = await a.send("Profiler.stop");
+      profile = `profile-r${run}.cpuprofile`;
+      fs.writeFileSync(path.join(OUT, profile), JSON.stringify(p));
+      profile = { file: profile, fromPageMs: Math.round(profileFrom), toPageMs: Math.round(to) };
+    }
+    return { job, gpu, loadMs, warm, hold, skills, events, windows, surfaces, ...(injAll ? { injAll } : {}), ...(profile ? { profile } : {}), errors: a.errors.slice(0, 8), warnings: a.warnings.slice(0, 8) };
   } finally {
     await closeChrome(br);
     fs.rmSync(br.profile, { recursive: true, force: true });

@@ -5,6 +5,7 @@ import type { ChangeJobResult, StatBlock } from "@upclass/shared";
 import type { FirstClass } from "@upclass/shared/data/novice.ts";
 import { CareerDialog, button, type CareerContext } from "./career-dialog.ts";
 import { el } from "./town-panels.ts";
+import { worldArtUrl } from "../art/world/assets.ts";
 import { changeJobText, choicePreview } from "../logic/novice-choice.ts";
 import { CHOOSE_NOTE, IN_DEVELOPMENT, type ChooseState, type PathClass } from "../logic/class-path.ts";
 
@@ -23,7 +24,8 @@ export interface ClassPathDeps extends CareerContext {
 
 const art = (import.meta.env?.BASE_URL ?? "/") + "art/";
 /** ภาพที่มีอยู่แล้วของหน้าเส้นทางอาชีพเดิม · Mage ยังไม่มีภาพ */
-const PORTRAIT: Partial<Record<FirstClass, string>> = { warrior: art + "v109-base.png", archer: art + "archer-career/archer.webp" };
+// (G9.100) ภาพตัวฐาน Warrior: ที่อยู่เดียวกับหน้าเกม (WORLD_ART.idle) ไบต์เดียวกับ v109-base.png เดิม = ได้จากแคช ไม่โหลดซ้ำ
+const PORTRAIT: Partial<Record<FirstClass, string>> = { warrior: worldArtUrl("idle"), archer: art + "archer-career/archer.webp" };
 /** C17 ใน data/Town/trainer.md คำต่อคำ: ระหว่างรอผลจากเซิร์ฟเวอร์ */
 const CHECKING = "กำลังตรวจสอบอาชีพของคุณ";
 
