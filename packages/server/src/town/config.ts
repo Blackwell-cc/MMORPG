@@ -22,6 +22,8 @@ export interface TownRoomConfig {
   reconnectWindowSeconds: number;
   /** (G18.74) ข้อความต่อผู้เล่น (rooms/message-limit.ts) · ค่าเริ่มจาก UPCLASS_MESSAGE_LIMIT หรือ 200 ต่อวินาที ถัง 1000 */
   messageLimit: MessageLimit;
+  /** (G9.98) ห้องทดสอบเท่านั้น: หยุดผู้เล่นที่ยังเดินเข้าวงประตูห่างวงเท่านี้ (world/gate-short.ts) · ไม่ใส่ = ไม่มีผล */
+  gateShortPx?: number;
 }
 
 export interface TownRoomOverrides extends Partial<TownRoomConfig> {

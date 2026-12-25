@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { PrefetchQueue, PREFETCH_META, PREFETCH_POLL_MS, PREFETCH_QUIET_MS, TOWN_META, TOWN_SLOTS, type PrefetchHost } from "../src/logic/game-prefetch.ts";
+import { GAME_FIRST_SLOTS, GAME_SLOTS, PrefetchQueue, PREFETCH_META, PREFETCH_POLL_MS, PREFETCH_QUIET_MS, TOWN_META, TOWN_SLOTS, type PrefetchHost } from "../src/logic/game-prefetch.ts";
 import { versionedArt } from "../src/art/world/art-version.ts";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
@@ -55,6 +55,41 @@ test("G18.67 ต่อ order: the game files first, one at a time, then the town
   assert.equal(TOWN_SLOTS, 3);
 });
 
+test("G9.97 game scripts go 3 at a time (one at a time left most of a 60–80 ms line idle) and the town files start next to the last scripts", async () => {
+  const { host, asked } = page(() => false);
+  const q = new PrefetchQueue(host);
+  const games = ["/assets/game-start.js", "/assets/tutorial.js", "/assets/main.js", "/assets/main.css"];
+  const run = q.add(games, GAME_SLOTS);
+  q.add(TOWN, TOWN_SLOTS);
+  const r = await run;
+  assert.equal(GAME_SLOTS, 3);
+  assert.deepEqual(asked.map((a) => a.url), [...games, ...TOWN], "ขอตามลำดับ ไม่ซ้ำ");
+  assert.deepEqual(r.done.slice(0, 4), games);
+  const at = (u: string) => asked.find((a) => a.url === u)!.poll;
+  assert.equal(at(games[1]!), at(games[0]!), "สคริปต์ 3 ไฟล์แรกพร้อมกัน");
+  assert.equal(at(games[2]!), at(games[0]!));
+  assert.ok(at(games[3]!) > at(games[0]!), "ไฟล์ที่ 4 รอช่อง");
+  assert.equal(at(TOWN[0]!), at(games[3]!), "ไฟล์ของเมืองเริ่มข้างสคริปต์ไฟล์สุดท้าย ไม่รอให้เสร็จ");
+});
+
+test("G9.97 a 1-slot file goes alone (game-start, 2.8 MB: shared 3 ways it did not finish on the sign-in page); then 3 together; the town beside the last script", async () => {
+  const { host, asked } = page(() => false);
+  const q = new PrefetchQueue(host);
+  const games = ["/assets/game-start.js", "/assets/tutorial.js", "/assets/main.js", "/assets/main.css"];
+  const run = q.add(games.slice(0, 1), GAME_FIRST_SLOTS);
+  q.add(games.slice(1), GAME_SLOTS);
+  q.add(TOWN, TOWN_SLOTS);
+  const r = await run;
+  assert.equal(GAME_FIRST_SLOTS, 1);
+  assert.deepEqual(asked.map((a) => a.url), [...games, ...TOWN], "ขอตามลำดับ ไม่ซ้ำ");
+  assert.deepEqual(r.done.slice(0, 4), games);
+  const at = (u: string) => asked.find((a) => a.url === u)!.poll;
+  assert.ok(at(games[1]!) > at(games[0]!), "ไฟล์แรกโหลดคนเดียว");
+  assert.equal(at(games[2]!), at(games[1]!), "ที่เหลือ 3 ไฟล์พร้อมกัน");
+  assert.equal(at(games[3]!), at(games[1]!));
+  assert.equal(at(TOWN[0]!), at(games[1]!) + 3, "ไฟล์ของเมืองเริ่มเมื่อช่องว่าง (ข้างสคริปต์ไฟล์สุดท้าย)");
+});
+
 test("G18.67 ต่อ the page needs the line: every file in flight stops and goes back to the front in order; the queue waits for quiet, then goes on", async () => {
   // หน้าตั้งชื่อเปิดภาพใหม่ (เลือกทรงผม) รอบ 10–14 ระหว่างไฟล์ของเมือง 3 ไฟล์กำลังโหลด
   const { host, asked } = page((poll) => poll >= 10 && poll <= 14, 20);
@@ -97,12 +132,12 @@ test("G18.67 ต่อ the queue started again after it ran empty (town asked fo
 });
 
 /** หน้าเลือกตัวละครปลอมใน node: meta ของ build, Save-Data, ?prefetch, pagehide */
-async function characterPage(opts: { saveData?: boolean; search?: string; answer?: boolean }) {
+async function characterPage(opts: { saveData?: boolean; search?: string; answer?: boolean; games?: string[] }) {
   const g = globalThis as Record<string, unknown>;
   const saved = Object.fromEntries(["document", "navigator", "location", "addEventListener", "fetch"].map((k) => [k, g[k]]));
   const asked: { url: string; init: RequestInit }[] = [];
   const listeners: Record<string, () => void> = {};
-  const meta: Record<string, string> = { [PREFETCH_META]: "/assets/game-start.js", [TOWN_META]: TOWN.join(" ") };
+  const meta: Record<string, string> = { [PREFETCH_META]: (opts.games ?? ["/assets/game-start.js"]).join(" "), [TOWN_META]: TOWN.join(" ") };
   Object.defineProperty(globalThis, "navigator", { value: { connection: { saveData: !!opts.saveData } }, configurable: true, writable: true });
   g.document = { querySelector: (sel: string) => {
     const name = /meta\[name="([^"]+)"\]/.exec(sel)?.[1];
@@ -159,7 +194,7 @@ test("G18.67 ต่อ Save-Data and ?prefetch=0 download nothing, the town incl
     void p.mod.startGamePrefetch(() => false);
     p.mod.prefetchTown();
     await new Promise((resolve) => setTimeout(resolve, PREFETCH_QUIET_MS + 600));
-    assert.deepEqual(p.asked.map((a) => a.url), ["/assets/game-start.js"], "ไฟล์ของหน้าเกมก่อน ทีละไฟล์");
+    assert.deepEqual(p.asked.map((a) => a.url), ["/assets/game-start.js"], "ไฟล์ของหน้าเกมก่อน · (G9.97) game-start โหลดคนเดียวก่อน ไฟล์ของเมืองรอ");
     assert.equal((p.asked[0]!.init as { priority?: string }).priority, "low");
     assert.equal(p.asked[0]!.init.credentials, "same-origin");
     const signal = p.asked[0]!.init.signal!;
@@ -168,6 +203,30 @@ test("G18.67 ต่อ Save-Data and ?prefetch=0 download nothing, the town incl
   } finally {
     p.restore();
   }
+});
+
+test("G9.97 page queue: the first game file (the build puts game-start, the biggest, first) goes alone; the rest wait for it", async () => {
+  const p = await characterPage({ games: ["/assets/a.js", "/assets/b.js", "/assets/c.js", "/assets/d.js"] });
+  try {
+    void p.mod.startGamePrefetch(() => false);
+    await new Promise((resolve) => setTimeout(resolve, PREFETCH_QUIET_MS + 600));
+    assert.deepEqual(p.asked.map((a) => a.url), ["/assets/a.js"]);
+    p.mod.stopGamePrefetch();
+  } finally {
+    p.restore();
+  }
+});
+
+test("G9.97 sign-in page: the queue starts once the page's own pictures and fonts are in (not account-bound: every player needs the game scripts); the register tab = a new account = the town joins; the build puts both lists in account.html too", () => {
+  const s = read("src/ui/account-page.ts").replace(/\r\n/g, "\n");
+  assert.match(s, /import \{prefetchTown,startGamePrefetch,stopGamePrefetch\} from "\.\.\/logic\/game-prefetch\.ts";/);
+  assert.match(s, /const pageBusy=\(\)=>document\.readyState!=="complete"\|\|document\.fonts\?\.status==="loading"\|\|\[\.\.\.document\.images\]\.some\(img=>!img\.complete\);\n[^\n]*\nvoid startGamePrefetch\(pageBusy\);/);
+  assert.match(s, /submit\.disabled=true;stopGamePrefetch\(\);/, "(G9.97) กดส่ง: หยุดก่อน เน็ตว่างให้คำขอบัญชีและหน้าถัดไป");
+  assert.match(s, /catch\(error\)\{void startGamePrefetch\(pageBusy\);/, "ส่งไม่ผ่าน: โหลดต่อ");
+  assert.match(s, /mode=name;if\(name==="register"\)prefetchTown\(\);/);
+  assert.doesNotMatch(s.split("form.onsubmit")[0]!, /accountStatus\(\)[\s\S]*startGamePrefetch/, "ไม่รอผลบัญชี");
+  const v = read("vite.config.ts").replace(/\r\n/g, "\n");
+  assert.match(v, /if \(!ctx\.bundle \|\| !\/\\\/\(characters\|account\)\\\.html\$\/\.test\(ctx\.filename\.replace\(\/\\\\\/g, "\/"\)\)\) return;/);
 });
 
 test("G18.67 ต่อ character page: the town joins the queue on the empty page and the name page, and entering the game stops the queue first", () => {

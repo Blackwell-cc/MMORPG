@@ -13,6 +13,12 @@
 // 0. name page (G9.88 on/off): frames over 33 / 50 ms on the empty character page and the name page · the page's own pictures
 //    before the first town file? · town files in when the name is submitted (--name-s after the name page's pictures are in)
 // --rounds N repeats them, swapping the order every round (a round that runs first can be off).
+// (G9.97) the player's real path: --from-root opens the game link "/" first (no account → the sign-in page, as for a new
+//    player), then --account-s on the sign-in page (the "register" tab after 1 s, then typing) → register → the empty character
+//    page (--stage-s before "create") → name page → the name goes at --path-s after the first page (not before the name page
+//    + 1 s). The clock starts when the game link's page is in (a fresh profile can hold that first request for seconds).
+//    The sign-in page's frames and downloads are a row of their own ("account page"); the game page keeps only ?port.
+//    Compare builds: one --dist per run, e.g. main r1, new r1, new r2, main r2 with --variants on: --from-root --path-s 20.
 //
 // Runs everything itself, on 127.0.0.1 only, and stops only what it started (by PID):
 //   - the client build: --build (DEV mode, keeps the __upclass hooks the walk needs) into <out>/dist, or --dist <dir>
@@ -70,6 +76,9 @@ const CPU = Number(opt("cpu", "1"));
 const [VW, VH] = opt("size", "1280x720").split("x").map(Number);
 const NAME_MS = Number(opt("name-s", "10")) * 1000, STAND_MS = Number(opt("stand-s", "10")) * 1000, MEADOW_MS = Number(opt("meadow-s", "4")) * 1000;
 const STEP_MS = Number(opt("timeout", "180")) * 1000;
+const FROM_ROOT = args.includes("--from-root");
+const ACCOUNT_MS = Number(opt("account-s", "8")) * 1000, STAGE_MS = Number(opt("stage-s", "1.5")) * 1000;
+const PATH_MS = opt("path-s", "") ? Number(opt("path-s", "")) * 1000 : null;
 const SWITCHES = opt("switches", "HOLLOWWOOD,WEST_FIELDS,CARAVAN_CAMP,WINDMILL,AMBER_BRIDGE,CRYSTAL_CAVERN,THUNDER_PLATEAU,EMBERCLIFF_FLATS,IRONWHORL_QUARRY,SPIRIT_WRECK,FROSTGLASS_BASIN,SHADOWVEIL_PAVILION").split(",").filter(Boolean);
 const KEEP = args.includes("--keep-profiles");
 fs.mkdirSync(OUT, { recursive: true });
@@ -266,20 +275,45 @@ async function runOne(v, round) {
   });
   const result = { run: name, variant: v.label, query: v.query, net: LINE ? `line ${LINE}` : NET, cpu: CPU, size: `${VW}x${VH}`, versioned, nameS: NAME_MS / 1000 };
   let pageInfo;
+  const pathAt = {};
   try {
-    // sign up with a throwaway account (local server only), straight to the character page with this run's query
-    await c.send("Page.navigate", { url: `${ORIGIN}/account.html?port=${GAME_PORT}&next=${encodeURIComponent("/characters.html?" + query)}` });
-    await c.until("sign-up page", SIGNIN);
     const user = "fe" + randomBytes(5).toString("hex"), pass = randomBytes(12).toString("base64url");
-    await c.ev(`(() => { document.querySelector("#register").click();
-      const f = (s, v) => { const e = document.querySelector(s); e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); };
-      f("#username", ${JSON.stringify(user)}); f("#password", ${JSON.stringify(pass)}); f("#confirm", ${JSON.stringify(pass)});
-      document.querySelector("form").requestSubmit(); return true; })()`);
+    const fill = `const f = (s, v) => { const e = document.querySelector(s); e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); };
+      f("#username", ${JSON.stringify(user)}); f("#password", ${JSON.stringify(pass)}); f("#confirm", ${JSON.stringify(pass)});`;
+    if (FROM_ROOT) {
+      // (G9.97) the game link first: no account = the sign-in page; the player picks "register" and types for --account-s
+      phase = "root"; pathAt.start = Date.now();
+      await c.send("Page.navigate", { url: `${ORIGIN}/?${query}` });
+      await c.until("sign-in page from the game link", SIGNIN);
+      pathAt.signin = Date.now();
+      // the clock starts when the game link's page is in: a fresh Chrome profile can hold that first request for seconds
+      // (6–11 s on 25 Dec runs, 5 kB), which a player's own browser does not do
+      const rootDoc = done.find((r) => r.phase === "root" && /^\/\?/.test(r.u) && !r.failed);
+      pathAt.navigate = pathAt.start;
+      if (rootDoc?.end) pathAt.start = rootDoc.end;
+      phase = "signup"; await c.ev(`(__fe.phase = "account", true)`);
+      await sleep(1000);
+      await c.ev(`(document.querySelector("#register").click(), true)`);
+      pathAt.register = Date.now();
+      await sleep(Math.max(0, ACCOUNT_MS - 1000));
+      await c.ev(`(() => { ${fill} return true; })()`);
+      pathAt.accountFrames = await c.ev(`window.__fe ? __fe.phases.account ?? null : null`);
+      pathAt.accountSubmit = Date.now();
+      await c.ev(`(document.querySelector("form").requestSubmit(), true)`);
+    } else {
+      // sign up with a throwaway account (local server only), straight to the character page with this run's query
+      await c.send("Page.navigate", { url: `${ORIGIN}/account.html?port=${GAME_PORT}&next=${encodeURIComponent("/characters.html?" + query)}` });
+      await c.until("sign-up page", SIGNIN);
+      await c.ev(`(() => { document.querySelector("#register").click(); ${fill}
+        document.querySelector("form").requestSubmit(); return true; })()`);
+    }
     // (G9.88) from here the requests belong to the character page (its own pictures, the game scripts, the town files)
     phase = "characters";
     await c.until("character page", STAGE);
+    pathAt.stage = Date.now();
+    if (FROM_ROOT) await sleep(STAGE_MS);
     // the account page may keep only ?port: reopen the character page with the whole query once
-    if ((await c.ev("location.search")) !== "?" + query) {
+    else if ((await c.ev("location.search")) !== "?" + query) {
       result.reopened = true; // the first character page ran without this run's query (its downloads count for the other arm)
       await c.send("Page.navigate", { url: `${ORIGIN}/characters.html?${query}` });
       await c.until("character page (query)", `${STAGE} && location.search === ${JSON.stringify("?" + query)}`);
@@ -287,10 +321,22 @@ async function runOne(v, round) {
     const enterAt = Date.now();
     await c.ev(`(document.querySelector(".stage-enter").click(), true)`);
     await c.until("name page", NAME, 60_000);
-    await c.until("name page pictures", NAME_ART);
-    const nameArtAt = Date.now();
-    phase = "name"; await c.ev(`(__fe.phase = "name", true)`);
-    await sleep(NAME_MS);
+    pathAt.name = Date.now();
+    let nameArtAt;
+    if (PATH_MS != null) {
+      // (G9.97) the name goes at --path-s after the first page, whatever the name page's pictures are doing
+      phase = "name"; await c.ev(`(__fe.phase = "name", true)`);
+      const goAt = Math.max((pathAt.start ?? enterAt) + PATH_MS, pathAt.name + 1000);
+      while (Date.now() < goAt) {
+        if (!nameArtAt && (await c.ev(NAME_ART).catch(() => false))) nameArtAt = Date.now();
+        await sleep(Math.min(200, Math.max(0, goAt - Date.now())));
+      }
+    } else {
+      await c.until("name page pictures", NAME_ART);
+      nameArtAt = Date.now();
+      phase = "name"; await c.ev(`(__fe.phase = "name", true)`);
+      await sleep(NAME_MS);
+    }
     await c.ev(`(() => { const i = document.querySelector("#nm-input"); i.value = ${JSON.stringify("Fe" + String(Date.now()).slice(-6))}; i.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
     await c.until("name accepted", `document.querySelector(".nm-submit")?.disabled === false`, 30_000);
     // (G9.88) the build's lists in this page and its frame times, read before the page goes
@@ -302,13 +348,19 @@ async function runOne(v, round) {
     await c.ev(`(document.querySelector(".nm-submit").click(), true)`);
     await c.until("game page", `location.pathname === "/" && /entry=1/.test(location.search)`, 60_000);
     const search = new URLSearchParams(await c.ev("location.search"));
-    if ([...q].some(([k, val]) => search.get(k) !== val)) throw new Error(`game page lost the query: ${search}`);
+    if (FROM_ROOT ? search.get("port") !== String(GAME_PORT) : [...q].some(([k, val]) => search.get(k) !== val)) throw new Error(`game page lost the query: ${search}`);
     await c.until("loading screen gone", IN_TOWN);
     if (!(await c.ev(`typeof __upclass.scene.beginJourney === "function"`))) throw new Error("no __upclass hooks: needs a DEV-mode build (--build)");
     const fe0 = await c.ev("__fe");
     const a = fe0.arrival;
     const sec = (t) => (t ? Math.round((t - submitAt) / 100) / 10 : null);
     result.map = await c.ev("__upclass.scene.mapId");
+    if (FROM_ROOT) {
+      const fromStart = (t) => (t ? Math.round((t - pathAt.start) / 100) / 10 : null);
+      result.path = { firstPageWaitS: Math.round((pathAt.start - pathAt.navigate) / 100) / 10, signinS: fromStart(pathAt.signin), registerTabS: fromStart(pathAt.register), accountSubmitS: fromStart(pathAt.accountSubmit),
+        characterPageS: fromStart(pathAt.stage), namePageS: fromStart(pathAt.name), nameArtS: fromStart(nameArtAt), submitS: fromStart(submitAt),
+        late: PATH_MS != null && submitAt - pathAt.start > PATH_MS + 500, townFromStartS: fromStart(a.goneAt) };
+    }
     result.entry = {
       seconds: sec(a.goneAt), viewReadyS: sec(a.viewReadyAt), restWaitS: a.viewReadyAt && a.leavingAt ? Math.round((a.leavingAt - a.viewReadyAt) / 100) / 10 : null,
       restAtView: a.restAtView ?? null, restAtClose: a.restAtClose ?? null, restAtGone: a.restAtGone ?? null, pctAtClose: a.pct ?? null, preloadAtClose: a.preload ?? null,
@@ -359,6 +411,7 @@ async function runOne(v, round) {
     await c.shot(path.join(dir, "error.png"));
   }
   if (pageInfo) result.namePage = namePage(pageInfo, done);
+  if (pageInfo && FROM_ROOT) result.accountPage = accountPage(pageInfo, pathAt, done);
   // bytes per phase (page + decode worker), requests that reached the server vs answered by the browser cache
   result.phases = {};
   for (const r of done) {
@@ -402,6 +455,31 @@ function namePage({ page, enterAt, nameArtAt, submitAt }, done) {
   };
 }
 
+/**
+ * (G9.97) the sign-in page (and the game link before it): its frames, its own files against the game scripts and town files
+ * it started (the lists of this build, read on the name page) · the own pictures done before the first prefetch file?
+ */
+function accountPage({ page }, pathAt, done) {
+  const town = new Set(page.town), game = new Set(page.game);
+  const mine = done.filter((r) => r.phase === "root" || r.phase === "signup");
+  const rel = (t) => (t == null ? null : Math.round(t - pathAt.signin));
+  const sum = (l) => MB(l.reduce((s, r) => s + (r.bytes ?? 0), 0));
+  const signup = mine.filter((r) => r.phase === "signup");
+  const tw = signup.filter((r) => town.has(r.u)), gm = signup.filter((r) => game.has(r.u));
+  const own = signup.filter((r) => !town.has(r.u) && !game.has(r.u) && !r.failed && !/account-api|matchmake|\/health/.test(r.u));
+  const pre = [...tw, ...gm];
+  const firstPre = pre.length ? Math.min(...pre.map((r) => r.at)) : null;
+  const ownBefore = own.filter((r) => r.at < (firstPre ?? Infinity));
+  return {
+    frames: pathAt.accountFrames ?? null,
+    root: { files: mine.filter((r) => r.phase === "root").length, MB: sum(mine.filter((r) => r.phase === "root")) },
+    own: { files: own.length, MB: sum(own), lastEndMs: ownBefore.length ? rel(Math.max(...ownBefore.map((r) => r.end))) : null, afterFirstPrefetch: own.filter((r) => firstPre != null && r.at >= firstPre).length },
+    firstPrefetchMs: rel(firstPre),
+    game: { listed: page.game.length, done: gm.filter((r) => !r.failed).length, MB: sum(gm.filter((r) => !r.failed)) },
+    town: { listed: page.town.length, done: tw.filter((r) => !r.failed).length, MB: sum(tw.filter((r) => !r.failed)), canceled: tw.filter((r) => r.failed === "canceled").length },
+  };
+}
+
 const rows = [];
 try {
   for (let round = 1; round <= ROUNDS; round++) {
@@ -420,6 +498,15 @@ for (const r of rows) {
   const late = n.ownAfterFirstTown ?? [];
   console.log(`${r.run.padEnd(10)} name ${r.nameS} s · ${f(n.frames)} · empty page ${f(n.emptyPageFrames)} · pictures done +${n.own.lastEndMs} ms (${n.own.files} files ${n.own.MB} MB) · first town ${n.firstTownMs == null ? "-" : "+" + n.firstTownMs + " ms"}`
     + ` · after it ${late.length}${late.length ? ` (slowest ${Math.max(...late.map((x) => x.tookMs))} ms)` : ""} · game ${n.game.done}/${n.game.listed} · town ${n.town.doneAtSubmit}/${n.town.listed} ${n.town.MBAtSubmit} MB (stopped ${n.town.canceled})${r.reopened ? " · REOPENED" : ""}`);
+}
+if (FROM_ROOT) {
+  console.log(`\npath (G9.97, s after the game link): sign-in · account submit · character page · name page · name pictures · name sent · in town · account page: frames >33/>50 · own MB (done ms after the sign-in page) · first prefetch · game · town`);
+  for (const r of rows) {
+    const p = r.path, a = r.accountPage; if (!p) continue;
+    console.log(`${r.run.padEnd(10)} ${p.signinS} · ${p.accountSubmitS} · ${p.characterPageS} · ${p.namePageS} · ${p.nameArtS ?? "-"} · ${p.submitS}${p.late ? " (late)" : ""} · ${p.townFromStartS}`
+      + (a ? ` · ${f(a.frames)} · own ${a.own.MB} MB (+${a.own.lastEndMs ?? "-"} ms, ${a.own.afterFirstPrefetch} after) · first prefetch ${a.firstPrefetchMs == null ? "-" : "+" + a.firstPrefetchMs + " ms"}`
+        + ` · game ${a.game.done}/${a.game.listed} ${a.game.MB} MB · town ${a.town.done}/${a.town.listed} ${a.town.MB} MB (stopped ${a.town.canceled})` : ""));
+  }
 }
 console.log(`\nrun        entry s  view s  rest wait  rest at close   stand >33/>50   walk >33/>50        town>meadow s/server/MB   meadow>town s/art to server`);
 for (const r of rows) {

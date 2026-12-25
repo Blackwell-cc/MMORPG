@@ -29,6 +29,8 @@ import { setTrialClasses } from "../../packages/server/src/trial-classes.ts";
 //               ตั้ง questLevelBands: true ให้ห้องทุ่ง ไม่เปิดบทสอนและไม่ย้ายจุดเกิด (บทสอนยังใช้ UPCLASS_TUTORIAL=1 ตามเดิม)
 // --meadow-spawn x,y (แชมป์ G12.16 · 23 ธ.ค.): จุดเกิดในทุ่งของโปรเซสนี้ (ไม่สุ่มเลื่อน) เช่น 4786,1450 = ฝั่งตะวันออกริมลำธาร
 //               ใช้ลอง AUTO ยิงข้ามน้ำ (จุดเดียวกับเทสต์ห้อง stream-banks.test.ts ACROSS_PLAYER)
+// --gate-short <px> (แชมป์ G9.98 · 25 ธ.ค.): ห้องเมืองหยุดผู้เล่นที่ยังเดินเข้าวงประตูห่างวงเท่านี้ ครั้งแรกต่อการเข้าห้อง ปล่อยเมื่อผู้เล่นหยุด
+//               (บังคับเคส G9.96: เครื่องผู้เล่นคิดว่าถึงประตูแล้ว ตำแหน่งของห้องยังนอกวง) ใช้กับ tools/e2e/gate-short.mjs
 import os from "node:os";
 import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
@@ -41,6 +43,7 @@ import { createDurableServices } from "../../packages/server/src/persistence/ind
 import { configureLinkLayouts } from "../../packages/server/src/world/layouts.ts";
 import { setPlaytest, withPlaytestStart } from "../../packages/server/src/playtest.ts";
 import { configureFieldRoom } from "../../packages/server/src/rooms/config.ts";
+import { configureTownRoom } from "../../packages/server/src/town/config.ts";
 import { setNoviceMode } from "../../packages/server/src/growth/novice-mode.ts";
 import { wrapNoviceLab } from "../../packages/server/src/testing/novice-lab.ts";
 import { applyServerSwitches, describeServerSwitches, serverSwitchesFromEnv } from "../../packages/server/src/server-switches.ts";
@@ -136,6 +139,15 @@ if (noviceEntry) {
 // (G7.104) ไม่ส่ง noviceStarterKit แล้ว: Codex G7.98 (7b474ae7) เอาตัวเลือกนี้ออกจากเซิร์ฟเวอร์จริง (ชุด Novice เป็นภาพสำรองฝั่งเกม)
 const durable = createDurableServices(saveFile);
 const closeOnShutdown: Array<() => void> = [];
+const gateShort = Number(opt("gate-short", "0"));
+if (!(gateShort >= 0 && gateShort <= 200)) {
+  console.error("--gate-short ต้องเป็น 0–200 px");
+  process.exit(2);
+}
+if (gateShort > 0) {
+  configureTownRoom({ gateShortPx: gateShort });
+  console.log(`ทดสอบ: ห้องเมืองหยุดผู้เล่นห่างวงประตู ${gateShort} px ครั้งแรก (G9.98 · เฉพาะโปรเซสนี้)`);
+}
 const startMap = forgeTest ? TOWN_MAP_ID : opt("start-map", "");
 if (startMap && !roomForMap(startMap)) {
   console.error(`ไม่มีห้องของแมพ ${startMap}`);
