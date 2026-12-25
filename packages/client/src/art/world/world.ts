@@ -274,6 +274,7 @@ export class ArtWorld implements WorldRenderer {
   private arrivalFocus = false;
   /** (G9.95) เกมต้องใช้เน็ต (ปิงยังไม่นิ่งหรือสูง กำลังสู้): โหลดแมพข้างเคียงพัก · ฉากตั้งทุกเฟรม (logic/line-calm.ts) */
   private lineHeld = false;
+  private lineCut = false;
   /** (G9.80 ต่อ) จอโหลดที่ขึ้นอยู่คือจอแรกตอนเข้าเกม (แถบรอบจอรอของในจอครบทุกไฟล์) */
   private arrivalEntry = false;
   /** ระยะยกป้ายชื่อล่าสุด (ไว้ให้ e2e อ่าน) */
@@ -291,6 +292,7 @@ export class ArtWorld implements WorldRenderer {
     busy: () => this.neighbourBusy(),
     walking: () => this.props?.art?.walking ?? false,
     held: () => this.lineHeld,
+    cut: () => this.lineCut,
     gates: () => this.neighbourGates(),
     files: (g) => {
       const dest = layoutFor(g.to);
@@ -520,8 +522,9 @@ export class ArtWorld implements WorldRenderer {
   }
 
   /** (G9.95) เกมต้องใช้เน็ตตอนนี้ไหม (ฉากตั้งทุกเฟรม) */
-  setLineHeld(on: boolean): void {
+  setLineHeld(on: boolean, cut = false): void {
     this.lineHeld = on;
+    this.lineCut = cut;
   }
 
   /** (G9.80 ต่อ 4) ได้ตั๋วย้ายแมพแล้ว ห้องใหม่ยังไม่มา: ภาพของแมพนี้ไม่เริ่มไฟล์ใหม่และยกเลิกไฟล์ที่ค้าง (FieldScene ตั้งทุกเฟรม · แมพใหม่สร้างภาพชุดใหม่) */

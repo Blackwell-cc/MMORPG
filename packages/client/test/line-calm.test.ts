@@ -41,3 +41,14 @@ test("G9.95 line calm: a move by us or at us holds for 3 s", () => {
   assert.equal(c.held(2000 + FIGHT_HOLD_MS - 1), true);
   assert.equal(c.held(2000 + FIGHT_HOLD_MS), false);
 });
+
+test("G9.95 line calm: fighting() is the fight part only (a high ping alone is not a fight)", () => {
+  const c = new LineCalm();
+  c.ping(90, 1000);
+  c.ping(500, 3000);
+  assert.equal(c.held(3000), true, "ปิงสูง = พัก");
+  assert.equal(c.fighting(3000), false, "แต่ไม่ใช่การสู้");
+  c.fight(4000);
+  assert.equal(c.fighting(4000 + FIGHT_HOLD_MS - 1), true);
+  assert.equal(c.fighting(4000 + FIGHT_HOLD_MS), false);
+});

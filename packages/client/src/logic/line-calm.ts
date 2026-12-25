@@ -29,9 +29,14 @@ export class LineCalm {
     this.fightAt = now;
   }
 
+  /** กำลังสู้ (ออกท่าหรือโดนท่าภายใน FIGHT_HOLD_MS) = ไฟล์ล่วงหน้าที่ยังมาไม่ถึงครึ่งยกเลิกได้ */
+  fighting(now: number): boolean {
+    return now - this.fightAt < FIGHT_HOLD_MS;
+  }
+
   /** true = เกมต้องใช้เน็ตตอนนี้ โหลดล่วงหน้าพักก่อน */
   held(now: number): boolean {
-    if (now - this.fightAt < FIGHT_HOLD_MS) return true;
+    if (this.fighting(now)) return true;
     const last = this.samples[this.samples.length - 1];
     if (!last) return true;
     let best = last.ms;

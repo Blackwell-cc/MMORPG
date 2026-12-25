@@ -1153,7 +1153,7 @@ export class FieldScene extends Phaser.Scene {
     this.world.setArtLeaving?.(this.transferTo !== undefined && roomMap !== this.mapId);
     // (G9.95 หัวหน้าสั่ง) โหลดแมพข้างเคียงล่วงหน้าเริ่มเมื่อปิงนิ่งแล้ว และพักระหว่างปิงสูงหรือกำลังสู้ (logic/line-calm.ts)
     this.lineCalm.ping(this.link.rttMs(), this.link.rttSampleAt?.() ?? 0);
-    this.world.setLineHeld?.(this.lineCalm.held(now));
+    this.world.setLineHeld?.(this.lineCalm.held(now), this.lineCalm.fighting(now));
     // (G9.80) ภาพแผนที่ทั้งแมพ (มินิแมป) รอจอแรกและจอเปลี่ยนแมพเปิด ไม่แย่งเน็ตกับของที่จอโหลดรอ
     // (G9.80 ต่อ) หลังจอเปิดยังรอจนไฟล์ภาพในจอและรอบจอมาครบ หรือ 10 วินาที (ไฟล์เดียวกับภาพรองของพื้น ดู MapArt.picturesFree)
     const picturesFree = !this.arrival && !this.transferScreen?.isShown && (this.world.mapPicturesFree?.() ?? true);
