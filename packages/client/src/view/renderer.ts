@@ -260,6 +260,8 @@ export interface WorldRenderer {
   playLevelUp?(actorId: string): void;
   /** (G5.85) พักหายใจลึกของมือใหม่ (เราและคนอื่น): วงแสงใบไม้ลอยขึ้นตามตัว */
   playBreath?(actorId: string, elapsedMs?: number): void;
+  /** (G11.41) ข้อความแชตเด้งบนหัว ข้อความใหม่แทนข้อความเก่า หายเอง · undefined = เอาออก */
+  showSpeech?(actorId: string, text: string | undefined): void;
   /** ภาพของลอยเข้าตัวหลังเซิร์ฟเวอร์ยืนยันว่าเก็บสำเร็จ เรียกครั้งเดียวต่อคำขอ */
   playPickup?(spec: { at: Vec2; itemTypeId: string; actorId: string }): void;
   /** (G16.40) เสียงของตัวเรา ตรงกลาง: dash buy sell potion quest deny warp */

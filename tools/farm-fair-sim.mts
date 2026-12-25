@@ -297,7 +297,7 @@ async function makeCharacter(spec: Spec, key: string): Promise<string> {
   for (const [itemTypeId, qty] of items) {
     const id = `fair:${key}:${itemTypeId}`;
     const r = await save.commitPickup({ requestId: id, playerId: prog.playerId, dropId: id, itemTypeId, qty },
-      { maxBagStacks: BAG_MAX_STACKS, maxStackQty: qty, stackable: !equipmentOf(itemTypeId) });
+      { maxBagStacks: BAG_MAX_STACKS, maxStackQty: qty, stackable: !equipmentOf(itemTypeId), maxWeight: Infinity });
     if (!r.ok) throw new Error(`ให้ของ ${itemTypeId} ไม่ได้ ${r.reason}`);
   }
   return prog.playerId;

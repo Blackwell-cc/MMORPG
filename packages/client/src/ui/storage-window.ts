@@ -12,7 +12,7 @@ import { d2Art } from "../art/ui/v86-art.ts";
 import { QUEST_UI, questArt } from "../art/ui/v71-art.ts";
 import { boardPaperBacking } from "../art/ui/board-picture.ts";
 import { V88_CATEGORIES, type V88Category } from "../logic/bag-v88.ts";
-import { BAG_CAPACITY } from "../logic/shop-cart.ts";
+import { bagLimit, bagLoad, loadText } from "../logic/bag-room.ts";
 import { depositCheck, moveQty, usedStorageSlots } from "../logic/storage.ts";
 import type { BulkKeep, BulkKind } from "../logic/storage-bulk.ts";
 import { bagGridLines, bulkKeep, bulkPreview, gridCellCount, isFiltering, NO_FILTER, storageGridCells, type BulkPreview, type StorageFilter } from "../logic/storage-view.ts";
@@ -326,7 +326,7 @@ export class StorageWindow {
     const b = this.sides.bag;
     const usedStore = usedStorageSlots(view.storage);
     this.capacity(s, usedStore, view.storage.maxSlots);
-    this.capacity(b, this.bag.length, BAG_CAPACITY);
+    this.capacity(b, bagLoad(this.bag), bagLimit(), "WT");
 
     const run = view.bulk;
     const msg = this.freshMessage(view);
@@ -379,11 +379,11 @@ export class StorageWindow {
     });
   }
 
-  private capacity(p: SideParts, used: number, max: number): void {
+  private capacity(p: SideParts, used: number, max: number, unit?: string): void {
     p.bar.style.width = `${max > 0 ? Math.min(100, (used * 100) / max) : 0}%`;
-    p.used.textContent = String(used);
-    p.max.textContent = TH.storage.slotsOf(max);
-    p.panel.setAttribute("aria-description", TH.storage.slots(used, max));
+    p.used.textContent = formatCount(used);
+    p.max.textContent = unit ? `/ ${formatCount(max)} ${unit}` : TH.storage.slotsOf(max);
+    p.panel.setAttribute("aria-description", unit ? loadText(used, max) : TH.storage.slots(used, max));
   }
 
   private fill(grid: HTMLElement, count: number, paint: (slot: HTMLElement, i: number) => void, click: (slot: HTMLElement, e: MouseEvent) => void, line: (slot: HTMLElement) => ItemCardLine | undefined): void {

@@ -1,5 +1,6 @@
 // คลัง (N10) ฝั่งเครื่องผู้เล่น: ตรรกะล้วน · StorageControl (รหัสคำขอ ดับเบิลคลิก ผลซ้ำ) · โหมดจำลองกติกาเดียวกับเซิร์ฟเวอร์ · will 14 ธ.ค. 2026
 // หน้าต่างและข้อความไทยเป็นของชั่วคราว รอภาพจาก Codex และเจ้าของอนุมัติคำ · จำนวนช่องมาจากค่าคงที่กลาง (ทดสอบไม่พิมพ์ตัวเลขช่องเอง)
+import { itemWeight } from "@upclass/shared/rules/bag-weight.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { InteractionEvent, InventorySnapshot, ItemStack, StorageSnapshot } from "@upclass/shared";
@@ -59,13 +60,12 @@ test("คลังเต็ม: ฝากไม่ได้เมื่อไม
   assert.equal(depositFits(snap([]), JELLY, 0), false);
 });
 
-test("กระเป๋าเต็ม: ถอนไม่ได้เมื่อครบความจุและไม่มีกองชนิดเดียวกันที่รับได้ · เงินไม่นับช่อง", () => {
+test("(G7.3) กระเป๋าเต็มน้ำหนัก: ถอนได้เท่าที่ความจุ WT รับไหว · เงินไม่มีน้ำหนัก", () => {
   const bag = [{ stackId: "a", itemTypeId: SWORD, qty: 1 }, { stackId: "b", itemTypeId: ITEM.hpPotionS, qty: 1 }, { stackId: "wallet", itemTypeId: ITEM.coin, qty: 9 }];
-  assert.equal(withdrawFits(bag, 3, JELLY, 1), true, "เงินไม่กินช่อง จึงยังเหลือ 1");
-  assert.equal(withdrawFits(bag, 2, JELLY, 1), false);
-  assert.equal(withdrawFits([...bag, { stackId: "j", itemTypeId: JELLY, qty: 10 }], 3, JELLY, 5), true, "รวมกองเดิมได้");
-  assert.equal(withdrawFits([...bag, { stackId: "j", itemTypeId: JELLY, qty: 10, locked: true }], 3, JELLY, 5), false, "กองล็อกไม่รวม");
-  assert.equal(withdrawFits([...bag, { stackId: "j", itemTypeId: JELLY, qty: 98 }], 3, JELLY, 5), false, "กองเต็มเกือบ รับไม่พอ");
+  const load = itemWeight(SWORD) + itemWeight(ITEM.hpPotionS);
+  assert.equal(withdrawFits(bag, load + 5, JELLY, 5), true);
+  assert.equal(withdrawFits(bag, load + 5, JELLY, 6), false);
+  assert.equal(withdrawFits(bag, load - 1, JELLY, 1), false, "หนักเกินอยู่แล้ว");
 });
 
 // ---------- StorageControl ----------
@@ -93,7 +93,7 @@ function harness(opts: { connected?: boolean; capacity?: number } = {}) {
     newRequestId: () => `r${++n}`,
     applyInventory: (s) => applied.push(s),
     bagLines: () => bag,
-    bagCapacity: opts.capacity ?? 200,
+    bagCapacity: opts.capacity ?? 5250,
   });
   ctl.onChange((v) => views.push(v.storage.stacks.length));
   const talk: InteractionEvent = { requestId: "t", targetId: STORAGE_NPC_ID, kind: "talk", storage: { maxSlots: 4, stacks: [{ slot: 0, itemTypeId: JELLY, qty: 10 }] } };
@@ -139,11 +139,15 @@ test("ส่งไม่ได้: กองไม่มี · เงิน · �
 });
 
 test("ถอน: กระเป๋าเต็ม = ไม่ส่ง บอก bag-full · ไม่เต็ม = ส่งช่องและจำนวน", () => {
-  const full = harness({ capacity: 3 });
+  const full = harness({ capacity: 60 });
   full.ctl.onInteraction({ requestId: "t3", targetId: STORAGE_NPC_ID, kind: "talk", storage: snap([{ slot: 0, itemTypeId: ITEM.mpPotionM, qty: 5 }]) });
-  assert.equal(full.ctl.requestWithdraw(0, 5), false, "กระเป๋า 3 กองเต็ม และไม่มียา MP ให้รวม");
+  assert.equal(full.ctl.requestWithdraw(0, 5), false, "กระเป๋าหนักเกินแล้ว");
   assert.equal(full.ctl.requestDeposit("j1", 1), true, "แต่ฝากเข้าคลังได้");
   assert.equal(full.notices.at(-1)!.text, TH.storage.reasons["bag-full"]);
+  const some = harness({ capacity: 30 + itemWeight(SWORD) + 12 + 13 });
+  some.ctl.onInteraction({ requestId: "t4", targetId: STORAGE_NPC_ID, kind: "talk", storage: snap([{ slot: 0, itemTypeId: ITEM.hpPotionS, qty: 50 }]) });
+  assert.equal(some.ctl.requestWithdraw(0, 50), true, "(G7.3) รับไม่ไหวทั้งกอง: ถอนเท่าที่รับไหว");
+  assert.equal(some.sent[0]!.msg.qty, 3);
   const h = harness();
   assert.equal(h.ctl.requestWithdraw(0, 5), true);
   assert.deepEqual(h.sent, [{ type: "withdraw", msg: { requestId: "r1", npcId: STORAGE_NPC_ID, slot: 0, qty: 5 } }]);
@@ -213,7 +217,7 @@ test("FakeStorage: ฝาก-ถอนกติกาเดียวกับเ
     ["s1", { stackId: "s1", itemTypeId: SWORD, qty: 1 }],
     ["l1", { stackId: "l1", itemTypeId: ITEM.hpPotionS, qty: 2, locked: true }],
   ]);
-  const fs = new FakeStorage(10, 2);
+  const fs = new FakeStorage(undefined, 2);
   const dep = (requestId: string, stackId: string, qty: number) => fs.handle("deposit", { requestId, stackId, qty }, bag);
   assert.equal(dep("a", "j1", 50).ok, true);
   assert.deepEqual(dep("a", "j1", 50), { requestId: "a", ok: true, kind: "deposit", itemTypeId: JELLY, qty: 50 }, "ซ้ำ = ผลเดิม");
@@ -233,7 +237,7 @@ test("FakeStorage: ฝาก-ถอนกติกาเดียวกับเ
   assert.deepEqual([...bag.values()].filter((s) => s.itemTypeId === JELLY).map((s) => s.qty), [11]);
   assert.equal(wd("i", 5, 1).reason, "not-found");
   assert.equal(wd("j", 0, 100).reason, "not-enough");
-  const tiny = new FakeStorage(1, 2);
+  const tiny = new FakeStorage(10, 2);
   const tinyBag = new Map<string, ItemStack>([["x", { stackId: "x", itemTypeId: SWORD, qty: 1 }]]);
   tiny.handle("deposit", { requestId: "t1", stackId: "x", qty: 1 }, tinyBag);
   tinyBag.set("y", { stackId: "y", itemTypeId: ITEM.hpPotionS, qty: 1 });

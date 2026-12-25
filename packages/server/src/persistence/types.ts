@@ -28,6 +28,8 @@ import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/grow
 export interface BagRules {
   /** จำนวนกองสูงสุดในกระเป๋า เกินแล้วตอบ "bag-full" */
   maxBagStacks: number;
+  /** (G7.3) น้ำหนักสูงสุด (WT) แทนค่าจาก STR ของตัวละคร · ไม่ใส่ = bagCapacity(STR รวมอุปกรณ์) · เกินแล้วตอบ "bag-full" */
+  maxWeight?: number | undefined;
   /** จำนวนสูงสุดต่อกอง */
   maxStackQty: number;
   /** ของชนิดนี้รวมกองกับของชนิดเดียวกันได้ไหม */

@@ -4,6 +4,7 @@
 import { randomUUID } from "node:crypto";
 import type { ItemStack, StoredStack } from "@upclass/shared";
 import { ITEM } from "@upclass/shared/data/items.ts";
+import { BAG_WEIGHT, bagWeight, itemWeight } from "@upclass/shared/rules/bag-weight.ts";
 import { planDeposit } from "@upclass/shared/rules/storage.ts";
 import type { BagRules, StorageFail, StorageLedger, StorageRecord } from "../persistence/types.ts";
 
@@ -71,6 +72,8 @@ export function createMemoryStorageLedger(bags: Map<string, ItemStack[]>, hasPla
       if (qty === row.qty) store.splice(at, 1);
       else row.qty -= qty;
       const bag = bagCopy(playerId);
+      // (G7.3) ตัวจำลองไม่มีสเตตัส: ใช้ความจุฐาน
+      if (bagWeight(bag) + itemWeight(row.itemTypeId) * qty > (rules.maxWeight ?? BAG_WEIGHT.base)) return { reason: "bag-full" };
       if (!addManyToBag(bag, row.itemTypeId, qty, rules)) return { reason: "bag-full" };
       return commit(playerId, bag, store, { requestId, kind: "withdraw", itemTypeId: row.itemTypeId, qty });
     },

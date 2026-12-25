@@ -125,7 +125,7 @@ test("ตะกร้าผิดรูป: ไม่ใช่รายการ
 });
 
 test("ซื้อเต็มเพดาน 9,999 ในบรรทัดเดียว: ได้ครบ กองไม่เกิน 9,999", async () => {
-  const { s } = fresh();
+  const { s } = fresh({ loot: { maxBagWeight: Infinity } });
   const { playerId } = await s.save.loadOrCreatePlayer("cart-max", "Z");
   await give(s, playerId, COIN, BUY_MAX_QTY * price(S) + 5);
   assert.equal(typeof (await cart(s, playerId, "max", [{ itemTypeId: S, qty: BUY_MAX_QTY }])), "object");

@@ -8,6 +8,7 @@
 // วาดเป็นชั้น DOM ทับเกม: แผงรูปทรงวาดด้วย canvas 2D ตามโค้ดต้นฉบับของ Codex ข้อความแชทและหน้าต่างใช้ HTML
 // ชั้นนี้ไม่รับคลิก ยกเว้นปุ่มของ HUD เอง
 import { HpMotion } from "../../logic/hp-motion.ts";
+import { bagLimit, bagLoad, loadText, loadTone } from "../../logic/bag-room.ts";
 import { skillArt } from "../ui/v109-art.ts";
 import { buffTime } from "../../logic/buff-time.ts";
 import { noviceTip } from "../../logic/novice-lore.ts";
@@ -429,6 +430,9 @@ export class ArtHud implements HudView {
   /** เงินจาก setWallet (ค่าหลัก) และจากรายการกระเป๋า (ใช้ระหว่างที่ฉากยังไม่เรียก setWallet) */
   private wallet?: number;
   private walletFromBag?: number;
+  /** (G7.3) น้ำหนักในกระเป๋าและความจุที่วาดล่าสุด · ยังไม่มีกระเป๋า = ไม่แสดง */
+  private load?: number;
+  private loadMax = 0;
   private bag: BagLine[] = [];
   private readonly cooldowns: Record<HotbarSlot, CooldownFace> = {
     basic: cooldownFace(0, 0),
@@ -838,6 +842,12 @@ export class ArtHud implements HudView {
       if (this.wallet === undefined) this.statusDirty = true;
     }
     this.bag = lines.map((l) => ({ ...l }));
+    const load = bagLoad(lines);
+    if (load !== this.load || bagLimit() !== this.loadMax) {
+      this.load = load;
+      this.loadMax = bagLimit();
+      this.statusDirty = true;
+    }
     this.shopD2.setBag(this.bag, this.coins());
     this.v88.setBag(this.bag, this.coins());
   }
@@ -1405,6 +1415,14 @@ export class ArtHud implements HudView {
     P.icon(ICON.coin, 50, cy, 24);
     P.txt(label, 70, cy, 16, "#cde0d6", "left");
     P.num(value, x + w - 16, cy, 20, "#fff5d8", "right");
+    // (G7.3 เจ้าของสั่ง) น้ำหนักกระเป๋าข้างเงิน: ถึง 90% สีส้ม เกินความจุสีแดง
+    if (this.load === undefined) return;
+    const text = loadText(this.load, this.loadMax);
+    const lx = x + w + 8;
+    const color = { ok: "#fff5d8", near: "#ffc869", over: "#ff9c8f" }[loadTone(this.load, this.loadMax)];
+    P.box(lx, y, 40 + P.measure(text, 17) + 14, h, 12, "#132f32f2", "#6e8274", 1.4);
+    P.icon(ICON.bag, lx + 21, cy, 24);
+    P.num(text, lx + 40, cy, 17, color, "left");
   }
 
   // ---------- ปุ่มลัดบน + เมนูขวาล่าง (ไม่เปลี่ยนตามเกม วาดใหม่เมื่อขนาดเปลี่ยน) ----------

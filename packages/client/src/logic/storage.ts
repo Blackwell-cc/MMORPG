@@ -1,6 +1,7 @@
 // หน้าต่างคลัง (N10) ฝั่งเครื่องผู้เล่น · ตรรกะล้วน ไม่มี DOM (เทสต์ด้วย node ได้) · will 14 ธันวาคม 2026
 // **ชั่วคราว**: หน้าต่างและข้อความไทยรอภาพจาก Codex และเจ้าของอนุมัติคำ · จำนวนช่องมาจากเซิร์ฟเวอร์ (StorageSnapshot.maxSlots) ไม่ใส่ตัวเลขเอง
 // เซิร์ฟเวอร์เป็นคนตัดสินทุกอย่าง ที่นี่คำนวณเพื่อบอกผู้เล่นก่อนส่งเท่านั้น (คลังเต็ม กระเป๋าเต็ม ของที่ย้ายไม่ได้)
+import { bagFitCount, bagWeight } from "@upclass/shared/rules/bag-weight.ts";
 import type { ItemStack, StorageFailReason, StorageSnapshot, StoredStack } from "@upclass/shared";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { planDeposit } from "@upclass/shared/rules/storage.ts";
@@ -54,15 +55,10 @@ export function depositFits(s: StorageSnapshot, itemTypeId: string, qty: number)
 }
 
 /**
- * ถอนแล้วกระเป๋ามีที่ไหม (บอกคร่าว ๆ: เต็มแน่ ๆ เมื่อกระเป๋าครบ capacity และไม่มีกองชนิดเดียวกัน ไม่ล็อก ที่เหลือพอรับ)
- * ไม่แน่ใจ = true ให้เซิร์ฟเวอร์ตัดสิน
+ * ถอนแล้วกระเป๋ารับน้ำหนักไหวไหม · capacity เป็น WT (G7.3) · เซิร์ฟเวอร์ตัดสินจริงด้วยสูตรเดียวกัน
  */
 export function withdrawFits(bag: readonly Pick<ItemStack, "stackId" | "itemTypeId" | "qty" | "locked">[], capacity: number, itemTypeId: string, qty: number): boolean {
-  const used = bag.filter((l) => l.itemTypeId !== ITEM.coin).length;
-  if (used < capacity) return true;
-  const cap = stackCapOf(itemTypeId);
-  const first = Math.min(qty, cap);
-  return bag.some((l) => l.itemTypeId === itemTypeId && l.locked !== true && l.qty + first <= cap);
+  return bagFitCount(bagWeight(bag), capacity, itemTypeId) >= qty;
 }
 
 /** ผลฝาก/ถอนที่ผู้เล่นต้องเห็นก่อนส่ง (ไม่ส่งถ้าไม่ใช่ "ok") */

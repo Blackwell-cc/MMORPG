@@ -228,5 +228,5 @@ export function bagRulesOf(bag: LootOptions = {}): (itemTypeId: string) => BagRu
   const cap = bag.maxStackQty;
   const maxStackQty = typeof cap === "number" ? () => cap : (cap ?? itemStackCap);
   const isStackable = bag.isStackable ?? (() => true);
-  return (itemTypeId) => ({ maxBagStacks, maxStackQty: maxStackQty(itemTypeId), stackable: isStackable(itemTypeId) });
+  return (itemTypeId) => ({ maxBagStacks, maxStackQty: maxStackQty(itemTypeId), stackable: isStackable(itemTypeId), maxWeight: bag.maxBagWeight });
 }

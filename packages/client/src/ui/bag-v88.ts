@@ -9,7 +9,7 @@ import { bindHover, setItemCardContext } from "./item-hover.ts";
 // หน้าต่างตัวละคร + กระเป๋า V88 ที่เปิดจากเมนู (ลูกทีม ค รอบ 12)
 // ผังตาม coord/screens-v93/V88-shield.png (ผังเท่านั้น) · วาดด้วยชิ้น V86/V71 ที่คัดไว้แล้ว ไม่มีภาพใหม่
 // ข้อมูลจริงเท่านั้น: ของ เงิน และสถานะล็อกมาจากเซิร์ฟเวอร์ · ชื่อ ราคา ที่มา มาจาก packages/shared (logic/bag-v88.ts)
-// ซ่อนสิ่งที่ยังไม่มีระบบ: น้ำหนัก UP Coin จัดอัตโนมัติ ความหายาก สูตรพลังต่อสู้ G4.5 โบนัสเซ็ต จำนวนช่องอุปกรณ์
+// ซ่อนสิ่งที่ยังไม่มีระบบ: UP Coin จัดอัตโนมัติ ความหายาก สูตรพลังต่อสู้ G4.5 โบนัสเซ็ต จำนวนช่องอุปกรณ์
 // ในร้านยังใช้กระเป๋า D2 (shop-d2.ts) · คลิก ลาก ล้อ คลิกขวาในหน้าต่างไม่ส่งต่อให้เกม (keepInside)
 // (V97 · 14 ธ.ค.) ภาพของ Codex: ฉากหลังตัวละคร glade · พื้นช่องอุปกรณ์ว่างตามรหัสช่อง · ไอคอนหมวด 7 ชิ้น · ช่องเหรียญยืดได้
 // (G4.4 · แชมป์ 15 ธ.ค.) ครึ่งขวาค่าสเตตัส +/− คืนแต้ม ยืนยันการปรับ (ส่ง C2S.allocateStats ครั้งเดียว) · MP และ Job Lv ฝั่งซ้าย
@@ -62,7 +62,9 @@ import { addPoint, canAdd, canRemove, capStats, sightDexOf, emptyPlan, fitPlan, 
 import { plusView, type PlusView } from "../logic/stat-cost-view.ts";
 import { fromGearText, PREVIEW_ROW, previewShort, previewText, signed, statPreview, type PreviewSource } from "../logic/stat-preview.ts";
 import { activeGearTotals, gearCombat, type GearTotals } from "@upclass/shared/rules/gear-stats.ts";
-import { BAG_CAPACITY, bagSlotCount } from "../logic/shop-cart.ts";
+import { itemWeight } from "@upclass/shared/rules/bag-weight.ts";
+import { bagLoad, loadText, loadTone } from "../logic/bag-room.ts";
+import { bagSlotCount } from "../logic/shop-cart.ts";
 import { TH } from "../logic/text-th.ts";
 import type { BagLine, EquippedLine, GrowthOutcome, GrowthView, NoticeTone, PlayerStats, ShopActions, ShopOutcome } from "../view/renderer.ts";
 import { itemIcon } from "./item-icon.ts";
@@ -74,7 +76,7 @@ type PanelKey = "character" | "bag";
 const PANEL_KEYS: readonly PanelKey[] = ["character", "bag"];
 
 /** สิ่งในภาพ V88 ที่ยังไม่มีระบบ จึงไม่แสดง (รายงานเจ้าของ · read().hidden) */
-export const V88_HIDDEN = ["weight", "up-coin", "auto-arrange", "rarity-filter", "equip-button", "compare", "combat-power", "set-bonus", "equip-count"] as const;
+export const V88_HIDDEN = ["up-coin", "auto-arrange", "rarity-filter", "equip-button", "compare", "combat-power", "set-bonus", "equip-count"] as const;
 
 export interface V88Deps {
   notice(text: string, tone: NoticeTone): void;
@@ -1426,7 +1428,9 @@ export class V88Windows {
     const ui = this.ui;
     setWallet(ui.wallet, "bag", this.wallet === undefined ? "—" : formatCount(this.wallet));
     const used = v88UsedSlots(this.bag);
-    ui.capacity.textContent = TH.v88.slots(used, formatCount(BAG_CAPACITY));
+    const load = bagLoad(this.bag);
+    ui.capacity.textContent = TH.v88.load(loadText(load));
+    ui.capacity.dataset.load = loadTone(load);
     for (const c of V88_CATEGORIES) {
       const b = ui.cats[c];
       const on = c === this.category;
@@ -1451,7 +1455,7 @@ export class V88Windows {
 
     const shown = v88View(this.bag, this.category, this.query, this.sort);
     const grid = ui.grid;
-    const count = bagSlotCount(used, BAG_CAPACITY);
+    const count = bagSlotCount(used, V88_GRID.cols);
     while (grid.childElementCount < count) this.makeSlot(grid);
     while (grid.childElementCount > count) grid.lastElementChild?.remove();
     [...grid.children].forEach((node, i) => this.fillSlot(node as HTMLElement, shown[i]));
@@ -1503,6 +1507,8 @@ export class V88Windows {
     itemIcon(line.itemTypeId, slot, 52, "v88-ico", 64);
     if (line.forgeLevel) el("span", "v88-qty", slot).textContent = "+" + line.forgeLevel;
     else if (!line.quality) el("span", "v88-qty", slot).textContent = formatCount(line.qty);
+    // (G7.3 เจ้าของเลือก 10 ธ.ค.) น้ำหนักต่อ 1 ชิ้น ตัวเล็กมุมขวาล่าง · จำนวนและ +ตีบวกอยู่มุมซ้ายบน
+    el("span", "v88-wt", slot).textContent = String(itemWeight(line.itemTypeId ?? ""));
     if (line.locked) sprite("badge-locked", slot, 49, -4, "d2-badge");
     slot.setAttribute("aria-label", `${line.name} ${formatCount(line.qty)}${line.locked ? ` ${TH.v88.lockedTag}` : ""}`);
   }
@@ -1526,6 +1532,7 @@ export class V88Windows {
           stackId: s.dataset.stack!,
           itemTypeId: s.dataset.item,
           qty: s.querySelector(".v88-qty")?.textContent ?? "",
+          weight: s.querySelector(".v88-wt")?.textContent ?? "",
           locked: s.classList.contains("locked"),
           pending: s.classList.contains("pending"),
           open: s.classList.contains("open"),
@@ -1683,6 +1690,10 @@ export function ensureStyle(): void {
 .v88-slot.pending{opacity:.65}
 .v88-slots.lock-mode .v88-slot[data-stack]{cursor:pointer;outline:2px dashed ${C.thin};outline-offset:-6px}
 .v88-qty{position:absolute;right:7px;bottom:3px;font:${T.emphasis} ${T.qty}px/1 ${font};color:${C.ink};text-shadow:0 0 3px ${C.card},0 0 3px ${C.card},0 0 2px ${C.card};pointer-events:none}
+.v88-slot>.v88-qty{right:auto;left:7px;bottom:auto;top:5px;z-index:3}
+.v88-slot[data-grade]>.v88-qty{color:#fff;text-shadow:0 0 3px #08101c,0 0 3px #08101c}
+.v88-wt{position:absolute;right:6px;bottom:4px;z-index:3;font:${T.regular} 12px/1 ${font};color:${C.sub};text-shadow:0 0 2px ${C.card},0 0 2px ${C.card};font-variant-numeric:tabular-nums;pointer-events:none}
+.v88-slot[data-grade]>.v88-wt{color:#e7eef8;text-shadow:0 0 2px #08101c,0 0 2px #08101c}
 .v88-pop{position:absolute;pointer-events:auto;isolation:isolate;filter:drop-shadow(0 6px 10px #1e120a80);z-index:2}
 .v88-pop.peek,.v88-pop.peek *{pointer-events:none}
 .v88-pop::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:1px solid transparent;border-image:var(--v88-board)}

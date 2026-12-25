@@ -110,6 +110,8 @@ import { levelUpLabelBox, townTagBox, underFlag } from "../../logic/tutorial-fla
 import { plateLabel, type QuestMarkKind } from "../../logic/tutorial.ts";
 import { shownMarkers } from "../../logic/town-markers.ts";
 import { stackPlates, type Plate, type PlateBounds } from "../../logic/nameplates.ts";
+import { SpeechBoard } from "../../logic/chat-bubble.ts";
+import { paintSpeech, type SpeechAnchor, type SpeechBox } from "./chat-bubble.ts";
 import { levelUpPlateAlpha } from "../../logic/level-up-plate.ts";
 import { overheadMpFraction, type OwnMp } from "../../logic/overhead-mp.ts";
 import { WALK_MARKER, type WalkMarkerResult, type WalkMarkerView } from "../../logic/walk-marker.ts";
@@ -393,6 +395,10 @@ export class ArtWorld implements WorldRenderer {
   /** (แชมป์ G10.19) เครื่องหมายเควสปัจจุบัน และกรอบคลิกของมันในพิกัดโลก (วัดตอนวาด) */
   private questMarkSpec?: { npcId: string; kind: QuestMarkKind };
   private readonly townTagBounds: PlateBounds[] = [];
+  /** (G11.41) ข้อความแชตบนหัว · speechBoxes = กรอบที่วาดล่าสุด (ไว้ตรวจ) */
+  private readonly speech = new SpeechBoard();
+  private speechAt = 0;
+  private speechBoxes: SpeechBox[] = [];
   private questMarkHit?: { npcId: string; x: number; y: number; hw: number; hh: number };
   /** (แชมป์ G10.60) ขอบบนของป้ายชื่อ NPC รวม ! / ? (พิกัดโลก) จากการวาดครั้งล่าสุด */
   private readonly plateTops = new Map<string, number>();
@@ -459,6 +465,7 @@ export class ArtWorld implements WorldRenderer {
     // (G9.92) ภาพอบท่ามอนทุ่ง: สร้าง ใช้ซ้ำ ทิ้ง (tools/e2e/warp-attack-measure.mjs)
     (globalThis as { __upclassBakes?: () => unknown }).__upclassBakes = bakeStats;
     (globalThis as { __upclassPlates?: () => unknown }).__upclassPlates = () => this.plateLifts;
+    (globalThis as { __upclassSpeech?: () => unknown }).__upclassSpeech = () => this.speechBoxes;
     // (G15.5) อ่านอย่างเดียว: ระดับจริงของแต่ละกลุ่มเสียง ให้ทดสอบแบบ ?mute=1 ตรวจว่าค่าที่ตั้งถึงทางเสียงโดยไม่ต้องได้ยิน
     (globalThis as { __upclassSound?: () => unknown }).__upclassSound = () => ({
       state: this.audio?.state ?? "none",
@@ -1186,6 +1193,10 @@ export class ArtWorld implements WorldRenderer {
     if (p.isSelf) this.cue("levelUp");
   }
 
+  showSpeech(actorId: string, text: string | undefined): void {
+    this.speech.say(actorId, text, performance.now());
+  }
+
   playPickup(spec: { at: Vec2; itemTypeId: string; actorId: string }): void {
     this.pickups.push({ time: nowS(), x: toDemo(spec.at.x), y: toDemo(spec.at.y), itemTypeId: spec.itemTypeId, actorId: spec.actorId });
     if (this.players.get(spec.actorId)?.isSelf) this.cue("collect", 0, false, spec.itemTypeId === ITEM.coin ? "coin" : "");
@@ -1831,6 +1842,7 @@ export class ArtWorld implements WorldRenderer {
       ctx.restore();
     }
     this.drawNameplates(ctx, view);
+    this.drawSpeech(ctx, view);
     for (const p of this.players.values()) if (p.hurt) paintWarriorHurt(ctx, p.hurt, now, img.hurtFx, CALM);
     // (G15.16) สวิตช์ "แสดงตัวเลขความเสียหาย" ในหน้าตั้งค่า หมวดหน้าจอ: ปิด = ไม่วาดเลขดาเมจ เลขโล่ และป้ายโบนัส
     if (displaySettings.on("damageNumbers")) {
@@ -2547,6 +2559,34 @@ export class ArtWorld implements WorldRenderer {
       const b = plates[i];
       return { name: p.name, self: p.isSelf, lift: Math.round(lift), ...(b ? { box: { x: r1(b.x), top: r1(b.top - lift), width: r1(b.width), height: r1(b.height) } } : {}) };
     });
+  }
+
+  /** (G11.41) ข้อความแชตเหนือป้ายชื่อ (ป้ายชื่อปิดอยู่ก็อยู่ที่เดิม) · ไม่มีใครพูด = ไม่ทำอะไร */
+  private drawSpeech(ctx: CanvasRenderingContext2D, view: ViewRect): void {
+    const now = performance.now();
+    const dt = Math.min(0.1, (now - this.speechAt) / 1000);
+    this.speechAt = now;
+    if (this.speech.size > 0) this.speech.prune(now, (id) => this.players.has(id));
+    if (this.speech.size === 0) {
+      if (this.speechBoxes.length) this.speechBoxes = [];
+      return;
+    }
+    const k = 1 / UNIT;
+    const s = this.labelZoom > 0 ? 1 / this.labelZoom : 1;
+    const fixed: PlateBounds[] = [...this.townTagBounds];
+    const anchors: SpeechAnchor[] = [];
+    ctx.font = `600 ${18 * k}px ${NAME_FONT}`;
+    for (const [id, p] of this.players) {
+      const foot = p.y - 132 * k - (this.plateLiftOf.get(p) ?? 0);
+      const half = Math.max(104 * k, this.labelWidth(ctx, nameplateText(p), 18 * k, PLATE_TEXT_COLOUR) + 10 * k) * s / 2;
+      const plate = { left: p.x - half, right: p.x + half, top: foot - 38 * k * s, bottom: foot + (p.isSelf ? 8 * k * s : 0) };
+      fixed.push(plate);
+      if (this.speech.get(id)) anchors.push({ id, plate, depth: p.y, self: p.isSelf });
+    }
+    this.speechBoxes = paintSpeech(ctx, this.speech, anchors, {
+      fixed, avoid: this.numberHud().map((r) => ({ left: r.x, right: r.x + r.w, top: r.y, bottom: r.y + r.h })), unit: k * s,
+      outside: (b) => boxOutside({ x: (b.left + b.right) / 2, top: b.top, width: b.right - b.left, height: b.bottom - b.top }, 0, view),
+    }, now, dt);
   }
 
   /** ขนาดและตำแหน่งป้ายมอน (หน่วยเดโม ก่อนย่อตามซูม) · ใช้ทั้งตอนจัดป้ายและตอนวาด */

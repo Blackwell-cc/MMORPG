@@ -50,9 +50,9 @@ import {
   AUTO_KEEP_MAX,
   AUTO_RULE_KEY,
   autoSelect,
-  BAG_CAPACITY,
   balanceAfter,
   bagSlotCount,
+  buyFits,
   buybackSources,
   buyLineMax,
   buySources,
@@ -77,12 +77,15 @@ import {
   type ShopTab,
   type SortKey,
 } from "../logic/shop-cart.ts";
+import { bagLimit, bagLoad, loadText, loadTone } from "../logic/bag-room.ts";
 import { TH } from "../logic/text-th.ts";
 import type { BagLine, NoticeTone, ShopActions, ShopOutcome, ShopView } from "../view/renderer.ts";
 import type { ShopHotbar } from "./hotbar-drag.ts";
 import { itemIcon as sharedItemIcon } from "./item-icon.ts";
 import { hoverItem, itemTip } from "./item-hover.ts";
 import { PrimBrew, buyDetails, potionEffect } from "./prim-shop.ts";
+import { keepTyping, qtyInput } from "./qty-input.ts";
+import { payable } from "../logic/qty-text.ts";
 import { el, img } from "./town-panels.ts";
 
 const STYLE_ID = "upclass-shop-d2-style";
@@ -1016,14 +1019,20 @@ export class D2Shop {
       return sellSources(lines, v.offers, ITEM.coin);
     }
     if (tab === "buyback") return v.cart ? buybackSources(v.buyback ?? [], this.deps.nameOf) : [];
-    // (ร้านยา) เซิร์ฟเวอร์รับไม่เกิน BUY_MAX_QTY ต่อบรรทัด · (N5) อุปกรณ์ซื้อได้หลายชิ้นต่อชนิด ตามช่องกระเป๋าที่ว่าง
-    const free = Math.max(0, BAG_CAPACITY - this.bag.length);
-    return buySources(v.stock ?? [], this.deps.nameOf, (id) => buyLineMax(this.deps.maxStack(id), free, BUY_MAX_QTY));
+    // (ร้านยา) เซิร์ฟเวอร์รับไม่เกิน BUY_MAX_QTY ต่อบรรทัด · (N5) อุปกรณ์ซื้อได้หลายชิ้นต่อชนิด
+    // (G7.3) เท่าที่น้ำหนักกระเป๋ายังรับได้ รวมของอื่นในตะกร้าแล้ว
+    const load = bagLoad(this.bag);
+    return buySources(v.stock ?? [], this.deps.nameOf, (id) => buyLineMax(this.deps.maxStack(id), buyFits(load, bagLimit(), this.carts.buy, id), BUY_MAX_QTY));
   }
 
   // ---------- วาด ----------
 
   private render(): void {
+    // (G8.39) กำลังพิมพ์จำนวนอยู่แล้วข้อมูลร้านเปลี่ยน: พิมพ์ต่อได้
+    keepTyping(this.root, () => this.draw());
+  }
+
+  private draw(): void {
     if (this.mode === "closed") return;
     if (this.root.hidden) this.v97Art = loadV97Art(true);
     this.root.hidden = false;
@@ -1047,7 +1056,9 @@ export class D2Shop {
       this.bagQuery,
     );
     const shownIds = new Set(shown.map((l) => l.stackId));
-    this.el.capacity.textContent = TH.d2.slots(items.length, formatCount(BAG_CAPACITY));
+    const load = bagLoad(items);
+    this.el.capacity.textContent = loadText(load);
+    this.el.capacity.dataset.load = loadTone(load);
     const lb = this.el.lockBtn;
     lb.replaceChildren();
     img(d2Art("badge-locked"), "d2-lock-ico", lb);
@@ -1060,7 +1071,7 @@ export class D2Shop {
 
     const cart = this.carts.sell;
     const grid = this.el.slots;
-    const count = bagSlotCount(items.length, BAG_CAPACITY);
+    const count = bagSlotCount(items.length, 6);
     while (grid.childElementCount < count) this.makeSlot(grid);
     while (grid.childElementCount > count) grid.lastElementChild?.remove();
     // ของที่ค้นหาเจอขึ้นก่อน ช่องที่เหลือว่าง
@@ -1346,7 +1357,7 @@ export class D2Shop {
       const qty = this.buyQty;
       buyDetails(d, s, qty, max, n => {
         this.buyQty = n;
-        this.renderDetail(all);
+        keepTyping(d, () => this.renderDetail(all));
       }, () => {
         this.buyQty = 1;
         this.changeCart(current => setQty(current, s, (current.get(s.key) ?? 0) + qty));
@@ -1416,16 +1427,11 @@ export class D2Shop {
       step("less", "", TH.d2.less, () => qty - 1, qty <= 1);
       const field = el("span", "d2-qty-field", line);
       skin(field, "quantity-field");
-      const input = el("input", "d2-input", field);
-      input.type = "number";
-      input.min = "1";
-      input.max = String(s.max);
-      input.value = String(qty);
-      input.disabled = pending;
-      input.setAttribute("aria-label", `${TH.d2.qty} ${s.name}`);
-      input.addEventListener("change", () => this.changeCart((c) => setQty(c, s, Number(input.value) || 1)));
-      step("more", "", TH.d2.more, () => qty + 1, qty >= s.max);
-      step("max", TH.d2.max, TH.d2.max, () => s.max, qty >= s.max);
+      // (G8.39) พิมพ์จำนวนได้ ไม่เกินที่มีหรือที่เงินพอ (เงินที่เหลือหลังหักบรรทัดอื่น) · ปุ่มสูงสุดใช้เลขเดียวกัน
+      const max = tab === "sell" ? s.max : payable(s.max, s.price, this.wallet === undefined ? undefined : this.wallet - (t.total - qty * (s.price ?? 0)));
+      qtyInput(field, { key: "cart-" + key, className: "d2-input", value: qty, max, label: `${TH.d2.qty} ${s.name}`, disabled: pending, set: (n) => this.changeCart((c) => setQty(c, s, n)) });
+      step("more", "", TH.d2.more, () => qty + 1, qty >= max);
+      step("max", TH.d2.max, TH.d2.max, () => max, qty === max);
       el("span", "d2-line-each", line).textContent = `× ${formatCount(s.price ?? 0)}`;
     }
 
@@ -1687,6 +1693,8 @@ export function ensureStyle(): void {
 .d2-select .d2-input{padding:0 34px 0 12px;cursor:pointer;font-weight:${T.emphasis};text-overflow:ellipsis}
 .d2-select option{color:${C.ink};background:${C.paper}}
 .d2-capacity{font:${T.emphasis} ${T.qty}px ${font};color:${C.sub};line-height:30px}
+:is(.d2-capacity,.v88-capacity)[data-load=near]{color:#a35a00}
+:is(.d2-capacity,.v88-capacity)[data-load=over]{color:#b3261e}
 .d2-slots{display:grid;grid-template-columns:repeat(6,52px);grid-auto-rows:52px;gap:7.4px;padding:4px;scrollbar-gutter:stable;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:${C.thin} transparent;overscroll-behavior:contain}
 .d2-slot{position:relative;width:52px;height:52px;display:grid;place-items:center;cursor:default}
 .d2-slot[data-stack]{cursor:grab;touch-action:none}
