@@ -335,7 +335,10 @@ test("G10.67 up to three boxes stay between the minimap and the menu buttons at 
   // ความสูงที่ใช้คิดไม่น้อยกว่า CSS จริง
   const pad = /padding:(\d+)px \d+px (\d+)px/.exec(rule(".ahud-tracker"))!.slice(1).map(Number);
   const head = num(rule(".ahud-tracker-title img"), /height:(\d+)px/), rowGap = num(rule(".ahud-tracker"), /gap:(\d+)px/);
-  const parts = 12 * 1.35, text = 13 * 1.3 * 2;
+  const parts = 12 * 1.35, text = 13 * 1.3 * 2 + num(rule(".ahud-quest-about"), /margin:(\d+)px 0 0/);
+  // ปุ่ม (พร้อมเงา 2 px) จบก่อนบรรทัดแรกของข้อความ: ไม่บังสระบนและวรรณยุกต์
+  const go = rule(".ahud-quest-go");
+  assert.ok(num(go, /top:(\d+)px/) + num(go, /height:(\d+)px/) + 2 <= pad[0]! + head + rowGap + 3);
   assert.ok(pad[0]! + pad[1]! + head + rowGap * 2 + text + parts <= QUEST_FIT.full);
   assert.ok(pad[0]! + pad[1]! + head + rowGap + parts <= QUEST_FIT.short);
   assert.equal(num(rule(".ahud-tracker"), /min-height:(\d+)px/), QUEST_FIT.plain);
