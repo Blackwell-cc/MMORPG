@@ -100,7 +100,9 @@ test("walking changes launch origin, two clients see the same bolt and later shi
   const {room}=await setup(),p=await enter(room),viewer=await enter(room,false);
   await sendAndWait(room,p,C2S.input,{seq:1,moveX:0,moveY:1});
   await cast(room,p);
-  room.advance(400);
+  room.advance(300);
+  await until(()=>p.actions.length===1);
+  assert.ok(Math.abs(p.actions[0]!.resolvesAt-p.actions[0]!.startedAt-1000/3)<.01);
   assert.equal(p.bolts.length,0);
   room.advance(100);
   await until(()=>p.bolts.length===1&&viewer.bolts.length===1);
@@ -136,11 +138,12 @@ test("buffered cast rate and normal EXP path, no extra reward after death",async
   const {room}=await setup(),p=await enter(room);
   const m=room.monster("slime-1")!;
   await cast(room,p);
-  room.advance(950);
+  room.advance(750);
   await cast(room,p);
   room.advance(200);
   await until(()=>p.actions.length>=2);
   assert.ok(Math.abs(p.actions[1]!.startedAt-p.actions[0]!.startedAt-MAGE_PERIOD_MS)<.01);
+  assert.ok(Math.abs(p.actions[1]!.startedAt-p.actions[0]!.startedAt-2500/3)<.01);
   for(let n=0;n<15&&m.alive;n++){
     room.advance(1100);
     if(m.alive)await cast(room,p);
