@@ -142,3 +142,15 @@ export function warmMonsterTypes(typeIds: Iterable<string | undefined>): string[
 export function firstWarmOff(search: string): boolean {
   return new URLSearchParams(search).get("firstwarm") === "0";
 }
+
+/**
+ * (G18.80) วิธีวาดงานเตรียมแต่ละชิ้น (ไว้วัดเวลาจอโหลดเทียบกันในโค้ดชุดเดียว)
+ * - joined (ค่าเริ่ม): เฟรมเดียวต่องาน วาดแบบรอบวาดแรก แล้วตัดรอบวาด แล้ววาดแบบเดิม
+ * - pairs (?firstwarm=pairs): สองเฟรมต่องาน (งานเดิม แล้วคู่ :plain) แบบ 08c85015
+ * - single (?firstwarm=single): แบบเดิมก่อน G18.80 (งานเดิมอย่างเดียว)
+ */
+export type WarmMode = "joined" | "pairs" | "single";
+export function firstWarmMode(search: string): WarmMode {
+  const v = new URLSearchParams(search).get("firstwarm");
+  return v === "pairs" || v === "single" ? v : "joined";
+}

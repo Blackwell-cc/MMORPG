@@ -14,7 +14,7 @@
 import type Phaser from "phaser";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import type { FirstUseWarmer } from "../view/renderer.ts";
-import { firstWarmOff, warmClassOf, warmMonsterTypes, WarmQueue, type WarmClass, type WarmJob } from "../logic/first-use-warm.ts";
+import { firstWarmMode, firstWarmOff, warmClassOf, warmMonsterTypes, WarmQueue, type WarmClass, type WarmJob, type WarmMode } from "../logic/first-use-warm.ts";
 import { worldImages, type WorldImages } from "./world/assets.ts";
 import { ellipse, makeLootPainters, paintAscension, paintNumbers, paintSlamImpact, paintSlamWarning, paintSparks, paintWarriorHurt, SKY_START } from "./world/codex/painters.js";
 import { DropGlowPainter, type DropTier } from "./world/drop-glow.ts";
@@ -265,8 +265,9 @@ function monsterJobs(img: WorldImages | undefined, typeId: string, calm: boolean
 // ตัวเตรียมเดิมวาดของเดียวกันครบ แต่ได้แบบ "w/ msaa load" (รอบวาดที่โหลดภาพเดิมกลับมาก่อนวาดต่อ)
 //   เพราะในงานเดียวกันมีภาพที่ใช้ filter หรือเงา (Chrome ตัดรอบวาดตรงนั้น) และวาดต่อจากโลกที่ตัดรอบไปแล้ว
 //   Chrome (Skia Graphite + Dawn) แยกงานวาดสองแบบนี้ คอมไพล์แยกกัน ของที่เตรียมไว้จึงใช้ไม่ได้
-// ที่นี่: ทุกงานมีคู่ ":plain" ล้างทั้งแคนวาสก่อน (รอบวาดใหม่ เหมือนต้นเฟรมของโลก) และปิด filter/เงาเฉพาะตอนวาดคู่นี้
-//   ของทุกชิ้นจึงลงรอบวาดแรกครบ · งานเดิมยังวาดตามเดิม (ได้แบบ msaa load ที่เกมใช้หลังภาพมี filter)
+// ที่นี่: ทุกงานวาดแบบ "plain" ก่อน: ล้างทั้งแคนวาส (รอบวาดใหม่ เหมือนต้นเฟรมของโลก) และปิด filter/เงาเฉพาะตอนนั้น
+//   ของทุกชิ้นจึงลงรอบวาดแรกครบ · แล้วตัดรอบวาด (splitPass) และวาดแบบเดิม (ได้แบบ msaa load ที่เกมใช้หลังภาพมีชั้นแยก)
+//   (รอบ 2) สองแบบอยู่ในเฟรมเดียว: รอบแรก 08c85015 แยกเป็นคู่ ":plain" อีกเฟรม งาน 47 → 98 ชิ้น จอโหลดยาวขึ้น 0–1 วินาที
 //   ล้างแคนวาสได้: จอโหลดทึบบังอยู่ และโลกวาดใหม่ทั้งจอทุกเฟรม · วาดแบบไม่มี filter ไม่ได้ไปถึงผู้เล่น
 
 /** ค่าที่ทำให้ Chrome ตัดรอบวาด (วาดลงชั้นแยกแล้ววางกลับ) · คู่ :plain ให้ค่าว่างแทนชั่วคราว */
@@ -288,9 +289,36 @@ export function runPlain(st: WarmStage, job: WarmJob<WarmStage>): void {
   }
 }
 
-/** งานเดิม ตามด้วยคู่ ":plain" ของมันทันที (ของพร้อมพร้อมกัน ลำดับความสำคัญเดิม) */
-export function withPlainPass(jobs: readonly WarmJob<WarmStage>[]): WarmJob<WarmStage>[] {
-  return jobs.flatMap((j) => [j, { key: `${j.key}:plain`, ...(j.ready ? { ready: j.ready } : {}), run: (st: WarmStage) => runPlain(st, j) }]);
+/**
+ * ตัดรอบวาดของแคนวาส: วาดจุดเดียวด้วย blur (Chrome วาดลงชั้นแยกแล้ววางกลับ) งานที่วาดต่อจากนี้ได้แบบ msaa load
+ * (filter สี เช่น brightness ไม่ตัด: Chrome ใส่ในสีของการวาดนั้นเลย จึงใช้ blur) · จอโหลดบังอยู่ จุดนี้ไม่มีใครเห็น
+ */
+export function splitPass(c: CanvasRenderingContext2D): void {
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalAlpha = 1;
+  c.globalCompositeOperation = "source-over";
+  c.filter = "blur(1px)";
+  c.fillStyle = "#fff";
+  c.fillRect(0, 0, 2, 2);
+  c.restore();
+}
+
+/**
+ * (G18.80 รอบ 2) แต่ละงานวาดสองแบบในเฟรมเดียว: รอบวาดแรก (runPlain) → ตัดรอบ (splitPass) → แบบเดิม
+ * จำนวนงานเท่าเดิม (จอโหลดไม่ยาวขึ้นตามจำนวนเฟรม) · pairs = สองเฟรมต่องาน (คู่ ":plain") · single = แบบเดิม
+ */
+export function withPlainPass(jobs: readonly WarmJob<WarmStage>[], mode: WarmMode = "joined"): WarmJob<WarmStage>[] {
+  if (mode === "single") return [...jobs];
+  if (mode === "pairs") return jobs.flatMap((j) => [j, { key: `${j.key}:plain`, ...(j.ready ? { ready: j.ready } : {}), run: (st: WarmStage) => runPlain(st, j) }]);
+  return jobs.map((j) => ({
+    ...j,
+    run: (st: WarmStage) => {
+      runPlain(st, j);
+      splitPass(st.ctx);
+      j.run(st);
+    },
+  }));
 }
 
 // ---------- ตัวขับใต้จอโหลด ----------
@@ -305,10 +333,11 @@ const POST_RENDER = "postrender";
  */
 export function createFirstUseWarm(scene: Phaser.Scene): FirstUseWarmer {
   const off = typeof location !== "undefined" && firstWarmOff(location.search);
+  const mode = typeof location !== "undefined" ? firstWarmMode(location.search) : "joined";
   const queue = new WarmQueue<WarmStage>();
   let active = false;
   let img: WorldImages | undefined;
-  if (import.meta.env?.DEV) Object.assign(globalThis, { __upclassFirstUse: { stat: queue.stat, items: () => queue.items(), off } });
+  if (import.meta.env?.DEV) Object.assign(globalThis, { __upclassFirstUse: { stat: queue.stat, items: () => queue.items(), off, mode } });
   const worldCanvas = (): HTMLCanvasElement | null => {
     const host = scene.game.canvas?.parentElement ?? document;
     return host.querySelector<HTMLCanvasElement>("canvas.art-world");
@@ -347,7 +376,7 @@ export function createFirstUseWarm(scene: Phaser.Scene): FirstUseWarmer {
       for (const t of newTypes) seenTypes.add(t);
       try {
         img ??= worldImages(scene);
-        queue.add(withPlainPass(firstUseJobs({ img, cls: newClass ? cls : undefined, monsterTypes: newTypes, calm: REDUCED?.matches ?? false })));
+        queue.add(withPlainPass(firstUseJobs({ img, cls: newClass ? cls : undefined, monsterTypes: newTypes, calm: REDUCED?.matches ?? false }), mode));
       } catch (err) {
         // เตรียมไม่ได้ = เล่นแบบเดิม (จ่ายตอนใช้ครั้งแรก) ไม่ทำให้เกมพัง
         console.warn("[first-use-warm] วางแผนไม่ได้", err);

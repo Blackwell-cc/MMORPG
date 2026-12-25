@@ -40,7 +40,7 @@ const SIZE = opt("size", "1366x768");
 const [W, H] = SIZE.split("x").map(Number);
 const RUNS = Number(opt("runs", "1"));
 const QUERY = opt("query", "");
-const TRACE = new Set(opt("trace", "").split(",").map((k) => k.trim()).filter(Boolean));
+const TRACE = new Set(opt("trace", "").split(",").map((k) => k.trim()).filter(Boolean).map((k) => (k === "Q" ? "1" : k)));
 const wantTrace = (key) => TRACE.has(key) || TRACE.has("all");
 const PASSES = Math.max(1, Number(opt("passes", "2")) || 2);
 // (G18.80) --inject <ไฟล์.js>: สคริปต์ที่ใส่ในหน้าก่อนเกมโหลด (เช่น tools/e2e/draw-kinds.inject.js) · มี __inj.take(from, to) = ผลต่อปุ่มในช่วงนั้น
@@ -81,8 +81,9 @@ const T0 = Date.now();
 const log = (...m) => console.log(`[${((Date.now() - T0) / 1000).toFixed(1).padStart(6)}s]`, ...m);
 const r1 = (v) => Math.round(v * 10) / 10;
 
+// ดาบกวาดอยู่ช่องลัด 1 (G2.12 เลิกปุ่ม Q: กด Q ไม่มีผล) · --trace Q ยังใช้ได้ (= ช่อง 1)
 const SKILL_KEYS = [
-  ["Q", "KeyQ", 81],
+  ["1", "Digit1", 49],
   ["R", "KeyR", 82],
   ["T", "KeyT", 84],
   ["G", "KeyG", 71],
@@ -341,8 +342,11 @@ async function endTrace(t, name, from, stats) {
 const traceLine = (tr) => (tr?.busy ? ` · trace ${tr.file}: ${tr.busy.slice(0, 3).map(([k, ms]) => `${k} ${ms}`).join(" · ")} · ยาวสุด ${tr.longest.slice(0, 3).map((x) => `${x.name}${x.fn ? "(" + x.fn + ")" : ""} ${x.ms}`).join(", ")}` : tr ? ` · trace ${tr.file}` : "");
 
 async function holdAttack(page, ms, br) {
-  const m = await nearestMonster(page);
-  if (!m) return { none: true };
+  // เดินเข้าไปติดมอนก่อน (เข้าแมพมามอนอยู่ห่าง 300+ px: ตีค้างไกล ๆ ไม่โดน)
+  const first = await nearestMonster(page);
+  if (!first) return { none: true };
+  if (first.d > 80) await walk(page, first.x - 40, first.y + 8);
+  const m = (await nearestMonster(page)) || first;
   const trace = br ? await beginTrace(br, "hold") : undefined;
   const at = await page.eval("performance.now()");
   const sent0 = (await page.read("__upclass.link.sentByType?.attack ?? 0")) ?? 0;
@@ -363,7 +367,7 @@ async function holdAttack(page, ms, br) {
   const hits = await page.eval(`__fu.ev.filter(([k, t]) => k === "hit" && t >= ${at} && t <= ${to}).length`);
   const stats = await windowStats(page, at, to);
   const tr = await endTrace(trace, "hold", at, stats);
-  return { typeId: m.typeId, distance: Math.round(m.d), sent, swings, hits, ...stats, ...(tr ? { trace: tr } : {}) };
+  return { typeId: m.typeId, distance: Math.round(m.d), from: Math.round(first.d), sent, swings, hits, ...stats, ...(tr ? { trace: tr } : {}) };
 }
 
 /** เดินด้วยตัวเดินตามคลิกของเกม · รอหยุด */
@@ -380,11 +384,14 @@ const nearestMonster = (page) =>
     l.state.monsters.forEach((m, id) => { if (m.hp <= 0) return; const d = Math.hypot(m.x - me.x, m.y - me.y);
       if (!best || d < best.d) best = { id, typeId: m.typeId, x: m.x, y: m.y, d }; }); return best; })()`);
 
-/** อยู่ติดมอนก่อนกดสกิล (สกิลเล็งตัวที่ใกล้ตัวละครสุด) */
+/** อยู่ติดมอนก่อนกดสกิล (สกิลเล็งตัวที่ใกล้ตัวละครสุด) · เดินแล้วยังไกล (มอนเดินหนี) ลองอีกครั้ง */
 async function closeIn(page) {
-  const m = await nearestMonster(page);
+  let m = await nearestMonster(page);
   if (!m) return undefined;
-  if (m.d > 80) await walk(page, m.x - 40, m.y + 8);
+  for (let i = 0; i < 2 && m && m.d > 80; i++) {
+    await walk(page, m.x - 40, m.y + 8);
+    m = (await nearestMonster(page)) || m;
+  }
   return m.typeId;
 }
 
@@ -515,8 +522,8 @@ async function main() {
       log(`รอบ ${run}: หยุด · ${r.error}`);
       continue;
     }
-    log(`รอบ ${run} อาชีพ ${r.job} · ตีค้างหลังเข้าแมพ: ${r.hold.none ? "ไม่มีมอน" : `${line(r.hold)}${traceLine(r.hold.trace)} · ส่งคำขอตี ${r.hold.sent} ท่าของเรา ${r.hold.swings} ฮิต ${r.hold.hits} · มอน ${r.hold.typeId} ห่าง ${r.hold.distance}`}`);
-    for (const s of r.skills) log(`รอบ ${run} สกิล ${s.key} ครั้งที่ ${s.pass}: ${line(s)}${traceLine(s.trace)} · ฮิต ${s.hits}${s.near ? ` · ${s.near}` : " · ไม่มีมอนใกล้"}`);
+    log(`รอบ ${run} อาชีพ ${r.job} · ตีค้างหลังเข้าแมพ: ${r.hold.none ? "ไม่มีมอน" : `${line(r.hold)}${traceLine(r.hold.trace)} · ส่งคำขอตี ${r.hold.sent} ท่าของเรา ${r.hold.swings} ฮิต ${r.hold.hits}${r.hold.hits ? "" : " ⚠ ไม่โดน (ตัวเลขนี้ไม่ใช่ตีจริง)"} · มอน ${r.hold.typeId} ห่าง ${r.hold.distance} (เดินจาก ${r.hold.from})`}`);
+    for (const s of r.skills) log(`รอบ ${run} สกิล ${s.key} ครั้งที่ ${s.pass}: ${line(s)}${traceLine(s.trace)} · ฮิต ${s.hits}${s.hits || s.key === "B" || s.key === "Y" ? "" : " ⚠ ไม่โดน"}${s.near ? ` · ${s.near}` : " · ไม่มีมอนใกล้"}`);
     for (const [kind, e] of Object.entries(r.events)) {
       if (!e.seen) log(`รอบ ${run} ${kind}: ไม่เกิด`);
       else log(`รอบ ${run} ${kind} (${e.seen} ครั้ง): แรก ${line(e.first)}${e.second ? ` | สอง ${line(e.second)}` : " | ไม่มีครั้งที่สองที่ห่างพอ"}`);
