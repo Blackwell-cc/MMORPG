@@ -37,6 +37,24 @@ export function canCast(p: PlayerState, m: MonsterBrain | undefined, sight: Coll
     distance(p, m.state) <= (p.archerTrial ? archerRange(p, now) : MAGE_RANGE) && lineOfSight(sight, p, m.state);
 }
 
+/** (G2.17) ยิงปกติที่ไม่ได้ส่งเป้ามา = ยิงลมไปทางเมาส์ */
+export const airShot = (msg: { kind: string; targetId?: string }): boolean => msg.kind === "basic" && !msg.targetId;
+
+/** (G2.17) ยิงลมได้ไหม: เงื่อนไขของตัวผู้ยิงเหมือน canCast ไม่มีส่วนของเป้า */
+export const canShootAir = (p: PlayerState, now: number): boolean =>
+  !p.disconnected && p.hp > 0 && p.dashUntil <= now && handsAllowCast(p, p.gear);
+
+/** (G2.17) จุดปล่อยลูกและปลายทางของการยิงลม: ตรงไปตาม angle จนสุดระยะยิง หรือจนถึงของที่บัง · สูงเท่าลูกที่ยิงใส่มอน */
+export function releaseAir(p: PlayerState, angle: number, sight: CollisionWorld, now: number): Point & { to: Point } {
+  let length = p.archerTrial ? archerRange(p, now) : MAGE_RANGE;
+  const end = () => ({ x: p.x + Math.cos(angle) * length, y: p.y + Math.sin(angle) * length });
+  while (length > 60 && !lineOfSight(sight, p, end())) length -= 30;
+  const to = end();
+  const at = { state: to, def: {} } as MonsterBrain;
+  const from = (p.archerTrial ? releaseArrow : releaseBolt)(p, at, now);
+  return { x: from.x, y: from.y, to: { x: to.x, y: to.y - 30 } };
+}
+
 export function releaseBolt(p: Point, m: MonsterBrain, at: number): NonNullable<MageFlight["shot"]> {
   const side = m.state.x < p.x ? -1 : 1;
   return { x: p.x + MAGE_TIP.x * side, y: p.y + MAGE_TIP.y, lastAt: at, traveled: 0 };

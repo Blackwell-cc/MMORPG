@@ -85,7 +85,7 @@ test("G12.10 only walking takes control back from AUTO", () => {
   const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8").replace(/\r\n/g, "\n");
   const field = read("../src/scenes/FieldScene.ts");
   const control = read("../src/scenes/auto-control.ts");
-  assert.match(field, /const manual: KeyName\[\] = \["W", "A", "S", "D", "SHIFT"\];/, "hotbar, Q and R T G B Y keys no longer stop AUTO");
+  assert.match(field, /const manual: KeyName\[\] = \["W", "A", "S", "D"\];/, "hotbar, Q and R T G B Y keys and Shift (G2.16) no longer stop AUTO");
   assert.match(field, /if \(p\.rightButtonDown\(\)\) this\.auto\.stop\("กลับมาควบคุมเอง"\);/, "right-click walking still stops AUTO");
   assert.doesNotMatch(field, /leftButtonDown\(\)[^;\n]*this\.auto\.stop/, "a left-click attack does not stop AUTO");
   assert.match(field, /if \(keysDir\.x \|\| keysDir\.y \|\| this\.rightClick[^)]*\) this\.auto\.stop/, "WASD walking still stops AUTO");

@@ -72,6 +72,8 @@ import { mapArt } from "../art/hud/assets.ts";
 import { FpsBox } from "../debug/fps-box.ts";
 import { ActionGate, type ActionPlan } from "../logic/action-gate.ts";
 import { CLICK_STOP, ClickMover, type ClickMoveTarget } from "../logic/click-move.ts";
+import { ClickAttack, monsterUnder, type ChaseStep } from "../logic/click-attack.ts";
+import { waterBetween } from "../logic/auto-water.ts";
 import { AutoWalk, type AutoWalkHost } from "./auto-walk.ts";
 import { WalkMarkers } from "../logic/walk-marker.ts";
 import { equipmentClassOf, activeEquipment, handsAllowCast } from "@upclass/shared/data/equipment.ts";
@@ -81,7 +83,8 @@ import { QuestNav, type QuestNavOwner } from "../logic/quest-nav.ts";
 import { KeyTaps } from "../logic/key-taps.ts";
 import { facesNearest, isSkillMove, thrustPoint, wardRankOf, type ThrustPath } from "../logic/warrior-skills.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
-import { DashControl, dashDirection, type DashBlock } from "../logic/dash.ts";
+import { DEFAULT_DASH_OPTIONS, DashControl, dashDirection, type DashBlock } from "../logic/dash.ts";
+import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { DashTrails, RoomBufferClock } from "../logic/dash-trail.ts";
 import { durationS as DASH_FX_S } from "../art/world/codex/dash-v82/paint-dash.mjs";
 import { debugFlags } from "../logic/debug-flags.ts";
@@ -303,6 +306,8 @@ interface SwingLogEntry {
 const SWING_LOG_MAX = 40;
 /** คลิกที่ยังติดคูลดาวน์ จำไว้ใช้ทันทีที่คูลดาวน์หมดภายในเวลานี้ */
 const CLICK_BUFFER_MS = 250;
+/** (G2.17) คลิกพื้นว่าง: ฟันโดนเฉพาะมอนในระยะตีปกติของดาบ (ไกลกว่านี้ = ฟันลมไปทางเมาส์) */
+const CLICK_SWING_PX = 165;
 
 /** เผื่อทางเดินก่อนพุ่ง (เริ่มเก็บทางคนอื่นก่อน 40 ms × เดิน 220 px/s ≈ 9 px) ในความยาวสูงสุดของเส้นลม */
 const DASH_TRAIL_LEAD_PX = 10;
@@ -365,6 +370,12 @@ export class FieldScene extends Phaser.Scene {
   private mapClick: Vec2 | undefined;
   private mapWalk: object | undefined;
   private journey: WorldJourney | undefined;
+  /** (G2.17) มอนที่คลิกซ้ายไว้ (วิ่งไปตีจนตาย) · คลิกซ้ายที่ยังไม่ได้ใช้ (จุดในโลก) · บันทึกการเดินเข้าหามอนตัวนั้น */
+  private readonly clickAttack = new ClickAttack();
+  private leftClick: Vec2 | undefined;
+  private chaseWalk: object | undefined;
+  /** (G2.17) คลิกพื้นว่างแล้วธนู/เวทยังไม่พร้อมยิง: จำไว้ถึงเวลานี้ */
+  private airQueuedUntil = 0;
   /** ห้องนี้รองรับการพุ่ง (สถานะตัวเรามี dashReadyAt) · ไม่รองรับแล้วส่ง "dash" ไป ห้องจะตัดการเชื่อมต่อ */
   private dashSupported = false;
   private dashHudReadyAt = Number.NaN;
@@ -686,7 +697,9 @@ export class FieldScene extends Phaser.Scene {
     this.worldMap.onWarp = (mapId) => this.requestWarp(mapId);
     this.worldMap.onWalk = (p) => {
       this.cancelJourney();
-      if (!this.auto.open) this.mapClick = p;
+      // (G12.25) หน้าตั้งค่า AUTO เปิดค้างอยู่ก็เดินได้ (เดิมกดแล้วไม่เดิน และ AUTO ล่าต่อ)
+      this.auto.stop("กลับมาควบคุมเอง");
+      this.mapClick = p;
     };
     // (G10.43 · G10.44) รูปผู้เล่นในกล่องบทพูด: ลำดับเดียวกับหน้าตัวละคร (ชุดที่สวม → Mage/Archer ทดลอง → รูปเริ่มของกล่อง)
     this.talk = new TalkDialog(host, () => {
@@ -891,6 +904,11 @@ export class FieldScene extends Phaser.Scene {
       questHunt: () => questHunt(this.mainQuest?.view, this.mapId),
       cancel: () => {
         this.autoRoute = undefined;
+        // (G12.25) เริ่ม AUTO = เลิกนำทางทุกแบบ (เควส ข้ามแมพ ยืนรอประตู) และเลิกไล่ตีตัวที่คลิกไว้ ไม่ทำงานพร้อมกัน
+        this.stopChase();
+        this.cancelJourney();
+        this.pendingMainPoint = undefined;
+        this.autoWalk.stopAutoWalk();
         // No following frame to release movement when supplies run out in another tab.
         if (document.hidden) {
           const idle = this.moves.next({ x: 0, y: 0 });
@@ -920,12 +938,9 @@ export class FieldScene extends Phaser.Scene {
     this.keyTaps.clear();
     this.hud.onArcherSkill?.(key => { if (this.rangedPlayer()?.archerTrial) this.queueArcher(key); });
     // (G2.14 แชมป์ 25 ธ.ค. 2026 เจ้าของสั่ง) คลิกช่องแถบลัด = กดเลขช่องนั้น (คิวเดียวกัน readHotbarKeys อ่านเฟรมถัดไป)
-    // กล่อง Shift = กด Shift: เลิกเดินทาง หยุด AUTO แล้วพุ่ง (ทางเดียวกับคีย์บอร์ด)
+    // กล่อง Shift = กด Shift: พุ่ง · (G2.16 เจ้าของสั่ง 26 ธ.ค.) นำทาง เดินทางข้ามแมพ และ AUTO ไปต่อหลังพุ่ง
     this.hud.onSlotPress?.(key => {
       if (key === "dash") {
-        this.cancelJourney();
-        this.auto.stop("กลับมาควบคุมเอง");
-        this.cancelMainNavigation();
         this.keyTaps.push("SHIFT");
         return;
       }
@@ -938,12 +953,13 @@ export class FieldScene extends Phaser.Scene {
     for (const name of MOVE_TAPS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
     // Cancel queued main-quest travel even while transfer blocks movement.
     // (G10.44) ไม่มีปุ่ม F แล้วบน main (เก็บของเมื่อเดินชน) · ใส่ F จะอ่านปุ่มที่ไม่ได้ลงทะเบียน
-    for(const name of new Set<KeyName>([...MOVE_TAPS,"SHIFT",...HOTBAR_KEY_NAMES.map(([name])=>name)])){
+    for(const name of new Set<KeyName>([...MOVE_TAPS,...HOTBAR_KEY_NAMES.map(([name])=>name)])){
       this.keys[name].on(Phaser.Input.Keyboard.Events.DOWN,()=>this.cancelMainNavigation());
     }
     // Menus and switching tabs do not take control of the character.
     // (G12.10) Only walking takes control back: attacks, skills and potions run alongside AUTO.
-    const manual: KeyName[] = ["W", "A", "S", "D", "SHIFT"];
+    // (G2.16) Shift (dash) no longer does: AUTO and travel go on after the dash.
+    const manual: KeyName[] = ["W", "A", "S", "D"];
     for (const key of manual) {
       this.keys[key].on(Phaser.Input.Keyboard.Events.DOWN, (_key: Phaser.Input.Keyboard.Key, e: KeyboardEvent) => {
         if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -963,7 +979,12 @@ export class FieldScene extends Phaser.Scene {
       if (p.rightButtonDown()) this.auto.stop("กลับมาควบคุมเอง");
       // (G10.20) คลิกซ้ายตีเอง = หยุดนำทางเควส
       if (p.leftButtonDown()) this.cancelMainNavigation();
-      if (p.leftButtonDown() && !this.auto.active) this.basicQueuedAt = performance.now();
+      if (p.leftButtonDown() && !this.auto.active) {
+        this.basicQueuedAt = performance.now();
+        // (G2.17) จำจุดในโลกตอนคลิก: เฟรมถัดไปดูว่าอยู่บนมอนไหม
+        const w = p.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
+        this.leftClick = this.town ? undefined : { x: w.x, y: w.y };
+      }
       if (p.rightButtonDown()) this.queueRightClick(p);
     });
 
@@ -1106,6 +1127,11 @@ export class FieldScene extends Phaser.Scene {
         this.worldMap?.setPin(undefined);
         if (rec.stop === "arrived") this.journey?.reachedGate(performance.now());
         else if (rec.stop !== "transfer") this.cancelJourney(rec.stop === "blocked" ? "เส้นทางถูกกีดขวาง" : undefined);
+      }
+      // (G2.17) การวิ่งไปหามอนถูกแทนที่หรือถูกหยุด (WASD คลิกขวา นำทาง ล้ม ย้ายแมพ) = เลิกไล่ · ถึงแล้ว ติด หรือเริ่มตี = ยังเป็นเป้าอยู่
+      if (rec === this.chaseWalk) {
+        this.chaseWalk = undefined;
+        if (rec.stop !== "arrived" && rec.stop !== "blocked" && rec.stop !== "attack") this.clickAttack.clear();
       }
       this.autoWalk.onClickStop(rec, performance.now());
     };
@@ -1261,6 +1287,7 @@ export class FieldScene extends Phaser.Scene {
         this.closeMage541();
         this.board?.close();
         this.talk?.close();
+        this.stopChase();
         if (this.isRanged()) {
           this.releaseRanged();
           this.volleySuppressed = HOTBAR_KEY_NAMES.some(([name])=>this.keys[name].isDown);
@@ -2039,9 +2066,10 @@ export class FieldScene extends Phaser.Scene {
       this.serverNow >= (this.mage541Ready.get(trialMageCooldownId(id)) ?? 0);
   }
 
-  private rangedInput(now: number, mouse: Vec2, connected: boolean): void {
+  /** (G2.17) clicked = คลิกซ้ายเฟรมนี้ (มอนใต้เมาส์อยู่ใน clickAttack แล้ว) · chase = ผลของเป้าที่คลิกไว้ · held = กดซ้ายค้าง */
+  private rangedInput(now: number, mouse: Vec2, connected: boolean, clicked = false, chase?: ChaseStep, held = false): void {
     const me = this.selfPos();
-    const click = now - this.basicQueuedAt <= CLICK_BUFFER_MS;
+    const click = clicked;
     this.basicQueuedAt = Number.NEGATIVE_INFINITY;
     if (!me || !connected || this.selfPose.kind !== "alive" || this.transferTo !== undefined || (document.hidden && !this.auto.active)) {
       this.releaseRanged();
@@ -2066,26 +2094,36 @@ export class FieldScene extends Phaser.Scene {
     const wantsPierce = manual && !!this.knownSkillRanks?.[PIERCE.id] && (now < this.pierceQueuedUntil || this.holdingArcher(PIERCE.id));
     const wantsTempest = manual && now < this.tempestQueuedUntil && this.serverNow >= this.tempestReady;
     if ((wantsThorns || wantsSeed || wantsRain || wantsBrand || wantsTempest || wantsVolley || wantsPierce) && !this.rangedLock && !this.auto.active) this.rangedNearest = true;
-    if (click || this.rangedNearest) {
-      const nearest = this.rangedNearest;
+    if (click) {
+      // (G2.17) คลิกมอน = ล็อกตัวนั้น (ไกลไปวิ่งเข้าหาเอง) · คลิกพื้นว่าง = เลิกล็อกแล้วยิงลมไปทางเมาส์
+      const picked = this.clickAttack.target;
+      if (this.rangedLock && picked !== this.rangedLock) this.releaseRanged();
+      this.rangedLock = picked;
+      this.rangedNearest = false;
+      this.airQueuedUntil = picked ? 0 : now + CLICK_BUFFER_MS;
+    } else if (this.rangedNearest) {
       this.rangedNearest = false;
       let selected: string | undefined;
       let closest = Infinity;
-      let best = nearest ? reach + .01 : 54;
+      let best = reach + .01;
       for (const t of this.targetCandidates()) {
         if (!t.alive) continue;
-        const d = nearest ? Math.hypot(t.x-me.x,t.y-me.y) : Math.hypot(t.x-mouse.x,(t.y-33-mouse.y)*.88);
-        if (nearest) closest = Math.min(closest, d);
+        const d = Math.hypot(t.x-me.x,t.y-me.y);
+        closest = Math.min(closest, d);
         if (d < best) { best = d; selected = t.id; }
       }
       if (this.rangedLock && selected !== this.rangedLock) this.releaseRanged();
       this.rangedLock = selected;
-      if (nearest && !selected) hint(archer && Number.isFinite(closest)
+      if (!selected) hint(archer && Number.isFinite(closest)
         ? `เป้าใกล้สุด ${Math.ceil(closest)} · ระยะยิง ${reach} · ขยับอีก ${Math.ceil(closest-reach)}`
         : "ยังไม่มีมอนสเตอร์ในระยะยิง");
     }
     const id = this.rangedLock;
-    if (!id) return;
+    if (!id) {
+      if (held || now < this.airQueuedUntil) this.shootAir(now, me, mouse, hint);
+      return;
+    }
+    this.airQueuedUntil = 0;
     const target = this.monsters.get(id);
     if (!target || !this.isAliveMonster(id)) return this.releaseRanged();
     target.sprite.setTargeted(true);
@@ -2093,6 +2131,8 @@ export class FieldScene extends Phaser.Scene {
     const dx = target.rx-me.x, dy = target.ry-me.y;
     const d = Math.hypot(dx,dy);
     if (d > 1100) return this.releaseRanged();
+    // (G2.17) กำลังวิ่งเข้าหา (ไกลไป หรือมีของบัง): ยังไม่ยิง หันตามทางที่วิ่ง
+    if (chase !== undefined && chase !== "attack") return;
     this.selfFacing = Math.atan2(dy,dx);
     if (d > reach) {
       hint(archer ? `ระยะยิง ${reach} · ขยับอีก ${Math.ceil(d-reach)} เพื่อยิง` : "เข้าใกล้เป้าหมายอีกนิดเพื่อยิง");
@@ -2134,6 +2174,69 @@ export class FieldScene extends Phaser.Scene {
       // Confirmation replaces this timeout with the authoritative cast clock.
       this.rangedReady = this.serverNow + 1300;
     }
+  }
+
+  /** (G2.17) ธนูและเวทยิงลมไปทางเมาส์ (คลิกพื้นว่าง) · เซิร์ฟเวอร์ปล่อยลูกให้เห็น ไม่มีดาเมจ จังหวะเท่ายิงปกติ */
+  private shootAir(now: number, me: Vec2, mouse: Vec2, hint: (message: string) => void): void {
+    const archer = this.rangedPlayer()?.archerTrial;
+    const gear: Partial<Record<string, string>> = this.activeGear();
+    if (!handsAllowCast(this.rangedPlayer() ?? {}, { get: (slot) => gear[slot] })) {
+      hint(archer ? "ถอดของที่ Archer ใช้ไม่ได้ออกจากมือก่อนใช้ธนู" : "ถอดของที่ Mage ใช้ไม่ได้ออกจากมือก่อนใช้คทา");
+      this.airQueuedUntil = 0;
+      return;
+    }
+    if (this.serverNow < this.rangedReady || this.dash.dashing(now)) return;
+    const requestId = this.newRequestId();
+    if (!this.link.sendAttack({ kind: "basic", requestId, aimX: Math.round(mouse.x), aimY: Math.round(mouse.y) })) return;
+    this.airQueuedUntil = 0;
+    this.selfFacing = aimAngle(me, mouse, this.selfFacing);
+    this.rangedRequest = requestId;
+    this.stopMapWalk(now);
+    this.rangedReady = this.serverNow + 1300;
+  }
+
+  /**
+   * (G2.17 เจ้าของสั่ง 26 ธ.ค.) มอนที่คลิกซ้ายไว้: ไกลไปวิ่งเข้าหา (ทางอ้อมของกีดขวาง ตัวเดินเดียวกับคลิกขวา) ถึงระยะแล้วหยุดวิ่งและตี
+   * undefined = ไม่มีเป้าที่คลิกไว้ (ตายแล้ว หายไป หรือไปไม่ถึง)
+   */
+  private chaseStep(now: number, me: Vec2 | undefined): ChaseStep | undefined {
+    const id = this.clickAttack.target;
+    if (!id) return undefined;
+    const r = this.monsters.get(id);
+    if (!r || !me || !this.isAliveMonster(id) || this.selfPose.kind !== "alive") {
+      this.stopChase();
+      return undefined;
+    }
+    const shooter = this.isRanged() ? this.rangedPlayer() : undefined;
+    const at = { x: r.rx, y: r.ry };
+    const range = shooter ? (shooter.archerTrial ? archerRange(shooter, this.serverNow) : MAGE_RANGE) : undefined;
+    const sight = collisionFor(this.mapId, FIRST_MAP);
+    const step = this.clickAttack.step({
+      now, distance: Math.hypot(at.x - me.x, at.y - me.y), ...(range !== undefined ? { range } : {}),
+      // ยิงข้ามลำธารแล้วเลือดมอนเต็มกลับ (AUTO ก็อ้อมไปเหมือนกัน G12.17)
+      clear: lineOfSight(sight, me, at) && !waterBetween(this.mapId)?.(me, at),
+      walking: this.chaseWalk !== undefined,
+    });
+    if (step === "attack") {
+      if (this.chaseWalk) this.clickMove.cancel("attack", me, now);
+    } else if (step === "walk") {
+      this.autoWalk.stopAutoWalk();
+      this.party.ownMove();
+      this.followSteering = false;
+      if (this.clickMove.start(me, this.monsterWalk(id, range === undefined ? CLICK_STOP.monster : 60), now)) this.chaseWalk = this.clickMove.walking;
+    } else if (step === "give-up") {
+      this.hud.notice("ไปหามอนตัวนี้ไม่ได้", "info");
+      this.stopChase();
+      return undefined;
+    }
+    return step;
+  }
+
+  /** (G2.17) เลิกไล่ตีมอนที่คลิกไว้ (หยุดวิ่งด้วยถ้ากำลังวิ่งไปหา) · ล็อกยิงของธนู/เวทไม่แตะ เดินไปยิงไปได้เหมือนเดิม */
+  private stopChase(): void {
+    this.clickAttack.clear();
+    this.leftClick = undefined;
+    if (this.chaseWalk) this.clickMove.cancel("replaced", this.selfPos(), performance.now());
   }
 
   private huntInput(order:HuntOrder, now:number):boolean {
@@ -2199,11 +2302,24 @@ export class FieldScene extends Phaser.Scene {
     const me = this.selfPos();
 
     // ตีปกติล็อกตัวที่ใกล้เมาส์ · สกิล (Q) ล็อกตัวที่ใกล้ตัวละครที่สุดในระยะสกิล (เจ้าของสั่ง 14 ธ.ค.)
+    // (G2.17) คลิกซ้ายบนมอน = จำเป็นเป้า วิ่งไปตีจนตาย · คลิกพื้นว่าง = เลิกเป้าเดิม ตี/ยิงลมทันที ไม่เดิน
+    const clicked = this.leftClick;
+    this.leftClick = undefined;
+    const held = pointer.leftButtonDown();
+    const under = clicked || (held && !this.clickAttack.target && !this.rangedLock && this.isRanged()) ? monsterUnder(clicked ?? mouse, this.targetCandidates()) : undefined;
+    if (under) {
+      if (this.clickAttack.target !== under) this.stopChase();
+      this.clickAttack.set(under);
+      this.basicQueuedAt = Number.NEGATIVE_INFINITY;
+    } else if (clicked) this.stopChase();
+    const chase = this.chaseStep(now, me);
     if (this.isRanged()) {
-      this.rangedInput(now, mouse, connected);
+      this.rangedInput(now, mouse, connected, !!clicked || !!under, chase, held);
       return;
     }
-    const target = me ? pickNearestTarget(this.targetCandidates(), mouse, me, TUNING.targetSearchRange) : undefined;
+    const chased = this.clickAttack.target;
+    // ตีลม: หันไปทางเมาส์ โดนมอนที่อยู่ในระยะตีอยู่แล้วเท่านั้น (เดิมหันหาตัวที่ห่างได้ถึง 420)
+    const target = chased ?? (me ? pickNearestTarget(this.targetCandidates(), mouse, me, CLICK_SWING_PX) : undefined);
 
     const clickQueued = now - this.basicQueuedAt <= CLICK_BUFFER_MS;
     // สกิลจากแถบลัด (เลข 1–8 หรือ Q = ช่อง 1) · วันนี้ส่งได้แค่ดาบกวาด (สกิลอื่นยังไม่มีในเกม จึงวางบนแถบไม่ได้)
@@ -2211,13 +2327,17 @@ export class FieldScene extends Phaser.Scene {
       // (G16.40) กดสกิลที่ยังไม่พร้อม = เสียงทำไม่ได้
       if (this.gate.skillReadyAtServer(skillPressed) - this.serverNow > SKILL_DENY_MS) this.uiSound("deny");
       this.tryAttack("skill", mouse, me ? this.skillTargetFrom(me, skillPressed) : undefined, now, connected, true, skillPressed);
-    } else if (clickQueued || pointer.leftButtonDown()) {
+    } else if (chased) {
+      const m = this.monsters.get(chased);
+      if (chase === "attack" && m) this.tryAttack("basic", { x: m.rx, y: m.ry }, chased, now, connected, false);
+    } else if (clickQueued || held) {
       if (this.tryAttack("basic", mouse, target, now, connected, clickQueued)) this.basicQueuedAt = Number.NEGATIVE_INFINITY;
     }
 
     // เครื่องหมายเป้า (ภาพเดียวกับตีปกติ): ระหว่างท่าสกิลอยู่ที่ตัวที่สกิลล็อก นอกนั้นอยู่ที่ตัวที่ตีปกติจะล็อก
     const lock = this.skillLockId;
-    const shown = lock !== undefined && now < this.skillLockUntil && this.isAliveMonster(lock) ? lock : target;
+    const shown = lock !== undefined && now < this.skillLockUntil && this.isAliveMonster(lock) ? lock
+      : chased ?? monsterUnder(mouse, this.targetCandidates()) ?? target;
     this.targetIfChanged(shown);
   }
 
@@ -3379,14 +3499,14 @@ export class FieldScene extends Phaser.Scene {
 
   /**
    * ทิศเดินเฟรมนี้: กด WASD = ใช้ปุ่มและเลิกเดินตามคลิกทันที · ไม่กด = ทางที่คลิกขวาไว้ (ถ้ามี)
-   * Shift = พุ่งไปทางที่กำลังเดิน (ยืนนิ่ง = ทางที่หัน) แล้วเลิกเดินตามคลิก
+   * Shift = พุ่งไปทางที่กำลังเดิน (ยืนนิ่ง = ทางที่หัน) · (G2.16) เดินตามคลิก นำทาง หรือ AUTO อยู่ = พุ่งตามทางแล้วเดินต่อ
    */
   private controlDir(keys: Vec2, now: number, pose: LifePose, confirmed: Vec2): Vec2 {
     const me = this.selfPos();
     const pressed = keys.x !== 0 || keys.y !== 0;
     // (G10.10) แตะ WASD สั้นมาก: ปุ่มปล่อยก่อนเฟรมนี้อ่าน (keys ว่าง) แต่มีการกดลงค้างในเฟรม = ยังนับว่ากด
     const tapped = MOVE_TAPS.filter((k) => this.keyTaps.take(k)).length > 0;
-    if (pressed || tapped || pose.kind !== "alive" || this.auto.active || this.auto.open) this.cancelJourney();
+    if (pressed || tapped || pose.kind !== "alive" || this.auto.active) this.cancelJourney();
     if (pressed || tapped) this.clickMove.cancel("keys", me, now);
     else if (pose.kind !== "alive") this.clickMove.cancel("down", me, now);
     const dialogOpen = !!(this.talk?.isOpen || this.board?.isOpen);
@@ -3398,13 +3518,16 @@ export class FieldScene extends Phaser.Scene {
     const mapClick = this.mapClick;
     this.mapClick = undefined;
     // (G10.67) คุมเอง เปิดบทพูด หรือล้ม ระหว่างยืนรอประตู: เลิกนำทางทันที
-    if (pressed || tapped || click || mapClick || talked || pose.kind !== "alive") this.dropGateWalk();
+    if (pressed || tapped || click || mapClick || talked || pose.kind !== "alive") {
+      this.dropGateWalk();
+      this.stopChase();
+    }
     // (G11.2) ขยับเอง = หยุดติดตามสมาชิก · ไม่ขยับ = เดินตามสมาชิกที่ติดตาม (ระบบเดินตามคลิก)
     if (pressed || click || mapClick) {
       this.party.ownMove();
       this.followSteering = false;
     }
-    else if (!this.auto.active && !this.auto.open && me && pose.kind === "alive" && !dialogOpen) this.steerFollow(me, now);
+    else if (!this.auto.active && !this.auto.open && me && pose.kind === "alive" && !dialogOpen && !this.clickAttack.target) this.steerFollow(me, now);
     if (click && me && !pressed && pose.kind === "alive") {
       const target = this.clickTarget(click);
       const ok = this.clickMove.start(me, target, now);
@@ -3413,7 +3536,7 @@ export class FieldScene extends Phaser.Scene {
     }
     else if (mapClick && me && !pressed && pose.kind === "alive") this.startMapWalk(me, mapClick, now);
     const route = me ? this.clickMove.steer(me, now, { x: confirmed.x, y: confirmed.y }) : { x: 0, y: 0 };
-    if (this.keyTaps.take("SHIFT") && !this.auto.active) this.tryDash(pressed ? keys : route, now, pose);
+    if (this.keyTaps.take("SHIFT")) this.tryDash(pressed ? keys : (me && this.clickMove.dashDir(me, DASH.distance)) ?? route, now, pose);
     if (pressed) return keys;
     return this.clickMove.active ? route : { x: 0, y: 0 };
   }
@@ -3432,7 +3555,7 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private beginJourney(path: string[]): boolean {
-    if (this.transferTo || this.link.status !== "connected" || this.auto.open ||
+    if (this.transferTo || this.link.status !== "connected" ||
         this.selfPose.kind !== "alive" || !this.selfPos()) return false;
     const legs = gateLegs(this.mapId, path);
     if (!legs.length) return false;
@@ -3509,14 +3632,18 @@ export class FieldScene extends Phaser.Scene {
       if (d <= CLICK_STOP.monsterPickPx && (!best || d < best.d)) best = { id, d };
     }
     if (!best) return { x: p.x, y: p.y, kind: "ground" };
-    const id = best.id;
+    return this.monsterWalk(best.id, CLICK_STOP.monster);
+  }
+
+  /** เดินไปหามอนตัวนี้แล้วหยุดห่าง stopWithin (ตามตำแหน่งใหม่เมื่อมันขยับ) */
+  private monsterWalk(id: string, stopWithin: number): ClickMoveTarget {
     const r = this.monsters.get(id)!;
     const follow = () => {
       const now = this.monsters.get(id);
       const m = this.link.state?.monsters?.get(id);
       return now && m && m.mode !== "dead" && m.hp > 0 ? { x: now.rx, y: now.ry } : undefined;
     };
-    return { x: r.rx, y: r.ry, stopWithin: CLICK_STOP.monster, follow, kind: "monster", id };
+    return { x: r.rx, y: r.ry, stopWithin, follow, kind: "monster", id };
   }
 
   /** (G10.20) สิ่งที่ตัวนำทางอ่านจากฉาก · เรียกตอนสร้างฟิลด์ ใช้ฟังก์ชันลูกศรอ่านค่าปัจจุบันทุกครั้ง */
@@ -3612,11 +3739,10 @@ export class FieldScene extends Phaser.Scene {
       this.noteDash({ at: now, sent: false, block: "disconnected" });
       return;
     }
-    this.clickMove.cancel("dash", from, now);
+    // (G2.16 เจ้าของสั่ง 26 ธ.ค. แทนกติกา G10.20) การเดินที่สั่งไว้ยังอยู่: พุ่งจบหาทางใหม่จากจุดที่ไปถึงแล้วเดินต่อ
+    this.clickMove.dashed(now + DASH.durationMs + DEFAULT_DASH_OPTIONS.walkPauseMs);
+    this.autoWalk.dashed();
     this.uiSound("dash");
-    // (G10.20) พุ่งเอง = หยุดนำทาง (รวมตอนรอประตูย้ายแมพ ซึ่งไม่ได้เดินตามคลิกอยู่)
-    this.pendingMainPoint=undefined;
-    this.autoWalk.stopAutoWalk();
     this.cutAttackForDash(now);
     // หันไปทางพุ่งจนพุ่งจบ (ภาพใช้ท่าวิ่งเดิมของนักรบ ขาวิ่งตามระยะที่เลื่อน)
     this.selfFacing = Math.atan2(dir.y, dir.x);

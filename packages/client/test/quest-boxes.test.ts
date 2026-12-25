@@ -146,7 +146,7 @@ test("G10.67 the scene gives each quest walk its owner and puts the button on it
 test("G10.67 waiting at a gate: moving, a dialog, falling or a new trip from the world map drops the quest walk", () => {
   const f = read("../src/scenes/FieldScene.ts");
   const body = (name: string) => f.slice(f.indexOf("  private " + name + "("), f.indexOf("\n  }\n", f.indexOf("  private " + name + "(")));
-  assert.match(body("controlDir"), /if \(pressed \|\| tapped \|\| click \|\| mapClick \|\| talked \|\| pose\.kind !== "alive"\) this\.dropGateWalk\(\);/);
+  assert.match(body("controlDir"), /if \(pressed \|\| tapped \|\| click \|\| mapClick \|\| talked \|\| pose\.kind !== "alive"\) \{\n      this\.dropGateWalk\(\);/);
   // เดิมไม่ยกเลิก: ห้องย้ายแมพแล้วเควสพาเดินต่อ แย่งกับการเดินทางที่เพิ่งสั่ง
   assert.match(body("beginJourney"), /this\.dropGateWalk\(\);[\s\S]*this\.walkToGate\(\);/);
 });

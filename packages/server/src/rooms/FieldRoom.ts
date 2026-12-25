@@ -127,7 +127,7 @@ import { PULSE, PULSE_MOVES, PULSE_MP, MARK, ROOTS, ROOT_GUARD, rootShieldPct, D
 import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 import { trialMageAttack, trialMageCooldownId, trialMageTargets, type TrialMageAttack } from "@upclass/shared/data/mage-541.ts";
-import { playtestIdentity, canCast, releaseArrow, releaseBolt, advanceBolt, type MageFlight } from "./mage.ts";
+import { playtestIdentity, airShot, canCast, canShootAir, releaseAir, releaseArrow, releaseBolt, advanceBolt, type MageFlight } from "./mage.ts";
 import { DashMotor } from "./dash.ts";
 import { streamRuleFor, MonsterBrain, layoutSpawns, moveBodyNoSink, type MonsterHost, type PendingAttack } from "./monsters.ts";
 import { planYoungleaf } from "./spawns.ts";
@@ -258,6 +258,8 @@ interface ThrustRun {
 /** จังหวะโดนของผู้เล่นที่รอถึงเวลา */
 interface PendingHit {
   cast: CastProgress;
+  /** (G2.17) ยิงลม: ปล่อยลูกให้เห็นอย่างเดียว ไม่มีเป้า ไม่มีดาเมจ */
+  air?: boolean;
   mage?: MageFlight;
   volleyRank?: number;
   mage541?: { attack: TrialMageAttack; origin: Point; focus: Point; targetSpawn: number; dot?: boolean };
@@ -908,7 +910,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       return this.reject(client,msg.requestId,"not-learned");
     if (rangedTrial(rt.state)) {
       if (msg.kind !== "basic" && !experimental && !(rt.state.archerTrial && msg.skillId && ARCHER_SKILL_BOOK.get(msg.skillId)?.kind === "active")) return this.reject(client, msg.requestId, "unknown-skill");
-      if (!experimental?.support && (!msg.targetId || !canCast(rt.state, this.monsterBrains.get(msg.targetId), this.cfg.sight, this.now)))
+      // (G2.17 แชมป์ 26 ธ.ค. 2026) คลิกพื้นว่าง: ยิงปกติแบบไม่มีเป้า = ยิงลมไปทางเมาส์ ไม่มีดาเมจ · มีเป้าแต่ยิงไม่ได้ = ปฏิเสธเหมือนเดิม
+      if (!experimental?.support && !(airShot(msg) ? canShootAir(rt.state, this.now) : canCast(rt.state, this.monsterBrains.get(msg.targetId!), this.cfg.sight, this.now)))
         return this.reject(client, msg.requestId, "mage-no-target");
     }
     if (!rangedTrial(rt.state) && msg.kind === "skill" && !WARRIOR_SKILLS[msg.skillId ?? WARRIOR_SKILL1.moveId])
@@ -1173,7 +1176,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const tempest = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === TEMPEST.id;
     // A buffered shot may have lost its target before the start, so recheck before paying.
     const target = msg.targetId ? this.monsterBrains.get(msg.targetId) : undefined;
-    if (rangedTrial(rt.state) && (this.exits.isFrozen(rt.playerId, this.now) || (!experimental?.support && !canCast(rt.state, target, this.cfg.sight, this.now)))) {
+    const air = rangedTrial(rt.state) && airShot(msg);
+    if (rangedTrial(rt.state) && (this.exits.isFrozen(rt.playerId, this.now) || (!experimental?.support &&
+        !(air ? canShootAir(rt.state, this.now) : canCast(rt.state, target, this.cfg.sight, this.now))))) {
       const client = this.clients.getById(rt.sessionId);
       if (client) this.reject(client, msg.requestId, "mage-no-target");
       return;
@@ -1224,6 +1229,21 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         }));
         rt.lastAttack=startAt;
         this.sendPlayerAction(rt,event);
+        return;
+      }
+      if (air) {
+        // (G2.17) ยิงลม: ท่าและจังหวะเท่ายิงปกติ (ตีไวเท่ากัน ยิงถี่ขึ้นไม่ได้) · ปล่อยลูกแล้วบินไปทางเมาส์จนสุดระยะ ไม่ตัดสินโดนใคร
+        const move = p.archerTrial ? ARCHER_BASIC : MAGE_BASIC;
+        p.facing = aimAngle;
+        rt.actionEndsAt = startAt + move.durationMs / speed;
+        event.moveId = move.moveId;
+        event.angle = aimAngle;
+        event.resolvesAt = startAt + move.beats[0]!.atMs / speed;
+        if (speed !== 1) event.rate = speed;
+        this.pendingHits.push({ at: event.resolvesAt, sessionId: rt.sessionId, actionId, hitIndex: 0, move, beat: move.beats[0]!,
+          angle: aimAngle, cast: new CastProgress(0), air: true });
+        rt.lastAttack = startAt;
+        this.sendPlayerAction(rt, event);
         return;
       }
       const m = target!;
@@ -1580,6 +1600,13 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (!rt || rt.state.hp <= 0) return;
     const p = rt.state;
     if (h.mage541) return this.resolveMage541(rt,h,h.mage541);
+    if (h.air) {
+      if (p.disconnected || this.exits.isFrozen(rt.playerId, this.now)) return;
+      const shot = releaseAir(p, h.angle, this.cfg.sight, this.now);
+      this.sendBolt(rt, { actionId: h.actionId, actorId: rt.sessionId, targetId: "", x: shot.x, y: shot.y, launchedAt: h.at, air: shot.to,
+        ...(p.archerTrial ? { projectile: "arrow" as const } : {}) } satisfies import("@upclass/shared").MageBoltEvent);
+      return;
+    }
     if (h.move.moveId === TEMPEST.id || h.move.moveId === RAIN.id) return this.resolveArrowArea(rt,h);
     if (h.mage && h.targetId && h.move.moveId === PIERCE.id) {
       if (!p.archerTrial || p.disconnected || this.exits.isFrozen(rt.playerId, this.now)) return;
@@ -2748,13 +2775,13 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   }
 
   /** ลูกศร ลูกไฟ: จุดเริ่ม เป้า ปลายทางแทงทะลุ จุดกลางพายุหรือฝนไฟ · ผู้ยิง ปาร์ตี้ และคนที่ล็อกเป้าได้เสมอ */
-  private sendBolt(rt: PlayerRuntime, bolt: Pick<MageBoltEvent, "targetId" | "x" | "y" | "pierce" | "tempest" | "rain"> & Record<string, unknown>): void {
+  private sendBolt(rt: PlayerRuntime, bolt: Pick<MageBoltEvent, "targetId" | "x" | "y" | "pierce" | "tempest" | "rain" | "air"> & Record<string, unknown>): void {
     this.sendFight(S2C.mageBolt, bolt, () => {
       const m = this.monsterBrains.get(bolt.targetId);
       const at: Point[] = [rt.state, { x: bolt.x, y: bolt.y }];
       if (m) at.push(m.state);
       if (bolt.pierce) at.push({ x: bolt.pierce.x + bolt.pierce.dx * bolt.pierce.length, y: bolt.pierce.y + bolt.pierce.dy * bolt.pierce.length });
-      const field = bolt.tempest ?? bolt.rain;
+      const field = bolt.tempest ?? bolt.rain ?? bolt.air;
       if (field) at.push(field);
       const party = this.partyOfAny([rt]);
       return { at, always: (sid) => sid === rt.sessionId || party(sid) || this.locksOn(sid, m) };

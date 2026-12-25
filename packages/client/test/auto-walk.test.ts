@@ -156,10 +156,27 @@ test("เป้าคือประตู: ถึงแมพปลายทา
   assert.deepEqual(b.ends, ["blocked"]);
 });
 
-test("หยุด: WASD/คลิกขวา/Shift พุ่ง/บทพูด/ล้ม = cancelled · ติดหรือไม่มีทาง = blocked · แจ้งครั้งเดียว", () => {
+test("G2.16 พุ่งระหว่างรอประตู: หลุดออกนอกวง = เดินกลับเข้าไปครั้งเดียว · ยังอยู่ในวง = รอต่อ", () => {
+  const run = (me: { x: number; y: number }) => {
+    const s = setup();
+    s.aw.startAutoWalk({ kind: "gate", mapId: "town-01", toMapId: "meadow-01" });
+    s.st.me = { x: 500, y: 0 };
+    s.stop("arrived");
+    s.aw.dashed();
+    s.st.me = me;
+    s.aw.update(16);
+    return s;
+  };
+  const out = run({ x: 500, y: 180 });
+  assert.equal(out.st.walks.length, 2);
+  assert.equal(out.aw.waiting, false);
+  assert.equal(out.aw.autoWalking, true);
+  assert.equal(run({ x: 500, y: 20 }).st.walks.length, 1);
+});
+
+test("หยุด: WASD/คลิกขวา/บทพูด/ล้ม = cancelled · ติดหรือไม่มีทาง = blocked · แจ้งครั้งเดียว", () => {
   for (const [why, end] of [
     ["keys", "cancelled"],
-    ["dash", "cancelled"],
     ["replaced", "cancelled"],
     ["dialog", "cancelled"],
     ["down", "cancelled"],

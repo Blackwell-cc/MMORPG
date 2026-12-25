@@ -2,7 +2,7 @@ import { hasMain, hasOff } from "../../logic/warrior-look.ts";
 import { forgeGlow } from "./forge-glow.ts";
 import type { ActionEvent, MageBoltEvent } from "@upclass/shared";
 import { eventRate } from "@upclass/shared/rules/attack-speed.ts";
-import { MAGE_SPEED, AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
+import { MAGE_BASIC, MAGE_SPEED, AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
 import { mageClock, magePose } from "./mage-motion.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import type { WarriorView } from "./warrior.ts";
@@ -52,7 +52,7 @@ interface Body {
   prev?: Point;
   walked: number;
   /** (G4.28) rate: ตีไว (ActionEvent.rate) หรือร่ายเวทไวของเวท 541 · เวลาในท่า = เวลาจริง × rate */
-  cast?: { start: number; rate: number; duration:number; target?: string; id: string };
+  cast?: { start: number; rate: number; duration:number; target?: string; air?: number; id: string };
   tip?: Point;
 }
 type Shot = MageBoltEvent & { d: number; angle: number; last: number };
@@ -143,7 +143,7 @@ export class MageArt {
 
   cast(e: ActionEvent, start: number, rate = eventRate(e)) {
     const body = this.bodies.get(e.actorId);
-    if (body) { delete body.tip; body.cast = { start, ...mageClock(e.moveId,rate), target: e.targetId, id: e.actionId }; }
+    if (body) { delete body.tip; body.cast = { start, ...mageClock(e.moveId,rate), target: e.targetId, id: e.actionId, ...(e.targetId || e.angle === undefined || e.moveId !== MAGE_BASIC.moveId ? {} : { air: e.angle }) }; }
   }
 
   spellTip(actorId:string,actionId:string): Point | undefined {
@@ -175,7 +175,9 @@ export class MageArt {
     const alive = p.life.kind === "alive";
     if (body.cast && (!alive || (now-body.cast.start)*1000 >= body.cast.duration || (p.rigBits & 4))) body.cast = undefined;
     const target = body.cast?.target ? monsters.get(body.cast.target) : undefined;
-    const side = target && Math.abs(target.wx-p.wx)>3 ? Math.sign(target.wx-p.wx) : p.facing;
+    // (G2.17) ยิงลม: หันตามทิศที่ยิง
+    const air = body.cast?.air === undefined ? 0 : Math.cos(body.cast.air);
+    const side = target && Math.abs(target.wx-p.wx)>3 ? Math.sign(target.wx-p.wx) : Math.abs(air) > .01 ? Math.sign(air) : p.facing;
     const moving = alive && (p.isSelf ? p.walkIntent : p.moving);
     if (body.prev && moving) {
       const dx = p.wx-body.prev.x;
@@ -247,11 +249,12 @@ export class MageArt {
     ctx.scale(1/UNIT,1/UNIT);
     for (const [id,b] of this.shots) {
       const t = monsters.get(b.targetId);
-      if (!t || t.hp <= 0 || b.d > 730 || now-b.launchedAt/1000 > 1.25) {
+      if (b.air ? Math.hypot(b.air.x-b.x,b.air.y-b.y) < 1 || now-b.launchedAt/1000 > 1.25
+          : !t || t.hp <= 0 || b.d > 730 || now-b.launchedAt/1000 > 1.25) {
         this.shots.delete(id);
         continue;
       }
-      const a = this.aim(t);
+      const a = b.air ?? this.aim(t!);
       const d = Math.hypot(a.x-b.x,a.y-b.y);
       const step = Math.min(d, Math.max(0,now-b.last)*MAGE_SPEED);
       b.last=now;
