@@ -47,6 +47,11 @@ export const PREFETCH_POLL_MS = 250;
  * ไฟล์ภาพเมือง ~180 ไฟล์ เฉลี่ย ~200 kB: ไฟล์เดียวต่อครั้ง = เน็ตว่างระหว่างไฟล์เท่ากับเวลาไปกลับของเน็ตทุกไฟล์ · 3 = ไม่ว่าง และยังเหลือช่องให้หน้า
  */
 export const TOWN_SLOTS = 3;
+/**
+ * (G9.97 · แชมป์ ทีม G 25 ธ.ค. 2026 · หัวหน้าสั่ง) สคริปต์ของหน้าเกมโหลดพร้อมกันได้เท่านี้ · เดิม 1: เน็ต 60–80 ms ว่างเกือบตลอดระหว่างไฟล์เล็ก
+ * ช่องเท่าไฟล์ของเมือง: สคริปต์ไฟล์สุดท้ายกำลังโหลด = ช่องที่เหลือเป็นไฟล์ของเมือง (ไม่รอให้สคริปต์เสร็จทุกไฟล์)
+ */
+export const GAME_SLOTS = 3;
 
 export interface PrefetchHost {
   files: readonly string[];
@@ -216,7 +221,11 @@ let townWanted = false;
 /** (G9.88 วัดเปิด/ปิด) ?prefetch=game: ไฟล์ของหน้าเกมเท่านั้น ไม่มีไฟล์ของเมือง */
 const gameOnly = () => new URLSearchParams(location.search).get("prefetch") === "game";
 
-/** หน้าเลือกตัวละคร: รายชื่อไฟล์มาจาก <meta name="upclass-game-files"> ที่ build ใส่ (ตอนพัฒนาไม่มี = ไม่โหลด) */
+/**
+ * หน้าเลือกตัวละคร: รายชื่อไฟล์มาจาก <meta name="upclass-game-files"> ที่ build ใส่ (ตอนพัฒนาไม่มี = ไม่โหลด)
+ * (G9.97) หน้าเข้าสู่ระบบก็เรียก: ผู้เล่นใหม่พิมพ์ชื่อบัญชีและรหัสผ่านอยู่ เน็ตว่าง · ไฟล์เป็นไฟล์สาธารณะ ไม่ขึ้นกับบัญชี
+ * ไฟล์ที่โหลดเสร็จอยู่ในแคช หน้าถัดไป (หน้าเลือกตัวละคร) เริ่มคิวใหม่ ไฟล์ที่มีแล้วตอบจากแคชทันที
+ */
 export function startGamePrefetch(busy: () => boolean): Promise<PrefetchResult> {
   const files = metaFiles(PREFETCH_META);
   const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
@@ -231,7 +240,7 @@ export function startGamePrefetch(busy: () => boolean): Promise<PrefetchResult> 
   page = q;
   // (G18.67 ต่อ) ออกจากหน้า (ปิด ย้อนกลับ ไปหน้าอื่น): หยุดทุกไฟล์
   addEventListener("pagehide", () => q.stop(), { once: true });
-  const run = q.add(files, 1).catch(() => ({ done: [], skipped: [...files], paused: 0 }));
+  const run = q.add(files, GAME_SLOTS).catch(() => ({ done: [], skipped: [...files], paused: 0 }));
   if (townWanted && !gameOnly()) q.add(metaFiles(TOWN_META), TOWN_SLOTS);
   return run;
 }

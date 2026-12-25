@@ -1,4 +1,5 @@
 import {accountStatus,accountPost} from "../logic/account.ts";
+import {prefetchTown,startGamePrefetch} from "../logic/game-prefetch.ts";
 const q=<T extends HTMLElement>(s:string)=>document.querySelector<T>(s)!;
 const form=q<HTMLFormElement>("form"),username=q<HTMLInputElement>("#username"),password=q<HTMLInputElement>("#password"),confirm=q<HTMLInputElement>("#confirm"),submit=q<HTMLButtonElement>("#submit"),message=q("#message");
 const params=new URLSearchParams(location.search),next=params.get("next");
@@ -8,7 +9,7 @@ let mode="login";
 let freshEntry=false;
 for(const name of ["login","register"]){
  q<HTMLButtonElement>("#"+name).onclick=()=>{
-  mode=name;message.textContent="";q("#legacy-row").hidden=freshEntry||name!=="register";q("#confirmation").hidden=name!=="register";confirm.required=name==="register";
+  mode=name;if(name==="register")prefetchTown();message.textContent="";q("#legacy-row").hidden=freshEntry||name!=="register";q("#confirmation").hidden=name!=="register";confirm.required=name==="register";
   password.autocomplete=name==="register"?"new-password":"current-password";submit.textContent=name==="register"?"สร้างบัญชี":"เข้าสู่ระบบ";
   for(const id of ["login","register"])q("#"+id).setAttribute("aria-selected",String(id===name));
  };
@@ -31,6 +32,9 @@ form.onsubmit=async e=>{
  await accountPost(mode,{username:username.value.trim(),password:password.value,legacy});password.value="";confirm.value="";location.assign(target)}
  catch(error){message.textContent=error instanceof Error?error.message:"กรุณาลองใหม่";submit.disabled=false}
 };
+// (G9.97 แชมป์ ทีม G 25 ธ.ค. 2026 · หัวหน้าสั่ง) ระหว่างผู้เล่นพิมพ์: โหลดสคริปต์ของหน้าเกมล่วงหน้า หลังภาพและฟอนต์ของหน้านี้ครบ (ทุกคนต้องใช้ ไม่ขึ้นกับบัญชี)
+// แท็บสร้างบัญชี = บัญชีใหม่ ตัวละครแรกเริ่มที่เมือง: ต่อคิวด้วยไฟล์ของการเข้าเมืองครั้งแรก · Save-Data / ?prefetch=0 = ไม่โหลด (game-prefetch.ts)
+void startGamePrefetch(()=>document.readyState!=="complete"||document.fonts?.status==="loading"||[...document.images].some(img=>!img.complete));
 void accountStatus().then(status=>{
  freshEntry=status?.characterEntry===true;if(freshEntry){q("#legacy-row").hidden=true;target=pickerTarget;}
  if(!status?.enabled){submit.disabled=true;message.textContent="ระบบบัญชียังไม่เปิดบนเซิร์ฟเวอร์นี้"}
