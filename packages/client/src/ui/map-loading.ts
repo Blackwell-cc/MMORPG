@@ -71,7 +71,7 @@ export class MapLoadingScreen {
   /** ครั้งล่าสุดแสดงนานเท่าไรก่อนเริ่มจาง (ms) */
   lastShownMs = 0;
   /** ครั้งล่าสุดเปิดเพราะอะไร (full = ของในจอครบ · stalled = ไฟล์เสียถาวร) และของในจอตอนเปิด */
-  lastOpen: { why: MapCoverOpen; items?: ArrivalItems; mapId?: string } | undefined;
+  lastOpen: { why: MapCoverOpen; items?: ArrivalItems; mapId?: string; rest?: number } | undefined;
 
   constructor(parent: HTMLElement = document.body) {
     this.root = node("section", "map-cover", parent);
@@ -176,7 +176,7 @@ export class MapLoadingScreen {
     if (step.retry) retry();
     this.setPercent(step.percent);
     if (step.open) {
-      this.lastOpen = { why: step.open, ...(items ? { items: { ...items } } : {}), ...(frame.mapId ? { mapId: frame.mapId } : {}) };
+      this.lastOpen = { why: step.open, ...(items ? { items: { ...items } } : {}), ...(frame.mapId ? { mapId: frame.mapId } : {}), ...(frame.rest !== undefined ? { rest: frame.rest } : {}) };
       if (step.open !== "full") console.warn(`[map-loading] เปิดแมพก่อนภาพในจอครบ (ไฟล์เสีย ${items?.failures ?? 0} · ${items?.done}/${items?.total})`);
       this.leave();
       return true;
@@ -289,6 +289,8 @@ export class MapLoadingScreen {
     open?: MapCoverOpen;
     openItems?: ArrivalItems;
     openMap?: string;
+    /** (G9.95) ของที่เหลือ 0–1 ตอนจอเปิด (1 = ไฟล์ของแมพและภาพหน้าต่างครบ) */
+    openRest?: number;
   } {
     return {
       shown: this.isShown,
@@ -298,7 +300,7 @@ export class MapLoadingScreen {
       percent: Math.max(0, this.percent),
       help: this.helpShown,
       calm: this.calmShown,
-      ...(this.lastOpen ? { open: this.lastOpen.why, ...(this.lastOpen.items ? { openItems: this.lastOpen.items } : {}), ...(this.lastOpen.mapId ? { openMap: this.lastOpen.mapId } : {}) } : {}),
+      ...(this.lastOpen ? { open: this.lastOpen.why, ...(this.lastOpen.items ? { openItems: this.lastOpen.items } : {}), ...(this.lastOpen.mapId ? { openMap: this.lastOpen.mapId } : {}), ...(this.lastOpen.rest !== undefined ? { openRest: Math.round(this.lastOpen.rest * 1000) / 1000 } : {}) } : {}),
     };
   }
 

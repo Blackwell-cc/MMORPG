@@ -262,6 +262,8 @@ export class ColyseusLink implements GameLink {
   private readonly tokens: TokenStore;
   private readonly joinOptions: BetaJoinOptions & {accountTicket?:string;accountSlot?:string};
   private rtt: number = TUNING.rttFallbackMs;
+  /** (G9.95) เวลาที่ได้ปิงจริงล่าสุด (performance.now) · 0 = ยังไม่เคยได้ (rtt ยังเป็นค่าตั้งต้น) */
+  private rttAt = 0;
   private pingTimer: ReturnType<typeof setInterval> | undefined;
   private everJoined = false;
   private connecting = false;
@@ -401,6 +403,11 @@ export class ColyseusLink implements GameLink {
 
   rttMs(): number {
     return this.rtt;
+  }
+
+  /** (G9.95) เวลาที่ได้ปิงจริงล่าสุด · 0 = ยังไม่เคยได้ */
+  rttSampleAt(): number {
+    return this.rttAt;
   }
 
   sendInput(msg: InputMessage): boolean {
@@ -904,6 +911,7 @@ export class ColyseusLink implements GameLink {
       if (this.room !== room || this._status !== "connected") return;
       room.ping((ms) => {
         this.rtt = ms;
+        this.rttAt = performance.now();
       });
       this.tokens.touch(room.reconnectionToken);
     };

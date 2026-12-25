@@ -106,6 +106,7 @@ import { QuestBoard, TalkDialog } from "../ui/town-panels.ts";
 import { MapLoadingScreen } from "../ui/map-loading.ts";
 import { itemsCoverage, mapCoverLimit } from "../logic/map-loading.ts";
 import { restShare, type RestItems } from "../logic/entry-rest.ts";
+import { LineCalm } from "../logic/line-calm.ts";
 import { EntryPictures, questMonsterSheetUrl, talkPictureUrls } from "../art/ui/entry-pictures.ts";
 import { UiSounds } from "../ui/ui-sounds.ts";
 import { dropClaim, dropHidden } from "../logic/world-rules.ts";
@@ -305,6 +306,8 @@ const DASH_TRAIL_LEAD_PX = 10;
 
 export class FieldScene extends Phaser.Scene {
   private readonly link: GameLink;
+  /** (G9.95) ปิงนิ่งและไม่ได้สู้อยู่ = โหลดแมพข้างเคียงล่วงหน้าได้ */
+  private readonly lineCalm = new LineCalm();
   private readonly createRenderer: RendererFactory;
   private readonly preloadRenderer: ((scene: Phaser.Scene) => void) | undefined;
   private world!: WorldRenderer;
@@ -1146,6 +1149,9 @@ export class FieldScene extends Phaser.Scene {
     // (G9.80 ต่อ 4 · หัวหน้าสั่ง) ได้ตั๋วย้ายแมพแล้ว: ภาพของแมพเดิมหยุดโหลดจนห้องใหม่มา (ห้องใหม่เป็นแมพเดิม = โหลดต่อ · แมพใหม่สร้างภาพชุดใหม่)
     const roomMap = this.transferJoined ? this.link.state?.mapId : undefined;
     this.world.setArtLeaving?.(this.transferTo !== undefined && roomMap !== this.mapId);
+    // (G9.95 หัวหน้าสั่ง) โหลดแมพข้างเคียงล่วงหน้าเริ่มเมื่อปิงนิ่งแล้ว และพักระหว่างปิงสูงหรือกำลังสู้ (logic/line-calm.ts)
+    this.lineCalm.ping(this.link.rttMs(), this.link.rttSampleAt?.() ?? 0);
+    this.world.setLineHeld?.(this.lineCalm.held(now));
     // (G9.80) ภาพแผนที่ทั้งแมพ (มินิแมป) รอจอแรกและจอเปลี่ยนแมพเปิด ไม่แย่งเน็ตกับของที่จอโหลดรอ
     // (G9.80 ต่อ) หลังจอเปิดยังรอจนไฟล์ภาพในจอและรอบจอมาครบ หรือ 10 วินาที (ไฟล์เดียวกับภาพรองของพื้น ดู MapArt.picturesFree)
     const picturesFree = !this.arrival && !this.transferScreen?.isShown && (this.world.mapPicturesFree?.() ?? true);
@@ -2531,6 +2537,8 @@ export class FieldScene extends Phaser.Scene {
     this.actionActors.set(e.actionId, e.actorId);
     if (this.actionActors.size > ACTION_ACTORS_MAX) this.actionActors.delete(this.actionActors.keys().next().value!);
     const own = e.actorId === this.link.sessionId;
+    // (G9.95) เราออกท่า หรือมอนออกท่าใส่เรา = กำลังสู้: โหลดแมพข้างเคียงล่วงหน้าพัก (พักหายใจลึกไม่นับ)
+    if (e.moveId !== NOVICE_BREATH && (own || (e.actorKind === "monster" && e.targetId === this.link.sessionId))) this.lineCalm.fight(performance.now());
     // (G2.12) พักหายใจลึก: ไม่มีท่าให้เล่น · ของเรา = คูลดาวน์บนแถบ + บอก HP ที่ฟื้น (HP บนจอมาจากสถานะของเซิร์ฟเวอร์)
     if (e.moveId === NOVICE_BREATH) {
       // (G5.85) วงแสงใบไม้รอบตัวคนใช้ ทุกคนใกล้ ๆ เห็นเหมือนกัน
