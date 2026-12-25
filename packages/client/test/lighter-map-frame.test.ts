@@ -284,6 +284,6 @@ test("G18.87 counters: a prop in view without its picture counts as waiting (not
 test("G18.87 props: plain-prop keeps the old scale/translate/flip steps (Chrome rounds setTransform's numbers to float 32: a matrix worked out in JS moved antialiased edges by ±1 in the real page) and only replaces save/restore", () => {
   const body = src("art/world/plain-prop.ts").replace(/\r\n/g, "\n");
   assert.match(body, /const m = ctx\.getTransform\(\);\n  if \(unit !== undefined\) ctx\.scale\(unit, unit\);\n  ctx\.translate\(x, y\);\n  if \(flip\) ctx\.scale\(-1, 1\);/);
-  assert.match(body, /ctx\.setTransform\(m\);\n\}/);
+  assert.match(body, /ctx\.setTransform\(m\.a, m\.b, m\.c, m\.d, m\.e, m\.f\);\n\}/, "six numbers (cheaper than passing the DOMMatrix)");
   assert.doesNotMatch(body, /ctx\.save\(\)|ctx\.restore\(\)|m\.e \+/);
 });
