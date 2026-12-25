@@ -45,7 +45,7 @@ const STYLE_ID = "upclass-skill-window-style";
 const seconds = (ms?: number) => ms === undefined ? "—" : `${Number((ms / 1000).toFixed(2))} วินาที`;
 
 // ผลหลักในเกม และคำอธิบายสกิลติดตัวที่ยังอยู่ในขั้นออกแบบ
-function effectAtRank(id: string, rank: number) {
+export function effectAtRank(id: string, rank: number) {
   if (isNoviceSkill(id)) return noviceEffectText(id, rank);
   const tier = bonusTier(rank);
   if (tier) {

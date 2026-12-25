@@ -88,7 +88,7 @@ async function check() {
     await click(".as-frame .skw-up");
     const before = await p.evaluate(() => window.skills.read());
     assert.equal(before.plan.volley, 2);
-    const career = p.locator('.as-frame [aria-haspopup="dialog"]');
+    const career = p.locator('.as-frame [aria-haspopup="dialog"]:not(.skr-btn)');
     const modal = p.locator(".wc-dialog[open]");
     const show = id => click('.ac-card[data-career="'+id+'"] button');
     const follow = id => click('.ac-links [data-career="'+id+'"]');
