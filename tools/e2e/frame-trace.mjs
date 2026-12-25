@@ -5,14 +5,19 @@
 // ไฟล์ trace เปิดได้ใน DevTools (แผง Performance → Load profile) หรือ ui.perfetto.dev
 import fs from "node:fs";
 
+/** (G18.80) ชุดเบา: เฉพาะงานของ Skia/Dawn ในโพรเซสการ์ดจอ (ชื่อ pipeline ที่สร้าง shader ที่คอมไพล์) ไว้ trace ช่วงยาว เช่นจอโหลด */
+export const GPU_BUILD_CATEGORIES = ["gpu", "skia", "skia.gpu", "disabled-by-default-skia", "disabled-by-default-skia.gpu", "gpu.dawn", "disabled-by-default-gpu.dawn", "disabled-by-default-gpu.service"];
+
 export const TRACE_CATEGORIES = [
   "devtools.timeline", "disabled-by-default-devtools.timeline", "disabled-by-default-devtools.timeline.frame",
   "v8", "v8.execute", "disabled-by-default-v8.cpu_profiler", "disabled-by-default-v8.gc",
   "blink", "cc", "gpu", "viz", "toplevel", "renderer.scheduler", "disabled-by-default-gpu.service",
+  // (G18.80) งานวาดของ Skia/Dawn ในโพรเซสการ์ดจอ: ชื่อ pipeline และ shader ที่สร้างใหม่
+  "skia", "skia.gpu", "disabled-by-default-skia", "disabled-by-default-skia.gpu", "gpu.dawn", "disabled-by-default-gpu.dawn",
 ];
 
 /** เริ่ม trace ที่ตัวเบราว์เซอร์ (เห็นทุกโพรเซส) · คืนตัวจับไว้ส่งให้ stopTrace */
-export async function startTrace(debugPort) {
+export async function startTrace(debugPort, categories = TRACE_CATEGORIES) {
   const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${debugPort}/json/version`)).json();
   const ws = new WebSocket(webSocketDebuggerUrl);
   await new Promise((resolve, reject) => (ws.addEventListener("open", resolve, { once: true }), ws.addEventListener("error", reject, { once: true })));
@@ -32,7 +37,7 @@ export async function startTrace(debugPort) {
     waiting.set(i, (msg) => (msg.error ? reject(new Error(`${method}: ${msg.error.message}`)) : resolve(msg.result)));
     ws.send(JSON.stringify({ id: i, method, params }));
   });
-  await send("Tracing.start", { transferMode: "ReportEvents", traceConfig: { recordMode: "recordAsMuchAsPossible", includedCategories: TRACE_CATEGORIES } });
+  await send("Tracing.start", { transferMode: "ReportEvents", traceConfig: { recordMode: "recordAsMuchAsPossible", includedCategories: categories } });
   return { ws, send, events, done };
 }
 

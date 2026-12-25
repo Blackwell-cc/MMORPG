@@ -15,7 +15,9 @@
 //   3. เปิดหน้าต่าง I K J M P C ครั้งแรกและครั้งที่สอง (Esc ปิด)
 //   รายงาน: เฟรมช้าสุดและจำนวนเฟรม ≥ 50 ms ในช่วงหลังเหตุการณ์ ครั้งแรกเทียบครั้งที่สอง
 // --trace <ปุ่ม,...|hold|all> (G18.80): บันทึก trace ของ Chrome ทุกโพรเซสช่วงกดปุ่มนั้น (เช่น pierce หรือ Q) หรือช่วงตีค้างหลังเข้าแมพ (hold)
+//   --trace load = ทั้งช่วงจอโหลด เฉพาะงานสร้าง pipeline/shader ของ Skia และ Dawn (ดูว่าตัวเตรียมใต้จอโหลดทำอะไรแล้ว) ไฟล์ trace-load-r<รอบ>.json
 //   ได้ไฟล์ <out>/trace-*.json (เปิดใน DevTools/Perfetto) และสรุปในผล: แต่ละเธรดทำงานกี่ ms ในเฟรมช้าสุด เหตุการณ์ยาวสุด
+// --inject <ไฟล์.js> (G18.80): ใส่สคริปต์ในหน้าก่อนเกมโหลด ผล __inj.take(เริ่ม, จบ) ของแต่ละปุ่มอยู่ใน skills[].inj (draw-kinds.inject.js = ชนิดการวาดที่เห็นครั้งแรก)
 // --passes <n> (ค่าเริ่ม 2): กดทุกสกิลกี่รอบต่อการเปิดเกม (หัวหน้าขอศรทะลุ ≥ 3 ครั้งต่อรอบ: ใช้ --passes 3)
 // ผลบอกชื่อการ์ดจอที่ WebGL เห็น (gpu): SwiftShader/llvmpipe = ตัวจำลอง ตัวเลขฝั่งการ์ดจอใช้แทนเครื่องผู้เล่นไม่ได้
 //   ทำไม: เฟรมช้าของ E มีสคริปต์แค่ 4–9 ms ต้องเห็นเธรดการ์ดจอด้วย · trace ทำให้รอบช้าลงเล็กน้อย ใช้วัดหาเหตุ ไม่ใช้เทียบ A/B
@@ -25,7 +27,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import net from "node:net";
-import { startTrace, stopTrace, summarizeFrame, writeTrace } from "./frame-trace.mjs";
+import { GPU_BUILD_CATEGORIES, startTrace, stopTrace, summarizeFrame, writeTrace } from "./frame-trace.mjs";
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {
@@ -41,6 +43,8 @@ const QUERY = opt("query", "");
 const TRACE = new Set(opt("trace", "").split(",").map((k) => k.trim()).filter(Boolean));
 const wantTrace = (key) => TRACE.has(key) || TRACE.has("all");
 const PASSES = Math.max(1, Number(opt("passes", "2")) || 2);
+// (G18.80) --inject <ไฟล์.js>: สคริปต์ที่ใส่ในหน้าก่อนเกมโหลด (เช่น tools/e2e/draw-kinds.inject.js) · มี __inj.take(from, to) = ผลต่อปุ่มในช่วงนั้น
+const INJECT = opt("inject", "") ? fs.readFileSync(path.resolve(opt("inject", "")), "utf8") : "";
 /** ชื่อการ์ดจอที่ WebGL ของหน้าเห็น (แคนวาสทิ้ง ไม่แตะของเกม) */
 const GPU_NAME = `(() => { const gl = document.createElement("canvas").getContext("webgl"); if (!gl) return { webgl: false };
   const x = gl.getExtension("WEBGL_debug_renderer_info"); const renderer = String(x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
@@ -158,10 +162,10 @@ const RECORDER = `(() => {
     } else if (e.targetId === l.sessionId && e.damage > 0 && !e.dodged) mark("hurt");
   });
   const level = () => { let v = 0; l.state?.players.forEach((p) => { if (p.id === selfId) v = p.level; }); return v; };
-  let drops = l.state?.drops.size ?? 0;
+  let drops = l.state?.drops?.size ?? 0;
   let lvl = level();
   const poll = () => {
-    const n = l.state?.drops.size ?? 0;
+    const n = l.state?.drops?.size ?? 0;
     if (n > drops) mark("drop");
     drops = n;
     const v = level();
@@ -261,6 +265,7 @@ async function launch(label) {
   await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
   await page.send("Page.addScriptToEvaluateOnNewDocument", { source: INSTRUMENT });
   await page.send("Page.addScriptToEvaluateOnNewDocument", { source: AUTO_NAME });
+  if (INJECT) await page.send("Page.addScriptToEvaluateOnNewDocument", { source: INJECT });
   return { page, proc, debugPort, profile, exited: new Promise((r) => proc.once("exit", r)) };
 }
 
@@ -408,6 +413,8 @@ async function oneRun(run) {
   const br = await launch(`r${run}`);
   const a = br.page;
   try {
+    // (G18.80) --trace load: จอโหลดทั้งช่วง (ชุดเบา GPU_BUILD_CATEGORIES) ไว้ดูว่าตัวเตรียมสร้าง pipeline ไหนแล้ว
+    const loadTrace = wantTrace("load") ? await startTrace(br.debugPort, GPU_BUILD_CATEGORIES) : undefined;
     const navAt = Date.now();
     await a.send("Page.navigate", { url: gameUrl(run) });
     let seen;
@@ -418,6 +425,7 @@ async function oneRun(run) {
     }, 90_000, 300).catch((e) => { throw new Error(`${e.message} · เห็น ${JSON.stringify(seen)}`); });
     await waitFor("จอโหลดหาย", async () => (await coverUp(a)) === false, 40_000, 100);
     const loadMs = Date.now() - navAt;
+    if (loadTrace) writeTrace(path.join(OUT, `trace-load-r${run}.json`), await stopTrace(loadTrace));
     const gpu = await a.eval(GPU_NAME).catch((e) => ({ error: String(e).slice(0, 120) }));
     log(`รอบ ${run}: การ์ดจอ ${gpu.renderer ?? JSON.stringify(gpu)}${gpu.emulated ? " (ตัวจำลอง: ตัวเลขฝั่งการ์ดจอใช้แทนเครื่องผู้เล่นไม่ได้)" : ""}`);
     const warm = await a.eval("globalThis.__upclassFirstUse ? { off: __upclassFirstUse.off, items: __upclassFirstUse.items(), stat: __upclassFirstUse.stat } : null");
@@ -449,7 +457,8 @@ async function oneRun(run) {
         const hits = await a.eval(`__fu.ev.filter(([k, t]) => k === "hit" && t >= ${at} && t <= ${to}).length`);
         const stats = await windowStats(a, at, to);
         const tr = await endTrace(trace, `${key}-p${pass}-r${run}`, at, stats);
-        skills.push({ key, pass, near, hits, ...stats, ...(tr ? { trace: tr } : {}) });
+        const inj = INJECT ? await a.eval(`globalThis.__inj?.take?.(${at}, ${to}) ?? null`).catch(() => null) : null;
+        skills.push({ key, pass, near, hits, ...stats, ...(tr ? { trace: tr } : {}), ...(inj ? { inj } : {}) });
         await sleep(400);
       }
     }
@@ -485,7 +494,9 @@ async function oneRun(run) {
         await sleep(450);
       }
     }
-    return { job, gpu, loadMs, warm, hold, skills, events, windows, errors: a.errors.slice(0, 8), warnings: a.warnings.slice(0, 8) };
+    // (G18.80) --inject: ทุกชนิดที่หน้าเคยวาด พร้อมเวลา (ms ของ performance.now) ไว้เทียบกับช่วงจอโหลด
+    const injAll = INJECT ? await a.eval("globalThis.__inj?.take?.(0, 1e12) ?? null").catch(() => null) : null;
+    return { job, gpu, loadMs, warm, hold, skills, events, windows, ...(injAll ? { injAll } : {}), errors: a.errors.slice(0, 8), warnings: a.warnings.slice(0, 8) };
   } finally {
     await closeChrome(br);
     fs.rmSync(br.profile, { recursive: true, force: true });
