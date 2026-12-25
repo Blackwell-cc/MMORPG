@@ -9,7 +9,7 @@ import { join } from "node:path";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import type { Room as SdkRoom } from "@colyseus/sdk";
 import { C2S, S2C, FIRST_MAP, type ChangeJobResult } from "@upclass/shared";
-import { CLASS_ARMS, CLASS_KITS, ITEM } from "@upclass/shared/data/items.ts";
+import { CLASS_ARMS, CLASS_KIT_HATS, CLASS_KITS, ITEM } from "@upclass/shared/data/items.ts";
 import { VOLLEY } from "@upclass/shared/data/archer.ts";
 import { MAGE_SKILLS } from "@upclass/shared/data/mage-skills.ts";
 import { WARRIOR_SKILL1 } from "@upclass/shared/data/warrior.ts";
@@ -82,10 +82,12 @@ for (const jobId of ["warrior", "archer", "mage"] as const) {
     const kit = CLASS_KITS[jobId]!, arm = kit[0]![1], off = kit[1]![1];
     if (jobId !== "warrior") assert.equal(arm, CLASS_ARMS[jobId], "the same weapon the login grant gives");
     assert.deepEqual(handsOf(room, p.sessionId), [arm, off], "state.gear: the class weapon and off hand replace them without a relog");
-    assert.deepEqual(kitOf(room, p.sessionId, jobId), kit, "state.gear: hat, shirt and pants too");
+    assert.deepEqual(kitOf(room, p.sessionId, jobId), kit, "state.gear: shirt and pants too");
+    assert.equal(room.state.players.get(p.sessionId)!.gear.get("head"), undefined, "the class hat is not put on");
     assert.ok(p.inventories.length > seen, "the bag and C window get the new inventory");
     const bag = p.bagAtJob[0]!; // it must already be there when the answer arrives: the client changes looks from it
     assert.deepEqual((bag.equipped ?? []).map((e) => [e.slot, e.itemTypeId]).sort(), kit.map((row) => [...row]).sort());
+    assert.equal(bag.stacks.filter((x) => x.itemTypeId === CLASS_KIT_HATS[jobId]).length, 1, "the class hat waits in the bag");
     assert.deepEqual(bag.stacks.filter((x) => x.itemTypeId === SWORD || x.itemTypeId === SHIELD).map((x) => x.itemTypeId).sort(), [SHIELD, SWORD].sort());
 
     // Shots are accepted right away (mage-no-target was the G7.107 bug), the basic attack before a point is spent (G5.92).
@@ -107,7 +109,7 @@ for (const jobId of ["warrior", "archer", "mage"] as const) {
     const next = (await makeRoom(server, { slimes: [], spawn: { x: 1000, y: 800 }, sight })).room;
     const back = await enter(next, key);
     assert.deepEqual(kitOf(next, back.sessionId, jobId), kit, "relog: still worn, no second set");
-    for (const [, type] of kit) assert.equal(await owned(playerId, type), 1, type);
+    for (const type of [...kit.map(([, id]) => id), CLASS_KIT_HATS[jobId]!]) assert.equal(await owned(playerId, type), 1, type);
     assert.equal(await owned(playerId, SWORD), 1);
     assert.equal(await owned(playerId, SHIELD), 1);
     await back.sdk.leave();

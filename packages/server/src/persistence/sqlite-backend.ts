@@ -53,8 +53,8 @@ export const CLASS_KIT_REWARD = "starter-kit:class-kit:v1";
  */
 export const CLASS_SKILLS_REWARD = "class-skills:from-zero:v1";
 /** (G7.120) ชิ้นของชุดอาชีพ: ช่อง ชนิด และแถวที่สวมช่องนั้นอยู่ · bag = ช่องกระเป๋าที่ต้องว่าง (ของเดิมที่ถอด) */
-type ClassKitPlan = { pieces: { slot: EquipSlot; id: string; worn: Row | undefined }[]; bag: number };
-import { CLASS_ARMS, CLASS_KITS, ITEM, ITEM_TYPES, STARTER_ARMS, STARTER_POTIONS } from "@upclass/shared/data/items.ts";
+type ClassKitPlan = { pieces: { slot: EquipSlot; id: string; worn: Row | undefined }[]; hat: string | undefined; bag: number };
+import { CLASS_ARMS, CLASS_KIT_HATS, CLASS_KITS, ITEM, ITEM_TYPES, STARTER_ARMS, STARTER_POTIONS } from "@upclass/shared/data/items.ts";
 import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 import { FREE_RANKS_BEFORE_G592, SKILL_BY_ID, STAT_IDS } from "@upclass/shared/data/growth.ts";
 import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
@@ -370,13 +370,15 @@ class SqliteSaveBackend implements SaveBackend {
 
   /**
    * (G7.120 เจ้าของสั่ง 25 ธ.ค. 2026) แผนชุดอาชีพ (CLASS_KITS) ตอนเปลี่ยนอาชีพ · ได้ไปแล้ว (มีใบรับ) หรืออาชีพไม่มีชุด = undefined
-   * ทุกชิ้นสวมให้ทันที · ของที่สวมช่องนั้นอยู่ถอดเข้ากระเป๋าพร้อมตัวตนเดิม (ตีบวก ล็อก ออปชัน) · bag = ช่องกระเป๋าที่ต้องว่าง
+   * ทุกชิ้นสวมให้ทันที · ของที่สวมช่องนั้นอยู่ถอดเข้ากระเป๋าพร้อมตัวตนเดิม (ตีบวก ล็อก ออปชัน) · หมวก (CLASS_KIT_HATS) ลงกระเป๋า
+   * bag = ช่องกระเป๋าที่ต้องว่าง
    */
   #classKitPlan(playerId:string,jobId:string):ClassKitPlan|undefined{
     const kit=Object.hasOwn(CLASS_KITS,jobId)?CLASS_KITS[jobId]:undefined;
     if(!kit||this.#db.prepare("SELECT 1 FROM applied_rewards WHERE player_id=? AND reward_id=?").get(playerId,CLASS_KIT_REWARD))return undefined;
     const pieces=kit.map(([slot,id])=>({slot,id,worn:this.#q.equippedAt.get(playerId,slot)}));
-    return {pieces,bag:pieces.filter(p=>p.worn).length};
+    const hat=Object.hasOwn(CLASS_KIT_HATS,jobId)?CLASS_KIT_HATS[jobId]:undefined;
+    return {pieces,hat,bag:pieces.filter(p=>p.worn).length+(hat?1:0)};
   }
 
   /** (G7.120) ให้และสวมชุดตามแผน ในรายการของการเปลี่ยนอาชีพ · ใบรับอาวุธเดี่ยว G7.106 ด้วย ตอนเข้าเกม (และรุ่นก่อนหน้า) จึงไม่ให้ธนูหรือคทาซ้ำ */
@@ -387,6 +389,7 @@ class SqliteSaveBackend implements SaveBackend {
       if(p.worn)this.#unequipRow(playerId,p.slot,p.worn);
       this.#q.insertEquipped.run(playerId,p.slot,randomUUID(),p.id,0,now,now,null);
     }
+    if(plan.hat)this.#q.insertStack.run(randomUUID(),playerId,plan.hat,1,now,null);
   }
 
   /** (G7.107) Starter sword and shield worn in a hand that the class `jobId` cannot hold. Warrior keeps both. */

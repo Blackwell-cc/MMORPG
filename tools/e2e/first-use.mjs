@@ -10,7 +10,7 @@
 // ก่อนลงแต้ม: กดเมาส์ซ้ายค้างที่มอนใกล้สุด 3 วินาทีทันทีหลังจอโหลดหาย (เจ้าของ: "เข้าวาร์ปแล้วค้าง ตีไม่ได้ ตีได้ทีละครั้ง")
 // ทำอะไร (ราว 1 นาทีต่อรอบ):
 //   1. เข้าทุ่งด้วยตัวละครใหม่ · จดเวลาจอโหลด และผลเตรียม (__upclassFirstUse: งานที่ทำ เวลาบนเธรดหลัก ชิ้นที่นานสุด)
-//   2. ลงแต้มสกิล แล้วเดินเข้าหามอนใกล้สุด กด Q R T G B Y รอบแรก แล้วรอบสอง (ห่างปุ่มละ ~2.2 วินาที)
+//   2. ลงแต้มสกิล แล้วเดินเข้าหามอนใกล้สุด กดเลข 1–6 รอบแรก แล้วรอบสอง (ห่างปุ่มละ ~2.2 วินาที)
 //      ระหว่างนั้นจดเวลาจริงของ: ฮิตแรกบนมอน คริติคอล สตัน โล่แตก มอนตาย ของตก เลเวลอัป เราโดนตี (จากเหตุการณ์ของห้อง)
 //   3. เปิดหน้าต่าง I K J M P C ครั้งแรกและครั้งที่สอง (Esc ปิด)
 //   รายงาน: เฟรมช้าสุดและจำนวนเฟรม ≥ 50 ms ในช่วงหลังเหตุการณ์ ครั้งแรกเทียบครั้งที่สอง
@@ -92,14 +92,14 @@ const T0 = Date.now();
 const log = (...m) => console.log(`[${((Date.now() - T0) / 1000).toFixed(1).padStart(6)}s]`, ...m);
 const r1 = (v) => Math.round(v * 10) / 10;
 
-// ดาบกวาดอยู่ช่องลัด 1 (G2.12 เลิกปุ่ม Q: กด Q ไม่มีผล) · --trace Q ยังใช้ได้ (= ช่อง 1)
+// (G5.92) สกิลใช้ด้วยเลขของช่องเท่านั้น: วางเองที่ช่อง 1–6 แล้วกดเลข · --trace Q ยังใช้ได้ (= ช่อง 1) · ผลของรอบเก่าใช้ชื่อ R T G B Y = 2–6
 const SKILL_KEYS = [
-  ["1", "Digit1", 49],
-  ["R", "KeyR", 82],
-  ["T", "KeyT", 84],
-  ["G", "KeyG", 71],
-  ["B", "KeyB", 66],
-  ["Y", "KeyY", 89],
+  ["1", "Digit1", 49, "warrior.skill1"],
+  ["2", "Digit2", 50, "warrior.thrust"],
+  ["3", "Digit3", 51, "warrior.bash"],
+  ["4", "Digit4", 52, "warrior.cleave"],
+  ["5", "Digit5", 53, "warrior.guard"],
+  ["6", "Digit6", 54, "warrior.rally"],
 ];
 const WINDOW_KEYS = [
   ["I", "KeyI", 73, "กระเป๋า"],
@@ -465,7 +465,7 @@ async function oneRun(run) {
     if (keys.length) {
       // (G5.92) แถบลัดไม่วางดาบกวาดให้แล้ว · เซิร์ฟเวอร์โหมด Novice ไม่ได้เรียนดาบกวาด: ช่อง 1 เป็นฟันฉับตามค่าเริ่ม
       const ranks = (await a.read("__upclass.hotbar.ranks()")) ?? {};
-      if ((ranks["warrior.skill1"] ?? 0) > 0) await a.eval(`__upclass.hotbar.place("1", "warrior.skill1")`);
+      for (const [slot, , , id] of keys) if ((ranks[id] ?? 0) > 0) await a.eval(`__upclass.hotbar.place(${JSON.stringify(slot)}, ${JSON.stringify(id)})`);
     }
     if (SLOT_SKILLS && !WINDOWS_ONLY) {
       const ranks = (await a.read("__upclass.hotbar.ranks()")) ?? {};
@@ -475,7 +475,7 @@ async function oneRun(run) {
       await sleep(300);
     }
 
-    // สกิล: รอบแรกทุกปุ่ม แล้วรอบสอง (ตั้งโล่ B คูลดาวน์ 12 วินาที: รอบสองห่างกว่านั้น)
+    // สกิล: รอบแรกทุกปุ่ม แล้วรอบสอง (ตั้งโล่ ช่อง 5 คูลดาวน์ 12 วินาที: รอบสองห่างกว่านั้น)
     const skills = [];
     for (let pass = 1; pass <= PASSES; pass++) {
       for (const [key, code, vk] of keys) {

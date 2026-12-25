@@ -9,7 +9,7 @@ import { createServer } from "../../src/app.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
-import { join, makeRoom, newRequestId, sendAndWait, sleep, until, type TestPlayer } from "./helpers.ts";
+import { join, joinReady, makeRoom, newRequestId, sendAndWait, sleep, until, type TestPlayer } from "./helpers.ts";
 
 let colyseus: ColyseusTestServer;
 
@@ -52,7 +52,7 @@ test("ปิดสวิตช์เฉพาะห้องทดสอบ: ไ
 
 test("โล่แตกพร้อมส่วนเกินเข้า HP: สกิล 60 = โล่ 42 + HP 18 สตัน 1150 แล้วฟื้นกลับมาสู้", async () => {
   const { room } = await breakRoom();
-  const a = await join(colyseus, room, "key-overflow-a", "A");
+  const a = await joinReady(colyseus, room, "key-overflow-a", "A"); // (G5.92) สกิลเริ่ม 0 ต้องเรียนก่อน
   const slime = room.monster(SLIME)!;
   assert.deepEqual([slime.state.shield, slime.state.shieldMax], [42, 42], "เกิดมาโล่เต็ม");
   await swing(room, a, "skill");

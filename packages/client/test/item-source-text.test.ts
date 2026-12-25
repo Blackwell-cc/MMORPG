@@ -6,7 +6,7 @@
 // วันนี้ดาบนักเดินทางไม่มีทางได้ในเกม: ดรอปสไลม์ใบไม้อยู่ใน PROPOSED_GEAR_DROPS (ข้อเสนอ รอเจ้าของ) และชุด playtest เป็นของเครื่องทดสอบ
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CLASS_ARMS, CLASS_KITS, ITEM, ITEM_TYPES, STARTER_ARMS, STARTER_POTIONS } from "@upclass/shared/data/items.ts";
+import { CLASS_ARMS, CLASS_KIT_HATS, CLASS_KITS, ITEM, ITEM_TYPES, STARTER_ARMS, STARTER_POTIONS } from "@upclass/shared/data/items.ts";
 import { SHOP_STOCK, buyPriceOf } from "@upclass/shared/data/shop.ts";
 import { WORKSHOP, WORKSHOP_NPC } from "@upclass/shared/data/workshop.ts";
 import { TUTORIAL_COMPLETION_REWARD } from "@upclass/shared/data/tutorial.ts";
@@ -26,8 +26,8 @@ const T = TH.v88.origin;
 function expected(id: string): string[] {
   const lines: string[] = [];
   if (STARTER_ARMS.some(([, arm]) => arm === id)) lines.push(T.starter);
-  // (G7.120) ชุดอาชีพ CLASS_KITS (#giveClassKit) ด้วย
-  if (Object.values(CLASS_ARMS).includes(id) || Object.values(CLASS_KITS).some((kit) => kit.some(([, piece]) => piece === id))) lines.push(T.classChange);
+  // (G7.120) ชุดอาชีพ CLASS_KITS (#giveClassKit) และหมวกในกระเป๋า CLASS_KIT_HATS ด้วย
+  if ([...Object.values(CLASS_ARMS), ...Object.values(CLASS_KIT_HATS)].includes(id) || Object.values(CLASS_KITS).some((kit) => kit.some(([, piece]) => piece === id))) lines.push(T.classChange);
   for (const npc of Object.keys(SHOP_STOCK)) if (buyPriceOf(npc, id) !== undefined) lines.push(T.shop(npcLabel(npc as "smith")));
   if (WORKSHOP.find((r) => r.itemTypeId === id)) lines.push(T.workshop(npcLabel(WORKSHOP_NPC)));
   if (STARTER_POTIONS.some(([potion]) => potion === id)) lines.push(T.starter);

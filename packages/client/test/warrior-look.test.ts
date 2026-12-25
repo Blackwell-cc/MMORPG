@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
 import { hasNovicePiece } from "../src/art/world/novice-equipment-flags.mjs";
 import { ITEM } from "@upclass/shared/data/items.ts";
-import { stockMain, stockOff, hasMain, hasOff, gearOfEquipped, gearOfRemote, lookBits, fieldCodes, trainingCapOn, trainingOn, TRAINING_CAP, TRACKER, LOOK_BIT } from "../src/logic/warrior-look.ts";
+import { stockBody, stockLegs, stockMain, stockOff, hasMain, hasOff, gearOfEquipped, gearOfRemote, lookBits, fieldCodes, trainingCapOn, trainingOn, TRAINING_CAP, TRACKER, LOOK_BIT } from "../src/logic/warrior-look.ts";
 
 test("ไม่ได้สวม / ไม่รู้ = ชุดเริ่มต้นทุกช่อง", () => {
   assert.equal(lookBits(undefined), 0);
@@ -25,8 +25,8 @@ test("ชิ้นเดียวของหมาป่าคราม = บ�
 });
 
 test("ชุด 03 ใช้บิตใหม่และไม่เปลี่ยนชิ้นอื่น", () => {
-  assert.equal(lookBits({ body: ITEM.travelerOutfit, legs: ITEM.trackerPants, "right-hand": ITEM.moonAlphaSword, "left-hand": ITEM.moonAlphaShield, head: ITEM.leatherCap }), 48+stockMain+stockOff);
-  assert.equal(lookBits({ body: ITEM.moonAlphaOutfit, "right-hand": ITEM.azureWolfSword }), 4);
+  assert.equal(lookBits({ body: ITEM.travelerOutfit, legs: ITEM.trackerPants, "right-hand": ITEM.moonAlphaSword, "left-hand": ITEM.moonAlphaShield, head: ITEM.leatherCap }), 48+stockMain+stockOff+stockLegs);
+  assert.equal(lookBits({ body: ITEM.moonAlphaOutfit, "right-hand": ITEM.azureWolfSword }), 4 + stockBody);
 });
 
 test("รหัสที่ไม่ใช่ของช่องนั้นไม่นับ (ข้อมูลเพี้ยนไม่ทำให้ภาพผิดช่อง)", () => {

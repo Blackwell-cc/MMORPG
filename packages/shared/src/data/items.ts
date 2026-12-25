@@ -207,15 +207,21 @@ export const STARTER_POTIONS = [[ITEM.hpPotionS, 5], [ITEM.mpPotionS, 5]] as con
 export const CLASS_ARMS: Readonly<Record<string, string>> = { archer: ITEM.acornBow, mage: ITEM.leafStaff };
 
 /**
- * (G7.120 เจ้าของสั่ง 25 ธ.ค. 2026) ชุดที่ได้และสวมให้ทันทีตอนเปลี่ยนอาชีพ ครั้งเดียวต่อตัวละคร: อาวุธ มือรอง หมวก เสื้อ กางเกง
- * ทุกชิ้นมีภาพตอนสวมแล้ว · เสื้อกางเกงเป็นชุดฝึกหัดไปก่อน (รอหัวหน้าเลือกจากภาพเทียบ ฝึกหัด / พรานป่า / หมาป่าคราม)
- * Warrior ใช้โล่นักเดินทาง: โล่ไม้เรียบที่เข้ากับชุดฝึกหัดที่สุด (โล่พรานป่าและโล่หมาป่าครามเข้าชุดของตัวเอง)
+ * (G7.120 เจ้าของสั่ง 25 ธ.ค. 2026) ชุดที่ได้และสวมให้ทันทีตอนเปลี่ยนอาชีพ ครั้งเดียวต่อตัวละคร: อาวุธ มือรอง เสื้อ กางเกง
+ * เสื้อกางเกงพรานป่าไม่มีภาพสวมของตัวเอง ตัวละครที่มีอาชีพจึงเห็นเป็นชุดประจำอาชีพคลาส 1 ตามหน้าเส้นทางอาชีพ
+ * (client art/world/class-costume.ts) · ชุดฝึกหัดและหมาป่าครามมีภาพของตัวเองซึ่งบังชุดประจำอาชีพ · ไอเทมชุดคลาส 1 แยกชิ้นคือ G7.121
  * ค่าพลังต่ำกว่าของดรอป Lv 10 ในป่า (ดาบตัวต่อ ATK 8 · โล่ขอนไม้ DEF 6 · ธนูปีกอำพัน ATK 8 · คทาครีบ MATK 7 · ตำรามอสส์ MP 15)
  * และชิ้นแจกไม่มีออปชันสุ่ม (ของดรอปที่ตรวจแล้วมี) · ราคาขายเท่าของชนิดเดียวกัน: เหรียญอยู่กับตัวละครนั้น ย้ายไปตัวอื่นไม่ได้
  * เซิร์ฟเวอร์ (sqlite-backend #classKit) และแผงที่มาของไอเทม (item-origins) อ่านตารางนี้ที่เดียว
  */
 export const CLASS_KITS: Readonly<Record<string, readonly (readonly [EquipSlot, string])[]>> = {
-  warrior: [["right-hand", "weapon.training-sword"], ["left-hand", ITEM.travelerShield], ["head", ITEM.oakGuard], ["body", "top.training-shirt"], ["legs", "bottom.training-pants"]],
-  archer: [["right-hand", ITEM.acornBow], ["left-hand", ITEM.oakQuiver], ["head", ITEM.rangerLeaf], ["body", "top.training-shirt"], ["legs", "bottom.training-pants"]],
-  mage: [["right-hand", ITEM.leafStaff], ["left-hand", ITEM.puffcapBook], ["head", ITEM.sporeSage], ["body", "top.training-shirt"], ["legs", "bottom.training-pants"]],
+  warrior: [["right-hand", "weapon.training-sword"], ["left-hand", ITEM.travelerShield], ["body", ITEM.trackerOutfit], ["legs", ITEM.trackerPants]],
+  archer: [["right-hand", ITEM.acornBow], ["left-hand", ITEM.oakQuiver], ["body", ITEM.trackerOutfit], ["legs", ITEM.trackerPants]],
+  mage: [["right-hand", ITEM.leafStaff], ["left-hand", ITEM.puffcapBook], ["body", ITEM.trackerOutfit], ["legs", ITEM.trackerPants]],
 };
+
+/**
+ * (G7.120) หมวกของชุดอาชีพ ได้พร้อมชุดแต่ลงกระเป๋า ไม่สวมให้: ภาพคลาส 1 ของ Warrior และ Archer ไม่สวมหมวก
+ * หมวกเกราะปิดหน้าทั้งหมด หมวกพรานบังผมที่ผู้เล่นเลือก และหมวกสปอร์สีเขียวไม่เข้ากับเสื้อคลุมน้ำเงินของ Mage
+ */
+export const CLASS_KIT_HATS: Readonly<Record<string, string>> = { warrior: ITEM.oakGuard, archer: ITEM.rangerLeaf, mage: ITEM.sporeSage };

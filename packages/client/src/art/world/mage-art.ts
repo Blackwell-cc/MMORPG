@@ -10,7 +10,7 @@ import type { PortraitImages, WorldImages } from "./assets.ts";
 import { at, focus, hug } from "./meadow-hands.mjs";
 import { fittedHead } from "./character-look.ts";
 import { outfitLayers } from "./outfit-layers.ts";
-import { noviceLayers } from "./novice-outfit.mjs";
+import { classLayers } from "./class-costume.ts";
 import { warriorKit } from "./warrior-kit.ts";
 import { evaluate } from "./codex/warrior-v99g/warrior-rig-v99b/motion.mjs";
 import { UNIT } from "./units.ts";
@@ -86,8 +86,8 @@ export class MageArt {
     if (!hasOff(bits)) kit["left-hand"]="none";
     return kit;
   }
-  drawPortrait(c: Ctx, img: PortraitImages, bits: number, mage: boolean, customHead?: import("./character-look.ts").CharacterHead, starter=false) {
-    const outfit03 = noviceLayers(outfitLayers(img,bits,customHead?.key),bits,starter);
+  drawPortrait(c: Ctx, img: PortraitImages, bits: number, mage: boolean, customHead?: import("./character-look.ts").CharacterHead, starter=false, novice=false) {
+    const outfit03 = classLayers(outfitLayers(img,bits,customHead?.key),bits,novice);
     const base = { customHead: fittedHead(customHead, outfit03, mage ? "wizard" : "steel"), face:img.idle, parts:img.rig, shield:img.wolfShield, outfit03 };
     if (!mage) {
       draw(c,base,"warrior",warriorKit(bits),evaluate("idle",0),204,498,1,1);
@@ -200,7 +200,7 @@ export class MageArt {
     const kit = this.kit(studio,p.rigBits);
     if (p.look.head) kit.head = "none";
     const castPose = (phase: number) => skeleton({kit, moving, time:now*1000, gait:"jog", walked:body.walked, cast:true},phase);
-    const outfit03 = noviceLayers(outfitLayers(img,p.rigBits,p.look.head?.key),p.rigBits,p.starterOutfit);
+    const outfit03 = classLayers(outfitLayers(img,p.rigBits,p.look.head?.key),p.rigBits);
     const customHead = fittedHead(p.look.head, outfit03, "wizard");
     // The star staff's crystal is 111 rig units above the hand. Equipped staves use their own socket.
     const socket = outfit03?.staff ? (outfit03.focus ?? focus)

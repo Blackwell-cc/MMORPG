@@ -192,7 +192,7 @@ test("G7.105 ช่องอาวุธเปลี่ยนได้แต่�
 
 // ---------- (G7.107 แชมป์ 22 ธ.ค. 2026) เปลี่ยนอาชีพ: Archer และ Mage ถือดาบโล่เริ่มต้นไม่ได้ ----------
 // ย้ายสองชิ้นจากมือเข้ากระเป๋าในรายการเดียวกับการเปลี่ยนอาชีพ · กระเป๋าไม่พอ = ไม่เปลี่ยน (bag-full) ไม่มีอะไรขยับ
-// (G7.120) ทั้งสามอาชีพสวมชุดของอาชีพแทน (อาวุธและมือรองตรวจที่นี่ ครบ 5 ช่องตรวจใน class-kit-from-zero.test.ts) · ส่งซ้ำและเปิดใหม่ไม่ย้ายซ้ำ
+// (G7.120) ทั้งสามอาชีพสวมชุดของอาชีพแทน (อาวุธและมือรองตรวจที่นี่ ครบทุกช่องตรวจใน class-kit-from-zero.test.ts) · ส่งซ้ำและเปิดใหม่ไม่ย้ายซ้ำ
 async function novice10(s: S, key: string) {
   const { playerId } = await s.save.loadOrCreatePlayer(key, key);
   await s.save.applyKillReward({ rewardId: "to10-" + key, playerId, expGained: 2460, newLevel: 10, newExp: 0 });
@@ -259,10 +259,11 @@ test("G7.107 กระเป๋าไม่พอ: ไม่เปลี่ย�
   });
   s = saves.open();
   const old = new Map((await s.save.getEquipped(playerId)).map((x) => [x.itemTypeId, x.stackId]));
-  // The sword and the shield both leave the hands, so two slots are needed: 0 free, then 1 free, are both refused whole.
-  for (const free of [0, 1]) {
+  // The sword and the shield both leave the hands and the class hat goes to the bag (G7.120), so three slots are needed:
+  // 0, 1 and 2 free are all refused whole.
+  for (const free of [0, 1, 2]) {
     const refused = await change(s, playerId, "archer");
-    assert.deepEqual([refused.ok, refused.reason, refused.bagNeed, refused.bagFree, refused.growth.jobId], [false, "bag-full", 2, free, "hunter-trainee"]);
+    assert.deepEqual([refused.ok, refused.reason, refused.bagNeed, refused.bagFree, refused.growth.jobId], [false, "bag-full", 3, free, "hunter-trainee"]);
     assert.deepEqual(await hands(s, playerId), [["left-hand", ITEM.travelerShield], ["right-hand", SWORD]]);
     assert.equal((await s.save.getInventory(playerId)).length, BAG_MAX_STACKS - free);
     await s.save.close();

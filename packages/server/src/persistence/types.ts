@@ -232,7 +232,7 @@ export interface FirstClassOutcome {
   ok: boolean;
   /** bag-full (G7.107): the starter sword or shield the new class cannot hold has no bag room to go to. */
   reason?: "not-ready" | "not-next" | "unknown-job" | "bag-full";
-  /** (G7.120) bag-full: ช่องกระเป๋าที่ต้องว่างเพื่อรับของเดิมที่ถอดออก · ที่ว่างอยู่ตอนนี้ */
+  /** (G7.120) bag-full: ช่องกระเป๋าที่ต้องว่างเพื่อรับของเดิมที่ถอดออกและหมวกอาชีพ · ที่ว่างอยู่ตอนนี้ */
   bagNeed?: number;
   bagFree?: number;
   repeated?: boolean;

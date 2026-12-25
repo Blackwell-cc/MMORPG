@@ -6,14 +6,14 @@
 // โหมดทดลองให้ Job Lv สูงสุด (14 แต้มสกิล · G5.92 ทุกท่าเริ่ม 0) · ก ลงตั้งโล่ระดับ 5 และสกิลครบ 5 ปุ่ม · ข ลงตั้งโล่ระดับ 1
 // ตรวจ:
 //   s1. ทั้งคู่เข้าทุ่งเดียวกัน ลงแต้มสกิลผ่านคำขอจริง (learnSkills) เซิร์ฟเวอร์ยืนยัน
-//   s2. ก กด Q R T G B Y ครั้งแรกของหน้า (ห่าง 3.2 วินาที) ทุกปุ่มออกท่า · เฟรมช้าสุดใน 1.8 วินาทีหลังกด < 50 ms · ข เห็นท่าเดียวกัน
+//   s2. ก กดเลข 1–6 ครั้งแรกของหน้า (ห่าง 3.2 วินาที) ทุกปุ่มออกท่า · เฟรมช้าสุดใน 1.8 วินาทีหลังกด < 50 ms · ข เห็นท่าเดียวกัน
 //   s3. ตั้งโล่ของ ก ระดับ 5: เซิร์ฟเวอร์ให้ DEF 30% นาน 10 วินาที เปิดหลังกด ~432 ms · ข เห็นบัฟของ ก · ภาพบัฟเริ่มที่จังหวะเปิด
-//   s4. กด B ซ้ำระหว่างบัฟ: ไม่ออกท่าใหม่ บัฟไม่ต่อเวลา มานาไม่ถูกหักซ้ำ
+//   s4. กดตั้งโล่ (5) ซ้ำระหว่างบัฟ: ไม่ออกท่าใหม่ บัฟไม่ต่อเวลา มานาไม่ถูกหักซ้ำ
 //   s5. ข รีโหลดกลางบัฟของ ก: กลับมาเห็นบัฟที่เหลือ ภาพบัฟของ ก เป็นช่วงคงที่ (ไม่เล่นตราเปิดซ้ำ)
 //   s6. ข ตั้งโล่ระดับ 1: DEF 10% นาน 8 วินาที · ก เห็น
 //   s7. บัฟหมดเวลา: ทั้งสองหน้าต่างภาพบัฟหายตามเวลาเซิร์ฟเวอร์
 //   s8. ไม่มี error ในหน้าเว็บ
-//   --shots: ภาพจอของ ก ที่ซูม 150 ทีละสกิล (R T G B Y) ไว้ให้เจ้าของดู
+//   --shots: ภาพจอของ ก ที่ซูม 150 ทีละสกิล (ช่อง 2–6) ไว้ให้เจ้าของดู
 //   --solo: หน้าต่างเดียว วัดเฉพาะเฟรมตอนกดครั้งแรก (s1 s2 s8) พร้อมเฟรมยาว (long-animation-frame) ที่มีสคริปต์ช้าสุด
 //           แยกผลของสกิลออกจากภาระของ Chrome ตัวที่สอง · --runs N ทำซ้ำ N หน้า (ตัวละครใหม่ทุกรอบ)
 // ไม่ตรวจ: ดาเมจที่ลดลงตอนโดนตี (เทสต์เซิร์ฟเวอร์ของทีม A ตรวจสูตร) · การตายระหว่างบัฟ
@@ -55,14 +55,18 @@ const log = (...m) => console.log(`[${((Date.now() - T0) / 1000).toFixed(1).padS
 const r1 = (v) => Math.round(v * 10) / 10;
 
 const KEYS = [
-  // (G2.12) เลิกปุ่ม Q: ดาบกวาดอยู่ช่อง 1 กดเลข 1
+  // (G5.92) สกิลใช้ด้วยเลขของช่องเท่านั้น: วางเองที่ช่อง 1–6 (placeAll) แล้วกดเลข
   ["1", "Digit1", 49, "warrior.skill1"],
-  ["R", "KeyR", 82, "warrior.thrust"],
-  ["T", "KeyT", 84, "warrior.bash"],
-  ["G", "KeyG", 71, "warrior.cleave"],
-  ["B", "KeyB", 66, "warrior.guard"],
-  ["Y", "KeyY", 89, "warrior.rally"],
+  ["2", "Digit2", 50, "warrior.thrust"],
+  ["3", "Digit3", 51, "warrior.bash"],
+  ["4", "Digit4", 52, "warrior.cleave"],
+  ["5", "Digit5", 53, "warrior.guard"],
+  ["6", "Digit6", 54, "warrior.rally"],
 ];
+/** ปุ่มของตั้งโล่ (ช่อง 5) */
+const GUARD_KEY = ["Digit5", 53];
+/** วางสกิลที่เรียนแล้วลงช่องของตัวเอง · ท่าที่ยังไม่เรียนวางไม่ได้ (ข้าม) */
+const placeAll = (page) => page.read(`${JSON.stringify(KEYS.map(([slot, , , id]) => [slot, id]))}.map(([slot, id]) => __upclass.hotbar.place(slot, id))`);
 const GUARD = "warrior.guard";
 /** (G5.92) ทุกท่าเริ่ม 0 แถบลัดว่าง: ลงแทงเปิดทางและกระแทกโล่ก่อน (รวม 12 จาก 14 แต้ม) แล้ววางดาบกวาดช่อง 1 เอง */
 const LEARN_STEPS = [{ "warrior.thrust": 1, "warrior.bash": 1, "warrior.skill1": 3, [GUARD]: 1 }, { "warrior.cleave": 1, "warrior.rally": 1, [GUARD]: 5 }];
@@ -287,7 +291,7 @@ async function traceStop(page, file) {
   return longest;
 }
 
-/** --solo: หน้าต่างเดียว ลงแต้มแล้วกด Q R T G B Y ครั้งแรกของหน้า · คืนรายการต่อปุ่ม */
+/** --solo: หน้าต่างเดียว ลงแต้มแล้วกดเลข 1–6 ครั้งแรกของหน้า · คืนรายการต่อปุ่ม */
 async function soloRun(run) {
   const A = await launch(`solo${run}`);
   const a = A.page;
@@ -295,7 +299,7 @@ async function soloRun(run) {
     await joinMeadow(a, `s${run}`, `เฟรม-${SLOT.slice(-3)}${run}`);
     for (const st of LEARN_STEPS) await learn(a, st);
     await waitRanks(a, { "warrior.cleave": 1, "warrior.rally": 1, [GUARD]: 5 });
-    await a.read(`__upclass.hotbar.place("1", "warrior.skill1")`);
+    await placeAll(a);
     await sleep(3000);
     const out = [];
     const order = REPEAT ? [...KEYS, ...KEYS.map((k) => [`${k[0]}2`, ...k.slice(1)])] : KEYS;
@@ -312,7 +316,7 @@ async function soloRun(run) {
       const worstRow = rows.find((r) => r[1] === gaps[0]);
       const loaf = await a.eval(`(__fb.loaf ?? []).filter((e) => e.startTime >= ${at} - 50 && e.startTime <= ${to}).sort((p, q) => q.duration - p.duration).slice(0, 2)`);
       const swing = await a.read(`__upclass.swings.find((s) => s.own && s.moveId === ${JSON.stringify(moveId)} && s.at >= ${at}) ?? false`);
-      if (label === "B" && REPEAT) await sleep(11_000); // บัฟและคูลดาวน์ตั้งโล่ 12 วินาที
+      if (moveId === GUARD && REPEAT) await sleep(11_000); // บัฟและคูลดาวน์ตั้งโล่ 12 วินาที
       const monsters = await a.read("__upclass.view().monsters.length");
       out.push({ key: label, fired: !!swing, worst: r1(gaps[0] ?? 0), worstAt: worstRow ? Math.round(worstRow[0] - at) : null, second: r1(gaps[1] ?? 0), over50: gaps.filter((g) => g >= 50).length, monsters,
         loaf: loaf.map((e) => ({ at: Math.round(e.startTime - at), ms: Math.round(e.duration), render: Math.round(e.render), scripts: e.scripts })), ...(trace ? { trace } : {}) });
@@ -365,7 +369,8 @@ async function main() {
     const learnB = await learn(b, { "warrior.bash": 1, [GUARD]: 1 });
     const ranksA = await waitRanks(a, { "warrior.cleave": 1, "warrior.rally": 1, [GUARD]: 5 }).catch(() => undefined);
     const ranksB = await waitRanks(b, { [GUARD]: 1 }).catch(() => undefined);
-    await a.read(`__upclass.hotbar.place("1", "warrior.skill1")`);
+    await placeAll(b);
+    await placeAll(a);
     check("s1", "สองหน้าต่างเข้าทุ่งเดียวกัน ลงแต้มสกิลผ่าน learnSkills เซิร์ฟเวอร์ยืนยัน (ก ตั้งโล่ 5 · ข ตั้งโล่ 1)",
       learnA.every((l) => l?.ok) && learnB?.ok && ranksA && ranksB,
       { learnA, learnB, ranksA, ranksB: ranksB && { [GUARD]: ranksB[GUARD] } });
@@ -388,7 +393,7 @@ async function main() {
       firstUse.push({ key: label, moveId, fired: !!swing, firedAfterMs: swing ? Math.round(swing.at - at) : null, worst: r1(gaps[0] ?? 0), over50: gaps.filter((g) => g >= 50).length, frames: gaps.length, otherSees: !!seen, mp: [mp0, mp1] });
       if (moveId === GUARD) guardCast = { at, atServer };
       if (moveId === GUARD) {
-        // ---------- s3 ทันทีหลังกด B (บัฟยังเปิดอยู่) ----------
+        // ---------- s3 ทันทีหลังกดตั้งโล่ (บัฟยังเปิดอยู่) ----------
         const own = await stateOf(a, meA.id);
         const other = await stateOf(b, meA.id);
         const ward = await wardOf(a, meA.key);
@@ -405,14 +410,14 @@ async function main() {
         const sentBefore = await a.read("__upclass.link.sentByType?.attack ?? 0");
         const rejBefore = await a.read("__fb.rejected.length");
         const at2 = await a.eval("performance.now()");
-        await a.press("KeyB", 66);
+        await a.press(...GUARD_KEY);
         await sleep(1200);
         const again = await a.read(`__upclass.swings.filter((s) => s.own && s.moveId === ${JSON.stringify(GUARD)} && s.at >= ${at2}).length`);
         const own2 = await stateOf(a, meA.id);
         const mpAfter = await a.read("__upclass.mana().mp");
         const sentAfter = await a.read("__upclass.link.sentByType?.attack ?? 0");
         const rej = await a.read(`__fb.rejected.slice(${rejBefore})`);
-        check("s4", "กด B ซ้ำระหว่างบัฟ: ไม่ออกท่าใหม่ บัฟไม่ต่อเวลา มานาไม่ถูกหักซ้ำ (ไม่ส่ง หรือเซิร์ฟเวอร์ปฏิเสธ cooldown)",
+        check("s4", "กดตั้งโล่ซ้ำระหว่างบัฟ: ไม่ออกท่าใหม่ บัฟไม่ต่อเวลา มานาไม่ถูกหักซ้ำ (ไม่ส่ง หรือเซิร์ฟเวอร์ปฏิเสธ cooldown)",
           again === 0 && own2?.guardUntil === own?.guardUntil && mpAfter >= mpBefore && (sentAfter === sentBefore || rej.some((r) => r.reason === "cooldown")),
           { newSwings: again, guardUntilSame: own2?.guardUntil === own?.guardUntil, mp: [mpBefore, mpAfter], sent: sentAfter - sentBefore, rejected: rej.map((r) => r.reason) });
         // ---------- s5 ----------
@@ -431,14 +436,14 @@ async function main() {
       }
       await sleep(Math.max(0, 3200 - 1800));
     }
-    check("s2", "ก กดสกิลครั้งแรกของหน้า Q R T G B Y: ออกท่าทุกปุ่ม · ไม่มีเฟรม ≥ 50 ms ใน 1.8 วินาทีหลังกด · ข เห็นท่าเดียวกัน",
+    check("s2", "ก กดสกิลครั้งแรกของหน้า เลข 1–6: ออกท่าทุกปุ่ม · ไม่มีเฟรม ≥ 50 ms ใน 1.8 วินาทีหลังกด · ข เห็นท่าเดียวกัน",
       firstUse.every((f) => f.fired && f.over50 === 0 && f.otherSees),
       firstUse.map((f) => `${f.key} ${f.fired ? `ออก +${f.firedAfterMs}ms` : "ไม่ออก"} ช้าสุด ${f.worst}ms ≥50:${f.over50} ข:${f.otherSees ? "เห็น" : "ไม่เห็น"} MP ${f.mp[0]}→${f.mp[1]}`).join(" · "));
 
     // ---------- s6 ----------
     await sleep(1500);
     const atB = await serverNow(b);
-    await b.press("KeyB", 66);
+    await b.press(...GUARD_KEY);
     const bBuff = await waitFor("บัฟของ ข", async () => {
       const st = await stateOf(b, meB.id);
       return st?.guardDefPct > 0 ? st : undefined;
@@ -481,8 +486,8 @@ async function main() {
       const near = await a.read(`(() => { const v = __upclass.view(); const me = v.players.find((p) => p.self); const m = v.monsters.filter((x) => x.hp > 0).sort((p, q) => Math.hypot(p.x - me.x, p.y - me.y) - Math.hypot(q.x - me.x, q.y - me.y))[0]; return m ? { x: m.x, y: m.y, d: Math.round(Math.hypot(m.x - me.x, m.y - me.y)), screen: m.screen } : false; })()`);
       const shots = [];
       // เวลาหลังกด (ms) ที่ภาพของแต่ละท่าเห็นชัด (ใกล้จังหวะโดนตาม StrikeDef)
-      const freezeAt = { R: 330, T: 300, G: 560, B: 700, Y: 520 };
-      for (const [label, code, vk] of KEYS.filter((k) => k[0] !== "1")) {
+      const freezeAt = { 2: 330, 3: 300, 4: 560, 5: 700, 6: 520 };
+      for (const [label, code, vk, moveId] of KEYS.filter((k) => k[0] !== "1")) {
         if (near?.screen) await a.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: Math.round(near.screen.x), y: Math.round(near.screen.y) });
         await a.press(code, vk);
         await sleep(freezeAt[label]);
@@ -492,7 +497,7 @@ async function main() {
         const file = path.join(OUT, `skill-${label}-${SIZE}-zoom150.png`);
         fs.writeFileSync(file, Buffer.from(shot.data, "base64"));
         shots.push(path.basename(file));
-        await sleep(label === "B" ? 12_500 : 3500);
+        await sleep(moveId === GUARD ? 12_500 : 3500);
       }
       await a.read("__upclass.zoom.reset()");
       log(`ภาพจอ ${shots.join(", ")} · มอนใกล้สุด ${near ? `${near.d} px` : "ไม่มี"}`);
