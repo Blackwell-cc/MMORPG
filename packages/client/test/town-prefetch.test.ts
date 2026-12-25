@@ -97,7 +97,7 @@ test("G18.67 ต่อ the queue started again after it ran empty (town asked fo
 });
 
 /** หน้าเลือกตัวละครปลอมใน node: meta ของ build, Save-Data, ?prefetch, pagehide */
-async function characterPage(opts: { saveData?: boolean; search?: string }) {
+async function characterPage(opts: { saveData?: boolean; search?: string; answer?: boolean }) {
   const g = globalThis as Record<string, unknown>;
   const saved = Object.fromEntries(["document", "navigator", "location", "addEventListener", "fetch"].map((k) => [k, g[k]]));
   const asked: { url: string; init: RequestInit }[] = [];
@@ -112,7 +112,7 @@ async function characterPage(opts: { saveData?: boolean; search?: string }) {
   g.addEventListener = (type: string, fn: () => void) => (listeners[type] = fn);
   g.fetch = (url: string, init: RequestInit) => {
     asked.push({ url, init });
-    return new Promise(() => undefined);
+    return opts.answer ? Promise.resolve({ ok: true, body: null }) : new Promise(() => undefined);
   };
   const restore = () => {
     for (const [k, v] of Object.entries(saved)) {
@@ -124,6 +124,22 @@ async function characterPage(opts: { saveData?: boolean; search?: string }) {
   const mod = await import("../src/logic/game-prefetch.ts");
   return { mod, asked, listeners, restore };
 }
+
+test("G9.88 measuring on/off: ?prefetch=game downloads the game files but no town file; without it the town files follow", async () => {
+  for (const [search, town] of [["?prefetch=game", false], ["", true]] as const) {
+    const p = await characterPage({ search, answer: true });
+    try {
+      void p.mod.startGamePrefetch(() => false);
+      p.mod.prefetchTown();
+      await new Promise((resolve) => setTimeout(resolve, PREFETCH_QUIET_MS + 600));
+      assert.equal(p.asked[0]?.url, "/assets/game-start.js", search);
+      assert.equal(p.asked.some((a) => TOWN.includes(a.url)), town, search);
+      p.mod.stopGamePrefetch();
+    } finally {
+      p.restore();
+    }
+  }
+});
 
 test("G18.67 ต่อ Save-Data and ?prefetch=0 download nothing, the town included; otherwise the files go out as low-priority same-origin fetches and pagehide stops them", async () => {
   for (const opts of [{ saveData: true }, { search: "?prefetch=0" }]) {

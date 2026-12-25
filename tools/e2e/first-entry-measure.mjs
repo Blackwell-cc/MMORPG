@@ -9,6 +9,9 @@
 //   4. meadow:  seconds on the map-change screen · requests over the wire vs from the browser cache, MB
 //   5. back:    meadow → town (coming back to a map) · the same · goal: no picture request reaches the server
 // Variants (query added to the game link, fresh profile each): --variants "on:,off:preload=0" (default)
+//   the name-page town download (G18.67, G9.88): --variants "on:,off:prefetch=game" (off = the game scripts only, no town file)
+// 0. name page (G9.88 on/off): frames over 33 / 50 ms on the empty character page and the name page · the page's own pictures
+//    before the first town file? · town files in when the name is submitted (--name-s after the name page's pictures are in)
 // --rounds N repeats them, swapping the order every round (a round that runs first can be off).
 //
 // Runs everything itself, on 127.0.0.1 only, and stops only what it started (by PID):
@@ -261,7 +264,8 @@ async function runOne(v, round) {
       r.end = Date.now(); r.bytes = p.encodedDataLength ?? 0; if (m.method === "Network.loadingFailed") r.failed = p.canceled ? "canceled" : p.errorText; done.push(r);
     }
   });
-  const result = { run: name, variant: v.label, query: v.query, net: LINE ? `line ${LINE}` : NET, cpu: CPU, size: `${VW}x${VH}`, versioned };
+  const result = { run: name, variant: v.label, query: v.query, net: LINE ? `line ${LINE}` : NET, cpu: CPU, size: `${VW}x${VH}`, versioned, nameS: NAME_MS / 1000 };
+  let pageInfo;
   try {
     // sign up with a throwaway account (local server only), straight to the character page with this run's query
     await c.send("Page.navigate", { url: `${ORIGIN}/account.html?port=${GAME_PORT}&next=${encodeURIComponent("/characters.html?" + query)}` });
@@ -271,21 +275,29 @@ async function runOne(v, round) {
       const f = (s, v) => { const e = document.querySelector(s); e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); };
       f("#username", ${JSON.stringify(user)}); f("#password", ${JSON.stringify(pass)}); f("#confirm", ${JSON.stringify(pass)});
       document.querySelector("form").requestSubmit(); return true; })()`);
+    // (G9.88) from here the requests belong to the character page (its own pictures, the game scripts, the town files)
+    phase = "characters";
     await c.until("character page", STAGE);
     // the account page may keep only ?port: reopen the character page with the whole query once
     if ((await c.ev("location.search")) !== "?" + query) {
+      result.reopened = true; // the first character page ran without this run's query (its downloads count for the other arm)
       await c.send("Page.navigate", { url: `${ORIGIN}/characters.html?${query}` });
       await c.until("character page (query)", `${STAGE} && location.search === ${JSON.stringify("?" + query)}`);
     }
-    phase = "characters";
+    const enterAt = Date.now();
     await c.ev(`(document.querySelector(".stage-enter").click(), true)`);
     await c.until("name page", NAME, 60_000);
     await c.until("name page pictures", NAME_ART);
-    phase = "name";
+    const nameArtAt = Date.now();
+    phase = "name"; await c.ev(`(__fe.phase = "name", true)`);
     await sleep(NAME_MS);
     await c.ev(`(() => { const i = document.querySelector("#nm-input"); i.value = ${JSON.stringify("Fe" + String(Date.now()).slice(-6))}; i.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
     await c.until("name accepted", `document.querySelector(".nm-submit")?.disabled === false`, 30_000);
+    // (G9.88) the build's lists in this page and its frame times, read before the page goes
+    const page = await c.ev(`(() => { const m = (n) => (document.querySelector('meta[name="' + n + '"]')?.content ?? "").split(/\\s+/).filter(Boolean);
+      return { town: m("upclass-town-files"), game: m("upclass-game-files"), frames: window.__fe ? __fe.phases : null }; })()`);
     const submitAt = Date.now();
+    pageInfo = { page, enterAt, nameArtAt, submitAt };
     phase = "entry";
     await c.ev(`(document.querySelector(".nm-submit").click(), true)`);
     await c.until("game page", `location.pathname === "/" && /entry=1/.test(location.search)`, 60_000);
@@ -346,6 +358,7 @@ async function runOne(v, round) {
     log(name, "ERROR", result.error);
     await c.shot(path.join(dir, "error.png"));
   }
+  if (pageInfo) result.namePage = namePage(pageInfo, done);
   // bytes per phase (page + decode worker), requests that reached the server vs answered by the browser cache
   result.phases = {};
   for (const r of done) {
@@ -362,6 +375,33 @@ async function runOne(v, round) {
   return result;
 }
 
+/**
+ * (G9.88 on/off) the character page: frames on the empty page ("page") and the name page ("name"); the page's own pictures
+ * (not a game script, not a town file, not an account call) against the town files: did the page's pictures finish before the
+ * first town file started, and how long did a page picture asked for after that take · town files in when the name went
+ */
+function namePage({ page, enterAt, nameArtAt, submitAt }, done) {
+  const town = new Set(page.town), game = new Set(page.game);
+  const kindOf = (r) => (town.has(r.u) ? "town" : game.has(r.u) ? "game" : /account-api|matchmake|\/health/.test(r.u) ? "api" : "own");
+  const mine = done.filter((r) => r.phase === "characters" || r.phase === "name");
+  const of = (k) => mine.filter((r) => kindOf(r) === k);
+  const own = of("own").filter((r) => !r.failed), tw = of("town"), gm = of("game");
+  const firstTown = tw.length ? Math.min(...tw.map((r) => r.at)) : null;
+  const rel = (t) => (t == null ? null : Math.round(t - enterAt));
+  const late = firstTown == null ? [] : own.filter((r) => r.at >= firstTown);
+  const okTown = tw.filter((r) => !r.failed && r.end <= submitAt);
+  return {
+    frames: page.frames?.name ?? null, emptyPageFrames: page.frames?.page ?? null,
+    nameArtMs: rel(nameArtAt), submitMs: rel(submitAt),
+    own: { files: own.length, MB: MB(own.reduce((s, r) => s + (r.bytes ?? 0), 0)), lastEndMs: rel(Math.max(...own.filter((r) => r.at < (firstTown ?? Infinity)).map((r) => r.end), enterAt)) },
+    firstTownMs: rel(firstTown),
+    ownAfterFirstTown: late.map((r) => ({ u: r.u.split("?")[0], startMs: rel(r.at), tookMs: r.end - r.at, cache: r.cache ?? null })),
+    game: { listed: page.game.length, done: gm.filter((r) => !r.failed).length, firstMs: rel(gm.length ? Math.min(...gm.map((r) => r.at)) : null) },
+    town: { listed: page.town.length, started: tw.length, doneAtSubmit: okTown.length, MBAtSubmit: MB(okTown.reduce((s, r) => s + (r.bytes ?? 0), 0)),
+      canceled: tw.filter((r) => r.failed === "canceled").length },
+  };
+}
+
 const rows = [];
 try {
   for (let round = 1; round <= ROUNDS; round++) {
@@ -374,6 +414,13 @@ try {
 }
 fs.writeFileSync(path.join(OUT, "rows.json"), JSON.stringify(rows, null, 2));
 const f = (p) => (p ? `${p.over33}/${p.over50} max ${p.maxMs}ms bare ${p.bareFrames}` : "-");
+console.log(`\nname page (G9.88): frames >33/>50 · page pictures done (ms after the click) · first town file · page pictures asked after it (slowest ms) · town at submit`);
+for (const r of rows) {
+  const n = r.namePage; if (!n) continue;
+  const late = n.ownAfterFirstTown ?? [];
+  console.log(`${r.run.padEnd(10)} name ${r.nameS} s · ${f(n.frames)} · empty page ${f(n.emptyPageFrames)} · pictures done +${n.own.lastEndMs} ms (${n.own.files} files ${n.own.MB} MB) · first town ${n.firstTownMs == null ? "-" : "+" + n.firstTownMs + " ms"}`
+    + ` · after it ${late.length}${late.length ? ` (slowest ${Math.max(...late.map((x) => x.tookMs))} ms)` : ""} · game ${n.game.done}/${n.game.listed} · town ${n.town.doneAtSubmit}/${n.town.listed} ${n.town.MBAtSubmit} MB (stopped ${n.town.canceled})${r.reopened ? " · REOPENED" : ""}`);
+}
 console.log(`\nrun        entry s  view s  rest wait  rest at close   stand >33/>50   walk >33/>50        town>meadow s/server/MB   meadow>town s/art to server`);
 for (const r of rows) {
   const e = r.entry ?? {}, [m1, m2] = r.changes ?? [];

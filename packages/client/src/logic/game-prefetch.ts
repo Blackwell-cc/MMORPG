@@ -1,6 +1,7 @@
 // (G18.67 · แชมป์ ทีม G 24 ธ.ค. 2026) หน้าเลือกตัวละครโหลดสคริปต์ของหน้าเกมล่วงหน้าแบบลำดับต่ำ ระหว่างผู้เล่นเลือกหรือสร้างตัวละคร
 // - เริ่มเมื่อภาพของหน้าเองโหลดครบและเงียบ PREFETCH_QUIET_MS · หน้ากลับมาโหลดภาพ (เปิดหน้าสร้างตัวละคร) = หยุดไฟล์ที่ค้าง แล้วต่อเมื่อเงียบอีก
 // - ทีละไฟล์ fetch priority "low" เก็บในแคชของเบราว์เซอร์ (ไฟล์ /assets/ มีรหัสในชื่อ เก็บแคชได้นาน) หน้าเกมใช้จากแคชไม่ต้องโหลดใหม่
+// - (G9.88 วัดเปิด/ปิด · แชมป์ ทีม G 25 ธ.ค.) ?prefetch=game = โหลดเฉพาะไฟล์ของหน้าเกม ไม่โหลดไฟล์ของเมือง (เทียบกับเปิดครบอย่างยุติธรรม)
 // - Save-Data หรือ ?prefetch=0 = ไม่โหลดล่วงหน้า · ไฟล์ใดโหลดไม่ได้ (เน็ตหลุด ไฟล์ของรุ่นเก่าหายหลังอัปเดต) = ข้าม หน้าเกมโหลดเองตามปกติ
 
 /** ส่วนของ chunk จาก build ที่ใช้หาไฟล์ของหน้าเกม (รับ OutputChunk ของ Vite/Rolldown ได้) */
@@ -212,6 +213,8 @@ function metaFiles(name: string): string[] {
 
 let page: PrefetchQueue | undefined;
 let townWanted = false;
+/** (G9.88 วัดเปิด/ปิด) ?prefetch=game: ไฟล์ของหน้าเกมเท่านั้น ไม่มีไฟล์ของเมือง */
+const gameOnly = () => new URLSearchParams(location.search).get("prefetch") === "game";
 
 /** หน้าเลือกตัวละคร: รายชื่อไฟล์มาจาก <meta name="upclass-game-files"> ที่ build ใส่ (ตอนพัฒนาไม่มี = ไม่โหลด) */
 export function startGamePrefetch(busy: () => boolean): Promise<PrefetchResult> {
@@ -229,7 +232,7 @@ export function startGamePrefetch(busy: () => boolean): Promise<PrefetchResult> 
   // (G18.67 ต่อ) ออกจากหน้า (ปิด ย้อนกลับ ไปหน้าอื่น): หยุดทุกไฟล์
   addEventListener("pagehide", () => q.stop(), { once: true });
   const run = q.add(files, 1).catch(() => ({ done: [], skipped: [...files], paused: 0 }));
-  if (townWanted) q.add(metaFiles(TOWN_META), TOWN_SLOTS);
+  if (townWanted && !gameOnly()) q.add(metaFiles(TOWN_META), TOWN_SLOTS);
   return run;
 }
 
@@ -239,6 +242,7 @@ export function startGamePrefetch(busy: () => boolean): Promise<PrefetchResult> 
  */
 export function prefetchTown(): void {
   townWanted = true;
+  if (gameOnly()) return;
   void page?.add(metaFiles(TOWN_META), TOWN_SLOTS).catch(() => undefined);
 }
 
