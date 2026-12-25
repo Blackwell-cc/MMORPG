@@ -14,7 +14,7 @@
 //   a5. ระหว่าง AUTO กดเลข 1 2 3 และคลิกซ้าย: AUTO ไม่หยุด · กระแทกโล่ (ช่อง 2 ไม่ได้ติ๊กให้ AUTO) ออกท่าจริง · AUTO ตีต่อหลังจากนั้น
 //   a6. มานาหมด (ไม่มียามานา): AUTO ไม่หยุด ตีธรรมดาต่ออีก 6 วินาที
 //   a6n. (G12.15) มานาไม่พอแล้วกดเลข 2 (กระแทกโล่) เอง: ขึ้นคำบอกมานาไม่พอ AUTO ไม่หยุด
-//   a7. ยังหยุดเมื่อเดินเอง: W · คลิกขวา · Shift
+//   a7. ยังหยุดเมื่อเดินเอง: W · คลิกขวา   (Shift พุ่งแล้ว AUTO ไปต่อ เจ้าของสั่ง 26 ธ.ค. G2.16)
 //   a8. (Mage ถ้าไม่ใส่ --skip-mage) กด Q และคลิกซ้ายระหว่าง AUTO ไม่หยุด · W หยุด
 //   a8b. (Archer G5.31 ถ้าไม่ใส่ --skip-archer) เหมือน a8 และท่าที่ออกเป็นท่าของ Archer เท่านั้น (G12.14 AUTO ใช้สกิลบนแถบลัดด้วย ไม่ใช่แค่ archer.basic)
 //   a9. ไม่มี error ในหน้าเว็บ
@@ -420,8 +420,9 @@ async function warrior(page) {
   stops.restart2 = await restart();
   await page.press(...KEY.SHIFT);
   await sleep(300);
-  stops.shift = !(await autoOn(page));
-  check("a7", "ยังหยุดเมื่อเดินเอง (W คลิกขวา Shift)", Object.values(stops).every(Boolean), stops);
+  // เจ้าของสั่ง 26 ธ.ค. (G2.16): พุ่งแล้ว AUTO ไม่หยุด
+  stops.dashKeeps = !!(await autoOn(page));
+  check("a7", "หยุดเมื่อเดินเอง (W คลิกขวา) · พุ่ง (Shift) แล้วไม่หยุด", Object.values(stops).every(Boolean), stops);
 }
 
 /** (G5.32 แชมป์ 19 ธ.ค.) คลาสทดลองยิงไกล Mage (a8) และ Archer (a8b) ใช้ข้อตรวจเดียวกัน · Archer ตรวจด้วยว่าท่าที่ออกเป็นลูกศร */
