@@ -14,11 +14,15 @@
 // The line: every connection of the page (pages, pictures, decode worker, the game's WebSocket) goes through one local
 // proxy on --line-port with one shared queue per direction, like a home line or a tunnel: a game message waits behind the
 // picture bytes queued before it (Chrome's own emulation slows each target on its own and may skip the decode worker).
+// Behind the line an HTTPS front (local-tls.mjs, throwaway certificate in memory) ends TLS for the server: the production
+// server lets new characters in only with an https account origin (G9.92 slot 19 Dec stopped there). HTTP/1.1 only.
+// --dry: everything but the browser (server, front, line, one page and the biggest script through the chain), then stops.
 //   node tools/e2e/warp-attack-measure.mjs --build --out <dir>
 //   node tools/e2e/warp-attack-measure.mjs --dist <dir> --out <dir> --line 24000:60:250 --variants "on:,off:preload=0"
 // Options: --port 2667 (server) · --line-port 5174 · --line kbps:rttMs:queueMs ("off" = not slowed) · --hold-s 10
 //          --settle-s 25 · --no-back · --size 1920x1080 · --rounds N · --chrome <path> · --keep-profiles
-//          --server-env "NEAR_MONSTERS=1" (room switches, each UPCLASS_<name>; the online game's own settings decide)
+//          --server-env "NEAR_MONSTERS=1" (room switches, each UPCLASS_<name>; the online game's own settings decide) · --dry
+//          · --switches "HOLLOWWOOD,…" (map switches UPCLASS_<name>=1 for the server and the --build: the client bakes them in)
 // Runs only on 127.0.0.1 with a throwaway save on C and its own empty settings file; stops only what it started (by PID).
 // Never on the owner's ports (2567/5173) or the online game (8080/8096/8097/18799): refused and blocked.
 import { spawn, spawnSync } from "node:child_process";
@@ -28,6 +32,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { dryChain, httpsFront } from "./local-tls.mjs";
 import { sharedLine } from "./shared-line.mjs";
 
 const REPO = fileURLToPath(new URL("../..", import.meta.url));
@@ -36,7 +41,8 @@ const opt = (n, f) => { const i = args.indexOf(`--${n}`); return i >= 0 && args[
 const FORBIDDEN = [2567, 5173, 8080, 8096, 8097, 18799];
 const PORT = Number(opt("port", "2667")), LINE_PORT = Number(opt("line-port", "5174"));
 for (const p of [PORT, LINE_PORT]) if (FORBIDDEN.includes(p) || !(p > 1024 && p < 65536)) { console.error("Use your own ports (not 2567/5173/8080/8096/8097/18799)."); process.exit(2); }
-const SERVER = `http://127.0.0.1:${PORT}`, ORIGIN = `http://127.0.0.1:${LINE_PORT}`;
+const SERVER = `http://127.0.0.1:${PORT}`, ORIGIN = `https://127.0.0.1:${LINE_PORT}`;
+const DRY = args.includes("--dry");
 const OUT = path.resolve(opt("out", path.join(os.tmpdir(), `upclass-warp-attack-${Date.now()}`)));
 const DIST = path.resolve(opt("dist", path.join(OUT, "dist")));
 const BUILD = args.includes("--build");
@@ -64,11 +70,12 @@ const MB = (n) => Math.round((n / 1e6) * 100) / 100;
 const pct = (xs, p) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b); return Math.round(s[Math.min(s.length - 1, Math.floor((p / 100) * s.length))]); };
 
 // ---- 1. client build (DEV mode: the walk uses __upclass) ----
-if (BUILD) {
+if (BUILD && DRY) log("dry start: would build the client into", DIST);
+else if (BUILD) {
   log("building the client (DEV mode) into", DIST);
   const out = fs.openSync(path.join(OUT, "build.log"), "w");
   const b = spawn(process.execPath, [path.join(REPO, "node_modules/vite/bin/vite.js"), "build", "--outDir", DIST, "--emptyOutDir"],
-    { cwd: path.join(REPO, "packages/client"), env: { ...process.env, NODE_ENV: "development" }, stdio: ["ignore", out, out] });
+    { cwd: path.join(REPO, "packages/client"), env: { ...process.env, ...Object.fromEntries(SWITCHES.map((s) => [`UPCLASS_${s}`, "1"])), NODE_ENV: "development" }, stdio: ["ignore", out, out] });
   started.add(b.pid);
   try { os.setPriority(b.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch {}
   const code = await new Promise((r) => b.on("exit", r));
@@ -77,8 +84,9 @@ if (BUILD) {
 }
 if (!fs.existsSync(path.join(DIST, "index.html"))) { console.error("No client build in", DIST, "(pass --build)"); process.exit(2); }
 
-// ---- 2. the shared line: one queue per direction for every connection (shared-line.mjs) ----
-const line = sharedLine(LINE_PORT, PORT);
+// ---- 2. the shared line: one queue per direction for every connection (shared-line.mjs), then the HTTPS front, then the server ----
+const front = httpsFront(PORT);
+const line = sharedLine(LINE_PORT, await front.listen(0));
 
 // ---- 3. production server, throwaway save, own empty settings file ----
 fs.rmSync(path.dirname(SAVE), { recursive: true, force: true });
@@ -88,7 +96,7 @@ fs.writeFileSync(emptyEnv, "");
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("UPCLASS_") && k !== "PORT"));
 Object.assign(env, {
   UPCLASS_ENV_FILE: emptyEnv, PORT: String(PORT), UPCLASS_HOST: "127.0.0.1", UPCLASS_SAVE_FILE: SAVE, UPCLASS_CLIENT_DIST: DIST,
-  UPCLASS_OPEN_BETA: "1", UPCLASS_PUBLIC_ORIGIN: ORIGIN, UPCLASS_BACKUP_EVERY_HOURS: "0", UPCLASS_LOG_DIR: OUT, UPCLASS_VERSION: "warp-attack-measure",
+  UPCLASS_OPEN_BETA: "1", UPCLASS_PUBLIC_ORIGIN: ORIGIN, UPCLASS_ACCOUNT_ORIGIN: ORIGIN, UPCLASS_BACKUP_EVERY_HOURS: "0", UPCLASS_LOG_DIR: OUT, UPCLASS_VERSION: "warp-attack-measure",
   UPCLASS_ACCOUNTS: "1", UPCLASS_NOVICE_ENTRY: "1", UPCLASS_TUTORIAL: "1",
 });
 for (const s of SWITCHES) env[`UPCLASS_${s}`] = "1";
@@ -105,7 +113,15 @@ for (let t = Date.now(); ; await sleep(400)) {
   if (await fetch(SERVER + "/").then((r) => r.ok, () => false)) break;
 }
 await line.listen();
-log("server up on", SERVER, "· page and game through the line on", ORIGIN);
+log("server up on", SERVER, "· page and game through the line and the HTTPS front on", ORIGIN);
+if (DRY) {
+  line.set(LINE);
+  try { for (const l of await dryChain(ORIGIN, DIST)) log(l); } catch (e) { console.error("dry start failed:", e.message ?? e); line.close(); front.close(); cleanup(); process.exit(1); }
+  line.close(); front.close(); cleanup();
+  fs.rmSync(path.dirname(SAVE), { recursive: true, force: true });
+  log("dry start OK (no browser)");
+  process.exit(0);
+}
 
 // ---- 4. Chrome through DevTools ----
 const freePort = () => new Promise((res, rej) => { const s = net.createServer(); s.unref(); s.on("error", rej); s.listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => res(port)); }); });
@@ -119,7 +135,7 @@ const BLOCK = [...FORBIDDEN, PORT].flatMap((p) => [`*://*:${p}/*`, `*://*:${p}`]
 async function openChrome(profile) {
   const dbg = await freePort();
   const proc = spawn(chrome, ["--headless=new", `--remote-debugging-port=${dbg}`, `--user-data-dir=${profile}`, `--window-size=${VW},${VH}`, "--no-first-run",
-    "--no-default-browser-check", "--no-proxy-server", "--mute-audio", "--hide-scrollbars", ...GL,
+    "--no-default-browser-check", "--no-proxy-server", "--mute-audio", "--hide-scrollbars", "--ignore-certificate-errors", ...GL,
     "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "about:blank"], { stdio: "ignore" });
   started.add(proc.pid);
   let target;
@@ -368,7 +384,7 @@ try {
     for (const v of order) rows.push(await runOne(v, round));
   }
 } finally {
-  line.close();
+  line.close(); front.close();
   cleanup();
 }
 fs.writeFileSync(path.join(OUT, "rows.json"), JSON.stringify(rows, null, 2));

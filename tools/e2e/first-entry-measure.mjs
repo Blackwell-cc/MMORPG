@@ -24,6 +24,9 @@
 //          --name-s 10 · --stand-s 10 · --meadow-s 4 · --timeout 180 (s per step) · --switches "HOLLOWWOOD,…" (map
 //          switches UPCLASS_<name>=1; set them like the online game's settings) · --save <…/upclass-first-entry/save.sqlite>
 //          · --chrome <path> · --keep-profiles
+// The page runs on https://127.0.0.1:<line-port> (5174) through an HTTPS front (local-tls.mjs, throwaway certificate in memory):
+// the production server lets new characters in only with an https account origin (G9.92 slot 19 Dec stopped there).
+// With --line the shared line sits in front of the HTTPS front. HTTP/1.1 only. --dry: everything but the browser, then stops.
 // Writes <out>/rows.json (one row per run), <out>/<run>/result.json and requests.json, server.log, build.log.
 // Never on the owner's ports (2567/5173) or the online game (8080/8096/8097/18799): those are refused and blocked.
 import { spawn, spawnSync } from "node:child_process";
@@ -33,6 +36,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { dryChain, httpsFront } from "./local-tls.mjs";
 import { sharedLine } from "./shared-line.mjs";
 
 const REPO = fileURLToPath(new URL("../..", import.meta.url));
@@ -44,10 +48,12 @@ if (FORBIDDEN.includes(PORT) || !(PORT > 1024 && PORT < 65536)) { console.error(
 // (G9.92) --line kbps:rttMs:queueMs: one shared line for every connection through a local proxy (shared-line.mjs) instead of
 // Chrome's per-target emulation (--net), which slows the page and each worker on its own and may skip the decode worker
 const LINE = opt("line", ""), LINE_PORT = Number(opt("line-port", "5174"));
-if (LINE && (FORBIDDEN.includes(LINE_PORT) || !(LINE_PORT > 1024 && LINE_PORT < 65536))) { console.error("Use your own line port."); process.exit(2); }
+if (FORBIDDEN.includes(LINE_PORT) || !(LINE_PORT > 1024 && LINE_PORT < 65536) || LINE_PORT === PORT) { console.error("Use your own line port (the page origin, not the server port)."); process.exit(2); }
 const SERVER = `http://127.0.0.1:${PORT}`;
-const GAME_PORT = LINE ? LINE_PORT : PORT;
-const ORIGIN = `http://127.0.0.1:${GAME_PORT}`;
+// the page origin is always the HTTPS front (or the line in front of it) on the line port
+const GAME_PORT = LINE_PORT;
+const ORIGIN = `https://127.0.0.1:${GAME_PORT}`;
+const DRY = args.includes("--dry");
 const OUT = path.resolve(opt("out", path.join(os.tmpdir(), `upclass-first-entry-${Date.now()}`)));
 const DIST = path.resolve(opt("dist", path.join(OUT, "dist")));
 const BUILD = args.includes("--build");
@@ -73,11 +79,12 @@ const cleanup = () => { for (const pid of started) kill(pid); started.clear(); }
 process.on("SIGINT", () => { cleanup(); process.exit(130); });
 
 // ---- 1. client build (DEV mode: the walk and the map change use __upclass) ----
-if (BUILD) {
+if (BUILD && DRY) log("dry start: would build the client into", DIST);
+else if (BUILD) {
   log("building the client (DEV mode) into", DIST);
   const out = fs.openSync(path.join(OUT, "build.log"), "w");
   const b = spawn(process.execPath, [path.join(REPO, "node_modules/vite/bin/vite.js"), "build", "--outDir", DIST, "--emptyOutDir"],
-    { cwd: path.join(REPO, "packages/client"), env: { ...process.env, NODE_ENV: "development" }, stdio: ["ignore", out, out] });
+    { cwd: path.join(REPO, "packages/client"), env: { ...process.env, ...Object.fromEntries(SWITCHES.map((s) => [`UPCLASS_${s}`, "1"])), NODE_ENV: "development" }, stdio: ["ignore", out, out] });
   started.add(b.pid);
   try { os.setPriority(b.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch {}
   const code = await new Promise((r) => b.on("exit", r));
@@ -97,7 +104,7 @@ fs.writeFileSync(emptyEnv, "");
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("UPCLASS_") && k !== "PORT"));
 Object.assign(env, {
   UPCLASS_ENV_FILE: emptyEnv, PORT: String(PORT), UPCLASS_HOST: "127.0.0.1", UPCLASS_SAVE_FILE: SAVE, UPCLASS_CLIENT_DIST: DIST,
-  UPCLASS_OPEN_BETA: "1", UPCLASS_PUBLIC_ORIGIN: ORIGIN, UPCLASS_BACKUP_EVERY_HOURS: "0", UPCLASS_LOG_DIR: OUT, UPCLASS_VERSION: "first-entry-measure",
+  UPCLASS_OPEN_BETA: "1", UPCLASS_PUBLIC_ORIGIN: ORIGIN, UPCLASS_ACCOUNT_ORIGIN: ORIGIN, UPCLASS_BACKUP_EVERY_HOURS: "0", UPCLASS_LOG_DIR: OUT, UPCLASS_VERSION: "first-entry-measure",
   UPCLASS_ACCOUNTS: "1", UPCLASS_NOVICE_ENTRY: "1", UPCLASS_TUTORIAL: "1",
 });
 for (const s of SWITCHES) env[`UPCLASS_${s}`] = "1";
@@ -114,9 +121,18 @@ for (let t = Date.now(); ; await sleep(500)) {
   const ok = await fetch(SERVER + "/").then((r) => r.ok, () => false);
   if (ok) break;
 }
-const line = LINE ? sharedLine(LINE_PORT, PORT) : undefined;
+const front = httpsFront(PORT);
+const frontPort = await front.listen(LINE ? 0 : LINE_PORT);
+const line = LINE ? sharedLine(LINE_PORT, frontPort) : undefined;
 if (line) { await line.listen(); line.set(LINE); }
-log("server up on", SERVER, line ? `· page and game through the shared line ${LINE} on ${ORIGIN}` : "");
+log("server up on", SERVER, line ? `· page and game through the shared line ${LINE} and the HTTPS front on ${ORIGIN}` : `· page and game through the HTTPS front on ${ORIGIN}`);
+if (DRY) {
+  try { for (const l of await dryChain(ORIGIN, DIST)) log(l); } catch (e) { console.error("dry start failed:", e.message ?? e); line?.close(); front.close(); cleanup(); process.exit(1); }
+  line?.close(); front.close(); cleanup();
+  fs.rmSync(saveDir, { recursive: true, force: true });
+  log("dry start OK (no browser)");
+  process.exit(0);
+}
 
 // ---- 3. Chrome through DevTools (page + decode worker sessions) ----
 const freePort = () => new Promise((res, rej) => { const s = net.createServer(); s.unref(); s.on("error", rej); s.listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => res(port)); }); });
@@ -125,7 +141,8 @@ const chrome = [opt("chrome", process.env.CHROME_PATH), "C:/Program Files/Google
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome"].filter(Boolean).find((p) => fs.existsSync(p));
 if (!chrome) { console.error("Chrome not found: pass --chrome <path>"); cleanup(); process.exit(2); }
 const GL = process.platform === "win32" ? ["--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
-const BLOCK = [...FORBIDDEN, ...(LINE ? [PORT] : [])].flatMap((p) => [`*://*:${p}/*`, `*://*:${p}`]);
+// everything goes through the HTTPS front (and the line): the server's own port is blocked
+const BLOCK = [...FORBIDDEN, PORT].flatMap((p) => [`*://*:${p}/*`, `*://*:${p}`]);
 const [KBPS, LAT] = NET === "off" ? [0, 0] : NET.split(":").map(Number);
 const CONDITIONS = NET === "off" || LINE ? { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }
   : { offline: false, latency: LAT, downloadThroughput: (KBPS * 1000) / 8, uploadThroughput: (KBPS * 500) / 8 };
@@ -133,7 +150,7 @@ const CONDITIONS = NET === "off" || LINE ? { offline: false, latency: 0, downloa
 async function openChrome(profile) {
   const dbg = await freePort();
   const proc = spawn(chrome, ["--headless=new", `--remote-debugging-port=${dbg}`, `--user-data-dir=${profile}`, `--window-size=${VW},${VH}`, "--no-first-run",
-    "--no-default-browser-check", "--no-proxy-server", "--mute-audio", "--hide-scrollbars", ...GL,
+    "--no-default-browser-check", "--no-proxy-server", "--mute-audio", "--hide-scrollbars", "--ignore-certificate-errors", ...GL,
     "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "about:blank"], { stdio: "ignore" });
   started.add(proc.pid);
   let target;
@@ -352,7 +369,7 @@ try {
     for (const v of order) rows.push(await runOne(v, round));
   }
 } finally {
-  line?.close();
+  line?.close(); front.close();
   cleanup();
 }
 fs.writeFileSync(path.join(OUT, "rows.json"), JSON.stringify(rows, null, 2));
