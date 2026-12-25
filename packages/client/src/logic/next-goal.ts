@@ -1,15 +1,18 @@
 // (G10.62 แชมป์) จบเควสหลักตอนสุดท้ายแล้ว กล่องเควสบอกเป้าถัดไปแทนคำว่า "สำเร็จแล้ว"
 // Novice ต่ำกว่า Lv 10 = ล่าให้ถึง Lv 10 · Novice Lv 10 = เลือกอาชีพ (C) · มีอาชีพแล้ว = แมพที่มอนเลเวลพอดีตัว
 // ไคลเอนต์ล้วน ไม่บันทึกอะไร · จุดหมายใช้จุดเกิดมอนและจุดเกิดของแมพที่มีอยู่แล้ว
+// (G10.68 แชมป์ 25 ธ.ค.) กล่องบอกครบในครั้งเดียว (about) และตัวเลขอยู่ในแถวล่าง (parts)
 import { MAIN_QUEST_SITES, type MainQuestPoint } from "@upclass/shared/data/main-quests.ts";
 import { MEADOW_QUEST_SITE_AT } from "@upclass/shared/data/meadow-packs.ts";
 import { AMBER_TYPES, CAMP_TYPES, FOREST_TYPES, MILL_TYPES, STAIRS_TYPES, TOWER_TYPES } from "@upclass/shared/data/forest-monsters.ts";
 import { layoutForMap, roomForMap } from "@upclass/shared/data/world.ts";
 import { FIRST_MAP } from "@upclass/shared";
-import type { QuestLine } from "../view/renderer.ts";
+import type { QuestLine, QuestPart } from "../view/renderer.ts";
 import { CLASS_CHOICE_LEVEL } from "./novice-choice.ts";
 
 export type NextGoal = { line: QuestLine; target?: MainQuestPoint; openCharacter?: true };
+/** (G10.68) รหัสกล่อง "ก้าวต่อไป · เลือกอาชีพ" (ฉากซ่อนเมื่อกล่องเลือกเส้นทางอาชีพขึ้นอยู่แล้ว) */
+export const NEXT_CHOOSE_CLASS = "next:choose-class";
 
 /** แมพที่มีมอน กับช่วงเลเวลของมอนในแมพ (ทุ่งใบอ่อนจากจุดเกิดตามเลเวล แมพป่าจากชนิดของ Codex) */
 export type FarmMap = { mapId: string; min: number; max: number };
@@ -73,23 +76,32 @@ function meadowTarget(level: number): MainQuestPoint | undefined {
   return spot && { id: "next:" + spot.id, mapId: FIRST_MAP.id, x: spot.x, y: spot.y, label: `จุดล่า Lv ${spot.level}` };
 }
 
-const line = (key: string, objective: string, progress: number, goal: number): QuestLine =>
-  ({ questId: "next:" + key, title: "ก้าวต่อไป", objective, progress, goal, completed: false });
+const line = (key: string, objective: string, progress: number, goal: number, about: string, parts: QuestPart[] = []): QuestLine =>
+  ({ questId: "next:" + key, title: "ก้าวต่อไป", objective, progress, goal, completed: false, about, ...(parts.length ? { parts } : {}) });
+
+/** (G10.68) ข้อความกรอบของเป้าถัดไป */
+export const NEXT_ABOUT = {
+  level: `ล่ามอนในทุ่งใบอ่อนให้ถึง Lv ${CLASS_CHOICE_LEVEL} แล้วไปหาครูนาเดียที่ลานฝึกเพื่อเลือกอาชีพแรก`,
+  choose: "กด C เปิดหน้าตัวละคร แล้วกดปุ่ม “เลือกอาชีพ” เพื่อเลือกอาชีพแรก",
+  farm: (map: string, min: number, max: number) => `ไปล่ามอนที่${map} (Lv ${min}–${max}) เหมาะกับเลเวลตอนนี้ เก็บ EXP ให้เก่งขึ้น`,
+  near: "ล่ามอนที่เลเวลใกล้ตัว เก็บ EXP ให้เก่งขึ้น",
+} as const;
 
 /** เป้าถัดไปหลังเควสหลักตอนสุดท้าย */
 export function nextGoal(input: { novice: boolean; level: number; mapName: (mapId: string) => string; open?: (mapId: string) => boolean }): NextGoal {
   const { novice, level, mapName } = input;
   if (novice && level < CLASS_CHOICE_LEVEL) {
-    const result: NextGoal = { line: line("novice-level", `ล่ามอนในทุ่งให้ถึง Lv ${CLASS_CHOICE_LEVEL}`, level, CLASS_CHOICE_LEVEL) };
+    const result: NextGoal = { line: line("novice-level", `ล่ามอนในทุ่งให้ถึง Lv ${CLASS_CHOICE_LEVEL}`, level, CLASS_CHOICE_LEVEL, NEXT_ABOUT.level,
+      [{ label: "Lv", progress: level, goal: CLASS_CHOICE_LEVEL, done: false, now: true }]) };
     const target = meadowTarget(level);
     if (target) result.target = target;
     return result;
   }
-  if (novice) return { line: line("choose-class", "กด C แล้วกดปุ่ม “เลือกอาชีพ”", 0, 1), openCharacter: true };
+  if (novice) return { line: line("choose-class", "กด C แล้วกดปุ่ม “เลือกอาชีพ”", 0, 1, NEXT_ABOUT.choose, [{ label: "เลือกอาชีพ", done: false, now: true }]), openCharacter: true };
   const map = farmFor(level, input.open);
-  if (!map) return { line: line("farm", "ล่ามอนที่เลเวลใกล้ตัวเพื่อเก็บเลเวล", 0, 1) };
+  if (!map) return { line: line("farm", "ล่ามอนที่เลเวลใกล้ตัวเพื่อเก็บเลเวล", 0, 1, NEXT_ABOUT.near) };
   return {
-    line: line("farm:" + map.mapId, `ไปล่าที่${mapName(map.mapId)} (มอน Lv ${map.min}–${map.max})`, 0, 1),
+    line: line("farm:" + map.mapId, `ไปล่าที่${mapName(map.mapId)} (มอน Lv ${map.min}–${map.max})`, 0, 1, NEXT_ABOUT.farm(mapName(map.mapId), map.min, map.max)),
     target: (map.mapId === FIRST_MAP.id ? meadowTarget(level) : undefined) ?? { id: "next:" + map.mapId, mapId: map.mapId, ...spawnOf(map.mapId), label: mapName(map.mapId) },
   };
 }

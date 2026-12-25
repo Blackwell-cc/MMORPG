@@ -1,8 +1,9 @@
 import { MAIN_QUEST_DATA, type MainQuestView } from "@upclass/shared/data/main-quests.ts";
-import { TUTORIAL_QUEST_ID } from "@upclass/shared/data/tutorial.ts";
+import { TUTORIAL_GOALS, TUTORIAL_QUEST_ID } from "@upclass/shared/data/tutorial.ts";
 import type { TutorialEvent } from "../net/tutorial-protocol.ts";
 import { FIRST_HUNT, storyOffer, type QuestOffer } from "./quest-offer.ts";
 import { tutorialQuestLine, TUTORIAL_TEXT } from "./tutorial.ts";
+import { tutorialShownStep, type TutorialTally } from "./quest-box.ts";
 
 export interface JournalEntry {
   id: string;
@@ -17,16 +18,20 @@ function finished(id: string, offer: QuestOffer): JournalEntry {
 }
 
 /** Only the server's current step has a reliable progress count, including after reconnect. */
-export function journalEntries(tutorial?: TutorialEvent, story?: MainQuestView): JournalEntry[] {
+export function journalEntries(tutorial?: TutorialEvent, story?: MainQuestView, tally?: TutorialTally): JournalEntry[] {
   if (tutorial && tutorial.step !== "done") {
     const line = tutorialQuestLine(tutorial);
     if (!line) return [];
     const step = tutorial.step;
+    // (G10.68) ขั้นเดิน (ออกทุ่ง กลับเมือง) บอกงานถัดไปที่ต้องทำจริง เหมือนกล่องเควสขวาจอ
+    const shown = tally ? tutorialShownStep(step, tally) : step;
+    const count = shown === step ? (line.goal > 1 ? line.progress + " / " + line.goal : undefined)
+      : shown === "hunt-slime" && tally?.hunt !== undefined ? tally.hunt + " / " + TUTORIAL_GOALS.defeat : undefined;
     return [{
       id: TUTORIAL_QUEST_ID, offer: FIRST_HUNT,
-      status: step === "join-guild" ? "รับได้" : step === "report-guild" ? "พร้อมส่ง" : "กำลังทำ",
-      action: line.objective + " · " + TUTORIAL_TEXT[step].place,
-      ...(line.goal > 1 ? { progress: line.progress + " / " + line.goal } : {}),
+      status: shown === "join-guild" ? "รับได้" : shown === "report-guild" ? "พร้อมส่ง" : "กำลังทำ",
+      action: TUTORIAL_TEXT[shown].title + " · " + TUTORIAL_TEXT[shown].place,
+      ...(count ? { progress: count } : {}),
     }];
   }
   const rows: JournalEntry[] = [];

@@ -1,5 +1,7 @@
 import { storyOffer, type TalkAction } from "../logic/quest-offer.ts";
 import type { NextGoal } from "../logic/next-goal.ts";
+import { storyAbout, storyObjectiveKind, storyParts } from "../logic/quest-box.ts";
+import type { QuestGuide, QuestLine } from "../view/renderer.ts";
 import type { MainQuestAction, MainQuestPoint, MainQuestResult, MainQuestView } from "@upclass/shared/data/main-quests.ts";
 export interface MainQuestHost {
  connected():boolean;
@@ -60,17 +62,31 @@ export class MainQuestControl {
   const v=this.view;if(!v||v.status==="locked")return;
   const next=this.next;if(next)return next.line;
   const o=v.objective;
-  return {questId:v.questId+":"+v.status+":"+(o?.key??""),title:v.title,
+  // (G10.68) about คงเดิมทั้งตอน · parts เปลี่ยนแค่ตัวเลขกับเครื่องหมายถูก (objective เดิมยังอยู่ให้สมุดเควสและบันทึกทดสอบ)
+  const line:QuestLine={questId:v.questId+":"+v.status+":"+(o?.key??""),title:v.title,
    objective:v.status==="complete"?"สำเร็จแล้ว":v.canAccept?"คุยเพื่อรับเควส":v.canSubmit?"กลับไปส่งภารกิจ":o?.label??"ตรวจภารกิจ",
    progress:o?.progress??0,goal:o?.goal??1,completed:v.status==="complete"};
+  const about=storyAbout(v.questId),parts=storyParts(v);
+  if(about)line.about=about;
+  if(parts.length)line.parts=parts;
+  return line;
  }
- get guide(){
+ /** (G10.67) ป้ายปุ่มเมื่อถึงจุดหมาย: รับ/ส่ง/คุยกับคน = "คุย" · ตรวจของ = "ตรวจ" · จุดล่า = ไม่มีปุ่ม (ล่าเอง) */
+ private get nearLabel():string|undefined{
+  const v=this.view;if(!v)return;
+  if(v.canAccept||v.canSubmit)return "คุย";
+  const kind=v.objective&&storyObjectiveKind(v.questId,v.objective.key);
+  return kind==="interaction-confirm"?"คุย":kind==="inspect-confirm"?"ตรวจ":undefined;
+ }
+ get guide():QuestGuide|undefined{
   const next=this.next;
-  if(next?.openCharacter&&this.host.openCharacter){const open=()=>this.host.openCharacter?.();return {label:"เปิดหน้าตัวละคร",walking:false,onPress:open};}
+  if(next?.openCharacter&&this.host.openCharacter){const open=()=>this.host.openCharacter?.();return {label:"เลือกอาชีพ",walking:false,onPress:open};}
   if(!this.point)return;
   if(next&&this.near)return;
   const walking=this.host.walking?.()??false;
-  return {label:walking?"หยุดนำทาง":this.near?"คุย / ตรวจ":"นำทาง",walking,onPress:()=>walking?this.host.stopNavigation?.():this.press()};
+  const near=this.near?this.nearLabel:"นำทาง";
+  if(!walking&&!near)return;
+  return {label:walking?"หยุดนำทาง":near!,walking,onPress:()=>walking?this.host.stopNavigation?.():this.press()};
  }
  press():void {
   const v=this.view,p=this.point;if(!v||!p||!this.host.connected())return;

@@ -2,11 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { textWidth } from "./font-width.ts";
-import { blockRects, hudLayout } from "../src/art/hud/v34-layout.ts";
 import { HUD_PERCENT } from "../src/art/hud/hud-math.ts";
 import { TH } from "../src/logic/text-th.ts";
 import { CLASS_PATH_TITLE } from "@upclass/shared/data/class-path-quest.ts";
 import { NUMBER_GAP, liftNumber, type NumberBox } from "../src/logic/number-lift.ts";
+import { QUEST_FIT, questHeight, questRoom, questShort } from "../src/art/hud/quest-fit.ts";
 
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const css = read("../src/art/hud/assets.ts");
@@ -16,15 +16,16 @@ const PERCENTS = Array.from({ length: (HUD_PERCENT.max - HUD_PERCENT.min) / HUD_
 
 // (G15.41 แชมป์ 25 ธ.ค. 2026) เควสที่เพิ่งขึ้นเอง (QuestLine.fresh) มีป้าย NEW บนกรอบเควสขวา
 test("G15.41 เควส fresh: ป้าย NEW แทนไอคอนประกาศ · เควสอื่นยังมีไอคอนเดิม · คีย์วาดใหม่รวม fresh", () => {
+  // (G10.67) กล่องเควสย้ายไป quest-boxes.ts (เควสละกล่อง) · HUD เรียกใช้จาก setQuests
+  const boxes = read("../src/art/hud/quest-boxes.ts");
   const hud = read("../src/art/hud/art-hud.ts");
   const body = /setQuests\(lines: QuestLine\[\]\): void \{[\s\S]*?\n  \}\n/.exec(hud)?.[0] ?? "";
-  assert.ok(body);
-  assert.match(body, /l\.unit \?\? "", l\.fresh \? 1 : 0\]/, "เควสเดิมกลายเป็น fresh หรือกลับกัน ต้องวาดใหม่");
-  assert.match(body, /if \(q\.fresh\) \{[\s\S]*?el\("i", "ahud-new", title\)\.textContent = TH\.town\.questNew;[\s\S]*?\} else \{[\s\S]*?notice\.src = questArt\(QUEST_UI\.notice\);/);
+  assert.match(body, /const key = questBoxKey\(lines\);/);
+  assert.match(body, /lines\.map\(\(q, i\) => questBox\(q, i, act\)\)/);
+  assert.match(boxes, /l\.unit \?\? "", l\.fresh \? 1 : 0,/, "เควสเดิมกลายเป็น fresh หรือกลับกัน ต้องวาดใหม่");
+  assert.match(boxes, /if \(q\.fresh\) \{[\s\S]*?el\("i", "ahud-new", title\)\.textContent = TH\.town\.questNew;[\s\S]*?\} else \{[\s\S]*?notice\.src = questArt\(QUEST_UI\.notice\);/);
   assert.equal(TH.town.questNew, "NEW");
-  // ข้อความและลำดับแถวเดิมไม่เปลี่ยน (ชื่อ เป้าหมาย จำนวน)
-  assert.match(body, /el\("span", "", title\)\.textContent = q\.title;/);
-  assert.match(body, /rows\.push\(title, row\);/);
+  assert.match(boxes, /el\("span", "", title\)\.textContent = q\.title;/);
 });
 
 test("G15.41 ป้าย NEW สไตล์เดียวกับปุ่มนำทางของกรอบ (ขอบเข้ม 2 px ไล่สี เส้นในสว่าง ตัวอักษรครีม) ไม่มีไฟล์ภาพใหม่", () => {
@@ -41,7 +42,7 @@ test("G15.41 ป้าย NEW สไตล์เดียวกับปุ่�
   assert.doesNotMatch(badge, /url\(/);
 });
 
-test("G15.41 ชื่อเควสเส้นทางอาชีพพร้อมป้าย NEW พอดีกรอบ ไม่ถูกตัด · ป้ายไม่สูงกว่าไอคอน (สองเควสสูงเท่าเดิม)", () => {
+test("G15.41 (G10.67) ชื่อเควสเส้นทางอาชีพพร้อมป้าย NEW และปุ่มในกล่องพอดีกรอบ ไม่ถูกตัด · ป้ายไม่สูงกว่าไอคอน", () => {
   const rail = px(rule(".ahud-rail"), "width");
   const tracker = rule(".ahud-tracker");
   const pad = Number(/padding:\d+px (\d+)px/.exec(tracker)?.[1]);
@@ -54,32 +55,26 @@ test("G15.41 ชื่อเควสเส้นทางอาชีพพร�
   // ตัวอักษร NEW อยู่ในป้าย (ขอบ 2 px สองข้าง + ระยะตัวอักษร .06em × 3)
   const font = Number(/font:600 (\d+)px/.exec(badge)?.[1]);
   assert.ok(textWidth(TH.town.questNew, font, "Prompt-SemiBold.ttf") + 0.06 * font * 3 <= bw - 4 - 4, "NEW ไม่ชนขอบป้าย");
-  // ชื่อหัวเควส 16 px SemiBold · ตัววัดจากไฟล์ฟอนต์ไม่คิด kerning เผื่อ 6 px
-  const room = rail - pad * 2 - bw - gap;
-  const name = `เควสใหม่ · ${CLASS_PATH_TITLE}`;
-  const w = textWidth(name, 16, "Prompt-SemiBold.ttf");
+  // (G10.67) ชื่อหัวเควส 15 px SemiBold เว้นที่ขวาให้ปุ่มในกล่อง (.has-go) · ตัววัดจากไฟล์ฟอนต์ไม่คิด kerning เผื่อ 6 px
+  const titleFont = Number(/font-size:(\d+)px/.exec(rule(".ahud-tracker-title"))?.[1]);
+  const reserve = Number(/padding-right:(\d+)px/.exec(rule(".ahud-qbox.has-go .ahud-tracker-title"))?.[1]);
+  assert.deepEqual([titleFont, reserve], [15, 88]);
+  const room = rail - pad * 2 - bw - gap - reserve;
+  const w = textWidth(CLASS_PATH_TITLE, titleFont, "Prompt-SemiBold.ttf");
   assert.ok(w + 6 <= room, `${Math.round(w)} px ในที่ ${room} px`);
-  // ถ้าวางป้ายข้างไอคอนแทน ชื่อจะถูกตัด (เหตุที่ใช้แทนไอคอน)
-  assert.ok(w > rail - pad * 2 - icon - gap - bw - gap);
   assert.ok(bh <= icon, "แถวหัวเควสสูงเท่าเดิม");
 });
 
-test("G15.41 สองเควส (เควสแรก + เควสเส้นทางอาชีพ) กับปุ่มนำทางพอดีใต้แผนที่ย่อ ไม่ชนปุ่มเมนูล่างขวา · 1366×768 และ 1920×1080 ขนาด HUD 50–110%", () => {
-  const rail = rule(".ahud-rail");
-  const railGap = px(rail, "gap");
-  const tracker = rule(".ahud-tracker");
-  const [, padTop, , padBottom] = /padding:(\d+)px (\d+)px (\d+)px/.exec(tracker)!.map(Number) as [number, number, number, number];
-  const rowGap = px(tracker, "gap");
-  const titleRow = Math.max(px(rule(".ahud-tracker-title img"), "width"), px(rule(".ahud-new"), "height"), 16 * 1.35);
-  const lineRow = Math.max(14 * 1.35, 25 - 8);
-  const card = padTop + padBottom + 2 * (titleRow + lineRow) + 3 * rowGap;
-  const go = px(rule(".ahud-quest-go"), "height");
-  assert.equal(railGap, 13);
+test("G15.41 (G10.67) สองกล่อง (เควสแรก + เควสเส้นทางอาชีพ) พอดีใต้แผนที่ย่อ ไม่ชนปุ่มเมนูล่างขวา · 1366×768 และ 1920×1080 ขนาด HUD 50–110%", () => {
+  const two = [{ about: true, walking: false }, { about: true, walking: false }];
+  assert.equal(px(rule(".ahud-rail"), "gap"), QUEST_FIT.railGap);
   for (const [w, h] of [[1366, 768], [1920, 1080]] as const)
     for (const pc of PERCENTS) {
-      const L = hudLayout(w, h, pc), b = blockRects(w, h, pc);
-      const bottom: number = b.minimap.y + b.minimap.h + (railGap + card + railGap + go) * L.css;
-      assert.ok(bottom + 8 <= b.menu.y, `${w}×${h} @${pc}%: ${Math.round(bottom)} vs เมนู ${Math.round(b.menu.y)}`);
+      const room = questRoom(w, h, pc);
+      const short = questShort(two, room);
+      assert.ok(questHeight(two, short) <= room, `${w}×${h} @${pc}%`);
+      // ขนาดเริ่มต้นบนจอ 1366×768: สองกล่องเห็นข้อความครบทั้งคู่
+      if (w === 1366 && pc === HUD_PERCENT.default) assert.deepEqual(short, [false, false]);
     }
 });
 
