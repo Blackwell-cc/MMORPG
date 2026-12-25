@@ -128,8 +128,8 @@ test("ต่อสายใน world.ts: ป้ายผู้เล่นใช
   assert.match(body("drawNameplate"), /v34Text\(ctx, nameplateText\(p\), x, y - 160 \* k, 18 \* k, 5 \* k, PLATE_TEXT_COLOUR\);/);
   assert.match(world, /const PLATE_TEXT_COLOUR = "#fffaf0";/, "สีเดิมของ v34Text");
   assert.match(world, /color = "#fffaf0"\): void/);
-  // ป้ายผู้เล่นในการจัดป้ายมอนและการหลบของตัวเลข ใช้กุญแจเดียวกัน (ไม่วัดซ้ำเป็นอีกแบบ)
-  assert.equal((world.match(/this\.labelWidth\((?:this\.)?ctx, nameplateText\(p\), 18 \* k, PLATE_TEXT_COLOUR\)/g) ?? []).length, 3);
+  // ป้ายผู้เล่นในการจัดป้ายมอนและการหลบของตัวเลข และที่วางข้อความแชตบนหัว (G11.41) ใช้กุญแจเดียวกัน (ไม่วัดซ้ำเป็นอีกแบบ)
+  assert.equal((world.match(/this\.labelWidth\((?:this\.)?ctx, nameplateText\(p\), 18 \* k, PLATE_TEXT_COLOUR\)/g) ?? []).length, 4);
   assert.doesNotMatch(world, /labelWidth\([^)]*nameplateText\(p\), 18 \* k\)/);
   // ฟังฟอนต์โหลดตอนสร้างโลก เลิกฟังตอนทิ้ง
   assert.match(world, /this\.offFonts = this\.labelWidths\.watch\(document\.fonts\);/);

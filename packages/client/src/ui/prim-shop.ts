@@ -13,6 +13,7 @@ import type { BagLine } from "../view/renderer.ts";
 import type { CartSource } from "../logic/shop-cart.ts";
 import { itemIcon } from "./item-icon.ts";
 import { el } from "./town-panels.ts";
+import { keepTyping, qtyInput } from "./qty-input.ts";
 import "./prim-shop.css";
 
 const name = (id: string) => ITEM_TYPES[id]?.name ?? id;
@@ -42,10 +43,11 @@ function button(parent: HTMLElement, label: string, cls: string, click: () => vo
   return b;
 }
 
-function stepper(parent: HTMLElement, qty: number, max: number, set: (n: number) => void) {
+function stepper(parent: HTMLElement, key: string, qty: number, max: number, set: (n: number) => void) {
   const row = el("div", "prim-step", parent);
   button(row, "−", "", () => set(qty - 1), qty <= 1).ariaLabel = "ลดจำนวน";
-  el("output", "", row).textContent = String(qty);
+  // (G8.39) ตัวเลขคลิกแล้วพิมพ์ได้
+  qtyInput(row, { key, className: "prim-qty", value: qty, max, label: "พิมพ์จำนวน", disabled: max < 1, set });
   button(row, "+", "", () => set(qty + 1), qty >= max).ariaLabel = "เพิ่มจำนวน";
 }
 
@@ -75,7 +77,7 @@ export function buyDetails(parent: HTMLElement, s: CartSource, qty: number, max:
   text(cost, String(s.price), "", "b");
   text(el("div", "prim-desc", parent), notes[s.itemTypeId] ?? "");
   const row = el("div", "prim-actions", parent);
-  stepper(row, qty, max, update);
+  stepper(row, "buy-" + s.key, qty, max, update);
   const action = button(row, "เพิ่มลงตะกร้า", "prim-btn gold prim-add", add, qty > max);
   itemIcon(ITEM.coin, action, 21);
   text(action, String((s.price ?? 0) * qty));
@@ -179,7 +181,7 @@ export class PrimBrew {
   render(bag: readonly BagLine[], wallet:number, query: string, enabled: boolean, submit: (id: string, n: number) => void) {
     const have = (id: string) => bag.reduce((n, line) => n + (line.itemTypeId === id && !line.locked ? line.qty : 0), 0);
     const max = (recipe: WorkshopRecipe) => Math.min(recipe.fee?(wallet>=recipe.fee?1:0):BREW_MAX_QTY, ...recipe.ingredients.map(m => Math.floor(have(m.itemTypeId) / m.qty)));
-    const redraw = () => this.render(bag, wallet, query, enabled, submit);
+    const redraw = () => keepTyping(this.panel, () => this.render(bag, wallet, query, enabled, submit));
     const results = WORKSHOP.filter(r => [r, ...r.ingredients].some(i => name(i.itemTypeId).includes(query.trim())));
     const top = this.panel.querySelector(".prim-scroll")?.scrollTop ?? 0;
     this.panel.replaceChildren();
@@ -239,7 +241,7 @@ export class PrimBrew {
     const row = el("div", "prim-flex", right);
     text(row, gear?"จำนวนที่คราฟต์":"จำนวนที่ปรุง", "", "b");
     const set = (qty: number) => { this.qty = qty; redraw(); };
-    stepper(row, amount, available, set);
+    stepper(row, "brew-" + recipe.itemTypeId, amount, available, set);
     button(row, "สูงสุด", "prim-btn", () => set(available), !available);
     const title = el("div", "prim-flex", right);
     text(title, gear?"วัตถุดิบสำหรับ 1 ชิ้น":`วัตถุดิบสำหรับ ${amount} ขวด`, "", "b");
