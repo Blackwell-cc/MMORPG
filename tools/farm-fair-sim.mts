@@ -56,6 +56,7 @@ const { BAG_MAX_STACKS } = await import(P("shared/src/data/bag-cap.ts"));
 const { ITEM } = await import(P("shared/src/data/items.ts"));
 const { sellPriceOf, buyPriceOf } = await import(P("shared/src/data/shop.ts"));
 const { equipmentOf } = await import(P("shared/src/data/equipment.ts"));
+const { averageLoot } = await import("./farm-crowd-income.mts");
 const { getMove } = await import(P("shared/src/data/moves.ts"));
 const { skillReach } = await import(P("shared/src/rules/combat.ts"));
 const { archerRange, ARCHER_SKILL_BOOK } = await import(P("shared/src/data/archer.ts"));
@@ -665,6 +666,8 @@ async function runOne(spec: Spec, index: number) {
   }
   let potionCost = 0;
   for (const [id, n] of usedBy) potionCost += n * (buyPriceOf("potion-seller", id) ?? 0);
+  // (G6.100) avg… = มูลค่าของเฉลี่ยตามตารางของมอนที่ฆ่าจริง ใช้เทียบก่อนและหลัง · loot… net… = ของที่เก็บได้จริงรอบนี้ ขึ้นกับดวง
+  const avgLoot = averageLoot(rewards.map((r: any) => room.monster(r.monsterId).def));
   const potionsLeft = Object.fromEntries([...bag0].filter(([id]) => id.startsWith("potion.")).map(([id]) => [id.slice(7), bag1.get(id) ?? 0]));
   const out = {
     map: spec.map, job: spec.job, level: spec.level, load: spec.load.tag, spot: spec.spot, maxAggro: (MAX_AGGRO !== undefined ? MAX_AGGRO : packRule?.maxAggro) ?? 0, pack: PACK_OPT ? packIds.map((id) => room.monster(id).def.typeId).join(" ") : undefined, near: spot.n, spread: SPREAD, near500: [before500, after500], at: [Math.round(spot.x), Math.round(spot.y)],
@@ -673,6 +676,7 @@ async function runOne(spec: Spec, index: number) {
     kills: rewards.length, killsPerMin: Math.round(10 * rewards.length / minutes) / 10, expPerMin: Math.round(exp / minutes),
     hitsTaken: taken.filter((h: any) => h.damage > 0).length, dmgTaken: taken.reduce((s: number, h: any) => s + h.damage, 0), hitsDealt: dealt.length,
     lootCoinsPerMin: Math.round(lootValue / minutes), potionCoinsPerMin: Math.round(potionCost / minutes), netCoinsPerMin: Math.round((lootValue - potionCost) / minutes),
+    avgLootPerKill: rewards.length ? Math.round(100 * avgLoot / rewards.length) / 100 : null, avgLootCoinsPerMin: Math.round(avgLoot / minutes), avgNetCoinsPerMin: Math.round((avgLoot - potionCost) / minutes),
     mpLine: config.mp, seed: SEED === undefined ? undefined : SEED + index, mpOutPct: autoTicks ? Math.round(1000 * mpOutTicks / autoTicks) / 10 : null,
     potionsUsed: Object.fromEntries([...usedBy].map(([id, n]) => [id.slice(7), n])), potionsLeft,
     kite: KITE, kiteSteps: kites, retreat: STEP ? "auto" : RETREAT?.join(",") ?? "", retreats,

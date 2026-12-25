@@ -30,6 +30,7 @@ import type { MonsterTypeDef } from "../packages/shared/src/data/slime.ts";
 import type { YoungleafSite } from "../packages/shared/src/data/youngleaf.ts";
 import { compileCollision } from "../packages/shared/src/rules/collision.ts";
 import { planYoungleaf } from "../packages/server/src/rooms/spawns.ts";
+import { pathToFileURL } from "node:url";
 
 const args = process.argv.slice(2);
 const opt = (name: string, fallback: string) => {
@@ -77,10 +78,18 @@ export function dropOdds(table: MonsterTypeDef["drops"]): Map<string, number> {
 }
 
 /** เหรียญเฉลี่ยต่อการฆ่า 1 ตัว ถ้าขายของที่ได้ทุกชิ้นให้ร้าน */
-export function coinsPerKill(def: MonsterTypeDef): number {
+export function coinsPerKill(def: Pick<MonsterTypeDef, "drops">): number {
   let total = 0;
   for (const [id, p] of dropOdds(def.drops)) total += p * (sellPriceOf(id) ?? 0);
   return total;
+}
+
+/**
+ * (G6.100) เหรียญเฉลี่ยจากการฆ่ามอนชุดนี้ (หนึ่งค่าต่อหนึ่งตัว) ถ้าเก็บและขายทุกชิ้น · ไม่ขึ้นกับดวงของรอบนั้น
+ * ใช้เทียบกำไรก่อนและหลังใน tools/farm-fair-sim.mts: ของที่ได้จริงใน 3 นาทีต่างกันได้ 4 เท่าเพราะของหายากชิ้นเดียว
+ */
+export function averageLoot(killed: readonly Pick<MonsterTypeDef, "drops">[]): number {
+  return killed.reduce((t, def) => t + coinsPerKill(def), 0);
 }
 
 interface Mon {
@@ -196,7 +205,9 @@ const SETUPS: Record<string, () => Setup> = {
 };
 
 const per = (v: number) => Math.round((v / MINUTES) * 60);
-for (const id of MAPS.length ? MAPS : ["hollowwood-01", "forest-stairs-01"]) {
+// ไฟล์อื่นนำเข้าฟังก์ชันได้โดยไม่พิมพ์รายงาน
+const DIRECT = !!process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+for (const id of !DIRECT ? [] : MAPS.length ? MAPS : ["hollowwood-01", "forest-stairs-01"]) {
   const s = SETUPS[id]!();
   if (FIGHT !== undefined) {
     console.log(`\n${s.name} (${id}) · ผู้เล่น Lv ${FIGHT} HP ${playerMaxHp(FIGHT)} ดาเมจต่อครั้ง ${HIT(FIGHT).toFixed(1)} สู้ทีละตัว ยืนตีไม่หลบ ไม่มีอุปกรณ์`);
