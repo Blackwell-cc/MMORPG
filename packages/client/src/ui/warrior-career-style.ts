@@ -3,6 +3,8 @@ import { worldArtUrl } from "../art/world/assets.ts";
 
 const root = (import.meta.env?.BASE_URL ?? "/") + "art/";
 const tiles = new URL("../../../../previews/skills/live/advanced53.png", import.meta.url).href;
+/** (G5.90) ภาพของหน้านี้ โหลดล่วงหน้าตอนเควสเลือกอาชีพเปิด (ภาพตัวฐานมีอยู่แล้ว · ไอคอนในสมุดมาทีหลังสุด) */
+export const WARRIOR_CAREER_PICTURES = [root + "v109-jobs.png", tiles];
 export const careerStyle = `
 .wc-dialog{pointer-events:auto;max-width:98vw;max-height:98vh;padding:0;border:2px solid #d7ac61;border-radius:16px 7px;outline:4px solid #15211d;background:#f6eacf;color:#223837;font:inherit;box-shadow:0 12px 38px #0008;overscroll-behavior:contain}
 .wc-dialog::backdrop{background:#081b20a3}
@@ -19,6 +21,16 @@ export const careerStyle = `
 .wc-sheet :is(header,footer) button,.wc-ability button{margin-left:auto}
 .wc-sheet header button{font:32px Arial;border:none;background:none;box-shadow:none;padding:0;width:44px}
 .wc-sheet footer{background:#11282b;color:#c2d7ce;font-size:16px;border-top:1px solid #a78755;border-bottom:none}
+.wc-choose-text{flex:1;min-width:0;display:flex;flex-direction:column}
+.wc-choose-text small{font-size:16px;color:#f2d48a}
+.wc-choose{display:none;gap:12px}
+.wc-choosing .wc-choose{display:flex}
+.wc-sheet .wc-choose button{margin-left:0}
+.wc-sheet .wc-choose button.cp-go{color:#312616;border:1px solid #ba8841;background:linear-gradient(#ffe7a5,#daaa54)}
+.wc-choosing footer>button{margin-left:0}
+.wc-choosing .wc-choose-text span{color:#fff2d4;font-weight:600}
+.wc-compact.wc-choosing footer{flex-wrap:wrap}
+.wc-compact .wc-choose-text small{font-size:12px}
 .wc-map{position:relative;display:grid;grid-template-columns:300px 1fr 1fr;grid-template-rows:74px 278px 278px;gap:18px 40px;padding:21px 27px 29px}
 .wc-mobile-tier{display:none}
 .wc-tier{text-align:center;border-bottom:2px solid #b59560;font-size:24px;font-weight:bold}

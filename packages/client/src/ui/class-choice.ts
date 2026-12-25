@@ -18,6 +18,7 @@ import {
   reachedClassLevel,
 } from "../logic/novice-choice.ts";
 import type { GrowthView, NoticeTone } from "../view/renderer.ts";
+import { warmClassPath } from "./class-path-page.ts";
 import { keepInside } from "./shop-d2.ts";
 import { el, img } from "./town-panels.ts";
 
@@ -274,6 +275,8 @@ export class NoviceChoice {
     const ready = canChooseClass(g.jobId, level);
     if (ready !== this.offered) {
       this.offered = ready;
+      // (G5.90) เควสเลือกอาชีพเปิด (Novice Lv.10): ภาพแผนผังอาชีพโหลดเงียบ ๆ หลังจอโหลดปิด
+      if (ready) warmClassPath();
       this.hud.setClassChoice?.(ready ? () => this.window.open() : undefined);
     }
     if (reachedClassLevel(this.lastLevel, level, g.jobId)) this.hud.notice(CLASS_READY_NOTICE, "good");
