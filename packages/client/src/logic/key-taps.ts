@@ -13,7 +13,7 @@
 
 /** ปุ่มที่ฟังได้: Phaser.Input.Keyboard.Key หรือของปลอมในเทสต์ */
 export interface TapKey {
-  on(event: string, fn: () => void): unknown;
+  on(event: string, fn: (key?: unknown, event?: { repeat?: boolean }) => void): unknown;
 }
 
 /** ชื่อเหตุการณ์กดลงของ Phaser (`Phaser.Input.Keyboard.Events.DOWN`) */
@@ -25,7 +25,8 @@ export class KeyTaps<K extends string> {
 
   /** ฟังการกดลงของปุ่มนี้ในชื่อ name · ปุ่มถูกทำลายพร้อมฉาก ตัวฟังหายไปด้วย */
   watch(name: K, key: TapKey, downEvent: string = KEY_DOWN_EVENT): void {
-    key.on(downEvent, () => this.pending.push(name));
+    // (G10.70) หน้าต่างที่กลืนการกดไว้ (การ์ดเควส) ปิดตอนยังกดค้าง: Phaser เพิ่งเห็นปุ่มนี้จากการกดซ้ำของคีย์บอร์ด ไม่นับเป็นการกดใหม่
+    key.on(downEvent, (_key, event) => { if (!event?.repeat) this.pending.push(name); });
   }
 
   /** (G2.14) การกดที่ไม่ได้มาจากคีย์บอร์ด (คลิกช่องแถบลัดบน HUD) · เข้าคิวเดียวกับการกดปุ่ม */

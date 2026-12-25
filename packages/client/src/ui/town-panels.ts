@@ -1,5 +1,6 @@
 import type { JournalEntry } from "../logic/quest-journal.ts";
 import { offerButtonLabel, type TalkAction } from "../logic/quest-offer.ts";
+import { talkStep, type TalkStep } from "../logic/talk-step.ts";
 import { openQuestOffer } from "./quest-offer.ts";
 // กล่องบทพูด และแผงกระดานภารกิจ · เจ้าของไฟล์: ลูกทีม ค
 // (G9.77 แชมป์ ทีม G) การ์ดย้ายพื้นที่เดิม (TransferScreen) แทนด้วยจอโหลดเปลี่ยนแมพ ui/map-loading.ts
@@ -65,6 +66,7 @@ function keyChip(parent: HTMLElement, key = "E"): HTMLElement {
 
 /**
  * กล่องบทพูดล่างจอ: ภาพผู้พูดซ้าย ชื่อ NPC + ทีละบรรทัด · E หรือ "ต่อไป" เลื่อนบรรทัด บรรทัดสุดท้ายเลือกปุ่มหลัก · Esc ปิด
+ * (G10.70) ป้าย E อยู่บนปุ่มที่ E กดจริง · บรรทัดสุดท้ายที่ไม่มีอะไรให้ทำ ไม่มีป้าย E และ E ไม่ปิดหน้าต่าง (กติกาใน logic/talk-step.ts)
  * ภาพผู้พูด = คนในฉากที่ยืนตรงจุด NPC ที่เซิร์ฟเวอร์ยืนยัน (ฉากส่งมาทาง setSpeaker) วาดครั้งเดียวต่อผู้พูด
  */
 export class TalkDialog {
@@ -78,6 +80,8 @@ export class TalkDialog {
   private readonly hint: HTMLSpanElement;
   /** (แชมป์ G10.19) ปุ่มยืนยันในบรรทัดสุดท้าย (รับเควส / ส่งเควส) · ปิดเฉย ๆ ไม่ยืนยันอะไร */
   private readonly actBtn: HTMLButtonElement;
+  private readonly actLabel: HTMLSpanElement;
+  private readonly nextKey: HTMLElement;
   private action?: TalkAction;
   private offer?: HTMLDialogElement;
   private readonly portrait: HTMLCanvasElement;
@@ -93,7 +97,8 @@ export class TalkDialog {
 
   private storyKey = "";
 
-  constructor(host: HTMLElement, private readonly playerPortrait?: () => string | undefined) {
+  /** @param follow (G10.70) เควสที่ทำต่อได้ตรงนี้ตอนข้อความหมดแล้ว (รับ ส่ง ตรวจ) · อ่านตอนแสดงบรรทัดสุดท้ายและตอน refresh */
+  constructor(host: HTMLElement, private readonly playerPortrait?: () => string | undefined, private readonly follow?: () => TalkAction | undefined) {
     ensureHudStyle();
     ensurePanelStyle();
     this.root = el("section", "tdlg v71-skin", host);
@@ -121,13 +126,17 @@ export class TalkDialog {
     this.nextBtn.style.setProperty("--skin", borderImage(questArt(QUEST_UI.next), QUEST_UI.next.nineSlice));
     this.nextBtn.style.setProperty("--skin-hover", borderImage(questArt(QUEST_UI.nextHover), QUEST_UI.nextHover.nineSlice));
     this.nextBtn.style.setProperty("--skin-pressed", borderImage(questArt(QUEST_UI.nextPressed), QUEST_UI.nextPressed.nineSlice));
-    this.nextLabel = el("span", "", this.nextBtn);
-    this.nextBtn.addEventListener("click", () => this.actBtn.hidden ? this.next() : this.close());
+    const nextFace = el("span", "tdlg-face", this.nextBtn);
+    this.nextKey = keyChip(nextFace);
+    this.nextLabel = el("span", "", nextFace);
+    this.nextBtn.addEventListener("click", () => { if (this.step.kind === "next") this.next(); else this.close(); });
     this.actBtn = el("button", "tdlg-act", foot);
     this.actBtn.type = "button";
     this.actBtn.hidden = true;
+    const actFace = el("span", "tdlg-face", this.actBtn);
+    keyChip(actFace);
+    this.actLabel = el("span", "", actFace);
     this.actBtn.addEventListener("click", () => this.next());
-    foot.insertBefore(this.actBtn, this.nextBtn);
   }
 
   get isOpen(): boolean {
@@ -190,23 +199,39 @@ export class TalkDialog {
     this.portraitPaints += 1;
   }
 
-  /** ไปบรรทัดถัดไป คืน false เมื่อปิดไปแล้ว (บรรทัดสุดท้าย) */
+  private get step(): TalkStep {
+    return talkStep(this.index, this.lines.length, this.action, this.follow);
+  }
+
+  /** E ทำอะไรได้ในหน้านี้ไหม (false = ข้อความหมดและไม่มีเรื่องให้ทำ) */
+  get canStep(): boolean {
+    return this.isOpen && this.step.kind !== "end";
+  }
+
+  /** E หรือปุ่มหลัก: ไปหนึ่งขั้น (บรรทัดถัดไป หรือปุ่มของบรรทัดสุดท้าย) · false = หน้านี้ปิดแล้ว หรือไม่มีอะไรให้ทำต่อ */
   next(): boolean {
     if (!this.isOpen) return false;
-    if (this.index + 1 >= this.lines.length) {
-      const action = this.action;
-      if (action?.offer && !this.offer) {
+    const step = this.step;
+    if (step.kind === "end") return false;
+    if (step.kind === "act") {
+      const action = step.action;
+      if (action.offer && !this.offer) {
         this.offer = openQuestOffer(this.root.parentElement!, action.offer, () => this.next(), () => this.close(), offerButtonLabel(action.label));
         this.root.style.visibility = "hidden";
         return true;
       }
       this.close();
-      action?.onPress();
+      action.onPress();
       return false;
     }
     this.index += 1;
     this.show();
     return true;
+  }
+
+  /** (G10.70) เควสจากเซิร์ฟเวอร์เปลี่ยนระหว่างเปิดหน้าคุย: ปุ่มของบรรทัดสุดท้ายเปลี่ยนตาม (ข้อความคงเดิม) */
+  refresh(): void {
+    if (this.isOpen && !this.offer) this.showStep();
   }
 
   close(): void {
@@ -221,7 +246,7 @@ export class TalkDialog {
 
   read(): { open: boolean; npcId: string; name: string; line: string; index: number; count: number; speaker: string; portraitPaints: number; portraitInk: number; action: string } {
     return {
-      action: this.actBtn.hidden ? "" : (this.actBtn.textContent ?? ""),
+      action: this.actBtn.hidden ? "" : (this.actLabel.textContent ?? ""),
       open: this.isOpen,
       npcId: this.npcId,
       name: this.name.textContent ?? "",
@@ -302,16 +327,22 @@ export class TalkDialog {
   private show(): void {
     this.paintStory(this.lines[this.index] ?? "");
     this.text.textContent = this.lines[this.index] ?? "";
-    const last = this.index + 1 >= this.lines.length;
-    this.nextLabel.textContent = last ? TH.town.close : `${TH.town.next}  ▸`;
     this.page.textContent = this.lines.length > 1 ? `${this.index + 1} / ${this.lines.length}` : "";
-    this.hint.replaceChildren();
-    keyChip(this.hint);
-    const act = last ? this.action : undefined;
-    this.hint.append(act ? " " + act.label + " · Esc ปิด" : last ? TH.town.dialogHintLast : TH.town.dialogHintNext);
-    this.actBtn.hidden = !act;
-    if (act) {
-      this.actBtn.textContent = act.label;
+    this.showStep();
+  }
+
+  /** ปุ่มท้ายกล่องตามขั้นนี้ · ปุ่มที่ E กดอยู่ขวาสุดเสมอ (ที่เดิมของ "ต่อไป") */
+  private showStep(): void {
+    const step = this.step;
+    const next = step.kind === "next";
+    this.nextLabel.textContent = next ? `${TH.town.next}  ▸` : TH.town.close;
+    this.nextKey.hidden = !next;
+    this.hint.textContent = TH.town.escClose;
+    const label = step.kind === "act" ? step.action.label : "";
+    const shown = this.actBtn.hidden ? "" : this.actLabel.textContent;
+    this.actBtn.hidden = !label;
+    if (label && label !== shown) {
+      this.actLabel.textContent = label;
       this.actBtn.focus({ preventScroll: true });
     }
   }
@@ -508,10 +539,11 @@ export function ensurePanelStyle(): void {
 .tdlg-page{font-size:15px;font-weight:600}
 .tdlg-hint{display:flex;align-items:center}
 .tdlg-next{cursor:pointer;border:0;background:none;padding:0;width:120px;height:40px;display:grid;place-items:center;margin-left:auto;font:600 17px Prompt,Tahoma,sans-serif;color:#39291f;white-space:pre;filter:drop-shadow(0 2px 1px #421e162f)}
-.tdlg-act{cursor:pointer;height:40px;min-width:110px;padding:0 16px;margin-left:auto;border:2px solid #965314;border-radius:9px;background:linear-gradient(#ffeda7,#f0b54a);color:#39220e;font:600 17px Prompt,Tahoma,sans-serif;box-shadow:inset 0 0 0 1px #fff6c7,0 2px #783b16}
-.tdlg-act:not([hidden]) + .tdlg-next{margin-left:0;width:90px;color:#fff6db;background:linear-gradient(#306857,#19473e);border:2px solid #12392e;border-radius:9px;box-shadow:inset 0 0 0 1px #78a897,0 2px #0d3027}
-.tdlg-act:not([hidden]) + .tdlg-next::before{display:none}
-@media(max-width:480px){.tdlg .tdlg-portrait{display:none}.tdlg.v71-skin{padding-left:18px;background:#fff3d4;border:3px solid #94581e;border-radius:12px}.tdlg.v71-skin::before{display:none}.tdlg .tdlg-foot,.tdlg .tdlg-text{left:18px}.tdlg .tdlg-act{min-width:86px;padding:0 8px}}
+.tdlg-face{display:inline-flex;align-items:center;gap:2px}
+.tdlg-act{cursor:pointer;height:40px;min-width:110px;padding:0 16px;order:2;border:2px solid #965314;border-radius:9px;background:linear-gradient(#ffeda7,#f0b54a);color:#39220e;font:600 17px Prompt,Tahoma,sans-serif;box-shadow:inset 0 0 0 1px #fff6c7,0 2px #783b16}
+.tdlg-foot:has(.tdlg-act:not([hidden])) .tdlg-next{width:80px;color:#fff6db;background:linear-gradient(#306857,#19473e);border:2px solid #12392e;border-radius:9px;box-shadow:inset 0 0 0 1px #78a897,0 2px #0d3027}
+.tdlg-foot:has(.tdlg-act:not([hidden])) .tdlg-next::before{display:none}
+@media(max-width:480px){.tdlg .tdlg-portrait{display:none}.tdlg.v71-skin{padding-left:18px;background:#fff3d4;border:3px solid #94581e;border-radius:12px}.tdlg.v71-skin::before{display:none}.tdlg .tdlg-foot,.tdlg .tdlg-text{left:18px}.tdlg .tdlg-act{min-width:86px;padding:0 8px}.tdlg .tdlg-foot .v71-key{display:none}}
 .tdlg-act:hover{filter:brightness(1.1)}
 .tdlg-act:focus-visible{outline:3px solid #fff2ad;outline-offset:2px}
 .tdlg-act[hidden]{display:none}

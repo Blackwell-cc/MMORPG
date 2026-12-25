@@ -104,6 +104,7 @@ import { gateLegs, WorldJourney } from "../logic/world-journey.ts";
 import { worldMapMarkers } from "../logic/world-map.ts";
 import { isTownMap, nearestInteractable, newlyCompleted, npcAt, questLines, townNpcs, withinTalkRange, type TrackerLine } from "../logic/town.ts";
 import { QuestBoard, TalkDialog } from "../ui/town-panels.ts";
+import { walkedAway } from "../logic/talk-step.ts";
 import { MapLoadingScreen } from "../ui/map-loading.ts";
 import { itemsCoverage, mapCoverLimit } from "../logic/map-loading.ts";
 import { restShare, type RestItems } from "../logic/entry-rest.ts";
@@ -549,6 +550,8 @@ export class FieldScene extends Phaser.Scene {
   /** NPC ที่กด E แล้วจะคุย (อยู่ในระยะ ใกล้ที่สุด) */
   private npcInRange: string | undefined;
   private talk: TalkDialog | undefined;
+  /** (G10.70) จุดที่ยืนตอนเปิดบทเควสหลัก (ผู้พูดไม่ใช่ id ของ NPC จึงวัดระยะจาก NPC ไม่ได้) เดินห่างแล้วปิดเอง */
+  private talkFrom: Vec2 | undefined;
   private uiSounds: UiSounds | undefined;
   private board: QuestBoard | undefined;
   /** (G9.77) จอโหลดเปลี่ยนแมพ (หน้าตาจอแรก) แทนการ์ดย้ายพื้นที่เดิม */
@@ -693,7 +696,7 @@ export class FieldScene extends Phaser.Scene {
       const me = this.link.state?.players?.get(this.link.sessionId);
       if (!me) return undefined;
       return this.world.outfitPortrait?.()?.url ?? (rangedTrial(me) ? this.world.rangedPortrait?.(!!me.archerTrial)?.url : undefined);
-    });
+    }, () => this.mainQuest?.follow());
     // (G16.48) เสียงปุ่ม หน้าต่าง แท็บ ทั้งเกม (ปุ่มในกล่องคุยก็ใช้ตัวนี้)
     this.uiSounds = new UiSounds((k) => this.uiSound(k));
     this.board = new QuestBoard(host, () => journalEntries(this.tutorial?.flow.event, this.mainQuest?.view, this.tutorial?.tally, this.classPath?.line));
@@ -744,7 +747,7 @@ export class FieldScene extends Phaser.Scene {
       navigate:p=>{this.beginQuestWalk("main");this.navigateMainQuest(p);},send:a=>this.link.sendMainQuestAction?.(a)??false,
       requestId:()=>this.newRequestId(),notice:t=>this.hud.notice(t,"warn"),
       // (G16.43) เปิดหน้าคุยเควสหลัก = เสียงพลิกหน้า k2 · รับเควสสำเร็จ = a10 · ไม่สำเร็จ = เสียงทำไม่ได้
-      talk:(id,title,lines,action)=>{if(id!=="main-quest-completed")this.uiSound("talk");this.talk?.open(id,title,lines,action);},
+      talk:(id,title,lines,action)=>{if(id!=="main-quest-completed")this.uiSound("talk");this.talk?.open(id,title,lines,action);this.talkFrom=this.selfPos();},
       sound:k=>this.uiSound(k),
       // (G10.62) จบเควสหลักตอนสุดท้ายแล้ว: กล่องเควสบอกเป้าถัดไป · เลเวลจากห้อง อาชีพจาก growth (ยังไม่มา = ยังไม่บอก)
       nextGoal:()=>{const lv=this.link.state?.players?.get(this.link.sessionId)?.level;return lv===undefined||this.growthJob===undefined?undefined:nextGoal({novice:this.growthJob==="novice",level:lv,mapName:mapNameOf});},
@@ -973,7 +976,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("roomChanged", () => this.onRoomChanged()),
       l.on("reconnected", () => {this.tutorial?.onReconnected();this.mainQuest?.reconnect();}),
       l.on("roomChanged", () => {this.tutorial?.onReconnected();this.mainQuest?.reconnect();}),
-      l.on("mainQuest", e => {this.mainQuest?.receive(e);if(this.board?.isOpen)this.board.update(this.questTrackerLines());}),
+      l.on("mainQuest", e => {this.mainQuest?.receive(e);this.talk?.refresh();if(this.board?.isOpen)this.board.update(this.questTrackerLines());}),
       l.on("mainQuestResult", e => this.mainQuest?.result(e)),
       l.on("tutorial", (e) => {
         this.tutorial?.onTutorial(e);
@@ -1250,6 +1253,8 @@ export class FieldScene extends Phaser.Scene {
     // (ลูกทีม ง เฟส 2) เลข 1–8 ใช้ของในช่องนั้น: ยา = ทางเดิมของร้านยา · สกิล = ทางเดียวกับ Q · Q = สกิลช่อง 1
     // (G12.10) Read the bar during AUTO too: potions and skills pressed by hand do not stop it.
     const skillPressed = this.readHotbarKeys();
+    if (this.talk?.isOpen && walkedAway(this.talkFrom, this.selfPos())) this.talk.close();
+    if (!this.talk?.isOpen) this.talkFrom = undefined;
     if (this.town) this.handleTownInput(now, connected, esc);
     else {
       // นอกเมืองเปิดได้แค่รายการภารกิจจากตัวติดตาม (อ่านอย่างเดียว) Esc ปิด
@@ -1262,7 +1267,10 @@ export class FieldScene extends Phaser.Scene {
           this.volleySuppressed = HOTBAR_KEY_NAMES.some(([name])=>this.keys[name].isDown);
         }
       }
-      if (this.talk?.isOpen && this.keyTaps.take("E")) this.talk.next();
+      // (G10.70) ในทุ่ง: E ทำเควสต่อที่จุดของเควส (ป้ายเก่า ทางอ้อม) เหมือนกดปุ่ม "ตรวจ" ในกล่องเควส
+      if (this.talk?.isOpen) {
+        if (this.keyTaps.take("E")) this.talk.next();
+      } else if (this.mainQuest?.ready && this.keyTaps.take("E")) this.mainQuest.press();
       if (this.auto.active) {
         if (!this.castDuringAuto(now, connected, skillPressed)) this.auto.tick(now);
       } else if (!this.auto.open) this.handleCombatInput(now, connected, skillPressed);
@@ -2276,7 +2284,7 @@ export class FieldScene extends Phaser.Scene {
     if (this.board?.isOpen) return;
     if (this.keyTaps.take("E") && !esc) {
       if (this.talk?.isOpen) {
-        this.uiSound("click");
+        if (this.talk.canStep) this.uiSound("click");
         this.talk.next();
       }
       else if (this.mainQuest?.near) this.mainQuest.press();
@@ -2356,6 +2364,7 @@ export class FieldScene extends Phaser.Scene {
     if (e.classPath && this.classPath) { this.classPath.talked = true; this.classPathPage?.update(); }
     // (G5.84) ปุ่มในหน้าคุยเปิดหน้าเส้นทางอาชีพ (เลือกอาชีพได้ในหน้านั้น)
     const classAction = e.classPath ? { label: "ดูเส้นทางอาชีพ", onPress: () => { this.talk?.close(); this.openClassPath(); } } : undefined;
+    this.talkFrom = undefined;
     this.talk?.open(e.targetId, NPC_BY_ID.get(e.targetId)?.name ?? e.targetId, this.tutorial?.dialogue(e.targetId) ?? e.lines ?? [], this.tutorial?.talkAction(e.targetId) ?? classAction);
   }
 
