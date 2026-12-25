@@ -13,7 +13,8 @@
 // with the world-map journey (scene.beginJourney), like a player who picks the meadow on the map.
 // Checks per round:
 //   g1. the first walk ended "arrived" on the client, and the room position then was px outside the ring (±3)
-//   g2. the client logged the rewalk line at least once, 550–2500 ms after that arrival
+//   g2. the client logged the rewalk line at least once, 450–2500 ms after that arrival (the game waits 600 ms; this script
+//       sees the arrival up to ~150 ms late, sampling every 80 ms, so the gap it measures can be shorter)
 //   g3. a ticket came after the rewalk and the client reached meadow-01, with no journey cancel notice
 //   g4. no page errors
 import { spawn } from "node:child_process";
@@ -126,6 +127,11 @@ const ev = async (expression) => {
 };
 await send("Page.enable");
 await send("Runtime.enable");
+// the mandatory first-login name (same helper as autowalk.mjs): confirm it on these throwaway characters
+await send("Page.addScriptToEvaluateOnNewDocument", { source: `(() => { setInterval(() => { try {
+  const n = globalThis.__upclass?.naming?.(); if (!n || n.flow.phase !== "editing") return;
+  if (n.flow.error === "taken") n.flow.setText(n.flow.text + Math.floor(Math.random() * 10));
+  n.submit(); } catch {} }, 150); })()` });
 async function until(what, expr, ms, every = 100) {
   for (const end = Date.now() + ms; Date.now() < end; await sleep(every)) {
     const v = await ev(`(() => { try { return ${expr}; } catch { return false; } })()`).catch(() => false);
@@ -144,7 +150,7 @@ for (let round = 1; round <= ROUNDS; round++) {
   consoleLines = [];
   errors.length = 0;
   const slot = `gs${round}${String(Date.now()).slice(-6)}`;
-  const q = new URLSearchParams({ mute: "1", slot, name: `Gate${round}`, port: String(PORT) });
+  const q = new URLSearchParams({ mute: "1", slot, name: `Gs${String(Date.now()).slice(-5)}${round}`, port: String(PORT) });
   await send("Page.navigate", { url: `${CLIENT}/?${q}` });
   try {
     await until("town", `__upclass.view && __upclass.view().status === "connected" && __upclass.scene.mapId === "town-01" && !!__upclass.predicted()`, 120_000, 300);
@@ -181,7 +187,7 @@ for (let round = 1; round <= ROUNDS; round++) {
     };
     r.checks = {
       g1: !!r.roomAtArrive && Math.abs(r.roomAtArrive.outsideRingPx - PX) <= 3,
-      g2: r.rewalks >= 1 && r.rewalkAfterArriveMs >= 550 && r.rewalkAfterArriveMs <= 2500,
+      g2: r.rewalks >= 1 && r.rewalkAfterArriveMs >= 450 && r.rewalkAfterArriveMs <= 2500,
       g3: r.reachedMeadow && !notices.some((t) => /หยุดนำทาง|กีดขวาง/.test(t)),
       g4: errors.length === 0,
     };
@@ -189,7 +195,11 @@ for (let round = 1; round <= ROUNDS; round++) {
     fs.writeFileSync(path.join(OUT, `round-${round}-samples.json`), JSON.stringify(samples));
     log(`round ${round}: ${Object.entries(r.checks).map(([k, v]) => `${k} ${v ? "pass" : "FAIL"}`).join(" · ")} · room at arrive ${r.roomAtArrive?.outsideRingPx ?? "?"} px outside · rewalks ${r.rewalks} (+${r.rewalkAfterArriveMs ?? "?"} ms) · meadow ${r.reachedMeadow} in ${(r.totalMs / 1000).toFixed(1)} s`);
   } catch (e) {
-    results.push({ round, slot, error: String(e.message ?? e), console: consoleLines, errors: [...errors] });
+    const state = await ev(`JSON.stringify({ href: location.href, hooks: globalThis.__upclass ? Object.keys(__upclass) : null, status: globalThis.__upclass && __upclass.view ? __upclass.view()?.status : null,
+      map: globalThis.__upclass?.scene?.mapId ?? null, predicted: !!(globalThis.__upclass?.predicted && __upclass.predicted()), view: JSON.stringify(globalThis.__upclass?.view?.() ?? null).slice(0, 700),
+      linkMap: globalThis.__upclass?.link?.state?.mapId ?? null, sceneKey: globalThis.__upclass?.scene?.sys?.settings?.key ?? null, text: (document.body?.innerText ?? "").slice(0, 300) })`).catch((x) => String(x));
+    results.push({ round, slot, error: String(e.message ?? e), state, console: consoleLines, errors: [...errors] });
+    log(`round ${round}: page state ${state}`);
     log(`round ${round}: ERROR ${e.message ?? e}`);
   }
 }
