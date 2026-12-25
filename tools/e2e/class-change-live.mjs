@@ -9,7 +9,12 @@
 //       h ชุดและอาวุธบนตัวไม่เปลี่ยนก่อนจังหวะสลับ เปลี่ยนครั้งเดียวในเฟรมสลับ ตรงกับของที่สวมในกระเป๋า (บันทึกทุกเฟรม) · i เดินได้ระหว่างข้อความ
 //       Mage: จำลองภาพยังไม่ครบ 1.5 วินาทีหลังแสงเริ่ม = แสงค้างรอ ชุดเดิม
 // สองโหมด (หัวหน้าสั่ง 26 ธ.ค.): ปกติ = ตรวจ a–i พร้อมภาพและผู้สังเกต (อัดจออยู่ ตัวเลขเวลาเฟรมใช้ไม่ได้)
-//       --profile = วัดอย่างเดียว เบราว์เซอร์เดียว ในเมือง ไม่อัดจอ ไม่ถ่ายภาพ: j เฟรมสลับ · k วาดตัวเตรียมก่อนสลับ · l เตรียมสกิลหลังข้อความจาง + <ชื่อ>.cpuprofile
+//       --profile = วัดอย่างเดียว เบราว์เซอร์เดียว ในทุ่ง (--map ค่าเริ่ม meadow-01) ไม่อัดจอ ไม่ถ่ายภาพ + <ชื่อ>.cpuprofile (ช่วงสลับ)
+//         j เฟรมสลับ · k วาดตัวเตรียมก่อนสลับ · m เดินทันทีหลังข้อความจาง 3.6 วินาที (ต้องไม่เตรียมสกิลระหว่างเดิน)
+//         l ยืนนิ่งจนเตรียมสกิลเสร็จ · n ลงแต้มท่าแรก วางช่อง 1 กดเลข 1 ใกล้มอน (ครั้งแรกเทียบครั้งที่สอง)
+//         ในเมืองใช้สกิลไม่ได้ และจอโหลดตอนออกจากเมืองจะเตรียมภาพแทน จึงเปลี่ยนอาชีพในทุ่งให้ครบทุกช่วงในหน้าเดียวไม่มีจอโหลดคั่น
+//         --map town-01 = วัดในเมือง (ข้าม n)
+//       o (ทั้งสองโหมด) เริ่มอาชีพตาม G5.92/G7.120: สวมชุด 4 ชิ้น หมวกอยู่ในกระเป๋า ทุกสกิลระดับ 0 มี 5 แต้ม · โค้ดที่ยังไม่มี CLASS_KITS = ข้าม
 //       อาชีพเดียวต่อครั้ง = --only warrior (หรือ mage archer) · เซิร์ฟเวอร์ --start-map town-01 ไม่ต้องเดินเข้าเมืองก่อน
 // ใช้: node tools/e2e/class-change-live.mjs --client http://localhost:5231 --port 2735 --out <โฟลเดอร์> [--only mage,archer] [--profile]
 // เซิร์ฟเวอร์ทดสอบชุดเดียวกับ step-back-check.mjs (--level-for ทด=20 --start-map town-01 UPCLASS_ACCOUNTS=1 UPCLASS_NOVICE_ENTRY=1 UPCLASS_TRIAL_CLASSES=0)
@@ -454,41 +459,146 @@ async function liveChange(page, obs, jobId, tag, holdMs) {
     job: await page.eval("globalThis.__ccJob && { ok: __ccJob.ok, repeated: !!__ccJob.repeated }"), reload: { navs: page.navs - navs0, sameOrigin: origin0 === origin1, mark }, state: p, hud, observer, files, castFrames: [cast.frames.length, obsCast.frames.length], trace: trace.rows };
 }
 
-/** (--profile) ความยาวทุกเฟรม + งานวาดเตรียมที่เพิ่งทำในเฟรมนั้น + ข้อความอยู่ไหม · เบา ไม่อ่านกล่องข้อความ */
-const FRAME_LOG = `(() => { const sc = __upclass.scene, k = sc.link.sessionId, runs = globalThis.__upclassFirstUse.runs; const L = (globalThis.__ccFrames = { rows: [], run: null, on: true });
+/** (--profile) ความยาวทุกเฟรม + งานวาดเตรียมที่เพิ่งทำในเฟรมนั้น + ข้อความอยู่ไหม + จุดยืน + กำลังสู้ไหม · เบา ไม่อ่านกล่องข้อความ */
+const FRAME_LOG = `(() => { const sc = __upclass.scene, k = sc.link.sessionId, runs = globalThis.__upclassFirstUse.runs; const L = (globalThis.__ccFrames = { rows: [], acts: [], run: null, on: true });
+  sc.link.on("action", (e) => { if (L.on && e.actorId === k) L.acts.push({ t: performance.now(), moveId: e.moveId }); });
   let last = performance.now(), n = runs.length;
-  const tick = () => { if (!L.on) return; requestAnimationFrame(tick); const t = performance.now(), r = sc.classWatch.run(k);
+  const tick = () => { if (!L.on) return; requestAnimationFrame(tick); const t = performance.now(), r = sc.classWatch.run(k), p = __upclass.predicted();
     if (r) L.run = { startAt: r.startAt * 1000, swapAt: r.swapAt === undefined ? null : r.swapAt * 1000 };
-    const row = { t, ms: t - last, text: !!sc.classTitle?.visible }; if (runs.length > n) { row.jobs = runs.slice(n).map((x) => x.key); n = runs.length; } L.rows.push(row); last = t; };
+    const row = { t, ms: t - last, text: !!sc.classTitle?.visible, x: p?.x ?? 0, y: p?.y ?? 0, fight: sc.lineCalm.fighting(t) }; if (runs.length > n) { row.jobs = runs.slice(n).map((x) => x.key); n = runs.length; } L.rows.push(row); last = t; };
   requestAnimationFrame(tick); return true; })()`;
+const pageNow = (page) => page.eval("performance.now()");
+const nearestMonster = (page) => page.read(`(() => { const l = __upclass.scene.link, me = __upclass.predicted(); if (!me) return false; let best = null;
+  l.state.monsters.forEach((m, id) => { if (m.hp <= 0) return; const d = Math.hypot(m.x - me.x, m.y - me.y); if (!best || d < best.d) best = { id, typeId: m.typeId, x: m.x, y: m.y, d }; }); return best ?? false; })()`);
 
-/** (--profile) เปลี่ยนอาชีพหนึ่งครั้งโดยไม่อัดจอ: เฟรมสลับ ตัวที่วาดเตรียม และสกิลที่เตรียมหลังข้อความจาง */
-async function timeChange(page, jobId, tag) {
-  await page.eval(FRAME_LOG);
+/** (--profile ในแมพ) จุดยืนห่างประตูที่เพิ่งเข้ามาและไกลมอนสุดในระยะเดินใกล้: เดินไปมาไม่ชนประตู มอนไม่มาขัดช่วงยืน */
+async function quietSpot(page) {
+  const from = await pos(page);
+  const spots = await page.eval(`(() => { const me = __upclass.predicted(), ms = [...__upclass.scene.link.state.monsters.values()].filter((m) => m.hp > 0), out = [];
+    for (const r of [280, 420]) for (let i = 0; i < 12; i++) { const a = (i * Math.PI) / 6, x = Math.round(me.x + Math.cos(a) * r), y = Math.round(me.y + Math.sin(a) * r);
+      out.push({ x, y, clear: Math.round(Math.min(2000, ...ms.map((m) => Math.hypot(m.x - x, m.y - y)))) }); }
+    return out.sort((p, q) => q.clear - p.clear).slice(0, 6); })()`);
+  for (const s of spots) {
+    await walkTo(page, s.x, s.y, 15_000);
+    const at = await pos(page);
+    if (at && Math.hypot(at.x - s.x, at.y - s.y) < 40) return { ...at, clear: s.clear };
+  }
+  throw new Error(`หาจุดยืนไม่ได้ จาก ${JSON.stringify(from)} ลอง ${JSON.stringify(spots)}`);
+}
+
+/** เดินซ้ายขวาสลับกัน ms มิลลิวินาที ด้วยปุ่มจริง (อยู่แถวเดิม) */
+async function paceAbout(page, ms) {
+  const keys = [["KeyA", "a", 65], ["KeyD", "d", 68]];
+  const send = (type, [code, key, vk]) => page.send("Input.dispatchKeyEvent", { type, code, key, windowsVirtualKeyCode: vk });
+  const end = Date.now() + ms;
+  for (let i = 0; Date.now() < end; i++) {
+    await send("keyDown", keys[i % 2]);
+    await sleep(Math.min(600, Math.max(0, end - Date.now())));
+    await send("keyUp", keys[i % 2]);
+  }
+}
+
+/** ท่าแรกของแต่ละอาชีพ (ไม่ต้องมีท่าอื่นก่อน ใช้ 1 แต้ม) */
+const FIRST_SKILL = { warrior: "warrior.thrust", archer: "archer.volley", mage: "mage541.fire.1" };
+/** ลงแต้มท่าแรก (ระดับ 0) วางช่อง 1 แล้วกดเลข 1 ใกล้มอน สองครั้ง · คืนเวลาที่กด */
+async function firstSkill(page, jobId) {
+  const id = FIRST_SKILL[jobId], rank = () => page.eval(`__upclass.hotbar.ranks()?.[${JSON.stringify(id)}] ?? 0`);
+  const before = await rank();
+  if (!before) await page.eval(`__upclass.growth().requestLearn({ ${JSON.stringify(id)}: 1 })`);
+  await waitFor(`เรียน ${id}`, async () => ((await rank()) > 0 ? true : undefined), 10_000);
+  await page.eval(`__upclass.hotbar.place("1", ${JSON.stringify(id)})`);
+  const slot = await page.eval('JSON.stringify(Object.fromEntries(Object.entries(__upclass.hotbar.slots()))["1"] ?? null)');
+  if (!String(slot).includes(id)) throw new Error(`ช่อง 1 ไม่ใช่ ${id}: ${slot}`);
+  const presses = [];
+  for (let i = 0; i < 2; i++) {
+    let m;
+    for (let tries = 0; tries < 6 && !(m?.d <= 90); tries++) {
+      if (m) await walkTo(page, Math.round(m.x - 45), Math.round(m.y + 8), 12_000);
+      m = await nearestMonster(page);
+      if (!m) await sleep(1000);
+    }
+    if (!m) throw new Error("ไม่มีมอนให้ใช้สกิล");
+    await sleep(500);
+    const at = await pageNow(page);
+    await page.key("Digit1", "1", 49);
+    await sleep(1800);
+    presses.push({ at, to: await pageNow(page), near: m.typeId, d: Math.round(m.d) });
+    if (i === 0) await sleep(6000);
+  }
+  return { id, rankBefore: before, presses };
+}
+
+/** (--profile) เปลี่ยนอาชีพหนึ่งครั้งโดยไม่อัดจอ: สลับ → เดินทันทีหลังข้อความ → ยืนจนเตรียมสกิลเสร็จ → ใช้สกิลครั้งแรก */
+async function timeChange(page, jobId, tag, town) {
   await openChoose(page, jobId);
+  await page.eval(FRAME_LOG);
+  await sleep(1500);
   await page.send("Profiler.enable");
   await page.send("Profiler.setSamplingInterval", { interval: 1000 });
   await page.send("Profiler.start");
-  const profileAt = await page.eval("performance.now()");
+  const profileAt = await pageNow(page);
   await clickEl(page, "dialog[open] button.cp-go", "ปุ่มยืนยัน");
-  await waitFor("สลับชุด", () => page.eval("!!globalThis.__ccFrames.run?.swapAt || undefined"), 15_000, 100);
-  await sleep(1200);
+  const swap = await waitFor("สลับชุด", () => page.eval("globalThis.__ccFrames.run?.swapAt || undefined"), 15_000, 100);
+  await sleep(1000);
   const { profile } = await page.send("Profiler.stop", {}, 60_000);
   fs.writeFileSync(path.join(OUT, `${tag}.cpuprofile`), JSON.stringify({ profileAt, ...profile }));
-  await sleep(2000);
+  // (1) เดิน: ปุ่มลงก่อนข้อความหาย (2.5 วินาทีหลังสลับ) เล็กน้อย ตัวละครจึงไม่เคยยืนนิ่งหลังข้อความ
+  await sleep(Math.max(0, swap + 2300 - (await pageNow(page))));
+  const walkFrom = await pageNow(page);
+  await paceAbout(page, 4200);
+  const walkTo_ = await pageNow(page);
+  // (2) ยืนนิ่งจนเตรียมครบ (มอนมาตี = พักเตรียม รอต่อ)
   const left = "globalThis.__upclassQuietWarm.skillsLeft()";
-  const planned = await waitFor("เริ่มเตรียมสกิล", () => page.eval(`${left} || undefined`), 8_000, 100).catch(() => 0);
+  const planned = await waitFor("เริ่มเตรียมสกิล", () => page.eval(`${left} || undefined`), 15_000, 100).catch(() => 0);
   let rest = planned, same = 0;
-  for (let i = 0; i < 60 && rest > 0 && same < 6; i++) { await sleep(500); const now = await page.eval(left); same = now === rest ? same + 1 : 0; rest = now; }
-  const log = await page.eval("(() => { const L = globalThis.__ccFrames; L.on = false; return { rows: L.rows, run: L.run }; })()");
-  const { startAt, swapAt } = log.run, longest = (rows) => Math.round(Math.max(0, ...rows.map((r) => r.ms)));
-  const did = (re) => log.rows.filter((r) => r.jobs?.some((k) => re.test(k)));
-  const bodies = did(/^body:/), skills = log.rows.filter((r) => r.t > swapAt && r.jobs);
+  for (let i = 0; i < 120 && rest > 0 && same < 12; i++) { await sleep(500); const now = await page.eval(left); same = now === rest ? same + 1 : 0; rest = now; }
+  await sleep(500);
+  const standTo = await pageNow(page);
+  // (3) สกิลครั้งแรก
+  const start = await classStart(page, jobId);
+  const skill = town ? null : await firstSkill(page, jobId);
+  const log = await page.eval("(() => { const L = globalThis.__ccFrames; L.on = false; return { rows: L.rows, acts: L.acts, run: L.run }; })()");
+  fs.writeFileSync(path.join(OUT, `${tag}-frames.json`), JSON.stringify(log));
+  return { ...sumChange(log, { walkFrom, walkTo: walkTo_, standTo }), skill: skill && sumSkill(log, skill), planned, left: rest, start };
+}
+/** เฟรมในช่วง [from, to] ของหน้า: ยาวสุด อันดับสอง จำนวนเกิน 50 ms และงานเตรียมที่ทำ */
+function span(rows, from, to) {
+  const some = rows.filter((r) => r.t >= from && r.t <= to), ms = some.map((r) => r.ms).sort((a, b) => b - a);
+  return { seconds: Math.round((to - from) / 100) / 10, frames: some.length, longestMs: Math.round(ms[0] ?? 0), secondMs: Math.round(ms[1] ?? 0), over50: ms.filter((x) => x > 50).length,
+    jobs: some.flatMap((r) => r.jobs ?? []).length, fightFrames: some.filter((r) => r.fight).length };
+}
+function sumChange({ rows, run }, { walkFrom, walkTo, standTo }) {
+  const { startAt, swapAt } = run, longest = (some) => Math.round(Math.max(0, ...some.map((r) => r.ms)));
+  const bodies = rows.filter((r) => r.jobs?.some((k) => k.startsWith("body:")));
   // เฟรมหลังงานหนึ่งชิ้นคือเฟรมที่การ์ดจออาจค้าง: ดูถัดไปอีก 5 เฟรม
-  const near = (some) => longest(some.flatMap((x) => { const at = log.rows.indexOf(x); return log.rows.slice(at, at + 6); }));
-  return { heldMs: Math.round(swapAt - startAt), swapFrameMs: longest(log.rows.filter((r) => r.t >= swapAt - 5 && r.t <= swapAt + 400)),
-    body: { keys: bodies.flatMap((r) => r.jobs), beforeConfirmMs: bodies.map((r) => Math.round(startAt - r.t)), beforeSwapMs: bodies.map((r) => Math.round(swapAt - r.t)), longestFrameMs: near(bodies) },
-    skills: { planned, left: rest, done: skills.flatMap((r) => r.jobs).length, underText: skills.filter((r) => r.text).length, longestFrameMs: near(skills), over50: log.rows.filter((r) => r.t > swapAt + 3000 && r.ms > 50).length } };
+  const near = (some) => longest(some.flatMap((x) => { const at = rows.indexOf(x); return rows.slice(at, at + 6); }));
+  const textEnd = rows.filter((r) => r.text).at(-1)?.t ?? swapAt;
+  const walked = rows.filter((r) => r.t >= textEnd && r.t <= walkTo);
+  const path_ = walked.slice(1).reduce((d, r, i) => d + Math.hypot(r.x - walked[i].x, r.y - walked[i].y), 0);
+  const slow = rows.filter((r) => r.t > walkTo && r.t <= standTo && r.jobs).map((r) => ({ jobs: r.jobs, ms: near([r]) })).sort((a, b) => b.ms - a.ms).slice(0, 5);
+  return { heldMs: Math.round(swapAt - startAt), swapFrameMs: longest(rows.filter((r) => r.t >= swapAt - 5 && r.t <= swapAt + 400)),
+    body: { keys: bodies.flatMap((r) => r.jobs), beforeSwapMs: bodies.map((r) => Math.round(swapAt - r.t)), longestFrameMs: near(bodies) },
+    skillsUnderText: rows.filter((r) => r.t > swapAt && r.t <= textEnd && r.jobs).length,
+    walk: { keyBeforeTextEndMs: Math.round(textEnd - walkFrom), pathPx: Math.round(path_), ...span(rows, textEnd, walkTo) },
+    stand: { ...span(rows, walkTo, standTo), slowest: slow } };
+}
+function sumSkill({ rows, acts }, { id, rankBefore, presses }) {
+  return { id, rankBefore, uses: presses.map((p) => ({ near: p.near, d: p.d, acts: acts.filter((a) => a.t >= p.at && a.t <= p.to).map((a) => a.moveId), ...span(rows, p.at, p.to) })) };
+}
+
+/** เริ่มอาชีพ (G5.92 G7.120): ของที่สวม หมวกในกระเป๋า ระดับสกิล แต้ม · kit null = โค้ดยังไม่มีตารางชุดอาชีพ */
+async function classStart(page, jobId) {
+  return page.eval(`(async () => { const items = await import("/@fs/${ROOT}/packages/shared/src/data/items.ts"); const sc = __upclass.scene, kit = items.CLASS_KITS?.[${JSON.stringify(jobId)}] ?? null;
+    const prefix = ${JSON.stringify(jobId === "mage" ? "mage541." : jobId + ".")}, ranks = __upclass.hotbar.ranks() ?? {};
+    return { kit, hat: items.CLASS_KIT_HATS?.[${JSON.stringify(jobId)}] ?? null, worn: Object.fromEntries(sc.equipped.map((e) => [e.slot, e.itemTypeId])), bag: [...sc.bag.values()].map((b) => b.itemTypeId),
+      learned: Object.entries(ranks).filter(([k, v]) => k.startsWith(prefix) && v > 0), points: globalThis.__ccGrowth?.skillPoints ?? null }; })()`);
+}
+/** จดผลแต้มสกิลล่าสุดจากเซิร์ฟเวอร์ (เริ่มก่อนกดยืนยัน) */
+const GROWTH_LOG = `(() => { __upclass.scene.link.on("changeJobResult", (e) => { if (e.ok) globalThis.__ccGrowth = { skillPoints: e.growth?.skillPoints }; }); return true; })()`;
+function checkStart(tag, job, st) {
+  if (!st.kit) return log(`ข้าม ${tag}-o: โค้ดชุดนี้ยังไม่มี CLASS_KITS (G7.120)`);
+  check(`${tag}-o`, `${job}: สวมชุดอาชีพครบ หมวกอยู่ในกระเป๋า ทุกสกิลเริ่ม 0 มี 5 แต้ม`,
+    st.kit.length === 4 && st.kit.every(([slot, id]) => st.worn[slot] === id) && st.bag.includes(st.hat) && !Object.values(st.worn).includes(st.hat) && st.learned.length === 0 && st.points === 5, st);
 }
 
 /**
@@ -516,6 +626,7 @@ async function meetUp(obs, page) {
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..").replace(/\\/g, "/");
 const PROFILE = args.includes("--profile");
+const PROFILE_MAP = opt("map", "meadow-01");
 const actorBr = await launch("actor");
 const obsBr = PROFILE ? undefined : await launch("observer");
 const page = actorBr.page, obs = obsBr?.page;
@@ -544,9 +655,9 @@ try {
   log(`class-change-live.mjs · ${CLIENT} · เซิร์ฟเวอร์ ${GAME_PORT} · ผลที่ ${OUT}`);
   const only = opt("only", "").split(",").filter(Boolean);
   const plan = [
-    { job: "warrior", where: "town-01" },
-    { job: "mage", where: "town-01", holdMs: 1500 },
-    { job: "archer", where: PROFILE ? "town-01" : "forest-stairs-01" },
+    { job: "warrior", where: PROFILE ? PROFILE_MAP : "town-01" },
+    { job: "mage", where: PROFILE ? PROFILE_MAP : "town-01", holdMs: 1500 },
+    { job: "archer", where: PROFILE ? PROFILE_MAP : "forest-stairs-01" },
   ].filter((p) => !only.length || only.includes(p.job));
   for (const [i, { job, where, holdMs = 0 }] of plan.entries()) {
     const tag = `${job}-${where === "town-01" ? "town" : "field"}`;
@@ -554,21 +665,29 @@ try {
       if (i > 0) { await page.send("Network.clearBrowserCookies").catch(() => {}); await page.send("Page.navigate", { url: "about:blank" }); await sleep(500); }
       const [entered] = await Promise.all([actorAt(job, where), observerAt(where)]);
       if (PROFILE) {
-        const m = (out[tag] = await timeChange(page, job, tag));
+        const town = where === "town-01", spot = town ? null : await quietSpot(page);
+        await page.eval(GROWTH_LOG);
+        const m = (out[tag] = { spot, ...(await timeChange(page, job, tag, town)) });
         check(`${tag}-j`, `${job}: เฟรมสลับไม่ค้างเกิน 100 ms`, m.swapFrameMs <= 100, { swapFrameMs: m.swapFrameMs, heldMs: m.heldMs });
         check(`${tag}-k`, `${job}: ตัวของอาชีพนี้อาชีพเดียววาดเตรียมก่อนสลับ`, m.body.keys.length > 0 && m.body.keys.every((k) => k.startsWith(`body:${job}`)) && m.body.beforeSwapMs.every((ms) => ms > 0), m.body);
-        check(`${tag}-l`, `${job}: เตรียมสกิลหลังข้อความจาง ไม่มีเฟรมค้างเกิน 100 ms`, m.skills.done > 0 && m.skills.underText === 0 && m.skills.longestFrameMs <= 100, m.skills);
+        check(`${tag}-m`, `${job}: เดินทันทีหลังข้อความจาง ไม่เตรียมสกิลระหว่างเดิน ไม่มีเฟรมเกิน 50 ms`, m.walk.keyBeforeTextEndMs > 0 && m.walk.seconds >= 3 && m.walk.pathPx >= 200 && m.walk.jobs === 0 && m.skillsUnderText === 0 && m.walk.over50 === 0, m.walk);
+        check(`${tag}-l`, `${job}: ยืนนิ่งแล้วเตรียมสกิลจนครบ ไม่มีเฟรมเกิน 100 ms`, m.planned > 0 && m.left === 0 && m.stand.jobs > 0 && m.stand.longestMs <= 100, { planned: m.planned, left: m.left, ...m.stand });
+        checkStart(tag, job, m.start);
+        if (m.skill) check(`${tag}-n`, `${job}: กดเลข 1 ใช้ ${m.skill.id} ครั้งแรก ออกท่า ไม่มีเฟรมเกิน 100 ms`, m.skill.uses[0].acts.includes(m.skill.id) && m.skill.uses[0].longestMs <= 100, m.skill);
         continue;
       }
       const met = await meetUp(obs, page);
       // ภาพอาชีพโหลดไว้ก่อนแล้วหรือยัง (Novice Lv 20 · เควสเปิด): ก่อนส่ง
       const pre = await page.eval(`({ asked: __upclass.scene.jobArtAsked, art: __upclass.scene.world.jobArtReady?.(${JSON.stringify(job)}) ?? null })`);
+      await page.eval(GROWTH_LOG);
       const r = await liveChange(page, obs, job, tag, holdMs);
+      const start = await classStart(page, job);
+      checkStart(tag, job, start);
       // ส่งซ้ำ requestId เดิม (repeated) → ไม่มีรอบแสงใหม่
       await page.eval(`__upclass.scene.link.sendChangeJob({ requestId: "cc-again-${tag}-${RUN}", jobId: ${JSON.stringify(job)} })`);
       await sleep(1500);
       const repeat = await page.eval(`({ answers: globalThis.__ccJobs, run: !!__upclass.scene.classWatch.run(__upclass.scene.link.sessionId) })`);
-      out[tag] = { entered, met, pre, ...r, repeat };
+      out[tag] = { entered, met, pre, ...r, start, repeat };
       const want = job === "archer" ? r.state.archer && !r.state.mage : job === "mage" ? r.state.mage && !r.state.archer : !r.state.archer && !r.state.mage;
       check(`${tag}-a`, `${job} (${where}): ไม่โหลดหน้าใหม่ (frameNavigated 0 · timeOrigin เดิม · เครื่องหมายยังอยู่)`, r.reload.navs === 0 && r.reload.sameOrigin && r.reload.mark === `mark-${RUN}`, r.reload);
       check(`${tag}-b`, `${job}: สถานะเป็นอาชีพใหม่ในฉากเดิม`, !r.state.novice && want && r.state.map === where, r.state);
