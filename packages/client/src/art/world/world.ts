@@ -121,6 +121,7 @@ import { itemWorldArt } from "../ui/item-art.ts";
 import { outfitReady } from "./outfit-layers.ts";
 import { NULL_CTX } from "./null-canvas.ts";
 import { boxOutside, outsideView, reachOf, type ViewRect } from "./player-reach.ts";
+import { drawFiltered, type LocalBox } from "./filter-plate.ts";
 
 /** (ลูกทีม ค รอบ 12) ภาพของตก V93 ที่โหลดแล้ว ตามรหัสไอเทม · ความสูงตัววุ้นเดิมของ loot.mjs ที่ s = 1 (y −18 ถึง 16) */
 const DROP_ART = new Map<string, HTMLImageElement>();
@@ -2101,23 +2102,30 @@ export class ArtWorld implements WorldRenderer {
     const frame = p.frame(now);
     ctx.save();
     if (p.disconnected) ctx.globalAlpha = 0.4;
+    // (G18.93) filter สีของตัว (ล้ม เลือดหมด สะดุ้ง) ผ่านแผ่นรองแผ่นเดียว (filter-plate.ts): ไม่ตั้ง ctx.filter ครอบชิ้นหลายร้อยชิ้น
+    //   กรอบแผ่น = ระยะเอื้อมของตัว (player-reach BODY_REACH รอบเท้า) · สกิลที่วาดกับตัวยังเล่น = ทั้งแคนวาส (ไม่ตัดแสงที่เอื้อมไกล)
+    const reach = reachOf({ self: false, levelUpAge: now - p.levelUpAt + SKY_START, strike: p.rig.strikeLive(now) });
+    const box = (x: number, y: number): LocalBox | undefined =>
+      reach && { left: x - reach.side, right: x + reach.side, top: y - reach.up, bottom: y + reach.down };
     const tilt = lifeTilt(p.life);
     if (tilt !== null) {
       // ท่าล้ม-ลุกชั่วคราว: เอียงภาพยืนที่อนุมัติแล้วรอบเท้า (ยังไม่มีภาพล้ม/ลุกของ Warrior · ขอ Codex แล้วใน v63 ข้อ P1)
+      let filter: string | undefined;
       if (p.life.kind === "down") {
         ctx.globalAlpha *= 1 - 0.35 * tilt;
-        ctx.filter = `grayscale(${0.8 * tilt})`;
+        filter = `grayscale(${0.8 * tilt})`;
       }
       ctx.translate(p.x, p.y);
       ctx.rotate(-p.facing * tilt * LIE_ANGLE);
-      p.draw(ctx, img, { type: "idle" }, now, 0, 0, calm);
+      drawFiltered(ctx, filter, box(0, 0), (c) => p.draw(c, img, { type: "idle" }, now, 0, 0, calm));
       ctx.restore();
       return;
     }
+    let filter: string | undefined;
     if (p.hp <= 0) {
       // ฉากยังไม่ส่งท่าล้ม (setLifePose): จางและเป็นสีเทาไว้ก่อน
       ctx.globalAlpha *= 0.45;
-      ctx.filter = "grayscale(1)";
+      filter = "grayscale(1)";
     }
     const hurt = p.hurt;
     const hurtAge = hurt ? now - hurt.time : Number.POSITIVE_INFINITY;
@@ -2129,10 +2137,10 @@ export class ArtWorld implements WorldRenderer {
       const dy = Math.sin(hurt.angle);
       ctx.translate(p.x + dx * nudge, p.y + dy * nudge);
       ctx.rotate(dx * bend * (CALM ? 0.045 : 0.145));
-      if (!CALM) ctx.filter = hurtAge < 0.038 ? "brightness(1.56)" : `sepia(${0.48 * bend}) saturate(1.6) hue-rotate(329deg)`;
-      p.draw(ctx, img, frame, now, 0, 0, calm);
+      if (!CALM) filter = hurtAge < 0.038 ? "brightness(1.56)" : `sepia(${0.48 * bend}) saturate(1.6) hue-rotate(329deg)`;
+      drawFiltered(ctx, filter, box(0, 0), (c) => p.draw(c, img, frame, now, 0, 0, calm));
     } else {
-      p.draw(ctx, img, frame, now, p.x, p.y, calm);
+      drawFiltered(ctx, filter, box(p.x, p.y), (c) => p.draw(c, img, frame, now, p.x, p.y, calm));
     }
     ctx.restore();
     if (hurt && hurtAge > 1) p.hurt = undefined;
