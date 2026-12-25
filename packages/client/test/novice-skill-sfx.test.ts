@@ -167,10 +167,11 @@ test("G5.87 world: Novice cues go through the switch, volume sliders and ?mute=1
   assert.doesNotMatch(world, /this\.hears\(p\)\) this\.cue\("sweep"/);
   assert.match(body("sweepCue"), /if \(p\.novice && this\.playNovice\(kind === "charge" \? "wind" : "cut", p\)\) return;\s*this\.cue\(kind, 0, false, "", p\);/);
   // โดน: มือใหม่ชุดใหม่ก่อน · อาชีพอื่นและชุด "now" = กฎ 47ms เดิม (ไม่แก้)
-  assert.match(world, /if \(this\.noviceHitSound\(attacker, run, now, m\)\) this\.lastImpactSound = now;\s*else if \(now - this\.lastImpactSound > \(this\.archer\.has\(attacker\.id\) \? \.14 : \.047\)\) \{/);
+  assert.match(world, /if \(this\.noviceHitSound\(attacker, cast!, spec\.actionId, now, m\)\) this\.lastImpactSound = now;\s*else if \(now - this\.lastImpactSound > \(this\.archer\.has\(attacker\.id\) \? \.14 : \.047\)\) \{/);
   const hit = body("noviceHitSound");
-  assert.match(hit, /if \(!attacker\.novice \|\| !a \|\| !noviceSfx\("hit"\)\) return false;/);
-  assert.match(hit, /if \(run && this\.ownsRun\(attacker, run\)\) return isNoviceStrike\(run\.def\);/, "โล่ผลัก: ไม่ซ้อนเสียงดาบโดน");
+  assert.match(hit, /if \(!attacker\.novice \|\| !cast\.skill \|\| !noviceSfx\("hit"\)\) return false;/);
+  // (G5.89) ท่าของผลโดนนี้ (hitCast) ไม่ใช่ท่าที่ทำอยู่
+  assert.match(hit, /if \(cast\.kind !== "sweep"\) \{\s*const def = [^\n]*\n\s*return !!def && isNoviceStrike\(def\);/, "โล่ผลัก: ไม่ซ้อนเสียงดาบโดน");
   // โล่ผลัก: strikeCue ใช้ชุดมือใหม่ก่อน · ชุด "now" หรือไฟล์ยังไม่มา = เสียงสังเคราะห์เดิม
   assert.match(body("strikeCue"), /^ {2}private strikeCue\([^\n]*\n\s*\/\/[^\n]*\n\s*if \(isNoviceStrike\(run\.def\) && noviceSfx\("impact"\) && this\.novicePushCue\(p, run, part\)\) return;/);
   assert.match(body("novicePushCue"), /Math\.min\(run\.hits\.length, NOVICE_HIT_MAX\)/);

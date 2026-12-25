@@ -188,6 +188,10 @@ export interface DamageSpec {
   broke?: boolean;
   /** (G6.10 แชมป์ เพิ่ม) โบนัสระหว่างสตันของฮิตนี้ (HitEvent.bonusPct) */
   bonusPct?: number;
+  /** (G5.89 แชมป์ เพิ่ม) ท่าที่ทำให้โดน (ActionEvent.moveId ของ HitEvent.actionId): ภาพผลโดนเป็นของท่านี้ ไม่ใช่ท่าที่ผู้โจมตีทำอยู่ตอนนี้ · ไม่มี = ท่าที่ทำอยู่ */
+  moveId?: string;
+  /** (G5.89 แชมป์ เพิ่ม) HitEvent.actionId: แยกการร่ายแต่ละครั้ง (นับเสียงโดนต่อการฟัน) */
+  actionId?: string;
   /** (G6.10 แชมป์ เพิ่ม) สตันที่เหลือ (ms) หลังฮิตนี้ = HitEvent.stunUntil - เวลาเซิร์ฟเวอร์ตอนได้ข้อความ */
   stunLeftMs?: number;
 }

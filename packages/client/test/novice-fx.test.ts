@@ -159,5 +159,7 @@ test("ต่อสายในเกม: อาชีพมาจากสถา
   assert.match(scene, /s\.setNovice\?\.\(!!mine\.novice\)/, "ตัวเรา");
   assert.match(scene, /if \(e\.moveId === NOVICE_BREATH\) \{[^}]*playBreath\?\.\(e\.actorId/, "ก่อนแยกว่าเป็นของเรา");
   const world = read("src/art/world/world.ts");
-  assert.match(world, /attacker\?\.novice && attacker\.action\?\.kind === "skill"/, "ประกายใบไม้เฉพาะสกิลของมือใหม่");
+  // (G5.89) ใบไม้ตัดสินจากท่าของผลโดนนั้นเอง (hit-cast.ts) ไม่ใช่ท่าที่ทำอยู่ตอนนี้
+  assert.match(world, /const leaf = look\?\.effect === "leaf";/, "ประกายใบไม้เฉพาะสกิลของมือใหม่");
+  assert.match(read("src/art/world/hit-cast.ts"), /effect: novice && cast\.skill \? "leaf" : cast\.kind/);
 });
