@@ -5,7 +5,7 @@
 import type { CollisionWorld } from "../rules/collision.ts";
 import type { Point } from "../rules/geometry.ts";
 import { canopyOf, crowdCell, openGround, reachFrom, type CrowdRules, type CrowdSite } from "./field-crowd.ts";
-import { packMembers, roadGapOf, type PackPlanInput, type PackRules } from "./field-packs.ts";
+import { packMembers, planPacks, roadGapOf, type Pack, type PackPlanInput, type PackRules } from "./field-packs.ts";
 import { MEADOW_PACKS } from "./meadow-packs.ts";
 import { MAIN_QUEST_DATA, MAIN_QUEST_GOALS, MAIN_QUEST_POINTS, MAIN_QUEST_SITES } from "./main-quests.ts";
 import { MEADOW_ROADS } from "./meadow-roads.ts";
@@ -221,6 +221,58 @@ export function meadowPackInput(world: CollisionWorld): PackPlanInput {
     levelAt: memberLevel,
     needs: meadowQuestNeeds(),
   };
+}
+
+/**
+ * (G6.97 แชมป์ ทีม H 25 ธ.ค. 2026) ฝูงแรกจากประตูหมู่บ้าน (p25 สไลม์ Lv 2–4 มีจุดเควส m7 m8 m9 m30) สูงกว่าผู้เล่นใหม่ที่มาถึงตอน Lv 1
+ * สลับที่กับสไลม์ Lv 1–2 (p31 มีจุดเควส m1 m28 m29): สองกลุ่มแลกจุดยืนกัน (จุดที่ตัววางเลือกแล้ว ผ่านกติกาที่วาง ถนน และระยะห่างทุกข้อ)
+ * รหัส ชนิด เลเวลทุกตัวเดิม · ที่ใกล้ประตูมีที่ยืนแค่ 5 จุด (วง 300 px ไม่มีที่ว่างเพิ่ม) p31 มี 6 ตัว: stay ยืนที่เดิมแล้วอยู่กลุ่ม a แทน
+ * (ตัวที่อยู่ต่อต้องเป็นจุดเดิม m… ที่เลเวลห่างกลุ่มไม่เกิน 2 · ตัวใหม่ x… ต้องเลเวลเท่ากลุ่ม)
+ */
+export interface PackSwap {
+  a: string;
+  b: string;
+  /** ตัวของกลุ่ม b ที่ยืนที่เดิมและย้ายไปอยู่กลุ่ม a (ให้จำนวนตัวเท่าจุดยืน) */
+  stay?: readonly string[];
+}
+export const MEADOW_PACK_SWAPS: readonly PackSwap[] = [{ a: "p25", b: "p31", stay: ["m1"] }];
+
+/**
+ * (G6.97) แลกจุดยืนของกลุ่มตาม swaps · ลำดับกลุ่ม รหัสกลุ่ม ชนิดและเลเวลกลุ่มเดิม · กลางกลุ่มคิดใหม่แบบตัววาง (ค่าเฉลี่ยปัดเศษ)
+ * ใส่ near = ตัวเลเวลต่ำยืนจุดที่ใกล้ near ก่อน (เลเวลเท่ากันตามลำดับเดิม) · ไม่ใส่ = ตามลำดับในรายการ
+ */
+export function swapPackPlaces(packs: readonly Pack[], swaps: readonly PackSwap[], near?: Point): Pack[] {
+  const fill = <T extends { level: number }>(who: readonly T[], spots: readonly Point[]) => {
+    const order = near ? [...spots].sort((p, q) => Math.hypot(p.x - near.x, p.y - near.y) - Math.hypot(q.x - near.x, q.y - near.y)) : spots;
+    const ranked = near ? who.map((m, i) => ({ m, i })).sort((p, q) => p.m.level - q.m.level || p.i - q.i).map((r) => r.m) : who;
+    const at = new Map(ranked.map((m, i) => [m, order[i]!]));
+    return who.map((m) => ({ ...m, x: at.get(m)!.x, y: at.get(m)!.y }));
+  };
+  const centre = (members: readonly Point[]) => ({
+    x: Math.round(members.reduce((t, m) => t + m.x, 0) / members.length),
+    y: Math.round(members.reduce((t, m) => t + m.y, 0) / members.length),
+  });
+  let out: Pack[] = packs.map((p) => ({ ...p, members: p.members.map((m) => ({ ...m })) }));
+  for (const s of swaps) {
+    const A = out.find((p) => p.id === s.a);
+    const B = out.find((p) => p.id === s.b);
+    if (!A || !B) throw new Error(`ไม่มีกลุ่ม ${s.a} หรือ ${s.b}`);
+    const stay = B.members.filter((m) => s.stay?.includes(m.id));
+    if (stay.length !== (s.stay?.length ?? 0)) throw new Error(`กลุ่ม ${s.b} ไม่มี ${s.stay?.join(" ")}`);
+    const goes = B.members.filter((m) => !stay.includes(m));
+    if (goes.length !== A.members.length) throw new Error(`${s.a} ${A.members.length} ตัว แต่ที่ยืนของ ${s.b} มี ${goes.length} จุด`);
+    const atB = [...fill(A.members, goes), ...stay];
+    const atA = fill(goes, A.members);
+    const nextA: Pack = { ...A, ...centre(atB), members: atB };
+    const nextB: Pack = { ...B, ...centre(atA), members: atA };
+    out = out.map((p) => (p === A ? nextA : p === B ? nextB : p));
+  }
+  return out;
+}
+
+/** กลุ่มทุ่งใบอ่อนทั้งหมด: ตัววางกลุ่ม (field-packs.ts) แล้วแลกที่ตาม MEADOW_PACK_SWAPS · tools/meadow-crowd-plan.mts และการทดสอบใช้ตัวนี้ */
+export function planMeadowPacks(world: CollisionWorld): Pack[] {
+  return swapPackPlaces(planPacks(meadowPackInput(world)), MEADOW_PACK_SWAPS, meadowStart());
 }
 
 // (G6.92) รายการกลุ่มอยู่ใน meadow-packs.ts (ข้อมูลล้วน ไคลเอนต์ใช้ได้โดยไม่ต้องโหลดถนนและตัววาง)

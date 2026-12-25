@@ -171,12 +171,13 @@ export const MEADOW_PACKS: readonly Pack[] = [
     { id: "x94", key: "puffcap", level: 3, x: 5040, y: 2760 },
     { id: "m3", key: "sprout-bun", level: 3, x: 5040, y: 3080 },
   ] },
-  { id: "p25", key: "leaf-slime", level: 3, x: 5660, y: 3140, members: [
-    { id: "m8", key: "leaf-slime", level: 3, x: 5640, y: 3200 },
-    { id: "m9", key: "leaf-slime", level: 4, x: 5640, y: 3100 },
-    { id: "m7", key: "leaf-slime", level: 2, x: 5540, y: 3180 },
-    { id: "m30", key: "leaf-slime", level: 2, x: 5740, y: 3160 },
-    { id: "x95", key: "leaf-slime", level: 3, x: 5740, y: 3060 },
+  { id: "p25", key: "leaf-slime", level: 3, x: 6333, y: 3793, members: [
+    { id: "m8", key: "leaf-slime", level: 3, x: 6360, y: 3760 },
+    { id: "m9", key: "leaf-slime", level: 4, x: 6460, y: 3780 },
+    { id: "m7", key: "leaf-slime", level: 2, x: 6280, y: 3700 },
+    { id: "m30", key: "leaf-slime", level: 2, x: 6300, y: 3840 },
+    { id: "x95", key: "leaf-slime", level: 3, x: 6400, y: 3860 },
+    { id: "m1", key: "leaf-slime", level: 1, x: 6200, y: 3820 },
   ] },
   { id: "p26", key: "leaf-slime", level: 4, x: 6633, y: 2920, members: [
     { id: "x96", key: "leaf-slime", level: 4, x: 6680, y: 2880 },
@@ -212,13 +213,12 @@ export const MEADOW_PACKS: readonly Pack[] = [
     { id: "x118", key: "sprout-bun", level: 5, x: 2860, y: 3820 },
     { id: "x119", key: "sprout-bun", level: 5, x: 2860, y: 3720 },
   ] },
-  { id: "p31", key: "leaf-slime", level: 2, x: 6333, y: 3793, members: [
-    { id: "x120", key: "leaf-slime", level: 2, x: 6360, y: 3760 },
-    { id: "m28", key: "leaf-slime", level: 1, x: 6280, y: 3700 },
-    { id: "m29", key: "leaf-slime", level: 1, x: 6300, y: 3840 },
-    { id: "x121", key: "leaf-slime", level: 2, x: 6400, y: 3860 },
-    { id: "x122", key: "leaf-slime", level: 2, x: 6460, y: 3780 },
-    { id: "m1", key: "leaf-slime", level: 1, x: 6200, y: 3820 },
+  { id: "p31", key: "leaf-slime", level: 2, x: 5660, y: 3140, members: [
+    { id: "x120", key: "leaf-slime", level: 2, x: 5740, y: 3160 },
+    { id: "m28", key: "leaf-slime", level: 1, x: 5640, y: 3200 },
+    { id: "m29", key: "leaf-slime", level: 1, x: 5540, y: 3180 },
+    { id: "x121", key: "leaf-slime", level: 2, x: 5640, y: 3100 },
+    { id: "x122", key: "leaf-slime", level: 2, x: 5740, y: 3060 },
   ] },
   { id: "p32", key: "leaf-slime", level: 4, x: 7167, y: 3840, members: [
     { id: "x123", key: "leaf-slime", level: 4, x: 7200, y: 3880 },
@@ -229,6 +229,7 @@ export const MEADOW_PACKS: readonly Pack[] = [
 // กลุ่ม 32 · มอน 157 (จุดเดิม 32 + ใหม่ 125) · ขนาดกลุ่ม 3 ตัว×1 4 ตัว×6 5 ตัว×20 6 ตัว×5 · เพดาน 170
 // ศูนย์กลางถึงกลุ่มที่ใกล้สุด p10 385 p50 521 p90 835 สูงสุด 979 · ในกลุ่มถึงตัวที่ใกล้สุด ต่ำสุด 100 p50 100 สูงสุด 108
 // ห่างขอบถนนต่ำสุด 121 · ใกล้ประตูหมู่บ้านที่สุด 624
+// สลับที่ p25↔p31 (m1 อยู่ที่เดิม) · กลุ่มใกล้ประตูหมู่บ้าน: p31 leaf-slime Lv 1/2 ที่ 687 · p25 leaf-slime Lv 1/2/3/4 ที่ 833 · p24 puffcap Lv 2/3 ที่ 986
 // ตามชนิด: acorn-beetle Lv10×5, acorn-beetle Lv6×1, acorn-beetle Lv7×9, acorn-beetle Lv8×9, acorn-beetle Lv9×13, leaf-slime Lv1×3, leaf-slime Lv2×5, leaf-slime Lv3×2, leaf-slime Lv4×10, pebble-crab Lv4×1, pebble-crab Lv5×1, pebble-crab Lv6×13, pebble-crab Lv7×3, pebble-crab Lv8×6, puffcap Lv2×1, puffcap Lv3×8, puffcap Lv4×6, puffcap Lv5×1, rookie-goblin Lv10×20, rookie-goblin Lv11×15, rookie-goblin Lv12×1, rookie-goblin Lv8×5, rookie-goblin Lv9×8, sprout-bun Lv3×1, sprout-bun Lv4×1, sprout-bun Lv5×5, sprout-bun Lv6×4
 
 /** (G6.92) ตำแหน่งที่วางจริงของจุดเควสหลัก m1–m32 (ย้ายเข้ากลุ่มแล้ว · ค่า x y ใน MAIN_QUEST_SITES เป็นจุดเดิมของ Codex)
