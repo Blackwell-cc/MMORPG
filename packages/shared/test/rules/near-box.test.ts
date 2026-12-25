@@ -45,6 +45,6 @@ test("the server boxes and the corner counter use this one module, with the new 
   assert.match(server, /screenHalf: NEAR_BOX\.screenHalf/);
   assert.match(server, /add: NEAR_BOX\.add/);
   assert.match(server, /drop: NEAR_BOX\.drop/);
-  assert.match(read("client/src/scenes/FieldScene.ts"), /monsters: state && mine \? countNear\(mine, this\.mapSize\(\), state\.monsters\) : 0/);
+  assert.match(read("client/src/scenes/FieldScene.ts"), /monsters: state && mine && !this\.town \? countNear\(mine, this\.mapSize\(\), state\.monsters\) : 0/);
   assert.match(read("client/src/logic/text-th.ts"), /· มอนใกล้ตัว \$\{monsters\} ·/);
 });

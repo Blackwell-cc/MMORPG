@@ -3,6 +3,8 @@ import { trialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import { spellTimeOf } from "@upclass/shared/rules/attack-speed.ts";
 import type { HitEvent } from "@upclass/shared";
 import { ForestView, retryForestSheets } from "./forest-view.ts";
+import { TownDummyView } from "./town-dummy-view.ts";
+import { TOWN_DUMMY } from "@upclass/shared/data/town-dummy.ts";
 import { lastSheetBytesAt } from "./sheet-fetch.ts";
 import { lastDecodeBytesAt, sharedBitmapDecoder } from "./bitmap-decode.ts";
 import { NeighbourPreload, type NeighbourGate } from "./neighbour-preload.ts";
@@ -866,7 +868,7 @@ export class ArtWorld implements WorldRenderer {
   createMonster(init: { id: string; typeId: string }): MonsterSprite {
     // (G6.23) มอนทุ่งใบอ่อน 5 ชนิด = rig ของ Codex · สไลม์ (และชนิดที่ไม่รู้จัก) = ภาพสไลม์เดิมที่อนุมัติแล้ว
     const key = youngleafKey(init.typeId);
-    const view = init.typeId.startsWith("hollow.") ? new ForestView(init.id,init.typeId) : key && key !== "leaf-slime" ? new YoungleafView(init.id, init.typeId, YOUNGLEAF_LOOKS[key]) : new SlimeView(init.id, init.typeId);
+    const view = init.typeId === TOWN_DUMMY.typeId ? new TownDummyView(init.id, init.typeId) : init.typeId.startsWith("hollow.") ? new ForestView(init.id,init.typeId) : key && key !== "leaf-slime" ? new YoungleafView(init.id, init.typeId, YOUNGLEAF_LOOKS[key]) : new SlimeView(init.id, init.typeId);
     this.monsters.set(init.id, view);
     return {
       setPosition: (x, y) => view.moveTo(x, y, nowS()),

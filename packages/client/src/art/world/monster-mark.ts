@@ -1,4 +1,5 @@
 import { MONSTER_TYPES, type MonsterTypeDef } from "@upclass/shared/data/slime.ts";
+import { TOWN_DUMMY } from "@upclass/shared/data/town-dummy.ts";
 import { levelGapColor } from "../../logic/level-color.ts";
 
 type Element = NonNullable<MonsterTypeDef["element"]>;
@@ -15,7 +16,7 @@ const images = new Map<Element, HTMLImageElement>();
 /** (G6.77) level = เลเวลจริงของตัวนั้นจากเซิร์ฟเวอร์ (จุดเควสหลักตั้งต่างจากเลเวลของชนิด) · ไม่มี = เลเวลของชนิด */
 export function monsterCaption(typeId: string, actual?: number): string {
   const def = MONSTER_TYPES[typeId];
-  if (!def) return "";
+  if (!def) return typeId === TOWN_DUMMY.typeId ? TOWN_DUMMY.name : "";
   const lv = actual || def.level;
   const level = lv ? `Lv. ${lv}` : "";
   return [level, def.name].filter(Boolean).join("  ");

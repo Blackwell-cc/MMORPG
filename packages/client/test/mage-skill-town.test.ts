@@ -24,15 +24,17 @@ test("the Mage window opens for a Mage in town and in the field", () => {
   assert.doesNotMatch(method(scene, "isMageClass()"), /this\.town/);
 });
 
-test("learning and dragging to the bar work in town, casting stays in the field", () => {
+test("learning and dragging to the bar work in town, casting stays in the field and at the town dummy", () => {
   const scene = src("scenes/FieldScene.ts");
   const open = method(scene, "toggleMage541()");
   assert.match(open, /learn:ranks=>this\.growthReq\.requestLearn\(ranks\)/);
   assert.match(open, /beginSkillDrag:\(id,event\)=>this\.hud\.beginSkillDrag\?\.\(id,event\)/);
-  assert.match(open, /canCast:!this\.town/);
-  assert.match(open, /if \(!this\.town\) this\.releaseRanged\(\);/);
+  assert.match(open, /canCast:!this\.peaceful/);
+  assert.match(open, /if \(!this\.peaceful\) this\.releaseRanged\(\);/);
   assert.match(method(scene, "castMage541("), /if \(!this\.isMage541\(\)\) return/);
-  assert.match(method(scene, "rangedPlayer()"), /!this\.town/);
+  assert.match(method(scene, "rangedPlayer()"), /!this\.peaceful/);
+  // (G3.12) เมืองยังไม่มีการร่าย ยกเว้นยืนใกล้หุ่นวัดดาเมจ
+  assert.match(scene, /get peaceful\(\): boolean \{ return this\.town && !this\.atDummy; \}/);
   assert.match(src("scenes/mage-541-picker.ts"), /cast\.hidden=options\.canCast===false;/);
 });
 

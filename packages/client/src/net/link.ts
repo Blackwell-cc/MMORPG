@@ -76,6 +76,8 @@ export interface LinkEvents {
   mageBolt: (e: import("@upclass/shared").MageBoltEvent) => void;
   /** (G18.69) จุดเกิดมอนทั้งแมพ (คำตอบของ requestMonsterSites) */
   monsterSites: (e: import("@upclass/shared").MonsterSitesEvent) => void;
+  /** (G3.12) ผลรอบตีหุ่นวัดดาเมจของเราเอง */
+  dummyMeter: (e: import("@upclass/shared/data/town-dummy.ts").DummyRound) => void;
   hit: (e: HitEvent) => void;
   reward: (e: RewardEvent) => void;
   pickupResult: (e: PickupResult) => void;

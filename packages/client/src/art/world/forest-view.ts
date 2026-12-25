@@ -30,7 +30,7 @@ export function retryForestSheets():number{
   }
   return n;
 }
-function sheetOf(url:string){
+export function sheetOf(url:string){
   let atlas=sheets.get(url);
   // (G9.77) โหลดผ่าน fetch นับไบต์ให้จอโหลดเปลี่ยนแมพ (sheet-fetch.ts) · แผ่นละครั้งเดียวต่อหน้า
   if(!atlas){atlas=new Image();sheets.set(url,atlas);loadSheetImage(atlas,url)}

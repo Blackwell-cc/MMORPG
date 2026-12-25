@@ -170,7 +170,7 @@ function maxWarriorHp(level: number, seat: GrowthSeat) {
   return seatCombatStats(seat, level).maxHp;
 }
 
-interface PlayerRuntime {
+export interface PlayerRuntime {
   currentMove?: string;
   /** (G18.73 step 2) มอนที่ตีล่าสุดและนับว่ายังล็อกอยู่ถึงเมื่อไร (ผลฮิตของมอนตัวนั้นส่งถึงเสมอ) */
   aim?: { id: string; until: number };
@@ -306,7 +306,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   /** เวลาเซิร์ฟเวอร์ล่าสุดที่ห้องใช้ตัดสิน */
   now = 0;
   rng: Rng = Math.random;
-  private cfg: FieldRoomConfig = currentFieldRoomConfig();
+  // (G3.12) protected ที่นี่และด้านล่าง: หุ่นวัดดาเมจในเมือง (../town/dummy-bout.ts) ใช้กติกาตีชุดนี้ทั้งชุด
+  protected cfg: FieldRoomConfig = currentFieldRoomConfig();
   /** (G18.69) สวิตช์ nearMonsters เปิด: ใครได้รับมอนตัวไหน (rooms/near-monsters.ts) · ปิด = ไม่มี ทุกคนได้ครบเหมือนเดิม */
   private near?: NearMonsters;
   /** (G18.73) สวิตช์ UPCLASS_OWNER_FIELDS: ช่องส่วนตัวส่งเฉพาะเจ้าของ (rooms/own-fields.ts) · ปิด = ไม่ทำอะไร */
@@ -318,11 +319,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   get collision(): CollisionWorld {
     return this.cfg.collision;
   }
-  private readonly runtimes = new Map<string, PlayerRuntime>();
+  protected readonly runtimes = new Map<string, PlayerRuntime>();
   private readonly grovePush = new WeakMap<PlayerRuntime,{start:number;x:number;y:number;distance:number}>();
   private readonly monsterSlow = new WeakMap<PlayerRuntime,{until:number;factor:number}>();
   private readonly fractured = new WeakMap<MonsterBrain, { spawn: number; until: number }>();
-  private readonly monsterBrains = new Map<string, MonsterBrain>();
+  protected readonly monsterBrains = new Map<string, MonsterBrain>();
   private pendingHits: PendingHit[] = [];
   private actionSeq = 0;
   /** (G9.92) นำหน้า actionId 4 ตัว: รหัสท่าไม่ซ้ำข้ามห้อง (ผู้เล่นวาร์ปไปมาได้หลายห้อง) */
@@ -332,7 +333,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private readonly spawnedDrops = new Set<string>();
   private readonly visibleDrops = new Set<string>();
   /** จุดเชื่อมแมพ: เดินเข้าวงแล้วได้ตั๋วย้ายห้อง (ระบบของลูกทีม ข) */
-  private exits!: LinkWatcher;
+  protected exits!: LinkWatcher;
   /** คำขอเก็บของที่ยังรอระบบบันทึก (ห้องถัดไปรอให้เสร็จก่อนโหลดกระเป๋า) */
   private readonly pickupWork = new PendingWork();
   /** งานบันทึกของผู้เล่นที่ออกไปแล้วแต่ยังไม่เสร็จ (ปิดห้องต้องรอ) */
@@ -1142,7 +1143,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     return Math.max(rt.actionEndsAt, rt.skillReadyAt.get(trialMageCooldownId(msg.skillId ?? WARRIOR_SKILL1.moveId)) ?? 0);
   }
 
-  private flushBuffered(rt: PlayerRuntime) {
+  protected flushBuffered(rt: PlayerRuntime) {
     const msg = rt.buffered;
     if (!msg) return;
     if (rt.state.hp <= 0 || rt.state.disconnected) {
@@ -1350,7 +1351,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     return true;
   }
 
-  private resolveDueHits() {
+  protected resolveDueHits() {
     if (this.pendingHits.length === 0) return;
     const due: PendingHit[] = [];
     const later: PendingHit[] = [];
@@ -2348,7 +2349,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     return { mapId: this.fieldLayout.id, sites };
   }
 
-  private updatePlayer(rt: PlayerRuntime, dt: number) {
+  protected updatePlayer(rt: PlayerRuntime, dt: number) {
     const p = rt.state;
     if (p.hp <= 0) {
       rt.thrust = null;
@@ -2762,7 +2763,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   }
 
   /** ผลฮิตบนมอน · ฆ่า = ทุกคนที่ยังเห็นมอนตัวนั้น (มอนใกล้ตัวเปิด: อยู่ในมุมมอง · ปิด: ทุกคนมีมอนในสถานะ จึงได้ทุกคน) */
-  private sendMonsterHit(rt: PlayerRuntime, m: MonsterBrain, hit: HitEvent): void {
+  protected sendMonsterHit(rt: PlayerRuntime, m: MonsterBrain, hit: HitEvent): void {
     const near = this.near;
     if (hit.killed && !near) {
       this.broadcast(S2C.hit, hit);
