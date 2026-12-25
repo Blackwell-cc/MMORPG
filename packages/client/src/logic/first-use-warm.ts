@@ -48,6 +48,8 @@ export class WarmQueue<T> {
   private readonly rows: Row<T>[] = [];
   private readonly keys = new Set<string>();
   readonly stat: WarmStat = { done: 0, errors: 0, mainMs: 0, worstMs: 0, worstKey: "", failed: [] };
+  /** (G18.80 รอบ 3) งานที่ทำตามลำดับ: ชื่อ เวลาบนเธรดหลัก (ms) · frameMs = เฟรมถัดไปยาวเท่าไร (การ์ดจอสร้างงานวาดใหม่ = ยาว) ตัวขับใส่ให้ */
+  readonly runs: { key: string; ms: number; frameMs?: number }[] = [];
 
   /** เพิ่มงาน (ชื่อที่เคยเพิ่มแล้วข้าม) · คืนจำนวนที่เพิ่มจริง */
   add(jobs: Iterable<WarmJob<T>>): number {
@@ -100,6 +102,7 @@ export class WarmQueue<T> {
         this.fail(row.job.key);
       }
       const ms = clock() - s0;
+      if (this.runs.length < 600) this.runs.push({ key: row.job.key, ms: Math.round(ms * 10) / 10 });
       row.done = true;
       this.stat.done++;
       this.stat.mainMs = Math.round((this.stat.mainMs + ms) * 10) / 10;

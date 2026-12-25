@@ -170,3 +170,78 @@ test("เสียงหน้าต่าง: ช่วงเงียบตา
   const drv = readFileSync(new URL("../src/art/first-use-warm.ts", import.meta.url), "utf8");
   assert.match(drv, /hush: \(\) => hushWindowSounds\(\d+\)/);
 });
+
+test("(รอบ 2) แผนที่และปาร์ตี้ของฉาก: เปิด ค้าง ปิดด้วยตัวปิดของฉาก · ไม่มีตัวเปิด = ข้าม · เปิดไม่ขึ้นไม่ปิด", () => {
+  const h = fakeHud();
+  const calls: string[] = [];
+  const open = { map: false, party: false };
+  const win = (k: "map" | "party", works = true) => ({
+    open: () => { calls.push(`open:${k}`); if (works) open[k] = true; },
+    close: () => { calls.push(`close:${k}`); open[k] = false; },
+    isOpen: () => open[k],
+  });
+  let extra: Record<string, ReturnType<typeof win>> = {};
+  const w = new WindowWarm({ ...h.deps, extra: () => extra });
+  extra = { map: win("map"), party: win("party") };
+  w.plan("warrior");
+  run(w, 100);
+  assert.deepEqual(h.presses, ["bag", "bag", "skills", "skills"]);
+  assert.deepEqual(calls, ["open:map", "close:map", "open:party", "close:party"]);
+  assert.deepEqual(w.log.map((l) => [l.action, l.opened]), [["bag", true], ["skills", true], ["map", true], ["party", true]]);
+  assert.equal(w.done, true);
+  assert.equal(h.hushed, 8, "เงียบก่อนเปิดและปิดทุกครั้ง ทั้งสี่หน้าต่าง");
+
+  const h2 = fakeHud();
+  const c2: string[] = [];
+  const dead = { open: () => c2.push("open"), close: () => c2.push("close"), isOpen: () => false };
+  const w2 = new WindowWarm({ ...h2.deps, extra: () => ({ party: dead }) });
+  w2.plan("mage");
+  run(w2, 60);
+  assert.deepEqual(c2, ["open"], "เปิดไม่ขึ้น (เช่นไม่มีเซิร์ฟเวอร์ปาร์ตี้) = ไม่ปิด");
+  assert.deepEqual(h2.presses, ["bag", "bag"]);
+
+  const h3 = fakeHud();
+  const w3 = new WindowWarm(h3.deps);
+  w3.plan("warrior");
+  run(w3, 60);
+  assert.deepEqual(w3.log.map((l) => l.action), ["bag", "skills"], "ฉากไม่ส่งหน้าต่าง = กระเป๋ากับสกิลเท่านั้น");
+});
+
+test("(รอบ 2) แผนที่เปิดค้างจากผู้เล่น = รอ ไม่แตะ · จอโหลดหายตอนแผนที่เปิด = ปิดคืน", () => {
+  const h = fakeHud();
+  let mapOpen = true;
+  const map = { open: () => { mapOpen = true; }, close: () => { mapOpen = false; }, isOpen: () => mapOpen };
+  const w = new WindowWarm({ ...h.deps, extra: () => ({ map }) });
+  w.plan("warrior");
+  run(w, 5);
+  assert.deepEqual(h.presses, [], "หน้าต่างของฉากเปิดอยู่ = รอ");
+  mapOpen = false;
+  run(w, 2 * (WINDOW_HOLD_FRAMES + 1) + 1);
+  assert.equal(mapOpen, true, "ถึงคิวแผนที่ เปิดอยู่");
+  w.frame(false);
+  assert.equal(mapOpen, false);
+  assert.equal(w.stopped, "cover");
+});
+
+test("(รอบ 2) ฉากส่งแผนที่และปาร์ตี้ทางเดียวกับปุ่ม · ปาร์ตี้เฉพาะเมื่อส่งข้อความปาร์ตี้ได้", () => {
+  const scene = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
+  assert.match(scene, /this\.firstUse\?\.setWindows\?\.\(\{\s*map: \{ open: \(\) => this\.onHudMenu\("map"\)/);
+  assert.match(scene, /open: \(\) => \{ if \(this\.link\.sendParty && !this\.party\.windowOpen\) this\.party\.toggleWindow\(\); \}/);
+});
+
+test("(รอบ 2) โหมด under: จอโหลดโปร่งนิดหนึ่งเฉพาะตอนเปิดแผนที่ (ชั้นเบลอถูกบังแล้วไม่วาด) · ปิดแผนที่แล้วทึบคืน", () => {
+  const h = fakeHud();
+  let mapOpen = false;
+  const map = { open: () => { mapOpen = true; }, close: () => { mapOpen = false; }, isOpen: () => mapOpen };
+  const w = new WindowWarm({ ...h.deps, extra: () => ({ map }) });
+  w.plan("warrior");
+  const seen: [string | undefined, boolean][] = [];
+  for (let i = 0; i < 60 && !w.done; i++) {
+    const before = h.thin.length;
+    w.frame(true);
+    if (h.thin.length > before) seen.push([w.phase.action, h.thin.at(-1)!]);
+  }
+  assert.ok(seen.some(([p, on]) => p === "map" && on), JSON.stringify(seen));
+  assert.ok(!seen.some(([p, on]) => p !== "map" && on), JSON.stringify(seen));
+  assert.equal(h.thin.at(-1), false);
+});
