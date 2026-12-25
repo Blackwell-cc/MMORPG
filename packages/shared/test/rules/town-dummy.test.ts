@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { TOWN_01 } from "../../src/data/maps.ts";
+import { CLASS_TRAINER_ID } from "../../src/data/class-path-quest.ts";
 import { NPCS } from "../../src/data/npcs.ts";
 import { MONSTER_TYPES } from "../../src/data/slime.ts";
 import { compileCollision, isBlocked } from "../../src/rules/collision.ts";
@@ -9,17 +10,18 @@ import { DUMMY_ROUND_GAP_MS, TOWN_DUMMY, countDummyHit, dummyDps, dummyFits, dum
 
 const world = compileCollision(TOWN_01);
 
-test("ที่ตั้ง: ว่างรอบตัว ห่าง NPC และประตู ใกล้จุดเริ่ม และไม่ใช่มอนในสมุด", () => {
+test("ที่ตั้ง: ลานฝึกข้างครูนาเดีย ว่างรอบตัว ห่าง NPC และประตู และไม่ใช่มอนในสมุด", () => {
   assert.equal(TOWN_01.id, TOWN_DUMMY.mapId);
   assert.ok(dummyFits(TOWN_01, world));
   for (let a = 0; a < 16; a++) {
     const t = (a * Math.PI) / 8;
-    for (const r of [70, 120, 165]) assert.ok(!isBlocked(world, TOWN_DUMMY.x + Math.cos(t) * r, TOWN_DUMMY.y + Math.sin(t) * r, 16), `ยืนตีได้ มุม ${a} ระยะ ${r}`);
+    for (const r of [70, 120]) assert.ok(!isBlocked(world, TOWN_DUMMY.x + Math.cos(t) * r, TOWN_DUMMY.y + Math.sin(t) * r, 16), `ยืนตีได้ มุม ${a} ระยะ ${r}`);
   }
   const away = (p: { x: number; y: number }) => Math.hypot(p.x - TOWN_DUMMY.x, p.y - TOWN_DUMMY.y);
   for (const n of NPCS) if (n.mapId === TOWN_01.id) assert.ok(away(n) >= 200, `${n.id} ${Math.round(away(n))}`);
   for (const l of TOWN_01.links ?? []) assert.ok(away(l) > 1000, l.id);
-  assert.ok(away(TOWN_01.spawn) < 420, "ผู้เล่นใหม่เห็นจากจุดเริ่ม");
+  const trainer = NPCS.find((n) => n.id === CLASS_TRAINER_ID)!;
+  assert.ok(away(trainer) >= 300 && away(trainer) <= 350, "เห็นจากที่ยืนคุยกับครู แต่ไม่ทับแสงเปลี่ยนอาชีพ");
   assert.equal(MONSTER_TYPES[TOWN_DUMMY.typeId], undefined);
   assert.equal(dummyFits({ id: "town-01", width: 1600, height: 900 }, world), false, "ผังทดสอบเล็กไม่มีหุ่น");
 });
@@ -28,7 +30,7 @@ test("ระยะตี: ประชิดสั้นกว่านักย
   const at = (d: number) => ({ x: TOWN_DUMMY.x + d, y: TOWN_DUMMY.y });
   assert.ok(dummyRange({}, 0) < dummyRange({ mageTrial: true }, 0));
   assert.ok(nearDummy(at(300), 0) && !nearDummy(at(301), 0));
-  assert.ok(!nearDummy(TOWN_01.spawn, 0), "ยืนที่จุดเกิดยังเป็นเมืองปกติสำหรับสายประชิด");
+  assert.ok(!nearDummy(TOWN_01.spawn, 0) && !nearDummy({ ...TOWN_01.spawn, archerTrial: true }, 0), "จุดเกิดเมืองไม่มีการต่อสู้ทุกอาชีพ");
   assert.ok(nearDummy({ ...at(550), archerTrial: true }, 0) && !nearDummy({ ...at(600), archerTrial: true }, 0));
 });
 

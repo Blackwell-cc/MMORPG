@@ -129,6 +129,31 @@ for (const job of ["novice", "warrior", "archer", "mage"] as const) {
   });
 }
 
+test("เปลี่ยนอาชีพกับครูข้างหุ่นแล้วตีต่อได้ทันที ด้วยท่าของอาชีพใหม่", () => {
+  for (const job of ["warrior", "archer", "mage"] as const) {
+    const g = bout("novice");
+    g.attack();
+    g.run(2000);
+    const before = g.hits().length;
+    assert.ok(before > 0);
+    // ช่องที่ changeFirstClass เขียนลงผู้เล่นคนเดิม (growth/change-job.ts)
+    g.growth.jobId = job;
+    g.st.novice = false;
+    g.st.mageTrial = job === "mage";
+    g.st.archerTrial = job === "archer";
+    g.growth.configureTrial(g.st.mageTrial || g.st.archerTrial, g.st.archerTrial);
+    g.growth.mp = g.growth.maxMp = 500;
+    g.attack();
+    g.run(2000);
+    const basic = g.hits().length;
+    assert.ok(basic > before, `${job} ตีปกติ`);
+    g.attack(SKILLS[job].find((id) => !NO_DAMAGE.has(id) && !trialMageAttack(id, 1)?.support)!);
+    g.run(4000);
+    assert.ok(g.hits().length > basic, `${job} สกิล`);
+    assert.deepEqual(g.refused(), [], job);
+  }
+});
+
 test("นับรอบ: รวม แรงสุด ต่อวินาที · หยุดเกิน 5 วินาทีเริ่มรอบใหม่ · คำขอเดิมไม่นับซ้ำ", () => {
   const g = bout("warrior");
   const id = g.attack();

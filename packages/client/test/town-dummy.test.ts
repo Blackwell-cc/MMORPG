@@ -3,13 +3,39 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { TOWN_DUMMY, countDummyHit } from "@upclass/shared/data/town-dummy.ts";
+import { TOWN_01 } from "@upclass/shared/data/maps.ts";
 import { NPC_BY_ID, npcsOnMap } from "@upclass/shared/data/npcs.ts";
+import { PLAYER } from "@upclass/shared/data/player.ts";
+import { compileCollision } from "@upclass/shared/rules/collision.ts";
+import { RouteGrid, findRoute, type RoutePoint } from "../src/logic/route.ts";
 import { dummyClickCounts, dummyMeterView } from "../src/logic/dummy-meter.ts";
 import { TownDummyView, dummySway } from "../src/art/world/town-dummy-view.ts";
 import { monsterCaption, monsterLevelCaption, monsterNameColor } from "../src/art/world/monster-mark.ts";
 import { LEVEL_GAP_BASE } from "../src/logic/level-color.ts";
 
 const src = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
+
+test("ที่ตั้งไม่ขวางทางเดิน: เส้นทางระหว่างจุดเกิด คน และประตูทุกคู่ในเมืองห่างหุ่นเกิน 100", () => {
+  const grid = new RouteGrid(compileCollision(TOWN_01), { radius: PLAYER.bodyRadius });
+  const stops: RoutePoint[] = [TOWN_01.spawn, ...npcsOnMap(TOWN_01.id).map((n) => ({ x: n.x, y: n.y + 60 })), ...(TOWN_01.links ?? []).map((l) => l.arrive)];
+  const gap = (a: RoutePoint, b: RoutePoint) => {
+    const dx = b.x - a.x, dy = b.y - a.y, len = dx * dx + dy * dy;
+    const t = len ? Math.max(0, Math.min(1, ((TOWN_DUMMY.x - a.x) * dx + (TOWN_DUMMY.y - a.y) * dy) / len)) : 0;
+    return Math.hypot(TOWN_DUMMY.x - a.x - t * dx, TOWN_DUMMY.y - a.y - t * dy);
+  };
+  let routes = 0;
+  for (const from of stops) for (const to of stops) {
+    const path = from === to ? undefined : findRoute(grid, from, to);
+    if (!path) continue;
+    routes++;
+    let prev = from;
+    for (const p of path) {
+      assert.ok(gap(prev, p) > 100, `${from.x},${from.y} ไป ${to.x},${to.y} ห่างหุ่น ${Math.round(gap(prev, p))}`);
+      prev = p;
+    }
+  }
+  assert.ok(routes > 200, `${routes} เส้นทาง`);
+});
 
 test("กรอบผล: รวม ต่อวินาที แรงสุด จากห้อง · เกิน 5 วินาทีบอกว่าจบรอบและคงผลเดิมไว้", () => {
   assert.equal(dummyMeterView(undefined, 0), undefined, "ยังไม่ตี = ไม่มีกรอบ");
