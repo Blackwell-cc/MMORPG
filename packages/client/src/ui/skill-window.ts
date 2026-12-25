@@ -400,8 +400,10 @@ export class SkillWindow {
 
   /** สลับผังที่แสดง: ซ่อนช่องและหัวแถวของอีกผัง เปลี่ยนชื่อหน้าต่าง เลือกท่าแรกของผัง */
   private showTree(tree: SkillTreeId): void {
-    // (G9.100) เปิดก่อนห้องบอกผัง = ผังที่แสดงขอไอคอนตอนนี้ (หน้าต่างเปิดอยู่: เริ่มทันที)
-    this.askTree(tree);
+    // (G9.100) เปิดก่อนห้องบอกผัง = ผังที่แสดงขอไอคอนตอนนี้ (ไอคอนบนจอเริ่มทันที)
+    // (G9.100 ต่อ · แชมป์ ทีม E วัดจริง 25 ธ.ค.) ขอเฉพาะเมื่อหน้าต่างเปิดอยู่: ตัวสร้างเรียก render() ตอนหน้าต่างยังซ่อน
+    // (ซ่อนที่ root ไม่ใช่ frame) และยังไม่รู้ผัง (= warrior) · เดิม Novice จึงโหลดไอคอน Warrior 13 ภาพ 476 kB ระหว่างจอโหลด
+    if (this.opened) this.askTree(tree);
     if (this.shownTree === tree) return;
     this.shownTree = tree;
     const novice = tree === "novice";
