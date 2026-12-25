@@ -114,7 +114,7 @@ import { MainQuestControl } from "./main-quest-control.ts";
 import { ClassPathControl } from "../logic/class-path-control.ts";
 import { ClassPathPage } from "../ui/class-path-page.ts";
 import { classPaths } from "../logic/class-path.ts";
-import { ClassChangeWatch, classKitGears, jobKeyOf, type ClassRun } from "../logic/class-change.ts";
+import { ClassChangeWatch, classGear, classKitGears, jobKeyOf, type ClassRun, type JobKey } from "../logic/class-change.ts";
 import { ClassChangeTitle } from "../art/world/class-change-title.ts";
 import { NOVICE } from "@upclass/shared/data/novice.ts";
 import { CLASS_CHOICE_LEVEL } from "../logic/novice-choice.ts";
@@ -512,6 +512,8 @@ export class FieldScene extends Phaser.Scene {
   private jobArtAsked = false;
   /** (G5.91) ชุดบนตัวเราค้างเป็นชุดเดิมอยู่ (รอจังหวะสลับ) */
   private gearHeld = false;
+  /** (G5.91) อาชีพที่เพิ่งเปลี่ยนสดในหน้านี้: ภาพสกิลเตรียมเงียบ ๆ หลังข้อความจาง */
+  private liveClass: JobKey | undefined;
   /** (G10.63) ยา HP หมดแล้วบอกให้ขายของที่โทบี้ แล้วซื้อยาที่พริม */
   private readonly potionHint = new PotionHint();
   /** (G15.35) กรอบมอนบนกลางจอ */
@@ -1217,6 +1219,7 @@ export class FieldScene extends Phaser.Scene {
     this.firstUse?.setActive(this.restOpen);
     // (G9.100) ของที่จอโหลดไม่รอ (แผ่นหมวกเมื่อไม่มีใครในแมพสวม) เริ่มเมื่อจอปิดและภาพที่ปล่อยแล้วไหลได้
     setCoverUp(coverUp);
+    this.warmClassArt(!coverUp && picturesFree && !this.lineCalm.fighting(now));
     // (G9.80) เสียงจริงโหลดหลังจอแรกเปิด · (G9.80 ต่อ) พร้อมภาพแผนที่ทั้งแมพ (ต้องใช้เสียงก่อนนั้น cue() เริ่มเอง)
     if (picturesFree && !this.soundsStarted) {
       this.soundsStarted = true;
@@ -1548,7 +1551,7 @@ export class FieldScene extends Phaser.Scene {
     const s = this.self.sprite;
     // (G5.91) ตัวเราเพิ่งเปลี่ยนอาชีพ: หน้าตาเดิม (รวมของที่สวมเดิม) จนแสงสว่างสุดและภาพของอาชีพครบ · สลับ = onClassSwap
     const look = this.classWatch.observe(sid, jobKeyOf(mine), lookOf(mine, undefined), nowS,
-      (job) => this.world.jobArtReady?.(job, this.activeGear()) ?? true, (run) => this.onClassSwap(run));
+      (job) => this.classBodyReady(job, this.activeGear()), (run) => this.onClassSwap(run));
     // ชุดของตัวเรามาจากกระเป๋า (ไม่ใช่สถานะ): พ้นช่วงค้างแล้วตั้งชุดที่สวมจริงครั้งเดียว ในเฟรมเดียวกับที่หน้าตาเปลี่ยน
     if (this.classWatch.holding(sid, nowS)) this.gearHeld = true;
     else if (this.gearHeld) {
@@ -1583,6 +1586,26 @@ export class FieldScene extends Phaser.Scene {
     return !!me?.novice && (me.level >= NOVICE.changeLevel || !!this.classPath?.open);
   }
 
+  /** (G5.91) ภาพของอาชีพนี้กับของที่สวมครบ และตัวของอาชีพวาดนอกจอไว้แล้วหนึ่งครั้ง (เฟรมที่สลับชุดจึงไม่ค้าง) */
+  private classBodyReady(job: JobKey, gear: ReturnType<FieldScene["activeGear"]>): boolean {
+    if (!(this.world.jobArtReady?.(job, gear) ?? true)) return false;
+    const me = this.link.sessionId ? this.link.state?.players?.get(this.link.sessionId) : undefined;
+    return this.firstUse?.bodyReady?.(job, { gear, starterOutfit: !!me?.starterOutfit, ...(me?.appearance ? { appearance: me.appearance } : {}) }) ?? true;
+  }
+
+  /**
+   * (G5.91) เตรียมภาพของการเปลี่ยนอาชีพสดทีละชิ้น · free = ไม่มีจอโหลด ภาพของแมพครบ ไม่ได้สู้
+   * ก่อนยืนยัน: ตัวของอาชีพที่เปิดดูอยู่ (อาชีพเดียว) · หลังข้อความจางหมด: ภาพสกิลของอาชีพใหม่
+   */
+  private warmClassArt(free: boolean): void {
+    const sid = this.link.sessionId;
+    const me = sid ? this.link.state?.players?.get(sid) : undefined;
+    const run = !!sid && !!this.classWatch.run(sid);
+    const looking = this.classPathPage?.looking ?? this.novicePanel?.looking;
+    if (free && looking && me?.novice && !run) this.classBodyReady(looking, classGear(looking, this.activeGear()));
+    this.firstUse?.quietSkills?.(this.liveClass, free && !!this.liveClass && !run && !this.classTitle?.visible);
+  }
+
   /** (G5.91) ขอเปลี่ยนอาชีพ (ทั้งสองหน้าต่าง): กระเป๋าใหม่ถึงก่อนสถานะอาชีพ ชุดบนตัวจึงค้างตั้งแต่ส่ง */
   private sendClassChange(jobId: import("@upclass/shared/data/novice.ts").FirstClass): boolean {
     const sent = this.link.sendChangeJob?.({ requestId: this.newRequestId(), jobId }) ?? false;
@@ -1596,6 +1619,7 @@ export class FieldScene extends Phaser.Scene {
    */
   private onClassSwap(run: ClassRun<ClassLook>): void {
     this.classWatch.settle();
+    this.liveClass = run.to;
     this.world.playSound?.("levelUp");
     const path = classPaths({ warrior: WARRIOR_PATH, archer: ARCHER_PATH }).find((c) => c.id === run.to);
     if (path) this.classTitle?.show(run.to, path.name, path.english, performance.now() / 1000);

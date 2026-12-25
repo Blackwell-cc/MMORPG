@@ -69,6 +69,16 @@ export class WarmQueue<T> {
     return this.keys.has(key);
   }
 
+  /** (G5.91) งานชื่อนี้ทำแล้ว (รวมที่พัง) */
+  isDone(key: string): boolean {
+    return this.rows.some((r) => r.done && r.job.key === key);
+  }
+
+  /** (G5.91) มีงานที่พร้อมทำในกลุ่มที่เลือกไหม */
+  hasReady(pick: (key: string) => boolean): boolean {
+    return this.rows.some((r) => !r.done && pick(r.job.key) && this.isReady(r));
+  }
+
   /** งานที่ยังไม่ได้ทำ (รวมที่ของยังไม่พร้อม) */
   pending(): number {
     return this.rows.length - this.stat.done;
@@ -88,14 +98,15 @@ export class WarmQueue<T> {
    * (G18.80 รอบ 3) ชิ้นที่สองขึ้นไปในเฟรมต้องเป็นแบบรอบวาดเดียวกับชิ้นแรก (ข้ามชิ้นอื่นไว้เฟรมหน้า ลำดับเดิม)
    * ทำงานที่พร้อมตามลำดับ ไม่เกิน maxJobs ชิ้นและไม่เกิน budgetMs (ทำอย่างน้อย 1 ชิ้นถ้ามีที่พร้อม)
    * clock = เวลา ms (performance.now) · คืนจำนวนชิ้นที่ทำ
+   * (G5.91) pick = ทำเฉพาะงานที่เลือก (เตรียมหลังจอเปิด: quiet-warm.ts) · ไม่ใส่ = ทุกงาน
    */
-  step(stage: T, clock: () => number, budgetMs = WARM_FRAME_MS, maxJobs = WARM_FRAME_JOBS): number {
+  step(stage: T, clock: () => number, budgetMs = WARM_FRAME_MS, maxJobs = WARM_FRAME_JOBS, pick?: (key: string) => boolean): number {
     const t0 = clock();
     let ran = 0;
     let pass: string | undefined;
     for (const row of this.rows) {
       if (ran >= maxJobs || (ran > 0 && clock() - t0 >= budgetMs)) break;
-      if (row.done || (ran > 0 && (pass === "alone" || (row.job.pass ?? "normal") !== pass)) || !this.isReady(row)) continue;
+      if (row.done || (pick && !pick(row.job.key)) || (ran > 0 && (pass === "alone" || (row.job.pass ?? "normal") !== pass)) || !this.isReady(row)) continue;
       pass = row.job.pass ?? "normal";
       const s0 = clock();
       try {

@@ -624,6 +624,13 @@ export interface FirstUseWarmer {
   items(): { done: number; total: number };
   /** จอโหลดขึ้นอยู่และของในจอครบ = ทำงานได้ · ปิด = หยุดทันที (ไม่วาดหลังจอเปิด) */
   setActive(on: boolean): void;
+  /**
+   * (G5.91) วาดตัวของอาชีพที่กำลังจะเปลี่ยนหนึ่งครั้งบนแคนวาสที่ไม่แสดง ก่อนจังหวะสลับชุด (gear = ของที่จะสวมจริง)
+   * เรียกทุกเฟรมที่ต้องการ (หน้าเลือกอาชีพเปิดอยู่ · แสงกำลังรอ) · true = วาดแล้วหรือไม่ต้องรอ · ภาพต้องโหลดครบก่อน (jobArtReady)
+   */
+  bodyReady?(jobId: string, look: { gear: import("../logic/warrior-look.ts").WornGear; appearance?: string; starterOutfit?: boolean }): boolean;
+  /** (G5.91) หลังเปลี่ยนอาชีพสด: เตรียมภาพสกิลของอาชีพใหม่ทีละชิ้นบนแคนวาสที่ไม่แสดง · on = ตอนนี้ว่าง (ไม่สู้ ไม่มีจอโหลด) */
+  quietSkills?(jobId: string | undefined, on: boolean): void;
   /** (G18.82 รอบ 2) หน้าต่างของฉากที่เปิดใต้จอโหลดแรกได้ (แผนที่ ปาร์ตี้) · ไม่ส่ง = ไม่เตรียม */
   setWindows?(windows: Partial<Record<"map" | "party" | "panel" | "hotbar", { open(): void; close(): void; isOpen(): boolean }>>): void;
   destroy?(): void;

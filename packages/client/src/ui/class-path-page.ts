@@ -142,6 +142,11 @@ export class ClassPathPage extends CareerDialog<PathClass> {
   }
 
   /** แผนผังภาพที่เปิดอยู่ */
+  /** (G5.91) อาชีพที่เปิดดูอยู่ตอนนี้ (ฉากวาดตัวของอาชีพนี้เตรียมไว้ก่อนกดยืนยัน) */
+  get looking(): FirstClass | undefined {
+    return this.picked?.id;
+  }
+
   private get career() {
     return Object.values(this.careers).find((c) => c.isOpen);
   }

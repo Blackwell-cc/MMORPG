@@ -73,6 +73,34 @@ const action = (actorId: string, moveId: string, actionId: string, targetId: str
   actionId, actorId, actorKind: "player", moveId, startedAt, resolvesAt: startedAt + resolveMs, targetId,
 });
 
+// ---------- ตัวของอาชีพ (G5.91) ----------
+
+/** หน้าตาของตัวเราหลังเปลี่ยนอาชีพ: ของที่สวม (บิตของ lookBits) หัว และชุดเริ่มต้น */
+export interface BodyLook {
+  bits: number;
+  appearance?: string;
+  starterOutfit?: boolean;
+}
+
+/**
+ * ตัวละครยืนของอาชีพหนึ่งพร้อมของที่จะสวมจริง วาดด้วยตัววาดเดียวกับ world.drawWarrior
+ * เปลี่ยนอาชีพสด: เฟรมที่สลับชุดเป็นครั้งแรกที่ตัวของ Archer/Mage ถูกวาด (ภาพขึ้นการ์ดจอ ชุดผ้าที่เตรียมครั้งแรก)
+ */
+export function bodyJob(cls: "warrior" | "archer" | "mage", img: WorldImages, look: BodyLook, calm: boolean): Job {
+  const heroId = `warm:body:${cls}`;
+  const art = cls === "archer" ? new ArcherArt() : cls === "mage" ? new MageArt() : undefined;
+  art?.set(heroId, true);
+  const hero = new WarriorView(heroId, true);
+  hero.setGear(look.bits);
+  hero.starterOutfit = look.starterOutfit === true;
+  hero.look.set(look.appearance || undefined);
+  return job(`body:${cls}`, (st) => {
+    hero.moveTo(0, 30, st.now);
+    if (art) art.draw(st.ctx, img, hero, st.now, calm, new Map());
+    else hero.draw(st.ctx, img, hero.frame(st.now), st.now, hero.x, hero.y, calm);
+  }, () => (art?.ready() ?? true) && !hero.look.loading);
+}
+
 // ---------- Archer ----------
 
 /**

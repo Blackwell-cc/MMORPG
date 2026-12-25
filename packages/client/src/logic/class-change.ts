@@ -60,6 +60,19 @@ export function classKitGears(data: Readonly<Record<string, unknown>> = ITEM_DAT
   return Object.values(ITEM_DATA.CLASS_ARMS).map((id) => ({ "right-hand": id }));
 }
 
+/**
+ * ของที่จะอยู่บนตัวหลังเปลี่ยนเป็นอาชีพนี้ (ใช้วาดตัวเตรียมไว้ก่อนอย่างเดียว): ชุดอาชีพทับของที่สวมอยู่
+ * ยังไม่มี CLASS_KITS = อาวุธใน CLASS_ARMS มือรองว่าง (เซิร์ฟเวอร์ย้ายดาบและโล่เริ่มต้นเข้ากระเป๋า) · ไม่มีแถว = ของเดิม
+ */
+export function classGear(job: JobKey, worn: WornGear, data: Readonly<Record<string, unknown>> = ITEM_DATA): WornGear {
+  const kits = Reflect.get(data, "CLASS_KITS") as Readonly<Record<string, readonly (readonly [string, string])[]>> | undefined;
+  if (kits) return { ...worn, ...Object.fromEntries(kits[job] ?? []) };
+  const arm = ITEM_DATA.CLASS_ARMS[job];
+  if (!arm) return worn;
+  const { "left-hand": _off, ...rest } = worn;
+  return { ...rest, "right-hand": arm };
+}
+
 /** สถานะแสงสำหรับตัววาด: rise 0–1 ลำแสงลง · hold = ค้างรอภาพ · after = วินาทีหลังสลับ (ยังไม่สลับ = undefined) */
 export interface ClassFxView {
   to: JobKey;

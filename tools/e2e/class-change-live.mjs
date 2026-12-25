@@ -8,8 +8,11 @@
 //       e ผู้สังเกตเห็นแสง · f ส่งซ้ำ (repeated) ไม่เล่นซ้ำ · g (ตัวแรก) โหลดหน้าแล้วกลับเข้าไม่มีแสง · error ในหน้าเว็บ
 //       h ชุดและอาวุธบนตัวไม่เปลี่ยนก่อนจังหวะสลับ เปลี่ยนครั้งเดียวในเฟรมสลับ ตรงกับของที่สวมในกระเป๋า (บันทึกทุกเฟรม) · i เดินได้ระหว่างข้อความ
 //       Mage: จำลองภาพยังไม่ครบ 1.5 วินาทีหลังแสงเริ่ม = แสงค้างรอ ชุดเดิม
+// สองโหมด (หัวหน้าสั่ง 26 ธ.ค.): ปกติ = ตรวจ a–i พร้อมภาพและผู้สังเกต (อัดจออยู่ ตัวเลขเวลาเฟรมใช้ไม่ได้)
+//       --profile = วัดอย่างเดียว เบราว์เซอร์เดียว ในเมือง ไม่อัดจอ ไม่ถ่ายภาพ: j เฟรมสลับ · k วาดตัวเตรียมก่อนสลับ · l เตรียมสกิลหลังข้อความจาง + <ชื่อ>.cpuprofile
+//       อาชีพเดียวต่อครั้ง = --only warrior (หรือ mage archer) · เซิร์ฟเวอร์ --start-map town-01 ไม่ต้องเดินเข้าเมืองก่อน
 // ใช้: node tools/e2e/class-change-live.mjs --client http://localhost:5231 --port 2735 --out <โฟลเดอร์> [--only mage,archer] [--profile]
-// เซิร์ฟเวอร์ทดสอบชุดเดียวกับ step-back-check.mjs (--level-for ทด=20 --start-map forest-stairs-01 UPCLASS_ACCOUNTS=1 UPCLASS_NOVICE_ENTRY=1 UPCLASS_TRIAL_CLASSES=0)
+// เซิร์ฟเวอร์ทดสอบชุดเดียวกับ step-back-check.mjs (--level-for ทด=20 --start-map town-01 UPCLASS_ACCOUNTS=1 UPCLASS_NOVICE_ENTRY=1 UPCLASS_TRIAL_CLASSES=0)
 // บัญชีและรหัสผ่านสร้างใหม่ทุกรอบในเซฟทดสอบ (ทิ้งได้) · เงียบ (--mute-audio ?mute=1) · โปรไฟล์ Chrome ใน temp ของเครื่อง ลบเมื่อจบ · ห้ามพอร์ตเกมจริง
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -404,10 +407,6 @@ async function liveChange(page, obs, jobId, tag, holdMs) {
   await page.eval(traceJs(holdMs));
   const cast = await startCast(page), obsCast = await startCast(obs);
   await sleep(300);
-  // --profile: CPU profile ของตัวเราตั้งแต่ก่อนกดยืนยัน (หาว่าเฟรมสลับหนักที่อะไร)
-  const profile = args.includes("--profile");
-  let profileAt = 0;
-  if (profile) { await page.send("Profiler.enable"); await page.send("Profiler.setSamplingInterval", { interval: 500 }); await page.send("Profiler.start"); profileAt = await page.eval("performance.now()"); }
   const confirmText = await clickEl(page, "dialog[open] button.cp-go", "ปุ่มยืนยัน");
   if (confirmText !== "ยืนยัน") throw new Error(`ปุ่มสุดท้ายไม่ใช่ยืนยัน: ${confirmText}`);
   const swapped = await waitFor("สลับชุด", async () => {
@@ -425,7 +424,6 @@ async function liveChange(page, obs, jobId, tag, holdMs) {
   await page.send("Input.dispatchKeyEvent", { type: "keyUp", code: "KeyA", key: "a", windowsVirtualKeyCode: 65 });
   await sleep(2400);
   await cast.stop(); await obsCast.stop();
-  if (profile) { const { profile: prof } = await page.send("Profiler.stop", {}, 60_000); fs.writeFileSync(path.join(OUT, `${tag}.cpuprofile`), JSON.stringify({ profileAt, ...prof })); }
   const trace = await page.eval("(() => { const T = globalThis.__ccTrace; T.on = false; T.restore?.(); return { rows: T.rows, run: T.run, error: T.error ?? null }; })()");
   const at = (t) => origin0 / 1000 + t;
   const { startAt, swapAt } = trace.run;
@@ -456,6 +454,43 @@ async function liveChange(page, obs, jobId, tag, holdMs) {
     job: await page.eval("globalThis.__ccJob && { ok: __ccJob.ok, repeated: !!__ccJob.repeated }"), reload: { navs: page.navs - navs0, sameOrigin: origin0 === origin1, mark }, state: p, hud, observer, files, castFrames: [cast.frames.length, obsCast.frames.length], trace: trace.rows };
 }
 
+/** (--profile) ความยาวทุกเฟรม + งานวาดเตรียมที่เพิ่งทำในเฟรมนั้น + ข้อความอยู่ไหม · เบา ไม่อ่านกล่องข้อความ */
+const FRAME_LOG = `(() => { const sc = __upclass.scene, k = sc.link.sessionId, runs = globalThis.__upclassFirstUse.runs; const L = (globalThis.__ccFrames = { rows: [], run: null, on: true });
+  let last = performance.now(), n = runs.length;
+  const tick = () => { if (!L.on) return; requestAnimationFrame(tick); const t = performance.now(), r = sc.classWatch.run(k);
+    if (r) L.run = { startAt: r.startAt * 1000, swapAt: r.swapAt === undefined ? null : r.swapAt * 1000 };
+    const row = { t, ms: t - last, text: !!sc.classTitle?.visible }; if (runs.length > n) { row.jobs = runs.slice(n).map((x) => x.key); n = runs.length; } L.rows.push(row); last = t; };
+  requestAnimationFrame(tick); return true; })()`;
+
+/** (--profile) เปลี่ยนอาชีพหนึ่งครั้งโดยไม่อัดจอ: เฟรมสลับ ตัวที่วาดเตรียม และสกิลที่เตรียมหลังข้อความจาง */
+async function timeChange(page, jobId, tag) {
+  await page.eval(FRAME_LOG);
+  await openChoose(page, jobId);
+  await page.send("Profiler.enable");
+  await page.send("Profiler.setSamplingInterval", { interval: 1000 });
+  await page.send("Profiler.start");
+  const profileAt = await page.eval("performance.now()");
+  await clickEl(page, "dialog[open] button.cp-go", "ปุ่มยืนยัน");
+  await waitFor("สลับชุด", () => page.eval("!!globalThis.__ccFrames.run?.swapAt || undefined"), 15_000, 100);
+  await sleep(1200);
+  const { profile } = await page.send("Profiler.stop", {}, 60_000);
+  fs.writeFileSync(path.join(OUT, `${tag}.cpuprofile`), JSON.stringify({ profileAt, ...profile }));
+  await sleep(2000);
+  const left = "globalThis.__upclassQuietWarm.skillsLeft()";
+  const planned = await waitFor("เริ่มเตรียมสกิล", () => page.eval(`${left} || undefined`), 8_000, 100).catch(() => 0);
+  let rest = planned, same = 0;
+  for (let i = 0; i < 60 && rest > 0 && same < 6; i++) { await sleep(500); const now = await page.eval(left); same = now === rest ? same + 1 : 0; rest = now; }
+  const log = await page.eval("(() => { const L = globalThis.__ccFrames; L.on = false; return { rows: L.rows, run: L.run }; })()");
+  const { startAt, swapAt } = log.run, longest = (rows) => Math.round(Math.max(0, ...rows.map((r) => r.ms)));
+  const did = (re) => log.rows.filter((r) => r.jobs?.some((k) => re.test(k)));
+  const bodies = did(/^body:/), skills = log.rows.filter((r) => r.t > swapAt && r.jobs);
+  // เฟรมหลังงานหนึ่งชิ้นคือเฟรมที่การ์ดจออาจค้าง: ดูถัดไปอีก 5 เฟรม
+  const near = (some) => longest(some.flatMap((x) => { const at = log.rows.indexOf(x); return log.rows.slice(at, at + 6); }));
+  return { heldMs: Math.round(swapAt - startAt), swapFrameMs: longest(log.rows.filter((r) => r.t >= swapAt - 5 && r.t <= swapAt + 400)),
+    body: { keys: bodies.flatMap((r) => r.jobs), beforeConfirmMs: bodies.map((r) => Math.round(startAt - r.t)), beforeSwapMs: bodies.map((r) => Math.round(swapAt - r.t)), longestFrameMs: near(bodies) },
+    skills: { planned, left: rest, done: skills.flatMap((r) => r.jobs).length, underText: skills.filter((r) => r.text).length, longestFrameMs: near(skills), over50: log.rows.filter((r) => r.t > swapAt + 3000 && r.ms > 50).length } };
+}
+
 /**
  * ผู้สังเกตจดทุกรอบแสงที่เห็นของคนอื่น (ดูต่อเนื่อง ไม่พลาดรอบสั้น)
  * ระหว่างเปลี่ยนแมพ รายชื่อผู้เล่นของห้องใหม่ยังไม่มา: ข้ามเฟรมนั้น แล้วดูเฟรมถัดไปต่อ (จองเฟรมถัดไปก่อนเสมอ)
@@ -480,35 +515,51 @@ async function meetUp(obs, page) {
 }
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..").replace(/\\/g, "/");
+const PROFILE = args.includes("--profile");
 const actorBr = await launch("actor");
-const obsBr = await launch("observer");
-const page = actorBr.page, obs = obsBr.page;
+const obsBr = PROFILE ? undefined : await launch("observer");
+const page = actorBr.page, obs = obsBr?.page;
 watchNav(page);
-const out = { run: RUN, client: CLIENT, port: GAME_PORT };
+const out = { run: RUN, client: CLIENT, port: GAME_PORT, mode: PROFILE ? "profile" : "check" };
+/** ผู้สังเกต: Novice อีกตัว ยืนรอในแมพที่ทดสอบ (เข้าเกมครั้งแรกครั้งเดียว) */
+async function observerAt(where) {
+  if (!obs) return;
+  out.observer ??= await newNovice(obs, `cco${RUN}`, PASS, `ทดดู${RUN.slice(-3)}`);
+  await travelTo(obs, where);
+  await obs.eval(OBS_WATCH);
+  log(`ผู้สังเกตถึง ${where}`);
+}
+/** ตัวทดสอบ: บัญชีใหม่ → คุยกับครู → แมพที่ทดสอบ */
+async function actorAt(job, where) {
+  const entered = await newNovice(page, `cc${job[0]}${RUN}`, PASS, `ทด${job[0]}${RUN.slice(-3)}`);
+  if (!entered.novice) throw new Error("ตัวละครใหม่ไม่ใช่ Novice");
+  await meetTrainer(page);
+  if (where !== "town-01") { await page.key("Escape", "Escape", 27); await sleep(500); await page.eval("(__upclass.scene.talk?.close?.(), true)"); }
+  await travelTo(page, where);
+  await until(page, "ตัวทดสอบพร้อม");
+  log(`ตัวทดสอบ ${job} ถึง ${where}`);
+  return entered;
+}
 try {
   log(`class-change-live.mjs · ${CLIENT} · เซิร์ฟเวอร์ ${GAME_PORT} · ผลที่ ${OUT}`);
-  // ผู้สังเกต: Novice อีกตัว ยืนในเมืองก่อน
-  out.observer = await newNovice(obs, `cco${RUN}`, PASS, `ทดดู${RUN.slice(-3)}`);
-  await travelTo(obs, "town-01");
-  await obs.eval(OBS_WATCH);
-  log(`ผู้สังเกตถึงเมือง ${JSON.stringify(await obs.read(readyJs))}`);
   const only = opt("only", "").split(",").filter(Boolean);
   const plan = [
     { job: "warrior", where: "town-01" },
-    { job: "mage", where: "town-01", holdMs: args.includes("--profile") ? 0 : 1500 },
-    { job: "archer", where: "forest-stairs-01" },
+    { job: "mage", where: "town-01", holdMs: 1500 },
+    { job: "archer", where: PROFILE ? "town-01" : "forest-stairs-01" },
   ].filter((p) => !only.length || only.includes(p.job));
   for (const [i, { job, where, holdMs = 0 }] of plan.entries()) {
     const tag = `${job}-${where === "town-01" ? "town" : "field"}`;
     try {
       if (i > 0) { await page.send("Network.clearBrowserCookies").catch(() => {}); await page.send("Page.navigate", { url: "about:blank" }); await sleep(500); }
-      const entered = await newNovice(page, `cc${job[0]}${RUN}`, PASS, `ทด${job[0]}${RUN.slice(-3)}`);
-      if (!entered.novice) throw new Error("ตัวละครใหม่ไม่ใช่ Novice");
-      await meetTrainer(page);
-      if (where !== "town-01") { await page.key("Escape", "Escape", 27); await sleep(500); await page.eval("(__upclass.scene.talk?.close?.(), true)"); }
-      await travelTo(page, where);
-      if ((await obs.read(readyJs))?.map !== where) { await travelTo(obs, where); await obs.eval(OBS_WATCH); }
-      await until(page, "ตัวทดสอบพร้อม");
+      const [entered] = await Promise.all([actorAt(job, where), observerAt(where)]);
+      if (PROFILE) {
+        const m = (out[tag] = await timeChange(page, job, tag));
+        check(`${tag}-j`, `${job}: เฟรมสลับไม่ค้างเกิน 100 ms`, m.swapFrameMs <= 100, { swapFrameMs: m.swapFrameMs, heldMs: m.heldMs });
+        check(`${tag}-k`, `${job}: ตัวของอาชีพนี้อาชีพเดียววาดเตรียมก่อนสลับ`, m.body.keys.length > 0 && m.body.keys.every((k) => k.startsWith(`body:${job}`)) && m.body.beforeSwapMs.every((ms) => ms > 0), m.body);
+        check(`${tag}-l`, `${job}: เตรียมสกิลหลังข้อความจาง ไม่มีเฟรมค้างเกิน 100 ms`, m.skills.done > 0 && m.skills.underText === 0 && m.skills.longestFrameMs <= 100, m.skills);
+        continue;
+      }
       const met = await meetUp(obs, page);
       // ภาพอาชีพโหลดไว้ก่อนแล้วหรือยัง (Novice Lv 20 · เควสเปิด): ก่อนส่ง
       const pre = await page.eval(`({ asked: __upclass.scene.jobArtAsked, art: __upclass.scene.world.jobArtReady?.(${JSON.stringify(job)}) ?? null })`);
@@ -528,11 +579,9 @@ try {
       const c0 = r.body.changes[0];
       check(`${tag}-h`, `${job}: ชุดบนตัวเปลี่ยนครั้งเดียวในเฟรมสลับ ตรงกับของที่สวม`,
         r.body.changes.length === 1 && c0.firstFrame && r.body.drawn === r.body.worn && !r.body.error, r.body);
-      // เฟรมที่วาดชุดใหม่ครั้งแรกยาวเท่าไร (ภาพค้างที่ผู้เล่นเห็น) · ใช้ได้เฉพาะเมื่อเครื่องว่าง
-      check(`${tag}-j`, `${job}: เฟรมสลับไม่ค้างเกิน 100 ms`, !!c0 && c0.afterSwapMs <= 100, { swapFrameMs: c0?.afterSwapMs ?? null });
       check(`${tag}-i`, `${job}: เดินได้ระหว่างข้อความ`, r.walk.title && r.walk.to.x < r.walk.from.x - 5, r.walk);
       check(`${tag}-f`, `${job}: ส่งซ้ำ = repeated ไม่มีรอบแสงใหม่`, repeat.answers.length >= 2 && repeat.answers.at(-1).repeated === true && !repeat.run, repeat);
-      if (i === 0) {
+      if (job === "warrior") {
         // ต่อใหม่หลังเปลี่ยน: โหลดหน้า (ผู้เล่นกด F5) → เข้าเป็นอาชีพใหม่ ไม่มีแสง · ผู้สังเกตไม่เห็นแสงซ้ำ
         const before = await obs.eval("JSON.stringify(globalThis.__ccObs)");
         await page.send("Page.reload");
@@ -554,10 +603,10 @@ try {
     }
   }
 } finally {
-  check("errors", "error ในหน้าเว็บ (ตัวทดสอบ + ผู้สังเกต)", page.errors.length === 0 && obs.errors.length === 0, { actor: page.errors.slice(0, 8), observer: obs.errors.slice(0, 8) });
+  check("errors", "error ในหน้าเว็บ (ตัวทดสอบ + ผู้สังเกต)", page.errors.length === 0 && !obs?.errors.length, { actor: page.errors.slice(0, 8), observer: obs?.errors.slice(0, 8) ?? null });
   fs.writeFileSync(path.join(OUT, "class-change.json"), JSON.stringify({ results, ...out }, null, 1));
   await closeChrome(actorBr);
-  await closeChrome(obsBr);
+  if (obsBr) await closeChrome(obsBr);
   for (const p of PROFILES) fs.rmSync(p, { recursive: true, force: true });
   log(`จบ · ผ่าน ${results.filter((r) => r.ok).length}/${results.length} · ${OUT}`);
 }
