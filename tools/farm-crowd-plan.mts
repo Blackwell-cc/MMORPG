@@ -104,7 +104,8 @@ async function main(): Promise<void> {
   const mapId = args[0]!;
   {
     const { FARM_CROWD } = await import("../packages/shared/src/data/farm-crowd.ts");
-    if (FARM_CROWD[mapId]?.packed) {
+    const { WILD_CROWD } = await import("../packages/shared/src/data/wild-crowd.ts");
+    if (FARM_CROWD[mapId]?.packed || WILD_CROWD[mapId]?.packed) {
       console.error(`${mapId} จัดมอนเป็นฝูงแล้ว (G6.95): ใช้ node --import tsx tools/map-packs-plan.mts แทน`);
       process.exitCode = 1;
       return;
