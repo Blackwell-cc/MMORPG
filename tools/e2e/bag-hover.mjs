@@ -25,10 +25,10 @@
 //   c2. (G15.32) ปุ่มทดลอง "ถึง Lv.10": ขึ้นประกาศให้กด C ครั้งเดียว · หน้าตัวละครมีปุ่ม "เลือกอาชีพ" · กดแล้วหน้าต่างเลือกอาชีพเปิด
 //       (G18.81) ก่อนกด C คุยกับครูนาเดีย (เควสเลือกเส้นทางอาชีพ G10.65 เซิร์ฟเวอร์ล็อกเปลี่ยนอาชีพจนกว่าจะคุย)
 //   c3. (G15.32) เลือกอาชีพ (--job archer|warrior|mage ไม่ใส่ = archer) ยืนยัน: เซิร์ฟเวอร์เปลี่ยนอาชีพ (หน้าโหลดใหม่ตามเดิม)
-//       ปุ่มเลือกอาชีพหายไป · ดาบและโล่เริ่มต้น: Warrior ถือต่อ · Archer/Mage ย้ายเข้ากระเป๋า (ไอคอนขึ้น ชี้แล้วกล่องขึ้น)
-//       แถบลัด: Archer ช่อง 1 เป็นท่า Archer (ไม่ใช่ดาบกวาด) · ยาช่อง 3 ยังอยู่ · ภาพ c3-*.png
+//       ปุ่มเลือกอาชีพหายไป · (G7.120) สวมชุดของอาชีพครบ 5 ชิ้น · ดาบและโล่เริ่มต้นย้ายเข้ากระเป๋า (ไอคอนขึ้น ชี้แล้วกล่องขึ้น)
+//       แถบลัด: (G5.92) ไม่มีสกิลใดเลย · ยาช่อง 3 ยังอยู่ · ภาพ c3-*.png
 //   c4. (G15.32) เปิดหน้าเดิมแบบไม่ใส่ ?novicelab=1: ไม่มีปุ่มทดลอง
-//   c5. (G5.79 · --job mage) Mage จาก Novice: ช่อง 1 เป็นลูกไฟ I (mage541.fire.1) · วาร์ปไปทุ่ง (100 เหรียญ) กด 1 ใส่มอนที่ใกล้สุดแล้วร่ายจริง
+//   c5. (G5.79 G5.92 · --job mage) Mage จาก Novice: ลงแต้มลูกไฟ I (mage541.fire.1) ในเมือง วางช่อง 1 · วาร์ปไปทุ่ง (100 เหรียญ) กด 1 ใส่มอนที่ใกล้สุดแล้วร่ายจริง
 //   x9. ไม่มี error ในหน้าเว็บ
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -37,7 +37,7 @@ import path from "node:path";
 import net from "node:net";
 
 const { npcsOnMap } = await import("@upclass/shared/data/npcs.ts");
-const { ITEM_TYPES, CLASS_ARMS } = await import("@upclass/shared/data/items.ts");
+const { ITEM_TYPES, CLASS_KITS } = await import("@upclass/shared/data/items.ts");
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {
@@ -62,7 +62,6 @@ if (!["archer", "warrior", "mage"].includes(JOB)) {
   console.error("--job ต้องเป็น archer warrior หรือ mage");
   process.exit(2);
 }
-const { WARRIOR_SKILL1 } = await import("@upclass/shared/data/warrior.ts");
 const SWORD = "weapon.starter-sword";
 const SHIELD = "offhand.starter-shield";
 const OUTFIT = "top.traveler-outfit";
@@ -868,22 +867,20 @@ try {
       detail.after = { job: await jobId(page), classButton: after?.character?.classButton ?? null, window: await visible(page, ".ccw"), hands,
         bag: inBag.map((x) => x && { item: x.itemTypeId, icon: x.iconSrc, loaded: x.iconLoaded }), hotbar: bar };
       await page.shot(`c3-after-${JOB}.png`);
-      // ชี้ดาบเริ่มต้นในกระเป๋า (Archer/Mage) หรือในมือ (Warrior): กล่องพร้อมไอคอนใหม่
-      const target = JOB === "warrior" ? after.character.equip.find((e) => e.id === "right-hand") : inBag[0];
+      // (G7.120) ชี้ดาบเริ่มต้นในกระเป๋า (ทุกอาชีพได้ชุดใหม่ ของเดิมย้ายเข้ากระเป๋า): กล่องพร้อมไอคอนใหม่
+      const target = inBag[0];
       const away = await offBag();
       await page.move(away.x, away.y);
       await sleep(200);
       const peek = target ? await hoverAt(page, center(target.box), async () => { const x = await v88(page); return x?.popup?.peek ? x.popup : undefined; }, "กล่องดาบเริ่มต้น") : null;
       detail.after.swordCard = peek && { name: peek.name, icon: await popIcon(page) };
       await page.shot(`c3-starter-sword-card-${JOB}.png`);
-      const gearOk = JOB === "warrior"
-        ? hands["right-hand"] === SWORD && hands["left-hand"] === SHIELD
-        // (G7.106) Archer/Mage ได้อาวุธฟรีของอาชีพในมือขวา (CLASS_ARMS ตารางเดียวกับเซิร์ฟเวอร์) · มือซ้ายว่าง
-        : (hands["right-hand"] ?? null) === (CLASS_ARMS[JOB] ?? null) && !hands["left-hand"] && inBag.every((x) => x && x.iconLoaded && /starter-(sword|shield)/.test(x.iconSrc ?? ""));
-      const barOk = JOB === "archer" ? !!bar["1"] && bar["1"] !== WARRIOR_SKILL1.moveId && bar["3"] === POTION
-        : JOB === "warrior" ? bar["1"] === WARRIOR_SKILL1.moveId && bar["3"] === POTION
-        // (G5.79) Mage จาก Novice ได้ลูกไฟ I ที่ช่อง 1 (ไม่ใช่แถบว่างแบบ G5.77)
-        : bar["1"] === MAGE_FIRE_1 && Object.values(bar).every((v) => !String(v ?? "").startsWith("warrior.")) && bar["3"] === POTION;
+      // (G7.120) สวมชุดของอาชีพครบ 5 ชิ้น (CLASS_KITS ตารางเดียวกับเซิร์ฟเวอร์) · ดาบและโล่เริ่มต้นอยู่ในกระเป๋า
+      const worn = Object.fromEntries(after.character.equip.map((e) => [e.id, e.itemTypeId ?? null]));
+      detail.after.worn = worn;
+      const gearOk = CLASS_KITS[JOB].every(([slot, item]) => worn[slot] === item) && inBag.every((x) => x && x.iconLoaded && /starter-(sword|shield)/.test(x.iconSrc ?? ""));
+      // (G5.92) หลังเปลี่ยนอาชีพ แถบลัดไม่มีสกิลใดเลย (ผู้เล่นเรียนและวางเอง) · ยาอยู่ที่เดิม
+      const barOk = Object.values(bar).every((v) => !/^(warrior|archer|mage541|novice)\./.test(String(v ?? ""))) && bar["3"] === POTION;
       const cardOk = !!peek && peek.name === name(SWORD) && !!detail.after.swordCard.icon?.loaded && /starter-sword/.test(detail.after.swordCard.icon.src);
       ok3 = detail.after.job === JOB && !detail.after.classButton && !detail.after.window && gearOk && barOk && cardOk;
       await closeAll(page);
@@ -908,6 +905,13 @@ try {
     const detail = {};
     let ok = false;
     try {
+      // (G5.92) ในเมือง: ลงแต้มลูกไฟ I แล้ววางช่อง 1 เอง
+      const fire = () => page.eval(`__upclass.hotbar.ranks()?.["${MAGE_FIRE_1}"]`);
+      await waitFor("รู้ระดับสกิล", async () => ((await fire()) != null ? true : undefined), 15_000);
+      if (!((await fire()) > 0)) await page.eval(`__upclass.growth().requestLearn({ "${MAGE_FIRE_1}": 1 })`);
+      await waitFor("เรียนลูกไฟ I ในเมือง", async () => ((await fire()) > 0 ? true : undefined), 15_000);
+      await page.eval(`__upclass.hotbar.place("1", "${MAGE_FIRE_1}")`);
+      await sleep(300);
       const bar = Object.fromEntries(((await hud(page, "slots()")) ?? []).filter((x) => x.kind === "slot").map((x) => [x.key, x.skill?.skillId ?? x.item?.itemTypeId ?? null]));
       detail.key1 = bar["1"];
       await page.eval("(__upclass.scene.requestWarp('meadow-01'), true)");
@@ -940,7 +944,7 @@ try {
       detail.error = String(err?.message ?? err);
       await page.shot("c5-fail.png").catch(() => undefined);
     }
-    check("c5", "(G5.79) Mage จาก Novice: ช่อง 1 เป็นลูกไฟ I · กด 1 ในทุ่งแล้วร่ายจริง", ok, detail);
+    check("c5", "(G5.79 G5.92) Mage จาก Novice: ลงแต้มลูกไฟ I ในเมืองและวางช่อง 1 · กด 1 ในทุ่งแล้วร่ายจริง", ok, detail);
   }
 
   check("x9", "ไม่มี error ในหน้าเว็บ", page.errors.length === 0, { errors: page.errors.slice(0, 5) });

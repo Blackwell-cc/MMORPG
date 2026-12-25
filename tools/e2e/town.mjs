@@ -2280,7 +2280,7 @@ const pointsOf = (r) => Number(/(\d+)/.exec(r?.points ?? "")?.[1] ?? NaN);
  * → รีโหลดหน้า (ตัวเดิม) เปิดใหม่ ระดับยังเป็นค่าใหม่ แต้มเหลือเท่าเดิม
  * (G4.19 แชมป์ 19 ธ.ค.) ก่อนอัป: กดดาบกวาดค้างแล้วลากด้วยเมาส์จริงไปกลางหน้าต่างสกิล ภาพที่ลากต้องอยู่บนสุด
  *   (elementFromPoint ที่กลางภาพ = ภาพนั้น ไม่ใช่หน้าต่างสกิลที่ทับ) แล้วปล่อยนอกช่องลัด (ไม่เปลี่ยนแถบลัด)
- * ตัวละครใหม่ Job Lv 1 มี 0 แต้ม: เซิร์ฟเวอร์ทดสอบต้องใส่ --job-level-for "เมืองข-=2" (ให้ 1 แต้ม)
+ * (G5.92) ตัวละครใหม่ได้ 5 แต้มตอนได้อาชีพ จึงไม่ต้องใส่ --job-level-for แล้ว (ใส่ก็ได้) · เรียนดาบกวาด 1 ก่อนตรวจ
  */
 /**
  * (G4.19 แชมป์ 19 ธ.ค.) กดค้างที่ from ลากด้วยเมาส์จริงไป to (ยังไม่ปล่อย) แล้วดูว่าภาพที่ลากอยู่บนสุดที่กลางภาพ
@@ -2316,12 +2316,22 @@ async function dragGhostTop(page, from, to, frame) {
   return { ...probe, inFrame, ok: !!(probe.ghost && probe.onTop && inFrame) };
 }
 
+/** (G5.92) สกิลอาชีพเริ่ม 0 และแถบลัดว่าง: ลงแทงเปิดทาง 1 ดาบกวาด 1 จาก 5 แต้มตั้งต้น (เรียนแล้ว = ไม่ส่งซ้ำ) */
+async function learnSweep(page) {
+  const rank = () => page.eval('__upclass.hotbar.ranks()?.["warrior.skill1"]');
+  await waitFor("รู้ระดับสกิล", async () => ((await rank()) != null ? true : undefined), 15_000);
+  if (!((await rank()) > 0)) await page.eval('__upclass.growth().requestLearn({ "warrior.thrust": 1, "warrior.skill1": 1 })');
+  await waitFor("เรียนดาบกวาด", async () => ((await rank()) > 0 ? true : undefined), 15_000);
+}
+
 async function stepSkills(page) {
   const NAME = "ผังสกิล V47 แบบ B (G4.6): ปุ่มสกิลในเมนูเปิดผัง → คลิกดาบกวาด วางแต้มและยืนยัน → เซิร์ฟเวอร์ลง 1 แต้ม ระดับ +1 ป้ายแต้มบนปุ่มสกิลลดตาม (G15.25) · รีโหลดแล้วระดับยังอยู่";
   if (ART === "0") return skip("4k", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
   const SWEEP = "warrior.skill1";
-  let stage = "เปิด";
+  let stage = "เรียนดาบกวาดก่อน (G5.92)";
   try {
+    await learnSweep(page);
+    stage = "เปิด";
     const r0 = await openSkills(page, "ผังขึ้น");
     const f = r0.frame;
     const vp = await page.eval("({ w: innerWidth, h: innerHeight })");
@@ -2349,7 +2359,7 @@ async function stepSkills(page) {
     };
     const left0 = pointsOf(r0);
     const rank0 = sweep0?.rank ?? NaN;
-    if (!(left0 > 0)) throw new Error(`ไม่มีแต้มสกิล ("${r0.points}") · รันเซิร์ฟเวอร์ทดสอบด้วย --job-level-for "เมืองข-=2"`);
+    if (!(left0 > 0)) throw new Error(`ไม่มีแต้มสกิล ("${r0.points}") · ตัวใหม่ต้องได้ 5 แต้มตอนได้อาชีพ (G5.92)`);
     // (G15.25 ทีม G) ป้ายบนปุ่มสกิล = แต้มในผัง
     const skillBadge0 = (await badgesOf(page))?.skill;
     look.badge = skillBadge0?.text === badgeText(left0) && skillBadge0?.shown === true;
@@ -2606,6 +2616,9 @@ async function stepUsePotion(page) {
     const m0 = await potionsOf(page, POTION_M);
     if (p0 < 1 || m0 < 1) throw new Error(`ยาเล็ก ${p0} กลาง ${m0} (ข้อ 8p ต้องผ่านก่อน)`);
     // ลากจากกระเป๋าไปช่อง 3 และ 4 · ลากยาไปช่อง 1 (มีดาบกวาด · ช่องที่มีสกิลไม่รับยา · G2.12 ยาวางช่องว่างได้ทุกช่อง) ไม่รับ
+    // (G5.92) แถบลัดไม่วางดาบกวาดให้แล้ว: เรียนและวางช่อง 1 เองก่อน
+    await learnSweep(page);
+    await page.eval('__upclass.hotbar.place("1", "warrior.skill1")');
     await dragPotionToSlot(page, POTION, "3");
     await dragPotionToSlot(page, POTION_M, "4");
     const qBefore = await hotSlot(page, "1");
