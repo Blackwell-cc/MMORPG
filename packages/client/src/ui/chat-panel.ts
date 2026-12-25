@@ -426,6 +426,8 @@ export class ChatPanel {
       this.input.value = "";
       this.refreshCount();
       this.stick = true;
+      // ส่งแล้วกลับไปคุมตัวละครทันที · Enter อีกครั้ง = พิมพ์ต่อ
+      this.input.blur();
     }
   }
 
