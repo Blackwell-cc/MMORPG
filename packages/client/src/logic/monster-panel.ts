@@ -190,6 +190,21 @@ export function monsterPanelPlace(width: number, height: number, percent: number
   return { x, y, scale, box: { x, y, w, h }, noticePush, noticeRows };
 }
 
+/**
+ * (G15.44 แชมป์ 25 ธ.ค. 2026) กรอบ HUD ที่เลขดาเมจห้ามเริ่มหรือลอยเข้าไป (CSS px จากมุมซ้ายบนของจอเกม):
+ * ช่องกรอบมอน (นับแม้ยังไม่ขึ้น เพราะกรอบเปิดตอนการตีแรกโดน) แถบตัวละคร ปุ่มลัดบน แผนที่ย่อกับกรอบเควสใต้มัน แชต ฮอตบาร์ เมนูล่างขวา
+ * คิดจากเลย์เอาต์ล้วน ไม่อ่าน DOM · ฉาก (FieldScene) ส่งให้ตัววาดโลกผ่าน setNumberKeepOut
+ */
+export function numberKeepOut(width: number, height: number, percent: number): Box[] {
+  const b = blockRects(width, height, percent);
+  const L = hudLayout(width, height, percent);
+  // แผนที่ย่อ + ช่องว่าง 13 + กรอบสองเควส 105 + ช่องว่าง 13 + ปุ่มนำทาง 32 (ขนาดตาม G15.41 ก่อนย่อ)
+  const rail = { ...b.minimap, h: b.minimap.h + QUEST_RAIL_PX * L.css };
+  return [monsterPanelPlace(width, height, percent).box, b.status, b.shortcuts, rail, b.chat, b.hotbar, b.menu];
+}
+/** ความสูงใต้แผนที่ย่อที่กรอบเควสใช้ได้มากสุด (สองเควส + ปุ่มนำทาง) px ก่อนย่อ */
+export const QUEST_RAIL_PX = 13 + 105 + 13 + 32;
+
 /** ขอบบนของแถวข้อความแจ้งกลางจอ · สูตรเดียวกับ ArtHud.layout (เทสต์ตรวจว่าตรงกัน) */
 export function noticeTop(width: number, height: number, percent: number): number {
   const L = hudLayout(width, height, percent);

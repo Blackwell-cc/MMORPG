@@ -153,15 +153,16 @@ test("G15.42 world.ts ส่งจุดเลขที่ยกแล้ว ไ
   assert.match(painter, /let y=e\.y-96-39\*smooth\(u\);/);
   assert.match(painter, /const y=hit\.y-93-37\*smooth\(n\);/);
   assert.match(world, /const hpW = spec\.critical \? 96 : 48, hpH = spec\.critical \? 51 : 31;/);
-  assert.match(world, /const hpBase = liftNumber\(painterX, y - 96, hpW, hpH, boxes\);/);
-  assert.match(world, /\.\.\.\(hpBase < y - 96 \? \{ numberY: hpBase \+ 96 \} : \{\}\),/);
+  // (G15.44) จุดเลขมาจาก placeNumber (มีเพดาน) แทน liftNumber · ส่งเป็น numberY / numberShift
+  assert.match(world, /const hp = placeNumber\(painterX, y - 96, hpW, hpH, boxes, \{/);
+  assert.match(world, /\.\.\.\(hp\.y !== y - 96 \? \{ numberY: hp\.y \+ 96 \} : \{\}\),/);
   assert.match(world, /const ny = typeof e\.numberY === "number" \? e\.numberY : undefined;/);
   // ประกายและจุดโดนยังอยู่ที่ตัวมอน: แก้เฉพาะสำเนาที่ส่งให้ paintNumbers
-  assert.match(world, /paintNumbers\(ctx, numbers, now, CALM, mobs\);/);
-  // เลขโล่ ป้ายโบนัส และเลขที่ผู้เล่นโดน ก็ยก
-  assert.match(world, /y: liftNumber\(sx - 26, y - 86, 40, 20, boxes\) \+ 86/);
-  assert.match(world, /y: liftNumber\(bx \+ 58, by - 112, 56, 16, mine\) \+ 112/);
-  assert.match(world, /const hurtBase = liftNumber\(readout, p\.y - 93, 80, 32, this\.numberObstacles\(now, readout, 200\)\);/);
+  assert.match(world, /paintNumbers\(ctx, numbers, now, CALM, NO_MOBS\);/);
+  // เลขโล่ ป้ายโบนัส และเลขที่ผู้เล่นโดน ก็ยก (G15.44: ผ่าน placeNumber ที่มีเพดาน)
+  assert.match(world, /const sh = placeNumber\(sx - 26, y - 86, 40, 20, boxes, \{/);
+  assert.match(world, /const tag = placeNumber\(bx \+ 58, by - 112, 56, 16, boxes, \{/);
+  assert.match(world, /const hurt = placeNumber\(readout, p\.y - 93, 80, 32, this\.numberObstacles\(now, readout, 200\), \{/);
   // กรอบที่หลบ: ชื่อตามโหมดที่วาด (G15.40) หลอด คำ BREAK ป้ายชื่อผู้เล่น
   const obstacles = /private numberObstacles\([\s\S]*?\n  \}\n/.exec(world)?.[0] ?? "";
   assert.match(obstacles, /place\?\.mode === "short"/);
