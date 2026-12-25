@@ -455,6 +455,8 @@ export class FieldScene extends Phaser.Scene {
   private readonly pendingPickups = new PendingRequests<PendingPickup>();
   /** รหัสท่า -> ผู้ทำท่า (รหัสในห้อง) */
   private readonly actionActors = new Map<string, string>();
+  /** (G5.89) รหัสท่า -> รหัสท่าในตาราง (moveId) ให้ภาพผลโดนเป็นของท่าที่ทำให้โดนจริง */
+  private readonly actionMoves = new Map<string, string>();
   /** เลเวลล่าสุดที่เห็นของผู้เล่นแต่ละคน ใช้เล่นแสงเลเวลอัปเมื่อสถานะเซิร์ฟเวอร์เพิ่มเลเวล */
   private readonly levels = new Map<string, number>();
   private lastMinimapAt = 0;
@@ -2544,6 +2546,8 @@ export class FieldScene extends Phaser.Scene {
     if (!this.roomSeen.firstAction(e.actionId)) return;
     this.actionActors.set(e.actionId, e.actorId);
     if (this.actionActors.size > ACTION_ACTORS_MAX) this.actionActors.delete(this.actionActors.keys().next().value!);
+    this.actionMoves.set(e.actionId, e.moveId);
+    if (this.actionMoves.size > ACTION_ACTORS_MAX) this.actionMoves.delete(this.actionMoves.keys().next().value!);
     const own = e.actorId === this.link.sessionId;
     // (G9.95) เราออกท่า หรือมอนออกท่าใส่เรา = กำลังสู้: โหลดแมพข้างเคียงล่วงหน้าพัก (พักหายใจลึกไม่นับ)
     if (e.moveId !== NOVICE_BREATH && (own || (e.actorKind === "monster" && e.targetId === this.link.sessionId))) this.lineCalm.fight(performance.now());
@@ -2739,6 +2743,7 @@ export class FieldScene extends Phaser.Scene {
     }
     if (!at) return;
     const attackerId = this.actionActors.get(e.actionId);
+    const moveId = this.actionMoves.get(e.actionId);
     this.world.showDamage({
       at,
       amount: e.damage,
@@ -2750,6 +2755,9 @@ export class FieldScene extends Phaser.Scene {
       targetId: e.targetId,
       killed: e.killed,
       ...(attackerId ? { attackerId } : {}),
+      // (G5.89) ท่าของผลโดนนี้: ภาพเป็นของท่านี้แม้ผู้โจมตีเริ่มท่าใหม่แล้ว
+      ...(moveId ? { moveId } : {}),
+      actionId: e.actionId,
       ...(e.dodged ? { dodged: true } : {}),
       // (G6.10) ส่วนโล่ โล่แตก โบนัส และสตันที่เหลือ (มีเฉพาะมอนที่มีโล่)
       ...(e.absorbed !== undefined ? { absorbed: e.absorbed } : {}),

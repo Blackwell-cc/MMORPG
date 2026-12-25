@@ -142,6 +142,18 @@
 
 ที่น่าใช้กับเกมเรา: `swing_dodge_roll` (ม้วนหลบ) · `swing_spear_thrust` (แทง) · `sword_stab` · `sword_hit_flesh_heavy` · `impact_critical` · `impact_hit_marker` · `impact_heavy_boom` · `shield_break` · `sword_break` · `swing_staff` (อาชีพเวท) · `arrow_hit_flesh` (อาชีพธนู) · ที่เหลือเป็นเสียงชนวัสดุ เศษแตก และหมัดเตะเพิ่ม
 
+## G5.87 เสียงสกิลมือใหม่: ตัวอย่างรอเจ้าของเลือก (25 ธ.ค. 2026 · ยังไม่เข้าเกม)
+
+ฟันฉับ โล่ผลัก พักหายใจลึก ตอนนี้ยืมเสียง Warrior (ดาบกวาด ไฟ บูม · กระแทกโล่สังเคราะห์ + `hit_s3`) และเสียงดื่มยา · ทำตัวอย่างใหม่ 2 แบบต่อสกิลจากไฟล์อัด CC0 ที่มีอยู่ ไม่ซ้ำไฟล์ที่เกมใช้อยู่
+
+- สูตร: [novice-skills/g587-recipes.json](novice-skills/g587-recipes.json) · ตัวสร้างและวัด: `tools/audio/sfx-lab.mjs` (วัดเสียงสังเคราะห์ของโล่ด้วย `tools/audio/webaudio-offline.mjs`)
+- ไฟล์ฟัง ตัวเลข และที่มาทุกชั้น: เฉพาะเครื่องแชมป์ `D:/upclass-tmp/H/novice-sounds/` (`listen.html`, `README.md`, ต้นทาง 35 ไฟล์ใน `src/`)
+- ชุดใหม่ที่ใช้นอกจากรายการด้านบน: [Kenney Impact Sounds](https://kenney.nl/assets/impact-sounds) (CC0) และ Kenney RPG Audio ชิ้นอื่น
+- พักหายใจลึกยังไม่มีตัวอย่าง: คลังเราไม่มีเสียงหายใจ ต้องอัดเองหรือขอโหลด 1 ไฟล์ CC0
+- (เตรียมต่อเข้าเกม · ยังไม่เปิด) ไฟล์เกม 12 ไฟล์ `packages/client/public/audio/sfx/nv_*.mp3` ทั้งชุด A และ B · สร้างใหม่: `node tools/audio/sfx-lab.mjs export audio/novice-skills/g587-recipes.json <โฟลเดอร์ต้นทาง> packages/client/public/audio/sfx` (ชดเชยให้ mp3 ดังเท่า WAV ที่เจ้าของฟัง)
+- สวิตช์เดียว: `NOVICE_SFX_CHOICE` ใน `packages/client/src/art/world/sfx-bank.ts` · `"now"` = เสียงเดิม (ค่าตอนนี้ ไม่โหลดไฟล์ใหม่) · `"a"` / `"b"` = ชุดใหม่ (โหลด 8 ไฟล์ของชุดนั้นรอบเดียวกับเสียงอื่น) · ลองในเกม: `?novicesfx=a` หรือ `?novicesfx=b`
+- ชุดใหม่: ฟันฉับ = เงื้อ ฟัน โดน · โล่ผลัก = ตั้งโล่ ดัน ชน ไม่โดน ไม่มีเสียงดาบโดนของ Warrior · โดนหลายตัว = ไม่เกิน 3 เสียง ห่าง 24ms เบาลงทีละขั้น (อาชีพอื่นยังกฎ 47ms) · เทสต์: `packages/client/test/novice-skill-sfx.test.ts`
+
 ## ลำดับงานต่อ
 
 1. **G16.32** แชมป์เลือกแหล่งเสียงสะอาด (D22): ซื้อชุดเต็ม หรือใช้ชุดฟรี CC0 อื่น

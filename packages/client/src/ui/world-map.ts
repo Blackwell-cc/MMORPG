@@ -405,7 +405,8 @@ function ensureStyle(): void {
 .wmap-heading{gap:15px;color:#efd093;font-size:17px;min-width:0;white-space:nowrap}
 .wmap-compass{width:44px;height:44px;flex:none}
 .wmap-diamond{width:9px;height:9px;flex:none;background:linear-gradient(135deg,#ffedb8,#b98542);transform:rotate(45deg);box-shadow:1px 1px 0 #33240d}
-.wmap-title{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;color:#fff2cf;font:600 24px/1.2 Prompt,Tahoma,sans-serif;text-shadow:0 2px #101c14}
+/* (G15.34) ตัดเฉพาะแนวนอน: สระล่าง/วรรณยุกต์ของชื่อแผนที่ไทยเกินบรรทัด 1.2 ได้ 3–4 px */
+.wmap-title{margin:0;min-width:0;overflow-x:clip;overflow-y:visible;text-overflow:ellipsis;color:#fff2cf;font:600 24px/1.2 Prompt,Tahoma,sans-serif;text-shadow:0 2px #101c14}
 .wmap-keys{gap:8px;font-size:14px;font-weight:600;color:#c1d7c6;white-space:nowrap}
 .wmap-keys kbd{font:600 .85em Prompt,Tahoma,sans-serif;background:linear-gradient(#fff0c8,#dfba7e);color:#382614;padding:1px 7px;border-radius:5px;box-shadow:0 2px 0 #452f1f}
 .wmap-close{cursor:pointer;width:44px;height:44px;padding:6px;margin-left:7px;border:0;background:none;flex:none}
