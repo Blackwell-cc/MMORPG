@@ -48,6 +48,19 @@ const toNode = (e: Element): PressNode => ({
   quiet: e.getAttribute("data-sfx") === "none",
 });
 
+/**
+ * (G18.82 แชมป์) ช่วงเงียบของเสียงเปิด/ปิดหน้าต่าง: ตัวเตรียมเปิดกระเป๋าและหน้าต่างสกิลใต้จอโหลดแรก ผู้เล่นไม่ได้กด จึงไม่มีเสียง
+ * นับเป็นเวลา (ไม่ค้างถ้าลืมปิด) · ระหว่างนี้ยังจำว่าหน้าต่างไหนเปิดอยู่ เปิดจริงครั้งแรกของผู้เล่นจึงยังมีเสียง
+ */
+let hushUntil = Number.NEGATIVE_INFINITY;
+const nowMs = (): number => (typeof performance === "undefined" ? Date.now() : performance.now());
+export function hushWindowSounds(ms: number): void {
+  hushUntil = Math.max(hushUntil, nowMs() + ms);
+}
+export function windowSoundsHushed(): boolean {
+  return nowMs() < hushUntil;
+}
+
 const visible = (e: Element): boolean =>
   e.isConnected && (typeof e.checkVisibility === "function" ? e.checkVisibility() : (e as HTMLElement).offsetParent !== null);
 
@@ -109,6 +122,10 @@ export class UiSounds {
     this.open = now;
     const press = this.pending;
     this.pending = undefined;
+    if (windowSoundsHushed()) {
+      if (press && !opened && !closed) this.play(press);
+      return;
+    }
     if (opened) this.play("uiOpen");
     else if (closed) this.play("uiClose");
     else if (press) this.play(press);

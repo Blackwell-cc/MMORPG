@@ -128,6 +128,9 @@ export function skillWarmSteps(img: WorldImages | undefined, cx: number, cy: num
   return steps;
 }
 
+/** filter ตอนตัวเราสะดุ้ง (world.ts drawPlayer: < 0.038 s brightness · หลังจากนั้น sepia ตามแรงสะดุ้ง) */
+export const HURT_FILTERS = ["brightness(1.56)", "sepia(0.3) saturate(1.6) hue-rotate(329deg)"] as const;
+
 /**
  * (G18.80 รอบ 2) เวลาในท่า (วินาที) ที่เตรียมแสงพื้น/แสงตอนโดนเพิ่ม: ช่วงร่าย (วงร่ายโตขึ้น เช่นตั้งโล่ B)
  * ก่อนโดนนิดเดียว และหลังโดนหลายช่วงจนแสงพื้นหมด (คลื่นโตขึ้น) · ไม่ซ้ำสองเวลาที่วาดตัวอยู่แล้ว
@@ -280,6 +283,30 @@ function rigWarmSteps(img: WorldImages, cx: number, cy: number, calm: boolean): 
         rallyMarkers(ctx, { mobs, time: now, seconds: () => now }, calm);
         ctx.restore();
         warmStrikeSounds();
+      },
+    },
+    {
+      // (G18.80 รอบ 3) เราโดนตีครั้งแรก 52–63 ms: world.ts วาดตัวเราใต้ filter ตอนสะดุ้ง (ช่วงแรก brightness แล้ว sepia saturate hue-rotate)
+      // ตัวนักรบใส่ชุดและตัวมือใหม่ เอียงแบบเดียวกับตอนสะดุ้ง · โหมดสงบเกมไม่ใช้ filter (ข้าม)
+      name: "rig-hurt",
+      draw: (ctx, now) => {
+        if (calm) return;
+        for (const novice of [false, true]) {
+          const p = new WarriorView("skill-warmup", false);
+          if (novice) {
+            p.novice = true;
+            p.starterOutfit = true;
+          } else p.setGear(15);
+          p.moveTo(cx * UNIT, cy * UNIT, now);
+          for (const filter of HURT_FILTERS) {
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(0.1);
+            ctx.filter = filter;
+            p.draw(ctx, img, { type: "idle" }, now, 0, 0, calm);
+            ctx.restore();
+          }
+        }
       },
     },
     ...noviceWarmSteps(img, cx, cy, calm),
