@@ -14,6 +14,7 @@ import { noviceLayers } from "./novice-outfit.mjs";
 import { warriorKit } from "./warrior-kit.ts";
 import { evaluate } from "./codex/warrior-v99g/warrior-rig-v99b/motion.mjs";
 import { UNIT } from "./units.ts";
+import { isNullCanvas } from "./null-canvas.ts";
 import { draw, skeleton, scale, charge, bolt, impact, arrive, destination } from "./codex/mage/mage.mjs";
 
 import idle from "../../../playtest/mage-03.png?url";
@@ -55,6 +56,7 @@ interface Body {
 }
 type Shot = MageBoltEvent & { d: number; angle: number; last: number };
 type Ctx = CanvasRenderingContext2D;
+type MagePose = ReturnType<typeof skeleton>;
 
 // Visuals follow the same sync clock as the Warrior layer. Only the room
 // decides when a shot exists and which hit it produced.
@@ -196,15 +198,28 @@ export class MageArt {
     const kit = this.kit(studio,p.rigBits);
     if (p.look.head) kit.head = "none";
     const castPose = (phase: number) => skeleton({kit, moving, time:now*1000, gait:"jog", walked:body.walked, cast:true},phase);
-    const r = body.cast ? castPose(ms) : studio.rig(kit,{walk:moving,ms:now*1000,distance:body.walked});
     const outfit03 = noviceLayers(outfitLayers(img,p.rigBits,p.look.head?.key),p.rigBits,p.starterOutfit);
-
-    if (outfit03?.book) hug(r);
-    studio.actor(ctx,{...layers,outfit03,customHead:fittedHead(p.look.head, outfit03, "wizard"),face:img.idle,parts:img.rig,shield:img.wolfShield,shadow:img.shadow},
-      "mage",kit,0,0,scale/UNIT,side,true,{pose:r});
+    const customHead = fittedHead(p.look.head, outfit03, "wizard");
     // The star staff's crystal is 111 rig units above the hand. Equipped staves use their own socket.
     const socket = outfit03?.staff ? (outfit03.focus ?? focus)
-      : (pose: typeof r) => at(pose.right.hand,0,-111*(pose.projection ?? 1));
+      : (pose: MagePose) => at(pose.right.hand,0,-111*(pose.projection ?? 1));
+    // (G18.92) ปลายคทาตอนปล่อยเวท: ลูกเวทออกจากจุดนี้ (launch · spellTip)
+    const castTip = () => {
+      const tip = socket(castPose(500));
+      body.tip = { x:p.wx+side*tip.x*scale, y:p.wy+tip.y*scale };
+    };
+    if (isNullCanvas(ctx)) {
+      // (G18.92) นอกจอ (canvas เปล่า): เดินสถานะและเตรียมชุดกับหัวครบแล้ว (เริ่มโหลดภาพตามเดิม) ข้ามงานวาด
+      // สถานะที่งานวาดเก็บไว้มีแค่ปลายคทาระหว่างร่าย
+      if (body.cast && castPose(ms).crystal) castTip();
+      ctx.restore();
+      return;
+    }
+    const r = body.cast ? castPose(ms) : studio.rig(kit,{walk:moving,ms:now*1000,distance:body.walked});
+
+    if (outfit03?.book) hug(r);
+    studio.actor(ctx,{...layers,outfit03,customHead,face:img.idle,parts:img.rig,shield:img.wolfShield,shadow:img.shadow},
+      "mage",kit,0,0,scale/UNIT,side,true,{pose:r});
     if (alive && hasMain(p.rigBits) && p.forgeLevel >= 7) {
       // Forge glow (+7 and up) rides the staff tip, same as the Warrior blade and Archer bow.
       const tip = socket(r);
@@ -217,8 +232,7 @@ export class MageArt {
       r.crystal = socket(r);
       ctx.scale(side*scale/UNIT,scale/UNIT);
       charge(ctx,r,ms,calm);
-      const tip = socket(castPose(500));
-      body.tip = { x:p.wx+side*tip.x*scale, y:p.wy+tip.y*scale };
+      castTip();
     }
     ctx.restore();
   }

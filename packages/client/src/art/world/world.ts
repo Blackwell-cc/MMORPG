@@ -119,7 +119,8 @@ import { displaySettings } from "../../logic/display-settings.ts";
 import { TH } from "../../logic/text-th.ts";
 import { itemWorldArt } from "../ui/item-art.ts";
 import { outfitReady } from "./outfit-layers.ts";
-import { NULL_CTX } from "./null-canvas.ts";
+import { NULL_CTX, isNullCanvas } from "./null-canvas.ts";
+import { TextWidths } from "./text-widths.ts";
 import { boxOutside, outsideView, reachOf, type ViewRect } from "./player-reach.ts";
 
 /** (ลูกทีม ค รอบ 12) ภาพของตก V93 ที่โหลดแล้ว ตามรหัสไอเทม · ความสูงตัววุ้นเดิมของ loot.mjs ที่ s = 1 (y −18 ถึง 16) */
@@ -353,7 +354,9 @@ export class ArtWorld implements WorldRenderer {
   private labelZoom = 1;
   /** (G15.40) ป้ายมอนในฝูง: เลือกป้ายเต็มหรือ "Lv. N" ต่อตัว (logic/monster-labels.ts) · labelPlaces อ่านได้จากเทสต์ในเบราว์เซอร์ */
   private readonly labelLayout = new MonsterLabelLayout();
-  private readonly labelWidths = new Map<string, number>();
+  /** (G18.92) ความกว้างข้อความของป้ายมอนและป้ายชื่อผู้เล่น · ล้างเมื่อฟอนต์เว็บโหลดเสร็จ */
+  private readonly labelWidths = new TextWidths();
+  private offFonts: () => void = () => {};
   /** (G15.43) โหมดและตำแหน่งป้ายมอนของเฟรมล่าสุด (hidden = ย้ายลงแล้วไม่มีที่ ไม่วาด) */
   labelPlaces = new Map<string, LabelPlace>();
   /** (G15.42) ตัวที่ลดป้ายและหลอดลงเท้าในเฟรมล่าสุด (ใช้หาที่เลขดาเมจหลบ) */
@@ -412,6 +415,7 @@ export class ArtWorld implements WorldRenderer {
     window.addEventListener("pointerdown", this.onGesture);
     window.addEventListener("keydown", this.onGesture);
     window.addEventListener("keydown", this.onKey);
+    this.offFonts = this.labelWidths.watch(document.fonts);
     this.offSound.push(
       soundSettings.subscribe((v) => this.applyVolumes(v)),
       soundSettings.setPlayer((g) => this.previewSound(g)),
@@ -440,6 +444,7 @@ export class ArtWorld implements WorldRenderer {
     window.removeEventListener("pointerdown", this.onGesture);
     window.removeEventListener("keydown", this.onGesture);
     window.removeEventListener("keydown", this.onKey);
+    this.offFonts();
     for (const off of this.offSound.splice(0)) off();
     this.canvas.remove();
     this.props?.art?.dispose();
@@ -2160,6 +2165,8 @@ export class ArtWorld implements WorldRenderer {
     // เดโมนับเวลาจากมอนตาย ฟ้าเริ่มที่ SKY_START เราเริ่มนับเมื่อเซิร์ฟเวอร์ยืนยันเลเวลอัป
     const t = now - p.levelUpAt + SKY_START;
     if (t > 1.5) return;
+    // (G18.92) ผู้เล่นนอกจอ (canvas เปล่า): ตัววาดชุด loot ผูกกับ canvas ของโลก จะวาดลงจอจริงผิดที่ · แสงนี้ไม่มีสถานะ ข้ามได้ทั้งหมด
+    if (isNullCanvas(ctx)) return;
     const { glow, star, poly, label } = this.loot;
     paintAscension(ctx, { x: p.x, y: p.y }, t, front, CALM, { glow, star, poly, label });
   }
@@ -2429,7 +2436,7 @@ export class ArtWorld implements WorldRenderer {
     const y = p.y - lift;
     ctx.save();
     ctx.globalAlpha = (p.disconnected ? 0.5 : 1) * alpha;
-    v34Text(ctx, nameplateText(p), x, y - 160 * k, 18 * k, 5 * k);
+    v34Text(ctx, nameplateText(p), x, y - 160 * k, 18 * k, 5 * k, PLATE_TEXT_COLOUR);
     ctx.translate(x, y);
     ctx.scale(k, k);
     if (p.maxHp > 0) {
@@ -2463,7 +2470,8 @@ export class ArtWorld implements WorldRenderer {
         id: String(i),
         x: p.x,
         top: p.y - 132 * k - 38 * k * s - rigLift(p),
-        width: Math.max(103 * k, ctx.measureText(nameplateText(p)).width + 10 * k) * s,
+        // (G18.92) ความกว้างข้อความเก็บไว้ต่อฟอนต์ สี ข้อความ (เหมือนป้ายมอน) · ctx.font ด้านบนคงไว้ให้สถานะ canvas หลังป้ายเหมือนเดิม
+        width: Math.max(103 * k, this.labelWidth(ctx, nameplateText(p), 18 * k, PLATE_TEXT_COLOUR) + 10 * k) * s,
         height: (38 + (p.isSelf && overheadMpFraction(this.ownMp) !== undefined ? 8 : 0)) * k * s,
         depth: p.y,
         self: p.isSelf,
@@ -2506,17 +2514,9 @@ export class ArtWorld implements WorldRenderer {
     return { caption, at, size: (selected ? 15 : 13) / UNIT, icon: (selected ? 20 : 17) / UNIT, selected };
   }
 
-  /** ความกว้างข้อความ (หน่วยเดโม) วัดครั้งเดียวต่อข้อความและขนาด */
-  private labelWidth(ctx: CanvasRenderingContext2D, text: string, size: number): number {
-    const key = `${size}|${text}`;
-    let w = this.labelWidths.get(key);
-    if (w === undefined) {
-      ctx.font = `600 ${size}px ${NAME_FONT}`;
-      w = ctx.measureText(text).width;
-      if (this.labelWidths.size > 512) this.labelWidths.clear();
-      this.labelWidths.set(key, w);
-    }
-    return w;
+  /** ความกว้างข้อความ (หน่วยเดโม) วัดครั้งเดียวต่อฟอนต์ (น้ำหนัก ขนาด ตระกูล) สี และข้อความ · วัดใหม่หลังฟอนต์เว็บโหลดเสร็จ */
+  private labelWidth(ctx: CanvasRenderingContext2D, text: string, size: number, colour = ""): number {
+    return this.labelWidths.width(ctx, `600 ${size}px ${NAME_FONT}`, text, colour);
   }
 
   /**
@@ -2569,7 +2569,7 @@ export class ArtWorld implements WorldRenderer {
     if (displaySettings.on("playerNames")) {
       const k = 1 / UNIT;
       for (const p of this.players.values()) {
-        const w = Math.max(103 * k, this.labelWidth(ctx, nameplateText(p), 18 * k) + 10 * k) * s;
+        const w = Math.max(103 * k, this.labelWidth(ctx, nameplateText(p), 18 * k, PLATE_TEXT_COLOUR) + 10 * k) * s;
         // (G15.40 รอบ 2) รวมหลอดมานาใต้ชื่อตัวเรา (+8) เหมือน drawNameplates
         const h = (38 + (p.isSelf && overheadMpFraction(this.ownMp) !== undefined ? 8 : 0)) * k * s;
         reserved.push({ x: p.x - w / 2, y: p.y - 132 * k - (this.plateLiftOf.get(p) ?? 0) - 38 * k * s, w, h });
@@ -2664,7 +2664,7 @@ export class ArtWorld implements WorldRenderer {
       const k = 1 / UNIT;
       for (const p of this.players.values()) {
         if (Math.abs(p.x - x) > reach) continue;
-        const w = Math.max(103 * k, this.labelWidth(this.ctx, nameplateText(p), 18 * k) + 10 * k) * s;
+        const w = Math.max(103 * k, this.labelWidth(this.ctx, nameplateText(p), 18 * k, PLATE_TEXT_COLOUR) + 10 * k) * s;
         const h = (38 + (p.isSelf && overheadMpFraction(this.ownMp) !== undefined ? 8 : 0)) * k * s;
         out.push({ x: p.x - w / 2, y: p.y - 132 * k - (this.plateLiftOf.get(p) ?? 0) - 38 * k * s, w, h });
       }
@@ -2728,6 +2728,10 @@ function atScreenSize(ctx: CanvasRenderingContext2D, ax: number, ay: number, zoo
   ctx.restore();
 }
 
+/** (G18.92) สีตัวอักษรป้ายชื่อผู้เล่น (สีเดิมของ v34Text) · ส่งให้ทั้งตอนวาดและกุญแจความกว้าง */
+const PLATE_TEXT_COLOUR = "#fffaf0";
+
+/** ข้อความบนป้ายชื่อผู้เล่นที่วาดจริง: ข้อความใหม่บนป้าย (ปาร์ตี้ กิลด์) ต้องผ่านที่นี่ ความกว้างที่เก็บไว้จึงเปลี่ยนตาม */
 function nameplateText(p: WarriorView): string {
   return `Lv. ${p.level}  ${p.name}`;
 }
