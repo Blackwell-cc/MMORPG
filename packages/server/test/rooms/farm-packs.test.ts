@@ -1,5 +1,5 @@
 // (G6.95 แชมป์ ทีม G 25 ธ.ค. 2026) มอนเป็นฝูงในแมพอื่นที่เปิดอยู่ รอบ 1: ป่าโพรงไม้ บันไดป่า หอคอย · รอบ 2: ค่ายกระโจม กังหันลม ป่ารากอำพัน
-// รอบ 3: แมพว่างที่เปิดออนไลน์ (wild-crowd.ts) ถ้ำผลึก ที่ราบอัสนีบาต ลานผาอัคนี เหมืองวงเหล็ก ซากเรือวิญญาณ ศาลาม่านเงา ...
+// รอบ 3: แมพว่างที่เปิดออนไลน์ (wild-crowd.ts) ถ้ำผลึก ที่ราบอัสนีบาต ลานผาอัคนี เหมืองวงเหล็ก ซากเรือวิญญาณ ศาลาม่านเงา · รอบ 4: แอ่งน้ำแข็งแก้ว
 // หัวหน้าสั่ง: นอกทุ่งมอนเข้าตีก่อน 180 px ช่วยกันในวง 260 สูงสุด 3 ตัว (G6.93) จึงใช้ฝูงละ 3–5 ตัว · ตีฝูงหนึ่งแล้วไม่ลากฝูงข้างๆ
 // เว้นถนนอย่างน้อย 200 px · จำนวนรวมไม่น้อยกว่าเดิม · จุดมอนเดิมของ Codex คงรหัส ชนิด เลเวลครบ · เส้นถนนที่จางเติมมือได้
 import assert from "node:assert/strict";
@@ -12,7 +12,7 @@ import { FARM_PACK_RULES, farmPackSize, outsideNoPack, WILD_PACK_DENSITY, wildPa
 import { matchMin, packMembers, roadGapOf, type Pack } from "@upclass/shared/data/field-packs.ts";
 import { FIELD_NO_PACK, FIELD_ROADS } from "@upclass/shared/data/field-roads.ts";
 import { AMBER_SITES, CAMP_SITES, FOREST_SITES, MILL_SITES, STAIRS_SITES, TOWER_SITES } from "@upclass/shared/data/forest-monsters.ts";
-import { AMBER_ROOT, CARAVAN_CAMP, CRYSTAL_CAVERN, EMBERCLIFF_FLATS, FOREST_STAIRS, HOLLOWWOOD_01, IRONWHORL_QUARRY, SHADOWVEIL_PAVILION, SPIRIT_WRECK, THUNDER_PLATEAU, WATCHTOWER, WINDMILL_BLUFF, type MapLayout } from "@upclass/shared/data/maps.ts";
+import { AMBER_ROOT, CARAVAN_CAMP, CRYSTAL_CAVERN, EMBERCLIFF_FLATS, FOREST_STAIRS, FROSTGLASS_BASIN, HOLLOWWOOD_01, IRONWHORL_QUARRY, SHADOWVEIL_PAVILION, SPIRIT_WRECK, THUNDER_PLATEAU, WATCHTOWER, WINDMILL_BLUFF, type MapLayout } from "@upclass/shared/data/maps.ts";
 import { PACK_DEFAULT, packRuleFor } from "@upclass/shared/data/monster-pack.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { WILD_CROWD, wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
@@ -36,7 +36,7 @@ const PACKED: { layout: MapLayout; codex: readonly YoungleafSite[]; before: numb
   { layout: AMBER_ROOT, codex: AMBER_SITES, before: 38 + 72 },
 ];
 /** (รอบ 3) แมพว่างที่จัดฝูงแล้ว · จุดเดิม = จุดที่วางไว้ตอน G6.79 (WILD_CROWD[แมพ].seeds) */
-const WILD_PACKED: readonly MapLayout[] = [CRYSTAL_CAVERN, THUNDER_PLATEAU, EMBERCLIFF_FLATS, IRONWHORL_QUARRY, SPIRIT_WRECK, SHADOWVEIL_PAVILION];
+const WILD_PACKED: readonly MapLayout[] = [CRYSTAL_CAVERN, THUNDER_PLATEAU, EMBERCLIFF_FLATS, IRONWHORL_QUARRY, SPIRIT_WRECK, SHADOWVEIL_PAVILION, FROSTGLASS_BASIN];
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** ฝูงละ 3–5 ตัวชิดกัน · ห่างตัวของฝูงอื่นอย่างน้อย apart · ห่างขอบถนนอย่างน้อย roadClear · รหัสไม่ซ้ำ */

@@ -1936,12 +1936,13 @@ export const WILD_CROWD: Readonly<Record<string, WildCrowdMap>> = {
     spotsPerMonster: 86,
     habitats: SPIRIT_HABITATS, sites: SPIRIT_SITES,
   }),
-  "frostglass-basin-01": {
+  // (G6.95 รอบ 4) จัดฝูงแล้ว: จุดเดิม 104 จุดเป็น seeds · ทางครึ่งตะวันออกเติมมือ (tools/roads/frostglass-basin-01.json)
+  "frostglass-basin-01": packedWild("frostglass-basin-01", {
     band: [36, 41], entrance: "seabed-lamps", low: { x: 792, y: 2432 },
     rules: { ...FARM_BASE_RULES, edge: { top: 330, bottom: 380, side: 380 } },
     spotsPerMonster: 72,
     habitats: FROST_HABITATS, sites: FROST_SITES,
-  },
+  }),
   // (G6.95 รอบ 3) จัดฝูงแล้ว: จุดเดิม 101 จุดเป็น seeds
   "shadowveil-pavilion-01": packedWild("shadowveil-pavilion-01", {
     band: [39, 44], entrance: "frost-south", low: { x: 4630, y: 4403 },
