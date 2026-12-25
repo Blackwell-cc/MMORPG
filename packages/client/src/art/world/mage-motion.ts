@@ -1,4 +1,5 @@
 import { MAGE_BASIC, MAGE_RATE, MAGE_PERIOD_MS } from "@upclass/shared/data/mage.ts";
+import { FIRE_BALL_I, FIRE_CAST_MS, TRIAL_MAGE_DURATION } from "@upclass/shared/data/mage-541.ts";
 import { skeleton } from "./codex/mage/mage.mjs";
 import { at, sizes } from "./codex/warrior-v99g/warrior-rig-v99/skeleton.mjs";
 
@@ -7,9 +8,21 @@ type Movement = {kit:Record<string,string>; moving:boolean; time:number; walked:
 
 // Spells retain their own animation clock even when basic attack speed changes.
 export function mageClock(moveId:string, speed:number) {
+  if (moveId === FIRE_BALL_I) return {rate:speed,duration:FIRE_CAST_MS/speed+TRIAL_MAGE_DURATION-FIRE_CAST_MS};
   const basic = moveId === MAGE_BASIC.moveId;
   const rate = basic ? MAGE_RATE : 1.2;
   return { rate:rate*speed, duration:(basic ? MAGE_PERIOD_MS : 1250/rate)/speed };
+}
+
+// Reuse the approved staff arc. Gather high, pause, snap down, then recover
+// independently of cast speed. Keep the release socket exactly at pose 500.
+export function firePhase(elapsed:number,speed:number) {
+  const charge = Math.max(0,elapsed*speed);
+  if (charge < 420) return 438 * Math.sin(charge/420*Math.PI/2);
+  if (charge < 680) return 438 + 9*(charge-420)/260;
+  if (charge < FIRE_CAST_MS) return 447 + 53*((charge-680)/(FIRE_CAST_MS-680))**2;
+  const recovery = Math.min(1,(elapsed-FIRE_CAST_MS/speed)/(TRIAL_MAGE_DURATION-FIRE_CAST_MS));
+  return 500 + 750*recovery;
 }
 
 export function magePose(studio:Studio, motion:Movement, phase?:number) {

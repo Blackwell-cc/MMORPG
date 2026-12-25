@@ -216,8 +216,18 @@ export class HotbarItems {
    * (G5.79 แชมป์ 23 ธ.ค.) เดิม: Mage ที่เปลี่ยนอาชีพจาก Novice (setJob("mage")) ได้สกิลที่เรียนแล้ววางเองครั้งเดียวในช่องว่าง
    */
   // (G5.92 เจ้าของสั่ง 25 ธ.ค. 2026) ยกเลิกการวางเอง: สกิลอาชีพเริ่มที่ 0 ผู้เล่นลงแต้มแล้วลากไอคอนลงช่อง 1–8 เอง
-  // คงชื่อเมธอดไว้ให้ฉากที่เรียกอยู่ · ไม่เปลี่ยนแถบ ไม่เปลี่ยนความจำ (introduced เดิมยังอ่านได้) · คืน false เสมอ
-  syncMage(_ranks: Readonly<Record<string, number>>): boolean {
+  syncMage(ranks: Readonly<Record<string, number>>): boolean {
+    // Only the local G5.97 preview uses this temporary shortcut. Do not save the preview layout.
+    if (import.meta.env?.DEV && typeof location !== "undefined") {
+      const params = new URLSearchParams(location.search);
+      const id = "mage541.fire.1";
+      if (params.get("fireReview")==="1" && params.get("mage")==="1" && params.get("port")==="2681" &&
+          ranks[id] && !this.slots["1"] && !this.keyOfSkill(id) && !this.introduced.has(id)) {
+        this.slots["1"]={kind:"skill",id};
+        this.introduced.add(id);
+        return true;
+      }
+    }
     return false;
   }
 

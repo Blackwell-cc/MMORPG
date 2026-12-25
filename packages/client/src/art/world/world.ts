@@ -1,5 +1,6 @@
 import { paintMageCast, paintMageGround, paintMageImpact, paintMageStatus } from "./mage-battle-fx.ts";
-import { trialMageAttack } from "@upclass/shared/data/mage-541.ts";
+import { FIRE_BALL_I, trialMageAttack } from "@upclass/shared/data/mage-541.ts";
+import { fireBlast } from "./mage-fire.ts";
 import { spellTimeOf } from "@upclass/shared/rules/attack-speed.ts";
 import type { HitEvent } from "@upclass/shared";
 import { ForestView, retryForestSheets } from "./forest-view.ts";
@@ -356,6 +357,7 @@ export class ArtWorld implements WorldRenderer {
     spell:NonNullable<ReturnType<typeof trialMageAttack>>;
     beats:number[];
     center?:{x:number;y:number};
+    burstAt?:number;
     lastContact?:{index:number;point:{x:number;y:number}};
   }>();
   private readonly mageContacts: {id:string;target:string;from:{x:number;y:number};at:number;radius:number}[]=[];
@@ -768,7 +770,14 @@ export class ArtWorld implements WorldRenderer {
   rangedImpact(actionId: string, hitIndex = 0, targetId?: string,status?:HitEvent["mageStatus"], brand?:import("./archer-fire.ts").FireContact, seed?:import("./archer-seed.ts").SeedContact, thorns?:HitEvent["thorns"]): void {
     const fx=this.mage541Fx.get(actionId);
     const target=targetId ? this.monsters.get(targetId) : undefined;
-    if (fx && target && targetId && hitIndex<100) {
+    if (fx?.action.moveId===FIRE_BALL_I && hitIndex<100) {
+      // The room sends one hit per victim. Anchor just one blast on the locked monster.
+      const focus=(fx.action.targetId && this.monsters.get(fx.action.targetId)) || target;
+      if(focus && fx.burstAt===undefined) {
+        fx.burstAt=nowS();
+        fx.center={x:focus.wx,y:focus.wy-19};
+      }
+    } else if (fx && target && targetId && hitIndex<100) {
       const actor=this.players.get(fx.action.actorId);
       const point={x:target.wx,y:target.wy-19};
       const id=fx.action.moveId;
@@ -1709,6 +1718,10 @@ export class ArtWorld implements WorldRenderer {
       const elapsed=(now-fx.start)*1000;
       const lifetime=Math.max(fx.beats.at(-1) ?? fx.impact,fx.impact)+(fx.spell.support ? 4400 : 1650);
       if(elapsed>=lifetime) {this.mage541Fx.delete(id);continue;}
+      if(fx.action.moveId===FIRE_BALL_I) {
+        if(fx.center && fx.burstAt!==undefined) fireBlast(ctx,fx.center,(now-fx.burstAt)*1000,fx.spell.size,rigCalm);
+        continue;
+      }
       const p=this.players.get(fx.action.actorId);
       if(!p) continue;
       const target=fx.action.targetId ? this.monsters.get(fx.action.targetId) : undefined;

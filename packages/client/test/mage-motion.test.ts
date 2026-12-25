@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { MAGE_BASIC, MAGE_RELEASE_MS } from "@upclass/shared/data/mage.ts";
 import * as studio from "../src/art/world/codex/archer/archer.mjs";
 import { skeleton } from "../src/art/world/codex/mage/mage.mjs";
-import { mageClock, magePose } from "../src/art/world/mage-motion.ts";
+import { firePhase, mageClock, magePose } from "../src/art/world/mage-motion.ts";
 
 test("Mage keeps foot contacts and grip through cast edges, including backpedalling",()=>{
   for(const walked of [-119,-55,-3,0,28,61,93,130]) {
@@ -28,7 +28,11 @@ test("Mage release matches the room at any attack speed and does not retime spel
     const basic=mageClock(MAGE_BASIC.moveId,speed);
     assert.ok(Math.abs(MAGE_RELEASE_MS/speed*basic.rate-500)<1e-6);
     assert.ok(Math.abs(basic.duration*basic.rate-1250)<1e-6);
-    const spell=mageClock("mage541.fire.1",speed);
+    const spell=mageClock("mage541.ice.1",speed);
     assert.ok(Math.abs(spell.duration*speed-1250/1.2)<1e-6);
+    const fire=mageClock("mage541.fire.1",speed);
+    assert.equal(firePhase(800/speed,fire.rate),500);
+    assert.equal(firePhase(fire.duration,fire.rate),1250);
+    assert.ok(firePhase(650/speed,fire.rate)<447);
   }
 });
