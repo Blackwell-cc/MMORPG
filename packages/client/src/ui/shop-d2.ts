@@ -1,4 +1,5 @@
 import { smoothPanels } from "./panel-surface.ts";
+import { fitNames } from "./fit-names.ts";
 import { paintQuality } from "./gear-quality.ts";
 import { BronForge } from "./bron-forge.ts";
 import { bronHeader, bronGroup, bronInfo } from "./bron-shop.ts";
@@ -238,6 +239,8 @@ export class D2Shop {
   private readonly root: HTMLDivElement;
   private readonly stage: HTMLDivElement;
   private readonly stopSmoothing: () => void;
+  /** (G15.48) ปรับชื่อการ์ดใหม่ตอนกล่องรายการได้ขนาด (วาดตอนหน้าต่างซ่อนอยู่ = กว้าง 0 ยังวัดไม่ได้) */
+  private readonly nameFit?: ResizeObserver;
   /** ภาพ D2 ที่โหลดล่วงหน้า (ถือไว้ให้โหลดจนจบ) · ภาพ V97 โหลดตอนเปิดครั้งแรก (loadV97Art) · read().artReady บอกว่าครบหรือยัง */
   private v97Art: readonly HTMLImageElement[] = [];
   // (G9.80 ต่อ) กรอบกระดาน (1.1 MB) ไม่โหลดตอนสร้าง: รอหลังจอเปิด หรือเปิดหน้าต่างแล้วโหลดทันที (board-picture.ts)
@@ -354,6 +357,12 @@ export class D2Shop {
     this.bagPanel.setAttribute("aria-label", TH.d2.bagTitle);
     this.shopPanel.setAttribute("aria-label", TH.d2.shopTitle);
     this.el = { ...this.buildBag(), ...this.buildShop() };
+    // (G15.48) ชื่อยาวลดตัวอักษรให้พอดีการ์ด: วัดตอนรายการได้ขนาดครั้งแรก และหลังฟอนต์โหลดเสร็จ (วัดด้วยฟอนต์สำรองกว้างไม่เท่า)
+    if (typeof ResizeObserver === "function") {
+      this.nameFit = new ResizeObserver(() => this.fitCardNames());
+      this.nameFit.observe(this.el.catalog);
+    }
+    void document.fonts?.ready.then(() => this.fitCardNames());
     this.forge = new BronForge(this.bagPanel, this.shopPanel, (id, level) => !!this.actions?.forge?.(id, level));
     bronHeader(this.shopPanel, active => {
       if (!this.isBron || this.pending() || this.view?.forgePending || this.forge.busy) return;
@@ -455,6 +464,7 @@ export class D2Shop {
 
   destroy(): void {
     this.stopSmoothing();
+    this.nameFit?.disconnect();
     document.removeEventListener("keydown", this.onKey);
     window.removeEventListener("resize", this.onResize);
     this.root.remove();
@@ -1306,8 +1316,15 @@ export class D2Shop {
         else this.changeCart((c) => toggle(c, s));
       });
     }
+    this.fitCardNames();
     this.renderDetail(preview ? list : all);
     itemTip().hideDetached();
+  }
+
+  /** (G15.48) ชื่อการ์ดที่ยาวเกินกล่อง: ลดตัวอักษรเฉพาะชื่อนั้น ไม่ต่ำกว่า 14 px (fit-names.ts) */
+  private fitCardNames(): void {
+    if (this.root.hidden) return;
+    fitNames([...this.el.catalog.querySelectorAll<HTMLElement>(".d2-card-name")]);
   }
 
   private renderDetail(all: readonly CartSource[]): void {
@@ -1717,6 +1734,11 @@ export function ensureStyle(): void {
 .d2-card.locked .d2-card-ico{filter:grayscale(.6) opacity(.7)}
 /* (G15.34) ตัดเฉพาะแนวนอน (…): สระบน/วรรณยุกต์/สระล่างของชื่อไทยเกินบรรทัด 20px ได้ ไม่โดนตัด */
 .d2-card-name{position:absolute;left:2px;right:2px;top:54px;font:${T.emphasis} ${T.item}px/20px ${font};text-align:center;white-space:nowrap;overflow-x:clip;overflow-y:visible;text-overflow:ellipsis}
+/* (G15.48) ชื่อที่ยาวเกินแม้ 14 px บีบระยะตัวอักษรสุดแล้ว (fit-names.ts ตั้ง data-lines="2"): สองบรรทัด 14 px · ไอคอนและกรอบระดับย่อเหลือ 2/3 ให้ที่
+   เฉพาะการ์ด 4 คอลัมน์ (ร้านโทบี้): ร้านยาและร้านบรอนการ์ดกว้าง 165 px ทุกชื่อพอดีบรรทัดเดียว (วัดจากฟอนต์ 25 ธ.ค.) */
+.d2-shop:not(.bron,.prim) .d2-card-name[data-lines="2"]{top:40px;line-height:17px;white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+.d2-shop:not(.bron,.prim) .d2-card:has(>.d2-card-name[data-lines="2"])>.d2-card-ico{transform:scale(.67);transform-origin:50% 0}
+.d2-shop:not(.bron,.prim) [data-grade].d2-card:has(>.d2-card-name[data-lines="2"])>.gear-frame{inset:5px auto auto 45.5px;width:34px;height:34px}
 .d2-card-price{position:absolute;left:0;right:0;top:75px;display:flex;align-items:center;justify-content:center;gap:5px;font:${T.emphasis} ${T.item}px/20px ${font}}
 .d2-card.locked .d2-card-price{font-weight:${T.regular};color:${C.sub};opacity:.8}
 .d2-empty{grid-column:1/-1;margin:24px 0 0;text-align:center;font:${T.emphasis} 16px/1.6 ${font};color:${C.sub};white-space:pre-line}
