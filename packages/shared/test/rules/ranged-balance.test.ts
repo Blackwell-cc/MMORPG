@@ -9,10 +9,12 @@ import { basicPower, rangedSkillScale, RANGED_SKILL_SCALE } from "../../src/rule
 // 21 ธ.ค. เจ้าของสั่งปรับสมดุล: ตีธรรมดาของ Archer และ Mage ต้องใกล้ Warrior · สกิลต้องคุ้มกว่าตีธรรมดา
 const warriorDps = WARRIOR_BASIC_COMBO.reduce((t, m) => t + m.beats[0]!.damage, 0) * 1000 / WARRIOR_BASIC_COMBO.reduce((t, m) => t + m.durationMs, 0);
 
+// (G5.95 · 26 ธ.ค.) เจ้าของรับให้ Mage ตีปกติถี่ขึ้น 25% ดาเมจต่อนัดเท่าเดิม เทียบกับ Warrior หลังหักส่วนนั้น
+const MAGE_TEMPO = 1.25;
 test("ranged basic attacks stay within 15% of the Warrior combo once boosted", () => {
   const archer = basicPower("archer", ARCHER_BASIC.moveId, ARCHER_BASIC.beats[0].damage) * 1000 / ARCHER_BASIC.durationMs;
   const mage = basicPower("mage", MAGE_BASIC.moveId, MAGE_BASIC.beats[0].damage) * 1000 / MAGE_BASIC.durationMs;
-  for (const dps of [archer, mage]) assert.ok(dps > warriorDps * .85 && dps < warriorDps * 1.15, `${dps} vs ${warriorDps}`);
+  for (const dps of [archer, mage / MAGE_TEMPO]) assert.ok(dps > warriorDps * .85 && dps < warriorDps * 1.15, `${dps} vs ${warriorDps}`);
 });
 
 test("only the Archer and Mage skills are scaled, never the basic shots or Warrior moves", () => {

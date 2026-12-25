@@ -229,7 +229,7 @@ test("จุดหยุดบน canvas เปล่า: หลังเดิ�
   const mage = body(read("mage-art.ts"), "  draw(ctx: Ctx, img: WorldImages", "  front(ctx: Ctx");
   for (const [name, draw, before, after] of [
     ["archer", archer, [/b\.cast = undefined/, /b\.walked \+=/, /b\.prev = /, /art\.tailor \?\?= prepare\(/, /classLayers\(outfitLayers\(/, /fittedHead\(/], [/= posed\(\);/, /player\(c,images/, /actor\(c,images/, /forgeGlow\(/]],
-    ["mage", mage, [/body\.cast = undefined/, /body\.walked \+=/, /body\.prev = /, /classLayers\(outfitLayers\(/, /fittedHead\(/], [/studio\.rig\(/, /studio\.actor\(/, /forgeGlow\(/, /charge\(/]],
+    ["mage", mage, [/body\.cast = undefined/, /body\.walked \+=/, /body\.prev = /, /classLayers\(outfitLayers\(/, /fittedHead\(/], [/const r = magePose\(/, /studio\.actor\(/, /forgeGlow\(/, /charge\(/]],
   ] as const) {
     const stop = draw.search(/if \(isNullCanvas\((c|ctx)\)\) \{/);
     assert.ok(stop > 0, name);

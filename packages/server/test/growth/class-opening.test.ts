@@ -29,7 +29,8 @@ test("G4.25 equal starting budgets, persisted points and equipment are separate"
       const damage=cycle.moves.reduce((n,m)=>n+basicPower(role,m.moveId,m.beats[0]!.damage),0);
       const scale=openingFactor(role,1,snap.combat!);
       assert.equal(scale,role==="archer"?1.02:1);
-      power.push(damage*scale*1000/cycle.period);
+      // (G5.95) the owner approved 25% more Mage basic casts at the same damage each
+      power.push(damage*scale*1000/cycle.period/(role==="mage"?1.25:1));
       const gear=emptyGearTotals();
       gear.stats.int=2;
       gear.mp=12;
