@@ -452,7 +452,8 @@ export class ArtHud implements HudView {
   private itemDropHandler: ((drop: { from: string; itemTypeId: string; to: string | undefined }) => void) | undefined;
   private readonly itemDrag: HotbarDrag;
   /** (ลูกทีม ง เฟส 2) สกิลบนช่อง 1–8 ตามปุ่ม · ฉากส่งมาทุกเฟรม (วาดใหม่เมื่อเปลี่ยน) */
-  private volleyRank = 0;
+  /** ผังสกิลของตัวนี้เป็นของ Archer (growth.skillTree) · ไม่ผูกกับสามศรไล่เงา: เรียนศรตีตราหรือศรฝังเมล็ดก่อนก็เป็น Archer (G5.92) */
+  private archerTree = false;
   private volleyIcon?: HTMLImageElement;
   private tempestIcon?: HTMLImageElement;
   private archerRanks:Record<string,number> = {};
@@ -807,11 +808,12 @@ export class ArtHud implements HudView {
     this.v88.setGrowth(g);
     this.skillWindow.setGrowth(g);
     if (g.skillTree !== "novice") this.guardArt();
-    const rank = g.skillRanks?.[VOLLEY.id] ?? 0;
-    this.volleyRank = rank;
-    this.archerRanks = rank ? (g.skillRanks ?? {}) : {};
+    // เซิร์ฟเวอร์เก่าไม่ส่ง skillTree: ดูจากสามศรไล่เงาแบบเดิม
+    const archer = g.skillTree === "archer" || (g.skillTree === undefined && !!g.skillRanks?.[VOLLEY.id]);
+    this.archerTree = archer;
+    this.archerRanks = archer ? (g.skillRanks ?? {}) : {};
     this.noviceRanks = g.skillTree === "novice" ? (g.skillRanks ?? {}) : {};
-    if (rank && !this.volleyIcon) {
+    if (archer && !this.volleyIcon) {
       const texture = (file:string) => {
         const img = new Image();
         img.onload = () => { this.hotbarDirty = true; };
@@ -884,7 +886,7 @@ export class ArtHud implements HudView {
       for (const k of change) this.hotbarSlotsDirty.add(k);
       return;
     }
-    if (this.volleyRank) SLOTS.forEach((slot,i) => {
+    if (this.archerTree) SLOTS.forEach((slot,i) => {
       if (slot.kind!=="slot") return;
       const face = this.skillFaces.get(slot.key);
       const label = face ? `${face.name} Lv. ${this.archerRanks[face.skillId] ?? 0} · ${slot.key}` : `${slot.name} · ${slot.hint}`;
@@ -1243,9 +1245,9 @@ export class ArtHud implements HudView {
     this.v88.toggleCharacter();
   }
 
-  /** (G15.25) ป้ายแต้มจากเซิร์ฟเวอร์ · Mage ยังไม่มีผังสกิล จึงไม่ขึ้นป้ายบนปุ่มสกิล */
+  /** (G15.25) ป้ายแต้มจากเซิร์ฟเวอร์ · ทุกอาชีพมีผังสกิลแล้ว ป้ายแต้มสกิลจึงขึ้นทุกอาชีพ (G5.92) */
   private refreshBadges(): void {
-    this.badges.set(pointBadges(this.points, !!this.volleyRank || !this.stats?.rangedPortrait));
+    this.badges.set(pointBadges(this.points));
   }
 
   /** (G11.12 แชมป์ ทีม E) ขนาด HUD ตอนนี้ ให้กรอบปาร์ตี้ */
@@ -1757,7 +1759,7 @@ export class ArtHud implements HudView {
     b.addEventListener("click", () => {
       itemTip().hide(b);
       const skill = d.kind==="slot" && this.skillFaces.get(d.key);
-      if (this.volleyRank && this.combat && skill && !skill.dim) this.archerPress?.(skill.skillId);
+      if (this.archerTree && this.combat && skill && !skill.dim) this.archerPress?.(skill.skillId);
       else if (this.slotPress && d.kind === "slot" && (skill || this.itemFaces.has(d.key))) this.slotPress(d.key);
       else if (this.slotPress && d.kind === "dash") this.slotPress("dash");
       else show();
@@ -1815,13 +1817,16 @@ export class ArtHud implements HudView {
       else if (item) name.textContent = ITEM_TYPES[item.itemTypeId]?.name ?? item.itemTypeId;
       hint.textContent = skill ? TH.hotbar.skillHint(d.key) : item ? TH.potion.slotItemHint(d.key) : TH.hotbar.emptyHint(d.key);
     }
-    if (this.stats?.rangedPortrait && (d.kind === "basic" || (d.kind === "slot" && this.skillFaces.has(d.key)))) {
+    // ช่องที่วางสกิลอาชีพไว้ใช้ชื่อสกิลนั้น ไม่ใช่ชื่อท่าโจมตีปกติ
+    const placed = d.kind === "slot" ? this.skillFaces.get(d.key)?.skillId : undefined;
+    const classSkill = !!placed && (placed.startsWith("mage541.") || archerSkills.some((s) => s.id === placed));
+    if (this.stats?.rangedPortrait && (d.kind === "basic" || (placed && !classSkill))) {
       name.textContent = this.stats.rangedPortrait.job === "Archer" ? "ลูกศรแสงขาว" : "ลูกพลังเวท";
-      hint.textContent = this.volleyRank && d.kind === "basic"
+      hint.textContent = this.archerTree && d.kind === "basic"
         ? `ระยะยิงก่อนบัฟ ${archerRange({sightRank:this.archerRanks[SIGHT.id] ?? 0},0)} · คลิกล็อกเป้า · Esc เลิกล็อก`
         : "คลิกมอนสเตอร์เพื่อล็อกยิง · Esc เลิกล็อก";
     }
-    if (this.volleyRank && d.kind === "slot") {
+    if (this.archerTree && d.kind === "slot") {
       const skill = this.skillFaces.get(d.key);
       const def = archerSkills.find(s=>s.id===skill?.skillId);
       if (def) {

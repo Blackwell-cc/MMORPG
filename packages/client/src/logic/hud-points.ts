@@ -16,11 +16,10 @@ export interface PointBadges {
 }
 
 /**
- * ป้ายทั้งสองจากข้อมูลเติบโตล่าสุด · skillWindow = ปุ่มสกิลเปิดผังสกิลได้
- * (Mage ยังไม่มีผังสกิล ปุ่มบอกวิธียิงเวทแทน จึงไม่ขึ้นป้ายแต้มสกิล)
+ * ป้ายทั้งสองจากข้อมูลเติบโตล่าสุด · ทุกอาชีพมีผังสกิล ป้ายจึงขึ้นเหมือนกัน (G5.92)
  */
-export function pointBadges(g: { statPoints?: number; skillPoints?: number } | undefined, skillWindow = true): PointBadges {
-  return { stat: badgeText(g?.statPoints), skill: skillWindow ? badgeText(g?.skillPoints) : "" };
+export function pointBadges(g: { statPoints?: number; skillPoints?: number } | undefined): PointBadges {
+  return { stat: badgeText(g?.statPoints), skill: badgeText(g?.skillPoints) };
 }
 
 /** ข้อความสำหรับโปรแกรมอ่านจอและคำแนะนำเมื่อชี้ */

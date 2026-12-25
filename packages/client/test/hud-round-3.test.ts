@@ -35,7 +35,7 @@ test("G2.14 HUD: คลิกช่อง 1–8 ที่มีของ = ใ�
   const hud = read("src/art/hud/art-hud.ts");
   assert.match(hud, /else if \(this\.slotPress && d\.kind === "slot" && \(skill \|\| this\.itemFaces\.has\(d\.key\)\)\) this\.slotPress\(d\.key\);\n      else if \(this\.slotPress && d\.kind === "dash"\) this\.slotPress\("dash"\);\n      else show\(\);/);
   // Archer ยิงชุด (volley) ยังใช้ทางเดิมก่อน
-  assert.match(hud, /if \(this\.volleyRank && this\.combat && skill && !skill\.dim\) this\.archerPress\?\.\(skill\.skillId\);\n      else if \(this\.slotPress/);
+  assert.match(hud, /if \(this\.archerTree && this\.combat && skill && !skill\.dim\) this\.archerPress\?\.\(skill\.skillId\);\n      else if \(this\.slotPress/);
   // ปุ่มทุกช่องกันเมาส์จากเกม: Phaser ไม่เห็นการกด ตัวละครไม่ตีไม่เดิน
   assert.match(hud, /hit\(b: Box, label: string\): HTMLButtonElement \{[\s\S]*?keepClickFromGame\(node\);\n    return node;/);
   assert.match(hud, /const keepClickFromGame = \(node: HTMLElement\) => \{\n  node\.addEventListener\("mousedown", \(e\) => \{\n    e\.preventDefault\(\);\n    e\.stopPropagation\(\);/);

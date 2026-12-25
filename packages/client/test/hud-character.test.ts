@@ -1,6 +1,7 @@
 // (G15.25 G15.26 G15.27 · แชมป์ 19 ธ.ค. ทีม G) ป้ายแต้มที่ยังไม่ใช้ และหน้าต่างตัวละคร/กระเป๋าที่ย่อแล้วไม่ทับแถบลัด
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { badgeText, pointBadges } from "../src/logic/hud-points.ts";
 import { V88_BOTTOM, V88_HOTBAR_GAP, V88_MIN_SHRINK, V88_PANELS, V88_SHRINK, v88Fit, v88PanelRect, type Rect } from "../src/logic/bag-v88.ts";
 import { hudLayout, slotBox, V34 } from "../src/art/hud/v34-layout.ts";
@@ -48,8 +49,12 @@ test("G15.25 ป้ายแต้มสเตตัส (รูปโปรไ�
   // ใช้แต้มจนหมด = ป้ายหาย
   assert.deepEqual(pointBadges({ statPoints: 0, skillPoints: 0 }), { stat: "", skill: "" });
   assert.deepEqual(pointBadges({ statPoints: 0, skillPoints: 2 }), { stat: "", skill: "2" });
-  // Mage ยังไม่มีผังสกิล: ไม่ขึ้นป้ายบนปุ่มสกิล แต่ป้ายสเตตัสยังขึ้น
-  assert.deepEqual(pointBadges({ statPoints: 4, skillPoints: 5 }, false), { stat: "4", skill: "" });
+  // (G5.92) ทุกอาชีพมีผังสกิลเริ่มที่ 0: Archer ที่ยังไม่เรียนท่าใด และ Mage ก็ต้องเห็นป้ายแต้มสกิล
+  const hud = readFileSync(new URL("../src/art/hud/art-hud.ts", import.meta.url), "utf8");
+  assert.match(hud, /this\.badges\.set\(pointBadges\(this\.points\)\);/);
+  // ความเป็น Archer มาจากผังของเซิร์ฟเวอร์ ไม่ใช่จากการเรียนสามศรไล่เงา
+  assert.match(hud, /const archer = g\.skillTree === "archer"/);
+  assert.doesNotMatch(hud, /volleyRank/);
 });
 
 test("G15.27 ก่อนแก้: หน้าต่างขนาดเต็มแบบ D2 ทับแถบลัดทั้งที่ 1366×768 และ 1920×1080 (ที่มาของงาน)", () => {
