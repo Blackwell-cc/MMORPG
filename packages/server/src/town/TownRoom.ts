@@ -73,6 +73,7 @@ import { checkJoinOptions, dashSeqOf, parseDash, parseInput } from "../rooms/val
 import { getServices } from "../services.ts";
 import { admitToMap } from "../world/entry.ts";
 import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts";
+import { GateShort } from "../world/gate-short.ts";
 import { performWarp } from "../world/warp.ts";
 import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMost } from "../world/presence.ts";
 // (G11.2 แชมป์ ทีม E) ปาร์ตี้อยู่รอดข้ามแมพ: เมืองรับข้อความปาร์ตี้เหมือนทุ่ง
@@ -182,6 +183,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
   private cfg: TownRoomConfig = currentTownRoomConfig();
   private desk: TransferDesk = getTransferDesk();
   private exits!: LinkWatcher;
+  /** (G9.98) ห้องทดสอบเท่านั้น (cfg.gateShortPx): บังคับเคส G9.96 ตำแหน่งของห้องหยุดนอกวงประตู */
+  private gateShort?: GateShort;
   private readonly runtimes = new Map<string, TownRuntime>();
   /** งานบันทึกภารกิจของผู้เล่นที่ออกไปแล้วแต่ยังไม่เสร็จ (ปิดห้องต้องรอ) */
   private readonly departing = new PendingWork();
@@ -258,6 +261,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     this.rng = this.cfg.random;
     this.desk = getTransferDesk();
     this.exits = new LinkWatcher(TOWN_MAP_ID, this.cfg.layout, this.desk);
+    this.gateShort = this.cfg.gateShortPx ? new GateShort(this.cfg.gateShortPx, this.cfg.layout) : undefined;
     this.now = this.readClock();
     this.state.mapId = TOWN_MAP_ID;
     this.state.serverTime = this.now;
@@ -521,6 +525,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     this.runtimes.delete(rt.sessionId);
     this.state.players.delete(rt.sessionId);
     this.exits.forget(rt.playerId);
+    this.gateShort?.forget(rt.playerId);
   }
 
   private runtimeByPlayerId(playerId: string): TownRuntime | undefined {
@@ -1097,7 +1102,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       p.y = next.y;
       p.facing = Math.atan2(rt.move.y, rt.move.x);
     }
-    const transfer = this.exits.update(rt.playerId, p, this.now);
+    const transfer = this.exits.update(rt.playerId, this.gateShort ? this.gateShort.seen(rt.playerId, p, len > 0) : p, this.now);
     if (transfer) {
       rt.move = { x: 0, y: 0 };
       rt.dash.stop(p, this.now);

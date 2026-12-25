@@ -10,7 +10,7 @@ import { NPC_BY_ID, TALK_RANGE } from "@upclass/shared/data/npcs.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { ROOM_TOWN, TOWN_MAP_ID, TRANSFER_TICKET_MS, layoutForMap, townFallbackLayout } from "@upclass/shared/data/world.ts";
 import { compileCollision, emptyCollisionWorld, isBlocked } from "@upclass/shared/rules/collision.ts";
-import { LinkWatcher, arrivalPoint, checkLinks, placeArrival, readTransferTicket } from "../../src/world/links.ts";
+import { GATE_RETRY_MS, LinkWatcher, arrivalPoint, checkLinks, placeArrival, readTransferTicket } from "../../src/world/links.ts";
 import { TransferDesk } from "../../src/world/transfer-desk.ts";
 
 const T0 = 5_000_000;
@@ -103,11 +103,12 @@ test("เดินเข้าวงแล้วได้ตั๋ว 1 ใบ �
   const r = desk.redeem({ ticketId: ev.ticket, playerId: "p1", mapId: TOWN_MAP_ID, now: T0 + 200 });
   assert.equal(r.ok, true);
   assert.deepEqual(r.ok && r.ticket.arrive, townGate.arrive);
-  // หมดอายุแล้วไม่แช่ ยืนในวงต่อก็ไม่ได้ตั๋วใหม่ ต้องออกก่อน
+  // หมดอายุแล้วไม่แช่ ยืนในวงต่อไม่ได้ตั๋วใหม่ทันที · ออกแล้วเข้าใหม่ได้ตั๋วใหม่ (G9.98: ยืนต่อจนพักครบก็ลองใหม่ ดู gate-retry.test.ts)
   const later = ev.expiresAt;
   assert.equal(w.isFrozen("p1", later), false);
   assert.equal(w.pendingTransfer("p1", later), null);
   assert.equal(w.update("p1", inside, later), null);
+  assert.ok(GATE_RETRY_MS > 100);
   assert.equal(w.update("p1", outside, later + 50), null);
   assert.ok(w.update("p1", inside, later + 100), "ออกแล้วเข้าใหม่ได้ตั๋วใหม่");
 });
