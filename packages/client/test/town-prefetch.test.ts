@@ -287,8 +287,8 @@ test("G18.67 ต่อ the build's town list (real game code through Vite's modu
 test("G18.67 ต่อ the build puts the town list in characters.html with the same folder codes as the game page, from the town only", () => {
   const cfg = read("vite.config.ts");
   assert.match(cfg, /const art = artVersions\(\);[\s\S]*plugins: \[characterPicker\(\), gameFiles\(art\), art\]/);
-  assert.match(cfg, /town = townEntry\(art\.versions\(\)\)\.then\(\(t\) => t\.list,/);
-  assert.match(cfg, /define: \{ __UPCLASS_ART_V__: JSON\.stringify\(versions\) \}/);
+  assert.match(cfg, /town = townEntry\(art\.versions\(\), CLIENT_ROOT, art\.same\(\)\)\.then\(\(t\) => t\.list,/);
+  assert.match(cfg, /define: \{ __UPCLASS_ART_V__: JSON\.stringify\(versions\), __UPCLASS_ART_SAME__: JSON\.stringify\(same\) \}/, "(G9.101) ที่อยู่เดียวต่อภาพที่ไบต์ซ้ำ ชุดเดียวกับหน้าเกม");
   assert.match(cfg, /tags\.push\(\{ tag: "meta", attrs: \{ name: TOWN_META, content: townFiles\.join\(" "\) \}, injectTo: "head" \}\)/);
   const files = read("src/art/world/entry-files.ts");
   assert.match(files, /MapArt\.entryFiles\(TOWN_01, noviceSpawn\(\), size\)/);
