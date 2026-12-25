@@ -1,4 +1,4 @@
-// (G6.89 แชมป์ ทีม H 25 ธ.ค. 2026) เครื่องมือวัดโหลดหลังมอนเป็นฝูง: บอทใช้ AUTO ของเกม (tools/load/auto-bot.mts)
+// (G18.70 แชมป์ ทีม H 25 ธ.ค. 2026) เครื่องมือวัดโหลดหลังมอนเป็นฝูง: บอทใช้ AUTO ของเกม (tools/load/auto-bot.mts)
 // แผน map=a+b+c auto=on build=old ของ compare.mts และโฟลเดอร์รุ่นเก่าของ old-build.mts · ไม่เปิดเซิร์ฟเวอร์ ไม่เขียนไฟล์ทดสอบนอกโฟลเดอร์ชั่วคราว
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -48,7 +48,7 @@ test("auto-bot.mts: AUTO ของเกม · ฟันฉับเมื่อ
   assert.equal(hidden.some((a) => a.kind === "pickup"), false);
 });
 
-test("compare.mts G6.89: map=a+b+c auto=on build=old · ชื่อรอบ · สวิตช์ชุดเกมออนไลน์ · --old-root ต้องมี BUILD.json", async () => {
+test("compare.mts G18.70: map=a+b+c auto=on build=old · ชื่อรอบ · สวิตช์ชุดเกมออนไลน์ · --old-root ต้องมี BUILD.json", async () => {
   const { parsePlan, planTag, fieldMapsOf, mapSwitches, serverRoot } = await import("../../../../tools/load/compare.mts");
   const { LIVE_MAPS, switchesFor } = await import("../../../../tools/test-live-maps.mts");
   const [s] = parsePlan("30:C:on:near=on:area=on:compact=on:owner=on:spread=on:map=meadow-01+hollowwood-01+crystal-cavern-01:town=0:auto=on:build=old");

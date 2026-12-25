@@ -152,7 +152,7 @@ export interface ServerWindowLike {
   leaves: number;
   loopP99Ms: number;
   loopMaxMs: number;
-  /** (G6.89) มัธยฐานของรอบในช่วง · เซิร์ฟเวอร์ก่อน G6.89 ไม่มี */
+  /** (G18.70) มัธยฐานของรอบในช่วง · เซิร์ฟเวอร์ก่อน G18.70 ไม่มี */
   tickP50Ms?: number;
   tickP95Ms: number;
   tickMaxMs: number;

@@ -62,7 +62,7 @@ if (breakdown !== "on" && breakdown !== "off") {
   console.error("--breakdown ต้องเป็น on หรือ off");
   process.exit(2);
 }
-// (G6.89 แชมป์ ทีม H 25 ธ.ค.) --auto on = บอทในทุ่งล่าแบบ AUTO ของเกม (auto-bot.mts: huntOrder ฟันฉับ เก็บของ C2S.autoArea) ทุก 140 ms
+// (G18.70 แชมป์ ทีม H 25 ธ.ค.) --auto on = บอทในทุ่งล่าแบบ AUTO ของเกม (auto-bot.mts: huntOrder ฟันฉับ เก็บของ C2S.autoArea) ทุก 140 ms
 //   แทนการไล่มอนใกล้สุดแล้วตีธรรมดา · --spread on: ถึงจุดของตัวเองแล้วจึงเริ่ม AUTO ที่จุดนั้น · off (ค่าเดิม) = แบบเดิม
 const auto = opt("auto", "off");
 if (auto !== "on" && auto !== "off") {
@@ -107,7 +107,7 @@ const probeActual = { patch: 0 };
 type Vec = { x: number; y: number };
 type Mon = AutoMob & { mode: string };
 type Me = { id: string; x: number; y: number; hp: number; downAt: number };
-/** (G6.89) ห้องที่ AUTO อ่าน */
+/** (G18.70) ห้องที่ AUTO อ่าน */
 type AutoRoomState = {
   serverTime?: number;
   nearMonsters?: boolean;
@@ -146,7 +146,7 @@ class Bot {
   private down = false;
   /** (G18.69) --spread on: จุดประจำของบอท (ฟื้นที่จุดเกิดแล้วเดินกลับมาที่นี่) · null = ไม่มี */
   private home: Vec | null = null;
-  /** (G6.89 --auto on) AUTO ของบอทนี้ · บอทเมืองไม่มี */
+  /** (G18.70 --auto on) AUTO ของบอทนี้ · บอทเมืองไม่มี */
   readonly pilot: AutoPilot | null;
   readonly key: string;
   readonly name: string;
@@ -362,7 +362,7 @@ class Bot {
     }
   }
 
-  /** (G6.89 --auto on) หนึ่งรอบของ AUTO: จุดเริ่ม = จุดประจำ (--spread on) หรือจุดที่เข้าแมพ */
+  /** (G18.70 --auto on) หนึ่งรอบของ AUTO: จุดเริ่ม = จุดประจำ (--spread on) หรือจุดที่เข้าแมพ */
   private autoThink(state: AutoRoomState, monsters: { forEach(fn: (m: Mon) => void): void }, me: Me, now: number): void {
     const mobs: AutoMob[] = [];
     monsters.forEach((m) => {

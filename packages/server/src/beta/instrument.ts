@@ -153,7 +153,7 @@ export interface ServerWindow {
   rejected: number;
   ticks: number;
   tickAvgMs: number;
-  /** (G6.89 แชมป์ ทีม H 25 ธ.ค.) มัธยฐานของเวลารอบในช่วงนี้ */
+  /** (G18.70 แชมป์ ทีม H 25 ธ.ค.) มัธยฐานของเวลารอบในช่วงนี้ */
   tickP50Ms: number;
   tickP95Ms: number;
   tickMaxMs: number;

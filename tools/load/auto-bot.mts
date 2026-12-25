@@ -1,4 +1,4 @@
-// (G6.89 แชมป์ ทีม H 25 ธ.ค. 2026) AUTO ของบอททดสอบโหลด (bots.mts --auto on): เลือกเป้าด้วย huntOrder ตัวเดียวกับเกม
+// (G18.70 แชมป์ ทีม H 25 ธ.ค. 2026) AUTO ของบอททดสอบโหลด (bots.mts --auto on): เลือกเป้าด้วย huntOrder ตัวเดียวกับเกม
 // (client/src/logic/auto-hunt.ts ค่าเริ่ม AUTO_DEFAULT: รัศมี 15 เมตร ตีทุกชนิด ไม่แย่งมอนที่คนอื่นตีอยู่ เก็บของที่ตก)
 // ทุก 140 ms เหมือน scenes/auto-control.ts · สกิล Novice ฟันฉับ (ท่า warrior.skill1) เมื่อคูลดาวน์ครบและมานาพอ (มานาจาก S2C.growth)
 // ไม่งั้นตีธรรมดา · ห้องส่งเฉพาะมอนใกล้ตัว (state.nearMonsters) = ส่ง C2S.autoArea ด้วย AreaSync ของเกม (ซ้ำทุก 5 วินาที)

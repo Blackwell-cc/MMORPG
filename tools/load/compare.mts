@@ -31,10 +31,11 @@
 //   --dry = พิมพ์รอบ สวิตช์ คำสั่ง และเวลาที่คาด ไม่เปิดเซิร์ฟเวอร์ · --extend = รอบที่ตัวเลขครึ่งแรกกับครึ่งหลังต่างกันเกิน 20% วัดซ้ำนานขึ้นเป็นนาทีนี้
 //     (ค่าตั้งต้น 3 กับ --matrix · 0 = ไม่วัดซ้ำ) · ทุกรอบเทียบเกณฑ์ LIMITS แล้วพิมพ์ตารางที่สอง 🟢 ผ่าน 🟡 ต้องดู 🔴 เกิน
 //   ไดรฟ์ที่ว่างน้อยกว่า --min-free-gb ไม่รัน
-// (G6.89 แชมป์ ทีม H 25 ธ.ค.) auto=on = บอทในทุ่งล่าแบบ AUTO ของเกม (bots.mts --auto on · auto-bot.mts) ชื่อรอบ -auto
+// (G18.70 แชมป์ ทีม H 25 ธ.ค.) auto=on = บอทในทุ่งล่าแบบ AUTO ของเกม (bots.mts --auto on · auto-bot.mts) ชื่อรอบ -auto
 //   map=<แมพ>+<แมพ>+… = บอทในทุ่งวนหลายแมพตามลำดับ (เช่น map=meadow-01+hollowwood-01+crystal-cavern-01) สวิตช์แมพชุดเกมออนไลน์
 //   build=old = เซิร์ฟเวอร์จากโค้ดรุ่นเก่าใน --old-root <โฟลเดอร์> (เตรียมด้วย tools/load/old-build.mts ไม่ติดตั้งอะไรใหม่) บอทเป็นรุ่นปัจจุบัน
 //   ชื่อรอบ -oldbuild · near=on และ area=on ตั้ง UPCLASS_NEAR_MONSTERS=1 UPCLASS_AREA_EVENTS=1 ด้วยเหมือนเกมออนไลน์
+//   --stop-if-online อ่านทุก 10 วินาทีระหว่างรอบด้วย: มีผู้เล่นเข้าเกมจริง = หยุดบอทและเซิร์ฟเวอร์ทันที ไม่ใช้ตัวเลขรอบนั้น (อ่านไม่ได้ 3 ครั้งติด = หยุด)
 //   ตารางที่สองมี tick p50 (มัธยฐานของมัธยฐานรายช่วง) p95 (มัธยฐานรายช่วง) และ max (แย่สุด)
 // ใช้กับเครื่องตัวเองเท่านั้น: ห้ามพอร์ตเกมจริงและพอร์ตของเจ้าของ ห้ามโฟลเดอร์ของเกมจริง ลบเฉพาะไฟล์ที่สคริปต์สร้าง
 import { spawn, execFileSync, type ChildProcess } from "node:child_process";
@@ -76,9 +77,9 @@ export interface PlanStep {
   map?: string;
   /** (G18.70) สัดส่วนบอทเมืองของขั้นนี้ · ไม่ใส่ = --town */
   town?: number;
-  /** (G6.89) บอทในทุ่งใช้ AUTO ของเกม (bots.mts --auto on) */
+  /** (G18.70) บอทในทุ่งใช้ AUTO ของเกม (bots.mts --auto on) */
   auto?: boolean;
-  /** (G6.89) old = เซิร์ฟเวอร์จาก --old-root (โค้ดรุ่นเก่า) · ไม่ใส่หรือ new = โค้ดนี้ */
+  /** (G18.70) old = เซิร์ฟเวอร์จาก --old-root (โค้ดรุ่นเก่า) · ไม่ใส่หรือ new = โค้ดนี้ */
   build?: "old" | "new";
 }
 
@@ -170,11 +171,11 @@ export interface MeasureRow {
   loopMaxMs: number;
   pingP95Ms: number;
   pingMaxMs: number;
-  /** (G6.89) มัธยฐานของเวลารอบรายช่วง: มัธยฐานและแย่สุด · เซิร์ฟเวอร์ก่อน G6.89 = 0 */
+  /** (G18.70) มัธยฐานของเวลารอบรายช่วง: มัธยฐานและแย่สุด · เซิร์ฟเวอร์ก่อน G18.70 = 0 */
   tickP50Ms: { median: number; worst: number };
   /** (G6.76) เวลาคำนวณหนึ่งรอบของห้อง p95 รายช่วง: มัธยฐานและแย่สุด */
   tickP95Ms: { median: number; worst: number };
-  /** (G6.89) RSS และ heap ตอนปิดช่วง (MB) สูงสุดในขั้นวัด · CPU เซิร์ฟเวอร์ % ของหนึ่งคอร์: มัธยฐานและแย่สุดรายช่วง */
+  /** (G18.70) RSS และ heap ตอนปิดช่วง (MB) สูงสุดในขั้นวัด · CPU เซิร์ฟเวอร์ % ของหนึ่งคอร์: มัธยฐานและแย่สุดรายช่วง */
   rssMBMax: number;
   heapMBMax: number;
   cpuPct: { median: number; worst: number };
@@ -351,13 +352,13 @@ function stepEnv(step: PlanStep): NodeJS.ProcessEnv {
     ...mapSwitches(step),
     ...(step.compact ? { UPCLASS_COMPACT_STATE: "1" } : {}),
     ...(step.owner ? { UPCLASS_OWNER_FIELDS: "1" } : {}),
-    // (G6.89) สวิตช์เดียวกับเกมออนไลน์ (load-server --near/--area ตั้งค่าห้องชุดเดียวกันอยู่แล้ว)
+    // (G18.70) สวิตช์เดียวกับเกมออนไลน์ (load-server --near/--area ตั้งค่าห้องชุดเดียวกันอยู่แล้ว)
     ...(step.near ? { UPCLASS_NEAR_MONSTERS: "1" } : {}),
     ...(step.area ? { UPCLASS_AREA_EVENTS: "1" } : {}),
   };
 }
 
-/** (G6.89) โฟลเดอร์โค้ดของเซิร์ฟเวอร์ขั้นนี้: build=old = --old-root (มี BUILD.json จาก old-build.mts) · ไม่งั้นโค้ดนี้ */
+/** (G18.70) โฟลเดอร์โค้ดของเซิร์ฟเวอร์ขั้นนี้: build=old = --old-root (มี BUILD.json จาก old-build.mts) · ไม่งั้นโค้ดนี้ */
 export function serverRoot(step: Pick<PlanStep, "build">, oldRoot = opt("old-root", "")): string {
   if (step.build !== "old") return root;
   if (!oldRoot) throw new Error("build=old ต้องบอก --old-root <โฟลเดอร์จาก tools/load/old-build.mts>");
@@ -366,7 +367,7 @@ export function serverRoot(step: Pick<PlanStep, "build">, oldRoot = opt("old-roo
   return dir;
 }
 
-/** (G6.89) รหัส commit ของโค้ดเซิร์ฟเวอร์ขั้นนี้ */
+/** (G18.70) รหัส commit ของโค้ดเซิร์ฟเวอร์ขั้นนี้ */
 function buildOf(step: PlanStep): string {
   if (step.build === "old") return String(JSON.parse(readFileSync(path.join(serverRoot(step), "BUILD.json"), "utf8")).commit ?? "old");
   try {
@@ -486,13 +487,35 @@ function botArgs(url: string, step: PlanStep, label: string, out: string, minute
   ];
 }
 
-function runBots(url: string, step: PlanStep, label: string, out: string, minutes: number): Promise<{ code: number | null; tail: string }> {
+/** (G18.70 แชมป์ ทีม H 25 ธ.ค.) ระหว่างรอบอ่าน /health ของเกมจริงทุกเท่านี้ (--stop-if-online) */
+export const LIVE_WATCH_MS = 10_000;
+
+function runBots(
+  url: string, step: PlanStep, label: string, out: string, minutes: number,
+  /** (G18.70) คืนเหตุผล = หยุดบอทรอบนี้ทันที (มีผู้เล่นเข้าเกมจริง) */
+  watch?: () => Promise<string | undefined>,
+): Promise<{ code: number | null; tail: string; stopped?: string }> {
   const child = spawn(process.execPath, botArgs(url, step, label, out, minutes), { cwd: root, env: stepEnv(step), stdio: ["ignore", "pipe", "pipe"] });
   let tail = "";
   const keep = (d: unknown) => (tail = (tail + String(d)).slice(-1500));
   child.stdout!.on("data", keep);
   child.stderr!.on("data", keep);
-  return new Promise((resolve) => child.once("exit", (code) => resolve({ code, tail })));
+  let stopped: string | undefined;
+  const timer = watch
+    ? setInterval(() => {
+        void watch().then((why) => {
+          if (!why || stopped) return;
+          stopped = why;
+          child.kill();
+        });
+      }, LIVE_WATCH_MS)
+    : undefined;
+  return new Promise((resolve) =>
+    child.once("exit", (code) => {
+      if (timer) clearInterval(timer);
+      resolve({ code, tail, ...(stopped ? { stopped } : {}) });
+    }),
+  );
 }
 
 function removeSave(file: string): string[] {
@@ -516,7 +539,7 @@ interface PointResult {
   stable?: { stable: boolean; notes: string[] };
 }
 
-async function runPoint(port: number, dir: string, step: PlanStep, tag: string, minutes: number): Promise<PointResult> {
+async function runPoint(port: number, dir: string, step: PlanStep, tag: string, minutes: number, watch?: () => Promise<string | undefined>): Promise<PointResult> {
   const url = `http://127.0.0.1:${port}`;
   if (await health(url)) throw new Error(`มีเซิร์ฟเวอร์อยู่ที่ ${url} แล้ว: ไม่ยิงเซิร์ฟเวอร์ที่ไม่ได้เปิดเอง`);
   const save = path.join(dir, `load-${tag}-${process.pid}.sqlite`);
@@ -524,10 +547,10 @@ async function runPoint(port: number, dir: string, step: PlanStep, tag: string, 
   const cpu0 = os.cpus();
   const t0 = Date.now();
   const server = await startServer(port, save, step);
-  let bots: { code: number | null; tail: string } = { code: null, tail: "" };
+  let bots: { code: number | null; tail: string; stopped?: string } = { code: null, tail: "" };
   let end: Record<string, any> | undefined;
   try {
-    bots = await runBots(url, step, tag, out, minutes);
+    bots = await runBots(url, step, tag, out, minutes, watch);
     end = await health(url);
   } finally {
     server.kill();
@@ -542,6 +565,8 @@ async function runPoint(port: number, dir: string, step: PlanStep, tag: string, 
   }
   const left = removeSave(save);
   rmSync(out, { force: true });
+  // (G18.70) หยุดกลางรอบเพราะมีผู้เล่นเข้าเกมจริง: ไม่ใช้ตัวเลขของรอบนี้
+  if (bots.stopped) return { row: { tag, stopped: bots.stopped, leftFiles: left } };
   if (!result) return { row: { tag, error: `bots.mts จบด้วย ${bots.code} ไม่มีผล: ${bots.tail.slice(-400)}` } };
   const m = measureRow(result.windows.server, result.windows.bots);
   const c = end?.commits as Record<string, any> | undefined;
@@ -674,11 +699,26 @@ async function main(): Promise<void> {
     else if (Number(live.players) > 0) stopped = `เกมจริงมีผู้เล่น ${live.players} คน: หยุดก่อนรอบนี้`;
     return !stopped;
   };
+  // (G18.70) ระหว่างรอบ: มีผู้เล่นเข้าเกมจริง = หยุดทันที · อ่านไม่ได้ 3 ครั้งติด (30 วินาที) = หยุดด้วย (ยืนยันไม่ได้ว่าไม่มีคน)
+  let misses = 0;
+  const liveWatch = watch
+    ? async (): Promise<string | undefined> => {
+        const live = await health(watch);
+        if (!live) return ++misses >= 3 ? `อ่าน ${watch}/health ไม่ได้ 3 ครั้งติดระหว่างรอบ: หยุดรอบนี้` : undefined;
+        misses = 0;
+        return Number(live.players) > 0 ? `เกมจริงมีผู้เล่น ${live.players} คนระหว่างรอบ: หยุดรอบนี้` : undefined;
+      }
+    : undefined;
   plan: for (let rep = 1; rep <= repeat; rep++) {
     for (const step of plan) {
       if (!(await liveCheck())) break plan;
       const tag = planTag(step, rep, repeat);
-      let point = await runPoint(port, dirs.get(step.drive)!, step, tag, minutes);
+      let point = await runPoint(port, dirs.get(step.drive)!, step, tag, minutes, liveWatch);
+      if (point.row.stopped) {
+        stopped = String(point.row.stopped);
+        rows.push(point.row);
+        break plan;
+      }
       if (point.stable && !point.stable.stable && extend > minutes) {
         await sleep(2000);
         if (!(await liveCheck())) {
@@ -687,8 +727,13 @@ async function main(): Promise<void> {
         }
         console.log(`[compare ${tag}] ไม่นิ่งใน ${minutes} นาที: วัดซ้ำ ${extend} นาที`);
         const first = point.row;
-        point = await runPoint(port, dirs.get(step.drive)!, step, `${tag}-long`, extend);
+        point = await runPoint(port, dirs.get(step.drive)!, step, `${tag}-long`, extend, liveWatch);
         point.row.shortRun = { tag: first.tag, stable: first.stable, numbers: first.numbers };
+        if (point.row.stopped) {
+          stopped = String(point.row.stopped);
+          rows.push(point.row);
+          break plan;
+        }
       }
       rows.push(point.row);
       if (point.series) series[point.row.tag] = point.series;
@@ -700,8 +745,8 @@ async function main(): Promise<void> {
   console.log("\n| รอบ | บอท | ไดรฟ์ | worker | เข้า | loop p50 | p99 (มัธยฐาน/แย่สุด) | max | ช่วงสะดุด | ping p95 | tick p95 (มัธยฐาน/แย่สุด) | KB/s ต่อบอท | ckpt เกม (max ms) | ckpt worker (max ms) | CPU เครื่อง |");
   console.log("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
   for (const r of rows) {
-    if (r.error) {
-      console.log(`| ${r.tag} | ผิดพลาด: ${String(r.error).slice(0, 80)} |`);
+    if (r.error || r.stopped) {
+      console.log(`| ${r.tag} | ${r.stopped ? `หยุด: ${String(r.stopped)}` : `ผิดพลาด: ${String(r.error).slice(0, 80)}`} |`);
       continue;
     }
     const m = r.measure as MeasureRow;
@@ -716,7 +761,7 @@ async function main(): Promise<void> {
   console.log("| รอบ | แมพ | ใกล้ | นาที | tick p50 / p95 / max ms | ห้องใช้เธรด | loop p99 / max ms | สะดุด | ping p95 | CPU เซิร์ฟเวอร์ | RSS MB | heap | KB/s ต่อบอท / รวม | มอนในสถานะต่อบอท | ล้มต่อนาทีต่อบอท | เวลา จุดตัวเอง / ล้ม / เดินกลับ / หลง % | นิ่ง | ผล |");
   console.log("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
   for (const r of rows) {
-    if (r.error) continue;
+    if (r.error || r.stopped) continue;
     const p = r.numbers as PointNumbers;
     const l = r.limits as { fails: string[]; warns: string[] };
     const verdict = l.fails.length ? `🔴 ${l.fails.join("; ")}` : l.warns.length ? `🟡 ${l.warns.join("; ")}` : "🟢";
@@ -739,7 +784,7 @@ async function main(): Promise<void> {
             `bots.mts warmup ${opt("warmup", "15 (45 with spread=on)")} s, measure ${minutes} min (rerun ${extend} min when the halves differ > 20%), tail ${opt("tail", "5")} s; ` +
             `town share per step (town=) or ${opt("town", "0.3")}; no map: map switches off; map=<id>: MAP_SWITCHES or the live set, bot level by map (G18.70); ` +
             `map=farm: field bots round-robin over ${FARM_MAPS.join(" ")}; map=a+b+c: field bots round-robin over those maps; spread=on: bots walk to their own grid spot first (G18.69); near = load-server --near (+ UPCLASS_NEAR_MONSTERS=1); ` +
-            `auto=on: field bots hunt with the game's AUTO choice (tools/load/auto-bot.mts, G6.89); build=old: server code from --old-root (tools/load/old-build.mts), bots from this code`,
+            `auto=on: field bots hunt with the game's AUTO choice (tools/load/auto-bot.mts, G18.70); build=old: server code from --old-root (tools/load/old-build.mts), bots from this code`,
           ...(plan.some((p) => p.build === "old") ? { oldBuild: JSON.parse(readFileSync(path.join(serverRoot({ build: "old" }), "BUILD.json"), "utf8")) } : {}),
           limits: LIMITS,
           columns: { series: "[loopP50Ms, loopP99Ms, loopMaxMs, gameThreadCheckpoints, killRewardCommits] per 5 s measure window" },

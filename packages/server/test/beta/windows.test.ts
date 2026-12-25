@@ -68,7 +68,7 @@ test("ช่วงหนึ่งนับเฉพาะรอบ การเ�
   assert.equal(w1.ticks, 42);
   assert.ok(w1.tickMaxMs >= 24, `รอบช้าต้องอยู่ในค่าสูงสุด (${w1.tickMaxMs})`);
   assert.ok(w1.tickP95Ms < 20, `p95 ของ 42 รอบที่ช้าแค่ 1 รอบต้องต่ำ (${w1.tickP95Ms})`);
-  // (G6.89) มัธยฐานไม่เกิน p95 และไม่เอารอบช้ารอบเดียวมานับ
+  // (G18.70) มัธยฐานไม่เกิน p95 และไม่เอารอบช้ารอบเดียวมานับ
   assert.ok(w1.tickP50Ms <= w1.tickP95Ms && w1.tickP50Ms < 20, `p50 (${w1.tickP50Ms}) ต้องต่ำและไม่เกิน p95`);
   assert.equal(w1.messages, 3);
   assert.equal(w1.messageErrors, 0);

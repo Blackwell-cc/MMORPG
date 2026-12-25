@@ -1,4 +1,4 @@
-// (G6.89 แชมป์ ทีม H 25 ธ.ค. 2026) เตรียมโค้ดเซิร์ฟเวอร์รุ่นเก่าไว้วัดโหลดเทียบ (compare.mts build=old --old-root <โฟลเดอร์>) โดยไม่ติดตั้งอะไรใหม่
+// (G18.70 แชมป์ ทีม H 25 ธ.ค. 2026) เตรียมโค้ดเซิร์ฟเวอร์รุ่นเก่าไว้วัดโหลดเทียบ (compare.mts build=old --old-root <โฟลเดอร์>) โดยไม่ติดตั้งอะไรใหม่
 // อ่านไฟล์ของ commit นั้นจาก git (packages/shared packages/server package.json tsconfig.base.json ราว 7 MB) ลง build/load-old-<commit>
 // ในโฟลเดอร์นี้ (build/ อยู่ใน .gitignore) แล้วทับด้วยเครื่องมือวัดของโค้ดนี้: tools/load/*.mts และ packages/server/src/beta/instrument.ts
 // (ตัวจับเวลาเท่านั้น ไม่แตะเกม) สองรุ่นจึงวัดด้วยตัววัดเดียวกัน · BUILD.json บอก commit ไฟล์ที่ทับ และจำนวนบรรทัดที่ instrument.ts ต่างจากรุ่นเก่า
