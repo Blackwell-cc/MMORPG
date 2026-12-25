@@ -54,6 +54,16 @@ export interface CooldownFace {
   fraction: number;
   /** ตัวเลขวินาทีบนช่อง ว่างคือไม่แสดง */
   label: string;
+  /** (G18.85) ขั้นของวงกวาด (นับลงถึง 1) ขยับราว 15 ครั้งต่อวินาที · ไม่มี = ใช้ทีละ 2 องศาแบบเดิม */
+  step?: number;
+}
+
+/** (G18.85) วงคูลดาวน์ขยับราว 15 ครั้งต่อวินาทีก็ลื่นพอ (เดิมทีละ 2 องศา = ทุกเฟรมเมื่อคูลดาวน์สั้น) */
+export const RING_HZ = 15;
+
+/** จำนวนขั้นของวงตลอดคูลดาวน์นี้: ราว 15 ขั้นต่อวินาที อย่างน้อย 1 ไม่เกิน 180 (2 องศา แบบเดิม) */
+export function ringSteps(totalMs: number): number {
+  return Math.max(1, Math.min(180, Math.round((totalMs * RING_HZ) / 1000)));
 }
 
 /**
@@ -70,12 +80,17 @@ export function cooldownFace(remainingMs: number, totalMs: number): CooldownFace
     const tenths = Math.ceil(left / 100);
     label = left > 1000 ? String(Math.ceil(left / 1000)) : tenths >= 10 ? "1" : `0.${tenths}`;
   }
-  return { active: true, fraction: left / totalMs, label };
+  // ขั้นนับลงถึง 1 แล้วจึงพร้อม (เหลือ 0 = ไม่ active ทันทีในเฟรมนั้น) · วงที่วาดยังใช้สัดส่วนจริงตอนวาด
+  return { active: true, fraction: left / totalMs, label, step: Math.ceil((left / totalMs) * ringSteps(totalMs)) };
 }
 
+/**
+ * (G18.85) กุญแจของวงคูลดาวน์: เปลี่ยนเมื่อตัวเลขเปลี่ยน (ตรงทุกเฟรม) หรือวงขยับหนึ่งขั้น (ราว 15 ครั้งต่อวินาที)
+ * ใบหน้าที่ไม่มี step ใช้ทีละ 2 องศาแบบเดิม · พร้อมแล้ว = "" ทันที
+ */
 /** กุญแจเทียบว่าภาพคูลดาวน์เปลี่ยนจริงไหม (เงาขยับทีละ 2 องศา) ลดการวาดซ้ำทุกเฟรม */
 export function cooldownKey(face: CooldownFace): string {
-  return face.active ? `${face.label}|${Math.round(face.fraction * 180)}` : "";
+  return face.active ? `${face.label}|${face.step ?? Math.round(face.fraction * 180)}` : "";
 }
 
 /** จำนวนเต็มมีจุลภาคคั่นหลักพัน ไม่ขึ้นกับภาษาของเครื่อง */

@@ -33,10 +33,18 @@ export function arrivalPoint(destination: MapLayout | undefined, fromMapId: stri
   return { x: p.x, y: p.y };
 }
 
+/**
+ * (G9.98 · แชมป์ ทีม G 25 ธ.ค. 2026 · หัวหน้าสั่ง) ตั๋วผ่านประตูหมดอายุโดยไม่ได้ย้าย (เข้าห้องปลายทางไม่สำเร็จ ผู้เล่นยังอยู่ห้องนี้):
+ * ยืนในวงต่อ = ลองใหม่เองหลังพักเท่านี้ ไม่ต้องเดินออกจากวง (เดิมติดในวงจนเดินออก) · ยกเลิกเอง (cancel) และวาร์ปยังต้องเดินออกก่อน
+ */
+export const GATE_RETRY_MS = 2000;
+
 interface WatchState {
   /** false = ยังยืนในวงจุดเชื่อม ต้องเดินออกก่อนจึงออกตั๋วได้ */
   armed: boolean;
   pending: TransferEvent | null;
+  /** (G9.98) ตั๋วประตูไม่สำเร็จ: ยืนในวงต่อถึงเวลานี้ = ลองใหม่ · เดินออกจากวง = ไม่ต้องรอ */
+  retryAt?: number;
 }
 
 /** ดูผู้เล่นทุกคนในห้อง 1 ห้องว่าเดินเข้าจุดเชื่อมหรือยัง */
@@ -88,8 +96,9 @@ export class LinkWatcher {
       arrive: arrivalPoint(destination, "__warp__"),
       now,
     });
-    const s = this.#players.get(playerId) ?? { armed: false, pending: null };
+    const s: WatchState = this.#players.get(playerId) ?? { armed: false, pending: null };
     s.armed = false;
+    s.retryAt = undefined;
     s.pending = { ticket: ticket.id, fromMapId: this.mapId, toMapId, roomName, linkId: "warp", expiresAt: ticket.expiresAt };
     this.#players.set(playerId, s);
     return { ...s.pending };
@@ -101,6 +110,7 @@ export class LinkWatcher {
     if (!s) return;
     s.pending = null;
     s.armed = false;
+    s.retryAt = undefined; // (G9.98) ยกเลิกเอง: ไม่ลองใหม่เอง ต้องเดินออกแล้วเข้าใหม่
   }
 
   /** เรียกทุกรอบหลังขยับผู้เล่น คืนข้อความ transfer เมื่อเพิ่งออกตั๋ว (ส่งให้ผู้เล่นคนนั้น) */
@@ -112,16 +122,22 @@ export class LinkWatcher {
     }
     if (s.pending) {
       if (now < s.pending.expiresAt) return null;
-      // ตั๋วหมดอายุโดยไม่ได้ย้าย: เดินได้อีกครั้ง ต้องออกจากวงก่อนจึงขอใหม่
+      // ตั๋วหมดอายุโดยไม่ได้ย้าย: เดินได้อีกครั้ง · (G9.98) ตั๋วประตู = ย้ายไม่สำเร็จ ยืนในวงต่อลองใหม่หลังพัก GATE_RETRY_MS
+      //   ตั๋ววาร์ปไม่ลองที่ประตูเอง ต้องออกจากวงก่อนจึงขอใหม่
+      s.retryAt = s.pending.linkId === "warp" ? undefined : now + GATE_RETRY_MS;
       s.pending = null;
       s.armed = false;
     }
     const link = checkLinks(at, this.layout);
     if (!link) {
       s.armed = true;
+      s.retryAt = undefined;
       return null;
     }
-    if (!s.armed) return null;
+    if (!s.armed) {
+      if (s.retryAt === undefined || now < s.retryAt) return null;
+      s.retryAt = undefined;
+    }
     const toMapId = link.to!;
     const ticket = this.desk.issue({
       playerId,
