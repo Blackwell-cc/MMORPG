@@ -93,7 +93,8 @@ test("standing on the hunting spot hides the guide and pressing sends nothing to
 
 test("at Lv 10 the guide opens the character page", () => {
   const { c, opened } = control(nextGoal({ novice: true, level: 10, mapName: name, open: allOpen }));
-  assert.equal(c.guide?.label, "เปิดหน้าตัวละคร");
+  // (G10.67) ปุ่มอยู่ในกล่อง: ป้ายสั้นพอดีที่ข้างชื่อเควส
+  assert.equal(c.guide?.label, "เลือกอาชีพ");
   c.guide!.onPress();
   assert.equal(opened.length, 1);
 });

@@ -21,14 +21,21 @@ test("G10.65 the quest shows only for a Novice at Lv 10+ the server says has not
   assert.equal(c.open, false, "ยังไม่รู้จากเซิร์ฟเวอร์ = ไม่แสดง");
   c.talked = false;
   assert.equal(c.open, true);
-  const line = c.line!;
-  assert.equal(line.title, "เควสใหม่ · เลือกเส้นทางอาชีพ");
+  const shown = () => c.line; // อ่านใหม่ทุกครั้ง (assert.equal(c.line, undefined) ทำให้ชนิดแคบลงเป็น never)
+  const line = shown()!;
+  // (G10.67) ป้าย NEW บอกว่าใหม่แล้ว ชื่อสั้นลงเหลือที่ให้ปุ่มในกล่อง
+  assert.equal(line.title, "เลือกเส้นทางอาชีพ");
   assert.equal(line.fresh, true);
   assert.equal(line.objective, "ไปคุยกับครูนาเดียที่ลานฝึกในเมือง");
   assert.equal(c.locked, true);
-  s.level = 9; assert.equal(c.open, false, "ต่ำกว่า Lv 10 ยังไม่ขึ้น");
-  s.level = 10; c.talked = true; assert.equal(c.open, false, "คุยแล้วหาย"); assert.equal(c.locked, false);
+  s.level = 9; assert.equal(c.open, false, "ต่ำกว่า Lv 10 ยังไม่ขึ้น"); assert.equal(shown(), undefined);
+  // (G10.68) คุยแล้ว: เควสปิดที่เซิร์ฟเวอร์ แต่กล่องเดิมยังอยู่ ติ๊กคุยครูแล้ว เหลือเลือกอาชีพ (ไม่เปิดกล่องใหม่)
+  s.level = 10; c.talked = true; assert.equal(c.open, false, "คุยแล้วเควสปิด"); assert.equal(c.locked, false);
+  assert.equal(c.shown, true);
+  assert.equal(shown()?.about, line.about, "ข้อความเดิมทั้งเควส");
+  assert.deepEqual(shown()?.parts?.map((p) => [p.label, p.done, !!p.now]), [["คุยครูนาเดีย", true, false], ["เลือกอาชีพ", false, true]]);
   c.talked = false; s.job = "warrior"; assert.equal(c.open, false, "เปลี่ยนอาชีพแล้วไม่เห็น"); assert.equal(c.locked, false, "และไม่ถูกล็อก");
+  c.talked = true; assert.equal(c.shown, false, "เลือกอาชีพแล้วกล่องหาย"); assert.equal(shown(), undefined);
 });
 
 test("G10.65 navigate goes to Nadia in town from any map; near her the button talks", () => {

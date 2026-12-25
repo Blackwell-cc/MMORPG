@@ -4,23 +4,22 @@
 // G10-c6 (coord/quest-flow-v110.md): ใช้ส่วนเดิมของเกม (ตัวติดตาม ประกาศ กล่องสนทนา) ไม่มีหน้าจอ V109
 import { firstHuntOffer, type TalkAction } from "../logic/quest-offer.ts";
 import { clerkDialogue } from "../logic/quest-dialogue.ts";
+import { TUTORIAL_ABOUT, TutorialTally, tutorialHint, tutorialParts, tutorialWalkTarget } from "../logic/quest-box.ts";
 import {
   CONFIRM_LABEL,
   isTutorialEvent,
   questMark,
-  TUTORIAL_TEXT,
   TUTORIAL_UNIT,
   tutorialQuestLine,
   TutorialFlow,
   type QuestMarkKind,
-  type TutorialQuestLine,
   type TutorialUpdate,
 } from "../logic/tutorial.ts";
 import type { GameLink } from "../net/link.ts";
-import type { TutorialConfirmFailReason, TutorialEvent, TutorialResult, TutorialTarget } from "../net/tutorial-protocol.ts";
+import type { TutorialConfirmFailReason, TutorialEvent, TutorialResult, TutorialStepId, TutorialTarget } from "../net/tutorial-protocol.ts";
 import { TutorialFlagView } from "../ui/tutorial-flag.ts";
 import type { FlagBox } from "../logic/tutorial-flag-layout.ts";
-import type { NoticeTone } from "../view/renderer.ts";
+import type { NoticeTone, QuestLine } from "../view/renderer.ts";
 
 /** ระบบเดินอัตโนมัติของทีมควบคุม (ยังไม่ลง: ไม่มี = ไม่แสดงปุ่มนำทาง) · เดินอย่างเดียว ไม่กดรับ ซื้อ ขาย โจมตี หรือส่งแทน */
 export interface AutoWalk {
@@ -42,6 +41,10 @@ export interface TutorialControlDeps {
   sound?: (kind: "questAccept" | "quest" | "deny") => void;
   /** (G10.50) กล่อง LEVEL UP เหนือหัวเรา (CSS px บนหน้าต่าง) ให้ธงจบบทสอนหลบ */
   headSlot?: () => FlagBox | undefined;
+  /** (G10.67) กำลังนำทางให้บทสอนอยู่ไหม (ฉากรู้ว่าการเดินตอนนี้เป็นของกล่องไหน) · ไม่ส่งมา = autoWalking */
+  walking?: () => boolean;
+  /** (G10.67) ก่อนเริ่มนำทางของบทสอน: ฉากหยุดการนำทางของกล่องอื่นและจำว่าการเดินนี้เป็นของบทสอน */
+  onNavigate?: () => void;
 }
 
 /** ปุ่มนำทางใต้ตัวติดตามภารกิจ */
@@ -73,7 +76,11 @@ export class TutorialControl {
   private readonly onResize = () => this.flag.resize(window.innerWidth, window.innerHeight);
   private readonly guideBag: TutorialGuide = { label: "กระเป๋า", walking: false, onPress: () => this.deps.openBag() };
   private readonly guideGo: TutorialGuide = { label: "นำทาง", walking: false, onPress: () => this.navigate() };
-  private readonly guideStop: TutorialGuide = { label: "หยุด", walking: true, onPress: () => this.deps.autoWalk?.stopAutoWalk() };
+  private readonly guideStop: TutorialGuide = { label: "หยุดนำทาง", walking: true, onPress: () => this.deps.autoWalk?.stopAutoWalk() };
+  /** (G10.68) ยอดที่เซิร์ฟเวอร์บอกมาแล้วในรอบนี้ ไว้แสดงในแถวล่างของกล่องระหว่างขั้นเดิน */
+  readonly tally = new TutorialTally();
+  /** (G10.68) งานที่ประกาศคำแนะนำไปแล้ว: เดินถึงทุ่งหรือถึงเมืองไม่ขึ้นข้อความใหม่ */
+  private hinted?: TutorialStepId;
 
   constructor(overlayHost: HTMLElement, private readonly deps: TutorialControlDeps) {
     this.flag = new TutorialFlagView(overlayHost, deps.headSlot);
@@ -90,19 +97,26 @@ export class TutorialControl {
     return this.active || this.flow.flagPending || this.flag.showing;
   }
 
-  /** บรรทัดของขั้นปัจจุบันในตัวติดตามภารกิจเดิม */
-  get questLine(): TutorialQuestLine | undefined {
-    return tutorialQuestLine(this.flow.event);
+  /**
+   * กล่องของบทสอนในกรอบเควส · (G10.68) about คงเดิมทั้งเควส parts เปลี่ยนแค่ตัวเลขกับเครื่องหมายถูก
+   * objective ยังเป็นชื่อขั้นของเซิร์ฟเวอร์ (สมุดเควสและบันทึกทดสอบอ่าน)
+   */
+  get questLine(): QuestLine | undefined {
+    const line = tutorialQuestLine(this.flow.event);
+    const step = this.flow.event?.step;
+    if (!line || !step || step === "done") return line;
+    return { ...line, about: TUTORIAL_ABOUT, parts: tutorialParts(step, this.tally) };
   }
 
   /** ปุ่มใต้ตัวติดตาม: เป้าหมายในกระเป๋า = เปิดกระเป๋า · มีระบบเดินอัตโนมัติและจุดหมาย = นำทาง/หยุด · ไม่มี = ไม่แสดง */
   get guide(): TutorialGuide | undefined {
-    const target = this.active ? this.flow.event?.target : undefined;
+    const e = this.active ? this.flow.event : undefined;
+    const target = e ? tutorialWalkTarget(e, this.tally) : undefined;
     if (!target) return undefined;
     if (target.kind === "bag") return this.guideBag;
     const walk = this.deps.autoWalk;
     if (!walk) return undefined;
-    return walk.autoWalking ? this.guideStop : this.guideGo;
+    return (this.deps.walking?.() ?? walk.autoWalking) ? this.guideStop : this.guideGo;
   }
 
   onTutorial(e: TutorialEvent): void {
@@ -110,6 +124,7 @@ export class TutorialControl {
     this.log.push({ at: performance.now(), kind: "event", step: e.step });
     // ขั้นเลยขั้นที่รอยืนยันไปแล้ว = เซิร์ฟเวอร์รับแล้ว (คำตอบอาจหายตอนหลุด) ไม่ต้องส่งซ้ำ
     if (this.pending && e.step !== this.pending.step) this.pending = undefined;
+    this.tally.see(e);
     this.apply(this.flow.update(e));
   }
 
@@ -176,10 +191,13 @@ export class TutorialControl {
   }
 
   private navigate(): void {
-    const target = this.flow.event?.target;
+    // (G10.68) ขั้นเดิน (ออกประตูไปทุ่ง กลับเมือง) พาไปถึงงานถัดไปเลย ระบบนำทางข้ามประตูให้เอง
+    const e = this.flow.event;
+    const target = e ? tutorialWalkTarget(e, this.tally) : undefined;
     if (target?.kind === "bag") return this.deps.openBag();
     const walk = this.deps.autoWalk;
     if (!target || !walk) return;
+    this.deps.onNavigate?.();
     const ok = walk.startAutoWalk(target);
     this.log.push({ at: performance.now(), kind: "walk", step: this.flow.event?.step, ok });
   }
@@ -195,9 +213,12 @@ export class TutorialControl {
       }
     }
     if (u.prompt) {
-      const text = TUTORIAL_TEXT[u.prompt].hint;
-      this.deps.notice(text, "info");
-      this.log.push({ at: performance.now(), kind: "prompt", step: u.prompt, text });
+      const { shown, text } = tutorialHint(u.prompt, this.tally);
+      if (shown !== this.hinted) {
+        this.hinted = shown;
+        this.deps.notice(text, "info");
+        this.log.push({ at: performance.now(), kind: "prompt", step: u.prompt, text });
+      }
     }
     if (u.flag) {
       this.flag.show();

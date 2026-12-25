@@ -45,7 +45,7 @@ import { NPC_BY_ID, TALK_RANGE, type NpcDef } from "@upclass/shared/data/npcs.ts
 import { mainQuestMarker, questPointNpc, type MainQuestMarker } from "../logic/main-quest-marker.ts";
 import { npcInit } from "../logic/town-markers.ts";
 import { questHunt } from "../logic/quest-hunt.ts";
-import { nextGoal, nextHop } from "../logic/next-goal.ts";
+import { NEXT_CHOOSE_CLASS, nextGoal, nextHop } from "../logic/next-goal.ts";
 import { PotionHint, hasSellableDrops, hpPotionCount } from "../logic/potion-hint.ts";
 import { STORAGE_NPC_ID } from "@upclass/shared/data/storage.ts";
 import { DASH } from "@upclass/shared/data/dash.ts";
@@ -77,6 +77,7 @@ import { WalkMarkers } from "../logic/walk-marker.ts";
 import { equipmentClassOf, activeEquipment, handsAllowCast } from "@upclass/shared/data/equipment.ts";
 import { gearOfEquipped, gearOfRemote } from "../logic/warrior-look.ts";
 import { journalEntries } from "../logic/quest-journal.ts";
+import { QuestNav } from "../logic/quest-nav.ts";
 import { KeyTaps } from "../logic/key-taps.ts";
 import { facesNearest, isSkillMove, SKILL_KEYS, thrustPoint, wardRankOf, type ThrustPath } from "../logic/warrior-skills.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
@@ -159,6 +160,7 @@ import type {
   NpcSprite,
   PlayerSprite,
   QuestLine,
+  QuestGuide,
   RendererFactory,
   FirstUseWarmer,
   SwingSpec,
@@ -578,6 +580,14 @@ export class FieldScene extends Phaser.Scene {
   /** (G10.62) แมพที่เริ่มเดินไปประตูทอดนี้ · ข้ามมาแมพอื่นแล้ว = เดินทอดถัดไปต่อ */
   private pendingMainFrom?: string;
   private mainWalkActive=false;
+  /** (แชมป์ G10.67) การนำทางตอนนี้เป็นของกล่องเควสไหน (quest-nav.ts) · กล่องนั้นเท่านั้นขึ้น "หยุดนำทาง" กล่องอื่นกดสลับไปได้ */
+  private readonly questNav = new QuestNav(
+    () => !!this.pendingMainPoint || this.mainWalkActive || this.autoWalk.autoWalking,
+    () => {
+      this.cancelMainNavigation();
+      this.autoWalk.stopAutoWalk();
+    },
+  );
   /** (แชมป์ G10.60) ! / ? ของเควสหลักเหนือป้ายชื่อ NPC ที่เป็นจุดหมาย (เฉพาะในเมือง) */
   private mainQuestMark: MainQuestMarker["mark"];
   private readonly pendingInteracts = new PendingRequests<{ npcId: string }>();
@@ -687,7 +697,7 @@ export class FieldScene extends Phaser.Scene {
     });
     // (G16.48) เสียงปุ่ม หน้าต่าง แท็บ ทั้งเกม (ปุ่มในกล่องคุยก็ใช้ตัวนี้)
     this.uiSounds = new UiSounds((k) => this.uiSound(k));
-    this.board = new QuestBoard(host, () => journalEntries(this.tutorial?.flow.event, this.mainQuest?.view));
+    this.board = new QuestBoard(host, () => journalEntries(this.tutorial?.flow.event, this.mainQuest?.view, this.tutorial?.tally, this.classPath?.line));
 
     this.transferScreen = new MapLoadingScreen();
     this.naming = new NameControl(host, {
@@ -707,6 +717,9 @@ export class FieldScene extends Phaser.Scene {
         notice: (t, tone) => {
           if (!this.canMeetClerk || tone !== "info") this.hud.notice(t, tone);
         },
+        // (G10.67) ปุ่มนำทางในกล่องบทสอน: การเดินเป็นของกล่องนี้เท่านั้น
+        walking: () => this.questNav.isWalking("tutorial"),
+        onNavigate: () => this.questNav.take("tutorial"),
         // (G10.50) ธงจบบทสอนวางบนหน้าต่าง ส่วนโลกวาดบนแคนวาส: แปลงพิกัดด้วยตำแหน่งแคนวาส
         headSlot: () => {
           const b = this.world.levelUpSlot?.();
@@ -723,12 +736,13 @@ export class FieldScene extends Phaser.Scene {
       });
       this.tutorial.frame(); // Hold the first prompt until the arrival screen has closed.
     }
-    this.autoWalk.onAutoWalkEnd = why => { if(why !== "arrived")this.pendingMainPoint=undefined; };
+    // (G10.67) นำทางหยุดเองเพราะติดหรือประตูไม่พาไป: บอกเหตุคำเดียวกับการเดินจากแผนที่
+    this.autoWalk.onAutoWalkEnd = why => { if(why !== "arrived")this.pendingMainPoint=undefined; if(why === "blocked")this.hud.notice("เส้นทางถูกกีดขวาง","warn"); };
     this.mainQuest = new MainQuestControl({
       connected:()=>this.link.status==="connected",position:()=>this.selfPos(),mapId:()=>this.mapId,
-      walking:()=>!!this.pendingMainPoint||this.mainWalkActive,
+      walking:()=>this.questNav.isWalking("main"),
       stopNavigation:()=>this.cancelMainNavigation(),
-      navigate:p=>this.navigateMainQuest(p),send:a=>this.link.sendMainQuestAction?.(a)??false,
+      navigate:p=>{this.questNav.take("main");this.navigateMainQuest(p);},send:a=>this.link.sendMainQuestAction?.(a)??false,
       requestId:()=>this.newRequestId(),notice:t=>this.hud.notice(t,"warn"),
       // (G16.43) เปิดหน้าคุยเควสหลัก = เสียงพลิกหน้า k2 · รับเควสสำเร็จ = a10 · ไม่สำเร็จ = เสียงทำไม่ได้
       talk:(id,title,lines,action)=>{if(id!=="main-quest-completed")this.uiSound("talk");this.talk?.open(id,title,lines,action);},
@@ -740,8 +754,10 @@ export class FieldScene extends Phaser.Scene {
     });
     this.classPath = new ClassPathControl({
       jobId:()=>this.growthJob,level:()=>this.link.state?.players?.get(this.link.sessionId)?.level,mapId:()=>this.mapId,
-      position:()=>this.selfPos(),navigate:p=>this.navigateMainQuest(p),walking:()=>!!this.pendingMainPoint||this.mainWalkActive,
+      position:()=>this.selfPos(),navigate:p=>{this.questNav.take("class");this.navigateMainQuest(p);},walking:()=>this.questNav.isWalking("class"),
       stopNavigation:()=>this.cancelMainNavigation(),talk:id=>this.requestInteract(id,performance.now(),this.link.status==="connected"),
+      // (G10.67) คุยกับครูแล้ว: ปุ่มในกล่องเปิดหน้าเส้นทางอาชีพ (เลือกอาชีพในหน้านั้น)
+      openPath:()=>this.openClassPath(),
     });
     if (this.hud.chat) {
       this.chat = new ChatControl({
@@ -1148,8 +1164,9 @@ export class FieldScene extends Phaser.Scene {
           ? "กด E คุยกับมีนา  ›  เลือก “เควส”  ›  อ่านรายละเอียดแล้วกด “รับเควส”"
           : TH.helpTown);
       }
+      // (G10.67) เควสละกล่อง ปุ่มนำทางของแต่ละเควสอยู่ใน QuestLine.guide ของกล่องนั้น
+      this.questNav.tick();
       this.hud.setQuests?.(this.questTrackerLines());
-      this.hud.setQuestGuide?.(this.canMeetClerk ? this.meetClerk : this.classPath?.guide ?? (this.tutorial.ownsTracker ? this.tutorial.guide : this.mainQuest?.guide));
       // (แชมป์ G10.19) ! / ? เหนือหัว NPC ที่ขั้นนี้ต้องไปหา (เฉพาะในเมือง) · (G10.65) ! เหนือครูนาเดียเมื่อเควสเลือกเส้นทางอาชีพเปิด
       this.world.setQuestMark?.(this.town ? this.classMark ?? this.tutorial.questMark ?? this.mainQuestMark : undefined);
     } else this.world.setQuestMark?.(this.town ? this.classMark ?? this.mainQuestMark : undefined);
@@ -2398,6 +2415,11 @@ export class FieldScene extends Phaser.Scene {
     this.hud.notice("ไปคุยกับครูนาเดียที่ลานฝึกในเมืองก่อน แล้วจึงเลือกอาชีพได้","warn");
     this.classPath?.press();
   }
+  /** (G10.67) ยืนรอประตูอยู่ ตัวเดินตามคลิกหยุดแล้ว จึงไม่มี onStop มาบอกว่าผู้เล่นคุมเอง ล้ม หรือหลุด */
+  private dropGateWalk():void {
+    this.pendingMainPoint=undefined;
+    if(this.autoWalk.waiting)this.autoWalk.stopAutoWalk();
+  }
   private navigateMainQuest(point:MainQuestPoint):void {
     this.talk?.close();
     const me=this.selfPos();if(!me)return;
@@ -2421,14 +2443,21 @@ export class FieldScene extends Phaser.Scene {
   }
   private questTrackerLines(): QuestLine[] {
     const t = this.tutorial;
+    // (G10.67) เควสละกล่อง ปุ่มของเควสไหนอยู่ในกล่องของเควสนั้น
+    const withGuide = (line: QuestLine, guide: QuestGuide | undefined): QuestLine => (guide ? { ...line, guide } : line);
     // (G10.65) เควสเลือกเส้นทางอาชีพขึ้นบนสุดเมื่อเปิด (แม้เควสหลักยังไม่จบ)
-    const classLine=this.classPath?.line;
-    if (!t?.ownsTracker) { const line=this.mainQuest?.line; const base=line?[line]:this.trackerLines; return classLine?[classLine,...base]:base; }
-    const line = t.questLine;
-    if (line && this.canMeetClerk) {
-      return [...(classLine ? [classLine] : []), { ...line, objective: "กด E คุยกับมีนาเพื่อรับเควส" }];
+    const classLine = this.classPath?.line;
+    const out: QuestLine[] = classLine ? [withGuide(classLine, this.classPath?.guide)] : [];
+    if (!t?.ownsTracker) {
+      const line = this.mainQuest?.line;
+      if (!line) return [...out, ...this.trackerLines];
+      // (G10.68) กล่องเลือกเส้นทางอาชีพบอกการเลือกอาชีพแล้ว ไม่ขึ้นกล่อง "ก้าวต่อไป · กด C" ซ้ำ
+      if (classLine && line.questId === NEXT_CHOOSE_CLASS) return out;
+      return [...out, withGuide(line, this.mainQuest?.guide)];
     }
-    return [...(classLine ? [classLine] : []), ...(line ? [line] : [])]; // ถึง Lv 10 ทั้งที่ยังไม่ทำเควสแรก: เห็นทั้งสองเควส
+    const line = t.questLine;
+    if (line && this.canMeetClerk) return [...out, withGuide({ ...line, objective: "กด E คุยกับมีนาเพื่อรับเควส" }, this.meetClerk)];
+    return [...out, ...(line ? [withGuide(line, t.guide)] : [])]; // ถึง Lv 10 ทั้งที่ยังไม่ทำเควสแรก: เห็นทั้งสองเควส
   }
 
   /** ได้ตั๋วย้ายแมพ: link ออกห้องเดิมแล้วเข้าห้องใหม่เอง ฉากแสดงจอเปลี่ยนแมพจนตัวเราโผล่ในแมพใหม่ */
@@ -3101,6 +3130,7 @@ export class FieldScene extends Phaser.Scene {
 
   private onStatus(status: LinkStatus, detail?: string, canRetry?: boolean): void {
     if (status !== "connected" && status !== "transferring") this.cancelJourney();
+    if (status === "offline" || status === "moved" || status === "stopped") this.dropGateWalk();
     // (G12.15) หลุดแล้วต่อใหม่ภายในราว 2 วินาที AUTO ล่าต่อ · ย้ายห้อง ถูกย้าย หรือเลิกต่อ หยุด "ขาดการเชื่อมต่อ" ทันที
     this.auto.linkStatus(status, performance.now());
     // (ลูกทีม ก รอบ 19) เข้าห้องหมดเวลาติดกัน: ข้อความพร้อมปุ่มลองอีกครั้ง
@@ -3350,12 +3380,14 @@ export class FieldScene extends Phaser.Scene {
     else if (pose.kind !== "alive") this.clickMove.cancel("down", me, now);
     const dialogOpen = !!(this.talk?.isOpen || this.board?.isOpen);
     if (dialogOpen && !this.dialogWasOpen && !this.auto.active) this.clickMove.cancel("dialog", me, now);
+    const talked = dialogOpen && !this.dialogWasOpen;
     this.dialogWasOpen = dialogOpen;
     const click = this.rightClick;
-    if(pressed || tapped || click)this.pendingMainPoint=undefined;
     this.rightClick = undefined;
     const mapClick = this.mapClick;
     this.mapClick = undefined;
+    // (G10.67) คุมเอง เปิดบทพูด หรือล้ม ระหว่างยืนรอประตู: เลิกนำทางทันที
+    if (pressed || tapped || click || mapClick || talked || pose.kind !== "alive") this.dropGateWalk();
     // (G11.2) ขยับเอง = หยุดติดตามสมาชิก · ไม่ขยับ = เดินตามสมาชิกที่ติดตาม (ระบบเดินตามคลิก)
     if (pressed || click || mapClick) {
       this.party.ownMove();

@@ -3,6 +3,7 @@ import Phaser from "phaser";
 import type { LinkStatus } from "../logic/text-th.ts";
 import { TH } from "../logic/text-th.ts";
 import { TUNING } from "../config/tuning.ts";
+import { partText } from "../logic/quest-box.ts";
 import { DEPTH, type BagLine, type ConnectionAction, type HudView, type NoticeTone, type PerfStats, type PlayerStats, type QuestLine } from "../view/renderer.ts";
 import { FONT } from "./world.ts";
 
@@ -90,8 +91,13 @@ export class PlaceholderHud implements HudView {
   }
 
   setQuests(lines: QuestLine[]): void {
+    // (G10.67 G10.68) เควสละก้อน: ข้อความยาว + ส่วนของเควส (ถ้ามี) และป้ายปุ่มของเควสนั้น
     const text = lines
-      .map((q) => `${q.title}\n  ${q.objective} ${q.completed ? `✓ ${TH.town.questDone}` : TH.town.questProgress(q.progress, q.goal)}`)
+      .map((q) => {
+        const go = q.guide ? `  [${q.guide.label}]` : "";
+        if (q.about) return `${q.title}${go}\n  ${q.about}${q.parts?.length ? `\n  ${q.parts.map((p) => (p.done ? "✓" : "") + partText(p)).join(" · ")}` : ""}`;
+        return `${q.title}${go}\n  ${q.objective} ${q.completed ? `✓ ${TH.town.questDone}` : TH.town.questProgress(q.progress, q.goal)}`;
+      })
       .join("\n");
     if (text !== this.quests.text) this.quests.setText(text);
   }

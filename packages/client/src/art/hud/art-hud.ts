@@ -38,6 +38,7 @@ import type {
   NoticeTone,
   PerfStats,
   PlayerStats,
+  QuestGuide,
   QuestLine,
   ShopActions,
   ShopOutcome,
@@ -64,6 +65,8 @@ import { canAssign, HOTBAR_KEYS, type ItemSlotFace, type SkillSlotFace } from ".
 import { HUD_ASSETS, ensureHudStyle, hudFontsReady, hudImage, mapArt, type HudAsset } from "./assets.ts";
 import { mapPictureBitmap, hasMapPicture } from "../ui/map-picture.ts";
 import { QUEST_UI, questArt } from "../ui/v71-art.ts";
+import { questBox, questBoxKey } from "./quest-boxes.ts";
+import { questRoom, questShort } from "./quest-fit.ts";
 import {
   HUD_PERCENT,
   MINI_PORT,
@@ -375,14 +378,18 @@ export class ArtHud implements HudView {
   private readonly miniCtx: CanvasRenderingContext2D;
   private readonly zoomInBtn: HTMLButtonElement;
   private readonly zoomOutBtn: HTMLButtonElement;
-  /** ตัวติดตามภารกิจ (tracker.png v71) อยู่ใต้มินิแมป · แตะ = เปิดรายการภารกิจอ่านอย่างเดียว */
-  private readonly questCard: HTMLButtonElement;
+  /**
+   * ตัวติดตามภารกิจ (tracker.png v71) อยู่ใต้มินิแมป · แตะ = เปิดรายการภารกิจอ่านอย่างเดียว
+   * (แชมป์ G10.67) เควสละหนึ่งกล่อง ปุ่มนำทางอยู่ในกล่องของเควสนั้น (แตะกล่อง = เปิดสมุดเควส · กดปุ่ม = นำทางของเควสนั้น)
+   */
+  private readonly questList: HTMLDivElement;
   private trackerHandler: (() => void) | undefined;
   private menuHandler: ((id: HudMenuId) => void) | undefined;
   private questKey = "";
-  private readonly questGo: HTMLButtonElement;
-  private questGoPress?: () => void;
-  private questGoKey = "";
+  /** ปุ่มของแต่ละกล่องตามลำดับ · อัปเดตทุกครั้งที่ฉากส่งรายการ ปุ่มที่กดอ่านค่าล่าสุดนี้ */
+  private questGuides: (QuestGuide | undefined)[] = [];
+  /** (G10.67) ที่ว่างใต้มินิแมปถึงปุ่มเมนู (หน่วย HUD) · ไม่พอ = กล่องล่างซ่อนข้อความยาว */
+  private questSpace = Infinity;
   /** false = ในเมือง ช่องโจมตีจางลง (Dash ยังใช้ได้) */
   private combat = true;
   private readonly noticeBox: HTMLDivElement;
@@ -641,18 +648,9 @@ export class ArtHud implements HudView {
     this.zoomInBtn = this.makeZoomButton(ctl, "+", TH.hud.zoomIn, 1);
     this.zoomOutBtn = this.makeZoomButton(ctl, "−", TH.hud.zoomOut, -1);
     this.refreshZoomButtons();
-    this.questCard = el("button", "ahud-tracker ahud-quest", this.rail);
-    this.questCard.type = "button";
-    this.questCard.setAttribute("aria-label", TH.town.trackerOpen);
-    this.questCard.hidden = true;
-    keepClickFromGame(this.questCard);
-    this.questCard.addEventListener("click", () => this.trackerHandler?.());
-    // (แชมป์ G10.19) ปุ่มนำทางของบทสอน ใต้ตัวติดตาม (ปุ่มซ้อนในปุ่มไม่ได้) สีเดียวกับปุ่มยืนยันในกล่องสนทนา
-    this.questGo = el("button", "ahud-quest-go", this.rail);
-    this.questGo.type = "button";
-    this.questGo.hidden = true;
-    keepClickFromGame(this.questGo);
-    this.questGo.addEventListener("click", () => this.questGoPress?.());
+    // (G10.67) กล่องเควสเรียงใต้มินิแมป สร้างใหม่ใน setQuests
+    this.questList = el("div", "ahud-quests", this.rail);
+    this.questList.hidden = true;
 
     // (G8.37 แชมป์ ทีม G) ข้อความกลางบนอยู่ชั้นของตัวเองถัดจาก HUD: เหนือหน้าต่างทุกบาน (ร้าน กระเป๋า คราฟต์ เควส คลัง)
     //   ใต้จอโหลดแผนที่ หน้าตั้งชื่อ จอย้ายแมพ หน้าเข้าเกม · ใช้คลาส .ahud เดิม (ฟอนต์ ขนาด --t ไม่รับคลิก) หน้าตาและตำแหน่งเดิม
@@ -941,55 +939,35 @@ export class ArtHud implements HudView {
   }
 
   setQuests(lines: QuestLine[]): void {
-    // (G10.19) ชื่อ เป้าหมาย และหน่วยอยู่ในคีย์ด้วย: ขั้นบทสอนติดกันที่เป็น 0 / 1 ทั้งคู่ยังเปลี่ยนข้อความ (V110)
-    const key = JSON.stringify(lines.map((l) => [l.questId, l.title, l.objective, l.progress, l.goal, l.completed, l.unit ?? "", l.fresh ? 1 : 0]));
+    // (G10.67) ตัวกดของปุ่มเปลี่ยนทุกเฟรมได้ (ฉากสร้างใหม่) จึงเก็บล่าสุดไว้ก่อนเทียบคีย์
+    this.questGuides = lines.map((l) => l.guide);
+    const key = questBoxKey(lines);
     if (key === this.questKey) return;
     this.questKey = key;
     if (lines.length === 0) {
-      this.questCard.hidden = true;
+      this.questList.hidden = true;
+      this.questList.replaceChildren();
       return;
     }
-    // v71: หัวเรื่อง + ไอคอนประกาศ บรรทัดเป้าหมาย + เครื่องหมายถูก "สำเร็จ" หรือ "0 / 1" (quest-ui-v71.md)
-    const rows: HTMLElement[] = [];
-    for (const q of lines) {
-      const title = el("div", "ahud-tracker-title");
-      if (q.fresh) {
-        // (G15.41 แชมป์ 25 ธ.ค. 2026) เควสที่เพิ่งขึ้นเอง: ป้าย NEW แทนไอคอนประกาศ (ข้างไอคอนจะดันชื่อจนถูกตัด) · สูงไม่เกินไอคอน แถวจึงสูงเท่าเดิม
-        el("i", "ahud-new", title).textContent = TH.town.questNew;
-      } else {
-        const notice = el("img", "", title);
-        notice.alt = "";
-        notice.src = questArt(QUEST_UI.notice);
-      }
-      el("span", "", title).textContent = q.title;
-      const row = el("div", q.completed ? "ahud-tracker-line done" : "ahud-tracker-line");
-      el("span", "", row).textContent = q.objective;
-      const status = el("b", "", row);
-      if (q.completed) {
-        const check = el("img", "", status);
-        check.alt = "";
-        check.src = questArt(QUEST_UI.check);
-      }
-      status.append(q.completed ? TH.town.questDone : TH.town.questProgress(q.progress, q.goal) + (q.unit ? ` ${q.unit}` : ""));
-      row.dataset.quest = q.questId;
-      rows.push(title, row);
-    }
-    this.questCard.replaceChildren(...rows);
-    this.questCard.hidden = false;
+    // (G10.67) เควสละกล่อง (quest-boxes.ts): แตะกล่อง = เปิดสมุดเควส · ปุ่มในกล่อง = ปุ่มของเควสนั้น
+    const act = { open: () => this.trackerHandler?.(), press: (i: number) => this.questGuides[i]?.onPress() };
+    this.questList.replaceChildren(...lines.map((q, i) => questBox(q, i, act)));
+    this.questList.hidden = false;
+    this.fitQuests();
+  }
+
+  /** (G10.67) ที่ว่างใต้มินิแมปไม่พอ: กล่องล่างซ่อนข้อความยาวก่อน กล่องที่นำทางอยู่ซ่อนท้ายสุด (quest-fit.ts) */
+  private fitQuests(): void {
+    const boxes = [...this.questList.children] as HTMLElement[];
+    const short = questShort(
+      boxes.map((b) => ({ about: !!b.querySelector(".ahud-quest-about"), walking: b.classList.contains("walking") })),
+      this.questSpace,
+    );
+    boxes.forEach((b, i) => b.classList.toggle("short", short[i] ?? false));
   }
 
   onTrackerOpen(handler: () => void): void {
     this.trackerHandler = handler;
-  }
-
-  setQuestGuide(guide: { label: string; walking: boolean; onPress: () => void } | undefined): void {
-    this.questGoPress = guide?.onPress;
-    const key = guide ? `${guide.label}|${guide.walking}` : "";
-    if (key === this.questGoKey) return;
-    this.questGoKey = key;
-    this.questGo.hidden = !guide;
-    this.questGo.textContent = guide?.label ?? "";
-    this.questGo.classList.toggle("walking", !!guide?.walking);
   }
 
   bagOpen(): boolean {
@@ -1318,6 +1296,8 @@ export class ArtHud implements HudView {
     this.chat.setWidth(chatWidth(width, L));
     this.placeLoot();
     this.rail.style.transform = `translate(${-m}px,${L.topY}px) scale(${L.css})`;
+    this.questSpace = questRoom(width, height, this.percent);
+    this.fitQuests();
     const miniPx = L.css * dpr;
     if (Math.abs(miniPx - this.miniPx) > 1e-6) {
       this.miniPx = miniPx;
@@ -2110,7 +2090,7 @@ export class ArtHud implements HudView {
           status: roundBox(this.status.screen({ x: sh.x, y: sh.y, w: sh.w, h: w.y + w.h - sh.y })),
           shortcuts: union([...this.shortcuts.el.querySelectorAll(".ahud-hit")]),
           minimap: rect(this.mini),
-          tracker: rect(this.questCard),
+          tracker: rect(this.questList),
           chat: rect(this.chat.box),
           hotbar: union([...this.hotbar.el.querySelectorAll(".ahud-hit")]),
           menu: union([...this.menu.el.querySelectorAll(".ahud-hit")]),

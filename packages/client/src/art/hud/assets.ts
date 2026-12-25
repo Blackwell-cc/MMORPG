@@ -145,7 +145,7 @@ function hudCss(): string {
 .ahud-tracker::before{content:"";position:absolute;inset:0;z-index:-1;border:1px solid transparent;background:url("${questArt(QUEST_UI.tracker)}") 0 0/100% 100% no-repeat;border-image:${borderImage(questArt(QUEST_UI.tracker), QUEST_UI.tracker.nineSlice)}}
 .ahud-tracker:hover{filter:drop-shadow(0 4px 5px #11282266) brightness(1.05)}
 .ahud-tracker:focus-visible{outline:3px solid #fff2ad;outline-offset:2px;border-radius:10px}
-.ahud-tracker-title{display:flex;align-items:center;gap:7px;font-weight:600;font-size:16px;color:#164239;white-space:nowrap;min-width:0}
+.ahud-tracker-title{display:flex;align-items:center;gap:7px;font-weight:600;font-size:15px;color:#164239;white-space:nowrap;min-width:0}
 .ahud-tracker-title img{width:23px;height:23px;flex:none}
 .ahud-tracker-title span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .ahud-new{flex:none;display:grid;place-items:center;box-sizing:border-box;width:38px;height:20px;border:2px solid #5c1d10;border-radius:7px;background:linear-gradient(#f0773f,#bf3b1d);box-shadow:inset 0 0 0 1px #ffc58f,0 1px 0 #3a1208;color:#fff3cf;font:600 11px/1 Prompt,Tahoma,sans-serif;font-style:normal;letter-spacing:.06em;text-shadow:0 1px 0 #5c1d10}
@@ -154,7 +154,23 @@ function hudCss(): string {
 .ahud-tracker-line b{display:flex;align-items:center;gap:3px;font-weight:600;color:#39291f;flex:none}
 .ahud-tracker-line.done b{color:#1a5933}
 .ahud-tracker-line b img{width:25px;height:25px;margin:-4px 0}
-.ahud-quest-go{justify-self:end;align-self:flex-end;margin:-2px 8px 0 auto;height:32px;padding:0 16px;border:2px solid #0d3b31;border-radius:9px;background:linear-gradient(#2f7a63,#18503f);color:#fff3cf;font:600 15px Prompt,Tahoma,sans-serif;box-shadow:inset 0 0 0 1px #8fd1b2,0 2px 0 #0b2a22;cursor:pointer;pointer-events:auto}
+.ahud-quests{display:grid;gap:8px}
+.ahud-quests[hidden]{display:none}
+.ahud-qbox{position:relative;min-width:0}
+.ahud-tracker.about{min-height:0;justify-content:flex-start}
+.ahud-qbox.has-go .ahud-tracker-title{padding-right:88px}
+.ahud-qbox.walking .ahud-tracker{filter:drop-shadow(0 0 2px #ffe7a0) drop-shadow(0 0 5px #f0b43c) drop-shadow(0 4px 5px #11282266)}
+.ahud-quest-about{margin:3px 0 0;font:500 13px/1.3 Prompt,Tahoma,sans-serif;color:#39291f;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+.ahud-quest-about .keep{white-space:nowrap}
+.ahud-qbox.short .ahud-quest-about{display:none}
+.ahud-qbox.short .ahud-tracker{min-height:0}
+.ahud-quest-parts{display:flex;flex-wrap:wrap;align-items:center;column-gap:4px;font:500 12px/1.35 Prompt,Tahoma,sans-serif;color:#6b5442;white-space:nowrap;min-width:0}
+.ahud-quest-parts>span{display:inline-flex;align-items:center;gap:1px}
+.ahud-quest-parts>span+span::before{content:"·";margin-right:4px;color:#9a8670;font-weight:500}
+.ahud-quest-parts .now{font-weight:600;color:#164239}
+.ahud-quest-parts .done{color:#1a5933}
+.ahud-quest-parts img{width:15px;height:15px;margin:-2px 0;flex:none}
+.ahud-quest-go{position:absolute;top:5px;right:9px;max-width:88px;height:25px;padding:0 10px;border:2px solid #0d3b31;border-radius:8px;background:linear-gradient(#2f7a63,#18503f);color:#fff3cf;font:600 13px Prompt,Tahoma,sans-serif;white-space:nowrap;overflow:hidden;box-shadow:inset 0 0 0 1px #8fd1b2,0 2px 0 #0b2a22;cursor:pointer;pointer-events:auto}
 .ahud-quest-go[hidden]{display:none}
 .ahud-quest-go:hover{filter:brightness(1.1)}
 .ahud-quest-go:focus-visible{outline:3px solid #fff2ad;outline-offset:2px}
