@@ -100,8 +100,8 @@ test("G12.15 AUTO control: settings keep the hunt, changes are live, the start p
   assert.match(toggle, /if \(!this\.run\) h\.cancel\(\);/, "opening the settings while hunting does not cancel the walk");
   assert.match(toggle, /const config = autoLiveChoice\(draft, types\);\s*this\.config = config;\s*this\.saver\.push\(\{mapId, config\}\);/, "every change is used at once and saved soon");
   assert.equal(control.match(/origin:\{x:me\.x,y:me\.y\}/g)?.length, 1, "the start point is set only when the hunt starts");
-  assert.match(control, /localStorage\.setItem\(this\.keyOf\(mapId\), JSON\.stringify\(autoSaved\(config\)\)\)/);
-  assert.match(control, /private load\(mapId:string, types:readonly string\[\]\) \{\s*this\.saver\.flush\(\);/, "a pending write lands before reloading");
+  assert.match(control, /saveAuto\(localStorage, playerSlot\(\), mapId, config\)/);
+  assert.match(control, /private load\(mapId:string, types:readonly string\[\], keep = false\) \{\s*this\.saver\.flush\(\);/, "a pending write lands before reloading");
   assert.match(control, /destroy\(\) \{\s*this\.saver\.flush\(\);/);
   const tick = control.slice(control.indexOf("  tick(now:number)"));
   assert.match(tick, /if \(!state \|\| !me \|\| !connected\) \{\s*const blip = autoBlip\(r\.lostAt, false, now\);/);

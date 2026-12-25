@@ -8,7 +8,7 @@ import { skillMoveOf, skillMpOf } from "../logic/novice-tree.ts";
 import { archerRange, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { NEAR_BOX, inBox, nearCentre } from "@upclass/shared/rules/near-box.ts";
-import { distance, huntSupplies, autoChoice, autoLoad, autoSaved, canHunt, huntOrder, huntingSkills, autoArea, autoSites, AreaSync, SITE_SKIP_MS, siteTaken, siteWait,
+import { distance, huntSupplies, autoChoice, canHunt, huntOrder, huntingSkills, autoArea, autoSites, AreaSync, SITE_SKIP_MS, siteTaken, siteWait,
   autoJump, huntTypes,
   type AutoChoice, type AutoSite, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
 import { AutoCoins } from "../logic/auto-coins.ts";
@@ -16,6 +16,7 @@ import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, releaseStalled, autoBlip, aut
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
 import { waterBetween } from "../logic/auto-water.ts";
 import { STEP_BACK, STEP_BACK_ID, stepBackDone, stepReachable } from "../logic/auto-step-back.ts";
+import { loadAuto, saveAuto, savedTargets } from "../logic/auto-save.ts";
 import { playerSlot } from "../logic/player-slot.ts";
 import { dropClaim, dropHidden } from "../logic/world-rules.ts";
 import type { FieldStateLike } from "../net/link.ts";
@@ -77,8 +78,7 @@ type Run = { mapId:string; origin:Point; party:string|undefined; following:strin
 /** ผู้ช่วยส่งคำสั่งผ่านเส้นทางเดียวกับผู้เล่น ไม่มี timer ทำงานหลังปิดฉาก */
 export class AutoControl {
   private readonly win: AutoWindow;
-  // ค่าตั้ง AUTO แยกตามแมพ: ทุ่งใบอ่อนใช้คีย์เดิม (เซฟเก่ายังอ่านได้) แมพอื่นต่อท้ายรหัสแมพ
-  private keyOf(mapId:string) { return "upclass.auto.v1." + mapId + "." + playerSlot(); }
+  // (G12.24) ค่าตั้ง AUTO ชุดเดียวต่อตัวละคร ใช้ทุกแมพ · แยกตามแมพเฉพาะมอนที่ติ๊ก (logic/auto-save.ts)
   private config = autoChoice(null);
   private configMap: string = FIRST_MAP.id;
   /** ชนิดมอนที่เลือกเป็นเป้าได้ในแมพนี้: ทุ่งใบอ่อนตามรายการเดิม แมพอื่นเอาจากมอนที่ห้องส่งมา เรียงตามเลเวลแล้วชื่อ */
@@ -96,20 +96,25 @@ export class AutoControl {
   // (G12.15) ค่าในเกมเปลี่ยนทันที · เขียนลงเครื่องเมื่อเลิกขยับราว 200 ms (ลากแถบเลื่อนไม่เขียนทุกพิกเซล)
   private readonly saver = new SaveSoon<{mapId:string; config:AutoChoice}>(({mapId, config}) => this.save(mapId, config));
   private save(mapId:string, config:AutoChoice) {
-    try { localStorage.setItem(this.keyOf(mapId), JSON.stringify(autoSaved(config))); }
+    try { saveAuto(localStorage, playerSlot(), mapId, config); }
     catch { this.host.hud.notice("ใช้การตั้งค่าได้เฉพาะหน้านี้", "info"); }
   }
-  /** (G18.73) ค่าที่บันทึกของแมพนี้ (อ่านอย่างเดียว) */
+  /** (G18.73) มอนที่ติ๊กไว้ของแมพนี้ (อ่านอย่างเดียว) */
   private saved(mapId:string):unknown {
     this.saver.flush();
-    try { return JSON.parse(localStorage.getItem(this.keyOf(mapId)) ?? "null"); }
+    try { return savedTargets(localStorage, playerSlot(), mapId); }
     catch { return null; }
   }
-  private load(mapId:string, types:readonly string[]) {
+  /** keep (G12.24) = ใช้จริงในแมพนี้: ยังไม่มีชุดรวม บันทึกทันที แมพถัดไปจึงได้ชุดเดียวกันแม้ผู้เล่นไม่แก้อะไร */
+  private load(mapId:string, types:readonly string[], keep = false) {
     this.saver.flush();
     this.configMap = mapId;
-    try { this.config = autoLoad(JSON.parse(localStorage.getItem(this.keyOf(mapId)) ?? "null"), types); }
-    catch { this.config = autoChoice(null, types); }
+    try {
+      const { config, fresh } = loadAuto(localStorage, playerSlot(), mapId, types, FIRST_MAP.id);
+      this.config = config;
+      if (keep && fresh) this.save(mapId, config);
+    }
+    catch { this.config = autoChoice({ ...this.config, targets: undefined }, types); }
   }
   private run: Run | undefined;
   private readonly avoid = new Map<string,number>();
@@ -174,7 +179,7 @@ export class AutoControl {
     if (!this.run) h.cancel();
     const mapId = s.state.mapId;
     const types = this.typesOf(mapId, s.state);
-    if (this.configMap !== mapId || !this.run) this.load(mapId, types);
+    if (this.configMap !== mapId || !this.run) this.load(mapId, types, true);
     const start = ():string|undefined => {
       const cur = h.read();
       const { me } = cur;
