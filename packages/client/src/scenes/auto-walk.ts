@@ -3,8 +3,9 @@
 // สัญญากับทีมหน้าจอ (G10.19) และทีมเซิร์ฟเวอร์ (G10.2) อยู่ใน playtest-contract.md หัวข้อ "D (แชมป์) reply to item 4"
 // - ใช้ตัวเดินตามคลิกขวาตัวเดิม (logic/click-move.ts) หาทางด้วยกติกาชนเดียวกับเซิร์ฟเวอร์ เซิร์ฟเวอร์ยังตัดสินตำแหน่งทุกก้าว
 // - เป้าอยู่อีกแมพ = เดินเข้าประตูที่ไปแมพนั้นก่อน ถึงแมพใหม่แล้วเดินต่ออัตโนมัติ (ไม่เกิน MAX_HOPS ครั้ง)
-// - หยุด (ผู้เล่นคุมเองเมื่อไรก็หยุด): แตะ WASD (สั้นแค่ไหนก็หยุด G10.10) คลิกขวาเดินเอง Shift พุ่ง ตี/สกิล
-//   เปิดบทพูด ล้ม หลุด ย้ายแมพที่ไม่ได้ตั้งใจ · (หัวหน้า 16 ธ.ค.: พุ่งยกเลิกนำทาง ไม่ทำตามพรีวิว V109c ที่พุ่งแล้วเดินต่อ)
+// - หยุด (ผู้เล่นคุมเองเมื่อไรก็หยุด): แตะ WASD (สั้นแค่ไหนก็หยุด G10.10) คลิกขวาเดินเอง ตี/สกิล
+//   เปิดบทพูด ล้ม หลุด ย้ายแมพที่ไม่ได้ตั้งใจ
+// - (G2.16 เจ้าของสั่ง 26 ธ.ค. 2026) Shift พุ่งไม่หยุดนำทางแล้ว: พุ่งจบเดินต่อ (แทนกติกาเดิม 16 ธ.ค. ที่พุ่งยกเลิกนำทาง)
 // - ถึง NPC = ขอคุยแบบเดียวกับคลิก NPC (เปิดบทพูดอย่างเดียว ไม่ยืนยันอะไร) · ถึงมอน = หยุดในระยะตี ไม่ตีเอง
 // - ถึงของตก = หยุดในระยะเดินทับให้ระบบเก็บอัตโนมัติ · ของในกระเป๋า (bag) = ไม่ต้องเดิน คืน false
 import { TALK_RANGE } from "@upclass/shared/data/npcs.ts";
@@ -160,6 +161,8 @@ export class AutoWalk implements AutoWalkApi {
   private awaitMap: string | undefined;
   /** ถึงแมพที่รอแล้ว เหลือเริ่มเดินขาต่อไป */
   private entered = false;
+  /** (G2.16) พุ่งระหว่างรอประตู: ยังต้องดูว่าหลุดออกนอกวงไหม */
+  private pushed = false;
   private waitedMs = 0;
   private frameAt = 0;
   private retryAt = 0;
@@ -202,6 +205,11 @@ export class AutoWalk implements AutoWalkApi {
     if (walking) this.host.stopWalk(now);
   }
 
+  /** (G2.16) พุ่งระหว่างยืนรอประตู: ถ้าหลุดออกนอกวงประตู update() เดินกลับเข้าไปเอง (ระหว่างเดินปกติ ตัวเดินตามคลิกจัดการเอง) */
+  dashed(): void {
+    if (this.awaitMap !== undefined && !this.entered) this.pushed = true;
+  }
+
   /** ตัวเดินตามคลิกหยุด (ฉากส่งต่อจาก ClickMover.onStop) */
   onClickStop(rec: Readonly<ClickMoveRecord>, now: number): void {
     if (!this.target || rec !== this.rec) return;
@@ -212,6 +220,7 @@ export class AutoWalk implements AutoWalkApi {
     // (G10.67) ติดที่ขอบวงก็รอเหมือนกัน: เซิร์ฟเวอร์หยุดตัวเราทันทีที่ออกตั๋ว ตัวเดินอาจบอก "ติด" ก่อนข้อความย้ายมาถึง
     if (leg?.viaMap && (why === "arrived" || why === "transfer" || (why === "blocked" && this.atGate(leg)))) {
       this.awaitMap = leg.viaMap;
+      this.pushed = false;
       this.entered = false;
       this.waitedMs = 0;
       this.frameAt = now;
@@ -232,6 +241,13 @@ export class AutoWalk implements AutoWalkApi {
     if (!this.target || this.awaitMap === undefined || this.host.transferring()) return;
     this.waitedMs += frameMs;
     if (this.host.mapId() !== this.awaitMap) {
+      if (this.pushed && this.leg && !this.atGate(this.leg) && this.host.canWalk()) {
+        this.pushed = false;
+        if (this.walkLeg(now)) {
+          this.awaitMap = undefined;
+          return;
+        }
+      }
       if (this.waitedMs > GATE_WAIT_MS) this.finish("blocked", "blocked", now);
       return;
     }

@@ -474,6 +474,8 @@ export interface MageBoltEvent {
   tempest?: { x: number; y: number; flightMs: number };
   rain?: { x: number; y: number; flightMs: number };
   pierce?: { x: number; y: number; dx: number; dy: number; length: number };
+  /** (G2.17) ยิงลม (คลิกพื้นว่าง): ลูกบินตรงไปจุดนี้แล้วหาย ไม่มีเป้า ไม่มีดาเมจ · targetId = "" */
+  air?: { x: number; y: number };
   actionId: string;
   actorId: string;
   targetId: string;

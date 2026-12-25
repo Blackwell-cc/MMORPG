@@ -28,7 +28,7 @@ import idle from "../../../playtest/archer.png?url";
 type Ctx = CanvasRenderingContext2D;
 type Point = { x: number; y: number };
 type Mark = Point & { at: number; angle: number; pierce?: boolean };
-type Body = { burstRank:number; burstMs:number; wingMs: number; prev?: Point; walked: number; cast?: { target: string; start: number; rate: number; angle?: number; id: string; volley: boolean; pierce: boolean; plant:boolean; thorns:boolean; fire:boolean } };
+type Body = { burstRank:number; burstMs:number; wingMs: number; prev?: Point; walked: number; cast?: { target: string; air?: number; start: number; rate: number; angle?: number; id: string; volley: boolean; pierce: boolean; plant:boolean; thorns:boolean; fire:boolean } };
 type Shot = MageBoltEvent & { origin: Point; d: number; angle: number; last: number; started: number };
 // Rooms without an Archer should not pay to load the animation bundle.
 type Rig = typeof import("./codex/archer/archer.mjs");
@@ -212,7 +212,8 @@ export class ArcherArt {
   }
   cast(e: ActionEvent, start: number) {
     const b = this.bodies.get(e.actorId);
-    if (b && e.targetId) b.cast = { start, rate:eventRate(e), target:e.targetId, id:e.actionId, plant:e.moveId===SEED.id || e.moveId===THORNS.id, thorns:e.moveId===THORNS.id, fire:e.moveId===BRAND.id || e.moveId===RAIN.id, volley:e.moveId === VOLLEY.id, pierce:e.moveId === PIERCE.id || e.moveId === TEMPEST.id };
+    // (G2.17) ไม่มีเป้า = ยิงลม เล็งตาม e.angle
+    if (b && (e.targetId || e.angle !== undefined)) b.cast = { start, rate:eventRate(e), target:e.targetId ?? "", ...(e.targetId ? {} : { air:e.angle }), id:e.actionId, plant:e.moveId===SEED.id || e.moveId===THORNS.id, thorns:e.moveId===THORNS.id, fire:e.moveId===BRAND.id || e.moveId===RAIN.id, volley:e.moveId === VOLLEY.id, pierce:e.moveId === PIERCE.id || e.moveId === TEMPEST.id };
   }
   launch(e: MageBoltEvent, start: number, monsters: Map<string,SlimeView>) {
     if (e.rain) {
@@ -230,8 +231,8 @@ export class ArcherArt {
       return;
     }
     const t = monsters.get(e.targetId);
-    if (!t) return;
-    const a = aim(t), angle = Math.atan2(a.y-e.y, a.x-e.x);
+    if (!t && !e.air) return;
+    const a = e.air ?? aim(t!), angle = Math.atan2(a.y-e.y, a.x-e.x);
     const reach = Math.min(SHAFT,Math.hypot(a.x-e.x,a.y-e.y));
     if (!e.fireArrow && !e.seedArrow && !e.thornArrow && !e.arrowIndex) this.flashes.push({ x:e.x,y:e.y,at:start,angle });
     this.shots.set(shotKey(e.actionId, e.arrowIndex ?? 0), { ...e, origin:{x:e.x, y:e.y}, x:e.x+reach*Math.cos(angle), y:e.y+reach*Math.sin(angle),
@@ -328,7 +329,10 @@ export class ArcherArt {
     if (p.isSelf && !alive) this.seeds.clearMarks();
     if (b.cast && (!alive || castMs(b.cast,now) >= (b.cast.thorns ? ARCHER_THORNS : b.cast.plant ? ARCHER_SEED : b.cast.fire ? ARCHER_BRAND : b.cast.pierce ? ARCHER_PIERCE : b.cast.volley ? ARCHER_VOLLEY : ARCHER_BASIC).durationMs || p.rigBits & 12)) b.cast = undefined;
     const target = b.cast && monsters.get(b.cast.target);
-    const side = target && Math.abs(target.wx-p.wx)>3 ? Math.sign(target.wx-p.wx) : p.facing;
+    // (G2.17) ยิงลม: เล็งจุดไกล ๆ ตามทิศที่ยิง สูงเท่าตอนเล็งมอน
+    const air = b.cast?.air === undefined ? undefined : { x:p.wx+Math.cos(b.cast.air)*400, y:p.wy+Math.sin(b.cast.air)*400-30 };
+    const aimX = target?.wx ?? air?.x;
+    const side = aimX !== undefined && Math.abs(aimX-p.wx)>3 ? Math.sign(aimX-p.wx) : p.facing;
     const moving = alive && (p.isSelf ? p.walkIntent : p.moving);
     if (b.prev && moving) {
       const dx = p.wx-b.prev.x;
@@ -359,7 +363,7 @@ export class ArcherArt {
     const outfit03 = classLayers(outfitLayers(img,p.rigBits,p.look.head?.key),p.rigBits);
     const images = { ...art, customHead:fittedHead(p.look.head, outfit03, "hood"), face:img.idle, parts:img.rig, shield:img.wolfShield, shadow:img.shadow, outfit03 };
     const ms = b.cast ? poseAt(Math.max(0,castMs(b.cast,now)), b.cast.volley, b.cast.pierce || b.cast.plant || b.cast.fire) : 0;
-    const targets = target && b.cast ? [{id:b.cast.target,x:target.wx,cy:aim(target).y}] : [];
+    const targets = target && b.cast ? [{id:b.cast.target,x:target.wx,cy:aim(target).y}] : air && b.cast ? [{id:b.cast.target,x:air.x,cy:air.y}] : [];
     const posed = () => skeleton({kit,hero:{...b.prev!,side},targets,moving,time:now*1000,gait:"jog",walked:b.walked,cast:b.cast},ms);
     if (isNullCanvas(c)) {
       // (G18.92) นอกจอ (canvas เปล่า): เดินสถานะและเตรียมชุดกับหัวครบแล้ว (เริ่มโหลดภาพตามเดิม) ข้ามงานวาด
@@ -434,13 +438,14 @@ export class ArcherArt {
     }
     for (const [id,b] of this.shots) {
       const target = monsters.get(b.targetId);
-      if (!target || now-b.started>1.25 || b.d>730) { this.shots.delete(id); continue; }
-      const t = aim(target), dx=t.x-b.x, dy=t.y-b.y;
+      if ((!target && !b.air) || now-b.started>1.25 || b.d>730) { this.shots.delete(id); continue; }
+      const t = b.air ?? aim(target!), dx=t.x-b.x, dy=t.y-b.y;
+      if (b.air && Math.hypot(dx,dy) < 1) { this.shots.delete(id); continue; }
       const d = Math.hypot(dx,dy), step = Math.min(d,Math.max(0,now-b.last)*ARCHER_SPEED);
       b.last = now;
       if (d>.01) b.angle = Math.atan2(dy,dx);
       b.x += step*Math.cos(b.angle); b.y += step*Math.sin(b.angle); b.d += step;
-      if (target.hp<=0) continue;
+      if (target && target.hp<=0) continue;
       if (b.thornArrow) {
         local(b,1); thornFlight(c,b.d,now-b.started,calm); c.restore();
         continue;

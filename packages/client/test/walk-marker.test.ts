@@ -84,7 +84,7 @@ test("ติดจริง: กากบาทครั้งเดียวท
   assert.deepEqual(cross && { result: cross.result, x: cross.x, y: cross.y }, { result: "blocked", x: 504, y: 296 });
   assert.equal(w.destination, undefined);
   assert.equal(w.stopped(latest, "blocked", 1500), undefined, "ครั้งเดียว");
-  for (const reason of ["arrived", "keys", "dialog", "dash", "down", "disconnected"] as const) {
+  for (const reason of ["arrived", "keys", "dialog", "down", "disconnected"] as const) {
     const token = {};
     w.click(token, P(10, 10), [P(0, 0), P(8, 8)], cell, 3000);
     assert.equal(w.stopped(token, reason, 3100), undefined, reason);
