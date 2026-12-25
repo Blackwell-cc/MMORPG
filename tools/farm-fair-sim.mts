@@ -166,6 +166,8 @@ const MAX_AGGRO = opt("max-aggro", "") === "" ? undefined : Number(opt("max-aggr
  * --before-g310: โล่แบบก่อน G3.10 (ฮิตลงโล่ก่อนทั้งหมด splitPct 100 ไม่ฟื้นหลังแตก) ไว้เทียบ · --job novice ใช้ Novice Lv 10 (ไม่เปลี่ยนอาชีพ)
  */
 const DUEL = args.includes("--duel");
+/** (G6.100) --no-loose: ตัวเดี่ยวและคู่ระหว่างฝูงตายตั้งแต่เริ่ม ไม่เกิดใหม่ (= ก่อน G6.100) · จุดยืนเลือกจากตัวในฝูงเท่านั้น สองแบบจึงยืนจุดเดียวกัน */
+const NO_LOOSE = args.includes("--no-loose");
 const DUEL_TYPE = opt("duel-type", "");
 const BEFORE_G310 = args.includes("--before-g310");
 /** (G6.94) --shield-split N: ส่วนที่ลงโล่ระหว่างมีโล่ แทน SHIELD_FLOW.splitPct (ลองค่า) */
@@ -245,7 +247,7 @@ const rid = (p = "fair") => `${p}-${++seq}`;
  * กลุ่มบนสุด = มอนเลเวลสูงสุดของแมพลบ 2 ขึ้นไป (จุดที่ตัวเลเวลตันฟาร์ม) ที่มีเพื่อนบ้านมากสุด
  */
 function spotsOf(room: any): Record<Exclude<Spot, "at">, Point & { n: number }> {
-  const homes = [...room.state.monsters.keys()].map((id: string) => { const b = room.monster(id); return { ...b.site as Point, level: b.def.level ?? 0 }; });
+  const homes = [...room.state.monsters.keys()].filter((id: string) => !room.monster(id).def.loose).map((id: string) => { const b = room.monster(id); return { ...b.site as Point, level: b.def.level ?? 0 }; });
   const scored = homes.map((h) => ({ ...h, n: homes.filter((o) => Math.hypot(o.x - h.x, o.y - h.y) <= 500).length - 1 }));
   const sorted = [...scored].sort((a, b) => a.n - b.n || a.x - b.x || a.y - b.y);
   const top = Math.max(...homes.map((h) => h.level));
@@ -369,6 +371,7 @@ async function runOne(spec: Spec, index: number) {
     await until(() => !p.inventories.at(-1)!.stacks.some((s: any) => s.stackId === stack.stackId), "กระเป๋าหลังสวม", 5000).catch(() => {});
   }
   await tick(4);
+  if (NO_LOOSE) for (const id of room.state.monsters.keys()) { const b = room.monster(id); if (b.def.loose) b.die(1e15); }
   // เริ่มที่จุด (เลือดและมานาเต็มเหมือนเดินมาถึง)
   const spot = spec.spot === "at" ? { x: AT![0], y: AT![1], n: 0 } : spotsOf(room)[spec.spot];
   spot.n = [...room.state.monsters.keys()].filter((id: string) => { const s = room.monster(id).site; return Math.hypot(s.x - spot.x, s.y - spot.y) <= 500; }).length - (spec.spot === "at" ? 0 : 1);
@@ -682,7 +685,7 @@ async function runOne(spec: Spec, index: number) {
         refillsPerKill: mean((f) => f.refills), refillsMax: Math.max(0, ...fights.map((f) => f.refills)), killsWithRefill: fights.filter((f) => f.refills > 0).length,
         breaksPerKill: mean((f) => f.breaks), landedPerKill: mean((f) => f.landed), takenPctPerKill: mean((f) => Math.round(100 * f.taken / stats.maxHp)) };
     })(),
-    fight: FIGHT, potions: POTIONS, startDx: START_DX, turns: TURNS_OPT || "map", spent: SPEND, learned: LEARN, deaths: deaths.length, deathsPer5Min: Math.round(10 * deaths.length * 5 / MINUTES) / 10,
+    loose: !NO_LOOSE, fight: FIGHT, potions: POTIONS, startDx: START_DX, turns: TURNS_OPT || "map", spent: SPEND, learned: LEARN, deaths: deaths.length, deathsPer5Min: Math.round(10 * deaths.length * 5 / MINUTES) / 10,
     firstDeathS: deaths.length ? Math.round(deaths[0]! / 100) / 10 : undefined, packSize: packOf.length || undefined,
     packClearS: packClearAt === undefined ? undefined : Math.round(packClearAt / 100) / 10,
     atk: stats.atk, def: stats.def, maxHp: stats.maxHp, maxMp: stats.maxMp, skills: Object.entries(ranks).filter(([, r]) => r > 0).map(([id, r]) => `${id.split(".").slice(-2).join(".")}:${r}`).join(" "),
