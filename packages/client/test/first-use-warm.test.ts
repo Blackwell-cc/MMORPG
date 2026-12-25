@@ -516,3 +516,15 @@ test("(G18.80 รอบ 4) คู่ :plain ของงาน filter เก็�
   assert.ok(withPlainPass(jobs).filter((j) => j.key.endsWith(":plain")).length === 2);
   assert.match(src("art/first-use-warm.ts"), /c\.fillRect\(-11\.3, -11\.3, 22\.6, 22\.6\)/, "align:ovals มีกล่องไล่สีแบบแสงไฟ brand");
 });
+
+test("(G18.80 รอบ 6) เลขดาเมจและเลขที่เราโดน: ตัดรอบก่อนวาด (ได้แบบ msaa load) · คู่ :plain ปิด filter = รอบวาดใหม่ตามเดิม", () => {
+  const jobs = firstUseJobs({ img: fakeImages(), cls: "warrior", monsterTypes: [], calm: false });
+  for (const key of ["fx:numbers", "fx:hurt"]) {
+    const j = jobs.find((x) => x.key === key)!;
+    const c = fakeCtx();
+    j.run({ ctx: c.ctx, now: 5 });
+    assert.equal(c.sets[0], "filter=blur(1px)", `${key}: จุดตัดรอบมาก่อนวาด`);
+  }
+  const plain = withPlainPass(jobs).find((x) => x.key === "fx:numbers:plain");
+  assert.ok(plain, "ยังมีคู่ :plain");
+});

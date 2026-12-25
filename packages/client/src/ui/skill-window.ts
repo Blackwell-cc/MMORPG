@@ -393,6 +393,11 @@ export class SkillWindow {
     };
   }
 
+  /** (G9.100 ต่อ 2) ไอคอนสกิลบนหน้าต่างขอได้: หน้าต่างเปิดอยู่และห้องบอกผังแล้ว (ตัวสร้างวาดตอนซ่อน ช่องที่เลือกเริ่มเป็น Warrior) */
+  private get iconsKnown(): boolean {
+    return this.opened && this.growth !== undefined;
+  }
+
   /** (G5.82) ผังของตัวละครนี้ตอนนี้ · เซิร์ฟเวอร์บอก "novice" = ผัง Novice · อื่น ๆ หรือไม่บอก = ผัง Warrior เดิม */
   private get tree(): SkillTreeId {
     return this.growth?.skillTree === "novice" ? "novice" : "warrior";
@@ -400,8 +405,12 @@ export class SkillWindow {
 
   /** สลับผังที่แสดง: ซ่อนช่องและหัวแถวของอีกผัง เปลี่ยนชื่อหน้าต่าง เลือกท่าแรกของผัง */
   private showTree(tree: SkillTreeId): void {
-    // (G9.100) เปิดก่อนห้องบอกผัง = ผังที่แสดงขอไอคอนตอนนี้ (หน้าต่างเปิดอยู่: เริ่มทันที)
-    this.askTree(tree);
+    // (G9.100) เปิดก่อนห้องบอกผัง = ผังที่แสดงขอไอคอนตอนนี้ (ไอคอนบนจอเริ่มทันที)
+    // (G9.100 ต่อ · แชมป์ ทีม E วัดจริง 25 ธ.ค.) ขอเฉพาะเมื่อหน้าต่างเปิดอยู่: ตัวสร้างเรียก render() ตอนหน้าต่างยังซ่อน
+    // (ซ่อนที่ root ไม่ใช่ frame) และยังไม่รู้ผัง (= warrior) · เดิม Novice จึงโหลดไอคอน Warrior 13 ภาพ 476 kB ระหว่างจอโหลด
+    // (G9.100 ต่อ 2 · หัวหน้าสั่ง) ต้องรู้ผังจากห้องก่อนด้วย: เปิดก่อนห้องบอกผัง (กดเองหรือ G18.82 เปิดใต้จอโหลด) = ยังไม่ขอ
+    // setGrowth ขอผังจริงเมื่อห้องบอก (Warrior ได้ครบทุกภาพตอนนั้น)
+    if (this.iconsKnown) this.askTree(tree);
     if (this.shownTree === tree) return;
     this.shownTree = tree;
     const novice = tree === "novice";
@@ -569,7 +578,8 @@ export class SkillWindow {
     const actual = rankOf(g?.skillRanks, id);
     const rank = rankOf(ranks, id);
     const dt = this.dt;
-    if (dt.ico.dataset.skill !== id) {
+    // (G9.100 ต่อ 2) ตัวสร้างวาดรายละเอียดตอนซ่อน (ช่องที่เลือกเริ่ม = Warrior): ไอคอนรอจนเปิดและรู้ผัง
+    if (this.iconsKnown && dt.ico.dataset.skill !== id) {
       dt.ico.dataset.skill = id;
       dt.ico.replaceChildren();
       const url = skillArt(id);
@@ -619,7 +629,7 @@ export class SkillWindow {
       item.type = "button";
       item.title = `${name} Lv. ${c.rank} · ${live ? "ครบแล้ว" : done ? "ในแผน" : "ยังไม่ครบ"}`;
       item.setAttribute("aria-label", item.title);
-      const art = skillArt(c.skillId);
+      const art = this.iconsKnown ? skillArt(c.skillId) : undefined;
       if (art) img(art, "", item);
       const text = el("span", "", item);
       el("b", "", text).textContent = name;

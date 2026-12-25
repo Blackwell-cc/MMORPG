@@ -46,6 +46,7 @@ const WARD_SETTLED_S = 1;
 
 // (G18.67) ย้ายไป warrior-kit.ts (ไฟล์เบา ภาพตัวละครหน้าเลือกตัวละครใช้) ส่งต่อที่นี่ให้ที่อื่นใช้ได้เหมือนเดิม
 import { warriorKit } from "./warrior-kit.ts";
+import { isNullCanvas } from "./null-canvas.ts";
 export { warriorKit };
 
 /** ภาพที่โครงใช้ (จาก WorldImages) */
@@ -183,6 +184,8 @@ export class RigState {
     // (G18.86) ขา Novice B: ยืนเฉยแล้วรองเท้าไม่ขยับบนจอ = คัดลอกภาพเก็บ (boot-cache.ts) · ท่าอื่นวาดตรง · ?bootcache=0 = วาดตรงแบบเดิม
     const layers = cachedNoviceLayers(outfitLayers(art, bits, v.look?.head?.key), bits, v.starterOutfit, undefined, !rolling && !attack && !moving);
     const parts = { customHead: fittedHead(v.look?.head, layers), face: art.idle, parts: art.rig, shield: art.wolfShield };
+    // (G18.86) ผู้เล่นนอกกล้อง: สถานะท่าเดินครบแล้ว (ข้างบน) ชั้นชุดและหัวเตรียมแล้ว (เริ่มโหลดภาพเหมือนวาดจริง) · ข้ามเฉพาะการวาด
+    if (isNullCanvas(ctx)) return;
     // The shared wardrobe delegates armor, linen and both hands to the V99g painters.
     const paintBody = () => {
       drawLayers(ctx, { ...parts, outfit03: layers }, "warrior", warriorKit(bits), pose, 0, 0, 1, 1);
@@ -434,6 +437,12 @@ export class RigState {
   /** มีภาพหน้าตัวละครค้างอยู่ไหม */
   get busyFront(): boolean {
     return !!(this.run || this.ward);
+  }
+
+  /** (G18.86) สกิลที่วาดกับตัว (แสงเอื้อมไกลกว่าตัว) ยังเล่นอยู่ (นาฬิกาวาด วินาที) */
+  strikeLive(now: number): boolean {
+    const run = this.run;
+    return !!run && now - run.cast.start < run.endS;
   }
 }
 

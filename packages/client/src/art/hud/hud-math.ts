@@ -56,6 +56,11 @@ export interface CooldownFace {
   label: string;
   /** (G18.85) ขั้นของวงกวาด (นับลงถึง 1) ขยับราว 15 ครั้งต่อวินาที · ไม่มี = ใช้ทีละ 2 องศาแบบเดิม */
   step?: number;
+  /**
+   * (G18.85) ส่วนของวงที่วาด = step / จำนวนขั้น · ภาพวงจึงขึ้นกับขั้นอย่างเดียว วาดทั้งแถบหรือเฉพาะช่องเมื่อไรก็ได้ภาพเดียวกัน
+   * ไม่มี = วาดตาม fraction
+   */
+  ring?: number;
 }
 
 /** (G18.85) วงคูลดาวน์ขยับราว 15 ครั้งต่อวินาทีก็ลื่นพอ (เดิมทีละ 2 องศา = ทุกเฟรมเมื่อคูลดาวน์สั้น) */
@@ -81,7 +86,9 @@ export function cooldownFace(remainingMs: number, totalMs: number): CooldownFace
     label = left > 1000 ? String(Math.ceil(left / 1000)) : tenths >= 10 ? "1" : `0.${tenths}`;
   }
   // ขั้นนับลงถึง 1 แล้วจึงพร้อม (เหลือ 0 = ไม่ active ทันทีในเฟรมนั้น) · วงที่วาดยังใช้สัดส่วนจริงตอนวาด
-  return { active: true, fraction: left / totalMs, label, step: Math.ceil((left / totalMs) * ringSteps(totalMs)) };
+  const steps = ringSteps(totalMs);
+  const step = Math.ceil((left / totalMs) * steps);
+  return { active: true, fraction: left / totalMs, label, step, ring: step / steps };
 }
 
 /**

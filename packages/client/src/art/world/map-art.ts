@@ -38,6 +38,7 @@ import { litePortraitBitmap, loadNpcLite, type NpcLite } from "./npc-lite.ts";
 import { absoluteUrl, sharedBitmapDecoder, type OnBytes } from "./bitmap-decode.ts";
 import { versionedArt } from "./art-version.ts";
 import { sharedBytes } from "./shared-bytes.ts";
+import { ViewPlanGate } from "./view-plan-gate.ts";
 
 /** โฟลเดอร์ภาพของแต่ละแมพ แมพที่ไม่อยู่ในนี้ใช้พื้นแบบเดิม */
 const MAP_ART_DIRS: Readonly<Record<string, string>> = {
@@ -192,6 +193,10 @@ export interface MapArtStats {
   releases: number;
   failures: number;
   propsDrawn: number;
+  /** (G18.87) ของประกอบในจอเฟรมนี้ที่ยังไม่มีภาพ (ไม่ได้วาด: จะโผล่ทีหลัง) */
+  propsWaiting: number;
+  /** (G18.87) ครั้งที่วางแผนไฟล์ในจอ (requestView) ตั้งแต่เข้าแมพนี้ */
+  plans: number;
   /** ของที่กำลังจาง (บังตัวเรา) */
   propsFaded: number;
   /** คนประกอบฉากในแมพนี้ */
@@ -411,6 +416,8 @@ export class MapArt {
    * · Infinity = ด้านหลัง/ด้านข้างระหว่างเดิน · ไม่มี = ห่างเกินระยะโหลดล่วงหน้า
    */
   private readonly frameNeed = new Map<string, number>();
+  /** (G18.87) วางแผนไฟล์ใหม่เมื่อไร (สร้างตอน update แรก) */
+  private planGate?: ViewPlanGate;
   /** (G9.80 ต่อ 5) ไฟล์ที่เคยยกเลิกระหว่างเดินแล้ว (ไม่ยกเลิกซ้ำ: เดินกลับไปกลับมาไม่ทำให้เริ่มใหม่ไม่จบ) */
   private readonly cutOnce = new Set<string>();
   /** (G9.77) ผลรวมส่วนที่ได้แล้วของชิ้นพื้นในจอที่ยังวาดจากภาพแผนที่ (เฟรมล่าสุด) */
@@ -646,7 +653,7 @@ export class MapArt {
 
   private readonly fade = new Map<number, number>();
   private lastFadeAt = 0;
-  private stat = { loads: 0, releases: 0, failures: 0, tilesShown: 0, tilesFallback: 0, propsDrawn: 0, redecodes: 0 };
+  private stat = { loads: 0, releases: 0, failures: 0, tilesShown: 0, tilesFallback: 0, propsDrawn: 0, propsWaiting: 0, plans: 0, redecodes: 0 };
   private disposed = false;
 
   /** (G9.88 ต่อ 3) manifest โหลดเสร็จ (สำเร็จหรือพลาด) */
@@ -1233,21 +1240,27 @@ export class MapArt {
       } else if (++this.stillFrames > 30) this.heading = undefined;
     }
     this.lastCentre = { x: cx, y: cy };
-    for (const [file, q] of this.queue) {
-      if (file === this.groundPicture || file === m.shadow.file) continue;
-      q.pri = PRI.stale;
-      q.rank = undefined;
+    // (G18.87) วางแผนใหม่เฉพาะเมื่อผลอาจเปลี่ยน (view-plan-gate.ts): ระหว่างนั้นคิว ลำดับ และ frameNeed ของแผนก่อนใช้ต่อ
+    const gate = (this.planGate ??= new ViewPlanGate());
+    if (gate.due(view, this.scale(), this.heading, this.filesKey())) {
+      this.stat.plans += 1;
+      for (const [file, q] of this.queue) {
+        if (file === this.groundPicture || file === m.shadow.file) continue;
+        q.pri = PRI.stale;
+        q.rank = undefined;
+      }
+      this.frameNeed.clear();
+      this.batching = true;
+      try {
+        this.requestView(m, view);
+      } finally {
+        this.batching = false;
+      }
+      for (const [file, q] of this.queue) if (q.pri === PRI.stale) this.queue.delete(file);
     }
-    this.frameNeed.clear();
-    this.batching = true;
-    try {
-      this.requestView(m, view);
-    } finally {
-      this.batching = false;
-    }
-    for (const [file, q] of this.queue) if (q.pri === PRI.stale) this.queue.delete(file);
     this.cutOffPath();
     this.pump();
+    gate.settle(this.filesKey());
     // (G9.88) จอเปิดโดยยังไม่เคยเริ่มไฟล์ที่เหลือ (จอเปิดด้วยเพดานเวลาก่อนของในจอครบ): เริ่มเมื่อภาพรอบจอว่างแล้ว (picturesFree)
     if (!this.rest && !this.focus && this.picturesFree) this.beginRest();
     this.pumpRest();
@@ -1293,6 +1306,11 @@ export class MapArt {
       this.partial.delete(file);
       this.startedPri.delete(file);
     }
+  }
+
+  /** (G18.87) ไฟล์ที่มี/กำลังโหลด/รอคิว: เปลี่ยนระหว่างเฟรม (ไฟล์เสร็จ พลาด หรือถูกคืน) = วางแผนใหม่ */
+  private filesKey(): number {
+    return this.cache.size * 1_000_000 + this.pending.size * 1_000 + this.queue.size;
   }
 
   /** (G9.80 ต่อ 5) จำนวนไฟล์ที่ยกเลิกระหว่างเดิน (ตัววัด) */
@@ -1434,6 +1452,7 @@ export class MapArt {
     // พื้นในจอยังเป็นสีเรียบอยู่บางชิ้น (ไม่มีทั้งชิ้นจริงและมินิแมป): ยังไม่วาดเงา ไม่ให้เห็นเงาลอยบนพื้นเขียว
     this.groundBare = fallback > 0 && !under;
     this.stat.propsDrawn = 0;
+    this.stat.propsWaiting = 0;
   }
 
   /** ชั้นแบนที่อยู่ใต้ตัวละครทั้งหมด: น้ำ → เงาของประกอบ → สะพาน */
@@ -1613,7 +1632,10 @@ export class MapArt {
     const left = o.p.flip ? o.p.x - (s.worldWidth - o.ax) : o.p.x - o.ax;
     if (!s.spin && !intersects(view, left, top, left + s.worldWidth, top + s.worldHeight, 12)) return;
     const img = this.bitmap(s.file);
-    if (!img) return;
+    if (!img) {
+      this.stat.propsWaiting += 1;
+      return;
+    }
     this.stat.propsDrawn += 1;
     ctx.save();
     if (alpha < 1) ctx.globalAlpha = alpha;
@@ -1653,6 +1675,7 @@ export class MapArt {
     ctx.restore();
   }
 
+
   stats(): MapArtStats {
     const m = this.manifest;
     let tilesLoaded = 0;
@@ -1685,6 +1708,8 @@ export class MapArt {
       failures: this.stat.failures,
       redecodes: this.stat.redecodes,
       propsDrawn: this.stat.propsDrawn,
+      propsWaiting: this.stat.propsWaiting,
+      plans: this.stat.plans,
       propsFaded: this.fade.size,
       actors: this.actors.length,
       actorsAnimated: this.actors.filter((o) => o.anim).length,

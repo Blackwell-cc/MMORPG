@@ -88,6 +88,7 @@ import {
   type MiniProjection,
   type MiniRect,
 } from "./hud-math.ts";
+import { diffImages, zoomPair, type PixelDiff } from "./hotbar-pixels.ts";
 import { AUTO_REACH, devicePixels, hotbarChange, overlaps, ringRegion, slotFaceKeys, slotReach, SPRIG_REACH, type FaceKeys } from "./hotbar-redraw.ts";
 import { BRASS, CREAM, DARK, GOLD, ICON, INK, WHITE, makePaint, type Paint } from "./paint.ts";
 import { blockRects, CHAT_A, chatWidth, hudLayout, menuCell, shortcutCenter, slotBox, V34, type Anchor, type Box, type HudLayout } from "./v34-layout.ts";
@@ -178,19 +179,31 @@ class CanvasPanel {
   }
 
   private base?: { canvas: HTMLCanvasElement; px: number };
-  /** (G18.85) ชั้นฐานที่ไม่เปลี่ยนตามเกม (กรอบแถบลัดพร้อมเงา) วาดครั้งเดียวต่อความละเอียด · ขนาดเท่าแผง */
-  underlay(paint: (c: CanvasRenderingContext2D) => void): HTMLCanvasElement {
+  /** (G18.85) ชั้นฐานที่เก็บไว้ ถ้ายังตรงกับความละเอียดตอนนี้ */
+  baseCanvas(): HTMLCanvasElement | undefined {
     const b = this.base;
-    if (b && b.px === this.px && b.canvas.width === this.canvas.width && b.canvas.height === this.canvas.height) return b.canvas;
-    const canvas = b?.canvas ?? document.createElement("canvas");
+    return b && b.px === this.px && b.canvas.width === this.canvas.width && b.canvas.height === this.canvas.height ? b.canvas : undefined;
+  }
+
+  /**
+   * (G18.85) ล้างแผงแล้ววางชั้นฐานที่ไม่เปลี่ยนตามเกม (กรอบแถบลัดพร้อมเงา)
+   * ครั้งแรกต่อความละเอียด: วาดฐานลง canvas ของแผงเอง (ทางวาดภาพเดียวกับทุกอย่างบนแผง) แล้วคัดลอกเก็บ 1:1
+   * ครั้งต่อไป: คัดลอกกลับ ไม่ต้องวาดเงากรอบใหม่ · ภาพเท่ากับวาดฐานตรง ๆ ทุกครั้ง
+   */
+  beginWithBase(paint: (c: CanvasRenderingContext2D) => void): CanvasRenderingContext2D {
+    const ready = this.baseCanvas();
+    const c = this.begin(ready);
+    if (ready) return c;
+    paint(c);
+    const canvas = this.base?.canvas ?? document.createElement("canvas");
     canvas.width = this.canvas.width;
     canvas.height = this.canvas.height;
-    const c = canvas.getContext("2d");
-    if (!c) throw new Error("canvas 2D ไม่พร้อม");
-    this.prepare(c);
-    paint(c);
+    const bc = canvas.getContext("2d");
+    if (!bc) throw new Error("canvas 2D ไม่พร้อม");
+    bc.drawImage(this.canvas, 0, 0);
     this.base = { canvas, px: this.px };
-    return canvas;
+    this.prepare(c);
+    return c;
   }
 
   /** กล่องในพิกัดภาพ → พิกัดจอ (CSS px) */
@@ -353,6 +366,7 @@ export class ArtHud implements HudView {
   private readonly chatSize: ResizeObserver;
   private chatH: number = CHAT_A.h;
   private readonly guardStatus: HTMLDivElement;
+  private readonly guardIcon: HTMLImageElement;
   private readonly tip: HTMLDivElement;
   private readonly rail: HTMLDivElement;
   private readonly mini: HTMLDivElement;
@@ -531,9 +545,9 @@ export class ArtHud implements HudView {
     this.guardStatus.setAttribute("role","img");
     this.guardStatus.style.left = (1118 - V34.hotbar.anchor.x) + "px";
     this.guardStatus.style.top = (V34.hotbar.buffs.y - V34.hotbar.anchor.y) + "px";
-    const guardIcon = el("img","",this.guardStatus);
-    guardIcon.src = skillArt("warrior.guard")!;
-    guardIcon.alt = "";
+    // (G9.100 ต่อ 2) ไอคอนตั้งโล่ (Warrior) ขอเมื่อรู้ว่าไม่ใช่ผัง Novice หรือตอนขึ้นจอครั้งแรก: เดิม Novice โหลดตั้งแต่เปิดเกม
+    this.guardIcon = el("img","",this.guardStatus);
+    this.guardIcon.alt = "";
     el("b","",this.guardStatus);
     el("span","ahud-guard-tip",this.guardStatus).setAttribute("role","tooltip");
     keepClickFromGame(this.guardStatus);
@@ -731,6 +745,10 @@ export class ArtHud implements HudView {
     this.refreshBadges();
   }
 
+  private guardArt(): void {
+    if (!this.guardIcon.getAttribute("src")) this.guardIcon.src = skillArt("warrior.guard")!;
+  }
+
   setGuardStatus(remainingMs:number, defPct:number): void {
     const seconds=Math.ceil(Math.max(0,remainingMs)/1000);
     const key=seconds+"/"+defPct;
@@ -738,6 +756,7 @@ export class ArtHud implements HudView {
     this.guardStatus.dataset.time=key;
     this.guardStatus.hidden=seconds<=0 || defPct<=0;
     if(this.guardStatus.hidden) return;
+    this.guardArt();
     this.guardStatus.querySelector("b")!.textContent=buffTime(seconds*1000);
     this.guardStatus.dataset.expiring=String(seconds<=3);
     const tip=`ตั้งโล่\nDEF +${defPct}%\nเหลือ ${seconds} วินาที`;
@@ -789,6 +808,7 @@ export class ArtHud implements HudView {
     // (G4.4 · แชมป์) หน้าต่างตัวละคร V88 ใช้ทั้งก้อน (MP Job Lv ค่าสเตตัส) · ส่งต่อก่อนเช็กว่า HUD เปลี่ยนไหม
     this.v88.setGrowth(g);
     this.skillWindow.setGrowth(g);
+    if (g.skillTree !== "novice") this.guardArt();
     const rank = g.skillRanks?.[VOLLEY.id] ?? 0;
     this.volleyRank = rank;
     this.archerRanks = rank ? (g.skillRanks ?? {}) : {};
@@ -1456,7 +1476,7 @@ export class ArtHud implements HudView {
     this.hotbarDirty = false;
     this.hotbarSlotsDirty.clear();
     this.hotbarDraws.full++;
-    const c = this.hotbar.begin(this.hotbarBase());
+    const c = this.hotbar.beginWithBase((bc) => this.paintBarShells(makePaint(bc, this.images.icons)));
     const P = makePaint(c, this.images.icons);
     this.paintBarTop(c, P);
     this.paintAuto(c, P);
@@ -1467,7 +1487,11 @@ export class ArtHud implements HudView {
    * (ช่อง ช่อใบไม้ AUTO) ภาพจึงเท่ากับวาดทั้งแถบ · ส่วนอื่นของแถบไม่แตะ
    */
   private drawHotbarSlots(): void {
-    const base = this.hotbarBase();
+    const base = this.hotbar.baseCanvas();
+    if (!base) {
+      this.drawHotbar();
+      return;
+    }
     for (const key of this.hotbarSlotsDirty) {
       const d = SLOTS.find((s) => (s.kind === "slot" ? s.key === key : s.kind === key));
       if (!d) continue;
@@ -1483,36 +1507,52 @@ export class ArtHud implements HudView {
     this.hotbarDraws.partial++;
   }
 
-  /** (G18.85) ฐานแถบลัด (กรอบใหญ่ + กล่อง Shift / คลิก พร้อมเงา) ไม่เปลี่ยนตามเกม วาดครั้งเดียวต่อความละเอียด */
-  private hotbarBase(): HTMLCanvasElement {
-    return this.hotbar.underlay((c) => this.paintBarShells(makePaint(c, this.images.icons)));
-  }
-
-  /** (G18.85) ภาพแถบตอนนี้ (หลังวาดเฉพาะช่อง) เทียบกับวาดทั้งแถบใหม่ และกับวิธีเดิมที่วาดกรอบทุกครั้ง · นับพิกเซลที่ต่าง */
-  private hotbarPixelCheck(): { pixels: number; partialVsFull: { diff: number; max: number }; fullVsOld: { diff: number; max: number } } {
+  /**
+   * (G18.85) ตรวจภาพแถบลัด บน canvas จริงของแถบทั้งหมด (ทางวาดภาพเดียวกัน):
+   * partialVsFull = ภาพตอนนี้ (หลังวาดเฉพาะช่อง) เทียบวาดทั้งแถบใหม่ · fullVsOld = วาดทั้งแถบ (ฐานที่คัดลอก) เทียบวิธีเดิม (วาดกรอบและเงาทุกครั้ง)
+   * again = วาดทั้งแถบซ้ำ (ต้องได้ภาพเดิม) · ต่างเกิน tol มีภาพซูมของช่องตารางที่ต่างมากสุด · จบด้วยวาดแบบใหม่ทั้งแถบ
+   * อ่านพิกเซลจาก canvas: ใช้ในเทสต์เท่านั้น
+   */
+  private hotbarPixelCheck(tol = 1, scale = 6): { partialVsFull: PixelDiff; fullVsOld: PixelDiff; oldVsOld: PixelDiff; again: PixelDiff; zoom: Record<string, string> } {
     const cv = this.hotbar.canvas;
-    const read = (canvas: HTMLCanvasElement) => canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
-    const compare = (a: Uint8ClampedArray, b: Uint8ClampedArray) => {
-      let diff = 0, max = 0;
-      for (let i = 0; i < a.length; i += 4) {
-        const m = Math.max(Math.abs(a[i]! - b[i]!), Math.abs(a[i + 1]! - b[i + 1]!), Math.abs(a[i + 2]! - b[i + 2]!), Math.abs(a[i + 3]! - b[i + 3]!));
-        if (m) diff++;
-        if (m > max) max = m;
-      }
-      return { diff, max };
+    const { width, height } = cv;
+    // อ่านผ่าน canvas แยก: Chrome ย้าย canvas ที่ถูก getImageData บ่อยไปวาดด้วย CPU (ขอบและเงาต่างจาก GPU)
+    // แถบจริงจึงไม่ถูกอ่านตรง ๆ และวาดด้วยทางเดียวกับตอนเล่นเสมอ
+    const scratch = document.createElement("canvas");
+    scratch.width = width;
+    scratch.height = height;
+    const sc = scratch.getContext("2d", { willReadFrequently: true })!;
+    const read = () => {
+      sc.clearRect(0, 0, width, height);
+      sc.drawImage(cv, 0, 0);
+      return sc.getImageData(0, 0, width, height).data;
     };
     if (this.hotbarDirty) this.drawHotbar();
     else if (this.hotbarSlotsDirty.size) this.drawHotbarSlots();
-    const now = read(cv);
+    const now = read();
     this.drawHotbar();
-    const full = read(cv);
-    const old = document.createElement("canvas");
-    old.width = cv.width;
-    old.height = cv.height;
-    const oc = old.getContext("2d")!;
-    this.hotbar.prepare(oc);
+    const full = read();
+    const oc = this.hotbar.begin();
     this.paintAuto(oc, this.paintBar(oc));
-    return { pixels: cv.width * cv.height, partialVsFull: compare(now, full), fullVsOld: compare(full, read(old)) };
+    const old = read();
+    // วิธีเดิมซ้ำอีกรอบ: ต่างจากตัวเองไหม (ถ้าต่าง = การวาดของเบราว์เซอร์เองไม่คงที่ ไม่ใช่ฐานที่คัดลอก)
+    const oc2 = this.hotbar.begin();
+    this.paintAuto(oc2, this.paintBar(oc2));
+    const old2 = read();
+    this.drawHotbar();
+    const again = read();
+    const result = {
+      partialVsFull: diffImages(now, full, width, height, tol),
+      fullVsOld: diffImages(full, old, width, height, tol),
+      oldVsOld: diffImages(old2, old, width, height, tol),
+      again: diffImages(again, full, width, height, tol),
+      zoom: {} as Record<string, string>,
+    };
+    const worst = (d: PixelDiff) => d.cells[0];
+    const pv = worst(result.partialVsFull), fo = worst(result.fullVsOld);
+    if (pv) result.zoom.partialVsFull = zoomPair(now, full, width, height, pv, scale, 10, tol);
+    if (fo) result.zoom.fullVsOld = zoomPair(old, full, width, height, fo, scale, 10, tol);
+    return result;
   }
 
   /** กลุ่ม AUTO ขวาของแถบ (วาดหลังช่องทั้งหมด) */
@@ -1613,7 +1653,8 @@ export class ArtHud implements HudView {
       c.fillRect(b.x, b.y, b.w, b.h);
       c.beginPath();
       c.moveTo(cx, cy);
-      c.arc(cx, cy, Math.max(b.w, b.h), -P.pi / 2, -P.pi / 2 + 2 * P.pi * face.fraction);
+      // (G18.85) วงตามขั้น (face.ring) ไม่ใช่ตามเวลาตอนวาด: ภาพเดียวกันไม่ว่าจะวาดทั้งแถบหรือเฉพาะช่อง
+      c.arc(cx, cy, Math.max(b.w, b.h), -P.pi / 2, -P.pi / 2 + 2 * P.pi * (face.ring ?? face.fraction));
       c.fillStyle = "#030812ae";
       c.fill();
     });
@@ -2093,8 +2134,8 @@ export class ArtHud implements HudView {
         })),
       /** (G18.85) นับการวาดแถบลัด (ทั้งแถบ / รอบที่วาดเฉพาะช่อง / จำนวนช่อง) */
       hotbarDraws: () => ({ ...this.hotbarDraws }),
-      /** (G18.85) ภาพหลังวาดเฉพาะช่องเทียบวาดทั้งแถบ และเทียบวิธีเดิม · อ่านพิกเซล (ใช้ในเทสต์เท่านั้น) */
-      hotbarPixelCheck: () => this.hotbarPixelCheck(),
+      /** (G18.85) ภาพหลังวาดเฉพาะช่องเทียบวาดทั้งแถบ และเทียบวิธีเดิม บน canvas เดียวกัน · tol = ต่างที่ยอม (จาก 255) · อ่านพิกเซล (ใช้ในเทสต์เท่านั้น) */
+      hotbarPixelCheck: (tol = 1) => this.hotbarPixelCheck(tol),
       notices: () => this.notices.map((n) => n.text),
       miniFrame: () => this.readMiniFrame(),
       bag: () => this.shopD2.read(),
