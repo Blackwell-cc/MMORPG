@@ -46,7 +46,8 @@ function gameFiles(art: { versions(): Readonly<Record<string, string>> }): Plugi
     transformIndexHtml: {
       order: "post",
       async handler(_html, ctx) {
-        if (!ctx.bundle || !ctx.filename.replace(/\\/g, "/").endsWith("/characters.html")) return;
+        // (G9.97) หน้าเข้าสู่ระบบด้วย: ผู้เล่นใหม่เริ่มโหลดตั้งแต่พิมพ์ชื่อบัญชี
+        if (!ctx.bundle || !/\/(characters|account)\.html$/.test(ctx.filename.replace(/\\/g, "/"))) return;
         const chunks: ChunkInfo[] = Object.values(ctx.bundle).flatMap((f) => f.type !== "chunk" ? [] : [{
           fileName: f.fileName, isEntry: f.isEntry, facadeModuleId: f.facadeModuleId, imports: f.imports, dynamicImports: f.dynamicImports,
           css: [...((f as { viteMetadata?: { importedCss?: Set<string> } }).viteMetadata?.importedCss ?? [])],

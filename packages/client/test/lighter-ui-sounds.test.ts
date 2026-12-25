@@ -191,7 +191,8 @@ function world() {
   return { doc, hud, bag, bagTab, skillWrap, talk, party, monster, hpText, bagButton, played };
 }
 
-const tick = () => new Promise<void>((r) => setTimeout(r, 2));
+// รอสองรอบ: ตัวฟังตั้งเวลา 0 (Node ปัดเป็น 1 ms) หลังรอบ microtask · รอ 2 ms รอบเดียวบางครั้งถึงก่อน เทสต์จึงพังแบบสุ่ม (หัวหน้าเจอ 7 ใน 12 รอบ)
+const tick = () => new Promise<void>((r) => setTimeout(() => setTimeout(r, 4), 4));
 
 test("every window sound plays exactly once on open and on close; the click that opens a window is not doubled", async () => {
   const w = world();
@@ -238,7 +239,7 @@ test("every window sound plays exactly once on open and on close; the click that
 test("hushWindowSounds(500) from the warm-up still hides window sounds, presses still click, and the first real open after it sounds", async () => {
   const w = world();
   const s = new UiSounds((k) => w.played.push(k), w.doc as unknown as Document);
-  hushWindowSounds(40);
+  hushWindowSounds(500);
   w.bag.hidden = false;
   await tick();
   w.bag.hidden = true;
@@ -247,7 +248,7 @@ test("hushWindowSounds(500) from the warm-up still hides window sounds, presses 
   w.doc.click!({ target: w.bagButton });
   await tick();
   assert.deepEqual(w.played.splice(0), ["click"], "กดปุ่มระหว่างเงียบยังได้ยินคลิก");
-  await new Promise((r) => setTimeout(r, 50));
+  await new Promise((r) => setTimeout(r, 520));
   w.bag.hidden = false;
   await tick();
   assert.deepEqual(w.played.splice(0), ["uiOpen"], "เปิดจริงครั้งแรกหลังช่วงเงียบ");

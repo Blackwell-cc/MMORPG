@@ -5,7 +5,9 @@
 // /beta/invite   POST {code} ตรวจรหัสก่อนเข้า (เซิร์ฟเวอร์ตรวจซ้ำตอนเข้าห้องเสมอ)
 // ที่เหลือ        ไฟล์หน้าเกมที่ build แล้ว (packages/client/dist) ไม่มีไฟล์ = 404
 // Colyseus ตอบเส้นทางของตัวเอง (/matchmake/...) ก่อน ที่เหลือจึงมาถึงที่นี่ (ตัวเลือก express ของ defineServer)
-import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { open, type FileHandle } from "node:fs/promises";
+import { pipeline } from "node:stream";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { BETA_INFO_PATH, BETA_INVITE_PATH, type BetaInfo } from "@upclass/shared/beta.ts";
@@ -16,6 +18,7 @@ import { WINDOW_MS, serverStats, serverWindows } from "./instrument.ts";
 import { activeCommitTiming } from "../persistence/commit-timing.ts";
 import { combatStatsOn } from "../growth/combat-stats.ts";
 import { MAP_ROOMS } from "@upclass/shared/data/world.ts";
+import { contentTag, ifRangeAllows, noneMatch, parseRange } from "./static-file.ts";
 
 /** ส่วนที่ใช้ของแอป express (ไม่ต้องพึ่งชนิดข้อมูลของ express) */
 export interface MiddlewareHost {
@@ -164,31 +167,68 @@ export function artVersionMatches(root: string, file: string, query: string, ver
   return parts.length >= 3 && parts[0] === "art" && versions[parts[1]!] === v;
 }
 
-function serveFile(req: IncomingMessage, res: ServerResponse, file: string, root: string): void {
-  const st = statSync(file);
-  const type = TYPES[extname(file).toLowerCase()] ?? "application/octet-stream";
-  // ไฟล์ใน assets/ มีรหัสในชื่อ (Vite) เก็บแคชได้นาน · index.html และอื่น ๆ ต้องถามใหม่ทุกครั้ง (อัปเดตแล้วเห็นทันที)
-  // (G9.88 ต่อ 2) ไฟล์ภาพที่ขอด้วยรหัสของโฟลเดอร์ที่ตรงของตอนนี้ (?v=) เก็บได้นานเหมือนกัน
-  const hashed = file.startsWith(join(resolve(root), "assets") + sep) || artVersionMatches(root, file, (req.url ?? "").split("?")[1] ?? "");
-  const etag = `W/"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
-  const headers: Record<string, string | number> = {
-    ...SAFE_HEADERS,
-    "Content-Type": type,
-    "Cache-Control": hashed ? "public, max-age=31536000, immutable" : "no-cache",
-    ETag: etag,
-  };
-  if (req.headers["if-none-match"] === etag) {
-    res.writeHead(304, headers);
-    res.end();
-    return;
+/**
+ * (G9.99) ไฟล์หน้าเกม: ETag แบบแข็งจากเนื้อไฟล์ · Accept-Ranges · Range ช่วงเดียว = 206 · If-Range ไม่ตรง = 200 ทั้งไฟล์ ·
+ * ช่วงส่งไม่ได้ = 416 · หลายช่วง = 200 ทั้งไฟล์ (static-file.ts) · คำนวณ ETag อ่านและส่งจาก fd เดียวกัน
+ * ไฟล์หายไประหว่างทาง (build ใหม่ลบ dist) = 404 ผ่าน next()
+ */
+async function serveFile(req: IncomingMessage, res: ServerResponse, file: string, root: string, next: () => void): Promise<void> {
+  let fh: FileHandle;
+  try {
+    fh = await open(file, "r");
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT" || (err as NodeJS.ErrnoException).code === "EISDIR") return next();
+    throw err;
   }
-  headers["Content-Length"] = st.size;
-  res.writeHead(200, headers);
-  if (req.method === "HEAD") {
-    res.end();
-    return;
+  let streaming = false;
+  try {
+    const st = await fh.stat();
+    if (!st.isFile()) return next();
+    const etag = await contentTag(file, fh, st);
+    const type = TYPES[extname(file).toLowerCase()] ?? "application/octet-stream";
+    // ไฟล์ใน assets/ มีรหัสในชื่อ (Vite) เก็บแคชได้นาน · index.html และอื่น ๆ ต้องถามใหม่ทุกครั้ง (อัปเดตแล้วเห็นทันที)
+    // (G9.88 ต่อ 2) ไฟล์ภาพที่ขอด้วยรหัสของโฟลเดอร์ที่ตรงของตอนนี้ (?v=) เก็บได้นานเหมือนกัน
+    const hashed = file.startsWith(join(resolve(root), "assets") + sep) || artVersionMatches(root, file, (req.url ?? "").split("?")[1] ?? "");
+    const headers: Record<string, string | number> = {
+      ...SAFE_HEADERS,
+      "Content-Type": type,
+      "Cache-Control": hashed ? "public, max-age=31536000, immutable" : "no-cache",
+      ETag: etag,
+      "Accept-Ranges": "bytes",
+    };
+    if (noneMatch(req.headers["if-none-match"], etag)) {
+      res.writeHead(304, headers);
+      res.end();
+      return;
+    }
+    // If-Range ซ้ำหลายหัว = ไม่รู้ว่าตรงไหม → ส่งทั้งไฟล์
+    const ifRange = req.headers["if-range"];
+    const rangeOk = req.method === "GET" && (ifRange === undefined || (typeof ifRange === "string" && ifRangeAllows(ifRange, etag)));
+    const range = rangeOk ? parseRange(req.headers.range, st.size) : undefined;
+    if (range === "unsatisfiable") {
+      res.writeHead(416, { ...SAFE_HEADERS, "Accept-Ranges": "bytes", "Content-Range": `bytes */${st.size}`, "Content-Length": 0, "Cache-Control": "no-store" });
+      res.end();
+      return;
+    }
+    if (range) {
+      headers["Content-Range"] = `bytes ${range.start}-${range.end}/${st.size}`;
+      headers["Content-Length"] = range.end - range.start + 1;
+      res.writeHead(206, headers);
+    } else {
+      headers["Content-Length"] = st.size;
+      res.writeHead(200, headers);
+    }
+    const part = range ?? (st.size > 0 ? { start: 0, end: st.size - 1 } : undefined);
+    if (req.method === "HEAD" || !part) {
+      res.end();
+      return;
+    }
+    streaming = true;
+    // ผู้เล่นเปลี่ยนหน้ากลางทาง = res ปิด → pipeline หยุดอ่านและปิด fd
+    pipeline(fh.createReadStream({ start: part.start, end: part.end, autoClose: true }), res, () => {});
+  } finally {
+    if (!streaming) await fh.close().catch(() => {});
   }
-  createReadStream(file).on("error", () => res.destroy()).pipe(res);
 }
 
 /** windowsSince: ไม่ส่ง = ไม่มีช่วง 5 วินาทีในคำตอบ (คำตอบปกติเล็กเหมือนเดิม) */
@@ -273,7 +313,14 @@ export function mountBetaHttp(app: MiddlewareHost, opts: BetaHttpOptions): void 
       }
       if (dist && (method === "GET" || method === "HEAD")) {
         const file = resolveStatic(dist, path);
-        if (file) return serveFile(req, res, file, dist);
+        if (file) {
+          void serveFile(req, res, file, dist, next).catch((err: unknown) => {
+            betaLog("error", { where: "http", path: path.slice(0, 80), error: err as Error });
+            if (!res.headersSent) sendJson(res, 500, { ok: false });
+            else res.destroy();
+          });
+          return;
+        }
       }
       next();
     } catch (err) {
