@@ -97,7 +97,7 @@ const WATCH = `(() => {
       if (play) { sc.uiSound = (k) => { w.sounds.push({ k, t: Math.round(performance.now()), real: w.real, cover: !!document.querySelector("#arrival") }); return play(k); }; w.hooked = true; }
     }
     let open = false;
-    try { open = !!sc?.hud?.windowOpen?.() || !!sc?.worldMap?.isOpen || !!sc?.party?.windowOpen; } catch {}
+    try { open = !!sc?.hud?.windowOpen?.() || !!sc?.worldMap?.isOpen || !!sc?.party?.windowOpen || (sc?.panelWarm >= 0 && !!sc?.monsterPanel?.read?.().shown); } catch {}
     const v88 = document.querySelector(".d2.v88");
     const domOpen = !!v88 && !v88.hidden && [...v88.querySelectorAll(".d2-panel")].some((p) => !p.hidden);
     const ph = globalThis.__upclassFirstUse?.win?.phase;
@@ -410,8 +410,8 @@ try {
   check("w2", "ไม่มีเสียงเปิด/ปิดหน้าต่างก่อนผู้เล่นกด · กดจริงมีเสียง", early.length === 0 && w.sounds.some((s) => s.real && s.k === "uiOpen"),
     { early, real: w.sounds.filter((s) => s.real).map((s) => s.k) });
   const opened = (fu?.log ?? []).filter((l) => l.opened).map((l) => l.action);
-  const warmOk = MODE === "0" ? opened.length === 0 : ["bag", "skills", "map", "party"].every((a) => opened.includes(a)) && fu?.stopped === "";
-  check("w6", `ตัวเตรียม (${MODE}) ${MODE === "0" ? "ไม่เปิดหน้าต่าง" : "เปิดครบ กระเป๋า สกิล แผนที่ ปาร์ตี้"} · ไม่มี error ในหน้าเว็บ`, warmOk && page.errors.length === 0, { warm: fu, errors: page.errors.slice(0, 5) });
+  const warmOk = MODE === "0" ? opened.length === 0 : ["bag", "skills", "map", "party", "panel"].every((a) => opened.includes(a)) && fu?.stopped === "";
+  check("w6", `ตัวเตรียม (${MODE}) ${MODE === "0" ? "ไม่เปิดหน้าต่าง" : "เปิดครบ กระเป๋า สกิล แผนที่ ปาร์ตี้ กรอบมอน"} · ไม่มี error ในหน้าเว็บ`, warmOk && page.errors.length === 0, { warm: fu, errors: page.errors.slice(0, 5) });
 } catch (err) {
   await page.shot("fail").catch(() => undefined);
   check("run", "รันจบ", false, String(err?.stack ?? err).slice(0, 500));

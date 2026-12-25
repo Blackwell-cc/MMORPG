@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { WINDOW_HOLD_FRAMES, WINDOW_WAIT_FRAMES, WindowWarm, windowWarmMode, type WindowWarmAction } from "../src/logic/window-warm.ts";
+import { THIN_ACTIONS, WINDOW_HOLD_FRAMES, WINDOW_WAIT_FRAMES, WindowWarm, panelWarmView, windowWarmMode, type WindowWarmAction } from "../src/logic/window-warm.ts";
 
 /** HUD ปลอม: กดปุ่มเดิม = สลับเปิด/ปิด · noOpen = กดแล้วไม่ขึ้น (เช่นหน้าต่างของ Mage อยู่นอก HUD) */
 function fakeHud(opts: { ready?: () => boolean; noOpen?: WindowWarmAction[] } = {}) {
@@ -244,4 +244,27 @@ test("(รอบ 2) โหมด under: จอโหลดโปร่งนิ�
   assert.ok(seen.some(([p, on]) => p === "map" && on), JSON.stringify(seen));
   assert.ok(!seen.some(([p, on]) => p !== "map" && on), JSON.stringify(seen));
   assert.equal(h.thin.at(-1), false);
+});
+
+test("(G18.80 รอบ 4) กรอบมอน: ขั้นสุดท้ายหลังปาร์ตี้ · จอโหลดโปร่ง .999 · เลือด/เกราะสลับทุกเฟรม (Chrome วาดซ้ำทับของเดิม)", () => {
+  const h = fakeHud();
+  let shown = false;
+  const calls: string[] = [];
+  const panel = { open: () => { calls.push("open"); shown = true; }, close: () => { calls.push("close"); shown = false; }, isOpen: () => shown };
+  const w = new WindowWarm({ ...h.deps, extra: () => ({ panel }) });
+  w.plan("novice");
+  run(w, 80);
+  assert.deepEqual(w.log.map((l) => l.action), ["bag", "skills", "panel"]);
+  assert.deepEqual(calls, ["open", "close"]);
+  assert.ok(THIN_ACTIONS.has("panel"));
+  const a = panelWarmView(0, "slime.leaf", "warrior", 3);
+  const b = panelWarmView(1, "slime.leaf", "warrior", 3);
+  assert.ok(a && b);
+  assert.notEqual(a!.hpPct, b!.hpPct);
+  assert.notEqual(a!.shield?.pct, b!.shield?.pct);
+  assert.ok(a!.shield, "แถบเกราะขึ้นด้วย");
+  assert.equal(a!.name, b!.name);
+  const scene = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
+  assert.match(scene, /if \(this\.panelWarm >= 0\) return this\.warmPanelFrame\(state\);/, "ระหว่างเตรียม กรอบไม่ถูกตัวติดตามจริงปิด");
+  assert.match(scene, /close: \(\) => \{ this\.panelWarm = -1; this\.monsterTrack\.clear\(\); this\.monsterPanel\?\.update\(undefined\); \}/);
 });

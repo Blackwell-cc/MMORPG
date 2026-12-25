@@ -123,6 +123,7 @@ import { TutorialControl } from "./tutorial-control.ts";
 
 import type { FieldStateLike, GameLink } from "../net/link.ts";
 import { MonsterPanelTracker, numberKeepOut } from "../logic/monster-panel.ts";
+import { panelWarmView } from "../logic/window-warm.ts";
 import { MonsterPanel } from "../ui/monster-panel.ts";
 import { readShop, sellInventory, type SellResult, type ShopInfo } from "../net/shop-protocol.ts";
 import { ShopRequests } from "../logic/shop-requests.ts";
@@ -503,6 +504,8 @@ export class FieldScene extends Phaser.Scene {
   private readonly potionHint = new PotionHint();
   /** (G15.35) กรอบมอนบนกลางจอ */
   private readonly monsterTrack = new MonsterPanelTracker();
+  /** (G18.80 รอบ 4 แชมป์) เฟรมของกรอบมอนที่เปิดใต้จอโหลดแรก · -1 = ไม่ได้เตรียม (กรอบตามการตีจริง) */
+  private panelWarm = -1;
   private monsterPanel: MonsterPanel | undefined;
   private basicQueuedAt = Number.NEGATIVE_INFINITY;
   /** (ลูกทีม ก 14 ธ.ค.) มานาล่าสุดจาก S2C.growth · ยังไม่รู้ = ไม่ทาย ให้เซิร์ฟเวอร์ตัดสิน (แถบมานาเป็นงานทีม ค) */
@@ -633,6 +636,12 @@ export class FieldScene extends Phaser.Scene {
         open: () => { if (this.link.sendParty && !this.party.windowOpen) this.party.toggleWindow(); },
         close: () => { if (this.party.windowOpen) this.party.escape(); },
         isOpen: () => this.party.windowOpen,
+      },
+      // (G18.80 รอบ 4) กรอบมอน: ตีค้างครั้งแรกทำให้ Chrome วาดกรอบซ้ำทับของเดิม (แบบ msaa load) ค้าง 27–61 ms · ไม่ส่ง ไม่เดินบทสอน
+      panel: {
+        open: () => { if (this.monsterPanel) { this.panelWarm = 0; this.warmPanelFrame(this.link.state as FieldStateLike | undefined); } },
+        close: () => { this.panelWarm = -1; this.monsterTrack.clear(); this.monsterPanel?.update(undefined); },
+        isOpen: () => this.panelWarm >= 0 && !!this.monsterPanel?.read().shown,
       },
     });
     if (import.meta.env?.DEV && new URLSearchParams(location.search).get("sight") === "1") {
@@ -1295,10 +1304,21 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
+  /** (G18.80 รอบ 4) กรอบมอนใต้จอโหลดแรก: ชนิดมอนตัวแรกของแมพ เลือด/เกราะสลับทุกเฟรม */
+  private warmPanelFrame(state: FieldStateLike | undefined): void {
+    const panel = this.monsterPanel;
+    if (!panel) return;
+    let typeId = "slime.leaf";
+    state?.monsters?.forEach?.((m: { typeId?: string }) => { if (typeId === "slime.leaf" && m.typeId) typeId = m.typeId; });
+    panel.place(this.scale.width, this.scale.height, this.hud.hudPercent?.() ?? 85);
+    panel.update(panelWarmView(this.panelWarm++, typeId, this.growthJob, state?.players?.get(this.link.sessionId)?.level));
+  }
+
   /** (G15.35) มอนที่ตีล่าสุดหรือเล็งอยู่ · อ่านสถานะห้องอย่างเดียว */
   private updateMonsterPanel(now: number, state: FieldStateLike | undefined): void {
     const panel = this.monsterPanel;
     if (!panel) return;
+    if (this.panelWarm >= 0) return this.warmPanelFrame(state);
     const t = performance.now();
     // (G15.37) เล็งอย่างเดียวไม่เปิดกรอบ: กรอบขึ้นหลังการตีของเราโดน (monsterTrack.hit) · เล็งตัวเดิมต่อ = กรอบไม่หาย
     this.monsterTrack.aim(this.rangedLock ?? (this.meleeTarget && this.meleeTarget.until > now ? this.meleeTarget.id : undefined), t);

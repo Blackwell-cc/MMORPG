@@ -617,6 +617,6 @@ export interface FirstUseWarmer {
   /** จอโหลดขึ้นอยู่และของในจอครบ = ทำงานได้ · ปิด = หยุดทันที (ไม่วาดหลังจอเปิด) */
   setActive(on: boolean): void;
   /** (G18.82 รอบ 2) หน้าต่างของฉากที่เปิดใต้จอโหลดแรกได้ (แผนที่ ปาร์ตี้) · ไม่ส่ง = ไม่เตรียม */
-  setWindows?(windows: Partial<Record<"map" | "party", { open(): void; close(): void; isOpen(): boolean }>>): void;
+  setWindows?(windows: Partial<Record<"map" | "party" | "panel", { open(): void; close(): void; isOpen(): boolean }>>): void;
   destroy?(): void;
 }
