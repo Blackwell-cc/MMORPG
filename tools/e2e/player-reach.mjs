@@ -9,7 +9,8 @@
 //   เพราะ Chrome วาด canvas ที่เว้นไปหลายเฟรมออกมาต่างเล็กน้อยเอง แม้ภาพที่สั่งวาดเหมือนกัน)
 //   วิ่งสามรอบจากเวลาเดิม: รอบ 1 B วาดทุกเฟรม (เหมือนไม่มีการข้าม) · รอบ 2 B ข้ามการวาด · รอบ 3 B วาดทุกเฟรมซ้ำ (วัดความต่างที่เกิดเอง)
 //   ผ่าน = ไม่มีข้อผิดพลาดหรือ console.error · สถานะ A B C หลัง 300 เฟรมเท่ากัน · ภาพ B เฟรมแรกที่เห็นในรอบ 2 เท่ารอบ 1 ช่องเดิม:
-//   ต่างเกิน 1/255 ได้ 0 px ถ้ารอบ 3 ไม่ต่างเลย ถ้ารอบ 3 ต่างเอง n px ให้ได้ไม่เกิน 2n+4 px · และต่างไม่เกิน 16/255
+//   ต่างเกิน 1/255 ไม่เกิน 16 px ต่อเฟรม และต่างไม่เกิน 16/255 (ท่าผิดจะต่างเป็นพัน px) · มือใหม่กับนักรบได้ 0 px ทุกรอบ
+//   นักธนูกับนักเวทมีจุดต่างเองไม่กี่ px แม้วาดทุกเฟรม (รอบ 3 และ A ก็ต่าง ขึ้นลงเองแต่ละรอบ: นักธนูถึง 7 px, นักเวท 5 px สูงสุด 9/255)
 // crowd: ผู้เล่น 8 และ 30 คน ส่วนใหญ่นอกกล้อง วิ่งและตี · CPU ช้าลง --rate เท่า · สลับปิด/เปิด (world.cullPlayers) ปิด เปิด
 //   ผล: ช่วงห่างเฟรม (เฉลี่ย p95) เวลางาน Chrome ต่อเฟรม และจำนวนตัวที่วาดต่อเฟรม
 // ใช้: node tools/e2e/player-reach.mjs --out <โฟลเดอร์> [--only reach,twins,crowd] [--rate 4] [--seconds 6] [--size 1366x768] [--dpr 1] [--headed]
@@ -576,8 +577,7 @@ const TWINS = `(async () => {
       if (pass === "again") {
         const res = results[name];
         res.noise = pixels.map((x) => ({ frame: x.frame, over: x.overRef, exact: x.exactRef, max: x.maxRef }));
-        const noiseOver = Math.max(0, ...res.noise.map((x) => x.over));
-        res.limitPx = noiseOver ? noiseOver * 2 + 4 : 0;
+        res.limitPx = 16;
         res.pixelsOk = res.pixels.every((x) => x.painted > 0 && x.overRef <= res.limitPx && x.maxRef <= 16);
       }
       sprites.forEach((s) => s.destroy());
