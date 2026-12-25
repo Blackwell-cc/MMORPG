@@ -212,12 +212,12 @@ async function screenOf(page, x, y) {
 }
 const hover = async (page, p) => page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: p.x, y: p.y, button: "none" });
 /** เดินแบบคลิกขวา (ฉากหาทางเอง) แล้วรอถึง */
-async function walkTo(page, x, y, near = 30) {
+async function walkTo(page, x, y, near = 30, ms = 20_000) {
   await page.eval(`(() => { __upclass.scene.rightClick = { x: ${x}, y: ${y} }; return true; })()`);
   return waitFor(`เดินถึง ${x},${y}`, async () => {
     const me = await self(page);
     return me && Math.hypot(me.x - x, me.y - y) <= near ? me : undefined;
-  }, 20_000, 150);
+  }, ms, 150);
 }
 /** มอนในฝูง (ตอนเริ่ม: ในระยะ PACK_R จากกลางฝูง) */
 let packIds = [];
@@ -259,8 +259,12 @@ async function sizeRun(si, w, h) {
       return v?.status === "connected" && v.mapId === "meadow-01" && v.players.some((p) => p.self) ? v : undefined;
     }, 90_000, 300);
     await waitFor("จอโหลดหาย", async () => (await coverUp(page)) === false, 40_000, 100);
+    // ตัวละครของรอบก่อนยังค้างในห้องช่วงรอต่อใหม่ (ยืนในฝูง กินที่ป้าย): รอจนเหลือเราคนเดียว
+    const t0 = Date.now();
+    await waitFor("เหลือผู้เล่นคนเดียวในห้อง", async () => (await page.read("__upclass.view().players.length")) === 1, 180_000, 1000);
+    if (Date.now() - t0 > 1500) log(`${size}: รอตัวละครรอบก่อนออกจากห้อง ${((Date.now() - t0) / 1000).toFixed(0)} วิ`);
     // ฝูงจากรอบก่อนกลับบ้าน/เกิดใหม่ (4 วินาที) · ป้ายนิ่ง
-    await sleep(5000);
+    await sleep(6000);
     const job = await page.read("__upclass.scene.growthJob ?? 'unknown'");
     const level = await page.read("__upclass.scene.link.state?.players?.get(__upclass.scene.link.sessionId)?.level ?? null");
     const zoom = await page.read("__upclass.scene.cameras.main.zoom");
@@ -282,7 +286,8 @@ async function sizeRun(si, w, h) {
     await shot("1-outside");
 
     // 2 กลางฝูง: เดินเข้ากลางฝูง ตีตัวใกล้สุดหนึ่งครั้ง (ตัวอื่นมาช่วย) แล้วเมาส์ชี้ตัวนั้นค้างไว้จนรุม 5 ตัว
-    me = await walkTo(page, PACK_X, PACK_Y, 50).catch(() => self(page));
+    // กลางฝูงมีมอนยืนบัง: ถึงในระยะ 90 px ก็พอ · เดินไม่ถึงใน 10 วินาทีก็ถ่ายจากตรงนั้น
+    me = await walkTo(page, PACK_X, PACK_Y, 90, 10_000).catch(async () => { log("  เดินเข้ากลางฝูงไม่ถึงใน 10 วินาที"); return self(page); });
     const live = async () => ((await mobs(page)) ?? []).filter((m) => packIds.includes(m.id));
     const closestTo = (list, p) => list.reduce((b, m) => (!b || Math.hypot(m.x - p.x, m.y - p.y) < Math.hypot(b.x - p.x, b.y - p.y) ? m : b), undefined);
     let aim = closestTo(await live(), me)?.id;
@@ -296,13 +301,18 @@ async function sizeRun(si, w, h) {
     };
     const p = await point();
     if (p) await page.click(p.x, p.y);
-    const until = Date.now() + 12_000;
-    let near = 0;
-    while (Date.now() < until) {
-      await point();
+    // ตีหนึ่งครั้งเรียกผู้ช่วยได้ไม่เกิน 3 ตัว (PACK_DEFAULT.maxHelpers) · ยังมาไม่ครบ 5 ตัวใน 6 วินาทีตีอีกครั้ง
+    const start = Date.now();
+    let near = 0, again = false;
+    while (Date.now() - start < 20_000) {
+      const q = await point();
       me = await self(page);
       near = (await live()).filter((m) => Math.hypot(m.x - me.x, m.y - me.y) <= 150).length;
       if (near >= 5) break;
+      // เลือดเหลือไม่ถึง 40%: ถ่ายเลย (ไม่รอจนล้ม)
+      const hp = await page.read("(() => { const p = __upclass.view().players.find((q) => q.self); return p ? p.hp / p.maxHp : 1; })()");
+      if (hp < 0.4) { log(`  เลือดเหลือ ${Math.round(hp * 100)}% ถ่ายเลย`); break; }
+      if (!again && Date.now() - start > 6_000 && q) { await page.click(q.x, q.y); again = true; }
       await sleep(200);
     }
     for (let i = 0; i < 6; i++) { await point(); await sleep(100); }
@@ -333,7 +343,10 @@ async function sizeRun(si, w, h) {
 
 fs.mkdirSync(OUT, { recursive: true });
 for (const [si, [w, h]] of SIZES.entries()) await sizeRun(si, w, h);
-fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(results, null, 2));
+// รันทีละขนาดได้: เก็บผลขนาดอื่นที่มีอยู่แล้วในไฟล์ไว้
+const reportFile = path.join(OUT, "report.json");
+const before = fs.existsSync(reportFile) ? JSON.parse(fs.readFileSync(reportFile, "utf8")).filter((r) => !results.some((x) => x.size === r.size)) : [];
+fs.writeFileSync(reportFile, JSON.stringify([...before, ...results], null, 2));
 const bad = results.some((r) => r.rows.some((x) => x.error || x.pageErrors));
-log(`จบ · ${path.join(OUT, "report.json")}${bad ? " · มีข้อผิดพลาด" : ""}`);
+log(`จบ · ${reportFile}${bad ? " · มีข้อผิดพลาด" : ""}`);
 process.exit(bad ? 1 : 0);
