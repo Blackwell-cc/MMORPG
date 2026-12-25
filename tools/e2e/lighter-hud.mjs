@@ -6,7 +6,11 @@
 //      (__upclassHud.hotbarPixelCheck) · ระหว่างนั้นกด Shift (วิ่ง) และ 7 (ยา) ให้ช่องอื่นมีคูลดาวน์ด้วย
 //   3. หน้าต่าง: ระหว่างจอโหลด (ตัวเตรียมเปิดกระเป๋าและสกิล hushWindowSounds 500) ต้องไม่มีเสียงหน้าต่าง
 //      แล้วเปิดและปิดทุกหน้าต่างจากปุ่มลัด I K J M P C และปุ่มเมนูที่ไม่ล็อก ทีละบาน: ต้องได้ uiOpen 1 ครั้ง และ uiClose 1 ครั้ง
-// ใช้: node tools/e2e/lighter-hud.mjs --out <โฟลเดอร์> [--seconds 15] [--checks 12] [--every 1500] [--rate 1] [--dpr 1] [--size 1366x768] [--headed]
+// ใช้: node tools/e2e/lighter-hud.mjs --out <โฟลเดอร์> [--seconds 15] [--checks 12] [--every 1500] [--rate 1] [--dpr 1] [--size 1366x768] [--tol 1] [--headed]
+//      [--frames-only] [--label <ชื่อ>]: วัดแค่เวลาเฟรม (ส่วน 1) ใช้เทียบก่อนและหลัง G18.85 · ผลเป็น lighter-hud-<ชื่อ>.json
+// ภาพต่างเกิน --tol จาก 255 (ค่าที่เห็นได้: สีคูณความทึบ) = ไม่ผ่าน · บอกช่องตาราง 40 × 20 px และเก็บภาพซูม pixel-<ครั้ง>-<คู่>.png ใน --out
+// ข้อยกเว้นที่รู้แล้ว (หัวหน้ารับ 25 ธ.ค.): เฉพาะ "ทั้งแถบ/เดิม" ยอมได้ไม่เกิน 80 px และต่างมากสุด 45/255 (วัดที่ --tol 1: 75 px มากสุด 41
+// ที่มุมใบไม้ซ้ายล่างและขอบเงาบน · พื้นแถบที่เก็บไว้วาดเงาตอนเฟรมแรก) · "เฉพาะช่อง/ทั้งแถบ" และ "วาดซ้ำ" ยังต้องเป็น 0
 // เปิด Vite และเซิร์ฟเวอร์ทดสอบเองบนพอร์ตว่าง ไฟล์ชั่วคราวอยู่ใน TEMP (ลบเองเมื่อจบ) · ห้ามใช้พอร์ต 2567 5173 8080 8096 8097 20249
 // ไม่แตะเกมจริง: ก่อนเริ่มอ่าน http://127.0.0.1:8097/health อย่างเดียว · exit 0 = ผ่านทั้งหมด · 1 = มีข้อที่ไม่ผ่าน · 2 = เตรียมไม่ได้
 import { spawn } from "node:child_process";
@@ -27,9 +31,15 @@ const CHECKS = Number(opt("checks", "12"));
 const EVERY = Number(opt("every", "1500"));
 const RATE = Number(opt("rate", "1"));
 const DPR = Number(opt("dpr", "1"));
+const TOL = Number(opt("tol", "1"));
+/** ข้อยกเว้นที่รู้แล้วของ ทั้งแถบ/เดิม (ดูหัวไฟล์) · เกินนี้ = มีอะไรเปลี่ยนจริง */
+const OLD_LIMIT = { over: 80, max: 45 };
 const [W, H] = opt("size", "1366x768").split("x").map(Number);
 const HEADED = flag("headed");
 const LEVEL = Number(opt("level", "8"));
+/** วัดแค่เวลาเฟรมและการวาด (ไม่ตรวจภาพและหน้าต่าง): ใช้กับรุ่นก่อน G18.85 ที่ไม่มีตัวตรวจภาพ */
+const FRAMES_ONLY = flag("frames-only");
+const LABEL = opt("label", "");
 const FORBIDDEN = new Set([2567, 5173, 8080, 8096, 8097, 20249]);
 const REPO = path.resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const CLIENT_DIR = path.join(REPO, "packages", "client");
@@ -256,14 +266,33 @@ async function startAuto(page) {
   return !!(await page.read("__upclass.scene.auto.active"));
 }
 
-const DRAWS = "__upclassHud.hotbarDraws()";
+const DRAWS = "__upclassHud.hotbarDraws?.() ?? null";
+/** เวลาเฟรม: ช่วงห่าง requestAnimationFrame + เวลาใน update() ของ HUD (ห่อเมธอดของตัว HUD จริง ใช้ได้ทั้งรุ่นก่อนและหลัง G18.85) */
+const FRAMES_START = `(() => { const g = globalThis; g.__lhFrames = { t: [], hud: [], stop: false }; const h = g.__upclassHud?.owner;
+  if (h && !h.__lhTimed) { const u = h.update.bind(h); h.update = (...a) => { const t0 = performance.now(); try { return u(...a); } finally { g.__lhFrames?.hud.push(performance.now() - t0); } }; h.__lhTimed = true; }
+  const f = g.__lhFrames; const loop = (ts) => { if (f.stop) return; f.t.push(ts); requestAnimationFrame(loop); }; requestAnimationFrame(loop); return !!h; })()`;
+const FRAMES_STOP = `(() => { const f = globalThis.__lhFrames; f.stop = true; const gaps = f.t.slice(1).map((t, i) => t - f.t[i]).sort((a, b) => a - b);
+  const q = (a, p) => a.length ? Math.round(a[Math.min(a.length - 1, Math.floor(a.length * p))] * 100) / 100 : null;
+  const hud = f.hud.slice().sort((a, b) => a - b), sum = (a) => a.reduce((s, x) => s + x, 0);
+  return { frames: f.t.length, gapP50: q(gaps, 0.5), gapP95: q(gaps, 0.95), gapMax: q(gaps, 1), over20: gaps.filter((g) => g > 20).length, over33: gaps.filter((g) => g > 33.4).length,
+    hudCalls: hud.length, hudMean: hud.length ? Math.round((sum(hud) / hud.length) * 1000) / 1000 : null, hudP95: q(hud, 0.95), hudMax: q(hud, 1) }; })()`;
+const metrics = async (page) => Object.fromEntries(((await page.send("Performance.getMetrics").catch(() => ({ metrics: [] }))).metrics ?? []).map((m) => [m.name, m.value]));
 const WATCHER = "(() => { const s = __upclass.scene.uiSounds?.stats; return s ? { ...s } : null; })()";
 const COOLDOWNS = "__upclassHud.slots().filter((s) => s.face?.active).map((s) => s.key)";
-const OPEN_DIALOGS = `[...document.querySelectorAll('[role="dialog"]')].filter((d) => d.checkVisibility()).map((d) => (typeof d.className === "string" ? d.className : "").split(" ")[0] || d.tagName.toLowerCase())`;
+/** หน้าต่างที่เห็นอยู่ + เงียบโดยตั้งใจไหม (quietDialog ตัวเดียวกับเกม: กล่องคุย กระดานภารกิจ ป๊อปไอเทม ...) */
+const OPEN_DIALOGS = `(async () => {
+  // สำรองถ้านำเข้าไม่ได้: สำเนากฎใน ui-sounds.ts (G16.48)
+  let quietDialog = (cls, quiet) => quiet || /(^|\\s)(tdlg|v88-pop|nm-root|bg-root)(\\s|$)/.test(cls) || (/(^|\\s)tboard-frame(\\s|$)/.test(cls) && !/(^|\\s)hwin-frame(\\s|$)/.test(cls));
+  try { ({ quietDialog } = await import("/src/ui/ui-sounds.ts")); } catch {}
+  return [...document.querySelectorAll('[role="dialog"]')].filter((d) => d.checkVisibility()).map((d) => { const cls = typeof d.className === "string" ? d.className : "";
+    return { name: cls.split(" ")[0] || d.tagName.toLowerCase(), quiet: quietDialog(cls, d.getAttribute("data-sfx") === "none") }; }); })()`;
 
 /** ส่วน 1: นับการวาดแถบและงานตัวฟังระหว่างสู้ (ไม่อ่านพิกเซลในช่วงนี้ เพราะการตรวจภาพบังคับวาดทั้งแถบ) */
 async function countDraws(page) {
   const d0 = await page.read(DRAWS), w0 = await page.read(WATCHER);
+  await page.send("Performance.enable").catch(() => {});
+  const m0 = await metrics(page);
+  const timed = await page.eval(FRAMES_START).catch(() => false);
   const t0 = Date.now();
   let busy = 0, samples = 0;
   while (Date.now() - t0 < SECONDS * 1000) {
@@ -272,16 +301,26 @@ async function countDraws(page) {
     if (((await page.read(COOLDOWNS)) ?? []).length) busy++;
   }
   const s = (Date.now() - t0) / 1000;
+  const frames = await page.eval(FRAMES_STOP).catch(() => null);
+  const m1 = await metrics(page);
   const d1 = await page.read(DRAWS), w1 = await page.read(WATCHER);
+  // งานเธรดหลักต่อเฟรม (Chrome Performance.getMetrics): ทั้งหมด และเฉพาะ JS
+  const perFrame = (k) => (frames?.frames && m1[k] !== undefined ? Math.round(((m1[k] - m0[k]) * 1000 * 100) / frames.frames) / 100 : null);
+  const frameTimes = frames && { ...frames, hudTimed: timed, taskMsPerFrame: perFrame("TaskDuration"), scriptMsPerFrame: perFrame("ScriptDuration") };
   const per = (a, b, k) => (a && b ? r1((b[k] - a[k]) / s) : null);
   return {
     seconds: r1(s),
+    frameTimes,
     cooldownShare: samples ? Math.round((busy / samples) * 100) : 0,
     perSecond: { full: per(d0, d1, "full"), partial: per(d0, d1, "partial"), slots: per(d0, d1, "slots"), watcherRecords: per(w0, w1, "records"), watcherFlushes: per(w0, w1, "flushes"), watcherRewatch: per(w0, w1, "rewatch") },
   };
 }
 
-/** ส่วน 2: ภาพหลังวาดเฉพาะช่อง = วาดทั้งแถบ = วิธีเดิม · กด Shift และ 7 สลับกันให้ช่องวิ่งและช่องยามีคูลดาวน์ */
+/**
+ * ส่วน 2: ภาพหลังวาดเฉพาะช่อง = วาดทั้งแถบ = วิธีเดิม (บน canvas ของแถบเอง) · กด Shift และ 7 สลับกันให้ช่องวิ่งและช่องยามีคูลดาวน์
+ * ยอมต่าง --tol จาก 255 (ค่าเริ่ม 1) ที่เกินบอกตำแหน่งเป็นช่องตาราง 40 × 20 px ของ canvas และเก็บภาพซูม 6 เท่า (ซ้ายเดิม/ก่อน · กลางใหม่ · ขวาจุดที่ต่าง)
+ * อ่านพิกเซลจาก canvas หลายครั้ง: Chrome อาจย้ายแถบไปวาดด้วย CPU หลังจากนี้ ส่วนนับการวาดจึงทำก่อน
+ */
 async function pixelChecks(page) {
   const out = [];
   for (let i = 0; i < CHECKS; i++) {
@@ -291,8 +330,15 @@ async function pixelChecks(page) {
     await sleep(EVERY);
     const d1 = await page.read(DRAWS);
     const cooling = (await page.read(COOLDOWNS)) ?? [];
-    const check = await page.read("__upclassHud.hotbarPixelCheck()");
-    out.push({ at: i, cooling, partialSince: d1 && d0 ? d1.partial - d0.partial : null, fullSince: d1 && d0 ? d1.full - d0.full : null, ...check });
+    const check = (await page.read(`__upclassHud.hotbarPixelCheck(${TOL})`)) ?? {};
+    const { zoom = {}, ...diffs } = check;
+    const images = [];
+    for (const [kind, url] of Object.entries(zoom)) {
+      const file = path.join(OUT, `pixel-${i}-${kind}.png`);
+      fs.writeFileSync(file, Buffer.from(String(url).replace(/^data:image\/png;base64,/, ""), "base64"));
+      images.push(file);
+    }
+    out.push({ at: i, cooling, partialSince: d1 && d0 ? d1.partial - d0.partial : null, fullSince: d1 && d0 ? d1.full - d0.full : null, ...diffs, images });
   }
   return out;
 }
@@ -304,25 +350,32 @@ async function windows(page) {
   const results = [];
   const tryOne = async (name, open, close) => {
     await sounds();
-    const before = new Set((await page.eval(OPEN_DIALOGS)) ?? []);
+    const visibleNow = async () => (await page.eval(OPEN_DIALOGS).catch(() => [])) ?? [];
+    const before = new Set((await visibleNow()).map((d) => d.name));
     await open();
     await sleep(700);
-    const shown = ((await page.eval(OPEN_DIALOGS)) ?? []).filter((d) => !before.has(d));
+    const shown = (await visibleNow()).filter((d) => !before.has(d.name));
     const onOpen = kinds(await sounds());
     await close();
     await sleep(700);
-    let still = ((await page.eval(OPEN_DIALOGS)) ?? []).filter((d) => !before.has(d));
+    let still = (await visibleNow()).filter((d) => !before.has(d.name));
     let closedBy = "same";
     if (still.length) {
       await page.key("Escape", "Escape", 27);
       await sleep(700);
-      still = ((await page.eval(OPEN_DIALOGS)) ?? []).filter((d) => !before.has(d));
+      still = (await visibleNow()).filter((d) => !before.has(d.name));
       closedBy = "Escape";
     }
     const onClose = kinds(await sounds());
-    const pass = shown.length === 0 || (onOpen.filter((k) => k === "uiOpen").length === 1 && onClose.filter((k) => k === "uiClose").length === 1 && !onOpen.includes("click") && still.length === 0);
-    results.push({ name, shown, onOpen, onClose, closedBy, stillOpen: still, pass });
-    log(`หน้าต่าง ${name}: ${shown.join(",") || "(ไม่มีหน้าต่างเปิด)"} · เปิด [${onOpen}] · ปิด (${closedBy}) [${onClose}]${pass ? "" : " · ไม่ผ่าน"}`);
+    // หน้าต่างที่มีเสียง: uiOpen 1 ครั้งตอนเปิด (ไม่ซ้อนคลิก) uiClose 1 ครั้งตอนปิด · เงียบโดยตั้งใจ (quietDialog) เช่นกระดานภารกิจ: ไม่มีเสียงหน้าต่างเลย
+    const n = (list, k) => list.filter((x) => x === k).length;
+    const loud = shown.some((d) => !d.quiet);
+    const expect = !shown.length ? "ไม่มีหน้าต่างเปิด" : loud ? "เปิด 1 ปิด 1" : "เงียบ (ตั้งใจ)";
+    const pass = !shown.length ? true
+      : loud ? n(onOpen, "uiOpen") === 1 && n(onOpen, "uiClose") === 0 && !onOpen.includes("click") && n(onClose, "uiClose") === 1 && n(onClose, "uiOpen") === 0 && !still.length
+      : n(onOpen, "uiOpen") + n(onOpen, "uiClose") + n(onClose, "uiOpen") + n(onClose, "uiClose") === 0 && !still.length;
+    results.push({ name, shown, expect, onOpen, onClose, closedBy, stillOpen: still, pass });
+    log(`หน้าต่าง ${name}: ${shown.map((d) => d.name + (d.quiet ? " (เงียบ)" : "")).join(",") || "(ไม่มีหน้าต่างเปิด)"} · คาด ${expect} · เปิด [${onOpen}] · ปิด (${closedBy}) [${onClose}]${pass ? "" : " · ไม่ผ่าน"}`);
   };
   const KEYS = [["I", "KeyI", "i", 73], ["K", "KeyK", "k", 75], ["J", "KeyJ", "j", 74], ["M", "KeyM", "m", 77], ["P", "KeyP", "p", 80], ["C", "KeyC", "c", 67]];
   for (const [name, code, key, vk] of KEYS) await tryOne(`ปุ่ม ${name}`, () => page.key(code, key, vk), () => page.key(code, key, vk));
@@ -353,26 +406,31 @@ async function main() {
     if (RATE !== 1) await page.send("Emulation.setCPUThrottlingRate", { rate: RATE });
     result.draws = await countDraws(page);
     log("วาดแถบต่อวินาที", JSON.stringify(result.draws));
-    result.pixels = await pixelChecks(page);
-    for (const p of result.pixels) log(`ภาพ ${p.at}: คูลดาวน์ [${p.cooling}] วาดเฉพาะช่อง ${p.partialSince} รอบ · เฉพาะช่อง/ทั้งแถบ ต่าง ${p.partialVsFull?.diff} px (มาก ${p.partialVsFull?.max}) · ทั้งแถบ/เดิม ต่าง ${p.fullVsOld?.diff} px (มาก ${p.fullVsOld?.max})`);
+    result.pixels = FRAMES_ONLY ? [] : await pixelChecks(page);
+    const cellText = (d) => (d?.cells ?? []).slice(0, 4).map((c) => `x${c.x}-${c.x + c.w} y${c.y}-${c.y + c.h}: ${c.count} px มาก ${c.max}`).join(" | ");
+    const diffText = (d) => (d ? `เกิน ${d.tol}/255 ${d.over} px (เห็นได้ต่าง ${d.any} px มากสุด ${d.max} · RGBA ตรง ๆ มากสุด ${d.rawMax})${d.over ? " ที่ " + cellText(d) : ""}` : "อ่านไม่ได้");
+    for (const p of result.pixels) log(`ภาพ ${p.at}: คูลดาวน์ [${p.cooling}] วาดเฉพาะช่อง ${p.partialSince} รอบ · เฉพาะช่อง/ทั้งแถบ ${diffText(p.partialVsFull)} · ทั้งแถบ/เดิม ${diffText(p.fullVsOld)} · เดิม/เดิม ${diffText(p.oldVsOld)} · วาดซ้ำ ${diffText(p.again)}${p.images.length ? " · ภาพซูม " + p.images.map((f) => path.basename(f)).join(" ") : ""}`);
     if (RATE !== 1) await page.send("Emulation.setCPUThrottlingRate", { rate: 1 });
     await page.read("(__upclass.scene.auto.active && __upclass.scene.auto.press(), true)");
     await sleep(500);
-    result.windows = await windows(page);
+    result.windows = FRAMES_ONLY ? [] : await windows(page);
     result.errors = page.errors;
   } finally {
     await closeChrome(br);
     await stopChildren();
     fs.rmSync(TMP, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
   }
-  const pixelOk = result.pixels.every((p) => p.partialVsFull && p.partialVsFull.diff === 0);
-  const oldOk = result.pixels.every((p) => p.fullVsOld && p.fullVsOld.diff === 0);
+  const pixelOk = result.pixels.every((p) => p.partialVsFull && p.partialVsFull.over === 0 && p.again && p.again.over === 0);
+  const oldOk = result.pixels.every((p) => p.fullVsOld && p.fullVsOld.over <= OLD_LIMIT.over && p.fullVsOld.max <= OLD_LIMIT.max);
+  const oldExact = result.pixels.every((p) => p.fullVsOld && p.fullVsOld.over === 0);
   const partialSeen = result.pixels.some((p) => (p.partialSince ?? 0) > 0);
   const loadQuiet = !result.loadSounds.some((s) => s.k === "uiOpen" || s.k === "uiClose");
   const windowsOk = result.windows.every((w) => w.pass);
-  result.verdict = { pixelOk, oldOk, partialSeen, loadQuiet, windowsOk };
-  fs.writeFileSync(path.join(OUT, "lighter-hud.json"), JSON.stringify(result, null, 2));
-  log("ผล", JSON.stringify(result.verdict), "→", path.join(OUT, "lighter-hud.json"));
+  result.verdict = FRAMES_ONLY ? { framesOnly: true } : { pixelOk, oldOk, oldExact, oldLimit: OLD_LIMIT, partialSeen, loadQuiet, windowsOk };
+  const file = path.join(OUT, `lighter-hud${LABEL ? "-" + LABEL : ""}.json`);
+  fs.writeFileSync(file, JSON.stringify(result, null, 2));
+  log("ผล", JSON.stringify(result.verdict), "→", file);
+  if (FRAMES_ONLY) return 0;
   return pixelOk && oldOk && partialSeen && loadQuiet && windowsOk ? 0 : 1;
 }
 

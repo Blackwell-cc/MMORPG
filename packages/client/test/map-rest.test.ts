@@ -47,6 +47,7 @@ function fakeArt(opts: { sprites?: Sprite[]; paintedInGround?: boolean } = {}) {
     stat: { loads: 0, releases: 0, failures: 0, tilesShown: 0, tilesFallback: 0, propsDrawn: 0, redecodes: 0 },
     disposed: false, focus: false, entry: false, leaving: false, batching: false,
     startedPri: new Map(), stillFrames: 0, ringFrom: 0, openedAt: 0, picturesOpen: false,
+    scale: () => 1, // (G18.87) ประตูวางแผนอ่านสเกลถอดรหัสทุกเฟรม
     start(file: string) {
       pending.set(file, started.length);
       started.push(file);

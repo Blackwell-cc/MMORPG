@@ -192,3 +192,50 @@ test("art-hud uses the planner: skill1 cooldown no longer repaints the bar, part
   assert.match(src, /beginRegion\(/);
   assert.match(src, /hotbarDraws/);
 });
+
+test("the drawn ring depends only on the ring step: same key, same picture, whenever the bar is painted", () => {
+  for (const total of [410, 1280, 3000, 12_000]) {
+    const steps = ringSteps(total);
+    const byKey = new Map<string, number>();
+    for (let left = total; left > 0; left -= 7) {
+      const f = cooldownFace(left, total);
+      assert.equal(f.ring, f.step! / steps);
+      assert.ok(f.ring! >= f.fraction && f.ring! - f.fraction <= 1 / steps + 1e-9, "วงไม่น้อยกว่าเวลาที่เหลือจริง ห่างไม่เกินหนึ่งขั้น");
+      const k = cooldownKey(f);
+      if (byKey.has(k)) assert.equal(byKey.get(k), f.ring, `${total}: กุญแจเดียวกันต้องวาดวงเท่ากัน`);
+      byKey.set(k, f.ring!);
+    }
+    assert.equal(cooldownFace(0, total).active, false, "พร้อม = ไม่มีวงในเฟรมนั้น");
+  }
+});
+
+test("pixel diff: counts what you can see (premultiplied), allows 1/255, and says where the rest is", async () => {
+  const { diffImages, visibleDiff } = await import("../src/art/hud/hotbar-pixels.ts");
+  const w = 100, h = 50;
+  const a = new Uint8ClampedArray(w * h * 4), b = new Uint8ClampedArray(w * h * 4);
+  // พิกเซลแทบโปร่งใส: RGB ต่างมากหลังแปลงกลับ แต่สีที่เห็นแทบไม่ต่าง
+  a.set([0, 0, 0, 3], 0);
+  b.set([85, 85, 85, 3], 0);
+  assert.ok(visibleDiff(a, b, 0) <= 1);
+  // ต่าง 1/255 ยอมได้
+  a.set([100, 100, 100, 255], 4 * 10);
+  b.set([101, 100, 100, 255], 4 * 10);
+  // ต่างจริงที่ (65, 33): ช่องตาราง 40 × 20 ที่ x 40 y 20
+  a.set([200, 50, 50, 255], 4 * (33 * w + 65));
+  b.set([160, 50, 50, 255], 4 * (33 * w + 65));
+  const d = diffImages(a, b, w, h, 1);
+  assert.equal(d.any, 3, "พิกเซลแทบโปร่งใสต่างที่เห็นได้แค่ 1 · ต่าง 1/255 นับว่าต่างแต่ยอม");
+  assert.equal(d.over, 1);
+  assert.equal(d.max, 40);
+  assert.ok(d.rawMax >= 85);
+  assert.deepEqual(d.cells, [{ x: 40, y: 20, w: 40, h: 20, count: 1, max: 40 }]);
+  assert.equal(diffImages(a, a, w, h).any, 0);
+});
+
+test("the bar base is painted on the bar canvas itself and copied 1:1; partial redraws without a base fall back to a full one", () => {
+  const src = fs.readFileSync(new URL("../src/art/hud/art-hud.ts", import.meta.url), "utf8");
+  assert.match(src, /beginWithBase\(\(bc\) => this\.paintBarShells/);
+  assert.match(src, /bc\.drawImage\(this\.canvas, 0, 0\)/);
+  assert.match(src, /const base = this\.hotbar\.baseCanvas\(\);\s+if \(!base\) \{\s+this\.drawHotbar\(\);/);
+  assert.match(src, /face\.ring \?\? face\.fraction/);
+});

@@ -131,7 +131,7 @@ export function worldImages(scene: Phaser.Scene): WorldImages {
   return out;
 }
 
-/** (G9.97 ต่อ) ไฟล์ฟอนต์เลขดาเมจ (ที่เดียวกับรายชื่อไฟล์ของเมือง entry-files.ts) */
+/** ไฟล์ฟอนต์เลขดาเมจ */
 export const COMBAT_FONT_URL = `${BASE}fonts/fredoka-combat.woff`;
 
 /** ฟอนต์เลขดาเมจของ Codex (Fredoka ตัดเฉพาะตัวที่ใช้) ชื่อเดียวกับเดโม "Warrior Combat" */
