@@ -12,7 +12,7 @@
 //   w3. จอโหลดหายแล้วกด W A S D และเลข 1 ได้ทันทีโดยไม่คลิกก่อน (ไม่มีช่องค้นหาหรือหน้าต่างค้างโฟกัส · ตัวละครเดิน)
 //   w4. บทสอน Novice ยังเริ่มขั้น 1/7 · ป้ายแต้ม (สเตตัส/สกิล) ยังตรงกับแต้มที่มี
 //   w5. เปิดกระเป๋า (I) และหน้าต่างสกิล (K) ครั้งแรกจริง: ของในกระเป๋าตรงกับของจริง ตัวเลขตัวละครและแต้มสกิลตรงกับครั้งที่สอง
-//   w6. ตัวเตรียมทำครบ (เปิดจริง กระเป๋า สกิล แผนที่ ปาร์ตี้ · รอบ 2) หรือปิดไว้ (--winwarm 0) · ไม่มี error ในหน้าเว็บ
+//   w6. ตัวเตรียมทำครบ (เปิดจริง กระเป๋า สกิล แผนที่ ปาร์ตี้ · รอบ 2 · กรอบมอน แถบลัด · G18.80 รอบ 4–5) หรือปิดไว้ (--winwarm 0) · ไม่มี error ในหน้าเว็บ
 // ผล: <out>/window-warm-check.json · ภาพ <out>/*.png · ออก 1 ถ้ามีข้อไม่ผ่าน
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -86,7 +86,7 @@ const WATCH = `(() => {
   q.set("mute", "1");
   if (${JSON.stringify(MODE)} !== "under") q.set("winwarm", ${JSON.stringify(MODE)}); else q.delete("winwarm");
   history.replaceState(null, "", "/?" + q);
-  const w = (globalThis.__wwc = { real: false, frames: 0, coverFrames: 0, openUnder: 0, minOpacity: 1, bad: [], sounds: [], coverGoneAt: 0, phases: [] });
+  const w = (globalThis.__wwc = { real: false, frames: 0, coverFrames: 0, openUnder: 0, minOpacity: 1, bad: [], sounds: [], coverGoneAt: 0, phases: [], hotbarUnder: 0, afterGone: 0, ringsLate: undefined });
   let lastPhase = "";
   const tick = () => {
     w.frames++;
@@ -97,7 +97,7 @@ const WATCH = `(() => {
       if (play) { sc.uiSound = (k) => { w.sounds.push({ k, t: Math.round(performance.now()), real: w.real, cover: !!document.querySelector("#arrival") }); return play(k); }; w.hooked = true; }
     }
     let open = false;
-    try { open = !!sc?.hud?.windowOpen?.() || !!sc?.worldMap?.isOpen || !!sc?.party?.windowOpen || (sc?.panelWarm >= 0 && !!sc?.monsterPanel?.read?.().shown); } catch {}
+    try { open = !!sc?.hud?.windowOpen?.() || !!sc?.worldMap?.isOpen || !!sc?.party?.windowOpen || (sc?.panelWarm >= 0 && !!sc?.monsterPanel?.read?.().shown) || sc?.hotbarWarm >= 0; } catch {}
     const v88 = document.querySelector(".d2.v88");
     const domOpen = !!v88 && !v88.hidden && [...v88.querySelectorAll(".d2-panel")].some((p) => !p.hidden);
     const ph = globalThis.__upclassFirstUse?.win?.phase;
@@ -105,11 +105,14 @@ const WATCH = `(() => {
     if (pk !== lastPhase) { w.phases.push([pk, Math.round(performance.now()), !!cover]); lastPhase = pk; }
     if (cover) {
       w.coverFrames++;
+      try { w.hotbarUnder = globalThis.__upclassHud?.hotbarDraws?.().partial ?? 0; } catch {}
       const op = Number(getComputedStyle(cover).opacity);
       if (open || domOpen) { w.openUnder++; w.minOpacity = Math.min(w.minOpacity, op); }
       if ((open || domOpen) && op < 0.99 && w.bad.length < 20) w.bad.push({ t: Math.round(performance.now()), why: "จอโหลดโปร่ง " + op });
     } else if (sc) {
       if (!w.coverGoneAt) w.coverGoneAt = Math.round(performance.now());
+      // (G18.80 รอบ 5) 10 เฟรมหลังจอโหลดหาย: ไม่มีวงคูลดาวน์ปลอมค้างบนแถบลัด (ผู้เล่นยังไม่ได้กดอะไร)
+      if (++w.afterGone === 10) try { w.ringsLate = globalThis.__upclassHud.slots().filter((x) => x.face?.active).map((x) => x.key); } catch { w.ringsLate = null; }
       if ((open || domOpen) && !w.real && w.bad.length < 20) w.bad.push({ t: Math.round(performance.now()), why: "หน้าต่างเปิดหลังจอโหลดหาย" });
     }
     requestAnimationFrame(tick);
@@ -410,8 +413,9 @@ try {
   check("w2", "ไม่มีเสียงเปิด/ปิดหน้าต่างก่อนผู้เล่นกด · กดจริงมีเสียง", early.length === 0 && w.sounds.some((s) => s.real && s.k === "uiOpen"),
     { early, real: w.sounds.filter((s) => s.real).map((s) => s.k) });
   const opened = (fu?.log ?? []).filter((l) => l.opened).map((l) => l.action);
-  const warmOk = MODE === "0" ? opened.length === 0 : ["bag", "skills", "map", "party", "panel"].every((a) => opened.includes(a)) && fu?.stopped === "";
-  check("w6", `ตัวเตรียม (${MODE}) ${MODE === "0" ? "ไม่เปิดหน้าต่าง" : "เปิดครบ กระเป๋า สกิล แผนที่ ปาร์ตี้ กรอบมอน"} · ไม่มี error ในหน้าเว็บ`, warmOk && page.errors.length === 0, { warm: fu, errors: page.errors.slice(0, 5) });
+  const warmOk = MODE === "0" ? opened.length === 0 : ["bag", "skills", "map", "party", "panel", "hotbar"].every((a) => opened.includes(a)) && fu?.stopped === "" &&
+    w.hotbarUnder > 0 && Array.isArray(w.ringsLate) && w.ringsLate.length === 0;
+  check("w6", `ตัวเตรียม (${MODE}) ${MODE === "0" ? "ไม่เปิดหน้าต่าง" : "เปิดครบ กระเป๋า สกิล แผนที่ ปาร์ตี้ กรอบมอน แถบลัดวาดเฉพาะช่อง (ไม่มีวงค้างหลังจอโหลด)"} · ไม่มี error ในหน้าเว็บ`, warmOk && page.errors.length === 0, { warm: fu, hotbarUnder: w.hotbarUnder, ringsLate: w.ringsLate, errors: page.errors.slice(0, 5) });
 } catch (err) {
   await page.shot("fail").catch(() => undefined);
   check("run", "รันจบ", false, String(err?.stack ?? err).slice(0, 500));

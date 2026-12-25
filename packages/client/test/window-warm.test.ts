@@ -2,7 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { THIN_ACTIONS, WINDOW_HOLD_FRAMES, WINDOW_WAIT_FRAMES, WindowWarm, panelWarmView, windowWarmMode, type WindowWarmAction } from "../src/logic/window-warm.ts";
+import { cooldownFace, cooldownKey } from "../src/art/hud/hud-math.ts";
+import { THIN_ACTIONS, WINDOW_HOLD_FRAMES, WINDOW_WAIT_FRAMES, WindowWarm, hotbarWarmCooldown, panelWarmView, windowWarmMode, type WindowWarmAction } from "../src/logic/window-warm.ts";
 
 /** HUD ปลอม: กดปุ่มเดิม = สลับเปิด/ปิด · noOpen = กดแล้วไม่ขึ้น (เช่นหน้าต่างของ Mage อยู่นอก HUD) */
 function fakeHud(opts: { ready?: () => boolean; noOpen?: WindowWarmAction[] } = {}) {
@@ -267,4 +268,26 @@ test("(G18.80 รอบ 4) กรอบมอน: ขั้นสุดท้า
   const scene = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
   assert.match(scene, /if \(this\.panelWarm >= 0\) return this\.warmPanelFrame\(state\);/, "ระหว่างเตรียม กรอบไม่ถูกตัวติดตามจริงปิด");
   assert.match(scene, /close: \(\) => \{ this\.panelWarm = -1; this\.monsterTrack\.clear\(\); this\.monsterPanel\?\.update\(undefined\); \}/);
+});
+
+test("(G18.80 รอบ 5) แถบลัดวาดเฉพาะช่อง: ขั้นหลังกรอบมอน · วงคูลดาวน์สลับทุกเฟรม · ฉากใส่ค่าปลอมหลังค่าจริง ก่อน HUD วาด", () => {
+  const h = fakeHud();
+  let warm = -1;
+  const calls: string[] = [];
+  const panel = { open() {}, close() {}, isOpen: () => false };
+  const hotbar = { open: () => { calls.push("open"); warm = 0; }, close: () => { calls.push("close"); warm = -1; }, isOpen: () => warm >= 0 };
+  const w = new WindowWarm({ ...h.deps, extra: () => ({ panel, hotbar }) });
+  w.plan("warrior");
+  run(w, 80);
+  assert.deepEqual(w.log.map((l) => l.action), ["bag", "skills", "panel", "hotbar"]);
+  assert.deepEqual(calls, ["open", "close"]);
+  assert.ok(THIN_ACTIONS.has("hotbar"));
+  const faces = [0, 1, 2].map((n) => { const c = hotbarWarmCooldown(n); return cooldownFace(c.remainingMs, c.totalMs); });
+  assert.ok(faces.every((f) => f.active && f.label), "วงและตัวเลขขึ้นทุกเฟรม");
+  assert.notEqual(cooldownKey(faces[0]!), cooldownKey(faces[1]!), "เฟรมติดกันต่างกัน = วาดเฉพาะช่องทุกเฟรม");
+  assert.equal(cooldownKey(faces[0]!), cooldownKey(faces[2]!));
+  const scene = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
+  assert.match(scene, /this\.updateHud\(now, state\);\r?\n\s+if \(this\.hotbarWarm >= 0\) this\.warmHotbarFrame\(\);\r?\n\s+this\.hud\.update\(/, "ค่าปลอมทับค่าจริงของเฟรมนั้น แล้ว HUD จึงวาด");
+  assert.match(scene, /close: \(\) => \{ this\.hotbarWarm = -1; this\.dashHudReadyAt = Number\.NaN; \}/, "ปิดแล้วส่งพุ่งจริงใหม่");
+  assert.match(scene, /if \(this\.dashSupported\) this\.hud\.setDash/, "อาชีพที่ไม่มีพุ่งไม่ขึ้นช่องพุ่ง");
 });
