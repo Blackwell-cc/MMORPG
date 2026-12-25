@@ -3,6 +3,8 @@ import { NPC_BY_ID } from "./npcs.ts";
 export const MAIN_QUEST_STATE = "mainQuest";
 export const MAIN_QUEST_ACTION = "mainQuestAction";
 export const MAIN_QUEST_RESULT = "mainQuestResult";
+/** (แชมป์ 17 ธ.ค.) ระยะ (px) จากจุดเควสที่รับ ส่ง หรือสำรวจได้ · เซิร์ฟเวอร์ตัดสินด้วยค่านี้ หน้าจอใช้ค่าเดียวกันแสดงปุ่ม */
+export const MAIN_QUEST_REACH = 140;
 export interface MainQuestPoint { id:string;mapId:string;x:number;y:number;label:string }
 export interface MainQuestView {
  questId:string;episode:number;title:string;status:"locked"|"available"|"active"|"ready"|"complete";

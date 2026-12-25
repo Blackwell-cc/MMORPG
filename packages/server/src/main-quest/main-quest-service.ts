@@ -1,4 +1,4 @@
-import { MAIN_QUEST_DATA, MAIN_QUEST_GOALS, MAIN_QUEST_CUES, MAIN_QUEST_SITES, mainQuestPoint, type MainQuestView, type MainQuestAction, type MainQuestPoint } from "@upclass/shared/data/main-quests.ts";
+import { MAIN_QUEST_DATA, MAIN_QUEST_GOALS, MAIN_QUEST_CUES, MAIN_QUEST_SITES, mainQuestPoint, MAIN_QUEST_REACH, type MainQuestView, type MainQuestAction, type MainQuestResult, type MainQuestPoint } from "@upclass/shared/data/main-quests.ts";
 import { MEADOW_QUEST_SITE_AT } from "@upclass/shared/data/meadow-packs.ts";
 import { mainQuestReward } from "@upclass/shared/data/quest-pace.ts";
 import type { SaveBackend } from "../persistence/types.ts";
@@ -31,7 +31,7 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf()){
   return {rows,q,objective,view};
  }
  const goals=MAIN_QUEST_GOALS;
- async function act(playerId:string,msg:MainQuestAction,mapId:string,position:{x:number;y:number}){
+ async function run(playerId:string,msg:MainQuestAction,mapId:string,position:{x:number;y:number}):Promise<Omit<MainQuestResult,"requestId">&{repeated?:boolean}>{
   const s=await snapshot(playerId),q=data.find(q=>q.id===msg.questId);
   if(!q)return {ok:false,reason:"unknown-quest"};
   if(value(s.rows,q.id)>=2)return {ok:true,repeated:true};
@@ -41,7 +41,7 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf()){
    return old&&value(s.rows,q.id+"."+old.key)>=1?{ok:true,repeated:true}:{ok:false,reason:"wrong-step"};
   }
   const point=msg.action==="interact"?s.view.objective?.target:mainQuestPoint(msg.action==="submit"?q.submitTo:q.acceptor);
-  if(!point||point.mapId!==mapId||Math.hypot(point.x-position.x,point.y-position.y)>140)return {ok:false,reason:"too-far"};
+  if(!point||point.mapId!==mapId||Math.hypot(point.x-position.x,point.y-position.y)>MAIN_QUEST_REACH)return {ok:false,reason:"too-far"};
   if(msg.action==="accept"){
    if(s.view.status!=="available")return {ok:true,repeated:true};
    const r=await store.commitQuestStep({playerId,questId:q.id,goal:2,expectProgress:0,eventId:"accept",bagRules:rules});
@@ -62,6 +62,25 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf()){
   const t=o.target;
   if(t.typeId!==event.typeId||t.mapId!==event.mapId||event.level<t.minLevel||event.level>t.maxLevel)return;
   await store.advanceQuest({playerId,questId:s.q.id+"."+o.key,eventId:event.key,goal:o.goal??goals[o.goalParameter]??1});
+ }
+ /**
+  * (แชมป์ 17 ธ.ค. ตรวจ PR #5) คำขอเดิม (ผู้เล่น + requestId) ได้ผลเดิม (repeated: true เหมือนคำขออื่น): หน้าจอส่งคำขอที่ค้างซ้ำหลังต่อใหม่
+  * ผลสำเร็จจำไว้ในเซิร์ฟเวอร์ (ข้ามห้องและการต่อใหม่ได้ ไม่ข้ามการรีสตาร์ต) จึงยังได้บทพูดจบเควสและไม่ขึ้นว่าล้มเหลว
+  * ผลไม่สำเร็จไม่จำ (เช่นไกลเกิน) ส่ง requestId เดิมหลังแก้เหตุแล้วทำได้ เหมือนร้านค้า · คำขอที่กำลังทำอยู่ได้งานเดียวกัน
+  */
+ const MEMO_PER_PLAYER=32;
+ const answered=new Map<string,Map<string,Promise<Awaited<ReturnType<typeof run>>>>>();
+ function act(playerId:string,msg:MainQuestAction,mapId:string,position:{x:number;y:number}){
+  let mine=answered.get(playerId);
+  if(!mine){mine=new Map();answered.set(playerId,mine);}
+  const prior=mine.get(msg.requestId);
+  if(prior)return prior.then(r=>r.ok?{...r,repeated:true}:r);
+  const job=run(playerId,msg,mapId,position);
+  mine.set(msg.requestId,job);
+  if(mine.size>MEMO_PER_PLAYER)mine.delete(mine.keys().next().value!);
+  const forget=()=>{if(mine.get(msg.requestId)===job)mine.delete(msg.requestId);};
+  job.then(r=>{if(!r.ok)forget();},forget);
+  return job;
  }
  return {view:async(id:string)=>(await snapshot(id)).view,act,kill};
 }
