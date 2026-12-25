@@ -78,11 +78,13 @@ const CSS = `
 .chat-a-row time{flex:none;font-size:16px;line-height:1.9;color:#c2d5c8}
 .chat-a-empty{color:#b3cbbf;font-size:18px;padding:6px 2px}
 .chat-a-composer{flex:none;position:relative;display:flex;align-items:center;gap:12px;height:47px;background:#fff2d3;border:1px solid #cda668;border-radius:11px;padding:4px 12px 4px 5px;color:#745e42}
+.chat-a-composer:focus-within{background:#fffdf4;border-color:#ffd66b;box-shadow:0 0 0 3px #ffd66b,0 0 14px #ffd66b99}
 .chat-a-composer.off{background:#e8dfc6}
 .chat-a-chan{flex:none;display:flex;align-items:center;gap:6px;max-width:48%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border:0;border-radius:7px;background:#1d5447;color:#fff4ce;font:600 19px/1.6 Prompt,Tahoma,sans-serif;padding:2px 13px;cursor:pointer}
 .chat-a-chan:after{content:"";flex:none;width:7px;height:7px;transform:rotate(45deg);margin:-4px 2px 0 4px;border-right:2px solid;border-bottom:2px solid}
 .chat-a-input{flex:1;min-width:0;border:0;outline:none;background:none;font:500 19px Prompt,Tahoma,sans-serif;color:#1a322e;padding:0}
-.chat-a-input::placeholder{color:#745e42;opacity:1}
+.chat-a-input::placeholder{color:#5f4727;opacity:1;font-weight:600}
+.chat-a-input:focus::placeholder{color:#8a7250;font-weight:500}
 .chat-a-count{flex:none;font-size:15px;color:#8a6a3f}
 .chat-a-count.over{color:#b3341f;font-weight:600}
 .chat-a-send{flex:none;display:flex;border:0;background:none;padding:0;cursor:pointer}
@@ -159,6 +161,8 @@ export class ChatPanel {
   private composing = false;
   private compositionEndAt = -Infinity;
   private stick = true;
+  /** ปุ่มที่คลิกด้วยเมาส์ล่าสุด */
+  private clicked: Element | null = null;
   private width = CHAT_A_W;
   private readonly offWindow: () => void;
 
@@ -213,7 +217,12 @@ export class ChatPanel {
     this.sendBtn.addEventListener("click", () => this.submit());
     const onWindowKey = (e: KeyboardEvent) => this.onWindowKey(e);
     window.addEventListener("keydown", onWindowKey);
-    this.offWindow = () => window.removeEventListener("keydown", onWindowKey);
+    const onPointer = (e: PointerEvent) => this.onPointer(e);
+    window.addEventListener("pointerdown", onPointer, true);
+    this.offWindow = () => {
+      window.removeEventListener("keydown", onWindowKey);
+      window.removeEventListener("pointerdown", onPointer, true);
+    };
     this.setWidth(CHAT_A_W);
     this.selectTab("all");
   }
@@ -229,10 +238,12 @@ export class ChatPanel {
     this.box.style.width = `${this.width}px`;
   }
 
-  add(line: ChatLine): void {
-    if (!this.log.add(line)) return;
+  /** คืน false = ข้อความเดิมที่เคยขึ้นแล้ว */
+  add(line: ChatLine): boolean {
+    if (!this.log.add(line)) return false;
     if (line.chat?.channel === "whisper" && !this.peer) this.peer = this.log.lastWhisperPeer(this.hooks?.selfId());
     this.render();
+    return true;
   }
 
   setBlocked(list: ChatBlockedPlayer[]): void {
@@ -419,11 +430,33 @@ export class ChatPanel {
   }
 
   /** Enter ในเกม = เปิดช่องพิมพ์ (เมื่อไม่ได้อยู่ในช่องอื่นหรือหน้าต่างอื่น) */
+  /**
+   * (G11.41) คลิกฉากเกม = ออกจากช่องพิมพ์และปุ่มที่ค้างโฟกัส: Phaser กันการย้ายโฟกัสของเบราว์เซอร์ไว้
+   * เดิมคลิกพื้นแล้วช่องแชตยังรับตัวอักษร ปุ่มเดินจึงไม่ทำงาน · ข้อความที่พิมพ์ค้างไว้ยังอยู่
+   */
+  private onPointer(e: PointerEvent): void {
+    const target = e.target instanceof Element ? e.target : null;
+    this.clicked = target?.closest("button,a,[tabindex]") ?? null;
+    if (target?.tagName !== "CANVAS") return;
+    const at = document.activeElement;
+    if (at instanceof HTMLElement && at !== document.body) at.blur();
+  }
+
+  /** ช่องพิมพ์มองเห็นและไม่มีหน้าต่างหรือจอโหลดบังอยู่ */
+  private reachable(): boolean {
+    const r = this.input.getBoundingClientRect();
+    if (r.width === 0) return false;
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !!top && this.composer.contains(top);
+  }
+
   private onWindowKey(e: KeyboardEvent): void {
     if (e.key !== "Enter" || e.repeat || e.isComposing || !this.inputEnabled()) return;
+    // (G11.41) เดิมปุ่มที่เพิ่งคลิกด้วยเมาส์ยังถือโฟกัสอยู่ Enter จึงไปกดปุ่มนั้นซ้ำแทนเปิดแชต
+    // ปุ่มที่เลือกด้วยคีย์บอร์ด (Tab) หรือที่หน้าต่างเลือกให้เอง ยังกดด้วย Enter ได้เหมือนเดิม
     const at = document.activeElement;
-    if (at && at !== document.body && at.tagName !== "CANVAS") return;
-    if (this.layer || document.querySelector("[data-modal-open]")) return;
+    if (at && at !== document.body && at.tagName !== "CANVAS" && at !== this.clicked) return;
+    if (this.layer || document.querySelector("[data-modal-open]") || !this.reachable()) return;
     e.preventDefault();
     this.focusInput();
   }

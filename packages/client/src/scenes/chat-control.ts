@@ -14,6 +14,8 @@ export interface ChatControlDeps {
   newRequestId(): string;
   notice(text: string, tone: NoticeTone): void;
   selfId(): string | undefined;
+  /** (G11.41) ข้อความเด้งบนหัวคนพูด (รหัสผู้เล่น) · undefined = เอาออก */
+  bubble?(playerId: string, text: string | undefined): void;
   /** (ทีม E G11.15–G11.17) คำสั่งเพิ่มในเมนูชื่อ: ดูโปรไฟล์ เพิ่มเพื่อน เชิญเข้าปาร์ตี้ */
   nameMenuExtras?(target: ChatTarget): NameMenuExtra[];
 }
@@ -138,7 +140,9 @@ export class ChatControl {
   // ---------- คำตอบ ----------
 
   private onChat(e: ChatEvent): void {
-    this.deps.panel.add({ kind: "chat", text: e.text, chat: e });
+    const fresh = this.deps.panel.add({ kind: "chat", text: e.text, chat: e });
+    // (G11.41) เฉพาะแชตโลก: ปาร์ตี้และกระซิบเป็นข้อความส่วนตัว ไม่เด้งให้คนอื่นหรือตัวเราเห็นบนหัว
+    if (fresh !== false && e.channel === "world" && !this.blockedList.some((b) => b.playerId === e.fromId)) this.deps.bubble?.(e.fromId, e.text);
   }
 
   private onResult(e: ChatResult): void {
@@ -154,6 +158,7 @@ export class ChatControl {
   private onBlocks(e: ChatBlocksEvent): void {
     this.blockedList = e.blocked;
     this.deps.panel.setBlocked(e.blocked);
+    for (const b of e.blocked) this.deps.bubble?.(b.playerId, undefined);
     const pending = e.requestId ? this.blocks.get(e.requestId) : undefined;
     if (!pending) return;
     this.blocks.delete(e.requestId!);

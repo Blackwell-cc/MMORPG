@@ -30,9 +30,12 @@
 .prim-desc{margin-top:7px;padding-top:9px;border-top:1px solid #dbb97b;color:#664028;font-size:15px;line-height:1.55}
 .prim-actions{position:absolute;left:17px;right:17px;bottom:16px;gap:14px}
 .prim-step{gap:5px}
-.prim-step button,.prim-step output,.prim-btn{font:inherit;font-weight:600;color:#402817;background:linear-gradient(#fffdfa,#f6dcaa);border:1px solid #855426;border-radius:7px;min-width:36px;height:37px;text-align:center;padding:0 9px;box-shadow:0 2px #815833,inset 0 0 0 2px #fff6d4;cursor:pointer}
+.prim-step button,.prim-step .prim-qty,.prim-btn{font:inherit;font-weight:600;color:#402817;background:linear-gradient(#fffdfa,#f6dcaa);border:1px solid #855426;border-radius:7px;min-width:36px;height:37px;text-align:center;padding:0 9px;box-shadow:0 2px #815833,inset 0 0 0 2px #fff6d4;cursor:pointer}
 .prim-step button{font-size:20px}
-.prim-step output{cursor:default;min-width:54px;background:#fffdf2;box-shadow:none;line-height:36px}
+.prim-step .prim-qty{cursor:text;width:62px;box-sizing:border-box;padding:0 4px;background:#fffdf2;box-shadow:none;line-height:36px;outline:0}
+.prim-step .prim-qty:hover:not(:disabled){background:#fff}
+.prim-step .prim-qty:focus{border-color:#175242;box-shadow:0 0 0 2px #e8b259}
+.prim-step .prim-qty:disabled{opacity:.57;cursor:default}
 .prim-btn{display:flex;align-items:center;justify-content:center;gap:7px}
 .prim-btn.gold{background:linear-gradient(#fff1a5,#ffc658 75%,#e49e32);height:45px;flex:1;font-size:18px}
 .prim-btn:disabled,.prim-step button:disabled{opacity:.57;cursor:default;filter:grayscale(.45)}

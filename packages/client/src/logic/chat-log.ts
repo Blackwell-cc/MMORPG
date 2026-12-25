@@ -137,7 +137,7 @@ export function composerTarget(tab: ChatTabId, chosen: "world" | "party" | "whis
 /** ข้อความภาษาไทยของแชต (คำพูดยังรอตรวจคำ) */
 export const CHAT_TEXT = {
   placeholder: "กด Enter เพื่อแชต",
-  typing: "พิมพ์ข้อความ แล้วกด Enter",
+  typing: "Enter ส่ง · Esc ออก",
   guildClosed: "แชตกิลด์จะเปิดเมื่อมีระบบกิลด์",
   noPeer: "กดชื่อผู้เล่นในแชต แล้วเลือกกระซิบ",
   more: "เพิ่มเติม",

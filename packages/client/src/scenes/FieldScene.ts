@@ -768,6 +768,10 @@ export class FieldScene extends Phaser.Scene {
           const st = this.link.state;
           return (st && this.myView(st)?.id) || undefined;
         },
+        // (G11.41) ข้อความแชตโลกเด้งบนหัว: หาตัวในฉากจากรหัสผู้เล่น (ไม่อยู่แมพนี้ = ไม่มี)
+        bubble: (playerId, text) => this.link.state?.players?.forEach((p, key) => {
+          if (p.id === playerId) this.world.showSpeech?.(key, text);
+        }),
         // (G11.39 G11.31 แชมป์ ทีม E) เมนูชื่อ: ดูโปรไฟล์ เพิ่มเพื่อน เชิญเข้าปาร์ตี้
         nameMenuExtras: (t) => this.social?.chatMenu(t) ?? [],
       });
