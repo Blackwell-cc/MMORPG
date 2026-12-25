@@ -213,7 +213,7 @@ export class ArcherArt {
   cast(e: ActionEvent, start: number) {
     const b = this.bodies.get(e.actorId);
     // (G2.17) ไม่มีเป้า = ยิงลม เล็งตาม e.angle
-    if (b && (e.targetId || e.angle !== undefined)) b.cast = { start, rate:eventRate(e), target:e.targetId ?? "", ...(e.targetId ? {} : { air:e.angle }), id:e.actionId, plant:e.moveId===SEED.id || e.moveId===THORNS.id, thorns:e.moveId===THORNS.id, fire:e.moveId===BRAND.id || e.moveId===RAIN.id, volley:e.moveId === VOLLEY.id, pierce:e.moveId === PIERCE.id || e.moveId === TEMPEST.id };
+    if (b && (e.targetId || (e.moveId===ARCHER_BASIC.moveId && e.angle !== undefined))) b.cast = { start, rate:eventRate(e), target:e.targetId ?? "", ...(e.targetId ? {} : { air:e.angle }), id:e.actionId, plant:e.moveId===SEED.id || e.moveId===THORNS.id, thorns:e.moveId===THORNS.id, fire:e.moveId===BRAND.id || e.moveId===RAIN.id, volley:e.moveId === VOLLEY.id, pierce:e.moveId === PIERCE.id || e.moveId === TEMPEST.id };
   }
   launch(e: MageBoltEvent, start: number, monsters: Map<string,SlimeView>) {
     if (e.rain) {

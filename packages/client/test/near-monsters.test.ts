@@ -197,7 +197,7 @@ test("G18.69 ฮิตและท่าของมอนที่เครื�
   const world = src("art/world/world.ts");
   assert.match(world, /if \(!slime \|\| !move \|\| move\.telegraphed\) return;/);
   assert.match(world, /const target=targetId \? this\.monsters\.get\(targetId\) : undefined;\n    if \(fx && target && targetId/);
-  assert.match(src("art/world/archer-art.ts"), /const t = monsters\.get\(e\.targetId\);\n    if \(!t\) return;/);
+  assert.match(src("art/world/archer-art.ts"), /const t = monsters\.get\(e\.targetId\);\n    if \(!t && !e\.air\) return;/);
 });
 
 test("G18.69 ฉากต่อสายครบ: ขอจุดเกิดครั้งเดียวต่อห้อง · ส่งพื้นที่เฉพาะตอนต่ออยู่ · AUTO หยุดแล้วส่งปิด · ชนิดมอนรวมจุดเกิด", () => {

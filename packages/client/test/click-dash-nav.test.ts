@@ -164,8 +164,9 @@ test("G2.17 ธนูและเวท: วิ่งแค่ถึงระย
   assert.equal(c.step({ now: 0, distance: 900, range: 500, clear: true, walking: false }), "walk");
   assert.equal(c.step({ now: 16, distance: 480, range: 500, clear: true, walking: true }), "wait");
   assert.equal(c.step({ now: 32, distance: 500 - CLICK_ATTACK.rangedInside, range: 500, clear: false, walking: true }), "wait");
-  assert.equal(c.step({ now: 48, distance: 465, range: 500, clear: true, walking: true }), "attack");
-  assert.equal(c.step({ now: 64, distance: 495, range: 500, clear: true, walking: false }), "attack");
+  assert.equal(c.step({ now: 48, distance: 465, range: 500, clear: true, walking: true }), "wait", "เพิ่งพ้นของบัง วิ่งต่ออีกนิด");
+  assert.equal(c.step({ now: 32 + CLICK_ATTACK.clearMs, distance: 440, range: 500, clear: true, walking: true }), "attack");
+  assert.equal(c.step({ now: 300, distance: 495, range: 500, clear: true, walking: false }), "attack");
 });
 
 test("G2.17 ไปไม่ถึง: ลองไม่เกินจำนวนครั้งแล้วเลิก ไม่วนไม่จบ", () => {

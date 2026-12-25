@@ -13,6 +13,8 @@ export const CLICK_ATTACK = {
   rangedInside: 30,
   /** เดินไม่ถึงหรือติด: ลองใหม่ห่างกันเท่านี้ ไม่เกินจำนวนครั้งนี้ แล้วเลิก */
   retryMs: 400,
+  /** พ้นของบังแล้ววิ่งต่ออีกเท่านี้ก่อนยิง (ms) ไม่ให้เซิร์ฟเวอร์ตอบว่ายังมีของบัง */
+  clearMs: 200,
   maxTries: 4,
   /** คลิกห่างกลางตัวมอน (สูงจากเท้า 33) ไม่เกินนี้ = คลิกที่มอน (เท่าที่ธนูและเวทใช้อยู่เดิม) */
   pickPx: 54,
@@ -58,6 +60,8 @@ export class ClickAttack {
   private id: string | undefined;
   /** อยู่ในระยะแล้ว (มอนขยับนิดเดียวไม่ต้องวิ่งใหม่) */
   private inRange = false;
+  /** วิ่งผ่านจุดที่ยังมีของบังอยู่ล่าสุดเมื่อไร (เซิร์ฟเวอร์เห็นเราช้ากว่าภาพเล็กน้อย พ้นมุมแล้วยังต้องวิ่งต่ออีกนิดก่อนยิง) */
+  private blockedAt = Number.NEGATIVE_INFINITY;
   private tries = 0;
   private retryAt = 0;
 
@@ -69,6 +73,7 @@ export class ClickAttack {
   set(id: string): void {
     if (this.id !== id) this.inRange = false;
     this.id = id;
+    this.blockedAt = Number.NEGATIVE_INFINITY;
     this.tries = 0;
     this.retryAt = 0;
   }
@@ -84,7 +89,9 @@ export class ClickAttack {
   step(v: ChaseView): ChaseStep {
     const far = v.range ?? CLICK_ATTACK.meleeFar;
     const near = v.range !== undefined ? v.range - CLICK_ATTACK.rangedInside : CLICK_ATTACK.meleeNear;
-    this.inRange = v.clear && v.distance <= (this.inRange ? far : near);
+    if (!v.clear) this.blockedAt = v.now;
+    const open = v.clear && (!v.walking || v.now - this.blockedAt >= CLICK_ATTACK.clearMs);
+    this.inRange = open && v.distance <= (this.inRange ? far : near);
     if (this.inRange) {
       this.tries = 0;
       this.retryAt = 0;

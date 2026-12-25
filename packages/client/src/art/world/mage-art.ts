@@ -2,7 +2,7 @@ import { hasMain, hasOff } from "../../logic/warrior-look.ts";
 import { forgeGlow } from "./forge-glow.ts";
 import type { ActionEvent, MageBoltEvent } from "@upclass/shared";
 import { eventRate } from "@upclass/shared/rules/attack-speed.ts";
-import { MAGE_SPEED, AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
+import { MAGE_BASIC, MAGE_SPEED, AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
 import { mageClock, magePose } from "./mage-motion.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import type { WarriorView } from "./warrior.ts";
@@ -143,7 +143,7 @@ export class MageArt {
 
   cast(e: ActionEvent, start: number, rate = eventRate(e)) {
     const body = this.bodies.get(e.actorId);
-    if (body) { delete body.tip; body.cast = { start, ...mageClock(e.moveId,rate), target: e.targetId, id: e.actionId, ...(e.targetId || e.angle === undefined ? {} : { air: e.angle }) }; }
+    if (body) { delete body.tip; body.cast = { start, ...mageClock(e.moveId,rate), target: e.targetId, id: e.actionId, ...(e.targetId || e.angle === undefined || e.moveId !== MAGE_BASIC.moveId ? {} : { air: e.angle }) }; }
   }
 
   spellTip(actorId:string,actionId:string): Point | undefined {
