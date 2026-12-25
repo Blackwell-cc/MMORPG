@@ -6,7 +6,7 @@
 //      แต่ละท่า: วาดตรง (Codex) / ภาพเก็บละเอียด 2 เท่า / ภาพเก็บละเอียดเท่าจอ · เทียบพิกเซลที่เห็นได้ (ยอม --tol จาก 255)
 //   2. เก็บภาพข้างกัน: ทั้งตัว 3 เท่า และช่วงรองเท้า 6 เท่า (ซ้ายวาดตรง · กลางภาพเก็บ · ขวาจุดที่ต่าง แดง = เกินที่ยอม)
 //   3. เวลา: วาดตัวละคร --draws ครั้ง วนท่าวิ่ง วาดตรงเทียบภาพเก็บ ที่ CPU ปกติและช้าลง --rate เท่า · หน่วยความจำของภาพเก็บ
-// ใช้: node tools/e2e/boot-cache-frames.mjs --out <โฟลเดอร์> [--dpr 1] [--zoom <ซูมกล้อง>] [--tol 1] [--draws 300] [--rate 4] [--size 1366x768] [--headed]
+// ใช้: node tools/e2e/boot-cache-frames.mjs --out <โฟลเดอร์> [--frames 120] [--speed 220 (walkSpeed)] [--dpr 1] [--zoom <ซูมกล้อง>] [--tol 1] [--draws 300] [--rate 4] [--size 1366x768] [--headed]
 // ไม่แตะเกมจริง · exit 0 = วัดครบ · 2 = เตรียมไม่ได้
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -239,7 +239,7 @@ const SETUP = `(async () => {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, c.canvas.width, c.canvas.height);
     const k = dev * units.UNIT * rig.RIG_SCALE;
-    c.setTransform(k * item.face, 0, 0, k, foot.x, foot.y);
+    c.setTransform(k * item.face, 0, 0, k, foot.x + (item.dx ?? 0), foot.y);
     const base = outfit.outfitLayers(art, bits, me.look?.head?.key);
     let layers;
     if (mode === "direct") layers = novice.noviceLayers(base, bits, me.starterOutfit);
@@ -278,6 +278,58 @@ const GAIT_TIMING = (mode, n) => `(async () => {
   for (let i = 0; i < ${n}; i++) b.paint(b.ctx, items[i % 90], "${mode}");
   b.ctx.getImageData(0, 0, 1, 1);
   return (performance.now() - t0) / ${n};
+})()`;
+
+/**
+ * วิ่งต่อเนื่องที่ความเร็วเดิน (เฟรมละ speed/60 พิกเซลโลก · ตำแหน่งเศษพิกเซลเลื่อนตามจริง): ขอบรองเท้าของภาพเก็บกระพริบไหม
+ * ต่อเฟรมในกรอบรองเท้า: ต่างจากวาดตรง (เฉลี่ย p95 มากสุด) · จุดศูนย์กลางเนื้อภาพ (ขยับต่างจากวาดตรงระหว่างเฟรมเท่าไร)
+ * พื้นที่เนื้อภาพ (กระพริบ) · พลังงานเปลี่ยนเฟรมต่อเฟรม (ภาพเก็บ/วาดตรง: มากกว่า 1 ชัด ๆ = สั่นเพิ่ม) · ภาพเรียง 12 เฟรม 4 เท่า
+ */
+const SHIMMER = (frames, speed) => `(async () => {
+  const b = globalThis.__bc;
+  const gait = await import("/src/art/world/codex/warrior-v99g/warrior-gait-v99c/gait.mjs");
+  const stride = gait.profiles.jog.stride * gait.scale;
+  const step = ${speed} / 60, devStep = step * b.zoom * devicePixelRatio;
+  const bx = Math.round(b.foot.x - 48 * b.dev), by = Math.round(b.foot.y - 52 * b.dev), bw = Math.round(96 * b.dev), bh = Math.round(66 * b.dev);
+  const read = (item, mode) => { b.paint(b.ctx, item, mode); return b.ctx.getImageData(bx, by, bw, bh).data; };
+  const stat = (d) => { let a = 0, sx = 0, sy = 0; for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { const al = d[(y * bw + x) * 4 + 3] / 255; a += al; sx += al * x; sy += al * y; } return { a, x: sx / a, y: sy / a }; };
+  const vis = (p, q, i) => { const pa = p[i + 3], qa = q[i + 3]; let m = Math.abs(pa - qa); for (let k = 0; k < 3; k++) m = Math.max(m, Math.abs(Math.round(p[i + k] * pa / 255) - Math.round(q[i + k] * qa / 255))); return m; };
+  const err = (p, q) => { const v = []; for (let i = 0; i < p.length; i += 4) if (p[i + 3] || q[i + 3]) v.push(vis(p, q, i)); v.sort((x, y) => x - y); return { mean: v.reduce((s, x) => s + x, 0) / Math.max(1, v.length), p95: v[Math.floor(v.length * 0.95)] ?? 0, max: v.at(-1) ?? 0 }; };
+  const energy = (p, q) => { let s = 0, n = 0; for (let i = 0; i < p.length; i += 4) if (p[i + 3] || q[i + 3]) { s += vis(p, q, i); n++; } return s / Math.max(1, n); };
+  const modes = ["direct", "cache2", "cache1"], prev = {}, sum = {}, strip = [];
+  for (const m of modes) sum[m] = { err: { mean: 0, p95: 0, max: 0 }, wobble: { mean: 0, max: 0 }, area: { mean: 0, max: 0 }, energy: 0 };
+  for (let f = 0; f < ${frames}; f++) {
+    const dist = f * step, dx = (f * devStep) % 1;
+    const item = { pose: gait.locomotion("jog", dist % stride), face: 1, dx };
+    const img = {}, st = {};
+    for (const m of modes) { b.paint(b.ctx, item, m); img[m] = read(item, m); st[m] = stat(img[m]); }
+    if (f < 12) strip.push({ direct: img.direct, cache2: img.cache2 });
+    for (const m of modes) {
+      const s = sum[m];
+      if (m !== "direct") {
+        const e = err(img.direct, img[m]);
+        s.err.mean += e.mean / ${frames}; s.err.p95 = Math.max(s.err.p95, e.p95); s.err.max = Math.max(s.err.max, e.max);
+      }
+      if (prev[m]) {
+        const off = { x: st[m].x - st.direct.x, y: st[m].y - st.direct.y }, was = prev[m].off;
+        const wob = Math.hypot(off.x - was.x, off.y - was.y), area = Math.abs((st[m].a - st.direct.a) - prev[m].area) / st.direct.a;
+        s.wobble.mean += wob / (${frames} - 1); s.wobble.max = Math.max(s.wobble.max, wob);
+        s.area.mean += area / (${frames} - 1); s.area.max = Math.max(s.area.max, area);
+        s.energy += energy(prev[m].img, img[m]) / (${frames} - 1);
+      }
+      prev[m] = { off: { x: st[m].x - st.direct.x, y: st[m].y - st.direct.y }, area: st[m].a - st.direct.a, img: img[m] };
+    }
+  }
+  const z = 4, out = document.createElement("canvas");
+  out.width = 12 * bw * z; out.height = 2 * bh * z;
+  const oc = out.getContext("2d"); oc.imageSmoothingEnabled = false;
+  oc.fillStyle = "#9aa0a6"; oc.fillRect(0, 0, out.width, out.height);
+  const tmp = document.createElement("canvas"); tmp.width = bw; tmp.height = bh; const tc = tmp.getContext("2d");
+  strip.forEach((s, i) => ["direct", "cache2"].forEach((m, row) => { tc.putImageData(new ImageData(new Uint8ClampedArray(s[m]), bw, bh), 0, 0); oc.drawImage(tmp, i * bw * z, row * bh * z, bw * z, bh * z); }));
+  const r3 = (v) => Math.round(v * 1000) / 1000;
+  const fix = (s) => ({ err: { mean: r3(s.err.mean), p95: s.err.p95, max: s.err.max }, wobblePx: { mean: r3(s.wobble.mean), max: r3(s.wobble.max) }, areaFlicker: { mean: r3(s.area.mean), max: r3(s.area.max) }, energy: r3(s.energy) });
+  const r = Object.fromEntries(modes.map((m) => [m, fix(sum[m])]));
+  return { frames: ${frames}, devStepPx: r3(devStep), box: [bw, bh], ...r, energyRatio: { cache2: r3(sum.cache2.energy / sum.direct.energy), cache1: r3(sum.cache1.energy / sum.direct.energy) }, strip: out.toDataURL("image/png") };
 })()`;
 
 const MEMORY = `(() => { const c = globalThis.__bc.boot.bootCache; return { entries: c.size, bytes: c.bytes, stats: { ...c.stats }, capMb: globalThis.__bc.boot.BOOT_CACHE.capMb }; })()`;
@@ -320,6 +372,13 @@ async function main() {
       result.timing[`cpu${rate}`] = Object.fromEntries(Object.entries(t).map(([k, v]) => [k, Math.round(v * 1000) / 1000]));
       log(`CPU ×${rate}: ms ต่อตัวต่อเฟรม วาดตรง ${t.direct.toFixed(3)} / ${t.directAgain.toFixed(3)} · ภาพเก็บ 2 เท่า ${t.cache2.toFixed(3)} · เท่าจอ ${t.cache1.toFixed(3)}`);
     }
+    const sh = await br.page.eval(SHIMMER(Number(opt("frames", "120")), Number(opt("speed", "220"))));
+    const stripFile = path.join(OUT, "jog-strip.png");
+    fs.writeFileSync(stripFile, Buffer.from(String(sh.strip).replace(/^data:image\/png;base64,/, ""), "base64"));
+    delete sh.strip;
+    result.shimmer = { ...sh, strip: path.basename(stripFile) };
+    for (const m of ["cache2", "cache1"]) log(`วิ่งต่อเนื่อง ${sh.frames} เฟรม (เลื่อน ${sh.devStepPx} px/เฟรม) ${m}: ต่างจากวาดตรง เฉลี่ย ${sh[m].err.mean} p95 ${sh[m].err.p95} มากสุด ${sh[m].err.max} · ศูนย์กลางขยับต่างระหว่างเฟรม เฉลี่ย ${sh[m].wobblePx.mean} มากสุด ${sh[m].wobblePx.max} px · พื้นที่กระพริบ มากสุด ${(sh[m].areaFlicker.max * 100).toFixed(2)}% · พลังงานเปลี่ยนเฟรม/วาดตรง ${sh.energyRatio[m]}`);
+    log(`ภาพเรียง 12 เฟรม (บน วาดตรง · ล่าง ภาพเก็บ 2 เท่า) ${stripFile}`);
     result.memory = await br.page.eval(MEMORY);
     log(`ภาพเก็บ ${result.memory.entries} ภาพ ${(result.memory.bytes / 2 ** 20).toFixed(2)} MB (เพดาน ${result.memory.capMb} MB) · ${JSON.stringify(result.memory.stats)}`);
     result.errors = br.page.errors.slice(0, 10);
