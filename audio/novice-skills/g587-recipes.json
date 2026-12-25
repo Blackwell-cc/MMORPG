@@ -663,5 +663,19 @@
    "inGameGain": 2.857,
    "note": "กระแทกโล่ (สังเคราะห์) ไม่โดน"
   }
- ]
+ ],
+ "game": {
+  "slash_a_wind": "nv_slash_a_wind",
+  "slash_a_cut": "nv_slash_a_cut",
+  "slash_a_hit": "nv_slash_a_hit",
+  "slash_b_wind": "nv_slash_b_wind",
+  "slash_b_cut": "nv_slash_b_cut",
+  "slash_b_hit": "nv_slash_b_hit",
+  "push_brace": "nv_push_brace",
+  "push_drive": "nv_push_drive",
+  "push_a_impact": "nv_push_a_impact",
+  "push_b_impact": "nv_push_b_impact",
+  "push_extra": "nv_push_extra",
+  "push_miss": "nv_push_miss"
+ }
 }

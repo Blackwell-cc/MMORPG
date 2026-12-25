@@ -11,7 +11,8 @@
 //   level = ตั้งชั้นนั้นให้ช่วง 50 ms ที่ดังสุดเท่านี้ dB ก่อนผสม · loud = ทั้งไฟล์ · in-game = loud50 + 20·log10(0.35 × inGameGain) (SFX_TRIM ของเกม)
 //   src = ทางไฟล์ใต้ <base> · from = เริ่มที่ ms (ไม่ใส่ = จุดเริ่มเสียงจริง − 4 ms) · len = ใช้ยาวเท่านี้ ms แล้วเฟดออก 25 ms
 //   pitch < 1 = ต่ำและช้าลง (เปลี่ยนความเร็วเล่น) · hp/lp = ตัดความถี่ต่ำ/สูง (Hz) · at = วางที่ ms · gain = dB
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, unlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { spawnSync } from "node:child_process";
 
@@ -210,6 +211,30 @@ if (cmd === "scan") {
 } else if (cmd === "synth-bash") {
   await synthBash(args[0]);
   console.log("wrote", args[0]);
+} else if (cmd === "export") {
+  // (G5.87 ต่อ) ไฟล์เกม: ชิ้นตาม recipes.game { partId: fileId } เป็น mp3 โมโน 44.1 kHz 112 kbps แบบเดียวกับไฟล์อื่นใน public/audio/sfx
+  // mp3 เบากว่า WAV ~0.5 dB (วัด RMS ทั้งไฟล์ จำนวนตัวอย่างเท่ากัน ทุก bitrate) · ชดเชยให้ LUFS เท่า WAV ที่เจ้าของฟัง ไม่กรองต่ำ (กรอง 28 Hz ดันยอดขึ้นถึง 0 dBFS)
+  const [recipesPath, base, sfxDir] = args;
+  const R = JSON.parse(readFileSync(recipesPath, "utf8"));
+  const cache = new Map();
+  for (const [partId, fileId] of Object.entries(R.game ?? {})) {
+    const r = R.parts.find((p) => p.id === partId);
+    if (!r) throw new Error(`game: no part ${partId}`);
+    const wav = join(tmpdir(), `sfx-lab-${process.pid}-${fileId}.wav`);
+    const out = join(sfxDir, `${fileId}.mp3`);
+    writeWav(wav, render(r, base, cache));
+    const enc = (db) => {
+      const e = spawnSync("ffmpeg", ["-v", "error", "-y", "-i", wav, "-af", `volume=${db.toFixed(2)}dB`, "-ac", "1", "-ar", String(SR), "-c:a", "libmp3lame", "-b:a", "112k", out]);
+      if (e.status !== 0) throw new Error(`ffmpeg ${fileId}: ${e.stderr}`);
+    };
+    const want = lufs(wav).lufs;
+    enc(0);
+    const fix = want - lufs(out).lufs;
+    if (Math.abs(fix) > 0.05) enc(fix);
+    unlinkSync(wav);
+    const pk = peakDb(decode(out));
+    console.log(`${fileId}.mp3 ${statSync(out).size} B · LUFS ${lufs(out).lufs} (WAV ${want}, +${fix.toFixed(2)} dB) · peak ${pk.toFixed(1)} dBFS${pk > -1 ? " OVER -1" : ""}`);
+  }
 } else if (cmd === "build") {
   const [recipesPath, base, outDir] = args;
   const R = JSON.parse(readFileSync(recipesPath, "utf8"));
