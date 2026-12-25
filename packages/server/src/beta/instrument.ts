@@ -153,6 +153,8 @@ export interface ServerWindow {
   rejected: number;
   ticks: number;
   tickAvgMs: number;
+  /** (G18.70 แชมป์ ทีม H 25 ธ.ค.) มัธยฐานของเวลารอบในช่วงนี้ */
+  tickP50Ms: number;
   tickP95Ms: number;
   tickMaxMs: number;
   messages: number;
@@ -279,6 +281,7 @@ export function closeWindow(now = Date.now()): ServerWindow {
     rejected: totals.rejected - from.totals.rejected,
     ticks: tickCount,
     tickAvgMs: tickCount ? round(tickMs / tickCount) : 0,
+    tickP50Ms: recent.length ? round(recent[Math.floor((recent.length - 1) / 2)]!) : 0,
     tickP95Ms: recent.length ? round(recent[Math.min(recent.length - 1, Math.floor(recent.length * 0.95))]!) : 0,
     tickMaxMs: recent.length ? round(recent[recent.length - 1]!) : 0,
     messages,

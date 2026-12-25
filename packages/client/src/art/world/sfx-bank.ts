@@ -33,11 +33,55 @@ export const SFX_POOLS = {
   talk: ["talk_k2"], questAccept: ["accept_a10"], click: ["click_c1"],
   // (G16.48) แชมป์เลือกจากหน้ารอบ 9: ปุ่มทั่วไป u1 (= c1) · เปิดหน้าต่าง o4 · ปิดหน้าต่าง x2 · แท็บและช่อง t3 · สวมอุปกรณ์ e4
   uiOpen: ["open_o4"], uiClose: ["close_x2"], uiTab: ["tab_t3"], equip: ["equip_e4"],
+  // (G5.87 · รอเจ้าของเลือก) สกิลมือใหม่ของตัวเอง ชุด A และ B (ไม่ใช้ไฟล์ของ Warrior) · ชุดที่เล่นจริง = NOVICE_SFX ด้านล่าง
+  // สูตร ที่มา (CC0 ทุกชั้น) และตัวเลขเทียบเสียงเดิม: audio/novice-skills/g587-recipes.json
+  nvSlashWindA: ["nv_slash_a_wind"], nvSlashCutA: ["nv_slash_a_cut"], nvSlashHitA: ["nv_slash_a_hit"],
+  nvSlashWindB: ["nv_slash_b_wind"], nvSlashCutB: ["nv_slash_b_cut"], nvSlashHitB: ["nv_slash_b_hit"],
+  nvPushBrace: ["nv_push_brace"], nvPushDrive: ["nv_push_drive"], nvPushImpactA: ["nv_push_a_impact"], nvPushImpactB: ["nv_push_b_impact"],
+  nvPushExtra: ["nv_push_extra"], nvPushMiss: ["nv_push_miss"],
 } as const satisfies Record<string, readonly string[]>;
 export type SfxPool = keyof typeof SFX_POOLS;
 
-/** ทุกไฟล์ที่เกมโหลด (ไม่ซ้ำ) */
-export const SFX_FILES: readonly string[] = [...new Set(Object.values(SFX_POOLS).flat())];
+/** (G5.87) ชุดเสียงสกิลมือใหม่: "now" = เสียงเดิมที่ยืม Warrior (ไม่โหลดไฟล์ใหม่) · "a" / "b" = ชุดใหม่ */
+export type NoviceSfxSet = "now" | "a" | "b";
+/**
+ * (G5.87) ค่าเดียวที่เปลี่ยนเมื่อเจ้าของเลือก: "a" หรือ "b" · ก่อนนั้นคง "now" (เกมเหมือนเดิมทุกอย่าง)
+ * ลองฟังในเกมก่อนเลือก: ?novicesfx=a หรือ ?novicesfx=b (?novicesfx=now = เดิม) · พักหายใจลึกยังเป็นเสียงดื่มยา (ยังไม่มีไฟล์อัดเสียงหายใจ)
+ */
+export const NOVICE_SFX_CHOICE: NoviceSfxSet = "now";
+
+/** ชุดที่ใช้: ?novicesfx= ก่อน (ลองฟัง) แล้วจึงค่าที่เลือกไว้ */
+export function noviceSfxSet(search = "", chosen: NoviceSfxSet = NOVICE_SFX_CHOICE): NoviceSfxSet {
+  const q = new URLSearchParams(search).get("novicesfx");
+  return q === "now" || q === "a" || q === "b" ? q : chosen;
+}
+export const NOVICE_SFX: NoviceSfxSet = noviceSfxSet(typeof location !== "undefined" ? location.search : "");
+
+/**
+ * จังหวะเสียงสกิลมือใหม่ · ฟันฉับ (ท่า warrior.skill1): wind ตอนเริ่มท่า · cut ตอนดาบถึง 258ms (โดนหรือไม่ก็ดัง) · hit ต่อตัวที่โดน (ตัวเรา)
+ * โล่ผลัก (ท่า warrior.bash): brace 0 · drive 206ms · impact 302ms (โดน) · extra ตัวที่ 2–3 · miss (ไม่โดน 452ms)
+ */
+export type NoviceBeat = "wind" | "cut" | "hit" | "brace" | "drive" | "impact" | "extra" | "miss";
+export const NOVICE_SETS = {
+  a: { wind: "nvSlashWindA", cut: "nvSlashCutA", hit: "nvSlashHitA", brace: "nvPushBrace", drive: "nvPushDrive", impact: "nvPushImpactA", extra: "nvPushExtra", miss: "nvPushMiss" },
+  b: { wind: "nvSlashWindB", cut: "nvSlashCutB", hit: "nvSlashHitB", brace: "nvPushBrace", drive: "nvPushDrive", impact: "nvPushImpactB", extra: "nvPushExtra", miss: "nvPushMiss" },
+} as const satisfies Record<Exclude<NoviceSfxSet, "now">, Record<NoviceBeat, SfxPool>>;
+const NOVICE_POOLS = new Set<SfxPool>([...Object.values(NOVICE_SETS.a), ...Object.values(NOVICE_SETS.b)]);
+
+/** ไฟล์ของชุดเสียงมือใหม่ ("now" = ไม่มี) */
+export function noviceFiles(set: NoviceSfxSet): string[] {
+  return set === "now" ? [] : [...new Set(Object.values(NOVICE_SETS[set]).flatMap((p) => SFX_POOLS[p]))];
+}
+
+/** ทุกไฟล์ใน public/audio/sfx (รวมชุดมือใหม่ที่ไม่ได้ใช้) */
+export const SFX_FILES_ALL: readonly string[] = [...new Set(Object.values(SFX_POOLS).flat())];
+/** ทุกไฟล์ที่เกมโหลด (ไม่ซ้ำ) · (G5.87) ชุดมือใหม่โหลดเฉพาะชุดที่ใช้ ในรอบเดียวกับเสียงอื่น ("now" = 43 ไฟล์เท่าเดิม) */
+export const SFX_FILES: readonly string[] = [
+  ...new Set([
+    ...(Object.keys(SFX_POOLS) as SfxPool[]).filter((p) => !NOVICE_POOLS.has(p)).flatMap((p) => SFX_POOLS[p]),
+    ...noviceFiles(NOVICE_SFX),
+  ]),
+];
 
 /** เสียงเล่นพร้อมกันได้กี่ตัวต่อชุด เกินแล้วค่อย ๆ ตัดตัวที่เก่าสุด (ฝูงมอนไม่กลายเป็นเสียงอื้อ) */
 const MAX_VOICES: Partial<Record<SfxPool, number>> = {
@@ -59,6 +103,8 @@ const MAX_VOICES: Partial<Record<SfxPool, number>> = {
   uiClose: 1,
   uiTab: 2,
   equip: 1,
+  // (G5.87) มือใหม่หลายคนในจอ: เสียงเงื้อ ฟัน ตั้งโล่ ดัน ไม่ซ้อนเกินสอง
+  nvSlashWindA: 2, nvSlashWindB: 2, nvSlashCutA: 2, nvSlashCutB: 2, nvPushBrace: 2, nvPushDrive: 2, nvPushMiss: 2,
 };
 const DEFAULT_VOICES = 3;
 
@@ -177,6 +223,66 @@ export function sfxFor(kind: string, index: number, critical: boolean, tag = "")
   }
 }
 
+/** (G5.87) เสียงจริงของจังหวะมือใหม่ในชุดที่ใช้ · undefined = ชุด "now" (เล่นเสียงเดิม) · ความดังเท่าที่วัดเทียบเสียงเดิมไว้ (gain 1) */
+export function noviceSfx(beat: NoviceBeat, set: NoviceSfxSet = NOVICE_SFX): SfxChoice | undefined {
+  if (set === "now") return undefined;
+  // ตั้งโล่กับดันเป็นท่าเดิมทุกครั้ง ไม่สุ่มสูงต่ำ · ที่เหลือขยับนิดเดียว กดรัวแล้วไม่ซ้ำเป๊ะ
+  return pick(NOVICE_SETS[set][beat], 1, 1, beat === "brace" || beat === "drive" ? 0 : 0.02);
+}
+
+/**
+ * (G5.87) โดนหลายตัวในการร่ายครั้งเดียว (สกิลมือใหม่เท่านั้น อาชีพอื่นยังใช้กฎ 47ms เดิม): เสียงโดนไม่เกิน 3 ครั้ง ห่างกัน 24ms เบาลงทีละขั้น
+ * ฟันฉับ: ตัวที่ 1 เต็ม · 2 = −4 dB · 3 = −7 dB · โล่ผลัก: ตัวที่ 1 = เสียงชน · 2 = เสียงตัวถัดไป −2 dB · 3 = −5 dB (ตามคลิปที่เจ้าของฟัง)
+ */
+export const NOVICE_HIT_GAP_S = 0.024;
+export const NOVICE_HIT_MAX = 3;
+const dbGain = (db: number): number => 10 ** (db / 20);
+const NOVICE_HIT_GAIN = { slash: [1, dbGain(-4), dbGain(-7)], push: [1, dbGain(-2), dbGain(-5)] } as const;
+export type NoviceSkill = keyof typeof NOVICE_HIT_GAIN;
+export interface NoviceHitPlay {
+  beat: NoviceBeat;
+  /** หน่วงจากตอนนี้ (วินาที) */
+  delayS: number;
+  gain: number;
+}
+
+/** เสียงของตัวที่โดนลำดับ n (0 = ตัวแรก) · undefined = ครบ 3 แล้ว ไม่มีเสียงเพิ่ม */
+export function noviceHitStep(skill: NoviceSkill, n: number): NoviceHitPlay | undefined {
+  if (!Number.isInteger(n) || n < 0 || n >= NOVICE_HIT_MAX) return undefined;
+  return { beat: skill === "slash" ? "hit" : n === 0 ? "impact" : "extra", delayS: n * NOVICE_HIT_GAP_S, gain: NOVICE_HIT_GAIN[skill][n]! };
+}
+
+/**
+ * นับเสียงโดนของการร่ายหนึ่งครั้ง: ตัวที่ HitEvent มาช้ากว่าเฟรมแรกยังลงจังหวะ 24ms เดิม (ไม่ช้ากว่าตอนนี้)
+ * open = จังหวะเสียงแรก (ชนหรือไม่โดน) · ไม่โดนแล้วมี HitEvent ตามมา = เสียงชนตอนนั้น
+ */
+export class NoviceHitSpread {
+  private at = -1;
+  private n = 0;
+  constructor(readonly skill: NoviceSkill) {}
+
+  get opened(): boolean {
+    return this.at >= 0;
+  }
+
+  /** เสียงโดนที่ให้ไปแล้ว */
+  get count(): number {
+    return this.n;
+  }
+
+  open(now: number): void {
+    if (this.at < 0) this.at = now;
+  }
+
+  next(now: number): NoviceHitPlay | undefined {
+    this.open(now);
+    const step = noviceHitStep(this.skill, this.n);
+    if (!step) return undefined;
+    this.n++;
+    return { ...step, delayS: Math.max(0, this.at + step.delayS - now) };
+  }
+}
+
 /** ตำแหน่งเสียง: pan -1 ซ้ายสุด ถึง 1 ขวาสุด · gain คูณความดัง (ไกลแล้วเบาลง) */
 export interface SfxPlace {
   pan: number;
@@ -268,16 +374,29 @@ export class SfxBank {
     }
   }
 
-  /** เล่นเข้าทางเสียงของกลุ่ม (dest) · false = ยังไม่มีไฟล์ ให้ผู้เรียกใช้เสียงสังเคราะห์ */
+  /** เล่นเข้าทางเสียงของกลุ่ม (dest) · false = ยังไม่มีไฟล์ ให้ผู้เรียกใช้เสียงสังเคราะห์ · delayS = เริ่มช้ากว่าตอนนี้ (G5.87 โดนหลายตัว) */
   play(
     audio: BaseAudioContext,
     dest: AudioNode,
     choice: SfxChoice,
     rand: () => number = Math.random,
     place: SfxPlace = CENTER,
+    delayS = 0,
   ): boolean {
+    return this.playVoice(audio, dest, choice, rand, place, delayS) !== undefined;
+  }
+
+  /** (G5.87) play() ที่คืนโหนดความดังของเสียงนี้: สกิลเก็บไว้ตัดตอนท่าถูกยกเลิกหรือปิดเสียง (StrikeRun.mute) · undefined = ยังไม่มีไฟล์ */
+  playVoice(
+    audio: BaseAudioContext,
+    dest: AudioNode,
+    choice: SfxChoice,
+    rand: () => number = Math.random,
+    place: SfxPlace = CENTER,
+    delayS = 0,
+  ): GainNode | undefined {
     const got = this.choose(choice.pool, rand);
-    if (!got) return false;
+    if (!got) return undefined;
     const now = audio.currentTime;
     for (const pool of choice.cut ?? []) this.fadeOut(pool, now, 0.015);
     const active = this.voices.get(choice.pool) ?? [];
@@ -315,9 +434,9 @@ export class SfxBank {
       gain.disconnect();
       pan?.disconnect();
     };
-    src.start(now);
+    src.start(now + Math.max(0, delayS));
     this.played[choice.pool] = (this.played[choice.pool] ?? 0) + 1;
-    return true;
+    return gain;
   }
 }
 

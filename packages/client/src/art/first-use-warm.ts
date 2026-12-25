@@ -13,8 +13,11 @@
 // ?firstwarm=0 = ไม่เตรียม (ไว้วัดเทียบ tools/e2e/first-use.mjs) · อ่านผลตอนพัฒนา: __upclassFirstUse
 import type Phaser from "phaser";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
-import type { FirstUseWarmer } from "../view/renderer.ts";
-import { firstWarmMode, firstWarmOff, warmClassOf, warmMonsterTypes, WarmQueue, type WarmClass, type WarmJob, type WarmMode } from "../logic/first-use-warm.ts";
+import type { FirstUseWarmer, HudView } from "../view/renderer.ts";
+import { WindowWarm, windowWarmMode } from "../logic/window-warm.ts";
+import { pictureItems } from "./ui/board-picture.ts";
+import { hushWindowSounds } from "../ui/ui-sounds.ts";
+import { firstWarmMode, firstWarmOff, warmFrameJobs, WARM_FRAME_JOBS, WARM_FRAME_MS, warmClassOf, warmMonsterTypes, WarmQueue, type WarmClass, type WarmJob, type WarmMode } from "../logic/first-use-warm.ts";
 import { worldImages, type WorldImages } from "./world/assets.ts";
 import { ellipse, makeLootPainters, paintAscension, paintNumbers, paintSlamImpact, paintSlamWarning, paintSparks, paintWarriorHurt, SKY_START } from "./world/codex/painters.js";
 import { DropGlowPainter, type DropTier } from "./world/drop-glow.ts";
@@ -30,6 +33,8 @@ import { archerJobs, mageJobs } from "./class-warm.ts";
 export interface WarmStage {
   ctx: CanvasRenderingContext2D;
   now: number;
+  /** (G18.80 รอบ 3) เฟรมนี้ล้างแคนวาสแล้ว: งาน plain ชิ้นถัดไปในเฟรมเดียวกันวาดต่อในรอบวาดแรกเดิม ไม่ล้างซ้ำ */
+  cleared?: boolean;
 }
 
 /** = DROP_ART_SCALE ใน world.ts (ไม่ import world.ts: ไฟล์ใหญ่และมี Phaser) · เทสต์ตรวจว่าตรงกัน */
@@ -39,7 +44,7 @@ export const DROP_SCALE = 0.8;
  * Novice ใช้โครงเดียวกับ Warrior: เตรียมท่าเหวี่ยงกับม้วนหน้า และแสงสกิลของมือใหม่เอง (G5.85)
  * ไม่เตรียมวงเวท คลื่นไฟ รอยร้าวของดาบกวาด เพราะมือใหม่ไม่ใช้แล้ว · เปลี่ยนเป็น Warrior เมื่อไรเตรียมเพิ่มเอง (ชื่องานไม่ซ้ำ)
  */
-const NOVICE_STEPS = new Set(["rig-swing", "rig-roll", "novice-slash", "novice-push", "novice-breath", "poses"]);
+const NOVICE_STEPS = new Set(["rig-swing", "rig-roll", "rig-hurt", "novice-slash", "novice-push", "novice-breath", "poses"]);
 
 export interface FirstUsePlan {
   img: WorldImages | undefined;
@@ -54,7 +59,7 @@ export function firstUseJobs(plan: FirstUsePlan): WarmJob<WarmStage>[] {
   const types = warmMonsterTypes(plan.monsterTypes).filter((t) => MONSTER_TYPES[t]);
   const jobs: WarmJob<WarmStage>[] = [...classJobs(img, cls, calm, types[0] ?? "slime.leaf"), ...combatJobs(img, calm, types.length > 0)];
   for (const t of types) jobs.push(...monsterJobs(img, t, calm));
-  jobs.push(alignedFillJob());
+  jobs.push(alignedFillJob(), ovalGradientJob(), ...filteredImageJobs());
   return jobs;
 }
 
@@ -63,6 +68,103 @@ export function firstUseJobs(plan: FirstUsePlan): WarmJob<WarmStage>[] {
  * แสงกลม (halo = fillRect ไล่สีวงกลม) ของสกิลจะตกพอดีพิกเซลหรือไม่ขึ้นกับตำแหน่งตัวละครบนจอ เช่น B ค้าง 107 ms
  * ในรอบหนึ่งแต่อีกรอบไม่ค้าง · ไล่สีวงกลม/เส้นตรง 2–5 สี ทึบและจาง ผสมปกติและ lighter ภาพ ภาพที่มี filter และตัวอักษรไล่สี
  */
+/**
+ * (G18.80 รอบ 3) วงรี/วงกลมเล็กไล่สีวงกลมหลายสี (> 4 สี) จาง ในรอบวาดที่ลบขอบแบบ MSAA x4: trace brand ครั้งแรก 55 ms
+ * = AnalyticRRect + RadialGradient8 + AlphaOnly ใน RP (x4->1) ที่ยังไม่มีใครวาด · เส้นทางใหญ่ก่อนให้รอบวาดเป็น x4 (งาน :plain ล้างจอเริ่มรอบใหม่)
+ */
+export function ovalGradientJob(): WarmJob<WarmStage> {
+  return job("align:ovals", (st) => {
+    const c = st.ctx;
+    c.beginPath();
+    c.moveTo(-140, -10);
+    c.bezierCurveTo(-120, -120, 120, -120, 140, -10);
+    c.closePath();
+    c.fillStyle = "#33445501";
+    c.fill();
+    let x = -120;
+    for (const n of [2, 5, 8]) {
+      for (const shape of ["ellipse", "round"] as const) {
+        const g = c.createRadialGradient(x + 10, 30, 0, x + 10, 30, 12);
+        for (let i = 0; i < n; i++) g.addColorStop(i / (n - 1), i % 2 ? "#ffd27a90" : "#7fd0ff00");
+        c.fillStyle = g;
+        for (const alpha of [1, 0.6]) {
+          for (const op of ["source-over", "lighter"] as const) {
+            c.globalAlpha = alpha;
+            c.globalCompositeOperation = op;
+            c.beginPath();
+            if (shape === "ellipse") c.ellipse(x + 10, 30, 10, 6, 0, 0, Math.PI * 2);
+            else c.roundRect(x, 22, 20, 16, 6);
+            c.fill();
+          }
+        }
+        x += 24;
+      }
+    }
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = "source-over";
+  });
+}
+
+/** filter ที่โลกใช้กับภาพ (ตัวเราเจ็บ ตัวตาย มอนโดนตีสีขาว ภาพมืด/สว่าง) · ไล่ตาม world.ts slime.ts youngleaf-view.ts archer/mage-art */
+export const WORLD_IMAGE_FILTERS = [
+  "brightness(1.56)",
+  "sepia(0.3) saturate(1.6) hue-rotate(329deg)",
+  "grayscale(0.5)",
+  "grayscale(1)",
+  "brightness(0) invert(1)",
+  "brightness(0.49)",
+  "brightness(1.45)",
+  "saturate(65%) brightness(95%)",
+] as const;
+
+/**
+ * (G18.80 รอบ 3) ภาพที่ตกพอดีพิกเซลผ่าน filter สี (CoverBounds NonAAFill + Matrix/Table/ColorFilter ซ้อน): trace Y ครั้งแรก 43–59 ms
+ * ทั้งรอบวาด x1 (ไม่มีเส้นทาง) และ x4 (มีเส้นทางใหญ่ก่อน) · ทึบ/จาง · มี/ไม่มีกรอบตัด · ย่อขยาย 1 และ 2 เท่า
+ */
+export function filteredImageJobs(): WarmJob<WarmStage>[] {
+  const run = (msaa: boolean) => (st: WarmStage) => {
+    const c = st.ctx;
+    const doc = typeof document !== "undefined" ? document : undefined;
+    const pic = doc?.createElement("canvas");
+    if (!pic) return;
+    pic.width = pic.height = 8;
+    const p = pic.getContext("2d");
+    if (p) { p.fillStyle = "#c86"; p.fillRect(0, 0, 8, 8); }
+    if (msaa) {
+      c.beginPath();
+      c.moveTo(-140, 60);
+      c.bezierCurveTo(-120, 160, 120, 160, 140, 60);
+      c.closePath();
+      c.fillStyle = "#33445501";
+      c.fill();
+    }
+    for (const [k, y] of [[1, 70], [2, 40]] as const) {
+      c.save();
+      c.setTransform(k, 0, 0, k, 0, 0);
+      let x = 4;
+      for (const filter of WORLD_IMAGE_FILTERS) {
+        for (const alpha of [1, 0.5]) {
+          for (const clip of [false, true]) {
+            c.save();
+            if (clip) {
+              c.beginPath();
+              c.rect(x, y, 6, 6);
+              c.clip();
+            }
+            c.filter = filter;
+            c.globalAlpha = alpha;
+            c.drawImage(pic, x, y);
+            c.restore();
+            x += 10;
+          }
+        }
+      }
+      c.restore();
+    }
+  };
+  return [job("align:filters", run(false)), job("align:filters-msaa", run(true))];
+}
+
 export function alignedFillJob(): WarmJob<WarmStage> {
   return job("align:fills", (st) => {
     const c = st.ctx;
@@ -343,10 +445,13 @@ const LAYER_PROPS: ReadonlyArray<readonly [string, unknown]> = [["filter", "none
 export function runPlain(st: WarmStage, job: WarmJob<WarmStage>): void {
   const c = st.ctx;
   const cv = c.canvas as HTMLCanvasElement | undefined;
-  c.save();
-  c.setTransform(1, 0, 0, 1, 0, 0);
-  c.clearRect(0, 0, cv?.width ?? 0, cv?.height ?? 0);
-  c.restore();
+  if (!st.cleared) {
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, cv?.width ?? 0, cv?.height ?? 0);
+    c.restore();
+    st.cleared = true;
+  }
   for (const [prop, value] of LAYER_PROPS) Object.defineProperty(c, prop, { configurable: true, get: () => value, set: () => {} });
   try {
     job.run(st);
@@ -376,9 +481,10 @@ export function splitPass(c: CanvasRenderingContext2D): void {
  */
 export function withPlainPass(jobs: readonly WarmJob<WarmStage>[], mode: WarmMode = "pairs"): WarmJob<WarmStage>[] {
   if (mode === "single") return [...jobs];
-  if (mode === "pairs") return jobs.flatMap((j) => [j, { key: `${j.key}:plain`, ...(j.ready ? { ready: j.ready } : {}), run: (st: WarmStage) => runPlain(st, j) }]);
+  if (mode === "pairs") return jobs.flatMap((j) => [j, { key: `${j.key}:plain`, pass: "plain" as const, ...(j.ready ? { ready: j.ready } : {}), run: (st: WarmStage) => runPlain(st, j) }]);
   return jobs.map((j) => ({
     ...j,
+    pass: "alone" as const,
     run: (st: WarmStage) => {
       runPlain(st, j);
       splitPass(st.ctx);
@@ -397,18 +503,48 @@ const POST_RENDER = "postrender";
  * ตัวเตรียมของฉากหนึ่ง · สร้างหลัง createArtWorld (postrender ของเราต่อจากโลกในเฟรมเดียวกัน: วาดทับหลังโลกวาดเสร็จ
  * ถ้าวาดก่อน โลกล้างทั้งจอแล้ว Chrome ทิ้งคำสั่งที่ยังไม่ส่ง การ์ดจอไม่ได้วาดจริง)
  */
-export function createFirstUseWarm(scene: Phaser.Scene): FirstUseWarmer {
+/**
+ * (G18.82) หน้าต่างของ HUD เปิดใต้จอโหลดแรกได้ไหม (กดปุ่มเมนู + ตรวจว่าเปิดอยู่) · ไม่มี = ไม่เตรียมหน้าต่าง
+ * thin: #arrival (จอโหลดแรก) โปร่ง 0.1% เฉพาะเฟรมที่หน้าต่างเปิด (?winwarm=thin)
+ */
+function windowWarm(hud: Pick<HudView, "pressShortcut" | "windowOpen"> | undefined): WindowWarm | undefined {
+  const press = hud?.pressShortcut?.bind(hud);
+  const open = hud?.windowOpen?.bind(hud);
+  if (!press || !open || typeof location === "undefined") return undefined;
+  return new WindowWarm(
+    {
+      press,
+      anyOpen: open,
+      picturesReady: () => {
+        const p = pictureItems();
+        return p.done >= p.total;
+      },
+      hush: () => hushWindowSounds(500),
+      thin: (on) => {
+        const cover = document.querySelector<HTMLElement>("#arrival");
+        if (cover) cover.style.opacity = on ? "0.999" : "";
+      },
+    },
+    windowWarmMode(location.search),
+  );
+}
+
+export function createFirstUseWarm(scene: Phaser.Scene, hud?: Pick<HudView, "pressShortcut" | "windowOpen">): FirstUseWarmer {
   const off = typeof location !== "undefined" && firstWarmOff(location.search);
   const mode = typeof location !== "undefined" ? firstWarmMode(location.search) : "pairs";
+  // (G18.80 รอบ 3) ?warmjobs=2 = งานเล็กแบบเดียวกันสองชิ้นต่อเฟรม (ไว้วัดเทียบก่อนเปิดเป็นค่าเริ่ม)
+  const frameJobs = typeof location !== "undefined" ? warmFrameJobs(location.search) : WARM_FRAME_JOBS;
   const queue = new WarmQueue<WarmStage>();
   let active = false;
   let img: WorldImages | undefined;
-  if (import.meta.env?.DEV) Object.assign(globalThis, { __upclassFirstUse: { stat: queue.stat, items: () => queue.items(), off, mode } });
+  const win = off ? undefined : windowWarm(hud);
+  if (import.meta.env?.DEV) Object.assign(globalThis, { __upclassFirstUse: { stat: queue.stat, items: () => queue.items(), off, mode, frameJobs, win } });
   const worldCanvas = (): HTMLCanvasElement | null => {
     const host = scene.game.canvas?.parentElement ?? document;
     return host.querySelector<HTMLCanvasElement>("canvas.art-world");
   };
   const onPostRender = (): void => {
+    win?.frame(active);
     if (!active || queue.pending() === 0) return;
     const cv = worldCanvas();
     if (!cv || !cv.width || !cv.height) return;
@@ -420,7 +556,7 @@ export function createFirstUseWarm(scene: Phaser.Scene): FirstUseWarmer {
     ctx.save();
     ctx.setTransform(s, 0, 0, s, cv.width / 2, cv.height / 2);
     try {
-      queue.step({ ctx, now: performance.now() / 1000 }, () => performance.now());
+      queue.step({ ctx, now: performance.now() / 1000 }, () => performance.now(), WARM_FRAME_MS, frameJobs);
     } finally {
       ctx.restore();
     }
@@ -434,6 +570,7 @@ export function createFirstUseWarm(scene: Phaser.Scene): FirstUseWarmer {
     plan({ jobId, monsterTypes }) {
       if (off) return;
       const cls = warmClassOf(jobId);
+      win?.plan(cls);
       const newClass = cls !== undefined && !seenClasses.has(cls);
       const newTypes = warmMonsterTypes(monsterTypes).filter((t) => !seenTypes.has(t));
       if (!newClass && newTypes.length === 0 && planned) return;
@@ -448,12 +585,18 @@ export function createFirstUseWarm(scene: Phaser.Scene): FirstUseWarmer {
         console.warn("[first-use-warm] วางแผนไม่ได้", err);
       }
     },
-    items: () => (off ? { done: 0, total: 0 } : queue.items()),
+    items: () => {
+      if (off) return { done: 0, total: 0 };
+      const a = queue.items();
+      const b = win?.items() ?? { done: 0, total: 0 };
+      return { done: a.done + b.done, total: a.total + b.total };
+    },
     setActive(on) {
       active = on && !off;
     },
     destroy() {
       active = false;
+      win?.frame(false);
       scene.game.events.off(POST_RENDER, onPostRender);
     },
   };

@@ -11,6 +11,7 @@ import {
   NEAR,
   placeFor,
   SFX_FILES,
+  SFX_FILES_ALL,
   SFX_POOLS,
   SfxBank,
   SfxLoadGate,
@@ -20,11 +21,13 @@ import {
 const SFX_DIR = fileURLToPath(new URL("../public/audio/sfx/", import.meta.url));
 
 test("ทุกไฟล์ในชุดเสียงมีอยู่จริง และไม่มีไฟล์ค้างที่เกมไม่ใช้", () => {
-  for (const id of SFX_FILES) assert.ok(existsSync(`${SFX_DIR}${id}.mp3`), `ไม่มีไฟล์ ${id}.mp3`);
+  // (G5.87) SFX_FILES_ALL = รวมชุดมือใหม่ A และ B ที่รอเจ้าของเลือก · SFX_FILES = ที่โหลดจริง
+  for (const id of SFX_FILES_ALL) assert.ok(existsSync(`${SFX_DIR}${id}.mp3`), `ไม่มีไฟล์ ${id}.mp3`);
+  for (const id of SFX_FILES) assert.ok(SFX_FILES_ALL.includes(id), id);
   const onDisk = readdirSync(SFX_DIR)
     .filter((f) => f.endsWith(".mp3"))
     .map((f) => f.slice(0, -4));
-  assert.deepEqual(onDisk.filter((id) => !SFX_FILES.includes(id)), []);
+  assert.deepEqual(onDisk.filter((id) => !SFX_FILES_ALL.includes(id)), []);
 });
 
 test("sfxFor: เหตุการณ์หลักไปชุดเสียงที่แชมป์เลือก", () => {

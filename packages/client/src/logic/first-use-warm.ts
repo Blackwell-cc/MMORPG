@@ -19,6 +19,11 @@ export interface WarmJob<T> {
   key: string;
   /** ของที่งานต้องใช้พร้อมแล้วหรือยัง · ไม่มี = พร้อมเสมอ */
   ready?: () => boolean;
+  /**
+   * (G18.80 รอบ 3) แบบรอบวาด: งานที่ทำในเฟรมเดียวกันต้องเป็นแบบเดียวกัน (ไม่ใส่ = "normal")
+   * "plain" ล้างแคนวาสก่อน (รอบวาดแรก) ถ้ามีงานแบบอื่นก่อนหน้าในเฟรม การล้างจะทิ้งงานนั้นไป · "alone" = เฟรมละชิ้นเสมอ
+   */
+  pass?: "plain" | "normal" | "alone";
   run: (stage: T) => void;
 }
 
@@ -76,15 +81,18 @@ export class WarmQueue<T> {
   }
 
   /**
+   * (G18.80 รอบ 3) ชิ้นที่สองขึ้นไปในเฟรมต้องเป็นแบบรอบวาดเดียวกับชิ้นแรก (ข้ามชิ้นอื่นไว้เฟรมหน้า ลำดับเดิม)
    * ทำงานที่พร้อมตามลำดับ ไม่เกิน maxJobs ชิ้นและไม่เกิน budgetMs (ทำอย่างน้อย 1 ชิ้นถ้ามีที่พร้อม)
    * clock = เวลา ms (performance.now) · คืนจำนวนชิ้นที่ทำ
    */
   step(stage: T, clock: () => number, budgetMs = WARM_FRAME_MS, maxJobs = WARM_FRAME_JOBS): number {
     const t0 = clock();
     let ran = 0;
+    let pass: string | undefined;
     for (const row of this.rows) {
       if (ran >= maxJobs || (ran > 0 && clock() - t0 >= budgetMs)) break;
-      if (row.done || !this.isReady(row)) continue;
+      if (row.done || (ran > 0 && (pass === "alone" || (row.job.pass ?? "normal") !== pass)) || !this.isReady(row)) continue;
+      pass = row.job.pass ?? "normal";
       const s0 = clock();
       try {
         row.job.run(stage);
@@ -151,6 +159,11 @@ export function firstWarmOff(search: string): boolean {
  *   เฟรมที่ตัดรอบด้วยจุด blur จึงได้แบบไม่มี MSAA (D16 x1) แทนแบบ x4 ที่เกมใช้
  * - single (?firstwarm=single): แบบเดิมก่อน G18.80 (งานเดิมอย่างเดียว)
  */
+/** (G18.80 รอบ 3) ?warmjobs=2 = งานต่อเฟรมสูงสุด 2 (1–3 · อื่น = ค่าเริ่ม WARM_FRAME_JOBS) */
+export function warmFrameJobs(search: string): number {
+  const n = Number(new URLSearchParams(search).get("warmjobs"));
+  return Number.isInteger(n) && n >= 1 && n <= 3 ? n : WARM_FRAME_JOBS;
+}
 export type WarmMode = "joined" | "pairs" | "single";
 export function firstWarmMode(search: string): WarmMode {
   const v = new URLSearchParams(search).get("firstwarm");
