@@ -19,6 +19,8 @@ import { drawRain } from "./archer-rain.ts";
 import { FireArt, fireFlight, fireDraw, type FireContact } from "./archer-fire.ts";
 import { UNIT } from "./units.ts";
 import { isNullCanvas } from "./null-canvas.ts";
+import { drawFiltered } from "./filter-plate.ts";
+import { BODY_REACH } from "./player-reach.ts";
 
 import archer from "../../../../../previews/archer-stills-v1/a.png?url";
 import hunter from "../../../../../previews/archer-a-rig/hunter.png?url";
@@ -348,7 +350,7 @@ export class ArcherArt {
       c.save(); c.scale(1/UNIT,1/UNIT); fireOrbit(c,b.burstMs,calm,false,b.burstRank); c.restore();
     }
     if (!alive) { c.rotate(-side*1.13); c.globalAlpha *= .68; }
-    if (!calm && p.hurt && now-p.hurt.time < .1) c.filter="brightness(1.45)";
+    const flash = !calm && p.hurt && now-p.hurt.time < .1 ? "brightness(1.45)" : undefined;
     art.tailor ??= prepare(art,"forest");
     const outfit03 = noviceLayers(outfitLayers(img,p.rigBits,p.look.head?.key),p.rigBits,p.starterOutfit);
     const images = { ...art, customHead:fittedHead(p.look.head, outfit03, "hood"), face:img.idle, parts:img.rig, shield:img.wolfShield, shadow:img.shadow, outfit03 };
@@ -363,6 +365,9 @@ export class ArcherArt {
       return;
     }
     const pose = posed();
+    // (G18.93) แสงขาวตอนโดนผ่านแผ่นรอง (filter-plate.ts): กรอบ = BODY_REACH รอบเท้า · ระหว่างร่าย = ทั้งแคนวาส (ภาพในมือเอื้อมไกล)
+    const box = b.cast ? undefined : { left: -BODY_REACH.side, right: BODY_REACH.side, top: -BODY_REACH.up, bottom: BODY_REACH.down };
+    drawFiltered(c, flash, box, (c) => {
     if (b.cast && hasMain(p.rigBits)) {
       if (ms>=free) b.cast.angle=pose.elevation;
       player(c,images,{pose,gear:kit,k,side});
@@ -384,6 +389,7 @@ export class ArcherArt {
     if (orbit) {
       c.save(); c.scale(1/UNIT,1/UNIT); fireOrbit(c,b.burstMs,calm,true,b.burstRank); c.restore();
     }
+    });
     c.restore();
   }
 

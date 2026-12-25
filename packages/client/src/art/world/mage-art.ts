@@ -15,6 +15,8 @@ import { warriorKit } from "./warrior-kit.ts";
 import { evaluate } from "./codex/warrior-v99g/warrior-rig-v99b/motion.mjs";
 import { UNIT } from "./units.ts";
 import { isNullCanvas } from "./null-canvas.ts";
+import { drawFiltered } from "./filter-plate.ts";
+import { BODY_REACH } from "./player-reach.ts";
 import { draw, skeleton, scale, charge, bolt, impact, arrive, destination } from "./codex/mage/mage.mjs";
 
 import idle from "../../../playtest/mage-03.png?url";
@@ -185,12 +187,15 @@ export class MageArt {
     ctx.save();
     ctx.translate(p.x,p.y);
     if (!alive) { ctx.rotate(-side*1.13); ctx.globalAlpha *= .68; }
-    if (!calm && p.hurt && now-p.hurt.time < .1) ctx.filter = "brightness(1.45)";
+    const flash = !calm && p.hurt && now-p.hurt.time < .1 ? "brightness(1.45)" : undefined;
+    // (G18.93) แสงขาวตอนโดนผ่านแผ่นรอง (filter-plate.ts): กรอบ = BODY_REACH รอบเท้า · ระหว่างร่าย = ทั้งแคนวาส (ภาพในมือเอื้อมไกล)
+    const box = body.cast ? undefined : { left: -BODY_REACH.side, right: BODY_REACH.side, top: -BODY_REACH.up, bottom: BODY_REACH.down };
     if (!this.art) {
-      if (this.stand?.complete && this.stand.naturalWidth) {
-        ctx.scale(side*scale/UNIT,scale/UNIT);
-        ctx.drawImage(this.stand,-204,-507);
-      }
+      const stand = this.stand;
+      if (stand?.complete && stand.naturalWidth) drawFiltered(ctx, flash, box, (c) => {
+        c.scale(side*scale/UNIT,scale/UNIT);
+        c.drawImage(stand,-204,-507);
+      });
       ctx.restore();
       return;
     }
@@ -218,6 +223,7 @@ export class MageArt {
     const r = body.cast ? castPose(ms) : studio.rig(kit,{walk:moving,ms:now*1000,distance:body.walked});
 
     if (outfit03?.book) hug(r);
+    drawFiltered(ctx, flash, box, (ctx) => {
     studio.actor(ctx,{...layers,outfit03,customHead,face:img.idle,parts:img.rig,shield:img.wolfShield,shadow:img.shadow},
       "mage",kit,0,0,scale/UNIT,side,true,{pose:r});
     if (alive && hasMain(p.rigBits) && p.forgeLevel >= 7) {
@@ -234,6 +240,7 @@ export class MageArt {
       charge(ctx,r,ms,calm);
       castTip();
     }
+    });
     ctx.restore();
   }
 

@@ -183,3 +183,14 @@ test("world.ts: ล้ม เลือดหมด สะดุ้ง ผ่า�
   assert.match(body, /if \(!CALM\) filter = hurtAge < 0\.038/);
   assert.match(body, /reachOf\(\{ self: false,/);
 });
+
+test("archer-art.ts mage-art.ts: แสงขาวตอนโดนผ่านแผ่นรอง หลังทางออก canvas เปล่า (ทางนั้นไม่เปิดแผ่น) · ไม่ตั้ง filter ครอบตัวแล้ว", () => {
+  for (const file of ["archer-art.ts", "mage-art.ts"]) {
+    const src = readFileSync(new URL(`../src/art/world/${file}`, import.meta.url), "utf8");
+    assert.doesNotMatch(src, /\.filter\s*=\s*"brightness\(1\.45\)"/, file);
+    assert.match(src, /const flash = !calm && p\.hurt && now-p\.hurt\.time < \.1 \? "brightness\(1\.45\)" : undefined;/, file);
+    const nul = src.indexOf("if (isNullCanvas(");
+    const plate = src.indexOf("drawFiltered(", src.indexOf("const r = body.cast") >= 0 ? src.indexOf("const r = body.cast") : src.indexOf("const pose = posed();"));
+    assert.ok(nul > 0 && plate > nul, file + ": drawFiltered ของตัวอยู่หลังทางออก canvas เปล่า");
+  }
+});
