@@ -2,7 +2,7 @@
 // - แตะตัวกล่อง = เปิดสมุดเควสเหมือนเดิม · กดปุ่มในกล่อง = นำทาง/คุย/หยุดนำทาง ของเควสนั้นเท่านั้น
 // - ปุ่มกล่องกับปุ่มนำทางเป็นพี่น้องกัน (ปุ่มซ้อนในปุ่มไม่ได้) ปุ่มนำทางลอยมุมขวาบน ชื่อเควสเว้นที่ให้ (.has-go)
 // - ทั้งสองปุ่มกันคลิกไม่ให้ทะลุไปเดิน/ตีในเกม · ใช้กรอบ ไอคอน และสีปุ่มเดิมของ HUD (v71) ไม่มีภาพใหม่
-import { partText } from "../../logic/quest-box.ts";
+import { nameRuns, partText } from "../../logic/quest-box.ts";
 import { TH } from "../../logic/text-th.ts";
 import type { QuestLine } from "../../view/renderer.ts";
 import { QUEST_UI, questArt } from "../ui/v71-art.ts";
@@ -64,7 +64,12 @@ export function questBox(q: QuestLine, index: number, act: QuestBoxActions): HTM
   }
   el("span", "", title).textContent = q.title;
   if (q.about) {
-    el("p", "ahud-quest-about", card).textContent = q.about;
+    // ชื่อคน มอน และที่ไม่ถูกตัดกลางบรรทัด
+    const about = el("p", "ahud-quest-about", card);
+    for (const r of nameRuns(q.about)) {
+      if (r.keep) el("span", "keep", about).textContent = r.text;
+      else about.append(r.text);
+    }
     if (q.parts?.length) {
       const row = el("div", "ahud-quest-parts", card);
       for (const p of q.parts) {

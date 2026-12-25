@@ -11,6 +11,8 @@ export const QUEST_FIT = {
   short: 58,
   /** กล่องแบบเดิม (ภารกิจจาก S2C.quest: ชื่อ + เป้าหมาย) = min-height ของ .ahud-tracker */
   plain: 75,
+  /** กล่องแบบเดิมเมื่อที่ไม่พอ: ไม่ยืดถึง min-height (.short) */
+  plainShort: 60,
   /** ช่องไฟระหว่างกล่อง (.ahud-quests gap) */
   gap: 8,
   /** ช่องไฟใต้มินิแมป (.ahud-rail gap) */
@@ -36,7 +38,7 @@ export function questRoom(width: number, height: number, percent: number): numbe
 /** ความสูงรวมของกล่องทั้งหมด (หน่วย HUD) · short[i] = กล่องนั้นซ่อนข้อความยาว */
 export function questHeight(boxes: readonly QuestFitBox[], short: readonly boolean[]): number {
   let h = Math.max(0, boxes.length - 1) * QUEST_FIT.gap;
-  boxes.forEach((b, i) => (h += !b.about ? QUEST_FIT.plain : short[i] ? QUEST_FIT.short : QUEST_FIT.full));
+  boxes.forEach((b, i) => (h += b.about ? (short[i] ? QUEST_FIT.short : QUEST_FIT.full) : short[i] ? QUEST_FIT.plainShort : QUEST_FIT.plain));
   return h;
 }
 
@@ -46,7 +48,7 @@ export function questShort(boxes: readonly QuestFitBox[], room: number): boolean
   const order = [...boxes.keys()].reverse().sort((a, b) => Number(boxes[a]!.walking) - Number(boxes[b]!.walking));
   for (const i of order) {
     if (questHeight(boxes, short) <= room) break;
-    if (boxes[i]!.about) short[i] = true;
+    short[i] = true;
   }
   return short;
 }

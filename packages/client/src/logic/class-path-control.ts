@@ -10,7 +10,7 @@ import type { QuestGuide, QuestLine } from "../view/renderer.ts";
 
 export const CLASS_PATH_LINE_ID = "class-path";
 /** (G10.68) ข้อความกรอบเควสเลือกเส้นทางอาชีพ คงเดิมทั้งเควส */
-export const CLASS_PATH_ABOUT = "ไปคุยกับครูนาเดียที่ลานฝึกในเมือง แล้วเลือกอาชีพแรกในหน้าเส้นทางอาชีพ";
+export const CLASS_PATH_ABOUT = "ไปคุยกับครูนาเดียที่ลานฝึกในเมือง แล้วเลือกอาชีพแรก เพื่อใช้สกิลของอาชีพนั้น";
 
 export interface ClassPathHost {
   jobId(): string | undefined;

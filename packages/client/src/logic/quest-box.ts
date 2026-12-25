@@ -8,13 +8,15 @@ import { MAIN_QUEST_DATA, MAIN_QUEST_GOALS, mainQuestPoint, type MainQuestView }
 import { TUTORIAL_GOALS, TUTORIAL_TARGETS, type TutorialStepId } from "@upclass/shared/data/tutorial.ts";
 import type { TutorialEvent, TutorialTarget } from "../net/tutorial-protocol.ts";
 import type { QuestPart } from "../view/renderer.ts";
+import { TH } from "./text-th.ts";
+import { TUTORIAL_TEXT } from "./tutorial.ts";
 
 /** ชื่อเล่นของคน (ป้ายเต็มคือ "มีนา · เจ้าหน้าที่กิลด์") */
 const shortName = (label: string) => label.split(" · ")[0]!;
 
 // ---------- บทสอน (เควสแรกของมีนา) ----------
 
-export const TUTORIAL_ABOUT = "ล่าสไลม์ใบไม้ในทุ่งใบอ่อน เก็บเยลลี่ไปขายโทบี้ที่ตลาดกลาง แล้วส่งมีนาหน้ากิลด์ รับยา";
+export const TUTORIAL_ABOUT = "ล่าสไลม์ใบไม้ในทุ่งใบอ่อน ขายเยลลี่ให้โทบี้ที่ตลาดกลาง แล้วหามีนาหน้ากิลด์ รับยาและเงิน";
 
 /**
  * ยอดของบทสอนที่เซิร์ฟเวอร์บอกมาแล้วในรอบนี้ (แสดงผลอย่างเดียว ไม่บันทึก)
@@ -120,28 +122,43 @@ export function tutorialWalkTarget(e: TutorialEvent, t: TutorialTally): Tutorial
   return shown === e.step ? e.target : TUTORIAL_TARGETS[shown];
 }
 
+/** คำแนะนำบนจอของขั้นเดินที่รวมกับงานถัดไปแล้ว */
+const WALK_HINT: Readonly<Partial<Record<TutorialStepId, string>>> = {
+  "hunt-slime": "เดินเข้าวงแสงที่ประตูทิศเหนือไปทุ่งใบอ่อน แล้วคลิกซ้ายที่สไลม์เพื่อโจมตี",
+  "sell-loot": "ได้ของครบแล้ว เดินผ่านประตูเดิมกลับเมือง ไปขายเยลลี่ให้โทบี้ที่ตลาดกลาง",
+};
+
+/**
+ * (G10.68) คำแนะนำบนจอเมื่อขั้นของเซิร์ฟเวอร์เปลี่ยน · shown = งานจริงที่คำแนะนำนี้พูดถึง
+ * ฉากไม่ขึ้นประกาศซ้ำเมื่อ shown เท่าเดิม: เดินถึงทุ่งหรือถึงเมืองแล้วไม่มีข้อความใหม่
+ */
+export function tutorialHint(step: TutorialStepId, t: TutorialTally): { shown: TutorialStepId; text: string } {
+  const shown = tutorialShownStep(step, t);
+  return { shown, text: (shown !== step && WALK_HINT[shown]) || TUTORIAL_TEXT[shown].hint };
+}
+
 // ---------- เควสหลักตอน 2–6 ----------
 
 /** ข้อความกรอบเควสของแต่ละตอน · ส่วน = ชื่อสั้นของเป้าหมายแต่ละข้อ (key ตามข้อมูลเควส) */
 export const STORY_TEXT: Readonly<Record<string, { about: string; parts: Readonly<Record<string, string>> }>> = {
   "main-return-02": {
-    about: "มีนาให้ล่าเห็ดปุ๊กปิ๊ก Lv 2–3 ในทุ่ง แล้วถามไคข้างกิลด์ว่าทางลัดกลับเมืองใช้ได้ไหม",
+    about: "มีนาให้ล่าเห็ดปุ๊กปิ๊ก Lv 2–3 ในทุ่งใบอ่อน แล้วถามไคข้างกิลด์ว่าทางลัดกลับเมืองใช้ได้ไหม",
     parts: { hunt: "เห็ด", "hear-return-route": "คุยไค" },
   },
   "main-return-03": {
-    about: "ลูน่าหน้ากิลด์ให้ล่ากระต่ายใบอ่อน Lv 4–5 แล้วดูป้ายเก่าในทุ่งว่าตรงกับในสมุดไหม",
+    about: "ลูน่าให้ล่ากระต่ายใบอ่อน Lv 4–5 ในทุ่งใบอ่อน แล้วดูป้ายเก่าแถวนั้นว่าตรงกับแผนที่ในสมุดไหม",
     parts: { hunt: "กระต่าย", "inspect-front": "ป้ายเก่า" },
   },
   "main-return-04": {
-    about: "มีนาให้ล่าปูหินลำธาร Lv 6–7 อ่านหลังป้ายเก่าในทุ่ง แล้วลองทางอ้อมว่ากลับเมืองได้ไหม",
+    about: "มีนาให้ล่าปูหินลำธาร Lv 6–7 ในทุ่งใบอ่อน อ่านหลังป้ายเก่า แล้วดูทางอ้อมว่ากลับเมืองได้ไหม",
     parts: { hunt: "ปู", "inspect-back": "หลังป้าย", "survey-return": "ทางอ้อม" },
   },
   "main-return-05": {
-    about: "มีนาให้ล่าด้วงลูกโอ๊ก Lv 8 ในทุ่ง แล้วเทียบต้นฉบับรายงานที่กิลด์ เพื่อแก้ประกาศให้ครบ",
+    about: "มีนาให้ล่าด้วงลูกโอ๊ก Lv 8 ในทุ่งใบอ่อน แล้วเทียบต้นฉบับรายงานที่กิลด์ จะได้แก้ให้ครบ",
     parts: { hunt: "ด้วง", "compare-report": "เทียบรายงาน" },
   },
   "main-return-06": {
-    about: "มีนาให้ล่ากอบลินฝึกหัด Lv 9 ท้ายทางในทุ่ง แล้วดูรายงานฉบับใหม่ด้วยกันที่กิลด์",
+    about: "มีนาให้ล่ากอบลินฝึกหัด Lv 9 ในทุ่งใบอ่อน แล้วดูรายงานฉบับใหม่ที่กิลด์ว่าตรงกับที่เห็นไหม",
     parts: { hunt: "กอบลิน", "review-report": "ดูรายงาน" },
   },
 };
@@ -169,7 +186,7 @@ export function storyAbout(questId: string): string {
 export function storyParts(view: MainQuestView): QuestPart[] {
   const q = storyData(view.questId);
   if (!q || view.status === "locked" || view.status === "complete") return [];
-  if (view.status === "available") return [{ label: `รับเควสกับ${shortName(view.npc.label)}`, done: false, now: true }];
+  if (view.status === "available") return [{ label: `รับเควสกับ${shortName(view.npc.label)}หน้ากิลด์`, done: false, now: true }];
   const names = STORY_TEXT[view.questId]?.parts ?? {};
   const at = view.status === "ready" ? q.objectives.length : q.objectives.findIndex((o) => o.key === view.objective?.key);
   const parts: QuestPart[] = q.objectives.map((o, i): QuestPart => {
@@ -183,8 +200,23 @@ export function storyParts(view: MainQuestView): QuestPart[] {
     }
     return base;
   });
-  parts.push({ label: `ส่ง${shortName(mainQuestPoint(q.submitTo).label)}`, done: false, ...(view.status === "ready" ? { now: true as const } : {}) });
+  // มีนากับลูน่ายืนหน้ากิลด์ทั้งคู่ (เทสต์ quest-boxes ตรวจตำแหน่งใน npcs.ts)
+  parts.push({ label: `ส่ง${shortName(mainQuestPoint(q.submitTo).label)}หน้ากิลด์`, done: false, ...(view.status === "ready" ? { now: true as const } : {}) });
   return parts;
+}
+
+// ---------- ชื่อที่ห้ามตัดกลางบรรทัด ----------
+
+/** ภาษาไทยไม่มีช่องว่างระหว่างคำ เบราว์เซอร์จึงตัดบรรทัดกลางชื่อได้ (ครูนา|เดีย ตลาด|กลาง) · ชื่อคน มอน และที่ต้องอยู่บรรทัดเดียว */
+const KEEP_NAMES: readonly string[] = [
+  "ครูนาเดีย", "มีนา", "ลูน่า", "โทบี้", "สไลม์ใบไม้", "เห็ดปุ๊กปิ๊ก", "กระต่ายใบอ่อน", "ปูหินลำธาร", "ด้วงลูกโอ๊ก", "กอบลินฝึกหัด",
+  "ตลาดกลาง", "ลานฝึก", "ป้ายเก่า", "ทางอ้อม", "ทางลัด", "“เลือกอาชีพ”", ...Object.values(TH.mapNames),
+];
+const KEEP = new RegExp(`(${[...KEEP_NAMES].sort((a, b) => b.length - a.length).join("|")}|\\(?Lv \\d+(?:–\\d+)?\\)?)`);
+
+/** ตัดข้อความเป็นท่อน · keep = ห้ามตัดกลางท่อนนี้ (ต่อกันแล้วได้ข้อความเดิมทุกตัวอักษร) */
+export function nameRuns(text: string): { text: string; keep: boolean }[] {
+  return text.split(KEEP).map((s, i) => ({ text: s, keep: i % 2 === 1 })).filter((r) => r.text !== "");
 }
 
 // ---------- ข้อความในแถวล่าง ----------

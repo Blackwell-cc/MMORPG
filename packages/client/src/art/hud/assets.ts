@@ -161,7 +161,9 @@ function hudCss(): string {
 .ahud-qbox.has-go .ahud-tracker-title{padding-right:88px}
 .ahud-qbox.walking .ahud-tracker{filter:drop-shadow(0 0 2px #ffe7a0) drop-shadow(0 0 5px #f0b43c) drop-shadow(0 4px 5px #11282266)}
 .ahud-quest-about{margin:0;font:500 13px/1.3 Prompt,Tahoma,sans-serif;color:#39291f;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+.ahud-quest-about .keep{white-space:nowrap}
 .ahud-qbox.short .ahud-quest-about{display:none}
+.ahud-qbox.short .ahud-tracker{min-height:0}
 .ahud-quest-parts{display:flex;flex-wrap:wrap;align-items:center;column-gap:4px;font:500 12px/1.35 Prompt,Tahoma,sans-serif;color:#6b5442;white-space:nowrap;min-width:0}
 .ahud-quest-parts>span{display:inline-flex;align-items:center;gap:1px}
 .ahud-quest-parts>span+span::before{content:"·";margin-right:4px;color:#9a8670;font-weight:500}

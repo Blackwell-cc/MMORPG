@@ -4,12 +4,11 @@
 // G10-c6 (coord/quest-flow-v110.md): ใช้ส่วนเดิมของเกม (ตัวติดตาม ประกาศ กล่องสนทนา) ไม่มีหน้าจอ V109
 import { firstHuntOffer, type TalkAction } from "../logic/quest-offer.ts";
 import { clerkDialogue } from "../logic/quest-dialogue.ts";
-import { TUTORIAL_ABOUT, TutorialTally, tutorialParts, tutorialWalkTarget } from "../logic/quest-box.ts";
+import { TUTORIAL_ABOUT, TutorialTally, tutorialHint, tutorialParts, tutorialWalkTarget } from "../logic/quest-box.ts";
 import {
   CONFIRM_LABEL,
   isTutorialEvent,
   questMark,
-  TUTORIAL_TEXT,
   TUTORIAL_UNIT,
   tutorialQuestLine,
   TutorialFlow,
@@ -17,7 +16,7 @@ import {
   type TutorialUpdate,
 } from "../logic/tutorial.ts";
 import type { GameLink } from "../net/link.ts";
-import type { TutorialConfirmFailReason, TutorialEvent, TutorialResult, TutorialTarget } from "../net/tutorial-protocol.ts";
+import type { TutorialConfirmFailReason, TutorialEvent, TutorialResult, TutorialStepId, TutorialTarget } from "../net/tutorial-protocol.ts";
 import { TutorialFlagView } from "../ui/tutorial-flag.ts";
 import type { FlagBox } from "../logic/tutorial-flag-layout.ts";
 import type { NoticeTone, QuestLine } from "../view/renderer.ts";
@@ -80,6 +79,8 @@ export class TutorialControl {
   private readonly guideStop: TutorialGuide = { label: "หยุดนำทาง", walking: true, onPress: () => this.deps.autoWalk?.stopAutoWalk() };
   /** (G10.68) ยอดที่เซิร์ฟเวอร์บอกมาแล้วในรอบนี้ ไว้แสดงในแถวล่างของกล่องระหว่างขั้นเดิน */
   readonly tally = new TutorialTally();
+  /** (G10.68) งานที่ประกาศคำแนะนำไปแล้ว: เดินถึงทุ่งหรือถึงเมืองไม่ขึ้นข้อความใหม่ */
+  private hinted?: TutorialStepId;
 
   constructor(overlayHost: HTMLElement, private readonly deps: TutorialControlDeps) {
     this.flag = new TutorialFlagView(overlayHost, deps.headSlot);
@@ -212,9 +213,12 @@ export class TutorialControl {
       }
     }
     if (u.prompt) {
-      const text = TUTORIAL_TEXT[u.prompt].hint;
-      this.deps.notice(text, "info");
-      this.log.push({ at: performance.now(), kind: "prompt", step: u.prompt, text });
+      const { shown, text } = tutorialHint(u.prompt, this.tally);
+      if (shown !== this.hinted) {
+        this.hinted = shown;
+        this.deps.notice(text, "info");
+        this.log.push({ at: performance.now(), kind: "prompt", step: u.prompt, text });
+      }
     }
     if (u.flag) {
       this.flag.show();
