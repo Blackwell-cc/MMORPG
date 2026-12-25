@@ -91,7 +91,8 @@ test("G9.80 cont. 2 the 1.5 MB hat sheet no longer loads with the first head: so
   assert.doesNotMatch(hw, /\nimage\.src = url;/, "ไม่เริ่มตอนโหลดโมดูล");
   assert.doesNotMatch(hw, /await ready/, "หัวไม่รอแผ่นหมวก");
   assert.match(hw, /function startSheet\(\)[^{]*\{\s*if \(started\) return undefined;\s*started = true;\s*image\.src = url;/);
-  assert.match(hw, /\nwhenPicturesFree\(startSheet\);/);
+  // (G9.100) ไม่มีใครในแมพสวม = โหลดหลังจอโหลดปิด (เดิมรอภาพในจอแรกแล้วจอโหลดนับ) · มีคนสวม = world.ts hatSheetItems (town-entry-smaller.test.ts)
+  assert.match(hw, /\nafterCover\(startSheet\);/);
   // สวมหมวกจากแผ่นนี้ระหว่างรอ = เริ่มทันที ใช้หัวไม่สวมหมวกแทน (ไม่อบภาพครึ่งแผ่นลงแคช)
   assert.match(hw, /if \(item && !sheetReady\) \{\s*if \(sheetDone\) return fit\("bare"\);\s*wantSheet\(\);\s*return \(standIn \?\?= \{ \.\.\.fit\("bare"\), waiting: true \}\);/);
   assert.match(src("scenes/FieldScene.ts"), /holdBoardPicture\(!picturesFree && !this\.restOpen\);/);
