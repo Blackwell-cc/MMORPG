@@ -1,4 +1,5 @@
 import { CareerDialog, button, type CareerContext } from "./career-dialog.ts";
+import "./archer-career.css";
 import { el } from "./town-panels.ts";
 // G5.24 · V52 แบบ A และสมุด V53 แยกการดูข้อมูลออกจากการเปลี่ยนอาชีพและการใช้แต้ม
 import { SKILLS, type SkillKind } from "@upclass/shared/data/growth.ts";
@@ -35,15 +36,20 @@ interface CareerDeps extends CareerContext {
   select?(id: string): void;
 }
 
-function profile(parent: HTMLElement, job: Career) {
+function cover(parent: HTMLElement, job: Career) {
   parent.dataset.career = job.id;
-  el("div", "wc-face", parent).setAttribute("aria-hidden", "true");
+  const scene = el("div", "ac-cover", parent);
+  scene.setAttribute("aria-hidden", "true");
+  el("div", "wc-face", scene);
+}
+
+function profile(parent: HTMLElement, job: Career) {
+  cover(parent, job);
   const body = el("div", "wc-bio", parent);
   el("small", "", body).textContent = job.english.toUpperCase();
   el("h3", "", body).textContent = job.name;
   el("span", "wc-role", body).textContent = job.role;
   el("p", "", body).textContent = job.summary;
-  return body;
 }
 
 export class WarriorCareer extends CareerDialog<Career> {
@@ -72,24 +78,26 @@ export class WarriorCareer extends CareerDialog<Career> {
   protected map(focus: ClassId = "warrior") {
     this.current = undefined;
     this.title.textContent = "เส้นทางอาชีพนักรบ";
-    this.foot("เลือกดูสกิลของแต่ละอาชีพได้จากปุ่มใต้คำอธิบาย · ระดับที่ใช้เลื่อนคลาสเป็นตัวอย่าง", "กลับสู่ผังสกิล", true);
+    this.foot("เลือกตัวละครเพื่อดูสกิล · ระดับที่ใช้เลื่อนคลาสเป็นตัวอย่าง", "กลับสู่ผังสกิล", true);
     this.content.replaceChildren();
-    const map = el("div", "wc-map", this.content);
-    for (const tier of [1, 2, 3] as const) {
-      const head = el("div", "wc-tier", map);
-      head.textContent = "คลาส " + tier;
-      el("small", "", head).textContent = this.level(tier);
-    }
+    const map = el("div", "wc-map ac-map", this.content);
+    for (const tier of [1, 2, 3]) el("div", "wc-tier", map).textContent = "คลาส " + tier;
     for (const job of jobs) {
-      const card = el("article", "wc-card", map);
-      el("div", "wc-mobile-tier", card).textContent = "คลาส " + job.tier + " · " + this.level(job.tier);
-      const body = profile(card, job);
+      const card = el("article", "wc-card ac-card", map);
+      card.dataset.tier = String(job.tier);
+      cover(card, job);
+      const body = el("div", "ac-label", card);
+      const blade = job.id === "blade" || job.id === "master";
+      el("small", "", body).textContent = job.tier === 1 ? this.level(1) : blade ? "สายคมดาบ" : "สายพิทักษ์";
+      el("h3", "", body).textContent = job.name;
+      el("strong", "", body).textContent = job.english;
+      el("span", "wc-mobile-tier", body).textContent = "คลาส " + job.tier;
       const view = button(body, "ดูสกิลทั้งหมด   ›", () => this.book(job));
       view.setAttribute("aria-label", "ดูสกิลทั้งหมดของ" + job.name);
     }
     const target = map.querySelector<HTMLButtonElement>('[data-career="' + focus + '"] button')!;
     target.focus({ preventScroll: true });
-    target.scrollIntoView({block: "nearest"});
+    target.closest("article")?.scrollIntoView({ block: "nearest" });
   }
 
   private book(job: Career) {

@@ -2,9 +2,11 @@
 import { worldArtUrl } from "../art/world/assets.ts";
 
 const root = (import.meta.env?.BASE_URL ?? "/") + "art/";
+const standards = root + "warrior-career/standards.webp";
+const rampart = root + "warrior-career/rampart.webp";
 const tiles = new URL("../../../../previews/skills/live/advanced53.png", import.meta.url).href;
 /** (G5.90) ภาพของหน้านี้ โหลดล่วงหน้าตอนเควสเลือกอาชีพเปิด (ภาพตัวฐานมีอยู่แล้ว · ไอคอนในสมุดมาทีหลังสุด) */
-export const WARRIOR_CAREER_PICTURES = [root + "v109-jobs.png", tiles];
+export const WARRIOR_CAREER_PICTURES = { covers: [root + "v109-jobs.png", rampart, standards], advanced: tiles };
 export const careerStyle = `
 .wc-dialog{pointer-events:auto;max-width:98vw;max-height:98vh;padding:0;border:2px solid #d7ac61;border-radius:16px 7px;outline:4px solid #15211d;background:#f6eacf;color:#223837;font:inherit;box-shadow:0 12px 38px #0008;overscroll-behavior:contain}
 .wc-dialog::backdrop{background:#081b20a3}
@@ -34,39 +36,34 @@ export const careerStyle = `
 .wc-map{position:relative;display:grid;grid-template-columns:300px 1fr 1fr;grid-template-rows:74px 278px 278px;gap:18px 40px;padding:21px 27px 29px}
 .wc-mobile-tier{display:none}
 .wc-tier{text-align:center;border-bottom:2px solid #b59560;font-size:24px;font-weight:bold}
-.wc-tier small{display:block;font-size:17px;font-weight:500;color:#506056}
-.wc-card{position:relative;display:flex;align-items:center;gap:24px;padding-right:18px;border-radius:13px;border:2px solid #a46c45;background:#fff5df;box-shadow:0 3px #80653b33}
-.wc-card:not([data-career=warrior])::before{content:"";position:absolute;width:32px;height:3px;left:-42px;background:#966832}
-.wc-card:not([data-career=warrior])::after{content:"";position:absolute;left:-12px;border-left:10px solid #966832;border-block:6px solid transparent}
-.wc-card:is([data-career=blade],[data-career=paladin])::before{width:13px;left:-23px}
-.wc-card[data-career=warrior]::before{content:"";position:absolute;top:50%;right:-22px;width:21px;height:3px;background:#966832}
-.wc-card[data-career=warrior]::after{content:"";position:absolute;top:calc(50% - 149px);right:-24px;width:3px;height:299px;background:#966832}
-.wc-card:is([data-career=paladin],[data-career=royal]){border-color:#527793}
-.wc-face{width:207px;height:100%;flex:none;background:#153e42;display:grid;place-items:center;border-radius:11px 0 0 11px}
-.wc-face:before{content:"";width:100%;aspect-ratio:1;background:url("${root}v109-jobs.png") left top/200% 200% no-repeat;mask-image:linear-gradient(transparent,#000 7% 95%,transparent)}
-[data-career=master] .wc-face:before{background-position:right top}
-[data-career=paladin] .wc-face:before{background-position:left bottom}
-[data-career=royal] .wc-face:before{background-position:right bottom}
-[data-career=warrior] .wc-face:before{background:center/contain no-repeat url("${worldArtUrl("idle")}");mask:none}
+.wc-card,.wc-profile{--ink:#175549;--edge:#789454}
+:is(.wc-card,.wc-profile):is([data-career=blade],[data-career=master]){--ink:#90352c;--edge:#b76447}
+:is(.wc-card,.wc-profile):is([data-career=paladin],[data-career=royal]){--ink:#154884;--edge:#5883bb}
+:is(.wc-card,.wc-profile)>.ac-cover{background-image:url("${standards}");--wash:#fff0d591}
+[data-career=warrior]>.ac-cover{background-image:url("${rampart}");background-size:cover;background-position:center top;--wash:#ffefdca1}
+[data-career=master]>.ac-cover{background-position:99.75% .25%;--wash:#ffe3cab2}
+[data-career=paladin]>.ac-cover{background-position:.25% 99.75%;--wash:#e9f2ff80}
+[data-career=royal]>.ac-cover{background-position:99.75% 99.75%;--wash:#fff2d886}
+/* The 1254px atlas has four 627px cells. The royal halo starts 19px above the second row. */
+.wc-face{position:absolute;height:81%;aspect-ratio:1;left:50%;bottom:2%;transform:translateX(-50%);clip-path:inset(-3.5% 0 4%);filter:drop-shadow(0 1px 2px #75452e35)}
+.wc-face::before{content:"";position:absolute;left:0;top:0;width:200%;height:200%;background:center/contain no-repeat url("${root}v109-jobs.png");filter:url("${root}warrior-career/portrait.svg#teal")}
+:is([data-career=master],[data-career=royal]) .wc-face::before{left:-100%}
+:is([data-career=paladin],[data-career=royal]) .wc-face::before{top:-100%}
+[data-career=warrior] .wc-face{height:87.5%;bottom:-2.8%;background:center/contain no-repeat url("${worldArtUrl("idle")}");clip-path:none}
+[data-career=warrior] .wc-face::before{content:none}
 .wc-sheet h3{font-size:32px;line-height:1.35;margin:3px 0}
 .wc-bio small{font:bold 14px Georgia;letter-spacing:2px;color:#984b22}
-.wc-card:is([data-career=paladin],[data-career=royal]) small{color:#17628c}
+.wc-profile:is([data-career=paladin],[data-career=royal]) small{color:#17628c}
 .wc-role,.wc-kind{display:inline-block;font-size:15px;background:#653424;color:#ffedd1;border-radius:24px;padding:3px 14px;margin:6px 0 9px}
 :is([data-career=paladin],[data-career=royal]) .wc-role,[data-kind=active] .wc-kind{background:#155679;color:#e1f7ff}
 [data-career=warrior] .wc-role,[data-kind=buff] .wc-kind{background:#286251}
 .wc-sheet p{line-height:1.6}
-.wc-card p{min-height:59px}
-.wc-card button,.wc-filters [aria-pressed=true]{color:#312616;border:1px solid #ba8841;background:linear-gradient(#ffe7a5,#daaa54)}
-.wc-card button{margin-top:9px}
-.wc-card[data-career=warrior],.wc-profile{background:#153e42;color:#fff2d4;text-align:center}
-.wc-card[data-career=warrior]{grid-row:2/4;flex-direction:column;padding:24px;justify-content:center}
-.wc-card[data-career=warrior] .wc-face{height:auto;width:246px}
-.wc-card[data-career=warrior] small,.wc-profile small{color:#efc783}
+.wc-filters [aria-pressed=true]{color:#312616;border:1px solid #ba8841;background:linear-gradient(#ffe7a5,#daaa54)}
 .wc-directory{display:grid;grid-template-columns:370px 1fr;height:100%;gap:22px;padding:24px}
 .wc-profile,.wc-book{border:1px solid #ac8b55;border-radius:12px;overflow:hidden}
-.wc-profile{padding:17px 26px}
-.wc-profile .wc-face{width:268px;height:275px;margin:auto}
-.wc-parent{margin:22px 0 6px;padding-top:16px;border-top:1px solid #ffffff36}
+.wc-profile{padding:0 20px 12px;text-align:center;background:var(--paper);color:var(--ink);border-color:var(--edge)}
+.wc-profile>.ac-cover{width:258px;margin:auto}
+.wc-parent{margin:12px 0 4px;padding-top:10px;border-top:1px solid #a7875566}
 .wc-book{background:#fff8e7;display:flex;flex-direction:column}
 .wc-filters{display:flex;gap:10px;padding:17px;background:#eadbb9}
 .wc-entries{overflow:auto;padding:0 22px;scrollbar-color:#ad9158 #ede2c8}
@@ -80,10 +77,7 @@ export const careerStyle = `
 .wc-compact .wc-body{overflow:auto}
 .wc-compact :is(.wc-map,.wc-directory){display:flex;flex-direction:column;padding:12px;height:auto;gap:14px}
 .wc-compact :is(.wc-tier,header span){display:none}
-.wc-compact .wc-card::before,.wc-compact .wc-card::after{display:none}
 .wc-compact .wc-mobile-tier{display:block;font-size:14px}
-.wc-compact .wc-card,.wc-compact .wc-card[data-career=warrior]{flex-direction:column;text-align:center;padding:15px;gap:10px}
-.wc-compact .wc-face,.wc-compact .wc-card[data-career=warrior] .wc-face{width:172px;height:172px;border-radius:12px}
 .wc-compact :is(h2,h3){font-size:21px}
 .wc-compact :is(header,footer){padding:6px 12px;gap:10px}
 .wc-compact footer{font-size:12px}
@@ -91,20 +85,19 @@ export const careerStyle = `
 .wc-compact button{padding:6px 9px;font-size:15px}
 .wc-compact header button{font-size:28px}
 .wc-compact .wc-entries{overflow:visible;padding:0 13px}
-.wc-compact .wc-card p{min-height:0}
 .wc-compact .wc-ability>div{flex:1;min-width:130px}
 .wc-compact .wc-ability b{font-size:18px}
 .wc-compact .wc-ability p{font-size:15px}
 .wc-compact .wc-filters{padding:10px;gap:6px}
 .wc-compact .wc-profile{padding:12px}
+.wc-compact .wc-profile>.ac-cover{width:min(185px,100%)}
 .wc-compact .wc-parent{margin-top:10px;padding-top:8px}
 @media(min-width:620px) and (max-height:600px){
   .wc-compact :is(.wc-map,.wc-directory){gap:10px;padding:8px}
-  .wc-compact .wc-card,.wc-compact .wc-card[data-career=warrior],.wc-compact .wc-profile{display:grid;grid-template-columns:166px 1fr;gap:0 18px;padding:10px;text-align:left}
-  .wc-compact .wc-card .wc-face,.wc-compact .wc-card[data-career=warrior] .wc-face,.wc-compact .wc-profile .wc-face{grid-area:1/1/4/2;width:166px;height:166px}
-  .wc-compact .wc-mobile-tier,.wc-compact .wc-bio,.wc-compact .wc-profile>p,.wc-compact .wc-parent{grid-column:2}
+  .wc-compact .wc-profile{display:grid;grid-template-columns:166px 1fr;gap:0 18px;padding:10px;text-align:left}
+  .wc-compact .wc-profile>.ac-cover{grid-area:1/1/4/2;width:150px}
+  .wc-compact .wc-bio,.wc-compact .wc-profile>p,.wc-compact .wc-parent{grid-column:2}
   .wc-compact .wc-parent{border:none;padding:0;margin:0}
-  .wc-compact .wc-card button{margin-top:4px}
   .wc-compact .wc-bio p{font-size:15px}
   .wc-compact .wc-bio h3,.wc-compact .wc-bio .wc-role{margin:0 0 4px}
   .wc-compact .wc-bio small{display:none}

@@ -40,6 +40,16 @@ async function check() {
         await p.screenshot({ path: path.join(process.env.CAREER_CAPTURE, suffix + ".png") });
       }
     };
+    const fits = d => {
+      const body = d.querySelector(".wc-body");
+      return body.scrollWidth <= body.clientWidth + 1 && [...body.querySelectorAll(".ac-card")].every(card => {
+        const rect = card.getBoundingClientRect();
+        return [...card.querySelectorAll(".ac-label, .ac-cover, button")].every(node => {
+          const box = node.getBoundingClientRect();
+          return box.left >= rect.left - 1 && box.right <= rect.right + 1 && box.bottom <= rect.bottom + 1;
+        });
+      });
+    };
     const click = s => p.locator(s).click();
     await click(".skw-up");
     const plan = await p.evaluate(() => window.skills.read().plan);
@@ -48,9 +58,19 @@ async function check() {
     assert.equal(await p.locator(".wc-card").count(), 5);
     await p.evaluate(() => document.fonts.ready);
     assert.match(await p.locator(".wc-sheet header span").innerText(), /Aster.*Lv. 12.*Lv. 4/);
+    await p.locator(".wc-map").evaluate(async d => {
+      await Promise.all([...d.querySelectorAll(".ac-cover")].map(c => {
+        const bg = new Image();
+        bg.src = getComputedStyle(c).backgroundImage.slice(5,-2);
+        return bg.decode();
+      }));
+    });
+    assert.match(await p.locator('.wc-card[data-career="blade"] .wc-face').evaluate(el => getComputedStyle(el, "::before").filter), /portrait.svg#teal/);
     await capture("map");
     for (const [job, count] of Object.entries({blade:8, master:6, paladin:8, royal:6, warrior:16})) {
-      await click('[data-career="'+job+'"] button');
+      const cover = await p.locator('.wc-card[data-career="'+job+'"] .ac-cover').boundingBox();
+      await p.mouse.click(cover.x + cover.width / 2, cover.y + cover.height / 2);
+      assert.equal(await p.locator(".wc-profile").getAttribute("data-career"), job);
       assert.equal(await p.locator(".wc-icon").count(), count);
       const src = await p.locator(".wc-icon").first().evaluate(el => getComputedStyle(el).backgroundImage);
       assert.match(src, /^url/);
@@ -64,9 +84,10 @@ async function check() {
     await p.locator("[data-study]:visible button").first().click();
     assert.deepEqual(await p.evaluate(() => window.skills.read().plan), plan);
     await p.getByText("เส้นทางอาชีพ", {exact:false}).first().click();
-    for (const [width,height] of [[1280,720],[844,390],[390,844]]) {
+    for (const [width,height] of [[1366,820],[1280,720],[844,390],[390,844],[320,680]]) {
       await p.setViewportSize({width,height});
       await p.waitForTimeout(100);
+      assert.ok(await p.locator("dialog[open]").evaluate(fits), "Warrior layout at " + width);
       await capture("map-"+width);
       await click('[data-career="royal"] button');
       await capture("royal-"+width);
@@ -77,7 +98,7 @@ async function check() {
     assert.equal(await p.locator("dialog[open]").count(), 0);
     assert.deepEqual(await p.evaluate(() => window.skills.read().plan), plan);
     assert.deepEqual(errors, []);
-    console.log("Warrior career, 44 skills, filters, navigation, 4 screen sizes and pending plan passed");
+    console.log("Warrior career, 44 skills, filters, navigation, 6 screen sizes and pending plan passed");
     // Archer shares the dialog controls but only links outfits and class paths.
     await p.setViewportSize({width:1500,height:910});
     await p.evaluate(() => {
@@ -127,16 +148,7 @@ async function check() {
       await p.waitForFunction(()=>document.querySelector("dialog[open] .wc-sheet").classList.contains("wc-compact")===(Math.min((innerWidth-32)/1500,(innerHeight-32)/876)<.67));
       await capture("archer-map-"+width);
       // The branching line extends beyond the starting card. Check the actual art, labels and scrollport.
-      assert.ok(await modal.evaluate(d => {
-        const body = d.querySelector(".wc-body");
-        return body.scrollWidth <= body.clientWidth + 1 && [...body.querySelectorAll(".ac-card")].every(card => {
-          const rect = card.getBoundingClientRect();
-          return [...card.querySelectorAll(".ac-label, .ac-cover, button")].every(node => {
-            const box = node.getBoundingClientRect();
-            return box.left >= rect.left - 1 && box.right <= rect.right + 1 && box.bottom <= rect.bottom + 1;
-          });
-        });
-      }));
+      assert.ok(await modal.evaluate(fits), "Archer layout at " + width);
       await show("eclipse");await view("eclipse",["nightstalker"]);
       await capture("archer-eclipse-"+width);
       await follow("nightstalker");await view("nightstalker",["archer","eclipse"]);
@@ -162,6 +174,47 @@ async function check() {
     await p.keyboard.press("Escape");
     assert.deepEqual(errors, []);
     console.log("Archer career, both paths, 5 covers, plan, keyboard focus and 6 screen sizes passed");
+    // Use the actual Novice path picker. Do not send a class change.
+    await p.evaluate(async () => {
+      window.skills.close();
+      const { ClassPathPage } = await import("/src/ui/class-path-page.ts");
+      const { classPaths } = await import("/src/logic/class-path.ts");
+      const { WARRIOR_PATH } = await import("/src/ui/warrior-career.ts");
+      window.picker = new ClassPathPage(document.body, {
+        player: () => ({name:"Aster",level:10}),
+        growth: () => ({jobId:"novice",jobLevel:10,skillRanks:{}}),
+        paths: () => classPaths({warrior:WARRIOR_PATH}),
+        state: () => "ready",
+        choose: () => { throw Error("Class change requested while previewing"); },
+      });
+      window.picker.show();
+    });
+    await modal.locator('.cp-class[data-career="warrior"] button').click();
+    assert.match(await modal.locator('[data-career="warrior"] small').innerText(), /เปลี่ยนได้ที่ Lv/);
+    await modal.locator('[data-career="blade"] button').click();
+    assert.equal(await modal.locator(".wc-icon").count(), 8);
+    await p.keyboard.press("Escape");
+    for (const width of [1366, 390, 320]) {
+      await p.setViewportSize({width,height:820});
+      await modal.getByRole("button", {name:"เลือกอาชีพนี้"}).click();
+      const note = modal.locator("footer [role=status]");
+      assert.match(await note.innerText(), /ยืนยันเลือก นักรบ/);
+      assert.ok(await note.isVisible());
+      if (width < 700) {
+        const message = await note.boundingBox();
+        const action = await modal.locator(".wc-choose").boundingBox();
+        assert.ok(message.width > width * .8 && message.y + message.height <= action.y);
+        assert.ok(await modal.evaluate(d => d.scrollWidth <= d.clientWidth + 1));
+      }
+      await capture("choose-"+width);
+      await modal.getByRole("button", {name:"ยกเลิก"}).click();
+    }
+    await modal.getByRole("button", {name:"กลับไปเลือกอาชีพ"}).click();
+    assert.equal(await modal.locator(".cp-class").count(), 3);
+    await p.keyboard.press("Escape");
+    assert.equal(await modal.count(), 0);
+    assert.deepEqual(errors, []);
+    console.log("Novice path, Warrior book, confirmation, cancel and return passed");
   } finally {
     await browser.close();
     await vite.close();

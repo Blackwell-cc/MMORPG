@@ -42,10 +42,10 @@ let warm: HTMLImageElement[] | undefined;
 export function warmClassPath(): void {
   if (warm) return;
   const kept: HTMLImageElement[] = (warm = []);
-  const [heroes, advanced] = WARRIOR_CAREER_PICTURES;
+  const { covers, advanced } = WARRIOR_CAREER_PICTURES;
   const icons = SKILLS.filter((s) => s.id.startsWith("warrior.")).map((s) => skillArt(s.id)!);
   // การ์ดก่อน · ไอคอนในสมุดสกิล (ต้องกดอีกชั้น) ท้ายสุด
-  for (const url of [PORTRAIT.warrior!, heroes!, ...ARCHER_CAREER_PICTURES, ...icons, advanced!]) {
+  for (const url of [PORTRAIT.warrior!, ...covers, ...ARCHER_CAREER_PICTURES, ...icons, advanced]) {
     afterCover(() => {
       const img = new Image();
       kept.push(img);
