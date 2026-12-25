@@ -94,6 +94,38 @@ let ready = false;
 // (G9.80 ต่อ 2) ภาพอื่นที่รอกติกาเดียวกัน (แผ่นหมวก headwear.png): ปล่อยพร้อมกรอบนี้
 let free = false;
 const waiting: (() => unknown)[] = [];
+// (G9.100 แชมป์ ทีม E · หัวหน้าสั่ง 25 ธ.ค. 2026) ของที่ไม่มีใครบนจอใช้ระหว่างจอโหลด (แผ่นหมวก 1.5 MB เมื่อไม่มีใครในแมพสวมหมวกฝึก): จอโหลดไม่รอ
+// วัดที่ 5 Mbit (route5 ของ G): แผ่นหมวกเริ่มที่วินาทีที่ 58 ในคิวที่จอโหลดนับ · จอปิดที่ 89.8 วินาที
+// ตอนนี้เริ่มเมื่อจอโหลดปิดและภาพที่ปล่อยแล้วไหลได้ · จอเปลี่ยนแมพขึ้น = งานที่ยังไม่จบกลับมารอที่นี่ (ไม่นับในจอเหมือนกัน)
+const later: (() => unknown)[] = [];
+/** จอโหลด (จอแรกหรือจอเปลี่ยนแมพ) ขึ้นอยู่ (FieldScene setCoverUp) · เปิดเกม = ขึ้น */
+let coverUp = true;
+
+/**
+ * (G9.100) เริ่ม start หลังจอโหลดปิด ไม่นับใน pictureItems · จอปิดแล้วและปล่อยแล้ว = เข้าคิวทันที
+ * ใช้กับภาพที่ไม่มีใครบนจอใช้ · ใครต้องใช้ภาพนั้นก่อน (คนสวมหมวก) เรียกเริ่มเองเหมือน whenPicturesFree
+ */
+export function afterCover(start: () => unknown): void {
+  if (!coverUp && free) queueJob({ run: start, late: true });
+  else later.push(start);
+}
+
+/** (G9.100) FieldScene ทุกเฟรม: จอโหลดขึ้นอยู่ · ปิด = ของที่รอหลังจอโหลดเข้าคิว (ต่อจากภาพที่ปล่อยไปแล้ว) */
+export function setCoverUp(on: boolean): void {
+  coverUp = on;
+  flushLater();
+}
+
+function flushLater(): void {
+  if (coverUp || !free || later.length === 0) return;
+  for (const start of later.splice(0)) line.push({ run: start, late: true });
+  pumpLine();
+}
+
+/** (G9.100) งานที่รอหลังจอโหลด (ไว้ตรวจ) */
+export function afterCoverJobs(): number {
+  return later.length + line.filter((j) => j.late).length;
+}
 
 /**
  * (G9.80 ต่อ 2 · หัวหน้าสั่ง) เริ่ม start เมื่อภาพในจอแรกและรอบจอครบ (FieldScene ปล่อย holdBoardPicture) หรือทันทีถ้าปล่อยแล้ว
@@ -130,7 +162,8 @@ let holding = true;
 export const LINE_SLOTS = 2;
 /** ไฟล์ในจอของแมพรอติดกันนานเท่านี้ (ms): ภาพที่รอได้ 1 ช่อง */
 export const LINE_STARVE_MS = 4000;
-type Job = { img?: HTMLImageElement; url?: string; run?: () => unknown; task?: true; board?: true };
+/** late = (G9.100) งานหลังจอโหลด (afterCover): กลับมารอ = ไป later ไม่ใช่ waiting */
+type Job = { img?: HTMLImageElement; url?: string; run?: () => unknown; task?: true; board?: true; late?: true };
 const line: Job[] = [];
 let running = 0;
 /** รอบของคิว: กลับมารอ (pause) = งานที่ค้างจากรอบก่อนไม่นับช่องแล้ว */
@@ -412,6 +445,7 @@ function pause(): void {
   const tasks: Job[] = [];
   for (const job of line.splice(0)) {
     if (job.task) tasks.push(job);
+    else if (job.late && job.run) later.push(job.run);
     else if (job.img && job.url !== undefined) held.set(job.img, job.url);
     else if (job.run) waiting.push(job.run);
   }
@@ -486,6 +520,7 @@ function release(): void {
   if (!image) line.push({ board: true });
   startShown();
   pumpLine();
+  flushLater();
 }
 let installed = false;
 
