@@ -83,10 +83,16 @@ interface Baked {
   s: number;
 }
 const baked = new Map<string, Baked>();
+/** (G9.92 · แชมป์ ทีม G 25 ธ.ค. 2026) ตัวนับไว้ตรวจว่าภาพอบพอไหม: สร้างใหม่ ใช้ซ้ำ ทิ้งเพราะเต็ม (เครื่องมือวัดอ่านผ่าน world.ts __upclassBakes) */
+const bakeCount = { made: 0, hits: 0, evicted: 0 };
+export function bakeStats(): { made: number; hits: number; evicted: number; kept: number; limit: number } {
+  return { ...bakeCount, kept: baked.size, limit: BAKE_LIMIT };
+}
 function bakePose(look: YoungleafLook, frame: HTMLCanvasElement, state: "idle" | "move", phase: number, k: number): Baked | undefined {
   const key = `${look.key}|${state}|${phase}`;
   const hit = baked.get(key);
   if (hit) {
+    bakeCount.hits++;
     baked.delete(key);
     baked.set(key, hit);
     return hit;
@@ -111,8 +117,12 @@ function bakePose(look: YoungleafLook, frame: HTMLCanvasElement, state: "idle" |
   c.translate(-ox, -oy);
   RIGS[look.family](c, frame, look.key, state, phase / BAKE_PHASES);
   const out = { canvas, ox, oy, s };
+  bakeCount.made++;
   baked.set(key, out);
-  if (baked.size > BAKE_LIMIT) baked.delete(baked.keys().next().value!);
+  if (baked.size > BAKE_LIMIT) {
+    bakeCount.evicted++;
+    baked.delete(baked.keys().next().value!);
+  }
   return out;
 }
 

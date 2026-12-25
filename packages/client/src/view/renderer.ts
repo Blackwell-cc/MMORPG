@@ -220,6 +220,8 @@ export interface WorldRenderer {
   mapRestItems?(): { done: number; total: number };
   /** (G9.80 ต่อ 4) ได้ตั๋วย้ายแมพแล้ว ห้องใหม่ยังไม่มา: ภาพของแมพเดิมหยุดโหลด (ยกเลิกไฟล์ที่ค้าง) */
   setArtLeaving?(on: boolean): void;
+  /** (G9.95) เกมต้องใช้เน็ต (ปิงยังไม่นิ่งหรือสูง กำลังสู้): โหลดแมพข้างเคียงพัก */
+  setLineHeld?(on: boolean, cut?: boolean): void;
   outfitPortrait?(): PlayerStats["outfitPortrait"];
   rangedPortrait?(archer: boolean): PlayerStats["rangedPortrait"];
   rangedCast?(e: import("@upclass/shared").ActionEvent, elapsed: number): void;

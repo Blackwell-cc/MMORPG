@@ -5,7 +5,7 @@ import { NameFlow, randomName } from "../src/logic/player-name.ts";
 import { encodeAppearance } from "@upclass/shared/rules/appearance.ts";
 import type { NameResult, EquippedItem } from "@upclass/shared";
 import { creatorLoadState, loadNovicePreview, Portrait, sheet } from "../src/ui/creator-art.ts";
-import { startGamePrefetch } from "../src/logic/game-prefetch.ts";
+import { prefetchTown, startGamePrefetch, stopGamePrefetch } from "../src/logic/game-prefetch.ts";
 import { PORTRAIT_ART, worldArtUrl, type PortraitImages } from "../src/art/world/assets.ts";
 import { MageArt } from "../src/art/world/mage-art.ts";
 import { ArcherArt } from "../src/art/world/archer-art.ts";
@@ -128,11 +128,13 @@ export async function showCharacterStages() {
     const params=new URLSearchParams(location.search);
     for(const name of ["mage","archer","play","next"])params.delete(name);
     params.set("entry","1");params.set("slot",slot.slot);
+    stopGamePrefetch(); // (G18.67 ต่อ) เข้าเกม: ไฟล์ที่โหลดล่วงหน้าค้างอยู่ไม่แย่งเน็ตกับหน้าเกม
     location.assign("/?"+params.toString());
   };
   function create(slot:Slot) {
     if (busy) return;
     busy=true;update();root.hidden=true;
+    prefetchTown(); // (G18.67 ต่อ) ตัวละครใหม่เริ่มที่เมือง: โหลดไฟล์ของเมืองระหว่างตั้งชื่อ (หลังภาพของหน้านี้และไฟล์ของหน้าเกม)
     const flow=new NameFlow();
     flow.required({current:randomName(""),maxLength:16});
     const screen=new NameScreen(document.body,flow,{
@@ -266,5 +268,6 @@ export async function showCharacterStages() {
       return document.readyState!=="complete"||painting>0||creator.loading>0||(!hadCharacter&&creator.started===0)
         ||[...document.images].some(img=>!img.complete&&img.loading!=="lazy");
     });
+    if(!hadCharacter)prefetchTown(); // (G18.67 ต่อ) ยังไม่มีตัวละคร = แมพถัดไปคือเมือง
   }catch{message.textContent=t("โหลดตัวละครไม่ได้ กรุณารีเฟรชหน้า","Could not load characters. Refresh to retry.");}
 }

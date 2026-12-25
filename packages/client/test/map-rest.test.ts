@@ -218,3 +218,33 @@ test("G9.88 world: mapRestItems hands the map art's rest count to the loading sc
   const scene = src("scenes/FieldScene.ts");
   assert.match(scene, /if \(!viewReady\) return 0;[\s\S]*?this\.world\.mapRestItems\?\.\(\)/, "จอเรียกหลังของในจอครบเท่านั้น");
 });
+
+// (G9.88 ต่อ 4 · แชมป์ ทีม G 25 ธ.ค. 2026 · หัวหน้าสั่ง) ใต้จอโหลด ไฟล์ของตัวโหลดภาพที่ไบต์ครบแล้ว (เหลือแต่ถอดรหัส ไม่ใช้เน็ต)
+// ไม่กินช่องของไฟล์ที่เหลือ · เดิม: ไฟล์รอบจอ 3 ไฟล์ที่ตัวโหลดภาพถือไว้ = ไฟล์ที่เหลือได้ช่องเดียว
+test("G9.88 ต่อ 4 under the screen a picture-loader file whose bytes are all in (only decoding) leaves its rest slot free; files still receiving bytes keep theirs", () => {
+  const { art, fetches, pending } = viewReady(true);
+  const inner = art as unknown as { bytesIn?: Set<string> };
+  for (const f of ["ground/2-3.webp", "ground/2-4.webp", "ground/3-3.webp"]) pending.set(f, 1);
+  art.restItems();
+  assert.equal(fetches.length, 1, "ตัวโหลดภาพรับไบต์อยู่ 3 ไฟล์: ไฟล์ที่เหลือ 4 − 3 = 1");
+  inner.bytesIn = new Set(["ground/2-3.webp", "ground/2-4.webp"]);
+  art.update(ARRIVAL);
+  assert.equal(fetches.length, 3, "2 ไฟล์ไบต์ครบ กำลังถอดรหัส: ไฟล์ที่เหลือได้ 3 ช่อง (รับไบต์พร้อมกันยังไม่เกิน 4)");
+  inner.bytesIn.add("ground/3-3.webp");
+  art.update(ARRIVAL);
+  assert.equal(fetches.length, 4, "ไม่เกิน REST_SLOTS แม้ตัวโหลดภาพเหลือแต่ถอดรหัสทั้งหมด");
+  // หลังจอเปิด กติกาเดิม: ตัวโหลดภาพถือไฟล์อยู่ (ถอดรหัสก็นับ) = ไม่เริ่มไฟล์ที่เหลือใหม่
+  art.setFocus(false);
+  for (const f of fetches) (f as { over?: boolean }).over = true;
+  art.update(ARRIVAL);
+  assert.equal(fetches.length, 4);
+});
+
+test("G9.88 ต่อ 4 MapArt marks a file all-bytes-in from the decoder's byte report, and forgets it when the file ends, restarts, is released or the map goes", () => {
+  const art = src("art/world/map-art.ts");
+  assert.match(art, /if \(total > 0 && loaded >= total\) \(this\.bytesIn \?\?= new Set\(\)\)\.add\(file\);/);
+  assert.match(art, /this\.pending\.set\(file, ticket\);\s*this\.bytesIn\?\.delete\(file\);/, "เริ่มไฟล์ใหม่ (ถอดใหม่) ไม่ใช้สถานะเก่า");
+  assert.match(art, /this\.pending\.delete\(file\);\s*this\.partial\.delete\(file\);\s*this\.bytesIn\?\.delete\(file\);\s*\}\s*this\.pump\(\);/);
+  assert.match(art, /this\.partial\.clear\(\);\s*this\.bytesIn\?\.clear\(\);/);
+  assert.match(art, /let slots = REST_SLOTS - this\.receiving\(\);/);
+});
