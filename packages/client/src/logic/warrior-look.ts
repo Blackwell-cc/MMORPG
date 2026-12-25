@@ -6,7 +6,7 @@ import { FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { EQUIP_SLOTS, equipmentOf, type EquipSlot } from "@upclass/shared/data/equipment.ts";
 import type { PlayerView } from "@upclass/shared";
-import {NOVICE_LOOK} from "../art/world/novice-equipment-flags.mjs";
+import {hasNovicePiece, NOVICE_LOOK} from "../art/world/novice-equipment-flags.mjs";
 
 /** ช่องสวม → รหัสไอเทมที่สวมอยู่ (ไม่มี = ไม่ได้สวม) */
 export type WornGear = Partial<Record<EquipSlot, string>>;
@@ -55,7 +55,12 @@ export const stockOff = trainingUnit * 8;
 export const hasMain = (bits:number) => !!(bits & (4|TRACKER.sword|MEADOW_HANDS.staff|MEADOW_HANDS.bow)) || Math.floor(bits/stockMain)%2===1;
 // A quiver rides on the back. It never closes the far hand.
 export const hasOff = (bits:number) => !!(bits & (8|TRACKER.shield|OUTFIT_03.shield|MEADOW_HANDS.book)) || Math.floor(bits/stockOff)%2===1;
-if(16*stride>Number.MAX_SAFE_INTEGER)throw Error("Equipment art exceeds safe integer space");
+// (G7.120) A worn shirt or trousers without art of its own (tracker, moon alpha). The class costume shows there
+// (art/world/class-costume.ts). An empty slot has no flag and keeps Novice B (G7.98).
+export const stockBody = trainingUnit * 16;
+export const stockLegs = trainingUnit * 32;
+export const stockOn = (bits:number,slot:"body"|"legs") => Math.floor(bits/(slot==="body"?stockBody:stockLegs))%2===1;
+if(64*stride>Number.MAX_SAFE_INTEGER)throw Error("Equipment art exceeds safe integer space");
 // Last head digit belongs to Bron's padded cap. Other slots retain their own radix.
 const headCode = slotCodes.get("head")!;
 // Above the two novice flags. Keep these out of signed bitwise operations.
@@ -121,6 +126,10 @@ export function lookBits(gear: WornGear | undefined): number {
   const off = equipmentOf(gear["left-hand"] ?? "");
   if(main?.slot==="right-hand" && main.hand && !hasMain(bits))extra+=stockMain;
   if(off?.slot==="left-hand" && off.hand==="shield" && !hasOff(bits))extra+=stockOff;
+  for(const [slot,unit] of [["body",stockBody],["legs",stockLegs]] as const){
+    const drawn = bits & (LOOK_BIT[slot]|OUTFIT_03[slot]) || hasNovicePiece(bits,slot);
+    if(!drawn && equipmentOf(gear[slot] ?? "")?.slot===slot) extra+=unit;
+  }
   return bits + secondary + extra;
 }
 

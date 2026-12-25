@@ -17,6 +17,8 @@ test("ของเดิม: ค่าตรง G7.66 ที่เจ้าข�
     [ITEM.travelerOutfit]: { def: 3, hp: 5 },
     [ITEM.travelerShield]: { def: 3, hp: 15 },
     [ITEM.trackerShield]: { def: 5 },
+    [ITEM.trackerOutfit]: { def: 2, hp: 5 },
+    [ITEM.trackerPants]: { def: 1 },
     [ITEM.trackerSword]: { atk: 7 },
     [ITEM.acornBow]: { atk: 7 },
     [ITEM.leafStaff]: { matk: 6 },
@@ -40,7 +42,7 @@ test("ของฝึกหัด: ค่ามาจากแถว TRAINING �
 });
 
 test("ของที่ไม่มีค่า: undefined และรวมได้ 0", () => {
-  for (const id of [ITEM.travelerSword, ITEM.trackerPants, ITEM.slimeJelly, "weapon.legacy", ""]) {
+  for (const id of [ITEM.travelerSword, ITEM.moonAlphaPants, ITEM.slimeJelly, "weapon.legacy", ""]) {
     assert.equal(gearBonusOf(id), undefined, id);
   }
   assert.deepEqual(gearBonusTotals([ITEM.travelerSword, "weapon.legacy"]), noBonus());

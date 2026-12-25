@@ -3,7 +3,7 @@ import { forestCrown, forestHatBack, forestFitUrl, forestJacket, forestTrousers 
 import { FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
 import { forestIcons } from "../ui/forest-icons.ts";
 import { equipment } from "./meadow-hands.mjs";
-import { trainingOn, meadowHatOn, quiverOn, trainingCapOn, TRAINING_CAP, fieldCodes, MEADOW_HANDS, OUTFIT_03, TRACKER } from "../../logic/warrior-look.ts";
+import { stockOn, trainingOn, meadowHatOn, quiverOn, trainingCapOn, TRAINING_CAP, fieldCodes, MEADOW_HANDS, OUTFIT_03, TRACKER } from "../../logic/warrior-look.ts";
 import { cutOutfit, oak, skinPalette } from "./outfit03.mjs";
 import { hasNovicePiece } from "./novice-equipment-flags.mjs";
 import type { WorldImages } from "./assets.ts";
@@ -215,7 +215,8 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
     tone,
     ...held,
     ...f,
-    book: shirtCoversWaist && bookPainter ? (c:Ctx,b:Parameters<typeof bookPainter>[1])=>bookPainter(c,b,false,bookSleeve,skinPalette[tone]) : bookPainter,
+    // (G7.120) The class costume brings its own sleeve and glove, so the book keeps its standard cuff.
+    book: shirtCoversWaist && !stockOn(bits,"body") && bookPainter ? (c:Ctx,b:Parameters<typeof bookPainter>[1])=>bookPainter(c,b,false,bookSleeve,skinPalette[tone]) : bookPainter,
     sword, gripAngle, shield,
     headId: hatArt ? hat : training ? TRAINING_CAP : worn.head?.id,
     quiver,

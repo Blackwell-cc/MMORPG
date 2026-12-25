@@ -59,7 +59,7 @@ async function paintCharacter(canvas: HTMLCanvasElement, character: Character) {
     if(performance.now()>=deadline)break;
     if(outfitReady(bits)){
       c.clearRect(0,0,canvas.width,canvas.height);
-      const drawn=archer?archerArt.drawPortrait(c,art,bits,head,true):mageArt.drawPortrait(c,art,bits,mage,head,true);
+      const drawn=archer?archerArt.drawPortrait(c,art,bits,head,true):mageArt.drawPortrait(c,art,bits,mage,head,true,character.job==="novice");
       if(drawn)return;
     }
     await new Promise<void>(resolve=>setTimeout(resolve,60));

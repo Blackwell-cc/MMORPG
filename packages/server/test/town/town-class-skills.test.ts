@@ -7,8 +7,9 @@ import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import type {ColyseusTestServer} from "@colyseus/testing";
-import {C2S,S2C,type AllocateStatsResult,type ChangeJobResult,type GrowthSnapshot,type LearnSkillsResult,type RejectedEvent,type ResetSkillsResult} from "@upclass/shared";
+import {C2S,S2C,type AllocateStatsResult,type ChangeJobResult,type GrowthSnapshot,type InventorySnapshot,type LearnSkillsResult,type RejectedEvent,type ResetSkillsResult} from "@upclass/shared";
 import {ROOM_TOWN,TOWN_MAP_ID} from "@upclass/shared/data/world.ts";
+import {CLASS_KIT_HATS,CLASS_KITS} from "@upclass/shared/data/items.ts";
 import {configureEntry,resetEntry} from "../../src/world/entry.ts";
 import {createServer} from "../../src/app.ts";
 import {createDurableServices,type DurableServices} from "../../src/persistence/index.ts";
@@ -29,10 +30,11 @@ const town=async()=>await server.createRoom(ROOM_TOWN,{}) as unknown as TownRoom
 
 async function enter(room:TownRoom,key:string){
  const sdk=await server.sdk.joinById(room.roomId,{playerKey:key,name:"ลงแต้มในเมือง"});
- const growths:GrowthSnapshot[]=[],answers:Answer[]=[];
+ const growths:GrowthSnapshot[]=[],answers:Answer[]=[],bags:InventorySnapshot[]=[],bagAtChange:(InventorySnapshot|undefined)[]=[];
+ sdk.onMessage(S2C.inventory,(m:InventorySnapshot)=>bags.push(m));
  sdk.onMessage(S2C.growth,m=>growths.push(m));
  for(const type of [S2C.changeJobResult,S2C.learnSkillsResult,S2C.allocateStatsResult,S2C.resetSkillsResult])
-  sdk.onMessage(type,(m:ChangeJobResult|LearnSkillsResult|AllocateStatsResult|ResetSkillsResult)=>answers.push(m as Answer));
+  sdk.onMessage(type,(m:ChangeJobResult|LearnSkillsResult|AllocateStatsResult|ResetSkillsResult)=>{if(type===S2C.changeJobResult)bagAtChange.push(bags.at(-1));answers.push(m as Answer);});
  sdk.onMessage(S2C.rejected,(m:RejectedEvent)=>answers.push({ok:false,reason:m.reason}));
  sdk.onMessage("*",()=>{});
  await until(()=>growths.length>0,"growth ตอนเข้า");
@@ -44,7 +46,7 @@ async function enter(room:TownRoom,key:string){
   await metTrainer(room,sdk);
   const done=await ask(C2S.changeJob,{jobId});assert.equal(done.ok,true,JSON.stringify(done));return done;
  };
- return {sdk,rt,ask,learn,become};
+ return {sdk,rt,ask,learn,become,bagAtChange};
 }
 
 test("G5.92 a new Mage beside the trainer learns Mage skills in town, and the town room saves them",async()=>{
@@ -60,15 +62,30 @@ test("G5.92 a new Mage beside the trainer learns Mage skills in town, and the to
  assert.equal(saved.jobId,"mage");assert.equal(saved.skillRanks["mage541.fire.1"],2);assert.equal(saved.skillRanks["mage541.mana"],1);assert.equal(saved.skillPoints,2);
 });
 
+test("G7.120 the class kit is worn in town at once: every player sees it, and the bag arrives before the answer",async()=>{
+ const room=await town();
+ for(const job of ["warrior","archer","mage"] as const){
+  const p=await enter(room,`town-kit-${job}-`+newRequestId());
+  await p.become(job);
+  const gear=(room.state as any).players.get(p.sdk.sessionId).gear as Map<string,string>;
+  for(const [slot,id] of CLASS_KITS[job]!)assert.equal(gear.get(slot),id,`${job} ${slot}`);
+  assert.equal(gear.get("head"),undefined,job+": the class hat is not put on");
+  const bag=p.bagAtChange[0]!;
+  assert.ok(bag,job+": S2C.inventory before changeJobResult");
+  assert.deepEqual((bag.equipped??[]).map(e=>[e.slot,e.itemTypeId]).sort(),CLASS_KITS[job]!.map(row=>[...row]).sort(),job);
+  assert.equal(bag.stacks.filter(x=>x.itemTypeId===CLASS_KIT_HATS[job]).length,1,job+": the class hat waits in the bag");
+ }
+});
+
 test("G5.92 the town still refuses a Mage: unknown ids, Warrior and Archer skills, a missing earlier skill, too high a rank, no points left",async()=>{
  const p=await enter(await town(),"town-mage-no-"+newRequestId());
  await p.become("mage");
  for(const id of ["mage541.nothing","warrior.thrust","archer.pierce","novice.slash"])
   assert.equal((await p.learn({[id]:1})).reason,"unknown-skill",id);
  assert.equal((await p.learn({"mage541.fire.1":1,"warrior.thrust":1})).reason,"unknown-skill","ปนกันก็ไม่ลงให้ทั้งชุด");
- assert.equal((await p.learn({"mage541.fire.2":1})).ok,false,"ยังไม่ได้เรียนท่าก่อนหน้า");
- assert.equal((await p.learn({"mage541.fire.1":999})).ok,false,"เกินระดับสูงสุด");
- assert.equal((await p.learn({"mage541.mana":6})).ok,false,"มี 5 แต้ม");
+ assert.equal((await p.learn({"mage541.fire.2":1})).reason,"needs-prerequisite","ยังไม่ได้เรียนท่าก่อนหน้า");
+ assert.equal((await p.learn({"mage541.fire.1":999})).reason,"over-cap","เกินระดับสูงสุด");
+ assert.equal((await p.learn({"mage541.mana":6})).reason,"not-enough-points","มี 5 แต้ม");
  assert.deepEqual(p.rt().growth.record.skillsLearned,{},"ที่ถูกปฏิเสธต้องไม่ลงให้เลย");
  assert.equal((await p.learn({"mage541.mana":5})).ok,true);
  const none=await p.learn({"mage541.fire.1":1});

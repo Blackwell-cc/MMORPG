@@ -1299,6 +1299,8 @@ export class FieldScene extends Phaser.Scene {
     }
     this.talk?.close();
     this.board?.close();
+    // (G5.92) ปุ่มร่ายเวทในหน้าสกิล Mage ขึ้นตามแมพที่เปิด: เปลี่ยนแมพแล้วปิด เปิดใหม่ได้ปุ่มที่ถูก
+    this.closeMage541();
     const help = this.town ? TH.helpTown : this.rangedPlayer()?.archerTrial ? ARCHER_HELP : this.isRanged() ? RANGED_HELP : TH.help;
     this.hud.setHelp(this.link.isFake ? `${help}\n${TH.helpFake}` : help);
     this.hud.setCombatAvailable?.(!this.town);

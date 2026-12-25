@@ -150,7 +150,7 @@ test("โครง V99g บน canvas เปล่า: หยุดหลัง�
   const stop = draw.indexOf("if (isNullCanvas(ctx)) return;");
   assert.ok(stop > 0);
   // (ชั้นชุดอาจผ่าน cachedNoviceLayers ของภาพรองเท้าเก็บ claude/lighter-characters: ยังอยู่ก่อนจุดหยุด)
-  for (const before of [/this\.phase = \(this\.phase \+ distance \/ STRIDE\) % 1/, /this\.foot =/, /this\.drawnBits = bits/, /[nN]oviceLayers\(outfitLayers\(/, /fittedHead\(/]) {
+  for (const before of [/this\.phase = \(this\.phase \+ distance \/ STRIDE\) % 1/, /this\.foot =/, /this\.drawnBits = bits/, /(?:class|[nN]ovice)Layers\(outfitLayers\(/, /fittedHead\(/]) {
     const at = draw.search(before);
     assert.ok(at > 0 && at < stop, String(before));
   }

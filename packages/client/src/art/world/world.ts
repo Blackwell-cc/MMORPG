@@ -687,7 +687,7 @@ export class ArtWorld implements WorldRenderer {
     // (G7.59) Layers load on first use: keep the cache key apart until they are ready, or the badge keeps the base look.
     // (G9.80 ต่อ 2) หมวกฝึกมาจากแผ่นหมวกที่โหลดทีหลังหัว: แผ่นมาแล้ววาดใหม่ (ไม่สวมหมวกฝึก = ไม่แตะแผ่น)
     const hat = trainingCapOn(p.rigBits) && !!p.look.head?.hatSheet?.();
-    const key = [p.look.head?.key, p.rigBits, archer, mage, p.starterOutfit, outfitReady(p.rigBits),noviceReady(p.rigBits,!!p.starterOutfit), hat].join(":");
+    const key = [p.look.head?.key, p.rigBits, archer, mage, p.starterOutfit, p.novice, outfitReady(p.rigBits),noviceReady(p.rigBits,!!p.starterOutfit), hat].join(":");
 
     if (this.dressed?.key === key) return this.dressed;
     const img = this.ensureArt();
@@ -698,7 +698,7 @@ export class ArtWorld implements WorldRenderer {
     const c = canvas.getContext("2d")!;
     if (archer) {
       if (!this.archer.drawPortrait(c, img, p.rigBits, p.look.head,p.starterOutfit)) return;
-    } else if (!this.mage.drawPortrait(c, img, p.rigBits, mage, p.look.head,p.starterOutfit)) return;
+    } else if (!this.mage.drawPortrait(c, img, p.rigBits, mage, p.look.head,p.starterOutfit,p.novice)) return;
 
     return this.dressed = { key, canvas, url: canvas.toDataURL() };
   }

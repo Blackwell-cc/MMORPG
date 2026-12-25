@@ -875,7 +875,7 @@ try {
       const peek = target ? await hoverAt(page, center(target.box), async () => { const x = await v88(page); return x?.popup?.peek ? x.popup : undefined; }, "กล่องดาบเริ่มต้น") : null;
       detail.after.swordCard = peek && { name: peek.name, icon: await popIcon(page) };
       await page.shot(`c3-starter-sword-card-${JOB}.png`);
-      // (G7.120) สวมชุดของอาชีพครบ 5 ชิ้น (CLASS_KITS ตารางเดียวกับเซิร์ฟเวอร์) · ดาบและโล่เริ่มต้นอยู่ในกระเป๋า
+      // (G7.120) สวมชุดของอาชีพครบ 4 ชิ้น (CLASS_KITS ตารางเดียวกับเซิร์ฟเวอร์) หมวกของอาชีพอยู่ในกระเป๋า · ดาบและโล่เริ่มต้นอยู่ในกระเป๋า
       const worn = Object.fromEntries(after.character.equip.map((e) => [e.id, e.itemTypeId ?? null]));
       detail.after.worn = worn;
       const gearOk = CLASS_KITS[JOB].every(([slot, item]) => worn[slot] === item) && inBag.every((x) => x && x.iconLoaded && /starter-(sword|shield)/.test(x.iconSrc ?? ""));

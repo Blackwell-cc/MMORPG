@@ -1,11 +1,11 @@
 // (G5.92 + G7.120 แชมป์ ทีม H 26 ธ.ค. 2026 เจ้าของสั่ง) เปลี่ยนอาชีพแล้ว: สกิลอาชีพเริ่ม 0 ได้ 5 แต้ม และได้ชุดอาชีพสวมทันที
-// - ชุด (CLASS_KITS) สวมทั้ง 5 ช่อง ของเดิมเข้ากระเป๋าพร้อมตัวตนเดิม (ล็อก) · ส่งซ้ำ/เปิดเซฟใหม่ไม่ได้ของซ้ำ
+// - ชุด (CLASS_KITS) สวมทั้ง 4 ช่อง หมวก (CLASS_KIT_HATS) ลงกระเป๋า ของเดิมเข้ากระเป๋าพร้อมตัวตนเดิม (ล็อก) · ส่งซ้ำ/เปิดเซฟใหม่ไม่ได้ของซ้ำ
 // - กระเป๋าไม่พอ = bag-full บอกช่องที่ต้องว่างและที่ว่าง ไม่เปลี่ยนอะไรเลย
 // - ตัวที่เปลี่ยนอาชีพก่อนรุ่นนี้: ระดับฟรีเดิมย้ายเข้า skill_ranks ครั้งเดียวตอนเข้าเกม ระดับและแต้มคงเหลือเท่าเดิม
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { CLASS_KITS, ITEM } from "@upclass/shared/data/items.ts";
+import { CLASS_KIT_HATS, CLASS_KITS, ITEM } from "@upclass/shared/data/items.ts";
 import { allowsEquipment, equipmentOf } from "@upclass/shared/data/equipment.ts";
 import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 import { FREE_RANKS_BEFORE_G592, GROWTH, SKILLS } from "@upclass/shared/data/growth.ts";
@@ -43,8 +43,8 @@ async function novice10(s: S, key: string) {
 
 test("G7.120 ชุดอาชีพ: ทุกชิ้นมีจริง ช่องตรง อาชีพนั้นสวมได้ที่ Lv 10 และบอกที่มาว่าได้จากการเปลี่ยนอาชีพ", () => {
   for (const [job, kit] of Object.entries(CLASS_KITS)) {
-    assert.deepEqual(kit.map(([slot]) => slot).sort(), ["body", "head", "left-hand", "legs", "right-hand"], job);
-    for (const [slot, id] of kit) {
+    assert.deepEqual(kit.map(([slot]) => slot).sort(), ["body", "left-hand", "legs", "right-hand"], job);
+    for (const [slot, id] of [...kit, ["head", CLASS_KIT_HATS[job]!] as const]) {
       const def = equipmentOf(id);
       assert.ok(def, `${job} ${id} ไม่ใช่อุปกรณ์`);
       assert.equal(def.slot, slot, `${job} ${id}`);
@@ -61,7 +61,7 @@ for (const job of ["warrior", "archer", "mage"] as const) {
     const saves = tempSaves(t);
     let s = saves.open();
     const playerId = await novice10(s, "kit-" + job);
-    // หมวกที่ล็อกไว้ต้องเข้ากระเป๋าพร้อมตัวตนเดิม
+    // หมวกที่ผู้เล่นสวมและล็อกไว้ไม่ถูกถอด · หมวกของอาชีพลงกระเป๋า
     const cap = await give(s, playerId, ITEM.leatherCap, "cap");
     await s.save.commitEquip({ requestId: "wear-cap", playerId, stackId: cap, judge: () => "head", maxBagStacks: 999 });
     sql(saves.file, (db) => db.prepare("UPDATE equipped_items SET locked=1 WHERE player_id=? AND slot='head'").run(playerId));
@@ -71,10 +71,11 @@ for (const job of ["warrior", "archer", "mage"] as const) {
     const out = await s.save.changeFirstClass!({ playerId, jobId: job, level: 10 });
     assert.equal(out.ok, true);
     assert.deepEqual(out.growth.record.skillsLearned, {}, "สกิลเริ่ม 0 ไม่มีแถว");
-    const kit = Object.fromEntries(CLASS_KITS[job]!);
-    assert.deepEqual(await worn(s, playerId), kit, "สวมชุดครบ 5 ช่อง");
-    assert.deepEqual(await bagIds(s, playerId), [...bagBefore, ...Object.values(before)].sort(), "ของเดิมทุกชิ้นเข้ากระเป๋า");
-    const capRow = (await s.save.getInventory(playerId)).find((x) => x.stackId === cap);
+    const kit: Record<string, string> = { ...Object.fromEntries(CLASS_KITS[job]!), head: ITEM.leatherCap };
+    const replaced = Object.entries(before).filter(([slot]) => slot !== "head").map(([, item]) => item);
+    assert.deepEqual(await worn(s, playerId), kit, "สวมอาวุธ มือรอง เสื้อ กางเกง · หมวกที่ผู้เล่นสวมอยู่ยังอยู่บนหัว");
+    assert.deepEqual(await bagIds(s, playerId), [...bagBefore, ...replaced, CLASS_KIT_HATS[job]!].sort(), "ของเดิมที่ถูกแทนและหมวกของอาชีพเข้ากระเป๋า");
+    const capRow = (await s.save.getEquipped(playerId)).find((x) => x.stackId === cap);
     assert.ok(capRow, "หมวกเดิมยังเป็นกองเดิม");
     assert.equal(capRow.locked, true, "ล็อกยังอยู่");
     for (const r of [CLASS_KIT_REWARD, CLASS_ARM_REWARD, CLASS_SKILLS_REWARD]) assert.equal(receipt(saves.file, playerId, r), 1, r);
@@ -105,8 +106,9 @@ test("G7.120 กระเป๋าไม่พอ: bag-full บอกช่อ�
   const saves = tempSaves(t);
   const s = saves.open();
   const playerId = await novice10(s, "kit-full");
-  const need = (await s.save.getEquipped(playerId)).filter((x) => CLASS_KITS.archer!.some(([slot]) => slot === x.slot)).length;
-  assert.ok(need >= 2, `ตัวใหม่สวมดาบและโล่เริ่มต้น (${need})`);
+  // ของเดิมที่ถูกแทน 1 ช่องต่อชิ้น + หมวกของอาชีพ 1 ช่อง
+  const need = (await s.save.getEquipped(playerId)).filter((x) => CLASS_KITS.archer!.some(([slot]) => slot === x.slot)).length + 1;
+  assert.ok(need >= 3, `ตัวใหม่สวมดาบและโล่เริ่มต้น (${need})`);
   for (let i = (await s.save.getInventory(playerId)).length; i < BAG_MAX_STACKS - need + 1; i++) await give(s, playerId, ITEM.leatherCap, "fill-" + i);
   const free = BAG_MAX_STACKS - (await s.save.getInventory(playerId)).length;
   assert.equal(free, need - 1);
