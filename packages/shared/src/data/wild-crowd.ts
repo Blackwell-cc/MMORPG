@@ -1942,12 +1942,13 @@ export const WILD_CROWD: Readonly<Record<string, WildCrowdMap>> = {
     spotsPerMonster: 72,
     habitats: FROST_HABITATS, sites: FROST_SITES,
   },
-  "shadowveil-pavilion-01": {
+  // (G6.95 รอบ 3) จัดฝูงแล้ว: จุดเดิม 101 จุดเป็น seeds
+  "shadowveil-pavilion-01": packedWild("shadowveil-pavilion-01", {
     band: [39, 44], entrance: "frost-south", low: { x: 4630, y: 4403 },
     rules: { ...FARM_BASE_RULES, edge: { top: 400, bottom: 560, side: 420 } },
     spotsPerMonster: 85,
     habitats: SHADOW_HABITATS, sites: SHADOW_SITES,
-  },
+  }),
 };
 
 /** ข้อมูลเข้าตัววาง: ไม่มีจุดเดิม · จำนวนตามที่วางได้ต่อช่อง · ชนิดและเลเวลจากถิ่นที่ตั้งเอง (habitatPick เดียวกับแมพฟาร์ม) */
