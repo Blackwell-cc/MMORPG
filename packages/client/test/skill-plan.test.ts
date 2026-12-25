@@ -1,9 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decideLearn, skillRanksOf } from "@upclass/shared/rules/growth.ts";
+import { classStartPoints, decideLearn, skillRanksOf } from "@upclass/shared/rules/growth.ts";
+import { FREE_RANKS_BEFORE_G592 } from "@upclass/shared/data/growth.ts";
 import { changeRank, dependent, previewPlan, validPlan, type SkillPlan } from "../src/logic/skill-plan.ts";
 
-const base = { skillRanks: skillRanksOf({}), skillPoints: 9, jobLevel: 10 };
+// (G5.92) ทุกท่าเริ่ม 0: ตัวตั้งต้นเรียนระดับเท่าระดับฟรีเดิมไว้แล้ว (ดาบกวาด 2 แทงเปิดทาง กระแทกโล่ ตั้งหลัก 1)
+const START = FREE_RANKS_BEFORE_G592.warrior!;
+const base = { skillRanks: skillRanksOf(START), skillPoints: 9, jobLevel: 10 };
 const sweep = "warrior.skill1", cleave = "warrior.cleave", guard = "warrior.guard", rally = "warrior.rally";
 const add = (plan: SkillPlan, id: string) => changeRank(base, plan, id, 1);
 
@@ -11,11 +14,11 @@ test("G4.12: two branches use preview prerequisites, only changed targets are su
   const plan = [sweep, cleave, cleave, guard, rally].reduce(add, {} as SkillPlan);
   assert.deepEqual(plan, { [sweep]: 3, [cleave]: 2, [guard]: 1, [rally]: 1 });
   assert.equal(validPlan(base, plan), true);
-  const result = decideLearn(10, {}, plan);
+  const result = decideLearn(10, START, plan, undefined, classStartPoints(false));
   assert.ok(result.ok);
   assert.equal(result.spent, 5);
   assert.equal(previewPlan(base, plan).left, 4);
-  assert.deepEqual(base.skillRanks, skillRanksOf({}));
+  assert.deepEqual(base.skillRanks, skillRanksOf(START));
   assert.equal(base.skillPoints, 9);
 });
 
@@ -49,7 +52,7 @@ test("G4.12: enforce max, points, disabled skills and stale requests", () => {
 });
 
 test("G4.12: after a save count only new levels above the confirmed ranks", () => {
-  const source = { ...base, skillRanks: skillRanksOf({ [sweep]: 1, [guard]: 2 }), skillPoints: 6 };
+  const source = { ...base, skillRanks: skillRanksOf({ ...START, [sweep]: 3, [guard]: 2 }), skillPoints: 6 };
   const plan = changeRank(source, {}, guard, 1);
   assert.equal(plan[guard], 3);
   assert.equal(previewPlan(source, plan).spent, 1);

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { GrowthSnapshot, LearnSkillsMessage, LearnSkillsResult, RejectedEvent } from "@upclass/shared";
-import { GROWTH, SKILL_BY_ID, SKILLS } from "@upclass/shared/data/growth.ts";
+import { FREE_RANKS_BEFORE_G592, GROWTH, SKILL_BY_ID, SKILLS } from "@upclass/shared/data/growth.ts";
 import { decideLearn, skillPointsLeft, skillRanksOf } from "@upclass/shared/rules/growth.ts";
 import {
   learnBlock,
@@ -19,7 +19,8 @@ import {
 import { GrowthControl } from "../src/scenes/growth-control.ts";
 import { TH } from "../src/logic/text-th.ts";
 
-const START = skillRanksOf({});
+// (G5.92) ทุกท่าเริ่ม 0: ตัวอย่างเรียนระดับเท่าระดับฟรีเดิมไว้แล้ว (ดาบกวาด 2 แทงเปิดทาง กระแทกโล่ ตั้งหลัก 1)
+const START = skillRanksOf(FREE_RANKS_BEFORE_G592.warrior!);
 
 test("every skill in the game table has one place on the V47 board, inside the board, no two overlapping", () => {
   assert.deepEqual(Object.keys(SKILL_NODES).sort(), SKILLS.map((s) => s.id).sort());
@@ -72,7 +73,9 @@ test("node states: learned, ready, locked, and grey for skills not in the game y
   assert.equal(nodeState("warrior.thrust", START, 3), "learned");
   assert.equal(nodeState("warrior.steadfast", START, 3), "learned", "start rank is active");
   assert.equal(nodeState("warrior.riposte", START, 3), "locked");
-  assert.equal(rankOf(undefined, "warrior.skill1"), 2, "no data yet = table start rank");
+  assert.equal(rankOf(undefined, "warrior.skill1"), 0, "no data yet = table start rank (G5.92: 0)");
+  assert.equal(nodeState("warrior.skill1", skillRanksOf({}), 5), "locked", "(G5.92) ตัวใหม่: ดาบกวาดต้องแทงเปิดทาง 1 ก่อน");
+  assert.equal(nodeState("warrior.thrust", skillRanksOf({}), 5), "ready");
   assert.equal(rankOf({ "warrior.skill1": 5 }, "warrior.skill1"), 5);
   assert.equal(learnBlock("warrior.skill1", undefined, undefined), "no-data");
   assert.equal(learnBlock("warrior.skill1", START, 0), "no-points");

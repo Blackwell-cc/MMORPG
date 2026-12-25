@@ -214,7 +214,8 @@ export function mage541Picker(options:{
     const need=parent(s);
     const requirement=el("span",`mage-requirement ${unlocked(s)?"met":""}`,dt.chain);
     requirement.textContent=need ? `${unlocked(s)?"✓":"🔒"} ${need.name} Lv. ${s.needs!.rank} · มี Lv. ${level(need)}` :
-      s.startRank ? `✓ เริ่มต้นที่ Lv. ${s.startRank} ฟรี` : "✓ เรียนได้เมื่อมีแต้ม";
+      // (G5.92) ทุกท่าเริ่มที่ 0 ไม่มีระดับฟรี
+      "✓ ไม่มีเงื่อนไข · ลงแต้มเรียนได้เลย";
     dt.btnMain.textContent=r>=s.maxRank?"ระดับสูงสุด":!unlocked(s)?"ยังไม่ครบเงื่อนไข":spent()>=points?"แต้มสกิลหมด":`+ วางแต้ม Lv. ${next}`;
     dt.btnCost.textContent="ใช้ 1 แต้ม";
     dt.btn.disabled=pending || r>=s.maxRank || !unlocked(s) || spent()>=points;

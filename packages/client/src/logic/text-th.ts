@@ -504,7 +504,8 @@ export const TH = {
     needsTitle: "เงื่อนไข",
     needDone: (name: string, lv: number) => `✓ ผ่านแล้ว ${name} Lv. ${lv}`,
     needTodo: (name: string, lv: number) => `ต้องมี ${name} Lv. ${lv}`,
-    noNeeds: "ไม่มีเงื่อนไข เรียนได้ตั้งแต่ต้น",
+    // (G5.92) สกิลอาชีพเริ่มที่ 0 ทุกท่า: ไม่มีระดับฟรี ลงแต้มเอง
+    noNeeds: "ไม่มีเงื่อนไข · ลงแต้มเรียนได้เลย",
     up: (lv: number) => `อัปเป็น Lv. ${lv}`,
     upCost: (left: number) => `ใช้ 1 แต้ม · เหลือ ${left} แต้ม`,
     sending: "กำลังส่ง…",

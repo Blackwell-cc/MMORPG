@@ -1,6 +1,6 @@
 // G5.34 • The planner and the live board share the first skill and its rank curve.
 import { meetsMastery } from "@upclass/shared/rules/growth.ts";
-import { PULSE, PULSE_MP, PULSE_TARGETS, pulseInterval, MARK, markPercent, SIGHT, ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, seedPercent, burstDurationMs, BURST, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainPercent, ARCHER_BRAND, BRAND, FIRE_BRAND, brandPercent, WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, TEMPEST, ARCHER_TEMPEST, STORM, tempestPercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
+import { ARCHER_SKILL_BOOK, PULSE, PULSE_MP, PULSE_TARGETS, pulseInterval, MARK, markPercent, SIGHT, ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, seedPercent, burstDurationMs, BURST, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainPercent, ARCHER_BRAND, BRAND, FIRE_BRAND, brandPercent, WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, TEMPEST, ARCHER_TEMPEST, STORM, tempestPercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
 
 export const ARCHER_PATHS = [
   ["volley", "pierce", "wing", "tempest"],
@@ -85,7 +85,9 @@ export const ARCHER_SKILLS: Record<ArcherId, ArcherSkill> = {
 export const ARCHER_BASES = ARCHER_PATHS.map(path => path[0]);
 const areas = ARCHER_PATHS.map(path => path[1]);
 const supports = ARCHER_PATHS.map(path => path[2]);
-export const start = (id: ArcherId) => ARCHER_BASES.some(base => base === id) ? 1 : 0;
+// (G5.92) ระดับเริ่มอ่านจากตารางเดียวกับเซิร์ฟเวอร์ · ทุกท่าเริ่ม 0 (เดิมท่าหลักทั้งสามได้ Lv 1 ฟรี)
+const STARTS = new Map([...ARCHER_SKILL_BOOK.values()].map(s => [s.codexId, s.startRank]));
+export const start = (id: ArcherId) => STARTS.get(id) ?? 0;
 export function initialPlan(): ArcherPlan {
   return Object.fromEntries(ARCHER_IDS.map(id => [id, start(id)])) as ArcherPlan;
 }

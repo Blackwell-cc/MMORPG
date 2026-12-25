@@ -50,7 +50,8 @@ export function validPlan(source: Source | undefined, plan: SkillPlan): boolean 
     const added = rankOf(source.skillRanks, def.id) - def.startRank;
     if (added > 0) learned[def.id] = added;
   }
-  const decision = decideLearn(source.jobLevel, learned, plan, book, novice ? Number.MAX_SAFE_INTEGER : 0);
+  // (G5.92) แต้มที่ใช้ได้ดูจากเซิร์ฟเวอร์ (skillPoints) ทุกผัง: ผังอาชีพมีแต้มตั้งต้นที่สูตรในเครื่องไม่รู้ (ตรวจข้างล่าง)
+  const decision = decideLearn(source.jobLevel, learned, plan, book, Number.MAX_SAFE_INTEGER);
   return decision.ok && decision.spent <= source.skillPoints
     && Object.keys(decision.ranks).length === Object.keys(plan).length;
 }

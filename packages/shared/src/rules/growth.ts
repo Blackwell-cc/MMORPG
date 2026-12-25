@@ -65,6 +65,14 @@ export function sumLearned(learned: Readonly<Record<string, number>>): number {
   return total;
 }
 
+/**
+ * (G5.92 เจ้าของสั่ง 25 ธ.ค. 2026) แต้มที่ผังอาชีพ (Warrior Archer Mage) ได้ตั้งแต่ Job 1 แทนระดับฟรีเดิม
+ * ผัง Novice ไม่ได้ · ส่งเป็น bonusPoints ของ skillPointsLeft และ decideLearn (แต้มคิดใหม่ทุกครั้ง ไม่บันทึก)
+ */
+export function classStartPoints(noviceTree: boolean): number {
+  return noviceTree ? 0 : GROWTH.skillPoints.classStart;
+}
+
 /** แต้มสกิลที่ยังลงได้ (ไม่ติดลบ) */
 export function skillPointsLeft(jobLevel: number, learned: Readonly<Record<string, number>>, bonusPoints = 0): number {
   return Math.max(0, skillPointsEarned(jobLevel) + bonusPoints - sumLearned(learned));
@@ -253,7 +261,8 @@ export function growthSnapshot(g: GrowthInput): GrowthSnapshot {
     statsAdded: { ...g.record.statsAdded },
     statPoints: statPointsLeft(g.level, g.record.statsAdded),
     skillRanks,
-    skillPoints: skillPointsLeft(g.jobLevel, g.record.skillsLearned),
+    // (G5.92) ผัง Warrior ได้แต้มตั้งต้นของอาชีพ · ผัง Novice ห้องเขียนทับด้วยแต้มของผัง Novice
+    skillPoints: skillPointsLeft(g.jobLevel, g.record.skillsLearned, classStartPoints(false)),
     combat: warriorCombatStats({ level: g.level, jobId: g.jobId, stats, skillRanks }, g.combatLive === true),
   };
 }

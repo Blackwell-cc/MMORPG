@@ -1,5 +1,5 @@
 import { PULSE, ARCHER_SKILL_BOOK, ARCHER_BRAND, ARCHER_VOLLEY, VOLLEY, BRAND } from "@upclass/shared/data/archer.ts";
-import { decideLearn } from "@upclass/shared/rules/growth.ts";
+import { classStartPoints, decideLearn } from "@upclass/shared/rules/growth.ts";
 import { regenMp, skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { GROWTH } from "@upclass/shared/data/growth.ts";
 import { buffTime } from "../src/logic/buff-time.ts";
@@ -10,7 +10,7 @@ import {
   archerElement, available, initialPlan, planBlock, requirements, spent, type ArcherId, type ArcherPlan,
 } from "../src/logic/archer-skills.ts";
 
-test("Archer board • three free starters, three shared passives and no Warrior skill", () => {
+test("Archer board • three starters open from 0 (G5.92), three shared passives and no Warrior skill", () => {
   assert.equal(new Set(ARCHER_IDS).size, 15);
   assert.deepEqual(ARCHER_SHARED.map(id => ARCHER_SKILLS[id].name), ["เนตรเวหา", "หมายหัว", "ชีพจรนักล่า"]);
   assert.equal(ARCHER_IDS.filter(id => ARCHER_SKILLS[id].kind === "ติดตัว").length, 5);
@@ -24,7 +24,7 @@ test("Archer board • three free starters, three shared passives and no Warrior
     assert.ok(planBlock(max,id,1,100));
     for (let n=1; n<=max[id]; n++) assert.doesNotMatch(ARCHER_SKILLS[id].value(n), /undefined|NaN/);
   }
-  assert.equal(spent(max), 88);
+  assert.equal(spent(max), 91, "(G5.92) ไม่มีระดับฟรี: นับทุกระดับ");
   assert.ok(ARCHER_IDS.every(id => available(max,id)));
 });
 
@@ -48,15 +48,15 @@ test("Archer board • both middle branches are required for the fourth skill", 
   }
 });
 
-test("หมายหัว • both paths cost eight points; a surviving alternative permits refund", () => {
+test("หมายหัว • both paths cost 9 or 10 points from 0 (G5.92); a surviving alternative permits refund", () => {
   for (let a=1;a<=10;a++) for (let b=1;b<=10;b++) for (let c=1;c<=10;c++) for (let s=0;s<=5;s++) {
     const ranked = [a,b,c].sort((x,y)=>y-x);
     assert.equal(available({...initialPlan(), volley:a, brand:b, seed:c, sight:s},"mark"),
       s>=3 && (ranked[0]!>=5 || ranked[1]!>=3));
   }
-  for (const initial of [{volley:5},{volley:3,brand:3}]) {
+  for (const [initial, cost] of [[{volley:5}, 9], [{volley:3,brand:3}, 10]] as const) {
     const plan = {...initialPlan(), ...initial, sight:3, mark:1};
-    assert.equal(spent(plan),8);
+    assert.equal(spent(plan),cost);
     assert.ok(planBlock(plan,"mark",1,8));
     assert.equal(planBlock(plan,"mark",1,12),"");
     assert.ok(planBlock(plan,"volley",-1,12));
@@ -78,12 +78,12 @@ test("ชีพจรนักล่า • all nine pairs, mixing paths and ret
     assert.ok(!available(plan,"quiver"));
     add(passive,2); add("quiver",1);
     const ranks = Object.fromEntries(ARCHER_IDS.filter(id=>plan[id]>0).map(id=>["archer."+id,plan[id]]));
-    assert.ok(decideLearn(10,{},ranks,ARCHER_SKILL_BOOK).ok);
+    assert.ok(decideLearn(10,{},ranks,ARCHER_SKILL_BOOK,classStartPoints(false)).ok);
     for (const [id,value] of [[area,2],[passive,1]] as const) {
-      const bad = decideLearn(10,{},{...ranks,["archer."+id]:value},ARCHER_SKILL_BOOK);
+      const bad = decideLearn(10,{},{...ranks,["archer."+id]:value},ARCHER_SKILL_BOOK,classStartPoints(false));
       assert.ok(!bad.ok && bad.reason==="needs-prerequisite" && bad.skillId===PULSE.id);
     }
-    assert.equal(spent(plan), first === other ? 8 : 9);
+    assert.equal(spent(plan), first === other ? 9 : 11, "(G5.92) ท่าหลักไม่มี Lv 1 ฟรี");
     assert.ok(planBlock(plan,passive,-1,12));
     assert.ok(planBlock(plan,area,-1,12));
   }

@@ -4,7 +4,8 @@
 import type { ChangeJobResult, StatBlock } from "@upclass/shared";
 import { CLASS_PROFILES, NOVICE, type FirstClass } from "@upclass/shared/data/novice.ts";
 import { noviceCombat } from "@upclass/shared/rules/novice.ts";
-import { CLASS_ARMS, ITEM_TYPES } from "@upclass/shared/data/items.ts";
+import { CLASS_KITS, ITEM_TYPES } from "@upclass/shared/data/items.ts";
+import { GROWTH } from "@upclass/shared/data/growth.ts";
 
 /** เลเวลที่ Novice เลือกอาชีพได้ (ค่าเดียวกับเซิร์ฟเวอร์) */
 export const CLASS_CHOICE_LEVEL = NOVICE.changeLevel;
@@ -25,10 +26,11 @@ export function choicePreview(job: FirstClass, level: number, added: Partial<Sta
   const before = noviceCombat(level, "novice", added ?? {});
   const after = noviceCombat(level, job, added ?? {});
   const bonus = Object.entries(p.bonus).map(([id, n]) => id.toUpperCase() + " +" + n).join(" · ");
-  // (G7.106) อาวุธที่ได้ฟรีตอนเปลี่ยนอาชีพ อ่านจากตารางเดียวกับเซิร์ฟเวอร์ · Warrior ใช้ของเริ่มต้นต่อ
-  const arm = CLASS_ARMS[job];
-  const weapon = arm ? `ได้ฟรี: ${ITEM_TYPES[arm]!.name}` : "ใช้ดาบและโล่เดิมต่อได้เลย";
-  return `${bonus}\nHP +${after.maxHp - before.maxHp} · MP +${after.maxMp - before.maxMp} (รวมผลสเตตัส)\n${weapon}`;
+  // (G7.120) ชุดที่ได้และสวมให้ทันทีตอนเปลี่ยนอาชีพ อ่านจากตารางเดียวกับเซิร์ฟเวอร์ · (G5.92) สกิลเริ่ม 0 ได้แต้มไปลงเอง
+  const kit = (CLASS_KITS[job] ?? []).map(([, id]) => ITEM_TYPES[id]?.name ?? id).join(" · ");
+  const gear = kit ? `ได้ฟรีและสวมให้ทันที: ${kit} (ของที่สวมอยู่เข้ากระเป๋า)` : "ใช้ของที่สวมอยู่ต่อได้เลย";
+  const skills = `สกิลอาชีพเริ่ม Lv. 0 ทุกท่า · ได้ ${GROWTH.skillPoints.classStart} แต้มไปลงเอง แล้วลากลงแถบลัด`;
+  return `${bonus}\nHP +${after.maxHp - before.maxHp} · MP +${after.maxMp - before.maxMp} (รวมผลสเตตัส)\n${gear}\n${skills}`;
 }
 
 const REASON: Record<NonNullable<ChangeJobResult["reason"]>, string> = {
@@ -41,11 +43,14 @@ const REASON: Record<NonNullable<ChangeJobResult["reason"]>, string> = {
   transferring: "รอให้ย้ายแผนที่เสร็จก่อน",
   dead: "ฟื้นตัวก่อนเลือกอาชีพ",
   "save-error": "บันทึกไม่สำเร็จ ลองอีกครั้ง",
-  "bag-full": "กระเป๋าเต็ม เว้นที่ 2 ช่องให้ดาบและโล่เริ่มต้นก่อน",
+  "bag-full": "กระเป๋าเต็ม เว้นที่ให้ของที่สวมอยู่ก่อน",
 };
 
-/** ข้อความผลจากเซิร์ฟเวอร์ */
-export function changeJobText(e: Pick<ChangeJobResult, "ok" | "reason">): string {
+/** ข้อความผลจากเซิร์ฟเวอร์ · (G7.120) กระเป๋าไม่พอ: บอกจำนวนช่องที่ต้องว่างจากเซิร์ฟเวอร์ */
+export function changeJobText(e: Pick<ChangeJobResult, "ok" | "reason"> & Partial<Pick<ChangeJobResult, "bagNeed" | "bagFree">>): string {
+  if (!e.ok && e.reason === "bag-full" && e.bagNeed !== undefined) {
+    return `กระเป๋าต้องว่าง ${e.bagNeed} ช่องให้ของที่สวมอยู่ (ตอนนี้ว่าง ${e.bagFree ?? 0} ช่อง) ขายหรือฝากของก่อน`;
+  }
   return e.ok ? "เปลี่ยนอาชีพแล้ว" : REASON[e.reason ?? "save-error"] ?? REASON["save-error"];
 }
 

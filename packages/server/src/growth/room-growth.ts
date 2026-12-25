@@ -17,7 +17,7 @@ import { noBonus, type BonusTotals } from "@upclass/shared/data/training.ts";
 // ทีม ก (ขั้น 2) ใช้ GrowthSeat: mp / maxMp / jobExp / jobLevel แล้วเรียก markDirty() ห้องส่ง S2C.growth ให้เองไม่เกินรอบละครั้ง (flushGrowth)
 
 import { ARCHER_SKILL_BOOK, SIGHT, sightBonus } from "@upclass/shared/data/archer.ts";
-import { skillPointsEarned, skillPointsLeft, skillRankOf, skillRanksOf } from "@upclass/shared/rules/growth.ts";
+import { classStartPoints, skillPointsEarned, skillPointsLeft, skillRankOf, skillRanksOf } from "@upclass/shared/rules/growth.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 import { REJECT_TRANSFERRING, S2C, type AllocateStatsResult, type GrowthSnapshot, type LearnSkillsResult, type RejectedEvent } from "@upclass/shared";
 import {
@@ -106,8 +106,10 @@ export class GrowthSeat {
   get mageBonusPoints(): number {
     if(!this.mageSkillTesting) return 0;
     const maxSpend=[...MAGE_SKILL_BOOK.values()].reduce((sum,skill)=>sum+skill.maxRank-skill.startRank,0);
-    return Math.max(0,maxSpend-skillPointsEarned(this.jobLevel));
+    return Math.max(0,maxSpend-skillPointsEarned(this.jobLevel)-this.classPoints);
   }
+  /** (G5.92) แต้มตั้งต้นของผังอาชีพ (5) · ผัง Novice 0 · คิดทุกครั้งจากผังปัจจุบัน ไม่บันทึก */
+  get classPoints(): number { return classStartPoints(this.noviceTree); }
   mageSkillRank(id: string): number {
     const skill=MAGE_SKILL_BOOK.get(id);
     return this.mageSkills && skill ? skillRankOf(this.record.skillsLearned,skill) : 0;
@@ -196,11 +198,11 @@ export class GrowthSeat {
       result.stats.dex += sight;
       if (this.noviceProfile) result.sightDex = sight;
       result.skillRanks = skillRanksOf(this.record.skillsLearned, ARCHER_SKILL_BOOK.values());
-      result.skillPoints = skillPointsLeft(this.jobLevel, archerLearned(this.record.skillsLearned));
+      result.skillPoints = skillPointsLeft(this.jobLevel, archerLearned(this.record.skillsLearned), this.classPoints);
     }
     else if (this.mageSkills) result.skillRanks = skillRanksOf(this.record.skillsLearned, MAGE_SKILL_BOOK.values());
     if (this.mageSkillTesting) {
-      result.skillPoints=skillPointsLeft(this.jobLevel,this.record.skillsLearned,this.mageBonusPoints);
+      result.skillPoints=skillPointsLeft(this.jobLevel,this.record.skillsLearned,this.classPoints+this.mageBonusPoints);
       result.mageSkillReset=true;
     }
     // (G5.81) ผัง Novice: ระดับและแต้มของสกิล Novice เท่านั้น · แต้ม Warrior ที่เคยลงก่อน G5.81 ไม่นับ (ได้คืนครบ ไม่เขียนเซฟ)
@@ -359,7 +361,7 @@ async function decideGrowth(
       return decideLearn(jobLevel,noviceLearned(cur.skillsLearned),ranks,NOVICE_SKILL_BOOK);
     }
     return decideLearn(jobLevel,seat.archerTrial ? archerLearned(cur.skillsLearned) : cur.skillsLearned,raw["ranks"],
-      seat.archerTrial ? ARCHER_SKILL_BOOK : seat.mageSkills ? MAGE_SKILL_BOOK : undefined,seat.mageBonusPoints);
+      seat.archerTrial ? ARCHER_SKILL_BOOK : seat.mageSkills ? MAGE_SKILL_BOOK : undefined,seat.classPoints+seat.mageBonusPoints);
   }});
   seat.record = out.record;
   if (out.repeated) return { type: S2C.learnSkillsResult, ok: true, payload: { requestId, ok: true, ranks: out.applied, spent: out.spent, repeated: true } };

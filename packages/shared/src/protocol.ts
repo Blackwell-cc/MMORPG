@@ -1118,6 +1118,12 @@ export interface ChangeJobResult {
   /** bag-full (G7.107): no bag room for the starter sword or shield the new class cannot hold; nothing changed. */
   /** (G10.65) "trainer" = ยังไม่ได้คุยกับครูนาเดีย (เควสเลือกเส้นทางอาชีพ) */
   reason?: "not-ready" | "not-next" | "unknown-job" | "busy" | "transferring" | "dead" | "save-error" | "bag-full" | "trainer";
+  /**
+   * (G7.120) bag-full: ช่องกระเป๋าที่ต้องว่าง (ของที่สวมอยู่ในช่องของชุดอาชีพ ถอดเข้ากระเป๋า 1 ช่องต่อชิ้น) · bagFree = ที่ว่างตอนนี้
+   * สำเร็จแล้ว: ชุดอาชีพสวมอยู่และกระเป๋าใหม่ส่งมาก่อนคำตอบนี้ (S2C.inventory) · growth คือผังใหม่ ทุกท่าระดับ 0 แต้ม 5 (G5.92)
+   */
+  bagNeed?: number;
+  bagFree?: number;
   repeated?: boolean;
   growth: GrowthSnapshot;
 }

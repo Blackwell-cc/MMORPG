@@ -51,16 +51,18 @@ test("Novice เก่าที่สกิล Warrior ค้างในช่�
   assert.deepEqual(twice.entries(), { "1": skill("novice.slash") });
 });
 
-test("ผัง Warrior (และเซิร์ฟเวอร์เดิมที่ไม่ส่ง skillTree): ฟันฉับ → ดาบกวาด โล่ผลัก → กระแทกโล่ พักหายใจลึกออก", () => {
+test("ผัง Warrior (และเซิร์ฟเวอร์เดิมที่ไม่ส่ง skillTree): (G5.92) สกิล Novice ทุกท่าออก ไม่มีสกิล Warrior ลงเอง ยาอยู่ต่อ", () => {
+  // (G5.92 เจ้าของสั่ง 25 ธ.ค.) สกิลอาชีพเริ่ม 0: สกิล Novice ออกจากแถบ ไม่แปลงเป็นสกิล Warrior ผู้เล่นลงแต้มแล้วลากเอง · ยาอยู่ต่อ
   const fresh = new HotbarItems(memory());
   assert.equal(fresh.syncTree("warrior"), true);
-  assert.deepEqual(fresh.entries(), { "1": skill("warrior.skill1"), "7": item(HP), "8": item(MP) });
+  assert.deepEqual(fresh.entries(), { "7": item(HP), "8": item(MP) });
   const old = new HotbarItems(memory({ "1": skill("novice.slash"), "2": skill("novice.breath"), "3": skill("novice.push") }));
   assert.equal(old.syncTree(undefined), true, "ไม่มี skillTree = ผังเดิม Warrior");
-  assert.deepEqual(old.entries(), { "1": skill("warrior.skill1"), "3": skill("warrior.bash") });
+  assert.deepEqual(old.entries(), {});
   const breathOnly = new HotbarItems(memory({ "2": skill("novice.breath") }));
-  breathOnly.syncTree("warrior");
-  assert.deepEqual(breathOnly.entries(), { "2": skill("warrior.skill1") }, "ไม่มีดาบกวาด = ลงช่องที่เพิ่งว่าง");
+  breathOnly.syncTree("warrior", { "warrior.skill1": 2 });
+  assert.deepEqual(breathOnly.entries(), {}, "เรียนแล้วก็ไม่ลงเอง");
+  assert.equal(breathOnly.placeSkill("2", "warrior.skill1", { "warrior.skill1": 2 }), true, "ลากเองได้");
   const warrior = new HotbarItems(memory({ "1": skill("warrior.skill1"), "4": item(HP) }));
   assert.equal(warrior.syncTree("warrior"), false, "แถบ Warrior เดิมไม่เปลี่ยน");
 });
@@ -239,12 +241,12 @@ test("G2.13 ตัว Novice ล้างแถบสกิลจนว่าง
   assert.equal(h.entries()["4"], undefined);
 });
 
-test("G2.13 เปลี่ยนอาชีพจริง Novice → Warrior ครั้งแรก (ไม่มีที่จำ): ฟันฉับ → ดาบกวาดช่องเดิม เหมือนเดิม", () => {
+test("G2.13 G5.92 เปลี่ยนอาชีพจริง Novice → Warrior ครั้งแรก (ไม่มีที่จำ): สกิล Novice ออก ช่องว่างให้ลากเอง จำผัง Novice ไว้", () => {
   const store = memory({ "1": skill("novice.slash"), "2": skill("novice.breath"), "3": skill("novice.push"), "7": item(HP), "8": item(MP) });
   const h = new HotbarItems(store);
   assert.equal(store.data.has(HOTBAR_TREE_KEY("warrior")), false);
   assert.equal(h.syncTree("warrior", { "warrior.skill1": 1, "warrior.bash": 1 }), true);
-  assert.deepEqual(h.entries(), { "1": skill("warrior.skill1"), "3": skill("warrior.bash"), "7": item(HP), "8": item(MP) });
+  assert.deepEqual(h.entries(), { "7": item(HP), "8": item(MP) }, "(G5.92) สกิล Novice ออก ยาอยู่ต่อ ไม่มีสกิล Warrior ลงเอง");
   // ผัง Novice ถูกจำไว้ (ตัว Novice อีกตัวในเบราว์เซอร์นี้เข้ามาก็ได้แถบเดิม)
   assert.deepEqual(JSON.parse(store.data.get(HOTBAR_TREE_KEY("novice"))!), { "1": "novice.slash", "2": "novice.breath", "3": "novice.push" });
   assert.deepEqual(JSON.parse(store.data.get(HOTBAR_TREE_KEY("warrior"))!), {}, "ที่จำของผังที่เข้ามาใช้แล้วล้าง");
@@ -257,7 +259,7 @@ test("G2.13 ที่เก็บเสีย อ่านไม่ได้ ห
     store.data.set(HOTBAR_TREE_KEY("warrior"), bad);
     const h = new HotbarItems(store);
     assert.equal(h.syncTree("warrior", WARRIOR_RANKS), true);
-    assert.deepEqual(h.entries(), { "1": skill("warrior.skill1"), "7": item(HP) }, bad);
+    assert.deepEqual(h.entries(), { "7": item(HP) }, bad);
   }
   // พื้นที่เต็ม (setItem โยน) และอ่านไม่ได้ (getItem โยนเฉพาะที่จำ)
   const data = new Map<string, string>([[HOTBAR_LAYOUT_KEY, JSON.stringify(WARRIOR_FIVE)]]);
@@ -274,5 +276,5 @@ test("G2.13 ที่เก็บเสีย อ่านไม่ได้ ห
   assert.equal(h.syncTree("novice", NOVICE_RANKS), true);
   assert.deepEqual(h.entries(), { "1": skill("novice.slash"), "3": skill("novice.push"), "7": item(HP), "8": item(MP) });
   assert.equal(h.syncTree("warrior", WARRIOR_RANKS), true);
-  assert.deepEqual(h.entries(), { "1": skill("warrior.skill1"), "3": skill("warrior.bash"), "7": item(HP), "8": item(MP) }, "ไม่ได้จำ = แบบเดิม");
+  assert.deepEqual(h.entries(), { "7": item(HP), "8": item(MP) }, "ไม่ได้จำ = แบบครั้งแรก (G5.92: สกิล Novice ออก ไม่มีสกิล Warrior ลงเอง)");
 });

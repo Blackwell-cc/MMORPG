@@ -271,13 +271,16 @@ test("G15.32 เลือกอาชีพ: ปุ่มขึ้นเฉพ�
 });
 
 test("G15.32 โบนัสก่อนยืนยัน (ข้อความเดิมของแถบ) และข้อความผลจากเซิร์ฟเวอร์ทุกเหตุผล", () => {
-  assert.equal(choicePreview("warrior", 10, {}), "STR +5 · VIT +3\nHP +42 · MP +5 (รวมผลสเตตัส)\nใช้ดาบและโล่เดิมต่อได้เลย");
-  assert.equal(choicePreview("mage", 10, {}), "INT +5 · DEX +3\nHP +10 · MP +30 (รวมผลสเตตัส)\nได้ฟรี: คทาหยดใบอ่อน");
-  assert.equal(choicePreview("archer", 10, {}), "DEX +5 · AGI +3\nHP +20 · MP +10 (รวมผลสเตตัส)\nได้ฟรี: ธนูปีกด้วงลูกโอ๊ก");
+  // (G7.120 G5.92) ชุดอาชีพ 5 ชิ้นสวมทันที · สกิลอาชีพเริ่ม 0 ได้ 5 แต้ม
+  const kit = (names: string) => `ได้ฟรีและสวมให้ทันที: ${names} · เสื้อฝึกหัด · กางเกงฝึกหัด (ของที่สวมอยู่เข้ากระเป๋า)\nสกิลอาชีพเริ่ม Lv. 0 ทุกท่า · ได้ 5 แต้มไปลงเอง แล้วลากลงแถบลัด`;
+  assert.equal(choicePreview("warrior", 10, {}), "STR +5 · VIT +3\nHP +42 · MP +5 (รวมผลสเตตัส)\n" + kit("ดาบเหล็กฝึกหัด · โล่นักเดินทาง · หมวกเกราะอัศวินโอ๊ก"));
+  assert.equal(choicePreview("mage", 10, {}), "INT +5 · DEX +3\nHP +10 · MP +30 (รวมผลสเตตัส)\n" + kit("คทาหยดใบอ่อน · ตำราสปอร์ปุ๊กปิ๊ก · หมวกเวทสปอร์คราม"));
+  assert.equal(choicePreview("archer", 10, {}), "DEX +5 · AGI +3\nHP +20 · MP +10 (รวมผลสเตตัส)\n" + kit("ธนูปีกด้วงลูกโอ๊ก · ซองลูกธนูปีกโอ๊ก · หมวกพรานปีกใบ"));
   assert.equal(changeJobText({ ok: true }), "เปลี่ยนอาชีพแล้ว");
   const reasons = ["not-ready", "not-next", "unknown-job", "busy", "transferring", "dead", "save-error", "bag-full"] as const;
   for (const reason of reasons) assert.ok(changeJobText({ ok: false, reason }).length > 0, reason);
-  assert.equal(changeJobText({ ok: false, reason: "bag-full" }), "กระเป๋าเต็ม เว้นที่ 2 ช่องให้ดาบและโล่เริ่มต้นก่อน");
+  assert.equal(changeJobText({ ok: false, reason: "bag-full" }), "กระเป๋าเต็ม เว้นที่ให้ของที่สวมอยู่ก่อน");
+  assert.equal(changeJobText({ ok: false, reason: "bag-full", bagNeed: 4, bagFree: 1 }), "กระเป๋าต้องว่าง 4 ช่องให้ของที่สวมอยู่ (ตอนนี้ว่าง 1 ช่อง) ขายหรือฝากของก่อน");
   assert.equal(changeJobText({ ok: false }), "บันทึกไม่สำเร็จ ลองอีกครั้ง");
 });
 
