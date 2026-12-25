@@ -20,7 +20,7 @@ export const V88_CATEGORIES: readonly V88Category[] = ["all", "weapon", "gear", 
 
 /**
  * หมวดของไอเทมจากคำนำหน้ารหัส (ITEM_TYPES ยังไม่มีหมวด · ขอหัวหน้า/ลูกทีม ข เพิ่มในภาษากลางเมื่อมีไอเทมมากขึ้น)
- * weapon. = อาวุธ · gear./armor./equip. = อุปกรณ์ · use./potion./food./revive. = ยา/ของใช้ · refine. = วัสดุตีบวก · quest. = ของเควส
+ * weapon. = อาวุธ · gear./armor./equip. = อุปกรณ์ · use./potion./food./revive./ticket. = ยา/ของใช้ · refine. = วัสดุตีบวก · quest. = ของเควส
  * mat. (ของที่มอนดรอป เช่นเยลลี่สไลม์) และรหัสที่ไม่รู้จัก = ของดรอป
  */
 export function v88CategoryOf(itemTypeId: string): Exclude<V88Category, "all"> {
@@ -32,7 +32,8 @@ export function v88CategoryOf(itemTypeId: string): Exclude<V88Category, "all"> {
   if (prefix === "gear" || prefix === "armor" || prefix === "equip" || prefix === "offhand" || prefix === "top" || prefix === "bottom" || prefix === "hat") return "gear";
   // (G6.23 ทดลองเล่น) แหวนอำพันของทุ่งใบอ่อน: เครื่องประดับ = อุปกรณ์ · ของขาย สมุนไพร วัตถุดิบใหม่ = ของดรอป (ค่าเริ่ม)
   if (prefix === "ring" || prefix === "accessory" || prefix === "acc") return "gear";
-  if (prefix === "use" || prefix === "potion" || prefix === "food" || prefix === "revive") return "use";
+  // (G7.119) ตั๋ว (ticket.skill-reset ตั๋วคืนวิชา) ใช้ได้ = ของใช้ ไม่ใช่ของดรอป
+  if (prefix === "use" || prefix === "potion" || prefix === "food" || prefix === "revive" || prefix === "ticket") return "use";
   if (prefix === "refine") return "refine";
   if (prefix === "quest") return "quest";
   return "drop";

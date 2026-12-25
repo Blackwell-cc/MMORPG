@@ -2,11 +2,11 @@
 // สมองมอน (monsters.ts) ถามเรื่องระยะและเขตพักจากที่นี่ และเรียกเพื่อนผ่าน callHelp ตอนโดนตีครั้งแรกของการต่อสู้
 
 import type { MapLayout } from "@upclass/shared/data/maps.ts";
-import { PACK_HAVEN, type MonsterPackRule } from "@upclass/shared/data/monster-pack.ts";
+import { PACK_HAVEN, attackTurnsAt, type AttackTurnBand, type MonsterPackRule } from "@upclass/shared/data/monster-pack.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { distance, type Point } from "@upclass/shared/rules/geometry.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
-import type { MonsterBrain, PackSense } from "./monsters.ts";
+import type { MonsterBrain, PackSense, TurnSense } from "./monsters.ts";
 
 interface Circle extends Point {
   r: number;
@@ -22,6 +22,31 @@ export function havensOf(layout: Pick<MapLayout, "spawn" | "links">): Circle[] {
       { x: l.arrive.x, y: l.arrive.y, r: PACK_HAVEN.arriveRadius },
     ]),
   ];
+}
+
+/**
+ * (G6.96) ผลัดกันตีผู้เล่นเลเวลต่ำ (ค่าต่อแมพ: ATTACK_TURNS_BY_MAP) · ตาว่าง = turns ลบตัวที่ถือตาอยู่
+ * ตัวที่รออยู่ก่อนได้ก่อน (มาถึงพร้อมกันเรียงตามรหัส) · ตัวที่เพิ่งจบตาต่อท้ายแถว
+ */
+export function turnSenseFor(bands: readonly AttackTurnBand[], monsters: () => Iterable<MonsterBrain>): TurnSense {
+  return {
+    mayStrike(me, sessionId, level, now) {
+      const cap = attackTurnsAt(bands, level);
+      if (cap <= 0) return true;
+      const mine = me.waitingFor(sessionId) ?? now;
+      let busy = 0, ahead = 0;
+      for (const m of monsters()) {
+        if (m === me || !m.alive) continue;
+        if (m.holdsTurn(sessionId, now)) busy++;
+        else {
+          const since = m.waitingFor(sessionId);
+          if (since !== undefined && (since < mine || (since === mine && m.id < me.id))) ahead++;
+        }
+        if (busy + ahead >= cap) return false;
+      }
+      return true;
+    },
+  };
 }
 
 export function packSenseFor(rule: MonsterPackRule, layout: Pick<MapLayout, "spawn" | "links">, world: CollisionWorld, monsters: () => Iterable<MonsterBrain>): PackSense {
