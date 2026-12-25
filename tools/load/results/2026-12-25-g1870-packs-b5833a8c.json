@@ -1,0 +1,1739 @@
+{
+ "code": "b5833a8c",
+ "date": "2026-12-25T02:57:59.039Z",
+ "machine": {
+  "cpu": "Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz",
+  "cores": 12,
+  "ramGB": 31.9,
+  "node": "v24.24.0"
+ },
+ "method": "per run: fresh load-server.mts (FULL, --commit-timing, --max 0, UPCLASS_CHECKPOINT_WORKER as listed) with a throwaway save in --dir-<drive>, deleted after; bots.mts warmup 15 (45 with spread=on) s, measure 3 min (rerun 0 min when the halves differ > 20%), tail 5 s; town share per step (town=) or 0.3; no map: map switches off; map=<id>: MAP_SWITCHES or the live set, bot level by map (G18.70); map=farm: field bots round-robin over meadow-01 hollowwood-01 forest-stairs-01 watchtower-01 caravan-camp-01 windmill-bluff-01 amber-root-01; map=a+b+c: field bots round-robin over those maps; spread=on: bots walk to their own grid spot first (G18.69); near = load-server --near (+ UPCLASS_NEAR_MONSTERS=1); auto=on: field bots hunt with the game's AUTO choice (tools/load/auto-bot.mts, G18.70); build=old: server code from --old-root (tools/load/old-build.mts), bots from this code",
+ "oldBuild": {
+  "commit": "b137f3e4",
+  "made": "2026-12-25T02:06:27.823Z",
+  "files": 461,
+  "paths": [
+   "packages/shared",
+   "packages/server",
+   "package.json",
+   "tsconfig.base.json"
+  ],
+  "overlays": [
+   {
+    "file": "packages/server/src/beta/instrument.ts",
+    "diffLines": 3
+   }
+  ],
+  "tools": [
+   "tools/load/auto-bot.mts",
+   "tools/load/bots.mts",
+   "tools/load/breakdown.mts",
+   "tools/load/compare.mts",
+   "tools/load/load-server.mts",
+   "tools/load/old-build.mts",
+   "tools/load/samples.mts",
+   "tools/load/spread.mts",
+   "tools/load/start-maps.mts"
+  ],
+  "toolsFrom": "b5833a8c"
+ },
+ "limits": [
+  {
+   "key": "tickP95Ms",
+   "max": 16,
+   "label": "tick p95 ≤ 16 ms (หนึ่งเฟรมจอ)"
+  },
+  {
+   "key": "tickMaxMs",
+   "max": 50,
+   "label": "tick max ≤ 50 ms (หนึ่งรอบ)"
+  },
+  {
+   "key": "threadSharePct",
+   "max": 35,
+   "label": "ห้องใช้เธรด ≤ 35%"
+  },
+  {
+   "key": "loopP99Ms",
+   "max": 50,
+   "label": "loop p99 ≤ 50 ms"
+  },
+  {
+   "key": "pingP95Ms",
+   "max": 30,
+   "label": "ping p95 ≤ 30 ms"
+  },
+  {
+   "key": "serverCpuPct",
+   "max": 70,
+   "label": "CPU เซิร์ฟเวอร์ ≤ 70% ของหนึ่งคอร์"
+  },
+  {
+   "key": "rssMB",
+   "max": 400,
+   "label": "RSS ≤ 400 MB"
+  },
+  {
+   "key": "kbpsPerBot",
+   "max": 20,
+   "label": "≤ 20 KB/s ต่อผู้เล่น"
+  }
+ ],
+ "columns": {
+  "series": "[loopP50Ms, loopP99Ms, loopMaxMs, gameThreadCheckpoints, killRewardCommits] per 5 s measure window"
+ },
+ "stopped": null,
+ "rows": [
+  {
+   "tag": "C30-on-meadow-spread-near-area-compact-owner-t0-auto",
+   "bots": 30,
+   "drive": "C",
+   "worker": true,
+   "meadow": "new",
+   "map": "meadow-01",
+   "near": true,
+   "area": true,
+   "compact": true,
+   "owner": true,
+   "town": 0,
+   "auto": true,
+   "autoActs": {
+    "skillsPerSec": 6.7,
+    "pickupsPerSec": 2.6
+   },
+   "build": "b5833a8c",
+   "spread": {
+    "mode": "on",
+    "bots": 30,
+    "cells1024": 12,
+    "medianNearest": 211,
+    "atHomePct": 73,
+    "places": {
+     "home": 50,
+     "down": 3,
+     "returning": 20,
+     "lost": 27
+    }
+   },
+   "view": {
+    "fieldBots": 30,
+    "monstersMin": 37,
+    "monstersMedian": 69,
+    "monstersMax": 86
+   },
+   "breakdown": {
+    "perBotKBps": {
+     "patch": 8.78,
+     "msg:hit": 2.5,
+     "msg:action": 2.16,
+     "msg:growth": 0.55,
+     "state": 0.23,
+     "msg:inventory": 0.05,
+     "msg:mainQuest": 0.05,
+     "msg:reward": 0.02,
+     "msg:pickupResult": 0.02,
+     "msg:tutorial": 0.01
+    },
+    "probe": {
+     "estimatedPatchKBps": {
+      "self": 0.16,
+      "players": 2.38,
+      "monsters": 5.69,
+      "drops": 0.34
+     },
+     "actualPatchKBps": 8.86
+    }
+   },
+   "coverage": {
+    "sampleBots": 8,
+    "expected": 91,
+    "missed": 0
+   },
+   "minutes": 3,
+   "seconds": 238,
+   "joined": 30,
+   "joinFailed": 0,
+   "botErrors": 0,
+   "msgErrors": 0,
+   "serverCpuPct": 11.8,
+   "systemCpuPct": 6.1,
+   "rssMBMax": 275,
+   "rooms": {
+    "field": {
+     "rooms": 1,
+     "players": 30
+    }
+   },
+   "measure": {
+    "windows": 36,
+    "stallWindows": 0,
+    "loopP50Ms": 15.5,
+    "loopP99Ms": {
+     "median": 27.2,
+     "worst": 33
+    },
+    "loopMaxMs": 44.8,
+    "pingP95Ms": 9,
+    "pingMaxMs": 26,
+    "tickP50Ms": {
+     "median": 0.95,
+     "worst": 2.03
+    },
+    "tickP95Ms": {
+     "median": 5.06,
+     "worst": 7.94
+    },
+    "rssMBMax": 275,
+    "heapMBMax": 107,
+    "cpuPct": {
+     "median": 11.7,
+     "worst": 18.4
+    },
+    "recvKBpsPerBot": 14.25,
+    "killRewards": 810,
+    "killRewardAvgMs": 0.74,
+    "gameCheckpointsMeasure": 0,
+    "gameCheckpointMaxMs": 0
+   },
+   "numbers": {
+    "bots": 30,
+    "minutes": 3,
+    "tickAvgMs": 1.64,
+    "tickP95Ms": 7.94,
+    "tickMaxMs": 19.4,
+    "threadSharePct": 5.3,
+    "loopP99Ms": 33,
+    "loopMaxMs": 44.8,
+    "stallWindows": 0,
+    "pingP95Ms": 9,
+    "serverCpuPct": 11.8,
+    "rssMB": 275,
+    "heapGrowthPct": 67.8,
+    "kbpsPerBot": 14.25,
+    "kbpsTotal": 431.3,
+    "botCpuPct": 15,
+    "botLoopMaxMs": 29.1,
+    "deathsPerMinPerBot": 1.22,
+    "atHomePct": 73
+   },
+   "limits": {
+    "fails": [],
+    "warns": [
+     "heap โต 67.8% ในขั้นวัด",
+     "บอทอยู่จุดของตัวเอง 73% น้อยกว่า 80%: ผลไม่ใช่แบบกระจาย"
+    ]
+   },
+   "stable": {
+    "stable": true,
+    "notes": []
+   },
+   "gameCheckpoints": 0,
+   "gameCheckpointMaxMs": 0,
+   "workerCheckpointsDuringCommit": 2,
+   "workerCheckpoints": 117,
+   "workerCheckpointMaxMs": 7.4,
+   "workerFallbacks": 0,
+   "workerBusy": 0,
+   "workerErrors": 0,
+   "leftFiles": []
+  },
+  {
+   "tag": "C30-on-meadow-spread-near-area-compact-owner-t0-auto-oldbuild",
+   "bots": 30,
+   "drive": "C",
+   "worker": true,
+   "meadow": "new",
+   "map": "meadow-01",
+   "near": true,
+   "area": true,
+   "compact": true,
+   "owner": true,
+   "town": 0,
+   "auto": true,
+   "autoActs": {
+    "skillsPerSec": 11.3,
+    "pickupsPerSec": 2.2
+   },
+   "build": "b137f3e4",
+   "buildRoot": "old",
+   "spread": {
+    "mode": "on",
+    "bots": 30,
+    "cells1024": 16,
+    "medianNearest": 478,
+    "atHomePct": 81,
+    "places": {
+     "home": 66,
+     "down": 2,
+     "returning": 12,
+     "lost": 19
+    }
+   },
+   "view": {
+    "fieldBots": 30,
+    "monstersMin": 24,
+    "monstersMedian": 43,
+    "monstersMax": 52
+   },
+   "breakdown": {
+    "perBotKBps": {
+     "patch": 6.19,
+     "msg:action": 2.83,
+     "msg:hit": 2.1,
+     "msg:growth": 0.9,
+     "state": 0.11,
+     "msg:inventory": 0.04,
+     "msg:mainQuest": 0.03,
+     "msg:reward": 0.02,
+     "msg:rejected": 0.01,
+     "msg:pickupResult": 0.01
+    },
+    "probe": {
+     "estimatedPatchKBps": {
+      "self": 0.05,
+      "players": 2.53,
+      "monsters": 2.76,
+      "drops": 0.29
+     },
+     "actualPatchKBps": 5.84
+    }
+   },
+   "coverage": {
+    "sampleBots": 8,
+    "expected": 202,
+    "missed": 0
+   },
+   "minutes": 3,
+   "seconds": 238,
+   "joined": 30,
+   "joinFailed": 0,
+   "botErrors": 0,
+   "msgErrors": 0,
+   "serverCpuPct": 10.9,
+   "systemCpuPct": 6.5,
+   "rssMBMax": 222,
+   "rooms": {
+    "field": {
+     "rooms": 1,
+     "players": 30
+    }
+   },
+   "measure": {
+    "windows": 36,
+    "stallWindows": 0,
+    "loopP50Ms": 15.4,
+    "loopP99Ms": {
+     "median": 25.2,
+     "worst": 29.7
+    },
+    "loopMaxMs": 39.2,
+    "pingP95Ms": 8,
+    "pingMaxMs": 25,
+    "tickP50Ms": {
+     "median": 1.28,
+     "worst": 2.51
+    },
+    "tickP95Ms": {
+     "median": 4.57,
+     "worst": 5.93
+    },
+    "rssMBMax": 222,
+    "heapMBMax": 84,
+    "cpuPct": {
+     "median": 10.6,
+     "worst": 15.9
+    },
+    "recvKBpsPerBot": 12.25,
+    "killRewards": 529,
+    "killRewardAvgMs": 0.8,
+    "gameCheckpointsMeasure": 0,
+    "gameCheckpointMaxMs": 0
+   },
+   "numbers": {
+    "bots": 30,
+    "minutes": 3,
+    "tickAvgMs": 1.61,
+    "tickP95Ms": 5.93,
+    "tickMaxMs": 14.85,
+    "threadSharePct": 4.6,
+    "loopP99Ms": 29.7,
+    "loopMaxMs": 39.2,
+    "stallWindows": 0,
+    "pingP95Ms": 8,
+    "serverCpuPct": 10.9,
+    "rssMB": 222,
+    "heapGrowthPct": 30,
+    "kbpsPerBot": 12.25,
+    "kbpsTotal": 367.3,
+    "botCpuPct": 13.9,
+    "botLoopMaxMs": 28,
+    "deathsPerMinPerBot": 0.8,
+    "atHomePct": 81
+   },
+   "limits": {
+    "fails": [],
+    "warns": [
+     "heap โต 30% ในขั้นวัด"
+    ]
+   },
+   "stable": {
+    "stable": true,
+    "notes": []
+   },
+   "gameCheckpoints": 0,
+   "gameCheckpointMaxMs": 0,
+   "workerCheckpointsDuringCommit": 2,
+   "workerCheckpoints": 117,
+   "workerCheckpointMaxMs": 6.9,
+   "workerFallbacks": 0,
+   "workerBusy": 0,
+   "workerErrors": 0,
+   "leftFiles": []
+  },
+  {
+   "tag": "C30-on-meadow+hollowwood+crystal-cavern-spread-near-area-compact-owner-t0-auto-oldbuild",
+   "bots": 30,
+   "drive": "C",
+   "worker": true,
+   "meadow": "new",
+   "map": "meadow-01+hollowwood-01+crystal-cavern-01",
+   "near": true,
+   "area": true,
+   "compact": true,
+   "owner": true,
+   "town": 0,
+   "auto": true,
+   "autoActs": {
+    "skillsPerSec": 8.5,
+    "pickupsPerSec": 2.4
+   },
+   "build": "b137f3e4",
+   "buildRoot": "old",
+   "spread": {
+    "mode": "on",
+    "bots": 10,
+    "cells1024": 6,
+    "medianNearest": 571,
+    "atHomePct": 93,
+    "places": {
+     "home": 60,
+     "down": 5,
+     "returning": 28,
+     "lost": 7
+    }
+   },
+   "view": {
+    "fieldBots": 30,
+    "monstersMin": 0,
+    "monstersMedian": 48,
+    "monstersMax": 95
+   },
+   "breakdown": {
+    "perBotKBps": {
+     "patch": 6.78,
+     "msg:action": 1.6,
+     "msg:hit": 1.21,
+     "msg:growth": 0.68,
+     "state": 0.28,
+     "msg:inventory": 0.05,
+     "msg:mainQuest": 0.04,
+     "msg:reward": 0.02,
+     "msg:tutorial": 0.01,
+     "msg:rejected": 0.01,
+     "msg:pickupResult": 0.01
+    },
+    "probe": {
+     "estimatedPatchKBps": {
+      "self": 0.13,
+      "players": 0.63,
+      "monsters": 1.84,
+      "drops": 0.1
+     },
+     "actualPatchKBps": 3
+    }
+   },
+   "coverage": {
+    "sampleBots": 8,
+    "expected": 151,
+    "missed": 0
+   },
+   "minutes": 3,
+   "seconds": 238,
+   "joined": 30,
+   "joinFailed": 0,
+   "botErrors": 0,
+   "msgErrors": 0,
+   "serverCpuPct": 13.8,
+   "systemCpuPct": 7.5,
+   "rssMBMax": 270,
+   "rooms": {
+    "field": {
+     "rooms": 1,
+     "players": 10
+    },
+    "hollowwood": {
+     "rooms": 1,
+     "players": 9
+    },
+    "crystal-cavern": {
+     "rooms": 1,
+     "players": 10
+    },
+    "town": {
+     "rooms": 1,
+     "players": 1
+    }
+   },
+   "measure": {
+    "windows": 36,
+    "stallWindows": 0,
+    "loopP50Ms": 15.7,
+    "loopP99Ms": {
+     "median": 28,
+     "worst": 32.9
+    },
+    "loopMaxMs": 44.2,
+    "pingP95Ms": 8,
+    "pingMaxMs": 22,
+    "tickP50Ms": {
+     "median": 0.66,
+     "worst": 1.05
+    },
+    "tickP95Ms": {
+     "median": 2.53,
+     "worst": 3.23
+    },
+    "rssMBMax": 270,
+    "heapMBMax": 114,
+    "cpuPct": {
+     "median": 13.9,
+     "worst": 38.1
+    },
+    "recvKBpsPerBot": 10.76,
+    "killRewards": 553,
+    "killRewardAvgMs": 0.82,
+    "gameCheckpointsMeasure": 0,
+    "gameCheckpointMaxMs": 0
+   },
+   "numbers": {
+    "bots": 30,
+    "minutes": 3,
+    "tickAvgMs": 0.92,
+    "tickP95Ms": 3.23,
+    "tickMaxMs": 8.89,
+    "threadSharePct": 6.9,
+    "loopP99Ms": 32.9,
+    "loopMaxMs": 44.2,
+    "stallWindows": 0,
+    "pingP95Ms": 8,
+    "serverCpuPct": 13.8,
+    "rssMB": 270,
+    "heapGrowthPct": 6.4,
+    "kbpsPerBot": 10.76,
+    "kbpsTotal": 321.2,
+    "botCpuPct": 11.8,
+    "botLoopMaxMs": 25.9,
+    "deathsPerMinPerBot": 2.09,
+    "atHomePct": 93
+   },
+   "limits": {
+    "fails": [],
+    "warns": []
+   },
+   "stable": {
+    "stable": true,
+    "notes": []
+   },
+   "gameCheckpoints": 0,
+   "gameCheckpointMaxMs": 0,
+   "workerCheckpointsDuringCommit": 1,
+   "workerCheckpoints": 119,
+   "workerCheckpointMaxMs": 19.2,
+   "workerFallbacks": 0,
+   "workerBusy": 0,
+   "workerErrors": 0,
+   "leftFiles": []
+  },
+  {
+   "tag": "C30-on-meadow+hollowwood+crystal-cavern-spread-near-area-compact-owner-t0-auto",
+   "bots": 30,
+   "drive": "C",
+   "worker": true,
+   "meadow": "new",
+   "map": "meadow-01+hollowwood-01+crystal-cavern-01",
+   "near": true,
+   "area": true,
+   "compact": true,
+   "owner": true,
+   "town": 0,
+   "auto": true,
+   "autoActs": {
+    "skillsPerSec": 6.7,
+    "pickupsPerSec": 3.6
+   },
+   "build": "b5833a8c",
+   "spread": {
+    "mode": "on",
+    "bots": 1,
+    "cells1024": 1,
+    "medianNearest": 0,
+    "atHomePct": 93,
+    "places": {
+     "home": 71,
+     "down": 3,
+     "returning": 19,
+     "lost": 7
+    }
+   },
+   "view": {
+    "fieldBots": 30,
+    "monstersMin": 0,
+    "monstersMedian": 61,
+    "monstersMax": 85
+   },
+   "breakdown": {
+    "perBotKBps": {
+     "patch": 5.35,
+     "msg:hit": 1.23,
+     "msg:action": 1.14,
+     "msg:growth": 0.53,
+     "state": 0.18,
+     "msg:inventory": 0.07,
+     "msg:mainQuest": 0.05,
+     "msg:reward": 0.03,
+     "msg:pickupResult": 0.02,
+     "msg:tutorial": 0.01,
+     "msg:rejected": 0.01
+    },
+    "probe": {
+     "estimatedPatchKBps": {
+      "self": 0.18,
+      "players": 0.69,
+      "monsters": 4.06,
+      "drops": 0.15
+     },
+     "actualPatchKBps": 5.54
+    }
+   },
+   "coverage": {
+    "sampleBots": 8,
+    "expected": 33,
+    "missed": 0
+   },
+   "minutes": 3,
+   "seconds": 238,
+   "joined": 30,
+   "joinFailed": 0,
+   "botErrors": 0,
+   "msgErrors": 0,
+   "serverCpuPct": 13.3,
+   "systemCpuPct": 8.2,
+   "rssMBMax": 269,
+   "rooms": {
+    "field": {
+     "rooms": 1,
+     "players": 9
+    },
+    "hollowwood": {
+     "rooms": 1,
+     "players": 10
+    },
+    "crystal-cavern": {
+     "rooms": 1,
+     "players": 10
+    },
+    "town": {
+     "rooms": 1,
+     "players": 1
+    }
+   },
+   "measure": {
+    "windows": 36,
+    "stallWindows": 0,
+    "loopP50Ms": 15.6,
+    "loopP99Ms": {
+     "median": 28,
+     "worst": 36.8
+    },
+    "loopMaxMs": 47.3,
+    "pingP95Ms": 9,
+    "pingMaxMs": 25,
+    "tickP50Ms": {
+     "median": 0.69,
+     "worst": 1.15
+    },
+    "tickP95Ms": {
+     "median": 2.64,
+     "worst": 3.51
+    },
+    "rssMBMax": 269,
+    "heapMBMax": 115,
+    "cpuPct": {
+     "median": 13.3,
+     "worst": 19.4
+    },
+    "recvKBpsPerBot": 8.58,
+    "killRewards": 858,
+    "killRewardAvgMs": 0.76,
+    "gameCheckpointsMeasure": 0,
+    "gameCheckpointMaxMs": 0
+   },
+   "numbers": {
+    "bots": 30,
+    "minutes": 3,
+    "tickAvgMs": 0.96,
+    "tickP95Ms": 3.51,
+    "tickMaxMs": 8.51,
+    "threadSharePct": 7,
+    "loopP99Ms": 36.8,
+    "loopMaxMs": 47.3,
+    "stallWindows": 0,
+    "pingP95Ms": 9,
+    "serverCpuPct": 13.3,
+    "rssMB": 269,
+    "heapGrowthPct": -5.1,
+    "kbpsPerBot": 8.58,
+    "kbpsTotal": 258.6,
+    "botCpuPct": 11.5,
+    "botLoopMaxMs": 28.1,
+    "deathsPerMinPerBot": 1.42,
+    "atHomePct": 93
+   },
+   "limits": {
+    "fails": [],
+    "warns": []
+   },
+   "stable": {
+    "stable": true,
+    "notes": []
+   },
+   "gameCheckpoints": 0,
+   "gameCheckpointMaxMs": 0,
+   "workerCheckpointsDuringCommit": 2,
+   "workerCheckpoints": 117,
+   "workerCheckpointMaxMs": 17.3,
+   "workerFallbacks": 0,
+   "workerBusy": 0,
+   "workerErrors": 0,
+   "leftFiles": []
+  }
+ ],
+ "series": {
+  "C30-on-meadow-spread-near-area-compact-owner-t0-auto": [
+   [
+    15.4,
+    29.4,
+    38.2,
+    0,
+    24
+   ],
+   [
+    15.4,
+    25.5,
+    30.2,
+    0,
+    15
+   ],
+   [
+    15.4,
+    26.9,
+    36,
+    0,
+    21
+   ],
+   [
+    15.5,
+    25.1,
+    27.7,
+    0,
+    8
+   ],
+   [
+    15.5,
+    26.9,
+    33.5,
+    0,
+    30
+   ],
+   [
+    15.4,
+    33,
+    38.5,
+    0,
+    29
+   ],
+   [
+    15.5,
+    25,
+    25.1,
+    0,
+    21
+   ],
+   [
+    15.5,
+    26.1,
+    29.9,
+    0,
+    22
+   ],
+   [
+    15.5,
+    28.6,
+    33.2,
+    0,
+    31
+   ],
+   [
+    15.5,
+    27.5,
+    38.5,
+    0,
+    19
+   ],
+   [
+    15.4,
+    26.4,
+    33.8,
+    0,
+    17
+   ],
+   [
+    15.4,
+    25.2,
+    27.8,
+    0,
+    9
+   ],
+   [
+    15.5,
+    29.9,
+    34.1,
+    0,
+    15
+   ],
+   [
+    15.5,
+    30.3,
+    34.6,
+    0,
+    34
+   ],
+   [
+    15.5,
+    25.9,
+    35.8,
+    0,
+    19
+   ],
+   [
+    15.5,
+    28,
+    43.6,
+    0,
+    16
+   ],
+   [
+    15.5,
+    26.8,
+    33.8,
+    0,
+    11
+   ],
+   [
+    15.5,
+    24.6,
+    44.8,
+    0,
+    8
+   ],
+   [
+    15.5,
+    28.4,
+    38,
+    0,
+    44
+   ],
+   [
+    15.5,
+    27.4,
+    34.2,
+    0,
+    37
+   ],
+   [
+    15.5,
+    27.5,
+    39.9,
+    0,
+    26
+   ],
+   [
+    15.5,
+    26,
+    31.3,
+    0,
+    20
+   ],
+   [
+    15.5,
+    25.7,
+    31.3,
+    0,
+    15
+   ],
+   [
+    15.5,
+    25,
+    41.2,
+    0,
+    18
+   ],
+   [
+    15.5,
+    28.3,
+    32.7,
+    0,
+    25
+   ],
+   [
+    15.5,
+    26.5,
+    37.3,
+    0,
+    16
+   ],
+   [
+    15.5,
+    26,
+    28.3,
+    0,
+    17
+   ],
+   [
+    15.5,
+    28.7,
+    34,
+    0,
+    26
+   ],
+   [
+    15.6,
+    29.2,
+    31.7,
+    0,
+    27
+   ],
+   [
+    15.5,
+    30.6,
+    35.2,
+    0,
+    29
+   ],
+   [
+    15.5,
+    28.2,
+    33.3,
+    0,
+    45
+   ],
+   [
+    15.4,
+    29,
+    34,
+    0,
+    32
+   ],
+   [
+    15.5,
+    28.9,
+    33.8,
+    0,
+    22
+   ],
+   [
+    15.6,
+    32.2,
+    36.8,
+    0,
+    26
+   ],
+   [
+    15.4,
+    27,
+    34.5,
+    0,
+    23
+   ],
+   [
+    15.5,
+    24.5,
+    27.9,
+    0,
+    13
+   ]
+  ],
+  "C30-on-meadow-spread-near-area-compact-owner-t0-auto-oldbuild": [
+   [
+    15.4,
+    24.3,
+    26.5,
+    0,
+    11
+   ],
+   [
+    15.4,
+    23.1,
+    26,
+    0,
+    10
+   ],
+   [
+    15.4,
+    24.1,
+    28.6,
+    0,
+    12
+   ],
+   [
+    15.5,
+    25.6,
+    29.3,
+    0,
+    14
+   ],
+   [
+    15.4,
+    25.7,
+    34.9,
+    0,
+    12
+   ],
+   [
+    15.4,
+    25,
+    33.9,
+    0,
+    18
+   ],
+   [
+    15.5,
+    24.8,
+    32.2,
+    0,
+    15
+   ],
+   [
+    15.4,
+    25.9,
+    32.6,
+    0,
+    16
+   ],
+   [
+    15.4,
+    24.9,
+    26,
+    0,
+    22
+   ],
+   [
+    15.5,
+    26.1,
+    29.7,
+    0,
+    23
+   ],
+   [
+    15.4,
+    24.8,
+    28.8,
+    0,
+    18
+   ],
+   [
+    15.5,
+    29.7,
+    33.3,
+    0,
+    17
+   ],
+   [
+    15.5,
+    25.7,
+    27.5,
+    0,
+    10
+   ],
+   [
+    15.4,
+    26,
+    29.3,
+    0,
+    18
+   ],
+   [
+    15.5,
+    25.2,
+    30.6,
+    0,
+    15
+   ],
+   [
+    15.5,
+    26,
+    39.2,
+    0,
+    12
+   ],
+   [
+    15.4,
+    24.8,
+    35.1,
+    0,
+    10
+   ],
+   [
+    15.5,
+    25.2,
+    30.8,
+    0,
+    11
+   ],
+   [
+    15.5,
+    23.4,
+    29,
+    0,
+    14
+   ],
+   [
+    15.4,
+    25.8,
+    37.2,
+    0,
+    20
+   ],
+   [
+    15.5,
+    25,
+    34,
+    0,
+    19
+   ],
+   [
+    15.5,
+    24.6,
+    28.1,
+    0,
+    19
+   ],
+   [
+    15.4,
+    28.1,
+    33.6,
+    0,
+    11
+   ],
+   [
+    15.4,
+    26.1,
+    36.2,
+    0,
+    15
+   ],
+   [
+    15.4,
+    24.2,
+    29.3,
+    0,
+    14
+   ],
+   [
+    15.4,
+    24.2,
+    25.6,
+    0,
+    11
+   ],
+   [
+    15.5,
+    25.2,
+    30.2,
+    0,
+    13
+   ],
+   [
+    15.5,
+    25,
+    27.3,
+    0,
+    12
+   ],
+   [
+    15.5,
+    25.9,
+    29,
+    0,
+    17
+   ],
+   [
+    15.4,
+    24.5,
+    38.9,
+    0,
+    17
+   ],
+   [
+    15.5,
+    26.7,
+    30.6,
+    0,
+    8
+   ],
+   [
+    15.4,
+    24.9,
+    27.1,
+    0,
+    14
+   ],
+   [
+    15.5,
+    25.2,
+    32.5,
+    0,
+    16
+   ],
+   [
+    15.5,
+    23.8,
+    26,
+    0,
+    12
+   ],
+   [
+    15.4,
+    28.1,
+    34.9,
+    0,
+    11
+   ],
+   [
+    15.4,
+    26.1,
+    34.7,
+    0,
+    22
+   ]
+  ],
+  "C30-on-meadow+hollowwood+crystal-cavern-spread-near-area-compact-owner-t0-auto-oldbuild": [
+   [
+    15.7,
+    29,
+    33,
+    0,
+    10
+   ],
+   [
+    15.7,
+    27.1,
+    29.8,
+    0,
+    10
+   ],
+   [
+    15.5,
+    27.3,
+    33.1,
+    0,
+    9
+   ],
+   [
+    15.8,
+    32.9,
+    35.9,
+    0,
+    16
+   ],
+   [
+    15.9,
+    29.3,
+    35.4,
+    0,
+    14
+   ],
+   [
+    15.6,
+    26.2,
+    30.9,
+    0,
+    18
+   ],
+   [
+    15.7,
+    27.4,
+    31.1,
+    0,
+    18
+   ],
+   [
+    15.5,
+    28.8,
+    29.8,
+    0,
+    28
+   ],
+   [
+    15.5,
+    28.9,
+    31.2,
+    0,
+    17
+   ],
+   [
+    15.5,
+    31.2,
+    33.4,
+    0,
+    14
+   ],
+   [
+    15.8,
+    31.4,
+    31.8,
+    0,
+    11
+   ],
+   [
+    15.5,
+    30.1,
+    36.9,
+    0,
+    18
+   ],
+   [
+    15.9,
+    27.6,
+    36.4,
+    0,
+    14
+   ],
+   [
+    15.8,
+    28.5,
+    32.9,
+    0,
+    15
+   ],
+   [
+    15.7,
+    27.7,
+    30.7,
+    0,
+    18
+   ],
+   [
+    15.8,
+    29,
+    33.1,
+    0,
+    18
+   ],
+   [
+    16,
+    31.5,
+    44.2,
+    0,
+    23
+   ],
+   [
+    15.6,
+    27.9,
+    29.7,
+    0,
+    15
+   ],
+   [
+    15.8,
+    28,
+    36.7,
+    0,
+    15
+   ],
+   [
+    15.9,
+    30.4,
+    34.5,
+    0,
+    27
+   ],
+   [
+    15.6,
+    28.6,
+    35.7,
+    0,
+    22
+   ],
+   [
+    15.6,
+    26.7,
+    29.9,
+    0,
+    17
+   ],
+   [
+    15.8,
+    28.7,
+    30.6,
+    0,
+    16
+   ],
+   [
+    15.8,
+    27.1,
+    37,
+    0,
+    9
+   ],
+   [
+    15.8,
+    27.3,
+    28.4,
+    0,
+    13
+   ],
+   [
+    15.5,
+    25.3,
+    30.5,
+    0,
+    4
+   ],
+   [
+    15.4,
+    23.8,
+    25.3,
+    0,
+    4
+   ],
+   [
+    15.5,
+    29.6,
+    32.6,
+    0,
+    17
+   ],
+   [
+    15.6,
+    26.3,
+    34.2,
+    0,
+    19
+   ],
+   [
+    15.6,
+    27.9,
+    31,
+    0,
+    18
+   ],
+   [
+    15.7,
+    28.5,
+    33.6,
+    0,
+    17
+   ],
+   [
+    15.6,
+    27.6,
+    32.4,
+    0,
+    16
+   ],
+   [
+    15.7,
+    27.7,
+    30.9,
+    0,
+    8
+   ],
+   [
+    15.8,
+    30.7,
+    33,
+    0,
+    18
+   ],
+   [
+    15.7,
+    26.6,
+    29.8,
+    0,
+    16
+   ],
+   [
+    15.5,
+    25.1,
+    28.4,
+    0,
+    11
+   ]
+  ],
+  "C30-on-meadow+hollowwood+crystal-cavern-spread-near-area-compact-owner-t0-auto": [
+   [
+    15.7,
+    36.8,
+    47.3,
+    0,
+    32
+   ],
+   [
+    15.5,
+    27.5,
+    41.2,
+    0,
+    23
+   ],
+   [
+    15.6,
+    31.7,
+    36.8,
+    0,
+    27
+   ],
+   [
+    15.6,
+    32.1,
+    34.9,
+    0,
+    15
+   ],
+   [
+    15.5,
+    27.7,
+    34.4,
+    0,
+    26
+   ],
+   [
+    15.6,
+    28.5,
+    35.9,
+    0,
+    28
+   ],
+   [
+    15.6,
+    29.7,
+    32,
+    0,
+    23
+   ],
+   [
+    15.6,
+    28.5,
+    36,
+    0,
+    22
+   ],
+   [
+    15.4,
+    25.7,
+    39.8,
+    0,
+    41
+   ],
+   [
+    15.6,
+    31.6,
+    37.9,
+    0,
+    30
+   ],
+   [
+    15.5,
+    22.2,
+    25.1,
+    0,
+    25
+   ],
+   [
+    15.7,
+    26.1,
+    32.1,
+    0,
+    22
+   ],
+   [
+    15.9,
+    29.3,
+    38.4,
+    0,
+    35
+   ],
+   [
+    15.6,
+    25.9,
+    31.9,
+    0,
+    37
+   ],
+   [
+    15.9,
+    30.6,
+    34.9,
+    0,
+    25
+   ],
+   [
+    15.5,
+    27.7,
+    33.4,
+    0,
+    18
+   ],
+   [
+    15.7,
+    27.9,
+    32.5,
+    0,
+    7
+   ],
+   [
+    15.7,
+    29.2,
+    35,
+    0,
+    20
+   ],
+   [
+    15.8,
+    30.9,
+    36.5,
+    0,
+    29
+   ],
+   [
+    15.6,
+    28.6,
+    36.6,
+    0,
+    23
+   ],
+   [
+    15.6,
+    25.1,
+    28.9,
+    0,
+    40
+   ],
+   [
+    15.5,
+    27.4,
+    34.7,
+    0,
+    19
+   ],
+   [
+    15.6,
+    27.9,
+    29.4,
+    0,
+    17
+   ],
+   [
+    15.6,
+    27.8,
+    30.2,
+    0,
+    16
+   ],
+   [
+    16.1,
+    28.1,
+    29.3,
+    0,
+    17
+   ],
+   [
+    15.6,
+    28.4,
+    38,
+    0,
+    17
+   ],
+   [
+    15.4,
+    26.6,
+    33,
+    0,
+    29
+   ],
+   [
+    15.6,
+    28.5,
+    35.1,
+    0,
+    28
+   ],
+   [
+    15.8,
+    27.9,
+    30.3,
+    0,
+    21
+   ],
+   [
+    15.8,
+    28.2,
+    37.3,
+    0,
+    14
+   ],
+   [
+    15.9,
+    29.1,
+    34.2,
+    0,
+    15
+   ],
+   [
+    15.5,
+    24.6,
+    29.7,
+    0,
+    29
+   ],
+   [
+    15.6,
+    28,
+    31.2,
+    0,
+    18
+   ],
+   [
+    15.6,
+    24.7,
+    35.2,
+    0,
+    24
+   ],
+   [
+    15.6,
+    26.3,
+    28.4,
+    0,
+    16
+   ],
+   [
+    15.4,
+    27.6,
+    33.9,
+    0,
+    30
+   ]
+  ]
+ }
+}
