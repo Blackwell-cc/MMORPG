@@ -8,14 +8,12 @@ export const NOVICE_PARTS=['torso','upperNear','upperFar','forearm','thighNear',
 const names=NOVICE_PARTS.filter(name=>!name.startsWith('starter'));
 let loaded,loading;
 export function setNoviceParts(parts){loaded=parts;}
-// (G9.97 ต่อ) ที่อยู่ชิ้นชุด Novice ที่หน้าเกมโหลด (ที่เดียวกับรายชื่อไฟล์ของเมือง entry-files.ts)
-export function noviceOutfitUrls(){return names.map(name=>(import.meta.env?.BASE_URL??'/')+'art/novice-b-items/'+name+'.png');}
 function images(){
  if(loaded)return loaded;
  if(!loading&&typeof Image!=='undefined'){
-  loading=Promise.all(noviceOutfitUrls().map((url,i)=>new Promise((resolve,reject)=>{
-   const image=new Image();image.onload=()=>resolve([names[i],image]);image.onerror=reject;
-   image.src=url;
+  loading=Promise.all(names.map(name=>new Promise((resolve,reject)=>{
+   const image=new Image();image.onload=()=>resolve([name,image]);image.onerror=reject;
+   image.src=(import.meta.env?.BASE_URL??'/')+'art/novice-b-items/'+name+'.png';
   }))).then(entries=>{loaded=Object.fromEntries(entries)}).catch(()=>{loading=undefined});
  }
  return loaded;

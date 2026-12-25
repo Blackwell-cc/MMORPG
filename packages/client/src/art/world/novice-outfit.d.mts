@@ -6,8 +6,6 @@ type Layers=NonNullable<ReturnType<typeof outfitLayers>> & {
 export function noviceLayers(existing:ReturnType<typeof outfitLayers>,bits?:number,active?:boolean):Layers;
 export function noviceReady(bits?:number,profile?:boolean):boolean;
 export function setNoviceParts(parts:Record<string,CanvasImageSource>):void;
-/** (G9.97 ต่อ) ที่อยู่ชิ้นชุด Novice ที่หน้าเกมโหลด */
-export function noviceOutfitUrls():string[];
 export const NOVICE_PARTS:readonly string[];
 export function itemChest(c:CanvasRenderingContext2D,r:Rig):void;
 export function itemArm(c:CanvasRenderingContext2D,r:Rig,side:"left"|"right"):void;

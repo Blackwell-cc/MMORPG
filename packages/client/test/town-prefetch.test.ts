@@ -248,12 +248,14 @@ test("G9.97 ต่อ the town list starts with what the game page asks for befo
   const { groups, list } = await townEntry({ v69: "aaaa11112222", v71: "bbbb11112222", v81: "cccc11112222" });
   const { COMBAT_FONT_URL, bootWorldArt, worldArtUrl } = await import("../src/art/world/assets.ts");
   const { LOADING_PICTURE } = await import("../src/ui/loading-picture.ts");
-  const { noviceOutfitUrls } = await import("../src/art/world/novice-outfit.mjs");
+  const { noviceOutfitUrls } = await import("../src/art/world/entry-files.ts");
+  const { NOVICE_PARTS } = await import("../src/art/world/novice-outfit.mjs");
   assert.equal(LOADING_PICTURE, "/art/loading/village-clean.webp");
   assert.deepEqual(groups.boot, [LOADING_PICTURE, ...bootWorldArt(false).map(worldArtUrl), COMBAT_FONT_URL], "จอโหลด → ภาพที่ตัวโหลดก่อนเข้าฉากขอ (ลำดับเดียวกัน) → ฟอนต์เลขดาเมจ");
   assert.ok(groups.boot.includes("/art/v99g/rig.png") && groups.boot.includes("/art/v62/hud/icons.png"));
   assert.equal(groups.outfit.length, 15);
   assert.deepEqual(groups.outfit, noviceOutfitUrls(), "ชุด Novice ที่ตัวละครใหม่ทุกคนใส่ (ไม่รวมดาบโล่: แผ่นแยก)");
+  assert.deepEqual(groups.outfit, NOVICE_PARTS.filter((n) => !n.startsWith("starter")).map((n) => `/art/novice-b-items/${n}.png`));
   const head = [...groups.boot, ...groups.outfit];
   assert.deepEqual(list.slice(0, head.length), head, "ก่อนภาพแมพ (หน้าเกมขอก่อนเข้าฉาก)");
   assert.equal(list[head.length], groups.view[0], "แล้วจึงของในจอของเมือง");
@@ -264,7 +266,15 @@ test("G9.97 ต่อ the town list starts with what the game page asks for befo
   assert.match(read("src/ui/map-loading.ts"), /import \{ LOADING_PICTURE \} from "\.\/loading-picture\.ts";/);
   assert.match(read("src/ui/map-loading.ts"), /const SCENE = LOADING_PICTURE;/);
   assert.match(read("src/art/world/assets.ts"), /new FontFace\("Warrior Combat", `url\(\$\{COMBAT_FONT_URL\}\)`\)/);
-  assert.match(read("src/art/world/novice-outfit.mjs"), /loading=Promise\.all\(noviceOutfitUrls\(\)\.map\(\(url,i\)=>new Promise/);
+});
+
+test("G9.97 ต่อ guard: Codex's novice-outfit.mjs still loads the parts the town list names (filter and address); if either changes there, this fails and entry-files.ts must follow", () => {
+  const codex = read("src/art/world/novice-outfit.mjs");
+  assert.match(codex, /const names=NOVICE_PARTS\.filter\(name=>!name\.startsWith\('starter'\)\);/, "ตัวกรองชิ้นในไฟล์ของ Codex");
+  assert.match(codex, /loading=Promise\.all\(names\.map\(name=>/, "หน้าเกมโหลดตามรายชื่อที่กรองแล้ว");
+  assert.match(codex, /image\.src=\(import\.meta\.env\?\.BASE_URL\?\?'\/'\)\+'art\/novice-b-items\/'\+name\+'\.png';/, "ที่อยู่ไฟล์ในไฟล์ของ Codex");
+  const ours = read("src/art/world/entry-files.ts").replace(/\r\n/g, "\n");
+  assert.match(ours, /NOVICE_PARTS\.filter\(\(name\) => !name\.startsWith\("starter"\)\)\.map\(\(name\) => `\$\{import\.meta\.env\?\.BASE_URL \?\? "\/"\}art\/novice-b-items\/\$\{name\}\.png`\)/);
 });
 
 test("G18.67 ต่อ the build's town list (real game code through Vite's module runner) asks for exactly what the game asks for: same paths, same ?v=, in screen order", async () => {

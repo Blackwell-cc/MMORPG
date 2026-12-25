@@ -16,8 +16,16 @@ import { D2_CLOSE, D2_CREST, d2ArtUrls } from "../ui/v86-art.ts";
 import { skillChrome, skillLock, v109Art } from "../ui/v109-art.ts";
 import { MapArt } from "./map-art.ts";
 import { COMBAT_FONT_URL, bootWorldArt, worldArtUrl } from "./assets.ts";
-import { noviceOutfitUrls } from "./novice-outfit.mjs";
+import { NOVICE_PARTS } from "./novice-outfit.mjs";
 import { LOADING_PICTURE } from "../../ui/loading-picture.ts";
+
+/**
+ * (G9.97 ต่อ) ชิ้นชุด Novice ที่หน้าเกมโหลด: ตัวกรองและที่อยู่เดียวกับ images() ใน novice-outfit.mjs (ไฟล์ของ Codex ไม่แก้)
+ * ดาบโล่เริ่มต้น (ชื่อขึ้นต้น starter) เป็นแผ่นแยก ไม่อยู่ในชุด · เทสต์ town-prefetch ตรวจไฟล์ของ Codex ว่ายังเหมือนนี้
+ */
+export function noviceOutfitUrls(): string[] {
+  return NOVICE_PARTS.filter((name) => !name.startsWith("starter")).map((name) => `${import.meta.env?.BASE_URL ?? "/"}art/novice-b-items/${name}.png`);
+}
 
 /** จอที่ใช้คิดว่าอะไร "ในจอ": 1920 × 1080 ที่ซูม 100% (จอเล็กกว่า = ไฟล์แถบรอบจอบางไฟล์มาก่อน ไม่เสียอะไร) */
 export const ENTRY_SCREEN = { width: 1920, height: 1080 } as const;
