@@ -5,7 +5,7 @@
 //   node --import tsx tools/map-packs-plan.mts            คำนวณทุกแมพที่มีถนนใน FIELD_ROADS และอยู่ใน FARM_CROWD หรือ WILD_CROWD แล้วเขียนไฟล์
 //   node --import tsx tools/map-packs-plan.mts --check    คำนวณแล้วเทียบกับไฟล์ ไม่เขียน (ต่างกัน = exit 1)
 //
-// ที่วางได้ = ร่วมทุกชุดสวิตช์แผนที่ (openReports ตาราง 20 px แบบ tools/farm-crowd-plan.mts)
+// ที่วางได้ = ร่วมทุกชุดสวิตช์แผนที่ (openReports ตาราง 20 px แบบ tools/farm-crowd-plan.mts) และนอกกรอบห้ามฝูง (FIELD_NO_PACK รอบ 4)
 // จุดเดิม: แมพฟาร์ม = จุดของ Codex ตำแหน่งที่ห้องวาง (planYoungleaf) · แมพว่าง = จุดที่วางไว้ตอน G6.79 (WILD_CROWD[แมพ].seeds)
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -25,10 +25,10 @@ export async function packedMapIds(kind?: "farm" | "wild"): Promise<string[]> {
 /** ฝูงของแมพนี้ (คำนวณใหม่จากแผนที่ ถนน และจุดเดิม) · reports = openReports(mapId, 20) ที่คำนวณไว้แล้ว (การทดสอบใช้ซ้ำ) */
 export async function planMapPacks(mapId: string, reports: OpenReport[] = openReports(mapId, 20)) {
   const { planPacks } = await import("../packages/shared/src/data/field-packs.ts");
-  const { farmPackInput, planWildPacks } = await import("../packages/shared/src/data/farm-packs.ts");
+  const { farmPackInput, outsideNoPack, planWildPacks } = await import("../packages/shared/src/data/farm-packs.ts");
   const { FARM_CROWD } = await import("../packages/shared/src/data/farm-crowd.ts");
   const { WILD_CROWD } = await import("../packages/shared/src/data/wild-crowd.ts");
-  const { FIELD_ROADS } = await import("../packages/shared/src/data/field-roads.ts");
+  const { FIELD_NO_PACK, FIELD_ROADS } = await import("../packages/shared/src/data/field-roads.ts");
   const maps = await import("../packages/shared/src/data/maps.ts");
   // ผังของแมพตามรหัส (MAP_LAYOUTS มีเฉพาะแมพที่สวิตช์เปิด)
   const layout = ({
@@ -40,7 +40,9 @@ export async function planMapPacks(mapId: string, reports: OpenReport[] = openRe
   } as Record<string, import("../packages/shared/src/data/maps.ts").MapLayout | undefined>)[mapId];
   if (!layout) throw new Error(`ไม่รู้จักผังของ ${mapId}`);
   const sets = reports.map((r) => new Set(r.spots.map(([x, y]) => `${x},${y}`)));
-  const open = (p: { x: number; y: number }) => sets.every((s) => s.has(`${p.x},${p.y}`));
+  // (รอบ 4) นอกกรอบห้ามฝูง (สิ่งของใหญ่ที่ collision ยังเดินผ่านได้) ขยายด้วยระยะเดินเล่น
+  const clear = outsideNoPack(FIELD_NO_PACK[mapId]);
+  const open = (p: { x: number; y: number }) => clear(p) && sets.every((s) => s.has(`${p.x},${p.y}`));
   const world = { width: layout.width, height: layout.height };
   const wild = WILD_CROWD[mapId];
   if (wild) {

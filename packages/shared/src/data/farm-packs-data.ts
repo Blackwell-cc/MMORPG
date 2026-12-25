@@ -4,241 +4,242 @@
 import type { Pack } from "./field-packs.ts";
 
 export const FARM_PACKS: Readonly<Record<string, readonly Pack[]>> = {
-  // amber-root-01: 149 ตัว (จุดเดิมของ Codex 38 + ตัวใหม่ 111) ใน 41 ฝูง · 3 ตัว × 23 · 4 ตัว × 10 · 5 ตัว × 8
+  // amber-root-01: 150 ตัว (จุดเดิมของ Codex 38 + ตัวใหม่ 112) ใน 41 ฝูง · 3 ตัว × 22 · 4 ตัว × 11 · 5 ตัว × 8
   "amber-root-01": [
-    { id: "p1", key: "grove-cinder-stag", level: 41, x: 2620, y: 603, members: [
-      { id: "x1", key: "grove-cinder-stag", level: 41, x: 2660, y: 570 },
-      { id: "x2", key: "grove-cinder-stag", level: 41, x: 2560, y: 570 },
-      { id: "x3", key: "grove-cinder-stag", level: 41, x: 2640, y: 670 },
+    { id: "p1", key: "grove-cinder-stag", level: 41, x: 2540, y: 603, members: [
+      { id: "x1", key: "grove-cinder-stag", level: 41, x: 2580, y: 570 },
+      { id: "x2", key: "grove-cinder-stag", level: 41, x: 2480, y: 570 },
+      { id: "x3", key: "grove-cinder-stag", level: 41, x: 2560, y: 670 },
     ] },
-    { id: "p2", key: "grove-cinder-stag", level: 41, x: 3380, y: 603, members: [
-      { id: "x4", key: "grove-cinder-stag", level: 41, x: 3420, y: 570 },
-      { id: "x5", key: "grove-cinder-stag", level: 41, x: 3320, y: 570 },
-      { id: "x6", key: "grove-cinder-stag", level: 41, x: 3400, y: 670 },
+    { id: "p2", key: "grove-cinder-stag", level: 41, x: 3340, y: 603, members: [
+      { id: "x4", key: "grove-cinder-stag", level: 41, x: 3300, y: 570 },
+      { id: "x5", key: "grove-cinder-stag", level: 41, x: 3400, y: 570 },
+      { id: "x6", key: "grove-cinder-stag", level: 41, x: 3320, y: 670 },
     ] },
-    { id: "p3", key: "grove-birch-whistler", level: 40, x: 4730, y: 610, members: [
-      { id: "x7", key: "grove-birch-whistler", level: 40, x: 4740, y: 570 },
-      { id: "x8", key: "grove-birch-whistler", level: 40, x: 4640, y: 570 },
-      { id: "x9", key: "grove-birch-whistler", level: 40, x: 4720, y: 670 },
-      { id: "x10", key: "grove-birch-whistler", level: 40, x: 4820, y: 630 },
+    { id: "p3", key: "grove-heartroot-wraith", level: 41, x: 3827, y: 650, members: [
+      { id: "x7", key: "grove-heartroot-wraith", level: 41, x: 3860, y: 690 },
+      { id: "x8", key: "grove-heartroot-wraith", level: 41, x: 3860, y: 590 },
+      { id: "x9", key: "grove-heartroot-wraith", level: 41, x: 3760, y: 670 },
     ] },
-    { id: "p4", key: "grove-birch-whistler", level: 40, x: 5560, y: 660, members: [
-      { id: "x11", key: "grove-birch-whistler", level: 40, x: 5620, y: 610 },
-      { id: "x12", key: "grove-birch-whistler", level: 40, x: 5520, y: 610 },
-      { id: "x13", key: "grove-birch-whistler", level: 40, x: 5600, y: 710 },
-      { id: "x14", key: "grove-birch-whistler", level: 40, x: 5500, y: 710 },
+    { id: "p4", key: "grove-birch-whistler", level: 40, x: 4810, y: 610, members: [
+      { id: "x10", key: "grove-birch-whistler", level: 40, x: 4820, y: 570 },
+      { id: "x11", key: "grove-birch-whistler", level: 40, x: 4720, y: 570 },
+      { id: "x12", key: "grove-birch-whistler", level: 40, x: 4800, y: 670 },
+      { id: "x13", key: "grove-birch-whistler", level: 40, x: 4900, y: 630 },
     ] },
     { id: "p5", key: "grove-birch-whistler", level: 40, x: 7650, y: 635, members: [
-      { id: "x15", key: "grove-birch-whistler", level: 40, x: 7700, y: 650 },
-      { id: "x16", key: "grove-birch-whistler", level: 40, x: 7640, y: 570 },
-      { id: "x17", key: "grove-birch-whistler", level: 40, x: 7720, y: 750 },
-      { id: "x18", key: "grove-birch-whistler", level: 40, x: 7540, y: 570 },
+      { id: "x14", key: "grove-birch-whistler", level: 40, x: 7700, y: 650 },
+      { id: "x15", key: "grove-birch-whistler", level: 40, x: 7640, y: 570 },
+      { id: "x16", key: "grove-birch-whistler", level: 40, x: 7720, y: 750 },
+      { id: "x17", key: "grove-birch-whistler", level: 40, x: 7540, y: 570 },
     ] },
-    { id: "p6", key: "grove-cinder-stag", level: 40, x: 1153, y: 950, members: [
-      { id: "x19", key: "grove-cinder-stag", level: 40, x: 1100, y: 970 },
-      { id: "x20", key: "grove-cinder-stag", level: 40, x: 1160, y: 890 },
-      { id: "x21", key: "grove-cinder-stag", level: 40, x: 1200, y: 990 },
+    { id: "p6", key: "grove-cinder-stag", level: 40, x: 1133, y: 970, members: [
+      { id: "x18", key: "grove-cinder-stag", level: 40, x: 1100, y: 1010 },
+      { id: "x19", key: "grove-cinder-stag", level: 40, x: 1100, y: 910 },
+      { id: "x20", key: "grove-cinder-stag", level: 40, x: 1200, y: 990 },
     ] },
-    { id: "p7", key: "grove-cinder-stag", level: 39, x: 1527, y: 1270, members: [
-      { id: "hollow.grove-cinder-stag.40-1", key: "grove-cinder-stag", level: 40, x: 1580, y: 1290 },
-      { id: "hollow.grove-cinder-stag.39-1", key: "grove-cinder-stag", level: 39, x: 1520, y: 1210 },
-      { id: "hollow.grove-cinder-stag.39-2", key: "grove-cinder-stag", level: 39, x: 1480, y: 1310 },
+    { id: "p7", key: "grove-cinder-stag", level: 39, x: 1487, y: 1270, members: [
+      { id: "hollow.grove-cinder-stag.39-2", key: "grove-cinder-stag", level: 39, x: 1540, y: 1290 },
+      { id: "hollow.grove-cinder-stag.39-1", key: "grove-cinder-stag", level: 39, x: 1480, y: 1210 },
+      { id: "hollow.grove-cinder-stag.40-1", key: "grove-cinder-stag", level: 40, x: 1440, y: 1310 },
     ] },
-    { id: "p8", key: "grove-cinder-stag", level: 40, x: 2060, y: 1123, members: [
-      { id: "hollow.grove-cinder-stag.41-2", key: "grove-cinder-stag", level: 41, x: 2100, y: 1090 },
-      { id: "hollow.grove-cinder-stag.41-1", key: "grove-cinder-stag", level: 41, x: 2000, y: 1090 },
-      { id: "hollow.grove-cinder-stag.40-2", key: "grove-cinder-stag", level: 40, x: 2080, y: 1190 },
+    { id: "p8", key: "grove-cinder-stag", level: 40, x: 1980, y: 1083, members: [
+      { id: "hollow.grove-cinder-stag.41-2", key: "grove-cinder-stag", level: 41, x: 2020, y: 1050 },
+      { id: "hollow.grove-cinder-stag.41-1", key: "grove-cinder-stag", level: 41, x: 1920, y: 1050 },
+      { id: "hollow.grove-cinder-stag.40-2", key: "grove-cinder-stag", level: 40, x: 2000, y: 1150 },
     ] },
-    { id: "p9", key: "grove-heartroot-wraith", level: 41, x: 4220, y: 1283, members: [
-      { id: "x22", key: "grove-heartroot-wraith", level: 41, x: 4180, y: 1250 },
-      { id: "x23", key: "grove-heartroot-wraith", level: 41, x: 4280, y: 1250 },
-      { id: "x24", key: "grove-heartroot-wraith", level: 41, x: 4200, y: 1350 },
+    { id: "p9", key: "grove-cinder-stag", level: 41, x: 2960, y: 983, members: [
+      { id: "x21", key: "grove-cinder-stag", level: 41, x: 2940, y: 930 },
+      { id: "x22", key: "grove-cinder-stag", level: 41, x: 3020, y: 990 },
+      { id: "x23", key: "grove-cinder-stag", level: 41, x: 2920, y: 1030 },
     ] },
-    { id: "p10", key: "grove-heartroot-wraith", level: 41, x: 4660, y: 1403, members: [
-      { id: "x25", key: "grove-heartroot-wraith", level: 41, x: 4700, y: 1370 },
-      { id: "x26", key: "grove-heartroot-wraith", level: 41, x: 4600, y: 1370 },
-      { id: "x27", key: "grove-heartroot-wraith", level: 41, x: 4680, y: 1470 },
+    { id: "p10", key: "grove-heartroot-wraith", level: 41, x: 4107, y: 1377, members: [
+      { id: "x24", key: "grove-heartroot-wraith", level: 41, x: 4060, y: 1370 },
+      { id: "x25", key: "grove-heartroot-wraith", level: 41, x: 4140, y: 1310 },
+      { id: "x26", key: "grove-heartroot-wraith", level: 41, x: 4120, y: 1450 },
     ] },
-    { id: "p11", key: "grove-birch-whistler", level: 39, x: 5153, y: 803, members: [
-      { id: "x28", key: "grove-birch-whistler", level: 39, x: 5180, y: 890 },
-      { id: "x29", key: "grove-birch-whistler", level: 39, x: 5120, y: 810 },
-      { id: "x30", key: "grove-birch-whistler", level: 39, x: 5160, y: 710 },
+    { id: "p11", key: "grove-heartroot-wraith", level: 41, x: 4540, y: 1363, members: [
+      { id: "x27", key: "grove-heartroot-wraith", level: 41, x: 4580, y: 1330 },
+      { id: "x28", key: "grove-heartroot-wraith", level: 41, x: 4480, y: 1330 },
+      { id: "x29", key: "grove-heartroot-wraith", level: 41, x: 4560, y: 1430 },
     ] },
-    { id: "p12", key: "grove-birch-whistler", level: 38, x: 6240, y: 1220, members: [
-      { id: "hollow.grove-birch-whistler.38-2", key: "grove-birch-whistler", level: 38, x: 6300, y: 1170 },
-      { id: "hollow.grove-birch-whistler.39-1", key: "grove-birch-whistler", level: 39, x: 6200, y: 1170 },
-      { id: "hollow.grove-birch-whistler.38-1", key: "grove-birch-whistler", level: 38, x: 6280, y: 1270 },
-      { id: "hollow.grove-birch-whistler.39-2", key: "grove-birch-whistler", level: 39, x: 6180, y: 1270 },
+    { id: "p12", key: "grove-birch-whistler", level: 39, x: 5450, y: 950, members: [
+      { id: "x30", key: "grove-birch-whistler", level: 39, x: 5500, y: 1010 },
+      { id: "x31", key: "grove-birch-whistler", level: 39, x: 5500, y: 910 },
+      { id: "x32", key: "grove-birch-whistler", level: 39, x: 5400, y: 990 },
+      { id: "x33", key: "grove-birch-whistler", level: 39, x: 5400, y: 890 },
     ] },
-    { id: "p13", key: "grove-birch-whistler", level: 40, x: 7205, y: 1175, members: [
-      { id: "hollow.grove-birch-whistler.40-2", key: "grove-birch-whistler", level: 40, x: 7180, y: 1170 },
-      { id: "x31", key: "grove-birch-whistler", level: 40, x: 7240, y: 1090 },
-      { id: "x32", key: "grove-birch-whistler", level: 40, x: 7280, y: 1190 },
-      { id: "hollow.grove-birch-whistler.40-1", key: "grove-birch-whistler", level: 40, x: 7120, y: 1250 },
+    { id: "p13", key: "grove-birch-whistler", level: 38, x: 6250, y: 1360, members: [
+      { id: "hollow.grove-birch-whistler.38-1", key: "grove-birch-whistler", level: 38, x: 6340, y: 1370 },
+      { id: "hollow.grove-birch-whistler.39-1", key: "grove-birch-whistler", level: 39, x: 6260, y: 1310 },
+      { id: "hollow.grove-birch-whistler.38-2", key: "grove-birch-whistler", level: 38, x: 6240, y: 1410 },
+      { id: "hollow.grove-birch-whistler.39-2", key: "grove-birch-whistler", level: 39, x: 6160, y: 1350 },
     ] },
-    { id: "p14", key: "grove-cinder-stag", level: 40, x: 1287, y: 1917, members: [
-      { id: "x33", key: "grove-cinder-stag", level: 40, x: 1300, y: 1890 },
-      { id: "x34", key: "grove-cinder-stag", level: 40, x: 1200, y: 1890 },
-      { id: "x35", key: "grove-cinder-stag", level: 40, x: 1360, y: 1970 },
+    { id: "p14", key: "grove-birch-whistler", level: 40, x: 7225, y: 1155, members: [
+      { id: "hollow.grove-birch-whistler.40-2", key: "grove-birch-whistler", level: 40, x: 7220, y: 1170 },
+      { id: "x34", key: "grove-birch-whistler", level: 40, x: 7220, y: 1070 },
+      { id: "x35", key: "grove-birch-whistler", level: 40, x: 7320, y: 1150 },
+      { id: "hollow.grove-birch-whistler.40-1", key: "grove-birch-whistler", level: 40, x: 7140, y: 1230 },
     ] },
-    { id: "p15", key: "grove-cinder-stag", level: 40, x: 1973, y: 2090, members: [
-      { id: "x36", key: "grove-cinder-stag", level: 40, x: 1940, y: 2130 },
-      { id: "x37", key: "grove-cinder-stag", level: 40, x: 1940, y: 2030 },
-      { id: "x38", key: "grove-cinder-stag", level: 40, x: 2040, y: 2110 },
+    { id: "p15", key: "grove-cinder-stag", level: 40, x: 1453, y: 1970, members: [
+      { id: "x36", key: "grove-cinder-stag", level: 40, x: 1420, y: 2010 },
+      { id: "x37", key: "grove-cinder-stag", level: 40, x: 1420, y: 1910 },
+      { id: "x38", key: "grove-cinder-stag", level: 40, x: 1520, y: 1990 },
     ] },
-    { id: "p16", key: "grove-cinder-stag", level: 40, x: 2467, y: 1977, members: [
-      { id: "x39", key: "grove-cinder-stag", level: 40, x: 2500, y: 2050 },
-      { id: "x40", key: "grove-cinder-stag", level: 40, x: 2500, y: 1950 },
-      { id: "x41", key: "grove-cinder-stag", level: 40, x: 2400, y: 1930 },
+    { id: "p16", key: "grove-cinder-stag", level: 40, x: 1947, y: 2090, members: [
+      { id: "x39", key: "grove-cinder-stag", level: 40, x: 1980, y: 2130 },
+      { id: "x40", key: "grove-cinder-stag", level: 40, x: 1980, y: 2030 },
+      { id: "x41", key: "grove-cinder-stag", level: 40, x: 1880, y: 2110 },
     ] },
-    { id: "p17", key: "grove-cinder-stag", level: 40, x: 2927, y: 1697, members: [
-      { id: "x42", key: "grove-cinder-stag", level: 40, x: 2900, y: 1690 },
-      { id: "x43", key: "grove-cinder-stag", level: 40, x: 2960, y: 1610 },
-      { id: "x44", key: "grove-cinder-stag", level: 40, x: 2920, y: 1790 },
+    { id: "p17", key: "grove-cinder-stag", level: 40, x: 2500, y: 1883, members: [
+      { id: "x42", key: "grove-cinder-stag", level: 40, x: 2460, y: 1850 },
+      { id: "x43", key: "grove-cinder-stag", level: 40, x: 2560, y: 1850 },
+      { id: "x44", key: "grove-cinder-stag", level: 40, x: 2480, y: 1950 },
     ] },
-    { id: "p18", key: "grove-heartroot-wraith", level: 41, x: 3387, y: 1970, members: [
-      { id: "x45", key: "grove-heartroot-wraith", level: 41, x: 3420, y: 2010 },
-      { id: "x46", key: "grove-heartroot-wraith", level: 41, x: 3420, y: 1910 },
-      { id: "x47", key: "grove-heartroot-wraith", level: 41, x: 3320, y: 1990 },
+    { id: "p18", key: "grove-cinder-stag", level: 40, x: 3067, y: 2010, members: [
+      { id: "x45", key: "grove-cinder-stag", level: 40, x: 3100, y: 2050 },
+      { id: "x46", key: "grove-cinder-stag", level: 40, x: 3100, y: 1950 },
+      { id: "x47", key: "grove-cinder-stag", level: 40, x: 3000, y: 2030 },
     ] },
-    { id: "p19", key: "grove-heartroot-wraith", level: 41, x: 3907, y: 1650, members: [
-      { id: "x48", key: "grove-heartroot-wraith", level: 41, x: 3940, y: 1690 },
-      { id: "x49", key: "grove-heartroot-wraith", level: 41, x: 3940, y: 1590 },
-      { id: "x50", key: "grove-heartroot-wraith", level: 41, x: 3840, y: 1670 },
+    { id: "p19", key: "grove-heartroot-wraith", level: 41, x: 3627, y: 1690, members: [
+      { id: "x48", key: "grove-heartroot-wraith", level: 41, x: 3660, y: 1730 },
+      { id: "x49", key: "grove-heartroot-wraith", level: 41, x: 3660, y: 1630 },
+      { id: "x50", key: "grove-heartroot-wraith", level: 41, x: 3560, y: 1710 },
     ] },
-    { id: "p20", key: "grove-heartroot-wraith", level: 40, x: 4867, y: 1970, members: [
-      { id: "hollow.grove-heartroot-wraith.41-1", key: "grove-heartroot-wraith", level: 41, x: 4900, y: 2010 },
-      { id: "hollow.grove-heartroot-wraith.42-1", key: "grove-heartroot-wraith", level: 42, x: 4900, y: 1910 },
-      { id: "hollow.grove-heartroot-wraith.40-1", key: "grove-heartroot-wraith", level: 40, x: 4800, y: 1990 },
+    { id: "p20", key: "grove-heartroot-wraith", level: 41, x: 4867, y: 1770, members: [
+      { id: "x51", key: "grove-heartroot-wraith", level: 41, x: 4900, y: 1810 },
+      { id: "x52", key: "grove-heartroot-wraith", level: 41, x: 4900, y: 1710 },
+      { id: "x53", key: "grove-heartroot-wraith", level: 41, x: 4800, y: 1790 },
     ] },
-    { id: "p21", key: "grove-heartroot-wraith", level: 41, x: 5420, y: 1683, members: [
-      { id: "x51", key: "grove-heartroot-wraith", level: 41, x: 5460, y: 1650 },
-      { id: "x52", key: "grove-heartroot-wraith", level: 41, x: 5360, y: 1650 },
-      { id: "x53", key: "grove-heartroot-wraith", level: 41, x: 5440, y: 1750 },
+    { id: "p21", key: "grove-birch-whistler", level: 39, x: 5420, y: 1840, members: [
+      { id: "x54", key: "grove-birch-whistler", level: 39, x: 5460, y: 1850 },
+      { id: "x55", key: "grove-birch-whistler", level: 39, x: 5460, y: 1750 },
+      { id: "x56", key: "grove-birch-whistler", level: 39, x: 5360, y: 1830 },
+      { id: "x57", key: "grove-birch-whistler", level: 39, x: 5400, y: 1930 },
     ] },
-    { id: "p22", key: "grove-timber-sawyer", level: 38, x: 6130, y: 2100, members: [
-      { id: "x54", key: "grove-timber-sawyer", level: 38, x: 6180, y: 2090 },
-      { id: "x55", key: "grove-timber-sawyer", level: 38, x: 6120, y: 2010 },
-      { id: "x56", key: "grove-timber-sawyer", level: 38, x: 6080, y: 2110 },
-      { id: "x57", key: "grove-timber-sawyer", level: 38, x: 6140, y: 2190 },
+    { id: "p22", key: "grove-timber-sawyer", level: 37, x: 7440, y: 1800, members: [
+      { id: "hollow.grove-timber-sawyer.37-1", key: "grove-timber-sawyer", level: 37, x: 7420, y: 1850 },
+      { id: "hollow.grove-timber-sawyer.38-1", key: "grove-timber-sawyer", level: 38, x: 7360, y: 1770 },
+      { id: "hollow.grove-timber-sawyer.38-2", key: "grove-timber-sawyer", level: 38, x: 7460, y: 1750 },
+      { id: "hollow.grove-timber-sawyer.37-2", key: "grove-timber-sawyer", level: 37, x: 7520, y: 1830 },
     ] },
-    { id: "p23", key: "grove-timber-sawyer", level: 38, x: 7070, y: 1910, members: [
-      { id: "x58", key: "grove-timber-sawyer", level: 38, x: 7020, y: 1890 },
-      { id: "x59", key: "grove-timber-sawyer", level: 38, x: 7100, y: 1830 },
-      { id: "x60", key: "grove-timber-sawyer", level: 38, x: 7120, y: 1930 },
-      { id: "x61", key: "grove-timber-sawyer", level: 38, x: 7040, y: 1990 },
+    { id: "p23", key: "grove-goldfish-bell", level: 37, x: 1320, y: 2758, members: [
+      { id: "x58", key: "grove-goldfish-bell", level: 37, x: 1300, y: 2810 },
+      { id: "x59", key: "grove-goldfish-bell", level: 37, x: 1300, y: 2710 },
+      { id: "x60", key: "grove-goldfish-bell", level: 37, x: 1200, y: 2790 },
+      { id: "x61", key: "grove-goldfish-bell", level: 37, x: 1400, y: 2790 },
+      { id: "x62", key: "grove-goldfish-bell", level: 37, x: 1400, y: 2690 },
     ] },
-    { id: "p24", key: "grove-timber-sawyer", level: 39, x: 7700, y: 1800, members: [
-      { id: "x62", key: "grove-timber-sawyer", level: 39, x: 7740, y: 1810 },
-      { id: "x63", key: "grove-timber-sawyer", level: 39, x: 7740, y: 1710 },
-      { id: "x64", key: "grove-timber-sawyer", level: 39, x: 7640, y: 1790 },
-      { id: "x65", key: "grove-timber-sawyer", level: 39, x: 7680, y: 1890 },
+    { id: "p24", key: "grove-heartroot-wraith", level: 40, x: 3320, y: 2603, members: [
+      { id: "x63", key: "grove-heartroot-wraith", level: 40, x: 3260, y: 2610 },
+      { id: "x64", key: "grove-heartroot-wraith", level: 40, x: 3340, y: 2550 },
+      { id: "x65", key: "grove-heartroot-wraith", level: 40, x: 3360, y: 2650 },
     ] },
-    { id: "p25", key: "grove-goldfish-bell", level: 37, x: 1252, y: 2770, members: [
-      { id: "x66", key: "grove-goldfish-bell", level: 37, x: 1340, y: 2730 },
-      { id: "x67", key: "grove-goldfish-bell", level: 37, x: 1240, y: 2730 },
-      { id: "x68", key: "grove-goldfish-bell", level: 37, x: 1320, y: 2830 },
-      { id: "x69", key: "grove-goldfish-bell", level: 37, x: 1220, y: 2830 },
-      { id: "x70", key: "grove-goldfish-bell", level: 37, x: 1140, y: 2730 },
+    { id: "p25", key: "grove-heartroot-wraith", level: 40, x: 3787, y: 2650, members: [
+      { id: "x66", key: "grove-heartroot-wraith", level: 40, x: 3820, y: 2690 },
+      { id: "x67", key: "grove-heartroot-wraith", level: 40, x: 3820, y: 2590 },
+      { id: "x68", key: "grove-heartroot-wraith", level: 40, x: 3720, y: 2670 },
     ] },
-    { id: "p26", key: "grove-heartroot-wraith", level: 40, x: 3293, y: 2650, members: [
-      { id: "x71", key: "grove-heartroot-wraith", level: 40, x: 3260, y: 2690 },
-      { id: "x72", key: "grove-heartroot-wraith", level: 40, x: 3260, y: 2590 },
-      { id: "x73", key: "grove-heartroot-wraith", level: 40, x: 3360, y: 2670 },
+    { id: "p26", key: "grove-heartroot-wraith", level: 40, x: 4773, y: 2290, members: [
+      { id: "hollow.grove-heartroot-wraith.40-1", key: "grove-heartroot-wraith", level: 40, x: 4740, y: 2330 },
+      { id: "hollow.grove-heartroot-wraith.41-1", key: "grove-heartroot-wraith", level: 41, x: 4740, y: 2230 },
+      { id: "hollow.grove-heartroot-wraith.42-1", key: "grove-heartroot-wraith", level: 42, x: 4840, y: 2310 },
     ] },
-    { id: "p27", key: "grove-heartroot-wraith", level: 40, x: 3780, y: 2563, members: [
-      { id: "x74", key: "grove-heartroot-wraith", level: 40, x: 3820, y: 2530 },
-      { id: "x75", key: "grove-heartroot-wraith", level: 40, x: 3720, y: 2530 },
-      { id: "x76", key: "grove-heartroot-wraith", level: 40, x: 3800, y: 2630 },
+    { id: "p27", key: "grove-heartroot-wraith", level: 41, x: 5427, y: 2610, members: [
+      { id: "x69", key: "grove-heartroot-wraith", level: 41, x: 5460, y: 2650 },
+      { id: "x70", key: "grove-heartroot-wraith", level: 41, x: 5460, y: 2550 },
+      { id: "x71", key: "grove-heartroot-wraith", level: 41, x: 5360, y: 2630 },
     ] },
-    { id: "p28", key: "grove-heartroot-wraith", level: 40, x: 4693, y: 2610, members: [
-      { id: "hollow.grove-heartroot-wraith.40-2", key: "grove-heartroot-wraith", level: 40, x: 4660, y: 2650 },
-      { id: "hollow.grove-heartroot-wraith.42-2", key: "grove-heartroot-wraith", level: 42, x: 4660, y: 2550 },
-      { id: "hollow.grove-heartroot-wraith.41-2", key: "grove-heartroot-wraith", level: 41, x: 4760, y: 2630 },
+    { id: "p28", key: "grove-timber-sawyer", level: 38, x: 6130, y: 2230, members: [
+      { id: "x72", key: "grove-timber-sawyer", level: 38, x: 6180, y: 2290 },
+      { id: "x73", key: "grove-timber-sawyer", level: 38, x: 6180, y: 2190 },
+      { id: "x74", key: "grove-timber-sawyer", level: 38, x: 6080, y: 2270 },
+      { id: "x75", key: "grove-timber-sawyer", level: 38, x: 6080, y: 2170 },
     ] },
-    { id: "p29", key: "grove-heartroot-wraith", level: 41, x: 5427, y: 2450, members: [
-      { id: "x77", key: "grove-heartroot-wraith", level: 41, x: 5460, y: 2490 },
-      { id: "x78", key: "grove-heartroot-wraith", level: 41, x: 5460, y: 2390 },
-      { id: "x79", key: "grove-heartroot-wraith", level: 41, x: 5360, y: 2470 },
+    { id: "p29", key: "grove-goldfish-bell", level: 36, x: 760, y: 3438, members: [
+      { id: "hollow.grove-goldfish-bell.36-2", key: "grove-goldfish-bell", level: 36, x: 780, y: 3450 },
+      { id: "hollow.grove-goldfish-bell.37-2", key: "grove-goldfish-bell", level: 37, x: 780, y: 3350 },
+      { id: "hollow.grove-goldfish-bell.37-1", key: "grove-goldfish-bell", level: 37, x: 720, y: 3530 },
+      { id: "hollow.grove-goldfish-bell.36-1", key: "grove-goldfish-bell", level: 36, x: 800, y: 3590 },
+      { id: "hollow.grove-goldfish-bell.38-1", key: "grove-goldfish-bell", level: 38, x: 720, y: 3270 },
     ] },
-    { id: "p30", key: "grove-goldfish-bell", level: 36, x: 928, y: 3298, members: [
-      { id: "hollow.grove-goldfish-bell.36-2", key: "grove-goldfish-bell", level: 36, x: 980, y: 3330 },
-      { id: "hollow.grove-goldfish-bell.37-1", key: "grove-goldfish-bell", level: 37, x: 980, y: 3230 },
-      { id: "hollow.grove-goldfish-bell.37-2", key: "grove-goldfish-bell", level: 37, x: 880, y: 3310 },
-      { id: "hollow.grove-goldfish-bell.36-1", key: "grove-goldfish-bell", level: 36, x: 920, y: 3410 },
-      { id: "hollow.grove-goldfish-bell.38-1", key: "grove-goldfish-bell", level: 38, x: 880, y: 3210 },
+    { id: "p30", key: "grove-goldfish-bell", level: 37, x: 2240, y: 3220, members: [
+      { id: "x76", key: "grove-goldfish-bell", level: 37, x: 2180, y: 3170 },
+      { id: "x77", key: "grove-goldfish-bell", level: 37, x: 2280, y: 3170 },
+      { id: "x78", key: "grove-goldfish-bell", level: 37, x: 2200, y: 3270 },
+      { id: "x79", key: "grove-goldfish-bell", level: 37, x: 2300, y: 3270 },
     ] },
-    { id: "p31", key: "grove-goldfish-bell", level: 37, x: 2252, y: 3182, members: [
-      { id: "x80", key: "grove-goldfish-bell", level: 37, x: 2220, y: 3130 },
-      { id: "x81", key: "grove-goldfish-bell", level: 37, x: 2320, y: 3130 },
-      { id: "x82", key: "grove-goldfish-bell", level: 37, x: 2240, y: 3230 },
-      { id: "x83", key: "grove-goldfish-bell", level: 37, x: 2140, y: 3190 },
-      { id: "x84", key: "grove-goldfish-bell", level: 37, x: 2340, y: 3230 },
+    { id: "p31", key: "grove-goldfish-bell", level: 36, x: 2868, y: 3302, members: [
+      { id: "x80", key: "grove-goldfish-bell", level: 36, x: 2900, y: 3250 },
+      { id: "x81", key: "grove-goldfish-bell", level: 36, x: 2800, y: 3250 },
+      { id: "x82", key: "grove-goldfish-bell", level: 36, x: 2880, y: 3350 },
+      { id: "x83", key: "grove-goldfish-bell", level: 36, x: 2980, y: 3310 },
+      { id: "x84", key: "grove-goldfish-bell", level: 36, x: 2780, y: 3350 },
     ] },
-    { id: "p32", key: "grove-goldfish-bell", level: 36, x: 3112, y: 3434, members: [
-      { id: "x85", key: "grove-goldfish-bell", level: 36, x: 3140, y: 3410 },
-      { id: "x86", key: "grove-goldfish-bell", level: 36, x: 3080, y: 3330 },
-      { id: "x87", key: "grove-goldfish-bell", level: 36, x: 3040, y: 3430 },
-      { id: "x88", key: "grove-goldfish-bell", level: 36, x: 3100, y: 3510 },
-      { id: "x89", key: "grove-goldfish-bell", level: 36, x: 3200, y: 3490 },
+    { id: "p32", key: "grove-heartroot-wraith", level: 40, x: 4747, y: 2890, members: [
+      { id: "hollow.grove-heartroot-wraith.42-2", key: "grove-heartroot-wraith", level: 42, x: 4780, y: 2930 },
+      { id: "hollow.grove-heartroot-wraith.40-2", key: "grove-heartroot-wraith", level: 40, x: 4780, y: 2830 },
+      { id: "hollow.grove-heartroot-wraith.41-2", key: "grove-heartroot-wraith", level: 41, x: 4680, y: 2910 },
     ] },
-    { id: "p33", key: "grove-amber-cleft", level: 36, x: 5564, y: 3278, members: [
-      { id: "x90", key: "grove-amber-cleft", level: 36, x: 5540, y: 3250 },
-      { id: "x91", key: "grove-amber-cleft", level: 36, x: 5620, y: 3190 },
-      { id: "x92", key: "grove-amber-cleft", level: 36, x: 5640, y: 3290 },
-      { id: "x93", key: "grove-amber-cleft", level: 36, x: 5560, y: 3350 },
-      { id: "x94", key: "grove-amber-cleft", level: 36, x: 5460, y: 3310 },
+    { id: "p33", key: "grove-amber-cleft", level: 36, x: 5556, y: 3286, members: [
+      { id: "x85", key: "grove-amber-cleft", level: 36, x: 5540, y: 3250 },
+      { id: "x86", key: "grove-amber-cleft", level: 36, x: 5620, y: 3190 },
+      { id: "x87", key: "grove-amber-cleft", level: 36, x: 5620, y: 3310 },
+      { id: "x88", key: "grove-amber-cleft", level: 36, x: 5540, y: 3370 },
+      { id: "x89", key: "grove-amber-cleft", level: 36, x: 5460, y: 3310 },
     ] },
-    { id: "p34", key: "grove-amber-cleft", level: 37, x: 6208, y: 2994, members: [
-      { id: "x95", key: "grove-amber-cleft", level: 37, x: 6180, y: 2970 },
-      { id: "x96", key: "grove-amber-cleft", level: 37, x: 6240, y: 2890 },
-      { id: "x97", key: "grove-amber-cleft", level: 37, x: 6280, y: 2990 },
-      { id: "x98", key: "grove-amber-cleft", level: 37, x: 6220, y: 3070 },
-      { id: "x99", key: "grove-amber-cleft", level: 37, x: 6120, y: 3050 },
+    { id: "p34", key: "grove-amber-cleft", level: 36, x: 6008, y: 3418, members: [
+      { id: "hollow.grove-amber-cleft.36-1", key: "grove-amber-cleft", level: 36, x: 6060, y: 3450 },
+      { id: "hollow.grove-amber-cleft.37-1", key: "grove-amber-cleft", level: 37, x: 6060, y: 3350 },
+      { id: "hollow.grove-amber-cleft.37-2", key: "grove-amber-cleft", level: 37, x: 5960, y: 3430 },
+      { id: "hollow.grove-amber-cleft.36-2", key: "grove-amber-cleft", level: 36, x: 6000, y: 3530 },
+      { id: "hollow.grove-amber-cleft.38-1", key: "grove-amber-cleft", level: 38, x: 5960, y: 3330 },
     ] },
-    { id: "p35", key: "grove-amber-cleft", level: 38, x: 6253, y: 3417, members: [
-      { id: "hollow.grove-amber-cleft.39-1", key: "grove-amber-cleft", level: 39, x: 6260, y: 3450 },
-      { id: "hollow.grove-amber-cleft.38-2", key: "grove-amber-cleft", level: 38, x: 6340, y: 3390 },
-      { id: "hollow.grove-amber-cleft.39-2", key: "grove-amber-cleft", level: 39, x: 6160, y: 3410 },
+    { id: "p35", key: "grove-amber-cleft", level: 38, x: 6190, y: 2925, members: [
+      { id: "hollow.grove-amber-cleft.39-2", key: "grove-amber-cleft", level: 39, x: 6220, y: 2890 },
+      { id: "hollow.grove-amber-cleft.38-2", key: "grove-amber-cleft", level: 38, x: 6320, y: 2890 },
+      { id: "hollow.grove-amber-cleft.39-1", key: "grove-amber-cleft", level: 39, x: 6160, y: 2970 },
+      { id: "x90", key: "grove-amber-cleft", level: 38, x: 6060, y: 2950 },
     ] },
-    { id: "p36", key: "grove-timber-sawyer", level: 37, x: 6910, y: 3030, members: [
-      { id: "hollow.grove-timber-sawyer.38-2", key: "grove-timber-sawyer", level: 38, x: 6860, y: 3090 },
-      { id: "hollow.grove-timber-sawyer.38-1", key: "grove-timber-sawyer", level: 38, x: 6860, y: 2990 },
-      { id: "hollow.grove-timber-sawyer.37-2", key: "grove-timber-sawyer", level: 37, x: 6960, y: 3070 },
-      { id: "hollow.grove-timber-sawyer.37-1", key: "grove-timber-sawyer", level: 37, x: 6960, y: 2970 },
+    { id: "p36", key: "grove-timber-sawyer", level: 39, x: 7490, y: 3280, members: [
+      { id: "hollow.grove-timber-sawyer.39-2", key: "grove-timber-sawyer", level: 39, x: 7540, y: 3290 },
+      { id: "hollow.grove-timber-sawyer.39-1", key: "grove-timber-sawyer", level: 39, x: 7540, y: 3190 },
+      { id: "x91", key: "grove-timber-sawyer", level: 39, x: 7440, y: 3270 },
+      { id: "x92", key: "grove-timber-sawyer", level: 39, x: 7440, y: 3370 },
     ] },
-    { id: "p37", key: "grove-timber-sawyer", level: 39, x: 7480, y: 3260, members: [
-      { id: "hollow.grove-timber-sawyer.39-1", key: "grove-timber-sawyer", level: 39, x: 7540, y: 3210 },
-      { id: "hollow.grove-timber-sawyer.39-2", key: "grove-timber-sawyer", level: 39, x: 7440, y: 3210 },
-      { id: "x100", key: "grove-timber-sawyer", level: 39, x: 7520, y: 3310 },
-      { id: "x101", key: "grove-timber-sawyer", level: 39, x: 7420, y: 3310 },
+    { id: "p37", key: "grove-goldfish-bell", level: 38, x: 2532, y: 3694, members: [
+      { id: "x93", key: "grove-goldfish-bell", level: 38, x: 2500, y: 3730 },
+      { id: "x94", key: "grove-goldfish-bell", level: 38, x: 2500, y: 3630 },
+      { id: "x95", key: "grove-goldfish-bell", level: 38, x: 2600, y: 3710 },
+      { id: "hollow.grove-goldfish-bell.38-2", key: "grove-goldfish-bell", level: 38, x: 2400, y: 3610 },
+      { id: "x96", key: "grove-goldfish-bell", level: 38, x: 2660, y: 3790 },
     ] },
-    { id: "p38", key: "grove-goldfish-bell", level: 38, x: 2540, y: 3642, members: [
-      { id: "hollow.grove-goldfish-bell.38-2", key: "grove-goldfish-bell", level: 38, x: 2500, y: 3730 },
-      { id: "x102", key: "grove-goldfish-bell", level: 38, x: 2500, y: 3630 },
-      { id: "x103", key: "grove-goldfish-bell", level: 38, x: 2600, y: 3710 },
-      { id: "x104", key: "grove-goldfish-bell", level: 38, x: 2600, y: 3610 },
-      { id: "x105", key: "grove-goldfish-bell", level: 38, x: 2500, y: 3530 },
+    { id: "p38", key: "grove-goldfish-bell", level: 36, x: 3200, y: 3714, members: [
+      { id: "x97", key: "grove-goldfish-bell", level: 36, x: 3220, y: 3770 },
+      { id: "x98", key: "grove-goldfish-bell", level: 36, x: 3220, y: 3670 },
+      { id: "x99", key: "grove-goldfish-bell", level: 36, x: 3120, y: 3750 },
+      { id: "x100", key: "grove-goldfish-bell", level: 36, x: 3120, y: 3650 },
+      { id: "x101", key: "grove-goldfish-bell", level: 36, x: 3320, y: 3730 },
     ] },
-    { id: "p39", key: "grove-heartroot-wraith", level: 40, x: 3787, y: 3690, members: [
-      { id: "x106", key: "grove-heartroot-wraith", level: 40, x: 3820, y: 3730 },
-      { id: "x107", key: "grove-heartroot-wraith", level: 40, x: 3820, y: 3630 },
-      { id: "x108", key: "grove-heartroot-wraith", level: 40, x: 3720, y: 3710 },
+    { id: "p39", key: "grove-heartroot-wraith", level: 40, x: 3827, y: 3650, members: [
+      { id: "x102", key: "grove-heartroot-wraith", level: 40, x: 3860, y: 3690 },
+      { id: "x103", key: "grove-heartroot-wraith", level: 40, x: 3860, y: 3590 },
+      { id: "x104", key: "grove-heartroot-wraith", level: 40, x: 3760, y: 3670 },
     ] },
-    { id: "p40", key: "grove-heartroot-wraith", level: 40, x: 5133, y: 3810, members: [
-      { id: "x109", key: "grove-heartroot-wraith", level: 40, x: 5100, y: 3850 },
-      { id: "x110", key: "grove-heartroot-wraith", level: 40, x: 5100, y: 3750 },
-      { id: "x111", key: "grove-heartroot-wraith", level: 40, x: 5200, y: 3830 },
+    { id: "p40", key: "grove-heartroot-wraith", level: 40, x: 5013, y: 3770, members: [
+      { id: "x105", key: "grove-heartroot-wraith", level: 40, x: 4980, y: 3810 },
+      { id: "x106", key: "grove-heartroot-wraith", level: 40, x: 4980, y: 3710 },
+      { id: "x107", key: "grove-heartroot-wraith", level: 40, x: 5080, y: 3790 },
     ] },
-    { id: "p41", key: "grove-amber-cleft", level: 36, x: 5920, y: 3714, members: [
-      { id: "hollow.grove-amber-cleft.36-2", key: "grove-amber-cleft", level: 36, x: 5940, y: 3770 },
-      { id: "hollow.grove-amber-cleft.37-1", key: "grove-amber-cleft", level: 37, x: 5940, y: 3670 },
-      { id: "hollow.grove-amber-cleft.37-2", key: "grove-amber-cleft", level: 37, x: 5840, y: 3750 },
-      { id: "hollow.grove-amber-cleft.38-1", key: "grove-amber-cleft", level: 38, x: 5840, y: 3650 },
-      { id: "hollow.grove-amber-cleft.36-1", key: "grove-amber-cleft", level: 36, x: 6040, y: 3730 },
+    { id: "p41", key: "grove-amber-cleft", level: 36, x: 5600, y: 3834, members: [
+      { id: "x108", key: "grove-amber-cleft", level: 36, x: 5620, y: 3890 },
+      { id: "x109", key: "grove-amber-cleft", level: 36, x: 5620, y: 3790 },
+      { id: "x110", key: "grove-amber-cleft", level: 36, x: 5520, y: 3870 },
+      { id: "x111", key: "grove-amber-cleft", level: 36, x: 5520, y: 3770 },
+      { id: "x112", key: "grove-amber-cleft", level: 36, x: 5720, y: 3850 },
     ] },
   ],
-  // caravan-camp-01: 148 ตัว (จุดเดิมของ Codex 38 + ตัวใหม่ 110) ใน 40 ฝูง · 3 ตัว × 20 · 4 ตัว × 12 · 5 ตัว × 8
+  // caravan-camp-01: 150 ตัว (จุดเดิมของ Codex 38 + ตัวใหม่ 112) ใน 41 ฝูง · 3 ตัว × 21 · 4 ตัว × 13 · 5 ตัว × 7
   "caravan-camp-01": [
     { id: "p1", key: "camp-provision-rat", level: 26, x: 792, y: 612, members: [
       { id: "x1", key: "camp-provision-rat", level: 26, x: 760, y: 560 },
@@ -264,209 +265,213 @@ export const FARM_PACKS: Readonly<Record<string, readonly Pack[]>> = {
       { id: "x15", key: "camp-undertow", level: 26, x: 620, y: 1440 },
       { id: "x16", key: "camp-undertow", level: 26, x: 660, y: 1240 },
     ] },
-    { id: "p5", key: "camp-undertow", level: 26, x: 1864, y: 1348, members: [
-      { id: "hollow.camp-undertow.27-1", key: "camp-undertow", level: 27, x: 1840, y: 1320 },
-      { id: "hollow.camp-undertow.28-1", key: "camp-undertow", level: 28, x: 1920, y: 1260 },
-      { id: "hollow.camp-undertow.27-2", key: "camp-undertow", level: 27, x: 1940, y: 1360 },
-      { id: "hollow.camp-undertow.26-2", key: "camp-undertow", level: 26, x: 1860, y: 1420 },
-      { id: "hollow.camp-undertow.26-1", key: "camp-undertow", level: 26, x: 1760, y: 1380 },
+    { id: "p5", key: "camp-undertow", level: 26, x: 1868, y: 1096, members: [
+      { id: "hollow.camp-undertow.26-2", key: "camp-undertow", level: 26, x: 1880, y: 1120 },
+      { id: "hollow.camp-undertow.27-1", key: "camp-undertow", level: 27, x: 1820, y: 1040 },
+      { id: "hollow.camp-undertow.28-1", key: "camp-undertow", level: 28, x: 1940, y: 1040 },
+      { id: "hollow.camp-undertow.27-2", key: "camp-undertow", level: 27, x: 1960, y: 1180 },
+      { id: "hollow.camp-undertow.26-1", key: "camp-undertow", level: 26, x: 1740, y: 1100 },
     ] },
-    { id: "p6", key: "camp-undertow", level: 27, x: 2720, y: 860, members: [
-      { id: "x17", key: "camp-undertow", level: 27, x: 2760, y: 840 },
-      { id: "x18", key: "camp-undertow", level: 27, x: 2660, y: 840 },
-      { id: "x19", key: "camp-undertow", level: 27, x: 2740, y: 940 },
-      { id: "x20", key: "camp-undertow", level: 27, x: 2640, y: 940 },
-      { id: "x21", key: "camp-undertow", level: 27, x: 2800, y: 740 },
+    { id: "p6", key: "camp-undertow", level: 28, x: 2673, y: 873, members: [
+      { id: "hollow.camp-undertow.29-1", key: "camp-undertow", level: 29, x: 2640, y: 840 },
+      { id: "hollow.camp-undertow.29-2", key: "camp-undertow", level: 29, x: 2740, y: 840 },
+      { id: "hollow.camp-undertow.28-2", key: "camp-undertow", level: 28, x: 2640, y: 940 },
     ] },
-    { id: "p7", key: "camp-gale-wheel", level: 30, x: 5513, y: 1353, members: [
-      { id: "x22", key: "camp-gale-wheel", level: 30, x: 5480, y: 1400 },
-      { id: "x23", key: "camp-gale-wheel", level: 30, x: 5480, y: 1300 },
-      { id: "x24", key: "camp-gale-wheel", level: 30, x: 5580, y: 1360 },
+    { id: "p7", key: "camp-undertow", level: 27, x: 2980, y: 1224, members: [
+      { id: "x17", key: "camp-undertow", level: 27, x: 3000, y: 1280 },
+      { id: "x18", key: "camp-undertow", level: 27, x: 3000, y: 1180 },
+      { id: "x19", key: "camp-undertow", level: 27, x: 2900, y: 1260 },
+      { id: "x20", key: "camp-undertow", level: 27, x: 2900, y: 1160 },
+      { id: "x21", key: "camp-undertow", level: 27, x: 3100, y: 1240 },
     ] },
-    { id: "p8", key: "camp-gale-wheel", level: 30, x: 7087, y: 1320, members: [
-      { id: "hollow.camp-gale-wheel.31-1", key: "camp-gale-wheel", level: 31, x: 7120, y: 1360 },
-      { id: "hollow.camp-gale-wheel.31-2", key: "camp-gale-wheel", level: 31, x: 7120, y: 1260 },
-      { id: "hollow.camp-gale-wheel.30-2", key: "camp-gale-wheel", level: 30, x: 7020, y: 1340 },
+    { id: "p8", key: "camp-coal-pot", level: 30, x: 3560, y: 1290, members: [
+      { id: "hollow.camp-coal-pot.30-2", key: "camp-coal-pot", level: 30, x: 3640, y: 1320 },
+      { id: "x22", key: "camp-coal-pot", level: 30, x: 3580, y: 1240 },
+      { id: "hollow.camp-coal-pot.30-1", key: "camp-coal-pot", level: 30, x: 3540, y: 1340 },
+      { id: "x23", key: "camp-coal-pot", level: 30, x: 3480, y: 1260 },
     ] },
-    { id: "p9", key: "camp-gale-wheel", level: 31, x: 7580, y: 1013, members: [
-      { id: "x25", key: "camp-gale-wheel", level: 31, x: 7600, y: 960 },
-      { id: "x26", key: "camp-gale-wheel", level: 31, x: 7520, y: 1020 },
-      { id: "x27", key: "camp-gale-wheel", level: 31, x: 7620, y: 1060 },
+    { id: "p9", key: "camp-gale-wheel", level: 30, x: 5600, y: 913, members: [
+      { id: "x24", key: "camp-gale-wheel", level: 30, x: 5640, y: 880 },
+      { id: "x25", key: "camp-gale-wheel", level: 30, x: 5540, y: 880 },
+      { id: "x26", key: "camp-gale-wheel", level: 30, x: 5620, y: 980 },
     ] },
-    { id: "p10", key: "camp-provision-rat", level: 26, x: 1060, y: 1944, members: [
-      { id: "hollow.camp-provision-rat.26-1", key: "camp-provision-rat", level: 26, x: 1040, y: 2000 },
-      { id: "hollow.camp-provision-rat.27-2", key: "camp-provision-rat", level: 27, x: 1040, y: 1900 },
-      { id: "hollow.camp-provision-rat.26-2", key: "camp-provision-rat", level: 26, x: 1140, y: 1980 },
-      { id: "hollow.camp-provision-rat.27-1", key: "camp-provision-rat", level: 27, x: 1140, y: 1880 },
-      { id: "hollow.camp-provision-rat.28-1", key: "camp-provision-rat", level: 28, x: 940, y: 1960 },
+    { id: "p10", key: "camp-gale-wheel", level: 30, x: 7047, y: 1280, members: [
+      { id: "hollow.camp-gale-wheel.31-1", key: "camp-gale-wheel", level: 31, x: 7080, y: 1320 },
+      { id: "hollow.camp-gale-wheel.31-2", key: "camp-gale-wheel", level: 31, x: 7080, y: 1220 },
+      { id: "hollow.camp-gale-wheel.30-2", key: "camp-gale-wheel", level: 30, x: 6980, y: 1300 },
     ] },
-    { id: "p11", key: "camp-undertow", level: 28, x: 2592, y: 1760, members: [
-      { id: "x28", key: "camp-undertow", level: 28, x: 2640, y: 1800 },
-      { id: "hollow.camp-undertow.29-2", key: "camp-undertow", level: 29, x: 2640, y: 1700 },
-      { id: "hollow.camp-undertow.29-1", key: "camp-undertow", level: 29, x: 2540, y: 1780 },
-      { id: "x29", key: "camp-undertow", level: 28, x: 2580, y: 1880 },
-      { id: "hollow.camp-undertow.28-2", key: "camp-undertow", level: 28, x: 2560, y: 1640 },
+    { id: "p11", key: "camp-gale-wheel", level: 31, x: 7580, y: 1013, members: [
+      { id: "x27", key: "camp-gale-wheel", level: 31, x: 7600, y: 960 },
+      { id: "x28", key: "camp-gale-wheel", level: 31, x: 7520, y: 1020 },
+      { id: "x29", key: "camp-gale-wheel", level: 31, x: 7620, y: 1060 },
     ] },
-    { id: "p12", key: "camp-coal-pot", level: 29, x: 3610, y: 1460, members: [
-      { id: "x30", key: "camp-coal-pot", level: 29, x: 3560, y: 1520 },
-      { id: "x31", key: "camp-coal-pot", level: 29, x: 3560, y: 1420 },
-      { id: "x32", key: "camp-coal-pot", level: 29, x: 3660, y: 1500 },
-      { id: "x33", key: "camp-coal-pot", level: 29, x: 3660, y: 1400 },
+    { id: "p12", key: "camp-provision-rat", level: 26, x: 1120, y: 1912, members: [
+      { id: "hollow.camp-provision-rat.26-1", key: "camp-provision-rat", level: 26, x: 1080, y: 2000 },
+      { id: "hollow.camp-provision-rat.27-1", key: "camp-provision-rat", level: 27, x: 1080, y: 1900 },
+      { id: "hollow.camp-provision-rat.26-2", key: "camp-provision-rat", level: 26, x: 1180, y: 1980 },
+      { id: "hollow.camp-provision-rat.27-2", key: "camp-provision-rat", level: 27, x: 1180, y: 1880 },
+      { id: "hollow.camp-provision-rat.28-1", key: "camp-provision-rat", level: 28, x: 1080, y: 1800 },
     ] },
-    { id: "p13", key: "camp-coal-pot", level: 29, x: 4470, y: 1820, members: [
-      { id: "x34", key: "camp-coal-pot", level: 29, x: 4520, y: 1880 },
-      { id: "x35", key: "camp-coal-pot", level: 29, x: 4520, y: 1780 },
-      { id: "x36", key: "camp-coal-pot", level: 29, x: 4420, y: 1860 },
-      { id: "x37", key: "camp-coal-pot", level: 29, x: 4420, y: 1760 },
+    { id: "p13", key: "camp-coal-pot", level: 29, x: 4430, y: 1820, members: [
+      { id: "x30", key: "camp-coal-pot", level: 29, x: 4480, y: 1880 },
+      { id: "x31", key: "camp-coal-pot", level: 29, x: 4480, y: 1780 },
+      { id: "x32", key: "camp-coal-pot", level: 29, x: 4380, y: 1860 },
+      { id: "x33", key: "camp-coal-pot", level: 29, x: 4380, y: 1760 },
     ] },
-    { id: "p14", key: "camp-gale-wheel", level: 30, x: 5827, y: 1940, members: [
-      { id: "x38", key: "camp-gale-wheel", level: 30, x: 5880, y: 1960 },
-      { id: "x39", key: "camp-gale-wheel", level: 30, x: 5820, y: 1880 },
-      { id: "x40", key: "camp-gale-wheel", level: 30, x: 5780, y: 1980 },
+    { id: "p14", key: "camp-gale-wheel", level: 30, x: 5493, y: 1500, members: [
+      { id: "x34", key: "camp-gale-wheel", level: 30, x: 5440, y: 1520 },
+      { id: "x35", key: "camp-gale-wheel", level: 30, x: 5500, y: 1440 },
+      { id: "x36", key: "camp-gale-wheel", level: 30, x: 5540, y: 1540 },
     ] },
-    { id: "p15", key: "camp-gale-wheel", level: 29, x: 6533, y: 1460, members: [
+    { id: "p15", key: "camp-gale-wheel", level: 30, x: 6053, y: 1900, members: [
+      { id: "x37", key: "camp-gale-wheel", level: 30, x: 6000, y: 1920 },
+      { id: "x38", key: "camp-gale-wheel", level: 30, x: 6060, y: 1840 },
+      { id: "x39", key: "camp-gale-wheel", level: 30, x: 6100, y: 1940 },
+    ] },
+    { id: "p16", key: "camp-gale-wheel", level: 29, x: 6533, y: 1460, members: [
       { id: "hollow.camp-gale-wheel.29-1", key: "camp-gale-wheel", level: 29, x: 6480, y: 1480 },
       { id: "hollow.camp-gale-wheel.30-1", key: "camp-gale-wheel", level: 30, x: 6540, y: 1400 },
       { id: "hollow.camp-gale-wheel.29-2", key: "camp-gale-wheel", level: 29, x: 6580, y: 1500 },
     ] },
-    { id: "p16", key: "camp-gale-wheel", level: 30, x: 6847, y: 1920, members: [
-      { id: "x41", key: "camp-gale-wheel", level: 30, x: 6880, y: 1960 },
-      { id: "x42", key: "camp-gale-wheel", level: 30, x: 6880, y: 1860 },
-      { id: "x43", key: "camp-gale-wheel", level: 30, x: 6780, y: 1940 },
+    { id: "p17", key: "camp-gale-wheel", level: 30, x: 6807, y: 1920, members: [
+      { id: "x40", key: "camp-gale-wheel", level: 30, x: 6840, y: 1960 },
+      { id: "x41", key: "camp-gale-wheel", level: 30, x: 6840, y: 1860 },
+      { id: "x42", key: "camp-gale-wheel", level: 30, x: 6740, y: 1940 },
     ] },
-    { id: "p17", key: "camp-gale-wheel", level: 31, x: 7487, y: 1840, members: [
-      { id: "x44", key: "camp-gale-wheel", level: 31, x: 7520, y: 1880 },
-      { id: "x45", key: "camp-gale-wheel", level: 31, x: 7520, y: 1780 },
-      { id: "x46", key: "camp-gale-wheel", level: 31, x: 7420, y: 1860 },
+    { id: "p18", key: "camp-gale-wheel", level: 31, x: 7493, y: 1820, members: [
+      { id: "x43", key: "camp-gale-wheel", level: 31, x: 7440, y: 1840 },
+      { id: "x44", key: "camp-gale-wheel", level: 31, x: 7500, y: 1760 },
+      { id: "x45", key: "camp-gale-wheel", level: 31, x: 7540, y: 1860 },
     ] },
-    { id: "p18", key: "camp-provision-rat", level: 27, x: 1228, y: 2768, members: [
-      { id: "x47", key: "camp-provision-rat", level: 27, x: 1280, y: 2800 },
-      { id: "x48", key: "camp-provision-rat", level: 27, x: 1280, y: 2700 },
-      { id: "x49", key: "camp-provision-rat", level: 27, x: 1180, y: 2780 },
-      { id: "x50", key: "camp-provision-rat", level: 27, x: 1220, y: 2880 },
-      { id: "x51", key: "camp-provision-rat", level: 27, x: 1180, y: 2680 },
-    ] },
-    { id: "p19", key: "camp-provision-rat", level: 28, x: 1640, y: 2640, members: [
-      { id: "x52", key: "camp-provision-rat", level: 28, x: 1640, y: 2640 },
-      { id: "hollow.camp-provision-rat.28-2", key: "camp-provision-rat", level: 28, x: 1640, y: 2540 },
-      { id: "x53", key: "camp-provision-rat", level: 28, x: 1640, y: 2740 },
+    { id: "p19", key: "camp-provision-rat", level: 28, x: 1332, y: 2708, members: [
+      { id: "x46", key: "camp-provision-rat", level: 28, x: 1320, y: 2720 },
+      { id: "hollow.camp-provision-rat.28-2", key: "camp-provision-rat", level: 28, x: 1320, y: 2620 },
+      { id: "x47", key: "camp-provision-rat", level: 28, x: 1220, y: 2700 },
+      { id: "x48", key: "camp-provision-rat", level: 28, x: 1420, y: 2700 },
+      { id: "x49", key: "camp-provision-rat", level: 28, x: 1380, y: 2800 },
     ] },
     { id: "p20", key: "camp-pollen-maw", level: 28, x: 2055, y: 2540, members: [
-      { id: "x54", key: "camp-pollen-maw", level: 28, x: 2080, y: 2560 },
-      { id: "x55", key: "camp-pollen-maw", level: 28, x: 2000, y: 2500 },
-      { id: "x56", key: "camp-pollen-maw", level: 28, x: 1980, y: 2600 },
-      { id: "x57", key: "camp-pollen-maw", level: 28, x: 2160, y: 2500 },
+      { id: "x50", key: "camp-pollen-maw", level: 28, x: 2080, y: 2560 },
+      { id: "x51", key: "camp-pollen-maw", level: 28, x: 2000, y: 2500 },
+      { id: "x52", key: "camp-pollen-maw", level: 28, x: 1980, y: 2600 },
+      { id: "x53", key: "camp-pollen-maw", level: 28, x: 2160, y: 2500 },
     ] },
-    { id: "p21", key: "camp-coal-pot", level: 28, x: 3390, y: 2720, members: [
-      { id: "hollow.camp-coal-pot.28-2", key: "camp-coal-pot", level: 28, x: 3400, y: 2680 },
-      { id: "hollow.camp-coal-pot.28-1", key: "camp-coal-pot", level: 28, x: 3300, y: 2680 },
-      { id: "hollow.camp-coal-pot.29-2", key: "camp-coal-pot", level: 29, x: 3380, y: 2780 },
-      { id: "hollow.camp-coal-pot.29-1", key: "camp-coal-pot", level: 29, x: 3480, y: 2740 },
+    { id: "p21", key: "camp-coal-pot", level: 28, x: 3390, y: 2740, members: [
+      { id: "hollow.camp-coal-pot.29-2", key: "camp-coal-pot", level: 29, x: 3440, y: 2800 },
+      { id: "hollow.camp-coal-pot.28-2", key: "camp-coal-pot", level: 28, x: 3440, y: 2700 },
+      { id: "hollow.camp-coal-pot.29-1", key: "camp-coal-pot", level: 29, x: 3340, y: 2780 },
+      { id: "hollow.camp-coal-pot.28-1", key: "camp-coal-pot", level: 28, x: 3340, y: 2680 },
     ] },
-    { id: "p22", key: "camp-coal-pot", level: 30, x: 3860, y: 2760, members: [
-      { id: "hollow.camp-coal-pot.30-2", key: "camp-coal-pot", level: 30, x: 3860, y: 2760 },
-      { id: "hollow.camp-coal-pot.30-1", key: "camp-coal-pot", level: 30, x: 3860, y: 2660 },
-      { id: "x58", key: "camp-coal-pot", level: 30, x: 3860, y: 2860 },
+    { id: "p22", key: "camp-coal-pot", level: 29, x: 4800, y: 2725, members: [
+      { id: "x54", key: "camp-coal-pot", level: 29, x: 4800, y: 2760 },
+      { id: "x55", key: "camp-coal-pot", level: 29, x: 4800, y: 2660 },
+      { id: "x56", key: "camp-coal-pot", level: 29, x: 4700, y: 2740 },
+      { id: "x57", key: "camp-coal-pot", level: 29, x: 4900, y: 2740 },
     ] },
-    { id: "p23", key: "camp-coal-pot", level: 29, x: 4280, y: 2810, members: [
-      { id: "x59", key: "camp-coal-pot", level: 29, x: 4360, y: 2840 },
-      { id: "x60", key: "camp-coal-pot", level: 29, x: 4300, y: 2760 },
-      { id: "x61", key: "camp-coal-pot", level: 29, x: 4260, y: 2860 },
-      { id: "x62", key: "camp-coal-pot", level: 29, x: 4200, y: 2780 },
+    { id: "p23", key: "camp-red-bluff-bison", level: 32, x: 5960, y: 2673, members: [
+      { id: "x58", key: "camp-red-bluff-bison", level: 32, x: 6000, y: 2640 },
+      { id: "x59", key: "camp-red-bluff-bison", level: 32, x: 5900, y: 2640 },
+      { id: "x60", key: "camp-red-bluff-bison", level: 32, x: 5980, y: 2740 },
     ] },
-    { id: "p24", key: "camp-red-bluff-bison", level: 32, x: 5960, y: 2673, members: [
-      { id: "x63", key: "camp-red-bluff-bison", level: 32, x: 6000, y: 2640 },
-      { id: "x64", key: "camp-red-bluff-bison", level: 32, x: 5900, y: 2640 },
-      { id: "x65", key: "camp-red-bluff-bison", level: 32, x: 5980, y: 2740 },
+    { id: "p24", key: "camp-red-bluff-bison", level: 31, x: 7080, y: 2713, members: [
+      { id: "x61", key: "camp-red-bluff-bison", level: 31, x: 7120, y: 2680 },
+      { id: "x62", key: "camp-red-bluff-bison", level: 31, x: 7020, y: 2680 },
+      { id: "x63", key: "camp-red-bluff-bison", level: 31, x: 7100, y: 2780 },
     ] },
-    { id: "p25", key: "camp-red-bluff-bison", level: 31, x: 7080, y: 2713, members: [
-      { id: "x66", key: "camp-red-bluff-bison", level: 31, x: 7120, y: 2680 },
-      { id: "x67", key: "camp-red-bluff-bison", level: 31, x: 7020, y: 2680 },
-      { id: "x68", key: "camp-red-bluff-bison", level: 31, x: 7100, y: 2780 },
+    { id: "p25", key: "camp-provision-rat", level: 26, x: 1112, y: 3556, members: [
+      { id: "x64", key: "camp-provision-rat", level: 26, x: 1040, y: 3560 },
+      { id: "x65", key: "camp-provision-rat", level: 26, x: 1100, y: 3480 },
+      { id: "x66", key: "camp-provision-rat", level: 26, x: 1140, y: 3580 },
+      { id: "x67", key: "camp-provision-rat", level: 26, x: 1080, y: 3660 },
+      { id: "x68", key: "camp-provision-rat", level: 26, x: 1200, y: 3500 },
     ] },
-    { id: "p26", key: "camp-provision-rat", level: 26, x: 612, y: 3288, members: [
-      { id: "x69", key: "camp-provision-rat", level: 26, x: 560, y: 3320 },
-      { id: "x70", key: "camp-provision-rat", level: 26, x: 560, y: 3220 },
-      { id: "x71", key: "camp-provision-rat", level: 26, x: 660, y: 3300 },
-      { id: "x72", key: "camp-provision-rat", level: 26, x: 620, y: 3400 },
-      { id: "x73", key: "camp-provision-rat", level: 26, x: 660, y: 3200 },
+    { id: "p26", key: "camp-pollen-maw", level: 29, x: 2527, y: 3347, members: [
+      { id: "hollow.camp-pollen-maw.29-2", key: "camp-pollen-maw", level: 29, x: 2600, y: 3400 },
+      { id: "hollow.camp-pollen-maw.29-1", key: "camp-pollen-maw", level: 29, x: 2540, y: 3320 },
+      { id: "x69", key: "camp-pollen-maw", level: 29, x: 2440, y: 3320 },
     ] },
-    { id: "p27", key: "camp-pollen-maw", level: 29, x: 2640, y: 3030, members: [
-      { id: "hollow.camp-pollen-maw.29-2", key: "camp-pollen-maw", level: 29, x: 2680, y: 3040 },
-      { id: "x74", key: "camp-pollen-maw", level: 29, x: 2680, y: 2940 },
-      { id: "x75", key: "camp-pollen-maw", level: 29, x: 2580, y: 3020 },
-      { id: "hollow.camp-pollen-maw.29-1", key: "camp-pollen-maw", level: 29, x: 2620, y: 3120 },
+    { id: "p27", key: "camp-pollen-maw", level: 27, x: 2770, y: 2940, members: [
+      { id: "hollow.camp-pollen-maw.27-2", key: "camp-pollen-maw", level: 27, x: 2720, y: 2920 },
+      { id: "hollow.camp-pollen-maw.28-2", key: "camp-pollen-maw", level: 28, x: 2800, y: 2860 },
+      { id: "hollow.camp-pollen-maw.28-1", key: "camp-pollen-maw", level: 28, x: 2820, y: 2960 },
+      { id: "hollow.camp-pollen-maw.27-1", key: "camp-pollen-maw", level: 27, x: 2740, y: 3020 },
     ] },
-    { id: "p28", key: "camp-pollen-maw", level: 28, x: 3110, y: 3580, members: [
-      { id: "x76", key: "camp-pollen-maw", level: 28, x: 3160, y: 3640 },
-      { id: "x77", key: "camp-pollen-maw", level: 28, x: 3160, y: 3540 },
-      { id: "x78", key: "camp-pollen-maw", level: 28, x: 3060, y: 3620 },
-      { id: "x79", key: "camp-pollen-maw", level: 28, x: 3060, y: 3520 },
+    { id: "p28", key: "camp-pollen-maw", level: 28, x: 2990, y: 3540, members: [
+      { id: "x70", key: "camp-pollen-maw", level: 28, x: 3040, y: 3600 },
+      { id: "x71", key: "camp-pollen-maw", level: 28, x: 3040, y: 3500 },
+      { id: "x72", key: "camp-pollen-maw", level: 28, x: 2940, y: 3580 },
+      { id: "x73", key: "camp-pollen-maw", level: 28, x: 2940, y: 3480 },
     ] },
-    { id: "p29", key: "camp-pollen-maw", level: 28, x: 3680, y: 3290, members: [
-      { id: "x80", key: "camp-pollen-maw", level: 28, x: 3720, y: 3320 },
-      { id: "x81", key: "camp-pollen-maw", level: 28, x: 3640, y: 3260 },
-      { id: "x82", key: "camp-pollen-maw", level: 28, x: 3740, y: 3220 },
-      { id: "x83", key: "camp-pollen-maw", level: 28, x: 3620, y: 3360 },
+    { id: "p29", key: "camp-pollen-maw", level: 28, x: 3680, y: 3510, members: [
+      { id: "x74", key: "camp-pollen-maw", level: 28, x: 3720, y: 3520 },
+      { id: "x75", key: "camp-pollen-maw", level: 28, x: 3720, y: 3420 },
+      { id: "x76", key: "camp-pollen-maw", level: 28, x: 3620, y: 3500 },
+      { id: "x77", key: "camp-pollen-maw", level: 28, x: 3660, y: 3600 },
     ] },
-    { id: "p30", key: "camp-coal-pot", level: 29, x: 4810, y: 3360, members: [
-      { id: "x84", key: "camp-coal-pot", level: 29, x: 4800, y: 3320 },
-      { id: "x85", key: "camp-coal-pot", level: 29, x: 4900, y: 3320 },
-      { id: "x86", key: "camp-coal-pot", level: 29, x: 4820, y: 3420 },
-      { id: "x87", key: "camp-coal-pot", level: 29, x: 4720, y: 3380 },
+    { id: "p30", key: "camp-coal-pot", level: 29, x: 4070, y: 2900, members: [
+      { id: "x78", key: "camp-coal-pot", level: 29, x: 4120, y: 2960 },
+      { id: "x79", key: "camp-coal-pot", level: 29, x: 4120, y: 2860 },
+      { id: "x80", key: "camp-coal-pot", level: 29, x: 4020, y: 2940 },
+      { id: "x81", key: "camp-coal-pot", level: 29, x: 4020, y: 2840 },
     ] },
-    { id: "p31", key: "camp-red-bluff-bison", level: 31, x: 5380, y: 3473, members: [
-      { id: "x88", key: "camp-red-bluff-bison", level: 31, x: 5440, y: 3480 },
-      { id: "x89", key: "camp-red-bluff-bison", level: 31, x: 5360, y: 3420 },
-      { id: "x90", key: "camp-red-bluff-bison", level: 31, x: 5340, y: 3520 },
+    { id: "p31", key: "camp-coal-pot", level: 29, x: 4890, y: 3370, members: [
+      { id: "x82", key: "camp-coal-pot", level: 29, x: 4840, y: 3360 },
+      { id: "x83", key: "camp-coal-pot", level: 29, x: 4900, y: 3280 },
+      { id: "x84", key: "camp-coal-pot", level: 29, x: 4940, y: 3380 },
+      { id: "x85", key: "camp-coal-pot", level: 29, x: 4880, y: 3460 },
     ] },
-    { id: "p32", key: "camp-red-bluff-bison", level: 31, x: 6487, y: 3200, members: [
-      { id: "x91", key: "camp-red-bluff-bison", level: 31, x: 6520, y: 3240 },
-      { id: "x92", key: "camp-red-bluff-bison", level: 31, x: 6520, y: 3140 },
-      { id: "x93", key: "camp-red-bluff-bison", level: 31, x: 6420, y: 3220 },
+    { id: "p32", key: "camp-red-bluff-bison", level: 31, x: 5380, y: 3473, members: [
+      { id: "x86", key: "camp-red-bluff-bison", level: 31, x: 5440, y: 3480 },
+      { id: "x87", key: "camp-red-bluff-bison", level: 31, x: 5360, y: 3420 },
+      { id: "x88", key: "camp-red-bluff-bison", level: 31, x: 5340, y: 3520 },
     ] },
-    { id: "p33", key: "camp-red-bluff-bison", level: 30, x: 7087, y: 3280, members: [
+    { id: "p33", key: "camp-red-bluff-bison", level: 31, x: 6487, y: 3200, members: [
+      { id: "x89", key: "camp-red-bluff-bison", level: 31, x: 6520, y: 3240 },
+      { id: "x90", key: "camp-red-bluff-bison", level: 31, x: 6520, y: 3140 },
+      { id: "x91", key: "camp-red-bluff-bison", level: 31, x: 6420, y: 3220 },
+    ] },
+    { id: "p34", key: "camp-red-bluff-bison", level: 30, x: 7087, y: 3280, members: [
       { id: "hollow.camp-red-bluff-bison.31-1", key: "camp-red-bluff-bison", level: 31, x: 7120, y: 3320 },
       { id: "hollow.camp-red-bluff-bison.30-1", key: "camp-red-bluff-bison", level: 30, x: 7120, y: 3220 },
       { id: "hollow.camp-red-bluff-bison.30-2", key: "camp-red-bluff-bison", level: 30, x: 7020, y: 3300 },
     ] },
-    { id: "p34", key: "camp-red-bluff-bison", level: 31, x: 7607, y: 2960, members: [
+    { id: "p35", key: "camp-red-bluff-bison", level: 31, x: 7607, y: 2960, members: [
       { id: "hollow.camp-red-bluff-bison.32-1", key: "camp-red-bluff-bison", level: 32, x: 7640, y: 3000 },
       { id: "hollow.camp-red-bluff-bison.32-2", key: "camp-red-bluff-bison", level: 32, x: 7640, y: 2900 },
       { id: "hollow.camp-red-bluff-bison.31-2", key: "camp-red-bluff-bison", level: 31, x: 7540, y: 2980 },
     ] },
-    { id: "p35", key: "camp-pollen-maw", level: 27, x: 1190, y: 3940, members: [
-      { id: "x94", key: "camp-pollen-maw", level: 27, x: 1240, y: 4000 },
-      { id: "x95", key: "camp-pollen-maw", level: 27, x: 1240, y: 3900 },
-      { id: "x96", key: "camp-pollen-maw", level: 27, x: 1140, y: 3980 },
-      { id: "x97", key: "camp-pollen-maw", level: 27, x: 1140, y: 3880 },
+    { id: "p36", key: "camp-pollen-maw", level: 27, x: 1520, y: 3965, members: [
+      { id: "x92", key: "camp-pollen-maw", level: 27, x: 1520, y: 4000 },
+      { id: "x93", key: "camp-pollen-maw", level: 27, x: 1520, y: 3900 },
+      { id: "x94", key: "camp-pollen-maw", level: 27, x: 1420, y: 3980 },
+      { id: "x95", key: "camp-pollen-maw", level: 27, x: 1620, y: 3980 },
     ] },
-    { id: "p36", key: "camp-pollen-maw", level: 27, x: 2150, y: 3820, members: [
-      { id: "hollow.camp-pollen-maw.28-1", key: "camp-pollen-maw", level: 28, x: 2200, y: 3880 },
-      { id: "hollow.camp-pollen-maw.27-2", key: "camp-pollen-maw", level: 27, x: 2200, y: 3780 },
-      { id: "hollow.camp-pollen-maw.28-2", key: "camp-pollen-maw", level: 28, x: 2100, y: 3860 },
-      { id: "hollow.camp-pollen-maw.27-1", key: "camp-pollen-maw", level: 27, x: 2100, y: 3760 },
+    { id: "p37", key: "camp-pollen-maw", level: 28, x: 2150, y: 3820, members: [
+      { id: "x96", key: "camp-pollen-maw", level: 28, x: 2200, y: 3880 },
+      { id: "x97", key: "camp-pollen-maw", level: 28, x: 2200, y: 3780 },
+      { id: "x98", key: "camp-pollen-maw", level: 28, x: 2100, y: 3860 },
+      { id: "x99", key: "camp-pollen-maw", level: 28, x: 2100, y: 3760 },
     ] },
-    { id: "p37", key: "camp-coal-pot", level: 29, x: 4600, y: 3910, members: [
-      { id: "x98", key: "camp-coal-pot", level: 29, x: 4560, y: 3920 },
-      { id: "x99", key: "camp-coal-pot", level: 29, x: 4560, y: 3820 },
-      { id: "x100", key: "camp-coal-pot", level: 29, x: 4660, y: 3900 },
-      { id: "x101", key: "camp-coal-pot", level: 29, x: 4620, y: 4000 },
+    { id: "p38", key: "camp-coal-pot", level: 29, x: 4600, y: 3910, members: [
+      { id: "x100", key: "camp-coal-pot", level: 29, x: 4560, y: 3920 },
+      { id: "x101", key: "camp-coal-pot", level: 29, x: 4560, y: 3820 },
+      { id: "x102", key: "camp-coal-pot", level: 29, x: 4660, y: 3900 },
+      { id: "x103", key: "camp-coal-pot", level: 29, x: 4620, y: 4000 },
     ] },
-    { id: "p38", key: "camp-red-bluff-bison", level: 32, x: 6247, y: 3960, members: [
-      { id: "x102", key: "camp-red-bluff-bison", level: 32, x: 6280, y: 4000 },
-      { id: "x103", key: "camp-red-bluff-bison", level: 32, x: 6280, y: 3900 },
-      { id: "x104", key: "camp-red-bluff-bison", level: 32, x: 6180, y: 3980 },
+    { id: "p39", key: "camp-red-bluff-bison", level: 32, x: 6247, y: 3960, members: [
+      { id: "x104", key: "camp-red-bluff-bison", level: 32, x: 6280, y: 4000 },
+      { id: "x105", key: "camp-red-bluff-bison", level: 32, x: 6280, y: 3900 },
+      { id: "x106", key: "camp-red-bluff-bison", level: 32, x: 6180, y: 3980 },
     ] },
-    { id: "p39", key: "camp-red-bluff-bison", level: 32, x: 6967, y: 3960, members: [
-      { id: "x105", key: "camp-red-bluff-bison", level: 32, x: 7000, y: 4000 },
-      { id: "x106", key: "camp-red-bluff-bison", level: 32, x: 7000, y: 3900 },
-      { id: "x107", key: "camp-red-bluff-bison", level: 32, x: 6900, y: 3980 },
+    { id: "p40", key: "camp-red-bluff-bison", level: 32, x: 6967, y: 3960, members: [
+      { id: "x107", key: "camp-red-bluff-bison", level: 32, x: 7000, y: 4000 },
+      { id: "x108", key: "camp-red-bluff-bison", level: 32, x: 7000, y: 3900 },
+      { id: "x109", key: "camp-red-bluff-bison", level: 32, x: 6900, y: 3980 },
     ] },
-    { id: "p40", key: "camp-red-bluff-bison", level: 31, x: 7607, y: 3600, members: [
-      { id: "x108", key: "camp-red-bluff-bison", level: 31, x: 7640, y: 3640 },
-      { id: "x109", key: "camp-red-bluff-bison", level: 31, x: 7640, y: 3540 },
-      { id: "x110", key: "camp-red-bluff-bison", level: 31, x: 7540, y: 3620 },
+    { id: "p41", key: "camp-red-bluff-bison", level: 31, x: 7607, y: 3600, members: [
+      { id: "x110", key: "camp-red-bluff-bison", level: 31, x: 7640, y: 3640 },
+      { id: "x111", key: "camp-red-bluff-bison", level: 31, x: 7640, y: 3540 },
+      { id: "x112", key: "camp-red-bluff-bison", level: 31, x: 7540, y: 3620 },
     ] },
   ],
   // forest-stairs-01: 116 ตัว (จุดเดิมของ Codex 36 + ตัวใหม่ 80) ใน 31 ฝูง · 3 ตัว × 15 · 4 ตัว × 9 · 5 ตัว × 7
@@ -502,10 +507,10 @@ export const FARM_PACKS: Readonly<Record<string, readonly Pack[]>> = {
       { id: "hollow.stairs-wavefin-viper.19-2", key: "stairs-wavefin-viper", level: 19, x: 1400, y: 1180 },
       { id: "x13", key: "stairs-wavefin-viper", level: 19, x: 1520, y: 1000 },
     ] },
-    { id: "p6", key: "stairs-wavefin-viper", level: 17, x: 2280, y: 967, members: [
-      { id: "x14", key: "stairs-wavefin-viper", level: 17, x: 2280, y: 960 },
-      { id: "x15", key: "stairs-wavefin-viper", level: 17, x: 2340, y: 880 },
-      { id: "x16", key: "stairs-wavefin-viper", level: 17, x: 2220, y: 1060 },
+    { id: "p6", key: "stairs-wavefin-viper", level: 17, x: 2320, y: 913, members: [
+      { id: "x14", key: "stairs-wavefin-viper", level: 17, x: 2380, y: 920 },
+      { id: "x15", key: "stairs-wavefin-viper", level: 17, x: 2300, y: 860 },
+      { id: "x16", key: "stairs-wavefin-viper", level: 17, x: 2280, y: 960 },
     ] },
     { id: "p7", key: "stairs-ember-squirrel", level: 19, x: 2567, y: 1240, members: [
       { id: "x17", key: "stairs-ember-squirrel", level: 19, x: 2600, y: 1280 },
@@ -583,10 +588,10 @@ export const FARM_PACKS: Readonly<Record<string, readonly Pack[]>> = {
       { id: "hollow.stairs-sunhorn-ram.21-1", key: "stairs-sunhorn-ram", level: 21, x: 440, y: 2420 },
       { id: "hollow.stairs-sunhorn-ram.20-1", key: "stairs-sunhorn-ram", level: 20, x: 540, y: 2500 },
     ] },
-    { id: "p20", key: "stairs-ember-squirrel", level: 19, x: 1693, y: 2553, members: [
-      { id: "hollow.stairs-ember-squirrel.19-2", key: "stairs-ember-squirrel", level: 19, x: 1720, y: 2520 },
-      { id: "hollow.stairs-ember-squirrel.19-1", key: "stairs-ember-squirrel", level: 19, x: 1620, y: 2520 },
-      { id: "hollow.stairs-ember-squirrel.20-1", key: "stairs-ember-squirrel", level: 20, x: 1740, y: 2620 },
+    { id: "p20", key: "stairs-ember-squirrel", level: 19, x: 1727, y: 2540, members: [
+      { id: "hollow.stairs-ember-squirrel.19-2", key: "stairs-ember-squirrel", level: 19, x: 1760, y: 2520 },
+      { id: "hollow.stairs-ember-squirrel.20-1", key: "stairs-ember-squirrel", level: 20, x: 1760, y: 2620 },
+      { id: "hollow.stairs-ember-squirrel.19-1", key: "stairs-ember-squirrel", level: 19, x: 1660, y: 2480 },
     ] },
     { id: "p21", key: "stairs-ember-squirrel", level: 20, x: 2167, y: 2640, members: [
       { id: "x51", key: "stairs-ember-squirrel", level: 20, x: 2200, y: 2680 },
@@ -650,7 +655,7 @@ export const FARM_PACKS: Readonly<Record<string, readonly Pack[]>> = {
       { id: "hollow.stairs-gale-hawk.20-2", key: "stairs-gale-hawk", level: 20, x: 5160, y: 2940 },
     ] },
   ],
-  // hollowwood-01: 123 ตัว (จุดเดิมของ Codex 36 + ตัวใหม่ 87) ใน 32 ฝูง · 3 ตัว × 15 · 4 ตัว × 7 · 5 ตัว × 10
+  // hollowwood-01: 119 ตัว (จุดเดิมของ Codex 36 + ตัวใหม่ 83) ใน 31 ฝูง · 3 ตัว × 15 · 4 ตัว × 6 · 5 ตัว × 10
   "hollowwood-01": [
     { id: "p1", key: "bank-finskip", level: 14, x: 665, y: 585, members: [
       { id: "x1", key: "bank-finskip", level: 14, x: 560, y: 560 },
@@ -658,189 +663,183 @@ export const FARM_PACKS: Readonly<Record<string, readonly Pack[]>> = {
       { id: "x3", key: "bank-finskip", level: 14, x: 680, y: 660 },
       { id: "hollow.bank-finskip.14-1", key: "bank-finskip", level: 14, x: 760, y: 560 },
     ] },
-    { id: "p2", key: "bank-finskip", level: 13, x: 1090, y: 700, members: [
-      { id: "x4", key: "bank-finskip", level: 13, x: 1080, y: 680 },
-      { id: "hollow.bank-finskip.13-2", key: "bank-finskip", level: 13, x: 1140, y: 760 },
-      { id: "hollow.bank-finskip.14-2", key: "bank-finskip", level: 14, x: 1040, y: 780 },
-      { id: "x5", key: "bank-finskip", level: 13, x: 1100, y: 580 },
+    { id: "p2", key: "bank-finskip", level: 13, x: 1073, y: 680, members: [
+      { id: "hollow.bank-finskip.14-2", key: "bank-finskip", level: 14, x: 1080, y: 680 },
+      { id: "x4", key: "bank-finskip", level: 13, x: 1100, y: 580 },
+      { id: "hollow.bank-finskip.13-2", key: "bank-finskip", level: 13, x: 1040, y: 780 },
     ] },
     { id: "p3", key: "longwing-hornet", level: 11, x: 7092, y: 564, members: [
-      { id: "x6", key: "longwing-hornet", level: 11, x: 7120, y: 520 },
-      { id: "x7", key: "longwing-hornet", level: 11, x: 7020, y: 520 },
-      { id: "x8", key: "longwing-hornet", level: 11, x: 7100, y: 620 },
-      { id: "x9", key: "longwing-hornet", level: 11, x: 7000, y: 620 },
-      { id: "x10", key: "longwing-hornet", level: 11, x: 7220, y: 540 },
+      { id: "x5", key: "longwing-hornet", level: 11, x: 7120, y: 520 },
+      { id: "x6", key: "longwing-hornet", level: 11, x: 7020, y: 520 },
+      { id: "x7", key: "longwing-hornet", level: 11, x: 7100, y: 620 },
+      { id: "x8", key: "longwing-hornet", level: 11, x: 7000, y: 620 },
+      { id: "x9", key: "longwing-hornet", level: 11, x: 7220, y: 540 },
     ] },
     { id: "p4", key: "bank-finskip", level: 12, x: 1870, y: 1355, members: [
       { id: "hollow.bank-finskip.12-1", key: "bank-finskip", level: 12, x: 1840, y: 1320 },
       { id: "hollow.bank-finskip.13-1", key: "bank-finskip", level: 13, x: 1740, y: 1320 },
-      { id: "x11", key: "bank-finskip", level: 12, x: 1900, y: 1400 },
+      { id: "x10", key: "bank-finskip", level: 12, x: 1900, y: 1400 },
       { id: "hollow.bank-finskip.12-2", key: "bank-finskip", level: 12, x: 2000, y: 1380 },
     ] },
     { id: "p5", key: "longwing-hornet", level: 12, x: 5053, y: 1347, members: [
       { id: "hollow.longwing-hornet.12-2", key: "longwing-hornet", level: 12, x: 5080, y: 1440 },
       { id: "hollow.longwing-hornet.13-2", key: "longwing-hornet", level: 13, x: 5080, y: 1340 },
-      { id: "x12", key: "longwing-hornet", level: 12, x: 5000, y: 1260 },
+      { id: "x11", key: "longwing-hornet", level: 12, x: 5000, y: 1260 },
     ] },
     { id: "p6", key: "longwing-hornet", level: 13, x: 5308, y: 992, members: [
       { id: "hollow.longwing-hornet.13-1", key: "longwing-hornet", level: 13, x: 5240, y: 960 },
-      { id: "x13", key: "longwing-hornet", level: 13, x: 5300, y: 880 },
-      { id: "x14", key: "longwing-hornet", level: 13, x: 5340, y: 980 },
-      { id: "x15", key: "longwing-hornet", level: 13, x: 5280, y: 1060 },
-      { id: "x16", key: "longwing-hornet", level: 13, x: 5380, y: 1080 },
+      { id: "x12", key: "longwing-hornet", level: 13, x: 5300, y: 880 },
+      { id: "x13", key: "longwing-hornet", level: 13, x: 5340, y: 980 },
+      { id: "x14", key: "longwing-hornet", level: 13, x: 5280, y: 1060 },
+      { id: "x15", key: "longwing-hornet", level: 13, x: 5380, y: 1080 },
     ] },
     { id: "p7", key: "thorn-chestnut", level: 10, x: 7012, y: 1088, members: [
-      { id: "x17", key: "thorn-chestnut", level: 10, x: 6960, y: 1120 },
-      { id: "x18", key: "thorn-chestnut", level: 10, x: 6960, y: 1020 },
-      { id: "x19", key: "thorn-chestnut", level: 10, x: 7060, y: 1100 },
-      { id: "x20", key: "thorn-chestnut", level: 10, x: 7020, y: 1200 },
-      { id: "x21", key: "thorn-chestnut", level: 10, x: 7060, y: 1000 },
+      { id: "x16", key: "thorn-chestnut", level: 10, x: 6960, y: 1120 },
+      { id: "x17", key: "thorn-chestnut", level: 10, x: 6960, y: 1020 },
+      { id: "x18", key: "thorn-chestnut", level: 10, x: 7060, y: 1100 },
+      { id: "x19", key: "thorn-chestnut", level: 10, x: 7020, y: 1200 },
+      { id: "x20", key: "thorn-chestnut", level: 10, x: 7060, y: 1000 },
     ] },
-    { id: "p8", key: "log-grub", level: 15, x: 2000, y: 1940, members: [
-      { id: "x22", key: "log-grub", level: 15, x: 2000, y: 1840 },
-      { id: "hollow.log-grub.15-1", key: "log-grub", level: 15, x: 2000, y: 1940 },
-      { id: "x23", key: "log-grub", level: 15, x: 2000, y: 2040 },
+    { id: "p8", key: "log-grub", level: 15, x: 2030, y: 2020, members: [
+      { id: "x21", key: "log-grub", level: 15, x: 2080, y: 2080 },
+      { id: "hollow.log-grub.15-1", key: "log-grub", level: 15, x: 2080, y: 1980 },
+      { id: "x22", key: "log-grub", level: 15, x: 1980, y: 2060 },
+      { id: "x23", key: "log-grub", level: 15, x: 1980, y: 1960 },
     ] },
-    { id: "p9", key: "log-grub", level: 14, x: 2520, y: 2005, members: [
-      { id: "hollow.log-grub.15-2", key: "log-grub", level: 15, x: 2520, y: 2040 },
-      { id: "x24", key: "log-grub", level: 14, x: 2520, y: 1940 },
-      { id: "x25", key: "log-grub", level: 14, x: 2420, y: 2020 },
-      { id: "hollow.log-grub.14-2", key: "log-grub", level: 14, x: 2620, y: 2020 },
+    { id: "p9", key: "log-grub", level: 13, x: 2973, y: 1833, members: [
+      { id: "x24", key: "log-grub", level: 13, x: 2960, y: 1760 },
+      { id: "x25", key: "log-grub", level: 13, x: 3020, y: 1840 },
+      { id: "x26", key: "log-grub", level: 13, x: 2940, y: 1900 },
     ] },
-    { id: "p10", key: "log-grub", level: 13, x: 2840, y: 1550, members: [
-      { id: "hollow.log-grub.14-1", key: "log-grub", level: 14, x: 2800, y: 1560 },
-      { id: "x26", key: "log-grub", level: 13, x: 2800, y: 1460 },
-      { id: "hollow.log-grub.13-2", key: "log-grub", level: 13, x: 2900, y: 1540 },
-      { id: "hollow.log-grub.13-1", key: "log-grub", level: 13, x: 2860, y: 1640 },
+    { id: "p10", key: "log-grub", level: 13, x: 3325, y: 1470, members: [
+      { id: "hollow.log-grub.13-2", key: "log-grub", level: 13, x: 3320, y: 1480 },
+      { id: "hollow.log-grub.14-1", key: "log-grub", level: 14, x: 3320, y: 1380 },
+      { id: "x27", key: "log-grub", level: 13, x: 3420, y: 1480 },
+      { id: "hollow.log-grub.13-1", key: "log-grub", level: 13, x: 3240, y: 1540 },
     ] },
-    { id: "p11", key: "log-grub", level: 14, x: 3325, y: 1470, members: [
-      { id: "x27", key: "log-grub", level: 14, x: 3320, y: 1480 },
-      { id: "x28", key: "log-grub", level: 14, x: 3320, y: 1380 },
-      { id: "x29", key: "log-grub", level: 14, x: 3420, y: 1480 },
-      { id: "x30", key: "log-grub", level: 14, x: 3240, y: 1540 },
+    { id: "p11", key: "longwing-hornet", level: 12, x: 5060, y: 1864, members: [
+      { id: "x28", key: "longwing-hornet", level: 12, x: 5040, y: 1920 },
+      { id: "x29", key: "longwing-hornet", level: 12, x: 5040, y: 1820 },
+      { id: "x30", key: "longwing-hornet", level: 12, x: 5140, y: 1900 },
+      { id: "x31", key: "longwing-hornet", level: 12, x: 5140, y: 1800 },
+      { id: "x32", key: "longwing-hornet", level: 12, x: 4940, y: 1880 },
     ] },
-    { id: "p12", key: "longwing-hornet", level: 12, x: 5060, y: 1864, members: [
-      { id: "x31", key: "longwing-hornet", level: 12, x: 5040, y: 1920 },
-      { id: "x32", key: "longwing-hornet", level: 12, x: 5040, y: 1820 },
-      { id: "x33", key: "longwing-hornet", level: 12, x: 5140, y: 1900 },
-      { id: "x34", key: "longwing-hornet", level: 12, x: 5140, y: 1800 },
-      { id: "x35", key: "longwing-hornet", level: 12, x: 4940, y: 1880 },
-    ] },
-    { id: "p13", key: "longwing-hornet", level: 11, x: 5548, y: 1488, members: [
-      { id: "x36", key: "longwing-hornet", level: 11, x: 5600, y: 1520 },
+    { id: "p12", key: "longwing-hornet", level: 11, x: 5548, y: 1488, members: [
+      { id: "x33", key: "longwing-hornet", level: 11, x: 5600, y: 1520 },
       { id: "hollow.longwing-hornet.11-2", key: "longwing-hornet", level: 11, x: 5600, y: 1420 },
       { id: "hollow.longwing-hornet.12-1", key: "longwing-hornet", level: 12, x: 5500, y: 1500 },
-      { id: "x37", key: "longwing-hornet", level: 11, x: 5540, y: 1600 },
+      { id: "x34", key: "longwing-hornet", level: 11, x: 5540, y: 1600 },
       { id: "hollow.longwing-hornet.11-1", key: "longwing-hornet", level: 11, x: 5500, y: 1400 },
     ] },
-    { id: "p14", key: "thorn-chestnut", level: 10, x: 7128, y: 1664, members: [
+    { id: "p13", key: "thorn-chestnut", level: 10, x: 7128, y: 1664, members: [
       { id: "hollow.thorn-chestnut.10-1", key: "thorn-chestnut", level: 10, x: 7040, y: 1720 },
       { id: "hollow.thorn-chestnut.11-1", key: "thorn-chestnut", level: 11, x: 7100, y: 1640 },
       { id: "hollow.thorn-chestnut.10-2", key: "thorn-chestnut", level: 10, x: 7140, y: 1740 },
-      { id: "x38", key: "thorn-chestnut", level: 10, x: 7200, y: 1660 },
-      { id: "x39", key: "thorn-chestnut", level: 10, x: 7160, y: 1560 },
+      { id: "x35", key: "thorn-chestnut", level: 10, x: 7200, y: 1660 },
+      { id: "x36", key: "thorn-chestnut", level: 10, x: 7160, y: 1560 },
     ] },
-    { id: "p15", key: "maple-fang", level: 15, x: 2287, y: 2800, members: [
-      { id: "hollow.maple-fang.15-2", key: "maple-fang", level: 15, x: 2320, y: 2840 },
-      { id: "hollow.maple-fang.16-1", key: "maple-fang", level: 16, x: 2320, y: 2740 },
-      { id: "hollow.maple-fang.15-1", key: "maple-fang", level: 15, x: 2220, y: 2820 },
+    { id: "p14", key: "maple-fang", level: 15, x: 2280, y: 2793, members: [
+      { id: "hollow.maple-fang.16-1", key: "maple-fang", level: 16, x: 2320, y: 2760 },
+      { id: "hollow.maple-fang.15-2", key: "maple-fang", level: 15, x: 2220, y: 2760 },
+      { id: "hollow.maple-fang.15-1", key: "maple-fang", level: 15, x: 2300, y: 2860 },
     ] },
-    { id: "p16", key: "slate-pangolin", level: 16, x: 3887, y: 2840, members: [
-      { id: "x40", key: "slate-pangolin", level: 16, x: 3920, y: 2880 },
-      { id: "x41", key: "slate-pangolin", level: 16, x: 3920, y: 2780 },
-      { id: "hollow.slate-pangolin.16-1", key: "slate-pangolin", level: 16, x: 3820, y: 2860 },
+    { id: "p15", key: "log-grub", level: 14, x: 3880, y: 2870, members: [
+      { id: "x37", key: "log-grub", level: 14, x: 3920, y: 2880 },
+      { id: "hollow.log-grub.15-2", key: "log-grub", level: 15, x: 3920, y: 2780 },
+      { id: "hollow.log-grub.14-2", key: "log-grub", level: 14, x: 3820, y: 2860 },
+      { id: "x38", key: "log-grub", level: 14, x: 3860, y: 2960 },
     ] },
-    { id: "p17", key: "slate-pangolin", level: 15, x: 4320, y: 2513, members: [
-      { id: "x42", key: "slate-pangolin", level: 15, x: 4360, y: 2480 },
-      { id: "x43", key: "slate-pangolin", level: 15, x: 4260, y: 2480 },
-      { id: "x44", key: "slate-pangolin", level: 15, x: 4340, y: 2580 },
+    { id: "p16", key: "slate-pangolin", level: 15, x: 4320, y: 2513, members: [
+      { id: "x39", key: "slate-pangolin", level: 15, x: 4360, y: 2480 },
+      { id: "x40", key: "slate-pangolin", level: 15, x: 4260, y: 2480 },
+      { id: "x41", key: "slate-pangolin", level: 15, x: 4340, y: 2580 },
     ] },
-    { id: "p18", key: "thorn-chestnut", level: 12, x: 5952, y: 2556, members: [
-      { id: "x45", key: "thorn-chestnut", level: 12, x: 5880, y: 2560 },
-      { id: "x46", key: "thorn-chestnut", level: 12, x: 5940, y: 2480 },
-      { id: "x47", key: "thorn-chestnut", level: 12, x: 5980, y: 2580 },
-      { id: "x48", key: "thorn-chestnut", level: 12, x: 5920, y: 2660 },
+    { id: "p17", key: "thorn-chestnut", level: 12, x: 5952, y: 2556, members: [
+      { id: "x42", key: "thorn-chestnut", level: 12, x: 5880, y: 2560 },
+      { id: "x43", key: "thorn-chestnut", level: 12, x: 5940, y: 2480 },
+      { id: "x44", key: "thorn-chestnut", level: 12, x: 5980, y: 2580 },
+      { id: "x45", key: "thorn-chestnut", level: 12, x: 5920, y: 2660 },
       { id: "hollow.thorn-chestnut.12-1", key: "thorn-chestnut", level: 12, x: 6040, y: 2500 },
     ] },
-    { id: "p19", key: "thorn-chestnut", level: 11, x: 6568, y: 2712, members: [
+    { id: "p18", key: "thorn-chestnut", level: 11, x: 6568, y: 2712, members: [
       { id: "hollow.thorn-chestnut.12-2", key: "thorn-chestnut", level: 12, x: 6600, y: 2680 },
       { id: "hollow.thorn-chestnut.11-2", key: "thorn-chestnut", level: 11, x: 6600, y: 2580 },
-      { id: "x49", key: "thorn-chestnut", level: 11, x: 6540, y: 2760 },
-      { id: "x50", key: "thorn-chestnut", level: 11, x: 6660, y: 2760 },
-      { id: "x51", key: "thorn-chestnut", level: 11, x: 6440, y: 2780 },
+      { id: "x46", key: "thorn-chestnut", level: 11, x: 6540, y: 2760 },
+      { id: "x47", key: "thorn-chestnut", level: 11, x: 6660, y: 2760 },
+      { id: "x48", key: "thorn-chestnut", level: 11, x: 6440, y: 2780 },
     ] },
-    { id: "p20", key: "maple-fang", level: 17, x: 1560, y: 2993, members: [
-      { id: "x52", key: "maple-fang", level: 17, x: 1520, y: 2960 },
-      { id: "x53", key: "maple-fang", level: 17, x: 1620, y: 2960 },
-      { id: "hollow.maple-fang.17-1", key: "maple-fang", level: 17, x: 1540, y: 3060 },
+    { id: "p19", key: "maple-fang", level: 17, x: 1607, y: 3013, members: [
+      { id: "x49", key: "maple-fang", level: 17, x: 1640, y: 3000 },
+      { id: "x50", key: "maple-fang", level: 17, x: 1560, y: 2940 },
+      { id: "hollow.maple-fang.17-1", key: "maple-fang", level: 17, x: 1620, y: 3100 },
     ] },
-    { id: "p21", key: "maple-fang", level: 16, x: 2027, y: 3207, members: [
-      { id: "hollow.maple-fang.16-2", key: "maple-fang", level: 16, x: 1960, y: 3240 },
-      { id: "hollow.maple-fang.17-2", key: "maple-fang", level: 17, x: 2020, y: 3160 },
-      { id: "x54", key: "maple-fang", level: 16, x: 2100, y: 3220 },
+    { id: "p20", key: "maple-fang", level: 15, x: 2047, y: 3220, members: [
+      { id: "x51", key: "maple-fang", level: 15, x: 2040, y: 3200 },
+      { id: "x52", key: "maple-fang", level: 15, x: 2140, y: 3200 },
+      { id: "x53", key: "maple-fang", level: 15, x: 1960, y: 3260 },
     ] },
-    { id: "p22", key: "slate-pangolin", level: 15, x: 3887, y: 3333, members: [
-      { id: "hollow.slate-pangolin.15-2", key: "slate-pangolin", level: 15, x: 3920, y: 3400 },
-      { id: "x55", key: "slate-pangolin", level: 15, x: 3920, y: 3300 },
-      { id: "hollow.slate-pangolin.16-2", key: "slate-pangolin", level: 16, x: 3820, y: 3300 },
+    { id: "p21", key: "slate-pangolin", level: 16, x: 3887, y: 3333, members: [
+      { id: "x54", key: "slate-pangolin", level: 16, x: 3920, y: 3400 },
+      { id: "x55", key: "slate-pangolin", level: 16, x: 3920, y: 3300 },
+      { id: "hollow.slate-pangolin.16-1", key: "slate-pangolin", level: 16, x: 3820, y: 3300 },
     ] },
-    { id: "p23", key: "slate-pangolin", level: 15, x: 4713, y: 2913, members: [
-      { id: "x56", key: "slate-pangolin", level: 15, x: 4760, y: 2920 },
-      { id: "x57", key: "slate-pangolin", level: 15, x: 4700, y: 2840 },
-      { id: "x58", key: "slate-pangolin", level: 15, x: 4680, y: 2980 },
+    { id: "p22", key: "slate-pangolin", level: 14, x: 4713, y: 2913, members: [
+      { id: "hollow.slate-pangolin.14-2", key: "slate-pangolin", level: 14, x: 4760, y: 2920 },
+      { id: "hollow.slate-pangolin.15-1", key: "slate-pangolin", level: 15, x: 4700, y: 2840 },
+      { id: "hollow.slate-pangolin.14-1", key: "slate-pangolin", level: 14, x: 4680, y: 2980 },
     ] },
-    { id: "p24", key: "slate-pangolin", level: 15, x: 5127, y: 3120, members: [
-      { id: "x59", key: "slate-pangolin", level: 15, x: 5160, y: 3160 },
-      { id: "x60", key: "slate-pangolin", level: 15, x: 5160, y: 3060 },
-      { id: "x61", key: "slate-pangolin", level: 15, x: 5060, y: 3140 },
+    { id: "p23", key: "slate-pangolin", level: 15, x: 5127, y: 3120, members: [
+      { id: "x56", key: "slate-pangolin", level: 15, x: 5160, y: 3160 },
+      { id: "x57", key: "slate-pangolin", level: 15, x: 5160, y: 3060 },
+      { id: "x58", key: "slate-pangolin", level: 15, x: 5060, y: 3140 },
     ] },
-    { id: "p25", key: "slate-pangolin", level: 15, x: 5247, y: 3560, members: [
-      { id: "x62", key: "slate-pangolin", level: 15, x: 5280, y: 3600 },
-      { id: "x63", key: "slate-pangolin", level: 15, x: 5280, y: 3500 },
-      { id: "x64", key: "slate-pangolin", level: 15, x: 5180, y: 3580 },
+    { id: "p24", key: "slate-pangolin", level: 15, x: 5247, y: 3560, members: [
+      { id: "x59", key: "slate-pangolin", level: 15, x: 5280, y: 3600 },
+      { id: "x60", key: "slate-pangolin", level: 15, x: 5280, y: 3500 },
+      { id: "x61", key: "slate-pangolin", level: 15, x: 5180, y: 3580 },
     ] },
-    { id: "p26", key: "thorn-chestnut", level: 11, x: 5647, y: 3520, members: [
-      { id: "x65", key: "thorn-chestnut", level: 11, x: 5660, y: 3520 },
-      { id: "x66", key: "thorn-chestnut", level: 11, x: 5640, y: 3620 },
-      { id: "x67", key: "thorn-chestnut", level: 11, x: 5640, y: 3420 },
+    { id: "p25", key: "slate-pangolin", level: 15, x: 5647, y: 3520, members: [
+      { id: "x62", key: "slate-pangolin", level: 15, x: 5660, y: 3520 },
+      { id: "x63", key: "slate-pangolin", level: 15, x: 5640, y: 3620 },
+      { id: "x64", key: "slate-pangolin", level: 15, x: 5640, y: 3420 },
     ] },
-    { id: "p27", key: "thorn-chestnut", level: 10, x: 5940, y: 3108, members: [
-      { id: "x68", key: "thorn-chestnut", level: 10, x: 5960, y: 3160 },
-      { id: "x69", key: "thorn-chestnut", level: 10, x: 5960, y: 3060 },
-      { id: "x70", key: "thorn-chestnut", level: 10, x: 5860, y: 3140 },
-      { id: "x71", key: "thorn-chestnut", level: 10, x: 5860, y: 3040 },
-      { id: "x72", key: "thorn-chestnut", level: 10, x: 6060, y: 3140 },
+    { id: "p26", key: "thorn-chestnut", level: 10, x: 5940, y: 3108, members: [
+      { id: "x65", key: "thorn-chestnut", level: 10, x: 5960, y: 3160 },
+      { id: "x66", key: "thorn-chestnut", level: 10, x: 5960, y: 3060 },
+      { id: "x67", key: "thorn-chestnut", level: 10, x: 5860, y: 3140 },
+      { id: "x68", key: "thorn-chestnut", level: 10, x: 5860, y: 3040 },
+      { id: "x69", key: "thorn-chestnut", level: 10, x: 6060, y: 3140 },
     ] },
-    { id: "p28", key: "thorn-chestnut", level: 10, x: 6815, y: 3215, members: [
-      { id: "x73", key: "thorn-chestnut", level: 10, x: 6800, y: 3200 },
-      { id: "x74", key: "thorn-chestnut", level: 10, x: 6700, y: 3200 },
-      { id: "x75", key: "thorn-chestnut", level: 10, x: 6860, y: 3280 },
-      { id: "x76", key: "thorn-chestnut", level: 10, x: 6900, y: 3180 },
+    { id: "p27", key: "thorn-chestnut", level: 10, x: 6815, y: 3215, members: [
+      { id: "x70", key: "thorn-chestnut", level: 10, x: 6800, y: 3200 },
+      { id: "x71", key: "thorn-chestnut", level: 10, x: 6700, y: 3200 },
+      { id: "x72", key: "thorn-chestnut", level: 10, x: 6860, y: 3280 },
+      { id: "x73", key: "thorn-chestnut", level: 10, x: 6900, y: 3180 },
     ] },
-    { id: "p29", key: "maple-fang", level: 17, x: 2733, y: 3820, members: [
-      { id: "x77", key: "maple-fang", level: 17, x: 2680, y: 3840 },
-      { id: "x78", key: "maple-fang", level: 17, x: 2740, y: 3760 },
-      { id: "x79", key: "maple-fang", level: 17, x: 2780, y: 3860 },
+    { id: "p28", key: "maple-fang", level: 16, x: 2733, y: 3820, members: [
+      { id: "hollow.maple-fang.16-2", key: "maple-fang", level: 16, x: 2680, y: 3840 },
+      { id: "hollow.maple-fang.17-2", key: "maple-fang", level: 17, x: 2740, y: 3760 },
+      { id: "x74", key: "maple-fang", level: 16, x: 2780, y: 3860 },
     ] },
-    { id: "p30", key: "slate-pangolin", level: 14, x: 4353, y: 3753, members: [
-      { id: "hollow.slate-pangolin.14-2", key: "slate-pangolin", level: 14, x: 4320, y: 3800 },
-      { id: "hollow.slate-pangolin.14-1", key: "slate-pangolin", level: 14, x: 4320, y: 3700 },
-      { id: "hollow.slate-pangolin.15-1", key: "slate-pangolin", level: 15, x: 4420, y: 3760 },
+    { id: "p29", key: "slate-pangolin", level: 15, x: 4353, y: 3753, members: [
+      { id: "hollow.slate-pangolin.16-2", key: "slate-pangolin", level: 16, x: 4320, y: 3800 },
+      { id: "hollow.slate-pangolin.15-2", key: "slate-pangolin", level: 15, x: 4320, y: 3700 },
+      { id: "x75", key: "slate-pangolin", level: 15, x: 4420, y: 3760 },
     ] },
-    { id: "p31", key: "slate-pangolin", level: 15, x: 4853, y: 3807, members: [
-      { id: "x80", key: "slate-pangolin", level: 15, x: 4920, y: 3840 },
-      { id: "x81", key: "slate-pangolin", level: 15, x: 4860, y: 3760 },
-      { id: "x82", key: "slate-pangolin", level: 15, x: 4780, y: 3820 },
+    { id: "p30", key: "slate-pangolin", level: 15, x: 4853, y: 3807, members: [
+      { id: "x76", key: "slate-pangolin", level: 15, x: 4920, y: 3840 },
+      { id: "x77", key: "slate-pangolin", level: 15, x: 4860, y: 3760 },
+      { id: "x78", key: "slate-pangolin", level: 15, x: 4780, y: 3820 },
     ] },
-    { id: "p32", key: "thorn-chestnut", level: 11, x: 6028, y: 3728, members: [
-      { id: "x83", key: "thorn-chestnut", level: 11, x: 6080, y: 3760 },
-      { id: "x84", key: "thorn-chestnut", level: 11, x: 6080, y: 3660 },
-      { id: "x85", key: "thorn-chestnut", level: 11, x: 5980, y: 3740 },
-      { id: "x86", key: "thorn-chestnut", level: 11, x: 6020, y: 3840 },
-      { id: "x87", key: "thorn-chestnut", level: 11, x: 5980, y: 3640 },
+    { id: "p31", key: "thorn-chestnut", level: 11, x: 6028, y: 3728, members: [
+      { id: "x79", key: "thorn-chestnut", level: 11, x: 6080, y: 3760 },
+      { id: "x80", key: "thorn-chestnut", level: 11, x: 6080, y: 3660 },
+      { id: "x81", key: "thorn-chestnut", level: 11, x: 5980, y: 3740 },
+      { id: "x82", key: "thorn-chestnut", level: 11, x: 6020, y: 3840 },
+      { id: "x83", key: "thorn-chestnut", level: 11, x: 5980, y: 3640 },
     ] },
   ],
-  // watchtower-01: 64 ตัว (จุดเดิมของ Codex 38 + ตัวใหม่ 26) ใน 17 ฝูง · 3 ตัว × 8 · 4 ตัว × 5 · 5 ตัว × 4
+  // watchtower-01: 61 ตัว (จุดเดิมของ Codex 38 + ตัวใหม่ 23) ใน 16 ฝูง · 3 ตัว × 7 · 4 ตัว × 5 · 5 ตัว × 4
   "watchtower-01": [
     { id: "p1", key: "tower-cistern-toad", level: 21, x: 434, y: 614, members: [
       { id: "hollow.tower-cistern-toad.22-2", key: "tower-cistern-toad", level: 22, x: 370, y: 570 },
@@ -869,11 +868,11 @@ export const FARM_PACKS: Readonly<Record<string, readonly Pack[]>> = {
       { id: "x5", key: "tower-pennant-bat", level: 23, x: 3550, y: 430 },
       { id: "x6", key: "tower-pennant-bat", level: 23, x: 3590, y: 530 },
     ] },
-    { id: "p5", key: "tower-roof-mole", level: 25, x: 1615, y: 1050, members: [
-      { id: "hollow.tower-roof-mole.25-1", key: "tower-roof-mole", level: 25, x: 1570, y: 1130 },
-      { id: "x7", key: "tower-roof-mole", level: 25, x: 1570, y: 1030 },
-      { id: "hollow.tower-roof-mole.25-2", key: "tower-roof-mole", level: 25, x: 1670, y: 1070 },
-      { id: "x8", key: "tower-roof-mole", level: 25, x: 1650, y: 970 },
+    { id: "p5", key: "tower-roof-mole", level: 25, x: 1580, y: 1030, members: [
+      { id: "hollow.tower-roof-mole.25-1", key: "tower-roof-mole", level: 25, x: 1530, y: 1090 },
+      { id: "x7", key: "tower-roof-mole", level: 25, x: 1530, y: 990 },
+      { id: "hollow.tower-roof-mole.25-2", key: "tower-roof-mole", level: 25, x: 1630, y: 1070 },
+      { id: "x8", key: "tower-roof-mole", level: 25, x: 1630, y: 970 },
     ] },
     { id: "p6", key: "tower-blossom-mantis", level: 23, x: 2850, y: 842, members: [
       { id: "x9", key: "tower-blossom-mantis", level: 23, x: 2810, y: 930 },
@@ -882,66 +881,61 @@ export const FARM_PACKS: Readonly<Record<string, readonly Pack[]>> = {
       { id: "x11", key: "tower-blossom-mantis", level: 23, x: 2910, y: 810 },
       { id: "x12", key: "tower-blossom-mantis", level: 23, x: 2810, y: 730 },
     ] },
-    { id: "p7", key: "tower-blossom-mantis", level: 22, x: 3350, y: 857, members: [
-      { id: "x13", key: "tower-blossom-mantis", level: 22, x: 3330, y: 890 },
-      { id: "x14", key: "tower-blossom-mantis", level: 22, x: 3430, y: 890 },
-      { id: "x15", key: "tower-blossom-mantis", level: 22, x: 3290, y: 790 },
+    { id: "p7", key: "tower-sheaf-reaper", level: 25, x: 3350, y: 857, members: [
+      { id: "x13", key: "tower-sheaf-reaper", level: 25, x: 3330, y: 890 },
+      { id: "x14", key: "tower-sheaf-reaper", level: 25, x: 3430, y: 890 },
+      { id: "x15", key: "tower-sheaf-reaper", level: 25, x: 3290, y: 790 },
     ] },
-    { id: "p8", key: "tower-pennant-bat", level: 22, x: 4405, y: 910, members: [
-      { id: "hollow.tower-pennant-bat.23-1", key: "tower-pennant-bat", level: 23, x: 4450, y: 930 },
-      { id: "hollow.tower-pennant-bat.23-2", key: "tower-pennant-bat", level: 23, x: 4450, y: 830 },
-      { id: "hollow.tower-pennant-bat.22-2", key: "tower-pennant-bat", level: 22, x: 4350, y: 890 },
-      { id: "hollow.tower-pennant-bat.22-1", key: "tower-pennant-bat", level: 22, x: 4370, y: 990 },
-    ] },
-    { id: "p9", key: "tower-hearth-boar", level: 25, x: 363, y: 2010, members: [
+    { id: "p8", key: "tower-hearth-boar", level: 25, x: 363, y: 2010, members: [
       { id: "hollow.tower-hearth-boar.25-2", key: "tower-hearth-boar", level: 25, x: 330, y: 2050 },
       { id: "hollow.tower-hearth-boar.26-1", key: "tower-hearth-boar", level: 26, x: 330, y: 1950 },
       { id: "hollow.tower-hearth-boar.25-1", key: "tower-hearth-boar", level: 25, x: 430, y: 2030 },
     ] },
-    { id: "p10", key: "tower-roof-mole", level: 23, x: 980, y: 1770, members: [
+    { id: "p9", key: "tower-roof-mole", level: 23, x: 980, y: 1770, members: [
       { id: "hollow.tower-roof-mole.23-1", key: "tower-roof-mole", level: 23, x: 1010, y: 1690 },
       { id: "hollow.tower-roof-mole.24-1", key: "tower-roof-mole", level: 24, x: 930, y: 1750 },
       { id: "hollow.tower-roof-mole.23-2", key: "tower-roof-mole", level: 23, x: 1030, y: 1790 },
       { id: "hollow.tower-roof-mole.24-2", key: "tower-roof-mole", level: 24, x: 950, y: 1850 },
     ] },
-    { id: "p11", key: "tower-sheaf-reaper", level: 24, x: 3657, y: 1850, members: [
-      { id: "hollow.tower-sheaf-reaper.24-2", key: "tower-sheaf-reaper", level: 24, x: 3690, y: 1890 },
-      { id: "hollow.tower-sheaf-reaper.25-1", key: "tower-sheaf-reaper", level: 25, x: 3690, y: 1790 },
-      { id: "hollow.tower-sheaf-reaper.24-1", key: "tower-sheaf-reaper", level: 24, x: 3590, y: 1870 },
+    { id: "p10", key: "tower-pennant-bat", level: 22, x: 3650, y: 1880, members: [
+      { id: "hollow.tower-pennant-bat.22-2", key: "tower-pennant-bat", level: 22, x: 3690, y: 1890 },
+      { id: "hollow.tower-pennant-bat.22-1", key: "tower-pennant-bat", level: 22, x: 3690, y: 1790 },
+      { id: "hollow.tower-pennant-bat.23-1", key: "tower-pennant-bat", level: 23, x: 3590, y: 1870 },
+      { id: "hollow.tower-pennant-bat.23-2", key: "tower-pennant-bat", level: 23, x: 3630, y: 1970 },
     ] },
-    { id: "p12", key: "tower-pennant-bat", level: 23, x: 4077, y: 1803, members: [
+    { id: "p11", key: "tower-pennant-bat", level: 23, x: 4077, y: 1803, members: [
       { id: "x16", key: "tower-pennant-bat", level: 23, x: 4130, y: 1770 },
       { id: "x17", key: "tower-pennant-bat", level: 23, x: 4030, y: 1770 },
       { id: "x18", key: "tower-pennant-bat", level: 23, x: 4070, y: 1870 },
     ] },
-    { id: "p13", key: "tower-pennant-bat", level: 24, x: 4410, y: 2080, members: [
+    { id: "p12", key: "tower-pennant-bat", level: 24, x: 4410, y: 2080, members: [
       { id: "x19", key: "tower-pennant-bat", level: 24, x: 4450, y: 2090 },
       { id: "hollow.tower-pennant-bat.24-1", key: "tower-pennant-bat", level: 24, x: 4450, y: 1990 },
       { id: "hollow.tower-pennant-bat.24-2", key: "tower-pennant-bat", level: 24, x: 4350, y: 2070 },
       { id: "x20", key: "tower-pennant-bat", level: 24, x: 4390, y: 2170 },
     ] },
-    { id: "p14", key: "tower-hearth-boar", level: 27, x: 903, y: 2337, members: [
+    { id: "p13", key: "tower-hearth-boar", level: 27, x: 903, y: 2337, members: [
       { id: "x21", key: "tower-hearth-boar", level: 27, x: 950, y: 2270 },
       { id: "x22", key: "tower-hearth-boar", level: 27, x: 930, y: 2370 },
       { id: "x23", key: "tower-hearth-boar", level: 27, x: 830, y: 2370 },
     ] },
-    { id: "p15", key: "tower-hearth-boar", level: 26, x: 1317, y: 2350, members: [
+    { id: "p14", key: "tower-hearth-boar", level: 26, x: 1317, y: 2350, members: [
       { id: "hollow.tower-hearth-boar.27-2", key: "tower-hearth-boar", level: 27, x: 1370, y: 2370 },
       { id: "hollow.tower-hearth-boar.27-1", key: "tower-hearth-boar", level: 27, x: 1310, y: 2290 },
       { id: "hollow.tower-hearth-boar.26-2", key: "tower-hearth-boar", level: 26, x: 1270, y: 2390 },
     ] },
-    { id: "p16", key: "tower-sheaf-reaper", level: 25, x: 3083, y: 2290, members: [
-      { id: "x24", key: "tower-sheaf-reaper", level: 25, x: 3050, y: 2330 },
-      { id: "x25", key: "tower-sheaf-reaper", level: 25, x: 3050, y: 2230 },
-      { id: "x26", key: "tower-sheaf-reaper", level: 25, x: 3150, y: 2310 },
+    { id: "p15", key: "tower-sheaf-reaper", level: 24, x: 3083, y: 2290, members: [
+      { id: "hollow.tower-sheaf-reaper.25-1", key: "tower-sheaf-reaper", level: 25, x: 3050, y: 2330 },
+      { id: "hollow.tower-sheaf-reaper.24-2", key: "tower-sheaf-reaper", level: 24, x: 3050, y: 2230 },
+      { id: "hollow.tower-sheaf-reaper.24-1", key: "tower-sheaf-reaper", level: 24, x: 3150, y: 2310 },
     ] },
-    { id: "p17", key: "tower-sheaf-reaper", level: 25, x: 3937, y: 2330, members: [
+    { id: "p16", key: "tower-sheaf-reaper", level: 25, x: 3937, y: 2330, members: [
       { id: "hollow.tower-sheaf-reaper.26-2", key: "tower-sheaf-reaper", level: 26, x: 3970, y: 2370 },
       { id: "hollow.tower-sheaf-reaper.26-1", key: "tower-sheaf-reaper", level: 26, x: 3970, y: 2270 },
       { id: "hollow.tower-sheaf-reaper.25-2", key: "tower-sheaf-reaper", level: 25, x: 3870, y: 2350 },
     ] },
   ],
-  // windmill-bluff-01: 92 ตัว (จุดเดิมของ Codex 38 + ตัวใหม่ 54) ใน 23 ฝูง · 3 ตัว × 8 · 4 ตัว × 7 · 5 ตัว × 8
+  // windmill-bluff-01: 88 ตัว (จุดเดิมของ Codex 38 + ตัวใหม่ 50) ใน 22 ฝูง · 3 ตัว × 8 · 4 ตัว × 6 · 5 ตัว × 8
   "windmill-bluff-01": [
     { id: "p1", key: "mill-samara-scorpion", level: 33, x: 800, y: 390, members: [
       { id: "x1", key: "mill-samara-scorpion", level: 33, x: 790, y: 350 },
@@ -976,18 +970,18 @@ export const FARM_PACKS: Readonly<Record<string, readonly Pack[]>> = {
       { id: "x8", key: "mill-dew-lynx", level: 36, x: 4010, y: 350 },
       { id: "x9", key: "mill-dew-lynx", level: 36, x: 3930, y: 450 },
     ] },
-    { id: "p7", key: "mill-wind-kite", level: 34, x: 4345, y: 655, members: [
-      { id: "x10", key: "mill-wind-kite", level: 34, x: 4310, y: 630 },
-      { id: "x11", key: "mill-wind-kite", level: 34, x: 4390, y: 570 },
-      { id: "x12", key: "mill-wind-kite", level: 34, x: 4390, y: 690 },
-      { id: "x13", key: "mill-wind-kite", level: 34, x: 4290, y: 730 },
+    { id: "p7", key: "mill-wind-kite", level: 33, x: 4345, y: 655, members: [
+      { id: "hollow.mill-wind-kite.34-1", key: "mill-wind-kite", level: 34, x: 4310, y: 630 },
+      { id: "hollow.mill-wind-kite.34-2", key: "mill-wind-kite", level: 34, x: 4390, y: 570 },
+      { id: "hollow.mill-wind-kite.33-2", key: "mill-wind-kite", level: 33, x: 4390, y: 690 },
+      { id: "hollow.mill-wind-kite.33-1", key: "mill-wind-kite", level: 33, x: 4290, y: 730 },
     ] },
     { id: "p8", key: "mill-flour-mimic", level: 31, x: 402, y: 798, members: [
-      { id: "x14", key: "mill-flour-mimic", level: 31, x: 350, y: 830 },
-      { id: "x15", key: "mill-flour-mimic", level: 31, x: 350, y: 730 },
-      { id: "x16", key: "mill-flour-mimic", level: 31, x: 450, y: 810 },
-      { id: "x17", key: "mill-flour-mimic", level: 31, x: 410, y: 910 },
-      { id: "x18", key: "mill-flour-mimic", level: 31, x: 450, y: 710 },
+      { id: "x10", key: "mill-flour-mimic", level: 31, x: 350, y: 830 },
+      { id: "x11", key: "mill-flour-mimic", level: 31, x: 350, y: 730 },
+      { id: "x12", key: "mill-flour-mimic", level: 31, x: 450, y: 810 },
+      { id: "x13", key: "mill-flour-mimic", level: 31, x: 410, y: 910 },
+      { id: "x14", key: "mill-flour-mimic", level: 31, x: 450, y: 710 },
     ] },
     { id: "p9", key: "mill-flour-mimic", level: 31, x: 930, y: 1054, members: [
       { id: "hollow.mill-flour-mimic.31-1", key: "mill-flour-mimic", level: 31, x: 950, y: 1110 },
@@ -997,89 +991,83 @@ export const FARM_PACKS: Readonly<Record<string, readonly Pack[]>> = {
       { id: "hollow.mill-flour-mimic.31-2", key: "mill-flour-mimic", level: 31, x: 1050, y: 1070 },
     ] },
     { id: "p10", key: "mill-flour-mimic", level: 33, x: 1690, y: 1094, members: [
-      { id: "x19", key: "mill-flour-mimic", level: 33, x: 1710, y: 1150 },
-      { id: "x20", key: "mill-flour-mimic", level: 33, x: 1710, y: 1050 },
+      { id: "x15", key: "mill-flour-mimic", level: 33, x: 1710, y: 1150 },
+      { id: "x16", key: "mill-flour-mimic", level: 33, x: 1710, y: 1050 },
       { id: "hollow.mill-flour-mimic.33-2", key: "mill-flour-mimic", level: 33, x: 1610, y: 1130 },
-      { id: "x21", key: "mill-flour-mimic", level: 33, x: 1610, y: 1030 },
-      { id: "x22", key: "mill-flour-mimic", level: 33, x: 1810, y: 1110 },
+      { id: "x17", key: "mill-flour-mimic", level: 33, x: 1610, y: 1030 },
+      { id: "x18", key: "mill-flour-mimic", level: 33, x: 1810, y: 1110 },
     ] },
-    { id: "p11", key: "mill-mill-fist", level: 35, x: 3457, y: 1290, members: [
-      { id: "hollow.mill-mill-fist.35-2", key: "mill-mill-fist", level: 35, x: 3510, y: 1310 },
-      { id: "hollow.mill-mill-fist.36-1", key: "mill-mill-fist", level: 36, x: 3450, y: 1230 },
-      { id: "hollow.mill-mill-fist.35-1", key: "mill-mill-fist", level: 35, x: 3410, y: 1330 },
+    { id: "p11", key: "mill-mill-fist", level: 35, x: 4263, y: 1150, members: [
+      { id: "hollow.mill-mill-fist.35-1", key: "mill-mill-fist", level: 35, x: 4230, y: 1190 },
+      { id: "hollow.mill-mill-fist.35-2", key: "mill-mill-fist", level: 35, x: 4230, y: 1090 },
+      { id: "hollow.mill-mill-fist.36-1", key: "mill-mill-fist", level: 36, x: 4330, y: 1170 },
     ] },
-    { id: "p12", key: "mill-wind-kite", level: 33, x: 4270, y: 1180, members: [
-      { id: "hollow.mill-wind-kite.33-2", key: "mill-wind-kite", level: 33, x: 4230, y: 1190 },
-      { id: "hollow.mill-wind-kite.33-1", key: "mill-wind-kite", level: 33, x: 4230, y: 1090 },
-      { id: "hollow.mill-wind-kite.34-1", key: "mill-wind-kite", level: 34, x: 4330, y: 1170 },
-      { id: "hollow.mill-wind-kite.34-2", key: "mill-wind-kite", level: 34, x: 4290, y: 1270 },
-    ] },
-    { id: "p13", key: "mill-wind-kite", level: 35, x: 4717, y: 917, members: [
+    { id: "p12", key: "mill-wind-kite", level: 35, x: 4717, y: 917, members: [
       { id: "hollow.mill-wind-kite.35-2", key: "mill-wind-kite", level: 35, x: 4750, y: 950 },
-      { id: "x23", key: "mill-wind-kite", level: 35, x: 4750, y: 850 },
+      { id: "x19", key: "mill-wind-kite", level: 35, x: 4750, y: 850 },
       { id: "hollow.mill-wind-kite.35-1", key: "mill-wind-kite", level: 35, x: 4650, y: 950 },
     ] },
-    { id: "p14", key: "mill-flour-mimic", level: 32, x: 1010, y: 1862, members: [
-      { id: "x24", key: "mill-flour-mimic", level: 32, x: 990, y: 1910 },
-      { id: "x25", key: "mill-flour-mimic", level: 32, x: 990, y: 1810 },
-      { id: "x26", key: "mill-flour-mimic", level: 32, x: 1090, y: 1890 },
-      { id: "x27", key: "mill-flour-mimic", level: 32, x: 1090, y: 1790 },
-      { id: "x28", key: "mill-flour-mimic", level: 32, x: 890, y: 1910 },
+    { id: "p13", key: "mill-flour-mimic", level: 32, x: 1010, y: 1862, members: [
+      { id: "x20", key: "mill-flour-mimic", level: 32, x: 990, y: 1910 },
+      { id: "x21", key: "mill-flour-mimic", level: 32, x: 990, y: 1810 },
+      { id: "x22", key: "mill-flour-mimic", level: 32, x: 1090, y: 1890 },
+      { id: "x23", key: "mill-flour-mimic", level: 32, x: 1090, y: 1790 },
+      { id: "x24", key: "mill-flour-mimic", level: 32, x: 890, y: 1910 },
     ] },
-    { id: "p15", key: "mill-samara-scorpion", level: 33, x: 1880, y: 1980, members: [
-      { id: "x29", key: "mill-samara-scorpion", level: 33, x: 1790, y: 1990 },
-      { id: "x30", key: "mill-samara-scorpion", level: 33, x: 1870, y: 1930 },
-      { id: "x31", key: "mill-samara-scorpion", level: 33, x: 1890, y: 2030 },
-      { id: "x32", key: "mill-samara-scorpion", level: 33, x: 1970, y: 1970 },
+    { id: "p14", key: "mill-samara-scorpion", level: 33, x: 1880, y: 1980, members: [
+      { id: "x25", key: "mill-samara-scorpion", level: 33, x: 1790, y: 1990 },
+      { id: "x26", key: "mill-samara-scorpion", level: 33, x: 1870, y: 1930 },
+      { id: "x27", key: "mill-samara-scorpion", level: 33, x: 1890, y: 2030 },
+      { id: "x28", key: "mill-samara-scorpion", level: 33, x: 1970, y: 1970 },
     ] },
-    { id: "p16", key: "mill-shale-gecko", level: 31, x: 2810, y: 1970, members: [
+    { id: "p15", key: "mill-shale-gecko", level: 31, x: 2810, y: 1970, members: [
       { id: "hollow.mill-shale-gecko.31-2", key: "mill-shale-gecko", level: 31, x: 2790, y: 2030 },
       { id: "hollow.mill-shale-gecko.32-2", key: "mill-shale-gecko", level: 32, x: 2790, y: 1930 },
       { id: "hollow.mill-shale-gecko.31-1", key: "mill-shale-gecko", level: 31, x: 2890, y: 2010 },
       { id: "hollow.mill-shale-gecko.32-1", key: "mill-shale-gecko", level: 32, x: 2890, y: 1910 },
       { id: "hollow.mill-shale-gecko.33-1", key: "mill-shale-gecko", level: 33, x: 2690, y: 1970 },
     ] },
-    { id: "p17", key: "mill-mill-fist", level: 36, x: 4243, y: 1730, members: [
+    { id: "p16", key: "mill-mill-fist", level: 36, x: 4243, y: 1730, members: [
       { id: "hollow.mill-mill-fist.36-2", key: "mill-mill-fist", level: 36, x: 4190, y: 1750 },
       { id: "hollow.mill-mill-fist.37-1", key: "mill-mill-fist", level: 37, x: 4250, y: 1670 },
       { id: "hollow.mill-mill-fist.37-2", key: "mill-mill-fist", level: 37, x: 4290, y: 1770 },
     ] },
-    { id: "p18", key: "mill-shale-gecko", level: 34, x: 4463, y: 2117, members: [
-      { id: "x33", key: "mill-shale-gecko", level: 34, x: 4390, y: 2150 },
-      { id: "x34", key: "mill-shale-gecko", level: 34, x: 4490, y: 2150 },
-      { id: "x35", key: "mill-shale-gecko", level: 34, x: 4510, y: 2050 },
+    { id: "p17", key: "mill-shale-gecko", level: 34, x: 4463, y: 2117, members: [
+      { id: "x29", key: "mill-shale-gecko", level: 34, x: 4390, y: 2150 },
+      { id: "x30", key: "mill-shale-gecko", level: 34, x: 4490, y: 2150 },
+      { id: "x31", key: "mill-shale-gecko", level: 34, x: 4510, y: 2050 },
     ] },
-    { id: "p19", key: "mill-wind-kite", level: 34, x: 4710, y: 1460, members: [
-      { id: "x36", key: "mill-wind-kite", level: 34, x: 4750, y: 1470 },
-      { id: "x37", key: "mill-wind-kite", level: 34, x: 4750, y: 1370 },
-      { id: "x38", key: "mill-wind-kite", level: 34, x: 4650, y: 1450 },
-      { id: "x39", key: "mill-wind-kite", level: 34, x: 4690, y: 1550 },
+    { id: "p18", key: "mill-wind-kite", level: 34, x: 4710, y: 1460, members: [
+      { id: "x32", key: "mill-wind-kite", level: 34, x: 4750, y: 1470 },
+      { id: "x33", key: "mill-wind-kite", level: 34, x: 4750, y: 1370 },
+      { id: "x34", key: "mill-wind-kite", level: 34, x: 4650, y: 1450 },
+      { id: "x35", key: "mill-wind-kite", level: 34, x: 4690, y: 1550 },
     ] },
-    { id: "p20", key: "mill-flour-mimic", level: 31, x: 470, y: 2342, members: [
-      { id: "x40", key: "mill-flour-mimic", level: 31, x: 430, y: 2430 },
-      { id: "x41", key: "mill-flour-mimic", level: 31, x: 430, y: 2330 },
-      { id: "x42", key: "mill-flour-mimic", level: 31, x: 530, y: 2410 },
-      { id: "x43", key: "mill-flour-mimic", level: 31, x: 530, y: 2310 },
-      { id: "x44", key: "mill-flour-mimic", level: 31, x: 430, y: 2230 },
+    { id: "p19", key: "mill-flour-mimic", level: 31, x: 470, y: 2342, members: [
+      { id: "x36", key: "mill-flour-mimic", level: 31, x: 430, y: 2430 },
+      { id: "x37", key: "mill-flour-mimic", level: 31, x: 430, y: 2330 },
+      { id: "x38", key: "mill-flour-mimic", level: 31, x: 530, y: 2410 },
+      { id: "x39", key: "mill-flour-mimic", level: 31, x: 530, y: 2310 },
+      { id: "x40", key: "mill-flour-mimic", level: 31, x: 430, y: 2230 },
     ] },
-    { id: "p21", key: "mill-flour-mimic", level: 31, x: 870, y: 2350, members: [
-      { id: "x45", key: "mill-flour-mimic", level: 31, x: 870, y: 2350 },
-      { id: "x46", key: "mill-flour-mimic", level: 31, x: 870, y: 2250 },
-      { id: "x47", key: "mill-flour-mimic", level: 31, x: 870, y: 2450 },
+    { id: "p20", key: "mill-flour-mimic", level: 31, x: 870, y: 2350, members: [
+      { id: "x41", key: "mill-flour-mimic", level: 31, x: 870, y: 2350 },
+      { id: "x42", key: "mill-flour-mimic", level: 31, x: 870, y: 2250 },
+      { id: "x43", key: "mill-flour-mimic", level: 31, x: 870, y: 2450 },
     ] },
-    { id: "p22", key: "mill-flour-mimic", level: 31, x: 1310, y: 2386, members: [
-      { id: "x48", key: "mill-flour-mimic", level: 31, x: 1350, y: 2430 },
-      { id: "x49", key: "mill-flour-mimic", level: 31, x: 1290, y: 2350 },
-      { id: "x50", key: "mill-flour-mimic", level: 31, x: 1250, y: 2450 },
-      { id: "x51", key: "mill-flour-mimic", level: 31, x: 1450, y: 2410 },
-      { id: "x52", key: "mill-flour-mimic", level: 31, x: 1210, y: 2290 },
+    { id: "p21", key: "mill-flour-mimic", level: 31, x: 1310, y: 2386, members: [
+      { id: "x44", key: "mill-flour-mimic", level: 31, x: 1350, y: 2430 },
+      { id: "x45", key: "mill-flour-mimic", level: 31, x: 1290, y: 2350 },
+      { id: "x46", key: "mill-flour-mimic", level: 31, x: 1250, y: 2450 },
+      { id: "x47", key: "mill-flour-mimic", level: 31, x: 1450, y: 2410 },
+      { id: "x48", key: "mill-flour-mimic", level: 31, x: 1210, y: 2290 },
     ] },
-    { id: "p23", key: "mill-shale-gecko", level: 33, x: 3930, y: 2254, members: [
+    { id: "p22", key: "mill-shale-gecko", level: 33, x: 3930, y: 2254, members: [
       { id: "hollow.mill-shale-gecko.34-2", key: "mill-shale-gecko", level: 34, x: 3950, y: 2310 },
-      { id: "x53", key: "mill-shale-gecko", level: 33, x: 3950, y: 2210 },
+      { id: "x49", key: "mill-shale-gecko", level: 33, x: 3950, y: 2210 },
       { id: "hollow.mill-shale-gecko.33-2", key: "mill-shale-gecko", level: 33, x: 3850, y: 2290 },
       { id: "hollow.mill-shale-gecko.34-1", key: "mill-shale-gecko", level: 34, x: 3850, y: 2190 },
-      { id: "x54", key: "mill-shale-gecko", level: 33, x: 4050, y: 2270 },
+      { id: "x50", key: "mill-shale-gecko", level: 33, x: 4050, y: 2270 },
     ] },
   ],
 };

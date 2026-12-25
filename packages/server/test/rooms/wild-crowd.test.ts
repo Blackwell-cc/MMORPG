@@ -6,7 +6,7 @@ import { test, type TestContext } from "node:test";
 import type { Room as SdkRoom } from "@colyseus/sdk";
 import { C2S, S2C, type TransferEvent } from "@upclass/shared";
 import { FARM_CROWD, FARM_CROWD_RESPAWN_MS, FARM_MAX_PER_MAP, FARM_PACK_WANDER, FARM_PICK } from "@upclass/shared/data/farm-crowd.ts";
-import { FARM_PACK_RULES } from "@upclass/shared/data/farm-packs.ts";
+import { FARM_PACK_RULES, wildHomeReach } from "@upclass/shared/data/farm-packs.ts";
 import { openGround, planCrowd, reachFrom } from "@upclass/shared/data/field-crowd.ts";
 import { BELL_PINES, CRYSTAL_CAVERN, EMBERCLIFF_FLATS, FROSTGLASS_BASIN, IRONWHORL_QUARRY, MOON_MIRROR, PLUM_RIDGE, POLLEN, SHADOWVEIL_PAVILION, SPIRIT_WRECK, SUN_RUINS, THUNDER_PLATEAU, WILDWOOD, WIND_RISE, type MapLayout, type MapLink } from "@upclass/shared/data/maps.ts";
 import { meadowSiteDef } from "@upclass/shared/data/meadow-crowd.ts";
@@ -140,7 +140,8 @@ test("แมพว่าง: ไม่ทับของกีดขวาง �
       }
       const near = Math.min(...[...home.values()].map((c) => dist(s, c)));
       // (G6.95 รอบ 3) แมพที่จัดฝูงแล้ว: ฝูงอยู่ในช่องที่ห่างกัน 340 ตัวในฝูงห่างจุดกลางช่องได้ถึง packRadius (ถ้ำผลึกช่องในถิ่นด้วงไม่พอ ฝูงหนึ่งเกินถิ่น ≤ 142 px)
-      const slack = FARM_PICK.habitatSlackPx + (map.packed ? FARM_PACK_RULES.packRadius : 0);
+      // (รอบ 4) ยกเว้นตาม WILD_HOME_REACH เท่านั้น: ปลาทองระฆังของซากเรือ (ถิ่นบนตัวเรือที่ห้ามฝูงยืน) 800 px
+      const slack = FARM_PICK.habitatSlackPx + (map.packed ? wildHomeReach(layout.id, s.key) : 0);
       assert.ok(dist(s, home.get(s.key)!) <= near + slack, `${layout.id} ${s.id} ${s.key} ไกลถิ่น`);
     }
   }

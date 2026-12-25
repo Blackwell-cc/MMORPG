@@ -10,6 +10,7 @@ import { MAIN_QUEST_SITES } from "@upclass/shared/data/main-quests.ts";
 import {
   MEADOW_CROWD_RESPAWN_MS, MEADOW_CROWD_RULES, MEADOW_CROWD_SITES, MEADOW_PACK_RULES, MEADOW_PACK_SITES, MEADOW_PACKS, MEADOW_QUEST_TALK_POINTS, meadowCrowdPlans,
   meadowPackInput, meadowPackOpen, meadowQuestNeeds, meadowReach, meadowRoadGap, meadowSiteDef, meadowStart, meadowUnderCanopy,
+  MEADOW_PACK_SWAPS, planMeadowPacks, swapPackPlaces,
 } from "@upclass/shared/data/meadow-crowd.ts";
 import { meadowVariants } from "@upclass/shared/data/meadow-levels.ts";
 import { planPacks, ROAD_REACH, roadGapOf } from "@upclass/shared/data/field-packs.ts";
@@ -136,9 +137,57 @@ test("(G6.92) เป้าเควสล่าและจุดล่าถั
   assert.notDeepEqual(MEADOW_QUEST_SITE_AT.m17, { x: 4130, y: 2770 });
 });
 
-test("(G6.92) ตัววางกลุ่ม (field-packs.ts) ให้ MEADOW_PACKS เท่าเดิมทุกตัว ทุกค่า ลำดับเดิม", () => {
-  const plan = planPacks(meadowPackInput(currentFieldRoomConfig().collision));
+test("(G6.92) ตัววางกลุ่ม (field-packs.ts) แล้วแลกที่ (G6.97) ให้ MEADOW_PACKS เท่าเดิมทุกตัว ทุกค่า ลำดับเดิม", () => {
+  const plan = planMeadowPacks(currentFieldRoomConfig().collision);
   assert.equal(JSON.stringify(plan), JSON.stringify(MEADOW_PACKS));
+});
+
+test("(G6.97) ผู้เล่นใหม่ออกประตูหมู่บ้าน: กลุ่มที่ใกล้สุดและสไลม์ใบไม้ตัวที่ใกล้สุดเป็น Lv 1–2 · แลกแค่จุดยืน รหัส ชนิด เลเวลเดิม", () => {
+  const start = meadowStart();
+  const nearestPack = [...MEADOW_PACKS].sort((a, b) => dist(a, start) - dist(b, start))[0]!;
+  assert.ok(nearestPack.members.every((m) => m.level <= 2), `${nearestPack.id} Lv ${nearestPack.members.map((m) => m.level).join("/")}`);
+  const slimes = ALL.filter((s) => s.key === "leaf-slime").sort((a, b) => dist(a, start) - dist(b, start));
+  assert.ok(slimes[0]!.level <= 2, `สไลม์ใกล้สุด ${slimes[0]!.id} Lv ${slimes[0]!.level}`);
+  // สไลม์ 6 ตัวแรกที่เดินถึงจากประตูเป็น Lv 1–2 ทั้งหมด (ตัวเลเวลต่ำในกลุ่มยืนฝั่งประตู)
+  const firstHard = slimes.findIndex((s) => s.level > 2);
+  assert.ok(firstHard >= 6, `สไลม์ Lv 3 ขึ้นไปตัวแรกเป็นตัวที่ ${firstHard + 1} (${slimes[firstHard]?.id} ที่ ${dist(slimes[firstHard]!, start).toFixed(0)})`);
+  // เทียบกับตัววางกลุ่มก่อนแลก: จุดยืนชุดเดิม ตัวเดิม ทุกกลุ่มอื่นไม่ขยับ
+  const before = planPacks(meadowPackInput(currentFieldRoomConfig().collision));
+  const swapped = new Set(MEADOW_PACK_SWAPS.flatMap((s) => [s.a, s.b]));
+  const spots = (packs: typeof MEADOW_PACKS) => packs.filter((p) => swapped.has(p.id)).flatMap((p) => p.members.map((m) => `${m.x},${m.y}`)).sort();
+  assert.deepEqual(spots(MEADOW_PACKS), spots(before));
+  const who = (packs: typeof MEADOW_PACKS) => packs.flatMap((p) => p.members.map((m) => `${m.id} ${m.key} ${m.level}`)).sort();
+  assert.deepEqual(who(MEADOW_PACKS), who(before));
+  for (const p of before.filter((p) => !swapped.has(p.id))) assert.deepEqual(MEADOW_PACKS.find((q) => q.id === p.id), p, p.id);
+  for (const p of before.filter((p) => swapped.has(p.id))) {
+    const now = MEADOW_PACKS.find((q) => q.id === p.id)!;
+    assert.deepEqual([now.key, now.level], [p.key, p.level], p.id);
+  }
+  // ตัวที่อยู่ต่อยืนที่เดิม
+  for (const s of MEADOW_PACK_SWAPS) for (const id of s.stay ?? []) {
+    const was = before.flatMap((p) => p.members).find((m) => m.id === id)!;
+    const now = MEADOW_PACKS.find((p) => p.id === s.a)!.members.find((m) => m.id === id)!;
+    assert.deepEqual([now.x, now.y], [was.x, was.y], id);
+  }
+});
+
+test("(G6.97) swapPackPlaces: แลกจุดยืนสองกลุ่ม · ตัวที่อยู่ต่อย้ายไปกลุ่ม a · จำนวนไม่พอดีจุด = ผิด", () => {
+  const m = (id: string, x: number, y: number) => ({ id, key: "leaf-slime", level: 1, x, y });
+  const a = { id: "a", key: "leaf-slime", level: 1, x: 0, y: 0, members: [m("a1", 0, 0), m("a2", 100, 0)] };
+  const b = { id: "b", key: "leaf-slime", level: 1, x: 1000, y: 0, members: [m("b1", 1000, 0), m("b2", 1100, 0), m("b3", 1000, 100)] };
+  const [na, nb] = swapPackPlaces([a, b], [{ a: "a", b: "b", stay: ["b3"] }]);
+  assert.deepEqual(na!.members.map((x) => [x.id, x.x, x.y]), [["a1", 1000, 0], ["a2", 1100, 0], ["b3", 1000, 100]]);
+  assert.deepEqual(nb!.members.map((x) => [x.id, x.x, x.y]), [["b1", 0, 0], ["b2", 100, 0]]);
+  assert.deepEqual([na!.x, na!.y, nb!.x, nb!.y], [1033, 33, 50, 0]);
+  // near: เลเวลต่ำยืนจุดใกล้ near ก่อน
+  const lv = (id: string, level: number, x: number) => ({ id, key: "leaf-slime", level, x, y: 0 });
+  const c = { id: "c", key: "leaf-slime", level: 2, x: 0, y: 0, members: [lv("c3", 3, 0), lv("c1", 1, 100)] };
+  const d = { id: "d", key: "leaf-slime", level: 2, x: 0, y: 0, members: [lv("d2", 2, 500), lv("d1", 1, 900)] };
+  const [nc, nd] = swapPackPlaces([c, d], [{ a: "c", b: "d" }], { x: 0, y: 0 });
+  assert.deepEqual(nc!.members.map((x) => [x.id, x.x]), [["c3", 900], ["c1", 500]]);
+  assert.deepEqual(nd!.members.map((x) => [x.id, x.x]), [["d2", 100], ["d1", 0]]);
+  assert.throws(() => swapPackPlaces([a, b], [{ a: "a", b: "b" }]));
+  assert.throws(() => swapPackPlaces([a, b], [{ a: "a", b: "zz" }]));
 });
 
 test("(G6.92) roadGapOf: บนเส้นกลาง = -ครึ่งความกว้าง · ห่างออกมาเพิ่มตามระยะ · ไกลเกิน ROAD_REACH คืน ROAD_REACH", () => {
