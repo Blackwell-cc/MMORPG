@@ -471,3 +471,122 @@ function finishPacks(input: PackPlanInput, built: Built[], home?: ReadonlyMap<st
 export function packMembers(packs: readonly Pick<Pack, "members">[]): CrowdSite[] {
   return packs.flatMap((p) => p.members);
 }
+
+/**
+ * (G6.100 แชมป์ ทีม G 25 ธ.ค. 2026) เจ้าของ: "มอนเกาะกลุ่มอย่างเดียวดูผิดแปลก อยากให้มีทั้งเดินเกาะกลุ่มและเดินกระจาย · กระจายทั่วแมพกว่านี้
+ * มีกระจุกบ้างได้ แต่อยากให้มีเยอะ ๆ รองรับผู้เล่นเยอะ" · ฝูงเดิมอยู่ครบ แล้วเติมตัวเดี่ยวและคู่ในที่ว่างระหว่างฝูง (planLoose)
+ * ขั้นตอน: จุดที่ไกลมอนทุกตัว (ฝูงและตัวเดี่ยวที่วางแล้ว) ที่สุดก่อน วาง 1 ตัว (ทุก pairEvery ครั้งเป็นคู่) จนจุดที่ไกลสุดใกล้กว่า gap หรือถึงเพดาน
+ * จุดที่วางได้ต้องห่างทุกตัวของฝูงอย่างน้อย packClear · ชนิดและเลเวลถามตามตำแหน่ง (kind) แบบฝูงใหม่ · ไม่สุ่ม ข้อมูลเดิม = ผลเดิม
+ */
+export interface LooseRules {
+  /** ห่างขอบถนนในภาพอย่างน้อย (ตัวเรียกใส่ใน open) · น้อยกว่าฝูงได้ */
+  roadClear: number;
+  /** ห่างทุกตัวของฝูงอย่างน้อย */
+  packClear: number;
+  /** วางต่อจนจุดที่ไกลมอนทุกตัวที่สุดใกล้กว่านี้ (= ตัวเดี่ยวห่างกันราวนี้) */
+  gap: number;
+  /** คู่: ตัวที่สองห่างตัวแรก pairMin–pairMax และห่างมอนตัวอื่นทุกตัวอย่างน้อย pairMin */
+  pairMin: number;
+  pairMax: number;
+  /** วางครั้งที่ pairEvery, 2 × pairEvery, ... เป็นคู่ (0 = ไม่มีคู่) */
+  pairEvery: number;
+  /** ระยะเดินเล่นของตัวเดี่ยว (ห้องใช้ค่านี้) · ระยะห่างฝูงและห่างถนนคิดจากค่านี้ */
+  wander: number;
+  /** ตารางจุดที่ลองวาง (px) */
+  grid: number;
+  /** เพดานจำนวนมอนทั้งแมพ (ฝูง + ตัวเดี่ยว) */
+  limit: number;
+}
+
+export interface LoosePlanInput {
+  world: { width: number; height: number };
+  edge: { top: number; bottom: number; side: number };
+  rules: LooseRules;
+  /** ที่วางตัวเดี่ยวได้ (กันถนน ประตู จุดเกิด ใต้พุ่มไม้ ฯลฯ รวมแล้ว) */
+  open: (p: Point) => boolean;
+  /** ฝูงที่วางแล้ว (ไม่แตะ) */
+  packs: readonly Pick<Pack, "members">[];
+  /** ชนิดและเลเวลของตัวเดี่ยวที่ p · เรียกตามลำดับที่วาง (คู่ใช้ชนิดและเลเวลของตัวแรก) */
+  kind: (p: Point) => { key: string; level: number };
+  /** รหัสตัวที่ n (เริ่ม 1) · ไม่ใส่ = l1, l2, ... */
+  newId?: (n: number) => string;
+}
+
+/** ตัวเดี่ยวหรือคู่ 1 กลุ่ม (รหัส s1, s2, ...) · รูปแบบเดียวกับฝูง (Pack) สมาชิก 1–2 ตัว */
+export type LooseGroup = Pack;
+
+export function planLoose(input: LoosePlanInput): LooseGroup[] {
+  const { world, edge, rules: R, open, packs } = input;
+  const pack = packMembers(packs);
+  const spots: Point[] = [];
+  for (let y = edge.top; y <= world.height - edge.bottom; y += R.grid) {
+    for (let x = edge.side; x <= world.width - edge.side; x += R.grid) if (open({ x, y })) spots.push({ x, y });
+  }
+  // ระยะถึงตัวของฝูงที่ใกล้สุด (ช่องค้น) · ระยะถึงมอนที่ใกล้สุด (ฝูง + ตัวเดี่ยว) อัปเดตทุกครั้งที่วาง
+  const cell = 256;
+  const grid = new Map<string, Point[]>();
+  for (const m of pack) {
+    const k = `${Math.floor(m.x / cell)},${Math.floor(m.y / cell)}`;
+    (grid.get(k) ?? grid.set(k, []).get(k)!).push(m);
+  }
+  const ring = Math.ceil(Math.max(R.packClear, R.gap) / cell) + 1;
+  const near = new Float64Array(spots.length);
+  const okPack = new Uint8Array(spots.length);
+  for (let i = 0; i < spots.length; i++) {
+    const p = spots[i]!;
+    let d = Infinity;
+    const cx = Math.floor(p.x / cell);
+    const cy = Math.floor(p.y / cell);
+    for (let gy = cy - ring; gy <= cy + ring; gy++) for (let gx = cx - ring; gx <= cx + ring; gx++) for (const m of grid.get(`${gx},${gy}`) ?? []) d = Math.min(d, Math.hypot(m.x - p.x, m.y - p.y));
+    near[i] = d;
+    okPack[i] = d >= R.packClear ? 1 : 0;
+  }
+  const placedPts: Point[] = [];
+  const take = (q: Point) => {
+    placedPts.push(q);
+    for (let i = 0; i < spots.length; i++) {
+      const d = Math.hypot(spots[i]!.x - q.x, spots[i]!.y - q.y);
+      if (d < near[i]!) near[i] = d;
+    }
+  };
+  type Draft = { key: string; level: number; pts: Point[] };
+  const drafts: Draft[] = [];
+  let total = pack.length;
+  for (let n = 1; total < R.limit; n++) {
+    let bi = -1;
+    for (let i = 0; i < spots.length; i++) if (okPack[i] && (bi < 0 || near[i]! > near[bi]!)) bi = i;
+    if (bi < 0 || near[bi]! < R.gap) break;
+    const first = spots[bi]!;
+    const k = input.kind(first);
+    take(first);
+    const pts = [first];
+    if (R.pairEvery > 0 && n % R.pairEvery === 0 && total + 1 < R.limit) {
+      // คู่: จุดในวง pairMin–pairMax ของตัวแรกที่ไกลมอนตัวอื่นที่สุด (ต้องห่างตัวอื่นทุกตัวอย่างน้อย pairMin)
+      let mi = -1;
+      for (let i = 0; i < spots.length; i++) {
+        if (!okPack[i]) continue;
+        const d = Math.hypot(spots[i]!.x - first.x, spots[i]!.y - first.y);
+        if (d < R.pairMin || d > R.pairMax || near[i]! < R.pairMin) continue;
+        if (mi < 0 || near[i]! > near[mi]!) mi = i;
+      }
+      if (mi >= 0) {
+        take(spots[mi]!);
+        pts.push(spots[mi]!);
+      }
+    }
+    drafts.push({ key: k.key, level: k.level, pts });
+    total += pts.length;
+  }
+  // รหัส: เรียงตามแถว 720 px แล้ว x แบบฝูง · ตัวเดี่ยว l1, l2, ... ตามลำดับกลุ่ม
+  const mid = (d: Draft) => ({ x: Math.round(d.pts.reduce((t, p) => t + p.x, 0) / d.pts.length), y: Math.round(d.pts.reduce((t, p) => t + p.y, 0) / d.pts.length) });
+  const order = drafts.map((d) => ({ d, c: mid(d) })).sort((a, b) => Math.floor(a.c.y / 720) - Math.floor(b.c.y / 720) || a.c.x - b.c.x || a.c.y - b.c.y);
+  let id = 0;
+  return order.map(({ d, c }, i) => ({
+    id: `s${i + 1}`,
+    key: d.key,
+    level: d.level,
+    x: c.x,
+    y: c.y,
+    members: d.pts.map((p) => ({ id: input.newId ? input.newId(++id) : `l${++id}`, key: d.key, level: d.level, x: p.x, y: p.y })),
+  }));
+}

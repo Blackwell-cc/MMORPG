@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { FARM_CROWD, FARM_PACK_WANDER } from "@upclass/shared/data/farm-crowd.ts";
+import { FARM_CROWD, FARM_PACK_WANDER, LOOSE_WANDER, looseSitesOf } from "@upclass/shared/data/farm-crowd.ts";
+import { FIELD_LOOSE } from "@upclass/shared/data/field-loose-data.ts";
 import { FARM_PACKS } from "@upclass/shared/data/farm-packs-data.ts";
 import { FARM_PACK_RULES, farmPackSize, habitatGap, outsideNoPack, WILD_HOME_REACH, WILD_PACK_DENSITY, wildPackLimit } from "@upclass/shared/data/farm-packs.ts";
 import { matchMin, packMembers, roadGapOf, type Pack } from "@upclass/shared/data/field-packs.ts";
@@ -162,7 +163,8 @@ test("ฝูงแมพว่าง: กติกาฝูงเดียวก
     }
     for (const p of packs) assert.equal(new Set(p.members.map((m) => m.key)).size, 1, `${layout.id} ${p.id} ปนชนิด`);
     // เดินเล่นไม่เกิน FARM_PACK_WANDER (ฝูงไม่แตก)
-    for (const plan of wildCrowdPlans(layout.id)) assert.ok(plan.def.wanderRadius <= FARM_PACK_WANDER, plan.id);
+    // (G6.100) ยกเว้นตัวเดี่ยวและคู่ (def.loose) ที่เดินเล่น LOOSE_WANDER
+    for (const plan of wildCrowdPlans(layout.id)) assert.ok(plan.def.wanderRadius <= (plan.def.loose ? LOOSE_WANDER : FARM_PACK_WANDER), plan.id);
   }
 });
 
@@ -195,15 +197,18 @@ test("ฝูงนอกทุ่ง: รันตัววางใหม่ไ
     const reports = openReports(layout.id, 20);
     assert.deepEqual(reports.map((r) => r.set), ["none", "live", "all"]);
     const sets = reports.map((r) => new Set(r.spots.map(([x, y]) => `${x},${y}`)));
-    for (const m of packMembers(FARM_PACKS[layout.id]!)) sets.forEach((s, i) => assert.ok(s.has(`${m.x},${m.y}`), `${layout.id} ${m.id} วางไม่ได้ในชุด ${reports[i]!.set}`));
-    const { packs } = await planMapPacks(layout.id, reports);
+    // (G6.100) ตัวเดี่ยวและคู่ (field-loose-data.ts) ด้วย
+    for (const m of [...packMembers(FARM_PACKS[layout.id]!), ...looseSitesOf(layout.id)]) sets.forEach((s, i) => assert.ok(s.has(`${m.x},${m.y}`), `${layout.id} ${m.id} วางไม่ได้ในชุด ${reports[i]!.set}`));
+    const { packs, loose } = await planMapPacks(layout.id, reports);
+    assert.deepEqual(loose, FIELD_LOOSE[layout.id], `${layout.id}: ตัวเดี่ยว รันใหม่ node --import tsx tools/map-packs-plan.mts`);
     assert.deepEqual(packs, FARM_PACKS[layout.id], `${layout.id}: รันใหม่ node --import tsx tools/map-packs-plan.mts`);
   }
   for (const layout of WILD_PACKED) {
     const reports = openReports(layout.id, 20);
     const sets = reports.map((r) => new Set(r.spots.map(([x, y]) => `${x},${y}`)));
-    for (const m of packMembers(WILD_PACKS[layout.id]!)) sets.forEach((s, i) => assert.ok(s.has(`${m.x},${m.y}`), `${layout.id} ${m.id} วางไม่ได้ในชุด ${reports[i]!.set}`));
-    const { packs } = await planMapPacks(layout.id, reports);
+    for (const m of [...packMembers(WILD_PACKS[layout.id]!), ...looseSitesOf(layout.id)]) sets.forEach((s, i) => assert.ok(s.has(`${m.x},${m.y}`), `${layout.id} ${m.id} วางไม่ได้ในชุด ${reports[i]!.set}`));
+    const { packs, loose } = await planMapPacks(layout.id, reports);
+    assert.deepEqual(loose, FIELD_LOOSE[layout.id], `${layout.id}: ตัวเดี่ยว รันใหม่ node --import tsx tools/map-packs-plan.mts`);
     assert.deepEqual(packs, WILD_PACKS[layout.id], `${layout.id}: รันใหม่ node --import tsx tools/map-packs-plan.mts`);
   }
 });

@@ -4,6 +4,7 @@
 // (ได้ของไม่เกิน 1 ชิ้นต่อตัว) สมมติขายทุกชิ้น · ไม่สุ่ม ผลเดิมทุกครั้ง
 //
 //   node --import tsx tools/farm-crowd-income.mts [hollowwood-01 forest-stairs-01 meadow-01 watchtower-01 …] [--minutes 60]
+//   node --import tsx tools/farm-crowd-income.mts hollowwood-01 --loose     (G6.100) ก่อน = ฝูง · หลัง = ฝูง + ตัวเดี่ยวและคู่
 //   node --import tsx tools/farm-crowd-income.mts watchtower-01 --fight 20     ผู้เล่น Lv นี้สู้มอนของ Codex แต่ละชนิดทีละตัว
 //
 // แถวเลเวลเริ่มที่เลเวลต่ำสุดของมอนในแมพ (แมพที่เริ่มเหนือเพดานพอดี เช่นหอคอย Lv 21 เริ่มแถวที่ Lv 20 = ผู้เล่นเลเวลตันที่เข้าแมพนี้)
@@ -21,7 +22,7 @@ import { FARM_CROWD, farmCrowdPlans, farmPackDef } from "../packages/shared/src/
 import { AMBER_SITES, CAMP_SITES, FOREST_SITES, MILL_SITES, STAIRS_SITES, TOWER_SITES } from "../packages/shared/src/data/forest-monsters.ts";
 import { MAIN_QUEST_SITES } from "../packages/shared/src/data/main-quests.ts";
 import { AMBER_ROOT, CARAVAN_CAMP, FOREST_STAIRS, HOLLOWWOOD_01, WATCHTOWER, WINDMILL_BLUFF, type MapLayout } from "../packages/shared/src/data/maps.ts";
-import { MEADOW_CROWD_RESPAWN_MS, MEADOW_PACK_SITES, meadowSiteDef, meadowStart } from "../packages/shared/src/data/meadow-crowd.ts";
+import { MEADOW_CROWD_RESPAWN_MS, MEADOW_LOOSE_SITES, MEADOW_PACK_SITES, meadowSiteDef, meadowStart } from "../packages/shared/src/data/meadow-crowd.ts";
 import { MAX_LEVEL, playerMaxHp } from "../packages/shared/src/data/progression.ts";
 import { PLAYER } from "../packages/shared/src/data/player.ts";
 import { sellPriceOf } from "../packages/shared/src/data/shop.ts";
@@ -36,6 +37,8 @@ const opt = (name: string, fallback: string) => {
   return i >= 0 && args[i + 1] !== undefined ? args[i + 1]! : fallback;
 };
 const MINUTES = Number(opt("minutes", "60"));
+// (G6.100) ก่อน = ฝูงอย่างเดียว หลัง = ฝูง + ตัวเดี่ยวและคู่
+const LOOSE = args.includes("--loose");
 const FIGHT = args.includes("--fight") ? Number(opt("fight", "20")) : undefined;
 const MAPS = args.filter((a, i) => !a.startsWith("--") && !args[i - 1]?.startsWith("--"));
 const PLAYER_COUNTS = [1, 10, 30];
@@ -144,9 +147,11 @@ interface Setup {
 function farmSetup(layout: MapLayout, codex: readonly YoungleafSite[], name: string): Setup {
   const farm = FARM_CROWD[layout.id]!;
   const old = planYoungleaf(compileCollision(layout), layout.spawn, codex);
-  const before = old.map((p) => mon(p.def, p.home));
   // (G6.83 G6.95) จุดเดิมที่ย้าย (ทับตัวอื่น หรือเข้าฝูง) ใช้บ้านใหม่แบบห้อง · ค่ามอนแบบห้อง (farmPackDef)
-  const after = [...old.map((p) => mon(farmPackDef(layout.id, p.def), farm.moved?.[p.id] ?? p.home)), ...farmCrowdPlans(layout.id).map((p) => mon(p.def, p.home))];
+  // (G6.100) --loose: ก่อน = ฝูง · หลัง = ฝูง + ตัวเดี่ยวและคู่ · ค่าเริ่ม: ก่อน = จุดของ Codex · หลัง = ทุกตัวในห้อง
+  const room = (loose: boolean) => [...old.map((p) => mon(farmPackDef(layout.id, p.def), farm.moved?.[p.id] ?? p.home)), ...farmCrowdPlans(layout.id).filter((p) => loose || !p.def.loose).map((p) => mon(p.def, p.home))];
+  const before = LOOSE ? room(false) : old.map((p) => mon(p.def, p.home));
+  const after = room(true);
   const levels = old.map((p) => p.def.level!);
   const lo = Math.min(...levels);
   const defs = [...new Map(old.map((p) => [p.def.typeId, p.def])).values()].sort((a, b) => a.level! - b.level! || a.typeId.localeCompare(b.typeId));
@@ -183,9 +188,9 @@ const SETUPS: Record<string, () => Setup> = {
   "meadow-01": () => ({
     name: "ทุ่งใบอ่อน",
     start: meadowStart(),
-    before: MAIN_QUEST_SITES.map((s) => mon(meadowSiteDef(s), s)),
-    // (G6.92) ตำแหน่งจริงในกลุ่ม (32 จุดเควสย้ายเข้ากลุ่ม)
-    after: MEADOW_PACK_SITES.map((s) => mon(meadowSiteDef(s, MEADOW_CROWD_RESPAWN_MS), s)),
+    before: LOOSE ? MEADOW_PACK_SITES.map((s) => mon(meadowSiteDef(s, MEADOW_CROWD_RESPAWN_MS), s)) : MAIN_QUEST_SITES.map((s) => mon(meadowSiteDef(s), s)),
+    // (G6.92) ตำแหน่งจริงในกลุ่ม (32 จุดเควสย้ายเข้ากลุ่ม) · (G6.100) รวมตัวเดี่ยวและคู่
+    after: [...MEADOW_PACK_SITES, ...MEADOW_LOOSE_SITES].map((s) => mon(meadowSiteDef(s, MEADOW_CROWD_RESPAWN_MS), s)),
     levels: [1, 12],
   }),
 };

@@ -128,6 +128,11 @@ export interface MonsterTypeDef {
    * ห้องใช้เมื่อเปิดสวิตช์ monsterBreak ของห้องเท่านั้น (ดู packages/server/src/rooms/config.ts)
    */
   shield?: MonsterShieldDef;
+  /**
+   * (G6.100) ตัวเดี่ยวหรือคู่ระหว่างฝูง (field-loose-data.ts): ไม่ตีก่อนตามกติกาฝูงของแมพ ไม่เรียกเพื่อน และไม่ไปช่วยใคร
+   * ไม่ตั้ง = มอนทั่วไป (ในฝูงหรือแมพที่ไม่มีกติกาฝูง)
+   */
+  loose?: true;
 }
 
 export const SLIME_LEAF: MonsterTypeDef = {

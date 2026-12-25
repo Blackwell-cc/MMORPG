@@ -9,6 +9,7 @@ import type { Point } from "../rules/geometry.ts";
 import type { CrowdPlanInput, CrowdRules, CrowdSite } from "./field-crowd.ts";
 import { MONSTER_TYPES, type MonsterTypeDef } from "./slime.ts";
 import { FARM_PACKS } from "./farm-packs-data.ts";
+import { FIELD_LOOSE } from "./field-loose-data.ts";
 
 /** เกิดใหม่ของมอนแมพในรายการ (เดิม 8 วินาทีทุกชนิด) */
 export const FARM_CROWD_RESPAWN_MS = 4000;
@@ -57,6 +58,19 @@ export interface FarmCrowdMap {
 
 /** (G6.95) มอนในฝูงเดินเล่นห่างบ้านไม่เกินนี้ (เดิม 90–100) · ระยะห่างฝูงและห่างถนนใน farm-packs.ts คิดจากค่านี้ */
 export const FARM_PACK_WANDER = 40;
+
+/** (G6.100) ตัวเดี่ยวและคู่นอกทุ่งเดินเล่นห่างบ้านไม่เกินนี้ (กว้างกว่าฝูง ให้ดูมีชีวิต) · ระยะห่างฝูงของตัวเดี่ยวใน farm-packs.ts คิดจากค่านี้ */
+export const LOOSE_WANDER = 120;
+
+/** (G6.100) ตัวเดี่ยวและคู่ของแมพนี้ (field-loose-data.ts ที่ tools/map-packs-plan.mts คำนวณ) เรียงตามกลุ่ม · แมพที่ไม่มี = [] */
+export function looseSitesOf(mapId: string): CrowdSite[] {
+  return (FIELD_LOOSE[mapId] ?? []).flatMap((g) => g.members);
+}
+
+/** (G6.100) ค่ามอนในห้องของตัวเดี่ยวและคู่: เดินเล่น wander (ไม่ขึ้นกับค่าของชนิด) · loose = ไม่ตีก่อน ไม่เรียกเพื่อน ไม่ไปช่วย */
+export function looseDef(def: MonsterTypeDef, wander: number = LOOSE_WANDER): MonsterTypeDef {
+  return { ...def, wanderRadius: wander, loose: true };
+}
 
 /** (G6.95) แมพที่จัดฝูงแล้ว: ตัวใหม่ของฝูง = sites · จุดเดิมของ Codex ย้ายเข้าฝูง = moved (แทนจุดเพิ่มและการย้ายแบบ G6.78 G6.83) */
 function packed(mapId: string, base: Omit<FarmCrowdMap, "sites">): FarmCrowdMap {
@@ -188,14 +202,24 @@ export const FARM_CROWD: Readonly<Record<string, FarmCrowdMap>> = {
   "amber-root-01": packed("amber-root-01", { entrance: "mill-bridge", rules: { ...FARM_BASE_RULES, edge: { top: 570, bottom: 720, side: 660 } } }),
 };
 
-/** จุดเพิ่มของแมพนี้เป็นมอนในห้อง (รหัส <typeId>-x1 …) เกิดใหม่ FARM_CROWD_RESPAWN_MS · แมพที่ไม่อยู่ในรายการ = [] */
+/**
+ * จุดเพิ่มของแมพนี้เป็นมอนในห้อง (รหัส <typeId>-x1 …) เกิดใหม่ FARM_CROWD_RESPAWN_MS · แมพที่ไม่อยู่ในรายการ = []
+ * (G6.100) แมพที่จัดฝูงแล้ว: ต่อด้วยตัวเดี่ยวและคู่ของ field-loose-data.ts (รหัส <typeId>-l1 … · looseDef)
+ */
 export function farmCrowdPlans(mapId: string): { id: string; def: MonsterTypeDef; home: Point }[] {
   const map = FARM_CROWD[mapId];
   if (!map) return [];
-  return map.sites.map((site) => {
-    const def = farmPackDef(mapId, farmSiteDef(site, FARM_CROWD_RESPAWN_MS));
-    return { id: `${def.typeId}-${site.id}`, def, home: { x: site.x, y: site.y } };
-  });
+  const loose = map.packed ? looseSitesOf(mapId) : [];
+  return [
+    ...map.sites.map((site) => {
+      const def = farmPackDef(mapId, farmSiteDef(site, FARM_CROWD_RESPAWN_MS));
+      return { id: `${def.typeId}-${site.id}`, def, home: { x: site.x, y: site.y } };
+    }),
+    ...loose.map((site) => {
+      const def = looseDef(farmSiteDef(site, FARM_CROWD_RESPAWN_MS));
+      return { id: `${def.typeId}-${site.id}`, def, home: { x: site.x, y: site.y } };
+    }),
+  ];
 }
 
 /**

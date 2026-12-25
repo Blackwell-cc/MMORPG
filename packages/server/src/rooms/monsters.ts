@@ -387,7 +387,8 @@ export class MonsterBrain {
     if (this.targetSession === null) this.engage(sessionId);
     this.returning = false;
     this.passiveUntilHit = false;
-    if (this.pack && !this.packCalled) {
+    // (G6.100) ตัวเดี่ยวและคู่ (def.loose) ไม่เรียกเพื่อน: ตีตัวเดี่ยวไม่ลากฝูงข้าง ๆ
+    if (this.pack && !this.packCalled && !this.def.loose) {
       this.packCalled = true;
       this.pack.callHelp(this, sessionId);
     }
@@ -411,7 +412,8 @@ export class MonsterBrain {
    * ไม่นับเป็นดาเมจ ไม่เรียกตัวอื่นต่อ · ระยะเลิกไล่และเดินกลับบ้านตามเดิม
    */
   joinFight(sessionId: string): boolean {
-    if (!this.alive || this.targetSession !== null || this.returning || this.passiveUntilHit) return false;
+    // (G6.100) ตัวเดี่ยวและคู่ไม่ไปช่วยฝูงไหน
+    if (this.def.loose || !this.alive || this.targetSession !== null || this.returning || this.passiveUntilHit) return false;
     this.engage(sessionId);
     this.packCalled = true;
     this.helping = sessionId;
@@ -688,7 +690,8 @@ export class MonsterBrain {
         bestDamage = dmg;
       }
     }
-    const aggro = Math.max(this.def.aggroRadius, this.pack?.aggroRadius ?? 0);
+    // (G6.100) ตัวเดี่ยวและคู่ไม่ตีก่อนตามกติกาฝูงของแมพ (รอให้ถูกตีก่อน) · เดินตามถนนจึงไม่โดนตัวเดี่ยวรุม
+    const aggro = Math.max(this.def.aggroRadius, this.def.loose ? 0 : this.pack?.aggroRadius ?? 0);
     if (!best && aggro > 0) {
       let bestD = aggro;
       for (const [sid, p] of host.targetablePlayers()) {

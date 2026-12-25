@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import type { Room as SdkRoom } from "@colyseus/sdk";
 import { C2S, S2C, type TransferEvent } from "@upclass/shared";
-import { FARM_CROWD, FARM_CROWD_RESPAWN_MS, FARM_MAX_PER_MAP, FARM_PACK_WANDER, FARM_PICK } from "@upclass/shared/data/farm-crowd.ts";
+import { FARM_CROWD, FARM_CROWD_RESPAWN_MS, FARM_MAX_PER_MAP, FARM_PACK_WANDER, FARM_PICK, looseSitesOf } from "@upclass/shared/data/farm-crowd.ts";
 import { FARM_PACK_RULES, wildHomeReach } from "@upclass/shared/data/farm-packs.ts";
 import { openGround, planCrowd, reachFrom } from "@upclass/shared/data/field-crowd.ts";
 import { BELL_PINES, CRYSTAL_CAVERN, EMBERCLIFF_FLATS, FROSTGLASS_BASIN, IRONWHORL_QUARRY, MOON_MIRROR, PLUM_RIDGE, POLLEN, SHADOWVEIL_PAVILION, SPIRIT_WRECK, SUN_RUINS, THUNDER_PLATEAU, WILDWOOD, WIND_RISE, type MapLayout, type MapLink } from "@upclass/shared/data/maps.ts";
@@ -76,11 +76,14 @@ test("แมพว่าง: ชนิดที่มีอยู่ ค่า�
     const [lo, hi] = map.band;
     // (G6.95 รอบ 3) แมพที่จัดฝูงแล้วใช้เพดานฝูง 150 แบบแมพฟาร์มที่จัดฝูง (จำนวนตามความหนาแน่นป่าโพรงไม้ ตรวจใน farm-packs.test.ts)
     assert.ok(map.sites.length >= 90 && map.sites.length <= (map.packed ? FARM_PACK_RULES.limit : FARM_MAX_PER_MAP), `${layout.id} ${map.sites.length} ตัว`);
-    const plans = wildCrowdPlans(layout.id);
+    // (G6.100) ตัวเดี่ยวและคู่ (def.loose) ต่อท้าย · monster-spread.test.ts ตรวจค่าของตัวเดี่ยว
+    const all = wildCrowdPlans(layout.id);
+    const plans = all.filter((p) => !p.def.loose);
+    assert.equal(all.length - plans.length, map.packed ? looseSitesOf(layout.id).length : 0, layout.id);
     assert.equal(plans.length, map.sites.length);
     // (G6.95 รอบ 3) แมพที่จัดฝูงแล้วเดินเล่นไม่เกิน FARM_PACK_WANDER · ค่าอื่นเท่าเดิม
     const packedDef = <T extends { wanderRadius: number }>(d: T): T => (map.packed ? { ...d, wanderRadius: Math.min(d.wanderRadius, FARM_PACK_WANDER) } : d);
-    assert.equal(new Set(plans.map((p) => p.id)).size, plans.length, `${layout.id} รหัสซ้ำ`);
+    assert.equal(new Set(all.map((p) => p.id)).size, all.length, `${layout.id} รหัสซ้ำ`);
     for (const [i, p] of plans.entries()) {
       const s = map.sites[i]!;
       assert.equal(p.def.respawnMs, FARM_CROWD_RESPAWN_MS, p.id);
@@ -182,8 +185,12 @@ for (const { layout, room: klass } of MAPS) {
     const map = WILD_CROWD[layout.id]!;
     assert.equal(room.fieldLayout.id, layout.id);
     assert.equal(before.state.monsters.size, 0, `${layout.id} farmCrowd false`);
-    assert.equal(room.state.monsters.size, map.sites.length, layout.id);
-    const plans = wildCrowdPlans(layout.id);
+    assert.equal(room.state.monsters.size, map.sites.length + (map.packed ? looseSitesOf(layout.id).length : 0), layout.id);
+    // (G6.100) ตัวเดี่ยวและคู่ (def.loose) ต่อท้าย · monster-spread.test.ts ตรวจค่าของตัวเดี่ยว
+    const all = wildCrowdPlans(layout.id);
+    const plans = all.filter((p) => !p.def.loose);
+    assert.equal(all.length - plans.length, map.packed ? looseSitesOf(layout.id).length : 0, layout.id);
+    for (const p of all.filter((x) => x.def.loose)) assert.deepEqual(room.monster(p.id)?.def, p.def, p.id);
     for (const [i, p] of plans.entries()) {
       const m = room.monster(p.id);
       const s = map.sites[i]!;
@@ -282,7 +289,7 @@ for (const { layout } of MAPS) {
         const there = (await server.createRoom(roomForMap(other.id)!, {})) as any;
         here.autoDispose = false;
         there.autoDispose = false;
-        assert.equal(here.state.monsters.size, map.sites.length, `${layout.id} ห้องจริงไม่มีมอน`);
+        assert.equal(here.state.monsters.size, map.sites.length + (map.packed ? looseSitesOf(layout.id).length : 0), `${layout.id} ห้องจริงไม่มีมอน`);
         const key = `wild-trip-${++trip}`;
         const playerId = (await services.save.loadOrCreatePlayer(key, "Trav")).playerId;
         await services.world.setLastMap(playerId, other.id);
