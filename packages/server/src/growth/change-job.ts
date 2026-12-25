@@ -27,7 +27,7 @@ export async function changeFirstClass(client:{send(type:string,payload:unknown)
   const ledger=growthLedger();
   if(!ledger.changeFirstClass)throw Error("Class persistence unavailable");
   const out=await ledger.changeFirstClass({playerId:ctx.playerId,jobId:msg.jobId as FirstClass,level:state.level});
-  if(!out.ok){answer({ok:false,reason:out.reason});return;}
+  if(!out.ok){answer({ok:false,reason:out.reason,...(out.bagNeed!==undefined?{bagNeed:out.bagNeed,bagFree:out.bagFree??0}:{})});return;}
   seat.jobId=out.growth.jobId;seat.jobLevel=out.growth.jobLevel;seat.jobExp=out.growth.jobExp;seat.record=out.growth.record;
   state.jobLevel=seat.jobLevel;
   state.novice=false;

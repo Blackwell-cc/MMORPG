@@ -18,7 +18,7 @@ import { resetFieldRoomConfig, type FieldRoomConfig } from "../../src/rooms/conf
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import type { MonsterBrain, PendingAttack } from "../../src/rooms/monsters.ts";
 import { DROP_GAP, DROP_RADIUS } from "../../src/loot/drop-layout.ts";
-import { join, makeRoom, newRequestId, sendAndWait, until, type TestPlayer } from "../rooms/helpers.ts";
+import { join, joinReady, makeRoom, newRequestId, sendAndWait, until, type TestPlayer } from "../rooms/helpers.ts";
 
 let colyseus: ColyseusTestServer;
 
@@ -172,7 +172,7 @@ test("ด้วงพุ่งชนกำแพง: หยุดที่ขอ
 // (G5.14 × G6.3 แชมป์ 16 ธ.ค. หัวหน้าขอ) กระแทกโล่ลงระหว่างด้วงพุ่ง: เลิกพุ่ง กระเด็นออกจากผู้ตี ไม่พุ่งต่อหลังสตันหมด
 test("กระแทกโล่ใส่ด้วงที่กำลังพุ่ง: เลิกพุ่งทันที กระเด็นออกจากผู้ตีตามระยะสกิล ไม่พุ่งต่อ", async () => {
   const { room } = await room1("beetle.acorn", 80);
-  const a = await join(colyseus, room, "yl-bash-charge-a", "A");
+  const a = await joinReady(colyseus, room, "yl-bash-charge-a", "A");
   const m = room.monster("beetle-1")!;
   const charging = () => (m as unknown as { charge: { left: number } | null }).charge;
   const attack = await provoke(room, a, m);

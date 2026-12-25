@@ -202,7 +202,8 @@ test("G5.81 job change: Novice points leave with the tree, the new class starts 
   assert.deepEqual(rt().growth.record.skillsLearned, {});
   const s = snap();
   assert.equal(s.skillTree, "warrior");
-  assert.equal(s.skillPoints, 0, "Job 1: 0 points, then 1 per Job Lv as before");
+  assert.equal(s.skillPoints, 5, "(G5.92) Job 1: 5 class points, then 1 per Job Lv as before");
+  assert.ok(Object.values(s.skillRanks).every((rank) => rank === 0), "(G5.92) nothing learned in advance");
   assert.equal(s.skillRanks["novice.slash"], undefined);
   const hp = seatCombatStats(rt().growth, 10).maxHp;
   rt().growth.record.skillsLearned["novice.body"] = 3;

@@ -981,6 +981,17 @@ async function skillLockCheck(a, b) {
  * 18c กติกาช่องด้วยเมาส์จริง (G2.12): ยาลากไปช่อง 2 และ 8 ได้ · สกิล↔ยา สลับได้ทุกช่อง · ลากสกิลออกไม่ได้
  * 18d รีโหลดแล้วช่องเดิม (upclass.hotbar ในเครื่องนี้) · จบแล้วคืนค่าเริ่มต้น (ช่อง 1 = ดาบกวาด ไม่มียา)
  */
+/** (G5.92) สกิลอาชีพเริ่ม 0 และแถบลัดว่าง: จดแถบเริ่มต้นไว้ให้ข้อ 18 แล้วลงแทงเปิดทาง 1 ดาบกวาด 1 (จาก 5 แต้มตั้งต้น) วางดาบกวาดช่อง 1 */
+let startBar;
+async function sweepOnSlot1(page) {
+  const rank = () => page.eval('__upclass.hotbar.ranks()?.["warrior.skill1"]');
+  await waitFor("รู้ระดับสกิล", async () => ((await rank()) != null ? true : undefined), 15_000);
+  startBar ??= await page.eval("__upclass.hotbar.slots()");
+  if (!((await rank()) > 0)) await page.eval('__upclass.growth().requestLearn({ "warrior.thrust": 1, "warrior.skill1": 1 })');
+  await waitFor("เรียนดาบกวาด", async () => ((await rank()) > 0 ? true : undefined), 15_000);
+  await page.eval('__upclass.hotbar.place("1", "warrior.skill1")');
+}
+
 async function hotbarCheck(a, b, ready) {
   const SWEEP = "warrior.skill1";
   const POTION = ITEM.hpPotionS;
@@ -1062,13 +1073,15 @@ async function hotbarCheck(a, b, ready) {
     const slot8 = s0.find((s) => s.key === "8")?.item?.itemTypeId;
     const r = await sweepBy("Digit1", "18-key1");
     await barShot("18-bar-default");
-    const want0 = { 1: { kind: "skill", id: SWEEP }, 7: { kind: "item", id: ITEM.hpPotionS }, 8: { kind: "item", id: ITEM.mpPotionS } };
+    // (G5.92) ก่อนเรียน แถบมีแค่ยา · หลังเรียนและวางเอง ช่อง 1 = ดาบกวาด
+    const wantStart = { 7: { kind: "item", id: ITEM.hpPotionS }, 8: { kind: "item", id: ITEM.mpPotionS } };
+    const want0 = { 1: { kind: "skill", id: SWEEP }, ...wantStart };
     // ข้อ 18b–18d เริ่มจากแถบที่มีแค่ดาบกวาดช่อง 1 (แบบเดิม)
     await a.eval(`(() => { const h = __upclass.potion().slots; h.clear("7"); h.clear("8"); return h.entries(); })()`);
     record(
       "18",
-      "แถบลัด 1–8: ช่อง 1 = ดาบกวาดตั้งแต่เริ่ม (ผัง Warrior) · ช่อง 7 8 ยาขวดเล็ก (G2.12) · กด 1 ข้างสไลม์ = ดาบกวาดโดน (ข เห็น)",
-      r.ok && keys === "Shift คลิก 1 2 3 4 5 6 7 8" && slot1?.skill?.skillId === SWEEP && slot7 === ITEM.hpPotionS && slot8 === ITEM.mpPotionS && JSON.stringify(l0) === JSON.stringify(want0),
+      "แถบลัด 1–8: เริ่มมีแค่ยา (G5.92) · เรียนและวางดาบกวาดช่อง 1 เอง · ช่อง 7 8 ยาขวดเล็ก (G2.12) · กด 1 ข้างสไลม์ = ดาบกวาดโดน (ข เห็น)",
+      r.ok && keys === "Shift คลิก 1 2 3 4 5 6 7 8" && slot1?.skill?.skillId === SWEEP && slot7 === ITEM.hpPotionS && slot8 === ITEM.mpPotionS && JSON.stringify(l0) === JSON.stringify(want0) && JSON.stringify(startBar) === JSON.stringify(wantStart),
       `ช่องบนจอ ${keys} · ช่อง 1 ${slot1?.skill?.name ?? "ว่าง"} · ช่อง 7 ${slot7 ?? "ว่าง"} · ช่อง 8 ${slot8 ?? "ว่าง"} · ที่จำไว้ ${show(l0)} · ${r.note}`,
     );
   } catch (err) {
@@ -2324,6 +2337,7 @@ async function main() {
     };
     await ready(a);
     await ready(b);
+    await sweepOnSlot1(a);
     let seen = await waitFor("เห็นกัน", async () => {
       const va = await a.view();
       const vb = await b.view();

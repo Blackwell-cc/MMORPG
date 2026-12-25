@@ -45,9 +45,9 @@ test("โหมดจำลอง: ได้ growth ตอนเชื่อม�
   assert.deepEqual([stats[1]!.ok, stats[1]!.spent, stats[1]!.repeated], [true, 2, true]);
   assert.equal(stats[1]!.growth.statPoints, statPointsEarned(1) - 2, "ไม่หักซ้ำ");
 
-  link.sendLearnSkills({ requestId: "fake-2", ranks: { "warrior.skill1": 3 } });
+  link.sendLearnSkills({ requestId: "fake-2", ranks: { "warrior.thrust": 4, "warrior.skill1": 3 } });
   await until(() => skills.length === 1, "ผลลงสกิล");
-  assert.deepEqual([skills[0]!.ok, skills[0]!.reason], [false, "not-enough-points"], "Job 1 ยังไม่มีแต้มสกิล (ค่าชั่วคราว)");
+  assert.deepEqual([skills[0]!.ok, skills[0]!.reason], [false, "not-enough-points"], "(G5.92) Job 1 มีแต้มตั้งต้น 5 ไม่พอ 7 แต้ม");
   await new Promise((r) => setTimeout(r, 30));
   assert.equal(growths.length, 2, "ไม่ผ่านไม่ส่ง growth แยก");
 });

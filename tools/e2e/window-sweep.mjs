@@ -438,7 +438,8 @@ async function setHud(page, percent) {
 async function learnOnce(page) {
   // เซิร์ฟเวอร์รับ "ขั้นเป้าหมาย" ไม่ใช่ +1: อ่านขั้นที่มีแล้วขอขั้นถัดไป · ตัวที่ลงไม่ได้ (เต็ม/ยังไม่ปลด) ลองตัวถัดไป
   const ranks = (await page.read("__upclass.hotbar.ranks()")) ?? {};
-  const ids = [...new Set(["warrior.skill1", ...Object.keys(ranks)])];
+  // (G5.92) ทุกท่าเริ่ม 0: แทงเปิดทางเรียนได้เลย ดาบกวาดต้องมีแทงเปิดทางก่อน
+  const ids = [...new Set(["warrior.thrust", "warrior.skill1", ...Object.keys(ranks)])];
   let last;
   for (const id of ids) {
     const before = await page.read("__upclass.growth().log.length");
@@ -549,7 +550,7 @@ const STEPS = [
   { id: "bag", where: "field", run: async (page, measure) => { await key(page, "I"); await waitOpen(page, F.v88, "กระเป๋า"); await measure("bag", F.v88); } },
   { id: "character", where: "field", run: async (page, measure) => { await key(page, "C"); await waitOpen(page, F.v88, "หน้าตัวละคร"); await measure("character", F.v88); } },
   { id: "skills", where: "field", run: async (page, measure) => { await key(page, "K"); await waitOpen(page, F.skills, "หน้าต่างสกิล"); await measure("skills", F.skills); } },
-  { id: "skill-reset", where: "field", note: "ลงแต้ม warrior.skill1 ก่อน 1 ครั้ง (ปุ่มรีเซ็ตเปิดเมื่อมีแต้มคืนได้)",
+  { id: "skill-reset", where: "field", note: "ลงแต้ม warrior.thrust ก่อน 1 ครั้ง (ปุ่มรีเซ็ตเปิดเมื่อมีแต้มคืนได้)",
     prep: (page) => learnOnce(page),
     run: async (page, measure) => {
       await key(page, "K");

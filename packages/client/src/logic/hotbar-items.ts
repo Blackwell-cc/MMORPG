@@ -15,8 +15,7 @@ import { NOVICE_PUSH, NOVICE_SLASH } from "@upclass/shared/rules/novice-skills.t
 import { ARCHER_SKILL_BOOK, VOLLEY, PIERCE, WING, TEMPEST, BRAND, RAIN, BURST, SEED, THORNS, ROOTS } from "@upclass/shared/data/archer.ts";
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { NOVICE_SKILL_BOOK } from "@upclass/shared/data/novice-skills.ts";
-import { MAGE_SKILL_BOOK, MAGE_SKILLS } from "@upclass/shared/data/mage-skills.ts";
-import { trialMageAttack } from "@upclass/shared/data/mage-541.ts";
+import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 import { WARRIOR_BASH, WARRIOR_SKILL1 } from "@upclass/shared/data/warrior.ts";
 import { cooldownFace, type CooldownFace } from "../art/hud/hud-math.ts";
 import { countOf } from "./potion.ts";
@@ -54,7 +53,6 @@ export const DEFAULT_SKILL_ID = NOVICE_SLASH;
 export const DEFAULT_POTIONS: Readonly<Partial<Record<HotbarKey, string>>> = { "7": ITEM.hpPotionS, "8": ITEM.mpPotionS };
 /** (G2.12) สกิลคู่ที่ใช้ท่าเดียวกัน: ผัง Warrior → ผัง Novice (เซิร์ฟเวอร์ทีม H นับดาบกวาดเป็นฟันฉับ กระแทกโล่เป็นโล่ผลัก) */
 const NOVICE_OF_WARRIOR: Readonly<Record<string, string>> = { [WARRIOR_SKILL1.moveId]: NOVICE_SLASH, [WARRIOR_BASH.moveId]: NOVICE_PUSH };
-const WARRIOR_OF_NOVICE: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(NOVICE_OF_WARRIOR).map(([w, n]) => [n, w]));
 
 export function isItemSlotKey(key: string): key is ItemSlotKey {
   return (ITEM_SLOT_KEYS as readonly string[]).includes(key);
@@ -86,18 +84,6 @@ export type ItemSlots = Partial<Record<ItemSlotKey, string>>;
 
 /** (เฟส 2) ของในช่องหนึ่ง: ยา (รหัสของ) หรือสกิล (รหัสสกิล = รหัสท่า) */
 export type HotbarEntry = { kind: "item"; id: string } | { kind: "skill"; id: string };
-/**
- * (G5.79 แชมป์ 23 ธ.ค.) ลำดับที่ Mage จากการเปลี่ยนอาชีพได้สกิลลงแถบเอง: สกิลโจมตีก่อน (ตามลำดับตำรา ไฟ น้ำแข็ง สายฟ้า ดิน วิญญาณ ขั้นสูง)
- * แล้วสกิลเสริม (โล่มานา เร่งร่าย เพิ่มพลังเวท สนามหน่วง เปิดเผย) · สกิลติดตัว (passive) ไม่ลงแถบ
- */
-export const MAGE_FILL_ORDER: readonly string[] = (() => {
-  const placeable = MAGE_SKILLS.filter((s) => s.inGame && s.kind !== "passive");
-  const attack = (id: string) => { const a = trialMageAttack(id); return a !== undefined && !a.support; };
-  return [...placeable.filter((s) => attack(s.id)), ...placeable.filter((s) => !attack(s.id))].map((s) => s.id);
-})();
-/** (G5.79) ช่องที่ Mage ได้สกิลลงก่อน: 1 2 8 แล้ว 3–7 (ช่องยาเดิมของผู้เล่นเก่า เหลือให้ยานานที่สุด) · ช่องที่มีของอยู่แล้วข้าม */
-export const MAGE_FILL_KEYS = ["1", "2", "8", "3", "4", "5", "6", "7"] as const;
-
 /** (G5.77) อาชีพที่แถบลัดต้องรู้จากเซิร์ฟเวอร์ (Archer และ Mage ที่ได้จากการเปลี่ยนอาชีพ Novice) */
 export type HotbarJob = "archer" | "mage";
 
@@ -174,8 +160,8 @@ export class HotbarItems {
    * ช่องจาก ?archer=1 หรือ ?mage=1 (ตัวลองชุด ตัวทดลอง) ใช้แบบเดิมทุกอย่าง ไม่เปลี่ยน
    * แถบเก็บแยกที่ upclass.hotbar.job.<อาชีพ>.<ช่อง> ที่เก็บเดิม upclass.hotbar ของ Warrior และ Novice ไม่ถูกเขียนทับ
    * ครั้งแรกเริ่มจากแถบเดิม: เก็บยาทุกช่อง และสกิลของอาชีพนี้ ทิ้งสกิล Warrior ที่ใช้ไม่ได้ (เช่นดาบกวาดช่อง 1)
-   * Archer เติมสามท่าเริ่มต้นต่อด้วย syncArcher (ช่องว่างเท่านั้น) · (G5.79) Mage เติมสกิลที่เรียนแล้วด้วย syncMage (ช่องว่างเท่านั้น)
-   * ตัว ?mage=1 ยังไม่เติมเอง (ไม่ผ่าน setJob)
+   * (G5.92) สกิลอาชีพเริ่ม 0: ไม่เติมสกิลลงแถบเอง ผู้เล่นลากไอคอนจากหน้าต่างสกิลลงช่องเอง (ยาที่วางไว้อยู่ต่อ)
+   * ตัว ?archer=1 ยังเติมเองด้วย syncArcher แบบเดิม (ไม่ผ่าน setJob)
    * คืน true เมื่อเปลี่ยนแถบ
    */
   setJob(job: HotbarJob | undefined): boolean {
@@ -206,8 +192,10 @@ export class HotbarItems {
   }
 
   // Only auto-fill once per unlock. Keep moved/removed skills and never replace a potion.
+  // (G5.92 เจ้าของสั่ง 25 ธ.ค. 2026) Archer จากการเปลี่ยนอาชีพ (setJob) ไม่ได้สกิลลงแถบเอง ผู้เล่นลากจากหน้าต่างสกิลเอง
+  // เติมเองเฉพาะตัวลองชุด ?archer=1 แบบเดิม
   syncArcher(ranks:Readonly<Record<string,number>>) {
-    if (!this.archer || !ranks[VOLLEY.id]) return;
+    if (!this.archer || this.job === "archer" || !ranks[VOLLEY.id]) return;
     let changed = false;
     // Learnable skills now outnumber the eight slots. Try the key beside Seed first.
     const preferred = [VOLLEY,PIERCE,WING,TEMPEST,BRAND,RAIN,BURST,SEED,THORNS,ROOTS];
@@ -225,26 +213,12 @@ export class HotbarItems {
     if (changed) this.save();
   }
   /**
-   * (G5.79 แชมป์ 23 ธ.ค.) Mage ที่เปลี่ยนอาชีพจาก Novice (setJob("mage")): สกิลที่เรียนแล้ววางเองครั้งเดียวในช่องว่าง แบบ syncArcher
-   * Mage ใหม่มี Fire Ball I ระดับ 1 (startRank) จากเซิร์ฟเวอร์ = ช่อง 1 · เรียนสกิลใหม่ทีหลัง = ลงช่องว่างถัดไปตอน growth ครั้งต่อไป
-   * ไม่ทับยาหรือสกิลที่วางไว้ · สกิลที่เคยลงแล้ว (introduced จำในที่เก็บ) ไม่ใส่กลับแม้ผู้เล่นเอาออกหรือโหลดหน้าใหม่
-   * ช่องเต็ม = หยุดเงียบ ๆ สกิลนั้นนับว่าแนะนำแล้ว (ไม่โผล่ทีหลังตอนช่องว่าง ผู้เล่นลากจากหน้าต่างสกิลเอง)
-   * ตัว ?mage=1, Archer, Warrior, Novice ไม่เปลี่ยน · คืน true เมื่อแถบหรือความจำเปลี่ยน
+   * (G5.79 แชมป์ 23 ธ.ค.) เดิม: Mage ที่เปลี่ยนอาชีพจาก Novice (setJob("mage")) ได้สกิลที่เรียนแล้ววางเองครั้งเดียวในช่องว่าง
    */
-  syncMage(ranks: Readonly<Record<string, number>>): boolean {
-    if (this.job !== "mage") return false;
-    let changed = false;
-    for (const id of MAGE_FILL_ORDER) {
-      if (!((ranks[id] ?? 0) > 0) || this.introduced.has(id)) continue;
-      if (!this.keyOfSkill(id)) {
-        const k = MAGE_FILL_KEYS.find((key) => !this.slots[key]);
-        if (k) this.slots[k] = { kind: "skill", id };
-      }
-      this.introduced.add(id);
-      changed = true;
-    }
-    if (changed) this.save();
-    return changed;
+  // (G5.92 เจ้าของสั่ง 25 ธ.ค. 2026) ยกเลิกการวางเอง: สกิลอาชีพเริ่มที่ 0 ผู้เล่นลงแต้มแล้วลากไอคอนลงช่อง 1–8 เอง
+  // คงชื่อเมธอดไว้ให้ฉากที่เรียกอยู่ · ไม่เปลี่ยนแถบ ไม่เปลี่ยนความจำ (introduced เดิมยังอ่านได้) · คืน false เสมอ
+  syncMage(_ranks: Readonly<Record<string, number>>): boolean {
+    return false;
   }
 
   /**
@@ -252,7 +226,7 @@ export class HotbarItems {
    * tree = growth.skillTree จากเซิร์ฟเวอร์ (ไม่มี = ผังเดิม Warrior) · แถบอาชีพ Archer/Mage (setJob) ตัวลองชุด ผัง archer/mage ไม่เปลี่ยน
    * ผัง Novice: ดาบกวาด → ฟันฉับ กระแทกโล่ → โล่ผลัก ในช่องเดิม · สกิล Warrior อื่นใช้ไม่ได้ (class-locked) เอาออก
    *   ยังไม่มีฟันฉับบนแถบ = ฟันฉับลงช่องแรกที่เพิ่งว่าง (Novice เก่าที่สกิล Warrior ค้างในช่องได้ฟันฉับแทน)
-   * ผัง Warrior กลับกัน: ฟันฉับ → ดาบกวาด โล่ผลัก → กระแทกโล่ · พักหายใจลึกเอาออก · ยังไม่มีดาบกวาด = ลงช่องแรกที่เพิ่งว่าง
+   * ผัง Warrior: (G5.92) สกิล Novice ทุกท่าออกจากแถบ ช่องว่างไว้ ไม่แปลงเป็นสกิล Warrior และไม่วางดาบกวาดให้ (เดิมแปลงกลับกัน)
    * ไม่ดู keepSkills (เกมเปลี่ยนให้ ไม่ใช่ผู้เล่นลากออก) · ไม่แตะยา · คืน true เมื่อแถบเปลี่ยน (บันทึกแล้ว)
    * (G2.13 หัวหน้าสั่ง) แถบเก็บต่อเบราว์เซอร์ ไม่ใช่ต่อตัวละคร: Warrior กับ Novice ในเบราว์เซอร์เดียวเคยลบสกิลของกันจนเหลือแค่คู่ที่แปลงได้
    *   ก่อนเอาสกิลของผังที่ออกไปออก: จำช่องสกิลของผังนั้นไว้ (HOTBAR_TREE_KEY ต่อผัง) · กลับเข้าผังเดิม: คืนสกิลที่จำไว้
@@ -265,9 +239,11 @@ export class HotbarItems {
     if (this.job || this.rangedSlot || this.archer) return false;
     const novice = tree === "novice";
     if (!novice && tree !== undefined && tree !== "warrior") return false;
-    const swap = novice ? NOVICE_OF_WARRIOR : WARRIOR_OF_NOVICE;
+    // (G5.92 เจ้าของสั่ง 25 ธ.ค. 2026) เข้าผัง Warrior: สกิล Novice ออกจากแถบ ไม่แปลงเป็นสกิล Warrior และไม่วางดาบกวาดให้
+    // (สกิลอาชีพเริ่มที่ 0 ผู้เล่นลงแต้มแล้วลากเอง) · กลับเข้าผัง Novice ยังแปลงเป็นฟันฉับ โล่ผลักแบบเดิม
+    const swap: Readonly<Record<string, string>> = novice ? NOVICE_OF_WARRIOR : {};
     const foreign = (id: string) => (novice ? SKILL_BY_ID.has(id) : NOVICE_SKILL_BOOK.has(id));
-    const main = novice ? NOVICE_SLASH : WARRIOR_SKILL1.moveId;
+    const main = NOVICE_SLASH;
     const back = novice ? "novice" : "warrior";
     const other = novice ? "warrior" : "novice";
     const leaving: Partial<Record<HotbarKey, string>> = {};
@@ -302,7 +278,7 @@ export class HotbarItems {
       this.writeTree(back, {});
     }
     const empty = freed.find((k) => !this.slots[k]);
-    if (empty && !this.keyOfSkill(main)) this.slots[empty] = { kind: "skill", id: main };
+    if (novice && empty && !this.keyOfSkill(main)) this.slots[empty] = { kind: "skill", id: main };
     if (JSON.stringify(this.slots) === before) return false;
     this.save();
     return true;

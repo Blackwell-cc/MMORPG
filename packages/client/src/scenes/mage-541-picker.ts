@@ -78,6 +78,8 @@ export function mage541Picker(options:{
   /** (G4.8) ปุ่มรีเซ็ตแต้มที่หัวหน้าต่าง (แทน "ดูแผน" และปุ่ม "รีแต้ม" เดิมของเซิร์ฟเวอร์ทดสอบ) */
   resetSkills:()=>boolean;
   resetInfo:()=>Omit<ResetState,"refund"|"needsTicket">;
+  /** (G5.92) ร่ายจากหน้าต่างได้ไหม · ในเมือง = false: ลงแต้มและลากไปแถบลัดได้ แต่ไม่มีปุ่มร่ายเวท */
+  canCast?:boolean;
 }) {
   ensureD2Style();
   ensureStyle();
@@ -95,6 +97,7 @@ export function mage541Picker(options:{
   cast.type="button";
   place(cast,21,435,138,28);
   cast.textContent="ร่ายเวท";
+  cast.hidden=options.canCast===false;
   place(ui.dt.status,166,435,280,28);
   place(ui.dt.line,88,16,92,22);
   place(ui.dt.kind,182,16,53,22);
@@ -214,7 +217,8 @@ export function mage541Picker(options:{
     const need=parent(s);
     const requirement=el("span",`mage-requirement ${unlocked(s)?"met":""}`,dt.chain);
     requirement.textContent=need ? `${unlocked(s)?"✓":"🔒"} ${need.name} Lv. ${s.needs!.rank} · มี Lv. ${level(need)}` :
-      s.startRank ? `✓ เริ่มต้นที่ Lv. ${s.startRank} ฟรี` : "✓ เรียนได้เมื่อมีแต้ม";
+      // (G5.92) ทุกท่าเริ่มที่ 0 ไม่มีระดับฟรี
+      "✓ ไม่มีเงื่อนไข · ลงแต้มเรียนได้เลย";
     dt.btnMain.textContent=r>=s.maxRank?"ระดับสูงสุด":!unlocked(s)?"ยังไม่ครบเงื่อนไข":spent()>=points?"แต้มสกิลหมด":`+ วางแต้ม Lv. ${next}`;
     dt.btnCost.textContent="ใช้ 1 แต้ม";
     dt.btn.disabled=pending || r>=s.maxRank || !unlocked(s) || spent()>=points;

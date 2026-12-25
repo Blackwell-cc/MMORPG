@@ -45,9 +45,20 @@ export const STARTER_ARMS_REWARD = "starter-kit:novice-arms:v1";
 export const CLASS_ARM_REWARD = "starter-kit:class-arm:v1";
 /** (G7.116) Receipt of the one-time starter potions. */
 export const STARTER_POTIONS_REWARD = "starter-kit:potions:v1";
-import { CLASS_ARMS, ITEM, ITEM_TYPES, STARTER_ARMS, STARTER_POTIONS } from "@upclass/shared/data/items.ts";
+/** (G7.120) Receipt of the class kit (weapon, off-hand, hat, shirt, pants) worn at the class change, once per character. */
+export const CLASS_KIT_REWARD = "starter-kit:class-kit:v1";
+/**
+ * (G5.92) Receipt: this character's first-class skills start from 0. Written at the class change, or once at login
+ * for a character that changed class before G5.92, in the same transaction that moves its old free ranks into skill_ranks.
+ */
+export const CLASS_SKILLS_REWARD = "class-skills:from-zero:v1";
+/** (G7.120) ชิ้นของชุดอาชีพ: ช่อง ชนิด และแถวที่สวมช่องนั้นอยู่ · bag = ช่องกระเป๋าที่ต้องว่าง (ของเดิมที่ถอด) */
+type ClassKitPlan = { pieces: { slot: EquipSlot; id: string; worn: Row | undefined }[]; bag: number };
+import { CLASS_ARMS, CLASS_KITS, ITEM, ITEM_TYPES, STARTER_ARMS, STARTER_POTIONS } from "@upclass/shared/data/items.ts";
 import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
-import { STAT_IDS } from "@upclass/shared/data/growth.ts";
+import { FREE_RANKS_BEFORE_G592, SKILL_BY_ID, STAT_IDS } from "@upclass/shared/data/growth.ts";
+import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
+import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 import { FIRST_CLASSES, NOVICE } from "@upclass/shared/data/novice.ts";
 import type { FirstClassCommit, FirstClassOutcome, SkillResetCommit, SkillResetOutcome } from "./types.ts";
 import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/growth.ts";
@@ -264,6 +275,7 @@ class SqliteSaveBackend implements SaveBackend {
       }
       // (G7.98 Codex) old starter shirt/pants go to the archive first, then (G7.105) starter arms.
       if(found)this.#archiveStarter(playerId,now);
+      if(found)this.#classSkillsFromZero(playerId,now);
       if(noviceModeOn()){
         this.#starterArms(playerId,now);
         const job=this.#q.jobOf.get(playerId);
@@ -338,6 +350,43 @@ class SqliteSaveBackend implements SaveBackend {
     if(!Number(this.#q.insertReward.run(playerId,CLASS_ARM_REWARD,0,now).changes))return;
     if(held)this.#q.insertStack.run(randomUUID(),playerId,id,1,now,null);
     else this.#q.insertEquipped.run(playerId,"right-hand",randomUUID(),id,0,now,now,null);
+  }
+
+  // (G5.92 เจ้าของสั่ง 25 ธ.ค. 2026) สกิลอาชีพแรกเริ่มที่ 0 แทนระดับฟรี (startRank เดิมอยู่ใน FREE_RANKS_BEFORE_G592)
+  // ตัวที่เปลี่ยนอาชีพก่อนรุ่นนี้: ระดับฟรีเดิมย้ายเข้า skill_ranks ครั้งเดียว ในรายการเดียวกับการเข้าเกมและใบรับ
+  // ระดับจริงจึงเท่าเดิมทุกท่า เงื่อนไขท่าก่อนหน้ายังครบ แต้มคงเหลือไม่ลด (แต้มตั้งต้น 5 ของผังมาแทนระดับที่ย้าย)
+  // ตัวที่เปลี่ยนอาชีพจากรุ่นนี้ได้ใบรับตอนเปลี่ยน จึงไม่ถูกแปลง · Novice ไม่มีแถว ไม่ได้ใบรับ · ไม่ขึ้นรุ่นเซฟ
+  #classSkillsFromZero(playerId:string,now:number):void{
+    const job=this.#q.jobOf.get(playerId);
+    const jobId=job?str(job,"job_id"):"";
+    if(!Object.hasOwn(FREE_RANKS_BEFORE_G592,jobId))return;
+    if(!Number(this.#q.insertReward.run(playerId,CLASS_SKILLS_REWARD,0,now).changes))return;
+    const learned=new Map(this.#q.skillsOf.all(playerId).map(s=>[str(s,"skill_id"),int(s,"learned")]));
+    for(const [skillId,rank]of Object.entries(FREE_RANKS_BEFORE_G592[jobId]!)){
+      const max=(SKILL_BY_ID.get(skillId)??ARCHER_SKILL_BOOK.get(skillId)??MAGE_SKILL_BOOK.get(skillId))?.maxRank??rank;
+      this.#q.upsertSkill.run(playerId,skillId,Math.min(max,(learned.get(skillId)??0)+rank),now);
+    }
+  }
+
+  /**
+   * (G7.120 เจ้าของสั่ง 25 ธ.ค. 2026) แผนชุดอาชีพ (CLASS_KITS) ตอนเปลี่ยนอาชีพ · ได้ไปแล้ว (มีใบรับ) หรืออาชีพไม่มีชุด = undefined
+   * ทุกชิ้นสวมให้ทันที · ของที่สวมช่องนั้นอยู่ถอดเข้ากระเป๋าพร้อมตัวตนเดิม (ตีบวก ล็อก ออปชัน) · bag = ช่องกระเป๋าที่ต้องว่าง
+   */
+  #classKitPlan(playerId:string,jobId:string):ClassKitPlan|undefined{
+    const kit=Object.hasOwn(CLASS_KITS,jobId)?CLASS_KITS[jobId]:undefined;
+    if(!kit||this.#db.prepare("SELECT 1 FROM applied_rewards WHERE player_id=? AND reward_id=?").get(playerId,CLASS_KIT_REWARD))return undefined;
+    const pieces=kit.map(([slot,id])=>({slot,id,worn:this.#q.equippedAt.get(playerId,slot)}));
+    return {pieces,bag:pieces.filter(p=>p.worn).length};
+  }
+
+  /** (G7.120) ให้และสวมชุดตามแผน ในรายการของการเปลี่ยนอาชีพ · ใบรับอาวุธเดี่ยว G7.106 ด้วย ตอนเข้าเกม (และรุ่นก่อนหน้า) จึงไม่ให้ธนูหรือคทาซ้ำ */
+  #giveClassKit(playerId:string,plan:ClassKitPlan,now:number):void{
+    if(!Number(this.#q.insertReward.run(playerId,CLASS_KIT_REWARD,0,now).changes))throw new Error("Class kit already given");
+    this.#q.insertReward.run(playerId,CLASS_ARM_REWARD,0,now);
+    for(const p of plan.pieces){
+      if(p.worn)this.#unequipRow(playerId,p.slot,p.worn);
+      this.#q.insertEquipped.run(playerId,p.slot,randomUUID(),p.id,0,now,now,null);
+    }
   }
 
   /** (G7.107) Starter sword and shield worn in a hand that the class `jobId` cannot hold. Warrior keeps both. */
@@ -1221,17 +1270,24 @@ class SqliteSaveBackend implements SaveBackend {
       if(before.jobId===input.jobId)return{ok:true,repeated:true,growth:before};
       if(before.jobId!=="hunter-trainee"&&before.jobId!=="novice")return{ok:false,reason:"not-next",growth:before};
       if(int(current,"level")<NOVICE.changeLevel)return{ok:false,reason:"not-ready",growth:before};
-      // (G7.107) Starter arms the new class cannot hold leave the hands with the change, or the change waits for bag room.
-      const stow=this.#starterArmsToStow(input.playerId,input.jobId);
-      if(stow.length&&int(this.#q.countStacks.get(input.playerId)!,"n")+stow.length>BAG_MAX_STACKS)return{ok:false,reason:"bag-full",growth:before};
+      // (G7.120) ชุดอาชีพสวมให้ทันที ของเดิมเข้ากระเป๋า · ได้ชุดไปแล้ว: (G7.107) ดาบโล่เริ่มต้นที่อาชีพใหม่ถือไม่ได้เข้ากระเป๋าแบบเดิม
+      // กระเป๋าไม่พอ = ไม่เปลี่ยนอะไรเลย บอกจำนวนช่องที่ต้องว่างและที่ว่างอยู่
+      const kit=this.#classKitPlan(input.playerId,input.jobId);
+      const stow=kit?[]:this.#starterArmsToStow(input.playerId,input.jobId);
+      const bagNeed=kit?kit.bag:stow.length;
+      const bagFree=Math.max(0,BAG_MAX_STACKS-int(this.#q.countStacks.get(input.playerId)!,"n"));
+      if(bagNeed>bagFree)return{ok:false,reason:"bag-full",bagNeed,bagFree,growth:before};
       const changed=this.#db.prepare("UPDATE players SET job_id=?,job_level=1,job_exp=0,updated_at=? WHERE player_id=? AND level>=? AND job_id IN ('hunter-trainee','novice')")
         .run(input.jobId,Date.now(),input.playerId,NOVICE.changeLevel);
       if(Number(changed.changes)!==1)throw new Error("Class compare-and-set failed");
+      const now=Date.now();
       for(const [slot,row]of stow)this.#unequipRow(input.playerId,slot,row);
       // (G5.81 แชมป์ ทีม H) แต้มที่ลงตอนเป็น Novice หายไปกับผัง Novice (รวมแต้ม Warrior ที่ลงก่อน G5.81 ซึ่งผัง Novice คืนให้แล้ว)
-      // อาชีพใหม่เริ่มที่ Job 1 แต้ม 0 แล้วได้แต้มตาม Job Lv เท่าวันนี้พอดี
+      // (G5.92) อาชีพใหม่เริ่มที่ Job 1 ทุกท่าระดับ 0 แต้มตั้งต้น 5 · ใบรับบอกว่าเริ่ม 0 แล้ว ตอนเข้าเกมจึงไม่แปลงระดับฟรีเดิม
       this.#db.prepare("DELETE FROM skill_ranks WHERE player_id=?").run(input.playerId);
-      this.#classArm(input.playerId,input.jobId,Date.now());
+      this.#q.insertReward.run(input.playerId,CLASS_SKILLS_REWARD,0,now);
+      if(kit)this.#giveClassKit(input.playerId,kit,now);
+      else this.#classArm(input.playerId,input.jobId,now);
       return{ok:true,repeated:false,growth:load()};
     });
   }

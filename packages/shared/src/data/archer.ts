@@ -16,7 +16,7 @@ export const ARCHER_BASIC = {
 // G5.34 • Wind volley. One MP payment and three separate release beats per cast.
 export const VOLLEY = {
   id: "archer.volley", codexId: "volley", name: "สามศรไล่เงา", kind: "active",
-  startRank: 1, maxRank: 10, needs: null, mpCost: 6, inGame: true,
+  startRank: 0, maxRank: 10, needs: null, mpCost: 6, inGame: true,
 } as const satisfies SkillDef;
 // G5.34 • One cast, one straight wind arrow. Only the acquisition uses the lock range.
 export const PIERCE = {
@@ -61,7 +61,7 @@ export const tempestDamage = (rank:number, index:number) =>
 // G5-c49 • Detonate once at contact. Count the primary in the explosion cap.
 export const BRAND = {
   id:"archer.brand", codexId:"brand", name:"ศรตีตรา", kind:"active",
-  startRank:1, maxRank:10, needs:null, mpCost:14, inGame:true,
+  startRank:0, maxRank:10, needs:null, mpCost:14, inGame:true,
 } as const satisfies SkillDef;
 export const ARCHER_BRAND = {
   ...ARCHER_BASIC, moveId:BRAND.id, name:BRAND.name, durationMs:600, cooldownMs:2000,
@@ -110,7 +110,7 @@ export const burstPercent = (rank:number) => rank > 0 ? 20 + 15 * Math.min(rank,
 // G5.63 • Base skill in the plant branch. Each shooter can refresh one seed per victim.
 export const SEED = {
   id:"archer.seed", codexId:"seed", name:"ศรฝังเมล็ด", kind:"active",
-  startRank:1, maxRank:10, needs:null, mpCost:6, inGame:true,
+  startRank:0, maxRank:10, needs:null, mpCost:6, inGame:true,
 } as const satisfies SkillDef;
 export const ARCHER_SEED = {
   ...ARCHER_BRAND, moveId:SEED.id, name:SEED.name, cooldownMs:0,

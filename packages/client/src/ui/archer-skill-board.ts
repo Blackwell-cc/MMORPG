@@ -468,7 +468,7 @@ export class ArcherSkillBoard {
 
     ui.titleNeeds.textContent = "เงื่อนไขการเรียน" + (needs.length > 1 ? " · ต้องครบทั้งสองข้อ" : "");
     dt.chain.replaceChildren();
-    if (!needs.length) el("span", "skw-chain-item done", dt.chain).textContent = closed ? "ท่านี้เปิดให้ลองในผังเท่านั้น" : "✓ เริ่มต้นที่ Lv. 1 ฟรี";
+    if (!needs.length) el("span", "skw-chain-item done", dt.chain).textContent = closed ? "ท่านี้เปิดให้ลองในผังเท่านั้น" : "✓ ไม่มีเงื่อนไข · ลงแต้มเรียนได้เลย"; // (G5.92) ไม่มีระดับฟรีแล้ว
     for (const need of needs) {
       const group = el("div", "skw-chain-item " + (need.met ? "done" : ""), dt.chain);
       const single = need.candidates.length === 1;

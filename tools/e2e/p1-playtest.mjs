@@ -2,7 +2,7 @@
 //   node --import tsx tools/e2e/test-server.mts --port 2735 --save <ไฟล์ทิ้งได้> --playtest
 //   node tools/e2e/p1-playtest.mjs --client http://localhost:5231 --port 2735 --out <โฟลเดอร์>
 // Chrome ไม่มีหน้าจอ 1 ตัว เงียบ (--mute-audio และ ?mute=1) · ตัวละครใหม่ทุกรอบ (slot ไม่ซ้ำ)
-// p1. Warrior ใหม่: Job Lv 10 แต้มสกิล 9 ของตั้งต้นครบ (ยา HP เล็ก 20 กลาง 10 ยา MP กลาง 10 เหรียญ 1000 ชุดนักเดินทาง 4 ชิ้น)
+// p1. Warrior ใหม่: Job Lv 10 แต้มสกิล 14 (G5.92: 5 ตอนได้อาชีพ + 9 ตาม Job Lv) ของตั้งต้นครบ (ยา HP เล็ก 20 กลาง 10 ยา MP กลาง 10 เหรียญ 1000 ชุดนักเดินทาง 4 ชิ้น)
 // p2. รีโหลด: ของไม่เพิ่ม (ได้ครั้งเดียว) Job Lv เดิม
 // p3. Warrior ลงแต้ม 5 ท่า (แทง กระแทกโล่ ผ่าหนัก ตั้งโล่ คำราม) ระดับ 1 เซิร์ฟเวอร์ยืนยัน
 // p4. Archer ใหม่: Job Lv 10 ของครบ · เรียนศรผ่าแนว · AUTO ติ๊กแค่ศรผ่าแนว → ยิงศรผ่าแนวจริง ไม่ใช้ท่าที่ไม่ได้ติ๊ก
@@ -364,7 +364,7 @@ try {
   // p1–p3 Warrior
   await enter("w", EXTRA);
   const w1 = await status();
-  check("p1. Warrior ใหม่ได้ Job Lv 10 แต้มสกิล 9 และของตั้งต้นครบ", w1.jobLevel === 10 && w1.skillPoints === 9 && startMatches(w1.bag), w1);
+  check("p1. Warrior ใหม่ได้ Job Lv 10 แต้มสกิล 14 และของตั้งต้นครบ", w1.jobLevel === 10 && w1.skillPoints === 14 && startMatches(w1.bag), w1);
   await shot("p1-warrior");
   if (QUICK) {
     check("p8. ไม่มี error ในหน้าเกม", errors.length === 0, errors.slice(0, 5));
@@ -376,7 +376,7 @@ try {
   await sleep(2500);
   const w2 = await status();
   check("p2. รีโหลดแล้วของไม่เพิ่ม Job Lv เดิม (ได้ครั้งเดียว)", w2.jobLevel === 10 && startMatches(w2.bag), w2.bag);
-  // ผ่าหนักต้องมี warrior.skill1 ระดับ 3 ก่อน (ต้นไม้สกิลวันนี้) · รวม 4 แต้มตาม playtestSkillPointsNeeded
+  // ผ่าหนักต้องมี warrior.skill1 ระดับ 3 ก่อน (ต้นไม้สกิลวันนี้) · รวม 8 แต้มตาม playtestSkillPointsNeeded (G5.92 เริ่ม 0)
   const wl = await learn({ "warrior.skill1": 3, "warrior.thrust": 1, "warrior.bash": 1, "warrior.cleave": 1, "warrior.guard": 1, "warrior.rally": 1 });
   await sleep(800);
   const w3 = await status();

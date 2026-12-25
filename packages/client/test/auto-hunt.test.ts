@@ -74,12 +74,14 @@ test("G12.14 Archer hunts with every ticked, learned attack on its bar: cooldown
   assert.deepEqual(ARCHER_HUNT_SKILLS,["archer.tempest","archer.thorns","archer.brand","archer.rain","archer.pierce","archer.seed","archer.volley"]);
   const bar={"1":{kind:"skill",id:"archer.volley"},"2":{kind:"skill",id:"archer.pierce"},"3":{kind:"skill",id:"archer.wing"},
     "5":{kind:"skill",id:"archer.brand"},"8":{kind:"skill",id:"archer.seed"}} as const;
-  // volley, brand and seed start learned (rank 1); pierce needs a rank from the server; the wing buff never hunts
-  assert.deepEqual(huntingSkills(c,bar,{},true),["archer.brand","archer.seed","archer.volley"]);
-  assert.deepEqual(huntingSkills(c,bar,{"archer.pierce":2,"archer.wing":1},true),["archer.brand","archer.pierce","archer.seed","archer.volley"]);
-  assert.deepEqual(huntingSkills(c,bar,{},true,"archer.seed"),["archer.brand","archer.volley","archer.seed"], "the no-cooldown shot fired last goes behind the other");
-  assert.deepEqual(huntingSkills(c,bar,{},true,"archer.brand"),["archer.brand","archer.seed","archer.volley"], "cooldown skills keep their order");
-  assert.deepEqual(huntingSkills({...c,skills:["archer.volley"]},bar,{"archer.pierce":2},true),["archer.volley"], "unticked = not used");
+  // (G5.92) every Archer skill starts at 0: only ranks from the server hunt (basic shots still do); the wing buff never hunts
+  assert.deepEqual(huntingSkills(c,bar,{},true),[]);
+  const L={"archer.volley":1,"archer.brand":1,"archer.seed":1};
+  assert.deepEqual(huntingSkills(c,bar,L,true),["archer.brand","archer.seed","archer.volley"]);
+  assert.deepEqual(huntingSkills(c,bar,{...L,"archer.pierce":2,"archer.wing":1},true),["archer.brand","archer.pierce","archer.seed","archer.volley"]);
+  assert.deepEqual(huntingSkills(c,bar,L,true,"archer.seed"),["archer.brand","archer.volley","archer.seed"], "the no-cooldown shot fired last goes behind the other");
+  assert.deepEqual(huntingSkills(c,bar,L,true,"archer.brand"),["archer.brand","archer.seed","archer.volley"], "cooldown skills keep their order");
+  assert.deepEqual(huntingSkills({...c,skills:["archer.volley"]},bar,{...L,"archer.pierce":2},true),["archer.volley"], "unticked = not used");
   assert.deepEqual(huntingSkills(c,{},{"archer.pierce":2},true),[], "not on the bar = not used, like Warrior and Mage");
   assert.equal(canHunt({...c,basic:false},["archer.volley"]),undefined);
 });
@@ -121,9 +123,10 @@ test("(G2.12) AUTO save v6: Novice ล่าด้วยฟันฉับ · �
 test("Mage hunts with the attack spells on the bar, never the buffs or passives",()=>{
   const c=autoChoice(null);
   const bar={"1":{kind:"skill",id:"mage541.fire.1"},"2":{kind:"skill",id:"mage541.shield"},"3":{kind:"skill",id:"mage541.ice.1"},"4":{kind:"skill",id:"mage541.mana"}} as const;
-  // fire I starts learned; ice I needs a rank; the shield buff and mana passive are never hunting skills
-  assert.deepEqual(huntingSkills(c,bar,{}),["mage541.fire.1"]);
-  assert.deepEqual(huntingSkills(c,bar,{"mage541.ice.1":3,"mage541.shield":5,"mage541.mana":5}),["mage541.fire.1","mage541.ice.1"]);
+  // (G5.92) fire I starts at 0 like the rest; the shield buff and mana passive are never hunting skills
+  assert.deepEqual(huntingSkills(c,bar,{}),[]);
+  assert.deepEqual(huntingSkills(c,bar,{"mage541.fire.1":1}),["mage541.fire.1"]);
+  assert.deepEqual(huntingSkills(c,bar,{"mage541.fire.1":1,"mage541.ice.1":3,"mage541.shield":5,"mage541.mana":5}),["mage541.fire.1","mage541.ice.1"]);
   assert.equal(isHuntSkill("mage541.shield"),false);
   assert.equal(isHuntSkill("mage541.slow"),false);
   assert.equal(isHuntSkill("mage541.fire.advanced"),true);

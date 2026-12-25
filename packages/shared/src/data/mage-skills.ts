@@ -24,7 +24,8 @@ export const MAGE_SKILLS: readonly MageSkill[] = [
   ...elements.flatMap(([element,name,,detail])=>["I","II","III"].map((stage,index)=>entry(
     `mage541.${element}.${index+1}`,`${name} ${stage}`,1,[5,4,1][index]!,detail,"active",
     index>0 ? {skillId:`mage541.${element}.${index}`,rank:index===1?5:4} : null,
-    element==="fire" && index===0 ? 1 : 0,
+    // (G5.92) Fire Ball I เคยได้ระดับ 1 ฟรี · ตอนนี้ทุกท่าเริ่ม 0 แล้วลงแต้มเอง
+    0,
   ))),
   entry("mage541.mana","Mana Regen",1,10,"เพิ่มมานาสูงสุดและอัตราฟื้นฟูต่อระดับ","passive"),
   entry("mage541.mastery","MATK Mastery",1,10,"เพิ่มความแรงเวทต่อระดับ","passive"),

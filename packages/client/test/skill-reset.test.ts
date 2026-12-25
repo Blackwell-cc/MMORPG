@@ -18,7 +18,7 @@ test("แต้มที่ได้คืน = ระดับที่เก�
   assert.equal(refundPoints({ "novice.slash": 3, "novice.calm": 2 }, NOVICE_SKILLS), 4);
   assert.equal(refundPoints({ "novice.slash": 1 }, NOVICE_SKILLS), 0);
   assert.equal(refundPoints(undefined, NOVICE_SKILLS), 0);
-  assert.equal(refundPoints({ "warrior.skill1": 4, "warrior.cleave": 1 }, SKILLS), 3, "ดาบกวาดเริ่ม 2");
+  assert.equal(refundPoints({ "warrior.skill1": 4, "warrior.cleave": 1 }, SKILLS), 5, "(G5.92) ดาบกวาดเริ่ม 0 คืนทุกระดับ");
 });
 
 test("ก่อนกด: ฟรีถึงเลเวล 30 · เลยแล้วต้องมีตั๋ว · ไม่มีแต้มลงไว้หรือรอผลอยู่ = กดไม่ได้", () => {

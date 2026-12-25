@@ -1,0 +1,170 @@
+// (G5.92 + G7.120 แชมป์ ทีม H 26 ธ.ค. 2026 เจ้าของสั่ง) เปลี่ยนอาชีพแล้ว: สกิลอาชีพเริ่ม 0 ได้ 5 แต้ม และได้ชุดอาชีพสวมทันที
+// - ชุด (CLASS_KITS) สวมทั้ง 5 ช่อง ของเดิมเข้ากระเป๋าพร้อมตัวตนเดิม (ล็อก) · ส่งซ้ำ/เปิดเซฟใหม่ไม่ได้ของซ้ำ
+// - กระเป๋าไม่พอ = bag-full บอกช่องที่ต้องว่างและที่ว่าง ไม่เปลี่ยนอะไรเลย
+// - ตัวที่เปลี่ยนอาชีพก่อนรุ่นนี้: ระดับฟรีเดิมย้ายเข้า skill_ranks ครั้งเดียวตอนเข้าเกม ระดับและแต้มคงเหลือเท่าเดิม
+import { test, afterEach } from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { CLASS_KITS, ITEM } from "@upclass/shared/data/items.ts";
+import { allowsEquipment, equipmentOf } from "@upclass/shared/data/equipment.ts";
+import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
+import { FREE_RANKS_BEFORE_G592, GROWTH, SKILLS } from "@upclass/shared/data/growth.ts";
+import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
+import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
+import { itemOrigins } from "@upclass/shared/data/item-origins.ts";
+import { skillPointsEarned } from "@upclass/shared/rules/growth.ts";
+import type { FirstClass } from "@upclass/shared/data/novice.ts";
+import { setNoviceMode } from "../../src/growth/novice-mode.ts";
+import { GrowthSeat } from "../../src/growth/room-growth.ts";
+import { CLASS_ARM_REWARD, CLASS_KIT_REWARD, CLASS_SKILLS_REWARD } from "../../src/persistence/sqlite-backend.ts";
+import type { DurableServices } from "../../src/persistence/index.ts";
+import { tempSaves } from "./temp-save.ts";
+
+afterEach(() => setNoviceMode(false));
+type S = DurableServices;
+
+function sql<T>(file: string, fn: (db: DatabaseSync) => T): T {
+  const db = new DatabaseSync(file);
+  try { return fn(db); } finally { db.close(); }
+}
+const receipt = (file: string, id: string, reward: string) =>
+  sql(file, (db) => Number((db.prepare("SELECT COUNT(*) AS n FROM applied_rewards WHERE player_id=? AND reward_id=?").get(id, reward) as { n: number }).n));
+const worn = async (s: S, id: string) => Object.fromEntries((await s.save.getEquipped(id)).map((x) => [x.slot, x.itemTypeId]));
+const bagIds = async (s: S, id: string) => (await s.save.getInventory(id)).map((x) => x.itemTypeId).sort();
+async function give(s: S, playerId: string, itemTypeId: string, requestId: string) {
+  await s.save.commitBuy({ requestId, playerId, npcId: "qa", itemTypeId, qty: 1, unitPrice: 0, bagRules: { maxBagStacks: 999, maxStackQty: 1, stackable: false } });
+  return (await s.save.getInventory(playerId)).filter((x) => x.itemTypeId === itemTypeId).at(-1)!.stackId;
+}
+async function novice10(s: S, key: string) {
+  const { playerId } = await s.save.loadOrCreatePlayer(key, "Ten");
+  await s.save.applyKillReward({ rewardId: "to10-" + key, playerId, expGained: 4240, newLevel: 10, newExp: 0, newJobLevel: 5, newJobExp: 0, rewardJobId: "hunter-trainee" });
+  return playerId;
+}
+
+test("G7.120 ชุดอาชีพ: ทุกชิ้นมีจริง ช่องตรง อาชีพนั้นสวมได้ที่ Lv 10 และบอกที่มาว่าได้จากการเปลี่ยนอาชีพ", () => {
+  for (const [job, kit] of Object.entries(CLASS_KITS)) {
+    assert.deepEqual(kit.map(([slot]) => slot).sort(), ["body", "head", "left-hand", "legs", "right-hand"], job);
+    for (const [slot, id] of kit) {
+      const def = equipmentOf(id);
+      assert.ok(def, `${job} ${id} ไม่ใช่อุปกรณ์`);
+      assert.equal(def.slot, slot, `${job} ${id}`);
+      assert.ok(def.minLevel <= 10, `${job} ${id} Lv ${def.minLevel}`);
+      assert.ok(allowsEquipment(def, job as FirstClass), `${job} สวม ${id} ไม่ได้`);
+      assert.ok(itemOrigins(id).some((o) => o.kind === "class-change"), `${id} ไม่บอกว่าได้จากการเปลี่ยนอาชีพ`);
+    }
+  }
+});
+
+for (const job of ["warrior", "archer", "mage"] as const) {
+  test(`G7.120 + G5.92 ${job}: สวมชุดทันที ของเดิมเข้ากระเป๋า สกิลเริ่ม 0 ส่งซ้ำและเปิดเซฟใหม่ไม่ได้ของซ้ำ`, async (t) => {
+    setNoviceMode(true);
+    const saves = tempSaves(t);
+    let s = saves.open();
+    const playerId = await novice10(s, "kit-" + job);
+    // หมวกที่ล็อกไว้ต้องเข้ากระเป๋าพร้อมตัวตนเดิม
+    const cap = await give(s, playerId, ITEM.leatherCap, "cap");
+    await s.save.commitEquip({ requestId: "wear-cap", playerId, stackId: cap, judge: () => "head", maxBagStacks: 999 });
+    sql(saves.file, (db) => db.prepare("UPDATE equipped_items SET locked=1 WHERE player_id=? AND slot='head'").run(playerId));
+    const before = await worn(s, playerId);
+    const bagBefore = await bagIds(s, playerId);
+
+    const out = await s.save.changeFirstClass!({ playerId, jobId: job, level: 10 });
+    assert.equal(out.ok, true);
+    assert.deepEqual(out.growth.record.skillsLearned, {}, "สกิลเริ่ม 0 ไม่มีแถว");
+    const kit = Object.fromEntries(CLASS_KITS[job]!);
+    assert.deepEqual(await worn(s, playerId), kit, "สวมชุดครบ 5 ช่อง");
+    assert.deepEqual(await bagIds(s, playerId), [...bagBefore, ...Object.values(before)].sort(), "ของเดิมทุกชิ้นเข้ากระเป๋า");
+    const capRow = (await s.save.getInventory(playerId)).find((x) => x.stackId === cap);
+    assert.ok(capRow, "หมวกเดิมยังเป็นกองเดิม");
+    assert.equal(capRow.locked, true, "ล็อกยังอยู่");
+    for (const r of [CLASS_KIT_REWARD, CLASS_ARM_REWARD, CLASS_SKILLS_REWARD]) assert.equal(receipt(saves.file, playerId, r), 1, r);
+
+    const again = await s.save.changeFirstClass!({ playerId, jobId: job, level: 10 });
+    assert.equal(again.ok, true);
+    assert.equal(again.repeated, true);
+    const bagAfter = await bagIds(s, playerId);
+    await s.save.close();
+    s = saves.open();
+    await s.save.loadOrCreatePlayer("kit-" + job, "Ten");
+    assert.deepEqual(await worn(s, playerId), kit, "เข้าเกมใหม่ไม่เปลี่ยนชุด");
+    assert.deepEqual(await bagIds(s, playerId), bagAfter, "ไม่มีของซ้ำ (ไม่มีธนูหรือคทาเดี่ยวเพิ่ม)");
+    assert.deepEqual((await s.save.loadGrowth(playerId)).record.skillsLearned, {}, "ตัวที่เปลี่ยนจากรุ่นนี้ไม่ถูกแปลงระดับฟรีเดิม");
+
+    // แต้ม 5 ตั้งแต่ Job 1 · ทุกท่า 0 · ผัง Novice ไม่ได้แต้มนี้
+    const seat = new GrowthSeat(await s.save.loadGrowth(playerId), 10);
+    if (job === "archer") seat.configureTrial(true, true);
+    if (job === "mage") seat.configureTrial(true, false);
+    const g = seat.snapshot(10);
+    assert.equal(g.skillPoints, GROWTH.skillPoints.classStart);
+    assert.ok(Object.values(g.skillRanks).every((r) => r === 0), JSON.stringify(g.skillRanks));
+  });
+}
+
+test("G7.120 กระเป๋าไม่พอ: bag-full บอกช่องที่ต้องว่างและที่ว่าง ไม่เปลี่ยนอาชีพ ไม่ถอดของ ไม่มีใบรับ", async (t) => {
+  setNoviceMode(true);
+  const saves = tempSaves(t);
+  const s = saves.open();
+  const playerId = await novice10(s, "kit-full");
+  const need = (await s.save.getEquipped(playerId)).filter((x) => CLASS_KITS.archer!.some(([slot]) => slot === x.slot)).length;
+  assert.ok(need >= 2, `ตัวใหม่สวมดาบและโล่เริ่มต้น (${need})`);
+  for (let i = (await s.save.getInventory(playerId)).length; i < BAG_MAX_STACKS - need + 1; i++) await give(s, playerId, ITEM.leatherCap, "fill-" + i);
+  const free = BAG_MAX_STACKS - (await s.save.getInventory(playerId)).length;
+  assert.equal(free, need - 1);
+  const before = await worn(s, playerId);
+  const out = await s.save.changeFirstClass!({ playerId, jobId: "archer", level: 10 });
+  assert.equal(out.ok, false);
+  assert.equal(out.reason, "bag-full");
+  assert.equal(out.bagNeed, need);
+  assert.equal(out.bagFree, need - 1);
+  assert.equal((await s.save.loadGrowth(playerId)).jobId, "hunter-trainee");
+  assert.deepEqual(await worn(s, playerId), before);
+  for (const r of [CLASS_KIT_REWARD, CLASS_ARM_REWARD, CLASS_SKILLS_REWARD]) assert.equal(receipt(saves.file, playerId, r), 0, r);
+});
+
+// ตัวที่เปลี่ยนอาชีพก่อนรุ่นนี้ (job อาชีพแรก ไม่มีใบรับ class-skills:from-zero:v1) · ranks เดิม = startRank เดิม + learned
+const book = new Map([...SKILLS, ...ARCHER_SKILL_BOOK.values(), ...MAGE_SKILL_BOOK.values()].map((s) => [s.id, s]));
+const OLD: Record<FirstClass, { jobLevel: number; learned: Record<string, number> }> = {
+  // ดาบกวาด 2+1 = 3 · ผ่าหนักต้องดาบกวาด 3 (ลงไว้ 1)
+  warrior: { jobLevel: 4, learned: { "warrior.skill1": 1, "warrior.cleave": 1 } },
+  // ศรตีตรา 1+1 = 2 · ฝนศรต้องศรตีตรา 2
+  archer: { jobLevel: 3, learned: { "archer.brand": 1, "archer.rain": 1 } },
+  mage: { jobLevel: 6, learned: { "mage541.fire.1": 4, "mage541.fire.2": 1 } },
+};
+for (const job of ["warrior", "archer", "mage"] as const) {
+  test(`G5.92 ${job} ที่เปลี่ยนอาชีพไปก่อนแล้ว: ระดับฟรีเดิมย้ายเข้า skill_ranks ครั้งเดียว ระดับและแต้มคงเหลือเท่าเดิม`, async (t) => {
+    setNoviceMode(true);
+    const saves = tempSaves(t);
+    let s = saves.open();
+    const { playerId } = await s.save.loadOrCreatePlayer("old-" + job, "Old");
+    const old = OLD[job];
+    sql(saves.file, (db) => {
+      db.prepare("UPDATE players SET job_id=?, job_level=?, level=12 WHERE player_id=?").run(job, old.jobLevel, playerId);
+      for (const [id, n] of Object.entries(old.learned)) db.prepare("INSERT INTO skill_ranks (player_id, skill_id, learned, updated_at) VALUES (?,?,?,0)").run(playerId, id, n);
+      db.prepare("DELETE FROM applied_rewards WHERE player_id=? AND reward_id=?").run(playerId, CLASS_SKILLS_REWARD);
+    });
+    const free = FREE_RANKS_BEFORE_G592[job]!;
+    const oldRank = (id: string) => (free[id] ?? 0) + (old.learned[id] ?? 0);
+    const oldLeft = Math.max(0, skillPointsEarned(old.jobLevel) - Object.values(old.learned).reduce((a, b) => a + b, 0));
+    await s.save.close();
+    s = saves.open();
+    await s.save.loadOrCreatePlayer("old-" + job, "Old");
+    await s.save.loadOrCreatePlayer("old-" + job, "Old");
+    assert.equal(receipt(saves.file, playerId, CLASS_SKILLS_REWARD), 1);
+    const load = await s.save.loadGrowth(playerId);
+    for (const id of new Set([...Object.keys(free), ...Object.keys(old.learned)])) {
+      assert.equal(load.record.skillsLearned[id], oldRank(id), `${id} ย้ายครั้งเดียว ไม่ซ้ำตอนเข้าเกมรอบสอง`);
+    }
+    const seat = new GrowthSeat(load, 12);
+    if (job === "archer") seat.configureTrial(true, true);
+    if (job === "mage") seat.configureTrial(true, false);
+    const g = seat.snapshot(12);
+    for (const id of Object.keys(free)) assert.equal(g.skillRanks[id], oldRank(id), `${id} ระดับเท่าเดิม`);
+    // แต้มคงเหลือไม่ลด: Warrior เท่าเดิมพอดี (ระดับฟรี 5 = แต้มตั้งต้น 5) · Archer และ Mage ได้เพิ่ม
+    assert.equal(g.skillPoints, oldLeft + GROWTH.skillPoints.classStart - Object.values(free).reduce((a, b) => a + b, 0));
+    assert.ok(g.skillPoints >= oldLeft, `แต้ม ${g.skillPoints} ต่ำกว่าเดิม ${oldLeft}`);
+    for (const [id, n] of Object.entries(old.learned)) {
+      const need = book.get(id)?.needs;
+      if (need) assert.ok(g.skillRanks[need.skillId]! >= need.rank, `${id} (ลงไว้ ${n}) เงื่อนไข ${need.skillId} ยังครบ`);
+    }
+  });
+}

@@ -16,7 +16,7 @@ import { createMemoryServices } from "../../src/testing/memory-services.ts";
 import { configureFieldRoom, currentFieldRoomConfig, resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import { MEADOW_WATER } from "../../src/rooms/monsters.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
-import { join, makeRoom, newRequestId, sendAndWait, sleep, until, type TestPlayer } from "./helpers.ts";
+import { join, joinReady, makeRoom, newRequestId, sendAndWait, sleep, until, type TestPlayer } from "./helpers.ts";
 
 let colyseus: ColyseusTestServer;
 
@@ -62,13 +62,14 @@ function advanceUntil(room: FieldRoom, cond: () => boolean, label: string, maxMs
   assert.ok(cond(), `ไม่ถึง: ${label}`);
 }
 
-test("ยังไม่เรียน (ระดับ 0): ผ่าหนัก ตั้งโล่ คำราม ถูกปฏิเสธ not-learned ไม่หักมานา · เรียนแล้วใช้ได้", async () => {
+test("ยังไม่เรียน (ระดับ 0): ดาบกวาด แทงพุ่ง กระแทกโล่ (G5.92) ผ่าหนัก ตั้งโล่ คำราม ถูกปฏิเสธ not-learned ไม่หักมานา · เรียนแล้วใช้ได้", async () => {
   const { room } = await setup([{ x: 1200, y: 800 }]);
   const a = await join(colyseus, room, "key-learn-a", "A");
   const mp = mpOf(room, a);
-  for (const id of ["warrior.cleave", "warrior.guard", "warrior.rally"]) await cast(room, a, id, { x: 1200, y: 800 });
-  await until(() => a.rejected.length === 3, "ปฏิเสธครบ 3");
-  assert.deepEqual(a.rejected.map((r) => r.reason), ["not-learned", "not-learned", "not-learned"]);
+  const none = ["warrior.skill1", "warrior.thrust", "warrior.bash", "warrior.cleave", "warrior.guard", "warrior.rally"];
+  for (const id of none) await cast(room, a, id, { x: 1200, y: 800 });
+  await until(() => a.rejected.length === none.length, "ปฏิเสธครบทุกท่า");
+  assert.deepEqual(a.rejected.map((r) => r.reason), none.map(() => "not-learned"));
   assert.equal(mpOf(room, a), mp, "ไม่หักมานา");
   assert.equal(a.actions.length, 0);
   learn(room, a, { "warrior.cleave": 1 });
@@ -84,8 +85,8 @@ test("ผ่าหนัก: วงรีรอบตัว r320 × 0.62 ตั�
     { x: 1000, y: 1100 }, // 3 แนวตั้ง 300 / 0.62 = 484 นอกวง
     { x: 1450, y: 800 }, // 4 แนวนอน 450 นอกวง
   ]);
-  const a = await join(colyseus, room, "key-cleave-a", "A");
-  const b = await join(colyseus, room, "key-cleave-b", "B");
+  const a = await joinReady(colyseus, room, "key-cleave-a", "A");
+  const b = await joinReady(colyseus, room, "key-cleave-b", "B");
   learn(room, a, { "warrior.cleave": 1 });
   const low = dmg("cleave") - 10; // ตัวใกล้สุดเลือดน้อยกว่าดาเมจ: ต้องตายและดาเมจไม่เกินเลือดที่เหลือ
   slime(room, 1).state.hp = low;
@@ -121,7 +122,7 @@ test("ผ่าหนัก: วงรีรอบตัว r320 × 0.62 ตั�
 
 test("ผ่าหนัก: มอนหลังกำแพงไม่โดน (ตรวจแนวสายตา) ฝั่งเดียวกันโดน", async () => {
   const { room } = await setup([{ x: 1200, y: 800 }, { x: 850, y: 800 }], { collision: walls({ x0: 1090, y0: 600, x1: 1110, y1: 1000 }) });
-  const a = await join(colyseus, room, "key-wall-a", "A");
+  const a = await joinReady(colyseus, room, "key-wall-a", "A");
   learn(room, a, { "warrior.cleave": 1 });
   await cast(room, a, "warrior.cleave", { x: 850, y: 800 });
   room.advance(750);
@@ -131,7 +132,7 @@ test("ผ่าหนัก: มอนหลังกำแพงไม่โด
 
 test("กระแทกโล่: วงหน้าตัว 50 · ข้างหลังไม่โดน · ขัดท่าทุบที่ง้าง (ไม่มีดาเมจ) · กระเด็น 40 · สตัน 1150 · ระดับ 2 = 58", async () => {
   const { room } = await setup([{ x: 1050, y: 800 }, { x: 900, y: 800 }]);
-  const a = await join(colyseus, room, "key-bash-a", "A");
+  const a = await joinReady(colyseus, room, "key-bash-a", "A");
   const front = slime(room, 1);
   front.attackCount = 2; // ท่าถัดไปเป็นท่าทุบ (เตือน 800)
   await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: 1050, aimY: 800 });
@@ -160,7 +161,7 @@ test("กระแทกโล่: วงหน้าตัว 50 · ข้า�
   assert.deepEqual([hit.damage, Math.round(hit.knockback!.toX - startX), hit.stunUntil! - act.startedAt], [dmg("bash"), 40, 302 + 1150]);
 
   room.advance(6000);
-  learn(room, a, { "warrior.bash": 1 }); // เริ่มที่ระดับ 1 อยู่แล้ว ลงเพิ่ม 1 = ระดับ 2
+  learn(room, a, { "warrior.bash": 2 });
   const hp = (front.state.hp = 120); // เลือดเต็ม จะได้เห็นดาเมจระดับ 2 ทั้งก้อน
   await cast(room, a, "warrior.bash", { x: front.state.x, y: front.state.y });
   room.advance(350);
@@ -169,7 +170,7 @@ test("กระแทกโล่: วงหน้าตัว 50 · ข้า�
 
 test("กระแทกโล่: กระเด็นหยุดที่กำแพง ไม่ทะลุ", async () => {
   const { room } = await setup([{ x: 1080, y: 800 }], { collision: walls({ x0: 1160, y0: 600, x1: 1180, y1: 1000 }) });
-  const a = await join(colyseus, room, "key-bashwall-a", "A");
+  const a = await joinReady(colyseus, room, "key-bashwall-a", "A");
   await cast(room, a, "warrior.bash", { x: 1080, y: 800 });
   room.advance(800);
   const m = slime(room, 1).state;
@@ -180,8 +181,8 @@ test("กระแทกโล่: กระเด็นหยุดที่ก
 // (G5.16 V108 · เจ้าของขอ 16 ธ.ค.) ตั้งโล่ = บัฟ DEF ทุกทิศ · สไลม์ชน 6 → 6 × 100 ÷ 110 = 5 · ค่าทดลอง ยังไม่อนุมัติ
 test("ตั้งโล่ระดับ 1 (V108): บัฟ DEF +10% เปิดที่ 432 นาน 8 วินาที ทุกทิศ · กดซ้ำติดคูลดาวน์ไม่สะสม · ตีปกติไม่ล้าง · หมดแล้วดาเมจเต็ม", async () => {
   const { room } = await setup([{ x: 1060, y: 800 }]);
-  const a = await join(colyseus, room, "key-guard-a", "A");
-  const b = await join(colyseus, room, "key-guard-b", "B");
+  const a = await joinReady(colyseus, room, "key-guard-a", "A");
+  const b = await joinReady(colyseus, room, "key-guard-b", "B");
   learn(room, a, { "warrior.guard": 1 });
   await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: 1060, aimY: 800 });
   room.advance(300);
@@ -229,7 +230,7 @@ test("ตั้งโล่ระดับ 1 (V108): บัฟ DEF +10% เป�
 
 test("ตั้งโล่ระดับ 5 (V108): DEF +30% นาน 10 วินาที · ยังอยู่หลัง 9 วินาที (ระดับ 1 หมดที่ 8)", async () => {
   const { room } = await setup([{ x: 1060, y: 800 }]);
-  const a = await join(colyseus, room, "key-guard5-a", "A");
+  const a = await joinReady(colyseus, room, "key-guard5-a", "A");
   learn(room, a, { "warrior.guard": 5 });
   await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: 1060, aimY: 800 });
   room.advance(300);
@@ -246,7 +247,7 @@ test("ตั้งโล่ระดับ 5 (V108): DEF +30% นาน 10 ว�
 
 test("คำรามท้ารบ: มอนในวงรี r485 × 0.68 หันมาไล่ผู้ใช้ 4 วินาที · นอกวงไม่สน · ไม่มีดาเมจ", async () => {
   const { room } = await setup([{ x: 1400, y: 800 }, { x: 1000, y: 1180 }]);
-  const a = await join(colyseus, room, "key-rally-a", "A");
+  const a = await joinReady(colyseus, room, "key-rally-a", "A");
   learn(room, a, { "warrior.rally": 1 });
   const mp = mpOf(room, a);
   await cast(room, a, "warrior.rally", { x: 1400, y: 800 });
@@ -275,8 +276,8 @@ test("แทงเปิดทาง: พุ่ง 360 ตามทางเล�
     { x: 1300, y: 900 }, // ห่างเส้นกลาง 100 นอกทาง
     { x: 850, y: 800 }, // ข้างหลัง
   ]);
-  const a = await join(colyseus, room, "key-thrust-a", "A");
-  const b = await join(colyseus, room, "key-thrust-b", "B");
+  const a = await joinReady(colyseus, room, "key-thrust-a", "A");
+  const b = await joinReady(colyseus, room, "key-thrust-b", "B");
   const mp = mpOf(room, a);
   await cast(room, a, "warrior.thrust", { x: 1500, y: 800 });
   assert.equal(mpOf(room, a), mp - 12, "แทงเปิดทางใช้ 12 MP");
@@ -299,7 +300,7 @@ test("แทงเปิดทาง: พุ่ง 360 ตามทางเล�
 
 test("แทงเปิดทาง: ชนกำแพงหยุด ไม่ทะลุ มอนหลังกำแพงไม่โดน", async () => {
   const { room } = await setup([{ x: 1300, y: 800 }], { collision: walls({ x0: 1200, y0: 600, x1: 1220, y1: 1000 }) });
-  const a = await join(colyseus, room, "key-thrustwall-a", "A");
+  const a = await joinReady(colyseus, room, "key-thrustwall-a", "A");
   await cast(room, a, "warrior.thrust", { x: 1500, y: 800 });
   await until(() => a.actions.length === 1, "ประกาศท่า");
   const path = a.actions[0]!.path!;
@@ -329,7 +330,7 @@ test("แนวสายตาของสกิล: ทุ่งใบอ่อ
 test("ผ่าหนักฟาดข้ามน้ำได้ (น้ำไม่บังสายตา) · แทงเปิดทางยังหยุดที่ริมน้ำ (น้ำกันเดิน)", async () => {
   const water = walls({ x0: 1100, y0: 600, x1: 1160, y1: 1000 });
   const { room } = await setup([{ x: 1220, y: 800 }], { collision: water, sight: emptyCollisionWorld(4000, 3000) });
-  const a = await join(colyseus, room, "key-water-a", "A");
+  const a = await joinReady(colyseus, room, "key-water-a", "A");
   learn(room, a, { "warrior.cleave": 1 });
   await cast(room, a, "warrior.cleave", { x: 1220, y: 800 });
   room.advance(750);
@@ -343,7 +344,7 @@ test("ผ่าหนักฟาดข้ามน้ำได้ (น้ำไ
 
 test("G4.15 พายุคมดาบใช้มานาหนเดียว โดนสามจังหวะและไม่โจมตีนอกวง", async () => {
   const { room } = await setup([{ x: 1120, y: 800 }, { x: 1650, y: 800 }]);
-  const a = await join(colyseus, room, "storm-player", "Storm");
+  const a = await joinReady(colyseus, room, "storm-player", "Storm");
   await cast(room, a, "warrior.storm", SPAWN);
   await until(() => a.rejected.length === 1, "ยังไม่ได้เรียน");
   assert.equal(a.rejected[0]!.reason, "not-learned");
@@ -360,7 +361,7 @@ test("G4.15 พายุคมดาบใช้มานาหนเดีย�
 
 test("G4.15 โล่สะเทือนปฐพีเพิ่มความเสียหายครั้งต่อไปบนเป้าหมายเดิม", async () => {
   const { room } = await setup([{ x: 1130, y: 800 }]);
-  const a = await join(colyseus, room, "quake-player", "Quake");
+  const a = await joinReady(colyseus, room, "quake-player", "Quake");
   learn(room, a, { "warrior.quake": 1 });
   await cast(room, a, "warrior.quake", SPAWN);
   room.advance(1000);
@@ -372,9 +373,9 @@ test("G4.15 โล่สะเทือนปฐพีเพิ่มควา�
 
 test("G4.15 ธงชัยเพิ่มดาเมจให้เจ้าของ ไม่ให้คนที่อยู่นอกปาร์ตี้ และหมดอายุเอง", async () => {
   const { room } = await setup([{ x: 1100, y: 800 }]);
-  const a = await join(colyseus, room, "banner-player", "Banner");
-  const b = await join(colyseus, room, "other-player", "Other");
-  const ally = await join(colyseus, room, "banner-ally", "Ally");
+  const a = await joinReady(colyseus, room, "banner-player", "Banner");
+  const b = await joinReady(colyseus, room, "other-player", "Other");
+  const ally = await joinReady(colyseus, room, "banner-ally", "Ally");
   const invites: PartyInvitesEvent[] = [];
   const snapshots: PartySnapshot[] = [];
   ally.sdk.onMessage(S2C.partyInvites, (m: PartyInvitesEvent) => invites.push(m));
@@ -403,7 +404,7 @@ test("G4.15 ธงชัยเพิ่มดาเมจให้เจ้า�
 test("G4.15 คมสายฟ้าชิ่งเฉพาะการตีปกติครั้งที่สาม", async () => {
   // (G3.9) ตัวที่สองอยู่นอกวงดาบของตีปกติ (ไม่โดนตีหมู่) แต่ห่างตัวหลักไม่เกิน 200 (คมสายฟ้าชิ่งถึง)
   const { room } = await setup([{ x: 1100, y: 800 }, { x: 1150, y: 960 }]);
-  const a = await join(colyseus, room, "edge-player", "Edge");
+  const a = await joinReady(colyseus, room, "edge-player", "Edge");
   learn(room, a, { "warrior.edge": 1 });
   for (let i = 0; i < 3; i++) {
     await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: 1100, aimY: 800, targetId: "slime-1" });
@@ -427,8 +428,8 @@ function incoming(room: FieldRoom, a: TestPlayer, amount: number) {
 
 test("G4.14 thrust reaches 432, returns 4 MP only once across ticks", async () => {
   const { room } = await setup([70, 145, 290, 420].map(x => ({x: 1000 + x, y: 800})));
-  const a = await join(colyseus, room, "bonus-thrust", "A");
-  learn(room, a, { "warrior.thrust": 9 });
+  const a = await joinReady(colyseus, room, "bonus-thrust", "A");
+  learn(room, a, { "warrior.thrust": 10 });
   const mp = mpOf(room, a);
   await cast(room, a, "warrior.thrust", { x: 1500, y: 800 });
   room.advance(500);
@@ -439,7 +440,7 @@ test("G4.14 thrust reaches 432, returns 4 MP only once across ticks", async () =
 
 test("G4.14 cleave applies execute below 30% and 90% secondary damage at rank 5+ (G3.9: base side is 70%)", async () => {
   const { room } = await setup([{ x: 1100, y: 800 }, { x: 1200, y: 800 }]);
-  const a = await join(colyseus, room, "bonus-cleave", "A");
+  const a = await joinReady(colyseus, room, "bonus-cleave", "A");
   learn(room, a, { "warrior.cleave": 10 });
   const main = sturdy(room), side = sturdy(room, 2);
   main.state.hp = 299;
@@ -452,7 +453,7 @@ test("G4.14 cleave applies execute below 30% and 90% secondary damage at rank 5+
 
 test("G4.14 storm fourth contact and larger radius, quake stun and extended fracture", async () => {
   const { room } = await setup([{ x: 1180, y: 800 }]);
-  const a = await join(colyseus, room, "bonus-storm", "A");
+  const a = await joinReady(colyseus, room, "bonus-storm", "A");
   learn(room, a, { "warrior.storm": 10, "warrior.quake": 10 });
   const m = sturdy(room);
   await cast(room, a, "warrior.storm", SPAWN);
@@ -469,9 +470,9 @@ test("G4.14 storm fourth contact and larger radius, quake stun and extended frac
 
 test("G4.14 extra wave every third sweep, no extra cost", async () => {
   const { room } = await setup([{ x: 1100, y: 800 }]);
-  const a = await join(colyseus, room, "bonus-sweep", "A");
+  const a = await joinReady(colyseus, room, "bonus-sweep", "A");
   const m = sturdy(room), sweep = WARRIOR_SKILL1.beats[0]!.damage;
-  learn(room, a, { "warrior.skill1": 8 });
+  learn(room, a, { "warrior.skill1": 10 });
   for (let n = 1; n <= 3; n++) {
     m.state.x = 1100;
     const mp = mpOf(room, a);
@@ -486,7 +487,7 @@ test("G4.14 extra wave every third sweep, no extra cost", async () => {
 test("G4.14 edge hits two other targets on second basic hit", async () => {
   // (G3.9) ตัวที่ 2 3 อยู่นอกวงดาบของตีปกติ (ไม่โดนตีหมู่) แต่ห่างตัวหลักไม่เกิน 200
   const { room } = await setup([{x:1100,y:800},{x:1150,y:960},{x:1050,y:980}]);
-  const a = await join(colyseus, room, "bonus-edge", "A");
+  const a = await joinReady(colyseus, room, "bonus-edge", "A");
   learn(room, a, { "warrior.edge": 10 });
   for (let n = 0; n < 2; n++) {
     await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: 1100, aimY: 800 });
@@ -497,8 +498,8 @@ test("G4.14 edge hits two other targets on second basic hit", async () => {
 
 test("G4.14 guard, pace and steadfast transition on expiry and clear on death", async () => {
   const { room } = await setup([]);
-  const a = await join(colyseus, room, "bonus-guard", "A");
-  learn(room, a, { "warrior.guard": 10, "warrior.pace": 10, "warrior.steadfast": 9 });
+  const a = await joinReady(colyseus, room, "bonus-guard", "A");
+  learn(room, a, { "warrior.guard": 10, "warrior.pace": 10, "warrior.steadfast": 10 });
   const p = playerOf(room, a);
   await cast(room, a, "warrior.guard", SPAWN);
   room.advance(500);
@@ -515,7 +516,7 @@ test("G4.14 guard, pace and steadfast transition on expiry and clear on death", 
 
 test("G4.14 rally shield absorbs at most 5% and heart raises DEF only under threshold", async () => {
   const { room } = await setup([{x:1400, y:800}]);
-  const a = await join(colyseus, room, "bonus-rally", "A");
+  const a = await joinReady(colyseus, room, "bonus-rally", "A");
   learn(room, a, { "warrior.rally": 10, "warrior.heart": 10 });
   const p = playerOf(room,a);
   await cast(room, a, "warrior.rally", SPAWN);
@@ -531,7 +532,7 @@ test("G4.14 rally shield absorbs at most 5% and heart raises DEF only under thre
 
 test("G4.14 3 seconds rest grants HP and MP, later ticks remain 5s apart", async () => {
   const { room } = await setup([]);
-  const a = await join(colyseus, room, "bonus-breath", "A");
+  const a = await joinReady(colyseus, room, "bonus-breath", "A");
   learn(room, a, { "warrior.breather": 10 });
   const p = playerOf(room,a), rt = seat414(room,a);
   rt.growth.mp = 0;
@@ -550,7 +551,7 @@ test("G4.14 3 seconds rest grants HP and MP, later ticks remain 5s apart", async
 
 test("G4.14 triple kill counted per cast, hunt bonus only once for four kills", async () => {
   const { room } = await setup([1100,1150,1200,1250].map(x => ({x,y:800})));
-  const a = await join(colyseus, room, "bonus-hunt", "A");
+  const a = await joinReady(colyseus, room, "bonus-hunt", "A");
   learn(room, a, { "warrior.quake": 10, "warrior.hunt": 10 });
   const p = playerOf(room,a), rt = seat414(room,a);
   rt.growth.mp = 30;
@@ -564,8 +565,8 @@ test("G4.14 triple kill counted per cast, hunt bonus only once for four kills", 
 
 test("G4.14 bash refund and two riposte charges lasting 7s", async () => {
   const { room } = await setup([{ x: 1050, y: 800 }]);
-  const a = await join(colyseus, room, "bonus-bash", "A");
-  learn(room, a, { "warrior.bash": 9, "warrior.riposte": 10 });
+  const a = await joinReady(colyseus, room, "bonus-bash", "A");
+  learn(room, a, { "warrior.bash": 10, "warrior.riposte": 10 });
   const front = sturdy(room);
   front.attackCount = 2;
   await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: 1050, aimY: 800 });
@@ -589,7 +590,7 @@ test("G4.14 bash refund and two riposte charges lasting 7s", async () => {
 for (const rank of [4, 5, 9, 10]) {
   test("G4.14 valor radius and duration at rank " + rank, async () => {
     const { room } = await setup([]);
-    const a = await join(colyseus, room, "bonus-valor-" + rank, "A");
+    const a = await joinReady(colyseus, room, "bonus-valor-" + rank, "A");
     learn(room, a, { "warrior.valor": rank });
     const at = room.now;
     await cast(room, a, "warrior.valor", SPAWN);
@@ -605,7 +606,7 @@ for (const rank of [4, 5, 9, 10]) {
 
 test("Bash slides toward the selected target before nearest, hits on arrival once and spends MP once", async()=>{
   const {room}=await setup([{x:1070,y:800},{x:1240,y:800}]);
-  const a=await join(colyseus,room,"bash-selected","A");
+  const a=await joinReady(colyseus,room,"bash-selected","A");
   const requestId=newRequestId(),mp=mpOf(room,a);
   const message={kind:"skill",skillId:"warrior.bash",requestId,targetId:"slime-2",aimX:0,aimY:0};
   await sendAndWait(room,a,C2S.attack,message);
@@ -634,7 +635,7 @@ test("Bash slides toward the selected target before nearest, hits on arrival onc
 for(const [i,[dx,dy]] of [[240,0],[-240,0],[0,240],[0,-240]].entries()){
  test("Bash chooses the nearest visible target and slides in cardinal direction "+i,async()=>{
   const {room}=await setup([{x:1000+dx!,y:800+dy!}]);
-  const a=await join(colyseus,room,"bash-heading-"+i,"A");
+  const a=await joinReady(colyseus,room,"bash-heading-"+i,"A");
   await cast(room,a,"warrior.bash",{x:0,y:0});
   await until(()=>a.actions.some(e=>e.moveId==="warrior.bash"));
   const e=a.actions.find(e=>e.moveId==="warrior.bash")!,p=e.path!;
@@ -649,7 +650,7 @@ for(const [i,[dx,dy]] of [[240,0],[-240,0],[0,240],[0,-240]].entries()){
 
 test("Bash stays in place for a close target and falls back when a supplied target is missing",async()=>{
  const {room}=await setup([{x:1050,y:800}]);
- const a=await join(colyseus,room,"bash-close","A");
+ const a=await joinReady(colyseus,room,"bash-close","A");
  await sendAndWait(room,a,C2S.attack,{kind:"skill",skillId:"warrior.bash",requestId:newRequestId(),targetId:"gone",aimX:0,aimY:0});
  await until(()=>a.actions.some(e=>e.moveId==="warrior.bash"));
  const e=a.actions.find(e=>e.moveId==="warrior.bash")!;
@@ -664,7 +665,7 @@ test("Bash stays in place for a close target and falls back when a supplied targ
 test("Bash slide stops before a wall and never damages or stuns a target behind it",async()=>{
  const wall=walls({x0:1080,x1:1100,y0:600,y1:1000});
  const {room}=await setup([{x:1240,y:800}],{collision:wall,sight:wall});
- const a=await join(colyseus,room,"bash-slide-wall","A");
+ const a=await joinReady(colyseus,room,"bash-slide-wall","A");
  await cast(room,a,"warrior.bash",{x:1500,y:800});
  await until(()=>a.actions.some(e=>e.moveId==="warrior.bash"));
  const e=a.actions.find(e=>e.moveId==="warrior.bash")!;

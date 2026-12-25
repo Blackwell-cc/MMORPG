@@ -13,7 +13,7 @@ import {setNoviceMode} from "../../src/growth/novice-mode.ts";
 import {resetFieldRoomConfig} from "../../src/rooms/config.ts";
 import type {FieldRoom} from "../../src/rooms/FieldRoom.ts";
 import {bootFreePort} from "./boot-free-port.ts";
-import {makeRoom,watch,until,newRequestId,sendAndWait,metTrainer} from "./helpers.ts";
+import {makeRoom,watch,until,newRequestId,sendAndWait,metTrainer,learnStarters} from "./helpers.ts";
 
 let server:ColyseusTestServer;
 before(async()=>{setNoviceMode(true);server=await bootFreePort(createServer(createMemoryServices(),{wrapRoom:wrapNoviceLab}));});
@@ -46,6 +46,7 @@ test("Archer: plant skill ×1.5 and fire skill ×0.75 on a water slime, once per
   await until(()=>st.level===10,"Lv10");
   await metTrainer(room,p);p.sdk.send(C2S.changeJob,{requestId:newRequestId(),jobId:"archer"});
   await until(()=>jobs.length===1&&jobs[0]!.ok,"เป็น Archer");
+  await learnStarters(room,p,"archer"); // (G5.92) เมล็ดและตีตราเริ่ม 0
 
   const basic=await shoot("basic");
   assert.equal(basic.element,undefined,"ลูกธนูปกติ = ธรรมดา");

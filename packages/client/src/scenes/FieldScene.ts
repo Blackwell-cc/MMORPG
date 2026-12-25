@@ -1841,6 +1841,11 @@ export class FieldScene extends Phaser.Scene {
     return !!this.rangedPlayer()?.mageTrial;
   }
 
+  /** (G5.92) เป็น Mage หรือไม่ นับในเมืองด้วย (isMage541 ใช้กับการร่าย จึงจริงเฉพาะในทุ่ง) */
+  private isMageClass(): boolean {
+    return !!this.link.state?.players?.get(this.link.sessionId)?.mageTrial;
+  }
+
   private closeMage541(): void {
     this.mage541Window?.destroy();
     this.mage541Window=undefined;
@@ -1849,12 +1854,11 @@ export class FieldScene extends Phaser.Scene {
   private toggleMage541(): void {
     if (this.mage541Window?.panel.hidden) {this.mage541Window.panel.hidden=false;return;}
     if (this.mage541Window) return this.closeMage541();
-    if (!this.isMage541()) {
-      this.hud.notice("หน้าต่างสกิล Mage เปิดได้ในทุ่งล่า","info");
-      return;
-    }
-    this.releaseRanged();
+    // (G5.92) ในเมืองเปิดลงแต้มและจัดแถบลัดได้ · การร่ายยังเฉพาะในทุ่ง (canCast)
+    if (!this.isMageClass()) return;
+    if (!this.town) this.releaseRanged();
     this.mage541Window=mage541Picker({
+      canCast:!this.town,
       cast:id=>this.castMage541(id),
       beginSkillDrag:(id,event)=>this.hud.beginSkillDrag?.(id,event),
       learn:ranks=>this.growthReq.requestLearn(ranks),
@@ -2160,6 +2164,7 @@ export class FieldScene extends Phaser.Scene {
     if (this.shop && far(this.shop.npcId)) this.closeShop();
     if (this.town && this.storageWin?.isOpen && far(STORAGE_NPC_ID)) this.closeStorage();
     if (esc) {
+      this.closeMage541();
       this.talk?.close();
       this.board?.close();
       this.closeShop();

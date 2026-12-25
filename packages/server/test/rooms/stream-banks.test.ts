@@ -22,7 +22,7 @@ import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { MEADOW_STREAM, MEADOW_WATER, acrossStream, segmentHitsRects, streamRuleFor } from "../../src/rooms/monsters.ts";
 import { compileStreamBanks } from "../../src/rooms/stream-banks.ts";
 import { bootFreePort } from "./boot-free-port.ts";
-import { join, makeRoom, newRequestId, sendAndWait, watch, until } from "./helpers.ts";
+import { joinReady, makeRoom, newRequestId, sendAndWait, watch, until } from "./helpers.ts";
 
 const services = createMemoryServices();
 /** Every drop the room asks for: who gets first claim (top damage). */
@@ -116,7 +116,7 @@ test("G6.2 ใช้เฉพาะแผนที่ที่มีลำธา
 
 async function warriorScene(key: string, slime: Point, player: Point) {
   const { room } = await makeRoom(colyseus, { slimes: [slime], spawn: player, collision: MEADOW });
-  const a = await join(colyseus, room, key, "A");
+  const a = await joinReady(colyseus, room, key, "A");
   const me = room.state.players.get(a.sessionId)!;
   const brain = room.monster("slime-1")!;
   assert.deepEqual(brain.giveUpReset, B_DEFAULT, "the meadow room uses the game default (option B on)");
@@ -205,8 +205,8 @@ test("G6.2 ห้องจริง ข เปิด · Archer ยิงข้�
 
 test("G6.2 ห้องจริง ข เปิด · ตีข้ามน้ำแล้วรอบนั้นทิ้ง ผู้เล่นคนที่สองฝั่งเดียวกับสไลม์ตีต่อจนตาย: คนที่สองได้ EXP และของ คนข้ามน้ำไม่ได้อะไร", async (t) => {
   const { room } = await makeRoom(colyseus, { slimes: [ACROSS_SLIME], spawn: ACROSS_PLAYER, collision: MEADOW });
-  const a = await join(colyseus, room, "key-g62-across", "Across");
-  const b = await join(colyseus, room, "key-g62-bank", "Bank");
+  const a = await joinReady(colyseus, room, "key-g62-across", "Across");
+  const b = await joinReady(colyseus, room, "key-g62-bank", "Bank");
   const A = room.state.players.get(a.sessionId)!, B = room.state.players.get(b.sessionId)!;
   const runtimes = (room as unknown as { runtimes: Map<string, { playerId: string }> }).runtimes;
   const bId = runtimes.get(b.sessionId)!.playerId;

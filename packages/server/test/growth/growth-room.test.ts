@@ -60,7 +60,7 @@ after(async () => {
   rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
 });
 
-const SKILL1 = "warrior.skill1";
+const SKILL1 = "warrior.thrust"; // (G5.92) ท่าที่ไม่ต้องเรียนท่าอื่นก่อน
 const GATE = TOWN_01.links!.find((l) => l.id === "meadow-gate")!;
 const AT_GATE: MapLayout = {
   ...TOWN_01,
@@ -249,7 +249,7 @@ test("ทุ่ง: Job Lv จากไฟล์ขึ้นสถานะห�
   const a = await enterField(room, "growth-field");
   assert.equal(a.growths[0]!.jobLevel, 3);
   assert.equal(a.growths[0]!.jobExp, 4);
-  assert.equal(a.growths[0]!.skillPoints, skillPointsEarned(3));
+  assert.equal(a.growths[0]!.skillPoints, skillPointsEarned(3) + GROWTH.skillPoints.classStart, "Job 3 + 5 แต้มของผังอาชีพ (G5.92)");
   assert.equal((a.sdk.state as any).players.get(a.sessionId).jobLevel, 3);
 
   const target = SKILL_BY_ID.get(SKILL1)!.startRank + 1;
@@ -274,7 +274,7 @@ test("ทุ่ง: Job Lv จากไฟล์ขึ้นสถานะห�
   assert.equal(same.reason, "nothing-to-learn");
   const passive = (await learn(back, "field-skill-3", { "warrior.steadfast": 2 })).msg;
   assert.equal(passive.ok, true);
-  assert.deepEqual((await saved(playerId)).record.skillsLearned, { [SKILL1]: 1, "warrior.steadfast": 1 });
+  assert.deepEqual((await saved(playerId)).record.skillsLearned, { [SKILL1]: 1, "warrior.steadfast": 2 });
 
   const stats = (await allocate(back, "field-stat-1", { luk: 1 })).msg;
   assert.equal(stats.ok, true);
@@ -312,7 +312,7 @@ test("G4.15 หัวใจเหล็กคิดจาก HP ฐานคร�
   const state = () => room.state.players.get(a.sessionId)!;
   const max = Math.round(state().maxHp * 1.03);
   const reply = (await learn(a, "heart-1", ranks)).msg;
-  assert.equal(reply.spent, 2);
+  assert.equal(reply.spent, 3); // (G5.92) ตั้งหลัก 2 + หัวใจเหล็ก 1
   assert.deepEqual([state().maxHp, state().hp], [max, max]);
   assert.equal((await learn(a, "heart-1", ranks)).msg.repeated, true);
   assert.equal(state().maxHp, max);
@@ -333,7 +333,7 @@ test("G4.21 เมืองนับหัวใจเหล็กเหมื�
   const state = () => room.state.players.get(a.sessionId)!;
   const base = state().maxHp;
   const max = Math.round(base * 1.03);
-  assert.equal((await learn(a, "heart-town-1", { "warrior.steadfast": 2, "warrior.heart": 1 })).msg.spent, 2);
+  assert.equal((await learn(a, "heart-town-1", { "warrior.steadfast": 2, "warrior.heart": 1 })).msg.spent, 3);
   assert.deepEqual([state().maxHp, state().hp], [max, max]);
   await a.sdk.leave();
   const second = await makeTown();

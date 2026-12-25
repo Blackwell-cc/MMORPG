@@ -2,10 +2,13 @@
 // ทดสอบกติกา ไม่ได้ทดสอบตัวเลข: ตัวเลขทุกตัวอ่านจากตาราง data/growth.ts (ค่าชั่วคราว รอเจ้าของ) จึงเปลี่ยนตารางได้โดยไม่ต้องแก้ไฟล์นี้
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { GROWTH, SKILL_BY_ID, SKILLS, STAT_IDS, type SkillDef } from "../../src/data/growth.ts";
+import { ARCHER_SKILL_BOOK } from "../../src/data/archer.ts";
+import { FREE_RANKS_BEFORE_G592, GROWTH, SKILL_BY_ID, SKILLS, STAT_IDS, type SkillDef } from "../../src/data/growth.ts";
+import { MAGE_SKILL_BOOK } from "../../src/data/mage-skills.ts";
 import {
   applyJobExpGain,
   applyStatFormulasPending,
+  classStartPoints,
   decideAllocate,
   decideLearn,
   effectiveStats,
@@ -99,16 +102,31 @@ test("แต้มสกิล: Job Lv 1 ได้แต้มเริ่มต
 test("ลงแต้มสกิล: ระบุระดับเป้าหมาย (ไม่ใช่จำนวนที่เพิ่ม) · ส่งเป้าเดิมซ้ำไม่ลงเพิ่ม", () => {
   const def = SKILL_BY_ID.get(SKILL1)!;
   const jobFor = (points: number) => 1 + Math.ceil((points - GROWTH.skillPoints.start) / GROWTH.skillPoints.perJobLevel);
-  const job = jobFor(2);
-  const d = decideLearn(job, {}, { [SKILL1]: def.startRank + 2 });
-  assert.deepEqual(d, { ok: true, skillsLearned: { [SKILL1]: 2 }, ranks: { [SKILL1]: def.startRank + 2 }, spent: 2 });
-  assert.equal(skillPointsLeft(job, { [SKILL1]: 2 }), skillPointsEarned(job) - 2);
+  const job = jobFor(3);
+  const had = { "warrior.thrust": 1 }; // (G5.92) ดาบกวาดต้องเรียนแทงเปิดทางก่อน
+  const d = decideLearn(job, had, { [SKILL1]: def.startRank + 2 });
+  assert.deepEqual(d, { ok: true, skillsLearned: { ...had, [SKILL1]: 2 }, ranks: { [SKILL1]: def.startRank + 2 }, spent: 2 });
+  assert.equal(skillPointsLeft(job, { ...had, [SKILL1]: 2 }), skillPointsEarned(job) - 3);
   // เป้าเดิมกับค่าปัจจุบัน = ไม่มีอะไรให้ลง (ส่งซ้ำแบบนี้ไม่หักแต้ม แม้ requestId ใหม่)
-  const same = decideLearn(job, { [SKILL1]: 2 }, { [SKILL1]: def.startRank + 2 });
+  const same = decideLearn(job, { ...had, [SKILL1]: 2 }, { [SKILL1]: def.startRank + 2 });
   assert.deepEqual(same, { ok: false, reason: "nothing-to-learn" });
-  // สกิลอื่นที่เท่าระดับเริ่มต้นข้ามได้ ไม่นับ
-  const skip = decideLearn(job, {}, { [SKILL1]: def.startRank + 1, "warrior.thrust": 1 });
+  // สกิลอื่นที่เท่าระดับปัจจุบันข้ามได้ ไม่นับ
+  const skip = decideLearn(job, had, { [SKILL1]: def.startRank + 1, "warrior.thrust": 1 });
   assert.equal(skip.ok && skip.spent, 1);
+});
+
+test("(G5.92) ผังอาชีพเริ่ม 0 ทุกท่า ได้ 5 แต้มตั้งแต่ Job 1 · เรียนท่าที่เคยฟรีคืนได้ครบทั้งสามอาชีพ · ผัง Novice ไม่ได้ 5 แต้มนี้", () => {
+  const trees = { warrior: SKILL_BY_ID, archer: ARCHER_SKILL_BOOK as ReadonlyMap<string, SkillDef>, mage: MAGE_SKILL_BOOK as ReadonlyMap<string, SkillDef> };
+  assert.equal(classStartPoints(true), 0);
+  for (const [job, table] of Object.entries(trees)) {
+    for (const s of table.values()) assert.equal(s.startRank, 0, s.id);
+    const free = FREE_RANKS_BEFORE_G592[job]!;
+    const d = decideLearn(1, {}, free, table, classStartPoints(false));
+    assert.ok(d.ok, `${job} ${JSON.stringify(d)}`);
+    assert.ok(d.spent <= 5, `${job} ${d.spent}`);
+    assert.equal(decideLearn(1, {}, free, table).ok, false, "ไม่มีแต้มอาชีพ = ลงไม่ได้");
+  }
+  assert.deepEqual([skillPointsLeft(1, {}, classStartPoints(false)), skillPointsLeft(GROWTH.job.maxLevel, {}, classStartPoints(false))], [5, 14]);
 });
 
 test("ลงแต้มสกิล: ปฏิเสธรูปผิด สกิลไม่รู้จัก ยังไม่มีในเกม ลดระดับ เกินสูงสุด แต้มไม่พอ", () => {
@@ -124,7 +142,8 @@ test("ลงแต้มสกิล: ปฏิเสธรูปผิด ส�
   assert.equal(reason(rich, { "warrior.fly": 1 }), "unknown-skill:warrior.fly");
   assert.equal(reason(rich, { "warrior.steadfast": 2 }), "ok");
   assert.equal(reason(rich, { "warrior.cleave": 1 }), "needs-prerequisite:warrior.cleave");
-  assert.equal(reason(rich, { [SKILL1]: def.startRank - 1 }), `rank-down:${SKILL1}`);
+  assert.equal(reason(rich, { [SKILL1]: 1 }, { [SKILL1]: 2 }), `rank-down:${SKILL1}`);
+  assert.equal(reason(rich, { [SKILL1]: 1 }), `needs-prerequisite:${SKILL1}`, "(G5.92) แทงเปิดทางเริ่ม 0 แล้ว");
   assert.equal(reason(rich, { [SKILL1]: def.maxRank + 1 }), `over-cap:${SKILL1}`);
   assert.equal(reason(rich, {}), "nothing-to-learn");
   assert.equal(reason(1, { [SKILL1]: def.startRank + skillPointsEarned(1) + 1 }), "not-enough-points");
@@ -190,7 +209,7 @@ test("ข้อมูลส่งเจ้าของ (S2C.growth) คิดจ
     statsAdded: record.statsAdded,
     statPoints: statPointsEarned(3) - 2,
     skillRanks: skillRanksOf({}),
-    skillPoints: skillPointsEarned(2),
+    skillPoints: skillPointsEarned(2) + GROWTH.skillPoints.classStart, // (G5.92)
     // (G4.20) ค่าพลังต่อสู้ สวิตช์ปิด (combatLive ไม่ใส่) = ค่าที่เกมใช้วันนี้ · ตัวเลขตรวจใน derived-stats.test.ts
     combat: warriorCombatStats({ level: 3, jobId: GROWTH.job.startJobId, stats: effectiveStats(record.statsAdded), skillRanks: skillRanksOf({}) }, false),
   });

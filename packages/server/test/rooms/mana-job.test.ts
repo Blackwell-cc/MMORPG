@@ -17,7 +17,7 @@ import { createDurableServices, type DurableServices } from "../../src/persisten
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { bootFreePort } from "./boot-free-port.ts";
-import { join, makeRoom, newRequestId, sendAndWait, standUp, until, watch, type TestPlayer } from "./helpers.ts";
+import { join, joinReady, makeRoom, newRequestId, sendAndWait, standUp, until, watch, type TestPlayer } from "./helpers.ts";
 
 const dir = mkdtempSync(joinPath(tmpdir(), "upclass-mana-"));
 const file = joinPath(dir, "save.sqlite");
@@ -66,7 +66,7 @@ async function killSlime(room: FieldRoom, p: TestPlayer, hits = 5) {
 
 test("ดาบกวาดใช้มานา 8 ตอนท่าเริ่ม · ตีปกติไม่ใช้ · requestId เดิมส่งซ้ำไม่หักซ้ำ · เจ้าของได้ S2C.growth ค่าใหม่", async () => {
   const { room } = await makeRoom(colyseus, FAR);
-  const a = await join(colyseus, room, "mana-cost-a", "A");
+  const a = await joinReady(colyseus, room, "mana-cost-a", "A");
   await until(() => a.growths.length >= 1, "ได้ growth ตอนเข้าห้อง");
   assert.equal(a.growths[0]!.mp, 120, "เข้าเกมมานาเต็ม (ตัวอย่าง Codex 120)");
   const rt = seat(room, a);
@@ -88,7 +88,7 @@ test("ดาบกวาดใช้มานา 8 ตอนท่าเริ�
 
 test("คำขอสกิลที่รอคิวหลังท่าเดิม: หักมานาตอนเริ่มจริงครั้งเดียว (ไม่หักตอนรับเข้าคิว ส่งซ้ำไม่หักเพิ่ม)", async () => {
   const { room } = await makeRoom(colyseus, FAR);
-  const a = await join(colyseus, room, "mana-buffer-a", "A");
+  const a = await joinReady(colyseus, room, "mana-buffer-a", "A");
   setMp(room, a, 60);
   const rt = seat(room, a);
 
@@ -107,7 +107,7 @@ test("คำขอสกิลที่รอคิวหลังท่าเ�
 
 test("มานาไม่พอ: ปฏิเสธ no-mp ไม่มีท่า ไม่หัก (มาก่อนคูลดาวน์) · ตีปกติยังได้ · พอดี 8 ใช้ได้จนเหลือ 0", async () => {
   const { room } = await makeRoom(colyseus, FAR);
-  const a = await join(colyseus, room, "mana-low-a", "A");
+  const a = await joinReady(colyseus, room, "mana-low-a", "A");
   const rt = seat(room, a);
   setMp(room, a, 7);
 
@@ -227,7 +227,7 @@ test("Job ขึ้นถึง 10 แล้วตัน: ได้แต้ม�
   await until(() => lastGrowth(a)?.jobLevel === 10, "growth บอก Job 10");
   const g = lastGrowth(a)!;
   assert.deepEqual([g.jobExp, g.jobExpToNext, g.jobMaxLevel], [0, 0, 10], "เต็มแล้ว Job EXP 0 ไม่มีขั้นถัดไป");
-  assert.equal(g.skillPoints, skillPointsEarned(10), "Job ขึ้นได้แต้มสกิลตามตาราง (คิดจาก Job Lv)");
+  assert.equal(g.skillPoints, skillPointsEarned(10) + GROWTH.skillPoints.classStart, "Job ขึ้นได้แต้มสกิลตามตาราง (คิดจาก Job Lv) + 5 แต้มของผังอาชีพ (G5.92)");
   await until(() => b.state.players.get(a.sessionId)?.jobLevel === 10, "คนอื่นเห็น Job 10");
 
   // สไลม์เกิดใหม่แล้วล่าอีกตัว: ได้ EXP แต่ไม่ได้ Job EXP

@@ -230,11 +230,12 @@ async function learn(page, ranks) {
 }
 const WARRIOR_HUNT = ["warrior.skill1", "warrior.thrust", "warrior.bash", "warrior.cleave", "warrior.storm", "warrior.quake"];
 async function warriorSkills(page) {
+  // (G5.92) ทุกท่าเริ่ม 0: รอแค่รู้ระดับ แล้วลงท่าที่ต้องเรียนก่อนด้วย (รวม 13 จาก 14 แต้ม)
   await waitFor("รู้ระดับสกิลตั้งต้น", async () => {
     const r = await page.read("__upclass.hotbar.ranks()");
-    return r && (r["warrior.skill1"] ?? 0) > 0 ? r : undefined;
+    return r && "warrior.skill1" in r ? r : undefined;
   }, 15_000).catch(() => undefined);
-  for (const step of [{ "warrior.skill1": 3, "warrior.guard": 1 }, { "warrior.cleave": 3, "warrior.rally": 2 }, { "warrior.storm": 1, "warrior.quake": 1 }]) await learn(page, step);
+  for (const step of [{ "warrior.thrust": 1, "warrior.bash": 1, "warrior.skill1": 3, "warrior.guard": 1 }, { "warrior.cleave": 3, "warrior.rally": 2 }, { "warrior.storm": 1, "warrior.quake": 1 }]) await learn(page, step);
   await sleep(400);
   const ranks = (await page.read("__upclass.hotbar.ranks()")) ?? {};
   const use = WARRIOR_HUNT.filter((id) => (ranks[id] ?? 0) > 0);

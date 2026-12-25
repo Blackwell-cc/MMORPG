@@ -79,6 +79,11 @@ export const GROWTH = {
     start: 0,
     /** แต้มสกิลที่ได้ทุกครั้งที่ Job Lv ขึ้น 1 ขั้น · Claude ใส่ชั่วคราว (Codex ไม่มีตัวอย่าง) · รอเจ้าของ */
     perJobLevel: 1,
+    /**
+     * (G5.92 เจ้าของสั่ง 25 ธ.ค. 2026) แต้มที่ผังอาชีพแรก (Warrior Archer Mage) ได้ตั้งแต่ Job 1 แทนระดับฟรีเดิม
+     * 5 แต้มทุกอาชีพ = ระดับฟรีที่ Warrior เคยได้ · ผัง Novice ไม่ได้ (ใช้ start ข้างบน) · แต้มคิดใหม่ทุกครั้ง ไม่บันทึก
+     */
+    classStart: 5,
   },
   mp: {
     /** มานาสูงสุด (ยังไม่คิดจากสเตตัส) · ตัวอย่าง Codex previews/field-hud/hud32.mjs:34 ("MP 84 / 120") · รอเจ้าของ */
@@ -113,13 +118,13 @@ export const GROWTH = {
  * ผัง V47 B ทั้ง 16 สกิล · คำถามเปิด: ฮันเตอร์ฝึกหัดควรเรียนสกิล Warrior ได้ไหม (ดู coord/growth-contract.md)
  */
 export const SKILLS: readonly SkillDef[] = [
-  { id: "warrior.skill1", codexId: "sweep", name: "ดาบกวาด", kind: "active", startRank: 2, maxRank: 10, needs: { skillId: "warrior.thrust", rank: 1 }, mpCost: 8, inGame: true },
-  { id: "warrior.thrust", codexId: "thrust", name: "แทงเปิดทาง", kind: "active", startRank: 1, maxRank: 10, needs: null, mpCost: 12, inGame: true },
-  { id: "warrior.bash", codexId: "bash", name: "กระแทกโล่", kind: "active", startRank: 1, maxRank: 10, needs: null, mpCost: 10, inGame: true },
+  { id: "warrior.skill1", codexId: "sweep", name: "ดาบกวาด", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.thrust", rank: 1 }, mpCost: 8, inGame: true },
+  { id: "warrior.thrust", codexId: "thrust", name: "แทงเปิดทาง", kind: "active", startRank: 0, maxRank: 10, needs: null, mpCost: 12, inGame: true },
+  { id: "warrior.bash", codexId: "bash", name: "กระแทกโล่", kind: "active", startRank: 0, maxRank: 10, needs: null, mpCost: 10, inGame: true },
   { id: "warrior.cleave", codexId: "cleave", name: "ผ่าหนัก", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.skill1", rank: 3 }, mpCost: 16, inGame: true },
   { id: "warrior.guard", codexId: "guard", name: "ตั้งโล่", kind: "buff", startRank: 0, maxRank: 10, needs: { skillId: "warrior.bash", rank: 1 }, mpCost: 10, inGame: true },
   { id: "warrior.rally", codexId: "rally", name: "คำรามท้ารบ", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.guard", rank: 1 }, mpCost: 14, inGame: true },
-  { id: "warrior.steadfast", codexId: "steadfast", name: "ตั้งหลัก", kind: "passive", startRank: 1, maxRank: 10, needs: null, mpCost: 0, inGame: true },
+  { id: "warrior.steadfast", codexId: "steadfast", name: "ตั้งหลัก", kind: "passive", startRank: 0, maxRank: 10, needs: null, mpCost: 0, inGame: true },
   { id: "warrior.riposte", codexId: "riposte", name: "สวนจังหวะ", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.bash", rank: 2 }, mpCost: 0, inGame: true },
   { id: "warrior.breather", codexId: "breather", name: "พักหายใจ", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.steadfast", rank: 1 }, mpCost: 0, inGame: true },
   { id: "warrior.pace", codexId: "pace", name: "ก้าวมั่นคง", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.guard", rank: 1 }, mpCost: 0, inGame: true },
@@ -132,3 +137,14 @@ export const SKILLS: readonly SkillDef[] = [
 ];
 
 export const SKILL_BY_ID: ReadonlyMap<string, SkillDef> = new Map(SKILLS.map((s) => [s.id, s]));
+
+/**
+ * (G5.92) ระดับฟรีที่อาชีพแรกเคยได้ก่อนรุ่นนี้ (startRank เดิม) · ใช้ครั้งเดียวต่อตัวละครที่เปลี่ยนอาชีพไปก่อนแล้ว
+ * เซิร์ฟเวอร์ย้ายระดับเหล่านี้เข้า skill_ranks ตอนเข้าเกม (ใบรับ class-skills:from-zero:v1) ระดับจริงจึงเท่าเดิมทุกท่า
+ * ห้ามแก้ตัวเลข: เป็นประวัติของรุ่นก่อน ไม่ใช่ค่าที่ปรับได้
+ */
+export const FREE_RANKS_BEFORE_G592: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  warrior: { "warrior.skill1": 2, "warrior.thrust": 1, "warrior.bash": 1, "warrior.steadfast": 1 },
+  archer: { "archer.volley": 1, "archer.brand": 1, "archer.seed": 1 },
+  mage: { "mage541.fire.1": 1 },
+};

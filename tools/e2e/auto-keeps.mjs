@@ -241,10 +241,15 @@ const ground = { x: Math.round(W * 0.62), y: Math.round(H * 0.42) };
 
 async function warrior(page) {
   await join(page, "w");
-  await waitFor("รู้ระดับสกิลตั้งต้น", async () => {
-    const r = await page.read("__upclass.hotbar.ranks()");
+  // (G5.92) สกิลอาชีพเริ่ม 0 และแถบลัดว่าง: ลง 3 จาก 5 แต้มตั้งต้น แล้ววางดาบกวาดช่อง 1 เอง (ระดับ 1 ทั้งสามท่า)
+  const ranks = () => page.read("__upclass.hotbar.ranks()");
+  await waitFor("รู้ระดับสกิลตั้งต้น", async () => { const r = await ranks(); return r && "warrior.skill1" in r ? r : undefined; }, 15_000);
+  if (!((await ranks())["warrior.skill1"] > 0)) await page.eval(`__upclass.growth().requestLearn({ "warrior.thrust": 1, "warrior.bash": 1, "warrior.skill1": 1 })`);
+  await waitFor("เรียนดาบกวาดและกระแทกโล่", async () => {
+    const r = await ranks();
     return r && (r["warrior.skill1"] ?? 0) > 0 && (r["warrior.bash"] ?? 0) > 0 ? r : undefined;
   }, 15_000);
+  await page.eval(`__upclass.hotbar.place("1", "warrior.skill1")`);
 
   // a1 ค่าเริ่มต้นติ๊กทุกตัว
   let p = await openSettings(page);

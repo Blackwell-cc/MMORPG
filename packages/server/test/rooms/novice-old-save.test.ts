@@ -2,7 +2,7 @@
 // ไฟล์บันทึก SQLite จริง · ห้องทุ่งจริง · ไม่มีเสียง ไม่มีเบราว์เซอร์
 // - หลังอัปเดต: แต้มทั้งหมดลงในผัง Novice ได้ ไม่หายสักแต้ม และไม่มีแต้ม Warrior ค้างในผัง Novice
 // - แต้มไม่ได้คืนซ้ำ: ลงครบแล้วลงเพิ่มไม่ได้ · รีเซ็ตคืนเท่าที่ลงในผัง Novice · ออกแล้วเข้าใหม่เท่าเดิม
-// - เปลี่ยนอาชีพ (ทั้งก่อนและหลังรีเซ็ต): แต้ม Warrior เดิมไม่กลับมา · Job 1 แต้ม 0 แบบเดิม
+// - เปลี่ยนอาชีพ (ทั้งก่อนและหลังรีเซ็ต): แต้ม Warrior เดิมไม่กลับมา · Job 1 ได้แค่ 5 แต้มของอาชีพใหม่ (G5.92)
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join as joinPath } from "node:path";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, type ChangeJobResult, type GrowthSnapshot, type LearnSkillsResult, type ResetSkillsResult } from "@upclass/shared";
-import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
+import { GROWTH, SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { NOVICE_SKILLS } from "@upclass/shared/data/novice-skills.ts";
 import { decideLearn, skillPointsEarned } from "@upclass/shared/rules/growth.ts";
 import { createServer } from "../../src/app.ts";
@@ -43,8 +43,10 @@ after(async () => {
   rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
 });
 
-/** What a live Novice did before G5.81: 9 points (Job 10) in the Warrior tree, through the old rule. */
-const OLD_WARRIOR_RANKS = { "warrior.skill1": 5, "warrior.thrust": 4, "warrior.steadfast": 3, "warrior.cleave": 1 };
+/** What a live Novice did before G5.81: 9 points (Job 10) in the Warrior tree. These are the saved rows
+ * (points added on top of the free ranks of that time: skill1 2, thrust 1, steadfast 1); skills start at 0 since G5.92. */
+const OLD_WARRIOR_RANKS = { "warrior.skill1": 3, "warrior.thrust": 3, "warrior.steadfast": 2, "warrior.cleave": 1 };
+const CLASS_POINTS = GROWTH.skillPoints.classStart;
 const NOVICE_IDS = NOVICE_SKILLS.map((s) => s.id);
 
 async function oldNovice(key: string) {
@@ -121,7 +123,7 @@ test("G5.81 live Novice with 9 Warrior points: all 9 spendable on the Novice tre
   assert.equal(job.ok, true, JSON.stringify(job));
   const w = job.growth; // the job change answers with the new growth
   assert.equal(w.skillTree, "warrior");
-  assert.equal(w.skillPoints, skillPointsEarned(1), "Job 1: the same 0 points as before G5.81");
+  assert.equal(w.skillPoints, skillPointsEarned(1) + CLASS_POINTS, "Job 1: only the 5 class points (G5.92)");
   for (const [id, rank] of Object.entries(OLD_WARRIOR_RANKS)) assert.equal(w.skillRanks[id], SKILL_BY_ID.get(id)!.startRank, `${id} back to its start rank, not ${rank}`);
   assert.deepEqual(await stored(playerId), {});
   assert.equal((await b.reset()).reason, "nothing-to-reset", "nothing to refund twice as a Warrior");
@@ -136,13 +138,13 @@ test("G5.81 live Novice changes class without a reset: the old Warrior points do
   const job = await a.changeJob("warrior");
   assert.equal(job.ok, true, JSON.stringify(job));
   const w = job.growth;
-  assert.equal(w.skillPoints, 0);
+  assert.equal(w.skillPoints, CLASS_POINTS);
   for (const id of Object.keys(OLD_WARRIOR_RANKS)) assert.equal(w.skillRanks[id], SKILL_BY_ID.get(id)!.startRank, id);
   assert.deepEqual(await stored(playerId), {});
   await a.leave();
   const b = await enter("old-novice-change");
   assert.equal(b.first.skillTree, "warrior");
-  assert.equal(b.first.skillPoints, 0, "rejoin: still Job 1 with 0 points");
+  assert.equal(b.first.skillPoints, CLASS_POINTS, "rejoin: still Job 1 with the 5 class points");
   assert.equal(b.first.skillRanks["warrior.thrust"], SKILL_BY_ID.get("warrior.thrust")!.startRank);
   await b.leave();
 });

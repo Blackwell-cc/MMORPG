@@ -3,7 +3,7 @@
 // เปิด Chrome แบบไม่มีหน้าจอ 2 ตัว (ก ข) เงียบ (--mute-audio และ ?mute=1) กับเซิร์ฟเวอร์ทดสอบโหมดทดลองเล่น:
 //   node --import tsx tools/e2e/test-server.mts --port 2723 --save <ไฟล์ทิ้งได้> --playtest
 //   node tools/e2e/skills.mjs --client http://localhost:5229 --port 2723 --size 1366x768 --out <โฟลเดอร์> [--shots]
-// โหมดทดลองให้ Job Lv สูงสุด (9 แต้มสกิล) · ก ลงตั้งโล่ระดับ 5 และสกิลครบ 5 ปุ่ม · ข ลงตั้งโล่ระดับ 1
+// โหมดทดลองให้ Job Lv สูงสุด (14 แต้มสกิล · G5.92 ทุกท่าเริ่ม 0) · ก ลงตั้งโล่ระดับ 5 และสกิลครบ 5 ปุ่ม · ข ลงตั้งโล่ระดับ 1
 // ตรวจ:
 //   s1. ทั้งคู่เข้าทุ่งเดียวกัน ลงแต้มสกิลผ่านคำขอจริง (learnSkills) เซิร์ฟเวอร์ยืนยัน
 //   s2. ก กด Q R T G B Y ครั้งแรกของหน้า (ห่าง 3.2 วินาที) ทุกปุ่มออกท่า · เฟรมช้าสุดใน 1.8 วินาทีหลังกด < 50 ms · ข เห็นท่าเดียวกัน
@@ -64,6 +64,8 @@ const KEYS = [
   ["Y", "KeyY", 89, "warrior.rally"],
 ];
 const GUARD = "warrior.guard";
+/** (G5.92) ทุกท่าเริ่ม 0 แถบลัดว่าง: ลงแทงเปิดทางและกระแทกโล่ก่อน (รวม 12 จาก 14 แต้ม) แล้ววางดาบกวาดช่อง 1 เอง */
+const LEARN_STEPS = [{ "warrior.thrust": 1, "warrior.bash": 1, "warrior.skill1": 3, [GUARD]: 1 }, { "warrior.cleave": 1, "warrior.rally": 1, [GUARD]: 5 }];
 
 const results = [];
 function check(id, title, ok, detail) {
@@ -291,8 +293,9 @@ async function soloRun(run) {
   const a = A.page;
   try {
     await joinMeadow(a, `s${run}`, `เฟรม-${SLOT.slice(-3)}${run}`);
-    for (const st of [{ "warrior.skill1": 3, [GUARD]: 1 }, { "warrior.cleave": 1, "warrior.rally": 1, [GUARD]: 5 }]) await learn(a, st);
+    for (const st of LEARN_STEPS) await learn(a, st);
     await waitRanks(a, { "warrior.cleave": 1, "warrior.rally": 1, [GUARD]: 5 });
+    await a.read(`__upclass.hotbar.place("1", "warrior.skill1")`);
     await sleep(3000);
     const out = [];
     const order = REPEAT ? [...KEYS, ...KEYS.map((k) => [`${k[0]}2`, ...k.slice(1)])] : KEYS;
@@ -357,12 +360,12 @@ async function main() {
       return va?.players.length >= 2 && vb?.players.length >= 2;
     });
     // ทีละขั้นตามเงื่อนไขก่อนหน้า (ดาบกวาด 3 → ผ่าหนัก · กระแทกโล่ 1 → ตั้งโล่ → คำราม)
-    const steps = [{ "warrior.skill1": 3, [GUARD]: 1 }, { "warrior.cleave": 1, "warrior.rally": 1, [GUARD]: 5 }];
     const learnA = [];
-    for (const s of steps) learnA.push(await learn(a, s));
-    const learnB = await learn(b, { [GUARD]: 1 });
+    for (const s of LEARN_STEPS) learnA.push(await learn(a, s));
+    const learnB = await learn(b, { "warrior.bash": 1, [GUARD]: 1 });
     const ranksA = await waitRanks(a, { "warrior.cleave": 1, "warrior.rally": 1, [GUARD]: 5 }).catch(() => undefined);
     const ranksB = await waitRanks(b, { [GUARD]: 1 }).catch(() => undefined);
+    await a.read(`__upclass.hotbar.place("1", "warrior.skill1")`);
     check("s1", "สองหน้าต่างเข้าทุ่งเดียวกัน ลงแต้มสกิลผ่าน learnSkills เซิร์ฟเวอร์ยืนยัน (ก ตั้งโล่ 5 · ข ตั้งโล่ 1)",
       learnA.every((l) => l?.ok) && learnB?.ok && ranksA && ranksB,
       { learnA, learnB, ranksA, ranksB: ranksB && { [GUARD]: ranksB[GUARD] } });

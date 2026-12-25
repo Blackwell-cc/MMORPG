@@ -50,14 +50,15 @@ test("AUTO never fires a buff or passive and only learned Archer attacks", () =>
   for (const id of picked) assert.ok(ATTACKS.includes(id), id);
 });
 
-test("G5.77 a class-changed Archer (slot from ?entry=1) can put its learned skills on the hotbar", () => {
+test("G5.77 G5.92 a class-changed Archer (slot from ?entry=1) drags its learned skills onto the hotbar itself", () => {
   const h = new HotbarItems(memory(), playerSlot("?entry=1&slot=main"));
   h.setJob("archer");
   h.syncArcher(RANKS);
   // (G2.12 แชมป์ 25 ธ.ค.) แถบผู้เล่นใหม่มียาขวดเล็กช่อง 7 8 ติดมา: ยาไม่ถูกแทน สกิลที่เรียนแล้วลงช่องว่าง 1–6
   assert.deepEqual(h.all(), { "7": ITEM.hpPotionS, "8": ITEM.mpPotionS });
-  assert.equal(barIds(h).length, 6);
-  assert.ok(barIds(h).every(id => PRESSABLE.includes(id)));
+  // (G5.92) สกิลอาชีพเริ่ม 0: ไม่มีสกิลลงแถบเอง ผู้เล่นลากเอง
+  assert.equal(barIds(h).length, 0);
+  PRESSABLE.slice(0, 6).forEach((id, i) => assert.equal(h.placeSkill(String(i + 1), id, RANKS), true, id));
   // เอายาช่อง 7 ออกแล้ววางสกิลที่เหลือได้ · ย้ายสกิลไปช่อง 8 (สลับกับยา) ได้
   h.clear("7");
   const rest = PRESSABLE.find(id => !barIds(h).includes(id))!;

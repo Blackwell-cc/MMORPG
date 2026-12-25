@@ -3,6 +3,7 @@ import { FOREST_ITEMS } from "./field-catalog.ts";
 // ชื่อเป็นชื่อชั่วคราว ไอคอนและภาพรอเจ้าของอนุมัติงานของ Codex
 
 import { TRAINING } from "./training.ts";
+import type { EquipSlot } from "../protocol.ts";
 
 export const ITEM = {
   noviceShirt: "top.novice-b-shirt",
@@ -204,3 +205,17 @@ export const STARTER_POTIONS = [[ITEM.hpPotionS, 5], [ITEM.mpPotionS, 5]] as con
  * Warrior ใช้ดาบและโล่เริ่มต้นต่อ จึงไม่มีแถว · เซิร์ฟเวอร์ (sqlite-backend #classArm) และแผงที่มาของไอเทมอ่านตารางนี้ที่เดียว
  */
 export const CLASS_ARMS: Readonly<Record<string, string>> = { archer: ITEM.acornBow, mage: ITEM.leafStaff };
+
+/**
+ * (G7.120 เจ้าของสั่ง 25 ธ.ค. 2026) ชุดที่ได้และสวมให้ทันทีตอนเปลี่ยนอาชีพ ครั้งเดียวต่อตัวละคร: อาวุธ มือรอง หมวก เสื้อ กางเกง
+ * ทุกชิ้นมีภาพตอนสวมแล้ว · เสื้อกางเกงเป็นชุดฝึกหัดไปก่อน (รอหัวหน้าเลือกจากภาพเทียบ ฝึกหัด / พรานป่า / หมาป่าคราม)
+ * Warrior ใช้โล่นักเดินทาง: โล่ไม้เรียบที่เข้ากับชุดฝึกหัดที่สุด (โล่พรานป่าและโล่หมาป่าครามเข้าชุดของตัวเอง)
+ * ค่าพลังต่ำกว่าของดรอป Lv 10 ในป่า (ดาบตัวต่อ ATK 8 · โล่ขอนไม้ DEF 6 · ธนูปีกอำพัน ATK 8 · คทาครีบ MATK 7 · ตำรามอสส์ MP 15)
+ * และชิ้นแจกไม่มีออปชันสุ่ม (ของดรอปที่ตรวจแล้วมี) · ราคาขายเท่าของชนิดเดียวกัน: เหรียญอยู่กับตัวละครนั้น ย้ายไปตัวอื่นไม่ได้
+ * เซิร์ฟเวอร์ (sqlite-backend #classKit) และแผงที่มาของไอเทม (item-origins) อ่านตารางนี้ที่เดียว
+ */
+export const CLASS_KITS: Readonly<Record<string, readonly (readonly [EquipSlot, string])[]>> = {
+  warrior: [["right-hand", "weapon.training-sword"], ["left-hand", ITEM.travelerShield], ["head", ITEM.oakGuard], ["body", "top.training-shirt"], ["legs", "bottom.training-pants"]],
+  archer: [["right-hand", ITEM.acornBow], ["left-hand", ITEM.oakQuiver], ["head", ITEM.rangerLeaf], ["body", "top.training-shirt"], ["legs", "bottom.training-pants"]],
+  mage: [["right-hand", ITEM.leafStaff], ["left-hand", ITEM.puffcapBook], ["head", ITEM.sporeSage], ["body", "top.training-shirt"], ["legs", "bottom.training-pants"]],
+};
