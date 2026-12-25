@@ -7,7 +7,7 @@ import { QUEST_ART } from "../art/ui/v71-art.ts";
 import { boardPaperBacking } from "../art/ui/board-picture.ts";
 import { autoGoLabel } from "../logic/auto-live.ts";
 import { coinLines, type CoinView } from "../logic/auto-coins.ts";
-import { AUTO_FULL, autoChoice, autoSkillOk, autoSkillRank, skillDef, type AutoChoice } from "../logic/auto-hunt.ts";
+import { AUTO_FULL, autoChoice, autoSkillOk, autoSkillRank, isAutoBuff, skillDef, type AutoChoice } from "../logic/auto-hunt.ts";
 import { HOTBAR_KEYS, type HotbarLayout } from "../logic/hotbar-items.ts";
 import { itemIcon } from "./item-icon.ts";
 import { autoSkillFace } from "./auto-skill-face.ts";
@@ -271,7 +271,10 @@ export class AutoWindow {
           face.textContent = shortName(skill.id, skill.name);
           face.classList.add("au-label");
         }
-        slot.title = skill.name;
+        // (G12.23) บัฟติ๊กได้เหมือนท่าโจมตี · ป้ายเล็กบอกว่าเป็นบัฟ AUTO ร่ายเองเมื่อหมด
+        const buff = isAutoBuff(skill.id);
+        if (buff) el("em", "au-buff", slot).textContent = skill.kind === "buff" ? "บัฟ" : "ฟื้น";
+        slot.title = skill.name + (buff ? skill.kind === "buff" ? " · AUTO ร่ายใหม่เมื่อบัฟหมด" : " · AUTO ใช้เมื่อเลือดลด" : "");
         const toggle = el("input", "", slot);
         toggle.type = "checkbox";
         toggle.setAttribute("aria-label", `ช่อง ${key} ${skill.name}`);
@@ -280,12 +283,12 @@ export class AutoWindow {
           draft.skills = draft.skills.filter(s => s !== skill.id);
           if (toggle.checked) draft.skills.push(skill.id);
           picked();
-          apply(`${toggle.checked ? "ใช้" : "ไม่ใช้"} ${skill.name}`);
+          apply(`${toggle.checked ? "ใช้" : "ไม่ใช้"} ${skill.name}${buff && toggle.checked ? skill.kind === "buff" ? " · ร่ายใหม่เองเมื่อบัฟหมด" : " · ใช้เองเมื่อเลือดลด" : ""}`);
         };
       } else {
         if (entry?.kind === "item") itemIcon(entry.id, face, 46);
         else face.textContent = "–";
-        el("small", "", slot).textContent = entry?.kind === "item" ? "ยา" : entry ? "ล็อก" : "ว่าง";
+        el("small", "", slot).textContent = entry?.kind === "item" ? "ยา" : !entry ? "ว่าง" : skill && autoSkillRank(skill.id, ctx.ranks) > 0 ? "กดเอง" : "ล็อก";
       }
     }
     // (G12.14) ไม่ทิ้งสกิลที่ไม่อยู่บนแถบนี้: Novice ที่เปิด AUTO แล้วเปลี่ยนเป็น Archer หรือ Mage ยังได้สกิลที่ติ๊กไว้ตามค่าเริ่มต้น

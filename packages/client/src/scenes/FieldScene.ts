@@ -882,6 +882,7 @@ export class FieldScene extends Phaser.Scene {
       sendArea: area => this.link.status === "connected" && this.transferTo === undefined && (this.link.sendAutoArea?.(area) ?? false),
       available: id => this.gate.skillReadyAtServer(id) <= this.serverNow,
       rangedSkillReady: id => this.rangedSkillReady(id),
+      offCooldown: id => !this.skillCooldownFace(id).active,
       lastArcherSkill: () => this.lastArcherSkill,
       castBusy: () => performance.now() < this.skillBusyUntil,
       questHunt: () => questHunt(this.mainQuest?.view, this.mapId),
@@ -2135,6 +2136,7 @@ export class FieldScene extends Phaser.Scene {
   private huntInput(order:HuntOrder, now:number):boolean {
     const me = this.selfPos();
     if (!me || this.selfPose.kind !== "alive") return false;
+    if (order.kind === "buff") return this.castAutoBuff(order.skill, me, now);
     if (order.kind !== "attack") {
       if (this.rangedLock) this.releaseRanged();
       this.targetIfChanged(undefined);
@@ -2172,6 +2174,15 @@ export class FieldScene extends Phaser.Scene {
         this.tryAttack(order.skill ? "skill" : "basic",target,target.id,now,true,false,order.skill);
       }
     }
+    return true;
+  }
+
+  /** (G12.23) AUTO ร่ายบัฟทางเดียวกับกดบนแถบลัด · false = จังหวะนี้ยังร่ายไม่ได้ */
+  private castAutoBuff(id: string, me: Vec2, now: number): boolean {
+    if (id === NOVICE_BREATH) this.castBreath();
+    else if (this.isMage541()) return this.castMage541(id) === MAGE_CASTING;
+    else if (this.isRanged()) this.queueArcher(id);
+    else return this.tryAttack("skill", me, undefined, now, true, false, id);
     return true;
   }
 
@@ -2739,6 +2750,7 @@ export class FieldScene extends Phaser.Scene {
     this.actionMoves.set(e.actionId, e.moveId);
     if (this.actionMoves.size > ACTION_ACTORS_MAX) this.actionMoves.delete(this.actionMoves.keys().next().value!);
     const own = e.actorId === this.link.sessionId;
+    if (own) this.auto.acted(e);
     // (G9.95) เราออกท่า หรือมอนออกท่าใส่เรา = กำลังสู้: โหลดแมพข้างเคียงล่วงหน้าพัก (พักหายใจลึกไม่นับ)
     if (e.moveId !== NOVICE_BREATH && (own || (e.actorKind === "monster" && e.targetId === this.link.sessionId))) this.lineCalm.fight(performance.now());
     // (G2.12) พักหายใจลึก: ไม่มีท่าให้เล่น · ของเรา = คูลดาวน์บนแถบ + บอก HP ที่ฟื้น (HP บนจอมาจากสถานะของเซิร์ฟเวอร์)

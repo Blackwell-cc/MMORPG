@@ -71,6 +71,8 @@
 .au-bar .au-skill-art { display:block; width:100%; height:100%; background-repeat:no-repeat; }
 .au-bar label>span.au-label { font-size:13px; line-height:1.15; font-weight:700; text-align:center; color:#f6d598; padding:2px; }
 .au-bar small { color:#b0c3b9; font-size:14px; }
+/* (G12.23) ป้ายบัฟมุมล่างของภาพสกิล */
+.au-bar .au-buff { position:absolute; top:37px; right:2px; padding:0 5px; border-radius:6px; background:#14533fe6; color:#ffe7a6; font-size:12px; line-height:17px; font-style:normal; pointer-events:none; }
 .auto-window .au-bar input { margin:auto; }
 .auto-window input[type=range] {
   --fill:#509773; flex:1; min-width:60px; height:14px; border-radius:10px; appearance:none; border:2px solid #6b4a2b;

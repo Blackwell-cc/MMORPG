@@ -9,9 +9,10 @@ import { archerRange, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { NEAR_BOX, inBox, nearCentre } from "@upclass/shared/rules/near-box.ts";
 import { distance, huntSupplies, autoChoice, canHunt, huntOrder, huntingSkills, autoArea, autoSites, AreaSync, SITE_SKIP_MS, siteTaken, siteWait,
-  autoJump, huntTypes,
+  autoJump, huntTypes, autoBuffs, autoSkillRank,
   type AutoChoice, type AutoSite, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
 import { AutoCoins } from "../logic/auto-coins.ts";
+import { BuffClock, dueBuff, instantBuff } from "../logic/auto-buff.ts";
 import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, releaseStalled, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
 import { waterBetween } from "../logic/auto-water.ts";
@@ -55,6 +56,8 @@ interface Host {
   available(id:string):boolean;
   /** Archer และ Mage: สกิลนี้ยิงได้ตอนนี้ไหม (คูลดาวน์ มานา และเพิ่งยิงจบท่าก่อน) */
   rangedSkillReady(id:string):boolean;
+  /** (G12.23) คูลดาวน์ของสกิลนี้หมดแล้วไหม ทุกอาชีพ (หน้าเดียวกับแถบลัด) */
+  offCooldown(id:string):boolean;
   /** (G12.14) Archer: สกิลที่ยิงไปล่าสุด (ท่าไม่มีคูลดาวน์ผลัดกัน) */
   lastArcherSkill?():string|undefined;
   /** (G6.85) Archer และ Mage: ส่งหรือร่ายสกิล (ไม่ใช่ยิงธรรมดา) ค้างอยู่ · ไม่ส่งมา = ไม่ค้าง */
@@ -151,6 +154,19 @@ export class AutoControl {
   /** เซิร์ฟเวอร์ยืนยันว่าเก็บของได้ qty ชิ้น (คำตอบซ้ำของคำขอเดิมไม่นับ) */
   picked(requestId:string, itemTypeId:string, qty:number) {
     if (this.run) this.coins.picked(requestId, itemTypeId, qty, performance.now());
+  }
+  /** (G12.23) บัฟที่ยังมีผลและที่เพิ่งขอ */
+  private readonly buffs = new BuffClock();
+  private buffSession: string | undefined;
+  /** (G12.23) ท่าของเราที่เซิร์ฟเวอร์ยืนยัน (กดเองหรือ AUTO): จำเวลาบัฟที่ห้องไม่ได้ส่งมา · ห้องใหม่ = บัฟเดิมหมด */
+  acted(e:{moveId:string; resolvesAt:number}) {
+    this.buffRoom();
+    this.buffs.acted(e, this.host.read().ranks?.[e.moveId]);
+  }
+  private buffRoom() {
+    const session = this.host.sessionId?.();
+    if (session !== this.buffSession) this.buffs.clear();
+    this.buffSession = session;
   }
   /** เซิร์ฟเวอร์ตอบผลใช้ยา (ใช้เองหรือ AUTO ใช้) · นับเฉพาะที่ใช้ได้จริง */
   used(r:{requestId:string; itemTypeId:string; ok:boolean}) {
@@ -298,7 +314,10 @@ export class AutoControl {
     }
     delete r.lostAt;
     if (state.mapId !== r.mapId) return this.stop("ออกจากพื้นที่ล่า");
-    if (me.hp <= 0) return this.stop("ตัวละครล้ม");
+    if (me.hp <= 0) {
+      this.buffs.clear();
+      return this.stop("ตัวละครล้ม");
+    }
     if (layoutFor(state.mapId)?.links?.some(link=>link.to && distance(me,link) < link.radius+75))
       return this.stop("อยู่ใกล้ประตูย้ายแผนที่");
     if (c.leave && r.party && r.party !== h.party.partyId()) return this.stop("ออกจากปาร์ตี้");
@@ -386,6 +405,15 @@ export class AutoControl {
       if (!r.stepGoal) { r.stepGoal = order.point; r.stepAt = now; r.stepUntil = now + STEP_BACK.pauseMs; }
       if (!h.act(order,now)) { delete r.stepGoal; delete r.stepAt; }
       return;
+    }
+    // (G12.23) บัฟที่ติ๊กไว้: หมดหรือใกล้หมดและกำลังสู้ = ร่ายก่อนตี · ร่ายไม่ได้ในจังหวะนี้ (ท่าเดิมยังไม่จบ) = ตีต่อ ลองใหม่รอบหน้า
+    this.buffRoom();
+    const foe = order.kind === "attack" ? order.target : order.kind === "approach" ? mobs.find(m => m.id === order.id) : undefined;
+    const buff = dueBuff(autoBuffs(c,h.potions.slots.entries(),ranks), {now,serverNow,me,mp,rank:id=>autoSkillRank(id,ranks),
+      ready:id=>h.offCooldown(id),foe:foe && distance(me,foe),clock:this.buffs});
+    if (buff && h.act({kind:"buff",skill:buff},now)) {
+      this.buffs.asked(buff, now);
+      if (!instantBuff(buff)) return;
     }
     // (G18.69) จำจุดเกิดที่เลือก (ไม่เดินสลับจุด) · เห็นเป้าแล้วเลิกจำ
     if (order.kind === "approach" && order.id.startsWith("site:")) r.site = order.id;
