@@ -883,6 +883,7 @@ export class FieldScene extends Phaser.Scene {
       available: id => this.gate.skillReadyAtServer(id) <= this.serverNow,
       rangedSkillReady: id => this.rangedSkillReady(id),
       offCooldown: id => !this.skillCooldownFace(id).active,
+      requested: id => this.claimedDrops.has(id) || !!this.pendingPickups.find(p => p.dropId === id),
       lastArcherSkill: () => this.lastArcherSkill,
       castBusy: () => performance.now() < this.skillBusyUntil,
       questHunt: () => questHunt(this.mainQuest?.view, this.mapId),
@@ -2137,6 +2138,11 @@ export class FieldScene extends Phaser.Scene {
     const me = this.selfPos();
     if (!me || this.selfPose.kind !== "alive") return false;
     if (order.kind === "buff") return this.castAutoBuff(order.skill, me, now);
+    // (G12.22) เก็บของไม่หยุดเดินและไม่ปล่อยเป้า เหมือนเดินเก็บเอง
+    if (order.kind === "pickup") {
+      this.tryPickup(now, order.id);
+      return true;
+    }
     if (order.kind !== "attack") {
       if (this.rangedLock) this.releaseRanged();
       this.targetIfChanged(undefined);
@@ -2152,7 +2158,6 @@ export class FieldScene extends Phaser.Scene {
       this.clickMove.cancel("replaced",me,now);
       this.autoRoute = undefined;
     }
-    if (order.kind === "pickup") this.tryPickup(now, order.id);
     if (order.kind === "attack") {
       const target = order.target;
       if (this.isRanged()) {

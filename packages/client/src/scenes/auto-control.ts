@@ -13,12 +13,14 @@ import { distance, huntSupplies, autoChoice, canHunt, huntOrder, huntingSkills, 
   type AutoChoice, type AutoSite, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
 import { AutoCoins } from "../logic/auto-coins.ts";
 import { BuffClock, dueBuff, instantBuff } from "../logic/auto-buff.ts";
+import { LOOT_GAP_MS, touchedDrops, wantsDrop, type AutoDrop } from "../logic/auto-loot.ts";
 import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, releaseStalled, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
 import { waterBetween } from "../logic/auto-water.ts";
 import { STEP_BACK, STEP_BACK_ID, stepBackDone, stepReachable } from "../logic/auto-step-back.ts";
 import { loadAuto, saveAuto, savedTargets } from "../logic/auto-save.ts";
 import { playerSlot } from "../logic/player-slot.ts";
+import { CONTACT_RADIUS } from "../logic/walk-pickup.ts";
 import { dropClaim, dropHidden } from "../logic/world-rules.ts";
 import type { FieldStateLike } from "../net/link.ts";
 import { AutoWindow } from "../ui/auto-window.ts";
@@ -58,6 +60,8 @@ interface Host {
   rangedSkillReady(id:string):boolean;
   /** (G12.23) คูลดาวน์ของสกิลนี้หมดแล้วไหม ทุกอาชีพ (หน้าเดียวกับแถบลัด) */
   offCooldown(id:string):boolean;
+  /** (G12.22) ขอเก็บชิ้นนี้ไปแล้ว (รอคำตอบ หรือได้แล้วและกำลังหายจากพื้น) */
+  requested(dropId:string):boolean;
   /** (G12.14) Archer: สกิลที่ยิงไปล่าสุด (ท่าไม่มีคูลดาวน์ผลัดกัน) */
   lastArcherSkill?():string|undefined;
   /** (G6.85) Archer และ Mage: ส่งหรือร่ายสกิล (ไม่ใช่ยิงธรรมดา) ค้างอยู่ · ไม่ส่งมา = ไม่ค้าง */
@@ -76,7 +80,9 @@ type Run = { mapId:string; origin:Point; party:string|undefined; following:strin
   /** (G18.73) ตำแหน่งตอนตัดสินใจครั้งก่อน (จับการที่ห้องย้ายตัวเรา) */
   lastAt?:Point;
   /** (G6.85) จุดที่กำลังถอยไป · เริ่มถอยเมื่อไร · ห้ามถอยครั้งใหม่ก่อนเวลานี้ */
-  stepGoal?:Point; stepAt?:number; stepUntil?:number };
+  stepGoal?:Point; stepAt?:number; stepUntil?:number;
+  /** (G12.22) ขอเก็บของครั้งต่อไปได้เมื่อไร */
+  lootAt?:number };
 
 /** ผู้ช่วยส่งคำสั่งผ่านเส้นทางเดียวกับผู้เล่น ไม่มี timer ทำงานหลังปิดฉาก */
 export class AutoControl {
@@ -296,6 +302,19 @@ export class AutoControl {
     if (this.siteCache?.raw !== raw) this.siteCache = { raw, sites: autoSites(raw) };
     return this.siteCache.sites;
   }
+  /** (G12.22) ของที่ AUTO เก็บได้ตอนนี้: ของเรา ตรงตามที่ติ๊ก ไม่ได้ข้ามไว้ และยังไม่ได้ขอ · within = เฉพาะที่ห่างไม่เกินนี้ */
+  private dropList(cur:Situation, within = Number.POSITIVE_INFINITY):AutoDrop[] {
+    const list: AutoDrop[] = [];
+    const me = cur.me!;
+    cur.state!.drops.forEach((d,id)=>{
+      if (distance(me,d) > within) return;
+      const gear = !!equipmentOf(d.itemTypeId);
+      if (!wantsDrop(this.config, gear) || this.avoid.has(id) || this.host.requested(id)) return;
+      if (dropHidden(d,me.id) || dropClaim(d,me.id,cur.serverNow,this.host.party.partyId()) === "other") return;
+      list.push({id, x:d.x, y:d.y, gear});
+    });
+    return list;
+  }
   tick(now:number) {
     const r = this.run;
     if (!r) {
@@ -326,6 +345,15 @@ export class AutoControl {
     if (this.win.isOpen && now >= this.moneyAt) {
       this.moneyAt = now + 500;
       this.win.setMoney(this.coins.view(now, bag));
+    }
+    // (G12.22) ทุกเฟรม: ขอทุกชิ้นที่เท้าแตะโดยไม่หยุดเดิน แล้วเลือกที่ไปต่อทันที (ไม่รอรอบตัดสินใจ)
+    if (!r.paused && now >= (r.lootAt ?? 0)) {
+      const touched = touchedDrops(me, this.dropList(cur, CONTACT_RADIUS));
+      for (const id of touched) h.act({kind:"pickup",id},now);
+      if (touched.length) {
+        r.lootAt = now + LOOT_GAP_MS;
+        r.next = Math.min(r.next, now);
+      }
     }
     if (now < r.next) return;
     r.next = now + 140;
@@ -368,12 +396,7 @@ export class AutoControl {
     const skills = huntingSkills(c,h.potions.slots.entries(),ranks,!!me.archerTrial,h.lastArcherSkill?.());
     // (G12.10) มานาไม่พอไม่หยุด: ready ด้านล่างตัดสกิลที่จ่ายมานาไม่ได้ huntOrder จึงตีธรรมดาแทน หรือรอถ้าปิดตีธรรมดา
     const mobs: MonsterView[] = [];
-    const drops: (Point & {id:string;gear:boolean})[] = [];
     state.monsters.forEach((m) => { if (m.mode !== "dead" && m.hp > 0) mobs.push(m); });
-    state.drops.forEach((d,id)=>{
-      if (dropHidden(d,me.id) || dropClaim(d,me.id,serverNow,h.party.partyId()) === "other") return;
-      drops.push({id, x:d.x, y:d.y, gear: !!equipmentOf(d.itemTypeId)});
-    });
     const ready = skills.flatMap(id => {
       // Archer และ Mage: ความพร้อมตัดสินที่ฉาก (ระยะตัดสินใน huntOrder ด้วยระยะยิงเดียวกับตีธรรมดา)
       if (ranged) return h.rangedSkillReady(id) ? [{id,reach:Number.POSITIVE_INFINITY}] : [];
@@ -385,6 +408,7 @@ export class AutoControl {
     for (const [key,until] of this.avoid) if (until <= now) this.avoid.delete(key);
     // (G12.16) ตัวที่ข้ามไว้ตายหรือหายไป (คนอื่นฆ่า แล้วเกิดใหม่รหัสเดิม): ตีได้อีก
     releaseStalled(this.stalled, this.avoid, id => mobs.some(m => m.id === id));
+    const drops = this.dropList(cur);
     // ข้ามมอนที่ถูกตีแล้ว "เฉพาะ" ตัวที่มีผู้เล่นอื่นอยู่ใกล้ (ผู้เล่นอื่นกำลังสู้อยู่) · มอนที่เราเองตีทิ้งไว้หรือที่สกิลกวาดโดนเพิ่ม ต้องไม่ถูกทิ้งให้ยืนนิ่ง
     const others: (Point & {id:string})[] = [];
     state.players?.forEach((q) => { if (q.id !== me.id && q.hp > 0) others.push({x:q.x,y:q.y,id:q.id}); });
@@ -400,6 +424,11 @@ export class AutoControl {
       reachable:(a:Point,b:Point) => stepReachable(sight, waterBetween(r.mapId), this.gatesOf(r.mapId), a, b)} : undefined;
     const order = huntOrder({me,anchor,config:c,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,archer:!!me.archerTrial,archerReach:archerRange(me,serverNow),mobs,drops,ready,focus:r.focus,sites:this.siteList(),site:r.site,
       avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(sight,me,p),water:waterBetween(r.mapId),seen,taken,quest:h.questHunt?.(),stepBack});
+    // (G12.22) ยังเหลือชิ้นที่เท้าแตะ (กองใหญ่กว่าหนึ่งครั้งที่ขอได้): เดินหรือยืนต่อ ขอที่เหลือในเฟรมถัด ๆ ไป
+    if (order.kind === "pickup") {
+      r.next = Math.max(now, r.lootAt ?? 0);
+      return;
+    }
     if (order.kind === "approach" && order.id === STEP_BACK_ID) {
       // เริ่มถอยครั้งใหม่: จำจุด เวลาเริ่ม และพักก่อนถอยครั้งต่อไป · ไม่แตะจุดเกิดที่จำไว้และเป้าเดิม (ถอยเสร็จยิงตัวเดิมต่อ)
       if (!r.stepGoal) { r.stepGoal = order.point; r.stepAt = now; r.stepUntil = now + STEP_BACK.pauseMs; }
