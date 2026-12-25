@@ -996,7 +996,7 @@ export class FieldScene extends Phaser.Scene {
         this.basicQueuedAt = performance.now();
         // (G2.17) จำจุดในโลกตอนคลิก: เฟรมถัดไปดูว่าอยู่บนมอนไหม
         const w = p.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
-        this.leftClick = this.town ? undefined : { x: w.x, y: w.y };
+        this.leftClick = this.peaceful ? undefined : { x: w.x, y: w.y };
       }
       if (p.rightButtonDown()) this.queueRightClick(p);
     });
@@ -2323,7 +2323,8 @@ export class FieldScene extends Phaser.Scene {
     return true;
   }
 
-  private handleCombatInput(now: number, connected: boolean, skillPressed: string | undefined): void {
+  /** aimed = เมาส์นับเป็นการตีไหม · ในเมืองนับเฉพาะที่หุ่นวัดดาเมจ (handleDummyInput) */
+  private handleCombatInput(now: number, connected: boolean, skillPressed: string | undefined, aimed = true): void {
     const pointer = this.input.activePointer;
     const mouse = pointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
     const me = this.selfPos();
@@ -2332,7 +2333,7 @@ export class FieldScene extends Phaser.Scene {
     // (G2.17) คลิกซ้ายบนมอน = จำเป็นเป้า วิ่งไปตีจนตาย · คลิกพื้นว่าง = เลิกเป้าเดิม ตี/ยิงลมทันที ไม่เดิน
     const clicked = this.leftClick;
     this.leftClick = undefined;
-    const held = pointer.leftButtonDown();
+    const held = aimed && pointer.leftButtonDown();
     const under = clicked || (held && !this.clickAttack.target && !this.rangedLock && this.isRanged()) ? monsterUnder(clicked ?? mouse, this.targetCandidates()) : undefined;
     if (under) {
       if (this.clickAttack.target !== under) this.stopChase();
@@ -2441,7 +2442,10 @@ export class FieldScene extends Phaser.Scene {
       const marked = markId ? NPC_BY_ID.get(markId) : undefined;
       const hit = marked ?? npcAt(this.npcs, mouse, layoutFor(this.mapId));
       // (G3.12) ใกล้หุ่นวัดดาเมจ: คลิกที่ไม่โดน NPC เป็นการตีหุ่น (handleDummyInput อ่านต่อ)
-      if (hit || !this.atDummy) this.basicQueuedAt = Number.NEGATIVE_INFINITY;
+      if (hit || !this.atDummy) {
+        this.basicQueuedAt = Number.NEGATIVE_INFINITY;
+        this.leftClick = undefined;
+      }
       // (แชมป์ G10.60) ! / ? ของเควสหลัก = กดเควสหลัก (ใกล้ = เปิดบทพูด ไกล = นำทางไปหา)
       if (marked && markId === this.mainQuestMark?.npcId && !this.tutorial?.questMark) this.mainQuest?.press();
       else if (marked && !withinTalkRange(marked, me)) {
@@ -2462,6 +2466,7 @@ export class FieldScene extends Phaser.Scene {
     if (near === this.atDummy) return;
     // เดินออก: ปล่อยเป้าและเวทที่ร่ายค้างก่อนปิดการต่อสู้ แล้วกรอบผลหายไป
     if (!near) {
+      this.stopChase();
       this.releaseRanged();
       this.targetIfChanged(undefined);
       this.dummyRound = undefined;
@@ -2479,10 +2484,23 @@ export class FieldScene extends Phaser.Scene {
     const me = this.selfPos();
     const busy = this.talk?.isOpen || this.board?.isOpen || this.shop || this.storageWin?.isOpen;
     const mouse = this.input.activePointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
-    const swings = !!me && (this.isRanged() || (skillPressed !== undefined && isSkillMove(skillPressed)) || dummyClickCounts(mouse, me));
-    if (!busy && swings) return this.handleCombatInput(now, connected, skillPressed);
+    const ranged = this.isRanged();
+    // คลิกที่ตัวหุ่น = เลือกหุ่นเป็นเป้า (G2.17 ไกลไปวิ่งเข้าหาเอง) · คลิกที่อื่น = เลิกเป้า · ธนูและเวทไม่ยิงลมในเมือง
+    const aimed = !!me && dummyClickCounts(mouse, ranged ? undefined : me);
+    if (this.leftClick) {
+      if (dummyClickCounts(this.leftClick)) this.leftClick = { x: TOWN_DUMMY.x, y: TOWN_DUMMY.y };
+      else if (!aimed) {
+        this.stopChase();
+        if (ranged) this.releaseRanged();
+      }
+    }
+    const swings = !!me && (ranged || aimed || !!this.clickAttack.target || (skillPressed !== undefined && isSkillMove(skillPressed)));
+    if (!busy && swings) return this.handleCombatInput(now, connected, skillPressed, aimed);
     this.basicQueuedAt = Number.NEGATIVE_INFINITY;
-    if (busy) this.releaseRanged();
+    if (busy) {
+      this.stopChase();
+      this.releaseRanged();
+    }
     this.targetIfChanged(undefined);
   }
 

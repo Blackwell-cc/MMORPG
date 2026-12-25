@@ -33,7 +33,7 @@ const ON_DUMMY = 90;
 /** ยืนชิดหุ่น: คลิกตรงไหนก็ฟัน เหมือนสู้ในทุ่ง */
 const BESIDE = 140;
 
-/** สายประชิดในเมือง: คลิกนี้ตั้งใจตีหุ่นไหม · คลิกที่อื่นในเมืองไม่ฟันลม */
-export function dummyClickCounts(mouse: XY, me: XY, dummy: XY = TOWN_DUMMY): boolean {
-  return Math.hypot(mouse.x - dummy.x, mouse.y - (dummy.y - 50)) <= ON_DUMMY || Math.hypot(me.x - dummy.x, me.y - dummy.y) <= BESIDE;
+/** คลิกนี้ตั้งใจตีหุ่นไหม · คลิกที่อื่นในเมืองไม่ฟันลม · me ใส่เฉพาะสายประชิด (ธนูและเวทต้องคลิกที่ตัวหุ่น) */
+export function dummyClickCounts(mouse: XY, me?: XY, dummy: XY = TOWN_DUMMY): boolean {
+  return Math.hypot(mouse.x - dummy.x, mouse.y - (dummy.y - 50)) <= ON_DUMMY || (!!me && Math.hypot(me.x - dummy.x, me.y - dummy.y) <= BESIDE);
 }

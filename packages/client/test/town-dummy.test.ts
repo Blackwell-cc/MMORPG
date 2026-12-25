@@ -9,6 +9,7 @@ import { PLAYER } from "@upclass/shared/data/player.ts";
 import { compileCollision } from "@upclass/shared/rules/collision.ts";
 import { RouteGrid, findRoute, type RoutePoint } from "../src/logic/route.ts";
 import { dummyClickCounts, dummyMeterView } from "../src/logic/dummy-meter.ts";
+import { monsterUnder } from "../src/logic/click-attack.ts";
 import { TownDummyView, dummySway } from "../src/art/world/town-dummy-view.ts";
 import { monsterCaption, monsterLevelCaption, monsterNameColor } from "../src/art/world/monster-mark.ts";
 import { LEVEL_GAP_BASE } from "../src/logic/level-color.ts";
@@ -56,6 +57,17 @@ test("คลิกของสายประชิดในเมือง: บ
   assert.ok(dummyClickCounts({ x: TOWN_DUMMY.x + 400, y: TOWN_DUMMY.y }, beside), "ยืนชิดหุ่น คลิกตรงไหนก็ตี");
   assert.ok(npcsOnMap(TOWN_DUMMY.mapId).length > 5);
   for (const n of npcsOnMap(TOWN_DUMMY.mapId)) assert.ok(!dummyClickCounts(NPC_BY_ID.get(n.id)!, far), n.name);
+});
+
+test("(G2.17 + G3.12) คลิกหุ่น = เลือกเป็นเป้าแบบเดียวกับมอนในทุ่ง · ธนูและเวทไม่ยิงลมในเมือง · คลิก NPC ไม่นับ", () => {
+  const beside = { x: TOWN_DUMMY.x + 100, y: TOWN_DUMMY.y };
+  assert.ok(!dummyClickCounts({ x: TOWN_DUMMY.x + 400, y: TOWN_DUMMY.y }), "ไม่ใส่ตำแหน่งตัวเรา = ต้องคลิกที่ตัวหุ่น");
+  assert.ok(dummyClickCounts({ x: TOWN_DUMMY.x + 400, y: TOWN_DUMMY.y }, beside));
+  assert.equal(monsterUnder({ x: TOWN_DUMMY.x, y: TOWN_DUMMY.y }, [{ id: TOWN_DUMMY.id, x: TOWN_DUMMY.x, y: TOWN_DUMMY.y, alive: true }]), TOWN_DUMMY.id);
+  const scene = src("scenes/FieldScene.ts");
+  assert.match(scene, /this\.leftClick = this\.peaceful \? undefined : /, "ในเมืองจำคลิกเฉพาะตอนใกล้หุ่น");
+  assert.match(scene, /const held = aimed && pointer\.leftButtonDown\(\)/, "กดค้างที่อื่นในเมืองไม่ยิงลม");
+  assert.match(scene, /if \(hit \|\| !this\.atDummy\) \{\s+this\.basicQueuedAt = Number\.NEGATIVE_INFINITY;\s+this\.leftClick = undefined;/, "คลิก NPC ไม่กลายเป็นตีหุ่น");
 });
 
 test("ภาพหุ่น: เอนตามแรงตีแล้วหยุดใน 0.5 วินาที ไม่ตาย ไม่มีหลอด · ใช้ภาพฟางเดิมไฟล์เดียว", () => {
