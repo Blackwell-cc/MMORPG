@@ -121,7 +121,7 @@ import type { MainQuestPoint } from "@upclass/shared/data/main-quests.ts";
 import { TutorialControl } from "./tutorial-control.ts";
 
 import type { FieldStateLike, GameLink } from "../net/link.ts";
-import { MonsterPanelTracker } from "../logic/monster-panel.ts";
+import { MonsterPanelTracker, numberKeepOut } from "../logic/monster-panel.ts";
 import { MonsterPanel } from "../ui/monster-panel.ts";
 import { readShop, sellInventory, type SellResult, type ShopInfo } from "../net/shop-protocol.ts";
 import { ShopRequests } from "../logic/shop-requests.ts";
@@ -617,6 +617,8 @@ export class FieldScene extends Phaser.Scene {
     this.world = r.world;
     this.hud = r.hud;
     this.monsterPanel = new MonsterPanel(this.game.canvas?.parentElement ?? document.body);
+    // (G15.44 แชมป์) เลขดาเมจไม่เริ่มใต้กรอบ HUD: ฉากส่งกรอบเป็นพิกัดจอ ตัววาดโลกไม่ต้องรู้จัก HUD
+    this.world.setNumberKeepOut?.(() => numberKeepOut(this.scale.width, this.scale.height, this.hud.hudPercent?.() ?? 85));
     this.firstUse = r.warm;
     if (import.meta.env?.DEV && new URLSearchParams(location.search).get("sight") === "1") {
       this.sightMeter = new ArcherSightMeter();

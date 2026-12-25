@@ -171,3 +171,11 @@ test("V88 text covers every category, sort and equipment slot; item description 
   // คำอธิบายเยลลี่พูดเฉพาะเรื่องจริง: สไลม์ใบไม้ดรอป และร้านรับซื้อ
   assert.match(TH.v88.describe[ITEM.slimeJelly]!, new RegExp(SLIME_LEAF.name));
 });
+
+test("G7.119 ตั๋วคืนวิชา (ticket.) อยู่แถบของใช้ ไม่ใช่แถบของดรอป", () => {
+  assert.equal(ITEM.skillResetTicket, "ticket.skill-reset");
+  assert.equal(v88CategoryOf(ITEM.skillResetTicket), "use");
+  assert.equal(v88CategoryOf("ticket.anything-later"), "use");
+  // รหัสที่ไม่รู้จักยังเป็นของดรอปเหมือนเดิม
+  assert.equal(v88CategoryOf("tickets.skill-reset"), "drop");
+});

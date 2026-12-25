@@ -230,6 +230,8 @@ export interface WorldRenderer {
   createGround(width: number, height: number): void;
   /** (G10.50) กรอบธงบนจอ (ธงจบบทสอน) ระหว่างแสดง: ป้ายเมืองและป้ายประตูที่แตะกรอบไม่วาด */
   setBannerBox?(read: () => ScreenRect | undefined): void;
+  /** (G15.44) กรอบ HUD บนจอที่เลขดาเมจห้ามเริ่ม (กรอบมอน แถบบน แผนที่ย่อกับเควส แชต ฮอตบาร์ เมนู) */
+  setNumberKeepOut?(read: () => readonly ScreenRect[]): void;
   /** (G10.50) กล่อง LEVEL UP เหนือหัวเรา (CSS px จากมุมซ้ายบนของแคนวาส) ให้ธงหลบ */
   levelUpSlot?(): ScreenRect | undefined;
   createPlayer(init: { id: string; isSelf: boolean }): PlayerSprite;
