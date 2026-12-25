@@ -1715,7 +1715,8 @@ export function ensureStyle(): void {
 .d2-card-qty{position:absolute;left:13px;top:6px;font:${T.regular} ${T.step}px/16px ${font};color:${C.sub}}
 .d2-card-ico{position:absolute;left:38.5px;top:8px;pointer-events:none}
 .d2-card.locked .d2-card-ico{filter:grayscale(.6) opacity(.7)}
-.d2-card-name{position:absolute;left:4px;right:4px;top:54px;font:${T.emphasis} ${T.item}px/20px ${font};text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* (G15.34) ตัดเฉพาะแนวนอน (…): สระบน/วรรณยุกต์/สระล่างของชื่อไทยเกินบรรทัด 20px ได้ ไม่โดนตัด */
+.d2-card-name{position:absolute;left:2px;right:2px;top:54px;font:${T.emphasis} ${T.item}px/20px ${font};text-align:center;white-space:nowrap;overflow-x:clip;overflow-y:visible;text-overflow:ellipsis}
 .d2-card-price{position:absolute;left:0;right:0;top:75px;display:flex;align-items:center;justify-content:center;gap:5px;font:${T.emphasis} ${T.item}px/20px ${font}}
 .d2-card.locked .d2-card-price{font-weight:${T.regular};color:${C.sub};opacity:.8}
 .d2-empty{grid-column:1/-1;margin:24px 0 0;text-align:center;font:${T.emphasis} 16px/1.6 ${font};color:${C.sub};white-space:pre-line}

@@ -1714,7 +1714,8 @@ export function ensureStyle(): void {
 .v88-pop-note{font:${T.regular} 13.5px/34px ${font};color:${C.sub};text-align:right;white-space:nowrap}
 .v88-section{font:${T.emphasis} ${T.section}px/32px ${font};color:${C.ink}}
 .v88-hero-panel{border-radius:12px;background:${C.grass} 0 0/100% 100% no-repeat;box-shadow:inset 0 0 0 2px #9f7536;overflow:hidden}
-.v88-hero-name{font:${T.emphasis} 26px/34px ${font};color:${C.text};text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 0 #0b241c88}
+/* (G15.34) ตัดเฉพาะแนวนอน: ตัวอักษร 26px สูงเกินบรรทัด 34px 2–3 px (ชื่อไทยมีสระบน/ล่างโดนตัด) */
+.v88-hero-name{font:${T.emphasis} 26px/34px ${font};color:${C.text};text-align:center;white-space:nowrap;overflow-x:clip;overflow-y:visible;text-overflow:ellipsis;text-shadow:0 2px 0 #0b241c88}
 .v88-hero-cls{font:${T.emphasis} 17px/24px ${font};color:#f2c66d;text-align:center;white-space:nowrap}
 .v88-hero{object-fit:contain;pointer-events:none}
 .v88-hero-shadow{border-radius:50%;background:radial-gradient(closest-side,#0b241c99,#0b241c00)}
