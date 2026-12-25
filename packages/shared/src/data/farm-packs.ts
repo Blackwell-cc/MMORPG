@@ -68,6 +68,21 @@ export function farmPackInput(world: { width: number; height: number }, edge: Pa
   };
 }
 
+/**
+ * (G6.95 รอบ 4 · หัวหน้าเลือก 25 ธ.ค.) ระยะที่ตัวในฝูงของแมพว่างเกินถิ่นได้ (เกิน FARM_PICK.habitatSlackPx) ต่อชนิด
+ * ปกติ = ระยะฝูง (packRadius) · ยกเว้นชนิดที่ถิ่นอยู่ใต้กรอบห้ามฝูงจนไม่มีที่ว่างใกล้ถิ่น ค่าตายตัวเหนือที่แผนใช้เล็กน้อย
+ * ซากเรือวิญญาณ: ปลาทองระฆังอาศัยบนเรือโคมไฟ (ถิ่นทั้งสองจุดอยู่บนตัวเรือ) กรอบตัวเรือดันฝูงไปรอบลำเรือ แผนเกินถึง 782 px
+ * ไม่ผ่อนทั่วไป: ชนิดอื่นทุกแมพใช้ packRadius ตามเดิม (ตรวจใน wild-crowd.test และ farm-packs.test)
+ */
+export const WILD_HOME_REACH: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  "spirit-wreck-01": { "grove-goldfish-bell": 800 },
+};
+
+/** ระยะเกินถิ่นที่ยอมให้ตัวในฝูงชนิดนี้ของแมพนี้ (WILD_HOME_REACH หรือ packRadius) */
+export function wildHomeReach(mapId: string, key: string, rules: PackRules = FARM_PACK_RULES): number {
+  return WILD_HOME_REACH[mapId]?.[key] ?? rules.packRadius;
+}
+
 /** กรอบห้ามฝูง พิกัดโลก [x0, y0, x1, y1] (FIELD_NO_PACK ใน field-roads.ts) */
 export type NoPackBox = readonly [number, number, number, number];
 
