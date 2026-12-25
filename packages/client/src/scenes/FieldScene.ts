@@ -3329,6 +3329,8 @@ export class FieldScene extends Phaser.Scene {
     if (!legs.length) return false;
     this.cancelJourney();
     this.auto.stop("กลับมาควบคุมเอง");
+    // (G10.67) ยืนรอประตูของเควสอยู่: คำสั่งเดินทางใหม่แทนที่ ไม่ให้เควสพาเดินต่อหลังข้ามแมพ
+    this.dropGateWalk();
     this.party.ownMove();
     this.followSteering = false;
     this.rightClick = undefined;
