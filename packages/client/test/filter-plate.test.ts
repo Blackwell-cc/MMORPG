@@ -127,7 +127,7 @@ test("ชิ้นปกติลงแผ่น (ความจางที่
   assert.equal(s.main.filter, "none", "คืน filter ของโลก");
   assert.equal(s.main.globalAlpha, 0.4);
   assert.equal(s.main.m.e, 200, "คืน transform ของโลก");
-  assert.deepEqual(plateStats, { uses: 1, flushes: 2, direct: 1, grows: 1 });
+  assert.deepEqual(plateStats, { uses: 1, flushes: 2, direct: 1, grows: 1, clipFlushes: 0 });
 });
 
 test("clip วางแผ่นที่ค้างก่อน · setTransform ของตัววาดไปถึงโลกพร้อมระยะห่างของแผ่น · แผ่นแผ่นเดียวใช้ซ้ำ ขยายเมื่อไม่พอ", () => {
@@ -146,6 +146,7 @@ test("clip วางแผ่นที่ค้างก่อน · setTransfor
   }, s.make);
   const l = s.log.filter((x) => !x.endsWith(".clear"));
   assert.ok(l.indexOf("main.clip") > l.findIndex((x) => x.startsWith("main.drawImage(plate)")), "วางแผ่นก่อน clip ของโลก");
+  assert.equal(plateStats.clipFlushes, 0, "วางก่อน clip และชิ้น lighter ใน clip ไม่มีชิ้นค้าง");
   assert.ok(l.includes("main.fillRect(2) op=lighter filter=grayscale(1) a=1 e=130"), "พิกัดโลกเท่ากับที่ตัววาดตั้ง");
   drawFiltered(ctx, "grayscale(1)", { left: 100, right: 200, top: 100, bottom: 150 }, (c) => {
     const m = c.getTransform();
@@ -159,6 +160,12 @@ test("clip วางแผ่นที่ค้างก่อน · setTransfor
   assert.equal(s.made(), 1, "แผ่นเดียวทั้งหน้า");
   assert.equal(plateStats.grows, 2, "ขยายเฉพาะตอนเล็กไป (ครั้งแรก + ครั้งที่ใหญ่กว่า)");
   assert.equal(plateStats.uses, 4);
+  // ชิ้นปกติใน clip แล้วชิ้น lighter = วางแผ่นตอน clip ยังมีผล (นับ) · หลัง restore ไม่นับ
+  drawFiltered(ctx, "grayscale(1)", { left: 0, right: 50, top: 0, bottom: 50 }, (c) => {
+    c.save(); c.clip(); c.fillRect(8, 0, 1, 1); c.globalCompositeOperation = "lighter"; c.fillRect(9, 0, 1, 1); c.restore();
+    c.fillRect(10, 0, 1, 1);
+  }, s.make);
+  assert.equal(plateStats.clipFlushes, 1);
 });
 
 test("?plate=0: ทางเดิม (filter บนโลก วาดตรง ไม่มีแผ่น) ไว้เทียบภาพและเวลา", () => {

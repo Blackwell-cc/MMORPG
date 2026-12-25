@@ -7,6 +7,7 @@
 //   ไฟล์ <out>/<อาชีพ>-<ท่า>-{old,new}.png · -diff.png (ต่าง ×8) · -zoom6.png (เก่า | ใหม่ | ต่าง ×8 รอบจุดต่างสูงสุด ขยาย 6 เท่า)
 // --lie 10: ผู้เล่นนักรบ +9 นอนล้มข้างตัวเราในจอ เกมวาดเองตามปกติ · สลับ เดิม แผ่น แผ่น เดิม ช่องละ 10 วิ (trace ทุกช่อง)
 //   ผล: saveLayer ต่อเฟรม เวลางานเธรดการ์ดจอ (CrGpuMain) และเธรดหลักของหน้าต่อวินาที ช่วงห่างเฟรม (เฉลี่ย p95 สูงสุด)
+// วางแผ่นตอน clip ยังมีผล (ขอบนุ่มของ clip ซ้ำสองชั้น): นับต่อเฟรมและรวมต่ออาชีพ
 // แผ่นที่ต้องวางก่อนเพราะชิ้น lighter: twins.txt คอลัมน์ "แผ่น/เฟรม" = วางแผ่นกี่ครั้ง (ชิ้นที่วาดตรงกี่ชิ้น) ในเฟรมที่ถ่าย และมากสุดทั้งช่วง
 // ใช้: เปิด Vite และเซิร์ฟเวอร์ทดสอบ (--playtest) เองก่อน แล้ว
 //   node tools/e2e/filter-plate-twins.mjs --client http://localhost:5231 --port 2735 --out <โฟลเดอร์> [--classes novice,warrior] [--dpr 1]
@@ -135,7 +136,7 @@ const TWINS = (classes) => `(async () => {
   const ranged = (name) => name === "archer" || name === "mage";
   // เฟรม (60 ต่อวิ) ที่ถ่าย · โดนตีที่ 20 และ 44 (กลางท่าตีที่ 40) · เลือดหมด 80 · ล้ม 90
   const SHOTS = { flash: 21, flinch: 27, "swing-flash": 45, "swing-flinch": 52, hp0: 84, falling: 96, down: 150 };
-  let last = null, most = 0;
+  let last = null, most = 0, clipTotal = 0;
   const paint = (p, now, slot) => {
     const b0 = slot === 1 ? { ...plate.plateStats } : null;
     ctx.save();
@@ -146,7 +147,7 @@ const TWINS = (classes) => `(async () => {
     plate.plateMode.on = slot === 1;
     try { w.drawWarrior(ctx, img, p, now, false); } finally { plate.plateMode.on = true; }
     ctx.restore();
-    if (b0) { last = { uses: plate.plateStats.uses - b0.uses, flushes: plate.plateStats.flushes - b0.flushes, direct: plate.plateStats.direct - b0.direct }; most = Math.max(most, last.flushes); }
+    if (b0) { last = { uses: plate.plateStats.uses - b0.uses, flushes: plate.plateStats.flushes - b0.flushes, direct: plate.plateStats.direct - b0.direct, clip: plate.plateStats.clipFlushes - b0.clipFlushes }; most = Math.max(most, last.flushes); clipTotal += last.clip; }
   };
   const stat = (a, b) => {
     let over1 = 0, over16 = 0, max = 0, at = 0;
@@ -178,7 +179,7 @@ const TWINS = (classes) => `(async () => {
       const swing = () => all((s, p, id) => ranged(name)
         ? w.rangedCast({ actorId: id, targetId: monster?.id, moveId: name + ".basic", actionId: id + "-cast", startedAt: 0, resolvesAt: 450, kind: "basic", mageRank: 3, angle: 0.4 }, 0)
         : w.playSwing({ actorId: id, moveId: "warrior.basic", kind: "basic", angle: 0.4, own: false, from: { x: p.wx, y: p.wy }, durationMs: 500, reach: 80, arc: 1, comboIndex: 0 }));
-      results[name] = {}; most = 0;
+      results[name] = {}; most = 0; clipTotal = 0;
       for (let f = 0; f <= 150; f++) {
         clock = start + (f * 1000) / 60;
         const now = clock / 1000;
@@ -206,7 +207,7 @@ const TWINS = (classes) => `(async () => {
         shots[name + "-" + shot] = { old: part(0).toDataURL(), new: part(1).toDataURL(), diff: diff.toDataURL(), zoom6: zoom.toDataURL() };
       }
       sprites.forEach((s) => s.destroy());
-      results[name].mostFlushes = most;
+      results[name].mostFlushes = most; results[name].clipFlushes = clipTotal;
     }
   } finally {
     performance.now = realNow;
@@ -305,7 +306,8 @@ async function main() {
     const lines = [`ภาพคู่แผ่นรอง filter · ซูม×dpr ${r.k} · ช่อง ${r.CW}×${r.CH} px · แผ่น: ${JSON.stringify(r.plateStats)}`, "อาชีพ ท่า | แผ่น/เฟรม (ชิ้นตรง) | แผ่น (A↔B): ต่าง>1 ต่าง>16 สูงสุด @x,y | ตัวควบคุม (A↔C): ต่าง>1 สูงสุด"];
     for (const [name, shots] of Object.entries(r.results)) for (const [shot, v] of Object.entries(shots)) {
       if (shot === "mostFlushes") lines.push(`${name}: วางแผ่นมากสุด ${v} ครั้งต่อเฟรม (151 เฟรม)`);
-      else lines.push(`${name} ${shot} | แผ่น/เฟรม ${v.flush?.flushes ?? "-"} (ตรง ${v.flush?.direct ?? "-"}) | ${v.plate.over1} ${v.plate.over16} ${v.plate.max} @${v.plate.x},${v.plate.y} | ${v.control.over1} ${v.control.max}`);
+      else if (shot === "clipFlushes") lines.push(`${name}: วางแผ่นตอน clip ยังมีผล รวม ${v} ครั้ง (151 เฟรม)`);
+      else lines.push(`${name} ${shot} | แผ่น/เฟรม ${v.flush?.flushes ?? "-"} (ตรง ${v.flush?.direct ?? "-"} ใน clip ${v.flush?.clip ?? "-"}) | ${v.plate.over1} ${v.plate.over16} ${v.plate.max} @${v.plate.x},${v.plate.y} | ${v.control.over1} ${v.control.max}`);
     }
     const errs = [...r.errors, ...page.errors];
     if (errs.length) (lines.push("ข้อผิดพลาด:"), lines.push(...errs.slice(0, 12)), (code = 1));
