@@ -15,9 +15,11 @@ import { portraitPlacement, PORTRAIT_CANVAS } from "../logic/npc-idle.ts";
 import { NPC_LITE_ROOT, paintLitePortrait } from "../art/world/npc-lite.ts";
 import type { SpeakerArt } from "../view/renderer.ts";
 import { borderImage, QUEST_UI, questArt } from "../art/ui/v71-art.ts";
-import { windowPicture } from "../art/ui/board-picture.ts";
+import { boardPaperBacking, windowPicture } from "../art/ui/board-picture.ts";
 
 const STYLE_ID = "upclass-town-panels-style";
+/** (G15.47) ขอบที่แสดงของกรอบกระดาน (borderImage() วาดขอบครึ่งหนึ่งของต้นฉบับ) · ใช้วางกระดาษใต้รอยต่อ */
+const BOARD_EDGE = { top: QUEST_UI.board.nineSlice.top / 2, side: QUEST_UI.board.nineSlice.left / 2, bottom: QUEST_UI.board.nineSlice.bottom / 2 };
 /** ลายน้ำอาคารกิลด์บนกระดาน (ภาพอาคาร v69 ไฟล์เดียวกับในฉาก) แสดงเมื่อรายการสั้น */
 const GUILD_HALL = `${import.meta.env.BASE_URL}art/v69/guild-hall.png`;
 
@@ -487,6 +489,7 @@ export function ensurePanelStyle(): void {
 .tdlg[hidden],.tboard[hidden],.tdlg [hidden],.tboard [hidden]{display:none!important}
 .v71-skin{position:relative;isolation:isolate}
 .v71-skin::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:1px solid transparent;border-image:var(--skin)}
+.tboard-frame.v71-skin::before{background:${boardPaperBacking(BOARD_EDGE)}}
 .v71-close{cursor:pointer;padding:0;border:0;background:none;display:flex;flex:none;align-items:center;justify-content:center;width:32px;height:32px}
 .v71-close img{width:32px;height:32px;display:block}
 .v71-close:hover,.tdlg-next:hover{filter:brightness(1.09)}

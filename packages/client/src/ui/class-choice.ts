@@ -7,6 +7,7 @@
 import type { ChangeJobResult, NoviceLabMessage } from "@upclass/shared";
 import { CLASS_PROFILES, FIRST_CLASSES, type FirstClass } from "@upclass/shared/data/novice.ts";
 import { QUEST_UI, questArt } from "../art/ui/v71-art.ts";
+import { boardPaperBacking } from "../art/ui/board-picture.ts";
 import {
   CLASS_CHOICE_LEVEL,
   CLASS_READY_NOTICE,
@@ -33,7 +34,7 @@ function ensureStyle(): void {
 .ccw[hidden]{display:none}
 .ccw *{box-sizing:border-box}
 .ccw-stage{position:absolute;left:0;top:0;width:${CANVAS.width}px;height:${CANVAS.height}px;transform-origin:0 0;display:flex;align-items:center;justify-content:center;font:500 18px/1.4 Prompt,"Noto Sans Thai",system-ui,sans-serif;color:#382b23}
-.ccw-panel{position:relative;width:620px;border:solid transparent;border-width:74px 59px 72px;border-image:url("${board}") 120 96 116 fill;filter:drop-shadow(0 6px 0 #20120ba6) drop-shadow(0 9px 18px #10080580)}
+.ccw-panel{position:relative;width:620px;border:solid transparent;border-width:74px 59px 72px;border-image:url("${board}") 120 96 116 fill;background:${boardPaperBacking({ top: 74, side: 59, bottom: 72 })};filter:drop-shadow(0 6px 0 #20120ba6) drop-shadow(0 9px 18px #10080580)}
 .ccw-panel>header{position:absolute;left:-15px;right:-15px;top:-66px;height:60px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:600;color:#fff3d5;text-shadow:0 2px #0a241f}
 .ccw-close{position:absolute;right:0;width:37px;height:37px;padding:0;border:0;background:none;cursor:pointer}
 .ccw-close img{width:100%;height:100%;display:block}

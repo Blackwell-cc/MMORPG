@@ -24,6 +24,28 @@ export const BOARD_FRAMES = [".d2-panel", ".v88-pop", ".au-sheet", ".tboard-fram
 export const BOARD_OWN_FRAMES = [".sta-panel", ".ccw-panel"] as const;
 
 /**
+ * (G15.47) สีกระดาษกลางกรอบ: ค่าเฉลี่ยจากภาพจริงตามเส้นตัด 9 ชิ้นซ้ายขวา (x 88–104 และ 1016–1032 ช่วง y 120…524) ·
+ * ตำแหน่งเป็นสัดส่วนของช่วงกลางที่ยืด (ช่วงกลางยืดตรง ๆ: สีตามแนวรอยต่อด้านข้างไล่แบบนี้ทั้งหน้าต่าง)
+ */
+export const BOARD_PAPER = "linear-gradient(#fae6be,#fdebc6 7%,#feeecc 20%,#fef0d0 32%,#fef1d3 45%,#fdf0d1 57%,#fbecca 69%,#f9e9c3 82%,#f6e3b9 94%,#f3dfb1)";
+/** (G15.47) พื้นกระดาษยื่นเลยรอยต่อเข้าไปใต้ขอบกรอบข้างละกี่ px · ภาพกรอบทึบทั้งภาพ ส่วนที่ยื่นจึงไม่โผล่ */
+export const BOARD_SEAM_OVERLAP = 4;
+
+/**
+ * (G15.47) พื้นใต้รอยต่อของกรอบนี้ที่วาดด้วย border-image ตรง ๆ (คลัง เลือกอาชีพ AUTO กระดานภารกิจ/หน้าต่าง HUD):
+ * Chromium วาด 9 ชิ้นแยกกัน ที่สเกล HUD เป็นทศนิยม ขอบชิ้นตกกลางจุด ทั้งสองชิ้นลบขอบ (โปร่งครึ่งหนึ่ง) แล้วฉากเกม
+ * ข้างหลังโผล่เป็นเส้นเข้มกว่ากระดาษ ~7% (วัดจากภาพหน้าคลัง 1920×1080) · วางกระดาษสีเดียวกันไว้ใต้กรอบ
+ * ใหญ่กว่าช่วงกลางข้างละ BOARD_SEAM_OVERLAP: จุดที่รอยต่อโปร่งเห็นกระดาษแทนฉาก (ไม่ต้องวาดผิวลงแคนวาสแบบ panel-surface
+ * ที่กระเป๋า/ร้านใช้ จึงไม่เพิ่มเวลาเปิดครั้งแรก)
+ * edge = ความกว้างขอบที่แสดงจริง (border-image-width / border-width) · คืนค่าของ background (origin/clip = border-box)
+ */
+export function boardPaperBacking(edge: { top: number; side: number; bottom: number }): string {
+  const k = BOARD_SEAM_OVERLAP;
+  const x = edge.side - k, y = edge.top - k;
+  return `${BOARD_PAPER} ${x}px ${y}px/calc(100% - ${2 * x}px) calc(100% - ${y + edge.bottom - k}px) no-repeat border-box`;
+}
+
+/**
  * กรอบสำรองขนาด 1120 × 640 เท่าภาพจริง: ขอบทอง แถบเขียวบนล่าง กลางสีครีม (ตัดขอบ 120 96 116 96 แบบเดียวกันได้ผังเดิม)
  * สีจากภาพจริง: ขอบ #d4a254 เขียว #2b5446 → #0f2826 ครีม #fef1d4 → #f3ddaf เส้นคั่น #201913 ขอบในครีม #c49047
  */

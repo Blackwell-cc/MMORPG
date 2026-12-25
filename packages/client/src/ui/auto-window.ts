@@ -4,6 +4,7 @@ import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { skillArt } from "../art/ui/v109-art.ts";
 import { QUEST_ART } from "../art/ui/v71-art.ts";
+import { boardPaperBacking } from "../art/ui/board-picture.ts";
 import { autoGoLabel } from "../logic/auto-live.ts";
 import { coinLines, type CoinView } from "../logic/auto-coins.ts";
 import { AUTO_FULL, autoChoice, autoSkillOk, autoSkillRank, skillDef, type AutoChoice } from "../logic/auto-hunt.ts";
@@ -115,6 +116,8 @@ export class AutoWindow {
     d.style.setProperty("--au-icons", `url("${HUD_ASSETS.icons.url}")`);
     d.style.setProperty("--au-mobs", `url("${targetsArt}")`);
     d.style.setProperty("--au-board", `url("${QUEST_ART}quest-board.png")`);
+    // (G15.47) กระดาษใต้รอยต่อ 9 ชิ้น · ขอบเท่า border-width ของ .au-sheet::before (66 36 57)
+    d.style.setProperty("--au-paper", boardPaperBacking({ top: 66, side: 36, bottom: 57 }));
     d.style.setProperty("--au-meadow", `url("${import.meta.env.BASE_URL}art/sound-ui/ground-B-panel.webp")`);
     for (const i of d.querySelectorAll<HTMLElement>("i[data-icon]")) i.style.backgroundPosition = iconBackground(Number(i.dataset.icon));
     const x = d.querySelector<HTMLButtonElement>(".au-close")!;

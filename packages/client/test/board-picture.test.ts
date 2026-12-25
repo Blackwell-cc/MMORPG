@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { inflateSync } from "node:zlib";
 
 const src = (p: string) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
 
@@ -768,4 +769,88 @@ test("G9.80 board picture: the bag and shop no longer preload it at start; the s
   for (const file of ["ui/bag-v88.ts", "ui/shop-d2.ts"]) assert.match(src(file), /\[\.\.\.d2ArtUrls\(\)\.filter\(\(u\) => !laterPicture\(u\)\),/, file);
   assert.match(src("ui/shop-d2.ts"), /artReady: [^\n]*&& boardPictureReady\(\),/);
   assert.match(src("scenes/FieldScene.ts"), /holdMapPictures\(!picturesFree && !this\.restOpen\);[\s\S]{0,200}holdBoardPicture\(!picturesFree && !this\.restOpen\);/);
+});
+
+/** (G15.47) ถอด PNG 8 บิต RGBA ไม่สลับแถว (ภาพกรอบกระดาน) → at(x, y) = [r, g, b, a] */
+function decodeRgbaPng(buf: Buffer) {
+  const w = buf.readUInt32BE(16), h = buf.readUInt32BE(20);
+  assert.deepEqual([buf[24], buf[25], buf[28]], [8, 6, 0], "8 บิต RGBA ไม่สลับแถว");
+  const parts: Buffer[] = [];
+  for (let p = 8; p < buf.length; ) {
+    const len = buf.readUInt32BE(p);
+    if (buf.toString("latin1", p + 4, p + 8) === "IDAT") parts.push(buf.subarray(p + 8, p + 8 + len));
+    p += 12 + len;
+  }
+  const raw = inflateSync(Buffer.concat(parts)), stride = w * 4, px = Buffer.alloc(stride * h);
+  for (let y = 0; y < h; y++) {
+    const f = raw[y * (stride + 1)]!, row = y * (stride + 1) + 1;
+    for (let x = 0; x < stride; x++) {
+      const a = x >= 4 ? px[y * stride + x - 4]! : 0, b = y ? px[(y - 1) * stride + x]! : 0, c = x >= 4 && y ? px[(y - 1) * stride + x - 4]! : 0;
+      const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c);
+      const pred = [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][f]!;
+      px[y * stride + x] = (raw[row + x]! + pred) & 255;
+    }
+  }
+  return { w, h, at: (x: number, y: number) => [...px.subarray((y * w + x) * 4, (y * w + x) * 4 + 4)] };
+}
+const boardPng = () => decodeRgbaPng(readFileSync(new URL("../public/art/v71/quest/quest-board.png", import.meta.url)));
+/** ขอบที่แสดงของกรอบที่วาดด้วย border-image ตรง ๆ: คลัง/เลือกอาชีพ · AUTO · กระดานภารกิจ/หน้าต่าง HUD (ครึ่งหนึ่งของต้นฉบับ) */
+const NATIVE_BOARD_EDGES = [{ top: 74, side: 59, bottom: 72 }, { top: 66, side: 36, bottom: 57 }, { top: 60, side: 48, bottom: 58 }];
+
+test("G15.47 board seams: the paper under the frame covers every 9-slice seam and lies only under opaque frame pixels", async () => {
+  const m = await import("../src/art/ui/board-picture.ts");
+  const img = boardPng();
+  assert.deepEqual([img.w, img.h], [1120, 640]);
+  const k = m.BOARD_SEAM_OVERLAP;
+  assert.ok(k >= 2 && k <= 6, "ยื่นพอคลุมจุดที่ลบขอบ แต่ไม่เกินขอบกรอบ");
+  for (const edge of NATIVE_BOARD_EDGES) {
+    const r = /^linear-gradient\(.+\) (\d+)px (\d+)px\/calc\(100% - (\d+)px\) calc\(100% - (\d+)px\) no-repeat border-box$/.exec(m.boardPaperBacking(edge));
+    assert.ok(r, JSON.stringify(edge));
+    const [x, y, dw, dh] = r!.slice(1).map(Number) as [number, number, number, number];
+    const W = 771, H = 905; // ขนาดกล่องใดก็ได้: ตรวจระยะจากขอบ
+    const box = { left: x, top: y, right: x + (W - dw), bottom: y + (H - dh) };
+    // รอยต่อทั้ง 4 เส้น (ขอบช่วงกลาง) อยู่ในพื้น ห่างขอบพื้น k
+    assert.deepEqual([edge.side - box.left, box.right - (W - edge.side), edge.top - box.top, box.bottom - (H - edge.bottom)], [k, k, k, k], JSON.stringify(edge));
+    // พื้นทั้งแผ่นอยู่ใต้จุดทึบของภาพ (ขอบภาพ 96/120/116 ยืดเป็น side/top/bottom) · ปัดให้กว้างขึ้นเสมอ
+    const sx0 = Math.floor((x * 96) / edge.side), sy0 = Math.floor((y * 120) / edge.top);
+    const sy1 = 640 - Math.floor(((edge.bottom - k) * 116) / edge.bottom);
+    let clear = 0;
+    for (let sy = sy0; sy < sy1; sy++) for (let sx = sx0; sx < 1120 - sx0; sx++) if (img.at(sx, sy)[3]! < 255) clear++;
+    assert.equal(clear, 0, `พื้นโผล่ที่จุดโปร่งของกรอบ ${JSON.stringify(edge)}`);
+  }
+});
+
+test("G15.47 board seams: the paper's colours are the picture's own along both side seams", async () => {
+  const m = await import("../src/art/ui/board-picture.ts");
+  const img = boardPng();
+  const stops = [...m.BOARD_PAPER.matchAll(/#([0-9a-f]{6})(?: (\d+)%)?/g)].map((s, i, all) => ({ hex: s[1]!, at: s[2] ? Number(s[2]) : i === 0 ? 0 : i === all.length - 1 ? 100 : NaN }));
+  assert.ok(stops.length >= 6 && stops.every((s) => Number.isFinite(s.at)));
+  for (const s of stops) {
+    // ช่วงกลางที่ยืด = y 120…524 ของภาพ · เฉลี่ยแถบรอบเส้นตัดซ้าย (x 88–104) และขวา (x 1016–1032)
+    const y = Math.round(120 + (s.at / 100) * 404);
+    for (const [x0, x1] of [[88, 104], [1016, 1032]] as const) {
+      const sum = [0, 0, 0];
+      let n = 0;
+      for (let yy = Math.max(118, y - 3); yy <= Math.min(526, y + 3); yy++) for (let xx = x0; xx <= x1; xx++) {
+        const c = img.at(xx, yy);
+        for (let i = 0; i < 3; i++) sum[i]! += c[i]!;
+        n++;
+      }
+      const want = [0, 2, 4].map((i) => parseInt(s.hex.slice(i, i + 2), 16));
+      const got = sum.map((v) => Math.round(v / n));
+      assert.ok(got.every((v, i) => Math.abs(v - want[i]!) <= 4), `${s.at}% x ${x0}: ภาพ ${got} กระดาษ #${s.hex}`);
+    }
+  }
+});
+
+test("G15.47 board seams: every frame drawn straight from border-image lays the paper with its own edge widths", () => {
+  for (const [file, cls] of [["ui/storage-window.ts", "sta-panel"], ["ui/class-choice.ts", "ccw-panel"]] as const) {
+    assert.match(src(file), new RegExp(`\\.${cls}\\{[^}]*border-width:74px 59px 72px;border-image:url\\("\\$\\{board\\}"\\) 120 96 116 fill;background:\\$\\{boardPaperBacking\\(\\{ top: 74, side: 59, bottom: 72 \\}\\)\\};`), file);
+  }
+  assert.match(src("ui/auto-window.css"), /\.au-sheet::before \{[^}]*border-width: 66px 36px 57px;[^}]*background: var\(--au-paper\);/);
+  assert.match(src("ui/auto-window.ts"), /setProperty\("--au-paper", boardPaperBacking\(\{ top: 66, side: 36, bottom: 57 \}\)\)/);
+  // กระดานภารกิจ/หน้าต่าง HUD: borderImage() วาดขอบครึ่งหนึ่งของต้นฉบับ · หน้าสมุดภารกิจ (.journal) ไม่มี v71-skin จึงไม่มีกรอบและไม่มีพื้น
+  assert.match(src("ui/town-panels.ts"), /\.tboard-frame\.v71-skin::before\{background:\$\{boardPaperBacking\(BOARD_EDGE\)\}\}/);
+  assert.match(src("ui/town-panels.ts"), /const BOARD_EDGE = \{ top: QUEST_UI\.board\.nineSlice\.top \/ 2, side: QUEST_UI\.board\.nineSlice\.left \/ 2, bottom: QUEST_UI\.board\.nineSlice\.bottom \/ 2 \};/);
+  assert.match(src("art/ui/v71-art.ts"), /fill \/ \$\{s\.top \/ 2\}px \$\{s\.right \/ 2\}px \$\{s\.bottom \/ 2\}px \$\{s\.left \/ 2\}px stretch/);
 });

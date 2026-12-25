@@ -10,6 +10,7 @@ import { formatCount } from "../art/hud/hud-math.ts";
 import { ICON } from "../art/hud/paint.ts";
 import { d2Art } from "../art/ui/v86-art.ts";
 import { QUEST_UI, questArt } from "../art/ui/v71-art.ts";
+import { boardPaperBacking } from "../art/ui/board-picture.ts";
 import { V88_CATEGORIES, type V88Category } from "../logic/bag-v88.ts";
 import { BAG_CAPACITY } from "../logic/shop-cart.ts";
 import { depositCheck, moveQty, usedStorageSlots } from "../logic/storage.ts";
@@ -504,7 +505,7 @@ function ensureStyle(): void {
 .sta-win[hidden],.sta-win [hidden]{display:none!important}
 .sta-win *{box-sizing:border-box}
 .sta-stage{position:absolute;left:0;top:0;width:${CANVAS.width}px;height:${CANVAS.height}px;transform-origin:0 0;display:flex;align-items:center;justify-content:center;gap:18px;font:500 18px/1.4 Prompt,"Noto Sans Thai",system-ui,sans-serif;color:#382b23;white-space:nowrap}
-.sta-panel{pointer-events:auto;position:relative;width:653px;border:solid transparent;border-width:74px 59px 72px;border-image:url("${board}") 120 96 116 fill;filter:drop-shadow(0 6px 0 #20120ba6) drop-shadow(0 9px 18px #10080580)}
+.sta-panel{pointer-events:auto;position:relative;width:653px;border:solid transparent;border-width:74px 59px 72px;border-image:url("${board}") 120 96 116 fill;background:${boardPaperBacking({ top: 74, side: 59, bottom: 72 })};filter:drop-shadow(0 6px 0 #20120ba6) drop-shadow(0 9px 18px #10080580)}
 .sta-panel>header,.sta-panel>footer{position:absolute;left:-15px;right:-15px;display:flex;align-items:center;gap:12px;color:#fff3d5}
 .sta-panel>header{top:-66px;height:60px;font-size:26px;font-weight:600;text-shadow:0 2px #0a241f}
 .sta-bag>header{padding-right:62px}
