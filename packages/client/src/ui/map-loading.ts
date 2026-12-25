@@ -8,8 +8,9 @@
 import { MAP_BADGES, mapUiArt } from "../art/ui/v71-art.ts";
 import { itemsCoverage, MapCoverGate, type ArrivalItems, type MapCoverOpen } from "../logic/map-loading.ts";
 import type { LinkStatus } from "../logic/text-th.ts";
+import { LOADING_PICTURE } from "./loading-picture.ts";
 
-const SCENE = `${import.meta.env?.BASE_URL ?? "/"}art/loading/village-clean.webp`;
+const SCENE = LOADING_PICTURE;
 /** โลโก้ไฟล์เดียวกับจอแรก (index.html) · new URL ให้ Vite ใส่ไฟล์ใน build และเทสต์ใน node อ่านได้ */
 const LOGO = new URL("../art/brand/upclass-online.webp", import.meta.url).href;
 

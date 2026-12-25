@@ -218,6 +218,8 @@ export interface WorldRenderer {
   setArrivalFocus?(on: boolean, entry?: boolean): void;
   /** (G9.87 · G9.88) ไฟล์ที่เหลือของแมพนี้นอกจอ ที่จอโหลดรอหลังของในจอครบ */
   mapRestItems?(): { done: number; total: number };
+  /** (G9.100) แผ่นหมวกที่จอโหลดรอ: เฉพาะเมื่อมีคนในแมพสวมหมวกฝึก */
+  hatSheetItems?(): { done: number; total: number };
   /** (G9.80 ต่อ 4) ได้ตั๋วย้ายแมพแล้ว ห้องใหม่ยังไม่มา: ภาพของแมพเดิมหยุดโหลด (ยกเลิกไฟล์ที่ค้าง) */
   setArtLeaving?(on: boolean): void;
   /** (G9.95) เกมต้องใช้เน็ต (ปิงยังไม่นิ่งหรือสูง กำลังสู้): โหลดแมพข้างเคียงพัก */
@@ -617,6 +619,6 @@ export interface FirstUseWarmer {
   /** จอโหลดขึ้นอยู่และของในจอครบ = ทำงานได้ · ปิด = หยุดทันที (ไม่วาดหลังจอเปิด) */
   setActive(on: boolean): void;
   /** (G18.82 รอบ 2) หน้าต่างของฉากที่เปิดใต้จอโหลดแรกได้ (แผนที่ ปาร์ตี้) · ไม่ส่ง = ไม่เตรียม */
-  setWindows?(windows: Partial<Record<"map" | "party", { open(): void; close(): void; isOpen(): boolean }>>): void;
+  setWindows?(windows: Partial<Record<"map" | "party" | "panel" | "hotbar", { open(): void; close(): void; isOpen(): boolean }>>): void;
   destroy?(): void;
 }

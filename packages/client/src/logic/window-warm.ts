@@ -9,9 +9,13 @@
 //     เปิดแล้วไม่ส่งอะไรไปเซิร์ฟเวอร์ ไม่เดินบทสอน ไม่จดว่าเห็น ไม่จับโฟกัส · ไม่มีตัวเปิด (เช่นเซิร์ฟเวอร์ไม่มีปาร์ตี้) = ข้าม
 import type { RestItems } from "./entry-rest.ts";
 
-export type WindowWarmAction = "bag" | "skills" | "map" | "party";
-export type SceneWindowAction = "map" | "party";
+export type WindowWarmAction = "bag" | "skills" | "map" | "party" | "panel" | "hotbar";
+/** panel = (G18.80 รอบ 4) กรอบมอนที่ขึ้นเมื่อตีโดนครั้งแรก: Chrome วาดซ้ำทับของเดิม (แบบ msaa load) ทุกเฟรมที่เลือด/เกราะเปลี่ยน */
+/** hotbar = (G18.80 รอบ 5) แถบลัดวาดเฉพาะช่อง (G18.85): วงคูลดาวน์แรกตัดกรอบ คัดลอกชั้นฐาน แล้ววาดช่องทับของเดิม */
+export type SceneWindowAction = "map" | "party" | "panel" | "hotbar";
 /** หน้าต่างของฉาก (ไม่ได้อยู่ใน HUD): เปิด ปิด และเปิดอยู่ไหม */
+import { MonsterPanelTracker, type MonsterPanelView, type PanelMonster } from "./monster-panel.ts";
+
 export interface SceneWindow {
   open(): void;
   close(): void;
@@ -55,7 +59,29 @@ export interface WindowWarmLog {
 type State = { kind: "wait"; frames: number } | { kind: "open"; frames: number; opened: boolean; waited: number } | { kind: "done" };
 
 /** หน้าต่างที่ต้องให้จอโหลดโปร่งนิดหนึ่งแม้โหมด under (มีชั้นเบลอที่ถูกบังแล้วไม่วาด) */
-export const THIN_ACTIONS: ReadonlySet<WindowWarmAction> = new Set(["map"]);
+//   panel: ชั้น DOM ที่ถูกบังทั้งหมด Chrome อาจไม่วาด (เหมือนแผนที่) จึงโปร่ง .999 ไว้ก่อน
+//   hotbar: canvas ของแถบลัดอยู่ใต้จอโหลดเหมือนกัน โปร่ง .999 ไว้ก่อน (ไม่มีผลเสีย)
+export const THIN_ACTIONS: ReadonlySet<WindowWarmAction> = new Set(["map", "panel", "hotbar"]);
+
+/**
+ * (G18.80 รอบ 5) คูลดาวน์ปลอมของแถบลัดใต้จอโหลด: เฟรมคู่/คี่ต่างกันเสมอ (ตัวเลข 4 กับ 2 ของ 5 วินาที)
+ * HUD เห็นวงเปลี่ยนอย่างเดียวทุกเฟรม = วาดเฉพาะช่องแบบเดียวกับตอนใช้สกิล/ยา/พุ่งครั้งแรก · ฉากส่งค่าจริงคืนในเฟรมถัดไปเอง
+ */
+export function hotbarWarmCooldown(frame: number): { remainingMs: number; totalMs: number } {
+  return { remainingMs: frame % 2 === 1 ? 3400 : 1600, totalMs: 5000 };
+}
+
+/**
+ * (G18.80 รอบ 4) กรอบมอนสำหรับเตรียมใต้จอโหลด: เลือดและเกราะสลับทุกเฟรม (Chrome วาดซ้ำทับของเดิม = แบบที่ตีค้างครั้งแรกสร้าง)
+ * frame คู่/คี่ต่างกันเสมอ · ใช้ตัวติดตามจริง (ชื่อ สีชื่อ แถวธาตุ เหมือนตีจริง) · ไม่อ่าน/ส่งอะไรถึงห้อง
+ */
+export function panelWarmView(frame: number, typeId: string, jobId: string | undefined, myLevel: number | undefined): MonsterPanelView | undefined {
+  const t = new MonsterPanelTracker();
+  t.hit({ targetId: "warm", targetKind: "monster" }, 0, true);
+  const odd = frame % 2 === 1;
+  const m: PanelMonster = { id: "warm", typeId, hp: odd ? 61 : 87, maxHp: 100, shield: odd ? 3 : 7, shieldMax: 10, mode: "idle", x: 0, y: 0 };
+  return t.view(0, () => m, { x: 0, y: 0 }, jobId, myLevel);
+}
 
 export class WindowWarm {
   private steps: WindowWarmAction[] | undefined;
@@ -109,7 +135,7 @@ export class WindowWarm {
     if (!this.steps) {
       const extra = this.deps.extra?.() ?? {};
       this.steps = this.cls && this.cls !== "mage" ? ["bag", "skills"] : ["bag"];
-      for (const a of ["map", "party"] as const) if (extra[a]) this.steps.push(a);
+      for (const a of ["map", "party", "panel", "hotbar"] as const) if (extra[a]) this.steps.push(a);
     }
     const action = this.steps[0];
     if (!action) return this.finish("");
@@ -146,7 +172,7 @@ export class WindowWarm {
   }
 
   private scene(action: WindowWarmAction): SceneWindow | undefined {
-    return action === "map" || action === "party" ? this.deps.extra?.()[action] : undefined;
+    return action === "map" || action === "party" || action === "panel" || action === "hotbar" ? this.deps.extra?.()[action] : undefined;
   }
 
   private openOne(action: WindowWarmAction): void {
