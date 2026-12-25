@@ -266,6 +266,11 @@ const push: StrikeDef = {
 /** ท่าที่มือใหม่ใช้ร่วมกับ Warrior แต่มีแสงของตัวเอง */
 export const NOVICE_STRIKES: ReadonlyMap<string, StrikeDef> = new Map([[push.moveId, push]]);
 
+/** (G5.87) ท่านี้เป็นท่าของมือใหม่ (โล่ผลัก) ไม่ใช่กระแทกโล่ของ Warrior · ใช้เลือกเสียงชุดของมือใหม่ */
+export function isNoviceStrike(def: StrikeDef): boolean {
+  return NOVICE_STRIKES.get(def.moveId) === def;
+}
+
 /** ท่านี้มีตัววาดสกิลใหม่ไหม (ไม่มี = ดาบกวาดหรือตีปกติ ใช้ตัววาด V99g เดิม) · novice = คนร่ายเป็นมือใหม่ (เลือกจากอาชีพ ไม่ใช่รหัสท่า) */
 export function strikeOf(moveId: string | undefined, novice = false): StrikeDef | undefined {
   return moveId === undefined ? undefined : ((novice ? NOVICE_STRIKES.get(moveId) : undefined) ?? STRIKES.get(moveId));
