@@ -366,6 +366,7 @@ export class ArtHud implements HudView {
   private readonly chatSize: ResizeObserver;
   private chatH: number = CHAT_A.h;
   private readonly guardStatus: HTMLDivElement;
+  private readonly guardIcon: HTMLImageElement;
   private readonly tip: HTMLDivElement;
   private readonly rail: HTMLDivElement;
   private readonly mini: HTMLDivElement;
@@ -544,9 +545,9 @@ export class ArtHud implements HudView {
     this.guardStatus.setAttribute("role","img");
     this.guardStatus.style.left = (1118 - V34.hotbar.anchor.x) + "px";
     this.guardStatus.style.top = (V34.hotbar.buffs.y - V34.hotbar.anchor.y) + "px";
-    const guardIcon = el("img","",this.guardStatus);
-    guardIcon.src = skillArt("warrior.guard")!;
-    guardIcon.alt = "";
+    // (G9.100 ต่อ 2) ไอคอนตั้งโล่ (Warrior) ขอเมื่อรู้ว่าไม่ใช่ผัง Novice หรือตอนขึ้นจอครั้งแรก: เดิม Novice โหลดตั้งแต่เปิดเกม
+    this.guardIcon = el("img","",this.guardStatus);
+    this.guardIcon.alt = "";
     el("b","",this.guardStatus);
     el("span","ahud-guard-tip",this.guardStatus).setAttribute("role","tooltip");
     keepClickFromGame(this.guardStatus);
@@ -744,6 +745,10 @@ export class ArtHud implements HudView {
     this.refreshBadges();
   }
 
+  private guardArt(): void {
+    if (!this.guardIcon.getAttribute("src")) this.guardIcon.src = skillArt("warrior.guard")!;
+  }
+
   setGuardStatus(remainingMs:number, defPct:number): void {
     const seconds=Math.ceil(Math.max(0,remainingMs)/1000);
     const key=seconds+"/"+defPct;
@@ -751,6 +756,7 @@ export class ArtHud implements HudView {
     this.guardStatus.dataset.time=key;
     this.guardStatus.hidden=seconds<=0 || defPct<=0;
     if(this.guardStatus.hidden) return;
+    this.guardArt();
     this.guardStatus.querySelector("b")!.textContent=buffTime(seconds*1000);
     this.guardStatus.dataset.expiring=String(seconds<=3);
     const tip=`ตั้งโล่\nDEF +${defPct}%\nเหลือ ${seconds} วินาที`;
@@ -802,6 +808,7 @@ export class ArtHud implements HudView {
     // (G4.4 · แชมป์) หน้าต่างตัวละคร V88 ใช้ทั้งก้อน (MP Job Lv ค่าสเตตัส) · ส่งต่อก่อนเช็กว่า HUD เปลี่ยนไหม
     this.v88.setGrowth(g);
     this.skillWindow.setGrowth(g);
+    if (g.skillTree !== "novice") this.guardArt();
     const rank = g.skillRanks?.[VOLLEY.id] ?? 0;
     this.volleyRank = rank;
     this.archerRanks = rank ? (g.skillRanks ?? {}) : {};
