@@ -114,6 +114,9 @@ import { MainQuestControl } from "./main-quest-control.ts";
 import { ClassPathControl } from "../logic/class-path-control.ts";
 import { ClassPathPage } from "../ui/class-path-page.ts";
 import { classPaths } from "../logic/class-path.ts";
+import { ClassChangeWatch, jobKeyOf, type ClassRun, type JobKey } from "../logic/class-change.ts";
+import { ClassChangeTitle } from "../art/world/class-change-title.ts";
+import { NOVICE } from "@upclass/shared/data/novice.ts";
 import { CLASS_CHOICE_LEVEL } from "../logic/novice-choice.ts";
 import { WARRIOR_PATH } from "../ui/warrior-career.ts";
 import { ARCHER_PATH } from "../ui/archer-career.ts";
@@ -500,6 +503,17 @@ export class FieldScene extends Phaser.Scene {
   private noviceGrowth: GrowthSnapshot | undefined;
   /** (G10.62) อาชีพจาก S2C.growth ล่าสุด · ยังไม่มา = ยังไม่บอกเป้าถัดไป */
   private growthJob: string | undefined;
+  /**
+   * (G5.91) เปลี่ยนอาชีพสด ไม่โหลดหน้าใหม่: จับจากสถานะผู้เล่น (novice → อาชีพ) ทุกคนในแมพ · หน้าตาเดิมจนแสงสว่างสุด
+   * ข้อความกลางจอเฉพาะตัวเรา · ภาพอาชีพโหลดไว้ก่อนตั้งแต่ Novice Lv 10 หรือเควสเลือกอาชีพเปิด (jobArtAsked)
+   */
+  private readonly classWatch = new ClassChangeWatch<ClassLook>();
+  private classTitle: ClassChangeTitle | undefined;
+  private jobArtAsked = false;
+  private readonly classReady = (job: JobKey): boolean => {
+    this.world.preloadJobArt?.();
+    return this.world.jobArtReady?.(job) ?? true;
+  };
   /** (G10.63) ยา HP หมดแล้วบอกให้ขายของที่โทบี้ แล้วซื้อยาที่พริม */
   private readonly potionHint = new PotionHint();
   /** (G15.35) กรอบมอนบนกลางจอ */
@@ -627,6 +641,7 @@ export class FieldScene extends Phaser.Scene {
     this.world = r.world;
     this.hud = r.hud;
     this.monsterPanel = new MonsterPanel(this.game.canvas?.parentElement ?? document.body);
+    this.classTitle = new ClassChangeTitle(this.game.canvas?.parentElement ?? document.body);
     // (G15.44 แชมป์) เลขดาเมจไม่เริ่มใต้กรอบ HUD: ฉากส่งกรอบเป็นพิกัดจอ ตัววาดโลกไม่ต้องรู้จัก HUD
     this.world.setNumberKeepOut?.(() => numberKeepOut(this.scale.width, this.scale.height, this.hud.hudPercent?.() ?? 85));
     this.firstUse = r.warm;
@@ -970,9 +985,12 @@ export class FieldScene extends Phaser.Scene {
       }),
       // (G10.65) เซิร์ฟเวอร์บอกตอนเข้าห้องว่าคุยกับครูนาเดียแล้วหรือยัง
       l.on("classPath",e=>{if(this.classPath)this.classPath.talked=e.talked===true;this.classPathPage?.update();}),
+      // (G5.91 เจ้าของสั่ง 25 ธ.ค.) ไม่โหลดหน้าใหม่แล้ว: เซิร์ฟเวอร์เปลี่ยนสถานะผู้เล่นสด (novice archerTrial mageTrial HP MP ของที่สวม)
+      //   แสง สลับชุด และข้อความกลางจอ เล่นจากสถานะที่เปลี่ยน (syncPlayers · classWatch) · คำตอบซ้ำไม่เปลี่ยนสถานะ = ไม่เล่นซ้ำ
       l.on("changeJobResult",e=>{
         this.novicePanel?.result(e);this.classPathPage?.result(e);this.onGrowth(e.growth);
-        if(e.ok&&!e.repeated)location.reload();
+        // หน้าต่างเลือกอาชีพปิดเมื่อสำเร็จ (เดิมการโหลดหน้าปิดให้) · ทีม C ปิดใน result() ได้เอง: ปิดแล้ว = ไม่ทำอะไร
+        if(e.ok&&!e.repeated){this.world.preloadJobArt?.();if(this.classPathPage?.isOpen)this.classPathPage.close();}
       }),
       l.on("pickupResult", (e) => this.onPickupResult(e)),
       l.on("inventory", (e) => this.onInventory(e)),
@@ -1042,6 +1060,7 @@ export class FieldScene extends Phaser.Scene {
       this.worldMap?.destroy();
       this.worldMap = undefined;
       this.novicePanel?.destroy();this.novicePanel=undefined;this.noviceGrowth=undefined;
+      this.classTitle?.destroy();this.classTitle=undefined;this.classWatch.clear();
       this.talk?.destroy();
       this.board?.destroy();
       this.storageWin?.destroy();
@@ -1187,6 +1206,9 @@ export class FieldScene extends Phaser.Scene {
     // (G9.87 เจ้าของสั่ง) จอโหลดขึ้นอยู่และของในจอครบแล้ว: ภาพของทุกหน้าต่างและมินิแมปโหลดใต้จอ ไม่รอจอเปิด
     const coverUp = !!this.arrival || !!this.transferScreen?.isShown;
     if (!coverUp) this.restOpen = false;
+    // (G5.91) Novice Lv 10 ขึ้นไปหรือเควสเลือกอาชีพเปิด: โหลดภาพอาชีพแรกไว้เงียบ ๆ หลังจอโหลดปิดและภาพของแมพเข้าครบ (ไม่แย่งการเข้าแมพ)
+    if (!this.jobArtAsked && !coverUp && picturesFree && this.wantsJobArt()) { this.jobArtAsked = true; this.world.preloadJobArt?.(); }
+    this.classTitle?.frame(performance.now() / 1000);
     setCoverRush(this.restOpen);
     holdMapPictures(!picturesFree && !this.restOpen);
     // (G9.80 ต่อ) กรอบกระดาน quest-board.png (กระดานภารกิจ AUTO คลัง ร้าน กระเป๋า) รอแบบเดียวกัน · เปิดหน้าต่างก่อนนั้น = โหลดทันที มีกรอบสำรอง
@@ -1393,6 +1415,7 @@ export class FieldScene extends Phaser.Scene {
 
     const seen = this.seenKeys;
     seen.clear();
+    const nowS = performance.now() / 1000;
     state.players.forEach((p, key) => {
       if (key === sid) return;
       // ตัวละครเดียวกับเราที่ค้างจากการเชื่อมต่อเก่า ไม่วาดซ้ำ
@@ -1415,14 +1438,17 @@ export class FieldScene extends Phaser.Scene {
       r.sprite.setDisconnected(p.disconnected);
       r.sprite.setLifePose?.(this.poseOf(key, p));
       // (G16.8) ชุดบนตัวคนอื่นจาก PlayerState.gear (ทีม B · G7.16) · ยังไม่มีฟิลด์ = ชุดเริ่มต้น
-      r.sprite.setAppearance?.(p.appearance);
-      r.sprite.setMageTrial?.(!!p.mageTrial);
-      r.sprite.setStarterOutfit?.(!!p.starterOutfit);
-      r.sprite.setNovice?.(!!p.novice);
+      // (G5.91) เพิ่งเปลี่ยนอาชีพ: หน้าตาเดิมจนแสงสว่างสุด (look) · แสงของคนอื่นก็จับจากสถานะเดียวกัน
+      const look = this.classWatch.observe(key, jobKeyOf(p), lookOf(p, gearOfRemote(p)), nowS, this.classReady);
+      r.sprite.setAppearance?.(look.appearance);
+      r.sprite.setMageTrial?.(look.mageTrial);
+      r.sprite.setStarterOutfit?.(look.starterOutfit);
+      r.sprite.setNovice?.(look.novice);
       r.sprite.setRootShield?.((p.rootShieldUntil ?? 0)-this.serverNow,p.rootShield ?? 0);
-      r.sprite.setArcherTrial?.(!!p.archerTrial, (p.wingUntil ?? 0) - this.serverNow, (p.burstUntil ?? 0) - this.serverNow, p.burstRank);
-      r.sprite.setGear?.(gearOfRemote(p));
-      r.sprite.setForgeGlow?.(p.forgeLevels?.get(p.archerTrial ? "left-hand" : "right-hand") ?? 0);
+      r.sprite.setArcherTrial?.(look.archerTrial, (p.wingUntil ?? 0) - this.serverNow, (p.burstUntil ?? 0) - this.serverNow, p.burstRank);
+      r.sprite.setGear?.(look.gear);
+      r.sprite.setForgeGlow?.(look.forge);
+      r.sprite.setClassFx?.(this.classWatch.view(key, nowS));
       // (V108) บัฟตั้งโล่ของคนอื่น · ระดับภาพจาก guardDefPct
       r.sprite.setWard?.((p.guardUntil ?? 0) - this.serverNow, wardRankOf(p.guardDefPct));
       this.noteLevel(key, p.level);
@@ -1432,11 +1458,13 @@ export class FieldScene extends Phaser.Scene {
         r.sprite.destroy();
         this.others.delete(key);
         this.seenDownAt.delete(key);
+        this.classWatch.forget(key);
       }
     }
 
     if (!mine) {
       if (this.self) {
+        this.classWatch.forget(this.self.key);
         this.self.sprite.destroy();
         this.self = undefined;
         this.predictor.stop();
@@ -1444,6 +1472,7 @@ export class FieldScene extends Phaser.Scene {
       return;
     }
     if (!this.self || this.self.key !== sid) {
+      if (this.self) this.classWatch.forget(this.self.key);
       this.self?.sprite.destroy();
       this.self = { key: sid, sprite: this.world.createPlayer({ id: sid, isSelf: true }) };
       if (rangedTrial(mine) && !this.town) this.hud.setHelp(mine.archerTrial ? ARCHER_HELP : RANGED_HELP);
@@ -1516,12 +1545,15 @@ export class FieldScene extends Phaser.Scene {
 
     if ((dir.x !== 0 || dir.y !== 0) && now >= this.facingLockedUntil && pose.kind === "alive") this.selfFacing = Math.atan2(dir.y, dir.x);
     const s = this.self.sprite;
-    s.setAppearance?.(mine.appearance);
-    s.setMageTrial?.(!!mine.mageTrial);
-    s.setStarterOutfit?.(!!mine.starterOutfit);
-    s.setNovice?.(!!mine.novice);
+    // (G5.91) ตัวเราเพิ่งเปลี่ยนอาชีพ: หน้าตาเดิม (รวมของที่สวมเดิม) จนแสงสว่างสุดและภาพของอาชีพครบ · สลับ = onClassSwap
+    const look = this.classWatch.observe(sid, jobKeyOf(mine), lookOf(mine, undefined), nowS, this.classReady, (run) => this.onClassSwap(run));
+    s.setAppearance?.(look.appearance);
+    s.setMageTrial?.(look.mageTrial);
+    s.setStarterOutfit?.(look.starterOutfit);
+    s.setNovice?.(look.novice);
     s.setRootShield?.((mine.rootShieldUntil ?? 0)-this.serverNow,mine.rootShield ?? 0);
-    s.setArcherTrial?.(!!mine.archerTrial, (mine.wingUntil ?? 0) - this.serverNow, (mine.burstUntil ?? 0) - this.serverNow, mine.burstRank);
+    s.setArcherTrial?.(look.archerTrial, (mine.wingUntil ?? 0) - this.serverNow, (mine.burstUntil ?? 0) - this.serverNow, mine.burstRank);
+    s.setClassFx?.(this.classWatch.view(sid, nowS));
     s.setPosition(this.predictor.x, this.predictor.y);
     s.setFacing(this.selfFacing);
     s.setHp(mine.hp, mine.maxHp);
@@ -1529,7 +1561,7 @@ export class FieldScene extends Phaser.Scene {
     s.setDisconnected(false);
     s.setLifePose?.(pose);
     // (G5.19 · V108) บัฟตั้งโล่ตามเซิร์ฟเวอร์ (ภาพอย่างเดียว) · ระดับภาพจาก guardDefPct ของบัฟที่มีผลจริง
-    s.setForgeGlow?.(mine.forgeLevels?.get(mine.archerTrial ? "left-hand" : "right-hand") ?? 0);
+    s.setForgeGlow?.(look.forge);
     s.setWard?.((mine.guardUntil ?? 0) - this.serverNow, wardRankOf(mine.guardDefPct));
     // (G16.8) ท่าเดินของโครง V99g: เดินเฉพาะเฟรมที่มีคำสั่งเดินและเดินได้ ไม่มีคำสั่ง = ท่ายืนในเฟรมนี้
     s.setWalking?.(speedScale > 0 && (stepDir.x !== 0 || stepDir.y !== 0));
@@ -1538,6 +1570,33 @@ export class FieldScene extends Phaser.Scene {
   }
 
   /** เลเวลในสถานะเซิร์ฟเวอร์เพิ่มขึ้น: เล่นแสงเลเวลอัป (ครั้งแรกที่เห็นไม่เล่น) */
+  /** (G5.91) Novice ที่ใกล้เปลี่ยนอาชีพ: Lv ถึงเกณฑ์ หรือเควสเลือกอาชีพเปิดอยู่ */
+  private wantsJobArt(): boolean {
+    const me = this.link.sessionId ? this.link.state?.players?.get(this.link.sessionId) : undefined;
+    return !!me?.novice && (me.level >= NOVICE.changeLevel || !!this.classPath?.open);
+  }
+
+  /** (G5.91) ตัวเรากำลังเล่นแสงเปลี่ยนอาชีพและยังไม่ถึงจังหวะสลับ */
+  private classHolding(): boolean {
+    const run = this.self ? this.classWatch.run(this.self.key) : undefined;
+    return !!run && run.swapAt === undefined;
+  }
+
+  /**
+   * (G5.91) แสงสว่างสุดของตัวเรา: ชุดและอาวุธใหม่ (ของที่สวมจากเซิร์ฟเวอร์ ไม่เดาเอง) · เสียงเลเวลอัป · ข้อความใหญ่กลางจอ
+   * คำช่วยของ HUD ตามอาชีพใหม่ (เดิมตั้งครั้งเดียวตอนสร้างตัว) · ส่วนอื่น (แถบสกิล หน้าสกิล หน้า C ภาพ HUD) อ่านสถานะ/growth สดอยู่แล้ว
+   */
+  private onClassSwap(run: ClassRun<ClassLook>): void {
+    this.self?.sprite.setGear?.(this.activeGear());
+    this.world.playSound?.("levelUp");
+    const path = classPaths({ warrior: WARRIOR_PATH, archer: ARCHER_PATH }).find((c) => c.id === run.to);
+    if (path) this.classTitle?.show(run.to, path.name, path.english, performance.now() / 1000);
+    if (!this.town) {
+      const help = run.to === "archer" ? ARCHER_HELP : run.to === "mage" ? RANGED_HELP : TH.help;
+      this.hud.setHelp(this.link.isFake ? `${help}\n${TH.helpFake}` : help);
+    }
+  }
+
   private noteLevel(key: string, level: number): void {
     const before = this.levels.get(key);
     this.levels.set(key, level);
@@ -2871,7 +2930,8 @@ export class FieldScene extends Phaser.Scene {
     // ผลร้าน/ซื้อ/ใช้ยาบางทางส่งมาเฉพาะกอง: ไม่มี equipped = ของที่สวมไม่เปลี่ยน
     if (Array.isArray(s.equipped)) {
       this.equipped = s.equipped.map((e) => ({ ...e }));
-      this.self?.sprite.setGear?.(this.activeGear());
+      // (G5.91) ระหว่างแสงเปลี่ยนอาชีพก่อนสลับ: ชุดเดิมบนตัวไว้ก่อน (onClassSwap ตั้งชุดใหม่)
+      if (!this.classHolding()) this.self?.sprite.setGear?.(this.activeGear());
       this.hud.setEquipped?.(this.equipped.map((e) => ({ ...e, name: itemName(e.itemTypeId) + (e.forgeLevel ? " +" + e.forgeLevel : "") })));
     }
     this.refreshBag();
@@ -4341,4 +4401,26 @@ export class FieldScene extends Phaser.Scene {
       }),
     };
   }
+}
+
+/** (G5.91) หน้าตาที่ฉากส่งให้ตัววาด (ชุด อาชีพ อาวุธ แสงอาวุธ) · ระหว่างแสงเปลี่ยนอาชีพใช้ค่าก่อนเปลี่ยน */
+interface ClassLook {
+  appearance: Parameters<NonNullable<PlayerSprite["setAppearance"]>>[0];
+  mageTrial: boolean;
+  starterOutfit: boolean;
+  novice: boolean;
+  archerTrial: boolean;
+  gear: Parameters<NonNullable<PlayerSprite["setGear"]>>[0];
+  forge: number;
+}
+function lookOf(p: { appearance?: unknown; mageTrial?: boolean; starterOutfit?: boolean; novice?: boolean; archerTrial?: boolean; forgeLevels?: { get(slot: string): number | undefined } }, gear: ClassLook["gear"]): ClassLook {
+  return {
+    appearance: p.appearance as ClassLook["appearance"],
+    mageTrial: !!p.mageTrial,
+    starterOutfit: !!p.starterOutfit,
+    novice: !!p.novice,
+    archerTrial: !!p.archerTrial,
+    gear,
+    forge: p.forgeLevels?.get(p.archerTrial ? "left-hand" : "right-hand") ?? 0,
+  };
 }

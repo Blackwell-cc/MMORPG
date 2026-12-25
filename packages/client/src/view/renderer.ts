@@ -71,6 +71,8 @@ export interface PlayerSprite {
   setGear?(gear: Partial<Record<EquipSlot, string>> | undefined): void;
   /** (G5.19 แชมป์ · V108) บัฟตั้งโล่ DEF ส่งทุกเฟรม · leftMs = PlayerView.guardUntil − เวลาเซิร์ฟเวอร์ (≤ 0 = ไม่มีบัฟ) · rank = ระดับตั้งโล่ (ภาพประกาย) */
   setWard?(leftMs: number, rank: number): void;
+  /** (G5.91) แสงเปลี่ยนอาชีพ (logic/class-change.ts) · undefined = ไม่มี */
+  setClassFx?(fx: import("../logic/class-change.ts").ClassFxView | undefined): void;
   destroy(): void;
 }
 
@@ -261,6 +263,10 @@ export interface WorldRenderer {
   playPickup?(spec: { at: Vec2; itemTypeId: string; actorId: string }): void;
   /** (G16.40) เสียงของตัวเรา ตรงกลาง: dash buy sell potion quest deny warp */
   playSound?(kind: string): void;
+  /** (G5.91) โหลดภาพอาชีพแรก (นักธนู นักเวท) ไว้ก่อน · เรียกซ้ำได้ */
+  preloadJobArt?(): void;
+  /** (G5.91) ภาพของอาชีพนี้ครบ วาดได้ทั้งตัวไหม */
+  jobArtReady?(job: import("../logic/class-change.ts").JobKey): boolean;
   /** ท่าของมอนที่ไม่มีวงเตือน (เช่น สไลม์เบียด) elapsedMs = ท่าเริ่มไปแล้วกี่มิลลิวินาที */
   playMonsterMove?(spec: { actorId: string; moveId: string; elapsedMs: number; targetId?: string }): void;
   /**

@@ -74,6 +74,8 @@ export class MageArt {
       .catch(err => console.warn("Mage 03 layers unavailable", err))
       .finally(() => { this.pending = false; });
   }
+  /** (G5.91) โหลดภาพชั้นไว้ก่อน (ยังไม่มีตัวไหนเป็นนักเวท) · ready() บอกว่าครบหรือยัง */
+  preload() { this.load(); }
   private kit(studio: Studio, bits: number) {
     const kit = { ...studio.defaults.mage };
     if (bits & 1) { kit.body = "wolf"; kit.shoulders = "none"; kit.wrists = "steel"; }

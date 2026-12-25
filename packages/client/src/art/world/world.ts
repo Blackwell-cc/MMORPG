@@ -122,6 +122,8 @@ import { outfitReady } from "./outfit-layers.ts";
 import { NULL_CTX, isNullCanvas } from "./null-canvas.ts";
 import { TextWidths } from "./text-widths.ts";
 import { boxOutside, outsideView, reachOf, type ViewRect } from "./player-reach.ts";
+import { paintClassChange } from "./class-change-fx.ts";
+import type { ClassFxView, JobKey } from "../../logic/class-change.ts";
 
 /** (ลูกทีม ค รอบ 12) ภาพของตก V93 ที่โหลดแล้ว ตามรหัสไอเทม · ความสูงตัววุ้นเดิมของ loot.mjs ที่ s = 1 (y −18 ถึง 16) */
 const DROP_ART = new Map<string, HTMLImageElement>();
@@ -313,6 +315,21 @@ export class ArtWorld implements WorldRenderer {
   private worldH = 0;
   private readonly mage = new MageArt();
   private readonly archer = new ArcherArt();
+  /** (G5.91) แสงเปลี่ยนอาชีพต่อผู้เล่น (ฉากส่งมาทุกเฟรมจาก logic/class-change.ts) */
+  private readonly classFx = new Map<string, ClassFxView>();
+
+  /** (G5.91) โหลดภาพอาชีพแรกไว้เงียบ ๆ (Novice Lv 10 / เควสเลือกอาชีพ): ตัวและอาวุธของนักธนูกับนักเวท · นักดาบใช้โครงเดียวกับ Novice */
+  preloadJobArt(): void {
+    this.archer.preload();
+    this.mage.preload();
+  }
+
+  /** (G5.91) ภาพของอาชีพนี้ครบ วาดได้ทั้งตัวไหม (ไม่ครบ = แสงค้างรอก่อนสลับชุด) */
+  jobArtReady(job: JobKey): boolean {
+    if (job === "archer") return this.archer.ready();
+    if (job === "mage") return this.mage.ready();
+    return true;
+  }
   private readonly burst = new BurstArt();
   private readonly ember = new EmberArt();
   private readonly pulse = new HunterPulseArt();
@@ -818,8 +835,15 @@ export class ArtWorld implements WorldRenderer {
       setGear: (gear: WornGear | undefined) => { view.setGear(lookBits(gear)); syncLook(); },
       // (G5.19) ตั้งโล่ตามเซิร์ฟเวอร์
       setWard: (leftMs: number, rank: number) => view.rig.setWard(leftMs / 1000, rank, nowS()),
+      // (G5.91) แสงเปลี่ยนอาชีพ · undefined = ไม่มี
+      setClassFx: (fx: ClassFxView | undefined) => {
+        if (world.players.get(init.id) !== view) return;
+        if (fx) world.classFx.set(init.id, fx);
+        else world.classFx.delete(init.id);
+      },
       destroy: () => {
         if (world.players.get(init.id) === view) {
+          world.classFx.delete(init.id);
           world.mage.set(init.id, false);
           world.archer.set(init.id, false);
           world.players.delete(init.id);
@@ -1742,6 +1766,7 @@ export class ArtWorld implements WorldRenderer {
     if (RIG_ON) this.drawRigFront(ctx, view, now, rigCalm, img as unknown as RigArt);
     this.drawNoviceHits(ctx, img, now, rigCalm);
     for (const p of this.players.values()) this.drawLevelUp(ctx, p, now, true);
+    for (const [id, fx] of this.classFx) { const p = this.players.get(id); if (p) paintClassChange(ctx, p.x, p.y, fx, true, CALM); }
 
     // ป้ายบนหัว: แถบ HP มอน ไอคอนของตก (ลำดับเดียวกับเดโม: ของอยู่บนตัวละคร) ชื่อผู้เล่น ชื่อของ เลขดาเมจ
     // A monster running from below can put its caption and bars over
@@ -2095,6 +2120,8 @@ export class ArtWorld implements WorldRenderer {
 
   private drawWarrior(ctx: CanvasRenderingContext2D, img: WorldImages, p: WarriorView, now: number, calm: boolean): void {
     this.drawLevelUp(ctx, p, now, false);
+    const classFx = this.classFx.get(p.id);
+    if (classFx && !isNullCanvas(ctx)) paintClassChange(ctx, p.x, p.y, classFx, false, CALM);
     if (this.isRanged(p.id)) {
       ctx.save();
       if (p.disconnected) ctx.globalAlpha *= .4;
