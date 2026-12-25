@@ -210,6 +210,8 @@ async function join(page, who, extra = {}) {
     const v = await page.read("__upclass.view()");
     return v?.status === "connected" && v.mapId === "meadow-01" && v.players.some((p) => p.self) ? v : undefined;
   }, 60_000, 300);
+  // จอโหลดกันปุ่มไว้จนฉากพร้อม: รอให้จอโหลดหายก่อนกดอะไร
+  await waitFor(`${who} จอโหลดปิด`, () => page.eval('!document.querySelector("#arrival, .map-cover:not([hidden])")'), 60_000, 200);
   await waitFor(`${who} ผ่านหน้าตั้งชื่อ`, async () => (await page.read("__upclass.naming?.()?.open === true ? 0 : 1")) === 1, 20_000);
   // (G9.77) จอโหลดแมพ (.map-cover) บังจนภาพพร้อม และไม่รับปุ่มระหว่างนั้น: รอให้หายก่อนกดอะไร
   await waitFor(`${who} จอโหลดแมพหาย`, async () => (await page.read('document.querySelector(".map-cover:not([hidden])") === null')) === true, 60_000, 300);
@@ -269,7 +271,7 @@ async function warrior(page) {
   const key = await waitFor("บันทึกค่าในเครื่อง", async () => { const k = await savedKey(page);
     return k && JSON.parse(await page.eval(`localStorage.getItem(${JSON.stringify(k)})`)).targets["meadow-01"]?.length === 6 ? k : undefined; }, 5_000);
   const saved = JSON.parse(await page.eval(`localStorage.getItem(${JSON.stringify(key)})`));
-  check("a2", "ติ๊กกลับได้ครบทุกชนิด มีผลทันที (ไม่ต้องกดบันทึก) และลงเครื่อง 6 ชนิด", four.count === "เลือก 4 / 6" && liveFour === 4 && p.count === "เลือก 6 / 6" && !p.error && saved.targets.length === 6,
+  check("a2", "ติ๊กกลับได้ครบทุกชนิด มีผลทันที (ไม่ต้องกดบันทึก) และลงเครื่อง 6 ชนิด", four.count === "เลือก 4 / 6" && liveFour === 4 && p.count === "เลือก 6 / 6" && !p.error && saved.targets["meadow-01"].length === 6,
     { four: four.count, liveFour, back: p.count, note: p.note, saved: saved.targets["meadow-01"].length });
   await clickIn(page, ".au-close");
 
