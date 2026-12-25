@@ -10,7 +10,8 @@ export const createArtRenderer: RendererFactory = (scene) => {
   const world = createArtWorld(scene);
   const hud = createArtHud(scene);
   // (G18.12) สร้างหลังโลก: วาดทับแคนวาสโลกหลังโลกวาดเสร็จในเฟรมเดียวกัน (ใต้จอโหลด)
-  const warm = createFirstUseWarm(scene);
+  // (G18.82) ส่ง HUD ให้ด้วย: เปิดกระเป๋าและหน้าต่างสกิลใต้จอโหลดแรกหนึ่งครั้ง (pipeline ของ CSS หน้าต่าง)
+  const warm = createFirstUseWarm(scene, hud);
   return { world, hud, warm };
 };
 
