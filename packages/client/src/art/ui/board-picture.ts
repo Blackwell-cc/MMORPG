@@ -24,6 +24,44 @@ export const BOARD_FRAMES = [".d2-panel", ".v88-pop", ".au-sheet", ".tboard-fram
 export const BOARD_OWN_FRAMES = [".sta-panel", ".ccw-panel"] as const;
 
 /**
+ * (G15.47) สีกระดาษกลางกรอบ: ค่าเฉลี่ยจากภาพจริงตามเส้นตัด 9 ชิ้นซ้ายขวา (x 88–104 และ 1016–1032 ช่วง y 120…524) ·
+ * ตำแหน่งเป็นสัดส่วนของช่วงกลางที่ยืด (ช่วงกลางยืดตรง ๆ: สีตามแนวรอยต่อด้านข้างไล่แบบนี้ทั้งหน้าต่าง)
+ */
+export const BOARD_PAPER = "linear-gradient(#fae6be,#fdebc6 7%,#feeecc 20%,#fef0d0 32%,#fef1d3 45%,#fdf0d1 57%,#fbecca 69%,#f9e9c3 82%,#f6e3b9 94%,#f3dfb1)";
+/** (G15.47) พื้นกระดาษยื่นเลยรอยต่อเข้าไปใต้ขอบกรอบข้างละกี่ px · ภาพกรอบทึบทั้งภาพ ส่วนที่ยื่นจึงไม่โผล่ */
+export const BOARD_SEAM_OVERLAP = 4;
+/**
+ * (G15.47 รอบ 2 · ภาพ 1920×1080 25 ธ.ค.) กระดาษในภาพ quest-board.png 1120×640 (วัดจากภาพ: x 31–1088 y 117–540) ·
+ * ตัด 9 ชิ้นที่ 120 96 116 · กระดาษยื่นเข้าช่วงมุมของ 9 ชิ้นด้วย (ซ้ายขวา 65 px ล่าง 17 px ของภาพ): รอยต่อมุม–ขอบก็ผ่านกระดาษ
+ * พื้นจึงต้องปูถึงขอบกระดาษ ไม่ใช่แค่ช่วงกลาง (รอบแรกเหลือเส้นสั้น ๆ ตรงมุมล่าง) · ไม่เลยขอบกระดาษ: รอยต่อบนขอบทองและแถบเข้มยังเห็นฉากเหมือนเดิม
+ */
+export const BOARD_PAPER_SOURCE = { height: 640, slice: { top: 120, side: 96, bottom: 116 }, left: 31, top: 117, bottom: 541 } as const;
+/** (G15.47) สีกระดาษช่วงมุมล่าง (y 524–540 ของภาพ · ทุกจุดตามแนวนอนสีเดียวกัน) */
+export const BOARD_PAPER_BOTTOM = "linear-gradient(#f3dfb1,#f1dbab)";
+
+/**
+ * (G15.47) พื้นใต้รอยต่อของกรอบนี้ที่วาดด้วย border-image ตรง ๆ (คลัง เลือกอาชีพ AUTO กระดานภารกิจ/หน้าต่าง HUD):
+ * Chromium วาด 9 ชิ้นแยกกัน ที่สเกล HUD เป็นทศนิยม ขอบชิ้นตกกลางจุด ทั้งสองชิ้นลบขอบ (โปร่งครึ่งหนึ่ง) แล้วฉากเกม
+ * ข้างหลังโผล่เป็นเส้นเข้มกว่ากระดาษ ~7% (วัดจากภาพหน้าคลัง 1920×1080) · วางกระดาษสีเดียวกันไว้ใต้กรอบ
+ * ปูถึงขอบกระดาษซ้ายขวา (รวมช่วงมุม) บน–ล่างเลยรอยต่อ BOARD_SEAM_OVERLAP + แถบกระดาษช่วงมุมล่าง (สองชั้น):
+ * จุดที่รอยต่อโปร่งเห็นกระดาษแทนฉาก (ไม่ต้องวาดผิวลงแคนวาสแบบ panel-surface
+ * ที่กระเป๋า/ร้านใช้ จึงไม่เพิ่มเวลาเปิดครั้งแรก)
+ * edge = ความกว้างขอบที่แสดงจริง (border-image-width / border-width) · คืนค่าของ background (origin/clip = border-box)
+ */
+export function boardPaperBacking(edge: { top: number; side: number; bottom: number }): string {
+  const k = BOARD_SEAM_OVERLAP, p = BOARD_PAPER_SOURCE;
+  const r = (v: number) => Math.round(v * 100) / 100;
+  // ขอบกระดาษในภาพ → จุดบนจอ: ช่วงมุม/ขอบของ 9 ชิ้นย่อตามความกว้างขอบที่แสดง (คนละอัตราแต่ละแกน)
+  const x = r((p.left * edge.side) / p.slice.side);
+  const top = r(Math.max(edge.top - k, (p.top * edge.top) / p.slice.top));
+  const low = r(((p.height - p.bottom) * edge.bottom) / p.slice.bottom);
+  const wide = `calc(100% - ${r(2 * x)}px)`;
+  const centre = `${BOARD_PAPER} ${x}px ${top}px/${wide} calc(100% - ${r(top + edge.bottom - k)}px) no-repeat border-box`;
+  const bottom = `${BOARD_PAPER_BOTTOM} left ${x}px bottom ${low}px/${wide} ${r(edge.bottom - low)}px no-repeat border-box`;
+  return `${centre},${bottom}`;
+}
+
+/**
  * กรอบสำรองขนาด 1120 × 640 เท่าภาพจริง: ขอบทอง แถบเขียวบนล่าง กลางสีครีม (ตัดขอบ 120 96 116 96 แบบเดียวกันได้ผังเดิม)
  * สีจากภาพจริง: ขอบ #d4a254 เขียว #2b5446 → #0f2826 ครีม #fef1d4 → #f3ddaf เส้นคั่น #201913 ขอบในครีม #c49047
  */

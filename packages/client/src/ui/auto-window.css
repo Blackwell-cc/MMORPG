@@ -17,6 +17,7 @@
 .auto-window .au-sheet::before {
   position: absolute; inset: 0; content:""; border: solid transparent;
   border-width: 66px 36px 57px; border-image: var(--au-board) 120 96 116 fill; z-index: -1;
+  background: var(--au-paper); /* (G15.47) กระดาษใต้รอยต่อ (boardPaperBacking ใน auto-window.ts) */
 }
 .auto-window :is(header, footer, h2, h3, label, .au-stop,.au-party,.au-more,.au-party-button) {
   display: flex; align-items: center; gap: 12px;

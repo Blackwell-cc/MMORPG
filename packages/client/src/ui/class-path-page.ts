@@ -14,6 +14,11 @@ export interface ClassPathDeps extends CareerContext {
   /** ส่งคำขอเปลี่ยนอาชีพ · false = ส่งไม่ได้ (หลุดการเชื่อมต่อ) */
   choose(job: FirstClass): boolean;
   goToTrainer(): void;
+  /**
+   * (G15.49) ภาพ Novice ของผู้เล่นภาพเดียวกับหน้าตัวละคร (ตัวละครตัวเองกับชุดที่สวม · world.outfitPortrait) ·
+   * ให้เฉพาะตอนยังเป็น Novice: อาชีพอื่นไม่มีภาพ Novice ของตัวเอง ช่องซ้ายเหลือแค่ตัวหนังสือเหมือนเดิม
+   */
+  portrait?(): string | undefined;
 }
 
 const art = (import.meta.env?.BASE_URL ?? "/") + "art/";
@@ -28,6 +33,8 @@ const style = `
 .cp-novice,.cp-profile{background:#153e42;color:#fff2d4;border:2px solid #a46c45;border-radius:13px;padding:24px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:10px}
 .cp-novice small,.cp-profile small,.cp-class small{color:#efc783;font-weight:bold;letter-spacing:.06em}
 .cp-novice h3{font-size:34px}
+/* (G15.49) ภาพ Novice ช่องซ้าย: กล่องขนาดเดียวกับภาพ Warrior / Archer ในการ์ดขวา (กว้าง 190 สูงเท่าการ์ด ~210) ตัวละครจึงขนาดเท่ากัน */
+.cp-novice .cp-face{width:190px;height:210px;align-self:center}
 .cp-classes{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:18px;min-height:0}
 .cp-class{display:flex;align-items:center;gap:22px;padding-right:20px;border-radius:13px;border:2px solid #a46c45;background:#fff5df;box-shadow:0 3px #80653b33;overflow:hidden}
 .cp-class small{color:#8a5a26}
@@ -58,10 +65,9 @@ const style = `
 .wc-compact .cp-arrow{transform:rotate(90deg)}
 `;
 
-function face(parent: HTMLElement, job: FirstClass | "novice", label: string) {
+function face(parent: HTMLElement, job: FirstClass | "novice", label: string, src = job === "novice" ? undefined : PORTRAIT[job]) {
   const box = el("div", "cp-face", parent);
   box.setAttribute("aria-hidden", "true");
-  const src = job === "novice" ? undefined : PORTRAIT[job];
   if (src) {
     const img = el("img", "", box);
     img.alt = "";
@@ -92,6 +98,8 @@ export class ClassPathPage extends CareerDialog<PathClass> {
     const map = el("div", "cp-map", this.content);
     const novice = el("article", "cp-novice", map);
     novice.dataset.career = "novice";
+    const me = this.deps.portrait?.();
+    if (me) face(novice, "novice", "Novice", me);
     el("small", "", novice).textContent = "NOVICE";
     el("h3", "", novice).textContent = "Novice";
     el("p", "", novice).textContent = this.deps.growth()?.jobId === "novice" ? "อาชีพปัจจุบัน" : "อาชีพเริ่มต้น";

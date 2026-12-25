@@ -2242,6 +2242,8 @@ export class FieldScene extends Phaser.Scene {
       },
       choose:job=>this.link.sendChangeJob?.({requestId:this.newRequestId(),jobId:job})??false,
       goToTrainer:()=>this.goToTrainer(),
+      // (G15.49) ภาพ Novice ช่องซ้าย = ภาพเดียวกับหน้าตัวละคร (เฉพาะตอนยังเป็น Novice)
+      portrait:()=>this.growthJob==="novice"?this.world.outfitPortrait?.()?.url:undefined,
     });
     this.classPathPage.show();
   }
