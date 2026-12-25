@@ -9,12 +9,13 @@ export type CategoryFilter = "all" | ItemCategory;
 export const CATEGORIES: readonly ItemCategory[] = ["use", "weapon", "gear", "material"];
 
 /**
- * หมวดของไอเทมจากคำนำหน้ารหัส (ITEM_TYPES ยังไม่มีหมวด) · mat. = วัตถุดิบ · use./potion./food./revive. = ของใช้
+ * หมวดของไอเทมจากคำนำหน้ารหัส (ITEM_TYPES ยังไม่มีหมวด) · mat. = วัตถุดิบ · use./potion./food./revive./ticket. = ของใช้
  * weapon. = อาวุธ · gear./armor./equip. = อุปกรณ์ · ไม่รู้จัก = วัตถุดิบ (ของดรอป)
  */
 export function categoryOf(itemTypeId: string): ItemCategory {
   const prefix = itemTypeId.split(".")[0] ?? "";
-  if (prefix === "use" || prefix === "potion" || prefix === "food" || prefix === "revive") return "use";
+  // (G7.119) ตั๋ว (ticket.skill-reset ตั๋วคืนวิชา) ใช้ได้ = ของใช้ ไม่ใช่วัตถุดิบ
+  if (prefix === "use" || prefix === "potion" || prefix === "food" || prefix === "revive" || prefix === "ticket") return "use";
   if (prefix === "weapon") return "weapon";
   if (["offhand", "hat", "top", "bottom"].includes(prefix) || prefix === "gear" || prefix === "armor" || prefix === "equip") return "gear";
   return "material";
