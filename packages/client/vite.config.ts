@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,9 +15,14 @@ const CLIENT_ROOT = fileURLToPath(new URL(".", import.meta.url));
  * รันโค้ดของเกมตัวจริงผ่าน module runner ของ Vite (import.meta.env เหมือนหน้าเกม) ด้วยรหัสโฟลเดอร์ภาพชุดเดียวกับหน้าเกม (__UPCLASS_ART_V__)
  * = ที่อยู่และ ?v= ตรงกับที่หน้าเกมขอ · อ่าน manifest ของเมืองจาก public/ · พลาด = ไม่มีรายชื่อ (หน้าสร้างตัวละครไม่โหลดเมืองล่วงหน้า) และเตือนใน log
  */
-export async function townEntry(versions: Readonly<Record<string, string>>, root = CLIENT_ROOT): Promise<{ groups: EntryFileGroups; list: string[] }> {
+export async function townEntry(
+  versions: Readonly<Record<string, string>>,
+  root = CLIENT_ROOT,
+  same: Readonly<Record<string, string>> = {},
+): Promise<{ groups: EntryFileGroups; list: string[] }> {
+  // (G9.101) ที่อยู่เดียวต่อภาพที่ไบต์ซ้ำ ชุดเดียวกับหน้าเกม (__UPCLASS_ART_SAME__): หน้าสร้างตัวละครโหลดที่อยู่ที่หน้าเกมจะขอ
   const { module } = await runnerImport<typeof import("./src/art/world/entry-files.ts")>(join(root, "src/art/world/entry-files.ts"), {
-    root, configFile: false, logLevel: "silent", define: { __UPCLASS_ART_V__: JSON.stringify(versions) },
+    root, configFile: false, logLevel: "silent", define: { __UPCLASS_ART_V__: JSON.stringify(versions), __UPCLASS_ART_SAME__: JSON.stringify(same) },
   });
   const pub = join(root, "public");
   const groups = await module.townEntryFiles(async (p) => {
@@ -32,13 +37,13 @@ export async function townEntry(versions: Readonly<Record<string, string>>, root
 
 // (G18.67 · แชมป์ ทีม G 24 ธ.ค. 2026) หน้าเลือกตัวละครได้รายชื่อไฟล์ของหน้าเกม (ชื่อมีรหัสของ build นี้) ใน <meta> ไว้โหลดล่วงหน้าแบบลำดับต่ำ
 // (G18.67 ต่อ) และไฟล์ของการเข้าเมืองครั้งแรก (townEntry) ใน <meta name="upclass-town-files"> · เริ่มคิดตอน buildStart คู่กับการ build
-function gameFiles(art: { versions(): Readonly<Record<string, string>> }): Plugin {
+function gameFiles(art: { versions(): Readonly<Record<string, string>>; same(): Readonly<Record<string, string>> }): Plugin {
   let town: Promise<string[]> = Promise.resolve([]);
   return {
     name: "upclass-game-files",
     apply: "build",
     buildStart() {
-      town = townEntry(art.versions()).then((t) => t.list, (err: unknown) => {
+      town = townEntry(art.versions(), CLIENT_ROOT, art.same()).then((t) => t.list, (err: unknown) => {
         this.warn(`ไม่มีรายชื่อไฟล์ของเมืองให้หน้าสร้างตัวละคร: ${err instanceof Error ? err.message : String(err)}`);
         return [];
       });
@@ -93,20 +98,77 @@ export function artFolderVersions(artDir: string): Record<string, string> {
   return out;
 }
 
+/** (G9.101) ไฟล์ภาพที่รวมที่อยู่ได้ (ชื่อไฟล์ภาพ) */
+const PICTURE_FILE = /\.(png|webp|jpe?g|avif|gif)$/i;
+
+/**
+ * (G9.101 แชมป์ ทีม E · หัวหน้าสั่ง 25 ธ.ค. 2026) ภาพที่ไบต์เหมือนกันในหลายโฟลเดอร์ของ public/art: ที่อยู่เดียวต่อเนื้อหาเดียว คิดใหม่ทุกครั้งที่ build
+ * ทาง (ใต้ art/ เช่น "v64/rock.png") → ทางเดียวของเนื้อหานั้น = ทางที่เรียงชื่อท้ายสุดในกลุ่ม (v69 ของเมืองและ v64 ของทุ่งแรกคงที่อยู่เดิม)
+ * ไม่ย้ายหรือแก้ไฟล์ภาพ ไฟล์ทุกทางยังอยู่ (manifest ของ Codex ไม่เปลี่ยน) · หน้าเกมเปลี่ยนที่อยู่ใน versionedArt · ไบต์ต่างกันแม้ไบต์เดียว = ไม่รวม
+ * เฉพาะไฟล์ในโฟลเดอร์ (ไฟล์ใต้ art/ ตรง ๆ ไม่มีรุ่น ไม่ผ่าน versionedArt) · จัดกลุ่มตามขนาดก่อน อ่านเฉพาะขนาดที่ซ้ำ แล้วเทียบไบต์ทั้งไฟล์
+ * วัด 25 ธ.ค.: 1,849 ไฟล์ ซ้ำ 19 กลุ่ม 43 ทาง เกิน 2.7 MB · ของประกอบ 10 ชิ้นของทุ่งแรก (v64) = ของเมือง (v69) 1.45 MB
+ */
+export function artSameFiles(artDir: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!existsSync(artDir)) return out;
+  const byName = (a: { name: string }, b: { name: string }) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+  const bySize = new Map<number, string[]>();
+  const walk = (dir: string, rel: string): void => {
+    for (const e of readdirSync(dir, { withFileTypes: true }).sort(byName)) {
+      const r = rel ? `${rel}/${e.name}` : e.name;
+      if (e.isDirectory()) walk(join(dir, e.name), r);
+      else if (e.isFile() && rel && PICTURE_FILE.test(e.name)) {
+        const size = statSync(join(dir, e.name)).size;
+        const list = bySize.get(size);
+        if (list) list.push(r);
+        else bySize.set(size, [r]);
+      }
+    }
+  };
+  walk(artDir, "");
+  const joined: [string, string][] = [];
+  for (const paths of bySize.values()) {
+    if (paths.length < 2) continue;
+    const byHash = new Map<string, string[]>();
+    for (const p of paths) {
+      const h = createHash("sha256").update(readFileSync(join(artDir, p))).digest("hex");
+      const list = byHash.get(h);
+      if (list) list.push(p);
+      else byHash.set(h, [p]);
+    }
+    for (const group of byHash.values()) {
+      if (group.length < 2) continue;
+      group.sort();
+      const keep = group[group.length - 1]!;
+      const bytes = readFileSync(join(artDir, keep));
+      for (const p of group.slice(0, -1)) if (readFileSync(join(artDir, p)).equals(bytes)) joined.push([p, keep]);
+    }
+  }
+  for (const [p, keep] of joined.sort((a, b) => (a[0] < b[0] ? -1 : 1))) out[p] = keep;
+  return out;
+}
+
 /** (G9.88 ต่อ 2) ไฟล์รหัสของโฟลเดอร์ภาพใน dist · เซิร์ฟเวอร์อ่าน (packages/server/src/beta/http.ts ART_VERSIONS_FILE) */
 export const ART_VERSIONS_FILE = "art-versions.json";
 
 /** (G9.88 ต่อ 2) ตอน build: ใส่รหัสในหน้าเกม (__UPCLASS_ART_V__) และเขียน dist/art-versions.json · vite dev ไม่มีรหัส (ที่อยู่เดิม) */
-export function artVersions(artDir = fileURLToPath(new URL("./public/art", import.meta.url))): Plugin & { versions(): Readonly<Record<string, string>> } {
+export function artVersions(artDir = fileURLToPath(new URL("./public/art", import.meta.url))): Plugin & {
+  versions(): Readonly<Record<string, string>>;
+  same(): Readonly<Record<string, string>>;
+} {
   let versions: Record<string, string> = {};
+  let same: Record<string, string> = {};
   return {
     name: "upclass-art-versions",
     apply: "build",
     // (G18.67 ต่อ) รหัสชุดเดียวกันให้รายชื่อไฟล์ของเมือง (gameFiles)
     versions: () => versions,
+    // (G9.101) ที่อยู่เดียวต่อภาพที่ไบต์ซ้ำ ชุดเดียวกันให้รายชื่อไฟล์ของเมือง
+    same: () => same,
     config() {
       versions = artFolderVersions(artDir);
-      return { define: { __UPCLASS_ART_V__: JSON.stringify(versions) } };
+      same = artSameFiles(artDir);
+      return { define: { __UPCLASS_ART_V__: JSON.stringify(versions), __UPCLASS_ART_SAME__: JSON.stringify(same) } };
     },
     generateBundle() {
       this.emitFile({ type: "asset", fileName: ART_VERSIONS_FILE, source: JSON.stringify(versions) });

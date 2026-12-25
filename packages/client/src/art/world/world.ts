@@ -93,6 +93,7 @@ import { IMPACT_GRACE_S, isNoviceStrike, strikeOf, type StrikeRun } from "./warr
 import { hitCast, hitLook, type HitCast } from "./hit-cast.ts";
 import { markers as rallyMarkers } from "./codex/warrior-v99g/warrior-play-v103/effects.mjs";
 import { trainingCapOn, lookBits, type WornGear } from "../../logic/warrior-look.ts";
+import { hatSheetWatch } from "../../logic/hat-sheet-need.ts";
 import { MarkArt } from "./archer-mark.ts";
 import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
 import { bakeStats, retryYoungleafAtlas, YoungleafView } from "./youngleaf-view.ts";
@@ -320,6 +321,8 @@ export class ArtWorld implements WorldRenderer {
   private isRanged(id: string) { return this.mage.has(id) || this.archer.has(id); }
   private readonly moonRipples = new MoonRipples();
   private readonly players = new Map<string, WarriorView>();
+  /** (G9.100) แผ่นหมวกที่มีคนในแมพสวม (logic/hat-sheet-need.ts) · headwear.ts โหลดแบบแยกไฟล์เหมือนตอนอบหัว */
+  private readonly hatSheet = hatSheetWatch(() => import("./headwear.ts").then((m) => m.needSheet()));
   private readonly mage541Fx = new Map<string,{
     action:import("@upclass/shared").ActionEvent;start:number;impact:number;
     spell:NonNullable<ReturnType<typeof trialMageAttack>>;
@@ -611,6 +614,15 @@ export class ArtWorld implements WorldRenderer {
     const p = this.selfView();
     if (!p) return { done: 0, total: 0 };
     return lookItems(p.look, trainingCapOn(p.rigBits), outfitReady(p.rigBits), noviceReady(p.rigBits));
+  }
+
+  /**
+   * (G9.100 แชมป์ ทีม E · หัวหน้าสั่ง 25 ธ.ค. 2026) แผ่นหมวก 1.5 MB (หมวกฝึกของทุกอาชีพ) ในจอโหลด เป็นชิ้น
+   * มีคนในแมพสวมหมวกฝึก (บิตชุดที่ห้องส่ง ไม่รอหัวของเขาอบเสร็จ) = เริ่มแผ่นทันทีและจอโหลดรอจนมา: คนที่เดินเข้าจอหลังจอปิดสวมหมวกครบ
+   * ไม่มีใครสวม = ไม่มีชิ้น (แผ่นโหลดหลังจอปิด · headwear.ts afterCover) · ทุกเฟรมเรียกด้วย: คนสวมที่เข้าแมพทีหลังเริ่มแผ่นตั้งแต่ข้อมูลมา
+   */
+  hatSheetItems(): { done: number; total: number } {
+    return this.hatSheet(this.players.values(), (p) => p.rigBits);
   }
 
   /**
@@ -1549,6 +1561,7 @@ export class ArtWorld implements WorldRenderer {
     // จากนี้วาดในหน่วยเดโม
     ctx.scale(UNIT, UNIT);
     for (const p of this.players.values()) p.tick(now);
+    this.hatSheetItems();
     for (const m of this.monsters.values()) if (m.tick(now).burstNow) this.burstSlime(m, now);
     this.emitActionEffects(now);
     this.effects = this.effects.filter((e) => now - e.time < (e.broke ? 0.92 : 0.76));

@@ -135,13 +135,41 @@ export class SkillWindow {
   private shownTree: SkillTreeId | undefined;
   private readonly dt: ReturnType<typeof createSkillFrame>["dt"];
   private readonly images = new Map<string, HTMLImageElement>();
+  /**
+   * (G9.100 แชมป์ ทีม E · หัวหน้าสั่ง 25 ธ.ค. 2026) ไอคอนของช่องในผังยังไม่ขอตอนสร้างหน้าต่าง: ขอเฉพาะผังของตัวละคร (askTree)
+   * เดิมขอทั้งสองผัง: Novice เข้าเมืองโหลดไอคอนผัง Warrior 13 ไฟล์ 0.46 MB ที่ซ่อนอยู่ (วัด route5 ของ G ที่ 5 Mbit: ขอที่ 55–56 วินาที จอโหลดรอ)
+   * เป็น Warrior (ห้องส่งผังใหม่) = ขอทั้งผังทันที โหลดเสร็จก่อนผู้เล่นเปิดหน้าต่าง · แถบลัดใช้ไอคอนไหน = ขอไอคอนนั้น (skillImage)
+   */
+  private readonly iconUrls = new Map<string, string>();
+  private readonly asked = new Set<string>();
+  private readonly askedTrees = new Set<SkillTreeId>();
 
   /** ใช้ภาพสีต้นฉบับเดียวกันใน Canvas ของช่องลัดและระหว่างลาก */
   skillImage(id: string): HTMLImageElement | undefined {
     const image = this.images.get(id);
     // (G9.80 ต่อ 2) แถบลัดบนจอแรกวาดไอคอนนี้: เริ่มโหลดทันที (ไอคอนอื่นรอภาพในจอแรกครบ)
-    if (image) startPicture(image);
+    if (image) {
+      this.askIcon(id);
+      startPicture(image);
+    }
     return image;
+  }
+
+  /** (G9.100) ขอไอคอนของช่องนี้ครั้งเดียว (รอกติกาเดียวกับภาพหน้าต่างอื่น · windowPicture) */
+  private askIcon(id: string): void {
+    const url = this.iconUrls.get(id);
+    const image = this.images.get(id);
+    if (!url || !image || this.asked.has(id)) return;
+    this.asked.add(id);
+    windowPicture(url, image);
+    this.preload.push(image);
+  }
+
+  /** (G9.100) ขอไอคอนทุกช่องของผังนี้ (ครั้งเดียวต่อผัง) */
+  private askTree(tree: SkillTreeId): void {
+    if (this.askedTrees.has(tree)) return;
+    this.askedTrees.add(tree);
+    for (const n of this.nodes) if (n.tree === tree) this.askIcon(n.id);
   }
 
   private readonly preload: HTMLImageElement[];
@@ -289,6 +317,8 @@ export class SkillWindow {
 
   setGrowth(g: GrowthView): void {
     this.growth = { ...g, ...(g.skillRanks ? { skillRanks: { ...g.skillRanks } } : {}) };
+    // (G9.100) ผังของตัวละครตอนนี้ (Novice → Warrior = ผัง Warrior เริ่มโหลดตอนนี้)
+    this.askTree(this.tree);
     this.archer?.sync(this.growth);
     this.careers.refresh();
     if (!this.pending && Object.keys(this.plan).length && !validPlan(g, this.plan)) {
@@ -332,10 +362,11 @@ export class SkillWindow {
     const { btn, tag, lv, label, row } = createSkillNode(this.board, id, def?.name ?? id, def?.kind ?? "", x, y);
     const url = skillArt(id);
     if (url) {
-      const image = windowPicture(url, img("", "skw-node-ico", btn, true));
+      // (G9.100) ยังไม่ขอ: askTree (ผังของตัวละคร) หรือ skillImage (แถบลัด)
+      const image = img("", "skw-node-ico", btn, true);
       image.onload = () => this.deps.onArtLoad?.();
       this.images.set(id, image);
-      this.preload.push(image);
+      this.iconUrls.set(id, url);
     }
     btn.addEventListener("click", () => {
       this.feedback = "";
@@ -369,6 +400,8 @@ export class SkillWindow {
 
   /** สลับผังที่แสดง: ซ่อนช่องและหัวแถวของอีกผัง เปลี่ยนชื่อหน้าต่าง เลือกท่าแรกของผัง */
   private showTree(tree: SkillTreeId): void {
+    // (G9.100) เปิดก่อนห้องบอกผัง = ผังที่แสดงขอไอคอนตอนนี้ (หน้าต่างเปิดอยู่: เริ่มทันที)
+    this.askTree(tree);
     if (this.shownTree === tree) return;
     this.shownTree = tree;
     const novice = tree === "novice";

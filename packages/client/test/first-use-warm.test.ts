@@ -35,7 +35,7 @@ class StubImage {
   }
 }
 (globalThis as { Image?: unknown }).Image ??= StubImage;
-const { DROP_SCALE, firstUseJobs, runPlain, splitPass, warmMonsterView, withPlainPass, ovalGradientJob, filteredImageJobs, WORLD_IMAGE_FILTERS } = await import("../src/art/first-use-warm.ts");
+const { DROP_SCALE, firstUseJobs, runPlain, splitPass, warmMonsterView, withPlainPass, ovalGradientJob, filteredImageJobs, WORLD_IMAGE_FILTERS, colorOnlyFilter } = await import("../src/art/first-use-warm.ts");
 const { MAGE_WARM_SPELLS } = await import("../src/art/class-warm.ts");
 
 const src = (p: string): string => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
@@ -494,4 +494,25 @@ test("ตัวขับเตรียมทุกงานที่วาง�
   assert.ok(archer.includes("archer:pierce") && archer.includes("archer:pierce:plain"));
   for (const k of ["archer:pierce-mid", "archer:pierce-near"]) assert.ok(archer.includes(k) && archer.includes(`${k}:plain`), k);
   assert.equal(new Set(archer).size, archer.length, "ชื่อไม่ซ้ำ");
+});
+
+test("(G18.80 รอบ 4) คู่ :plain ของงาน filter เก็บ filter สีล้วน (ได้รอบวาดแรก + filter สี แบบที่ brand ค้าง) · blur ไม่มีผล · งานอื่นปิดหมดตามเดิม", () => {
+  assert.equal(colorOnlyFilter("brightness(0) invert(1)"), true);
+  assert.equal(colorOnlyFilter("blur(1px)"), false);
+  assert.equal(colorOnlyFilter("drop-shadow(0 0 2px #000)"), false);
+  assert.equal(colorOnlyFilter("none"), false);
+  class Proto { real = "none"; set filter(v: string) { this.real = v; } get filter() { return this.real; } clearRect() {} save() {} restore() {} setTransform() {} shadowBlur = 0; canvas = { width: 4, height: 4 }; }
+  const ctx = new Proto();
+  const seen: string[] = [];
+  const draw = (st: WarmStage) => { for (const v of ["grayscale(1)", "blur(2px)"]) { st.ctx.filter = v; seen.push((ctx as Proto).real); } };
+  runPlain({ ctx: ctx as unknown as CanvasRenderingContext2D, now: 0 }, { key: "f", colorFilters: true, run: draw });
+  assert.deepEqual(seen, ["grayscale(1)", "none"]);
+  seen.length = 0;
+  ctx.real = "none";
+  runPlain({ ctx: ctx as unknown as CanvasRenderingContext2D, now: 0 }, { key: "g", run: draw });
+  assert.deepEqual(seen, ["none", "none"], "งานทั่วไป: คู่ :plain ไม่ใช้ filter เลย");
+  const jobs = filteredImageJobs();
+  assert.ok(jobs.every((j) => j.colorFilters === true));
+  assert.ok(withPlainPass(jobs).filter((j) => j.key.endsWith(":plain")).length === 2);
+  assert.match(src("art/first-use-warm.ts"), /c\.fillRect\(-11\.3, -11\.3, 22\.6, 22\.6\)/, "align:ovals มีกล่องไล่สีแบบแสงไฟ brand");
 });
