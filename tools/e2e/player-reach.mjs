@@ -149,8 +149,8 @@ class Page {
       this.ws.send(JSON.stringify({ id: i, method, params }));
     });
   }
-  async eval(expression) {
-    const r = await this.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+  async eval(expression, timeoutMs = 30_000) {
+    const r = await this.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true }, timeoutMs);
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
     return r.result?.value;
   }
@@ -977,7 +977,7 @@ async function main() {
           await br.page.eval(`(__upclass.scene.world.cullPlayers = ${cull}, true)`);
           await sleep(1000);
           const before = await br.page.send("Performance.getMetrics");
-          const r = await br.page.eval(CROWD_MEASURE(SECONDS * 1000));
+          const r = await br.page.eval(CROWD_MEASURE(SECONDS * 1000), SECONDS * 1000 + 60_000);
           const after = await br.page.send("Performance.getMetrics");
           const metric = (m, name) => m.metrics.find((x) => x.name === name)?.value ?? 0;
           const taskMs = ((metric(after, "TaskDuration") - metric(before, "TaskDuration")) * 1000) / Math.max(1, r.frames);
@@ -1046,7 +1046,7 @@ async function main() {
         await br.page.send("Profiler.setSamplingInterval", { interval: 500 });
         await br.page.send("Profiler.start");
         const before = await br.page.send("Performance.getMetrics");
-        const r = await br.page.eval(CROWD_MEASURE(PS * 1000));
+        const r = await br.page.eval(CROWD_MEASURE(PS * 1000), PS * 1000 + 60_000);
         const after = await br.page.send("Performance.getMetrics");
         const prof = (await br.page.send("Profiler.stop", {}, 120_000)).profile;
         const metric = (mm, name) => mm.metrics.find((x) => x.name === name)?.value ?? 0;
