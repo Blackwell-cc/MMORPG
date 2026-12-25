@@ -6,7 +6,7 @@
 // ใช้ได้เฉพาะรองเท้าที่รูปและตำแหน่งบนจอไม่เปลี่ยนจากเฟรมก่อน (ยืน หายใจ ตั้งท่า นอนล้ม · กล้องนิ่ง):
 //   ยืนหายใจ ขาไม่ขยับเลยในโครง (มุมงอและข้อเท้าคงที่) · วิ่ง ม้วน กล้องเลื่อน = วาดตรงแบบเดิมทุกเฟรม (ภาพเหมือนวันนี้ทุกพิกเซล)
 // เห็นรองเท้าที่เดิมครั้งแรก = วาดตรง · ครั้งที่สอง = วาดลงแผ่นรวมภาพแล้วคัดลอก · ต่อจากนั้น = คัดลอกอย่างเดียว
-// "ที่เดิม" = มุมงอ มุมข้อเท้า ขนาด/หัน และตำแหน่งข้อเท้าบนจอห่างไม่เกิน tolerance (1/32 px จอ)
+// "ที่เดิม" = มุมงอ มุมข้อเท้า ขนาด/หัน และตำแหน่งข้อเท้าบนจอห่างไม่เกิน tolerance (1/64 px จอ) · ใช้เฉพาะตอนยืนเฉย
 //
 // ไฟล์ของ Codex ไม่แก้: เรียก bootImage ของ Codex · ขาที่เหลือ (ต้นขา สะโพก) ซ้ำจาก itemLegs ในไฟล์นี้
 // เทสต์ boot-cache.test.ts ล้มเมื่อโค้ดต้นทางของ Codex ที่ซ้ำหรือพึ่งเปลี่ยน
@@ -42,7 +42,7 @@ export interface BootCacheOptions {
 export const BOOT_CACHE: BootCacheOptions = {
   on: query.get("bootcache") !== "0",
   capMb: num("bootmb", 8),
-  tolerance: num("boottol", 1 / 32),
+  tolerance: num("boottol", 1 / 64),
 };
 
 /** มุมงอในช่วง [-180, 180) */
@@ -329,8 +329,9 @@ export function usesNoviceLegs(existing: Existing, bits = 0): boolean {
  * noviceLayers ที่ขา Novice B วาดรองเท้าจากภาพเก็บ · ส่วนอื่น (รวมการตัดเอว fitWaist) เป็นของ Codex ทั้งหมด
  * วิธี: ส่งขาของเราเป็นขาเดิม และเอาธงขา Novice ออก ให้ noviceLayers เก็บขาของเราไว้แล้วห่อด้วย fitWaist ตามปกติ
  */
-export function cachedNoviceLayers(existing: Existing, bits = 0, active?: boolean, options: BootCacheOptions = BOOT_CACHE): Layers {
-  if (!options.on || !usesNoviceLegs(existing, bits)) return noviceLayers(existing, bits, active);
+export function cachedNoviceLayers(existing: Existing, bits = 0, active?: boolean, options: BootCacheOptions = BOOT_CACHE, still = true): Layers {
+  // still = ยืนเฉย (ไม่เดิน ไม่ตี ไม่ม้วน) · ท่าอื่นวาดทางเดิมของ Codex ทั้งหมด แม้ท่าจะซ้ำ (เช่นเดินชนกำแพง ท่าค้างกลางก้าว)
+  if (!options.on || !still || !usesNoviceLegs(existing, bits)) return noviceLayers(existing, bits, active);
   const own = hasNovicePiece(bits, "legs") ? bits - NOVICE_LOOK.legs : bits;
   return noviceLayers({ ...existing, legs: (c: CanvasRenderingContext2D, r: Rig) => cachedItemLegs(c, r) } as Existing, own, active);
 }

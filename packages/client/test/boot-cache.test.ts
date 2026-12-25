@@ -143,7 +143,7 @@ function screen(start: M, extra: Record<string, unknown> = {}) {
   return { ctx: ctx as unknown as CanvasRenderingContext2D, calls, get m() { return m; } };
 }
 
-const OPTS: BootCacheOptions = { on: true, capMb: 8, tolerance: 1 / 32 };
+const OPTS: BootCacheOptions = { on: true, capMb: 8, tolerance: 1 / 64 };
 /** BootCache ที่จดทุกครั้งที่ Codex วาด (ctx ไหน transform อะไร) · แผ่นรวมภาพปลอม */
 function cacheWith(opts: BootCacheOptions = OPTS) {
   const painted: Array<{ on: string; m: M; smooth: boolean; quality: string; leg: LegChain }> = [];
@@ -237,13 +237,13 @@ test("anything that moves on screen is drawn the old way every frame: jog, roll,
   assert.equal(painted.filter((p) => p.on === "screen").length, 5);
 });
 
-test("a camera settling by less than 1/32 px keeps the stored boot; a bigger step draws again", () => {
+test("a camera settling by less than 1/64 px keeps the stored boot; a bigger step draws again", () => {
   const { cache, painted } = cacheWith();
   const leg = evaluate("idle", 0).near as LegChain;
-  // ตำแหน่งข้อเท้าบนจอกลางช่อง 1/32 (ไม่ข้ามขอบช่องระหว่างทาง)
+  // ตำแหน่งข้อเท้าบนจอกลางช่อง 1/64 (ไม่ข้ามขอบช่องระหว่างทาง: เลื่อนรวม 0.0057 < ครึ่งช่อง 0.0078)
   const ax = STILL[0] * leg.ankle.x + STILL[4];
-  const e = STILL[4] - (ax - Math.round(ax * 32) / 32);
-  for (let i = 0; i < 20; i++) cache.draw(screen([K, 0, 0, K, e + i * 0.0005, STILL[5]]).ctx, leg, IMG);
+  const e = STILL[4] - (ax - Math.round(ax * 64) / 64);
+  for (let i = 0; i < 20; i++) cache.draw(screen([K, 0, 0, K, e + i * 0.0003, STILL[5]]).ctx, leg, IMG);
   assert.equal(cache.stats.hits, 18);
   cache.draw(screen([K, 0, 0, K, e + 0.25, STILL[5]]).ctx, leg, IMG);
   assert.equal(painted.at(-1)!.on, "screen");
@@ -323,8 +323,13 @@ test("Codex's noviceLayers keeps our legs and still wraps them in its waist clip
     assert.deepEqual(Object.keys(out).sort(), Object.keys(plain).sort());
   }
   // ปิดภาพเก็บ = noviceLayers ของ Codex ตรง ๆ
-  const off = cachedNoviceLayers({} as never, 0, false, { on: false, capMb: 8, tolerance: 1 / 32 });
+  const off = cachedNoviceLayers({} as never, 0, false, { on: false, capMb: 8, tolerance: 1 / 64 });
   assert.equal(String(off.legs), String(noviceLayers({} as never, 0).legs));
+  // ไม่ยืนเฉย (เดิน ตี ม้วน) = noviceLayers ของ Codex ตรง ๆ แม้เปิดภาพเก็บ · rig ส่งธงยืนเฉยมาจริง
+  const moving = cachedNoviceLayers({} as never, 0, false, { on: true, capMb: 8, tolerance: 1 / 64 }, false);
+  assert.deepEqual(Object.keys(moving).sort(), Object.keys(noviceLayers({} as never, 0)).sort());
+  assert.equal(String(moving.legs), String(noviceLayers({} as never, 0).legs));
+  assert.match(read("../src/art/world/warrior-rig.ts"), /cachedNoviceLayers\([^;]*, undefined, !rolling && !attack && !moving\)/);
 });
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8").replace(/\r\n/g, "\n");

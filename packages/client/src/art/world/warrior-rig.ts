@@ -180,8 +180,8 @@ export class RigState {
     this.drawnFace = face;
     this.drawnBits = bits;
 
-    // (G18.86) ขา Novice B: รองเท้าที่งอมาจากภาพเก็บตามมุมงอ (boot-cache.ts) · ?bootcache=0 = วาดตรงแบบเดิม
-    const layers = cachedNoviceLayers(outfitLayers(art, bits, v.look?.head?.key), bits, v.starterOutfit);
+    // (G18.86) ขา Novice B: ยืนเฉยแล้วรองเท้าไม่ขยับบนจอ = คัดลอกภาพเก็บ (boot-cache.ts) · ท่าอื่นวาดตรง · ?bootcache=0 = วาดตรงแบบเดิม
+    const layers = cachedNoviceLayers(outfitLayers(art, bits, v.look?.head?.key), bits, v.starterOutfit, undefined, !rolling && !attack && !moving);
     const parts = { customHead: fittedHead(v.look?.head, layers), face: art.idle, parts: art.rig, shield: art.wolfShield };
     // The shared wardrobe delegates armor, linen and both hands to the V99g painters.
     const paintBody = () => {

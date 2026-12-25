@@ -28,6 +28,8 @@ const [W, H] = opt("size", "1366x768").split("x").map(Number);
 const DPR = Number(opt("dpr", "1"));
 const ZOOM = opt("zoom", "");
 const TOL = Number(opt("tol", "1"));
+/** ?boottol= ของหน้าเกม (px จอ เช่น 0.015625 = 1/64) · ไม่ใส่ = ค่าเริ่มของ boot-cache.ts */
+const BOOTTOL = opt("boottol", "");
 const DRAWS = Number(opt("draws", "300"));
 const RATE = Number(opt("rate", "4"));
 /** เป้า: ภาพเก็บต่างจากวาดตรงไม่เกินเท่านี้ (จาก 255) */
@@ -205,6 +207,7 @@ const coverUp = (page) => page.read("(() => { const sc = __upclass.scene; return
 async function enter(page, ctx) {
   const id = `w${String(Date.now()).slice(-5)}`;
   const q = new URLSearchParams({ mute: "1", port: String(ctx.port), map: "meadow-01", slot: `${PREFIX}${id}`, name: `${PREFIX}${id}` });
+  if (BOOTTOL) q.set("boottol", BOOTTOL);
   await page.send("Page.navigate", { url: `${ctx.client}/?${q}` });
   await waitFor("เข้าทุ่ง", async () => {
     const v = await page.read("(() => { const s = __upclass.scene; return { status: s.link.status, mapId: s.mapId, self: !!s.link.state?.players?.get(s.link.sessionId) }; })()");
@@ -229,10 +232,10 @@ const SETUP = `(async () => {
   const dev = devicePixelRatio * zoom;
   const stride = gait.profiles.jog.stride * gait.scale;
   const list = [
-    ...[0, 900, 1800].map((ms) => ({ name: "idle-" + ms, pose: motion.evaluate("idle", ms), face: 1 })),
-    ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ name: "jog-" + i, pose: gait.locomotion("jog", (i / 8) * stride), face: 1 })),
-    ...[1, 5].map((i) => ({ name: "jog-left-" + i, pose: gait.locomotion("jog", (i / 8) * stride), face: -1 })),
-    ...[0.25, 0.5, 0.75].map((u) => ({ name: "roll-" + u, pose: poses.rollPose(u).pose, face: 1 })),
+    ...[0, 900, 1800].map((ms) => ({ name: "idle-" + ms, pose: motion.evaluate("idle", ms), face: 1, still: true })),
+    ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ name: "jog-" + i, pose: gait.locomotion("jog", (i / 8) * stride), face: 1, still: false })),
+    ...[1, 5].map((i) => ({ name: "jog-left-" + i, pose: gait.locomotion("jog", (i / 8) * stride), face: -1, still: false })),
+    ...[0.25, 0.5, 0.75].map((u) => ({ name: "roll-" + u, pose: poses.rollPose(u).pose, face: 1, still: false })),
   ];
   const cw = Math.ceil(170 * dev), ch = Math.ceil(200 * dev), foot = { x: cw / 2 + 0.37, y: ch - 24 * dev + 0.21 };
   const canvas = document.createElement("canvas");
@@ -250,7 +253,7 @@ const SETUP = `(async () => {
     const k = dev * units.UNIT * rig.RIG_SCALE;
     c.setTransform(k * item.face, 0, 0, k, foot.x + (item.dx ?? 0), foot.y + (item.dy ?? 0));
     const base = outfit.outfitLayers(art, bits, me.look?.head?.key);
-    const layers = mode === "direct" ? novice.noviceLayers(base, bits, me.starterOutfit) : boot.cachedNoviceLayers(base, bits, me.starterOutfit, { ...boot.BOOT_CACHE, on: true });
+    const layers = mode === "direct" ? novice.noviceLayers(base, bits, me.starterOutfit) : boot.cachedNoviceLayers(base, bits, me.starterOutfit, { ...boot.BOOT_CACHE, on: true }, item.still ?? true);
     const parts = { customHead: look.fittedHead(me.look?.head, layers), face: art.idle, parts: art.rig, shield: art.wolfShield };
     mage.draw(c, { ...parts, outfit03: layers }, "warrior", kit.warriorKit(bits), item.pose, 0, 0, 1, 1);
   };
@@ -281,8 +284,8 @@ const TIMING = (mode, n, kind) => `(async () => {
   const motion = await import("/src/art/world/codex/warrior-v99g/warrior-rig-v99b/motion.mjs");
   const stride = gait.profiles.jog.stride * gait.scale;
   const items = "${kind}" === "stand"
-    ? Array.from({ length: 90 }, (_, i) => ({ pose: motion.evaluate("idle", (i * 1000) / 60), face: 1 }))
-    : Array.from({ length: 90 }, (_, i) => ({ pose: gait.locomotion("jog", (i / 90) * stride * 1.5), face: 1 }));
+    ? Array.from({ length: 90 }, (_, i) => ({ pose: motion.evaluate("idle", (i * 1000) / 60), face: 1, still: true }))
+    : Array.from({ length: 90 }, (_, i) => ({ pose: gait.locomotion("jog", (i / 90) * stride * 1.5), face: 1, still: false }));
   for (let i = 0; i < 180; i++) b.paint(b.ctx, items[i % 90], "${mode}");
   b.grab(0, 0, 1, 1);
   const t0 = performance.now();
@@ -303,19 +306,22 @@ const RUN = (scenario, frames, speed) => `(async () => {
   const devStep = (${speed} / 60) * b.zoom * devicePixelRatio;
   const bx = Math.round(b.foot.x - 48 * b.dev), by = Math.round(b.foot.y - 52 * b.dev), bw = Math.round(96 * b.dev), bh = Math.round(66 * b.dev);
   const item = (f) => "${scenario}" === "jog"
-    ? { pose: gait.locomotion("jog", (f * ${speed} / 60) % stride), face: 1, dx: (f * devStep) % 1 }
-    : { pose: motion.evaluate("idle", (f * 1000) / 60), face: 1, dx: 2.3 * 0.75 ** f, dy: -0.9 * 0.75 ** f };
+    ? { pose: gait.locomotion("jog", (f * ${speed} / 60) % stride), face: 1, dx: (f * devStep) % 1, still: false }
+    : { pose: motion.evaluate("idle", (f * 1000) / 60), face: 1, dx: 2.3 * 0.75 ** f, dy: -0.9 * 0.75 ** f, still: true };
   const vis = (p, q, i) => { const pa = p[i + 3], qa = q[i + 3]; let m = Math.abs(pa - qa); for (let k = 0; k < 3; k++) m = Math.max(m, Math.abs(Math.round(p[i + k] * pa / 255) - Math.round(q[i + k] * qa / 255))); return m; };
   const err = (p, q) => { const v = []; for (let i = 0; i < p.length; i += 4) if (p[i + 3] || q[i + 3]) v.push(vis(p, q, i)); v.sort((x, y) => x - y); return { mean: v.reduce((s, x) => s + x, 0) / Math.max(1, v.length), p95: v[Math.floor(v.length * 0.95)] ?? 0, max: v.at(-1) ?? 0 }; };
   const energy = (p, q) => { let s = 0, n = 0; for (let i = 0; i < p.length; i += 4) if (p[i + 3] || q[i + 3]) { s += vis(p, q, i); n++; } return s / Math.max(1, n); };
   b.boot.bootCache.clear();
   const before = { ...st };
-  const prev = {}, sum = { mean: 0, p95: 0, max: 0, eDirect: 0, eCache: 0 }, strip = [];
+  const prev = {}, sum = { mean: 0, p95: 0, max: 0, eDirect: 0, eCache: 0 }, strip = [], worstFrames = [];
   for (let f = 0; f < ${frames}; f++) {
     const it = item(f), img = {};
+    const s0 = { ...st };
     for (const m of ["direct", "cache"]) { b.paint(b.ctx, it, m); img[m] = b.grab(bx, by, bw, bh); }
     if (f < 12) strip.push(img);
     const e = err(img.direct, img.cache);
+    // เฟรมที่ต่างเกิน 4/255: ใช้ภาพเก็บแบบไหน (คัดลอก ลงแผ่น วาดตรง) และกล้องเลื่อนค้างกี่ px
+    if (e.max > 4) worstFrames.push({ f, max: e.max, hits: st.hits - s0.hits, baked: st.baked - s0.baked, direct: st.direct - s0.direct, dx: Math.round((it.dx ?? 0) * 1e4) / 1e4, dy: Math.round((it.dy ?? 0) * 1e4) / 1e4 });
     sum.mean += e.mean / ${frames}; sum.p95 = Math.max(sum.p95, e.p95); sum.max = Math.max(sum.max, e.max);
     if (prev.direct) { sum.eDirect += energy(prev.direct, img.direct); sum.eCache += energy(prev.cache, img.cache); }
     Object.assign(prev, img);
@@ -328,7 +334,7 @@ const RUN = (scenario, frames, speed) => `(async () => {
   strip.forEach((s, i) => ["direct", "cache"].forEach((m, row) => { tc.putImageData(new ImageData(new Uint8ClampedArray(s[m]), bw, bh), 0, 0); oc.drawImage(tmp, i * bw * z, row * bh * z, bw * z, bh * z); }));
   const r3 = (v) => Math.round(v * 1000) / 1000;
   return { scenario: "${scenario}", frames: ${frames}, err: { mean: r3(sum.mean), p95: sum.p95, max: sum.max }, energyRatio: r3(sum.eCache / Math.max(1e-9, sum.eDirect)),
-    used: { baked: st.baked - before.baked, hits: st.hits - before.hits, direct: st.direct - before.direct }, strip: out.toDataURL("image/png") };
+    used: { baked: st.baked - before.baked, hits: st.hits - before.hits, direct: st.direct - before.direct }, worstFrames, strip: out.toDataURL("image/png") };
 })()`;
 
 const MEMORY = `(() => { const c = globalThis.__bc.boot.bootCache; return { entries: c.size, slots: c.slots, bytes: c.bytes, stats: { ...c.stats }, capMb: globalThis.__bc.boot.BOOT_CACHE.capMb }; })()`;
