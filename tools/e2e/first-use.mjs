@@ -52,6 +52,10 @@ const GPU_NAME = `(() => { const gl = document.createElement("canvas").getContex
   return { renderer, vendor, emulated: /swiftshader|llvmpipe|software|basic render/i.test(renderer) }; })()`;
 const CLASS = opt("class", "warrior");
 const WINDOWS = !args.includes("--no-windows");
+// (G18.79) --windows-only: ไม่สู้ ไม่ลงแต้ม ไม่กดสกิล · หลังจอโหลดหายรอ --settle ms (ค่าเริ่ม 6000) แล้วเปิดหน้าต่าง
+//   วัดการเปิดกระเป๋า (I) และหน้าต่างสกิล (K) ครั้งแรกโดยไม่มีเอฟเฟกต์ต่อสู้ปน · ผลมี surfaces (__upclassSurfaces ก่อน/หลังเปิด) และเลือดตอนเปิด
+const WINDOWS_ONLY = args.includes("--windows-only");
+const SETTLE_MS = Math.max(0, Number(opt("settle", "6000")) || 0);
 /** ลงแต้มตามลำดับ (ค่า = ระดับเป้าหมาย) และสกิลที่วางบนช่องเลข (archer/mage) */
 const LEARN = {
   warrior: [{ "warrior.skill1": 3, "warrior.guard": 1 }, { "warrior.cleave": 1, "warrior.rally": 1, "warrior.guard": 5 }],
@@ -432,11 +436,11 @@ async function oneRun(run) {
     log(`รอบ ${run}: จอโหลด ${(loadMs / 1000).toFixed(1)} วินาที · เตรียม ${warm ? (warm.off ? "ปิด" : `${warm.stat.done} ชิ้น ${r1(warm.stat.mainMs)} ms นานสุด ${warm.stat.worstKey} ${r1(warm.stat.worstMs)} ms · พัง ${warm.stat.errors}`) : "ไม่มีข้อมูล (ไม่ใช่ Vite dev?)"}`);
     await a.eval(RECORDER);
     const job = await a.read("(() => { const sc = __upclass.scene; const me = sc.link.state?.players?.get(sc.link.sessionId); return me?.archerTrial ? \"archer-trial\" : me?.mageTrial ? \"mage-trial\" : sc.growthJob ?? null; })()");
-    const hold = await holdAttack(a, 3000, br);
-    for (const st of LEARN) await learn(a, st);
-    await sleep(800);
-    let keys = CLASS === "warrior" ? SKILL_KEYS : CLASS === "novice" ? SKILL_KEYS.slice(0, 1) : [];
-    if (SLOT_SKILLS) {
+    const hold = WINDOWS_ONLY ? null : await holdAttack(a, 3000, br);
+    for (const st of WINDOWS_ONLY ? [] : LEARN) await learn(a, st);
+    await sleep(WINDOWS_ONLY ? SETTLE_MS : 800);
+    let keys = WINDOWS_ONLY ? [] : CLASS === "warrior" ? SKILL_KEYS : CLASS === "novice" ? SKILL_KEYS.slice(0, 1) : [];
+    if (SLOT_SKILLS && !WINDOWS_ONLY) {
       const ranks = (await a.read("__upclass.hotbar.ranks()")) ?? {};
       const usable = SLOT_SKILLS.filter((id) => (ranks[id] ?? 0) > 0);
       usable.forEach((id, i) => void a.eval(`__upclass.hotbar.place("${i + 1}", ${JSON.stringify(id)})`));
@@ -482,21 +486,29 @@ async function oneRun(run) {
     }
 
     // หน้าต่าง: เปิดครั้งแรกและครั้งที่สอง
+    const SURFACES = "globalThis.__upclassSurfaces ? { ...__upclassSurfaces } : null";
+    const SELF_HP = "(() => { const sc = __upclass.scene; const me = sc.link.state?.players?.get(sc.link.sessionId); return me ? { hp: me.hp, maxHp: me.maxHp } : null; })()";
+    const before = { surfaces: await a.eval(SURFACES), self: await a.read(SELF_HP), sinceLoadMs: Date.now() - navAt - loadMs };
     const windows = [];
     for (const pass of WINDOWS ? [1, 2] : []) {
       for (const [key, code, vk, name] of WINDOW_KEYS) {
+        // (G18.79) --trace I,K: trace ตอนเปิดหน้าต่างครั้งแรก (ครั้งที่สองไม่ trace)
+        const trace = pass === 1 ? await beginTrace(br, key) : undefined;
         const at = await a.eval("performance.now()");
         await a.press(code, vk);
         await sleep(OPEN_WINDOW_MS);
         const to = await a.eval("performance.now()");
-        windows.push({ key, name, pass, ...(await windowStats(a, at, to)) });
+        const stats = await windowStats(a, at, to);
+        const tr = await endTrace(trace, `${key}-w${pass}-r${run}`, at, stats);
+        windows.push({ key, name, pass, ...stats, ...(tr ? { trace: tr } : {}) });
         await a.press("Escape", 27);
         await sleep(450);
       }
     }
     // (G18.80) --inject: ทุกชนิดที่หน้าเคยวาด พร้อมเวลา (ms ของ performance.now) ไว้เทียบกับช่วงจอโหลด
     const injAll = INJECT ? await a.eval("globalThis.__inj?.take?.(0, 1e12) ?? null").catch(() => null) : null;
-    return { job, gpu, loadMs, warm, hold, skills, events, windows, ...(injAll ? { injAll } : {}), errors: a.errors.slice(0, 8), warnings: a.warnings.slice(0, 8) };
+    const surfaces = { before, after: { surfaces: await a.eval(SURFACES), self: await a.read(SELF_HP) } };
+    return { job, gpu, loadMs, warm, hold, skills, events, windows, surfaces, ...(injAll ? { injAll } : {}), errors: a.errors.slice(0, 8), warnings: a.warnings.slice(0, 8) };
   } finally {
     await closeChrome(br);
     fs.rmSync(br.profile, { recursive: true, force: true });
@@ -515,13 +527,16 @@ async function main() {
       log(`รอบ ${run}: หยุด · ${r.error}`);
       continue;
     }
-    log(`รอบ ${run} อาชีพ ${r.job} · ตีค้างหลังเข้าแมพ: ${r.hold.none ? "ไม่มีมอน" : `${line(r.hold)}${traceLine(r.hold.trace)} · ส่งคำขอตี ${r.hold.sent} ท่าของเรา ${r.hold.swings} ฮิต ${r.hold.hits} · มอน ${r.hold.typeId} ห่าง ${r.hold.distance}`}`);
+    if (!r.hold) log(`รอบ ${run} อาชีพ ${r.job} · ไม่สู้ (--windows-only) รอ ${SETTLE_MS} ms หลังจอโหลด`);
+    else log(`รอบ ${run} อาชีพ ${r.job} · ตีค้างหลังเข้าแมพ: ${r.hold.none ? "ไม่มีมอน" : `${line(r.hold)}${traceLine(r.hold.trace)} · ส่งคำขอตี ${r.hold.sent} ท่าของเรา ${r.hold.swings} ฮิต ${r.hold.hits} · มอน ${r.hold.typeId} ห่าง ${r.hold.distance}`}`);
     for (const s of r.skills) log(`รอบ ${run} สกิล ${s.key} ครั้งที่ ${s.pass}: ${line(s)}${traceLine(s.trace)} · ฮิต ${s.hits}${s.near ? ` · ${s.near}` : " · ไม่มีมอนใกล้"}`);
     for (const [kind, e] of Object.entries(r.events)) {
       if (!e.seen) log(`รอบ ${run} ${kind}: ไม่เกิด`);
       else log(`รอบ ${run} ${kind} (${e.seen} ครั้ง): แรก ${line(e.first)}${e.second ? ` | สอง ${line(e.second)}` : " | ไม่มีครั้งที่สองที่ห่างพอ"}`);
     }
-    for (const w of r.windows) log(`รอบ ${run} หน้าต่าง ${w.name} (${w.key}) ครั้งที่ ${w.pass}: ${line(w)}`);
+    for (const w of r.windows) log(`รอบ ${run} หน้าต่าง ${w.name} (${w.key}) ครั้งที่ ${w.pass}: ${line(w)}${traceLine(w.trace)}`);
+    const sf = r.surfaces?.before?.surfaces;
+    if (sf) log(`รอบ ${run} ผิวหน้าต่างก่อนเปิด (${r.surfaces.before.sinceLoadMs} ms หลังจอโหลด): เตรียม ${sf.warmed} · สร้าง ${sf.made} นอกเธรด ${sf.async} · เธรดหลักรวม ${sf.mainMs.toFixed?.(1) ?? sf.mainMs} ms นานสุด ${sf.worstMs.toFixed?.(1) ?? sf.worstMs} ms · เลือด ${r.surfaces.before.self?.hp}/${r.surfaces.before.self?.maxHp} → ${r.surfaces.after.self?.hp}/${r.surfaces.after.self?.maxHp}`);
     if (r.errors.length) log(`รอบ ${run} error: ${r.errors.join(" | ")}`);
   }
   fs.writeFileSync(path.join(OUT, "first-use.json"), JSON.stringify({ size: SIZE, query: QUERY, class: CLASS, runs }, null, 2));
