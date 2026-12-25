@@ -1322,8 +1322,11 @@ export class V88Windows {
       renderDetails(st.body,preview,add,role,this.growth?.maxMp ?? 0);
     }
     const GEAR_ROW: Partial<Record<CombatRowId, number>> = { "stat-atk": gear.atk, "stat-def": gear.def, "stat-matk": gear.matk, "stat-maxhp": gear.hp, "stat-crit": (gear.bonus?.crit ?? 0) / 100 };
-    for (const r of combatRows(this.growth?.combat, this.stats?.maxHp)) {
+    for (const r of combatRows(this.growth?.combat, this.stats?.maxHp, this.growth?.jobId)) {
       const b = st.combat[r.id];
+      // (G4.32) ชื่อแถวตามค่าที่แสดง: ทาง Novice ช่อง "ความแม่นยำ" (ยังไม่มีระบบ) เป็นเจาะเกราะ
+      const name = b.previousElementSibling;
+      if (name && name.textContent !== r.label) name.textContent = r.label;
       // (G4.29) ทาง Novice แสดงความเร็วโจมตีเป็น % จากเซิร์ฟเวอร์ (AGI เพิ่ม) · แบบเดิมแสดงครั้งต่อวินาทีเหมือนเดิม
       const noviceRow = this.growth?.combat?.profile === "novice";
       b.textContent = r.id === "stat-aspd" && preview && !noviceRow ? basicCycle(role).perSecond.toFixed(2)+" /วิ" : r.value;

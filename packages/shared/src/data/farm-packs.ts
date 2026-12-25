@@ -6,7 +6,7 @@ import type { Point } from "../rules/geometry.ts";
 import type { CrowdSite } from "./field-crowd.ts";
 import { PackSeedError, packMembers, planPacks, roadGapOf, type LoosePlanInput, type LooseRules, type Pack, type PackPlanInput, type PackRules, type RoadLine } from "./field-packs.ts";
 import { FARM_PACK_WANDER, FARM_PICK, LOOSE_WANDER, habitatPick, type FarmOldSite } from "./farm-crowd.ts";
-import { PACK_DEFAULT } from "./monster-pack.ts";
+import { PACK_DEFAULT, PACK_PLAN_SIGHT } from "./monster-pack.ts";
 
 /**
  * กติกาฝูงนอกทุ่ง (ทุกแมพใช้ชุดเดียวกัน)
@@ -15,7 +15,7 @@ import { PACK_DEFAULT } from "./monster-pack.ts";
  * - ฝูง 3–5 ตัว ห่างกัน 95–130 แบบทุ่งใบอ่อน · ชนิดเลเวลต่ำในแมพฝูงใหญ่ ชนิดเลเวลสูงฝูงเล็ก (farmPackSize)
  */
 export const FARM_PACK_RULES: PackRules = {
-  roadClear: PACK_DEFAULT.aggroRadius + FARM_PACK_WANDER,
+  roadClear: PACK_PLAN_SIGHT + FARM_PACK_WANDER,
   packGap: 380,
   memberMin: 95,
   memberMax: 130,
@@ -85,14 +85,14 @@ export function wildHomeReach(mapId: string, key: string, rules: PackRules = FAR
 
 /**
  * (G6.100 แชมป์ ทีม G 25 ธ.ค. 2026) ตัวเดี่ยวและคู่ระหว่างฝูงของแมพนอกทุ่ง (planLoose ใน field-packs.ts)
- * ตัวเดี่ยวไม่ตีก่อน ไม่เรียกเพื่อน และไม่ไปช่วยใคร (MonsterTypeDef.loose · ห้อง monsters.ts) เดินตามถนนจึงไม่โดนรุมจากตัวเดี่ยว
+ * ตัวเดี่ยวไม่เรียกเพื่อน และไม่ไปช่วยใคร (G6.102 เข้าตีก่อนแล้ว จุดที่วางไว้เท่าเดิม) (MonsterTypeDef.loose · ห้อง monsters.ts) เดินตามถนนจึงไม่โดนรุมจากตัวเดี่ยว
  * - packClear: ตีตัวเดี่ยวที่เดินเล่นไปสุดทางฝั่งฝูง ยืนห่างมันราว 80 ก็ยังไม่เข้าวงตีก่อน 180 ของตัวในฝูงที่เดินเล่นมาได้ 40
  *   = 180 + 40 + 120 + 80 · ตีตัวเดี่ยวจึงไม่ลากฝูงข้าง ๆ (ตัวที่ไล่เราอยู่ก็นับเข้าเพดาน maxAggro ด้วย)
- * - roadClear: ตัวเดี่ยวไม่ตีก่อน วางชิดถนนได้ (ฝูง 220) · gap: ระยะระหว่างตัวเดี่ยวที่ให้จำนวนรวมราว 1.6–2 เท่าของฝูงเดิม
+ * - roadClear: ตัวเดี่ยววางชิดถนนได้ (ฝูง 220) · gap: ระยะระหว่างตัวเดี่ยวที่ให้จำนวนรวมราว 1.6–2 เท่าของฝูงเดิม
  */
 export const FARM_LOOSE_RULES: LooseRules = {
   roadClear: 40,
-  packClear: PACK_DEFAULT.aggroRadius + FARM_PACK_WANDER + LOOSE_WANDER + 80,
+  packClear: PACK_PLAN_SIGHT + FARM_PACK_WANDER + LOOSE_WANDER + 80,
   gap: 260,
   pairMin: 90,
   pairMax: 140,

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { combatIcons } from "../src/art/ui/v109-art.ts";
+import { noviceCombat } from "@upclass/shared/rules/novice.ts";
 import { COMBAT_OFF_HINT, COMBAT_ROW_IDS, combatRows } from "../src/logic/combat-stats-view.ts";
 
 const view = (live: boolean) => ({ atk: 1234, def: 13, matk: 10, mdef: 13, maxHp: 110, critPct: 5, live });
@@ -38,4 +39,17 @@ test("สวิตช์ปิด: คำอธิบายบอกว่าแ
   assert.match(on["stat-matk"]!.hint, /INT/);
   assert.match(on["stat-maxhp"]!.hint, /VIT/);
   assert.equal(byId(combatRows(undefined))["stat-atk"]!.hint, "");
+});
+
+test("(G4.32) เกมออนไลน์ (Novice): ช่องที่เคยว่างเป็นเจาะเกราะ · โจมตี Archer มีครึ่งแต้ม · คำอธิบายบอกพลังที่อาชีพใช้จริง", () => {
+  const archer = byId(combatRows(noviceCombat(10, "archer", { str: 1, dex: 10 }), 100, "archer"));
+  assert.deepEqual([archer["stat-hit"]!.label, archer["stat-hit"]!.value], ["เจาะเกราะ", `${noviceCombat(10, "archer", { dex: 10 }).penetrationPct}%`]);
+  assert.match(archer["stat-atk"]!.value, /\.5$/);
+  assert.match(archer["stat-atk"]!.hint, /DEX \+1 → \+1 · STR \+1 → \+0\.5/);
+  assert.match(byId(combatRows(noviceCombat(10, "archer", { str: 2 }), 100, "archer"))["stat-atk"]!.value, /^\d+$/);
+  const mage = byId(combatRows(noviceCombat(10, "mage", {}), 100, "mage"));
+  assert.match(mage["stat-atk"]!.hint, /ไม่มีผล/);
+  assert.doesNotMatch(mage["stat-matk"]!.hint, /ไม่มีผล/);
+  assert.match(byId(combatRows(noviceCombat(10, "warrior", {}), 100, "warrior"))["stat-matk"]!.hint, /ไม่มีผล/);
+  assert.equal(byId(combatRows(view(true)))["stat-hit"]!.label, "ความแม่นยำ", "โหมดเดิมไม่เปลี่ยน");
 });

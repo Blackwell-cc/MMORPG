@@ -474,7 +474,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const home=nearestFree(this.cfg.collision,x+135,y+55,SLIME_LEAF.bodyRadius);
       this.mageHiddenSlime=new MonsterBrain("mage541-hidden-slime",SLIME_LEAF,home,this,giveUp,stream);
     }
-    // (G6.93) มอนช่วยกันสู้และเข้าตีก่อน ทุกแมพยกเว้นทุ่งใบอ่อน
+    // (G6.93 G6.102) มอนช่วยกันสู้และเข้าตีก่อน ทุกแมพ · ทุ่งใบอ่อนเข้าตีก่อนแต่ไม่เรียกเพื่อน
     const packRule = this.cfg.monsterPack === undefined ? packRuleFor(this.fieldLayout.id) : this.cfg.monsterPack;
     if (packRule) {
       const pack = packSenseFor(packRule, linkLayoutFor(this.fieldLayout.id) ?? this.fieldLayout, this.cfg.collision, () => this.monsterBrains.values());

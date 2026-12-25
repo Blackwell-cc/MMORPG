@@ -2,6 +2,7 @@
 // สมองมอน (monsters.ts) ถามเรื่องระยะและเขตพักจากที่นี่ และเรียกเพื่อนผ่าน callHelp ตอนโดนตีครั้งแรกของการต่อสู้
 
 import type { MapLayout } from "@upclass/shared/data/maps.ts";
+import { MAIN_QUEST_POINTS } from "@upclass/shared/data/main-quests.ts";
 import { PACK_HAVEN, attackTurnsAt, type AttackTurnBand, type MonsterPackRule } from "@upclass/shared/data/monster-pack.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { distance, type Point } from "@upclass/shared/rules/geometry.ts";
@@ -12,8 +13,8 @@ interface Circle extends Point {
   r: number;
 }
 
-/** วงที่มอนไม่เข้าตีก่อน: จุดเกิดของแมพ ประตูทุกบาน (รวมที่ยังไม่เปิด) และจุดที่โผล่จากประตู */
-export function havensOf(layout: Pick<MapLayout, "spawn" | "links">): Circle[] {
+/** วงที่มอนไม่เข้าตีก่อน: จุดเกิดของแมพ ประตูทุกบาน (รวมที่ยังไม่เปิด) จุดที่โผล่จากประตู · (G6.102) จุดคุยเควสของแมพ */
+export function havensOf(layout: Pick<MapLayout, "spawn" | "links"> & { id?: string }): Circle[] {
   const { spawn, links = [] } = layout;
   return [
     { x: spawn.x, y: spawn.y, r: spawn.clearRadius },
@@ -21,6 +22,7 @@ export function havensOf(layout: Pick<MapLayout, "spawn" | "links">): Circle[] {
       { x: l.x, y: l.y, r: l.radius + PACK_HAVEN.gateMargin },
       { x: l.arrive.x, y: l.arrive.y, r: PACK_HAVEN.arriveRadius },
     ]),
+    ...Object.values(MAIN_QUEST_POINTS).filter((q) => q.mapId === layout.id).map((q) => ({ x: q.x, y: q.y, r: PACK_HAVEN.talkRadius })),
   ];
 }
 
@@ -49,13 +51,15 @@ export function turnSenseFor(bands: readonly AttackTurnBand[], monsters: () => I
   };
 }
 
-export function packSenseFor(rule: MonsterPackRule, layout: Pick<MapLayout, "spawn" | "links">, world: CollisionWorld, monsters: () => Iterable<MonsterBrain>): PackSense {
+export function packSenseFor(rule: MonsterPackRule, layout: Pick<MapLayout, "spawn" | "links"> & { id?: string }, world: CollisionWorld, monsters: () => Iterable<MonsterBrain>): PackSense {
   const havens = havensOf(layout);
   // เส้นตรงที่เดินถึงกันได้ (น้ำและกำแพงกั้น = ไม่เห็น): วิ่งไปก็ติด แล้วจะเลิกไล่อยู่ดี
   const reaches = (a: Point, b: Point) => lineOfSight(world, a, b);
   return {
     aggroRadius: rule.aggroRadius,
     inHaven: (p) => havens.some((h) => distance(h, p) <= h.r),
+    rush: rule.rush ?? 1,
+    spares: (p) => !!rule.mercy && p.level <= rule.mercy.upToLevel && p.hp * 100 < p.maxHp * rule.mercy.hpPct,
     crowded(sessionId) {
       const cap = rule.maxAggro ?? 0;
       if (cap <= 0) return false;
