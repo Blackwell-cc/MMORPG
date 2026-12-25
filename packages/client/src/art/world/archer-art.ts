@@ -18,6 +18,7 @@ import { drawFireBuff, fireOrbit } from "./archer-burst.ts";
 import { drawRain } from "./archer-rain.ts";
 import { FireArt, fireFlight, fireDraw, type FireContact } from "./archer-fire.ts";
 import { UNIT } from "./units.ts";
+import { isNullCanvas } from "./null-canvas.ts";
 
 import archer from "../../../../../previews/archer-stills-v1/a.png?url";
 import hunter from "../../../../../previews/archer-a-rig/hunter.png?url";
@@ -353,7 +354,15 @@ export class ArcherArt {
     const images = { ...art, customHead:fittedHead(p.look.head, outfit03, "hood"), face:img.idle, parts:img.rig, shield:img.wolfShield, shadow:img.shadow, outfit03 };
     const ms = b.cast ? poseAt(Math.max(0,castMs(b.cast,now)), b.cast.volley, b.cast.pierce || b.cast.plant || b.cast.fire) : 0;
     const targets = target && b.cast ? [{id:b.cast.target,x:target.wx,cy:aim(target).y}] : [];
-    const pose = skeleton({kit,hero:{...b.prev,side},targets,moving,time:now*1000,gait:"jog",walked:b.walked,cast:b.cast},ms);
+    const posed = () => skeleton({kit,hero:{...b.prev!,side},targets,moving,time:now*1000,gait:"jog",walked:b.walked,cast:b.cast},ms);
+    if (isNullCanvas(c)) {
+      // (G18.92) นอกจอ (canvas เปล่า): เดินสถานะและเตรียมชุดกับหัวครบแล้ว (เริ่มโหลดภาพตามเดิม) ข้ามงานวาด
+      // สถานะที่งานวาดเก็บไว้มีแค่มุมเล็งตอนปล่อยสาย (ท่าถัดไปอ่านต่อ): คิดโครงเฉพาะเฟรมที่จำมุมนี้
+      if (b.cast && hasMain(p.rigBits) && ms>=free && b.cast.angle == null) b.cast.angle=posed().elevation;
+      c.restore();
+      return;
+    }
+    const pose = posed();
     if (b.cast && hasMain(p.rigBits)) {
       if (ms>=free) b.cast.angle=pose.elevation;
       player(c,images,{pose,gear:kit,k,side});
