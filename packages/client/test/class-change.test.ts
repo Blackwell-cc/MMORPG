@@ -145,6 +145,8 @@ test("FieldScene: ผลเปลี่ยนอาชีพไม่โหล�
   assert.equal((src.match(/this\.classWatch\.observe\(/g) ?? []).length, 2);
   assert.match(src, /if \(this\.self && !this\.classWatch\.holding\(this\.self\.key, performance\.now\(\) \/ 1000\)\) this\.self\.sprite\.setGear\?\.\(this\.activeGear\(\)\);/);
   assert.match(src, /else if \(this\.gearHeld\) \{\s+this\.gearHeld = false;\s+s\.setGear\?\.\(this\.activeGear\(\)\);/);
+  // ตัวเราสร้างใหม่ (ต่อใหม่ระหว่างรอคำตอบ) = เลิกค้างชุดเดิม
+  assert.match(src, /this\.classWatch\.settle\(\);\s+this\.gearHeld = false;\s+this\.predictor\.reset\(/);
   // ทุกทางที่ขอเปลี่ยนอาชีพผ่าน sendClassChange (ค้างชุดเดิมตั้งแต่ส่ง) · ไม่สำเร็จหรือซ้ำ = เลิกค้าง
   assert.equal((src.match(/link\.sendChangeJob/g) ?? []).length, 1);
   assert.match(src, /if\(!e\.ok\|\|e\.repeated\)this\.classWatch\.settle\(\);/);

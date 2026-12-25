@@ -1475,6 +1475,8 @@ export class FieldScene extends Phaser.Scene {
       this.self = { key: sid, sprite: this.world.createPlayer({ id: sid, isSelf: true }) };
       if (rangedTrial(mine) && !this.town) this.hud.setHelp(mine.archerTrial ? ARCHER_HELP : RANGED_HELP);
       this.self.sprite.setGear?.(this.activeGear());
+      // (G5.91) ตัวใหม่ (ต่อใหม่ระหว่างรอคำตอบ) เริ่มจากของที่สวมจริง ไม่ค้างชุดเดิม
+      this.classWatch.settle();
       this.gearHeld = false;
       this.predictor.reset(mine.x, mine.y, now);
       this.cameras.main.centerOn(mine.x, mine.y);
