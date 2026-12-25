@@ -77,7 +77,7 @@ import { WalkMarkers } from "../logic/walk-marker.ts";
 import { equipmentClassOf, activeEquipment, handsAllowCast } from "@upclass/shared/data/equipment.ts";
 import { gearOfEquipped, gearOfRemote } from "../logic/warrior-look.ts";
 import { journalEntries } from "../logic/quest-journal.ts";
-import { QuestNav } from "../logic/quest-nav.ts";
+import { QuestNav, type QuestNavOwner } from "../logic/quest-nav.ts";
 import { KeyTaps } from "../logic/key-taps.ts";
 import { facesNearest, isSkillMove, SKILL_KEYS, thrustPoint, wardRankOf, type ThrustPath } from "../logic/warrior-skills.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
@@ -704,7 +704,7 @@ export class FieldScene extends Phaser.Scene {
         },
         // (G10.67) ปุ่มนำทางในกล่องบทสอน: การเดินเป็นของกล่องนี้เท่านั้น
         walking: () => this.questNav.isWalking("tutorial"),
-        onNavigate: () => this.questNav.take("tutorial"),
+        onNavigate: () => this.beginQuestWalk("tutorial"),
         // (G10.50) ธงจบบทสอนวางบนหน้าต่าง ส่วนโลกวาดบนแคนวาส: แปลงพิกัดด้วยตำแหน่งแคนวาส
         headSlot: () => {
           const b = this.world.levelUpSlot?.();
@@ -727,7 +727,7 @@ export class FieldScene extends Phaser.Scene {
       connected:()=>this.link.status==="connected",position:()=>this.selfPos(),mapId:()=>this.mapId,
       walking:()=>this.questNav.isWalking("main"),
       stopNavigation:()=>this.cancelMainNavigation(),
-      navigate:p=>{this.questNav.take("main");this.navigateMainQuest(p);},send:a=>this.link.sendMainQuestAction?.(a)??false,
+      navigate:p=>{this.beginQuestWalk("main");this.navigateMainQuest(p);},send:a=>this.link.sendMainQuestAction?.(a)??false,
       requestId:()=>this.newRequestId(),notice:t=>this.hud.notice(t,"warn"),
       // (G16.43) เปิดหน้าคุยเควสหลัก = เสียงพลิกหน้า k2 · รับเควสสำเร็จ = a10 · ไม่สำเร็จ = เสียงทำไม่ได้
       talk:(id,title,lines,action)=>{if(id!=="main-quest-completed")this.uiSound("talk");this.talk?.open(id,title,lines,action);},
@@ -739,7 +739,7 @@ export class FieldScene extends Phaser.Scene {
     });
     this.classPath = new ClassPathControl({
       jobId:()=>this.growthJob,level:()=>this.link.state?.players?.get(this.link.sessionId)?.level,mapId:()=>this.mapId,
-      position:()=>this.selfPos(),navigate:p=>{this.questNav.take("class");this.navigateMainQuest(p);},walking:()=>this.questNav.isWalking("class"),
+      position:()=>this.selfPos(),navigate:p=>{this.beginQuestWalk("class");this.navigateMainQuest(p);},walking:()=>this.questNav.isWalking("class"),
       stopNavigation:()=>this.cancelMainNavigation(),talk:id=>this.requestInteract(id,performance.now(),this.link.status==="connected"),
       // (G10.67) คุยกับครูแล้ว: ปุ่มในกล่องเปิดหน้าเส้นทางอาชีพ (เลือกอาชีพในหน้านั้น)
       openPath:()=>this.openClassPath(),
@@ -2322,6 +2322,17 @@ export class FieldScene extends Phaser.Scene {
   private dropGateWalk():void {
     this.pendingMainPoint=undefined;
     if(this.autoWalk.waiting)this.autoWalk.stopAutoWalk();
+  }
+  /**
+   * (G10.67) ปุ่ม "นำทาง" ในกล่องเควส = ผู้เล่นสั่งเดินเอง ใช้ทางเดียวกับคลิกขวาเดิน: หยุด AUTO (ข้อความเดิมของ AUTO)
+   * เลิกเดินทางจากแผนที่โลก และเลิกติดตามสมาชิก · เดิม AUTO แย่งเดินทันที ปุ่มเหมือนไม่ทำงาน
+   */
+  private beginQuestWalk(owner:QuestNavOwner):void {
+    this.cancelJourney();
+    this.auto.stop("กลับมาควบคุมเอง");
+    this.party.ownMove();
+    this.followSteering=false;
+    this.questNav.take(owner);
   }
   private navigateMainQuest(point:MainQuestPoint):void {
     this.talk?.close();
