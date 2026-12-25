@@ -8,7 +8,7 @@
 //       e ผู้สังเกตเห็นแสง · f ส่งซ้ำ (repeated) ไม่เล่นซ้ำ · g (ตัวแรก) โหลดหน้าแล้วกลับเข้าไม่มีแสง · error ในหน้าเว็บ
 //       h ชุดและอาวุธบนตัวไม่เปลี่ยนก่อนจังหวะสลับ เปลี่ยนครั้งเดียวในเฟรมสลับ ตรงกับของที่สวมในกระเป๋า (บันทึกทุกเฟรม) · i เดินได้ระหว่างข้อความ
 //       Mage: จำลองภาพยังไม่ครบ 1.5 วินาทีหลังแสงเริ่ม = แสงค้างรอ ชุดเดิม
-// ใช้: node tools/e2e/class-change-live.mjs --client http://localhost:5231 --port 2735 --out <โฟลเดอร์>
+// ใช้: node tools/e2e/class-change-live.mjs --client http://localhost:5231 --port 2735 --out <โฟลเดอร์> [--only mage,archer] [--profile]
 // เซิร์ฟเวอร์ทดสอบชุดเดียวกับ step-back-check.mjs (--level-for ทด=20 --start-map forest-stairs-01 UPCLASS_ACCOUNTS=1 UPCLASS_NOVICE_ENTRY=1 UPCLASS_TRIAL_CLASSES=0)
 // บัญชีและรหัสผ่านสร้างใหม่ทุกรอบในเซฟทดสอบ (ทิ้งได้) · เงียบ (--mute-audio ?mute=1) · โปรไฟล์ Chrome ใน temp ของเครื่อง ลบเมื่อจบ · ห้ามพอร์ตเกมจริง
 import { spawn } from "node:child_process";
@@ -379,13 +379,13 @@ function saveFrame(cast, at, name) {
 const traceJs = (holdMs) => `(() => { const sc = __upclass.scene, w = sc.world, k = sc.link.sessionId; const T = (globalThis.__ccTrace = { rows: [], run: null, on: true });
   if (${holdMs} > 0) { const real = w.jobArtReady.bind(w); let first; w.jobArtReady = (job, gear) => { const ok = real(job, gear); first ??= performance.now(); return ok && performance.now() - first >= ${holdMs}; };
     T.restore = () => { delete w.jobArtReady; }; }
-  let last = "";
-  const tick = () => { if (!T.on) return; requestAnimationFrame(tick);
+  let last = "", seen = performance.now() / 1000;
+  const tick = () => { if (!T.on) return; requestAnimationFrame(tick); const prevT = seen; seen = performance.now() / 1000;
     try { const v = w.players.get(k), r = sc.classWatch.run(k), me = sc.link.state?.players?.get(k), t = document.querySelector(".cct-host"); if (!v) return;
       if (r) T.run = { from: r.from, to: r.to, startAt: r.startAt, swapAt: r.swapAt ?? null, dressed: r.dressed };
       const row = { bits: v.rigBits, novice: !!v.novice, archer: w.archer.has(k), mage: w.mage.has(k), stateNovice: !!me?.novice, run: r ? (r.dressed ? "dressed" : r.swapAt === undefined ? "light" : "late") : "none",
         text: t && !t.hidden ? t.textContent : "", worn: sc.equipped.map((e) => e.slot + "=" + e.itemTypeId).sort().join(" ") };
-      const key = JSON.stringify(row); if (key !== last) { last = key; T.rows.push({ t: performance.now() / 1000, ...row }); } } catch (e) { T.error = String(e); } };
+      const key = JSON.stringify(row); if (key !== last) { last = key; T.rows.push({ t: seen, prevT, ...row }); } } catch (e) { T.error = String(e); } };
   requestAnimationFrame(tick); return true; })()`;
 
 /**
@@ -404,6 +404,10 @@ async function liveChange(page, obs, jobId, tag, holdMs) {
   await page.eval(traceJs(holdMs));
   const cast = await startCast(page), obsCast = await startCast(obs);
   await sleep(300);
+  // --profile: CPU profile ของตัวเราตั้งแต่ก่อนกดยืนยัน (หาว่าเฟรมสลับหนักที่อะไร)
+  const profile = args.includes("--profile");
+  let profileAt = 0;
+  if (profile) { await page.send("Profiler.enable"); await page.send("Profiler.setSamplingInterval", { interval: 500 }); await page.send("Profiler.start"); profileAt = await page.eval("performance.now()"); }
   const confirmText = await clickEl(page, "dialog[open] button.cp-go", "ปุ่มยืนยัน");
   if (confirmText !== "ยืนยัน") throw new Error(`ปุ่มสุดท้ายไม่ใช่ยืนยัน: ${confirmText}`);
   const swapped = await waitFor("สลับชุด", async () => {
@@ -411,15 +415,17 @@ async function liveChange(page, obs, jobId, tag, holdMs) {
     if (s.job && !s.job.ok) throw Object.assign(new Error(`เปลี่ยนอาชีพไม่ได้ ${JSON.stringify(s.job)}`), { fatal: true });
     return s.run?.swapAt ? s.run : undefined;
   }, 15_000, 50, true);
-  // เดินได้ระหว่างข้อความ: กดค้างสั้น ๆ ช่วงท้ายของข้อความ
-  await sleep(1500);
+  // เดินได้ระหว่างข้อความ (ข้อความอยู่ 2.5 วินาที): กดค้างสั้น ๆ หลังภาพ 5-text
+  await sleep(950);
   const p0 = await pos(page);
   await page.send("Input.dispatchKeyEvent", { type: "keyDown", code: "KeyA", key: "a", windowsVirtualKeyCode: 65 });
   await sleep(250);
-  await page.send("Input.dispatchKeyEvent", { type: "keyUp", code: "KeyA", key: "a", windowsVirtualKeyCode: 65 });
+  // ข้อความยังอยู่ตอนอ่านตำแหน่ง (อ่านก่อนปล่อยปุ่ม)
   const walk = { from: p0, to: await pos(page), title: await page.eval("!document.querySelector('.cct-host')?.hidden") };
-  await sleep(1900);
+  await page.send("Input.dispatchKeyEvent", { type: "keyUp", code: "KeyA", key: "a", windowsVirtualKeyCode: 65 });
+  await sleep(2400);
   await cast.stop(); await obsCast.stop();
+  if (profile) { const { profile: prof } = await page.send("Profiler.stop", {}, 60_000); fs.writeFileSync(path.join(OUT, `${tag}.cpuprofile`), JSON.stringify({ profileAt, ...prof })); }
   const trace = await page.eval("(() => { const T = globalThis.__ccTrace; T.on = false; T.restore?.(); return { rows: T.rows, run: T.run, error: T.error ?? null }; })()");
   const at = (t) => origin0 / 1000 + t;
   const { startAt, swapAt } = trace.run;
@@ -428,9 +434,13 @@ async function liveChange(page, obs, jobId, tag, holdMs) {
     files[name] = saveFrame(cast, at(t), `${tag}-${name}`);
     files[`obs-${name}`] = saveFrame(obsCast, at(t), `${tag}-obs-${name}`);
   }
+  // ทุกเฟรมรอบจังหวะสลับ (ชื่อไฟล์ = 1000 + มิลลิวินาทีหลังสลับ)
+  const strip = path.join(OUT, `${tag}-strip`);
+  fs.mkdirSync(strip, { recursive: true });
+  for (const f of cast.frames.filter((x) => x.at >= at(swapAt - 0.1) && x.at <= at(swapAt + 0.6))) fs.writeFileSync(path.join(strip, `${String(Math.round((f.at - at(swapAt)) * 1000) + 1000).padStart(4, "0")}.jpg`), Buffer.from(f.data, "base64"));
   // ชุดบนตัว: แถวแรก = ก่อนกดยืนยัน · เปลี่ยนได้ครั้งเดียวที่ swapAt
   const first = trace.rows[0], body = (r) => [r.bits, r.novice, r.archer, r.mage].join("/");
-  const changes = trace.rows.filter((r, i) => i > 0 && body(r) !== body(trace.rows[i - 1])).map((r) => ({ afterSwapMs: Math.round((r.t - swapAt) * 1000), body: body(r), worn: r.worn }));
+  const changes = trace.rows.filter((r, i) => i > 0 && body(r) !== body(trace.rows[i - 1])).map((r) => ({ afterSwapMs: Math.round((r.t - swapAt) * 1000), firstFrame: r.prevT <= swapAt + 0.005, body: body(r), worn: r.worn }));
   const wornEarly = trace.rows.find((r) => r.worn !== first.worn);
   const drawnBits = await page.eval(`(async () => { const { lookBits } = await import("/src/logic/warrior-look.ts"); const sc = __upclass.scene; return { drawn: sc.world.players.get(sc.link.sessionId).rigBits, worn: lookBits(sc.activeGear()), equipped: sc.equipped.map((e) => e.slot + "=" + e.itemTypeId) }; })()`);
   const after = await page.eval(`(() => { const sc = __upclass.scene, k = sc.link.sessionId, t = document.querySelector(".cct-host");
@@ -482,11 +492,12 @@ try {
   await travelTo(obs, "town-01");
   await obs.eval(OBS_WATCH);
   log(`ผู้สังเกตถึงเมือง ${JSON.stringify(await obs.read(readyJs))}`);
+  const only = opt("only", "").split(",").filter(Boolean);
   const plan = [
     { job: "warrior", where: "town-01" },
-    { job: "mage", where: "town-01", holdMs: 1500 },
+    { job: "mage", where: "town-01", holdMs: args.includes("--profile") ? 0 : 1500 },
     { job: "archer", where: "forest-stairs-01" },
-  ];
+  ].filter((p) => !only.length || only.includes(p.job));
   for (const [i, { job, where, holdMs = 0 }] of plan.entries()) {
     const tag = `${job}-${where === "town-01" ? "town" : "field"}`;
     try {
@@ -514,8 +525,11 @@ try {
         r.heldS >= Math.max(0.6, holdMs / 1000) && r.heldS < holdMs / 1000 + 1.2 && r.texts.length === 1 && r.texts[0].startsWith("เปลี่ยนอาชีพสำเร็จ" + NAMES[job]), { heldS: r.heldS, texts: r.texts });
       check(`${tag}-d`, `${job}: จบแล้วแสงและข้อความหาย · หน้าต่างเลือกอาชีพปิดแล้ว`, !r.after.run && !r.after.view && !r.after.title && !r.after.windowOpen, { ...r.after, ui: r.ui });
       check(`${tag}-e`, `${job}: ผู้สังเกตเห็นแสงที่ตัวนี้ครั้งเดียว (สลับครบ)`, !!r.observer.seen && r.observer.seen.swapped && r.observer.seen.to === job && r.observer.seen.runs === 1, r.observer);
+      const c0 = r.body.changes[0];
       check(`${tag}-h`, `${job}: ชุดบนตัวเปลี่ยนครั้งเดียวในเฟรมสลับ ตรงกับของที่สวม`,
-        r.body.changes.length === 1 && Math.abs(r.body.changes[0].afterSwapMs) <= 50 && r.body.drawn === r.body.worn && !r.body.error, r.body);
+        r.body.changes.length === 1 && c0.firstFrame && r.body.drawn === r.body.worn && !r.body.error, r.body);
+      // เฟรมที่วาดชุดใหม่ครั้งแรกยาวเท่าไร (ภาพค้างที่ผู้เล่นเห็น) · ใช้ได้เฉพาะเมื่อเครื่องว่าง
+      check(`${tag}-j`, `${job}: เฟรมสลับไม่ค้างเกิน 100 ms`, !!c0 && c0.afterSwapMs <= 100, { swapFrameMs: c0?.afterSwapMs ?? null });
       check(`${tag}-i`, `${job}: เดินได้ระหว่างข้อความ`, r.walk.title && r.walk.to.x < r.walk.from.x - 5, r.walk);
       check(`${tag}-f`, `${job}: ส่งซ้ำ = repeated ไม่มีรอบแสงใหม่`, repeat.answers.length >= 2 && repeat.answers.at(-1).repeated === true && !repeat.run, repeat);
       if (i === 0) {
