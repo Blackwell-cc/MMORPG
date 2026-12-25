@@ -16,7 +16,7 @@ import type { LegChain, Rig } from "../src/art/world/codex/warrior-v99g/warrior-
 import { bootImage } from "../src/art/world/novice-item-fit.mjs";
 import { noviceLayers } from "../src/art/world/novice-outfit.mjs";
 import { NOVICE_LOOK } from "../src/art/world/novice-equipment-flags.mjs";
-import { BootCache, bendKey, bendOf, bootBounds, cachedNoviceLayers, localLeg, scaleKey, SHIN, usesNoviceLegs, type BootCacheOptions } from "../src/art/world/boot-cache.ts";
+import { BOOT_DIAGONAL, BootCache, bendOf, bootBounds, cachedNoviceLayers, deviceBox, localLeg, SHIN, usesNoviceLegs, type BootCacheOptions } from "../src/art/world/boot-cache.ts";
 
 const RAD = Math.PI / 180;
 type M = [number, number, number, number, number, number];
@@ -91,21 +91,12 @@ test("the boot's shape in the ankle frame depends only on the knee bend", () => 
   assert.ok(worst < 1e-9, `จุดต่างกันมากสุด ${worst}`);
 });
 
-test("rounding the bend to 0.5 degrees moves the boot by at most 0.4 rig px (0.11 screen px at zoom 1); standing never changes the bend", () => {
-  let worst = 0;
-  for (const r of poses())
-    for (const b of [r.near, r.far] as LegChain[]) {
-      const d = bendOf(b);
-      const exact = recorder(), rounded = recorder();
-      bootImage(exact.ctx, localLeg(d), IMG);
-      bootImage(rounded.ctx, localLeg(bendKey(d, 0.5)), IMG);
-      exact.points.forEach((p, i) => (worst = Math.max(worst, Math.hypot(p.x - rounded.points[i]!.x, p.y - rounded.points[i]!.y))));
-    }
-  // มุมบนสุดของรองเท้าห่างข้อเท้าราว 87 หน่วยโครง × 0.25° = 0.38 · บนจอคูณ 1.23 × 0.228 × ซูม × dpr (ซูม 1 dpr 1 = 0.11 px)
-  assert.ok(worst < 0.4, `เลื่อนมากสุด ${worst.toFixed(3)} หน่วยโครง`);
-  // หายใจตอนยืน: มุมงอของทั้งสองขาไม่เปลี่ยนเลย (ภาพเก็บภาพเดียวต่อขา)
+test("standing never moves a boot in the rig: bend, ankle angle and ankle position stay the same for the whole idle loop", () => {
   const idle = Array.from({ length: 222 }, (_, i) => evaluate("idle", (i * 1000) / 60) as Rig);
-  for (const side of ["near", "far"] as const) assert.equal(new Set(idle.map((r) => bendKey(bendOf(r[side])))).size, 1);
+  for (const side of ["near", "far"] as const) {
+    const looks = new Set(idle.map((r) => [bendOf(r[side]), r[side].ankle.a, r[side].ankle.x, r[side].ankle.y].join("|")));
+    assert.equal(looks.size, 1, side);
+  }
 });
 
 test("the stored picture covers the whole bent boot", () => {
@@ -118,50 +109,188 @@ test("the stored picture covers the whole bent boot", () => {
   }
 });
 
-test("stored pictures are reused, rounded by bend and screen size, and dropped oldest-first past the cap", () => {
-  const made: Array<[number, number]> = [];
-  const painted: number[] = [];
-  const make = (w: number, h: number) => {
-    made.push([w, h]);
-    const rec = recorder();
-    return { width: w, height: h, getContext: () => rec.ctx } as unknown as OffscreenCanvas;
+/** canvas หลักปลอม: จด transform ความเรียบภาพ และ drawImage */
+function screen(start: M, extra: Record<string, unknown> = {}) {
+  let m: M = start;
+  const stack: Array<{ m: M; smooth: boolean; quality: string }> = [];
+  const calls: Array<{ id: string; m: M; smooth: boolean; args: number[] }> = [];
+  const ctx = {
+    canvas: { width: 1366, height: 768 },
+    globalAlpha: 1,
+    globalCompositeOperation: "source-over",
+    filter: "none",
+    shadowBlur: 0,
+    shadowOffsetX: 0,
+    shadowOffsetY: 0,
+    imageSmoothingEnabled: true,
+    imageSmoothingQuality: "low",
+    save: () => void stack.push({ m, smooth: ctx.imageSmoothingEnabled, quality: ctx.imageSmoothingQuality }),
+    restore() {
+      const top = stack.pop()!;
+      m = top.m;
+      ctx.imageSmoothingEnabled = top.smooth;
+      ctx.imageSmoothingQuality = top.quality;
+    },
+    setTransform: (a: number, b: number, c: number, d: number, e: number, f: number) => void (m = [a, b, c, d, e, f]),
+    getTransform: () => ({ a: m[0], b: m[1], c: m[2], d: m[3], e: m[4], f: m[5] }),
+    clearRect() {},
+    beginPath() {},
+    rect() {},
+    clip() {},
+    drawImage: (img: { id?: string }, ...args: number[]) => void calls.push({ id: img?.id ?? "?", m, smooth: ctx.imageSmoothingEnabled, args }),
+    ...extra,
   };
-  const opts: BootCacheOptions = { on: true, step: 0.5, supersample: 2, scaleSteps: 16, capMb: 0.25 };
-  const cache = new BootCache(opts, (_c, leg) => painted.push(leg.knee.a), make);
-  const s = 1.23 * 0.228 * 1.5;
-  const e1 = cache.get(IMG, 112.61, s)!;
-  assert.equal(cache.get(IMG, 112.7, s), e1, "มุมงอในขั้นเดียวกัน = ภาพเดิม");
-  assert.equal(cache.get(IMG, 112.61, s * 1.01), e1, "ขนาดจอในขั้นเดียวกัน = ภาพเดิม");
-  assert.deepEqual(painted, [112.5]);
-  assert.deepEqual(cache.stats, { hits: 2, misses: 1, evicted: 0, direct: 0 });
-  // ขนาดภาพเก็บ = กรอบรองเท้า × ขนาดจอ (ปัดขึ้น) × 2
-  const k = scaleKey(s).scale * 2;
-  assert.ok(scaleKey(s).scale >= s && scaleKey(s).scale < s * 1.05);
-  const b = bootBounds(112.5);
-  assert.deepEqual(made[0], [Math.ceil(b.w * k), Math.ceil(b.h * k)]);
-  // วิ่งหลายรอบ: มุมงอ 79–150° ทีละ 0.5° ไม่เกินเพดาน ทิ้งภาพที่ไม่ได้ใช้นานที่สุด
-  for (let d = 79; d <= 150; d += 0.5) cache.get(IMG, d, s);
-  assert.ok(cache.bytes <= 0.25 * 2 ** 20, `${cache.bytes} ไบต์`);
-  assert.ok(cache.stats.evicted > 0);
-  const n = painted.length;
-  cache.get(IMG, 150, s);
-  assert.equal(painted.length, n, "ภาพล่าสุดยังอยู่");
-  cache.get(IMG, 79, s);
-  assert.equal(painted.length, n + 1, "ภาพเก่าสุดถูกทิ้งแล้ว วาดใหม่");
+  return { ctx: ctx as unknown as CanvasRenderingContext2D, calls, get m() { return m; } };
+}
+
+const OPTS: BootCacheOptions = { on: true, capMb: 8, tolerance: 1 / 32 };
+/** BootCache ที่จดทุกครั้งที่ Codex วาด (ctx ไหน transform อะไร) · แผ่นรวมภาพปลอม */
+function cacheWith(opts: BootCacheOptions = OPTS) {
+  const painted: Array<{ on: string; m: M; smooth: boolean; quality: string; leg: LegChain }> = [];
+  const atlas = screen([1, 0, 0, 1, 0, 0]);
+  const sheets: Array<[number, number]> = [];
+  const make = (w: number, h: number) => (sheets.push([w, h]), { id: "atlas", width: w, height: h, getContext: () => atlas.ctx }) as unknown as OffscreenCanvas;
+  const paint = (c: CanvasRenderingContext2D, leg: LegChain) => {
+    const t = c.getTransform();
+    painted.push({ on: c === atlas.ctx ? "atlas" : "screen", m: [t.a, t.b, t.c, t.d, t.e, t.f], smooth: c.imageSmoothingEnabled, quality: c.imageSmoothingQuality, leg });
+  };
+  return { cache: new BootCache(opts, paint, make), painted, sheets };
+}
+
+// รองเท้าบนจอ: ซูม 1.5 dpr 1 × หน่วยโลก 1.23 × ขนาดโครง 0.228 · เศษพิกเซลไม่ลงตัว
+const K = 1.5 * 1.23 * 0.228;
+const STILL: M = [K, 0, 0, K, 683.37, 402.81];
+
+test("a boot that stays put: drawn the old way once, then baked with the same transform shifted by whole pixels, then copied pixel for pixel", () => {
+  const { cache, painted, sheets } = cacheWith();
+  const leg = evaluate("idle", 0).near as LegChain;
+  const view = screen(STILL);
+  cache.draw(view.ctx, leg, IMG);
+  assert.deepEqual(painted.map((p) => p.on), ["screen"], "เห็นครั้งแรก = วาดตรง");
+  cache.draw(view.ctx, evaluate("idle", 400).near as LegChain, IMG);
+  assert.deepEqual(painted.map((p) => p.on), ["screen", "atlas"], "ครั้งที่สอง = วาดลงแผ่นรวมภาพ");
+  const bake = painted[1]!;
+  // ขนาด มุม หัน เหมือนกันทุกค่า · เลื่อนเฉพาะจำนวนเต็ม (เศษพิกเซลเดิม) · ความเรียบภาพเดิม
+  assert.deepEqual(bake.m.slice(0, 4), STILL.slice(0, 4));
+  for (const i of [4, 5]) {
+    const shift = bake.m[i]! - STILL[i]!;
+    assert.ok(Math.abs(shift - Math.round(shift)) < 1e-9, `เลื่อน ${shift}`);
+  }
+  assert.equal(bake.smooth, true);
+  assert.equal(bake.quality, "low");
+  const box = deviceBox({ a: STILL[0], b: STILL[1], c: STILL[2], d: STILL[3], e: STILL[4], f: STILL[5] }, leg);
+  // คัดลอกลงจอ: ไม่มี transform ไม่ปรับความเรียบ ตำแหน่งจำนวนเต็ม ขนาดเท่าเดิม
+  const copy = view.calls.at(-1)!;
+  assert.equal(copy.id, "atlas");
+  assert.deepEqual(copy.m, [1, 0, 0, 1, 0, 0]);
+  assert.equal(copy.smooth, false);
+  assert.deepEqual(copy.args.slice(2), [box.w, box.h, box.x, box.y, box.w, box.h]);
+  assert.ok(copy.args.every(Number.isInteger));
+  // canvas หลักกลับสภาพเดิม
+  assert.deepEqual(view.m, STILL);
+  assert.equal(view.ctx.imageSmoothingEnabled, true);
+  // เฟรมต่อไป: คัดลอกอย่างเดียว
+  for (let i = 0; i < 10; i++) cache.draw(view.ctx, evaluate("idle", 500 + i * 16).near as LegChain, IMG);
+  assert.equal(painted.length, 2);
+  assert.deepEqual(cache.stats, { hits: 10, baked: 1, direct: 1, evicted: 0, rebuilt: 0 });
+  assert.equal(sheets.length, 1);
+  assert.ok(cache.bytes <= 8 * 2 ** 20);
 });
 
-test("a stored boot is placed at the real ankle, angle and mirror; too big for the cap = drawn directly", () => {
-  const make = (w: number, h: number) => ({ id: "stored", width: w, height: h, getContext: () => recorder().ctx }) as unknown as OffscreenCanvas;
-  const cache = new BootCache({ on: true, step: 0.5, supersample: 2, scaleSteps: 16, capMb: 8 }, () => {}, make);
-  const rec = recorder([-0.42, 0, 0, 0.42, 300, 200]);
-  const leg = locomotion("jog", 40).near as LegChain;
-  cache.draw(rec.ctx, leg, IMG);
-  assert.deepEqual(rec.log, ["draw:stored"]);
-  const direct: string[] = [];
-  const tiny = new BootCache({ on: true, step: 0.5, supersample: 2, scaleSteps: 16, capMb: 0.0001 }, () => void direct.push("codex"), make);
-  tiny.draw(recorder().ctx, leg, IMG);
-  assert.deepEqual(direct, ["codex"]);
-  assert.equal(tiny.stats.direct, 1);
+test("anything that moves on screen is drawn the old way every frame: jog, roll, a moving camera, see-through, filters, a canvas that draws nothing", () => {
+  const stride = profiles.jog.stride * GAIT_SCALE;
+  const cases: Array<[string, (i: number) => { leg: LegChain; view: ReturnType<typeof screen> }]> = [
+    ["jog", (i) => ({ leg: locomotion("jog", (i / 60) * stride * 1.6).near as LegChain, view: screen(STILL) })],
+    ["camera", (i) => ({ leg: evaluate("idle", 0).far as LegChain, view: screen([K, 0, 0, K, 683.37 - i * 0.3, 402.81 + i * 0.07]) })],
+    ["alpha", () => ({ leg: evaluate("idle", 0).near as LegChain, view: screen(STILL, { globalAlpha: 0.5 }) })],
+    ["filter", () => ({ leg: evaluate("idle", 0).near as LegChain, view: screen(STILL, { filter: "brightness(2)" }) })],
+    ["shadow", () => ({ leg: evaluate("idle", 0).near as LegChain, view: screen(STILL, { shadowBlur: 4 }) })],
+    ["blend", () => ({ leg: evaluate("idle", 0).near as LegChain, view: screen(STILL, { globalCompositeOperation: "lighter" }) })],
+    ["nothing", () => ({ leg: evaluate("idle", 0).near as LegChain, view: screen(STILL, { canvas: { width: 0, height: 0 } }) })],
+  ];
+  for (const [name, frame] of cases) {
+    const { cache, painted } = cacheWith();
+    for (let i = 0; i < 60; i++) {
+      const { leg, view } = frame(i);
+      cache.draw(view.ctx, leg, IMG);
+    }
+    assert.deepEqual(new Set(painted.map((p) => p.on)), new Set(["screen"]), name);
+    assert.equal(painted.length, 60, name);
+    assert.equal(cache.stats.hits + cache.stats.baked, 0, name);
+  }
+  // ม้วน: บางช่วงขาค้างท่าเดียวกันหลายเฟรม · เก็บภาพได้เฉพาะเฟรมที่ขาเหมือนเฟรมก่อนทุกค่า (ภาพเท่าวาดตรง)
+  {
+    const { cache, painted } = cacheWith();
+    let prev = "";
+    for (let i = 0; i < 60; i++) {
+      const leg = rollPose(i / 59).pose.near as LegChain;
+      const look = [bendOf(leg), leg.ankle.a, leg.ankle.x, leg.ankle.y].join("|");
+      const n = painted.filter((p) => p.on === "screen").length;
+      cache.draw(screen(STILL).ctx, leg, IMG);
+      if (look !== prev) assert.equal(painted.filter((p) => p.on === "screen").length, n + 1, `ม้วนเฟรม ${i} ขาขยับ ต้องวาดตรง`);
+      prev = look;
+    }
+  }
+  // ปิดภาพเก็บ (?bootcache=0)
+  const { cache, painted } = cacheWith({ ...OPTS, on: false });
+  for (let i = 0; i < 5; i++) cache.draw(screen(STILL).ctx, evaluate("idle", 0).near as LegChain, IMG);
+  assert.equal(painted.filter((p) => p.on === "screen").length, 5);
+});
+
+test("a camera settling by less than 1/32 px keeps the stored boot; a bigger step draws again", () => {
+  const { cache, painted } = cacheWith();
+  const leg = evaluate("idle", 0).near as LegChain;
+  // ตำแหน่งข้อเท้าบนจอกลางช่อง 1/32 (ไม่ข้ามขอบช่องระหว่างทาง)
+  const ax = STILL[0] * leg.ankle.x + STILL[4];
+  const e = STILL[4] - (ax - Math.round(ax * 32) / 32);
+  for (let i = 0; i < 20; i++) cache.draw(screen([K, 0, 0, K, e + i * 0.0005, STILL[5]]).ctx, leg, IMG);
+  assert.equal(cache.stats.hits, 18);
+  cache.draw(screen([K, 0, 0, K, e + 0.25, STILL[5]]).ctx, leg, IMG);
+  assert.equal(painted.at(-1)!.on, "screen");
+});
+
+test("the atlas holds what the memory cap allows, reuses the least recently used slot, and starts over when the zoom changes", () => {
+  const side = Math.ceil((BOOT_DIAGONAL * K + 4) / 8) * 8;
+  const capMb = (side * side * 4 * 4.5) / 2 ** 20; // 4 ช่อง (2 × 2)
+  const { cache, painted, sheets } = cacheWith({ ...OPTS, capMb });
+  const leg = evaluate("idle", 0).near as LegChain;
+  const at = (i: number) => screen([K, 0, 0, K, 100.37 + i * 97, 402.81]).ctx;
+  for (let round = 0; round < 3; round++) for (let i = 0; i < 4; i++) cache.draw(at(i), leg, IMG);
+  assert.equal(cache.slots, 4);
+  assert.equal(cache.size, 4);
+  assert.ok(cache.bytes <= capMb * 2 ** 20);
+  assert.deepEqual(sheets[0], [2 * side, 2 * side]);
+  // ผู้เล่นยืนเพิ่ม 2 คน: ช่องเต็ม ใช้ช่องของคนที่ไม่ได้วาดนานที่สุด (คนที่ 0 และ 1)
+  for (let round = 0; round < 2; round++) for (const i of [4, 5]) cache.draw(at(i), leg, IMG);
+  assert.equal(cache.stats.evicted, 2);
+  assert.equal(cache.size, 4);
+  const before = painted.length;
+  cache.draw(at(3), leg, IMG);
+  assert.equal(painted.length, before, "คนที่ 3 ยังอยู่");
+  cache.draw(at(0), leg, IMG);
+  assert.equal(painted.length, before + 1, "คนที่ 0 ถูกแทนแล้ว วาดตรงก่อน");
+  // ซูมเปลี่ยนมาก = แผ่นใหม่
+  const zoomed = screen([K * 2, 0, 0, K * 2, 100.37, 402.81]).ctx;
+  cache.draw(zoomed, leg, IMG);
+  cache.draw(zoomed, leg, IMG);
+  assert.equal(cache.stats.rebuilt, 1);
+  // แผ่นใหญ่ไม่พอแม้ 2 ช่อง = วาดตรงตลอด
+  const tiny = cacheWith({ ...OPTS, capMb: 0.0001 });
+  for (let i = 0; i < 4; i++) tiny.cache.draw(screen(STILL).ctx, leg, IMG);
+  assert.equal(tiny.painted.filter((p) => p.on === "screen").length, 4);
+});
+
+test("the screen box covers every drawn point of the boot and fits one atlas slot, in every pose, mirrored or not", () => {
+  for (const r of poses())
+    for (const leg of [r.near, r.far] as LegChain[])
+      for (const m of [STILL, [-K, 0, 0, K, 683.37, 402.81], [K * 2.4, 0, 0, K * 2.4, 10.5, 9.25]] as M[]) {
+        const rec = recorder(m);
+        bootImage(rec.ctx, leg, IMG);
+        const box = deviceBox({ a: m[0], b: m[1], c: m[2], d: m[3], e: m[4], f: m[5] }, leg);
+        for (const p of rec.points) assert.ok(p.x >= box.x && p.x <= box.x + box.w && p.y >= box.y && p.y <= box.y + box.h, `จุด (${p.x.toFixed(2)}, ${p.y.toFixed(2)}) อยู่นอกกรอบ`);
+        const s = Math.abs(m[0]);
+        assert.ok(box.w <= BOOT_DIAGONAL * s + 4 && box.h <= BOOT_DIAGONAL * s + 4);
+      }
 });
 
 test("Codex's noviceLayers keeps our legs and still wraps them in its waist clip; other trousers are untouched", () => {
@@ -194,7 +323,7 @@ test("Codex's noviceLayers keeps our legs and still wraps them in its waist clip
     assert.deepEqual(Object.keys(out).sort(), Object.keys(plain).sort());
   }
   // ปิดภาพเก็บ = noviceLayers ของ Codex ตรง ๆ
-  const off = cachedNoviceLayers({} as never, 0, false, { on: false, step: 0.5, supersample: 2, scaleSteps: 16, capMb: 8 });
+  const off = cachedNoviceLayers({} as never, 0, false, { on: false, capMb: 8, tolerance: 1 / 32 });
   assert.equal(String(off.legs), String(noviceLayers({} as never, 0).legs));
 });
 
