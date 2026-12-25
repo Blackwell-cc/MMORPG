@@ -1,5 +1,5 @@
 // (G6.95 แชมป์ ทีม G 25 ธ.ค. 2026) มอนเป็นฝูงในแมพอื่นที่เปิดอยู่ รอบ 1: ป่าโพรงไม้ บันไดป่า หอคอย · รอบ 2: ค่ายกระโจม กังหันลม ป่ารากอำพัน
-// รอบ 3: แมพว่างที่เปิดออนไลน์ (wild-crowd.ts) ถ้ำผลึก ที่ราบอัสนีบาต ลานผาอัคนี เหมืองวงเหล็ก ซากเรือวิญญาณ ศาลาม่านเงา ...
+// รอบ 3: แมพว่างที่เปิดออนไลน์ (wild-crowd.ts) ถ้ำผลึก ที่ราบอัสนีบาต ลานผาอัคนี เหมืองวงเหล็ก ซากเรือวิญญาณ ศาลาม่านเงา · รอบ 4: แอ่งน้ำแข็งแก้ว
 // หัวหน้าสั่ง: นอกทุ่งมอนเข้าตีก่อน 180 px ช่วยกันในวง 260 สูงสุด 3 ตัว (G6.93) จึงใช้ฝูงละ 3–5 ตัว · ตีฝูงหนึ่งแล้วไม่ลากฝูงข้างๆ
 // เว้นถนนอย่างน้อย 200 px · จำนวนรวมไม่น้อยกว่าเดิม · จุดมอนเดิมของ Codex คงรหัส ชนิด เลเวลครบ · เส้นถนนที่จางเติมมือได้
 import assert from "node:assert/strict";
@@ -8,11 +8,11 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { FARM_CROWD, FARM_PACK_WANDER } from "@upclass/shared/data/farm-crowd.ts";
 import { FARM_PACKS } from "@upclass/shared/data/farm-packs-data.ts";
-import { FARM_PACK_RULES, farmPackSize, WILD_PACK_DENSITY, wildPackLimit } from "@upclass/shared/data/farm-packs.ts";
+import { FARM_PACK_RULES, farmPackSize, outsideNoPack, WILD_PACK_DENSITY, wildPackLimit } from "@upclass/shared/data/farm-packs.ts";
 import { matchMin, packMembers, roadGapOf, type Pack } from "@upclass/shared/data/field-packs.ts";
-import { FIELD_ROADS } from "@upclass/shared/data/field-roads.ts";
+import { FIELD_NO_PACK, FIELD_ROADS } from "@upclass/shared/data/field-roads.ts";
 import { AMBER_SITES, CAMP_SITES, FOREST_SITES, MILL_SITES, STAIRS_SITES, TOWER_SITES } from "@upclass/shared/data/forest-monsters.ts";
-import { AMBER_ROOT, CARAVAN_CAMP, CRYSTAL_CAVERN, EMBERCLIFF_FLATS, FOREST_STAIRS, HOLLOWWOOD_01, IRONWHORL_QUARRY, SHADOWVEIL_PAVILION, SPIRIT_WRECK, THUNDER_PLATEAU, WATCHTOWER, WINDMILL_BLUFF, type MapLayout } from "@upclass/shared/data/maps.ts";
+import { AMBER_ROOT, CARAVAN_CAMP, CRYSTAL_CAVERN, EMBERCLIFF_FLATS, FOREST_STAIRS, FROSTGLASS_BASIN, HOLLOWWOOD_01, IRONWHORL_QUARRY, SHADOWVEIL_PAVILION, SPIRIT_WRECK, THUNDER_PLATEAU, WATCHTOWER, WINDMILL_BLUFF, type MapLayout } from "@upclass/shared/data/maps.ts";
 import { PACK_DEFAULT, packRuleFor } from "@upclass/shared/data/monster-pack.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { WILD_CROWD, wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
@@ -36,7 +36,7 @@ const PACKED: { layout: MapLayout; codex: readonly YoungleafSite[]; before: numb
   { layout: AMBER_ROOT, codex: AMBER_SITES, before: 38 + 72 },
 ];
 /** (รอบ 3) แมพว่างที่จัดฝูงแล้ว · จุดเดิม = จุดที่วางไว้ตอน G6.79 (WILD_CROWD[แมพ].seeds) */
-const WILD_PACKED: readonly MapLayout[] = [CRYSTAL_CAVERN, THUNDER_PLATEAU, EMBERCLIFF_FLATS, IRONWHORL_QUARRY, SPIRIT_WRECK, SHADOWVEIL_PAVILION];
+const WILD_PACKED: readonly MapLayout[] = [CRYSTAL_CAVERN, THUNDER_PLATEAU, EMBERCLIFF_FLATS, IRONWHORL_QUARRY, SPIRIT_WRECK, SHADOWVEIL_PAVILION, FROSTGLASS_BASIN];
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** ฝูงละ 3–5 ตัวชิดกัน · ห่างตัวของฝูงอื่นอย่างน้อย apart · ห่างขอบถนนอย่างน้อย roadClear · รหัสไม่ซ้ำ */
@@ -57,12 +57,16 @@ function checkPackShape(id: string, packs: readonly Pack[]): void {
   }
 }
 
-/** ค่าถนนต่อแมพอยู่ใน tools/roads · เส้นที่เติมมือในข้อมูลตรงกับในค่า */
+/** ค่าถนนต่อแมพอยู่ใน tools/roads · เส้นที่เติมมือในข้อมูลตรงกับในค่า · (รอบ 4) กรอบห้ามฝูงในข้อมูลตรงกับในค่า อยู่ในแมพ */
 function checkRoadConfig(layout: MapLayout): void {
-  const config = JSON.parse(readFileSync(`${ROOT}/tools/roads/${layout.id}.json`, "utf8")) as { world: number[]; hand?: unknown[]; image: string };
+  const config = JSON.parse(readFileSync(`${ROOT}/tools/roads/${layout.id}.json`, "utf8")) as { world: number[]; hand?: unknown[]; image: string; noPack?: number[][] };
   assert.deepEqual(config.world, [layout.width, layout.height], layout.id);
   assert.equal(FIELD_ROADS[layout.id]!.filter((r) => r.hand).length, config.hand?.length ?? 0, layout.id);
   assert.ok(existsSync(`${ROOT}/${config.image}`), `${layout.id} ไม่มีภาพแผนที่`);
+  const boxes = FIELD_NO_PACK[layout.id] ?? [];
+  assert.equal(boxes.length, config.noPack?.length ?? 0, `${layout.id} กรอบห้ามฝูง: รันใหม่ tools/map-roads-trace.mjs --all`);
+  for (const b of config.noPack ?? []) assert.ok(b.length === 4 && b.every(Number.isInteger) && b[0]! < b[2]! && b[1]! < b[3]!, `${layout.id} กรอบ ${JSON.stringify(b)}`);
+  for (const [x0, y0, x1, y1] of boxes) assert.ok(x0 >= 0 && y0 >= 0 && x1 <= layout.width + 8 && y1 <= layout.height + 8 && x0 < x1 && y0 < y1, `${layout.id} กรอบนอกแมพ`);
 }
 const oldSites = (layout: MapLayout, codex: readonly YoungleafSite[]) =>
   planYoungleaf(compileCollision(layout), layout.spawn, codex).map((p) => ({ id: p.id, key: p.def.codexKey!, level: p.def.level!, x: p.home.x, y: p.home.y }));
@@ -130,8 +134,9 @@ test("ฝูงนอกทุ่ง: ทุกฝูง 3–5 ตัวชิ�
 });
 
 test("ฝูงแมพว่าง: กติกาฝูงเดียวกับแมพฟาร์ม · จุดเดิม G6.79 อยู่ครบ รหัส ชนิด เลเวลเดิม · ไม่หนากว่าป่าโพรงไม้ (แมพที่หนากว่าอยู่แล้วไม่เพิ่ม) · ฝูงละชนิดเดียว", () => {
-  // ความหนาแน่นที่วัดเฟรมแล้ว: ป่าโพรงไม้ 123 ตัวบน 7680 × 4320 (G-G6.95-frames)
-  assert.equal(WILD_PACK_DENSITY, packMembers(FARM_PACKS["hollowwood-01"]!).length / (HOLLOWWOOD_01.width * HOLLOWWOOD_01.height));
+  // ความหนาแน่นที่วัดเฟรมแล้ว: ป่าโพรงไม้ 123 ตัวบน 7680 × 4320 (G-G6.95-frames) · (รอบ 4) กรอบห้ามฝูงทำให้ป่าโพรงไม้เหลือ 119 ตัว เกณฑ์คงค่าที่วัดไว้
+  assert.equal(WILD_PACK_DENSITY, 123 / (HOLLOWWOOD_01.width * HOLLOWWOOD_01.height));
+  assert.ok(packMembers(FARM_PACKS["hollowwood-01"]!).length <= 123);
   for (const layout of WILD_PACKED) {
     const map = WILD_CROWD[layout.id]!;
     const packs = WILD_PACKS[layout.id]!;
@@ -158,6 +163,24 @@ test("ฝูงแมพว่าง: กติกาฝูงเดียวก
     for (const p of packs) assert.equal(new Set(p.members.map((m) => m.key)).size, 1, `${layout.id} ${p.id} ปนชนิด`);
     // เดินเล่นไม่เกิน FARM_PACK_WANDER (ฝูงไม่แตก)
     for (const plan of wildCrowdPlans(layout.id)) assert.ok(plan.def.wanderRadius <= FARM_PACK_WANDER, plan.id);
+  }
+});
+
+test("ฝูงนอกทุ่ง (รอบ 4): ไม่มีตัวในฝูงยืนบนสิ่งของใหญ่ที่ collision ยังเดินผ่านได้ (FIELD_NO_PACK) รวมระยะเดินเล่น 40", () => {
+  // กรอบขยายด้วยระยะเดินเล่น: จุดกลางกรอบ ขอบกรอบ และห่างขอบไม่ถึง 40 = ห้าม · ห่างเกิน 40 = ได้
+  const clear = outsideNoPack([[100, 100, 200, 200]]);
+  for (const p of [{ x: 150, y: 150 }, { x: 100, y: 200 }, { x: 61, y: 150 }, { x: 150, y: 239 }]) assert.equal(clear(p), false, JSON.stringify(p));
+  for (const p of [{ x: 59, y: 150 }, { x: 150, y: 241 }, { x: 241, y: 241 }]) assert.equal(clear(p), true, JSON.stringify(p));
+  assert.equal(outsideNoPack()({ x: 0, y: 0 }), true);
+  const packed = [...PACKED.map((m) => m.layout), ...WILD_PACKED];
+  // กรอบมีเฉพาะแมพที่จัดฝูงแล้ว · หัวหน้าสั่งรอบ 4: เปลือกหอยยักษ์ ศาลา เสาประตูโค้ง (ซากเรือ: เรือเล็กกับสมอ)
+  // ที่ราบอัสนีบาต (ท่อส่งน้ำ ยอดเมซา) กับตัวเรือใหญ่: กรอบกินที่ในถิ่นจนฝูงต้องไปไกลถิ่น รอหัวหน้าเลือกทาง
+  for (const id of Object.keys(FIELD_NO_PACK)) assert.ok(packed.some((m) => m.id === id), id);
+  for (const layout of [SPIRIT_WRECK, IRONWHORL_QUARRY, SHADOWVEIL_PAVILION, EMBERCLIFF_FLATS]) assert.ok((FIELD_NO_PACK[layout.id]?.length ?? 0) > 0, layout.id);
+  for (const layout of packed) {
+    const ok = outsideNoPack(FIELD_NO_PACK[layout.id]);
+    const packs = FARM_PACKS[layout.id] ?? WILD_PACKS[layout.id]!;
+    for (const m of packMembers(packs)) assert.ok(ok(m), `${layout.id} ${m.id} (${m.x}, ${m.y}) อยู่บนสิ่งของใหญ่`);
   }
 });
 
