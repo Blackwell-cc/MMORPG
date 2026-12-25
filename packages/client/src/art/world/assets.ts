@@ -131,12 +131,15 @@ export function worldImages(scene: Phaser.Scene): WorldImages {
   return out;
 }
 
+/** (G9.97 ต่อ) ไฟล์ฟอนต์เลขดาเมจ (ที่เดียวกับรายชื่อไฟล์ของเมือง entry-files.ts) */
+export const COMBAT_FONT_URL = `${BASE}fonts/fredoka-combat.woff`;
+
 /** ฟอนต์เลขดาเมจของ Codex (Fredoka ตัดเฉพาะตัวที่ใช้) ชื่อเดียวกับเดโม "Warrior Combat" */
 let fontRequested = false;
 function loadCombatFont(): void {
   if (fontRequested || typeof FontFace === "undefined") return;
   fontRequested = true;
-  const face = new FontFace("Warrior Combat", `url(${BASE}fonts/fredoka-combat.woff)`);
+  const face = new FontFace("Warrior Combat", `url(${COMBAT_FONT_URL})`);
   document.fonts.add(face);
   void face.load().catch(() => {
     // โหลดไม่ได้ เลขดาเมจใช้ฟอนต์สำรองของเครื่องแทน เกมยังเล่นได้
