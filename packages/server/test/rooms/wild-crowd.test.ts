@@ -289,7 +289,7 @@ for (const { layout } of MAPS) {
         const there = (await server.createRoom(roomForMap(other.id)!, {})) as any;
         here.autoDispose = false;
         there.autoDispose = false;
-        assert.equal(here.state.monsters.size, map.sites.length, `${layout.id} ห้องจริงไม่มีมอน`);
+        assert.equal(here.state.monsters.size, map.sites.length + (map.packed ? looseSitesOf(layout.id).length : 0), `${layout.id} ห้องจริงไม่มีมอน`);
         const key = `wild-trip-${++trip}`;
         const playerId = (await services.save.loadOrCreatePlayer(key, "Trav")).playerId;
         await services.world.setLastMap(playerId, other.id);
