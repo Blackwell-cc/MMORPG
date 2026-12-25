@@ -7,6 +7,8 @@ const rampart = root + "warrior-career/rampart.webp";
 const tiles = new URL("../../../../previews/skills/live/advanced53.png", import.meta.url).href;
 /** (G5.90) ภาพของหน้านี้ โหลดล่วงหน้าตอนเควสเลือกอาชีพเปิด (ภาพตัวฐานมีอยู่แล้ว · ไอคอนในสมุดมาทีหลังสุด) */
 export const WARRIOR_CAREER_PICTURES = { covers: [root + "v109-jobs.png", rampart, standards], advanced: tiles };
+/** ตัวกรองที่ตัดพื้นเขียวของภาพคลาส 2–3 ออก ถ้ายังมาไม่ถึง จะเห็นกล่องเขียวหลังตัวละคร */
+export const PORTRAIT_KEY = `url("${root}warrior-career/portrait.svg#teal")`;
 export const careerStyle = `
 .wc-dialog{pointer-events:auto;max-width:98vw;max-height:98vh;padding:0;border:2px solid #d7ac61;border-radius:16px 7px;outline:4px solid #15211d;background:#f6eacf;color:#223837;font:inherit;box-shadow:0 12px 38px #0008;overscroll-behavior:contain}
 .wc-dialog::backdrop{background:#081b20a3}
@@ -46,7 +48,7 @@ export const careerStyle = `
 [data-career=royal]>.ac-cover{background-position:99.75% 99.75%;--wash:#fff2d886}
 /* The 1254px atlas has four 627px cells. The royal halo starts 19px above the second row. */
 .wc-face{position:absolute;height:81%;aspect-ratio:1;left:50%;bottom:2%;transform:translateX(-50%);clip-path:inset(-3.5% 0 4%);filter:drop-shadow(0 1px 2px #75452e35)}
-.wc-face::before{content:"";position:absolute;left:0;top:0;width:200%;height:200%;background:center/contain no-repeat url("${root}v109-jobs.png");filter:url("${root}warrior-career/portrait.svg#teal")}
+.wc-face::before{content:"";position:absolute;left:0;top:0;width:200%;height:200%;background:center/contain no-repeat url("${root}v109-jobs.png");filter:${PORTRAIT_KEY}}
 :is([data-career=master],[data-career=royal]) .wc-face::before{left:-100%}
 :is([data-career=paladin],[data-career=royal]) .wc-face::before{top:-100%}
 [data-career=warrior] .wc-face{height:87.5%;bottom:-2.8%;background:center/contain no-repeat url("${worldArtUrl("idle")}");clip-path:none}

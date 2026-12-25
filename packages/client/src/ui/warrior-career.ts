@@ -4,6 +4,7 @@ import { el } from "./town-panels.ts";
 // G5.24 · V52 แบบ A และสมุด V53 แยกการดูข้อมูลออกจากการเปลี่ยนอาชีพและการใช้แต้ม
 import { SKILLS, type SkillKind } from "@upclass/shared/data/growth.ts";
 import { skillArt } from "../art/ui/v109-art.ts";
+import { PORTRAIT_KEY } from "./warrior-career-style.ts";
 import { rankOf } from "../logic/skill-tree.ts";
 import { advancedSkills } from "./warrior-career-data.ts";
 import { firstClassNote, type PathJob } from "../logic/class-path.ts";
@@ -36,6 +37,16 @@ interface CareerDeps extends CareerContext {
   select?(id: string): void;
 }
 
+let keyed = false;
+/** โหลดตัวกรองพื้นเขียว (667 ไบต์) ไว้ก่อนเปิดหน้า: เบราว์เซอร์เก็บไว้ตราบที่ยังมีชิ้นในหน้าใช้อยู่ (ชิ้นขนาด 0 มองไม่เห็น) */
+function warmKey() {
+  if (keyed) return;
+  keyed = true;
+  const probe = el("i", "", document.body);
+  probe.setAttribute("aria-hidden", "true");
+  probe.style.cssText = "position:absolute;width:0;height:0;pointer-events:none;filter:" + PORTRAIT_KEY;
+}
+
 function cover(parent: HTMLElement, job: Career) {
   parent.dataset.career = job.id;
   const scene = el("div", "ac-cover", parent);
@@ -55,6 +66,7 @@ function profile(parent: HTMLElement, job: Career) {
 export class WarriorCareer extends CareerDialog<Career> {
   constructor(host: HTMLElement, private readonly deps: CareerDeps) {
     super(host, deps, "เส้นทางอาชีพนักรบ");
+    warmKey();
   }
 
   private level(tier: 1 | 2 | 3) {

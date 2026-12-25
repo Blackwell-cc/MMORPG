@@ -59,6 +59,8 @@ const style = `
 .cp-host{position:absolute;font:500 16px Prompt,Tahoma,sans-serif}
 /* (G5.90) แผนผังภาพและสมุดสกิลวัดขนาดแบบเดียวกับตอนอยู่ในหน้าสกิล (.d2 *) ไม่งั้นท้ายรายการจมใต้แถบล่าง */
 .cp-host *{box-sizing:border-box}
+/* ข้อความยืนยันยาวสามบรรทัด (ของที่ได้ + สกิล) ต้องไม่ชนขอบบนของแถบล่างสูง 70px */
+.cp-host .wc-choose-text{line-height:1.3}
 .cp-map{display:grid;grid-template-columns:330px 1fr;gap:26px 46px;padding:26px 30px;height:100%;box-sizing:border-box}
 .cp-novice,.cp-profile{background:#153e42;color:#fff2d4;border:2px solid #a46c45;border-radius:13px;padding:24px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:10px}
 .cp-novice small,.cp-profile small,.cp-class small{color:#efc783;font-weight:bold;letter-spacing:.06em}
