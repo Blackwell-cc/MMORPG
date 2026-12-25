@@ -13,7 +13,7 @@ import type { LifePose } from "../../view/renderer.ts";
 import { evaluate } from "./codex/warrior-v99g/warrior-rig-v99b/motion.mjs";
 import { fittedHead } from "./character-look.ts";
 import { outfitLayers, type OutfitImages } from "./outfit-layers.ts";
-import { noviceLayers } from "./novice-outfit.mjs";
+import { cachedNoviceLayers } from "./boot-cache.ts";
 import { draw as drawLayers } from "./codex/mage/mage.mjs";
 import { type WardrobeImages } from "./codex/warrior-v99g/warrior-rig-v99b/wardrobe.mjs";
 import { at, sizes, solve, type Joint, type Rig } from "./codex/warrior-v99g/warrior-rig-v99/skeleton.mjs";
@@ -180,7 +180,8 @@ export class RigState {
     this.drawnFace = face;
     this.drawnBits = bits;
 
-    const layers = noviceLayers(outfitLayers(art, bits, v.look?.head?.key), bits, v.starterOutfit);
+    // (G18.86) ขา Novice B: รองเท้าที่งอมาจากภาพเก็บตามมุมงอ (boot-cache.ts) · ?bootcache=0 = วาดตรงแบบเดิม
+    const layers = cachedNoviceLayers(outfitLayers(art, bits, v.look?.head?.key), bits, v.starterOutfit);
     const parts = { customHead: fittedHead(v.look?.head, layers), face: art.idle, parts: art.rig, shield: art.wolfShield };
     // The shared wardrobe delegates armor, linen and both hands to the V99g painters.
     const paintBody = () => {
