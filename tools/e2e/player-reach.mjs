@@ -1,0 +1,440 @@
+// (G18.86 · แชมป์ ทีม H 25 ธ.ค. 2026) ผู้เล่นนอกกล้องไม่วาด: วัดว่าภาพของผู้เล่นหนึ่งคนเอื้อมไกลจากเท้าแค่ไหน
+//
+// ในหน้าเกมจริง (Vite + เซิร์ฟเวอร์ทดสอบของตัวเอง ทุ่ง ตัวละครใหม่): สร้างผู้เล่นทดลองในฉาก แล้วเรียก world.drawWarrior
+// (ทางวาดเดียวกับเกม ภาพของเกม) ลง canvas จดกรอบ (ตามการแปลงพิกัด กรอบตัดภาพ Path2D) ทุกท่า:
+//   นักรบ/มือใหม่ ทุกบิตชุด (อาวุธใหญ่ หมวก ชุด) และทรงผม · ยืน วิ่ง ตีปกติ 3 จังหวะ ดาบกวาด สกิลทุกท่า ฟันฉับมือใหม่
+//   ม้วน ล้ม ลุก สะดุ้ง ตั้งโล่ หายใจ แสงตีบวก · นักธนู (ปีก วงไฟ ร่ายทุกท่า) · นักเวท · แสงเลเวลอัป (ข้อมูล)
+// ผล: กรอบมากสุดต่อหมวด (หน่วยเดโมและพิกเซลโลก) เทียบ BODY_REACH ใน player-reach.ts
+// ใช้: node tools/e2e/player-reach.mjs --out <โฟลเดอร์> [--size 1366x768] [--headed]
+// ไม่แตะเกมจริง · exit 0 = ทุกกรอบอยู่ใน BODY_REACH (นอกจากหมวดที่วาดเสมอ) · 1 = มีกรอบเกิน · 2 = เตรียมไม่ได้
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import net from "node:net";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const args = process.argv.slice(2);
+const opt = (name, fallback) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 && args[i + 1] && !args[i + 1].startsWith("--") ? args[i + 1] : fallback;
+};
+const flag = (name) => args.includes(`--${name}`);
+const [W, H] = opt("size", "1366x768").split("x").map(Number);
+const DPR = Number(opt("dpr", "1"));
+
+
+
+
+const HEADED = flag("headed");
+const LEVEL = Number(opt("level", "1"));
+const FORBIDDEN = new Set([2567, 5173, 8080, 8096, 8097, 20249]);
+const REPO = path.resolve(fileURLToPath(new URL("../..", import.meta.url)));
+const CLIENT_DIR = path.join(REPO, "packages", "client");
+const STAMP = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+/, "").replace("T", "-");
+const OUT = path.resolve(opt("out", path.join(os.tmpdir(), `upclass-player-reach-${STAMP}`)));
+const TMP = path.join(os.tmpdir(), `upclass-player-reach-tmp-${STAMP}`);
+const PREFIX = "pr";
+const SOUND_LOG = "0";
+const T0 = Date.now();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const log = (...m) => console.log(`[${((Date.now() - T0) / 1000).toFixed(1).padStart(6)}s]`, ...m);
+const r1 = (v) => Math.round(v * 10) / 10;
+
+function portOpen(port, host = "127.0.0.1") {
+  return new Promise((resolve) => {
+    const s = net.connect({ port, host });
+    s.once("connect", () => (s.destroy(), resolve(true)));
+    s.once("error", () => resolve(false));
+    s.setTimeout(1500, () => (s.destroy(), resolve(false)));
+  });
+}
+async function freePort() {
+  for (;;) {
+    const port = await new Promise((resolve, reject) => {
+      const srv = net.createServer();
+      srv.unref();
+      srv.on("error", reject);
+      srv.listen(0, "127.0.0.1", () => {
+        const { port: p } = srv.address();
+        srv.close(() => resolve(p));
+      });
+    });
+    if (!FORBIDDEN.has(port)) return port;
+  }
+}
+async function waitFor(what, fn, timeoutMs = 20_000, every = 150) {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    const v = await fn();
+    if (v) return v;
+    await sleep(every);
+  }
+  throw new Error(`รอ "${what}" เกิน ${timeoutMs / 1000} วินาที`);
+}
+const CHILDREN = [];
+const own = (proc) => (CHILDREN.push(proc), proc);
+async function stopChildren() {
+  for (const proc of CHILDREN.splice(0).reverse()) {
+    if (proc.exitCode !== null) continue;
+    proc.kill();
+    await Promise.race([new Promise((r) => proc.once("exit", r)), sleep(5000)]);
+  }
+}
+function findChrome() {
+  return [
+    opt("chrome", process.env.CHROME_PATH),
+    "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
+    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Google/Chrome/Application/chrome.exe"),
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/google-chrome",
+  ].filter(Boolean).find((p) => fs.existsSync(p));
+}
+
+async function startServers() {
+  const viteBin = path.join(REPO, "node_modules", "vite", "bin", "vite.js");
+  if (!fs.existsSync(viteBin)) throw new Error(`ไม่พบ Vite ที่ ${viteBin}`);
+  fs.mkdirSync(TMP, { recursive: true });
+  const env = { ...process.env, UPCLASS_NEAR_MONSTERS: "1", UPCLASS_AREA_EVENTS: "1", UPCLASS_COMPACT_STATE: "1", UPCLASS_OWNER_FIELDS: "1" };
+  for (const k of ["UPCLASS_ACCOUNTS", "UPCLASS_NOVICE_ENTRY", "UPCLASS_ACCOUNT_ORIGIN", "UPCLASS_ENV"]) delete env[k];
+  const spawnLogged = (label, argv, cwd) => {
+    const fd = fs.openSync(path.join(TMP, `${label}.log`), "w");
+    return own(spawn(process.execPath, argv, { cwd, env, stdio: ["ignore", fd, fd], windowsHide: true }));
+  };
+  const vitePort = await freePort();
+  spawnLogged("vite", [viteBin, "--port", String(vitePort), "--strictPort"], CLIENT_DIR);
+  const port = await freePort();
+  spawnLogged("server", ["--import", "tsx", "tools/e2e/test-server.mts", "--port", String(port), "--save", path.join(TMP, "warrior.sqlite"), "--playtest", "--level-for", `${PREFIX}=${LEVEL}`], REPO);
+  const client = `http://localhost:${vitePort}`;
+  await waitFor("Vite ตอบ", async () => (await fetch(client).then((r) => r.ok, () => false)) || undefined, 60_000, 300);
+  await waitFor(`เซิร์ฟเวอร์พอร์ต ${port}`, () => portOpen(port), 90_000, 300);
+  return { client, port };
+}
+
+const AUTO_NAME = `(() => { setInterval(() => { try {
+  const n = globalThis.__upclass?.naming?.(); if (!n || n.flow.phase !== "editing") return;
+  if (n.flow.error === "taken") n.flow.setText(n.flow.text + Math.floor(Math.random() * 10));
+  n.submit(); } catch {} }, 150); })()`;
+
+class Page {
+  constructor(ws) {
+    this.ws = ws;
+    this.id = 0;
+    this.pending = new Map();
+    this.errors = [];
+    ws.addEventListener("message", (m) => {
+      const msg = JSON.parse(m.data);
+      if (msg.method === "Runtime.exceptionThrown") this.errors.push((msg.params.exceptionDetails.exception?.description ?? msg.params.exceptionDetails.text).slice(0, 300));
+      if (msg.id && this.pending.has(msg.id)) (this.pending.get(msg.id)(msg), this.pending.delete(msg.id));
+    });
+  }
+  send(method, params = {}, timeoutMs = 30_000) {
+    return new Promise((resolve, reject) => {
+      const i = ++this.id;
+      const timer = setTimeout(() => (this.pending.delete(i), reject(new Error(`${method} ไม่ตอบ`))), timeoutMs);
+      this.pending.set(i, (msg) => (clearTimeout(timer), msg.error ? reject(new Error(`${method}: ${msg.error.message}`)) : resolve(msg.result)));
+      this.ws.send(JSON.stringify({ id: i, method, params }));
+    });
+  }
+  async eval(expression) {
+    const r = await this.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+    return r.result?.value;
+  }
+  async read(expr) {
+    for (let i = 0; i < 5; i++) {
+      const v = await this.eval(`globalThis.__upclass ? (${expr}) : undefined`).catch(() => undefined);
+      if (v !== undefined) return v;
+      await sleep(100);
+    }
+    return undefined;
+  }
+  async key(code, key, vk) {
+    await this.send("Input.dispatchKeyEvent", { type: "keyDown", code, key, windowsVirtualKeyCode: vk });
+    await sleep(60);
+    await this.send("Input.dispatchKeyEvent", { type: "keyUp", code, key, windowsVirtualKeyCode: vk });
+  }
+}
+
+async function launch(chrome) {
+  const debugPort = await freePort();
+  const profile = path.join(TMP, "chrome");
+  const proc = own(spawn(chrome, [
+    ...(HEADED ? ["--window-position=-2600,40"] : ["--headless=new"]),
+    `--remote-debugging-port=${debugPort}`, `--user-data-dir=${profile}`, `--window-size=${W},${H}`,
+    "--no-first-run", "--no-default-browser-check", "--mute-audio", "--hide-scrollbars",
+    "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "about:blank",
+  ], { stdio: "ignore" }));
+  let target;
+  for (let i = 0; i < 60 && !target; i++) {
+    await sleep(200);
+    target = await fetch(`http://127.0.0.1:${debugPort}/json/list`).then((r) => r.json()).then((l) => l.find((t) => t.type === "page"), () => undefined);
+  }
+  if (!target) throw new Error("เปิด Chrome ไม่ได้");
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => (ws.addEventListener("open", resolve, { once: true }), ws.addEventListener("error", reject, { once: true })));
+  const page = new Page(ws);
+  await page.send("Page.enable");
+  await page.send("Runtime.enable");
+  if (!HEADED) await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: DPR, mobile: false });
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: SOUND_LOG });
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: AUTO_NAME });
+  return { page, proc, debugPort, exited: new Promise((r) => proc.once("exit", r)) };
+}
+async function closeChrome(br) {
+  try {
+    const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${br.debugPort}/json/version`)).json();
+    const ws = new WebSocket(webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => (ws.addEventListener("open", resolve, { once: true }), ws.addEventListener("error", reject, { once: true })));
+    ws.send(JSON.stringify({ id: 1, method: "Browser.close" }));
+  } catch {
+    /* ปิดไปแล้ว */
+  }
+  await Promise.race([br.exited, sleep(8000)]);
+  if (br.proc.exitCode === null) br.proc.kill();
+}
+
+const coverUp = (page) => page.read("(() => { const sc = __upclass.scene; return !!sc.arrival || !!sc.transferScreen?.isShown; })()");
+async function enter(page, ctx) {
+  const id = `w${String(Date.now()).slice(-5)}`;
+  const q = new URLSearchParams({ mute: "1", port: String(ctx.port), map: "meadow-01", slot: `${PREFIX}${id}`, name: `${PREFIX}${id}` });
+  await page.send("Page.navigate", { url: `${ctx.client}/?${q}` });
+  await waitFor("เข้าทุ่ง", async () => {
+    const v = await page.read("(() => { const s = __upclass.scene; return { status: s.link.status, mapId: s.mapId, self: !!s.link.state?.players?.get(s.link.sessionId) }; })()");
+    return v?.status === "connected" && v.mapId === "meadow-01" && v.self ? v : undefined;
+  }, 90_000, 300);
+  await waitFor("จอโหลดหาย", async () => (await coverUp(page)) === false, 60_000, 150);
+  await sleep(1500);
+}
+
+/** ในหน้าเกม: โมดูลชุดเดียวกับที่เกมใช้ (Vite ที่อยู่เดียวกัน = โมดูลเดียวกัน) · ตัวละครของเรา ภาพของเกม */
+
+/** ในหน้าเกม: canvas ที่จดกรอบของทุกอย่างที่วาด (หน่วยของ ctx ตอนเริ่ม = หน่วยเดโม) */
+const TRACKER = `(() => {
+  const real = document.createElement("canvas").getContext("2d");
+  const B = () => ({ minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity, n: 0 });
+  let box = B(), m = new DOMMatrix(), clip = null, stack = [], path = [];
+  const st = { lineWidth: 1, font: "10px sans-serif", shadowBlur: 0, shadowOffsetX: 0, shadowOffsetY: 0, textAlign: "start" };
+  const P = (x, y) => { const p = m.transformPoint({ x, y }); return [p.x, p.y]; };
+  const scaleOf = () => Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d));
+  function addBox(pts, pad = 0) {
+    if (!pts.length) return;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [x, y] of pts) { if (!Number.isFinite(x) || !Number.isFinite(y)) continue; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    if (!Number.isFinite(x0)) return;
+    const blur = (ctx.shadowColor && !/rgba\\(0, 0, 0, 0\\)|transparent/.test(String(ctx.shadowColor)) ? st.shadowBlur + Math.max(Math.abs(st.shadowOffsetX), Math.abs(st.shadowOffsetY)) : 0) * scaleOf();
+    x0 -= pad + blur; y0 -= pad + blur; x1 += pad + blur; y1 += pad + blur;
+    if (clip) { x0 = Math.max(x0, clip.minX); y0 = Math.max(y0, clip.minY); x1 = Math.min(x1, clip.maxX); y1 = Math.min(y1, clip.maxY); if (x0 > x1 || y0 > y1) return; }
+    box.minX = Math.min(box.minX, x0); box.minY = Math.min(box.minY, y0); box.maxX = Math.max(box.maxX, x1); box.maxY = Math.max(box.maxY, y1); box.n++;
+  }
+  const rectPts = (x, y, w, h) => [P(x, y), P(x + w, y), P(x, y + h), P(x + w, y + h)];
+  const pathPts = (p) => p instanceof globalThis.__TrackPath ? p.pts.map(([x, y]) => P(x, y)) : path;
+  const ctx = {
+    globalAlpha: 1, globalCompositeOperation: "source-over", filter: "none", imageSmoothingEnabled: true, imageSmoothingQuality: "low",
+    fillStyle: "#000", strokeStyle: "#000", shadowColor: "rgba(0, 0, 0, 0)", lineCap: "butt", lineJoin: "miter", miterLimit: 10, lineDashOffset: 0,
+    textBaseline: "alphabetic", direction: "inherit", letterSpacing: "0px", canvas: { width: 0, height: 0 },
+    get lineWidth() { return st.lineWidth; }, set lineWidth(v) { st.lineWidth = v; },
+    get font() { return st.font; }, set font(v) { st.font = v; },
+    get textAlign() { return st.textAlign; }, set textAlign(v) { st.textAlign = v; },
+    get shadowBlur() { return st.shadowBlur; }, set shadowBlur(v) { st.shadowBlur = v; },
+    get shadowOffsetX() { return st.shadowOffsetX; }, set shadowOffsetX(v) { st.shadowOffsetX = v; },
+    get shadowOffsetY() { return st.shadowOffsetY; }, set shadowOffsetY(v) { st.shadowOffsetY = v; },
+    save() { stack.push({ m: DOMMatrix.fromMatrix(m), clip, st: { ...st }, shadowColor: ctx.shadowColor }); },
+    restore() { const s = stack.pop(); if (s) { m = s.m; clip = s.clip; Object.assign(st, s.st); ctx.shadowColor = s.shadowColor; } },
+    reset() { m = new DOMMatrix(); clip = null; stack = []; path = []; },
+    translate(x, y) { m.translateSelf(x, y); }, scale(a, b) { m.scaleSelf(a, b); }, rotate(r) { m.rotateSelf((r * 180) / Math.PI); },
+    transform(a, b, c, d, e, f) { m.multiplySelf(new DOMMatrix([a, b, c, d, e, f])); },
+    setTransform(a, b, c, d, e, f) { m = typeof a === "object" && a ? DOMMatrix.fromMatrix(a) : new DOMMatrix([a, b, c, d, e, f]); },
+    resetTransform() { m = new DOMMatrix(); }, getTransform() { return DOMMatrix.fromMatrix(m); },
+    beginPath() { path = []; }, closePath() {}, moveTo(x, y) { path.push(P(x, y)); }, lineTo(x, y) { path.push(P(x, y)); },
+    bezierCurveTo(a, b, c, d, x, y) { path.push(P(a, b), P(c, d), P(x, y)); }, quadraticCurveTo(a, b, x, y) { path.push(P(a, b), P(x, y)); },
+    arc(x, y, r) { path.push(...rectPts(x - r, y - r, 2 * r, 2 * r)); }, arcTo(a, b, c, d) { path.push(P(a, b), P(c, d)); },
+    ellipse(x, y, rx, ry) { const r = Math.max(rx, ry); path.push(...rectPts(x - r, y - r, 2 * r, 2 * r)); },
+    rect(x, y, w, h) { path.push(...rectPts(x, y, w, h)); }, roundRect(x, y, w, h) { path.push(...rectPts(x, y, w, h)); },
+    fill(p) { addBox(pathPts(p)); }, stroke(p) { addBox(pathPts(p), (st.lineWidth / 2) * scaleOf()); },
+    clip(p) { const pts = pathPts(p); if (!pts.length) return; const c = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+      for (const [x, y] of pts) { c.minX = Math.min(c.minX, x); c.minY = Math.min(c.minY, y); c.maxX = Math.max(c.maxX, x); c.maxY = Math.max(c.maxY, y); }
+      clip = clip ? { minX: Math.max(clip.minX, c.minX), minY: Math.max(clip.minY, c.minY), maxX: Math.min(clip.maxX, c.maxX), maxY: Math.min(clip.maxY, c.maxY) } : c; },
+    fillRect(x, y, w, h) { addBox(rectPts(x, y, w, h)); }, strokeRect(x, y, w, h) { addBox(rectPts(x, y, w, h), (st.lineWidth / 2) * scaleOf()); }, clearRect() {},
+    fillText(t, x, y) { ctx._text(t, x, y, 0); }, strokeText(t, x, y) { ctx._text(t, x, y, st.lineWidth / 2); },
+    _text(t, x, y, pad) { real.font = st.font; const w = real.measureText(String(t)).width; const size = Number(/([\\d.]+)px/.exec(st.font)?.[1] ?? 10);
+      const x0 = st.textAlign === "center" ? x - w / 2 : st.textAlign === "right" || st.textAlign === "end" ? x - w : x;
+      addBox(rectPts(x0 - pad, y - size * 1.2 - pad, w + 2 * pad, size * 2.4 + 2 * pad)); },
+    drawImage(img, ...a) { const w = img?.naturalWidth || img?.width || 0, h = img?.naturalHeight || img?.height || 0;
+      if (a.length === 2) addBox(rectPts(a[0], a[1], w, h)); else if (a.length === 4) addBox(rectPts(a[0], a[1], a[2], a[3])); else if (a.length >= 8) addBox(rectPts(a[4], a[5], a[6], a[7])); },
+    measureText(t) { real.font = st.font; return real.measureText(String(t)); },
+    createLinearGradient(...a) { return real.createLinearGradient(...a); }, createRadialGradient(...a) { return real.createRadialGradient(...a); },
+    createConicGradient(...a) { return real.createConicGradient(...a); }, createPattern() { return null; },
+    isPointInPath() { return false; }, isPointInStroke() { return false; }, setLineDash() {}, getLineDash() { return []; }, putImageData() {}, drawFocusIfNeeded() {},
+    take() { const b = box; box = B(); m = new DOMMatrix(); clip = null; stack = []; path = []; return b; },
+  };
+  if (!globalThis.__TrackPath) {
+    const Base = Path2D;
+    globalThis.__TrackPath = class extends Base {
+      constructor(src) { super(src); this.pts = [];
+        if (typeof src === "string") { const n = src.match(/-?[\\d.]+(?:e-?\\d+)?/g)?.map(Number) ?? []; for (let i = 0; i + 1 < n.length; i += 2) this.pts.push([n[i], n[i + 1]]); }
+        else if (src && src.pts) this.pts.push(...src.pts); }
+      moveTo(x, y) { super.moveTo(x, y); this.pts.push([x, y]); } lineTo(x, y) { super.lineTo(x, y); this.pts.push([x, y]); }
+      bezierCurveTo(a, b, c, d, x, y) { super.bezierCurveTo(a, b, c, d, x, y); this.pts.push([a, b], [c, d], [x, y]); }
+      quadraticCurveTo(a, b, x, y) { super.quadraticCurveTo(a, b, x, y); this.pts.push([a, b], [x, y]); }
+      arc(x, y, r, ...k) { super.arc(x, y, r, ...k); this.pts.push([x - r, y - r], [x + r, y + r]); }
+      ellipse(x, y, rx, ry, ...k) { super.ellipse(x, y, rx, ry, ...k); const r = Math.max(rx, ry); this.pts.push([x - r, y - r], [x + r, y + r]); }
+      rect(x, y, w, h) { super.rect(x, y, w, h); this.pts.push([x, y], [x + w, y + h]); }
+      roundRect(x, y, w, h, r) { super.roundRect(x, y, w, h, r); this.pts.push([x, y], [x + w, y + h]); }
+      addPath(p, t) { super.addPath(p, t); if (p?.pts) for (const [x, y] of p.pts) { const q = t ? new DOMMatrix([t.a, t.b, t.c, t.d, t.e, t.f]).transformPoint({ x, y }) : { x, y }; this.pts.push([q.x, q.y]); } }
+    };
+  }
+  return ctx;
+})()`;
+
+/** ในหน้าเกม: ผู้เล่นทดลอง ทุกท่า ทุกชุด → กรอบมากสุดต่อหมวด (หน่วยเดโมจากเท้า) */
+const MEASURE = `(async () => {
+  const im = (p) => import(p);
+  const [warriorMod, strikes, reach, units, novice] = await Promise.all([im("/src/art/world/warrior.ts"), im("/src/art/world/warrior-strikes.ts"), im("/src/art/world/player-reach.ts"), im("/src/art/world/units.ts"), im("/src/art/world/novice-fx.ts")]);
+  const w = __upclass.scene.world, img = w.img;
+  const me = [...w.players.values()].find((p) => p.isSelf);
+  if (!img || !me) return { error: "ยังไม่มีภาพหรือตัวละคร" };
+  const T = ${TRACKER};
+  const OrigPath = Path2D;
+  globalThis.Path2D = globalThis.__TrackPath;
+  const out = {}, errors = [];
+  const keep = (cat, b, p) => {
+    if (!b || !Number.isFinite(b.minX)) return;
+    const r = { left: p.x - b.minX, right: b.maxX - p.x, up: p.y - b.minY, down: b.maxY - p.y };
+    const o = (out[cat] ??= { left: -Infinity, right: -Infinity, up: -Infinity, down: -Infinity, frames: 0 });
+    for (const k of ["left", "right", "up", "down"]) o[k] = Math.max(o[k], r[k]);
+    o.frames++;
+  };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const t0 = performance.now() / 1000 + 100;
+  let n = 0;
+  function probe(setup) {
+    const id = "reach-" + (++n);
+    const sprite = w.createPlayer({ id, isSelf: false });
+    const p = w.players.get(id);
+    p.moveTo(me.wx, me.wy, t0 - 5);
+    setup?.(sprite, p);
+    return { id, sprite, p };
+  }
+  function frames(cat, p, from, to, step, each) {
+    for (let t = from; t <= to + 1e-9; t += step) {
+      try {
+        each?.(t);
+        p.tick(t);
+        w.drawWarrior(T, img, p, t, false);
+        w.roots.player(T, p, t, false, false);
+        w.roots.player(T, p, t, false, true);
+        keep(cat, T.take(), p);
+      } catch (e) { errors.push(cat + ": " + String(e?.message ?? e).slice(0, 160)); T.take(); }
+    }
+  }
+  const act = (p, moveId, start, extra = {}) => p.startAction(warriorMod.makeAction({ moveId, kind: moveId === "warrior.basic" ? "basic" : "skill", angle: extra.angle ?? 0, startAt: start, own: false, ...extra }));
+  const BITS = [0, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65535, 4 | 8, 16 | 32 | 64 | 128, 1 | 2 | 4 | 8];
+  const HAIR = [undefined, "M01:3:0", "M04:2:0", "M07:5:0", "M08:9:0", "F01:1:0", "F04:2:0", "F05:3:0", "F07:4:0", "F09:6:0"];
+  // ภาพชุดโหลดตอนวาดครั้งแรก: วาดทุกชุดหนึ่งรอบ รอภาพ แล้วค่อยวัด
+  const warm = probe();
+  for (const bits of BITS) { warm.p.setGear(bits); for (const hair of HAIR) { warm.sprite.setAppearance(hair); w.drawWarrior(T, img, warm.p, t0, false); T.take(); } }
+  await sleep(5000);
+  for (const bits of BITS) { warm.p.setGear(bits); for (const hair of HAIR) { warm.sprite.setAppearance(hair); w.drawWarrior(T, img, warm.p, t0 + 1, false); T.take(); } }
+  await sleep(2000);
+  warm.sprite.destroy();
+  // ท่าตัว: ทุกบิตชุด (ผมตั้งต้น) · ทรงผมทุกแบบกับชุดเต็มและหมวก (ยืน วิ่ง ล้ม) · สกิล: ไม่มีของ อาวุธคู่ ชุดเต็ม · มือใหม่ 3 ชุด
+  const body = (p, sprite, full) => {
+    frames("idle", p, t0, t0 + 4, 1 / 15);
+    let x = p.wx;
+    frames("jog", p, t0 + 5, t0 + 6.5, 1 / 30, (t) => { x += 6; p.moveTo(x, p.wy, t); });
+    { const s = t0 + 18; sprite.setLifePose({ kind: "down", elapsedMs: 0 }); frames("down", p, s, s + 1.2, 1 / 20); sprite.setLifePose({ kind: "getUp", elapsedMs: 0 }); frames("down", p, s + 1.25, s + 2.2, 1 / 20); sprite.setLifePose({ kind: "alive" }); }
+    if (!full) return;
+    for (let c = 0; c < 3; c++) { const s = t0 + 8 + c; act(p, "warrior.basic", s, { comboIndex: c }); frames("basic", p, s, s + 0.6, 1 / 30); }
+    { const s = t0 + 12; act(p, "warrior.skill1", s, { angle: 0.6 }); frames("sweep", p, s, s + 1.4, 1 / 30); }
+    { const s = t0 + 14; p.rig.breathe(s); frames("breath", p, s, s + novice.NOVICE_BREATH_S, 1 / 20); }
+    { const s = t0 + 17; p.dash = { startAt: s * 1000, moveS: 0.35, path: [{ x: p.wx, y: p.wy }, { x: p.wx + 140, y: p.wy }], town: false }; frames("roll", p, s, s + 0.4, 1 / 60); p.dash = undefined; }
+    { const s = t0 + 21; p.hp = 50; p.hurt = { time: s, angle: 2.6, amount: 9, contactX: 0, contactY: 0, x: p.wx, y: p.wy }; frames("hurt", p, s, s + 0.25, 1 / 60); }
+    { const s = t0 + 22; p.rig.setWard(3, 3, s); frames("ward", p, s, s + 2, 1 / 20); }
+  };
+  const make = (look) => probe((s, p) => { p.setGear(look.bits); s.setAppearance(look.hair); p.novice = !!look.novice; s.setNovice?.(!!look.novice); s.setForgeGlow(9); });
+  const looks = [...BITS.map((bits) => ({ bits, full: true })), ...HAIR.flatMap((hair) => [65535, 16].map((bits) => ({ bits, hair, full: false }))), ...[0, 1 | 2, 65535].map((bits) => ({ bits, hair: "M01:3:0", novice: true, full: true }))];
+  for (const look of looks) { const { p, sprite } = make(look); body(p, sprite, look.full); sprite.destroy(); }
+  for (const look of [{ bits: 0 }, { bits: 4 | 8 }, { bits: 65535, hair: "M07:5:0" }, { bits: 1 | 2, novice: true }]) {
+    for (const [moveId, def] of [...strikes.STRIKES, ...(look.novice ? strikes.NOVICE_STRIKES : [])]) {
+      const { p, sprite } = make(look);
+      for (const angle of [0, Math.PI, 1.2]) { const s = t0 + 30 + 2 * angle; act(p, moveId, s, { angle }); frames("strike:" + def.id, p, s, s + def.durationS + 0.3, 1 / 30); }
+      sprite.destroy();
+    }
+    if (look.novice) { const { p, sprite } = make(look); const s = t0 + 40; act(p, "warrior.skill1", s); frames("noviceSlash", p, s, s + 1.2, 1 / 30); sprite.destroy(); }
+  }
+  // แสงเลเวลอัป (วาดเสมอช่วงนี้: วัดไว้เป็นข้อมูล)
+  { const { p, sprite } = probe(); const s = t0 + 50; p.levelUpAt = s; frames("levelUp", p, s, s + 1.6, 1 / 20); sprite.destroy(); }
+  // นักธนู: ปีก วงไฟ ร่ายทุกท่า · นักเวท: ยืน วิ่ง ร่าย
+  const monster = [...w.monsters.values()][0];
+  const ranged = [];
+  for (const job of ["archer", "mage"]) for (const bits of [0, 4 | 8, 65535]) ranged.push({ job, bits });
+  for (const r of ranged) {
+    const { p, sprite } = probe((s, p) => { p.setGear(r.bits); if (r.job === "archer") s.setArcherTrial(true, 6000, 6000, 3); else s.setMageTrial(true); s.setForgeGlow(9); s.setRootShield?.(6000, 40); });
+    const cat = r.job;
+    frames(cat + ":idle", p, t0, t0 + 3, 1 / 15);
+    let x = p.wx;
+    frames(cat + ":jog", p, t0 + 4, t0 + 5.5, 1 / 30, (t) => { x += 6; p.moveTo(x, p.wy, t); });
+    const moves = r.job === "archer" ? ["archer.basic", "archer.volley", "archer.pierce", "archer.brand", "archer.seed", "archer.thorns", "archer.rain", "archer.tempest"] : ["mage.basic"];
+    let k = 0;
+    for (const moveId of moves) {
+      const s = t0 + 8 + 2 * k++;
+      try { w.rangedCast({ actorId: p.id, targetId: monster?.id, moveId, actionId: "reach-cast-" + k + "-" + n, startedAt: 0, resolvesAt: 450, kind: "skill" }, 0); } catch (e) { errors.push(cat + " cast " + moveId + ": " + String(e?.message ?? e).slice(0, 120)); }
+      frames(cat + ":cast", p, s, s + 1.6, 1 / 30);
+    }
+    sprite.setLifePose({ kind: "down", elapsedMs: 0 });
+    frames(cat + ":down", p, t0 + 30, t0 + 31.2, 1 / 20);
+    sprite.setLifePose({ kind: "alive" });
+    sprite.destroy();
+  }
+  globalThis.Path2D = OrigPath;
+  const r1 = (v) => Math.round(v * 10) / 10;
+  const result = Object.fromEntries(Object.entries(out).map(([k, v]) => [k, { left: r1(v.left), right: r1(v.right), up: r1(v.up), down: r1(v.down), frames: v.frames }]));
+  return { result, body: reach.BODY_REACH, unit: units.UNIT, errors: [...new Set(errors)].slice(0, 20) };
+})()`;
+
+async function main() {
+  const health = await fetch("http://127.0.0.1:8097/health").then((r) => r.status, () => "ไม่ตอบ");
+  log(`เกมจริง /health: ${health} (อ่านอย่างเดียว)`);
+  fs.mkdirSync(OUT, { recursive: true });
+  const chrome = findChrome();
+  if (!chrome) throw new Error("ไม่พบ Chrome");
+  const ctx = await startServers();
+  log(`Vite ${ctx.client} · เซิร์ฟเวอร์ ${ctx.port}`);
+  const br = await launch(chrome);
+  const result = { stamp: STAMP, size: `${W}x${H}`, dpr: DPR };
+  let over = 0;
+  try {
+    await enter(br.page, ctx);
+    const m = await br.page.send("Runtime.evaluate", { expression: MEASURE, returnByValue: true, awaitPromise: true }, 600_000);
+    if (m.exceptionDetails) throw new Error(m.exceptionDetails.exception?.description ?? m.exceptionDetails.text);
+    const r = m.result?.value;
+    if (r?.error) throw new Error(r.error);
+    Object.assign(result, r);
+    const always = (cat) => cat === "levelUp" || cat.startsWith("strike:");
+    const side = (v) => Math.max(v.left, v.right);
+    for (const [cat, v] of Object.entries(r.result).sort()) {
+      const fits = side(v) <= r.body.side && v.up <= r.body.up && v.down <= r.body.down;
+      if (!fits && !always(cat)) over++;
+      const world = (d) => Math.round(d * r.unit);
+      log(`${cat.padEnd(18)} ซ้าย ${v.left} ขวา ${v.right} บน ${v.up} ล่าง ${v.down} (เดโม) = ข้าง ${world(side(v))} บน ${world(v.up)} ล่าง ${world(v.down)} px โลก · ${v.frames} เฟรม ${fits ? "อยู่ในขอบ" : always(cat) ? "เกินขอบ (หมวดนี้วาดเสมอ)" : "เกินขอบ"}`);
+    }
+    log(`BODY_REACH ข้าง ${r.body.side} บน ${r.body.up} ล่าง ${r.body.down} (เดโม) = ${Math.round(r.body.side * r.unit)} / ${Math.round(r.body.up * r.unit)} / ${Math.round(r.body.down * r.unit)} px โลก`);
+    if (r.errors.length) log(`ข้อผิดพลาดระหว่างวัด: ${r.errors.join(" | ")}`);
+    result.pageErrors = br.page.errors.slice(0, 10);
+  } finally {
+    fs.writeFileSync(path.join(OUT, "player-reach.json"), JSON.stringify(result, null, 1));
+    await closeChrome(br);
+    await stopChildren();
+    try { fs.rmSync(TMP, { recursive: true, force: true }); } catch { /* ยังล็อก */ }
+  }
+  log(`ผล ${path.join(OUT, "player-reach.json")}`);
+  return over;
+}
+
+main().then((over) => process.exit(over ? 1 : 0), async (e) => {
+  console.error(e);
+  await stopChildren();
+  process.exit(2);
+});

@@ -118,6 +118,8 @@ import { displaySettings } from "../../logic/display-settings.ts";
 import { TH } from "../../logic/text-th.ts";
 import { itemWorldArt } from "../ui/item-art.ts";
 import { outfitReady } from "./outfit-layers.ts";
+import { NULL_CTX } from "./null-canvas.ts";
+import { boxOutside, outsideView, reachOf, type ViewRect } from "./player-reach.ts";
 
 /** (ลูกทีม ค รอบ 12) ภาพของตก V93 ที่โหลดแล้ว ตามรหัสไอเทม · ความสูงตัววุ้นเดิมของ loot.mjs ที่ s = 1 (y −18 ถึง 16) */
 const DROP_ART = new Map<string, HTMLImageElement>();
@@ -134,6 +136,8 @@ const DROP_LABEL = { size: (13 * 0.8) / UNIT, below: 17, height: 18 / UNIT, pad:
 
 /** มุมนอนของท่าล้มชั่วคราว (เรเดียน) เกือบราบพื้น */
 const LIE_ANGLE = Math.PI * 0.46;
+/** (G18.86) เผื่อรอบกรอบป้ายชื่อตอนคัดป้ายนอกกล้อง (หน่วยป้าย ×k×s): ตัวอักษรกับเส้นขอบล้นกรอบได้ราว 4 · เผื่อ 16 */
+const PLATE_PAD = 16;
 /** ช่วงล้มของท่าชั่วคราว ตรงกับที่ขอ Codex ราว 0.6 วินาที */
 const FALL_MS = 600;
 
@@ -1593,7 +1597,10 @@ export class ArtWorld implements WorldRenderer {
       const k = m.shadowScale();
       this.shadow(ctx, img, m.x, m.y, (61 - z * 0.24) * k, (14 - z * 0.05) * k, 1 - z * 0.004);
     }
+    // (G18.86) ผู้เล่นที่ภาพไม่แตะกล้อง: ไม่วาด (เงา รอยดาบ ตัว) แต่สถานะท่ายังเดินทุกเฟรมเหมือนเดิม (ดู actors ข้างล่าง)
+    const hidden = this.playersOutside(view, now);
     for (const p of this.players.values()) {
+      if (hidden.has(p)) continue;
       if (p.isSelf) {
         ellipse(ctx, p.x, p.y, 21, 21 * 0.47, "#a4e1ad28");
         ellipse(ctx, p.x, p.y, 21, 21 * 0.47, "#a4e1ad98", 1.4);
@@ -1604,7 +1611,7 @@ export class ArtWorld implements WorldRenderer {
 
     // รอยดาบก่อนตัวละคร (เดโม: paintBlade อยู่หลังตัว)
     for (const p of this.players.values()) {
-      if (p.samples.length) paintBlade(ctx, p.samples, now, p.action?.kind === "skill", CALM, p.action?.combo ?? 0);
+      if (p.samples.length && !hidden.has(p)) paintBlade(ctx, p.samples, now, p.action?.kind === "skill", CALM, p.action?.combo ?? 0);
     }
 
     // ตัวละครและมอนเรียงตามแนวลึก ตัวที่อยู่ล่างจอบังตัวที่อยู่บน
@@ -1622,7 +1629,7 @@ export class ArtWorld implements WorldRenderer {
         this.roots.monster(ctx,m,now,rigCalm,true);
       }});
     }
-    for (const p of this.players.values()) actors.push({ y: p.y, draw: () => {
+    for (const p of this.players.values()) if (hidden.has(p)) this.drawWarrior(NULL_CTX, img, p, now, rigCalm); else actors.push({ y: p.y, draw: () => {
       this.roots.player(ctx,p,now,rigCalm,false);
       this.drawWarrior(ctx, img, p, now, rigCalm);
       this.roots.player(ctx,p,now,rigCalm,true);
@@ -1766,7 +1773,7 @@ export class ArtWorld implements WorldRenderer {
       if (village) paintVillage(ctx, "sign", village.links ?? [], view, gatePlayer, zoom, 0, VILLAGE_RANGES, trial, hooks);
       ctx.restore();
     }
-    this.drawNameplates(ctx);
+    this.drawNameplates(ctx, view);
     for (const p of this.players.values()) if (p.hurt) paintWarriorHurt(ctx, p.hurt, now, img.hurtFx, CALM);
     // (G15.16) สวิตช์ "แสดงตัวเลขความเสียหาย" ในหน้าตั้งค่า หมวดหน้าจอ: ปิด = ไม่วาดเลขดาเมจ เลขโล่ และป้ายโบนัส
     if (displaySettings.on("damageNumbers")) {
@@ -2043,6 +2050,27 @@ export class ArtWorld implements WorldRenderer {
     const foot = Math.floor(w.walked / RANGED_HALF_STRIDE) % 2;
     if (foot !== p.lastFoot) this.cue("step", foot);
     p.lastFoot = foot;
+  }
+
+  /** (G18.86) นับต่อเฟรม: ตัวที่วาด ตัวที่ข้ามการวาด (สถานะยังเดิน) ป้ายที่ข้าม · ให้เทสต์และหน้าตรวจอ่าน */
+  readonly playerPaint = { frame: 0, painted: 0, skipped: 0, platesSkipped: 0 };
+
+  /**
+   * (G18.86) ผู้เล่นที่กรอบภาพทั้งหมดไม่แตะกล้อง (ตัวเราวาดเสมอ · ช่วงแสงเลเวลอัปและสกิลที่วาดกับตัวยังเล่นอยู่วาดเสมอ)
+   * ตัวที่ข้ามยังเรียก drawWarrior กับ canvas เปล่า: รอบเดิน ท่า เวลาโดนตี ท่าธนู/เวทเดินเหมือนวาดจริง
+   */
+  private playersOutside(view: ViewRect, now: number): Set<WarriorView> {
+    const out = new Set<WarriorView>();
+    for (const p of this.players.values()) {
+      const reach = reachOf({ self: p.isSelf, levelUpAge: now - p.levelUpAt + SKY_START, strike: p.rig.strikeLive(now) });
+      if (outsideView(p.x, p.y, reach, view)) out.add(p);
+    }
+    const stats = this.playerPaint;
+    stats.frame++;
+    stats.skipped = out.size;
+    stats.painted = this.players.size - out.size;
+    stats.platesSkipped = 0;
+    return out;
   }
 
   private drawWarrior(ctx: CanvasRenderingContext2D, img: WorldImages, p: WarriorView, now: number, calm: boolean): void {
@@ -2402,7 +2430,7 @@ export class ArtWorld implements WorldRenderer {
    * ป้ายชื่อทุกคน (13 ธ.ค. v71): ยืนใกล้กันแล้วป้ายไม่ทับ ตัวเราอยู่ที่เดิม คนหน้ากว่าได้ที่ก่อน คนหลังยกขึ้น (logic/nameplates.ts)
    * กรอบป้าย = ข้อความ (กว้างตามจริง) + หลอด HP 103 · บนสุดที่ -170 ล่างสุดที่ -132 (หน่วยเดโม)
    */
-  private drawNameplates(ctx: CanvasRenderingContext2D): void {
+  private drawNameplates(ctx: CanvasRenderingContext2D, view: ViewRect): void {
     const k = 1 / UNIT;
     const list = [...this.players.values()];
     if (list.length === 0) return;
@@ -2436,6 +2464,12 @@ export class ArtWorld implements WorldRenderer {
       this.plateLiftOf.set(p, lift);
       // (G16.50) ช่วง "LEVEL UP!" ของ Codex (~1.2 วิ) ป้ายและหลอดของคนนั้นจางหลบ แล้วกลับตามที่ตัวอักษรจาง · ตำแหน่งยังคิดเหมือนเดิม
       const alpha = levelUpPlateAlpha(now - p.levelUpAt);
+      // (G18.86) ป้ายที่ทั้งกรอบอยู่นอกกล้อง: ไม่วาด (ตำแหน่งและการหลบกันคิดครบเหมือนเดิม)
+      const box = plates[i];
+      if (box && !p.isSelf && boxOutside({ ...box, top: box.top - lift }, PLATE_PAD * k * s, view)) {
+        this.playerPaint.platesSkipped++;
+        return;
+      }
       if (show && alpha > 0) atScreenSize(ctx, p.x, p.y - 132 * k - lift, this.labelZoom, () => this.drawNameplate(ctx, p, lift, alpha));
     });
     const r1 = (v: number): number => Math.round(v * 10) / 10;
