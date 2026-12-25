@@ -1,7 +1,7 @@
 import type { MoveDef } from "./moves.ts";
 
-// G5.8 · accepted normal cast (Mage Hunt 5f952c2). Tuning is trial-only.
-export const MAGE_RATE = 1.2;
+// G5.95 · keep the original 500/1250 staff motion, at 1.25x the former basic rate.
+export const MAGE_RATE = 1.5;
 export const MAGE_RANGE = 500;
 export const MAGE_SPEED = 740;
 export const MAGE_RELEASE_MS = 500 / MAGE_RATE;

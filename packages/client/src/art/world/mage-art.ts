@@ -2,7 +2,8 @@ import { hasMain, hasOff } from "../../logic/warrior-look.ts";
 import { forgeGlow } from "./forge-glow.ts";
 import type { ActionEvent, MageBoltEvent } from "@upclass/shared";
 import { eventRate } from "@upclass/shared/rules/attack-speed.ts";
-import { MAGE_PERIOD_MS, MAGE_RATE, MAGE_SPEED, AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
+import { MAGE_SPEED, AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
+import { mageClock, magePose } from "./mage-motion.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import type { WarriorView } from "./warrior.ts";
 import type { SlimeView } from "./slime.ts";
@@ -51,7 +52,7 @@ interface Body {
   prev?: Point;
   walked: number;
   /** (G4.28) rate: ตีไว (ActionEvent.rate) หรือร่ายเวทไวของเวท 541 · เวลาในท่า = เวลาจริง × rate */
-  cast?: { start: number; rate: number; target?: string; id: string };
+  cast?: { start: number; rate: number; duration:number; target?: string; id: string };
   tip?: Point;
 }
 type Shot = MageBoltEvent & { d: number; angle: number; last: number };
@@ -142,7 +143,7 @@ export class MageArt {
 
   cast(e: ActionEvent, start: number, rate = eventRate(e)) {
     const body = this.bodies.get(e.actorId);
-    if (body) { delete body.tip; body.cast = { start, rate, target: e.targetId, id: e.actionId }; }
+    if (body) { delete body.tip; body.cast = { start, ...mageClock(e.moveId,rate), target: e.targetId, id: e.actionId }; }
   }
 
   spellTip(actorId:string,actionId:string): Point | undefined {
@@ -172,7 +173,7 @@ export class MageArt {
     const body = this.bodies.get(p.id)!;
 
     const alive = p.life.kind === "alive";
-    if (body.cast && (!alive || (now-body.cast.start)*1000*body.cast.rate >= MAGE_PERIOD_MS || (p.rigBits & 4))) body.cast = undefined;
+    if (body.cast && (!alive || (now-body.cast.start)*1000 >= body.cast.duration || (p.rigBits & 4))) body.cast = undefined;
     const target = body.cast?.target ? monsters.get(body.cast.target) : undefined;
     const side = target && Math.abs(target.wx-p.wx)>3 ? Math.sign(target.wx-p.wx) : p.facing;
     const moving = alive && (p.isSelf ? p.walkIntent : p.moving);
@@ -181,7 +182,7 @@ export class MageArt {
       body.walked += Math.min(26, Math.hypot(dx,p.wy-body.prev.y)) * (dx*side < -.1 ? -1 : 1);
     }
     body.prev = { x:p.wx, y:p.wy };
-    const ms = body.cast ? Math.max(0, (now-body.cast.start)*1000*MAGE_RATE*body.cast.rate) : 0;
+    const ms = body.cast ? Math.max(0, (now-body.cast.start)*1000*body.cast.rate) : 0;
 
     // The art surface is in demo units. Positions in messages stay in world pixels.
     ctx.save();
@@ -199,7 +200,8 @@ export class MageArt {
     const {studio,layers} = this.art;
     const kit = this.kit(studio,p.rigBits);
     if (p.look.head) kit.head = "none";
-    const castPose = (phase: number) => skeleton({kit, moving, time:now*1000, gait:"jog", walked:body.walked, cast:true},phase);
+    const motion = {kit,moving,time:now*1000,gait:"jog" as const,walked:body.walked};
+    const castPose = (phase: number) => magePose(studio,motion,phase);
     const outfit03 = classLayers(outfitLayers(img,p.rigBits,p.look.head?.key),p.rigBits);
     const customHead = fittedHead(p.look.head, outfit03, "wizard");
     // The star staff's crystal is 111 rig units above the hand. Equipped staves use their own socket.
@@ -217,7 +219,7 @@ export class MageArt {
       ctx.restore();
       return;
     }
-    const r = body.cast ? castPose(ms) : studio.rig(kit,{walk:moving,ms:now*1000,distance:body.walked});
+    const r = magePose(studio,motion,body.cast ? ms : undefined);
 
     if (outfit03?.book) hug(r);
     studio.actor(ctx,{...layers,outfit03,customHead,face:img.idle,parts:img.rig,shield:img.wolfShield,shadow:img.shadow},
