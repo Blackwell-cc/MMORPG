@@ -3,9 +3,13 @@
 // reach: ภาพของผู้เล่นหนึ่งคนไปไกลจากเท้าแค่ไหน · ผู้เล่นทดลองวาดด้วย drawWarrior จริง ลง canvas ที่จดกรอบ
 //   (การแปลงพิกัด กรอบตัดภาพ Path2D ตัวอักษร ความหนาเส้น เงา) · นักรบ/มือใหม่ ทุกบิตชุดและทรงผม ทุกท่า ทุกสกิล · นักธนู · นักเวท
 //   ผล: กรอบมากสุดต่อหมวด (หน่วยเดโมและพิกเซลโลก) เทียบ BODY_REACH ใน player-reach.ts
-// twins: มือใหม่ นักรบ นักธนู นักเวท · แต่ละอาชีพมีแฝดสามตัวรับคำสั่งเดียวกันในนาฬิกาเดียวกัน 300 เฟรม (เดิน ตี สกิล โดนตี ล้ม ลุก พุ่ง)
-//   A วาดจริงทุกเฟรม · B วาดลง canvas เปล่า (NULL_CTX) ยกเว้นเฟรมที่เดินเข้ากล้อง · C ไม่วาดจริงเลย
-//   ผ่าน = ไม่มีข้อผิดพลาดหรือ console.error · ภาพ B เฟรมแรกที่เห็นเท่า A ทุกพิกเซล · สถานะ A B C หลัง 300 เฟรมเท่ากัน
+// twins: มือใหม่ นักรบ นักธนู นักเวท · แต่ละอาชีพมีแฝดสี่ตัวรับคำสั่งเดียวกันในนาฬิกาเดียวกัน 300 เฟรม (เดิน ตี สกิล โดนตี ล้ม ลุก พุ่ง)
+//   A และ D วาดจริงทุกเฟรม · B วาดลง canvas เปล่า (NULL_CTX) ยกเว้นเฟรมที่เดินเข้ากล้อง · C ไม่วาดจริงเลย
+//   แฝดทุกตัววาดลง canvas เดียวที่วาดทุกเฟรมแบบเกม คนละช่อง เลื่อนกันเป็นพิกเซลเต็ม (--canvas own = canvas ใครของมัน: ใช้ไม่ได้
+//   เพราะ Chrome วาด canvas ที่เว้นไปหลายเฟรมออกมาต่างเล็กน้อยเอง แม้ภาพที่สั่งวาดเหมือนกัน)
+//   วิ่งสามรอบจากเวลาเดิม: รอบ 1 B วาดทุกเฟรม (เหมือนไม่มีการข้าม) · รอบ 2 B ข้ามการวาด · รอบ 3 B วาดทุกเฟรมซ้ำ (วัดความต่างที่เกิดเอง)
+//   ผ่าน = ไม่มีข้อผิดพลาดหรือ console.error · สถานะ A B C หลัง 300 เฟรมเท่ากัน · ภาพ B เฟรมแรกที่เห็นในรอบ 2 เท่ารอบ 1 ช่องเดิม:
+//   ต่างเกิน 1/255 ได้ 0 px ถ้ารอบ 3 ไม่ต่างเลย ถ้ารอบ 3 ต่างเอง n px ให้ได้ไม่เกิน 2n+4 px · และต่างไม่เกิน 16/255
 // crowd: ผู้เล่น 8 และ 30 คน ส่วนใหญ่นอกกล้อง วิ่งและตี · CPU ช้าลง --rate เท่า · สลับปิด/เปิด (world.cullPlayers) ปิด เปิด
 //   ผล: ช่วงห่างเฟรม (เฉลี่ย p95) เวลางาน Chrome ต่อเฟรม และจำนวนตัวที่วาดต่อเฟรม
 // ใช้: node tools/e2e/player-reach.mjs --out <โฟลเดอร์> [--only reach,twins,crowd] [--rate 4] [--seconds 6] [--size 1366x768] [--dpr 1] [--headed]
@@ -414,17 +418,27 @@ const TWINS = `(async () => {
   const realNow = performance.now;
   let clock = realNow.call(performance);
   const k = devicePixelRatio * __upclass.scene.cameras.main.zoom;
-  const CW = Math.ceil(520 * k), CH = Math.ceil(520 * k);
-  const mk = () => { const c = document.createElement("canvas"); c.width = CW; c.height = CH; return c.getContext("2d", { willReadFrequently: true }); };
-  const ca = mk(), cb = mk();
-  const paint = (ctx, p, now) => {
+  // ช่องละ CW px ปัดขึ้นเป็นเท่าของ 16 ให้แฝดทุกช่องเลื่อนกันเป็นพิกเซลเต็ม (ลายสั่นสีของ gradient ตรงกันด้วย)
+  const CW = Math.ceil((520 * k) / 16) * 16, CH = Math.ceil(520 * k);
+  const mk = (wide = CW) => { const c = document.createElement("canvas"); c.width = wide; c.height = CH; return c.getContext("2d", { willReadFrequently: true }); };
+  const ca = mk(), cb = mk(), cd = mk();
+  // แบบเกม: แฝดทุกตัววาดลง canvas เดียวที่วาดทุกเฟรม (ค่าเริ่ม) · --canvas own = canvas ใครของมัน (ใช้เทียบเท่านั้น)
+  const SHARED = ${JSON.stringify(opt("canvas", "shared") !== "own")};
+  const cs = mk(CW * 4);
+  const PROPS = ["globalAlpha", "globalCompositeOperation", "filter", "fillStyle", "strokeStyle", "lineWidth", "lineCap", "lineJoin", "miterLimit", "font", "textAlign", "textBaseline", "direction", "shadowBlur", "shadowColor", "shadowOffsetX", "shadowOffsetY", "imageSmoothingEnabled", "imageSmoothingQuality", "lineDashOffset", "letterSpacing", "wordSpacing", "fontKerning", "fontStretch", "fontVariantCaps", "textRendering"];
+  const props = (c) => Object.fromEntries([...PROPS.map((k) => [k, String(c[k])]), ["lineDash", c.getLineDash().join(",")]]);
+  const RESET = ${JSON.stringify(flag("reset"))};
+  const PARTS = ${JSON.stringify(opt("parts", "all"))};
+  const paint = (ctx, p, now, ox = 0, clear = true) => {
+    if (RESET && clear) ctx.reset();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, CW, CH);
-    ctx.setTransform(k, 0, 0, k, CW / 2 - p.x * k, CH * 0.72 - p.y * k);
+    if (clear) ctx.clearRect(0, 0, CW, CH);
+    ctx.setTransform(k, 0, 0, k, ox + CW / 2 - p.x * k, CH * 0.72 - p.y * k);
     if (p.samples.length) painters.paintBlade(ctx, p.samples, now, p.action?.kind === "skill", false, p.action?.combo ?? 0);
-    w.roots.player(ctx, p, now, false, false);
-    w.drawWarrior(ctx, img, p, now, false);
-    w.roots.player(ctx, p, now, false, true);
+    if (PARTS !== "body") w.roots.player(ctx, p, now, false, false);
+    if (PARTS !== "roots") w.drawWarrior(ctx, img, p, now, false);
+    else w.drawWarrior(NULL, img, p, now, false);
+    if (PARTS !== "body") w.roots.player(ctx, p, now, false, true);
   };
   const CLASSES = {
     novice: { setup: (s) => { s.setNovice(true); s.setStarterOutfit(true); s.setGear(undefined); }, basic: "warrior.basic", skills: ["novice.slash", "novice.push"], ranged: false },
@@ -433,6 +447,9 @@ const TWINS = `(async () => {
     mage: { setup: (s) => { s.setNovice(false); s.setMageTrial(true); }, basic: "mage.basic", skills: ["mage.basic"], ranged: true },
   };
   const REVEAL = [44, 80, 122, 165, 210, 250, 272, 299];
+  const EVENTS = ${JSON.stringify(opt("events", "all"))};
+  const ONLY = ${JSON.stringify(opt("classes", ""))};
+  if (ONLY) for (const key of Object.keys(CLASSES)) if (!ONLY.split(",").includes(key)) delete CLASSES[key];
   // ค่าที่ไม่ใช่สถานะ (ภาพ canvas เสียง ฟังก์ชัน) ข้าม · ชื่อแฝดในข้อความแทนด้วย ID
   const snap = (root, id) => {
     const seen = new WeakSet();
@@ -443,7 +460,7 @@ const TWINS = `(async () => {
       if (v instanceof HTMLCanvasElement || v instanceof HTMLImageElement || (typeof OffscreenCanvas !== "undefined" && v instanceof OffscreenCanvas) || (typeof ImageBitmap !== "undefined" && v instanceof ImageBitmap) || v instanceof CanvasRenderingContext2D || (typeof AudioNode !== "undefined" && v instanceof AudioNode) || (typeof Path2D !== "undefined" && v instanceof Path2D)) return "[" + v.constructor.name + "]";
       if (seen.has(v)) return "[seen]";
       seen.add(v);
-      if (depth > 7) return "[deep]";
+      if (depth > 11) return "[deep]";
       if (v instanceof Map) return { map: [...v.entries()].map(([a, b]) => [walk(a, depth + 1), walk(b, depth + 1)]) };
       if (v instanceof Set) return { set: [...v].map((x) => walk(x, depth + 1)) };
       if (Array.isArray(v) || ArrayBuffer.isView(v)) return Array.from(v, (x) => walk(x, depth + 1));
@@ -484,7 +501,13 @@ const TWINS = `(async () => {
   try {
     performance.now = () => clock;
     for (const [name, cls] of Object.entries(CLASSES)) {
-      const ids = ["A", "B", "C"].map((t) => "twin" + t + "-" + name);
+      // รอบ 1 "always": B วาดทุกเฟรม (เหมือนไม่มีการข้าม) เก็บภาพช่อง B · รอบ 2 "reveal": B วาดเฉพาะเฟรมที่เห็น เทียบกับรอบ 1 ช่องเดิม เวลาเดิม
+      // A วาดทุกเฟรมทั้งสองรอบ ใช้ดูว่าสองรอบได้ภาพเดียวกันจริง (ตัวควบคุม)
+      const refA = {}, refB = {}, start0 = clock;
+      // รอบ 3 "again": B วาดทุกเฟรมซ้ำอีกรอบ เทียบกับรอบ 1 = ความต่างที่เกิดเองเมื่อไม่ข้ามอะไรเลย (ตัวควบคุมของช่อง B)
+      for (const pass of ["always", "reveal", "again"]) {
+      clock = start0;
+      const ids = ["A", "B", "C", "D"].map((t) => "twin" + t + { always: "1", reveal: "2", again: "3" }[pass] + "-" + name);
       const sprites = ids.map((id) => w.createPlayer({ id, isSelf: false }));
       const views = ids.map((id) => w.players.get(id));
       const x0 = me.wx + 3000, y0 = me.wy;
@@ -498,6 +521,7 @@ const TWINS = `(async () => {
       for (let f = 0; f < 300; f++) {
         clock = start + (f * 1000) / 60;
         const now = clock / 1000;
+        if (EVENTS === "none") { /* ยืนเฉย ๆ */ } else {
         if (f >= 10 && f < 40) all((s) => s.setPosition(x0 + (f - 10) * 4, y0 - (f - 10)));
         if (f === 45) cls.ranged ? cast(cls.basic) : swing(cls.basic, 0);
         if (f === 58 && !cls.ranged) swing(cls.basic, 1);
@@ -509,25 +533,55 @@ const TWINS = `(async () => {
         if (f === 236) all((s) => s.setLifePose({ kind: "alive" }));
         if (f === 255) all((s, p) => s.setDash({ startAt: clock, moveS: 0.3, path: [{ x: p.wx, y: p.wy }, { x: p.wx + 160, y: p.wy + 20 }], town: false }));
         if (f > 262 && f < 290) all((s, p) => s.setPosition(p.wx - 5, p.wy));
+        }
         const shown = REVEAL.includes(f);
+        let leak, before;
+        if (shown) before = diffKeys(snap({ view: views[0], world: extra(views[0]) }, ids[0]), snap({ view: views[1], world: extra(views[1]) }, ids[1]));
+        if (shown && !SHARED) { const pa = props(ca), pb = props(cb); leak = Object.keys(pa).filter((key) => pa[key] !== pb[key]).map((key) => key + " A=" + pa[key] + " B=" + pb[key]); }
+        if (SHARED) { if (RESET) cs.reset(); cs.setTransform(1, 0, 0, 1, 0, 0); cs.clearRect(0, 0, CW * 4, CH); }
         views.forEach((p, i) => {
           try {
-            if (i === 0) paint(ca, p, now);
-            else if (i === 1 && shown) paint(cb, p, now);
-            else w.drawWarrior(NULL, img, p, now, false);
+            const draw = i === 0 || i === 3 || (i === 1 && (shown || pass !== "reveal"));
+            if (!draw) w.drawWarrior(NULL, img, p, now, false);
+            else if (SHARED) { cs.save(); paint(cs, p, now, i * CW, false); cs.restore(); }
+            else paint([ca, cb, null, cd][i], p, now);
           } catch (e) { errors.push(name + " frame " + f + " twin " + "ABC"[i] + ": " + String(e?.message ?? e).slice(0, 160)); }
         });
         if (shown) {
-          const da = ca.getImageData(0, 0, CW, CH).data, db = cb.getImageData(0, 0, CW, CH).data;
+          const grab = (i) => (SHARED ? cs.getImageData(i * CW, 0, CW, CH) : [ca, cb, null, cd][i].getImageData(0, 0, CW, CH)).data;
+          const da = grab(0), db = grab(1);
+          if (pass === "always") { refA[f] = da; refB[f] = db; continue; }
+          const ra = refA[f], rb = refB[f];
+          let overRef = 0, maxRef = 0, exactRef = 0, overA = 0;
+          for (let i = 0; i < db.length; i++) { const d = Math.abs(db[i] - rb[i]); if (d) exactRef++; if (d > 1) overRef++; if (d > maxRef) maxRef = d; if (Math.abs(da[i] - ra[i]) > 1) overA++; }
           let over = 0, max = 0, painted = 0;
           for (let i = 0; i < da.length; i++) { const d = Math.abs(da[i] - db[i]); if (d > 1) over++; if (d > max) max = d; if ((i & 3) === 3 && da[i]) painted++; }
-          pixels.push({ frame: f, over, max, painted });
+          const dd = grab(3);
+          let overD = 0;
+          for (let i = 0; i < da.length; i++) if (Math.abs(da[i] - dd[i]) > 1) overD++;
+          pixels.push({ frame: f, overRef, maxRef, exactRef, overA, over, overD, max, painted, leak, before, after: diffKeys(snap({ view: views[0], world: extra(views[0]) }, ids[0]), snap({ view: views[1], world: extra(views[1]) }, ids[1])) });
+          if (overRef && pass === "reveal" && !results.__img?.[name]) {
+            const z = document.createElement("canvas"); z.width = CW * 3; z.height = CH; const zc = z.getContext("2d");
+            zc.putImageData(new ImageData(new Uint8ClampedArray(rb), CW, CH), 0, 0); zc.putImageData(new ImageData(new Uint8ClampedArray(db), CW, CH), CW, 0);
+            const d = zc.createImageData(CW, CH);
+            for (let i = 0; i < db.length; i += 4) { const m = Math.max(Math.abs(rb[i] - db[i]), Math.abs(rb[i + 1] - db[i + 1]), Math.abs(rb[i + 2] - db[i + 2]), Math.abs(rb[i + 3] - db[i + 3])); d.data[i] = m > 1 ? 255 : 0; d.data[i + 1] = m > 1 ? Math.min(255, m * 4) : 0; d.data[i + 3] = 255; }
+            zc.putImageData(d, CW * 2, 0);
+            (results.__img ??= {})[name] = { frame: f, url: z.toDataURL("image/png") };
+          }
         }
       }
       const states = views.map((p, i) => snap({ view: p, world: extra(p) }, ids[i]));
       const sameB = diffKeys(states[0], states[1]), sameC = diffKeys(states[0], states[2]);
-      results[name] = { pixels, pixelsOk: pixels.every((x) => x.over === 0 && x.painted > 0), stateB: sameB, stateC: sameC, stateOk: !sameB.length && !sameC.length };
+      if (pass === "reveal") results[name] = { pixels, pixelsOk: pixels.every((x) => x.overRef === 0 && x.painted > 0), stateB: sameB, stateC: sameC, stateOk: !sameB.length && !sameC.length };
+      if (pass === "again") {
+        const res = results[name];
+        res.noise = pixels.map((x) => ({ frame: x.frame, over: x.overRef, exact: x.exactRef, max: x.maxRef }));
+        const noiseOver = Math.max(0, ...res.noise.map((x) => x.over));
+        res.limitPx = noiseOver ? noiseOver * 2 + 4 : 0;
+        res.pixelsOk = res.pixels.every((x) => x.painted > 0 && x.overRef <= res.limitPx && x.maxRef <= 16);
+      }
       sprites.forEach((s) => s.destroy());
+      }
     }
   } finally {
     performance.now = realNow;
@@ -627,9 +681,19 @@ async function main() {
       const r = m.result?.value;
       if (r?.error) throw new Error(r.error);
       result.twins = r;
+      for (const [name, im] of Object.entries(r.results.__img ?? {})) {
+        const file = path.join(OUT, `twins-${name}-f${im.frame}.png`);
+        fs.writeFileSync(file, Buffer.from(String(im.url).replace(/^data:image\/png;base64,/, ""), "base64"));
+        log(`ภาพแฝด ${name} เฟรม ${im.frame} (A | B | จุดต่าง) ${file}`);
+      }
+      delete r.results.__img;
       for (const [name, v] of Object.entries(r.results)) {
         if (!v.pixelsOk || !v.stateOk) failed++;
-        log(`${name.padEnd(8)} ภาพเฟรมแรกที่เห็น ${v.pixels.map((x) => `f${x.frame}:${x.over}`).join(" ")} (px ต่างเกิน 1/255) ${v.pixelsOk ? "เท่ากัน" : "ไม่เท่า"} · สถานะหลัง 300 เฟรม ${v.stateOk ? "เท่ากัน" : "ต่าง: " + [...v.stateB, ...v.stateC].join(" | ")}`);
+        const leaks = [...new Set(v.pixels.flatMap((x) => x.leak ?? []))];
+        for (const x of v.pixels) if (x.before?.length || x.after?.length) log(`${name.padEnd(8)} f${x.frame} สถานะ A≠B ก่อนวาด: ${(x.before ?? []).slice(0, 6).join(" | ") || "-"} · หลังวาด: ${(x.after ?? []).slice(0, 6).join(" | ") || "-"}`);
+        if (leaks.length) log(`${name.padEnd(8)} ค่าของ canvas ที่ค้างจากการวาดก่อนหน้า (A วาดทุกเฟรม · B วาดเฉพาะเฟรมที่เห็น): ${leaks.slice(0, 12).join(" | ")}`);
+        const top = (key) => Math.max(0, ...v.pixels.map((x) => x[key] ?? 0));
+        log(`${name.padEnd(8)} ภาพเฟรมแรกที่เห็น (B ข้ามการวาด เทียบกับ B วาดทุกเฟรม ช่องเดิม เวลาเดิม) ${v.pixels.map((x) => `f${x.frame}:${x.overRef}`).join(" ")} px ต่างเกิน 1/255 · ต่างสูงสุด ${top("maxRef")}/255 · ต่างแม้ 1/255 รวม ${v.pixels.reduce((s, x) => s + (x.exactRef ?? 0), 0)} px · ${v.pixelsOk ? "ผ่าน" : "ไม่ผ่าน"} (เกณฑ์ ${v.limitPx} px ต่อเฟรม และ 16/255) · ตัวควบคุม: B วาดทุกเฟรมซ้ำ (รอบ 3↔1) ${(v.noise ?? []).map((x) => `f${x.frame}:${x.over}`).join(" ")} px ต่างสูงสุด ${Math.max(0, ...(v.noise ?? []).map((x) => x.max))}/255, A รอบ 1↔2 สูงสุด ${top("overA")} px, ช่อง A↔D สูงสุด ${top("overD")} px · สถานะหลัง 300 เฟรม ${v.stateOk ? "เท่ากัน" : "ต่าง: " + [...v.stateB, ...v.stateC].join(" | ")}`);
       }
       if (r.errors.length) { failed++; log(`ข้อผิดพลาด: ${r.errors.join(" | ")}`); } else log("ไม่มีข้อผิดพลาดหรือ console.error");
     }
