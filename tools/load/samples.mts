@@ -152,9 +152,14 @@ export interface ServerWindowLike {
   leaves: number;
   loopP99Ms: number;
   loopMaxMs: number;
+  /** (G6.89) มัธยฐานของรอบในช่วง · เซิร์ฟเวอร์ก่อน G6.89 ไม่มี */
+  tickP50Ms?: number;
   tickP95Ms: number;
   tickMaxMs: number;
   cpuPct: number;
+  /** หน่วยความจำตอนปิดช่วง (MB) */
+  rssMB?: number;
+  heapMB?: number;
   phase?: Phase;
   commits?: { all: CommitWindowLike; byOperation: Record<string, CommitWindowLike> };
 }

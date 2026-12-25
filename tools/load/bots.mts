@@ -18,6 +18,7 @@ import { spreadSpot, spreadStats } from "./spread.mts";
 import { slotPlace } from "./start-maps.mts";
 import { PatchProbe, frameKind } from "./breakdown.mts";
 import { BotWindows, STALL_MS, WINDOW_MS, appendWindows, stallList, summarizePhases, tagPhases, type BotCounters, type Marks, type ServerWindowLike } from "./samples.mts";
+import { AUTO_TICK_MS, AutoPilot, type AutoDrop, type AutoMob, type AutoPlayer } from "./auto-bot.mts";
 
 const args = process.argv.slice(2);
 const opt = (name: string, fallback: string): string => {
@@ -61,6 +62,13 @@ if (breakdown !== "on" && breakdown !== "off") {
   console.error("--breakdown ต้องเป็น on หรือ off");
   process.exit(2);
 }
+// (G6.89 แชมป์ ทีม H 25 ธ.ค.) --auto on = บอทในทุ่งล่าแบบ AUTO ของเกม (auto-bot.mts: huntOrder ฟันฉับ เก็บของ C2S.autoArea) ทุก 140 ms
+//   แทนการไล่มอนใกล้สุดแล้วตีธรรมดา · --spread on: ถึงจุดของตัวเองแล้วจึงเริ่ม AUTO ที่จุดนั้น · off (ค่าเดิม) = แบบเดิม
+const auto = opt("auto", "off");
+if (auto !== "on" && auto !== "off") {
+  console.error("--auto ต้องเป็น on หรือ off");
+  process.exit(2);
+}
 if (!Number.isInteger(mapCount) || mapCount < 1) {
   console.error("--maps ต้องเป็นจำนวนเต็มตั้งแต่ 1");
   process.exit(2);
@@ -88,7 +96,7 @@ const hitsSeen = new Map<string, { targetId: string; monster: boolean; at: numbe
 const hitKeyOf = (h: HitEvent) => `${h.actionId}:${h.hitIndex}:${h.targetId}`;
 /** (G3.7) ล้มแล้วไปเมืองตามตั๋ว อยู่ในเมืองเท่านี้แล้วออกเข้าใหม่ที่แมพของตัวเอง (ms) */
 const TOWN_STAY_MS = 1500;
-const tally = { deaths: 0, returns: 0, joined: 0, joinFailed: 0, rejoins: 0, cycles: 0, online: 0, sent: 0, recvMsgs: 0, recvBytes: 0, patches: 0, attacks: 0, errors: [] as string[] };
+const tally = { deaths: 0, returns: 0, joined: 0, joinFailed: 0, rejoins: 0, cycles: 0, online: 0, sent: 0, recvMsgs: 0, recvBytes: 0, patches: 0, attacks: 0, skills: 0, pickups: 0, errors: [] as string[] };
 /** ช่วงละ 5 วินาทีฝั่งบอท (สร้างก่อนบอทตัวแรกเข้า) */
 let botWindows: BotWindows | null = null;
 /** (G18.73) ไบต์ที่ได้รับรวมทุกบอท แยกตาม frameKind · บอทสำรวจหนึ่งตัว: ประมาณต่อส่วน และไบต์ patch จริงของมัน */
@@ -97,8 +105,15 @@ const probe = new PatchProbe();
 const probeActual = { patch: 0 };
 
 type Vec = { x: number; y: number };
-type Mon = { id: string; x: number; y: number; hp: number; mode: string };
-type Me = { x: number; y: number; hp: number; downAt: number };
+type Mon = AutoMob & { mode: string };
+type Me = { id: string; x: number; y: number; hp: number; downAt: number };
+/** (G6.89) ห้องที่ AUTO อ่าน */
+type AutoRoomState = {
+  serverTime?: number;
+  nearMonsters?: boolean;
+  players?: { forEach(fn: (p: AutoPlayer) => void): void };
+  drops?: { forEach(fn: (d: AutoDrop, id: string) => void): void };
+};
 type Seen = { name?: string; x: number; y: number };
 
 class Bot {
@@ -131,6 +146,8 @@ class Bot {
   private down = false;
   /** (G18.69) --spread on: จุดประจำของบอท (ฟื้นที่จุดเกิดแล้วเดินกลับมาที่นี่) · null = ไม่มี */
   private home: Vec | null = null;
+  /** (G6.89 --auto on) AUTO ของบอทนี้ · บอทเมืองไม่มี */
+  readonly pilot: AutoPilot | null;
   readonly key: string;
   readonly name: string;
 
@@ -143,6 +160,7 @@ class Bot {
   ) {
     this.key = `load-${runTag}-${index}-${randomBytes(8).toString("hex")}`;
     this.name = `${town ? "botT" : "botF"}${runTag.slice(0, 3)}${index}`;
+    this.pilot = auto === "on" && !town ? new AutoPilot() : null;
   }
 
   /** ticket = ไปตามตั๋วย้ายแมพ (ล้มแล้วกลับเมือง) */
@@ -163,6 +181,14 @@ class Bot {
     const room = this.room;
     if (!room) throw new Error("พาไปห้องอื่นเกิน 4 ครั้ง");
     room.onMessage("*", () => tally.recvMsgs++);
+    if (this.pilot) {
+      const pilot = this.pilot;
+      pilot.reset();
+      room.onMessage(S2C.growth, (e: { mp?: number }) => {
+        tally.recvMsgs++;
+        pilot.growth(e);
+      });
+    }
     room.onMessage(S2C.transfer, (e: TransferEvent) => {
       tally.recvMsgs++;
       void this.viaTown(e);
@@ -213,7 +239,7 @@ class Bot {
     tally.online++;
     this.pingPending = false;
     this.nextPing = Date.now() + Math.random() * 1000;
-    this.timer = setInterval(() => this.think(), 250);
+    this.timer = setInterval(() => this.think(), this.pilot ? AUTO_TICK_MS : 250);
   }
 
   /** ping หนึ่งครั้ง: เซิร์ฟเวอร์ตอบทันทีบนเธรดเกม เซิร์ฟเวอร์สะดุดเท่าไร ping ก็ช้าเท่านั้น · ยังไม่ได้คำตอบไม่ส่งซ้ำ */
@@ -292,6 +318,7 @@ class Bot {
       }
     }
 
+    if (this.pilot && state.monsters) return this.autoThink(room.state as AutoRoomState, state.monsters, me, now);
     if (!this.town && state.monsters) {
       let best: Mon | null = null;
       let bestD = 700;
@@ -331,6 +358,41 @@ class Bot {
       else {
         const a = Math.random() * Math.PI * 2;
         this.move(Math.cos(a), Math.sin(a));
+      }
+    }
+  }
+
+  /** (G6.89 --auto on) หนึ่งรอบของ AUTO: จุดเริ่ม = จุดประจำ (--spread on) หรือจุดที่เข้าแมพ */
+  private autoThink(state: AutoRoomState, monsters: { forEach(fn: (m: Mon) => void): void }, me: Me, now: number): void {
+    const mobs: AutoMob[] = [];
+    monsters.forEach((m) => {
+      if (m.mode !== "dead" && m.hp > 0) mobs.push(m);
+    });
+    const drops: AutoDrop[] = [];
+    state.drops?.forEach((d) => drops.push(d));
+    const others: AutoPlayer[] = [];
+    state.players?.forEach((p) => {
+      if (p.id !== me.id && p.hp > 0) others.push(p);
+    });
+    const anchor = this.anchor ?? { x: me.x, y: me.y };
+    const acts = this.pilot!.step({ me, anchor, mobs, drops, others, serverNow: state.serverTime ?? Date.now(), near: state.nearMonsters === true }, now);
+    for (const a of acts) {
+      if (a.kind === "move") this.move(a.x, a.y);
+      else if (a.kind === "stop") this.move(0, 0);
+      else if (a.kind === "area") this.send(C2S.autoArea, a.area ?? {});
+      else if (a.kind === "pickup") {
+        tally.pickups++;
+        this.send(C2S.pickup, { requestId: `${this.name}-${++this.attackSeq}`, dropId: a.dropId });
+      } else {
+        tally.attacks++;
+        if (a.skillId) tally.skills++;
+        const t = a.target;
+        this.send(C2S.attack, { requestId: `${this.name}-${++this.attackSeq}`, kind: a.skillId ? "skill" : "basic", ...(a.skillId ? { skillId: a.skillId } : {}), aimX: Math.round(t.x), aimY: Math.round(t.y), targetId: t.id });
+        if (this.covered) {
+          const times = this.aims.get(t.id);
+          if (times) times.push(Date.now());
+          else this.aims.set(t.id, [Date.now()]);
+        }
       }
     }
   }
@@ -634,6 +696,7 @@ const result = {
     ...(churnPerMin > 0 ? { churn: { perMin: churnPerMin, cycles: tally.cycles } } : {}),
     sentPerSec: r1((tally.sent - tallyA.sent) / sec),
     attacksPerSec: r1((tally.attacks - tallyA.attacks) / sec),
+    ...(auto === "on" ? { auto: { skillsPerSec: r1((tally.skills - tallyA.skills) / sec), pickupsPerSec: r1((tally.pickups - tallyA.pickups) / sec) } } : {}),
     recvKBpsPerBot: r2((tally.recvBytes - tallyA.recvBytes) / 1024 / sec / botCount),
     recvKBpsTotal: r1((tally.recvBytes - tallyA.recvBytes) / 1024 / sec),
     patchesPerSecPerBot: r1((tally.patches - tallyA.patches) / sec / botCount),

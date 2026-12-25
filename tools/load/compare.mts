@@ -31,6 +31,11 @@
 //   --dry = พิมพ์รอบ สวิตช์ คำสั่ง และเวลาที่คาด ไม่เปิดเซิร์ฟเวอร์ · --extend = รอบที่ตัวเลขครึ่งแรกกับครึ่งหลังต่างกันเกิน 20% วัดซ้ำนานขึ้นเป็นนาทีนี้
 //     (ค่าตั้งต้น 3 กับ --matrix · 0 = ไม่วัดซ้ำ) · ทุกรอบเทียบเกณฑ์ LIMITS แล้วพิมพ์ตารางที่สอง 🟢 ผ่าน 🟡 ต้องดู 🔴 เกิน
 //   ไดรฟ์ที่ว่างน้อยกว่า --min-free-gb ไม่รัน
+// (G6.89 แชมป์ ทีม H 25 ธ.ค.) auto=on = บอทในทุ่งล่าแบบ AUTO ของเกม (bots.mts --auto on · auto-bot.mts) ชื่อรอบ -auto
+//   map=<แมพ>+<แมพ>+… = บอทในทุ่งวนหลายแมพตามลำดับ (เช่น map=meadow-01+hollowwood-01+crystal-cavern-01) สวิตช์แมพชุดเกมออนไลน์
+//   build=old = เซิร์ฟเวอร์จากโค้ดรุ่นเก่าใน --old-root <โฟลเดอร์> (เตรียมด้วย tools/load/old-build.mts ไม่ติดตั้งอะไรใหม่) บอทเป็นรุ่นปัจจุบัน
+//   ชื่อรอบ -oldbuild · near=on และ area=on ตั้ง UPCLASS_NEAR_MONSTERS=1 UPCLASS_AREA_EVENTS=1 ด้วยเหมือนเกมออนไลน์
+//   ตารางที่สองมี tick p50 (มัธยฐานของมัธยฐานรายช่วง) p95 (มัธยฐานรายช่วง) และ max (แย่สุด)
 // ใช้กับเครื่องตัวเองเท่านั้น: ห้ามพอร์ตเกมจริงและพอร์ตของเจ้าของ ห้ามโฟลเดอร์ของเกมจริง ลบเฉพาะไฟล์ที่สคริปต์สร้าง
 import { spawn, execFileSync, type ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statfsSync, writeFileSync } from "node:fs";
@@ -71,6 +76,10 @@ export interface PlanStep {
   map?: string;
   /** (G18.70) สัดส่วนบอทเมืองของขั้นนี้ · ไม่ใส่ = --town */
   town?: number;
+  /** (G6.89) บอทในทุ่งใช้ AUTO ของเกม (bots.mts --auto on) */
+  auto?: boolean;
+  /** (G6.89) old = เซิร์ฟเวอร์จาก --old-root (โค้ดรุ่นเก่า) · ไม่ใส่หรือ new = โค้ดนี้ */
+  build?: "old" | "new";
 }
 
 /** (G18.69) สวิตช์ที่ต้องเปิดให้แมพนี้มีในเซิร์ฟเวอร์ (cleanEnv ลบ UPCLASS_* ทั้งหมด) · ตาม shared/data/west-access.ts
@@ -88,15 +97,16 @@ export function parsePlan(text: string): PlanStep[] {
     // ช่องที่ 4 new|old ไม่ใส่ก็ได้ ถึงจะมี near= spread= map= town= ต่อท้าย
     const c = rest[0] !== undefined && !rest[0].includes("=") ? rest.shift() : undefined;
     const bots = Number(n);
-    const bad = () => new Error(`--plan ผิดรูปแบบ: ${part} (ต้องเป็น จำนวน:ไดรฟ์:on|off[:new|old][:near=on|off][:area=on|off][:compact=on|off][:owner=on|off][:spread=on|off][:map=<mapId>|farm][:town=<0..1>])`);
+    const bad = () => new Error(`--plan ผิดรูปแบบ: ${part} (ต้องเป็น จำนวน:ไดรฟ์:on|off[:new|old][:near=on|off][:area=on|off][:compact=on|off][:owner=on|off][:spread=on|off][:map=<mapId>[+<mapId>…]|farm][:town=<0..1>][:auto=on|off][:build=old|new])`);
     if (!Number.isInteger(bots) || bots < 1 || !drive || !/^[A-Za-z]$/.test(drive) || (w !== "on" && w !== "off") || (c !== undefined && c !== "new" && c !== "old"))
       throw bad();
     const step: PlanStep = { bots, drive: drive.toUpperCase(), worker: w === "on", crowd: c !== "old" };
     for (const kv of rest) {
       const [k, v, ...more] = kv.split("=");
       if (more.length || !v) throw bad();
-      if ((k === "near" || k === "spread" || k === "area" || k === "compact" || k === "owner") && (v === "on" || v === "off") && step[k] === undefined) step[k] = v === "on";
-      else if (k === "map" && /^[a-z0-9-]+$/.test(v) && step.map === undefined) step.map = v;
+      if ((k === "near" || k === "spread" || k === "area" || k === "compact" || k === "owner" || k === "auto") && (v === "on" || v === "off") && step[k] === undefined) step[k] = v === "on";
+      else if (k === "map" && /^[a-z0-9-]+(\+[a-z0-9-]+)*$/.test(v) && step.map === undefined) step.map = v;
+      else if (k === "build" && (v === "old" || v === "new") && step.build === undefined) step.build = v;
       else if (k === "town" && /^(0(\.\d+)?|1)$/.test(v) && step.town === undefined) step.town = Number(v);
       else throw bad();
     }
@@ -122,21 +132,21 @@ export function matrixPlan(bots: readonly number[], drive: string, setups: reado
 /** ชื่อรอบ: แบบเดิมไม่เปลี่ยน (C30-on, C10-on-old) · (G18.69) -<แมพ> -spread|-onespot -near|-all · (G18.70) -t<สัดส่วนเมือง> */
 export function planTag(step: PlanStep, rep = 1, repeat = 1): string {
   return (
-    `${step.drive}${step.bots}-${step.worker ? "on" : "off"}${step.crowd ? "" : "-old"}${step.map ? `-${step.map.replace(/-0?1$/, "")}` : ""}` +
+    `${step.drive}${step.bots}-${step.worker ? "on" : "off"}${step.crowd ? "" : "-old"}${step.map ? `-${step.map.split("+").map((m) => m.replace(/-0?1$/, "")).join("+")}` : ""}` +
     `${step.spread === undefined ? "" : step.spread ? "-spread" : "-onespot"}${step.near === undefined ? "" : step.near ? "-near" : "-all"}${step.area ? "-area" : ""}${step.compact ? "-compact" : ""}${step.owner ? "-owner" : ""}` +
-    `${step.town === undefined ? "" : `-t${step.town}`}${repeat > 1 ? `-r${rep}` : ""}`
+    `${step.town === undefined ? "" : `-t${step.town}`}${step.auto ? "-auto" : ""}${step.build === "old" ? "-oldbuild" : ""}${repeat > 1 ? `-r${rep}` : ""}`
   );
 }
 
 /** (G18.70) แมพเริ่มของบอทในทุ่ง (load-server --field-map) */
 export function fieldMapsOf(step: PlanStep): string[] {
-  return !step.map ? [] : step.map === FARM ? [...FARM_MAPS] : [step.map];
+  return !step.map ? [] : step.map === FARM ? [...FARM_MAPS] : step.map.split("+");
 }
 
 /** สวิตช์แมพของขั้นนี้: ไม่มี map = ปิดหมดแบบ G18.23 · แมพใน MAP_SWITCHES = ตามนั้น (G18.69) · ที่เหลือ = ชุดเกมออนไลน์ (G18.70) */
 export function mapSwitches(step: PlanStep): Record<string, string> {
   if (!step.map) return {};
-  const own = step.map !== FARM ? MAP_SWITCHES[step.map] : undefined;
+  const own = step.map !== FARM && !step.map.includes("+") ? MAP_SWITCHES[step.map] : undefined;
   if (own) return Object.fromEntries(own.map((k) => [k, "1"]));
   for (const m of fieldMapsOf(step)) if (!LIVE_MAPS.includes(m)) throw new Error(`map=${m}: ไม่มีในเกมออนไลน์และไม่มีใน MAP_SWITCHES`);
   return switchesFor(LIVE_MAPS);
@@ -160,8 +170,14 @@ export interface MeasureRow {
   loopMaxMs: number;
   pingP95Ms: number;
   pingMaxMs: number;
+  /** (G6.89) มัธยฐานของเวลารอบรายช่วง: มัธยฐานและแย่สุด · เซิร์ฟเวอร์ก่อน G6.89 = 0 */
+  tickP50Ms: { median: number; worst: number };
   /** (G6.76) เวลาคำนวณหนึ่งรอบของห้อง p95 รายช่วง: มัธยฐานและแย่สุด */
   tickP95Ms: { median: number; worst: number };
+  /** (G6.89) RSS และ heap ตอนปิดช่วง (MB) สูงสุดในขั้นวัด · CPU เซิร์ฟเวอร์ % ของหนึ่งคอร์: มัธยฐานและแย่สุดรายช่วง */
+  rssMBMax: number;
+  heapMBMax: number;
+  cpuPct: { median: number; worst: number };
   /** (G6.76) ข้อมูลที่บอทหนึ่งตัวได้รับ KB/s (มัธยฐานของช่วงวัด) */
   recvKBpsPerBot: number;
   killRewards: number;
@@ -184,7 +200,11 @@ export function measureRow(server: readonly (ServerWindowLike & { loopP50Ms?: nu
     loopMaxMs: r1(worst(s.map((w) => w.loopMaxMs))),
     pingP95Ms: r1(median(b.map((w) => w.pingP95Ms))),
     pingMaxMs: r1(worst(bots.filter((w) => w.phase === "measure").map((w) => w.pingMaxMs))),
+    tickP50Ms: { median: r2(median(s.map((w) => w.tickP50Ms ?? 0))), worst: r2(worst(s.map((w) => w.tickP50Ms ?? 0))) },
     tickP95Ms: { median: r2(median(s.map((w) => w.tickP95Ms))), worst: r2(worst(s.map((w) => w.tickP95Ms))) },
+    rssMBMax: worst(s.map((w) => w.rssMB ?? 0)),
+    heapMBMax: worst(s.map((w) => w.heapMB ?? 0)),
+    cpuPct: { median: r1(median(s.map((w) => w.cpuPct))), worst: r1(worst(s.map((w) => w.cpuPct))) },
     recvKBpsPerBot: r2(median(bots.filter((w) => w.phase === "measure" && w.online > 0).map((w) => w.recvKBps / w.online))),
     killRewards: killCount,
     killRewardAvgMs: killCount ? Math.round((kills.reduce((a, k) => a + k!.totalMs, 0) / killCount) * 100) / 100 : 0,
@@ -331,21 +351,43 @@ function stepEnv(step: PlanStep): NodeJS.ProcessEnv {
     ...mapSwitches(step),
     ...(step.compact ? { UPCLASS_COMPACT_STATE: "1" } : {}),
     ...(step.owner ? { UPCLASS_OWNER_FIELDS: "1" } : {}),
+    // (G6.89) สวิตช์เดียวกับเกมออนไลน์ (load-server --near/--area ตั้งค่าห้องชุดเดียวกันอยู่แล้ว)
+    ...(step.near ? { UPCLASS_NEAR_MONSTERS: "1" } : {}),
+    ...(step.area ? { UPCLASS_AREA_EVENTS: "1" } : {}),
   };
 }
 
+/** (G6.89) โฟลเดอร์โค้ดของเซิร์ฟเวอร์ขั้นนี้: build=old = --old-root (มี BUILD.json จาก old-build.mts) · ไม่งั้นโค้ดนี้ */
+export function serverRoot(step: Pick<PlanStep, "build">, oldRoot = opt("old-root", "")): string {
+  if (step.build !== "old") return root;
+  if (!oldRoot) throw new Error("build=old ต้องบอก --old-root <โฟลเดอร์จาก tools/load/old-build.mts>");
+  const dir = path.resolve(oldRoot);
+  if (!existsSync(path.join(dir, "BUILD.json"))) throw new Error(`--old-root ไม่มี BUILD.json (เตรียมด้วย tools/load/old-build.mts): ${dir}`);
+  return dir;
+}
+
+/** (G6.89) รหัส commit ของโค้ดเซิร์ฟเวอร์ขั้นนี้ */
+function buildOf(step: PlanStep): string {
+  if (step.build === "old") return String(JSON.parse(readFileSync(path.join(serverRoot(step), "BUILD.json"), "utf8")).commit ?? "old");
+  try {
+    return execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
+  } catch {
+    return "unknown";
+  }
+}
+
 /** โค้ดนี้มีสวิตช์ส่งเฉพาะมอนใกล้หรือยัง (ทีม E G18.69) */
-function nearSupported(): boolean {
-  return serverCodeHas("UPCLASS_NEAR_MONSTERS");
+function nearSupported(dir = root): boolean {
+  return serverCodeHas("UPCLASS_NEAR_MONSTERS", dir);
 }
 
 /** (G18.73 ทีม E) โค้ดนี้มีสวิตช์เหตุการณ์ต่อสู้ตามพื้นที่หรือยัง (claude/near-players 7a91c8f7) · ทีม H ชี้: ไม่มี = รอบ -area ไม่เปลี่ยนอะไร */
-function areaSupported(): boolean {
-  return serverCodeHas("UPCLASS_AREA_EVENTS");
+function areaSupported(dir = root): boolean {
+  return serverCodeHas("UPCLASS_AREA_EVENTS", dir);
 }
 
-function serverCodeHas(marker: string): boolean {
-  const dir = path.join(root, "packages/server/src");
+function serverCodeHas(marker: string, base = root): boolean {
+  const dir = path.join(base, "packages/server/src");
   return readdirSync(dir, { recursive: true, encoding: "utf8" }).some((f) => f.endsWith(".ts") && readFileSync(path.join(dir, f), "utf8").includes(marker));
 }
 
@@ -404,7 +446,7 @@ function serverArgs(port: number, save: string, step: PlanStep): string[] {
 
 async function startServer(port: number, save: string, step: PlanStep): Promise<ChildProcess> {
   const child = spawn(process.execPath, serverArgs(port, save, step), {
-    cwd: root,
+    cwd: serverRoot(step),
     env: stepEnv(step),
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -436,7 +478,7 @@ function botArgs(url: string, step: PlanStep, label: string, out: string, minute
   return [
     "--import", "tsx", "tools/load/bots.mts", "--url", url, "--invite", INVITE, "--bots", String(step.bots), "--town", String(step.town ?? opt("town", "0.3")),
     "--minutes", String(minutes), "--warmup", warmupOf(step), "--tail", opt("tail", "5"), "--label", label, "--out", out,
-    ...(step.spread ? ["--spread", "on"] : []), ...(maps > 1 ? ["--maps", String(maps)] : []),
+    ...(step.spread ? ["--spread", "on"] : []), ...(maps > 1 ? ["--maps", String(maps)] : []), ...(step.auto ? ["--auto", "on"] : []),
     // (G18.73) ไบต์แยกตามชนิดของทีม E · off ถ้าบอทหนักเอง (🟡 บอทหนักเอง ที่ 60 คน)
     ...(opt("breakdown", "") ? ["--breakdown", opt("breakdown", "")] : []),
     // (G18.69 ทีม E) --churn <n> = บอททุ่ง n ตัวต่อนาทีออกแล้วเข้าใหม่ (รอบวัด heap ยาว)
@@ -518,6 +560,9 @@ async function runPoint(port: number, dir: string, step: PlanStep, tag: string, 
     ...(step.compact === undefined ? {} : { compact: step.compact }),
     ...(step.owner === undefined ? {} : { owner: step.owner }),
     ...(step.town === undefined ? {} : { town: step.town }),
+    ...(step.auto ? { auto: true, autoActs: result.bots_side.auto ?? null } : {}),
+    build: buildOf(step),
+    ...(step.build === "old" ? { buildRoot: "old" } : {}),
     ...(result.spread ? { spread: result.spread } : {}),
     ...(result.view ? { view: result.view } : {}),
     ...(result.breakdown ? { breakdown: result.breakdown } : {}),
@@ -573,13 +618,13 @@ async function main(): Promise<void> {
   const minutes = Number(opt("minutes", "1"));
   const extend = Number(opt("extend", matrix ? "3" : "0"));
   const minFree = Number(opt("min-free-gb", "10"));
-  const near = plan.some((p) => p.near);
-  if (near && !nearSupported()) {
+  const near = plan.some((p) => p.near && !nearSupported(serverRoot(p)));
+  if (near) {
     const msg = "โค้ดนี้ยังไม่มีสวิตช์ UPCLASS_NEAR_MONSTERS (สาขาของทีม E ยังไม่รวม): รอบ near ไม่รัน";
     if (!dry) throw new Error(msg);
     console.log(`[dry] ⚠ ${msg}`);
   }
-  if (plan.some((p) => p.area) && !areaSupported()) {
+  if (plan.some((p) => p.area && !areaSupported(serverRoot(p)))) {
     const msg = "โค้ดนี้ยังไม่มีสวิตช์ UPCLASS_AREA_EVENTS (claude/near-players ของทีม E ยังไม่รวม): รอบ area ไม่รัน";
     if (!dry) throw new Error(msg);
     console.log(`[dry] ⚠ ${msg}`);
@@ -608,7 +653,7 @@ async function main(): Promise<void> {
       const sw = mapSwitches(step);
       const on = Object.entries(sw).filter(([, v]) => v === "1").map(([k]) => k.replace("UPCLASS_", ""));
       console.log(`[dry] ${tag} · ~${Math.round(sec / 6) / 10} นาที · near ${step.near ? "on" : "off"} · สวิตช์แมพ ${on.length ? on.join(" ") : "ปิดหมด"}`);
-      console.log(`      server: node ${serverArgs(port, file, step).join(" ")}`);
+      console.log(`      server: (cwd ${serverRoot(step)} · ${buildOf(step)}) node ${serverArgs(port, file, step).join(" ")}`);
       console.log(`      bots:   node ${botArgs(url, step, tag, file.replace(/\.sqlite$/, ".json"), minutes).join(" ")}`);
     }
     console.log(`[dry] ${plan.length} รอบ · ราว ${Math.round(total / 60)} นาที (ไม่รวมรอบวัดซ้ำ ${extend > minutes ? `${extend} นาที เมื่อไม่นิ่ง` : "ปิด"})`);
@@ -668,7 +713,7 @@ async function main(): Promise<void> {
   // (G18.70) ตารางที่สอง: ตัวเลขตามเกณฑ์ LIMITS
   const up = Number(opt("upload-mbps", "0"));
   console.log(`\nเกณฑ์ (เสนอ): ${LIMITS.map((l) => l.label).join(" · ")} · ช่วงสะดุด 0 ที่ 30 คนลงไป 1 ต่อนาทีที่ 60 คน · ${up ? `รวม ≤ ${r1(uploadKBps(up) / 2)} KB/s` : `รวมเกิน ${TOTAL_KBPS_WATCH} KB/s = ต้องดู`}`);
-  console.log("| รอบ | แมพ | ใกล้ | นาที | tick เฉลี่ย / p95 / max ms | ห้องใช้เธรด | loop p99 / max ms | สะดุด | ping p95 | CPU เซิร์ฟเวอร์ | RSS MB | heap | KB/s ต่อบอท / รวม | มอนในสถานะต่อบอท | ล้มต่อนาทีต่อบอท | เวลา จุดตัวเอง / ล้ม / เดินกลับ / หลง % | นิ่ง | ผล |");
+  console.log("| รอบ | แมพ | ใกล้ | นาที | tick p50 / p95 / max ms | ห้องใช้เธรด | loop p99 / max ms | สะดุด | ping p95 | CPU เซิร์ฟเวอร์ | RSS MB | heap | KB/s ต่อบอท / รวม | มอนในสถานะต่อบอท | ล้มต่อนาทีต่อบอท | เวลา จุดตัวเอง / ล้ม / เดินกลับ / หลง % | นิ่ง | ผล |");
   console.log("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
   for (const r of rows) {
     if (r.error) continue;
@@ -676,7 +721,7 @@ async function main(): Promise<void> {
     const l = r.limits as { fails: string[]; warns: string[] };
     const verdict = l.fails.length ? `🔴 ${l.fails.join("; ")}` : l.warns.length ? `🟡 ${l.warns.join("; ")}` : "🟢";
     console.log(
-      `| ${r.tag} | ${r.map ?? "meadow-01"} | ${r.near ? "on" : "off"} | ${r.minutes} | ${p.tickAvgMs} / ${p.tickP95Ms} / ${p.tickMaxMs} | ${p.threadSharePct}% | ${p.loopP99Ms} / ${p.loopMaxMs} | ${p.stallWindows} | ${p.pingP95Ms} |` +
+      `| ${r.tag} | ${r.map ?? "meadow-01"} | ${r.near ? "on" : "off"} | ${r.minutes} | ${r.measure.tickP50Ms?.median ?? "-"} / ${r.measure.tickP95Ms.median} (${p.tickP95Ms}) / ${p.tickMaxMs} | ${p.threadSharePct}% | ${p.loopP99Ms} / ${p.loopMaxMs} | ${p.stallWindows} | ${p.pingP95Ms} |` +
         ` ${p.serverCpuPct}% | ${p.rssMB} | ${p.heapGrowthPct > 0 ? "+" : ""}${p.heapGrowthPct}% | ${p.kbpsPerBot} / ${p.kbpsTotal} | ${r.view ? `${r.view.monstersMin}–${r.view.monstersMax} (${r.view.monstersMedian})` : "-"} | ${p.deathsPerMinPerBot} | ${placesText(r.spread?.places)} | ${r.stable?.stable ? "นิ่ง" : `ไม่: ${(r.stable?.notes ?? []).join(", ")}`} | ${verdict} |`,
     );
   }
@@ -693,7 +738,9 @@ async function main(): Promise<void> {
             `per run: fresh load-server.mts (FULL, --commit-timing, --max 0, UPCLASS_CHECKPOINT_WORKER as listed) with a throwaway save in --dir-<drive>, deleted after; ` +
             `bots.mts warmup ${opt("warmup", "15 (45 with spread=on)")} s, measure ${minutes} min (rerun ${extend} min when the halves differ > 20%), tail ${opt("tail", "5")} s; ` +
             `town share per step (town=) or ${opt("town", "0.3")}; no map: map switches off; map=<id>: MAP_SWITCHES or the live set, bot level by map (G18.70); ` +
-            `map=farm: field bots round-robin over ${FARM_MAPS.join(" ")}; spread=on: bots walk to their own grid spot first (G18.69); near = load-server --near`,
+            `map=farm: field bots round-robin over ${FARM_MAPS.join(" ")}; map=a+b+c: field bots round-robin over those maps; spread=on: bots walk to their own grid spot first (G18.69); near = load-server --near (+ UPCLASS_NEAR_MONSTERS=1); ` +
+            `auto=on: field bots hunt with the game's AUTO choice (tools/load/auto-bot.mts, G6.89); build=old: server code from --old-root (tools/load/old-build.mts), bots from this code`,
+          ...(plan.some((p) => p.build === "old") ? { oldBuild: JSON.parse(readFileSync(path.join(serverRoot({ build: "old" }), "BUILD.json"), "utf8")) } : {}),
           limits: LIMITS,
           columns: { series: "[loopP50Ms, loopP99Ms, loopMaxMs, gameThreadCheckpoints, killRewardCommits] per 5 s measure window" },
           stopped: stopped || null,
