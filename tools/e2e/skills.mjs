@@ -120,6 +120,12 @@ const INSTRUMENT = `(() => {
   } catch {}
 })()`;
 
+/** ตัวละครใหม่เจอหน้าตั้งชื่อก่อน (แบบ farm-crowd.mjs): ยืนยันชื่อจาก ?name= ทันที ไม่ได้ทดสอบหน้านั้น */
+const AUTO_NAME = `(() => { setInterval(() => { try {
+  const n = globalThis.__upclass?.naming?.(); if (!n || n.flow.phase !== "editing") return;
+  if (n.flow.error === "taken") n.flow.setText(n.flow.text + Math.floor(Math.random() * 10));
+  n.submit(); } catch {} }, 150); })()`;
+
 class Page {
   constructor(ws, label) {
     this.ws = ws;
@@ -200,6 +206,7 @@ async function launch(label) {
   await page.send("Runtime.enable");
   await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
   await page.send("Page.addScriptToEvaluateOnNewDocument", { source: INSTRUMENT });
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: AUTO_NAME });
   return { page, proc, debugPort, exited: new Promise((r) => proc.once("exit", r)) };
 }
 
@@ -216,7 +223,7 @@ async function closeChrome(br) {
 
 const SLOT = String(Date.now()).slice(-6);
 function gameUrl(who, name) {
-  const q = new URLSearchParams({ mute: "1", slot: `sk${who}${SLOT}`, name, port: String(GAME_PORT) });
+  const q = new URLSearchParams({ mute: "1", map: "meadow-01", slot: `sk${who}${SLOT}`, name, port: String(GAME_PORT) });
   return `${CLIENT}/?${q}`;
 }
 
