@@ -68,7 +68,9 @@ test("G18.67 prefetch waits until the page's own pictures are done and the page 
   const r = await prefetchGame(host);
   assert.deepEqual(r, { done: ["/a.js", "/b.js"], skipped: [], paused: 0 });
   assert.ok(asked[0]!.poll >= 9 + QUIET_POLLS, `first file only after ${PREFETCH_QUIET_MS} ms of quiet (asked at poll ${asked[0]!.poll})`);
-  assert.ok(asked[1]!.poll >= asked[0]!.poll + QUIET_POLLS, "one file at a time");
+  // (G18.67 ต่อ) ทีละไฟล์ ต่อกันทันที: เดิมรอเงียบ 1.5 วินาทีใหม่ทุกไฟล์ (เน็ตว่าง) · ไฟล์ปลอมใช้ 2 รอบ
+  assert.ok(asked[1]!.poll >= asked[0]!.poll + 2, "one file at a time");
+  assert.ok(asked[1]!.poll < asked[0]!.poll + QUIET_POLLS, "the next file starts when the first is in, without a new quiet wait");
 });
 
 test("G18.67 prefetch stops the file in flight when the page loads pictures again, and resumes it later", async () => {

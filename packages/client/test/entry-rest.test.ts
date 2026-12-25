@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { coverProgress, REST_QUIET_MS, REST_WAIT_MS, restShare, RestWait } from "../src/logic/entry-rest.ts";
+import { coverProgress, REST_QUIET_MS, restShare, RestWait } from "../src/logic/entry-rest.ts";
 import { MapCoverGate, MAP_COVER_MIN_MS, MAP_COVER_PAINT_MS, mapCoverLimit } from "../src/logic/map-loading.ts";
 import { EntryPictures, questMonsterSheetUrl, talkPictureUrls } from "../src/art/ui/entry-pictures.ts";
 import { STORY_PORTRAITS } from "../src/logic/quest-dialogue.ts";
@@ -29,16 +29,20 @@ test("G9.87 the percentage leaves room for the rest: never 99% and stuck, never 
   assert.ok(coverProgress(1, 0) <= 0.75, "view ready alone is not nearly done");
 });
 
-test("G9.87 the wait ends when everything is in, after 20 s, after 8 s with nothing new, or at the screen's own limit; never starts again", () => {
+test("G9.87 + G9.95 the wait ends when everything is in, after 8 s with nothing new, or at the screen's own limit; never starts again", () => {
   const full = new RestWait();
   assert.equal(full.holds(0, 0.5), true);
   assert.equal(full.holds(100, 1), false);
   assert.equal(full.holds(200, 0.2), false, "released once = released");
 
+  // (G9.95) a slow line that keeps bringing bytes is waited for (the old 20 s cut let the player in with 1.3 MB of the meadow still coming)
   const slow = new RestWait();
   let t = 0;
-  for (; t < REST_WAIT_MS; t += 1000) assert.equal(slow.holds(t, t / 1e6), true, `still arriving at ${t}`);
-  assert.equal(slow.holds(REST_WAIT_MS, 0.9), false);
+  for (; t <= 40_000; t += 1000) assert.equal(slow.holds(t, t / 1e6, 55_000), true, `still arriving at ${t}`);
+  assert.equal(slow.holds(41_000, 1, 55_000), false, "everything in");
+  const slower = new RestWait();
+  for (t = 0; t < 55_000; t += 1000) assert.equal(slower.holds(t, t / 1e6, 55_000), true, `still arriving at ${t}`);
+  assert.equal(slower.holds(55_000, 0.9, 55_000), false, "the screen's own limit still opens it");
 
   const stuck = new RestWait();
   assert.equal(stuck.holds(0, 0.6), true);

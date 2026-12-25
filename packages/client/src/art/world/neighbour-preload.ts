@@ -9,6 +9,10 @@
 //   เดินอยู่ = ไฟล์ที่ยังมาไม่ถึง NEIGHBOUR_CUT_PART ยกเลิก (เน็ตไปที่ของบนทางที่เดิน) แล้วโหลดใหม่ทีหลัง
 // - ย้ายไปแมพอื่น: ไฟล์ของแมพที่ไปถึงโหลดต่อ (จอโหลดต้องใช้) ไฟล์ของแมพอื่นยกเลิก
 // - ไฟล์ที่โหลดพลาดไม่ลองซ้ำในรอบเล่นนี้ (ไปถึงแมพนั้นแล้วตัวโหลดภาพลองเอง)
+// - (G9.95 · หัวหน้าสั่ง) เกมต้องใช้เน็ต (held: ยังไม่มีปิงจริง ปิงสูง หรือกำลังสู้ ดู logic/line-calm.ts): ไม่เริ่มไฟล์ใหม่
+//   กำลังสู้ (cut) = ไฟล์ที่ยังมาไม่ถึง NEIGHBOUR_CUT_PART ยกเลิกแม้ยืนอยู่ (เน็ตไปที่ข้อความของเกม) แล้วโหลดใหม่ทีหลัง
+//   ปิงสูงอย่างเดียว = ไฟล์ที่กำลังโหลดโหลดต่อจนจบ: ปิงสูงส่วนใหญ่มาจากไบต์ของการโหลดล่วงหน้าเอง (คิวของเน็ต)
+//   วัด 25 ธ.ค. 10 Mbit/s คิว 250 ms: ยกเลิกเมื่อปิงสูง = ไบต์ทิ้ง stream-2.png 1.6 MB ยกเลิก 5 ครั้ง โหลดได้ 8 ไฟล์ใน 10 วินาที
 
 /** ดาวน์โหลดพร้อมกันไม่เกินเท่านี้ไฟล์ */
 export const NEIGHBOUR_SLOTS = 2;
@@ -34,6 +38,10 @@ export interface NeighbourDeps {
   busy(): boolean;
   /** ตัวเรากำลังเดิน */
   walking(): boolean;
+  /** (G9.95) เกมต้องใช้เน็ตตอนนี้ (ปิงยังไม่นิ่งหรือสูง กำลังสู้) · ไม่มี = ไม่พัก */
+  held?(): boolean;
+  /** (G9.95) กำลังสู้: ไฟล์ที่ยังมาไม่ถึงครึ่งยกเลิกแม้ยืนอยู่ · ไม่มี = ไม่ยกเลิก (ปิงสูงอย่างเดียว = ไม่เริ่มไฟล์ใหม่เท่านั้น) */
+  cut?(): boolean;
   /** แมพข้างเคียงของแมพนี้ ประตูใกล้ตัวเราก่อน (เรียกเฉพาะตอนจะเริ่มไฟล์) */
   gates(): readonly NeighbourGate[];
   /** รายชื่อไฟล์ของแมพข้างเคียงที่จุดมาถึง (อ่าน manifest ของแมพนั้น) */
@@ -53,6 +61,8 @@ export interface NeighbourStats {
   cut: number;
   running: string[];
   quiet: boolean;
+  /** (G9.95) พักเพราะเกมต้องใช้เน็ต (ปิงหรือกำลังสู้) */
+  held: boolean;
 }
 
 interface Running {
@@ -70,6 +80,7 @@ export class NeighbourPreload {
   private quietSince: number | undefined;
   private cut = 0;
   private stopped = false;
+  private heldNow = false;
 
   constructor(private readonly deps: NeighbourDeps) {}
 
@@ -82,9 +93,10 @@ export class NeighbourPreload {
       this.quietSince = undefined;
     }
     const now = this.deps.now?.() ?? performance.now();
-    if (!here || this.deps.busy()) {
+    this.heldNow = this.deps.held?.() ?? false;
+    if (!here || this.deps.busy() || this.heldNow) {
       this.quietSince = undefined;
-      if (this.deps.walking()) {
+      if ((this.heldNow && this.deps.cut?.()) || this.deps.walking()) {
         for (const [url, r] of this.running) {
           if (r.part >= NEIGHBOUR_CUT_PART) continue;
           this.cancel(url);
@@ -122,6 +134,7 @@ export class NeighbourPreload {
       cut: this.cut,
       running: [...this.running.keys()],
       quiet: this.quietSince !== undefined,
+      held: this.heldNow,
     };
   }
 

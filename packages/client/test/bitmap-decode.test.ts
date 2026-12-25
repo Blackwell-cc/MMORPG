@@ -251,3 +251,31 @@ test("G9.86 bytes of a shared download count on the decoder's byte clock (map-ch
   d.heard();
   assert.equal(d.bytesAt, 42);
 });
+
+// (G9.88 ต่อ 4 · แชมป์ ทีม G 25 ธ.ค. 2026) ไบต์ครบก่อนถอดรหัส: หน้าเกมรู้ว่าไฟล์นี้ไม่ใช้เน็ตแล้ว (ช่องของไฟล์ที่เหลือของแมพใต้จอโหลด)
+test("G9.88 ต่อ 4 the worker says when a file's bytes are all in, before decoding (not for bytes the page sent), and the main-thread path does the same", async () => {
+  const src = readFileSync(new URL("../src/art/world/bitmap-worker.ts", import.meta.url), "utf8");
+  assert.match(
+    src,
+    /const blob = m\.blob \?\? \(await download\([^)]*\)\);\s*(?:\/\/[^\n]*\n\s*)*if \(!m\.blob && !ac\.signal\.aborted\) scope\.postMessage\(\{ id: m\.id, loaded: blob\.size, total: blob\.size \}\);\s*const bitmap = await createImageBitmap\(blob, m\.opts\);/,
+  );
+  const { decodeOnMainThread } = await import("../src/art/world/bitmap-decode.ts");
+  const g = globalThis as { fetch: typeof fetch; createImageBitmap?: unknown };
+  const realFetch = g.fetch;
+  const realCib = g.createImageBitmap;
+  try {
+    const order: string[] = [];
+    // ไม่มี content-length: readCounted อ่านแบบ res.blob() ไม่ส่งความคืบหน้าระหว่างทาง
+    g.fetch = (async () => new Response(new Uint8Array(12), { status: 200 })) as typeof fetch;
+    g.createImageBitmap = async () => {
+      order.push("decode");
+      return fakeBitmap("main");
+    };
+    await decodeOnMainThread("/art/v71/x.png", {}, "low", new AbortController().signal, (l, t) => order.push(`${l}/${t}`));
+    assert.deepEqual(order, ["12/12", "decode"], "บอกไบต์ครบก่อนถอดรหัส แม้ไม่รู้ขนาดล่วงหน้า");
+  } finally {
+    g.fetch = realFetch;
+    if (realCib === undefined) delete g.createImageBitmap;
+    else g.createImageBitmap = realCib;
+  }
+});

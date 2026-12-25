@@ -14,12 +14,14 @@ const flush = async () => {
 type Job = { url: string; signal: AbortSignal; bytes(l: number, t: number): void; ok(): void; fail(): void };
 
 function rig(plans: Record<string, NeighbourFiles | Error>) {
-  const state = { busy: false, walking: false, now: 0, gates: [] as NeighbourGate[] };
+  const state = { busy: false, walking: false, held: false, cut: false, now: 0, gates: [] as NeighbourGate[] };
   const jobs: Job[] = [];
   const asked: string[] = [];
   const pre = new NeighbourPreload({
     busy: () => state.busy,
     walking: () => state.walking,
+    held: () => state.held,
+    cut: () => state.cut,
     gates: () => state.gates,
     files: (g) => {
       asked.push(g.to);
@@ -95,6 +97,60 @@ test("G9.88 neighbours: something the player needs is loading = no new file; sta
   assert.equal(jobs.length, 2, "ว่างแล้วต้องว่างต่อเนื่อง 1 วินาทีก่อน");
   await frames("meadow-01", 2);
   assert.ok(jobs.slice(2).some((j) => j.url === a.url), "ไฟล์ที่ยกเลิกกลับมาโหลดใหม่");
+});
+
+test("G9.95 neighbours: a fight (cut) stops files under half even when standing; a high ping only stops new files (the preload's own bytes fill the line's queue: cutting them threw the bytes away, 1.6 MB stream-2 cut 5 times at 10 Mbit)", async () => {
+  const { state, jobs, live, frames, pre } = rig({ "town-01": TOWN });
+  state.gates = [GATES[0]!];
+  await frames("meadow-01", 3);
+  const [a, b] = live() as [Job, Job];
+  a.bytes(10, 100);
+  state.held = true;
+  await frames("meadow-01", 3);
+  assert.equal(a.signal.aborted, false, "ปิงสูง ยืนอยู่: ไฟล์ที่กำลังโหลดโหลดต่อจนจบ");
+  assert.equal(b.signal.aborted, false);
+  assert.equal(jobs.length, 2, "ปิงสูง: ไม่เริ่มไฟล์ใหม่");
+  state.cut = true;
+  await frames("meadow-01");
+  assert.equal(a.signal.aborted, true, "กำลังสู้: ไม่ถึงครึ่ง = ยกเลิก");
+  assert.equal(pre.stats().cut, 2);
+});
+
+test("G9.95 neighbours: the game needs the line (no calm ping yet, ping high, fighting) = no new file, and files under half in stop even when standing; resume after 1 s calm", async () => {
+  const { state, jobs, live, frames, pre } = rig({ "town-01": TOWN });
+  state.gates = [GATES[0]!];
+  state.held = true;
+  await frames("meadow-01", 3);
+  assert.equal(jobs.length, 0, "ปิงยังไม่นิ่ง = ยังไม่เริ่ม");
+  assert.equal(pre.stats().held, true);
+  state.held = false;
+  await frames("meadow-01", 3);
+  const [a, b] = live() as [Job, Job];
+  assert.ok(a && b, "ปิงนิ่ง 1 วินาที = เริ่ม");
+  b.bytes(70, 100);
+  state.held = true;
+  state.cut = true;
+  await frames("meadow-01");
+  assert.equal(state.walking, false, "ยืนอยู่");
+  assert.equal(a.signal.aborted, true, "ไม่ถึงครึ่ง = ยกเลิก ข้อความของเกมได้เน็ต");
+  assert.equal(b.signal.aborted, false, "เกินครึ่ง = โหลดต่อ");
+  await frames("meadow-01", 3);
+  assert.equal(jobs.length, 2, "ระหว่างพัก ไม่เริ่มไฟล์ใหม่");
+  state.held = false;
+  state.cut = false;
+  pre.tick("meadow-01");
+  assert.equal(jobs.length, 2, "ต้องนิ่งต่อเนื่อง 1 วินาทีก่อน");
+  await frames("meadow-01", 2);
+  assert.ok(jobs.slice(2).some((j) => j.url === a.url), "ไฟล์ที่ยกเลิกกลับมาโหลดใหม่");
+  assert.equal(pre.stats().held, false);
+});
+
+test("G9.95 scene: the preload hold follows the room's ping and fights (own moves and monster moves at us, not the breath heal) every frame", () => {
+  const scene = src("scenes/FieldScene.ts");
+  assert.match(scene, /this\.lineCalm\.ping\(this\.link\.rttMs\(\), this\.link\.rttSampleAt\?\.\(\) \?\? 0\);\s*this\.world\.setLineHeld\?\.\(this\.lineCalm\.held\(now\), this\.lineCalm\.fighting\(now\)\);/);
+  assert.match(scene, /if \(e\.moveId !== NOVICE_BREATH && \(own \|\| \(e\.actorKind === "monster" && e\.targetId === this\.link\.sessionId\)\)\) this\.lineCalm\.fight\(performance\.now\(\)\);/);
+  assert.match(src("art/world/world.ts"), /held: \(\) => this\.lineHeld,\s*cut: \(\) => this\.lineCut,/);
+  assert.match(src("net/connection.ts"), /this\.rtt = ms;\s*this\.rttAt = performance\.now\(\);/);
 });
 
 test("G9.88 neighbours: moving to another map cancels files of other maps but lets the arrived map's files finish; a failed file or map list is not tried again; stop() cancels all", async () => {

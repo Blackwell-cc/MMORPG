@@ -95,7 +95,7 @@ import { markers as rallyMarkers } from "./codex/warrior-v99g/warrior-play-v103/
 import { trainingCapOn, lookBits, type WornGear } from "../../logic/warrior-look.ts";
 import { MarkArt } from "./archer-mark.ts";
 import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
-import { retryYoungleafAtlas, YoungleafView } from "./youngleaf-view.ts";
+import { bakeStats, retryYoungleafAtlas, YoungleafView } from "./youngleaf-view.ts";
 import { splitDamage, YOUNGLEAF_LOOKS, youngleafKey } from "./youngleaf-look.ts";
 import { CENTER, monsterTag, NOVICE_HIT_MAX, NoviceHitSpread, noviceSfx, placeFor, SFX, SFX_GATE, sfxFor, type NoviceBeat, type SfxPlace } from "./sfx-bank.ts";
 import { linePictures, picturesFree as windowPicturesFree, whenPicturesFree, windowPicturesLoading } from "../ui/board-picture.ts";
@@ -272,6 +272,9 @@ export class ArtWorld implements WorldRenderer {
   private props: PropLayer | undefined;
   /** (G9.78) จอโหลดบังแมพอยู่ (ฉากตั้งทุกเฟรม): ภาพแมพโหลดเฉพาะของในจอที่จุดมาถึง */
   private arrivalFocus = false;
+  /** (G9.95) เกมต้องใช้เน็ต (ปิงยังไม่นิ่งหรือสูง กำลังสู้): โหลดแมพข้างเคียงพัก · ฉากตั้งทุกเฟรม (logic/line-calm.ts) */
+  private lineHeld = false;
+  private lineCut = false;
   /** (G9.80 ต่อ) จอโหลดที่ขึ้นอยู่คือจอแรกตอนเข้าเกม (แถบรอบจอรอของในจอครบทุกไฟล์) */
   private arrivalEntry = false;
   /** ระยะยกป้ายชื่อล่าสุด (ไว้ให้ e2e อ่าน) */
@@ -288,6 +291,8 @@ export class ArtWorld implements WorldRenderer {
   private readonly neighbours = new NeighbourPreload({
     busy: () => this.neighbourBusy(),
     walking: () => this.props?.art?.walking ?? false,
+    held: () => this.lineHeld,
+    cut: () => this.lineCut,
     gates: () => this.neighbourGates(),
     files: (g) => {
       const dest = layoutFor(g.to);
@@ -411,6 +416,8 @@ export class ArtWorld implements WorldRenderer {
     (globalThis as { __upclassMapArtOrder?: () => unknown }).__upclassMapArtOrder = () => this.props?.art?.loadOrder();
     // (G9.88 ต่อ 3) อ่านอย่างเดียว: การโหลดแมพข้างเคียงล่วงหน้า (วัดแบบเปิด-ปิดด้วย ?preload=0)
     (globalThis as { __upclassPreload?: () => unknown }).__upclassPreload = () => (NEIGHBOURS_OFF ? { off: true } : this.neighbours.stats());
+    // (G9.92) ภาพอบท่ามอนทุ่ง: สร้าง ใช้ซ้ำ ทิ้ง (tools/e2e/warp-attack-measure.mjs)
+    (globalThis as { __upclassBakes?: () => unknown }).__upclassBakes = bakeStats;
     (globalThis as { __upclassPlates?: () => unknown }).__upclassPlates = () => this.plateLifts;
     // (G15.5) อ่านอย่างเดียว: ระดับจริงของแต่ละกลุ่มเสียง ให้ทดสอบแบบ ?mute=1 ตรวจว่าค่าที่ตั้งถึงทางเสียงโดยไม่ต้องได้ยิน
     (globalThis as { __upclassSound?: () => unknown }).__upclassSound = () => ({
@@ -512,6 +519,12 @@ export class ArtWorld implements WorldRenderer {
     this.arrivalFocus = on;
     this.arrivalEntry = on && entry;
     this.props?.art?.setFocus(on, this.arrivalEntry);
+  }
+
+  /** (G9.95) เกมต้องใช้เน็ตตอนนี้ไหม (ฉากตั้งทุกเฟรม) */
+  setLineHeld(on: boolean, cut = false): void {
+    this.lineHeld = on;
+    this.lineCut = cut;
   }
 
   /** (G9.80 ต่อ 4) ได้ตั๋วย้ายแมพแล้ว ห้องใหม่ยังไม่มา: ภาพของแมพนี้ไม่เริ่มไฟล์ใหม่และยกเลิกไฟล์ที่ค้าง (FieldScene ตั้งทุกเฟรม · แมพใหม่สร้างภาพชุดใหม่) */
