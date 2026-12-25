@@ -14,6 +14,7 @@
 //   เขียน FIELD_ROADS ของทุกแมพในโฟลเดอร์นั้นลงไฟล์เดียว · ภาพตรวจ <แมพ>.png: ที่ลากได้เหลือง เส้นเติมมือฟ้า
 //   ภาพ .webp แปลงเป็น PNG ด้วย ffmpeg ก่อน (ต้องมี ffmpeg ในเครื่อง)
 //   mask.mode "grey" = แบบทุ่งใบอ่อน (ถนนเทา) · "redder" = ดินแดงกว่าหญ้า (r − g ≥ rgMin) · ignore = กรอบ [x0, y0, x1, y1] พิกัดภาพที่ไม่นับ
+//   (รอบ 3) gbMax = ตัดสีเหลืองจัด (หญ้าแห้งสีทองบนดินแดง ผาอัคนี) g − b ไม่เกินค่านี้
 //   (ต้นไม้ใบแดง หลังคา กองฟาง) · maxHalf = ทิ้งเส้นที่ครึ่งความกว้างเกินนี้ (px ภาพ: ก้อนสี ไม่ใช่ถนน)
 //   hand = เส้นที่ภาพจางจนลากเองไม่ได้ ใส่มือเป็นพิกัดภาพ { half, line } · ต้องดูภาพตรวจทุกครั้งที่แก้
 import { spawnSync } from "node:child_process";
@@ -37,7 +38,7 @@ const CLI_OPTIONS = {
 
 /** สีของจุดนี้เป็นถนนไหม ตามค่าของแมพ */
 function roadColour(m) {
-  if (m.mode === "redder") return (r, g, b) => r >= m.rMin && r <= m.rMax && r - g >= m.rgMin && g - b >= (m.gbMin ?? -255);
+  if (m.mode === "redder") return (r, g, b) => r >= m.rMin && r <= m.rMax && r - g >= m.rgMin && g - b >= (m.gbMin ?? -255) && g - b <= (m.gbMax ?? 255);
   return (r, g, b) => r >= m.rMin && r <= m.rMax && Math.max(r, g, b) - Math.min(r, g, b) <= m.spread && Math.abs(g - b) <= m.gb && b >= m.bMin;
 }
 

@@ -110,8 +110,17 @@ export interface PackPlanInput {
    * ไม่เกินขนาดนี้) แล้วจับคู่กลุ่มกับช่องฝูงให้ระยะย้ายรวมน้อยที่สุด ช่องนั้นเป็นฝูงชนิดและเลเวลของจุดเดิมตัวแรก (apartPacks)
    */
   anchorSize?: (key: string) => number;
+  /**
+   * (G6.95 รอบ 3 แมพว่าง) กลุ่มจุดเดิมที่แบ่งไว้แล้ว (แต่ละกลุ่มชนิดเดียวกัน) ใช้แทนการรวมกลุ่มแบบไล่ตามลำดับจุดเดิม · ต้องใส่คู่กับ anchorSize
+   * จุดเดิมของแมพว่างวางห่างกันทั้งแมพ การไล่ตามลำดับเหลือกลุ่มเล็กมากเกินช่อง (ถ้ำผลึก) จนจุดเดิมต้องย้ายข้ามแมพไปอยู่ฝูงชนิดอื่น
+   */
+  seedGroups?: readonly (readonly CrowdSite[])[];
+  /** (G6.95 รอบ 3 แมพว่าง) ค่าเพิ่มตอนจับคู่กลุ่มจุดเดิมชนิด key กับช่อง · got = ที่วางของช่องเท่าจำนวนจุดเดิมในกลุ่ม (เช่น ช่องนอกถิ่นของชนิด) · ไม่ใส่ = 0 */
+  anchorCost?: (key: string, got: readonly Point[]) => number;
   /** เควสล่า: ชนิด key เลเวล min–max ต้องมีอย่างน้อย count ตัว · ไม่พอ = เลื่อนเลเวลกลุ่มชนิดนั้นที่เลเวลใกล้ช่วงที่สุดเข้าช่วง */
   needs?: readonly { key: string; min: number; max: number; count: number }[];
+  /** (G6.95 รอบ 3) รหัสตัวใหม่ลำดับที่ n (เริ่ม 1) · ไม่ใส่ = x1, x2, ... · แมพว่างมีจุดเดิมรหัส x อยู่แล้ว จึงต่อเลขจากตัวสุดท้าย */
+  newId?: (n: number) => string;
 }
 
 /** กลุ่ม 1 กลุ่ม: รหัส ชนิดหลัก เลเวลกลุ่ม จุดกลางของตัวในกลุ่ม และตัวในกลุ่ม (จุดเดิมใช้รหัสเดิม ตัวใหม่ x1, x2, ...) */
@@ -252,7 +261,13 @@ function apartPacks(input: PackPlanInput, spots: readonly Point[], centres: read
   }
   // 2) กลุ่มจุดเดิม → ช่อง
   const groups: { group: CrowdSite[]; size: number; mid: Point }[] = [];
-  if (input.anchorSize) {
+  if (input.anchorSize && input.seedGroups) {
+    for (const group of input.seedGroups) {
+      if (!group.length) continue;
+      const size = Math.max(input.anchorSize(group[0]!.key), group.length);
+      groups.push({ group: [...group], size, mid: { x: group.reduce((t, o) => t + o.x, 0) / group.length, y: group.reduce((t, o) => t + o.y, 0) / group.length } });
+    }
+  } else if (input.anchorSize) {
     const reach = R.anchorReach ?? R.packRadius * 2;
     const left = [...seeds];
     while (left.length) {
@@ -265,22 +280,28 @@ function apartPacks(input: PackPlanInput, spots: readonly Point[], centres: read
     }
   }
   const NO = 1e15;
-  const slotOf = matchMin(groups.length, slots.length, (g, k) => (slots[k]!.got.length >= groups[g]!.group.length ? dist(groups[g]!.mid, slots[k]!.c) ** 2 : NO));
+  const extra = (g: number, k: number) => input.anchorCost?.(groups[g]!.group[0]!.key, slots[k]!.got.slice(0, groups[g]!.group.length)) ?? 0;
+  const slotOf = matchMin(groups.length, slots.length, (g, k) => (slots[k]!.got.length >= groups[g]!.group.length ? dist(groups[g]!.mid, slots[k]!.c) ** 2 + extra(g, k) : NO));
   // 3) ฝูง
   const built: Built[] = [];
   const home = new Map<string, Built>();
   const groupAt = new Map<number, number>();
   slotOf.forEach((k, g) => {
-    if (k >= 0 && dist(groups[g]!.mid, slots[k]!.c) ** 2 < NO) groupAt.set(k, g);
+    if (k >= 0 && slots[k]!.got.length >= groups[g]!.group.length) groupAt.set(k, g);
   });
   let total = 0;
+  // (G6.95 รอบ 2) ถึงเพดาน limit ระหว่างขั้นนี้ได้ (ค่ายกระโจม ป่ารากอำพัน): เผื่อที่ให้กลุ่มจุดเดิมที่ยังไม่ถึงคิวก่อนตั้งฝูงใหม่
+  // (กลุ่มละอย่างน้อย minSize) ไม่อย่างนั้นจุดเดิมที่ช่องถูกข้ามต้องย้ายไปแทนตัวใหม่ไกลและเหลือฝูง 1–2 ตัว · ฝูงใหม่ต้องได้อย่างน้อย minSize
+  const keep = (g: number) => Math.max(minSize, groups[g]!.group.length);
+  let codexLeft = [...groupAt.values()].reduce((t, g) => t + keep(g), 0);
   slots.forEach((slot, k) => {
     if (total >= R.limit) return;
     const g = groupAt.get(k);
     const grp = g === undefined ? undefined : groups[g]!;
+    if (g !== undefined) codexLeft -= keep(g);
     const kind = grp ? { key: grp.group[0]!.key, level: grp.group[0]!.level, size: Math.max(grp.size, grp.group.length) } : input.kind(slot.c);
-    const n = Math.min(kind.size, slot.got.length, R.limit - total);
-    if (n < Math.min(minSize, R.limit - total) && !grp) return;
+    const n = Math.min(kind.size, slot.got.length, R.limit - total - codexLeft);
+    if (n < minSize && !grp) return;
     const members = slot.got.slice(0, n).map((p) => ({ site: undefined, key: kind.key, level: input.levelAt(kind.key, kind.level, p), p }));
     const b: Built = { d: { key: kind.key, level: kind.level, size: members.length, c: slot.c }, members };
     built.push(b);
@@ -314,7 +335,7 @@ function apartPacks(input: PackPlanInput, spots: readonly Point[], centres: read
       if (!best) break;
       got.push(best);
     }
-    if (got.length < Math.min(minSize, R.limit - total)) continue;
+    if (got.length < minSize) continue;
     const kind = input.kind(c);
     const members = got.slice(0, Math.min(kind.size, got.length)).map((p) => ({ site: undefined, key: kind.key, level: input.levelAt(kind.key, kind.level, p), p }));
     built.push({ d: { key: kind.key, level: kind.level, size: members.length, c }, members });
@@ -435,7 +456,7 @@ function finishPacks(input: PackPlanInput, built: Built[], home?: ReadonlyMap<st
     level: b.d.level,
     x: c.x,
     y: c.y,
-    members: b.members.map((m) => ({ id: m.site?.id ?? `x${++n}`, key: m.key, level: m.level, x: m.p.x, y: m.p.y })),
+    members: b.members.map((m) => ({ id: m.site?.id ?? (input.newId ? input.newId(++n) : `x${++n}`), key: m.key, level: m.level, x: m.p.x, y: m.p.y })),
   }));
 }
 

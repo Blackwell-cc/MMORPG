@@ -9,10 +9,11 @@
 import type { CollisionWorld } from "../rules/collision.ts";
 import type { Point } from "../rules/geometry.ts";
 import type { CrowdPlanInput, CrowdRules, CrowdSite } from "./field-crowd.ts";
-import { FARM_BASE_RULES, FARM_CROWD_RESPAWN_MS, FARM_SPOTS_PER_MONSTER, farmSiteDef, habitatPick, type FarmOldSite } from "./farm-crowd.ts";
+import { FARM_BASE_RULES, FARM_CROWD_RESPAWN_MS, FARM_PACK_WANDER, FARM_SPOTS_PER_MONSTER, farmSiteDef, habitatPick, type FarmOldSite } from "./farm-crowd.ts";
 import { MEADOW_LEVEL_PROFILES } from "./meadow-levels.ts";
 import { meadowSiteDef } from "./meadow-crowd.ts";
 import type { MonsterTypeDef } from "./slime.ts";
+import { WILD_PACKS } from "./wild-packs-data.ts";
 
 /** ถิ่นของชนิดหนึ่ง (จุดอ้างอิง ไม่ใช่มอน): ชนิด เลเวลที่ถิ่นนี้ และตำแหน่งบนแมพ */
 export type WildHabitat = FarmOldSite;
@@ -36,6 +37,19 @@ export interface WildCrowdMap {
    */
   paths?: readonly (readonly Point[])[];
   patches?: { every: number; radius: number };
+  /**
+   * (G6.95 รอบ 3) มอนเป็นฝูง (wild-packs-data.ts): sites = ทุกตัวของฝูง · seeds = จุดที่วางไว้ตอน G6.79 (ตัววางฝูงอ่านจากนี้ ทุกตัวอยู่ครบในฝูง
+   * รหัส ชนิด เลเวลเดิม) · มอนทุกตัวเดินเล่นไม่เกิน FARM_PACK_WANDER · ตัววางจุดแบบเดิม (tools/farm-crowd-plan.mts) ไม่ใช้กับแมพนี้แล้ว
+   */
+  packed?: boolean;
+  seeds?: readonly CrowdSite[];
+}
+
+/** (G6.95 รอบ 3) แมพว่างที่จัดฝูง: จุดเดิมเก็บเป็น seeds · ยังไม่มีฝูง (เครื่องมือกำลังคำนวณครั้งแรก) = จุดเดิมตามเดิม */
+function packedWild(mapId: string, base: WildCrowdMap): WildCrowdMap {
+  const packs = WILD_PACKS[mapId];
+  if (!packs) return { ...base, seeds: base.sites };
+  return { ...base, seeds: base.sites, sites: packs.flatMap((p) => p.members), packed: true };
 }
 
 /** เส้นทางที่ลากจากภาพรวมของแมพ (พิกเซลของภาพขนาด imageW × imageH) เป็นพิกัดโลก */
@@ -1844,12 +1858,13 @@ const SHADOW_SITES: readonly CrowdSite[] = [
 
 /** ชุดที่ 1: แมพที่ผู้เล่น Lv 1–20 ใช้ได้ (เพดานเลเวล 20) · ชุดที่ 2: Lv 27–44 (เปิดออนไลน์อยู่แล้ว เหนือเพดานเลเวล) */
 export const WILD_CROWD: Readonly<Record<string, WildCrowdMap>> = {
-  "crystal-cavern-01": {
+  // (G6.95 รอบ 3) จัดฝูงแล้ว: จุดเดิม 103 จุดเป็น seeds (หนากว่าป่าโพรงไม้อยู่แล้ว จึงไม่เพิ่มตัว)
+  "crystal-cavern-01": packedWild("crystal-cavern-01", {
     band: [8, 10], entrance: "meadow-pass", low: { x: 914, y: 1581 },
     rules: { ...FARM_BASE_RULES, edge: { top: 400, bottom: 480, side: 380 } },
     spotsPerMonster: 42,
     habitats: CRYSTAL_HABITATS, sites: CRYSTAL_SITES,
-  },
+  }),
   "pollen-bells-01": {
     band: [8, 12], entrance: "stair-return", low: { x: 500, y: 1746 },
     rules: { ...FARM_BASE_RULES, edge: { top: 330, bottom: 330, side: 380 } },
@@ -1893,42 +1908,47 @@ export const WILD_CROWD: Readonly<Record<string, WildCrowdMap>> = {
     habitats: WILDWOOD_HABITATS, sites: WILDWOOD_SITES,
     paths: WILDWOOD_PATHS, patches: { every: 1100, radius: 330 },
   },
-  "thunder-plateau-01": {
+  // (G6.95 รอบ 3) จัดฝูงแล้ว: จุดเดิม 106 จุดเป็น seeds
+  "thunder-plateau-01": packedWild("thunder-plateau-01", {
     band: [27, 32], entrance: "tower-pass", low: { x: 3568, y: 584 },
     rules: { ...FARM_BASE_RULES, edge: { top: 300, bottom: 330, side: 330 } },
     spotsPerMonster: 86,
     habitats: THUNDER_HABITATS, sites: THUNDER_SITES,
-  },
-  "embercliff-flats-01": {
+  }),
+  // (G6.95 รอบ 3) จัดฝูงแล้ว: จุดเดิม 98 จุดเป็น seeds
+  "embercliff-flats-01": packedWild("embercliff-flats-01", {
     band: [30, 35], entrance: "thunder-east", low: { x: 6913, y: 2070 },
     rules: { ...FARM_BASE_RULES, edge: { top: 330, bottom: 380, side: 380 } },
     spotsPerMonster: 91,
     habitats: EMBER_HABITATS, sites: EMBER_SITES,
-  },
-  "ironwhorl-quarry-01": {
+  }),
+  // (G6.95 รอบ 3) จัดฝูงแล้ว: จุดเดิม 105 จุดเป็น seeds
+  "ironwhorl-quarry-01": packedWild("ironwhorl-quarry-01", {
     band: [32, 37], entrance: "storm-road", low: { x: 1900, y: 1100 },
     rules: { ...FARM_BASE_RULES, edge: { top: 330, bottom: 380, side: 380 } },
     spotsPerMonster: 85,
     habitats: IRON_HABITATS, sites: IRON_SITES,
-  },
-  "spirit-wreck-01": {
+  }),
+  // (G6.95 รอบ 3) จัดฝูงแล้ว: จุดเดิม 102 จุดเป็น seeds
+  "spirit-wreck-01": packedWild("spirit-wreck-01", {
     band: [34, 39], entrance: "ore-road", low: { x: 1500, y: 1000 },
     rules: { ...FARM_BASE_RULES, edge: { top: 380, bottom: 420, side: 420 } },
     spotsPerMonster: 86,
     habitats: SPIRIT_HABITATS, sites: SPIRIT_SITES,
-  },
+  }),
   "frostglass-basin-01": {
     band: [36, 41], entrance: "seabed-lamps", low: { x: 792, y: 2432 },
     rules: { ...FARM_BASE_RULES, edge: { top: 330, bottom: 380, side: 380 } },
     spotsPerMonster: 72,
     habitats: FROST_HABITATS, sites: FROST_SITES,
   },
-  "shadowveil-pavilion-01": {
+  // (G6.95 รอบ 3) จัดฝูงแล้ว: จุดเดิม 101 จุดเป็น seeds
+  "shadowveil-pavilion-01": packedWild("shadowveil-pavilion-01", {
     band: [39, 44], entrance: "frost-south", low: { x: 4630, y: 4403 },
     rules: { ...FARM_BASE_RULES, edge: { top: 400, bottom: 560, side: 420 } },
     spotsPerMonster: 85,
     habitats: SHADOW_HABITATS, sites: SHADOW_SITES,
-  },
+  }),
 };
 
 /** ข้อมูลเข้าตัววาง: ไม่มีจุดเดิม · จำนวนตามที่วางได้ต่อช่อง · ชนิดและเลเวลจากถิ่นที่ตั้งเอง (habitatPick เดียวกับแมพฟาร์ม) */
@@ -1950,7 +1970,9 @@ export function wildCrowdPlans(mapId: string): { id: string; def: MonsterTypeDef
   const map = WILD_CROWD[mapId];
   if (!map) return [];
   return map.sites.map((site) => {
-    const def = wildSiteDef(site, FARM_CROWD_RESPAWN_MS);
+    const base = wildSiteDef(site, FARM_CROWD_RESPAWN_MS);
+    // (G6.95 รอบ 3) แมพที่จัดฝูงแล้วเดินเล่นไม่เกิน FARM_PACK_WANDER (ฝูงไม่แตก) · ค่าอื่นเท่าเดิม
+    const def = map.packed ? { ...base, wanderRadius: Math.min(base.wanderRadius, FARM_PACK_WANDER) } : base;
     return { id: `${def.typeId}-${site.id}`, def, home: { x: site.x, y: site.y } };
   });
 }

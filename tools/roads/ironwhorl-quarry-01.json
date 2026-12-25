@@ -1,0 +1,11 @@
+{
+  "image": "packages/client/public/art/v71/map/ironwhorl-quarry-01.webp",
+  "world": [7584, 4266],
+  "mask": { "mode": "redder", "rMin": 180, "rMax": 235, "rgMin": 47, "gbMin": 42, "gbMax": 75 },
+  "keep": 2500,
+  "ignore": [[985, 225, 1040, 250]],
+  "hand": [
+    { "half": 5, "line": [[1550, 328], [1565, 348], [1580, 370]] },
+    { "half": 5, "line": [[1645, 530], [1620, 540], [1595, 548]] }
+  ]
+}

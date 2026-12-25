@@ -189,3 +189,9 @@ test("cart: a checked card clicked again leaves the cart, a buy line of qty 1 in
   c = remove(addAll(new Map(), s2), s2.key);
   assert.equal(c.size, 0);
 });
+
+test("G7.119 ตั๋วคืนวิชา (ticket.) เป็นของใช้ในตะกร้าร้าน ไม่ใช่วัตถุดิบ", () => {
+  assert.equal(categoryOf(ITEM.skillResetTicket), "use");
+  assert.equal(categoryOf("ticket.anything-later"), "use");
+  assert.equal(categoryOf("tickets.skill-reset"), "material");
+});

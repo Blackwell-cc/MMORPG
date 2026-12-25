@@ -66,6 +66,12 @@ export interface PackSense {
   crowded?(sessionId: string): boolean;
 }
 
+/** (G6.96) ผลัดกันตีผู้เล่นเลเวลต่ำ (./monster-pack.ts turnSenseFor) · มอนที่ไม่มีค่านี้ตีได้ทุกเมื่อ */
+export interface TurnSense {
+  /** ถึงตาตีคนนี้ (ผู้เล่นเลเวล level) แล้วหรือยัง */
+  mayStrike(me: MonsterBrain, sessionId: string, level: number, now: number): boolean;
+}
+
 export interface PendingAttack {
   actionId: string;
   landed?: boolean;
@@ -108,6 +114,14 @@ export class MonsterBrain {
   spawnClear: ((p: Point) => boolean) | undefined = undefined;
   /** (G6.93) ห้องตั้งให้เฉพาะแมพที่มีกติกาฝูง */
   pack: PackSense | undefined = undefined;
+  /** (G6.96) ห้องตั้งให้เฉพาะแมพที่มีตารางผลัดกันตี */
+  turns: TurnSense | undefined = undefined;
+  /** (G6.96) ตาตีที่ถืออยู่: ผู้เล่นและเวลาที่คูลดาวน์ของท่าล่าสุดหมด */
+  private turnFor: string | null = null;
+  private turnUntil = 0;
+  /** (G6.96) ยืนรอตาตีคนนี้ตั้งแต่เวลานี้ */
+  private waitFor: string | null = null;
+  private waitSince = 0;
   /** (G6.93) การต่อสู้นี้เรียกเพื่อนไปแล้ว หรือตัวนี้เองมาเพราะเพื่อนเรียก: ไม่เรียก (ต่อ) อีก */
   private packCalled = false;
   /** (G6.93) มาช่วยรุมคนนี้ */
@@ -227,6 +241,8 @@ export class MonsterBrain {
   stun(until: number) {
     this.offBalanceUntil = 0;
     this.attack = null;
+    // (G6.96) สตันอยู่ไม่กันที่ในแถวรอตา · ฟื้นแล้วต่อท้ายแถว
+    this.waitFor = null;
     this.returnDive=false;
     this.charge = null;
     this.wanderTo = null;
@@ -337,6 +353,8 @@ export class MonsterBrain {
     this.state.facing = 0;
     this.setMode("idle");
     this.damageBy.clear();
+    this.waitFor = null;
+    this.turnFor = null;
     this.targetSession = null;
     this.attack = null;
     this.returnDive=false;
@@ -400,6 +418,16 @@ export class MonsterBrain {
     return true;
   }
 
+  /** (G6.96) กำลังง้างท่าใส่คนนี้ หรือคูลดาวน์ของท่าที่ตีคนนี้ยังไม่หมด */
+  holdsTurn(sessionId: string, now: number): boolean {
+    return this.attack?.targetSession === sessionId || (this.turnFor === sessionId && now < this.turnUntil);
+  }
+
+  /** (G6.96) เวลาที่เริ่มยืนรอตาตีคนนี้ · undefined = ไม่ได้รอ */
+  waitingFor(sessionId: string): number | undefined {
+    return this.waitFor === sessionId ? this.waitSince : undefined;
+  }
+
   /** (G6.93) ตอนนี้กำลังช่วยรุมคนนี้อยู่ */
   helpingAgainst(sessionId: string): boolean {
     return this.alive && this.helping === sessionId && this.targetSession === sessionId;
@@ -419,6 +447,8 @@ export class MonsterBrain {
     this.returnDive=false;
     this.charge = null;
     this.targetSession = null;
+    this.waitFor = null;
+    this.turnFor = null;
     this.wanderTo = null;
     this.push = { x: 0, y: 0 };
     this.respawnAt = now + this.def.respawnMs;
@@ -550,7 +580,12 @@ export class MonsterBrain {
       }
       const d = distance(this.state, p);
       this.state.facing = angleTo(this.state, p);
-      if (d <= next.triggerRange && now >= this.attackReadyAt) {
+      const ready = d <= next.triggerRange && now >= this.attackReadyAt;
+      // (G6.96) ผู้เล่นเลเวลต่ำ: ตาตีเต็มแล้วยืนรอใกล้ ๆ (ไล่ต่อด้านล่าง ไม่ตี) · ได้ตาแล้วเลิกรอ
+      const waiting = ready && !!this.turns && !this.turns.mayStrike(this, sessionId, p.level, now);
+      if (!waiting) this.waitFor = null;
+      else if (this.waitFor !== sessionId) { this.waitFor = sessionId; this.waitSince = now; }
+      if (ready && !waiting) {
         // (G6.91) ตีสวนนอกเขต leash ได้ 1 ท่าต่อการโดนตี 1 ครั้ง แล้วเดินกลับต่อ (ยืนล่อเฉยๆ ลากต่อไม่ได้)
         if (this.holdGround) this.returning = true;
         this.startAttack(host, next, sessionId);
@@ -688,6 +723,8 @@ export class MonsterBrain {
     }
     this.attack = attack;
     this.attackCount += 1;
+    this.turnFor = targetSession;
+    this.turnUntil = now + move.cooldownMs;
     this.wanderTo = null;
     this.setMode("windup");
     const event: ActionEvent = {

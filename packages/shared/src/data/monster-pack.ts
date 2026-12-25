@@ -37,6 +37,31 @@ export const PACK_HAVEN = {
   arriveRadius: 150,
 } as const;
 
+/**
+ * (G6.96 ทีม H 25 ธ.ค.) ผลัดกันตีผู้เล่นเลเวลต่ำ: มอนที่ตีผู้เล่นคนเดียวกันได้พร้อมกันไม่เกิน turns ตัว (รวมตัวที่โดนเราตี)
+ * - หนึ่งตาเริ่มตอนง้างท่า จบเมื่อคูลดาวน์ของท่านั้นหมด · ตัวอื่นยืนรอใกล้ ๆ ไม่ตี ได้ตาตามลำดับที่มารอ
+ * - ใช้กับผู้เล่นเลเวลไม่เกิน upToLevel ของแถวแรกที่เข้า · เลเวลสูงกว่าทุกแถว = ไม่จำกัด · แมพที่ไม่มีในตาราง = ไม่จำกัด
+ * - ดาเมจของเราไม่เปลี่ยน (ท่าและตีปกติยังโดนทุกตัวใกล้ ๆ) โล่และ HP ลดพร้อมกันตามเดิม
+ */
+export interface AttackTurnBand {
+  upToLevel: number;
+  turns: number;
+}
+
+// วัด 25 ธ.ค. (tools/farm-fair-sim.mts --load starter --fight slash|basic --potions none|bag --revive) Novice ของตั้งต้นยืนกลางฝูงจริง:
+// ไม่จำกัด: Lv 1 ฟันฉับใส่ฝูงสไลม์ Lv 2–4 ข้างประตูเมือง ไม่กดยา ตาย 2 ใน 6 รอบ (ล้มที่ 7.6–7.7 วินาที) ที่เหลือ HP ต่ำสุด 14–61%
+// Lv 1 ตีได้ 2 ตัว: ไม่ตาย แต่ต่ำสุด 6–49% · 1 ตัว: ไม่ตาย ต่ำสุด 49–69% ล้างฝูงใน 8–11 วินาที · Lv 1 อยู่แค่ 2–3 ตัวแรก (60 EXP)
+// Lv 2–3 ตีได้ 2 ตัว และ Lv 4–6 ตีได้ 3 ตัว: ไม่ตายเลยทั้งแบบไม่กดยาและกดยาตั้งต้น (เดิม Lv 4 ไม่กดยาตาย 1 ครั้งใน 3 นาที)
+// Lv 6 ที่ไม่ลงแต้มเลยยังแพ้ฝูงกระต่ายหน่อ 6 ตัวทุกค่า (ตาเดียวถึงสองตัวก็ตาย) · ลงแต้มและเรียนสกิลแล้วชนะทุกค่า ต่ำสุด 67–94%
+export const ATTACK_TURNS_BY_MAP: Readonly<Record<string, readonly AttackTurnBand[]>> = {
+  "meadow-01": [{ upToLevel: 1, turns: 1 }, { upToLevel: 3, turns: 2 }, { upToLevel: 6, turns: 3 }],
+};
+
+/** ตาที่มอนตีผู้เล่นเลเวลนี้ได้พร้อมกัน · 0 = ไม่จำกัด */
+export function attackTurnsAt(bands: readonly AttackTurnBand[] | null | undefined, level: number): number {
+  return bands?.find((b) => level <= b.upToLevel)?.turns ?? 0;
+}
+
 export function packRuleFor(mapId: string): MonsterPackRule | null {
   const own = PACK_BY_MAP[mapId];
   return own === null ? null : { ...PACK_DEFAULT, ...own };

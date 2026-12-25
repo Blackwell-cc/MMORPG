@@ -107,8 +107,8 @@ import { performWarp } from "../world/warp.ts";
 import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMost } from "../world/presence.ts";
 import { recordArrival, sendQuestSnapshot } from "../world/world-services.ts";
 import { loadLastSpot, SpotKeeper, standAt } from "../world/last-spot.ts";
-import { packRuleFor } from "@upclass/shared/data/monster-pack.ts";
-import { packSenseFor } from "./monster-pack.ts";
+import { ATTACK_TURNS_BY_MAP, packRuleFor } from "@upclass/shared/data/monster-pack.ts";
+import { packSenseFor, turnSenseFor } from "./monster-pack.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { answerRevive, backWhileDown, DeathSeat, fallDown, isSafe, leaveWhileDown, refuseRevive, waitDown, type DeathHost, type ReviveDecision } from "./death.ts";
 import { tutorialFact } from "../tutorial/room-tutorial.ts";
@@ -479,6 +479,12 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (packRule) {
       const pack = packSenseFor(packRule, linkLayoutFor(this.fieldLayout.id) ?? this.fieldLayout, this.cfg.collision, () => this.monsterBrains.values());
       for (const m of this.monsterBrains.values()) m.pack = pack;
+    }
+    // (G6.96) ผลัดกันตีผู้เล่นเลเวลต่ำ (ทุ่งใบอ่อน)
+    const turnBands = this.cfg.attackTurns === undefined ? ATTACK_TURNS_BY_MAP[this.fieldLayout.id] : this.cfg.attackTurns;
+    if (turnBands?.length) {
+      const turns = turnSenseFor(turnBands, () => this.monsterBrains.values());
+      for (const m of this.monsterBrains.values()) m.turns = turns;
     }
     if (!this.cfg.manualClock) this.setFixedTimestep((ctx) => this.step(ctx.dtMs), 1000 / SERVER_TICK_MS);
     // (G11.2) รับข้อความ C2S.party* และลงทะเบียนห้องกับบริการปาร์ตี้ · มานาอยู่ใน GrowthSeat
