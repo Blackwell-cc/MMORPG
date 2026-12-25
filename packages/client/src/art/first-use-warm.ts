@@ -59,7 +59,7 @@ export function firstUseJobs(plan: FirstUsePlan): WarmJob<WarmStage>[] {
   const types = warmMonsterTypes(plan.monsterTypes).filter((t) => MONSTER_TYPES[t]);
   const jobs: WarmJob<WarmStage>[] = [...classJobs(img, cls, calm, types[0] ?? "slime.leaf"), ...combatJobs(img, calm, types.length > 0)];
   for (const t of types) jobs.push(...monsterJobs(img, t, calm));
-  jobs.push(alignedFillJob());
+  jobs.push(alignedFillJob(), ovalGradientJob(), ...filteredImageJobs());
   return jobs;
 }
 
@@ -68,6 +68,103 @@ export function firstUseJobs(plan: FirstUsePlan): WarmJob<WarmStage>[] {
  * แสงกลม (halo = fillRect ไล่สีวงกลม) ของสกิลจะตกพอดีพิกเซลหรือไม่ขึ้นกับตำแหน่งตัวละครบนจอ เช่น B ค้าง 107 ms
  * ในรอบหนึ่งแต่อีกรอบไม่ค้าง · ไล่สีวงกลม/เส้นตรง 2–5 สี ทึบและจาง ผสมปกติและ lighter ภาพ ภาพที่มี filter และตัวอักษรไล่สี
  */
+/**
+ * (G18.80 รอบ 3) วงรี/วงกลมเล็กไล่สีวงกลมหลายสี (> 4 สี) จาง ในรอบวาดที่ลบขอบแบบ MSAA x4: trace brand ครั้งแรก 55 ms
+ * = AnalyticRRect + RadialGradient8 + AlphaOnly ใน RP (x4->1) ที่ยังไม่มีใครวาด · เส้นทางใหญ่ก่อนให้รอบวาดเป็น x4 (งาน :plain ล้างจอเริ่มรอบใหม่)
+ */
+export function ovalGradientJob(): WarmJob<WarmStage> {
+  return job("align:ovals", (st) => {
+    const c = st.ctx;
+    c.beginPath();
+    c.moveTo(-140, -10);
+    c.bezierCurveTo(-120, -120, 120, -120, 140, -10);
+    c.closePath();
+    c.fillStyle = "#33445501";
+    c.fill();
+    let x = -120;
+    for (const n of [2, 5, 8]) {
+      for (const shape of ["ellipse", "round"] as const) {
+        const g = c.createRadialGradient(x + 10, 30, 0, x + 10, 30, 12);
+        for (let i = 0; i < n; i++) g.addColorStop(i / (n - 1), i % 2 ? "#ffd27a90" : "#7fd0ff00");
+        c.fillStyle = g;
+        for (const alpha of [1, 0.6]) {
+          for (const op of ["source-over", "lighter"] as const) {
+            c.globalAlpha = alpha;
+            c.globalCompositeOperation = op;
+            c.beginPath();
+            if (shape === "ellipse") c.ellipse(x + 10, 30, 10, 6, 0, 0, Math.PI * 2);
+            else c.roundRect(x, 22, 20, 16, 6);
+            c.fill();
+          }
+        }
+        x += 24;
+      }
+    }
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = "source-over";
+  });
+}
+
+/** filter ที่โลกใช้กับภาพ (ตัวเราเจ็บ ตัวตาย มอนโดนตีสีขาว ภาพมืด/สว่าง) · ไล่ตาม world.ts slime.ts youngleaf-view.ts archer/mage-art */
+export const WORLD_IMAGE_FILTERS = [
+  "brightness(1.56)",
+  "sepia(0.3) saturate(1.6) hue-rotate(329deg)",
+  "grayscale(0.5)",
+  "grayscale(1)",
+  "brightness(0) invert(1)",
+  "brightness(0.49)",
+  "brightness(1.45)",
+  "saturate(65%) brightness(95%)",
+] as const;
+
+/**
+ * (G18.80 รอบ 3) ภาพที่ตกพอดีพิกเซลผ่าน filter สี (CoverBounds NonAAFill + Matrix/Table/ColorFilter ซ้อน): trace Y ครั้งแรก 43–59 ms
+ * ทั้งรอบวาด x1 (ไม่มีเส้นทาง) และ x4 (มีเส้นทางใหญ่ก่อน) · ทึบ/จาง · มี/ไม่มีกรอบตัด · ย่อขยาย 1 และ 2 เท่า
+ */
+export function filteredImageJobs(): WarmJob<WarmStage>[] {
+  const run = (msaa: boolean) => (st: WarmStage) => {
+    const c = st.ctx;
+    const doc = typeof document !== "undefined" ? document : undefined;
+    const pic = doc?.createElement("canvas");
+    if (!pic) return;
+    pic.width = pic.height = 8;
+    const p = pic.getContext("2d");
+    if (p) { p.fillStyle = "#c86"; p.fillRect(0, 0, 8, 8); }
+    if (msaa) {
+      c.beginPath();
+      c.moveTo(-140, 60);
+      c.bezierCurveTo(-120, 160, 120, 160, 140, 60);
+      c.closePath();
+      c.fillStyle = "#33445501";
+      c.fill();
+    }
+    for (const [k, y] of [[1, 70], [2, 40]] as const) {
+      c.save();
+      c.setTransform(k, 0, 0, k, 0, 0);
+      let x = 4;
+      for (const filter of WORLD_IMAGE_FILTERS) {
+        for (const alpha of [1, 0.5]) {
+          for (const clip of [false, true]) {
+            c.save();
+            if (clip) {
+              c.beginPath();
+              c.rect(x, y, 6, 6);
+              c.clip();
+            }
+            c.filter = filter;
+            c.globalAlpha = alpha;
+            c.drawImage(pic, x, y);
+            c.restore();
+            x += 10;
+          }
+        }
+      }
+      c.restore();
+    }
+  };
+  return [job("align:filters", run(false)), job("align:filters-msaa", run(true))];
+}
+
 export function alignedFillJob(): WarmJob<WarmStage> {
   return job("align:fills", (st) => {
     const c = st.ctx;

@@ -35,7 +35,7 @@ class StubImage {
   }
 }
 (globalThis as { Image?: unknown }).Image ??= StubImage;
-const { DROP_SCALE, firstUseJobs, runPlain, splitPass, warmMonsterView, withPlainPass } = await import("../src/art/first-use-warm.ts");
+const { DROP_SCALE, firstUseJobs, runPlain, splitPass, warmMonsterView, withPlainPass, ovalGradientJob, filteredImageJobs, WORLD_IMAGE_FILTERS } = await import("../src/art/first-use-warm.ts");
 const { MAGE_WARM_SPELLS } = await import("../src/art/class-warm.ts");
 
 const src = (p: string): string => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
@@ -466,6 +466,18 @@ test("ตัวขับเตรียมทุกงานที่วาง�
   assert.ok(keys.includes("archer:pierce") && keys.includes("archer:pierce-mid") && keys.includes("archer:pierce-near"));
   assert.ok(!keys.some((k) => k.endsWith(":plain")), "joined ไม่มีคู่แยก");
   for (const cls of ["archer", "warrior", "mage", "novice", undefined] as const) assert.ok(firstUseJobs({ img: fakeImages(), cls, monsterTypes: [], calm: false }).some((j) => j.key === "align:fills"), `สี่เหลี่ยมพอดีพิกเซล: ${cls}`);
+  // (G18.80 รอบ 3) brand: วงรีไล่สีหลายสีจาง · Y: ภาพพอดีพิกเซลผ่าน filter สี (รอบวาด x1 และ x4)
+  for (const cls of ["archer", "warrior", "mage", "novice", undefined] as const) {
+    const ks = firstUseJobs({ img: fakeImages(), cls, monsterTypes: [], calm: false }).map((j) => j.key);
+    for (const k of ["align:ovals", "align:filters", "align:filters-msaa"]) assert.ok(ks.includes(k), `${String(cls)} ${k}`);
+  }
+  for (const f of ["brightness(1.56)", "grayscale(1)", "brightness(0) invert(1)"]) assert.ok((WORLD_IMAGE_FILTERS as readonly string[]).includes(f), f);
+  for (const j of [ovalGradientJob(), ...filteredImageJobs()]) {
+    const c = fakeCtx();
+    j.run({ ctx: c.ctx, now: 1 });
+    assert.equal(c.ctx.globalAlpha, 1, `${j.key} คืนค่าความจาง`);
+    if (j.key === "align:ovals") assert.ok(c.calls.length > 10, j.key); // ภาพผ่าน filter ต้องมี document (ไม่มีใน node: ข้าม ไม่พัง)
+  }
   const archer = withPlainPass(firstUseJobs({ img: fakeImages(), cls: "archer", monsterTypes: ["slime.leaf"], calm: false })).map((j) => j.key);
   assert.ok(archer.includes("archer:pierce") && archer.includes("archer:pierce:plain"));
   for (const k of ["archer:pierce-mid", "archer:pierce-near"]) assert.ok(archer.includes(k) && archer.includes(`${k}:plain`), k);
