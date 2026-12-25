@@ -90,6 +90,7 @@ import { lookItems } from "./character-look.ts";
 import { arrivalShare } from "../../logic/loading.ts";
 
 import { IMPACT_GRACE_S, isNoviceStrike, strikeOf, type StrikeRun } from "./warrior-strikes.ts";
+import { hitCast, hitLook, type HitCast } from "./hit-cast.ts";
 import { markers as rallyMarkers } from "./codex/warrior-v99g/warrior-play-v103/effects.mjs";
 import { trainingCapOn, lookBits, type WornGear } from "../../logic/warrior-look.ts";
 import { MarkArt } from "./archer-mark.ts";
@@ -367,7 +368,7 @@ export class ArtWorld implements WorldRenderer {
   private readonly offSound: Array<() => void> = [];
   private lastImpactSound = -20;
   /** (G5.87) เสียงโดนของฟันฉับครั้งล่าสุดของตัวเรา (ไม่เกิน 3 เสียงต่อการฟัน) */
-  private noviceSlash = { id: -1, spread: new NoviceHitSpread("slash") };
+  private noviceSlash: { id: string | number; spread: NoviceHitSpread } = { id: -1, spread: new NoviceHitSpread("slash") };
   /** (G5.87) เสียงชนของโล่ผลักแต่ละครั้ง (ทุกคนที่ได้ยิน) · ตั้งตอนเสียงชนหรือไม่โดนเล่นแล้ว */
   private readonly novicePush = new WeakMap<StrikeRun, NoviceHitSpread>();
   /** (G5.19) มอนที่ถูกคำรามเรียก → เวลาวาดที่เห็นครั้งแรก (เครื่องหมายเหนือหัวค่อย ๆ ขึ้น) */
@@ -966,14 +967,18 @@ export class ArtWorld implements WorldRenderer {
       return;
     }
     const attacker = spec.attackerId ? this.players.get(spec.attackerId) : undefined;
+    // (G5.89) ผลโดนเป็นของท่าที่ทำให้โดนจริง (spec.moveId จาก HitEvent.actionId) ไม่ใช่ท่าที่ผู้โจมตีทำอยู่ตอนนี้ (hit-cast.ts)
+    // ประกาย แบบเลข แรงสะดุ้ง จอสั่น เสียงโดน และจุดโดนของสกิล ตามท่านั้น · ภาพค้างตอนโดนเฉพาะท่าที่เล่นอยู่
+    const cast = attacker ? hitCast(attacker, spec.moveId, now) : undefined;
+    const look = cast ? hitLook(cast, attacker!.novice, spec.critical) : undefined;
     // (G5.19) สกิล R T G B Y: จุดแสงตอนโดนของท่า ใช้ประกายตีปกติ (ไม่ใช้คลื่นดาบกวาด)
-    const run = attacker ? this.liveStrike(attacker, now) : undefined;
+    const run = cast?.run;
     if (run && spec.targetId) this.strikeHit(attacker!, run, spec, now);
     // (V108) โดนตีระหว่างบัฟตั้งโล่: วงเวทสว่างชั่วครู่ (ไม่มีบัฟ = ไม่มีภาพ)
     if (spec.targetKind === "player" && spec.targetId) this.players.get(spec.targetId)?.rig.struck(now);
-    const kind = attacker?.action?.kind === "skill" && !run ? "sweep" : "basic";
+    const kind = cast?.kind ?? "basic";
     // (G5.85) สกิลของมือใหม่: ดาวครีมกับใบไม้ (drawNoviceHits) แทนประกายไฟของดาบกวาด · เสียงและแรงสั่นคงเดิม
-    const leaf = !!attacker?.novice && attacker.action?.kind === "skill";
+    const leaf = look?.effect === "leaf";
     if (spec.targetKind === "monster") {
       const m = spec.targetId ? this.monsters.get(spec.targetId) : undefined;
       const x = m ? m.x : toDemo(spec.at.x);
@@ -981,7 +986,7 @@ export class ArtWorld implements WorldRenderer {
       if (spec.burstHit) this.burst.contact(x,y,now);
       if (spec.ember) this.ember.ignite(spec.ember.actionId, spec.ember.percent, !!attacker?.isSelf, x, y, now);
       const angle = attacker ? Math.atan2(y - attacker.y, x - attacker.x) : 0;
-      m?.hit(now, kind === "sweep" ? 1 : spec.critical ? 0.75 : 0.53, angle, spec.killed === true);
+      m?.hit(now, look?.reaction ?? (spec.critical ? 0.75 : 0.53), angle, spec.killed === true);
       // (G6.10) โล่แตก/สตันจาก HitEvent: ภาพแตกเล่นครั้งเดียวตอนนี้ · กลับเข้าฉากกลางสตันอ่านจากสถานะห้อง ไม่เล่นซ้ำ
       m?.serverHit(now, {
         ...(spec.killed ? { killed: true } : {}),
@@ -1045,22 +1050,22 @@ export class ArtWorld implements WorldRenderer {
       if (this.bonusTags.length > 24) this.bonusTags.shift();
       // ภาพค้างชั่วครู่ตอนท่าโดนครั้งแรก ใช้เวลา hitStopMs จากตารางท่า (ภาพเท่านั้น)
       const a = attacker?.action;
-      if (a && !a.hitStopped) {
+      if (a && !a.hitStopped && cast?.current) {
         a.hitStopped = true;
         a.holdAt = poseTime(a, now);
         a.holdUntil = now + (a.move.beats[0]?.hitStopMs ?? 30) / 1000;
       }
       if (attacker?.isSelf) {
         // (G5.87) สกิลมือใหม่ชุดใหม่: เสียงโดนของมือใหม่เอง · อาชีพอื่นและชุด "now" = กฎ 47ms เดิม
-        if (this.noviceHitSound(attacker, run, now, m)) this.lastImpactSound = now;
+        if (this.noviceHitSound(attacker, cast!, spec.actionId, now, m)) this.lastImpactSound = now;
         else if (now - this.lastImpactSound > (this.archer.has(attacker.id) ? .14 : .047)) {
-          this.cue(kind === "sweep" ? "sweepHit" : "basicHit", attacker.action?.combo ?? 0, spec.critical, m ? monsterTag(m.typeId) : "", m);
+          this.cue(look!.sound, attacker.action?.combo ?? 0, spec.critical, m ? monsterTag(m.typeId) : "", m);
           this.lastImpactSound = now;
         }
         // (G16.33) โล่มอนแตก: เสียงของแข็งแตกซ้อนบนเสียงโดน
         if (spec.broke) this.cue("guardBreak", 0, false, m ? monsterTag(m.typeId) : "", m);
         this.shakeAt = now;
-        this.shakeStrength = kind === "sweep" ? 3.2 : spec.critical ? 2.4 : 1.55;
+        this.shakeStrength = look!.shake;
       }
     } else {
       const p = spec.targetId ? this.players.get(spec.targetId) : undefined;
@@ -1211,14 +1216,6 @@ export class ArtWorld implements WorldRenderer {
 
   // ---------- (G5.19) สกิล R T G B Y ----------
 
-  /** สกิลที่ผู้เล่นนี้ร่ายอยู่ (ผลโดนของท่านี้ยังมาได้) */
-  private liveStrike(p: WarriorView, now: number): StrikeRun | undefined {
-    const run = p.rig.run;
-    if (!run) return undefined;
-    const t = now - run.cast.start;
-    return t >= 0 && t < run.def.durationS + 0.6 ? run : undefined;
-  }
-
   /** HitEvent ของสกิล: จุดแสงที่ตัวที่โดน · แทงเปิดทางมีเสียงโดนต่อตัว */
   private strikeHit(p: WarriorView, run: StrikeRun, spec: DamageSpec, now: number): void {
     const target = spec.targetId ? (this.monsters.get(spec.targetId) ?? this.players.get(spec.targetId)) : undefined;
@@ -1227,17 +1224,12 @@ export class ArtWorld implements WorldRenderer {
     const index = run.addHit(spec.targetId ?? "", x, y, now, UNIT);
     if (index >= 0 && run.def.hitCue && this.hears(p)) this.strikeCue(p, run, run.def.hitCue, Math.min(index, 4) * 0.024, index);
     // (G5.87) โล่ผลักชุดใหม่: ตัวที่ HitEvent มาหลังเสียงชน (หรือไม่โดน) เล่นไปแล้ว · รวมไม่เกิน 3 เสียง ลงจังหวะ 24ms เดิม
-    const spread = index >= 0 && this.ownsRun(p, run) ? this.novicePush.get(run) : undefined;
+    // (G5.89) run = การร่ายของผลโดนนี้เอง (hitCast) แม้ท่าใหม่เริ่มแล้ว
+    const spread = index >= 0 ? this.novicePush.get(run) : undefined;
     if (spread?.opened && this.hears(p)) {
       const s = spread.next(now);
       if (s) this.playNovice(s.beat, p, s.delayS, s.gain, run);
     }
-  }
-
-  /** ท่าที่ผู้เล่นทำอยู่คือการร่ายครั้งนี้ (การร่ายเก่ายังค้างใน rig ได้ ~1.4 วินาทีหลังเริ่ม แม้ท่าใหม่เริ่มแล้ว) */
-  private ownsRun(p: WarriorView, run: StrikeRun): boolean {
-    const a = p.action;
-    return !!a && run.def.moveId === a.move.moveId && Math.abs(run.cast.start - a.startAt) < 1e-6;
   }
 
   /**
@@ -1281,12 +1273,16 @@ export class ArtWorld implements WorldRenderer {
    * (G5.87) เสียงโดนของสกิลมือใหม่ชุดใหม่ (ตัวเราเท่านั้น เหมือนเสียงโดนอื่น) · true = จัดการแล้ว ไม่เล่นเสียงดาบโดนของ Warrior
    * ฟันฉับ: ไม่เกิน 3 เสียงต่อการฟัน ห่าง 24ms เบาลงทีละขั้น (แทนกฎ 47ms) · โล่ผลัก: เสียงชนอยู่ใน strikeCue ที่นี่แค่ไม่ซ้อนเสียงดาบโดน
    */
-  private noviceHitSound(attacker: WarriorView, run: StrikeRun | undefined, now: number, at: { wx: number; wy: number } | undefined): boolean {
-    const a = attacker.action;
-    if (!attacker.novice || !a || !noviceSfx("hit")) return false;
-    if (run && this.ownsRun(attacker, run)) return isNoviceStrike(run.def);
-    if (a.kind !== "skill" || strikeOf(a.move.moveId)) return false;
-    if (this.noviceSlash.id !== a.id) this.noviceSlash = { id: a.id, spread: new NoviceHitSpread("slash") };
+  private noviceHitSound(attacker: WarriorView, cast: HitCast, actionId: string | undefined, now: number, at: { wx: number; wy: number } | undefined): boolean {
+    if (!attacker.novice || !cast.skill || !noviceSfx("hit")) return false;
+    // (G5.89) ท่าของผลโดนนี้ (cast) ไม่ใช่ท่าที่ทำอยู่ · โล่ผลัก: ไม่ซ้อนเสียงดาบโดน
+    if (cast.kind !== "sweep") {
+      const def = cast.moveId ? strikeOf(cast.moveId, true) : undefined;
+      return !!def && isNoviceStrike(def);
+    }
+    // ฟันฉับ: นับต่อการฟันหนึ่งครั้ง (รหัสท่าจากเซิร์ฟเวอร์ · ไม่มี = ท่าที่ทำอยู่)
+    const id = actionId ?? attacker.action?.id ?? -1;
+    if (this.noviceSlash.id !== id) this.noviceSlash = { id, spread: new NoviceHitSpread("slash") };
     const step = this.noviceSlash.spread.next(now);
     // ไฟล์ยังไม่มา: ตัวแรกใช้เสียงโดนของดาบกวาดเดิม ตัวถัดไปไม่มีเสียงเพิ่ม (เหมือนเดิม)
     if (step && !this.playNovice(step.beat, at, step.delayS, step.gain) && this.noviceSlash.spread.count === 1) this.cue("sweepHit", 0, false, "", at);
