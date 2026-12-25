@@ -9,7 +9,7 @@
 import type { CollisionWorld } from "../rules/collision.ts";
 import type { Point } from "../rules/geometry.ts";
 import type { CrowdPlanInput, CrowdRules, CrowdSite } from "./field-crowd.ts";
-import { FARM_BASE_RULES, FARM_CROWD_RESPAWN_MS, FARM_PACK_WANDER, FARM_SPOTS_PER_MONSTER, farmSiteDef, habitatPick, type FarmOldSite } from "./farm-crowd.ts";
+import { FARM_BASE_RULES, FARM_CROWD_RESPAWN_MS, FARM_PACK_WANDER, FARM_SPOTS_PER_MONSTER, farmSiteDef, habitatPick, looseDef, looseSitesOf, type FarmOldSite } from "./farm-crowd.ts";
 import { MEADOW_LEVEL_PROFILES } from "./meadow-levels.ts";
 import { meadowSiteDef } from "./meadow-crowd.ts";
 import type { MonsterTypeDef } from "./slime.ts";
@@ -1970,10 +1970,18 @@ export function wildSiteDef(site: CrowdSite, respawnMs?: number): MonsterTypeDef
 export function wildCrowdPlans(mapId: string): { id: string; def: MonsterTypeDef; home: Point }[] {
   const map = WILD_CROWD[mapId];
   if (!map) return [];
-  return map.sites.map((site) => {
-    const base = wildSiteDef(site, FARM_CROWD_RESPAWN_MS);
-    // (G6.95 รอบ 3) แมพที่จัดฝูงแล้วเดินเล่นไม่เกิน FARM_PACK_WANDER (ฝูงไม่แตก) · ค่าอื่นเท่าเดิม
-    const def = map.packed ? { ...base, wanderRadius: Math.min(base.wanderRadius, FARM_PACK_WANDER) } : base;
-    return { id: `${def.typeId}-${site.id}`, def, home: { x: site.x, y: site.y } };
-  });
+  // (G6.100) แมพที่จัดฝูงแล้ว: ต่อด้วยตัวเดี่ยวและคู่ของ field-loose-data.ts (รหัส <typeId>-l1 … · looseDef)
+  const loose = map.packed ? looseSitesOf(mapId) : [];
+  return [
+    ...map.sites.map((site) => {
+      const base = wildSiteDef(site, FARM_CROWD_RESPAWN_MS);
+      // (G6.95 รอบ 3) แมพที่จัดฝูงแล้วเดินเล่นไม่เกิน FARM_PACK_WANDER (ฝูงไม่แตก) · ค่าอื่นเท่าเดิม
+      const def = map.packed ? { ...base, wanderRadius: Math.min(base.wanderRadius, FARM_PACK_WANDER) } : base;
+      return { id: `${def.typeId}-${site.id}`, def, home: { x: site.x, y: site.y } };
+    }),
+    ...loose.map((site) => {
+      const def = looseDef(wildSiteDef(site, FARM_CROWD_RESPAWN_MS));
+      return { id: `${def.typeId}-${site.id}`, def, home: { x: site.x, y: site.y } };
+    }),
+  ];
 }

@@ -5,8 +5,9 @@
 import type { CollisionWorld } from "../rules/collision.ts";
 import type { Point } from "../rules/geometry.ts";
 import { canopyOf, crowdCell, openGround, reachFrom, type CrowdRules, type CrowdSite } from "./field-crowd.ts";
-import { packMembers, planPacks, roadGapOf, type Pack, type PackPlanInput, type PackRules } from "./field-packs.ts";
+import { packMembers, planPacks, roadGapOf, type LoosePlanInput, type LooseRules, type Pack, type PackPlanInput, type PackRules } from "./field-packs.ts";
 import { MEADOW_PACKS } from "./meadow-packs.ts";
+import { FIELD_LOOSE } from "./field-loose-data.ts";
 import { MAIN_QUEST_DATA, MAIN_QUEST_GOALS, MAIN_QUEST_POINTS, MAIN_QUEST_SITES } from "./main-quests.ts";
 import { MEADOW_ROADS } from "./meadow-roads.ts";
 import { MEADOW_01 } from "./maps.ts";
@@ -275,6 +276,51 @@ export function planMeadowPacks(world: CollisionWorld): Pack[] {
   return swapPackPlaces(planPacks(meadowPackInput(world)), MEADOW_PACK_SWAPS, meadowStart());
 }
 
+/**
+ * (G6.100 แชมป์ ทีม G 25 ธ.ค. 2026) ตัวเดี่ยวและคู่ระหว่างฝูงของทุ่งใบอ่อน (planLoose ใน field-packs.ts) · ทุ่งใบอ่อนมอนไม่ตีก่อนและไม่ช่วยกัน
+ * จึงวางชิดถนนได้กว่าฝูง (roadClear) และห่างฝูงแค่ให้ดูเป็นคนละกลุ่ม (packClear) · เดินเล่นกว้างกว่าฝูง (wander) ให้ดูมีชีวิต
+ */
+export const MEADOW_LOOSE_RULES = {
+  roadClear: 40,
+  packClear: 220,
+  gap: 260,
+  pairMin: 90,
+  pairMax: 140,
+  pairEvery: 3,
+  wander: 150,
+  grid: 20,
+  limit: 300,
+  /** ห่างจุดโผล่ประตูหมู่บ้านไม่เกินนี้ = สไลม์ใบไม้ Lv 1–2 (ผู้เล่นใหม่เพิ่งออกมา) */
+  gateNearPx: 1000,
+} as const satisfies LooseRules & Record<string, unknown>;
+
+/** ที่วางตัวเดี่ยวได้ในทุ่งใบอ่อน: แบบฝูง (meadowPackOpen) แต่ห่างขอบถนนแค่ MEADOW_LOOSE_RULES.roadClear */
+export function meadowLooseOpen(world: CollisionWorld): (p: Point) => boolean {
+  const open = meadowOpenGround(world);
+  const L = MEADOW_LOOSE_RULES;
+  const P = MEADOW_PACK_RULES;
+  return (p) => meadowRoadGap(p) >= L.roadClear && !MEADOW_QUEST_TALK_POINTS.some((q) => Math.hypot(p.x - q.x, p.y - q.y) < P.questSafe) && open(p);
+}
+
+/**
+ * ข้อมูลเข้าตัววางตัวเดี่ยวของทุ่งใบอ่อน · ชนิดและเลเวลแบบฝูงใหม่ (meadowPicker): ใกล้ประตูหมู่บ้าน (gateNearPx) สไลม์ใบไม้ Lv 1–2
+ * ถัดออกไปถึง slimeNearPx สลับสไลม์ใบไม้กับเห็ด Lv ไม่เกิน 3 แบบฝูง · ที่อื่นตามถิ่นของจุดเดิม
+ */
+export function meadowLooseInput(world: CollisionWorld, packs: readonly Pack[] = MEADOW_PACKS): LoosePlanInput {
+  const R = MEADOW_CROWD_RULES;
+  const L = MEADOW_LOOSE_RULES;
+  const { levelAt, keyAt, start, dist } = meadowPicker();
+  let nearCount = 0;
+  const kind = (p: Point) => {
+    const level = levelAt(p);
+    if (dist(p, start) < L.gateNearPx) return { key: "leaf-slime", level: Math.min(2, level) };
+    if (level <= 1) return { key: "leaf-slime", level };
+    if (dist(p, start) < R.slimeNearPx && level <= 4) return nearCount++ % 2 === 0 ? { key: "leaf-slime", level } : { key: "puffcap", level: Math.max(2, Math.min(level, 3)) };
+    return { key: keyAt(p, level), level };
+  };
+  return { world: { width: world.width, height: world.height }, edge: R.edge, rules: L, open: meadowLooseOpen(world), packs, kind };
+}
+
 // (G6.92) รายการกลุ่มอยู่ใน meadow-packs.ts (ข้อมูลล้วน ไคลเอนต์ใช้ได้โดยไม่ต้องโหลดถนนและตัววาง)
 export { MEADOW_PACKS } from "./meadow-packs.ts";
 
@@ -306,14 +352,25 @@ export function meadowSiteDef(site: MeadowSite, respawnMs?: number): MonsterType
 export const MEADOW_PACK_SITES: readonly MeadowSite[] = packMembers(MEADOW_PACKS);
 /** ตัวใหม่ (ไม่ใช่ 32 จุดเดิมของเควสหลัก) · เครื่องมือประเมินรายได้ใช้ */
 export const MEADOW_CROWD_SITES: readonly MeadowSite[] = MEADOW_PACK_SITES.filter((s) => !MAIN_QUEST_SITES.some((m) => m.id === s.id));
+/** (G6.100) ตัวเดี่ยวและคู่ระหว่างฝูง (field-loose-data.ts ที่ tools/map-packs-plan.mts คำนวณ) */
+export const MEADOW_LOOSE: readonly Pack[] = FIELD_LOOSE["meadow-01"] ?? [];
+export const MEADOW_LOOSE_SITES: readonly MeadowSite[] = packMembers(MEADOW_LOOSE);
 
 /**
  * ชุดมอนทุ่งใบอ่อนเมื่อเปิดเควสหลัก: กลุ่มตาม MEADOW_PACKS (32 จุดเดิม band-m… อยู่ในกลุ่ม + ตัวใหม่ band-x…) · เกิดใหม่ MEADOW_CROWD_RESPAWN_MS
  * (G6.92) เดินเล่นไม่เกิน MEADOW_PACK_RULES.wander จากบ้าน ไม่ให้กลุ่มแตก (สไลม์ใบไม้เดิมเดินเล่น 160)
  */
 export function meadowCrowdPlans(): { id: string; def: MonsterTypeDef; home: { x: number; y: number } }[] {
-  return MEADOW_PACK_SITES.map((site) => {
-    const def = meadowSiteDef(site, MEADOW_CROWD_RESPAWN_MS);
-    return { id: `band-${site.id}`, def: { ...def, wanderRadius: Math.min(def.wanderRadius, MEADOW_PACK_RULES.wander) }, home: { x: site.x, y: site.y } };
-  });
+  return [
+    ...MEADOW_PACK_SITES.map((site) => {
+      const def = meadowSiteDef(site, MEADOW_CROWD_RESPAWN_MS);
+      return { id: `band-${site.id}`, def: { ...def, wanderRadius: Math.min(def.wanderRadius, MEADOW_PACK_RULES.wander) }, home: { x: site.x, y: site.y } };
+    }),
+    // (G6.100) ตัวเดี่ยวและคู่ (band-l…) เดินเล่น MEADOW_LOOSE_RULES.wander · ทุ่งใบอ่อนไม่มีกติกาฝูง loose จึงต่างแค่ระยะเดินเล่น
+    ...MEADOW_LOOSE_SITES.map((site) => ({
+      id: `band-${site.id}`,
+      def: { ...meadowSiteDef(site, MEADOW_CROWD_RESPAWN_MS), wanderRadius: MEADOW_LOOSE_RULES.wander, loose: true as const },
+      home: { x: site.x, y: site.y },
+    })),
+  ];
 }

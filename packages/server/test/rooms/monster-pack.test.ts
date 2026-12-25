@@ -126,6 +126,41 @@ test("เข้าตีก่อนใน 180 px · ไกลกว่านั
   assert.ok(state(room, a).hp < state(room, a).maxHp, "โดนตีทั้งที่ไม่ได้ตีก่อน");
 });
 
+/** (G6.100) ทำให้มอนในห้องทดสอบเป็นตัวเดี่ยว (ค่าเดียวกับ looseDef ของแมพจริง) */
+const loosen = (b: MonsterBrain) => void ((b as unknown as { def: MonsterBrain["def"] }).def = { ...b.def, loose: true });
+
+test("(G6.100) ตัวเดี่ยวไม่ตีก่อน: ยืนห่าง 100 px 3 วินาทีไม่ถูกเล็ง · มอนในฝูงที่ระยะเท่ากันเข้าตี · ตีตัวเดี่ยวแล้วสู้กลับ", async () => {
+  const { room, m } = await packRoom([C, { x: C.x + 1200, y: C.y }]);
+  loosen(m[0]!);
+  const a = await join(colyseus, room, "loose-calm", "A");
+  put(room, a, { x: C.x - 100, y: C.y });
+  room.advance(3000);
+  assert.equal(m[0]!.targetSession, null);
+  put(room, a, { x: C.x + 1200 - 100, y: C.y });
+  room.advance(200);
+  assert.equal(m[1]!.targetSession, a.sessionId, "ตัวในฝูงยังตีก่อน 180 px");
+  put(room, a, { x: C.x - 100, y: C.y });
+  hit(room, a, m[0]!);
+  assert.equal(m[0]!.targetSession, a.sessionId);
+});
+
+test("(G6.100) ตีตัวเดี่ยวไม่เรียกฝูงข้างๆ · ตีฝูงแล้วตัวเดี่ยวใน 260 px ไม่มาช่วย", async () => {
+  // สองแถวห่างกัน 1500 px: แถวบนตัวแรกเป็นตัวเดี่ยว แถวล่างตัวกลางเป็นตัวเดี่ยว
+  const row = (y: number) => [0, 110, 220].map((dx) => ({ x: C.x + dx, y }));
+  const { room, m } = await packRoom([...row(C.y), ...row(C.y + 1500)]);
+  loosen(m[0]!);
+  loosen(m[4]!);
+  const a = await join(colyseus, room, "loose-hit", "A");
+  put(room, a, { x: C.x - 300, y: C.y });
+  hit(room, a, m[0]!);
+  assert.deepEqual(m.slice(0, 3).map((b) => b.targetSession !== null), [true, false, false], "ตัวเดี่ยวไม่เรียกใคร");
+  const b = await join(colyseus, room, "loose-help", "B");
+  put(room, b, { x: C.x - 300, y: C.y + 1500 });
+  hit(room, b, m[3]!);
+  assert.deepEqual(m.slice(3).map((x) => x.targetSession !== null), [true, false, true], "ตัวเดี่ยวห่าง 110 ไม่มา ตัวในฝูงห่าง 220 มา");
+  assert.equal(m[4]!.joinFight(b.sessionId), false);
+});
+
 test("ตัวที่มาช่วยใช้ระยะเลิกไล่เดิม: เกิน leash เดินกลับบ้าน ระหว่างกลับเรียกไม่มา ถึงบ้านแล้วช่วยได้อีก", async () => {
   const { room, m } = await packRoom([C, { x: C.x + 110, y: C.y }], { slimeGiveUpReset: null });
   const a = await join(colyseus, room, "pack-leash", "A");
@@ -184,7 +219,9 @@ test("ป่าโพรงไม้จริง: มอนทุกตัวใ
     assert.equal(brains.filter((b) => b.targetSession !== null).length, 0, `ถูกเล็งที่ ${spot.x},${spot.y}`);
   }
   const beside = (b: MonsterBrain) => ({ x: b.state.x + 60, y: b.state.y });
-  const prey = brains.find((b) => b.pack!.reaches(b.state, beside(b)) && !b.pack!.inHaven(beside(b)))!;
+  // (G6.100) ตัวเดี่ยวและคู่ (def.loose) ของแมพจริงอยู่ในห้องด้วย และไม่ตีก่อน: เหยื่อเป็นตัวในฝูง
+  assert.ok(brains.some((b) => b.def.loose) && brains.some((b) => !b.def.loose));
+  const prey = brains.find((b) => !b.def.loose && b.pack!.reaches(b.state, beside(b)) && !b.pack!.inHaven(beside(b)))!;
   Object.assign(me, beside(prey));
   room.advance(200);
   assert.ok(brains.some((b) => b.targetSession === "s"));

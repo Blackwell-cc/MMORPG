@@ -2,7 +2,7 @@
 // ไม่โผล่ทับผู้เล่นหรือของบนพื้น · ค่ามอน (HP ดาเมจ EXP ของดรอป) เท่าเดิม · จุดเพิ่มใช้ได้ทั้งตอนไม่เปิดสวิตช์ ชุดของลิงก์ออนไลน์ และเปิดทุกแมพ
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FARM_CROWD, FARM_CROWD_RESPAWN_MS, FARM_MAX_PER_MAP, FARM_PACK_WANDER, FARM_PICK, farmCrowdInput, farmCrowdPlans, farmSiteDef } from "@upclass/shared/data/farm-crowd.ts";
+import { FARM_CROWD, FARM_CROWD_RESPAWN_MS, FARM_MAX_PER_MAP, FARM_PACK_WANDER, FARM_PICK, LOOSE_WANDER, farmCrowdInput, farmCrowdPlans, farmSiteDef, looseSitesOf } from "@upclass/shared/data/farm-crowd.ts";
 import { FARM_PACK_RULES } from "@upclass/shared/data/farm-packs.ts";
 import { openGround, planCrowd, reachFrom } from "@upclass/shared/data/field-crowd.ts";
 import { AMBER_SITES, CAMP_SITES, FOREST_SITES, MILL_SITES, STAIRS_SITES, TOWER_SITES } from "@upclass/shared/data/forest-monsters.ts";
@@ -48,9 +48,12 @@ test("แมพฟาร์ม: จุดเพิ่มใช้แถวมอ
     assert.equal(old.length, codex.length, layout.id);
     assert.ok(total <= (farm.packed ? FARM_PACK_RULES.limit : FARM_MAX_PER_MAP) && total >= 55 && farm.sites.length >= 20, `${layout.id} รวม ${total}`);
     if (farm.spotsPerMonster !== undefined) assert.ok(total >= FARM_MAX_PER_MAP - 10, `${layout.id} รวม ${total}`);
-    const plans = farmCrowdPlans(layout.id);
+    // (G6.100) ตัวเดี่ยวและคู่ (def.loose) ต่อท้าย · monster-spread.test.ts ตรวจค่าของตัวเดี่ยว
+    const all = farmCrowdPlans(layout.id);
+    const plans = all.filter((p) => !p.def.loose);
     assert.equal(plans.length, farm.sites.length);
-    const ids = [...old.map((o) => o.id), ...plans.map((p) => p.id)];
+    assert.equal(all.length - plans.length, farm.packed ? looseSitesOf(layout.id).length : 0);
+    const ids = [...old.map((o) => o.id), ...all.map((p) => p.id)];
     assert.equal(new Set(ids).size, ids.length, `${layout.id} รหัสซ้ำ`);
     for (const p of plans) {
       const codexDef = MONSTER_TYPES[p.def.typeId]!;
@@ -144,7 +147,7 @@ for (const { layout, codex, room: klass } of MAPS) {
     const old = oldSites(layout, codex);
     const farm = FARM_CROWD[layout.id]!;
     assert.equal(before.state.monsters.size, old.length, layout.id);
-    assert.equal(room.state.monsters.size, old.length + farm.sites.length, layout.id);
+    assert.equal(room.state.monsters.size, old.length + farm.sites.length + looseSitesOf(layout.id).length, layout.id);
     for (const o of old) {
       const a = before.monster(o.id);
       const b = room.monster(o.id);
@@ -164,7 +167,8 @@ for (const { layout, codex, room: klass } of MAPS) {
       assert.deepEqual([m.state.x, m.state.y, m.state.level], [s.x, s.y, s.level], s.id);
     }
     // (G6.95) แมพที่จัดฝูงแล้ว: ทุกตัวในห้องเดินเล่นไม่เกิน FARM_PACK_WANDER
-    if (farm.packed) for (const m of room.monsterBrains.values()) assert.ok(m.def.wanderRadius <= FARM_PACK_WANDER, `${layout.id} ${m.id} เดินเล่น ${m.def.wanderRadius}`);
+    // (G6.100) ยกเว้นตัวเดี่ยวและคู่ (def.loose) ที่เดินเล่น LOOSE_WANDER
+    if (farm.packed) for (const m of room.monsterBrains.values()) assert.ok(m.def.wanderRadius <= (m.def.loose ? LOOSE_WANDER : FARM_PACK_WANDER), `${layout.id} ${m.id} เดินเล่น ${m.def.wanderRadius}`);
     // ตัวเดิมของ Codex เกิดใหม่ 4 วินาที · ของตกทับจุดเกิด = เกิดข้างๆ
     const m = room.monster(old[0]!.id);
     const drop = new DropState();

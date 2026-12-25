@@ -7,12 +7,16 @@
 //
 // ที่วางได้ = ร่วมทุกชุดสวิตช์แผนที่ (openReports ตาราง 20 px แบบ tools/farm-crowd-plan.mts) และนอกกรอบห้ามฝูง (FIELD_NO_PACK รอบ 4)
 // จุดเดิม: แมพฟาร์ม = จุดของ Codex ตำแหน่งที่ห้องวาง (planYoungleaf) · แมพว่าง = จุดที่วางไว้ตอน G6.79 (WILD_CROWD[แมพ].seeds)
+// (G6.100) ตัวเดี่ยวและคู่ระหว่างฝูง (planLoose) ของทุ่งใบอ่อนและทุกแมพที่จัดฝูง เขียน packages/shared/src/data/field-loose-data.ts
+//   ทุ่งใบอ่อนใช้ฝูงใน meadow-packs.ts (tools/meadow-crowd-plan.mts) · แมพอื่นใช้ฝูงที่คำนวณในรอบเดียวกัน
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { openReports, type OpenReport } from "./farm-crowd-plan.mts";
+import type { Pack } from "../packages/shared/src/data/field-packs.ts";
+import type { FarmOldSite } from "../packages/shared/src/data/farm-crowd.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const OUT = { farm: `${ROOT}/packages/shared/src/data/farm-packs-data.ts`, wild: `${ROOT}/packages/shared/src/data/wild-packs-data.ts` } as const;
+const OUT = { farm: `${ROOT}/packages/shared/src/data/farm-packs-data.ts`, wild: `${ROOT}/packages/shared/src/data/wild-packs-data.ts`, loose: `${ROOT}/packages/shared/src/data/field-loose-data.ts` } as const;
 
 /** แมพที่จัดฝูงได้: มีถนนแล้ว และเป็นแมพฟาร์ม (มีจุดของ Codex) หรือแมพว่าง */
 export async function packedMapIds(kind?: "farm" | "wild"): Promise<string[]> {
@@ -24,8 +28,8 @@ export async function packedMapIds(kind?: "farm" | "wild"): Promise<string[]> {
 
 /** ฝูงของแมพนี้ (คำนวณใหม่จากแผนที่ ถนน และจุดเดิม) · reports = openReports(mapId, 20) ที่คำนวณไว้แล้ว (การทดสอบใช้ซ้ำ) */
 export async function planMapPacks(mapId: string, reports: OpenReport[] = openReports(mapId, 20)) {
-  const { planPacks } = await import("../packages/shared/src/data/field-packs.ts");
-  const { farmPackInput, outsideNoPack, planWildPacks } = await import("../packages/shared/src/data/farm-packs.ts");
+  const { planLoose, planPacks } = await import("../packages/shared/src/data/field-packs.ts");
+  const { farmLooseInput, farmPackInput, outsideNoPack, planWildPacks } = await import("../packages/shared/src/data/farm-packs.ts");
   const { FARM_CROWD } = await import("../packages/shared/src/data/farm-crowd.ts");
   const { WILD_CROWD } = await import("../packages/shared/src/data/wild-crowd.ts");
   const { FIELD_NO_PACK, FIELD_ROADS } = await import("../packages/shared/src/data/field-roads.ts");
@@ -45,14 +49,32 @@ export async function planMapPacks(mapId: string, reports: OpenReport[] = openRe
   const open = (p: { x: number; y: number }) => clear(p) && sets.every((s) => s.has(`${p.x},${p.y}`));
   const world = { width: layout.width, height: layout.height };
   const wild = WILD_CROWD[mapId];
+  // (G6.100) ตัวเดี่ยว: ที่วางได้ร่วมทุกชุดสวิตช์ · กรอบห้ามฝูงขยายด้วยระยะเดินเล่นของตัวเดี่ยว (farmLooseInput)
+  const anySet = (p: { x: number; y: number }) => sets.every((s) => s.has(`${p.x},${p.y}`));
+  const loose = (packs: Pack[], habitats: readonly FarmOldSite[], low: { x: number; y: number }, edge: { top: number; bottom: number; side: number }) =>
+    planLoose(farmLooseInput(world, edge, anySet, packs, habitats, low, FIELD_ROADS[mapId]!, FIELD_NO_PACK[mapId]));
   if (wild) {
     const seeds = wild.seeds ?? wild.sites;
-    return { packs: planWildPacks(world, wild.rules.edge, open, seeds, wild.habitats, wild.low, FIELD_ROADS[mapId]!), old: seeds };
+    const packs = planWildPacks(world, wild.rules.edge, open, seeds, wild.habitats, wild.low, FIELD_ROADS[mapId]!);
+    return { packs, old: seeds, loose: loose(packs, wild.habitats, wild.low, wild.rules.edge) };
   }
   const farm = FARM_CROWD[mapId]!;
   const live = reports.find((r) => r.set === "live")!;
   const entrance = layout.links!.find((l) => l.id === farm.entrance)!.arrive;
-  return { packs: planPacks(farmPackInput(world, farm.rules.edge, open, live.old, entrance, FIELD_ROADS[mapId]!)), old: live.old };
+  const packs = planPacks(farmPackInput(world, farm.rules.edge, open, live.old, entrance, FIELD_ROADS[mapId]!));
+  return { packs, old: live.old, loose: loose(packs, live.old, entrance, farm.rules.edge) };
+}
+
+/** (G6.100) ตัวเดี่ยวของทุ่งใบอ่อน: ฝูงใน meadow-packs.ts · ที่วางได้และชนิดจาก meadowLooseInput */
+export async function planMeadowLooseNow(): Promise<Pack[]> {
+  const { meadowLooseInput } = await import("../packages/shared/src/data/meadow-crowd.ts");
+  const { planLoose } = await import("../packages/shared/src/data/field-packs.ts");
+  // ตัวโหลด .env ของ Colyseus พิมพ์ข้อความตอน import (console.info): ปิดชั่วคราว
+  const info = console.info;
+  console.info = () => {};
+  const { currentFieldRoomConfig } = await import("../packages/server/src/rooms/config.ts");
+  console.info = info;
+  return planLoose(meadowLooseInput(currentFieldRoomConfig().collision));
 }
 
 function packText(p: { id: string; key: string; level: number; x: number; y: number; members: readonly { id: string; key: string; level: number; x: number; y: number }[] }): string {
@@ -79,13 +101,37 @@ const HEAD = {
   ],
 } as const;
 
+/** (G6.100) หัวไฟล์ตัวเดี่ยว · สรุปแต่ละแมพ: จำนวนตัวเดี่ยว คู่ รวมกับฝูง */
+const LOOSE_HEAD = [
+  `// สร้างด้วย node --import tsx tools/map-packs-plan.mts (G6.100) · ห้ามแก้มือ รันใหม่เมื่อฝูง แผนที่ ถนน หรือกติกาตัวเดี่ยวเปลี่ยน`,
+  `// ตัวเดี่ยวและคู่ระหว่างฝูง: กลุ่ม s1, s2, ... สมาชิก 1–2 ตัว รหัส l1, l2, ... · ไม่ตีก่อน ไม่ช่วยใคร เดินเล่นกว้างกว่าฝูง`,
+  `// ห้องอ่านผ่าน meadow-crowd.ts farm-crowd.ts wild-crowd.ts · กติกาอยู่ meadow-crowd.ts (ทุ่งใบอ่อน) farm-packs.ts (แมพอื่น) ตัววาง field-packs.ts`,
+  `import type { Pack } from "./field-packs.ts";`,
+  ``,
+  `export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {`,
+];
+
+function looseLines(id: string, loose: readonly Pack[], packCount: number): string[] {
+  const n = loose.reduce((t, g) => t + g.members.length, 0);
+  const pairs = loose.filter((g) => g.members.length === 2).length;
+  console.error(`${id}: ตัวเดี่ยว ${n} ตัว (${loose.length - pairs} เดี่ยว · ${pairs} คู่) · รวมกับฝูง ${packCount + n}`);
+  return [`  // ${id}: ${n} ตัว (เดี่ยว ${loose.length - pairs} · คู่ ${pairs}) · รวมกับฝูง ${packCount} = ${packCount + n}`, `  "${id}": [`, ...loose.map(packText), `  ],`];
+}
+
 async function main(): Promise<void> {
   const check = process.argv.includes("--check");
   let bad = false;
+  const looseOut: string[] = [...LOOSE_HEAD];
+  {
+    const { MEADOW_PACKS } = await import("../packages/shared/src/data/meadow-packs.ts");
+    looseOut.push(...looseLines("meadow-01", await planMeadowLooseNow(), MEADOW_PACKS.reduce((t, p) => t + p.members.length, 0)));
+  }
+  const looseByMap = new Map<string, string[]>();
   for (const kind of ["farm", "wild"] as const) {
     const lines: string[] = [...HEAD[kind]];
     for (const id of await packedMapIds(kind)) {
-      const { packs, old } = await planMapPacks(id);
+      const { packs, old, loose } = await planMapPacks(id);
+      looseByMap.set(id, looseLines(id, loose, packs.reduce((t, p) => t + p.members.length, 0)));
       const n = packs.reduce((t, p) => t + p.members.length, 0);
       const sizes = new Map<number, number>();
       for (const p of packs) sizes.set(p.members.length, (sizes.get(p.members.length) ?? 0) + 1);
@@ -95,18 +141,33 @@ async function main(): Promise<void> {
       console.error(`${id}: ${n} ตัว ${packs.length} ฝูง (${sizeText})`);
     }
     lines.push(`};`, ``);
-    const text = lines.join("\n");
-    const file = OUT[kind].split("/").pop();
-    if (check) {
-      if (readFileSync(OUT[kind], "utf8").replace(/\r\n/g, "\n") !== text) {
-        console.error(`${file} ไม่ตรงผลคำนวณ: รัน node --import tsx tools/map-packs-plan.mts`);
-        bad = true;
-      } else console.error(`${file} ตรงผลคำนวณ`);
-      continue;
-    }
-    writeFileSync(OUT[kind], text);
+    bad = put(OUT[kind], lines.join("\n"), check) || bad;
   }
+  for (const lines of looseByMap.values()) looseOut.push(...lines);
+  looseOut.push(`};`, ``);
+  bad = put(OUT.loose, looseOut.join("\n"), check) || bad;
   if (bad) process.exit(1);
+}
+
+/** เขียนไฟล์ · check = เทียบอย่างเดียว คืน true เมื่อไม่ตรง */
+function put(path: string, text: string, check: boolean): boolean {
+  const file = path.split("/").pop();
+  if (!check) {
+    writeFileSync(path, text);
+    return false;
+  }
+  let now = "";
+  try {
+    now = readFileSync(path, "utf8").replace(/\r\n/g, "\n");
+  } catch {
+    // ยังไม่มีไฟล์ = ไม่ตรง
+  }
+  if (now !== text) {
+    console.error(`${file} ไม่ตรงผลคำนวณ: รัน node --import tsx tools/map-packs-plan.mts`);
+    return true;
+  }
+  console.error(`${file} ตรงผลคำนวณ`);
+  return false;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

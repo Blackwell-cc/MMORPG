@@ -4,8 +4,8 @@
 // ใช้ตอนคำนวณ (tools/map-packs-plan.mts) และในการทดสอบ · ห้องอ่านผลที่วางแล้วจาก farm-packs-data.ts ผ่าน farm-crowd.ts
 import type { Point } from "../rules/geometry.ts";
 import type { CrowdSite } from "./field-crowd.ts";
-import { PackSeedError, packMembers, planPacks, roadGapOf, type Pack, type PackPlanInput, type PackRules, type RoadLine } from "./field-packs.ts";
-import { FARM_PACK_WANDER, FARM_PICK, habitatPick, type FarmOldSite } from "./farm-crowd.ts";
+import { PackSeedError, packMembers, planPacks, roadGapOf, type LoosePlanInput, type LooseRules, type Pack, type PackPlanInput, type PackRules, type RoadLine } from "./field-packs.ts";
+import { FARM_PACK_WANDER, FARM_PICK, LOOSE_WANDER, habitatPick, type FarmOldSite } from "./farm-crowd.ts";
 import { PACK_DEFAULT } from "./monster-pack.ts";
 
 /**
@@ -81,6 +81,49 @@ export const WILD_HOME_REACH: Readonly<Record<string, Readonly<Record<string, nu
 /** ระยะเกินถิ่นที่ยอมให้ตัวในฝูงชนิดนี้ของแมพนี้ (WILD_HOME_REACH หรือ packRadius) */
 export function wildHomeReach(mapId: string, key: string, rules: PackRules = FARM_PACK_RULES): number {
   return WILD_HOME_REACH[mapId]?.[key] ?? rules.packRadius;
+}
+
+/**
+ * (G6.100 แชมป์ ทีม G 25 ธ.ค. 2026) ตัวเดี่ยวและคู่ระหว่างฝูงของแมพนอกทุ่ง (planLoose ใน field-packs.ts)
+ * ตัวเดี่ยวไม่ตีก่อน ไม่เรียกเพื่อน และไม่ไปช่วยใคร (MonsterTypeDef.loose · ห้อง monsters.ts) เดินตามถนนจึงไม่โดนรุมจากตัวเดี่ยว
+ * - packClear: ตีตัวเดี่ยวที่เดินเล่นไปสุดทางฝั่งฝูง ยืนห่างมันราว 80 ก็ยังไม่เข้าวงตีก่อน 180 ของตัวในฝูงที่เดินเล่นมาได้ 40
+ *   = 180 + 40 + 120 + 80 · ตีตัวเดี่ยวจึงไม่ลากฝูงข้าง ๆ (ตัวที่ไล่เราอยู่ก็นับเข้าเพดาน maxAggro ด้วย)
+ * - roadClear: ตัวเดี่ยวไม่ตีก่อน วางชิดถนนได้ (ฝูง 220) · gap: ระยะระหว่างตัวเดี่ยวที่ให้จำนวนรวมราว 1.6–2 เท่าของฝูงเดิม
+ */
+export const FARM_LOOSE_RULES: LooseRules = {
+  roadClear: 40,
+  packClear: PACK_DEFAULT.aggroRadius + FARM_PACK_WANDER + LOOSE_WANDER + 80,
+  gap: 260,
+  pairMin: 90,
+  pairMax: 140,
+  pairEvery: 3,
+  wander: LOOSE_WANDER,
+  grid: 20,
+  limit: 300,
+};
+
+/** เพดานตัวรวมของแมพหนึ่ง (ฝูง + ตัวเดี่ยว): ไม่เกิน 2 เท่าของฝูง และไม่เกิน rules.limit */
+export function looseLimit(packCount: number, rules: LooseRules = FARM_LOOSE_RULES): number {
+  return Math.min(rules.limit, 2 * packCount);
+}
+
+/**
+ * ข้อมูลเข้าตัววางตัวเดี่ยวของแมพนอกทุ่ง · open = ที่วางได้ร่วมทุกชุดสวิตช์ (ตาราง 20 px) ที่ยังไม่กันกรอบห้ามฝูงและถนน
+ * กรอบห้ามฝูงขยายด้วยระยะเดินเล่นของตัวเดี่ยว · ชนิดและเลเวลจากถิ่น (habitatPick ตัวใหม่ แบบฝูงใหม่) · รหัส l1, l2, ...
+ */
+export function farmLooseInput(world: { width: number; height: number }, edge: PackPlanInput["edge"], open: (p: Point) => boolean, packs: readonly Pack[], habitats: readonly FarmOldSite[], low: Point, roads: readonly RoadLine[], noPack: readonly NoPackBox[] = [], rules: LooseRules = FARM_LOOSE_RULES): LoosePlanInput {
+  const gap = roadGapOf(roads);
+  const clear = outsideNoPack(noPack, rules.wander);
+  const pick = habitatPick(habitats, low);
+  const count = packMembers(packs).length;
+  return {
+    world,
+    edge,
+    rules: { ...rules, limit: looseLimit(count, rules) },
+    open: (p) => gap(p) >= rules.roadClear && clear(p) && open(p),
+    packs,
+    kind: pick,
+  };
 }
 
 /** กรอบห้ามฝูง พิกัดโลก [x0, y0, x1, y1] (FIELD_NO_PACK ใน field-roads.ts) */

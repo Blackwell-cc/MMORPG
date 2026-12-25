@@ -1,7 +1,8 @@
 // (G6.76 แชมป์ ทีม H 23 ธ.ค. 2026) ประมาณ EXP และของต่อชั่วโมงในทุ่งใบอ่อน ก่อน (32 จุด เกิดใหม่ 8 วิ) เทียบหลัง (จุดเพิ่ม เกิดใหม่ 4 วิ)
 // การคำนวณ ไม่ใช่การวัดจากผู้เล่นจริง · ค่ามอน (HP โล่ EXP ตารางของ) ตัวเดียวกับเซิร์ฟเวอร์ · ไม่สุ่ม ผลเดิมทุกครั้ง
 //
-//   node --import tsx tools/meadow-crowd-income.mts [--players 1] [--minutes 60]
+//   node --import tsx tools/meadow-crowd-income.mts [--players 1] [--minutes 60] [--loose]
+//   --loose (G6.100) = เทียบฝูงอย่างเดียวกับฝูง + ตัวเดี่ยวและคู่ (ค่าเริ่ม = 32 จุดเดิมกับฝูง)
 //
 // แบบผู้เล่น (สมมติ บอกไว้ในผลทุกครั้ง):
 //   ตีปกติแบบ Warrior ไม่ใช้สกิล ไม่ลงแต้ม: ดาเมจต่อครั้ง 27 + 1.5 × (Lv − 1) · 3.5 ครั้งต่อวินาที (จาก tools/warrior-stats-table.mts)
@@ -9,7 +10,7 @@
 //   ล่ามอนเลเวล Lv−1 ถึง Lv+1 · เลือกตัวถัดไปที่ได้ EXP ต่อวินาทีมากสุด (เดิน รอเกิดใหม่ ตี) · หลายคน = แย่งกัน คนที่ตัดสินใจก่อนได้ตัวนั้น
 //   เริ่มที่จุดโผล่ประตูหมู่บ้าน · อัปเลเวลตาม EXP_TO_NEXT
 import { MAIN_QUEST_SITES } from "../packages/shared/src/data/main-quests.ts";
-import { MEADOW_CROWD_RESPAWN_MS, MEADOW_PACK_SITES, meadowSiteDef, meadowStart, type MeadowSite } from "../packages/shared/src/data/meadow-crowd.ts";
+import { MEADOW_CROWD_RESPAWN_MS, MEADOW_LOOSE_SITES, MEADOW_PACK_SITES, meadowSiteDef, meadowStart, type MeadowSite } from "../packages/shared/src/data/meadow-crowd.ts";
 import { EXP_TO_NEXT } from "../packages/shared/src/data/progression.ts";
 import { PLAYER } from "../packages/shared/src/data/player.ts";
 
@@ -99,11 +100,13 @@ function run(mons: Mon[], startLv: number, seconds: number, fixedLv: boolean) {
   return hunters;
 }
 
-const before = monsters(MAIN_QUEST_SITES);
+// (G6.100) --loose: ก่อน = ฝูง (G6.92) · หลัง = ฝูง + ตัวเดี่ยวและคู่ระหว่างฝูง (field-loose-data.ts)
+const LOOSE = args.includes("--loose");
+const before = LOOSE ? monsters(MEADOW_PACK_SITES, MEADOW_CROWD_RESPAWN_MS) : monsters(MAIN_QUEST_SITES);
 // (G6.92) ตำแหน่งจริงในกลุ่ม (32 จุดเควสย้ายเข้ากลุ่ม)
-const after = monsters(MEADOW_PACK_SITES, MEADOW_CROWD_RESPAWN_MS);
+const after = monsters(LOOSE ? [...MEADOW_PACK_SITES, ...MEADOW_LOOSE_SITES] : MEADOW_PACK_SITES, MEADOW_CROWD_RESPAWN_MS);
 const per = (v: number) => Math.round((v / MINUTES) * 60);
-console.log(`ผู้เล่น ${PLAYERS} คน · ช่วงละ ${MINUTES} นาที · ก่อน ${before.length} ตัว เกิดใหม่ 8 วิ · หลัง ${after.length} ตัว เกิดใหม่ ${MEADOW_CROWD_RESPAWN_MS / 1000} วิ`);
+console.log(`ผู้เล่น ${PLAYERS} คน · ช่วงละ ${MINUTES} นาที · ก่อน ${before.length} ตัว เกิดใหม่ ${LOOSE ? MEADOW_CROWD_RESPAWN_MS / 1000 : 8} วิ · หลัง ${after.length} ตัว เกิดใหม่ ${MEADOW_CROWD_RESPAWN_MS / 1000} วิ`);
 console.log("| Lv | ตัวที่ล่าได้ (Lv±1) ก่อน → หลัง | ตัว/ชม. ก่อน → หลัง | EXP/ชม. ก่อน → หลัง | ของ/ชม. ก่อน → หลัง | เพิ่ม |");
 console.log("|---|---|---|---|---|---|");
 for (let lv = 1; lv <= 10; lv++) {

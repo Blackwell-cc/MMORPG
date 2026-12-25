@@ -10,7 +10,7 @@ import { MAIN_QUEST_SITES } from "@upclass/shared/data/main-quests.ts";
 import {
   MEADOW_CROWD_RESPAWN_MS, MEADOW_CROWD_RULES, MEADOW_CROWD_SITES, MEADOW_PACK_RULES, MEADOW_PACK_SITES, MEADOW_PACKS, MEADOW_QUEST_TALK_POINTS, meadowCrowdPlans,
   meadowPackInput, meadowPackOpen, meadowQuestNeeds, meadowReach, meadowRoadGap, meadowSiteDef, meadowStart, meadowUnderCanopy,
-  MEADOW_PACK_SWAPS, planMeadowPacks, swapPackPlaces,
+  MEADOW_PACK_SWAPS, planMeadowPacks, swapPackPlaces, MEADOW_LOOSE_RULES, MEADOW_LOOSE_SITES,
 } from "@upclass/shared/data/meadow-crowd.ts";
 import { meadowVariants } from "@upclass/shared/data/meadow-levels.ts";
 import { planPacks, ROAD_REACH, roadGapOf } from "@upclass/shared/data/field-packs.ts";
@@ -51,9 +51,10 @@ test("(G6.92) กลุ่ม: รหัสไม่ซ้ำ รวม 1.3–1.
     assert.deepEqual({ ...meadowSiteDef(site, MEADOW_CROWD_RESPAWN_MS), respawnMs: codex[i]!.def.respawnMs }, codex[i]!.def, site.id);
   });
   // HP EXP ดาเมจมาจากแถวเดิม: ไม่มีตัวเลขสมดุลใหม่ · เดินเล่นไม่เกิน 40 (สไลม์ใบไม้เดิม 160 ทำกลุ่มแตก)
+  // (G6.100) ตัวเดี่ยวและคู่ (def.loose) เดินเล่น MEADOW_LOOSE_RULES.wander
   for (const p of meadowCrowdPlans()) {
     assert.equal(p.def.respawnMs, MEADOW_CROWD_RESPAWN_MS, p.id);
-    assert.ok(p.def.wanderRadius <= P.wander, `${p.id} เดินเล่น ${p.def.wanderRadius}`);
+    assert.ok(p.def.wanderRadius <= (p.def.loose ? MEADOW_LOOSE_RULES.wander : P.wander), `${p.id} เดินเล่น ${p.def.wanderRadius}`);
   }
   assert.equal(MEADOW_CROWD_RESPAWN_MS, 4000);
 });
@@ -232,7 +233,8 @@ async function fieldRoom(t: import("node:test").TestContext, extra: Record<strin
 
 test("ห้องทุ่งใบอ่อน: ค่าเริ่ม 32 + จุดเพิ่ม เกิดใหม่ 4 วินาที · meadowCrowd false = 32 จุดเดิม 8 วินาที", async (t) => {
   const room = await fieldRoom(t);
-  assert.equal(room.state.monsters.size, ALL.length);
+  assert.equal(room.state.monsters.size, ALL.length + MEADOW_LOOSE_SITES.length);
+  for (const s of MEADOW_LOOSE_SITES) assert.equal(room.state.monsters.get(`band-${s.id}`)?.level, s.level, s.id);
   for (const s of ALL) assert.equal(room.state.monsters.get(`band-${s.id}`)?.level, s.level, s.id);
   const m = room.monster("band-x1");
   assert.equal(m.def.respawnMs, 4000);
@@ -329,7 +331,7 @@ test("(G6.92) เกิดใหม่ไม่ทับเพื่อนใน
   assert.equal(spawnClearOf({ x: 0, y: 0 }, [], [], [{ x: RESPAWN_MONSTER_CLEAR - 1, y: 0 }]), false);
   assert.deepEqual([...aliveMonsters([{ alive: true, state: { x: 1, y: 2 } }, { alive: false, state: { x: 3, y: 4 } }])], [{ x: 1, y: 2 }]);
   const room = await fieldRoom(t);
-  for (const id of room.state.monsters.keys()) assert.ok(room.monster(id).def.wanderRadius <= MEADOW_PACK_RULES.wander, id);
+  for (const id of room.state.monsters.keys()) assert.ok(room.monster(id).def.wanderRadius <= (room.monster(id).def.loose ? MEADOW_LOOSE_RULES.wander : MEADOW_PACK_RULES.wander), id);
   const pack = MEADOW_PACKS.find((p) => p.key === "leaf-slime" && p.members.length >= 4)!;
   const [a, b] = pack.members;
   const m = room.monster(`band-${a!.id}`);
