@@ -69,6 +69,8 @@ export interface FieldStateLike {
 export interface LinkEvents {
   fieldPatch: () => void;
   mainQuest: (view: MainQuestView) => void;
+  /** (G10.65) เซิร์ฟเวอร์บอกว่าคุยกับครูนาเดียแล้วหรือยัง */
+  classPath: (view: import("@upclass/shared/data/class-path-quest.ts").ClassPathView) => void;
   mainQuestResult: (result: MainQuestResult) => void;
   action: (e: ActionEvent) => void;
   mageBolt: (e: import("@upclass/shared").MageBoltEvent) => void;
@@ -107,6 +109,8 @@ export interface LinkEvents {
   buyCartResult: (e: BuyCartResult) => void;
   forgeResult: (e: ForgeResult) => void;
   warpResult: (e: WarpResult) => void;
+  /** (G3.7 แชมป์) ผลการเลือกตอนล้ม หรือเซิร์ฟเวอร์ส่งกลับเมืองเอง (S2C.reviveResult) */
+  reviveResult: (e: import("@upclass/shared").ReviveResult) => void;
   brewPotionResult: (e: BrewPotionResult) => void;
   /** (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ผลการสวม/ถอด (S2C.equipResult) */
   equipResult: (e: EquipResult) => void;
@@ -118,6 +122,8 @@ export interface LinkEvents {
   allocateStatsResult: (e: AllocateStatsResult) => void;
   /** (ลูกทีม ข เพิ่ม 14 ธ.ค.) ผลยืนยันแต้มสกิล (S2C.learnSkillsResult) */
   learnSkillsResult: (e: LearnSkillsResult) => void;
+  /** (G4.8) ผลรีเซ็ตแต้มสกิล (S2C.resetSkillsResult) */
+  resetSkillsResult: (e: import("@upclass/shared").ResetSkillsResult) => void;
   changeJobResult: (e: import("@upclass/shared").ChangeJobResult) => void;
   /** (G11.2 แชมป์ ทีม E) สถานะปาร์ตี้ทั้งก้อน (S2C.party) ตอนเปลี่ยนและตอนได้ที่นั่งใหม่ · null = ไม่มีปาร์ตี้ */
   party: (e: PartySnapshot) => void;
@@ -185,6 +191,8 @@ export interface GameLink {
   sendForge?(msg: ForgeMessage): boolean;
   /** (G8.18) วาร์ปจากหน้าแผนที่โลก */
   sendWarp?(msg: WarpMessage): boolean;
+  /** (G3.7 แชมป์) เลือกตอนล้ม · ส่งเฉพาะเมื่อ townAt ของเรามากกว่า 0 · requestId เดิมได้ผลเดิม */
+  sendRevive?(msg: import("@upclass/shared").ReviveMessage): boolean;
   sendBrewPotion?(msg: BrewPotionMessage): boolean;
   /** (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) สวม/ถอด (เมืองและทุ่ง) · requestId เดิมได้ผลเดิม ไม่สวม/ถอดซ้ำ */
   sendEquip?(msg: EquipMessage): boolean;
@@ -205,6 +213,8 @@ export interface GameLink {
    */
   sendAllocateStats?(msg: AllocateStatsMessage): boolean;
   sendLearnSkills?(msg: LearnSkillsMessage): boolean;
+  /** (G4.8) รีเซ็ตแต้มสกิลของผังปัจจุบัน · ไม่มี = การเชื่อมต่อนี้รีเซ็ตไม่ได้ */
+  sendResetSkills?(msg: import("@upclass/shared").ResetSkillsMessage): boolean;
   sendNoviceLab?(msg: import("@upclass/shared").NoviceLabMessage): boolean;
   sendChangeJob?(msg: import("@upclass/shared").ChangeJobMessage): boolean;
   /**

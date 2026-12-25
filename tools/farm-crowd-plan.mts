@@ -3,6 +3,7 @@
 //
 //   node --import tsx tools/farm-crowd-plan.mts hollowwood-01 [--json ไฟล์]     รายการ + ตารางนับต่อช่อง
 //   (G6.79) แมพว่าง (WILD_CROWD ใน wild-crowd.ts) ใช้คำสั่งเดียวกัน เช่น pollen-bells-01 · ไม่มีจุดเดิม ชนิดและเลเวลจากถิ่นที่ตั้งเอง
+//   (G6.95) แมพที่จัดมอนเป็นฝูงแล้ว (FARM_CROWD[แมพ].packed) ใช้ tools/map-packs-plan.mts · ตัวนี้ยังให้ openReports กับตัวนั้น
 //
 // สวิตช์แผนที่ (west-access.ts) เปลี่ยนประตูและของประกอบบางชิ้น รายการจุดเดียวต้องใช้ได้ทุกชุด จึงคำนวณที่วางได้
 // แยกใน process ลูกทีละชุด (ไม่เปิด · ชุดของลิงก์ออนไลน์ 23 ธ.ค. · เปิดทุกแมพ) แล้วใช้เฉพาะจุดที่วางได้ทุกชุด
@@ -36,8 +37,8 @@ export interface OpenReport {
   props: number;
 }
 
-/** (process ลูก) ที่วางได้ จุดเดิม และประตูของแมพนี้ ด้วยสวิตช์ของ process นี้ */
-async function openReport(mapId: string, set: string): Promise<OpenReport> {
+/** (process ลูก) ที่วางได้ (ตาราง grid px · (G6.95) ฝูงใช้ 20) จุดเดิม และประตูของแมพนี้ ด้วยสวิตช์ของ process นี้ */
+async function openReport(mapId: string, set: string, grid = 40): Promise<OpenReport> {
   const maps = await import("../packages/shared/src/data/maps.ts");
   const fm = await import("../packages/shared/src/data/forest-monsters.ts");
   const { FARM_CROWD } = await import("../packages/shared/src/data/farm-crowd.ts");
@@ -76,7 +77,7 @@ async function openReport(mapId: string, set: string): Promise<OpenReport> {
   const reach = reachFrom(world, entrance.arrive);
   return {
     set,
-    spots: crowdSpots(world, farm.rules, open).map((p) => [p.x, p.y]),
+    spots: crowdSpots(world, farm.rules, open, grid).map((p) => [p.x, p.y]),
     old: planYoungleaf(world, layout.spawn, codex).map((p) => ({ id: p.id, key: p.def.codexKey!, level: p.def.level!, x: p.home.x, y: p.home.y })),
     links: (layout.links ?? []).map((l) => ({ id: l.id, to: l.to, reached: reach(l.arrive.x, l.arrive.y) })),
     props: layout.props.length,
@@ -84,9 +85,9 @@ async function openReport(mapId: string, set: string): Promise<OpenReport> {
 }
 
 /** ให้ process ลูกคำนวณ openReport ของทุกชุดสวิตช์ */
-export function openReports(mapId: string): OpenReport[] {
+export function openReports(mapId: string, grid = 40): OpenReport[] {
   return Object.entries(SWITCH_SETS).map(([set, env]) => {
-    const r = spawnSync(process.execPath, ["--import", "tsx", fileURLToPath(import.meta.url), "--open", mapId, set], {
+    const r = spawnSync(process.execPath, ["--import", "tsx", fileURLToPath(import.meta.url), "--open", mapId, set, String(grid)], {
       cwd: ROOT, env: { ...process.env, ...env }, encoding: "utf8", maxBuffer: 64 << 20,
     });
     if (r.status !== 0) throw new Error(`${mapId} ${set}: ${r.stderr}`);
@@ -97,10 +98,19 @@ export function openReports(mapId: string): OpenReport[] {
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   if (args[0] === "--open") {
-    process.stdout.write(JSON.stringify(await openReport(args[1]!, args[2]!)));
+    process.stdout.write(JSON.stringify(await openReport(args[1]!, args[2]!, Number(args[3] ?? 40))));
     return;
   }
   const mapId = args[0]!;
+  {
+    const { FARM_CROWD } = await import("../packages/shared/src/data/farm-crowd.ts");
+    const { WILD_CROWD } = await import("../packages/shared/src/data/wild-crowd.ts");
+    if (FARM_CROWD[mapId]?.packed || WILD_CROWD[mapId]?.packed) {
+      console.error(`${mapId} จัดมอนเป็นฝูงแล้ว (G6.95): ใช้ node --import tsx tools/map-packs-plan.mts แทน`);
+      process.exitCode = 1;
+      return;
+    }
+  }
   const jsonOut = args.includes("--json") ? args[args.indexOf("--json") + 1] : undefined;
   const { FARM_CROWD, farmCrowdInput } = await import("../packages/shared/src/data/farm-crowd.ts");
   const { WILD_CROWD, wildCrowdInput, wildOpen } = await import("../packages/shared/src/data/wild-crowd.ts");

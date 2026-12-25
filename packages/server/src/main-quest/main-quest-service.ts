@@ -1,4 +1,5 @@
 import { MAIN_QUEST_DATA, MAIN_QUEST_GOALS, MAIN_QUEST_CUES, MAIN_QUEST_SITES, mainQuestPoint, type MainQuestView, type MainQuestAction, type MainQuestPoint } from "@upclass/shared/data/main-quests.ts";
+import { MEADOW_QUEST_SITE_AT } from "@upclass/shared/data/meadow-packs.ts";
 import { mainQuestReward } from "@upclass/shared/data/quest-pace.ts";
 import type { SaveBackend } from "../persistence/types.ts";
 import { bagRulesOf } from "../shop/shop-service.ts";
@@ -18,7 +19,9 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf()){
   if(objective){
    if(objective.kind==="kill"){
     const t=objective.target,site=MAIN_QUEST_SITES.find(s=>s.key===t.monsterDataKey&&s.level>=t.minLevel&&s.level<=t.maxLevel)!;
-    target={id:objective.key,mapId:"meadow-01",x:site.x,y:site.y,label:({ "puffcap.sleepy":"เห็ดปุ๊กปิ๊ก","bun.sprout":"กระต่ายใบอ่อน","crab.pebble":"ปูหินลำธาร","beetle.acorn":"ด้วงลูกโอ๊ก","goblin.rookie":"กอบลินฝึกหัด" } as Record<string,string>)[t.typeId]+" Lv"+t.minLevel+(t.maxLevel!==t.minLevel?"–"+t.maxLevel:"")};
+    // (G6.92) จุดเควสย้ายเข้ากลุ่มแล้ว: ชี้ไปที่มอนตัวนั้นจริง (ไม่ใช่จุดเดิมของ Codex)
+    const at=MEADOW_QUEST_SITE_AT[site.id]??site;
+    target={id:objective.key,mapId:"meadow-01",x:at.x,y:at.y,label:({ "puffcap.sleepy":"เห็ดปุ๊กปิ๊ก","bun.sprout":"กระต่ายใบอ่อน","crab.pebble":"ปูหินลำธาร","beetle.acorn":"ด้วงลูกโอ๊ก","goblin.rookie":"กอบลินฝึกหัด" } as Record<string,string>)[t.typeId]+" Lv"+t.minLevel+(t.maxLevel!==t.minLevel?"–"+t.maxLevel:"")};
    }else target=mainQuestPoint(objective.target);
   }
   const scene=q.scenes.find((s:any)=>s.objective===objective?.key);

@@ -8,6 +8,8 @@ import { ARCHER_RANGE, ARCHER_SKILL_BOOK, BRAND, PIERCE, RAIN, SEED, TEMPEST, TH
 import { MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import { MAGE_SKILL_BOOK, MAGE_SKILLS } from "@upclass/shared/data/mage-skills.ts";
 import { trialMageAttack } from "@upclass/shared/data/mage-541.ts";
+import { NOVICE_SKILL_BOOK, NOVICE_SKILLS } from "@upclass/shared/data/novice-skills.ts";
+import { NOVICE_BREATH } from "@upclass/shared/rules/novice-skills.ts";
 import type { HotbarLayout } from "./hotbar-items.ts";
 import { STEP_BACK, STEP_BACK_ID, lootHeld, stepBackPoint, type StepBack } from "./auto-step-back.ts";
 import { questCounts, type QuestHunt } from "./quest-hunt.ts";
@@ -18,12 +20,13 @@ export type AutoChoice = {
   radius: number; roam: boolean; back: boolean; loot: boolean; gear: boolean;
   hp: number; mp: number; follow: boolean; leave: boolean;
 };
-/** สกิลของรหัสนี้ (Warrior / Mage / Archer) · ไม่มี = undefined */
-export const skillDef = (id: string) => SKILL_BY_ID.get(id) ?? MAGE_SKILL_BOOK.get(id) ?? ARCHER_SKILL_BOOK.get(id);
+/** สกิลของรหัสนี้ (Warrior / Mage / Archer / G2.12 Novice) · ไม่มี = undefined */
+export const skillDef = (id: string) => SKILL_BY_ID.get(id) ?? MAGE_SKILL_BOOK.get(id) ?? ARCHER_SKILL_BOOK.get(id) ?? NOVICE_SKILL_BOOK.get(id);
 /** สกิลทำดาเมจที่ AUTO ใช้ได้: กดใช้ มีในเกมแล้ว ไม่ใช่บัฟ/พาสซีฟ/คำราม และไม่ใช่เวทเสริม (โล่ เร่ง ฯลฯ) ของ Mage */
 export function isHuntSkill(id: string): boolean {
   const def = skillDef(id);
-  return !!def?.inGame && def.kind === "active" && id !== "warrior.rally" && !trialMageAttack(id)?.support;
+  // (G2.12) พักหายใจลึกของ Novice ฟื้นเลือด ไม่ใช่ท่าตีมอน
+  return !!def?.inGame && def.kind === "active" && id !== "warrior.rally" && id !== NOVICE_BREATH && !trialMageAttack(id)?.support;
 }
 /**
  * ติ๊กให้ AUTO ใช้ได้ไหม: Warrior เหมือนเดิม (ทุกท่าที่ไม่ใช่ติดตัว) · Mage และ Archer เฉพาะท่าโจมตี
@@ -51,12 +54,18 @@ export function archerHuntOrder(ids: readonly string[], last?: string): string[]
   const spent = (id: string) => filler(id) && id === last ? 1 : 0;
   return [...ids].sort((a, b) => filler(a) - filler(b) || spent(a) - spent(b) || at(a) - at(b));
 }
+/** (G2.12) ท่าตีมอนของ Novice ที่ AUTO ใช้ได้: ฟันฉับ โล่ผลัก */
+function noviceHuntSkills(): string[] {
+  return NOVICE_SKILLS.filter((s) => isHuntSkill(s.id)).map((s) => s.id);
+}
 /** ค่าเริ่มต้น: ใช้สกิลทำดาเมจทุกตัวที่เรียนแล้วและวางบนแถบลัด (huntingSkills กรองให้อีกชั้น) · ไม่รวมบัฟ/พาสซีฟ/คำราม */
 export const AUTO_DEFAULT_SKILLS = [
   ...[...SKILL_BY_ID.values()].filter(s => s.inGame && s.kind === "active" && s.id !== "warrior.rally").map(s => s.id).slice(0, 8),
   // (21 ธ.ค.) สกิล Archer และ Mage ที่ AUTO ใช้ได้ ติ๊กไว้ให้ก่อน เหมือนสกิล Warrior
   ...ARCHER_HUNT_SKILLS,
   ...MAGE_SKILLS.filter(s => isHuntSkill(s.id)).map(s => s.id),
+  // (G2.12 เจ้าของสั่ง 25 ธ.ค.) AUTO ของ Novice ใช้ฟันฉับ (และโล่ผลักเมื่อเรียนแล้ว)
+  ...noviceHuntSkills(),
 ];
 export const AUTO_DEFAULT: AutoChoice = {
   // (G12.9) ค่าเริ่มต้นติ๊กมอนทุกชนิดในแมพ = ตีทุกตัว
@@ -169,7 +178,7 @@ export function huntTypes(known: Iterable<string>, sites: Iterable<string>, site
 }
 
 /** (G12.9) รุ่นของค่าที่บันทึกในเครื่อง · ค่าที่ไม่มีรุ่นบันทึกก่อน G12.9 */
-export const AUTO_SAVE_VERSION = 5;
+export const AUTO_SAVE_VERSION = 6;
 /** ค่าเริ่มต้นเดิมก่อน G12.9 (2 ชนิดแรก) ไม่มีใครเลือกเอง */
 const OLD_DEFAULT_TARGETS = ["slime.leaf", "puffcap.sleepy"];
 /** ค่าที่เขียนลงเครื่อง: ใส่รุ่นไว้ เพื่อให้ค่าที่เลือกเองหลัง G12.9 ไม่ถูกแปลงซ้ำ */
@@ -193,6 +202,8 @@ export function autoLoad(saved: unknown, allowed: readonly string[] = FIELD_MONS
     const archerChose = config.skills.some(id => ARCHER_V4_SKILLS.includes(id));
     config.skills = [...new Set([...config.skills, ...ARCHER_HUNT_SKILLS.filter(id => !archerChose || !ARCHER_V4_SKILLS.includes(id))])];
   }
+  // (G2.12) รุ่นก่อน 6 ยังไม่มีสกิล Novice ใน AUTO: ติ๊กฟันฉับ โล่ผลัก ให้ครั้งเดียว (Novice เก่าที่แถบเปลี่ยนเป็นฟันฉับใช้ AUTO ต่อได้)
+  if (version < 6 && config.skills.length) config.skills = [...new Set([...config.skills, ...noviceHuntSkills()])];
   return config;
 }
 

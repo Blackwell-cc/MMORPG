@@ -6,6 +6,7 @@
 // เจ้าของไฟล์: หัวหน้า ลูกทีมเพิ่มช่องใหม่ได้เท่านั้น ห้ามลบหรือเปลี่ยนชื่อ และต้องเขียนบอกในรายงาน
 
 import type { ItemStack, QuestRecord, StatBlock, StatId } from "./services.ts";
+import type { AttackElement } from "./rules/elements.ts";
 import type { TutorialConfirmStep, TutorialStepId, TutorialTarget } from "./data/tutorial.ts";
 
 /** ตัวเลือกตอนเข้าห้อง */
@@ -84,6 +85,11 @@ export const C2S = {
   forgeItem: "forgeItem",
   /** (G8.18) วาร์ปไปแมพที่เปิดแล้วจากหน้าแผนที่โลก · เสียเหรียญ WARP_COST · ตอบ S2C.warpResult แล้ว S2C.transfer */
   warp: "warp",
+  /**
+   * (G3.7 แชมป์ 25 ธ.ค. เจ้าของสั่ง) ล้มอยู่แล้วเลือก: ลุกตรงนั้นด้วยหยาดรุ่งอรุณ หรือกลับไปเกิดที่เมือง · คำตอบ S2C.reviveResult · ดู ReviveMessage
+   * ส่งเฉพาะเมื่อ PlayerView.townAt ของเรามากกว่า 0 (เซิร์ฟเวอร์รุ่นเก่าไม่มีช่องนี้และไม่รู้จักข้อความนี้ จะตัดการเชื่อมต่อ)
+   */
+  revive: "revive",
   brewPotion: "brewPotion",
   /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) สวมของ 1 ชิ้นจากกระเป๋า · เซิร์ฟเวอร์หาช่องจากชนิดเอง · คำตอบ S2C.equipResult · ดู EquipMessage */
   equip: "equip",
@@ -93,6 +99,11 @@ export const C2S = {
   allocateStats: "allocateStats",
   /** (ลูกทีม ข เพิ่ม 14 ธ.ค. ระบบเติบโต) ยืนยันแต้มสกิลที่จัดไว้ · คำตอบ S2C.learnSkillsResult · ดู LearnSkillsMessage · ใช้ได้ทั้งทุ่งและเมือง */
   learnSkills: "learnSkills",
+  /**
+   * (G4.8 แชมป์ ทีม H 25 ธ.ค.) คืนแต้มสกิลทั้งหมดของผังปัจจุบัน (ระดับเริ่มต้นคงไว้) · คำตอบ S2C.resetSkillsResult · ดู ResetSkillsMessage
+   * เลเวลไม่เกิน SKILL_RESET.freeUntilLevel ฟรี · สูงกว่าหักตั๋วคืนวิชา 1 ใบ (data/novice-skills.ts)
+   */
+  resetSkills: "resetSkills",
   /** (will เพิ่ม 14 ธ.ค. คลัง N10) ฝากของจากกระเป๋าเข้าคลัง · คำตอบ S2C.storageResult · ดู StorageDepositMessage · เมืองเท่านั้น */
   storageDeposit: "storageDeposit",
   /** (will เพิ่ม 14 ธ.ค. คลัง N10) ถอนของจากคลังเข้ากระเป๋า · คำตอบ S2C.storageResult · ดู StorageWithdrawMessage · เมืองเท่านั้น */
@@ -398,6 +409,8 @@ export const S2C = {
   forgeResult: "forgeResult",
   /** (G8.18) ผลวาร์ป · สำเร็จแล้วตามด้วย S2C.transfer */
   warpResult: "warpResult",
+  /** (G3.7 แชมป์ 25 ธ.ค.) คำตอบของ C2S.revive และแจ้งเมื่อเซิร์ฟเวอร์ส่งกลับเมืองเอง · ดู ReviveResult */
+  reviveResult: "reviveResult",
   brewPotionResult: "brewPotionResult",
   /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) คำตอบของ C2S.equip และ C2S.unequip · ดู EquipResult */
   equipResult: "equipResult",
@@ -410,6 +423,8 @@ export const S2C = {
   allocateStatsResult: "allocateStatsResult",
   /** (ลูกทีม ข เพิ่ม 14 ธ.ค.) คำตอบของ C2S.learnSkills · ดู LearnSkillsResult */
   learnSkillsResult: "learnSkillsResult",
+  /** (G4.8 แชมป์ ทีม H 25 ธ.ค.) คำตอบของ C2S.resetSkills · ดู ResetSkillsResult */
+  resetSkillsResult: "resetSkillsResult",
   /** (will เพิ่ม 14 ธ.ค. คลัง N10) คำตอบของ C2S.storageDeposit และ C2S.storageWithdraw · ดู StorageResult */
   storageResult: "storageResult",
   /** (แชมป์ เพิ่ม 16 ธ.ค. G1.2) ตัวละครนี้ยังไม่ได้ตั้งชื่อ: เปิดหน้าตั้งชื่อ · ส่งถึงเจ้าตัวหลังเข้าห้องทุกครั้งจนกว่าจะตั้งสำเร็จ · ดู NameRequiredEvent */
@@ -486,6 +501,8 @@ export interface ActionEvent {
   comboIndex?: number;
   /** (G4.28) ความเร็วท่าตีปกติจากตีไว เช่น 1.12 = เวลาทุกช่วงของท่าหาร 1.12 · ไม่มี = 1 */
   rate?: number;
+  /** (G5.81 แชมป์ ทีม H) พักหายใจลึก (moveId "novice.breath"): HP ที่ฟื้นจริง · หน้าจอเล่นแสงฟื้นเลือดเดิม */
+  healed?: number;
   /** ระดับเวทที่เซิร์ฟเวอร์ใช้ตัดสิน เพื่อให้ภาพขั้นสกิลตรงกับผลจริง */
   mageRank?: number;
   /**
@@ -521,6 +538,8 @@ export interface HitEvent {
   brand?: { x:number; y:number; until:number; casterId:string };
   /** G5.55 • Percentage of a normal arrow added by Ember. Already included in damage. */
   emberPct?: number;
+  /** (G3.5) ธาตุของการตีชนะทาง (strong ×1.5) หรือแพ้ทาง (weak ×0.75) มอนตัวนี้ คิดรวมใน damage แล้ว · ไม่มี = ปกติ */
+  element?: { edge: "strong" | "weak"; attack: AttackElement };
   actionId: string;
   /** ลำดับจังหวะในท่า เริ่มที่ 0 */
   hitIndex: number;
@@ -642,6 +661,11 @@ export interface InteractionEvent {
    * มีช่องนี้ = เปิดหน้าต่างคลัง · อ่านคลังไม่ได้ = ไม่มีช่องนี้ (คุยได้ตามปกติ)
    */
   storage?: StorageSnapshot;
+  /**
+   * (G10.65 แชมป์ 25 ธ.ค.) คุยกับครูนาเดียครั้งนี้เซิร์ฟเวอร์บันทึกเควสเลือกเส้นทางอาชีพแล้ว (หรือบันทึกไว้ก่อนแล้ว ยังเป็น Novice)
+   * = ปลดล็อกการเปลี่ยนอาชีพ เครื่องผู้เล่นเปิดหน้าเส้นทางอาชีพ · ไม่มีช่องนี้ = คุยธรรมดา
+   */
+  classPath?: true;
 }
 
 /** (will เพิ่ม 14 ธ.ค. คลัง N10) ของ 1 ช่องในคลัง · slot = เลขช่อง 0 ถึง maxSlots - 1 */
@@ -886,6 +910,40 @@ export interface UseItemResult {
   mpAfter?: number;
 }
 
+// ---------- (G3.7 แชมป์ 25 ธ.ค. 2026) ล้มแล้วเลือก ----------
+
+/** here = ใช้หยาดรุ่งอรุณ 1 ชิ้นลุกตรงที่ล้ม · town = กลับไปเกิดที่เมือง */
+export type ReviveMode = "here" | "town";
+
+/** ส่งซ้ำหรือต่อใหม่แล้วส่งซ้ำด้วย requestId เดิม = ผลเดิม (repeated) ไม่หักของซ้ำ ไม่เสีย EXP ซ้ำ */
+export interface ReviveMessage {
+  requestId: string;
+  mode: ReviveMode;
+}
+
+/**
+ * no-item: ไม่มีหยาดรุ่งอรุณ (ยังล้มอยู่ เลือกใหม่ได้) · not-down: ไม่ได้ล้มอยู่ (รวมอยู่ในเมือง) · busy: คำขอก่อนหน้ายังไม่เสร็จ
+ * transferring: กำลังกลับเมืองอยู่แล้ว · bad-request: รูปคำขอผิด · save-error: บันทึกไม่สำเร็จ (ไม่หักของ ยังล้มอยู่ ลองใหม่ได้)
+ */
+export type ReviveFailReason = "no-item" | "not-down" | "transferring" | "busy" | "bad-request" | "save-error";
+
+export interface ReviveResult {
+  /** "" = เซิร์ฟเวอร์ส่งกลับเมืองเอง ไม่ได้ตอบคำขอ (ดู auto) หรือคำขอไม่มีรหัสที่ใช้ได้ */
+  requestId: string;
+  ok: boolean;
+  reason?: ReviveFailReason;
+  mode: ReviveMode;
+  /** town สำเร็จ: EXP ที่เสีย (data/death.ts · ก่อนเลเวล 50 = 0) · อย่างอื่น = 0 · town สำเร็จแล้วตามด้วย S2C.transfer */
+  expLost: number;
+  /** here สำเร็จ: มอนทำอะไรไม่ได้ถึงเวลานี้ (เวลาเซิร์ฟเวอร์) · จบก่อนทันทีที่ออกท่าโจมตี */
+  safeUntil?: number;
+  /** town ที่เซิร์ฟเวอร์เลือกให้: ครบ 30 วินาที หรือหลุดตอนล้มแล้วกลับมา */
+  auto?: boolean;
+  repeated?: boolean;
+  /** here: กระเป๋าทั้งใบตอนตอบ (สำเร็จ หรือ no-item) */
+  inventory?: InventorySnapshot;
+}
+
 /**
  * (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) เหตุที่สวม/ถอดไม่สำเร็จ (ไม่มีอะไรเปลี่ยน)
  * not-found: ไม่มีกองนี้ในกระเป๋าของตัวเอง (รวมรหัสผิดรูป ของคนอื่น ของที่สวมอยู่แล้ว) · not-equippable: ชนิดนี้สวมไม่ได้
@@ -994,6 +1052,13 @@ export interface GrowthSnapshot {
   /** เปิดปุ่มคืนแต้ม Mage ในเซิร์ฟเวอร์ทดสอบ */
   mageSkillReset?: boolean;
   /**
+   * (G5.81 แชมป์ ทีม H 25 ธ.ค.) ผังสกิลที่ตัวละครใช้ได้ตอนนี้ · skillRanks และ skillPoints เป็นของผังนี้
+   * "novice" = NOVICE_SKILL_BOOK (data/novice-skills.ts) · ไม่มี = ผังเดิม (Warrior SKILLS หรือผัง Archer/Mage ตามอาชีพ)
+   */
+  skillTree?: "novice" | "warrior" | "archer" | "mage";
+  /** (G4.8) รีเซ็ตแต้มสกิลตอนนี้ต้องใช้ตั๋วคืนวิชา (เลเวลเกิน SKILL_RESET.freeUntilLevel) · ไม่มี = ฟรี */
+  skillResetNeedsTicket?: boolean;
+  /**
    * (G4.20 ทีม H) ค่าพลังต่อสู้ที่เซิร์ฟเวอร์คิด (rules/derived-stats.ts) · หน้าต่างสเตตัสและหน้าตัวละครอ่านอย่างเดียว
    * ไม่มี = เซิร์ฟเวอร์รุ่นเก่า (แสดง "—")
    */
@@ -1051,7 +1116,8 @@ export interface ChangeJobResult {
   requestId: string;
   ok: boolean;
   /** bag-full (G7.107): no bag room for the starter sword or shield the new class cannot hold; nothing changed. */
-  reason?: "not-ready" | "not-next" | "unknown-job" | "busy" | "transferring" | "dead" | "save-error" | "bag-full";
+  /** (G10.65) "trainer" = ยังไม่ได้คุยกับครูนาเดีย (เควสเลือกเส้นทางอาชีพ) */
+  reason?: "not-ready" | "not-next" | "unknown-job" | "busy" | "transferring" | "dead" | "save-error" | "bag-full" | "trainer";
   repeated?: boolean;
   growth: GrowthSnapshot;
 }
@@ -1104,7 +1170,35 @@ export type LearnSkillsFailReason =
   | "nothing-to-learn"
   | "over-cap"
   | "needs-prerequisite"
-  | "not-enough-points";
+  | "not-enough-points"
+  /** (G5.81) Novice ลงแต้มสกิลอาชีพ (Warrior Archer Mage) · ใช้ได้หลังเปลี่ยนอาชีพ */
+  | "class-locked";
+
+/**
+ * (G4.8 แชมป์ ทีม H 25 ธ.ค.) คืนแต้มสกิลทั้งหมดของผังปัจจุบัน · กติกา requestId เหมือน LearnSkillsMessage
+ * ส่งซ้ำ/ต่อใหม่แล้วส่งซ้ำด้วย requestId เดิม = ผลเดิม (repeated) ไม่หักตั๋วซ้ำ
+ */
+export interface ResetSkillsMessage {
+  requestId: string;
+}
+
+/**
+ * no-ticket = เลเวลเกิน 30 และไม่มีตั๋วคืนวิชาในกระเป๋า · nothing-to-reset = ไม่มีแต้มที่ลงไว้ให้คืน
+ * dead = ล้มอยู่ · busy = กำลังออกท่า · transferring = ถือตั๋วย้ายแมพ · save-error = บันทึกไม่สำเร็จ (ไม่หักตั๋ว ไม่คืนแต้ม)
+ */
+export type ResetSkillsFailReason = "bad-request" | "no-ticket" | "nothing-to-reset" | "dead" | "busy" | "transferring" | "save-error";
+
+export interface ResetSkillsResult {
+  requestId: string;
+  ok: boolean;
+  reason?: ResetSkillsFailReason;
+  /** สำเร็จ: แต้มที่ได้คืน */
+  refunded: number;
+  /** สำเร็จ: หักตั๋วคืนวิชา 1 ใบ */
+  ticketUsed: boolean;
+  repeated?: boolean;
+  growth: GrowthSnapshot;
+}
 
 export interface LearnSkillsResult {
   requestId: string;

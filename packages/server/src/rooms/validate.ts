@@ -1,6 +1,6 @@
 // ตรวจข้อความจากเครื่องผู้เล่น ไม่เชื่อข้อมูลที่ส่งมา · เจ้าของไฟล์: ลูกทีม ก
 
-import type { AttackKind, AttackMessage, DashMessage, InputMessage, JoinOptions, PickupMessage } from "@upclass/shared";
+import type { AttackKind, AttackMessage, DashMessage, InputMessage, JoinOptions, PickupMessage, ReviveMessage } from "@upclass/shared";
 
 export const PLAYER_KEY_MIN = 8;
 export const PLAYER_KEY_MAX = 64;
@@ -72,6 +72,17 @@ export function dashSeqOf(msg: unknown): string | undefined {
 export function parsePickup(msg: unknown): PickupMessage | null {
   if (!isObject(msg) || !isId(msg.requestId) || !isId(msg.dropId)) return null;
   return { requestId: msg.requestId, dropId: msg.dropId };
+}
+
+/** (G3.7) ล้มแล้วเลือกลุกตรงนั้นหรือกลับเมือง */
+export function parseRevive(msg: unknown): ReviveMessage | null {
+  if (!isObject(msg) || !isId(msg.requestId) || (msg.mode !== "here" && msg.mode !== "town")) return null;
+  return { requestId: msg.requestId, mode: msg.mode };
+}
+
+/** requestId ที่ใช้ตอบข้อความผิดรูป · ไม่มีที่ใช้ได้ = "" */
+export function reviveRequestIdOf(msg: unknown): string {
+  return isObject(msg) && isId(msg.requestId) ? msg.requestId : "";
 }
 
 /** requestId ที่เคยเห็นแล้วจากเครื่องนี้ จำล่าสุดไม่เกิน capacity รายการ */

@@ -131,8 +131,8 @@ const SET = {
   move: "เคลื่อนที่และต่อสู้",
   shortcuts: "ทางลัด",
   or: "หรือ",
-  qTitle: "เปลี่ยนสกิลที่กดด้วย Q",
-  qHint: "ลากสกิลที่เรียนแล้วมาวางในช่อง 1 ของแถบลัด",
+  qTitle: "จัดสกิลลงแถบลัด",
+  qHint: "ลากสกิลที่เรียนแล้วจากหน้าต่างสกิลมาวางช่อง 1–8 แล้วกดเลขช่องนั้น",
 } as const;
 
 /** สวิตช์การแสดงผล: หมวดหน้าจอ 2 ตัว (ภาพ A) หมวดการเล่น 3 ตัว (G15.17) · ทุกตัวเปลี่ยนสิ่งที่วาดจริงใน art/world/world.ts */
@@ -146,7 +146,7 @@ const SWITCHES: ReadonlyArray<{ key: DisplayKey; tab: SettingsTab; title: string
 
 /**
  * คู่มือปุ่ม (อ่านอย่างเดียว) ตามโค้ดล่าสุด: scenes/FieldScene.ts (WASD Q E M Shift 1–8 R T G B Y คลิกซ้าย/ขวา) และ F7 ใน art/world/world.ts
- * Q ใช้สกิลช่อง 1 (หัวหน้าตกลง) · R T G B Y ปุ่มสกิลตายตัว (G5.19 logic/warrior-skills.ts SKILL_KEYS)
+ * (G2.12 เจ้าของสั่ง 25 ธ.ค.) เลิกปุ่ม Q: เลข 1–8 ใช้ช่องลัด · R T G B Y ปุ่มสกิลตายตัว (G5.19 logic/warrior-skills.ts SKILL_KEYS)
  */
 const CONTROLS: ReadonlyArray<{ title: string; icon: number; rows: ReadonlyArray<readonly [string, string]> }> = [
   {
@@ -157,7 +157,6 @@ const CONTROLS: ReadonlyArray<{ title: string; icon: number; rows: ReadonlyArray
       ["เดินไปยังจุดที่เลือก", "คลิกขวา"],
       ["โจมตีปกติ", "คลิกซ้าย"],
       ["พุ่งหลบ", "Shift"],
-      ["ใช้สกิลในช่อง 1", "Q"],
       ["สกิลแต่ละท่า", SKILL_KEYS.map(([k]) => k).join(" ")],
     ],
   },
@@ -418,9 +417,9 @@ export class SettingsWindow extends HudWindow {
     const words = el("div", "set-keyhint-text", hint);
     el("b", "", words).textContent = SET.qTitle;
     el("small", "", words).textContent = SET.qHint;
-    this.keys(hint, "Q");
-    el("span", "set-or", hint).textContent = SET.or;
-    this.keys(hint, HOTBAR_KEYS[0] ?? "1");
+    this.keys(hint, MENU_KEYS.skills);
+    el("span", "set-or", hint).textContent = "→";
+    this.keys(hint, `${HOTBAR_KEYS[0]}–${HOTBAR_KEYS[HOTBAR_KEYS.length - 1]}`);
 
     // ---- การเล่น ----
     const play = pageOf("gameplay");

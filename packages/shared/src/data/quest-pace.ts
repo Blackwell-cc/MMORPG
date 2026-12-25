@@ -6,11 +6,13 @@
 
 /** EXP และ Job EXP ของแต่ละตอน · ตอนที่ไม่มีในตารางใช้ค่าตามข้อมูลเควส */
 export const MAIN_QUEST_EXP: Readonly<Record<string, { base: number; job: number }>> = {
-  "main-return-02": { base: 300, job: 150 },
-  "main-return-03": { base: 600, job: 300 },
-  "main-return-04": { base: 950, job: 475 },
-  "main-return-05": { base: 1200, job: 600 },
-  "main-return-06": { base: 1000, job: 500 },
+  // (G3.9 G6.92 ทีม H 25 ธ.ค.) ×2.4 ตามตาราง EXP Lv 2–10 ที่ใหญ่ขึ้น (เดิม 300 600 950 1200 1000 · Job ครึ่งหนึ่ง)
+  // รวม 9,720 จาก 13,010 ถึง Lv 10: เควสยังให้ EXP เป็นส่วนใหญ่ เพราะเวลาคุยและเดินของเควสยาวกว่าเวลาล่าที่ได้คืน
+  "main-return-02": { base: 720, job: 360 },
+  "main-return-03": { base: 1440, job: 720 },
+  "main-return-04": { base: 2280, job: 1140 },
+  "main-return-05": { base: 2880, job: 1440 },
+  "main-return-06": { base: 2400, job: 1200 },
 };
 
 export interface MainQuestReward {

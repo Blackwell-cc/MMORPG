@@ -48,9 +48,9 @@ test("ราคาที่เสนอ: เยลลี่ชิ้นละ 2 
     // (G7.21 แชมป์ 15 ธ.ค. แก้ตั้งใจ) ของดรอปทุ่งใบอ่อน 26 ชิ้นตรวจราคาเทียบ JSON ของ Codex ใน test/youngleaf/youngleaf-data.test.ts
     Object.fromEntries(Object.entries(SELL_PRICES).filter(([id]) => !EQUIPMENT_ITEM_IDS.includes(id) && !MEADOW_LOOT_ITEM_IDS.includes(id))),
     // (รวมราคาของป่า G6.39) (ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP ขายคืน 2/9/21 ยา HP 4/9/21 (G4.26 ครึ่งราคาซื้อปัดลง)
-    { ...Object.fromEntries(FOREST_ITEMS.filter(i => !EQUIPMENT_ITEM_IDS.includes(i.id)).map(i => [i.id, i.sell])), [JELLY]: 2, [ITEM.hpPotionS]: 4, [ITEM.hpPotionM]: 9, [ITEM.hpPotionL]: 21, [ITEM.mpPotionS]: 2, [ITEM.mpPotionM]: 9, [ITEM.mpPotionL]: 21 },
+    { ...Object.fromEntries(FOREST_ITEMS.filter(i => !EQUIPMENT_ITEM_IDS.includes(i.id)).map(i => [i.id, i.sell])), [JELLY]: 2, [ITEM.hpPotionS]: 4, [ITEM.hpPotionM]: 9, [ITEM.hpPotionL]: 21, [ITEM.mpPotionS]: 2, [ITEM.mpPotionM]: 9, [ITEM.mpPotionL]: 21, [ITEM.dawnDrop]: 50 }, // (G7.117) หยาดรุ่งอรุณ ครึ่งราคาซื้อ
   );
-  assert.equal(Object.keys(SELL_PRICES).length, 7 + new Set([...EQUIPMENT_ITEM_IDS.filter(id=>id!==ITEM.noviceShirt&&id!==ITEM.novicePants&&id!==ITEM.starterSword&&id!==ITEM.starterShield), ...MEADOW_LOOT_ITEM_IDS, ...FOREST_ITEMS.map(i => i.id)]).size);
+  assert.equal(Object.keys(SELL_PRICES).length, 8 + new Set([...EQUIPMENT_ITEM_IDS.filter(id=>id!==ITEM.noviceShirt&&id!==ITEM.novicePants&&id!==ITEM.starterSword&&id!==ITEM.starterShield), ...MEADOW_LOOT_ITEM_IDS, ...FOREST_ITEMS.map(i => i.id)]).size);
 
   assert.equal(SELL_PRICES[ITEM.noviceShirt],undefined);
   assert.equal(SELL_PRICES[ITEM.novicePants],undefined);

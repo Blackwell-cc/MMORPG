@@ -241,7 +241,8 @@ test("กระเด็นอย่างเดียว (ไม่สตัน
 });
 
 test("โล่แตกระหว่างปูหินง้างท่าหนีบ: ยกเลิกท่า ไม่มีใครโดน (สวิตช์ monsterBreak เปิด)", async () => {
-  const { room } = await room1("crab.pebble", 60, { monsterBreak: true });
+  // (G3.10) ตัวเลขแบบหักโล่ก่อนทั้งฮิต · ค่าเริ่ม 65/35 ตรวจใน rooms/group-hits.test.ts
+  const { room } = await room1("crab.pebble", 60, { monsterBreak: true, shieldSplitPct: 100 });
   const a = await join(colyseus, room, "yl-break-a", "A");
   const m = room.monster("crab-1")!;
   assert.deepEqual([m.state.shield, m.state.shieldMax], [96, 96], "โล่ปูหิน 96 ตาม level4 profile ที่ปรับแล้ว");

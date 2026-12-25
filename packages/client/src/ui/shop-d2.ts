@@ -19,6 +19,7 @@ import {
   D2_BOARD_IMAGE,
   D2_CLOSE,
   D2_COLORS as C,
+  D2_CONFIRM_FILL,
   D2_CONFIRM_IMAGE,
   D2_CREST,
   D2_PANELS,
@@ -107,6 +108,18 @@ export function boxOf(node: Element | null | undefined): Box | null {
 }
 
 /** วางกล่องในหน่วยผัง (เทียบพ่อแม่) */
+/**
+ * (G5.82 เจ้าของเห็นเส้นกลางปุ่ม 25 ธ.ค.) ภาพปุ่มยืนยัน D2 (.d2-confirm): กรอบ 9 ส่วน (--d2-next…) และภาพเดียวกันยืดเต็มปุ่ม (--d2-next…-fill)
+ * หน้าต่างย่อขยายด้วย scale ที่ไม่เป็นเลขเต็ม ขอบของแต่ละชิ้นในกรอบโปร่งบางส่วน พื้นมืดข้างหลังจึงเห็นเป็นเส้นตรงรอยต่อ
+ * ภาพยืดที่รองข้างใต้มีสีเดียวกันตรงรอยต่อ เส้นจึงหาย · ไม่แก้ไฟล์ภาพของ Codex
+ */
+export function setD2ConfirmArt(node: HTMLElement): void {
+  for (const [name, file] of [["--d2-next", "next.png"], ["--d2-next-hover", "next-hover.png"], ["--d2-next-pressed", "next-pressed.png"]] as const) {
+    node.style.setProperty(name, D2_CONFIRM_IMAGE(file));
+    node.style.setProperty(`${name}-fill`, D2_CONFIRM_FILL(file));
+  }
+}
+
 export function place(node: HTMLElement, x: number, y: number, w?: number, h?: number): void {
   node.style.left = `${x}px`;
   node.style.top = `${y}px`;
@@ -728,9 +741,7 @@ export class D2Shop {
     const confirm = el("button", "d2-confirm d2-abs", p);
     confirm.type = "button";
     place(confirm, 600, 679, 228, 47);
-    confirm.style.setProperty("--d2-next", D2_CONFIRM_IMAGE("next.png"));
-    confirm.style.setProperty("--d2-next-hover", D2_CONFIRM_IMAGE("next-hover.png"));
-    confirm.style.setProperty("--d2-next-pressed", D2_CONFIRM_IMAGE("next-pressed.png"));
+    setD2ConfirmArt(confirm);
     confirm.addEventListener("click", () => this.confirm());
     const clear = tabButton(p, "d2-abs d2-clear", TH.d2.clear);
     place(clear, 839, 679, 102, 47);
@@ -1743,9 +1754,9 @@ export function ensureStyle(): void {
 .d2-sum.after.short b{color:#ffb19e}
 .d2-sum-rule{height:1px;margin:1px 0 2px;background:${C.line};opacity:.6}
 .d2-confirm{cursor:pointer;border:0;background:none;padding:0 18px 0 30px;display:flex;align-items:center;gap:14px;font:${T.emphasis} ${T.primary}px ${font};color:${C.ink};isolation:isolate;filter:drop-shadow(0 2px 1px #421e162f)}
-.d2-confirm::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:1px solid transparent;border-image:var(--d2-next)}
-.d2-confirm:hover:not(:disabled)::before{border-image:var(--d2-next-hover)}
-.d2-confirm:active:not(:disabled)::before{border-image:var(--d2-next-pressed)}
+.d2-confirm::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:1px solid transparent;border-image:var(--d2-next);background:var(--d2-next-fill) 0 0/100% 100% no-repeat border-box}
+.d2-confirm:hover:not(:disabled)::before{border-image:var(--d2-next-hover);background-image:var(--d2-next-hover-fill)}
+.d2-confirm:active:not(:disabled)::before{border-image:var(--d2-next-pressed);background-image:var(--d2-next-pressed-fill)}
 .d2-confirm:disabled{cursor:default;opacity:.55}
 .d2-confirm.busy{opacity:.8}
 .d2-confirm-tick{font-size:22px}

@@ -155,14 +155,14 @@ test("แบ่ง EXP ตามดาเมจ ผลรวมเท่าเ�
 
 test("EXP และเลเวล: ขึ้นเลเวลเมื่อครบ EXP ที่เกินยกไป ขึ้นหลายเลเวลได้ หยุดที่เลเวลสูงสุด", () => {
   assert.equal(EXP_TO_NEXT.length, MAX_LEVEL - 1, "มีตารางครบทุกเลเวลจนถึงเลเวลสูงสุด");
-  // (G4.27) ตารางที่เจ้าของอนุมัติ 23 ธ.ค. 2026
-  assert.deepEqual([...EXP_TO_NEXT], [60, 130, 210, 300, 430, 560, 700, 850, 1000, 2800, 3600, 4400, 5200, 6200, 7500, 10000, 12500, 15000, 18000]);
+  // (G4.27) ตารางที่เจ้าของอนุมัติ 23 ธ.ค. 2026 · (G6.92 25 ธ.ค.) Lv 2–10 ใหญ่ขึ้นตามฝูงมอนและตีหมู่ (เดิม 130 210 300 430 560 700 850 1000)
+  assert.deepEqual([...EXP_TO_NEXT], [60, 500, 800, 1100, 1450, 1800, 2150, 2450, 2700, 2800, 3600, 4400, 5200, 6200, 7500, 10000, 12500, 15000, 18000]);
   assert.deepEqual(applyExpGain(1, 0, 12), { level: 1, exp: 12, expToNext: 60, leveledUp: false, levelsGained: 0 });
-  assert.deepEqual(applyExpGain(1, 55, 12), { level: 2, exp: 7, expToNext: 130, leveledUp: true, levelsGained: 1 });
-  assert.deepEqual(applyExpGain(1, 0, 60 + 130 + 5), { level: 3, exp: 5, expToNext: 210, leveledUp: true, levelsGained: 2 });
+  assert.deepEqual(applyExpGain(1, 55, 12), { level: 2, exp: 7, expToNext: 500, leveledUp: true, levelsGained: 1 });
+  assert.deepEqual(applyExpGain(1, 0, 60 + 500 + 5), { level: 3, exp: 5, expToNext: 800, leveledUp: true, levelsGained: 2 });
   // 21 ธ.ค. เพดานเลเวล 20 ทั้งเกม ไม่ขึ้นกับแมพที่เปิด
   assert.equal(MAX_LEVEL, 20);
-  assert.deepEqual(applyExpGain(9, 990, 50), { level: 10, exp: 40, expToNext: 2800, leveledUp: true, levelsGained: 1 });
+  assert.deepEqual(applyExpGain(9, 2690, 50), { level: 10, exp: 40, expToNext: 2800, leveledUp: true, levelsGained: 1 });
   assert.deepEqual(applyExpGain(19, 17990, 50), { level: 20, exp: 0, expToNext: 0, leveledUp: true, levelsGained: 1 });
   assert.deepEqual(applyExpGain(20, 0, 999), { level: 20, exp: 0, expToNext: 0, leveledUp: false, levelsGained: 0 });
 });

@@ -1,40 +1,32 @@
 // (แชมป์ G10.60 G10.61 · 23 ธ.ค. 2026) ป้ายจุดหมายเควสหลักไม่ทับตัว NPC · ปุ่มการ์ดบอกรับ/ส่งเควส
+// (แชมป์ G10.64 · 25 ธ.ค.) เลิกป้ายข้อความลอย · ทุกจุดคุยเป็นคนจริง (เทสต์ main-quest-points)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MAIN_QUEST_POINTS } from "@upclass/shared/data/main-quests.ts";
 import { NPCS } from "@upclass/shared/data/npcs.ts";
-import { ABOVE_PLATE, MARKER_LIFT, mainQuestMarker } from "../src/logic/main-quest-marker.ts";
+import { readFileSync } from "node:fs";
+import { mainQuestMarker } from "../src/logic/main-quest-marker.ts";
 import { offerButtonLabel } from "../src/logic/quest-offer.ts";
 import { CONFIRM_LABEL } from "../src/logic/tutorial.ts";
 
 const town = NPCS.filter((n) => n.mapId === "town-01");
 const mina = MAIN_QUEST_POINTS.mina!;
-const plateAt = (top: number | undefined) => () => top;
 
 test("G10.60 Mina's quest point shows ! above her name tag, not a second name on her body", () => {
-  const m = mainQuestMarker(mina, town, true, plateAt(mina.y - 120));
-  assert.deepEqual(m.mark, { npcId: "guild-clerk", kind: "accept" });
-  assert.equal(m.text, undefined);
-  assert.equal(mainQuestMarker(mina, town, false, plateAt(mina.y - 120)).mark?.kind, "report");
+  const m = mainQuestMarker(mina, town, true);
+  assert.deepEqual(m, { mark: { npcId: "guild-clerk", kind: "accept" } });
+  assert.equal(mainQuestMarker(mina, town, false).mark?.kind, "report");
 });
 
-test("G10.60 a different label at an NPC sits above the tag and mark", () => {
+test("G10.64 no floating text label anywhere: people get ! / ?, other points get nothing", () => {
   const report = MAIN_QUEST_POINTS["guild-original-report"]!;
-  const top = report.y - 150;
-  const m = mainQuestMarker(report, town, false, plateAt(top));
-  assert.equal(m.mark?.npcId, "guild-clerk");
-  assert.deepEqual(m.text, { x: report.x, y: top - ABOVE_PLATE, label: report.label });
-  assert.ok(m.text!.y < top, "label bottom is above the tag");
-});
-
-test("G10.60 points without an NPC, or an NPC without a tag, keep the old label", () => {
-  const sign = MAIN_QUEST_POINTS["old-sign-front"]!;
-  assert.deepEqual(mainQuestMarker(sign, NPCS, true, plateAt(0)), { text: { x: sign.x, y: sign.y - MARKER_LIFT, label: sign.label } });
-  const luna = MAIN_QUEST_POINTS.luna!;
-  assert.equal(mainQuestMarker(luna, town, true, plateAt(0)).mark, undefined, "Luna stands 90 px from Mina: not her spot");
-  const untagged = mainQuestMarker(mina, town, true, plateAt(undefined));
-  assert.equal(untagged.mark?.npcId, "guild-clerk");
-  assert.deepEqual(untagged.text, { x: mina.x, y: mina.y - MARKER_LIFT, label: mina.label });
+  assert.deepEqual(mainQuestMarker(report, town, false), { mark: { npcId: "guild-clerk", kind: "report" } }, "Mina hands the report over");
+  assert.deepEqual(mainQuestMarker(MAIN_QUEST_POINTS.luna!, town, true), { mark: { npcId: "luna", kind: "accept" } });
+  assert.deepEqual(mainQuestMarker(MAIN_QUEST_POINTS["kai-return"]!, town, false), { mark: { npcId: "kai", kind: "report" } });
+  assert.deepEqual(mainQuestMarker(MAIN_QUEST_POINTS["old-sign-front"]!, NPCS, false), {}, "a sign in the meadow: no label");
+  for (const p of Object.values(MAIN_QUEST_POINTS)) assert.ok(!("text" in mainQuestMarker(p, NPCS, true)), p.id);
+  const scene = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(scene, /mainQuestMarker=this\.add\.text/, "the old Phaser text label is gone");
 });
 
 test("G10.61 quest card button says รับเควส when accepting and ส่งเควส when handing in", () => {

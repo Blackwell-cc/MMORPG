@@ -184,9 +184,16 @@ interface TierSprites {
   beamGlow?: Sprite;
 }
 
+/**
+ * (G18.12) ภาพแสงใช้ร่วมทุกตัววาดในหน้า: ตัวเตรียมภาพใต้จอโหลด (art/first-use-warm.ts) สร้างและวาดไว้ก่อน
+ * ของตกชิ้นแรกในเกมจึงไม่ต้องสร้างแคนวาส เบลอลำแสง และส่งภาพขึ้นการ์ดจอในเฟรมนั้น (ภาพเล็ก รวมทุกระดับไม่ถึง 2 MB)
+ */
+const TIERS: (TierSprites | undefined)[] = [undefined, undefined, undefined, undefined];
+let STAR: Sprite | undefined;
+const SPOTS = new Map<string, Sprite>();
+
 export class DropGlowPainter {
-  private readonly tiers: (TierSprites | undefined)[] = [undefined, undefined, undefined, undefined];
-  private star: Sprite | undefined;
+  private readonly tiers = TIERS;
 
   private sprites(tier: DropTier): TierSprites {
     let s = this.tiers[tier];
@@ -204,7 +211,7 @@ export class DropGlowPainter {
     return s;
   }
 
-  private readonly spots = new Map<string, Sprite>();
+  private readonly spots = SPOTS;
 
   /** วงรีแสงสีใดก็ได้ (เช่นเงาใต้ของ) แบบ glow() ของต้นแบบ แต่ใช้ภาพที่วาดไว้แล้ว */
   spot(ctx: CanvasRenderingContext2D, color: string, x: number, y: number, rx: number, ry: number, alpha: number): void {
@@ -253,7 +260,7 @@ export class DropGlowPainter {
     ctx.drawImage(sp.beam, x - BEAM_HALF * sx, y - (BEAM_NOMINAL + BEAM_TOP) * sy, BEAM_HALF * 2 * sx, (BEAM_NOMINAL + BEAM_TOP) * sy);
     ctx.globalAlpha = a;
     if (calm || st.sparkles === 0) return;
-    const star = (this.star ??= starSprite("#ffffda"));
+    const star = (STAR ??= starSprite("#ffffda"));
     for (let j = 0; j < st.sparkles; j++) {
       const v = (j * 0.617 + now * (0.31 + (j % 4) * 0.04)) % 1;
       const sxj = Math.sin(j * 19 + v * 2) * (10 + (j % 18)) * (1 - v * 0.55) * beam.width;

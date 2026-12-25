@@ -5,8 +5,12 @@ export function hitKey(e: Pick<HitEvent, "actionId" | "hitIndex" | "targetId">):
   return `${e.actionId}|${e.hitIndex}|${e.targetId}`;
 }
 
-export function rewardKey(e: Pick<RewardEvent, "playerId" | "monsterId">): string {
-  return `${e.playerId}|${e.monsterId}`;
+/**
+ * (G9.92) มอนเกิดใหม่ใช้ monsterId เดิม: ใส่เลเวลและ EXP หลังได้รางวัลด้วย
+ * ไม่อย่างนั้นฆ่าตัวเดิมรอบสองแล้วข้อความ EXP ไม่ขึ้น
+ */
+export function rewardKey(e: Pick<RewardEvent, "playerId" | "monsterId" | "level" | "exp">): string {
+  return `${e.playerId}|${e.monsterId}|${e.level}|${e.exp}`;
 }
 
 /**
@@ -31,5 +35,39 @@ export class SeenOnce {
 
   get size(): number {
     return this.seen.size;
+  }
+
+  clear(): void {
+    this.seen.clear();
+  }
+}
+
+/**
+ * (G9.92 แชมป์ 25 ธ.ค. 2026) ท่า ดาเมจ และรางวัลที่แสดงแล้วของห้องที่อยู่ตอนนี้
+ * รหัสพวกนี้ไม่ซ้ำแค่ภายในห้องเดียว: เข้าห้องใหม่ต้องลืมทั้งหมด (roomChanged)
+ * เดิมจำข้ามห้อง: วาร์ปแล้วคำตอบท่าตีของห้องใหม่ถูกทิ้งเพราะเลขซ้ำห้องก่อน
+ * เกมจึงรอคำตอบจนครบ 2.5 วินาทีต่อการตีหนึ่งครั้ง และเลขดาเมจไม่ขึ้น
+ */
+export class RoomSeen {
+  private readonly actions = new SeenOnce();
+  private readonly hits = new SeenOnce();
+  private readonly rewards = new SeenOnce(512);
+
+  firstAction(actionId: string): boolean {
+    return this.actions.first(actionId);
+  }
+
+  firstHit(e: Parameters<typeof hitKey>[0]): boolean {
+    return this.hits.first(hitKey(e));
+  }
+
+  firstReward(e: Parameters<typeof rewardKey>[0]): boolean {
+    return this.rewards.first(rewardKey(e));
+  }
+
+  roomChanged(): void {
+    this.actions.clear();
+    this.hits.clear();
+    this.rewards.clear();
   }
 }

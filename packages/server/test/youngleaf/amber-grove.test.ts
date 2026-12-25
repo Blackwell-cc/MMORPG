@@ -78,15 +78,17 @@ test("real room: kill, break, collect, equip and respawn at amber",{skip:!AMBER_
  const server=await bootFreePort(createServer(services));
  const prior=setGearEffects(true);setClassTrial(true);
  try{
-   configureFieldRoom({manualClock:{t:1_000_000},random:()=>.00045,monsterBreak:true});
+   configureFieldRoom({manualClock:{t:1_000_000},random:()=>.00045,monsterBreak:true,monsterPack:null});
    const room=await server.createRoom(ROOM_AMBER,{}) as unknown as FieldRoom;
    const a=await join(server,room,key,"Hunter");
    const p=room.state.players.get(a.sessionId)!;
    assert.equal(p.level,41);
    assert.equal(room.state.monsters.size,38+farmCrowdPlans(AMBER_ROOT.id).length); // G6.78 จุดเดิมของ Codex + จุดเพิ่มแมพฟาร์ม
    const m=room.monster("hollow.grove-goldfish-bell.36-1")!;
+   // (G3.10) โล่ฟื้นหลังสตันได้ ตัวละครนี้มีพลังตี Lv 1 จึงให้ตีได้นานพอ · (G6.93) ปิดฝูงรุม เทสต์นี้ดูมอนตัวเดียว
    let broke=false;
-   for(let attack=0;attack<40&&m.alive;attack++){
+   for(let attack=0;attack<120&&m.alive;attack++){
+     p.hp=p.maxHp; // (G3.7) no automatic revive any more: the level 1 health of this player must last the whole fight
      p.x=m.state.x+48;p.y=m.state.y;
      await sendAndWait(room,a,C2S.attack,{requestId:newRequestId(),kind:"basic",targetId:m.id,aimX:m.state.x,aimY:m.state.y});
      for(let n=0;n<36;n++){room.advance(25);if(m.state.stunUntil>room.now)broke=true;}

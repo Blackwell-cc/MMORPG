@@ -39,7 +39,7 @@ export const DEPTH = {
 
 /**
  * ท่าล้มและลุกของผู้เล่น (เพิ่ม 12 ธ.ค. โดยหัวหน้า) ฉากคำนวณจาก PlayerView.downAt/upAt กับนาฬิกาเซิร์ฟเวอร์ แล้วส่งให้ทุกเฟรม
- * - down: elapsedMs นับจาก downAt · ช่วงแรกราว 600 ms เป็นท่าล้ม ที่เหลือนอนนิ่งจนฟื้น (PLAYER.respawnMs)
+ * - down: elapsedMs นับจาก downAt · ช่วงแรกราว 600 ms เป็นท่าล้ม ที่เหลือนอนนิ่งจนฟื้น (DEATH.autoTownMs)
  * - getUp: elapsedMs นับจาก upAt ที่จุดเกิดใหม่ · ยาว PLAYER.getUpMs
  * ตัววาดใช้ elapsedMs เลือกเฟรมอย่างเดียว ไม่ตัดสินว่าตายหรือฟื้นเอง
  */
@@ -51,6 +51,8 @@ export interface PlayerSprite {
   setRootShield?(remainingMs:number, shield:number): void;
   setArcherTrial?(enabled: boolean, wingMs?: number, burstMs?:number, burstRank?:number): void;
   setStarterOutfit?(enabled: boolean): void;
+  /** (G5.85) ยังเป็นมือใหม่ (PlayerView.novice): แสงสกิลใช้ชุดของมือใหม่แทนของ Warrior */
+  setNovice?(novice: boolean): void;
   setPosition(x: number, y: number): void;
   /** ทิศที่หัน เรเดียน */
   setFacing(angle: number): void;
@@ -123,6 +125,8 @@ export interface NpcInit {
   id: string;
   name: string;
   role: "talk" | "board" | "ambient";
+  /** (G10.64) ภาพเมืองไม่มีป้ายให้คนนี้ (ไค ลูน่า): ตัววาดใช้ป้ายชื่อสำรอง · ไม่ส่งต่อ = คนนี้ไม่มีป้ายและไม่มี ! / ? */
+  ownPlate?: true;
   /** จุดเท้าในพิกัดโลก (กระดาน: โคนกระดาน) */
   x: number;
   y: number;
@@ -224,10 +228,10 @@ export interface WorldRenderer {
   rangedImpact?(actionId: string, hitIndex?: number, targetId?: string, status?: import("@upclass/shared").HitEvent["mageStatus"], brand?: {x:number;y:number;remaining:number;casterId:string;finisher?:boolean}, seed?: {x:number;y:number;remaining:number;own:boolean}, thorns?:import("@upclass/shared").HitEvent["thorns"]): void;
   cancelRanged?(id: string): void;
   createGround(width: number, height: number): void;
-  /** (G9.25) ให้ป้ายในโลกอ่านกรอบ HUD บนจอเพื่อหลบ */
-  setHudFrames?(read: () => readonly ScreenRect[]): void;
-  /** (G10.50) กรอบธงบนจอ (ธงจบบทสอน) ระหว่างแสดง: ป้ายเมืองที่แตะกรอบไม่วาด ป้ายประตูหลบ */
+  /** (G10.50) กรอบธงบนจอ (ธงจบบทสอน) ระหว่างแสดง: ป้ายเมืองและป้ายประตูที่แตะกรอบไม่วาด */
   setBannerBox?(read: () => ScreenRect | undefined): void;
+  /** (G15.44) กรอบ HUD บนจอที่เลขดาเมจห้ามเริ่ม (กรอบมอน แถบบน แผนที่ย่อกับเควส แชต ฮอตบาร์ เมนู) */
+  setNumberKeepOut?(read: () => readonly ScreenRect[]): void;
   /** (G10.50) กล่อง LEVEL UP เหนือหัวเรา (CSS px จากมุมซ้ายบนของแคนวาส) ให้ธงหลบ */
   levelUpSlot?(): ScreenRect | undefined;
   createPlayer(init: { id: string; isSelf: boolean }): PlayerSprite;
@@ -243,6 +247,8 @@ export interface WorldRenderer {
   setOwnMp?(mp: number, maxMp: number): void;
   /** แสงเลเวลอัปที่ตัวผู้เล่น เรียกครั้งเดียวต่อรางวัลที่เซิร์ฟเวอร์ยืนยัน */
   playLevelUp?(actorId: string): void;
+  /** (G5.85) พักหายใจลึกของมือใหม่ (เราและคนอื่น): วงแสงใบไม้ลอยขึ้นตามตัว */
+  playBreath?(actorId: string, elapsedMs?: number): void;
   /** ภาพของลอยเข้าตัวหลังเซิร์ฟเวอร์ยืนยันว่าเก็บสำเร็จ เรียกครั้งเดียวต่อคำขอ */
   playPickup?(spec: { at: Vec2; itemTypeId: string; actorId: string }): void;
   /** (G16.40) เสียงของตัวเรา ตรงกลาง: dash buy sell potion quest deny warp */
@@ -368,6 +374,8 @@ export interface QuestLine {
   completed: boolean;
   /** (แชมป์ G10.19) หน่วยท้ายจำนวน เช่น "ขวด" "ตัว" (V110: ซื้อยา 0/1 ขวด) */
   unit?: string;
+  /** (แชมป์ G10.65) เควสที่เพิ่งขึ้นเอง (เควสเลือกเส้นทางอาชีพ): กรอบเควสติดป้าย NEW */
+  fresh?: true;
 }
 
 /** (ลูกทีม ค เพิ่ม r8) ชนิดบรรทัดแชทระบบ: ระบบ (เข้าแมพ ภารกิจ) · ได้รับ (เก็บของ) · ต่อสู้ (EXP) · ขาย · (G11.4) chat = ข้อความผู้เล่น */
@@ -443,6 +451,10 @@ export interface GrowthView {
   statPoints?: number;
   skillRanks?: Record<string, number>;
   skillPoints?: number;
+  /** (G5.82) ผังสกิลจาก S2C.growth.skillTree · "novice" = หน้าต่างสกิลแสดงผัง Novice */
+  skillTree?: string;
+  /** (G4.8) รีเซ็ตแต้มสกิลตอนนี้ต้องใช้ตั๋วคืนวิชา (เลยเลเวลฟรีแล้ว) · เซิร์ฟเวอร์บอก */
+  skillResetNeedsTicket?: boolean;
   /** (G5.78) DEX จากเนตรเวหาที่รวมใน stats แล้ว (S2C.growth.sightDex · Archer ทาง Novice) */
   sightDex?: number;
   /** (แชมป์ เพิ่ม 19 ธ.ค. G4.20) ค่าพลังต่อสู้ที่เซิร์ฟเวอร์คิด · แสดงผ่าน logic/combat-stats-view.ts */
@@ -451,7 +463,8 @@ export interface GrowthView {
 
 /** (แชมป์ เพิ่ม 15 ธ.ค. G4.4) ผลคำขอเติบโต: stats = ลงแต้มสเตตัส · skills = ลงแต้มสกิล */
 export interface GrowthOutcome {
-  kind: "stats" | "skills";
+  /** (G4.8) reset = ผลรีเซ็ตแต้มสกิล */
+  kind: "stats" | "skills" | "reset";
   ok: boolean;
 }
 
@@ -470,6 +483,12 @@ export interface ShopActions {
   allocateStats?(add: Partial<StatBlock>): boolean;
   /** (แชมป์ เพิ่ม 15 ธ.ค. G4.6) อัปสกิลจากหน้าต่างสกิล (C2S.learnSkills ครั้งเดียว) · ranks = ระดับเป้าหมายหลังยืนยัน */
   learnSkills?(ranks: Record<string, number>): boolean;
+  /** (G4.8) ปุ่มรีเซ็ตแต้ม: ส่ง C2S.resetSkills · false = ไม่ได้ส่ง */
+  resetSkills?(): boolean;
+  /** (G4.8) สถานะที่ปุ่มรีเซ็ตแต้มต้องรู้ก่อนกด */
+  resetInfo?(): { pending: boolean; canSend: boolean; tickets: number };
+  /** (แชมป์ G5.84) ปุ่ม "เส้นทางอาชีพ" ในหน้าสกิลของ Novice: เปิดหน้าเส้นทางอาชีพ (Novice → Warrior / Archer / Mage) */
+  openClassPath?(): void;
 }
 
 /** (ลูกทีม ก รอบ 19) ปุ่มในกล่องสถานะการเชื่อมต่อ เช่น "ลองอีกครั้ง" */
@@ -488,12 +507,12 @@ export interface HudView {
   setPerf(stats: PerfStats): void;
   setHelp(text: string): void;
   notice(text: string, tone: NoticeTone): void;
+  /** (G15.36) เก็บของสำเร็จ: แถวเล็กเหนือแชต สีตามระดับ · ไม่มี = ฉากใช้ notice */
+  loot?(pick: import("../logic/loot-feed.ts").LootPick): void;
   /** เรียกทุกเฟรม ใช้ขยับข้อความแจ้งเตือนและจัดตำแหน่งเมื่อจอเปลี่ยนขนาด */
   update(now: number, width: number, height: number): void;
   /** คูลดาวน์ของช่องลัด เหลือ 0 คือพร้อม · ค่ามาจากท่าที่เซิร์ฟเวอร์ยืนยัน */
   setCooldown?(slot: HotbarSlot, remainingMs: number, totalMs: number): void;
-  /** (G9.25) กรอบ HUD ที่ป้ายในโลกห้ามทับ (สถานะ ปุ่มลัดบน มินิแมป เควส แชท ช่องลัด เมนู) · CSS px นับจากมุมซ้ายบนของแคนวาสเกม */
-  hudFrames?(): readonly ScreenRect[];
   /** เงิน (จำนวนเหรียญในกระเป๋าที่เซิร์ฟเวอร์ยืนยัน) */
   setWallet?(coins: number): void;
   /** มานา Job Lv Job EXP จาก S2C.growth ล่าสุด · ยังไม่เรียก = HUD ขึ้น "—" จาง ๆ */
@@ -547,11 +566,11 @@ export interface HudView {
   setShopActions?(actions: ShopActions): void;
   /** (ลูกทีม ค เพิ่ม รอบ 11) ล็อกของได้ไหมตอนนี้ (ห้องเมืองเท่านั้น ทุ่งแสดงว่าใช้ไม่ได้) */
   setLockAvailable?(available: boolean): void;
-  /** (G3.6 แชมป์) แผงฟื้นอัตโนมัติแบบ C ใต้ตัวเรา (ทุ่งใบอ่อน) · view จาก reviveView · anchor = จุดเท้าตัวเราบนจอ */
-  setRevive?(view: ReviveView, anchor: Vec2 | undefined): void;
+  /** (G3.6 แชมป์) แผงฟื้นอัตโนมัติแบบ C ใต้ตัวเรา (ทุ่งใบอ่อน) · view จาก reviveView หรือ ReviveChoice · anchor = จุดเท้าตัวเราบนจอ · choose = กดปุ่ม (G3.8) */
+  setRevive?(view: ReviveView, anchor: Vec2 | undefined, choose?: (mode: import("@upclass/shared").ReviveMode) => void): void;
   /** (ลูกทีม ค เพิ่ม รอบ 11) ผลคำขอร้าน/ล็อก ครั้งเดียวต่อคำขอ */
   shopOutcome?(o: ShopOutcome): void;
-  /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) หน้าช่องยาบนแถบลัด 3–7 (ไอคอน จำนวน จาง คูลดาวน์) · ช่องที่ไม่อยู่ในรายการ = ว่าง */
+  /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) หน้าช่องยาบนแถบลัด 1–8 (ไอคอน จำนวน จาง คูลดาวน์) · ช่องที่ไม่อยู่ในรายการ = ว่าง */
   setItemSlots?(faces: ItemSlotFace[]): void;
   /** (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ของที่สวมอยู่ทั้งหมด (แทนที่ทั้งชุด) · แสดงที่ช่องในหน้าต่างตัวละคร V88 */
   setEquipped?(lines: EquippedLine[]): void;
@@ -561,6 +580,8 @@ export interface HudView {
   setSkillSlots?(faces: SkillSlotFace[]): void;
   /** (ลูกทีม ง เฟส 2) ผู้เล่นลากสกิลลงช่อง/ออกจากช่อง · from "skill" = จากหน้าต่างสกิล · อื่น ๆ = ปุ่มช่องเดิม · to undefined = ปล่อยนอกช่อง */
   onArcherSkill?(handler: (skillId:string) => void): void;
+  /** (G2.14) คลิกช่องแถบลัด 1–8 (key = "1"…"8") หรือกล่อง Shift (key = "dash") = ทางเดียวกับกดปุ่ม */
+  onSlotPress?(handler: (key: string) => void): void;
   setRootsStatus?(rank:number, activeMs:number, shield:number): void;
   setBurstStatus?(rank:number, activeMs:number): void;
   setWingStatus?(rank:number, activeMs:number): void;
@@ -576,4 +597,18 @@ export interface HudView {
 }
 
 /** ตัวสร้างตัววาดทั้งชุดสำหรับหนึ่งฉาก Codex สร้างตัวใหม่ที่หน้าตาแบบเดียวกันนี้ */
-export type RendererFactory = (scene: Phaser.Scene) => { world: WorldRenderer; hud: HudView };
+export type RendererFactory = (scene: Phaser.Scene) => { world: WorldRenderer; hud: HudView; warm?: FirstUseWarmer };
+
+/**
+ * (G18.12 แชมป์) ตัวเตรียมภาพที่ผู้เล่นจ่ายแค่ครั้งแรก (สกิลของอาชีพเรา ภาพโดน สตัน ตายของมอนในแมพ เลขดาเมจ เลเวลอัป แสงของตก)
+ * ทำใต้จอโหลดหลังของในจอครบ ทีละชิ้นต่อเฟรม · จอโหลดนับเป็นอีกกลุ่มของ restShare() · ไม่มี (ตัววาดชั่วคราว) = ไม่เตรียม
+ */
+export interface FirstUseWarmer {
+  /** อาชีพของเรา (growth.jobId) และชนิดมอนในแมพ · เรียกซ้ำได้ เพิ่มเฉพาะงานใหม่ */
+  plan(input: { jobId: string | undefined; monsterTypes: readonly string[] }): void;
+  /** งานที่ทำแล้ว/งานที่พร้อมทำ (ของที่ยังไม่พร้อมไม่นับ จอโหลดไม่รอ) */
+  items(): { done: number; total: number };
+  /** จอโหลดขึ้นอยู่และของในจอครบ = ทำงานได้ · ปิด = หยุดทันที (ไม่วาดหลังจอเปิด) */
+  setActive(on: boolean): void;
+  destroy?(): void;
+}

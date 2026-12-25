@@ -1,5 +1,5 @@
 import type { MapLink } from "@upclass/shared/data/maps.ts";
-import { dodgeSign, signBox, type ScreenBox, type SignExtent, type SignPlace } from "./sign-dodge.ts";
+import { drawGateSign, type SignFace, type SignHooks } from "./gate-sign.ts";
 
 export type Range = readonly [number,number];
 export type Ranges = Readonly<Record<string,Range | undefined>>;
@@ -100,72 +100,33 @@ function sign(ctx:Ctx,name:string,level:number,range:Range|undefined,locked:bool
   }
 }
 
-/** (G9.25) HUD frames on screen, CSS px from the game canvas's top-left corner. */
-export type SignAvoid = {
-  readonly frames: readonly ScreenBox[];
-  /** Where each sign was drawn (CSS px box) and how it was placed: for the debug hook and e2e. */
-  readonly onPlaced?: (id:string, box:ScreenBox, how:SignPlace["how"]) => void;
-};
-
-// Sign box around its centre in CSS px (frame, side diamonds, shadow, footer pill).
-function signExtent(ctx:Ctx,level:number,range:Range|undefined,footer:boolean,s:number):SignExtent {
-  const w=signWidth(ctx,signLine(level,range));
-  return {half:(w/2+7)*s,top:-40*s,bottom:(footer?60:42)*s};
-}
-
-// (G9.25) Move the sign on screen off HUD frames; its world anchor is unchanged. Returns world units.
-function avoidHud(ctx:Ctx,g:MapLink,x:number,y:number,view:GateView,player:Hero,zoom:number,
-  range:Range|undefined,footer:boolean,avoid:SignAvoid){
-  const s=zoom/Math.max(.26,zoom);
-  const toScreen=(wx:number,wy:number)=>({x:(wx-view.x)*zoom,y:(wy-view.y)*zoom});
-  const extent=signExtent(ctx,player.level,range,footer,s);
-  const ring=toScreen(g.x,g.y+g.radius*.9);
-  const hero=toScreen(player.x,player.y);
-  const place=dodgeSign({
-    at:toScreen(x,y),
-    below:{x:ring.x,y:ring.y-extent.top+6},
-    extent,
-    frames:avoid.frames,
-    // The player's sprite and name tag: a moved sign must not cover them.
-    keepClear:[{x:hero.x-60*zoom,y:hero.y-200*zoom,w:120*zoom,h:225*zoom}],
-    screen:{width:view.width*zoom,height:view.height*zoom},
-  });
-  avoid.onPlaced?.(g.id,signBox(place,extent),place.how);
-  return {x:view.x+place.x/zoom,y:view.y+place.y/zoom};
+// The sign as one picture around its centre. Place, size and fade: gate-sign.ts.
+function signFace(ctx:Ctx,g:MapLink,level:number,range:Range|undefined,trial:boolean):SignFace {
+  const name=g.label.replace(/^ทางไป/,""), line=signLine(level,range), locked=!g.to;
+  return {
+    key:[name,line,gateStatus(level,range).key,locked,trial].join("|"),
+    half:signWidth(ctx,line)/2+7,tall:37,bottom:locked||trial?59:37,
+    draw:c=>sign(c,name,level,range,locked,trial),
+  };
 }
 
 // World units in both passes. Use seconds=0 for reduced motion.
 export function paintVillage(ctx:Ctx,phase:"floor"|"sign",links:readonly MapLink[],view:GateView,
-  player:Hero,zoom:number,seconds:number,ranges:Ranges,trialIds:readonly string[]=[],avoid?:SignAvoid){
+  player:Hero,zoom:number,seconds:number,ranges:Ranges,trialIds:readonly string[]=[],hooks?:SignHooks){
   for(const g of links){
     if(!["meadow-gate","amber-gate","camp-gate","steps-gate"].includes(g.id))continue;
-    if(g.x<view.x-240||g.x>view.x+view.width+240||g.y<view.y-100||g.y>view.y+view.height+440)continue;
-    const range=ranges[g.id], state=gateStatus(player.level,range);
+    const range=ranges[g.id];
+    if(phase==="sign"){
+      drawGateSign(ctx,g,signFace(ctx,g,player.level,range,trialIds.includes(g.id)),
+        {x:view.x,y:view.y,w:view.width,h:view.height},player,zoom,hooks);
+      continue;
+    }
+    if(g.x<view.x-240||g.x>view.x+view.width+240||g.y<view.y-100||g.y>view.y+view.height+100)continue;
+    const state=gateStatus(player.level,range);
     const active=Math.hypot(player.x-g.x,player.y-g.y)<=g.radius;
     ctx.save();
-    if(phase==="floor"){
-      ctx.translate(g.x,g.y);
-      ring(ctx,g.radius,state.light,seconds,active);
-    }else{
-      const z=Math.max(.26,zoom);
-      const top=view.y+47/z;
-      let y=Math.max(top,g.y-Math.max(248,218/z));
-      let x=g.x;
-      if(Math.abs(player.x-g.x)*z<193 && player.y>=y-60/z && player.y<y+135+110/z){
-        // Keep the approach from the north clear of the nameplate and the player's own tag.
-        const side = view.x+view.width-g.x > g.x-view.x ? 1 : -1;
-        const wanted = g.x+side*Math.max(264/z,365);
-        const shifted = Math.max(view.x+151/z,Math.min(view.x+view.width-151/z,wanted));
-        if(Math.abs(shifted-player.x)*z>198) x=shifted;
-        else y=Math.max(top,player.y-150-137/z);
-      }
-      if(y<g.y-83/z) {
-        const locked=!g.to, trial=trialIds.includes(g.id);
-        if(avoid?.frames.length) ({x,y}=avoidHud(ctx,g,x,y,view,player,zoom,range,locked||trial,avoid));
-        ctx.translate(x,y);ctx.scale(1/z,1/z);
-        sign(ctx,g.label.replace(/^ทางไป/,""),player.level,range,locked,trial);
-      }
-    }
+    ctx.translate(g.x,g.y);
+    ring(ctx,g.radius,state.light,seconds,active);
     ctx.restore();
   }
 }

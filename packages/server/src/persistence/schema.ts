@@ -369,6 +369,20 @@ const MIGRATIONS: readonly string[] = [
   ALTER TABLE storage_stacks ADD COLUMN forge_level INTEGER NOT NULL DEFAULT 0 CHECK(forge_level BETWEEN 0 AND 10);
   ALTER TABLE buyback_entries ADD COLUMN forge_level INTEGER NOT NULL DEFAULT 0 CHECK(forge_level BETWEEN 0 AND 10);
   `,
+  // รุ่น 14 (25 ธ.ค. 2026 งาน G1.30) จุดยืนล่าสุด: เข้าเกมใหม่ยืนที่เดิม
+  // ตารางใหม่ล้วน ไม่แตะตารางเดิมแม้แต่แถวเดียว · x, y ใช้ได้กับ map_id เท่านั้น (แมพล่าสุดไม่ตรง = ไม่ใช้)
+  // ไม่มีแถว = เกิดที่จุดเกิดของแมพเหมือนเดิม · ถอยรุ่น: ลบตารางนี้แล้วตั้ง user_version = 13 ข้อมูลอื่นไม่หาย
+  // DROP ก่อน: ไฟล์ที่ถอยไปรุ่น 13 โดยไม่ลบตาราง อัปเดตซ้ำได้และไม่เอาจุดเก่ามาใช้
+  `
+  DROP TABLE IF EXISTS player_spots;
+  CREATE TABLE player_spots (
+    player_id TEXT PRIMARY KEY REFERENCES players (player_id) ON DELETE CASCADE,
+    map_id    TEXT NOT NULL,
+    x         REAL NOT NULL,
+    y         REAL NOT NULL,
+    saved_at  INTEGER NOT NULL
+  ) STRICT;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

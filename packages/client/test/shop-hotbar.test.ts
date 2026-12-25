@@ -33,15 +33,17 @@ function fixture() {
   return { begin: () => drag.showForShop(ITEM.hpPotionS, bar, overlay), slots, attempts, restored: () => restored };
 }
 
-test("D2 ส่งการวางช่อง 1–8 ให้กติกาเดิม ยาลงได้แค่ 3–7 และไม่ผ่านไปตะกร้า", () => {
+test("D2 ส่งการวางช่อง 1–8 ให้กติกาเดิม ยาลงได้ทุกช่องที่ไม่มีสกิล (G2.12) และไม่ผ่านไปตะกร้า", () => {
   const { begin, slots, attempts, restored } = fixture();
   for (let i = 1; i <= 8; i++) {
     const session = begin();
     assert.equal(session.drop(i, 50), true);
     session.close();
-    assert.equal(slots.get(String(i)), i >= 3 && i <= 7 ? ITEM.hpPotionS : undefined);
+    assert.equal(slots.get(String(i)), slots.entry(String(i))?.kind === "skill" ? undefined : ITEM.hpPotionS);
   }
   assert.deepEqual(attempts, ["1", "2", "3", "4", "5", "6", "7", "8"]);
+  assert.equal(slots.entry("1")?.kind, "skill", "ช่อง 1 สกิลเริ่มต้นยังอยู่");
+  assert.equal(slots.get("8"), ITEM.hpPotionS);
   assert.equal(restored(), 8);
 });
 

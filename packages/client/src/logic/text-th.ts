@@ -31,7 +31,8 @@ export const TH = {
     joinFailedHint: "เซิร์ฟเวอร์ไม่ตอบ กดลองอีกครั้ง หรือรีเฟรชหน้า",
     retry: "ลองอีกครั้ง",
   } satisfies Record<LinkStatus, string> & Record<string, string>,
-  help: "WASD หรือคลิกขวา เดิน · Shift พุ่ง · คลิกซ้ายตี (กดค้างได้) · Q สกิล · เดินทับเพื่อเก็บของ · M แผนที่",
+  // (G2.15) Z เปิด/ปิด AUTO · ไม่มี Q แล้ว (G2.12) · (ตรวจจอ 1366×768) ต้องกว้างไม่เกินช่องระหว่างกล่องแชตกับปุ่มเมนู ~690 px
+  help: "WASD/คลิกขวา เดิน · Shift พุ่ง · คลิกซ้ายตี (กดค้างได้) · 1–8 สกิลและยา · Z AUTO · เดินทับเก็บของ · M แผนที่",
   /** ในเมืองไม่มีการต่อสู้ */
   helpTown: "WASD หรือคลิกขวา เดิน · E หรือคลิก คุยกับ NPC / เปิดกระดาน · M แผนที่",
   /** (ลูกทีม ง 13 ธ.ค.) พุ่ง (Shift) */
@@ -46,8 +47,8 @@ export const TH = {
   disconnectedTag: "หลุด",
   bagTitle: "กระเป๋า",
   bagEmpty: "ว่าง",
-  skillReady: "Q สกิล: พร้อม",
-  skillWait: (sec: string) => `Q สกิล: อีก ${sec} วิ`,
+  skillReady: "สกิลช่อง 1: พร้อม",
+  skillWait: (sec: string) => `สกิลช่อง 1: อีก ${sec} วิ`,
   /** HUD ภาพจริง (src/art/hud) */
   hud: {
     wallet: "เงิน",
@@ -55,8 +56,8 @@ export const TH = {
     basicName: "โจมตีปกติ",
     basicKey: "คลิก",
     basicHint: "คลิกซ้าย · กดค้างเพื่อฟันต่อเนื่อง",
-    skillKey: "Q",
-    skillHint: "กด Q",
+    skillKey: "1",
+    skillHint: "กด 1",
     /** ชื่อพื้นที่จากแผนที่ของ Codex (previews/maps/area) ใช้เมื่อฉากไม่ส่งชื่อมา */
     mapFallback: "ทุ่งใบอ่อน",
     zoomIn: "ขยายมินิแมป",
@@ -124,6 +125,8 @@ export const TH = {
     boardNoteTracker: "รับและส่งภารกิจที่กระดานในเมือง",
     trackerOpen: "เปิดรายการภารกิจ",
     questDone: "สำเร็จ",
+    /** (G15.41) ป้ายเควสใหม่บนกรอบเควสขวา */
+    questNew: "NEW",
     questProgress: (n: number, goal: number) => `${n} / ${goal}`,
     questComplete: (title: string) => `ภารกิจสำเร็จ: ${title}`,
   },
@@ -166,10 +169,11 @@ export const TH = {
     dashKey: "Shift",
     dashHint: "กด Shift",
     emptySlot: (n: string) => `ช่อง ${n}`,
-    sweepKey: "Q",
     // แชทระบบ (บรรทัดละเหตุการณ์ที่เซิร์ฟเวอร์ยืนยัน)
     chatEntered: (mapName: string) => `เข้าสู่${mapName}`,
-    chatExp: (n: number, pct?: number) => pct ? `ได้รับ ${n} Base EXP (มอนเลเวลต่ำกว่าเรา ได้ ${pct}%)` : `ได้รับ ${n} Base EXP`,
+    // (G15.39) EXP บอกในแชตบรรทัดเดียว (ไม่ขึ้นกลางจอแล้ว) · Job EXP 0 (เลเวลอาชีพเต็ม) ไม่บอก
+    chatExp: (n: number, pct?: number, job?: number) =>
+      `ได้รับ ${n} Base EXP${job ? ` · ${job} Job EXP` : ""}${pct ? ` (มอนเลเวลต่ำกว่าเรา ได้ ${pct}%)` : ""}`,
     chatLevel: (level: number) => `เลเวลอัปเป็น Lv. ${level}`,
     chatPicked: (name: string, qty: number) => `${name} ×${qty}`,
     /** ท่ามอนโดนตอนช่วงหลบของ Dash (HitEvent.dodged ของทีม ก): ลอยเหนือตัวแทนเลขดาเมจ */
@@ -368,6 +372,8 @@ export const TH = {
       "weapon.traveler-sword": "ดาบของนักเดินทาง ถือมือหลัก ใช้ได้ตอนเป็น Novice และ Warrior",
       "weapon.starter-sword": "ดาบเล่มแรกที่ติดตัวมาตั้งแต่เริ่ม ใช้ได้ตอนเป็น Novice และ Warrior",
       "offhand.starter-shield": "โล่ใบแรกที่ติดตัวมาตั้งแต่เริ่ม ใช้ได้ตอนเป็น Novice และ Warrior",
+      // (G7.117 แชมป์ 25 ธ.ค.) ร่างข้อความ รอเจ้าของ
+      "revive.dawn-drop": "แสงแรกของรุ่งอรุณในหยดน้ำค้าง ล้มแล้วใช้ลุกขึ้นตรงนั้นได้ทันที",
     } as Record<string, string>,
     describeNone: "ยังไม่มีคำอธิบาย",
     /**
@@ -451,7 +457,39 @@ export const TH = {
     points: (n: number) => `แต้มสกิลคงเหลือ ${n}`,
     pointsUnknown: "แต้มสกิลคงเหลือ —",
     close: "ปิดผังสกิล",
-    lines: { blade: "คมดาบ", shield: "โล่พิทักษ์", heart: "ใจนักรบ" } as Record<string, string>,
+    lines: { blade: "คมดาบ", shield: "โล่พิทักษ์", heart: "ใจนักรบ", "novice-active": "ท่ากดใช้", "novice-passive": "ติดตัว" } as Record<string, string>,
+    /** (G5.82) Novice เห็นผังของตัวเองจนกว่าจะเปลี่ยนอาชีพ */
+    noviceTitle: "ผังสกิล Novice",
+    noviceSub: "Novice · เริ่มต้น",
+    noviceNote: "ลากท่ากดใช้ที่เรียนแล้วลงแถบลัด · ติดตัวทำงานเอง",
+    /** (G4.8 เจ้าของสั่ง 25 ธ.ค.) ปุ่มรีเซ็ตแต้มสกิลทุกอาชีพ แทนปุ่ม "ดูแผน" · logic/skill-reset.ts */
+    resetPoints: {
+      label: "รีเซ็ตแต้ม",
+      sending: "กำลังรีเซ็ต…",
+      hint: (level: number) => `รีเซ็ตฟรีถึงเลเวล ${level} หลังจากนั้นใช้ตั๋วคืนวิชา 1 ใบ`,
+      free: "ตอนนี้: ฟรี",
+      ticket: (n: number) => `ตอนนี้: ใช้ตั๋วคืนวิชา 1 ใบ · มี ${n} ใบ`,
+      noTicket: "ตอนนี้: ไม่มีตั๋วคืนวิชา",
+      nothing: "ยังไม่มีแต้มที่ลงไว้ให้คืน",
+      offline: "เซิร์ฟเวอร์นี้ยังรีเซ็ตแต้มไม่ได้",
+      refund: (n: number) => `ได้แต้มคืน ${n} แต้ม`,
+      title: "รีเซ็ตแต้มสกิล?",
+      payFree: "ฟรี ไม่ใช้ตั๋ว",
+      payTicket: (n: number) => `ใช้ตั๋วคืนวิชา 1 ใบ (เหลือ ${Math.max(0, n - 1)} ใบ)`,
+      yes: "รีเซ็ต",
+      no: "ยกเลิก",
+      done: (n: number, ticket: boolean) => `รีเซ็ตแต้มสกิลแล้ว · ได้คืน ${n} แต้ม${ticket ? " · ใช้ตั๋วคืนวิชา 1 ใบ" : ""}`,
+      fail: "รีเซ็ตแต้มไม่สำเร็จ",
+      reasons: {
+        "no-ticket": "ไม่มีตั๋วคืนวิชา",
+        "nothing-to-reset": "ยังไม่มีแต้มที่ลงไว้ให้คืน",
+        dead: "ล้มอยู่ รีเซ็ตแต้มไม่ได้",
+        busy: "กำลังออกท่า ลองอีกครั้ง",
+        transferring: "กำลังย้ายแมพ ลองอีกครั้ง",
+        "save-error": "บันทึกไม่สำเร็จ ยังไม่หักตั๋ว ลองอีกครั้ง",
+        "bad-request": "คำขอไม่ถูกต้อง",
+      } as Record<string, string>,
+    },
     kinds: { active: "กดใช้", buff: "บัฟ", passive: "ติดตัว" } as Record<string, string>,
     lv: (n: number) => `Lv. ${n}`,
     lvOf: (n: number, max: number) => `Lv. ${n} / ${max}`,
@@ -613,26 +651,27 @@ export const TH = {
       "not-usable": "ของชิ้นนี้ใช้ไม่ได้",
       "not-here": "ใช้ยาได้ในทุ่งเท่านั้น",
     } as Record<string, string>,
-    /** (รอบ 2) แถบลัด: ลากยาจากกระเป๋าไปวางช่อง 3–7 */
+    /** (รอบ 2) แถบลัด: ลากยาจากกระเป๋าไปวางช่อง 1–8 (G2.12) */
     slotHint: "ลากยาจากกระเป๋ามาวาง · ลากออกเพื่อเอาออก",
     slotItemHint: (n: string) => `กด ${n} เพื่อใช้ · ลากออกเพื่อเอาออก`,
     slotOnlyUsable: "ช่องนี้ใส่ได้เฉพาะยา",
     slotSet: (name: string, n: string) => `วาง${name}ที่ช่อง ${n}`,
     slotCleared: (n: string) => `เอาของออกจากช่อง ${n}`,
   },
-  /** (ลูกทีม ง เฟส 2 14 ธ.ค.) แถบลัด 1–8 (สกิลช่องไหนก็ได้ ยาเฉพาะ 3–7) และกล่อง Shift / คลิก */
+  /** (ลูกทีม ง เฟส 2 14 ธ.ค.) แถบลัด 1–8 (สกิลและยาช่องไหนก็ได้ · G2.12) และกล่อง Shift / คลิก */
   hotbar: {
     dashLabel: "พุ่ง",
     basicLabel: "โจมตี",
-    skillHint: (n: string) => (n === "1" ? "กด 1 หรือ Q เพื่อใช้ · ลากไปช่องอื่นได้" : `กด ${n} เพื่อใช้ · ลากไปช่องอื่นได้`),
-    emptyHint: (n: string) => ("34567".includes(n) ? "ลากยาจากกระเป๋ามาวาง · ลากออกเพื่อเอาออก" : "ช่องสกิล · ยาวางได้ที่ช่อง 3–7"),
-    potionKeys: "ยาวางได้ที่ช่อง 3–7",
+    skillHint: (n: string) => `กด ${n} เพื่อใช้ · ลากไปช่องอื่นได้`,
+    emptyHint: (_n: string) => "ลากยาจากกระเป๋าหรือสกิลจากหน้าต่างสกิล (K) มาวาง",
+    potionKeys: "ยาวางได้ที่ช่อง 1–8",
     skillHere: "ช่องนี้มีสกิลอยู่ · ย้ายสกิลไปช่องอื่นก่อน",
     skillKept: "ยังเอาสกิลออกจากแถบไม่ได้ (รอหน้าต่างสกิล) · ลากไปช่องอื่นได้",
     skillSet: (name: string, n: string) => `วาง${name}ที่ช่อง ${n}`,
     skillCannot: "สกิลนี้วางบนแถบลัดไม่ได้",
     notLearned: (name: string) => `ยังไม่ได้เรียน${name}`,
-    qEmpty: "Q ใช้สกิลในช่อง 1 · ตอนนี้ช่อง 1 ไม่มีสกิล",
+    /** (G2.12) พักหายใจลึก (สกิล Novice) ฟื้นเลือดแล้ว · hp = ที่ฟื้นจริงจากเซิร์ฟเวอร์ */
+    breathHealed: (hp: number) => `พักหายใจลึก ฟื้น +${hp} HP`,
   },
   pickupFail: {
     "not-found": "ของชิ้นนี้ไม่อยู่แล้ว",
@@ -657,6 +696,9 @@ const REJECT_REASONS: Record<string, string> = {
   "unknown-skill": "ยังไม่มีสกิลนี้",
   // (G5.19) สกิลที่เริ่มระดับ 0 ต้องลงแต้มก่อน (เซิร์ฟเวอร์ตรวจระดับ ≥ 1)
   "not-learned": "ยังไม่ได้เรียนสกิลนี้ ลงแต้มในหน้าต่างสกิลก่อน",
+  // (G2.12 · ทีม H G5.81) พักหายใจลึกตอน HP เต็ม · Novice ใช้หรือลงแต้มสกิลอาชีพ
+  "full-hp": "HP เต็มแล้ว",
+  "class-locked": "สกิลของอาชีพนี้ใช้ได้หลังเปลี่ยนอาชีพ ตอนนี้ใช้สกิล Novice",
   "rate-limited": "ส่งคำขอถี่เกินไป",
   "no-combat": "ในเมืองต่อสู้ไม่ได้",
   "not-interactive": "คนนี้ยังไม่มีเรื่องจะคุย",

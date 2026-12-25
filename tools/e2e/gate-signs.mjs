@@ -1,12 +1,13 @@
-// ป้ายประตูหมู่บ้านไม่อยู่ใต้กรอบ HUD (G9.25) · เจ้าของไฟล์: แชมป์ 16 ธ.ค. 2026
+// ป้ายประตูหมู่บ้านปักอยู่กับที่ในโลก (G9.91 แทนการหลบกรอบของ G9.25) · เจ้าของไฟล์: แชมป์ 25 ธ.ค. 2026
 //
 // Chrome แบบไม่มีหน้าจอ เงียบ (--mute-audio และ ?mute=1) กับเซิร์ฟเวอร์ทดสอบของเราเองที่เริ่มในเมือง:
 //   node --import tsx tools/e2e/test-server.mts --port 2727 --save <ไฟล์ทิ้งได้> --start-map town-01
 //   node tools/e2e/gate-signs.mjs --client http://localhost:5229 --port 2727 --sizes 1366x768,1920x1080 --huds 50,85,110 --out <โฟลเดอร์>
 // ต่อขนาดจอ: เดินไปจุดที่เคยเห็นป้ายถูกบัง (หน้าประตูเหนือ ตะวันออก ใต้ และกลางวงตะวันตก)
 // ที่แต่ละจุดเปลี่ยนขนาด HUD ด้วยตัวตั้งค่าของ HUD เอง (ค่าที่ใช้จริงตามช่วงที่ HUD รับ · ต่ำกว่าช่วงจะถูกปัดขึ้น)
-// ตรวจ: กล่องป้ายที่วาดจริงในเฟรมล่าสุด (world.gateSignLog) ไม่ทับกล่องกลุ่ม HUD ที่วัดแยกจาก __upclassHud.blocks()
-//       (ตัวเดียวกับข้อ 1h ของ town.mjs) และอยู่ในจอทั้งป้าย · เก็บภาพทุกจุดไว้ให้ตาดู
+// ตรวจ: กล่องป้ายที่วาดจริงในเฟรมล่าสุด (world.gateSignLog) อยู่จุดเดิมในโลกทุกจุดที่ยืนและทุกขนาด HUD
+//       ยืนกลางวง (centre) = อยู่ในจอทั้งป้ายและไม่ทับกล่องกลุ่ม HUD ที่วัดแยกจาก __upclassHud.blocks()
+//       จุดอื่นป้ายเลยจอหรืออยู่ใต้ HUD ได้ (จดไว้ในรายงาน) · เก็บภาพทุกจุดไว้ให้ตาดู
 //   s1… ต่อ (ขนาดจอ, จุด, ขนาด HUD) · สุดท้าย: ไม่มี error ในหน้าเว็บ
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -198,6 +199,8 @@ const VIEWS = [
 ];
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
+/** จุดของป้ายในโลกที่เห็นครั้งแรก ต่อประตู */
+const anchors = new Map();
 const { TOWN_01 } = await import("@upclass/shared/data/town-01.ts");
 const L = Object.fromEntries((TOWN_01.links ?? []).map((l) => [l.id, l]));
 let n = 0;
@@ -229,20 +232,24 @@ for (const size of SIZES) {
             const c = __upclass.scene.game.canvas.getBoundingClientRect();
             const raw = globalThis.__upclassHud?.blocks() ?? {};
             const blocks = Object.entries(raw).filter(([, b]) => b).map(([k, b]) => ({ k, x: b.x - c.left, y: b.y - c.top, w: b.w, h: b.h }));
-            return { percent: globalThis.__upclassHud?.layout().percent, blocks, signs: __upclass.scene.world.gateSignLog(), screen: { w: c.width, h: c.height } };
+            return { percent: globalThis.__upclassHud?.layout().percent, blocks, signs: __upclass.scene.world.gateSignLog(),
+              cam: { x: __upclass.scene.cameras.main.worldView.x, y: __upclass.scene.cameras.main.worldView.y, zoom: __upclass.scene.cameras.main.zoom }, screen: { w: c.width, h: c.height } };
           })()`);
           const file = await page.shot(`${view.name}-hud${hud}`);
-          const bad = [];
+          const bad = [], notes = [];
           for (const s of got.signs) {
             const visible = s.box.x < got.screen.w && s.box.x + s.box.w > 0 && s.box.y < got.screen.h && s.box.y + s.box.h > 0;
             if (!visible) continue;
+            const world = { x: got.cam.x + (s.box.x + s.box.w / 2) / got.cam.zoom, y: got.cam.y + s.box.y / got.cam.zoom };
+            const first = anchors.get(s.id) ?? anchors.set(s.id, world).get(s.id);
+            if (Math.abs(world.x - L[s.id].x) > 0.5 || dist(world, first) > 0.5) bad.push(`${s.id} ขยับจากที่ปัก ${JSON.stringify(round(first))} เป็น ${JSON.stringify(round(world))}`);
             const under = got.blocks.filter((b) => overlap(s.box, b)).map((b) => b.k);
             const out = s.box.x < -1 || s.box.y < -1 || s.box.x + s.box.w > got.screen.w + 1 || s.box.y + s.box.h > got.screen.h + 1;
-            if (under.length || out) bad.push(`${s.id} ${s.how} ทับ ${under.join("+") || "-"}${out ? " ล้นจอ" : ""}`);
+            if (under.length || out) (view.where === "centre" && s.id === view.gate ? bad : notes).push(`${s.id} ใต้ ${under.join("+") || "-"}${out ? " ล้นจอ" : ""}`);
           }
-          const shown = got.signs.map((s) => `${s.id}:${s.how}@${Math.round(s.box.x)},${Math.round(s.box.y)}`).join(" ");
+          const shown = got.signs.map((s) => `${s.id}:${Math.round(s.alpha * 100)}%@${Math.round(s.box.x)},${Math.round(s.box.y)}`).join(" ");
           check(id, title, walked.stop === "arrived" && got.blocks.length >= 7 && bad.length === 0,
-            `เดิน ${walked.stop} ${JSON.stringify(walked.at)} · HUD ใช้จริง ${got.percent}% · กรอบ ${got.blocks.length} · ป้าย ${shown || "ไม่มีในจอ"} · ปัญหา ${bad.join(" | ") || "ไม่มี"} · ภาพ ${path.basename(file)}`);
+            `เดิน ${walked.stop} ${JSON.stringify(walked.at)} · HUD ใช้จริง ${got.percent}% · กรอบ ${got.blocks.length} · ป้าย ${shown || "ไม่มีในจอ"} · ปัญหา ${bad.join(" | ") || "ไม่มี"} · จด ${notes.join(" | ") || "-"} · ภาพ ${path.basename(file)}`);
         } catch (err) {
           await page.shot(`${view.name}-hud${hud}-fail`).catch(() => undefined);
           check(id, title, false, err.message);

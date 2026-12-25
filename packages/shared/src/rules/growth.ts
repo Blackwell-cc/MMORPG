@@ -126,7 +126,7 @@ export type LearnDecision =
   | { ok: true; skillsLearned: Record<string, number>; ranks: Record<string, number>; spent: number }
   | {
       ok: false;
-      reason: "bad-request" | "unknown-skill" | "skill-not-ready" | "rank-down" | "nothing-to-learn" | "over-cap" | "needs-prerequisite" | "not-enough-points";
+      reason: "bad-request" | "unknown-skill" | "skill-not-ready" | "rank-down" | "nothing-to-learn" | "over-cap" | "needs-prerequisite" | "not-enough-points" | "class-locked";
       skillId?: string;
     };
 

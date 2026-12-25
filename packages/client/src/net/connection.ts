@@ -29,6 +29,7 @@ import type { WarpMessage, WarpResult } from "@upclass/shared/data/warp.ts";
 // - หมดเวลาติดกัน JOIN_TIMEOUTS_BEFORE_GIVING_UP ครั้ง: หยุด (สถานะ stopped ส่ง canRetry) ฉากขึ้นปุ่ม "ลองอีกครั้ง" → retryNow()
 // - ครั้งที่หมดเวลาไปแล้วแต่ได้ห้องทีหลัง: ออกจากห้องนั้นทันที ไม่ใช้ (กันเข้าซ้อน) · การตาม 4310 ทำงานเหมือนเดิม
 import { Client, CloseCode, type Room } from "@colyseus/sdk";
+import { CLASS_PATH_MESSAGE, type ClassPathView } from "@upclass/shared/data/class-path-quest.ts";
 import { MAIN_QUEST_ACTION, MAIN_QUEST_STATE, MAIN_QUEST_RESULT, type MainQuestAction, type MainQuestView, type MainQuestResult } from "@upclass/shared/data/main-quests.ts";
 import { TUTORIAL_CONFIRM_MESSAGE, TUTORIAL_MESSAGE, TUTORIAL_RESULT_MESSAGE, type TutorialConfirmMessage, type TutorialEvent, type TutorialResult } from "./tutorial-protocol.ts";
 import {
@@ -60,6 +61,8 @@ import {
   type ChatSendMessage,
   type AutoAreaMessage,
   type MonsterSitesEvent,
+  type ReviveMessage,
+  type ReviveResult,
 } from "@upclass/shared";
 import { ROOM_TOWN, roomForMap, TRANSFER_TICKET_MS } from "@upclass/shared/data/world.ts";
 import { TUNING } from "../config/tuning.ts";
@@ -455,6 +458,9 @@ export class ColyseusLink implements GameLink {
   /** (G8.18) วาร์ปจากหน้าแผนที่โลก */
   sendWarp(msg: WarpMessage): boolean { return this.send(C2S.warp, msg); }
 
+  /** (G3.7 แชมป์) ล้มแล้วเลือกลุกตรงนั้นหรือกลับเมือง */
+  sendRevive(msg: ReviveMessage): boolean { return this.send(C2S.revive, msg); }
+
   sendBrewPotion(msg: BrewPotionMessage): boolean {
     return this.send(BREW_POTION_MESSAGE, msg);
   }
@@ -489,6 +495,11 @@ export class ColyseusLink implements GameLink {
 
   sendLearnSkills(msg: LearnSkillsMessage): boolean {
     return this.send(C2S.learnSkills, msg);
+  }
+
+  /** (G4.8) รีเซ็ตแต้มสกิล · คำตอบ S2C.resetSkillsResult */
+  sendResetSkills(msg: import("@upclass/shared").ResetSkillsMessage): boolean {
+    return this.send(C2S.resetSkills, msg);
   }
 
   sendNoviceLab(msg: import("@upclass/shared").NoviceLabMessage): boolean {
@@ -753,6 +764,8 @@ export class ColyseusLink implements GameLink {
       if (this.room === room) this.emitter.emit("fieldPatch");
     });
     room.onMessage(MAIN_QUEST_STATE, (e: MainQuestView) => this.emitter.emit("mainQuest", e));
+    // (G10.65) คุยกับครูนาเดียแล้วหรือยัง (เควสเลือกเส้นทางอาชีพ)
+    room.onMessage(CLASS_PATH_MESSAGE, (e: ClassPathView) => this.emitter.emit("classPath", e));
     room.onMessage(MAIN_QUEST_RESULT, (e: MainQuestResult) => this.emitter.emit("mainQuestResult", e));
     room.onMessage(S2C.action, (e) => this.emitter.emit("action", e));
     room.onMessage(S2C.mageBolt, (e) => this.emitter.emit("mageBolt", e));
@@ -793,6 +806,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.growth, (e) => this.emitter.emit("growth", e));
     room.onMessage(S2C.allocateStatsResult, (e) => this.emitter.emit("allocateStatsResult", e));
     room.onMessage(S2C.learnSkillsResult, (e) => this.emitter.emit("learnSkillsResult", e));
+    room.onMessage(S2C.resetSkillsResult, (e) => this.emitter.emit("resetSkillsResult", e));
     room.onMessage(S2C.changeJobResult,e=>this.emitter.emit("changeJobResult",e));
     // (G11.2 แชมป์ ทีม E) ปาร์ตี้
     room.onMessage(S2C.party, (e) => this.emitter.emit("party", e));
@@ -808,6 +822,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.friendEvent, (e) => this.emitter.emit("friendEvent", e));
     room.onMessage(S2C.profileResult, (e) => this.emitter.emit("profileResult", e));
     room.onMessage(S2C.warpResult, (e: WarpResult) => this.emitter.emit("warpResult", e));
+    room.onMessage(S2C.reviveResult, (e: ReviveResult) => this.emitter.emit("reviveResult", e));
     room.onMessage(S2C.monsterSitesResult, (e: MonsterSitesEvent) => this.emitter.emit("monsterSites", e));
     room.onMessage(S2C.transfer, (e: TransferEvent) => this.beginTransfer(room, e));
 

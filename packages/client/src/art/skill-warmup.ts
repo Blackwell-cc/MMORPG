@@ -17,8 +17,9 @@ import { ATTACK, paintBlade, paintBladeEdge, paintCharge, paintSparks, paintWarr
 import { toDemo, UNIT } from "./world/units.ts";
 import { makeAction, WarriorView } from "./world/warrior.ts";
 import { RIG_ON, type RigArt } from "./world/warrior-rig.ts";
-import { STRIKES, warmStrikeSounds } from "./world/warrior-strikes.ts";
+import { NOVICE_STRIKES, STRIKES, warmStrikeSounds, type StrikeDef } from "./world/warrior-strikes.ts";
 import { WARRIOR_GUARD } from "@upclass/shared/data/warrior.ts";
+import { NOVICE_BREATH_S, NOVICE_HIT_S, paintNoviceHit } from "./world/novice-fx.ts";
 import { markers as rallyMarkers } from "./world/codex/warrior-v99g/warrior-play-v103/effects.mjs";
 
 /** ผลการเตรียม · mainMs = เวลาบนเธรดหลักรวมทุกขั้น · readyMs = จากเริ่มจนการ์ดจอวาดขั้นสุดท้ายเสร็จ */
@@ -128,6 +129,19 @@ export function skillWarmSteps(img: WorldImages | undefined, cx: number, cy: num
 }
 
 /**
+ * (G18.80 รอบ 2) เวลาในท่า (วินาที) ที่เตรียมแสงพื้น/แสงตอนโดนเพิ่ม: ช่วงร่าย (วงร่ายโตขึ้น เช่นตั้งโล่ B)
+ * ก่อนโดนนิดเดียว และหลังโดนหลายช่วงจนแสงพื้นหมด (คลื่นโตขึ้น) · ไม่ซ้ำสองเวลาที่วาดตัวอยู่แล้ว
+ */
+export function strikeLightTimes(def: { wind: number; impact: number; lightS: number }): number[] {
+  const out: number[] = [];
+  const at = [def.impact * 0.25, def.impact * 0.7, ...[-0.03, 0.01, 0.03, 0.11, 0.18, 0.3, 0.5, 0.8].map((dt) => def.impact + dt)];
+  for (const t of at) {
+    if (t > 0 && t < def.lightS && Math.abs(t - (def.impact + 0.065)) > 0.01 && Math.abs(t - def.wind * 0.5) > 0.01) out.push(Math.round(t * 1000) / 1000);
+  }
+  return out;
+}
+
+/**
  * ขั้นของ Warrior V99g (ตัววาดเดียวกับเกม: RigState) · วงเวทที่เท้า ท่าฟันลงพร้อมแสงดาบ (ชุดเริ่มต้นและชุดหมาป่าคราม) คลื่นและรอยร้าว
  * พื้น (วงเวท คลื่น) วาดในพิกเซลโลกเหมือน world.drawRigGround
  */
@@ -149,6 +163,23 @@ function rigWarmSteps(img: WorldImages, cx: number, cy: number, calm: boolean): 
     ctx.scale(1 / UNIT, 1 / UNIT);
     p.rig.paintGround(ctx, p, now, calm);
     ctx.restore();
+  };
+  /** นักรบใส่ชุดเต็ม อยู่ที่เวลา t (วินาที) ของท่า def · เลยจังหวะโดน = โดนมอนหนึ่งตัวแล้ว */
+  const striker = (def: StrikeDef, t: number, now: number): WarriorView | undefined => {
+    const p = new WarriorView("skill-warmup", false);
+    p.moveTo(cx * UNIT, cy * UNIT, now);
+    p.setGear(15);
+    const a = makeAction({ moveId: def.moveId, kind: "skill", angle: 0, startAt: now - t, own: false });
+    if (!a) return undefined;
+    p.startAction(a);
+    const run = p.rig.run;
+    if (!run) return undefined;
+    run.setPath({ x: p.wx, y: p.wy, toX: p.wx + 300, toY: p.wy });
+    if (t > def.impact) {
+      run.touch();
+      run.addHit("warm", p.wx + 110, p.wy, now - 0.04, UNIT);
+    }
+    return p;
   };
   return [
     {
@@ -198,20 +229,21 @@ function rigWarmSteps(img: WorldImages, cx: number, cy: number, calm: boolean): 
       (def): WarmStep => ({
         name: `rig-${def.id}`,
         draw: (ctx, now) => {
+          // (G18.80 รอบ 2) แสงพื้นและแสงตอนโดนหลายช่วงของท่า ก่อนวาดตัว (เกมวาดแสงพื้นก่อนตัวทุกคน = รอบวาดแรกของเฟรม)
+          // คลื่นวงกลม pulse ของ Y (V103) โตจากเล็กไปใหญ่: Chrome วาดรูปเล็กผ่านแผ่นรวม (atlas) แต่รูปใหญ่ตัดเป็นสามเหลี่ยม
+          // (TessellateWedges) คนละ shader · เดิมเตรียมแค่ตอนเพิ่งโดน (คลื่นยังเล็ก) จึงยังค้างตอนกด Y ครั้งแรก
+          for (const t of strikeLightTimes(def)) {
+            const p = striker(def, t, now);
+            if (!p) continue;
+            ctx.save();
+            ctx.scale(1 / UNIT, 1 / UNIT);
+            p.rig.paintGround(ctx, p, now, calm, img as unknown as RigArt);
+            p.rig.paintFront(ctx, p, now, calm);
+            ctx.restore();
+          }
           for (const t of [def.wind * 0.5, def.impact + 0.065]) {
-            const p = new WarriorView("skill-warmup", false);
-            p.moveTo(cx * UNIT, cy * UNIT, now);
-            p.setGear(15);
-            const a = makeAction({ moveId: def.moveId, kind: "skill", angle: 0, startAt: now - t, own: false });
-            if (!a) continue;
-            p.startAction(a);
-            const run = p.rig.run;
-            if (!run) continue;
-            run.setPath({ x: p.wx, y: p.wy, toX: p.wx + 300, toY: p.wy });
-            if (t > def.impact) {
-              run.touch();
-              run.addHit("warm", p.wx + 110, p.wy, now - 0.04, UNIT);
-            }
+            const p = striker(def, t, now);
+            if (!p) continue;
             ctx.save();
             ctx.scale(1 / UNIT, 1 / UNIT);
             p.rig.paintGround(ctx, p, now, calm, img as unknown as RigArt);
@@ -248,6 +280,84 @@ function rigWarmSteps(img: WorldImages, cx: number, cy: number, calm: boolean): 
         rallyMarkers(ctx, { mobs, time: now, seconds: () => now }, calm);
         ctx.restore();
         warmStrikeSounds();
+      },
+    },
+    ...noviceWarmSteps(img, cx, cy, calm),
+  ];
+}
+
+/**
+ * (G5.85) สกิลของมือใหม่ ด้วยตัววาดเดียวกับเกม (RigState ของคนที่ novice = true) · แผ่นภาพทุกแผ่นขึ้นการ์ดจอก่อนกดครั้งแรก
+ * ฟันฉับ: ช่วงเหวี่ยง ตรงจังหวะโดน และหลังโดน ทั้งหันขวาและซ้าย · โล่ผลัก: ไถล ผลัก · พักหายใจ: หลังและหน้าตัว · ดาวตอนโดน
+ */
+function noviceWarmSteps(img: WorldImages, cx: number, cy: number, calm: boolean): WarmStep[] {
+  const art = img as unknown as RigArt;
+  const q = getMove(GAME_RULES.skillMoveId, 0);
+  const hitS = (q?.beats[0]?.atMs ?? 0) / 1000;
+  const novice = (now: number): WarriorView => {
+    const p = new WarriorView("skill-warmup", false);
+    p.novice = true;
+    p.starterOutfit = true;
+    p.moveTo(cx * UNIT, cy * UNIT, now);
+    return p;
+  };
+  const world = (ctx: CanvasRenderingContext2D, draw: () => void): void => {
+    ctx.save();
+    ctx.scale(1 / UNIT, 1 / UNIT);
+    draw();
+    ctx.restore();
+  };
+  return [
+    {
+      name: "novice-slash",
+      draw: (ctx, now) => {
+        for (const angle of [0, Math.PI]) {
+          for (const age of [-0.03, 0.02, 0.15]) {
+            const p = novice(now);
+            const a = makeAction({ moveId: GAME_RULES.skillMoveId, kind: "skill", angle, startAt: now - hitS - age, own: false });
+            if (!a) continue;
+            p.startAction(a);
+            if (age >= 0) p.rig.release(a, { x: p.wx, y: p.wy, angle, radius: q?.beats[0]?.reach ?? 320, spread: q?.spread ?? Math.PI / 2 }, 0, now - age);
+            world(ctx, () => p.rig.paintGround(ctx, p, now, calm, art));
+            p.draw(ctx, img, { type: "idle" }, now, p.x, p.y, calm);
+          }
+        }
+      },
+    },
+    {
+      name: "novice-push",
+      draw: (ctx, now) => {
+        for (const def of NOVICE_STRIKES.values()) {
+          for (const t of [def.wind + 0.03, def.impact + 0.065]) {
+            const p = novice(now);
+            const a = makeAction({ moveId: def.moveId, kind: "skill", angle: 0, startAt: now - t, own: false });
+            if (!a) continue;
+            p.startAction(a);
+            const run = p.rig.run;
+            if (!run) continue;
+            run.setPath({ x: p.wx, y: p.wy, toX: p.wx + 100, toY: p.wy });
+            if (t > def.impact) {
+              run.touch();
+              run.addHit("warm", p.wx + 180, p.wy, now - 0.04, UNIT);
+            }
+            world(ctx, () => p.rig.paintGround(ctx, p, now, calm, art));
+            p.draw(ctx, img, { type: "idle" }, now, p.x, p.y, calm);
+            world(ctx, () => p.rig.paintFront(ctx, p, now, calm, art));
+          }
+        }
+      },
+    },
+    {
+      name: "novice-breath",
+      draw: (ctx, now) => {
+        for (const u of [0.25, 0.6]) {
+          const p = novice(now);
+          p.rig.breathe(now - u * NOVICE_BREATH_S);
+          p.draw(ctx, img, { type: "idle" }, now, p.x, p.y, calm);
+        }
+        world(ctx, () => {
+          for (const u of [0.1, 0.5]) paintNoviceHit(ctx, img, u * NOVICE_HIT_S, cx * UNIT + 90, cy * UNIT, u > 0.3, calm);
+        });
       },
     },
   ];

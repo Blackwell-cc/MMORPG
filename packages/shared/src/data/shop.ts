@@ -42,6 +42,8 @@ export const SELL_PRICES: Readonly<Record<string, number>> = {
   [ITEM.mpPotionS]: 2,
   [ITEM.mpPotionM]: 9,
   [ITEM.mpPotionL]: 21,
+  // (G7.117) หยาดรุ่งอรุณ ครึ่งราคาซื้อ 100 · ค่าทดลอง
+  [ITEM.dawnDrop]: 50,
   // (อุปกรณ์ ขั้น B · 14 ธ.ค.) ครึ่งราคาซื้อปัดลง · ค่าทดลอง ยังไม่อนุมัติ
   ...Object.fromEntries(Object.entries(LEGACY_EQUIPMENT_VALUES).map(([id, price]) => [id, Math.floor(price / 2)])),
   // (G7.21 แชมป์ 15 ธ.ค. 2026) ของดรอปทุ่งใบอ่อน 26 ชิ้น · ราคา = sellPrice ใน data/Monster/*.json ของ Codex (meadow-01.md)
@@ -59,12 +61,12 @@ export const SELL_PRICES: Readonly<Record<string, number>> = {
 
 /**
  * (ร้านยารอบ 2) ร้านไหนรับซื้ออะไร (รหัส NPC → ชนิด) · "all" = ทุกชนิดที่มีราคาใน SELL_PRICES
- * ร้านรับซื้อรับทุกอย่างที่มีราคา · พริมรับเฉพาะยา HP และ MP อย่างละ 3 ขนาด
+ * ร้านรับซื้อรับทุกอย่างที่มีราคา · พริมรับเฉพาะของที่ขายเอง: ยา HP และ MP อย่างละ 3 ขนาด และหยาดรุ่งอรุณ (G7.117)
  * (G8.31) พริมรับซื้อยา MP ด้วย: อนุมัติมากับร้านพริม B ที่เจ้าของเลือก (G8.28 ตัวเลือก B ยา HP/MP 6 ขนาด ซื้อ ขาย ซื้อคืน) · ราคารับซื้อ **ค่าทดลอง รอเจ้าของ**
  */
 export const SHOP_BUYS: Readonly<Record<string, "all" | readonly string[]>> = {
   "town-buyer": "all",
-  "potion-seller": [ITEM.hpPotionS, ITEM.hpPotionM, ITEM.hpPotionL, ITEM.mpPotionS, ITEM.mpPotionM, ITEM.mpPotionL],
+  "potion-seller": [ITEM.hpPotionS, ITEM.hpPotionM, ITEM.hpPotionL, ITEM.mpPotionS, ITEM.mpPotionM, ITEM.mpPotionL, ITEM.dawnDrop],
   // (อุปกรณ์ ขั้น B) ช่างตีเหล็กรับซื้อเฉพาะอุปกรณ์ 17 ชิ้น
   smith: EQUIPMENT_ITEM_IDS,
 };
@@ -111,6 +113,8 @@ export const SHOP_STOCK: Readonly<Record<string, readonly ShopStockLine[]>> = {
     { itemTypeId: ITEM.mpPotionS, price: 5 },
     { itemTypeId: ITEM.mpPotionM, price: 18 },
     { itemTypeId: ITEM.mpPotionL, price: 42 },
+    // (G7.117 เจ้าของสั่ง 25 ธ.ค.) ราคาทดลอง
+    { itemTypeId: ITEM.dawnDrop, price: 100 },
   ],
   // G8.33 เฉพาะของฝึกหัด ของเก่ารับซื้อและคืนของเดิมได้
   smith: TRAINING.map(({ id, price }) => ({ itemTypeId: id, price })),

@@ -1,0 +1,100 @@
+// (G4.8 แชมป์ ทีม H 25 ธ.ค. 2026 เจ้าของสั่ง) รีเซ็ตแต้มสกิลทั้งหมด (C2S.resetSkills → S2C.resetSkillsResult)
+// "รีเซ็ตแต้มสกิลทั้งหมด … ฟรีถึงเลเวล 30 เท่านั้น หลังจากนั้นก็ต้องใช้ตั๋ว"
+//
+// - คืนทุกแต้มที่ลงไว้ในผังปัจจุบัน ระดับเริ่มต้นคงไว้ (ฟันฉับระดับ 1 · ดาบกวาดระดับ 2 ฯลฯ ไม่ได้ใช้แต้ม)
+// - เลเวลไม่เกิน SKILL_RESET.freeUntilLevel ฟรี · สูงกว่า หักตั๋วคืนวิชา 1 ใบในรายการเดียวกับการคืนแต้ม (ledger.resetSkills)
+// - requestId ที่สำเร็จแล้ว (ส่งซ้ำ หลุดแล้วต่อใหม่ ห้องอื่น) = ผลเดิม repeated ไม่หักตั๋วซ้ำ
+// - ล้มอยู่ = dead · กำลังออกท่า = busy · ถือตั๋วย้ายแมพ = transferring · ไม่มีแต้มให้คืน = nothing-to-reset
+// - หลังรีเซ็ต HP และ MP ปัจจุบันไม่เกินค่าสูงสุดใหม่ (ห้องตั้ง HP · seat ตั้ง MP)
+// ห้องเรียกต่อท้าย classWork (เหมือนเปลี่ยนอาชีพ) จึงทำทีละคำขอ และห้องรอให้เสร็จก่อนปล่อยตัวละคร (seat.settle)
+
+import { S2C, REJECT_TRANSFERRING, type ResetSkillsFailReason, type ResetSkillsResult } from "@upclass/shared";
+import { SKILL_RESET } from "@upclass/shared/data/novice-skills.ts";
+import { sumLearned } from "@upclass/shared/rules/growth.ts";
+import { noviceLearned, skillResetNeedsTicket } from "@upclass/shared/rules/novice-skills.ts";
+import { MAX_REQUEST_ID_LENGTH } from "../loot/rules.ts";
+import { isRequestId } from "../shop/shop-service.ts";
+import { archerLearned, growthLedger, type GrowthSeat } from "./room-growth.ts";
+
+type Sendable = { send(type: string, payload: unknown): void };
+
+/** แต้มที่ผังปัจจุบันนับว่าใช้ไปแล้ว (= แต้มที่ได้คืนเมื่อรีเซ็ต) · กติกาเดียวกับ skillPoints ใน snapshot */
+export function spentSkillPoints(seat: Pick<GrowthSeat, "noviceTree" | "archerTrial">, learned: Readonly<Record<string, number>>): number {
+  return sumLearned(seat.noviceTree ? noviceLearned(learned) : seat.archerTrial ? archerLearned(learned) : learned);
+}
+
+export interface SkillResetContext {
+  playerId: string;
+  /** ถือตั๋วย้ายแมพอยู่ */
+  frozen: boolean;
+  /** กำลังออกท่า (ตี สกิล พุ่งหลบ) */
+  busy: boolean;
+  room: string;
+  /** HP สูงสุดตามค่าปัจจุบันของ seat (ห้องคิดสูตรเดียวกับตอนเข้าห้อง) */
+  maxHp: () => number;
+  /** ส่งกระเป๋าใหม่หลังหักตั๋ว */
+  refreshBag?: () => Promise<void>;
+}
+
+/** ตัดสินและบันทึก C2S.resetSkills แล้วตอบเจ้าของตัวละคร */
+export async function resetSkillPoints(
+  client: Sendable,
+  seat: GrowthSeat,
+  state: { hp: number; maxHp: number; level: number },
+  raw: unknown,
+  ctx: SkillResetContext,
+): Promise<void> {
+  const id = typeof raw === "object" && raw !== null ? (raw as { requestId?: unknown }).requestId : undefined;
+  if (!isRequestId(id)) {
+    const echo = typeof id === "string" && id.length > 0 ? { requestId: id.slice(0, MAX_REQUEST_ID_LENGTH) } : {};
+    client.send(S2C.rejected, { reason: "bad-request", ...echo });
+    return;
+  }
+  const requestId = id;
+  const answer = (r: { ok: true; refunded: number; ticketUsed: boolean; repeated?: boolean } | { ok: false; reason: ResetSkillsFailReason }) => {
+    const growth = seat.snapshot(state.level);
+    const payload: ResetSkillsResult = r.ok
+      ? { requestId, ok: true, refunded: r.refunded, ticketUsed: r.ticketUsed, ...(r.repeated ? { repeated: true } : {}), growth }
+      : { requestId, ok: false, reason: r.reason, refunded: 0, ticketUsed: false, growth };
+    client.send(S2C.resetSkillsResult, payload);
+    if (r.ok && !r.repeated) {
+      seat.dirty = false;
+      client.send(S2C.growth, growth);
+    }
+  };
+  if (ctx.frozen) return answer({ ok: false, reason: REJECT_TRANSFERRING as "transferring" });
+  if (state.hp <= 0) return answer({ ok: false, reason: "dead" });
+  if (ctx.busy) return answer({ ok: false, reason: "busy" });
+  try {
+    // คำขอลงแต้มที่ค้างอยู่ตัดสินก่อน แต้มที่คืนจึงรวมแต้มที่เพิ่งลง
+    await seat.settleAllocations();
+    const ledger = growthLedger();
+    if (!ledger.resetSkills) throw new Error("Skill reset persistence unavailable");
+    const ticket = skillResetNeedsTicket(state.level);
+    const out = await ledger.resetSkills({
+      playerId: ctx.playerId,
+      requestId,
+      decide: (cur) => {
+        const refunded = spentSkillPoints(seat, cur.skillsLearned);
+        if (refunded <= 0) return { ok: false, reason: "nothing-to-reset" };
+        return ticket ? { ok: true, refunded, ticket: SKILL_RESET.ticket } : { ok: true, refunded };
+      },
+    });
+    seat.record = out.record;
+    // HP และ MP สูงสุดอาจลดลง (ร่างกายแข็งแรง หัวใจเหล็ก Mana Regen): ค่าปัจจุบันไม่เกินค่าสูงสุดใหม่
+    const max = ctx.maxHp();
+    state.hp = Math.min(state.hp, max);
+    state.maxHp = max;
+    seat.refreshNoviceMp(state.level);
+    seat.mp = Math.min(seat.mp, seat.maxMp);
+    seat.markDirty();
+    if (out.repeated) return answer({ ok: true, refunded: out.refunded, ticketUsed: out.ticketUsed, repeated: true });
+    if (!out.decision.ok) return answer({ ok: false, reason: out.decision.reason });
+    if (out.ticketUsed) await ctx.refreshBag?.();
+    console.info(`[${ctx.room}] skill reset ${ctx.playerId}: refunded ${out.decision.refunded}${out.ticketUsed ? ", ticket used" : ""}`);
+    answer({ ok: true, refunded: out.decision.refunded, ticketUsed: out.ticketUsed });
+  } catch (err) {
+    console.error(`[${ctx.room}] รีเซ็ตแต้มสกิลไม่สำเร็จ (ระบบบันทึก)`, err);
+    answer({ ok: false, reason: "save-error" });
+  }
+}

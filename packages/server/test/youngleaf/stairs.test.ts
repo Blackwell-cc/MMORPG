@@ -73,15 +73,19 @@ test("real room: kill, break, collect, equip and respawn in stairs",{skip:!WEST_
  await services.world.setLastMap(playerId,FOREST_STAIRS.id);
  const server=await bootFreePort(createServer(services));
  try{
-   configureFieldRoom({manualClock:{t:1_000_000},random:()=>.00045,monsterBreak:true});
+   // (G6.95) ลูกแพร์ 16-1 อยู่ในฝูง 5 ตัว: ปิดการช่วยกันสู้ (G6.93) เทสต์นี้ดูฆ่า เก็บ สวม เกิดใหม่ของมอนตัวเดียว · ฝูงรุม: rooms/monster-pack.test.ts
+   configureFieldRoom({manualClock:{t:1_000_000},random:()=>.00045,monsterBreak:true,monsterPack:null});
    const room=await server.createRoom(ROOM_STAIRS,{}) as unknown as FieldRoom;
    const a=await join(server,room,key,"Hunter");
    const p=room.state.players.get(a.sessionId)!;
    p.level=20;
+   // (G6.95) ตีปกติโดนลูกแพร์ข้างๆ ในฝูงด้วย (G3.9 กวาดเป็นกรวย) ตัวที่โดนตีสู้กลับ: เลือดผู้ทดสอบสูงพอให้อยู่ถึงตอนเก็บของและสวม
+   p.maxHp=100_000;
    assert.equal(room.state.monsters.size,36+farmCrowdPlans(FOREST_STAIRS.id).length); // G6.78 จุดเดิมของ Codex + จุดเพิ่มแมพฟาร์ม
    const m=room.monster("hollow.stairs-hidden-pear.16-1")!;
    let broke=false;
    for(let attack=0;attack<40&&m.alive;attack++){
+     p.hp=p.maxHp; // (G3.7) no automatic revive any more: the level 1 health of this player must last the whole fight
      p.x=m.state.x+48;p.y=m.state.y;
      await sendAndWait(room,a,C2S.attack,{requestId:newRequestId(),kind:"basic",targetId:m.id,aimX:m.state.x,aimY:m.state.y});
      for(let n=0;n<36;n++){room.advance(25);if(m.state.stunUntil>room.now)broke=true;}

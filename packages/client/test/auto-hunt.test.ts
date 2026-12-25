@@ -86,7 +86,7 @@ test("G12.14 Archer hunts with every ticked, learned attack on its bar: cooldown
 
 test("G12.14 AUTO save v5: old saves tick the new Archer attacks once; an Archer's own v4 pick stays; empty stays empty",()=>{
   const added=["archer.tempest","archer.thorns","archer.brand","archer.rain","archer.seed"];
-  assert.equal(AUTO_SAVE_VERSION,5);
+  assert.ok(AUTO_SAVE_VERSION>=5);
   for (const id of ARCHER_HUNT_SKILLS) assert.ok(AUTO_DEFAULT.skills.includes(id),id);
   assert.ok(AUTO_DEFAULT.skills.length<=40,"autoChoice keeps at most 40");
   const archer=autoLoad({skills:["archer.volley"],v:4}).skills;
@@ -95,7 +95,27 @@ test("G12.14 AUTO save v5: old saves tick the new Archer attacks once; an Archer
   assert.ok(ARCHER_HUNT_SKILLS.every(id=>novice.includes(id)),"a Novice or Warrior window dropped every Archer skill: all ticked once");
   assert.ok(novice.includes("warrior.skill1"));
   assert.deepEqual(autoLoad({skills:[],v:4}).skills,[],"v4 empty = chosen by the player");
-  assert.deepEqual(autoLoad({skills:["archer.volley"],v:5}).skills,["archer.volley"],"v5 = chosen with every Archer skill on show");
+  assert.deepEqual(autoLoad({skills:["archer.volley"],v:5}).skills.filter(id=>id.startsWith("archer.")),["archer.volley"],"v5 = chosen with every Archer skill on show");
+});
+
+test("(G2.12) AUTO save v6: Novice ล่าด้วยฟันฉับ · เซฟเก่าติ๊กฟันฉับ โล่ผลักให้ครั้งเดียว · ว่าง = ว่าง · พักหายใจลึกไม่ใช่ท่าล่า",()=>{
+  assert.equal(AUTO_SAVE_VERSION,6);
+  assert.ok(AUTO_DEFAULT.skills.includes("novice.slash") && AUTO_DEFAULT.skills.includes("novice.push"));
+  assert.ok(!AUTO_DEFAULT.skills.includes("novice.breath"));
+  assert.ok(AUTO_DEFAULT.skills.length<=40,"autoChoice keeps at most 40");
+  assert.equal(isHuntSkill("novice.slash"),true);
+  assert.equal(isHuntSkill("novice.breath"),false,"ฟื้นเลือด ไม่ใช่ท่าตีมอน");
+  const old=autoLoad({skills:["warrior.skill1"],v:5}).skills;
+  assert.ok(old.includes("warrior.skill1") && old.includes("novice.slash") && old.includes("novice.push"),"Novice เก่าที่แถบเปลี่ยนเป็นฟันฉับใช้ AUTO ต่อได้");
+  assert.deepEqual(autoLoad({skills:[],v:5}).skills,[],"ว่าง = ผู้เล่นเลือกเอง");
+  assert.deepEqual(autoLoad({skills:["warrior.skill1"],v:6}).skills,["warrior.skill1"],"v6 = เลือกเองแล้ว ไม่เติม");
+  assert.ok(autoChoice({skills:["novice.slash","novice.vigor"]}).skills.includes("novice.slash"),"อ่านกลับได้ · ติดตัวทิ้ง");
+  assert.ok(!autoChoice({skills:["novice.vigor"]}).skills.includes("novice.vigor"));
+  const c=autoChoice(null);
+  const bar={"1":{kind:"skill",id:"novice.slash"},"2":{kind:"skill",id:"novice.breath"},"3":{kind:"skill",id:"novice.push"}} as const;
+  assert.deepEqual(huntingSkills(c,bar,{"novice.slash":1,"novice.breath":1}),["novice.slash"],"โล่ผลักยังไม่เรียน · พักหายใจลึกไม่ใช่ท่าล่า");
+  assert.deepEqual(huntingSkills(c,bar,undefined),["novice.slash"],"ยังไม่รู้ระดับ: ฟันฉับเริ่มที่ระดับ 1");
+  assert.equal(canHunt({...c,basic:false},["novice.slash"]),undefined,"ปิดตีธรรมดา ฟันฉับพอให้ล่า");
 });
 
 test("Mage hunts with the attack spells on the bar, never the buffs or passives",()=>{

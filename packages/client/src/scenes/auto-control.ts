@@ -4,7 +4,7 @@ import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slim
 import { equipmentOf, handsAllowCast } from "@upclass/shared/data/equipment.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { skillReach } from "@upclass/shared/rules/combat.ts";
-import { canPayMp } from "@upclass/shared/rules/mana.ts";
+import { skillMoveOf, skillMpOf } from "../logic/novice-tree.ts";
 import { archerRange, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { NEAR_BOX, inBox, nearCentre } from "@upclass/shared/rules/near-box.ts";
@@ -135,6 +135,8 @@ export class AutoControl {
     host.hud.onAuto?.(settings => this.toggle(settings));
   }
   get active() { return !!this.run; }
+  /** (G2.15) ปุ่ม Z = กดปุ่ม AUTO (เริ่ม/หยุด ไม่เปิดหน้าตั้งค่า) */
+  press() { this.toggle(false); }
   get open() { return this.win.isOpen; }
 
   /** (G4.26) เงินของรอบ AUTO (ประมาณ): เริ่มนับใหม่ตอนเปิด AUTO ค้างไว้ตอนหยุด · นับเฉพาะผลที่เซิร์ฟเวอร์ยืนยัน */
@@ -351,8 +353,10 @@ export class AutoControl {
     const ready = skills.flatMap(id => {
       // Archer และ Mage: ความพร้อมตัดสินที่ฉาก (ระยะตัดสินใน huntOrder ด้วยระยะยิงเดียวกับตีธรรมดา)
       if (ranged) return h.rangedSkillReady(id) ? [{id,reach:Number.POSITIVE_INFINITY}] : [];
-      const move = getMove(id);
-      return move && h.available(id) && mp !== undefined && canPayMp(mp,id) ? [{id,reach:skillReach(move)}] : [];
+      // (G2.12) สกิล Novice: ฟันฉับ/โล่ผลัก ส่งและเล่นเป็นท่าเดิม มานาตามตาราง Novice
+      const moveId = skillMoveOf(id);
+      const move = getMove(moveId);
+      return move && h.available(moveId) && mp !== undefined && mp >= skillMpOf(id) ? [{id:moveId,reach:skillReach(move)}] : [];
     });
     for (const [key,until] of this.avoid) if (until <= now) this.avoid.delete(key);
     // (G12.16) ตัวที่ข้ามไว้ตายหรือหายไป (คนอื่นฆ่า แล้วเกิดใหม่รหัสเดิม): ตีได้อีก

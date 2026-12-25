@@ -3,7 +3,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { GrowthSnapshot, RejectedEvent } from "@upclass/shared";
-import { PLAYER } from "@upclass/shared/data/player.ts";
 import { FakeLink } from "../src/fake/fake-link.ts";
 
 async function until(check: () => boolean, label: string, timeoutMs = 3000): Promise<void> {
@@ -50,5 +49,7 @@ test("โหมดจำลอง: ดาบกวาดหักมานา 8 
 
   server.mp = 10;
   server.debugKnockDown();
-  await until(() => server.mp === 120, "ล้มแล้วฟื้นมานาเต็ม", PLAYER.respawnMs + 1500);
+  // (G3.7) ไม่ฟื้นเองใน 3 วินาทีแล้ว: เลือกกลับเมือง (โหมดนี้ลุกที่จุดเกิดของทุ่ง)
+  link.sendRevive({ requestId: "up", mode: "town" });
+  await until(() => server.mp === 120, "ลุกแล้วมานาเต็ม");
 });

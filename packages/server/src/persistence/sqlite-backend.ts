@@ -7,7 +7,7 @@ import { forgeStat, forgeStep, type ForgeMessage, type ForgeDecision, type Forge
 //
 // การรอดิสก์ (13 ธ.ค. 2026): synchronous ทั้งหมด = ทุก COMMIT ที่ต้องรอดิสก์ (fsync) บล็อกเธรดเกมทุกห้องจนดิสก์ตอบ
 // - ตัวละครใหม่ EXP ของ ภารกิจ: รอดิสก์ทุกรายการ (FULL) ตอบผู้เล่นแล้ว = ไฟดับก็ไม่หาย
-// - แมพล่าสุด (setLastMap ตอนเข้าห้อง): ไม่รอดิสก์ (NORMAL เฉพาะรายการนี้) เขียนลง WAL ในแคชของระบบแล้วไปต่อ
+// - แมพล่าสุดและจุดยืน (setLastMap ตอนเข้าห้อง · saveSpots): ไม่รอดิสก์ (NORMAL เฉพาะรายการนี้) เขียนลง WAL ในแคชของระบบแล้วไปต่อ
 //   ถาวรเมื่อรายการ FULL ถัดไป (fsync ทั้งไฟล์ WAL รวมรายการก่อนหน้า) checkpoint หรือปิดไฟล์
 //   โปรเซสตาย/ถูกฆ่า: ไม่หาย (อยู่ในแคชของระบบแล้ว) · ไฟดับ/Windows ล่มก่อนถาวร: ได้แมพล่าสุดก่อนหน้า
 //   ไม่มีผลกับตัวละครซ้ำ (ทะเบียนห้องอยู่ในหน่วยความจำ เริ่มใหม่ว่าง) และไม่แตะของหรือ EXP (WAL ไม่เสียรูป เสียได้แค่รายการท้าย)
@@ -31,6 +31,7 @@ import {
   type PickupResult,
   type PlayerProgress,
   type QuestRecord,
+  type SavedSpot,
   type SoldLine,
   type StatBlock,
   type StoredStack,
@@ -42,11 +43,13 @@ import { noviceModeOn } from "../growth/novice-mode.ts";
 export const STARTER_ARMS_REWARD = "starter-kit:novice-arms:v1";
 /** (G7.106) One class weapon per character, at the class change or at the next login of an older class character. */
 export const CLASS_ARM_REWARD = "starter-kit:class-arm:v1";
-import { CLASS_ARMS, ITEM, STARTER_ARMS } from "@upclass/shared/data/items.ts";
+/** (G7.116) Receipt of the one-time starter potions. */
+export const STARTER_POTIONS_REWARD = "starter-kit:potions:v1";
+import { CLASS_ARMS, ITEM, ITEM_TYPES, STARTER_ARMS, STARTER_POTIONS } from "@upclass/shared/data/items.ts";
 import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import { FIRST_CLASSES, NOVICE } from "@upclass/shared/data/novice.ts";
-import type { FirstClassCommit, FirstClassOutcome } from "./types.ts";
+import type { FirstClassCommit, FirstClassOutcome, SkillResetCommit, SkillResetOutcome } from "./types.ts";
 import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/growth.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
 import { applyJobExpGain } from "@upclass/shared/rules/growth.ts";
@@ -265,6 +268,7 @@ class SqliteSaveBackend implements SaveBackend {
         this.#starterArms(playerId,now);
         const job=this.#q.jobOf.get(playerId);
         if(job)this.#classArm(playerId,str(job,"job_id"),now);
+        this.#starterPotions(playerId,now);
       }
       return found?toProgress(found):{ playerId, name, level: 1, exp: 0 };
     });
@@ -309,6 +313,17 @@ class SqliteSaveBackend implements SaveBackend {
       if(p.wear)this.#q.insertEquipped.run(playerId,p.slot,stackId,p.id,0,now,now,null);
       else this.#q.insertStack.run(stackId,playerId,p.id,1,now,null);
     }
+  }
+
+  // (G7.116 เจ้าของสั่ง 25 ธ.ค. 2026) Starter potions, once per character, new or old. They join a stack that has room.
+  // A bag without room for all of them defers the whole grant to a later login, with no receipt. No schema change.
+  #starterPotions(playerId:string,now:number):void{
+    const plan=STARTER_POTIONS.map(([id,qty])=>
+      ({id,qty,rules:{maxBagStacks:BAG_MAX_STACKS,maxStackQty:ITEM_TYPES[id]!.maxStack,stackable:true}}));
+    const slots=plan.filter(p=>!this.#q.mergeTarget.get(playerId,p.id,p.rules.maxStackQty-p.qty)).length;
+    if(int(this.#q.countStacks.get(playerId)!,"n")+slots>BAG_MAX_STACKS)return;
+    if(!Number(this.#q.insertReward.run(playerId,STARTER_POTIONS_REWARD,0,now).changes))return;
+    for(const p of plan)if(!this.#addToBag(playerId,p.id,p.qty,p.rules))throw new Error("Starter potions do not fit");
   }
 
   // (G7.106 แชมป์ 24 ธ.ค. 2026) A new Archer or Mage gets one bow or staff. Runs inside the class change (or login)
@@ -447,6 +462,19 @@ class SqliteSaveBackend implements SaveBackend {
         }
       }
       return toProgress(this.#q.playerById.get(playerId)!);
+    });
+  }
+
+  /** (G3.7) ล้มแล้วกลับเมือง: ลด EXP ในเลเวลเดิมเท่านั้น เลเวลไม่ลด · เรียกซ้ำค่าเดิมไม่มีผล */
+  async applyDeathLoss(input: { playerId: string; level: number; exp: number }): Promise<void> {
+    const { playerId, level, exp } = input;
+    assertText(playerId, "playerId");
+    assertInt(level, "level", 1);
+    assertInt(exp, "exp", 0);
+    this.#transaction("applyDeathLoss", () => {
+      const now = this.#q.playerById.get(playerId);
+      if (!now) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+      if (int(now, "level") === level && exp < int(now, "exp")) this.#q.updateProgress.run(level, exp, Date.now(), playerId);
     });
   }
 
@@ -1200,6 +1228,9 @@ class SqliteSaveBackend implements SaveBackend {
         .run(input.jobId,Date.now(),input.playerId,NOVICE.changeLevel);
       if(Number(changed.changes)!==1)throw new Error("Class compare-and-set failed");
       for(const [slot,row]of stow)this.#unequipRow(input.playerId,slot,row);
+      // (G5.81 แชมป์ ทีม H) แต้มที่ลงตอนเป็น Novice หายไปกับผัง Novice (รวมแต้ม Warrior ที่ลงก่อน G5.81 ซึ่งผัง Novice คืนให้แล้ว)
+      // อาชีพใหม่เริ่มที่ Job 1 แต้ม 0 แล้วได้แต้มตาม Job Lv เท่าวันนี้พอดี
+      this.#db.prepare("DELETE FROM skill_ranks WHERE player_id=?").run(input.playerId);
       this.#classArm(input.playerId,input.jobId,Date.now());
       return{ok:true,repeated:false,growth:load()};
     });
@@ -1260,6 +1291,39 @@ class SqliteSaveBackend implements SaveBackend {
     });
   }
 
+  /** (G4.8 แชมป์ ทีม H) คืนแต้มสกิลทั้งหมด + หักตั๋วคืนวิชาในรายการเดียว · ผลจดใน skill_reset_requests (ตารางเดิม ไม่เพิ่มรุ่นฐานข้อมูล) */
+  async resetSkills(input: SkillResetCommit): Promise<SkillResetOutcome> {
+    this.#assertOpen();
+    const { playerId, requestId } = input;
+    assertText(playerId, "playerId");
+    assertText(requestId, "requestId");
+    return this.#transaction("resetSkills", (): SkillResetOutcome => {
+      const row = this.#q.growthOf.get(playerId);
+      if (!row) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+      const current = this.#growthRecord(playerId, row);
+      const prior = this.#db.prepare("SELECT applied_json FROM skill_reset_requests WHERE player_id=? AND request_id=?").get(playerId, requestId);
+      if (prior) {
+        const done = (JSON.parse(str(prior, "applied_json")) as { reset?: { refunded?: number; ticketUsed?: boolean } }).reset;
+        return { repeated: true, refunded: done?.refunded ?? 0, ticketUsed: done?.ticketUsed === true, record: current };
+      }
+      const decision = input.decide(current);
+      if (!decision.ok) return { repeated: false, decision, ticketUsed: false, record: current };
+      let ticketUsed = false;
+      if (decision.ticket) {
+        const stack = this.#q.useTarget.get(playerId, decision.ticket);
+        if (!stack) return { repeated: false, decision: { ok: false, reason: "no-ticket" }, ticketUsed: false, record: current };
+        const stackId = str(stack, "stack_id");
+        if (int(stack, "qty") === 1) this.#q.deleteStack.run(stackId);
+        else this.#q.takeQty.run(1, stackId);
+        ticketUsed = true;
+      }
+      this.#db.prepare("DELETE FROM skill_ranks WHERE player_id=?").run(playerId);
+      this.#db.prepare("INSERT INTO skill_reset_requests (player_id,request_id,applied_json) VALUES (?,?,?)")
+        .run(playerId, requestId, JSON.stringify({ reset: { refunded: decision.refunded, ticketUsed } }));
+      return { repeated: false, decision, ticketUsed, record: this.#growthRecord(playerId, row) };
+    });
+  }
+
   #growthRecord(playerId: string, row: Row): GrowthRecord {
     const statsAdded = {} as StatBlock;
     for (const id of STAT_IDS) statsAdded[id] = int(row, `${id}_added`);
@@ -1279,16 +1343,42 @@ class SqliteSaveBackend implements SaveBackend {
 
   // ---------- แมพล่าสุดและภารกิจ (ฐานข้อมูลรุ่น 2) ----------
 
-  /** ไม่รอดิสก์ (ดูหัวไฟล์) · อ่านค่าใหม่ได้ทันทีจากการเชื่อมต่อเดียวกัน */
-  async setLastMap(playerId: string, mapId: string): Promise<void> {
+  /** ไม่รอดิสก์ (ดูหัวไฟล์) · อ่านค่าใหม่ได้ทันทีจากการเชื่อมต่อเดียวกัน · (G1.30) จุดยืนไปในรายการเดียวกัน */
+  async setLastMap(playerId: string, mapId: string, spot?: { x: number; y: number }): Promise<void> {
     assertText(playerId, "playerId");
     assertText(mapId, "mapId");
+    if (spot) assertSpot(spot);
     this.#withoutDiskWait(() =>
       this.#transaction("setLastMap", () => {
-        const saved = this.#q.setLastMap.run(mapId, Date.now(), playerId);
+        const now = Date.now();
+        const saved = this.#q.setLastMap.run(mapId, now, playerId);
         if (Number(saved.changes) !== 1) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+        if (spot) this.#q.putSpot.run(spot.x, spot.y, now, playerId, mapId);
+        else this.#q.dropSpot.run(playerId);
       }),
     );
+  }
+
+  /** (G1.30) ไม่รอดิสก์แบบเดียวกับแมพล่าสุด · ไม่แตะแถวใน players · คนที่แมพล่าสุดเปลี่ยนแล้วไม่ถูกเขียน */
+  async saveSpots(mapId: string, spots: readonly { playerId: string; x: number; y: number }[]): Promise<void> {
+    assertText(mapId, "mapId");
+    for (const s of spots) {
+      assertText(s.playerId, "playerId");
+      assertSpot(s);
+    }
+    if (spots.length === 0) return;
+    this.#withoutDiskWait(() =>
+      this.#transaction("saveSpots", () => {
+        const now = Date.now();
+        for (const s of spots) this.#q.putSpot.run(s.x, s.y, now, s.playerId, mapId);
+      }),
+    );
+  }
+
+  async getLastSpot(playerId: string): Promise<SavedSpot | null> {
+    this.#assertOpen();
+    const row = this.#q.spotOf.get(playerId);
+    return row ? { mapId: str(row, "map_id"), x: Number(row["x"]), y: Number(row["y"]) } : null;
   }
 
   async getLastMap(playerId: string): Promise<string | null> {
@@ -1564,6 +1654,9 @@ interface Statements {
   insertPickup: StatementSync;
   setLastMap: StatementSync;
   lastMapOf: Query;
+  putSpot: StatementSync;
+  dropSpot: StatementSync;
+  spotOf: Query;
   coinsOf: Query;
   addCoins: StatementSync;
   unlockedOfType: Query;
@@ -1672,6 +1765,13 @@ function prepareStatements(db: DatabaseSync): Statements {
     ),
     setLastMap: db.prepare("UPDATE players SET last_map_id = ?, updated_at = ? WHERE player_id = ?"),
     lastMapOf: q("SELECT last_map_id FROM players WHERE player_id = ?"),
+    // (G1.30) เขียนเฉพาะเมื่อแมพล่าสุดของคนนี้คือแมพของจุดนั้น
+    putSpot: db.prepare(
+      "INSERT INTO player_spots (player_id, map_id, x, y, saved_at) SELECT player_id, last_map_id, ?, ?, ? FROM players WHERE player_id = ? AND last_map_id = ?" +
+        " ON CONFLICT (player_id) DO UPDATE SET map_id = excluded.map_id, x = excluded.x, y = excluded.y, saved_at = excluded.saved_at",
+    ),
+    dropSpot: db.prepare("DELETE FROM player_spots WHERE player_id = ?"),
+    spotOf: q("SELECT map_id, x, y FROM player_spots WHERE player_id = ?"),
     coinsOf: q("SELECT coins FROM players WHERE player_id = ?"),
     addCoins: db.prepare("UPDATE players SET coins = coins + ?, updated_at = ? WHERE player_id = ?"),
     unlockedOfType: q(
@@ -1931,6 +2031,10 @@ function int(row: Row, key: string): number {
 
 function assertText(value: unknown, label: string): asserts value is string {
   if (typeof value !== "string" || value.length === 0) throw new TypeError(`${label} ต้องเป็นข้อความที่ไม่ว่าง`);
+}
+
+function assertSpot(p: { x: number; y: number }): void {
+  if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) throw new TypeError("จุดยืนต้องเป็นตัวเลข");
 }
 
 function assertInt(value: unknown, label: string, min: number): asserts value is number {

@@ -7,7 +7,7 @@ import { thrustProgress } from "@upclass/shared/rules/skill-area.ts";
 
 /**
  * ปุ่มตายตัวของสกิลรอบทดลองเล่น (หัวหน้าเลือกชั่วคราว รอเจ้าของ): R แทง T ทุบโล่ G ผ่า B ตั้งโล่ Y คำราม
- * Q ยังเป็นช่องลัด 1 (ค่าเริ่ม = ดาบกวาด) · ลากสกิลไปช่องลัด 1–8 ได้ด้วย
+ * เลข 1 ใช้ช่องลัด 1 (ค่าเริ่ม = ดาบกวาด · G2.12 เลิกปุ่ม Q) · ลากสกิลไปช่องลัด 1–8 ได้ด้วย
  */
 export const SKILL_KEYS: ReadonlyArray<readonly [key: "R" | "T" | "G" | "B" | "Y", skillId: string]> = [
   ["R", WARRIOR_THRUST.moveId],

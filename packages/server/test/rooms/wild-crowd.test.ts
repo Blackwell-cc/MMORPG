@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import type { Room as SdkRoom } from "@colyseus/sdk";
 import { C2S, S2C, type TransferEvent } from "@upclass/shared";
-import { FARM_CROWD, FARM_CROWD_RESPAWN_MS, FARM_MAX_PER_MAP, FARM_PICK } from "@upclass/shared/data/farm-crowd.ts";
+import { FARM_CROWD, FARM_CROWD_RESPAWN_MS, FARM_MAX_PER_MAP, FARM_PACK_WANDER, FARM_PICK } from "@upclass/shared/data/farm-crowd.ts";
+import { FARM_PACK_RULES, wildHomeReach } from "@upclass/shared/data/farm-packs.ts";
 import { openGround, planCrowd, reachFrom } from "@upclass/shared/data/field-crowd.ts";
 import { BELL_PINES, CRYSTAL_CAVERN, EMBERCLIFF_FLATS, FROSTGLASS_BASIN, IRONWHORL_QUARRY, MOON_MIRROR, PLUM_RIDGE, POLLEN, SHADOWVEIL_PAVILION, SPIRIT_WRECK, SUN_RUINS, THUNDER_PLATEAU, WILDWOOD, WIND_RISE, type MapLayout, type MapLink } from "@upclass/shared/data/maps.ts";
 import { meadowSiteDef } from "@upclass/shared/data/meadow-crowd.ts";
@@ -73,9 +74,12 @@ test("แมพว่าง: ชนิดที่มีอยู่ ค่า�
   for (const { layout } of MAPS) {
     const map = WILD_CROWD[layout.id]!;
     const [lo, hi] = map.band;
-    assert.ok(map.sites.length >= 90 && map.sites.length <= FARM_MAX_PER_MAP, `${layout.id} ${map.sites.length} ตัว`);
+    // (G6.95 รอบ 3) แมพที่จัดฝูงแล้วใช้เพดานฝูง 150 แบบแมพฟาร์มที่จัดฝูง (จำนวนตามความหนาแน่นป่าโพรงไม้ ตรวจใน farm-packs.test.ts)
+    assert.ok(map.sites.length >= 90 && map.sites.length <= (map.packed ? FARM_PACK_RULES.limit : FARM_MAX_PER_MAP), `${layout.id} ${map.sites.length} ตัว`);
     const plans = wildCrowdPlans(layout.id);
     assert.equal(plans.length, map.sites.length);
+    // (G6.95 รอบ 3) แมพที่จัดฝูงแล้วเดินเล่นไม่เกิน FARM_PACK_WANDER · ค่าอื่นเท่าเดิม
+    const packedDef = <T extends { wanderRadius: number }>(d: T): T => (map.packed ? { ...d, wanderRadius: Math.min(d.wanderRadius, FARM_PACK_WANDER) } : d);
     assert.equal(new Set(plans.map((p) => p.id)).size, plans.length, `${layout.id} รหัสซ้ำ`);
     for (const [i, p] of plans.entries()) {
       const s = map.sites[i]!;
@@ -83,11 +87,11 @@ test("แมพว่าง: ชนิดที่มีอยู่ ค่า�
       assert.deepEqual(p.home, xy(s), p.id);
       if (isMeadowKey(s.key)) {
         // แถวทุ่งใบอ่อน: ค่าเท่ากับมอนเลเวลนี้ในทุ่ง (HP ดาเมจ EXP ของดรอป)
-        assert.deepEqual(p.def, meadowSiteDef(s, FARM_CROWD_RESPAWN_MS), p.id);
+        assert.deepEqual(p.def, packedDef(meadowSiteDef(s, FARM_CROWD_RESPAWN_MS)), p.id);
       } else {
         const codexDef = MONSTER_TYPES[`hollow.${s.key}.${s.level}`]!;
         assert.ok(codexDef, p.id);
-        assert.deepEqual({ ...p.def, respawnMs: codexDef.respawnMs }, codexDef, `${p.id} ค่ามอนไม่ตรงของ Codex`);
+        assert.deepEqual({ ...p.def, respawnMs: codexDef.respawnMs }, packedDef(codexDef), `${p.id} ค่ามอนไม่ตรงของ Codex`);
       }
       assert.equal(p.def.level, s.level, p.id);
       assert.ok(s.level >= lo && s.level <= hi, `${layout.id} ${s.id} Lv ${s.level} นอกป้าย ${lo}–${hi}`);
@@ -127,14 +131,18 @@ test("แมพว่าง: ไม่ทับของกีดขวาง �
       assert.ok(dist(s, layout.spawn) >= R.spawnSafe, `${layout.id} ${s.id} ใกล้จุดเกิด`);
       // จุดลงเมื่อมาจากแมพข้างเคียง = arrive ของประตูในแมพนี้ (world/links.ts arrivalPoint)
       for (const l of layout.links ?? []) assert.ok(dist(s, l) >= R.gateSafe && dist(s, l.arrive) >= R.gateSafe, `${layout.id} ${s.id} ใกล้ประตู ${l.id}`);
-      for (const o of map.sites) if (o !== s) assert.ok(dist(s, o) >= R.minSpacing, `${layout.id} ${s.id} ชิด ${o.id}`);
+      // (G6.95 รอบ 3) แมพที่จัดฝูงแล้ว: ระยะในฝูงและระหว่างฝูงตรวจใน farm-packs.test.ts
+      if (!map.packed) for (const o of map.sites) if (o !== s) assert.ok(dist(s, o) >= R.minSpacing, `${layout.id} ${s.id} ชิด ${o.id}`);
       // แมพที่กำหนดกลุ่มตามทาง (ป่าพฤกษา): ทุกจุดอยู่ในกลุ่มใดกลุ่มหนึ่งบนทางเดิน
       if (map.paths && map.patches) {
         const { every, radius } = map.patches;
         assert.ok(pathPatches(map.paths, every).some((c) => dist(s, c) <= radius), `${layout.id} ${s.id} ไม่อยู่ในกลุ่มตามทาง`);
       }
       const near = Math.min(...[...home.values()].map((c) => dist(s, c)));
-      assert.ok(dist(s, home.get(s.key)!) <= near + FARM_PICK.habitatSlackPx, `${layout.id} ${s.id} ${s.key} ไกลถิ่น`);
+      // (G6.95 รอบ 3) แมพที่จัดฝูงแล้ว: ฝูงอยู่ในช่องที่ห่างกัน 340 ตัวในฝูงห่างจุดกลางช่องได้ถึง packRadius (ถ้ำผลึกช่องในถิ่นด้วงไม่พอ ฝูงหนึ่งเกินถิ่น ≤ 142 px)
+      // (รอบ 4) ยกเว้นตาม WILD_HOME_REACH เท่านั้น: ปลาทองระฆังของซากเรือ (ถิ่นบนตัวเรือที่ห้ามฝูงยืน) 800 px
+      const slack = FARM_PICK.habitatSlackPx + (map.packed ? wildHomeReach(layout.id, s.key) : 0);
+      assert.ok(dist(s, home.get(s.key)!) <= near + slack, `${layout.id} ${s.id} ${s.key} ไกลถิ่น`);
     }
   }
 });
@@ -152,9 +160,11 @@ test("แมพว่าง: ไม่เปิดสวิตช์ ชุด�
     // ชุดเปิดทุกแมพ: ทุกประตูมีปลายทาง (ยกเว้นทางที่ยังไม่มีแมพ)
     const all = reports.find((r) => r.set === "all")!;
     assert.ok(all.links.filter((l) => l.to !== null).length >= 1, layout.id);
-    for (const s of map.sites) spots.forEach((set, i) => assert.ok(set.has(`${s.x},${s.y}`), `${layout.id} ${s.id} วางไม่ได้ในชุด ${reports[i]!.set}`));
+    // (G6.95 รอบ 3) แมพที่จัดฝูงแล้ว: ตัวของฝูงอยู่บนตาราง 20 px (ตรวจใน farm-packs.test.ts) · ที่นี่ตรวจจุดเดิม
+    for (const s of map.seeds ?? map.sites) spots.forEach((set, i) => assert.ok(set.has(`${s.x},${s.y}`), `${layout.id} ${s.id} วางไม่ได้ในชุด ${reports[i]!.set}`));
     const plan = planCrowd(wildCrowdInput(layout, map, (p) => spots.every((set) => set.has(`${p.x},${p.y}`))));
-    assert.deepEqual(plan.sites, map.sites, `${layout.id}: รันใหม่ tools/farm-crowd-plan.mts ${layout.id}`);
+    // (G6.95 รอบ 3) แมพที่จัดฝูงแล้ว: จุดชุดนี้เป็นจุดเดิม (seeds) ที่ตัววางฝูงใช้ · ฝูงตรวจใน farm-packs.test.ts
+    assert.deepEqual(plan.sites, map.seeds ?? map.sites, `${layout.id}: รันใหม่ tools/farm-crowd-plan.mts ${layout.id}`);
   }
 });
 

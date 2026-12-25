@@ -23,7 +23,7 @@ test("G4.14 all 32 milestones have a real level gate and retain base definitions
 test("G4.14 rank 5 changes range and side damage without an early bonus strike", () => {
   const move = (key: string, rank: number) => bonusMove(WARRIOR_SKILLS["warrior." + key]!, rank, true);
   assert.equal(move("thrust", 5).beats[0]!.reach, 432);
-  assert.equal(move("cleave", 5).beats[0]!.sideFactor, .7);
+  assert.equal(move("cleave", 5).beats[0]!.sideFactor, .9, "(G3.9) ท่าดาบโดนตัวข้าง 70% แล้ว โบนัสระดับ 5 เป็น 90%");
   assert.equal(move("skill1", 5).spread, 190 * Math.PI / 180);
   assert.equal(move("skill1", 9).beats.length, 1);
   assert.equal(move("skill1", 10).beats.length, 2);
@@ -41,9 +41,13 @@ test("G4.14 speed bonuses switch without stacking on expiry", () => {
 });
 
 test("G4.14 shield bonus cannot turn into extra damage against HP", () => {
-  const bash = (shield: number) => applyShieldHit({ hp: 90, stunUntil: 0, shield }, { max: 150, bonusPct: 10, stunMs: 500 }, 80, 100, .25);
+  // splitPct 100 = หักโล่ก่อนทั้งฮิตแบบก่อน G3.10
+  const bash = (shield: number, split = 100) => applyShieldHit({ hp: 90, stunUntil: 0, shield }, { max: 150, bonusPct: 10, stunMs: 500 }, 80, 100, .25, split);
   assert.equal(bash(150).absorbed, 100);
   assert.equal(bash(90).broke, true);
   assert.equal(bash(90).hpAfter, 90);
   assert.equal(bash(20).hpAfter, 30);
+  // (G3.10) แบ่ง 65%: ส่วนโล่ 52 × 1.25 = 65 ลงเกจ · เลือดได้แค่ 28 ของฮิต โบนัสไม่กลายเป็นดาเมจเลือด
+  assert.deepEqual([bash(150, 65).absorbed, bash(150, 65).hpAfter], [65, 62]);
+  assert.equal(bash(20, 65).hpAfter, 30, "โล่ 20 รับได้ 20 · เลือดได้ 28 + 32 = 60 เท่ากับแบบเดิม");
 });

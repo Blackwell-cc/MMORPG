@@ -1,3 +1,5 @@
+// (G6.92 แชมป์ ทีม G 25 ธ.ค. 2026) เจ้าของ: มอนเกาะกลุ่มและมีมากขึ้น เว้นเส้นทางเดิน · รายการตายตัวเปลี่ยนเป็นกลุ่ม (MEADOW_PACKS · field-packs.ts)
+// 32 จุดเควสหลักอยู่ครบในกลุ่ม (ชนิด เลเวล ค่ามอนเดิม) · ห่างขอบถนนในภาพ 120 · เควสล่ามีมอนในช่วงเลเวลไม่น้อยกว่าก่อน
 // (G6.76 แชมป์ ทีม H 23 ธ.ค. 2026) มอนทุกส่วนของทุ่งใบอ่อน: จุดเพิ่มตายตัว (meadow-crowd.ts) เกิดใหม่ 4 วินาที
 // ไม่โผล่ทับผู้เล่น ไม่บังของบนพื้น ไม่ข้ามน้ำ · 32 จุดเควสหลักและค่ามอนเดิมไม่เปลี่ยน · แมพอื่นและสวิตช์ปิดเหมือนเดิม
 import assert from "node:assert/strict";
@@ -6,99 +8,194 @@ import { ROOM_FIELD } from "@upclass/shared";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import { MAIN_QUEST_SITES } from "@upclass/shared/data/main-quests.ts";
 import {
-  MEADOW_CROWD_RESPAWN_MS, MEADOW_CROWD_RULES, MEADOW_CROWD_SITES, meadowCell, meadowCellWant, meadowCrowdPlans, meadowOpenGround, meadowReach, meadowSiteDef,
-  meadowStart, meadowUnderCanopy,
+  MEADOW_CROWD_RESPAWN_MS, MEADOW_CROWD_RULES, MEADOW_CROWD_SITES, MEADOW_PACK_RULES, MEADOW_PACK_SITES, MEADOW_PACKS, MEADOW_QUEST_TALK_POINTS, meadowCrowdPlans,
+  meadowPackInput, meadowPackOpen, meadowQuestNeeds, meadowReach, meadowRoadGap, meadowSiteDef, meadowStart, meadowUnderCanopy,
+  MEADOW_PACK_SWAPS, planMeadowPacks, swapPackPlaces,
 } from "@upclass/shared/data/meadow-crowd.ts";
 import { meadowVariants } from "@upclass/shared/data/meadow-levels.ts";
-import { planCrowd } from "@upclass/shared/data/field-crowd.ts";
-import { meadowCrowdInput } from "@upclass/shared/data/meadow-crowd.ts";
+import { planPacks, ROAD_REACH, roadGapOf } from "@upclass/shared/data/field-packs.ts";
+import { MEADOW_ROADS } from "@upclass/shared/data/meadow-roads.ts";
+import { MEADOW_QUEST_SITE_AT } from "@upclass/shared/data/meadow-packs.ts";
 import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import { isBlocked } from "@upclass/shared/rules/collision.ts";
 import { createServer } from "../../src/app.ts";
 import { configureFieldRoom, currentFieldRoomConfig, resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import { acrossStream, streamRuleFor } from "../../src/rooms/monsters.ts";
-import { RESPAWN_DROP_CLEAR, RESPAWN_PLAYER_CLEAR, RESPAWN_RETRY_MS, respawnSpot, spawnClearOf } from "../../src/rooms/respawn-spot.ts";
+import { RESPAWN_DROP_CLEAR, RESPAWN_MONSTER_CLEAR, RESPAWN_PLAYER_CLEAR, RESPAWN_RETRY_MS, aliveMonsters, respawnSpot, spawnClearOf } from "../../src/rooms/respawn-spot.ts";
 import { DropState } from "../../src/rooms/state.ts";
 import { memorySaves } from "../persistence/temp-save.ts";
 import { bootFreePort } from "./boot-free-port.ts";
 
 const R = MEADOW_CROWD_RULES;
-const ALL = [...MAIN_QUEST_SITES, ...MEADOW_CROWD_SITES];
+const P = MEADOW_PACK_RULES;
+/** ทุกตัวในตำแหน่งที่วางจริง (32 จุดเดิมย้ายเข้ากลุ่ม) */
+const ALL = MEADOW_PACK_SITES;
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+/** ก่อน G6.92: 32 จุดเดิม + 75 จุดเพิ่มของ G6.76 */
+const BEFORE = 107;
 
-test("จุดเพิ่ม: รหัสไม่ซ้ำ รวม 100–120 ตัว ทุกจุดใช้แถวเลเวลที่มีอยู่ · 32 จุดเดิมได้ค่ามอนเท่า meadowVariants() ของ Codex", () => {
-  const ids = ALL.map((s) => s.id);
+test("(G6.92) กลุ่ม: รหัสไม่ซ้ำ รวม 1.3–1.6 เท่าของเดิมไม่เกินเพดาน · 32 จุดเดิมอยู่ครบหนึ่งครั้ง ค่ามอนเท่า meadowVariants() · เดินเล่นไม่เกิน 40", () => {
+  const ids = MEADOW_PACK_SITES.map((s) => s.id);
   assert.equal(new Set(ids).size, ids.length);
-  assert.ok(ALL.length >= 100 && ALL.length <= 120, `รวม ${ALL.length}`);
+  assert.equal(MEADOW_PACK_SITES.length, MAIN_QUEST_SITES.length + MEADOW_CROWD_SITES.length);
+  assert.ok(ALL.length >= BEFORE * 1.3 && ALL.length <= BEFORE * 1.6 && ALL.length <= P.limit, `รวม ${ALL.length}`);
+  for (const m of MAIN_QUEST_SITES) {
+    const placed = MEADOW_PACK_SITES.filter((s) => s.id === m.id);
+    assert.equal(placed.length, 1, m.id);
+    assert.deepEqual([placed[0]!.key, placed[0]!.level], [m.key, m.level], m.id);
+  }
   for (const s of MEADOW_CROWD_SITES) assert.doesNotThrow(() => meadowSiteDef(s), s.id);
   const codex = meadowVariants();
   MAIN_QUEST_SITES.forEach((site, i) => {
     assert.deepEqual(meadowSiteDef(site), codex[i]!.def, site.id);
     assert.deepEqual({ ...meadowSiteDef(site, MEADOW_CROWD_RESPAWN_MS), respawnMs: codex[i]!.def.respawnMs }, codex[i]!.def, site.id);
   });
-  // HP EXP ดาเมจมาจากแถวเดิม: ไม่มีตัวเลขสมดุลใหม่
-  for (const p of meadowCrowdPlans()) assert.equal(p.def.respawnMs, MEADOW_CROWD_RESPAWN_MS, p.id);
+  // HP EXP ดาเมจมาจากแถวเดิม: ไม่มีตัวเลขสมดุลใหม่ · เดินเล่นไม่เกิน 40 (สไลม์ใบไม้เดิม 160 ทำกลุ่มแตก)
+  for (const p of meadowCrowdPlans()) {
+    assert.equal(p.def.respawnMs, MEADOW_CROWD_RESPAWN_MS, p.id);
+    assert.ok(p.def.wanderRadius <= P.wander, `${p.id} เดินเล่น ${p.def.wanderRadius}`);
+  }
   assert.equal(MEADOW_CROWD_RESPAWN_MS, 4000);
 });
 
-test("จุดเพิ่ม: ไม่ทับน้ำ ต้นไม้ หิน ไม่อยู่ใต้พุ่มไม้หรือแถบป่ารอบแมพ เดินถึงจากประตูหมู่บ้าน ห่างประตู จุดโผล่ จุดเกิดผู้เล่น และมอนตัวอื่น", () => {
+test("(G6.92) ทุกตัว: ห่างขอบถนนในภาพ ≥ 120 · ไม่ทับน้ำ ต้นไม้ หิน ไม่อยู่ใต้พุ่มไม้หรือแถบป่ารอบแมพ เดินถึงจากประตูหมู่บ้าน ห่างประตู จุดเกิด จุดคุยเควส และตัวอื่น ≥ 95", () => {
   const world = currentFieldRoomConfig().collision;
   const reach = meadowReach(world);
-  const open = meadowOpenGround(world);
-  for (const s of MEADOW_CROWD_SITES) {
+  const open = meadowPackOpen(world);
+  for (const s of ALL) {
     assert.ok(open(s), s.id);
+    assert.ok(meadowRoadGap(s) >= P.roadClear, `${s.id} ห่างถนน ${meadowRoadGap(s).toFixed(0)}`);
     assert.ok(s.x >= R.edge.side && s.y >= R.edge.top && s.x <= world.width - R.edge.side && s.y <= world.height - R.edge.bottom, `${s.id} แถบป่ารอบแมพ`);
     assert.ok(!meadowUnderCanopy(s), `${s.id} ใต้พุ่มไม้`);
     assert.ok(!isBlocked(world, s.x, s.y, R.clearance), `${s.id} ทับของกีดขวาง`);
     assert.ok(reach(s.x, s.y), `${s.id} เดินไม่ถึง`);
     assert.ok(dist(s, MEADOW_01.spawn) >= R.spawnSafe, `${s.id} ในวงปลอดภัย`);
-    for (const l of MEADOW_01.links ?? []) {
-      assert.ok(dist(s, l) >= R.gateSafe && dist(s, l.arrive) >= R.gateSafe, `${s.id} ใกล้ประตู ${l.id}`);
-    }
-    for (const o of ALL) if (o !== s) assert.ok(dist(s, o) >= R.minSpacing, `${s.id} ชิด ${o.id}`);
+    for (const l of MEADOW_01.links ?? []) assert.ok(dist(s, l) >= R.gateSafe && dist(s, l.arrive) >= R.gateSafe, `${s.id} ใกล้ประตู ${l.id}`);
+    for (const q of MEADOW_QUEST_TALK_POINTS) assert.ok(dist(s, q) >= P.questSafe, `${s.id} ใกล้จุดคุยเควส`);
+    for (const o of ALL) if (o !== s) assert.ok(dist(s, o) >= P.memberMin, `${s.id} ชิด ${o.id}`);
   }
+  // ถนนที่ลากจากภาพ (meadow-roads.ts): อยู่ในแมพ ยาวรวมเกือบทั้งแมพ · ช่อง 960×720 ส่วนใหญ่มีถนนผ่าน
+  let length = 0;
+  const cells = new Set<string>();
+  for (const r of MEADOW_ROADS) {
+    for (const [x, y] of r.line) assert.ok(x >= 0 && y >= 0 && x <= world.width && y <= world.height);
+    for (let i = 1; i < r.line.length; i++) length += Math.hypot(r.line[i]![0] - r.line[i - 1]![0], r.line[i]![1] - r.line[i - 1]![1]);
+    for (const [x, y] of r.line) cells.add(`${Math.floor(x / 960)},${Math.floor(y / 720)}`);
+  }
+  assert.ok(length > 40_000, `ถนนยาวรวม ${length.toFixed(0)}`);
+  assert.ok(cells.size >= 30, `ถนนผ่าน ${cells.size} ช่อง`);
 });
 
-test("ทุกช่อง 960×720 ที่เดินถึงมีมอนอย่างน้อยตามกติกา · ใกล้ประตูหมู่บ้านสไลม์ใบไม้มากสุด · เลเวลขึ้นตามระยะ", () => {
-  const world = currentFieldRoomConfig().collision;
-  const open = meadowOpenGround(world);
-  const spots = new Map<string, number>();
-  for (let y = R.edge.top; y <= world.height - R.edge.bottom; y += 40) {
-    for (let x = R.edge.side; x <= world.width - R.edge.side; x += 40) {
-      if (!open({ x, y })) continue;
-      const c = meadowCell({ x, y });
-      spots.set(`${c.col},${c.row}`, (spots.get(`${c.col},${c.row}`) ?? 0) + 1);
+test("(G6.92) กลุ่มละ 3–6 ตัว ส่วนใหญ่ 4–6 · ในกลุ่มห่างตัวที่ใกล้สุด 95–130 · ชนิดเดียวกัน (จุดเดิมต่างชนิดเลเวลห่างไม่เกิน 2) · กลุ่มถัดไปไม่ไกลเกินจอ", () => {
+  let mostly = 0;
+  for (const p of MEADOW_PACKS) {
+    assert.ok(p.members.length >= 3 && p.members.length <= 6, `${p.id} ${p.members.length} ตัว`);
+    if (p.members.length >= 4) mostly++;
+    for (const m of p.members) {
+      const near = Math.min(...p.members.filter((o) => o !== m).map((o) => dist(m, o)));
+      assert.ok(near >= P.memberMin && near <= P.memberMax, `${p.id} ${m.id} ห่างเพื่อนในกลุ่ม ${near.toFixed(0)}`);
+      assert.ok(dist(m, p) <= P.packRadius + 40, `${p.id} ${m.id} ไกลกลางกลุ่ม`);
+      if (/^x/.test(m.id)) assert.deepEqual([m.key, m.level], [p.key, p.level], `${p.id} ${m.id}`);
+      else assert.ok(Math.abs(m.level - p.level) <= 2, `${p.id} ${m.id} Lv ${m.level} ในกลุ่ม Lv ${p.level}`);
     }
   }
-  const cols = Math.ceil(world.width / R.cellW);
-  const rows = Math.ceil(world.height / R.cellH);
-  let walkable = 0;
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      if ((spots.get(`${c},${r}`) ?? 0) < R.walkableSpots) continue;
-      walkable++;
-      const n = ALL.filter((s) => meadowCell(s).col === c && meadowCell(s).row === r).length;
-      assert.ok(n >= meadowCellWant(c, r), `ช่อง ${c},${r} มี ${n}`);
-    }
-  }
-  // วันนี้: มุมป่าบนซ้าย บนขวา และช่องประตูหมู่บ้าน (เขตห่างประตู) ไม่มีที่วางพอ · ที่เหลือ 45 ช่องได้ตามกติกา
-  assert.equal(walkable, cols * rows - 3);
+  assert.ok(mostly >= MEADOW_PACKS.length * 0.9, `กลุ่ม 4 ตัวขึ้นไป ${mostly}/${MEADOW_PACKS.length}`);
+  const nn = MEADOW_PACKS.map((p) => Math.min(...MEADOW_PACKS.filter((o) => o !== p).map((o) => dist(p, o)))).sort((a, b) => a - b);
+  const median = nn[nn.length >> 1]!;
+  assert.ok(median >= 480 && median <= 650, `ศูนย์กลางถึงกลุ่มที่ใกล้สุด (มัธยฐาน) ${median.toFixed(0)}`);
+  // จอ 1920 ที่ซูม 0.805 เห็นกว้าง 2385: กลุ่มที่ใกล้สุดอยู่ในระยะครึ่งจอ (1192) ทุกกลุ่ม
+  assert.ok(nn[nn.length - 1]! <= 1192, `ไกลสุด ${nn[nn.length - 1]!.toFixed(0)}`);
+});
+
+test("(G6.92) เลเวลและเควส: ใกล้ประตูหมู่บ้านสไลม์ใบไม้มากสุดและไม่เกิน Lv 4 · ขอบแมพไกลเลเวลสูง · เควสล่าทุกข้อมีมอนในช่วงเลเวลไม่น้อยกว่าก่อน", () => {
   const near = ALL.filter((s) => dist(s, meadowStart()) < R.slimeNearPx);
   const byKey = new Map<string, number>();
   for (const s of near) byKey.set(s.key, (byKey.get(s.key) ?? 0) + 1);
   const slimes = byKey.get("leaf-slime") ?? 0;
+  assert.ok(slimes > 0);
   for (const [key, n] of byKey) if (key !== "leaf-slime") assert.ok(slimes > n, `${key} ${n} ≥ สไลม์ ${slimes}`);
-  for (const s of MEADOW_CROWD_SITES) {
+  for (const s of ALL) {
     const d = dist(s, meadowStart());
     if (d < R.slimeNearPx) assert.ok(s.level <= 4, `${s.id} ใกล้ประตูแต่ Lv ${s.level}`);
-    if (d > 4000) assert.ok(s.level >= 8, `${s.id} ขอบแมพแต่ Lv ${s.level}`);
+    if (d > 4500) assert.ok(s.level >= 7, `${s.id} ขอบแมพแต่ Lv ${s.level}`);
+  }
+  const needs = meadowQuestNeeds();
+  assert.equal(needs.length, 5);
+  for (const n of needs) {
+    const have = ALL.filter((s) => s.key === n.key && s.level >= n.min && s.level <= n.max).length;
+    assert.ok(have >= n.count, `${n.key} Lv ${n.min}–${n.max}: ${have} < ${n.count}`);
   }
 });
 
-test("(G6.78) ตัววางทุกแมพ (field-crowd.ts) ให้จุดเพิ่มของทุ่งใบอ่อนเท่าเดิมทุกตัว ทุกค่า ลำดับเดิม", () => {
-  const plan = planCrowd(meadowCrowdInput(currentFieldRoomConfig().collision));
-  assert.deepEqual(plan.sites, MEADOW_CROWD_SITES);
-  assert.equal(JSON.stringify(plan.sites), JSON.stringify(MEADOW_CROWD_SITES));
+test("(G6.92) เป้าเควสล่าและจุดล่าถัดไปชี้ตำแหน่งที่วางจริงของจุดเควส (ในกลุ่ม) ไม่ใช่จุดเดิมของ Codex", () => {
+  assert.equal(Object.keys(MEADOW_QUEST_SITE_AT).length, MAIN_QUEST_SITES.length);
+  for (const site of MAIN_QUEST_SITES) {
+    const placed = MEADOW_PACK_SITES.find((s) => s.id === site.id)!;
+    assert.deepEqual(MEADOW_QUEST_SITE_AT[site.id], { x: placed.x, y: placed.y }, site.id);
+  }
+  // ตัวอย่างจากรอบเล่น: ปูหิน m17 ย้ายจาก 4130,2770 เข้ากลุ่มปู
+  assert.notDeepEqual(MEADOW_QUEST_SITE_AT.m17, { x: 4130, y: 2770 });
+});
+
+test("(G6.92) ตัววางกลุ่ม (field-packs.ts) แล้วแลกที่ (G6.97) ให้ MEADOW_PACKS เท่าเดิมทุกตัว ทุกค่า ลำดับเดิม", () => {
+  const plan = planMeadowPacks(currentFieldRoomConfig().collision);
+  assert.equal(JSON.stringify(plan), JSON.stringify(MEADOW_PACKS));
+});
+
+test("(G6.97) ผู้เล่นใหม่ออกประตูหมู่บ้าน: กลุ่มที่ใกล้สุดและสไลม์ใบไม้ตัวที่ใกล้สุดเป็น Lv 1–2 · แลกแค่จุดยืน รหัส ชนิด เลเวลเดิม", () => {
+  const start = meadowStart();
+  const nearestPack = [...MEADOW_PACKS].sort((a, b) => dist(a, start) - dist(b, start))[0]!;
+  assert.ok(nearestPack.members.every((m) => m.level <= 2), `${nearestPack.id} Lv ${nearestPack.members.map((m) => m.level).join("/")}`);
+  const slimes = ALL.filter((s) => s.key === "leaf-slime").sort((a, b) => dist(a, start) - dist(b, start));
+  assert.ok(slimes[0]!.level <= 2, `สไลม์ใกล้สุด ${slimes[0]!.id} Lv ${slimes[0]!.level}`);
+  // สไลม์ 6 ตัวแรกที่เดินถึงจากประตูเป็น Lv 1–2 ทั้งหมด (ตัวเลเวลต่ำในกลุ่มยืนฝั่งประตู)
+  const firstHard = slimes.findIndex((s) => s.level > 2);
+  assert.ok(firstHard >= 6, `สไลม์ Lv 3 ขึ้นไปตัวแรกเป็นตัวที่ ${firstHard + 1} (${slimes[firstHard]?.id} ที่ ${dist(slimes[firstHard]!, start).toFixed(0)})`);
+  // เทียบกับตัววางกลุ่มก่อนแลก: จุดยืนชุดเดิม ตัวเดิม ทุกกลุ่มอื่นไม่ขยับ
+  const before = planPacks(meadowPackInput(currentFieldRoomConfig().collision));
+  const swapped = new Set(MEADOW_PACK_SWAPS.flatMap((s) => [s.a, s.b]));
+  const spots = (packs: typeof MEADOW_PACKS) => packs.filter((p) => swapped.has(p.id)).flatMap((p) => p.members.map((m) => `${m.x},${m.y}`)).sort();
+  assert.deepEqual(spots(MEADOW_PACKS), spots(before));
+  const who = (packs: typeof MEADOW_PACKS) => packs.flatMap((p) => p.members.map((m) => `${m.id} ${m.key} ${m.level}`)).sort();
+  assert.deepEqual(who(MEADOW_PACKS), who(before));
+  for (const p of before.filter((p) => !swapped.has(p.id))) assert.deepEqual(MEADOW_PACKS.find((q) => q.id === p.id), p, p.id);
+  for (const p of before.filter((p) => swapped.has(p.id))) {
+    const now = MEADOW_PACKS.find((q) => q.id === p.id)!;
+    assert.deepEqual([now.key, now.level], [p.key, p.level], p.id);
+  }
+  // ตัวที่อยู่ต่อยืนที่เดิม
+  for (const s of MEADOW_PACK_SWAPS) for (const id of s.stay ?? []) {
+    const was = before.flatMap((p) => p.members).find((m) => m.id === id)!;
+    const now = MEADOW_PACKS.find((p) => p.id === s.a)!.members.find((m) => m.id === id)!;
+    assert.deepEqual([now.x, now.y], [was.x, was.y], id);
+  }
+});
+
+test("(G6.97) swapPackPlaces: แลกจุดยืนสองกลุ่ม · ตัวที่อยู่ต่อย้ายไปกลุ่ม a · จำนวนไม่พอดีจุด = ผิด", () => {
+  const m = (id: string, x: number, y: number) => ({ id, key: "leaf-slime", level: 1, x, y });
+  const a = { id: "a", key: "leaf-slime", level: 1, x: 0, y: 0, members: [m("a1", 0, 0), m("a2", 100, 0)] };
+  const b = { id: "b", key: "leaf-slime", level: 1, x: 1000, y: 0, members: [m("b1", 1000, 0), m("b2", 1100, 0), m("b3", 1000, 100)] };
+  const [na, nb] = swapPackPlaces([a, b], [{ a: "a", b: "b", stay: ["b3"] }]);
+  assert.deepEqual(na!.members.map((x) => [x.id, x.x, x.y]), [["a1", 1000, 0], ["a2", 1100, 0], ["b3", 1000, 100]]);
+  assert.deepEqual(nb!.members.map((x) => [x.id, x.x, x.y]), [["b1", 0, 0], ["b2", 100, 0]]);
+  assert.deepEqual([na!.x, na!.y, nb!.x, nb!.y], [1033, 33, 50, 0]);
+  // near: เลเวลต่ำยืนจุดใกล้ near ก่อน
+  const lv = (id: string, level: number, x: number) => ({ id, key: "leaf-slime", level, x, y: 0 });
+  const c = { id: "c", key: "leaf-slime", level: 2, x: 0, y: 0, members: [lv("c3", 3, 0), lv("c1", 1, 100)] };
+  const d = { id: "d", key: "leaf-slime", level: 2, x: 0, y: 0, members: [lv("d2", 2, 500), lv("d1", 1, 900)] };
+  const [nc, nd] = swapPackPlaces([c, d], [{ a: "c", b: "d" }], { x: 0, y: 0 });
+  assert.deepEqual(nc!.members.map((x) => [x.id, x.x]), [["c3", 900], ["c1", 500]]);
+  assert.deepEqual(nd!.members.map((x) => [x.id, x.x]), [["d2", 100], ["d1", 0]]);
+  assert.throws(() => swapPackPlaces([a, b], [{ a: "a", b: "b" }]));
+  assert.throws(() => swapPackPlaces([a, b], [{ a: "a", b: "zz" }]));
+});
+
+test("(G6.92) roadGapOf: บนเส้นกลาง = -ครึ่งความกว้าง · ห่างออกมาเพิ่มตามระยะ · ไกลเกิน ROAD_REACH คืน ROAD_REACH", () => {
+  const gap = roadGapOf([{ half: 60, line: [[1000, 1000], [2000, 1000]] }]);
+  assert.equal(gap({ x: 1500, y: 1000 }), -60);
+  assert.equal(gap({ x: 1500, y: 1180 }), 120);
+  assert.equal(gap({ x: 2100, y: 1000 }), 40);
+  assert.equal(gap({ x: 5000, y: 5000 }), ROAD_REACH);
 });
 
 test("spawnClearOf และ respawnSpot: ว่างเกิดที่จุดเดิม · มีคนหรือของเกิดข้างๆ ฝั่งน้ำเดียวกัน · ไม่มีที่ว่างคืน null", () => {
@@ -201,4 +298,29 @@ test("เกิดใหม่: ของตกอยู่ที่จุดเ
   room2.advance(RESPAWN_RETRY_MS + 100);
   assert.equal(m.alive, true);
   assert.deepEqual([m.state.x, m.state.y], [site.x, site.y]);
+});
+
+test("(G6.92) เกิดใหม่ไม่ทับเพื่อนในกลุ่มที่ยังมีชีวิต · กลับมาที่จุดเดิมเมื่อว่าง · มอนในห้องเดินเล่นไม่เกิน 40", async (t) => {
+  assert.equal(spawnClearOf({ x: 0, y: 0 }, [], [], [{ x: RESPAWN_MONSTER_CLEAR, y: 0 }]), true);
+  assert.equal(spawnClearOf({ x: 0, y: 0 }, [], [], [{ x: RESPAWN_MONSTER_CLEAR - 1, y: 0 }]), false);
+  assert.deepEqual([...aliveMonsters([{ alive: true, state: { x: 1, y: 2 } }, { alive: false, state: { x: 3, y: 4 } }])], [{ x: 1, y: 2 }]);
+  const room = await fieldRoom(t);
+  for (const id of room.state.monsters.keys()) assert.ok(room.monster(id).def.wanderRadius <= MEADOW_PACK_RULES.wander, id);
+  const pack = MEADOW_PACKS.find((p) => p.key === "leaf-slime" && p.members.length >= 4)!;
+  const [a, b] = pack.members;
+  const m = room.monster(`band-${a!.id}`);
+  const mate = room.monster(`band-${b!.id}`);
+  m.die(room.now);
+  // เพื่อนในกลุ่มเดินมายืนทับจุดเกิด
+  mate.state.x = m.site.x;
+  mate.state.y = m.site.y;
+  room.advance(MEADOW_CROWD_RESPAWN_MS + 100);
+  assert.equal(m.alive, true);
+  assert.ok(dist(m.state, mate.state) >= RESPAWN_MONSTER_CLEAR, "ไม่ทับเพื่อน");
+  assert.ok(dist(m.state, m.site) <= 200, "เกิดข้างกลุ่ม");
+  mate.state.x = b!.x;
+  mate.state.y = b!.y;
+  m.die(room.now);
+  room.advance(MEADOW_CROWD_RESPAWN_MS + 100);
+  assert.deepEqual([m.state.x, m.state.y], [m.site.x, m.site.y], "ว่างแล้วกลับจุดเดิม");
 });

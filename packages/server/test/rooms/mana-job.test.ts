@@ -9,7 +9,7 @@ import { join as joinPath } from "node:path";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S } from "@upclass/shared";
 import { GROWTH } from "@upclass/shared/data/growth.ts";
-import { PLAYER } from "@upclass/shared/data/player.ts";
+import { DEATH } from "@upclass/shared/data/death.ts";
 import { skillPointsEarned } from "@upclass/shared/rules/growth.ts";
 import { createServer } from "../../src/app.ts";
 import { setServices } from "../../src/services.ts";
@@ -17,7 +17,7 @@ import { createDurableServices, type DurableServices } from "../../src/persisten
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { bootFreePort } from "./boot-free-port.ts";
-import { join, makeRoom, newRequestId, sendAndWait, until, watch, type TestPlayer } from "./helpers.ts";
+import { join, makeRoom, newRequestId, sendAndWait, standUp, until, watch, type TestPlayer } from "./helpers.ts";
 
 const dir = mkdtempSync(joinPath(tmpdir(), "upclass-mana-"));
 const file = joinPath(dir, "save.sqlite");
@@ -158,16 +158,17 @@ test("มานาฟื้น 2 ต่อวินาทีตอนยืน�
   assert.equal(a.growths.length, full, "เต็มแล้วไม่ส่งซ้ำ");
 });
 
-test("ล้ม: มานาไม่ฟื้นระหว่างล้ม · ฟื้นที่จุดเกิดแล้วมานาเต็มเหมือน HP (GROWTH.mp.refillOnRespawn)", async () => {
+test("ล้ม: มานาไม่ฟื้นระหว่างล้ม · ลุกแล้วมานาเต็มเหมือน HP (GROWTH.mp.refillOnRespawn)", async () => {
   const { room } = await makeRoom(colyseus, FAR);
   const a = await join(colyseus, room, "mana-down-a", "A");
   const rt = seat(room, a);
   setMp(room, a, 10);
   rt.state.hp = 0;
   (room as any).onPlayerKilled(rt);
-  room.advance(PLAYER.respawnMs - 100);
+  room.advance(DEATH.autoTownMs - 100);
   assert.equal(rt.growth.mp, 10, "ล้มอยู่ไม่ฟื้น");
-  room.advance(200);
+  // (G3.7) ไม่ฟื้นเองในทุ่งแล้ว: ลุกด้วยหยาดรุ่งอรุณ (กลับเมืองก็มานาเต็ม ดู death-revive.test.ts)
+  standUp(room, a);
   assert.equal(rt.state.hp, rt.state.maxHp, "ฟื้นแล้ว");
   assert.equal(rt.growth.mp, 120, "มานาเต็ม");
   await until(() => lastGrowth(a)?.mp === 120, "เครื่องผู้เล่นเห็นมานาเต็ม");
@@ -208,13 +209,14 @@ test("Job EXP แบ่งตามดาเมจแบบเดียวกั
 
 test("Job ขึ้นถึง 10 แล้วตัน: ได้แต้มสกิลตามตาราง · ล่าต่อไม่ได้ Job EXP และไม่บันทึกส่วน Job", async () => {
   const player = await services.save.loadOrCreatePlayer("job-cap-a", "Cap");
-  // Job 9 เหลืออีก 1 ถึง 10 (580 ต่อขั้นสุดท้าย)
-  await services.save.applyKillReward({ rewardId: "seed-job-cap", playerId: player.playerId, expGained: 0, newLevel: 1, newExp: 0, newJobLevel: 9, newJobExp: 579 });
+  // Job 9 เหลืออีก 1 ถึง 10 (ขั้นสุดท้ายตามตาราง Novice · G6.92 25 ธ.ค. 1,510 เดิม 580)
+  const last = GROWTH.job.expToNext[8]! - 1;
+  await services.save.applyKillReward({ rewardId: "seed-job-cap", playerId: player.playerId, expGained: 0, newLevel: 1, newExp: 0, newJobLevel: 9, newJobExp: last });
   const { room } = await makeRoom(colyseus, NEAR);
   const a = await join(colyseus, room, "job-cap-a", "Cap");
   const b = await join(colyseus, room, "job-cap-b", "Watcher");
   await until(() => a.growths.length >= 1, "growth แรก");
-  assert.deepEqual([a.growths[0]!.jobLevel, a.growths[0]!.jobExp], [9, 579]);
+  assert.deepEqual([a.growths[0]!.jobLevel, a.growths[0]!.jobExp], [9, last]);
 
   await killSlime(room, a);
   await until(() => a.rewards.length === 1, "ได้รางวัล");

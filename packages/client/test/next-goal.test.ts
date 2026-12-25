@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { MainQuestView } from "@upclass/shared/data/main-quests.ts";
 import { MainQuestControl, type MainQuestHost } from "../src/scenes/main-quest-control.ts";
 import { FARM_MAPS, farmFor, meadowSpot, nextGoal, nextHop, type NextGoal } from "../src/logic/next-goal.ts";
+import { MEADOW_QUEST_SITE_AT } from "@upclass/shared/data/meadow-packs.ts";
 
 // (G10.62) จบเควสหลักตอนสุดท้ายแล้ว กล่องเควสบอกเป้าถัดไปแทน "สำเร็จแล้ว"
 const name = (id: string) => ({ "meadow-01": "ทุ่งใบอ่อน", "hollowwood-01": "ป่าโพรงไม้" } as Record<string, string>)[id] ?? id;
@@ -20,6 +21,8 @@ test("a Novice under Lv 10 is told to hunt to Lv 10, with the level as progress 
 test("the meadow spot never has monsters above the player's level", () => {
   for (let lv = 1; lv <= 12; lv++) assert.ok(meadowSpot(lv)!.level <= Math.max(lv, 1));
   assert.equal(meadowSpot(9)!.level, 9);
+  // (G6.92) จุดเควสย้ายเข้ากลุ่ม: จุดล่าคือตำแหน่งที่มอนอยู่จริง
+  for (let lv = 1; lv <= 12; lv++) { const s = meadowSpot(lv)!; assert.deepEqual({ x: s.x, y: s.y }, MEADOW_QUEST_SITE_AT[s.id], `Lv ${lv}`); }
 });
 
 test("a Novice at Lv 10 is told to choose a class with C, and the guide opens the character page", () => {

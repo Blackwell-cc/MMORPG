@@ -1,10 +1,10 @@
 // Shared D2 layout. Class-specific data, actions and persistence stay in their controllers.
 import { windowPicture } from "../art/ui/board-picture.ts";
 import { v109Art } from "../art/ui/v109-art.ts";
-import { D2_BOARD_IMAGE, D2_CLOSE, D2_CONFIRM_IMAGE, D2_CREST } from "../art/ui/v86-art.ts";
+import { D2_BOARD_IMAGE, D2_CLOSE, D2_CREST } from "../art/ui/v86-art.ts";
 import { SKILL_WINDOW as W } from "../logic/skill-tree.ts";
 import { TH } from "../logic/text-th.ts";
-import { keepInside, place } from "./shop-d2.ts";
+import { keepInside, place, setD2ConfirmArt } from "./shop-d2.ts";
 import { el, img } from "./town-panels.ts";
 
 const assetRoot = `${import.meta.env?.BASE_URL ?? "/"}art/`;
@@ -97,6 +97,9 @@ export function createSkillFrame(stage: HTMLElement, heading: string, subtitle: 
   place(pips, 338, 60, 110, 8);
   const effect = el("p", "skw-status d2-abs", d);
   place(effect, 21, 77, 426, 24);
+  // (G5.86) มือใหม่: ประเภท และเป้าหมายกับระยะ · ตำแหน่งแผงของผัง Novice อยู่ใน skill-window.ts (.skw[data-tree=novice])
+  const facts = el("div", "skw-facts d2-abs", d);
+  place(facts, 21, 141, 426, 42);
   const status = el("p", "skw-status skw-tip d2-abs", d);
   place(status, 21, 437, 426, 24);
   status.setAttribute("aria-live", "polite");
@@ -127,9 +130,7 @@ export function createSkillFrame(stage: HTMLElement, heading: string, subtitle: 
   const btn = el("button", "d2-confirm d2-abs skw-up", d);
   btn.type = "button";
   place(btn, 79, 463, 368, 43);
-  btn.style.setProperty("--d2-next", D2_CONFIRM_IMAGE("next.png"));
-  btn.style.setProperty("--d2-next-hover", D2_CONFIRM_IMAGE("next-hover.png"));
-  btn.style.setProperty("--d2-next-pressed", D2_CONFIRM_IMAGE("next-pressed.png"));
+  setD2ConfirmArt(btn);
   const btnMain = el("span", "skw-up-main", btn);
   const btnCost = el("span", "skw-up-cost", btn);
   const reset = el("button", "skw-reset d2-abs", d);
@@ -139,8 +140,8 @@ export function createSkillFrame(stage: HTMLElement, heading: string, subtitle: 
   const confirm = el("button", "skw-confirm d2-abs", d);
   confirm.type = "button";
   place(confirm, 166, 522, 281, 43);
-  const dt = { ico, line, kind, name, lv, pips, effect, status, mana, cooldown, cast, chain, btn, btnMain, btnCost };
-  return { frame, head, board, links, points, career, summary, planPanel: panel, changes, note,
+  const dt = { ico, line, kind, name, lv, pips, effect, facts, status, mana, cooldown, cast, chain, btn, btnMain, btnCost };
+  return { frame, head, title, sub, board, links, legend, points, career, summary, planPanel: panel, changes, note,
     levels, dt, minus, reset, confirm, titleNeeds };
 }
 
@@ -158,7 +159,7 @@ export function createSkillNode(board: HTMLElement, id: string, name: string, ki
   const tag = el("span", `skw-tag ${kind}`, row);
   tag.textContent = TH.skills.kinds[kind] ?? "";
   const lv = el("span", "skw-node-lv", row);
-  return { id, btn, tag, lv };
+  return { id, btn, tag, lv, label, row };
 }
 
 type Point = { x: number; y: number };

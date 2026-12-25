@@ -1,0 +1,311 @@
+// (G18.12 แชมป์ · 25 ธ.ค. 2026) ภาพสกิลของ Archer และ Mage ที่จ่ายแค่ครั้งแรก เตรียมใต้จอโหลด (ต่อจาก first-use-warm.ts)
+//
+// ภาพของสองอาชีพนี้อยู่ในตัววาดที่ห้องขับด้วยเหตุการณ์ (ArcherArt MageArt และตัวเสริม) · ที่นี่สร้างตัววาดชุดของตัวเอง
+// ป้อนเหตุการณ์ปลอมแบบเดียวกับที่ world.ts ได้จากห้อง (ร่าย ยิง โดนเป้า) แล้ววาดตามลำดับชั้นของ world.ts
+// ตัวละครและมอนเป็นตัวของเกม (WarriorView SlimeView) ไม่อยู่ในโลก ไม่มีเสียง · ผู้ยิงอยู่ซ้าย เป้าอยู่ขวาของกลางจอ
+// ภาพยังโหลดไม่เสร็จ (ชุดท่า Archer ภาพชั้น Mage แผ่นภาพมอน) = งานยังไม่พร้อม คิวไม่รอ
+import type { ActionEvent, MageBoltEvent } from "@upclass/shared";
+import { ARCHER_VOLLEY, BRAND, PIERCE, RAIN, SEED, TEMPEST, THORNS, VOLLEY } from "@upclass/shared/data/archer.ts";
+import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
+import { trialMageAttack } from "@upclass/shared/data/mage-541.ts";
+import { MAGE_SKILLS } from "@upclass/shared/data/mage-skills.ts";
+import type { WarmJob } from "../logic/first-use-warm.ts";
+import { ArcherArt } from "./world/archer-art.ts";
+import { BurstArt } from "./world/archer-burst.ts";
+import { DewArt } from "./world/archer-dew.ts";
+import { EmberArt } from "./world/archer-fire.ts";
+import { MarkArt } from "./world/archer-mark.ts";
+import { HunterPulseArt } from "./world/archer-pulse.ts";
+import { RootArt } from "./world/archer-roots.ts";
+import type { WorldImages } from "./world/assets.ts";
+import { paintMageCast, paintMageGround, paintMageImpact, paintMageStatus } from "./world/mage-battle-fx.ts";
+import { MageArt } from "./world/mage-art.ts";
+import type { SlimeView } from "./world/slime.ts";
+import { UNIT } from "./world/units.ts";
+import { WarriorView } from "./world/warrior.ts";
+
+/** ที่วาด: ctx ตั้งหน่วยเดโมแล้ว (0, 0) = กลางจอ · now = วินาทีเดียวกับ world.ts */
+export interface ClassStage {
+  ctx: CanvasRenderingContext2D;
+  now: number;
+}
+type Job = WarmJob<ClassStage>;
+type Ctx = CanvasRenderingContext2D;
+
+/** = NAME_FONT ใน world.ts (ป้ายคำของ Archer) */
+const NAME_FONT = '"Prompt", "Leelawadee UI", "Noto Sans Thai", Tahoma, sans-serif';
+/** พิกัดโลก (พิกเซล) ของผู้ใช้สกิลและเป้า ใกล้กลางจอ (ไกลเกินจอ Chrome ข้ามการวาด การ์ดจอไม่ได้เตรียม) */
+const HERO = { x: -120, y: 30 };
+const AIM = { x: 120, y: 0 };
+
+function job(key: string, draw: (st: ClassStage) => void, ready: () => boolean): Job {
+  return {
+    key,
+    ready,
+    run: (st) => {
+      st.ctx.save();
+      try {
+        draw(st);
+      } finally {
+        st.ctx.restore();
+      }
+    },
+  };
+}
+
+interface Cast {
+  hero: WarriorView;
+  target: SlimeView;
+  monsters: Map<string, SlimeView>;
+}
+
+/** ผู้ใช้สกิลและเป้าของชุดหนึ่ง (เป้าใหม่ทุกครั้งที่วาด: เลือดเต็มยังไม่ตาย) */
+function cast(heroId: string, target: () => SlimeView, now: number): Cast {
+  const hero = new WarriorView(heroId, true);
+  hero.moveTo(HERO.x, HERO.y, now - 1);
+  const t = target();
+  t.moveTo(AIM.x, AIM.y, now - 1);
+  t.setHp(80, 100);
+  return { hero, target: t, monsters: new Map([[t.id, t]]) };
+}
+
+const action = (actorId: string, moveId: string, actionId: string, targetId: string, startedAt: number, resolveMs: number): ActionEvent => ({
+  actionId, actorId, actorKind: "player", moveId, startedAt, resolvesAt: startedAt + resolveMs, targetId,
+});
+
+// ---------- Archer ----------
+
+/**
+ * งานของ Archer: ยิงปกติ สามศร ศรผ่าแนว ศรพายุ ฝนไฟ ศรไฟ ศรเมล็ด ศรหนาม บัฟปีก/ไฟ ระเบิดไฟ ไฟลาม ฟื้นค่า ตราล่า
+ * ชีพจรนักล่า รากผูก/โล่ราก · target = ตัวมอนของเกม (ชนิดในแมพ) ใช้เป็นเป้าและตรวจภาพพร้อม
+ */
+export function archerJobs(img: WorldImages, calm: boolean, target: () => SlimeView): Job[] {
+  const art = new ArcherArt();
+  const burst = new BurstArt();
+  const ember = new EmberArt();
+  const pulse = new HunterPulseArt();
+  const dew = new DewArt();
+  const mark = new MarkArt();
+  const roots = new RootArt();
+  const heroId = "warm:archer";
+  // set() เริ่มโหลดชุดท่าและภาพของ Archer (ครั้งเดียวต่อหน้า) · ผู้เล่นเป็น Archer: โลกโหลดชุดเดียวกันอยู่แล้ว
+  art.set(heroId, true);
+  const probe = target();
+  const ready = () => art.ready() && probe.artReady();
+  let n = 0;
+  const id = (name: string) => `warm:archer:${name}:${++n}`;
+
+  /** ลำดับชั้นเดียวกับ world.render: พื้น → ตัว → ชั้นหน้า → ป้ายคำ */
+  const pass = (c: Ctx, s: Cast, now: number, captions = false) => {
+    const players = new Map([[s.hero.id, s.hero]]);
+    art.stormGround(c, now, calm);
+    burst.ground(c, now, calm);
+    dew.draw(c, now, calm, players, true);
+    art.ground(c, s.hero, now, calm);
+    roots.monster(c, s.target, now, calm, false);
+    roots.player(c, s.hero, now, calm, false);
+    s.target.tick(now);
+    s.target.draw(c, img, now);
+    art.draw(c, img, s.hero, now, calm, s.monsters);
+    roots.monster(c, s.target, now, calm, true);
+    roots.player(c, s.hero, now, calm, true);
+    art.front(c, now, calm, s.monsters);
+    ember.draw(c, now, calm);
+    mark.impact(c, s.monsters, now, calm);
+    burst.draw(c, now, calm);
+    dew.draw(c, now, calm, players, false);
+    if (captions) {
+      mark.label(c, s.monsters, now, calm, 1, NAME_FONT, s.hero, true);
+      const fire = ember.caption(c, now, calm, s.hero, NAME_FONT, true);
+      const gain = dew.caption(c, now, calm, s.hero, NAME_FONT, true, false);
+      pulse.draw(c, now, calm, s.hero, NAME_FONT, true, Math.max(24, fire ?? 0, gain ?? 0));
+    }
+  };
+  const bolt = (s: Cast, actionId: string, start: number, extra: Partial<MageBoltEvent> = {}): MageBoltEvent => ({
+    projectile: "arrow", actionId, actorId: s.hero.id, targetId: s.target.id, x: HERO.x + 30, y: HERO.y - 50, launchedAt: start * 1000, ...extra,
+  });
+  /** ร่าย → ปล่อยศร → โดนเป้า แต่ละช่วงวาดหนึ่งรอบ */
+  const shot = (moveId: string, extra: (s: Cast) => Partial<MageBoltEvent>, contact?: (s: Cast) => Parameters<ArcherArt["contact"]>[5] | undefined, hits = 1) =>
+    (st: ClassStage) => {
+      const t = st.now;
+      const s = cast(heroId, target, t);
+      art.set(heroId, true);
+      const a = id(moveId);
+      art.cast(action(heroId, moveId, a, s.target.id, t - 0.3, 360), t - 0.3);
+      pass(st.ctx, s, t);
+      for (let i = 0; i < hits; i++) art.launch(bolt(s, a, t - 0.05, { arrowIndex: i, ...extra(s) }), t - 0.05, s.monsters);
+      pass(st.ctx, s, t + 0.04);
+      for (let i = 0; i < hits; i++) art.contact(a, t + 0.08, s.monsters, i, s.target.id, contact?.(s));
+      pass(st.ctx, s, t + 0.12);
+      pass(st.ctx, s, t + 0.3);
+      art.cancel(heroId);
+    };
+  const fire = (s: Cast, finisher: boolean) => ({ x: s.target.wx, y: s.target.wy, casterId: heroId, remaining: 3000, finisher });
+  const jobs: Job[] = [
+    job("archer:basic", shot("archer.basic", () => ({})), ready),
+    job("archer:volley", (st) => {
+      shot(VOLLEY.id, () => ({}), undefined, 3)(st);
+      // แตกกิ่ง (จังหวะเกินสามศร)
+      const s = cast(heroId, target, st.now);
+      const a = id("fork");
+      art.launch(bolt(s, a, st.now - 0.05, { arrowIndex: ARCHER_VOLLEY.beats.length }), st.now - 0.05, s.monsters);
+      art.contact(a, st.now, s.monsters, ARCHER_VOLLEY.beats.length, s.target.id);
+      pass(st.ctx, s, st.now + 0.06);
+    }, ready),
+    job("archer:pierce", shot(PIERCE.id, () => ({ pierce: { x: HERO.x + 30, y: HERO.y - 40, dx: 1, dy: 0, length: 520 } })), ready),
+    // (G18.80) ศรหยุดกลางจอแล้วจาง: แสง (bloom) และหัวศรถูกตัดด้วยกรอบของลำศรขณะจาง (ศรยาว 520 จางตอนปลายพ้นจอ
+    //   Chrome ไม่ต้องตัด จึงไม่เคยสร้างงานวาดแบบนี้ ศรครั้งแรกในเกมค้าง 160–200 ms) · ใกล้ = ลำสั้นกว่าหัวศร (ชนมอนตัวที่ 4 ใกล้ตัว)
+    job("archer:pierce-mid", shot(PIERCE.id, () => ({ pierce: { x: HERO.x + 30, y: HERO.y - 40, dx: 0.92, dy: -0.39, length: 240 } })), ready),
+    job("archer:pierce-near", shot(PIERCE.id, () => ({ pierce: { x: HERO.x + 30, y: HERO.y - 40, dx: 0.8, dy: 0.6, length: 80 } })), ready),
+    job("archer:tempest", (st) => {
+      const s = cast(heroId, target, st.now);
+      const a = id("tempest");
+      art.cast(action(heroId, TEMPEST.id, a, s.target.id, st.now - 0.3, 400), st.now - 0.3);
+      art.launch(bolt(s, a, st.now - 0.1, { tempest: { x: AIM.x, y: AIM.y, flightMs: 500 } }), st.now - 0.1, s.monsters);
+      for (const dt of [0, 0.35, 0.8]) pass(st.ctx, s, st.now + dt);
+      art.cancel(heroId);
+    }, ready),
+    job("archer:rain", (st) => {
+      const s = cast(heroId, target, st.now);
+      const a = id("rain");
+      art.cast(action(heroId, RAIN.id, a, s.target.id, st.now - 0.3, 400), st.now - 0.3);
+      art.launch(bolt(s, a, st.now - 0.1, { rain: { x: AIM.x, y: AIM.y, flightMs: 440 } }), st.now - 0.1, s.monsters);
+      for (const dt of [0, 0.3, 0.7]) pass(st.ctx, s, st.now + dt);
+      art.cancel(heroId);
+    }, ready),
+    job("archer:brand", (st) => {
+      shot(BRAND.id, () => ({ fireArrow: true }), (s) => fire(s, false))(st);
+      const s = cast(heroId, target, st.now);
+      const a = id("brand-finish");
+      art.launch(bolt(s, a, st.now - 0.05, { fireArrow: true }), st.now - 0.05, s.monsters);
+      art.contact(a, st.now, s.monsters, 0, s.target.id, fire(s, true));
+      pass(st.ctx, s, st.now + 0.1);
+    }, ready),
+    job("archer:seed", (st) => {
+      const s = cast(heroId, target, st.now);
+      const a = id("seed");
+      art.cast(action(heroId, SEED.id, a, s.target.id, st.now - 0.3, 400), st.now - 0.3);
+      pass(st.ctx, s, st.now);
+      art.launch(bolt(s, a, st.now - 0.05, { seedArrow: true }), st.now - 0.05, s.monsters);
+      pass(st.ctx, s, st.now + 0.03);
+      art.contact(a, st.now + 0.06, s.monsters, 0, s.target.id, undefined, { x: s.target.wx, y: s.target.wy, remaining: 3000, own: true });
+      for (const dt of [0.1, 0.5]) pass(st.ctx, s, st.now + dt);
+      art.cancel(heroId);
+    }, ready),
+    job("archer:thorns", (st) => {
+      const s = cast(heroId, target, st.now);
+      const a = id("thorns");
+      art.cast(action(heroId, THORNS.id, a, s.target.id, st.now - 0.3, 400), st.now - 0.3);
+      art.launch(bolt(s, a, st.now - 0.05, { thornArrow: true }), st.now - 0.05, s.monsters);
+      pass(st.ctx, s, st.now);
+      const thorns = { x: s.target.wx, y: s.target.wy, tx: s.target.wx, ty: s.target.wy, combo: true, casterId: heroId };
+      for (const i of [0, 1]) art.contact(a, st.now + 0.05, s.monsters, i, s.target.id, undefined, undefined, thorns, true);
+      for (const dt of [0.1, 0.45]) pass(st.ctx, s, st.now + dt);
+      art.cancel(heroId);
+    }, ready),
+    // บัฟปีกหนุนศรและไฟติดตัว (ขณะยืนและขณะร่าย)
+    job("archer:buffs", (st) => {
+      const s = cast(heroId, target, st.now);
+      art.set(heroId, true, 30_000, 9_000, 3);
+      pass(st.ctx, s, st.now);
+      art.cast(action(heroId, BRAND.id, id("buff"), s.target.id, st.now - 0.2, 400), st.now - 0.2);
+      pass(st.ctx, s, st.now);
+      art.cancel(heroId);
+      art.set(heroId, true);
+    }, ready),
+    // ระเบิดไฟรอบตัว ไฟลาม ฟื้นค่า ตราล่า ชีพจรนักล่า พร้อมป้ายคำ
+    job("archer:passives", (st) => {
+      const s = cast(heroId, target, st.now);
+      const t = st.now;
+      burst.ignite(s.hero.x, s.hero.y, t - 0.12);
+      burst.contact(s.target.x, s.target.y, t - 0.06);
+      ember.ignite(id("ember"), 25, true, s.target.x, s.target.y, t - 0.1);
+      dew.restore({ casterId: heroId, hp: 14, mp: 3 }, t - 0.1);
+      mark.track(s.target.id, 3);
+      mark.confirm(s.target.id, { casterId: heroId, count: 3, bonusPct: 30, x: s.target.wx, y: s.target.wy }, s.target, t - 0.1);
+      pulse.confirm({ casterId: heroId, count: 3, every: 3, mp: 2 }, t - 0.1);
+      pass(st.ctx, s, t, true);
+      pass(st.ctx, s, t + 0.3, true);
+    }, ready),
+    // รากผูกมอนและโล่รากของเรา (รวมตอนโล่โดนตี)
+    job("archer:roots", (st) => {
+      const s = cast(heroId, target, st.now);
+      const t = st.now;
+      roots.setRoot(s.target, 1500, t - 0.2);
+      roots.setShield(s.hero, 4000, 40, t - 0.3);
+      pass(st.ctx, s, t);
+      roots.setShield(s.hero, 3600, 22, t);
+      pass(st.ctx, s, t + 0.05);
+      roots.setShield(s.hero, 0, 0, t);
+      roots.setRoot(s.target, 0, t);
+    }, ready),
+  ];
+  return jobs;
+}
+
+// ---------- Mage ----------
+
+/** สกิลที่ใช้ได้จริงของ Mage (ไม่รวมสกิลติดตัว) */
+export const MAGE_WARM_SPELLS: readonly string[] = MAGE_SKILLS.filter((s) => s.kind !== "passive" && trialMageAttack(s.id)).map((s) => s.id);
+const MAGE_STATUSES = ["burn", "chill", "freeze", "shock", "stagger", "stun"] as const;
+
+/** งานของ Mage: ตัวร่ายกับลูกพลังเวท ทุกเวทในสมุด (วงพื้น ตัวร่าย จุดโดน) และสถานะบนมอนทุกชนิด */
+export function mageJobs(img: WorldImages, calm: boolean, target: () => SlimeView): Job[] {
+  const art = new MageArt();
+  const heroId = "warm:mage";
+  art.set(heroId, true);
+  const probe = target();
+  const ready = () => art.ready() && probe.artReady();
+  let n = 0;
+  const body = (c: Ctx, s: Cast, now: number) => {
+    s.target.tick(now);
+    s.target.draw(c, img, now);
+    art.draw(c, img, s.hero, now, calm, s.monsters);
+    art.front(c, now, calm, s.monsters);
+  };
+  const jobs: Job[] = [
+    // ตัวร่าย (ชาร์จที่ปลายไม้) ลูกพลังเวทลอย และจุดระเบิด
+    job("mage:basic", (st) => {
+      const t = st.now;
+      const s = cast(heroId, target, t);
+      const a = `warm:mage:basic:${++n}`;
+      art.cast(action(heroId, MAGE_BASIC.moveId, a, s.target.id, t - 0.25, 400), t - 0.25);
+      body(st.ctx, s, t);
+      art.launch({ actionId: a, actorId: heroId, targetId: s.target.id, x: HERO.x + 40, y: HERO.y - 70, launchedAt: (t - 0.05) * 1000 }, t - 0.05);
+      body(st.ctx, s, t + 0.03);
+      art.contact(a, t + 0.06, s.monsters);
+      body(st.ctx, s, t + 0.1);
+      art.cancel(heroId);
+    }, ready),
+  ];
+  // เวททุกบท: ช่วงร่าย ก่อนลง หลังลง และระลอกสุดท้าย (world.render: วงพื้น → ตัวร่าย → จุดโดน)
+  for (const spellId of MAGE_WARM_SPELLS) {
+    const spell = trialMageAttack(spellId)!;
+    const beats = spell.move.beats.map((b) => b.atMs);
+    const impact = beats[0] ?? 500;
+    const last = Math.max(beats.at(-1) ?? impact, impact);
+    const fixed = spell.support === "slow" || spell.support === "reveal";
+    jobs.push(job(`mage:${spellId}`, (st) => {
+      const c = st.ctx;
+      const origin = { x: HERO.x, y: HERO.y };
+      const aim = spell.support ? origin : { x: AIM.x, y: AIM.y };
+      const tip = { x: HERO.x + 52, y: HERO.y - 65 };
+      c.save();
+      c.scale(1 / UNIT, 1 / UNIT);
+      for (const elapsed of [120, impact - 60, impact + 90, last + 260]) {
+        paintMageGround(c, spellId, fixed ? aim : origin, aim, elapsed, impact, spell.size, beats, calm);
+        paintMageCast(c, spellId, tip, fixed ? aim : origin, aim, elapsed, impact, spell.size, beats, spell.rank, calm);
+      }
+      if (!spell.support) for (const age of [40, 260]) paintMageImpact(c, spellId, aim, { x: HERO.x, y: HERO.y - 56 }, calm ? 180 : age, spell.size);
+      c.restore();
+    }, () => true));
+  }
+  jobs.push(job("mage:status", (st) => {
+    const c = st.ctx;
+    c.save();
+    c.scale(1 / UNIT, 1 / UNIT);
+    for (const kind of MAGE_STATUSES) for (const age of [80, 900]) paintMageStatus(c, kind, { x: AIM.x, y: AIM.y }, age, 1800 - age);
+    c.restore();
+  }, () => true));
+  return jobs;
+}

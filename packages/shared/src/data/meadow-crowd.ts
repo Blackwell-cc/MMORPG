@@ -4,8 +4,11 @@
 // MEADOW_LEVEL_PROFILES เท่านั้น (HP ดาเมจ EXP ของรางวัลเท่าเดิม) · เกิดใหม่ 4 วินาทีเฉพาะชุดนี้ของทุ่งใบอ่อน แมพอื่นเท่าเดิม
 import type { CollisionWorld } from "../rules/collision.ts";
 import type { Point } from "../rules/geometry.ts";
-import { canopyOf, crowdCell, openGround, reachFrom, type CrowdPlanInput, type CrowdRules, type CrowdSite } from "./field-crowd.ts";
-import { MAIN_QUEST_SITES } from "./main-quests.ts";
+import { canopyOf, crowdCell, openGround, reachFrom, type CrowdRules, type CrowdSite } from "./field-crowd.ts";
+import { packMembers, planPacks, roadGapOf, type Pack, type PackPlanInput, type PackRules } from "./field-packs.ts";
+import { MEADOW_PACKS } from "./meadow-packs.ts";
+import { MAIN_QUEST_DATA, MAIN_QUEST_GOALS, MAIN_QUEST_POINTS, MAIN_QUEST_SITES } from "./main-quests.ts";
+import { MEADOW_ROADS } from "./meadow-roads.ts";
 import { MEADOW_01 } from "./maps.ts";
 import { MEADOW_LEVEL_PROFILES } from "./meadow-levels.ts";
 import { MONSTER_TYPES, type MonsterTypeDef } from "./slime.ts";
@@ -90,100 +93,11 @@ export function meadowReach(world: CollisionWorld, step = 20, r = 22): (x: numbe
   return reachFrom(world, meadowStart(), step, r);
 }
 
-// สร้างด้วย tools/meadow-crowd-plan.mts (23 ธ.ค. 2026 · แผนที่ MEADOW_01 v64 · 32 จุดเควสหลัก)
-export const MEADOW_CROWD_SITES: readonly MeadowSite[] = [
-  { id: "x1", key: "rookie-goblin", level: 12, x: 1680, y: 520 },
-  { id: "x2", key: "rookie-goblin", level: 12, x: 1360, y: 680 },
-  { id: "x3", key: "rookie-goblin", level: 11, x: 2600, y: 520 },
-  { id: "x4", key: "rookie-goblin", level: 11, x: 2280, y: 600 },
-  { id: "x5", key: "acorn-beetle", level: 10, x: 2880, y: 680 },
-  { id: "x6", key: "acorn-beetle", level: 9, x: 3400, y: 680 },
-  { id: "x7", key: "acorn-beetle", level: 9, x: 3880, y: 520 },
-  { id: "x8", key: "pebble-crab", level: 7, x: 4040, y: 680 },
-  { id: "x9", key: "pebble-crab", level: 8, x: 5400, y: 520 },
-  { id: "x10", key: "pebble-crab", level: 7, x: 5080, y: 640 },
-  { id: "x11", key: "pebble-crab", level: 8, x: 5760, y: 520 },
-  { id: "x12", key: "pebble-crab", level: 8, x: 6200, y: 680 },
-  { id: "x13", key: "rookie-goblin", level: 12, x: 400, y: 960 },
-  { id: "x14", key: "rookie-goblin", level: 10, x: 880, y: 1240 },
-  { id: "x15", key: "rookie-goblin", level: 11, x: 1680, y: 1000 },
-  { id: "x16", key: "rookie-goblin", level: 10, x: 1480, y: 1400 },
-  { id: "x17", key: "acorn-beetle", level: 8, x: 2680, y: 1200 },
-  { id: "x18", key: "acorn-beetle", level: 9, x: 2080, y: 1240 },
-  { id: "x19", key: "pebble-crab", level: 8, x: 3200, y: 1160 },
-  { id: "x20", key: "pebble-crab", level: 7, x: 3480, y: 1400 },
-  { id: "x21", key: "pebble-crab", level: 7, x: 3880, y: 960 },
-  { id: "x22", key: "pebble-crab", level: 7, x: 3840, y: 1280 },
-  { id: "x23", key: "pebble-crab", level: 7, x: 5360, y: 960 },
-  { id: "x24", key: "pebble-crab", level: 6, x: 5200, y: 1360 },
-  { id: "x25", key: "pebble-crab", level: 7, x: 5760, y: 1000 },
-  { id: "x26", key: "pebble-crab", level: 6, x: 6000, y: 1400 },
-  { id: "x27", key: "pebble-crab", level: 8, x: 7000, y: 720 },
-  { id: "x28", key: "pebble-crab", level: 7, x: 6880, y: 1200 },
-  { id: "x29", key: "rookie-goblin", level: 10, x: 400, y: 1480 },
-  { id: "x30", key: "acorn-beetle", level: 9, x: 1840, y: 1600 },
-  { id: "x31", key: "acorn-beetle", level: 10, x: 1440, y: 1920 },
-  { id: "x32", key: "acorn-beetle", level: 8, x: 2640, y: 1680 },
-  { id: "x33", key: "acorn-beetle", level: 7, x: 3240, y: 1680 },
-  { id: "x34", key: "acorn-beetle", level: 6, x: 3400, y: 2120 },
-  { id: "x35", key: "pebble-crab", level: 5, x: 5560, y: 1680 },
-  { id: "x36", key: "pebble-crab", level: 5, x: 5040, y: 1760 },
-  { id: "x37", key: "pebble-crab", level: 6, x: 6560, y: 1600 },
-  { id: "x38", key: "puffcap", level: 5, x: 6160, y: 1960 },
-  { id: "x39", key: "pebble-crab", level: 7, x: 7240, y: 1480 },
-  { id: "x40", key: "puffcap", level: 5, x: 6760, y: 2080 },
-  { id: "x41", key: "rookie-goblin", level: 11, x: 400, y: 2800 },
-  { id: "x42", key: "rookie-goblin", level: 9, x: 920, y: 2840 },
-  { id: "x43", key: "pebble-crab", level: 6, x: 3840, y: 2640 },
-  { id: "x44", key: "puffcap", level: 4, x: 5080, y: 2160 },
-  { id: "x45", key: "puffcap", level: 4, x: 5600, y: 2160 },
-  { id: "x46", key: "puffcap", level: 4, x: 6360, y: 2400 },
-  { id: "x47", key: "leaf-slime", level: 3, x: 5800, y: 2600 },
-  { id: "x48", key: "leaf-slime", level: 4, x: 6560, y: 2760 },
-  { id: "x49", key: "puffcap", level: 5, x: 6880, y: 2560 },
-  { id: "x50", key: "puffcap", level: 5, x: 7280, y: 2840 },
-  { id: "x51", key: "rookie-goblin", level: 11, x: 600, y: 3320 },
-  { id: "x52", key: "rookie-goblin", level: 10, x: 920, y: 3400 },
-  { id: "x53", key: "rookie-goblin", level: 9, x: 1320, y: 3120 },
-  { id: "x54", key: "rookie-goblin", level: 8, x: 1920, y: 3320 },
-  { id: "x55", key: "rookie-goblin", level: 8, x: 2320, y: 3360 },
-  { id: "x56", key: "acorn-beetle", level: 7, x: 2880, y: 3120 },
-  { id: "x57", key: "puffcap", level: 3, x: 6200, y: 2880 },
-  { id: "x58", key: "leaf-slime", level: 4, x: 6800, y: 3080 },
-  { id: "x59", key: "leaf-slime", level: 4, x: 6960, y: 3360 },
-  { id: "x60", key: "puffcap", level: 5, x: 7280, y: 3360 },
-  { id: "x61", key: "rookie-goblin", level: 11, x: 920, y: 3800 },
-  { id: "x62", key: "rookie-goblin", level: 12, x: 400, y: 3880 },
-  { id: "x63", key: "rookie-goblin", level: 9, x: 1400, y: 3600 },
-  { id: "x64", key: "rookie-goblin", level: 9, x: 1600, y: 3880 },
-  { id: "x65", key: "rookie-goblin", level: 8, x: 1920, y: 3680 },
-  { id: "x66", key: "acorn-beetle", level: 7, x: 2560, y: 3880 },
-  { id: "x67", key: "sprout-bun", level: 6, x: 2920, y: 3600 },
-  { id: "x68", key: "sprout-bun", level: 5, x: 3280, y: 3880 },
-  { id: "x69", key: "sprout-bun", level: 5, x: 3840, y: 3600 },
-  { id: "x70", key: "sprout-bun", level: 5, x: 4040, y: 3600 },
-  { id: "x71", key: "leaf-slime", level: 2, x: 6240, y: 3600 },
-  { id: "x72", key: "puffcap", level: 2, x: 6320, y: 3880 },
-  { id: "x73", key: "leaf-slime", level: 3, x: 6720, y: 3600 },
-  { id: "x74", key: "leaf-slime", level: 4, x: 6920, y: 3880 },
-  { id: "x75", key: "puffcap", level: 5, x: 7280, y: 3880 },
-];
-// ต่อช่อง (เดิม+เพิ่ม · ~ = เดินไม่ถึง) รวม 32+75 = 107
-// row 0:  ~0+0   0+2   0+2   0+2   0+2   0+2   0+2  ~0+0
-// row 1:   0+2   0+2   0+2   0+2   0+2   0+2   0+2   0+2
-// row 2:   1+1   0+2   1+1   0+2   2+0   0+2   0+2   0+2
-// row 3:   0+2   3+0   2+0   3+0   2+1   1+2   0+3   0+2
-// row 4:   0+2   1+1   0+2   1+1   4+0   6+0   2+1   0+3
-// row 5:   0+2   0+2   0+2   0+2   1+2  ~1+0   1+2   0+3
-// เพิ่มตามชนิด: acorn-beetle Lv10×2, acorn-beetle Lv6×1, acorn-beetle Lv7×3, acorn-beetle Lv8×2, acorn-beetle Lv9×4, leaf-slime Lv2×1, leaf-slime Lv3×2, leaf-slime Lv4×4, pebble-crab Lv5×2, pebble-crab Lv6×4, pebble-crab Lv7×9, pebble-crab Lv8×5, puffcap Lv2×1, puffcap Lv3×1, puffcap Lv4×3, puffcap Lv5×6, rookie-goblin Lv10×4, rookie-goblin Lv11×6, rookie-goblin Lv12×4, rookie-goblin Lv8×3, rookie-goblin Lv9×4, sprout-bun Lv5×3, sprout-bun Lv6×1
-
 /**
- * (G6.78) ข้อมูลเข้าตัววางทุกแมพ (planCrowd ใน field-crowd.ts) ของทุ่งใบอ่อน · tools/meadow-crowd-plan.mts และการทดสอบใช้ตัวนี้
- * เลเวลตามระยะและทิศแบบจุดเดิม: ใกล้จุดเดิมใช้ค่าเฉลี่ยถ่วงระยะของจุดเดิม · ไกลออกไปตามระยะจากจุดโผล่ประตูหมู่บ้าน
- * ชนิด: ใกล้ประตูหมู่บ้านสลับสไลม์ใบไม้ (บทสอนล่าแรก) กับเห็ด Lv ไม่เกิน 3 (เควสหลักแรก) · ที่อื่นใช้ชนิดที่มีจุดเดิมใกล้สุดและมีแถวเลเวลนั้น
- * pick นับสลับสไลม์กับเห็ดตามลำดับที่วาง: สร้างใหม่ทุกครั้งที่วาง
+ * ชนิดและเลเวลตามตำแหน่งในทุ่ง (G6.76 · ใช้ต่อใน G6.92): เลเวลตามระยะและทิศแบบจุดเดิม · ใกล้จุดเดิมใช้ค่าเฉลี่ยถ่วงระยะของจุดเดิม
+ * ไกลออกไปค่อย ๆ เป็นตามระยะจากประตูหมู่บ้าน · ชนิด = ชนิดของจุดเดิมที่ใกล้ที่สุดที่มีแถวเลเวลนั้น (คงถิ่นของชนิด)
  */
-export function meadowCrowdInput(world: CollisionWorld): CrowdPlanInput {
+function meadowPicker() {
   const R = MEADOW_CROWD_RULES;
   const old: readonly MeadowSite[] = MAIN_QUEST_SITES;
   const profiles = MEADOW_LEVEL_PROFILES as Record<string, readonly { level: number }[]>;
@@ -214,17 +128,155 @@ export function meadowCrowdInput(world: CollisionWorld): CrowdPlanInput {
     }
     return best;
   };
-  let nearCount = 0;
-  const pick = (p: Point): { key: string; level: number } => {
-    const level = levelAt(p);
-    if (level <= 1) return { key: "leaf-slime", level };
-    if (dist(p, start) < R.slimeNearPx && level <= 4) {
-      return nearCount++ % 2 === 0 ? { key: "leaf-slime", level } : { key: "puffcap", level: Math.min(level, 3) };
-    }
-    return { key: keyAt(p, level), level };
-  };
-  return { world, rules: R, open: meadowOpenGround(world), old, want: (c, r) => meadowCellWant(c, r), pick };
+  const levelsOf = (key: string): number[] => profiles[key]!.map((r) => r.level);
+  return { levelAt, keyAt, levelsOf, start, dist };
 }
+
+/**
+ * (G6.92 แชมป์ ทีม G 25 ธ.ค. 2026) เจ้าของ: มอนเกาะกลุ่มและมีมากขึ้น แต่เว้นเส้นทางเดิน · กติกาวางกลุ่มของทุ่งใบอ่อน (field-packs.ts)
+ * ที่วางได้ = meadowOpenGround (แถบป่า ใต้พุ่มไม้ ประตู จุดเกิด) + ห่างขอบถนนในภาพ roadClear + ห่างจุดคุยของเควสหลักในทุ่ง questSafe
+ * จำนวนตัวต่อกลุ่ม: ตัวเล็กเลเวลต่ำกลุ่มใหญ่ ตัวแรงกลุ่มเล็ก (sizes)
+ */
+export const MEADOW_PACK_RULES = {
+  roadClear: 120,
+  packGap: 480,
+  memberMin: 95,
+  memberMax: 130,
+  packRadius: 200,
+  room: 0.5,
+  roomRadius: 120,
+  grid: 20,
+  wander: 40,
+  limit: 170,
+  /** ห่างจุดคุยของเควสหลักในทุ่ง (ป้ายเก่า ทางอ้อม) ให้ยืนอ่านได้โดยไม่อยู่กลางกลุ่ม */
+  questSafe: 300,
+  sizes: { "leaf-slime": 6, puffcap: 6, "sprout-bun": 6, "pebble-crab": 5, "acorn-beetle": 5, "rookie-goblin": 5 } as Readonly<Record<string, number>>,
+  /** จำนวนมอนในช่วงเลเวลของเควสล่าหลักก่อน G6.92 (32 จุดเดิม + จุดเพิ่ม G6.76) · หลังวางกลุ่มต้องไม่น้อยกว่านี้และไม่น้อยกว่าจำนวนที่เควสสั่ง */
+  questBandBefore: { puffcap: 5, "sprout-bun": 5, "pebble-crab": 15, "acorn-beetle": 3, "rookie-goblin": 5 } as Readonly<Record<string, number>>,
+} as const satisfies PackRules & Record<string, unknown>;
+
+/** เควสล่าของเควสหลักในทุ่งใบอ่อน: ชนิด ช่วงเลเวล และจำนวนขั้นต่ำในแมพ (ไม่น้อยกว่าก่อน G6.92 และไม่น้อยกว่าที่เควสสั่ง) */
+export function meadowQuestNeeds(): { key: string; min: number; max: number; count: number }[] {
+  const out = new Map<string, { key: string; min: number; max: number; count: number }>();
+  type Kill = { kind: string; goalParameter?: string; target?: { mapId?: string; monsterDataKey?: string; minLevel?: number; maxLevel?: number; quantity?: number } };
+  for (const quest of MAIN_QUEST_DATA as readonly { objectives: readonly Kill[] }[]) {
+    for (const o of quest.objectives) {
+      const t = o.kind === "kill" && typeof o.target === "object" ? o.target : undefined;
+      if (!t || t.mapId !== MEADOW_01.id || !t.monsterDataKey || t.minLevel === undefined || t.maxLevel === undefined) continue;
+      const k = `${t.monsterDataKey}|${t.minLevel}|${t.maxLevel}`;
+      const goal = Math.max(t.quantity ?? 0, o.goalParameter ? (MAIN_QUEST_GOALS[o.goalParameter] ?? 0) : 0);
+      const count = Math.max(goal, MEADOW_PACK_RULES.questBandBefore[t.monsterDataKey] ?? 0, out.get(k)?.count ?? 0);
+      out.set(k, { key: t.monsterDataKey, min: t.minLevel, max: t.maxLevel, count });
+    }
+  }
+  return [...out.values()];
+}
+
+/** จุดคุยของเควสหลักที่อยู่ในทุ่งใบอ่อน */
+export const MEADOW_QUEST_TALK_POINTS: readonly Point[] = Object.values(MAIN_QUEST_POINTS).filter((q) => q.mapId === MEADOW_01.id).map((q) => ({ x: q.x, y: q.y }));
+
+/** ระยะถึงขอบถนนในภาพของทุ่งใบอ่อน (ลบ = บนถนน) */
+let meadowRoad: ((p: Point) => number) | undefined;
+export function meadowRoadGap(p: Point): number {
+  meadowRoad ??= roadGapOf(MEADOW_ROADS);
+  return meadowRoad(p);
+}
+
+/** ที่วางกลุ่มได้ในทุ่งใบอ่อน (เครื่องมือคำนวณและการทดสอบใช้ตัวเดียวกัน) */
+export function meadowPackOpen(world: CollisionWorld): (p: Point) => boolean {
+  const open = meadowOpenGround(world);
+  const P = MEADOW_PACK_RULES;
+  return (p) => meadowRoadGap(p) >= P.roadClear && !MEADOW_QUEST_TALK_POINTS.some((q) => Math.hypot(p.x - q.x, p.y - q.y) < P.questSafe) && open(p);
+}
+
+/**
+ * ข้อมูลเข้าตัววางกลุ่มของทุ่งใบอ่อน · tools/meadow-crowd-plan.mts และการทดสอบใช้ตัวนี้
+ * จุดเดิม 32 จุดของเควสหลักอยู่ครบ (ชนิด เลเวล รหัสเดิม) ย้ายเข้ากลุ่มที่ใกล้ · ชนิดกลุ่มใหม่: ใกล้ประตูหมู่บ้านสลับสไลม์ใบไม้
+ * (บทสอนล่าแรก) กับเห็ด Lv ไม่เกิน 3 (เควสหลักแรก) · ที่อื่นตามถิ่นของจุดเดิม · ตัวใหม่ในกลุ่มเลเวลเดียวกับกลุ่ม
+ */
+export function meadowPackInput(world: CollisionWorld): PackPlanInput {
+  const R = MEADOW_CROWD_RULES;
+  const P = MEADOW_PACK_RULES;
+  const { levelAt, keyAt, start, dist } = meadowPicker();
+  let nearCount = 0;
+  const kind = (c: Point) => {
+    const level = levelAt(c);
+    if (level <= 1) return { key: "leaf-slime", level, size: P.sizes["leaf-slime"]! };
+    if (dist(c, start) < R.slimeNearPx && level <= 4) {
+      const k = nearCount++ % 2 === 0 ? { key: "leaf-slime", level } : { key: "puffcap", level: Math.max(2, Math.min(level, 3)) };
+      return { ...k, size: P.sizes[k.key]! };
+    }
+    const key = keyAt(c, level);
+    return { key, level, size: P.sizes[key]! };
+  };
+  // ตัวใหม่เลเวลเดียวกับกลุ่ม (เควสล่านับช่วงเลเวล: กลุ่มเห็ด Lv 2–3 ใกล้ประตูต้องไม่มี Lv 4 ปน)
+  const memberLevel = (_key: string, packLevel: number): number => packLevel;
+  return {
+    world: { width: world.width, height: world.height },
+    edge: R.edge,
+    rules: P,
+    open: meadowPackOpen(world),
+    seeds: MAIN_QUEST_SITES,
+    kind,
+    levelAt: memberLevel,
+    needs: meadowQuestNeeds(),
+  };
+}
+
+/**
+ * (G6.97 แชมป์ ทีม H 25 ธ.ค. 2026) ฝูงแรกจากประตูหมู่บ้าน (p25 สไลม์ Lv 2–4 มีจุดเควส m7 m8 m9 m30) สูงกว่าผู้เล่นใหม่ที่มาถึงตอน Lv 1
+ * สลับที่กับสไลม์ Lv 1–2 (p31 มีจุดเควส m1 m28 m29): สองกลุ่มแลกจุดยืนกัน (จุดที่ตัววางเลือกแล้ว ผ่านกติกาที่วาง ถนน และระยะห่างทุกข้อ)
+ * รหัส ชนิด เลเวลทุกตัวเดิม · ที่ใกล้ประตูมีที่ยืนแค่ 5 จุด (วง 300 px ไม่มีที่ว่างเพิ่ม) p31 มี 6 ตัว: stay ยืนที่เดิมแล้วอยู่กลุ่ม a แทน
+ * (ตัวที่อยู่ต่อต้องเป็นจุดเดิม m… ที่เลเวลห่างกลุ่มไม่เกิน 2 · ตัวใหม่ x… ต้องเลเวลเท่ากลุ่ม)
+ */
+export interface PackSwap {
+  a: string;
+  b: string;
+  /** ตัวของกลุ่ม b ที่ยืนที่เดิมและย้ายไปอยู่กลุ่ม a (ให้จำนวนตัวเท่าจุดยืน) */
+  stay?: readonly string[];
+}
+export const MEADOW_PACK_SWAPS: readonly PackSwap[] = [{ a: "p25", b: "p31", stay: ["m1"] }];
+
+/**
+ * (G6.97) แลกจุดยืนของกลุ่มตาม swaps · ลำดับกลุ่ม รหัสกลุ่ม ชนิดและเลเวลกลุ่มเดิม · กลางกลุ่มคิดใหม่แบบตัววาง (ค่าเฉลี่ยปัดเศษ)
+ * ใส่ near = ตัวเลเวลต่ำยืนจุดที่ใกล้ near ก่อน (เลเวลเท่ากันตามลำดับเดิม) · ไม่ใส่ = ตามลำดับในรายการ
+ */
+export function swapPackPlaces(packs: readonly Pack[], swaps: readonly PackSwap[], near?: Point): Pack[] {
+  const fill = <T extends { level: number }>(who: readonly T[], spots: readonly Point[]) => {
+    const order = near ? [...spots].sort((p, q) => Math.hypot(p.x - near.x, p.y - near.y) - Math.hypot(q.x - near.x, q.y - near.y)) : spots;
+    const ranked = near ? who.map((m, i) => ({ m, i })).sort((p, q) => p.m.level - q.m.level || p.i - q.i).map((r) => r.m) : who;
+    const at = new Map(ranked.map((m, i) => [m, order[i]!]));
+    return who.map((m) => ({ ...m, x: at.get(m)!.x, y: at.get(m)!.y }));
+  };
+  const centre = (members: readonly Point[]) => ({
+    x: Math.round(members.reduce((t, m) => t + m.x, 0) / members.length),
+    y: Math.round(members.reduce((t, m) => t + m.y, 0) / members.length),
+  });
+  let out: Pack[] = packs.map((p) => ({ ...p, members: p.members.map((m) => ({ ...m })) }));
+  for (const s of swaps) {
+    const A = out.find((p) => p.id === s.a);
+    const B = out.find((p) => p.id === s.b);
+    if (!A || !B) throw new Error(`ไม่มีกลุ่ม ${s.a} หรือ ${s.b}`);
+    const stay = B.members.filter((m) => s.stay?.includes(m.id));
+    if (stay.length !== (s.stay?.length ?? 0)) throw new Error(`กลุ่ม ${s.b} ไม่มี ${s.stay?.join(" ")}`);
+    const goes = B.members.filter((m) => !stay.includes(m));
+    if (goes.length !== A.members.length) throw new Error(`${s.a} ${A.members.length} ตัว แต่ที่ยืนของ ${s.b} มี ${goes.length} จุด`);
+    const atB = [...fill(A.members, goes), ...stay];
+    const atA = fill(goes, A.members);
+    const nextA: Pack = { ...A, ...centre(atB), members: atB };
+    const nextB: Pack = { ...B, ...centre(atA), members: atA };
+    out = out.map((p) => (p === A ? nextA : p === B ? nextB : p));
+  }
+  return out;
+}
+
+/** กลุ่มทุ่งใบอ่อนทั้งหมด: ตัววางกลุ่ม (field-packs.ts) แล้วแลกที่ตาม MEADOW_PACK_SWAPS · tools/meadow-crowd-plan.mts และการทดสอบใช้ตัวนี้ */
+export function planMeadowPacks(world: CollisionWorld): Pack[] {
+  return swapPackPlaces(planPacks(meadowPackInput(world)), MEADOW_PACK_SWAPS, meadowStart());
+}
+
+// (G6.92) รายการกลุ่มอยู่ใน meadow-packs.ts (ข้อมูลล้วน ไคลเอนต์ใช้ได้โดยไม่ต้องโหลดถนนและตัววาง)
+export { MEADOW_PACKS } from "./meadow-packs.ts";
 
 const TYPE_OF: Readonly<Record<string, string>> = {
   "leaf-slime": "slime.leaf", puffcap: "puffcap.sleepy", "sprout-bun": "bun.sprout",
@@ -250,11 +302,18 @@ export function meadowSiteDef(site: MeadowSite, respawnMs?: number): MonsterType
   };
 }
 
-/** ชุดมอนทุ่งใบอ่อนเมื่อเปิดเควสหลัก: 32 จุดเดิม (band-m1…) + จุดเพิ่ม (band-x1…) · เกิดใหม่ MEADOW_CROWD_RESPAWN_MS */
+/** ทุกตัวของทุกกลุ่ม (จุดเดิม m… ที่ย้ายเข้ากลุ่ม + ตัวใหม่ x…) */
+export const MEADOW_PACK_SITES: readonly MeadowSite[] = packMembers(MEADOW_PACKS);
+/** ตัวใหม่ (ไม่ใช่ 32 จุดเดิมของเควสหลัก) · เครื่องมือประเมินรายได้ใช้ */
+export const MEADOW_CROWD_SITES: readonly MeadowSite[] = MEADOW_PACK_SITES.filter((s) => !MAIN_QUEST_SITES.some((m) => m.id === s.id));
+
+/**
+ * ชุดมอนทุ่งใบอ่อนเมื่อเปิดเควสหลัก: กลุ่มตาม MEADOW_PACKS (32 จุดเดิม band-m… อยู่ในกลุ่ม + ตัวใหม่ band-x…) · เกิดใหม่ MEADOW_CROWD_RESPAWN_MS
+ * (G6.92) เดินเล่นไม่เกิน MEADOW_PACK_RULES.wander จากบ้าน ไม่ให้กลุ่มแตก (สไลม์ใบไม้เดิมเดินเล่น 160)
+ */
 export function meadowCrowdPlans(): { id: string; def: MonsterTypeDef; home: { x: number; y: number } }[] {
-  return [...MAIN_QUEST_SITES, ...MEADOW_CROWD_SITES].map((site) => ({
-    id: `band-${site.id}`,
-    def: meadowSiteDef(site, MEADOW_CROWD_RESPAWN_MS),
-    home: { x: site.x, y: site.y },
-  }));
+  return MEADOW_PACK_SITES.map((site) => {
+    const def = meadowSiteDef(site, MEADOW_CROWD_RESPAWN_MS);
+    return { id: `band-${site.id}`, def: { ...def, wanderRadius: Math.min(def.wanderRadius, MEADOW_PACK_RULES.wander) }, home: { x: site.x, y: site.y } };
+  });
 }

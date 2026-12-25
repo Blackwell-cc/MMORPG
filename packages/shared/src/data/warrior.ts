@@ -150,13 +150,13 @@ export const WARRIOR_BASH: MoveDef = {
 
 /**
  * G ผ่าหนัก (V102b กระโดดผ่าลงวงกว้าง): วงรีรอบตัว รัศมี 320 แนวตั้ง × 0.62 โดนที่ 696
- * ตัวที่ใกล้ที่สุดรับเต็ม ตัวอื่นรับ 50% (V53: ข้างเป้าหมาย 50%) ไม่เกิน maxTargetsPerBeat ตัว · คูลดาวน์ 7 วินาที
+ * ตัวที่ใกล้ที่สุดรับเต็ม ตัวอื่นรับ 70% (G3.9 เจ้าของสั่ง 25 ธ.ค. เดิม 50% ตาม V53) ไม่เกิน maxTargetsPerBeat ตัว
  */
 export const WARRIOR_CLEAVE: MoveDef = {
   moveId: "warrior.cleave", name: "ผ่าหนัก", actor: "player", targeting: "ellipse", telegraphed: false,
   durationMs: 1239, cooldownMs: 7000,
   radius: 320, yScale: 0.62,
-  beats: [{ swingAtMs: 506, atMs: 696, damage: 105, reach: 320, push: 0, hitStopMs: 70, lunge: 0, sideFactor: 0.5 }],
+  beats: [{ swingAtMs: 506, atMs: 696, damage: 105, reach: 320, push: 0, hitStopMs: 70, lunge: 0, sideFactor: 0.7 }],
 };
 
 /**

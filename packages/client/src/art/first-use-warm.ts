@@ -1,0 +1,460 @@
+// (G18.12 แชมป์ · 25 ธ.ค. 2026) เตรียมภาพที่ผู้เล่นจ่ายแค่ครั้งแรก ใต้จอโหลด บนแคนวาสโลกจริง
+//
+// ปัญหา: ภาพที่วาดครั้งแรกของหน้าเว็บทำให้การ์ดจอสร้างงานวาดใหม่และส่งภาพขึ้นการ์ดจอ เฟรมนั้นค้าง
+//   (G18.12: กดกระแทกโล่ T ครั้งแรก เฟรม 154–225 ms ที่ 0.4–0.9 วินาทีหลังกด งานบนการ์ดจอ 178 ms ครั้งที่สองปกติ)
+//   skill-warmup.ts เตรียมภาพสกิลบนแคนวาสแยกอยู่แล้วแต่ T ยังค้าง · สิ่งที่ยังไม่เคยเตรียม: ฝั่งมอนตอนโดน
+//   (แสงขาววาบตอนโดนใช้ ctx.filter · ภาพสตัน/โล่แตก break-fx ที่ T ทำให้เกิดเสมอ · ท่าตาย) เลขดาเมจ เลเวลอัป แสงของตก
+// ที่นี่: หลังของในจอครบและจอโหลดยังขึ้นอยู่ (FieldScene.coverRest) วาดของเหล่านี้ทีละชิ้นต่อเฟรมทับแคนวาสโลกจริง
+//   (หลังโลกวาดเฟรมนั้นเสร็จ: postrender ต่อจาก world.ts) จอโหลดทึบบังอยู่ ผู้เล่นไม่เห็น เฟรมถัดไปโลกล้างจอเอง
+//   แคนวาสเดียวกับที่เกมวาดจริง (ขนาด ชนิด และภาพบนการ์ดจอเดียวกัน) · ตัววาดและตัวมอนเป็นตัวเดียวกับเกม
+//   ไม่แตะสถานะโลก (ไม่มีผู้เล่นหรือมอนปลอมใน world.ts ไม่มีเสียง)
+// เลือกเฉพาะของที่ใช้: สกิลของอาชีพเรา (Warrior Novice Archer Mage: class-warm.ts) มอนชนิดที่อยู่ในแมพนี้
+// ภาพมอนที่ยังโหลดไม่เสร็จไม่นับและไม่รอ (จอโหลดไม่ช้าลง) · ทำครั้งเดียวต่อหน้าเว็บ (ชื่องานซ้ำข้าม)
+// ?firstwarm=0 = ไม่เตรียม (ไว้วัดเทียบ tools/e2e/first-use.mjs) · อ่านผลตอนพัฒนา: __upclassFirstUse
+import type Phaser from "phaser";
+import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
+import type { FirstUseWarmer } from "../view/renderer.ts";
+import { firstWarmMode, firstWarmOff, warmClassOf, warmMonsterTypes, WarmQueue, type WarmClass, type WarmJob, type WarmMode } from "../logic/first-use-warm.ts";
+import { worldImages, type WorldImages } from "./world/assets.ts";
+import { ellipse, makeLootPainters, paintAscension, paintNumbers, paintSlamImpact, paintSlamWarning, paintSparks, paintWarriorHurt, SKY_START } from "./world/codex/painters.js";
+import { DropGlowPainter, type DropTier } from "./world/drop-glow.ts";
+import { ForestView } from "./world/forest-view.ts";
+import { SLIME_ART_SCALE, SlimeView } from "./world/slime.ts";
+import { UNIT } from "./world/units.ts";
+import { YOUNGLEAF_LOOKS, youngleafKey } from "./world/youngleaf-look.ts";
+import { YoungleafView } from "./world/youngleaf-view.ts";
+import { skillWarmSteps } from "./skill-warmup.ts";
+import { archerJobs, mageJobs } from "./class-warm.ts";
+
+/** ที่วาดของงานหนึ่งชิ้น: ctx ตั้งหน่วยเดโมแล้ว จุด (0, 0) = กลางแคนวาส · now = วินาทีเดียวกับ world.ts (performance.now() / 1000) */
+export interface WarmStage {
+  ctx: CanvasRenderingContext2D;
+  now: number;
+}
+
+/** = DROP_ART_SCALE ใน world.ts (ไม่ import world.ts: ไฟล์ใหญ่และมี Phaser) · เทสต์ตรวจว่าตรงกัน */
+export const DROP_SCALE = 0.8;
+
+/**
+ * Novice ใช้โครงเดียวกับ Warrior: เตรียมท่าเหวี่ยงกับม้วนหน้า และแสงสกิลของมือใหม่เอง (G5.85)
+ * ไม่เตรียมวงเวท คลื่นไฟ รอยร้าวของดาบกวาด เพราะมือใหม่ไม่ใช้แล้ว · เปลี่ยนเป็น Warrior เมื่อไรเตรียมเพิ่มเอง (ชื่องานไม่ซ้ำ)
+ */
+const NOVICE_STEPS = new Set(["rig-swing", "rig-roll", "novice-slash", "novice-push", "novice-breath", "poses"]);
+
+export interface FirstUsePlan {
+  img: WorldImages | undefined;
+  cls: WarmClass | undefined;
+  monsterTypes: readonly string[];
+  calm: boolean;
+}
+
+/** งานทุกชิ้นของแผนนี้ (เรียงตามที่ควรทำก่อน: สกิลของเรา → ภาพโดนทั่วไป → มอนในแมพ) */
+export function firstUseJobs(plan: FirstUsePlan): WarmJob<WarmStage>[] {
+  const { img, cls, calm } = plan;
+  const types = warmMonsterTypes(plan.monsterTypes).filter((t) => MONSTER_TYPES[t]);
+  const jobs: WarmJob<WarmStage>[] = [...classJobs(img, cls, calm, types[0] ?? "slime.leaf"), ...combatJobs(img, calm, types.length > 0)];
+  for (const t of types) jobs.push(...monsterJobs(img, t, calm));
+  jobs.push(alignedFillJob());
+  return jobs;
+}
+
+/**
+ * (G18.80 รอบ 2) สี่เหลี่ยมที่ตกพอดีพิกเซล: Chrome วาดแบบไม่ลบขอบ (CoverBounds NonAAFill) คนละ shader กับสี่เหลี่ยมทั่วไป
+ * แสงกลม (halo = fillRect ไล่สีวงกลม) ของสกิลจะตกพอดีพิกเซลหรือไม่ขึ้นกับตำแหน่งตัวละครบนจอ เช่น B ค้าง 107 ms
+ * ในรอบหนึ่งแต่อีกรอบไม่ค้าง · ไล่สีวงกลม/เส้นตรง 2–5 สี ทึบและจาง ผสมปกติและ lighter ภาพ ภาพที่มี filter และตัวอักษรไล่สี
+ */
+export function alignedFillJob(): WarmJob<WarmStage> {
+  return job("align:fills", (st) => {
+    const c = st.ctx;
+    const doc = typeof document !== "undefined" ? document : undefined;
+    const pic = doc?.createElement("canvas");
+    if (pic) {
+      pic.width = pic.height = 8;
+      const p = pic.getContext("2d");
+      if (p) { p.fillStyle = "#8cf"; p.fillRect(0, 0, 8, 8); }
+    }
+    const stops = (g: CanvasGradient, n: number) => {
+      for (let i = 0; i < n; i++) g.addColorStop(i / (n - 1), i % 2 ? "#ffcc6680" : "#66ccff00");
+      return g;
+    };
+    for (const [k, x0] of [[1, 0], [2, 0]] as const) {
+      c.setTransform(k, 0, 0, k, x0, 0);
+      let x = 4;
+      for (const n of [2, 3, 5]) {
+        for (const kind of ["radial", "linear"] as const) {
+          const g = kind === "radial" ? c.createRadialGradient(x + 8, 24, 0, x + 8, 24, 8) : c.createLinearGradient(x, 16, x + 16, 32);
+          c.fillStyle = stops(g, n);
+          for (const alpha of [1, 0.5]) {
+            for (const op of ["source-over", "lighter"] as const) {
+              c.globalAlpha = alpha;
+              c.globalCompositeOperation = op;
+              c.fillRect(x, 16, 16, 16);
+            }
+          }
+          x += 20;
+        }
+      }
+      if (pic) {
+        for (const filter of ["none", "brightness(1.5)"]) {
+          for (const alpha of [1, 0.5]) {
+            c.filter = filter;
+            c.globalAlpha = alpha;
+            c.globalCompositeOperation = "source-over";
+            c.drawImage(pic, x, 16);
+            x += 10;
+          }
+        }
+        c.filter = "none";
+      }
+      // ตัวเลขดาเมจไล่สี (trace volley: BitmapText + LinearGradient4 ทึบและจาง)
+      for (const px of [12, 22]) {
+        c.font = `bold ${px}px sans-serif`;
+        const g = c.createLinearGradient(0, 40 - px, 0, 40);
+        g.addColorStop(0, "#fff6c8");
+        g.addColorStop(1, "#ff9a3c");
+        c.fillStyle = g;
+        for (const alpha of [1, 0.5]) {
+          c.globalAlpha = alpha;
+          c.fillText("128", x, 40);
+          x += px * 2;
+        }
+      }
+    }
+  });
+}
+
+/** วาดใน save/restore ของตัวเอง: สถานะ ctx ของงานหนึ่งไม่ค้างไปงานถัดไป */
+function job(key: string, draw: (st: WarmStage) => void, ready?: () => boolean): WarmJob<WarmStage> {
+  return {
+    key,
+    ...(ready ? { ready } : {}),
+    run: (st) => {
+      st.ctx.save();
+      try {
+        draw(st);
+      } finally {
+        st.ctx.restore();
+      }
+    },
+  };
+}
+
+// ---------- สกิลของอาชีพเรา ----------
+
+function classJobs(img: WorldImages | undefined, cls: WarmClass | undefined, calm: boolean, targetType: string): WarmJob<WarmStage>[] {
+  // Archer/Mage: ตัววาดของอาชีพขับด้วยเหตุการณ์ของห้อง ป้อนเหตุการณ์ปลอมใส่ตัววาดชุดของตัวเอง (class-warm.ts)
+  // เป้าเป็นมอนชนิดแรกในแมพ (หรือสไลม์ใบไม้) แบบเดียวกับ world.createMonster
+  const target = () => warmMonsterView(`warm:target:${targetType}`, targetType);
+  if (cls === "archer") return archerJobs(img ?? ({} as WorldImages), calm, target);
+  if (cls === "mage") return mageJobs(img ?? ({} as WorldImages), calm, target);
+  if (cls !== "warrior" && cls !== "novice") return [];
+  // ขั้นเดียวกับ skill-warmup.ts (ตัววาดของเกม) วาดรอบจุด (0, 0) · ชื่องานไม่มีอาชีพ: Novice → Warrior เพิ่มเฉพาะท่าใหม่
+  return skillWarmSteps(img, 0, 0, calm)
+    .filter((s) => (cls === "warrior" ? !s.name.startsWith("novice-") : NOVICE_STEPS.has(s.name)))
+    .map((s) => job(`skill:${s.name}`, (st) => s.draw(st.ctx, st.now)));
+}
+
+// ---------- ภาพโดนทั่วไป (ทุกอาชีพ) ----------
+
+type Effect = Record<string, unknown>;
+const hitFx = (kind: string, critical: boolean, time: number, x: number): Effect => ({
+  type: "hit", kind, index: 0, critical, broke: false, exposed: false, time, damage: 12, x, y: 0, id: "warm", angle: 0,
+});
+
+function combatJobs(img: WorldImages | undefined, calm: boolean, monsters: boolean): WarmJob<WarmStage>[] {
+  const sheets = { slime: img?.slime, thrustFx: img?.hitFx, hitFx: img?.hitFx };
+  const jobs = [
+    // ประกายตอนโดน: ตีปกติ คริติคอล สกิล (world.ts paintSparks ไม่ส่ง broke)
+    job("fx:sparks", (st) => {
+      const t = st.now;
+      paintSparks(st.ctx, [hitFx("basic", false, t - 0.04, -70), hitFx("basic", true, t - 0.12, 0), hitFx("sweep", false, t - 0.22, 70)], t, calm, sheets);
+    }),
+    // เลขดาเมจ (ฟอนต์ Warrior Combat): ปกติ สกิล คริติคอล หลายช่วงอายุ + เลขโล่สีเทาและป้ายโบนัสแบบ world.drawShieldNumbers
+    job("fx:numbers", (st) => {
+      const t = st.now;
+      const ctx = st.ctx;
+      paintNumbers(ctx, [hitFx("basic", false, t - 0.02, -90), hitFx("sweep", false, t - 0.2, 0), hitFx("basic", true, t - 0.4, 90)], t, calm, []);
+      ctx.textAlign = "center";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#302438";
+      ctx.globalAlpha = 0.9;
+      ctx.font = '700 24px "Warrior Combat", sans-serif';
+      ctx.lineWidth = 4.2;
+      ctx.fillStyle = "#d4d6da";
+      ctx.strokeText("38", -26, -86);
+      ctx.fillText("38", -26, -86);
+      ctx.font = '700 18px "Warrior Combat", sans-serif';
+      ctx.lineWidth = 4;
+      ctx.fillStyle = "#ffe293";
+      ctx.strokeText("+25%", 58, -112);
+      ctx.fillText("+25%", 58, -112);
+    }),
+    // ตัวเราโดนตี (ภาพเจ็บของ Warrior ใช้กับทุกอาชีพ)
+    job("fx:hurt", (st) => {
+      for (const age of [0.05, 0.3]) {
+        paintWarriorHurt(st.ctx, { time: st.now - age, angle: Math.PI, amount: 9, contactX: -20, contactY: -37, x: 0, y: 0 }, st.now, img?.hurtFx, calm);
+      }
+    }),
+    // เลเวลอัป: แสงฟ้าและป้ายทั้งชั้นหลังและชั้นหน้า หลายช่วง (world.drawLevelUp: t = เวลาหลังเลเวลอัป + SKY_START)
+    job("fx:levelup", (st) => {
+      const loot = makeLootPainters(st.ctx, { checked: calm });
+      const { glow, star, poly, label } = loot;
+      for (const after of [0.05, 0.45, 1.0]) {
+        for (const front of [false, true]) paintAscension(st.ctx, { x: 0, y: 0 }, after + SKY_START, front, calm, { glow, star, poly, label });
+      }
+    }),
+    // แสงของตกทุกเกรด: ภาพแสงที่วาดไว้ใช้ร่วมกับ world.ts (drop-glow.ts) · ตอนลำแสงพุ่งและตอนวางนิ่ง
+    job("fx:drops", (st) => {
+      const glow = new DropGlowPainter();
+      const k = DROP_SCALE;
+      for (const tier of [0, 1, 2, 3] as DropTier[]) {
+        const x = (tier - 1.5) * 70;
+        glow.spot(st.ctx, "#213331", x, 0, 30 * k, 9 * k, 0.81);
+        for (const age of [0.6, 3]) glow.ground(st.ctx, tier, x, 0, k, 1, age, st.now, calm);
+        ellipse(st.ctx, x, 0, 18 * k, 8 * k, "#90edfbbb", 1.2);
+        glow.halo(st.ctx, tier, x, -30 * k, k, st.now, calm);
+      }
+    }),
+  ];
+  if (monsters) {
+    // วงเตือนท่าทุบของมอน (ช่วงต้นและเกือบลง) และภาพตอนกระแทก
+    jobs.push(job("fx:slam", (st) => {
+      const landing = { x: 0, y: 0 };
+      for (const p of [0.35, 0.9]) paintSlamWarning(st.ctx, p, { start: 0, land: 1, landing, radius: 60 }, calm);
+      for (const age of [0.08, 0.3]) paintSlamImpact(st.ctx, st.now, { land: st.now - age, landing, radius: 60 }, calm);
+    }));
+  }
+  return jobs;
+}
+
+// ---------- มอนในแมพ ----------
+
+/** ตัวมอนแบบเดียวกับ world.createMonster */
+export function warmMonsterView(id: string, typeId: string): SlimeView {
+  const key = youngleafKey(typeId);
+  if (typeId.startsWith("hollow.")) return new ForestView(id, typeId);
+  if (key && key !== "leaf-slime") return new YoungleafView(id, typeId, YOUNGLEAF_LOOKS[key]);
+  return new SlimeView(id, typeId);
+}
+
+type Striker = SlimeView & { startStrike?: (now: number, elapsedS: number, windupS: number, actionId?: string) => void };
+
+function monsterJobs(img: WorldImages | undefined, typeId: string, calm: boolean): WarmJob<WarmStage>[] {
+  const id = `warm:${typeId}`;
+  // ตัวตรวจภาพพร้อม (ภาพของชนิดนี้ใช้ร่วมทั้งหน้า) · สร้างแล้วเริ่มโหลดภาพเหมือนมอนจริงตัวแรก
+  const probe = warmMonsterView(id, typeId);
+  const ready = (): boolean => probe.artReady();
+  const art = img ?? ({} as WorldImages);
+  const def = MONSTER_TYPES[typeId];
+  const fresh = (st: WarmStage): SlimeView => {
+    const v = warmMonsterView(id, typeId);
+    v.moveTo(0, 0, st.now - 1);
+    v.setHp(60, 100);
+    if (def?.shield) v.setShield(def.shield.max, def.shield.max);
+    return v;
+  };
+  const show = (st: WarmStage, v: SlimeView): void => {
+    v.tick(st.now);
+    v.draw(st.ctx, art, st.now);
+    v.drawBar(st.ctx, st.now);
+  };
+  // ลำดับเดียวกับ world.showDamage (m.hit แล้ว m.serverHit) และสถานะห้อง (setMode setStun)
+  const struck = (st: WarmStage, age: number, power: number, hit: { killed?: boolean; broke?: boolean; stunLeftMs?: number }): SlimeView => {
+    const v = fresh(st);
+    const at = st.now - age;
+    v.hit(at, power, 0, hit.killed === true);
+    v.serverHit(at, hit);
+    if (hit.killed) v.setMode("dead", at);
+    else if (hit.stunLeftMs) {
+      v.setMode("stunned", at);
+      v.setStun(hit.stunLeftMs - age * 1000, st.now);
+    }
+    return v;
+  };
+  const jobs = [
+    // โดนตี: แสงขาววาบ (ctx.filter) 47 ms แรก แล้วเด้งกลับ
+    job(`mob:${typeId}:hit`, (st) => {
+      for (const [age, power] of [[0.02, 0.75], [0.12, 0.53]] as const) show(st, struck(st, age, power, {}));
+    }, ready),
+    // สตัน (กระแทกโล่ T สตันมอนทุกชนิด): ช่วงระเบิดและช่วงดาววน
+    job(`mob:${typeId}:stun`, (st) => {
+      for (const age of [0.1, 0.7, 1.5]) show(st, struck(st, age, 0.53, { stunLeftMs: 2600 }));
+    }, ready),
+    // ท่าตาย (สไลม์แตกตัวเป็นชิ้นแบบ world.burstSlime · มอน rig ใช้ท่าตายของตัวเอง)
+    job(`mob:${typeId}:death`, (st) => {
+      for (const age of [0.06, 0.25, 0.42]) show(st, struck(st, age, 0.53, { killed: true }));
+      if (probe.constructor === SlimeView) {
+        const death = (age: number): Effect => ({ type: "death", kind: "basic", time: st.now - age, x: 0, y: 0, id, angle: 0, facing: 1 });
+        st.ctx.scale(SLIME_ART_SCALE, SLIME_ART_SCALE);
+        paintSparks(st.ctx, [death(0.1), death(0.3)], st.now, calm, { slime: img?.slime, thrustFx: img?.hitFx, hitFx: img?.hitFx });
+      }
+    }, ready),
+  ];
+  if (def?.shield) {
+    // โล่แตก (BREAK) ของมอนที่มีโล่: ช่วงระเบิดหนักที่สุดของ break-fx
+    jobs.push(job(`mob:${typeId}:break`, (st) => {
+      for (const age of [0.05, 0.4]) {
+        const v = struck(st, age, 0.75, { broke: true, stunLeftMs: 3000 });
+        v.setShield(0, def.shield!.max);
+        show(st, v);
+      }
+    }, ready));
+  }
+  if (typeof (probe as Striker).startStrike === "function") {
+    // ท่าตีของมอน rig: ช่วงง้างและหลังโดน
+    jobs.push(job(`mob:${typeId}:attack`, (st) => {
+      for (const elapsed of [0.3, 0.75]) {
+        const v = fresh(st) as Striker;
+        v.startStrike?.(st.now, elapsed, 0.6, "warm");
+        show(st, v);
+      }
+    }, ready));
+  } else {
+    // สไลม์: ท่าทุบ (ลอยตัวและกระแทก)
+    jobs.push(job(`mob:${typeId}:attack`, (st) => {
+      for (const elapsed of [0.5, 1.05]) {
+        const v = fresh(st);
+        v.startSlam(st.now, elapsed, 1, 60);
+        show(st, v);
+      }
+    }, ready));
+  }
+  return jobs;
+}
+
+// ---------- รอบวาดต้นเฟรม (G18.80) ----------
+//
+// (G18.80 แชมป์ 25 ธ.ค. 2026) ศรผ่าแนว (pierce) ครั้งแรกยังค้าง 160–200 ms แม้เตรียมงาน archer:pierce แล้ว
+// trace ของ Chrome (หมวด gpu.dawn: tools/e2e/first-use.mjs --trace load,pierce) บอกว่าการ์ดจอคอมไพล์งานวาดใหม่ 2 ชิ้น
+//   "RP((RGBA8+D24_S8 x4->1).rgba) + AnalyticRRect / TessellateWedges[Convex] + ไล่สี + จาง (AlphaOnlyPaintColor) + AnalyticClip"
+//   = ลำแสงของศรตอนกำลังจาง (windFlight ในกรอบ clip) วาดในรอบวาดแรกของเฟรม
+// ตัวเตรียมเดิมวาดของเดียวกันครบ แต่ได้แบบ "w/ msaa load" (รอบวาดที่โหลดภาพเดิมกลับมาก่อนวาดต่อ)
+//   เพราะในงานเดียวกันมีภาพที่ใช้ filter หรือเงา (Chrome ตัดรอบวาดตรงนั้น) และวาดต่อจากโลกที่ตัดรอบไปแล้ว
+//   Chrome (Skia Graphite + Dawn) แยกงานวาดสองแบบนี้ คอมไพล์แยกกัน ของที่เตรียมไว้จึงใช้ไม่ได้
+// ที่นี่: ทุกงานมีคู่ ":plain" ล้างทั้งแคนวาสก่อน (รอบวาดใหม่ เหมือนต้นเฟรมของโลก) และปิด filter/เงาเฉพาะตอนวาดคู่นี้
+//   ของทุกชิ้นจึงลงรอบวาดแรกครบ · งานเดิมยังวาดตามเดิม (ได้แบบ msaa load ที่เกมใช้หลังภาพมีชั้นแยก)
+//   (รอบ 2) ลองรวมสองแบบในเฟรมเดียว (?firstwarm=joined) จอโหลดสั้นลงราว 0.5 วินาที แต่ Archer ขาดบางแบบ: ค่าเริ่มยังเป็นคู่
+//   ล้างแคนวาสได้: จอโหลดทึบบังอยู่ และโลกวาดใหม่ทั้งจอทุกเฟรม · วาดแบบไม่มี filter ไม่ได้ไปถึงผู้เล่น
+
+/** ค่าที่ทำให้ Chrome ตัดรอบวาด (วาดลงชั้นแยกแล้ววางกลับ) · คู่ :plain ให้ค่าว่างแทนชั่วคราว */
+const LAYER_PROPS: ReadonlyArray<readonly [string, unknown]> = [["filter", "none"], ["shadowBlur", 0]];
+
+/** วาดงานหนึ่งเป็นรอบวาดแรกของแคนวาส: ล้างทั้งแคนวาส แล้ววาดโดยไม่มี filter และเงา (ตั้งค่าได้ แต่ไม่มีผล) */
+export function runPlain(st: WarmStage, job: WarmJob<WarmStage>): void {
+  const c = st.ctx;
+  const cv = c.canvas as HTMLCanvasElement | undefined;
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, cv?.width ?? 0, cv?.height ?? 0);
+  c.restore();
+  for (const [prop, value] of LAYER_PROPS) Object.defineProperty(c, prop, { configurable: true, get: () => value, set: () => {} });
+  try {
+    job.run(st);
+  } finally {
+    for (const [prop] of LAYER_PROPS) Reflect.deleteProperty(c, prop);
+  }
+}
+
+/**
+ * ตัดรอบวาดของแคนวาส: วาดจุดเดียวด้วย blur (Chrome วาดลงชั้นแยกแล้ววางกลับ) งานที่วาดต่อจากนี้ได้แบบ msaa load
+ * (filter สี เช่น brightness ไม่ตัด: Chrome ใส่ในสีของการวาดนั้นเลย จึงใช้ blur) · จอโหลดบังอยู่ จุดนี้ไม่มีใครเห็น
+ */
+export function splitPass(c: CanvasRenderingContext2D): void {
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalAlpha = 1;
+  c.globalCompositeOperation = "source-over";
+  c.filter = "blur(1px)";
+  c.fillStyle = "#fff";
+  c.fillRect(0, 0, 2, 2);
+  c.restore();
+}
+
+/**
+ * pairs (ค่าเริ่ม) = งานเดิมตามด้วยคู่ ":plain" ทันที (ของพร้อมพร้อมกัน ลำดับความสำคัญเดิม)
+ * joined = สองแบบในเฟรมเดียว: รอบวาดแรก (runPlain) → ตัดรอบ (splitPass) → แบบเดิม (ไว้วัดเทียบ) · single = แบบเดิม
+ */
+export function withPlainPass(jobs: readonly WarmJob<WarmStage>[], mode: WarmMode = "pairs"): WarmJob<WarmStage>[] {
+  if (mode === "single") return [...jobs];
+  if (mode === "pairs") return jobs.flatMap((j) => [j, { key: `${j.key}:plain`, ...(j.ready ? { ready: j.ready } : {}), run: (st: WarmStage) => runPlain(st, j) }]);
+  return jobs.map((j) => ({
+    ...j,
+    run: (st: WarmStage) => {
+      runPlain(st, j);
+      splitPass(st.ctx);
+      j.run(st);
+    },
+  }));
+}
+
+// ---------- ตัวขับใต้จอโหลด ----------
+
+const REDUCED = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : undefined;
+/** ชื่อเหตุการณ์ Phaser.Core.Events.POST_RENDER (ไม่ import Phaser ตอนรัน) */
+const POST_RENDER = "postrender";
+
+/**
+ * ตัวเตรียมของฉากหนึ่ง · สร้างหลัง createArtWorld (postrender ของเราต่อจากโลกในเฟรมเดียวกัน: วาดทับหลังโลกวาดเสร็จ
+ * ถ้าวาดก่อน โลกล้างทั้งจอแล้ว Chrome ทิ้งคำสั่งที่ยังไม่ส่ง การ์ดจอไม่ได้วาดจริง)
+ */
+export function createFirstUseWarm(scene: Phaser.Scene): FirstUseWarmer {
+  const off = typeof location !== "undefined" && firstWarmOff(location.search);
+  const mode = typeof location !== "undefined" ? firstWarmMode(location.search) : "pairs";
+  const queue = new WarmQueue<WarmStage>();
+  let active = false;
+  let img: WorldImages | undefined;
+  if (import.meta.env?.DEV) Object.assign(globalThis, { __upclassFirstUse: { stat: queue.stat, items: () => queue.items(), off, mode } });
+  const worldCanvas = (): HTMLCanvasElement | null => {
+    const host = scene.game.canvas?.parentElement ?? document;
+    return host.querySelector<HTMLCanvasElement>("canvas.art-world");
+  };
+  const onPostRender = (): void => {
+    if (!active || queue.pending() === 0) return;
+    const cv = worldCanvas();
+    if (!cv || !cv.width || !cv.height) return;
+    const ctx = cv.getContext("2d");
+    if (!ctx) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const zoom = scene.cameras.main?.zoom || 1;
+    const s = dpr * zoom * UNIT;
+    ctx.save();
+    ctx.setTransform(s, 0, 0, s, cv.width / 2, cv.height / 2);
+    try {
+      queue.step({ ctx, now: performance.now() / 1000 }, () => performance.now());
+    } finally {
+      ctx.restore();
+    }
+  };
+  scene.game.events.on(POST_RENDER, onPostRender);
+  // จอโหลดเรียก plan ทุกเฟรม: สร้างงานเฉพาะเมื่อมีอาชีพหรือชนิดมอนที่ยังไม่เคยวางแผน
+  const seenClasses = new Set<string>();
+  const seenTypes = new Set<string>();
+  let planned = false;
+  return {
+    plan({ jobId, monsterTypes }) {
+      if (off) return;
+      const cls = warmClassOf(jobId);
+      const newClass = cls !== undefined && !seenClasses.has(cls);
+      const newTypes = warmMonsterTypes(monsterTypes).filter((t) => !seenTypes.has(t));
+      if (!newClass && newTypes.length === 0 && planned) return;
+      planned = true;
+      if (cls) seenClasses.add(cls);
+      for (const t of newTypes) seenTypes.add(t);
+      try {
+        img ??= worldImages(scene);
+        queue.add(withPlainPass(firstUseJobs({ img, cls: newClass ? cls : undefined, monsterTypes: newTypes, calm: REDUCED?.matches ?? false }), mode));
+      } catch (err) {
+        // เตรียมไม่ได้ = เล่นแบบเดิม (จ่ายตอนใช้ครั้งแรก) ไม่ทำให้เกมพัง
+        console.warn("[first-use-warm] วางแผนไม่ได้", err);
+      }
+    },
+    items: () => (off ? { done: 0, total: 0 } : queue.items()),
+    setActive(on) {
+      active = on && !off;
+    },
+    destroy() {
+      active = false;
+      scene.game.events.off(POST_RENDER, onPostRender);
+    },
+  };
+}

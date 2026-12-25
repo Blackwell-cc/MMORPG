@@ -5,6 +5,7 @@ import { SKILLS, type SkillKind } from "@upclass/shared/data/growth.ts";
 import { skillArt } from "../art/ui/v109-art.ts";
 import { rankOf } from "../logic/skill-tree.ts";
 import { advancedSkills } from "./warrior-career-data.ts";
+import type { PathJob } from "../logic/class-path.ts";
 
 type ClassId = "warrior" | keyof typeof advancedSkills;
 interface Career {
@@ -23,6 +24,8 @@ const jobs: Career[] = [
   { id: "paladin", name: "พาลาดิน", english: "Paladin", tier: 2, from: "warrior", role: "แนวหน้าป้องกัน", summary: "ดึงศัตรูเข้าหาตัว ยกโล่รับแรงปะทะ แล้วกวาดทั้งฝูงด้วยคมแสง" },
   { id: "royal", name: "พาลาดินหลวง", english: "Royal Paladin", tier: 3, from: "paladin", role: "พิทักษ์ปาร์ตี้", summary: "ยืนรับแรงโจมตีแทนเพื่อน รวบศัตรูไว้ในวงแล้วปล่อยแสงกวาดล้าง" },
 ];
+/** (G5.84) ข้อมูลสายนักรบให้หน้าเส้นทางอาชีพของ Novice (ui/class-path-page.ts) */
+export const WARRIOR_PATH: readonly PathJob[] = jobs.map((j) => ({ id: j.id, name: j.name, english: j.english, tier: j.tier, ...(j.from ? { from: j.from } : {}), text: j.summary }));
 // เงื่อนไขตัวอย่าง V52 เท่านั้น ไม่ใช่เกณฑ์อนุมัติเลื่อนอาชีพของเซิร์ฟเวอร์
 const levels = ["", "อาชีพปัจจุบัน", "ตัวละคร Lv. 50 · อาชีพ Lv. 50", "ตัวละคร Lv. 80 · อาชีพ Lv. 50"];
 const filters = { all: "ทั้งหมด", active: "กดใช้", buff: "บัฟ", passive: "ติดตัว" };

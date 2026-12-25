@@ -1,0 +1,409 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { LABEL_LAYOUT, MOVED_LINES, MonsterLabelLayout, boxesHit, feetLines, type LabelBox, type LabelCandidate, type LabelLayoutOptions, type LabelPlace } from "../src/logic/monster-labels.ts";
+import { textWidth } from "./font-width.ts";
+
+// (G15.40 แชมป์ 25 ธ.ค. 2026) ป้ายมอนในฝูง: ตัวที่เล็ง/ชี้/ใกล้สุด/ไม่ทับใครได้ป้ายเต็ม ที่เหลือ "Lv. N" · ไม่กระพริบ · ไม่ซ่อน
+const O: LabelLayoutOptions = { gap: LABEL_LAYOUT.gapPx, keep: LABEL_LAYOUT.keepPx, keepBonus: LABEL_LAYOUT.keepBonusPx, shrinkS: LABEL_LAYOUT.shrinkS, growS: LABEL_LAYOUT.growS, raiseS: LABEL_LAYOUT.raiseS };
+// ป้ายจริงบนจอ: "Lv. 2  สไลม์ใบไม้" + ไอคอน ~112 px, "Lv. 2" ~32 px, สูง 17 px · มอนในฝูงห่างกัน ~100 px โลก × ซูม 0.805 ≈ 81 px
+const mob = (id: string, x: number, y: number, rank: number, extra: Partial<LabelCandidate> = {}): LabelCandidate =>
+  ({ id, x, y, full: 112, short: 32, h: 17, rank, ...extra });
+
+test("G15.40 ตัวเดียวหรือห่างกันพอ = ป้ายเต็มทุกตัว", () => {
+  const out = new MonsterLabelLayout().layout([mob("a", 0, 0, 1), mob("b", 200, 0, 2), mob("c", 0, 60, 3)], [], 0, O);
+  assert.deepEqual([...out.values()], ["full", "full", "full"]);
+});
+
+test("G15.40 ฝูงแน่น: ตัวใกล้ผู้เล่นได้ป้ายเต็มก่อน ตัวที่ทับเหลือ Lv. N · ไม่มีตัวไหนหาย", () => {
+  // ฝูง 5 ตัวเรียงห่าง 81 px (แบบทุ่งใบอ่อน)
+  const pack = [0, 1, 2, 3, 4].map((i) => mob(`m${i}`, i * 81, 0, Math.abs(i - 2) * 81 + i));
+  const out = new MonsterLabelLayout().layout(pack, [], 0, O);
+  assert.equal(out.size, pack.length, "ทุกตัวมีป้าย สีอันตรายไม่หาย");
+  assert.equal(out.get("m2"), "full", "ตัวกลางใกล้สุด");
+  assert.equal(out.get("m1"), "short");
+  assert.equal(out.get("m3"), "short");
+  // m0 กับ m4 ห่างจาก m2 162 px: ป้ายเต็ม 112 ไม่ทับป้ายเต็มของ m2 แต่ทับป้ายสั้นของเพื่อนข้าง ๆ หรือไม่ก็ได้ · ต้องไม่ทับป้ายเต็มอื่น
+  const full = pack.filter((m) => out.get(m.id) === "full").map((m) => ({ x: m.x - m.full / 2, y: m.y - m.h / 2, w: m.full, h: m.h }));
+  for (let i = 0; i < full.length; i++) for (let j = i + 1; j < full.length; j++) assert.ok(!boxesHit(full[i]!, full[j]!, 0), "ป้ายเต็มสองป้ายไม่ทับกัน");
+});
+
+test("G15.40 ตัวที่เล็งหรือเมาส์ชี้ได้ป้ายเต็มเสมอ แม้อยู่ไกลกว่าและทับตัวอื่น", () => {
+  const out = new MonsterLabelLayout().layout([mob("near", 0, 0, 10), mob("aim", 60, 0, 300, { pinned: true })], [], 0, O);
+  assert.equal(out.get("aim"), "full");
+  assert.equal(out.get("near"), "short");
+});
+
+test("G15.40 ป้ายชื่อผู้เล่นนับเป็นที่ที่มีของแล้ว: ป้ายมอนที่จะทับเหลือ Lv. N", () => {
+  const plate = { x: -60, y: -20, w: 120, h: 30 };
+  const out = new MonsterLabelLayout().layout([mob("under", 0, 10, 1), mob("away", 300, 10, 2)], [plate], 0, O);
+  assert.equal(out.get("under"), "short");
+  assert.equal(out.get("away"), "full");
+});
+
+test("G15.40 ไม่กระพริบ: มอนเดินเล่นวนอยู่ที่ขอบพอดีชน ป้ายไม่สลับไปมา", () => {
+  const lay = new MonsterLabelLayout();
+  const flips = { a: 0, b: 0 };
+  let last: Record<string, string> = {};
+  for (let f = 0; f < 600; f++) {
+    const t = f / 60;
+    // b เดินเข้าออกรอบจุดที่ป้ายเต็มสองป้ายแตะกันพอดี (112 px) ±3 px ทุก ๆ ~0.1 วิ
+    const jitter = Math.sin(f * 1.1) * 3;
+    const out = lay.layout([mob("a", 0, 0, 50), mob("b", 112 + jitter, 0, 52 + Math.sin(f * 0.7) * 4)], [], t, O);
+    for (const id of ["a", "b"] as const) {
+      if (last[id] && last[id] !== out.get(id)) flips[id]++;
+      last = { ...last, [id]: out.get(id)! };
+    }
+  }
+  assert.ok(flips.a + flips.b <= 1, `สลับ ${JSON.stringify(flips)}`);
+});
+
+test("G15.40 ไม่กระพริบ: สองตัวระยะจากผู้เล่นพอ ๆ กันสลับใกล้ไกลไปมา ตัวที่เต็มอยู่ยังเต็ม", () => {
+  const lay = new MonsterLabelLayout();
+  let flips = 0;
+  let prev = "";
+  for (let f = 0; f < 300; f++) {
+    const swing = Math.sin(f * 0.9) * 15;
+    const out = lay.layout([mob("a", 0, 0, 100 + swing), mob("b", 70, 0, 100 - swing)], [], f / 60, O);
+    const key = `${out.get("a")}${out.get("b")}`;
+    if (prev && key !== prev) flips++;
+    prev = key;
+  }
+  assert.equal(flips, 0);
+});
+
+test("G15.40 หดเมื่อทับต่อเนื่อง 0.15 วิ (ทับกันไม่นาน) · ขยายกลับเมื่อว่างต่อเนื่อง 0.6 วิ (ไม่สลับไปมา)", () => {
+  assert.deepEqual([O.shrinkS, O.growS], [0.15, 0.6]);
+  const lay = new MonsterLabelLayout();
+  const far = (t: number) => lay.layout([mob("a", 0, 0, 1), mob("b", 300, 0, 2)], [], t, O);
+  const near = (t: number) => lay.layout([mob("a", 0, 0, 1), mob("b", 60, 0, 2)], [], t, O);
+  assert.equal(far(0).get("b"), "full");
+  assert.equal(near(0.05).get("b"), "full", "เพิ่งทับ ยังไม่หด");
+  // นับจากเฟรมสุดท้ายที่ยังไม่ทับ (t = 0) · ที่ 60 fps คือก่อนเริ่มทับแค่เฟรมเดียว
+  assert.equal(near(0.12).get("b"), "full");
+  assert.equal(near(0.2).get("b"), "short", "ทับต่อเนื่อง 0.2 วิ หดแล้ว");
+  assert.equal(far(0.4).get("b"), "short", "เพิ่งว่าง ยังไม่ขยาย");
+  assert.equal(far(0.75).get("b"), "short");
+  assert.equal(far(0.85).get("b"), "full", "ว่างต่อเนื่อง 0.65 วิ ขยายแล้ว");
+  // ตัวที่ปรากฏครั้งแรกได้โหมดที่ถูกทันที ไม่ต้องรอ
+  assert.equal(new MonsterLabelLayout().layout([mob("a", 0, 0, 1), mob("b", 60, 0, 2)], [], 5, O).get("b"), "short");
+});
+
+test("G15.40 เลิกเล็งแล้วไม่สลับทันที (กันป้ายเด้งตอนสลับเป้า) · ตัวที่ใกล้กว่ามากได้ป้ายเต็มคืนหลังรอครู่หนึ่ง", () => {
+  const lay = new MonsterLabelLayout();
+  // a ใกล้กว่า b เกินแต้มต่อ 40 px · ระยะต่างน้อยกว่านั้นตัวที่เต็มอยู่จะเต็มต่อ (กันสลับไปมา)
+  const step = (t: number, aim: boolean) => lay.layout([mob("a", 0, 0, 1), mob("b", 60, 0, 200, { pinned: aim })], [], t, O);
+  const s0 = step(0, true);
+  assert.deepEqual([s0.get("a"), s0.get("b")], ["short", "full"]);
+  const s1 = step(0.1, false);
+  assert.deepEqual([s1.get("a"), s1.get("b")], ["short", "full"], "ยังไม่สลับ");
+  const s2 = step(0.75, false);
+  assert.deepEqual([s2.get("a"), s2.get("b")], ["full", "short"]);
+  // ระยะต่างน้อย: ตัวที่เพิ่งเลิกเล็งยังเต็มต่อ อีกตัวยังสั้น · ทุกตัวยังมีป้าย
+  const near = new MonsterLabelLayout();
+  near.layout([mob("a", 0, 0, 100), mob("b", 60, 0, 110, { pinned: true })], [], 0, O);
+  const kept = near.layout([mob("a", 0, 0, 100), mob("b", 60, 0, 110)], [], 2, O);
+  assert.deepEqual([kept.get("a"), kept.get("b")], ["short", "full"]);
+});
+
+test("G15.40 งานต่อเฟรม: มอนในจอ 29 ตัว จัดป้าย 2000 เฟรม เร็วพอ (O(n²) แต่ n เล็ก)", () => {
+  const lay = new MonsterLabelLayout();
+  const pack = Array.from({ length: 29 }, (_, i) => mob(`m${i}`, (i % 6) * 81, Math.floor(i / 6) * 81, i));
+  const t0 = performance.now();
+  for (let f = 0; f < 2000; f++) lay.layout(pack, [{ x: 100, y: 100, w: 120, h: 30 }], f / 60, O);
+  const per = (performance.now() - t0) / 2000;
+  assert.ok(per < 0.5, `${per.toFixed(3)} ms ต่อเฟรม`);
+});
+
+test("G15.40 world.ts: จัดป้ายก่อนวาด · ป้ายสั้นยังใช้สีอันตราย · ตัวเมาส์ชี้ได้ป้ายเต็ม · วัดความกว้างครั้งเดียวต่อข้อความ", () => {
+  const src = readFileSync(new URL("../src/art/world/world.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const body = /private drawMonsterLabel\([\s\S]*?\n  \}\n/.exec(src)?.[0] ?? "";
+  assert.ok(body, "drawMonsterLabel");
+  assert.match(body, /mode === "short"/);
+  assert.equal(body.match(/monsterNameColor\(m\.typeId, m\.level\)/g)?.length, 1, "สีเดียวกันทั้งป้ายเต็มและป้ายสั้น");
+  assert.doesNotMatch(body, /measureText/, "ใช้ความกว้างที่แคชไว้");
+  assert.match(src, /this\.labelLayout\.place\(/);
+  assert.match(src, /activePointer/, "ตัวที่เมาส์ชี้");
+  assert.match(src, /monsterLevelCaption\(/);
+});
+
+// ---------------------------------------------------------------------------------------------
+// (G15.40 รอบ 2 + G15.43 แชมป์ 25 ธ.ค. 2026) ป้ายมอนรอบตัวผู้เล่น: ไม่ทับป้ายชื่อ ตัวผู้เล่น หรือป้ายกันเอง
+// จำลองสูตรเดียวกับ world.ts layoutMonsterLabels ที่ 1366×768 (กล้อง 0.805) หน่วยเดโม: UNIT 1.23 · ป้ายคงขนาดบนจอ s = 1/ซูม
+const UNIT = 1.23, Z = 0.805, S = 1 / Z, K = 1 / UNIT, PX = S / UNIT;
+const R: LabelLayoutOptions = { gap: LABEL_LAYOUT.gapPx * PX, keep: LABEL_LAYOUT.keepPx * PX, keepBonus: LABEL_LAYOUT.keepBonusPx / UNIT, shrinkS: LABEL_LAYOUT.shrinkS, growS: LABEL_LAYOUT.growS, raiseS: LABEL_LAYOUT.raiseS };
+const BODY = { halfW: 30, top: 102, bottom: 6 };
+const ZONE = { x: 150, above: 80, below: 130 };
+const SB = "Prompt-SemiBold.ttf";
+const widths = new Map<string, number>();
+const tw = (text: string, size: number): number => {
+  const key = size + "|" + text;
+  let w = widths.get(key);
+  if (w === undefined) widths.set(key, (w = textWidth(text, size, SB)));
+  return w;
+};
+type Mob = { id: string; x: number; y: number; lv?: number; stun?: boolean };
+type Frame = { places: Map<string, LabelPlace>; boxes: { id: string; box: LabelBox; mode: string }[]; plate: LabelBox; body: LabelBox; lines: Map<string, readonly number[]> };
+/** ผู้เล่น "Lv. 1  ลอง520" ที่ (0, 0) · ป้ายชื่อ + ตัว แบบ world.ts */
+class Sim {
+  readonly layout = new MonsterLabelLayout();
+  /** stunLines = (G15.45) ตัวที่สตันหาบรรทัดว่าง · false = แบบก่อน G15.45 (ป้ายสตันไม่มีบรรทัด) */
+  constructor(readonly mp = false, readonly stunLines = true) {}
+  frame(mobs: readonly Mob[], t: number, target?: string, hover?: string): Frame {
+    const pw = Math.max(103 * K, tw("Lv. 1  ลอง520", 18 * K) + 10 * K) * S;
+    const plate = { x: -pw / 2, y: -132 * K - 38 * K * S, w: pw, h: (38 + (this.mp ? 8 : 0)) * K * S };
+    const body = { x: -BODY.halfW, y: -BODY.top, w: 2 * BODY.halfW, h: BODY.top + BODY.bottom };
+    const gap = R.gap, step = (20 / UNIT) * S + gap;
+    const cands: LabelCandidate[] = mobs.map((m) => {
+      const sel = m.id === target;
+      const size = (sel ? 15 : 13) / UNIT, icon = (sel ? 20 : 17) / UNIT;
+      const lv = m.lv ?? 3;
+      const full = (tw(`Lv. ${lv}  สไลม์ใบไม้`, size) + icon + 3 / UNIT) * S;
+      const short = tw(`Lv. ${lv}`, size) * S;
+      const pinned = sel || m.id === hover;
+      // ตัวที่สตัน: ป้ายใต้เท้า m.y + 83 (monsterLabelSpec) · บรรทัดเริ่มถัดลงไป (G15.45)
+      const c: LabelCandidate = { id: m.id, x: m.x, y: m.stun ? m.y + 83 : m.y - 86 - 15, full, short, h: icon * S, rank: Math.hypot(m.x, m.y), pinned };
+      if (m.stun) {
+        if (this.stunLines) c.lines = feetLines(m.x, c.y + step, pinned ? full : short, c.h, [body], gap, step, 8);
+      } else if (Math.abs(m.x) <= ZONE.x && m.y >= -ZONE.above && m.y <= ZONE.below) c.lines = feetLines(m.x, m.y + 16, pinned ? full : short, c.h, [body], gap, step, 8);
+      return c;
+    });
+    const places = this.layout.place(cands, [plate, body], t, R);
+    const boxes = cands.flatMap((c) => {
+      const p = places.get(c.id)!;
+      if (p.mode === "hidden") return [];
+      const w = p.mode === "full" ? c.full : c.short;
+      return [{ id: c.id, mode: p.mode, box: { x: c.x - w / 2, y: p.y - c.h / 2, w, h: c.h } }];
+    });
+    return { places, boxes, plate, body, lines: new Map(cands.flatMap((c) => (c.lines ? [[c.id, c.lines] as const] : []))) };
+  }
+}
+/** ปัญหาในเฟรม: ป้ายทับกัน (ชิดได้) · ทับป้ายชื่อหรือตัวผู้เล่น · ตัวที่เล็งไม่แสดง */
+const problems = (f: Frame, target?: string): string[] => {
+  const out: string[] = [];
+  f.boxes.forEach((a, i) => f.boxes.slice(i + 1).forEach((b) => { if (boxesHit(a.box, b.box, 0)) out.push(`${a.id}×${b.id}`); }));
+  for (const a of f.boxes) {
+    if (boxesHit(a.box, f.plate, 0)) out.push(`${a.id}×ป้ายชื่อ`);
+    if (boxesHit(a.box, f.body, 0)) out.push(`${a.id}×ตัว`);
+  }
+  if (target && f.places.get(target)?.mode !== "full") out.push(`เป้า ${target} ${f.places.get(target)?.mode}`);
+  return out;
+};
+const FRAME = 1 / 60;
+let seed = 11;
+const rnd = (): number => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+/** 60 px จอที่ 1366×768 = 60 / 0.805 / 1.23 ≈ 60.6 หน่วยเดโม */
+const NEAR = 60 / Z / UNIT;
+const packNear = (n: number): Mob[] => Array.from({ length: n }, (_, i) => {
+  const a = rnd() * Math.PI * 2, r = NEAR * Math.sqrt(rnd());
+  return { id: "m" + i, x: r * Math.cos(a), y: r * Math.sin(a), lv: 2 + (i % 3) };
+});
+
+test("G15.43 ภาพจากเบราว์เซอร์ (ฝูงสไลม์รอบตัว 5 ตัว): ไม่มีป้ายซ้อนกัน ไม่ทับตัวหรือป้ายชื่อ · ป้ายตัวที่เล็งอยู่บรรทัดใต้เท้าผู้เล่น", () => {
+  // คล้ายภาพ lead-crowd-labels-1: ตัวที่เล็งหลังเรา · สองตัวข้างหลัง · สองตัวหน้าเรา
+  const mobs: Mob[] = [{ id: "t", x: 0, y: -20, lv: 4 }, { id: "a", x: 40, y: -30, lv: 3 }, { id: "b", x: -35, y: 10, lv: 2 }, { id: "c", x: 25, y: 45, lv: 2 }, { id: "d", x: -50, y: -5, lv: 3 }];
+  const sim = new Sim();
+  let f!: Frame;
+  for (let t = 0; t < 2; t += FRAME) {
+    f = sim.frame(mobs, t, "t");
+    assert.deepEqual(problems(f, "t"), [], `t=${t.toFixed(2)}`);
+  }
+  const target = f.boxes.find((b) => b.id === "t")!;
+  assert.ok(target.box.y >= f.body.y + f.body.h, "ป้ายตัวที่เล็งอยู่ใต้เท้าผู้เล่น");
+  assert.ok(target.box.y - (f.body.y + f.body.h) < 30, "บรรทัดแรกใต้เท้า ไม่ลอยไกล");
+  // ตัวอื่นที่ย้ายลงเป็น "Lv. N" · ที่ไม่มีที่ซ่อน (หลอดเลือดยังแสดง)
+  for (const b of f.boxes) if (b.id !== "t") assert.equal(b.mode, "short");
+});
+
+test("G15.43 มอน 5 ตัวในระยะ 60 px จากผู้เล่น 500 แบบสุ่ม (มี/ไม่มีหลอดมานา มี/ไม่มีตัวที่เล็ง): ทุกเฟรมไม่มีป้ายซ้อน ไม่ทับตัว · ตัวที่เล็งแสดงเสมอ", () => {
+  seed = 11;
+  let hidden = 0, labels = 0;
+  for (let k = 0; k < 500; k++) {
+    const mobs = packNear(5);
+    const target = k % 5 === 4 ? undefined : mobs[k % 5]!.id;
+    const sim = new Sim(k % 2 === 1);
+    for (let i = 0; i < 20; i++) {
+      const f = sim.frame(mobs, i * FRAME, target);
+      assert.deepEqual(problems(f, target), [], `แบบ ${k} เฟรม ${i}: ${JSON.stringify(mobs.map((m) => [Math.round(m.x), Math.round(m.y)]))}`);
+      if (i === 19) { labels += 5; hidden += 5 - f.boxes.length; }
+    }
+  }
+  // ซ่อนได้ (ป้ายที่ไม่มีที่) แต่ไม่ใช่เกือบทั้งหมด
+  assert.ok(hidden / labels < 0.6, `ซ่อน ${Math.round((100 * hidden) / labels)}%`);
+});
+
+test("G15.43 ฝูงเดินวนรอบตัวในระยะ 60 px 30 วิ (เปลี่ยนเป้าทุก 5 วิ เมาส์ชี้ตัวอื่นทุก 3 วิ): ทุกเฟรมไม่มีป้ายซ้อน ไม่ทับตัว ตัวที่เล็งแสดงเสมอ", () => {
+  seed = 5;
+  const base = packNear(5);
+  const phase = base.map(() => rnd() * 6);
+  const sim = new Sim(true);
+  for (let t = 0; t < 30; t += FRAME) {
+    const mobs = base.map((m, i) => {
+      const a = phase[i]! + t * (0.6 + i * 0.13);
+      return { ...m, x: Math.max(-NEAR, Math.min(NEAR, m.x * 0.6 + 24 * Math.cos(a))), y: Math.max(-NEAR, Math.min(NEAR, m.y * 0.6 + 24 * Math.sin(a * 1.3))) };
+    });
+    const target = base[Math.floor(t / 5) % 5]!.id;
+    const hover = Math.floor(t / 3) % 2 ? base[(Math.floor(t / 3) + 2) % 5]!.id : undefined;
+    assert.deepEqual(problems(sim.frame(mobs, t, target, hover), target), [], `t=${t.toFixed(2)}`);
+  }
+});
+
+test("G15.43 ไม่กระพริบ: ฝูงยืนตีอยู่กับที่ขยับ ±4 หน่วยทุกเฟรม 20 วิ · ป้ายที่ซ่อนกลับมาหลังว่าง 0.6 วิ ป้ายที่ย้ายลงกลับขึ้นหลังว่าง 1 วิ", () => {
+  seed = 23;
+  let worst = 0;
+  for (let k = 0; k < 40; k++) {
+    const base = packNear(5);
+    const sim = new Sim();
+    const last = new Map<string, { key: string; t: number }>();
+    const changes = new Map<string, number>();
+    let hiddenAt = new Map<string, number>();
+    for (let t = 0; t < 20; t += FRAME) {
+      const mobs = base.map((m) => ({ ...m, x: m.x + 4 * (rnd() * 2 - 1), y: m.y + 4 * (rnd() * 2 - 1) }));
+      const f = sim.frame(mobs, t, base[0]!.id);
+      for (const m of base) {
+        const p = f.places.get(m.id)!;
+        // ป้ายที่ซ่อนแล้วกลับมาเร็วกว่า growS = กระพริบ
+        if (p.mode === "hidden") { if (!hiddenAt.has(m.id)) hiddenAt.set(m.id, t); }
+        else if (hiddenAt.has(m.id)) { assert.ok(t - hiddenAt.get(m.id)! >= R.growS - 1e-9, `${m.id} กลับมาเร็ว`); hiddenAt.delete(m.id); }
+        // ที่ของป้าย: บนหัว / บรรทัดที่ i ใต้เท้า (การขยับตามมอนไม่นับ)
+        const line = f.lines.get(m.id)?.indexOf(p.y) ?? -1;
+        const key = p.mode + "|" + (p.mode === "hidden" ? "" : line);
+        const was = last.get(m.id);
+        if (was && was.key !== key) changes.set(m.id, (changes.get(m.id) ?? 0) + 1);
+        last.set(m.id, { key, t });
+      }
+    }
+    worst = Math.max(worst, ...[...changes.values(), 0]);
+  }
+  assert.ok(worst <= 4, `ป้ายเปลี่ยนที่มากสุด ${worst} ครั้งใน 20 วิ`);
+});
+
+test("G15.43 ป้ายบนหัวที่ทับป้ายชื่อหรือตัวผู้เล่นย้ายลงทันที · กลับขึ้นเมื่อที่บนหัวว่างเผื่อช่องว่างต่อเนื่อง 1 วิ", () => {
+  assert.equal(LABEL_LAYOUT.raiseS, 1);
+  const sim = new Sim();
+  // ยืนข้าง ๆ ไกลพอ → ป้ายบนหัว
+  let f = sim.frame([{ id: "t", x: 140, y: -20 }], 0, "t");
+  assert.equal(f.places.get("t")!.y, -20 - 101);
+  // เดินเข้ามาหลังเรา: เฟรมแรกที่ทับก็ลงแล้ว
+  f = sim.frame([{ id: "t", x: 0, y: -20 }], FRAME, "t");
+  assert.ok(f.places.get("t")!.y > 0, "ลงใต้เท้าทันที");
+  // เดินออกไปพ้น: รอ 1 วิก่อนขึ้น
+  let upAt = -1;
+  for (let t = 2 * FRAME; t < 3; t += FRAME) {
+    f = sim.frame([{ id: "t", x: 140, y: -20 }], t, "t");
+    if (upAt < 0 && f.places.get("t")!.y === -20 - 101) upAt = t;
+  }
+  // นับจากเฟรมสุดท้ายที่ที่บนหัวยังไม่ว่าง (เฟรมที่ลง)
+  assert.ok(upAt - FRAME >= 1 - 1e-9 && upAt - FRAME < 1 + 2 * FRAME, `ขึ้นหลังว่าง ${(upAt - FRAME).toFixed(3)} วิ`);
+});
+
+test("G15.43 ตัวอื่นที่ไม่มีที่ใน 2 บรรทัดซ่อน (หลอดเลือดยังแสดง) · ตัวที่เล็งหาบรรทัดว่างถัดลงไปเสมอ", () => {
+  assert.equal(MOVED_LINES, 2);
+  // 6 ตัวยืนเรียงหลังเราที่ x เดียวกัน: ป้ายย้ายลงไปแย่งบรรทัดเดียวกัน
+  const mobs: Mob[] = Array.from({ length: 6 }, (_, i) => ({ id: "m" + i, x: (i % 2) * 6, y: -10 - i * 6 }));
+  const sim = new Sim();
+  const f = sim.frame(mobs, 0, "m5");
+  assert.deepEqual(problems(f, "m5"), []);
+  const shown = f.boxes.map((b) => b.id);
+  assert.ok(shown.includes("m5"), "ตัวที่เล็งแสดง");
+  assert.ok(shown.length < 6, "บางตัวซ่อน");
+  // ตัวที่เล็งอยู่บรรทัดแรก (วางก่อนตัวอื่นในกลุ่มที่ย้ายลง)
+  const t = f.boxes.find((b) => b.id === "m5")!;
+  assert.ok(t.box.y - (f.body.y + f.body.h) < 30);
+});
+
+test("G15.43 ฝูงที่ไกลผู้เล่นใช้กติกาเดิม (G15.40): ป้ายอยู่บนหัว ไม่ซ่อน", () => {
+  const mobs: Mob[] = Array.from({ length: 6 }, (_, i) => ({ id: "f" + i, x: 400 + (i % 3) * 30, y: 300 + Math.floor(i / 3) * 20 }));
+  const f = new Sim().frame(mobs, 0, "f0");
+  for (const m of mobs) {
+    const p = f.places.get(m.id)!;
+    assert.notEqual(p.mode, "hidden");
+    assert.equal(p.y, m.y - 101);
+  }
+});
+
+test("G15.43 งานต่อเฟรม: 29 ตัวรอบผู้เล่น 2000 เฟรม", () => {
+  seed = 3;
+  const mobs = Array.from({ length: 29 }, (_, i) => ({ id: "m" + i, x: (rnd() * 2 - 1) * 160, y: (rnd() * 2 - 1) * 120 }));
+  const sim = new Sim();
+  sim.frame(mobs, 0, "m3");
+  const t0 = performance.now();
+  for (let k = 1; k <= 2000; k++) sim.frame(mobs.map((m) => ({ ...m, x: m.x + Math.sin(k / 9) * 5 })), k * FRAME, "m3");
+  const ms = (performance.now() - t0) / 2000;
+  // รวมงานจำลองของเทสต์ (สร้างกรอบ วัดความกว้างจากแคช) · ตัวจัดป้ายจริงเบากว่านี้
+  assert.ok(ms < 0.5, `${ms.toFixed(4)} ms ต่อเฟรม`);
+});
+
+test("G15.43 world.ts: ตัวผู้เล่นเป็นที่ห้ามทับ · บรรทัดใต้เท้า · ย้าย/ซ่อนเฉพาะมอนรอบตัวผู้เล่น · ป้ายที่ซ่อนไม่วาด หลอดยังวาด · เลขดาเมจหลบตามที่วาด", () => {
+  const src = readFileSync(new URL("../src/art/world/world.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const layout = /private layoutMonsterLabels\([\s\S]*?\n  \}\n/.exec(src)?.[0] ?? "";
+  assert.ok(layout);
+  assert.match(src, /const PLAYER_BODY = \{ halfW: 30, top: 102, bottom: 6 \} as const;/);
+  assert.match(src, /const PLAYER_ZONE = \{ x: 150, above: 80, below: 130 \} as const;/);
+  assert.match(src, /const FEET_LINES = 8;/);
+  assert.match(layout, /const low = !lowered\.has\(m\) && !m\.stunLook\(now\) && nearPlayer\(m\) \? this\.monsterLabelSpec\(m, now, true\)\?\.at : undefined;/);
+  assert.match(layout, /c\.lines = feetLines\(c\.x, low, c\.pinned \? c\.full : c\.short, c\.h, bodies, gap, step, FEET_LINES\)/);
+  assert.match(layout, /return this\.labelLayout\.place\(cands, reserved\.concat\(bodies\), now, \{/);
+  assert.match(layout, /raiseS: LABEL_LAYOUT\.raiseS/);
+  assert.match(layout, /overheadMpFraction\(this\.ownMp\)/, "หลอดมานาใต้ชื่อนับเป็นป้ายชื่อ");
+  assert.match(layout, /const onLabel = on\(spec\.at\) \|\| \(drawn !== undefined && drawn\.mode !== "hidden" && on\(drawn\.y\)\);/);
+  // ป้ายที่ซ่อนไม่วาด · หลอด (drawBar) แปลเฉพาะตัวใน lowered (เมจ) เหมือนเดิม
+  assert.match(src, /if \(place\?\.mode !== "hidden"\) this\.drawMonsterLabel\(ctx, m, now, lowered\.has\(m\), place\?\.mode \?\? "full", place\?\.y\);/);
+  assert.match(src, /lowered\.add\(m\);\n        ctx\.save\(\);\n        ctx\.translate\(0, m\.barOffset\(\) \+ 34\);/);
+  assert.match(src, /\} else this\.labelPlaces = new Map\(\);/);
+  assert.doesNotMatch(src, /labelModes|droppedLabels|LabelDrop/);
+});
+
+// ---------------------------------------------------------------------------------------------
+// (G15.45 แชมป์ 25 ธ.ค. 2026 หัวหน้าสั่ง) มอนที่สตันพร้อมกันยืนชิดกัน: ป้ายใต้เท้า ("Lv. 4" "Lv. 2" ทับ "Lv. 3 สไลม์ใบไม้")
+// เคยซ้อนกันเพราะตัวที่สตันไม่มีบรรทัดให้ย้าย · ตอนนี้หาบรรทัดว่างถัดลงไปแบบเดียวกับป้ายที่ย้ายลง
+const stunPack = (dx: number): Mob[] => [
+  { id: "a", x: dx - 30, y: 40, lv: 4, stun: true },
+  { id: "t", x: dx, y: 45, lv: 3, stun: true },
+  { id: "b", x: dx + 28, y: 38, lv: 2, stun: true },
+];
+
+test("G15.45 สตันพร้อมกัน 3 ตัวยืนชิดกัน (แบบที่หัวหน้าเห็น): แบบเดิมป้ายซ้อนกัน · ตอนนี้ไม่ซ้อน ทุกตัวยังแสดง", () => {
+  const old = new Sim(false, false).frame(stunPack(0), 0, "t");
+  assert.ok(problems(old).length > 0, "แบบก่อน G15.45 ป้ายซ้อนกันจริง (เทสต์จับปัญหาเดิมได้)");
+  const sim = new Sim();
+  let f!: Frame;
+  for (let t = 0; t < 2; t += FRAME) {
+    f = sim.frame(stunPack(0), t, "t");
+    assert.deepEqual(problems(f, "t"), [], `t=${t.toFixed(2)}`);
+  }
+  assert.deepEqual(f.boxes.map((b) => b.id).sort(), ["a", "b", "t"], "ไม่มีตัวไหนซ่อน");
+  const t = f.boxes.find((b) => b.id === "t")!;
+  assert.equal(t.mode, "full");
+  assert.ok(Math.abs(t.box.y + t.box.h / 2 - (45 + 83)) < 0.01, "ตัวที่เล็งอยู่ที่ป้ายสตันเดิม");
+  for (const b of f.boxes) if (b.id !== "t") assert.ok(b.box.y >= t.box.y + t.box.h, `${b.id} ย้ายลงใต้ป้ายตัวที่เล็ง`);
+});
+
+test("G15.45 ฝูงที่สตันไกลจากผู้เล่น (นอก PLAYER_ZONE) ก็ไม่ซ้อน · สตันหมดแล้วป้ายกลับบนหัวโดยไม่ซ้อน", () => {
+  const sim = new Sim();
+  for (let t = 0; t < 2; t += FRAME) assert.deepEqual(problems(sim.frame(stunPack(400), t)), [], `ไกล t=${t.toFixed(2)}`);
+  const near = new Sim();
+  for (let t = 0; t < 4; t += FRAME) {
+    const mobs = stunPack(0).map((m) => ({ ...m, stun: t < 1.5 }));
+    assert.deepEqual(problems(near.frame(mobs, t, "t"), "t"), [], `สตัน${t < 1.5 ? "อยู่" : "หมด"} t=${t.toFixed(2)}`);
+  }
+});
+
+test("G15.45 มอนที่สตัน 5 ตัวในระยะ 60 px 300 แบบสุ่ม (บางตัวไม่สตัน มี/ไม่มีตัวที่เล็ง): ไม่ซ้อนกัน ไม่ทับตัวหรือป้ายชื่อผู้เล่น", () => {
+  seed = 45;
+  for (let k = 0; k < 300; k++) {
+    const mobs = packNear(5).map((m, i) => ({ ...m, y: m.y + 30, stun: i < 3 || rnd() < 0.5 }));
+    const target = k % 3 === 0 ? undefined : mobs[k % 5]!.id;
+    const sim = new Sim(k % 2 === 1);
+    for (let t = 0; t < 0.5; t += FRAME) assert.deepEqual(problems(sim.frame(mobs, t, target), target), [], `แบบ ${k} t=${t.toFixed(2)}`);
+  }
+});
+
+test("G15.45 world.ts: ตัวที่สตันได้บรรทัดถัดจากที่ป้ายสตันลงไป ทุกระยะจากผู้เล่น", () => {
+  const src = readFileSync(new URL("../src/art/world/world.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const layout = /private layoutMonsterLabels\([\s\S]*?\n  \}\n/.exec(src)?.[0] ?? "";
+  assert.match(layout, /const stunned = new Set<string>\(\);/);
+  assert.match(layout, /if \(low !== undefined\) feet\.set\(id, low\);\n      else if \(m\.stunLook\(now\)\) stunned\.add\(id\);/);
+  assert.match(layout, /const low = feet\.get\(c\.id\) \?\? \(stunned\.has\(c\.id\) \? c\.y \+ step : undefined\);/);
+  assert.match(src, /const at = stunned \? m\.y \+ 83 : below \? m\.y \+ 16 : m\.y - m\.barOffset\(\) - 15;/, "ที่ป้ายสตันเท่ากับในเทสต์");
+});

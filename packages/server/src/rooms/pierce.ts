@@ -34,7 +34,7 @@ export function pierceContacts(f: PierceFlight, now: number, mobs: Iterable<Mons
   const front = Math.min(length, SHAFT + PIERCE_PATH.speed * (now-f.releasedAt)/1000);
   const contacts: {m: MonsterBrain; enter: number}[] = [];
   for (const m of mobs) {
-    if (!m.alive || m.shielded || f.pierced.has(m.id)) continue;
+    if (!m.alive || m.shieldedFrom(f.ray) || f.pierced.has(m.id)) continue;
     const u=m.state.x-x, v=m.state.y-y;
     const along=u*dx+v*dy, side=u*dy-v*dx;
     const radius=PIERCE_PATH.halfWidth+m.def.bodyRadius;

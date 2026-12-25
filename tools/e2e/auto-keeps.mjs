@@ -198,7 +198,8 @@ async function waitFor(what, fn, timeoutMs = 30_000, every = 150) {
 
 const SLOT = String(Date.now()).slice(-6);
 const KEY = {
-  Q: ["KeyQ", "q", 81], T: ["KeyT", "t", 84], W: ["KeyW", "w", 87], THREE: ["Digit3", "3", 51], SHIFT: ["ShiftLeft", "Shift", 16],
+  // (G2.12) เลิกปุ่ม Q: สกิลช่อง 1 กดเลข 1
+  ONE: ["Digit1", "1", 49], T: ["KeyT", "t", 84], W: ["KeyW", "w", 87], THREE: ["Digit3", "3", 51], SHIFT: ["ShiftLeft", "Shift", 16],
 };
 const OLD4 = ["slime.leaf", "bun.sprout", "crab.pebble", "beetle.acorn"];
 
@@ -347,7 +348,7 @@ async function warrior(page) {
     .catch(async () => ({ short: true, ...(await page.read("__upclass.mana()")) }));
   const before = (await ownSwings(page)).length;
   const stayed = [];
-  for (const k of ["Q", "T", "THREE", "Q", "T"]) {
+  for (const k of ["ONE", "T", "THREE", "ONE", "T"]) {
     await page.press(...KEY[k]);
     await sleep(700);
     stayed.push(await autoOn(page));
@@ -366,7 +367,7 @@ async function warrior(page) {
   const drained = await waitFor("มานาเหลือไม่พอดาบกวาด", async () => {
     const m = await page.read("__upclass.mana()");
     if (m && m.mp !== undefined && m.mp < 8) return m;
-    await page.press(...KEY.Q);
+    await page.press(...KEY.ONE);
     return undefined;
   }, 90_000, 450).catch(() => undefined);
   const swingsAtEmpty = (await ownSwings(page)).length;
@@ -417,7 +418,7 @@ async function ranged(page, kind) {
   await waitFor(`AUTO เริ่ม (${C.name})`, () => autoOn(page), 8_000);
   await waitFor(`${C.name} ยิงเอง`, async () => ((await ownSwings(page)) ?? []).length > 0, 40_000);
   const stayed = [];
-  await page.press(...KEY.Q);
+  await page.press(...KEY.ONE);
   await sleep(600);
   stayed.push(await autoOn(page));
   await page.click(ground.x, ground.y, "left");

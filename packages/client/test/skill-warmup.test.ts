@@ -1,7 +1,9 @@
 // ลูกทีม ก รอบ 20 (T12): ตัวเตรียมภาพสกิล Q วาดของสกิลครบทุกชิ้นด้วยตัววาดจริง และไม่พังเมื่อไม่มี DOM
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { skillWarmSteps, skillWarmStat, warmSkillFx, WARM_CANVAS } from "../src/art/skill-warmup.ts";
+import { skillWarmSteps, skillWarmStat, strikeLightTimes, warmSkillFx, WARM_CANVAS } from "../src/art/skill-warmup.ts";
+import { STRIKES } from "../src/art/world/warrior-strikes.ts";
+import { WARRIOR_GUARD, WARRIOR_RALLY } from "@upclass/shared/data/warrior.ts";
 import type { WorldImages } from "../src/art/world/assets.ts";
 import { ATTACK } from "../src/art/world/codex/painters.js";
 import { UNIT } from "../src/art/world/units.ts";
@@ -89,7 +91,7 @@ test("มีภาพ (Warrior V99g ค่าเริ่ม): เพิ่ม�
   const steps = skillWarmSteps(images, C, C, false);
   assert.deepEqual(
     steps.map((s) => s.name),
-    ["charge", "blade", "contact", "rig-cast", "rig-swing", "rig-roll", "rig-sweep", "rig-thrust", "rig-bash", "rig-cleave", "rig-guard", "rig-rally", "rig-storm", "rig-quake", "rig-valor", "rig-ward"],
+    ["charge", "blade", "contact", "rig-cast", "rig-swing", "rig-roll", "rig-sweep", "rig-thrust", "rig-bash", "rig-cleave", "rig-guard", "rig-rally", "rig-storm", "rig-quake", "rig-valor", "rig-ward", "novice-slash", "novice-push", "novice-breath"],
   );
   const [cast, swing, roll, sweep] = steps.slice(3).map((s) => {
     const f = fakeCtx();
@@ -125,4 +127,20 @@ test("ไม่มี DOM: ข้ามเงียบ ๆ ไม่พัง �
   skillWarmStat.skipped = "again?";
   warmSkillFx(undefined, UNIT, false);
   assert.equal(skillWarmStat.skipped, "again?", "ครั้งที่สองไม่ทำอะไร");
+});
+
+test("(G18.80 รอบ 2) แสงพื้นสกิล Warrior เตรียมหลายช่วง: Y คลื่นโตจนเกือบสุดช่วงแสง · B วงร่ายช่วงต้นถึงก่อนเปิดบัฟ", () => {
+  const rally = STRIKES.get(WARRIOR_RALLY.moveId)!;
+  const y = strikeLightTimes(rally);
+  assert.ok(y.some((t) => t - rally.impact > 0.25 && t - rally.impact < 0.2 + 0.158 + 0.177), "Y: คลื่นลูกที่สองยังทึบเต็ม (pulse delay .158)");
+  assert.ok(y.some((t) => t - rally.impact >= 0.5), "Y: คลื่นโตใหญ่");
+  assert.ok(y.every((t) => t > 0 && t < rally.lightS), "อยู่ในช่วงที่แสงพื้นวาด");
+  const guard = STRIKES.get(WARRIOR_GUARD.moveId)!;
+  const b = strikeLightTimes(guard);
+  assert.ok(b.filter((t) => t < guard.impact).length >= 3, "B: วงร่ายหลายขนาดก่อนเปิดบัฟ");
+  for (const def of STRIKES.values()) {
+    const ts = strikeLightTimes(def);
+    assert.equal(new Set(ts).size, ts.length, def.id);
+    assert.ok(ts.every((t) => Math.abs(t - (def.impact + 0.065)) > 0.01 && Math.abs(t - def.wind * 0.5) > 0.01), `${def.id}: ไม่ซ้ำเวลาที่วาดตัว`);
+  }
 });

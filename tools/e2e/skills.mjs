@@ -55,7 +55,8 @@ const log = (...m) => console.log(`[${((Date.now() - T0) / 1000).toFixed(1).padS
 const r1 = (v) => Math.round(v * 10) / 10;
 
 const KEYS = [
-  ["Q", "KeyQ", 81, "warrior.skill1"],
+  // (G2.12) เลิกปุ่ม Q: ดาบกวาดอยู่ช่อง 1 กดเลข 1
+  ["1", "Digit1", 49, "warrior.skill1"],
   ["R", "KeyR", 82, "warrior.thrust"],
   ["T", "KeyT", 84, "warrior.bash"],
   ["G", "KeyG", 71, "warrior.cleave"],
@@ -478,7 +479,7 @@ async function main() {
       const shots = [];
       // เวลาหลังกด (ms) ที่ภาพของแต่ละท่าเห็นชัด (ใกล้จังหวะโดนตาม StrikeDef)
       const freezeAt = { R: 330, T: 300, G: 560, B: 700, Y: 520 };
-      for (const [label, code, vk] of KEYS.filter((k) => k[0] !== "Q")) {
+      for (const [label, code, vk] of KEYS.filter((k) => k[0] !== "1")) {
         if (near?.screen) await a.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: Math.round(near.screen.x), y: Math.round(near.screen.y) });
         await a.press(code, vk);
         await sleep(freezeAt[label]);

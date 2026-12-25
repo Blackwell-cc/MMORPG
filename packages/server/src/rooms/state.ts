@@ -39,6 +39,8 @@ export const PlayerState = schema({
   expToNext: own(t.number().default(0)),
   disconnected: t.boolean().default(false),
   downAt: t.number().default(0),
+  /** (G3.7) PlayerView.townAt · กลับไปเกิดที่เมืองเองถึงเวลานี้ 0 = ไม่ได้ล้ม */
+  townAt: own(t.number().default(0)),
   upAt: t.number().default(0),
   /** (ลูกทีม ก 13 ธ.ค.) Dash: PlayerView.dashUntil / dashReadyAt */
   dashUntil: t.number().default(0),

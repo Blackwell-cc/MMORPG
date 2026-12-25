@@ -5,6 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ARCHER_SKILL_BOOK, BRAND, EMBER, PIERCE, RAIN, SEED, TEMPEST, THORNS, VOLLEY, WING } from "@upclass/shared/data/archer.ts";
 import { equipmentClassOf } from "@upclass/shared/data/equipment.ts";
+import { ITEM } from "@upclass/shared/data/items.ts";
 import { HotbarItems, isPlaceableSkill } from "../src/logic/hotbar-items.ts";
 import { playerSlot } from "../src/logic/player-slot.ts";
 import { AUTO_DEFAULT, huntingSkills } from "../src/logic/auto-hunt.ts";
@@ -53,6 +54,14 @@ test("G5.77 a class-changed Archer (slot from ?entry=1) can put its learned skil
   const h = new HotbarItems(memory(), playerSlot("?entry=1&slot=main"));
   h.setJob("archer");
   h.syncArcher(RANKS);
+  // (G2.12 แชมป์ 25 ธ.ค.) แถบผู้เล่นใหม่มียาขวดเล็กช่อง 7 8 ติดมา: ยาไม่ถูกแทน สกิลที่เรียนแล้วลงช่องว่าง 1–6
+  assert.deepEqual(h.all(), { "7": ITEM.hpPotionS, "8": ITEM.mpPotionS });
+  assert.equal(barIds(h).length, 6);
+  assert.ok(barIds(h).every(id => PRESSABLE.includes(id)));
+  // เอายาช่อง 7 ออกแล้ววางสกิลที่เหลือได้ · ย้ายสกิลไปช่อง 8 (สลับกับยา) ได้
+  h.clear("7");
+  const rest = PRESSABLE.find(id => !barIds(h).includes(id))!;
+  assert.equal(h.placeSkill("7", rest, RANKS), true);
   assert.deepEqual(barIds(h), PRESSABLE);
   assert.equal(h.placeSkill("8", TEMPEST.id, RANKS), true);
 });

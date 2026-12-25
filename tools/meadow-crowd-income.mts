@@ -9,7 +9,7 @@
 //   ล่ามอนเลเวล Lv−1 ถึง Lv+1 · เลือกตัวถัดไปที่ได้ EXP ต่อวินาทีมากสุด (เดิน รอเกิดใหม่ ตี) · หลายคน = แย่งกัน คนที่ตัดสินใจก่อนได้ตัวนั้น
 //   เริ่มที่จุดโผล่ประตูหมู่บ้าน · อัปเลเวลตาม EXP_TO_NEXT
 import { MAIN_QUEST_SITES } from "../packages/shared/src/data/main-quests.ts";
-import { MEADOW_CROWD_RESPAWN_MS, MEADOW_CROWD_SITES, meadowSiteDef, meadowStart, type MeadowSite } from "../packages/shared/src/data/meadow-crowd.ts";
+import { MEADOW_CROWD_RESPAWN_MS, MEADOW_PACK_SITES, meadowSiteDef, meadowStart, type MeadowSite } from "../packages/shared/src/data/meadow-crowd.ts";
 import { EXP_TO_NEXT } from "../packages/shared/src/data/progression.ts";
 import { PLAYER } from "../packages/shared/src/data/player.ts";
 
@@ -100,7 +100,8 @@ function run(mons: Mon[], startLv: number, seconds: number, fixedLv: boolean) {
 }
 
 const before = monsters(MAIN_QUEST_SITES);
-const after = monsters([...MAIN_QUEST_SITES, ...MEADOW_CROWD_SITES], MEADOW_CROWD_RESPAWN_MS);
+// (G6.92) ตำแหน่งจริงในกลุ่ม (32 จุดเควสย้ายเข้ากลุ่ม)
+const after = monsters(MEADOW_PACK_SITES, MEADOW_CROWD_RESPAWN_MS);
 const per = (v: number) => Math.round((v / MINUTES) * 60);
 console.log(`ผู้เล่น ${PLAYERS} คน · ช่วงละ ${MINUTES} นาที · ก่อน ${before.length} ตัว เกิดใหม่ 8 วิ · หลัง ${after.length} ตัว เกิดใหม่ ${MEADOW_CROWD_RESPAWN_MS / 1000} วิ`);
 console.log("| Lv | ตัวที่ล่าได้ (Lv±1) ก่อน → หลัง | ตัว/ชม. ก่อน → หลัง | EXP/ชม. ก่อน → หลัง | ของ/ชม. ก่อน → หลัง | เพิ่ม |");
