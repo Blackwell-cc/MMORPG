@@ -300,6 +300,30 @@ test("เกิดใหม่: ของตกอยู่ที่จุดเ
   assert.deepEqual([m.state.x, m.state.y], [site.x, site.y]);
 });
 
+/**
+ * (G18.84 แชมป์ E 25 ธ.ค. 2026) ระยะจากมอนที่เกิดใหม่ถึงเพื่อนและมอนที่ยังมีชีวิตตัวที่ใกล้สุด วัดทันทีที่เกิด
+ * (ในทิกที่เกิด ก่อนตัวอื่นขยับ) · วัดหลัง advance จบไม่ได้: เพื่อนยังเดินต่ออีก 2–3 ทิก (ราว 3 px) จึงต่ำกว่าเกณฑ์ได้
+ * ทั้งที่เกิดถูกกฎ (วัด 3000 รอบ: ตอนเกิดต่ำสุด 60.0 · ตอนจบต่ำกว่า 60 อยู่ 4 รอบ)
+ */
+function watchSpawn(room: any, m: any, mate: any): () => { mate: number; nearest: number } {
+  let seen: { mate: number; nearest: number } | undefined;
+  const update = m.update.bind(m);
+  m.update = (host: unknown, dt: number) => {
+    const was = m.alive;
+    update(host, dt);
+    if (was || !m.alive) return;
+    let nearest = Infinity;
+    for (const o of room.monsterBrains.values()) if (o !== m && o.alive) nearest = Math.min(nearest, dist(o.state, m.state));
+    seen = { mate: dist(m.state, mate.state), nearest };
+  };
+  return () => {
+    assert.ok(seen, "ยังไม่เกิด");
+    const got = seen;
+    seen = undefined;
+    return got;
+  };
+}
+
 test("(G6.92) เกิดใหม่ไม่ทับเพื่อนในกลุ่มที่ยังมีชีวิต · กลับมาที่จุดเดิมเมื่อว่าง · มอนในห้องเดินเล่นไม่เกิน 40", async (t) => {
   assert.equal(spawnClearOf({ x: 0, y: 0 }, [], [], [{ x: RESPAWN_MONSTER_CLEAR, y: 0 }]), true);
   assert.equal(spawnClearOf({ x: 0, y: 0 }, [], [], [{ x: RESPAWN_MONSTER_CLEAR - 1, y: 0 }]), false);
@@ -310,17 +334,23 @@ test("(G6.92) เกิดใหม่ไม่ทับเพื่อนใน
   const [a, b] = pack.members;
   const m = room.monster(`band-${a!.id}`);
   const mate = room.monster(`band-${b!.id}`);
+  const atSpawn = watchSpawn(room, m, mate);
   m.die(room.now);
   // เพื่อนในกลุ่มเดินมายืนทับจุดเกิด
   mate.state.x = m.site.x;
   mate.state.y = m.site.y;
   room.advance(MEADOW_CROWD_RESPAWN_MS + 100);
   assert.equal(m.alive, true);
-  assert.ok(dist(m.state, mate.state) >= RESPAWN_MONSTER_CLEAR, "ไม่ทับเพื่อน");
+  const seen = atSpawn();
+  assert.ok(seen.mate >= RESPAWN_MONSTER_CLEAR, `ไม่ทับเพื่อน (ตอนเกิดห่าง ${seen.mate.toFixed(1)})`);
+  assert.ok(seen.nearest >= RESPAWN_MONSTER_CLEAR, `ไม่ทับมอนตัวไหนในห้อง (ตอนเกิดห่าง ${seen.nearest.toFixed(1)})`);
   assert.ok(dist(m.state, m.site) <= 200, "เกิดข้างกลุ่ม");
+  // (G18.84) ตัวอื่นเดินเล่นสุดระยะก็ยังห่างจุดเกิดไม่น้อยกว่าเกณฑ์: จุดเดิมว่างเสมอเมื่อเพื่อนกลับบ้าน (ข้างล่างไม่สุ่มพัง)
+  for (const [id, o] of room.monsterBrains) if (o !== m) assert.ok(dist(o.site, m.site) - o.def.wanderRadius >= RESPAWN_MONSTER_CLEAR, id);
   mate.state.x = b!.x;
   mate.state.y = b!.y;
   m.die(room.now);
   room.advance(MEADOW_CROWD_RESPAWN_MS + 100);
+  assert.ok(atSpawn().nearest >= RESPAWN_MONSTER_CLEAR);
   assert.deepEqual([m.state.x, m.state.y], [m.site.x, m.site.y], "ว่างแล้วกลับจุดเดิม");
 });
