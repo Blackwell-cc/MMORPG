@@ -56,6 +56,9 @@ const WINDOWS = !args.includes("--no-windows");
 //   วัดการเปิดกระเป๋า (I) และหน้าต่างสกิล (K) ครั้งแรกโดยไม่มีเอฟเฟกต์ต่อสู้ปน · ผลมี surfaces (__upclassSurfaces ก่อน/หลังเปิด) และเลือดตอนเปิด
 const WINDOWS_ONLY = args.includes("--windows-only");
 const SETTLE_MS = Math.max(0, Number(opt("settle", "6000")) || 0);
+// (G18.79 รอบ 2) --shots I,K: ภาพจอ shot-<ปุ่ม>-r<รอบ>.png ตอนเปิดครั้งแรก (รอเพิ่ม 600 ms ให้ผิวแผงขึ้นครบ) · ถ่ายหลังวัดเฟรมแล้ว
+//   แต่หน้าต่างถัดไปช้าตามไปด้วย: ใช้รอบแยกที่ไม่เอาตัวเลขเวลา
+const SHOTS = opt("shots", "").split(",").map((k) => k.trim().toUpperCase()).filter(Boolean);
 /** ลงแต้มตามลำดับ (ค่า = ระดับเป้าหมาย) และสกิลที่วางบนช่องเลข (archer/mage) */
 const LEARN = {
   warrior: [{ "warrior.skill1": 3, "warrior.guard": 1 }, { "warrior.cleave": 1, "warrior.rally": 1, "warrior.guard": 5 }],
@@ -508,6 +511,11 @@ async function oneRun(run) {
         const stats = await windowStats(a, at, to);
         const tr = await endTrace(trace, `${key}-w${pass}-r${run}`, at, stats);
         windows.push({ key, name, pass, ...stats, ...(tr ? { trace: tr } : {}) });
+        if (pass === 1 && SHOTS.includes(key)) {
+          await sleep(600);
+          const { data } = await a.send("Page.captureScreenshot", { format: "png" });
+          fs.writeFileSync(path.join(OUT, `shot-${key}-r${run}.png`), Buffer.from(data, "base64"));
+        }
         await a.press("Escape", 27);
         await sleep(450);
       }
