@@ -365,8 +365,8 @@ export class ArcherArt {
       return;
     }
     const pose = posed();
-    // (G18.93) แสงขาวตอนโดนผ่านแผ่นรอง (filter-plate.ts): กรอบ = BODY_REACH รอบเท้า · ระหว่างร่าย = ทั้งแคนวาส (ภาพในมือเอื้อมไกล)
-    const box = b.cast ? undefined : { left: -BODY_REACH.side, right: BODY_REACH.side, top: -BODY_REACH.up, bottom: BODY_REACH.down };
+    // (G18.93) แสงขาวตอนโดนผ่านแผ่นรอง (filter-plate.ts): กรอบ = BODY_REACH รอบเท้า รวมตอนร่าย (H วัดทุกท่ารวมร่ายแล้วอยู่ในกรอบ: บันทึก G18.92 19:05)
+    const box = { left: -BODY_REACH.side, right: BODY_REACH.side, top: -BODY_REACH.up, bottom: BODY_REACH.down };
     drawFiltered(c, flash, box, (c) => {
     if (b.cast && hasMain(p.rigBits)) {
       if (ms>=free) b.cast.angle=pose.elevation;

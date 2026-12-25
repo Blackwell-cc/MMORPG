@@ -72,7 +72,7 @@ export const plateMode = { on: typeof location === "undefined" || new URLSearchP
 const INHERIT = ["globalAlpha", "fillStyle", "strokeStyle", "lineWidth", "lineCap", "lineJoin", "miterLimit", "lineDashOffset", "font", "textAlign", "textBaseline", "direction", "letterSpacing", "wordSpacing", "fontKerning", "shadowBlur", "shadowColor", "shadowOffsetX", "shadowOffsetY", "imageSmoothingEnabled", "imageSmoothingQuality"] as const;
 
 /** นับไว้ให้เทสต์และหน้าตรวจ: ใช้แผ่นกี่ครั้ง วางแผ่นกี่ครั้ง ชิ้นที่วาดตรงกี่ชิ้น */
-export const plateStats = { uses: 0, flushes: 0, direct: 0, grows: 0 };
+export const plateStats = { uses: 0, flushes: 0, direct: 0, grows: 0, clipFlushes: 0 };
 
 let shared: { canvas: HTMLCanvasElement; ctx: Ctx } | undefined;
 
@@ -159,10 +159,15 @@ export function drawFiltered(ctx: Ctx, filter: string | undefined, box: LocalBox
  */
 export function plateTee(main: Ctx, plate: Ctx, rect: DeviceRect, filter: string): { ctx: Ctx; flush: () => void } {
   let dirty = false;
+  // clip ที่ตัววาดตั้งไว้ยังมีผลไหม (ตาม save/restore) · วางแผ่นตอนมี clip = ขอบนุ่มของ clip ถูกใช้ซ้ำสองชั้น
+  //   (drawImage ลงโลก และ clearRect ของแผ่นเหลือเศษจาง ๆ ที่ขอบ) · นับไว้ใน clipFlushes เพื่อตรวจว่าเกิดจริงไหม
+  let clipped = false;
+  const clips: boolean[] = [];
   const flush = (): void => {
     if (!dirty) return;
     dirty = false;
     plateStats.flushes++;
+    if (clipped) plateStats.clipFlushes++;
     main.save();
     main.setTransform(1, 0, 0, 1, 0, 0);
     main.globalAlpha = 1;
@@ -203,10 +208,18 @@ export function plateTee(main: Ctx, plate: Ctx, rect: DeviceRect, filter: string
         const t = main.getTransform();
         plate.setTransform(t.a, t.b, t.c, t.d, t.e - rect.x, t.f - rect.y);
       };
+    } else if (name === "save" || name === "restore") {
+      fn = (...a) => {
+        if (name === "save") clips.push(clipped);
+        else clipped = clips.pop() ?? false;
+        w[name]!.apply(main, a);
+        return p[name]!.apply(plate, a);
+      };
     } else if (name === "clip") {
       // ชิ้นที่ค้างวาดก่อน clip: วางก่อน ไม่ให้ clip ของโลกตัดชิ้นเหล่านั้น
       fn = (...a) => {
         flush();
+        clipped = true;
         p.clip!.apply(plate, a);
         return w.clip!.apply(main, a);
       };

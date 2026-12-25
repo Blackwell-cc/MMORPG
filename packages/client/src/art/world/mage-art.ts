@@ -188,8 +188,8 @@ export class MageArt {
     ctx.translate(p.x,p.y);
     if (!alive) { ctx.rotate(-side*1.13); ctx.globalAlpha *= .68; }
     const flash = !calm && p.hurt && now-p.hurt.time < .1 ? "brightness(1.45)" : undefined;
-    // (G18.93) แสงขาวตอนโดนผ่านแผ่นรอง (filter-plate.ts): กรอบ = BODY_REACH รอบเท้า · ระหว่างร่าย = ทั้งแคนวาส (ภาพในมือเอื้อมไกล)
-    const box = body.cast ? undefined : { left: -BODY_REACH.side, right: BODY_REACH.side, top: -BODY_REACH.up, bottom: BODY_REACH.down };
+    // (G18.93) แสงขาวตอนโดนผ่านแผ่นรอง (filter-plate.ts): กรอบ = BODY_REACH รอบเท้า รวมตอนร่าย (H วัดทุกท่ารวมร่ายแล้วอยู่ในกรอบ: บันทึก G18.92 19:05)
+    const box = { left: -BODY_REACH.side, right: BODY_REACH.side, top: -BODY_REACH.up, bottom: BODY_REACH.down };
     if (!this.art) {
       const stand = this.stand;
       if (stand?.complete && stand.naturalWidth) drawFiltered(ctx, flash, box, (c) => {
