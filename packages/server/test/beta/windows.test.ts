@@ -68,6 +68,8 @@ test("ช่วงหนึ่งนับเฉพาะรอบ การเ�
   assert.equal(w1.ticks, 42);
   assert.ok(w1.tickMaxMs >= 24, `รอบช้าต้องอยู่ในค่าสูงสุด (${w1.tickMaxMs})`);
   assert.ok(w1.tickP95Ms < 20, `p95 ของ 42 รอบที่ช้าแค่ 1 รอบต้องต่ำ (${w1.tickP95Ms})`);
+  // (G18.70) มัธยฐานไม่เกิน p95 และไม่เอารอบช้ารอบเดียวมานับ
+  assert.ok(w1.tickP50Ms <= w1.tickP95Ms && w1.tickP50Ms < 20, `p50 (${w1.tickP50Ms}) ต้องต่ำและไม่เกิน p95`);
   assert.equal(w1.messages, 3);
   assert.equal(w1.messageErrors, 0);
   assert.ok(w1.cpuPct >= 0);
@@ -85,7 +87,7 @@ test("ช่วงหนึ่งนับเฉพาะรอบ การเ�
   assert.equal(w2.messages, 0);
 
   const w3 = closeWindow(t0 + 3 * WINDOW_MS);
-  assert.deepEqual([w3.ticks, w3.tickAvgMs, w3.tickP95Ms, w3.tickMaxMs, w3.messages, w3.messageAvgMs], [0, 0, 0, 0, 0, 0]);
+  assert.deepEqual([w3.ticks, w3.tickAvgMs, w3.tickP50Ms, w3.tickP95Ms, w3.tickMaxMs, w3.messages, w3.messageAvgMs], [0, 0, 0, 0, 0, 0, 0]);
   assert.deepEqual(
     serverWindows(t0).map((w) => w.end),
     [t0 + WINDOW_MS, t0 + 2 * WINDOW_MS, t0 + 3 * WINDOW_MS],

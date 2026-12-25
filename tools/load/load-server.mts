@@ -96,7 +96,8 @@ if (farmCrowd !== "on" && farmCrowd !== "off") {
   process.exit(2);
 }
 /** (G18.70) --bot-level auto: เลเวลบอทตามแมพเริ่ม (ราวเลเวลล่างสุดของมอนในแมพ ไม่เกินเพดาน) · ไม่มีในตาราง = เพดาน */
-const AUTO_LEVEL: Readonly<Record<string, number>> = { "meadow-01": 1, "hollowwood-01": 12, "forest-stairs-01": 18 };
+// (G18.70 แชมป์ ทีม H 25 ธ.ค.) ถ้ำคริสตัล = แมพป่าแมพเดียวที่มอน (Lv 8–10) อยู่ใต้เพดานเลเวล 20
+const AUTO_LEVEL: Readonly<Record<string, number>> = { "meadow-01": 1, "hollowwood-01": 12, "forest-stairs-01": 18, "crystal-cavern-01": 10 };
 const botLevel = opt("bot-level", "");
 if (botLevel !== "" && botLevel !== "auto" && !(Number.isInteger(Number(botLevel)) && Number(botLevel) >= 1)) {
   console.error("--bot-level ต้องเป็น auto หรือเลเวลเป็นตัวเลข");

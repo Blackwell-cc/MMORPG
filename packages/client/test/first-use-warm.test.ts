@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { register } from "node:module";
-import { firstWarmMode, firstWarmOff, warmClassOf, warmMonsterTypes, WarmQueue, WARM_FRAME_JOBS, WARM_FRAME_MS, type WarmJob } from "../src/logic/first-use-warm.ts";
+import { firstWarmMode, firstWarmOff, warmFrameJobs, warmClassOf, warmMonsterTypes, WarmQueue, WARM_FRAME_JOBS, WARM_FRAME_MS, type WarmJob } from "../src/logic/first-use-warm.ts";
 import { restShare } from "../src/logic/entry-rest.ts";
 import type { WarmStage } from "../src/art/first-use-warm.ts";
 import type { WorldImages } from "../src/art/world/assets.ts";
@@ -35,7 +35,7 @@ class StubImage {
   }
 }
 (globalThis as { Image?: unknown }).Image ??= StubImage;
-const { DROP_SCALE, firstUseJobs, runPlain, splitPass, warmMonsterView, withPlainPass } = await import("../src/art/first-use-warm.ts");
+const { DROP_SCALE, firstUseJobs, runPlain, splitPass, warmMonsterView, withPlainPass, ovalGradientJob, filteredImageJobs, WORLD_IMAGE_FILTERS } = await import("../src/art/first-use-warm.ts");
 const { MAGE_WARM_SPELLS } = await import("../src/art/class-warm.ts");
 
 const src = (p: string): string => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
@@ -99,6 +99,33 @@ test("คิว: ทำทีละชิ้นต่อเฟรม (ค่า�
   assert.equal(q.pending(), 0);
   assert.equal(q.step("f4", clock()), 0);
   assert.equal(restShare(q.items()), 1);
+});
+
+test("(G18.80 รอบ 3) สองชิ้นต่อเฟรมเฉพาะแบบรอบวาดเดียวกัน: ปกติกับปกติ plain กับ plain · alone เฟรมละชิ้น", () => {
+  assert.equal(warmFrameJobs("?mute=1"), 1);
+  assert.equal(warmFrameJobs("?warmjobs=2"), 2);
+  assert.equal(warmFrameJobs("?warmjobs=9"), 1);
+  const ran: string[] = [];
+  const q = new WarmQueue<string>();
+  const mk = (key: string, pass?: "plain" | "alone"): WarmJob<string> => ({ key, ...(pass ? { pass } : {}), run: (f) => ran.push(`${key}@${f}`) });
+  q.add([mk("a"), mk("a:plain", "plain"), mk("b"), mk("b:plain", "plain"), mk("c"), mk("c:plain", "plain"), mk("j", "alone"), mk("k", "alone")]);
+  const step = (f: string) => q.step(f, clock(), 100, 2);
+  for (const f of ["f1", "f2", "f3", "f4", "f5", "f6"]) step(f);
+  assert.deepEqual(ran, ["a@f1", "b@f1", "a:plain@f2", "b:plain@f2", "c@f3", "c:plain@f4", "j@f5", "k@f6"]);
+});
+
+test("(G18.80 รอบ 3) งาน plain ชิ้นที่สองในเฟรมเดียวกันไม่ล้างแคนวาสซ้ำ (ล้างซ้ำ = ทิ้งชิ้นแรก)", () => {
+  const calls: string[] = [];
+  const ctx = { canvas: { width: 10, height: 10 }, save() {}, restore() {}, setTransform() {}, clearRect: () => calls.push("clear") };
+  const st = { ctx: ctx as unknown as CanvasRenderingContext2D, now: 1 };
+  runPlain(st, { key: "a", run: () => calls.push("a") });
+  runPlain(st, { key: "b", run: () => calls.push("b") });
+  assert.deepEqual(calls, ["clear", "a", "b"]);
+  runPlain({ ctx: st.ctx, now: 2 }, { key: "c", run: () => calls.push("c") });
+  assert.deepEqual(calls.slice(3), ["clear", "c"], "เฟรมใหม่ (stage ใหม่) ล้างใหม่");
+  const pairs = withPlainPass([{ key: "x", run: () => {} }]);
+  assert.deepEqual(pairs.map((j) => j.pass), [undefined, "plain"]);
+  assert.deepEqual(withPlainPass([{ key: "x", run: () => {} }], "joined").map((j) => j.pass), ["alone"]);
 });
 
 test("คิว: งบเวลาหมดหยุดในเฟรมนั้น (ทำอย่างน้อย 1 ชิ้นเสมอ)", () => {
@@ -178,7 +205,7 @@ test("แผน Warrior ในทุ่งแรก: สกิลครบ 5 ป
   setNoviceParts(Object.fromEntries(NOVICE_PARTS.map((name) => [name, images[name as keyof WorldImages]])));
   const jobs = firstUseJobs({ img: images, cls: "warrior", monsterTypes: [...FIELD_MONSTER_TYPE_IDS, "nope.unknown"], calm: false });
   const k = keys(jobs);
-  for (const want of ["skill:rig-bash", "skill:rig-thrust", "skill:rig-cleave", "skill:rig-rally", "skill:rig-ward", "skill:rig-roll", "fx:sparks", "fx:numbers", "fx:hurt", "fx:levelup", "fx:drops", "fx:slam"]) {
+  for (const want of ["skill:rig-hurt", "skill:rig-bash", "skill:rig-thrust", "skill:rig-cleave", "skill:rig-rally", "skill:rig-ward", "skill:rig-roll", "fx:sparks", "fx:numbers", "fx:hurt", "fx:levelup", "fx:drops", "fx:slam"]) {
     assert.ok(k.includes(want), want);
   }
   for (const t of FIELD_MONSTER_TYPE_IDS) {
@@ -193,7 +220,7 @@ test("แผน Warrior ในทุ่งแรก: สกิลครบ 5 ป
 test("Novice ไม่มีสกิล Warrior · เมืองไม่มีมอน = ไม่มีวงเตือน", () => {
   const novice = keys(firstUseJobs({ img: fakeImages(), cls: "novice", monsterTypes: [], calm: false }));
   // (G5.85) มือใหม่มีแสงสกิลของตัวเอง ไม่ใช้วงเวทและคลื่นไฟของดาบกวาดแล้ว
-  for (const want of ["skill:rig-swing", "skill:rig-roll", "skill:novice-slash", "skill:novice-push", "skill:novice-breath"]) assert.ok(novice.includes(want), want);
+  for (const want of ["skill:rig-hurt", "skill:rig-swing", "skill:rig-roll", "skill:novice-slash", "skill:novice-push", "skill:novice-breath"]) assert.ok(novice.includes(want), want);
   assert.ok(!novice.includes("skill:rig-cast") && !novice.includes("skill:rig-sweep"));
   const warrior = keys(firstUseJobs({ img: fakeImages(), cls: "warrior", monsterTypes: [], calm: false }));
   assert.ok(warrior.includes("skill:rig-sweep") && !warrior.some((k) => k.startsWith("skill:novice-")), "Warrior เตรียมแสงของตัวเอง");
@@ -310,7 +337,8 @@ test("ต่อเข้าเกม: ตัวเตรียมสร้าง
   assert.match(src("art/world/world.ts"), /export const DROP_ART_SCALE = 0\.8;/);
   assert.equal(DROP_SCALE, 0.8);
   const index = src("art/index.ts");
-  assert.ok(index.indexOf("createArtWorld(scene)") < index.indexOf("createFirstUseWarm(scene)"), "postrender ของเราต่อจากโลก");
+  assert.ok(index.indexOf("createArtWorld(scene)") < index.indexOf("createFirstUseWarm(scene, hud)"), "postrender ของเราต่อจากโลก");
+  assert.ok(index.indexOf("createArtHud(scene)") < index.indexOf("createFirstUseWarm(scene, hud)"), "(G18.82) HUD สร้างก่อน");
   const scene = src("scenes/FieldScene.ts");
   assert.match(scene, /this\.firstUse = r\.warm;/);
   assert.match(scene, /if \(!viewReady\) return 0;[\s\S]*?const jobId = me\?\.archerTrial \? "archer" : me\?\.mageTrial \? "mage" : this\.growthJob;\s*this\.firstUse\?\.plan\(\{ jobId, monsterTypes: this\.mapMonsterTypes\(\) \}\);\s*return restShare\([^;]*this\.world\.mapRestItems\?\.\(\), this\.firstUse\?\.items\(\)\);/);
@@ -438,6 +466,18 @@ test("ตัวขับเตรียมทุกงานที่วาง�
   assert.ok(keys.includes("archer:pierce") && keys.includes("archer:pierce-mid") && keys.includes("archer:pierce-near"));
   assert.ok(!keys.some((k) => k.endsWith(":plain")), "joined ไม่มีคู่แยก");
   for (const cls of ["archer", "warrior", "mage", "novice", undefined] as const) assert.ok(firstUseJobs({ img: fakeImages(), cls, monsterTypes: [], calm: false }).some((j) => j.key === "align:fills"), `สี่เหลี่ยมพอดีพิกเซล: ${cls}`);
+  // (G18.80 รอบ 3) brand: วงรีไล่สีหลายสีจาง · Y: ภาพพอดีพิกเซลผ่าน filter สี (รอบวาด x1 และ x4)
+  for (const cls of ["archer", "warrior", "mage", "novice", undefined] as const) {
+    const ks = firstUseJobs({ img: fakeImages(), cls, monsterTypes: [], calm: false }).map((j) => j.key);
+    for (const k of ["align:ovals", "align:filters", "align:filters-msaa"]) assert.ok(ks.includes(k), `${String(cls)} ${k}`);
+  }
+  for (const f of ["brightness(1.56)", "grayscale(1)", "brightness(0) invert(1)"]) assert.ok((WORLD_IMAGE_FILTERS as readonly string[]).includes(f), f);
+  for (const j of [ovalGradientJob(), ...filteredImageJobs()]) {
+    const c = fakeCtx();
+    j.run({ ctx: c.ctx, now: 1 });
+    assert.equal(c.ctx.globalAlpha, 1, `${j.key} คืนค่าความจาง`);
+    if (j.key === "align:ovals") assert.ok(c.calls.length > 10, j.key); // ภาพผ่าน filter ต้องมี document (ไม่มีใน node: ข้าม ไม่พัง)
+  }
   const archer = withPlainPass(firstUseJobs({ img: fakeImages(), cls: "archer", monsterTypes: ["slime.leaf"], calm: false })).map((j) => j.key);
   assert.ok(archer.includes("archer:pierce") && archer.includes("archer:pierce:plain"));
   for (const k of ["archer:pierce-mid", "archer:pierce-near"]) assert.ok(archer.includes(k) && archer.includes(`${k}:plain`), k);

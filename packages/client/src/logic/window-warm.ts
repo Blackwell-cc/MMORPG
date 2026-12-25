@@ -1,0 +1,133 @@
+// (G18.82 แชมป์ · 25 ธ.ค. 2026) เปิดกระเป๋า (I) และหน้าต่างสกิล (K) ครั้งแรกค้าง 90–190 ms:
+// การ์ดจอสร้าง pipeline ให้ CSS ของหน้าต่างตอนวาดครั้งแรก (แบบเดียวกับ G18.80 · trace ของ E: D:/upclass-tmp/E/g1879/)
+// ที่นี่: ใต้จอโหลดแรกที่ทึบอยู่ เปิดหน้าต่างจริงไว้ไม่กี่เฟรมแล้วปิด (กดปุ่มเมนูเดียวกับผู้เล่น) · ลำดับขั้นอย่างเดียว ไม่แตะ DOM
+//   - ทำครั้งเดียวต่อหน้า เฉพาะจอโหลดแรก (บทสอนนับว่ากระเป๋าเปิดอยู่ตลอดช่วงนั้น: เปิดปิดไม่ทำให้บทสอนเดิน)
+//   - รอภาพของหน้าต่างมาครบก่อน (หน้าต่างที่ไม่มีภาพได้ pipeline ไม่ครบ) · รอนานเกินไม่รอ
+//   - ปิดด้วยปุ่มเดิมเฉพาะเมื่อหน้าต่างเปิดอยู่จริง (กดซ้ำตอนไม่ได้เปิด = เปิดค้าง) · จอโหลดหายกลางทาง = ปิดคืนทันที
+//   - Mage: หน้าต่างสกิลของ Mage อยู่นอก HUD (ตรวจว่าเปิดอยู่ไม่ได้) จึงเตรียมเฉพาะกระเป๋า
+import type { RestItems } from "./entry-rest.ts";
+
+export type WindowWarmAction = "bag" | "skills";
+/** ?winwarm=0 ปิด (วัดเทียบ) · ค่าเริ่ม under = เปิดใต้จอโหลด · thin = จอโหลดโปร่ง 0.1% ระหว่างนั้น (Chrome ไม่ข้ามของที่จอทึบบัง) */
+export type WindowWarmMode = "off" | "under" | "thin";
+export function windowWarmMode(search: string): WindowWarmMode {
+  const v = new URLSearchParams(search).get("winwarm");
+  return v === "0" ? "off" : v === "thin" ? "thin" : "under";
+}
+
+/** เฟรมที่เปิดค้างต่อหน้าต่าง (ให้ Chrome วาดและส่งขึ้นจอจริงก่อนปิด) */
+export const WINDOW_HOLD_FRAMES = 6;
+/** เฟรมที่รอภาพหน้าต่าง/หน้าต่างอื่นปิด ก่อนเลิกรอ (ราว 4 วินาทีที่ 60 fps) */
+export const WINDOW_WAIT_FRAMES = 240;
+
+export interface WindowWarmDeps {
+  /** กดปุ่มเมนูเดียวกับผู้เล่น (สลับเปิด/ปิด) */
+  press(action: WindowWarmAction): void;
+  /** มีหน้าต่างของ HUD เปิดอยู่ไหม */
+  anyOpen(): boolean;
+  /** ภาพของหน้าต่างมาครบแล้ว */
+  picturesReady(): boolean;
+  /** จอโหลดโปร่งนิดหนึ่ง (โหมด thin) · on = ระหว่างเปิดหน้าต่าง */
+  thin?(on: boolean): void;
+  /** เงียบเสียงเปิด/ปิดหน้าต่าง (เรียกก่อนกดทุกครั้ง: ผู้เล่นไม่ได้กด) */
+  hush?(): void;
+}
+
+export interface WindowWarmLog {
+  action: WindowWarmAction;
+  /** เฟรมที่รอก่อนเปิด */
+  waited: number;
+  /** เปิดจริงไหม (กดแล้วหน้าต่างไม่ขึ้น = false) */
+  opened: boolean;
+}
+
+type State = { kind: "wait"; frames: number } | { kind: "open"; frames: number; opened: boolean; waited: number } | { kind: "done" };
+
+export class WindowWarm {
+  private steps: WindowWarmAction[] | undefined;
+  private cls: string | undefined;
+  private state: State = { kind: "wait", frames: 0 };
+  private planned = false;
+  /** เคยเห็นจอโหลดพร้อมแล้ว: จอนั้นหายเมื่อไร = จบ (ไม่ทำตอนเปลี่ยนแมพที่บทสอนนับกระเป๋าจริง) */
+  private wasActive = false;
+  readonly log: WindowWarmLog[] = [];
+  /** จบเพราะจอโหลดหาย/รอนานเกิน (ไว้ดูตอนพัฒนา) */
+  stopped: "" | "cover" | "timeout" = "";
+
+  constructor(private readonly deps: WindowWarmDeps, private readonly mode: WindowWarmMode = "under") {
+    if (mode === "off") this.state = { kind: "done" };
+  }
+
+  /** อาชีพของเรา (เรียกซ้ำได้ ใช้ค่าล่าสุดก่อนเปิดหน้าต่างแรก) · อาชีพยังไม่รู้หรือ Mage = เฉพาะกระเป๋า */
+  plan(cls: string | undefined): void {
+    if (this.state.kind === "done") return;
+    this.planned = true;
+    if (cls) this.cls = cls;
+  }
+
+  /** ขั้นตอนตอนนี้ (ไว้ตรวจใน e2e) */
+  get phase(): { kind: State["kind"]; action: WindowWarmAction | undefined } {
+    return { kind: this.state.kind, action: this.state.kind === "done" ? undefined : this.steps?.[0] };
+  }
+
+  get done(): boolean {
+    return this.state.kind === "done";
+  }
+
+  /** จอโหลดนับเป็นงานหนึ่งชิ้น (วางแผนแล้วเท่านั้น) */
+  items(): RestItems {
+    if (this.mode === "off" || !this.planned) return { done: 0, total: 0 };
+    return { done: this.done ? 1 : 0, total: 1 };
+  }
+
+  /** เรียกทุกเฟรม · active = จอโหลดแรกยังบังอยู่และของในจอครบ */
+  frame(active: boolean): void {
+    const s = this.state;
+    if (s.kind === "done") return;
+    if (!active) {
+      // จอโหลดแรกหายกลางทาง: คืนหน้าต่างที่เราเปิด แล้วเลิก (ทำแค่จอโหลดแรก)
+      if (s.kind === "open") this.close(s);
+      if (this.wasActive) this.finish("cover");
+      return;
+    }
+    this.wasActive = true;
+    if (!this.planned) return;
+    this.steps ??= this.cls && this.cls !== "mage" ? ["bag", "skills"] : ["bag"];
+    const action = this.steps[0];
+    if (!action) return this.finish("");
+    if (s.kind === "wait") {
+      if (!this.deps.picturesReady() || this.deps.anyOpen()) {
+        s.frames++;
+        if (s.frames > WINDOW_WAIT_FRAMES) this.finish("timeout");
+        return;
+      }
+      this.deps.thin?.(this.mode === "thin");
+      this.deps.hush?.();
+      this.deps.press(action);
+      this.state = { kind: "open", frames: 0, opened: this.deps.anyOpen(), waited: s.frames };
+      return;
+    }
+    s.frames++;
+    if (s.frames < WINDOW_HOLD_FRAMES) return;
+    this.close(s);
+    this.log.push({ action, waited: s.waited, opened: s.opened });
+    this.steps?.shift();
+    this.state = { kind: "wait", frames: 0 };
+    if (!this.steps?.length) this.finish("");
+  }
+
+  private close(s: { opened: boolean }): void {
+    const action = this.steps?.[0];
+    if (action && s.opened && this.deps.anyOpen()) {
+      this.deps.hush?.();
+      this.deps.press(action);
+    }
+    this.deps.thin?.(false);
+  }
+
+  private finish(why: "" | "cover" | "timeout"): void {
+    this.stopped = why;
+    this.state = { kind: "done" };
+    this.deps.thin?.(false);
+  }
+}
