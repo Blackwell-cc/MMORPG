@@ -142,3 +142,17 @@ export function warmMonsterTypes(typeIds: Iterable<string | undefined>): string[
 export function firstWarmOff(search: string): boolean {
   return new URLSearchParams(search).get("firstwarm") === "0";
 }
+
+/**
+ * (G18.80) วิธีวาดงานเตรียมแต่ละชิ้น (ไว้วัดเวลาจอโหลดเทียบกันในโค้ดชุดเดียว)
+ * - pairs (ค่าเริ่ม): สองเฟรมต่องาน (งานเดิม แล้วคู่ :plain) แบบ 08c85015 · ครบที่สุด
+ * - joined (?firstwarm=joined): เฟรมเดียวต่องาน วาดแบบรอบวาดแรก ตัดรอบวาด แล้ววาดแบบเดิม · จอโหลดสั้นกว่าราว 0.5 วินาที
+ *   แต่ (วัด 25 ธ.ค.) Archer ขาด 18 แบบที่การ์ดจอใช้ในเกม: Chrome เลือก MSAA ต่อรอบวาดตามของในรอบนั้น
+ *   เฟรมที่ตัดรอบด้วยจุด blur จึงได้แบบไม่มี MSAA (D16 x1) แทนแบบ x4 ที่เกมใช้
+ * - single (?firstwarm=single): แบบเดิมก่อน G18.80 (งานเดิมอย่างเดียว)
+ */
+export type WarmMode = "joined" | "pairs" | "single";
+export function firstWarmMode(search: string): WarmMode {
+  const v = new URLSearchParams(search).get("firstwarm");
+  return v === "joined" || v === "single" ? v : "pairs";
+}

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { register } from "node:module";
-import { firstWarmOff, warmClassOf, warmMonsterTypes, WarmQueue, WARM_FRAME_JOBS, WARM_FRAME_MS, type WarmJob } from "../src/logic/first-use-warm.ts";
+import { firstWarmMode, firstWarmOff, warmClassOf, warmMonsterTypes, WarmQueue, WARM_FRAME_JOBS, WARM_FRAME_MS, type WarmJob } from "../src/logic/first-use-warm.ts";
 import { restShare } from "../src/logic/entry-rest.ts";
 import type { WarmStage } from "../src/art/first-use-warm.ts";
 import type { WorldImages } from "../src/art/world/assets.ts";
@@ -35,7 +35,7 @@ class StubImage {
   }
 }
 (globalThis as { Image?: unknown }).Image ??= StubImage;
-const { DROP_SCALE, firstUseJobs, runPlain, warmMonsterView, withPlainPass } = await import("../src/art/first-use-warm.ts");
+const { DROP_SCALE, firstUseJobs, runPlain, splitPass, warmMonsterView, withPlainPass } = await import("../src/art/first-use-warm.ts");
 const { MAGE_WARM_SPELLS } = await import("../src/art/class-warm.ts");
 
 const src = (p: string): string => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
@@ -352,10 +352,10 @@ test("ภาพ Archer/Mage ใช้ร่วมทุกตัววาดใ�
   assert.match(src("art/world/mage-art.ts"), /scholarLoad \?\?= loadScholar\(\)\.catch\(/);
 });
 // (G18.80) ศรผ่าแนวครั้งแรกค้างเพราะของที่เตรียมลงรอบวาดแบบ msaa load ส่วนเกมวาดในรอบวาดแรกของเฟรม
-test("ทุกงานมีคู่ :plain ต่อท้ายทันที: ล้างแคนวาสก่อน filter และเงาไม่มีผลเฉพาะตอนวาดคู่นี้", () => {
+test("(pairs) ทุกงานมีคู่ :plain ต่อท้ายทันที: ล้างแคนวาสก่อน filter และเงาไม่มีผลเฉพาะตอนวาดคู่นี้", () => {
   const ran: string[] = [];
   const ready = () => true;
-  const jobs = withPlainPass([{ key: "a", ready, run: () => ran.push("a") }, { key: "b", run: () => ran.push("b") }]);
+  const jobs = withPlainPass([{ key: "a", ready, run: () => ran.push("a") }, { key: "b", run: () => ran.push("b") }], "pairs");
   assert.deepEqual(jobs.map((j) => j.key), ["a", "a:plain", "b", "b:plain"]);
   assert.equal(jobs[1]!.ready, ready, "คู่พร้อมเมื่องานเดิมพร้อม");
   assert.equal(jobs[3]!.ready, undefined);
@@ -394,8 +394,50 @@ test("ทุกงานมีคู่ :plain ต่อท้ายทันท
   assert.equal(after.filter, "blur(1px)", "งานพังก็คืน ctx");
 });
 
-test("ตัวขับใส่คู่ :plain ให้ทุกงานที่วางแผน (ศร Archer อยู่ในนั้น)", () => {
-  assert.match(src("art/first-use-warm.ts"), /queue\.add\(withPlainPass\(firstUseJobs\(/);
+test("(joined) งานเดียวต่อเฟรมเท่าเดิม: วาดแบบรอบแรก ตัดรอบวาด แล้ววาดแบบเดิม · single = แบบเดิม", () => {
+  assert.equal(firstWarmMode("?mute=1"), "pairs", "ค่าเริ่มครบที่สุด");
+  assert.equal(firstWarmMode("?firstwarm=joined"), "joined");
+  assert.equal(firstWarmMode("?firstwarm=single&mute=1"), "single");
+  assert.equal(firstWarmMode("?firstwarm=0"), "pairs", "ปิดเตรียมใช้ firstWarmOff");
+  class FakeCtx {
+    calls: string[] = [];
+    canvas = { width: 640, height: 360 };
+    #filter = "none";
+    globalAlpha = 1;
+    globalCompositeOperation = "source-over";
+    fillStyle = "#000";
+    get filter() { return this.#filter; }
+    set filter(v: string) { this.#filter = v; this.calls.push(`filter=${v}`); }
+    save() { this.calls.push("save"); }
+    restore() { this.calls.push("restore"); this.#filter = "none"; }
+    setTransform() {}
+    clearRect() { this.calls.push("clear"); }
+    fillRect() { this.calls.push(`fillRect:${this.#filter}`); }
+  }
+  const c = new FakeCtx();
+  const order: string[] = [];
+  const ready = () => true;
+  const jobs = withPlainPass([{ key: "a", ready, run: (st) => { order.push(`a:${st.ctx.filter}`); st.ctx.filter = "drop-shadow(0 0 4px red)"; } }, { key: "b", run: () => order.push("b") }], "joined");
+  assert.deepEqual(jobs.map((j) => j.key), ["a", "b"], "จำนวนงานเท่าเดิม (จอโหลดไม่ยาวขึ้นตามจำนวนเฟรม)");
+  assert.equal(jobs[0]!.ready, ready);
+  jobs[0]!.run({ ctx: c as unknown as CanvasRenderingContext2D, now: 1 });
+  assert.deepEqual(order, ["a:none", "a:none"], "วาดสองแบบ: แบบรอบแรก (filter ไม่มีผล) แล้วแบบเดิม");
+  assert.deepEqual(c.calls.filter((k) => k === "clear" || k.startsWith("fillRect")), ["clear", "fillRect:blur(1px)"], "ล้างก่อน แล้วตัดรอบด้วยจุด blur ก่อนแบบเดิม");
+  assert.equal(c.filter, "drop-shadow(0 0 4px red)", "แบบเดิมตั้ง filter ได้ตามจริง");
+  const split = new FakeCtx();
+  splitPass(split as unknown as CanvasRenderingContext2D);
+  assert.deepEqual([split.calls[0], split.calls.at(-1), split.filter, split.globalAlpha], ["save", "restore", "none", 1], "จุดตัดรอบไม่ทิ้ง filter ไว้");
+  const plain = [{ key: "x", run: () => {} }];
+  assert.deepEqual(withPlainPass(plain, "single").map((j) => j.key), ["x"]);
+  assert.notEqual(withPlainPass(plain, "single")[0]!.run, undefined);
+});
+
+test("ตัวขับเตรียมทุกงานที่วางแผนตามโหมด (ศร Archer อยู่ในนั้น)", () => {
+  assert.match(src("art/first-use-warm.ts"), /queue\.add\(withPlainPass\(firstUseJobs\([^\n]*\), mode\)\)/);
+  const keys = withPlainPass(firstUseJobs({ img: fakeImages(), cls: "archer", monsterTypes: ["slime.leaf"], calm: false }), "joined").map((j) => j.key);
+  assert.ok(keys.includes("archer:pierce") && keys.includes("archer:pierce-mid") && keys.includes("archer:pierce-near"));
+  assert.ok(!keys.some((k) => k.endsWith(":plain")), "joined ไม่มีคู่แยก");
+  for (const cls of ["archer", "warrior", "mage", "novice", undefined] as const) assert.ok(firstUseJobs({ img: fakeImages(), cls, monsterTypes: [], calm: false }).some((j) => j.key === "align:fills"), `สี่เหลี่ยมพอดีพิกเซล: ${cls}`);
   const archer = withPlainPass(firstUseJobs({ img: fakeImages(), cls: "archer", monsterTypes: ["slime.leaf"], calm: false })).map((j) => j.key);
   assert.ok(archer.includes("archer:pierce") && archer.includes("archer:pierce:plain"));
   for (const k of ["archer:pierce-mid", "archer:pierce-near"]) assert.ok(archer.includes(k) && archer.includes(`${k}:plain`), k);

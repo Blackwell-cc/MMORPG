@@ -14,7 +14,7 @@
 import type Phaser from "phaser";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import type { FirstUseWarmer } from "../view/renderer.ts";
-import { firstWarmOff, warmClassOf, warmMonsterTypes, WarmQueue, type WarmClass, type WarmJob } from "../logic/first-use-warm.ts";
+import { firstWarmMode, firstWarmOff, warmClassOf, warmMonsterTypes, WarmQueue, type WarmClass, type WarmJob, type WarmMode } from "../logic/first-use-warm.ts";
 import { worldImages, type WorldImages } from "./world/assets.ts";
 import { ellipse, makeLootPainters, paintAscension, paintNumbers, paintSlamImpact, paintSlamWarning, paintSparks, paintWarriorHurt, SKY_START } from "./world/codex/painters.js";
 import { DropGlowPainter, type DropTier } from "./world/drop-glow.ts";
@@ -54,7 +54,73 @@ export function firstUseJobs(plan: FirstUsePlan): WarmJob<WarmStage>[] {
   const types = warmMonsterTypes(plan.monsterTypes).filter((t) => MONSTER_TYPES[t]);
   const jobs: WarmJob<WarmStage>[] = [...classJobs(img, cls, calm, types[0] ?? "slime.leaf"), ...combatJobs(img, calm, types.length > 0)];
   for (const t of types) jobs.push(...monsterJobs(img, t, calm));
+  jobs.push(alignedFillJob());
   return jobs;
+}
+
+/**
+ * (G18.80 รอบ 2) สี่เหลี่ยมที่ตกพอดีพิกเซล: Chrome วาดแบบไม่ลบขอบ (CoverBounds NonAAFill) คนละ shader กับสี่เหลี่ยมทั่วไป
+ * แสงกลม (halo = fillRect ไล่สีวงกลม) ของสกิลจะตกพอดีพิกเซลหรือไม่ขึ้นกับตำแหน่งตัวละครบนจอ เช่น B ค้าง 107 ms
+ * ในรอบหนึ่งแต่อีกรอบไม่ค้าง · ไล่สีวงกลม/เส้นตรง 2–5 สี ทึบและจาง ผสมปกติและ lighter ภาพ ภาพที่มี filter และตัวอักษรไล่สี
+ */
+export function alignedFillJob(): WarmJob<WarmStage> {
+  return job("align:fills", (st) => {
+    const c = st.ctx;
+    const doc = typeof document !== "undefined" ? document : undefined;
+    const pic = doc?.createElement("canvas");
+    if (pic) {
+      pic.width = pic.height = 8;
+      const p = pic.getContext("2d");
+      if (p) { p.fillStyle = "#8cf"; p.fillRect(0, 0, 8, 8); }
+    }
+    const stops = (g: CanvasGradient, n: number) => {
+      for (let i = 0; i < n; i++) g.addColorStop(i / (n - 1), i % 2 ? "#ffcc6680" : "#66ccff00");
+      return g;
+    };
+    for (const [k, x0] of [[1, 0], [2, 0]] as const) {
+      c.setTransform(k, 0, 0, k, x0, 0);
+      let x = 4;
+      for (const n of [2, 3, 5]) {
+        for (const kind of ["radial", "linear"] as const) {
+          const g = kind === "radial" ? c.createRadialGradient(x + 8, 24, 0, x + 8, 24, 8) : c.createLinearGradient(x, 16, x + 16, 32);
+          c.fillStyle = stops(g, n);
+          for (const alpha of [1, 0.5]) {
+            for (const op of ["source-over", "lighter"] as const) {
+              c.globalAlpha = alpha;
+              c.globalCompositeOperation = op;
+              c.fillRect(x, 16, 16, 16);
+            }
+          }
+          x += 20;
+        }
+      }
+      if (pic) {
+        for (const filter of ["none", "brightness(1.5)"]) {
+          for (const alpha of [1, 0.5]) {
+            c.filter = filter;
+            c.globalAlpha = alpha;
+            c.globalCompositeOperation = "source-over";
+            c.drawImage(pic, x, 16);
+            x += 10;
+          }
+        }
+        c.filter = "none";
+      }
+      // ตัวเลขดาเมจไล่สี (trace volley: BitmapText + LinearGradient4 ทึบและจาง)
+      for (const px of [12, 22]) {
+        c.font = `bold ${px}px sans-serif`;
+        const g = c.createLinearGradient(0, 40 - px, 0, 40);
+        g.addColorStop(0, "#fff6c8");
+        g.addColorStop(1, "#ff9a3c");
+        c.fillStyle = g;
+        for (const alpha of [1, 0.5]) {
+          c.globalAlpha = alpha;
+          c.fillText("128", x, 40);
+          x += px * 2;
+        }
+      }
+    }
+  });
 }
 
 /** วาดใน save/restore ของตัวเอง: สถานะ ctx ของงานหนึ่งไม่ค้างไปงานถัดไป */
@@ -266,7 +332,8 @@ function monsterJobs(img: WorldImages | undefined, typeId: string, calm: boolean
 //   เพราะในงานเดียวกันมีภาพที่ใช้ filter หรือเงา (Chrome ตัดรอบวาดตรงนั้น) และวาดต่อจากโลกที่ตัดรอบไปแล้ว
 //   Chrome (Skia Graphite + Dawn) แยกงานวาดสองแบบนี้ คอมไพล์แยกกัน ของที่เตรียมไว้จึงใช้ไม่ได้
 // ที่นี่: ทุกงานมีคู่ ":plain" ล้างทั้งแคนวาสก่อน (รอบวาดใหม่ เหมือนต้นเฟรมของโลก) และปิด filter/เงาเฉพาะตอนวาดคู่นี้
-//   ของทุกชิ้นจึงลงรอบวาดแรกครบ · งานเดิมยังวาดตามเดิม (ได้แบบ msaa load ที่เกมใช้หลังภาพมี filter)
+//   ของทุกชิ้นจึงลงรอบวาดแรกครบ · งานเดิมยังวาดตามเดิม (ได้แบบ msaa load ที่เกมใช้หลังภาพมีชั้นแยก)
+//   (รอบ 2) ลองรวมสองแบบในเฟรมเดียว (?firstwarm=joined) จอโหลดสั้นลงราว 0.5 วินาที แต่ Archer ขาดบางแบบ: ค่าเริ่มยังเป็นคู่
 //   ล้างแคนวาสได้: จอโหลดทึบบังอยู่ และโลกวาดใหม่ทั้งจอทุกเฟรม · วาดแบบไม่มี filter ไม่ได้ไปถึงผู้เล่น
 
 /** ค่าที่ทำให้ Chrome ตัดรอบวาด (วาดลงชั้นแยกแล้ววางกลับ) · คู่ :plain ให้ค่าว่างแทนชั่วคราว */
@@ -288,9 +355,36 @@ export function runPlain(st: WarmStage, job: WarmJob<WarmStage>): void {
   }
 }
 
-/** งานเดิม ตามด้วยคู่ ":plain" ของมันทันที (ของพร้อมพร้อมกัน ลำดับความสำคัญเดิม) */
-export function withPlainPass(jobs: readonly WarmJob<WarmStage>[]): WarmJob<WarmStage>[] {
-  return jobs.flatMap((j) => [j, { key: `${j.key}:plain`, ...(j.ready ? { ready: j.ready } : {}), run: (st: WarmStage) => runPlain(st, j) }]);
+/**
+ * ตัดรอบวาดของแคนวาส: วาดจุดเดียวด้วย blur (Chrome วาดลงชั้นแยกแล้ววางกลับ) งานที่วาดต่อจากนี้ได้แบบ msaa load
+ * (filter สี เช่น brightness ไม่ตัด: Chrome ใส่ในสีของการวาดนั้นเลย จึงใช้ blur) · จอโหลดบังอยู่ จุดนี้ไม่มีใครเห็น
+ */
+export function splitPass(c: CanvasRenderingContext2D): void {
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalAlpha = 1;
+  c.globalCompositeOperation = "source-over";
+  c.filter = "blur(1px)";
+  c.fillStyle = "#fff";
+  c.fillRect(0, 0, 2, 2);
+  c.restore();
+}
+
+/**
+ * pairs (ค่าเริ่ม) = งานเดิมตามด้วยคู่ ":plain" ทันที (ของพร้อมพร้อมกัน ลำดับความสำคัญเดิม)
+ * joined = สองแบบในเฟรมเดียว: รอบวาดแรก (runPlain) → ตัดรอบ (splitPass) → แบบเดิม (ไว้วัดเทียบ) · single = แบบเดิม
+ */
+export function withPlainPass(jobs: readonly WarmJob<WarmStage>[], mode: WarmMode = "pairs"): WarmJob<WarmStage>[] {
+  if (mode === "single") return [...jobs];
+  if (mode === "pairs") return jobs.flatMap((j) => [j, { key: `${j.key}:plain`, ...(j.ready ? { ready: j.ready } : {}), run: (st: WarmStage) => runPlain(st, j) }]);
+  return jobs.map((j) => ({
+    ...j,
+    run: (st: WarmStage) => {
+      runPlain(st, j);
+      splitPass(st.ctx);
+      j.run(st);
+    },
+  }));
 }
 
 // ---------- ตัวขับใต้จอโหลด ----------
@@ -305,10 +399,11 @@ const POST_RENDER = "postrender";
  */
 export function createFirstUseWarm(scene: Phaser.Scene): FirstUseWarmer {
   const off = typeof location !== "undefined" && firstWarmOff(location.search);
+  const mode = typeof location !== "undefined" ? firstWarmMode(location.search) : "pairs";
   const queue = new WarmQueue<WarmStage>();
   let active = false;
   let img: WorldImages | undefined;
-  if (import.meta.env?.DEV) Object.assign(globalThis, { __upclassFirstUse: { stat: queue.stat, items: () => queue.items(), off } });
+  if (import.meta.env?.DEV) Object.assign(globalThis, { __upclassFirstUse: { stat: queue.stat, items: () => queue.items(), off, mode } });
   const worldCanvas = (): HTMLCanvasElement | null => {
     const host = scene.game.canvas?.parentElement ?? document;
     return host.querySelector<HTMLCanvasElement>("canvas.art-world");
@@ -347,7 +442,7 @@ export function createFirstUseWarm(scene: Phaser.Scene): FirstUseWarmer {
       for (const t of newTypes) seenTypes.add(t);
       try {
         img ??= worldImages(scene);
-        queue.add(withPlainPass(firstUseJobs({ img, cls: newClass ? cls : undefined, monsterTypes: newTypes, calm: REDUCED?.matches ?? false })));
+        queue.add(withPlainPass(firstUseJobs({ img, cls: newClass ? cls : undefined, monsterTypes: newTypes, calm: REDUCED?.matches ?? false }), mode));
       } catch (err) {
         // เตรียมไม่ได้ = เล่นแบบเดิม (จ่ายตอนใช้ครั้งแรก) ไม่ทำให้เกมพัง
         console.warn("[first-use-warm] วางแผนไม่ได้", err);
