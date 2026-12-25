@@ -3,6 +3,7 @@
 // หน้าสร้างตัวละครดาวน์โหลดเป็นไบต์เข้าแคชของเบราว์เซอร์ระหว่างผู้เล่นตั้งชื่อ (logic/game-prefetch.ts) · หน้าเกมเจอในแคช ไม่ต้องรอเน็ต
 // - ที่อยู่ต้องตรงกับที่เกมขอทุกตัวอักษร (ทาง ?v=): ภาพแมพคิดด้วย MapArt ตัวจริง (urlOf → versionedArt) จากรหัสโฟลเดอร์ชุดเดียวกับหน้าเกม
 // - เฉพาะเมือง (TOWN_01 เปิดเสมอ): ตัวละครใหม่เริ่มที่เมืองข้างเจ้าหน้าที่กิลด์ (บทสอน UPCLASS_TUTORIAL) · ไม่อ้างผังแมพที่ล็อก
+// - (G9.97 ต่อ) หัวรายการ: ภาพจอโหลด ภาพที่ตัวโหลดก่อนเข้าฉากขอ ฟอนต์ แล้วชุด Novice (หน้าเกมขอก่อนภาพแมพ ทุกคนเหมือนกัน)
 // - ลำดับ: ของในจอ → กล่องคุย/ใบเควส → แถบรอบจอ → ที่เหลือของเมือง (ใกล้ก่อน) → ภาพของหน้าต่าง → รูปมอนในใบเควส
 // ไม่ import จากหน้าสร้างตัวละคร (หน้านั้นอ่านแค่ <meta>)
 import { NPC_BY_ID } from "@upclass/shared/data/npcs.ts";
@@ -14,6 +15,9 @@ import { mapPicture } from "../ui/v71-art.ts";
 import { D2_CLOSE, D2_CREST, d2ArtUrls } from "../ui/v86-art.ts";
 import { skillChrome, skillLock, v109Art } from "../ui/v109-art.ts";
 import { MapArt } from "./map-art.ts";
+import { COMBAT_FONT_URL, bootWorldArt, worldArtUrl } from "./assets.ts";
+import { noviceOutfitUrls } from "./novice-outfit.mjs";
+import { LOADING_PICTURE } from "../../ui/loading-picture.ts";
 
 /** จอที่ใช้คิดว่าอะไร "ในจอ": 1920 × 1080 ที่ซูม 100% (จอเล็กกว่า = ไฟล์แถบรอบจอบางไฟล์มาก่อน ไม่เสียอะไร) */
 export const ENTRY_SCREEN = { width: 1920, height: 1080 } as const;
@@ -40,6 +44,13 @@ export function windowPictureUrls(): string[] {
 }
 
 export interface EntryFileGroups {
+  /**
+   * (G9.97 ต่อ) ที่หน้าเกมขอก่อนเข้าฉาก (ก่อนภาพแมพ): ภาพจอโหลด ภาพที่ตัวโหลดก่อนเข้าฉากขอ (bootWorldArt
+   * ลำดับเดียวกัน: ภาพ HUD โครงตัวละคร เอฟเฟกต์ Novice ฯลฯ) และฟอนต์เลขดาเมจ · ทุกคนขอเหมือนกันไม่ขึ้นกับบัญชี
+   */
+  boot: string[];
+  /** (G9.97 ต่อ) ชุด Novice ที่ตัวละครใหม่ทุกคนใส่ (หน้า ผม หมวก ขึ้นกับที่เลือก/สวม จึงไม่อยู่ในรายการ) */
+  outfit: string[];
   view: string[];
   talk: string[];
   band: string[];
@@ -52,7 +63,7 @@ export interface EntryFileGroups {
 export function entryFileOrder(g: EntryFileGroups): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
-  for (const list of [g.view, g.talk, g.band, g.rest, g.windows, g.quest]) {
+  for (const list of [g.boot, g.outfit, g.view, g.talk, g.band, g.rest, g.windows, g.quest]) {
     for (const url of list) {
       if (seen.has(url)) continue;
       seen.add(url);
@@ -88,5 +99,6 @@ export async function townEntryFiles(read: ReadPublic, screen: { width: number; 
   const windows = windowPictureUrls();
   // ภาพพื้นรวมของเมือง = ภาพแผนที่ของ HUD: หน้าเกมโหลดหลังจอเปิด (MAP_PICTURE_WAIT_MS) ไปอยู่กลุ่มภาพของหน้าต่าง
   const rest = map.rest.filter((u) => !windows.includes(u));
-  return { view: map.view, talk: talkPictureUrls(), band: map.band, rest, windows, quest: [questMonsterSheetUrl()] };
+  const boot = [LOADING_PICTURE, ...bootWorldArt(false).map(worldArtUrl), COMBAT_FONT_URL];
+  return { boot, outfit: noviceOutfitUrls(), view: map.view, talk: talkPictureUrls(), band: map.band, rest, windows, quest: [questMonsterSheetUrl()] };
 }
