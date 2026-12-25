@@ -166,3 +166,91 @@ test("G18.87 props: town props take the setTransform path; the effect maps and s
   assert.match(loop, /draw: \(\) => o\.draw\(ctx, 1 \/ UNIT\)/);
   assert.doesNotMatch(loop, /ctx\.save\(\)|ctx\.restore\(\)/);
 });
+
+// ---- (G18.87 measuring) the in-page pixel check and the two new counters ----
+/** A canvas just big enough for propPixelCheck: a matrix and save/restore, alpha and friends, and pixels the props write. */
+function fakeDocument(width: number, height: number) {
+  return {
+    createElement: () => {
+      const canvas = { width, height, getContext: () => ctx };
+      type S = { m: number[]; alpha: number };
+      const stack: S[] = [];
+      let m = [1, 0, 0, 1, 0, 0];
+      const px = new Uint8ClampedArray(width * height * 4);
+      const ctx = {
+        px,
+        globalAlpha: 1,
+        globalCompositeOperation: "source-over",
+        filter: "none",
+        imageSmoothingEnabled: true,
+        imageSmoothingQuality: "low",
+        setTransform: (...n: number[]) => void (m = n),
+        getTransform: () => ({ a: m[0], b: m[1], c: m[2], d: m[3], e: m[4], f: m[5] }),
+        scale: (x: number, y: number) => void (m = [m[0]! * x, m[1]! * x, m[2]! * y, m[3]! * y, m[4]!, m[5]!]),
+        save: () => void stack.push({ m: [...m], alpha: ctx.globalAlpha }),
+        restore: () => {
+          const s = stack.pop();
+          if (s) (m = s.m), (ctx.globalAlpha = s.alpha);
+        },
+        getImageData: () => ({ data: px }),
+      };
+      return canvas;
+    },
+  };
+}
+type FakeCtx = { px: Uint8ClampedArray; globalAlpha: number; getTransform(): { a: number } };
+
+test("G18.87 pixel check: same pictures both ways = 0 pixels; forceOld goes on for the old picture only and comes off; the scale reaches the old way", async () => {
+  const { propPixelCheck } = await import("../src/art/world/prop-pixel-check.ts");
+  const g = globalThis as { document?: unknown };
+  const saved = g.document;
+  g.document = fakeDocument(4, 2);
+  try {
+    let old = false;
+    const calls: boolean[] = [];
+    const scales: number[] = [];
+    // a prop that paints pixel 1 red, wherever it is drawn from (unit given = new way; scale on the matrix = old way)
+    const prop = { y: 1, draw: (ctx: CanvasRenderingContext2D, unit?: number) => {
+      const c = ctx as unknown as FakeCtx;
+      scales.push(unit ?? c.getTransform().a);
+      c.px.set([255, 0, 0, 255], 4);
+    } };
+    const r = propPixelCheck([prop], 4, 2, [2, 0, 0, 2, -10, -20], 1 / 1.25, (on) => (calls.push(on), (old = on)));
+    assert.deepEqual({ diff: r.diffPixels, max: r.maxDiff, covered: r.covered, props: r.props, state: r.stateDiffs }, { diff: 0, max: 0, covered: 1, props: 1, state: [] });
+    assert.deepEqual(calls, [true, false], "the old path only while drawing the old picture");
+    assert.equal(old, false);
+    assert.deepEqual(scales, [0.8, 2 * 0.8], "new: unit handed to the prop · old: unit on the canvas matrix (save; scale; draw; restore)");
+  } finally {
+    g.document = saved;
+  }
+});
+
+test("G18.87 pixel check: a prop that draws differently the old way is counted, with the largest difference; state left behind is reported", async () => {
+  const { propPixelCheck } = await import("../src/art/world/prop-pixel-check.ts");
+  const g = globalThis as { document?: unknown };
+  const saved = g.document;
+  g.document = fakeDocument(3, 1);
+  try {
+    let old = false;
+    const differs = { y: 0, draw: (ctx: CanvasRenderingContext2D) => (ctx as unknown as FakeCtx).px.set(old ? [250, 0, 0, 255, 0, 0, 9, 255] : [255, 0, 0, 255, 0, 0, 0, 255], 0) };
+    const leaksAlpha = { y: 1, draw: (ctx: CanvasRenderingContext2D, unit?: number) => void (unit !== undefined && ((ctx as unknown as FakeCtx).globalAlpha = 0.5)) };
+    const r = propPixelCheck([differs, leaksAlpha], 3, 1, [1, 0, 0, 1, 0, 0], 1, (on) => (old = on));
+    assert.equal(r.diffPixels, 2);
+    assert.equal(r.maxDiff, 9);
+    assert.equal(r.covered, 2);
+    assert.equal(r.stateDiffs.length, 1, "only the new way leaked alpha (the old way's restore puts it back)");
+    assert.match(r.stateDiffs[0]!, /^new #1: .*\|1\|source-over.* → .*\|0\.5\|source-over/);
+  } finally {
+    g.document = saved;
+  }
+});
+
+test("G18.87 counters: a prop in view without its picture counts as waiting (not drawn) for that frame; plans count the frames that planned", () => {
+  const art = src("art/world/map-art.ts").replace(/\r\n/g, "\n");
+  assert.match(art, /const img = this\.bitmap\(s\.file\);\n    if \(!img\) \{\n      this\.stat\.propsWaiting \+= 1;\n      return;\n    \}\n    this\.stat\.propsDrawn \+= 1;/);
+  assert.match(art, /this\.stat\.propsDrawn = 0;\n    this\.stat\.propsWaiting = 0;/, "reset with propsDrawn at the start of each frame's drawing");
+  assert.match(art, /if \(gate\.due\(view, this\.scale\(\), this\.heading, this\.filesKey\(\)\)\) \{\n      this\.stat\.plans \+= 1;/);
+  assert.match(art, /propsWaiting: this\.stat\.propsWaiting,\n      plans: this\.stat\.plans,/);
+  const world = src("art/world/world.ts");
+  assert.match(world, /if \(import\.meta\.env\?\.DEV\) \(globalThis as \{ __upclassPropPixels\?/, "the pixel hook is only in DEV builds");
+});

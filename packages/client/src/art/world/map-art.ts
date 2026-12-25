@@ -196,6 +196,10 @@ export interface MapArtStats {
   releases: number;
   failures: number;
   propsDrawn: number;
+  /** (G18.87) ของประกอบในจอเฟรมนี้ที่ยังไม่มีภาพ (ไม่ได้วาด: จะโผล่ทีหลัง) */
+  propsWaiting: number;
+  /** (G18.87) ครั้งที่วางแผนไฟล์ในจอ (requestView) ตั้งแต่เข้าแมพนี้ */
+  plans: number;
   /** ของที่กำลังจาง (บังตัวเรา) */
   propsFaded: number;
   /** คนประกอบฉากในแมพนี้ */
@@ -652,7 +656,7 @@ export class MapArt {
 
   private readonly fade = new Map<number, number>();
   private lastFadeAt = 0;
-  private stat = { loads: 0, releases: 0, failures: 0, tilesShown: 0, tilesFallback: 0, propsDrawn: 0, redecodes: 0 };
+  private stat = { loads: 0, releases: 0, failures: 0, tilesShown: 0, tilesFallback: 0, propsDrawn: 0, propsWaiting: 0, plans: 0, redecodes: 0 };
   private disposed = false;
 
   /** (G9.88 ต่อ 3) manifest โหลดเสร็จ (สำเร็จหรือพลาด) */
@@ -1242,6 +1246,7 @@ export class MapArt {
     // (G18.87) วางแผนใหม่เฉพาะเมื่อผลอาจเปลี่ยน (view-plan-gate.ts): ระหว่างนั้นคิว ลำดับ และ frameNeed ของแผนก่อนใช้ต่อ
     const gate = (this.planGate ??= new ViewPlanGate());
     if (gate.due(view, this.scale(), this.heading, this.filesKey())) {
+      this.stat.plans += 1;
       for (const [file, q] of this.queue) {
         if (file === this.groundPicture || file === m.shadow.file) continue;
         q.pri = PRI.stale;
@@ -1450,6 +1455,7 @@ export class MapArt {
     // พื้นในจอยังเป็นสีเรียบอยู่บางชิ้น (ไม่มีทั้งชิ้นจริงและมินิแมป): ยังไม่วาดเงา ไม่ให้เห็นเงาลอยบนพื้นเขียว
     this.groundBare = fallback > 0 && !under;
     this.stat.propsDrawn = 0;
+    this.stat.propsWaiting = 0;
   }
 
   /** ชั้นแบนที่อยู่ใต้ตัวละครทั้งหมด: น้ำ → เงาของประกอบ → สะพาน */
@@ -1634,7 +1640,10 @@ export class MapArt {
     const left = o.p.flip ? o.p.x - (s.worldWidth - o.ax) : o.p.x - o.ax;
     if (!s.spin && !intersects(view, left, top, left + s.worldWidth, top + s.worldHeight, 12)) return;
     const img = this.bitmap(s.file);
-    if (!img) return;
+    if (!img) {
+      this.stat.propsWaiting += 1;
+      return;
+    }
     this.stat.propsDrawn += 1;
     // แผ่นอาจถูกย่อตอนถอดรหัส: คิดกรอบเฟรมตามสัดส่วนแผ่นจริง
     let frameRect: [number, number, number, number] | undefined;
@@ -1719,6 +1728,8 @@ export class MapArt {
       failures: this.stat.failures,
       redecodes: this.stat.redecodes,
       propsDrawn: this.stat.propsDrawn,
+      propsWaiting: this.stat.propsWaiting,
+      plans: this.stat.plans,
       propsFaded: this.fade.size,
       actors: this.actors.length,
       actorsAnimated: this.actors.filter((o) => o.anim).length,
