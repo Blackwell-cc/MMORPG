@@ -34,6 +34,7 @@ import { QUESTS } from "@upclass/shared/data/quests.ts";
 import { MEADOW_01, TOWN_01, type MapLayout } from "@upclass/shared/data/maps.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { ROOM_TOWN, TOWN_MAP_ID, TRANSFER_TICKET_MS } from "@upclass/shared/data/world.ts";
+import { GATE_RETRY_MS } from "../../src/world/links.ts";
 import { compileCollision, isBlocked, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { createServer } from "../../src/app.ts";
 import { setServices } from "../../src/services.ts";
@@ -847,9 +848,9 @@ test("ไปปลายทางไม่สำเร็จแต่ยัง�
 
   // เครื่องผู้เล่นไม่ได้ย้ายห้อง (เข้าเมืองไม่สำเร็จ) จนตั๋วหมดอายุ
   field.advance(first.expiresAt - clock.t);
-  field.advance(2000);
+  field.advance(GATE_RETRY_MS - 800);
   assert.deepEqual(xy(at(field, p)), ring, "ยังยืนที่เดิม");
-  assert.equal(p.transfers.length, 1, "ยืนในวงต่อไม่ได้ตั๋วใหม่");
+  assert.equal(p.transfers.length, 1, "ระหว่างพัก (G9.98) ยืนในวงต่อไม่ได้ตั๋วใหม่");
   // ตีได้แล้ว
   const handled = (field as any).waitForMessage(C2S.attack);
   p.sdk.send(C2S.attack, { requestId: "stay-hit-1", kind: "basic", aimX: ring.x + 50, aimY: ring.y });
@@ -874,14 +875,21 @@ test("ไปปลายทางไม่สำเร็จแต่ยัง�
   const t1 = await walkToTicket(town, q, 0, -1, 1000);
   const townRing = xy(at(town, q));
   town.advance(t1.expiresAt - clock.t);
-  town.advance(2000);
-  assert.equal(q.transfers.length, 1, "เมือง: ยืนในวงต่อไม่ได้ตั๋วใหม่");
+  town.advance(GATE_RETRY_MS - 800);
+  assert.equal(q.transfers.length, 1, "เมือง: ระหว่างพักยืนในวงต่อไม่ได้ตั๋วใหม่");
   await walkFor(town, q, 0, 1, 1000);
   const townOut = xy(at(town, q));
   assert.ok(townOut.y > townRing.y + 150 && !inside(townOut, TOWN_GATE), `เมือง: เดินออกจากวงได้ ${JSON.stringify(townOut)}`);
   const t2 = await walkToTicket(town, q, 0, -1, 1500);
   assert.notEqual(t2.ticket, t1.ticket);
   assert.equal(q.transfers.length, 2);
+  // (G9.98) ยืนในวงต่อจนตั๋วใบนี้หมดอายุแล้วพักครบ = ลองใหม่เอง ไม่ต้องเดินออก
+  const t2Ring = xy(at(town, q));
+  town.advance(t2.expiresAt - clock.t);
+  town.advance(GATE_RETRY_MS + 200);
+  await until(() => q.transfers.length === 3, "เมือง: พักครบได้ตั๋วลองใหม่");
+  assert.notEqual(q.transfers[2]!.ticket, t2.ticket);
+  assert.deepEqual(xy(at(town, q)), t2Ring, "ลองใหม่จากที่ยืนเดิม");
 });
 
 test("ออกจากห้องเดิมแล้วเข้าปลายทางช้าเกิน (ตั๋วหมดอายุระหว่างทาง): ปลายทางส่งกลับแมพล่าสุด เกิดหน้าประตู (นอกวง) ไม่ถูกแช่ เดินได้ · ทั้งสองทิศ", async () => {
