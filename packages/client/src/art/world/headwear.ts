@@ -1,7 +1,7 @@
 import { type Portrait, alignHead, type Slot } from "../../ui/creator-art.ts";
 import type { CharacterHead } from "./character-look.ts";
 import url from "./headwear.png?url";
-import { onPicturesPaused, whenPicturesFree } from "../ui/board-picture.ts";
+import { afterCover, onPicturesPaused } from "../ui/board-picture.ts";
 
 export const hats = ["wizard", "steel", "hood"] as const;
 export type Hat = (typeof hats)[number];
@@ -12,6 +12,8 @@ type Pass = (c: C) => void;
 // เดิมโหลดพร้อมหัวแรกและหัวทุกหัวรอแผ่นนี้ วัดที่ 1.6 Mbps: แย่งเน็ตกับภาพในจอแรกตลอดจอโหลดและยังไม่ครบตอนจอเปิด
 // ตอนนี้: เริ่มเมื่อมีคนสวมหมวกจากแผ่นนี้ (fit · รวมตัวเราที่สวมหมวกฝึก) หรือหลังภาพในจอแรกครบ · หัวไม่รอแผ่นนี้
 // ระหว่างรอ หมวกจากแผ่นนี้ = หัวไม่สวมหมวก (เหมือนเดิมตอนแผ่นโหลดพลาด) แผ่นถอดรหัสเสร็จแล้วค่อยสวม (ไม่อบภาพครึ่งแผ่น)
+// (G9.100 แชมป์ ทีม E · หัวหน้าสั่ง 25 ธ.ค. 2026) ไม่มีใครในแมพสวม = โหลดหลังจอโหลดปิด (afterCover) จอไม่รอ 1.5 MB นี้
+// มีคนในแมพสวมหมวกฝึก (world.ts hatSheetItems อ่านบิตชุดจากห้อง) = needSheet: เริ่มทันทีและจอโหลดรอจนมาเหมือนเดิม
 const image = new Image();
 let started = false;
 let sheetReady = false;
@@ -26,13 +28,26 @@ function startSheet(): Promise<unknown> | undefined {
   started = true;
   image.src = url;
   const r = ++round;
-  return image.decode().then(() => { if (r === round) sheetReady = true; }, () => undefined).finally(() => { if (r === round) sheetDone = true; });
+  return image.decode().then(() => { if (r === round) sheetReady = true; }, () => undefined).finally(() => { if (r === round) settle(); });
+}
+/** (G9.100) ผู้รอแผ่นนี้ (needSheet) */
+const settled: (() => void)[] = [];
+function settle(): void {
+  sheetDone = true;
+  for (const done of settled.splice(0)) done();
 }
 function wantSheet(): void {
   sheetWorn = true;
   startSheet();
 }
-whenPicturesFree(startSheet);
+/**
+ * (G9.100) มีคนในแมพสวมหมวกจากแผ่นนี้ (ก่อนหัวของเขาอบเสร็จ): เริ่มทันที (จอเปลี่ยนแมพไม่หยุด) · จบเมื่อแผ่นมาหรือโหลดพลาด
+ */
+export function needSheet(): Promise<void> {
+  wantSheet();
+  return sheetDone ? Promise.resolve() : new Promise((done) => settled.push(done));
+}
+afterCover(startSheet);
 // (G9.80 ต่อ 4 · หัวหน้าสั่ง) จอเปลี่ยนแมพขึ้นตอนแผ่นยังโหลดไม่เสร็จและไม่มีใครสวม: หยุด แล้วรอภาพในจอใหม่กับรอบจอครบอีกครั้ง
 // วัดที่ 1.6 Mbps: แผ่นนี้ 1.5 MB เริ่มตอนเมืองเปิด ยังโหลดใต้จอเข้าทุ่งจนถึงวินาทีที่ 64
 onPicturesPaused(() => {
@@ -40,7 +55,7 @@ onPicturesPaused(() => {
   round++;
   started = false;
   image.removeAttribute("src");
-  whenPicturesFree(startSheet);
+  afterCover(startSheet);
 });
 
 // Authored in texture space. The rear lining is behind the face. The front

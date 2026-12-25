@@ -23,7 +23,8 @@ export interface ClassPathDeps extends CareerContext {
 
 const art = (import.meta.env?.BASE_URL ?? "/") + "art/";
 /** ภาพที่มีอยู่แล้วของหน้าเส้นทางอาชีพเดิม · Mage ยังไม่มีภาพ */
-const PORTRAIT: Partial<Record<FirstClass, string>> = { warrior: art + "v109-base.png", archer: art + "archer-career/archer.webp" };
+// (G9.100) ภาพตัวฐาน Warrior: ที่อยู่เดียวกับหน้าเกม (WORLD_ART.idle) ไบต์เดียวกับ v109-base.png เดิม = ได้จากแคช ไม่โหลดซ้ำ
+const PORTRAIT: Partial<Record<FirstClass, string>> = { warrior: art + "v62/warrior/idle.png", archer: art + "archer-career/archer.webp" };
 /** C17 ใน data/Town/trainer.md คำต่อคำ: ระหว่างรอผลจากเซิร์ฟเวอร์ */
 const CHECKING = "กำลังตรวจสอบอาชีพของคุณ";
 

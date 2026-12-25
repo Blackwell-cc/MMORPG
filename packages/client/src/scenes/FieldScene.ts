@@ -11,7 +11,7 @@ import { WARP_COST, type WarpResult } from "@upclass/shared/data/warp.ts";
 import Phaser from "phaser";
 import { followLoader, startArrival } from "../ui/loading.ts";
 import { holdMapPictures } from "../art/ui/map-picture.ts";
-import { holdBoardPicture, pictureItems, setCoverRush, setLineBusy } from "../art/ui/board-picture.ts";
+import { holdBoardPicture, pictureItems, setCoverRush, setCoverUp, setLineBusy } from "../art/ui/board-picture.ts";
 import { setMonsterLabelLevel } from "../art/world/monster-mark.ts";
 import { ARRIVAL_MAX_MS, ARRIVAL_TOWN_MAX_MS } from "../logic/loading.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
@@ -1178,6 +1178,8 @@ export class FieldScene extends Phaser.Scene {
     setLineBusy(this.world.mapViewLoading?.() ?? false);
     // (G18.12) เตรียมภาพเฉพาะตอนจอโหลดบังอยู่และของในจอครบ · จอเริ่มจางออก = หยุดทันที
     this.firstUse?.setActive(this.restOpen);
+    // (G9.100) ของที่จอโหลดไม่รอ (แผ่นหมวกเมื่อไม่มีใครในแมพสวม) เริ่มเมื่อจอปิดและภาพที่ปล่อยแล้วไหลได้
+    setCoverUp(coverUp);
     // (G9.80) เสียงจริงโหลดหลังจอแรกเปิด · (G9.80 ต่อ) พร้อมภาพแผนที่ทั้งแมพ (ต้องใช้เสียงก่อนนั้น cue() เริ่มเอง)
     if (picturesFree && !this.soundsStarted) {
       this.soundsStarted = true;
@@ -2396,6 +2398,7 @@ export class FieldScene extends Phaser.Scene {
    * (G9.87 เจ้าของสั่ง 24 ธ.ค.) ของที่จอโหลดรอหลังของในจอครบ 0–1: กล่องคุย ใบเควส ภาพผู้พูดของแมพนี้
    * ภาพของหน้าต่างที่รออยู่ในคิว และไฟล์ที่เหลือของแมพ (G9.88) · กล่องคุยเริ่มโหลดพร้อมของในจอ
    */
+  // (G9.100) แผ่นหมวก (hatSheetItems) นับเฉพาะเมื่อมีคนในแมพสวมหมวกฝึก · ไม่มีใครสวม = โหลดหลังจอปิด
   private coverRest(viewReady: boolean): number {
     this.entryPictures.start(TALK_PICTURES);
     if (!viewReady) return 0;
@@ -2408,7 +2411,7 @@ export class FieldScene extends Phaser.Scene {
     const me = this.link.sessionId ? this.link.state?.players?.get(this.link.sessionId) : undefined;
     const jobId = me?.archerTrial ? "archer" : me?.mageTrial ? "mage" : this.growthJob;
     this.firstUse?.plan({ jobId, monsterTypes: this.mapMonsterTypes() });
-    return restShare(this.entryPictures.items(), pictureItems(), faces, this.world.mapRestItems?.(), this.firstUse?.items());
+    return restShare(this.entryPictures.items(), pictureItems(), faces, this.world.hatSheetItems?.(), this.world.mapRestItems?.(), this.firstUse?.items());
   }
 
   /** (G18.12) ชนิดมอนที่ห้องนี้ส่งมา (ห้องที่ส่งเฉพาะมอนใกล้ตัว = ชนิดรอบตัวเรา) */

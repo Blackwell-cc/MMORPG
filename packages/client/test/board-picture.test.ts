@@ -196,8 +196,10 @@ test("G9.80 cont. 2 the bag, shop and skill window build their pictures held; op
   assert.match(shop, /PORTRAIT\.smith, PORTRAIT\.prim\]\.map\(\(url\) => windowPicture\(url\)\)/);
   assert.match(shop, /openShop\(view: ShopView, onClose\?: \(\) => void\): void \{\s*needWindowPictures\(\);/);
   assert.match(skill, /skillChrome\.map\(v109Art\)\]\.map\(\(url\) => windowPicture\(url\)\)/);
-  assert.match(skill, /const image = windowPicture\(url, img\("", "skw-node-ico", btn, true\)\);/);
-  assert.match(skill, /skillImage\(id: string\)[^{]*\{\s*const image = this\.images\.get\(id\);[\s\S]*?if \(image\) startPicture\(image\);/);
+  // (G9.100) ไอคอนในผังสร้างแบบยังไม่ขอ แล้วขอด้วย windowPicture เฉพาะผังของตัวละคร (askTree) หรือไอคอนของแถบลัด
+  assert.match(skill, /const image = img\("", "skw-node-ico", btn, true\);/);
+  assert.match(skill, /windowPicture\(url, image\);/);
+  assert.match(skill, /skillImage\(id: string\)[^{]*\{\s*const image = this\.images\.get\(id\);[\s\S]*?if \(image\) \{\s*this\.askIcon\(id\);\s*startPicture\(image\);/, "(G9.100) ขอไอคอนนั้นก่อน (ผังที่ยังไม่ขอ)");
   assert.match(skill, /open\(archer = false\): void \{\s*if \(this\.opened\) return;\s*needWindowPictures\(\);/);
   // รูปที่ยังรอ (ไม่มี src) ไม่นับว่าหาย
   for (const s of [bag, shop]) assert.match(s, /filter\(\(i\) => i\.src && i\.complete && i\.naturalWidth === 0\)/);
@@ -712,8 +714,9 @@ test("G9.80 cont. 4 the hat sheet, the V97 set, the old map's art and the scene 
   const hat = src("art/world/headwear.ts");
   assert.ok(hat.includes("onPicturesPaused(() => {"), "แผ่นหมวกหยุดตอนจอเปลี่ยนแมพ");
   assert.ok(hat.includes("if (!started || sheetDone || sheetWorn) return;"), "มีคนสวม = โหลดต่อ");
-  assert.ok(hat.includes("image.removeAttribute(\"src\");\r\n  whenPicturesFree(startSheet);") || hat.includes("image.removeAttribute(\"src\");\n  whenPicturesFree(startSheet);"));
-  assert.equal(hat.match(/wantSheet\(\);/g)?.length, 2, "ทั้งสองทางที่มีคนสวมหมวกจากแผ่นนี้");
+  // (G9.100) เริ่มใหม่หลังจอโหลดปิด (afterCover) ไม่ใช่ในคิวที่จอโหลดนับ
+  assert.ok(hat.includes("image.removeAttribute(\"src\");\r\n  afterCover(startSheet);") || hat.includes("image.removeAttribute(\"src\");\n  afterCover(startSheet);"));
+  assert.equal(hat.match(/wantSheet\(\);/g)?.length, 3, "ทุกทางที่มีคนสวมหมวกจากแผ่นนี้ (หัวสวม · ตัวเรา · G9.100 คนในแมพ needSheet)");
   const bag = src("ui/bag-v88.ts");
   assert.ok(bag.includes("if (pauseV97Art()) warm();"), "ชุด V97 หยุดและรอปล่อยครั้งถัดไป");
   assert.ok(bag.includes("if (!picturesFree()) return warm();"), "เบราว์เซอร์ว่างหลังจอเปลี่ยนแมพขึ้น = รอต่อ");
