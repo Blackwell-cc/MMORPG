@@ -104,7 +104,7 @@ test("ฉาก: ต่อสู้ในเมืองเปิดเฉพา
   const f = src("scenes/FieldScene.ts");
   assert.match(f, /private get peaceful\(\): boolean \{ return this\.town && !this\.atDummy; \}/);
   assert.match(f, /this\.handleTownInput\(now, connected, esc\);\s*if \(this\.atDummy\) this\.handleDummyInput\(/);
-  assert.match(f, /if \(hit \|\| !this\.atDummy\) this\.basicQueuedAt = Number\.NEGATIVE_INFINITY;/);
+  assert.match(f, /if \(hit \|\| !this\.atDummy\) \{\s+this\.basicQueuedAt = Number\.NEGATIVE_INFINITY;/);
   assert.match(f, /return sid && !this\.peaceful \? this\.link\.state/, "Archer/Mage");
   assert.match(f, /if \(m\.mode !== "dead" && !isTownDummy\(m\)\) monsters\.push/);
   assert.match(f, /if \(!isTownDummy\(m\)\) types\.add\(m\.typeId\)/);

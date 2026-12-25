@@ -29,18 +29,20 @@ export function isHuntSkill(id: string): boolean {
   // (G2.12) พักหายใจลึกของ Novice ฟื้นเลือด ไม่ใช่ท่าตีมอน
   return !!def?.inGame && def.kind === "active" && id !== "warrior.rally" && id !== NOVICE_BREATH && !trialMageAttack(id)?.support;
 }
-/**
- * ติ๊กให้ AUTO ใช้ได้ไหม: Warrior เหมือนเดิม (ทุกท่าที่ไม่ใช่ติดตัว) · Mage และ Archer เฉพาะท่าโจมตี
- * (บัฟของ Mage เช่น โล่ เร่ง ไม่ใช่ท่าที่ยิงใส่มอน)
- */
-export const autoSkillOk = (id: string) => SKILL_BY_ID.has(id) ? SKILL_BY_ID.get(id)!.kind !== "passive" : isHuntSkill(id);
+/** (G12.23) บัฟที่ AUTO ร่ายเองได้ทุกอาชีพ: ท่าชนิดบัฟ และพักหายใจลึกของ Novice · ร่ายเมื่อไรอยู่ที่ auto-buff.ts */
+export function isAutoBuff(id: string): boolean {
+  const def = skillDef(id);
+  return !!def?.inGame && (def.kind === "buff" || id === NOVICE_BREATH);
+}
+/** ติ๊กให้ AUTO ใช้ได้ไหม: ท่าโจมตีและบัฟของทุกอาชีพ (Warrior รวมคำราม) · ไม่รวมสกิลติดตัว และเวทกดเองของ Mage (Slow Field, Reveal) */
+export const autoSkillOk = (id: string) => isAutoBuff(id) || (SKILL_BY_ID.has(id) ? SKILL_BY_ID.get(id)!.kind !== "passive" : isHuntSkill(id));
 /** ระดับที่ใช้ตัดสินว่าเรียนแล้ว: เซิร์ฟเวอร์ยังไม่ส่ง Warrior = ยังไม่เรียน · Mage Archer = ระดับเริ่มของท่า */
 export const autoSkillRank = (id: string, ranks: Readonly<Record<string, number>> | undefined) =>
   ranks?.[id] ?? (SKILL_BY_ID.has(id) ? 0 : skillDef(id)?.startRank ?? 0);
 /**
  * (G12.14 แชมป์) ท่าโจมตีของ Archer ที่ AUTO ใช้ เรียงตามลำดับที่ใช้ก่อน: ท่าที่มีคูลดาวน์ก่อน
  * (ศรพายุเวหา หนามบานสะพรั่ง ศรตีตรา ฝนศรสีชาด ศรผ่าแนว) แล้วท่าไม่มีคูลดาวน์ (ศรฝังเมล็ด สามศรไล่เงา) ผลัดกัน
- * บัฟ (ปีกหนุนศร เพลิงส่งท้าย รากโอบกาย) AUTO ไม่ร่ายตามแบบเดิม
+ * บัฟ (ปีกหนุนศร เพลิงส่งท้าย รากโอบกาย) แยกไปที่ autoBuffs (G12.23)
  */
 export const ARCHER_HUNT_SKILLS: readonly string[] = [TEMPEST.id, THORNS.id, BRAND.id, RAIN.id, PIERCE.id, SEED.id, VOLLEY.id];
 /** ท่าไม่มีคูลดาวน์ของ Archer: ผลัดกันยิง (ท่าที่ยิงไปล่าสุดไปไว้ท้าย) ไม่งั้นท่าแรกพร้อมตลอดและอีกท่าไม่ถูกใช้ */
@@ -74,6 +76,8 @@ export const AUTO_DEFAULT: AutoChoice = {
   radius: 15, roam: false, back: true, loot: true, gear: true, hp: 55, mp: 30,
   follow: false, leave: true,
 };
+/** ระยะล่าที่เลือกได้ (เมตร) */
+export const AUTO_RADIUS = { min: 5, max: 30, step: 5 } as const;
 // ระยะทดลองสำหรับทุ่งใบอ่อน ปรับได้โดยไม่กระทบระยะโจมตีจริง
 export const FIELD_UNITS_PER_METRE = 64;
 /**
@@ -215,7 +219,7 @@ export function autoChoice(value: unknown, allowed: readonly string[] = FIELD_MO
   const input = value as Record<string, unknown>;
   for (const k of ["hp","mp","radius"] as const) {
     const n = input[k];
-    if (typeof n === "number" && n % 5 === 0 && (k === "radius" ? n >= 5 && n <= 30 : n >= 0 && n <= 95)) result[k] = n;
+    if (typeof n === "number" && n % 5 === 0 && (k === "radius" ? n >= AUTO_RADIUS.min && n <= AUTO_RADIUS.max : n >= 0 && n <= 95)) result[k] = n;
   }
   for (const k of ["basic","fair","roam","back","loot","gear","follow","leave"] as const) {
     if (typeof input[k] === "boolean") result[k] = input[k];
@@ -226,7 +230,7 @@ export function autoChoice(value: unknown, allowed: readonly string[] = FIELD_MO
     if (picked.length) result.targets = picked;
   }
   if (Array.isArray(input.skills)) result.skills = [...new Set(input.skills.filter((id): id is string =>
-    typeof id === "string" && !!skillDef(id)?.inGame && skillDef(id)?.kind !== "passive"))].slice(0,40);
+    typeof id === "string" && !!skillDef(id)?.inGame && skillDef(id)?.kind !== "passive"))].slice(0,80);
   return result;
 }
 
@@ -235,9 +239,16 @@ export function autoChoice(value: unknown, allowed: readonly string[] = FIELD_MO
  * ระดับที่เซิร์ฟเวอร์ยังไม่ส่ง: Warrior นับเป็นยังไม่เรียน · Mage Archer ใช้ระดับเริ่มของสกิลนั้น
  */
 export function huntingSkills(config: AutoChoice, slots: HotbarLayout, ranks: Record<string,number> | undefined, archer = false, last?: string) {
-  const ids = Object.values(slots).flatMap(e => e?.kind === "skill" ? [e.id] : []);
-  const usable = [...new Set(ids)].filter(id => config.skills.includes(id) && autoSkillOk(id) && autoSkillRank(id, ranks) > 0);
+  const usable = tickedSkills(config, slots, ranks).filter(id => !isAutoBuff(id));
   return archer ? archerHuntOrder(usable, last) : usable;
+}
+/** (G12.23) บัฟที่ติ๊กไว้ เรียนแล้ว และอยู่บนแถบลัด เรียงตามช่อง · ไม่นับเป็นท่าตีมอน */
+export function autoBuffs(config: AutoChoice, slots: HotbarLayout, ranks: Record<string,number> | undefined) {
+  return tickedSkills(config, slots, ranks).filter(isAutoBuff);
+}
+function tickedSkills(config: AutoChoice, slots: HotbarLayout, ranks: Record<string,number> | undefined) {
+  const ids = Object.values(slots).flatMap(e => e?.kind === "skill" ? [e.id] : []);
+  return [...new Set(ids)].filter(id => config.skills.includes(id) && autoSkillOk(id) && autoSkillRank(id, ranks) > 0);
 }
 
 export function canHunt(config: AutoChoice, usable: string[]): string | undefined {
@@ -273,6 +284,8 @@ export function huntSupplies(
 type Mob = Point & { id: string; typeId: string; level?: number | undefined; hp: number; maxHp: number; shield?: number; shieldMax?: number; mode?: string };
 type Drop = Point & { id:string; gear:boolean };
 type PlanInput = {
+  /** (G12.22) ตัวเราบนจอ (นำหน้าตำแหน่งที่ห้องรู้เล็กน้อย) ใช้เลือกของที่จะเดินไปเก็บ · ไม่ส่งมา = me */
+  feet?: Point | undefined;
   me: Point; anchor: Point; mage: boolean; archer?: boolean; archerReach?: number; focus?: string | undefined; config: AutoChoice;
   mobs: Mob[]; drops: Drop[]; ready: {id:string; reach:number}[];
   avoid: (id:string) => boolean; clear: (p:Point) => boolean;
@@ -295,6 +308,8 @@ export type HuntOrder =
   | {kind:"pickup"; id:string}
   | {kind:"approach"; id:string; point:Point; gap:number}
   | {kind:"attack"; target:Mob; skill?:string}
+  /** (G12.23) ร่ายบัฟใส่ตัวเอง (AutoControl เลือกจาก dueBuff ไม่ได้มาจาก huntOrder) */
+  | {kind:"buff"; skill:string}
   | {kind:"wait"; site?: string};
 export function distance(a: Point, b: Point) { return Math.hypot(a.x-b.x, a.y-b.y); }
 
@@ -310,8 +325,9 @@ export function huntOrder(input: PlanInput): HuntOrder {
   const finishing = (m: Mob) => !!input.water && m.id === focus && distance(me,m) <= reach &&
     (m.hp < m.maxHp || (m.shield ?? 0) < (m.shieldMax ?? 0)) &&
     distance(anchor,m) <= radius + AUTO_FINISH_MARGIN && input.water(anchor,m);
-  const drop = input.drops.filter(d => inside(d) && !avoid(d.id) && (d.gear ? config.gear : config.loot)).sort(nearest)[0];
-  if (drop && distance(me, drop) <= CONTACT_RADIUS) return { kind:"pickup", id:drop.id };
+  const feet = input.feet ?? me;
+  const drop = input.drops.filter(d => inside(d) && !avoid(d.id) && (d.gear ? config.gear : config.loot)).sort((a,b) => distance(feet,a)-distance(feet,b))[0];
+  if (drop && distance(feet, drop) <= CONTACT_RADIUS) return { kind:"pickup", id:drop.id };
   // (G6.85) ถอยก่อนเลือกเป้า: ถอยค้างอยู่ = เดินต่อ · ไม่งั้นดูว่าควรเริ่มถอยไหม (ในวงล่า หรือใกล้สมาชิกที่ติดตาม)
   if (input.stepBack) {
     const area = {anchor, radius: config.roam && !config.follow ? undefined : radius};

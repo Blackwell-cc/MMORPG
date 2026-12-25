@@ -9,17 +9,22 @@ import { skillMoveOf, skillMpOf } from "../logic/novice-tree.ts";
 import { archerRange, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { NEAR_BOX, inBox, nearCentre } from "@upclass/shared/rules/near-box.ts";
-import { distance, huntSupplies, autoChoice, autoLoad, autoSaved, canHunt, huntOrder, huntingSkills, autoArea, autoSites, AreaSync, SITE_SKIP_MS, siteTaken, siteWait,
-  autoJump, huntTypes,
+import { distance, huntSupplies, autoChoice, canHunt, huntOrder, huntingSkills, autoArea, autoSites, AreaSync, SITE_SKIP_MS, siteTaken, siteWait,
+  autoJump, huntTypes, autoBuffs, autoSkillRank, AUTO_RADIUS,
   type AutoChoice, type AutoSite, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
 import { AutoCoins } from "../logic/auto-coins.ts";
+import { BuffClock, dueBuff, instantBuff } from "../logic/auto-buff.ts";
+import { LOOT_GAP_MS, LOOT_ROOM_REACH, touchedDrops, wantsDrop, type AutoDrop } from "../logic/auto-loot.ts";
 import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, releaseStalled, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
 import { waterBetween } from "../logic/auto-water.ts";
+import { huntRing, ringOnView, type HuntRing } from "../logic/hunt-ring.ts";
 import { STEP_BACK, STEP_BACK_ID, stepBackDone, stepReachable } from "../logic/auto-step-back.ts";
+import { loadAuto, saveAuto, savedTargets } from "../logic/auto-save.ts";
 import { playerSlot } from "../logic/player-slot.ts";
 import { dropClaim, dropHidden } from "../logic/world-rules.ts";
 import type { FieldStateLike } from "../net/link.ts";
+import { AutoRangeBar } from "../ui/auto-range-bar.ts";
 import { AutoWindow } from "../ui/auto-window.ts";
 import type { HudView } from "../view/renderer.ts";
 import type { PartyControl } from "./party-control.ts";
@@ -55,6 +60,12 @@ interface Host {
   available(id:string):boolean;
   /** Archer และ Mage: สกิลนี้ยิงได้ตอนนี้ไหม (คูลดาวน์ มานา และเพิ่งยิงจบท่าก่อน) */
   rangedSkillReady(id:string):boolean;
+  /** (G12.23) คูลดาวน์ของสกิลนี้หมดแล้วไหม ทุกอาชีพ (หน้าเดียวกับแถบลัด) */
+  offCooldown(id:string):boolean;
+  /** (G12.22) ตัวเราบนจอ (นำหน้าตำแหน่งที่ห้องรู้เล็กน้อย) */
+  feet(): Point | undefined;
+  /** (G12.22) ขอเก็บชิ้นนี้ไปแล้ว (รอคำตอบ หรือได้แล้วและกำลังหายจากพื้น) */
+  requested(dropId:string):boolean;
   /** (G12.14) Archer: สกิลที่ยิงไปล่าสุด (ท่าไม่มีคูลดาวน์ผลัดกัน) */
   lastArcherSkill?():string|undefined;
   /** (G6.85) Archer และ Mage: ส่งหรือร่ายสกิล (ไม่ใช่ยิงธรรมดา) ค้างอยู่ · ไม่ส่งมา = ไม่ค้าง */
@@ -73,13 +84,16 @@ type Run = { mapId:string; origin:Point; party:string|undefined; following:strin
   /** (G18.73) ตำแหน่งตอนตัดสินใจครั้งก่อน (จับการที่ห้องย้ายตัวเรา) */
   lastAt?:Point;
   /** (G6.85) จุดที่กำลังถอยไป · เริ่มถอยเมื่อไร · ห้ามถอยครั้งใหม่ก่อนเวลานี้ */
-  stepGoal?:Point; stepAt?:number; stepUntil?:number };
+  stepGoal?:Point; stepAt?:number; stepUntil?:number;
+  /** (G12.22) ขอเก็บของครั้งต่อไปได้เมื่อไร */
+  lootAt?:number };
 
 /** ผู้ช่วยส่งคำสั่งผ่านเส้นทางเดียวกับผู้เล่น ไม่มี timer ทำงานหลังปิดฉาก */
 export class AutoControl {
   private readonly win: AutoWindow;
-  // ค่าตั้ง AUTO แยกตามแมพ: ทุ่งใบอ่อนใช้คีย์เดิม (เซฟเก่ายังอ่านได้) แมพอื่นต่อท้ายรหัสแมพ
-  private keyOf(mapId:string) { return "upclass.auto.v1." + mapId + "." + playerSlot(); }
+  /** (G12.21) แถบเล็กปรับระยะบนจอเกม (หน้าตั้งค่าพับอยู่) */
+  private readonly range: AutoRangeBar;
+  // (G12.24) ค่าตั้ง AUTO ชุดเดียวต่อตัวละคร ใช้ทุกแมพ · แยกตามแมพเฉพาะมอนที่ติ๊ก (logic/auto-save.ts)
   private config = autoChoice(null);
   private configMap: string = FIRST_MAP.id;
   /** ชนิดมอนที่เลือกเป็นเป้าได้ในแมพนี้: ทุ่งใบอ่อนตามรายการเดิม แมพอื่นเอาจากมอนที่ห้องส่งมา เรียงตามเลเวลแล้วชื่อ */
@@ -97,20 +111,25 @@ export class AutoControl {
   // (G12.15) ค่าในเกมเปลี่ยนทันที · เขียนลงเครื่องเมื่อเลิกขยับราว 200 ms (ลากแถบเลื่อนไม่เขียนทุกพิกเซล)
   private readonly saver = new SaveSoon<{mapId:string; config:AutoChoice}>(({mapId, config}) => this.save(mapId, config));
   private save(mapId:string, config:AutoChoice) {
-    try { localStorage.setItem(this.keyOf(mapId), JSON.stringify(autoSaved(config))); }
+    try { saveAuto(localStorage, playerSlot(), mapId, config); }
     catch { this.host.hud.notice("ใช้การตั้งค่าได้เฉพาะหน้านี้", "info"); }
   }
-  /** (G18.73) ค่าที่บันทึกของแมพนี้ (อ่านอย่างเดียว) */
+  /** (G18.73) มอนที่ติ๊กไว้ของแมพนี้ (อ่านอย่างเดียว) */
   private saved(mapId:string):unknown {
     this.saver.flush();
-    try { return JSON.parse(localStorage.getItem(this.keyOf(mapId)) ?? "null"); }
+    try { return savedTargets(localStorage, playerSlot(), mapId); }
     catch { return null; }
   }
-  private load(mapId:string, types:readonly string[]) {
+  /** keep (G12.24) = ใช้จริงในแมพนี้: ยังไม่มีชุดรวม บันทึกทันที แมพถัดไปจึงได้ชุดเดียวกันแม้ผู้เล่นไม่แก้อะไร */
+  private load(mapId:string, types:readonly string[], keep = false) {
     this.saver.flush();
     this.configMap = mapId;
-    try { this.config = autoLoad(JSON.parse(localStorage.getItem(this.keyOf(mapId)) ?? "null"), types); }
-    catch { this.config = autoChoice(null, types); }
+    try {
+      const { config, fresh } = loadAuto(localStorage, playerSlot(), mapId, types, FIRST_MAP.id);
+      this.config = config;
+      if (keep && fresh) this.save(mapId, config);
+    }
+    catch { this.config = autoChoice({ ...this.config, targets: undefined }, types); }
   }
   private run: Run | undefined;
   private readonly avoid = new Map<string,number>();
@@ -132,6 +151,7 @@ export class AutoControl {
 
   constructor(el:HTMLElement,private readonly host:Host) {
     this.win = new AutoWindow(el);
+    this.range = new AutoRangeBar(el);
     this.load(FIRST_MAP.id, FIELD_MONSTER_TYPE_IDS);
     host.hud.onAuto?.(settings => this.toggle(settings));
   }
@@ -147,6 +167,19 @@ export class AutoControl {
   /** เซิร์ฟเวอร์ยืนยันว่าเก็บของได้ qty ชิ้น (คำตอบซ้ำของคำขอเดิมไม่นับ) */
   picked(requestId:string, itemTypeId:string, qty:number) {
     if (this.run) this.coins.picked(requestId, itemTypeId, qty, performance.now());
+  }
+  /** (G12.23) บัฟที่ยังมีผลและที่เพิ่งขอ */
+  private readonly buffs = new BuffClock();
+  private buffSession: string | undefined;
+  /** (G12.23) ท่าของเราที่เซิร์ฟเวอร์ยืนยัน (กดเองหรือ AUTO): จำเวลาบัฟที่ห้องไม่ได้ส่งมา · ห้องใหม่ = บัฟเดิมหมด */
+  acted(e:{moveId:string; resolvesAt:number}) {
+    this.buffRoom();
+    this.buffs.acted(e, this.host.read().ranks?.[e.moveId]);
+  }
+  private buffRoom() {
+    const session = this.host.sessionId?.();
+    if (session !== this.buffSession) this.buffs.clear();
+    this.buffSession = session;
   }
   /** เซิร์ฟเวอร์ตอบผลใช้ยา (ใช้เองหรือ AUTO ใช้) · นับเฉพาะที่ใช้ได้จริง */
   used(r:{requestId:string; itemTypeId:string; ok:boolean}) {
@@ -164,7 +197,27 @@ export class AutoControl {
     return undefined;
   }
 
-  private toggle(settings:boolean) {
+  /**
+   * (G12.21) วงระยะล่าที่ฉากต้องวาดเฟรมนี้ (พื้นและมินิแมป) · กำลังปรับ = ชัด · กำลังล่า = จาง · ไม่มี = undefined
+   * me = ตำแหน่งตัวเราบนจอ · view = ส่วนของโลกที่กล้องเห็น
+   */
+  ring(mapId:string, me:Point|undefined, view:{x:number;y:number;width:number;height:number}):HuntRing|undefined {
+    if (this.range.isOpen && this.configMap !== mapId) this.range.close();
+    const ring = huntRing({config:this.config,setting:this.range.isOpen,origin:this.run?.origin,me,friend:this.config.follow ? this.host.party.followPos() : undefined});
+    if (ring?.strong) this.range.setWide(ringOnView(ring, view) === "within");
+    return ring;
+  }
+  /** (G12.21) พับหน้าตั้งค่า เหลือแถบปรับระยะ · กลับ = เปิดหน้าตั้งค่าใหม่ที่หน้าเดิม (อ่านแถบลัดและสถานะล่าใหม่) */
+  private adjustRange(mapId:string, advanced:boolean) {
+    this.win.close();
+    this.range.open({metres:this.config.radius,...AUTO_RADIUS,covered:()=>this.win.isOpen || this.host.read().blocked,back:()=>this.toggle(true,advanced),change:radius=>{
+      if (this.configMap !== mapId) return this.range.close();
+      this.config = {...this.config,radius};
+      this.saver.push({mapId, config:this.config});
+    }});
+  }
+
+  private toggle(settings:boolean, advanced = false) {
     const h = this.host;
     const press = autoPress(!!this.run, settings);
     if (press === "stop") return this.stop("หยุดล่าแล้ว");
@@ -172,10 +225,11 @@ export class AutoControl {
     if (!s.state?.mapId) return h.hud.notice("รอเข้าแมพก่อน", "info");
     // (G12.15) เปิดหน้าตั้งค่าระหว่างล่าไม่หยุดล่า ไม่ยกเลิกทางที่เดินอยู่ · หน้าต่างอื่นเปิดค้าง = ไม่เปิดซ้อน (ล่าต่อ)
     if (!s.connected || !s.me || s.me.hp <= 0 || s.blocked) return h.hud.notice("ปิดหน้าต่างอื่นและรอตัวละครพร้อมก่อน", "info");
+    if (settings) this.range.close();
     if (!this.run) h.cancel();
     const mapId = s.state.mapId;
     const types = this.typesOf(mapId, s.state);
-    if (this.configMap !== mapId || !this.run) this.load(mapId, types);
+    if (this.configMap !== mapId || !this.run) this.load(mapId, types, true);
     const start = ():string|undefined => {
       const cur = h.read();
       const { me } = cur;
@@ -218,7 +272,8 @@ export class AutoControl {
     }
     this.win.open({config:structuredClone(this.config),slots:h.potions.slots.entries(),
       ranks:s.ranks ?? {}, mage:!!s.me.mageTrial,archer:!!s.me.archerTrial,area:h.mapName(mapId),types,isField:mapId === FIRST_MAP.id,inParty:!!h.party.partyId(),
-      following:!!h.party.followPos(),running:!!this.run,money:this.money(),note:note ?? this.problem(this.config, s),change,go,party:()=>{ this.win.close(); h.party.toggleWindow(); }});
+      following:!!h.party.followPos(),running:!!this.run,money:this.money(),note:note ?? this.problem(this.config, s),change,go,party:()=>{ this.win.close(); h.party.toggleWindow(); },
+      advanced,range:page=>this.adjustRange(mapId,page)});
   }
 
   pickupFailed(id:string, full:boolean) {
@@ -259,6 +314,7 @@ export class AutoControl {
   destroy() {
     this.saver.flush();
     this.win.destroy();
+    this.range.destroy();
     this.run = undefined;
   }
   /** (G18.69) พื้นที่ล่าที่ห้องรู้ล่าสุด · หยุดแล้วส่งปิด ลองซ้ำจนส่งได้ */
@@ -275,6 +331,19 @@ export class AutoControl {
     if (!raw?.length) return [];
     if (this.siteCache?.raw !== raw) this.siteCache = { raw, sites: autoSites(raw) };
     return this.siteCache.sites;
+  }
+  /** (G12.22) ของที่ AUTO เก็บได้ตอนนี้: ของเรา ตรงตามที่ติ๊ก ไม่ได้ข้ามไว้ และยังไม่ได้ขอ · within = เฉพาะที่ห่างไม่เกินนี้ */
+  private dropList(cur:Situation, within = Number.POSITIVE_INFINITY):AutoDrop[] {
+    const list: AutoDrop[] = [];
+    const me = cur.me!;
+    cur.state!.drops.forEach((d,id)=>{
+      if (distance(me,d) > within) return;
+      const gear = !!equipmentOf(d.itemTypeId);
+      if (!wantsDrop(this.config, gear) || this.avoid.has(id) || this.host.requested(id)) return;
+      if (dropHidden(d,me.id) || dropClaim(d,me.id,cur.serverNow,this.host.party.partyId()) === "other") return;
+      list.push({id, x:d.x, y:d.y, gear});
+    });
+    return list;
   }
   tick(now:number) {
     const r = this.run;
@@ -294,7 +363,10 @@ export class AutoControl {
     }
     delete r.lostAt;
     if (state.mapId !== r.mapId) return this.stop("ออกจากพื้นที่ล่า");
-    if (me.hp <= 0) return this.stop("ตัวละครล้ม");
+    if (me.hp <= 0) {
+      this.buffs.clear();
+      return this.stop("ตัวละครล้ม");
+    }
     if (layoutFor(state.mapId)?.links?.some(link=>link.to && distance(me,link) < link.radius+75))
       return this.stop("อยู่ใกล้ประตูย้ายแผนที่");
     if (c.leave && r.party && r.party !== h.party.partyId()) return this.stop("ออกจากปาร์ตี้");
@@ -303,6 +375,16 @@ export class AutoControl {
     if (this.win.isOpen && now >= this.moneyAt) {
       this.moneyAt = now + 500;
       this.win.setMoney(this.coins.view(now, bag));
+    }
+    // (G12.22) ทุกเฟรม: ขอทุกชิ้นที่เท้าแตะโดยไม่หยุดเดิน แล้วเลือกที่ไปต่อทันที (ไม่รอรอบตัดสินใจ)
+    const feet = h.feet() ?? me;
+    if (!r.paused && now >= (r.lootAt ?? 0)) {
+      const touched = touchedDrops(feet, me, this.dropList(cur, LOOT_ROOM_REACH));
+      for (const id of touched) h.act({kind:"pickup",id},now);
+      if (touched.length) {
+        r.lootAt = now + LOOT_GAP_MS;
+        r.next = Math.min(r.next, now);
+      }
     }
     if (now < r.next) return;
     r.next = now + 140;
@@ -327,7 +409,7 @@ export class AutoControl {
     const ranged = rangedTrial(me);
     // (G12.15) ค่าตั้งที่ล่าไม่ได้ (เช่นไม่เหลือท่าโจมตี): หน้าต่างเปิดอยู่ = พักรอให้แก้ บอกเหตุผลในหน้าต่าง · ปิดแล้ว = หยุดพร้อมเหตุผล
     const problem = this.problem(c, cur);
-    const step = autoProblemStep(problem, this.win.isOpen);
+    const step = autoProblemStep(problem, this.win.isOpen || this.range.isOpen);
     if (step === "stop") return this.stop(problem!);
     if (step === "pause") {
       const why = problem!;
@@ -345,13 +427,8 @@ export class AutoControl {
     const skills = huntingSkills(c,h.potions.slots.entries(),ranks,!!me.archerTrial,h.lastArcherSkill?.());
     // (G12.10) มานาไม่พอไม่หยุด: ready ด้านล่างตัดสกิลที่จ่ายมานาไม่ได้ huntOrder จึงตีธรรมดาแทน หรือรอถ้าปิดตีธรรมดา
     const mobs: MonsterView[] = [];
-    const drops: (Point & {id:string;gear:boolean})[] = [];
     // (G3.12) หุ่นวัดดาเมจในเมืองไม่ใช่เป้าของ AUTO
     state.monsters.forEach((m) => { if (m.mode !== "dead" && m.hp > 0 && !isTownDummy(m)) mobs.push(m); });
-    state.drops.forEach((d,id)=>{
-      if (dropHidden(d,me.id) || dropClaim(d,me.id,serverNow,h.party.partyId()) === "other") return;
-      drops.push({id, x:d.x, y:d.y, gear: !!equipmentOf(d.itemTypeId)});
-    });
     const ready = skills.flatMap(id => {
       // Archer และ Mage: ความพร้อมตัดสินที่ฉาก (ระยะตัดสินใน huntOrder ด้วยระยะยิงเดียวกับตีธรรมดา)
       if (ranged) return h.rangedSkillReady(id) ? [{id,reach:Number.POSITIVE_INFINITY}] : [];
@@ -363,6 +440,7 @@ export class AutoControl {
     for (const [key,until] of this.avoid) if (until <= now) this.avoid.delete(key);
     // (G12.16) ตัวที่ข้ามไว้ตายหรือหายไป (คนอื่นฆ่า แล้วเกิดใหม่รหัสเดิม): ตีได้อีก
     releaseStalled(this.stalled, this.avoid, id => mobs.some(m => m.id === id));
+    const drops = this.dropList(cur);
     // ข้ามมอนที่ถูกตีแล้ว "เฉพาะ" ตัวที่มีผู้เล่นอื่นอยู่ใกล้ (ผู้เล่นอื่นกำลังสู้อยู่) · มอนที่เราเองตีทิ้งไว้หรือที่สกิลกวาดโดนเพิ่ม ต้องไม่ถูกทิ้งให้ยืนนิ่ง
     const others: (Point & {id:string})[] = [];
     state.players?.forEach((q) => { if (q.id !== me.id && q.hp > 0) others.push({x:q.x,y:q.y,id:q.id}); });
@@ -376,13 +454,27 @@ export class AutoControl {
     const sight = this.sightOf(r.mapId);
     const stepBack = ranged ? {ranged, hp:me.hp, maxHp:me.maxHp, now, until:r.stepUntil ?? 0, busy:h.castBusy?.() ?? false, goal:r.stepGoal,
       reachable:(a:Point,b:Point) => stepReachable(sight, waterBetween(r.mapId), this.gatesOf(r.mapId), a, b)} : undefined;
-    const order = huntOrder({me,anchor,config:c,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,archer:!!me.archerTrial,archerReach:archerRange(me,serverNow),mobs,drops,ready,focus:r.focus,sites:this.siteList(),site:r.site,
+    const order = huntOrder({me,feet,anchor,config:c,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,archer:!!me.archerTrial,archerReach:archerRange(me,serverNow),mobs,drops,ready,focus:r.focus,sites:this.siteList(),site:r.site,
       avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(sight,me,p),water:waterBetween(r.mapId),seen,taken,quest:h.questHunt?.(),stepBack});
+    // (G12.22) ยังเหลือชิ้นที่เท้าแตะ (กองใหญ่กว่าหนึ่งครั้งที่ขอได้): เดินหรือยืนต่อ ขอที่เหลือในเฟรมถัด ๆ ไป
+    if (order.kind === "pickup") {
+      r.next = Math.max(now, r.lootAt ?? 0);
+      return;
+    }
     if (order.kind === "approach" && order.id === STEP_BACK_ID) {
       // เริ่มถอยครั้งใหม่: จำจุด เวลาเริ่ม และพักก่อนถอยครั้งต่อไป · ไม่แตะจุดเกิดที่จำไว้และเป้าเดิม (ถอยเสร็จยิงตัวเดิมต่อ)
       if (!r.stepGoal) { r.stepGoal = order.point; r.stepAt = now; r.stepUntil = now + STEP_BACK.pauseMs; }
       if (!h.act(order,now)) { delete r.stepGoal; delete r.stepAt; }
       return;
+    }
+    // (G12.23) บัฟที่ติ๊กไว้: หมดหรือใกล้หมดและกำลังสู้ = ร่ายก่อนตี · ร่ายไม่ได้ในจังหวะนี้ (ท่าเดิมยังไม่จบ) = ตีต่อ ลองใหม่รอบหน้า
+    this.buffRoom();
+    const foe = order.kind === "attack" ? order.target : order.kind === "approach" ? mobs.find(m => m.id === order.id) : undefined;
+    const buff = dueBuff(autoBuffs(c,h.potions.slots.entries(),ranks), {now,serverNow,me,mp,rank:id=>autoSkillRank(id,ranks),
+      ready:id=>h.offCooldown(id),foe:foe && distance(me,foe),clock:this.buffs});
+    if (buff && h.act({kind:"buff",skill:buff},now)) {
+      this.buffs.asked(buff, now);
+      if (!instantBuff(buff)) return;
     }
     // (G18.69) จำจุดเกิดที่เลือก (ไม่เดินสลับจุด) · เห็นเป้าแล้วเลิกจำ
     if (order.kind === "approach" && order.id.startsWith("site:")) r.site = order.id;

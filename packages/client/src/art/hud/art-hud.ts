@@ -1983,6 +1983,29 @@ export class ArtHud implements HudView {
       c.restore();
     }
 
+    // (G12.21) วงระยะล่าของ AUTO: เห็นครบวงแม้วงกว้างกว่าจอ · กำลังปรับ = ชัด กำลังล่า = จาง
+    if (v.ring) {
+      const o = miniPoint(v.ring, pr);
+      c.save();
+      c.beginPath();
+      c.rect(0, 0, W, H);
+      c.clip();
+      c.beginPath();
+      c.arc(o.x, o.y, v.ring.r * pr.scale, 0, Math.PI * 2);
+      if (v.ring.strong) {
+        c.fillStyle = "#ffe48a2e";
+        c.fill();
+      }
+      c.globalAlpha = v.ring.strong ? 1 : 0.6;
+      c.lineWidth = 3.4;
+      c.strokeStyle = "#16392f";
+      c.stroke();
+      c.lineWidth = 1.8;
+      c.strokeStyle = "#ffe48a";
+      c.stroke();
+      c.restore();
+    }
+
     const circle = (x: number, y: number, r: number, fill: string, line?: string, width = 1) => {
       c.beginPath();
       c.arc(x, y, r, 0, Math.PI * 2);

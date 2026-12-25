@@ -117,6 +117,8 @@ import { paintSpeech, type SpeechAnchor, type SpeechBox } from "./chat-bubble.ts
 import { levelUpPlateAlpha } from "../../logic/level-up-plate.ts";
 import { overheadMpFraction, type OwnMp } from "../../logic/overhead-mp.ts";
 import { WALK_MARKER, type WalkMarkerResult, type WalkMarkerView } from "../../logic/walk-marker.ts";
+import type { HuntRing } from "../../logic/hunt-ring.ts";
+import { paintHuntRing } from "./hunt-ring.ts";
 import { groupVolume, PREVIEW_CUE, SOUND_GROUPS, soundGroup, soundSettings, type SoundGroup, type SoundSettings } from "../../logic/sound-settings.ts";
 import { DECODE_SCALE_KEY } from "../../logic/camera-zoom.ts";
 import { displaySettings } from "../../logic/display-settings.ts";
@@ -1595,6 +1597,8 @@ export class ArtWorld implements WorldRenderer {
     this.drawDashes(ctx, view, now);
     // แสงจุดคลิกเดิน V96.4: หลังพื้น สะพาน และท่าพุ่ง ใต้ตัวละครและวงเตือน พิกเซลโลก (กล้องแปลงพิกัดและซูมครั้งเดียว)
     this.drawWalkMarkers(ctx, view, now);
+    // (G12.21) วงระยะล่าของ AUTO: บนพื้น ใต้ตัวละคร พิกัดเดียวกับพื้น
+    if (this.huntRing) paintHuntRing(ctx, this.huntRing, view, zoom);
     const village = this.layout?.id === "town-01" ? this.layout : undefined;
     const meadow = this.layout && [
       "meadow-01", "hollowwood-01", "forest-stairs-01", "watchtower-01",
@@ -1896,6 +1900,11 @@ export class ArtWorld implements WorldRenderer {
       this.dashLog.painted(id, now, t, fx, calm);
     }
     if (drawn > 0) this.dashLog.cost(drawn, performance.now() - t0);
+  }
+
+  private huntRing: HuntRing | undefined;
+  setHuntRing(ring: HuntRing | undefined): void {
+    this.huntRing = ring;
   }
 
   setWalkMarkers(list: readonly WalkMarkerView[]): void {

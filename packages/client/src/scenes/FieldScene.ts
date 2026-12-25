@@ -912,6 +912,9 @@ export class FieldScene extends Phaser.Scene {
       sendArea: area => this.link.status === "connected" && this.transferTo === undefined && (this.link.sendAutoArea?.(area) ?? false),
       available: id => this.gate.skillReadyAtServer(id) <= this.serverNow,
       rangedSkillReady: id => this.rangedSkillReady(id),
+      offCooldown: id => !this.skillCooldownFace(id).active,
+      feet: () => this.selfPos(),
+      requested: id => this.claimedDrops.has(id) || !!this.pendingPickups.find(p => p.dropId === id),
       lastArcherSkill: () => this.lastArcherSkill,
       castBusy: () => performance.now() < this.skillBusyUntil,
       questHunt: () => questHunt(this.mainQuest?.view, this.mapId),
@@ -1579,6 +1582,9 @@ export class FieldScene extends Phaser.Scene {
     const thrustHold = thrusting || (this.selfAttackMoveId === WARRIOR_THRUST.moveId && now >= this.selfAttackFrom && now < this.selfAttackUntil);
     const dir = canMove && !thrustHold ? this.controlDir(keysDir, now, pose, mine) : { x: 0, y: 0 };
     this.world.setWalkMarkers?.(this.walkMarks.live(now));
+    // (G12.21) วงระยะล่าของ AUTO: พื้นและมินิแมปใช้ค่าเดียวกัน
+    this.huntRing = this.auto.ring(this.mapId, this.selfPos(), this.cameras.main.worldView);
+    this.world.setHuntRing?.(this.huntRing);
     this.creditRelease(dir, canMove && keysDir.x === 0 && keysDir.y === 0, now, delta);
     this.noteWalk(dir, keysDir, now);
     if (Number.isFinite(state.serverTime) && state.serverTime !== this.stateSeenTime) {
@@ -1745,6 +1751,8 @@ export class FieldScene extends Phaser.Scene {
       }
     }
   }
+
+  private huntRing: ReturnType<AutoControl["ring"]>;
 
   private syncDrops(state: FieldStateLike, serverNow: number, now: number, connected: boolean): void {
     const player = this.myView(state);
@@ -2269,6 +2277,12 @@ export class FieldScene extends Phaser.Scene {
   private huntInput(order:HuntOrder, now:number):boolean {
     const me = this.selfPos();
     if (!me || this.selfPose.kind !== "alive") return false;
+    if (order.kind === "buff") return this.castAutoBuff(order.skill, me, now);
+    // (G12.22) เก็บของไม่หยุดเดินและไม่ปล่อยเป้า เหมือนเดินเก็บเอง
+    if (order.kind === "pickup") {
+      this.tryPickup(now, order.id);
+      return true;
+    }
     if (order.kind !== "attack") {
       if (this.rangedLock) this.releaseRanged();
       this.targetIfChanged(undefined);
@@ -2284,7 +2298,6 @@ export class FieldScene extends Phaser.Scene {
       this.clickMove.cancel("replaced",me,now);
       this.autoRoute = undefined;
     }
-    if (order.kind === "pickup") this.tryPickup(now, order.id);
     if (order.kind === "attack") {
       const target = order.target;
       if (this.isRanged()) {
@@ -2306,6 +2319,15 @@ export class FieldScene extends Phaser.Scene {
         this.tryAttack(order.skill ? "skill" : "basic",target,target.id,now,true,false,order.skill);
       }
     }
+    return true;
+  }
+
+  /** (G12.23) AUTO ร่ายบัฟทางเดียวกับกดบนแถบลัด · false = จังหวะนี้ยังร่ายไม่ได้ */
+  private castAutoBuff(id: string, me: Vec2, now: number): boolean {
+    if (id === NOVICE_BREATH) this.castBreath();
+    else if (this.isMage541()) return this.castMage541(id) === MAGE_CASTING;
+    else if (this.isRanged()) this.queueArcher(id);
+    else return this.tryAttack("skill", me, undefined, now, true, false, id);
     return true;
   }
 
@@ -2951,6 +2973,7 @@ export class FieldScene extends Phaser.Scene {
     this.actionMoves.set(e.actionId, e.moveId);
     if (this.actionMoves.size > ACTION_ACTORS_MAX) this.actionMoves.delete(this.actionMoves.keys().next().value!);
     const own = e.actorId === this.link.sessionId;
+    if (own) this.auto.acted(e);
     // (G9.95) เราออกท่า หรือมอนออกท่าใส่เรา = กำลังสู้: โหลดแมพข้างเคียงล่วงหน้าพัก (พักหายใจลึกไม่นับ)
     if (e.moveId !== NOVICE_BREATH && (own || (e.actorKind === "monster" && e.targetId === this.link.sessionId))) this.lineCalm.fight(performance.now());
     // (G2.12) พักหายใจลึก: ไม่มีท่าให้เล่น · ของเรา = คูลดาวน์บนแถบ + บอก HP ที่ฟื้น (HP บนจอมาจากสถานะของเซิร์ฟเวอร์)
@@ -3560,6 +3583,7 @@ export class FieldScene extends Phaser.Scene {
       height: size.height,
       ...(me ? { self: me } : {}),
       view: { x: wv.x, y: wv.y, width: wv.width, height: wv.height },
+      ...(this.huntRing ? { ring: this.huntRing } : {}),
       players,
       monsters,
       drops,
