@@ -569,7 +569,7 @@ async function main() {
     }
     if (!r.hold) log(`รอบ ${run} อาชีพ ${r.job} · ไม่สู้ (--windows-only) รอ ${SETTLE_MS} ms หลังจอโหลด`);
     else log(`รอบ ${run} อาชีพ ${r.job} · ตีค้างหลังเข้าแมพ: ${r.hold.none ? "ไม่มีมอน" : `${line(r.hold)}${traceLine(r.hold.trace)} · ส่งคำขอตี ${r.hold.sent} ท่าของเรา ${r.hold.swings} ฮิต ${r.hold.hits}${r.hold.hits ? "" : " ⚠ ไม่โดน (ตัวเลขนี้ไม่ใช่ตีจริง)"} · มอน ${r.hold.typeId} ห่าง ${r.hold.distance} (เดินจาก ${r.hold.from})`}`);
-    for (const s of r.skills) log(`รอบ ${run} สกิล ${s.key} ครั้งที่ ${s.pass}: ${line(s)}${traceLine(s.trace)} · ฮิต ${s.hits}${s.hits || s.key === "B" || s.key === "Y" ? "" : " ⚠ ไม่โดน"}${s.near ? ` · ${s.near}` : " · ไม่มีมอนใกล้"}`);
+    for (const s of r.skills) log(`รอบ ${run} สกิล ${s.key} ครั้งที่ ${s.pass}: ${line(s)}${traceLine(s.trace)} · ฮิต ${s.hits}${s.hits || s.key === "5" || s.key === "6" ? "" : " ⚠ ไม่โดน"}${s.near ? ` · ${s.near}` : " · ไม่มีมอนใกล้"}`);
     for (const [kind, e] of Object.entries(r.events)) {
       if (!e.seen) log(`รอบ ${run} ${kind}: ไม่เกิด`);
       else log(`รอบ ${run} ${kind} (${e.seen} ครั้ง): แรก ${line(e.first)}${e.second ? ` | สอง ${line(e.second)}` : " | ไม่มีครั้งที่สองที่ห่างพอ"}`);
