@@ -154,6 +154,8 @@ export class ClassChoiceWindow {
 
   result(e: ChangeJobResult): void {
     this.pending = false;
+    // (G5.91) สำเร็จ = ปิดทันที ไม่บังแสงเปลี่ยนอาชีพ (เดิมการโหลดหน้าใหม่ปิดให้)
+    if (e.ok) this.close();
     this.status.textContent = changeJobText(e);
     this.status.classList.toggle("ok", e.ok);
     this.render();

@@ -2,9 +2,12 @@
 // ตัวทดสอบ 3 ตัว (นักดาบในเมือง · นักเวทในเมือง · นักธนูในแมพบันไดป่า) + ผู้สังเกต 1 ตัว (Novice อีกเครื่อง ยืนข้างกัน)
 // สมัครบัญชีในเซฟทดสอบ (หน้าและปุ่มจริง) → ปุ่มนำทางเควสพาไปคุยกับครูนาเดีย → เดินไปแมพที่ทดสอบ → ผู้สังเกตเดินมาใกล้
 // → ปุ่มจริงของหน้าเส้นทางอาชีพ (ในเมือง: ปุ่ม "ดูเส้นทางอาชีพ" ของกล่องคุยครู · ในแมพ: openClassPath ตัวเดียวกับปุ่มในหน้าสกิล)
-//   การ์ดอาชีพ "ดูสายถัดไป" → "เลือกอาชีพนี้" → "ยืนยัน" → ถ่ายภาพ หน้าต่าง · ก่อน · แสงลง · สลับชุด · ข้อความ · หลัง (+ ภาพของผู้สังเกต)
+//   การ์ดอาชีพ "ดูสายถัดไป" (แผนผังภาพ · Mage หน้าข้อความ) → "เลือกอาชีพนี้" → "ยืนยัน"
+// → อัดจอทั้งสองเครื่อง (Page.startScreencast) แล้วเลือกเฟรมตามเวลาจริงของแสง: ก่อน · แสงลง · ก่อนสลับ · สลับ · ข้อความ · จาง · หลัง
 // ตรวจ: a ไม่โหลดหน้าใหม่ · b สถานะอาชีพใหม่ในฉากเดิม · c แสง → สลับตอนภาพครบ → ข้อความชื่ออาชีพ · d จบแล้วหาย
 //       e ผู้สังเกตเห็นแสง · f ส่งซ้ำ (repeated) ไม่เล่นซ้ำ · g (ตัวแรก) โหลดหน้าแล้วกลับเข้าไม่มีแสง · error ในหน้าเว็บ
+//       h ชุดและอาวุธบนตัวไม่เปลี่ยนก่อนจังหวะสลับ เปลี่ยนครั้งเดียวในเฟรมสลับ ตรงกับของที่สวมในกระเป๋า (บันทึกทุกเฟรม) · i เดินได้ระหว่างข้อความ
+//       Mage: จำลองภาพยังไม่ครบ 1.5 วินาทีหลังแสงเริ่ม = แสงค้างรอ ชุดเดิม
 // ใช้: node tools/e2e/class-change-live.mjs --client http://localhost:5231 --port 2735 --out <โฟลเดอร์>
 // เซิร์ฟเวอร์ทดสอบชุดเดียวกับ step-back-check.mjs (--level-for ทด=20 --start-map forest-stairs-01 UPCLASS_ACCOUNTS=1 UPCLASS_NOVICE_ENTRY=1 UPCLASS_TRIAL_CLASSES=0)
 // บัญชีและรหัสผ่านสร้างใหม่ทุกรอบในเซฟทดสอบ (ทิ้งได้) · เงียบ (--mute-audio ?mute=1) · โปรไฟล์ Chrome ใน temp ของเครื่อง ลบเมื่อจบ · ห้ามพอร์ตเกมจริง
@@ -337,23 +340,59 @@ async function openChoose(page, jobId) {
     if (b) { const r = b.getBoundingClientRect(); return { talk: true, x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
     __upclass.scene.openClassPath(); return { talk: false }; })()`);
   if (via.talk) await page.click(via.x, via.y);
-  const idx = ["warrior", "archer", "mage"].indexOf(jobId);
   await waitFor("การ์ดอาชีพ", () => page.eval(`document.querySelectorAll("dialog[open] .cp-class").length >= 3 || undefined`), 15_000);
   await sleep(500);
-  const at = await page.eval(`(() => { const b = document.querySelectorAll("dialog[open] .cp-class")[${idx}].querySelector("button"); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
-  await page.click(at.x, at.y);
-  await sleep(500);
-  const pick = await clickEl(page, ".cp-choose button.cp-go", "ปุ่มเลือกอาชีพนี้");
+  await clickEl(page, `dialog[open] .cp-class[data-career="${jobId}"] button`, "การ์ดอาชีพ");
+  await sleep(700);
+  const pick = await clickEl(page, "dialog[open] button.cp-go", "ปุ่มเลือกอาชีพนี้");
   if (pick !== "เลือกอาชีพนี้") throw new Error(`ปุ่มไม่ใช่เลือกอาชีพนี้: ${pick}`);
   await sleep(400);
   return { viaTalk: via.talk };
 }
 
+/** อัดจอด้วย screencast (JPEG ทุกเฟรมที่ Chrome ส่ง) · เวลาของเฟรม = เวลาจริง (วินาที) เทียบกับ performance.timeOrigin ของหน้าได้ */
+async function startCast(page) {
+  const frames = [];
+  const on = (m) => {
+    const msg = JSON.parse(m.data);
+    if (msg.method !== "Page.screencastFrame") return;
+    frames.push({ at: msg.params.metadata.timestamp, data: msg.params.data });
+    page.send("Page.screencastFrameAck", { sessionId: msg.params.sessionId }).catch(() => {});
+  };
+  page.ws.addEventListener("message", on);
+  await page.send("Page.startScreencast", { format: "jpeg", quality: 90, maxWidth: W, maxHeight: H, everyNthFrame: 2 });
+  return { frames, stop: async () => { await page.send("Page.stopScreencast").catch(() => {}); page.ws.removeEventListener("message", on); } };
+}
+/** เฟรมล่าสุดที่ไม่เกินเวลา at (วินาทีจริง) → ไฟล์ · เก็บว่าเฟรมห่างจากเวลาที่ขอเท่าไร */
+function saveFrame(cast, at, name) {
+  const f = cast.frames.filter((x) => x.at <= at).at(-1) ?? cast.frames[0];
+  if (!f) return null;
+  const file = path.join(OUT, `${name}-${SIZE}.jpg`);
+  fs.writeFileSync(file, Buffer.from(f.data, "base64"));
+  return { file, lateMs: Math.round((at - f.at) * 1000) };
+}
+
 /**
- * เปลี่ยนอาชีพด้วยข้อความจริง (ข้อความเดียวกับหน้าเส้นทางอาชีพ) แล้วถ่ายภาพตามจังหวะ: ก่อน · แสงลง · สลับ · ข้อความ · หลัง
- * ดูฝั่งผู้สังเกต (ถ้ามี) ว่าเห็นแสงที่ตัวเรา · ไม่มีการโหลดหน้าใหม่ · ภาพอาชีพครบตอนสลับ
+ * บันทึกทุกเฟรมของหน้าตัวทดสอบ: รอบแสง ชุดบนตัว (บิตของตัววาด) อาชีพที่วาด ข้อความกลางจอ · จดเฉพาะเมื่อค่าเปลี่ยน
+ * holdMs > 0 = จำลองภาพของอาชีพยังไม่ครบอีกเท่านี้หลังแสงเริ่ม
  */
-async function liveChange(page, obs, jobId, tag) {
+const traceJs = (holdMs) => `(() => { const sc = __upclass.scene, w = sc.world, k = sc.link.sessionId; const T = (globalThis.__ccTrace = { rows: [], run: null, on: true });
+  if (${holdMs} > 0) { const real = w.jobArtReady.bind(w); let first; w.jobArtReady = (job, gear) => { const ok = real(job, gear); first ??= performance.now(); return ok && performance.now() - first >= ${holdMs}; };
+    T.restore = () => { delete w.jobArtReady; }; }
+  let last = "";
+  const tick = () => { if (!T.on) return; requestAnimationFrame(tick);
+    try { const v = w.players.get(k), r = sc.classWatch.run(k), me = sc.link.state?.players?.get(k), t = document.querySelector(".cct-host"); if (!v) return;
+      if (r) T.run = { from: r.from, to: r.to, startAt: r.startAt, swapAt: r.swapAt ?? null, dressed: r.dressed };
+      const row = { bits: v.rigBits, novice: !!v.novice, archer: w.archer.has(k), mage: w.mage.has(k), stateNovice: !!me?.novice, run: r ? (r.dressed ? "dressed" : r.swapAt === undefined ? "light" : "late") : "none",
+        text: t && !t.hidden ? t.textContent : "", worn: sc.equipped.map((e) => e.slot + "=" + e.itemTypeId).sort().join(" ") };
+      const key = JSON.stringify(row); if (key !== last) { last = key; T.rows.push({ t: performance.now() / 1000, ...row }); } } catch (e) { T.error = String(e); } };
+  requestAnimationFrame(tick); return true; })()`;
+
+/**
+ * เปลี่ยนอาชีพด้วยปุ่มจริง แล้วเลือกเฟรมตามเวลาของแสง (อ่านจากรอบแสงในหน้า) ทั้งตัวเราและผู้สังเกต
+ * ไม่มีการโหลดหน้าใหม่ · ชุดบนตัวเปลี่ยนเฟรมเดียวกับจังหวะสลับ · เดินได้ระหว่างข้อความ
+ */
+async function liveChange(page, obs, jobId, tag, holdMs) {
   const me = await page.read(readyJs);
   const navs0 = page.navs;
   const origin0 = await page.eval("(globalThis.__ccMark = 'mark-" + RUN + "', performance.timeOrigin)");
@@ -362,52 +401,63 @@ async function liveChange(page, obs, jobId, tag) {
   const files = {};
   const ui = await openChoose(page, jobId);
   files.window = await page.shot(`${tag}-0-window`);
-  if (obs) files.obsBefore = await obs.shot(`${tag}-obs-1-before`);
-  const confirmText = await clickEl(page, ".cp-choose button.cp-go", "ปุ่มยืนยัน");
+  await page.eval(traceJs(holdMs));
+  const cast = await startCast(page), obsCast = await startCast(obs);
+  await sleep(300);
+  const confirmText = await clickEl(page, "dialog[open] button.cp-go", "ปุ่มยืนยัน");
   if (confirmText !== "ยืนยัน") throw new Error(`ปุ่มสุดท้ายไม่ใช่ยืนยัน: ${confirmText}`);
-  files.before = await page.shot(`${tag}-1-sent`);
-  const runJs = `(() => { const sc = __upclass.scene, k = sc.link.sessionId, r = sc.classWatch.run(k), n = performance.now() / 1000, v = sc.classWatch.view(k, n);
-    const t = document.querySelector(".cct-host"); const job = globalThis.__ccJob;
-    return { job: job && { ok: job.ok, repeated: !!job.repeated, reason: job.reason }, run: r ? { to: r.to, startAt: r.startAt, swapAt: r.swapAt ?? null } : null, view: v ?? null, now: n,
-      title: t && !t.hidden ? { text: t.textContent, opacity: Number(t.style.opacity) } : null, art: sc.world.jobArtReady?.(${JSON.stringify(jobId)}) ?? null }; })()`;
-  const seen = { light: null, swap: null, text: null };
-  const end = Date.now() + 15_000;
-  let s;
-  while (Date.now() < end) {
-    s = await page.eval(runJs).catch(() => null);
-    if (s?.job && s.job.ok === false) throw Object.assign(new Error(`เปลี่ยนอาชีพไม่ได้ ${JSON.stringify(s.job)}`), { fatal: true });
-    if (s?.run && !seen.light && s.view && s.view.rise >= 0.45 && s.run.swapAt === null) {
-      seen.light = s; files.light = await page.shot(`${tag}-2-light`);
-      if (obs) files.obsLight = await obs.shot(`${tag}-obs-2-light`);
-    }
-    if (s?.run?.swapAt != null && !seen.swap) { seen.swap = s; files.swap = await page.shot(`${tag}-3-swap`); }
-    if (s?.run?.swapAt != null && !seen.text && s.now - s.run.swapAt >= 0.55) { seen.text = s; files.text = await page.shot(`${tag}-4-text`); break; }
-    await sleep(25);
+  const swapped = await waitFor("สลับชุด", async () => {
+    const s = await page.eval("({ job: globalThis.__ccJob && { ok: __ccJob.ok, reason: __ccJob.reason }, run: globalThis.__ccTrace.run })");
+    if (s.job && !s.job.ok) throw Object.assign(new Error(`เปลี่ยนอาชีพไม่ได้ ${JSON.stringify(s.job)}`), { fatal: true });
+    return s.run?.swapAt ? s.run : undefined;
+  }, 15_000, 50, true);
+  // เดินได้ระหว่างข้อความ: กดค้างสั้น ๆ ช่วงท้ายของข้อความ
+  await sleep(1500);
+  const p0 = await pos(page);
+  await page.send("Input.dispatchKeyEvent", { type: "keyDown", code: "KeyA", key: "a", windowsVirtualKeyCode: 65 });
+  await sleep(250);
+  await page.send("Input.dispatchKeyEvent", { type: "keyUp", code: "KeyA", key: "a", windowsVirtualKeyCode: 65 });
+  const walk = { from: p0, to: await pos(page), title: await page.eval("!document.querySelector('.cct-host')?.hidden") };
+  await sleep(1900);
+  await cast.stop(); await obsCast.stop();
+  const trace = await page.eval("(() => { const T = globalThis.__ccTrace; T.on = false; T.restore?.(); return { rows: T.rows, run: T.run, error: T.error ?? null }; })()");
+  const at = (t) => origin0 / 1000 + t;
+  const { startAt, swapAt } = trace.run;
+  const moments = { "1-before": startAt - 0.03, "2-light": startAt + 0.3, "3-peak": swapAt - 0.02, "4-swap": swapAt + 0.12, "5-text": swapAt + 0.9, "6-fade": swapAt + 2.2, "7-after": swapAt + 3.2 };
+  for (const [name, t] of Object.entries(moments)) {
+    files[name] = saveFrame(cast, at(t), `${tag}-${name}`);
+    files[`obs-${name}`] = saveFrame(obsCast, at(t), `${tag}-obs-${name}`);
   }
-  await sleep(3200);
-  files.after = await page.shot(`${tag}-5-after`);
-  if (obs) files.obsAfter = await obs.shot(`${tag}-obs-5-after`);
-  const after = await page.eval(runJs);
+  // ชุดบนตัว: แถวแรก = ก่อนกดยืนยัน · เปลี่ยนได้ครั้งเดียวที่ swapAt
+  const first = trace.rows[0], body = (r) => [r.bits, r.novice, r.archer, r.mage].join("/");
+  const changes = trace.rows.filter((r, i) => i > 0 && body(r) !== body(trace.rows[i - 1])).map((r) => ({ afterSwapMs: Math.round((r.t - swapAt) * 1000), body: body(r), worn: r.worn }));
+  const wornEarly = trace.rows.find((r) => r.worn !== first.worn);
+  const drawnBits = await page.eval(`(async () => { const { lookBits } = await import("/src/logic/warrior-look.ts"); const sc = __upclass.scene; return { drawn: sc.world.players.get(sc.link.sessionId).rigBits, worn: lookBits(sc.activeGear()), equipped: sc.equipped.map((e) => e.slot + "=" + e.itemTypeId) }; })()`);
+  const after = await page.eval(`(() => { const sc = __upclass.scene, k = sc.link.sessionId, t = document.querySelector(".cct-host");
+    return { run: !!sc.classWatch.run(k), view: !!sc.classWatch.view(k, performance.now() / 1000), title: !!t && !t.hidden, windowOpen: !!document.querySelector("dialog[open]") || !!document.querySelector(".ccw:not([hidden])") }; })()`);
   const origin1 = await page.eval("performance.timeOrigin");
   const mark = await page.eval("globalThis.__ccMark ?? null");
   const p = await page.read(readyJs);
-  const hud = await page.eval(`(() => { const sc = __upclass.scene; return { growthJob: sc.growthJob, ranged: sc.isRanged(), town: !!sc.town,
-    help: (document.querySelector(".hud-help, [data-help]")?.textContent ?? "").slice(0, 60) }; })()`).catch((e) => String(e));
-  // ผู้สังเกต: เห็นรอบแสงของตัวเรา (key ของเราในห้องเดียวกัน)
-  let observer = null;
-  if (obs) observer = await obs.eval(`(() => { const sc = __upclass.scene; const r = sc.classWatch.run(${JSON.stringify(me.key)});
-    return { sawRunAtEnd: !!r, seen: globalThis.__ccObs?.[${JSON.stringify(me.key)}] ?? null }; })()`);
-  const windowOpen = await page.eval("!!document.querySelector('.cp-host dialog[open], dialog[open] .cp-map, dialog[open] .cp-detail')");
-  return { me, ui, windowOpenAfter: windowOpen, seen: { light: seen.light && { view: seen.light.view, art: seen.light.art }, swap: seen.swap && { held: seen.swap.run.swapAt - seen.swap.run.startAt, art: seen.swap.art, view: seen.swap.view },
-      text: seen.text && { title: seen.text.title } }, after: { run: after.run, view: after.view, title: after.title, job: after.job },
-    reload: { navs: page.navs - navs0, sameOrigin: origin0 === origin1, mark }, state: p, hud, observer, files };
+  const hud = await page.eval(`(() => { const sc = __upclass.scene; return { growthJob: sc.growthJob, ranged: sc.isRanged(), town: !!sc.town, slots: sc.potions.slots.slots ?? null,
+    storage: Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith("upclass.hotbar")).map((k) => [k, localStorage.getItem(k)])) }; })()`).catch((e) => String(e));
+  const observer = await obs.eval(`({ seen: globalThis.__ccObs?.[${JSON.stringify(me.key)}] ?? null, trouble: globalThis.__ccObsTrouble ?? 0 })`);
+  const texts = [...new Set(trace.rows.map((r) => r.text).filter(Boolean))];
+  return { me, ui, swapped, heldS: swapAt - startAt, texts, body: { first: body(first), changes, wornChangedMs: wornEarly ? Math.round((wornEarly.t - swapAt) * 1000) : null, ...drawnBits, error: trace.error }, walk, after,
+    job: await page.eval("globalThis.__ccJob && { ok: __ccJob.ok, repeated: !!__ccJob.repeated }"), reload: { navs: page.navs - navs0, sameOrigin: origin0 === origin1, mark }, state: p, hud, observer, files, castFrames: [cast.frames.length, obsCast.frames.length], trace: trace.rows };
 }
 
-/** ผู้สังเกตจดทุกรอบแสงที่เห็นของคนอื่น (ดูต่อเนื่อง ไม่พลาดรอบสั้น) */
-const OBS_WATCH = `(() => { if (globalThis.__ccObsOn) return true; globalThis.__ccObsOn = true; globalThis.__ccObs = {};
-  const tick = () => { const sc = globalThis.__upclass?.scene; if (sc?.link?.state) sc.link.state.players.forEach((p, k) => { if (k === sc.link.sessionId) return;
-    const r = sc.classWatch.run(k); if (r) { const o = (globalThis.__ccObs[k] ??= { to: r.to, frames: 0, swapped: false, maxRise: 0 }); o.frames++; o.swapped ||= r.swapAt !== undefined;
-      const v = sc.classWatch.view(k, performance.now() / 1000); if (v) o.maxRise = Math.max(o.maxRise, v.rise); } }); requestAnimationFrame(tick); };
+/**
+ * ผู้สังเกตจดทุกรอบแสงที่เห็นของคนอื่น (ดูต่อเนื่อง ไม่พลาดรอบสั้น)
+ * ระหว่างเปลี่ยนแมพ รายชื่อผู้เล่นของห้องใหม่ยังไม่มา: ข้ามเฟรมนั้น แล้วดูเฟรมถัดไปต่อ (จองเฟรมถัดไปก่อนเสมอ)
+ */
+const OBS_WATCH = `(() => { if (globalThis.__ccObsOn) return true; globalThis.__ccObsOn = true; globalThis.__ccObs = {}; globalThis.__ccObsTrouble = 0;
+  const tick = () => { requestAnimationFrame(tick);
+    try { const sc = globalThis.__upclass?.scene, players = sc?.link?.state?.players; if (!players) return;
+      players.forEach((p, k) => { if (k === sc.link.sessionId) return;
+        const r = sc.classWatch.run(k); if (!r) return;
+        const o = (globalThis.__ccObs[k] ??= { to: r.to, frames: 0, swapped: false, maxRise: 0, runs: 0 }); if (o.startAt !== r.startAt) { o.startAt = r.startAt; o.runs++; }
+        o.frames++; o.swapped ||= r.dressed; const v = sc.classWatch.view(k, performance.now() / 1000); if (v) o.maxRise = Math.max(o.maxRise, v.rise); });
+    } catch { globalThis.__ccObsTrouble++; } };
   requestAnimationFrame(tick); return true; })()`;
 
 /** ผู้สังเกตเดินไปใกล้ตัวทดสอบ (ในห้องเดียวกัน) */
@@ -434,10 +484,10 @@ try {
   log(`ผู้สังเกตถึงเมือง ${JSON.stringify(await obs.read(readyJs))}`);
   const plan = [
     { job: "warrior", where: "town-01" },
-    { job: "mage", where: "town-01" },
+    { job: "mage", where: "town-01", holdMs: 1500 },
     { job: "archer", where: "forest-stairs-01" },
   ];
-  for (const [i, { job, where }] of plan.entries()) {
+  for (const [i, { job, where, holdMs = 0 }] of plan.entries()) {
     const tag = `${job}-${where === "town-01" ? "town" : "field"}`;
     try {
       if (i > 0) { await page.send("Network.clearBrowserCookies").catch(() => {}); await page.send("Page.navigate", { url: "about:blank" }); await sleep(500); }
@@ -451,7 +501,7 @@ try {
       const met = await meetUp(obs, page);
       // ภาพอาชีพโหลดไว้ก่อนแล้วหรือยัง (Novice Lv 20 · เควสเปิด): ก่อนส่ง
       const pre = await page.eval(`({ asked: __upclass.scene.jobArtAsked, art: __upclass.scene.world.jobArtReady?.(${JSON.stringify(job)}) ?? null })`);
-      const r = await liveChange(page, obs, job, tag);
+      const r = await liveChange(page, obs, job, tag, holdMs);
       // ส่งซ้ำ requestId เดิม (repeated) → ไม่มีรอบแสงใหม่
       await page.eval(`__upclass.scene.link.sendChangeJob({ requestId: "cc-again-${tag}-${RUN}", jobId: ${JSON.stringify(job)} })`);
       await sleep(1500);
@@ -460,11 +510,13 @@ try {
       const want = job === "archer" ? r.state.archer && !r.state.mage : job === "mage" ? r.state.mage && !r.state.archer : !r.state.archer && !r.state.mage;
       check(`${tag}-a`, `${job} (${where}): ไม่โหลดหน้าใหม่ (frameNavigated 0 · timeOrigin เดิม · เครื่องหมายยังอยู่)`, r.reload.navs === 0 && r.reload.sameOrigin && r.reload.mark === `mark-${RUN}`, r.reload);
       check(`${tag}-b`, `${job}: สถานะเป็นอาชีพใหม่ในฉากเดิม`, !r.state.novice && want && r.state.map === where, r.state);
-      check(`${tag}-c`, `${job}: แสงลง → สลับตอนภาพครบ (ค้างอย่างน้อย ${0.6} วินาที) → ข้อความ "เปลี่ยนอาชีพสำเร็จ ${NAMES[job]}"`,
-        !!r.seen.light && !!r.seen.swap && r.seen.swap.held >= 0.6 && r.seen.swap.art !== false && !!r.seen.text?.title && r.seen.text.title.text.includes("เปลี่ยนอาชีพสำเร็จ") && r.seen.text.title.text.includes(NAMES[job]),
-        r.seen);
-      check(`${tag}-d`, `${job}: จบแล้วแสงและข้อความหาย · หน้าต่างเลือกอาชีพปิดแล้ว`, !r.after.run && !r.after.view && !r.after.title && !r.windowOpenAfter, { ...r.after, windowOpenAfter: r.windowOpenAfter, ui: r.ui });
-      check(`${tag}-e`, `${job}: ผู้สังเกตเห็นแสงที่ตัวนี้ (สลับครบ)`, !!r.observer?.seen && r.observer.seen.swapped && r.observer.seen.to === job, r.observer);
+      check(`${tag}-c`, `${job}: แสงลง → สลับตอนภาพครบ (${holdMs ? "ค้างรอภาพ " + holdMs + " ms" : "ราว 0.62 วินาที"}) → ข้อความ "เปลี่ยนอาชีพสำเร็จ ${NAMES[job]}"`,
+        r.heldS >= Math.max(0.6, holdMs / 1000) && r.heldS < holdMs / 1000 + 1.2 && r.texts.length === 1 && r.texts[0].startsWith("เปลี่ยนอาชีพสำเร็จ" + NAMES[job]), { heldS: r.heldS, texts: r.texts });
+      check(`${tag}-d`, `${job}: จบแล้วแสงและข้อความหาย · หน้าต่างเลือกอาชีพปิดแล้ว`, !r.after.run && !r.after.view && !r.after.title && !r.after.windowOpen, { ...r.after, ui: r.ui });
+      check(`${tag}-e`, `${job}: ผู้สังเกตเห็นแสงที่ตัวนี้ครั้งเดียว (สลับครบ)`, !!r.observer.seen && r.observer.seen.swapped && r.observer.seen.to === job && r.observer.seen.runs === 1, r.observer);
+      check(`${tag}-h`, `${job}: ชุดบนตัวเปลี่ยนครั้งเดียวในเฟรมสลับ ตรงกับของที่สวม`,
+        r.body.changes.length === 1 && Math.abs(r.body.changes[0].afterSwapMs) <= 50 && r.body.drawn === r.body.worn && !r.body.error, r.body);
+      check(`${tag}-i`, `${job}: เดินได้ระหว่างข้อความ`, r.walk.title && r.walk.to.x < r.walk.from.x - 5, r.walk);
       check(`${tag}-f`, `${job}: ส่งซ้ำ = repeated ไม่มีรอบแสงใหม่`, repeat.answers.length >= 2 && repeat.answers.at(-1).repeated === true && !repeat.run, repeat);
       if (i === 0) {
         // ต่อใหม่หลังเปลี่ยน: โหลดหน้า (ผู้เล่นกด F5) → เข้าเป็นอาชีพใหม่ ไม่มีแสง · ผู้สังเกตไม่เห็นแสงซ้ำ
@@ -475,13 +527,13 @@ try {
         const self = await page.eval(`({ run: !!__upclass.scene.classWatch.run(__upclass.scene.link.sessionId) })`);
         await sleep(2500);
         const self2 = await page.eval(`({ run: !!__upclass.scene.classWatch.run(__upclass.scene.link.sessionId), view: !!__upclass.scene.classWatch.view(__upclass.scene.link.sessionId, performance.now()/1000) })`);
-        const obsNew = await obs.eval(`(() => { const o = globalThis.__ccObs, b = ${before}; return Object.keys(o).filter((k) => !(k in b)); })()`);
+        const obsNew = await obs.eval(`(() => { const o = globalThis.__ccObs, b = ${before}; return Object.keys(o).filter((k) => o[k].runs !== (b[k]?.runs ?? 0)); })()`);
         out[`${tag}-reconnect`] = { back, self, self2, obsNew };
         check(`${tag}-g`, `${job}: ต่อใหม่ (โหลดหน้า) เป็นอาชีพเดิม ไม่มีแสงทั้งตัวเราและผู้สังเกต`, !back.novice && !self.run && !self2.run && obsNew.length === 0, out[`${tag}-reconnect`]);
       }
       // หน้าสกิล K และหน้าตัวละคร C หลังเปลี่ยน (ภาพไว้ดูด้วยตา)
-      await page.key("KeyK", "k", 75); await sleep(900); out[tag].skillShot = await page.shot(`${tag}-6-skills`); await page.key("Escape", "Escape", 27); await sleep(400);
-      await page.key("KeyC", "c", 67); await sleep(900); out[tag].charShot = await page.shot(`${tag}-7-char`); await page.key("Escape", "Escape", 27); await sleep(400);
+      await page.key("KeyK", "k", 75); await sleep(900); out[tag].skillShot = await page.shot(`${tag}-8-skills`); await page.key("Escape", "Escape", 27); await sleep(400);
+      await page.key("KeyC", "c", 67); await sleep(900); out[tag].charShot = await page.shot(`${tag}-9-char`); await page.key("Escape", "Escape", 27); await sleep(400);
     } catch (err) {
       await page.shot(`${tag}-fail`).catch(() => {});
       check(`${tag}-a`, `${job}: หยุดกลางทาง`, false, String(err.message ?? err).slice(0, 400));

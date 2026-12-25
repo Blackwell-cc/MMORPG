@@ -6,8 +6,12 @@
  * - ไม่ต้องมีข้อความเซิร์ฟเวอร์ใหม่: ทุกเครื่องเห็นสถานะเดียวกัน คนรอบข้างจึงเห็นแสงที่ตัวเราด้วย
  * - เห็นผู้เล่นครั้งแรก (เพิ่งเข้าแมพ ต่อใหม่ หรือเพิ่งเดินเข้ามา) ไม่ขึ้นแสง: ต้องเห็นเป็น Novice ก่อนในฉากนี้
  * - ระหว่างแสงก่อนสลับ ตัวละครวาดด้วย "หน้าตาเดิม" (look ที่เก็บไว้ก่อนเปลี่ยน) จึงไม่เห็นชุดครึ่งเดียวหรือตัวว่าง
+ * - ของที่สวมของตัวเรามากับกระเป๋า (S2C.inventory) ซึ่งถึงก่อนสถานะอาชีพ: ตั้งแต่กดยืนยัน (ask) ชุดบนตัวค้างไว้จนสลับ (holding)
+ * - ภาพยังไม่ครบเมื่อรอนานสุด: แสงและข้อความไปต่อ แต่หน้าตาเดิมค้างไว้จนภาพครบ (lookMaxS = ตัวสำรองของเกม)
  * - คำตอบซ้ำ (repeated) และต่อใหม่ไม่ทำให้สถานะเปลี่ยนจาก Novice อีก จึงไม่เล่นซ้ำ
  */
+import * as ITEM_DATA from "@upclass/shared/data/items.ts";
+import type { WornGear } from "./warrior-look.ts";
 
 export type JobKey = "novice" | "warrior" | "archer" | "mage";
 
@@ -21,8 +25,12 @@ export function jobKeyOf(p: { novice?: boolean; archerTrial?: boolean; mageTrial
 export const CLASS_FX = {
   /** ลำแสงลงจากฟ้าถึงหัว (สว่างสุดเร็วสุดที่นี่) */
   peakS: 0.62,
-  /** ภาพของอาชีพยังไม่ครบ: แสงค้างรอได้นานสุดเท่านี้นับจากเริ่ม แล้วสลับเลย */
+  /** ภาพของอาชีพยังไม่ครบ: แสงค้างรอได้นานสุดเท่านี้นับจากเริ่ม แล้วแสงและข้อความไปต่อ (หน้าตาเดิมค้างจนภาพครบ) */
   maxWaitS: 6,
+  /** ภาพยังไม่ครบนานเท่านี้นับจากเริ่ม (ไฟล์เสีย): ใช้หน้าตาใหม่กับภาพสำรองของเกม */
+  lookMaxS: 30,
+  /** กดยืนยันแล้วสถานะไม่เปลี่ยน (คำตอบหาย เน็ตหลุด): เลิกค้างชุดเดิมของตัวเรา */
+  askMaxS: 8,
   /** หลังสลับ: แสงจางหมด */
   afterS: 1.6,
   /** ข้อความกลางจอ (ตัวเราเท่านั้น): ขึ้นตอนสลับ อยู่จนจางหมด */
@@ -36,8 +44,20 @@ export interface ClassRun<L> {
   held: L;
   /** เวลาเริ่มแสง */
   startAt: number;
-  /** เวลาสลับชุด (สว่างสุด) · ยังไม่มี = แสงกำลังลงหรือค้างรอภาพ */
+  /** เวลาแสงสว่างสุด · ยังไม่มี = แสงกำลังลงหรือค้างรอภาพ */
   swapAt?: number;
+  /** ใช้หน้าตาใหม่แล้ว (พร้อม swapAt · ช้ากว่าเฉพาะเมื่อภาพไม่ครบใน maxWaitS) */
+  dressed: boolean;
+}
+
+/**
+ * ชุดที่อาชีพแรกได้ตอนเปลี่ยน ใช้โหลดภาพไว้ก่อนอย่างเดียว (ของบนตัวอ่านจากห้องและกระเป๋าเสมอ)
+ * CLASS_KITS = ตารางของ G7.120 (ทั้งชุด) · ยังไม่มีตารางนั้น = อาวุธใน CLASS_ARMS
+ */
+export function classKitGears(data: Readonly<Record<string, unknown>> = ITEM_DATA): WornGear[] {
+  const kits = Reflect.get(data, "CLASS_KITS") as Readonly<Record<string, readonly (readonly [string, string])[]>> | undefined;
+  if (kits) return Object.values(kits).map((kit) => Object.fromEntries(kit) as WornGear);
+  return Object.values(ITEM_DATA.CLASS_ARMS).map((id) => ({ "right-hand": id }));
 }
 
 /** สถานะแสงสำหรับตัววาด: rise 0–1 ลำแสงลง · hold = ค้างรอภาพ · after = วินาทีหลังสลับ (ยังไม่สลับ = undefined) */
@@ -56,31 +76,50 @@ export interface ClassFxView {
 export class ClassChangeWatch<L> {
   private readonly last = new Map<string, { job: JobKey; look: L }>();
   private readonly runs = new Map<string, ClassRun<L>>();
+  private askedAt: number | undefined;
+
+  /** ตัวเราส่งคำขอเปลี่ยนอาชีพแล้ว: ชุดบนตัวค้างไว้จนสลับ */
+  ask(now: number): void {
+    this.askedAt = now;
+  }
+
+  /** คำขอจบแล้ว (ไม่สำเร็จ ซ้ำ หรือสลับแล้ว) */
+  settle(): void {
+    this.askedAt = undefined;
+  }
+
+  /** ชุดบนตัวเรายังต้องเป็นชุดเดิมไหม (รอคำตอบ รอสถานะ หรือแสงยังไม่ถึงจังหวะสลับ) */
+  holding(key: string, now: number): boolean {
+    const run = this.runs.get(key);
+    if (run) return !run.dressed;
+    return this.askedAt !== undefined && now - this.askedAt < CLASS_FX.askMaxS;
+  }
 
   /**
-   * job = อาชีพจากสถานะตอนนี้ · look = หน้าตาจากสถานะตอนนี้ · ready = ภาพของอาชีพปลายทางครบแล้วไหม
-   * onSwap = เรียกครั้งเดียวตอนสลับ (เสียง ข้อความ ตั้งชุดของตัวเรา)
+   * job = อาชีพจากสถานะตอนนี้ · look = หน้าตาจากสถานะตอนนี้ · ready = ภาพของอาชีพปลายทางและของที่สวมครบแล้วไหม
+   * onSwap = เรียกครั้งเดียวตอนแสงสว่างสุด (เสียง ข้อความ)
    */
-  observe(key: string, job: JobKey, look: L, now: number, ready: (to: JobKey) => boolean, onSwap?: (run: ClassRun<L>) => void): L {
+  observe(key: string, job: JobKey, look: L, now: number, ready: (to: JobKey, look: L) => boolean, onSwap?: (run: ClassRun<L>) => void): L {
     const prev = this.last.get(key);
     let run = this.runs.get(key);
     if (!run && prev && prev.job === "novice" && job !== "novice") {
-      run = { from: prev.job, to: job, held: prev.look, startAt: now };
+      run = { from: prev.job, to: job, held: prev.look, startAt: now, dressed: false };
       this.runs.set(key, run);
     }
-    // ระหว่างแสงไม่จำหน้าตาใหม่เป็น "ก่อนเปลี่ยน"
-    if (!run || run.swapAt !== undefined) this.last.set(key, { job, look });
-    else this.last.set(key, { job, look: run.held });
+    this.last.set(key, { job, look });
     if (!run) return look;
-    if (run.swapAt === undefined) {
+    if (!run.dressed) {
       const t = now - run.startAt;
-      if (t >= CLASS_FX.peakS && (ready(run.to) || t >= CLASS_FX.maxWaitS)) {
+      // ถามทุกเฟรมตั้งแต่แสงเริ่ม: คำถามแรกคือตัวเริ่มโหลดภาพที่ยังขาด
+      const art = ready(run.to, look);
+      if (run.swapAt === undefined && t >= CLASS_FX.peakS && (art || t >= CLASS_FX.maxWaitS)) {
         run.swapAt = now;
-        this.last.set(key, { job, look });
         onSwap?.(run);
-      } else return run.held;
+      }
+      if (run.swapAt === undefined || !(art || t >= CLASS_FX.lookMaxS)) return run.held;
+      run.dressed = true;
     }
-    if (now - run.swapAt > Math.max(CLASS_FX.afterS, CLASS_FX.titleS)) this.runs.delete(key);
+    if (now - run.swapAt! > Math.max(CLASS_FX.afterS, CLASS_FX.titleS)) this.runs.delete(key);
     return look;
   }
 
@@ -94,6 +133,7 @@ export class ClassChangeWatch<L> {
   clear(): void {
     this.last.clear();
     this.runs.clear();
+    this.askedAt = undefined;
   }
 
   run(key: string): ClassRun<L> | undefined {

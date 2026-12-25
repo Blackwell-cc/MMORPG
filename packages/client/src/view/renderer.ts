@@ -263,10 +263,10 @@ export interface WorldRenderer {
   playPickup?(spec: { at: Vec2; itemTypeId: string; actorId: string }): void;
   /** (G16.40) เสียงของตัวเรา ตรงกลาง: dash buy sell potion quest deny warp */
   playSound?(kind: string): void;
-  /** (G5.91) โหลดภาพอาชีพแรก (นักธนู นักเวท) ไว้ก่อน · เรียกซ้ำได้ */
-  preloadJobArt?(): void;
-  /** (G5.91) ภาพของอาชีพนี้ครบ วาดได้ทั้งตัวไหม */
-  jobArtReady?(job: import("../logic/class-change.ts").JobKey): boolean;
+  /** (G5.91) โหลดภาพอาชีพแรก (นักธนู นักเวท) และชุดที่จะได้ (gears) ไว้ก่อน · เรียกซ้ำได้ */
+  preloadJobArt?(gears?: readonly import("../logic/warrior-look.ts").WornGear[]): void;
+  /** (G5.91) ภาพของอาชีพนี้และของที่สวม (gear) ครบ วาดได้ทั้งตัวไหม · เรียกแล้วเริ่มโหลดชิ้นที่ยังขาด */
+  jobArtReady?(job: import("../logic/class-change.ts").JobKey, gear?: import("../logic/warrior-look.ts").WornGear): boolean;
   /** ท่าของมอนที่ไม่มีวงเตือน (เช่น สไลม์เบียด) elapsedMs = ท่าเริ่มไปแล้วกี่มิลลิวินาที */
   playMonsterMove?(spec: { actorId: string; moveId: string; elapsedMs: number; targetId?: string }): void;
   /**

@@ -318,17 +318,27 @@ export class ArtWorld implements WorldRenderer {
   /** (G5.91) แสงเปลี่ยนอาชีพต่อผู้เล่น (ฉากส่งมาทุกเฟรมจาก logic/class-change.ts) */
   private readonly classFx = new Map<string, ClassFxView>();
 
-  /** (G5.91) โหลดภาพอาชีพแรกไว้เงียบ ๆ (Novice Lv 10 / เควสเลือกอาชีพ): ตัวและอาวุธของนักธนูกับนักเวท · นักดาบใช้โครงเดียวกับ Novice */
-  preloadJobArt(): void {
+  /** (G5.91) โหลดภาพอาชีพแรกไว้เงียบ ๆ (Novice Lv 10 / เควสเลือกอาชีพ): ตัวของนักธนูกับนักเวท และชุดที่จะได้ · นักดาบใช้โครงเดียวกับ Novice */
+  preloadJobArt(gears: readonly WornGear[] = []): void {
     this.archer.preload();
     this.mage.preload();
+    for (const gear of gears) this.gearReady(gear);
   }
 
-  /** (G5.91) ภาพของอาชีพนี้ครบ วาดได้ทั้งตัวไหม (ไม่ครบ = แสงค้างรอก่อนสลับชุด) */
-  jobArtReady(job: JobKey): boolean {
-    if (job === "archer") return this.archer.ready();
-    if (job === "mage") return this.mage.ready();
-    return true;
+  /** (G5.91) ภาพของอาชีพนี้และของที่สวมครบ วาดได้ทั้งตัวไหม (ไม่ครบ = แสงค้างรอก่อนสลับชุด) */
+  jobArtReady(job: JobKey, gear?: WornGear): boolean {
+    const worn = this.gearReady(gear);
+    if (job === "archer") { this.archer.preload(); return this.archer.ready() && worn; }
+    if (job === "mage") { this.mage.preload(); return this.mage.ready() && worn; }
+    return worn;
+  }
+
+  /** (G5.91) ภาพของทุกชิ้นที่สวมมาแล้ว · เรียกแล้วเริ่มโหลดชิ้นที่ยังขาด (ถามครบทุกอย่างก่อนสรุป) */
+  private gearReady(gear: WornGear | undefined): boolean {
+    const bits = lookBits(gear);
+    const parts = outfitReady(bits), novice = noviceReady(bits);
+    const hat = !trainingCapOn(bits) || this.hatSheet([bits], (b) => b).done > 0;
+    return parts && novice && hat;
   }
   private readonly burst = new BurstArt();
   private readonly ember = new EmberArt();

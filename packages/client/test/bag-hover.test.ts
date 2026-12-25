@@ -293,7 +293,9 @@ test("G15.32 ไม่มีแถบเขียวซ้ายจอแล้�
   assert.equal(existsSync(new URL("../src/ui/novice-panel.ts", import.meta.url)), false);
   const scene = src("scenes/FieldScene.ts");
   assert.doesNotMatch(scene, /NovicePanel|novice-panel/);
-  assert.match(scene, /new NoviceChoice\(action=>\{this\.link\.sendNoviceLab\?\.\(\{requestId:this\.newRequestId\(\),action\}\);\},jobId=>this\.link\.sendChangeJob\?\.\(\{requestId:this\.newRequestId\(\),jobId\}\)\?\?false,\{/);
+  assert.match(scene, /new NoviceChoice\(action=>\{this\.link\.sendNoviceLab\?\.\(\{requestId:this\.newRequestId\(\),action\}\);\},jobId=>this\.sendClassChange\(jobId\),\{/);
+  // (G5.91) ข้อความเดิม ส่งจากที่เดียว (sendClassChange ค้างชุดเดิมบนตัวไว้จนแสงสว่างสุด)
+  assert.match(scene, /this\.link\.sendChangeJob\?\.\(\{ requestId: this\.newRequestId\(\), jobId \}\) \?\? false;/);
   // (G10.65) ปุ่มเลือกอาชีพผ่านตัวห่อของฉาก: ยังไม่คุยกับครูนาเดีย = พาไปหาครูก่อน
   assert.match(scene, /setClassChoice:open=>\{this\.classChoiceOpen=open;this\.hud\.setClassChoice\?\.\(open&&\(\(\)=>this\.classPath\?\.locked\?this\.goToTrainer\(\):open\(\)\)\);\}/);
   assert.match(scene, /this\.novicePanel\?\.result\(e\)/);

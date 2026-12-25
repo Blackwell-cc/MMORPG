@@ -2,18 +2,19 @@
  * (G5.91 แชมป์ 25 ธ.ค. 2026) ข้อความใหญ่กลางจอหลังเปลี่ยนอาชีพ: "เปลี่ยนอาชีพสำเร็จ" กับชื่ออาชีพ (ชื่อเดียวกับหน้าเส้นทางอาชีพ)
  * ตัวเราเท่านั้น · ขึ้นตอนแสงสว่างสุด (สลับชุด) จางใน CLASS_FX.titleS วินาที · ไม่รับเมาส์ ไม่บังการกดเล่น
  * ชั้น DOM แยก (ไม่แตะ HUD ของทีม E) · ความทึบจาก titleAlpha ทุกเฟรม
+ * วางใต้เท้าตัวเรา (ตัวเราอยู่กลางจอเสมอ): ไม่ทับลำแสง ตัวละคร ป้ายชื่อ และจบก่อนแถบลัด · ขนาดตามความสูงจอ
  */
 import { titleAlpha, type JobKey } from "../../logic/class-change.ts";
 
 const STYLE = `
-.cct-host{position:absolute;left:0;right:0;top:12%;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;z-index:40;opacity:0;
-  font-family:Prompt,Tahoma,sans-serif;text-align:center;user-select:none;padding:14px 0 16px;
-  background:radial-gradient(ellipse 34% 100% at 50% 50%,rgba(20,12,4,.62) 0%,rgba(20,12,4,.38) 55%,rgba(20,12,4,0) 100%)}
-.cct-host small{font-size:24px;font-weight:600;color:#fff4d4;letter-spacing:.06em;text-shadow:0 2px 0 #3b2412,0 0 12px rgba(0,0,0,.55)}
-.cct-host b{font-size:64px;line-height:1.05;font-weight:800;letter-spacing:.02em;
+.cct-host{position:absolute;left:0;right:0;top:54%;display:flex;flex-direction:column;align-items:center;pointer-events:none;z-index:40;opacity:0;
+  font-family:Prompt,Tahoma,sans-serif;text-align:center;user-select:none;padding:1.6vh 0 2vh;
+  background:radial-gradient(ellipse 30% 50% at 50% 50%,rgba(20,12,4,.68) 0%,rgba(20,12,4,.46) 48%,rgba(20,12,4,0) 100%)}
+.cct-host small{font-size:clamp(15px,3.1vh,32px);line-height:1.4;font-weight:600;color:#fff4d4;letter-spacing:.06em;text-shadow:0 2px 0 #3b2412,0 0 12px rgba(0,0,0,.55)}
+.cct-host b{font-size:clamp(34px,8.3vh,84px);line-height:1.32;padding:0 .2em;font-weight:800;letter-spacing:.02em;
   background:linear-gradient(#fffef1 0%,#fff0a0 52%,#ffbb45 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 3px 0 #4a2a10) drop-shadow(0 0 16px rgba(255,214,120,.7))}
-.cct-host i{font-style:normal;font-size:20px;font-weight:600;color:#ffe7b0;letter-spacing:.18em;text-shadow:0 2px 0 #3b2412}
+.cct-host i{font-style:normal;font-size:clamp(13px,2.5vh,26px);line-height:1.3;font-weight:600;color:#ffe7b0;letter-spacing:.18em;text-shadow:0 2px 0 #3b2412}
 .cct-host.archer b{background:linear-gradient(#f4ffe8 0%,#c8ff9e 52%,#5fc56a 100%);-webkit-background-clip:text;background-clip:text;
   filter:drop-shadow(0 3px 0 #1d3d16) drop-shadow(0 0 16px rgba(150,255,140,.6))}
 .cct-host.mage b{background:linear-gradient(#f3f3ff 0%,#c9c8ff 52%,#8a8cff 100%);-webkit-background-clip:text;background-clip:text;

@@ -114,7 +114,7 @@ import { MainQuestControl } from "./main-quest-control.ts";
 import { ClassPathControl } from "../logic/class-path-control.ts";
 import { ClassPathPage } from "../ui/class-path-page.ts";
 import { classPaths } from "../logic/class-path.ts";
-import { ClassChangeWatch, jobKeyOf, type ClassRun, type JobKey } from "../logic/class-change.ts";
+import { ClassChangeWatch, classKitGears, jobKeyOf, type ClassRun } from "../logic/class-change.ts";
 import { ClassChangeTitle } from "../art/world/class-change-title.ts";
 import { NOVICE } from "@upclass/shared/data/novice.ts";
 import { CLASS_CHOICE_LEVEL } from "../logic/novice-choice.ts";
@@ -510,10 +510,8 @@ export class FieldScene extends Phaser.Scene {
   private readonly classWatch = new ClassChangeWatch<ClassLook>();
   private classTitle: ClassChangeTitle | undefined;
   private jobArtAsked = false;
-  private readonly classReady = (job: JobKey): boolean => {
-    this.world.preloadJobArt?.();
-    return this.world.jobArtReady?.(job) ?? true;
-  };
+  /** (G5.91) ชุดบนตัวเราค้างเป็นชุดเดิมอยู่ (รอจังหวะสลับ) */
+  private gearHeld = false;
   /** (G10.63) ยา HP หมดแล้วบอกให้ขายของที่โทบี้ แล้วซื้อยาที่พริม */
   private readonly potionHint = new PotionHint();
   /** (G15.35) กรอบมอนบนกลางจอ */
@@ -989,8 +987,8 @@ export class FieldScene extends Phaser.Scene {
       //   แสง สลับชุด และข้อความกลางจอ เล่นจากสถานะที่เปลี่ยน (syncPlayers · classWatch) · คำตอบซ้ำไม่เปลี่ยนสถานะ = ไม่เล่นซ้ำ
       l.on("changeJobResult",e=>{
         this.novicePanel?.result(e);this.classPathPage?.result(e);this.onGrowth(e.growth);
-        // หน้าต่างเลือกอาชีพปิดเมื่อสำเร็จ (เดิมการโหลดหน้าปิดให้) · ทีม C ปิดใน result() ได้เอง: ปิดแล้ว = ไม่ทำอะไร
-        if(e.ok&&!e.repeated){this.world.preloadJobArt?.();if(this.classPathPage?.isOpen)this.classPathPage.close();}
+        // หน้าต่างเลือกอาชีพปิดเองใน result() · ไม่สำเร็จหรือซ้ำ = ไม่มีแสง เลิกค้างชุดเดิม
+        if(!e.ok||e.repeated)this.classWatch.settle();
       }),
       l.on("pickupResult", (e) => this.onPickupResult(e)),
       l.on("inventory", (e) => this.onInventory(e)),
@@ -1207,7 +1205,7 @@ export class FieldScene extends Phaser.Scene {
     const coverUp = !!this.arrival || !!this.transferScreen?.isShown;
     if (!coverUp) this.restOpen = false;
     // (G5.91) Novice Lv 10 ขึ้นไปหรือเควสเลือกอาชีพเปิด: โหลดภาพอาชีพแรกไว้เงียบ ๆ หลังจอโหลดปิดและภาพของแมพเข้าครบ (ไม่แย่งการเข้าแมพ)
-    if (!this.jobArtAsked && !coverUp && picturesFree && this.wantsJobArt()) { this.jobArtAsked = true; this.world.preloadJobArt?.(); }
+    if (!this.jobArtAsked && !coverUp && picturesFree && this.wantsJobArt()) { this.jobArtAsked = true; this.world.preloadJobArt?.(classKitGears()); }
     this.classTitle?.frame(performance.now() / 1000);
     setCoverRush(this.restOpen);
     holdMapPictures(!picturesFree && !this.restOpen);
@@ -1439,7 +1437,7 @@ export class FieldScene extends Phaser.Scene {
       r.sprite.setLifePose?.(this.poseOf(key, p));
       // (G16.8) ชุดบนตัวคนอื่นจาก PlayerState.gear (ทีม B · G7.16) · ยังไม่มีฟิลด์ = ชุดเริ่มต้น
       // (G5.91) เพิ่งเปลี่ยนอาชีพ: หน้าตาเดิมจนแสงสว่างสุด (look) · แสงของคนอื่นก็จับจากสถานะเดียวกัน
-      const look = this.classWatch.observe(key, jobKeyOf(p), lookOf(p, gearOfRemote(p)), nowS, this.classReady);
+      const look = this.classWatch.observe(key, jobKeyOf(p), lookOf(p, gearOfRemote(p)), nowS, (job, l) => this.world.jobArtReady?.(job, l.gear) ?? true);
       r.sprite.setAppearance?.(look.appearance);
       r.sprite.setMageTrial?.(look.mageTrial);
       r.sprite.setStarterOutfit?.(look.starterOutfit);
@@ -1477,6 +1475,7 @@ export class FieldScene extends Phaser.Scene {
       this.self = { key: sid, sprite: this.world.createPlayer({ id: sid, isSelf: true }) };
       if (rangedTrial(mine) && !this.town) this.hud.setHelp(mine.archerTrial ? ARCHER_HELP : RANGED_HELP);
       this.self.sprite.setGear?.(this.activeGear());
+      this.gearHeld = false;
       this.predictor.reset(mine.x, mine.y, now);
       this.cameras.main.centerOn(mine.x, mine.y);
       this.followProxy.setPosition(mine.x, mine.y);
@@ -1546,7 +1545,14 @@ export class FieldScene extends Phaser.Scene {
     if ((dir.x !== 0 || dir.y !== 0) && now >= this.facingLockedUntil && pose.kind === "alive") this.selfFacing = Math.atan2(dir.y, dir.x);
     const s = this.self.sprite;
     // (G5.91) ตัวเราเพิ่งเปลี่ยนอาชีพ: หน้าตาเดิม (รวมของที่สวมเดิม) จนแสงสว่างสุดและภาพของอาชีพครบ · สลับ = onClassSwap
-    const look = this.classWatch.observe(sid, jobKeyOf(mine), lookOf(mine, undefined), nowS, this.classReady, (run) => this.onClassSwap(run));
+    const look = this.classWatch.observe(sid, jobKeyOf(mine), lookOf(mine, undefined), nowS,
+      (job) => this.world.jobArtReady?.(job, this.activeGear()) ?? true, (run) => this.onClassSwap(run));
+    // ชุดของตัวเรามาจากกระเป๋า (ไม่ใช่สถานะ): พ้นช่วงค้างแล้วตั้งชุดที่สวมจริงครั้งเดียว ในเฟรมเดียวกับที่หน้าตาเปลี่ยน
+    if (this.classWatch.holding(sid, nowS)) this.gearHeld = true;
+    else if (this.gearHeld) {
+      this.gearHeld = false;
+      s.setGear?.(this.activeGear());
+    }
     s.setAppearance?.(look.appearance);
     s.setMageTrial?.(look.mageTrial);
     s.setStarterOutfit?.(look.starterOutfit);
@@ -1569,25 +1575,25 @@ export class FieldScene extends Phaser.Scene {
     this.followProxy.setPosition(this.predictor.x, this.predictor.y);
   }
 
-  /** เลเวลในสถานะเซิร์ฟเวอร์เพิ่มขึ้น: เล่นแสงเลเวลอัป (ครั้งแรกที่เห็นไม่เล่น) */
   /** (G5.91) Novice ที่ใกล้เปลี่ยนอาชีพ: Lv ถึงเกณฑ์ หรือเควสเลือกอาชีพเปิดอยู่ */
   private wantsJobArt(): boolean {
     const me = this.link.sessionId ? this.link.state?.players?.get(this.link.sessionId) : undefined;
     return !!me?.novice && (me.level >= NOVICE.changeLevel || !!this.classPath?.open);
   }
 
-  /** (G5.91) ตัวเรากำลังเล่นแสงเปลี่ยนอาชีพและยังไม่ถึงจังหวะสลับ */
-  private classHolding(): boolean {
-    const run = this.self ? this.classWatch.run(this.self.key) : undefined;
-    return !!run && run.swapAt === undefined;
+  /** (G5.91) ขอเปลี่ยนอาชีพ (ทั้งสองหน้าต่าง): กระเป๋าใหม่ถึงก่อนสถานะอาชีพ ชุดบนตัวจึงค้างตั้งแต่ส่ง */
+  private sendClassChange(jobId: import("@upclass/shared/data/novice.ts").FirstClass): boolean {
+    const sent = this.link.sendChangeJob?.({ requestId: this.newRequestId(), jobId }) ?? false;
+    if (sent) this.classWatch.ask(performance.now() / 1000);
+    return sent;
   }
 
   /**
-   * (G5.91) แสงสว่างสุดของตัวเรา: ชุดและอาวุธใหม่ (ของที่สวมจากเซิร์ฟเวอร์ ไม่เดาเอง) · เสียงเลเวลอัป · ข้อความใหญ่กลางจอ
+   * (G5.91) แสงสว่างสุดของตัวเรา: เสียงเลเวลอัป · ข้อความใหญ่กลางจอ (ชุดและอาวุธใหม่ตั้งใน syncPlayers เฟรมเดียวกัน)
    * คำช่วยของ HUD ตามอาชีพใหม่ (เดิมตั้งครั้งเดียวตอนสร้างตัว) · ส่วนอื่น (แถบสกิล หน้าสกิล หน้า C ภาพ HUD) อ่านสถานะ/growth สดอยู่แล้ว
    */
   private onClassSwap(run: ClassRun<ClassLook>): void {
-    this.self?.sprite.setGear?.(this.activeGear());
+    this.classWatch.settle();
     this.world.playSound?.("levelUp");
     const path = classPaths({ warrior: WARRIOR_PATH, archer: ARCHER_PATH }).find((c) => c.id === run.to);
     if (path) this.classTitle?.show(run.to, path.name, path.english, performance.now() / 1000);
@@ -1597,6 +1603,7 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
+  /** เลเวลในสถานะเซิร์ฟเวอร์เพิ่มขึ้น: เล่นแสงเลเวลอัป (ครั้งแรกที่เห็นไม่เล่น) */
   private noteLevel(key: string, level: number): void {
     const before = this.levels.get(key);
     this.levels.set(key, level);
@@ -2344,7 +2351,7 @@ export class FieldScene extends Phaser.Scene {
         if(level<CLASS_CHOICE_LEVEL)return "level";
         return this.classPath?.locked?"trainer":"ready";
       },
-      choose:job=>this.link.sendChangeJob?.({requestId:this.newRequestId(),jobId:job})??false,
+      choose:job=>this.sendClassChange(job),
       goToTrainer:()=>this.goToTrainer(),
       // (G15.49) ภาพ Novice ช่องซ้าย = ภาพเดียวกับหน้าตัวละคร (เฉพาะตอนยังเป็น Novice)
       portrait:()=>this.growthJob==="novice"?this.world.outfitPortrait?.()?.url:undefined,
@@ -2930,8 +2937,8 @@ export class FieldScene extends Phaser.Scene {
     // ผลร้าน/ซื้อ/ใช้ยาบางทางส่งมาเฉพาะกอง: ไม่มี equipped = ของที่สวมไม่เปลี่ยน
     if (Array.isArray(s.equipped)) {
       this.equipped = s.equipped.map((e) => ({ ...e }));
-      // (G5.91) ระหว่างแสงเปลี่ยนอาชีพก่อนสลับ: ชุดเดิมบนตัวไว้ก่อน (onClassSwap ตั้งชุดใหม่)
-      if (!this.classHolding()) this.self?.sprite.setGear?.(this.activeGear());
+      // (G5.91) กำลังเปลี่ยนอาชีพ: ชุดเดิมบนตัวไว้ก่อน (syncPlayers ตั้งชุดใหม่ตอนสลับ)
+      if (this.self && !this.classWatch.holding(this.self.key, performance.now() / 1000)) this.self.sprite.setGear?.(this.activeGear());
       this.hud.setEquipped?.(this.equipped.map((e) => ({ ...e, name: itemName(e.itemTypeId) + (e.forgeLevel ? " +" + e.forgeLevel : "") })));
     }
     this.refreshBag();
@@ -2943,7 +2950,7 @@ export class FieldScene extends Phaser.Scene {
       this.noviceGrowth=g;
       // (G15.32) ไม่มีแถบเขียวซ้ายจอแล้ว: ปุ่ม "เลือกอาชีพ" ในหน้าตัวละคร (Lv.10 ขึ้นไป) · ปุ่มทดลองเฉพาะ ?novicelab=1 ในเครื่อง
       // (G10.65) ปุ่มเลือกอาชีพในกระเป๋าและหน้าตัวละคร: ยังไม่ได้คุยกับครูนาเดีย = พาไปหาครูก่อน (เซิร์ฟเวอร์ล็อกอยู่แล้ว)
-      this.novicePanel ??= new NoviceChoice(action=>{this.link.sendNoviceLab?.({requestId:this.newRequestId(),action});},jobId=>this.link.sendChangeJob?.({requestId:this.newRequestId(),jobId})??false,{
+      this.novicePanel ??= new NoviceChoice(action=>{this.link.sendNoviceLab?.({requestId:this.newRequestId(),action});},jobId=>this.sendClassChange(jobId),{
         notice:(text,tone)=>this.hud.notice(text,tone),
         setClassChoice:open=>{this.classChoiceOpen=open;this.hud.setClassChoice?.(open&&(()=>this.classPath?.locked?this.goToTrainer():open()));},
       });

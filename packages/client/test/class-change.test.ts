@@ -2,7 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CLASS_FX, ClassChangeWatch, jobKeyOf, titleAlpha } from "../src/logic/class-change.ts";
+import { CLASS_ARMS, ITEM } from "@upclass/shared/data/items.ts";
+import { CLASS_FX, ClassChangeWatch, classKitGears, jobKeyOf, titleAlpha } from "../src/logic/class-change.ts";
 
 const ready = () => true;
 
@@ -33,7 +34,7 @@ test("Novice → นักธนู: หน้าตาเดิมจนสว�
   assert.equal(w.run("a"), undefined, "พ้นข้อความแล้วลบรอบนี้");
 });
 
-test("ภาพของอาชีพยังไม่ครบ: แสงค้างรอ (holding) หน้าตาเดิม จนครบ · ไม่ครบเลย = สลับเมื่อรอนานสุด", () => {
+test("ภาพของอาชีพยังไม่ครบ: แสงค้างรอ (holding) หน้าตาเดิม จนครบ · รอนานสุด = แสงและข้อความไปต่อ หน้าตาเดิมจนภาพครบ", () => {
   const w = new ClassChangeWatch<string>();
   let loaded = false;
   const r = () => loaded;
@@ -47,7 +48,61 @@ test("ภาพของอาชีพยังไม่ครบ: แสงค
   late.observe("b", "novice", "old", 0, () => false);
   late.observe("b", "warrior", "new", 1, () => false);
   assert.equal(late.observe("b", "warrior", "new", 1 + CLASS_FX.maxWaitS - 0.01, () => false), "old");
-  assert.equal(late.observe("b", "warrior", "new", 1 + CLASS_FX.maxWaitS + 1e-6, () => false), "new", "รอนานสุดแล้วสลับ");
+  let swaps = 0;
+  const after = 1 + CLASS_FX.maxWaitS + 1e-6;
+  assert.equal(late.observe("b", "warrior", "new", after, () => false, () => swaps++), "old", "รอนานสุด: แสงไปต่อ ไม่โชว์ชุดครึ่งเดียว");
+  assert.equal(swaps, 1);
+  assert.equal(late.holding("b", after), true);
+  assert.ok(late.view("b", after + 0.5)?.after !== undefined, "แสงกำลังจาง");
+  assert.equal(late.view("b", after + CLASS_FX.afterS + 0.1), undefined);
+  assert.equal(late.observe("b", "warrior", "new", after + 5, () => false, () => swaps++), "old", "แสงจบแล้วยังรอภาพ");
+  assert.equal(late.observe("b", "warrior", "new", after + 6, () => true, () => swaps++), "new", "ภาพครบ: ใช้หน้าตาใหม่");
+  assert.equal(late.holding("b", after + 6), false);
+  assert.equal(swaps, 1, "เสียงและข้อความครั้งเดียว");
+  assert.equal(late.run("b"), undefined);
+  const broken = new ClassChangeWatch<string>();
+  broken.observe("c", "novice", "old", 0, () => false);
+  broken.observe("c", "mage", "new", 1, () => false);
+  broken.observe("c", "mage", "new", 1 + CLASS_FX.maxWaitS, () => false);
+  assert.equal(broken.observe("c", "mage", "new", 1 + CLASS_FX.lookMaxS - 0.01, () => false), "old");
+  assert.equal(broken.observe("c", "mage", "new", 1 + CLASS_FX.lookMaxS, () => false), "new", "ไฟล์เสีย: ตัวสำรองของเกม");
+});
+
+test("ถามภาพด้วยอาชีพปลายทางและหน้าตาใหม่ ตั้งแต่เฟรมแรกของแสง (เริ่มโหลดชิ้นที่ขาดทันที)", () => {
+  const w = new ClassChangeWatch<string>();
+  const asked: string[] = [];
+  const r = (to: string, look: string) => { asked.push(to + ":" + look); return true; };
+  w.observe("a", "novice", "old", 0, r);
+  assert.deepEqual(asked, [], "ยังไม่เปลี่ยน = ไม่ถาม");
+  w.observe("a", "archer", "new", 1, r);
+  assert.deepEqual(asked, ["archer:new"]);
+});
+
+test("ตัวเรา: กดยืนยันแล้วชุดบนตัวค้างจนสลับ (กระเป๋าใหม่ถึงก่อนสถานะ) · ไม่สำเร็จหรือคำตอบหาย = เลิกค้าง", () => {
+  const w = new ClassChangeWatch<string>();
+  w.observe("me", "novice", "old", 0, ready);
+  assert.equal(w.holding("me", 0), false);
+  w.ask(1);
+  assert.equal(w.holding("me", 1.05), true, "กระเป๋ามาแล้ว สถานะยังเป็น Novice");
+  w.observe("me", "warrior", "new", 1.1, ready);
+  assert.equal(w.holding("me", 1.2), true);
+  const swapAt = 1.1 + CLASS_FX.peakS + 1e-6;
+  w.observe("me", "warrior", "new", swapAt, ready, () => w.settle());
+  assert.equal(w.holding("me", swapAt), false, "สลับแล้ว");
+  w.observe("me", "warrior", "new", swapAt + 5, ready);
+  assert.equal(w.holding("me", swapAt + 5), false, "จบรอบแล้วไม่กลับมาค้าง");
+  w.ask(20); w.settle();
+  assert.equal(w.holding("me", 20.1), false, "เซิร์ฟเวอร์ปฏิเสธหรือซ้ำ");
+  w.ask(30);
+  assert.equal(w.holding("me", 30 + CLASS_FX.askMaxS), false, "คำตอบหาย");
+  w.ask(40); w.clear();
+  assert.equal(w.holding("me", 40.1), false, "ออกจากฉาก");
+});
+
+test("ภาพที่โหลดไว้ก่อน: ทั้งชุดจาก CLASS_KITS เมื่อมีตาราง (G7.120) · ยังไม่มี = อาวุธใน CLASS_ARMS", () => {
+  assert.deepEqual(classKitGears({}), Object.values(CLASS_ARMS).map((id) => ({ "right-hand": id })));
+  assert.deepEqual(classKitGears({ CLASS_KITS: { archer: [["right-hand", ITEM.acornBow], ["head", ITEM.rangerLeaf]] } }), [{ "right-hand": ITEM.acornBow, head: ITEM.rangerLeaf }]);
+  assert.ok(classKitGears().length >= 2);
 });
 
 test("เห็นครั้งแรกเป็นอาชีพแล้ว (เพิ่งเข้าแมพ ต่อใหม่) ไม่ขึ้นแสง · forget แล้วเห็นใหม่ก็ไม่ขึ้น · คำตอบซ้ำไม่เปลี่ยนสถานะ = ไม่เล่นซ้ำ", () => {
@@ -73,7 +128,7 @@ test("ระหว่างแสงก่อนสลับ หน้าตา�
   w.observe("a", "novice", { gear: "sword" }, 0, () => false);
   w.observe("a", "archer", { gear: "none" }, 1, () => false);
   assert.deepEqual(w.observe("a", "archer", { gear: "bow" }, 1.5, () => false), { gear: "sword" });
-  assert.deepEqual(w.observe("a", "archer", { gear: "bow" }, 1 + CLASS_FX.maxWaitS + 1e-6, () => false), { gear: "bow" });
+  assert.deepEqual(w.observe("a", "archer", { gear: "bow" }, 1.7, () => true), { gear: "bow" });
 });
 
 test("ข้อความกลางจอ: ขึ้นเร็ว ค้าง จางท้าย · พ้นเวลา = 0", () => {
@@ -88,6 +143,9 @@ test("FieldScene: ผลเปลี่ยนอาชีพไม่โหล�
   const src = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
   assert.doesNotMatch(src, /location\.reload\(\)/);
   assert.equal((src.match(/this\.classWatch\.observe\(/g) ?? []).length, 2);
-  assert.match(src, /if \(!this\.classHolding\(\)\) this\.self\?\.sprite\.setGear\?\.\(this\.activeGear\(\)\);/);
-  assert.match(src, /private onClassSwap\(run: ClassRun<ClassLook>\): void \{\s+this\.self\?\.sprite\.setGear\?\.\(this\.activeGear\(\)\);/);
+  assert.match(src, /if \(this\.self && !this\.classWatch\.holding\(this\.self\.key, performance\.now\(\) \/ 1000\)\) this\.self\.sprite\.setGear\?\.\(this\.activeGear\(\)\);/);
+  assert.match(src, /else if \(this\.gearHeld\) \{\s+this\.gearHeld = false;\s+s\.setGear\?\.\(this\.activeGear\(\)\);/);
+  // ทุกทางที่ขอเปลี่ยนอาชีพผ่าน sendClassChange (ค้างชุดเดิมตั้งแต่ส่ง) · ไม่สำเร็จหรือซ้ำ = เลิกค้าง
+  assert.equal((src.match(/link\.sendChangeJob/g) ?? []).length, 1);
+  assert.match(src, /if\(!e\.ok\|\|e\.repeated\)this\.classWatch\.settle\(\);/);
 });
