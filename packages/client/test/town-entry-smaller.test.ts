@@ -208,7 +208,11 @@ test("G9.100 skill icons: only the character's own tree asks for its icons; beco
   assert.match(skill, /setGrowth\(g: GrowthView\): void \{\s*this\.growth = [^\n]*\n[^\n]*\n\s*this\.askTree\(this\.tree\);/);
   assert.match(skill, /return this\.growth\?\.skillTree === "novice" \? "novice" : "warrior";/);
   // เปิดก่อนห้องบอกผัง = ผังที่แสดงขอตอนเปิด (หน้าต่างเปิดอยู่: windowPicture เริ่มทันที)
-  assert.match(skill, /private showTree\(tree: SkillTreeId\): void \{\s*\/\/[^\n]*\n\s*this\.askTree\(tree\);/);
+  // (G9.100 ต่อ · วัดจริง 25 ธ.ค.) ตัวสร้างเรียก render() → showTree ตอนหน้าต่างยังซ่อนและยังไม่รู้ผัง (= warrior):
+  // showTree ขอเฉพาะตอนเปิดอยู่ ไม่อย่างนั้น Novice โหลดไอคอน Warrior 13 ภาพระหว่างจอโหลด (วัดได้ 476 kB)
+  assert.match(skill, /private showTree\(tree: SkillTreeId\): void \{(?:\s*\/\/[^\n]*\n)+\s*if \(this\.opened\) this\.askTree\(tree\);/, "showTree ขอไอคอนเฉพาะตอนหน้าต่างเปิด");
+  assert.match(skill, /open\(archer = false\): void \{[\s\S]*?this\.opened = true;[\s\S]*?this\.render\(\);/, "เปิด = opened ก่อน render (ผังที่แสดงขอทันที)");
+  assert.equal((skill.match(/this\.askTree\(/g) ?? []).length, 2, "ขอผังแค่ 2 ที่: setGrowth (รู้ผังแล้ว) และ showTree ตอนเปิด");
   // แถบลัดวาดไอคอนไหน (ทุกผัง) ขอไอคอนนั้นทันที
   assert.match(skill, /if \(image\) \{\s*this\.askIcon\(id\);\s*startPicture\(image\);/);
   // ผัง Novice ไม่มีช่องของ Warrior: ไอคอน Warrior ไม่มีใครขอตอน Novice เข้าเมือง
