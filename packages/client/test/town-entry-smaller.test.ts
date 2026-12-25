@@ -210,7 +210,9 @@ test("G9.100 skill icons: only the character's own tree asks for its icons; beco
   // เปิดก่อนห้องบอกผัง = ผังที่แสดงขอตอนเปิด (หน้าต่างเปิดอยู่: windowPicture เริ่มทันที)
   // (G9.100 ต่อ · วัดจริง 25 ธ.ค.) ตัวสร้างเรียก render() → showTree ตอนหน้าต่างยังซ่อนและยังไม่รู้ผัง (= warrior):
   // showTree ขอเฉพาะตอนเปิดอยู่ ไม่อย่างนั้น Novice โหลดไอคอน Warrior 13 ภาพระหว่างจอโหลด (วัดได้ 476 kB)
-  assert.match(skill, /private showTree\(tree: SkillTreeId\): void \{(?:\s*\/\/[^\n]*\n)+\s*if \(this\.opened\) this\.askTree\(tree\);/, "showTree ขอไอคอนเฉพาะตอนหน้าต่างเปิด");
+  // (G9.100 ต่อ 2) และต้องรู้ผังจากห้องแล้ว (เปิดก่อนห้องบอกผัง = ยังไม่ขอ) · ลำดับจริงตรวจใน skill-icons-order.test.ts
+  assert.match(skill, /private showTree\(tree: SkillTreeId\): void \{(?:\s*\/\/[^\n]*\n)+\s*if \(this\.iconsKnown\) this\.askTree\(tree\);/, "showTree ขอไอคอนเฉพาะตอนหน้าต่างเปิดและรู้ผังแล้ว");
+  assert.match(skill, /private get iconsKnown\(\): boolean \{\s*return this\.opened && this\.growth !== undefined;\s*\}/);
   assert.match(skill, /open\(archer = false\): void \{[\s\S]*?this\.opened = true;[\s\S]*?this\.render\(\);/, "เปิด = opened ก่อน render (ผังที่แสดงขอทันที)");
   assert.equal((skill.match(/this\.askTree\(/g) ?? []).length, 2, "ขอผังแค่ 2 ที่: setGrowth (รู้ผังแล้ว) และ showTree ตอนเปิด");
   // แถบลัดวาดไอคอนไหน (ทุกผัง) ขอไอคอนนั้นทันที
