@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { cooldownFace, cooldownKey } from "../src/art/hud/hud-math.ts";
-import { THIN_ACTIONS, WINDOW_HOLD_FRAMES, WINDOW_WAIT_FRAMES, WindowWarm, hotbarWarmCooldown, panelWarmView, windowWarmMode, type WindowWarmAction } from "../src/logic/window-warm.ts";
+import { PANEL_HOLD_FRAMES, THIN_ACTIONS, WINDOW_HOLD_FRAMES, WINDOW_WAIT_FRAMES, WindowWarm, holdFrames, hotbarWarmCooldown, panelWarmTypes, panelWarmView, windowWarmMode, type WindowWarmAction } from "../src/logic/window-warm.ts";
 
 /** HUD ปลอม: กดปุ่มเดิม = สลับเปิด/ปิด · noOpen = กดแล้วไม่ขึ้น (เช่นหน้าต่างของ Mage อยู่นอก HUD) */
 function fakeHud(opts: { ready?: () => boolean; noOpen?: WindowWarmAction[] } = {}) {
@@ -290,4 +290,36 @@ test("(G18.80 รอบ 5) แถบลัดวาดเฉพาะช่อ�
   assert.match(scene, /this\.updateHud\(now, state\);\r?\n\s+if \(this\.hotbarWarm >= 0\) this\.warmHotbarFrame\(\);\r?\n\s+this\.hud\.update\(/, "ค่าปลอมทับค่าจริงของเฟรมนั้น แล้ว HUD จึงวาด");
   assert.match(scene, /close: \(\) => \{ this\.hotbarWarm = -1; this\.dashHudReadyAt = Number\.NaN; \}/, "ปิดแล้วส่งพุ่งจริงใหม่");
   assert.match(scene, /if \(this\.dashSupported\) this\.hud\.setDash/, "อาชีพที่ไม่มีพุ่งไม่ขึ้นช่องพุ่ง");
+});
+
+test("(G18.80 รอบ 6) กรอบมอน Novice ตีตัวแรก: ทุกเฟรมเปลี่ยนชนิดมอน (แถวธาตุสร้างใหม่) ขอบสลับ เกราะโผล่/หาย · ค้างนานกว่าหน้าต่างอื่น", async () => {
+  const { MONSTER_TYPES } = await import("@upclass/shared/data/slime.ts");
+  const { ELEMENTS } = await import("@upclass/shared/rules/elements.ts");
+  assert.ok(PANEL_HOLD_FRAMES > WINDOW_HOLD_FRAMES && PANEL_HOLD_FRAMES <= 12, "ค้างไม่เกิน 12 เฟรม (≈0.2 วิ)");
+  assert.equal(holdFrames("panel"), PANEL_HOLD_FRAMES);
+  assert.equal(holdFrames("bag"), WINDOW_HOLD_FRAMES);
+  const first = Object.keys(MONSTER_TYPES)[0]!;
+  const types = panelWarmTypes([first, first, "no.such"]);
+  assert.equal(types[0], first, "ชนิดในแมพมาก่อน");
+  assert.equal(new Set(types).size, types.length, "ไม่ซ้ำ");
+  assert.ok(types.every((t) => MONSTER_TYPES[t]), "มีจริงทุกตัว");
+  const els = new Set(types.map((t) => MONSTER_TYPES[t]!.element ?? "normal"));
+  const exist = new Set(Object.values(MONSTER_TYPES).map((d) => d.element ?? "normal"));
+  for (const e of ELEMENTS) if (exist.has(e)) assert.ok(els.has(e), `ครบธาตุ ${e}`);
+  assert.ok(types.length <= PANEL_HOLD_FRAMES, "ทุกชนิดได้ขึ้นภายในช่วงค้าง");
+  assert.deepEqual(panelWarmTypes([]).length > 0, true);
+  const views = [0, 1, 2, 3].map((f) => panelWarmView(f, first, "novice", 3)!);
+  assert.deepEqual(views.slice(0, 3).map((v) => v.edge), ["strong", "weak", "normal"], "ขอบเรืองสลับ (เงาตัวอักษรของแถวธาตุ)");
+  assert.ok(views[0]!.shield && !views[2]!.shield, "แถบเกราะโผล่และหาย");
+  const scene = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
+  assert.match(scene, /const types = panelWarmTypes\(this\.mapMonsterTypes\(\)\);\s+const typeId = types\[this\.panelWarm % types\.length\]!;/);
+  const h = fakeHud();
+  let shown = false;
+  let frames = 0;
+  const panel = { open: () => { shown = true; }, close: () => { shown = false; }, isOpen: () => (shown && frames++, shown) };
+  const w = new WindowWarm({ ...h.deps, extra: () => ({ panel }) });
+  w.plan("novice");
+  run(w, 120);
+  assert.deepEqual(w.log.map((l) => l.action), ["bag", "skills", "panel"]);
+  assert.equal(shown, false, "ปิดแล้ว");
 });

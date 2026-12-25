@@ -15,6 +15,8 @@ export type WindowWarmAction = "bag" | "skills" | "map" | "party" | "panel" | "h
 export type SceneWindowAction = "map" | "party" | "panel" | "hotbar";
 /** หน้าต่างของฉาก (ไม่ได้อยู่ใน HUD): เปิด ปิด และเปิดอยู่ไหม */
 import { MonsterPanelTracker, type MonsterPanelView, type PanelMonster } from "./monster-panel.ts";
+import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
+import { ELEMENTS } from "@upclass/shared/rules/elements.ts";
 
 export interface SceneWindow {
   open(): void;
@@ -72,6 +74,30 @@ export function hotbarWarmCooldown(frame: number): { remainingMs: number; totalM
 }
 
 /**
+ * (G18.80 รอบ 6) กรอบมอนค้างไว้นานกว่าหน้าต่างอื่น: ทุกเฟรมเปลี่ยนชนิดมอน (แถวธาตุสร้างใหม่) · 12 เฟรม ≈ 0.2 วินาทีที่ 60 fps
+ * Novice ฆ่าตัวแรก 703 ms (g8n-6): trace มี DOM แบบ msaa load 8 แบบ ตอน Chrome วาด section.mpanel ใหม่ (ไอคอนธาตุ 4 รูป ตัวเลข เงาตัวอักษร)
+ *   ตัวเตรียมรอบ 4 ใช้มอนชนิดเดียวตลอด แถวธาตุจึงไม่เคยถูกสร้างใหม่ทับของเดิม
+ */
+export const PANEL_HOLD_FRAMES = 12;
+const PANEL_WARM_EDGES = ["strong", "weak", "normal"] as const;
+export function holdFrames(action: WindowWarmAction): number {
+  return action === "panel" ? PANEL_HOLD_FRAMES : WINDOW_HOLD_FRAMES;
+}
+
+/** (รอบ 6) ชนิดมอนที่กรอบมอนเตรียม: ของแมพนี้ก่อน แล้วเติมให้ครบทุกธาตุ (แถวธาตุต่างกันตามธาตุมอนเท่านั้น) · มีอยู่จริงใน MONSTER_TYPES */
+export function panelWarmTypes(mapTypes: readonly string[]): string[] {
+  const known = mapTypes.filter((t, i) => MONSTER_TYPES[t] && mapTypes.indexOf(t) === i);
+  const elementOf = (t: string) => MONSTER_TYPES[t]?.element ?? "normal";
+  const have = new Set(known.map(elementOf));
+  for (const e of ELEMENTS) {
+    if (have.has(e)) continue;
+    const t = Object.keys(MONSTER_TYPES).find((k) => elementOf(k) === e);
+    if (t) { known.push(t); have.add(e); }
+  }
+  return known.length ? known : ["slime.leaf"];
+}
+
+/**
  * (G18.80 รอบ 4) กรอบมอนสำหรับเตรียมใต้จอโหลด: เลือดและเกราะสลับทุกเฟรม (Chrome วาดซ้ำทับของเดิม = แบบที่ตีค้างครั้งแรกสร้าง)
  * frame คู่/คี่ต่างกันเสมอ · ใช้ตัวติดตามจริง (ชื่อ สีชื่อ แถวธาตุ เหมือนตีจริง) · ไม่อ่าน/ส่งอะไรถึงห้อง
  */
@@ -79,8 +105,11 @@ export function panelWarmView(frame: number, typeId: string, jobId: string | und
   const t = new MonsterPanelTracker();
   t.hit({ targetId: "warm", targetKind: "monster" }, 0, true);
   const odd = frame % 2 === 1;
-  const m: PanelMonster = { id: "warm", typeId, hp: odd ? 61 : 87, maxHp: 100, shield: odd ? 3 : 7, shieldMax: 10, mode: "idle", x: 0, y: 0 };
-  return t.view(0, () => m, { x: 0, y: 0 }, jobId, myLevel);
+  // (รอบ 6) เกราะมีบ้างไม่มีบ้าง (แถบเกราะโผล่/หาย = จัดวางใหม่) · ขอบได้เปรียบ/เสียเปรียบ/ปกติสลับ (เงาเรืองของแถวธาตุ)
+  const shield = frame % 4 < 2;
+  const m: PanelMonster = { id: "warm", typeId, hp: odd ? 61 : 87, maxHp: 100, shield: shield ? (odd ? 3 : 7) : 0, shieldMax: shield ? 10 : 0, mode: "idle", x: 0, y: 0 };
+  const v = t.view(0, () => m, { x: 0, y: 0 }, jobId, myLevel);
+  return v && { ...v, edge: PANEL_WARM_EDGES[frame % PANEL_WARM_EDGES.length]! };
 }
 
 export class WindowWarm {
@@ -154,7 +183,7 @@ export class WindowWarm {
       return;
     }
     s.frames++;
-    if (s.frames < WINDOW_HOLD_FRAMES) return;
+    if (s.frames < holdFrames(action)) return;
     this.close(s);
     this.log.push({ action, waited: s.waited, opened: s.opened });
     this.steps?.shift();
