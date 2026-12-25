@@ -37,7 +37,7 @@ import path from "node:path";
 import net from "node:net";
 
 const { npcsOnMap } = await import("@upclass/shared/data/npcs.ts");
-const { ITEM_TYPES } = await import("@upclass/shared/data/items.ts");
+const { ITEM_TYPES, CLASS_ARMS } = await import("@upclass/shared/data/items.ts");
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {
@@ -878,7 +878,8 @@ try {
       await page.shot(`c3-starter-sword-card-${JOB}.png`);
       const gearOk = JOB === "warrior"
         ? hands["right-hand"] === SWORD && hands["left-hand"] === SHIELD
-        : !hands["right-hand"] && !hands["left-hand"] && inBag.every((x) => x && x.iconLoaded && /starter-(sword|shield)/.test(x.iconSrc ?? ""));
+        // (G7.106) Archer/Mage ได้อาวุธฟรีของอาชีพในมือขวา (CLASS_ARMS ตารางเดียวกับเซิร์ฟเวอร์) · มือซ้ายว่าง
+        : (hands["right-hand"] ?? null) === (CLASS_ARMS[JOB] ?? null) && !hands["left-hand"] && inBag.every((x) => x && x.iconLoaded && /starter-(sword|shield)/.test(x.iconSrc ?? ""));
       const barOk = JOB === "archer" ? !!bar["1"] && bar["1"] !== WARRIOR_SKILL1.moveId && bar["3"] === POTION
         : JOB === "warrior" ? bar["1"] === WARRIOR_SKILL1.moveId && bar["3"] === POTION
         // (G5.79) Mage จาก Novice ได้ลูกไฟ I ที่ช่อง 1 (ไม่ใช่แถบว่างแบบ G5.77)

@@ -12,7 +12,8 @@
 //   s6. error ในหน้าเว็บ
 // ใช้: node tools/e2e/step-back-check.mjs --client http://localhost:5231 --port 2735 --out <โฟลเดอร์> [--size 1366x768] [--archer-sec 75] [--warrior-sec 35]
 // เซิร์ฟเวอร์ทดสอบ (D:/team-d-r17-out/g210/run-step-back.sh): สวิตช์แมพชุดออนไลน์ UPCLASS_COMBAT_STATS=0 UPCLASS_TRIAL_CLASSES=0
-//   UPCLASS_ACCOUNTS=1 UPCLASS_NOVICE_ENTRY=1 UPCLASS_ACCOUNT_ORIGIN=<client> · --start-map forest-stairs-01 --level-for ทด=20 --give potion.hp-m:10
+//   UPCLASS_ACCOUNTS=1 UPCLASS_NOVICE_ENTRY=1 UPCLASS_ACCOUNT_ORIGIN=<client> · --start-map forest-stairs-01 --level-for ทด=20
+//   --give potion.hp-s:20,potion.hp-m:20,potion.mp-m:20,weapon.training-bow:1,weapon.training-sword:1,hat.training-cap:1,top.training-shirt:1,bottom.training-pants:1
 // บัญชีและรหัสผ่านสร้างใหม่ทุกรอบในเซฟทดสอบ (ทิ้งได้) · เงียบ (--mute-audio ?mute=1) · ห้ามพอร์ตเกมจริง
 // ข้อจำกัด: แมพที่มอนแรงพอให้ HP ต่ำกว่าครึ่งไม่มีลำธาร ข้อลำธารจึงตรวจได้แค่ "ไม่อยู่ในลำธาร" ส่วนการเลี่ยงลำธารอยู่ในเทสต์หน่วย
 import { spawn } from "node:child_process";
@@ -338,8 +339,15 @@ async function gearUp(page, jobId) {
     const gr = await import("/@fs/${ROOT}/packages/shared/src/data/growth.ts");
     const wait = (ev, n0, ms = 6000) => new Promise((res) => { const got = []; const off = l.on(ev, (e) => { got.push(e); off(); res(e); }); setTimeout(() => { off(); res(null); }, ms); });
     let n = 0; const rid = (k) => "sb-" + k + "-${RUN}-" + (n++);
-    const lv = l.state.players.get(l.sessionId).level, pts = (lv - 1) * 3, main = Math.round(pts * 2 / 3), stat = ${JSON.stringify(jobId === "archer" ? "dex" : "str")};
-    const out = { points: { [stat]: main, vit: pts - main } };
+    const lv = l.state.players.get(l.sessionId).level, stat = ${JSON.stringify(jobId === "archer" ? "dex" : "str")};
+    // (G18.81) G4.29: สเตตัสสูงขึ้นใช้แต้มมากขึ้น · ลงแต้มที่มีทั้งหมด หลัก:VIT ราว 2:1 ด้วยสูตรเดียวกับเซิร์ฟเวอร์ (rules/novice.ts)
+    const nv = await import("/@fs/${ROOT}/packages/shared/src/rules/novice.ts");
+    const cur = { ...(sc.lastGrowth?.statsAdded ?? {}) }, plan = { [stat]: 0, vit: 0 };
+    let left = nv.novicePointsLeft(lv, cur);
+    const cost = (k) => nv.noviceRaiseCost(k, (cur[k] ?? 0) + plan[k], 1);
+    for (let i = 0; i < 300; i++) { const want = plan[stat] < 2 * (plan.vit + 1) ? stat : "vit", other = want === stat ? "vit" : stat;
+      const k = cost(want) <= left ? want : cost(other) <= left ? other : null; if (!k) break; left -= cost(k); plan[k]++; }
+    const out = { points: plan, left };
     let w = wait("allocateStatsResult"); l.sendAllocateStats({ requestId: rid("stat"), add: out.points }); const al = await w; out.alloc = al ? al.ok : "no-answer";
     const list = ${jobId === "archer" ? "[...ah.ARCHER_HUNT_SKILLS]" : "ah.AUTO_DEFAULT_SKILLS.filter((id) => gr.SKILL_BY_ID.has(id) && ah.autoSkillOk(id))"};
     let ranks = { ...(sc.knownSkillRanks ?? {}) }; out.learned = [];

@@ -153,6 +153,10 @@ export function archerJobs(img: WorldImages, calm: boolean, target: () => SlimeV
       pass(st.ctx, s, st.now + 0.06);
     }, ready),
     job("archer:pierce", shot(PIERCE.id, () => ({ pierce: { x: HERO.x + 30, y: HERO.y - 40, dx: 1, dy: 0, length: 520 } })), ready),
+    // (G18.80) ศรหยุดกลางจอแล้วจาง: แสง (bloom) และหัวศรถูกตัดด้วยกรอบของลำศรขณะจาง (ศรยาว 520 จางตอนปลายพ้นจอ
+    //   Chrome ไม่ต้องตัด จึงไม่เคยสร้างงานวาดแบบนี้ ศรครั้งแรกในเกมค้าง 160–200 ms) · ใกล้ = ลำสั้นกว่าหัวศร (ชนมอนตัวที่ 4 ใกล้ตัว)
+    job("archer:pierce-mid", shot(PIERCE.id, () => ({ pierce: { x: HERO.x + 30, y: HERO.y - 40, dx: 0.92, dy: -0.39, length: 240 } })), ready),
+    job("archer:pierce-near", shot(PIERCE.id, () => ({ pierce: { x: HERO.x + 30, y: HERO.y - 40, dx: 0.8, dy: 0.6, length: 80 } })), ready),
     job("archer:tempest", (st) => {
       const s = cast(heroId, target, st.now);
       const a = id("tempest");

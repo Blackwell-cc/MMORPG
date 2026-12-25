@@ -35,7 +35,7 @@ class StubImage {
   }
 }
 (globalThis as { Image?: unknown }).Image ??= StubImage;
-const { DROP_SCALE, firstUseJobs, warmMonsterView } = await import("../src/art/first-use-warm.ts");
+const { DROP_SCALE, firstUseJobs, runPlain, warmMonsterView, withPlainPass } = await import("../src/art/first-use-warm.ts");
 const { MAGE_WARM_SPELLS } = await import("../src/art/class-warm.ts");
 
 const src = (p: string): string => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
@@ -350,4 +350,54 @@ test("ภาพ Archer/Mage ใช้ร่วมทุกตัววาดใ�
   assert.equal(textures(world), textures(warm), "ภาพและชุดผ้า (tailor) ชุดเดียว");
   assert.match(src("art/world/mage-art.ts"), /void sharedScholar\(\)\.then\(art => \{ this\.art = art; \}\)/);
   assert.match(src("art/world/mage-art.ts"), /scholarLoad \?\?= loadScholar\(\)\.catch\(/);
+});
+// (G18.80) ศรผ่าแนวครั้งแรกค้างเพราะของที่เตรียมลงรอบวาดแบบ msaa load ส่วนเกมวาดในรอบวาดแรกของเฟรม
+test("ทุกงานมีคู่ :plain ต่อท้ายทันที: ล้างแคนวาสก่อน filter และเงาไม่มีผลเฉพาะตอนวาดคู่นี้", () => {
+  const ran: string[] = [];
+  const ready = () => true;
+  const jobs = withPlainPass([{ key: "a", ready, run: () => ran.push("a") }, { key: "b", run: () => ran.push("b") }]);
+  assert.deepEqual(jobs.map((j) => j.key), ["a", "a:plain", "b", "b:plain"]);
+  assert.equal(jobs[1]!.ready, ready, "คู่พร้อมเมื่องานเดิมพร้อม");
+  assert.equal(jobs[3]!.ready, undefined);
+
+  class FakeCtx {
+    calls: string[] = [];
+    canvas = { width: 640, height: 360 };
+    #filter = "none";
+    #blur = 0;
+    get filter() { return this.#filter; }
+    set filter(v: string) { this.#filter = v; this.calls.push(`filter=${v}`); }
+    get shadowBlur() { return this.#blur; }
+    set shadowBlur(v: number) { this.#blur = v; this.calls.push(`blur=${v}`); }
+    save() { this.calls.push("save"); }
+    restore() { this.calls.push("restore"); }
+    setTransform(...a: number[]) { this.calls.push(`setTransform(${a.join(",")})`); }
+    clearRect(...a: number[]) { this.calls.push(`clearRect(${a.join(",")})`); }
+  }
+  const c = new FakeCtx();
+  const seen: unknown[] = [];
+  const job: WarmJob<WarmStage> = { key: "fx", run: (st) => {
+    st.ctx.filter = "brightness(1.45)";
+    st.ctx.shadowBlur = 12;
+    seen.push(st.ctx.filter, st.ctx.shadowBlur);
+  } };
+  runPlain({ ctx: c as unknown as CanvasRenderingContext2D, now: 1 }, job);
+  assert.deepEqual(c.calls, ["save", "setTransform(1,0,0,1,0,0)", "clearRect(0,0,640,360)", "restore"], "ล้างทั้งแคนวาสในหน่วยจอ แล้วคืนการแปลงเดิม");
+  assert.deepEqual(seen, ["none", 0], "ระหว่างวาดคู่ :plain ตั้ง filter/เงาไม่มีผล");
+  c.filter = "blur(2px)";
+  c.shadowBlur = 3;
+  assert.deepEqual([c.filter, c.shadowBlur], ["blur(2px)", 3], "วาดเสร็จ ctx กลับเป็นปกติ");
+  assert.throws(() => runPlain({ ctx: new FakeCtx() as unknown as CanvasRenderingContext2D, now: 1 }, { key: "x", run: () => { throw new Error("พัง"); } }));
+  const after = new FakeCtx();
+  try { runPlain({ ctx: after as unknown as CanvasRenderingContext2D, now: 1 }, { key: "x", run: () => { throw new Error("พัง"); } }); } catch { /* คิวนับว่าพัง */ }
+  after.filter = "blur(1px)";
+  assert.equal(after.filter, "blur(1px)", "งานพังก็คืน ctx");
+});
+
+test("ตัวขับใส่คู่ :plain ให้ทุกงานที่วางแผน (ศร Archer อยู่ในนั้น)", () => {
+  assert.match(src("art/first-use-warm.ts"), /queue\.add\(withPlainPass\(firstUseJobs\(/);
+  const archer = withPlainPass(firstUseJobs({ img: fakeImages(), cls: "archer", monsterTypes: ["slime.leaf"], calm: false })).map((j) => j.key);
+  assert.ok(archer.includes("archer:pierce") && archer.includes("archer:pierce:plain"));
+  for (const k of ["archer:pierce-mid", "archer:pierce-near"]) assert.ok(archer.includes(k) && archer.includes(`${k}:plain`), k);
+  assert.equal(new Set(archer).size, archer.length, "ชื่อไม่ซ้ำ");
 });
