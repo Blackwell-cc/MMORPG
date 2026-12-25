@@ -223,8 +223,12 @@ test("G9.100 base picture: the character page, the class path and the Warrior ca
   assert.equal(game, "/art/v62/warrior/idle.png", "ที่อยู่ของหน้าเกม (WORLD_ART.idle ไม่มี ?v=)");
   const html = file("characters.html").toString("utf8");
   assert.ok(html.includes(`<img src="${game}" alt="">`), "หน้าสร้างตัวละคร");
-  assert.ok(src("ui/class-path-page.ts").includes(`warrior: art + "${game.slice("/art/".length)}"`), "หน้าเส้นทางอาชีพ");
-  assert.ok(src("ui/warrior-career-style.ts").includes(`url("\${root}${game.slice("/art/".length)}")`), "หน้าอาชีพ Warrior");
+  // (ทีม G) ที่อยู่มาจากที่เดียว: WORLD_ART.idle · characters.html เป็น HTML นิ่ง (import ไม่ได้) จึงเขียนที่อยู่ไว้และเทสต์นี้ตรวจว่าตรงกับหน้าเกม
+  assert.ok(src("ui/class-path-page.ts").includes('warrior: worldArtUrl("idle"),'), "หน้าเส้นทางอาชีพ");
+  assert.ok(src("ui/warrior-career-style.ts").includes('url("${worldArtUrl("idle")}")'), "หน้าอาชีพ Warrior");
+  for (const name of ["ui/class-path-page.ts", "ui/warrior-career-style.ts"]) {
+    assert.doesNotMatch(src(name).replace(/\/\/[^\n]*/g, ""), /v62\/warrior\/idle\.png/, `${name}: ไม่เขียนที่อยู่เอง`);
+  }
   for (const [name, text] of [["characters.html", html], ["class-path-page.ts", src("ui/class-path-page.ts")], ["warrior-career-style.ts", src("ui/warrior-career-style.ts")]] as const) {
     assert.doesNotMatch(text.replace(/\/\/[^\n]*/g, ""), /v109-base\.png/, name);
   }

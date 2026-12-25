@@ -1,3 +1,6 @@
+// (G9.100) ภาพตัวฐาน Warrior: ที่อยู่เดียวกับหน้าเกม (WORLD_ART.idle) ได้จากแคช
+import { worldArtUrl } from "../art/world/assets.ts";
+
 const root = (import.meta.env?.BASE_URL ?? "/") + "art/";
 const tiles = new URL("../../../../previews/skills/live/advanced53.png", import.meta.url).href;
 export const careerStyle = `
@@ -32,7 +35,7 @@ export const careerStyle = `
 [data-career=master] .wc-face:before{background-position:right top}
 [data-career=paladin] .wc-face:before{background-position:left bottom}
 [data-career=royal] .wc-face:before{background-position:right bottom}
-[data-career=warrior] .wc-face:before{background:center/contain no-repeat url("${root}v62/warrior/idle.png");mask:none}
+[data-career=warrior] .wc-face:before{background:center/contain no-repeat url("${worldArtUrl("idle")}");mask:none}
 .wc-sheet h3{font-size:32px;line-height:1.35;margin:3px 0}
 .wc-bio small{font:bold 14px Georgia;letter-spacing:2px;color:#984b22}
 .wc-card:is([data-career=paladin],[data-career=royal]) small{color:#17628c}
