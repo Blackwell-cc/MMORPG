@@ -1631,15 +1631,8 @@ export class ArtWorld implements WorldRenderer {
     let focus: { x: number; y: number } | undefined;
     for (const p of this.players.values()) if (p.isSelf) focus = { x: p.wx, y: p.wy };
     for (const o of this.props?.sortables(view, focus, now * 1000) ?? []) {
-      actors.push({
-        y: toDemo(o.y),
-        draw: () => {
-          ctx.save();
-          ctx.scale(1 / UNIT, 1 / UNIT);
-          o.draw(ctx);
-          ctx.restore();
-        },
-      });
+      // (G18.87) ชิ้นคูณ 1/UNIT เองในเมทริกซ์ของชิ้น (setTransform) ไม่ห่อ save/scale/restore ทีละชิ้น
+      actors.push({ y: toDemo(o.y), draw: () => o.draw(ctx, 1 / UNIT) });
     }
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) a.draw();

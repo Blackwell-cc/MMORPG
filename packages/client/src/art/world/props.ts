@@ -16,7 +16,8 @@ interface Rect {
   height: number;
 }
 
-export type Sortable = { y: number; draw: (ctx: CanvasRenderingContext2D) => void };
+/** draw(ctx, unit): unit = สเกลที่ชิ้นคูณก่อนวาด (world.ts ส่ง 1/UNIT) แทนการห่อ save/scale/restore */
+export type Sortable = { y: number; draw: (ctx: CanvasRenderingContext2D, unit?: number) => void };
 
 export class PropLayer {
   constructor(

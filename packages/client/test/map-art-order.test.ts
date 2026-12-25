@@ -52,6 +52,8 @@ function fakeArt(opts: { sprites?: Sprite[]; paintedInGround?: boolean } = {}) {
     startedPri: new Map(),
     stillFrames: 0,
     ringFrom: 0,
+    // (G18.87) สเกลถอดรหัส (ตัวสร้างจริงรับจาก world.ts) ประตูวางแผนอ่านทุกเฟรม
+    scale: () => 1,
     start(file: string, _w: unknown, _h: unknown, pri: number) {
       pending.set(file, started.length);
       started.push({ file, pri });
@@ -478,4 +480,55 @@ test("G9.80 MapArt: under a map-change screen the band keeps the 15 s way out (u
   assert.ok(!started.some((s) => s.file === "b0.png"));
   art.setFocus(true, false);
   assert.ok(started.some((s) => s.file === "b0.png"), "จอเปลี่ยนแมพ: ไฟล์ในจอค้างเกิน 15 วินาที แถบเริ่มได้");
+});
+
+// ---------- (G18.87 แชมป์ ทีม G 25 ธ.ค. 2026 · หัวหน้าสั่ง) วางแผนไฟล์ไม่ทุกเฟรม ----------
+
+/** นับครั้งที่ update() วางแผน (requestView) */
+function countPlans(art: MapArt): () => number {
+  const a = art as unknown as { requestView(...args: unknown[]): void };
+  const real = a.requestView;
+  let n = 0;
+  a.requestView = function (this: unknown, ...args: unknown[]) {
+    n++;
+    return real.apply(this, args);
+  };
+  return () => n;
+}
+
+test("G18.87 MapArt.update: a still camera plans the files once in 10 frames; a file that finished plans on the next frame", () => {
+  const { art, pending, finish } = fakeArt();
+  const plans = countPlans(art);
+  for (let i = 0; i < 10; i++) art.update(ARRIVAL);
+  assert.equal(plans(), 1, "กล้องนิ่ง: เฟรม 0 วางแผน เฟรม 1–9 ใช้แผนเดิม");
+  art.update(ARRIVAL);
+  assert.equal(plans(), 2, "เฟรม 10 (ครบ 10 เฟรมหลังแผนก่อน)");
+  finish([[...pending.keys()][0]!]);
+  art.update(ARRIVAL);
+  assert.equal(plans(), 3, "ไฟล์เสร็จระหว่างเฟรม: วางแผนเฟรมถัดไป");
+  art.update(ARRIVAL);
+  assert.equal(plans(), 3);
+});
+
+test("G18.87 MapArt.update: walking, a ground piece entering the preload band is asked for at most 32 later than planning every frame did; a dash plans every frame", () => {
+  const FILE = "ground/3-4.webp";
+  const askedAt = (everyFrame: boolean): number => {
+    const { art, pending } = fakeArt();
+    const a = art as unknown as { queue: Map<string, unknown>; cache: Map<string, unknown>; planGate?: { touch(): void } };
+    for (let i = 0; i < 60; i++) {
+      if (everyFrame) a.planGate?.touch();
+      const x = ARRIVAL.x - 6 * i;
+      art.update({ ...ARRIVAL, x });
+      if (a.queue.has(FILE) || pending.has(FILE) || a.cache.has(FILE)) return x;
+    }
+    return NaN;
+  };
+  const today = askedAt(true);
+  const now = askedAt(false);
+  assert.ok(Number.isFinite(today) && Number.isFinite(now), `${today} ${now}`);
+  assert.ok(today - now >= 0 && today - now <= 32, `ขอช้ากว่าเดิม ${today - now} (ไม่เกิน 32)`);
+  const { art } = fakeArt();
+  const plans = countPlans(art);
+  for (let i = 0; i < 6; i++) art.update({ ...ARRIVAL, x: ARRIVAL.x + 40 * i });
+  assert.equal(plans(), 6, "พุ่ง 40 ต่อเฟรม: วางแผนทุกเฟรม");
 });
