@@ -1085,7 +1085,7 @@ async function stepBag(page, playerName) {
     const noCoinSlot = r.slots.every((s) => s.itemTypeId !== ITEM.coin);
     const jellyArt = r.slots.filter((s) => s.itemTypeId === ITEM.slimeJelly).every((s) => s.icon === "art" && /\/v93\/items\/ui\/jelly-64@2x\.png$/.test(s.iconSrc ?? ""));
     const moneyOk = r.wallet === String(coins) && coins > 0;
-    const capOk = r.capacity === `${items.length} / 200 ช่อง`;
+    const capOk = /^น้ำหนัก [\d,]+ \/ [\d,]+ WT$/.test(r.capacity);
     const ch = r.character;
     const charOk =
       ch.name === playerName &&

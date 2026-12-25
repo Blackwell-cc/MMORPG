@@ -31,7 +31,9 @@ import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { ROOM_TOWN } from "@upclass/shared/data/world.ts";
 import { compileCollision, isBlocked, nearestFree } from "@upclass/shared/rules/collision.ts";
 import { createServer } from "../../src/app.ts";
-import { BAG_MAX_STACKS, MAX_REQUEST_ID_LENGTH } from "../../src/loot/rules.ts";
+import { MAX_REQUEST_ID_LENGTH } from "../../src/loot/rules.ts";
+import { GROWTH } from "@upclass/shared/data/growth.ts";
+import { bagCapacity, itemWeight } from "@upclass/shared/rules/bag-weight.ts";
 import { createDurableServices, type DurableServices } from "../../src/persistence/index.ts";
 import { WALLET_STACK_ID } from "../../src/persistence/sqlite-backend.ts";
 import { setServices } from "../../src/services.ts";
@@ -327,17 +329,18 @@ test("ปิดเปิดเซิร์ฟเวอร์: เงินแล
   await p.sdk.leave();
 });
 
-test(`กระเป๋าเต็ม ${BAG_MAX_STACKS} ช่อง: ขาย 1 ชิ้นไม่ได้ช่องว่างเพิ่ม แต่ได้เงินครบ`, async () => {
+test("(G7.3) กระเป๋าหนักเต็มความจุ: เก็บเพิ่มไม่ได้ แต่ขายได้และได้เงินครบ", async () => {
   const { room } = await makeTown({ layout: NEAR_BUYER });
   const p = await enter(room, "shop-key-full");
-  await give(p.playerId, JELLY, 99 * BAG_MAX_STACKS);
+  const full = bagCapacity(GROWTH.stats.base.str) / itemWeight(JELLY);
+  await give(p.playerId, JELLY, full);
   const [extra] = services.loot.spawnDrops({ monsterId: "m", x: 0, y: 0, topDamagePlayerId: p.playerId, now: 0, drops: [{ itemTypeId: JELLY, qty: 1 }] });
   const blocked = await services.loot.pickup({ requestId: "full-room", playerId: p.playerId, playerX: 0, playerY: 0, dropId: extra!.dropId, now: 1 });
   assert.equal(blocked.ok ? "ok" : blocked.reason, "bag-full", "กระเป๋าเต็มจริง");
   const r = (await sell(p, jelly("full", 1))) as SellResult;
   assert.equal(r.ok, true);
   assert.equal(r.coinsGained, PRICE);
-  assert.equal(r.inventory.stacks.filter((st) => st.stackId !== WALLET_STACK_ID).length, BAG_MAX_STACKS, "ยังเต็มทุกช่อง");
+  assert.equal(qtyOf(r.inventory.stacks, JELLY), full - 1);
   assert.equal(coinsOf(r.inventory.stacks), PRICE);
   await p.sdk.leave();
 });

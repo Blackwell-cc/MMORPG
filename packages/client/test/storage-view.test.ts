@@ -101,7 +101,7 @@ const st = (stackId: string, itemTypeId: string, qty = 1, locked = false): ItemS
 function rig(bag: ItemStack[], slots = 4) {
   const serverBag = new Map(bag.map((s) => [s.stackId, { ...s }]));
   const clientBag = new Map(bag.map((s) => [s.stackId, { ...s }]));
-  const server = new FakeStorage(200, slots);
+  const server = new FakeStorage(5250, slots);
   const outbox: Array<ReturnType<FakeStorage["handle"]>> = [];
   const sent: Array<{ kind: string; msg: Record<string, unknown> }> = [];
   const notices: string[] = [];
@@ -120,7 +120,7 @@ function rig(bag: ItemStack[], slots = 4) {
       for (const x of s.stacks) clientBag.set(x.stackId, { ...x });
     },
     bagLines: () => [...clientBag.values()],
-    bagCapacity: 200,
+    bagCapacity: 5250,
   });
   ctl.onInteraction({ requestId: "t", targetId: STORAGE_NPC_ID, kind: "talk", storage: server.snapshot() });
   const drain = (oneAtATime = true) => {

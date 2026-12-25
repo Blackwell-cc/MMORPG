@@ -2,6 +2,7 @@
 // หน้าต่างคลังเรียก requestDeposit / requestWithdraw → ที่นี่ส่ง C2S.storageDeposit / storageWithdraw ครั้งละ 1 คำขอ
 // ดับเบิลคลิกจึงไม่ย้ายของสองครั้ง: คำขอค้างอยู่ไม่ส่งซ้อน · ผลซ้ำของ requestId เดิมไม่แจ้งซ้ำ ไม่แทนที่ซ้ำ
 // กระเป๋าและคลังมาจากเซิร์ฟเวอร์เสมอ (StorageResult.inventory / .storage แทนที่ทั้งใบ) · ไม่เดาผลเอง
+import { bagFitCount, bagWeight } from "@upclass/shared/rules/bag-weight.ts";
 import type { InteractionEvent, InventorySnapshot, RejectedEvent, StorageSnapshot } from "@upclass/shared";
 import { STORAGE_NPC_ID } from "@upclass/shared/data/storage.ts";
 import { TUNING } from "../config/tuning.ts";
@@ -28,8 +29,8 @@ export interface StorageHost {
   applyInventory(s: InventorySnapshot): void;
   /** กองในกระเป๋าตอนนี้ (รวมเงิน) */
   bagLines(): readonly { stackId: string; itemTypeId: string; qty: number; locked?: boolean }[];
-  /** ช่องในกระเป๋าทั้งหมดที่ฝั่งผู้เล่นรู้ (BAG_CAPACITY) */
-  bagCapacity: number;
+  /** ความจุกระเป๋า (WT) ตอนนี้ */
+  readonly bagCapacity: number;
 }
 
 /** สถานะหน้าต่างที่ StorageControl แจ้งให้หน้าต่างวาดใหม่ */
@@ -123,7 +124,10 @@ export class StorageControl {
     const repeat = requestId !== undefined && this.pending.has(requestId);
     if (!repeat) {
       if (this.busy || (this.bulk && !this.stepping)) return false;
-      const q = Math.min(Math.max(1, Math.floor(qty)), stack.qty);
+      // (G7.3) กระเป๋ารับทั้งกองไม่ไหว: ถอนเท่าที่รับไหว · ฝาก/เบิกทั้งหมดย้ายทีละทั้งกองเหมือนเดิม
+      const fits = bagFitCount(bagWeight(this.host.bagLines()), this.host.bagCapacity, stack.itemTypeId);
+      const want = Math.min(Math.max(1, Math.floor(qty)), stack.qty);
+      const q = fits >= 1 && !this.stepping ? Math.min(want, fits) : want;
       if (withdrawVerdict(this.host.bagLines(), this.host.bagCapacity, stack, q) !== "ok") {
         this.tell(TH.storage.reasons["bag-full"]!, "warn", "withdraw");
         return false;

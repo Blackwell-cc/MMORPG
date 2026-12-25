@@ -141,7 +141,7 @@ import { PARTY } from "@upclass/shared/data/party.ts";
 import { NameControl } from "./name-control.ts";
 import { ChatControl } from "./chat-control.ts";
 import { StorageWindow } from "../ui/storage-window.ts";
-import { BAG_CAPACITY } from "../logic/shop-cart.ts";
+import { bagLimit, setBagStrength } from "../logic/bag-room.ts";
 import { PotionControl } from "./potion-control.ts";
 import { HotbarControl } from "./hotbar-control.ts";
 import { guardSpeed } from "@upclass/shared/data/warrior-bonuses.ts";
@@ -814,7 +814,7 @@ export class FieldScene extends Phaser.Scene {
       newRequestId: () => this.newRequestId(),
       applyInventory: (s) => this.onInventory(s),
       bagLines: () => [...this.bag.values()],
-      bagCapacity: BAG_CAPACITY,
+      get bagCapacity() { return bagLimit(); },
     });
     this.storageWin = new StorageWindow(host, {
       onDeposit: (stackId, qty) => this.storage.requestDeposit(stackId, qty),
@@ -3047,6 +3047,7 @@ export class FieldScene extends Phaser.Scene {
     this.skillTree = g.skillTree;
     this.potions.slots.syncTree(g.skillTree, this.knownSkillRanks);
     this.hud.setGrowth?.(g);
+    if (setBagStrength(g.stats.str)) this.refreshBag(); // (G7.3) STR เปลี่ยน = ความจุกระเป๋าเปลี่ยน
     this.world.setOwnMp?.(g.mp, g.maxMp);
     this.potions.onGrowth(g); // (ยา MP · ลูกทีม ข) รู้มานาไว้ทาย "full-mp"
   }

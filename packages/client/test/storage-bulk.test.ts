@@ -1,6 +1,7 @@
 // ฝากทั้งหมด / เบิกทั้งหมด (N19): ตรรกะล้วน + คิวใน StorageControl ที่ต่อกับเซิร์ฟเวอร์จำลอง (FakeStorage) · will 14 ธ.ค. 2026
 // ย้ายครบ · หยุดที่คลังเต็ม (นับบางส่วน) · หยุดที่กระเป๋าเต็ม · ไม่มีอะไรให้ย้าย · ปิดหน้าต่างกลางคัน · สถานะเปลี่ยนระหว่างทาง · ต่อใหม่ไม่ส่งซ้ำ
 // ข้อความไทยเป็นของชั่วคราว รอเจ้าของอนุมัติ (TH.storage.bulk)
+import { itemWeight } from "@upclass/shared/rules/bag-weight.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { ItemStack, StorageSnapshot } from "@upclass/shared";
@@ -68,7 +69,7 @@ interface RigOptions {
 function rig(o: RigOptions) {
   const serverBag = new Map(o.bag.map((s) => [s.stackId, { ...s }]));
   const clientBag = new Map(o.bag.map((s) => [s.stackId, { ...s }]));
-  const server = new FakeStorage(o.serverBagCap ?? 200, o.slots ?? 4);
+  const server = new FakeStorage(o.serverBagCap ?? 5250, o.slots ?? 4);
   const outbox: Array<ReturnType<FakeStorage["handle"]>> = [];
   const sent: Array<{ type: string; requestId: string }> = [];
   const notices: Array<{ text: string; tone: string }> = [];
@@ -94,7 +95,7 @@ function rig(o: RigOptions) {
       for (const x of s.stacks) clientBag.set(x.stackId, { ...x });
     },
     bagLines: () => [...clientBag.values()],
-    bagCapacity: o.clientBagCap ?? 200,
+    bagCapacity: o.clientBagCap ?? 5250,
   });
   ctl.onChange((v) => views.push(v));
   ctl.onInteraction({ requestId: "t", targetId: STORAGE_NPC_ID, kind: "talk", storage: server.snapshot() });
@@ -194,8 +195,9 @@ test("คลังเต็มตั้งแต่กองแรก: บอก
 });
 
 test("กระเป๋าเต็ม: เครื่องทายแล้วหยุดก่อนส่ง · หรือเซิร์ฟเวอร์ตอบ bag-full กลางทาง = หยุดทันที แจ้งบางส่วน", () => {
-  // ทายเอง: ความจุกระเป๋าฝั่งผู้เล่น 2 มี 1 กอง → เบิกได้ 1 กอง แล้วหยุด
-  const a = rig({ bag: [st("a", SWORD), st("b", SHIELD), st("c", JELLY, 4), st("p", POTION)], clientBagCap: 2, serverBagCap: 2 });
+  // ทายเอง: เหลือที่พอดีดาบเล่มเดียว → เบิกได้ 1 กอง แล้วหยุด
+  const ONE_SWORD = itemWeight(POTION) + itemWeight(SWORD);
+  const a = rig({ bag: [st("a", SWORD), st("b", SHIELD), st("c", JELLY, 4), st("p", POTION)], clientBagCap: ONE_SWORD, serverBagCap: ONE_SWORD });
   for (const [id, q] of [["a", 1], ["b", 1], ["c", 4]] as const) a.server.handle("deposit", { requestId: `s-${id}`, stackId: id, qty: q }, a.serverBag);
   a.clientBag.clear();
   a.clientBag.set("p", st("p", POTION));
@@ -207,7 +209,7 @@ test("กระเป๋าเต็ม: เครื่องทายแล้
   assert.deepEqual(a.notices.at(-1), { text: B.partial("withdraw", 1, 3, TH.storage.reasons["bag-full"]!), tone: "warn" });
   assert.equal(a.server.snapshot().stacks.length, 2, "ที่เหลือยังอยู่ในคลัง ไม่หาย ไม่ซ้ำ");
   // เซิร์ฟเวอร์ตัดสิน: เครื่องทายว่าไม่เต็ม แต่เซิร์ฟเวอร์ตอบ bag-full ที่คำขอแรก
-  const b = rig({ bag: [st("a", SWORD), st("p", POTION)], serverBagCap: 1, clientBagCap: 200 });
+  const b = rig({ bag: [st("a", SWORD), st("p", POTION)], serverBagCap: 1, clientBagCap: 5250 });
   b.server.handle("deposit", { requestId: "s", stackId: "a", qty: 1 }, b.serverBag);
   b.ctl.onInteraction({ requestId: "t2", targetId: STORAGE_NPC_ID, kind: "talk", storage: b.server.snapshot() });
   b.sent.length = 0;

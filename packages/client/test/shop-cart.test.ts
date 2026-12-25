@@ -1,15 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BAG_MAX_STACKS } from "../../server/src/loot/rules.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import {
   addAll,
   autoSelect,
   AUTO_DEFAULT,
-  BAG_CAPACITY,
   balanceAfter,
   bagSlotCount,
   buybackSources,
+  buyFits,
   buyLineMax,
   buySources,
   cardState,
@@ -38,10 +37,10 @@ const bag = [
   { stackId: "x1", itemTypeId: "mat.unknown-rock", name: "หิน", qty: 3 },
 ];
 
-test("bag capacity matches the server's BAG_MAX_STACKS; slots drawn = capacity", () => {
-  assert.equal(BAG_CAPACITY, BAG_MAX_STACKS);
-  assert.equal(bagSlotCount(2, BAG_CAPACITY), 200);
-  assert.equal(bagSlotCount(250, 200), 250);
+test("G7.3 drawn slots: whole rows with a spare row, never fewer than 30, no fixed maximum", () => {
+  assert.equal(bagSlotCount(2, 5), 30);
+  assert.equal(bagSlotCount(26, 5), 35);
+  assert.equal(bagSlotCount(300, 6), 306);
 });
 
 test("sell sources: one card per stack the shop buys, coins and unsold types left out, locked kept as locked", () => {
@@ -166,12 +165,15 @@ test("card state, filter, sort", () => {
   assert.deepEqual(buySources([], () => "", () => 99), [], "empty shop stock = empty buy tab");
 });
 
-test("N5: unstackable gear can be bought several per type (up to free bag slots), stackables keep their stack cap", () => {
-  assert.equal(buyLineMax(1, 150, 9999), 150, "gear: one piece per bag slot");
+test("N5 G7.3: every line is limited by what the bag can still carry, stackables also by their stack cap", () => {
+  assert.equal(buyLineMax(1, 150, 9999), 150, "gear: as many as fit");
   assert.equal(buyLineMax(1, 0, 9999), 1, "full bag still shows 1 (the server answers bag-full)");
   assert.equal(buyLineMax(1, 20_000, 9999), 9999, "never above what the server accepts per line");
-  assert.equal(buyLineMax(9999, 3, 9999), 9999, "potions are not limited by free slots");
-  assert.equal(buyLineMax(99, 3, 50), 50);
+  assert.equal(buyLineMax(9999, 3, 9999), 3, "potions too");
+  assert.equal(buyLineMax(99, 1000, 50), 50);
+  // ยาเล็ก 4 WT · ว่าง 100 WT = 25 ขวด · ของอื่นในตะกร้ากินที่ไปก่อน ของชนิดเดียวกันไม่นับซ้ำ
+  assert.equal(buyFits(5150, 5250, new Map(), ITEM.hpPotionS), 25);
+  assert.equal(buyFits(5150, 5250, new Map([[ITEM.mpPotionS, 10], [ITEM.hpPotionS, 9]]), ITEM.hpPotionS), 15);
   const src = buySources([{ itemTypeId: ITEM.travelerSword, price: 100 }], () => "sword", (id) => buyLineMax(id === ITEM.travelerSword ? 1 : 99, 5, 9999))[0]!;
   assert.equal(src.max, 5);
   const cart = setQty(new Map(), src, 3);
