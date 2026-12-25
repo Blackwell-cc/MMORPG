@@ -11,18 +11,31 @@ export function sharedLine(listenPort, targetPort) {
   const now = () => performance.now();
   const relay = (name, src, dst) => {
     const d = dirs[name];
+    // one queue and one timer per connection direction, so bytes always leave in the order they came.
+    // (A timer per chunk reordered them when the event loop was busy: Node's cached loop clock let a later
+    // timer fire first, which broke TLS records (ERR_SSL_PROTOCOL_ERROR) and game frames (close 1006).)
+    const q = []; let timer = null, lastAt = 0;
+    const pump = () => {
+      timer = null;
+      const t = now();
+      while (q.length && q[0][0] <= t + 0.5) {
+        const [, buf] = q.shift();
+        if (dst.destroyed) continue;
+        if (buf === null) dst.end(); else dst.write(buf);
+      }
+      if (q.length) timer = setTimeout(pump, Math.max(1, q[0][0] - t));
+    };
+    const push = (at, buf) => { lastAt = Math.max(lastAt, at); q.push([lastAt, buf]); if (!timer) pump(); };
     src.on("data", (buf) => {
       const t = now();
       d.bytes.push([t, buf.length]);
       const rate = st.rate ? (name === "down" ? st.rate : st.rate / 2) : Infinity;
       const dep = Math.max(t, d.last) + buf.length / rate;
       d.last = dep;
-      const wait = dep + st.half - t;
-      if (wait <= 0.5) dst.write(buf);
-      else setTimeout(() => { if (!dst.destroyed) dst.write(buf); }, wait);
+      push(dep + st.half, buf);
       if (st.rate && dep - t > st.queue && !d.paused.has(src)) { src.pause(); d.paused.add(src); }
     });
-    src.on("end", () => setTimeout(() => dst.end(), Math.max(0, d.last + st.half - now()) + 1));
+    src.on("end", () => push(now() + st.half, null));
     src.on("error", () => dst.destroy());
     src.on("close", () => d.paused.delete(src));
   };

@@ -18,7 +18,7 @@
 //   asked for before; plus all bytes down the line in that window (pictures, scripts, game messages).
 //
 // The chain (all on 127.0.0.1): Chrome → https://127.0.0.1:<line-port> → shared slow line → HTTPS front (local-tls.mjs, a
-// throwaway certificate made in memory) → production server (tools/beta-start.mjs --no-build: the online game's cache headers)
+// throwaway certificate made in memory, trusted by its key so the disk cache works) → production server (tools/beta-start.mjs --no-build: the online game's cache headers)
 // with a throwaway save on C and its own empty settings file. The production server lets new characters in only with an
 // https account origin, like the online game behind its tunnel. HTTP/1.1 here; the tunnel speaks HTTP/2 to browsers.
 //
@@ -42,7 +42,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { dryChain, httpsFront, portFree } from "./local-tls.mjs";
+import { chromeFlag, dryChain, httpsFront, portFree } from "./local-tls.mjs";
 import { sharedLine } from "./shared-line.mjs";
 
 const REPO = fileURLToPath(new URL("../..", import.meta.url));
@@ -194,7 +194,7 @@ const BLOCK = [...FORBIDDEN, PORT].flatMap((p) => [`*://*:${p}/*`, `*://*:${p}`]
 async function openChrome(profile) {
   const dbg = await freePort();
   const proc = spawn(chrome, ["--headless=new", `--remote-debugging-port=${dbg}`, `--user-data-dir=${profile}`, `--window-size=${VW},${VH}`, "--no-first-run",
-    "--no-default-browser-check", "--no-proxy-server", "--mute-audio", "--hide-scrollbars", "--ignore-certificate-errors", ...GL,
+    "--no-default-browser-check", "--no-proxy-server", "--mute-audio", "--hide-scrollbars", chromeFlag(front), ...GL,
     "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "about:blank"], { stdio: "ignore" });
   started.add(proc.pid);
   let target;
@@ -304,6 +304,9 @@ const IN_TOWN = `location.pathname === "/" && !document.querySelector("#arrival"
 const SELF = `(() => { const s = __upclass.scene, v = __upclass.view ? __upclass.view() : null, me = v && v.players ? v.players.find((p) => p.self) : null;
   return { map: s.mapId, pose: s.selfPose ? s.selfPose.kind : null, hp: me ? me.hp : null, maxHp: me ? me.maxHp : null, level: me ? me.level : null }; })()`;
 const PRELOAD = `globalThis.__upclassPreload ? __upclassPreload() : null`;
+const WALK_STOP = `(() => { const s = __upclass.scene, l = s.clickMove && s.clickMove.log, r = l && l[l.length - 1];
+  return r ? { stop: r.stop ?? null, at: r.stopPos ? [Math.round(r.stopPos.x), Math.round(r.stopPos.y)] : null, to: [Math.round(r.clicked.x), Math.round(r.clicked.y)], replans: r.replans ?? 0,
+    frameGapMs: Math.round(s.frameGapMs ?? 0), pose: s.selfPose ? s.selfPose.kind : null, auto: !!(s.auto && s.auto.active) } : null; })()`;
 const kindOf = (u) => (/\/art\//.test(u) ? "art" : /\/assets\/.*\.(js|css)(\?|$)/.test(u) ? "code" : /\.(mp3|ogg|wav|m4a|webm)(\?|$)/.test(u) ? "sound"
   : /\.html(\?|$)|^\/(\?|$)/.test(u) ? "page" : /account-api|matchmake/.test(u) ? "api" : "other");
 const folderOf = (u) => { const m = /^\/art\/([^/?]+)\//.exec(u); return m ? m[1] : kindOf(u); };
@@ -318,9 +321,17 @@ async function runOne(round) {
   line.set(ENTRY_LINE);
   const c = await openChrome(profile);
   // every request of the page and the decode worker: start (wall clock), server or cache, status, bytes over the wire
-  const reqs = new Map(), done = [];
+  const reqs = new Map(), done = [], links = [];
   c.on((m) => {
     const p = m.params ?? {}, k = (m.sessionId ?? "p") + ":" + (p.requestId ?? "");
+    // the game's WebSocket: opened, closed, frame errors (why a connection died), and the game's own [link] lines
+    if (m.method === "Network.webSocketCreated") links.push({ at: Date.now(), ev: "ws-open", id: p.requestId, url: p.url.replace(/^wss?:\/\/[^/]+/, "") });
+    else if (m.method === "Network.webSocketClosed") links.push({ at: Date.now(), ev: "ws-closed", id: p.requestId });
+    else if (m.method === "Network.webSocketFrameError") links.push({ at: Date.now(), ev: "ws-error", id: p.requestId, error: p.errorMessage });
+    else if (m.method === "Runtime.consoleAPICalled") {
+      const text = (p.args ?? []).map((a) => a.value ?? a.description ?? "").join(" ");
+      if (/\[link\]|websocket|reconnect/i.test(text)) links.push({ at: Date.now(), ev: "console", text: text.slice(0, 240) });
+    } else if (m.method === "Runtime.exceptionThrown") links.push({ at: Date.now(), ev: "exception", text: (p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text ?? "").slice(0, 240) });
     if (m.method === "Network.requestWillBeSent" && !/^(data|blob|chrome-extension):/.test(p.request.url)) {
       const u = p.request.url.replace(ORIGIN, "");
       reqs.set(k, { u, kind: kindOf(u), at: p.wallTime ? p.wallTime * 1000 : Date.now(), w: !!m.sessionId, type: p.type ?? null, prio: p.request.initialPriority ?? null });
@@ -381,12 +392,15 @@ async function runOne(round) {
       };
       await walk();
       // a fight or a window on the way can stop the walk (scene.journey cleared, no gate crossing): start it again
-      mark.restarts = 0;
+      mark.restarts = 0; mark.stops = [];
       for (const t = Date.now(); !(await c.ev(`__wr.changes.length >= ${n}`).catch(() => false)); await sleep(100)) {
         if (Date.now() - t > STEP_MS) throw new Error(`timeout: leg ${n} screen (${JSON.stringify(await c.ev(SELF).catch(() => null))})`);
         if (await c.ev(`!__upclass.scene.journey && !__upclass.scene.transferTo && __wr.changes.length < ${n}`).catch(() => false)) {
-          if (++mark.restarts > 5) throw new Error(`leg ${n}: the walk stopped ${mark.restarts - 1} times`);
-          log(name, `leg ${n}: the walk stopped, starting it again`);
+          // why: the walker's last stop (blocked / keys / down / replaced …), where, and the gap to the frame before (a long frame reads as blocked)
+          const why = await c.ev(WALK_STOP).catch(() => null);
+          mark.stops.push(why);
+          if (++mark.restarts > 5) throw new Error(`leg ${n}: the walk stopped ${mark.restarts - 1} times (${JSON.stringify(mark.stops)})`);
+          log(name, `leg ${n}: the walk stopped (${JSON.stringify(why)}), starting it again`);
           await walk();
         }
       }
@@ -418,6 +432,11 @@ async function runOne(round) {
   c.close();
   if (wr?.err) result.probeError = wr.err;
   Object.assign(result, summarize(wr, marks, done));
+  // raw probe data for tracing: every attack (page ms, reply, reason, ping) and refusal, each screen
+  result.probe = wr ? { changes: wr.changes, atk: wr.atk, rejects: wr.rejects, gates: wr.gates } : null;
+  result.links = links;
+  const closed = links.filter((l) => l.ev === "ws-closed").length, errs = links.filter((l) => l.ev === "ws-error");
+  if (closed || errs.length) log(name, `game connection: ${links.filter((l) => l.ev === "ws-open").length} opened, ${closed} closed, ${errs.length} frame errors${errs.length ? " (" + [...new Set(errs.map((e) => e.error))].join(" | ") + ")" : ""}`);
   fs.writeFileSync(path.join(dir, "result.json"), JSON.stringify(result, null, 1));
   fs.writeFileSync(path.join(dir, "requests.json"), JSON.stringify(done));
   await sleep(800);
@@ -440,7 +459,7 @@ function summarize(wr, marks, done) {
   const changes = wr?.changes ?? [];
   marks.legs.forEach((m, i) => {
     const ch = changes[i], next = marks.legs[i + 1];
-    const leg = { leg: m.leg, warp: `${m.from} > ${m.to}`, walkRestarts: m.restarts ?? 0, self: m.self ?? null, preload: m.preload ?? null };
+    const leg = { leg: m.leg, warp: `${m.from} > ${m.to}`, walkRestarts: m.restarts ?? 0, walkStops: m.stops ?? [], self: m.self ?? null, preload: m.preload ?? null };
     out.legs.push(leg);
     if (!ch?.goneAt) { leg.error = "the screen did not close"; return; }
     Object.assign(leg, {
@@ -480,10 +499,11 @@ function summarize(wr, marks, done) {
     const visit = (w) => inWin(w.shownAt, w.stayEndAt);
     const before2 = new Set(done.filter((r) => r.at < v[1].shownAt && !r.failed).map((r) => r.u));
     const v2 = visit(v[1]);
-    const again = v2.filter((r) => toServer(r) && before2.has(r.u));
+    const again = v2.filter((r) => toServer(r) && before2.has(r.u) && r.kind !== "api");
     const fresh = v2.filter((r) => !before2.has(r.u));
     out.meadow = {
       visit1: sum(visit(v[0]), v[0].shownAt, v[0].stayEndAt), visit2: sum(v2, v[1].shownAt, v[1].stayEndAt),
+      apiCalls: [visit(v[0]), v2].map((rs) => rs.filter((r) => r.kind === "api").map((r) => fileOf(r.u))),
       askedAgain: again.map((r) => ({ file: r.u, status: r.status, kB: Math.round((r.bytes ?? 0) / 100) / 10, versioned: /[?&]v=/.test(r.u), by: r.w ? "worker" : "page" })),
       newInVisit2: fresh.map((r) => ({ file: r.u, from: r.cache ? `cache ${r.cache}` : String(r.status ?? r.failed ?? "?"), kB: Math.round((r.bytes ?? 0) / 100) / 10 })),
     };
@@ -510,6 +530,7 @@ for (const r of rows) {
   if (m) {
     for (const [k, s] of [["visit 1", m.visit1], ["visit 2", m.visit2]])
       console.log(`${r.run.padEnd(4)} meadow ${k}: ${s.requests} requests · server ${s.server200} + 304 ${s.revalidated304} = ${s.serverMB} MB · cache ${s.cache} · failed ${s.failed} · line down ${s.lineMB} MB`);
+    console.log(`${r.run.padEnd(4)} account/matchmaking calls (always the server): visit 1 ${m.apiCalls[0].length} · visit 2 ${m.apiCalls[1].length}`);
     console.log(`${r.run.padEnd(4)} visit 2 asked the server again for ${m.askedAgain.length} file(s) it already had${m.askedAgain.length ? ": " + m.askedAgain.slice(0, 8).map((a) => `${a.status} ${fileOf(a.file)}`).join(", ") + (m.askedAgain.length > 8 ? " …" : "") : " (goal met)"} · new files ${m.newInVisit2.length}`);
   }
   for (const l of r.legs ?? []) {

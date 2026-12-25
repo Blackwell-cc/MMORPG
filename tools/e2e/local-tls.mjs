@@ -3,8 +3,11 @@
 // origin and sets Secure cookies, like the online game behind its tunnel. This front ends TLS on 127.0.0.1 and passes the
 // plain bytes to the server (pages, pictures, the game's WebSocket), so the page runs on https://127.0.0.1:<port> and the
 // game client picks wss:// by itself (net/endpoint.ts uses the page's protocol).
-// - The certificate is made in memory for each run (EC P-256, 127.0.0.1, valid 2 days) and never written to disk:
-//   Chrome opens the page with --ignore-certificate-errors, Node's own checks pass rejectUnauthorized: false.
+// - The certificate is made in memory for each run (EC P-256, 127.0.0.1, valid 2 days) and never written to disk.
+//   Chrome trusts exactly this key: chromeFlag(front) = --ignore-certificate-errors-spki-list=<sha256 of its public key>
+//   (needs --user-data-dir). Not --ignore-certificate-errors: with that, Chrome keeps nothing in its disk cache for the site
+//   (G9.88 run 25 Dec: every versioned picture downloaded again), so a second visit could never come from the cache.
+//   Node's own checks pass rejectUnauthorized: false.
 // - HTTP/1.1 only. The online tunnel speaks HTTP/2 to browsers (one connection, many files at once); here Chrome opens up
 //   to 6 connections per host, like plain http before. Put the shared line (shared-line.mjs) in front of this front, so the
 //   TLS bytes and handshakes ride the slow line like on the real internet.
@@ -39,7 +42,7 @@ const oid = (s) => {
 const utcTime = (d) => der(0x17, Buffer.from(d.toISOString().replace(/[-:T]/g, "").slice(2, 14) + "Z"));
 const pem = (label, b) => `-----BEGIN ${label}-----\n${b.toString("base64").match(/.{1,64}/g).join("\n")}\n-----END ${label}-----\n`;
 
-/** { key, cert } in PEM: a throwaway certificate for 127.0.0.1 (CN and IP SAN), valid from 1 hour ago for 2 days */
+/** { key, cert, spki } (PEM, PEM, base64 sha256 of the public key): a throwaway certificate for 127.0.0.1 (CN and IP SAN), valid from 1 hour ago for 2 days */
 export function selfSignedCert(now = new Date()) {
   const { privateKey, publicKey } = crypto.generateKeyPairSync("ec", { namedCurve: "P-256" });
   const ecdsaSha256 = seq(oid("1.2.840.10045.4.3.2"));
@@ -51,12 +54,13 @@ export function selfSignedCert(now = new Date()) {
     publicKey.export({ type: "spki", format: "der" }), der(0xa3, seq(san)),
   );
   const sig = crypto.sign("sha256", tbs, { key: privateKey, dsaEncoding: "der" });
-  return { key: privateKey.export({ type: "pkcs8", format: "pem" }), cert: pem("CERTIFICATE", seq(tbs, ecdsaSha256, der(0x03, Buffer.from([0]), sig))) };
+  const spki = crypto.createHash("sha256").update(publicKey.export({ type: "spki", format: "der" })).digest("base64");
+  return { key: privateKey.export({ type: "pkcs8", format: "pem" }), cert: pem("CERTIFICATE", seq(tbs, ecdsaSha256, der(0x03, Buffer.from([0]), sig))), spki };
 }
 
 /** TLS on 127.0.0.1:<listen port> → plain TCP to 127.0.0.1:<targetPort> · listen(0) picks a free port and returns it */
 export function httpsFront(targetPort) {
-  const { key, cert } = selfSignedCert();
+  const { key, cert, spki } = selfSignedCert();
   const server = tls.createServer({ key, cert, ALPNProtocols: ["http/1.1"] }, (s) => {
     const up = net.connect(targetPort, "127.0.0.1");
     s.setNoDelay(true); up.setNoDelay(true);
@@ -66,11 +70,14 @@ export function httpsFront(targetPort) {
   });
   server.on("tlsClientError", () => {});
   return {
-    cert,
+    cert, spki,
     listen: (port = 0) => new Promise((r, j) => { server.once("error", j); server.listen(port, "127.0.0.1", () => r(server.address().port)); }),
     close: () => server.close(),
   };
 }
+
+/** the Chrome flag that trusts this front's certificate (and keeps the disk cache working) */
+export const chromeFlag = (front) => `--ignore-certificate-errors-spki-list=${front.spki}`;
 
 /** a port nothing listens on yet (127.0.0.1) */
 export const portFree = (port) => new Promise((r) => { const s = net.createServer(); s.once("error", () => r(false)); s.listen(port, "127.0.0.1", () => s.close(() => r(true))); });

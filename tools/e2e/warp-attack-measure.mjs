@@ -32,7 +32,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { dryChain, httpsFront } from "./local-tls.mjs";
+import { chromeFlag, dryChain, httpsFront } from "./local-tls.mjs";
 import { sharedLine } from "./shared-line.mjs";
 
 const REPO = fileURLToPath(new URL("../..", import.meta.url));
@@ -135,7 +135,7 @@ const BLOCK = [...FORBIDDEN, PORT].flatMap((p) => [`*://*:${p}/*`, `*://*:${p}`]
 async function openChrome(profile) {
   const dbg = await freePort();
   const proc = spawn(chrome, ["--headless=new", `--remote-debugging-port=${dbg}`, `--user-data-dir=${profile}`, `--window-size=${VW},${VH}`, "--no-first-run",
-    "--no-default-browser-check", "--no-proxy-server", "--mute-audio", "--hide-scrollbars", "--ignore-certificate-errors", ...GL,
+    "--no-default-browser-check", "--no-proxy-server", "--mute-audio", "--hide-scrollbars", chromeFlag(front), ...GL,
     "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "about:blank"], { stdio: "ignore" });
   started.add(proc.pid);
   let target;
