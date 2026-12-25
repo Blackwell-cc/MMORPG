@@ -53,8 +53,8 @@ test("G5.90 the map pictures load quietly once the class quest can open, after t
   const page = src("ui/class-path-page.ts");
   const warm = page.slice(page.indexOf("export function warmClassPath"), page.indexOf("const style = "));
   assert.match(warm, /if \(warm\) return;/);
-  assert.match(warm, /\[PORTRAIT\.warrior!, heroes!, \.\.\.ARCHER_CAREER_PICTURES, \.\.\.icons, advanced!\]/);
+  assert.match(warm, /\[PORTRAIT\.warrior!, \.\.\.covers, \.\.\.ARCHER_CAREER_PICTURES, \.\.\.icons, advanced\]/);
   assert.match(warm, /afterCover\(\(\) => \{/);
-  assert.match(src("ui/warrior-career-style.ts"), /WARRIOR_CAREER_PICTURES = \[root \+ "v109-jobs\.png", tiles\]/);
+  assert.match(src("ui/warrior-career-style.ts"), /WARRIOR_CAREER_PICTURES = \{ covers: \[root \+ "v109-jobs\.png", rampart, standards\], advanced: tiles \}/);
   assert.match(src("ui/archer-career.ts"), /ARCHER_CAREER_PICTURES = \[scenery\(1\), scenery\(2\), \.\.\.jobs\.map/);
 });
