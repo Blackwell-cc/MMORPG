@@ -16,7 +16,7 @@ import { createMemoryServices } from "../../src/testing/memory-services.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import { setPlaytest } from "../../src/playtest.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
-import { join, makeRoom, newRequestId, sendAndWait, until, watch, type TestPlayer } from "./helpers.ts";
+import { join, joinReady, makeRoom, newRequestId, sendAndWait, until, watch, type TestPlayer } from "./helpers.ts";
 
 let colyseus: ColyseusTestServer;
 
@@ -92,7 +92,7 @@ test("G3.9 ดาบกวาด (ท่าพื้นที่) ยังโ�
   const at = (deg: number, r: number) => ({ x: SPAWN.x + r * Math.cos((deg * Math.PI) / 180), y: SPAWN.y + r * Math.sin((deg * Math.PI) / 180) });
   const ring = [-60, -40, -20, 0, 20, 40, 60].map((deg) => at(deg, 120));
   const { room } = await makeRoom(colyseus, { slimes: [at(0, 80), ...ring, at(-10, 150)], spawn: SPAWN });
-  const a = await join(colyseus, room, "key-group-sweep", "A");
+  const a = await joinReady(colyseus, room, "key-group-sweep", "A");
   await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "skill", skillId: "warrior.skill1", aimX: 1200, aimY: 800 });
   room.advance(350);
   await until(() => monsterHits(a).length === WARRIOR_COMBAT.maxTargetsPerBeat, "โดน 8 ตัว");

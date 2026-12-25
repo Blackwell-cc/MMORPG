@@ -28,7 +28,7 @@ import {
   minHomeDistance,
   moveBodyNoSink,
 } from "../../src/rooms/monsters.ts";
-import { join, makeRoom, newRequestId, sendAndWait, until, type TestPlayer } from "./helpers.ts";
+import { join, joinReady, makeRoom, newRequestId, sendAndWait, until, type TestPlayer } from "./helpers.ts";
 
 /** ดาเมจดาบกวาดหนึ่งครั้ง (ตัวสุ่มคงที่ ไม่ติดคริติคอล) */
 const SWEEP = WARRIOR_SKILL1.beats[0]!.damage;
@@ -109,7 +109,7 @@ test("ผู้เล่นเดินชนต้นไม้ตรง ๆ แ
 test("สไลม์ถูกดาบกวาดดันไปทางต้นไม้ หยุดที่ขอบต้นไม้ ไม่จมเข้าไป", async () => {
   const world: CollisionWorld = { width: 2400, height: 1600, circles: [{ x: 1150, y: 800, r: 30 }], rects: [] };
   const { room } = await makeRoom(colyseus, { slimes: [{ x: 1095, y: 800 }], spawn: { x: 1000, y: 800 }, collision: world });
-  const a = await join(colyseus, room, "key-collide-push", "A");
+  const a = await joinReady(colyseus, room, "key-collide-push", "A");
   const slime = room.monster("slime-1")!.state;
   const r = SLIME_LEAF.bodyRadius;
   await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "skill", skillId: "warrior.skill1", aimX: 1200, aimY: 800 });
@@ -527,7 +527,7 @@ async function crossWaterScene(
     collision: MEADOW,
     slimeGiveUpReset: opts.giveUpReset ?? null,
   });
-  const a = await join(colyseus, room, key, "A");
+  const a = await joinReady(colyseus, room, key, "A");
   const me = room.state.players.get(a.sessionId)!;
   const brain = room.monster("slime-1")!;
   const slime = brain.state;
@@ -754,7 +754,7 @@ test("ข เต็มชุด ไม่มีช่วงไม่รับด
 // (G6.91 เจ้าของสั่ง 25 ธ.ค.) เดิมตีระหว่างเดินกลับได้ 0 แม้ยืนข้างตัว · ตอนนี้ช่วงไม่รับดาเมจกันเฉพาะคนที่ยืนอีกฝั่งลำธาร คนฝั่งเดียวกันตีเข้า
 test("ข เปิด: ลากสไลม์เกิน leash 600 แล้วเลือดเต็ม ล้างคนตี ตีระหว่างเดินกลับเข้าและหันมาสู้ (ฝั่งเดียวกัน) กลับถึงบ้านแล้วเลือดไม่เติมซ้ำ", async (t) => {
   const { room } = await makeRoom(colyseus, { slimes: [{ x: 1000, y: 800 }], spawn: { x: 1150, y: 800 }, slimeGiveUpReset: B_FULL });
-  const a = await join(colyseus, room, "key-reset-leash", "A");
+  const a = await joinReady(colyseus, room, "key-reset-leash", "A");
   const me = room.state.players.get(a.sessionId)!;
   const brain = room.monster("slime-1")!;
   const slime = brain.state;
@@ -810,7 +810,7 @@ test("ข เปิด: ลากสไลม์เกิน leash 600 แล้
 
 test("ข ปิด (ตั้งปิดเอง · ค่าเริ่มเปิดตั้งแต่ G6.2): ลากเกิน leash แล้วเลือดยังเท่าเดิม จำคนตีไว้ ไม่มีช่วงไม่รับดาเมจ", async () => {
   const { room } = await makeRoom(colyseus, { slimes: [{ x: 1000, y: 800 }], spawn: { x: 1150, y: 800 }, slimeGiveUpReset: null });
-  const a = await join(colyseus, room, "key-reset-off", "A");
+  const a = await joinReady(colyseus, room, "key-reset-off", "A");
   const me = room.state.players.get(a.sessionId)!;
   const brain = room.monster("slime-1")!;
   const slime = brain.state;

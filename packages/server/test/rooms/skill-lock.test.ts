@@ -11,7 +11,7 @@ import { createServer } from "../../src/app.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
-import { join, makeRoom, sendAndWait, until, type TestPlayer } from "./helpers.ts";
+import { joinReady, makeRoom, sendAndWait, until, type TestPlayer } from "./helpers.ts";
 
 let colyseus: ColyseusTestServer;
 
@@ -44,7 +44,7 @@ const hpOf = (room: FieldRoom, id: string) => room.monster(id)!.state.hp;
 
 test("Q: เมาส์ชี้ทางตรงข้าม (180 องศา) สกิลยังหันไปโดนสไลม์ที่ยืนติดตัว", async () => {
   const { room } = await makeRoom(colyseus, { slimes: [{ x: 1080, y: 800 }], spawn: ME });
-  const a = await join(colyseus, room, "key-skill-lock-away", "A");
+  const a = await joinReady(colyseus, room, "key-skill-lock-away", "A");
   const ev = await skill(room, a, "q-away", { x: 800, y: 800 });
   await until(() => a.hits.some((h) => h.targetId === "slime-1"), "สไลม์โดน");
   assert.equal(hpOf(room, "slime-1"), HP - DAMAGE, "โดนเต็มดาเมจดาบกวาดครั้งเดียว");
@@ -61,7 +61,7 @@ test("Q: ตัวที่ใกล้ตัวชนะตัวที่ใ�
     ],
     spawn: ME,
   });
-  const a = await join(colyseus, room, "key-skill-lock-nearest", "A");
+  const a = await joinReady(colyseus, room, "key-skill-lock-nearest", "A");
   const ev = await skill(room, a, "q-nearest", { x: 760, y: 800 });
   assert.equal(ev.targetId, "slime-1");
   assert.equal(ev.angle, 0);
@@ -71,7 +71,7 @@ test("Q: ตัวที่ใกล้ตัวชนะตัวที่ใ�
 
 test("Q: ไม่มีมอนในระยะสกิล ฟันไปทางเมาส์เหมือนเดิม (ฟันลม)", async () => {
   const { room } = await makeRoom(colyseus, { slimes: [{ x: 1400, y: 800 }], spawn: ME });
-  const a = await join(colyseus, room, "key-skill-lock-empty", "A");
+  const a = await joinReady(colyseus, room, "key-skill-lock-empty", "A");
   const ev = await skill(room, a, "q-empty", { x: 1000, y: 1000 });
   assert.equal(ev.targetId, undefined, "ห่าง 400 เกินระยะ 320 ไม่ล็อก");
   assert.equal(ev.angle, Math.PI / 2, "ไปทางเมาส์ (ลง)");
@@ -89,7 +89,7 @@ test("Q: เป้าที่เครื่องผู้เล่นเส�
     ],
     spawn: ME,
   });
-  const a = await join(colyseus, room, "key-skill-lock-hint", "A");
+  const a = await joinReady(colyseus, room, "key-skill-lock-hint", "A");
   const hinted = await skill(room, a, "q-hint", { x: 1000, y: 1000 }, "slime-2");
   assert.equal(hinted.targetId, "slime-2", "เครื่องผู้เล่นเห็นตัวนี้ในระยะ (ตำแหน่งช้ากว่าเล็กน้อย) ใช้ตามนั้น");
   assert.equal(hinted.angle, Math.PI);

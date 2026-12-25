@@ -14,7 +14,7 @@ import type { GrowthLedger } from "../../src/persistence/types.ts";
 import { createMemoryGrowthLedger } from "../../src/growth/memory-growth.ts";
 import { memorySaves, tempSaves } from "./temp-save.ts";
 
-const SKILL1 = "warrior.skill1";
+const SKILL1 = "warrior.thrust"; // (G5.92) ท่าที่ไม่ต้องเรียนท่าอื่นก่อน (ดาบกวาดต้องมีแทงเปิดทางแล้ว)
 const RICH_JOB = GROWTH.job.maxLevel;
 
 const allocate = (ledger: GrowthLedger, playerId: string, requestId: string, level: number, add: unknown) =>
@@ -75,7 +75,7 @@ for (const [kind, make] of LEDGERS) {
 
   test(`${kind}: ลงสกิล · requestId เดิมได้ผลเดิม · สเตตัสกับสกิลใช้ requestId ชุดเดียวกันได้ไม่ชนกัน`, async (t) => {
     const { ledger, playerId } = await make(t);
-    // ระดับเริ่มต้นของดาบกวาดอ่านจากตาราง ไม่ผูกตัวเลข
+    // ระดับเริ่มต้นอ่านจากตาราง ไม่ผูกตัวเลข
     const base = SKILL_BY_ID.get(SKILL1)!.startRank;
     const first = await learn(ledger, playerId, "same-id", RICH_JOB, { [SKILL1]: base + 2 });
     assert.ok(!first.repeated && first.decision.ok);
@@ -179,7 +179,7 @@ test("ไฟล์บันทึกรุ่น 4 อัปเดตเป็�
   assert.deepEqual(g, { jobId: GROWTH.job.startJobId, jobLevel: 1, jobExp: 0, record: freshGrowth() });
   const snap = growthSnapshot({ level: 6, jobId: g.jobId, jobLevel: g.jobLevel, jobExp: g.jobExp, mp: 0, maxMp: 0, record: g.record });
   assert.equal(snap.statPoints, statPointsEarned(6), "Lv 6 เดิมได้แต้มของ 6 เลเวลทันที");
-  assert.equal(snap.skillPoints, GROWTH.skillPoints.start, "Job เริ่ม 1 (ยังไม่เคยมี Job EXP)");
+  assert.equal(snap.skillPoints, GROWTH.skillPoints.start + GROWTH.skillPoints.classStart, "Job เริ่ม 1 (ยังไม่เคยมี Job EXP) + 5 แต้มของผังอาชีพ (G5.92)");
   // รางวัลเดิมยังกันซ้ำ (Job ไม่ขยับ)
   await s.save.applyKillReward({ rewardId: "old-kill", playerId: "vet", expGained: 120, newLevel: 9, newExp: 0, newJobLevel: 5, newJobExp: 0 });
   assert.equal((await s.growth.loadGrowth("vet")).jobLevel, 1);

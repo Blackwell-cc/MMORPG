@@ -10,7 +10,7 @@ import { setPlaytest } from "../../src/playtest.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { bootFreePort } from "./boot-free-port.ts";
-import { makeRoom, watch, newRequestId, sendAndWait, until, type TestPlayer } from "./helpers.ts";
+import { makeRoom, watch, newRequestId, sendAndWait, until, learnStarters, type TestPlayer } from "./helpers.ts";
 
 let server: ColyseusTestServer;
 before(async () => { server = await bootFreePort(createServer()); });
@@ -254,7 +254,7 @@ test("G5.34 one payment, three locked arrows, two separate nearby targets and id
     {x:1310,y:800},{x:1400,y:830},{x:1370,y:740},{x:1440,y:810}],
     sight:emptyCollisionWorld(FIRST_MAP.width,FIRST_MAP.height),monsterBreak:true});
   const p=await enter(room,false,undefined,true), viewer=await enter(room,false);
-  await until(()=>p.growths.length>0);
+  await learnStarters(room,p,"archer"); // (G5.92) ห่าธนูเริ่ม 0
   const before=p.growths.at(-1)!;
   assert.equal(before.skillRanks[VOLLEY.id],1);
   const id=newRequestId();
@@ -280,6 +280,7 @@ test("G5.34 one payment, three locked arrows, two separate nearby targets and id
 
 test("G5.34 Warrior and Mage cannot request Archer volleys and dash cancels arrows still on the string",async()=>{
   const {room}=await setup(), p=await enter(room,false,undefined,true);
+  await learnStarters(room,p,"archer"); // (G5.92) ห่าธนูเริ่ม 0
   for(const other of [await enter(room,false),await enter(room)]){
     await shoot(room,other);
     await until(()=>other.rejected.length===1);
@@ -296,6 +297,7 @@ test("G5.34 Warrior and Mage cannot request Archer volleys and dash cancels arro
 
 test("G5.34 held volley starts a fresh salvo every 600 ms without overlapping the previous cast",async()=>{
   const {room}=await setup(), p=await enter(room,false,undefined,true);
+  await learnStarters(room,p,"archer"); // (G5.92) ห่าธนูเริ่ม 0
   await shoot(room,p);
   room.advance(500); // 100 ms before recovery ends, within the input buffer.
   await shoot(room,p);
@@ -311,6 +313,7 @@ test("G5.34 held volley starts a fresh salvo every 600 ms without overlapping th
 
 test("G5.34 rejects ranks over cap without spending points, and a distant monster is not an echo target",async()=>{
   const {room}=await setup(), p=await enter(room,false,undefined,true);
+  await learnStarters(room,p,"archer"); // (G5.92) ห่าธนูเริ่ม 0
   const answers:LearnSkillsResult[]=[];
   p.sdk.onMessage(S2C.learnSkillsResult,(r:LearnSkillsResult)=>answers.push(r));
   await until(()=>p.growths.length>0);

@@ -12,7 +12,7 @@ import { setPlaytest, withPlaytestStart } from "../../src/playtest.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { bootFreePort } from "./boot-free-port.ts";
-import { makeRoom, watch, newRequestId, sendAndWait, until, type TestPlayer } from "./helpers.ts";
+import { learnStarters, makeRoom, watch, newRequestId, sendAndWait, until, type TestPlayer } from "./helpers.ts";
 
 const services=withPlaytestStart(createDurableServices(":memory:",{sqlite:{checkpointWorker:false}}));
 let server: ColyseusTestServer;
@@ -29,7 +29,8 @@ async function join(room:FieldRoom, archerTrial=true) {
   const bolts:MageBoltEvent[]=[], answers:LearnSkillsResult[]=[];
   sdk.onMessage(S2C.mageBolt,(b:MageBoltEvent)=>bolts.push(b));
   sdk.onMessage(S2C.learnSkillsResult,(r:LearnSkillsResult)=>answers.push(r));
-  await until(()=>p.growths.length>0);
+  // (G5.92) every class starts at 0: buy the three starters first, so each test below begins with volley, brand and seed 1
+  await learnStarters(room,p,archerTrial?"archer":"warrior");
   const learn=async(ranks:Record<string,number>,requestId=newRequestId())=>{
     const i=answers.length;
     await sendAndWait(room,p,C2S.learnSkills,{requestId,ranks});
@@ -848,7 +849,7 @@ test("Burst lasts 5/6/7/8/10 seconds at cast rank, with 16 seconds between activ
   for(const [i,seconds] of [5,6,7,8,10].entries()){
     const r=await p.learn({...burstRanks,[BURST.id]:i+1});
     assert.ok(r.ok);
-    assert.equal(r.growth.skillPoints,4-i);
+    assert.equal(r.growth.skillPoints,6-i); // (G5.92) 9 + 5 แต้ม − ท่าตั้งต้น 3
     await kindle(room,p);
     const start=room["now"];
     assert.equal(me.burstRank,i+1);
@@ -1348,6 +1349,7 @@ test("Mark accepts either mastery path, requires Sight 3 and rejects passive cas
   assert.equal(first.spent,8);
   assert.equal((await p.learn(markBuild,id)).repeated,true);
   assert.equal((await p.learn({[MARK.id]:4})).reason,"over-cap");
+  assert.equal((await p.learn({[SIGHT.id]:5})).spent,2); // (G5.92) เหลือ 1 แต้ม
   assert.equal((await p.learn({[MARK.id]:3})).reason,"not-enough-points");
   const other=await join(room);
   assert.equal((await other.learn({[SEED.id]:5,[SIGHT.id]:3,[MARK.id]:2})).spent,9);

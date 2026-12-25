@@ -116,7 +116,13 @@ for (const mode of [
     await until(() => p.jobs.length === 1, "เปลี่ยนเป็น Mage");
     assert.equal(p.jobs[0]!.ok, true, JSON.stringify(p.jobs[0]));
     assert.equal(p.rt().growth.noviceProfile, true);
+    // (G7.120) the class kit already has a book and a hat with MP: they count at once, then come off for the plain value.
+    const kit = await resend(p), kitMp = p.rt().growth.worn.mp;
+    assert.ok(kitMp >= 12, `the class kit gives MP: ${kitMp}`);
+    for (const slot of ["left-hand", "head"]) await ask(p, C2S.unequip, { slot });
+    assert.equal(p.rt().growth.worn.mp, 0);
     const plain = await resend(p);
+    assert.equal(kit.maxMp, plain.maxMp + kitMp);
     assert.equal(plain.jobId, "mage");
     const base = plain.maxMp;
     assert.equal(base, noviceCombat(10, noviceClassOf(p.rt().growth.jobId), p.rt().growth.record.statsAdded).maxMp, "no MP gear yet");

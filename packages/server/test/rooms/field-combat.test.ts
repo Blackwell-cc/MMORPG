@@ -12,7 +12,7 @@ import { createMemoryServices } from "../../src/testing/memory-services.ts";
 import type { ServerServices } from "../../src/services.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
-import { join, makeRoom, newRequestId, sendAndWait, until, type TestPlayer } from "./helpers.ts";
+import { join, joinReady, makeRoom, newRequestId, sendAndWait, until, type TestPlayer } from "./helpers.ts";
 
 let colyseus: ColyseusTestServer;
 let services: ServerServices;
@@ -170,7 +170,7 @@ test("สองคนตีตัวเดียวกัน แบ่ง EXP �
 
 test("ส่ง requestId เดิมซ้ำ ดาเมจเกิดครั้งเดียว และคำขอผิดถูกปฏิเสธ", async () => {
   const { room } = await makeRoom(colyseus, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1000, y: 800 } });
-  const a = await join(colyseus, room, "key-dedupe-01", "A");
+  const a = await joinReady(colyseus, room, "key-dedupe-01", "A");
   const slime = room.monster(SLIME)!.state;
 
   await basicHit(room, a, "same-request");
@@ -218,7 +218,7 @@ test("ดาบกวาดฟันเดียว: โดนทุกตัว
     ],
     spawn: { x: 1000, y: 800 },
   });
-  const a = await join(colyseus, room, "key-sweep-01", "A");
+  const a = await joinReady(colyseus, room, "key-sweep-01", "A");
   const monsterHits = () => a.hits.filter((h) => h.targetKind === "monster");
   const sweep = { requestId: "sweep", kind: "skill", skillId: "warrior.skill1", aimX: 1200, aimY: 800 };
 
@@ -384,7 +384,7 @@ test("สไลม์รอให้ถูกตีก่อน โดนตี�
 test("มอนตายระหว่างเตือน ท่าทุบถูกยกเลิก และเกิดใหม่ที่จุดเดิมพร้อม HP เต็ม", async () => {
   const { room } = await makeRoom(colyseus, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1050, y: 800 } });
   const a = await join(colyseus, room, "key-cancel-a", "A");
-  const b = await join(colyseus, room, "key-cancel-b", "B");
+  const b = await joinReady(colyseus, room, "key-cancel-b", "B");
   const aim = { aimX: 1100, aimY: 800 };
   room.monster(SLIME)!.attackCount = 2; // บังคับให้ท่าถัดไปเป็นท่าทุบ (ท่าที่ 3 ของวง)
   // A ตีปกติ 3 จังหวะ (18+24+36) B ใช้ดาบกวาด (60) รวม 138 ตายก่อนท่าทุบลง

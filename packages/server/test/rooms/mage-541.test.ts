@@ -75,7 +75,7 @@ test("Mage learns from its own book and casts through the regular FieldRoom",asy
     await until(()=>learns.some(e=>e.ok && e.spent===0));
     const reset=learns.at(-1)?.growth;
     assert.equal(reset?.skillPoints,MAGE_SKILLS.reduce((n,skill)=>n+skill.maxRank-skill.startRank,0));
-    assert.equal(reset?.skillRanks["mage541.fire.1"],1);
+    assert.equal(reset?.skillRanks["mage541.fire.1"],0); // (G5.92) ไม่มีระดับฟรี
     assert.equal(reset?.skillRanks["mage541.fire.advanced"],0);
   } finally {
     delete process.env.UPCLASS_MAGE_TEST_POINTS;

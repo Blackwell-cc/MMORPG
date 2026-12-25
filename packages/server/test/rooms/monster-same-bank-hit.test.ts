@@ -22,7 +22,7 @@ import { setPlaytest } from "../../src/playtest.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { MEADOW_STREAM, MonsterBrain, acrossStream, type MonsterHost } from "../../src/rooms/monsters.ts";
 import { bootFreePort } from "./boot-free-port.ts";
-import { join, makeRoom, newRequestId, sendAndWait, until, watch, type TestPlayer } from "./helpers.ts";
+import { joinReady, makeRoom, newRequestId, sendAndWait, until, watch, type TestPlayer } from "./helpers.ts";
 
 let colyseus: ColyseusTestServer;
 before(async () => { colyseus = await bootFreePort(createServer(createMemoryServices())); });
@@ -74,7 +74,7 @@ function advanceUntilGaveUp(room: FieldRoom, id = "slime-1"): number {
 
 test("G6.91 สไลม์ติดของแล้วเลิกไล่ คนที่ยืนข้างๆ ฝั่งเดียวกันตีแล้วดาเมจเข้า สไลม์หันมาสู้", async () => {
   const { room } = await makeRoom(colyseus, { slimes: [PEN_HOME], spawn: { x: 1250, y: 800 }, collision: PEN, sight: emptyCollisionWorld(FIRST_MAP.width, FIRST_MAP.height) });
-  const a = await join(colyseus, room, "key-g691-stuck", "A");
+  const a = await joinReady(colyseus, room, "key-g691-stuck", "A");
   const me = room.state.players.get(a.sessionId)!;
   const brain = room.monster("slime-1")!;
   assert.deepEqual(brain.giveUpReset, GIVE_UP, "ค่าเริ่มของเกม: ตัวเลือก ข เปิด");
@@ -138,7 +138,7 @@ test("G6.91 ปูหินลำธาร: ติดของแล้วเล
 
 test("G6.91 ลากเกิน leash: เลือดเต็มครั้งเดียว ตีระหว่างเดินกลับเข้าทุกครั้ง ไม่เติมซ้ำจนตาย", async (t) => {
   const { room } = await makeRoom(colyseus, { slimes: [PEN_HOME], spawn: { x: 1150, y: 800 } });
-  const a = await join(colyseus, room, "key-g691-leash", "A");
+  const a = await joinReady(colyseus, room, "key-g691-leash", "A");
   const me = room.state.players.get(a.sessionId)!;
   const brain = room.monster("slime-1")!;
   const slime = brain.state;
@@ -217,9 +217,9 @@ test("G6.91 ลากต่อหลังเกิน leash ไม่ได้:
 
 test("G6.91 × G6.2 ช่วงเดียวกัน: คนข้ามน้ำตีได้ 0 คนฝั่งเดียวกันตีเข้า", async () => {
   const { room } = await makeRoom(colyseus, { slimes: [{ x: 4576, y: 1450 }], spawn: { x: 4786, y: 1450 }, collision: MEADOW });
-  const a = await join(colyseus, room, "key-g691-far", "Far");
-  const b = await join(colyseus, room, "key-g691-near", "Near");
-  const c = await join(colyseus, room, "key-g691-far2", "Far2");
+  const a = await joinReady(colyseus, room, "key-g691-far", "Far");
+  const b = await joinReady(colyseus, room, "key-g691-near", "Near");
+  const c = await joinReady(colyseus, room, "key-g691-far2", "Far2");
   const A = room.state.players.get(a.sessionId)!, B = room.state.players.get(b.sessionId)!;
   const brain = room.monster("slime-1")!;
   const slime = brain.state;

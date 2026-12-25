@@ -50,7 +50,7 @@ test("Hunter Pulse in normal class selection with SQLite, no playtest starter gr
   };
   const observer=watch(await server.sdk.joinById(room.roomId,{playerKey:"pulse-viewer-01",name:"Watcher"}));
   const p=await join();
-  assert.equal(p.growths[0]!.skillPoints,8);
+  assert.equal(p.growths[0]!.skillPoints,13); // Job 9 = 8 + 5 แต้มของอาชีพ (G5.92)
   const ranks={[VOLLEY.id]:3,[PIERCE.id]:3,[WING.id]:2,[PULSE.id]:1};
   await sendAndWait(room,p,C2S.learnSkills,{ranks,requestId:newRequestId()});
   await until(()=>p.growths.at(-1)?.skillRanks[PULSE.id]===1);
@@ -68,7 +68,7 @@ test("Hunter Pulse in normal class selection with SQLite, no playtest starter gr
   await reward(10);
   const back=await join();
   assert.equal(back.growths[0]!.skillRanks[PULSE.id],1);
-  assert.equal(back.growths[0]!.skillPoints,1);
+  assert.equal(back.growths[0]!.skillPoints,5); // 9 + 5 − 9 ที่ลงไป
   const now=room["runtimes"].get(back.sessionId)!;
   assert.ok(!now.pulse);
   await fire(back);

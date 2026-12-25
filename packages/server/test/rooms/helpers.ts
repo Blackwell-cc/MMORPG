@@ -4,6 +4,7 @@
 import type { ColyseusTestServer } from "@colyseus/testing";
 import type { Room as SdkRoom } from "@colyseus/sdk";
 import {
+  C2S,
   FIRST_MAP,
   ROOM_FIELD,
   S2C,
@@ -17,6 +18,8 @@ import {
 } from "@upclass/shared";
 import { emptyCollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { Point } from "@upclass/shared/rules/geometry.ts";
+import { FREE_RANKS_BEFORE_G592 } from "@upclass/shared/data/growth.ts";
+import type { FirstClass } from "@upclass/shared/data/novice.ts";
 import { configureFieldRoom, type FieldRoomConfig, type ManualClock } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { recordClassPathTalk } from "../../src/world/world-services.ts";
@@ -132,6 +135,30 @@ export async function metTrainer(room: object, player: { sessionId: string }): P
   const rt = (room as unknown as { runtimes: Map<string, { playerId: string }> }).runtimes.get(player.sessionId);
   if (!rt) throw new Error("metTrainer: ไม่พบผู้เล่นในห้อง");
   await recordClassPathTalk(rt.playerId);
+}
+
+/**
+ * (G5.92 แชมป์) สกิลอาชีพแรกเริ่มที่ 0 ทุกท่า · เทสต์ที่ตรวจตัวท่า (ไม่ใช่การเรียน) ให้ตัวละครเรียนท่าตั้งต้นก่อน
+ * ลงแต้มผ่าน C2S.learnSkills จริง ด้วยแต้มตั้งต้น 5 ของอาชีพ: Warrior ใช้ 5 (ดาบกวาด 2 แทง 1 โล่ 1 ตั้งหลัก 1) Archer 3 Mage 1
+ * ระดับที่ได้เท่าระดับที่เคยได้ฟรีก่อน G5.92 · เรียนไว้แล้ว = ไม่ส่งซ้ำ
+ * player.growths เหลือค่าหลังเรียนค่าเดียว เทสต์ที่อ่าน growths[0] จึงได้ค่าตั้งต้นของตัวเอง
+ */
+export async function learnStarters(room: FieldRoom, player: TestPlayer, job: FirstClass = "warrior"): Promise<void> {
+  const ranks = FREE_RANKS_BEFORE_G592[job]!;
+  const has = (g: GrowthSnapshot | undefined) => !!g && Object.entries(ranks).every(([id, rank]) => (g.skillRanks[id] ?? 0) >= rank);
+  await until(() => player.growths.length > 0, "growth แรก");
+  if (!has(player.growths.at(-1))) {
+    await sendAndWait(room, player, C2S.learnSkills, { requestId: newRequestId("starters"), ranks });
+    await until(() => has(player.growths.at(-1)), `เรียนท่าตั้งต้นของ ${job}`);
+  }
+  player.growths.splice(0, player.growths.length - 1);
+}
+
+/** เข้าห้องแล้วเรียนท่าตั้งต้นของ Warrior (G5.92) · ใช้กับเทสต์ที่ตรวจตัวท่า ไม่ใช่การเรียน */
+export async function joinReady(colyseus: ColyseusTestServer, room: FieldRoom, playerKey: string, name: string): Promise<TestPlayer> {
+  const p = await join(colyseus, room, playerKey, name);
+  await learnStarters(room, p);
+  return p;
 }
 
 /** ส่งข้อความแล้วรอให้ห้องจัดการเสร็จ */
