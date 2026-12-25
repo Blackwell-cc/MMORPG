@@ -75,6 +75,8 @@ export const AUTO_DEFAULT: AutoChoice = {
   radius: 15, roam: false, back: true, loot: true, gear: true, hp: 55, mp: 30,
   follow: false, leave: true,
 };
+/** ระยะล่าที่เลือกได้ (เมตร) */
+export const AUTO_RADIUS = { min: 5, max: 30, step: 5 } as const;
 // ระยะทดลองสำหรับทุ่งใบอ่อน ปรับได้โดยไม่กระทบระยะโจมตีจริง
 export const FIELD_UNITS_PER_METRE = 64;
 export const AUTO_FULL = Math.ceil(BAG_MAX_STACKS * 0.9);
@@ -217,7 +219,7 @@ export function autoChoice(value: unknown, allowed: readonly string[] = FIELD_MO
   const input = value as Record<string, unknown>;
   for (const k of ["hp","mp","radius"] as const) {
     const n = input[k];
-    if (typeof n === "number" && n % 5 === 0 && (k === "radius" ? n >= 5 && n <= 30 : n >= 0 && n <= 95)) result[k] = n;
+    if (typeof n === "number" && n % 5 === 0 && (k === "radius" ? n >= AUTO_RADIUS.min && n <= AUTO_RADIUS.max : n >= 0 && n <= 95)) result[k] = n;
   }
   for (const k of ["basic","fair","roam","back","loot","gear","follow","leave"] as const) {
     if (typeof input[k] === "boolean") result[k] = input[k];

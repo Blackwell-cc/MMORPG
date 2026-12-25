@@ -51,6 +51,9 @@ export interface AutoWindowContext {
   /** ปุ่มหลัก: เริ่มล่า (คืนเหตุผลถ้าเริ่มไม่ได้) หรือหยุดล่า */
   go: () => string | undefined;
   party: () => void;
+  /** (G12.21) พับหน้าต่างนี้แล้วปรับระยะบนจอเกม · advanced = เปิดมาที่หน้าตั้งค่าเพิ่มเติม (กลับจากแถบปรับระยะ) */
+  range: (advanced: boolean) => void;
+  advanced?: boolean;
   /** (G4.26) เงินของรอบ AUTO ตอนเปิดหน้าต่าง · ระหว่างล่าส่งค่าใหม่ทาง setMoney */
   money?: CoinView | undefined;
 }
@@ -62,7 +65,7 @@ const panel = `
     <section>
       <h2><i data-icon="18"></i>เป้าหมาย <small class="au-count"></small></h2>
       <div class="au-targets"></div>
-      <div class="au-mode"><button>รอบจุดที่ยืน</button><button>ทั่วทั้งพื้นที่</button></div>
+      <div class="au-mode"><button>รอบจุดที่ยืน</button><button>ทั่วทั้งพื้นที่</button><button type="button" class="au-range-open" title="พับหน้านี้ แล้วปรับวงระยะบนจอเกม"></button></div>
       <label class="au-fair"><input type="checkbox" name="fair">ข้ามมอนสเตอร์ที่ผู้เล่นอื่นกำลังโจมตี</label>
       <h3>สกิลอัตโนมัติจากแถบลัด <small class="au-picked"></small></h3>
       <div class="au-bar"></div>
@@ -83,7 +86,7 @@ const panel = `
     <section>
       <h2><i data-icon="18"></i>พื้นที่ล่า</h2>
       <div class="au-scene"><div class="au-ring"></div><img alt=""><span></span></div>
-      <label>รัศมีล่า<input type="range" min="5" max="30" step="5" name="radius"><strong></strong></label>
+      <button type="button" class="au-more au-range-open"><i data-icon="18"></i>รัศมีล่า<small></small><b>ปรับบนจอเกม ›</b></button>
       <label><i data-icon="18"></i>กลับจุดเริ่มเมื่อไม่มีเป้าหมาย<input type="checkbox" name="back"></label>
       <h3>เมื่อกระเป๋าใกล้เต็มหรือยาหมด</h3>
       <div class="au-stop"><i data-icon="19"></i><div>หยุดล่าและยืนรอ<small>จัดกระเป๋าหรือเติมยา แล้วกด AUTO เพื่อเริ่มอีกครั้ง</small></div></div>
@@ -207,7 +210,10 @@ export class AutoWindow {
       if (problem) note((running ? "AUTO พักอยู่ · " : "") + problem, true);
       else note(said || idle());
     };
-    const extra = find<HTMLButtonElement>(".au-more");
+    const extra = find<HTMLButtonElement>(".au-more:not(.au-range-open)");
+    // (G12.21) ระยะปรับบนจอเกมจริง: หน้านี้พับเหลือแถบเล็ก เห็นวงบนพื้นทันที
+    const ranges = [...d.querySelectorAll<HTMLButtonElement>(".au-range-open")];
+    for (const b of ranges) b.onclick = () => ctx.range(!more.hidden);
     find("header span").textContent = ctx.area;
     find(".au-basic").textContent = ctx.archer ? "ยิงธนูโจมตีธรรมดา" : ctx.mage ? "ใช้เวทโจมตีธรรมดา" : "ใช้การโจมตีธรรมดา";
     find<HTMLImageElement>(".au-scene img").src = ctx.archer ? archerArt : ctx.mage ? mageArt : HUD_ASSETS.hero.url;
@@ -301,18 +307,22 @@ export class AutoWindow {
       roam!.setAttribute("aria-pressed", String(draft.roam));
       local!.textContent = draft.follow ? "รอบเพื่อนที่ติดตาม" : "รอบจุดที่ยืน";
       const mode = draft.roam ? "ทั่วทั้งพื้นที่" : `รัศมี ${draft.radius} ม.`;
-      find(".au-more small").textContent = mode + (ctx.inParty ? " · ปาร์ตี้" : "");
+      extra.querySelector("small")!.textContent = mode + (ctx.inParty ? " · ปาร์ตี้" : "");
       find(".au-scene span").textContent = draft.roam ? mode : local!.textContent;
-      input("radius").disabled = input("back").disabled = draft.roam;
+      input("back").disabled = draft.roam;
+      const metres = draft.roam ? "ทั่วแมพ" : `${draft.radius} ม.`;
+      for (const b of ranges) b.disabled = draft.roam;
+      ranges[0]!.textContent = draft.roam ? metres : `ระยะ ${metres} ›`;
+      ranges[1]!.querySelector("small")!.textContent = metres;
       input("follow").disabled = draft.roam || !ctx.inParty || !ctx.following;
       find(".au-tip").textContent = draft.roam ? "เลือกพื้นที่ล่ารอบจุดที่ยืนก่อนเพื่อตั้งรัศมีและติดตามเพื่อน" :
         ctx.following ? "เมื่อเปิด รัศมีล่าจะเคลื่อนตามเพื่อนที่ติดตาม" : "เลือกติดตามเพื่อนจากเมนูปาร์ตี้ก่อน จึงจะล่ารอบเพื่อนได้";
       find(".au-ring").style.width = draft.roam ? "128%" : (22 + 1.5*draft.radius) + "%";
-      for (const key of ["hp","mp","radius"] as const) {
+      for (const key of ["hp","mp"] as const) {
         const r = input(key);
         r.value = String(draft[key]);
         r.style.setProperty("--au-pct", (draft[key]-Number(r.min))/(Number(r.max)-Number(r.min))*100 + "%");
-        r.nextElementSibling!.textContent = key === "radius" ? draft.roam ? "ทั่วแมพ" : draft.radius + " ม." : draft[key] ? draft[key] + "%" : "ปิด";
+        r.nextElementSibling!.textContent = draft[key] ? draft[key] + "%" : "ปิด";
         // แถบเลื่อนมีผลระหว่างลาก (เขียนลงเครื่องเมื่อหยุดลากราว 200 ms)
         r.oninput = () => { draft[key] = Number(r.value); update(); apply(""); };
       }
@@ -337,7 +347,7 @@ export class AutoWindow {
     };
     extra.onclick = () => {
       show(true);
-      (input("radius").disabled ? backButton : input("radius")).focus({preventScroll:true});
+      (ranges[1]!.disabled ? backButton : ranges[1]!).focus({preventScroll:true});
     };
     const back = () => { show(false); extra.focus({preventScroll:true}); };
     backButton.onclick = back;
@@ -357,7 +367,7 @@ export class AutoWindow {
       if (text) note(text, text.startsWith("AUTO พักอยู่"));
       else note(idle());
     };
-    show(false);
+    show(!!ctx.advanced);
     if (ctx.money) this.setMoney(ctx.money);
     if (ctx.note) note(ctx.note, true);
     this.restore = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;

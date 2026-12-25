@@ -9,7 +9,7 @@ import { archerRange, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { NEAR_BOX, inBox, nearCentre } from "@upclass/shared/rules/near-box.ts";
 import { distance, huntSupplies, autoChoice, canHunt, huntOrder, huntingSkills, autoArea, autoSites, AreaSync, SITE_SKIP_MS, siteTaken, siteWait,
-  autoJump, huntTypes, autoBuffs, autoSkillRank,
+  autoJump, huntTypes, autoBuffs, autoSkillRank, AUTO_RADIUS,
   type AutoChoice, type AutoSite, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
 import { AutoCoins } from "../logic/auto-coins.ts";
 import { BuffClock, dueBuff, instantBuff } from "../logic/auto-buff.ts";
@@ -17,12 +17,14 @@ import { LOOT_GAP_MS, touchedDrops, wantsDrop, type AutoDrop } from "../logic/au
 import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, releaseStalled, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
 import { waterBetween } from "../logic/auto-water.ts";
+import { huntRing, ringOnView, type HuntRing } from "../logic/hunt-ring.ts";
 import { STEP_BACK, STEP_BACK_ID, stepBackDone, stepReachable } from "../logic/auto-step-back.ts";
 import { loadAuto, saveAuto, savedTargets } from "../logic/auto-save.ts";
 import { playerSlot } from "../logic/player-slot.ts";
 import { CONTACT_RADIUS } from "../logic/walk-pickup.ts";
 import { dropClaim, dropHidden } from "../logic/world-rules.ts";
 import type { FieldStateLike } from "../net/link.ts";
+import { AutoRangeBar } from "../ui/auto-range-bar.ts";
 import { AutoWindow } from "../ui/auto-window.ts";
 import type { HudView } from "../view/renderer.ts";
 import type { PartyControl } from "./party-control.ts";
@@ -87,6 +89,8 @@ type Run = { mapId:string; origin:Point; party:string|undefined; following:strin
 /** ผู้ช่วยส่งคำสั่งผ่านเส้นทางเดียวกับผู้เล่น ไม่มี timer ทำงานหลังปิดฉาก */
 export class AutoControl {
   private readonly win: AutoWindow;
+  /** (G12.21) แถบเล็กปรับระยะบนจอเกม (หน้าตั้งค่าพับอยู่) */
+  private readonly range: AutoRangeBar;
   // (G12.24) ค่าตั้ง AUTO ชุดเดียวต่อตัวละคร ใช้ทุกแมพ · แยกตามแมพเฉพาะมอนที่ติ๊ก (logic/auto-save.ts)
   private config = autoChoice(null);
   private configMap: string = FIRST_MAP.id;
@@ -145,6 +149,7 @@ export class AutoControl {
 
   constructor(el:HTMLElement,private readonly host:Host) {
     this.win = new AutoWindow(el);
+    this.range = new AutoRangeBar(el);
     this.load(FIRST_MAP.id, FIELD_MONSTER_TYPE_IDS);
     host.hud.onAuto?.(settings => this.toggle(settings));
   }
@@ -190,7 +195,27 @@ export class AutoControl {
     return undefined;
   }
 
-  private toggle(settings:boolean) {
+  /**
+   * (G12.21) วงระยะล่าที่ฉากต้องวาดเฟรมนี้ (พื้นและมินิแมป) · กำลังปรับ = ชัด · กำลังล่า = จาง · ไม่มี = undefined
+   * me = ตำแหน่งตัวเราบนจอ · view = ส่วนของโลกที่กล้องเห็น
+   */
+  ring(mapId:string, me:Point|undefined, view:{x:number;y:number;width:number;height:number}):HuntRing|undefined {
+    if (this.range.isOpen && this.configMap !== mapId) this.range.close();
+    const ring = huntRing({config:this.config,setting:this.range.isOpen,origin:this.run?.origin,me,friend:this.config.follow ? this.host.party.followPos() : undefined});
+    if (ring?.strong) this.range.setWide(ringOnView(ring, view) === "within");
+    return ring;
+  }
+  /** (G12.21) พับหน้าตั้งค่า เหลือแถบปรับระยะ · กลับ = เปิดหน้าตั้งค่าใหม่ที่หน้าเดิม (อ่านแถบลัดและสถานะล่าใหม่) */
+  private adjustRange(mapId:string, advanced:boolean) {
+    this.win.close();
+    this.range.open({metres:this.config.radius,...AUTO_RADIUS,covered:()=>this.win.isOpen || this.host.read().blocked,back:()=>this.toggle(true,advanced),change:radius=>{
+      if (this.configMap !== mapId) return this.range.close();
+      this.config = {...this.config,radius};
+      this.saver.push({mapId, config:this.config});
+    }});
+  }
+
+  private toggle(settings:boolean, advanced = false) {
     const h = this.host;
     const press = autoPress(!!this.run, settings);
     if (press === "stop") return this.stop("หยุดล่าแล้ว");
@@ -198,6 +223,7 @@ export class AutoControl {
     if (!s.state?.mapId) return h.hud.notice("รอเข้าแมพก่อน", "info");
     // (G12.15) เปิดหน้าตั้งค่าระหว่างล่าไม่หยุดล่า ไม่ยกเลิกทางที่เดินอยู่ · หน้าต่างอื่นเปิดค้าง = ไม่เปิดซ้อน (ล่าต่อ)
     if (!s.connected || !s.me || s.me.hp <= 0 || s.blocked) return h.hud.notice("ปิดหน้าต่างอื่นและรอตัวละครพร้อมก่อน", "info");
+    if (settings) this.range.close();
     if (!this.run) h.cancel();
     const mapId = s.state.mapId;
     const types = this.typesOf(mapId, s.state);
@@ -244,7 +270,8 @@ export class AutoControl {
     }
     this.win.open({config:structuredClone(this.config),slots:h.potions.slots.entries(),
       ranks:s.ranks ?? {}, mage:!!s.me.mageTrial,archer:!!s.me.archerTrial,area:h.mapName(mapId),types,isField:mapId === FIRST_MAP.id,inParty:!!h.party.partyId(),
-      following:!!h.party.followPos(),running:!!this.run,money:this.money(),note:note ?? this.problem(this.config, s),change,go,party:()=>{ this.win.close(); h.party.toggleWindow(); }});
+      following:!!h.party.followPos(),running:!!this.run,money:this.money(),note:note ?? this.problem(this.config, s),change,go,party:()=>{ this.win.close(); h.party.toggleWindow(); },
+      advanced,range:page=>this.adjustRange(mapId,page)});
   }
 
   pickupFailed(id:string, full:boolean) {
@@ -285,6 +312,7 @@ export class AutoControl {
   destroy() {
     this.saver.flush();
     this.win.destroy();
+    this.range.destroy();
     this.run = undefined;
   }
   /** (G18.69) พื้นที่ล่าที่ห้องรู้ล่าสุด · หยุดแล้วส่งปิด ลองซ้ำจนส่งได้ */
@@ -378,7 +406,7 @@ export class AutoControl {
     const ranged = rangedTrial(me);
     // (G12.15) ค่าตั้งที่ล่าไม่ได้ (เช่นไม่เหลือท่าโจมตี): หน้าต่างเปิดอยู่ = พักรอให้แก้ บอกเหตุผลในหน้าต่าง · ปิดแล้ว = หยุดพร้อมเหตุผล
     const problem = this.problem(c, cur);
-    const step = autoProblemStep(problem, this.win.isOpen);
+    const step = autoProblemStep(problem, this.win.isOpen || this.range.isOpen);
     if (step === "stop") return this.stop(problem!);
     if (step === "pause") {
       const why = problem!;

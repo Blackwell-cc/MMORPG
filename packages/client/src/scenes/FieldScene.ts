@@ -1523,6 +1523,9 @@ export class FieldScene extends Phaser.Scene {
     const thrustHold = thrusting || (this.selfAttackMoveId === WARRIOR_THRUST.moveId && now >= this.selfAttackFrom && now < this.selfAttackUntil);
     const dir = canMove && !thrustHold ? this.controlDir(keysDir, now, pose, mine) : { x: 0, y: 0 };
     this.world.setWalkMarkers?.(this.walkMarks.live(now));
+    // (G12.21) วงระยะล่าของ AUTO: พื้นและมินิแมปใช้ค่าเดียวกัน
+    this.huntRing = this.auto.ring(this.mapId, this.selfPos(), this.cameras.main.worldView);
+    this.world.setHuntRing?.(this.huntRing);
     this.creditRelease(dir, canMove && keysDir.x === 0 && keysDir.y === 0, now, delta);
     this.noteWalk(dir, keysDir, now);
     if (Number.isFinite(state.serverTime) && state.serverTime !== this.stateSeenTime) {
@@ -1689,6 +1692,8 @@ export class FieldScene extends Phaser.Scene {
       }
     }
   }
+
+  private huntRing: ReturnType<AutoControl["ring"]>;
 
   private syncDrops(state: FieldStateLike, serverNow: number, now: number, connected: boolean): void {
     const player = this.myView(state);
@@ -3363,6 +3368,7 @@ export class FieldScene extends Phaser.Scene {
       height: size.height,
       ...(me ? { self: me } : {}),
       view: { x: wv.x, y: wv.y, width: wv.width, height: wv.height },
+      ...(this.huntRing ? { ring: this.huntRing } : {}),
       players,
       monsters,
       drops,

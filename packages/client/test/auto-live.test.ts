@@ -106,7 +106,7 @@ test("G12.15 AUTO control: settings keep the hunt, changes are live, the start p
   const tick = control.slice(control.indexOf("  tick(now:number)"));
   assert.match(tick, /if \(!state \|\| !me \|\| !connected\) \{\s*const blip = autoBlip\(r\.lostAt, false, now\);/);
   assert.match(tick, /delete r\.lostAt;\s*if \(state\.mapId !== r\.mapId\) return this\.stop\("ออกจากพื้นที่ล่า"\);/, "a real map change still stops at once");
-  assert.match(tick, /const step = autoProblemStep\(problem, this\.win\.isOpen\);\s*if \(step === "stop"\) return this\.stop\(problem!\);/);
+  assert.match(tick, /const step = autoProblemStep\(problem, this\.win\.isOpen \|\| this\.range\.isOpen\);\s*if \(step === "stop"\) return this\.stop\(problem!\);/);
   assert.doesNotMatch(tick, /canHunt\(c,skills\)/, "canHunt is only used inside problem(), which pauses or stops with the reason");
   const link = control.slice(control.indexOf("  linkStatus("), control.indexOf("  destroy()"));
   assert.match(link, /status === "reconnecting" \|\| status === "offline" \|\| status === "connecting"/);
