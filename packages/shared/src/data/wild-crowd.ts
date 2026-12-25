@@ -1922,18 +1922,20 @@ export const WILD_CROWD: Readonly<Record<string, WildCrowdMap>> = {
     spotsPerMonster: 91,
     habitats: EMBER_HABITATS, sites: EMBER_SITES,
   }),
-  "ironwhorl-quarry-01": {
+  // (G6.95 รอบ 3) จัดฝูงแล้ว: จุดเดิม 105 จุดเป็น seeds
+  "ironwhorl-quarry-01": packedWild("ironwhorl-quarry-01", {
     band: [32, 37], entrance: "storm-road", low: { x: 1900, y: 1100 },
     rules: { ...FARM_BASE_RULES, edge: { top: 330, bottom: 380, side: 380 } },
     spotsPerMonster: 85,
     habitats: IRON_HABITATS, sites: IRON_SITES,
-  },
-  "spirit-wreck-01": {
+  }),
+  // (G6.95 รอบ 3) จัดฝูงแล้ว: จุดเดิม 102 จุดเป็น seeds
+  "spirit-wreck-01": packedWild("spirit-wreck-01", {
     band: [34, 39], entrance: "ore-road", low: { x: 1500, y: 1000 },
     rules: { ...FARM_BASE_RULES, edge: { top: 380, bottom: 420, side: 420 } },
     spotsPerMonster: 86,
     habitats: SPIRIT_HABITATS, sites: SPIRIT_SITES,
-  },
+  }),
   "frostglass-basin-01": {
     band: [36, 41], entrance: "seabed-lamps", low: { x: 792, y: 2432 },
     rules: { ...FARM_BASE_RULES, edge: { top: 330, bottom: 380, side: 380 } },
