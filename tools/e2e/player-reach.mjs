@@ -1,12 +1,15 @@
-// (G18.86 · แชมป์ ทีม H 25 ธ.ค. 2026) ผู้เล่นนอกกล้องไม่วาด: วัดว่าภาพของผู้เล่นหนึ่งคนเอื้อมไกลจากเท้าแค่ไหน
+// (G18.86 · แชมป์ ทีม H 25 ธ.ค. 2026) ผู้เล่นนอกกล้องไม่วาด: ตรวจในหน้าเกมจริง (Vite + เซิร์ฟเวอร์ทดสอบของตัวเอง ทุ่ง ตัวละครใหม่)
 //
-// ในหน้าเกมจริง (Vite + เซิร์ฟเวอร์ทดสอบของตัวเอง ทุ่ง ตัวละครใหม่): สร้างผู้เล่นทดลองในฉาก แล้วเรียก world.drawWarrior
-// (ทางวาดเดียวกับเกม ภาพของเกม) ลง canvas จดกรอบ (ตามการแปลงพิกัด กรอบตัดภาพ Path2D) ทุกท่า:
-//   นักรบ/มือใหม่ ทุกบิตชุด (อาวุธใหญ่ หมวก ชุด) และทรงผม · ยืน วิ่ง ตีปกติ 3 จังหวะ ดาบกวาด สกิลทุกท่า ฟันฉับมือใหม่
-//   ม้วน ล้ม ลุก สะดุ้ง ตั้งโล่ หายใจ แสงตีบวก · นักธนู (ปีก วงไฟ ร่ายทุกท่า) · นักเวท · แสงเลเวลอัป (ข้อมูล)
-// ผล: กรอบมากสุดต่อหมวด (หน่วยเดโมและพิกเซลโลก) เทียบ BODY_REACH ใน player-reach.ts
-// ใช้: node tools/e2e/player-reach.mjs --out <โฟลเดอร์> [--size 1366x768] [--headed]
-// ไม่แตะเกมจริง · exit 0 = ทุกกรอบอยู่ใน BODY_REACH (นอกจากหมวดที่วาดเสมอ) · 1 = มีกรอบเกิน · 2 = เตรียมไม่ได้
+// reach: ภาพของผู้เล่นหนึ่งคนไปไกลจากเท้าแค่ไหน · ผู้เล่นทดลองวาดด้วย drawWarrior จริง ลง canvas ที่จดกรอบ
+//   (การแปลงพิกัด กรอบตัดภาพ Path2D ตัวอักษร ความหนาเส้น เงา) · นักรบ/มือใหม่ ทุกบิตชุดและทรงผม ทุกท่า ทุกสกิล · นักธนู · นักเวท
+//   ผล: กรอบมากสุดต่อหมวด (หน่วยเดโมและพิกเซลโลก) เทียบ BODY_REACH ใน player-reach.ts
+// twins: มือใหม่ นักรบ นักธนู นักเวท · แต่ละอาชีพมีแฝดสามตัวรับคำสั่งเดียวกันในนาฬิกาเดียวกัน 300 เฟรม (เดิน ตี สกิล โดนตี ล้ม ลุก พุ่ง)
+//   A วาดจริงทุกเฟรม · B วาดลง canvas เปล่า (NULL_CTX) ยกเว้นเฟรมที่เดินเข้ากล้อง · C ไม่วาดจริงเลย
+//   ผ่าน = ไม่มีข้อผิดพลาดหรือ console.error · ภาพ B เฟรมแรกที่เห็นเท่า A ทุกพิกเซล · สถานะ A B C หลัง 300 เฟรมเท่ากัน
+// crowd: ผู้เล่น 8 และ 30 คน ส่วนใหญ่นอกกล้อง วิ่งและตี · CPU ช้าลง --rate เท่า · สลับปิด/เปิด (world.cullPlayers) ปิด เปิด
+//   ผล: ช่วงห่างเฟรม (เฉลี่ย p95) เวลางาน Chrome ต่อเฟรม และจำนวนตัวที่วาดต่อเฟรม
+// ใช้: node tools/e2e/player-reach.mjs --out <โฟลเดอร์> [--only reach,twins,crowd] [--rate 4] [--seconds 6] [--size 1366x768] [--dpr 1] [--headed]
+// ไม่แตะเกมจริง · exit 0 = ผ่านทุกข้อที่ตรวจ · 1 = มีกรอบเกิน BODY_REACH หรือแฝดไม่เท่ากัน · 2 = เตรียมไม่ได้
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
@@ -394,7 +397,201 @@ const MEASURE = `(async () => {
   return { result, body: reach.BODY_REACH, unit: units.UNIT, errors: [...new Set(errors)].slice(0, 20) };
 })()`;
 
+
+/** ในหน้าเกม: แฝด A B C ต่ออาชีพ (ดูหัวไฟล์) · นาฬิกาของหน้าหยุดไว้ (performance.now) ระหว่างวิ่ง ให้แฝดได้เวลาเดียวกันทุกคำสั่ง */
+const TWINS = `(async () => {
+  const [nullMod, painters] = await Promise.all([import("/src/art/world/null-canvas.ts"), import("/src/art/world/codex/painters.js")]);
+  const NULL = nullMod.NULL_CTX;
+  const w = __upclass.scene.world, img = w.img;
+  const me = [...w.players.values()].find((p) => p.isSelf);
+  const monster = [...w.monsters.values()].find((m) => m.alive) ?? [...w.monsters.values()][0];
+  if (!img || !me) return { error: "ยังไม่มีภาพหรือตัวละคร" };
+  const errors = [];
+  const origError = console.error;
+  console.error = (...a) => { errors.push("console.error: " + a.map((x) => String(x?.message ?? x)).join(" ").slice(0, 200)); origError.apply(console, a); };
+  const onError = (e) => errors.push("error: " + String(e.message ?? e).slice(0, 200));
+  window.addEventListener("error", onError);
+  const realNow = performance.now;
+  let clock = realNow.call(performance);
+  const k = devicePixelRatio * __upclass.scene.cameras.main.zoom;
+  const CW = Math.ceil(520 * k), CH = Math.ceil(520 * k);
+  const mk = () => { const c = document.createElement("canvas"); c.width = CW; c.height = CH; return c.getContext("2d", { willReadFrequently: true }); };
+  const ca = mk(), cb = mk();
+  const paint = (ctx, p, now) => {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, CW, CH);
+    ctx.setTransform(k, 0, 0, k, CW / 2 - p.x * k, CH * 0.72 - p.y * k);
+    if (p.samples.length) painters.paintBlade(ctx, p.samples, now, p.action?.kind === "skill", false, p.action?.combo ?? 0);
+    w.roots.player(ctx, p, now, false, false);
+    w.drawWarrior(ctx, img, p, now, false);
+    w.roots.player(ctx, p, now, false, true);
+  };
+  const CLASSES = {
+    novice: { setup: (s) => { s.setNovice(true); s.setStarterOutfit(true); s.setGear(undefined); }, basic: "warrior.basic", skills: ["novice.slash", "novice.push"], ranged: false },
+    warrior: { setup: (s) => { s.setNovice(false); s.setForgeGlow(9); }, basic: "warrior.basic", skills: ["warrior.storm", "warrior.bash", "warrior.thrust"], ranged: false },
+    archer: { setup: (s) => { s.setNovice(false); s.setArcherTrial(true, 6000, 6000, 3); s.setRootShield(4000, 30); }, basic: "archer.basic", skills: ["archer.volley", "archer.rain"], ranged: true },
+    mage: { setup: (s) => { s.setNovice(false); s.setMageTrial(true); }, basic: "mage.basic", skills: ["mage.basic"], ranged: true },
+  };
+  const REVEAL = [44, 80, 122, 165, 210, 250, 272, 299];
+  // ค่าที่ไม่ใช่สถานะ (ภาพ canvas เสียง ฟังก์ชัน) ข้าม · ชื่อแฝดในข้อความแทนด้วย ID
+  const snap = (root, id) => {
+    const seen = new WeakSet();
+    const walk = (v, depth) => {
+      if (typeof v === "string") return v.split(id).join("ID");
+      if (typeof v === "number") return Number.isFinite(v) ? Math.round(v * 1e9) / 1e9 : String(v);
+      if (v === null || typeof v !== "object") return typeof v === "function" ? undefined : v;
+      if (v instanceof HTMLCanvasElement || v instanceof HTMLImageElement || (typeof OffscreenCanvas !== "undefined" && v instanceof OffscreenCanvas) || (typeof ImageBitmap !== "undefined" && v instanceof ImageBitmap) || v instanceof CanvasRenderingContext2D || (typeof AudioNode !== "undefined" && v instanceof AudioNode) || (typeof Path2D !== "undefined" && v instanceof Path2D)) return "[" + v.constructor.name + "]";
+      if (seen.has(v)) return "[seen]";
+      seen.add(v);
+      if (depth > 7) return "[deep]";
+      if (v instanceof Map) return { map: [...v.entries()].map(([a, b]) => [walk(a, depth + 1), walk(b, depth + 1)]) };
+      if (v instanceof Set) return { set: [...v].map((x) => walk(x, depth + 1)) };
+      if (Array.isArray(v) || ArrayBuffer.isView(v)) return Array.from(v, (x) => walk(x, depth + 1));
+      const out = {};
+      for (const key of Object.keys(v).sort()) { if (key === "id") continue; const x = walk(v[key], depth + 1); if (x !== undefined) out[key] = x; }
+      return out;
+    };
+    return walk(root, 0);
+  };
+  // สถานะต่อผู้เล่นในตัวจัดการนักธนู/นักเวท (ตัว ลูกศร เวท ตามรหัสท่าที่มีชื่อแฝด) · โล่รากไม้
+  const mine = (map, id) => (map ? [...map.entries()].filter(([key]) => String(key).includes(id)) : []);
+  const extra = (p) => ({
+    archer: w.archer?.bodies?.get?.(p.id),
+    archerFx: ["shots", "wind", "rains", "storms"].map((k) => mine(w.archer?.[k], p.id)),
+    mage: w.mage?.bodies?.get?.(p.id),
+    mageFx: mine(w.mage?.shots, p.id),
+    guard: w.roots?.guards?.get?.(p),
+    dash: w.dashFx?.get?.(p.id),
+    fx541: [...(w.mage541Fx?.values?.() ?? [])].filter((fx) => fx.action.actorId === p.id),
+  });
+  const diffKeys = (x, y, path = "", out = []) => {
+    if (out.length > 8) return out;
+    if (JSON.stringify(x) === JSON.stringify(y)) return out;
+    if (x && y && typeof x === "object" && typeof y === "object") { for (const key of new Set([...Object.keys(x), ...Object.keys(y)])) diffKeys(x[key], y[key], path + "." + key, out); return out; }
+    out.push(path + ": " + JSON.stringify(x)?.slice(0, 80) + " ≠ " + JSON.stringify(y)?.slice(0, 80));
+    return out;
+  };
+  const results = {};
+  // อุ่นภาพ (ชุด ปีก เวท) ด้วยแฝดชั่วคราว แล้วรอให้ภาพโหลด
+  for (const [name, cls] of Object.entries(CLASSES)) {
+    const s = w.createPlayer({ id: "warm-" + name, isSelf: false });
+    cls.setup(s); s.setPosition(me.wx + 40, me.wy);
+    const p = w.players.get("warm-" + name);
+    paint(ca, p, clock / 1000);
+    s.destroy();
+  }
+  await new Promise((r) => setTimeout(r, 4000));
+  try {
+    performance.now = () => clock;
+    for (const [name, cls] of Object.entries(CLASSES)) {
+      const ids = ["A", "B", "C"].map((t) => "twin" + t + "-" + name);
+      const sprites = ids.map((id) => w.createPlayer({ id, isSelf: false }));
+      const views = ids.map((id) => w.players.get(id));
+      const x0 = me.wx + 3000, y0 = me.wy;
+      sprites.forEach((s) => { cls.setup(s); s.setLabel("Twin", 5); s.setHp(100, 100); s.setPosition(x0, y0); });
+      const start = clock;
+      const pixels = [];
+      let n = 0;
+      const all = (fn) => sprites.forEach((s, i) => { try { fn(s, views[i], ids[i]); } catch (e) { errors.push(name + " event: " + String(e?.message ?? e).slice(0, 160)); } });
+      const swing = (moveId, comboIndex) => all((s, p, id) => w.playSwing({ actorId: id, moveId, kind: moveId.endsWith(".basic") ? "basic" : "skill", angle: 0.4, own: false, from: { x: p.wx, y: p.wy }, durationMs: 500, reach: 80, arc: 1, ...(comboIndex !== undefined ? { comboIndex } : {}) }));
+      const cast = (moveId) => all((s, p, id) => w.rangedCast({ actorId: id, targetId: monster?.id, moveId, actionId: id + "-cast-" + (++n), startedAt: 0, resolvesAt: 450, kind: moveId.endsWith(".basic") ? "basic" : "skill", mageRank: 3, angle: 0.4 }, 0));
+      for (let f = 0; f < 300; f++) {
+        clock = start + (f * 1000) / 60;
+        const now = clock / 1000;
+        if (f >= 10 && f < 40) all((s) => s.setPosition(x0 + (f - 10) * 4, y0 - (f - 10)));
+        if (f === 45) cls.ranged ? cast(cls.basic) : swing(cls.basic, 0);
+        if (f === 58 && !cls.ranged) swing(cls.basic, 1);
+        cls.skills.forEach((m, i) => { if (f === 82 + i * 12) cls.ranged ? cast(m) : swing(m); });
+        if (f === 124) all((s, p, id) => w.showDamage({ at: { x: p.wx, y: p.wy }, amount: 12, critical: true, targetKind: "player", onSelf: false, targetId: id, attackerId: monster?.id }));
+        if (f === 140) all((s) => s.setHp(0, 100));
+        if (f === 141) all((s) => s.setLifePose({ kind: "down", elapsedMs: 0 }));
+        if (f === 200) all((s) => { s.setHp(60, 100); s.setLifePose({ kind: "getUp", elapsedMs: 0 }); });
+        if (f === 236) all((s) => s.setLifePose({ kind: "alive" }));
+        if (f === 255) all((s, p) => s.setDash({ startAt: clock, moveS: 0.3, path: [{ x: p.wx, y: p.wy }, { x: p.wx + 160, y: p.wy + 20 }], town: false }));
+        if (f > 262 && f < 290) all((s, p) => s.setPosition(p.wx - 5, p.wy));
+        const shown = REVEAL.includes(f);
+        views.forEach((p, i) => {
+          try {
+            if (i === 0) paint(ca, p, now);
+            else if (i === 1 && shown) paint(cb, p, now);
+            else w.drawWarrior(NULL, img, p, now, false);
+          } catch (e) { errors.push(name + " frame " + f + " twin " + "ABC"[i] + ": " + String(e?.message ?? e).slice(0, 160)); }
+        });
+        if (shown) {
+          const da = ca.getImageData(0, 0, CW, CH).data, db = cb.getImageData(0, 0, CW, CH).data;
+          let over = 0, max = 0, painted = 0;
+          for (let i = 0; i < da.length; i++) { const d = Math.abs(da[i] - db[i]); if (d > 1) over++; if (d > max) max = d; if ((i & 3) === 3 && da[i]) painted++; }
+          pixels.push({ frame: f, over, max, painted });
+        }
+      }
+      const states = views.map((p, i) => snap({ view: p, world: extra(p) }, ids[i]));
+      const sameB = diffKeys(states[0], states[1]), sameC = diffKeys(states[0], states[2]);
+      results[name] = { pixels, pixelsOk: pixels.every((x) => x.over === 0 && x.painted > 0), stateB: sameB, stateC: sameC, stateOk: !sameB.length && !sameC.length };
+      sprites.forEach((s) => s.destroy());
+    }
+  } finally {
+    performance.now = realNow;
+    console.error = origError;
+    window.removeEventListener("error", onError);
+  }
+  return { results, errors: [...new Set(errors)].slice(0, 30) };
+})()`;
+
+/** ในหน้าเกม: ผู้เล่นทดลอง n คน (inside คนในกล้อง ที่เหลือนอกกล้อง) วิ่งไปมาและตีทุก 1.5 วิ · ตัวขับวิ่งทุกเฟรม */
+const CROWD_SETUP = (n, inside) => `(() => {
+  const w = __upclass.scene.world, view = __upclass.scene.cameras.main.worldView;
+  const me = [...w.players.values()].find((p) => p.isSelf);
+  (globalThis.__crowd?.stop ?? (() => {}))();
+  const list = [];
+  for (let i = 0; i < ${n}; i++) {
+    const id = "crowd-" + i, s = w.createPlayer({ id, isSelf: false });
+    s.setNovice(i % 4 === 0); s.setStarterOutfit(i % 4 === 0);
+    if (i % 4 === 2) s.setArcherTrial(true, 0, 0, 1);
+    if (i % 4 === 3) s.setMageTrial(true);
+    s.setLabel("Crowd " + i, 3 + (i % 9)); s.setHp(100, 100);
+    const ring = 1 + (i % 3) * 0.6, side = i % 2 ? 1 : -1;
+    const ax = i < ${inside} ? me.wx + ((i % 5) - 2) * 120 : (side > 0 ? view.right : view.x) + side * (450 + ring * 300 + (i % 7) * 40);
+    const ay = i < ${inside} ? me.wy + ((i % 3) - 1) * 90 : view.centerY + ((i % 5) - 2) * 160;
+    s.setPosition(ax, ay);
+    list.push({ id, s, ax, ay, phase: i * 0.7, kind: i % 4 });
+  }
+  let stop = false, frame = 0;
+  const tick = () => {
+    if (stop) return;
+    const t = performance.now() / 1000;
+    frame++;
+    for (const c of list) {
+      c.s.setPosition(c.ax + Math.sin(t * 1.3 + c.phase) * 140, c.ay + Math.cos(t * 0.9 + c.phase) * 30);
+      if ((frame + c.phase * 10) % 90 < 1) {
+        const p = w.players.get(c.id);
+        if (c.kind < 2) w.playSwing({ actorId: c.id, moveId: c.kind === 0 ? "warrior.basic" : frame % 360 < 90 ? "warrior.storm" : "warrior.basic", kind: "basic", angle: 0, own: false, from: { x: p.wx, y: p.wy }, durationMs: 500, reach: 80, arc: 1, comboIndex: frame % 3 });
+      }
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  globalThis.__crowd = { stop: () => { stop = true; for (const c of list) c.s.destroy(); } };
+  return list.length;
+})()`;
+
+/** ในหน้าเกม: วัดช่วงห่างเฟรมและตัวที่วาด เป็นเวลา ms */
+const CROWD_MEASURE = (ms) => `(async () => {
+  const w = __upclass.scene.world;
+  const gaps = [], painted = [];
+  let last = 0, done = false;
+  const step = (t) => { if (last) gaps.push(t - last); last = t; painted.push(w.playerPaint.painted); if (!done) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+  await new Promise((r) => setTimeout(r, ${ms}));
+  done = true;
+  gaps.sort((a, b) => a - b);
+  const mean = gaps.reduce((s, x) => s + x, 0) / Math.max(1, gaps.length);
+  return { frames: gaps.length, gapMean: Math.round(mean * 100) / 100, gapP95: Math.round((gaps[Math.floor(gaps.length * 0.95)] ?? 0) * 100) / 100,
+    paintedMean: Math.round((painted.reduce((s, x) => s + x, 0) / Math.max(1, painted.length)) * 10) / 10, players: w.players.size };
+})()`;
+
 async function main() {
+  const only = new Set(opt("only", "reach,twins,crowd").split(","));
+  const RATE = Number(opt("rate", "4")), SECONDS = Number(opt("seconds", "6"));
   const health = await fetch("http://127.0.0.1:8097/health").then((r) => r.status, () => "ไม่ตอบ");
   log(`เกมจริง /health: ${health} (อ่านอย่างเดียว)`);
   fs.mkdirSync(OUT, { recursive: true });
@@ -404,25 +601,63 @@ async function main() {
   log(`Vite ${ctx.client} · เซิร์ฟเวอร์ ${ctx.port}`);
   const br = await launch(chrome);
   const result = { stamp: STAMP, size: `${W}x${H}`, dpr: DPR };
-  let over = 0;
+  let failed = 0;
   try {
     await enter(br.page, ctx);
-    const m = await br.page.send("Runtime.evaluate", { expression: MEASURE, returnByValue: true, awaitPromise: true }, 600_000);
-    if (m.exceptionDetails) throw new Error(m.exceptionDetails.exception?.description ?? m.exceptionDetails.text);
-    const r = m.result?.value;
-    if (r?.error) throw new Error(r.error);
-    Object.assign(result, r);
-    const always = (cat) => cat === "levelUp" || cat.startsWith("strike:");
-    const side = (v) => Math.max(v.left, v.right);
-    for (const [cat, v] of Object.entries(r.result).sort()) {
-      const fits = side(v) <= r.body.side && v.up <= r.body.up && v.down <= r.body.down;
-      if (!fits && !always(cat)) over++;
-      const world = (d) => Math.round(d * r.unit);
-      log(`${cat.padEnd(18)} ซ้าย ${v.left} ขวา ${v.right} บน ${v.up} ล่าง ${v.down} (เดโม) = ข้าง ${world(side(v))} บน ${world(v.up)} ล่าง ${world(v.down)} px โลก · ${v.frames} เฟรม ${fits ? "อยู่ในขอบ" : always(cat) ? "เกินขอบ (หมวดนี้วาดเสมอ)" : "เกินขอบ"}`);
+    if (only.has("reach")) {
+      const m = await br.page.send("Runtime.evaluate", { expression: MEASURE, returnByValue: true, awaitPromise: true }, 600_000);
+      if (m.exceptionDetails) throw new Error(m.exceptionDetails.exception?.description ?? m.exceptionDetails.text);
+      const r = m.result?.value;
+      if (r?.error) throw new Error(r.error);
+      result.reach = r;
+      const always = (cat) => cat === "levelUp" || cat.startsWith("strike:");
+      const side = (v) => Math.max(v.left, v.right);
+      for (const [cat, v] of Object.entries(r.result).sort()) {
+        const fits = side(v) <= r.body.side && v.up <= r.body.up && v.down <= r.body.down;
+        if (!fits && !always(cat)) failed++;
+        const world = (d) => Math.round(d * r.unit);
+        log(`${cat.padEnd(18)} ซ้าย ${v.left} ขวา ${v.right} บน ${v.up} ล่าง ${v.down} (เดโม) = ข้าง ${world(side(v))} บน ${world(v.up)} ล่าง ${world(v.down)} px โลก · ${v.frames} เฟรม ${fits ? "อยู่ในขอบ" : always(cat) ? "เกินขอบ (หมวดนี้วาดเสมอ)" : "เกินขอบ"}`);
+      }
+      log(`BODY_REACH ข้าง ${r.body.side} บน ${r.body.up} ล่าง ${r.body.down} (เดโม) = ${Math.round(r.body.side * r.unit)} / ${Math.round(r.body.up * r.unit)} / ${Math.round(r.body.down * r.unit)} px โลก`);
+      if (r.errors.length) log(`ข้อผิดพลาดระหว่างวัด: ${r.errors.join(" | ")}`);
     }
-    log(`BODY_REACH ข้าง ${r.body.side} บน ${r.body.up} ล่าง ${r.body.down} (เดโม) = ${Math.round(r.body.side * r.unit)} / ${Math.round(r.body.up * r.unit)} / ${Math.round(r.body.down * r.unit)} px โลก`);
-    if (r.errors.length) log(`ข้อผิดพลาดระหว่างวัด: ${r.errors.join(" | ")}`);
+    if (only.has("twins")) {
+      const m = await br.page.send("Runtime.evaluate", { expression: TWINS, returnByValue: true, awaitPromise: true }, 600_000);
+      if (m.exceptionDetails) throw new Error(m.exceptionDetails.exception?.description ?? m.exceptionDetails.text);
+      const r = m.result?.value;
+      if (r?.error) throw new Error(r.error);
+      result.twins = r;
+      for (const [name, v] of Object.entries(r.results)) {
+        if (!v.pixelsOk || !v.stateOk) failed++;
+        log(`${name.padEnd(8)} ภาพเฟรมแรกที่เห็น ${v.pixels.map((x) => `f${x.frame}:${x.over}`).join(" ")} (px ต่างเกิน 1/255) ${v.pixelsOk ? "เท่ากัน" : "ไม่เท่า"} · สถานะหลัง 300 เฟรม ${v.stateOk ? "เท่ากัน" : "ต่าง: " + [...v.stateB, ...v.stateC].join(" | ")}`);
+      }
+      if (r.errors.length) { failed++; log(`ข้อผิดพลาด: ${r.errors.join(" | ")}`); } else log("ไม่มีข้อผิดพลาดหรือ console.error");
+    }
+    if (only.has("crowd")) {
+      result.crowd = [];
+      await br.page.send("Performance.enable");
+      for (const [n, inside] of [[8, 2], [30, 5]]) {
+        await br.page.eval(CROWD_SETUP(n, inside));
+        await sleep(3000);
+        await br.page.send("Emulation.setCPUThrottlingRate", { rate: RATE });
+        for (const cull of [false, true, false, true]) {
+          await br.page.eval(`(__upclass.scene.world.cullPlayers = ${cull}, true)`);
+          await sleep(1000);
+          const before = await br.page.send("Performance.getMetrics");
+          const r = await br.page.eval(CROWD_MEASURE(SECONDS * 1000));
+          const after = await br.page.send("Performance.getMetrics");
+          const metric = (m, name) => m.metrics.find((x) => x.name === name)?.value ?? 0;
+          const taskMs = ((metric(after, "TaskDuration") - metric(before, "TaskDuration")) * 1000) / Math.max(1, r.frames);
+          const row = { players: n, inside, cull, rate: RATE, ...r, taskMsPerFrame: Math.round(taskMs * 100) / 100 };
+          result.crowd.push(row);
+          log(`${n} คน (ในกล้อง ${inside}) ข้ามการวาด ${cull ? "เปิด" : "ปิด"} · CPU ×${RATE}: ${r.frames} เฟรม ช่วงห่าง เฉลี่ย ${r.gapMean} p95 ${r.gapP95} ms · งาน Chrome ${row.taskMsPerFrame} ms/เฟรม · วาดตัว ${r.paintedMean}/${r.players}`);
+        }
+        await br.page.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+        await br.page.eval("(globalThis.__crowd?.stop(), true)");
+      }
+    }
     result.pageErrors = br.page.errors.slice(0, 10);
+    if (result.pageErrors.length) log(`ข้อผิดพลาดของหน้า: ${result.pageErrors.join(" | ")}`);
   } finally {
     fs.writeFileSync(path.join(OUT, "player-reach.json"), JSON.stringify(result, null, 1));
     await closeChrome(br);
@@ -430,7 +665,7 @@ async function main() {
     try { fs.rmSync(TMP, { recursive: true, force: true }); } catch { /* ยังล็อก */ }
   }
   log(`ผล ${path.join(OUT, "player-reach.json")}`);
-  return over;
+  return failed;
 }
 
 main().then((over) => process.exit(over ? 1 : 0), async (e) => {

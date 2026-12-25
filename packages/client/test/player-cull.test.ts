@@ -203,7 +203,10 @@ test("ต่อสายใน world.ts: คัดครั้งเดียว
   const plates = world.slice(world.indexOf("  private drawNameplates("), world.indexOf("  /** ขนาดและตำแหน่งป้ายมอน"));
   assert.ok(plates.indexOf("this.plateLiftOf.set(p, lift)") < plates.indexOf("boxOutside("), "ตำแหน่งป้ายคิดก่อนคัด");
   assert.ok(plates.indexOf("stackPlates(") < plates.indexOf("boxOutside("), "การหลบกันใช้ทุกคน");
-  assert.match(plates, /if \(box && !p\.isSelf && boxOutside\(/);
+  assert.match(plates, /if \(box && !p\.isSelf && this\.cullPlayers && boxOutside\(/);
+  // สวิตช์วัดเวลา (?cull=0 · world.cullPlayers): ปิด = ไม่มีใครถูกข้าม · ค่าตั้งต้นเปิด
+  assert.match(world, /cullPlayers = typeof location === "undefined" \|\| new URLSearchParams\(location\.search\)\.get\("cull"\) !== "0";/);
+  assert.match(world, /const out = new Set<WarriorView>\(\);\r?\n\s+if \(this\.cullPlayers\) for \(const p of this\.players\.values\(\)\) \{/);
   // ตัวเลือกคนที่ข้าม: ตัวเราวาดเสมอ (reachOf) · แสงเลเวลอัปนับเหมือน drawLevelUp
   assert.match(world, /reachOf\(\{ self: p\.isSelf, levelUpAge: now - p\.levelUpAt \+ SKY_START, strike: p\.rig\.strikeLive\(now\) \}\)/);
 });

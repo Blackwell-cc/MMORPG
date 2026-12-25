@@ -2067,6 +2067,8 @@ export class ArtWorld implements WorldRenderer {
 
   /** (G18.86) นับต่อเฟรม: ตัวที่วาด ตัวที่ข้ามการวาด (สถานะยังเดิน) ป้ายที่ข้าม · ให้เทสต์และหน้าตรวจอ่าน */
   readonly playerPaint = { frame: 0, painted: 0, skipped: 0, platesSkipped: 0 };
+  /** (G18.86) ข้ามการวาดผู้เล่นและป้ายนอกกล้องไหม · ?cull=0 ปิด (ไว้วัดเวลาก่อน/หลังในหน้าเดียวกัน) */
+  cullPlayers = typeof location === "undefined" || new URLSearchParams(location.search).get("cull") !== "0";
 
   /**
    * (G18.86) ผู้เล่นที่กรอบภาพทั้งหมดไม่แตะกล้อง (ตัวเราวาดเสมอ · ช่วงแสงเลเวลอัปและสกิลที่วาดกับตัวยังเล่นอยู่วาดเสมอ)
@@ -2074,7 +2076,7 @@ export class ArtWorld implements WorldRenderer {
    */
   private playersOutside(view: ViewRect, now: number): Set<WarriorView> {
     const out = new Set<WarriorView>();
-    for (const p of this.players.values()) {
+    if (this.cullPlayers) for (const p of this.players.values()) {
       const reach = reachOf({ self: p.isSelf, levelUpAge: now - p.levelUpAt + SKY_START, strike: p.rig.strikeLive(now) });
       if (outsideView(p.x, p.y, reach, view)) out.add(p);
     }
@@ -2479,7 +2481,7 @@ export class ArtWorld implements WorldRenderer {
       const alpha = levelUpPlateAlpha(now - p.levelUpAt);
       // (G18.86) ป้ายที่ทั้งกรอบอยู่นอกกล้อง: ไม่วาด (ตำแหน่งและการหลบกันคิดครบเหมือนเดิม)
       const box = plates[i];
-      if (box && !p.isSelf && boxOutside({ ...box, top: box.top - lift }, PLATE_PAD * k * s, view)) {
+      if (box && !p.isSelf && this.cullPlayers && boxOutside({ ...box, top: box.top - lift }, PLATE_PAD * k * s, view)) {
         this.playerPaint.platesSkipped++;
         return;
       }
