@@ -43,8 +43,8 @@ const OUT = path.resolve(opt("out", path.join(os.tmpdir(), `upclass-window-sweep
 const SHOTS = path.join(OUT, "shots");
 const GL = opt("gl", process.platform === "win32" ? "d3d11" : "swiftshader");
 const GL_FLAGS = { d3d11: ["--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu"], swiftshader: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }[GL] ?? [];
-/** ภาพทุกบานที่ขนาดนี้และ HUD นี้ (หัวหน้าสั่ง: หน้าต่างละ 1 ภาพที่ 1920×1080) */
-const SHOT_ALL = { w: 1920, h: 1080, hud: 100 };
+/** ภาพทุกบานที่ขนาดนี้และ HUD นี้ (หัวหน้าสั่ง: หน้าต่างละ 1 ภาพที่ 1920×1080) · --shot-huds 50,100,110 = ทุก HUD (G15.47 ดูรอยต่อกรอบ) */
+const SHOT_ALL = { w: 1920, h: 1080, huds: opt("shot-huds", "100").split(",").map(Number) };
 /** ระยะที่ยอมให้ล้น (px CSS): ขอบมนและการปัดเศษ */
 const TOL = 1.5;
 const PROBLEMS = new Set(["outside-frame", "off-screen", "clickables-overlap", "clickable-blocked", "text-cut", "text-cut-height", "text-spills"]);
@@ -691,7 +691,7 @@ async function sizeRun(si, w, h) {
           const problems = m.issues.filter((i) => PROBLEMS.has(i.kind));
           const row = { win: name, size, hud, job: meta.job, frames: m.frames, issues: m.issues, shots: [] };
           const stem = `${name}-${size}-hud${hud}`;
-          if (w === SHOT_ALL.w && h === SHOT_ALL.h && hud === SHOT_ALL.hud) {
+          if (w === SHOT_ALL.w && h === SHOT_ALL.h && SHOT_ALL.huds.includes(hud)) {
             await page.shot(path.join(SHOTS, `${stem}.png`));
             row.shots.push(`${stem}.png`);
           }

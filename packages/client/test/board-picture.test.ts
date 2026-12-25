@@ -797,26 +797,55 @@ const boardPng = () => decodeRgbaPng(readFileSync(new URL("../public/art/v71/que
 /** ขอบที่แสดงของกรอบที่วาดด้วย border-image ตรง ๆ: คลัง/เลือกอาชีพ · AUTO · กระดานภารกิจ/หน้าต่าง HUD (ครึ่งหนึ่งของต้นฉบับ) */
 const NATIVE_BOARD_EDGES = [{ top: 74, side: 59, bottom: 72 }, { top: 66, side: 36, bottom: 57 }, { top: 60, side: 48, bottom: 58 }];
 
-test("G15.47 board seams: the paper under the frame covers every 9-slice seam and lies only under opaque frame pixels", async () => {
+test("G15.47 board seams: the paper under the frame covers every 9-slice seam across the whole paper and lies only on the picture's paper", async () => {
   const m = await import("../src/art/ui/board-picture.ts");
   const img = boardPng();
-  assert.deepEqual([img.w, img.h], [1120, 640]);
+  const P = m.BOARD_PAPER_SOURCE;
+  assert.deepEqual([img.w, img.h], [1120, P.height]);
+  // ขอบกระดาษที่เขียนไว้ตรงกับภาพ: แถวกลาง x 31–1088 · คอลัมน์กลาง y 117–540
+  const cream = ([r, g, b, a]: number[]) => a === 255 && r! > 215 && g! > 195 && b! > 140 && r! > b! + 25;
+  const run = (len: number, at: (i: number) => number[]) => {
+    let lo = len >> 1, hi = len >> 1;
+    while (lo > 0 && cream(at(lo - 1))) lo--;
+    while (hi < len - 1 && cream(at(hi + 1))) hi++;
+    return [lo, hi + 1];
+  };
+  assert.deepEqual(run(img.w, (x) => img.at(x, 320)), [P.left, img.w - P.left]);
+  assert.deepEqual(run(img.h, (y) => img.at(560, y)), [P.top, P.bottom]);
   const k = m.BOARD_SEAM_OVERLAP;
-  assert.ok(k >= 2 && k <= 6, "ยื่นพอคลุมจุดที่ลบขอบ แต่ไม่เกินขอบกรอบ");
+  assert.ok(k >= 2 && k <= 6, "ยื่นพอคลุมจุดที่ลบขอบ");
+  const n = String.raw`([\d.]+)`;
+  const re = new RegExp(`^linear-gradient\\([^)]*\\) ${n}px ${n}px/calc\\(100% - ${n}px\\) calc\\(100% - ${n}px\\) no-repeat border-box,linear-gradient\\([^)]*\\) left ${n}px bottom ${n}px/calc\\(100% - ${n}px\\) ${n}px no-repeat border-box$`);
   for (const edge of NATIVE_BOARD_EDGES) {
-    const r = /^linear-gradient\(.+\) (\d+)px (\d+)px\/calc\(100% - (\d+)px\) calc\(100% - (\d+)px\) no-repeat border-box$/.exec(m.boardPaperBacking(edge));
+    const r = re.exec(m.boardPaperBacking(edge));
     assert.ok(r, JSON.stringify(edge));
-    const [x, y, dw, dh] = r!.slice(1).map(Number) as [number, number, number, number];
+    const [x, y, dw, dh, x2, pb, dw2, sh] = r!.slice(1).map(Number) as number[];
     const W = 771, H = 905; // ขนาดกล่องใดก็ได้: ตรวจระยะจากขอบ
-    const box = { left: x, top: y, right: x + (W - dw), bottom: y + (H - dh) };
-    // รอยต่อทั้ง 4 เส้น (ขอบช่วงกลาง) อยู่ในพื้น ห่างขอบพื้น k
-    assert.deepEqual([edge.side - box.left, box.right - (W - edge.side), edge.top - box.top, box.bottom - (H - edge.bottom)], [k, k, k, k], JSON.stringify(edge));
-    // พื้นทั้งแผ่นอยู่ใต้จุดทึบของภาพ (ขอบภาพ 96/120/116 ยืดเป็น side/top/bottom) · ปัดให้กว้างขึ้นเสมอ
-    const sx0 = Math.floor((x * 96) / edge.side), sy0 = Math.floor((y * 120) / edge.top);
-    const sy1 = 640 - Math.floor(((edge.bottom - k) * 116) / edge.bottom);
-    let clear = 0;
-    for (let sy = sy0; sy < sy1; sy++) for (let sx = sx0; sx < 1120 - sx0; sx++) if (img.at(sx, sy)[3]! < 255) clear++;
-    assert.equal(clear, 0, `พื้นโผล่ที่จุดโปร่งของกรอบ ${JSON.stringify(edge)}`);
+    const layers = [
+      { left: x!, right: x! + W - dw!, top: y!, bottom: y! + H - dh! },
+      { left: x2!, right: x2! + W - dw2!, top: H - pb! - sh!, bottom: H - pb! },
+    ];
+    // จอ → ภาพ แยกแกน: ช่วงมุมย่อตามความกว้างขอบที่แสดง ช่วงกลางยืด
+    const sx = (d: number) => (d <= edge.side ? (d * P.slice.side) / edge.side : d >= W - edge.side ? img.w - ((W - d) * P.slice.side) / edge.side : P.slice.side + ((d - edge.side) * (img.w - 2 * P.slice.side)) / (W - 2 * edge.side));
+    const sy = (d: number) => (d <= edge.top ? (d * P.slice.top) / edge.top : d >= H - edge.bottom ? P.height - ((H - d) * P.slice.bottom) / edge.bottom : P.slice.top + ((d - edge.top) * (P.height - P.slice.top - P.slice.bottom)) / (H - edge.top - edge.bottom));
+    for (const l of layers) {
+      // อยู่ในกระดาษของภาพเท่านั้น (ไม่ทับขอบทอง/แถบเข้ม: รอยต่อตรงนั้นจะกลายเป็นเส้นสีกระดาษ) และใต้จุดทึบทุกจุด
+      const box = { x0: sx(l.left), x1: sx(l.right), y0: sy(l.top), y1: sy(l.bottom) };
+      assert.ok(box.x0 >= P.left - 0.01 && box.x1 <= img.w - P.left + 0.01 && box.y0 >= P.top - 0.01 && box.y1 <= P.bottom + 0.01, `${JSON.stringify(edge)} ${JSON.stringify(box)}`);
+      let clear = 0;
+      for (let yy = Math.floor(box.y0); yy < Math.ceil(box.y1); yy++) for (let xx = Math.floor(box.x0); xx < Math.ceil(box.x1); xx++) if (img.at(xx, yy)[3]! < 255) clear++;
+      assert.equal(clear, 0, `พื้นโผล่ที่จุดโปร่งของกรอบ ${JSON.stringify(edge)}`);
+    }
+    // รอยต่อทั้ง 4 เส้นมีพื้นตลอดช่วงที่ผ่านกระดาษ (เผื่อจุดที่ลบขอบข้างละ ≥ 1 px)
+    const paperTop = (P.top * edge.top) / P.slice.top, paperLow = H - ((P.height - P.bottom) * edge.bottom) / P.slice.bottom;
+    const [c, low] = layers as [(typeof layers)[0], (typeof layers)[0]];
+    for (const seamX of [edge.side, W - edge.side]) {
+      assert.ok(c.left <= seamX - 1 && c.right >= seamX + 1 && low.left <= seamX - 1 && low.right >= seamX + 1, `เส้นตั้ง ${seamX}`);
+      assert.ok(c.top <= paperTop + 0.01 && c.bottom >= low.top && low.bottom >= paperLow - 0.01, `เส้นตั้งคลุมตั้งแต่ขอบบนถึงขอบล่างของกระดาษ ${JSON.stringify(edge)}`);
+    }
+    for (const seamY of [edge.top, H - edge.bottom]) assert.ok(c.top <= seamY - 1 && c.bottom >= seamY + 1, `เส้นนอน ${seamY} ${JSON.stringify(edge)}`);
+    // เส้นนอนคลุมถึงขอบกระดาษซ้ายขวา (ช่วงมุมด้วย)
+    assert.equal(c.left, Math.round(((P.left * edge.side) / P.slice.side) * 100) / 100);
   }
 });
 
@@ -839,6 +868,18 @@ test("G15.47 board seams: the paper's colours are the picture's own along both s
       const want = [0, 2, 4].map((i) => parseInt(s.hex.slice(i, i + 2), 16));
       const got = sum.map((v) => Math.round(v / n));
       assert.ok(got.every((v, i) => Math.abs(v - want[i]!) <= 4), `${s.at}% x ${x0}: ภาพ ${got} กระดาษ #${s.hex}`);
+    }
+  }
+  // แถบกระดาษช่วงมุมล่าง: y 524 → 540 ของภาพ ตามแนวรอยต่อซ้ายขวา
+  const low = [...m.BOARD_PAPER_BOTTOM.matchAll(/#([0-9a-f]{6})/g)].map((x) => x[1]!);
+  assert.equal(low.length, 2);
+  for (const [hex, y] of [[low[0]!, 524], [low[1]!, 540]] as const) {
+    for (const x0 of [88, 1016]) {
+      const sum = [0, 0, 0];
+      for (let xx = x0; xx <= x0 + 16; xx++) for (let i = 0; i < 3; i++) sum[i]! += img.at(xx, y)[i]!;
+      const got = sum.map((v) => Math.round(v / 17));
+      const want = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+      assert.ok(got.every((v, i) => Math.abs(v - want[i]!) <= 4), `ล่าง y ${y} x ${x0}: ภาพ ${got} กระดาษ #${hex}`);
     }
   }
 });
