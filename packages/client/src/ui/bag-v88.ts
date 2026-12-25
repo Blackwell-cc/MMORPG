@@ -1,4 +1,4 @@
-import { measureHidden, smoothPanels, type SurfaceArgs } from "./panel-surface.ts";
+import { smoothPanels } from "./panel-surface.ts";
 import { paintQuality } from "./gear-quality.ts";
 import { optionText } from "@upclass/shared/data/meadow-quality.ts";
 import { bonusLines } from "@upclass/shared/data/training.ts";
@@ -256,15 +256,6 @@ export class V88Windows {
   /** หน้าต่างที่แสดงอยู่ (ทดสอบและ HUD) */
   isShown(key: PanelKey): boolean {
     return this.opened && this.shown[key];
-  }
-
-  /**
-   * (G18.79 แชมป์ 25 ธ.ค. 2026 หัวหน้าสั่ง) ค่าวาดผิวของสองแผงตามขนาดตอนเปิด ให้ HUD วาดไว้ก่อน (panel-surface SurfaceWarm)
-   * เปิดอยู่ = ไม่วัด (ResizeObserver วาดให้แล้ว) · วัดแบบไม่ขึ้นจอ จัดตำแหน่งแบบตอนเปิด (กระเป๋าชิดขวา) แล้วคืนสภาพ
-   */
-  surfaceTargets(): SurfaceArgs[] {
-    if (this.opened) return [];
-    return measureHidden(this.root, PANEL_KEYS.map((k) => this.panels[k]), () => this.layout());
   }
 
   /** (G7.112) ปุ่มกระเป๋าในเมนูและปุ่ม I: เปิดกระเป๋าคู่หน้าตัวละคร · ครบสองบานแล้วกดซ้ำ = ปิดทั้งคู่ (logic v88BagKey) */

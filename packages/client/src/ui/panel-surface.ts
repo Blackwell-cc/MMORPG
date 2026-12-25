@@ -9,8 +9,8 @@
 //   - แผงใหญ่ (เกิน ASYNC_AREA) เข้ารหัสด้วย toBlob: ตัวเข้ารหัสและค่าคุณภาพเดิม (ภาพเดิม) แต่ทำนอกเธรดหลัก
 //     ได้ blob: แทน data: แล้วถอดรหัสไว้ก่อนใส่ CSS (เฟรมที่แผงขึ้นจอไม่ต้องถอดรหัสเอง)
 //   - กล่องเล็ก (ช่องกระเป๋า ปุ่ม) toDataURL แบบเดิม: เร็ว และขึ้นจอเฟรมเดียวกับที่เปิดเหมือนเดิม
-//   - หน้าต่างที่ยังปิดวัดขนาดแผงแบบมองไม่เห็น (measureHidden) แล้ววาดผิวล่วงหน้าทีละแผงต่อเฟรม (SurfaceWarm)
-//     เมื่อกรอบกระดานพร้อม: เปิดครั้งแรกเจอผิวในแคช ไม่วาดใหม่
+// (วัด 1920×1080 25 ธ.ค.) วาดผิวกระเป๋าไว้ก่อนเปิดลองแล้วไม่ช่วย: เฟรมช้าตอนเปิดครั้งแรกมาจากการ์ดจอสร้าง pipeline
+// ครั้งแรก ไม่ใช่การเข้ารหัสผิว · หัวหน้าสั่งเอาออก เก็บสองข้อบน (ผลวัดและ trace: โน้ต E-G18.79-first-open.md)
 import { afterWindowPictures, laterPicture } from "../art/ui/board-picture.ts";
 
 /**
@@ -20,7 +20,7 @@ import { afterWindowPictures, laterPicture } from "../art/ui/board-picture.ts";
 export const ASYNC_AREA = 1024 * 1024;
 
 /** (G18.79) ตัวเลขไว้ดูตอนพัฒนา (__upclassSurfaces) และเทสต์ e2e · mainMs = เวลาบนเธรดหลักของการวาดผิว */
-export const surfaceStat = { made: 0, async: 0, mainMs: 0, worstMs: 0, worstSize: "", warmed: 0, hits: 0, misses: 0 };
+export const surfaceStat = { made: 0, async: 0, mainMs: 0, worstMs: 0, worstSize: "" };
 if (import.meta.env?.DEV) Object.assign(globalThis, { __upclassSurfaces: surfaceStat });
 
 const clock = () => (typeof performance === "undefined" ? 0 : performance.now());
@@ -94,17 +94,25 @@ export function smoothPanels(stage: HTMLElement) {
   const selector = ".d2-panel,.v88-pop,.d2-skin";
   const last = new WeakMap<HTMLElement,string>();
   function render(node: HTMLElement) {
-    const { w, h, pad, value } = boxOf(node);
+    const isSkin = node.classList.contains("d2-skin");
+    const pad = isSkin ? 8 : 0;
+    const w = node.offsetWidth + pad;
+    const h = node.offsetHeight + pad;
+    const prop = isSkin ? "--d2-skin" : node.classList.contains("v88-pop") ? "--v88-board" : "--d2-board";
+    const value = node.style.getPropertyValue(prop);
     const key = w + "/" + h + value;
     if (last.get(node)===key) return;
     last.set(node,key);
     delete node.dataset.smooth;
-    const a = parseSurface(value, w, h, pad);
-    if (!a || !surfaceShown(node)) return;
-    // (G18.79) แผงที่ขึ้นจอเจอผิวที่วาดไว้แล้ว (ล่วงหน้าหรือครั้งก่อน) = hits
-    if (surfaces.has(surfaceKey(a))) surfaceStat.hits++;
-    else surfaceStat.misses++;
-    raster(a.src,a.w,a.h,a.slice,a.edge).then(url=>{
+    if (w<=pad || h<=pad) return;
+    const parts = /^url\("([^"]+)"\) (.+) fill \/ (.+) stretch$/.exec(value);
+    if (!parts) return;
+    const slice = parts[2]!.split(" ").map(Number);
+    if (!slice.some(Boolean)) return;
+    const edge = parts[3]!.split(" ").map(parseFloat);
+    if (edge[1]!+edge[3]!>w || edge[0]!+edge[2]!>h) return;
+    if (!surfaceShown(node)) return;
+    raster(parts[1]!,w,h,slice,edge).then(url=>{
       if (last.get(node)!==key || !node.isConnected || stopped) return;
       node.style.setProperty("--panel-surface",'url("'+url+'")');
       node.dataset.smooth = "1";
@@ -146,110 +154,7 @@ export function smoothPanels(stage: HTMLElement) {
   };
 }
 
-/** (G18.79) ค่าที่ใช้วาดผิวของกล่อง (ตรงกับ raster ของ render ทุกตัว) */
-export interface SurfaceArgs { src: string; w: number; h: number; slice: number[]; edge: number[] }
-
-const surfaceKey = (a: SurfaceArgs) => JSON.stringify([a.src,a.w,a.h,a.slice,a.edge]);
-
-/** ขนาดและค่า CSS ของกล่องตอนนี้ (อ่าน offsetWidth = จัดหน้าถ้าจำเป็น) แบบเดียวกับ render */
-function boxOf(node: HTMLElement): { w: number; h: number; pad: number; value: string } {
-  const isSkin = node.classList.contains("d2-skin");
-  const pad = isSkin ? 8 : 0;
-  const prop = isSkin ? "--d2-skin" : node.classList.contains("v88-pop") ? "--v88-board" : "--d2-board";
-  return { w: node.offsetWidth + pad, h: node.offsetHeight + pad, pad, value: node.style.getPropertyValue(prop) };
-}
-
 /** (G18.79) ผิววาดที่ชิ้นหลัง (::before) ของกล่อง · กล่องที่ซ่อนชิ้นหลังไว้ (กรอบหน้าสกิล) ไม่ต้องวาดผิว */
 function surfaceShown(node: HTMLElement): boolean {
   return typeof getComputedStyle !== "function" || getComputedStyle(node, "::before").display !== "none";
-}
-
-/** ค่า border-image แบบ url("…") ตัด fill / ขอบ stretch → ค่าวาดผิว · วาดไม่ได้ (ขนาด 0 ไม่ตัด ขอบเกิน) = undefined */
-export function parseSurface(value: string, w: number, h: number, pad = 0): SurfaceArgs | undefined {
-  if (w<=pad || h<=pad) return undefined;
-  const parts = /^url\("([^"]+)"\) (.+) fill \/ (.+) stretch$/.exec(value);
-  if (!parts) return undefined;
-  const slice = parts[2]!.split(" ").map(Number);
-  if (!slice.some(Boolean)) return undefined;
-  const edge = parts[3]!.split(" ").map(parseFloat);
-  if (edge[1]!+edge[3]!>w || edge[0]!+edge[2]!>h) return undefined;
-  return { src: parts[1]!, w, h, slice, edge };
-}
-
-/**
- * (G18.79) วัดแผงของหน้าต่างที่ยังปิด: แสดงชั่วคราวแบบไม่วาดอะไรบนจอ (คืนสภาพก่อนเบราว์เซอร์วาดเฟรม)
- * ข้างในแผงใช้ content-visibility:hidden = ไม่จัดหน้าและไม่คิดสไตล์ของข้างใน (แผงมีกว้างสูงของตัวเอง)
- * layout = จัดตำแหน่งแบบตอนเปิด (กระเป๋าชิดขวาจอ: ขนาดที่ปัดเป็นจุดขึ้นกับตำแหน่ง) · คืนค่าวาดผิวของแผงที่วาดได้
- */
-export function measureHidden(root: HTMLElement, panels: readonly HTMLElement[], layout?: () => void): SurfaceArgs[] {
-  const was = { hidden: root.hidden, visibility: root.style.visibility };
-  const states = panels.map((p) => ({ p, hidden: p.hidden, cv: p.style.getPropertyValue("content-visibility") }));
-  root.style.visibility = "hidden";
-  root.hidden = false;
-  for (const s of states) {
-    s.p.hidden = false;
-    s.p.style.setProperty("content-visibility", "hidden");
-  }
-  try {
-    layout?.();
-    return panels.flatMap((p) => {
-      const { w, h, pad, value } = boxOf(p);
-      const a = parseSurface(value, w, h, pad);
-      return a && surfaceShown(p) ? [a] : [];
-    });
-  } finally {
-    for (const s of states) {
-      if (s.cv) s.p.style.setProperty("content-visibility", s.cv);
-      else s.p.style.removeProperty("content-visibility");
-      s.p.hidden = s.hidden;
-    }
-    root.hidden = was.hidden;
-    root.style.visibility = was.visibility;
-  }
-}
-
-/** (G18.79) วาดผิวนี้ล่วงหน้า (ผลเข้าแคชเดียวกับตอนเปิด) */
-export function warmSurface(a: SurfaceArgs): Promise<string> {
-  surfaceStat.warmed++;
-  return raster(a.src, a.w, a.h, a.slice, a.edge);
-}
-
-/**
- * (G18.79) วาดผิวแผงของหน้าต่างที่ยังปิดไว้ล่วงหน้า ทีละขั้นต่อเฟรม: วัดหน้าต่างละเฟรม แล้ววาดทีละแผง
- * รอแผงก่อนเข้ารหัสและถอดรหัสเสร็จก่อนเริ่มแผงถัดไป · ไม่ต่อคิวจอโหลด (เข้าเกมไม่ช้าลง)
- * ฉากเรียก tick ทุกเฟรม · ready = กรอบกระดานจริงพร้อม (ไม่โหลดกรอบเอง ไม่แซงคิวภาพ G9.80)
- */
-export class SurfaceWarm {
-  private measures: (() => SurfaceArgs[])[] | undefined;
-  private readonly queue: SurfaceArgs[] = [];
-  private busy = false;
-  done = false;
-
-  constructor(
-    private readonly targets: () => (() => SurfaceArgs[])[],
-    private readonly warm: (a: SurfaceArgs) => Promise<unknown> = warmSurface,
-  ) {}
-
-  tick(ready: boolean): void {
-    if (this.done || this.busy || !ready) return;
-    this.measures ??= this.targets();
-    const measure = this.measures.shift();
-    if (measure) {
-      try {
-        this.queue.push(...measure());
-      } catch {
-        // วัดไม่ได้: เปิดจริงค่อยวาดแบบเดิม
-      }
-      return;
-    }
-    const next = this.queue.shift();
-    if (!next) {
-      this.done = true;
-      return;
-    }
-    this.busy = true;
-    void this.warm(next).catch(() => undefined).finally(() => {
-      this.busy = false;
-    });
-  }
 }

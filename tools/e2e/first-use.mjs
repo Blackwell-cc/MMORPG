@@ -536,7 +536,7 @@ async function main() {
     }
     for (const w of r.windows) log(`รอบ ${run} หน้าต่าง ${w.name} (${w.key}) ครั้งที่ ${w.pass}: ${line(w)}${traceLine(w.trace)}`);
     const sf = r.surfaces?.before?.surfaces;
-    if (sf) log(`รอบ ${run} ผิวหน้าต่างก่อนเปิด (${r.surfaces.before.sinceLoadMs} ms หลังจอโหลด): เตรียม ${sf.warmed} · สร้าง ${sf.made} นอกเธรด ${sf.async} · เธรดหลักรวม ${sf.mainMs.toFixed?.(1) ?? sf.mainMs} ms นานสุด ${sf.worstMs.toFixed?.(1) ?? sf.worstMs} ms · เลือด ${r.surfaces.before.self?.hp}/${r.surfaces.before.self?.maxHp} → ${r.surfaces.after.self?.hp}/${r.surfaces.after.self?.maxHp}`);
+    if (sf) log(`รอบ ${run} ผิวหน้าต่างก่อนเปิด (${r.surfaces.before.sinceLoadMs} ms หลังจอโหลด): สร้าง ${sf.made} นอกเธรด ${sf.async} · เธรดหลักรวม ${sf.mainMs.toFixed?.(1) ?? sf.mainMs} ms นานสุด ${sf.worstMs.toFixed?.(1) ?? sf.worstMs} ms · เลือด ${r.surfaces.before.self?.hp}/${r.surfaces.before.self?.maxHp} → ${r.surfaces.after.self?.hp}/${r.surfaces.after.self?.maxHp}`);
     if (r.errors.length) log(`รอบ ${run} error: ${r.errors.join(" | ")}`);
   }
   fs.writeFileSync(path.join(OUT, "first-use.json"), JSON.stringify({ size: SIZE, query: QUERY, class: CLASS, runs }, null, 2));
