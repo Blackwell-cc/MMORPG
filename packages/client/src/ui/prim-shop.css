@@ -12,6 +12,12 @@
 .prim .d2-card-name{top:67px;font-size:15px}
 .prim .d2-card-price{top:94px;font-size:16px;gap:6px}
 .prim .d2-card .d2-badge{left:auto!important;right:6px}
+/* (G7.125) แท็บซื้อมีของเกิน 6 ชิ้น: การ์ดเตี้ยลงให้แถวที่สามโผล่ ผู้เล่นจึงรู้ว่าเลื่อนลงได้ */
+.prim.buying .d2-catalog{grid-auto-rows:114px}
+.prim.buying .d2-card{height:114px}
+.prim.buying .d2-card-ico{top:3px}
+.prim.buying .d2-card-name{top:61px}
+.prim.buying .d2-card-price{top:85px}
 .prim .d2-card.preview{outline:2px solid #18523c;outline-offset:-2px;border-radius:10px;box-shadow:0 0 0 2px #e9b65a}
 .prim .d2-detail{top:501px!important;height:224px!important;padding:13px 17px}
 .prim .d2-detail:not(.prim-buy){top:662px!important;height:64px!important}
