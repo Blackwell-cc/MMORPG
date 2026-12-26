@@ -21,7 +21,26 @@ test("trial catalog covers all attack stages and applies line and chain geometry
   const source={x:0,y:0}, focus={x:100,y:0}, second={x:170,y:0}, third={x:240,y:0}, off={x:240,y:80};
   const candidates=[off,third,second,focus];
   assert.deepEqual(trialMageTargets(trialMageAttack("mage541.ice.1")!,source,focus,candidates),[third,second,focus]);
-  assert.deepEqual(trialMageTargets(trialMageAttack("mage541.lightning.1")!,source,focus,candidates),[focus,second,third]);
+  assert.deepEqual(trialMageTargets(trialMageAttack("mage541.lightning.1")!,source,focus,candidates),[focus,second,third,off]);
+  const fifth={x:240,y:155},sixth={x:240,y:225};
+  assert.deepEqual(trialMageTargets(trialMageAttack("mage541.lightning.1")!,source,focus,[...candidates,sixth,fifth]),
+    [focus,second,third,off,fifth]);
+});
+
+test("elemental cast times, max ranks and old skill points",()=>{
+  const ice=trialMageAttack("mage541.ice.1",5)!;
+  assert.equal(ice.status,"chill");
+  assert.equal(trialMageAttack("mage541.ice.1",4)!.status,undefined);
+  const nova=trialMageAttack("mage541.ice.2",3)!;
+  assert.equal(nova.move.targeting,"self");
+  assert.equal(nova.status,"freeze");
+  const chain=trialMageAttack("mage541.lightning.1",5)!;
+  const spear=trialMageAttack("mage541.lightning.2",3)!;
+  assert.deepEqual([ice,nova,chain,spear].map(s=>[s.mp,s.move.cooldownMs,s.move.beats[0]!.atMs]),
+    [[11,1800,600],[18,5000,300],[10,1500,400],[17,3500,600]]);
+  assert.deepEqual(spear.move.beats.map(b=>b.damage),[17.5,6]);
+  const old={"mage541.ice.2":4,"mage541.lightning.2":4};
+  assert.deepEqual(mageLearned(old),{"mage541.ice.2":3,"mage541.lightning.2":3});
 });
 
 test("former Fire Ball II points above the new cap are available without writing the save",()=>{
@@ -155,5 +174,106 @@ for (const stage of [1,2]) test("Mage learns and casts "+(stage===1?"Fire Ball":
     await server.cleanup();
     await server.shutdown();
     await services.save.close();
+  }
+});
+
+test("elemental field casts hit the locked line, self radius, and five distinct chain victims",async()=>{
+  const services=createDurableServices(":memory:");
+  const server=await bootFreePort(createServer(services));
+  setPlaytest(true);
+  process.env.UPCLASS_MAGE_TEST_POINTS="1";
+  try {
+    const spawn={x:1000,y:800};
+    const pack=[{x:1120,y:800},{x:1230,y:800},{x:1340,y:800},{x:1140,y:893},{x:1260,y:901},{x:1450,y:905}];
+    const {room}=await makeRoom(server,{spawn,slimes:pack,sight:emptyCollisionWorld(FIRST_MAP.width,FIRST_MAP.height),monsterBreak:false});
+    const playerKey=newRequestId("elements");
+    const sdk=await server.sdk.joinById(room.roomId,{playerKey,name:"Test",mageTrial:true});
+    const mage=watch(sdk);
+    const learns:LearnSkillsResult[]=[];
+    sdk.onMessage(S2C.learnSkillsResult,(event:LearnSkillsResult)=>learns.push(event));
+    await (sdk as any).waitForInitialState();
+    await sendAndWait(room,mage,C2S.learnSkills,{requestId:newRequestId(),ranks:{
+      "mage541.ice.1":5,"mage541.ice.2":3,"mage541.lightning.1":5,"mage541.lightning.2":3,
+    }});
+    await until(()=>learns.some(e=>e.ok));
+    const cast=async (skillId:string,n:number)=>{
+      for (const [i,pos] of pack.entries()) {
+        const monster=room.state.monsters.get("slime-"+(i+1))!;
+        monster.hp=monster.maxHp=5000;
+        monster.stunUntil=100000;
+        monster.x=pos.x; monster.y=pos.y;
+      }
+      await sendAndWait(room,mage,C2S.attack,{kind:"skill",skillId,requestId:newRequestId(),
+        aimX:1120,aimY:800,...(skillId==="mage541.ice.2" ? {} : {targetId:"slime-1"})});
+      room.advance(1200);
+      await until(()=>mage.actions.some(a=>a.moveId===skillId));
+      const action=mage.actions.find(a=>a.moveId===skillId)!;
+      const hits=()=>mage.hits.filter(h=>h.actionId===action.actionId);
+      await until(()=>hits().length>=n);
+      assert.equal(hits().length,n);
+      return hits();
+    };
+    const chain=await cast("mage541.lightning.1",5);
+    assert.deepEqual(chain.map(h=>h.targetId),["slime-1","slime-4","slime-5","slime-2","slime-3"]);
+    for (let i=1;i<chain.length;i++) assert.deepEqual(chain[i]!.magePath!.from,chain[i-1]!.magePath!.to);
+    const spear=await cast("mage541.lightning.2",6);
+    assert.deepEqual(spear.map(h=>h.hitIndex),[0,0,0,1,1,1]);
+    const axis=spear[0]!.magePath!;
+    assert.ok(axis.to.x>axis.from.x);
+    for (const h of spear) assert.deepEqual(h.magePath,axis);
+    const lance=await cast("mage541.ice.1",3);
+    assert.ok(lance.every(h=>h.mageStatus?.kind==="chill" && h.mageStatus.durationMs===3000));
+    const nova=await cast("mage541.ice.2",2);
+    assert.ok(nova.every(h=>h.mageStatus?.kind==="freeze" && h.mageStatus.durationMs===1500));
+  } finally {
+    delete process.env.UPCLASS_MAGE_TEST_POINTS;
+    setPlaytest(false);
+    resetFieldRoomConfig();
+    await server.cleanup();
+    await server.shutdown();
+    await services.save.close();
+  }
+});
+
+test("Earth casts share one impact position and hit only nearby monsters on the release beat",async()=>{
+  const services=createDurableServices(":memory:");
+  const server=await bootFreePort(createServer(services));
+  setPlaytest(true);
+  process.env.UPCLASS_MAGE_TEST_POINTS="1";
+  try {
+    const spawn={x:1000,y:800},focus={x:1200,y:800};
+    const pack=[focus,{x:1260,y:800},{x:1200,y:883}];
+    const {room}=await makeRoom(server,{spawn,slimes:pack,sight:emptyCollisionWorld(FIRST_MAP.width,FIRST_MAP.height),monsterBreak:false});
+    const sdk=await server.sdk.joinById(room.roomId,{playerKey:newRequestId("earth"),name:"Earth",mageTrial:true});
+    const mage=watch(sdk);
+    const learns:LearnSkillsResult[]=[];
+    sdk.onMessage(S2C.learnSkillsResult,(event:LearnSkillsResult)=>learns.push(event));
+    await (sdk as any).waitForInitialState();
+    await sendAndWait(room,mage,C2S.learnSkills,{requestId:newRequestId(),ranks:{"mage541.earth.1":5,"mage541.earth.2":4}});
+    await until(()=>learns.some(e=>e.ok));
+    for (const skillId of ["mage541.earth.1","mage541.earth.2"]) {
+      for(const [i,pos] of pack.entries()){
+        const m=room.state.monsters.get("slime-"+(i+1))!;
+        m.hp=m.maxHp=5000;
+        m.stunUntil=room.now+5000;
+        m.x=pos.x;m.y=pos.y;
+      }
+      await sendAndWait(room,mage,C2S.attack,{kind:"skill",skillId,requestId:newRequestId(),aimX:1200,aimY:800,targetId:"slime-1"});
+      room.advance(350);
+      assert.equal(room.state.monsters.get("slime-1")!.hp,5000);
+      room.advance(850);
+      await until(()=>mage.actions.some(a=>a.moveId===skillId));
+      const action=mage.actions.find(a=>a.moveId===skillId)!;
+      const hits=()=>mage.hits.filter(h=>h.actionId===action.actionId);
+      await until(()=>hits().length>=2);
+      assert.deepEqual(hits().map(h=>h.targetId).sort(),["slime-1","slime-2"]);
+      for(const hit of hits())assert.deepEqual(hit.magePath?.to,focus);
+    }
+  } finally {
+    delete process.env.UPCLASS_MAGE_TEST_POINTS;
+    setPlaytest(false);
+    resetFieldRoomConfig();
+    await server.cleanup();
+    await server.shutdown();
   }
 });

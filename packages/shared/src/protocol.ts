@@ -528,6 +528,7 @@ export interface HitEvent {
   /** Status that the server actually applied to this monster. */
   /** Fixed world position of a Flame Pillar, shared by all victims and pulses. */
   pillarCenter?: {x:number;y:number};
+  magePath?: {from:{x:number;y:number};to:{x:number;y:number}};
   mageStatus?: { kind:"burn"|"chill"|"freeze"|"shock"|"stagger"|"stun"; durationMs:number };
   /** G5.57 • Only the lethal hit carries the origin. Splash contacts have their own hit keys. */
   burst?: {x:number; y:number};
