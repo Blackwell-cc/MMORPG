@@ -1,6 +1,7 @@
 // โครงตารางของไฟล์บันทึก SQLite เจ้าของไฟล์: ลูกทีม ข
 // เลขรุ่นเก็บใน PRAGMA user_version เพิ่มรุ่นใหม่ได้โดยต่อท้าย MIGRATIONS เท่านั้น ห้ามแก้รุ่นที่ใช้แล้ว
 import type { DatabaseSync } from "node:sqlite";
+import { ensureVisitedMaps } from "./visited-maps-seed.ts";
 
 const MIGRATIONS: readonly string[] = [
   // รุ่น 1 (วง 1): ผู้เล่น รางวัลที่ให้แล้ว กองของในกระเป๋า และคำขอเก็บของพร้อมผลที่ตอบไป
@@ -428,5 +429,7 @@ export function migrate(db: DatabaseSync, upTo: number = SCHEMA_VERSION): void {
       applied_json TEXT NOT NULL,
       PRIMARY KEY (player_id, request_id)
     ) STRICT`);
+    // (G9.107) แมพที่เคยไป + เติมให้ตัวละครเดิมครั้งเดียว
+    ensureVisitedMaps(db);
   }
 }

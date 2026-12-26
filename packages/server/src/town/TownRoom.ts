@@ -79,7 +79,7 @@ import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMos
 // (G11.2 แชมป์ ทีม E) ปาร์ตี้อยู่รอดข้ามแมพ: เมืองรับข้อความปาร์ตี้เหมือนทุ่ง
 import { attachPartyRoom, type PartyRoomHandle } from "../party/party-room.ts";
 import { getTransferDesk, type RedeemResult, type TransferDesk } from "../world/transfer-desk.ts";
-import { questSnapshot, recordClassPathTalk, sendQuestSnapshot, worldStore } from "../world/world-services.ts";
+import { questSnapshot, recordClassPathTalk, sendQuestSnapshot, sendVisitedMaps, worldStore } from "../world/world-services.ts";
 import { loadLastSpot, SpotKeeper, standAt } from "../world/last-spot.ts";
 import { CLASS_TRAINER_ID, TRAINER_LINES, trainerStage } from "@upclass/shared/data/class-path-quest.ts";
 import { TOWN_DUMMY, dummyFits, nearDummy } from "@upclass/shared/data/town-dummy.ts";
@@ -342,6 +342,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     if (pending) client.send(S2C.transfer, pending);
     sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
+    await sendVisitedMaps(client, rt.playerId, TOWN_MAP_ID);
     await sendQuestSnapshot(client, rt.playerId, "TownRoom", TOWN_MAP_ID);
     await sendNameRequired(client, rt.playerId, "TownRoom");
     if (!existing) await this.spots.arrive(rt.state);
@@ -384,6 +385,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     if (pending) client.send(S2C.transfer, pending);
     sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
+    await sendVisitedMaps(client, rt.playerId, TOWN_MAP_ID);
     await sendQuestSnapshot(client, rt.playerId, "TownRoom", TOWN_MAP_ID);
     await sendNameRequired(client, rt.playerId, "TownRoom");
   }

@@ -409,6 +409,8 @@ export const S2C = {
   forgeResult: "forgeResult",
   /** (G8.18) ผลวาร์ป · สำเร็จแล้วตามด้วย S2C.transfer */
   warpResult: "warpResult",
+  /** (G9.107) แมพที่ตัวละครเคยไป (ตอนเข้าห้องและต่อใหม่) */
+  mapsSeen: "mapsSeen",
   /** (G3.7 แชมป์ 25 ธ.ค.) คำตอบของ C2S.revive และแจ้งเมื่อเซิร์ฟเวอร์ส่งกลับเมืองเอง · ดู ReviveResult */
   reviveResult: "reviveResult",
   brewPotionResult: "brewPotionResult",
@@ -464,6 +466,12 @@ export type AreaShape =
  * ประกาศท่า 1 ครั้ง ทั้งของผู้เล่นและมอน ส่งก่อนผล
  * ฝั่งภาพเริ่มท่าและวาดวงเตือนจากข้อความนี้ ส่วนผลรอ HitEvent
  */
+/** (G9.107) แมพที่ตัวละครเคยเข้าไปเอง: เป็นสีในแผนที่โลก วาร์ปและเดินอัตโนมัติไปได้ · opened = เพิ่งมาถึงเป็นครั้งแรก */
+export interface MapsSeenEvent {
+  maps: string[];
+  opened?: string;
+}
+
 export interface MageBoltEvent {
   /** Existing launch channel. Unmarked events remain Mage bolts. */
   projectile?: "arrow";
@@ -478,7 +486,7 @@ export interface MageBoltEvent {
   tempest?: { x: number; y: number; flightMs: number };
   rain?: { x: number; y: number; flightMs: number };
   pierce?: { x: number; y: number; dx: number; dy: number; length: number };
-  /** (G2.17) ยิงลม (คลิกพื้นว่าง): ลูกบินตรงไปจุดนี้แล้วหาย ไม่มีเป้า ไม่มีดาเมจ · targetId = "" */
+  /** (G2.17 + G3.14) ยิงลม (คลิกพื้นว่าง): ลูกบินตรงไปจุดนี้ ไม่มีเป้า · targetId = "" · บินผ่านมอน = มี hit ของตัวแรกตามมา ลูกจบที่ตัวนั้น */
   air?: { x: number; y: number };
   actionId: string;
   actorId: string;

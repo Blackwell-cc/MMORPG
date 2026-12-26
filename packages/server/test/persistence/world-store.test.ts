@@ -9,6 +9,7 @@ import type { WorldStore } from "@upclass/shared";
 import { FIRST_STEPS_QUEST, talkEventId } from "@upclass/shared/data/quests.ts";
 import { SCHEMA_VERSION } from "../../src/persistence/index.ts";
 import { migrate } from "../../src/persistence/schema.ts";
+import { dropHomes } from "../../src/persistence/visited-maps-seed.ts";
 import { createMemoryWorldStore } from "../../src/world/memory-world-store.ts";
 import { memorySaves, tempSaves } from "./temp-save.ts";
 
@@ -45,6 +46,7 @@ test("ฐานข้อมูลรุ่นล่าสุด (13 · 5 ระ�
       "novice_outfit_archive",
       "pickup_requests",
       "player_appearance",
+      "player_maps",
       "player_spots",
       "players",
       "quest_events",
@@ -77,6 +79,58 @@ test("แมพล่าสุด: เริ่มเป็น null จดแล
   await assert.rejects(world.setLastMap("ghost", "town-01"), /ไม่พบผู้เล่น/);
   await assert.rejects(world.setLastMap(p.playerId, ""), TypeError);
   assert.equal(await world.getLastMap("ghost"), null);
+});
+
+/** (G9.107) แมพที่เคยไป: จดเองเมื่อเข้าแมพ ไม่ซ้ำ ไม่หายเมื่อย้ายแมพ */
+async function visitedRules(world: WorldStore, a: string, b: string): Promise<void> {
+  assert.deepEqual(await world.visitedMaps(a), []);
+  await world.setLastMap(a, "town-01");
+  await world.setLastMap(a, "meadow-01", { x: 1, y: 2 });
+  await world.setLastMap(a, "town-01");
+  assert.deepEqual((await world.visitedMaps(a)).sort(), ["meadow-01", "town-01"]);
+  assert.deepEqual(await world.visitedMaps(b), [], "คนอื่นไม่ได้แมพของเราไปด้วย");
+}
+
+test("G9.107 แมพที่เคยไป: SQLite กับตัวในหน่วยความจำกติกาเดียวกัน อยู่รอดหลังปิดเปิด", async (t) => {
+  await visitedRules(createMemoryWorldStore(), "mem-a", "mem-b");
+  const saves = tempSaves(t);
+  let s = saves.open();
+  const a = (await s.save.loadOrCreatePlayer("seen-a", "A")).playerId, b = (await s.save.loadOrCreatePlayer("seen-b", "B")).playerId;
+  await visitedRules(s.world, a, b);
+  await s.save.close();
+  s = saves.open();
+  assert.deepEqual((await s.world.visitedMaps(a)).sort(), ["meadow-01", "town-01"]);
+});
+
+test("G9.107 ตัวละครที่เล่นมาก่อนมีตาราง: เติมครั้งเดียวจากแมพล่าสุด จุดยืน และของที่ดรอปในแมพเดียว · เลขรุ่นไม่เปลี่ยน", async (t) => {
+  const saves = tempSaves(t);
+  let s = saves.open();
+  const a = (await s.save.loadOrCreatePlayer("old-a", "A")).playerId, b = (await s.save.loadOrCreatePlayer("old-b", "B")).playerId;
+  await s.world.setLastMap(a, "plum-ridge-01", { x: 5, y: 6 });
+  await s.save.close();
+  const homes = dropHomes();
+  const only = (map: string) => [...homes].find(([, at]) => at === map)![0];
+  assert.equal(homes.get("mat.slime-jelly"), "meadow-01");
+  assert.equal([...homes.values()].includes("town-01"), false);
+  const raw = new DatabaseSync(saves.file);
+  raw.exec("DROP TABLE player_maps");
+  const pick = raw.prepare("INSERT INTO pickup_requests (player_id, request_id, drop_id, claimed_drop_id, ok, result_json, created_at) VALUES (?, ?, ?, ?, ?, ?, 1)");
+  const got = (item: string) => JSON.stringify({ ok: true, stack: { stackId: "s", itemTypeId: item, qty: 1 } });
+  pick.run(a, "r1", "d1", "d1", 1, got(only("windmill-bluff-01")));
+  pick.run(a, "r2", "d2", null, 0, got(only("caravan-camp-01")));
+  pick.run(b, "r3", "d3", "d3", 1, got("potion.hp-s"));
+  raw.close();
+  s = saves.open();
+  assert.deepEqual((await s.world.visitedMaps(a)).sort(), ["plum-ridge-01", "windmill-bluff-01"], "เก็บไม่สำเร็จไม่นับ");
+  assert.deepEqual(await s.world.visitedMaps(b), [], "ยามีขายในเมือง ไม่ใช่หลักฐาน");
+  await s.save.close();
+  // เปิดซ้ำไม่เติมซ้ำ (ลบแถวแล้วเปิดใหม่ แถวไม่กลับมา)
+  const again = new DatabaseSync(saves.file);
+  again.exec("DELETE FROM player_maps");
+  assert.equal((again.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 14);
+  again.close();
+  s = saves.open();
+  assert.deepEqual(await s.world.visitedMaps(a), []);
 });
 
 /** (G1.30) กติกาจุดยืนชุดเดียวกัน ทั้งตัว SQLite และตัวในหน่วยความจำ */

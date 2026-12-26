@@ -53,7 +53,7 @@ test("Mage requires playtest and opt-in per player on the shared server",async()
   assert.notEqual(warrior.actions[0]!.moveId,MAGE_BASIC.moveId);
 });
 
-test("G2.17 ยิงลม: ยิงปกติที่ไม่ส่งเป้า Mage และ Archer ปล่อยลูกไปทางเมาส์ ไม่โดนใคร จังหวะเท่ายิงปกติ · พุ่งอยู่ยิงไม่ได้", async () => {
+test("G2.17 ยิงลม: ยิงปกติที่ไม่ส่งเป้า Mage และ Archer ปล่อยลูกไปทางเมาส์ ไม่มีมอนในแนว = ไม่โดนใคร จังหวะเท่ายิงปกติ · พุ่งอยู่ยิงไม่ได้", async () => {
   const { room } = await setup();
   for (const archer of [false, true]) {
     const p = await enter(room, !archer, undefined, archer);
@@ -215,6 +215,8 @@ test("G5.31 opt-in Archer uses a third identity and cannot use Warrior skills", 
 test("G5.31 walking Archer releases once at 355 ms and all three clients agree on the hit",async()=>{
   const {room}=await setup(), archer=await enter(room,false,undefined,true);
   const mage=await enter(room),warrior=await enter(room,false);
+  // (G3.14) ลูกธนูโดนตัวแรกที่ขวางทาง: ย้ายอีกตัวออกจากแนวยิง
+  room.monster("slime-2")!.state.y=1100;
   await sendAndWait(room,archer,C2S.input,{seq:1,moveX:0,moveY:1});
   const id=newRequestId();
   await cast(room,archer,"slime-1",id);

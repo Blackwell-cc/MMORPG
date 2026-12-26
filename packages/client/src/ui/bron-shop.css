@@ -28,14 +28,5 @@
 .bron .v97-auto{left:34px!important;top:459px!important}
 .bron:has(>.d2-auto:not([hidden])) .d2-catalog{height:374px!important}
 .bron [data-grade].d2-card>.gear-frame{left:calc(50% - 32px);top:5px;width:64px;height:64px}
-.bron-tip{position:absolute;z-index:90;width:338px;pointer-events:none;padding:0 16px 14px;border:3px solid #69432a;box-shadow:0 0 0 2px #efc278,0 6px 14px #2f180b55;border-radius:12px;background:#fff5dc;color:#55331e;font:500 16px/1.5 Prompt,sans-serif}
-.bron-top{margin:0 -16px 11px;padding:12px;display:flex;gap:12px;align-items:center;background:linear-gradient(120deg,#285646,#0f3632);color:#fff0c5;border-bottom:2px solid #c29049;border-radius:8px 8px 0 0;font-size:20px}
-.bron-top img{width:57px;height:57px;background:#ffedc1;border:2px solid #e3b35e;border-radius:7px;padding:3px}
-.bron-top small{display:block;font-size:15px}
-.bron-row{display:flex;justify-content:space-between;padding:3px 0}
-.bron-row b{color:#155145}
-.bron-stat{padding:6px 10px;background:#e4eccd;border-radius:5px;color:#22513e}
-.bron-tip p{margin:10px 0;font-size:15px}
-.bron-price{border-top:1px solid #d3ac6f;padding-top:9px}
 
 .bron-nav span{display:flex;align-items:center;gap:7px}.bron-nav img{width:26px;height:26px}

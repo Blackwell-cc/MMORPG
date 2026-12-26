@@ -160,10 +160,11 @@ export class MageArt {
     this.shots.set(e.actionId, { ...e, launchedAt: start*1000, ...(tip ?? {}), d: 0, angle: 0, last: start });
   }
 
-  contact(id: string, now: number, monsters: Map<string, SlimeView>) {
+  contact(id: string, now: number, monsters: Map<string, SlimeView>, hitId?: string) {
     const shot = this.shots.get(id);
     if (!shot) return;
-    const target = monsters.get(shot.targetId);
+    // (G3.14) ยิงลมไม่มีเป้า: แตกที่ตัวที่โดน
+    const target = monsters.get(shot.targetId || (hitId ?? ""));
     if (!shot.fireBall) this.bursts.push({ ...(target ? this.aim(target) : { x: shot.x, y: shot.y }), at: now });
     this.shots.delete(id);
   }

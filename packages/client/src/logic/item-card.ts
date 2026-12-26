@@ -1,16 +1,18 @@
-// (G7.113 · แชมป์ 23 ธ.ค.) ข้อมูลกล่องรายละเอียดไอเทม ย้ายออกจาก ui/bag-v88.ts renderDetail (ข้อความทุกบรรทัดเหมือนเดิม)
-// ให้กล่องในกระเป๋า/ช่องสวมใส่ (bag-v88) และกล่องลอยตอนชี้ของในร้านและคลัง (ui/item-hover.ts) ใช้ข้อมูลชุดเดียวกัน
+// (G7.113 · แชมป์ 23 ธ.ค.) ข้อมูลกล่องรายละเอียดไอเทมชุดเดียว
+// ให้กล่องในกระเป๋า/ช่องสวมใส่ (bag-v88) และกล่องลอยตอนชี้ของในร้าน คลัง แถบลัด รางวัลเควส (ui/item-hover.ts) ใช้ข้อมูลเดียวกัน
+// (G7.126 · แชมป์ 27 ธ.ค. เจ้าของสั่ง) แบ่งเป็นช่อง: ค่าพลัง (รวมตีบวก) · สเตตัส · ออปชั่นเสริม · ไอเทมเซต · น้ำหนักกับราคา
+//   เลิกบอกว่าได้จากไหน · น้ำหนักย้ายจากมุมไอคอนมาอยู่ในนี้ · วาดที่ ui/item-card-view.ts ที่เดียว
+//   โบนัสเซตอ่านจาก SETS ตัวเดียวกับที่เซิร์ฟเวอร์คิด (rules/gear-sets.ts) ไม่พิมพ์ตัวเลขซ้ำที่นี่
 // ตรรกะล้วน (ไม่มี DOM)
-import { classHatRole, type EquipmentClass } from "@upclass/shared/data/equipment.ts";
-import { FOREST_GEAR, SETS, SET_BY_ID } from "@upclass/shared/data/field-catalog.ts";
-import { forgeBonusLine } from "@upclass/shared/data/forge.ts";
-import { ITEM } from "@upclass/shared/data/items.ts";
+import { allowsEquipment, equipmentOf, type EquipmentClass, type EquipmentDef } from "@upclass/shared/data/equipment.ts";
+import { SETS, SET_BY_ID } from "@upclass/shared/data/field-catalog.ts";
+import { forgeBonusOf } from "@upclass/shared/data/forge.ts";
 import { itemWeight } from "@upclass/shared/rules/bag-weight.ts";
-import { MEADOW_GRADES, meadowLevel, optionText, type Quality } from "@upclass/shared/data/meadow-quality.ts";
-import { FIELD_ATTRIBUTES, gearBonusOf, trainingOf } from "@upclass/shared/data/training.ts";
-import { gearSets } from "@upclass/shared/rules/gear-sets.ts";
+import { MEADOW_GRADES, OPTIONS, meadowLevel, optionText, type Quality } from "@upclass/shared/data/meadow-quality.ts";
+import { FIELD_ATTRIBUTES, bonusLines, gearBonusOf, type Bonus } from "@upclass/shared/data/training.ts";
+import { gearSets, type SetKey } from "@upclass/shared/rules/gear-sets.ts";
 import { formatCount } from "../art/hud/hud-math.ts";
-import { detailPlan, fromPlan, itemFromParts, itemInfo, type DetailPlan } from "./bag-v88.ts";
+import { itemInfo } from "./bag-v88.ts";
 import { itemLore } from "./item-lore.ts";
 import { TH } from "./text-th.ts";
 
@@ -27,78 +29,150 @@ export interface ItemCardContext {
   /** ของที่สวมอยู่ (นับชิ้นเซ็ต) */
   equipped: readonly { slot: string; itemTypeId: string }[];
   equipmentClass?: EquipmentClass;
+  level?: number;
+}
+
+/** ส่วนหนึ่งของเซต: มือ (อาวุธหรือมือรอง นับรวม 1) · หมวก · เสื้อ · กางเกง */
+export interface ItemCardPart {
+  label: string;
+  name: string;
+  /** ของเซตเดียวกันในส่วนนี้ที่อาชีพนี้ใช้ได้อีกกี่แบบ (ไม่บอกเมื่อสวมอยู่แล้ว) */
+  more: number;
+  worn: boolean;
+}
+
+export interface ItemCardSet {
+  name: string;
+  /** ใส่แล้วกี่ส่วน (ไม่เกิน need) */
+  have: number;
+  need: number;
+  parts: ItemCardPart[];
+  tiers: { count: number; text: string; on: boolean }[];
+  /** เซตอื่นกำลังให้โบนัสอยู่ (ได้ทีละเซต) */
+  note?: string;
 }
 
 export interface ItemCardData {
   itemTypeId: string;
   name: string;
-  /** หมวด · จำนวน (หรือ ระดับคุณภาพ · Lv. · อาชีพ) */
+  /** อุปกรณ์ = ระดับคุณภาพ · ชนิด · อื่น ๆ = หมวด · จำนวน */
   sub: string;
   /** สีของระดับคุณภาพ · ไม่มี = สีปกติ */
   subColor?: string;
   lore: string;
-  /** แถวใต้คำอธิบาย [ชื่อ ค่า] ตาม detailPlan */
-  rows: Array<[string, string]>;
-  plan: DetailPlan;
-  /** ออปชันสุ่ม (ว่าง = ไม่มีกล่องออปชัน) */
-  options: string[];
-  /** "ได้จาก": บรรทัดยาวเต็มกว้าง ชื่อมอนสองคอลัมน์ เกินกี่ชนิด และรายชื่อเต็ม */
-  from: { wide: string[]; names: string[]; more: number; all: string[] };
+  /** อุปกรณ์เท่านั้น: เลเวลและอาชีพที่ใส่ได้ · bad = ตัวเราใส่ไม่ได้ */
+  tags: { text: string; bad: boolean }[];
+  /** ค่าพลังรวมตีบวกแล้ว · forged = ส่วนที่มาจากตีบวก */
+  power: { label: string; value: number; forged: number }[];
+  attrs: { key: string; value: number }[];
+  /** ออปชั่นเสริม · ไม่ใช่อุปกรณ์ = undefined · ว่าง = ไม่มี (optionNote บอกเหตุผล) */
+  options?: { label: string; value: string }[];
+  optionNote?: string;
+  set?: ItemCardSet;
+  /** อุปกรณ์ที่ไม่อยู่ในเซตไหน */
+  setNote?: string;
+  weight: string;
   /** ราคาขายต่อชิ้น · ไม่มี = ขายไม่ได้ */
   sellPrice: number | undefined;
 }
 
-const setRow = (family: string, n: 2 | 3): string =>
-  n === 2
-    ? family === "amber" ? "HP +26 · MP +15" : family === "windmill" ? "HP +20 · ตีโล่ +2%" : family === "caravan" ? "HP +15 · MP +10" : family === "pennant" ? "ตีโล่ +2%" : family === "maple" ? "ดาเมจ +1%" : "HP +18"
-    : family === "amber" ? "ดาเมจ +2% · ตีโล่ +1.5%" : family === "windmill" ? "ดาเมจ +1.75% · ลดที่รับ 0.75%" : family === "caravan" ? "ดาเมจ +1.5% · ตีโล่ +1.5%" : family === "pennant" ? "ดาเมจ +1.25% · ลดที่รับ 0.75%" : family === "maple" ? "คริ +0.75% · ตีโล่ +1.5%" : "ลดที่รับ 1.25% · ตีโล่ +1.5%";
+const POWER = ["atk", "matk", "def", "hp", "mp"] as const;
+const PARTS = ["hand", "head", "body", "legs"] as const;
+type Part = (typeof PARTS)[number];
+const CLASSES = ["novice", "warrior", "mage", "archer"] as const;
+const partOf = (slot: string): Part => (slot.endsWith("-hand") ? "hand" : (slot as Part));
+const T = TH.itemCard;
 
-const format = (data: object) => Object.entries(data).filter(([, v]) => v !== 0).map(([k, v]) => k.toUpperCase() + " +" + v).join("   ·   ");
+const setLevel = Math.min(...Object.keys(SET_BY_ID).map((id) => equipmentOf(id)?.minLevel ?? Infinity));
+
+/** อาชีพที่ใช้รายการของเซต: อาชีพเราถ้าใส่ชิ้นนี้ได้ ไม่งั้นอาชีพของชิ้นนี้ */
+function setRole(def: EquipmentDef, mine: EquipmentClass | undefined): EquipmentClass {
+  if (mine && mine !== "novice" && mine !== "hunter-trainee" && allowsEquipment(def, mine)) return mine;
+  return CLASSES.find((c) => c !== "novice" && allowsEquipment(def, c)) ?? "warrior";
+}
+
+export function setCard(id: string, ctx: ItemCardContext): ItemCardSet | undefined {
+  const family = Object.hasOwn(SET_BY_ID, id) ? SET_BY_ID[id] : undefined;
+  const def = equipmentOf(id);
+  if (!family || !def) return undefined;
+  const role = setRole(def, ctx.equipmentClass);
+  // เซตเดียวกันที่อาชีพนี้ใช้ได้ เรียงเลเวลใกล้ชิ้นนี้ก่อน (เมเปิลชาดและเกล็ดศิลามีทั้ง Lv. 15 และ 20)
+  const pool = Object.keys(SET_BY_ID)
+    .filter((i) => SET_BY_ID[i] === family)
+    .map((i) => equipmentOf(i)!)
+    .filter((d) => allowsEquipment(d, role))
+    .sort((a, b) => Math.abs(a.minLevel - def.minLevel) - Math.abs(b.minLevel - def.minLevel));
+  // นับแบบเดียวกับเซิร์ฟเวอร์
+  const now = gearSets(ctx.equipped, "maple", ctx.equipmentClass ?? "warrior");
+  const wornIds = ctx.equipped.filter((e) => SET_BY_ID[e.itemTypeId] === family && equipmentOf(e.itemTypeId)?.slot === e.slot && allowsEquipment(equipmentOf(e.itemTypeId)!, ctx.equipmentClass ?? "warrior")).map((e) => e.itemTypeId);
+  const parts: ItemCardPart[] = [];
+  for (const p of PARTS) {
+    const all = pool.filter((d) => partOf(d.slot) === p);
+    if (!all.length) continue;
+    const worn = wornIds.filter((i) => partOf(equipmentOf(i)!.slot) === p);
+    const shown = worn.includes(id) || (!worn.length && partOf(def.slot) === p) ? id : worn[0] ?? all[0]!.itemTypeId;
+    parts.push({ label: T.parts[p], name: itemInfo(shown, shown).name, more: worn.length ? 0 : all.length - 1, worn: worn.length > 0 });
+  }
+  const tiers = SETS[family].tiers.map((t) => ({
+    count: t.count,
+    text: (Object.entries(t.bonus) as [keyof typeof OPTIONS, number][]).map(([k, value]) => optionText({ id: k, value })).join(" · "),
+    on: now.active === family && now.counts[family] >= t.count,
+  }));
+  const need = Math.max(...tiers.map((t) => t.count));
+  const other: SetKey | null = now.active !== family && now.counts[family] >= 2 ? now.active : null;
+  return {
+    name: SETS[family].name,
+    have: Math.min(now.counts[family], need),
+    need,
+    parts,
+    tiers,
+    ...(other ? { note: T.setOther(SETS[other].name) } : {}),
+  };
+}
 
 export function itemCardData(line: ItemCardLine, ctx: ItemCardContext): ItemCardData {
   const info = itemInfo(line.itemTypeId ?? "", line.name);
   const id = info.itemTypeId;
-  const training = trainingOf(id);
+  const def = equipmentOf(id);
   const q = line.quality;
-  const forest = FOREST_GEAR.find((i) => i.id === id);
-  const role = classHatRole(id);
-  const owner = role ? { warrior: "Warrior", mage: "Mage", archer: "Archer" }[role] :
-    forest ? (!forest.kind ? "ทุกอาชีพ" : ["bow", "quiver"].includes(forest.kind) ? "Archer" :
-      ["staff", "spellbook"].includes(forest.kind) ? "Mage" : "Warrior") : undefined;
   const grade = q && MEADOW_GRADES[q.grade];
-  let sub = `${TH.v88.categories[info.category] ?? ""}${line.qty === undefined ? "" : ` · ${TH.v88.qty(formatCount(line.qty))}`} · ${itemWeight(id)} WT`;
-  if (q && grade) sub = grade.name + "  ·  Lv." + meadowLevel(id) + "  ·  " + (owner ?? training?.role ?? (id === ITEM.acornBow || id === ITEM.oakQuiver || id === ITEM.rangerLeaf ? "Archer" : id === ITEM.sporeSage || id === ITEM.leafStaff || id === ITEM.puffcapBook ? "Mage" : meadowLevel(id) === 10 ? "Warrior" : "ทุกอาชีพ"));
-  // (G7.115) ยาจาก CONSUMABLES · ของดรอปที่ยังไม่มีคำอธิบายสร้างจากตารางดรอป (logic/item-lore.ts)
-  const lore = itemLore(id) ?? TH.v88.describeNone;
-  // (G7.110) แถวตาม detailPlan ตัวเดียวกับที่ bag-v88 ใช้จองความสูง
-  const plan = detailPlan(id, q, line.forgeLevel);
-  const family = SET_BY_ID[id];
-  const set = family ? gearSets(ctx.equipped, "maple", ctx.equipmentClass ?? "warrior") : undefined;
-  const rows: Array<[string, string]> = [];
-  for (const r of plan.rows) {
-    if (r === "stats") rows.push(["ค่าสเตตัส", format(FIELD_ATTRIBUTES[id] ?? {})]);
-    else if (r === "power") rows.push(["พลังต่อสู้", format(gearBonusOf(id) ?? {})]);
-    // (G8.35) ตีบวก: ค่า +ระดับจาก forge.ts ตัวเดียวกับที่ syncGearBonus และหน้าตัวละครใช้
-    else if (r === "forge") rows.push(["ตีบวก", forgeBonusLine(id, line.forgeLevel) ?? ""]);
-    else if (!family || !set) continue;
-    else if (r === "set") rows.push([SETS[family].name, Math.min(set.counts[family], 3) + "/3" + (set.active === family ? " · ใช้งาน" : "")]);
-    else if (r === "set-count") rows.push(["นับส่วน", "สองมือเซ็ตเดียวกันนับ 1 ส่วน"]);
-    else if (r === "set-2") rows.push(["2 ส่วน", setRow(family, 2)]);
-    else rows.push(["3 ส่วน", setRow(family, 3)]);
-  }
-  // (G7.30 G7.110) ร้าน โต๊ะทำของ ของเริ่มต้น รางวัล แล้วตามด้วยมอนที่ดรอป
-  const parts = itemFromParts(id);
-  const src = fromPlan(parts);
-  return {
+  const each = itemWeight(id);
+  const qty = line.qty ?? 1;
+  const card: ItemCardData = {
     itemTypeId: id,
     name: line.forgeLevel ? line.name : info.name,
-    sub,
-    ...(grade ? { subColor: grade.color } : {}),
-    lore,
-    rows,
-    plan,
-    options: q?.options.length ? q.options.map(optionText) : [],
-    from: { wide: [...src.wide], names: [...src.names], more: src.more, all: [...parts.lines, ...parts.monsters] },
+    sub: `${TH.v88.categories[info.category] ?? ""}${line.qty === undefined ? "" : ` · ${TH.v88.qty(formatCount(line.qty))}`}`,
+    // (G7.115) ยาจาก CONSUMABLES · ของดรอปที่ยังไม่มีคำอธิบายสร้างจากตารางดรอป (logic/item-lore.ts)
+    lore: itemLore(id) ?? TH.v88.describeNone,
+    tags: [],
+    power: [],
+    attrs: [],
+    weight: qty > 1 ? T.weightAll(formatCount(each), formatCount(each * qty)) : T.weight(formatCount(each)),
     sellPrice: info.sellPrice,
   };
+  if (!def) return card;
+  card.sub = `${grade ? grade.name + " · " : ""}${def.hand ? T.hands[def.hand] : T.parts[partOf(def.slot)] ?? card.sub}`;
+  if (grade) card.subColor = grade.color;
+  // เลเวลและอาชีพ: กติกาเดียวกับปุ่มสวมใส่ (logic/equip.ts equipStateOf)
+  const level = q ? meadowLevel(id) : def.minLevel;
+  const roles = CLASSES.filter((c) => allowsEquipment(def, c));
+  const mine = ctx.equipmentClass;
+  card.tags = [
+    { text: T.level(level), bad: ctx.level !== undefined && ctx.level < level },
+    { text: roles.length === CLASSES.length ? T.anyClass : roles.map((c) => T.classes[c]).join(" · "), bad: mine !== undefined && mine !== "hunter-trainee" && !allowsEquipment(def, mine) },
+  ];
+  const base: Bonus = gearBonusOf(id) ?? {};
+  const forge: Bonus = forgeBonusOf(id, line.forgeLevel) ?? {};
+  for (const k of POWER) {
+    const value = (base[k] ?? 0) + (forge[k] ?? 0);
+    if (value) card.power.push({ label: bonusLines({ [k]: value })[0]![0], value, forged: forge[k] ?? 0 });
+  }
+  // สเตตัสให้เฉพาะของที่มีระดับคุณภาพ (rules/gear-stats.ts)
+  if (q) card.attrs = Object.entries(FIELD_ATTRIBUTES[id] ?? {}).filter(([, v]) => v).map(([k, v]) => ({ key: k.toUpperCase(), value: v! }));
+  card.options = (q?.options ?? []).map((o) => ({ label: OPTIONS[o.id].name, value: optionText(o).slice(OPTIONS[o.id].name.length + 1) }));
+  if (!card.options.length) card.optionNote = q ? T.noOptionGrade(MEADOW_GRADES.uncommon.name, MEADOW_GRADES.uncommon.count, MEADOW_GRADES.rare.name, MEADOW_GRADES.rare.count) : T.noOption;
+  const set = setCard(id, ctx);
+  if (set) card.set = set;
+  else card.setNote = T.noSet(setLevel);
+  return card;
 }

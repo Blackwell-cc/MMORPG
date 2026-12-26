@@ -697,19 +697,20 @@ try {
       await sleep(200);
       await page.move(center(card.box).x, center(card.box).y);
       await sleep(500);
-      const bron = await visible(page, ".bron-tip");
+      // (G7.113) ร้านบรอนใช้กล่องลอยเดียวกับร้านอื่น (กล่องเก่าของร้านถูกเอาออกแล้ว G7.126)
+      const boxes = await page.eval("[...document.querySelectorAll('.itip')].filter((e) => !e.hidden && e.getBoundingClientRect().width > 0).length");
       const tip = await itip(page);
       await page.shot("h6-bron-card-hover.png");
       detail.card = card.key;
-      detail.bronTip = bron;
+      detail.boxes = boxes;
       detail.itip = tip?.name ?? null;
       await closeAll(page);
-      ok = bron && !tip;
+      ok = boxes === 1 && !!tip?.name;
     } catch (err) {
       detail.error = String(err?.message ?? err);
       await page.shot("h6-fail.png").catch(() => undefined);
     }
-    check("h6", "ร้านบรอน: การ์ดอุปกรณ์ขึ้นกล่องเดิมของบรอนกล่องเดียว", ok, detail);
+    check("h6", "ร้านบรอน: การ์ดอุปกรณ์ขึ้นกล่องรายละเอียดกล่องเดียว", ok, detail);
   }
 
   // ---------- h4 (G7.113) คลังทั้งสองฝั่ง ----------

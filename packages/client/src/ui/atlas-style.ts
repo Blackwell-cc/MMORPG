@@ -27,6 +27,10 @@ export const css=`
 .u-atlas footer{flex:none;justify-content:space-between;gap:8px;min-height:49px;padding:5px 15px;border-top:1px solid #aa8e56;background:#102f2e;font-size:14px}
 .u-atlas .ua-home{border-radius:8px;padding:6px 10px;color:#9df6df}
 .ua-key{font-size:13px;color:#e1cfaa;white-space:pre}.ua-key img{width:17px}
+.ua-grey{width:15px;height:15px;display:inline-block;flex:none;border-radius:4px;border:1px solid #cfcfcf;background:linear-gradient(135deg,#9a9a9a,#4c4c4c);margin-right:3px}
+.ua-unseen>img{filter:grayscale(1) brightness(.82)}
+.u-atlas .ua-unseen .ua-tag{color:#efefef;background:#3a3a3a;border-color:#b5b5b5}
+.u-atlas .ua-how{margin-top:11px;padding:9px 13px;border:1px solid #d9a94e;border-radius:9px;background:#3b2f1acc;color:#ffe6b0;font-size:14.5px;line-height:1.5}
 .u-atlas aside{container-type:inline-size;min-width:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b59963 #0b2225;border-left:1px solid #bc9d63;background:linear-gradient(155deg,#163c39,#0a2023)}
 .ua-cover{position:relative;aspect-ratio:2.22;overflow:hidden;border-bottom:1px solid #c6a66b;background:#1e3b38}
 .ua-cover>img{width:100%;height:100%;object-fit:cover;display:block}

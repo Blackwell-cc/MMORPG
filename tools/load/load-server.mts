@@ -149,6 +149,7 @@ const world: WorldStore = {
   setLastMap: (playerId, m, spot) => base.setLastMap(playerId, m, spot),
   saveSpots: (m, spots) => base.saveSpots(m, spots),
   getLastSpot: (playerId) => base.getLastSpot(playerId),
+  visitedMaps: (playerId) => base.visitedMaps(playerId),
   getLastMap: async (playerId) => {
     const saved = await base.getLastMap(playerId);
     const start = starts.get(playerId) ?? fieldMaps[0] ?? null;

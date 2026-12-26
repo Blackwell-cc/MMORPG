@@ -153,6 +153,8 @@ export interface WorldStore {
   setLastMap(playerId: string, mapId: string, spot?: { x: number; y: number }): Promise<void>;
   /** null = ยังไม่เคยจด */
   getLastMap(playerId: string): Promise<string | null>;
+  /** (G9.107) แมพที่เคยเข้าไปเอง (setLastMap จดให้) เรียงตามที่ไปก่อน */
+  visitedMaps(playerId: string): Promise<string[]>;
   /**
    * (G1.30) จดจุดยืนของหลายคนในแมพเดียวเป็นรายการเดียว · ข้ามคนที่แมพล่าสุดไม่ใช่ mapId แล้ว
    * (ล้มแล้วแมพล่าสุดเป็นเมือง หรือย้ายแมพไปแล้ว) จุดของแมพเก่าจึงไม่ทับ

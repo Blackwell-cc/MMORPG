@@ -203,7 +203,7 @@ test("G7.113 G7.114 กล่องสูงจนต้องเลื่อน
   const right = placePopup({ ...slot, x: 1300 }, { w: V88_POPUP.w, h: 620 }, view);
   assert.equal(right.x, 1300 - V88_POPUP.arrow - V88_POPUP.w);
   // ปกติ (พอใต้ช่อง) ยังกึ่งกลางช่องเหมือนเดิม
-  const plain = placePopup({ ...slot, y: 100 }, V88_POPUP, view);
+  const plain = placePopup({ ...slot, y: 100 }, { w: V88_POPUP.w, h: 285 }, view);
   assert.equal(plain.shifted, undefined);
   assert.equal(plain.x, slot.x + slot.w / 2 - V88_POPUP.w / 2);
 });
@@ -213,9 +213,9 @@ test("G7.113 ข้อมูลกล่องชุดเดียว: ชื�
   const name = ITEM_TYPES[id]!.name;
   const inBag = itemCardData({ itemTypeId: id, name, qty: 3 }, { equipped: [] });
   assert.equal(inBag.name, name);
-  assert.match(inBag.sub, new RegExp(` · ${TH.v88.qty("3")} · 4 WT$`));
+  assert.match(inBag.sub, new RegExp(` · ${TH.v88.qty("3")}$`));
+  assert.equal(inBag.weight, TH.itemCard.weightAll("4", "12"), "น้ำหนักอยู่ในรายละเอียด (G7.126)");
   assert.ok(inBag.lore.length > 0);
-  assert.ok(inBag.from.all.length > 0, "ยาเล็กมีที่มา (ร้านพริม)");
   const shop = itemCardData({ itemTypeId: id, name }, { equipped: [] });
   assert.doesNotMatch(shop.sub, /ชิ้น/);
   assert.equal(shop.sellPrice, inBag.sellPrice);
@@ -223,7 +223,7 @@ test("G7.113 ข้อมูลกล่องชุดเดียว: ชื�
   const sword = ITEM.travelerSword;
   const forged = itemCardData({ itemTypeId: sword, name: ITEM_TYPES[sword]!.name + " +2", qty: 1, forgeLevel: 2 }, { equipped: [] });
   assert.equal(forged.name, ITEM_TYPES[sword]!.name + " +2");
-  assert.ok(forged.rows.some(([k]) => k === "ตีบวก"), JSON.stringify(forged.rows));
+  assert.ok(forged.power.some((p) => p.forged > 0), JSON.stringify(forged.power));
 });
 
 test("G7.113 กระเป๋าและกล่องลอยใช้ itemCardData ตัวเดียวกัน · ผูกการชี้ครบทุกที่ · ป้ายของเบราว์เซอร์ไม่ซ้อน", () => {
@@ -236,7 +236,7 @@ test("G7.113 กระเป๋าและกล่องลอยใช้ ite
   assert.match(src("ui/storage-window.ts"), /hoverItem\(slot, \(\) => \(this\.opened && !this\.busy \? line\(slot\) : undefined\)\);/, "คลังทั้งสองฝั่ง");
   const shop = src("ui/shop-d2.ts");
   assert.match(shop, /hoverItem\(slot, \(\) => \{/, "กระเป๋าข้างร้าน");
-  assert.match(shop, /if \(!bronTip\) hoverItem\(card,/, "การ์ดร้าน (อุปกรณ์บรอนใช้กล่องของบรอน)");
+  assert.match(shop, /hoverItem\(card,/, "การ์ดร้าน (ร้านบรอนใช้กล่องเดียวกันแล้ว G7.126)");
   assert.match(src("art/hud/art-hud.ts"), /itemTip\(\)\.show\(b, \{ itemTypeId: item\.itemTypeId,[^\n]*TH\.potion\.slotItemHint\(d\.key\), \{ above: this\.hotbarTop\(\) \}\);/, "ยาในแถบลัด (กล่องเหนือทั้งแถบ ไม่ทับช่องอื่นและปุ่มเล็ก)");
   assert.match(src("ui/quest-offer.ts"), /hoverItem\(badge\.parentElement,/, "รางวัลเควส");
   const tip = src("ui/item-hover.ts");

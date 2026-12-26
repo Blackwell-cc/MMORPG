@@ -107,6 +107,7 @@ function spyWorld() {
   const world: WorldStore = {
     setLastMap: (...a) => real.setLastMap(...a),
     getLastMap: (id) => real.getLastMap(id),
+    visitedMaps: (id) => real.visitedMaps(id),
     getLastSpot: (id) => real.getLastSpot(id),
     getQuests: (id) => real.getQuests(id),
     advanceQuest: (i) => real.advanceQuest(i),

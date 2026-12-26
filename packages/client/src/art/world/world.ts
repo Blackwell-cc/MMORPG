@@ -805,7 +805,7 @@ export class ArtWorld implements WorldRenderer {
       live.set(status.kind,{at:nowS(),duration:status.durationMs});
       this.mageStatuses.set(targetId,live);
     }
-    this.mage.contact(actionId, nowS(), this.monsters);
+    this.mage.contact(actionId, nowS(), this.monsters, targetId);
     this.archer.contact(actionId, nowS(), this.monsters, hitIndex, targetId, brand, seed, thorns,
       !!thorns && !!this.players.get(thorns.casterId)?.isSelf);
     if (thorns?.combo && hitIndex===0 && this.nearSelf(thorns.x,thorns.y)) {

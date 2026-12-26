@@ -1,4 +1,5 @@
-// G5.34 · only server-backed skills may be learned. The full G5.39 planner is isolated.
+// G5.34 · only server-backed skills may be learned.
+// (G5.104 เจ้าของสั่ง 27 ธ.ค.) ไม่มีโหมดลองผังแล้ว: ผังนี้ใช้แต้มจริงของตัวละครอย่างเดียว
 import { GROWTH } from "@upclass/shared/data/growth.ts";
 import { PULSE, MARK, SIGHT, archerRange, ROOTS, DEW, THORNS, SEED, BURST, EMBER, RAIN, BRAND, WING, PIERCE, TEMPEST, VOLLEY } from "@upclass/shared/data/archer.ts";
 import type { GrowthView } from "../view/renderer.ts";
@@ -75,30 +76,25 @@ function icon(parent: HTMLElement, id: ArcherId, badge = false) {
 
 type Point = { x: number; y: number };
 type NodeUI = ReturnType<typeof createSkillNode> & Point;
-const budgets = [12, 24, 49];
 
 export class ArcherSkillBoard {
   readonly frame: HTMLElement;
   private readonly ui: ReturnType<typeof createSkillFrame>;
   private readonly nodes = new Map<ArcherId, NodeUI>();
   private readonly counts: HTMLElement[] = [];
-  private readonly budgetSelect: HTMLSelectElement;
   private selected: ArcherId = "volley";
   private plan = initialPlan();
-  private budget = budgets[0]!;
+  private budget = 0;
   private accepted: ArcherPlan = initialPlan();
   private feedback = "";
 
-  private readonly mode: HTMLButtonElement;
   private readonly liveNote: HTMLElement;
-  private preview = false;
   private pending = false;
   private baseDex: number = GROWTH.stats.base.dex;
   private ranks = initialPlan();
   private submitted: LiveId = "volley";
   private points = 0;
-  private previewState = { plan:initialPlan(), accepted:initialPlan(), budget:budgets[0]! };
-  /** (G4.8) ปุ่มหัวหน้าต่าง: ผังจริง = รีเซ็ตแต้ม · ลองผัง = เปิดแผนทดลอง (เลือกแต้มทดลองอยู่ในแผงนั้น) */
+  /** (G4.8) ปุ่มหัวหน้าต่าง: รีเซ็ตแต้ม */
   private readonly resetPoints?: SkillResetButton;
   private needsTicket = false;
 
@@ -116,10 +112,8 @@ export class ArcherSkillBoard {
     const reset = changed || spent(this.plan) - spent(this.accepted) > g.skillPoints;
     this.ranks = ranks;
     this.points = g.skillPoints;
-    if (!this.preview) {
-      this.loadLive(reset);
-      if (!this.frame.hidden) this.render();
-    }
+    this.loadLive(reset);
+    if (!this.frame.hidden) this.render();
   }
 
   private loadLive(reset = true) {
@@ -160,27 +154,9 @@ export class ArcherSkillBoard {
         return { ...info, refund, needsTicket: this.needsTicket, pending: info.pending || this.pending };
       },
       send: () => reset.send(),
-      active: () => !this.preview,
-      fallback: () => { ui.planPanel.hidden = !ui.planPanel.hidden; },
     });
-    this.mode = el("button","skw-nav d2-abs",ui.head);
-    place(this.mode, 438, 12, 100, 40);
     this.liveNote = el("div","skw-plan-note",ui.planPanel);
     this.liveNote.textContent = "กดยืนยันเพื่อใช้แต้มของตัวละคร";
-    this.mode.onclick = () => {
-      if (this.pending) return;
-      if (this.preview) {
-        this.previewState = {plan:this.plan, accepted:this.accepted, budget:this.budget};
-        this.preview = false;
-        this.loadLive();
-      } else {
-        this.preview = true;
-        this.plan = this.previewState.plan;
-        this.accepted = this.previewState.accepted;
-        this.budget = this.previewState.budget;
-      }
-      this.select(this.selected);
-    };
     this.loadLive();
     ui.frame.classList.add("as-frame");
     const add = (id: ArcherId, point: Point) => {
@@ -190,7 +166,7 @@ export class ArcherSkillBoard {
       node.btn.onclick = () => this.select(id);
       const def = liveSkills.find(s=>s.codexId===id);
       if (def && def.kind !== "passive") node.btn.addEventListener("pointerdown", e => {
-        if (!this.preview && this.ranks[def.codexId]>0) this.drag?.(def.id,e);
+        if (this.ranks[def.codexId]>0) this.drag?.(def.id,e);
       });
       this.nodes.set(id, { ...node, x: point.x, y: point.y });
     };
@@ -226,19 +202,7 @@ export class ArcherSkillBoard {
     });
     heading("สกิลร่วม", "#855a21", 589, SKILL_LINES[0]!.y);
 
-    const note = ui.note;
-    note.replaceChildren();
-    const label = el("label", "", note);
-    label.textContent = "แต้มทดลอง ";
-    const select = this.budgetSelect = el("select", "", label);
-    select.setAttribute("aria-label", "จำนวนแต้มทดลอง");
-    for (const n of budgets) select.add(new Option(String(n), String(n)));
-    select.onchange = () => {
-      const n = Number(select.value);
-      if (budgets.includes(n) && n >= spent(this.plan)) this.budget = n;
-      this.render();
-    };
-    el("div", "", note).textContent = "แผนนี้อยู่ในหน้าต่างเกมจนกว่าจะรีเฟรช";
+    ui.note.hidden = true;
     ui.career.setAttribute("aria-haspopup", "dialog");
     ui.career.onclick = () => {
       ui.planPanel.hidden = true;
@@ -250,24 +214,18 @@ export class ArcherSkillBoard {
     ui.minus.onclick = () => this.change(-1);
     ui.dt.btn.onclick = () => this.change(1);
     ui.reset.onclick = () => {
-      if (this.preview) this.plan = this.accepted = initialPlan();
-      else this.loadLive();
+      this.loadLive();
       this.select(this.selected, "ล้างแผนแล้ว");
     };
     ui.confirm.onclick = () => {
-      if (!this.preview) {
-        if (this.pending) return;
-        const ranks: Record<string, number> = {};
-        const upgrades = liveSkills.filter(s => this.plan[s.codexId] > this.ranks[s.codexId]);
-        if (!upgrades.length) return;
-        for (const { id, codexId } of upgrades) ranks[id] = this.plan[codexId];
-        this.submitted = (upgrades.find(s => s.codexId === this.selected) ?? upgrades[upgrades.length - 1]!).codexId;
-        this.pending = this.learn(ranks);
-        this.select(this.submitted, this.pending ? "กำลังบันทึก…" : "ยังไม่ได้ส่งคำขออัปสกิล");
-        return;
-      }
-      this.accepted = this.plan;
-      this.select(this.selected, "ยืนยันแผนทดลองแล้ว · ไม่มีผลกับการต่อสู้หรือเซฟ");
+      if (this.pending) return;
+      const ranks: Record<string, number> = {};
+      const upgrades = liveSkills.filter(s => this.plan[s.codexId] > this.ranks[s.codexId]);
+      if (!upgrades.length) return;
+      for (const { id, codexId } of upgrades) ranks[id] = this.plan[codexId];
+      this.submitted = (upgrades.find(s => s.codexId === this.selected) ?? upgrades[upgrades.length - 1]!).codexId;
+      this.pending = this.learn(ranks);
+      this.select(this.submitted, this.pending ? "กำลังบันทึก…" : "ยังไม่ได้ส่งคำขออัปสกิล");
     };
   }
 
@@ -288,7 +246,7 @@ export class ArcherSkillBoard {
 
   private change(delta: 1 | -1) {
     const id = this.selected;
-    if (this.pending || (!this.preview && (!isLive(id) || (delta < 0 && this.plan[id] <= this.accepted[id])))) return;
+    if (this.pending || !isLive(id) || (delta < 0 && this.plan[id] <= this.accepted[id])) return;
     if (planBlock(this.plan, id, delta, this.budget)) return;
     this.plan = { ...this.plan, [id]: this.plan[id] + delta };
     this.select(id);
@@ -296,13 +254,13 @@ export class ArcherSkillBoard {
 
   show() {
     this.frame.hidden = false;
-    if (!this.preview && !this.pending) this.loadLive();
+    if (!this.pending) this.loadLive();
     this.select(this.selected);
   }
 
   read(open: boolean, fit: { x: number; y: number; scale: number }) {
     return {
-      open, fit: { ...fit }, frame: boxOf(this.frame), selected: this.selected, planningOnly: this.preview,
+      open, fit: { ...fit }, frame: boxOf(this.frame), selected: this.selected,
       points: this.budget - spent(this.plan), plan: { ...this.plan },
       nodes: Array.from(this.nodes, ([id, {btn}]) => ({
         id, rank: this.plan[id], state: btn.dataset.state, box: boxOf(btn),
@@ -313,31 +271,15 @@ export class ArcherSkillBoard {
   }
 
   private render() {
-    const {ui, plan, selected, budget} = this;
-    const live = !this.preview;
-    const base = live ? this.accepted : initialPlan();
+    const {ui, plan, selected} = this;
+    const base = this.accepted;
     const used = spent(plan) - spent(base);
     const paid = ARCHER_IDS.filter(id => plan[id] > base[id]);
-    this.mode.textContent = live ? "ลองผัง" : "กลับเกม";
-    this.mode.disabled = this.pending;
-    ui.note.hidden = live;
-    this.liveNote.hidden = !live;
-    ui.points.textContent = live ? TH.skills.points(this.points - used) : `แต้มทดลองคงเหลือ ${budget - used}`;
-    // (G4.8) ผังจริง: ปุ่มนี้คือรีเซ็ตแต้ม (จำนวนสกิลและแต้มในแผนอยู่ที่ปุ่มยืนยัน) · ลองผัง: เปิดแผนทดลอง
-    if (live && this.resetPoints) this.resetPoints.render();
-    else {
-      this.resetPoints?.render();
-      ui.summary.textContent = `แผนทดลอง · ${paid.length} สกิล · ${used} แต้ม  ▾`;
-    }
-    ui.confirm.disabled = ARCHER_IDS.every(id => plan[id] === this.accepted[id]);
-    ui.confirm.textContent = ui.confirm.disabled && used ? "ยืนยันแผนทดลองแล้ว" : "ยืนยันแผนทดลอง";
-    ui.reset.disabled = !used && !spent(this.accepted);
-    if (live) {
-      ui.confirm.disabled = ui.reset.disabled = !used || this.pending;
-      ui.confirm.textContent = this.pending ? "กำลังบันทึก…" : used ? `ยืนยันอัปสกิล · ${paid.length} สกิล · ${used} แต้ม` : "ยืนยันอัปสกิล";
-    }
-    this.budgetSelect.value = String(budget);
-    for (const opt of this.budgetSelect.options) opt.disabled = Number(opt.value) < used;
+    ui.points.textContent = TH.skills.points(this.points - used);
+    // (G4.8) ปุ่มนี้คือรีเซ็ตแต้ม (จำนวนสกิลและแต้มในแผนอยู่ที่ปุ่มยืนยัน)
+    this.resetPoints?.render();
+    ui.confirm.disabled = ui.reset.disabled = !used || this.pending;
+    ui.confirm.textContent = this.pending ? "กำลังบันทึก…" : used ? `ยืนยันอัปสกิล · ${paid.length} สกิล · ${used} แต้ม` : "ยืนยันอัปสกิล";
     ui.changes.replaceChildren();
     if (!used) el("span", "skw-placeholder", ui.changes).textContent = "เลือกสกิลจากผังแล้วกดวางแต้ม";
     for (const id of paid) {
@@ -354,7 +296,7 @@ export class ArcherSkillBoard {
     const sources = new Set(requirements(selected, plan).flatMap(r => r.candidates));
     for (const [id, {btn, lv}] of this.nodes) {
       const rank = plan[id];
-      const ready = (!live || isLive(id)) && available(plan, id);
+      const ready = isLive(id) && available(plan, id);
       const added = rank > this.accepted[id];
       btn.dataset.state = rank ? "learned" : ready ? "ready" : "locked";
       btn.classList.toggle("selected", id === selected);
@@ -405,8 +347,8 @@ export class ArcherSkillBoard {
     const skill = ARCHER_SKILLS[id];
     const rank = plan[id];
     const needs = requirements(id, plan);
-    const closed = !this.preview && !isLive(id);
-    const addBlock = closed ? "ดูได้ในโหมดลองผัง" : planBlock(plan, id, 1, budget).replace("แต้มทดลองหมด",this.preview ? "แต้มทดลองหมด" : "แต้มสกิลหมด");
+    const closed = !isLive(id);
+    const addBlock = closed ? "ยังไม่เปิดให้เรียน" : planBlock(plan, id, 1, budget).replace("แต้มทดลองหมด", "แต้มสกิลหมด");
     const minusBlock = planBlock(plan, id, -1, budget);
     const passive = skill.kind === "ติดตัว";
     dt.ico.replaceChildren();
@@ -495,10 +437,7 @@ export class ArcherSkillBoard {
       check.textContent = need.met ? "✓" : "";
       check.setAttribute("aria-label", need.met ? "ครบแล้ว" : "ยังไม่ครบ");
     }
-    dt.status.textContent = this.feedback || (minusBlock && rank > start(id) ? minusBlock :
-      archerElement(id) === "shared" ? "ใช้ได้ทุกธาตุ · เลือกไอคอนด้านบนเพื่อดูท่าต้นทาง" :
-      "ทดลองวางแต้มเท่านั้น · ไม่มีผลต่อการต่อสู้หรือเซฟ");
-    if (!this.preview) dt.status.textContent = this.feedback || (closed ? `เปิดแล้ว ${liveSkills.length} สกิล · กด ลองผัง เพื่อดูอีก ${ARCHER_IDS.length-liveSkills.length} ท่า`
+    dt.status.textContent = this.feedback || (closed ? "ยังไม่เปิดให้เรียน"
       : rank > this.accepted[id] ? "กดยืนยันเพื่อใช้แต้มของตัวละคร · เมื่อยืนยันแล้วคืนไม่ได้"
       : id === PULSE.codexId && rank ? "สะสมข้ามธาตุได้ · โดนซ้ำตัวเดิมนับครั้งเดียว"
       : id === MARK.codexId && rank ? "กดสกิลหลักค้าง · ศรปกติไม่เพิ่มจำนวนชุด"
@@ -522,7 +461,7 @@ export class ArcherSkillBoard {
     dt.btnMain.textContent = addBlock || `+ วางแต้ม Lv. ${rank + 1}`;
     dt.btnCost.textContent = addBlock ? "" : "ใช้ 1 แต้ม";
     dt.btn.disabled = this.pending || !!addBlock;
-    ui.minus.disabled = this.pending || !!minusBlock || (!this.preview && (closed || rank <= this.accepted[id]));
+    ui.minus.disabled = this.pending || !!minusBlock || closed || rank <= this.accepted[id];
     ui.minus.title = minusBlock || "คืน 1 แต้มจากสกิลนี้";
   }
 }

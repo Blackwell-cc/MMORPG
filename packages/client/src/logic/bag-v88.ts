@@ -282,74 +282,8 @@ export interface PopupPlace {
 }
 
 /** ขนาดกล่องรายละเอียดและลูกศร (หน่วยผัง · V88: 480 × 331 px) · arrow = ระยะช่องถึงกล่อง = ลูกศร V97 (สูง 12 ซ้อนกรอบ 2) */
-/**
- * (G7.115 แชมป์ 23 ธ.ค.) ปุ่มแถวล่างของกล่องรายละเอียด (ล็อก · สวมใส่ใต้ล็อกอีก 44) วางที่ y + ส่วนที่เพิ่ม · สูง 34
- * ปุ่มล่างสุดถึงขอบล่างกล่อง 34: กรอบเข้มด้านล่าง ~21 + ช่องว่าง 13 เท่าด้านบน (เนื้อกระดาษเริ่ม ~70 คำอธิบายเริ่ม 83)
- * เดิมเหลือ 24 ปุ่มสวมใส่จึงชนกรอบเข้มที่ 1366 × 768 (ภาพ run4-1366 h1-bag-hover)
- */
-export const V88_POPUP_BUTTON = { y: 234, h: 34, bottom: 34 } as const;
-export const V88_POPUP = { w: 360, h: V88_POPUP_BUTTON.y + V88_POPUP_BUTTON.h + V88_POPUP_BUTTON.bottom, arrow: 10, margin: 8, arrowPad: 28 } as const;
-
-// ---- (G7.110) ผังกล่องรายละเอียด: ความสูงมาจากแถวที่วาดจริง ----
-// เดิมจองที่ด้วยตัวเลขตายตัวแยกจากตอนวาด ของชุดเซ็ตที่ไม่มีคุณภาพได้ 34 แต่วาด 4 แถว จึงทับ "ได้จาก" · ตีบวกไม่ถูกนับ
-// ตอนนี้ detailPlan บอกว่าวาดแถวไหน (renderDetail วาดตามนี้) แล้ว detailRoom / fromRoom คิดความสูงจากรายการเดียวกัน
-// ตัวเลขตรงกับ CSS ในหน้า (gear-detail-row 29 · gear-six-rows 22 · gear-options margin 6 + padding 5 + 5 · บรรทัด 22)
-export const DETAIL_ROW_H = 29;
-export const DETAIL_ROW_H_SIX = 22;
-export const DETAIL_LINE_H = 22;
-export const DETAIL_OPTIONS_PAD = 16;
-/** ช่อง "ได้จาก" เดิมสูง 2 บรรทัด (44) · ชื่อมอนเกินนี้ขึ้น "และอีก N ชนิด" แทนกล่องเลื่อนที่มองไม่เห็น */
-export const FROM_BASE_LINES = 2;
-export const FROM_MAX_NAMES = 6;
-
-export type DetailRow = "stats" | "power" | "forge" | "set" | "set-count" | "set-2" | "set-3";
-export interface DetailPlan {
-  rows: DetailRow[];
-  /** ชุดใบเมเปิลและหินชนวนมี 6 แถว ใช้แถวเตี้ย (gear-six-rows) */
-  six: boolean;
-  options: number;
-}
-
-/** แถวใต้คำอธิบายตามลำดับที่แผงวาด: ค่าสเตตัส (มีคุณภาพ) · พลังต่อสู้ · ตีบวก · เซ็ต · ออปชันสุ่ม */
-export function detailPlan(itemTypeId: string, quality?: { options: readonly unknown[] }, forgeLevel?: number): DetailPlan {
-  const rows: DetailRow[] = [];
-  if (quality) rows.push("stats");
-  if (gearBonusOf(itemTypeId)) rows.push("power");
-  if (forgeBonusLine(itemTypeId, forgeLevel)) rows.push("forge");
-  const family = SET_BY_ID[itemTypeId];
-  const six = family === "maple" || family === "slate";
-  if (family) rows.push("set", ...(six ? (["set-count"] as const) : []), "set-2", "set-3");
-  return { rows, six, options: quality?.options.length ?? 0 };
-}
-
-/** ที่เพิ่มใต้คำอธิบาย (หน่วยผัง) ให้ครบทุกแถวของ detailPlan */
-export function detailRoom(p: DetailPlan): number {
-  return p.rows.length * (p.six ? DETAIL_ROW_H_SIX : DETAIL_ROW_H) + (p.options ? DETAIL_OPTIONS_PAD + DETAIL_LINE_H * (1 + p.options) : 0);
-}
-
-export interface FromPlan {
-  /** บรรทัดยาว เต็มความกว้าง ตัดขึ้นบรรทัดใหม่ได้ */
-  wide: string[];
-  /** ชื่อมอนที่แสดง สองคอลัมน์ */
-  names: string[];
-  /** มอนที่ไม่ได้แสดง (ขึ้น "และอีก N ชนิด") */
-  more: number;
-  /** จำนวนบรรทัดที่จอง (บรรทัดยาวนับ 1 · ตัดบรรทัดจริงวัดเพิ่มตอนวาด) */
-  lines: number;
-}
-
-export function fromPlan(parts: { lines: readonly string[]; monsters: readonly string[] }): FromPlan {
-  const cut = parts.monsters.length > FROM_MAX_NAMES;
-  const names = cut ? parts.monsters.slice(0, FROM_MAX_NAMES - 2) : [...parts.monsters];
-  const more = parts.monsters.length - names.length;
-  const lines = Math.max(1, parts.lines.length + Math.ceil(names.length / 2) + (more ? 1 : 0));
-  return { wide: [...parts.lines], names, more, lines };
-}
-
-/** ที่เพิ่มของช่อง "ได้จาก" เกิน 2 บรรทัดเดิม (หน่วยผัง) */
-export function fromRoom(p: FromPlan): number {
-  return Math.max(0, p.lines - FROM_BASE_LINES) * DETAIL_LINE_H;
-}
+/** (G7.126) ความสูงวัดจากเนื้อหาที่วาดจริง (ui/bag-v88.ts fitDetail) ที่นี่มีแค่ความกว้างและระยะลูกศร */
+export const V88_POPUP = { w: 360, arrow: 10, margin: 8, arrowPad: 28 } as const;
 
 /**
  * วางกล่องรายละเอียดชี้ที่ช่อง: ใต้ช่องถ้าพอ (แถวบน) ไม่พอ = เหนือช่อง (แถวล่าง)

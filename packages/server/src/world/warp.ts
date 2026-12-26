@@ -4,6 +4,8 @@
 import { parseWarp, WARP_COST, type WarpResult } from "@upclass/shared/data/warp.ts";
 import type { TransferEvent } from "@upclass/shared/protocol.ts";
 import { getServices } from "../services.ts";
+import { roomForMap } from "@upclass/shared/data/world.ts";
+import { visitedMaps } from "./world-services.ts";
 import type { LinkWatcher } from "./links.ts";
 
 export interface WarpOutcome {
@@ -20,6 +22,12 @@ export async function performWarp(input: { raw: unknown; playerId: string; alive
   const charge = getServices().warp;
   if (!charge) return fail("unavailable");
   if (msg.toMapId === input.exits.mapId) return fail("same-map");
+  // (G9.107 เจ้าของสั่ง 27 ธ.ค.) ต้องเคยเดินไปเองก่อน · ตรวจก่อนดูว่ารอตั๋วอยู่ไหม (มีการรออ่านไฟล์ตรงนี้)
+  if (roomForMap(msg.toMapId)) try {
+    if (!(await visitedMaps(input.playerId)).has(msg.toMapId)) return fail("not-visited");
+  } catch {
+    return fail("unavailable");
+  }
   if (input.exits.isFrozen(input.playerId, input.now)) return fail("busy");
   const transfer = input.exits.warp(input.playerId, msg.toMapId, input.now);
   if (!transfer) return fail("bad-map");

@@ -5,8 +5,7 @@
 //   วางข้างของ (ขวาก่อน ไม่พอ = ซ้าย) ไม่ทับของใต้เมาส์
 import { HoverGate, tipScale } from "../logic/hover-gate.ts";
 import { itemCardData, type ItemCardContext, type ItemCardLine } from "../logic/item-card.ts";
-import { TH } from "../logic/text-th.ts";
-import { formatCount } from "../art/hud/hud-math.ts";
+import { itemCardBody } from "./item-card-view.ts";
 import { itemIcon } from "./item-icon.ts";
 
 export function bindHover(node: HTMLElement, show: () => void, hide: () => void, delayMs?: number | (() => number)): HoverGate {
@@ -37,22 +36,12 @@ function ensureStyle(): void {
   const s = document.createElement("style");
   s.id = STYLE_ID;
   s.textContent = `
-.itip{position:fixed;left:0;top:0;z-index:70;width:330px;box-sizing:border-box;pointer-events:none;transform-origin:0 0;padding:12px 16px 12px;border:3px solid #69432a;box-shadow:0 0 0 2px #efc278,0 6px 14px #2f180b55;border-radius:12px;background:#fff5dc;color:#55331e;font:500 15px/1.45 Prompt,Tahoma,sans-serif}
+.itip{position:fixed;left:0;top:0;z-index:70;width:344px;box-sizing:border-box;pointer-events:none;transform-origin:0 0;padding:12px 16px 12px;border:3px solid #69432a;box-shadow:0 0 0 2px #efc278,0 6px 14px #2f180b55;border-radius:12px;background:#fff5dc;color:#55331e;font:500 15px/1.45 Prompt,Tahoma,sans-serif}
 .itip[hidden]{display:none}
 .itip-top{display:flex;gap:10px;align-items:center;margin-bottom:6px}
 .itip-ico{flex:none;width:52px;height:52px;display:grid;place-items:center;border:2px solid #b98750;border-radius:9px;background:#fffae8}
 .itip-top b{display:block;font-size:18px;line-height:1.3;color:#3f2a19}
 .itip-top small{display:block;font-size:14px;color:#8a6a45}
-.itip-lore{margin:0 0 6px;font-size:14.5px;color:#55331e}
-.itip-row{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #e3c99a;padding:3px 0;color:#765130}
-.itip-row b{color:#105446;white-space:pre;text-align:right}
-.itip-opts{display:grid;margin:4px 0;padding:4px 10px;border-radius:7px;background:#e1eff5;color:#164d78;border-left:4px solid #2e82b5}
-.itip-opts b{color:#125888}
-.itip-from{border-top:1px solid #e3c99a;padding-top:4px;margin-top:2px}
-.itip-from>span{color:#8a6a45;font-weight:600;margin-right:6px}
-.itip-src{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:6px}
-.itip-src .wide{grid-column:1/-1}
-.itip-sell{border-top:1px solid #e3c99a;padding-top:4px;margin-top:4px;color:#765130}
 .itip-hint{margin-top:4px;color:#15584b;font-weight:600}
 `;
   document.head.append(s);
@@ -101,26 +90,7 @@ export class ItemTip {
     add(cap, "b", "", card.name);
     const sub = add(cap, "small", "", card.sub);
     if (card.subColor) sub.style.color = card.subColor;
-    add(root, "p", "itip-lore", card.lore);
-    for (const [name, value] of card.rows) {
-      const r = add(root, "div", "itip-row", name);
-      add(r, "b", "", value);
-    }
-    if (card.options.length) {
-      const o = add(root, "div", "itip-opts");
-      add(o, "b", "", "ออปชันสุ่ม");
-      for (const t of card.options) add(o, "span", "", t);
-    }
-    const from = add(root, "div", "itip-from");
-    add(from, "span", "", TH.v88.from);
-    if (!card.from.all.length) add(from, "em", "", TH.v88.noSource).style.fontStyle = "normal";
-    else {
-      const list = add(from, "div", "itip-src");
-      for (const t of card.from.wide) add(list, "span", "wide", t);
-      for (const t of card.from.names) add(list, "span", "", t);
-      if (card.from.more) add(list, "span", "wide", TH.v88.fromMore(card.from.more));
-    }
-    add(root, "div", "itip-sell", `${TH.v88.sell} · ${card.sellPrice === undefined ? TH.v88.sellNo : TH.v88.sellEach(formatCount(card.sellPrice))}`);
+    root.append(itemCardBody(card));
     if (hint) add(root, "div", "itip-hint", hint);
     this.anchor = anchor;
     this.where = where;

@@ -1,9 +1,10 @@
 // ทางเรียกแมพล่าสุดและภารกิจจากห้องแมพ · เจ้าของไฟล์: ลูกทีม ข (เพิ่ม 12 ธันวาคม 2026)
 
-import { S2C, type QuestEvent, type WorldStore } from "@upclass/shared";
+import { S2C, type MapsSeenEvent, type QuestEvent, type WorldStore } from "@upclass/shared";
 import { FIRST_STEPS_QUEST, QUESTS } from "@upclass/shared/data/quests.ts";
 import { CLASS_PATH_MESSAGE, CLASS_PATH_QUEST_ID, CLASS_PATH_TALK_EVENT, type ClassPathView } from "@upclass/shared/data/class-path-quest.ts";
 import { getServices } from "../services.ts";
+import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { createMemoryWorldStore } from "./memory-world-store.ts";
 
 /** ตัวในหน่วยความจำแยกตามชุดบริการ (เปลี่ยนชุดบริการ = เริ่มใหม่ ไม่มีแมพล่าสุดค้างข้ามเทสต์) */
@@ -43,6 +44,25 @@ export async function recordArrival(playerId: string, mapId: string, spot?: { x:
     await worldStore().setLastMap(playerId, mapId, spot);
   } catch (err) {
     console.error(`[world] จดแมพล่าสุดของ ${playerId} ไม่สำเร็จ`, err);
+  }
+}
+
+/** (G9.107) แมพที่ผู้เล่นเคยไป · เมืองนับว่าเคยไปเสมอ */
+export async function visitedMaps(playerId: string): Promise<Set<string>> {
+  return new Set([TOWN_MAP_ID, ...(await worldStore().visitedMaps(playerId))]);
+}
+
+/**
+ * (G9.107) บอกเครื่องผู้เล่นว่าเคยไปแมพไหนแล้ว ตอนเข้าห้องและต่อใหม่ · เรียกก่อนจดแมพล่าสุด จึงรู้ว่ามาครั้งแรก
+ * อ่านไม่สำเร็จ = บันทึก log ไม่ส่ง (ไม่ขวางการเข้าห้อง) วาร์ปยังตรวจซ้ำที่ห้องเสมอ
+ */
+export async function sendVisitedMaps(client: { send(type: string, payload: unknown): void }, playerId: string, mapId: string): Promise<void> {
+  try {
+    const seen = await visitedMaps(playerId);
+    const opened = seen.has(mapId) ? undefined : mapId;
+    client.send(S2C.mapsSeen, { maps: [...seen.add(mapId)], ...(opened ? { opened } : {}) } satisfies MapsSeenEvent);
+  } catch (err) {
+    console.error(`[world] อ่านแมพที่เคยไปของ ${playerId} ไม่สำเร็จ`, err);
   }
 }
 

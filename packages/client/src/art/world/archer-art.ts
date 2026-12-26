@@ -275,7 +275,8 @@ export class ArcherArt {
     const id = shotKey(action, hitIndex);
     const b = this.shots.get(id);
     if (!b) return;
-    const t = monsters.get(b.targetId);
+    // (G3.14) โดนตัวไหน ลูกจบที่ตัวนั้น (ยิงลม หรือมีตัวขวางหน้าเป้า)
+    const t = monsters.get(targetId || b.targetId);
     if (hitIndex === 1 || hitIndex === 2) {
       this.shots.delete(id);
       return;

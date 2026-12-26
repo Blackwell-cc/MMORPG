@@ -121,6 +121,7 @@ test("monster-per-room table mirrors the server: the field room spawns SLIME_LEA
 });
 
 test("popup points at the slot: below for the first row, above for the last row, arrow centred on the slot", () => {
+  const SIZE = { w: V88_POPUP.w, h: 285 };
   const view = { x: 0, y: 0, w: 1440, h: 810 };
   const [bx, by, bw] = V88_PANELS.bag;
   const within = { x: bx + 14, w: bw - 28 };
@@ -128,7 +129,7 @@ test("popup points at the slot: below for the first row, above for the last row,
   const slotAt = (row: number, col: number) => ({ x: bx + 181 + 4 + col * pitch, y: by + 251 + 4 + row * pitch, w: V88_GRID.slot, h: V88_GRID.slot });
   for (let col = 0; col < V88_GRID.cols; col++) {
     const s = slotAt(0, col);
-    const p = placePopup(s, V88_POPUP, view, V88_POPUP, within);
+    const p = placePopup(s, SIZE, view, V88_POPUP, within);
     assert.equal(p.side, "below", `row 1 col ${col + 1}`);
     assert.equal(p.y, s.y + s.h + V88_POPUP.arrow);
     assert.ok(Math.abs(p.x + p.arrowX - (s.x + s.w / 2)) < 0.01, "arrow tip at slot centre");
@@ -136,16 +137,16 @@ test("popup points at the slot: below for the first row, above for the last row,
     assert.ok(p.arrowX >= V88_POPUP.arrowPad && p.arrowX <= V88_POPUP.w - V88_POPUP.arrowPad);
 
     const l = slotAt(V88_GRID.rows - 1, col);
-    const q = placePopup(l, V88_POPUP, view, V88_POPUP, within);
+    const q = placePopup(l, SIZE, view, V88_POPUP, within);
     assert.equal(q.side, "above", `row 6 col ${col + 1}`);
-    assert.equal(q.y + V88_POPUP.h + V88_POPUP.arrow, l.y, "popup bottom + arrow = slot top");
+    assert.equal(q.y + SIZE.h + V88_POPUP.arrow, l.y, "popup bottom + arrow = slot top");
     assert.ok(Math.abs(q.x + q.arrowX - (l.x + l.w / 2)) < 0.01);
   }
   // จอเตี้ย: ไม่พอทั้งบนและล่าง ใช้ด้านล่าง (ยังชี้ช่อง)
-  const tiny = placePopup({ x: 100, y: 50, w: 68, h: 68 }, V88_POPUP, { x: 0, y: 0, w: 1440, h: 200 });
+  const tiny = placePopup({ x: 100, y: 50, w: 68, h: 68 }, SIZE, { x: 0, y: 0, w: 1440, h: 200 });
   assert.equal(tiny.side, "below");
   // หน้าต่างแคบกว่ากล่อง: ใช้ขอบจอแทน
-  const narrow = placePopup({ x: 1400, y: 100, w: 30, h: 30 }, V88_POPUP, view, V88_POPUP, { x: 1380, w: 50 });
+  const narrow = placePopup({ x: 1400, y: 100, w: 30, h: 30 }, SIZE, view, V88_POPUP, { x: 1380, w: 50 });
   assert.equal(narrow.x, 1440 - V88_POPUP.margin - V88_POPUP.w);
   assert.equal(narrow.arrowX, V88_POPUP.w - V88_POPUP.arrowPad, "arrow clamped near the edge");
 });

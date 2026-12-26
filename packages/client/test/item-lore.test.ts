@@ -12,7 +12,7 @@ import { itemOrigins } from "@upclass/shared/data/item-origins.ts";
 import { ITEM, ITEM_TYPES, STARTER_ARMS } from "@upclass/shared/data/items.ts";
 import { WORN_ICON, wornIconUrls } from "../src/art/ui/item-art.ts";
 import { v97EmptySlotUrls } from "../src/art/ui/v97-art.ts";
-import { V88_POPUP, V88_POPUP_BUTTON, itemSources } from "../src/logic/bag-v88.ts";
+import { itemSources } from "../src/logic/bag-v88.ts";
 import { itemCardData } from "../src/logic/item-card.ts";
 import { dropLore, dropPoolOf, itemLore, secondsText } from "../src/logic/item-lore.ts";
 import { IDLE_FALLBACK_MS, IDLE_TIMEOUT_MS, whenIdle, type IdleHost } from "../src/logic/idle.ts";
@@ -81,16 +81,11 @@ test("G7.115 คำแนะนำใต้ตัวละคร: บอกด�
   assert.match(src("ui/bag-v88.ts"), /\.v88-tip\{display:flex[^\n]*white-space:nowrap\}/);
 });
 
-test("G7.115 กล่องรายละเอียด: ปุ่มล่างสุดเว้นถึงขอบล่างเท่าด้านบน (ไม่ชนกรอบเข้ม)", () => {
-  const { y, h, bottom } = V88_POPUP_BUTTON;
-  assert.equal(V88_POPUP.h, y + h + bottom);
-  // กรอบเข้มล่าง ~21 + ช่องว่าง 13 เท่าด้านบน (เนื้อกระดาษเริ่ม ~70 คำอธิบายเริ่ม 83) · เดิม 24 ชนกรอบ
-  assert.ok(bottom >= 21 + 13, `${bottom}`);
-  const ui = src("ui/bag-v88.ts");
-  assert.match(ui, /const by = V88_POPUP_BUTTON\.y \+ extra, bh = V88_POPUP_BUTTON\.h;/);
-  assert.match(ui, /place\(pu\.lockBtn, 22, by, 160, bh\);/);
-  assert.match(ui, /place\(pu\.equipBtn, 22, by \+ POPUP_EQUIP_EXTRA, 160, bh\);/);
-  assert.match(ui, /const h = V88_POPUP\.h \+ extra \+ \(equipment \? POPUP_EQUIP_EXTRA : 0\);/);
+test("G7.115 กล่องรายละเอียด: เนื้อและปุ่มเว้นขอบล่างพอไม่ชนกรอบเข้ม (~21) และไม่ทับหัวกล่อง", () => {
+  const pad = /\.v88-pop-body\{[^}]*padding:(\d+)px (\d+)px (\d+)px\}/.exec(src("ui/bag-v88.ts"));
+  assert.ok(pad);
+  assert.ok(Number(pad[1]) >= 72, "ใต้ไอคอนและชื่อ");
+  assert.ok(Number(pad[3]) >= 21 + 13, "เหนือกรอบเข้มล่าง");
 });
 
 test("G7.115 ภาพหน้าตัวละครโหลดตั้งแต่เข้าเกม: ช่องว่าง 7 ช่อง + ไอคอนของที่สวม (ดาวน์โหลดเพิ่มน้อย)", () => {
