@@ -499,9 +499,9 @@ export class ArtHud implements HudView {
         this.mageSkillAtlases.set(sprite.src,atlas);
       }
       if(atlas.complete && atlas.naturalWidth) {
-        const w=atlas.naturalWidth/3, h=atlas.naturalHeight/sprite.rows;
+        const w=atlas.naturalWidth/sprite.columns, h=atlas.naturalHeight/sprite.rows;
         const source=atlas;
-        P.clip(x+2,y+2,64,64,11,()=>c.drawImage(source,sprite.cell%3*w,Math.floor(sprite.cell/3)*h,w,h,x+2,y+2,64,64));
+        P.clip(x+2,y+2,64,64,11,()=>c.drawImage(source,sprite.cell%sprite.columns*w,Math.floor(sprite.cell/sprite.columns)*h,w,h,x+2,y+2,64,64));
         return;
       }
     }

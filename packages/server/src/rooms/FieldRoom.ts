@@ -127,7 +127,7 @@ import { aimMark, contactMark, missMark, resetMark, type MarkAttempt, type MarkF
 import { PULSE, PULSE_MOVES, PULSE_MP, MARK, ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, ARCHER_SEED, SEED_POD, seedPercent, BURST, burstDurationMs, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, archerRangeFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
-import { FIRE_BALL, FLAME_PILLAR, PILLAR_BURN_BONUS, trialMageAttack, trialMageCooldownId, trialMageTargets, type TrialMageAttack } from "@upclass/shared/data/mage-541.ts";
+import { ICE_LANCE, FROST_NOVA, CHAIN_LIGHTNING, CHAIN_LIMIT, CHAIN_INTERVAL, THUNDER_SPEAR, FIRE_BALL, FLAME_PILLAR, PILLAR_BURN_BONUS, trialMageAttack, trialMageCooldownId, trialMageTargets, type TrialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import { playtestIdentity, airShot, canCast, canShootAir, releaseAir, releaseArrow, releaseBolt, advanceBolt, type MageFlight } from "./mage.ts";
 import { DashMotor } from "./dash.ts";
 import { streamRuleFor, MonsterBrain, layoutSpawns, moveBodyNoSink, type MonsterHost, type PendingAttack } from "./monsters.ts";
@@ -263,7 +263,8 @@ interface PendingHit {
   air?: boolean;
   mage?: MageFlight;
   volleyRank?: number;
-  mage541?: { attack: TrialMageAttack; origin: Point; focus: Point; targetSpawn: number; pillar?: {center?:Point}; dot?: boolean };
+  mage541?: { attack: TrialMageAttack; origin: Point; focus: Point; targetSpawn: number; pillar?: {center?:Point};
+    line?: {origin?:Point; focus?:Point}; jumped?:Set<string>; dot?: boolean };
   windRank?: number;
   thornRank?: number;
   thornOrigin?: Point & {combo:boolean};
@@ -855,7 +856,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private cancelWindup(rt: PlayerRuntime) {
     const cancelled = new Set<CastProgress>();
     this.pendingHits = this.pendingHits.filter(h => {
-      if (h.sessionId !== rt.sessionId || h.mage?.shot || h.mage541?.pillar?.center) return true;
+      if (h.sessionId !== rt.sessionId || h.mage?.shot || h.mage541?.pillar?.center || h.mage541?.line?.origin || h.mage541?.jumped) return true;
       if (h.cast.hunt) cancelled.add(h.cast);
       return false;
     });
@@ -920,7 +921,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (rangedTrial(rt.state)) {
       if (msg.kind !== "basic" && !experimental && !(rt.state.archerTrial && msg.skillId && ARCHER_SKILL_BOOK.get(msg.skillId)?.kind === "active")) return this.reject(client, msg.requestId, "unknown-skill");
       // (G2.17 แชมป์ 26 ธ.ค. 2026) คลิกพื้นว่าง: ยิงปกติแบบไม่มีเป้า = ยิงลมไปทางเมาส์ ไม่มีดาเมจ · มีเป้าแต่ยิงไม่ได้ = ปฏิเสธเหมือนเดิม
-      if (!experimental?.support && !(airShot(msg) ? canShootAir(rt.state, this.now) : canCast(rt.state, this.monsterBrains.get(msg.targetId!), this.cfg.sight, this.now)))
+      if (!experimental?.support && !(airShot(msg) || experimental?.move.targeting==="self" ? canShootAir(rt.state, this.now) : canCast(rt.state, this.monsterBrains.get(msg.targetId!), this.cfg.sight, this.now)))
         return this.reject(client, msg.requestId, "mage-no-target");
     }
     if (!rangedTrial(rt.state) && msg.kind === "skill" && !WARRIOR_SKILLS[msg.skillId ?? WARRIOR_SKILL1.moveId])
@@ -1187,7 +1188,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const target = msg.targetId ? this.monsterBrains.get(msg.targetId) : undefined;
     const air = rangedTrial(rt.state) && airShot(msg);
     if (rangedTrial(rt.state) && (this.exits.isFrozen(rt.playerId, this.now) || (!experimental?.support &&
-        !(air ? canShootAir(rt.state, this.now) : canCast(rt.state, target, this.cfg.sight, this.now))))) {
+        !(air || experimental?.move.targeting==="self" ? canShootAir(rt.state, this.now) : canCast(rt.state, target, this.cfg.sight, this.now))))) {
       const client = this.clients.getById(rt.sessionId);
       if (client) this.reject(client, msg.requestId, "mage-no-target");
       return;
@@ -1224,16 +1225,18 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
     if (rangedTrial(p)) {
       if (experimental) event.mageRank=experimental.rank;
-      if (experimental?.support) {
+      if (experimental?.move.targeting==="self") {
         const {move}=experimental;
-        rt.skillReadyAt.set(move.moveId,startAt+move.cooldownMs);
+        const buffs=this.mageBuffs.get(rt);
+        const haste=experimental.support ? 1 : (buffs && buffs.haste>startAt ? 1-buffs.hastePct : 1)*castTimeFactor(speedStats);
+        rt.skillReadyAt.set(move.moveId,startAt+move.cooldownMs*haste);
         rt.actionEndsAt=startAt+move.durationMs;
         event.moveId=move.moveId;
-        event.resolvesAt=startAt+move.beats[0]!.atMs;
+        event.resolvesAt=startAt+move.beats[0]!.atMs*haste;
         const origin={x:p.x,y:p.y};
         const cast=new CastProgress(0);
         move.beats.forEach((beat,hitIndex)=>this.pendingHits.push({
-          at:startAt+beat.atMs,sessionId:rt.sessionId,actionId,hitIndex,move,beat,angle:p.facing,cast,
+          at:startAt+beat.atMs*haste,sessionId:rt.sessionId,actionId,hitIndex,move,beat,angle:p.facing,cast,baseDamage:beat.damage,
           mage541:{attack:experimental,origin,focus:origin,targetSpawn:0},
         }));
         rt.lastAttack=startAt;
@@ -1277,10 +1280,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       if (PULSE_MOVES.has(move.moveId)) cast.pulse = startPulse(rt,this.skillRank(rt,PULSE.id));
       if (seed || thorns) cast.dewEvery = dewInterval(this.skillRank(rt,DEW.id));
       const pillar = move.moveId===FLAME_PILLAR ? {} : undefined;
+      const line = move.moveId===ICE_LANCE || move.moveId===THUNDER_SPEAR ? {} : undefined;
       move.beats.forEach((beat, hitIndex) => this.pendingHits.push({
         at: startAt + beat.atMs*haste/rate, sessionId: rt.sessionId, actionId, hitIndex, targetId: m.id,
         move, beat, angle: p.facing, cast, mage: { spawn: m.spawnSeq },
-        ...(experimental ? { mage541: { attack: experimental, pillar, origin: { x:p.x,y:p.y }, focus: { x:m.state.x,y:m.state.y }, targetSpawn:m.spawnSeq }, baseDamage:beat.damage } : {}),
+        ...(experimental ? { mage541: { attack: experimental, pillar, line, origin: { x:p.x,y:p.y }, focus: { x:m.state.x,y:m.state.y }, targetSpawn:m.spawnSeq }, baseDamage:beat.damage } : {}),
         ...(pierce ? { baseDamage: pierceDamage(rank) } : {}),
         ...(volley ? { volleyRank: rank, baseDamage: volleyDamage(rank, hitIndex) } : {}),
         thornRank: thorns ? this.skillRank(rt, THORNS.id) : undefined,
@@ -1480,10 +1484,24 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const current = lock?.alive && lock.spawnSeq === cast.targetSpawn ? lock.state : cast.focus;
     // Follow the target during windup. Once the ground erupts, sample the same area every beat.
     if (cast.pillar) cast.pillar.center ??= {x:current.x,y:current.y};
-    const focus = cast.pillar?.center ?? current;
+    const id=h.move.moveId;
+    if (id===FROST_NOVA) {
+      cast.origin={x:p.x,y:p.y};
+      cast.focus=cast.origin;
+    }
+    if (cast.line) {
+      cast.line.origin ??= {x:p.x,y:p.y};
+      cast.line.focus ??= {x:current.x,y:current.y};
+      cast.origin=cast.line.origin;
+    }
+    if (id===CHAIN_LIGHTNING && !cast.jumped) {
+      if(!lock?.alive || lock.spawnSeq!==cast.targetSpawn || !canCast(p,lock,this.cfg.sight,this.now)) return;
+      cast.origin={x:p.x,y:p.y};
+      cast.focus={x:lock.state.x,y:lock.state.y};
+    }
+    const focus = id===FROST_NOVA || id===CHAIN_LIGHTNING ? cast.focus : cast.line?.focus ?? cast.pillar?.center ?? current;
     const candidates = [...this.monsterBrains.values()].filter(m =>
       m.alive && !m.shieldedFrom(p) && lineOfSight(this.cfg.sight,cast.origin,m.state));
-    const targets = new Set(trialMageTargets(cast.attack,cast.origin,focus,candidates.map(m=>m.state)));
     const power=this.mageBuffs.get(rt);
     const boost = (m: MonsterBrain) => {
       const shock = this.mageShock.get(m);
@@ -1492,6 +1510,23 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const ignite = burn?.spawn === m.spawnSeq && burn.until > this.now ? 1+PILLAR_BURN_BONUS : 1;
       return ignite*vulnerable*(1+(power && power.power>this.now ? power.powerPct : 0)+rt.growth.mageSkillRank("mage541.mastery")*.01);
     };
+    if (id===CHAIN_LIGHTNING) {
+      const jumped=cast.jumped ?? new Set<string>();
+      const next=h.hitIndex===0 ? lock : candidates
+        .filter(m=>!jumped.has(m.id) && distance(focus,m.state)<=cast.attack.size &&
+          lineOfSight(this.cfg.sight,focus,m.state))
+        .sort((a,b)=>distance(focus,a.state)-distance(focus,b.state))[0];
+      if (!next) return;
+      jumped.add(next.id);
+      const point={x:next.state.x,y:next.state.y};
+      this.hitMonster(rt,next,h,boost(next)*.9**h.hitIndex);
+      if (jumped.size<CHAIN_LIMIT) {
+        this.pendingHits.push({...h,at:h.at+CHAIN_INTERVAL,hitIndex:h.hitIndex+1,
+          mage541:{...cast,focus:point,jumped}});
+      }
+      return;
+    }
+    const targets = new Set(trialMageTargets(cast.attack,cast.origin,focus,candidates.map(m=>m.state)));
     for (const m of candidates) {
       if (!targets.has(m.state)) continue;
       // (G3.9) เวทเป้าเดี่ยวกระจายรอบจุดโดน · เวทวง เส้น โซ่ โดนหลายตัวอยู่แล้ว ไม่กระจายเพิ่ม
@@ -1520,6 +1555,16 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         }
         break;
       case "chill": case "freeze":
+        if (h.move.moveId===ICE_LANCE || h.move.moveId===FROST_NOVA) {
+          if (status==="freeze" && !m.def.boss) {
+            m.stun(Math.max(m.state.stunUntil,this.now+1500));
+            hit.mageStatus={kind:"freeze",durationMs:1500};
+          } else {
+            m.lanceChill(this.now+3000);
+            hit.mageStatus={kind:"chill",durationMs:3000};
+          }
+          break;
+        }
         m.mageChill(this.now+1800);
         hit.mageStatus={kind:"chill",durationMs:1800};
         if(status==="freeze" && this.rng()<.35) {
@@ -1821,6 +1866,12 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const immune = m.shieldedFrom(rt.state);
     const hit: HitEvent = { actionId: h.actionId, hitIndex: h.hitIndex, targetId: m.id, targetKind: "monster", damage: 0, critical: roll.critical, hpAfter: 0, killed: false };
     if (h.mage541?.pillar?.center) hit.pillarCenter = h.mage541.pillar.center;
+    const spell=h.mage541;
+    if (spell?.line?.focus) hit.magePath={from:spell.origin,to:spell.line.focus};
+    if (spell && h.move.moveId===FROST_NOVA) hit.magePath={from:spell.origin,to:spell.origin};
+    if (spell && h.move.moveId===CHAIN_LIGHTNING) {
+      hit.magePath={from:h.hitIndex===0 ? spell.origin : spell.focus,to:{x:m.state.x,y:m.state.y}};
+    }
     if (h.cast.hunt && !group && !h.burstRank && !immune && damage > 0) {
       const arrowScale = ranged ? basicPower(ranged,ARCHER_BASIC.moveId,ARCHER_BASIC.beats[0].damage) / ARCHER_BASIC.beats[0].damage : 1;
       const hunt = contactMark(rt,h.cast,m.id,m.spawnSeq,power * arrowScale);

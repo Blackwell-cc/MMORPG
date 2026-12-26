@@ -387,11 +387,14 @@ function reject(client: Sendable, requestId: string | undefined, reason: string)
   client.send(S2C.rejected, payload);
 }
 
-// The old second fire spell accepted four points. Credit the extra point on read and on next allocation.
+// Return surplus points on old four-rank spells, without writing on login.
 export function mageLearned(learned: Readonly<Record<string,number>>) {
-  const id="mage541.fire.2";
-  const cap=MAGE_SKILL_BOOK.get(id)!.maxRank;
-  return (learned[id] ?? 0)>cap ? {...learned,[id]:cap} : learned;
+  let current=learned;
+  for (const id of ["mage541.fire.2","mage541.ice.2","mage541.lightning.2"]) {
+    const cap=MAGE_SKILL_BOOK.get(id)!.maxRank;
+    if ((current[id] ?? 0)>cap) current={...current,[id]:cap};
+  }
+  return current;
 }
 
 // Retired experimental ranks must not consume points. No write on login or on a rejected request.

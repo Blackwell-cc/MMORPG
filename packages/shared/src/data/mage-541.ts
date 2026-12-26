@@ -10,6 +10,21 @@ export const PILLAR_BURN_BONUS = 0.15;
 export function pillarPercent(rank:number) {
   return 75 + 10 * (Math.min(3, Math.max(1,rank)) - 1);
 }
+export const ICE_LANCE = "mage541.ice.1";
+export const FROST_NOVA = "mage541.ice.2";
+export const CHAIN_LIGHTNING = "mage541.lightning.1";
+export const THUNDER_SPEAR = "mage541.lightning.2";
+export const CHAIN_LIMIT = 5;
+export const CHAIN_INTERVAL = 90;
+
+const elements = new Map([
+  [ICE_LANCE, {name:"Ice Lance", cast:600, cooldown:1800, mp:11, size:38, power:[100,110,120,130,140]}],
+  [FROST_NOVA, {name:"Frost Nova", cast:300, cooldown:5000, mp:18, size:184, power:[145,165,185]}],
+  [CHAIN_LIGHTNING, {name:"Chain Lightning", cast:400, cooldown:1500, mp:10, size:162, power:[90,100,110,120,130]}],
+  [THUNDER_SPEAR, {name:"Thunder Spear", cast:600, cooldown:3500, mp:17, size:47, power:[135,155,175]}],
+]);
+export function elementSpell(id:string) { return elements.get(id); }
+
 type Shape = "disk" | "line" | "chain" | "single";
 export interface TrialMageAttack {
   move: MoveDef;
@@ -22,6 +37,21 @@ export interface TrialMageAttack {
 }
 
 export function trialMageAttack(id: string | undefined, learned?: number): TrialMageAttack | undefined {
+  const spell=id && elementSpell(id);
+  if (id && spell) {
+    const rank=Math.min(spell.power.length,Math.max(1,learned ?? 1));
+    const nova=id===FROST_NOVA;
+    const damage=spell.power[rank-1]!/10;
+    const beats=[{atMs:spell.cast,damage,reach:MAGE_RANGE,push:0,hitStopMs:0,lunge:0}];
+    if (id===THUNDER_SPEAR) beats.push({...beats[0]!, atMs:spell.cast+340,damage:4+rank*2/3});
+    return {
+      rank, mp:spell.mp, size:spell.size,
+      shape:nova ? "disk" : id===CHAIN_LIGHTNING ? "chain" : "line",
+      status:nova ? "freeze" : id===ICE_LANCE && rank===5 ? "chill" : undefined,
+      move:{...MAGE_BASIC,moveId:id,name:spell.name,targeting:nova?"self":"lock",
+        durationMs:spell.cast+300,cooldownMs:spell.cooldown,beats},
+    };
+  }
   if (id === FLAME_PILLAR) {
     const rank = Math.min(3, Math.max(1,learned ?? 1));
     // As with other Mage moves, ten base power corresponds to 100% of MATK.
@@ -91,7 +121,8 @@ export function trialMageTargets<T extends Point>(spell:TrialMageAttack,origin:P
       const remaining=new Set(candidates);
       const chain:T[]=[];
       let previous=focus;
-      for(let i=0;i<3;i++){
+      const limit=spell.move.moveId===CHAIN_LIGHTNING ? CHAIN_LIMIT : 3;
+      for(let i=0;i<limit;i++){
         const next=[...remaining].filter(item=>d(item,previous)<=spell.size).sort((a,b)=>d(a,previous)-d(b,previous))[0];
         if(!next) break;
         chain.push(next);
