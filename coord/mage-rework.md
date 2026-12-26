@@ -161,7 +161,7 @@ G5.101 ต่อ G5.23 · เพิ่ม mage-elements.webp จาก ImageGen 
 - **ทดสอบ** ใช้ Vite พอร์ต 5398 และตั้ง `$env:BOARD_REVIEW="1"` ก่อนรัน `node --import tsx previews/mage-rework/field.mts` · [เข้าห้อง](http://127.0.0.1:5398/?mage=1&map=meadow-01&port=2686&board=1) กด K · Job 10 มี Fire Ball 5 เหลือ 18 แต้ม · ลองใน Chrome ผ่าน 19 ยังล็อก 20 เรียนได้ ร่าย Meteor Fall และเปิด Mana Flow · TypeScript ผ่านและทดสอบอัตโนมัติ 135 รายการผ่าน
 - [วางแต้ม](../previews/mage-rework/mage-class1-plan.png) · [ปลดล็อก](../previews/mage-rework/mage-class1-20.png) · [บัฟ](../previews/mage-rework/mage-class1-buff.jpg) · รอเจ้าของรับผังและสูตร G5.9 และหัวหน้าตรวจรวมก่อนออนไลน์ G17.23 ยังไม่ตรวจหลายเครื่อง
 
-## G5.104 · เอฟเฟกต์ Mage ที่เหลือ
+## G5.105 · เอฟเฟกต์ Mage ที่เหลือ
 
 27 ธ.ค. 2026 เจ้าของรับชุดก่อนหน้าถึง G5.103 แล้ว Codex · codex/mage-finisher-fx บน main 538b6891 กับงาน 815d6601 · client world/mage-*.ts, world.ts, logic/hotbar-items, class-warm, server FieldRoom, shared protocol ActionEvent.mageAffinity, tests และ previews/mage-rework · ไม่มี migration หรือไอเทมใหม่
 
