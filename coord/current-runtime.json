@@ -1,11 +1,11 @@
 {
-  "updatedAt": "2026-12-26T19:34:00.000Z",
+  "updatedAt": "2026-12-26T20:05:00.000Z",
   "canonicalBranch": "main",
-  "codeCommit": "210f873b",
-  "releasedAt": "2026-12-27T02:34:00+07:00",
-  "rollbackCommit": "4e572e54",
+  "codeCommit": "33a7502c",
+  "releasedAt": "2026-12-27T03:05:00+07:00",
+  "rollbackCommit": "210f873b",
   "saveSchema": 14,
-  "mapCount": 15,
+  "mapCount": 22,
   "details": "coord/online-version.md",
   "releaseLog": "coord/claude-response.md",
   "notes": "The play link and invite codes are not recorded here: this repository is public. Ask the owner. The online game must report this codeCommit in /health.",
@@ -69,5 +69,6 @@
       "G17.3 play from another machine",
       "G18.52–54 Node asset imports, quest-board asset provenance and legacy monster/drop tests"
     ]
-  }
+  },
+  "levelCap": 49
 }
