@@ -1,0 +1,40 @@
+{
+  "results": [
+    {
+      "map": "bell-pines-01",
+      "ok": true,
+      "monsters": 106
+    },
+    {
+      "map": "plum-ridge-01",
+      "ok": true,
+      "monsters": 99
+    },
+    {
+      "map": "sun-ruins-01",
+      "ok": true,
+      "monsters": 107
+    },
+    {
+      "map": "wildwood-01",
+      "ok": true,
+      "monsters": 108
+    },
+    {
+      "map": "wind-rise-01",
+      "ok": true,
+      "monsters": 100
+    },
+    {
+      "map": "pollen-bells-01",
+      "ok": true,
+      "monsters": 103
+    },
+    {
+      "map": "moon-mirror-01",
+      "ok": true,
+      "monsters": 102
+    }
+  ],
+  "errors": []
+}
