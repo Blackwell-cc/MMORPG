@@ -1,6 +1,6 @@
 // Paints in world pixels. Shapes are seeded by their index so they stay stable
 // across frames and clients, even when the renderer skips a frame.
-import { FIRE_BALL_I } from "@upclass/shared/data/mage-541.ts";
+import { fireBallStage } from "@upclass/shared/data/mage-541.ts";
 import { fireSeal } from "./mage-fire.ts";
 type Ctx = CanvasRenderingContext2D;
 type Point = {x:number;y:number};
@@ -152,7 +152,8 @@ function utility(c:Ctx,key:Element,p:Point,u:number,seconds:number,colors:Color,
 // As in Warrior ground strikes, the ground plane passes beneath the characters.
 export function paintMageGround(c:Ctx,id:string,origin:Point,target:Point,elapsed:number,
   impact:number,radius:number,beats:readonly number[],reduced:boolean) {
-  if(id===FIRE_BALL_I) return fireSeal(c,origin,elapsed,impact,reduced);
+  const stageFire=fireBallStage(id);
+  if(stageFire) return fireSeal(c,origin,elapsed,impact,reduced,stageFire===2);
   const [,key,stage]=id.split(".");
   if(!key || !Object.hasOwn(palette,key) || elapsed<0)return;
   const element=key as Element, colors=palette[element], after=elapsed-impact;

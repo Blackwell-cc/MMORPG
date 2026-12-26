@@ -1,5 +1,5 @@
 import { paintMageCast, paintMageGround, paintMageImpact, paintMageStatus } from "./mage-battle-fx.ts";
-import { FIRE_BALL_I, trialMageAttack } from "@upclass/shared/data/mage-541.ts";
+import { fireBallStage, trialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import { fireBlast } from "./mage-fire.ts";
 import { spellTimeOf } from "@upclass/shared/rules/attack-speed.ts";
 import type { HitEvent } from "@upclass/shared";
@@ -772,7 +772,7 @@ export class ArtWorld implements WorldRenderer {
       this.archer.launch(e, nowS()-elapsed/1000, this.monsters);
       if (this.players.get(e.actorId)?.isSelf && (e.arrowIndex ?? 0) < 3) this.cue("bow", e.arrowIndex ?? 0);
     }
-    else this.mage.launch(e, nowS()-elapsed/1000);
+    else this.mage.launch(e, nowS()-elapsed/1000,fireBallStage(this.mage541Fx.get(e.actionId)?.action.moveId)===2);
   }
   fireBurst(origin:{x:number;y:number}) {
     this.burst.ignite(toDemo(origin.x),toDemo(origin.y),nowS());
@@ -781,7 +781,7 @@ export class ArtWorld implements WorldRenderer {
   rangedImpact(actionId: string, hitIndex = 0, targetId?: string,status?:HitEvent["mageStatus"], brand?:import("./archer-fire.ts").FireContact, seed?:import("./archer-seed.ts").SeedContact, thorns?:HitEvent["thorns"]): void {
     const fx=this.mage541Fx.get(actionId);
     const target=targetId ? this.monsters.get(targetId) : undefined;
-    if (fx?.action.moveId===FIRE_BALL_I && hitIndex<100) {
+    if (fx && fireBallStage(fx.action.moveId) && hitIndex<100) {
       // The room sends one hit per victim. Anchor just one blast on the locked monster.
       const focus=(fx.action.targetId && this.monsters.get(fx.action.targetId)) || target;
       if(focus && fx.burstAt===undefined) {
@@ -1735,8 +1735,9 @@ export class ArtWorld implements WorldRenderer {
       const elapsed=(now-fx.start)*1000;
       const lifetime=Math.max(fx.beats.at(-1) ?? fx.impact,fx.impact)+(fx.spell.support ? 4400 : 1650);
       if(elapsed>=lifetime) {this.mage541Fx.delete(id);continue;}
-      if(fx.action.moveId===FIRE_BALL_I) {
-        if(fx.center && fx.burstAt!==undefined) fireBlast(ctx,fx.center,(now-fx.burstAt)*1000,fx.spell.size,rigCalm);
+      const stageFire=fireBallStage(fx.action.moveId);
+      if(stageFire) {
+        if(fx.center && fx.burstAt!==undefined) fireBlast(ctx,fx.center,(now-fx.burstAt)*1000,fx.spell.size,rigCalm,stageFire===2);
         continue;
       }
       const p=this.players.get(fx.action.actorId);

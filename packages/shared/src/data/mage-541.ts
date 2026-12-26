@@ -3,6 +3,11 @@ import type { MoveDef } from "./moves.ts";
 
 export const TRIAL_MAGE_DURATION = 1050;
 export const FIRE_BALL_I = "mage541.fire.1";
+export const FIRE_BALL_II = "mage541.fire.2";
+// III and Meteor Shower retain their own legacy area casts.
+export function fireBallStage(id?: string): 0 | 1 | 2 {
+  return id === FIRE_BALL_I ? 1 : id === FIRE_BALL_II ? 2 : 0;
+}
 export const FIRE_CAST_MS = 800;
 type Shape = "disk" | "line" | "chain" | "single";
 export interface TrialMageAttack {
@@ -38,8 +43,8 @@ export function trialMageAttack(id: string | undefined, learned?: number): Trial
     : element === "ice" ? (advanced ? advancedRank >= 5 : tier === 3) ? "freeze" : advanced || milestone ? "chill" : undefined
     : element === "lightning" && !advanced && milestone ? "shock"
     : element === "earth" ? advanced ? advancedRank >= 5 ? "stagger" : undefined : tier === 3 ? "stun" : milestone ? "stagger" : undefined : undefined;
-  // Fire Ball I's beat releases a projectile. Only its arrival deals damage.
-  const offsets = id === FIRE_BALL_I ? [FIRE_CAST_MS] :
+  // The fireball beat releases a projectile. Only its arrival deals damage.
+  const offsets = fireBallStage(id) ? [FIRE_CAST_MS] :
     advanced && (element !== "fire" || advancedRank < 10) ? [500, 850, 1200] : [500];
   const power = advanced ? element === "fire" && advancedRank === 10 ? 55 : advancedRank === 10 ? 16 : advancedRank >= 5 && element === "lightning" ? 14 : 12 : element === "lightning" && tier === 3 ? 39 : [19,23,28][tier-1]!;
   return {
