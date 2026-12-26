@@ -6,7 +6,7 @@
 
 | ทีม | แมพ | ภาพ |
 |---|---|---|
-| [ป่าและผลึก](../monster-map-proposals-low.md) | ถ้ำผลึก | [V3 เทียบกราฟิกเกมจริงและไอคอน](../crystal-cavern-review/v3/README.md) · [V2](../crystal-cavern-review/v2/field-and-loot.md) · [V1](crystal-cavern-01.png) |
+| [ป่าและผลึก](../monster-map-proposals-low.md) | ถ้ำผลึก | [V3 ภาพมอนและวัตถุดิบผ่าน · ชุด Lv.10 รอตรวจ](../crystal-cavern-review/v3/equipment/README.md) · [V2](../crystal-cavern-review/v2/field-and-loot.md) · [V1](crystal-cavern-01.png) |
 | ป่าและผลึก | ทุ่งกระดิ่งเกสร | [01–06](pollen-bells-01.png) |
 | ป่าและผลึก | เนินรวงลม | [01–06](wind-rise-01.png) |
 | ป่าและผลึก | หุบสนระฆังเก่า | [01–06](bell-pines-01.png) |
