@@ -94,7 +94,7 @@ export class GrowthSeat {
   worn = emptyGearTotals();
   fractions = new GearFractions();
 
-  private manaMasteryBonus = 0;
+
   get mageSkills(): boolean { return this.trialRanged && !this.archerTrial; }
   /** (G5.81 แชมป์ ทีม H) ตัวละครสาย Novice ที่ยังไม่เปลี่ยนอาชีพ: ใช้ผังสกิล Novice (data/novice-skills.ts) เท่านั้น */
   get noviceTree(): boolean { return this.noviceProfile && noviceClassOf(this.jobId) === "novice"; }
@@ -104,7 +104,8 @@ export class GrowthSeat {
     return this.mageSkills && process.env.UPCLASS_ENV !== "production" && process.env.UPCLASS_MAGE_TEST_POINTS === "1";
   }
   get mageBonusPoints(): number {
-    if(!this.mageSkillTesting) return 0;
+    if(!this.mageSkills) return 0;
+    if(!this.mageSkillTesting) return skillPointsEarned(this.jobLevel);
     const maxSpend=[...MAGE_SKILL_BOOK.values()].reduce((sum,skill)=>sum+skill.maxRank-skill.startRank,0);
     return Math.max(0,maxSpend-skillPointsEarned(this.jobLevel)-this.classPoints);
   }
@@ -112,7 +113,10 @@ export class GrowthSeat {
   get classPoints(): number { return classStartPoints(this.noviceTree); }
   mageSkillRank(id: string): number {
     const skill=MAGE_SKILL_BOOK.get(id);
-    return this.mageSkills && skill ? skillRankOf(this.record.skillsLearned,skill) : 0;
+    if (!this.mageSkills || !skill) return 0;
+    const ranks=this.record.skillsLearned;
+    if (skill.pointGate && skill.pointGate.ids.reduce((n,k)=>n+this.mageSkillRank(k),0)<skill.pointGate.points) return 0;
+    return skillRankOf(ranks,skill);
   }
 
   configureTrial(ranged: boolean, archer: boolean) {
@@ -224,11 +228,8 @@ export class GrowthSeat {
   }
 
   refreshNoviceMp(level: number): void {
-    const bonus=this.mageSkillRank("mage541.mana")*2;
-    if (!this.noviceProfile && bonus===this.manaMasteryBonus) return;
-    const base=this.noviceProfile ? noviceCombat(level, noviceClassOf(this.jobId), this.record.statsAdded, this.noviceGear()).maxMp : this.maxMp-this.manaMasteryBonus;
-    this.manaMasteryBonus=bonus;
-    const max=base+bonus;
+    if(!this.noviceProfile)return;
+    const max=noviceCombat(level,noviceClassOf(this.jobId),this.record.statsAdded,this.noviceGear()).maxMp;
     if (max !== this.maxMp) {
       this.maxMp = max;
       this.mp = Math.min(this.mp, max);
@@ -387,12 +388,13 @@ function reject(client: Sendable, requestId: string | undefined, reason: string)
   client.send(S2C.rejected, payload);
 }
 
-// Return surplus points on old four-rank spells, without writing on login.
+// Retired spells and prematurely learned finishers refund their points on read.
 export function mageLearned(learned: Readonly<Record<string,number>>) {
-  let current=learned;
-  for (const id of ["mage541.fire.2","mage541.ice.2","mage541.lightning.2"]) {
-    const cap=MAGE_SKILL_BOOK.get(id)!.maxRank;
-    if ((current[id] ?? 0)>cap) current={...current,[id]:cap};
+  const current:Record<string,number>={};
+  for(const skill of MAGE_SKILL_BOOK.values()){
+    const rank=Math.min(learned[skill.id]??0,skill.maxRank);
+    const gate=skill.pointGate;
+    if(rank>0 && (!gate || gate.ids.reduce((n,k)=>n+(current[k]??0),0)>=gate.points)) current[skill.id]=rank;
   }
   return current;
 }

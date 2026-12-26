@@ -256,11 +256,11 @@ test("Mage: ตัวร่าย ทุกเวทในสมุด (ไม�
   const mage = firstUseJobs({ img: fakeImages(), cls: "mage", monsterTypes: ["slime.leaf"], calm: false });
   const k = keys(mage);
   assert.ok(k.includes("mage:basic") && k.includes("mage:status"));
-  assert.ok(MAGE_WARM_SPELLS.length >= 20, `เวท ${MAGE_WARM_SPELLS.length} บท`);
-  for (const id of ["mage541.fire.1", "mage541.ice.3", "mage541.lightning.advanced", "mage541.earth.2", "mage541.spirit.3", "mage541.shield", "mage541.slow", "mage541.reveal"]) {
+  assert.ok(MAGE_WARM_SPELLS.length === 15, `เวท ${MAGE_WARM_SPELLS.length} บท`);
+  for (const id of ["mage541.fire.1", "mage541.ice.2", "mage541.lightning.advanced", "mage541.earth.2", "mage541.cooldown", "mage541.haste", "mage541.mana"]) {
     assert.ok(k.includes(`mage:${id}`), id);
   }
-  assert.ok(!k.includes("mage:mage541.mana") && !k.includes("mage:mage541.mastery"), "สกิลติดตัวไม่มีภาพ");
+  assert.ok(!k.includes("mage:mage541.fire.passive") && !k.includes("mage:mage541.ice.passive"), "สกิลติดตัวไม่มีภาพ");
   assert.ok(!k.some((x) => x.startsWith("skill:") || x.startsWith("archer:")));
   assert.equal(mage.find((j) => j.key === "mage:mage541.fire.1")!.ready?.(), true);
   assert.equal(mage.find((j) => j.key === "mage:basic")!.ready?.(), false, "ภาพชั้นของ Mage ยังไม่โหลด");

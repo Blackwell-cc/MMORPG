@@ -312,7 +312,6 @@ export function mageJobs(img: WorldImages, calm: boolean, target: () => SlimeVie
     const beats = spell.move.beats.map((b) => b.atMs);
     const impact = beats[0] ?? 500;
     const last = Math.max(beats.at(-1) ?? impact, impact);
-    const fixed = spell.support === "slow" || spell.support === "reveal";
     jobs.push(job(`mage:${spellId}`, (st) => {
       const c = st.ctx;
       const origin = { x: HERO.x, y: HERO.y };
@@ -321,8 +320,8 @@ export function mageJobs(img: WorldImages, calm: boolean, target: () => SlimeVie
       c.save();
       c.scale(1 / UNIT, 1 / UNIT);
       for (const elapsed of [120, impact - 60, impact + 90, last + 260]) {
-        paintMageGround(c, spellId, fixed ? aim : origin, aim, elapsed, impact, spell.size, beats, calm);
-        paintMageCast(c, spellId, tip, fixed ? aim : origin, aim, elapsed, impact, spell.size, beats, spell.rank, calm);
+        paintMageGround(c, spellId, origin, aim, elapsed, impact, spell.size, beats, calm);
+        paintMageCast(c, spellId, tip, origin, aim, elapsed, impact, spell.size, beats, spell.rank, calm);
       }
       if (!spell.support) for (const age of [40, 260]) paintMageImpact(c, spellId, aim, { x: HERO.x, y: HERO.y - 56 }, calm ? 180 : age, spell.size);
       c.restore();

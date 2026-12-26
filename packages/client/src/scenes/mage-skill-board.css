@@ -18,3 +18,25 @@
 .mage-requirement{display:grid;align-content:center;min-height:100%;padding:6px 10px;border-radius:7px;background:#2e3d3a;border:1px solid #54605b;color:#ffe2b3;font-size:14px}
 .mage-requirement.met{background:#1d4b41;color:#a3e4c6;border-color:#468372}
 .mage-plan-row{padding:4px 7px;border-bottom:1px solid #dcbd85}
+
+.mage-skill-frame .skw-legend,.mage-skill-frame .skw-head [hidden]{display:none}
+.mage-skill-frame .skw-node-name{font-size:15px}
+.mage-skill-frame .skw-node-row .skw-tag{font-size:12px;line-height:17px}
+.mage-skill-frame .skw-art[data-state=ready] .mage-art{filter:none}
+.mage-skill-frame .skw-art[data-state=locked] .mage-art{filter:brightness(.86) saturate(.94)}
+.mage-skill-frame .skw-art[data-state=locked]::before{width:17px;height:17px;right:-2px}
+.mage-skill-frame .mage-requirement{flex:1}
+.mage-orb{display:grid;place-items:center;border-radius:50%;border:2px solid #ffd38d;color:#fffbea;font:bold 22px/26px system-ui;box-shadow:0 0 0 1px #936035,0 2px 4px #6a421c42}
+.mage-common{font-weight:700;font-size:21px;color:#714328;line-height:40px}
+.mage-rule{background:linear-gradient(90deg,transparent,#ae814642 15%,#ae814642 85%,transparent);pointer-events:none}
+.mage-divider{height:2px!important;background:#c89e64}
+.mage-join{border:2px dashed;border-left:none;width:16px!important;border-radius:0 6px 6px 0}
+.mage-join::after,.mage-join::before{content:"";position:absolute;top:25px;border-top:2px dashed}
+.mage-join::before{left:14px;width:119px}
+.mage-join::after{left:134px;top:21px;border:6px solid transparent;border-left:8px solid currentColor}
+.mage-join.met,.mage-join.met::before{border-style:solid}
+.mage-progress{position:absolute;display:grid;place-items:center;left:35px;top:12px;width:72px;height:28px;background:#fff5dd;border:1px solid;border-radius:6px;font-size:15px;font-weight:700}
+.mage-join.met .mage-progress{background:#1c644b;color:#fff3d1}
+.mage-skill-frame .skw-detail-name{font-size:22px}
+.mage-skill-frame .mage-compare{font-size:15px;line-height:22px}
+.mage-skill-frame .mage-milestones{font-size:15px;line-height:22px}

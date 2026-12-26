@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import {test} from "node:test";
 import {C2S,S2C,FIRST_MAP,type MageBoltEvent,type LearnSkillsResult} from "@upclass/shared";
 import {emptyCollisionWorld} from "@upclass/shared/rules/collision.ts";
-import {MAGE_SKILLS} from "@upclass/shared/data/mage-skills.ts";
+import {decideLearn} from "@upclass/shared/rules/growth.ts";
+import {MAGE_BUFFS,mageBonus} from "@upclass/shared/data/mage-541.ts";
+import {MAGE_SKILL_BOOK,MAGE_ELEMENTS,MAGE_SKILLS} from "@upclass/shared/data/mage-skills.ts";
 import {trialMageAttack,trialMageTargets} from "@upclass/shared/data/mage-541.ts";
 import {mageLearned} from "../../src/growth/room-growth.ts";
 import {createServer} from "../../src/app.ts";
@@ -14,9 +16,10 @@ import {bootFreePort} from "./boot-free-port.ts";
 import {makeRoom,newRequestId,sendAndWait,until,watch} from "./helpers.ts";
 
 test("trial catalog covers all attack stages and applies line and chain geometry",()=>{
-  for (const element of ["fire","ice","lightning","earth","spirit"]) {
-    for (const stage of [1,2,3]) assert.ok(trialMageAttack(`mage541.${element}.${stage}`));
-    assert.equal(Boolean(trialMageAttack(`mage541.${element}.advanced`)),element!=="spirit");
+  for (const element of ["fire","ice","lightning","earth"]) {
+    for (const stage of [1,2]) assert.ok(trialMageAttack(`mage541.${element}.${stage}`));
+    assert.ok(trialMageAttack(`mage541.${element}.advanced`));
+    assert.equal(trialMageAttack(`mage541.${element}.passive`),undefined);
   }
   const source={x:0,y:0}, focus={x:100,y:0}, second={x:170,y:0}, third={x:240,y:0}, off={x:240,y:80};
   const candidates=[off,third,second,focus];
@@ -40,12 +43,12 @@ test("elemental cast times, max ranks and old skill points",()=>{
     [[11,1800,600],[18,5000,300],[10,1500,400],[17,3500,600]]);
   assert.deepEqual(spear.move.beats.map(b=>b.damage),[17.5,6]);
   const old={"mage541.ice.2":4,"mage541.lightning.2":4};
-  assert.deepEqual(mageLearned(old),{"mage541.ice.2":3,"mage541.lightning.2":3});
+  assert.deepEqual(mageLearned(old),old);
 });
 
-test("former Fire Ball II points above the new cap are available without writing the save",()=>{
+test("old second spell ranks are kept and retired spells are refunded without writing the save",()=>{
   const old={"mage541.fire.1":5,"mage541.fire.2":4,"mage541.fire.3":1};
-  assert.deepEqual(mageLearned(old),{...old,"mage541.fire.2":3});
+  assert.deepEqual(mageLearned(old),{"mage541.fire.1":5,"mage541.fire.2":4});
   assert.equal(old["mage541.fire.2"],4);
 });
 
@@ -56,7 +59,7 @@ test("Fire Ball unlocks burn at 5 and Flame Pillar scales all three pulses",()=>
   assert.equal(first.move.beats[0]!.atMs,800);
   assert.equal(first.status,undefined);
   assert.equal(trialMageAttack("mage541.fire.1",5)!.status,"burn");
-  for(const rank of [1,2,3]){
+  for(const rank of [1,2,3,4,5]){
     const next=trialMageAttack("mage541.fire.2",rank)!;
     assert.deepEqual(next.move.beats.map(b=>b.atMs),[900,1280,1660]);
     assert.ok(next.move.beats.every(b=>b.damage===6.5+rank));
@@ -65,7 +68,7 @@ test("Fire Ball unlocks burn at 5 and Flame Pillar scales all three pulses",()=>
     assert.equal(next.move.cooldownMs,4000);
     assert.equal(next.size,96);
   }
-  assert.equal(trialMageAttack("mage541.fire.3",1)!.size,110);
+  assert.equal(trialMageAttack("mage541.fire.3",1),undefined);
   const pack=[0,40,61,72,73].map(x=>({x,y:0}));
   assert.deepEqual(trialMageTargets(first,{x:-230,y:0},pack[0]!,pack),pack.slice(0,4));
 });
@@ -98,7 +101,7 @@ for (const stage of [1,2]) test("Mage learns and casts "+(stage===1?"Fire Ball":
     const learn=(ranks:Record<string,number>)=>sendAndWait(room,mage,C2S.learnSkills,{requestId:newRequestId(),ranks});
     await learn({"mage541.fire.2":1});
     await until(()=>learns.some(e=>!e.ok && e.reason==="needs-prerequisite"));
-    await learn({"mage541.fire.1":5,...(stage===2?{"mage541.fire.2":3}:{}),"mage541.shield":1,"mage541.reveal":1});
+    await learn({"mage541.fire.1":5,...(stage===2?{"mage541.fire.2":3}:{}),"mage541.cooldown":1,"mage541.haste":1});
     await until(()=>learns.some(e=>e.ok));
     assert.equal(learns.at(-1)?.growth?.skillRanks?.["mage541.fire.1"],5);
     if (stage===2) {
@@ -150,14 +153,14 @@ for (const stage of [1,2]) test("Mage learns and casts "+(stage===1?"Fire Ball":
     // (21 ธ.ค. ปรับสมดุล) สกิลแรงขึ้นจนฆ่าสไลม์สองตัวแรกในครั้งเดียว: ลองซ้ำกับตัวที่สามที่อยู่นอกวงระเบิด
     await cast(id,"slime-3");
     await until(()=>mage.rejected.some(r=>r.reason==="cooldown"));
-    await cast("mage541.shield");
+    await cast("mage541.cooldown");
     room.advance(700);
-    await until(()=>mage.actions.some(a=>a.moveId==="mage541.shield"));
-    assert.equal(room.state.monsters.has("mage541-hidden-slime"),false);
+    await until(()=>mage.actions.some(a=>a.moveId==="mage541.cooldown"));
+
     room.advance(650);
-    await cast("mage541.reveal");
+    await cast("mage541.haste");
     room.advance(650);
-    assert.equal(room.state.monsters.has("mage541-hidden-slime"),true);
+    await until(()=>mage.actions.some(a=>a.moveId==="mage541.haste"));
     const full=Object.fromEntries(MAGE_SKILLS.map(skill=>[skill.id,skill.maxRank]));
     await learn(full);
     await until(()=>learns.some(e=>e.ok && e.growth?.skillPoints===0));
@@ -269,6 +272,73 @@ test("Earth casts share one impact position and hit only nearby monsters on the 
       assert.deepEqual(hits().map(h=>h.targetId).sort(),["slime-1","slime-2"]);
       for(const hit of hits())assert.deepEqual(hit.magePath?.to,focus);
     }
+  } finally {
+    delete process.env.UPCLASS_MAGE_TEST_POINTS;
+    setPlaytest(false);
+    resetFieldRoomConfig();
+    await server.cleanup();
+    await server.shutdown();
+  }
+});
+
+test("Mage needs 20 points of that element before spending one on the active finisher",()=>{
+  assert.equal(MAGE_SKILLS.length,19);
+  assert.equal(new Set(MAGE_SKILLS.map(s=>s.cell)).size,19);
+  for(const element of MAGE_ELEMENTS){
+    const key="mage541."+element+".", end=key+"advanced";
+    const plan={[key+"1"]:9,[key+"2"]:5,[key+"passive"]:5,[end]:1};
+    const learn=(ranks:Record<string,number>)=>decideLearn(10,{},ranks,MAGE_SKILL_BOOK,14);
+    assert.equal(learn({...plan,"mage541.mana":1}).ok,false);
+    const other=element==="fire"?"ice":"fire";
+    assert.equal(learn({...plan,["mage541."+other+".1"]:1}).ok,false);
+    assert.equal(learn({...plan,[key+"1"]:10}).ok,true);
+    assert.equal(learn({[key+"1"]:4,[key+"passive"]:1}).ok,false);
+    assert.equal(learn({[key+"1"]:5,[key+"2"]:6}).ok,false);
+    assert.equal(MAGE_SKILL_BOOK.get(end)?.kind,"active");
+    assert.equal(trialMageAttack(end)?.move.beats.length,3);
+    assert.equal(trialMageAttack(key+"passive"),undefined);
+    assert.deepEqual(mageLearned({[end]:1,[key+"1"]:5}),{[key+"1"]:5});
+  }
+  for(const id of MAGE_BUFFS){
+    assert.equal(MAGE_SKILL_BOOK.get(id)?.maxRank,10);
+    for(let i=1;i<=10;i++)assert.ok(mageBonus(id,i)>mageBonus(id,i-1));
+    assert.ok(mageBonus(id,10)-mageBonus(id,9)>mageBonus(id,2)-mageBonus(id,1));
+  }
+});
+
+test("Swift Cast and Time Shift modify different clocks and expire after 30 seconds",async()=>{
+  const server=await bootFreePort(createServer(createDurableServices(":memory:")));
+  setPlaytest(true);
+  process.env.UPCLASS_MAGE_TEST_POINTS="1";
+  try {
+    const {room}=await makeRoom(server,{spawn:{x:1000,y:800},slimes:[{x:1200,y:800}],
+      sight:emptyCollisionWorld(FIRST_MAP.width,FIRST_MAP.height),monsterBreak:false});
+    const sdk=await server.sdk.joinById(room.roomId,{playerKey:newRequestId("timing"),name:"Timing",mageTrial:true});
+    const mage=watch(sdk);
+    const learns:LearnSkillsResult[]=[];
+    sdk.onMessage(S2C.learnSkillsResult,(event:LearnSkillsResult)=>learns.push(event));
+    await (sdk as any).waitForInitialState();
+    await sendAndWait(room,mage,C2S.learnSkills,{requestId:newRequestId(),ranks:{
+      "mage541.ice.1":5,"mage541.ice.2":1,"mage541.haste":10,"mage541.cooldown":10}});
+    await until(()=>learns.some(e=>e.ok));
+    const monster=room.state.monsters.get("slime-1")!;
+    monster.stunUntil=room.now+60000;
+    const use=async (skillId:string)=>{
+      const before=mage.actions.length;
+      await sendAndWait(room,mage,C2S.attack,{kind:"skill",skillId,requestId:newRequestId(),aimX:1200,aimY:800});
+      room.advance(1100);
+      await until(()=>mage.actions.length>before);
+      const e=mage.actions[before]!;
+      assert.equal(e.moveId,skillId);
+      return [Math.round(e.resolvesAt-e.startedAt),Math.round(e.mageCooldownMs!)];
+    };
+    await use("mage541.haste");
+    assert.deepEqual(await use("mage541.ice.2"),[234,5000]);
+    await use("mage541.cooldown");
+    room.advance(3700);
+    assert.deepEqual(await use("mage541.ice.2"),[234,4100]);
+    room.advance(30000);
+    assert.deepEqual(await use("mage541.ice.2"),[300,5000]);
   } finally {
     delete process.env.UPCLASS_MAGE_TEST_POINTS;
     setPlaytest(false);

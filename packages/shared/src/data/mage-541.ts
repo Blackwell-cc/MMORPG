@@ -8,7 +8,7 @@ export const FIRE_CAST_MS = 800;
 export const PILLAR_CAST_MS = 900;
 export const PILLAR_BURN_BONUS = 0.15;
 export function pillarPercent(rank:number) {
-  return 75 + 10 * (Math.min(3, Math.max(1,rank)) - 1);
+  return 75 + 10 * (Math.min(5, Math.max(1,rank)) - 1);
 }
 export const ICE_LANCE = "mage541.ice.1";
 export const FROST_NOVA = "mage541.ice.2";
@@ -21,11 +21,23 @@ export const isEarthCast = (id:string) => id===EARTH_SPIKE || id===EARTH_CRUSH;
 export const CHAIN_LIMIT = 5;
 export const CHAIN_INTERVAL = 90;
 
+export const MAGE_BUFF_DURATION=30_000;
+export const MAGE_BUFFS=["mage541.cooldown","mage541.haste","mage541.mana"] as const;
+// Values are percentages except for Mana Flow (extra MP per second).
+const growth:Record<string,readonly number[]>={
+  "mage541.cooldown":[2,3,4,5,7,9,11,13,15,18],
+  "mage541.haste":[2,3,4,6,8,10,12,15,18,22],
+  "mage541.mana":[.4,.5,.6,.8,1,1.3,1.6,2,2.5,3],
+};
+export function mageBonus(id:string,rank:number) {
+  return (id.endsWith(".passive")?[2,4,7,10,15]:growth[id])?.[rank-1]??0;
+}
+
 const elements = new Map([
-  [ICE_LANCE, {name:"Ice Lance", cast:600, cooldown:1800, mp:11, size:38, power:[100,110,120,130,140]}],
-  [FROST_NOVA, {name:"Frost Nova", cast:300, cooldown:5000, mp:18, size:184, power:[145,165,185]}],
-  [CHAIN_LIGHTNING, {name:"Chain Lightning", cast:400, cooldown:1500, mp:10, size:162, power:[90,100,110,120,130]}],
-  [THUNDER_SPEAR, {name:"Thunder Spear", cast:600, cooldown:3500, mp:17, size:47, power:[135,155,175]}],
+  [ICE_LANCE, {name:"Ice Lance", cast:600, cooldown:1800, mp:11, size:38, power:[100,110,120,130,140,150,160,170,180,190]}],
+  [FROST_NOVA, {name:"Frost Nova", cast:300, cooldown:5000, mp:18, size:184, power:[145,165,185,205,225]}],
+  [CHAIN_LIGHTNING, {name:"Chain Lightning", cast:400, cooldown:1500, mp:10, size:162, power:[90,100,110,120,130,140,150,160,170,180]}],
+  [THUNDER_SPEAR, {name:"Thunder Spear", cast:600, cooldown:3500, mp:17, size:47, power:[135,155,175,195,215]}],
 ]);
 export function elementSpell(id:string) { return elements.get(id); }
 
@@ -36,7 +48,7 @@ export interface TrialMageAttack {
   size: number;
   mp: number;
   rank: number;
-  support?: "shield" | "haste" | "power" | "slow" | "reveal";
+  support?: "cooldown" | "haste" | "mana";
   status?: "burn" | "chill" | "freeze" | "shock" | "stagger" | "stun";
 }
 
@@ -51,13 +63,13 @@ export function trialMageAttack(id: string | undefined, learned?: number): Trial
     return {
       rank, mp:spell.mp, size:spell.size,
       shape:nova ? "disk" : id===CHAIN_LIGHTNING ? "chain" : "line",
-      status:nova ? "freeze" : id===ICE_LANCE && rank===5 ? "chill" : undefined,
+      status:nova ? "freeze" : id===ICE_LANCE && rank>=5 ? "chill" : undefined,
       move:{...MAGE_BASIC,moveId:id,name:spell.name,targeting:nova?"self":"lock",
         durationMs:spell.cast+300,cooldownMs:spell.cooldown,beats},
     };
   }
   if (id === FLAME_PILLAR) {
-    const rank = Math.min(3, Math.max(1,learned ?? 1));
+    const rank = Math.min(5, Math.max(1,learned ?? 1));
     // As with other Mage moves, ten base power corresponds to 100% of MATK.
     const damage = pillarPercent(rank) / 10;
     return {
@@ -70,42 +82,33 @@ export function trialMageAttack(id: string | undefined, learned?: number): Trial
       },
     };
   }
-  const support = /^mage541\.(shield|haste|power|slow|reveal)$/.exec(id ?? "")?.[1] as TrialMageAttack["support"];
-  if (support) return {
-    shape:"disk",size:support === "reveal" ? 360 : 150,mp:support === "reveal" ? 6 : 12,support,rank:learned ?? 10,
-    move:{...MAGE_BASIC,moveId:id!,name:support,targeting:"self",durationMs:TRIAL_MAGE_DURATION,cooldownMs:6500,
-      beats:(support==="slow" ? [500,1250,2000,2750,3500] : [500]).map(atMs=>({atMs,damage:0,reach:MAGE_RANGE,push:0,hitStopMs:0,lunge:0}))},
+  if (!id) return;
+  const support=/^mage541\.(cooldown|haste|mana)$/.exec(id)?.[1] as TrialMageAttack["support"];
+  if(support) return {
+    shape:"disk",size:100,mp:support==="mana"?6:10,support,rank:learned??1,
+    move:{...MAGE_BASIC,moveId:id,name:support,targeting:"self",durationMs:800,cooldownMs:35000,
+      beats:[{atMs:500,damage:0,reach:MAGE_RANGE,push:0,hitStopMs:0,lunge:0}]},
   };
-  const match = /^mage541\.(fire|ice|lightning|earth|spirit)\.(1|2|3|advanced(?:1|5)?)$/.exec(id ?? "");
-  if (!match) return;
-  const [,element,stage] = match;
-  const advanced = stage?.startsWith("advanced") ?? false;
-  const advancedRank = learned ?? (stage === "advanced1" ? 1 : stage === "advanced5" ? 5 : 10);
-  if (advanced && element === "spirit") return;
-  const tier = advanced ? 3 : Number(stage);
-  const radius = tier === 3 ? 110 : 72;
-  const shape: Shape = advanced || element === "fire" || element === "earth" ? "disk"
-    : element === "ice" ? "line" : element === "lightning" ? "chain" : tier === 3 ? "disk" : "single";
-  const size = advanced ? (element === "fire" && advancedRank >= 5 || advancedRank === 10 ? 148 : 112) : element === "spirit" ? 72 : shape === "line" ? 28 : radius;
-  const milestone = tier > 1 || (learned ?? 5) >= 5;
-  const status = element === "fire" && !advanced && milestone ? "burn"
-    : element === "ice" ? (advanced ? advancedRank >= 5 : tier === 3) ? "freeze" : advanced || milestone ? "chill" : undefined
-    : element === "lightning" && !advanced && milestone ? "shock"
-    : element === "earth" ? advanced ? advancedRank >= 5 ? "stagger" : undefined : tier === 3 ? "stun" : milestone ? "stagger" : undefined : undefined;
-  // The Fire Ball beat releases a projectile. Only its arrival deals damage.
-  const offsets = id === FIRE_BALL ? [FIRE_CAST_MS] : isEarthCast(id!) ? [EARTH_CAST_MS] :
-    advanced && (element !== "fire" || advancedRank < 10) ? [500, 850, 1200] : [500];
-  const power = advanced ? element === "fire" && advancedRank === 10 ? 55 : advancedRank === 10 ? 16 : advancedRank >= 5 && element === "lightning" ? 14 : 12 : element === "lightning" && tier === 3 ? 39 : [19,23,28][tier-1]!;
+  const final=/^mage541\.(fire|ice|lightning|earth)\.advanced$/.exec(id)?.[1];
+  if (final) {
+    const status=final==="ice"?"chill":final==="lightning"?"shock":final==="earth"?"stagger":undefined;
+    return {
+      shape:"disk",size:142,mp:28,rank:1,status,
+      move:{...MAGE_BASIC,moveId:id,name:final+" ultimate",durationMs:1250,cooldownMs:8000,
+        beats:[1000,1350,1700].map(atMs=>({atMs,damage:final==="fire"?16:14,reach:MAGE_RANGE,push:0,hitStopMs:0,lunge:0}))},
+    };
+  }
+  if (id!==FIRE_BALL && !isEarthCast(id)) return;
+  const crush=id===EARTH_CRUSH;
+  const rank=Math.max(1,Math.min(crush?5:10,learned??1));
+  const status=crush || rank>=5 ? id===FIRE_BALL?"burn":"stagger" : undefined;
   return {
-    shape, size, status, rank:advancedRank, mp:advanced ? 22 : element === "spirit" ? 8 : 13,
-    move: {
-      ...MAGE_BASIC, moveId:id!, name:`Mage ${element} ${stage}`,
-      durationMs:TRIAL_MAGE_DURATION, cooldownMs:advanced ? 4500 : element === "spirit" ? 1150 : 2000,
-      beats:offsets.map(atMs => ({ atMs, damage:power + (!advanced && learned !== undefined && tier < 3 ? learned-1 : 0), reach:MAGE_RANGE, push:0, hitStopMs:0, lunge:0 })),
-    },
+    shape:"disk",size:72,mp:13,rank,status,
+    move:{...MAGE_BASIC,moveId:id,name:id===FIRE_BALL?"Fire Ball":crush?"Rune Crush":"Earth Spike",
+      durationMs:TRIAL_MAGE_DURATION,cooldownMs:2000,
+      beats:[{atMs:id===FIRE_BALL?FIRE_CAST_MS:EARTH_CAST_MS,damage:(crush?23:19)+rank-1,reach:MAGE_RANGE,push:0,hitStopMs:0,lunge:0}]},
   };
 }
-
 type Point = {x:number; y:number};
 export function trialMageTargets<T extends Point>(spell:TrialMageAttack,origin:Point,focus:Point,candidates:readonly T[]): T[] {
   const d = (a:Point,b:Point) => Math.hypot(a.x-b.x,a.y-b.y);

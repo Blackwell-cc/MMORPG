@@ -11,7 +11,7 @@ import { AUTO_DEFAULT, AUTO_DEFAULT_SKILLS, autoBuffs, autoChoice, autoSkillOk, 
 import { BUFF_ASK_MS, BUFF_FIGHT, BUFF_RENEW_MS, BuffClock, MAGE_BUFF_MS, VALOR_BUFF_MS, dueBuff, instantBuff, type BuffScene } from "../src/logic/auto-buff.ts";
 
 const src = (p: string) => readFileSync(new URL("../" + p, import.meta.url), "utf8").replace(/\r\n/g, "\n");
-const BUFFS = ["warrior.guard", "warrior.valor", "archer.wing", "archer.burst", "archer.roots", "mage541.shield", "mage541.haste", "mage541.power", "novice.breath"];
+const BUFFS = ["warrior.guard", "warrior.valor", "archer.wing", "archer.burst", "archer.roots", "mage541.cooldown", "mage541.haste", "mage541.mana", "novice.breath"];
 const scene = (o: Partial<BuffScene> = {}): BuffScene => ({ now: 10_000, serverNow: 500_000, me: { hp: 100, maxHp: 100 }, mp: 100, rank: () => 1, ready: () => true, foe: 100, clock: new BuffClock(), ...o });
 
 test("every class can tick its buffs; passives, Slow Field and Reveal stay out", () => {
@@ -124,8 +124,8 @@ test("one minute of hunting: few casts, buff up almost all the time, no cast whi
 test("buff times match the server's code", () => {
   const room = readFileSync(new URL("../../server/src/rooms/FieldRoom.ts", import.meta.url), "utf8");
   for (const [id, ms] of Object.entries(MAGE_BUFF_MS)) {
-    const key = id.slice("mage541.".length);
-    assert.ok(room.includes(`buff.${key}=this.now+${ms};`), id);
+    assert.equal(ms,30000,id);
+    assert.ok(room.includes("until:this.now+MAGE_BUFF_DURATION"),id);
   }
   assert.ok(room.includes(`until: h.at + (h.cast.tier === 2 ? B.valor.seconds * 1000 : ${VALOR_BUFF_MS})`));
 });

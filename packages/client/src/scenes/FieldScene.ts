@@ -3058,7 +3058,7 @@ export class FieldScene extends Phaser.Scene {
       if (own) {
         if (trial) {
           // (G4.28) คูลดาวน์ตามตัวเร่งที่เซิร์ฟเวอร์ใช้จริง (บัฟเร่ง × ร่ายเวทไว) อ่านจากจังหวะแรกของเหตุการณ์นี้
-          this.mage541Ready.set(trialMageCooldownId(e.moveId),e.startedAt+trial.move.cooldownMs*spellTimeOf(e,trial.move));
+          this.mage541Ready.set(trialMageCooldownId(e.moveId),e.startedAt+(e.mageCooldownMs ?? trial.move.cooldownMs*spellTimeOf(e,trial.move)));
           if(e.requestId===this.mage541Request) {
             this.mage541Request=undefined;
             this.mage541Action=e.actionId;
@@ -3597,6 +3597,8 @@ export class FieldScene extends Phaser.Scene {
     this.sightMeter?.update(now, this.serverNow,
       mine?.archerTrial && !this.peaceful && !this.naming?.open && !this.hud.windowOpen?.() ? mine : undefined,
       this.selfPos(), this.targetCandidates(), this.rangedLock);
+    this.hud.setMageBuffs?.(mine?.mageTrial && mine.hp>0 ? this.knownSkillRanks : undefined,
+      id=>this.auto.mageBuffLeft(id,this.serverNow));
     this.hud.setRootsStatus?.(mine?.archerTrial && !this.peaceful ? this.knownSkillRanks?.[ROOTS.id] ?? 0 : 0,
       (mine?.rootShieldUntil ?? 0)-this.serverNow,mine?.rootShield ?? 0);
     this.hud.setBurstStatus?.(mine?.archerTrial && !this.peaceful ? mine.burstRank ?? 0 : 0,(mine?.burstUntil ?? 0)-this.serverNow);

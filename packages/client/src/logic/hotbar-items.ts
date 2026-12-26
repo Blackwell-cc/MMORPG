@@ -221,7 +221,7 @@ export class HotbarItems {
     if (import.meta.env?.DEV && typeof location !== "undefined") {
       const params = new URLSearchParams(location.search);
       const review=params.get("fireReview");
-      const single=review==="1" && params.get("port")==="2681";
+      const single=(review==="1" && params.get("port")==="2681") || (params.get("board")==="1" && params.get("port")==="2686");
       const pillar=review==="pillar" && params.get("port")==="2683";
       const earth=params.get("earth")==="1" && params.get("port")==="2685";
       const elements=params.get("elements")==="1" && params.get("port")==="2684";

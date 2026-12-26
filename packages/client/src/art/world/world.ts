@@ -796,7 +796,7 @@ export class ArtWorld implements WorldRenderer {
       const point=id===CHAIN_LIGHTNING ? magePath.to : undefined;
       // One ground break per cast, even if several monsters share the area.
       if (!isEarthCast(id)) this.mageContacts.push({id,target:targetId,point,from,at:nowS(),radius:fx.spell.size});
-    } else if (fx && fx.action.moveId===FLAME_PILLAR) {
+    } else if (fx && (fx.action.moveId===FLAME_PILLAR || fx.action.moveId.endsWith(".advanced"))) {
       if (pillarCenter) fx.center = pillarCenter;
     } else if (fx && fx.action.moveId===FIRE_BALL && hitIndex<100) {
       // The room sends one hit per victim. Anchor just one blast on the locked monster.
@@ -1671,8 +1671,7 @@ export class ArtWorld implements WorldRenderer {
       const t=fx.action.targetId ? this.monsters.get(fx.action.targetId) : undefined;
       const origin={x:p.wx,y:p.wy};
       const target=fx.center ?? (t ? {x:t.wx,y:t.wy} : origin);
-      const fixed=fx.spell.support==="slow" || fx.spell.support==="reveal";
-      paintMageGround(ctx,fx.action.moveId,fixed?target:origin,target,(now-fx.start)*1000,fx.impact,
+      paintMageGround(ctx,fx.action.moveId,origin,target,(now-fx.start)*1000,fx.impact,
         fx.spell.size,fx.beats,rigCalm);
     }
     ctx.restore();
@@ -1768,8 +1767,7 @@ export class ArtWorld implements WorldRenderer {
         fx.releaseTip ??= tip;
         fx.aimOrigin ??= origin;
       }
-      const anchor=fx.spell.support==="slow" || fx.spell.support==="reveal" ? fx.center ?? origin : origin;
-      paintMageCast(ctx,fx.action.moveId,fx.releaseTip ?? tip,fx.aimOrigin ?? anchor,fx.center ?? targetPoint,elapsed,fx.impact,
+      paintMageCast(ctx,fx.action.moveId,fx.releaseTip ?? tip,fx.aimOrigin ?? origin,fx.center ?? targetPoint,elapsed,fx.impact,
         fx.spell.size,fx.beats,fx.spell.rank,REDUCED_MOTION?.matches ?? CALM);
     }
     for(let i=this.mageContacts.length-1;i>=0;i--) {

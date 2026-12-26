@@ -13,6 +13,8 @@ const palette = {
   lightning:["#fffaff","#acaaff","#6754f3","#272461"],
   earth:["#ffe9bd","#dc9a54","#a45522","#492414"],
   spirit:["#ffd9ff","#f488f6","#9b3ce1","#361759"],
+  mana:["#d6ffff","#41caff","#2569dd","#122862"],
+  cooldown:["#fff5a1","#3eddd4","#299e92","#154045"],
   shield:["#e5ffff","#67ddff","#267fe8","#124472"],
   haste:["#ffebab","#7fe9a0","#358752","#184023"],
   power:["#ffe1ff","#f885dc","#973beb","#402062"],
@@ -120,12 +122,14 @@ function utility(c:Ctx,key:Element,p:Point,u:number,seconds:number,colors:Color,
         glow(c,p.x+Math.cos(a)*30,p.y-30+Math.sin(a)*41,9,colors);
       }
       break;
+    case "cooldown":
     case "haste":
       for(let i=0;i<3;i++) {
         const a=seconds*8+i*tau/3;
         ellipse(c,p.x,p.y-12-i*17,38*bloom,11*bloom,i===0?colors[0]:colors[1],3,a,a+2.4);
       }
       break;
+    case "mana":
     case "power":
       glow(c,p.x,p.y-30,34*bloom,colors);
       for(let i=0;i<6;i++) {
@@ -152,7 +156,7 @@ function utility(c:Ctx,key:Element,p:Point,u:number,seconds:number,colors:Color,
 }
 
 function elementColors(id:string) {
-  return id===ICE_LANCE || id===FROST_NOVA ? palette.ice : palette.lightning;
+  return id.includes(".ice.") ? palette.ice : id.includes(".fire.") ? palette.fire : palette.lightning;
 }
 
 function diamond(c:Ctx,x:number,y:number,r:number,colors:Color) {
@@ -185,14 +189,15 @@ function lightning(c:Ctx,a:Point,b:Point,seed:number,width:number) {
 // Draw at the rig's moving crystal socket. Progress follows the server cast rate.
 export function elementCharge(c:Ctx,id:string,u:number,calm:boolean) {
   if (u<=0 || u>1.09) return;
-  if (isEarthCast(id)) return earthCharge(c,u,calm);
+  if (id.includes(".earth.")) return earthCharge(c,u,calm);
   const colors=elementColors(id), t=unit(u);
   c.save();c.globalAlpha=unit(t*4)*unit((1.09-u)/.09);
   glow(c,0,0,10+27*t,colors);
   for(let i=0;i<6;i++) {
     const a=i*tau/6+(calm?0:t*3.6),r=34-20*t*t;
     const x=r*Math.cos(a),y=r*Math.sin(a);
-    if(colors===palette.ice) diamond(c,x,y,3+t*2,colors);
+    if(colors===palette.fire) glow(c,x,y,6+t*4,colors);
+    else if(colors===palette.ice) diamond(c,x,y,3+t*2,colors);
     else arc(c,{x,y},{x:0,y:0},i+(calm?0:Math.floor(u*9)),colors,1);
   }
   diamond(c,0,0,6+t*4,colors);

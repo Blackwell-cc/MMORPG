@@ -9,7 +9,7 @@ type Movement = {kit:Record<string,string>; moving:boolean; time:number; walked:
 // Spells retain their own animation clock even when basic attack speed changes.
 export function mageClock(moveId:string, speed:number) {
   const spell=elementSpell(moveId);
-  const cast=isEarthCast(moveId) ? EARTH_CAST_MS : spell?.cast;
+  const cast=moveId.endsWith(".advanced") ? 1000 : isEarthCast(moveId) ? EARTH_CAST_MS : spell?.cast;
   if (cast) return {rate:speed*FIRE_CAST_MS/cast,duration:cast/speed+250};
   if (moveId===FIRE_BALL || moveId===FLAME_PILLAR) {
     const castMs=moveId===FLAME_PILLAR ? PILLAR_CAST_MS : FIRE_CAST_MS;
