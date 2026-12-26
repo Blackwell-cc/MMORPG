@@ -3184,7 +3184,7 @@ export class FieldScene extends Phaser.Scene {
     if (e.dew && !document.hidden) this.world.dewRestore?.(e.dew);
     if (e.burst && !document.hidden) this.world.fireBurst?.(e.burst);
     if (!e.burstHit) this.world.rangedImpact?.(e.actionId, e.hitIndex, e.targetId, e.mageStatus, e.brand ? { ...e.brand, finisher:!!e.burst, remaining:Math.max(0,e.brand.until-this.serverNow) } : undefined,
-      e.seed ? {...e.seed, remaining:Math.max(0,e.seed.until-this.serverNow), own:e.seed.casterId===this.link.sessionId} : undefined, e.thorns);
+      e.seed ? {...e.seed, remaining:Math.max(0,e.seed.until-this.serverNow), own:e.seed.casterId===this.link.sessionId} : undefined, e.thorns, e.pillarCenter);
     // A killing shot can arrive one state update before the dead target disappears.
     // Cancel the follow-up and ignore only its stale out-of-range rejection.
     if (e.killed && e.targetKind==="monster" && e.targetId===this.rangedLock && this.rangedPlayer()?.archerTrial) {

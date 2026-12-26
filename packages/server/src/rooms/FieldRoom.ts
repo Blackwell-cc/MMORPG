@@ -127,7 +127,7 @@ import { aimMark, contactMark, missMark, resetMark, type MarkAttempt, type MarkF
 import { PULSE, PULSE_MOVES, PULSE_MP, MARK, ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, ARCHER_SEED, SEED_POD, seedPercent, BURST, burstDurationMs, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, archerRangeFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
-import { FIRE_BALL_I, trialMageAttack, trialMageCooldownId, trialMageTargets, type TrialMageAttack } from "@upclass/shared/data/mage-541.ts";
+import { FIRE_BALL, FLAME_PILLAR, PILLAR_BURN_BONUS, trialMageAttack, trialMageCooldownId, trialMageTargets, type TrialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import { playtestIdentity, airShot, canCast, canShootAir, releaseAir, releaseArrow, releaseBolt, advanceBolt, type MageFlight } from "./mage.ts";
 import { DashMotor } from "./dash.ts";
 import { streamRuleFor, MonsterBrain, layoutSpawns, moveBodyNoSink, type MonsterHost, type PendingAttack } from "./monsters.ts";
@@ -263,7 +263,7 @@ interface PendingHit {
   air?: boolean;
   mage?: MageFlight;
   volleyRank?: number;
-  mage541?: { attack: TrialMageAttack; origin: Point; focus: Point; targetSpawn: number; dot?: boolean };
+  mage541?: { attack: TrialMageAttack; origin: Point; focus: Point; targetSpawn: number; pillar?: {center?:Point}; dot?: boolean };
   windRank?: number;
   thornRank?: number;
   thornOrigin?: Point & {combo:boolean};
@@ -855,7 +855,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private cancelWindup(rt: PlayerRuntime) {
     const cancelled = new Set<CastProgress>();
     this.pendingHits = this.pendingHits.filter(h => {
-      if (h.sessionId !== rt.sessionId || h.mage?.shot) return true;
+      if (h.sessionId !== rt.sessionId || h.mage?.shot || h.mage541?.pillar?.center) return true;
       if (h.cast.hunt) cancelled.add(h.cast);
       return false;
     });
@@ -1276,10 +1276,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       if (p.archerTrial) aimMark(rt,cast,m.id,m.spawnSeq,move.moveId,this.skillRank(rt,MARK.id));
       if (PULSE_MOVES.has(move.moveId)) cast.pulse = startPulse(rt,this.skillRank(rt,PULSE.id));
       if (seed || thorns) cast.dewEvery = dewInterval(this.skillRank(rt,DEW.id));
+      const pillar = move.moveId===FLAME_PILLAR ? {} : undefined;
       move.beats.forEach((beat, hitIndex) => this.pendingHits.push({
         at: startAt + beat.atMs*haste/rate, sessionId: rt.sessionId, actionId, hitIndex, targetId: m.id,
         move, beat, angle: p.facing, cast, mage: { spawn: m.spawnSeq },
-        ...(experimental ? { mage541: { attack: experimental, origin: { x:p.x,y:p.y }, focus: { x:m.state.x,y:m.state.y }, targetSpawn:m.spawnSeq }, baseDamage:beat.damage } : {}),
+        ...(experimental ? { mage541: { attack: experimental, pillar, origin: { x:p.x,y:p.y }, focus: { x:m.state.x,y:m.state.y }, targetSpawn:m.spawnSeq }, baseDamage:beat.damage } : {}),
         ...(pierce ? { baseDamage: pierceDamage(rank) } : {}),
         ...(volley ? { volleyRank: rank, baseDamage: volleyDamage(rank, hitIndex) } : {}),
         thornRank: thorns ? this.skillRank(rt, THORNS.id) : undefined,
@@ -1423,6 +1424,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   private mageHiddenSlime?: MonsterBrain;
   private readonly mageBuffs = new WeakMap<PlayerRuntime,{shield:number;haste:number;power:number;shieldPct:number;hastePct:number;powerPct:number}>();
+  private readonly mageBurn = new WeakMap<MonsterBrain,{spawn:number;until:number}>();
   private readonly mageShock = new WeakMap<MonsterBrain,{spawn:number;until:number}>();
 
   private resolveMage541(rt: PlayerRuntime, h: PendingHit, cast: NonNullable<PendingHit["mage541"]>) {
@@ -1459,7 +1461,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       if (lock?.alive && !lock.shieldedFrom(p) && lock.spawnSeq === cast.targetSpawn) this.hitMonster(rt,lock,h);
       return;
     }
-    if (h.move.moveId === FIRE_BALL_I) {
+    if (h.move.moveId===FIRE_BALL) {
       if (!h.mage || !lock?.alive || lock.spawnSeq !== cast.targetSpawn || lock.shieldedFrom(p)) return;
       if (!h.mage.shot) {
         if (!canCast(p,lock,this.cfg.sight,this.now)) return;
@@ -1475,7 +1477,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       }
       h.at=this.now;
     }
-    const focus = lock?.alive && lock.spawnSeq === cast.targetSpawn ? lock.state : cast.focus;
+    const current = lock?.alive && lock.spawnSeq === cast.targetSpawn ? lock.state : cast.focus;
+    // Follow the target during windup. Once the ground erupts, sample the same area every beat.
+    if (cast.pillar) cast.pillar.center ??= {x:current.x,y:current.y};
+    const focus = cast.pillar?.center ?? current;
     const candidates = [...this.monsterBrains.values()].filter(m =>
       m.alive && !m.shieldedFrom(p) && lineOfSight(this.cfg.sight,cast.origin,m.state));
     const targets = new Set(trialMageTargets(cast.attack,cast.origin,focus,candidates.map(m=>m.state)));
@@ -1483,7 +1488,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const boost = (m: MonsterBrain) => {
       const shock = this.mageShock.get(m);
       const vulnerable = shock?.spawn === m.spawnSeq && shock.until > this.now ? 1.2 : 1;
-      return vulnerable*(1+(power && power.power>this.now ? power.powerPct : 0)+rt.growth.mageSkillRank("mage541.mastery")*.01);
+      const burn = cast.pillar && this.mageBurn.get(m);
+      const ignite = burn?.spawn === m.spawnSeq && burn.until > this.now ? 1+PILLAR_BURN_BONUS : 1;
+      return ignite*vulnerable*(1+(power && power.power>this.now ? power.powerPct : 0)+rt.growth.mageSkillRank("mage541.mastery")*.01);
     };
     for (const m of candidates) {
       if (!targets.has(m.state)) continue;
@@ -1498,6 +1505,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const status=cast.attack.status;
     switch(status) {
       case "burn":
+        this.mageBurn.set(m,{spawn:m.spawnSeq,until:this.now+1500});
         hit.mageStatus={kind:"burn",durationMs:1500};
         for (const tick of [1,2,3]) this.pendingHits.push({...h,
           at:this.now+tick*500,hitIndex:100+tick,targetId:m.id,
@@ -1812,6 +1820,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // (G6.91) มอนที่เลิกไล่ไม่รับดาเมจเฉพาะจากคนที่ยืนอีกฝั่งลำธาร
     const immune = m.shieldedFrom(rt.state);
     const hit: HitEvent = { actionId: h.actionId, hitIndex: h.hitIndex, targetId: m.id, targetKind: "monster", damage: 0, critical: roll.critical, hpAfter: 0, killed: false };
+    if (h.mage541?.pillar?.center) hit.pillarCenter = h.mage541.pillar.center;
     if (h.cast.hunt && !group && !h.burstRank && !immune && damage > 0) {
       const arrowScale = ranged ? basicPower(ranged,ARCHER_BASIC.moveId,ARCHER_BASIC.beats[0].damage) / ARCHER_BASIC.beats[0].damage : 1;
       const hunt = contactMark(rt,h.cast,m.id,m.spawnSeq,power * arrowScale);

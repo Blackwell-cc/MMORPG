@@ -1,5 +1,5 @@
 import type { SkillDef } from "./growth.ts";
-import { trialMageAttack } from "./mage-541.ts";
+import { FLAME_PILLAR, trialMageAttack } from "./mage-541.ts";
 
 export interface MageSkill extends SkillDef {
   page: 1 | 2;
@@ -21,7 +21,10 @@ function entry(id:string,name:string,page:1|2,maxRank:number,detail:string,
 }
 
 export const MAGE_SKILLS: readonly MageSkill[] = [
-  ...elements.flatMap(([element,name,,detail])=>["I","II","III"].map((stage,index)=>entry(
+  entry("mage541.fire.1","Fire Ball",1,5,"ยิงลูกไฟระเบิดรอบเป้าหมาย · Lv. 5 เผาไหม้ 3 ครั้ง"),
+  entry(FLAME_PILLAR,"Flame Pillar",1,3,"เสาเพลิงพิพากษา ปะทุจากพื้น 3 ครั้ง · เป้าหมายติดไฟเมื่อโดน รับความเสียหายเพิ่ม 15%","active",{skillId:"mage541.fire.1",rank:5}),
+  entry("mage541.fire.3","Fire Ball III",1,1,elements[0][3],"active",{skillId:FLAME_PILLAR,rank:3}),
+  ...elements.slice(1).flatMap(([element,name,,detail])=>["I","II","III"].map((stage,index)=>entry(
     `mage541.${element}.${index+1}`,`${name} ${stage}`,1,[5,4,1][index]!,detail,"active",
     index>0 ? {skillId:`mage541.${element}.${index}`,rank:index===1?5:4} : null,
     // (G5.92) Fire Ball I เคยได้ระดับ 1 ฟรี · ตอนนี้ทุกท่าเริ่ม 0 แล้วลงแต้มเอง
