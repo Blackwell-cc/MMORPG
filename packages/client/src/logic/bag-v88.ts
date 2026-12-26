@@ -1,6 +1,4 @@
-import { FOREST_GEAR, SET_BY_ID } from "@upclass/shared/data/field-catalog.ts";
-import { gearBonusOf } from "@upclass/shared/data/training.ts";
-import { forgeBonusLine } from "@upclass/shared/data/forge.ts";
+import { FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
 // กระเป๋าและหน้าต่างตัวละคร V88 (ลูกทีม ค รอบ 12) · ตรรกะล้วน ไม่มี DOM (เทสต์ด้วย node ได้)
 // ข้อมูลจริงเท่านั้น: ชื่อ หมวด ราคาขาย ที่มา (ตารางดรอปของมอน + แมพที่มอนเกิด) มาจาก packages/shared
 // ภาพอ้างอิง coord/screens-v93/V88-shield.png (ผังเท่านั้น) · หน่วยผัง 1440 × 810 เหมือนร้าน D2

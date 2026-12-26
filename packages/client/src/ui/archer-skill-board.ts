@@ -5,7 +5,7 @@ import { PULSE, MARK, SIGHT, archerRange, ROOTS, DEW, THORNS, SEED, BURST, EMBER
 import type { GrowthView } from "../view/renderer.ts";
 import {
   ARCHER_IDS, ARCHER_PATHS, ARCHER_SHARED, ARCHER_SKILLS, archerElement, available,
-  initialPlan, planBlock, requirements, spent, start, type ArcherId, type ArcherPlan,
+  initialPlan, planBlock, requirements, spent, type ArcherId, type ArcherPlan,
 } from "../logic/archer-skills.ts";
 import { SKILL_LINES, SKILL_NODES } from "../logic/skill-tree.ts";
 import { sightDexOf } from "../logic/stat-plan.ts";

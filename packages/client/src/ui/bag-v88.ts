@@ -1,7 +1,6 @@
 import { smoothPanels } from "./panel-surface.ts";
 import { paintQuality } from "./gear-quality.ts";
 import { optionText } from "@upclass/shared/data/meadow-quality.ts";
-import { bonusLines } from "@upclass/shared/data/training.ts";
 import { itemCardData } from "../logic/item-card.ts";
 import { hoverDelay, isDoubleClick } from "../logic/hover-gate.ts";
 import { whenIdle } from "../logic/idle.ts";
@@ -62,7 +61,7 @@ import { bagSlotCount } from "../logic/shop-cart.ts";
 import { TH } from "../logic/text-th.ts";
 import type { BagLine, EquippedLine, GrowthOutcome, GrowthView, NoticeTone, PlayerStats, ShopActions, ShopOutcome } from "../view/renderer.ts";
 import { itemIcon } from "./item-icon.ts";
-import { boxOf, coin, ensureStyle as ensureD2Style, hudIcon, infoDot, keepInside, place, setWallet, skin, sprite, tabButton, walletPill } from "./shop-d2.ts";
+import { boxOf, ensureStyle as ensureD2Style, hudIcon, infoDot, keepInside, place, setWallet, skin, sprite, tabButton, walletPill } from "./shop-d2.ts";
 import { el, img } from "./town-panels.ts";
 
 const STYLE_ID = "upclass-v88-style";
