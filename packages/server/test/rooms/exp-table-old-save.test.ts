@@ -50,7 +50,7 @@ after(async () => {
 });
 
 test("G4.31 ทุกขั้นเร็วขึ้นหรือเท่าเดิม · ทุกค่าที่เซฟเดิมมีได้: เลเวลไม่ลด EXP ที่เก็บมาอยู่ครบ (ตัวละครและ Job)", () => {
-  for (let lv = 1; lv < MAX_LEVEL; lv++) {
+  for (let lv = 1; lv <= OLD_EXP.length; lv++) { // ตารางเดิมมีถึง Lv 19 → 20 (ขั้นหลังจากนั้นเพิ่มใน G4.33)
     assert.ok(expToNextLevel(lv) <= OLD_EXP[lv - 1]!, `Lv ${lv}`);
     for (let exp = 0; exp < OLD_EXP[lv - 1]!; exp += lv < 10 ? 1 : 7) {
       const r = applyExpGain(lv, exp, 1);
@@ -113,5 +113,35 @@ test("G4.31 ตัวละครเก่ามี EXP ค้าง: เข้�
     await until(() => room.state.players.size === 0, `${s.key} ออก`);
     const back = await services.save.loadOrCreatePlayer(s.key, "ตัวเก่า");
     assert.deepEqual([back.level, back.exp], [want.level, want.exp], `${s.key} เซฟหลังออก`);
+  }
+});
+
+test("G4.33 ตัวละครที่ตันอยู่ที่ Lv 20 (EXP 0): เข้าห้องเห็นขั้นถัดไป ล่าแล้วเก็บ EXP ต่อ ขึ้น Lv 21 ได้ และเซฟตรง", async () => {
+  const key = "old-cap-lv20";
+  const { playerId } = await services.save.loadOrCreatePlayer(key, "ตันเก่า");
+  await services.save.applyKillReward({ rewardId: `${key}-old`, playerId, expGained: 98210, newLevel: 20, newExp: 0, newJobLevel: 10, newJobExp: 0, rewardJobId: NOVICE_JOB, coinsGained: 0, items: [] } as any);
+  for (const [round, start, wantLevel] of [["เก็บต่อ", 0, 20], ["ขึ้นขั้น", expToNextLevel(20) - 1, 21]] as const) {
+    if (start) await services.save.applyKillReward({ rewardId: `${key}-fill`, playerId, expGained: 1, newLevel: 20, newExp: start, newJobLevel: 10, newJobExp: 0, rewardJobId: NOVICE_JOB, coinsGained: 0, items: [] } as any);
+    const { room } = await makeRoom(colyseus, { slimes: [{ x: 700, y: 600 }], spawn: { x: 620, y: 600 } });
+    const p = await join(colyseus, room, key, "ตันเก่า");
+    await until(() => p.growths.length > 0, `${round} growth`);
+    const me = () => room.state.players.get(p.sessionId)!;
+    assert.deepEqual([me().level, me().exp, me().expToNext], [20, start, 7600], `${round} เข้าห้อง`);
+    const slime = room.monster("slime-1")!;
+    slime.state.hp = 1;
+    if (slime.state.shield) slime.state.shield = 0;
+    await sendAndWait(room, p, C2S.attack, { requestId: newRequestId(), kind: "basic", targetId: "slime-1", aimX: 700, aimY: 600 });
+    room.advance(400);
+    await until(() => p.rewards.length > 0, `${round} ได้รางวัล`);
+    const got = p.rewards.at(-1)!.expGained;
+    assert.ok(got > 0, `${round} ได้ EXP`);
+    const want = applyExpGain(20, start, got);
+    assert.equal(want.level, wantLevel, round);
+    assert.deepEqual([me().level, me().exp, me().expToNext], [want.level, want.exp, want.expToNext], `${round} หลังล่า`);
+    (p.sdk as any).reconnection.enabled = false;
+    await p.sdk.leave(true);
+    await until(() => room.state.players.size === 0, `${round} ออก`);
+    const back = await services.save.loadOrCreatePlayer(key, "ตันเก่า");
+    assert.deepEqual([back.level, back.exp], [want.level, want.exp], `${round} เซฟหลังออก`);
   }
 });

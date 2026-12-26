@@ -6,6 +6,7 @@ import { DEATH, deathExpLoss } from "../../src/data/death.ts";
 import { itemOrigins } from "../../src/data/item-origins.ts";
 import { ITEM, ITEM_TYPES } from "../../src/data/items.ts";
 import { EXP_TO_NEXT, MAX_LEVEL, expToNextLevel } from "../../src/data/progression.ts";
+import { SKILL_RESET } from "../../src/data/novice-skills.ts";
 import { buyPriceOf, sellPriceAt } from "../../src/data/shop.ts";
 
 test("ก่อนเลเวล 50 ไม่เสีย EXP เลย ไม่ว่ามี EXP เท่าไร", () => {
@@ -41,4 +42,12 @@ test("หยาดรุ่งอรุณ: มีชื่อ ซื้อท�
   assert.equal(sellPriceAt("town-buyer", ITEM.dawnDrop), 50);
   assert.equal(consumableOf(ITEM.dawnDrop), undefined);
   assert.deepEqual(itemOrigins(ITEM.dawnDrop), [{ kind: "shop", npcId: "potion-seller" }]);
+});
+
+test("(G7.125) ตั๋วคืนวิชา: เลเวลสูงสุดเกินช่วงรีเซ็ตฟรีเมื่อไร ต้องซื้อได้ที่พริม และขายคืนครึ่งหนึ่ง", () => {
+  assert.ok(MAX_LEVEL > SKILL_RESET.freeUntilLevel);
+  assert.equal(SKILL_RESET.ticket, ITEM.skillResetTicket);
+  assert.equal(buyPriceOf("potion-seller", ITEM.skillResetTicket), 1500);
+  assert.equal(sellPriceAt("potion-seller", ITEM.skillResetTicket), 750);
+  assert.deepEqual(itemOrigins(ITEM.skillResetTicket), [{ kind: "shop", npcId: "potion-seller" }]);
 });

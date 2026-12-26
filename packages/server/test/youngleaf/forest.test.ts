@@ -21,6 +21,7 @@ import { FOREST_SITES, FOREST_TYPES } from "@upclass/shared/data/forest-monsters
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { SELL_PRICES } from "@upclass/shared/data/shop.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
+import { PACK_RETURN } from "../../src/rooms/pack-return.ts";
 import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { rollForestQuality } from "@upclass/shared/data/meadow-quality.ts";
 import { rollDrops } from "@upclass/shared/rules/combat.ts";
@@ -57,7 +58,7 @@ test("Hollowwood 36 homes, 18 profiles, approved one-winner probabilities and 58
     assert.equal(SELL_PRICES[i.id],i.sell);
  }
  // (G4.27) Lv 10 → 15 = 2,800 + 3,600 + 4,400 + 5,200 + 6,200 (เดิม 4,750)
- if(HOLLOWWOOD_OPEN){assert.equal(applyExpGain(10,0,22199).level,14);assert.equal(applyExpGain(10,0,22200).level,15);}
+ if(HOLLOWWOOD_OPEN){assert.equal(applyExpGain(10,0,15399).level,14);assert.equal(applyExpGain(10,0,15400).level,15);}
 });
 
 test("all equipment: grant, pick up once, restrictions, swaps, rolled stats and SQLite reopen", async()=>{
@@ -138,7 +139,7 @@ test("real room: kill, break, collect, equip and respawn in forest",{skip:!HOLLO
    assert.ok(hat.quality);
    await sendAndWait(room,a,C2S.equip,{requestId:newRequestId(),stackId:hat.stackId});
    assert.ok((await services.equipment.getEquipped(playerId)).some(w=>w.itemTypeId===hat.itemTypeId));
-   for(let n=0;n<350;n++)room.advance(25);
+   for(let n=0;n<PACK_RETURN.capMs/25+20;n++)room.advance(25); // (G6.106) เพื่อนในฝูงยังอยู่ ตัวที่ตายรอไม่เกิน 20 วินาที
    assert.ok(m.alive && m.state.shield===m.def.shield?.max);
  }finally{resetFieldRoomConfig();await server.cleanup();await server.shutdown();await services.save.close();rmSync(dir,{recursive:true,force:true});}
 });

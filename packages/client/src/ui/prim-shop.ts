@@ -26,6 +26,7 @@ const notes: Record<string, string> = {
   [ITEM.mpPotionM]: "เหมาะกับการใช้สกิลต่อเนื่อง ฟื้นได้ไม่เกิน MP สูงสุด",
   [ITEM.mpPotionL]: "ใช้เมื่อมานาใกล้หมดและต้องร่ายสกิลต่อ ฟื้นได้ไม่เกิน MP สูงสุด",
   [ITEM.dawnDrop]: "พกติดกระเป๋าไว้ ล้มเมื่อไรใช้ลุกขึ้นตรงนั้นได้ทันที เลือดและมานาเต็ม",
+  [ITEM.skillResetTicket]: "ใช้ตอนรีเซ็ตแต้มสกิลหลังเลเวล 30 ครั้งละ 1 ใบ ก่อนหน้านั้นรีเซ็ตฟรี",
 };
 
 function text(parent: HTMLElement, label: string, cls = "", tag: "b" | "small" | "span" | "strong" = "span") {

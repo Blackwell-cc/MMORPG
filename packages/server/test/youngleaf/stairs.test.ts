@@ -51,7 +51,7 @@ test("G6.53 sites, drops, prices and level cap",()=>{
  assert.equal(found.size,49);
  for(const i of STAIRS_ITEMS)assert.equal(SELL_PRICES[i.id],i.sell);
  // (G4.27) 17 → 20 = 45,500 (เดิม 5,800) + 20 → 22 ยังเป็นเลขเดิม 4,900 รอตารางเกิน Lv 20
- if(WEST_OPEN)expectLevelAfterGain(17,45500+4900,22); // G18.71 ตัวเลขเดิม ใช้เมื่อเพดานถึง · ต่ำกว่าต้องหยุดที่เพดาน
+ if(WEST_OPEN)expectLevelAfterGain(17,35900,22); // G18.71 G4.33 ตามตาราง Lv 20–49 ใช้เมื่อเพดานถึง · ต่ำกว่าต้องหยุดที่เพดาน
 });
 test("G6.53 legacy items combine, two hands count once, no stacking or off-class bonuses",()=>{
  const worn=(slot:string,itemTypeId:string)=>({slot,itemTypeId});

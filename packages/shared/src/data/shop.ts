@@ -44,6 +44,8 @@ export const SELL_PRICES: Readonly<Record<string, number>> = {
   [ITEM.mpPotionL]: 21,
   // (G7.117) หยาดรุ่งอรุณ ครึ่งราคาซื้อ 100 · ค่าทดลอง
   [ITEM.dawnDrop]: 50,
+  // (G7.125) ตั๋วคืนวิชา ครึ่งราคาซื้อ 1,500 · ค่าทดลอง
+  [ITEM.skillResetTicket]: 750,
   // (อุปกรณ์ ขั้น B · 14 ธ.ค.) ครึ่งราคาซื้อปัดลง · ค่าทดลอง ยังไม่อนุมัติ
   ...Object.fromEntries(Object.entries(LEGACY_EQUIPMENT_VALUES).map(([id, price]) => [id, Math.floor(price / 2)])),
   // (G7.21 แชมป์ 15 ธ.ค. 2026) ของดรอปทุ่งใบอ่อน 26 ชิ้น · ราคา = sellPrice ใน data/Monster/*.json ของ Codex (meadow-01.md)
@@ -66,7 +68,7 @@ export const SELL_PRICES: Readonly<Record<string, number>> = {
  */
 export const SHOP_BUYS: Readonly<Record<string, "all" | readonly string[]>> = {
   "town-buyer": "all",
-  "potion-seller": [ITEM.hpPotionS, ITEM.hpPotionM, ITEM.hpPotionL, ITEM.mpPotionS, ITEM.mpPotionM, ITEM.mpPotionL, ITEM.dawnDrop],
+  "potion-seller": [ITEM.hpPotionS, ITEM.hpPotionM, ITEM.hpPotionL, ITEM.mpPotionS, ITEM.mpPotionM, ITEM.mpPotionL, ITEM.dawnDrop, ITEM.skillResetTicket],
   // (อุปกรณ์ ขั้น B) ช่างตีเหล็กรับซื้อเฉพาะอุปกรณ์ 17 ชิ้น
   smith: EQUIPMENT_ITEM_IDS,
 };
@@ -115,6 +117,8 @@ export const SHOP_STOCK: Readonly<Record<string, readonly ShopStockLine[]>> = {
     { itemTypeId: ITEM.mpPotionL, price: 42 },
     // (G7.117 เจ้าของสั่ง 25 ธ.ค.) ราคาทดลอง
     { itemTypeId: ITEM.dawnDrop, price: 100 },
+    // (G7.125) เพดานเลเวล 49 (G4.33): รีเซ็ตสกิลฟรีถึง Lv 30 หลังจากนั้นใช้ตั๋ว จึงต้องมีที่ซื้อ · ราคาทดลอง ราว 5 นาทีของรายได้ที่ Lv 31–49
+    { itemTypeId: ITEM.skillResetTicket, price: 1500 },
   ],
   // G8.33 เฉพาะของฝึกหัด ของเก่ารับซื้อและคืนของเดิมได้
   smith: TRAINING.map(({ id, price }) => ({ itemTypeId: id, price })),

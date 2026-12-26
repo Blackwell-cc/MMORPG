@@ -35,6 +35,7 @@ test("(รอบ 2) สินค้าของแม่ค้าน้ำยา
     { itemTypeId: ITEM.mpPotionM, price: 18 },
     { itemTypeId: ITEM.mpPotionL, price: 42 },
     { itemTypeId: ITEM.dawnDrop, price: 100 }, // (G7.117) หยาดรุ่งอรุณ
+    { itemTypeId: ITEM.skillResetTicket, price: 1500 }, // (G7.125) ตั๋วคืนวิชา
   ]);
   assert.equal(SHOP_STOCK["town-buyer"], undefined, "ร้านรับซื้อเลิกขายยา");
 });

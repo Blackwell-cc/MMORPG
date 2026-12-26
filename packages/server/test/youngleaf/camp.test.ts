@@ -52,8 +52,8 @@ test("G6.59 sites, drops, prices and level cap",()=>{
  assert.equal(found.size,40);
  for(const i of CAMP_ITEMS)assert.equal(SELL_PRICES[i.id],i.sell);
  if(CAMP_OPEN){
-   expectLevelAfterGain(27,23849,31); // G18.71 ตัวเลขเดิม ใช้เมื่อเพดานถึง · ต่ำกว่าต้องหยุดที่เพดาน
-   expectLevelAfterGain(27,23850,32);
+   expectLevelAfterGain(27,92099,31); // G18.71 G4.33 ตามตาราง Lv 20–49 ใช้เมื่อเพดานถึง · ต่ำกว่าต้องหยุดที่เพดาน
+   expectLevelAfterGain(27,92100,32);
    if(!MILL_OPEN)expectOldMapCap(32,50000,32); // เพดานเดิมตอนกังหันปิด
  }
 });

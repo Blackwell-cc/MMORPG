@@ -222,6 +222,16 @@ function spend(stat: string, level: number): Record<string, number> {
 function normalGear(job: Job, level: number): string[] {
   // (G6.94) Novice Lv 10: ของดรอปทุ่งใบอ่อนสายดาบ (ดาบและโล่นักตามรอย หมวกหนัง ชุดนักเดินทาง · หมวกโอ๊ก Lv 10 เป็นของ Warrior)
   if (job === "novice") return ["weapon.tracker-sword", "offhand.tracker-shield", "hat.leather-cap", "top.traveler-outfit", "bottom.traveler-pants"];
+  // (G4.33) Lv 25 ขึ้นไป: ชุดดรอปของขั้นก่อนหน้า (ขั้นละ 5 เลเวล 20 25 30 35) เหมือน Lv 20 ที่ใส่ชุด Lv 15 · สูงสุดคือชุด Lv 40
+  if (level >= 25) {
+    const tier = Math.min(40, Math.floor(level / 5) * 5 - 5);
+    if (tier === 20) return job === "warrior" ? ["fs-ember-blade", "fs-tide-wall", "fs-slate-helm", "fs-slate-vest", "fs-slate-legs"]
+      : job === "mage" ? ["fs-ember-staff", "fs-tide-book", "fs-ember-hat", "fs-slate-vest", "fs-slate-legs"] : ["fs-ember-bow", "fs-ember-quiver", "fs-ember-hood", "fs-slate-vest", "fs-slate-legs"];
+    const p = tier === 25 ? "wt" : tier === 30 ? "cc" : tier === 35 ? "wb" : "ag";
+    // ซองธนูมีถึงขั้น 30 เท่านั้น ขั้นสูงกว่านั้น Archer ใช้ของขั้น 30 ต่อ
+    const off = job === "warrior" ? `${p}-wall` : job === "mage" ? `${p}-book` : tier === 25 ? "wt-guard-quiver" : "cc-guard-quiver";
+    return [`${p}-${job === "warrior" ? "saber" : job === "mage" ? "staff" : "bow"}`, off, `${p}-crest`, `${p}-coat`, `${p}-legs`];
+  }
   if (level >= 15) {
     const body = "hw-slate-body", legs = "hw-slate-legs";
     if (job === "warrior") return ["hw-slate-saber", "hw-shale-wall", "hw-slate-helm", body, legs];

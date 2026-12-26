@@ -158,15 +158,21 @@ test("EXP และเลเวล: ขึ้นเลเวลเมื่อ�
   // (G4.27) ตารางที่เจ้าของอนุมัติ 23 ธ.ค. 2026 · (G6.92 25 ธ.ค.) Lv 2–10 ใหญ่ขึ้นตามฝูงมอนและตีหมู่ (เดิม 130 210 300 430 560 700 850 1000)
   // (G4.31 เจ้าของสั่ง 26 ธ.ค. "เวลไวขึ้น") Lv 10 ใน 8–10 นาที Lv 20 ใน 40–50 นาทีของการเล่นจริง · แต่ละขั้นไม่น้อยกว่าขั้นก่อน
   for (let i = 1; i < EXP_TO_NEXT.length; i++) assert.ok(EXP_TO_NEXT[i]! > EXP_TO_NEXT[i - 1]!, `Lv ${i + 1}`);
-  assert.deepEqual([...EXP_TO_NEXT], [60, 230, 290, 480, 680, 830, 1020, 1300, 1500, 2300, 2700, 3000, 3500, 3900, 4500, 5600, 6100, 6400, 6900]);
+  assert.deepEqual([...EXP_TO_NEXT], [60, 230, 290, 480, 680, 830, 1020, 1300, 1500, 2300, 2700, 3000, 3500, 3900, 4500, 5600, 6100, 6400, 6900,
+    // G4.33 (27 ธ.ค.) Lv 20 → 49
+    7600, 8900, 10200, 11600, 13000, 14000, 15000, 16100, 17200, 18400,
+    19600, 20800, 22000, 23500, 25000, 26600, 28200, 29600, 31000, 32400,
+    33800, 35400, 37000, 38700, 40400, 41800, 43200, 44600, 46000]);
   assert.deepEqual(applyExpGain(1, 0, 12), { level: 1, exp: 12, expToNext: 60, leveledUp: false, levelsGained: 0 });
   assert.deepEqual(applyExpGain(1, 55, 12), { level: 2, exp: 7, expToNext: 230, leveledUp: true, levelsGained: 1 });
   assert.deepEqual(applyExpGain(1, 0, 60 + 230 + 5), { level: 3, exp: 5, expToNext: 290, leveledUp: true, levelsGained: 2 });
-  // 21 ธ.ค. เพดานเลเวล 20 ทั้งเกม ไม่ขึ้นกับแมพที่เปิด
-  assert.equal(MAX_LEVEL, 20);
+  // (G4.33) 27 ธ.ค. เพดานเลเวล 49 ทั้งเกม ไม่ขึ้นกับแมพที่เปิด (เดิม 20)
+  assert.equal(MAX_LEVEL, 49);
   assert.deepEqual(applyExpGain(9, 1490, 50), { level: 10, exp: 40, expToNext: 2300, leveledUp: true, levelsGained: 1 });
-  assert.deepEqual(applyExpGain(19, 6890, 50), { level: 20, exp: 0, expToNext: 0, leveledUp: true, levelsGained: 1 });
-  assert.deepEqual(applyExpGain(20, 0, 999), { level: 20, exp: 0, expToNext: 0, leveledUp: false, levelsGained: 0 });
+  assert.deepEqual(applyExpGain(19, 6890, 50), { level: 20, exp: 40, expToNext: 7600, leveledUp: true, levelsGained: 1 });
+  assert.deepEqual(applyExpGain(20, 0, 999), { level: 20, exp: 999, expToNext: 7600, leveledUp: false, levelsGained: 0 }, "ตัวที่เคยตันที่ 20 เก็บต่อได้");
+  assert.deepEqual(applyExpGain(48, 45990, 50), { level: 49, exp: 0, expToNext: 0, leveledUp: true, levelsGained: 1 });
+  assert.deepEqual(applyExpGain(49, 0, 999), { level: 49, exp: 0, expToNext: 0, leveledUp: false, levelsGained: 0 });
 });
 
 test("(G4.27) EXP จากมอนที่เลเวลต่ำกว่า: ห่าง 5 เหลือ 70% ห่าง 8 เหลือ 40% ห่าง 11 เหลือ 10% · ปัดลง ไม่ต่ำกว่า 1", () => {
@@ -203,6 +209,6 @@ test("ดรอป (G6.46): สุ่มทุกแถว ได้หลาย
   assert.deepEqual(rollDrops(table, createRng(5)), rollDrops(table, createRng(5)));
 });
 
-test("G7.101 an existing level-40 sample keeps its equipment eligibility when the public cap is 20",()=>{
-  assert.deepEqual(applyExpGain(40,0,30),{level:40,exp:0,expToNext:0,leveledUp:false,levelsGained:0});
+test("G7.101 an existing sample above the public cap (49 since G4.33) keeps its level and equipment eligibility",()=>{
+  assert.deepEqual(applyExpGain(60,0,30),{level:60,exp:0,expToNext:0,leveledUp:false,levelsGained:0});
 });

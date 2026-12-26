@@ -51,7 +51,7 @@ test("G6.55 sites, drops, prices and level cap",()=>{
  }
  assert.equal(found.size,40);
  for(const i of TOWER_ITEMS)assert.equal(SELL_PRICES[i.id],i.sell);
- if(WEST_OPEN)expectLevelAfterGain(22,16600,27); // G18.71 ตัวเลขเดิม ใช้เมื่อเพดานถึง · ต่ำกว่าต้องหยุดที่เพดาน
+ if(WEST_OPEN)expectLevelAfterGain(22,63800,27); // G18.71 G4.33 ตามตาราง Lv 20–49 ใช้เมื่อเพดานถึง · ต่ำกว่าต้องหยุดที่เพดาน
 });
 test("real room: kill, break, collect, equip and respawn in tower",{skip:!WEST_OPEN},async()=>{
  const dir=mkdtempSync(path(tmpdir(),"forest-room-"));

@@ -76,7 +76,7 @@ test("ข้อมูลร้าน (ข้อเสนอ): ตะกร้า
   assert.deepEqual(Object.keys(SHOP_STOCK), ["potion-seller", "smith"]);
   assert.equal(shopStockOf("smith").length, 6);
   // (ยา MP · ลูกทีม ข 14 ธ.ค.) + ยา MP กลาง/ใหญ่ (ค่าทดลอง)
-  assert.deepEqual(shopStockOf("potion-seller").map((s) => s.itemTypeId), [ITEM.hpPotionS, ITEM.hpPotionM, ITEM.hpPotionL, ITEM.mpPotionS, ITEM.mpPotionM, ITEM.mpPotionL, ITEM.dawnDrop]); // (G7.117) + หยาดรุ่งอรุณ
+  assert.deepEqual(shopStockOf("potion-seller").map((s) => s.itemTypeId), [ITEM.hpPotionS, ITEM.hpPotionM, ITEM.hpPotionL, ITEM.mpPotionS, ITEM.mpPotionM, ITEM.mpPotionL, ITEM.dawnDrop, ITEM.skillResetTicket]); // (G7.117) + หยาดรุ่งอรุณ (G7.125) + ตั๋วคืนวิชา
   assert.deepEqual(shopStockOf(BUYER), []);
   for (const id of ["guild-clerk", "__proto__", "toString", ""]) assert.deepEqual(shopStockOf(id), [], id);
 });

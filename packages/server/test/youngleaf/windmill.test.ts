@@ -63,9 +63,9 @@ test("G6.68 sites, drops, prices and level cap",()=>{
  assert.equal(found.size,36);
  for(const i of MILL_ITEMS)assert.equal(SELL_PRICES[i.id],i.sell);
  if(MILL_OPEN){
-   expectLevelAfterGain(32,32349,36); // G18.71 ตัวเลขเดิม ใช้เมื่อเพดานถึง · ต่ำกว่าต้องหยุดที่เพดาน
-   expectLevelAfterGain(32,32350,37);
-   if(!AMBER_OPEN)expectOldMapCap(32,50000,37); // เพดานเดิมตอนรากอำพันปิด
+   expectLevelAfterGain(32,125299,36); // G18.71 G4.33 ตามตาราง Lv 20–49 ใช้เมื่อเพดานถึง · ต่ำกว่าต้องหยุดที่เพดาน
+   expectLevelAfterGain(32,125300,37);
+   if(!AMBER_OPEN)expectOldMapCap(32,200000,37); // เพดานเดิมตอนรากอำพันปิด
  }
 });
 test("real room: kill, break, collect, equip and respawn at windmill",{skip:!MILL_OPEN},async()=>{
@@ -73,7 +73,7 @@ test("real room: kill, break, collect, equip and respawn at windmill",{skip:!MIL
  const services=createDurableServices(path(dir,"room.sqlite"),{sqlite:{checkpointWorker:false}});
  const key="forest-trial-warrior";
  const {playerId}=await services.save.loadOrCreatePlayer(key,"Hunter");
- await services.save.applyKillReward({playerId,rewardId:"mill-level-seed",expGained:7209,newLevel:36,newExp:7209});
+ await services.save.applyKillReward({playerId,rewardId:"mill-level-seed",expGained:28199,newLevel:36,newExp:28199});
  await services.world.setLastMap(playerId,WINDMILL_BLUFF.id);
  const server=await bootFreePort(createServer(services));
  const prior=setGearEffects(true);setClassTrial(true);
