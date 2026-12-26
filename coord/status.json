@@ -121,5 +121,28 @@
     "publicBrowserVerified": true,
     "externalDeviceVerified": false,
     "releaseNote": "Independent production service 8097 with new SQLite database; existing beta remains available. Claude code review/merge pending; 2 HTTPS browser runs, 8 room joins/leaves."
+  },
+  "mapAllBeta": {
+    "task": "G9.104",
+    "buildVersion": "d890dd84",
+    "branch": "codex/maps-all-online",
+    "targetMapCount": 22,
+    "liveVersion": "4e572e54",
+    "liveMapCount": 15,
+    "prototypePlayable": true,
+    "productionRehearsalVerified": true,
+    "onlineVerified": false,
+    "deployed": false,
+    "legacySaveBackupVerified": true,
+    "rolloutBlocker": "One player remains connected in town; beta-update go waits until zero players.",
+    "report": "coord/maps-all-online.md",
+    "monsterConceptTasks": [
+      "G6.80",
+      "G6.103",
+      "G6.104",
+      "G6.105"
+    ],
+    "monsterConceptCount": 84,
+    "monsterConceptOwnerApproval": "pending"
   }
 }
