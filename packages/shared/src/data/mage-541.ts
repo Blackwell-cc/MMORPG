@@ -2,8 +2,14 @@ import { MAGE_BASIC, MAGE_RANGE } from "./mage.ts";
 import type { MoveDef } from "./moves.ts";
 
 export const TRIAL_MAGE_DURATION = 1050;
-export const FIRE_BALL_I = "mage541.fire.1";
+export const FIRE_BALL = "mage541.fire.1";
+export const FLAME_PILLAR = "mage541.fire.2";
 export const FIRE_CAST_MS = 800;
+export const PILLAR_CAST_MS = 900;
+export const PILLAR_BURN_BONUS = 0.15;
+export function pillarPercent(rank:number) {
+  return 75 + 10 * (Math.min(3, Math.max(1,rank)) - 1);
+}
 type Shape = "disk" | "line" | "chain" | "single";
 export interface TrialMageAttack {
   move: MoveDef;
@@ -16,6 +22,20 @@ export interface TrialMageAttack {
 }
 
 export function trialMageAttack(id: string | undefined, learned?: number): TrialMageAttack | undefined {
+  if (id === FLAME_PILLAR) {
+    const rank = Math.min(3, Math.max(1,learned ?? 1));
+    // As with other Mage moves, ten base power corresponds to 100% of MATK.
+    const damage = pillarPercent(rank) / 10;
+    return {
+      shape:"disk", size:96, mp:19, rank,
+      move:{
+        ...MAGE_BASIC, moveId:id, name:"Flame Pillar", durationMs:PILLAR_CAST_MS+TRIAL_MAGE_DURATION-FIRE_CAST_MS, cooldownMs:4000,
+        beats:[0,380,760].map(offset => ({
+          atMs:PILLAR_CAST_MS+offset, damage, reach:MAGE_RANGE, push:0, hitStopMs:0, lunge:0,
+        })),
+      },
+    };
+  }
   const support = /^mage541\.(shield|haste|power|slow|reveal)$/.exec(id ?? "")?.[1] as TrialMageAttack["support"];
   if (support) return {
     shape:"disk",size:support === "reveal" ? 360 : 150,mp:support === "reveal" ? 6 : 12,support,rank:learned ?? 10,
@@ -38,8 +58,8 @@ export function trialMageAttack(id: string | undefined, learned?: number): Trial
     : element === "ice" ? (advanced ? advancedRank >= 5 : tier === 3) ? "freeze" : advanced || milestone ? "chill" : undefined
     : element === "lightning" && !advanced && milestone ? "shock"
     : element === "earth" ? advanced ? advancedRank >= 5 ? "stagger" : undefined : tier === 3 ? "stun" : milestone ? "stagger" : undefined : undefined;
-  // Fire Ball I's beat releases a projectile. Only its arrival deals damage.
-  const offsets = id === FIRE_BALL_I ? [FIRE_CAST_MS] :
+  // The Fire Ball beat releases a projectile. Only its arrival deals damage.
+  const offsets = id === FIRE_BALL ? [FIRE_CAST_MS] :
     advanced && (element !== "fire" || advancedRank < 10) ? [500, 850, 1200] : [500];
   const power = advanced ? element === "fire" && advancedRank === 10 ? 55 : advancedRank === 10 ? 16 : advancedRank >= 5 && element === "lightning" ? 14 : 12 : element === "lightning" && tier === 3 ? 39 : [19,23,28][tier-1]!;
   return {

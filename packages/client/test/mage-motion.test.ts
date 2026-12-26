@@ -30,9 +30,12 @@ test("Mage release matches the room at any attack speed and does not retime spel
     assert.ok(Math.abs(basic.duration*basic.rate-1250)<1e-6);
     const spell=mageClock("mage541.ice.1",speed);
     assert.ok(Math.abs(spell.duration*speed-1250/1.2)<1e-6);
-    const fire=mageClock("mage541.fire.1",speed);
-    assert.equal(firePhase(800/speed,fire.rate),500);
-    assert.equal(firePhase(fire.duration,fire.rate),1250);
-    assert.ok(firePhase(650/speed,fire.rate)<447);
+    for (const id of ["mage541.fire.1","mage541.fire.2"]) {
+      const fire=mageClock(id,speed);
+      const release=id==="mage541.fire.2" ? 900 : 800;
+      assert.ok(Math.abs(firePhase(release/speed,fire.rate)-500)<1e-6);
+      assert.ok(Math.abs(firePhase(fire.duration,fire.rate)-1250)<1e-6);
+      assert.ok(firePhase(650/speed,fire.rate)<447);
+    }
   }
 });

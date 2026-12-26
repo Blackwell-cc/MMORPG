@@ -200,9 +200,12 @@ export class GrowthSeat {
       result.skillRanks = skillRanksOf(this.record.skillsLearned, ARCHER_SKILL_BOOK.values());
       result.skillPoints = skillPointsLeft(this.jobLevel, archerLearned(this.record.skillsLearned), this.classPoints);
     }
-    else if (this.mageSkills) result.skillRanks = skillRanksOf(this.record.skillsLearned, MAGE_SKILL_BOOK.values());
+    else if (this.mageSkills) {
+      const learned=mageLearned(this.record.skillsLearned);
+      result.skillRanks = skillRanksOf(learned, MAGE_SKILL_BOOK.values());
+      result.skillPoints=skillPointsLeft(this.jobLevel,learned,this.classPoints+this.mageBonusPoints);
+    }
     if (this.mageSkillTesting) {
-      result.skillPoints=skillPointsLeft(this.jobLevel,this.record.skillsLearned,this.classPoints+this.mageBonusPoints);
       result.mageSkillReset=true;
     }
     // (G5.81) ผัง Novice: ระดับและแต้มของสกิล Novice เท่านั้น · แต้ม Warrior ที่เคยลงก่อน G5.81 ไม่นับ (ได้คืนครบ ไม่เขียนเซฟ)
@@ -368,7 +371,7 @@ async function decideGrowth(
       if (locked) return {ok:false,reason:"class-locked",skillId:locked};
       return decideLearn(jobLevel,noviceLearned(cur.skillsLearned),ranks,NOVICE_SKILL_BOOK);
     }
-    return decideLearn(jobLevel,seat.archerTrial ? archerLearned(cur.skillsLearned) : cur.skillsLearned,raw["ranks"],
+    return decideLearn(jobLevel,seat.archerTrial ? archerLearned(cur.skillsLearned) : seat.mageSkills ? mageLearned(cur.skillsLearned) : cur.skillsLearned,raw["ranks"],
       seat.archerTrial ? ARCHER_SKILL_BOOK : seat.mageSkills ? MAGE_SKILL_BOOK : undefined,seat.classPoints+seat.mageBonusPoints);
   }});
   seat.record = out.record;
@@ -382,6 +385,13 @@ function reject(client: Sendable, requestId: string | undefined, reason: string)
   const payload: RejectedEvent = { reason };
   if (requestId !== undefined) payload.requestId = requestId;
   client.send(S2C.rejected, payload);
+}
+
+// The old second fire spell accepted four points. Credit the extra point on read and on next allocation.
+export function mageLearned(learned: Readonly<Record<string,number>>) {
+  const id="mage541.fire.2";
+  const cap=MAGE_SKILL_BOOK.get(id)!.maxRank;
+  return (learned[id] ?? 0)>cap ? {...learned,[id]:cap} : learned;
 }
 
 // Retired experimental ranks must not consume points. No write on login or on a rejected request.

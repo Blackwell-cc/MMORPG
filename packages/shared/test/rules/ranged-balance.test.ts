@@ -26,9 +26,9 @@ test("only the Archer and Mage skills are scaled, never the basic shots or Warri
 });
 
 test("a rank 1 spell beats a basic cast of the same length, so spending MP is worth it", () => {
-  // (G4.26) tier I/II/III: 19/23/28 damage per 1050 ms cast
+  // The second slot now distributes its power across three ground hits.
   const [one, two, three] = [1, 2, 3].map((tier) => trialMageAttack(`mage541.fire.${tier}`)!.move.beats[0]!.damage);
-  assert.deepEqual([one, two, three], [19, 23, 28]);
+  assert.deepEqual([one, two, three], [19, 7.5, 28]);
   const fire1 = one! * RANGED_SKILL_SCALE.mage;
   assert.ok(fire1 > basicPower("mage", MAGE_BASIC.moveId, 17) * 1.05);
 });

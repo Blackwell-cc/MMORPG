@@ -1,5 +1,5 @@
 import { MAGE_SKILL_BOOK, MAGE_SKILLS, type MageSkill } from "@upclass/shared/data/mage-skills.ts";
-import { trialMageAttack } from "@upclass/shared/data/mage-541.ts";
+import { FLAME_PILLAR, pillarPercent, trialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import baseIcons from "../../../../previews/mage-541-bas/spell-art.png?url";
 import upgradeIcons from "../../../../previews/mage-541-bas/upgrade-icons.png?url";
 import finalIcons from "../../../../previews/mage-541-bas/tier-3-icons.png?url";
@@ -52,6 +52,7 @@ function paintIcon(parent:HTMLElement,skill:MageSkill) {
 
 function describe(skill:MageSkill,rank:number): string {
   if (rank<1) return "ยังไม่ได้เรียน";
+  if (skill.id===FLAME_PILLAR) return pillarPercent(rank)+"% MATK × 3";
   if (skill.id==="mage541.mana") return `มานาสูงสุด +${rank*2} · ฟื้นเพิ่ม ${(rank*.4).toFixed(1)} MP/วิ`;
   if (skill.id==="mage541.mastery") return `ความแรงเวท +${rank}%`;
   if (skill.id==="mage541.shield") return `แบ่งความเสียหาย ${15+rank*2}% ให้มานา`;
