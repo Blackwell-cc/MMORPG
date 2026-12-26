@@ -1,0 +1,480 @@
+{
+  "status": "proposed",
+  "art": [
+    {
+      "file": "loot-01-03.png",
+      "sha256": "1c31306150596a82a0d246c2f40abc9c7127586da78330a63885b5352d799ed6",
+      "width": 1448,
+      "height": 1086,
+      "source": "Image Gen built-in",
+      "status": "concept review"
+    },
+    {
+      "file": "loot-04-06.png",
+      "sha256": "f93dcdb9e2a332b59d5f68e710245764ebba538bdb4aa4bdac5770b53f783105",
+      "width": 1448,
+      "height": 1086,
+      "source": "Image Gen built-in",
+      "status": "concept review"
+    }
+  ],
+  "items": [
+    {
+      "id": "cv-moss-scarab-material",
+      "name": "เกล็ดมอสแร่",
+      "sourceMonster": "cave-moss-scarab",
+      "sourceMonsterName": "ด้วงมอสแร่",
+      "pool": "material",
+      "grade": "common",
+      "maxStack": 99,
+      "sell": 5,
+      "rollChance": 0.774576289334827,
+      "probability": 0.428402658742523,
+      "replacesLocalPoolItem": "meadow.acorn-husk",
+      "concept": {
+        "sheet": "loot-01-03.png",
+        "row": 0,
+        "column": 0
+      },
+      "approval": "proposed"
+    },
+    {
+      "id": "cv-moss-scarab-trade",
+      "name": "ยางมอสเกาะหิน",
+      "sourceMonster": "cave-moss-scarab",
+      "sourceMonsterName": "ด้วงมอสแร่",
+      "pool": "trade",
+      "grade": "common",
+      "maxStack": 99,
+      "sell": 4,
+      "rollChance": 0.14939535946217786,
+      "probability": 0.14253482124784503,
+      "replacesLocalPoolItem": "meadow.resin",
+      "concept": {
+        "sheet": "loot-01-03.png",
+        "row": 0,
+        "column": 1
+      },
+      "approval": "proposed"
+    },
+    {
+      "id": "cv-moss-scarab-collectible",
+      "name": "หนวดมอสหยก",
+      "sourceMonster": "cave-moss-scarab",
+      "sourceMonsterName": "ด้วงมอสแร่",
+      "pool": "collectible",
+      "grade": "uncommon",
+      "maxStack": 99,
+      "sell": 11,
+      "rollChance": 0.029882685549047966,
+      "probability": 0.0293886229377,
+      "replacesLocalPoolItem": "meadow.jade-wing",
+      "concept": {
+        "sheet": "loot-01-03.png",
+        "row": 0,
+        "column": 2
+      },
+      "approval": "proposed"
+    },
+    {
+      "id": "cv-moss-scarab-treasure",
+      "name": "แกนมอสผลึก",
+      "sourceMonster": "cave-moss-scarab",
+      "sourceMonsterName": "ด้วงมอสแร่",
+      "pool": "treasure",
+      "grade": "rare",
+      "maxStack": 99,
+      "sell": 55,
+      "rollChance": 0.003039641262710728,
+      "probability": 0.0029985000000000007,
+      "replacesLocalPoolItem": "meadow.gold-acorn",
+      "concept": {
+        "sheet": "loot-01-03.png",
+        "row": 0,
+        "column": 3
+      },
+      "approval": "proposed"
+    },
+    {
+      "id": "cv-prism-bloom-material",
+      "name": "กลีบผลึกปริซึม",
+      "sourceMonster": "cave-prism-bloom",
+      "sourceMonsterName": "ดอกปริซึมกลิ้ง",
+      "pool": "material",
+      "grade": "common",
+      "maxStack": 99,
+      "sell": 5,
+      "rollChance": 0.774576289334827,
+      "probability": 0.428402658742523,
+      "replacesLocalPoolItem": "meadow.acorn-husk",
+      "concept": {
+        "sheet": "loot-01-03.png",
+        "row": 1,
+        "column": 0
+      },
+      "approval": "proposed"
+    },
+    {
+      "id": "cv-prism-bloom-trade",
+      "name": "ผงปริซึม",
+      "sourceMonster": "cave-prism-bloom",
+      "sourceMonsterName": "ดอกปริซึมกลิ้ง",
+      "pool": "trade",
+      "grade": "common",
+      "maxStack": 99,
+      "sell": 4,
+      "rollChance": 0.14939535946217786,
+      "probability": 0.14253482124784503,
+      "replacesLocalPoolItem": "meadow.resin",
+      "concept": {
+        "sheet": "loot-01-03.png",
+        "row": 1,
+        "column": 1
+      },
+      "approval": "proposed"
+    },
+    {
+      "id": "cv-prism-bloom-collectible",
+      "name": "เกสรปริซึมใส",
+      "sourceMonster": "cave-prism-bloom",
+      "sourceMonsterName": "ดอกปริซึมกลิ้ง",
+      "pool": "collectible",
+      "grade": "uncommon",
+      "maxStack": 99,
+      "sell": 11,
+      "rollChance": 0.029882685549047966,
+      "probability": 0.0293886229377,
+      "replacesLocalPoolItem": "meadow.jade-wing",
+      "concept": {
+        "sheet": "loot-01-03.png",
+        "row": 1,
+        "column": 2
+      },
+      "approval": "proposed"
+    },
+    {
+      "id": "cv-prism-bloom-treasure",
+      "name": "ปริซึมครามสมบูรณ์",
+      "sourceMonster": "cave-prism-bloom",
+      "sourceMonsterName": "ดอกปริซึมกลิ้ง",
+      "pool": "treasure",
+      "grade": "rare",
+      "maxStack": 99,
+      "sell": 55,
+      "rollChance": 0.003039641262710728,
+      "probability": 0.0029985000000000007,
+      "replacesLocalPoolItem": "meadow.gold-acorn",
+      "concept": {
+        "sheet": "loot-01-03.png",
+        "row": 1,
+        "column": 3
+      },
+      "approval": "proposed"
+    },
+    {
+      "id": "cv-geode-crab-material",
+      "name": "เศษกระดองจีโอด",
+      "sourceMonster": "cave-geode-crab",
+      "sourceMonsterName": "ปูกระดองจีโอด",
+      "pool": "material",
+      "grade": "common",
+      "maxStack": 99,
+      "sell": 5,
+      "rollChance": 0.7722690063025535,
+      "probability": 0.4336026434393921,
+      "replacesLocalPoolItem": "meadow.shell-shard",
+      "concept": {
+        "sheet": "loot-01-03.png",
+        "row": 2,
+        "column": 0
+      },
+      "approval": "proposed"
+    },
+    {
+      "id": "cv-geode-crab-trade",
+      "name": "กรวดแร่ริมน้ำ",
+      "sourceMonster": "cave-geode-crab",
+      "sourceMonsterName": "ปูกระดองจีโอด",
+      "pool": "trade",
+      "grade": "common",
+      "maxStack": 99,
+      "sell": 3,
+      "rollChance": 0.15143144217292256,
+      "probability": 0.14383104050400003,
+      "replacesLocalPoolItem": "meadow.wave-pebble",
+      "concept": {
+        "sheet": "loot-01-03.png",
+        "row": 2,
+        "column": 1
+      },
+      "approval": "proposed"
+    },
+    {
+      "id": "cv-geode-crab-collectible",
+      "name": "ก้ามจีโอด",
+      "sourceMonster": "cave-geode-crab",
+      "sourceMonsterName": "ปูกระดองจีโอด",
+      "pool": "collectible",
+      "grade": "uncommon",
+      "maxStack": 99,
+      "sell": 10,
+      "rollChance": 0.03027762030206529,
+      "probability": 0.029655884640000005,
+      "replacesLocalPoolItem": "meadow.rainbow-shell",
+      "concept": {
+        "sheet": "loot-01-03.png",
+        "row": 2,
+        "column": 2
+      },
+      "approval": "proposed"
+    },
+    {
+      "id": "cv-geode-crab-treasure",
+      "name": "แก้วน้ำในจีโอด",
+      "sourceMonster": "cave-geode-crab",
+      "sourceMonsterName": "ปูกระดองจีโอด",
+      "pool": "treasure",
+      "grade": "rare",
+      "maxStack": 99,
+      "sell": 45,
+      "rollChance": 0.0030274545255515144,
+      "probability": 0.0029985000000000003,
+      "replacesLocalPoolItem": "meadow.stream-pearl",
+      "concept": {
+        "sheet": "loot-01-03.png",
+        "row": 2,
+        "column": 3
+      },
+      "approval": "proposed"
+    },
+    {
+      "id": "cv-lantern-mimic-material",
+      "name": "แผ่นทองเหลืองโคม",
+      "sourceMonster": "cave-lantern-mimic",
+      "sourceMonsterName": "ภูตโคมเหมือง",
+      "pool": "material",
+      "grade": "common",
+      "maxStack": 99,
+      "sell": 6,
+      "rollChance": 0.816839701264086,
+      "probability": 0.4185637935699199,
+      "replacesLocalPoolItem": "meadow.old-cloth",
+      "concept": {
+        "sheet": "loot-04-06.png",
+        "row": 0,
+        "column": 0
+      },
+      "approval": "proposed"
+    },
+    {
+      "id": "cv-lantern-mimic-trade",
+      "name": "โคมทองแดงเก่า",
+      "sourceMonster": "cave-lantern-mimic",
+      "sourceMonsterName": "ภูตโคมเหมือง",
+      "pool": "trade",
+      "grade": "common",
+      "maxStack": 99,
+      "sell": 5,
+      "rollChance": 0.15170131919593852,
+      "probability": 0.14426601340874995,
+      "replacesLocalPoolItem": "meadow.copper-button",
+      "concept": {
+        "sheet": "loot-04-06.png",
+        "row": 0,
+        "column": 1
+      },
+      "approval": "proposed"
+    },
+    {
+      "id": "cv-lantern-mimic-collectible",
+      "name": "ไส้โคมเรืองแสง",
+      "sourceMonster": "cave-lantern-mimic",
+      "sourceMonsterName": "ภูตโคมเหมือง",
+      "pool": "collectible",
+      "grade": "uncommon",
+      "maxStack": 99,
+      "sell": 13,
+      "rollChance": 0.030329943656116926,
+      "probability": 0.029745569775,
+      "replacesLocalPoolItem": "meadow.camp-pin",
+      "concept": {
+        "sheet": "loot-04-06.png",
+        "row": 0,
+        "column": 2
+      },
+      "approval": "proposed"
+    },
+    {
+      "id": "cv-lantern-mimic-treasure",
+      "name": "แกนแสงโคมเงิน",
+      "sourceMonster": "cave-lantern-mimic",
+      "sourceMonsterName": "ภูตโคมเหมือง",
+      "pool": "treasure",
+      "grade": "rare",
+      "maxStack": 99,
+      "sell": 65,
+      "rollChance": 0.0030204548589771196,
+      "probability": 0.0029985,
+      "replacesLocalPoolItem": "meadow.silver-badge",
+      "concept": {
+        "sheet": "loot-04-06.png",
+        "row": 0,
+        "column": 3
+      },
+      "approval": "proposed"
+    },
+    {
+      "id": "cv-quartz-mole-material",
+      "name": "ขนตุ่นแร่",
+      "sourceMonster": "cave-quartz-mole",
+      "sourceMonsterName": "ตุ่นหน้าผลึก",
+      "pool": "material",
+      "grade": "common",
+      "maxStack": 99,
+      "sell": 6,
+      "rollChance": 0.816839701264086,
+      "probability": 0.4185637935699199,
+      "replacesLocalPoolItem": "meadow.old-cloth",
+      "concept": {
+        "sheet": "loot-04-06.png",
+        "row": 1,
+        "column": 0
+      },
+      "approval": "proposed"
+    },
+    {
+      "id": "cv-quartz-mole-trade",
+      "name": "เศษเล็บศิลา",
+      "sourceMonster": "cave-quartz-mole",
+      "sourceMonsterName": "ตุ่นหน้าผลึก",
+      "pool": "trade",
+      "grade": "common",
+      "maxStack": 99,
+      "sell": 5,
+      "rollChance": 0.15170131919593852,
+      "probability": 0.14426601340874995,
+      "replacesLocalPoolItem": "meadow.copper-button",
+      "concept": {
+        "sheet": "loot-04-06.png",
+        "row": 1,
+        "column": 1
+      },
+      "approval": "proposed"
+    },
+    {
+      "id": "cv-quartz-mole-collectible",
+      "name": "เขี้ยวตุ่นผลึก",
+      "sourceMonster": "cave-quartz-mole",
+      "sourceMonsterName": "ตุ่นหน้าผลึก",
+      "pool": "collectible",
+      "grade": "uncommon",
+      "maxStack": 99,
+      "sell": 13,
+      "rollChance": 0.030329943656116926,
+      "probability": 0.029745569775,
+      "replacesLocalPoolItem": "meadow.camp-pin",
+      "concept": {
+        "sheet": "loot-04-06.png",
+        "row": 1,
+        "column": 2
+      },
+      "approval": "proposed"
+    },
+    {
+      "id": "cv-quartz-mole-treasure",
+      "name": "แผ่นควอตซ์หน้าผาก",
+      "sourceMonster": "cave-quartz-mole",
+      "sourceMonsterName": "ตุ่นหน้าผลึก",
+      "pool": "treasure",
+      "grade": "rare",
+      "maxStack": 99,
+      "sell": 65,
+      "rollChance": 0.0030204548589771196,
+      "probability": 0.0029985,
+      "replacesLocalPoolItem": "meadow.silver-badge",
+      "concept": {
+        "sheet": "loot-04-06.png",
+        "row": 1,
+        "column": 3
+      },
+      "approval": "proposed"
+    },
+    {
+      "id": "cv-amber-seed-material",
+      "name": "กาบเมล็ดอำพัน",
+      "sourceMonster": "cave-amber-seed",
+      "sourceMonsterName": "เมล็ดอำพันตื่น",
+      "pool": "material",
+      "grade": "common",
+      "maxStack": 99,
+      "sell": 7,
+      "rollChance": 0.7300000000000002,
+      "probability": 0.4156745770751,
+      "replacesLocalPoolItem": "hw-thorn-chestnut-material",
+      "concept": {
+        "sheet": "loot-04-06.png",
+        "row": 2,
+        "column": 0
+      },
+      "approval": "proposed"
+    },
+    {
+      "id": "cv-amber-seed-trade",
+      "name": "เยื่อแกนอำพัน",
+      "sourceMonster": "cave-amber-seed",
+      "sourceMonsterName": "เมล็ดอำพันตื่น",
+      "pool": "trade",
+      "grade": "common",
+      "maxStack": 99,
+      "sell": 4,
+      "rollChance": 0.15000000000000002,
+      "probability": 0.1435505619,
+      "replacesLocalPoolItem": "hw-thorn-chestnut-trade",
+      "concept": {
+        "sheet": "loot-04-06.png",
+        "row": 2,
+        "column": 1
+      },
+      "approval": "proposed"
+    },
+    {
+      "id": "cv-amber-seed-collectible",
+      "name": "เมล็ดผลึกแฝด",
+      "sourceMonster": "cave-amber-seed",
+      "sourceMonsterName": "เมล็ดอำพันตื่น",
+      "pool": "collectible",
+      "grade": "uncommon",
+      "maxStack": 99,
+      "sell": 12,
+      "rollChance": 0.030000000000000002,
+      "probability": 0.029598054000000002,
+      "replacesLocalPoolItem": "hw-thorn-chestnut-collectible",
+      "concept": {
+        "sheet": "loot-04-06.png",
+        "row": 2,
+        "column": 2
+      },
+      "approval": "proposed"
+    },
+    {
+      "id": "cv-amber-seed-treasure",
+      "name": "แก่นผลึกอำพัน",
+      "sourceMonster": "cave-amber-seed",
+      "sourceMonsterName": "เมล็ดอำพันตื่น",
+      "pool": "treasure",
+      "grade": "rare",
+      "maxStack": 99,
+      "sell": 60,
+      "rollChance": 0.0030000000000000005,
+      "probability": 0.0029982000000000003,
+      "replacesLocalPoolItem": "hw-thorn-chestnut-treasure",
+      "concept": {
+        "sheet": "loot-04-06.png",
+        "row": 2,
+        "column": 3
+      },
+      "approval": "proposed"
+    }
+  ],
+  "semantics": "Replace only four eligible local pools one-for-one. Preserve inherited probabilities, prices, selection mode, quantity and existing equipment/rare drops. Runtime implementation must preserve the thorn-chestnut hw rare-first mode explicitly even when the first local item ID changes."
+}
