@@ -6,8 +6,9 @@ import { playerBadge } from "./player-badge.ts";
 import type { Atlas } from "./atlas.ts";
 import { ensureHudStyle } from "../art/hud/assets.ts";
 import { TH } from "../logic/text-th.ts";
-import { fitWorldMap, labelsUnderMarks, mapPercent, worldFromMap, type WorldMapMarker } from "../logic/world-map.ts";
-import { borderImage, MAP_UI, mapUiArt } from "../art/ui/v71-art.ts";
+import { fitWorldMap, labelsUnderMarks, mapPercent, placeNpcs, worldFromMap, type WorldMapMarker, type WorldMapNpc } from "../logic/world-map.ts";
+import { borderImage, MAP_UI, mapUiArt, QUEST_UI, questArt } from "../art/ui/v71-art.ts";
+import { NPC_LITE_ROOT } from "../art/world/npc-lite.ts";
 import { needWindowPictures, windowPicture } from "../art/ui/board-picture.ts";
 
 export interface WorldMapView {
@@ -17,6 +18,8 @@ export interface WorldMapView {
   height: number;
   imageUrl: string;
   markers: readonly WorldMapMarker[];
+  /** (G9.105) คนและกระดานที่ใช้งานได้ในแมพนี้ */
+  npcs?: readonly WorldMapNpc[];
 }
 
 export interface WorldMapDot {
@@ -57,6 +60,9 @@ export class WorldMap {
   private readonly img: HTMLImageElement;
   private readonly labels: HTMLDivElement;
   private readonly dots: HTMLDivElement;
+  /** (G9.105) หน้าและชื่อ NPC */
+  private readonly people: HTMLDivElement;
+  private peopleNodes: Array<{ npc: WorldMapNpc; face: HTMLDivElement; name: HTMLDivElement }> = [];
   private readonly selfMark: HTMLDivElement;
   /** G9.55 · วางปลายหมุดที่จุดจบของทางเดินจริง */
   private readonly walkHint: HTMLSpanElement;
@@ -156,6 +162,7 @@ export class WorldMap {
     this.img.decoding = "async";
     el("div", "wmap-dim", this.port);
     this.labels = el("div", "wmap-layer", this.port);
+    this.people = el("div", "wmap-layer", this.port);
     this.dots = el("div", "wmap-layer", this.port);
     this.selfMark = el("div", "wmap-self", this.dots);
     this.selfMark.innerHTML = playerBadge;
@@ -275,6 +282,11 @@ export class WorldMap {
     this.labelSpots.forEach((s, i) => s.node.classList.toggle("dodge", under[i] === true));
   }
 
+  /** (G9.105) กล่องของหน้าและชื่อ NPC บนจอ (ให้สคริปต์ทดสอบตรวจว่าไม่ทับกัน) */
+  peopleBoxes(): { id: string; face: DOMRect; name: DOMRect }[] {
+    return this.peopleNodes.map((p) => ({ id: p.npc.id, face: p.face.getBoundingClientRect(), name: p.name.getBoundingClientRect() }));
+  }
+
   /** ข้อมูลไว้ให้สคริปต์ทดสอบอ่าน (ตอนพัฒนา) */
   debug(): { open: boolean; labels: string[]; dodged: string[]; exits: string[]; closedExits: string[]; others: number; self?: { left: number; top: number }; size: { width: number; height: number }; port: { x: number; y: number }; pin?: { x: number; y: number } } {
     const box = this.port.getBoundingClientRect();
@@ -308,7 +320,7 @@ export class WorldMap {
 
   private setView(view: WorldMapView): void {
     if (this.view && this.view.mapId !== view.mapId) this.pinAt = undefined;
-    const key = `${view.mapId}|${view.imageUrl}|${view.width}|${view.height}|${view.markers.length}`;
+    const key = `${view.mapId}|${view.imageUrl}|${view.width}|${view.height}|${view.markers.length}|${view.npcs?.length ?? 0}`;
     this.view = view;
     if (key === this.viewKey) return;
     this.viewKey = key;
@@ -317,6 +329,9 @@ export class WorldMap {
     this.img.src = view.imageUrl;
     const nodes = view.markers.map((m) => this.makeLabel(m, view));
     this.labels.replaceChildren(...nodes);
+    this.peopleNodes = (view.npcs ?? []).map((npc) => this.makePerson(npc));
+    this.people.replaceChildren(...this.peopleNodes.flatMap((p) => [p.face, p.name]));
+    this.lastHost = ""; // วางชื่อ NPC ใหม่ในรอบ layout ถัดไป
     this.labelSpots = nodes.map((node, i) => ({ node, ...mapPercent(view.markers[i]!, view), below: node.classList.contains("below") }));
     this.placePin();
   }
@@ -344,6 +359,48 @@ export class WorldMap {
     return node;
   }
 
+  private makePerson(npc: WorldMapNpc): { npc: WorldMapNpc; face: HTMLDivElement; name: HTMLDivElement } {
+    const face = el("div", npc.face === "board" ? "wmap-face board" : "wmap-face");
+    face.dataset.npc = npc.id;
+    img(npc.face === "board" ? questArt(QUEST_UI.crest) : `${NPC_LITE_ROOT}portraits/${npc.face}.webp`, "", face);
+    const name = el("div", "wmap-person");
+    el("b", "", name).textContent = npc.name;
+    if (npc.job) el("small", "", name).textContent = npc.job;
+    return { npc, face, name };
+  }
+
+  /** (G9.105) วางหน้าและชื่อ NPC ไม่ให้ทับกันและไม่ทับป้ายสถานที่ (ตามขนาดช่องจริง) */
+  private placePeople(size: { width: number; height: number }): void {
+    if (!this.view || this.peopleNodes.length === 0) return;
+    const at = (p: { left: number; top: number }) => ({ x: (p.left / 100) * size.width, y: (p.top / 100) * size.height });
+    const face = this.peopleNodes[0]!.face.offsetWidth || 28;
+    const solid: Array<{ x: number; y: number; w: number; h: number }> = [];
+    const marks = this.labelSpots.map((s, i) => {
+      const tag = s.node.querySelector<HTMLElement>(".wmap-tag");
+      const p = at(s), w = tag?.offsetWidth ?? 80, h = tag?.offsetHeight ?? 28, exit = !!this.view!.markers[i]?.exit;
+      // ป้ายประตูใกล้ขอบหันเข้าด้านใน และประตูใต้เลื่อนขวา (CSS from-left from-right bridge-landing)
+      const has = (c: string) => s.node.classList.contains(c);
+      const left = (width: number) => (has("from-left") ? p.x - 14 : has("from-right") ? p.x - width + 14 : p.x - width / 2);
+      const shut = s.node.querySelector<HTMLElement>(".wmap-closed");
+      if (shut) solid.push({ x: left(shut.offsetWidth), y: p.y + (s.below ? 50 : 14), w: shut.offsetWidth, h: shut.offsetHeight });
+      const above = has("bridge-landing") ? { x: p.x + 22, y: p.y + 15 - h, w, h } : { x: left(w), y: p.y - 13 - h, w, h };
+      return {
+        above, below: { x: left(w), y: p.y + 15, w, h },
+        pin: { x: p.x - 9, y: p.y - 9, w: 18, h: 18 }, canFlip: !exit && s.top >= 12 && s.top <= 90, flipped: s.below,
+      };
+    });
+    const spots = placeNpcs(size, this.peopleNodes.map((p) => ({ at: at(mapPercent(p.npc, this.view!)), name: { w: p.name.offsetWidth, h: p.name.offsetHeight } })), marks, face, solid);
+    this.peopleNodes.forEach((p, i) => {
+      p.face.style.transform = `translate(${Math.round(spots.faces[i]!.x - face / 2)}px,${Math.round(spots.faces[i]!.y - face / 2)}px)`;
+      p.name.style.transform = `translate(${Math.round(spots.names[i]!.x)}px,${Math.round(spots.names[i]!.y)}px)`;
+    });
+    this.labelSpots.forEach((s, i) => {
+      s.below = spots.tags[i]!.below;
+      s.node.style.setProperty("--dx", `${spots.tags[i]!.dx}px`);
+      s.node.classList.toggle("below", s.below);
+    });
+  }
+
   /** ขนาดช่องแผนที่ตามพื้นที่จอ คงอัตราส่วนของแมพ */
   private layout(): void {
     const v = this.view;
@@ -359,6 +416,7 @@ export class WorldMap {
     this.port.style.width = `${size.width}px`;
     this.port.style.height = `${size.height}px`;
     this.frame.style.setProperty("--inset", `${c.inset}px`);
+    this.placePeople(size);
   }
 }
 
@@ -381,6 +439,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, pa
   return node;
 }
 
+/** (G9.105) ครอปหน้าในวงกลมจากภาพครึ่งตัว 254 × 292 · ภาพเดิมไม่แก้ */
 /** ชุดภาพ map-ui-v71 · ภาพทุกชิ้น 2 เท่า กรอบและป้ายยืดด้วย 9-slice (border-image) */
 function ensureStyle(): void {
   if (document.getElementById(STYLE_ID)) return;
@@ -422,7 +481,7 @@ function ensureStyle(): void {
 .wmap-label{position:absolute;width:0;height:0;z-index:1}
 .wmap-pin{position:absolute;left:-9px;top:-9px;width:18px;height:18px;filter:drop-shadow(0 1px 2px #241508e8)}
 .wmap-label.exit .wmap-pin{left:-11.5px;top:-11.5px;width:23px;height:23px}
-.wmap-tag{position:absolute;left:0;bottom:13px;transform:translateX(-50%);display:flex;align-items:center;isolation:isolate;width:max-content;height:30px;padding:2px 13px 1px;white-space:nowrap;filter:drop-shadow(0 2px 2px #0c1a1377)}
+.wmap-tag{position:absolute;left:0;bottom:13px;transform:translateX(calc(-50% + var(--dx,0px)));display:flex;align-items:center;isolation:isolate;width:max-content;height:30px;padding:2px 13px 1px;white-space:nowrap;filter:drop-shadow(0 2px 2px #0c1a1377)}
 .wmap-tag::before,.wmap-closed::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:12px solid transparent;border-image:${borderImage(mapUiArt(MAP_UI.markLabel), MAP_UI.markLabel.nineSlice)}}
 .wmap-label.exit .wmap-tag::before{border-image-source:url("${mapUiArt(MAP_UI.exitLabel)}")}
 .wmap-label.below .wmap-tag{bottom:auto;top:15px}
@@ -440,6 +499,11 @@ function ensureStyle(): void {
 .wmap-label.from-left .wmap-closed{transform:translateX(-14px)}
 .wmap-label.from-right .wmap-closed{transform:translateX(calc(-100% + 14px))}
 .wmap-other{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;background:url("${mapUiArt(MAP_UI.other)}") center/contain no-repeat;filter:drop-shadow(0 1px 2px #0d180d)}
+.wmap-face{position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;overflow:hidden;background:#f6e3b4;border:2px solid #ffe39c;box-shadow:0 0 0 1.5px #1a2f28,0 2px 4px #0009;z-index:2}
+.wmap-face img{position:absolute;left:50%;top:-2%;width:142%;height:auto;transform:translateX(-46%)}
+.wmap-face.board{background:#1d4a3e}.wmap-face.board img{width:92%;top:4%;transform:translateX(-50%)}
+.wmap-person{position:absolute;left:0;top:0;z-index:2;display:flex;flex-direction:column;align-items:center;padding:1px 6px 2px;border-radius:7px;background:#0c2723d9;white-space:nowrap;line-height:1.25;color:#fff2cf}
+.wmap-person b{font:600 13px/1.25 Prompt,Tahoma,sans-serif;color:#ffe39c}.wmap-person small{font:500 11px/1.25 Prompt,Tahoma,sans-serif;color:#d8efe2}
 .wmap-self{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;filter:drop-shadow(0 1px 2px #0d180d);z-index:4}
 .wmap-self svg{width:100%;height:100%;display:block}
 .wmap-walk-pin{position:absolute;transform:translate(-50%,-100%);width:clamp(24px,2cqw,32px);aspect-ratio:1;z-index:3;filter:drop-shadow(0 2px 2px #041c31) drop-shadow(0 0 4px #51c1ff);background:var(--walk-art) center/contain no-repeat}

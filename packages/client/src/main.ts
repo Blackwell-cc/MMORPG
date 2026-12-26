@@ -3,6 +3,7 @@
 // ?slot=2   ใช้ตัวละครแยกในเบราว์เซอร์เดียวกัน ไว้ทดสอบสองคน
 // ?name=... ตั้งชื่อบนหัว
 // ?art=0   ใช้รูปทรงชั่วคราวแทนภาพจริง
+import "./art/steady-canvas.ts"; // (G9.106) ต้องมาก่อนทุกไฟล์ที่สร้างผืนผ้าใบ
 import { requireAccount, accountStatus, accountPost } from "./logic/account.ts";
 import { gameExits, logoutHref } from "./logic/account-exit.ts";
 // (G18.61) ขั้นก่อนเข้าเกมใช้ไฟล์เบา · ColyseusLink (ต่อ Colyseus ข้อมูลแมพ) มากับตัวเกม game-start.ts

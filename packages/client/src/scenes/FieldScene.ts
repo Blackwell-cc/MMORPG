@@ -41,7 +41,7 @@ import {
   type TransferEvent,
   type MonsterSitesEvent,
 } from "@upclass/shared";
-import { NPC_BY_ID, TALK_RANGE, type NpcDef } from "@upclass/shared/data/npcs.ts";
+import { NPC_BY_ID, TALK_RANGE, type NpcDef, npcsOnMap } from "@upclass/shared/data/npcs.ts";
 import { mainQuestMarker, questPointNpc, type MainQuestMarker } from "../logic/main-quest-marker.ts";
 import { npcInit } from "../logic/town-markers.ts";
 import { questHunt } from "../logic/quest-hunt.ts";
@@ -105,7 +105,7 @@ import { aimAngle, pickNearestTarget, type TargetCandidate } from "../logic/targ
 import { formatSeconds, itemName, QUIET_REJECTS, rejectText, TH, type LinkStatus } from "../logic/text-th.ts";
 import { menuShortcut } from "../logic/menu-shortcuts.ts";
 import { gateLegs, WorldJourney } from "../logic/world-journey.ts";
-import { worldMapMarkers } from "../logic/world-map.ts";
+import { worldMapMarkers, worldMapNpcs } from "../logic/world-map.ts";
 import { isTownMap, nearestInteractable, newlyCompleted, npcAt, questLines, townNpcs, withinTalkRange, type TrackerLine } from "../logic/town.ts";
 import { QuestBoard, TalkDialog } from "../ui/town-panels.ts";
 import { walkedAway } from "../logic/talk-step.ts";
@@ -3575,6 +3575,7 @@ export class FieldScene extends Phaser.Scene {
       height: size.height,
       imageUrl: mapArt(this.mapId || FIRST_MAP.id).url,
       markers: layout ? worldMapMarkers(layout) : [],
+      npcs: worldMapNpcs(npcsOnMap(this.mapId)),
     };
   }
 
@@ -3620,6 +3621,13 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
+  /** (G9.105) หน้า NPC บนแผนที่ย่อ: ชุดเดียวกับแผนที่ใหญ่ คำนวณครั้งเดียวต่อแมพ */
+  private miniNpcList: { mapId: string; list: ReturnType<typeof worldMapNpcs> } | undefined;
+  private miniNpcs(): ReturnType<typeof worldMapNpcs> {
+    if (this.miniNpcList?.mapId !== this.mapId) this.miniNpcList = { mapId: this.mapId, list: worldMapNpcs(npcsOnMap(this.mapId)) };
+    return this.miniNpcList.list;
+  }
+
   /** มินิแมปจากสถานะเซิร์ฟเวอร์ (ตัวเราใช้ตำแหน่งที่เห็นบนจอ) */
   private updateMinimap(state: FieldStateLike): void {
     if (!this.hud.setMinimap) return;
@@ -3648,6 +3656,7 @@ export class FieldScene extends Phaser.Scene {
       players,
       monsters,
       drops,
+      npcs: this.miniNpcs(),
     });
   }
 

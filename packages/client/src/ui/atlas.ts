@@ -87,7 +87,7 @@ export class Atlas {
   private selected="c";
   private level=0;
   private get<T extends Element=HTMLElement>(sel:string){return this.panel.querySelector<T>(sel)!}
-  constructor(host:HTMLElement,private back:()=>void,close:()=>void,private travel:(path:string[])=>boolean,private warp:(mapId:string)=>void){
+  constructor(host:HTMLElement,private back:()=>void,private close:()=>void,private travel:(path:string[])=>boolean,private warp:(mapId:string)=>void){
     const el=this.panel;
     el.className="u-atlas";el.hidden=true;el.setAttribute("aria-label","แผนที่โลก");
     el.innerHTML=`<style>${css}</style>
@@ -97,7 +97,7 @@ export class Atlas {
       </header>
       <div class="ua-body"><div class="ua-left">
         <div class="ua-window"><svg class="ua-land far" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="เลือกเขตบนแผนที่"></svg></div>
-        <footer><button class="ua-home">◎ <span></span></button><span class="ua-key">คลิกขวาที่เขตเพื่อเดินไป　<img src="${MAP_UI_ART}lock.png" alt=""> ยังไม่เปิด</span></footer>
+        <footer><button class="ua-home">◎ <span></span></button><span class="ua-key">เลือกเขตแล้วกด เดินไป หรือคลิกขวาที่เขต　<img src="${MAP_UI_ART}lock.png" alt=""> ยังไม่เปิด</span></footer>
       </div><aside aria-live="polite"></aside></div><div class="ua-tip" hidden></div>`;
     host.append(el);
     this.get(".ua-back").onclick=()=>this.hide();
@@ -115,9 +115,7 @@ export class Atlas {
       const k=(e.target as Element).closest(".ua-zone")?.getAttribute("data-key");
       if(!k)return;
       this.pick(k);
-      if(!inside(k)||!live(k)||k===this.current)return;
-      const path=atlasRoute(this.current,k);
-      if(path.length>1&&this.travel(path.map(key=>ids[key])))close();
+      if(inside(k))this.walk(k);
     });
     svg.addEventListener("pointermove",e=>{
       if(e.pointerType==="touch")return;
@@ -196,7 +194,13 @@ export class Atlas {
           <text fill="${current?"#c6fff5":"#fff3d5"}" y="5" font-size="15" text-anchor="middle">${label}</text></g>`;
       }).join("")}</g>`;
   }
-  /** (G8.18) ปุ่มวาร์ปใต้การ์ดของเขตที่เลือก: เฉพาะเขตที่เปิดแล้วและไม่ใช่ที่ที่ยืนอยู่ */
+  /** เดินไปเขตนี้เองผ่านประตูทีละแมพ (ปุ่มเดินไป และคลิกขวาที่เขต) แล้วปิดแผนที่ให้เห็นทาง */
+  private walk(k:Key){
+    if(!live(k)||k===this.current)return;
+    const path=atlasRoute(this.current,k);
+    if(path.length>1&&this.travel(path.map(key=>ids[key])))this.close();
+  }
+  /** (G8.18 G2.19) ปุ่มเดินไปและวาร์ปใต้การ์ดของเขตที่เลือก: เฉพาะเขตที่เปิดแล้วและไม่ใช่ที่ที่ยืนอยู่ */
   private card(){
     this.paintCard();
     const k=this.selected;
@@ -204,9 +208,15 @@ export class Atlas {
     const box=this.get("aside");
     const row=document.createElement("div");
     row.className="ua-warp";
-    row.innerHTML=`<button type="button" class="ua-warp-go" title="วาร์ปไป${name(k)}">✦ วาร์ป · ${WARP_COST} เหรียญ</button>`;
-    row.querySelector("button")!.addEventListener("click",()=>this.warp(ids[k]));
-    (box.querySelector(".ua-info")??box).append(row);
+    // (G2.19) เดินไปเองไม่เสียเหรียญ · ปุ่มอยู่ใต้ชื่อเขต ไม่ต้องเลื่อนการ์ดลงไปหา
+    const gates=atlasRoute(this.current,k).length-1;
+    row.innerHTML=`${gates>0?`<button type="button" class="ua-walk-go" title="เดินไป${name(k)}เอง ผ่าน ${gates} ประตู">เดินไป · ฟรี</button>`:""}<button type="button" class="ua-warp-go" title="วาร์ปไป${name(k)}">✦ วาร์ป · ${WARP_COST} เหรียญ</button>`;
+    row.querySelector(".ua-walk-go")?.addEventListener("click",()=>this.walk(k));
+    row.querySelector(".ua-warp-go")!.addEventListener("click",()=>this.warp(ids[k]));
+    const under=box.querySelector(".ua-info .ua-lv"),pad=box.querySelector(".ua-field #pad");
+    if(under)under.after(row);
+    else if(pad)pad.prepend(row);
+    else box.append(row);
   }
   private paintCard(){
     this.get(".ua-hero").textContent=this.level>0?"ตัวละคร Lv. "+this.level:"";

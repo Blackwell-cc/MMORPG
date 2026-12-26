@@ -9,6 +9,7 @@
 //   ส่งงานวาดไปการ์ดจอด้วย createImageBitmap (เธรดหลักไม่ต้องรอ) · หน้าตาเกมไม่เปลี่ยน
 // ?skillwarm=0 = ไม่เตรียม (ไว้วัดเทียบ) · อ่านผลตอนพัฒนา: __upclassSkillWarm
 // Warrior V99g (G16.8 · แชมป์ 15 ธ.ค.): ค่าเริ่มวาดด้วยโครง ขั้นภาพท่าจึงเตรียมตัววาดของ V99g แทน (วงเวท ท่าเหวี่ยง คลื่นและรอยร้าว)
+import { ON_GPU } from "./steady-canvas.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { DASH } from "@upclass/shared/data/dash.ts";
 import { GAME_RULES } from "../config/tuning.ts";
@@ -420,7 +421,7 @@ export function warmSkillFx(img: WorldImages | undefined, scale: number, calm: b
   const cv = document.createElement("canvas");
   cv.width = WARM_CANVAS;
   cv.height = WARM_CANVAS;
-  const ctx = cv.getContext("2d");
+  const ctx = cv.getContext("2d", ON_GPU);
   if (!ctx) {
     skillWarmStat.skipped = "no-2d";
     return;

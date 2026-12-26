@@ -7,6 +7,7 @@
 //   ปุ่มของระบบที่ยังไม่มี กดแล้วบอก "ยังไม่เปิด" สั้น ๆ ไม่ส่งอะไรไปเซิร์ฟเวอร์
 // วาดเป็นชั้น DOM ทับเกม: แผงรูปทรงวาดด้วย canvas 2D ตามโค้ดต้นฉบับของ Codex ข้อความแชทและหน้าต่างใช้ HTML
 // ชั้นนี้ไม่รับคลิก ยกเว้นปุ่มของ HUD เอง
+import { ON_GPU } from "../steady-canvas.ts";
 import { HpMotion } from "../../logic/hp-motion.ts";
 import { bagLimit, bagLoad, loadText, loadTone } from "../../logic/bag-room.ts";
 import { skillArt } from "../ui/v109-art.ts";
@@ -97,6 +98,7 @@ import { AUTO_REACH, devicePixels, hotbarChange, overlaps, ringRegion, slotFaceK
 import { BRASS, CREAM, DARK, GOLD, ICON, INK, WHITE, makePaint, type Paint } from "./paint.ts";
 import { blockRects, CHAT_A, chatWidth, hudLayout, menuCell, shortcutCenter, slotBox, V34, type Anchor, type Box, type HudLayout } from "./v34-layout.ts";
 import { paintArrow } from "../world/archer-art.ts";
+import { drawMiniNpc } from "./mini-npc.ts";
 import { answerBoxOpen } from "../../logic/notice-layer.ts";
 import { bolt as drawMageBolt } from "../world/codex/mage/mage.mjs";
 
@@ -125,7 +127,7 @@ class CanvasPanel {
     this.canvas.setAttribute("aria-hidden", "true");
     this.el.append(this.canvas);
     parent.append(this.el);
-    const ctx = this.canvas.getContext("2d");
+    const ctx = this.canvas.getContext("2d", ON_GPU);
     if (!ctx) throw new Error("canvas 2D ไม่พร้อม");
     this.ctx = ctx;
   }
@@ -183,6 +185,8 @@ class CanvasPanel {
   }
 
   private base?: { canvas: HTMLCanvasElement; px: number };
+  /** (G9.106) การ์ดจอสะดุด: ชั้นฐานว่างไปแล้ว ต้องวาดใหม่ */
+  forgetBase(): void { this.base = undefined; }
   /** (G18.85) ชั้นฐานที่เก็บไว้ ถ้ายังตรงกับความละเอียดตอนนี้ */
   baseCanvas(): HTMLCanvasElement | undefined {
     const b = this.base;
@@ -202,7 +206,7 @@ class CanvasPanel {
     const canvas = this.base?.canvas ?? document.createElement("canvas");
     canvas.width = this.canvas.width;
     canvas.height = this.canvas.height;
-    const bc = canvas.getContext("2d");
+    const bc = canvas.getContext("2d", ON_GPU);
     if (!bc) throw new Error("canvas 2D ไม่พร้อม");
     bc.drawImage(this.canvas, 0, 0);
     this.base = { canvas, px: this.px };
@@ -646,9 +650,13 @@ export class ArtHud implements HudView {
     this.miniCanvas = el("canvas", "", port);
     this.miniCanvas.title = title.title = "เปิดแผนที่ (M)";
     this.miniCanvas.setAttribute("aria-hidden", "true");
-    const miniCtx = this.miniCanvas.getContext("2d");
+    const miniCtx = this.miniCanvas.getContext("2d", ON_GPU);
     if (!miniCtx) throw new Error("canvas 2D ไม่พร้อม");
     this.miniCtx = miniCtx;
+    // (G9.106) การ์ดจอสะดุดแล้วกลับมา: แผงที่วาดเฉพาะตอนค่าเปลี่ยนต้องวาดใหม่ทั้งหมด
+    for (const canvas of [this.miniCanvas, ...[this.status, this.shortcuts, this.hotbar, this.menu].map((p) => p.canvas)]) {
+      canvas.addEventListener("contextrestored", () => this.graphicsRestored());
+    }
     const ctl = el("div", "ahud-mini-ctl", port);
     this.zoomInBtn = this.makeZoomButton(ctl, "+", TH.hud.zoomIn, 1);
     this.zoomOutBtn = this.makeZoomButton(ctl, "−", TH.hud.zoomOut, -1);
@@ -1330,6 +1338,12 @@ export class ArtHud implements HudView {
     this.perf.style.bottom = `${Math.round(m + (V34.menu.anchor.y - V34.menu.frame.y) * L.bottom + 4)}px`;
     this.staticDirty = true;
     this.v88.relayout();
+  }
+
+  private graphicsRestored(): void {
+    if (this.destroyed) return;
+    for (const p of [this.status, this.shortcuts, this.hotbar, this.menu]) p.forgetBase();
+    this.markAllDirty();
   }
 
   private markAllDirty(): void {
@@ -2039,6 +2053,12 @@ export class ArtHud implements HudView {
       if (m.typeId && drawElement(c, m.typeId, p.x, p.y, 14)) continue;
       circle(p.x, p.y, 5, "#411e1c", "#fbe5b2", 1);
       circle(p.x, p.y, 3.2, "#ff735d");
+    }
+    // (G9.105) NPC สำคัญของเมือง: หน้าเดียวกับแผนที่ใหญ่
+    for (const n of v.npcs ?? []) {
+      const p = miniPoint(n, pr);
+      if (p.x < -12 || p.y < -12 || p.x > W + 12 || p.y > H + 12) continue;
+      if (!drawMiniNpc(c, n.face, p.x, p.y, () => { this.miniDirty = true; })) circle(p.x, p.y, 4.5, "#ffe39c", "#1a2f28", 1.5);
     }
     // ผู้เล่นอื่น: ขนาดเท่ามอน สีฟ้าอมเขียวของหมุดใน classic.js (สีจุดนี้ยังไม่ผ่านตรวจ)
     for (const o of v.players) {

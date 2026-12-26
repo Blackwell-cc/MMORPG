@@ -105,3 +105,106 @@ export function labelsUnderMarks(
     }),
   );
 }
+
+// ---------- (G9.105) NPC สำคัญบนแผนที่เมือง ----------
+
+/** คนหรือกระดานหนึ่งจุดบนแผนที่ใหญ่ · face = ไฟล์ภาพหน้าคนที่อนุมัติแล้ว (v81) หรือ "board" = ตรากิลด์ */
+export interface WorldMapNpc {
+  id: string;
+  name: string;
+  /** หน้าที่ เช่น "ช่างตีเหล็ก" · กระดานไม่มี */
+  job: string;
+  x: number;
+  y: number;
+  face: string;
+}
+
+/** ภาพหน้าของ NPC ตัวเดียวกับที่ยืนในเมืองและกล่องคุย · ไม่อยู่ในตาราง = ไม่ขึ้นแผนที่ (ยามและตัวประกอบ) */
+const NPC_FACE: Readonly<Record<string, string>> = {
+  "guild-clerk": "guild-clerk", "quest-board": "board", "town-buyer": "merchant", "potion-seller": "potion-seller",
+  smith: "smith", "storage-clerk": "merchant", kai: "traveler", trainer: "hunter", luna: "healer",
+};
+
+export function worldMapNpcs(npcs: ReadonlyArray<{ id: string; name: string; x: number; y: number; role: string }>): WorldMapNpc[] {
+  return npcs.flatMap((n) => {
+    const face = NPC_FACE[n.id];
+    if (!face || n.role === "ambient") return [];
+    const [name = n.name, job = ""] = n.name.split(" · ");
+    return [{ id: n.id, name, job, x: n.x, y: n.y, face }];
+  });
+}
+
+export interface Rect { x: number; y: number; w: number; h: number }
+const overlap = (a: Rect, b: Rect): number =>
+  Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
+/**
+ * วางหน้าและชื่อ NPC บนช่องแผนที่ (px) ไม่ให้ทับกัน
+ * - หน้าที่ชิดกันเกินขนาดวง ขยับออกจากกันเท่าที่ต้อง (มีนากับลูน่ายืนห่างกัน 26 px บนจอ 1366)
+ * - ป้ายสถานที่ (marks) ที่ทับหน้า พลิกไปอยู่ใต้หมุด หรือเลื่อนข้างเท่าที่ต้อง (หมุดยังอยู่ในแนวป้าย)
+ * - ชื่อ: ใต้ เหนือ ขวา ซ้าย แล้วมุม · เลือกที่ทับของอื่นน้อยสุด ตามลำดับนี้เมื่อเท่ากัน
+ */
+export function placeNpcs(
+  port: { width: number; height: number },
+  npcs: ReadonlyArray<{ at: { x: number; y: number }; name: { w: number; h: number } }>,
+  marks: ReadonlyArray<{ above: Rect; below: Rect; pin: Rect; canFlip: boolean; flipped: boolean }>,
+  size: number,
+  /** ของที่ห้ามทับเพิ่ม เช่นป้าย "ยังไม่เปิด" ใต้ประตู */
+  solid: readonly Rect[] = [],
+): { faces: Array<{ x: number; y: number }>; names: Array<{ x: number; y: number }>; tags: Array<{ below: boolean; dx: number }> } {
+  const faces = npcs.map((n) => ({ x: n.at.x, y: n.at.y }));
+  const gap = size + 2;
+  for (let round = 0; round < 12; round++) {
+    let moved = false;
+    for (let i = 0; i < faces.length; i++) for (let j = i + 1; j < faces.length; j++) {
+      const a = faces[i]!, b = faces[j]!;
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+      if (d >= gap - 0.01) continue;
+      const ux = d > 0 ? dx / d : 1, uy = d > 0 ? dy / d : 0, push = (gap - d) / 2;
+      a.x -= ux * push; a.y -= uy * push; b.x += ux * push; b.y += uy * push;
+      moved = true;
+    }
+    if (!moved) break;
+  }
+  const half = size / 2;
+  for (const f of faces) {
+    f.x = Math.min(port.width - half, Math.max(half, f.x));
+    f.y = Math.min(port.height - half, Math.max(half, f.y));
+  }
+  const taken: Rect[] = faces.map((f) => ({ x: f.x - half, y: f.y - half, w: size, h: size }));
+  taken.push(...solid);
+  const sum = (r: Rect, list: readonly Rect[]): number => list.reduce((n, o) => n + overlap(r, o), 0);
+  const tags = marks.map((m) => {
+    let best = { below: m.flipped, dx: 0 };
+    const base = m.flipped ? m.below : m.above;
+    let least = sum(base, taken);
+    if (m.canFlip && least > 0) {
+      const far = Math.max(0, base.w / 2 - 10);
+      for (const below of [m.flipped, !m.flipped]) for (let step = 0; step <= far; step += 6) for (const dx of step ? [step, -step] : [0]) {
+        const r = below ? m.below : m.above;
+        if (r.x + dx < 0 || r.x + dx + r.w > port.width || r.y < 0 || r.y + r.h > port.height) continue;
+        const cost = sum({ ...r, x: r.x + dx }, taken) + step * 0.5;
+        if (cost < least - 0.5) (best = { below, dx }), (least = cost);
+      }
+    }
+    return best;
+  });
+  marks.forEach((m, i) => { const r = tags[i]!.below ? m.below : m.above; taken.push(m.pin, { ...r, x: r.x + tags[i]!.dx }); });
+  const names = npcs.map((n, i) => {
+    const f = faces[i]!, { w, h } = n.name, g = 1;
+    const spots: Rect[] = [
+      [f.x - w / 2, f.y + half + g], [f.x - w / 2, f.y - half - g - h], [f.x + half + g, f.y - h / 2], [f.x - half - g - w, f.y - h / 2],
+      [f.x - half, f.y + half + g], [f.x + half - w, f.y + half + g], [f.x - half, f.y - half - g - h], [f.x + half - w, f.y - half - g - h],
+      [f.x - w / 2, f.y + half + g + h], [f.x - w / 2, f.y - half - g - 2 * h],
+    ].map(([x, y]) => ({ x: x!, y: y!, w, h }));
+    let best = spots[0]!, least = Infinity;
+    for (const r of spots) {
+      const inside = overlap(r, { x: 2, y: 2, w: port.width - 4, h: port.height - 4 });
+      const cost = sum(r, taken) + 4 * (w * h - inside);
+      if (cost < least - 0.5) (best = r), (least = cost);
+    }
+    taken.push(best);
+    return { x: best.x, y: best.y };
+  });
+  return { faces, names, tags };
+}

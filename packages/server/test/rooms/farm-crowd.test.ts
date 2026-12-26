@@ -1,4 +1,4 @@
-// (G6.78 แชมป์ ทีม H 23 ธ.ค. 2026) แมพฟาร์ม (farm-crowd.ts): จุดเดิมของ Codex คงเดิม + จุดเพิ่มตายตัว เกิดใหม่ 4 วินาที
+// (G6.78 แชมป์ ทีม H 23 ธ.ค. 2026) แมพฟาร์ม (farm-crowd.ts): จุดเดิมของ Codex คงเดิม + จุดเพิ่มตายตัว เกิดใหม่ 7 วินาที
 // ไม่โผล่ทับผู้เล่นหรือของบนพื้น · ค่ามอน (HP ดาเมจ EXP ของดรอป) เท่าเดิม · จุดเพิ่มใช้ได้ทั้งตอนไม่เปิดสวิตช์ ชุดของลิงก์ออนไลน์ และเปิดทุกแมพ
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -35,8 +35,8 @@ function oldSites(layout: MapLayout, codex: readonly YoungleafSite[]) {
   return planYoungleaf(compileCollision(layout), layout.spawn, codex).map((p) => ({ id: p.id, key: p.def.codexKey!, level: p.def.level!, x: p.home.x, y: p.home.y }));
 }
 
-test("แมพฟาร์ม: จุดเพิ่มใช้แถวมอนที่มีอยู่ ค่ามอนเท่าเดิม เปลี่ยนแค่เกิดใหม่ 4 วินาที · รหัสไม่ซ้ำ", () => {
-  assert.equal(FARM_CROWD_RESPAWN_MS, 4000);
+test("แมพฟาร์ม: จุดเพิ่มใช้แถวมอนที่มีอยู่ ค่ามอนเท่าเดิม เปลี่ยนแค่เกิดใหม่ 7 วินาที · รหัสไม่ซ้ำ", () => {
+  assert.equal(FARM_CROWD_RESPAWN_MS, 7000);
   assert.deepEqual(Object.keys(FARM_CROWD).sort(), MAPS.map((m) => m.layout.id).sort());
   for (const { layout, codex } of MAPS) {
     const farm = FARM_CROWD[layout.id]!;
@@ -142,7 +142,7 @@ async function farmRooms(t: import("node:test").TestContext, klass: FarmRoomClas
 }
 
 for (const { layout, codex, room: klass } of MAPS) {
-  test(`ห้อง ${layout.id}: จุดเดิมของ Codex ตำแหน่งเดิม + จุดเพิ่ม เกิดใหม่ 4 วินาที ไม่ทับของบนพื้น · farmCrowd false = จุดเดิม 8 วินาทีแบบก่อน G6.78`, async (t) => {
+  test(`ห้อง ${layout.id}: จุดเดิมของ Codex ตำแหน่งเดิม + จุดเพิ่ม เกิดใหม่ 7 วินาที ไม่ทับของบนพื้น · farmCrowd false = จุดเดิม 8 วินาทีแบบก่อน G6.78`, async (t) => {
     const { before, room } = await farmRooms(t, klass);
     const old = oldSites(layout, codex);
     const farm = FARM_CROWD[layout.id]!;
@@ -169,7 +169,7 @@ for (const { layout, codex, room: klass } of MAPS) {
     // (G6.95) แมพที่จัดฝูงแล้ว: ทุกตัวในห้องเดินเล่นไม่เกิน FARM_PACK_WANDER
     // (G6.100) ยกเว้นตัวเดี่ยวและคู่ (def.loose) ที่เดินเล่น LOOSE_WANDER
     if (farm.packed) for (const m of room.monsterBrains.values()) assert.ok(m.def.wanderRadius <= (m.def.loose ? LOOSE_WANDER : FARM_PACK_WANDER), `${layout.id} ${m.id} เดินเล่น ${m.def.wanderRadius}`);
-    // ตัวเดิมของ Codex เกิดใหม่ 4 วินาที · ของตกทับจุดเกิด = เกิดข้างๆ
+    // ตัวเดิมของ Codex เกิดใหม่ 7 วินาที · ของตกทับจุดเกิด = เกิดข้างๆ
     const m = room.monster(old[0]!.id);
     const drop = new DropState();
     drop.id = "test-drop";
@@ -178,17 +178,19 @@ for (const { layout, codex, room: klass } of MAPS) {
     drop.x = m.site.x;
     drop.y = m.site.y;
     room.state.drops.set(drop.id, drop);
+    m.packMates = undefined; // (G6.106) ดูตัวเดียว · ฝูงกลับมาพร้อมกันตรวจใน pack-return.test.ts
     m.die(room.now);
-    room.advance(3900);
+    room.advance(FARM_CROWD_RESPAWN_MS - 100);
     assert.equal(m.alive, false);
     room.advance(200);
     assert.equal(m.alive, true);
     assert.ok(dist(m.state, drop) >= RESPAWN_DROP_CLEAR, `${layout.id} เกิดทับของ`);
     room.state.drops.delete(drop.id);
-    // จุดเพิ่มเกิดใหม่ 4 วินาทีที่จุดเดิม
+    // จุดเพิ่มเกิดใหม่ 7 วินาทีที่จุดเดิม
     const x = room.monster(`hollow.${farm.sites[0]!.key}.${farm.sites[0]!.level}-x1`);
+    x.packMates = undefined; // (G6.106) ดูตัวเดียว · ฝูงกลับมาพร้อมกันตรวจใน pack-return.test.ts
     x.die(room.now);
-    room.advance(4100);
+    room.advance(FARM_CROWD_RESPAWN_MS + 100);
     assert.equal(x.alive, true);
     assert.deepEqual([x.state.x, x.state.y], [farm.sites[0]!.x, farm.sites[0]!.y]);
   });

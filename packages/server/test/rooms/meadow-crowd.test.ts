@@ -56,7 +56,7 @@ test("(G6.92) กลุ่ม: รหัสไม่ซ้ำ รวม 1.3–1.
     assert.equal(p.def.respawnMs, MEADOW_CROWD_RESPAWN_MS, p.id);
     assert.ok(p.def.wanderRadius <= (p.def.loose ? MEADOW_LOOSE_RULES.wander : P.wander), `${p.id} เดินเล่น ${p.def.wanderRadius}`);
   }
-  assert.equal(MEADOW_CROWD_RESPAWN_MS, 4000);
+  assert.equal(MEADOW_CROWD_RESPAWN_MS, 7000);
 });
 
 test("(G6.92) ทุกตัว: ห่างขอบถนนในภาพ ≥ 120 · ไม่ทับน้ำ ต้นไม้ หิน ไม่อยู่ใต้พุ่มไม้หรือแถบป่ารอบแมพ เดินถึงจากประตูหมู่บ้าน ห่างประตู จุดเกิด จุดคุยเควส และตัวอื่น ≥ 95", () => {
@@ -231,15 +231,16 @@ async function fieldRoom(t: import("node:test").TestContext, extra: Record<strin
   return (await server.createRoom(ROOM_FIELD, {})) as any;
 }
 
-test("ห้องทุ่งใบอ่อน: ค่าเริ่ม 32 + จุดเพิ่ม เกิดใหม่ 4 วินาที · meadowCrowd false = 32 จุดเดิม 8 วินาที", async (t) => {
+test("ห้องทุ่งใบอ่อน: ค่าเริ่ม 32 + จุดเพิ่ม เกิดใหม่ 7 วินาที · meadowCrowd false = 32 จุดเดิม 8 วินาที", async (t) => {
   const room = await fieldRoom(t);
   assert.equal(room.state.monsters.size, ALL.length + MEADOW_LOOSE_SITES.length);
   for (const s of MEADOW_LOOSE_SITES) assert.equal(room.state.monsters.get(`band-${s.id}`)?.level, s.level, s.id);
   for (const s of ALL) assert.equal(room.state.monsters.get(`band-${s.id}`)?.level, s.level, s.id);
   const m = room.monster("band-x1");
-  assert.equal(m.def.respawnMs, 4000);
+  assert.equal(m.def.respawnMs, MEADOW_CROWD_RESPAWN_MS);
+  m.packMates = undefined; // (G6.106) ดูจุดเกิดของตัวเดียว ฝูงกลับมาพร้อมกันอยู่ใน pack-return.test.ts
   m.die(room.now);
-  room.advance(3900);
+  room.advance(MEADOW_CROWD_RESPAWN_MS - 100);
   assert.equal(m.alive, false);
   room.advance(200);
   assert.equal(m.alive, true);
@@ -262,6 +263,7 @@ test("ห้องทุ่งใบอ่อน สวิตช์ปิด: 32
 test("เกิดใหม่: ของตกอยู่ที่จุดเกิดหรือผู้เล่นยืนทับ = เกิดข้างๆ แล้วชีวิตถัดไปกลับมาที่จุดเดิม · ไม่มีที่ว่าง = รอทีละวินาที", async (t) => {
   const room = await fieldRoom(t);
   const m = room.monster("band-x10");
+  m.packMates = undefined; // (G6.106) ดูตัวเดียว · ฝูงกลับมาพร้อมกันตรวจใน pack-return.test.ts
   const site = { ...m.site };
   // ของตกทับจุดเกิด (ห้องเห็นของในห้องจาก state.drops)
   const drop = new DropState();
@@ -272,14 +274,14 @@ test("เกิดใหม่: ของตกอยู่ที่จุดเ
   drop.y = site.y;
   room.state.drops.set(drop.id, drop);
   m.die(room.now);
-  room.advance(4100);
+  room.advance(MEADOW_CROWD_RESPAWN_MS + 100);
   assert.equal(m.alive, true);
   assert.ok(dist(m.state, drop) >= RESPAWN_DROP_CLEAR, "ไม่บังของ");
   assert.deepEqual(m.home, { x: m.state.x, y: m.state.y }, "บ้านของชีวิตนี้คือจุดที่เกิด");
   assert.deepEqual(m.site, site, "จุดเกิดตามข้อมูลไม่เปลี่ยน");
   room.state.drops.delete(drop.id);
   m.die(room.now);
-  room.advance(4100);
+  room.advance(MEADOW_CROWD_RESPAWN_MS + 100);
   assert.deepEqual([m.state.x, m.state.y], [site.x, site.y], "ของหายแล้วกลับมาเกิดที่จุดเดิม");
 
   // ผู้เล่นยืนทับจุดเกิด (แทนตัวตอบของห้องให้เห็นคนที่จุดเกิด)
@@ -287,14 +289,14 @@ test("เกิดใหม่: ของตกอยู่ที่จุดเ
   const clear = m.spawnClear;
   m.spawnClear = (p: { x: number; y: number }) => clear(p) && dist(p, site) >= RESPAWN_PLAYER_CLEAR;
   m.die(room2.now);
-  room2.advance(4100);
+  room2.advance(MEADOW_CROWD_RESPAWN_MS + 100);
   assert.equal(m.alive, true);
   assert.ok(dist(m.state, site) >= RESPAWN_PLAYER_CLEAR, "ไม่ทับผู้เล่น");
 
   // ไม่มีที่ว่างเลย: ยังไม่เกิด ลองใหม่ทุก RESPAWN_RETRY_MS
   m.spawnClear = () => false;
   m.die(room2.now);
-  room2.advance(6000);
+  room2.advance(MEADOW_CROWD_RESPAWN_MS + 2000);
   assert.equal(m.alive, false);
   m.spawnClear = clear;
   room2.advance(RESPAWN_RETRY_MS + 100);
@@ -337,6 +339,7 @@ test("(G6.92) เกิดใหม่ไม่ทับเพื่อนใน
   const m = room.monster(`band-${a!.id}`);
   const mate = room.monster(`band-${b!.id}`);
   const atSpawn = watchSpawn(room, m, mate);
+  m.packMates = undefined; // (G6.106) เหมือนตัวที่กลับมาก่อนเพื่อนเพราะรอครบ capMs
   m.die(room.now);
   // เพื่อนในกลุ่มเดินมายืนทับจุดเกิด
   mate.state.x = m.site.x;

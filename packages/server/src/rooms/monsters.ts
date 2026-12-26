@@ -17,6 +17,7 @@ import { currentFieldRoomConfig, type GiveUpReset } from "./config.ts";
 import { MonsterState, type PlayerState } from "./state.ts";
 import { compileStreamBanks, type StreamBanks } from "./stream-banks.ts";
 import { RESPAWN_RETRY_MS, respawnSpot } from "./respawn-spot.ts";
+import { packMayReturn } from "./pack-return.ts";
 
 /** ระยะห่างจากขอบแมพที่มอนเดินได้ */
 const EDGE = 40;
@@ -156,6 +157,12 @@ export class MonsterBrain {
   /** (G3.10) โล่แตกแล้ว: โล่กลับมาเต็มเวลานี้ (หลังสตันจากโล่แตกหาย SHIELD_FLOW.refillAfterStunMs) · 0 = ไม่รอ */
   private shieldRefillAt = 0;
   private respawnAt = 0;
+  /** (G6.106) ตายครั้งล่าสุดเมื่อไร */
+  diedAt = 0;
+  /** (G6.106) ฝูงเดียวกัน (รวมตัวเอง) กลับมาพร้อมกันหลังตายหมด · ไม่ตั้ง = เกิดใหม่เองตามเดิม */
+  packMates: readonly MonsterBrain[] | undefined = undefined;
+  /** (G6.106) ฝูงนี้ครบเวลากลับมาแล้ว: ตัวที่เหลือไม่ต้องรอเพื่อนที่เพิ่งเกิด */
+  private packBack = false;
   /** กำลังเดินกลับบ้านหลังไล่ไกลเกิน leashRadius */
   private returning = false;
   /** (G6.91) เกิน leash รอบนี้เติมเลือดไปแล้ว: ไม่เติมซ้ำจนกว่าจะกลับถึงเขตบ้าน (โดนตีระหว่างทางเลือดต้องลดจริง) */
@@ -465,10 +472,20 @@ export class MonsterBrain {
     this.wanderTo = null;
     this.push = { x: 0, y: 0 };
     this.respawnAt = now + this.def.respawnMs;
+    this.diedAt = now;
+    this.packBack = false;
     this.state.rootUntil = 0;
     this.state.stunUntil = 0;
     this.knock = null;
     this.clearTaunt();
+  }
+
+  /** (G6.106) ทั้งฝูงกลับมาได้แล้วหรือยัง · ตัวแรกที่ผ่านปล่อยทั้งฝูงในรอบเดียวกัน */
+  private packReady(now: number): boolean {
+    if (!this.packMates || this.packBack) return true;
+    if (!packMayReturn(this, this.packMates, now)) return false;
+    if (!this.packMates.some((m) => m.alive)) for (const m of this.packMates) m.packBack = true;
+    return true;
   }
 
   /** (G6.10) โล่เต็มและไม่สตัน: เกิดใหม่ หรือรีเซ็ตการต่อสู้เต็มรอบ (ตัวเลือก ข) · โล่ไม่ฟื้นระหว่างสู้ */
@@ -497,7 +514,7 @@ export class MonsterBrain {
   update(host: MonsterHost, dt: number) {
     const now = host.now;
     if (this.state.mode === "dead") {
-      if (now >= this.respawnAt) {
+      if (now >= this.respawnAt && this.packReady(now)) {
         const spot = this.spawnClear ? respawnSpot(host.collision, this.site, this.def.bodyRadius, this.spawnClear) : this.site;
         if (!spot) {
           this.respawnAt = now + RESPAWN_RETRY_MS;

@@ -267,6 +267,8 @@ export class D2Shop {
   private tab: ShopTab = "sell";
   private readonly carts: Record<ShopTab, Map<string, number>> = { buy: new Map(), sell: new Map(), buyback: new Map() };
   private readonly selected: Record<ShopTab, string | undefined> = { buy: undefined, sell: undefined, buyback: undefined };
+  /** (G8.40) รายการที่วาดอยู่: แท็บ หมวด คำค้น การเรียง */
+  private listKey = "";
   private readonly sorts: Record<ShopTab, SortKey> = { buy: "shop", sell: "shop", buyback: "recent" };
   private category: CategoryFilter = "all";
   private query = "";
@@ -1250,6 +1252,10 @@ export class D2Shop {
     }
     this.stage.querySelector(".bron-tip")?.remove();
     const grid = this.el.catalog;
+    // (G8.40) วาดการ์ดใหม่ทั้งรายการแล้วรายการเด้งขึ้นบน: รายการเดิมกลับไปที่เดิม · เปลี่ยนแท็บ หมวด คำค้น หรือการเรียง = เริ่มที่บนสุด
+    const listKey = JSON.stringify([tab, this.category, this.query, this.sorts[tab]]);
+    const top = listKey === this.listKey ? grid.scrollTop : 0;
+    this.listKey = listKey;
     grid.replaceChildren();
     for (const c of ["all", ...CATEGORIES] as CategoryFilter[]) this.el.cats[c].classList.toggle("on", c === this.category);
     this.placeUnderline();
@@ -1329,6 +1335,7 @@ export class D2Shop {
     }
     this.fitCardNames();
     this.renderDetail(preview ? list : all);
+    grid.scrollTop = top;
     itemTip().hideDetached();
   }
 
@@ -1386,6 +1393,7 @@ export class D2Shop {
     const pending = this.pending();
     this.el.cartCount.textContent = TH.d2.cartCount(t.lines, t.items);
     const box = this.el.cartLines;
+    const cartTop = box.scrollTop; // (G8.40) ตะกร้าก็อยู่ที่เดิมเมื่อแก้จำนวน
     box.replaceChildren();
     if (cart.size === 0) el("p", "d2-empty d2-cart-empty", box).textContent = `${TH.d2.cartEmpty}\n${TH.d2.cartHint[tab] ?? ""}`;
     for (const [key, qty] of cart) {
@@ -1434,6 +1442,8 @@ export class D2Shop {
       step("max", TH.d2.max, TH.d2.max, () => max, qty === max);
       el("span", "d2-line-each", line).textContent = `× ${formatCount(s.price ?? 0)}`;
     }
+
+    box.scrollTop = cartTop;
 
     // สรุปยอด
     const after = balanceAfter(tab, this.wallet, t.total);

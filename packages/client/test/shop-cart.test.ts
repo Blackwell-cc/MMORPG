@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { EQUIPMENT_ITEM_IDS, equipmentOf } from "@upclass/shared/data/equipment.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import {
   addAll,
@@ -196,4 +197,26 @@ test("G7.119 ตั๋วคืนวิชา (ticket.) เป็นของ�
   assert.equal(categoryOf(ITEM.skillResetTicket), "use");
   assert.equal(categoryOf("ticket.anything-later"), "use");
   assert.equal(categoryOf("tickets.skill-reset"), "material");
+});
+
+test("G8.41 แท็บขายเรียงวัตถุดิบก่อน แล้วของใช้ อุปกรณ์ และอาวุธท้ายสุด · ในหมวดเดียวกันตามลำดับร้าน", () => {
+  const ids = ["weapon.sword", "hat.cap", "potion.hp-s", "mat.b", "mat.a"];
+  const src = sellSources(
+    ids.map((id, i) => ({ stackId: `s${i}`, itemTypeId: id, name: id, qty: 1 })),
+    ["weapon.sword", "mat.a", "potion.hp-s", "mat.b", "hat.cap"].map((itemTypeId) => ({ itemTypeId, price: 1 })),
+    ITEM.coin,
+  );
+  assert.deepEqual(src.map((s) => s.itemTypeId), ["mat.a", "mat.b", "potion.hp-s", "hat.cap", "weapon.sword"]);
+  assert.deepEqual(sortSources(src, "shop").map((s) => s.itemTypeId), ["mat.a", "mat.b", "potion.hp-s", "hat.cap", "weapon.sword"]);
+});
+
+test("G8.41 ของสวมใส่ทุกชิ้นนับเป็นอาวุธหรืออุปกรณ์ ไม่ใช่วัตถุดิบ · เลือกอัตโนมัติหมวดวัตถุดิบไม่หยิบไปขาย", () => {
+  for (const id of EQUIPMENT_ITEM_IDS) assert.equal(categoryOf(id), equipmentOf(id)!.slot === "right-hand" ? "weapon" : "gear", id);
+  assert.equal(categoryOf("hw-maple-saber"), "weapon");
+  assert.equal(categoryOf("hw-burr-knees"), "gear");
+  assert.equal(categoryOf("hw-starbloom"), "material");
+  assert.equal(categoryOf("hw-thorn-chestnut-material"), "material");
+  const ids = ["hw-maple-saber", "hw-burr-knees", "hw-starbloom"];
+  const src = sellSources(ids.map((id, i) => ({ stackId: `s${i}`, itemTypeId: id, name: id, qty: 1 })), ids.map((itemTypeId) => ({ itemTypeId, price: 1 })), ITEM.coin);
+  assert.deepEqual([...autoSelect(new Map(), src, { categories: ["material"], keep: 0 }).keys()], ["s2"]);
 });

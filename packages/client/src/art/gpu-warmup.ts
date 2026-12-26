@@ -16,6 +16,7 @@
 
 /** ผลการเตรียม (อ่านผ่าน __upclassGpuWarm ตอนพัฒนา) */
 /** gradientMs = เวลาบนเธรดหลัก · gradientReadyMs = เวลาจนการ์ดจอวาดเสร็จ (ไม่ได้รอบนเธรดหลัก) */
+import { ON_GPU } from "./steady-canvas.ts";
 export const gpuWarmStat = { gradientMs: -1, gradientReadyMs: -1, skipped: "" };
 
 let started = false;
@@ -50,7 +51,7 @@ function warmGradientUnderAlpha(): void {
   const cv = document.createElement("canvas");
   cv.width = 512;
   cv.height = 512;
-  const c = cv.getContext("2d");
+  const c = cv.getContext("2d", ON_GPU);
   if (!c) return;
   const g = c.createLinearGradient(0, 8, 0, 72);
   g.addColorStop(0, "#247482");

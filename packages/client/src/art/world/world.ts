@@ -1,3 +1,4 @@
+import { ON_GPU } from "../steady-canvas.ts";
 import { paintMageCast, paintMageGround, paintMageImpact, paintMageStatus } from "./mage-battle-fx.ts";
 import { FIRE_BALL_I, trialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import { fireBlast } from "./mage-fire.ts";
@@ -447,7 +448,7 @@ export class ArtWorld implements WorldRenderer {
     if (getComputedStyle(parent).position === "static") parent.style.position = "relative";
     if (getComputedStyle(game).position === "static") game.style.position = "relative";
     game.insertAdjacentElement("beforebegin", this.canvas);
-    this.ctx = this.canvas.getContext("2d")!;
+    this.ctx = this.canvas.getContext("2d", ON_GPU)!;
     this.loot = makeLootPainters(this.ctx, { checked: CALM });
     dodgeArt();
     scene.game.events.on(Phaser.Core.Events.POST_RENDER, this.onRender);

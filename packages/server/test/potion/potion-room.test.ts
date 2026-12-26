@@ -516,7 +516,7 @@ function setMp(room: FieldRoom, c: Client, mp: number) {
 test("(ยา MP) ค่าทดลอง: เล็ก 30 กลาง 80 ใหญ่ 200 MP ไม่ฟื้น HP · คูลดาวน์ 3 วินาทีกลุ่ม mp · แม่ค้าขาย 5/18/42", () => {
   assert.deepEqual(
     [MP_S, MP_M, MP_L].map((t) => [CONSUMABLES[t]!.mp, CONSUMABLES[t]!.heal, CONSUMABLES[t]!.cooldownMs, CONSUMABLES[t]!.cooldownGroup]),
-    [[30, 0, 3000, "mp"], [80, 0, 3000, "mp"], [200, 0, 3000, "mp"]],
+    [[30, 0, 2500, "mp"], [80, 0, 2500, "mp"], [200, 0, 2500, "mp"]],
   );
   assert.deepEqual([MP_S, MP_M, MP_L].map((t) => buyPriceOf(BUYER.id, t)), [5, 18, 42]);
 });

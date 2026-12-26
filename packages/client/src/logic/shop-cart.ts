@@ -3,6 +3,7 @@
 // ตะกร้าขายเก็บตาม stackId (ไม่รวมกองตามชนิด: เซิร์ฟเวอร์ไม่เลือกกองให้ กองที่ล็อกต้องไม่ถูกตัด)
 // ตะกร้าซื้อคืนเก็บตาม entryId · ตะกร้าซื้อเก็บตาม itemTypeId (ร้านยังไม่มีสินค้า = ว่างเสมอ)
 
+import { equipmentOf } from "@upclass/shared/data/equipment.ts";
 import { bagFitCount, itemWeight } from "@upclass/shared/rules/bag-weight.ts";
 
 export type ShopTab = "buy" | "sell" | "buyback";
@@ -18,8 +19,12 @@ export function categoryOf(itemTypeId: string): ItemCategory {
   const prefix = itemTypeId.split(".")[0] ?? "";
   // (G7.119) ตั๋ว (ticket.skill-reset ตั๋วคืนวิชา) ใช้ได้ = ของใช้ ไม่ใช่วัตถุดิบ
   if (prefix === "use" || prefix === "potion" || prefix === "food" || prefix === "revive" || prefix === "ticket") return "use";
+  // (G8.41) ของสวมใส่จากแมพฟาร์มใช้รหัส hw- fs- wt- … ไม่มีคำนำหน้าหมวด เดิมจึงนับเป็นวัตถุดิบ ปนกันในหน้าขาย
+  // และ "เลือกอัตโนมัติ" หมวดวัตถุดิบหยิบไปขายด้วย · ถามตารางอุปกรณ์จริงก่อนดูคำนำหน้า
+  const worn = equipmentOf(itemTypeId);
+  if (worn) return worn.slot === "right-hand" ? "weapon" : "gear";
   if (prefix === "weapon") return "weapon";
-  if (["offhand", "hat", "top", "bottom"].includes(prefix) || prefix === "gear" || prefix === "armor" || prefix === "equip") return "gear";
+  if (["offhand", "hat", "top", "bottom", "ring"].includes(prefix) || prefix === "gear" || prefix === "armor" || prefix === "equip") return "gear";
   return "material";
 }
 
@@ -48,6 +53,9 @@ export interface BagStackLike {
   locked?: boolean;
 }
 
+/** (G8.41) ลำดับหมวดในแท็บขาย: วัตถุดิบก่อน แล้วของใช้ · อาวุธและอุปกรณ์ท้ายสุด ไม่ให้เผลอขาย */
+const SELL_FIRST: readonly ItemCategory[] = ["material", "use", "gear", "weapon"];
+
 /** แท็บขาย: ทุกกองที่ร้านรับซื้อ (กองละการ์ด รวมกองที่ล็อกซึ่งแสดงเป็นล็อก) เรียงตามลำดับราคาที่ร้านส่ง แล้วตามลำดับในกระเป๋า */
 export function sellSources(bag: readonly BagStackLike[], offers: readonly { itemTypeId: string; price: number }[], coinTypeId: string): CartSource[] {
   const rank = new Map<string, { price: number; at: number }>();
@@ -59,7 +67,7 @@ export function sellSources(bag: readonly BagStackLike[], offers: readonly { ite
     if (!s.itemTypeId || s.itemTypeId === coinTypeId || s.qty <= 0) return;
     const r = rank.get(s.itemTypeId);
     if (!r) return;
-    out.push({ key: s.stackId, itemTypeId: s.itemTypeId, name: s.name, max: Math.floor(s.qty), price: r.price, locked: s.locked === true, order: r.at * 10_000 + i });
+    out.push({ key: s.stackId, itemTypeId: s.itemTypeId, name: s.name, max: Math.floor(s.qty), price: r.price, locked: s.locked === true, order: SELL_FIRST.indexOf(categoryOf(s.itemTypeId)) * 100_000_000 + r.at * 10_000 + i });
   });
   return out.sort((a, b) => a.order - b.order);
 }

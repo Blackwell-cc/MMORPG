@@ -373,6 +373,8 @@ export interface MinimapView {
   players: MinimapDot[];
   monsters: (MinimapDot & { typeId?: string })[];
   drops: MinimapDot[];
+  /** (G9.105) NPC สำคัญของแมพ · face = ไฟล์ภาพหน้า หรือ "board" */
+  npcs?: readonly { x: number; y: number; face: string }[];
 }
 
 export interface PerfStats {

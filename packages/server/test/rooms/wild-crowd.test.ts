@@ -1,4 +1,4 @@
-// (G6.79 แชมป์ ทีม H 24 ธ.ค. 2026) แมพที่ไม่มีมอนของ Codex (wild-crowd.ts): ยืมชนิดที่มีอยู่ ค่ามอนเท่าเดิม เกิดใหม่ 4 วินาที
+// (G6.79 แชมป์ ทีม H 24 ธ.ค. 2026) แมพที่ไม่มีมอนของ Codex (wild-crowd.ts): ยืมชนิดที่มีอยู่ ค่ามอนเท่าเดิม เกิดใหม่ 7 วินาที
 // ไม่โผล่ทับผู้เล่นหรือของบนพื้น · จุดวางได้ทั้งตอนไม่เปิดสวิตช์ ชุดของลิงก์ออนไลน์ และเปิดทุกแมพ · ทุกจุดอยู่ในป้ายเลเวลของแมพ
 // ทางเข้าออกจริงในห้อง (ได้ตั๋ว ย้ายห้อง ยืนที่จุดลง เดินกลับ) ทดสอบเมื่อสวิตช์แมพเปิด: npm run test:live-maps หรือเปิดทุกสวิตช์เอง
 import assert from "node:assert/strict";
@@ -67,7 +67,7 @@ function centers(map: WildCrowdMap): Map<string, { x: number; y: number }> {
   }));
 }
 
-test("แมพว่าง: ชนิดที่มีอยู่ ค่ามอนเท่าเดิม เปลี่ยนแค่เกิดใหม่ 4 วินาที · 90–110 ตัว · 5–6 ชนิดต่อแมพ · ในป้ายเลเวล", () => {
+test("แมพว่าง: ชนิดที่มีอยู่ ค่ามอนเท่าเดิม เปลี่ยนแค่เกิดใหม่ 7 วินาที · 90–110 ตัว · 5–6 ชนิดต่อแมพ · ในป้ายเลเวล", () => {
   assert.deepEqual(Object.keys(WILD_CROWD).sort(), MAPS.map((m) => m.layout.id).sort());
   for (const id of Object.keys(WILD_CROWD)) assert.equal(FARM_CROWD[id], undefined, `${id} อยู่ทั้งสองรายการ`);
   const mixes = new Map<string, string>();
@@ -172,7 +172,7 @@ test("แมพว่าง: ไม่เปิดสวิตช์ ชุด�
 });
 
 for (const { layout, room: klass } of MAPS) {
-  test(`ห้อง ${layout.id}: มอนครบทุกจุด ตำแหน่งและเลเวลตามรายการ เกิดใหม่ 4 วินาที ไม่ทับของบนพื้น · farmCrowd false = ห้องว่างแบบเดิม`, async (t) => {
+  test(`ห้อง ${layout.id}: มอนครบทุกจุด ตำแหน่งและเลเวลตามรายการ เกิดใหม่ 7 วินาที ไม่ทับของบนพื้น · farmCrowd false = ห้องว่างแบบเดิม`, async (t) => {
     const app = createServer(memorySaves(t));
     app.define("wild-test", klass);
     const server = await bootFreePort(app);
@@ -199,7 +199,7 @@ for (const { layout, room: klass } of MAPS) {
       assert.deepEqual(m.def, p.def, p.id);
       assert.equal(typeof m.spawnClear, "function", `${p.id} ไม่มีตัวกันเกิดทับ`);
     }
-    // เกิดใหม่ 4 วินาที · ของตกทับจุดเกิด = เกิดข้าง ๆ · ไม่มีของ = จุดเดิม
+    // เกิดใหม่ 7 วินาที · ของตกทับจุดเกิด = เกิดข้าง ๆ · ไม่มีของ = จุดเดิม
     const m = room.monster(plans[0]!.id);
     const drop = new DropState();
     drop.id = "test-drop";
@@ -208,16 +208,18 @@ for (const { layout, room: klass } of MAPS) {
     drop.x = m.site.x;
     drop.y = m.site.y;
     room.state.drops.set(drop.id, drop);
+    m.packMates = undefined; // (G6.106) ดูตัวเดียว · ฝูงกลับมาพร้อมกันตรวจใน pack-return.test.ts
     m.die(room.now);
-    room.advance(3900);
+    room.advance(FARM_CROWD_RESPAWN_MS - 100);
     assert.equal(m.alive, false);
     room.advance(200);
     assert.equal(m.alive, true);
     assert.ok(dist(m.state, drop) >= RESPAWN_DROP_CLEAR, `${layout.id} เกิดทับของ`);
     room.state.drops.delete(drop.id);
     const x = room.monster(plans.at(-1)!.id);
+    x.packMates = undefined; // (G6.106) ดูตัวเดียว · ฝูงกลับมาพร้อมกันตรวจใน pack-return.test.ts
     x.die(room.now);
-    room.advance(4100);
+    room.advance(FARM_CROWD_RESPAWN_MS + 100);
     assert.equal(x.alive, true);
     assert.deepEqual([x.state.x, x.state.y], [map.sites.at(-1)!.x, map.sites.at(-1)!.y]);
   });

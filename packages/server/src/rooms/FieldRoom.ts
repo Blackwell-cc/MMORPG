@@ -11,8 +11,9 @@ import { GROWTH as STAT_GROWTH } from "@upclass/shared/data/growth.ts";
 import {meadowVariants} from "@upclass/shared/data/meadow-levels.ts";
 import { meadowCrowdPlans } from "@upclass/shared/data/meadow-crowd.ts";
 import { FARM_CROWD, farmCrowdPlans, farmPackDef } from "@upclass/shared/data/farm-crowd.ts";
-import { wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
+import { WILD_CROWD, wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
 import { aliveMonsters, spawnClearOf } from "./respawn-spot.ts";
+import { packsOf } from "./pack-return.ts";
 import { handleMainQuest, sendMainQuest } from "../main-quest/room-main-quest.ts";
 // ห้องแมพทุ่งล่า วง 1 · เจ้าของไฟล์: ลูกทีม ก (ต่อจากฐานของหัวหน้า)
 // เซิร์ฟเวอร์ตัดสินทุกอย่าง: การเดิน การโดน ดาเมจ EXP เลเวล ของดรอป และการเก็บของ
@@ -435,6 +436,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       // (G6.76) ค่าเริ่ม: 32 จุดเควสหลัก + จุดเพิ่มทั่วทุ่ง (meadow-crowd.ts) เกิดใหม่ 4 วินาที ไม่โผล่ทับผู้เล่นหรือของบนพื้น
       // meadowCrowd: false = 32 จุดเดิม เกิดใหม่ 8 วินาทีแบบก่อน G6.76 (เทียบโหลดและทดสอบ)
       const crowd = this.cfg.meadowCrowd !== false;
+      this.packsReturnTogether = crowd;
       // (G6.92) มอนเป็นกลุ่ม: ไม่เกิดทับเพื่อนในกลุ่มที่ยังมีชีวิตด้วย
       const clear = (p: { x: number; y: number }) => spawnClearOf(p, this.state.players.values(), this.state.drops.values(), aliveMonsters(this.monsterBrains.values()));
       for(const plan of crowd ? meadowCrowdPlans() : meadowVariants()){const home=nearestFree(this.cfg.collision,plan.home.x,plan.home.y,plan.def.bodyRadius);const brain=new MonsterBrain(plan.id,plan.def,home,this,giveUp,stream);if(crowd)brain.spawnClear=clear;this.monsterBrains.set(brain.id,brain);this.state.monsters.set(brain.id,brain.state);}
@@ -464,6 +466,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // (G6.79) แมพที่ไม่มีมอนของ Codex (wild-crowd.ts): ยืมชนิดที่มีอยู่ ค่ามอนเท่าเดิม เกิดใหม่ 4 วินาที ไม่ทับผู้เล่นหรือของตก
     // farmCrowd: false = ไม่มีมอนแบบก่อน G6.79 · ห้องมีเฉพาะตอนสวิตช์แมพเปิด (app.ts)
     const wild = this.cfg.farmCrowd !== false ? wildCrowdPlans(this.fieldLayout.id) : [];
+    this.packsReturnTogether = this.cfg.farmCrowd !== false && !!(farm ? FARM_CROWD[this.fieldLayout.id]!.packed : WILD_CROWD[this.fieldLayout.id]?.packed);
     for (const plan of farm ? farmCrowdPlans(this.fieldLayout.id) : wild) {
       const home = nearestFree(this.cfg.collision, plan.home.x, plan.home.y, plan.def.bodyRadius);
       const brain = new MonsterBrain(plan.id, plan.def, home, this, giveUp, stream);
@@ -472,6 +475,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       this.state.monsters.set(brain.id, brain.state);
     }
     }
+    // (G6.106) แมพที่จัดฝูงแล้ว: ทั้งฝูงกลับมาพร้อมกันหลังตายหมด · จุดห่างกันเดี่ยว ๆ (แมพที่ยังไม่จัดฝูง) เกิดใหม่เองตามเดิม
+    if (this.packsReturnTogether) for (const pack of packsOf(this.monsterBrains.values())) if (pack.length > 1) for (const m of pack) m.packMates = pack;
     if (this.fieldLayout.id===MEADOW_01.id) {
       const {x,y}=this.cfg.playerSpawn;
       const home=nearestFree(this.cfg.collision,x+135,y+55,SLIME_LEAF.bodyRadius);
@@ -493,6 +498,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // (G11.2) รับข้อความ C2S.party* และลงทะเบียนห้องกับบริการปาร์ตี้ · มานาอยู่ใน GrowthSeat
     this.party = attachPartyRoom(this, { mpOf: (id) => this.mpOf(id) });
   }
+
+  /** (G6.106) ห้องนี้ใช้กติกาฝูงกลับมาพร้อมกัน */
+  private packsReturnTogether = false;
 
   /** ตรวจตัวเลือกและโหลดตัวละครก่อนให้ที่นั่ง ผลเก็บใน client.auth */
   override async onAuth(_client: Client, options: unknown): Promise<FieldAuth> {

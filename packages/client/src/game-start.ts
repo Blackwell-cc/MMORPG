@@ -2,6 +2,7 @@
 // แยกจาก main.ts ให้ไฟล์แรกของหน้าเล็ก: main.ts เริ่มโหลดไฟล์นี้ทันทีที่รัน แล้วตรวจบัญชี/เลือกอาชีพ/รหัสเชิญไปพร้อมกัน
 // (เน็ตช้า CPU ช้า 6 เท่า: หน้าแรกนิ่ง ~23 วินาทีก่อนฉากเกมขึ้น เพราะต้องโหลดและอ่านสคริปต์ทั้งหมด ~3.2 MB ก่อนเริ่มถามเซิร์ฟเวอร์)
 // ค่า Phaser.Game เหมือนเดิมทุกตัว (ย้ายมาจาก main.ts ไม่แก้)
+import "./art/steady-canvas.ts"; // (G9.106) ต้องมาก่อนทุกไฟล์ที่สร้างผืนผ้าใบ
 import Phaser from "phaser";
 import { FieldScene } from "./scenes/FieldScene.ts";
 import { createPlaceholderRenderer } from "./placeholder/index.ts";

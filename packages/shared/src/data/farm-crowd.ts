@@ -12,7 +12,8 @@ import { FARM_PACKS } from "./farm-packs-data.ts";
 import { FIELD_LOOSE } from "./field-loose-data.ts";
 
 /** เกิดใหม่ของมอนแมพในรายการ (เดิม 8 วินาทีทุกชนิด) */
-export const FARM_CROWD_RESPAWN_MS = 4000;
+// (G6.106 เจ้าของสั่ง 26 ธ.ค. จากผู้เล่นเบต้า) 4 → 7 วินาที และทั้งฝูงรอกลับมาพร้อมกัน (server rooms/pack-return.ts)
+export const FARM_CROWD_RESPAWN_MS = 7000;
 
 /** ความหนาแน่นเป้าหมาย: ทุ่งใบอ่อน G6.76 มีที่วางได้ 6,996 จุด (ตาราง 40 px) ต่อมอน 107 ตัว = ราว 65 จุดต่อตัว */
 export const FARM_SPOTS_PER_MONSTER = 65;

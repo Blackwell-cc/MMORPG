@@ -11,6 +11,7 @@
 // เลือกเฉพาะของที่ใช้: สกิลของอาชีพเรา (Warrior Novice Archer Mage: class-warm.ts) มอนชนิดที่อยู่ในแมพนี้
 // ภาพมอนที่ยังโหลดไม่เสร็จไม่นับและไม่รอ (จอโหลดไม่ช้าลง) · ทำครั้งเดียวต่อหน้าเว็บ (ชื่องานซ้ำข้าม)
 // ?firstwarm=0 = ไม่เตรียม (ไว้วัดเทียบ tools/e2e/first-use.mjs) · อ่านผลตอนพัฒนา: __upclassFirstUse
+import { ON_GPU } from "./steady-canvas.ts";
 import type Phaser from "phaser";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import type { FirstUseWarmer, HudView } from "../view/renderer.ts";
@@ -600,7 +601,7 @@ export function createFirstUseWarm(scene: Phaser.Scene, hud?: Pick<HudView, "pre
         const cv = document.createElement("canvas");
         cv.width = QUIET_CANVAS.width;
         cv.height = QUIET_CANVAS.height;
-        const ctx = cv.getContext("2d");
+        const ctx = cv.getContext("2d", ON_GPU);
         if (!ctx) return undefined;
         offscreen = { cv, ctx };
       }
