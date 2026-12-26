@@ -73,6 +73,7 @@ import { FpsBox } from "../debug/fps-box.ts";
 import { ActionGate, type ActionPlan } from "../logic/action-gate.ts";
 import { CLICK_STOP, ClickMover, type ClickMoveTarget } from "../logic/click-move.ts";
 import { ClickAttack, monsterUnder, type ChaseStep } from "../logic/click-attack.ts";
+import { SkillQueue } from "../logic/skill-queue.ts";
 import { waterBetween } from "../logic/auto-water.ts";
 import { AutoWalk, type AutoWalkHost } from "./auto-walk.ts";
 import { WalkMarkers } from "../logic/walk-marker.ts";
@@ -192,6 +193,8 @@ export interface FieldSceneDeps {
 
 /** ข้อความที่ castMage541 คืนเมื่อส่งคำสั่งร่ายสำเร็จ · AUTO ใช้ดูว่าร่ายออกแล้วหรือยัง */
 const MAGE_CASTING = "กำลังร่าย…";
+/** (G2.18) ข้อความที่ castMage541 คืนเมื่อท่าเดิมยังไม่จบ · กดเองแล้วเจอข้อความนี้ = จำสกิลไว้ร่ายต่อ */
+const MAGE_BUSY = "กำลังจบท่าเดิม ลองกดอีกครั้ง";
 
 type KeyName = "W" | "A" | "S" | "D" | "E" | "O" | "ESC" | "F8" | "F9" | "SHIFT" | HotbarKeyName;
 /** (ร้านยารอบ 2) ช่องลัด 3–7 ใช้ยาที่วางไว้ · เลิกปุ่ม 1 */
@@ -1300,6 +1303,8 @@ export class FieldScene extends Phaser.Scene {
     // (G12.10) Read the bar during AUTO too: potions and skills pressed by hand do not stop it.
     this.updateDummyRange(state);
     const skillPressed = this.readHotbarKeys();
+    if (esc) this.mageQueue.clear();
+    this.runMageQueue();
     if (this.talk?.isOpen && walkedAway(this.talkFrom, this.selfPos())) this.talk.close();
     if (!this.talk?.isOpen) this.talkFrom = undefined;
     if (this.town) {
@@ -1835,7 +1840,7 @@ export class FieldScene extends Phaser.Scene {
       const mageSlot=this.isMage541() ? this.hotbar.skillAt(tap) : undefined;
       if (mageSlot && MAGE_SKILL_BOOK.has(mageSlot) && this.isMage541() && !this.naming?.open && !this.hud.windowOpen?.()
         && !document.activeElement?.closest("input,textarea,select,[contenteditable]") && !document.querySelector("dialog[open]")) {
-        this.hud.notice(this.castMage541(mageSlot),"info");
+        this.hud.notice(this.pressMage541(mageSlot),"info");
         continue;
       }
       if (this.isRanged() && tap === Q_SLOT_KEY && this.hotbar.skillAt(Q_SLOT_KEY)) {
@@ -2003,6 +2008,9 @@ export class FieldScene extends Phaser.Scene {
   }
   private mage541Window?: ReturnType<typeof mage541Picker>;
   private mage541Request?: string;
+  /** (G2.18) สกิลที่กดระหว่างท่าเดิม และมอนที่คลิกไว้ก่อนร่าย */
+  private readonly mageQueue = new SkillQueue();
+  private mageResume: string | undefined;
   /** (G6.85) ส่งหรือร่ายสกิลของ Archer/Mage ค้างถึงเวลานี้ (เวลาเครื่อง) · AUTO ไม่ถอยก่อนพ้นเวลานี้ */
   private skillBusyUntil = 0;
   private mage541Action?: string;
@@ -2029,7 +2037,7 @@ export class FieldScene extends Phaser.Scene {
     if (!this.peaceful) this.releaseRanged();
     this.mage541Window=mage541Picker({
       canCast:!this.peaceful,
-      cast:id=>this.castMage541(id),
+      cast:id=>this.pressMage541(id),
       beginSkillDrag:(id,event)=>this.hud.beginSkillDrag?.(id,event),
       learn:ranks=>this.growthReq.requestLearn(ranks),
       close:()=>this.closeMage541(),
@@ -2040,6 +2048,27 @@ export class FieldScene extends Phaser.Scene {
       resetSkills:()=>this.growthReq.requestReset(),
       resetInfo:()=>({pending:this.growthReq.learnBusy,canSend:this.growthReq.canReset,tickets:this.resetTickets()}),
     });
+  }
+
+  /** ท่าเดิมจบแล้ว (หรือเหลือไม่ถึงช่วงที่เซิร์ฟเวอร์รับล่วงหน้า) */
+  private mageFree(): boolean { return this.serverNow+80>=this.rangedReady; }
+
+  /** (G2.18) ผู้เล่นกดสกิล Mage เอง: ท่าเดิมยังไม่จบ = จำไว้ แล้วร่ายต่อให้ทันที (เดิมปุ่มที่กดระหว่างตีปกติหายไป) */
+  private pressMage541(id:string): string {
+    const said=this.castMage541(id);
+    if (said!==MAGE_BUSY) {
+      this.mageQueue.clear();
+      return said;
+    }
+    this.mageQueue.hold(id,performance.now(),this.rangedReady-this.serverNow);
+    return "จบท่านี้แล้วร่ายต่อทันที";
+  }
+
+  /** (G2.18) ทุกเฟรมก่อนตีปกติ: ร่ายสกิลที่จำไว้เมื่อท่าเดิมจบ */
+  private runMageQueue(): void {
+    if (this.selfPose.kind!=="alive" || !this.isMage541()) return this.mageQueue.clear();
+    const id=this.mageQueue.take(performance.now(),this.mageFree());
+    if (id) this.hud.notice(this.castMage541(id),"info");
   }
 
   private castMage541(id:string): string {
@@ -2054,7 +2083,7 @@ export class FieldScene extends Phaser.Scene {
     if (!me || this.selfPose.kind!=="alive" || this.link.status!=="connected" || this.transferTo) return "ยังร่ายเวทไม่ได้ในตอนนี้";
     if (this.serverNow < (this.mage541Ready.get(trialMageCooldownId(id)) ?? 0)) return "สกิลยังติดคูลดาวน์";
     if (this.knownMp !== undefined && this.knownMp < skill.mp) return "มานาไม่พอ";
-    if (this.serverNow+80<this.rangedReady) return "กำลังจบท่าเดิม ลองกดอีกครั้ง";
+    if (!this.mageFree()) return MAGE_BUSY;
     let targetId: string | undefined;
     let aim=me;
     if (!skill.support) {
@@ -2069,6 +2098,8 @@ export class FieldScene extends Phaser.Scene {
       aim=target;
       this.selfFacing=Math.atan2(aim.y-me.y,aim.x-me.x);
     }
+    // (G2.18) ร่ายจบแล้วกลับไปตีมอนที่คลิกไว้ต่อ (ล็อกตอนร่ายไม่ได้ ปล่อยล็อก = ยกเลิกเวทที่กำลังร่าย)
+    this.mageResume=this.clickAttack.target;
     this.releaseRanged();
     const requestId=this.newRequestId();
     if (!this.link.sendAttack({kind:"skill",skillId:id,requestId,aimX:Math.round(aim.x),aimY:Math.round(aim.y),...(targetId ? {targetId} : {})})) return "ส่งคำสั่งไม่สำเร็จ";
@@ -2152,6 +2183,11 @@ export class FieldScene extends Phaser.Scene {
       if (!selected) hint(archer && Number.isFinite(closest)
         ? `เป้าใกล้สุด ${Math.ceil(closest)} · ระยะยิง ${reach} · ขยับอีก ${Math.ceil(closest-reach)}`
         : "ยังไม่มีมอนสเตอร์ในระยะยิง");
+    }
+    if (this.mageResume && this.serverNow >= this.rangedReady) {
+      // เป้าที่คลิกยังเป็นตัวเดิม: ตีต่อ (ไกลไปแล้ววิ่งตาม) · คลิกที่อื่น เดินเอง หรือ Esc ล้าง clickAttack ไปแล้ว = ไม่ตีต่อ
+      if (!this.rangedLock && this.clickAttack.target === this.mageResume) this.rangedLock = this.mageResume;
+      this.mageResume = undefined;
     }
     const id = this.rangedLock;
     if (!id) {
