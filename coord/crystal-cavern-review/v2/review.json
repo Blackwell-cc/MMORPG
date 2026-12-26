@@ -1,0 +1,1192 @@
+{
+  "status": "proposed-v2-awaiting-owner",
+  "sourceCommit": "210f873b",
+  "map": "crystal-cavern-01",
+  "recommendedLevel": [
+    8,
+    10
+  ],
+  "population": 126,
+  "art": "concept.png",
+  "roster": [
+    {
+      "id": "cave-moss-scarab",
+      "name": "ด้วงมอสแร่",
+      "key": "acorn-beetle",
+      "level": 8,
+      "site": [
+        1011,
+        790
+      ],
+      "habitat": "น้ำตกและมอสฝั่งตะวันตก",
+      "look": "กระดองมอสเขียว ผลึกฟ้าเล็ก",
+      "move": "พุ่งชนเป็นเส้นตรง",
+      "loot": [
+        "เกล็ดมอสแร่",
+        "ยางมอสเกาะหิน",
+        "หนวดมอสหยก",
+        "แกนมอสผลึก"
+      ],
+      "index": 1,
+      "count": 15,
+      "element": "พืช",
+      "hp": 262,
+      "shield": 122,
+      "damage": 12,
+      "exp": 30,
+      "jobExp": 15,
+      "breakStunMs": 1150,
+      "breakBonusPct": 40,
+      "windupMs": 440,
+      "reach": 157,
+      "cooldownMs": 1810,
+      "respawnMs": 7000,
+      "radius": 22,
+      "chaseSpeed": 92,
+      "dropMode": "independent rarest-wins",
+      "noDrop": 0.12467734724425561,
+      "expectedCoins": 4.301893583698703,
+      "drops": [
+        {
+          "itemTypeId": "meadow.acorn-husk",
+          "name": "เปลือกลูกโอ๊ก",
+          "pool": "material",
+          "rollChance": 0.774576289334827,
+          "probability": 0.428402658742523,
+          "sell": 5,
+          "proposedLocalName": "เกล็ดมอสแร่"
+        },
+        {
+          "itemTypeId": "herb.bluebell",
+          "name": "ดอกระฆังฟ้า",
+          "pool": "herb",
+          "rollChance": 0.31848354952166147,
+          "probability": 0.25846314252942565,
+          "sell": 2,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "meadow.resin",
+          "name": "เศษยางไม้",
+          "pool": "trade",
+          "rollChance": 0.14939535946217786,
+          "probability": 0.14253482124784503,
+          "sell": 4,
+          "proposedLocalName": "ยางมอสเกาะหิน"
+        },
+        {
+          "itemTypeId": "meadow.jade-wing",
+          "name": "ปีกเหลือบเขียว",
+          "pool": "collectible",
+          "rollChance": 0.029882685549047966,
+          "probability": 0.0293886229377,
+          "sell": 11,
+          "proposedLocalName": "หนวดมอสหยก"
+        },
+        {
+          "itemTypeId": "meadow.gold-acorn",
+          "name": "ลูกโอ๊กทอง",
+          "pool": "treasure",
+          "rollChance": 0.003039641262710728,
+          "probability": 0.0029985000000000007,
+          "sell": 55,
+          "proposedLocalName": "แกนมอสผลึก"
+        },
+        {
+          "itemTypeId": "offhand.tracker-shield",
+          "name": "โล่พรานป่า",
+          "pool": "equipment",
+          "rollChance": 0.0009586538461538462,
+          "probability": 0.0009581745192307693,
+          "sell": 62,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "weapon.tracker-sword",
+          "name": "ดาบยาวพรานป่า",
+          "pool": "equipment",
+          "rollChance": 0.0018592769184715592,
+          "probability": 0.0018537153494168925,
+          "sell": 75,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "weapon.acorn-bow",
+          "name": "ธนูปีกด้วงลูกโอ๊ก",
+          "pool": "equipment",
+          "rollChance": 0.0018627402684578103,
+          "probability": 0.0018537153494168927,
+          "sell": 50,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "weapon.leaf-staff",
+          "name": "คทาหยดใบอ่อน",
+          "pool": "equipment",
+          "rollChance": 0.0018662165451661535,
+          "probability": 0.001853715349416893,
+          "sell": 30,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "offhand.traveler-shield",
+          "name": "โล่นักเดินทาง",
+          "pool": "equipment",
+          "rollChance": 0.0015353179923445841,
+          "probability": 0.0015330792307692307,
+          "sell": 25,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "offhand.puffcap-book",
+          "name": "ตำราสปอร์ปุ๊กปิ๊ก",
+          "pool": "equipment",
+          "rollChance": 0.0025127437390468806,
+          "probability": 0.0024912537500000006,
+          "sell": 25,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "offhand.oakwing-quiver",
+          "name": "ซองลูกธนูปีกโอ๊ก",
+          "pool": "equipment",
+          "rollChance": 0.002519073525275716,
+          "probability": 0.0024912537500000006,
+          "sell": 25,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "ring.amber",
+          "name": "แหวนอำพัน",
+          "pool": "mapRare",
+          "rollChance": 0.0005,
+          "probability": 0.0005,
+          "sell": 150,
+          "proposedLocalName": null
+        }
+      ]
+    },
+    {
+      "id": "cave-prism-bloom",
+      "name": "ดอกปริซึมกลิ้ง",
+      "key": "acorn-beetle",
+      "level": 9,
+      "site": [
+        2022,
+        695
+      ],
+      "habitat": "ผาผลึกฟ้าทางเหนือ",
+      "look": "ดอกผลึกฟ้าและกลีบเขียวม้วนเป็นลูกกลิ้ง",
+      "move": "หุบกลีบแล้วกลิ้งพุ่งตรง",
+      "loot": [
+        "กลีบผลึกปริซึม",
+        "ผงปริซึม",
+        "เกสรปริซึมใส",
+        "ปริซึมครามสมบูรณ์"
+      ],
+      "index": 2,
+      "count": 13,
+      "element": "พืช",
+      "hp": 288,
+      "shield": 134,
+      "damage": 13,
+      "exp": 33,
+      "jobExp": 16,
+      "breakStunMs": 1150,
+      "breakBonusPct": 40,
+      "windupMs": 440,
+      "reach": 157,
+      "cooldownMs": 1810,
+      "respawnMs": 7000,
+      "radius": 22,
+      "chaseSpeed": 92,
+      "dropMode": "independent rarest-wins",
+      "noDrop": 0.12467734724425561,
+      "expectedCoins": 4.301893583698703,
+      "drops": [
+        {
+          "itemTypeId": "meadow.acorn-husk",
+          "name": "เปลือกลูกโอ๊ก",
+          "pool": "material",
+          "rollChance": 0.774576289334827,
+          "probability": 0.428402658742523,
+          "sell": 5,
+          "proposedLocalName": "กลีบผลึกปริซึม"
+        },
+        {
+          "itemTypeId": "herb.bluebell",
+          "name": "ดอกระฆังฟ้า",
+          "pool": "herb",
+          "rollChance": 0.31848354952166147,
+          "probability": 0.25846314252942565,
+          "sell": 2,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "meadow.resin",
+          "name": "เศษยางไม้",
+          "pool": "trade",
+          "rollChance": 0.14939535946217786,
+          "probability": 0.14253482124784503,
+          "sell": 4,
+          "proposedLocalName": "ผงปริซึม"
+        },
+        {
+          "itemTypeId": "meadow.jade-wing",
+          "name": "ปีกเหลือบเขียว",
+          "pool": "collectible",
+          "rollChance": 0.029882685549047966,
+          "probability": 0.0293886229377,
+          "sell": 11,
+          "proposedLocalName": "เกสรปริซึมใส"
+        },
+        {
+          "itemTypeId": "meadow.gold-acorn",
+          "name": "ลูกโอ๊กทอง",
+          "pool": "treasure",
+          "rollChance": 0.003039641262710728,
+          "probability": 0.0029985000000000007,
+          "sell": 55,
+          "proposedLocalName": "ปริซึมครามสมบูรณ์"
+        },
+        {
+          "itemTypeId": "offhand.tracker-shield",
+          "name": "โล่พรานป่า",
+          "pool": "equipment",
+          "rollChance": 0.0009586538461538462,
+          "probability": 0.0009581745192307693,
+          "sell": 62,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "weapon.tracker-sword",
+          "name": "ดาบยาวพรานป่า",
+          "pool": "equipment",
+          "rollChance": 0.0018592769184715592,
+          "probability": 0.0018537153494168925,
+          "sell": 75,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "weapon.acorn-bow",
+          "name": "ธนูปีกด้วงลูกโอ๊ก",
+          "pool": "equipment",
+          "rollChance": 0.0018627402684578103,
+          "probability": 0.0018537153494168927,
+          "sell": 50,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "weapon.leaf-staff",
+          "name": "คทาหยดใบอ่อน",
+          "pool": "equipment",
+          "rollChance": 0.0018662165451661535,
+          "probability": 0.001853715349416893,
+          "sell": 30,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "offhand.traveler-shield",
+          "name": "โล่นักเดินทาง",
+          "pool": "equipment",
+          "rollChance": 0.0015353179923445841,
+          "probability": 0.0015330792307692307,
+          "sell": 25,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "offhand.puffcap-book",
+          "name": "ตำราสปอร์ปุ๊กปิ๊ก",
+          "pool": "equipment",
+          "rollChance": 0.0025127437390468806,
+          "probability": 0.0024912537500000006,
+          "sell": 25,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "offhand.oakwing-quiver",
+          "name": "ซองลูกธนูปีกโอ๊ก",
+          "pool": "equipment",
+          "rollChance": 0.002519073525275716,
+          "probability": 0.0024912537500000006,
+          "sell": 25,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "ring.amber",
+          "name": "แหวนอำพัน",
+          "pool": "mapRare",
+          "rollChance": 0.0005,
+          "probability": 0.0005,
+          "sell": 150,
+          "proposedLocalName": null
+        }
+      ]
+    },
+    {
+      "id": "cave-geode-crab",
+      "name": "ปูกระดองจีโอด",
+      "key": "pebble-crab",
+      "level": 8,
+      "site": [
+        1123,
+        2148
+      ],
+      "habitat": "หินชื้นและร่องน้ำตะวันตกเฉียงใต้",
+      "look": "เปลือกจีโอดม่วง แกนผลึกฟ้า ก้ามส้ม",
+      "move": "ก้ามหนีบด้านหน้า",
+      "loot": [
+        "เศษกระดองจีโอด",
+        "กรวดแร่ริมน้ำ",
+        "ก้ามจีโอด",
+        "แก้วน้ำในจีโอด"
+      ],
+      "index": 3,
+      "count": 28,
+      "element": "ดิน",
+      "hp": 263,
+      "shield": 144,
+      "damage": 12,
+      "exp": 32,
+      "jobExp": 16,
+      "breakStunMs": 1400,
+      "breakBonusPct": 50,
+      "windupMs": 620,
+      "reach": 98,
+      "cooldownMs": 1840,
+      "respawnMs": 7000,
+      "radius": 22,
+      "chaseSpeed": 62,
+      "dropMode": "independent rarest-wins",
+      "noDrop": 0.12786316692037092,
+      "expectedCoins": 4.213059782398602,
+      "drops": [
+        {
+          "itemTypeId": "meadow.shell-shard",
+          "name": "เศษกระดองหิน",
+          "pool": "material",
+          "rollChance": 0.7722690063025535,
+          "probability": 0.4336026434393921,
+          "sell": 5,
+          "proposedLocalName": "เศษกระดองจีโอด"
+        },
+        {
+          "itemTypeId": "herb.hibiscus",
+          "name": "กลีบชบาแดง",
+          "pool": "herb",
+          "rollChance": 0.30337378084473937,
+          "probability": 0.24451276885680004,
+          "sell": 2,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "meadow.wave-pebble",
+          "name": "กรวดลายคลื่น",
+          "pool": "trade",
+          "rollChance": 0.15143144217292256,
+          "probability": 0.14383104050400003,
+          "sell": 3,
+          "proposedLocalName": "กรวดแร่ริมน้ำ"
+        },
+        {
+          "itemTypeId": "meadow.rainbow-shell",
+          "name": "เปลือกหอยลายรุ้ง",
+          "pool": "collectible",
+          "rollChance": 0.03027762030206529,
+          "probability": 0.029655884640000005,
+          "sell": 10,
+          "proposedLocalName": "ก้ามจีโอด"
+        },
+        {
+          "itemTypeId": "meadow.stream-pearl",
+          "name": "มุกลำธาร",
+          "pool": "treasure",
+          "rollChance": 0.0030274545255515144,
+          "probability": 0.0029985000000000003,
+          "sell": 45,
+          "proposedLocalName": "แก้วน้ำในจีโอด"
+        },
+        {
+          "itemTypeId": "offhand.traveler-shield",
+          "name": "โล่นักเดินทาง",
+          "pool": "equipment",
+          "rollChance": 0.0024704945968061958,
+          "probability": 0.0024529267692307696,
+          "sell": 25,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "weapon.tracker-sword",
+          "name": "ดาบยาวพรานป่า",
+          "pool": "equipment",
+          "rollChance": 0.0016961075341464953,
+          "probability": 0.001692659213145671,
+          "sell": 75,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "weapon.acorn-bow",
+          "name": "ธนูปีกด้วงลูกโอ๊ก",
+          "pool": "equipment",
+          "rollChance": 0.0016989892025333457,
+          "probability": 0.001692659213145671,
+          "sell": 50,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "weapon.leaf-staff",
+          "name": "คทาหยดใบอ่อน",
+          "pool": "equipment",
+          "rollChance": 0.0017018806794317002,
+          "probability": 0.0016926592131456708,
+          "sell": 30,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "offhand.tracker-shield",
+          "name": "โล่พรานป่า",
+          "pool": "equipment",
+          "rollChance": 0.0015338461538461539,
+          "probability": 0.0015330792307692309,
+          "sell": 62,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "offhand.puffcap-book",
+          "name": "ตำราสปอร์ปุ๊กปิ๊ก",
+          "pool": "equipment",
+          "rollChance": 0.004036717193702927,
+          "probability": 0.003986006000000001,
+          "sell": 25,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "offhand.oakwing-quiver",
+          "name": "ซองลูกธนูปีกโอ๊ก",
+          "pool": "equipment",
+          "rollChance": 0.004053078324663522,
+          "probability": 0.003986006000000001,
+          "sell": 25,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "ring.amber",
+          "name": "แหวนอำพัน",
+          "pool": "mapRare",
+          "rollChance": 0.0005,
+          "probability": 0.0005,
+          "sell": 150,
+          "proposedLocalName": null
+        }
+      ]
+    },
+    {
+      "id": "cave-lantern-mimic",
+      "name": "ภูตโคมเหมือง",
+      "key": "rookie-goblin",
+      "level": 9,
+      "site": [
+        3650,
+        632
+      ],
+      "habitat": "ทางเดินใกล้ค่ายคนขุดแร่",
+      "look": "โคมเหมืองมีชีวิต ลอยต่ำ แสงทองและสายไส้ตะเกียง",
+      "move": "แกว่งลำตัวโจมตีกรวยด้านหน้า",
+      "loot": [
+        "แผ่นทองเหลืองโคม",
+        "ตะขอโคมทองแดง",
+        "ไส้โคมเรืองแสง",
+        "แกนแสงโคมเงิน"
+      ],
+      "index": 4,
+      "count": 14,
+      "element": "ปกติ",
+      "hp": 321,
+      "shield": 116,
+      "damage": 16,
+      "exp": 34,
+      "jobExp": 17,
+      "breakStunMs": 1050,
+      "breakBonusPct": 40,
+      "windupMs": 470,
+      "reach": 98,
+      "cooldownMs": 1300,
+      "respawnMs": 7000,
+      "radius": 22,
+      "chaseSpeed": 101,
+      "dropMode": "independent rarest-wins",
+      "noDrop": 0.09385472982234322,
+      "expectedCoins": 5.187630583869729,
+      "drops": [
+        {
+          "itemTypeId": "meadow.old-cloth",
+          "name": "เศษผ้าเก่า",
+          "pool": "material",
+          "rollChance": 0.816839701264086,
+          "probability": 0.4185637935699199,
+          "sell": 6,
+          "proposedLocalName": "แผ่นทองเหลืองโคม"
+        },
+        {
+          "itemTypeId": "herb.bluebell",
+          "name": "ดอกระฆังฟ้า",
+          "pool": "herb",
+          "rollChance": 0.364813358976796,
+          "probability": 0.29430266735384997,
+          "sell": 2,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "meadow.copper-button",
+          "name": "กระดุมทองแดง",
+          "pool": "trade",
+          "rollChance": 0.15170131919593852,
+          "probability": 0.14426601340874995,
+          "sell": 5,
+          "proposedLocalName": "ตะขอโคมทองแดง"
+        },
+        {
+          "itemTypeId": "meadow.camp-pin",
+          "name": "เข็มกลัดค่ายเก่า",
+          "pool": "collectible",
+          "rollChance": 0.030329943656116926,
+          "probability": 0.029745569775,
+          "sell": 13,
+          "proposedLocalName": "ไส้โคมเรืองแสง"
+        },
+        {
+          "itemTypeId": "meadow.silver-badge",
+          "name": "ตรายามเงิน",
+          "pool": "treasure",
+          "rollChance": 0.0030204548589771196,
+          "probability": 0.0029985,
+          "sell": 65,
+          "proposedLocalName": "แกนแสงโคมเงิน"
+        },
+        {
+          "itemTypeId": "weapon.tracker-sword",
+          "name": "ดาบยาวพรานป่า",
+          "pool": "equipment",
+          "rollChance": 0.0022573707087334568,
+          "probability": 0.00225624202337909,
+          "sell": 75,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "weapon.acorn-bow",
+          "name": "ธนูปีกด้วงลูกโอ๊ก",
+          "pool": "equipment",
+          "rollChance": 0.00226247796020999,
+          "probability": 0.00225624202337909,
+          "sell": 50,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "weapon.leaf-staff",
+          "name": "คทาหยดใบอ่อน",
+          "pool": "equipment",
+          "rollChance": 0.0022676083741789573,
+          "probability": 0.00225624202337909,
+          "sell": 30,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "hat.oak-guard",
+          "name": "หมวกเกราะอัศวินโอ๊ก",
+          "pool": "equipment",
+          "rollChance": 0.003031121206674918,
+          "probability": 0.003,
+          "sell": 40,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "hat.spore-sage",
+          "name": "หมวกเวทสปอร์คราม",
+          "pool": "equipment",
+          "rollChance": 0.00304033683613436,
+          "probability": 0.003,
+          "sell": 40,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "hat.ranger-leaf",
+          "name": "หมวกพรานปีกใบ",
+          "pool": "equipment",
+          "rollChance": 0.0030496086737208682,
+          "probability": 0.003,
+          "sell": 40,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "ring.amber",
+          "name": "แหวนอำพัน",
+          "pool": "mapRare",
+          "rollChance": 0.0005,
+          "probability": 0.0005,
+          "sell": 150,
+          "proposedLocalName": null
+        }
+      ]
+    },
+    {
+      "id": "cave-quartz-mole",
+      "name": "ตุ่นหน้าผลึก",
+      "key": "rookie-goblin",
+      "level": 10,
+      "site": [
+        4605,
+        948
+      ],
+      "habitat": "ค่ายขุดแร่ตะวันออก",
+      "look": "สัตว์ขุดโพรงสี่ขาหน้าผากแร่ ขาหน้าใหญ่",
+      "move": "ตวัดกรงเล็บหนักด้านหน้า",
+      "loot": [
+        "ขนตุ่นแร่",
+        "เศษเล็บศิลา",
+        "เขี้ยวตุ่นผลึก",
+        "แผ่นควอตซ์หน้าผาก"
+      ],
+      "index": 5,
+      "count": 22,
+      "element": "ปกติ",
+      "hp": 362,
+      "shield": 126,
+      "damage": 18,
+      "exp": 37,
+      "jobExp": 18,
+      "breakStunMs": 1050,
+      "breakBonusPct": 40,
+      "windupMs": 470,
+      "reach": 98,
+      "cooldownMs": 1300,
+      "respawnMs": 7000,
+      "radius": 22,
+      "chaseSpeed": 101,
+      "dropMode": "independent rarest-wins",
+      "noDrop": 0.09385472982234322,
+      "expectedCoins": 5.187630583869729,
+      "drops": [
+        {
+          "itemTypeId": "meadow.old-cloth",
+          "name": "เศษผ้าเก่า",
+          "pool": "material",
+          "rollChance": 0.816839701264086,
+          "probability": 0.4185637935699199,
+          "sell": 6,
+          "proposedLocalName": "ขนตุ่นแร่"
+        },
+        {
+          "itemTypeId": "herb.bluebell",
+          "name": "ดอกระฆังฟ้า",
+          "pool": "herb",
+          "rollChance": 0.364813358976796,
+          "probability": 0.29430266735384997,
+          "sell": 2,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "meadow.copper-button",
+          "name": "กระดุมทองแดง",
+          "pool": "trade",
+          "rollChance": 0.15170131919593852,
+          "probability": 0.14426601340874995,
+          "sell": 5,
+          "proposedLocalName": "เศษเล็บศิลา"
+        },
+        {
+          "itemTypeId": "meadow.camp-pin",
+          "name": "เข็มกลัดค่ายเก่า",
+          "pool": "collectible",
+          "rollChance": 0.030329943656116926,
+          "probability": 0.029745569775,
+          "sell": 13,
+          "proposedLocalName": "เขี้ยวตุ่นผลึก"
+        },
+        {
+          "itemTypeId": "meadow.silver-badge",
+          "name": "ตรายามเงิน",
+          "pool": "treasure",
+          "rollChance": 0.0030204548589771196,
+          "probability": 0.0029985,
+          "sell": 65,
+          "proposedLocalName": "แผ่นควอตซ์หน้าผาก"
+        },
+        {
+          "itemTypeId": "weapon.tracker-sword",
+          "name": "ดาบยาวพรานป่า",
+          "pool": "equipment",
+          "rollChance": 0.0022573707087334568,
+          "probability": 0.00225624202337909,
+          "sell": 75,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "weapon.acorn-bow",
+          "name": "ธนูปีกด้วงลูกโอ๊ก",
+          "pool": "equipment",
+          "rollChance": 0.00226247796020999,
+          "probability": 0.00225624202337909,
+          "sell": 50,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "weapon.leaf-staff",
+          "name": "คทาหยดใบอ่อน",
+          "pool": "equipment",
+          "rollChance": 0.0022676083741789573,
+          "probability": 0.00225624202337909,
+          "sell": 30,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "hat.oak-guard",
+          "name": "หมวกเกราะอัศวินโอ๊ก",
+          "pool": "equipment",
+          "rollChance": 0.003031121206674918,
+          "probability": 0.003,
+          "sell": 40,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "hat.spore-sage",
+          "name": "หมวกเวทสปอร์คราม",
+          "pool": "equipment",
+          "rollChance": 0.00304033683613436,
+          "probability": 0.003,
+          "sell": 40,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "hat.ranger-leaf",
+          "name": "หมวกพรานปีกใบ",
+          "pool": "equipment",
+          "rollChance": 0.0030496086737208682,
+          "probability": 0.003,
+          "sell": 40,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "ring.amber",
+          "name": "แหวนอำพัน",
+          "pool": "mapRare",
+          "rollChance": 0.0005,
+          "probability": 0.0005,
+          "sell": 150,
+          "proposedLocalName": null
+        }
+      ]
+    },
+    {
+      "id": "cave-amber-seed",
+      "name": "เมล็ดอำพันตื่น",
+      "key": "thorn-chestnut",
+      "level": 10,
+      "site": [
+        4493,
+        2274
+      ],
+      "habitat": "รากไม้เรืองอำพันใกล้ประตูใต้",
+      "look": "เมล็ดผลึกอำพันมีใบล้อมและขาสั้น",
+      "move": "พุ่งงับเปลือกหนาม",
+      "loot": [
+        "กาบเมล็ดอำพัน",
+        "เยื่อแกนอำพัน",
+        "เมล็ดผลึกแฝด",
+        "แก่นผลึกอำพัน"
+      ],
+      "index": 6,
+      "count": 34,
+      "element": "พืช",
+      "hp": 372,
+      "shield": 130,
+      "damage": 18,
+      "exp": 38,
+      "jobExp": 19,
+      "breakStunMs": 1100,
+      "breakBonusPct": 40,
+      "windupMs": 620,
+      "reach": 102,
+      "cooldownMs": 1350,
+      "respawnMs": 7000,
+      "radius": 19,
+      "chaseSpeed": 90,
+      "dropMode": "hw rare-first",
+      "noDrop": 0.1537426517949,
+      "expectedCoins": 5.8530648455857,
+      "drops": [
+        {
+          "itemTypeId": "hw-thorn-chestnut-material",
+          "name": "เปลือกเกาลัดหนาม",
+          "pool": "material",
+          "rollChance": 0.7300000000000002,
+          "probability": 0.4156745770751,
+          "sell": 7,
+          "proposedLocalName": "กาบเมล็ดอำพัน"
+        },
+        {
+          "itemTypeId": "hw-starbloom",
+          "name": "ดอกดาวชาด",
+          "pool": "herb",
+          "rollChance": 0.30000000000000004,
+          "probability": 0.24403595523000002,
+          "sell": 2,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "hw-thorn-chestnut-trade",
+          "name": "เยื่อหุ้มเกาลัด",
+          "pool": "trade",
+          "rollChance": 0.15000000000000002,
+          "probability": 0.1435505619,
+          "sell": 4,
+          "proposedLocalName": "เยื่อแกนอำพัน"
+        },
+        {
+          "itemTypeId": "hw-thorn-chestnut-collectible",
+          "name": "เกาลัดแฝดชายป่า",
+          "pool": "collectible",
+          "rollChance": 0.030000000000000002,
+          "probability": 0.029598054000000002,
+          "sell": 12,
+          "proposedLocalName": "เมล็ดผลึกแฝด"
+        },
+        {
+          "itemTypeId": "hw-thorn-chestnut-treasure",
+          "name": "เกาลัดทองคำ",
+          "pool": "treasure",
+          "rollChance": 0.0030000000000000005,
+          "probability": 0.0029982000000000003,
+          "sell": 60,
+          "proposedLocalName": "แก่นผลึกอำพัน"
+        },
+        {
+          "itemTypeId": "hw-burr-knees",
+          "name": "กางเกงสนับหนาม",
+          "pool": "equipment",
+          "rollChance": 0.009835389699215718,
+          "probability": 0.0098,
+          "sell": 120,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "hw-moss-crown",
+          "name": "มงกุฎตอไม้ตื่น",
+          "pool": "mapRare",
+          "rollChance": 0.0005,
+          "probability": 0.0005,
+          "sell": 250,
+          "proposedLocalName": null
+        },
+        {
+          "itemTypeId": "hw-gate-lantern",
+          "name": "คทาโคมปากโพรง",
+          "pool": "mapRare",
+          "rollChance": 0.0001,
+          "probability": 0.0001,
+          "sell": 450,
+          "proposedLocalName": null
+        }
+      ]
+    }
+  ],
+  "gear": [
+    {
+      "id": "offhand.tracker-shield",
+      "name": "โล่พรานป่า",
+      "level": 5,
+      "slot": "left-hand",
+      "hand": "shield",
+      "attributes": {
+        "vit": 1
+      },
+      "bonus": {
+        "def": 5
+      },
+      "sell": 62
+    },
+    {
+      "id": "weapon.tracker-sword",
+      "name": "ดาบยาวพรานป่า",
+      "level": 5,
+      "slot": "right-hand",
+      "hand": "sword",
+      "attributes": {
+        "str": 2,
+        "vit": 1
+      },
+      "bonus": {
+        "atk": 7
+      },
+      "sell": 75
+    },
+    {
+      "id": "weapon.acorn-bow",
+      "name": "ธนูปีกด้วงลูกโอ๊ก",
+      "level": 10,
+      "slot": "right-hand",
+      "hand": "bow",
+      "attributes": {
+        "dex": 2,
+        "agi": 1
+      },
+      "bonus": {
+        "atk": 7
+      },
+      "sell": 50
+    },
+    {
+      "id": "weapon.leaf-staff",
+      "name": "คทาหยดใบอ่อน",
+      "level": 10,
+      "slot": "right-hand",
+      "hand": "staff",
+      "attributes": {
+        "int": 1,
+        "dex": 1
+      },
+      "bonus": {
+        "matk": 6
+      },
+      "sell": 30
+    },
+    {
+      "id": "offhand.traveler-shield",
+      "name": "โล่นักเดินทาง",
+      "level": 1,
+      "slot": "left-hand",
+      "hand": "shield",
+      "attributes": {
+        "vit": 1
+      },
+      "bonus": {
+        "def": 3,
+        "hp": 15
+      },
+      "sell": 25
+    },
+    {
+      "id": "offhand.puffcap-book",
+      "name": "ตำราสปอร์ปุ๊กปิ๊ก",
+      "level": 10,
+      "slot": "left-hand",
+      "hand": "spellbook",
+      "attributes": {
+        "luk": 1
+      },
+      "bonus": {
+        "mp": 12
+      },
+      "sell": 25
+    },
+    {
+      "id": "offhand.oakwing-quiver",
+      "name": "ซองลูกธนูปีกโอ๊ก",
+      "level": 10,
+      "slot": "left-hand",
+      "hand": "quiver",
+      "attributes": {
+        "agi": 1
+      },
+      "bonus": {
+        "hp": 6
+      },
+      "sell": 25
+    },
+    {
+      "id": "hat.oak-guard",
+      "name": "หมวกเกราะอัศวินโอ๊ก",
+      "level": 10,
+      "slot": "head",
+      "attributes": {
+        "vit": 2
+      },
+      "bonus": {
+        "def": 2
+      },
+      "sell": 40
+    },
+    {
+      "id": "hat.spore-sage",
+      "name": "หมวกเวทสปอร์คราม",
+      "level": 10,
+      "slot": "head",
+      "attributes": {
+        "int": 2
+      },
+      "bonus": {
+        "mp": 8
+      },
+      "sell": 40
+    },
+    {
+      "id": "hat.ranger-leaf",
+      "name": "หมวกพรานปีกใบ",
+      "level": 10,
+      "slot": "head",
+      "attributes": {
+        "dex": 1,
+        "agi": 1
+      },
+      "bonus": {
+        "hp": 6
+      },
+      "sell": 40
+    },
+    {
+      "id": "hw-burr-knees",
+      "name": "กางเกงสนับหนาม",
+      "level": 10,
+      "slot": "legs",
+      "attributes": {
+        "str": 0,
+        "agi": 1,
+        "vit": 1,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "bonus": {},
+      "sell": 120
+    },
+    {
+      "id": "hw-moss-crown",
+      "name": "มงกุฎตอไม้ตื่น",
+      "level": 10,
+      "slot": "head",
+      "attributes": {
+        "str": 0,
+        "agi": 0,
+        "vit": 1,
+        "int": 1,
+        "dex": 0,
+        "luk": 1
+      },
+      "bonus": {},
+      "sell": 250
+    },
+    {
+      "id": "hw-gate-lantern",
+      "name": "คทาโคมปากโพรง",
+      "level": 15,
+      "slot": "right-hand",
+      "hand": "staff",
+      "attributes": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 3,
+        "dex": 1,
+        "luk": 1
+      },
+      "bonus": {
+        "matk": 11,
+        "mp": 8
+      },
+      "sell": 450
+    }
+  ],
+  "quality": {
+    "mainWeapon": [
+      55,
+      25,
+      20
+    ],
+    "otherMeadow": [
+      65,
+      25,
+      10
+    ],
+    "hollowwood": [
+      60,
+      25,
+      15
+    ],
+    "options": {
+      "common": {
+        "name": "ธรรมดา",
+        "color": "#dbe1eb",
+        "count": 0
+      },
+      "uncommon": {
+        "name": "ดี",
+        "color": "#72df94",
+        "count": 1
+      },
+      "rare": {
+        "name": "หายาก",
+        "color": "#69baff",
+        "count": 2
+      }
+    },
+    "optionValues": {
+      "hp": {
+        "name": "HP สูงสุด",
+        "unit": "",
+        "values": [
+          4,
+          6,
+          8
+        ]
+      },
+      "mp": {
+        "name": "MP สูงสุด",
+        "unit": "",
+        "values": [
+          3,
+          4,
+          5
+        ]
+      },
+      "damage": {
+        "name": "ดาเมจ",
+        "unit": "bp",
+        "values": [
+          35,
+          55,
+          75
+        ]
+      },
+      "crit": {
+        "name": "โอกาสคริติคอล",
+        "unit": "bp",
+        "values": [
+          25,
+          40,
+          55
+        ]
+      },
+      "break": {
+        "name": "ลดโล่มอนเพิ่ม",
+        "unit": "bp",
+        "values": [
+          60,
+          90,
+          120
+        ]
+      },
+      "guard": {
+        "name": "ลดดาเมจที่ได้รับ",
+        "unit": "bp",
+        "values": [
+          20,
+          30,
+          40
+        ]
+      }
+    }
+  },
+  "notes": "New themed material/trade/collectible/treasure names are proposed one-for-one replacements on this map. Current item IDs, rates, sale prices, equipment and rare drops are shown from runtime. V2 art revision: monsters 02,04,05 have new proposed identities; same profile mapping, rates and prices. New local-material names match redesigned bodies. No change to game code.",
+  "visualReference": [
+    "data/Monster/windmill-bluff-v1/concept.png",
+    "data/Monster/amber-grove-v1/v2/concept.png"
+  ],
+  "artSource": {
+    "tool": "Image Gen (built-in)",
+    "file": "concept.png",
+    "sha256": "2b3d45771511b9099656d52024dfc42d237e428843b52d112f1ec1cd9f57ce1d",
+    "width": 1536,
+    "height": 1024,
+    "prompt": "prompt.txt",
+    "approval": "proposed"
+  }
+}
