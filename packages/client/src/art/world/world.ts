@@ -1,6 +1,7 @@
 import { ON_GPU } from "../steady-canvas.ts";
 import { paintMageCast, paintMageGround, paintMageImpact, paintMageStatus } from "./mage-battle-fx.ts";
-import { isEarthCast, CHAIN_LIGHTNING, elementSpell, FIRE_BALL, FLAME_PILLAR, trialMageAttack } from "@upclass/shared/data/mage-541.ts";
+import { affinity, buffAura } from "./mage-aura.ts";
+import { MAGE_BUFF_DURATION, isEarthCast, CHAIN_LIGHTNING, elementSpell, FIRE_BALL, FLAME_PILLAR, trialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import { fireBlast } from "./mage-fire.ts";
 import { spellTimeOf } from "@upclass/shared/rules/attack-speed.ts";
 import type { HitEvent } from "@upclass/shared";
@@ -1671,7 +1672,9 @@ export class ArtWorld implements WorldRenderer {
       const t=fx.action.targetId ? this.monsters.get(fx.action.targetId) : undefined;
       const origin={x:p.wx,y:p.wy};
       const target=fx.center ?? (t ? {x:t.wx,y:t.wy} : origin);
-      paintMageGround(ctx,fx.action.moveId,origin,target,(now-fx.start)*1000,fx.impact,
+      const elapsed=(now-fx.start)*1000;
+      if (fx.spell.support && p.hp>0) buffAura(ctx,fx.spell.support,origin,elapsed-fx.impact,now,true,rigCalm);
+      paintMageGround(ctx,fx.action.moveId,origin,target,elapsed,fx.impact,
         fx.spell.size,fx.beats,rigCalm);
     }
     ctx.restore();
@@ -1749,13 +1752,21 @@ export class ArtWorld implements WorldRenderer {
     ctx.scale(1/UNIT,1/UNIT);
     for (const [id,fx] of this.mage541Fx) {
       const elapsed=(now-fx.start)*1000;
-      const lifetime=Math.max(fx.beats.at(-1) ?? fx.impact,fx.impact)+(fx.spell.support ? 4400 : 1650);
+      const lifetime=Math.max(fx.beats.at(-1) ?? fx.impact,fx.impact)+(fx.spell.support ? MAGE_BUFF_DURATION : 1650);
       if(elapsed>=lifetime) {this.mage541Fx.delete(id);continue;}
+      const actor=this.players.get(fx.action.actorId);
+      if(fx.spell.support){
+        if(!actor || actor.hp<=0){this.mage541Fx.delete(id);continue;}
+        buffAura(ctx,fx.spell.support,{x:actor.wx,y:actor.wy},elapsed-fx.impact,now,false,rigCalm);
+        continue;
+      }
+      if(actor && actor.hp>0 && fx.action.mageAffinity)
+        affinity(ctx,fx.action.moveId,fx.action.mageAffinity,{x:actor.wx,y:actor.wy},elapsed,fx.impact,rigCalm);
       if(fx.action.moveId===FIRE_BALL) {
         if(fx.center && fx.burstAt!==undefined) fireBlast(ctx,fx.center,(now-fx.burstAt)*1000,fx.spell.size,rigCalm,true);
         continue;
       }
-      const p=this.players.get(fx.action.actorId);
+      const p=actor;
       if(!p) continue;
       const target=fx.action.targetId ? this.monsters.get(fx.action.targetId) : undefined;
       const origin={x:p.wx,y:p.wy};

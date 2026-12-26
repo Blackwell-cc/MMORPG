@@ -18,6 +18,7 @@ import { MarkArt } from "./world/archer-mark.ts";
 import { HunterPulseArt } from "./world/archer-pulse.ts";
 import { RootArt } from "./world/archer-roots.ts";
 import type { WorldImages } from "./world/assets.ts";
+import {affinity,buffAura} from "./world/mage-aura.ts";
 import { paintMageCast, paintMageGround, paintMageImpact, paintMageStatus } from "./world/mage-battle-fx.ts";
 import { MageArt } from "./world/mage-art.ts";
 import type { SlimeView } from "./world/slime.ts";
@@ -320,6 +321,8 @@ export function mageJobs(img: WorldImages, calm: boolean, target: () => SlimeVie
       c.save();
       c.scale(1 / UNIT, 1 / UNIT);
       for (const elapsed of [120, impact - 60, impact + 90, last + 260]) {
+        if(spell.support) buffAura(c,spell.support,origin,elapsed-impact,elapsed/1000,false,calm);
+        else affinity(c,spellId,5,origin,elapsed,impact,calm);
         paintMageGround(c, spellId, origin, aim, elapsed, impact, spell.size, beats, calm);
         paintMageCast(c, spellId, tip, origin, aim, elapsed, impact, spell.size, beats, spell.rank, calm);
       }

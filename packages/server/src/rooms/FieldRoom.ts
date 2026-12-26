@@ -1220,7 +1220,12 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     };
 
     if (rangedTrial(p)) {
-      if (experimental) event.mageRank=experimental.rank;
+      if (experimental) {
+        event.mageRank=experimental.rank;
+        const passive=experimental.move.moveId.replace(/\.(1|2|advanced)$/, ".passive");
+        const affinity=experimental.support ? 0 : rt.growth.mageSkillRank(passive);
+        if (affinity>0) event.mageAffinity=affinity;
+      }
       if (experimental?.move.targeting==="self") {
         const {move}=experimental;
         const factor=experimental.support ? 1 : castTimeFactor(speedStats);

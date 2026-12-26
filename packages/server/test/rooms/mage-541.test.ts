@@ -146,6 +146,7 @@ for (const stage of [1,2]) test("Mage learns and casts "+(stage===1?"Fire Ball":
     room.advance(250);
     await until(()=>mage.hits.length>=2);
     const fire=mage.actions.find(a=>a.moveId===id)!;
+    assert.equal(fire.mageAffinity,undefined);
     assert.equal(shot.launchedAt-fire.startedAt,800);
     assert.equal(shot.actionId,fire.actionId);
     assert.deepEqual(mage.hits.filter(h=>h.actionId===fire.actionId && h.damage>0).map(h=>h.targetId).sort(),["slime-1","slime-2"]);
@@ -211,6 +212,7 @@ test("elemental field casts hit the locked line, self radius, and five distinct 
       room.advance(1200);
       await until(()=>mage.actions.some(a=>a.moveId===skillId));
       const action=mage.actions.find(a=>a.moveId===skillId)!;
+      assert.equal(action.mageAffinity,undefined);
       const hits=()=>mage.hits.filter(h=>h.actionId===action.actionId);
       await until(()=>hits().length>=n);
       assert.equal(hits().length,n);
@@ -252,7 +254,7 @@ test("Earth casts share one impact position and hit only nearby monsters on the 
     const learns:LearnSkillsResult[]=[];
     sdk.onMessage(S2C.learnSkillsResult,(event:LearnSkillsResult)=>learns.push(event));
     await (sdk as any).waitForInitialState();
-    await sendAndWait(room,mage,C2S.learnSkills,{requestId:newRequestId(),ranks:{"mage541.earth.1":5,"mage541.earth.2":4}});
+    await sendAndWait(room,mage,C2S.learnSkills,{requestId:newRequestId(),ranks:{"mage541.earth.1":5,"mage541.earth.2":4,"mage541.earth.passive":4}});
     await until(()=>learns.some(e=>e.ok));
     for (const skillId of ["mage541.earth.1","mage541.earth.2"]) {
       for(const [i,pos] of pack.entries()){
@@ -268,6 +270,7 @@ test("Earth casts share one impact position and hit only nearby monsters on the 
       await until(()=>mage.actions.some(a=>a.moveId===skillId));
       const action=mage.actions.find(a=>a.moveId===skillId)!;
       const hits=()=>mage.hits.filter(h=>h.actionId===action.actionId);
+      assert.equal(action.mageAffinity,4);
       await until(()=>hits().length>=2);
       assert.deepEqual(hits().map(h=>h.targetId).sort(),["slime-1","slime-2"]);
       for(const hit of hits())assert.deepEqual(hit.magePath?.to,focus);

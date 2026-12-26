@@ -160,3 +160,13 @@ G5.101 ต่อ G5.23 · เพิ่ม mage-elements.webp จาก ImageGen 
 - **เซฟเดิม** รักษาท่าหลักและระดับที่ใช้ได้ เปลี่ยน Earth Spike II เป็น Rune Crush ให้ตรงภาพศิลารูน ท้ายสายที่ไม่ครบเกณฑ์และสกิลที่เลิกใช้คืนงบเมื่อคำนวณผัง ไม่เขียนเซฟตอนเข้าเกม บันทึกผังใหม่เมื่อผู้เล่นยืนยัน ใช้ `mage541.<ธาตุ>.passive` และ `mage541.cooldown` ใหม่
 - **ทดสอบ** ใช้ Vite พอร์ต 5398 และตั้ง `$env:BOARD_REVIEW="1"` ก่อนรัน `node --import tsx previews/mage-rework/field.mts` · [เข้าห้อง](http://127.0.0.1:5398/?mage=1&map=meadow-01&port=2686&board=1) กด K · Job 10 มี Fire Ball 5 เหลือ 18 แต้ม · ลองใน Chrome ผ่าน 19 ยังล็อก 20 เรียนได้ ร่าย Meteor Fall และเปิด Mana Flow · TypeScript ผ่านและทดสอบอัตโนมัติ 135 รายการผ่าน
 - [วางแต้ม](../previews/mage-rework/mage-class1-plan.png) · [ปลดล็อก](../previews/mage-rework/mage-class1-20.png) · [บัฟ](../previews/mage-rework/mage-class1-buff.jpg) · รอเจ้าของรับผังและสูตร G5.9 และหัวหน้าตรวจรวมก่อนออนไลน์ G17.23 ยังไม่ตรวจหลายเครื่อง
+
+## G5.104 · เอฟเฟกต์ Mage ที่เหลือ
+
+27 ธ.ค. 2026 เจ้าของรับชุดก่อนหน้าถึง G5.103 แล้ว Codex · codex/mage-finisher-fx บน main 538b6891 กับงาน 815d6601 · client world/mage-*.ts, world.ts, logic/hotbar-items, class-warm, server FieldRoom, shared protocol ActionEvent.mageAffinity, tests และ previews/mage-rework · ไม่มี migration หรือไอเทมใหม่
+
+- **ขอบเขตที่เจ้าของขอ** เพิ่มแอนิเมชันที่เหลือในผังเดิม 19 สกิล เก็บ 8 ท่าโจมตีที่รับแล้ว ไม่ปรับดาเมจ แต้ม คูลดาวน์ หรือมานา
+- **ภาพที่รอตรวจ G5.9** Meteor Fall อุกกาบาตมีสะเก็ดเพลิง · Blizzard พายุผลึก · Thunderstorm เมฆกับสายฟ้าแตกแขนง · Earthquake เสาหินแตกเป็นชั้น ยึดจังหวะโจมตีสามครั้งกับตำแหน่งเป้าหมายตามห้อง ตรวจทั้งความเร็วปกติและเร่งร่าย มีโหมดลดการเคลื่อนไหว
+- **เอฟเฟกต์เสริม** Time Shift นาฬิกาทราย · Swift Cast ตำรา · Mana Flow หยดมานา แต่ละสัญลักษณ์โคจรตามตัว 30 วินาทีเมื่อร่ายสำเร็จ ส่วน Crimson Heart, Frozen Soul, Overcharge และ Stone Heart แสดงตราขณะร่ายเวทธาตุที่ลงพาสซีฟแล้ว จำนวนประกายตามระดับที่เซิร์ฟเวอร์ส่งมา ภาพไม่มีผลต่อการตัดสินดาเมจ
+- **ลองบนเครื่อง** จากโฟลเดอร์รากเปิด Vite พอร์ต 5398 และใน PowerShell อีกหน้าต่างใช้ `$env:MAGE_SHOWCASE="1"` แล้วรัน `node --import tsx previews/mage-rework/field.mts` · [ทุ่งใบอ่อน](http://127.0.0.1:5398/?mage=1&map=meadow-01&port=2687&showcase=1) ตัวทดลอง Lv.10 ใช้แต้มจำลองเต็มทุกสกิล เก็บในหน่วยความจำเท่านั้น · ช่องว่าง 1–4 ท่าใหญ่ ไฟ น้ำแข็ง สายฟ้า ดิน · 5–7 บัฟ · 8 Fire Ball · ถ้ามีช่องเดิมให้จัดจาก K
+- **หลักฐาน** [เทียบสี่ธาตุ](../previews/mage-rework/mage-ultimate.gif) · [คลิป Chrome บนแมพพร้อมบัฟ](../previews/mage-rework/mage-class1-showcase.mp4) · typecheck และการทดสอบ 138 รายการผ่าน รวมตรวจระดับพาสซีฟจากห้องและอายุบัฟในตัววาด ยังไม่ได้ทดสอบข้ามเครื่อง รอตรวจรวม G17.23 ก่อนเปิดเบต้า

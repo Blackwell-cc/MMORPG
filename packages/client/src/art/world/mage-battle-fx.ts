@@ -1,3 +1,9 @@
+import {ultimateGround,ultimate} from "./mage-ultimate.ts";
+import {buffCharge} from "./mage-aura.ts";
+import {tones,sigil} from "./mage-glyphs.ts";
+import type {TrialMageAttack} from "@upclass/shared/data/mage-541.ts";
+type Buff=NonNullable<TrialMageAttack["support"]>;
+type School="fire"|"ice"|"lightning"|"earth";
 // Paints in world pixels. Shapes are seeded by their index so they stay stable
 // across frames and clients, even when the renderer skips a frame.
 import { MAGE_RANGE } from "@upclass/shared/data/mage.ts";
@@ -79,15 +85,6 @@ function arc(c:Ctx,a:Point,b:Point,seed:number,colors:Color,width:number) {
   stroke(c,points,colors[1],width+3);
   stroke(c,points,colors[0],width);
 }
-function runes(c:Ctx,p:Point,r:number,time:number,colors:Color) {
-  ellipse(c,p.x,p.y,r,r*.34,colors[1],2);
-  ellipse(c,p.x,p.y,r*.82,r*.28,colors[2],2);
-  for(let i=0;i<10;i++){
-    const a=i*tau/10+time;
-    const x=p.x+Math.cos(a)*r*.9,y=p.y+Math.sin(a)*r*.3;
-    stroke(c,[{x:x-3,y},{x,y:y-3},{x:x+3,y},{x,y:y+3},{x:x-3,y}],colors[0],1.4);
-  }
-}
 function burst(c:Ctx,p:Point,r:number,u:number,colors:Color,count:number) {
   c.save();
   c.globalAlpha=1-u;
@@ -100,61 +97,6 @@ function burst(c:Ctx,p:Point,r:number,u:number,colors:Color,count:number) {
   }
   c.restore();
 }
-function fireball(c:Ctx,source:Point,target:Point,u:number,size:number,colors:Color) {
-  const point=blend(source,target,u);
-  const a=Math.atan2(target.y-source.y,target.x-source.x);
-  for(let i=9;i>=1;i--){
-    const x=point.x-Math.cos(a)*i*size*.3,y=point.y-Math.sin(a)*i*size*.3+Math.sin(i*2+u*20)*i;
-    c.globalAlpha=1-i*.085;
-    glow(c,x,y,size*(1-i*.058),colors);
-  }
-  c.globalAlpha=1;
-  glow(c,point.x,point.y,size,colors);
-}
-function utility(c:Ctx,key:Element,p:Point,u:number,seconds:number,colors:Color,radius:number) {
-  const bloom=Math.min(1,u*4);
-  switch(key) {
-    case "shield":
-      ellipse(c,p.x,p.y-30,31*bloom,44*bloom,colors[2],9);
-      ellipse(c,p.x,p.y-30,30*bloom,43*bloom,colors[1],3);
-      for(let i=0;i<3;i++) {
-        const a=seconds*5+i*tau/3;
-        glow(c,p.x+Math.cos(a)*30,p.y-30+Math.sin(a)*41,9,colors);
-      }
-      break;
-    case "cooldown":
-    case "haste":
-      for(let i=0;i<3;i++) {
-        const a=seconds*8+i*tau/3;
-        ellipse(c,p.x,p.y-12-i*17,38*bloom,11*bloom,i===0?colors[0]:colors[1],3,a,a+2.4);
-      }
-      break;
-    case "mana":
-    case "power":
-      glow(c,p.x,p.y-30,34*bloom,colors);
-      for(let i=0;i<6;i++) {
-        const t=(seconds*1.5+i/6)%1;
-        const x=p.x+Math.cos(i*tau/6)*33*bloom;
-        crystal(c,x,p.y-t*87,9+t*16,4,.6,colors);
-      }
-      break;
-    case "slow":
-
-      for(let i=0;i<6;i++) {
-        const a=i*tau/6;
-        const x=p.x+Math.cos(a)*radius*.88*bloom,y=p.y+Math.sin(a)*radius*.3*bloom;
-        crystal(c,x,y,15+Math.sin(seconds*4+i)*5,7,.3,colors);
-      }
-      break;
-    case "reveal":
-
-      glow(c,p.x,p.y-68,36*bloom,colors);
-      ellipse(c,p.x,p.y-68,24*bloom,11*bloom,colors[0],3);
-      ellipse(c,p.x,p.y-68,7*bloom,9*bloom,colors[2],4);
-      break;
-  }
-}
-
 function elementColors(id:string) {
   return id.includes(".ice.") ? palette.ice : id.includes(".fire.") ? palette.fire : palette.lightning;
 }
@@ -189,6 +131,8 @@ function lightning(c:Ctx,a:Point,b:Point,seed:number,width:number) {
 // Draw at the rig's moving crystal socket. Progress follows the server cast rate.
 export function elementCharge(c:Ctx,id:string,u:number,calm:boolean) {
   if (u<=0 || u>1.09) return;
+  const buff=id.split(".")[1] as Buff;
+  if(buff==="mana"||buff==="haste"||buff==="cooldown")return buffCharge(c,buff,u,calm);
   if (id.includes(".earth.")) return earthCharge(c,u,calm);
   const colors=elementColors(id), t=unit(u);
   c.save();c.globalAlpha=unit(t*4)*unit((1.09-u)/.09);
@@ -342,45 +286,13 @@ export function paintMageGround(c:Ctx,id:string,origin:Point,target:Point,elapse
     if(id===FLAME_PILLAR) pillarGround(c,target,elapsed,impact,radius,beats,reduced);
     return;
   }
-  const [,key,stage]=id.split(".");
-  if(!key || !Object.hasOwn(palette,key) || elapsed<0)return;
-  const element=key as Element, colors=palette[element], after=elapsed-impact;
-  c.save();
-  if(after<0) {
-    const t=unit(elapsed/impact);
-    c.globalAlpha=.25+t*.65;
-    runes(c,origin,16+t*30,reduced ? 0 : t*2,colors);
-    if(stage==="advanced" || key==="earth"){
-      c.globalAlpha=.62;
-      runes(c,target,radius*(.36+t*.63),reduced ? 0 : -t*.8,colors);
-    }
-  } else if(key==="slow" || key==="reveal") {
-    const duration=key==="slow"?4100:1250;
-    if(after<duration) {
-      const t=unit(after/340);
-      c.globalAlpha=Math.min(.9,(duration-after)/420);
-      runes(c,origin,key==="slow"?radius*t:radius*(.16+.84*unit(after/duration)),reduced?0:after/1400,colors);
-    }
-  } else if(stage==="advanced" || key==="earth" || key==="fire") {
-    const t=unit(after/850);
-    const tail=after-((beats.at(-1) ?? impact)-(beats[0] ?? impact));
-    if(tail<850) {
-      c.globalAlpha=.75*unit(1-tail/850);
-      const r=radius*(.54+t*.46);
-      ellipse(c,target.x,target.y,r,r*.34,colors[2],6);
-      ellipse(c,target.x,target.y,r,r*.34,colors[1],2);
-      if(key==="earth") for(let i=0;i<10;i++){
-        const a=i*tau/10;
-        stroke(c,[target,{x:target.x+Math.cos(a+.2)*r*.56,y:target.y+Math.sin(a+.2)*r*.18},
-          {x:target.x+Math.cos(a)*r,y:target.y+Math.sin(a)*r*.34}],colors[2],2.8);
-      }
-    }
-  }
-  c.restore();
+  const key=id.split(".")[1]!;
+  if(id.endsWith(".advanced"))return ultimateGround(c,key as School,origin,target,elapsed,impact,radius,beats,reduced);
+  if(key==="mana"||key==="cooldown"||key==="haste")sigil(c,origin,tones[key],elapsed,impact,reduced,false);
 }
 
 export function paintMageCast(c:Ctx,id:string,source:Point,origin:Point,target:Point,
-  elapsed:number,impact:number,radius:number,beats:readonly number[],rank:number,reduced:boolean) {
+  elapsed:number,impact:number,radius:number,beats:readonly number[],_rank:number,reduced:boolean) {
   if (isEarthCast(id)) return earthStrike(c,target,elapsed,impact,radius,id===EARTH_CRUSH,reduced);
   if (elementSpell(id)) {
     if (elapsed<impact || id===CHAIN_LIGHTNING) return;
@@ -388,96 +300,9 @@ export function paintMageCast(c:Ctx,id:string,source:Point,origin:Point,target:P
     return lance(c,id,source,origin,target,elapsed-impact,(beats[1] ?? impact)-impact,reduced);
   }
   if (id===FLAME_PILLAR) return pillarFlames(c,target,elapsed,radius,beats,reduced);
-  const [,key,stage]=id.split(".");
-  if(!key || !Object.hasOwn(palette,key) || elapsed<0)return;
-  const element=key as Element, colors=palette[element];
-  const advanced=stage==="advanced";
-  const tier=stage==="3"?1.45:stage==="2"?1.17:1;
-  const cast=uPhase(elapsed,impact);
-  c.save();
-  c.lineCap="round";
-  if(elapsed<impact) {
-    if(!reduced) {
-      c.globalAlpha=.9;
-      glow(c,source.x,source.y,12+cast*19,colors);
-
-    }
-  } else if(!stage) {
-    const duration=element==="slow"?4200:element==="reveal"?1250:1700;
-    const age=elapsed-impact;
-    if(age<duration){
-      c.globalAlpha=Math.min(.9,1-age/duration);
-      utility(c,element,origin,unit(age/650),age/1000,colors,Math.min(radius,260));
-    }
-  }
-  if(stage && !advanced && !reduced && elapsed<impact) {
-    const u=unit((cast-.24)/.76);
-    if(cast>.24) switch(element) {
-      case "fire": fireball(c,source,target,u,24*tier,colors); break;
-      case "ice":
-        for(let i=0;i<12;i++){
-          const f=(i+1)/12;
-          const rise=unit((u-f+.13)*9);
-          if(!rise)continue;
-          const p=blend(origin,target,f);
-          crystal(c,p.x,p.y,Math.max(1,(18+i*3)*rise*tier),9+i*.55,.5,colors);
-        }
-        break;
-      case "lightning": arc(c,source,blend(source,target,u),Math.floor(elapsed/46)*9,colors,2*tier); break;
-      case "earth": break;
-      case "spirit":{
-        const p=blend(source,target,u);
-        glow(c,p.x,p.y,27*tier,colors);
-        for(let i=0;i<3;i++) {
-          const a=u*17+i*tau/3;
-          ellipse(c,p.x,p.y,22*tier,12*tier,colors[1],2,a,a+1.6);
-        }
-        break;
-      }
-    }
-  }
-  if(advanced) {
-    for(const [i,beat] of beats.entries()){
-      const when=impact+(beat-(beats[0] ?? beat));
-      const age=elapsed-when, p={x:target.x+(i?Math.cos(i*3.3)*radius*.42:0),y:target.y+(i?Math.sin(i*3.3)*radius*.19:0)};
-      if(age < -340 || age>740)continue;
-      c.globalAlpha=age<0?.85:1-unit(age/740);
-      const u=unit((age+340)/340);
-      const r=radius*(rank===10?1:.82);
-      switch(element) {
-        case "fire":
-          if(age<0 && !reduced) fireball(c,{x:p.x-155,y:p.y-260},p,u,rank===10?59:31,colors);
-          if(age>=0)burst(c,p,r,unit(age/740),colors,rank===10?35:18);
-          break;
-        case "ice":
-
-          for(let k=0;k<12;k++){
-            const x=p.x+(noise(k+i*12)-.5)*r*1.8;
-            const y=p.y+Math.sin(k*2)*r*.28;
-            crystal(c,x,y-(age<0?(1-u)*130:0),28+noise(k+4)*24,8,.36,colors);
-          }
-          break;
-        case "lightning":
-
-          if(age>-45 && age<310) {
-            for(let k=0;k<5;k++){
-              const x=p.x+(noise(k+i*5)-.5)*r*1.55;
-              arc(c,{x:p.x+(x-p.x)*.28,y:p.y-195},{x,y:p.y+Math.sin(k*2.5)*r*.32},k*11+i*4,colors,k===0?5:2);
-            }
-          }
-          break;
-        case "earth":
-          if(age>=0) rockBurst(c,p,r,unit(age/740),colors,11);
-          break;
-      }
-    }
-  }
-  c.restore();
+  if(id.endsWith(".advanced"))ultimate(c,id.split(".")[1] as School,target,elapsed,radius,beats,reduced);
 }
 
-function uPhase(elapsed:number,impact:number) {
-  return unit(elapsed/Math.max(1,impact));
-}
 function rockBurst(c:Ctx,p:Point,r:number,u:number,colors:Color,count:number) {
   burst(c,p,r,u,colors,count*2);
   for(let i=0;i<count;i++){

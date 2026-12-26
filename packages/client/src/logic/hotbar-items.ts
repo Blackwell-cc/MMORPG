@@ -224,10 +224,11 @@ export class HotbarItems {
       const single=(review==="1" && params.get("port")==="2681") || (params.get("board")==="1" && params.get("port")==="2686");
       const pillar=review==="pillar" && params.get("port")==="2683";
       const earth=params.get("earth")==="1" && params.get("port")==="2685";
+      const showcase=params.get("showcase")==="1" && params.get("port")==="2687";
       const elements=params.get("elements")==="1" && params.get("port")==="2684";
-      if (params.get("mage")==="1" && (single || pillar || elements || earth)) {
+      if (params.get("mage")==="1" && (single || pillar || elements || earth || showcase)) {
         let changed=false;
-        const spells=earth ? ["earth.1","earth.2"] : elements ? ["ice.1","ice.2","lightning.1","lightning.2"] : pillar ? ["fire.1","fire.2"] : ["fire.1"];
+        const spells=showcase ? ["fire.advanced","ice.advanced","lightning.advanced","earth.advanced","cooldown","haste","mana","fire.1"] : earth ? ["earth.1","earth.2"] : elements ? ["ice.1","ice.2","lightning.1","lightning.2"] : pillar ? ["fire.1","fire.2"] : ["fire.1"];
         for(const [index,spell] of spells.entries()) {
           const key=HOTBAR_KEYS[index]!;
           const id="mage541."+spell;

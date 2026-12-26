@@ -511,6 +511,8 @@ export interface ActionEvent {
   healed?: number;
   /** ระดับเวทที่เซิร์ฟเวอร์ใช้ตัดสิน เพื่อให้ภาพขั้นสกิลตรงกับผลจริง */
   mageRank?: number;
+  /** Learned elemental affinity applied to this cast, absent for unboosted spells. */
+  mageAffinity?: number;
   mageCooldownMs?: number;
   /**
    * (หัวหน้าเพิ่ม 12 ธ.ค.) ทิศที่ท่าหันไป (เรเดียน) ที่เซิร์ฟเวอร์ใช้ตัดสินจริง ใส่ในท่าที่ไม่มีเป้าล็อกและไม่มีวงเตือน เช่น ดาบกวาด
