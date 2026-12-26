@@ -12,15 +12,15 @@ export class SkillQueue {
     this.held = { id, until: now + Math.max(0, waitMs) + SKILL_QUEUE_GRACE_MS };
   }
 
-  /** สกิลที่ต้องร่ายเฟรมนี้ (คืนครั้งเดียว) · free = ท่าเดิมจบแล้ว */
-  take(now: number, free: boolean): string | undefined {
+  /** สกิลที่ต้องร่ายเฟรมนี้ (คืนครั้งเดียว) · free = สกิลนั้นส่งได้แล้วหรือยัง */
+  take(now: number, free: (id: string) => boolean): string | undefined {
     const held = this.held;
     if (!held) return undefined;
     if (now > held.until) {
       this.held = undefined;
       return undefined;
     }
-    if (!free) return undefined;
+    if (!free(held.id)) return undefined;
     this.held = undefined;
     return held.id;
   }

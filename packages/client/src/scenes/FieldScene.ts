@@ -1302,7 +1302,8 @@ export class FieldScene extends Phaser.Scene {
     // (ลูกทีม ง เฟส 2) เลข 1–8 ใช้ของในช่องนั้น: ยา = ทางเดิมของร้านยา · สกิล = ทางเดียวกับ Q · Q = สกิลช่อง 1
     // (G12.10) Read the bar during AUTO too: potions and skills pressed by hand do not stop it.
     this.updateDummyRange(state);
-    const skillPressed = this.readHotbarKeys();
+    if (esc) this.swordQueue.clear();
+    const skillPressed = this.heldSwordSkill(this.readHotbarKeys(), now);
     if (esc) this.mageQueue.clear();
     this.runMageQueue();
     if (this.talk?.isOpen && walkedAway(this.talkFrom, this.selfPos())) this.talk.close();
@@ -2067,7 +2068,7 @@ export class FieldScene extends Phaser.Scene {
   /** (G2.18) ทุกเฟรมก่อนตีปกติ: ร่ายสกิลที่จำไว้เมื่อท่าเดิมจบ */
   private runMageQueue(): void {
     if (this.selfPose.kind!=="alive" || !this.isMage541()) return this.mageQueue.clear();
-    const id=this.mageQueue.take(performance.now(),this.mageFree());
+    const id=this.mageQueue.take(performance.now(),()=>this.mageFree());
     if (id) this.hud.notice(this.castMage541(id),"info");
   }
 
@@ -2365,6 +2366,30 @@ export class FieldScene extends Phaser.Scene {
     else if (this.isRanged()) this.queueArcher(id);
     else return this.tryAttack("skill", me, undefined, now, true, false, id);
     return true;
+  }
+
+  /** (G2.18) สกิลดาบที่กดกลางท่าเดิม (Novice Warrior) */
+  private readonly swordQueue = new SkillQueue();
+
+  /**
+   * (G2.18) กดสกิลตอนท่าเดิมยังไม่จบ: จำไว้ แล้วคืนให้ใช้ในเฟรมแรกที่ส่งได้ ก่อนตีปกติครั้งถัดไป (เดิมการกดนั้นหายไปเงียบ ๆ)
+   * มานาไม่พอ หรือคูลดาวน์นานกว่าท่าที่เล่นอยู่ = ไม่จำ ให้ทางเดิมบอกหรือเล่นเสียงทำไม่ได้ทันที
+   */
+  private heldSwordSkill(pressed: string | undefined, now: number): string | undefined {
+    if (this.selfPose.kind !== "alive" || this.peaceful || this.isRanged()) {
+      this.swordQueue.clear();
+      return pressed;
+    }
+    const free = (id: string) => this.gate.plan("skill", this.serverNow + this.link.rttMs() / 2, id) !== null;
+    if (pressed === undefined) return this.swordQueue.take(now, free);
+    this.swordQueue.clear();
+    if (!isSkillMove(pressed) || free(pressed)) return pressed;
+    const wait = Math.max(0, this.selfAttackUntil - now);
+    const cooldown = this.gate.skillReadyAtServer(pressed) - this.serverNow;
+    if (cooldown > Math.max(wait, SKILL_DENY_MS)) return pressed;
+    if (this.knownMp !== undefined && this.knownMp < skillMpOf(pressed, this.skillTree === "novice")) return pressed;
+    this.swordQueue.hold(pressed, now, Math.max(wait, cooldown));
+    return undefined;
   }
 
   /** (G12.10) A skill pressed by hand while AUTO runs: cast it the same way as without AUTO, then AUTO carries on. */

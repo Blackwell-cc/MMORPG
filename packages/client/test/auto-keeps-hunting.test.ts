@@ -89,7 +89,7 @@ test("G12.10 only walking takes control back from AUTO", () => {
   assert.match(field, /if \(p\.rightButtonDown\(\)\) this\.auto\.stop\("กลับมาควบคุมเอง"\);/, "right-click walking still stops AUTO");
   assert.doesNotMatch(field, /leftButtonDown\(\)[^;\n]*this\.auto\.stop/, "a left-click attack does not stop AUTO");
   assert.match(field, /if \(keysDir\.x \|\| keysDir\.y \|\| this\.rightClick[^)]*\) this\.auto\.stop/, "WASD walking still stops AUTO");
-  assert.match(field, /const skillPressed = this\.readHotbarKeys\(\);/, "the bar is read during AUTO");
+  assert.match(field, /const skillPressed = this\.heldSwordSkill\(this\.readHotbarKeys\(\), now\);/, "the bar is read during AUTO");
   assert.match(field, /if \(!this\.castDuringAuto\(now, connected, skillPressed\)\) this\.auto\.tick\(now\);/);
   assert.doesNotMatch(control, /stop\("มานาไม่พอ"\)/);
   assert.match(control, /loadAuto\(localStorage, playerSlot\(\), mapId, types, FIRST_MAP\.id\)/, "saved settings load through loadAuto (one set for every map, G12.24)");
