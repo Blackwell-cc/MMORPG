@@ -234,3 +234,46 @@ test("elemental field casts hit the locked line, self radius, and five distinct 
     await services.save.close();
   }
 });
+
+test("Earth casts share one impact position and hit only nearby monsters on the release beat",async()=>{
+  const services=createDurableServices(":memory:");
+  const server=await bootFreePort(createServer(services));
+  setPlaytest(true);
+  process.env.UPCLASS_MAGE_TEST_POINTS="1";
+  try {
+    const spawn={x:1000,y:800},focus={x:1200,y:800};
+    const pack=[focus,{x:1260,y:800},{x:1200,y:883}];
+    const {room}=await makeRoom(server,{spawn,slimes:pack,sight:emptyCollisionWorld(FIRST_MAP.width,FIRST_MAP.height),monsterBreak:false});
+    const sdk=await server.sdk.joinById(room.roomId,{playerKey:newRequestId("earth"),name:"Earth",mageTrial:true});
+    const mage=watch(sdk);
+    const learns:LearnSkillsResult[]=[];
+    sdk.onMessage(S2C.learnSkillsResult,(event:LearnSkillsResult)=>learns.push(event));
+    await (sdk as any).waitForInitialState();
+    await sendAndWait(room,mage,C2S.learnSkills,{requestId:newRequestId(),ranks:{"mage541.earth.1":5,"mage541.earth.2":4}});
+    await until(()=>learns.some(e=>e.ok));
+    for (const skillId of ["mage541.earth.1","mage541.earth.2"]) {
+      for(const [i,pos] of pack.entries()){
+        const m=room.state.monsters.get("slime-"+(i+1))!;
+        m.hp=m.maxHp=5000;
+        m.stunUntil=room.now+5000;
+        m.x=pos.x;m.y=pos.y;
+      }
+      await sendAndWait(room,mage,C2S.attack,{kind:"skill",skillId,requestId:newRequestId(),aimX:1200,aimY:800,targetId:"slime-1"});
+      room.advance(350);
+      assert.equal(room.state.monsters.get("slime-1")!.hp,5000);
+      room.advance(850);
+      await until(()=>mage.actions.some(a=>a.moveId===skillId));
+      const action=mage.actions.find(a=>a.moveId===skillId)!;
+      const hits=()=>mage.hits.filter(h=>h.actionId===action.actionId);
+      await until(()=>hits().length>=2);
+      assert.deepEqual(hits().map(h=>h.targetId).sort(),["slime-1","slime-2"]);
+      for(const hit of hits())assert.deepEqual(hit.magePath?.to,focus);
+    }
+  } finally {
+    delete process.env.UPCLASS_MAGE_TEST_POINTS;
+    setPlaytest(false);
+    resetFieldRoomConfig();
+    await server.cleanup();
+    await server.shutdown();
+  }
+});

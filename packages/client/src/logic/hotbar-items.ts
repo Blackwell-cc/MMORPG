@@ -223,10 +223,11 @@ export class HotbarItems {
       const review=params.get("fireReview");
       const single=review==="1" && params.get("port")==="2681";
       const pillar=review==="pillar" && params.get("port")==="2683";
+      const earth=params.get("earth")==="1" && params.get("port")==="2685";
       const elements=params.get("elements")==="1" && params.get("port")==="2684";
-      if (params.get("mage")==="1" && (single || pillar || elements)) {
+      if (params.get("mage")==="1" && (single || pillar || elements || earth)) {
         let changed=false;
-        const spells=elements ? ["ice.1","ice.2","lightning.1","lightning.2"] : pillar ? ["fire.1","fire.2"] : ["fire.1"];
+        const spells=earth ? ["earth.1","earth.2"] : elements ? ["ice.1","ice.2","lightning.1","lightning.2"] : pillar ? ["fire.1","fire.2"] : ["fire.1"];
         for(const [index,spell] of spells.entries()) {
           const key=HOTBAR_KEYS[index]!;
           const id="mage541."+spell;

@@ -1,7 +1,8 @@
 // Paints in world pixels. Shapes are seeded by their index so they stay stable
 // across frames and clients, even when the renderer skips a frame.
 import { MAGE_RANGE } from "@upclass/shared/data/mage.ts";
-import { ICE_LANCE, FROST_NOVA, CHAIN_LIGHTNING, THUNDER_SPEAR, elementSpell, FIRE_BALL, FLAME_PILLAR } from "@upclass/shared/data/mage-541.ts";
+import { isEarthCast, EARTH_CRUSH, ICE_LANCE, FROST_NOVA, CHAIN_LIGHTNING, THUNDER_SPEAR, elementSpell, FIRE_BALL, FLAME_PILLAR } from "@upclass/shared/data/mage-541.ts";
+import { earthGround, earthStrike, earthCharge } from "./mage-earth.ts";
 import { fireSeal, pillarGround, pillarFlames } from "./mage-fire.ts";
 type Ctx = CanvasRenderingContext2D;
 type Point = {x:number;y:number};
@@ -184,6 +185,7 @@ function lightning(c:Ctx,a:Point,b:Point,seed:number,width:number) {
 // Draw at the rig's moving crystal socket. Progress follows the server cast rate.
 export function elementCharge(c:Ctx,id:string,u:number,calm:boolean) {
   if (u<=0 || u>1.09) return;
+  if (isEarthCast(id)) return earthCharge(c,u,calm);
   const colors=elementColors(id), t=unit(u);
   c.save();c.globalAlpha=unit(t*4)*unit((1.09-u)/.09);
   glow(c,0,0,10+27*t,colors);
@@ -324,6 +326,7 @@ function lance(c:Ctx,id:string,tip:Point,origin:Point,target:Point,age:number,ec
 // As in Warrior ground strikes, the ground plane passes beneath the characters.
 export function paintMageGround(c:Ctx,id:string,origin:Point,target:Point,elapsed:number,
   impact:number,radius:number,beats:readonly number[],reduced:boolean) {
+  if (isEarthCast(id)) return earthGround(c,origin,target,elapsed,impact,radius,id===EARTH_CRUSH,reduced);
   if (elementSpell(id)) {
     elementSeal(c,id,origin,elapsed,impact,reduced);
     if(id===FROST_NOVA) nova(c,target,elapsed-impact,radius,reduced,true);
@@ -373,6 +376,7 @@ export function paintMageGround(c:Ctx,id:string,origin:Point,target:Point,elapse
 
 export function paintMageCast(c:Ctx,id:string,source:Point,origin:Point,target:Point,
   elapsed:number,impact:number,radius:number,beats:readonly number[],rank:number,reduced:boolean) {
+  if (isEarthCast(id)) return earthStrike(c,target,elapsed,impact,radius,id===EARTH_CRUSH,reduced);
   if (elementSpell(id)) {
     if (elapsed<impact || id===CHAIN_LIGHTNING) return;
     if (id===FROST_NOVA) return nova(c,target,elapsed-impact,radius,reduced,false);

@@ -1,6 +1,6 @@
 import { ON_GPU } from "../steady-canvas.ts";
 import { paintMageCast, paintMageGround, paintMageImpact, paintMageStatus } from "./mage-battle-fx.ts";
-import { CHAIN_LIGHTNING, elementSpell, FIRE_BALL, FLAME_PILLAR, trialMageAttack } from "@upclass/shared/data/mage-541.ts";
+import { isEarthCast, CHAIN_LIGHTNING, elementSpell, FIRE_BALL, FLAME_PILLAR, trialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import { fireBlast } from "./mage-fire.ts";
 import { spellTimeOf } from "@upclass/shared/rules/attack-speed.ts";
 import type { HitEvent } from "@upclass/shared";
@@ -794,7 +794,8 @@ export class ArtWorld implements WorldRenderer {
       const from=id===CHAIN_LIGHTNING && hitIndex===0 && tip ? tip :
         {x:magePath.from.x,y:magePath.from.y-22};
       const point=id===CHAIN_LIGHTNING ? magePath.to : undefined;
-      this.mageContacts.push({id,target:targetId,point,from,at:nowS(),radius:fx.spell.size});
+      // One ground break per cast, even if several monsters share the area.
+      if (!isEarthCast(id)) this.mageContacts.push({id,target:targetId,point,from,at:nowS(),radius:fx.spell.size});
     } else if (fx && fx.action.moveId===FLAME_PILLAR) {
       if (pillarCenter) fx.center = pillarCenter;
     } else if (fx && fx.action.moveId===FIRE_BALL && hitIndex<100) {

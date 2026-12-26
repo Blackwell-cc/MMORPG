@@ -18,6 +18,7 @@ const services=createDurableServices(":memory:");
 setPlaytest(true);
 const review=process.env.FIRE_REVIEW;
 const compare=review==="pillar";
+const earth=process.env.EARTH_REVIEW==="1";
 const elements=process.env.ELEMENT_REVIEW==="1";
 if(elements) process.env.UPCLASS_MAGE_TEST_POINTS="1";
 const load=services.save.loadOrCreatePlayer.bind(services.save);
@@ -29,19 +30,19 @@ services.save.loadOrCreatePlayer=async(key,name)=>{
   await services.save.applyKillReward({playerId,rewardId:"review-"+playerId,expGained:0,newLevel:NOVICE.changeLevel,newExp:0});
   const changed=await services.save.changeFirstClass({playerId,jobId:"mage",level:NOVICE.changeLevel});
   if(!changed.ok) throw new Error(changed.reason);
-  if(review==="1" || compare || elements){
-    const job=elements ? 10 : compare ? 4 : 1;
-    if(compare || elements) await services.save.applyKillReward({playerId,rewardId:"review-job-"+playerId,
+  if(review==="1" || compare || elements || earth){
+    const job=earth ? 5 : elements ? 10 : compare ? 4 : 1;
+    if(compare || elements || earth) await services.save.applyKillReward({playerId,rewardId:"review-job-"+playerId,
       expGained:0,newLevel:NOVICE.changeLevel,newExp:0,newJobLevel:job,newJobExp:0});
-    const ranks:Record<string,number>=elements ? {"mage541.ice.1":5,"mage541.ice.2":3,"mage541.lightning.1":5,"mage541.lightning.2":3} : compare ? {"mage541.fire.1":5,"mage541.fire.2":3} : {"mage541.fire.1":5};
+    const ranks:Record<string,number>=earth ? {"mage541.earth.1":5,"mage541.earth.2":4} : elements ? {"mage541.ice.1":5,"mage541.ice.2":3,"mage541.lightning.1":5,"mage541.lightning.2":3} : compare ? {"mage541.fire.1":5,"mage541.fire.2":3} : {"mage541.fire.1":5};
     const learned=await services.save.commitSkills({playerId,requestId:"review-fire-"+playerId,
       decide:cur=>decideLearn(job,cur.skillsLearned,ranks,MAGE_SKILL_BOOK,elements ? 7 : 5)});
     if (!learned.repeated && !learned.decision.ok) throw new Error(learned.decision.reason);
   }
   return load(key,name);
 };
-const port=elements?2684:compare?2683:review==="1"?2681:2678;
-if (elements || compare || review==="1") {
+const port=earth?2685:elements?2684:compare?2683:review==="1"?2681:2678;
+if (earth || elements || compare || review==="1") {
   // Only this in-memory preview starts with a small pack within the 72-unit blast.
   const cfg=currentFieldRoomConfig(), {x,y}=cfg.playerSpawn;
   const homes=layoutSpawns(cfg.slimeCount,cfg.random,cfg.collision,SLIME_LEAF);
@@ -55,4 +56,4 @@ if (elements || compare || review==="1") {
   ]});
 }
 await createServer(withoutTutorial(services)).listen(port,"127.0.0.1");
-console.log(`Mage · http://127.0.0.1:5398/?mage=1&map=meadow-01&port=${port}${elements?"&elements=1":compare?"&fireReview=pillar":port===2681?"&fireReview=1":""}`);
+console.log(`Mage · http://127.0.0.1:5398/?mage=1&map=meadow-01&port=${port}${earth?"&earth=1":elements?"&elements=1":compare?"&fireReview=pillar":port===2681?"&fireReview=1":""}`);

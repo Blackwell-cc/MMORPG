@@ -14,6 +14,10 @@ export const ICE_LANCE = "mage541.ice.1";
 export const FROST_NOVA = "mage541.ice.2";
 export const CHAIN_LIGHTNING = "mage541.lightning.1";
 export const THUNDER_SPEAR = "mage541.lightning.2";
+export const EARTH_SPIKE = "mage541.earth.1";
+export const EARTH_CRUSH = "mage541.earth.2";
+export const EARTH_CAST_MS = 500;
+export const isEarthCast = (id:string) => id===EARTH_SPIKE || id===EARTH_CRUSH;
 export const CHAIN_LIMIT = 5;
 export const CHAIN_INTERVAL = 90;
 
@@ -89,7 +93,7 @@ export function trialMageAttack(id: string | undefined, learned?: number): Trial
     : element === "lightning" && !advanced && milestone ? "shock"
     : element === "earth" ? advanced ? advancedRank >= 5 ? "stagger" : undefined : tier === 3 ? "stun" : milestone ? "stagger" : undefined : undefined;
   // The Fire Ball beat releases a projectile. Only its arrival deals damage.
-  const offsets = id === FIRE_BALL ? [FIRE_CAST_MS] :
+  const offsets = id === FIRE_BALL ? [FIRE_CAST_MS] : isEarthCast(id!) ? [EARTH_CAST_MS] :
     advanced && (element !== "fire" || advancedRank < 10) ? [500, 850, 1200] : [500];
   const power = advanced ? element === "fire" && advancedRank === 10 ? 55 : advancedRank === 10 ? 16 : advancedRank >= 5 && element === "lightning" ? 14 : 12 : element === "lightning" && tier === 3 ? 39 : [19,23,28][tier-1]!;
   return {

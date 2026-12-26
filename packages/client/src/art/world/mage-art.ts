@@ -5,7 +5,7 @@ import { eventRate } from "@upclass/shared/rules/attack-speed.ts";
 import { MAGE_BASIC, MAGE_SPEED, AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
 import { firePhase, mageClock, magePose } from "./mage-motion.ts";
 import { elementCharge } from "./mage-battle-fx.ts";
-import { elementSpell, FIRE_BALL, FLAME_PILLAR, FIRE_CAST_MS } from "@upclass/shared/data/mage-541.ts";
+import { isEarthCast, elementSpell, FIRE_BALL, FLAME_PILLAR, FIRE_CAST_MS } from "@upclass/shared/data/mage-541.ts";
 import { fireCharge, fireFlight, firePages } from "./mage-fire.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import type { WarriorView } from "./warrior.ts";
@@ -146,7 +146,7 @@ export class MageArt {
 
   cast(e: ActionEvent, start: number, rate = eventRate(e)) {
     const body = this.bodies.get(e.actorId);
-    if (body) { delete body.tip; body.cast = { start, ...mageClock(e.moveId,rate), target: e.targetId, id: e.actionId, element:elementSpell(e.moveId) ? e.moveId : undefined, fire:e.moveId===FIRE_BALL || e.moveId===FLAME_PILLAR, pillar:e.moveId===FLAME_PILLAR, ...(e.targetId || e.angle === undefined || e.moveId !== MAGE_BASIC.moveId ? {} : { air: e.angle }) }; }
+    if (body) { delete body.tip; body.cast = { start, ...mageClock(e.moveId,rate), target: e.targetId, id: e.actionId, element:isEarthCast(e.moveId) || elementSpell(e.moveId) ? e.moveId : undefined, fire:e.moveId===FIRE_BALL || e.moveId===FLAME_PILLAR, pillar:e.moveId===FLAME_PILLAR, ...(e.targetId || e.angle === undefined || e.moveId !== MAGE_BASIC.moveId ? {} : { air: e.angle }) }; }
   }
 
   spellTip(actorId:string,actionId:string): Point | undefined {
