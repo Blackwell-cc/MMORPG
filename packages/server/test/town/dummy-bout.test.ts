@@ -33,6 +33,8 @@ function bout(job: Job, opts: { level?: number; away?: number; random?: () => nu
   const level = opts.level ?? 12;
   const learned: Record<string, number> = {};
   for (const id of [...ARCHER_SKILL_BOOK.keys(), ...MAGE_SKILL_BOOK.keys(), ...Object.keys(WARRIOR_SKILLS), ...NOVICE_SKILL_BOOK.keys()]) learned[id] = 1;
+  // The final spell needs 20 invested points in its own school.
+  if(job==="mage") for(const skill of MAGE_SKILL_BOOK.values()) learned[skill.id]=skill.maxRank;
   const growth = new GrowthSeat({ jobId: job, jobLevel: 10, jobExp: 0, record: { statsAdded: {}, skillsLearned: learned } as any }, level);
   const st = new PlayerState();
   st.level = level;
@@ -89,14 +91,17 @@ for (const job of ["novice", "warrior", "archer", "mage"] as const) {
     assert.ok(SKILLS[job].length > 0);
     for (const id of SKILLS[job]) {
       g.growth.mp = g.growth.maxMp = 500;
-      g.st.x = TOWN_DUMMY.x + (job === "mage" || job === "archer" ? 300 : 90);
+      const spell=job==="mage" ? trialMageAttack(id,1) : undefined;
+      // Self-centered attacks (Frost Nova) need the dummy within the blast.
+      const distance=spell?.move.targeting==="self" ? spell.size-20 : job==="mage" || job==="archer" ? 300 : 90;
+      g.st.x=TOWN_DUMMY.x+distance;
       const before = g.hits().length;
       const refused = g.refused().length;
       g.attack(id);
       g.run(4000);
       assert.equal(g.refused().length, refused, `${id} ไม่ถูกปฏิเสธ: ${g.refused().at(-1)}`);
       const landed = g.hits().slice(before);
-      const support = NO_DAMAGE.has(id) || !!trialMageAttack(id, 1)?.support;
+      const support = NO_DAMAGE.has(id);
       assert.equal(landed.length > 0, !support, `${id} ฮิต ${landed.length}`);
       g.run(26_000);
     }
@@ -147,7 +152,7 @@ test("เปลี่ยนอาชีพกับครูข้างหุ�
     g.run(2000);
     const basic = g.hits().length;
     assert.ok(basic > before, `${job} ตีปกติ`);
-    g.attack(SKILLS[job].find((id) => !NO_DAMAGE.has(id) && !trialMageAttack(id, 1)?.support)!);
+    g.attack(SKILLS[job].find((id) => !NO_DAMAGE.has(id))!);
     g.run(4000);
     assert.ok(g.hits().length > basic, `${job} สกิล`);
     assert.deepEqual(g.refused(), [], job);

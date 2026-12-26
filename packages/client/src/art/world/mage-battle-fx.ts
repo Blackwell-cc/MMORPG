@@ -1,8 +1,4 @@
 import {ultimateGround,ultimate} from "./mage-ultimate.ts";
-import {buffCharge} from "./mage-aura.ts";
-import {tones,sigil} from "./mage-glyphs.ts";
-import type {TrialMageAttack} from "@upclass/shared/data/mage-541.ts";
-type Buff=NonNullable<TrialMageAttack["support"]>;
 type School="fire"|"ice"|"lightning"|"earth";
 // Paints in world pixels. Shapes are seeded by their index so they stay stable
 // across frames and clients, even when the renderer skips a frame.
@@ -19,10 +15,7 @@ const palette = {
   lightning:["#fffaff","#acaaff","#6754f3","#272461"],
   earth:["#ffe9bd","#dc9a54","#a45522","#492414"],
   spirit:["#ffd9ff","#f488f6","#9b3ce1","#361759"],
-  mana:["#d6ffff","#41caff","#2569dd","#122862"],
-  cooldown:["#fff5a1","#3eddd4","#299e92","#154045"],
   shield:["#e5ffff","#67ddff","#267fe8","#124472"],
-  haste:["#ffebab","#7fe9a0","#358752","#184023"],
   power:["#ffe1ff","#f885dc","#973beb","#402062"],
   slow:["#d5ffff","#5ff7eb","#447beb","#15394d"],
   reveal:["#fff0b0","#ffd257","#67cb78","#614020"],
@@ -131,8 +124,6 @@ function lightning(c:Ctx,a:Point,b:Point,seed:number,width:number) {
 // Draw at the rig's moving crystal socket. Progress follows the server cast rate.
 export function elementCharge(c:Ctx,id:string,u:number,calm:boolean) {
   if (u<=0 || u>1.09) return;
-  const buff=id.split(".")[1] as Buff;
-  if(buff==="mana"||buff==="haste"||buff==="cooldown")return buffCharge(c,buff,u,calm);
   if (id.includes(".earth.")) return earthCharge(c,u,calm);
   const colors=elementColors(id), t=unit(u);
   c.save();c.globalAlpha=unit(t*4)*unit((1.09-u)/.09);
@@ -288,7 +279,6 @@ export function paintMageGround(c:Ctx,id:string,origin:Point,target:Point,elapse
   }
   const key=id.split(".")[1]!;
   if(id.endsWith(".advanced"))return ultimateGround(c,key as School,origin,target,elapsed,impact,radius,beats,reduced);
-  if(key==="mana"||key==="cooldown"||key==="haste")sigil(c,origin,tones[key],elapsed,impact,reduced,false);
 }
 
 export function paintMageCast(c:Ctx,id:string,source:Point,origin:Point,target:Point,

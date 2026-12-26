@@ -11,7 +11,7 @@ export const MAGE_GATE = 20;
 const rows = [
   ["Fire Ball","ลูกไฟระเบิดรอบเป้าหมาย · Lv. 5 ขึ้นไป เผาไหม้ 3 ครั้ง",
    "Flame Pillar","เสาเพลิงปะทุ 3 ครั้ง · เป้าหมายที่ติดไฟรับดาเมจเพิ่ม 15%",
-   "Crimson Heart","เพิ่มความเสียหายของเวทไฟ","Meteor Fall","อุกกาบาตตกใส่กลุ่มศัตรู 3 ระลอก"],
+   "Crimson Heart","เพิ่มความเสียหายของเวทไฟ","Meteor Fall","อุกกาบาต 3 ลูกตกเฉียงถล่มกลุ่มศัตรู"],
   ["Ice Lance","หอกน้ำแข็งทะลุศัตรูในแนวตรง · Lv. 5 ขึ้นไป ลดความเร็ว 30% นาน 3 วินาที",
    "Frost Nova","แช่แข็งรอบตัว 1.5 วินาที · บอสเคลื่อนที่ช้าลงแทน",
    "Frozen Soul","เพิ่มความเสียหายของเวทน้ำแข็ง","Blizzard","พายุหิมะ 3 ระลอก · ลดความเร็วศัตรูในพื้นที่"],
@@ -42,8 +42,8 @@ export const MAGE_SKILLS:readonly MageSkill[]=[
         pointGate:{ids:["1","2","passive"].map(s=>prefix+s),points:MAGE_GATE}},
     ];
   }),
-  entry("mage541.cooldown","Time Shift","ลดคูลดาวน์เวทโจมตี · อยู่ได้นาน 30 วินาที",10,16,"buff"),
-  entry("mage541.haste","Swift Cast","ลดเวลาร่ายเวทโจมตี · อยู่ได้นาน 30 วินาที",10,17,"buff"),
-  entry("mage541.mana","Mana Flow","ฟื้นฟูมานาเพิ่มทุกวินาที · อยู่ได้นาน 30 วินาที",10,18,"buff"),
+  entry("mage541.cooldown","Time Shift","ลดคูลดาวน์เวทโจมตีทุกธาตุทันทีที่เรียน",10,16,"passive"),
+  entry("mage541.haste","Swift Cast","ลดเวลาร่ายเวทโจมตีทุกธาตุทันทีที่เรียน",10,17,"passive"),
+  entry("mage541.mana","Mana Flow","ฟื้นฟู MP เพิ่มทุกวินาที แม้ขณะต่อสู้",10,18,"passive"),
 ];
 export const MAGE_SKILL_BOOK:ReadonlyMap<string,MageSkill>=new Map(MAGE_SKILLS.map(s=>[s.id,s]));

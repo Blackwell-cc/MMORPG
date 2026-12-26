@@ -21,8 +21,7 @@ export const isEarthCast = (id:string) => id===EARTH_SPIKE || id===EARTH_CRUSH;
 export const CHAIN_LIMIT = 5;
 export const CHAIN_INTERVAL = 90;
 
-export const MAGE_BUFF_DURATION=30_000;
-export const MAGE_BUFFS=["mage541.cooldown","mage541.haste","mage541.mana"] as const;
+export const MAGE_COMMON_PASSIVES=["mage541.cooldown","mage541.haste","mage541.mana"] as const;
 // Values are percentages except for Mana Flow (extra MP per second).
 const growth:Record<string,readonly number[]>={
   "mage541.cooldown":[2,3,4,5,7,9,11,13,15,18],
@@ -48,7 +47,6 @@ export interface TrialMageAttack {
   size: number;
   mp: number;
   rank: number;
-  support?: "cooldown" | "haste" | "mana";
   status?: "burn" | "chill" | "freeze" | "shock" | "stagger" | "stun";
 }
 
@@ -83,12 +81,6 @@ export function trialMageAttack(id: string | undefined, learned?: number): Trial
     };
   }
   if (!id) return;
-  const support=/^mage541\.(cooldown|haste|mana)$/.exec(id)?.[1] as TrialMageAttack["support"];
-  if(support) return {
-    shape:"disk",size:100,mp:support==="mana"?6:10,support,rank:learned??1,
-    move:{...MAGE_BASIC,moveId:id,name:support,targeting:"self",durationMs:800,cooldownMs:35000,
-      beats:[{atMs:500,damage:0,reach:MAGE_RANGE,push:0,hitStopMs:0,lunge:0}]},
-  };
   const final=/^mage541\.(fire|ice|lightning|earth)\.advanced$/.exec(id)?.[1];
   if (final) {
     const status=final==="ice"?"chill":final==="lightning"?"shock":final==="earth"?"stagger":undefined;

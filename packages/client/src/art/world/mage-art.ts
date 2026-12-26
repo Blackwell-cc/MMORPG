@@ -146,7 +146,7 @@ export class MageArt {
 
   cast(e: ActionEvent, start: number, rate = eventRate(e)) {
     const body = this.bodies.get(e.actorId);
-    if (body) { delete body.tip; body.cast = { start, ...mageClock(e.moveId,rate), target: e.targetId, id: e.actionId, element:isEarthCast(e.moveId) || elementSpell(e.moveId) || e.moveId.endsWith(".advanced") || /^mage541\.(haste|cooldown|mana)$/.test(e.moveId) ? e.moveId : undefined, fire:e.moveId===FIRE_BALL || e.moveId===FLAME_PILLAR, pillar:e.moveId===FLAME_PILLAR, ...(e.targetId || e.angle === undefined || e.moveId !== MAGE_BASIC.moveId ? {} : { air: e.angle }) }; }
+    if (body) { delete body.tip; body.cast = { start, ...mageClock(e.moveId,rate), target: e.targetId, id: e.actionId, element:isEarthCast(e.moveId) || elementSpell(e.moveId) || e.moveId.endsWith(".advanced") ? e.moveId : undefined, fire:e.moveId===FIRE_BALL || e.moveId===FLAME_PILLAR, pillar:e.moveId===FLAME_PILLAR, ...(e.targetId || e.angle === undefined || e.moveId !== MAGE_BASIC.moveId ? {} : { air: e.angle }) }; }
   }
 
   spellTip(actorId:string,actionId:string): Point | undefined {

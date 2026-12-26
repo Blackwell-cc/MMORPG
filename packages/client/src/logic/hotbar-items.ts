@@ -180,11 +180,11 @@ export class HotbarItems {
       this.slots = job === "archer" ? this.readArcher(raw) : this.readMage(raw);
       return true;
     }
-    const book: ReadonlyMap<string, unknown> = job === "archer" ? ARCHER_SKILL_BOOK : MAGE_SKILL_BOOK;
+    const book = job === "archer" ? ARCHER_SKILL_BOOK : MAGE_SKILL_BOOK;
     const next: HotbarLayout = {};
     for (const k of HOTBAR_KEYS) {
       const e = carried[k];
-      if (e && (e.kind === "item" || book.has(e.id))) next[k] = e;
+      if (e && (e.kind === "item" || (book.has(e.id) && book.get(e.id)?.kind!=="passive"))) next[k] = e;
     }
     this.slots = next;
     this.save();
@@ -228,7 +228,7 @@ export class HotbarItems {
       const elements=params.get("elements")==="1" && params.get("port")==="2684";
       if (params.get("mage")==="1" && (single || pillar || elements || earth || showcase)) {
         let changed=false;
-        const spells=showcase ? ["fire.advanced","ice.advanced","lightning.advanced","earth.advanced","cooldown","haste","mana","fire.1"] : earth ? ["earth.1","earth.2"] : elements ? ["ice.1","ice.2","lightning.1","lightning.2"] : pillar ? ["fire.1","fire.2"] : ["fire.1"];
+        const spells=showcase ? ["fire.advanced","ice.advanced","lightning.advanced","earth.advanced","fire.1","ice.1","lightning.1","earth.1"] : earth ? ["earth.1","earth.2"] : elements ? ["ice.1","ice.2","lightning.1","lightning.2"] : pillar ? ["fire.1","fire.2"] : ["fire.1"];
         for(const [index,spell] of spells.entries()) {
           const key=HOTBAR_KEYS[index]!;
           const id="mage541."+spell;

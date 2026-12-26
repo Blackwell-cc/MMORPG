@@ -1,4 +1,3 @@
-import { MAGE_BUFF_DURATION, MAGE_BUFFS } from "@upclass/shared/data/mage-541.ts";
 // (G12.23 แชมป์ ทีม G 26 ธ.ค. 2026) เจ้าของสั่ง: สกิลบัฟเลือกใส่ช่อง AUTO ได้
 // กติกาว่า AUTO ร่ายบัฟเมื่อไร (ไม่มีหน้าเว็บ ทดสอบด้วย node ได้) · เซิร์ฟเวอร์ตัดสินผล มานา และคูลดาวน์เหมือนกดเอง
 // ร่ายเมื่อ: เรียนแล้ว อยู่บนแถบลัดและติ๊กไว้ · บัฟหมดหรือใกล้หมด · คูลดาวน์หมด · มานาพอ · กำลังสู้ (ไม่เปลืองมานาตอนเดิน)
@@ -8,26 +7,25 @@ import { noviceSkillEffect } from "@upclass/shared/data/novice-skills.ts";
 import { NOVICE_BREATH } from "@upclass/shared/rules/novice-skills.ts";
 import { skillDef } from "./auto-hunt.ts";
 
-/** เหลือเวลาไม่เกินเท่านี้ = ต่ออายุได้แล้ว (Mage ร่ายราวครึ่งวินาทีกว่าบัฟจะเริ่ม) */
+/** เหลือเวลาไม่เกินเท่านี้ = ต่ออายุได้แล้ว */
 export const BUFF_RENEW_MS = 800;
 /** มอนที่กำลังสู้หรือกำลังเดินไปหาห่างไม่เกินนี้ (หน่วยโลก) = กำลังสู้ */
 export const BUFF_FIGHT = 700;
 /** ส่งขอร่ายแล้ว ไม่ขอซ้ำจนกว่าจะเกินเท่านี้ (รอเซิร์ฟเวอร์ตอบ) */
 export const BUFF_ASK_MS = 1500;
-/** เวลาบัฟที่ห้องไม่ได้ส่งมาในสถานะ (FieldRoom: resolveMage541 และธงชัยนักรบ) · auto-buff.test.ts ตรวจว่าตรงกับเซิร์ฟเวอร์ */
-export const MAGE_BUFF_MS: Readonly<Record<string,number>>=Object.fromEntries(MAGE_BUFFS.map(id=>[id,MAGE_BUFF_DURATION]));
+/** เวลาบัฟที่ห้องไม่ได้ส่งมาในสถานะ (FieldRoom: ธงชัยนักรบ) · auto-buff.test.ts ตรวจว่าตรงกับเซิร์ฟเวอร์ */
 export const VALOR_BUFF_MS = 10_000;
 const VALOR = "warrior.valor";
 
 type Me = { hp: number; maxHp: number; guardUntil?: number | undefined; wingUntil?: number | undefined; burstUntil?: number | undefined; rootShieldUntil?: number | undefined };
 
-/** เวลาบัฟที่จำเองจากท่าของเราที่เซิร์ฟเวอร์ยืนยัน (ธงชัยนักรบ บัฟ Mage) และคำขอที่เพิ่งส่ง */
+/** เวลาบัฟที่จำเองจากท่าของเราที่เซิร์ฟเวอร์ยืนยัน (ธงชัยนักรบ) และคำขอที่เพิ่งส่ง */
 export class BuffClock {
   private readonly until = new Map<string, number>();
   private readonly askedAt = new Map<string, number>();
   /** ท่าของเราที่เซิร์ฟเวอร์เริ่มแล้ว (กดเองหรือ AUTO ร่าย) · เวลาเซิร์ฟเวอร์ */
   acted(e: { moveId: string; resolvesAt: number }, rank = 1): void {
-    const ms = e.moveId === VALOR ? (bonusTier(rank) === 2 ? WARRIOR_BONUS_RULES.valor.seconds * 1000 : VALOR_BUFF_MS) : MAGE_BUFF_MS[e.moveId];
+    const ms = e.moveId === VALOR ? (bonusTier(rank) === 2 ? WARRIOR_BONUS_RULES.valor.seconds * 1000 : VALOR_BUFF_MS) : undefined;
     if (ms !== undefined) this.until.set(e.moveId, e.resolvesAt + ms);
   }
   /** AUTO ส่งขอร่ายแล้ว (เวลาเครื่อง) */

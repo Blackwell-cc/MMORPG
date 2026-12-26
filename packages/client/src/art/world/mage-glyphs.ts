@@ -11,9 +11,6 @@ export const tones={
   ice:["#efffff","#84f6ff","#2797f8","#093e90"],
   lightning:["#fff8ff","#e0aeff","#954aff","#3c1989"],
   earth:["#fff4b3","#ffbd4c","#cf6a28","#552830"],
-  cooldown:["#fff6ba","#77ffe0","#27b8aa","#16404f"],
-  haste:["#fff8c4","#99d6ff","#5a7aff","#26366c"],
-  mana:["#edffff","#58efff","#1585f9","#193e9c"],
 } as const;
 export type Tone=typeof tones[keyof typeof tones];
 export function line(c:C,points:number[],color:string,width=0){

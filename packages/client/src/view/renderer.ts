@@ -632,7 +632,6 @@ export interface HudView {
   onArcherSkill?(handler: (skillId:string) => void): void;
   /** (G2.14) คลิกช่องแถบลัด 1–8 (key = "1"…"8") หรือกล่อง Shift (key = "dash") = ทางเดียวกับกดปุ่ม */
   onSlotPress?(handler: (key: string) => void): void;
-  setMageBuffs?(ranks:Readonly<Record<string,number>>|undefined,left:(id:string)=>number): void;
   setRootsStatus?(rank:number, activeMs:number, shield:number): void;
   setBurstStatus?(rank:number, activeMs:number): void;
   setWingStatus?(rank:number, activeMs:number): void;

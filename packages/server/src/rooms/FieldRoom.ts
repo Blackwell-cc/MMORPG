@@ -127,7 +127,7 @@ import { aimMark, contactMark, missMark, resetMark, type MarkAttempt, type MarkF
 import { PULSE, PULSE_MOVES, PULSE_MP, MARK, ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, ARCHER_SEED, SEED_POD, seedPercent, BURST, burstDurationMs, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, archerRangeFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
-import { MAGE_BUFF_DURATION, mageBonus, isEarthCast, ICE_LANCE, FROST_NOVA, CHAIN_LIGHTNING, CHAIN_LIMIT, CHAIN_INTERVAL, THUNDER_SPEAR, FIRE_BALL, FLAME_PILLAR, PILLAR_BURN_BONUS, trialMageAttack, trialMageCooldownId, trialMageTargets, type TrialMageAttack } from "@upclass/shared/data/mage-541.ts";
+import { mageBonus, isEarthCast, ICE_LANCE, FROST_NOVA, CHAIN_LIGHTNING, CHAIN_LIMIT, CHAIN_INTERVAL, THUNDER_SPEAR, FIRE_BALL, FLAME_PILLAR, PILLAR_BURN_BONUS, trialMageAttack, trialMageCooldownId, trialMageTargets, type TrialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import { playtestIdentity, airShot, canCast, canShootAir, releaseAir, releaseArrow, releaseBolt, advanceBolt, type MageFlight } from "./mage.ts";
 import { DashMotor } from "./dash.ts";
 import { streamRuleFor, MonsterBrain, layoutSpawns, moveBodyNoSink, type MonsterHost, type PendingAttack } from "./monsters.ts";
@@ -917,7 +917,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (rangedTrial(rt.state)) {
       if (msg.kind !== "basic" && !experimental && !(rt.state.archerTrial && msg.skillId && ARCHER_SKILL_BOOK.get(msg.skillId)?.kind === "active")) return this.reject(client, msg.requestId, "unknown-skill");
       // (G2.17 แชมป์ 26 ธ.ค. 2026) คลิกพื้นว่าง: ยิงปกติแบบไม่มีเป้า = ยิงลมไปทางเมาส์ ไม่มีดาเมจ · มีเป้าแต่ยิงไม่ได้ = ปฏิเสธเหมือนเดิม
-      if (!experimental?.support && !(airShot(msg) || experimental?.move.targeting==="self" ? canShootAir(rt.state, this.now) : canCast(rt.state, this.monsterBrains.get(msg.targetId!), this.cfg.sight, this.now)))
+      if (!(airShot(msg) || experimental?.move.targeting==="self" ? canShootAir(rt.state, this.now) : canCast(rt.state, this.monsterBrains.get(msg.targetId!), this.cfg.sight, this.now)))
         return this.reject(client, msg.requestId, "mage-no-target");
     }
     if (!rangedTrial(rt.state) && msg.kind === "skill" && !WARRIOR_SKILLS[msg.skillId ?? WARRIOR_SKILL1.moveId])
@@ -1183,8 +1183,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // A buffered shot may have lost its target before the start, so recheck before paying.
     const target = msg.targetId ? this.monsterBrains.get(msg.targetId) : undefined;
     const air = rangedTrial(rt.state) && airShot(msg);
-    if (rangedTrial(rt.state) && (this.exits.isFrozen(rt.playerId, this.now) || (!experimental?.support &&
-        !(air || experimental?.move.targeting==="self" ? canShootAir(rt.state, this.now) : canCast(rt.state, target, this.cfg.sight, this.now))))) {
+    if (rangedTrial(rt.state) && (this.exits.isFrozen(rt.playerId, this.now) ||
+        !(air || experimental?.move.targeting==="self" ? canShootAir(rt.state, this.now) : canCast(rt.state, target, this.cfg.sight, this.now)))) {
       const client = this.clients.getById(rt.sessionId);
       if (client) this.reject(client, msg.requestId, "mage-no-target");
       return;
@@ -1223,14 +1223,14 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       if (experimental) {
         event.mageRank=experimental.rank;
         const passive=experimental.move.moveId.replace(/\.(1|2|advanced)$/, ".passive");
-        const affinity=experimental.support ? 0 : rt.growth.mageSkillRank(passive);
+        const affinity=rt.growth.mageSkillRank(passive);
         if (affinity>0) event.mageAffinity=affinity;
       }
       if (experimental?.move.targeting==="self") {
         const {move}=experimental;
-        const factor=experimental.support ? 1 : castTimeFactor(speedStats);
-        const haste=experimental.support ? 1 : factor*(1-this.mageBoost(rt,"haste",startAt)/100);
-        event.mageCooldownMs=move.cooldownMs*factor*(experimental.support?1:1-this.mageBoost(rt,"cooldown",startAt)/100);
+        const factor=castTimeFactor(speedStats);
+        const haste=factor*(1-this.mageBoost(rt,"haste")/100);
+        event.mageCooldownMs=move.cooldownMs*factor*(1-this.mageBoost(rt,"cooldown")/100);
         rt.skillReadyAt.set(move.moveId,startAt+event.mageCooldownMs);
         rt.actionEndsAt=startAt+move.durationMs;
         event.moveId=move.moveId;
@@ -1263,10 +1263,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const m = target!;
       const move = experimental?.move ?? (thorns ? ARCHER_THORNS : seed ? ARCHER_SEED : rain ? ARCHER_RAIN : brand ? ARCHER_BRAND : tempest ? ARCHER_TEMPEST : pierce ? ARCHER_PIERCE : volley ? ARCHER_VOLLEY : p.archerTrial ? ARCHER_BASIC : MAGE_BASIC);
       const factor=experimental ? castTimeFactor(speedStats) : 1;
-      const haste=experimental ? factor*(1-this.mageBoost(rt,"haste",startAt)/100) : 1;
+      const haste=experimental ? factor*(1-this.mageBoost(rt,"haste")/100) : 1;
       const rate=!experimental && speedsUp(msg.kind, move) ? speed : 1;
       if (experimental) {
-        event.mageCooldownMs=move.cooldownMs*factor*(1-this.mageBoost(rt,"cooldown",startAt)/100);
+        event.mageCooldownMs=move.cooldownMs*factor*(1-this.mageBoost(rt,"cooldown")/100);
         rt.skillReadyAt.set(trialMageCooldownId(move.moveId),startAt+event.mageCooldownMs);
       }
       const rank = volley || pierce || tempest ? this.skillRank(rt, move.moveId) : 0;
@@ -1430,10 +1430,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     });
   }
 
-  private readonly mageBuffs=new WeakMap<PlayerRuntime,Partial<Record<"cooldown"|"haste"|"mana", {until:number; value:number}>>>();
-  private mageBoost(rt:PlayerRuntime,key:"cooldown"|"haste"|"mana",time:number) {
-    const effect=this.mageBuffs.get(rt)?.[key];
-    return effect && effect.until>time && rt.growth.mageSkillRank("mage541."+key)>0 ? effect.value : 0;
+  private mageBoost(rt:PlayerRuntime,key:"cooldown"|"haste"|"mana") {
+    if (!rt.state.mageTrial) return 0;
+    const id="mage541."+key;
+    return mageBonus(id,rt.growth.mageSkillRank(id));
   }
   private readonly mageBurn = new WeakMap<MonsterBrain,{spawn:number;until:number}>();
   private readonly mageShock = new WeakMap<MonsterBrain,{spawn:number;until:number}>();
@@ -1441,12 +1441,6 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private resolveMage541(rt: PlayerRuntime, h: PendingHit, cast: NonNullable<PendingHit["mage541"]>) {
     const p = rt.state;
     if (!p.mageTrial || p.disconnected || this.exits.isFrozen(rt.playerId,this.now)) return;
-    if (cast.attack.support) {
-      const buff=this.mageBuffs.get(rt) ?? {};
-      buff[cast.attack.support]={until:this.now+MAGE_BUFF_DURATION,value:mageBonus(h.move.moveId,cast.attack.rank)};
-      this.mageBuffs.set(rt,buff);
-      return;
-    }
     const lock = h.targetId ? this.monsterBrains.get(h.targetId) : undefined;
     if (cast.dot) {
       if (lock?.alive && !lock.shieldedFrom(p) && lock.spawnSeq === cast.targetSpawn) this.hitMonster(rt,lock,h,1+mageBonus("mage541.fire.passive",rt.growth.mageSkillRank("mage541.fire.passive"))/100);
@@ -2455,7 +2449,6 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const p = rt.state;
     if (p.hp <= 0) {
       rt.thrust = null;
-      this.mageBuffs.delete(rt);
       this.endGuard(rt);
       waitDown(this.deathHost, rt);
       return;
@@ -2541,7 +2534,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const g = rt.growth;
     g.refreshNoviceMp(rt.state.level);
     const normalRate=seatMpRegen(g,this.now-Math.max(rt.lastAttack,rt.lastDamagedAt)>=5000);
-    const regen=this.mageBoost(rt,"mana",this.now);
+    const regen=this.mageBoost(rt,"mana");
     const rate=regen ? (normalRate ?? GROWTH.mp.regenPerSecond ?? 0)+regen : normalRate;
     const r = regenMp(g.mp, g.maxMp, rt.mpCarry, dt * 1000, rate);
     rt.mpCarry = r.carry;

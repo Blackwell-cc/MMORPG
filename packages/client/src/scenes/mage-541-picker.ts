@@ -41,8 +41,8 @@ function paintIcon(parent:HTMLElement,skill:MageSkill) {
 function describe(skill:MageSkill,rank:number): string {
   if (rank<1) return "ยังไม่ได้เรียน";
   const value=mageBonus(skill.id,rank);
-  if(skill.kind==="passive") return "ความเสียหาย +"+value+"%";
-  if(skill.kind==="buff") return skill.id==="mage541.mana" ? "+"+value+" MP/วิ" :
+  if(skill.kind==="passive" && skill.id.endsWith(".passive")) return "ความเสียหาย +"+value+"%";
+  if(skill.kind==="passive") return skill.id==="mage541.mana" ? "+"+value+" MP/วิ" :
     (skill.id==="mage541.haste"?"เวลาร่าย":"คูลดาวน์")+" −"+value+"%";
   const spell=trialMageAttack(skill.id,rank)!;
   const powers=spell.move.beats.map(b=>Math.round(b.damage*10)+"%");
@@ -73,7 +73,7 @@ export function mage541Picker(options:{
   const ui=createSkillFrame(stage,"ผังสกิลเมจ","Mage · คลาส 1",options.close);
   ui.frame.classList.add("mage-skill-frame");
   ui.career.hidden=true;
-  ui.dt.cast.parentElement!.querySelector(".skw-info-label")!.textContent="เวลาร่าย";
+  const castLabel=ui.dt.cast.parentElement!.querySelector(".skw-info-label")!;
   ui.legend.hidden=true;
   place(ui.points.parentElement!,984,12,210,40);
   place(ui.summary,763,12,204,40);
@@ -171,7 +171,7 @@ export function mage541Picker(options:{
     place(el("i","mage-rule mage-divider d2-abs",nodes),17,482,710,1);
     const title=el("div","mage-common d2-abs",nodes);
     place(title,26,510,140,40);
-    title.textContent="บัฟร่วม";
+    title.textContent="สกิลติดตัว";
     MAGE_SKILLS.slice(16).forEach((s,i)=>add(s,{x:177+184*i,y:533},true));
   }
   function renderDetail() {
@@ -188,9 +188,10 @@ export function mage541Picker(options:{
     dt.lv.textContent=`Lv. ${r} / ${s.maxRank}`;
     dt.pips.replaceChildren(...Array.from({length:s.maxRank},(_,i)=>el("i",i<r?"on":"")));
     dt.effect.textContent=s.detail.split(" · ")[0] ?? s.detail;
-    dt.mana.textContent=spell ? `${spell.mp} MP` : "—";
-    dt.cooldown.textContent=spell ? `${spell.move.cooldownMs/1000} วินาที` : "—";
-    dt.cast.textContent=spell ? `${spell.move.beats[0]!.atMs/1000} วินาที` : "—";
+    dt.mana.textContent=spell ? `${spell.mp} MP` : "ไม่ใช้ MP";
+    dt.cooldown.textContent=spell ? `${spell.move.cooldownMs/1000} วินาที` : "ไม่มี";
+    castLabel.textContent=spell?"เวลาร่าย":"การทำงาน";
+    dt.cast.textContent=spell ? `${spell.move.beats[0]!.atMs/1000} วินาที` : "อัตโนมัติ";
     ui.levels.replaceChildren();
     el("strong","skw-level-head",ui.levels).textContent="ผลตามระดับ";
     const compare=el("div","mage-compare",ui.levels);
@@ -201,7 +202,7 @@ export function mage541Picker(options:{
     const extra=s.pointGate ? s.pointGate.ids.map(id=>{
       const part=MAGE_SKILL_BOOK.get(id)!;
       return part.name+" "+level(part)+"/"+part.maxRank;
-    }).join("   ·   ") : (s.kind==="buff" || s.kind==="passive")
+    }).join("   ·   ") : s.kind==="passive"
       ? [1,Math.ceil(s.maxRank/2),s.maxRank].map(lv=>"Lv. "+lv+"   "+describe(s,lv)).join("\n")
       : "Lv. "+s.maxRank+"   "+describe(s,s.maxRank);
     el("strong","skw-level-head",ui.levels).textContent=s.pointGate?"แต้มประจำธาตุ":"ระดับสำคัญ";
@@ -218,7 +219,7 @@ export function mage541Picker(options:{
     dt.btn.disabled=pending || r>=s.maxRank || !unlocked(s) || spent()>=points;
     ui.minus.disabled=pending || r<=base(s) || MAGE_SKILLS.some(other=>level(other)>0 && ((other.needs?.skillId===s.id && r<=other.needs.rank) || other.pointGate?.ids.includes(s.id)));
     cast.disabled=base(s)<1 || s.kind==="passive";
-    cast.textContent=s.kind==="passive"?"ทำงานอัตโนมัติ":s.kind==="buff"?"เปิดบัฟ":"ร่ายเวท";
+    cast.textContent=s.kind==="passive"?"ทำงานอัตโนมัติ":"ร่ายเวท";
     dt.status.textContent=status;
   }
   function render() {

@@ -1,3 +1,4 @@
+import { parseHotbar } from "../src/logic/hotbar-items.ts";
 // (G12.23) บัฟทุกอาชีพเลือกใส่ AUTO ได้ · ร่ายเมื่อหมดหรือใกล้หมด มานาพอ และกำลังสู้ ไม่ร่ายซ้ำระหว่างยังมีผล
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -8,10 +9,10 @@ import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 import { NOVICE_SKILL_BOOK } from "@upclass/shared/data/novice-skills.ts";
 import { warriorGuardBuff } from "@upclass/shared/data/warrior.ts";
 import { AUTO_DEFAULT, AUTO_DEFAULT_SKILLS, autoBuffs, autoChoice, autoSkillOk, canHunt, huntingSkills, isAutoBuff, isHuntSkill } from "../src/logic/auto-hunt.ts";
-import { BUFF_ASK_MS, BUFF_FIGHT, BUFF_RENEW_MS, BuffClock, MAGE_BUFF_MS, VALOR_BUFF_MS, dueBuff, instantBuff, type BuffScene } from "../src/logic/auto-buff.ts";
+import { BUFF_ASK_MS, BUFF_FIGHT, BUFF_RENEW_MS, BuffClock, VALOR_BUFF_MS, dueBuff, instantBuff, type BuffScene } from "../src/logic/auto-buff.ts";
 
 const src = (p: string) => readFileSync(new URL("../" + p, import.meta.url), "utf8").replace(/\r\n/g, "\n");
-const BUFFS = ["warrior.guard", "warrior.valor", "archer.wing", "archer.burst", "archer.roots", "mage541.cooldown", "mage541.haste", "mage541.mana", "novice.breath"];
+const BUFFS = ["warrior.guard", "warrior.valor", "archer.wing", "archer.burst", "archer.roots", "novice.breath"];
 const scene = (o: Partial<BuffScene> = {}): BuffScene => ({ now: 10_000, serverNow: 500_000, me: { hp: 100, maxHp: 100 }, mp: 100, rank: () => 1, ready: () => true, foe: 100, clock: new BuffClock(), ...o });
 
 test("every class can tick its buffs; passives, Slow Field and Reveal stay out", () => {
@@ -74,14 +75,9 @@ test("asked once, then waits for the server before asking again", () => {
   assert.equal(dueBuff(["archer.wing"], scene({ clock, now: 10_000 + BUFF_ASK_MS })), "archer.wing", "the request was lost: try again");
 });
 
-test("banner and Mage buffs are timed from our own confirmed casts, by hand or by AUTO", () => {
+test("banner buffs are timed from our own confirmed casts, by hand or by AUTO", () => {
   const clock = new BuffClock();
   const at = (serverNow: number, id: string) => dueBuff([id], scene({ clock, serverNow }));
-  for (const id of Object.keys(MAGE_BUFF_MS)) {
-    clock.acted({ moveId: id, resolvesAt: 500_000 });
-    assert.equal(at(500_100, id), undefined, id);
-    assert.equal(at(500_000 + MAGE_BUFF_MS[id]! - BUFF_RENEW_MS, id), id);
-  }
   clock.acted({ moveId: "warrior.valor", resolvesAt: 500_000 }, 1);
   assert.equal(at(500_000 + VALOR_BUFF_MS, "warrior.valor"), "warrior.valor");
   clock.acted({ moveId: "warrior.valor", resolvesAt: 500_000 }, 10);
@@ -123,10 +119,6 @@ test("one minute of hunting: few casts, buff up almost all the time, no cast whi
 
 test("buff times match the server's code", () => {
   const room = readFileSync(new URL("../../server/src/rooms/FieldRoom.ts", import.meta.url), "utf8");
-  for (const [id, ms] of Object.entries(MAGE_BUFF_MS)) {
-    assert.equal(ms,30000,id);
-    assert.ok(room.includes("until:this.now+MAGE_BUFF_DURATION"),id);
-  }
   assert.ok(room.includes(`until: h.at + (h.cast.tier === 2 ? B.valor.seconds * 1000 : ${VALOR_BUFF_MS})`));
 });
 
@@ -136,4 +128,10 @@ test("wiring: AUTO casts through the same paths as the bar", () => {
   assert.match(field, /if \(own\) this\.auto\.acted\(e\);/);
   assert.match(control, /if \(buff && h\.act\(\{kind:"buff",skill:buff\},now\)\) \{\s*this\.buffs\.asked\(buff, now\);/);
   assert.deepEqual(BUFFS.filter(instantBuff).sort(), ["archer.burst", "archer.roots", "archer.wing", "novice.breath"]);
+});
+
+test("Loading a pre-passive Mage bar drops only obsolete casts",()=>{
+  const spell=(id:string)=>({kind:"skill",id:"mage541."+id});
+  assert.deepEqual(parseHotbar(JSON.stringify({"1":spell("fire.1"),"2":spell("mana"),"3":spell("cooldown"),"4":spell("haste"),"5":spell("earth.advanced")})),
+    {"1":spell("fire.1"),"5":spell("earth.advanced")});
 });

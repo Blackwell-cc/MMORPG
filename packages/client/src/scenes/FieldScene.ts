@@ -2087,11 +2087,9 @@ export class FieldScene extends Phaser.Scene {
     if (!this.mageFree()) return MAGE_BUSY;
     let targetId: string | undefined;
     let aim=me;
-    if (!skill.support) {
-      const meView=this.rangedPlayer();
-      const gear: Partial<Record<string,string>>=this.activeGear();
-      if (!handsAllowCast(meView ?? {},{get:slot=>gear[slot]})) return "อาวุธในมือใช้ร่ายเวทไม่ได้";
-    }
+    const meView=this.rangedPlayer();
+    const gear: Partial<Record<string,string>>=this.activeGear();
+    if (!handsAllowCast(meView ?? {},{get:slot=>gear[slot]})) return "อาวุธในมือใช้ร่ายเวทไม่ได้";
     if (skill.move.targeting!=="self") {
       const candidates=[...this.targetCandidates()].filter(t=>t.alive && Math.hypot(t.x-me.x,t.y-me.y)<=MAGE_RANGE);
       const target=candidates.find(t=>t.id===this.rangedLock) ?? candidates.sort((a,b)=>
@@ -2131,7 +2129,7 @@ export class FieldScene extends Phaser.Scene {
     }
     const def = MAGE_SKILL_BOOK.get(id);
     const spell = def ? trialMageAttack(id, this.knownSkillRanks?.[id] ?? def.startRank) : undefined;
-    return !!spell && !spell.support && (this.knownSkillRanks?.[id] ?? def?.startRank ?? 0) > 0 && mp >= spell.mp &&
+    return !!spell && (this.knownSkillRanks?.[id] ?? def?.startRank ?? 0) > 0 && mp >= spell.mp &&
       this.serverNow >= (this.mage541Ready.get(trialMageCooldownId(id)) ?? 0);
   }
 
@@ -3597,8 +3595,6 @@ export class FieldScene extends Phaser.Scene {
     this.sightMeter?.update(now, this.serverNow,
       mine?.archerTrial && !this.peaceful && !this.naming?.open && !this.hud.windowOpen?.() ? mine : undefined,
       this.selfPos(), this.targetCandidates(), this.rangedLock);
-    this.hud.setMageBuffs?.(mine?.mageTrial && mine.hp>0 ? this.knownSkillRanks : undefined,
-      id=>this.auto.mageBuffLeft(id,this.serverNow));
     this.hud.setRootsStatus?.(mine?.archerTrial && !this.peaceful ? this.knownSkillRanks?.[ROOTS.id] ?? 0 : 0,
       (mine?.rootShieldUntil ?? 0)-this.serverNow,mine?.rootShield ?? 0);
     this.hud.setBurstStatus?.(mine?.archerTrial && !this.peaceful ? mine.burstRank ?? 0 : 0,(mine?.burstUntil ?? 0)-this.serverNow);

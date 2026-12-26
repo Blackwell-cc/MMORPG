@@ -52,44 +52,69 @@ export function ultimateGround(c:C,school:School,origin:Point,p:Point,ms:number,
   c.restore();
 }
 
-// A glowing nucleus with angular basalt plates. The tail points back along
-// the flight vector, and its leading edge meets the ground on the damage tick.
+// All three paths are parallel in screen space. Draw the far strike first,
+// with a smaller head and a softer trail. Every contact stays on the pack.
+const meteorLayers = [
+  {x:24,y:-18,size:.68,light:.87},
+  {x:-26,y:-4,size:.93,light:.96},
+  {x:0,y:9,size:1.23,light:1},
+] as const;
+const fallAngle=-Math.atan2(158,258);
 function meteor(c:C,age:number,i:number,calm:boolean) {
-  const u=sat((age+500)/500),v=1-u*u;
-  const x=[-23,38,-4][i]!,y=[5,-10,12][i]!;
-  const dir=i===1?1:-1;
+  const layer=meteorLayers[i];
+  if(!layer || age< -530 || age>=640)return;
+  const {x,y,size,light}=layer;
   if(age<0){
-    if(age< -500)return;
-    c.save();c.translate(x+dir*v*(calm?24:191),y-32-v*(calm?33:248));
-    c.rotate(-dir*.66);c.globalAlpha=out(u*4);
-    const k=(i===2?1.22:.94)*(.67+.33*u);
-    c.scale(k,k);
-    glow(c,0,0,79,"#ff4616");
-    const trail=calm?38:143+u*68;
-    for(let j=0;j<11;j++){
-      const off=(j-5)*6;
-      const l=trail*(1-Math.abs(off)*.012)*(.72+.3*seed(j));
-      const bend=off*1.48+Math.sin(age/64+j)*7;
-      const w=8+seed(j)*9;
-      c.beginPath();c.moveTo(off-w,4);c.quadraticCurveTo(off-w,-l*.43,bend,-l);
-      c.quadraticCurveTo(off+5,-l*.23,off+w,0);c.closePath();
-      c.fillStyle=j%3===0?"#ff4b13":j%3===1?"#ff9419":"#fff295";c.fill();
+    const u=sat(1+age/530);
+    const remaining=(1-u)*(.98+.38*u)*(calm ? .12 : 1);
+    const k=size*(.84+.16*u);
+    c.save();
+    c.translate(x-158*remaining,y-32*k-258*remaining);
+    // Local -Y points along the wake, opposite to the falling sphere.
+    c.rotate(fallAngle);c.scale(k,k);
+    c.globalAlpha=light*out(u*3.7);
+    const tail=calm?42:135+u*61;
+    glow(c,0,-16,86,"#ff5312");
+    for(let j=0;j<3;j++){
+      const w=33-j*8,l=tail*(1-j*.21);
+      const wave=calm?0:Math.sin(u*10+j)*4;
+      c.beginPath();c.moveTo(-w,0);
+      c.bezierCurveTo(-w,-l*.42,-w*.47+wave,-l*.52,0,-l);
+      c.bezierCurveTo(w*.27,-l*.66,w+wave,-l*.36,w,0);
+      c.fillStyle=["#ff480a","#ff9a13","#fff17a"][j]!;c.fill();
     }
-    oval(c,0,0,35,37,"#fff8ad");oval(c,0,0,31,32,"#ff8717");
-    if(!calm)c.rotate(age*.004);
-    for(let j=0;j<7;j++){
-      c.rotate(tau/7);
-      const h=19+seed(j)*11;
-      line(c,[0,-6,-9,-14,-12,-22,-1,-h,10,-23,9,-15],"#67242b");
-      line(c,[-12,-22,-1,-h,10,-23,3,-18],"#c64a1c");
-      line(c,[-9,-14,-12,-22,-1,-h],"#ffcc4a",2);
+    if(!calm)for(let j=0;j<14;j++){
+      const t=(seed(j+8)+u*1.46)%1;
+      const px=(j%2?1:-1)*(26+seed(j)*18)*(1-t*.63);
+      const py=-tail*t;
+      line(c,[px,py,px*.93,py-5-21*seed(j+2)],j%3?"#ff8318":"#ffe678",3.5-2*t);
     }
-    star(c,0,1,10,"#fffbd8");c.restore();
+    // Keep a smooth circular rim around the glowing fractured rock.
+    oval(c,0,0,36,36,"#ff6311");
+    oval(c,0,0,33,33,"#fff6a6");
+    const core=c.createRadialGradient(-8,-9,2,0,0,30);
+    core.addColorStop(0,"#ffed69");core.addColorStop(.6,"#ff9813");core.addColorStop(1,"#fb490e");
+    c.fillStyle=core;c.beginPath();c.arc(0,0,30,0,tau);c.fill();
+    c.save();
+    c.rotate(i*2+(calm?0:u*1.45));
+    // Uneven lava seams break the crust into plates, with a hot leading rim.
+    c.beginPath();c.arc(0,0,27,0,tau);c.clip();
+    line(c,[-31,-8,-12,-29,1,-22,-3,-6,-17,0],"#72242a");
+    line(c,[-31,-8,-12,-29,1,-22,-10,-19,-16,-10],"#ce4d1a");
+    line(c,[5,-28,29,-17,22,-1,12,1,1,-7],"#68202b");
+    line(c,[5,-28,29,-17,13,-17,1,-7],"#ab3520");
+    line(c,[-15,4,-2,-3,8,3,2,15,-11,17],"#7f2421");
+    line(c,[-15,4,-2,-3,8,3,-3,2,-10,9],"#ed6118");
+    line(c,[13,5,31,-1,28,26,2,28,6,16],"#b23718");
+    line(c,[-34,-5,-19,5,-12,22,0,31,-24,27],"#9e2a20");
+    line(c,[5,-24,-1,-5,-17,2,-11,19],"#fff5ac",1.65);
+    c.restore();
+    oval(c,0,0,32,32,"#fffde1",3,.25,2.81);
+    c.restore();
     return;
   }
-  if(age>=640)return;
   const t=age/640;
-  c.save();c.translate(x,y);c.globalAlpha=(1-t)**1.4;
+  c.save();c.translate(x,y);c.scale(.48+size*.52,.48+size*.52);c.globalAlpha=(1-t)**1.4;
   glow(c,0,-16,104,"#ff6319");
   for(let j=0;j<(calm?5:15);j++){
     const a=tau*j/(calm?5:15), d=(21+seed(j)*87)*(calm?.42:out(t)),px=d*Math.cos(a),py=d*Math.sin(a)*.5;
