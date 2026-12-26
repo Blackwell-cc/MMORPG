@@ -50,11 +50,11 @@ test("episodes 2–6 persist ordered objectives, reject wrong credit and pay onc
  assert.deepEqual(await s.save.getInventory(id),after);
  }
  assert.equal((await s.mainQuest!.view(id)).status,"complete");
- const progress=await s.tutorial.progress(id);assert.equal(progress.level,8);assert.equal(progress.exp,1860); // 9720 Base EXP (G5.80, x2.4 in G6.92) without simulated kill rewards: 7860 to Lv 8, 1860 left
+ const progress=await s.tutorial.progress(id);assert.equal(progress.level,10);assert.equal(progress.exp,890); // (G4.31) 7280 Base EXP without simulated kill rewards: 6390 to Lv 10, 890 left
  const qty=(type:string)=>(s.save.getInventory(id)).then(b=>b.filter(x=>x.itemTypeId===type).reduce((n,x)=>n+x.qty,0));
  assert.equal(await qty(ITEM.coin),120);
 
- assert.equal(await qty("potion.hp-s"),10);assert.equal(progress.jobLevel,8);assert.equal(progress.jobExp,1220); // 4860 Job EXP on the G6.92 trainee table
+ assert.equal(await qty("potion.hp-s"),10);assert.equal(progress.jobLevel,10);assert.equal(progress.jobExp,0); // (G4.31) 3640 Job EXP: 3270 to Job 10, the highest
  assert.equal((await s.mainQuest!.view(other)).status,"locked");
 });
 test("quest Job EXP of a class character counts on the class Job table (G4.27)",async t=>{
@@ -67,8 +67,8 @@ test("quest Job EXP of a class character counts on the class Job table (G4.27)",
  assert.equal((await s.mainQuest!.act(id,request(q.id,"submit"),v.npc.mapId,v.npc)).ok,true);
  }
  const g=await s.save.loadGrowth(id);
- // 4860 Job EXP in all (G5.80, x2.4 in G6.92): the class needs 250+450+700+900+1150+1400 for Job 7. The trainee table would give Job 8 with 1220 left.
- assert.deepEqual([g.jobId,g.jobLevel,g.jobExp],["warrior",7,10]);
+ // (G4.31) 3640 Job EXP in all: the class needs 175+310+485+625+800+970 for Job 7. The trainee table would give Job 10.
+ assert.deepEqual([g.jobId,g.jobLevel,g.jobExp],["warrior",7,275]);
 });
 test("reward failure rolls back progress and all grants before retry",async t=>{
  const db=tempSaves(t),s=db.open(),id=await seed(s),v=await s.mainQuest!.view(id);

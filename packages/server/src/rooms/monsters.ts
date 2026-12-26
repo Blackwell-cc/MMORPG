@@ -3,6 +3,7 @@
 
 import type { ActionEvent, AreaShape, MonsterMode } from "@upclass/shared";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
+import { PACK_LOOK_EVERY_MS, RUSH_SPEED_CAP } from "@upclass/shared/data/monster-pack.ts";
 import type { MoveDef } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import type { MonsterAttackStep, MonsterMotion, MonsterTypeDef } from "@upclass/shared/data/slime.ts";
@@ -53,11 +54,15 @@ export interface MonsterHost {
   resolveMonsterAttack(monster: MonsterBrain, attack: PendingAttack): void;
 }
 
-/** (G6.93) กติกาฝูงของแมพ (./monster-pack.ts) · มอนที่ไม่มีค่านี้ไม่ช่วยกันและไม่ตีก่อน (ทุ่งใบอ่อน) */
+/** (G6.93) กติกาฝูงของแมพ (./monster-pack.ts) · มอนที่ไม่มีค่านี้ไม่ช่วยกันและไม่ตีก่อน (ห้องทดสอบ) */
 export interface PackSense {
   readonly aggroRadius: number;
-  /** ยืนในเขตพัก (จุดเกิด ประตู จุดที่โผล่จากประตู) */
+  /** (G6.102) ตัวที่เข้าตีก่อนวิ่งเข้าหาเร็วขึ้นกี่เท่า จนเริ่มท่าแรกหรือโดนตี */
+  readonly rush?: number;
+  /** ยืนในเขตพัก (จุดเกิด ประตู จุดที่โผล่จากประตู จุดคุยเควส) */
   inHaven(p: Point): boolean;
+  /** (G6.102) มือใหม่ HP เหลือน้อย: มอนที่ยังไม่เคยโดนเขาตีไม่เข้าตีและเลิกไล่ (MonsterPackRule.mercy) */
+  spares?(p: Pick<PlayerState, "level" | "hp" | "maxHp">): boolean;
   /** เดินตรงถึงกันได้ ไม่มีกำแพงหรือน้ำคั่น */
   reaches(a: Point, b: Point): boolean;
   /** victim เพิ่งโดน sessionId ตีครั้งแรกของการต่อสู้นี้: ให้ตัวใกล้ๆ มาช่วย */
@@ -330,6 +335,10 @@ export class MonsterBrain {
   }
 
   private tauntSpeed = 1;
+  /** (G6.102) เห็นผู้เล่นก่อนและกำลังวิ่งเข้าหา (ยังไม่ออกท่า ยังไม่โดนตี) */
+  private rushing = false;
+  /** (G6.102) เวลาที่มองหาผู้เล่นครั้งถัดไป (PACK_LOOK_EVERY_MS) */
+  private lookAt: number | undefined;
   private mageChillUntil = 0;
   mageChill(until:number) { this.mageChillUntil = Math.max(this.mageChillUntil,until); }
 
@@ -387,6 +396,7 @@ export class MonsterBrain {
     if (this.targetSession === null) this.engage(sessionId);
     this.returning = false;
     this.passiveUntilHit = false;
+    this.rushing = false;
     // (G6.100) ตัวเดี่ยวและคู่ (def.loose) ไม่เรียกเพื่อน: ตีตัวเดี่ยวไม่ลากฝูงข้าง ๆ
     if (this.pack && !this.packCalled && !this.def.loose) {
       this.packCalled = true;
@@ -405,6 +415,7 @@ export class MonsterBrain {
     this.targetSession = sessionId;
     this.packCalled = false;
     this.helping = null;
+    this.rushing = false;
   }
 
   /**
@@ -598,7 +609,9 @@ export class MonsterBrain {
       this.wanderTo = null;
       if (d > stopAt) {
         // ไล่ตรงเข้าหา ทางตรงตันแล้วเลี้ยงหลบ (ไม่หาเส้นทาง)
-        const step = Math.min(this.def.chaseSpeed * this.tauntSpeed * dt * (now < this.mageChillUntil ? .65 : 1), d - stopAt);
+        const run = this.def.chaseSpeed;
+        const speed = this.rushing ? Math.max(run, Math.min(RUSH_SPEED_CAP, run * (this.pack?.rush ?? 1))) : run;
+        const step = Math.min(speed * this.tauntSpeed * dt * (now < this.mageChillUntil ? .65 : 1), d - stopAt);
         const progress = this.moveToward(host, p, step, d, true);
         // (G6.82) อยู่ในระยะเริ่มท่าแล้ว = ถึงเป้าแล้ว รอคูลดาวน์อยู่: ยังขยับเข้าใกล้ได้ แต่ไม่นับว่าไล่ไม่คืบ
         // เดิมระยะหยุด (0.6 × ระยะท่า) คลาดเศษทศนิยม ก้าวที่คาดไว้ ~1e-14 px เดินได้ 0 → ครบ 1.2 วินาทีนับว่าติด เลิกไล่ เลือดเต็มกลางไฟต์
@@ -675,7 +688,7 @@ export class MonsterBrain {
     if (this.targetSession !== null) {
       const p = host.targetablePlayer(this.targetSession);
       // (G6.93) หนีเข้าเขตพักแล้ว: ตัวที่ยังไม่เคยโดนตีเลิกไล่ · ตัวที่โดนตีสู้ต่อตามเดิม (ยืนตีฟรีจากประตูไม่ได้)
-      const spared = p && this.pack && !this.damageBy.has(p.id) && this.pack.inHaven(p);
+      const spared = p && this.pack && !this.damageBy.has(p.id) && (this.pack.inHaven(p) || this.pack.spares?.(p));
       if (p && !spared && distance(this.state, p) <= this.def.loseInterestDistance) return [this.targetSession, p];
       this.targetSession = null;
     }
@@ -690,19 +703,26 @@ export class MonsterBrain {
         bestDamage = dmg;
       }
     }
-    // (G6.100) ตัวเดี่ยวและคู่ไม่ตีก่อนตามกติกาฝูงของแมพ (รอให้ถูกตีก่อน) · เดินตามถนนจึงไม่โดนตัวเดี่ยวรุม
-    const aggro = Math.max(this.def.aggroRadius, this.def.loose ? 0 : this.pack?.aggroRadius ?? 0);
-    if (!best && aggro > 0) {
+    // (G6.102 เจ้าของสั่ง 26 ธ.ค.) ทุกตัวเข้าตีก่อน รวมตัวเดี่ยวและคู่ (เดิม G6.100 รอให้ถูกตีก่อน) · ตัวที่ไม่มีท่าโจมตี (หุ่นซ้อม) ไม่ไล่ใคร
+    const aggro = this.nextAttack ? Math.max(this.def.aggroRadius, this.pack?.aggroRadius ?? 0) : 0;
+    const now = host.now;
+    const spotting = !best && aggro > 0 && now >= (this.lookAt ?? 0);
+    if (spotting) {
+      // ครั้งแรกมองทันที แล้วเหลื่อมตามรหัส: มอนทั้งแมพไม่มองหาในรอบคำนวณเดียวกัน
+      this.lookAt = now + (this.lookAt === undefined ? PACK_LOOK_EVERY_MS / 4 * (1 + [...this.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 4) : PACK_LOOK_EVERY_MS);
       let bestD = aggro;
       for (const [sid, p] of host.targetablePlayers()) {
         const d = distance(this.state, p);
-        if (d <= bestD && !(this.pack && (this.pack.inHaven(p) || !this.pack.reaches(this.state, p) || this.pack.crowded?.(sid)))) {
+        if (d <= bestD && !(this.pack && (this.pack.inHaven(p) || this.pack.spares?.(p) || this.pack.crowded?.(sid) || !this.pack.reaches(this.state, p)))) {
           best = [sid, p];
           bestD = d;
         }
       }
     }
-    if (best) this.engage(best[0]);
+    if (best) {
+      this.engage(best[0]);
+      this.rushing = spotting;
+    }
     return best;
   }
 
@@ -725,6 +745,7 @@ export class MonsterBrain {
       attack.angle = this.state.facing;
     }
     this.attack = attack;
+    this.rushing = false;
     this.attackCount += 1;
     this.turnFor = targetSession;
     this.turnUntil = now + move.cooldownMs;

@@ -9,16 +9,21 @@ import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import type { StatBlock, StatId } from "@upclass/shared";
 import { COMBAT_ROW_LABELS, type CombatRowId } from "./combat-stats-view.ts";
 import { noviceClassOf, noviceCombat } from "@upclass/shared/rules/novice.ts";
+import { NOVICE_BODY } from "@upclass/shared/rules/novice-skills.ts";
+import { noviceSkillEffect } from "@upclass/shared/data/novice-skills.ts";
+import { bagCapacity } from "@upclass/shared/rules/bag-weight.ts";
 import { CLASS_PROFILES } from "@upclass/shared/data/novice.ts";
 import { noviceLive } from "./novice-live.ts";
 
 /** (G4.29) ต่อท้ายค่าที่เซิร์ฟเวอร์ยังไม่ใช้ เช่น "ตีไว +0.6% (ยังไม่มีผล)" */
 export const TH_PENDING = "(ยังไม่มีผล)";
 
-export type PreviewKey = "atk" | "def" | "matk" | "mdef" | "maxHp" | "critPct" | "maxMp"
+type CombatKey = "atk" | "def" | "matk" | "mdef" | "maxHp" | "critPct" | "maxMp"
   | "attackSpeedPct" | "dodgePct" | "critDamagePct" | "penetrationPct" | "castSpeedPct";
+/** (G4.32) carry = น้ำหนักที่แบกได้ (rules/bag-weight.ts) ไม่อยู่ในค่าพลังต่อสู้ คิดจาก STR รวมอุปกรณ์ */
+export type PreviewKey = CombatKey | "carry";
 // (G4.29 · แชมป์ ทีม G 23 ธ.ค.) ค่าใหม่ของ G4.28 (ทาง Novice เท่านั้น ตัวละครแบบเดิมไม่มีค่าเหล่านี้ จึงไม่มีบรรทัดเพิ่ม)
-const KEYS: readonly PreviewKey[] = ["atk", "def", "matk", "mdef", "maxHp", "critPct", "maxMp", "attackSpeedPct", "dodgePct", "critDamagePct", "penetrationPct", "castSpeedPct"];
+const KEYS: readonly CombatKey[] = ["atk", "def", "matk", "mdef", "maxHp", "critPct", "maxMp", "attackSpeedPct", "dodgePct", "critDamagePct", "penetrationPct", "castSpeedPct"];
 /** ค่าที่เป็นร้อยละ: ทาง Novice แสดง % ต่อท้าย (ตัวละครแบบเดิมคงข้อความเดิม) */
 const PCT = new Set<PreviewKey>(["critPct", "attackSpeedPct", "dodgePct", "critDamagePct", "penetrationPct", "castSpeedPct"]);
 
@@ -35,8 +40,9 @@ export const PREVIEW_ROW: Readonly<Record<PreviewKey, CombatRowId | undefined>> 
   attackSpeedPct: "stat-aspd",
   dodgePct: undefined,
   critDamagePct: undefined,
-  penetrationPct: undefined,
+  penetrationPct: "stat-hit",
   castSpeedPct: undefined,
+  carry: undefined,
 };
 
 const LABEL: Record<PreviewKey, string> = {
@@ -52,6 +58,7 @@ const LABEL: Record<PreviewKey, string> = {
   critDamagePct: "ความแรงคริติคอล",
   penetrationPct: "เจาะเกราะ",
   castSpeedPct: "ร่ายเวทไว",
+  carry: "น้ำหนักที่แบกได้",
 };
 
 export interface PreviewSource {
@@ -75,13 +82,19 @@ export interface PreviewLine {
   unit?: string;
   /** (G4.29) ค่านี้เซิร์ฟเวอร์ยังไม่ใช้ (logic/novice-live.ts) · คำแนะนำต่อท้ายว่า "ยังไม่มีผล" */
   pending?: true;
+  /** (G4.32) อาชีพนี้ไม่ได้ตีด้วยพลังนี้ (Mage กับพลังโจมตี · อาชีพอื่นกับพลังโจมตีเวท): เลขขึ้นจริงแต่ไม่บอกเป็นผลของแต้ม */
+  unused?: true;
 }
 
 function calc(src: PreviewSource, stats: StatBlock): CombatStatsView {
   if (src.combat.profile === "novice") {
     const job = noviceClassOf(src.jobId), added = { ...stats };
     for (const id of STAT_IDS) added[id] -= 5 + (CLASS_PROFILES[job].bonus[id] ?? 0);
-    return noviceCombat(src.level, job, added, src.gear);
+    const out = noviceCombat(src.level, job, added, src.gear);
+    // (G4.32) ร่างกายแข็งแรง (ติดตัว Novice) เพิ่ม HP สูงสุดเป็น % เหมือน seatCombatStats ของเซิร์ฟเวอร์ · เดิมไม่คิด เลขจึงไม่ตรงและไม่แสดงผลก่อนกดเลยสักแต้ม
+    const body = job === "novice" ? noviceSkillEffect(NOVICE_BODY, src.skillRanks[NOVICE_BODY] ?? 0) : 0;
+    if (body) out.maxHp = Math.round(out.maxHp * (100 + body) / 100);
+    return out;
   }
 
   if (src.combat.progression) return progressionCombat({ ...src, stats }, src.combat.progression);
@@ -114,29 +127,35 @@ export function statPreview(src: PreviewSource | undefined, add: StatAdd, planne
   const before = calc(src, from);
   const after = calc(src, plus(from, add));
   const novice = src.combat.profile === "novice";
-  return KEYS.flatMap((key) => {
+  const other = noviceClassOf(src.jobId) === "mage" ? "atk" : "matk";
+  const lines = KEYS.flatMap((key) => {
     const a=after[key], b=before[key];
     if (typeof a !== "number" || typeof b !== "number" || a === b) return [];
     const line: PreviewLine = { key, label: LABEL[key], delta: Math.round((a-b)*100)/100 };
     if (novice && PCT.has(key)) line.unit = "%";
     if (novice && !noviceLive(key)) line.pending = true;
+    if (novice && key === other) line.unused = true;
     return [line];
   });
-
+  const carry = novice ? bagCapacity(from.str + Math.max(0, Math.floor(add.str ?? 0))) - bagCapacity(from.str) : 0;
+  if (carry > 0) lines.push({ key: "carry", label: LABEL.carry, delta: carry, unit: " WT" });
+  return lines;
 }
 
 /** (G4.29) ชื่อสั้นสำหรับบรรทัดคำแนะนำใต้แถวค่าเมื่อข้อความเต็มยาวเกินบรรทัด (ข้อความเต็มยังอยู่ในคำแนะนำของปุ่ม) */
 const SHORT: Record<PreviewKey, string> = {
   atk: "โจมตี", def: "ป้องกัน", matk: "โจมตีเวท", mdef: "ป้องกันเวท", maxHp: "HP", maxMp: "MP", critPct: "คริ",
-  critDamagePct: "แรงคริ", attackSpeedPct: "ตีไว", dodgePct: "หลบ", penetrationPct: "เจาะเกราะ", castSpeedPct: "ร่ายไว",
+  critDamagePct: "แรงคริ", attackSpeedPct: "ตีไว", dodgePct: "หลบ", penetrationPct: "เจาะเกราะ", castSpeedPct: "ร่ายไว", carry: "แบก",
 };
 /** แบบสั้น เช่น "โจมตี +1 · HP +4" · ค่าที่ยังไม่มีผลไม่ใส่ (บอกในข้อความเต็ม) */
 export function previewShort(lines: readonly PreviewLine[]): string {
-  return lines.filter((l) => !l.pending).map((l) => `${SHORT[l.key]} ${signed(l.delta)}${l.unit ?? ""}`).join(" · ");
+  return lines.filter((l) => !l.pending && !l.unused).map((l) => `${SHORT[l.key]} ${signed(l.delta)}${l.unit ?? ""}`).join(" · ");
 }
 
 /** ข้อความคำแนะนำของปุ่ม + เช่น "STR +1 → พลังโจมตี +1" · ไม่มีอะไรเปลี่ยน = "" */
-export function previewText(stat: StatId, lines: readonly PreviewLine[]): string {
+export function previewText(stat: StatId, all: readonly PreviewLine[]): string {
+  // (G4.32) ผลจริงก่อน ค่าที่ยังไม่มีผลต่อท้าย · พลังที่อาชีพนี้ไม่ใช้ตีไม่บอก
+  const lines = [...all.filter((l) => !l.unused && !l.pending), ...all.filter((l) => !l.unused && l.pending)];
   if (lines.length === 0) return "";
   return `${stat.toUpperCase()} +1 → ${lines.map((l) => `${l.label} ${signed(l.delta)}${l.unit ?? ""}${l.pending ? ` ${TH_PENDING}` : ""}`).join(" · ")}`;
 }

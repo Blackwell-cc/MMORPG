@@ -3,6 +3,8 @@
 // ตะกร้าขายเก็บตาม stackId (ไม่รวมกองตามชนิด: เซิร์ฟเวอร์ไม่เลือกกองให้ กองที่ล็อกต้องไม่ถูกตัด)
 // ตะกร้าซื้อคืนเก็บตาม entryId · ตะกร้าซื้อเก็บตาม itemTypeId (ร้านยังไม่มีสินค้า = ว่างเสมอ)
 
+import { bagFitCount, itemWeight } from "@upclass/shared/rules/bag-weight.ts";
+
 export type ShopTab = "buy" | "sell" | "buyback";
 export type ItemCategory = "use" | "weapon" | "gear" | "material";
 export type CategoryFilter = "all" | ItemCategory;
@@ -86,12 +88,19 @@ export function buySources(stock: readonly { itemTypeId: string; price: number }
 }
 
 /**
- * จำนวนสูงสุดต่อบรรทัดในตะกร้าซื้อ: ของซ้อนกองได้ = ตามกองสูงสุด (ไม่เกินที่เซิร์ฟเวอร์รับต่อบรรทัด)
- * ของซ้อนไม่ได้ (อุปกรณ์ maxStack 1) ซื้อได้หลายชิ้น ชิ้นละกอง = ตามช่องกระเป๋าที่ว่าง · เซิร์ฟเวอร์ตัดสินจริงและปฏิเสธ bag-full ทั้งตะกร้าถ้าไม่พอ
+ * จำนวนสูงสุดต่อบรรทัดในตะกร้าซื้อ: (G7.3) เท่าที่น้ำหนักกระเป๋ายังรับได้ (fits) ของซ้อนกองได้ไม่เกินกองสูงสุด และไม่เกินที่เซิร์ฟเวอร์รับต่อบรรทัด
+ * เซิร์ฟเวอร์ตัดสินจริงและปฏิเสธ bag-full ทั้งตะกร้าถ้าไม่พอ
  */
-export function buyLineMax(maxStack: number, freeSlots: number, serverLineMax: number): number {
-  const cap = maxStack > 1 ? maxStack : freeSlots;
+export function buyLineMax(maxStack: number, fits: number, serverLineMax: number): number {
+  const cap = maxStack > 1 ? Math.min(maxStack, fits) : fits;
   return Math.max(1, Math.min(Math.floor(cap), serverLineMax));
+}
+
+/** (G7.3) ซื้อชนิดนี้ได้อีกกี่ชิ้น: ความจุ − ของในกระเป๋า − ของชนิดอื่นที่อยู่ในตะกร้าซื้อแล้ว */
+export function buyFits(bagUsed: number, capacity: number, cart: Cart, itemTypeId: string): number {
+  let used = bagUsed;
+  for (const [id, qty] of cart) if (id !== itemTypeId) used += itemWeight(id) * qty;
+  return bagFitCount(used, capacity, itemTypeId);
 }
 
 /** ใส่ตะกร้าได้ไหม: ร้านบอกราคา ไม่ล็อก มีของ */
@@ -278,14 +287,7 @@ export function filterSources<T extends { itemTypeId: string; name: string }>(li
   return list.filter((s) => (category === "all" || categoryOf(s.itemTypeId) === category) && (!q || s.name.toLocaleLowerCase("th").includes(q)));
 }
 
-/** จำนวนช่องที่วาดในกระเป๋า: ความจุจริง (อย่างน้อยเท่าของที่มี) */
-export function bagSlotCount(used: number, capacity: number): number {
-  return Math.max(used, capacity);
+/** จำนวนช่องที่วาดในกระเป๋า: เต็มแถวเสมอและเหลือแถวว่างอย่างน้อย 1 แถว · (G7.3) ความจุเป็นน้ำหนัก จึงไม่มีจำนวนช่องสูงสุดให้ผู้เล่นเห็น */
+export function bagSlotCount(used: number, cols: number): number {
+  return Math.max(30, (Math.ceil(used / cols) + 1) * cols);
 }
-
-/**
- * ความจุกระเป๋า (จำนวนกอง) = BAG_MAX_STACKS ของเซิร์ฟเวอร์ (packages/server/src/loot/rules.ts ของลูกทีม ข "ทดลอง")
- * ภาษากลางยังไม่มีค่านี้ ฝั่งเกมจึงคัดมา และเทสต์ shop-cart.test.ts เทียบกับค่าของเซิร์ฟเวอร์ทุกครั้ง (เปลี่ยนฝั่งเดียว = เทสต์ล้ม)
- * ขอลูกทีม ข ย้ายไปไว้ใน packages/shared เมื่อสะดวก
- */
-export const BAG_CAPACITY = 200;

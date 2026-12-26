@@ -213,7 +213,7 @@ test("G7.113 ข้อมูลกล่องชุดเดียว: ชื�
   const name = ITEM_TYPES[id]!.name;
   const inBag = itemCardData({ itemTypeId: id, name, qty: 3 }, { equipped: [] });
   assert.equal(inBag.name, name);
-  assert.match(inBag.sub, new RegExp(` · ${TH.v88.qty("3")}$`));
+  assert.match(inBag.sub, new RegExp(` · ${TH.v88.qty("3")} · 4 WT$`));
   assert.ok(inBag.lore.length > 0);
   assert.ok(inBag.from.all.length > 0, "ยาเล็กมีที่มา (ร้านพริม)");
   const shop = itemCardData({ itemTypeId: id, name }, { equipped: [] });

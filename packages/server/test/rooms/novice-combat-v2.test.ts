@@ -252,7 +252,9 @@ test("G4.28 monster armor and penetration apply exactly once per hit (basic, vol
     const g = higherMonsterDamagePct(10, 40) / 100;
     const label = `${job} ${"skillId" in shot ? shot.skillId : "basic"}: ${JSON.stringify({ bare, armored })}`;
     assert.ok(bare.some(([, d]) => Math.round(d * f) !== Math.round(Math.round(d * f) * f)), `the numbers can tell once from twice: ${label}`);
-    assert.deepEqual(armored, bare.map(([i, d]) => [i, Math.max(1, Math.round(Math.round(d * f) * g))]), label);
+    // (G4.32) Archer ATK can carry half a point, so the bare number is already rounded: allow one point
+    assert.deepEqual(armored.map(([i]) => i), bare.map(([i]) => i), label);
+    bare.forEach(([, d], n) => assert.ok(Math.abs(armored[n]![1]! - Math.max(1, Math.round(Math.round(d * f) * g))) <= 1, label));
   }
   assert.equal(ARCHER_SEED.cooldownMs, 0);
 });

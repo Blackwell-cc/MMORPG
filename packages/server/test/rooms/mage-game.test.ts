@@ -53,6 +53,36 @@ test("Mage requires playtest and opt-in per player on the shared server",async()
   assert.notEqual(warrior.actions[0]!.moveId,MAGE_BASIC.moveId);
 });
 
+test("G2.17 ยิงลม: ยิงปกติที่ไม่ส่งเป้า Mage และ Archer ปล่อยลูกไปทางเมาส์ ไม่โดนใคร จังหวะเท่ายิงปกติ · พุ่งอยู่ยิงไม่ได้", async () => {
+  const { room } = await setup();
+  for (const archer of [false, true]) {
+    const p = await enter(room, !archer, undefined, archer);
+    const me = room.state.players.get(p.sessionId)!;
+    const air = () => sendAndWait(room, p, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: me.x, aimY: me.y + 300 });
+    await air();
+    await until(() => p.actions.length > 0);
+    const e = p.actions[0]!;
+    assert.equal(e.moveId, archer ? ARCHER_BASIC.moveId : MAGE_BASIC.moveId);
+    assert.equal(e.targetId, undefined);
+    assert.ok(Math.abs(e.angle! - Math.PI / 2) < 0.01);
+    assert.ok(Math.abs(me.facing - Math.PI / 2) < 0.01);
+    await air();
+    await until(() => p.rejected.length > 0);
+    assert.equal(p.rejected[0]!.reason, "busy", "ยิงถี่กว่าปกติไม่ได้");
+    room.advance(700);
+    await until(() => p.bolts.length > 0);
+    const b = p.bolts[0]!;
+    assert.equal(b.targetId, "");
+    assert.equal(b.projectile, archer ? "arrow" : undefined);
+    assert.ok(Math.abs(b.air!.x - me.x) < 1 && b.air!.y > me.y + 300, JSON.stringify(b.air));
+    room.advance(1500);
+    assert.equal(p.hits.length, 0);
+    // มีเป้าที่ไม่มีจริง = ปฏิเสธเหมือนเดิม
+    await sendAndWait(room, p, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: 0, aimY: 0, targetId: "nobody" });
+    await until(() => p.rejected.some((r) => r.reason === "mage-no-target"));
+  }
+});
+
 test("one field, separate identities, shared target and hit results", async () => {
   const { room } = await setup();
   const key = newRequestId("one-browser");
@@ -81,10 +111,10 @@ test("one field, separate identities, shared target and hit results", async () =
 
 test("real FieldRoom validates lock, rejects a Warrior skill and duplicate packets",async()=>{
   const {room}=await setup(),p=await enter(room);
-  await sendAndWait(room,p,C2S.attack,{requestId:newRequestId(),kind:"basic",aimX:1410,aimY:800});
+  // (G2.17) ยิงปกติที่ไม่ส่งเป้า = ยิงลม มีเทสต์ของตัวเองด้านล่าง · ส่งเป้าที่ไม่มีจริงยังถูกปฏิเสธ
   await cast(room,p,"not-a-monster");
   await sendAndWait(room,p,C2S.attack,{requestId:newRequestId(),kind:"skill",aimX:1410,aimY:800});
-  await until(()=>p.rejected.length===3);
+  await until(()=>p.rejected.length===2);
   assert.equal(p.actions.length,0);
   const request=newRequestId();
   await cast(room,p,"slime-1",request);

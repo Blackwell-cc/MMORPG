@@ -14,7 +14,7 @@
 //   a5. ระหว่าง AUTO กดเลข 1 2 3 และคลิกซ้าย: AUTO ไม่หยุด · กระแทกโล่ (ช่อง 2 ไม่ได้ติ๊กให้ AUTO) ออกท่าจริง · AUTO ตีต่อหลังจากนั้น
 //   a6. มานาหมด (ไม่มียามานา): AUTO ไม่หยุด ตีธรรมดาต่ออีก 6 วินาที
 //   a6n. (G12.15) มานาไม่พอแล้วกดเลข 2 (กระแทกโล่) เอง: ขึ้นคำบอกมานาไม่พอ AUTO ไม่หยุด
-//   a7. ยังหยุดเมื่อเดินเอง: W · คลิกขวา · Shift
+//   a7. ยังหยุดเมื่อเดินเอง: W · คลิกขวา   (Shift พุ่งแล้ว AUTO ไปต่อ เจ้าของสั่ง 26 ธ.ค. G2.16)
 //   a8. (Mage ถ้าไม่ใส่ --skip-mage) กด Q และคลิกซ้ายระหว่าง AUTO ไม่หยุด · W หยุด
 //   a8b. (Archer G5.31 ถ้าไม่ใส่ --skip-archer) เหมือน a8 และท่าที่ออกเป็นท่าของ Archer เท่านั้น (G12.14 AUTO ใช้สกิลบนแถบลัดด้วย ไม่ใช่แค่ archer.basic)
 //   a9. ไม่มี error ในหน้าเว็บ
@@ -210,6 +210,8 @@ async function join(page, who, extra = {}) {
     const v = await page.read("__upclass.view()");
     return v?.status === "connected" && v.mapId === "meadow-01" && v.players.some((p) => p.self) ? v : undefined;
   }, 60_000, 300);
+  // จอโหลดกันปุ่มไว้จนฉากพร้อม: รอให้จอโหลดหายก่อนกดอะไร
+  await waitFor(`${who} จอโหลดปิด`, () => page.eval('!document.querySelector("#arrival, .map-cover:not([hidden])")'), 60_000, 200);
   await waitFor(`${who} ผ่านหน้าตั้งชื่อ`, async () => (await page.read("__upclass.naming?.()?.open === true ? 0 : 1")) === 1, 20_000);
   // (G9.77) จอโหลดแมพ (.map-cover) บังจนภาพพร้อม และไม่รับปุ่มระหว่างนั้น: รอให้หายก่อนกดอะไร
   await waitFor(`${who} จอโหลดแมพหาย`, async () => (await page.read('document.querySelector(".map-cover:not([hidden])") === null')) === true, 60_000, 300);
@@ -235,7 +237,7 @@ const openSettings = async (page) => {
   await clickIn(page, '[data-hunt="settings"]');
   return waitFor("หน้า AUTO เปิด", async () => { const p = await panel(page); return p.open ? p : undefined; }, 10_000);
 };
-const savedKey = (page) => page.eval(`Object.keys(localStorage).find((k) => k.startsWith("upclass.auto.v1.")) ?? null`);
+const savedKey = (page) => page.eval(`Object.keys(localStorage).find((k) => k.startsWith("upclass.auto.v2.")) ?? null`);
 /** จุดบนพื้นห่างตัวละคร (ไม่ทับแถบ HUD) */
 const ground = { x: Math.round(W * 0.62), y: Math.round(H * 0.42) };
 
@@ -267,15 +269,17 @@ async function warrior(page) {
   p = await panel(page);
   // (G12.15) ไม่มีปุ่มบันทึก: ค่าลงเครื่องเองหลังเลิกติ๊กราว 200 ms
   const key = await waitFor("บันทึกค่าในเครื่อง", async () => { const k = await savedKey(page);
-    return k && JSON.parse(await page.eval(`localStorage.getItem(${JSON.stringify(k)})`)).targets.length === 6 ? k : undefined; }, 5_000);
+    return k && JSON.parse(await page.eval(`localStorage.getItem(${JSON.stringify(k)})`)).targets["meadow-01"]?.length === 6 ? k : undefined; }, 5_000);
   const saved = JSON.parse(await page.eval(`localStorage.getItem(${JSON.stringify(key)})`));
-  check("a2", "ติ๊กกลับได้ครบทุกชนิด มีผลทันที (ไม่ต้องกดบันทึก) และลงเครื่อง 6 ชนิด", four.count === "เลือก 4 / 6" && liveFour === 4 && p.count === "เลือก 6 / 6" && !p.error && saved.targets.length === 6,
-    { four: four.count, liveFour, back: p.count, note: p.note, saved: saved.targets.length });
+  check("a2", "ติ๊กกลับได้ครบทุกชนิด มีผลทันที (ไม่ต้องกดบันทึก) และลงเครื่อง 6 ชนิด", four.count === "เลือก 4 / 6" && liveFour === 4 && p.count === "เลือก 6 / 6" && !p.error && saved.targets["meadow-01"].length === 6,
+    { four: four.count, liveFour, back: p.count, note: p.note, saved: saved.targets["meadow-01"].length });
   await clickIn(page, ".au-close");
 
   // a3 ค่าเก่า 4 ชนิดโหลดตามเดิม (ค่าที่บันทึกก่อน G12.9 ไม่มี v)
-  const legacy = (targets) => page.eval(`(() => { const k = ${JSON.stringify(key)}; const { v, ...rest } = JSON.parse(localStorage.getItem(k));
-    localStorage.setItem(k, JSON.stringify({ ...rest, targets: ${JSON.stringify(targets)} })); return v; })()`);
+  // (G12.24) ค่าเก่า = กุญแจแบบเดิมแยกตามแมพ และยังไม่มีชุดใหม่ของตัวละคร
+  const base = saved;
+  const legacy = (targets) => page.eval(`(() => { const k = ${JSON.stringify(key)}; const { v, ...rest } = ${JSON.stringify(base)};
+    localStorage.removeItem(k); localStorage.setItem(k.replace("upclass.auto.v2.", "upclass.auto.v1.meadow-01."), JSON.stringify({ ...rest, targets: ${JSON.stringify(targets)} })); return v; })()`);
   // รุ่นที่บันทึกต้องตรงกับ AUTO_SAVE_VERSION ในโค้ดเกม (อ่านจากไฟล์) · ถ้าบันทึกรูปแบบเก่าจะจับได้
   check("a2v", "ค่าที่บันทึกมีรุ่นตรงกับโค้ดเกม (AUTO_SAVE_VERSION)", saved.v === SAVE_VERSION, { v: saved.v, game: SAVE_VERSION });
   await legacy(["slime.leaf", "puffcap.sleepy"]);
@@ -316,9 +320,12 @@ async function warrior(page) {
   const radius1 = radius0 === 10 ? 20 : 10;
   await openSettings(page);
   const swings0 = (await ownSwings(page)).length;
-  await page.eval(`(() => { const d = document.querySelector("dialog.auto-window"); d.querySelector(".au-more").click();
-    const r = d.querySelector('input[name="radius"]'); r.value = "${radius1}"; r.dispatchEvent(new Event("input")); return true; })()`);
+  await page.eval(`(() => { const d = document.querySelector("dialog.auto-window"); d.querySelector(".au-more").click(); d.querySelector(".au-range-row").click();
+    const r = document.querySelector('.auto-range input'); r.value = "${radius1}"; r.dispatchEvent(new Event("input")); return true; })()`);
   await sleep(3000);
+  // (G12.21) ระยะปรับที่แถบเล็กบนจอเกม แล้วกลับหน้าตั้งค่าเพิ่มเติมหน้าเดิม
+  await clickIn(page, ".auto-range .ar-back");
+  await sleep(200);
   const live = await page.eval(`({ on: __upclass.scene.auto.active, radius: __upclass.scene.auto.config.radius, origin: JSON.stringify(__upclass.scene.auto.run?.origin ?? null),
     buttons: [...document.querySelectorAll("dialog.auto-window footer button")].filter((b) => !b.hidden).map((b) => b.textContent.trim()) })`);
   const swings1 = (await ownSwings(page)).length;
@@ -413,8 +420,9 @@ async function warrior(page) {
   stops.restart2 = await restart();
   await page.press(...KEY.SHIFT);
   await sleep(300);
-  stops.shift = !(await autoOn(page));
-  check("a7", "ยังหยุดเมื่อเดินเอง (W คลิกขวา Shift)", Object.values(stops).every(Boolean), stops);
+  // เจ้าของสั่ง 26 ธ.ค. (G2.16): พุ่งแล้ว AUTO ไม่หยุด
+  stops.dashKeeps = !!(await autoOn(page));
+  check("a7", "หยุดเมื่อเดินเอง (W คลิกขวา) · พุ่ง (Shift) แล้วไม่หยุด", Object.values(stops).every(Boolean), stops);
 }
 
 /** (G5.32 แชมป์ 19 ธ.ค.) คลาสทดลองยิงไกล Mage (a8) และ Archer (a8b) ใช้ข้อตรวจเดียวกัน · Archer ตรวจด้วยว่าท่าที่ออกเป็นลูกศร */

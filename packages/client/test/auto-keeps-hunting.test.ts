@@ -85,15 +85,15 @@ test("G12.10 only walking takes control back from AUTO", () => {
   const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8").replace(/\r\n/g, "\n");
   const field = read("../src/scenes/FieldScene.ts");
   const control = read("../src/scenes/auto-control.ts");
-  assert.match(field, /const manual: KeyName\[\] = \["W", "A", "S", "D", "SHIFT"\];/, "hotbar, Q and R T G B Y keys no longer stop AUTO");
+  assert.match(field, /const manual: KeyName\[\] = \["W", "A", "S", "D"\];/, "hotbar, Q and R T G B Y keys and Shift (G2.16) no longer stop AUTO");
   assert.match(field, /if \(p\.rightButtonDown\(\)\) this\.auto\.stop\("กลับมาควบคุมเอง"\);/, "right-click walking still stops AUTO");
   assert.doesNotMatch(field, /leftButtonDown\(\)[^;\n]*this\.auto\.stop/, "a left-click attack does not stop AUTO");
   assert.match(field, /if \(keysDir\.x \|\| keysDir\.y \|\| this\.rightClick[^)]*\) this\.auto\.stop/, "WASD walking still stops AUTO");
   assert.match(field, /const skillPressed = this\.readHotbarKeys\(\);/, "the bar is read during AUTO");
   assert.match(field, /if \(!this\.castDuringAuto\(now, connected, skillPressed\)\) this\.auto\.tick\(now\);/);
   assert.doesNotMatch(control, /stop\("มานาไม่พอ"\)/);
-  assert.match(control, /this\.config = autoLoad\(JSON\.parse\(localStorage\.getItem/, "saved settings load through autoLoad, per map");
-  assert.match(control, /localStorage\.setItem\(this\.keyOf\(mapId\), JSON\.stringify\(autoSaved\(config\)\)\)/, "saves carry the version");
+  assert.match(control, /loadAuto\(localStorage, playerSlot\(\), mapId, types, FIRST_MAP\.id\)/, "saved settings load through loadAuto (one set for every map, G12.24)");
+  assert.match(control, /saveAuto\(localStorage, playerSlot\(\), mapId, config\)/, "saves carry the version (auto-save.test.ts)");
   for (const reason of ["ตัวละครล้ม", "ออกจากพื้นที่ล่า", "หยุดล่าแล้ว", "กระเป๋าเต็ม"]) assert.ok(control.includes(`"${reason}"`), reason);
   assert.ok(field.includes(`this.auto.stop("เปลี่ยนแผนที่")`), "เปลี่ยนแผนที่");
   // (G12.15) หลุดชั่วครู่ AUTO รอได้ราว 2 วินาที: FieldScene ส่งสถานะให้ linkStatus ซึ่งหยุดด้วยเหตุผลเดิม

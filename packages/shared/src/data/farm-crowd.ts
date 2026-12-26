@@ -67,7 +67,7 @@ export function looseSitesOf(mapId: string): CrowdSite[] {
   return (FIELD_LOOSE[mapId] ?? []).flatMap((g) => g.members);
 }
 
-/** (G6.100) ค่ามอนในห้องของตัวเดี่ยวและคู่: เดินเล่น wander (ไม่ขึ้นกับค่าของชนิด) · loose = ไม่ตีก่อน ไม่เรียกเพื่อน ไม่ไปช่วย */
+/** (G6.100) ค่ามอนในห้องของตัวเดี่ยวและคู่: เดินเล่น wander (ไม่ขึ้นกับค่าของชนิด) · loose = ไม่เรียกเพื่อน ไม่ไปช่วย */
 export function looseDef(def: MonsterTypeDef, wander: number = LOOSE_WANDER): MonsterTypeDef {
   return { ...def, wanderRadius: wander, loose: true };
 }

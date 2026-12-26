@@ -110,14 +110,10 @@ export const TH = {
     nothingNear: "ไม่มีใครให้คุยใกล้ ๆ",
     next: "ต่อไป",
     close: "ปิด",
-    closeHint: "E ต่อไป · Esc ปิด",
     boardTitle: "กระดานภารกิจ",
     boardEmpty: "ยังไม่มีภารกิจบนกระดาน",
     boardNote: "ภารกิจใหม่จะติดประกาศที่นี่",
     boardCloseHint: "Esc ปิด",
-    /** v71: ท้ายกล่องบทพูด (ชิป E วางด้วยโค้ดหน้าข้อความ) */
-    dialogHintNext: "ต่อไป　·　Esc ปิด",
-    dialogHintLast: "หรือ Esc ปิด",
     /** v71: หัวรายการบนกระดาน */
     guildName: "กิลด์นักผจญภัย",
     escClose: "Esc ปิด",
@@ -217,7 +213,6 @@ export const TH = {
     close: "ปิด",
     bagSearch: "ค้นหาในกระเป๋า",
     allCategories: "ทุกหมวด",
-    slots: (used: number, cap: string) => `${used} / ${cap} ช่อง`,
     lockMode: "ล็อกไอเทม",
     lockModeOn: "เลือกช่องที่จะล็อก",
     lockTownOnly: "ล็อกได้ในเมืองเท่านั้น",
@@ -310,7 +305,7 @@ export const TH = {
       "entry-not-found": "รายการนี้ซื้อคืนไม่ได้แล้ว (หมดเวลาหรือซื้อคืนไปแล้ว)",
       "not-enough-qty": "ซื้อคืนได้ไม่เกินจำนวนที่ขายไป",
       "not-enough-coins": "ยอดไม่พอ",
-      "bag-full": "กระเป๋าเต็ม",
+      "bag-full": "กระเป๋าหนักเกินไป ขายหรือฝากของก่อน",
     } satisfies Record<BuybackFailReason, string> as Record<string, string>,
     /** เหตุที่ล็อกไม่สำเร็จ (LockFailReason) */
     lockReasons: {
@@ -327,7 +322,8 @@ export const TH = {
     bagTitle: "กระเป๋า",
     charTitle: "ตัวละคร",
     search: "ค้นหาในกระเป๋า",
-    slots: (used: number, cap: string) => `${used} / ${cap} ช่อง`,
+    /** (G7.3) "น้ำหนัก 560 / 5,250 WT" */
+    load: (text: string) => `น้ำหนัก ${text}`,
     categories: { all: "ทั้งหมด", weapon: "อาวุธ", gear: "อุปกรณ์", use: "ยา/ของใช้", refine: "วัสดุตีบวก", drop: "ของดรอป", quest: "ของเควส" } as Record<string, string>,
     sortLabel: "เรียงของในกระเป๋า",
     sort: { bag: "ลำดับเดิม", name: "ชื่อ ก–ฮ", qty: "จำนวนมากสุด", category: "ตามหมวด" } as Record<string, string>,
@@ -587,7 +583,7 @@ export const TH = {
       "bad-qty": "จำนวนไม่ถูกต้อง",
       "not-enough": "ของไม่พอตามจำนวนที่ระบุ",
       "storage-full": "คลังเต็ม",
-      "bag-full": "กระเป๋าเต็ม",
+      "bag-full": "กระเป๋าหนักเกินไป ขายหรือฝากของก่อน",
       "storage-unavailable": "คลังปิดอยู่ชั่วคราว ลองใหม่อีกครั้ง",
       "not-here": "ฝากของได้ในเมืองเท่านั้น",
     } as Record<string, string>,
@@ -615,7 +611,7 @@ export const TH = {
       "bad-qty": "จำนวนขวดที่ขอปรุงไม่ถูกต้อง",
       "unknown-recipe": "ไม่พบสูตรยานี้",
       "not-enough": "วัตถุดิบไม่พอ ตรวจจำนวนและของที่ล็อกไว้ในกระเป๋า",
-      "bag-full": "กระเป๋าเต็ม กรุณาเว้นที่สำหรับขวดยา",
+      "bag-full": "กระเป๋าหนักเกินไป ขายหรือฝากของก่อนผสมยา",
     },
     bought: (name: string, qty: number, coins: string) => `ซื้อ ${name} ×${qty} จ่าย ${coins} เหรียญ`,
     chatBought: (name: string, qty: number, coins: string) => `ซื้อ ${name} ×${qty} จ่าย ${coins} เหรียญ`,
@@ -626,7 +622,7 @@ export const TH = {
       "not-for-sale": "ร้านไม่ขายของชิ้นนี้",
       "bad-qty": "จำนวนที่ซื้อไม่ถูกต้อง",
       "not-enough-coins": "เหรียญไม่พอ",
-      "bag-full": "กระเป๋าเต็ม",
+      "bag-full": "กระเป๋าหนักเกินไป ขายหรือฝากของก่อน",
       // (รอบ 2) ตะกร้าซื้อ
       "bad-cart": "ตะกร้าไม่ถูกต้อง",
       "empty-cart": "ตะกร้ายังว่าง",
@@ -678,7 +674,7 @@ export const TH = {
     "not-found": "ของชิ้นนี้ไม่อยู่แล้ว",
     "not-yet-yours": "ยังเก็บไม่ได้ เจ้าของมีสิทธิ์เก็บก่อน 10 วินาที",
     "too-far": "อยู่ไกลเกินไป เดินเข้าไปใกล้อีกนิด",
-    "bag-full": "กระเป๋าเต็ม",
+    "bag-full": "กระเป๋าหนักเกินไป ขายหรือฝากของก่อน",
   } satisfies Record<PickupFailReason, string>,
 };
 

@@ -47,6 +47,8 @@ export async function makeRoom(
     monsterBreak: false,
     // (G9.77) ชุดทดสอบเดิมจำลองผู้เล่นที่อยู่ในเกมแล้ว: ไม่มีช่วงกันโดนตอนมาถึง · เทสต์ช่วงนี้ใส่ arrivalGuardMs เอง
     arrivalGuardMs: 0,
+    // (G6.102) มอนในทุ่งใบอ่อนเข้าตีก่อนแล้ว · ชุดทดสอบเดิมวางมอนเองและจับเวลาจากการตีของผู้เล่น: ปิดกติกาฝูง · เทสต์กติกาฝูงใส่ monsterPack เอง (undefined = ค่าของแมพ)
+    monsterPack: null,
     ...rest,
   });
   const room = (await colyseus.createRoom(ROOM_FIELD, {})) as unknown as FieldRoom;

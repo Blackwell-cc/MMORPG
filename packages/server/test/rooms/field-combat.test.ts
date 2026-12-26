@@ -95,14 +95,14 @@ test("ฆ่ามอนได้ EXP ตามตาราง เลเวล�
     expGained: 12,
     level: 2,
     exp: 7,
-    expToNext: 500, // (G6.92 25 ธ.ค.) Lv 2→3 500 เดิม 130
+    expToNext: 230, // (G4.31 26 ธ.ค.) Lv 2→3 230 เดิม 500
     leveledUp: true,
-    // (14 ธ.ค. ขั้น 2) Job EXP = EXP 12 × 0.5 · ยังไม่ถึงขั้นแรก (160 เดิม 60) จึงยัง Job 1
+    // (14 ธ.ค. ขั้น 2) Job EXP = EXP 12 × 0.5 · ยังไม่ถึงขั้นแรก (80) จึงยัง Job 1
     jobExpGained: 6,
     jobLevel: 1,
     jobLeveledUp: false,
   });
-  assert.deepEqual([me.level, me.exp, me.expToNext, me.maxHp, me.hp], [2, 7, 500, 112, 112], "เลเวล 2 HP สูงสุด 112 และฟื้นเต็ม");
+  assert.deepEqual([me.level, me.exp, me.expToNext, me.maxHp, me.hp], [2, 7, 230, 112, 112], "เลเวล 2 HP สูงสุด 112 และฟื้นเต็ม");
   await room.settleSaves();
   const saved = await services.save.loadOrCreatePlayer("key-level-up-1", "Lv");
   assert.deepEqual([saved.level, saved.exp], [2, 7], "บันทึกถาวรผ่าน SaveStore");

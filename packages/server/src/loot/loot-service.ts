@@ -22,6 +22,8 @@ import { BAG_MAX_STACKS, DROP_SPACING, MAX_REQUEST_ID_LENGTH, STACK_MAX_QTY } fr
 
 export interface LootOptions {
   maxBagStacks?: number;
+  /** (G7.3) น้ำหนักสูงสุดแทนค่าจาก STR ของตัวละคร (ทดสอบ) */
+  maxBagWeight?: number;
   /**
    * จำนวนสูงสุดต่อกอง ค่าเริ่มต้นอ่าน maxStack ของแต่ละชนิดจากตารางของ (shared/data/items.ts)
    * เช่นเหรียญ 999,999 เยลลี่ 99 ชนิดที่ไม่อยู่ในตารางใช้ STACK_MAX_QTY · ใส่ตัวเลขเพื่อใช้ค่าเดียวทุกชนิด (ทดสอบ)
@@ -76,7 +78,7 @@ export function createLootService(ledger: PickupLedger, options: LootOptions = {
     try {
       result = await ledger.commitPickup(
         { requestId, playerId, dropId, itemTypeId: drop.itemTypeId, qty: drop.qty, ...(drop.quality && { quality: drop.quality }) },
-        { maxBagStacks, maxStackQty: maxStackQty(drop.itemTypeId), stackable: isStackable(drop.itemTypeId) },
+        { maxBagStacks, maxStackQty: maxStackQty(drop.itemTypeId), stackable: isStackable(drop.itemTypeId), maxWeight: options.maxBagWeight },
       );
     } catch (err) {
       restore(drop); // บันทึกไม่สำเร็จ ของต้องกลับไปอยู่บนพื้น ไม่หาย

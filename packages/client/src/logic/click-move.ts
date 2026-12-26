@@ -2,7 +2,8 @@
 //
 // หาทางด้วย A* ตัวเดียวกับสคริปต์ทดสอบ (logic/route.ts กติกาชนเดียวกับเซิร์ฟเวอร์) แล้วบอกทิศ 8 ทิศทีละเฟรม
 // ฉากส่งทิศนี้เป็น InputMessage ธรรมดาเหมือนกดปุ่ม WASD ค้าง เซิร์ฟเวอร์ไม่รู้ว่าเป็นการคลิก กติกาไม่เปลี่ยน
-// หยุดเมื่อ: ถึงที่หมาย · เดินไม่ไปไหน (ติด) · หาทางไม่ได้ · ฉากสั่งหยุด (กด WASD ย้ายแมพ เปิดบทพูด พุ่ง ล้ม)
+// หยุดเมื่อ: ถึงที่หมาย · เดินไม่ไปไหน (ติด) · หาทางไม่ได้ · ฉากสั่งหยุด (กด WASD ย้ายแมพ เปิดบทพูด ล้ม)
+// (G2.16 แชมป์ 26 ธ.ค. 2026 เจ้าของสั่ง) พุ่งไม่หยุดเดินแล้ว: พุ่งจบ หาทางใหม่จากจุดที่ไปถึงแล้วเดินต่อ (dashed)
 import { moveBody, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { Vec2 } from "./input.ts";
 import { RouteFollower, RouteGrid, eightWay, findRoute, routeLength, type RoutePoint } from "./route.ts";
@@ -15,7 +16,6 @@ export type ClickMoveStop =
   | "keys"
   | "map"
   | "dialog"
-  | "dash"
   /** (G2.11) ตีหรือใช้สกิลระหว่างเดินตามคลิกบนแผนที่ใหญ่ */
   | "attack"
   | "down"
@@ -96,6 +96,8 @@ export interface ClickMoveRecord {
   stopPos?: RoutePoint;
   /** (G2.10) หาทางใหม่ระหว่างเดินกี่ครั้ง (เดินวนไม่ใกล้ขึ้น) */
   replans?: number;
+  /** (G2.16) พุ่งระหว่างเดินครั้งนี้กี่ครั้ง (หาทางใหม่หลังพุ่งจบทุกครั้ง) */
+  dashes?: number;
   /** (G10.66) จุดยืนคุยที่เลือก (หน้าหรือข้าง NPC) · ไม่มี = หยุดแบบเดิม (ห่าง NPC ไม่เกิน stopWithin) */
   stand?: RoutePoint;
 }
@@ -169,6 +171,8 @@ export class ClickMover {
   private lastPos: RoutePoint | undefined;
   private sinceGainMs = 0;
   private replans = 0;
+  /** (G2.16) กำลังพุ่งจนถึงเวลานี้: ไม่นับติด ไม่ตัดสินว่าถึง · ครบแล้วหาทางใหม่จากตรงนั้น */
+  private dashUntil: number | undefined;
   /** การเดินตามคลิกล่าสุด (เก่าสุดถูกลบ) */
   readonly log: ClickMoveRecord[] = [];
   /**
@@ -452,6 +456,14 @@ export class ClickMover {
    * ไม่ได้เดินตามคลิกอยู่ หรือเพิ่งหยุด = ทิศ 0
    */
   steer(pos: RoutePoint, now: number, confirmed?: RoutePoint): Vec2 {
+    if (this.dashUntil !== undefined) {
+      if (now < this.dashUntil) {
+        this.lastSteerAt = now;
+        return this.follower ? (this.heading ?? ZERO) : ZERO;
+      }
+      this.dashUntil = undefined;
+      if (!this.replanAfterDash(pos, now)) return ZERO;
+    }
     const f = this.follower;
     const target = this.target;
     if (!f || !target || !this.goal) return ZERO;
@@ -595,6 +607,80 @@ export class ClickMover {
       if (ok(d, true)) return d;
     }
     return dir;
+  }
+
+  /**
+   * (G2.16) ตัวเรากำลังพุ่งจนถึง until (รวมช่วงหยุดหลังพุ่ง): การเดินครั้งนี้ยังอยู่ (บันทึกเดิม คนที่สั่งเดินไม่ต้องสั่งใหม่)
+   * พุ่งจบแล้ว steer ครั้งถัดไปหาทางใหม่จากจุดที่พุ่งไปถึง
+   */
+  dashed(until: number): void {
+    this.dashUntil = until;
+    if (this.current) this.current.dashes = (this.current.dashes ?? 0) + 1;
+  }
+
+  /** (G2.16) หลังพุ่งจบ: ทางใหม่จาก pos ไปที่หมายเดิม · ไปไม่ถึง = หยุดเป็น "blocked" */
+  private replanAfterDash(pos: RoutePoint, now: number): boolean {
+    if (!this.follower || !this.target || !this.goal) return true;
+    const goal = this.target.follow?.() ?? this.goal;
+    this.avoidRings = [];
+    this.avoid = this.avoidFor(pos, goal);
+    const route = this.plan(pos, goal);
+    if (!route) {
+      this.cancel("blocked", pos, now);
+      return false;
+    }
+    this.goal = { x: goal.x, y: goal.y };
+    this.follower = new RouteFollower(route, this.opts.turnReach);
+    this.heading = undefined;
+    this.progressFrom = { x: pos.x, y: pos.y };
+    this.lastPos = { x: pos.x, y: pos.y };
+    this.stillMs = 0;
+    this.lastSteerAt = now;
+    this.retargetAt = now + this.opts.retargetMs;
+    this.bestLeft = Infinity;
+    this.sinceGainMs = 0;
+    if (this.current) {
+      this.current.route = route.map((p) => ({ x: p.x, y: p.y }));
+      this.current.routePx = Math.round(routeLength(route));
+    }
+    return true;
+  }
+
+  /**
+   * (G2.16) ทิศพุ่งตามทางที่กำลังเดิน (ยาว 1): ไปจุดบนทางที่ไกลที่สุดในระยะพุ่งที่เส้นตรงไม่ชนอะไร
+   * ทางที่พุ่งแล้วตัวจะเข้าวงประตูที่ไม่ใช่ที่หมาย ลองเบนออกทีละ 45° (ไม่ให้ย้ายแมพเอง) · ไม่ได้เดินอยู่ = undefined
+   */
+  dashDir(pos: RoutePoint, distance: number): Vec2 | undefined {
+    const route = this.follower;
+    const world = this.world;
+    if (!route || !world || route.done) return undefined;
+    const run = (dx: number, dy: number, length: number) => moveBody(world, pos.x, pos.y, dx * length, dy * length, this.opts.radius);
+    let aim: Vec2 | undefined;
+    for (const reach of [distance, distance / 2, distance / 4]) {
+      const p = route.ahead(pos, reach);
+      const d = Math.hypot(p.x - pos.x, p.y - pos.y);
+      if (d < 1) continue;
+      const dir = { x: (p.x - pos.x) / d, y: (p.y - pos.y) / d };
+      aim ??= dir;
+      const end = run(dir.x, dir.y, d);
+      if (Math.hypot(end.x - p.x, end.y - p.y) > 4) continue;
+      aim = dir;
+      break;
+    }
+    if (!aim) return undefined;
+    const enters = (d: Vec2) => {
+      for (let i = 1; i <= 9; i++) {
+        const q = run(d.x, d.y, (distance * i) / 9);
+        if (this.avoidRings.some((r) => Math.hypot(q.x - r.x, q.y - r.y) <= r.radius + this.opts.radius / 2)) return true;
+      }
+      return false;
+    };
+    const base = Math.atan2(aim.y, aim.x);
+    for (const k of [0, 1, -1, 2, -2, 3, -3, 4]) {
+      const d = k === 0 ? aim : { x: Math.cos(base + (k * Math.PI) / 4), y: Math.sin(base + (k * Math.PI) / 4) };
+      if (!enters(d)) return d;
+    }
+    return aim;
   }
 
   /** หยุดเดินตามคลิก (ไม่ได้เดินอยู่ไม่ทำอะไร) */

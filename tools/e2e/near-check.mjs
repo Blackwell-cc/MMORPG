@@ -476,7 +476,7 @@ try {
     }
     // c3 ตั้งเป้าเฉพาะบางชนิด บันทึก แล้วเปิดหน้าใหม่โดยกักคำขอจุดเกิดไว้ 5 วินาที: เปิดปิดหน้าต่าง AUTO และกดเริ่มก่อนจุดเกิดมา · เป้าและค่าที่บันทึกต้องเหมือนเดิมก่อนและหลัง
     {
-      const slotKey = await pa.eval("Object.keys(localStorage).find((k) => k.startsWith('upclass.auto.v1.hollowwood-01')) ?? null");
+      const slotKey = await pa.eval("Object.keys(localStorage).find((k) => k.startsWith('upclass.auto.v2.')) ?? null");
       await pa.eval(`document.querySelector('[data-hunt="settings"]')?.click()`);
       await waitFor("หน้า AUTO", () => pa.eval(`!!document.querySelector("dialog.auto-window")?.open`), 10_000);
       const want = await pa.eval(`(() => { const bs = [...document.querySelectorAll("dialog.auto-window .au-targets button")];
@@ -484,8 +484,8 @@ try {
         bs.slice(0, 2).forEach((b) => b.click()); return [...__upclass.scene.auto.config.targets].sort(); })()`);
       await pa.eval(`document.querySelector("dialog.auto-window .au-close")?.click()`);
       await sleep(800);
-      const key = slotKey ?? (await pa.eval("Object.keys(localStorage).find((k) => k.startsWith('upclass.auto.v1.hollowwood-01')) ?? null"));
-      const savedOf = (p) => p.eval(`(() => { try { const v = JSON.parse(localStorage.getItem(${JSON.stringify(key)}) ?? "null"); return v ? [...(v.targets ?? [])].sort() : null; } catch { return "bad"; } })()`);
+      const key = slotKey ?? (await pa.eval("Object.keys(localStorage).find((k) => k.startsWith('upclass.auto.v2.')) ?? null"));
+      const savedOf = (p) => p.eval(`(() => { try { const v = JSON.parse(localStorage.getItem(${JSON.stringify(key)}) ?? "null"); return v ? [...(v.targets?.["hollowwood-01"] ?? [])].sort() : null; } catch { return "bad"; } })()`);
       const saved0 = await savedOf(pa);
       // กักคำขอจุดเกิด: ห่อ link.requestMonsterSites ตั้งแต่หน้าเริ่ม (ตอบ false = ยังไม่ส่ง ฉากจะขอซ้ำเอง) จนกว่าจะปล่อย
       await pa.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__holdSites = true; (function hold() { const l = window.__upclass?.scene?.link;

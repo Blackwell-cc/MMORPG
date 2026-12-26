@@ -831,6 +831,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.warpResult, (e: WarpResult) => this.emitter.emit("warpResult", e));
     room.onMessage(S2C.reviveResult, (e: ReviveResult) => this.emitter.emit("reviveResult", e));
     room.onMessage(S2C.monsterSitesResult, (e: MonsterSitesEvent) => this.emitter.emit("monsterSites", e));
+    room.onMessage(S2C.dummyMeter, (e) => this.emitter.emit("dummyMeter", e));
     room.onMessage(S2C.transfer, (e: TransferEvent) => this.beginTransfer(room, e));
 
     room.onDrop((code) => {

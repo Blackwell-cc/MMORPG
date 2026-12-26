@@ -71,10 +71,10 @@ export function noviceCombat(level: number, job: NoviceClass, added: Partial<Sta
   const L = levelOf(level) - 1;
   const stats = noviceStats(added, job), profile = CLASS_PROFILES[job];
   for (const id of IDS) stats[id] += whole(gear.stats?.[id]);
-  const power = job === "archer" ? stats.dex : stats.str;
+  const power = job === "archer" ? stats.dex + above(stats.str) * NOVICE.archerAtkPerStr : stats.str;
   return {
     profile: "novice",
-    atk: NOVICE.power + L + power - 5 + whole(gear.atk),
+    atk: tenth(NOVICE.power + L + power - 5 + whole(gear.atk)),
     matk: NOVICE.power + L + stats.int - 5 + whole(gear.matk),
     def: stats.vit + whole(gear.def), mdef: stats.int + whole(gear.mdef),
     maxHp: NOVICE.hp + L * NOVICE.hpPerLevel + (stats.vit - 5) * NOVICE.hpPerVit + profile.hp + whole(gear.hp),

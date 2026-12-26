@@ -186,12 +186,13 @@ test("G4.29 + text: cost, effect, missing points and the cap", () => {
   const src = novice({ str: 15 }, 3); // STR 20: next + costs 2
   const p = previewOf({ str: 15 });
   const effect = previewText("str", statPreview(p, { str: 1 }));
-  assert.equal(effect, "STR +1 → พลังโจมตี +1");
+  // (G4.32) STR ยังเพิ่มน้ำหนักที่แบกได้ด้วย (rules/bag-weight.ts)
+  assert.equal(effect, "STR +1 → พลังโจมตี +1 · น้ำหนักที่แบกได้ +50 WT");
   const dear = plusView("STR", nextStep(src, emptyPlan(), "str"), effect, true);
-  assert.deepEqual([dear.off, dear.badge, dear.tone, dear.hint], [false, "2", "dear", "ใช้ 2 แต้ม · STR +1 → พลังโจมตี +1"]);
+  assert.deepEqual([dear.off, dear.badge, dear.tone, dear.hint], [false, "2", "dear", `ใช้ 2 แต้ม · ${effect}`]);
   assert.deepEqual(plusView("STR", nextStep(src, emptyPlan(), "str"), { effect, short: "โจมตี +1", shown: 20 }, true).hints,
-    ["ใช้ 2 แต้ม · STR +1 → พลังโจมตี +1", "ใช้ 2 แต้ม · โจมตี +1", "ใช้ 2 แต้ม"], "long to short; the window uses the first that fits");
-  assert.equal(dear.aria, "เพิ่ม STR · ใช้ 2 แต้ม · STR +1 → พลังโจมตี +1");
+    [`ใช้ 2 แต้ม · ${effect}`, "ใช้ 2 แต้ม · โจมตี +1", "ใช้ 2 แต้ม"], "long to short; the window uses the first that fits");
+  assert.equal(dear.aria, `เพิ่ม STR · ใช้ 2 แต้ม · ${effect}`);
   const cheap = plusView("AGI", nextStep(src, emptyPlan(), "agi"), "", true);
   assert.deepEqual([cheap.badge, cheap.tone, cheap.hint], ["1", "cheap", "ใช้ 1 แต้ม"]);
   const short = plusView("STR", nextStep(novice({ str: 15 }, 1), emptyPlan(), "str"), "", true);
@@ -219,7 +220,7 @@ test("G4.29 +AGI +LUK +DEX show their new values; only magic defence says it has
   assert.equal(previewText("luk", luk), `LUK +1 → โอกาสคริติคอล +0.4%${mark("critPct")} · ความแรงคริติคอล +1%${mark("critDamagePct")}`);
   assert.equal(previewShort(luk), ["คริ +0.4%", "แรงคริ +1%"].filter((_, i) => live(["critPct", "critDamagePct"][i]!)).join(" · "), "short form leaves out values with no effect yet");
   const int = statPreview(p, { int: 1 });
-  assert.equal(previewText("int", int), `INT +1 → พลังโจมตีเวท +1 · พลังป้องกันเวท +1 ${TH_PENDING} · MP สูงสุด +2`, "no monster attacks with magic yet");
+  assert.equal(previewText("int", int), `INT +1 → MP สูงสุด +2 · พลังป้องกันเวท +1 ${TH_PENDING}`, "no monster attacks with magic yet");
   const mage = statPreview(previewOf({ dex: 5 }, 10, "mage"), { dex: 1 });
   assert.deepEqual(Object.fromEntries(mage.map((l) => [l.key, l.delta])), { penetrationPct: 0.5, castSpeedPct: 0.5 }, "cast speed is Mage only");
   assert.deepEqual(Object.fromEntries(statPreview(p, { dex: 1 }).map((l) => [l.key, l.delta])), { penetrationPct: 0.5 }, "Novice DEX: no ATK, no cast speed");

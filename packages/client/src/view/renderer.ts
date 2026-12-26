@@ -18,6 +18,7 @@ import type { DropClaim } from "../logic/world-rules.ts";
 import type { LinkStatus } from "../logic/text-th.ts";
 import type { ItemSlotFace, SkillSlotFace } from "../logic/hotbar-items.ts";
 import type { WalkMarkerView } from "../logic/walk-marker.ts";
+import type { HuntRing } from "../logic/hunt-ring.ts";
 
 export interface Vec2 {
   x: number;
@@ -259,6 +260,8 @@ export interface WorldRenderer {
   playLevelUp?(actorId: string): void;
   /** (G5.85) พักหายใจลึกของมือใหม่ (เราและคนอื่น): วงแสงใบไม้ลอยขึ้นตามตัว */
   playBreath?(actorId: string, elapsedMs?: number): void;
+  /** (G11.41) ข้อความแชตเด้งบนหัว ข้อความใหม่แทนข้อความเก่า หายเอง · undefined = เอาออก */
+  showSpeech?(actorId: string, text: string | undefined): void;
   /** ภาพของลอยเข้าตัวหลังเซิร์ฟเวอร์ยืนยันว่าเก็บสำเร็จ เรียกครั้งเดียวต่อคำขอ */
   playPickup?(spec: { at: Vec2; itemTypeId: string; actorId: string }): void;
   /** (G16.40) เสียงของตัวเรา ตรงกลาง: dash buy sell potion quest deny warp */
@@ -294,6 +297,8 @@ export interface WorldRenderer {
    * วาดเป็นพิกเซลโลกหลังพื้น สะพาน และท่าพุ่ง ก่อนตัวละครและวงเตือน · ภาพอย่างเดียว ไม่มีผลกับการเดิน
    */
   setWalkMarkers?(list: readonly WalkMarkerView[]): void;
+  /** (G12.21) วงระยะล่าของ AUTO บนพื้น (พิกัดโลก) ส่งทุกเฟรม · undefined = ไม่มีวง */
+  setHuntRing?(ring: HuntRing | undefined): void;
   /**
    * (G16.8 แชมป์) มุมของท่าที่เซิร์ฟเวอร์ประกาศ (ActionEvent.angle) สำหรับท่าที่เล่นภาพไปก่อนแล้ว
    * ภาพพื้นที่โดน (พัดดาบกวาด) ใช้มุมเดียวกับที่เซิร์ฟเวอร์ตรวจ · ทิศที่ตัวละครหันไม่เปลี่ยน
@@ -363,6 +368,8 @@ export interface MinimapView {
   self?: Vec2;
   /** ส่วนของโลกที่กล้องเห็นอยู่จริง (cam.worldView · พิกัดโลก) เปลี่ยนตามซูม 100–150% · ลูกทีม ก รอบ 9 เพิ่ม ให้ HUD วาดกรอบมุมมอง */
   view?: { x: number; y: number; width: number; height: number };
+  /** (G12.21) วงระยะล่าของ AUTO (พิกัดโลก) */
+  ring?: HuntRing;
   players: MinimapDot[];
   monsters: (MinimapDot & { typeId?: string })[];
   drops: MinimapDot[];

@@ -14,7 +14,7 @@ import { matchMin, packMembers, roadGapOf, type Pack } from "@upclass/shared/dat
 import { FIELD_NO_PACK, FIELD_ROADS } from "@upclass/shared/data/field-roads.ts";
 import { AMBER_SITES, CAMP_SITES, FOREST_SITES, MILL_SITES, STAIRS_SITES, TOWER_SITES } from "@upclass/shared/data/forest-monsters.ts";
 import { AMBER_ROOT, CARAVAN_CAMP, CRYSTAL_CAVERN, EMBERCLIFF_FLATS, FOREST_STAIRS, FROSTGLASS_BASIN, HOLLOWWOOD_01, IRONWHORL_QUARRY, SHADOWVEIL_PAVILION, SPIRIT_WRECK, THUNDER_PLATEAU, WATCHTOWER, WINDMILL_BLUFF, type MapLayout } from "@upclass/shared/data/maps.ts";
-import { PACK_DEFAULT, packRuleFor } from "@upclass/shared/data/monster-pack.ts";
+import { PACK_DEFAULT, PACK_PLAN_SIGHT, packRuleFor } from "@upclass/shared/data/monster-pack.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { WILD_CROWD, wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
 import { WILD_PACKS } from "@upclass/shared/data/wild-packs-data.ts";
@@ -78,8 +78,9 @@ test("ฝูงนอกทุ่ง: กติกามาจากการเ
   // ตัวที่โดนตีเรียกเพื่อนในวง 260 ของตัวมันเอง · ทั้งสองฝั่งเดินเล่นได้ 40
   assert.equal(R.apart, PACK_DEFAULT.helpRadius + 2 * FARM_PACK_WANDER);
   assert.equal(R.apart, 340);
-  // ผู้เล่นเดินชิดขอบถนน มอนเดินเล่นออกมา 40 ยังไม่ถึงระยะเข้าตีก่อน 180 · หัวหน้าขออย่างน้อย 200
-  assert.equal(R.roadClear, PACK_DEFAULT.aggroRadius + FARM_PACK_WANDER);
+  // (G6.102) จุดฝูงวางด้วยระยะเห็นตอนวางแผน 180 (PACK_PLAN_SIGHT) ระยะเห็นจริงไกลกว่า: มอนออกมาหาบนถนนได้
+  // ผู้เล่นเดินชิดขอบถนน มอนเดินเล่นออกมา 40 ยังไม่ถึง 180 · หัวหน้าขออย่างน้อย 200
+  assert.equal(R.roadClear, PACK_PLAN_SIGHT + FARM_PACK_WANDER);
   assert.ok(R.roadClear >= 200);
   assert.deepEqual([R.minSize, R.maxSize], [3, 5]);
   assert.deepEqual(await packedMapIds("farm"), PACKED.map((m) => m.layout.id).sort());

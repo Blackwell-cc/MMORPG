@@ -93,7 +93,7 @@ test("กระเป๋าเต็ม: bag-full ไม่หักเงิน
   assert.equal(qtyOf(bag, POTION), 0);
   assert.equal(await s.items.findBuy(playerId, "full"), undefined);
 
-  const { s: s2 } = fresh({ loot: { maxBagStacks: 1 } });
+  const { s: s2 } = fresh({ loot: { maxBagStacks: 1, maxBagWeight: Infinity } });
   const other = (await s2.save.loadOrCreatePlayer("buy-merge", "M")).playerId;
   await give(s2, other, COIN, 500);
   await give(s2, other, POTION, 9980);
@@ -106,7 +106,7 @@ test("กระเป๋าเต็ม: bag-full ไม่หักเงิน
 });
 
 test("กองละไม่เกิน 9,999: ซื้อเต็มเพดานแล้วซื้อเพิ่ม เปิดกองใหม่", async () => {
-  const { s } = fresh();
+  const { s } = fresh({ loot: { maxBagWeight: Infinity } });
   const { playerId } = await s.save.loadOrCreatePlayer("buy-stack", "S");
   await give(s, playerId, COIN, 200_000);
   assert.equal(typeof (await buy(s, playerId, "stack-1", BUY_MAX_QTY)), "object");

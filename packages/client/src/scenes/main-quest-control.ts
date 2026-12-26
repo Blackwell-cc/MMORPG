@@ -27,16 +27,25 @@ export class MainQuestControl {
  private pending?:MainQuestAction;
  private pendingObjective?:string;
  private pendingTitle?:string;
+ private pendingAt=0;
+ /** (G10.70) เซิร์ฟเวอร์ตอบผลแล้วแต่เควสชุดใหม่ยังไม่มา: ข้อมูลในมือเป็นของขั้นที่เพิ่งผ่าน */
+ private stale=false;
+ /** (G10.70) เซิร์ฟเวอร์รับขั้นที่กดแล้ว: ขั้นถัดไปทำได้ตรงนี้เลยก็เปิดต่อ (เช่นยืนยันการตรวจกับมีนา แล้วส่งเควสกับมีนา) */
+ private goOn=false;
  constructor(private host:MainQuestHost){}
  receive(view:MainQuestView):void {
   const p=this.pending;
   if(p&&(view.questId!==p.questId||(p.action==="accept"&&view.status!=="available")||(p.action==="submit"&&view.status==="complete")||(p.action==="interact"&&(view.objective?.key!==this.pendingObjective||view.status==="ready"))))this.pending=undefined;
-  this.view=view;
+  this.view=view;this.stale=false;
+  if(this.goOn){this.goOn=false;if(this.ready)this.press();}
  }
  result(result:MainQuestResult):void {
   if(result.requestId!==this.pending?.requestId)return;
   const action=this.pending;
   this.pending=undefined;
+  // ส่งเควสแล้วมีคำขอบคุณ: หน้านั้นพาไปเควสถัดไปเอง (follow)
+  this.stale=result.ok;
+  this.goOn=result.ok&&!(action.action==="submit"&&result.completedDialogue?.length);
   if(result.ok&&action.action==="submit"&&result.completedDialogue?.length){
    this.host.talk("main-quest-completed",this.pendingTitle??"ภารกิจสำเร็จ",result.completedDialogue.map(l=>l.speaker+" — "+l.text));
   }
@@ -56,6 +65,18 @@ export class MainQuestControl {
   const p=this.point,me=this.host.position();
   return !!p&&!!me&&p.mapId===this.host.mapId()&&Math.hypot(p.x-me.x,p.y-me.y)<=140;
  }
+ /** (G10.70) ยืนอยู่ตรงจุดของขั้นถัดไปแล้ว และขั้นนั้นกดได้ (รับ ส่ง คุย ตรวจ · ไม่ใช่ขั้นล่ามอน) */
+ get ready():boolean {
+  const v=this.view;
+  return !!v&&!this.waiting&&this.near&&(v.canAccept||v.canSubmit||(v.status==="active"&&!!v.objective&&v.objective.key!=="hunt"));
+ }
+ /** (G10.70) ปุ่ม E ของหน้าคุยที่ข้อความหมดแล้ว แต่เควสยังทำต่อได้ตรงนี้ */
+ follow():TalkAction|undefined {
+  if(!this.ready)return;
+  return {label:this.view!.canAccept?"เควสต่อไป":"คุยเรื่องเควส",onPress:()=>this.press()};
+ }
+ /** รอคำตอบและเควสชุดใหม่ของขั้นที่เพิ่งกด: กด E ซ้ำระหว่างนี้ไม่เปิดหน้าเดิมอีก (เกิน 3 วินาทีเปิดดูได้) */
+ private get waiting():boolean { return (!!this.pending||this.stale)&&Date.now()-this.pendingAt<3000; }
  /** (G10.62) จบตอนสุดท้ายแล้ว (ไม่มีเควสหลักถัดไปให้รับ) = เป้าถัดไปตามเลเวลและอาชีพ */
  private get next():NextGoal|undefined { return this.view?.status==="complete"?this.host.nextGoal?.():undefined; }
  get line(){
@@ -91,7 +112,7 @@ export class MainQuestControl {
  press():void {
   const v=this.view,p=this.point;if(!v||!p||!this.host.connected())return;
   if(!this.near){this.host.navigate(p);return;}
-  if(v.status==="complete")return;
+  if(v.status==="complete"||this.waiting)return;
   const action=v.canAccept?"accept":v.canSubmit?"submit":v.objective?.key!=="hunt"?"interact":undefined;
   const text=v.dialogue.map(l=>l.speaker+" — "+l.text);
   let button: TalkAction | undefined;
@@ -109,7 +130,7 @@ export class MainQuestControl {
   if((action==="accept"&&!this.view.canAccept)||(action==="submit"&&!this.view.canSubmit))return;
   if(action==="interact"&&this.view.objective?.key!==objectiveKey)return;
   const message:MainQuestAction={requestId:this.host.requestId(),questId,action,...(action==="interact"?{objectiveKey}:{})};
-  if(this.host.send(message)){this.pending=message;this.pendingObjective=this.view?.objective?.key;this.pendingTitle=this.view.title;}
+  if(this.host.send(message)){this.pending=message;this.pendingAt=Date.now();this.pendingObjective=this.view?.objective?.key;this.pendingTitle=this.view.title;}
  }
  read(){return {view:this.view,pending:this.pending,near:this.near};}
 }

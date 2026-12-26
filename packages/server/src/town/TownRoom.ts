@@ -82,6 +82,9 @@ import { getTransferDesk, type RedeemResult, type TransferDesk } from "../world/
 import { questSnapshot, recordClassPathTalk, sendQuestSnapshot, worldStore } from "../world/world-services.ts";
 import { loadLastSpot, SpotKeeper, standAt } from "../world/last-spot.ts";
 import { CLASS_TRAINER_ID, TRAINER_LINES, trainerStage } from "@upclass/shared/data/class-path-quest.ts";
+import { TOWN_DUMMY, dummyFits, nearDummy } from "@upclass/shared/data/town-dummy.ts";
+import { farFrom } from "../rooms/area-events.ts";
+import { DummyBout, dummyState } from "./dummy-bout.ts";
 import { currentTownRoomConfig, type TownRoomConfig } from "./config.ts";
 import { parseInteract, requestIdOf } from "./validate.ts";
 import type { EquipDecision } from "../items/equipment-service.ts";
@@ -162,6 +165,8 @@ interface TownRuntime {
   growth: GrowthSeat;
   /** (G7.16) อ่านกระเป๋าแล้วตั้ง state.gear ตามลำดับ ดู rooms/gear.ts · รับช่วงตัวละครแล้วใช้ตัวเดิมต่อ */
   gearReads: GearReads;
+  /** (G3.12) สนามตีหุ่นของคนนี้ เริ่มมีตอนตีหุ่นครั้งแรก · อยู่จนออกจากเมืองหรือเปิดหน้าใหม่ */
+  bout?: DummyBout;
 }
 
 /** ผลการขายที่ตัดสินแล้ว · ตอนตอบเติมกระเป๋าปัจจุบันทุกครั้ง */
@@ -242,8 +247,10 @@ export class TownRoom extends Room<{ state: FieldState }> {
     [C2S.resetSkills]: (client: Client, msg: unknown) => this.handleResetSkills(client, msg),
     // (แชมป์ 16 ธ.ค. G1.2) ตั้งชื่อตอนเข้าเกมครั้งแรก ทั้งเมืองและทุ่ง
     [C2S.chooseName]: (client: Client, msg: unknown) => this.handleName(client, msg),
+    // (G3.12) ตีได้เฉพาะหุ่นวัดดาเมจ (./dummy-bout.ts) · ห่างหุ่น = no-combat เหมือนเดิม
+    [C2S.attack]: (client: Client, msg: unknown) => this.handleAttack(client, msg),
+    [C2S.mageCancel]: (client: Client) => this.runtimes.get(client.sessionId)?.bout?.cancelCast(client),
     // เมืองไม่มีการต่อสู้และไม่มีของบนพื้น ตอบปฏิเสธเพื่อให้เครื่องผู้เล่นรู้ ไม่ปล่อยเงียบ
-    [C2S.attack]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "no-combat"),
     [C2S.pickup]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "no-combat"),
     // (ร้านยา) ใช้ยาได้ในทุ่งก่อน · มีตัวรับไว้ตอบปฏิเสธ (ห้องที่ไม่มีตัวรับข้อความจะตัดการเชื่อมต่อ)
     [C2S.useItem]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
@@ -265,6 +272,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     this.now = this.readClock();
     this.state.mapId = TOWN_MAP_ID;
     this.state.serverTime = this.now;
+    // (G3.12) หุ่นวัดดาเมจตัวเดียว · ผังทดสอบที่ไม่มีที่ตั้งนี้ไม่มีหุ่น
+    if (dummyFits(this.cfg.layout, this.cfg.collision)) this.state.monsters.set(TOWN_DUMMY.id, dummyState());
     if (!this.cfg.manualClock) this.setFixedTimestep((ctx) => this.step(ctx.dtMs), 1000 / SERVER_TICK_MS);
     // (G11.2) รับข้อความ C2S.party* และลงทะเบียนห้องกับบริการปาร์ตี้
     this.party = attachPartyRoom(this, {
@@ -345,6 +354,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const { result, transfer } = await performWarp({ raw, playerId: rt.playerId, alive: rt.state.hp > 0, exits: this.exits, now: this.readClock() });
     client.send(S2C.warpResult, result);
     if (!transfer) return;
+    rt.bout?.hold();
     rt.move = { x: 0, y: 0 };
     rt.dash.stop(rt.state, this.now);
     client.send(S2C.transfer, transfer);
@@ -488,7 +498,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     this.runtimes.delete(old.sessionId);
     this.state.players.delete(old.sessionId);
     pending?.reject(new Error("taken-over"));
-    return { ...old, sessionId, state: st, move: { x: 0, y: 0 }, reconnection: null };
+    return { ...old, sessionId, state: st, move: { x: 0, y: 0 }, reconnection: null, bout: undefined };
   }
 
   /** ลงทะเบียนว่าตัวละครอยู่ห้องนี้ (ห้องอื่นสั่งปล่อยได้เมื่อผู้เล่นถือตั๋วย้ายออกจากที่นี่) */
@@ -585,8 +595,32 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt || rt.state.disconnected) return;
     this.now = this.readClock();
+    if (rt.bout) return rt.bout.dash(client, raw); // (G3.12) พุ่งตัดท่าที่กำลังตีหุ่น
     const outcome = rt.dash.request(rt.state, parseDash(raw), this.now, this.exits.isFrozen(rt.playerId, this.now));
     if (outcome !== "started" && outcome !== "resent") this.reject(client, dashSeqOf(raw), outcome);
+  }
+
+  /** (G3.12) ตีหุ่นวัดดาเมจ: ยืนในระยะของอาชีพเท่านั้น ที่อื่นในเมืองไม่มีการต่อสู้ */
+  private handleAttack(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    this.now = this.readClock();
+    if (!this.state.monsters.has(TOWN_DUMMY.id) || !nearDummy(rt.state, this.now)) return this.reject(client, requestIdOf(raw), "no-combat");
+    rt.bout ??= new DummyBout(rt, {
+      dummy: TOWN_DUMMY,
+      layout: this.cfg.layout,
+      collision: this.cfg.collision,
+      random: this.rng,
+      ...(this.cfg.manualClock ? { manualClock: this.cfg.manualClock } : {}),
+      exits: this.exits,
+      clients: this.clients,
+      show: (type, msg, by) => {
+        const reach = { at: [TOWN_DUMMY], always: (sid: string) => sid === by };
+        const except = farFrom(this.clients, (sid) => this.runtimes.get(sid)?.state, this.cfg.layout, reach);
+        this.broadcast(type, msg, { except });
+      },
+    }, this.now);
+    rt.bout.attack(client, raw);
   }
 
   private async handleMainQuestAction(client:Client,raw:unknown){
@@ -1079,7 +1113,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     this.state.serverTime = this.now;
     const dt = dtMs / 1000;
     for (const rt of this.runtimes.values()) {
-      this.updatePlayer(rt, dt);
+      if (rt.bout) rt.bout.tick(this.now, dt); // (G3.12) ตีหุ่นแล้ว: เดินด้วยกติกาของทุ่ง
+      else this.updatePlayer(rt, dt);
       // (14 ธ.ค.) ค่าเติบโตที่เปลี่ยนรอบนี้ ส่งให้เจ้าของไม่เกินรอบละครั้ง
       if (rt.growth.dirty) flushGrowth(this.clients.getById(rt.sessionId), rt.growth, rt.state.level);
     }

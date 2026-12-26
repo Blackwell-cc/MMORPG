@@ -45,12 +45,12 @@ test("G2.14 HUD: คลิกช่อง 1–8 ที่มีของ = ใ�
   assert.match(drag, /if \(!dragged \|\| e\.type !== "pointerup"\) return;\n[^\n]*\n    swallowNextClick\(\);/);
 });
 
-test("G2.14 ฉาก: คลิกช่อง = กดเลขช่องนั้น (คิว readHotbarKeys) · กล่อง Shift = กด Shift (หยุด AUTO แล้วพุ่ง)", () => {
+test("G2.14 ฉาก: คลิกช่อง = กดเลขช่องนั้น (คิว readHotbarKeys) · กล่อง Shift = กด Shift (G2.16 AUTO และนำทางไปต่อ)", () => {
   const scene = read("src/scenes/FieldScene.ts");
-  assert.match(scene, /this\.hud\.onSlotPress\?\.\(key => \{\n      if \(key === "dash"\) \{\n        this\.cancelJourney\(\);\n        this\.auto\.stop\("กลับมาควบคุมเอง"\);\n        this\.cancelMainNavigation\(\);\n        this\.keyTaps\.push\("SHIFT"\);\n        return;\n      \}\n      if \(!HOTBAR_TAPS\.has\(key\)\) return;\n      this\.cancelMainNavigation\(\);\n      this\.keyTaps\.push\(key\);/);
+  assert.match(scene, /this\.hud\.onSlotPress\?\.\(key => \{\n      if \(key === "dash"\) \{\n        this\.keyTaps\.push\("SHIFT"\);\n        return;\n      \}\n      if \(!HOTBAR_TAPS\.has\(key\)\) return;\n      this\.cancelMainNavigation\(\);\n      this\.keyTaps\.push\(key\);/);
   // ปุ่มเลขอ่านคิวเดียวกัน (ยา สกิล Archer Mage ทางเดิมทั้งหมด)
   assert.match(scene, /for \(const tap of this\.keyTaps\.takeAll\(HOTBAR_TAPS\)\) \{/);
-  assert.match(scene, /if \(this\.keyTaps\.take\("SHIFT"\) && !this\.auto\.active\) this\.tryDash\(/);
+  assert.match(scene, /if \(this\.keyTaps\.take\("SHIFT"\)\) this\.tryDash\(/);
   assert.match(read("src/view/renderer.ts"), /onSlotPress\?\(handler: \(key: string\) => void\): void;/);
 });
 

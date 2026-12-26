@@ -96,7 +96,7 @@ function storage(windowShows: boolean | undefined) {
     newRequestId: () => "r1",
     applyInventory: () => {},
     bagLines: () => [{ stackId: "w", itemTypeId: ITEM.coin, qty: 5 }],
-    bagCapacity: 200,
+    bagCapacity: 5250,
   });
   if (windowShows !== undefined) ctl.onChange(() => windowShows);
   const talk: InteractionEvent = { requestId: "t", targetId: STORAGE_NPC_ID, kind: "talk", storage: { maxSlots: 4, stacks: [] } };

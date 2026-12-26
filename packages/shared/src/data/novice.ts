@@ -15,6 +15,8 @@ export const NOVICE = {
   /** (G4.28) Percent per point. Attack speed, crit, penetration and cast speed count points above 5; dodge counts the whole stat. */
   attackSpeedPerAgi: .6, attackSpeedCap: 40, dodgePerAgi: .3, dodgeCap: 15,
   crit: 5, critPerLuk: .4, critCap: 60, critDamage: 150, critDamagePerLuk: 1,
+  /** (G4.32 owner 26 Dec) An Archer's STR above 5 pulls the bow harder: half an ATK per point. DEX still gives a whole one and penetration. */
+  archerAtkPerStr: .5,
   penetrationPerDex: .5, penetrationCap: 50, castSpeedPerDex: .5, castSpeedCap: 40,
 } as const;
 export const FIRST_CLASSES: readonly FirstClass[] = ["warrior", "mage", "archer"];

@@ -239,6 +239,20 @@ export class RouteFollower {
     return d;
   }
 
+  /** (G2.16) จุดบนทางที่เหลือ ห่างจาก pos ตามทางไม่เกิน distance (ทางสั้นกว่า = ปลายทาง) */
+  ahead(pos: RoutePoint, distance: number): RoutePoint {
+    let from = pos;
+    let left = distance;
+    for (let i = this.index; i < this.points.length; i++) {
+      const p = this.points[i]!;
+      const d = Math.hypot(p.x - from.x, p.y - from.y);
+      if (d >= left) return d === 0 ? p : { x: from.x + ((p.x - from.x) * left) / d, y: from.y + ((p.y - from.y) * left) / d };
+      left -= d;
+      from = p;
+    }
+    return from;
+  }
+
   /**
    * ทิศ 8 ทางไปจุดเลี้ยวถัดไป · step = ระยะที่ตัวขยับในเฟรมล่าสุด
    * (G2.10 แชมป์ 18 ธ.ค.) เฟรมช้า (เครื่องกระตุก 8 fps ก้าวละ ~27 px) ก้าวข้ามจุดเลี้ยวที่รัศมี 12 px (จุดสุดท้าย 6 px)
