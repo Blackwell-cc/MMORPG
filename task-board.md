@@ -2029,6 +2029,7 @@
 | S15 | มาตรฐานสวมไอเทมชิ้นเดียวกันได้ทุกตัวละครทุกอาชีพ | — | เสร็จ | Codex | [มาตรฐานสัดส่วนและจุดยึด](docs/23-character-equipment-standard.md) 2d0b453 · `codex/shared-character-fit` · ตรวจโครงอ้างอิง Warrior V99g, ลิงก์ 51 จุดและชุดทดสอบอุปกรณ์เดิม 45 ข้อผ่าน · รอทดสอบภาพข้ามคลาส G5.7 → G7.15 และเกม G7-c1 |
 | S16 | หน้าบอกรุ่นออนไลน์ล่าสุดให้ทีมดูจากหน้าแรก | — | เสร็จ | แชมป์ | แชมป์สั่ง 25 ธ.ค. · [รุ่นออนไลน์](coord/online-version.md) d0570f7f · รวมจาก `claude/latest-version-note` · แก้เอกสารเท่านั้น ไม่มีงานต่อ |
 | S17 | ตั้งทีม Marketing และจัดทำแผนโปรโมต Closed Beta | — | เสร็จ | Codex | สาขา `codex/marketing-launch` · c97f7b54 · [โครงทีม](coord/marketing-team.md) · [Strategy](docs/marketing/strategy.md) · [Art Direction](docs/marketing/art-direction.md) ตรวจลิงก์และหลักฐาน build แล้ว รอเจ้าของเลือกภาพ/ช่องทางและยืนยันเงื่อนไขรอบทดสอบ G18.8 ยังไม่เผยแพร่จริง |
+| S18 | ออกแบบภาพ Key Visual เปิดตัว UPCLASS Online 3 แบบให้เจ้าของเลือก | — | กำลังทำ | Codex | สาขา `codex/marketing-key-visuals` · Art Direction Lead · จอง `art/proposals/marketing-key-visuals/`, เอกสารภาพและแถว S18 เท่านั้น · ต่อจาก S17 · ภาพประกอบแนวตั้ง A/B/C รอเจ้าของเลือก ไม่มีการเปลี่ยนเกมหรือโพสต์จริง |
 
 ---
 
