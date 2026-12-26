@@ -196,7 +196,10 @@ test("G18.69 ฮิตและท่าของมอนที่เครื�
   // ตัววาดโลก: ท่ามอนที่ไม่มีตัวข้าม · วงเตือนไม่มีตัวก็ยังเตือน · ลูกศรหาเป้าไม่เจอไม่ยิง
   const world = src("art/world/world.ts");
   assert.match(world, /if \(!slime \|\| !move \|\| move\.telegraphed\) return;/);
-  assert.match(world, /const target=targetId \? this\.monsters\.get\(targetId\) : undefined;\n    if \(fx && target && targetId/);
+  assert.match(world, /const target=targetId \? this\.monsters\.get\(targetId\) : undefined;\n/);
+  assert.match(world, /\n    \} else if \(fx && target && targetId/);
+  // (G5.97) Fire Ball I ระเบิดครั้งเดียวที่มอนเป้า · ไม่มีทั้งเป้าและตัวที่โดนในเครื่อง = ไม่วาด
+  assert.match(world, /const focus=\(fx\.action\.targetId && this\.monsters\.get\(fx\.action\.targetId\)\) \|\| target;\n      if\(focus && fx\.burstAt===undefined\)/);
   assert.match(src("art/world/archer-art.ts"), /const t = monsters\.get\(e\.targetId\);\n    if \(!t && !e\.air\) return;/);
 });
 
