@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkState, defaultStateFile, ORIGIN_SETTINGS, readState, stateFrom, writeState } from "../../../../tools/online-state.mjs";
+import { checkState, defaultStateFile, ORIGIN_SETTINGS, readState, rollbackSets, stateFrom, writeState } from "../../../../tools/online-state.mjs";
 
 const base = { version: "abc12345", folder: "D:/release", env: "D:/conf/account.env", tmp: "D:/tmp-release", port: 8097, tunnelMetrics: "127.0.0.1:20249", by: "beta-update start", at: new Date("2026-12-24T15:00:00Z") };
 
@@ -17,6 +17,16 @@ test("links are kept as names only; plain switches are kept", () => {
   assert.ok(!JSON.stringify(state).includes("trycloudflare"), "no link in the file");
   assert.deepEqual(ORIGIN_SETTINGS, ["UPCLASS_PUBLIC_ORIGIN", "UPCLASS_ACCOUNT_ORIGIN"]);
   assert.equal(checkState(state).problem, undefined);
+});
+
+test("G17.38 going back opens the old version with its own switches and today's link", () => {
+  const link = "https://new-link.trycloudflare.com";
+  const { state } = stateFrom({ ...base, sets: { UPCLASS_PLUM_RIDGE: "1", UPCLASS_ACCOUNT_ORIGIN: "https://old-link.trycloudflare.com" } });
+  const next = { UPCLASS_PLUM_RIDGE: "1", UPCLASS_NEW_SWITCH: "1", UPCLASS_ACCOUNT_ORIGIN: link, UPCLASS_PUBLIC_ORIGIN: link };
+  assert.deepEqual(rollbackSets({ state }, base.version, next), { UPCLASS_PLUM_RIDGE: "1", UPCLASS_ACCOUNT_ORIGIN: link, UPCLASS_PUBLIC_ORIGIN: link }, "a switch only the new version has stays out");
+  assert.deepEqual(rollbackSets({ state }, "ffff0000", next), next, "the file is about another version: use this round's switches");
+  assert.deepEqual(rollbackSets({ problem: "no file", missing: true }, base.version, next), next);
+  assert.deepEqual(rollbackSets(undefined, base.version, {}), {});
 });
 
 test("refuse to write a secret-looking name, any other link, or a version that is not a clean commit", () => {

@@ -61,6 +61,17 @@ export function readState(file) {
 }
 
 /** เขียนทั้งไฟล์ครั้งเดียว (ไฟล์ชั่วคราวแล้วเปลี่ยนชื่อ: ไฟล์ไม่ขาดครึ่ง) */
+/**
+ * (G17.38) ค่าตั้งเสริมตอนถอยกลับ: ชุดที่จดไว้ตอนเปิดรุ่นเดิม + ที่อยู่ลิงก์ของรอบนี้
+ * ไฟล์ที่จดเป็นรุ่นอื่นหรืออ่านไม่ได้ = ใช้ชุดเดียวกับรุ่นใหม่ (ดีกว่าไม่ใส่: แมพจะหายและด่านเข้าสู่ระบบไม่รับลิงก์)
+ */
+export function rollbackSets(remembered, oldVersion, sets) {
+  const state = remembered?.state;
+  if (state?.version !== oldVersion) return { ...sets };
+  const links = ORIGIN_SETTINGS.filter((name) => name in sets).map((name) => [name, sets[name]]);
+  return { ...state.sets, ...Object.fromEntries(links) };
+}
+
 export function writeState(file, state) {
   mkdirSync(dirname(file), { recursive: true });
   const part = `${file}.part`;

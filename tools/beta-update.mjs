@@ -31,7 +31,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs, parseEnv } from "node:util";
 import { clientSwitchNames, clientSwitches, mapDiff, sameMaps, serverVars, switchDiff } from "./beta-client-build.mjs";
 import { portOwner, wmiStart } from "./beta-win.mjs";
-import { defaultStateFile, stateFrom, writeState } from "./online-state.mjs";
+import { defaultStateFile, readState, rollbackSets, stateFrom, writeState } from "./online-state.mjs";
 
 const here = fileURLToPath(new URL("..", import.meta.url));
 const MODES = ["check", "build", "rehearse", "go", "rollback", "start", "remember"];
@@ -94,7 +94,7 @@ const HEALTH_SWITCHES = { UPCLASS_COMBAT_STATS: "combatStats", UPCLASS_TRIAL_CLA
 // เหมือนฝั่งเซิร์ฟเวอร์ (combatStatsFromEnv): ตัดช่องว่าง ตัวเล็ก แล้วเท่ากับ "1" หรือ "true" เท่านั้น ("yes" = ปิด)
 const isOn = (v) => ["1", "true"].includes(String(v).trim().toLowerCase());
 /** พิมพ์สวิตช์จาก /health · คืนรายการที่ไม่ตรงกับ --set */
-function switchMismatches(h, label, wantMaps) {
+function switchMismatches(h, label, wantMaps, sets = extraSets) {
   const out = [];
   if (h && Array.isArray(h.maps)) {
     say(`${label}: /health maps (${h.maps.length}) = ${h.maps.join(" ")}`);
@@ -103,7 +103,7 @@ function switchMismatches(h, label, wantMaps) {
   for (const [name, field] of Object.entries(HEALTH_SWITCHES)) {
     if (!h || !(field in h)) continue;
     say(`${label}: /health ${field} = ${h[field]}`);
-    if (name in extraSets && h[field] !== isOn(extraSets[name])) out.push(`${name}=${extraSets[name]} แต่ /health ${field} = ${h[field]}`);
+    if (name in sets && h[field] !== isOn(sets[name])) out.push(`${name}=${sets[name]} แต่ /health ${field} = ${h[field]}`);
   }
   return out;
 }
@@ -336,12 +336,13 @@ async function check() {
   let old = null;
   if (oldRoot) {
     old = configOf(oldRoot);
+    old.sets = rollbackSets(readState(stateFile), old.version, extraSets);
     say(`รุ่นเดิมสำหรับถอยกลับ ${oldRoot}: รุ่น ${old.version} · รุ่นข้อมูล ${old.schema} · หน้าเกม ${existsSync(join(old.clientDist, "index.html")) ? "มี" : "ไม่มี"}`);
     need(existsSync(join(old.clientDist, "index.html")), `รุ่นเดิมไม่มีหน้าเกมที่ build แล้ว ถอยกลับไม่ได้: ${old.clientDist}`);
     need(old.saveFile === fresh.saveFile && old.port === fresh.port, "รุ่นใหม่กับรุ่นเดิมอ่านเซฟหรือพอร์ตคนละที่");
-    // ถอยกลับเปิดรุ่นเดิมด้วยไฟล์ค่าตั้งอย่างเดียว (ไม่มี --set) · แค่เตือน: ถอยกลับเป็นทางหนีไฟ
+    // (G17.38) ถอยกลับเปิดรุ่นเดิมด้วยค่าตั้งเสริมที่จดไว้ตอนเปิดรุ่นนั้น · แค่เตือน: ถอยกลับเป็นทางหนีไฟ
     const oldInfo = buildInfoOf(old.clientDist);
-    const oldWant = mapsOf(oldRoot, serverVars(fileEnv));
+    const oldWant = (old.maps = mapsOf(oldRoot, serverVars(fileEnv, old.sets)));
     if (!Array.isArray(oldInfo?.maps)) say(`เตือน: หน้าเกมรุ่นเดิมไม่ได้จดแผนที่ ถอยกลับแล้วแผนที่ในหน้าเกมอาจไม่ตรงเซิร์ฟเวอร์ (เซิร์ฟเวอร์เดิมเปิด ${oldWant.length} แผนที่)`);
     else if (!sameMaps(oldInfo.maps, oldWant)) say(`เตือน: ถอยกลับแล้ว${mapDiff("หน้าเกมรุ่นเดิม", oldInfo.maps, oldWant)}`);
     const oldNames = envNamesIn(oldRoot);
@@ -376,7 +377,7 @@ async function rollback(old, port, restoreFile) {
     process.stdout.write(r.stdout ?? "");
     need(r.status === 0, `กู้ไม่ผ่าน: ${(r.stderr ?? "").trim()}`);
   }
-  const pid = startServer(oldRoot, { title: `UPCLASS beta ${port} rollback ${old.version}` });
+  const pid = startServer(oldRoot, { title: `UPCLASS beta ${port} rollback ${old.version}`, overrides: old.sets });
   say(`เปิดรุ่นเดิมในหน้าต่างใหม่ (cmd PID ${pid}) รอ /health…`);
   await waitUp(port, old.version);
   smoke(newRoot ?? oldRoot, port);
@@ -466,6 +467,7 @@ async function main() {
   if (mode === "rollback") {
     need(envFile && existsSync(envFile) && oldRoot, "ใส่ --old และ --env");
     const old = configOf(oldRoot);
+    old.sets = rollbackSets(readState(stateFile), old.version, extraSets);
     await rollback(old, old.port, values.restore ? resolve(values.restore) : undefined);
     return;
   }
@@ -500,14 +502,14 @@ async function main() {
       const run = async (root, cfg, tag) => {
         const save = join(dir, `${tag}.sqlite`);
         copyFileSync(b.file, save);
-        const overrides = { ...(tag === "new" ? extraSets : {}), PORT: String(spare), UPCLASS_SAVE_FILE: save, UPCLASS_LOG_DIR: join(dir, `${tag}-logs`), UPCLASS_BACKUP_EVERY_HOURS: "0", UPCLASS_BACKUP_DIR: join(dir, `${tag}-auto-backups`) };
+        const overrides = { ...(tag === "new" ? extraSets : c.old.sets), PORT: String(spare), UPCLASS_SAVE_FILE: save, UPCLASS_LOG_DIR: join(dir, `${tag}-logs`), UPCLASS_BACKUP_EVERY_HOURS: "0", UPCLASS_BACKUP_DIR: join(dir, `${tag}-auto-backups`) };
         const pid = startServer(root, { title: `UPCLASS rehearse ${tag}`, overrides, hidden: true, consoleLog: join(dir, `${tag}-console.log`) });
         say(`ซ้อม ${tag}: เปิดบนพอร์ต ${spare} (cmd PID ${pid}) รอ /health รุ่น ${cfg.version}…`);
         try {
           const h = await waitUp(spare, cfg.version);
           say(`ซ้อม ${tag}: /health ตอบรุ่น ${h.version} ผู้เล่น ${h.players}`);
-          const mismatch = switchMismatches(h, `ซ้อม ${tag}`, tag === "new" ? c.wantMaps : undefined);
-          need(tag !== "new" || mismatch.length === 0, `ซ้อม ${tag}: สวิตช์ไม่ตรง ${mismatch.join(" · ")}`);
+          const mismatch = switchMismatches(h, `ซ้อม ${tag}`, tag === "new" ? c.wantMaps : c.old.maps, tag === "new" ? extraSets : c.old.sets);
+          need(mismatch.length === 0, `ซ้อม ${tag}: สวิตช์ไม่ตรง ${mismatch.join(" · ")}`);
           smoke(newRoot, spare);
           const after = inspect(save);
           need(after.ok && after.players === b.players && after.schema === cfg.schema, `ซ้อม ${tag}: เซฟหลังเปิด รุ่นข้อมูล ${after.schema} ผู้เล่น ${after.players} (คาด ${cfg.schema} / ${b.players})`);
