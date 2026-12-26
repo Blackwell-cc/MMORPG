@@ -1,7 +1,8 @@
 // Paints in world pixels. Shapes are seeded by their index so they stay stable
 // across frames and clients, even when the renderer skips a frame.
-import { FIRE_BALL_I } from "@upclass/shared/data/mage-541.ts";
-import { fireSeal } from "./mage-fire.ts";
+import { MAGE_RANGE } from "@upclass/shared/data/mage.ts";
+import { ICE_LANCE, FROST_NOVA, CHAIN_LIGHTNING, THUNDER_SPEAR, elementSpell, FIRE_BALL, FLAME_PILLAR } from "@upclass/shared/data/mage-541.ts";
+import { fireSeal, pillarGround, pillarFlames } from "./mage-fire.ts";
 type Ctx = CanvasRenderingContext2D;
 type Point = {x:number;y:number};
 const tau = Math.PI*2;
@@ -149,10 +150,190 @@ function utility(c:Ctx,key:Element,p:Point,u:number,seconds:number,colors:Color,
   }
 }
 
+function elementColors(id:string) {
+  return id===ICE_LANCE || id===FROST_NOVA ? palette.ice : palette.lightning;
+}
+
+function diamond(c:Ctx,x:number,y:number,r:number,colors:Color) {
+  poly(c,[{x,y:y-1.65*r},{x:x+r,y},{x,y:y+r*1.65},{x:x-r,y}],colors[1]);
+  poly(c,[{x,y:y-1.65*r},{x,y:y+r*1.65},{x:x-r,y}],colors[0]);
+}
+
+function lightning(c:Ctx,a:Point,b:Point,seed:number,width:number) {
+  const length=Math.hypot(b.x-a.x,b.y-a.y);
+  const angle=Math.atan2(b.y-a.y,b.x-a.x);
+  c.save();c.translate(a.x,a.y);c.rotate(angle);
+  const zig=[{x:0,y:0}];
+  const steps=Math.max(5,Math.ceil(length/15));
+  for(let i=1;i<steps;i++) {
+    const x=length*i/steps;
+    const y=(noise(seed*9+i*5)-.5)*Math.min(length*.4,34);
+    zig.push({x,y});
+    if(i%3===1) {
+      const sign=y>0?1:-1;
+      const tip={x:x+29,y:y+sign*(19+noise(i+seed)*26)};
+      arc(c,{x,y},tip,seed+i,palette.lightning,.8);
+    }
+  }
+  zig.push({x:length,y:0});
+  stroke(c,zig,"#681bff75",width+19);stroke(c,zig,"#863eff",width+9);
+  stroke(c,zig,"#dbbaff",width+4);stroke(c,zig,"#fffaff",width);
+  c.restore();
+}
+
+// Draw at the rig's moving crystal socket. Progress follows the server cast rate.
+export function elementCharge(c:Ctx,id:string,u:number,calm:boolean) {
+  if (u<=0 || u>1.09) return;
+  const colors=elementColors(id), t=unit(u);
+  c.save();c.globalAlpha=unit(t*4)*unit((1.09-u)/.09);
+  glow(c,0,0,10+27*t,colors);
+  for(let i=0;i<6;i++) {
+    const a=i*tau/6+(calm?0:t*3.6),r=34-20*t*t;
+    const x=r*Math.cos(a),y=r*Math.sin(a);
+    if(colors===palette.ice) diamond(c,x,y,3+t*2,colors);
+    else arc(c,{x,y},{x:0,y:0},i+(calm?0:Math.floor(u*9)),colors,1);
+  }
+  diamond(c,0,0,6+t*4,colors);
+  c.restore();
+}
+
+function elementSeal(c:Ctx,id:string,p:Point,elapsed:number,impact:number,calm:boolean) {
+  if (elapsed<0 || elapsed>=impact+230) return;
+  const colors=elementColors(id), ice=colors===palette.ice;
+  const t=unit(elapsed/impact), fade=unit((impact+230-elapsed)/230);
+  const size=(.45+.55*(1-(1-unit(t*3))**3))*(1+.14*(1-fade));
+  c.save();c.translate(p.x,p.y);c.scale(size,size*.55);
+  c.globalAlpha=unit(elapsed/68)*fade;
+  c.lineJoin="round";c.lineCap="round";
+  c.beginPath();c.arc(0,0,94,0,tau);c.fillStyle=colors[3]+"aa";c.fill();
+  const spin=calm?0:t*.8;
+  c.globalCompositeOperation="lighter";
+  for (const r of [48,69,86,92]) {
+    ellipse(c,0,0,r,r,colors[2]+"aa",6);
+    ellipse(c,0,0,r,r,r===69?colors[0]:colors[1],1.5);
+  }
+  c.rotate(spin);
+  for(let i=0;i<6;i++){
+    c.rotate(tau/6);
+    if(ice) {
+      stroke(c,[{x:0,y:-9},{x:0,y:-64}],colors[1],2.5);
+      for(const side of [-1,1]) {
+        stroke(c,[{x:0,y:-37},{x:14*side,y:-51}],colors[0],2.4);
+        stroke(c,[{x:0,y:-20},{x:18*side,y:-34}],colors[1],1.8);
+      }
+    } else {
+      poly(c,[{x:-13,y:-56},{x:6,y:-59},{x:-4,y:-40},{x:12,y:-43},{x:-8,y:-12},{x:-3,y:-33},{x:-17,y:-30}],colors[1]);
+    }
+    diamond(c,0,-94,8,colors);
+    ellipse(c,0,0,101,101,colors[1],2,.13,.88);
+  }
+  c.rotate(-spin*2.4);
+  for (let i=0;i<24;i++) {
+    c.rotate(tau/24);
+    stroke(c,[{x:-4,y:-73},{x:-4,y:-82},{x:4,y:-74},{x:4,y:-82}],i%3?colors[1]:colors[0],1.7);
+  }
+  c.restore();
+}
+
+// The rear half of the ice crown is painted behind the actors.
+function nova(c:Ctx,p:Point,age:number,r:number,calm:boolean,back:boolean) {
+  if(age<0 || age>=920)return;
+  const t=age/920, open=1-(1-unit(age/290))**3, colors=palette.ice;
+  c.save();c.translate(p.x,p.y);
+  c.globalAlpha=unit((1-t)*1.7)*(calm ? .55 : .9);
+  if(back) {
+    c.save();c.scale(1,.78);
+    c.globalAlpha*=.6;glow(c,0,0,r*1.34*open,colors);
+    c.globalCompositeOperation="lighter";
+    for(let i=0;i<12;i++) {
+      c.rotate(tau/12);
+      const d=open*r;
+      stroke(c,[{x:0,y:0},{x:d*.43,y:9},{x:d*.55,y:-4},{x:d*.94,y:4}],colors[1],3);
+      ellipse(c,0,0,d,d,colors[0],4,.03,.42);
+    }
+    c.restore();
+  }
+  for(let i=0;i<30;i++) {
+    const a=i*tau/30, s=Math.sin(a),k=Math.cos(a);
+    if((s<0)!==back)continue;
+    const d=r*(.66+noise(i)*.34)*open;
+    const x=k*d,y=s*d*.76;
+    const bloom=unit((age-60-i%3*24)/140)*unit((840-age)/370);
+    if(bloom>0) {
+      crystal(c,x,y,(34+noise(i*7)*68)*bloom,15*bloom,k*2.1,colors);
+      crystal(c,x+9,y+3,44*bloom,8*bloom,k*3,colors);
+    }
+    if(!calm) diamond(c,x*1.1,y-t*(65+noise(i)*95),4*(1-t),colors);
+  }
+  c.restore();
+}
+
+function lance(c:Ctx,id:string,tip:Point,origin:Point,target:Point,age:number,echo:number,calm:boolean) {
+  const ice=id===ICE_LANCE, colors=elementColors(id);
+  const after=!ice && age>=echo;
+  const phase=after?age-echo:age;
+  const duration=after?360:ice?540:340;
+  if(phase>=duration)return;
+  const angle=Math.atan2(target.y-origin.y,target.x-origin.x);
+  const end={x:origin.x+Math.cos(angle)*MAGE_RANGE,y:origin.y+Math.sin(angle)*MAGE_RANGE-22};
+  const start={x:origin.x,y:origin.y-22};
+  const head=blend(start,end,calm?1:1-(1-unit(phase/192))**3);
+  const fade=unit((duration-phase)/(duration*.72));
+  c.save();c.lineCap="round";c.lineJoin="round";c.globalAlpha=fade;
+  if(!ice) {
+    const seed=calm?3:Math.floor(phase/55);
+    lightning(c,tip,head,seed,after?2:5);
+    if(after) {
+      lightning(c,end,start,seed+4,2);
+      for(let i=1;i<=7;i++){
+        const q=blend(start,end,i/8);
+        glow(c,q.x,q.y,23*fade,colors);
+      }
+      c.restore();return;
+    }
+  }
+  const front=blend(tip,head,unit(phase/55));
+  const length=Math.hypot(front.x-tip.x,front.y-tip.y);
+  c.translate(tip.x,tip.y);c.rotate(Math.atan2(front.y-tip.y,front.x-tip.x));
+  if(length<12) { c.restore();return; }
+  const trail=c.createLinearGradient(0,0,length||1,0);
+  trail.addColorStop(0,colors[2]+"00");trail.addColorStop(.65,colors[2]+"cb");trail.addColorStop(1,colors[0]);
+  c.fillStyle=trail;c.beginPath();c.moveTo(0,0);c.lineTo(length*.84,-16);c.lineTo(length,0);c.lineTo(length*.84,16);c.fill();
+  const h=Math.min(118,length),w=ice?21:17;
+  if(h>0){
+    const point={x:length,y:0},left={x:length-h,y:0};
+    for(const sign of [-1,1]){
+      const edge={x:length-h*.68,y:sign*w};
+      poly(c,[left,edge,point],sign===1?colors[2]:colors[1]);
+      stroke(c,[left,edge,point],colors[0],2.5);
+      poly(c,[{x:length-h*1.3,y:sign*27},{x:length-h*.65,y:sign*9},left],colors[1]);
+    }
+    stroke(c,[left,point],ice ? "#f0ffff" : "#fffba2",ice?4:7);
+    if (!ice) {
+      stroke(c,[{x:length-h*.87,y:-w*.56},point,{x:length-h*.74,y:w*.56}],"#ffe176",2.6);
+    }
+    for(let i=0;i<14;i++) {
+      const x=length*(.16+.8*noise(i*7));
+      const y=(i%2?-1:1)*(7+noise(i)*35)*unit(phase/230);
+      diamond(c,x,y,1+noise(i*13)*4,colors);
+    }
+  }
+  c.restore();
+}
+
 // As in Warrior ground strikes, the ground plane passes beneath the characters.
 export function paintMageGround(c:Ctx,id:string,origin:Point,target:Point,elapsed:number,
   impact:number,radius:number,beats:readonly number[],reduced:boolean) {
-  if(id===FIRE_BALL_I) return fireSeal(c,origin,elapsed,impact,reduced);
+  if (elementSpell(id)) {
+    elementSeal(c,id,origin,elapsed,impact,reduced);
+    if(id===FROST_NOVA) nova(c,target,elapsed-impact,radius,reduced,true);
+    return;
+  }
+  if(id===FIRE_BALL || id===FLAME_PILLAR) {
+    fireSeal(c,origin,elapsed,impact,reduced,true);
+    if(id===FLAME_PILLAR) pillarGround(c,target,elapsed,impact,radius,beats,reduced);
+    return;
+  }
   const [,key,stage]=id.split(".");
   if(!key || !Object.hasOwn(palette,key) || elapsed<0)return;
   const element=key as Element, colors=palette[element], after=elapsed-impact;
@@ -192,6 +373,12 @@ export function paintMageGround(c:Ctx,id:string,origin:Point,target:Point,elapse
 
 export function paintMageCast(c:Ctx,id:string,source:Point,origin:Point,target:Point,
   elapsed:number,impact:number,radius:number,beats:readonly number[],rank:number,reduced:boolean) {
+  if (elementSpell(id)) {
+    if (elapsed<impact || id===CHAIN_LIGHTNING) return;
+    if (id===FROST_NOVA) return nova(c,target,elapsed-impact,radius,reduced,false);
+    return lance(c,id,source,origin,target,elapsed-impact,(beats[1] ?? impact)-impact,reduced);
+  }
+  if (id===FLAME_PILLAR) return pillarFlames(c,target,elapsed,radius,beats,reduced);
   const [,key,stage]=id.split(".");
   if(!key || !Object.hasOwn(palette,key) || elapsed<0)return;
   const element=key as Element, colors=palette[element];
@@ -301,6 +488,22 @@ export function paintMageImpact(c:Ctx,id:string,p:Point,from:Point,age:number,ra
   const r=Math.max(33,Math.min(110,radius));
   c.save();
   c.globalAlpha=1-u;
+  if (elementSpell(id)) {
+    const center={x:p.x,y:p.y-22};
+    if (id===CHAIN_LIGHTNING && age<440) {
+      c.globalAlpha=unit((440-age)/230);
+      lightning(c,from,center,Math.floor(age/56),3);
+    }
+    glow(c,center.x,center.y,35*(1-u),colors);
+    for(let i=0;i<10;i++) {
+      const a=i*2.4, d=(1-(1-u)**4)*(19+noise(i)*38);
+      const x=center.x+Math.cos(a)*d,y=center.y+Math.sin(a)*d*.8-18*u;
+      if (id===ICE_LANCE || id===FROST_NOVA) crystal(c,x,y,(8+noise(i)*15)*(1-u),4,Math.cos(a)*2,colors);
+      else stroke(c,[{x,y},{x:x+Math.sin(a)*4,y:y-7},{x:x+Math.cos(a)*11,y:y-9}],colors[0],2*(1-u));
+    }
+    c.restore();
+    return;
+  }
   switch(key) {
     case "fire": {
       burst(c,p,stage==="advanced"?r*.58:r,u,colors,stage==="3"?28:17);

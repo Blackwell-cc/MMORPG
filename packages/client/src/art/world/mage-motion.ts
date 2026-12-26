@@ -1,5 +1,5 @@
 import { MAGE_BASIC, MAGE_RATE, MAGE_PERIOD_MS } from "@upclass/shared/data/mage.ts";
-import { FIRE_BALL_I, FIRE_CAST_MS, TRIAL_MAGE_DURATION } from "@upclass/shared/data/mage-541.ts";
+import { elementSpell, FIRE_BALL, FLAME_PILLAR, PILLAR_CAST_MS, FIRE_CAST_MS, TRIAL_MAGE_DURATION } from "@upclass/shared/data/mage-541.ts";
 import { skeleton } from "./codex/mage/mage.mjs";
 import { at, sizes } from "./codex/warrior-v99g/warrior-rig-v99/skeleton.mjs";
 
@@ -8,7 +8,12 @@ type Movement = {kit:Record<string,string>; moving:boolean; time:number; walked:
 
 // Spells retain their own animation clock even when basic attack speed changes.
 export function mageClock(moveId:string, speed:number) {
-  if (moveId === FIRE_BALL_I) return {rate:speed,duration:FIRE_CAST_MS/speed+TRIAL_MAGE_DURATION-FIRE_CAST_MS};
+  const spell=elementSpell(moveId);
+  if (spell) return {rate:speed*FIRE_CAST_MS/spell.cast,duration:spell.cast/speed+250};
+  if (moveId===FIRE_BALL || moveId===FLAME_PILLAR) {
+    const castMs=moveId===FLAME_PILLAR ? PILLAR_CAST_MS : FIRE_CAST_MS;
+    return {rate:speed*FIRE_CAST_MS/castMs,duration:castMs/speed+TRIAL_MAGE_DURATION-FIRE_CAST_MS};
+  }
   const basic = moveId === MAGE_BASIC.moveId;
   const rate = basic ? MAGE_RATE : 1.2;
   return { rate:rate*speed, duration:(basic ? MAGE_PERIOD_MS : 1250/rate)/speed };

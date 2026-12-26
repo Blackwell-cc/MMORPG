@@ -2061,6 +2061,8 @@ export class FieldScene extends Phaser.Scene {
       const meView=this.rangedPlayer();
       const gear: Partial<Record<string,string>>=this.activeGear();
       if (!handsAllowCast(meView ?? {},{get:slot=>gear[slot]})) return "อาวุธในมือใช้ร่ายเวทไม่ได้";
+    }
+    if (skill.move.targeting!=="self") {
       const candidates=[...this.targetCandidates()].filter(t=>t.alive && Math.hypot(t.x-me.x,t.y-me.y)<=MAGE_RANGE);
       const target=candidates.find(t=>t.id===this.rangedLock) ?? candidates.sort((a,b)=>
         Math.hypot(a.x-me.x,a.y-me.y)-Math.hypot(b.x-me.x,b.y-me.y))[0];
@@ -3123,7 +3125,7 @@ export class FieldScene extends Phaser.Scene {
     if (e.dew && !document.hidden) this.world.dewRestore?.(e.dew);
     if (e.burst && !document.hidden) this.world.fireBurst?.(e.burst);
     if (!e.burstHit) this.world.rangedImpact?.(e.actionId, e.hitIndex, e.targetId, e.mageStatus, e.brand ? { ...e.brand, finisher:!!e.burst, remaining:Math.max(0,e.brand.until-this.serverNow) } : undefined,
-      e.seed ? {...e.seed, remaining:Math.max(0,e.seed.until-this.serverNow), own:e.seed.casterId===this.link.sessionId} : undefined, e.thorns);
+      e.seed ? {...e.seed, remaining:Math.max(0,e.seed.until-this.serverNow), own:e.seed.casterId===this.link.sessionId} : undefined, e.thorns, e.pillarCenter, e.magePath);
     // A killing shot can arrive one state update before the dead target disappears.
     // Cancel the follow-up and ignore only its stale out-of-range rejection.
     if (e.killed && e.targetKind==="monster" && e.targetId===this.rangedLock && this.rangedPlayer()?.archerTrial) {

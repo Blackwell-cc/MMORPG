@@ -1,5 +1,6 @@
 import { MAGE_SKILL_BOOK, MAGE_SKILLS, type MageSkill } from "@upclass/shared/data/mage-skills.ts";
-import { trialMageAttack } from "@upclass/shared/data/mage-541.ts";
+import { elementSpell, FLAME_PILLAR, pillarPercent, trialMageAttack } from "@upclass/shared/data/mage-541.ts";
+import elementIcons from "../art/world/mage-elements.webp?url";
 import baseIcons from "../../../../previews/mage-541-bas/spell-art.png?url";
 import upgradeIcons from "../../../../previews/mage-541-bas/upgrade-icons.png?url";
 import finalIcons from "../../../../previews/mage-541-bas/tier-3-icons.png?url";
@@ -24,20 +25,31 @@ const supportCells: Readonly<Record<string,number>> = {shield:0,haste:1,power:2,
 const classOneY = [40,141,242,343,444];
 type Point = {x:number;y:number};
 
+const elementIconsById = ["mage541.ice.1","mage541.ice.2","mage541.lightning.1","mage541.lightning.2"];
+
 export function mageSkillSprite(id:string) {
   if(!MAGE_SKILL_BOOK.has(id)) return;
+  const icon=elementIconsById.indexOf(id);
+  if(icon>=0) return {src:elementIcons,columns:2,rows:2,cell:icon};
   const [,element,stage]=id.split(".");
   let cell=elements.findIndex(e=>e[0]===element);
   if (cell<0 && element!=="mana" && element!=="mastery") {
     const supportCell=supportCells[element ?? ""];
     if(supportCell === undefined) return;
-    return {src:supportIcons,cell:supportCell,rows:2};
+    return {src:supportIcons,columns:3,cell:supportCell,rows:2};
   }
   const second=stage==="2" || element==="mana" || element==="mastery";
   const third=stage==="3";
   if(stage==="advanced") cell+=5;
   if(element==="mana" || element==="mastery") cell=element==="mana" ? 5 : 6;
-  return {src:third ? finalIcons : second ? upgradeIcons : baseIcons,cell,rows:third ? 2 : 3};
+  return {src:third ? finalIcons : second ? upgradeIcons : baseIcons,cell,columns:3,rows:third ? 2 : 3};
+}
+
+export function applyMageSprite(art:HTMLElement,sprite:NonNullable<ReturnType<typeof mageSkillSprite>>) {
+  const {src,columns,rows,cell}=sprite;
+  art.style.backgroundImage="url("+src+")";
+  art.style.backgroundSize=(columns*100)+"% "+(rows*100)+"%";
+  art.style.backgroundPosition=(cell%columns*100/(columns-1))+"% "+(Math.floor(cell/columns)*100/(rows-1))+"%";
 }
 
 function paintIcon(parent:HTMLElement,skill:MageSkill) {
@@ -45,13 +57,12 @@ function paintIcon(parent:HTMLElement,skill:MageSkill) {
   if(!sprite) return;
   const art=el("span","skw-node-ico mage-art",parent);
   art.setAttribute("aria-hidden","true");
-  art.style.backgroundImage="url("+sprite.src+")";
-  art.style.backgroundSize="300% "+(sprite.rows*100)+"%";
-  art.style.backgroundPosition=(sprite.cell%3*50)+"% "+(Math.floor(sprite.cell/3)*100/(sprite.rows-1))+"%";
+  applyMageSprite(art,sprite);
 }
 
 function describe(skill:MageSkill,rank:number): string {
   if (rank<1) return "ยังไม่ได้เรียน";
+  if (skill.id===FLAME_PILLAR) return pillarPercent(rank)+"% MATK × 3";
   if (skill.id==="mage541.mana") return `มานาสูงสุด +${rank*2} · ฟื้นเพิ่ม ${(rank*.4).toFixed(1)} MP/วิ`;
   if (skill.id==="mage541.mastery") return `ความแรงเวท +${rank}%`;
   if (skill.id==="mage541.shield") return `แบ่งความเสียหาย ${15+rank*2}% ให้มานา`;
@@ -61,6 +72,7 @@ function describe(skill:MageSkill,rank:number): string {
   if (skill.id==="mage541.reveal") return "เปิดเผยมอนที่ซ่อนในระยะ";
   const spell=trialMageAttack(skill.id,rank);
   if (!spell) return "—";
+  if(elementSpell(skill.id)) return spell.move.beats.map(b=>Math.round(b.damage*10)+"%").join(" + ")+" MATK";
   const damage=spell.move.beats[0]?.damage ?? 0;
   return `${damage} พลังเวทพื้นฐาน${spell.move.beats.length>1 ? ` × ${spell.move.beats.length} ระลอก` : ""}`;
 }

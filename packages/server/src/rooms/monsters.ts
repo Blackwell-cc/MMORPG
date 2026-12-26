@@ -340,6 +340,11 @@ export class MonsterBrain {
   /** (G6.102) เวลาที่มองหาผู้เล่นครั้งถัดไป (PACK_LOOK_EVERY_MS) */
   private lookAt: number | undefined;
   private mageChillUntil = 0;
+  private lanceChillUntil = 0;
+  lanceChill(until:number) { this.lanceChillUntil=Math.max(this.lanceChillUntil,until); }
+  private frostSpeed(now:number) {
+    return now<this.mageChillUntil ? .65 : now<this.lanceChillUntil ? .7 : 1;
+  }
   mageChill(until:number) { this.mageChillUntil = Math.max(this.mageChillUntil,until); }
 
   private clearTaunt() {
@@ -505,7 +510,7 @@ export class MonsterBrain {
         }
         this.home = spot;
         this.spawnSeq += 1;
-        this.mageChillUntil = 0;
+        this.mageChillUntil = this.lanceChillUntil = 0;
         this.reset(host);
       }
       return;
@@ -611,7 +616,7 @@ export class MonsterBrain {
         // ไล่ตรงเข้าหา ทางตรงตันแล้วเลี้ยงหลบ (ไม่หาเส้นทาง)
         const run = this.def.chaseSpeed;
         const speed = this.rushing ? Math.max(run, Math.min(RUSH_SPEED_CAP, run * (this.pack?.rush ?? 1))) : run;
-        const step = Math.min(speed * this.tauntSpeed * dt * (now < this.mageChillUntil ? .65 : 1), d - stopAt);
+        const step = Math.min(speed * this.tauntSpeed * dt * this.frostSpeed(now), d - stopAt);
         const progress = this.moveToward(host, p, step, d, true);
         // (G6.82) อยู่ในระยะเริ่มท่าแล้ว = ถึงเป้าแล้ว รอคูลดาวน์อยู่: ยังขยับเข้าใกล้ได้ แต่ไม่นับว่าไล่ไม่คืบ
         // เดิมระยะหยุด (0.6 × ระยะท่า) คลาดเศษทศนิยม ก้าวที่คาดไว้ ~1e-14 px เดินได้ 0 → ครบ 1.2 วินาทีนับว่าติด เลิกไล่ เลือดเต็มกลางไฟต์
@@ -825,7 +830,7 @@ export class MonsterBrain {
         return;
       }
       this.state.facing = angleTo(this.state, this.wanderTo);
-      const step = Math.min(this.def.wanderSpeed * dt * (now < this.mageChillUntil ? .65 : 1), d);
+      const step = Math.min(this.def.wanderSpeed * dt * this.frostSpeed(now), d);
       // เลี้ยงหลบเฉพาะตอนเดินกลับบ้าน · จุดเดินเล่นสุ่มที่ไปไม่ถึงก็แค่เลิก (ประหยัดการคำนวณ)
       const progress = this.moveToward(host, this.wanderTo, step, d, this.goingHome);
       // ชนของแล้วไถลไม่ไปไหน (ติดมุม): เลิกเป้านี้ พักแล้วสุ่มใหม่ ไม่หาทางอ้อม

@@ -1,4 +1,4 @@
-// Local G5.93 animation review. This process has no persistent player database.
+// Local Mage animation review. This process has no persistent player database.
 import {createServer} from "../../packages/server/src/app.ts";
 import {createDurableServices} from "../../packages/server/src/persistence/index.ts";
 import {setPlaytest} from "../../packages/server/src/playtest.ts";
@@ -16,6 +16,10 @@ Encoder.BUFFER_SIZE=Math.max(Encoder.BUFFER_SIZE,64*1024);
 applyServerSwitches(serverSwitchesFromEnv({}));
 const services=createDurableServices(":memory:");
 setPlaytest(true);
+const review=process.env.FIRE_REVIEW;
+const compare=review==="pillar";
+const elements=process.env.ELEMENT_REVIEW==="1";
+if(elements) process.env.UPCLASS_MAGE_TEST_POINTS="1";
 const load=services.save.loadOrCreatePlayer.bind(services.save);
 services.save.loadOrCreatePlayer=async(key,name)=>{
   const player=await load(key,name);
@@ -25,15 +29,19 @@ services.save.loadOrCreatePlayer=async(key,name)=>{
   await services.save.applyKillReward({playerId,rewardId:"review-"+playerId,expGained:0,newLevel:NOVICE.changeLevel,newExp:0});
   const changed=await services.save.changeFirstClass({playerId,jobId:"mage",level:NOVICE.changeLevel});
   if(!changed.ok) throw new Error(changed.reason);
-  if(process.env.FIRE_REVIEW==="1"){
+  if(review==="1" || compare || elements){
+    const job=elements ? 10 : compare ? 4 : 1;
+    if(compare || elements) await services.save.applyKillReward({playerId,rewardId:"review-job-"+playerId,
+      expGained:0,newLevel:NOVICE.changeLevel,newExp:0,newJobLevel:job,newJobExp:0});
+    const ranks:Record<string,number>=elements ? {"mage541.ice.1":5,"mage541.ice.2":3,"mage541.lightning.1":5,"mage541.lightning.2":3} : compare ? {"mage541.fire.1":5,"mage541.fire.2":3} : {"mage541.fire.1":5};
     const learned=await services.save.commitSkills({playerId,requestId:"review-fire-"+playerId,
-      decide:cur=>decideLearn(1,cur.skillsLearned,{"mage541.fire.1":5},MAGE_SKILL_BOOK,5)});
+      decide:cur=>decideLearn(job,cur.skillsLearned,ranks,MAGE_SKILL_BOOK,elements ? 7 : 5)});
     if (!learned.repeated && !learned.decision.ok) throw new Error(learned.decision.reason);
   }
   return load(key,name);
 };
-const port=process.env.FIRE_REVIEW==="1"?2681:2678;
-if (port===2681) {
+const port=elements?2684:compare?2683:review==="1"?2681:2678;
+if (elements || compare || review==="1") {
   // Only this in-memory preview starts with a small pack within the 72-unit blast.
   const cfg=currentFieldRoomConfig(), {x,y}=cfg.playerSpawn;
   const homes=layoutSpawns(cfg.slimeCount,cfg.random,cfg.collision,SLIME_LEAF);
@@ -41,9 +49,10 @@ if (port===2681) {
   // Attacking, chasing and returning to their homes still use the real monster AI.
   SLIME_LEAF.wanderRadius=6;
   configureFieldRoom({playerSpawnJitter:0,slimeSpawns:[
-    {x:x+290,y},{x:x+334,y:y-26},{x:x+334,y:y+26},
-    ...homes.slice(3).filter(p=>Math.hypot(p.x-x,p.y-y)>360),
+    ...(elements ? [{x:x+125,y},{x:x+224,y},{x:x+322,y},{x:x+149,y:y+89},{x:x+268,y:y+102}]
+      : [{x:x+290,y},{x:x+334,y:y-26},{x:x+334,y:y+26}]),
+    ...homes.slice(elements ? 5 : 3).filter(p=>Math.hypot(p.x-x,p.y-y)>400),
   ]});
 }
 await createServer(withoutTutorial(services)).listen(port,"127.0.0.1");
-console.log(`Mage · http://127.0.0.1:5398/?mage=1&map=meadow-01&port=${port}${port===2681?"&fireReview=1":""}`);
+console.log(`Mage · http://127.0.0.1:5398/?mage=1&map=meadow-01&port=${port}${elements?"&elements=1":compare?"&fireReview=pillar":port===2681?"&fireReview=1":""}`);

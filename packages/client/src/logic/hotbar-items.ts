@@ -217,15 +217,25 @@ export class HotbarItems {
    */
   // (G5.92 เจ้าของสั่ง 25 ธ.ค. 2026) ยกเลิกการวางเอง: สกิลอาชีพเริ่มที่ 0 ผู้เล่นลงแต้มแล้วลากไอคอนลงช่อง 1–8 เอง
   syncMage(ranks: Readonly<Record<string, number>>): boolean {
-    // Only the local G5.97 preview uses this temporary shortcut. Do not save the preview layout.
+    // Only the local Mage previews use this temporary shortcut. Do not save the preview layout.
     if (import.meta.env?.DEV && typeof location !== "undefined") {
       const params = new URLSearchParams(location.search);
-      const id = "mage541.fire.1";
-      if (params.get("fireReview")==="1" && params.get("mage")==="1" && params.get("port")==="2681" &&
-          ranks[id] && !this.slots["1"] && !this.keyOfSkill(id) && !this.introduced.has(id)) {
-        this.slots["1"]={kind:"skill",id};
-        this.introduced.add(id);
-        return true;
+      const review=params.get("fireReview");
+      const single=review==="1" && params.get("port")==="2681";
+      const pillar=review==="pillar" && params.get("port")==="2683";
+      const elements=params.get("elements")==="1" && params.get("port")==="2684";
+      if (params.get("mage")==="1" && (single || pillar || elements)) {
+        let changed=false;
+        const spells=elements ? ["ice.1","ice.2","lightning.1","lightning.2"] : pillar ? ["fire.1","fire.2"] : ["fire.1"];
+        for(const [index,spell] of spells.entries()) {
+          const key=HOTBAR_KEYS[index]!;
+          const id="mage541."+spell;
+          if (!ranks[id] || this.slots[key] || this.keyOfSkill(id) || this.introduced.has(id)) continue;
+          this.slots[key]={kind:"skill",id};
+          this.introduced.add(id);
+          changed=true;
+        }
+        return changed;
       }
     }
     return false;
