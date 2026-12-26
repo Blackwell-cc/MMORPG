@@ -126,7 +126,7 @@ import { aimMark, contactMark, missMark, resetMark, type MarkAttempt, type MarkF
 import { PULSE, PULSE_MOVES, PULSE_MP, MARK, ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, ARCHER_SEED, SEED_POD, seedPercent, BURST, burstDurationMs, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, archerRangeFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
-import { trialMageAttack, trialMageCooldownId, trialMageTargets, type TrialMageAttack } from "@upclass/shared/data/mage-541.ts";
+import { FIRE_BALL_I, trialMageAttack, trialMageCooldownId, trialMageTargets, type TrialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import { playtestIdentity, airShot, canCast, canShootAir, releaseAir, releaseArrow, releaseBolt, advanceBolt, type MageFlight } from "./mage.ts";
 import { DashMotor } from "./dash.ts";
 import { streamRuleFor, MonsterBrain, layoutSpawns, moveBodyNoSink, type MonsterHost, type PendingAttack } from "./monsters.ts";
@@ -1450,6 +1450,22 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (cast.dot) {
       if (lock?.alive && !lock.shieldedFrom(p) && lock.spawnSeq === cast.targetSpawn) this.hitMonster(rt,lock,h);
       return;
+    }
+    if (h.move.moveId === FIRE_BALL_I) {
+      if (!h.mage || !lock?.alive || lock.spawnSeq !== cast.targetSpawn || lock.shieldedFrom(p)) return;
+      if (!h.mage.shot) {
+        if (!canCast(p,lock,this.cfg.sight,this.now)) return;
+        cast.origin = {x:p.x,y:p.y};
+        const shot = h.mage.shot = releaseBolt(p,lock,h.at);
+        this.sendBolt(rt,{actionId:h.actionId,actorId:rt.sessionId,targetId:lock.id,
+          x:shot.x,y:shot.y,launchedAt:h.at,fireBall:true} satisfies MageBoltEvent);
+      }
+      const result = advanceBolt(h.mage.shot,lock,this.now);
+      if (result !== "hit") {
+        if (result === "fly") { h.at=this.now; this.pendingHits.push(h); }
+        return;
+      }
+      h.at=this.now;
     }
     const focus = lock?.alive && lock.spawnSeq === cast.targetSpawn ? lock.state : cast.focus;
     const candidates = [...this.monsterBrains.values()].filter(m =>

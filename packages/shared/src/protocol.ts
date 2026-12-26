@@ -470,6 +470,8 @@ export interface MageBoltEvent {
   /** Server hit index, unique per arrow in a single volley. */
   arrowIndex?: number;
   fireArrow?: boolean;
+  /** Fire Ball I launches from the same socket as the Mage basic bolt. */
+  fireBall?: boolean;
   seedArrow?: boolean;
   thornArrow?: boolean;
   /** Frozen destination or ray at release. The existing x/y are still the bow grip. */

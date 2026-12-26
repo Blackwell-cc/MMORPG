@@ -3,6 +3,11 @@ import {createServer} from "../../packages/server/src/app.ts";
 import {createDurableServices} from "../../packages/server/src/persistence/index.ts";
 import {setPlaytest} from "../../packages/server/src/playtest.ts";
 import {NOVICE} from "../../packages/shared/src/data/novice.ts";
+import {decideLearn} from "../../packages/shared/src/rules/growth.ts";
+import {MAGE_SKILL_BOOK} from "../../packages/shared/src/data/mage-skills.ts";
+import {SLIME_LEAF} from "../../packages/shared/src/data/slime.ts";
+import {configureFieldRoom,currentFieldRoomConfig} from "../../packages/server/src/rooms/config.ts";
+import {layoutSpawns} from "../../packages/server/src/rooms/monsters.ts";
 import {withoutTutorial} from "../../packages/server/src/tutorial/tutorial-switch.ts";
 import {applyServerSwitches,serverSwitchesFromEnv} from "../../packages/server/src/server-switches.ts";
 import {Encoder} from "@colyseus/schema";
@@ -20,7 +25,25 @@ services.save.loadOrCreatePlayer=async(key,name)=>{
   await services.save.applyKillReward({playerId,rewardId:"review-"+playerId,expGained:0,newLevel:NOVICE.changeLevel,newExp:0});
   const changed=await services.save.changeFirstClass({playerId,jobId:"mage",level:NOVICE.changeLevel});
   if(!changed.ok) throw new Error(changed.reason);
+  if(process.env.FIRE_REVIEW==="1"){
+    const learned=await services.save.commitSkills({playerId,requestId:"review-fire-"+playerId,
+      decide:cur=>decideLearn(1,cur.skillsLearned,{"mage541.fire.1":5},MAGE_SKILL_BOOK,5)});
+    if (!learned.repeated && !learned.decision.ok) throw new Error(learned.decision.reason);
+  }
   return load(key,name);
 };
-await createServer(withoutTutorial(services)).listen(2678,"127.0.0.1");
-console.log("Mage G5.93 · http://127.0.0.1:5398/?mage=1&map=meadow-01&port=2678");
+const port=process.env.FIRE_REVIEW==="1"?2681:2678;
+if (port===2681) {
+  // Only this in-memory preview starts with a small pack within the 72-unit blast.
+  const cfg=currentFieldRoomConfig(), {x,y}=cfg.playerSpawn;
+  const homes=layoutSpawns(cfg.slimeCount,cfg.random,cfg.collision,SLIME_LEAF);
+  // Local process only: keep idle slimes close while the browser loads the field.
+  // Attacking, chasing and returning to their homes still use the real monster AI.
+  SLIME_LEAF.wanderRadius=6;
+  configureFieldRoom({playerSpawnJitter:0,slimeSpawns:[
+    {x:x+290,y},{x:x+334,y:y-26},{x:x+334,y:y+26},
+    ...homes.slice(3).filter(p=>Math.hypot(p.x-x,p.y-y)>360),
+  ]});
+}
+await createServer(withoutTutorial(services)).listen(port,"127.0.0.1");
+console.log(`Mage · http://127.0.0.1:5398/?mage=1&map=meadow-01&port=${port}${port===2681?"&fireReview=1":""}`);

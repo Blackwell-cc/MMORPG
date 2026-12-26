@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
-import {C2S,S2C,FIRST_MAP,type LearnSkillsResult} from "@upclass/shared";
+import {C2S,S2C,FIRST_MAP,type MageBoltEvent,type LearnSkillsResult} from "@upclass/shared";
 import {emptyCollisionWorld} from "@upclass/shared/rules/collision.ts";
 import {MAGE_SKILLS} from "@upclass/shared/data/mage-skills.ts";
 import {trialMageAttack,trialMageTargets} from "@upclass/shared/data/mage-541.ts";
@@ -23,6 +23,18 @@ test("trial catalog covers all attack stages and applies line and chain geometry
   assert.deepEqual(trialMageTargets(trialMageAttack("mage541.lightning.1")!,source,focus,candidates),[focus,second,third]);
 });
 
+test("Fire Ball I checks the live pack at impact, upgrades burn at 5 and leaves II unchanged",()=>{
+  const first=trialMageAttack("mage541.fire.1",1)!;
+  assert.equal(first.mp,13);
+  assert.equal(first.move.cooldownMs,2000);
+  assert.equal(first.move.beats[0]!.atMs,800);
+  assert.equal(first.status,undefined);
+  assert.equal(trialMageAttack("mage541.fire.1",5)!.status,"burn");
+  assert.equal(trialMageAttack("mage541.fire.2",1)!.move.beats[0]!.atMs,500);
+  const pack=[0,40,61,72,73].map(x=>({x,y:0}));
+  assert.deepEqual(trialMageTargets(first,{x:-230,y:0},pack[0]!,pack),pack.slice(0,4));
+});
+
 test("Mage learns from its own book and casts through the regular FieldRoom",async()=>{
   const services=createDurableServices(":memory:");
   const server=await bootFreePort(createServer(services));
@@ -37,6 +49,8 @@ test("Mage learns from its own book and casts through the regular FieldRoom",asy
     await services.save.applyKillReward({rewardId:"mage-job",playerId:progress.playerId,expGained:0,newLevel:1,newExp:0,newJobLevel:10,newJobExp:0});
     const sdk=await server.sdk.joinById(room.roomId,{playerKey,name:"Test",mageTrial:true});
     const mage=watch(sdk);
+    const bolts:MageBoltEvent[]=[];
+    sdk.onMessage(S2C.mageBolt,(event:MageBoltEvent)=>bolts.push(event));
     const learns:LearnSkillsResult[]=[];
     sdk.onMessage(S2C.learnSkillsResult,(event:LearnSkillsResult)=>learns.push(event));
     await (sdk as any).waitForInitialState();
@@ -52,9 +66,18 @@ test("Mage learns from its own book and casts through the regular FieldRoom",asy
     await until(()=>learns.some(e=>e.ok));
     assert.equal(learns.at(-1)?.growth?.skillRanks?.["mage541.fire.1"],5);
     await cast("mage541.fire.1","slime-1");
-    room.advance(650);
+    room.advance(750);
+    assert.equal(bolts.length,0);
+    room.advance(50);
+    await until(()=>bolts.length===1);
+    const shot=bolts[0]!;
+    assert.equal(shot.fireBall,true);
+    assert.equal(mage.hits.length,0);
+    room.advance(250);
     await until(()=>mage.hits.length>=2);
     const fire=mage.actions.find(a=>a.moveId==="mage541.fire.1")!;
+    assert.equal(shot.launchedAt-fire.startedAt,800);
+    assert.equal(shot.actionId,fire.actionId);
     assert.deepEqual(mage.hits.filter(h=>h.actionId===fire.actionId && h.damage>0).map(h=>h.targetId).sort(),["slime-1","slime-2"]);
     room.advance(650);
     // (21 ธ.ค. ปรับสมดุล) สกิลแรงขึ้นจนฆ่าสไลม์สองตัวแรกในครั้งเดียว: ลองซ้ำกับตัวที่สามที่อยู่นอกวงระเบิด
