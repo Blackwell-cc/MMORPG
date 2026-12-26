@@ -56,7 +56,9 @@ import { MENU_KEYS } from "../../logic/menu-shortcuts.ts";
 import { noticeFamily } from "../../logic/notice-family.ts";
 import { HudBadges } from "../../ui/hud-badges.ts";
 import { pointBadges } from "../../logic/hud-points.ts";
-import { mageSkillSprite } from "../../scenes/mage-541-picker.ts";
+import { MAGE_BUFFS, MAGE_BUFF_DURATION, mageBonus } from "@upclass/shared/data/mage-541.ts";
+import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
+import { applyMageSprite, mageSkillSprite } from "../../scenes/mage-541-picker.ts";
 import { SkillWindow } from "../../ui/skill-window.ts";
 import { D2Shop } from "../../ui/shop-d2.ts";
 import { bindHover, itemTip } from "../../ui/item-hover.ts";
@@ -467,6 +469,7 @@ export class ArtHud implements HudView {
   private archerRanks:Record<string,number> = {};
   /** (G5.86) ระดับสกิลของผัง Novice (ว่างเมื่อไม่ใช่มือใหม่) · ใช้ในป้ายตอนชี้ช่อง */
   private noviceRanks:Record<string,number> = {};
+  private readonly mageStatuses:HTMLElement[];
   private readonly wingStatus: HTMLElement;
   private readonly rootsStatus: HTMLElement;
   private readonly burstStatus: HTMLElement;
@@ -499,9 +502,9 @@ export class ArtHud implements HudView {
         this.mageSkillAtlases.set(sprite.src,atlas);
       }
       if(atlas.complete && atlas.naturalWidth) {
-        const w=atlas.naturalWidth/3, h=atlas.naturalHeight/sprite.rows;
+        const w=atlas.naturalWidth/sprite.columns, h=atlas.naturalHeight/sprite.rows;
         const source=atlas;
-        P.clip(x+2,y+2,64,64,11,()=>c.drawImage(source,sprite.cell%3*w,Math.floor(sprite.cell/3)*h,w,h,x+2,y+2,64,64));
+        P.clip(x+2,y+2,64,64,11,()=>c.drawImage(source,sprite.cell%sprite.columns*w,Math.floor(sprite.cell/sprite.columns)*h,w,h,x+2,y+2,64,64));
         return;
       }
     }
@@ -568,7 +571,7 @@ export class ArtHud implements HudView {
     el("span","ahud-guard-tip",this.guardStatus).setAttribute("role","tooltip");
     keepClickFromGame(this.guardStatus);
     // Only active effects live above the normal eight slots.
-    const buffIcon = (id:"wing"|"burst"|"roots", offset:number) => {
+    const buffIcon = (id:"wing"|"burst"|"roots"|typeof MAGE_BUFFS[number], offset:number) => {
       const status=el("div","ahud-buff",this.hotbar.el);
       status.hidden=true;
       status.tabIndex=0;
@@ -577,11 +580,14 @@ export class ArtHud implements HudView {
       status.style.left=(1118 + offset - V34.hotbar.anchor.x) + "px";
       status.style.top=(V34.hotbar.buffs.y - V34.hotbar.anchor.y) + "px";
       keepClickFromGame(status);
-      setArcherIcon(el("span","as-art",status),id);
+      const art=el("span","as-art",status);
+      if(id==="wing"||id==="burst"||id==="roots") setArcherIcon(art,id);
+      else applyMageSprite(art,mageSkillSprite(id)!);
       el("b","",status);
       el("span","ahud-buff-tip",status).setAttribute("role","tooltip");
       return status;
     };
+    this.mageStatuses=MAGE_BUFFS.map((id,i)=>buffIcon(id,i*66));
     this.wingStatus=buffIcon(WING.codexId,0);
     this.burstStatus=buffIcon(BURST.codexId,66);
     this.rootsStatus=buffIcon(ROOTS.codexId,132);
@@ -775,6 +781,19 @@ export class ArtHud implements HudView {
     this.guardStatus.querySelector("span")!.textContent=tip;
   }
 
+  setMageBuffs(ranks:Readonly<Record<string,number>>|undefined,left:(id:string)=>number) {
+    let offset=0;
+    MAGE_BUFFS.forEach((id,i)=>{
+      const rank=ranks?.[id]??0, ms=rank ? left(id) : 0;
+      const icon=this.mageStatuses[i]!;
+      if(icon.hidden && (!rank || !ms))return;
+      const value=mageBonus(id,rank);
+      const bonus=i===0?"ลดคูลดาวน์ "+value+"%":i===1?"ลดเวลาร่าย "+value+"%":"ฟื้นฟูมานา +"+value+" MP/วิ";
+      this.buffStatus(icon,MAGE_SKILL_BOOK.get(id)!.name,rank,ms<=MAGE_BUFF_DURATION?ms:0,MAGE_BUFF_DURATION,bonus);
+      if(!icon.hidden) icon.style.left=(1118+66*offset++-V34.hotbar.anchor.x)+"px";
+    });
+  }
+
   setWingStatus(rank:number, activeMs:number) {
     this.buffStatus(this.wingStatus, WING.name, rank, activeMs, WING_TIME.durationMs,
       "ระยะยิงและความเร็วเดิน +" + wingPercent(rank) + "%");
@@ -951,7 +970,7 @@ export class ArtHud implements HudView {
   setCombatAvailable(available: boolean): void {
     if (available === this.combat) return;
     this.combat = available;
-    for(const status of [this.wingStatus,this.burstStatus,this.rootsStatus]) {
+    for(const status of [this.wingStatus,this.burstStatus,this.rootsStatus,...this.mageStatuses]) {
       if(!available) status.hidden=true;
       delete status.dataset.timer;
     }

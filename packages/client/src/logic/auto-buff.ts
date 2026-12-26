@@ -1,3 +1,4 @@
+import { MAGE_BUFF_DURATION, MAGE_BUFFS } from "@upclass/shared/data/mage-541.ts";
 // (G12.23 แชมป์ ทีม G 26 ธ.ค. 2026) เจ้าของสั่ง: สกิลบัฟเลือกใส่ช่อง AUTO ได้
 // กติกาว่า AUTO ร่ายบัฟเมื่อไร (ไม่มีหน้าเว็บ ทดสอบด้วย node ได้) · เซิร์ฟเวอร์ตัดสินผล มานา และคูลดาวน์เหมือนกดเอง
 // ร่ายเมื่อ: เรียนแล้ว อยู่บนแถบลัดและติ๊กไว้ · บัฟหมดหรือใกล้หมด · คูลดาวน์หมด · มานาพอ · กำลังสู้ (ไม่เปลืองมานาตอนเดิน)
@@ -14,7 +15,7 @@ export const BUFF_FIGHT = 700;
 /** ส่งขอร่ายแล้ว ไม่ขอซ้ำจนกว่าจะเกินเท่านี้ (รอเซิร์ฟเวอร์ตอบ) */
 export const BUFF_ASK_MS = 1500;
 /** เวลาบัฟที่ห้องไม่ได้ส่งมาในสถานะ (FieldRoom: resolveMage541 และธงชัยนักรบ) · auto-buff.test.ts ตรวจว่าตรงกับเซิร์ฟเวอร์ */
-export const MAGE_BUFF_MS: Readonly<Record<string, number>> = { "mage541.shield": 8000, "mage541.haste": 10_000, "mage541.power": 10_000 };
+export const MAGE_BUFF_MS: Readonly<Record<string,number>>=Object.fromEntries(MAGE_BUFFS.map(id=>[id,MAGE_BUFF_DURATION]));
 export const VALOR_BUFF_MS = 10_000;
 const VALOR = "warrior.valor";
 

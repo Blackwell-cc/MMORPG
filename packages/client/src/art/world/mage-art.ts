@@ -4,7 +4,8 @@ import type { ActionEvent, MageBoltEvent } from "@upclass/shared";
 import { eventRate } from "@upclass/shared/rules/attack-speed.ts";
 import { MAGE_BASIC, MAGE_SPEED, AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
 import { firePhase, mageClock, magePose } from "./mage-motion.ts";
-import { FIRE_BALL, FLAME_PILLAR, FIRE_CAST_MS } from "@upclass/shared/data/mage-541.ts";
+import { elementCharge } from "./mage-battle-fx.ts";
+import { isEarthCast, elementSpell, FIRE_BALL, FLAME_PILLAR, FIRE_CAST_MS } from "@upclass/shared/data/mage-541.ts";
 import { fireCharge, fireFlight, firePages } from "./mage-fire.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import type { WarriorView } from "./warrior.ts";
@@ -54,7 +55,7 @@ interface Body {
   prev?: Point;
   walked: number;
   /** (G4.28) rate: ตีไว (ActionEvent.rate) หรือร่ายเวทไวของเวท 541 · เวลาในท่า = เวลาจริง × rate */
-  cast?: { start: number; rate: number; duration:number; target?: string; id: string; air?: number; fire:boolean; pillar:boolean; launched?:boolean };
+  cast?: { start: number; rate: number; duration:number; target?: string; id: string; air?: number; fire:boolean; pillar:boolean; element?:string; launched?:boolean };
   tip?: Point;
 }
 type Shot = MageBoltEvent & { d: number; angle: number; last: number };
@@ -145,7 +146,7 @@ export class MageArt {
 
   cast(e: ActionEvent, start: number, rate = eventRate(e)) {
     const body = this.bodies.get(e.actorId);
-    if (body) { delete body.tip; body.cast = { start, ...mageClock(e.moveId,rate), target: e.targetId, id: e.actionId, fire:e.moveId===FIRE_BALL || e.moveId===FLAME_PILLAR, pillar:e.moveId===FLAME_PILLAR, ...(e.targetId || e.angle === undefined || e.moveId !== MAGE_BASIC.moveId ? {} : { air: e.angle }) }; }
+    if (body) { delete body.tip; body.cast = { start, ...mageClock(e.moveId,rate), target: e.targetId, id: e.actionId, element:isEarthCast(e.moveId) || elementSpell(e.moveId) || e.moveId.endsWith(".advanced") ? e.moveId : undefined, fire:e.moveId===FIRE_BALL || e.moveId===FLAME_PILLAR, pillar:e.moveId===FLAME_PILLAR, ...(e.targetId || e.angle === undefined || e.moveId !== MAGE_BASIC.moveId ? {} : { air: e.angle }) }; }
   }
 
   spellTip(actorId:string,actionId:string): Point | undefined {
@@ -188,7 +189,7 @@ export class MageArt {
     }
     body.prev = { x:p.wx, y:p.wy };
     const elapsed = body.cast ? Math.max(0,(now-body.cast.start)*1000) : 0;
-    const ms = body.cast?.fire ? firePhase(elapsed,body.cast.rate) : elapsed*(body.cast?.rate ?? 1);
+    const ms = body.cast?.fire || body.cast?.element ? firePhase(elapsed,body.cast.rate) : elapsed*(body.cast?.rate ?? 1);
 
     // The art surface is in demo units. Positions in messages stay in world pixels.
     ctx.save();
@@ -241,14 +242,15 @@ export class MageArt {
     if (body.cast && r.crystal) {
       r.crystal = socket(r);
       ctx.scale(side*scale/UNIT,scale/UNIT);
-      if (body.cast.fire) {
+      if (body.cast.fire || body.cast.element) {
         const u=elapsed*body.cast.rate/FIRE_CAST_MS;
         const cover=(r.left as typeof r.left & {cover?:Point & {a:number}}).cover;
         if(outfit03?.book && cover) firePages(ctx,cover,u);
         const head=socket(r);
         ctx.translate(head.x,head.y);
         ctx.scale(1/scale,1/scale);
-        if(!body.cast.launched) fireCharge(ctx,{x:0,y:0},u,calm,!body.cast.pillar);
+        if(body.cast.element) elementCharge(ctx,body.cast.element,u,calm);
+        else if(!body.cast.launched) fireCharge(ctx,{x:0,y:0},u,calm,!body.cast.pillar);
       } else charge(ctx,r,ms,calm);
       castTip();
     }

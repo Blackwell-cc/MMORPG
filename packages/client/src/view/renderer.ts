@@ -236,7 +236,7 @@ export interface WorldRenderer {
   dewRestore?(event:NonNullable<import("@upclass/shared").HitEvent["dew"]>): void;
   trackMark?(targetId:string | undefined, count:number):void;
   confirmMark?(targetId:string, event:NonNullable<import("@upclass/shared").HitEvent["huntMark"]>):void;
-  rangedImpact?(actionId: string, hitIndex?: number, targetId?: string, status?: import("@upclass/shared").HitEvent["mageStatus"], brand?: {x:number;y:number;remaining:number;casterId:string;finisher?:boolean}, seed?: {x:number;y:number;remaining:number;own:boolean}, thorns?:import("@upclass/shared").HitEvent["thorns"], pillarCenter?:{x:number;y:number}): void;
+  rangedImpact?(actionId: string, hitIndex?: number, targetId?: string, status?: import("@upclass/shared").HitEvent["mageStatus"], brand?: {x:number;y:number;remaining:number;casterId:string;finisher?:boolean}, seed?: {x:number;y:number;remaining:number;own:boolean}, thorns?:import("@upclass/shared").HitEvent["thorns"], pillarCenter?:{x:number;y:number}, magePath?:import("@upclass/shared").HitEvent["magePath"]): void;
   cancelRanged?(id: string): void;
   createGround(width: number, height: number): void;
   /** (G10.50) กรอบธงบนจอ (ธงจบบทสอน) ระหว่างแสดง: ป้ายเมืองและป้ายประตูที่แตะกรอบไม่วาด */
@@ -632,6 +632,7 @@ export interface HudView {
   onArcherSkill?(handler: (skillId:string) => void): void;
   /** (G2.14) คลิกช่องแถบลัด 1–8 (key = "1"…"8") หรือกล่อง Shift (key = "dash") = ทางเดียวกับกดปุ่ม */
   onSlotPress?(handler: (key: string) => void): void;
+  setMageBuffs?(ranks:Readonly<Record<string,number>>|undefined,left:(id:string)=>number): void;
   setRootsStatus?(rank:number, activeMs:number, shield:number): void;
   setBurstStatus?(rank:number, activeMs:number): void;
   setWingStatus?(rank:number, activeMs:number): void;

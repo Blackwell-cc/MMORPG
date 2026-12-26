@@ -75,7 +75,7 @@ test("after a reload the Archer bar comes back as the player left it", () => {
 
 // ---------- Mage ที่เปลี่ยนอาชีพ · (G5.92 เจ้าของสั่ง 25 ธ.ค.) ยกเลิกการลงแถบเองของ G5.79: ผู้เล่นลากเอง ----------
 const MAGE_KEY = `${HOTBAR_LAYOUT_KEY}.job.mage.main`;
-const ICE = "mage541.ice.1", MANA = "mage541.mana";
+const ICE = "mage541.ice.1", PASSIVE = "mage541.ice.passive";
 const learned = (...ids: string[]) => ({ ...MAGE_START, ...Object.fromEntries(ids.map((id) => [id, 1])) });
 function newMage(seed: Record<string, string> = { [HOTBAR_LAYOUT_KEY]: NOVICE_BAR }) {
   const store = memory(seed);
@@ -102,7 +102,7 @@ test("G5.92 a class-changed Mage drops the Warrior skill, keeps the potions and 
   assert.equal(Object.keys(h.entries()).length, 2, "syncArcher ไม่ทำอะไรกับ Mage");
   assert.equal(h.placeSkill("1", FIRE, MAGE_START), false, "ยังไม่เรียน วางไม่ได้");
   assert.equal(h.placeSkill("1", FIRE, learned(FIRE)), true);
-  assert.equal(h.placeSkill("2", MANA, learned(FIRE, MANA)), false, "สกิลติดตัวไม่ลงแถบ");
+  assert.equal(h.placeSkill("2", PASSIVE, learned(FIRE, PASSIVE)), false, "สกิลติดตัวไม่ลงแถบ");
   assert.equal(store.data.get(HOTBAR_LAYOUT_KEY), NOVICE_BAR, "แถบ Warrior/Novice เดิมในเครื่องไม่ถูกเขียนทับ");
   const again = new HotbarItems(store, ENTRY);
   again.setJob("mage");

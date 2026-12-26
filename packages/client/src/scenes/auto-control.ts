@@ -176,6 +176,10 @@ export class AutoControl {
     this.buffRoom();
     this.buffs.acted(e, this.host.read().ranks?.[e.moveId]);
   }
+  mageBuffLeft(id:string,serverNow:number) {
+    this.buffRoom();
+    return this.buffs.left(id,{hp:1,maxHp:1},serverNow);
+  }
   private buffRoom() {
     const session = this.host.sessionId?.();
     if (session !== this.buffSession) this.buffs.clear();

@@ -127,12 +127,12 @@ test("(G2.12) AUTO save v6: Novice ล่าด้วยฟันฉับ · �
 
 test("Mage hunts with the attack spells on the bar, never the buffs or passives",()=>{
   const c=autoChoice(null);
-  const bar={"1":{kind:"skill",id:"mage541.fire.1"},"2":{kind:"skill",id:"mage541.shield"},"3":{kind:"skill",id:"mage541.ice.1"},"4":{kind:"skill",id:"mage541.mana"}} as const;
+  const bar={"1":{kind:"skill",id:"mage541.fire.1"},"2":{kind:"skill",id:"mage541.cooldown"},"3":{kind:"skill",id:"mage541.ice.1"},"4":{kind:"skill",id:"mage541.mana"}} as const;
   // (G5.92) fire I starts at 0 like the rest; the shield buff and mana passive are never hunting skills
   assert.deepEqual(huntingSkills(c,bar,{}),[]);
   assert.deepEqual(huntingSkills(c,bar,{"mage541.fire.1":1}),["mage541.fire.1"]);
-  assert.deepEqual(huntingSkills(c,bar,{"mage541.fire.1":1,"mage541.ice.1":3,"mage541.shield":5,"mage541.mana":5}),["mage541.fire.1","mage541.ice.1"]);
-  assert.equal(isHuntSkill("mage541.shield"),false);
+  assert.deepEqual(huntingSkills(c,bar,{"mage541.fire.1":1,"mage541.ice.1":3,"mage541.cooldown":5,"mage541.mana":5}),["mage541.fire.1","mage541.ice.1"]);
+  assert.equal(isHuntSkill("mage541.cooldown"),false);
   assert.equal(isHuntSkill("mage541.slow"),false);
   assert.equal(isHuntSkill("mage541.fire.advanced"),true);
   assert.equal(canHunt({...c,basic:false},["mage541.fire.1"]),undefined);
@@ -157,14 +157,14 @@ test("ranged classes cast a ready skill in basic-shot range, and walk closer whe
 
 test("G12.13 every Mage attack line and tier hunts once learned; unlearned ones and support spells never do",()=>{
   const c=autoChoice(null);
-  const attacks=["fire","ice","lightning","earth","spirit"].flatMap(e=>[`mage541.${e}.1`,`mage541.${e}.2`,`mage541.${e}.3`,...(e==="spirit"?[]:[`mage541.${e}.advanced`])]);
+  const attacks=["fire","ice","lightning","earth"].flatMap(e=>["1","2","advanced"].map(t=>"mage541."+e+"."+t));
   for (const id of attacks) assert.equal(isHuntSkill(id),true,id);
-  for (const id of ["mage541.shield","mage541.haste","mage541.power","mage541.slow","mage541.reveal","mage541.mana","mage541.mastery"]) assert.equal(isHuntSkill(id),false,id);
-  const bar={"1":{kind:"skill",id:"mage541.ice.2"},"2":{kind:"skill",id:"mage541.lightning.3"},"3":{kind:"skill",id:"mage541.earth.advanced"},
-    "4":{kind:"skill",id:"mage541.spirit.1"},"5":{kind:"skill",id:"mage541.haste"},"6":{kind:"skill",id:"mage541.fire.advanced"}} as const;
+  for (const id of ["mage541.cooldown","mage541.haste","mage541.fire.passive","mage541.slow","mage541.reveal","mage541.mana","mage541.mastery"]) assert.equal(isHuntSkill(id),false,id);
+  const bar={"1":{kind:"skill",id:"mage541.ice.2"},"2":{kind:"skill",id:"mage541.lightning.2"},"3":{kind:"skill",id:"mage541.earth.advanced"},
+    "4":{kind:"skill",id:"mage541.earth.1"},"5":{kind:"skill",id:"mage541.haste"},"6":{kind:"skill",id:"mage541.fire.advanced"}} as const;
   // what the server sends: every Mage skill with its rank, 0 = not learned
-  const ranks={"mage541.ice.2":1,"mage541.lightning.3":1,"mage541.earth.advanced":3,"mage541.spirit.1":0,"mage541.haste":4,"mage541.fire.advanced":0};
-  assert.deepEqual(huntingSkills(c,bar,ranks),["mage541.ice.2","mage541.lightning.3","mage541.earth.advanced"]);
+  const ranks={"mage541.ice.2":1,"mage541.lightning.2":1,"mage541.earth.advanced":3,"mage541.earth.1":0,"mage541.haste":4,"mage541.fire.advanced":0};
+  assert.deepEqual(huntingSkills(c,bar,ranks),["mage541.ice.2","mage541.lightning.2","mage541.earth.advanced"]);
 });
 
 test("G12.13 Archer: Pierce hunts only once learned; buffs and passives on the bar never do",()=>{

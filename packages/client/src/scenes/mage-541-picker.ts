@@ -1,9 +1,6 @@
-import { MAGE_SKILL_BOOK, MAGE_SKILLS, type MageSkill } from "@upclass/shared/data/mage-skills.ts";
-import { FLAME_PILLAR, pillarPercent, trialMageAttack } from "@upclass/shared/data/mage-541.ts";
-import baseIcons from "../../../../previews/mage-541-bas/spell-art.png?url";
-import upgradeIcons from "../../../../previews/mage-541-bas/upgrade-icons.png?url";
-import finalIcons from "../../../../previews/mage-541-bas/tier-3-icons.png?url";
-import supportIcons from "../../../../previews/mage-541-bas/support-icons.png?url";
+import { MAGE_GATE, MAGE_SKILL_BOOK, MAGE_SKILLS, type MageSkill } from "@upclass/shared/data/mage-skills.ts";
+import { mageBonus, trialMageAttack } from "@upclass/shared/data/mage-541.ts";
+import atlas from "../art/world/mage-class1.webp?url";
 import { d2Fit } from "../art/ui/v86-art.ts";
 import { createSkillFrame, createSkillNode, drawSkillLink } from "../ui/skill-frame.ts";
 import { ensureStyle } from "../ui/skill-window.ts";
@@ -17,27 +14,20 @@ import "./mage-skill-board.css";
 const elements = [
   ["fire","ไฟ","#ae4920","♨"], ["ice","น้ำแข็ง","#196a97","❄"],
   ["lightning","สายฟ้า","#5c55a5","ϟ"], ["earth","ดิน","#8d5a2e","◆"],
-  ["spirit","วิญญาณ","#8d4c9c","✦"],
 ] as const;
 const kindLabels = {active:"กดใช้",buff:"บัฟ",passive:"ติดตัว"};
-const supportCells: Readonly<Record<string,number>> = {shield:0,haste:1,power:2,slow:3,reveal:4};
-const classOneY = [40,141,242,343,444];
 type Point = {x:number;y:number};
 
 export function mageSkillSprite(id:string) {
-  if(!MAGE_SKILL_BOOK.has(id)) return;
-  const [,element,stage]=id.split(".");
-  let cell=elements.findIndex(e=>e[0]===element);
-  if (cell<0 && element!=="mana" && element!=="mastery") {
-    const supportCell=supportCells[element ?? ""];
-    if(supportCell === undefined) return;
-    return {src:supportIcons,cell:supportCell,rows:2};
-  }
-  const second=stage==="2" || element==="mana" || element==="mastery";
-  const third=stage==="3";
-  if(stage==="advanced") cell+=5;
-  if(element==="mana" || element==="mastery") cell=element==="mana" ? 5 : 6;
-  return {src:third ? finalIcons : second ? upgradeIcons : baseIcons,cell,rows:third ? 2 : 3};
+  const s=MAGE_SKILL_BOOK.get(id);
+  if(s) return {src:atlas,columns:4,rows:5,cell:s.cell};
+}
+
+export function applyMageSprite(art:HTMLElement,sprite:NonNullable<ReturnType<typeof mageSkillSprite>>) {
+  const {src,columns,rows,cell}=sprite;
+  art.style.backgroundImage="url("+src+")";
+  art.style.backgroundSize=(columns*100)+"% "+(rows*100)+"%";
+  art.style.backgroundPosition=(cell%columns*100/(columns-1))+"% "+(Math.floor(cell/columns)*100/(rows-1))+"%";
 }
 
 function paintIcon(parent:HTMLElement,skill:MageSkill) {
@@ -45,25 +35,19 @@ function paintIcon(parent:HTMLElement,skill:MageSkill) {
   if(!sprite) return;
   const art=el("span","skw-node-ico mage-art",parent);
   art.setAttribute("aria-hidden","true");
-  art.style.backgroundImage="url("+sprite.src+")";
-  art.style.backgroundSize="300% "+(sprite.rows*100)+"%";
-  art.style.backgroundPosition=(sprite.cell%3*50)+"% "+(Math.floor(sprite.cell/3)*100/(sprite.rows-1))+"%";
+  applyMageSprite(art,sprite);
 }
 
 function describe(skill:MageSkill,rank:number): string {
   if (rank<1) return "ยังไม่ได้เรียน";
-  if (skill.id===FLAME_PILLAR) return pillarPercent(rank)+"% MATK × 3";
-  if (skill.id==="mage541.mana") return `มานาสูงสุด +${rank*2} · ฟื้นเพิ่ม ${(rank*.4).toFixed(1)} MP/วิ`;
-  if (skill.id==="mage541.mastery") return `ความแรงเวท +${rank}%`;
-  if (skill.id==="mage541.shield") return `แบ่งความเสียหาย ${15+rank*2}% ให้มานา`;
-  if (skill.id==="mage541.haste") return `ลดเวลาร่ายและคูลดาวน์ ${5+rank*2}%`;
-  if (skill.id==="mage541.power") return `ความแรงเวท +${rank*2}% ชั่วคราว`;
-  if (skill.id==="mage541.slow") return "ลดความเร็วศัตรูเป็นระลอก";
-  if (skill.id==="mage541.reveal") return "เปิดเผยมอนที่ซ่อนในระยะ";
-  const spell=trialMageAttack(skill.id,rank);
-  if (!spell) return "—";
-  const damage=spell.move.beats[0]?.damage ?? 0;
-  return `${damage} พลังเวทพื้นฐาน${spell.move.beats.length>1 ? ` × ${spell.move.beats.length} ระลอก` : ""}`;
+  const value=mageBonus(skill.id,rank);
+  if(skill.kind==="passive") return "ความเสียหาย +"+value+"%";
+  if(skill.kind==="buff") return skill.id==="mage541.mana" ? "+"+value+" MP/วิ" :
+    (skill.id==="mage541.haste"?"เวลาร่าย":"คูลดาวน์")+" −"+value+"%";
+  const spell=trialMageAttack(skill.id,rank)!;
+  const powers=spell.move.beats.map(b=>Math.round(b.damage*10)+"%");
+  if(powers.length>1 && powers.every(p=>p===powers[0])) return powers[0]+" × "+powers.length+" MATK";
+  return powers.join(" + ")+" MATK";
 }
 
 export function mage541Picker(options:{
@@ -88,11 +72,11 @@ export function mage541Picker(options:{
   const stage=el("div","d2-stage",panel);
   const ui=createSkillFrame(stage,"ผังสกิลเมจ","Mage · คลาส 1",options.close);
   ui.frame.classList.add("mage-skill-frame");
-  const classOne=el("button","skw-nav d2-abs",ui.head);
-  classOne.type="button";
-  classOne.textContent="คลาส 1";
-  place(classOne,438,12,100,40);
-  ui.career.textContent="คลาส 2";
+  ui.career.hidden=true;
+  ui.dt.cast.parentElement!.querySelector(".skw-info-label")!.textContent="เวลาร่าย";
+  ui.legend.hidden=true;
+  place(ui.points.parentElement!,984,12,210,40);
+  place(ui.summary,763,12,204,40);
   const nodes=el("div","mage-nodes",ui.board);
   const cast=el("button","skw-nav d2-abs mage-cast",ui.dt.status.parentElement!);
   cast.type="button";
@@ -108,13 +92,15 @@ export function mage541Picker(options:{
 
   let ranks=options.ranks, points=options.points, needsTicket=options.needsTicket, plan:Record<string,number>={};
   let selected=MAGE_SKILL_BOOK.get(options.selected) ?? MAGE_SKILLS[0]!;
-  let page=selected.page, pending=false;
+  let pending=false;
   let status="";
   const base=(s:MageSkill)=>ranks[s.id] ?? s.startRank;
   const level=(s:MageSkill)=>plan[s.id] ?? base(s);
   const spent=()=>Object.entries(plan).reduce((n,[id,rank])=>n+rank-base(MAGE_SKILL_BOOK.get(id)!),0);
   const parent=(s:MageSkill)=>s.needs ? MAGE_SKILL_BOOK.get(s.needs.skillId) : undefined;
+  const total=(s:MageSkill)=>s.pointGate?.ids.reduce((n,k)=>n+level(MAGE_SKILL_BOOK.get(k)!),0)??0;
   const unlocked=(s:MageSkill)=> {
+    if(s.pointGate) return total(s)>=s.pointGate.points;
     const need=parent(s);
     return !need || level(need)>=(s.needs?.rank ?? 0);
   };
@@ -125,68 +111,68 @@ export function mage541Picker(options:{
     render();
     if(focus) nodes.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
   }
-  function switchPage(next:1|2){
-    page=next;
-    choose(MAGE_SKILLS.find(s=>s.page===next)!);
-  }
-  function heading(text:string,tone:string,x:number,y:number) {
-    const tag=el("div","skw-line d2-abs mage-branch",nodes);
-    place(tag,x,y,102,24);
-    tag.style.color=tone;
-    tag.textContent=text;
-  }
-  function add(s:MageSkill,{x,y}:Point,ghost=false) {
+  function add(s:MageSkill,{x,y}:Point,side=false) {
     const node=createSkillNode(nodes,s.id,s.name,s.kind,x,y);
     const state=level(s)>0 ? "learned" : unlocked(s) && spent()<points ? "ready" : "locked";
     node.btn.dataset.state=state;
-    node.btn.setAttribute("aria-pressed",String(!ghost && s===selected));
-    node.btn.classList.toggle("selected",!ghost && s===selected);
+    node.btn.setAttribute("aria-pressed",String(s===selected));
+    node.btn.classList.toggle("selected",s===selected);
     node.btn.classList.toggle("planned",level(s)>base(s));
     node.lv.textContent=`${level(s)}/${s.maxRank}`;
     node.btn.setAttribute("aria-label",`${s.name} · Lv. ${level(s)} / ${s.maxRank}`);
     paintIcon(node.btn,s);
-    const element=elements.find(entry=>s.id.split(".")[1]===entry[0]);
-    const badge=el("span","mage-element",node.btn);
-    badge.style.background=element?.[2] ?? "#8d5a2e";
-    badge.textContent=element?.[3] ?? "✦";
-    if(!ghost && base(s)>0 && s.kind!=="passive") {
+    if(side){
+      place(node.label,x+34,y-21,139,21);
+      place(node.row,x+34,y+1,139,19);
+      node.label.style.textAlign="left";
+      node.row.style.justifyContent="flex-start";
+    }
+    if(base(s)>0 && s.kind!=="passive") {
       node.btn.addEventListener("pointerdown",event=>options.beginSkillDrag?.(s.id,event));
     }
-    node.btn.onclick=ghost ? ()=>{page=1;choose(s,true);} : ()=>choose(s,true);
-    if(ghost) node.btn.title="ไปดูสกิลต้นทางในคลาส 1";
+    node.btn.onclick=()=>choose(s,true);
   }
   function renderBoard() {
     nodes.replaceChildren();
     ui.links.replaceChildren();
-    if(page===1) {
-      elements.forEach(([element,label,tone],index)=>{
-        const y=classOneY[index]!;
-        const row=[1,2,3].map(stage=>MAGE_SKILL_BOOK.get(`mage541.${element}.${stage}`)!);
-        const coords=[{x:158,y},{x:323,y},{x:488,y}];
-        heading(label,tone,23,y-13);
-        row.forEach((s,i)=>{
-          add(s,coords[i]!);
-          if(i>0) drawSkillLink(ui.links,coords[i-1]!,coords[i]!,tone,s.id,`Lv. ${s.needs!.rank}`,unlocked(s));
-        });
-      });
-      heading("สกิลติดตัว","#855824",587,18);
-      add(MAGE_SKILL_BOOK.get("mage541.mana")!,{x:643,y:141});
-      add(MAGE_SKILL_BOOK.get("mage541.mastery")!,{x:643,y:343});
-    } else {
-      elements.slice(0,4).forEach(([element,label,tone],index)=>{
-        const y=66+index*123;
-        const source=MAGE_SKILL_BOOK.get(`mage541.${element}.1`)!;
-        const advanced=MAGE_SKILL_BOOK.get(`mage541.${element}.advanced`)!;
-        const a={x:147,y}, b={x:346,y};
-        heading(label,tone,23,y-14);
-        add(source,a,true);
-        add(advanced,b);
-        drawSkillLink(ui.links,a,b,tone,advanced.id,"คลาส 1 Lv. 5",unlocked(advanced),{group:true});
-      });
-      heading("สกิลสนับสนุน","#855824",520,18);
-      ["shield","haste","power","slow","reveal"].forEach((id,i)=>
-        add(MAGE_SKILL_BOOK.get(`mage541.${id}`)!,{x:i===4 ? 587 : i%2 ? 663 : 513,y:92+Math.floor(i/2)*145}));
-    }
+    elements.forEach(([,label,tone,mark],index)=>{
+      const y=61+index*120;
+      const group=MAGE_SKILLS.slice(index*4,index*4+4);
+      const [first,attack,passive,final]=group as [MageSkill,MageSkill,MageSkill,MageSkill];
+      const root={x:113,y:y-14},end={x:642,y:y-14};
+      const badge=el("span","mage-orb d2-abs",nodes);
+      place(badge,21,y-29,32,32);
+      badge.style.background=tone;
+      badge.title=label;
+      badge.textContent=mark;
+      if(index!==1){
+        const shape=["M12 2C14 9 23 10 20 18Q17 24 10 22C1 21 2 12 7 9Q6 14 10 13Q14 10 12 2Z","","M12 1L4 14H10L8 23L20 9H14L17 1Z","M1 19L9 6L13 13L16 8L23 19Z"][index]!;
+        badge.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="'+shape+'"/></svg>';
+      }
+      const middle=[{x:320,y:y-27},{x:320,y:y+27}];
+      for(const [i,s] of [attack,passive].entries()) {
+        const m=middle[i]!;
+        drawSkillLink(ui.links,root,m,tone,s.id,"Lv. 5",unlocked(s));
+        add(s,m,true);
+      }
+      const sum=total(final);
+      // Join after the middle captions, keeping the progress badge on the common branch.
+      const link=el("div","mage-join d2-abs",ui.links);
+      place(link,472,y-28,144,56);
+      link.style.color=tone;
+      link.classList.toggle("met",unlocked(final));
+      const progress=el("span","mage-progress",link);
+      progress.textContent=sum+" / "+MAGE_GATE;
+      progress.title="แต้มธาตุ"+label;
+      add(first,root);
+      add(final,end);
+      if(index>0)place(el("i","mage-rule d2-abs",nodes),17,y-61,710,1);
+    });
+    place(el("i","mage-rule mage-divider d2-abs",nodes),17,482,710,1);
+    const title=el("div","mage-common d2-abs",nodes);
+    place(title,26,510,140,40);
+    title.textContent="บัฟร่วม";
+    MAGE_SKILLS.slice(16).forEach((s,i)=>add(s,{x:177+184*i,y:533},true));
   }
   function renderDetail() {
     const s=selected,r=level(s),next=Math.min(r+1,s.maxRank);
@@ -210,27 +196,32 @@ export function mage541Picker(options:{
     const compare=el("div","mage-compare",ui.levels);
     el("span","",compare).textContent=`ปัจจุบัน · Lv. ${r}\n${describe(s,r)}`;
     el("b","",compare).textContent="→";
-    el("span","",compare).textContent=`ถัดไป · Lv. ${next}\n${describe(s,next)}`;
-    el("strong","skw-level-head",ui.levels).textContent="ระดับสำคัญ";
-    el("div","mage-milestones",ui.levels).textContent=s.detail.split(" · ").slice(1).join("\n") ||
-      `Lv. ${s.maxRank} · ${describe(s,s.maxRank)}`;
+    el("span","",compare).textContent=`${r===s.maxRank?"สูงสุด":"ถัดไป"} · Lv. ${next}\n${describe(s,next)}`;
+    const milestone=s.detail.split(" · ").slice(1).join("\n");
+    const extra=s.pointGate ? s.pointGate.ids.map(id=>{
+      const part=MAGE_SKILL_BOOK.get(id)!;
+      return part.name+" "+level(part)+"/"+part.maxRank;
+    }).join("   ·   ") : (s.kind==="buff" || s.kind==="passive")
+      ? [1,Math.ceil(s.maxRank/2),s.maxRank].map(lv=>"Lv. "+lv+"   "+describe(s,lv)).join("\n")
+      : "Lv. "+s.maxRank+"   "+describe(s,s.maxRank);
+    el("strong","skw-level-head",ui.levels).textContent=s.pointGate?"แต้มประจำธาตุ":"ระดับสำคัญ";
+    el("div","mage-milestones",ui.levels).textContent=[milestone,extra].filter(Boolean).join("\n");
     dt.chain.replaceChildren();
     const need=parent(s);
     const requirement=el("span",`mage-requirement ${unlocked(s)?"met":""}`,dt.chain);
-    requirement.textContent=need ? `${unlocked(s)?"✓":"🔒"} ${need.name} Lv. ${s.needs!.rank} · มี Lv. ${level(need)}` :
+    requirement.textContent=s.pointGate ?
+      (unlocked(s)?"✓ ":"🔒 ")+"สะสมแต้มธาตุ"+dt.line.textContent+" "+total(s)+" / "+s.pointGate.points+" แต้ม · รวมทั้ง 3 ท่าก่อนหน้า" : need ? `${unlocked(s)?"✓":"🔒"} ${need.name} Lv. ${s.needs!.rank} · มี Lv. ${level(need)}` :
       // (G5.92) ทุกท่าเริ่มที่ 0 ไม่มีระดับฟรี
       "✓ ไม่มีเงื่อนไข · ลงแต้มเรียนได้เลย";
     dt.btnMain.textContent=r>=s.maxRank?"ระดับสูงสุด":!unlocked(s)?"ยังไม่ครบเงื่อนไข":spent()>=points?"แต้มสกิลหมด":`+ วางแต้ม Lv. ${next}`;
-    dt.btnCost.textContent="ใช้ 1 แต้ม";
+    dt.btnCost.textContent=r>=s.maxRank?"":"ใช้ 1 แต้ม";
     dt.btn.disabled=pending || r>=s.maxRank || !unlocked(s) || spent()>=points;
-    ui.minus.disabled=pending || r<=base(s) || MAGE_SKILLS.some(other=>other.needs?.skillId===s.id && level(other)>0 && r<=other.needs.rank);
+    ui.minus.disabled=pending || r<=base(s) || MAGE_SKILLS.some(other=>level(other)>0 && ((other.needs?.skillId===s.id && r<=other.needs.rank) || other.pointGate?.ids.includes(s.id)));
     cast.disabled=base(s)<1 || s.kind==="passive";
+    cast.textContent=s.kind==="passive"?"ทำงานอัตโนมัติ":s.kind==="buff"?"เปิดบัฟ":"ร่ายเวท";
     dt.status.textContent=status;
   }
   function render() {
-    ui.head.querySelector(".skw-sub")!.textContent=`Mage · คลาส ${page}`;
-    classOne.setAttribute("aria-pressed",String(page===1));
-    ui.career.setAttribute("aria-pressed",String(page===2));
     ui.points.textContent=`แต้มสกิลคงเหลือ ${points-spent()}`;
     resetPoints.render();
     ui.changes.replaceChildren(...Object.entries(plan).map(([id,r])=>{
@@ -244,8 +235,6 @@ export function mage541Picker(options:{
     renderBoard();
     renderDetail();
   }
-  classOne.onclick=()=>switchPage(1);
-  ui.career.onclick=()=>switchPage(2);
   ui.dt.btn.onclick=()=>{plan[selected.id]=level(selected)+1;render();};
   ui.minus.onclick=()=>{
     const rank=level(selected)-1;

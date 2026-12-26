@@ -511,6 +511,7 @@ export interface ActionEvent {
   healed?: number;
   /** ระดับเวทที่เซิร์ฟเวอร์ใช้ตัดสิน เพื่อให้ภาพขั้นสกิลตรงกับผลจริง */
   mageRank?: number;
+  mageCooldownMs?: number;
   /**
    * (หัวหน้าเพิ่ม 12 ธ.ค.) ทิศที่ท่าหันไป (เรเดียน) ที่เซิร์ฟเวอร์ใช้ตัดสินจริง ใส่ในท่าที่ไม่มีเป้าล็อกและไม่มีวงเตือน เช่น ดาบกวาด
    * เครื่องผู้เล่นอื่นใช้หันภาพท่าให้ตรงกับที่โดนจริง (ข้อความนี้มาถึงก่อนสถานะทิศหันชุดใหม่)
@@ -528,6 +529,7 @@ export interface HitEvent {
   /** Status that the server actually applied to this monster. */
   /** Fixed world position of a Flame Pillar, shared by all victims and pulses. */
   pillarCenter?: {x:number;y:number};
+  magePath?: {from:{x:number;y:number};to:{x:number;y:number}};
   mageStatus?: { kind:"burn"|"chill"|"freeze"|"shock"|"stagger"|"stun"; durationMs:number };
   /** G5.57 • Only the lethal hit carries the origin. Splash contacts have their own hit keys. */
   burst?: {x:number; y:number};

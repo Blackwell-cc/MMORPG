@@ -1,6 +1,6 @@
 import { ON_GPU } from "../steady-canvas.ts";
 import { paintMageCast, paintMageGround, paintMageImpact, paintMageStatus } from "./mage-battle-fx.ts";
-import { FIRE_BALL, FLAME_PILLAR, trialMageAttack } from "@upclass/shared/data/mage-541.ts";
+import { isEarthCast, CHAIN_LIGHTNING, elementSpell, FIRE_BALL, FLAME_PILLAR, trialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import { fireBlast } from "./mage-fire.ts";
 import { spellTimeOf } from "@upclass/shared/rules/attack-speed.ts";
 import type { HitEvent } from "@upclass/shared";
@@ -365,9 +365,11 @@ export class ArtWorld implements WorldRenderer {
     beats:number[];
     center?:{x:number;y:number};
     burstAt?:number;
+    aimOrigin?:{x:number;y:number};
+    releaseTip?:{x:number;y:number};
     lastContact?:{index:number;point:{x:number;y:number}};
   }>();
-  private readonly mageContacts: {id:string;target:string;from:{x:number;y:number};at:number;radius:number}[]=[];
+  private readonly mageContacts: {id:string;target:string;point?:{x:number;y:number};from:{x:number;y:number};at:number;radius:number}[]=[];
   private readonly mageStatuses=new Map<string,Map<string,{at:number;duration:number}>>();
   /** ภาพท่าพุ่ง V82 ต่อผู้เล่น (ฉากส่งทุกเฟรมผ่าน PlayerSprite.setDash) · ชั้นท่าพุ่งของลูกทีม ง รอบ 11 */
   private readonly dashFx = new Map<string, DashFx>();
@@ -779,10 +781,22 @@ export class ArtWorld implements WorldRenderer {
     this.burst.ignite(toDemo(origin.x),toDemo(origin.y),nowS());
     if (this.nearSelf(origin.x,origin.y)) this.cue("sweep",0,false,"",{wx:origin.x,wy:origin.y});
   }
-  rangedImpact(actionId: string, hitIndex = 0, targetId?: string,status?:HitEvent["mageStatus"], brand?:import("./archer-fire.ts").FireContact, seed?:import("./archer-seed.ts").SeedContact, thorns?:HitEvent["thorns"], pillarCenter?:{x:number;y:number}): void {
+  rangedImpact(actionId: string, hitIndex = 0, targetId?: string,status?:HitEvent["mageStatus"], brand?:import("./archer-fire.ts").FireContact, seed?:import("./archer-seed.ts").SeedContact, thorns?:HitEvent["thorns"], pillarCenter?:{x:number;y:number}, magePath?:HitEvent["magePath"]): void {
     const fx=this.mage541Fx.get(actionId);
     const target=targetId ? this.monsters.get(targetId) : undefined;
-    if (fx && fx.action.moveId===FLAME_PILLAR) {
+    if (fx && magePath && targetId) {
+      const id=fx.action.moveId;
+      const tip=this.mage.spellTip(fx.action.actorId,actionId);
+      if (id!==CHAIN_LIGHTNING) {
+        fx.aimOrigin=magePath.from;
+        fx.center=magePath.to;
+      }
+      const from=id===CHAIN_LIGHTNING && hitIndex===0 && tip ? tip :
+        {x:magePath.from.x,y:magePath.from.y-22};
+      const point=id===CHAIN_LIGHTNING ? magePath.to : undefined;
+      // One ground break per cast, even if several monsters share the area.
+      if (!isEarthCast(id)) this.mageContacts.push({id,target:targetId,point,from,at:nowS(),radius:fx.spell.size});
+    } else if (fx && (fx.action.moveId===FLAME_PILLAR || fx.action.moveId.endsWith(".advanced"))) {
       if (pillarCenter) fx.center = pillarCenter;
     } else if (fx && fx.action.moveId===FIRE_BALL && hitIndex<100) {
       // The room sends one hit per victim. Anchor just one blast on the locked monster.
@@ -1657,8 +1671,7 @@ export class ArtWorld implements WorldRenderer {
       const t=fx.action.targetId ? this.monsters.get(fx.action.targetId) : undefined;
       const origin={x:p.wx,y:p.wy};
       const target=fx.center ?? (t ? {x:t.wx,y:t.wy} : origin);
-      const fixed=fx.spell.support==="slow" || fx.spell.support==="reveal";
-      paintMageGround(ctx,fx.action.moveId,fixed?target:origin,target,(now-fx.start)*1000,fx.impact,
+      paintMageGround(ctx,fx.action.moveId,origin,target,(now-fx.start)*1000,fx.impact,
         fx.spell.size,fx.beats,rigCalm);
     }
     ctx.restore();
@@ -1750,17 +1763,20 @@ export class ArtWorld implements WorldRenderer {
       if(elapsed>=fx.impact) fx.center ??= targetPoint;
       const side=target && target.wx<p.wx ? -1 : 1;
       const tip=this.mage.spellTip(fx.action.actorId,fx.action.actionId) ?? {x:p.wx+side*52,y:p.wy-65};
-      const anchor=fx.spell.support==="slow" || fx.spell.support==="reveal" ? fx.center ?? origin : origin;
-      paintMageCast(ctx,fx.action.moveId,tip,anchor,fx.center ?? targetPoint,elapsed,fx.impact,
+      if (elementSpell(fx.action.moveId) && elapsed>=fx.impact) {
+        fx.releaseTip ??= tip;
+        fx.aimOrigin ??= origin;
+      }
+      paintMageCast(ctx,fx.action.moveId,fx.releaseTip ?? tip,fx.aimOrigin ?? origin,fx.center ?? targetPoint,elapsed,fx.impact,
         fx.spell.size,fx.beats,fx.spell.rank,REDUCED_MOTION?.matches ?? CALM);
     }
     for(let i=this.mageContacts.length-1;i>=0;i--) {
       const hit=this.mageContacts[i]!;
       const age=(now-hit.at)*1000;
       const target=this.monsters.get(hit.target);
-      if(!target || age>=580) {this.mageContacts.splice(i,1);continue;}
+      if((!target && !hit.point) || age>=580) {this.mageContacts.splice(i,1);continue;}
       const reduced=REDUCED_MOTION?.matches ?? CALM;
-      paintMageImpact(ctx,hit.id,{x:target.wx,y:target.wy},hit.from,reduced?180:age,hit.radius);
+      paintMageImpact(ctx,hit.id,hit.point ?? {x:target!.wx,y:target!.wy},hit.from,reduced?180:age,hit.radius);
     }
     for(const [id,states] of this.mageStatuses) {
       const target=this.monsters.get(id);
