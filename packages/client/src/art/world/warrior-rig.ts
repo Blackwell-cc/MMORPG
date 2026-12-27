@@ -1,3 +1,4 @@
+import { StrideLean, leanStride } from "./stride-lean.ts";
 import { hasMain, hasOff } from "../../logic/warrior-look.ts";
 import { forgeGlow } from "./forge-glow.ts";
 // Warrior V99g ในเกมจริง (แชมป์ · G16.8 · 15 ธ.ค. 2026) · ภาพอย่างเดียว ไม่เปลี่ยนตัวเลขเกม
@@ -100,6 +101,7 @@ export class RigState {
   private y = 0;
   private time = 0;
   private phase = 0.47;
+  private readonly stride = new StrideLean();
   private pose: Rig | null = null;
   private source: Rig | null = null;
   private changed = 0;
@@ -174,7 +176,9 @@ export class RigState {
       else this.source = null;
     } else pose = evaluate("idle", (now - this.changed) * 1000);
     // (V108) ตั้งโล่เป็นบัฟ: ไม่มีท่าถือโล่ค้างหลังร่าย เดิน ตี ใช้ท่าอื่นได้ตามปกติ
-    this.pose = pose;
+    this.pose = pose; // keep the unmodified pose as the next takeoff source
+    const weight = this.stride.sample(now, moving, !alive || rolling || !!attack || distance >= JUMP_PX);
+    pose = leanStride(pose, v.novice ? "novice" : "warrior", this.phase, weight);
     this.foot = moving && !attack && !rolling ? Math.floor(this.phase * 2) % 2 : -1;
     const run = attack ? this.runOf(attack) : undefined;
     const face: 1 | -1 = rolling && roll.face ? roll.face : run ? run.cast.face : v.facing;

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UPCLASS Online · ท่าเดิน</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#234e46,#081d22 78%);min-height:100vh;display:grid;place-items:center;color:#ffedc2;font-family:Tahoma,sans-serif}main{width:min(1080px,97vw);background:#103a36;border:2px solid #d09d52;border-radius:18px;overflow:hidden;box-shadow:0 14px 52px #02111499}header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header,footer{padding:16px 22px}header{background:linear-gradient(#22534a,#123831);border-bottom:2px solid #c18b40}b{font:700 20px Georgia;letter-spacing:2px;color:#ffcf7b}h1{font-size:20px;margin:0}section{background:linear-gradient(90deg,transparent 33.23%,#cda974 33.3%,transparent 33.45%,transparent 66.55%,#cda974 66.7%,transparent 66.77%),linear-gradient(#f7e9cb,#fff9e9 66%,#ebd5a9);text-align:center}canvas{width:100%;display:block}aside{display:flex;color:#553118;padding:0 0 2%;font:700 clamp(15px,2.4vw,25px) Georgia}span{flex:1}button{cursor:pointer;border:1px solid #c19251;border-radius:8px;color:#ffeec6;background:#0c2728;padding:8px 15px;font:700 15px Tahoma}button:hover,button[aria-pressed=true]{background:linear-gradient(#fff0ac,#e6aa53);color:#472911}footer{border-top:2px solid #c18b40}small{color:#d7dfce;line-height:1.6}@media(max-width:740px){header,footer{padding:12px}button{padding:6px 9px}nav{gap:5px}h1,b{font-size:16px}}
+</style>
+<main>
+<header><b>✦ UPCLASS ONLINE</b><h1>ท่าเดินประจำอาชีพ</h1></header>
+<section><canvas width="1500" height="600"></canvas><aside><span>Novice</span><span>Warrior</span><span>Archer</span></aside></section>
+<footer><nav><button data-dir="-1">← เดินซ้าย</button><button data-dir="0">หยุดยืน</button><button data-dir="1" aria-pressed="true">เดินขวา →</button></nav><nav><button id="slow">ช้า ¼×</button><button id="pause">พักภาพ</button></nav><small>กด A / D ค้างเพื่อเดิน ปล่อยเพื่อหยุด</small></footer>
+</main>
+<script type="module">
+import {RigState,RIG_SCALE} from "./src/art/world/warrior-rig.ts";
+import {ArcherArt} from "./src/art/world/archer-art.ts";
+import {stockBody,stockLegs,stockMain,stockOff} from "./src/logic/warrior-look.ts";
+import {NOVICE_PARTS,setNoviceParts} from "./src/art/world/novice-outfit.mjs";
+import {NOVICE_LOOK_MASK} from "./src/art/world/novice-equipment-flags.mjs";
+const archer=new ArcherArt(), rigs=[new RigState(),new RigState()];
+archer.set("archer",true);
+const image=async file=>{const img=new Image();img.src='/art/'+file;await img.decode();return img};
+const art={rig:await image("v99g/rig.png"),idle:await image("v62/warrior/idle.png"),wolfShield:await image("v93-extra/azure-wolf-shield.png"),shadow:await image("v62/warrior/shadow.png")};
+setNoviceParts(Object.fromEntries(await Promise.all(NOVICE_PARTS.map(async name=>[name,await image("novice-b-items/"+name+".png")]))));
+while(!archer.ready())await new Promise(resolve=>setTimeout(resolve,16));
+const ctx=document.querySelector('canvas').getContext('2d');
+const hands=stockMain+stockOff, suit=stockBody+stockLegs;
+let facing=1,direction=1,slow=false,paused=false,x=0,now=0,last=performance.now();
+const buttons=document.querySelectorAll('[data-dir]');
+function move(d){direction=d;if(d)facing=d;buttons.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.dir===d)))}
+buttons.forEach(b=>b.onclick=()=>move(+b.dataset.dir));
+document.querySelector('#slow').onclick=e=>e.target.setAttribute('aria-pressed',String(slow=!slow));
+document.querySelector('#pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'เล่นต่อ':'พักภาพ';e.target.setAttribute('aria-pressed',String(paused))};
+const keys={KeyA:-1,KeyD:1,ArrowLeft:-1,ArrowRight:1};
+onkeydown=e=>{if(keys[e.code]){e.preventDefault();move(keys[e.code])}};
+onkeyup=e=>{if(keys[e.code]===direction)move(0)};
+function draw(dt){
+  now+=dt;x+=direction*220*dt;
+  ctx.clearRect(0,0,1500,600);
+  for(let i=0;i<3;i++){
+    const v={id:"archer",x:0,y:0,wx:x,wy:0,life:{kind:"alive"},look:{},isSelf:true,moving:!!direction,walkIntent:!!direction,facing,novice:i===0,rigBits:[hands+NOVICE_LOOK_MASK,hands+suit,suit+stockMain][i]};
+    ctx.save();ctx.translate(250+500*i,550);ctx.scale(.97/RIG_SCALE,.97/RIG_SCALE);
+    if(i===2)archer.draw(ctx,art,v,now,false,new Map());
+    else {ctx.drawImage(art.shadow,-171*RIG_SCALE,-34*RIG_SCALE,355*RIG_SCALE,69*RIG_SCALE);rigs[i].draw(v,ctx,art,now,0,0,null,false)}
+    ctx.restore();
+  }
+}
+function frame(ms){const dt=Math.min(.05,(ms-last)/1000);last=ms;if(!paused)draw(slow?dt/4:dt);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script></html>
