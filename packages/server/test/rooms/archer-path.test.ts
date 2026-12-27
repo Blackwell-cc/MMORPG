@@ -27,7 +27,8 @@ afterEach(async()=>{resetFieldRoomConfig();await server.cleanup();});
 after(async()=>{await server.shutdown();setNoviceMode(false);});
 
 /** สไลม์ 9 ตัวไว้ฆ่าเก็บ Job (ตัวละ 1 Job Lv) และอีก 1 ตัวเลือดเต็มไว้รับสกิล */
-const KILLS=GROWTH.job.maxLevel-1;
+// (G4.34) Job 10 ไม่ใช่สูงสุดของอาชีพแล้ว (49) เทสต์นี้ยังเก็บถึง Job 10 เท่าเดิม
+const JOB_10=10,KILLS=JOB_10-1;
 // (G3.14) ลูกธนูโดนตัวแรกที่ขวางทาง: วางเป็นวงรอบผู้เล่น ทุกตัวมีแนวยิงของตัวเอง ห่างกันเกินวงกระจายของสกิล (90 px)
 const slimes=[...Array.from({length:KILLS},(_,i)=>{const a=(i+1)*Math.PI/5;return{x:Math.round(1000+260*Math.cos(a)),y:Math.round(800+260*Math.sin(a))};}),{x:1460,y:800}];
 const target=`slime-${KILLS+1}`;
@@ -93,9 +94,10 @@ test("Novice Lv10 becomes Archer with 5 points and nothing learned, earns Job 10
     await until(()=>p.rewards.length>before,`รางวัลตัวที่ ${i} ${JSON.stringify(p.rejected.at(-1))}`);
     assert.equal(p.rewards.at(-1)!.jobLevel,i+1,`ฆ่าตัวที่ ${i} ได้ Job ${i+1}`);
   }
-  await until(()=>p.growths.at(-1)?.jobLevel===GROWTH.job.maxLevel,"Job 10");
+  await until(()=>p.growths.at(-1)?.jobLevel===JOB_10,"Job 10");
   const top=p.growths.at(-1)!;
-  assert.equal(skillPointsEarned(GROWTH.job.maxLevel),9,"แต้มจาก Job 9 แต้ม (G5.76)");
+  assert.deepEqual([top.jobMaxLevel,top.jobExpToNext],[49,GROWTH.job.classExpToNext[9]],"(G4.34) Job 10 ยังไปต่อได้");
+  assert.equal(skillPointsEarned(JOB_10,"archer"),9,"แต้มจาก Job 9 แต้ม (G5.76)");
   assert.equal(top.skillPoints,9+GROWTH.skillPoints.classStart-3,"9 จาก Job + 5 ตอนเปลี่ยนอาชีพ − 3 ที่ลงแล้ว (G5.92)");
 
   // 3) ใช้แต้มที่เหลือหมด 11 แต้มในคำขอเดียว · ส่งรหัสเดิมซ้ำต้องไม่หักซ้ำ
@@ -135,12 +137,12 @@ test("Novice Lv10 becomes Archer with 5 points and nothing learned, earns Job 10
   await p.sdk.leave();
   await until(()=>!room.state.players.has(p.sessionId),"ออกจากห้อง");
   const stored=await getServices().growth!.loadGrowth(playerId);
-  assert.equal(stored.jobId,"archer");assert.equal(stored.jobLevel,GROWTH.job.maxLevel);
+  assert.equal(stored.jobId,"archer");assert.equal(stored.jobLevel,JOB_10);
   // ห้องเดิมปิดเองเมื่อคนสุดท้ายออก: เข้าห้องใหม่เหมือนผู้เล่นล็อกอินกลับมา
   const next=(await makeRoom(server,{slimes:[],spawn:{x:1000,y:800}})).room;
   const back=await enter(next,key);
   const g=back.growths[0]!;
-  assert.equal(g.jobId,"archer");assert.equal(g.jobLevel,GROWTH.job.maxLevel);assert.equal(g.skillPoints,0);
+  assert.equal(g.jobId,"archer");assert.equal(g.jobLevel,JOB_10);assert.equal(g.skillPoints,0);
   assert.deepEqual(g.skillRanks,ranks);
   assert.equal(next.state.players.get(back.sessionId)!.archerTrial,true);
 });

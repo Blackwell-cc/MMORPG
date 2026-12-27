@@ -11,7 +11,7 @@ import { C2S } from "@upclass/shared";
 import { EXP_TO_NEXT, MAX_LEVEL, expToNextLevel } from "@upclass/shared/data/progression.ts";
 import { GROWTH } from "@upclass/shared/data/growth.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
-import { applyJobExpGain } from "@upclass/shared/rules/growth.ts";
+import { applyJobExpGain, jobMaxLevelOf } from "@upclass/shared/rules/growth.ts";
 import { createServer } from "../../src/app.ts";
 import { setNoviceMode } from "../../src/growth/novice-mode.ts";
 import { createDurableServices, type DurableServices } from "../../src/persistence/index.ts";
@@ -63,7 +63,7 @@ test("G4.31 ทุกขั้นเร็วขึ้นหรือเท่�
     for (let je = 0; je < old[jl - 1]!; je++) {
       const r = applyJobExpGain(jl, je, 1, jobId);
       if (r.jobLevel < jl) assert.fail(`Job ${jl} EXP ${je} → Job ${r.jobLevel}`);
-      if (r.jobLevel < GROWTH.job.maxLevel && jobBelow(table, r.jobLevel) + r.jobExp !== jobBelow(table, jl) + je + 1) assert.fail(`Job ${jl} EXP ${je} → Job ${r.jobLevel} EXP ${r.jobExp} ไม่ครบ`);
+      if (r.jobLevel < jobMaxLevelOf(jobId) && jobBelow(table, r.jobLevel) + r.jobExp !== jobBelow(table, jl) + je + 1) assert.fail(`Job ${jl} EXP ${je} → Job ${r.jobLevel} EXP ${r.jobExp} ไม่ครบ`);
     }
   }
 });

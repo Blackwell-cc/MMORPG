@@ -7,7 +7,7 @@ import { ARCHER_SKILL_BOOK } from "../data/archer.ts";
 import { GROWTH, SKILL_BY_ID } from "../data/growth.ts";
 import { MAGE_SKILL_BOOK } from "../data/mage-skills.ts";
 import { NOVICE_SKILL_BOOK, NOVICE_SKILLS, SKILL_RESET, noviceSkillEffect, type NoviceSkill } from "../data/novice-skills.ts";
-import { skillRankOf, sumLearned } from "./growth.ts";
+import { jobMaxLevelOf, skillRankOf, sumLearned } from "./growth.ts";
 
 export const NOVICE_SLASH = "novice.slash";
 export const NOVICE_PUSH = "novice.push";
@@ -49,7 +49,7 @@ export function isClassSkill(id: string): boolean {
 /** แต้มสกิลที่ใช้ได้ในผัง Novice (Job Lv เดียวกับวันนี้: Job 1 = 0 · ขึ้น Job ละ 1) */
 export function novicePointsEarned(jobLevel: number): number {
   const lv = Math.max(1, Math.floor(Number.isFinite(jobLevel) ? jobLevel : 1));
-  return GROWTH.skillPoints.start + GROWTH.skillPoints.perJobLevel * (Math.min(lv, GROWTH.job.maxLevel) - 1);
+  return GROWTH.skillPoints.start + GROWTH.skillPoints.perJobLevel * (Math.min(lv, jobMaxLevelOf()) - 1);
 }
 
 /** แต้มสกิลที่ยังลงได้ในผัง Novice */
