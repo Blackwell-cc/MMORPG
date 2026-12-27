@@ -20,6 +20,8 @@ const pants = {
 } as const;
 
 export function forestFitUrl(id:string) {
+  // The loose carrying loop belongs to the bag icon. The worn quiver sits against the back.
+  if(id==="pb-goldwind-quiver")return (import.meta.env?.BASE_URL ?? "/")+"art/pollen-bells/fitting/pb-goldwind-quiver.png";
   if(id==="fs-maple-band")return new URL("../../../../../data/Monster/loot/forest-stairs-01/fitting/fs-maple-band.png",import.meta.url).href;
   if(id==="fs-slate-helm")return new URL("../../../../../data/Monster/loot/forest-stairs-01/fitting/fs-slate-helm.png",import.meta.url).href;
   if (Object.hasOwn(jacket,id) || Object.hasOwn(pants,id) || id==="hw-moss-crown") {
@@ -117,11 +119,11 @@ const mageBrims:Record<string,[number,number,number,number,string]>={
 // behind it. Trace the opening in the original 256px space before mirroring.
 const fittedCaps:Record<string,{x:number;y:number;w:number;h:number;rim?:string;opening?:string}>={
   "cv-explorer-helm":{x:137,y:-200,w:-267,h:219,opening:"M39 139 Q61 116 86 136 Q116 113 144 129 L145 158 L126 178 L118 256 H55 L63 174 L51 156 L50 139Z"},
-  "pb-sunbell-helm":{x:128,y:-204,w:-263,h:223,opening:"M44 136 Q57 126 82 152 Q127 118 155 135 Q172 169 130 183 L112 254 H59 L62 184 L52 171 L54 148Z"},
+  "pb-sunbell-helm":{x:128,y:-204,w:-263,h:223,opening:"M41 135 Q52 130 79 153 Q129 118 154 133 Q161 168 125 181 L106 250 H60 L60 184 L50 171 L50 144Z"},
   "cv-prism-witch-hat":{x:-162,y:-246,w:326,h:231,rim:"M0 0H256V181L235 169 C212 150 164 183 132 203 Q80 233 23 203 L0 212Z"},
-  "pb-pollen-witch-hat":{x:-146,y:-250,w:314,h:226,rim:"M0 0H256V236H159 Q106 206 65 187 Q29 173 20 195 H0Z"},
+  "pb-pollen-witch-hat":{x:-146,y:-250,w:314,h:226,rim:"M0 0H256V232H151 Q112 201 69 185 Q36 173 21 191 H0Z"},
   "cv-cave-ranger-hood":{x:161,y:-181,w:-309,h:281,opening:"M55 94 Q74 77 86 76 Q123 92 131 113 L153 140 Q156 159 143 160 Q105 164 95 182 Q80 163 49 154 Q43 148 54 129 Q61 117 55 94Z"},
-  "pb-pollen-hood":{x:153,y:-187,w:-292,h:270,opening:"M38 99 Q51 77 65 74 C104 81 152 130 156 158 Q155 177 130 180 L94 197 Q79 177 47 172 Q32 169 49 140 Q60 126 38 99Z"},
+  "pb-pollen-hood":{x:153,y:-187,w:-292,h:270,opening:"M36 105 Q51 84 70 75 L118 98 Q146 133 158 157 Q155 177 131 179 Q104 181 94 200 Q87 181 57 179 Q38 178 36 164 Q59 131 36 105Z"},
 };
 function drawFittedCap(c:Ctx,crown:Sprite,back:boolean){
   const f=fittedCaps[crown.id]!;
@@ -617,7 +619,7 @@ function fieldCoat(piece:Sprite,base:Base,tone:number){
     ? "M56 53 L77 44 L76 10 H176 L179 43 L198 54 L184 80 L176 113 L167 147 L174 174 L213 218 L154 248 L82 247 L32 217 L79 165 L70 124 L62 75Z"
     : "M68 53 L95 44 V9 H174 L166 49 L193 60 L170 100 L163 158 L205 219 L132 246 L44 218 L86 159 L77 104Z");
   const padShape=new Path2D(pollen
-    ? "M46 64 L57 42 L103 38 L103 66 Q87 92 71 88 L59 78 L51 76Z"
+    ? "M47 53 L83 43 L90 82 L72 91 L57 86Z"
     : "M35 97 L58 54 L101 42 L112 71 L74 110 L43 102Z");
   function pad(c:Ctx,r:Rig,far:boolean){
     const joint=far?r.left.shoulder:r.right.shoulder;
@@ -628,17 +630,17 @@ function fieldCoat(piece:Sprite,base:Base,tone:number){
   return {
     chest(c:Ctx,r:Rig){
       pad(c,r,true);pivot(c,r.chest);
-      const baseColor=pollen?"#786128":"#173c42";
-      const trim=pollen?"#f4ba58":"#c78e4d";
+      const baseColor=pollen?"#4d4a2b":"#173c42";
+      const trim=pollen?"#eeb465":"#c78e4d";
       fill(c,"M-59 -78 Q-55 -106 -24 -108 H27 Q52 -107 57 -78 L38 -47 L36 -14 L57 24 L29 34 L0 27 L-29 34 L-56 23 L-36 -14 L-40 -49Z",baseColor);
       c.save();c.scale(pollen?.81:.87,pollen?.70:.76);c.translate(pollen?-119:-122,pollen?-182:-193);
       c.clip(panel);c.drawImage(piece.image,0,0);c.restore();
       insetNeck(c,tone,"M-23 -134 H26 L24 -105 L10 -93 L-19 -102Z",-23,26,-122,3);
-      standingCollar(c,pollen?"#8a4562":"#244951",trim);
+      standingCollar(c,pollen?"#464223":"#244951",trim);
       c.restore();
     },
     arm(c:Ctx,r:Rig,side:"left"|"right"){
-      if(pollen)coatSleeve(c,r,side,base,["#95512f","#ffebbd","#cf905c"],"#f2bb79",false,.88);
+      if(pollen)coatSleeve(c,r,side,base,["#955b38","#ffebc4","#c49062"],"#78472d",false,.88);
       else coatSleeve(c,r,side,base,["#163d47","#3f7578","#254d58"],"#bb8849",false,.87);
       if(side==="right")pad(c,r,false);
     }
