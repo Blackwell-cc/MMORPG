@@ -136,6 +136,7 @@ import { MonsterPanelTracker, numberKeepOut } from "../logic/monster-panel.ts";
 import { hotbarWarmCooldown, panelWarmTypes, panelWarmView } from "../logic/window-warm.ts";
 import { MonsterPanel } from "../ui/monster-panel.ts";
 import { DummyPanel } from "../ui/dummy-panel.ts";
+import { UpdateControl } from "../ui/update-notice.ts";
 import { dummyClickCounts, dummyMeterView } from "../logic/dummy-meter.ts";
 import { TOWN_DUMMY, isTownDummy, nearDummy, type DummyRound } from "@upclass/shared/data/town-dummy.ts";
 import { readShop, sellInventory, type SellResult, type ShopInfo } from "../net/shop-protocol.ts";
@@ -646,6 +647,8 @@ export class FieldScene extends Phaser.Scene {
     this.preloadRenderer = deps.preloadRenderer;
   }
 
+  /** (G17.42) รายการอัปเดตและนับถอยหลังก่อนปิดอัปเดต */
+  private readonly updates = new UpdateControl((text) => this.hud.addChat?.({ kind: "system", text }));
   private arrival: ReturnType<typeof startArrival>;
   /** (G9.80 ต่อ) เริ่มโหลดเสียงจริงแล้ว (ครั้งแรกที่ภาพแผนที่ทั้งแมพเริ่มได้หลังจอแรกเปิด) */
   private soundsStarted = false;
@@ -1103,6 +1106,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("reconnected", () => this.naming?.onReconnected()),
       l.on("roomChanged", () => this.naming?.onReconnected()),
       l.on("nameResult", (e) => this.naming?.onResult(e)),
+      l.on("updateNotice", (e) => this.updates.on(e)), // (G17.42)
     );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       window.removeEventListener("keydown", this.onMenuKey);
@@ -1117,6 +1121,7 @@ export class FieldScene extends Phaser.Scene {
       this.dummyPanel = undefined;
       this.sightMeter = undefined;
       this.auto.destroy();
+      this.updates.destroy();
       this.firstUse?.destroy?.();
       this.world.destroy?.();
       this.hud.destroy?.();
@@ -1284,6 +1289,7 @@ export class FieldScene extends Phaser.Scene {
     holdBoardPicture(!picturesFree && !this.restOpen);
     // (G5.91) Novice Lv 10 ขึ้นไปหรือเควสเลือกอาชีพเปิด: โหลดภาพอาชีพแรกไว้เงียบ ๆ หลังจอโหลดปิดและภาพของแมพเข้าครบ (ไม่แย่งการเข้าแมพ)
     if (!this.jobArtAsked && !coverUp && picturesFree && this.wantsJobArt()) { this.jobArtAsked = true; this.world.preloadJobArt?.(classKitGears()); }
+    this.frameUpdates(now, !coverUp && connected);
     this.classTitle?.frame(performance.now() / 1000);
     // (G9.80 ต่อ 5 · หัวหน้าสั่ง) ภาพที่ปล่อยแล้วทยอยทีละ 2 ไฟล์ ไฟล์ในจอของแมพมาก่อน
     setLineBusy(this.world.mapViewLoading?.() ?? false);
@@ -4361,6 +4367,17 @@ export class FieldScene extends Phaser.Scene {
       this.worldMap.open(this.worldMapView());
       this.lastWorldMapAt = 0;
     }
+  }
+
+  /** (G17.42) หน้าต่าง "มีอะไรใหม่" ขึ้นเมื่อว่างจริง: ไม่สู้ ไม่ล้ม ไม่เปิด AUTO ไม่กำลังพิมพ์ */
+  private frameUpdates(now: number, playing: boolean): void {
+    const me = this.self && this.link.state?.players?.get(this.link.sessionId);
+    const typing = document.activeElement?.matches("input,textarea") ?? false;
+    this.updates.frame(now, {
+      playing,
+      busy: this.lineCalm.fighting(now) || this.selfPose.kind !== "alive" || this.auto.active || typing,
+      ...(me ? { who: { name: me.name, level: me.level } } : {}),
+    });
   }
 
   /** แชท: บอกครั้งเดียวต่อแมพเมื่อตัวเราอยู่ในแมพนั้นแล้วจริง (เข้าห้องสำเร็จ) */

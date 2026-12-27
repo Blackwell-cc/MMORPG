@@ -164,6 +164,8 @@ export interface LinkEvents {
   chatReportResult: (e: ChatReportResult) => void;
   /** (G17.32 แชมป์ ทีม G) ผลส่งความเห็น (S2C.feedbackResult) */
   feedbackResult: (e: FeedbackResult) => void;
+  /** (G17.42) รุ่นของเกม รายการอัปเดต ประกาศก่อนปิดอัปเดต (S2C.updateNotice) ตอนเข้าห้อง ต่อใหม่ และเมื่อประกาศเปลี่ยน */
+  updateNotice: (e: import("@upclass/shared/update-news.ts").UpdateNoticeEvent) => void;
 }
 
 export interface GameLink {

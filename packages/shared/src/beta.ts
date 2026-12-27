@@ -1,6 +1,7 @@
 // (G17.2 G17.6 แชมป์ ทีม F 16 ธ.ค. 2026) ค่าที่เซิร์ฟเวอร์และหน้าเกมใช้ร่วมกันตอนเปิดเบต้า
 // รหัสเชิญ: เซิร์ฟเวอร์ตรวจตอนเข้าห้อง (onAuth) · ไม่ตั้งรหัส = เปิดตามเดิม (โหมดพัฒนา)
 import type { JoinOptions } from "./protocol.ts";
+import type { UpdateClosing, UpdateNews } from "./update-news.ts";
 
 /**
  * เซิร์ฟเวอร์ปฏิเสธการเข้าห้องเพราะรหัสเชิญ (ขาด ผิด หรือลองผิดหลายครั้ง)
@@ -15,8 +16,11 @@ export const INVITE_REJECT_CODE = 4320;
 export const SERVER_FULL_CODE = 4321;
 export const SERVER_FULL_TEXT = "เซิร์ฟเวอร์เต็มแล้ว รอสักครู่แล้วกดลองอีกครั้ง";
 
-/** ตัวเลือกเข้าห้องตอนเปิดเบต้า: เพิ่มรหัสเชิญ (ห้องอ่านเฉพาะช่องที่รู้จัก ช่องนี้จึงไม่กระทบห้อง) */
-export type BetaJoinOptions = JoinOptions & { inviteCode?: string };
+/**
+ * ตัวเลือกเข้าห้องตอนเปิดเบต้า: เพิ่มรหัสเชิญ (ห้องอ่านเฉพาะช่องที่รู้จัก ช่องนี้จึงไม่กระทบห้อง)
+ * (G17.42) pageBuild = รุ่นของหน้าเกม ("" = ไม่รู้) · มีช่องนี้ = หน้านี้รับ S2C.updateNotice ได้
+ */
+export type BetaJoinOptions = JoinOptions & { inviteCode?: string; pageBuild?: string };
 
 /** รหัสเชิญยาวสุดที่รับ (ยาวกว่านี้ตัดทิ้งก่อนเทียบ ไม่ต้องอ่านทั้งก้อน) */
 export const INVITE_CODE_MAX = 64;
@@ -51,6 +55,10 @@ export interface BetaInfo {
   version: string;
   /** (G18.29) เซิร์ฟเวอร์รับ Mage และ Archer ทดลอง (UPCLASS_TRIAL_CLASSES) · ไม่มีหรือ false = Warrior อย่างเดียว */
   trialClasses?: boolean;
+  /** (G17.42) รุ่นของหน้าเกมที่จะได้เมื่อรีเฟรช รายการอัปเดต และประกาศก่อนปิด · ไม่มี = ไม่รู้หรือไม่มี */
+  build?: string;
+  news?: UpdateNews;
+  closing?: UpdateClosing;
 }
 
 export type InviteCheckResult = { ok: true } | { ok: false; reason: InviteRejectReason; message: string };

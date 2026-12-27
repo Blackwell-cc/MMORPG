@@ -452,6 +452,8 @@ export const S2C = {
   monsterSitesResult: "monsterSitesResult",
   /** (G3.12 แชมป์ E 26 ธ.ค.) ผลรอบตีหุ่นวัดดาเมจในเมือง ส่งให้คนตีคนเดียว · ดู DummyRound (data/town-dummy.ts) */
   dummyMeter: "dummyMeter",
+  /** (G17.42 แชมป์ 27 ธ.ค.) รุ่นของเกม รายการอัปเดต และประกาศก่อนปิดอัปเดต · ส่งเฉพาะหน้าที่บอก pageBuild ตอนเข้าห้อง · ดู UpdateNoticeEvent (update-news.ts) */
+  updateNotice: "updateNotice",
 } as const;
 
 /** พื้นที่ของท่า ใช้วาดวงเตือนและตรวจการโดนฝั่งเซิร์ฟเวอร์ angle เป็นเรเดียน */

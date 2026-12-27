@@ -4,6 +4,7 @@ import { saveLeftoverProblem, scheduleBackups } from "./backup.ts";
 import { betaLog, setBetaLogFile } from "./log.ts";
 import { BetaLogFile } from "./log-file.ts";
 import { watchProcessErrors } from "./setup.ts";
+import { updateNotice } from "./update-notice.ts";
 
 /** อ่านค่าตั้ง · ผิดกติกา = พิมพ์เหตุภาษาไทยแล้วจบโปรเซส (ไม่เปิดเซิร์ฟเวอร์ครึ่ง ๆ กลาง ๆ) */
 export function loadBetaConfigOrExit(env: NodeJS.ProcessEnv = process.env): BetaConfig {
@@ -51,8 +52,10 @@ export function startBetaRuntime(cfg: BetaConfig, saveFile: string): () => Promi
     if (r.ok) betaLog("backup", { file: r.result.file, bytes: r.result.bytes, ms: r.result.ms, removed: r.result.removed.length });
     else betaLog("backup-error", { error: r.error as Error });
   });
+  updateNotice()?.start(); // (G17.42) อ่านไฟล์ประกาศก่อนปิดอัปเดตข้างไฟล์เซฟ
   return async () => {
     stopBackups();
+    updateNotice()?.stop();
     betaLog("stop", {});
     await logFile.close();
     setBetaLogFile(null);

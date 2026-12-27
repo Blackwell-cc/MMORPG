@@ -1,5 +1,6 @@
 // (G17.7 แชมป์ ทีม F 16 ธ.ค. 2026) ประกอบส่วนเสริมของโหมดจริงให้ createServer: ห่อห้อง ทางเข้า HTTP CORS บันทึก
 // index.ts เรียก betaServerSetup เฉพาะเมื่อ UPCLASS_ENV=production หรือตั้งรหัสเชิญไว้ · ไม่เรียก = โหมดพัฒนาเหมือนเดิม
+import { dirname, join } from "node:path";
 import { matchMaker, type Room } from "colyseus";
 import type { CreateServerOptions } from "../app.ts";
 import type { BetaConfig } from "./config.ts";
@@ -7,6 +8,7 @@ import { mountBetaHttp, type MiddlewareHost } from "./http.ts";
 import { INVITE_REJECT_CODE, SERVER_FULL_CODE } from "@upclass/shared/beta.ts";
 import { admitJoin, instrumentRoom, startLoopMonitor } from "./instrument.ts";
 import { InviteGate, setInviteGate } from "./invite.ts";
+import { latestNews, NOTICE_FILE, readPageBuild, setUpdateNotice, UpdateNotice } from "./update-notice.ts";
 import { betaLog, enableBetaLog, flushBetaLogFileSync } from "./log.ts";
 
 /**
@@ -81,6 +83,8 @@ export function betaServerSetup(cfg: BetaConfig, opts: { startedAt?: number; log
   else enableBetaLog(opts.log);
   startLoopMonitor();
   guardMatchmaking(cfg.maxPlayers);
+  // (G17.42) ประกาศอัปเดต: โหมดจริงเท่านั้น · เริ่มอ่านไฟล์ประกาศใน startBetaRuntime
+  setUpdateNotice(cfg.production ? new UpdateNotice({ version: cfg.version, build: readPageBuild(cfg.clientDist), news: latestNews(), file: join(dirname(cfg.saveFile), NOTICE_FILE) }) : undefined);
   if (cfg.production) {
     matchMaker.controller.getCorsHeaders = (headers: Headers) => ({
       "Access-Control-Allow-Origin": corsOriginFor(headers.get("origin"), headers.get("host"), cfg.publicOrigin),

@@ -4,11 +4,12 @@
 // ห่อเฉพาะเมธอดที่ห้องมีจริง (onDrop ที่ไม่มีแล้วเพิ่มเข้าไปจะเปลี่ยนพฤติกรรมของ Colyseus)
 // โหมดพัฒนาและเทสต์ไม่ห่อ (createServer ไม่ได้รับ wrapRoom) จึงเหมือนเดิมทุกอย่าง
 import { monitorEventLoopDelay, performance } from "node:perf_hooks";
-import { ServerError, type Room } from "colyseus";
+import { ServerError, type Client, type Room } from "colyseus";
 import { JOIN_REDIRECT_CODE } from "@upclass/shared";
 import { INVITE_REJECT_CODE, SERVER_FULL_CODE, SERVER_FULL_TEXT } from "@upclass/shared/beta.ts";
 import { inviteGate } from "./invite.ts";
 import { betaLog, maskIp } from "./log.ts";
+import { updateNotice } from "./update-notice.ts";
 import { activeCommitTiming, type CommitOpStats, type CommitTimingSnapshot } from "../persistence/commit-timing.ts";
 
 // ---------- สถิติรวมของโปรเซส (อ่านที่ /health) ----------
@@ -410,6 +411,7 @@ function patch(room: Room, roomName: string, opts: InstrumentOptions): void {
       return await onDispose?.apply(this, args);
     } finally {
       live.delete(this);
+      updateNotice()?.disposed(this);
       betaLog("room-dispose", { room: roomName, roomId: this.roomId });
     }
   };
@@ -426,14 +428,17 @@ function patch(room: Room, roomName: string, opts: InstrumentOptions): void {
       }
       totals.joins++;
       betaLog("join", { room: roomName, name: characterName(client.auth), players: playerCount() });
+      // (G17.42) รุ่นและประกาศอัปเดต หลังห้องส่งข้อมูลของตัวเองครบ
+      updateNotice()?.joined(this, client as Client, rest[0], characterName(client.auth));
     };
   }
 
   // (G17.20 แชมป์ 18 ธ.ค.) รหัสปิดและรหัสผิดพลาดใช้ชื่อ closeCode / errorCode: ช่องชื่อ `code` ถูก betaLog ตัดทิ้งเพราะกันรหัสเชิญ
   const onLeave = own("onLeave");
   if (onLeave) {
-    r.onLeave = function (this: Room, client: { auth?: unknown }, code?: number) {
+    r.onLeave = function (this: Room, client: { auth?: unknown; sessionId: string }, code?: number) {
       totals.leaves++;
+      updateNotice()?.left(this, client);
       betaLog("leave", { room: roomName, name: characterName(client.auth), closeCode: code, players: Math.max(0, playerCount()) });
       return onLeave.call(this, client, code);
     };
@@ -449,9 +454,11 @@ function patch(room: Room, roomName: string, opts: InstrumentOptions): void {
 
   const onReconnect = own("onReconnect");
   if (onReconnect) {
-    r.onReconnect = function (this: Room, client: { auth?: unknown }, ...rest: unknown[]) {
+    r.onReconnect = async function (this: Room, client: { auth?: unknown }, ...rest: unknown[]) {
       betaLog("reconnect", { room: roomName, name: characterName(client.auth) });
-      return onReconnect.call(this, client, ...rest);
+      const out: unknown = await onReconnect.call(this, client, ...rest);
+      updateNotice()?.back(this, client as Client);
+      return out;
     };
   }
 

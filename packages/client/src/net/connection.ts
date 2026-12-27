@@ -70,6 +70,8 @@ import { TUNING } from "../config/tuning.ts";
 import { TH, type LinkStatus } from "../logic/text-th.ts";
 import { readInviteReject, readServerFull, type BetaJoinOptions } from "@upclass/shared/beta.ts";
 import { INVITE_REFRESH_HINT, forgetInviteCode } from "../logic/invite-code.ts";
+import type { UpdateNoticeEvent } from "@upclass/shared/update-news.ts";
+import { pageBuild } from "../logic/update-notice.ts";
 import { reconnectPlan } from "../logic/world-rules.ts";
 import { MAX_JOIN_REDIRECTS, classifyJoinError, leaveAction } from "../logic/join.ts";
 import { JOIN_RETRY_DELAY_MS, JOIN_TIMEOUT_MS, JOIN_TIMEOUTS_BEFORE_GIVING_UP, afterJoinTimeout, isJoinTimeout, withJoinTimeout } from "../logic/join-timeout.ts";
@@ -317,6 +319,8 @@ export class ColyseusLink implements GameLink {
     this.tokens = new TokenStore(opts.slot ? `${TOKEN_STORAGE}.${opts.slot}` : TOKEN_STORAGE);
     this.rooms = new RoomMemory(opts.slot ? `${ROOM_STORAGE}.${opts.slot}` : ROOM_STORAGE);
     this.joinOptions = opts.inviteCode ? { playerKey: opts.playerKey, name: opts.name, inviteCode: opts.inviteCode } : { playerKey: opts.playerKey, name: opts.name };
+    // (G17.42) บอกรุ่นของหน้านี้ = รับ S2C.updateNotice ได้ (ไม่มีหน้าเว็บ เช่นเทสต์ = ไม่บอก)
+    if (typeof document !== "undefined") this.joinOptions.pageBuild = pageBuild();
     if (typeof location !== "undefined" && new URLSearchParams(location.search).get("mage") === "1") {
       this.joinOptions.mageTrial = true;
     } else if (typeof location !== "undefined" && new URLSearchParams(location.search).get("archer") === "1") {
@@ -834,6 +838,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.reviveResult, (e: ReviveResult) => this.emitter.emit("reviveResult", e));
     room.onMessage(S2C.monsterSitesResult, (e: MonsterSitesEvent) => this.emitter.emit("monsterSites", e));
     room.onMessage(S2C.dummyMeter, (e) => this.emitter.emit("dummyMeter", e));
+    room.onMessage(S2C.updateNotice, (e: UpdateNoticeEvent) => this.emitter.emit("updateNotice", e));
     room.onMessage(S2C.transfer, (e: TransferEvent) => this.beginTransfer(room, e));
 
     room.onDrop((code) => {
