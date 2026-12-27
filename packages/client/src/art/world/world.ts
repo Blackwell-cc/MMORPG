@@ -1,4 +1,5 @@
 import { renderScale } from "../../logic/render-scale.ts";
+import { touchMode } from "../../logic/touch-mode.ts";
 import { ON_GPU } from "../steady-canvas.ts";
 import { paintMageCast, paintMageGround, paintMageImpact, paintMageStatus } from "./mage-battle-fx.ts";
 import { affinity } from "./mage-aura.ts";
@@ -2031,7 +2032,7 @@ export class ArtWorld implements WorldRenderer {
         }
       }
       atScreenSize(ctx, t.x, t.y, z, () => {
-        const width = drawTownTag(ctx, tag, !!npc?.inRange, now, "E", mark);
+        const width = drawTownTag(ctx, tag, !!npc?.inRange, now, touchMode() ? "" : "E", mark);
         if (!npc) return;
         // Keep the clickable NPC tag and quest marker anchored. Lift overlapping player bars.
         const reserve = (left: number, top: number, right: number, bottom: number) => {

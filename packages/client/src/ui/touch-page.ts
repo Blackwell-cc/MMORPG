@@ -26,10 +26,10 @@ export function initTouchPage(onMeasure?: () => void): boolean {
     const kb = vv && !zoomed ? Math.max(0, Math.round(h - vv.height - vv.offsetTop)) : 0;
     html.style.setProperty("--vh", `${Math.round(h - (kb > 80 ? kb : 0))}px`);
     html.style.setProperty("--kb", `${kb > 80 ? kb : 0}px`);
-    html.classList.toggle("portrait", h > w);
-    html.classList.toggle("landscape", h <= w);
-    html.classList.toggle("short", h < 520);
-    html.classList.toggle("narrow", w < 600);
+    html.classList.toggle("tp-portrait", h > w);
+    html.classList.toggle("tp-landscape", h <= w);
+    html.classList.toggle("tp-short", h < 520);
+    html.classList.toggle("tp-narrow", w < 600);
     for (const run of measured) run();
   };
   measure();

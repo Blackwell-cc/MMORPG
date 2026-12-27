@@ -102,8 +102,8 @@ test("จัดแถวหน้าต่าง: ชิ้นระดับเ
 test("สไตล์มือถือทุกกฎอยู่ใต้คลาสจอสัมผัส จอคอมไม่ถูกแตะ", () => {
   for (const file of ["mobile.css", "touch-entry.css"]) {
     const css = readFileSync(new URL(`../src/ui/${file}`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-    // คลาสใหม่ที่มีเฉพาะจอสัมผัส (.tch-* .tf-* .touch-* .wmap-pan .chat-touch*) หรืออยู่ใต้ touch-ui/portrait/landscape/short/narrow
-    const ok = /^(html)?\.(touch-ui|portrait|landscape|short|narrow|win-open|fold-quests)\b|\.(touch|tch)-|^\.tf-|^\.wmap-pan|^@|^(from|to|\d+%)/;
+    // คลาสใหม่ที่มีเฉพาะจอสัมผัส (.tch-* .tf-* .touch-* .wmap-pan .chat-touch*) หรืออยู่ใต้ touch-ui/tp-*
+    const ok = /^(html)?\.(touch-ui|tp-portrait|tp-landscape|tp-short|tp-narrow|win-open|fold-quests)\b|\.(touch|tch)-|^\.tf-|^\.wmap-pan|^@|^(from|to|\d+%)/;
     const loose: string[] = [];
     for (const m of css.matchAll(/(?:^|[{};])\s*([^{};]+)\{/g)) {
       const parts: string[] = [];

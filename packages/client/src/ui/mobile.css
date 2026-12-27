@@ -42,9 +42,9 @@ html.touch-ui #game>canvas{touch-action:none}
 .tch-quests .ahud-quest-parts{font-size:12.5px;flex-wrap:nowrap;overflow:hidden}
 .tch-quests .ahud-new{font-size:12px}
 .tch-quests .ahud-quest-go{height:44px;min-width:58px;max-width:76px;top:50%;right:5px;translate:0 -50%;padding:0 7px;font-size:13px;white-space:normal;line-height:1.15;touch-action:manipulation}
-.landscape .tch-quests .has-go .ahud-tracker{padding-right:82px}
+.tp-landscape .tch-quests .has-go .ahud-tracker{padding-right:82px}
 .tch-quests .has-go .ahud-tracker-title{padding-right:0!important}
-.portrait.narrow .tch-quests .ahud-quest-go{position:static;translate:none;display:block;width:100%;max-width:none;margin-top:3px}
+.tp-portrait.tp-narrow .tch-quests .ahud-quest-go{position:static;translate:none;display:block;width:100%;max-width:none;margin-top:3px}
 .tch-buffs{position:absolute;display:flex;gap:6px}
 .tch-buffs>div{position:relative!important;left:auto!important;top:auto!important;width:42px;height:42px;font-size:18px}
 .tch-buffs :is(.ahud-guard-tip,.ahud-buff-tip){font-size:14px!important;padding:8px 12px;left:0;transform:none}
@@ -204,13 +204,13 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui .tf-pay>*{position:relative!important;left:auto!important;top:auto!important;height:48px!important;width:auto!important}
 .touch-ui .tf-pay>.d2-confirm{flex:2}.touch-ui .tf-pay>.d2-clear{flex:1}
 .touch-ui .d2-popover.v97-auto{position:fixed!important;left:0!important;right:0!important;top:0!important;bottom:0!important;margin:auto!important;width:259px!important;height:196px!important;z-index:20;zoom:1.25}
-.landscape .d2>.d2-stage>.d2-shop:not(.forge-shop,.brewing){grid-template-columns:repeat(12,minmax(0,1fr)) minmax(286px,46vw)}
-.landscape .d2-shop:not(.forge-shop,.brewing)>*{grid-column-end:13}
-.landscape .d2-shop:not(.forge-shop,.brewing)>.tf-head{grid-column:1/-1}
-.landscape .d2-shop:not(.forge-shop,.brewing)>:is(.d2-section,.d2-section-right,.d2-auto,.d2-gear,.d2-tab,.d2-cat,.d2-field){grid-column-end:auto}
-.landscape .d2-shop:not(.forge-shop,.brewing)>.tf-cart{grid-column:13;grid-row:2/span 40;align-self:start;top:52px;bottom:auto;border-top:0;border-left:2px solid #c6964788;padding:4px 0 4px 8px;max-height:calc(var(--vh) - var(--safe-t) - var(--safe-b) - 60px);overflow-y:auto}
-.landscape .tf-cart>.d2-cart{flex:1 1 auto;max-height:none;min-height:70px}
-.landscape .tf-pay{position:sticky;bottom:0;background:#f6e6c3;padding:4px 0}
+.tp-landscape .d2>.d2-stage>.d2-shop:not(.forge-shop,.brewing){grid-template-columns:repeat(12,minmax(0,1fr)) minmax(286px,46vw)}
+.tp-landscape .d2-shop:not(.forge-shop,.brewing)>*{grid-column-end:13}
+.tp-landscape .d2-shop:not(.forge-shop,.brewing)>.tf-head{grid-column:1/-1}
+.tp-landscape .d2-shop:not(.forge-shop,.brewing)>:is(.d2-section,.d2-section-right,.d2-auto,.d2-gear,.d2-tab,.d2-cat,.d2-field){grid-column-end:auto}
+.tp-landscape .d2-shop:not(.forge-shop,.brewing)>.tf-cart{grid-column:13;grid-row:2/span 40;align-self:start;top:52px;bottom:auto;border-top:0;border-left:2px solid #c6964788;padding:4px 0 4px 8px;max-height:calc(var(--vh) - var(--safe-t) - var(--safe-b) - 60px);overflow-y:auto}
+.tp-landscape .tf-cart>.d2-cart{flex:1 1 auto;max-height:none;min-height:70px}
+.tp-landscape .tf-pay{position:sticky;bottom:0;background:#f6e6c3;padding:4px 0}
 .touch-ui .d2-bag>.d2-field{grid-column:span 7;height:46px!important}
 .touch-ui .d2-bag>.d2-select{grid-column:span 5}
 .touch-ui .d2-bag>.d2-capacity{grid-column:span 7;align-self:center}
@@ -227,7 +227,7 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui .d2-shop.prim .prim-search{grid-column:1/-1;width:auto!important;height:46px!important}
 .touch-ui .prim .d2-card,.touch-ui .bron .d2-card{width:100%}
 .touch-ui .prim-brew{inset:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
-.landscape .prim-brew{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+.tp-landscape .prim-brew{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
 .touch-ui .prim-brew .prim-scroll{height:auto;overflow:visible;padding:4px 2px}
 .touch-ui .prim-craft:before{display:none}
 .touch-ui :is(.prim-pick,.prim-mat){min-height:44px}
@@ -245,15 +245,15 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui .bf-max{margin-top:20px}
 .touch-ui .bf-mats>div{padding:9px 7px;gap:6px;font-size:14px;min-width:0}
 @media (min-width:760px){
-  .landscape .d2>.d2-stage:has(>.forge-shop){flex-direction:row;align-items:flex-start}
-  .landscape .d2>.d2-stage:has(>.forge-shop)>.forge-bag{flex:0 0 34%;width:34%!important;position:sticky!important;top:0!important;max-height:100%;overflow-y:auto}
-  .landscape .d2>.d2-stage:has(>.forge-shop)>.forge-shop{flex:1 1 0;width:auto!important}
+  .tp-landscape .d2>.d2-stage:has(>.forge-shop){flex-direction:row;align-items:flex-start}
+  .tp-landscape .d2>.d2-stage:has(>.forge-shop)>.forge-bag{flex:0 0 34%;width:34%!important;position:sticky!important;top:0!important;max-height:100%;overflow-y:auto}
+  .tp-landscape .d2>.d2-stage:has(>.forge-shop)>.forge-shop{flex:1 1 0;width:auto!important}
 }
 
 /* คลัง: จอตั้งซ้อนบนล่าง จอนอนซ้ายขวา ช่องของเลื่อนแยกฝั่ง */
 .touch-ui .sta-stage{width:auto;height:auto;inset:0;transform:none!important;gap:6px;align-items:stretch;padding:calc(var(--safe-t) + 4px) calc(var(--safe-r) + 4px) calc(var(--safe-b) + 4px) calc(var(--safe-l) + 4px);background:#0b1f1bd9;box-sizing:border-box;pointer-events:auto}
-.portrait .sta-stage{flex-direction:column}
-.portrait .sta-stage>.sta-bag{order:-1}
+.tp-portrait .sta-stage{flex-direction:column}
+.tp-portrait .sta-stage>.sta-bag{order:-1}
 .touch-ui .sta-stage>.sta-panel,.touch-ui .sta-confirm-card{flex:1 1 0;min-width:0;min-height:0;width:auto;display:flex;flex-direction:column;border-width:0;border-radius:12px;background:#f6e6c3;box-shadow:inset 0 0 0 2px #c69647;overflow:hidden;filter:none}
 .touch-ui .sta-panel>header{position:relative;inset:auto;height:46px;flex:none;padding:0 6px 0 8px;font-size:18px;gap:6px;background:linear-gradient(#1d4d40,#123730)}
 .touch-ui .sta-panel>.sta-close,.touch-ui .sta-close{right:0;top:0;width:46px;height:46px;padding:5px}
@@ -282,8 +282,8 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui .skw .d2-stage{position:absolute;inset:0;width:auto;height:auto}
 .touch-ui .skw .skw-frame{left:0!important;top:0!important;width:100%!important;height:100%!important;border:0;border-radius:0;translate:none!important;display:grid;gap:6px;box-sizing:border-box;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);grid-template:auto minmax(0,43fr) minmax(0,57fr)/minmax(0,1fr)}
 .touch-ui .skw .skw-frame[hidden]{display:none!important}
-.landscape .skw .skw-frame{grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(300px,46%)}
-.landscape .skw-head{grid-column:1/-1}
+.tp-landscape .skw .skw-frame{grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(300px,46%)}
+.tp-landscape .skw-head{grid-column:1/-1}
 .touch-ui .skw-frame>:is(.skw-head,.skw-board,.skw-detail){position:relative!important;left:auto!important;top:auto!important;width:auto!important;height:auto!important;min-width:0;min-height:0}
 .touch-ui .skw-head{border-radius:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:2px 50px 4px 8px}
 .touch-ui .skw-head>*{position:relative!important;left:auto!important;top:auto!important;width:auto!important}
@@ -294,7 +294,7 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui .skw-head>.skw-points{height:32px!important;padding:0 12px;font-size:13px;border-image:none;background:#0f2b2b;border-radius:16px}
 .touch-ui .skw-head>.d2-close{position:absolute!important;right:0!important;left:auto!important;top:1px!important;width:46px!important}
 .touch-ui .skw .skw-board{overflow:auto;margin-left:6px;overscroll-behavior:contain;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
-.portrait .skw .skw-board{margin-right:6px}
+.tp-portrait .skw .skw-board{margin-right:6px}
 .touch-ui .skw-node{touch-action:pan-x pan-y}
 .touch-ui .skw-legend{border:0;font-size:13px}
 .touch-ui .skw-legend-note{display:none}
@@ -360,7 +360,7 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui .set-pref-text small{font-size:13.5px}
 .touch-ui .snd-switch{height:44px;min-width:78px;border-radius:22px;flex:none}
 .touch-ui .set-pair,.touch-ui .set-guide{grid-template-columns:minmax(0,1fr)}
-.landscape .set-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tp-landscape .set-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
 .touch-ui .set-sound .snd-bar{height:56px;gap:8px}
 .touch-ui .set-sound .snd-label{width:132px;font-size:15px;gap:4px;white-space:normal;line-height:1.2}
 .touch-ui .set-sound .snd-ico{width:26px;height:26px}
@@ -386,9 +386,9 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui .auto-window header span{position:static;order:3;margin-left:auto;font-size:13px;max-width:40%}
 .touch-ui .auto-window .au-close{right:0;top:0;width:48px;height:46px;padding:5px}
 .touch-ui .auto-window .au-body{flex:1 1 0;min-height:0;grid-template-columns:minmax(0,1fr);align-content:start;padding:10px 2px;font-size:16px;touch-action:pan-y}
-.landscape .auto-window .au-body{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tp-landscape .auto-window .au-body{grid-template-columns:repeat(2,minmax(0,1fr))}
 .touch-ui .au-body section{padding:0 10px}
-.portrait .au-body section+section{border-left:0;border-top:1px solid #c59763;margin-top:12px;padding-top:12px}
+.tp-portrait .au-body section+section{border-left:0;border-top:1px solid #c59763;margin-top:12px;padding-top:12px}
 .touch-ui .au-body h2,.touch-ui .au-body h3{font-size:17px;margin:0 0 8px;gap:6px}
 .touch-ui .au-body h3{margin-top:14px}
 .touch-ui .au-body small{font-size:13px}
@@ -421,10 +421,10 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui .pty-map{position:static;order:2;font-size:13px;margin-left:auto}
 .touch-ui .pty-win .pty-close{right:0;top:0;width:48px;height:46px}
 .touch-ui .pty-main{margin:0;border-radius:0;border-width:2px 0 0;padding:10px;gap:14px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y}
-.portrait .pty-main{flex-direction:column}
+.tp-portrait .pty-main{flex-direction:column}
 .touch-ui .pty-left,.touch-ui .pty-right{flex:1 1 0;min-width:0}
-.portrait .pty-left,.portrait .pty-right{flex:none;border:0;padding:0}
-.landscape .pty-left{padding-right:12px;height:max-content}
+.tp-portrait .pty-left,.tp-portrait .pty-right{flex:none;border:0;padding:0}
+.tp-landscape .pty-left{padding-right:12px;height:max-content}
 .touch-ui .pty-list{overflow:visible;flex:none}
 .touch-ui .pty-main h3{font-size:18px;margin-bottom:8px}
 .touch-ui .pty-main h4{font-size:16px;margin:12px 0 8px}
@@ -444,14 +444,14 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui .pty-seats,.touch-ui .pty-pending,.touch-ui .pty-note{font-size:14px}
 .touch-ui .pty-rule{font-size:15px;line-height:30px}
 .touch-ui .pty-foot{height:auto;flex:none;padding:6px 10px;gap:8px;flex-wrap:wrap;font-size:13px}
-.portrait .pty-foot>span{flex-basis:100%}
-.portrait .pty-foot>button{flex:1}
+.tp-portrait .pty-foot>span{flex-basis:100%}
+.tp-portrait .pty-foot>button{flex:1}
 .touch-ui .pty-menu{left:10px!important;right:10px!important;width:auto;max-width:340px;margin:auto;top:0!important;bottom:0!important;height:max-content;max-height:calc(100% - 16px);overflow-y:auto}
 .touch-ui .pty-menu-item{height:50px;font-size:17px!important}
 .touch-ui .pty-confirm{padding:8px;box-sizing:border-box}
 .touch-ui :is(.pty-confirm-box,.pty-sharing){width:min(520px,100%);max-height:100%;overflow-y:auto;padding:14px}
 .touch-ui .pty-sharing{width:100%}
-.portrait .pty-cols{flex-direction:column;gap:10px}
+.tp-portrait .pty-cols{flex-direction:column;gap:10px}
 .touch-ui .pty-radio{min-height:44px}
 .touch-ui .pty-invite-card footer button{height:44px;font-size:15px!important}
 .touch-ui .pty-invite-card :is(.pty-invite-timer,.pty-invite-map,.pty-invite-team){font-size:13px}
@@ -489,9 +489,9 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui .ua-row small{font-size:12.5px}
 .touch-ui .u-atlas .ua-warp button{min-height:46px}
 .touch-ui .u-atlas summary{min-height:44px;line-height:44px}
-.portrait .ua-body{grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr)}
-.portrait .ua-window{flex:none;height:auto;aspect-ratio:1.62}
-.landscape .ua-body{grid-template-columns:minmax(0,1fr) clamp(280px,38%,400px)}
+.tp-portrait .ua-body{grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr)}
+.tp-portrait .ua-window{flex:none;height:auto;aspect-ratio:1.62}
+.tp-landscape .ua-body{grid-template-columns:minmax(0,1fr) clamp(280px,38%,400px)}
 /* ตั้งค่า: บัญชี */
 .touch-ui .hwin-settings .set-aside{display:contents}
 .touch-ui .hwin-settings .set-forest.set-account:not(.set-account-empty){display:flex;order:3;flex:none;flex-direction:row;margin:0;padding:0;border:0;box-shadow:none;background:none;overflow:visible}
@@ -514,13 +514,13 @@ html.touch-ui #game>canvas{touch-action:none}
 /* สกิล: ปุ่มล่างแถวเดียวเมื่อจอเตี้ย */
 .touch-ui .skw-detail>.skw-detail-name{overflow:visible;line-height:32px}
 .touch-ui .skw-up-main{flex:1;text-align:center}
-.short .skw-detail>:is(.skw-minus,.skw-up,.skw-reset,.skw-confirm){bottom:0!important;order:7;margin-bottom:4px!important;font-size:14px;padding:0 4px;white-space:nowrap}
-.short .skw-detail>.skw-minus{grid-column:1/3}
-.short .skw-detail>.skw-up{grid-column:3/7}
-.short .skw-detail>.skw-up .skw-up-main{font-size:14px}
-.short .skw-detail>.skw-up .skw-up-cost{display:none}
-.short .skw-detail>.skw-reset{grid-column:7/9;font-size:13px}
-.short .skw-detail>.skw-confirm{grid-column:9/13}
+.tp-short .skw-detail>:is(.skw-minus,.skw-up,.skw-reset,.skw-confirm){bottom:0!important;order:7;margin-bottom:4px!important;font-size:14px;padding:0 4px;white-space:nowrap}
+.tp-short .skw-detail>.skw-minus{grid-column:1/3}
+.tp-short .skw-detail>.skw-up{grid-column:3/7}
+.tp-short .skw-detail>.skw-up .skw-up-main{font-size:14px}
+.tp-short .skw-detail>.skw-up .skw-up-cost{display:none}
+.tp-short .skw-detail>.skw-reset{grid-column:7/9;font-size:13px}
+.tp-short .skw-detail>.skw-confirm{grid-column:9/13}
 /* กระเป๋า: หมวดอยู่เหนือช่องของ เลื่อนข้างได้ · ตัวละคร: ป้าย HP/MP ไม่ชนหลอด */
 .touch-ui .tf-strip{overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
 .touch-ui .tf-strip>.v88-cat{flex:1 0 58px!important;min-width:58px;overflow:hidden}
@@ -586,9 +586,9 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui .qo-heading h2{font-size:18px;margin:0}
 .touch-ui .qo-foot{padding:8px 10px;flex-wrap:wrap}
 .touch-ui .qo-foot button{height:46px;flex:1 1 auto}
-.portrait .qo-return{flex-basis:100%}
+.tp-portrait .qo-return{flex-basis:100%}
 .touch-ui .qo-accept kbd{display:none}
-.landscape .qo-rewards{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.tp-landscape .qo-rewards{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
 .touch-ui .qo-badge{font-size:12px}
 .touch-ui .tboard .tboard-frame.journal{max-height:calc(var(--vh) - 12px);width:min(615px,calc(100% - 12px))}
 .touch-ui .journal .tboard-head{padding:4px 12px;min-height:46px;box-sizing:border-box}
@@ -599,7 +599,7 @@ html.touch-ui #game>canvas{touch-action:none}
 
 /* แผงล้ม: กลางจอ ขนาดจริง */
 .touch-ui .frevive{left:50%;top:auto;bottom:calc(12px + var(--safe-b));transform:translateX(-50%)!important;width:min(430px,calc(100vw - 16px))!important;height:auto!important;font-size:16px;white-space:normal;z-index:34}
-.portrait .frevive{bottom:28%}
+.tp-portrait .frevive{bottom:28%}
 .touch-ui .frevive-portrait{width:84px;height:auto;min-height:92px}
 .touch-ui .frevive-portrait img{width:92px;left:-4px}
 .touch-ui .frevive .frevive-message{flex:1;min-width:0;height:auto;padding:8px 14px}
@@ -630,8 +630,8 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui .wc-compact .cp-novice{flex-direction:row;padding:8px;gap:12px}
 .touch-ui .wc-compact .cp-novice .cp-face{width:84px;height:92px}
 .touch-ui .wc-compact .cp-novice h3{font-size:20px}
-.landscape .wc-compact .cp-map{grid-template-columns:150px minmax(0,1fr)}
-.landscape .wc-compact .cp-novice{flex-direction:column;justify-content:flex-start}
+.tp-landscape .wc-compact .cp-map{grid-template-columns:150px minmax(0,1fr)}
+.tp-landscape .wc-compact .cp-novice{flex-direction:column;justify-content:flex-start}
 .touch-ui .wc-compact footer{flex-wrap:wrap}
 
 /* ความเห็น */
@@ -658,7 +658,7 @@ html.touch-ui #game>canvas{touch-action:none}
 /* ป้ายทดลองและแถบคลาสไม่ทับมุมปุ่ม */
 .touch-ui .bg-tag{bottom:auto;top:calc(1px + var(--safe-t));font-size:10px;padding:0 7px;opacity:.75}
 .touch-ui .auto-range{bottom:auto;top:calc(62px + var(--safe-t));grid-template-columns:auto minmax(70px,1fr) auto auto;gap:4px 8px;padding:6px 10px;font-size:14px;max-width:calc(100vw - 16px)}
-.portrait .auto-range{top:calc(128px + var(--safe-t))}
+.tp-portrait .auto-range{top:calc(128px + var(--safe-t))}
 .touch-ui .auto-range button{min-width:44px;min-height:44px;padding:0 8px}
 .touch-ui .auto-range small{font-size:12.5px}
 .touch-ui .wmap:not([hidden]){grid-template:minmax(0,1fr)/minmax(0,1fr)}
@@ -668,6 +668,94 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui .sta-amount[aria-pressed=true]{background:linear-gradient(#2a6555,#113d36);color:#fff3cd}
 /* ประลองกลางทุ่ง: แถบเลือดสองฝั่งอยู่ใต้แถวบนของ HUD ไม่ทับปุ่มกระเป๋าและเมนู */
 .touch-ui .spar-ring{top:calc(62px + var(--safe-t));width:min(430px,calc(100vw - 16px))}
-.portrait .spar-ring{top:calc(128px + var(--safe-t))}
+.tp-portrait .spar-ring{top:calc(128px + var(--safe-t))}
 .touch-ui .spar-name span{font-size:12.5px}
 .touch-ui .spar-foot button{min-height:44px;min-width:64px;font-size:13px}
+
+/* รอบดูบนจอจริง 28 ธ.ค.: ร้านพริมและบรอนตั้งตำแหน่งด้วย !important เฉพาะแผ่น จึงทับด้วย :not(#x) */
+.touch-ui .d2-shop>:is(.d2-catalog,.d2-detail,.d2-auto,.d2-gear,.d2-field,.d2-select):not(#x){left:auto!important;top:auto!important}
+.touch-ui .d2-shop>.d2-catalog:not(#x){height:auto!important;grid-auto-rows:auto}
+.touch-ui .d2-shop>.d2-catalog:not(#x)>.d2-card{min-height:116px}
+.touch-ui .d2-shop.prim .prim-search:not(#x){width:auto!important}
+.touch-ui .d2-shop>.tf-head{order:-10}
+.touch-ui .d2-shop>:is(.bron-nav,.prim-nav){order:-9}
+.touch-ui .d2-shop>.d2-tab{order:-8}
+.touch-ui .d2-shop>:is(.d2-section,.d2-section-right,.d2-auto,.d2-gear){order:-7}
+.touch-ui .d2-shop>.d2-cat{order:-6}
+.touch-ui .d2-shop>:is(.d2-field,.d2-select){order:-5}
+.touch-ui .d2-shop>.tf-cart:not(#x){position:sticky!important;order:5}
+.tp-landscape .d2-shop:not(.forge-shop,.brewing)>:is(.bron-nav,.prim-nav,.prim-search){grid-column-end:13}
+.touch-ui .bron-nav{gap:0}
+.tp-narrow .bron-nav span{font-size:12.5px;gap:1px;letter-spacing:-.2px}
+.tp-narrow .bron-nav img{width:16px;height:16px}
+.tp-portrait .tf-cart:has(.d2-cart-empty)>:is(.d2-totals,.d2-tip,.tf-pay){display:none!important}
+.tp-portrait .tf-cart .d2-cart-empty{margin:0}
+.touch-ui .tf-head .v97-wallet{flex:none!important}
+.touch-ui .d2-pop-cat{min-height:36px}
+.tp-portrait .d2-bag.forge-bag .bf-grid{max-height:176px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+/* กล่องคุย: กรอบภาพมีช่องรูปกว้าง 150 */
+.touch-ui:not(.tp-narrow) .tdlg.v71-skin{padding-left:172px}
+.touch-ui:not(.tp-narrow) .tdlg .tdlg-portrait{width:127px}
+/* กล่องรีเซ็ตสกิล */
+.touch-ui .skr-shade:not(#x){position:fixed!important;left:0!important;top:0!important;width:auto!important;height:auto!important;right:0!important;bottom:0!important;border-radius:0;display:grid;place-items:center}
+.touch-ui .skr-shade .skr-box:not(#x){position:relative!important;left:auto!important;top:auto!important;width:min(400px,calc(100vw - 24px))!important;height:auto!important;margin:0}
+.touch-ui .skr-box button{min-height:46px}
+/* ปุ่มค้างล่างของหน้าสกิล: พื้นทึบ ตัวหนังสือที่เลื่อนผ่านไม่ลอดออกมา */
+.touch-ui .skw-detail>:is(.skw-minus,.skw-up,.skw-reset,.skw-confirm){box-shadow:0 0 0 6px #123b37;clip-path:inset(-6px -6px -6px -6px)}
+/* ตั้งค่า */
+.touch-ui .hwin-frame{max-width:100vw}
+.touch-ui .set-main,.touch-ui .set-page{min-width:0}
+.touch-ui .set-pref-text{flex:1 1 0;min-width:0;white-space:normal}
+.touch-ui .set-pref-text *{white-space:normal}
+.touch-ui .set-kbd{display:none}
+.tp-narrow .set-actions .set-btn{font-size:13.5px;padding:0 4px;gap:3px}
+.touch-ui .v88-stat-label.tf-item{flex:0 0 28px;font-size:16px;white-space:nowrap}
+.touch-ui .frd-panel input{min-height:44px}
+.touch-ui .cp-class button,.touch-ui .wc-compact button{min-height:44px}
+.tp-landscape.tp-short .forge-bag>.d2-merchant{display:none!important}
+/* AUTO: เนื้อในเต็มจอ แถบล่างติดขอบ */
+.touch-ui .au-sheet>.au-body{margin:0}
+.touch-ui .au-sheet>footer{margin:0!important}
+.tp-landscape.tp-short .auto-window .au-sheet>.au-money{display:flex;gap:10px;align-items:baseline;padding:4px 10px;border-width:1px;font-size:13px}
+.tp-landscape.tp-short .au-sheet>.au-money>*{margin:0;font-size:13px}
+/* แผนที่โลก: ขยายให้อ่านชื่อเขตออก ลากดูได้ */
+.touch-ui .u-atlas .ua-whole{display:flex;align-items:center;cursor:pointer}
+.touch-ui .ua-window{overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;align-items:flex-start;scrollbar-width:none}
+.touch-ui .ua-window:not(.ua-fit)>.ua-land{position:static;flex:none;margin:auto}
+.tp-portrait .ua-window:not(.ua-fit)>.ua-land{width:240%!important;height:auto!important}
+.tp-landscape .ua-window:not(.ua-fit)>.ua-land{width:190%!important;height:auto!important}
+.tp-portrait .ua-window:not(.ua-fit){aspect-ratio:1.25}
+.touch-ui .auto-window .au-sheet{display:flex;flex-direction:column}
+.touch-ui .au-money p{white-space:normal!important}
+.touch-ui .skr-tip:not(#x){position:fixed!important;left:auto!important;right:calc(8px + var(--safe-r))!important;width:min(320px,calc(100vw - 16px))!important;height:auto!important;white-space:pre-wrap}
+.tp-landscape.tp-short .auto-window .au-sheet>.au-money{height:auto;min-height:0}
+/* ปรับระยะล่า: แถวแรก กลับ ระยะ เสร็จ · แถวสอง − แถบ + */
+.touch-ui .auto-range:not([hidden]){display:grid;grid-template-columns:minmax(64px,auto) minmax(110px,1fr) minmax(64px,auto);width:min(400px,calc(100vw - 16px));box-sizing:border-box}
+.touch-ui .auto-range b{display:none}
+.touch-ui .auto-range>button:first-child{grid-area:1/1;white-space:nowrap}
+.touch-ui .auto-range strong{grid-area:1/2;text-align:center}
+.touch-ui .auto-range .ar-done{grid-area:1/3}
+.touch-ui .auto-range .ar-step{display:block;width:auto;grid-row:2;grid-column:1}
+.touch-ui .auto-range input~.ar-step{grid-column:3}
+.touch-ui .auto-range input{grid-area:2/2}
+.touch-ui .auto-range small{grid-row:3}
+.tp-portrait .auto-range{top:calc(172px + var(--safe-t))}
+/* แถบประลอง: ไม่ทับกรอบเควสและปุ่มเมนู */
+.tp-landscape.tp-short .spar-ring{width:min(372px,calc(100vw - 470px))}
+.tp-portrait .spar-ring{top:calc(172px + var(--safe-t))}
+/* จอแคบ 360: ราคายาอยู่บรรทัดเดียว ชื่อแมพไม่เล็กกว่า 12 */
+.tp-narrow .d2-card-price{white-space:nowrap}
+.tp-portrait.tp-narrow .d2-card-price strong{font-size:12px;letter-spacing:-.3px;white-space:nowrap}
+.tp-portrait.tp-narrow .d2-card-price{gap:2px;font-size:13px}
+.touch-ui .ahud.touch .ahud-mini-title{font-size:30px}
+.tp-narrow .chat-a-tab{padding:0 5px}
+/* แท็บเล็ตแนวตั้ง: แผนที่โลกเหลือที่ให้รายละเอียดเขต */
+.tp-portrait:not(.tp-narrow) .ua-window:not(.ua-fit){aspect-ratio:1.55}
+.tp-portrait:not(.tp-narrow) .ua-window:not(.ua-fit)>.ua-land{width:170%!important}
+.tp-portrait .ua-cover{aspect-ratio:auto!important;height:96px!important}
+/* รายละเอียดสกิล Novice และปุ่มหน้าเส้นทางอาชีพ */
+.touch-ui .skw-detail>.skw-status:not(#x):not(#y){inset:auto!important;transform:none;height:auto!important}
+.touch-ui .wc-sheet :is(footer,.wc-choose,.cp-choose,.cp-map,.ac-map,.wc-map) button{min-height:44px;min-width:44px}
+.touch-ui .wc-sheet header button{min-width:44px;min-height:44px}
+.touch-ui .tdlg .v71-key{display:none}
+.tp-landscape .wc-sheet>header button{height:44px!important}
