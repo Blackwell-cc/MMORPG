@@ -1869,6 +1869,8 @@ export class ArtHud implements HudView {
     const r = anchor.getBoundingClientRect();
     box.classList.add("touch");
     box.hidden = false;
+    const how = box.querySelector("span:not(.ahud-tip-line)");
+    if (how) how.textContent = TH.touch.use;
     // ซ้ายของปุ่ม นิ้วไม่บัง
     Object.assign(box.style, { left: "auto", top: "auto", transform: "none", right: `${innerWidth - r.left + 10}px`, bottom: `${Math.max(8, innerHeight - r.bottom)}px`, maxWidth: `${Math.max(150, r.left - 20)}px` });
     this.root.append(box);

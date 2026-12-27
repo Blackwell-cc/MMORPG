@@ -8,6 +8,9 @@ export function touchWanted(search: string, coarse: boolean, touchPoints: number
   return coarse && touchPoints > 0;
 }
 
+/** คำบอกวิธีเล่น: เครื่องสัมผัสเห็นคำของนิ้ว คอมพิวเตอร์เห็นคำเดิม */
+export const handWords = (mouse: string, finger: string): string => (touchMode() ? finger : mouse);
+
 export function touchMode(): boolean {
   if (typeof window === "undefined" || typeof matchMedia !== "function") return false;
   return touchWanted(window.location.search, matchMedia("(pointer: coarse)").matches, navigator.maxTouchPoints);

@@ -159,7 +159,7 @@ import { StorageWindow } from "../ui/storage-window.ts";
 import { bagLimit, setBagStrength } from "../logic/bag-room.ts";
 import { PotionControl } from "./potion-control.ts";
 import { HotbarControl, skillNameOf } from "./hotbar-control.ts";
-import { touchMode } from "../logic/touch-mode.ts";
+import { handWords, touchMode } from "../logic/touch-mode.ts";
 import { TouchControls } from "../ui/touch-controls.ts";
 import { TouchSlotPicker } from "../ui/touch-slots.ts";
 import { guardSpeed } from "@upclass/shared/data/warrior-bonuses.ts";
@@ -2821,7 +2821,7 @@ export class FieldScene extends Phaser.Scene {
       return [...out, withGuide(line, this.mainQuest?.guide)];
     }
     const line = t.questLine;
-    if (line && this.canMeetClerk) return [...out, withGuide({ ...line, objective: "กด E คุยกับมีนาเพื่อรับเควส" }, this.meetClerk)];
+    if (line && this.canMeetClerk) return [...out, withGuide({ ...line, objective: handWords("กด E คุยกับมีนาเพื่อรับเควส", "แตะปุ่มคุยเพื่อรับเควสจากมีนา") }, this.meetClerk)];
     return [...out, ...(line ? [withGuide(line, t.guide)] : [])]; // ถึง Lv 10 ทั้งที่ยังไม่ทำเควสแรก: เห็นทั้งสองเควส
   }
 

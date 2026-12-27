@@ -331,7 +331,7 @@ async function main() {
       await stopped("blur", () => page.eval("window.dispatchEvent(new Event('blur'))"));
       await stopped("hidden", () => page.eval("document.dispatchEvent(new Event('visibilitychange'))"));
       await stopped("cancel", async () => { fingers.clear(); await page.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] }); });
-      await stopped("window", () => page.eval("(__upclass.scene.hud.openBag(), true)"), () => closeAll(page));
+      await stopped("window", () => page.eval("(__upclass.scene.hud.openBag(), true)"), async () => { for (let i = 0; i < 4 && !(await state(page)).shown; i++) await closeAll(page); });
       await stopped("rotate", () => page.send("Emulation.setDeviceMetricsOverride", { width: H, height: W, deviceScaleFactor: DPR, mobile: true }), async () => { await sleep(500); await page.shot(name("rotated")); await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: DPR, mobile: true }); await sleep(600); });
       for (let i = 0; i < 3 && !(await state(page)).shown; i++) await closeAll(page);
       check("b", "สลับแอป นิ้วหลุด เปิดหน้าต่าง หมุนจอ ระหว่างเดิน = หยุดทันที", Object.values(out).every((v) => v.before === 1 && v.dir.x === 0 && v.drift <= 3) && (await state(page)).shown, out);
@@ -432,7 +432,7 @@ async function main() {
       await up(page, 1);
       await sleep(300);
       const s = await since(page, t);
-      check("k", "เดินด้วยนิ้วซ้ายพร้อมกดสกิลนิ้วขวา เดินไม่หลุด", s.sends.some((x) => x.kind === "skill") && both.dir.y === 1 && still.dir.y === 1 && far(p, still) > 40, { key: b.key, sends: s.sends, moved: far(p, still), notes: s.notes.slice(0, 3) });
+      check("k", "เดินด้วยนิ้วซ้ายพร้อมกดสกิลนิ้วขวา เดินไม่หลุด", s.sends.some((x) => x.kind === "skill") && both.dir.y === 1 && still.dir.y === 1 && far(p, still) > 40, { key: b.key, sends: s.sends, both: both.dir, still: still.dir, moved: far(p, still), notes: s.notes.slice(0, 3) });
     }
     if (has("d")) {
       const c = stick();

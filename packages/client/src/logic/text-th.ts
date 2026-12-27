@@ -2,6 +2,7 @@
 import type { BuybackFailReason, LockFailReason, PickupFailReason, SellCartFailReason } from "@upclass/shared";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { NOVICE } from "@upclass/shared/data/novice.ts";
+import { handWords } from "./touch-mode.ts";
 import { noviceStatCost } from "@upclass/shared/rules/novice.ts";
 
 /** (G4.35) ค่าที่ราคาแต้มขึ้นสองขั้นแรก (10 และ 20) คิดจากกฎจริง ข้อความจึงตรงกับราคาเสมอ */
@@ -333,6 +334,7 @@ export const TH = {
   /** (G2.21 เจ้าของสั่ง 28 ธ.ค.) เล่นด้วยนิ้ว · ข้อความเป็นข้อเสนอ */
   touch: {
     move: "แป้นเดิน",
+    use: "แตะเพื่อใช้ · ย้ายช่องได้ในหน้าสกิล",
     talk: "คุย",
     check: "ตรวจ",
     fullscreen: "เต็มจอ",
@@ -618,7 +620,7 @@ export const TH = {
       "no-data": "รอข้อมูลจากเซิร์ฟเวอร์",
       unknown: "ไม่มีสกิลนี้",
     } as Record<string, string>,
-    dragTip: "ลากสกิลที่เรียนแล้วไปวางที่แถบลัดด้านล่าง",
+    dragTip: handWords("ลากสกิลที่เรียนแล้วไปวางที่แถบลัดด้านล่าง", "แตะสกิลที่เรียนแล้ว แล้วแตะช่องที่จะวาง"),
     learned: (name: string, lv: number) => `${name} เป็น Lv. ${lv} แล้ว`,
     fail: "อัปสกิลไม่สำเร็จ",
     reasons: {

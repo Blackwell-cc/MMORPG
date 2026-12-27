@@ -6,6 +6,7 @@ import { playerBadge } from "./player-badge.ts";
 import type { Atlas } from "./atlas.ts";
 import { ensureHudStyle } from "../art/hud/assets.ts";
 import { TH } from "../logic/text-th.ts";
+import { handWords, touchMode } from "../logic/touch-mode.ts";
 import { fitWorldMap, labelsUnderMarks, mapPercent, placeNpcs, worldFromMap, type WorldMapMarker, type WorldMapNpc } from "../logic/world-map.ts";
 import { borderImage, MAP_UI, mapUiArt, QUEST_UI, questArt } from "../art/ui/v71-art.ts";
 import { NPC_LITE_ROOT } from "../art/world/npc-lite.ts";
@@ -32,7 +33,7 @@ const destination = {
   direct: new URL("../art/ui/map-destination/direct.svg", import.meta.url).href,
   adjusted: new URL("../art/ui/map-destination/adjusted.svg", import.meta.url).href,
 };
-const walkHint = "คลิกขวาเพื่อเดินไปยังจุดหมาย";
+const walkHint = handWords("คลิกขวาเพื่อเดินไปยังจุดหมาย", "แตะบนแผนที่เพื่อเดินไปยังจุดนั้น");
 const STYLE_ID = "upclass-world-map-style";
 
 /** ความสูงหัว + ท้ายกรอบ (เดโม --chrome) และระยะขอบกรอบถึงช่องแผนที่ ตามขนาดจอ */
@@ -177,7 +178,8 @@ export class WorldMap {
     this.walkPin.hidden = true;
     // (G2.11) คลิกขวาบนช่องแผนที่: แปลงเป็นจุดในโลกแล้วให้ฉากเดิน · ไม่ส่งต่อให้เกม (ไม่มีแสงคลิกพื้นหลังแผนที่ ไม่มีเมนู)
     this.port.addEventListener("pointerdown", (e) => {
-      if (e.button !== 2) return;
+      // (G2.21) นิ้วไม่มีคลิกขวา: แตะ = เดินไป
+      if (e.button !== 2 && !(touchMode() && e.pointerType !== "mouse" && e.isPrimary)) return;
       e.preventDefault();
       e.stopPropagation();
       if (!this.view || this.frame.hidden) return;

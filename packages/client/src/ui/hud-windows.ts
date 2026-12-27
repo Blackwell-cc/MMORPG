@@ -17,6 +17,7 @@ import { MENU_KEYS } from "../logic/menu-shortcuts.ts";
 import { HOTBAR_KEYS } from "../logic/hotbar-items.ts";
 import { SOUND_GROUPS, soundSettings, type SoundGroup, type SoundSettings, type SoundStore } from "../logic/sound-settings.ts";
 import { TH } from "../logic/text-th.ts";
+import { touchMode } from "../logic/touch-mode.ts";
 import { FEEDBACK_OPEN_EVENT, FEEDBACK_TEXT } from "../logic/feedback-send.ts";
 import { closeButton, el, ensurePanelStyle, keepFromGame } from "./town-panels.ts";
 
@@ -169,6 +170,32 @@ const CONTROLS: ReadonlyArray<{ title: string; icon: number; rows: ReadonlyArray
       ["เปิดแผนที่", MENU_KEYS.map],
       ["เปิดหรือปิดเสียง", "F7"],
       ["ปิดหน้าต่าง", "Esc"],
+    ],
+  },
+];
+
+/** (G2.21) หน้าการควบคุมบนจอสัมผัส */
+const TOUCH_CONTROLS: typeof CONTROLS = [
+  {
+    title: SET.move,
+    icon: ICON.boot,
+    rows: [
+      ["เดิน", "ลากแป้นซ้าย"],
+      ["ตีมอนใกล้สุด", "ปุ่มตี"],
+      ["ตีตัวที่เลือก", "แตะมอน"],
+      ["พุ่งหลบ", "ปุ่มพุ่ง"],
+      ["ตั้งค่า AUTO", "กดค้างปุ่ม AUTO"],
+    ],
+  },
+  {
+    title: SET.shortcuts,
+    icon: ICON.huntBook,
+    rows: [
+      ["ดูรายละเอียดสกิลหรือของ", "กดค้าง"],
+      ["คุยกับ NPC", "แตะ NPC"],
+      ["เก็บของ", "แตะของหรือเดินทับ"],
+      ["เมนูผู้เล่น", "กดค้างผู้เล่น"],
+      ["ซูมกล้อง", "สองนิ้ว"],
     ],
   },
 ];
@@ -404,7 +431,7 @@ export class SettingsWindow extends HudWindow {
     // ---- การควบคุม (อ่านอย่างเดียว) ----
     const controls = pageOf("controls");
     const guide = el("div", "set-guide", controls);
-    for (const card of CONTROLS) {
+    for (const card of touchMode() ? TOUCH_CONTROLS : CONTROLS) {
       const a = el("article", "set-card", guide);
       const h = el("div", "set-card-head", a);
       iconNode(card.icon, "set-card-ico", h);
@@ -415,6 +442,7 @@ export class SettingsWindow extends HudWindow {
         this.keys(r, keys);
       }
     }
+    controls.classList.toggle("touch", touchMode());
     const menuKeys = el("div", "set-menu-keys", controls);
     for (const [label, key] of [["ตัวละคร", MENU_KEYS.character], ["กระเป๋า", MENU_KEYS.bag], ["สกิล", MENU_KEYS.skills],
       ["ภารกิจ", MENU_KEYS.quest], ["ปาร์ตี้", MENU_KEYS.party], ["เพื่อน", "O"]] as const) {
