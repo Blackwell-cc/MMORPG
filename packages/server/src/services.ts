@@ -12,6 +12,8 @@ import type { GrowthLedger } from "./persistence/types.ts";
 import type { FriendLedger } from "./social/friend-ledger.ts";
 
 export interface ServerServices {
+  /** G11.44: both bags must share one transactional backend. */
+  exchange?: typeof import("./social/exchange.ts").exchange;
   forge?: import("@upclass/shared/data/forge.ts").ForgeLedger;
   /** (G8.18) หักเหรียญค่าวาร์ปแบบอะตอม · ไม่ใส่ = วาร์ปไม่ได้ */
   warp?: { chargeCoins(playerId: string, coins: number): Promise<boolean> };
