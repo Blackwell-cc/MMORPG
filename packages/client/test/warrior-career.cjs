@@ -247,13 +247,37 @@ async function check() {
     await p.locator(".mage-skill-frame .skw-nav").filter({hasText:"เส้นทางอาชีพ"}).click();
     assert.equal(await modal.locator(".mc-map .ac-card").count(),5);
     await modal.locator(".mc-cover img").evaluateAll(images => Promise.all(images.map(img=>img.decode())));
+    await modal.locator(".mc-cover").evaluateAll(covers => Promise.all(covers.map(cover => {
+      const backdrop = new Image();
+      backdrop.src = getComputedStyle(cover).backgroundImage.slice(5,-2);
+      return backdrop.decode();
+    })));
+    // Opaque sprite extents measured from the 512 × 512 alpha portraits.
+    // The image element itself includes transparent space; check the art
+    // against the cover, not the entire image box.
+    const mageBounds = {
+      mage:[85,16,421,481], frostfire:[51,20,398,446],
+      "frostfire-archmage":[14,9,431,446], thunderstone:[82,15,426,448],
+      skyshatter:[26,1,448,448],
+    };
+    const mageArtFits = (dialog, bounds) => [...dialog.querySelectorAll(".mc-cover")].every(cover => {
+      const frame = cover.getBoundingClientRect();
+      const image = cover.querySelector("img").getBoundingClientRect();
+      const [left,top,right,bottom] = bounds[cover.parentElement.dataset.career];
+      return image.left + image.width * left / 512 >= frame.left - 1
+        && image.left + image.width * right / 512 <= frame.right + 1
+        && image.top + image.height * top / 512 >= frame.top - 1
+        && image.top + image.height * bottom / 512 <= frame.bottom + 1;
+    });
     for (const [width,height] of [[1366,820],[1280,720],[2560,1080],[844,390],[390,844],[320,680]]) {
       await p.setViewportSize({width,height});
       await p.waitForTimeout(100);
       assert.ok(await modal.evaluate(fits), "Mage layout at " + width);
+      assert.ok(await modal.evaluate(mageArtFits, mageBounds), "Mage portrait art at " + width);
       await capture("mage-map-"+width);
       await show("skyshatter");
       await view("skyshatter",["thunderstone"]);
+      assert.ok(await modal.evaluate(mageArtFits, mageBounds), "Mage detail portrait art at " + width);
       await follow("thunderstone");
       await view("thunderstone",["mage","skyshatter"]);
       await modal.locator("footer > button").click();
