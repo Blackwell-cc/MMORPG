@@ -2070,6 +2070,7 @@
 | S21 | ผลิตโปสเตอร์แนะนำเกมครบทุกจุดขายในภาพเดียว 3 แบบ | — | เสร็จ | Codex | สาขา `codex/marketing-game-overview` · 3239269b · [โปสเตอร์ A/B/C พร้อม copy และ prompt](art/proposals/marketing-game-overview/) · 1672×941 PNG ทั้งสาม ตรวจภาพ/ข้อความ/claim แล้ว แยกคลาสลับ/ดันเจี้ยนเป็นแผนพัฒนา · รอเจ้าของเลือก · ไม่มีการแก้เกม/โพสต์จริง |
 | S22 | เตรียมภาพและแคปชั่น Facebook โพสต์แรก (Closed Beta 50 สิทธิ์) | — | เสร็จ | Codex | สาขา `codex/marketing-first-post-discord` · f1e794c6 · [โปสเตอร์และ caption](art/proposals/marketing-first-post/) PNG 1672×941 ตรวจข้อความ/claim ผ่าน เจ้าของยืนยัน 50 ผู้ทดสอบรวม มีของขอบคุณเมื่อเปิดจริง รอเลือกชนิด/เงื่อนไข · ยังไม่โพสต์ |
 | S23 | สร้าง Discord ชุมชน UPCLASS Online พร้อมช่องรับ Feedback | — | เสร็จ | Codex | สาขา `codex/marketing-discord-live` · [ผลตั้งค่าและทดสอบสิทธิ์](docs/marketing/discord-community.md) · Server จริง 6 ช่องข้อความ + roles; ทดสอบ View as @everyone/Beta Tester/Developer ผ่าน · กติกาและฟอร์ม feedback ปักหมุด · invite ชุมชนไม่หมดอายุส่งเจ้าของ · ยังไม่ได้แจก role, รหัสเกม หรือเปิดรับผู้ทดสอบ |
+| S24 | ชุดภาพหน้าคั่นโหลดเกม 6 แนวสำหรับเจ้าของเลือก | — | กำลังทำ | Codex | สาขา `codex/loading-screen-art-round1` · Director Marketing/Art Design และฝ่ายผลิตภาพ · จอง `art/proposals/loading-screens-round1/` · ตีความคำขอหน้าขั้นดาวน์โหลดเป็น Loading Screen · ภาพ clean background 16:9 + preview logo/หลอดจริงแยก layer ต่อ G9.52 · ไม่แก้ระบบโหลดหรือเปิด beta จริง |
 
 ---
 
