@@ -82,7 +82,8 @@ import { TH } from "../logic/text-th.ts";
 import type { BagLine, NoticeTone, ShopActions, ShopOutcome, ShopView } from "../view/renderer.ts";
 import type { ShopHotbar } from "./hotbar-drag.ts";
 import { itemIcon as sharedItemIcon } from "./item-icon.ts";
-import { hoverItem, itemTip } from "./item-hover.ts";
+import { hoverItem, isUpgrade, itemTip } from "./item-hover.ts";
+import { upgradeMark } from "./upgrade-mark.ts";
 import { PrimBrew, buyDetails, potionEffect } from "./prim-shop.ts";
 import { keepTyping, qtyInput } from "./qty-input.ts";
 import { payable } from "../logic/qty-text.ts";
@@ -1144,7 +1145,8 @@ export class D2Shop {
   }
 
   private fillSlot(slot: HTMLElement, line: BagLine | undefined, cart: Map<string, number> | undefined): void {
-    const key = line ? `${line.stackId}|${line.qty}|${line.forgeLevel ?? 0}|${line.locked ? 1 : 0}|${cart?.get(line.stackId) ?? ""}|${this.lockPending.has(line.stackId) ? 1 : 0}` : "";
+    const better = isUpgrade(line); // (G7.129) ▲ มุมช่อง: ใส่ได้ตอนนี้และดีกว่าที่ใส่อยู่
+    const key = line ? `${line.stackId}|${line.qty}|${line.forgeLevel ?? 0}|${line.locked ? 1 : 0}|${cart?.get(line.stackId) ?? ""}|${this.lockPending.has(line.stackId) ? 1 : 0}|${better ? 1 : 0}` : "";
     if (slot.dataset.key === key) return;
     slot.dataset.key = key;
     slot.replaceChildren();
@@ -1168,7 +1170,8 @@ export class D2Shop {
     q.textContent = line.forgeLevel ? "+" + line.forgeLevel : inCart && inCart < line.qty ? `${formatCount(inCart)}/${formatCount(line.qty)}` : formatCount(line.qty);
     if (line.locked) sprite("badge-locked", slot, 33, -4, "d2-badge");
     else if (inCart) sprite("badge-checked", slot, 33, -4, "d2-badge");
-    slot.setAttribute("aria-label", `${line.name} ${formatCount(line.qty)}${line.locked ? ` ${TH.d2.lockedTag}` : ""}`);
+    if (better) upgradeMark(slot);
+    slot.setAttribute("aria-label", `${line.name} ${formatCount(line.qty)}${line.locked ? ` ${TH.d2.lockedTag}` : ""}${better ? ` ${TH.compare.mark}` : ""}`);
   }
 
   private renderShop(): void {
@@ -1284,6 +1287,9 @@ export class D2Shop {
       else if (inCart) sprite("badge-checked", card, 97.5, 5.5, "d2-badge");
       // (G7.113 G7.126) ชี้การ์ดค้าง = กล่องรายละเอียดชุดเดียวกับกระเป๋า ทุกร้านรวมร้านบรอน
       hoverItem(card, () => (tab === "buy" ? { itemTypeId: s.itemTypeId, name: s.name } : { ...source, itemTypeId: s.itemTypeId, name: s.name, qty: s.max }));
+      // (G7.129) ▲ บนการ์ด: ใส่ได้ตอนนี้และดีกว่าที่ใส่อยู่
+      const better = isUpgrade({ ...(tab === "buy" ? {} : source), itemTypeId: s.itemTypeId, name: s.name });
+      if (better) upgradeMark(card);
       itemIcon(s.itemTypeId, card, this.isBron ? (tab === "buy" ? 72 : 61) : this.isPrim ? 61 : 48, "d2-card-ico", 48);
       if (preview) {
         const active = s.key === this.selected.buy;
@@ -1298,7 +1304,7 @@ export class D2Shop {
         coin(price, 18);
         el("span", "", price).textContent = s.price === undefined ? "—" : formatCount(s.price);
       }
-      card.setAttribute("aria-label", `${s.name} ×${s.max}${state === "locked" ? ` ${TH.d2.lockedTag}` : ""}`);
+      card.setAttribute("aria-label", `${s.name} ×${s.max}${state === "locked" ? ` ${TH.d2.lockedTag}` : ""}${better ? ` ${TH.compare.mark}` : ""}`);
       card.addEventListener("click", () => {
         this.selected[tab] = s.key;
         if (preview) {
