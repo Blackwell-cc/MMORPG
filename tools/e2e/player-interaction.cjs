@@ -47,6 +47,8 @@ const errors = [],
         { timeout: 150000 },
       );
       await p.locator("#arrival,.map-cover:not([hidden])").first().waitFor({ state: "hidden", timeout: 90000 });
+      const news = p.locator(".un-window .un-go");
+      if (await news.isVisible()) await news.click();
       console.log("Ready", names[i], await p.evaluate(() => __upclass.view().mapId));
     }
     const [a, b] = pages;
