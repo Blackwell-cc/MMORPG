@@ -1,13 +1,13 @@
 {
-  "updatedAt": "2026-12-27T09:07:14.567Z",
+  "updatedAt": "2026-12-27T09:27:14.690Z",
   "canonicalBranch": "main",
-  "codeCommit": "c1dce5f5",
-  "releasedAt": "2026-12-27T16:07:14+07:00",
-  "rollbackCommit": "a75161de",
+  "codeCommit": "3433c654",
+  "releasedAt": "2026-12-27T16:25:00+07:00",
+  "rollbackCommit": "c1dce5f5",
   "saveSchema": 14,
   "mapCount": 24,
   "details": "coord/online-version.md",
-  "releaseLog": "coord/whitecrown-glacier.md",
+  "releaseLog": "coord/pollen-release.md",
   "notes": "The play link and invite codes are not recorded here: this repository is public. Ask the owner. The online game must report this codeCommit in /health.",
   "previousSnapshot": {
     "updatedAt": "2026-12-21T19:53:32.716Z",
@@ -71,6 +71,6 @@
     ]
   },
   "levelCap": 49,
-  "sourceBranch": "codex/winterstorm-pass",
-  "integrationPending": null
+  "sourceBranch": "codex/crystal-pollen-fit",
+  "integrationPending": "PR #17 (includes live Whitecrown base from PR #18)"
 }
