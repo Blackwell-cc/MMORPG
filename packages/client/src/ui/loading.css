@@ -153,7 +153,7 @@
     content: "";
     position: absolute;
     inset: -24px;
-    background: url("/art/loading/village-clean.webp") center / cover;
+    background: var(--loading-picture, url("/art/loading/village-clean.webp")) center / cover;
     filter: blur(16px) brightness(.65);
   }
   .arrival-scene {
@@ -169,7 +169,7 @@
   height: auto;
   left: max(1.6vw, calc(50vw - 99vh));
   top: 1.5vh;
-  filter: drop-shadow(0 2px 4px #201204) drop-shadow(0 0 10px #1a1705);
+  filter: none; /* S24: the approved brand file already contains its own shadow. */
 }
 #arrival.naming .arrival-logo { display: none }
 #arrival.checking-name .arrival-logo {
@@ -199,6 +199,54 @@
 @media (prefers-reduced-motion: reduce) {
   #arrival.leaving, .map-cover.leaving, .arrival-fill { transition: none }
   .arrival-fill::before { animation: none }
+}
+
+/* S24: layouts from the five owner-approved illustrations. The original village
+   remains in its existing position until a destination picture is ready. */
+[data-loading-scene="youngleaf"] {
+  --logo-x: 4%; --logo-y: 4%; --logo-w: 27vw; --caption-x: 35%; --focus: right; --portrait-focus: 92%;
+}
+[data-loading-scene="hollowwood"] {
+  --logo-x: 47%; --logo-y: 1%; --logo-w: 24vw; --caption-x: 31%; --focus: right; --portrait-focus: 87%;
+}
+[data-loading-scene="crystal-cavern"] {
+  --logo-x: 4%; --logo-y: 15%; --logo-w: 23vw; --caption-x: 50%; --focus: right; --portrait-focus: 95%;
+}
+[data-loading-scene="caravan-camp"] {
+  --logo-x: 4%; --logo-y: 54%; --logo-w: 24vw; --caption-x: 50%; --focus: right; --portrait-focus: 80%;
+}
+[data-loading-scene="thunder-plateau"] {
+  --logo-x: 68%; --logo-y: 4%; --logo-w: 27vw; --caption-x: 65%; --focus: 30%; --portrait-focus: 18%;
+}
+[data-loading-scene]:not([data-loading-scene=""]) .arrival-logo {
+  left: var(--logo-x);
+  top: var(--logo-y);
+  width: var(--logo-w);
+  max-width: 46vw;
+}
+[data-loading-scene]:not([data-loading-scene=""]) .arrival-caption {
+  left: var(--caption-x);
+  bottom: max(5vh, env(safe-area-inset-bottom));
+}
+[data-loading-scene]:not([data-loading-scene=""]) .arrival-scene {
+  object-position: var(--focus) center;
+}
+[data-loading-scene]:not([data-loading-scene=""]) .arrival-landscape::after {
+  background: radial-gradient(ellipse 32% 19% at var(--caption-x) 92%, #120e08b0 24%, transparent);
+}
+@media (max-aspect-ratio: 31/20) {
+  [data-loading-scene]:not([data-loading-scene=""]) .arrival-logo { width: min(var(--logo-w), 28vw); max-width: none }
+  [data-loading-scene]:not([data-loading-scene=""]) .arrival-landscape::after {
+    background: radial-gradient(ellipse 42% 20% at var(--caption-x) 93%, #241304ab, transparent);
+  }
+}
+@media (orientation: portrait) {
+  [data-loading-scene]:not([data-loading-scene=""]) .arrival-logo { width: 76vw; left: 12vw; top: 2vh }
+  [data-loading-scene]:not([data-loading-scene=""]) .arrival-scene { object-position: var(--portrait-focus) center }
+  [data-loading-scene]:not([data-loading-scene=""]) .arrival-caption { left: 50%; bottom: max(6vh, env(safe-area-inset-bottom)); width: 76vw }
+  [data-loading-scene]:not([data-loading-scene=""]) .arrival-landscape::after {
+    background: radial-gradient(ellipse 60% 20% at 50% 93%, #241304ab, transparent);
+  }
 }
 
 /* The name check and editor precede the actual map load. */
