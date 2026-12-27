@@ -15,7 +15,7 @@ export const NO_INSETS: Insets = { t: 0, r: 0, b: 0, l: 0 };
 /** พื้นที่ของแป้นเดิน (px จอ วัดจากขอบปลอดภัย) */
 export const STICK_ZONE = { w: 180, h: 180 } as const;
 /** ปุ่มตีและสกิลของ G2.21 (logic/touch-layout.ts): จอนอนมีแถวยาวล่างสุด จอตั้งสูงกว่าและมีปุ่มคุยบนสุด */
-export const ACTION_WIDE = { w: 272, h: 212, rowW: 430, rowH: 64 } as const;
+export const ACTION_WIDE = { w: 272, h: 212, rowW: 435, rowH: 66 } as const;
 export const ACTION_TALL = { w: 270, h: 280, talkW: 76, talkH: 334 } as const;
 /** ปุ่มเต็มจอของ G2.21: จอนอนข้างแป้นเดิน จอตั้งเหนือแป้นเดิน */
 const FULL = { wideRight: 224, tallH: 226 } as const;
