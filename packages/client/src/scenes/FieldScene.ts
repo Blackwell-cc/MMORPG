@@ -1,5 +1,5 @@
 import { gustTarget } from "@upclass/shared/rules/assassin.ts";
-import { GUST } from "@upclass/shared/data/assassin.ts";
+import { KNIFE_MOVES, stepFactor } from "@upclass/shared/data/assassin.ts";
 import { SPAR } from "@upclass/shared/sparring.ts";
 import type { ForgeDecision, ForgeMessage } from "@upclass/shared/data/forge.ts";
 import { WARP_CALM_MS, WARP_COST, type WarpResult } from "@upclass/shared/data/warp.ts";
@@ -1591,7 +1591,7 @@ export class FieldScene extends Phaser.Scene {
       // (G5.91) เพิ่งเปลี่ยนอาชีพ: หน้าตาเดิมจนแสงสว่างสุด (look) · แสงของคนอื่นก็จับจากสถานะเดียวกัน
       const look = this.classWatch.observe(key, jobKeyOf(p), lookOf(p, gearOfRemote(p)), nowS, (job, l) => this.world.jobArtReady?.(job, l.gear) ?? true);
       r.sprite.setAppearance?.(look.appearance);
-      r.sprite.setAssassinTrial?.(!!p.assassinTrial);
+      r.sprite.setAssassinTrial?.(!!p.assassinTrial,(p.stepUntil??0)>this.serverNow);
       r.sprite.setMageTrial?.(look.mageTrial);
       r.sprite.setStarterOutfit?.(look.starterOutfit);
       r.sprite.setNovice?.(look.novice);
@@ -1679,7 +1679,7 @@ export class FieldScene extends Phaser.Scene {
     this.gate.lockUntil(lifeLockedUntil(mine, pose, GAME_RULES.getUpMs));
     const attacking = now >= this.selfAttackFrom && now < this.selfAttackUntil;
     const guardFactor = guardSpeed(this.serverNow, mine.guardUntil ?? 0, mine.paceUntil ?? 0, this.knownSkillRanks?.["warrior.guard"] ?? 0);
-    const speedScale = pose.kind !== "alive" ? 0 : guardFactor * wingFactor(mine,this.serverNow) * (attacking ? warriorMoveFactor(this.selfAttackMoveId, GAME_RULES.attackMoveFactor, this.knownSkillRanks?.["warrior.pace"] ?? 0) : 1);
+    const speedScale = pose.kind !== "alive" ? 0 : guardFactor * stepFactor(mine,this.serverNow) * wingFactor(mine,this.serverNow) * (attacking ? warriorMoveFactor(this.selfAttackMoveId, GAME_RULES.attackMoveFactor, this.knownSkillRanks?.["warrior.pace"] ?? 0) : 1);
     if (thrusting && this.thrust) {
       const at = thrustPoint(this.thrust.path, ownT);
       this.predictor.reset(at.x, at.y, now);
@@ -1714,7 +1714,8 @@ export class FieldScene extends Phaser.Scene {
     }
     s.setAppearance?.(look.appearance);
     this.gate.setAssassin(!!mine.assassinTrial);
-    s.setAssassinTrial?.(!!mine.assassinTrial);
+    if(mine.assassinTrial)this.gate.setRate(this.ownRate*stepFactor(mine,this.serverNow));
+    s.setAssassinTrial?.(!!mine.assassinTrial,(mine.stepUntil??0)>this.serverNow);
     s.setMageTrial?.(look.mageTrial);
     s.setStarterOutfit?.(look.starterOutfit);
     s.setNovice?.(look.novice);
@@ -2370,12 +2371,12 @@ export class FieldScene extends Phaser.Scene {
     const shooter = this.isRanged() ? this.rangedPlayer() : undefined;
     const at = { x: r.rx, y: r.ry };
     const assassin = this.link.state?.players?.get(this.link.sessionId)?.assassinTrial;
-    const range = assassin ? 62 : shooter ? (shooter.archerTrial ? shotRange(shooter, this.serverNow) : MAGE_RANGE) : undefined;
+    const range = assassin ? 82 : shooter ? (shooter.archerTrial ? shotRange(shooter, this.serverNow) : MAGE_RANGE) : undefined;
     // (G12.26) Archer: ระยะถึงมอนตัวจริงในห้อง และหยุดวิ่งที่เกือบสุดระยะ เลขเดียวกับ AUTO
     const real = shooter?.archerTrial ? this.link.state?.monsters?.get(id) ?? at : at;
     const sight = collisionFor(this.mapId, FIRST_MAP);
     const step = this.clickAttack.step({
-      now, distance: Math.hypot(real.x - me.x, real.y - me.y), ...(range !== undefined ? { range } : {}), ...(assassin ? {approach:52} : shooter?.archerTrial ? { inside: SHOT_INSIDE } : {}),
+      now, distance: Math.hypot(real.x - me.x, real.y - me.y), ...(range !== undefined ? { range } : {}), ...(assassin ? {approach:70} : shooter?.archerTrial ? { inside: SHOT_INSIDE } : {}),
       // ยิงข้ามลำธารแล้วเลือดมอนเต็มกลับ (AUTO ก็อ้อมไปเหมือนกัน G12.17)
       clear: lineOfSight(sight, me, at) && !waterBetween(this.mapId)?.(me, at),
       walking: this.chaseWalk !== undefined,
@@ -2386,7 +2387,7 @@ export class FieldScene extends Phaser.Scene {
       this.autoWalk.stopAutoWalk();
       this.party.ownMove();
       this.followSteering = false;
-      if (this.clickMove.start(me, this.monsterWalk(id, assassin ? 40 : range === undefined ? CLICK_STOP.monster : 60), now)) this.chaseWalk = this.clickMove.walking;
+      if (this.clickMove.start(me, this.monsterWalk(id, assassin ? 58 : range === undefined ? CLICK_STOP.monster : 60), now)) this.chaseWalk = this.clickMove.walking;
     } else if (step === "give-up") {
       this.hud.notice(this.rivalId ? "ไปหาคู่ประลองไม่ได้" : "ไปหามอนตัวนี้ไม่ได้", "info");
       this.stopChase();
@@ -2564,7 +2565,8 @@ export class FieldScene extends Phaser.Scene {
     const reach = skillReach(move) + (bash ? SHIELD_ADVANCE.distance : 0);
     const list = [...this.targetCandidates()].map((c) => ({ id: c.id, x: c.x, y: c.y, hp: c.alive ? 1 : 0 }));
     const current = this.meleeTarget && this.meleeTarget.until > performance.now() ? this.meleeTarget.id : undefined;
-    if (skillId === GUST.id) return gustTarget(me, list)?.id;
+    const knife=KNIFE_MOVES.get(skillId);
+    if(knife?.spread)return gustTarget(me,list,reach,knife.spread,knife.cap)?.id;
     return pickNearestInReach(me, list, reach, bash ? current : undefined)?.id;
   }
 
@@ -3032,7 +3034,7 @@ export class FieldScene extends Phaser.Scene {
     }
     // (ลูกทีม ก 14 ธ.ค.) มานาไม่พอ: ไม่ส่ง ไม่เล่นท่าที่เซิร์ฟเวอร์จะปฏิเสธ · เซิร์ฟเวอร์ตรวจก่อนคูลดาวน์ ที่นี่จึงตรวจก่อนเหมือนกัน
     // (G2.12) ผัง Novice: ดาบกวาด/กระแทกโล่ = ฟันฉับ/โล่ผลัก ใช้มานาตามตาราง Novice (เท่าที่เซิร์ฟเวอร์หัก)
-    if (kind === "skill" && this.link.state?.players.get(this.link.sessionId)?.assassinTrial && (skillId !== GUST.id || !this.knownSkillRanks?.[skillId])) return false;
+    if (kind === "skill" && this.link.state?.players.get(this.link.sessionId)?.assassinTrial && (!skillId || !KNIFE_MOVES.has(skillId) || !this.knownSkillRanks?.[skillId])) return false;
     if (kind === "skill" && this.knownMp !== undefined && this.knownMp < skillMpOf(skillId, this.skillTree === "novice")) {
       if (fresh) this.hud.notice(rejectText(REJECT_NO_MP), "warn");
       this.mpBlocked += 1;
@@ -3298,6 +3300,7 @@ export class FieldScene extends Phaser.Scene {
     if (!this.town) this.monsterTrack.hit(e, performance.now(), this.actionActors.get(e.actionId) === this.link.sessionId);
     // (G8.42) มอนตีเรา (รวมหลบได้) หรือลูกและไฟไหม้ของเราเพิ่งโดนมอน = ยังสู้อยู่
     if (!this.town && (e.targetId === this.link.sessionId || (e.targetKind === "monster" && this.actionActors.get(e.actionId) === this.link.sessionId))) this.warpCalm.fought(performance.now());
+    if(e.knife && this.actionActors.get(e.actionId)===this.link.sessionId)this.world.knifeContact?.(e.targetId,e.knife);
     if (e.huntMark && e.huntMark.casterId === this.link.sessionId && !document.hidden) {
       this.world.confirmMark?.(e.targetId,e.huntMark);
     }
@@ -3725,6 +3728,7 @@ export class FieldScene extends Phaser.Scene {
       (mine?.rootShieldUntil ?? 0)-this.serverNow,mine?.rootShield ?? 0);
     this.hud.setBurstStatus?.(mine?.archerTrial && !this.peaceful ? mine.burstRank ?? 0 : 0,(mine?.burstUntil ?? 0)-this.serverNow);
     const wingMs = (mine?.wingUntil ?? 0) - this.serverNow;
+    this.hud.setStepStatus?.(mine?.assassinTrial ? mine.stepRank??0 : 0,Math.max(0,(mine?.stepUntil??0)-this.serverNow));
     this.hud.setWingStatus?.(mine?.archerTrial && !this.peaceful ? mine.wingRank ?? 0 : 0,wingMs);
     if (this.rangedPlayer()?.archerTrial) this.hud.setCooldown?.("skill1", Math.max(0,this.pierceReady-this.serverNow), ARCHER_PIERCE.cooldownMs);
     else this.hud.setCooldown?.("skill1", left, getMove(GAME_RULES.skillMoveId)?.cooldownMs ?? 0);

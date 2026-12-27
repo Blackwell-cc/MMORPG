@@ -1,4 +1,4 @@
-import { GUST, ASSASSIN_SKILL_BOOK } from "@upclass/shared/data/assassin.ts";
+import { KNIFE_MOVES, ASSASSIN_SKILL_BOOK } from "@upclass/shared/data/assassin.ts";
 import { playerSlot } from "./player-slot.ts";
 // ร้านยารอบ 2: ช่องลัด 3–7 ใส่ยาที่ผู้เล่นลากมาเอง · เพิ่มโดยหัวหน้า 14 ธันวาคม 2026 (เจ้าของเลือก)
 // ตรรกะล้วน (ไม่แตะ DOM) ทดสอบได้ใน node: ช่องไหนรับอะไร หน้าช่อง (จำนวน จาง คูลดาวน์) และจำไว้ในเครื่องนี้ (localStorage)
@@ -262,20 +262,21 @@ export class HotbarItems {
       let changed = false;
       for (const key of HOTBAR_KEYS) {
         const entry = this.slots[key];
-        if (entry?.kind === "skill" && (!ASSASSIN_SKILL_BOOK.has(entry.id) || !ranks?.[entry.id])) {
+        if (entry?.kind === "skill" && (!KNIFE_MOVES.has(entry.id) || !ranks?.[entry.id])) {
           delete this.slots[key];
           changed = true;
         }
       }
-      if (ranks?.[GUST.id] && !this.introduced.has(GUST.id)) {
-        const empty = HOTBAR_KEYS.find(k => !this.slots[k]);
-        if (!this.keyOfSkill(GUST.id) && empty) {
-          this.slots[empty] = {kind:"skill",id:GUST.id};
-          changed = true;
+      for (const id of KNIFE_MOVES.keys()) {
+        if (!ranks?.[id]) {this.introduced.delete(id);continue;}
+        if (this.introduced.has(id)) continue;
+        const empty=HOTBAR_KEYS.find(k=>!this.slots[k]);
+        if (!this.keyOfSkill(id) && empty) {
+          this.slots[empty]={kind:"skill",id};
+          changed=true;
         }
-        this.introduced.add(GUST.id);
+        this.introduced.add(id);
       }
-      if (!ranks?.[GUST.id]) this.introduced.delete(GUST.id);
       if (changed) this.save();
       return changed;
     }

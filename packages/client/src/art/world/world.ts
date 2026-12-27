@@ -1,4 +1,5 @@
-import { GUST } from "@upclass/shared/data/assassin.ts";
+import { statusGlyph } from './assassin-fx.ts';
+import { KNIFE_MOVES } from "@upclass/shared/data/assassin.ts";
 import { ON_GPU } from "../steady-canvas.ts";
 import { paintMageCast, paintMageGround, paintMageImpact, paintMageStatus } from "./mage-battle-fx.ts";
 import { affinity } from "./mage-aura.ts";
@@ -371,6 +372,18 @@ export class ArtWorld implements WorldRenderer {
     lastContact?:{index:number;point:{x:number;y:number}};
   }>();
   private readonly mageContacts: {id:string;target:string;point?:{x:number;y:number};from:{x:number;y:number};at:number;radius:number}[]=[];
+  private readonly knifeMarks=new Map<string,{poison?:number;mark?:number}>();
+  private knifeMp?:{at:number;mp:number};
+  knifeContact(id:string,fx:NonNullable<import("@upclass/shared").HitEvent["knife"]>){
+    const state=this.knifeMarks.get(id)??{};
+    const at=nowS();
+    if(fx.poison)state.poison=at;
+    if(fx.mark)state.mark=at;
+    if(fx.consume)delete state.mark;
+    if(fx.mp)this.knifeMp={at,mp:fx.mp};
+    this.knifeMarks.set(id,state);
+  }
+
   private readonly mageStatuses=new Map<string,Map<string,{at:number;duration:number}>>();
   /** ภาพท่าพุ่ง V82 ต่อผู้เล่น (ฉากส่งทุกเฟรมผ่าน PlayerSprite.setDash) · ชั้นท่าพุ่งของลูกทีม ง รอบ 11 */
   private readonly dashFx = new Map<string, DashFx>();
@@ -845,7 +858,7 @@ export class ArtWorld implements WorldRenderer {
       ? this.mage.has(init.id) ? "M08:9:0" : this.archer.has(init.id) ? "F05:3:0" : "M01:3:0"
       : undefined));
     return {
-      setAssassinTrial: enabled => assassin.set(view,enabled),
+      setAssassinTrial: (enabled,step) => assassin.set(view,enabled,step),
       setArcherTrial: (enabled,wingMs,burstMs,rank) => { this.archer.set(init.id,enabled,wingMs,burstMs,rank); syncLook(); },
       setStarterOutfit: (enabled) => { view.starterOutfit=enabled; },
       setNovice: (novice) => { view.novice=novice; },
@@ -1039,7 +1052,7 @@ export class ArtWorld implements WorldRenderer {
     const a = p?.action;
     if (a && a.move.moveId === moveId && !a.contacted && Number.isFinite(angle)) {
       a.angle = angle;
-      if (moveId === GUST.id) a.facing = Math.cos(angle) < 0 ? -1 : 1;
+      if (KNIFE_MOVES.has(moveId)) a.facing = Math.cos(angle) < 0 ? -1 : 1;
     }
     // (G5.19) สกิลที่หันหาตัวใกล้สุด: ภาพหันตามมุมที่เซิร์ฟเวอร์ใช้จริง
     const run = p?.rig.run;
@@ -1756,6 +1769,28 @@ export class ArtWorld implements WorldRenderer {
     }
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) a.draw();
+    for(const [id,fx] of this.knifeMarks){
+      const target=this.monsters.get(id);
+      if(!target||target.hp<=0){this.knifeMarks.delete(id);continue;}
+      if(fx.poison!==undefined&&now-fx.poison>=3)delete fx.poison;
+      if(fx.mark!==undefined&&now-fx.mark>=4)delete fx.mark;
+      const offset=fx.mark!==undefined&&fx.poison!==undefined?10:0;
+      if(fx.poison!==undefined)statusGlyph(ctx,target.x-offset,target.y,false,now-fx.poison,3+fx.poison-now);
+      if(fx.mark!==undefined)statusGlyph(ctx,target.x+offset,target.y,true,now-fx.mark,4+fx.mark-now);
+      if(!fx.mark&&!fx.poison)this.knifeMarks.delete(id);
+    }
+    if(this.knifeMp){
+      const p=this.selfView(), age=now-this.knifeMp.at;
+      if(age>1||!p)this.knifeMp=undefined;
+      else{
+        ctx.save();ctx.globalAlpha*=Math.min(1,3*(1-age));
+        ctx.font="bold 16px sans-serif";ctx.textAlign="center";
+        const msg="+"+this.knifeMp.mp+" MP";
+        ctx.strokeStyle="#082046";ctx.lineWidth=3;ctx.strokeText(msg,p.x,p.y-85-age*39);
+        ctx.fillStyle="#8cfff4";ctx.fillText(msg,p.x,p.y-85-age*39);
+        ctx.restore();
+      }
+    }
     this.mage.front(ctx, now, CALM, this.monsters);
     ctx.save();
     ctx.scale(1/UNIT,1/UNIT);
@@ -2108,13 +2143,13 @@ export class ArtWorld implements WorldRenderer {
       const a = p.action;
       if (!a || now < a.startAt) continue;
       // (G5.19) สกิล R T G B Y: เสียงและจังหวะโดนตามเวลาท่าของ Codex (ไม่มีคลื่นดาบกวาด)
-      if (a.move.moveId === GUST.id) {
+      if (KNIFE_MOVES.has(a.move.moveId)) {
         const ms = (now-a.startAt)*1000;
         if (!a.swung && ms >= a.move.beats[0]!.atMs - 38) {
           a.swung = true;
           if (this.hears(p)) this.cue("basic", 0, false, "", p);
         }
-        if (!a.contacted && ms >= a.move.beats[1]!.atMs - 38) {
+        if (!a.contacted && a.move.beats[1] && ms >= a.move.beats[1].atMs - 38) {
           a.contacted = true;
           if (this.hears(p)) this.sweepCue(p,"sweep");
         }

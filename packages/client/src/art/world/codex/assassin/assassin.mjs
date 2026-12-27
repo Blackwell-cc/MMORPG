@@ -1471,6 +1471,40 @@ function strike(ms, idle, gust = false) {
   r.blink = idle.blink * settle;
   return r;
 }
+function whirl(ms, idle, times, duration2) {
+  if (ms <= 0 || ms >= duration2) return idle;
+  const spacing = times[1] - times[0];
+  const phase2 = (ms - times[0]) * Math.PI / spacing;
+  const u = Math.min(1, ms / 116, (duration2 - ms) / 150), t = u * u * (3 - 2 * u);
+  const x = Math.cos(phase2), z = Math.sin(phase2), lift = Math.sin(phase2 * 2);
+  const r = solve(track([[0, rest], [1, {
+    x: 13 * x,
+    y: -119 + 6 * lift,
+    lean: 9 + 7 * x,
+    nod: -9 - 7 * x,
+    near: [-68, -26, 3],
+    far: [80, -27, -3]
+  }]], t));
+  const turn = t * (28 + 29 * x);
+  r.right = armPose(
+    at(r.chest, -49 + turn, -85 + turn * 0.45),
+    119 + t * (-29 - 72 * x),
+    104 + t * (-22 - 90 * x - 16 * z),
+    t * (26 - 84 * x)
+  );
+  r.left = armPose(
+    at(r.chest, 49 - 1.37 * turn, -82 + turn * 0.22),
+    67 + t * (21 + 72 * x),
+    58 + t * (28 + 86 * x - 19 * z),
+    t * (-22 + 85 * x)
+  );
+  r.twist = turn;
+  r.grip = 0;
+  r.cape = idle.cape * (1 - t) - t * (39 + 19 * z);
+  r.fold = idle.fold * (1 - t);
+  r.blink = idle.blink * (1 - t);
+  return r;
+}
 
 // previews/assassin-rig/slash.mjs
 var cuts2 = [
@@ -1594,5 +1628,6 @@ export {
   sets,
   stride,
   strike,
-  trails
+  trails,
+  whirl
 };

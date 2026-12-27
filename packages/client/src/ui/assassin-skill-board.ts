@@ -1,4 +1,4 @@
-import { GUST, GUST_MOVE, gustPercent } from "@upclass/shared/data/assassin.ts";
+import { GUST, GUST_MOVE, gustPercent, DAGGERS, KNIFE_MOVES, TRIAL_POINTS } from "@upclass/shared/data/assassin.ts";
 import type { GrowthView } from "../view/renderer.ts";
 import "./assassin-skill-board.css";
 import { place } from "./shop-d2.ts";
@@ -50,7 +50,7 @@ type Live = {
  drag: (id:string,e:PointerEvent) => void;
 };
 export function createAssassinBoard(stage:HTMLElement, close:()=>void, live?:Live) {
-let learned=0, pending=false;
+let learned=empty(), pending=false;
 let plan=empty();
 let budget=57;
 const example:Plan={...empty(),gust:3,spin:3,step:2,storm:1,venom:3,mist:1,deep:1,maze:1,lunge:3,cross:1,mark:1,night:1,instinct:3,critical:1,breath:1};
@@ -87,9 +87,9 @@ const sum=(p:Plan)=>skills.reduce((n,s)=>n+p[s.id],0);
 const allowed=(id:Id,p:Plan)=>gates(id,p).every(g=>g.met);
 const allValid=(p:Plan)=>skills.every(s=>!p[s.id]||allowed(s.id,p));
 function block(delta:number) {
-  if(live && current!=="gust") return "ตัวอย่าง · ยังไม่เปิดให้เรียน";
+
   if(pending) return "กำลังบันทึก";
-  if(live && delta<0 && plan.gust<=learned) return "ยืนยันแล้ว";
+  if(live && delta<0 && plan[current]<=learned[current]) return "ยืนยันแล้ว";
   if(delta===1){
     if(plan[current]>=byId[current].max)return "เรียนเต็มแล้ว";
     if(!allowed(current,plan))return "ยังไม่ครบเงื่อนไข";
@@ -127,6 +127,16 @@ ui.frame.classList.add("as-frame","assassin-board");
 ui.career.textContent="เส้นทางอาชีพ ›";
 ui.career.disabled=true;
 ui.career.title="ตัวอย่างผังสกิลคลาส 1";
+if(live) {
+ ui.career.textContent="จัดเต็มผัง";
+ ui.career.title="ทดสอบทุกสกิล · กดยืนยันอีกครั้งเพื่อบันทึก";
+ ui.career.onclick=()=>{
+   if(pending || budget<TRIAL_POINTS)return;
+   for(const s of skills) plan[s.id]=s.max;
+   feedback="จัดเต็มผังแล้ว · กดยืนยันอัปสกิลเพื่อบันทึก";
+   render();
+ };
+}
 ui.dt.facts.hidden=true;
 
 const nodes=new Map<Id,ReturnType<typeof createSkillNode>&{x:number;y:number}>();
@@ -138,7 +148,7 @@ function title(label:string,color:string,x:number,y:number){
 function node(id:Id,x:number,y:number){
  const s=byId[id], n=createSkillNode(ui.board,id,s.name,s.kind,x,y);
  n.tag.textContent=kinds[s.kind];icon(n.btn,id,true);n.btn.onclick=()=>select(id);
- if(live && id==="gust") n.btn.onpointerdown=e=>{if(learned>0) live.drag(GUST.id,e)};
+ if(live && KNIFE_MOVES.has(DAGGERS[id].id)) n.btn.onpointerdown=e=>{if(learned[id]>0)live.drag(DAGGERS[id].id,e)};
  nodes.set(id,{...n,x,y});
 }
 paths.forEach((p,i)=>{
@@ -163,10 +173,11 @@ preset.onclick=()=>{budget=57;selector.value="57";plan={...example};render()};
 let feedback="";
 ui.minus.onclick=()=>{if(!block(-1)){plan[current]--; feedback="";render()}};
 ui.dt.btn.onclick=()=>{if(!block(1)){plan[current]++;feedback="";render()}};
-ui.reset.onclick=()=>{if(pending)return;plan=empty();plan.gust=learned;feedback="ล้างแผนแล้ว";render()};
+ui.reset.onclick=()=>{if(pending)return;plan={...learned};feedback="ล้างแผนแล้ว";render()};
 ui.confirm.onclick=()=>{
  if(live){
-   if(!pending && plan.gust>learned) pending=live.learn({[GUST.id]:plan.gust});
+   const changes=skills.filter(s=>plan[s.id]>learned[s.id]).map(({id})=>[DAGGERS[id].id,plan[id]]);
+   if(!pending && changes.length) pending=live.learn(Object.fromEntries(changes));
    feedback=pending?"กำลังบันทึก":"บันทึกไม่สำเร็จ";
    render();return;
  }
@@ -177,16 +188,16 @@ function render(){
  ui.summary.textContent=`ดูแผน · ${skills.filter(s=>plan[s.id]).length} สกิล · ${sum(plan)} แต้ม ▾`;
  [...paths.map(p=>p.ids),shared].forEach((ids,i)=>counts[i]!.textContent=`${ids.filter(k=>plan[k]).length}/${ids.length}`);
  ui.changes.replaceChildren();
- for(const k of skills.filter(k=>plan[k.id] && (!live || plan.gust>learned))){
+ for(const k of skills.filter(k=>plan[k.id] && (!live || plan[k.id]>learned[k.id]))){
   const b=make("button","skw-change",ui.changes);b.onclick=()=>select(k.id);b.setAttribute("aria-pressed",String(k.id===current));
   icon(b,k.id);make("b","",b,k.name);make("span","",b,`Lv. ${plan[k.id]} / ${k.max}`);
  }
  for(const [id,n] of nodes){
-   n.btn.dataset.state=plan[id]?"learned":(!live||id==="gust")&&allowed(id,plan)?"ready":"locked";
+   n.btn.dataset.state=plan[id]?"learned":allowed(id,plan)?"ready":"locked";
    n.btn.classList.toggle("selected",id===current);
    n.btn.setAttribute("aria-pressed",String(id===current));
    n.btn.setAttribute("aria-label",`${byId[id].name} Lv. ${plan[id]} / ${byId[id].max}`);
-   n.lv.textContent=plan[id]?`Lv. ${plan[id]}/${byId[id].max}`:(!live||id==="gust")&&allowed(id,plan)?"เรียนได้":"";
+   n.lv.textContent=plan[id]?`Lv. ${plan[id]}/${byId[id].max}`:allowed(id,plan)?"เรียนได้":"";
  }
  ui.links.replaceChildren();
  for(const p of paths){
@@ -226,8 +237,8 @@ function render(){
  }
  const gs=gates(current,plan);ui.titleNeeds.textContent=gs.length>1?"เงื่อนไขการเรียน · ต้องครบทั้งสองข้อ":"เงื่อนไขการเรียน";
  dt.chain.replaceChildren();
- if(live && !gs.length && current!=="gust")make("span","skw-chain-item",dt.chain,"ยังไม่เปิดให้เรียน");
- else if(!gs.length)make("span","skw-chain-item done",dt.chain,"✓ ไม่มีเงื่อนไข · ลงแต้มเรียนได้เลย");
+
+ if(!gs.length)make("span","skw-chain-item done",dt.chain,"✓ ไม่มีเงื่อนไข · ลงแต้มเรียนได้เลย");
  for(const g of gs){
   const row=make("div","skw-chain-item "+(g.met?"done":""),dt.chain);
   const body=make("div","as-rule",row);
@@ -244,12 +255,16 @@ function render(){
  dt.btnMain.textContent=rank<s.max?`＋ วางแต้ม Lv. ${rank+1}`:"เรียนเต็มแล้ว";dt.btnCost.textContent="ใช้ 1 แต้ม";
  ui.confirm.disabled=!allValid(plan)||sum(plan)>budget;ui.confirm.textContent="ยืนยันแผนทดลอง";
  if(live){
-  ui.confirm.disabled=pending||plan.gust<=learned||plan.gust>budget;
+  const delta=sum(plan)-sum(learned);
+  if(!feedback && learned[current] && KNIFE_MOVES.has(DAGGERS[current].id))
+    dt.status.textContent="ลากไอคอนลงช่อง 1–8 เพื่อจัดสกิล";
+  ui.career.disabled=pending || budget<TRIAL_POINTS || sum(plan)===TRIAL_POINTS;
+  ui.confirm.disabled=pending||delta<=0||sum(plan)>budget||!allValid(plan);
   ui.confirm.textContent="ยืนยันอัปสกิล";
-  ui.reset.disabled=pending||plan.gust<=learned;
-  dt.cast.textContent=current==="gust" ? GUST_MOVE.durationMs/1000+" วิ" : dt.cast.textContent;
-  if(current!=="gust")dt.btnMain.textContent="ยังไม่เปิด";
-  ui.summary.textContent="ดูแผน · "+(plan.gust-learned)+" แต้ม ▾";
+  ui.reset.disabled=pending||delta<=0;
+  const move=KNIFE_MOVES.get(DAGGERS[current].id);
+  if(move)dt.cast.textContent=move.durationMs/1000+" วิ";
+  ui.summary.textContent="ดูแผน · "+delta+" แต้ม ▾";
  }
 }
 
@@ -258,11 +273,13 @@ render();
 return {
  frame:ui.frame,
  sync(g?:GrowthView, opening=false){
-   const rank=g?.skillRanks?.[GUST.id]??0;
-   const total=rank+(g?.skillPoints??0);
-   if(!opening && learned===rank && total===budget)return;
-   if(rank!==learned || (opening&&!pending)) {
-     plan.gust=rank;
+   const rank=empty();
+   for(const {id} of skills)rank[id]=g?.skillRanks?.[DAGGERS[id].id]??0;
+   const total=sum(rank)+(g?.skillPoints??0);
+   const changed=skills.some(s=>rank[s.id]!==learned[s.id]);
+   if(!opening && !changed && total===budget)return;
+   if(changed || (opening&&!pending)) {
+     plan={...rank};
      feedback="";
      ui.planPanel.hidden=true;
    }
@@ -273,7 +290,7 @@ return {
  outcome(ok:boolean){
    if(!pending)return;
    pending=false;
-   feedback=ok?"บันทึกแล้ว · ใช้สกิลจากแถบลัด":"ยังไม่บันทึก กรุณาตรวจแต้มอีกครั้ง";
+   feedback=ok?"บันทึกแล้ว · ลากไอคอนลงช่อง 1–8 เพื่อสลับท่า":"ยังไม่บันทึก กรุณาตรวจแต้มอีกครั้ง";
    render();
  },
  dismissPanel(){

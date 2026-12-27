@@ -22,6 +22,7 @@ export function equippedStats(seat: GrowthSeat) {
   const stats = effectiveStats(seat.record.statsAdded);
   const base = openingStats(seat);
   for (const id of STAT_IDS) stats[id] = (base ? base[id] + seat.record.statsAdded[id] : stats[id]) + seat.worn.stats[id];
+  if (seat.assassinTrial) stats.agi += seat.record.skillsLearned['assassin.instinct'] ?? 0;
   return stats;
 }
 // (G4.20 · แชมป์ ทีม H 19 ธ.ค. 2026) สวิตช์ค่าพลังต่อสู้ Warrior (ATK DEF HP จากเลเวล สเตตัส อาชีพ)
@@ -95,11 +96,13 @@ export function seatCombatStats(seat: GrowthSeat, level: number, gear?: GearStat
   }
   // (G7.75 ทีม H) สวิตช์เปิด (Warrior): ค่าจากอุปกรณ์เข้าสูตร G4.20 ทาง input.gear (HP จากอุปกรณ์ได้ % หัวใจเหล็กด้วย)
   // เหมือนที่หน้าตัวละครคิดดูผลก่อนกด + (stat-preview) จึงตรงกันทุกตัวเลข · สวิตช์ปิดหรือ Mage/Archer ทดลอง: บวกบนค่าตามเลเวล (G8.33)
+  const stats=effectiveStats(seat.record.statsAdded);
+  if (seat.assassinTrial) stats.agi+=seat.record.skillsLearned["assassin.instinct"]??0;
   if (seat.combatLive) {
     const own = gear ?? { atk: bonus.atk, def: bonus.def, matk: bonus.matk, hp: bonus.hp };
-    return warriorCombatStats({ level, jobId: seat.jobId, stats: effectiveStats(seat.record.statsAdded), skillRanks: skillRanksOf(seat.record.skillsLearned), gear: own }, true);
+    return warriorCombatStats({ level, jobId: seat.jobId, stats, skillRanks: skillRanksOf(seat.record.skillsLearned), gear: own }, true);
   }
-  const base = warriorCombatStats({ level, jobId: seat.jobId, stats: effectiveStats(seat.record.statsAdded), skillRanks: skillRanksOf(seat.record.skillsLearned), gear }, false);
+  const base = warriorCombatStats({ level, jobId: seat.jobId, stats, skillRanks: skillRanksOf(seat.record.skillsLearned), gear }, false);
   return { ...base, atk: base.atk + bonus.atk, matk: base.matk + bonus.matk, def: base.def + bonus.def, maxHp: base.maxHp + bonus.hp };
 }
 // G7.83 • trial classes still use the original level curve. +6 MATK is worth +7 physical ATK.

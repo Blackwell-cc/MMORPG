@@ -57,6 +57,8 @@ export interface PlayerView {
   guardDefPct?: number;
   paceUntil?: number;
   /** Archer Wing on server time, with its rank locked at activation. */
+  stepUntil?: number;
+  stepRank?: number;
   wingUntil?: number;
   wingReadyAt?: number;
   wingRank?: number;

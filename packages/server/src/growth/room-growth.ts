@@ -1,4 +1,4 @@
-import { ASSASSIN_SKILL_BOOK } from "@upclass/shared/data/assassin.ts";
+import { ASSASSIN_SKILL_BOOK, TRIAL_POINTS, DAGGERS, critPoints } from "@upclass/shared/data/assassin.ts";
 import { GROWTH, STAT_IDS } from "@upclass/shared/data/growth.ts";
 import { emptyGearTotals, type GearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { openingStats, openingClass, seatCombatStats, gearEffectsOn, GearFractions, equippedStats } from "./combat-stats.ts";
@@ -145,7 +145,7 @@ export class GrowthSeat {
     return Math.max(0,maxSpend-skillPointsEarned(this.jobLevel, this.jobId)-this.classPoints);
   }
   /** (G5.92) แต้มตั้งต้นของผังอาชีพ (9 · G5.108) · ผัง Novice 0 · คิดทุกครั้งจากผังปัจจุบัน ไม่บันทึก */
-  get classPoints(): number { return classStartPoints(this.noviceTree); }
+  get classPoints(): number { return this.assassinTrial ? TRIAL_POINTS - skillPointsEarned(this.jobLevel) : classStartPoints(this.noviceTree); }
   mageSkillRank(id: string): number {
     const skill=MAGE_SKILL_BOOK.get(id);
     if (!this.mageSkills || !skill) return 0;
@@ -237,6 +237,8 @@ export class GrowthSeat {
     }
     if (this.assassinTrial) {
       result.skillRanks = skillRanksOf(this.record.skillsLearned, ASSASSIN_SKILL_BOOK.values());
+      if (!gearEffectsOn()) result.stats.agi+=result.skillRanks[DAGGERS.instinct.id]??0;
+      result.combat.critPct=Math.min(100,result.combat.critPct+critPoints(result.skillRanks[DAGGERS.critical.id]??0));
       result.skillPoints = skillPointsLeft(this.jobLevel, this.record.skillsLearned, this.classPoints);
     }
     else if (this.archerTrial) {

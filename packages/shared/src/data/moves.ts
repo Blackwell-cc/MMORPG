@@ -1,4 +1,4 @@
-import { GUST_MOVE } from "./assassin.ts";
+import { KNIFE_MOVES, KNIFE_REACH } from "./assassin.ts";
 import { FOREST_MOVES } from "./forest-monsters.ts";
 // รูปร่างของตารางท่า ใช้ร่วมกันทั้งเซิร์ฟเวอร์และเครื่องผู้เล่น · เจ้าของไฟล์: ลูกทีม ก
 // เซิร์ฟเวอร์ใช้ตารางนี้ตัดสินเวลาโดน ระยะ และดาเมจ ฝั่งภาพใช้เวลาเดียวกันเล่นท่าให้ตรงจังหวะ
@@ -87,7 +87,7 @@ export const ASSASSIN_BASIC: MoveDef = {
   moveId: "assassin.basic", name: "มีดคู่", actor: "player", targeting: "lock",
   durationMs: 800, cooldownMs: 0, telegraphed: false,
   beats: [170, 350, 540].map((atMs, index) => ({
-    atMs, damage: index === 2 ? 18 : 12, reach: 66, push: 0, hitStopMs: 0, lunge: 0,
+    atMs, damage: index === 2 ? 18 : 12, reach: KNIFE_REACH[index]!, push: 0, hitStopMs: 0, lunge: 0,
   })),
 };
 
@@ -95,7 +95,7 @@ export const ASSASSIN_BASIC: MoveDef = {
 export const MOVES: Readonly<Record<string, readonly MoveDef[]>> = {
   "warrior.basic": WARRIOR_BASIC_COMBO,
   "assassin.basic": [ASSASSIN_BASIC],
-  [GUST_MOVE.moveId]: [GUST_MOVE],
+  ...Object.fromEntries([...KNIFE_MOVES].map(([id,m])=>[id,[m]])),
   "warrior.skill1": [WARRIOR_SKILL1],
   "warrior.thrust": [WARRIOR_THRUST],
   "warrior.bash": [WARRIOR_BASH],

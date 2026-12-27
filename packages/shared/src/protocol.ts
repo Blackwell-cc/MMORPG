@@ -539,6 +539,7 @@ export interface ActionEvent {
 
 /** ผลการโดน 1 ครั้งต่อจังหวะต่อเป้าหมาย ฝั่งภาพแสดงเลขดาเมจตามข้อความนี้ครั้งเดียว */
 export interface HitEvent {
+  knife?: { poison?: boolean; mark?: boolean; consume?: boolean; mp?: number };
   /** Status that the server actually applied to this monster. */
   /** Fixed world position of a Flame Pillar, shared by all victims and pulses. */
   pillarCenter?: {x:number;y:number};
