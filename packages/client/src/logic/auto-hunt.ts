@@ -5,6 +5,7 @@ import { bagLimit } from "./bag-room.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { CONSUMABLES, type ConsumableDef } from "@upclass/shared/data/consumables.ts";
 import { CONTACT_RADIUS } from "./walk-pickup.ts";
+import { SHOT_INSIDE, STOP_INSIDE } from "./archer-reach.ts";
 import { ARCHER_RANGE, ARCHER_SKILL_BOOK, BRAND, PIERCE, RAIN, SEED, TEMPEST, THORNS, VOLLEY } from "@upclass/shared/data/archer.ts";
 import { MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import { MAGE_SKILL_BOOK, MAGE_SKILLS } from "@upclass/shared/data/mage-skills.ts";
@@ -43,12 +44,12 @@ export const autoSkillRank = (id: string, ranks: Readonly<Record<string, number>
   ranks?.[id] ?? (SKILL_BY_ID.has(id) ? 0 : skillDef(id)?.startRank ?? 0);
 /**
  * (G12.14 แชมป์) ท่าโจมตีของ Archer ที่ AUTO ใช้ เรียงตามลำดับที่ใช้ก่อน: ท่าที่มีคูลดาวน์ก่อน
- * (ศรพายุเวหา หนามบานสะพรั่ง ศรตีตรา ฝนศรสีชาด ศรผ่าแนว) แล้วท่าไม่มีคูลดาวน์ (ศรฝังเมล็ด สามศรไล่เงา) ผลัดกัน
+ * (ศรพายุเวหา หนามบานสะพรั่ง ศรตีตรา ฝนศรสีชาด ศรผ่าแนว สามศรไล่เงา G5.109) แล้วท่าไม่มีคูลดาวน์ (ศรฝังเมล็ด)
  * บัฟ (ปีกหนุนศร เพลิงส่งท้าย รากโอบกาย) แยกไปที่ autoBuffs (G12.23)
  */
-export const ARCHER_HUNT_SKILLS: readonly string[] = [TEMPEST.id, THORNS.id, BRAND.id, RAIN.id, PIERCE.id, SEED.id, VOLLEY.id];
+export const ARCHER_HUNT_SKILLS: readonly string[] = [TEMPEST.id, THORNS.id, BRAND.id, RAIN.id, PIERCE.id, VOLLEY.id, SEED.id];
 /** ท่าไม่มีคูลดาวน์ของ Archer: ผลัดกันยิง (ท่าที่ยิงไปล่าสุดไปไว้ท้าย) ไม่งั้นท่าแรกพร้อมตลอดและอีกท่าไม่ถูกใช้ */
-const ARCHER_FILLERS: readonly string[] = [SEED.id, VOLLEY.id];
+const ARCHER_FILLERS: readonly string[] = [SEED.id];
 /** ท่าที่หน้าต่าง AUTO รุ่นก่อน 5 ให้ Archer ติ๊กได้ (ปุ่ม 1 2 ตายตัว) */
 const ARCHER_V4_SKILLS: readonly string[] = [PIERCE.id, VOLLEY.id];
 
@@ -324,7 +325,9 @@ export function huntOrder(input: PlanInput): HuntOrder {
   const radius = config.radius * FIELD_UNITS_PER_METRE;
   const inside = (p: Point) => config.roam || distance(anchor,p) <= radius;
   const nearest = (a:Point,b:Point) => distance(me,a)-distance(me,b);
-  const reach = input.archer ? (input.archerReach ?? ARCHER_RANGE) - 20 : mage ? MAGE_RANGE - 20 : 132;
+  // (G12.26) Archer: เป้าใหม่เริ่มยิงที่เกือบสุดระยะของบัฟตอนนี้ เป้าที่ยิงอยู่ยิงต่อจนสุดระยะ (เดิมหัก 20 เสมอ)
+  const full = input.archerReach ?? ARCHER_RANGE;
+  const reach = input.archer ? full - SHOT_INSIDE : mage ? MAGE_RANGE - 20 : 132;
   // (G12.17) เป้าที่สู้อยู่ (เสียเลือดหรือโล่แล้ว ยังอยู่ในระยะตี) หลุดวงไปไม่เกิน AUTO_FINISH_MARGIN
   // และวงอยู่อีกฝั่งน้ำ: ตีให้จบก่อน ไม่เดินข้ามน้ำกลับ (ข้ามแล้วเซิร์ฟเวอร์คืนเลือดเต็ม) · ฆ่าแล้วค่อยกลับวง
   const finishing = (m: Mob) => !!input.water && m.id === focus && distance(me,m) <= reach &&
@@ -357,7 +360,7 @@ export function huntOrder(input: PlanInput): HuntOrder {
       return {kind:"approach",id:next.id,point:next,gap:CONTACT_RADIUS * .6,loot:phase};
     }
   }
-  else if (drop && (!mob || mob.id !== focus) && distance(me,drop) < 500 && !lootHeld(me, input.mobs, input.stepBack))
+  else if (drop && (!mob || mob.id !== focus) && distance(me,drop) < (input.archer ? Math.max(500,full) : 500) && !lootHeld(me, input.mobs, input.stepBack))
     return {kind:"approach",id:drop.id, point:drop,gap:CONTACT_RADIUS * .6};
   if (!mob) {
     // (G18.69) เดินอิสระ (ไม่ได้ติดตามสมาชิก) แล้วไม่เห็นเป้า: ไปจุดเกิดของชนิดที่ติ๊กไว้ที่ใกล้สุด แล้วยืนรอที่นั่น
@@ -375,13 +378,15 @@ export function huntOrder(input: PlanInput): HuntOrder {
     if (!config.roam && config.back && distance(me,anchor) > 55) return {kind:"approach",id:"home",point:anchor,gap:30};
     return {kind:"wait"};
   }
-  const d = distance(me,mob);
+  // (G12.26) Archer วัดจากตัวบนจอ: ตำแหน่งที่ห้องส่งมาช้ากว่า ทำให้เดินเลยเข้าไปใกล้เกินระยะบัฟ (ลูกแรกรอห้องตามมาถึงที่ฉาก rangedInput)
+  const d = distance(input.archer ? feet : me,mob);
+  const limit = input.archer && mob.id === focus ? full : reach;
   const open = clear(mob);
   if (open) {
     // Warrior: ระยะของท่าเอง · Archer และ Mage: สกิลทุกท่ายิงได้ในระยะเดียวกับการยิงธรรมดา
-    const skill = ready.find(s => d <= (input.archer || mage ? Math.min(s.reach,reach) : Math.max(s.reach - 18,reach)));
+    const skill = ready.find(s => d <= (input.archer || mage ? Math.min(s.reach,limit) : Math.max(s.reach - 18,reach)));
     if (skill) return {kind:"attack",target:mob,skill:skill.id};
   }
-  if (d <= reach && open) return config.basic ? {kind:"attack",target:mob} : {kind:"wait"};
-  return {kind:"approach",id:mob.id,point:mob,gap:open ? reach * .78 : 24};
+  if (d <= limit && open) return config.basic ? {kind:"attack",target:mob} : {kind:"wait"};
+  return {kind:"approach",id:mob.id,point:mob,gap:open ? (input.archer ? reach - STOP_INSIDE : reach * .78) : 24};
 }

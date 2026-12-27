@@ -187,7 +187,8 @@ export const ARCHER_SKILL_BOOK: ReadonlyMap<string, SkillDef> = new Map<string, 
   [SIGHT.id, SIGHT], [MARK.id, MARK], [PULSE.id, PULSE],
 ]);
 export const ARCHER_VOLLEY = {
-  ...ARCHER_BASIC, moveId: VOLLEY.id, name: VOLLEY.name, durationMs: 600, cooldownMs: 0,
+  // (G5.109 เจ้าของสั่ง 27 ธ.ค. 2026) คูลดาวน์ 2 วินาทีจากเริ่มร่าย · มีคูลดาวน์แล้วความเร็วโจมตีไม่ย่นท่านี้ (attack-speed.ts speedsUp)
+  ...ARCHER_BASIC, moveId: VOLLEY.id, name: VOLLEY.name, durationMs: 600, cooldownMs: 2000,
   beats: [240, 316, 392].map(atMs => ({ ...ARCHER_BASIC.beats[0], atMs })),
 } as const satisfies MoveDef;
 
