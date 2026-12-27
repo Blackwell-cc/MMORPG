@@ -1,6 +1,6 @@
 // (G4.36 แชมป์ ทีม H 27 ธ.ค. 2026 · เจ้าของสั่ง "ฟื้นเลือดระหว่างสู้ตามอัตราของตัวละคร") ห้องทุ่งจริง นาฬิกาทดสอบ
 // - ฟื้นทันทีหลังโดนตีและระหว่างตี ตามเลเวลและ VIT · พักครบ 5 วินาที = 3 เท่า · ล้มแล้วไม่ฟื้น · ไม่เกิน HP สูงสุด
-// - ตัวละครแบบเดิมยังรอ 5 วินาทีแล้วฟื้น 3% ต่อวินาทีเหมือนเดิม
+// - ตัวละครแบบเดิมยังรอ 4 วินาทีแล้วฟื้น 3% ต่อวินาทีเหมือนเดิม
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
@@ -90,7 +90,7 @@ test("G4.36 nothing comes back while down, and never above the maximum", async (
   assert.equal(st.hp, 0);
 });
 
-test("G4.36 the older characters keep the old rule: 5 s after a hit, then 3% a second", async () => {
+test("G4.36 the older characters keep the old rule: 4 s after a hit, then 3% a second", async () => {
   setNoviceMode(false);
   const { room } = await makeRoom(server, { slimes: [], spawn: { x: 1000, y: 800 } });
   const p = await join(server, room, "g436-old-" + newRequestId(), "ตัวเดิม");
