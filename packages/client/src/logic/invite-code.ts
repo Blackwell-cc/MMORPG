@@ -1,5 +1,6 @@
 // (G17.2 G17.6 แชมป์ ทีม F 16 ธ.ค. 2026) รหัสเชิญฝั่งหน้าเกม: จำในเบราว์เซอร์ ถามเซิร์ฟเวอร์ และข้อความป้ายเบต้า
 // เซิร์ฟเวอร์ตัดสินเสมอ (ตรวจซ้ำตอนเข้าห้อง) หน้านี้แค่ช่วยให้ผู้เล่นใส่รหัสก่อนเข้าเกม
+import { readClosing, readNews } from "./update-notice.ts";
 import { BETA_INFO_PATH, BETA_INVITE_PATH, normalizeInviteCode, type BetaInfo, type InviteCheckResult } from "@upclass/shared/beta.ts";
 
 export const INVITE_STORAGE = "upclass.invite";
@@ -71,7 +72,13 @@ export async function fetchBetaInfo(base: string, fetcher: FetchLike = fetch, ti
     const body = (await res.json()) as Partial<BetaInfo>;
     if (typeof body?.inviteRequired !== "boolean") return undefined;
     // (G18.29) trialClasses มีเฉพาะเมื่อเซิร์ฟเวอร์เปิดคลาสทดลอง (ไม่มี = Warrior อย่างเดียว เหมือนเซิร์ฟเวอร์รุ่นก่อน)
-    return { beta: body.beta === true, inviteRequired: body.inviteRequired, version: typeof body.version === "string" ? body.version : "", ...(body.trialClasses === true ? { trialClasses: true } : {}) };
+    // (G17.42) รุ่นของหน้าเกม รายการอัปเดต และประกาศก่อนปิด (มีเมื่อเซิร์ฟเวอร์บอก)
+    const news = readNews(body.news);
+    const closing = readClosing(body.closing);
+    return {
+      beta: body.beta === true, inviteRequired: body.inviteRequired, version: typeof body.version === "string" ? body.version : "", ...(body.trialClasses === true ? { trialClasses: true } : {}),
+      ...(typeof body.build === "string" && body.build ? { build: body.build } : {}), ...(news ? { news } : {}), ...(closing ? { closing } : {}),
+    };
   } catch {
     return undefined;
   }

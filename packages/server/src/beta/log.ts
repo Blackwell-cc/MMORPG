@@ -17,7 +17,8 @@ export type BetaEvent =
   | "error"
   | "backup"
   | "backup-error"
-  | "chat-report";
+  | "chat-report"
+  | "update-notice"; // (G17.42) ประกาศก่อนปิดอัปเดตที่อ่านจากไฟล์ (เปลี่ยนหรือยกเลิก)
 
 type Writer = (line: string) => void;
 

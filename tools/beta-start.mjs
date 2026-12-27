@@ -12,6 +12,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { stampPages } from "./beta-client-build.mjs";
 import { loadBetaEnv } from "./beta-env.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -72,6 +73,7 @@ if (!args.includes("--no-build")) {
     // ไม่มี git (เช่นคัดลอกไฟล์มาวางบนเซิร์ฟเวอร์): ใช้ UPCLASS_VERSION แทนได้
   }
   writeFileSync(join(cfg.clientDist, "build-info.json"), JSON.stringify({ commit, builtAt: new Date().toISOString() }, null, 2));
+  if (commit !== "unknown") stampPages(cfg.clientDist, commit); // (G17.42) หน้าเกมรู้รุ่นของตัวเอง
   console.log(`[beta] build เสร็จ รุ่น ${commit}`);
 } else if (!existsSync(join(cfg.clientDist, "index.html"))) {
   console.error(`[beta] ยังไม่มีหน้าเกมที่ build แล้วใน ${cfg.clientDist} (สั่ง npm run beta โดยไม่ใส่ --no-build)`);
