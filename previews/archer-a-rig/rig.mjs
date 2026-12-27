@@ -123,11 +123,12 @@ export function actor(c,img,id,k,x,y,size,side=1,shadow=true,motion){
  if(motion?.arrow)motion.arrow(c,r)
  if(motion?.drawHand)motion.drawHand(c,r,k.wrists,glove)
  else if(right==='staff'){
-  if(layers?.staff)joint(c,r.right.hand,()=>{
+  const grip=r.staffGrip??r.right.hand
+  if(layers?.staff)joint(c,grip,()=>{
    c.scale(1,r.projection??1)
    layers.staff(c)
   })
-  else fit.staff(c,img,r.right,r.projection)
+  else fit.staff(c,img,{hand:grip},r.projection)
   glove(r.right,true)
  }
  else{

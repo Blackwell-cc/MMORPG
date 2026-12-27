@@ -217,8 +217,9 @@ export class MageArt {
     const outfit03 = classLayers(outfitLayers(img,p.rigBits,p.look.head?.key),p.rigBits);
     const customHead = fittedHead(p.look.head, outfit03, "wizard");
     // The star staff's crystal is 111 rig units above the hand. Equipped staves use their own socket.
-    const socket = outfit03?.staff ? (outfit03.focus ?? focus)
+    const focusAt = outfit03?.staff ? (outfit03.focus ?? focus)
       : (pose: MagePose) => at(pose.right.hand,0,-111*(pose.projection ?? 1));
+    const socket = (pose:MagePose) => focusAt(pose.staffGrip ? {...pose,right:{...pose.right,hand:pose.staffGrip}} : pose);
     // (G18.92) ปลายคทาตอนปล่อยเวท: ลูกเวทออกจากจุดนี้ (launch · spellTip)
     const castTip = () => {
       const tip = socket(castPose(500));

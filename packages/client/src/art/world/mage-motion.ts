@@ -35,9 +35,22 @@ export function firePhase(elapsed:number,speed:number) {
 // The shared jog covers this distance per full left/right cycle (studio locomotion).
 export const MAGE_JOG_STRIDE = (1400 / 3) * scale;
 
-// Ease only the carrying arm into motion. Feet stay on the shared distance clock.
+// Ease the upper body and carrying arm into motion. Feet stay on the shared distance clock.
 export function carryWeight(previous:number, moving:boolean, dt:number) {
-  return Math.max(0,Math.min(1,previous+Math.max(0,dt)*(moving ? 1/.12 : -1/.16)));
+  return Math.max(0,Math.min(1,previous+Math.max(0,dt)*(moving ? 1/.22 : -1/.26)));
+}
+
+// Slide the shaft through the palm. The equipment renderer and forge glow
+// share this socket. Only the weapon moves, never the glove or wrist joint.
+function setStaffGrip(r:ReturnType<typeof skeleton>, slide:number) {
+  const hand=r.right.hand;
+  const projection=r.projection ?? 1;
+  const vertical=Math.cos(hand.a*Math.PI/180);
+  const clearance=vertical>0 ? 190*projection+hand.y/vertical : 0;
+  r.staffGrip=at(hand,0,-Math.max(slide,clearance));
+  r.crystal=at(r.staffGrip,0,-111*projection);
+  r.tip=at(r.staffGrip,0,-165*projection);
+  return Object.assign(r,{butt:at(r.staffGrip,0,185*projection)});
 }
 
 function carryPose(studio:Studio, motion:Movement) {
@@ -47,20 +60,31 @@ function carryPose(studio:Studio, motion:Movement) {
   if(!motion.moving && amount===0)return r;
   const w=amount*amount*(3-2*amount);
   const t=2*Math.PI*motion.walked/MAGE_JOG_STRIDE;
-  // The staff arm retreats when the near boot leads. The elbow folds on
-  // the return, and the wrist follows a little later to clear the trailing heel.
-  const drive=Math.cos(t-.08), fore=Math.cos(t-.42), follow=Math.cos(t-.52);
-  const upper=138+w*(8+18*drive);
-  const lower=161+w*(23-3*fore+1.5*Math.sin(2*t-.55));
+  // Rotate the upper body about the waist. Keep the eyes closer to level
+  // and keep the book arm attached without moving the hips or foot contacts.
+  const lean=w*(12+1.1*Math.sin(2*t-.5));
+  const pivot={...r.chest,a:lean};
+  const rotate=(p:typeof pivot)=>at(pivot,p.x-pivot.x,p.y-pivot.y,p.a);
+  const head=rotate(r.head);
+  r.neck=rotate(r.neck);
+  r.neck.a-=lean*.54;
+  r.head=at({...r.neck,a:-lean*.54},head.x-r.neck.x,head.y-r.neck.y,head.a);
+  r.chest.a+=lean;
+  r.left={shoulder:rotate(r.left.shoulder),elbow:rotate(r.left.elbow),hand:rotate(r.left.hand)};
+
+  // Fold the arm in to the waist, leading with the crystal. Lift the ferrule
+  // first on entry so it clears the boots as the wrist turns forward.
+  const drive=Math.cos(t-.08), follow=Math.cos(t-.48);
+  const tuck=w*w*(2-w);
+  const upper=138+tuck*(-37+14*drive);
+  const lower=161+tuck*(-147-12*follow+2*Math.sin(2*t-.55));
   const neutral=-9.5+.32*Math.sin(motion.time*2*Math.PI/3700);
-  const wrist=(1-w)*neutral+w*(2.2-7.4*follow+1.3*Math.sin(2*t-.3));
-  const shoulder={...r.right.shoulder,a:upper};
+  const wrist=(1-w)*neutral+w*(65-3.5*follow+1.6*Math.sin(2*t-.3))+36*Math.sin(Math.PI*w);
+  const shoulder={...rotate(r.right.shoulder),a:upper};
   const elbow=at(shoulder,sizes.upper,0,lower-upper);
   const hand=at(elbow,sizes.fore,0,wrist-lower);
   r.right={shoulder,elbow,hand};
-  r.crystal=at(hand,0,-111);
-  r.tip=at(hand,0,-165);
-  return Object.assign(r,{butt:at(hand,0,185)});
+  return setStaffGrip(r,85*w**3);
 }
 
 export function magePose(studio:Studio, motion:Movement, phase?:number) {
@@ -68,20 +92,35 @@ export function magePose(studio:Studio, motion:Movement, phase?:number) {
   if (phase === undefined) return carryPose(studio,motion);
   const pose = skeleton({...motion,cast:true},phase);
   const edge = Math.min(phase,1250-phase);
-  if (edge >= 106) return pose;
+  if (edge >= 106) {
+    if (edge<180 && motion.moving && motion.kit["right-hand"]==="staff") setStaffGrip(pose,0);
+    return pose;
+  }
 
   // Ease into and out of the staff motion without stretching the arms or changing release.
   const rest = carryPose(studio,motion);
   const u = Math.max(0,edge/106);
   const weight = u*u*(3-2*u);
   const mix = (a:number,b:number) => a+(b-a)*weight;
+  for (const joint of ["chest","neck","head"] as const) {
+    const from=rest[joint], to=pose[joint];
+    pose[joint]={x:mix(from.x,to.x),y:mix(from.y,to.y),a:mix(from.a,to.a)};
+  }
   for (const arm of ["left","right"] as const) {
     const from = rest[arm], to = pose[arm];
     const shoulder = {x:mix(from.shoulder.x,to.shoulder.x),y:mix(from.shoulder.y,to.shoulder.y),
       a:mix(from.shoulder.a,to.shoulder.a)};
     const elbow = at(shoulder,sizes.upper,0,mix(from.elbow.a,to.elbow.a)-shoulder.a);
-    const hand = at(elbow,sizes.fore,0,mix(from.hand.a,to.hand.a)-elbow.a);
+    // Dip the crystal under the face as the arm opens into the cast.
+    const dip=arm==="right" && rest.staffGrip
+      ? 38*Math.sin(Math.PI*weight)*(motion.carry ?? (motion.moving ? 1 : 0)) : 0;
+    const hand = at(elbow,sizes.fore,0,mix(from.hand.a,to.hand.a)+dip-elbow.a);
     pose[arm] = {shoulder,elbow,hand};
+  }
+  if(rest.staffGrip) {
+    const {x,y}=rest.right.hand;
+    const slide=Math.hypot(rest.staffGrip.x-x,rest.staffGrip.y-y);
+    setStaffGrip(pose,slide*(1-weight)**3);
   }
   return pose;
 }
