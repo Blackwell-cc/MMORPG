@@ -4,6 +4,7 @@ import { touchFlow } from "./touch-flow.ts";
 import { paintQuality } from "./gear-quality.ts";
 import { optionText } from "@upclass/shared/data/meadow-quality.ts";
 import { itemCardData } from "../logic/item-card.ts";
+import { itemCompareSummary } from "./item-compare-view.ts";
 import { hoverDelay, isDoubleClick } from "../logic/hover-gate.ts";
 import { whenIdle } from "../logic/idle.ts";
 import { itemCardBody } from "./item-card-view.ts";
@@ -1092,8 +1093,9 @@ export class V88Windows {
     const pu = this.pu;
     const eq = equipStateOf(line.itemTypeId, this.stats?.level, this.stats?.equipmentClass, !!line.quality);
     const key = `${line.stackId}|${line.qty}|${line.forgeLevel ?? 0}|${line.locked ? 1 : 0}|${this.lockPending.has(line.stackId) ? 1 : 0}|${this.lockAvailable ? 1 : 0}|${d.equippedSlot ?? ""}|${eq.kind}|${this.actions?.equip ? 1 : 0}`;
-    if (pu.pop.dataset.key === key) return;
-    pu.pop.dataset.key = key;
+    const shown = touchMode() ? `${key}|${this.comparerKey}` : key;
+    if (pu.pop.dataset.key === shown) return;
+    pu.pop.dataset.key = shown;
     pu.pop.dataset.stack = line.stackId;
     pu.pop.setAttribute("aria-label", card.name);
     pu.ico.replaceChildren();
@@ -1104,6 +1106,11 @@ export class V88Windows {
     pu.sub.textContent = card.sub;
     pu.sub.style.color = card.subColor ?? "";
     pu.card.replaceChildren(itemCardBody(card));
+    // (G15.51) จอสัมผัสไม่มีการชี้: ผลเทียบกับชิ้นที่สวมอยู่ขึ้นบนสุดของกล่องที่แตะ
+    if (touchMode() && !worn) {
+      const cmp = this.comparer.compare(line);
+      if (cmp) pu.card.prepend(itemCompareSummary(cmp));
+    }
     const pending = this.lockPending.has(line.stackId);
     pu.lockBtn.replaceChildren();
     img(d2Art("badge-locked"), "d2-lock-ico", pu.lockBtn);

@@ -765,3 +765,8 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui:not(.tp-narrow):not(.tp-short) .mpanel,.touch-ui:not(.tp-narrow):not(.tp-short) .mpanel :is(.mp-num,.mp-lv,.mp-w,.mp-x){font-size:14px}
 .touch-ui .ahud.touch .ahud-mini-title{line-height:1.2;padding:0 6px 2px}
 .tp-portrait.tp-narrow .prim .d2-card-name{font-size:12.5px;letter-spacing:-.2px}
+/* จอนอนเตี้ย: ปุ่มสวมใส่ในกล่องของเห็นเสมอ */
+.tp-landscape.tp-short .v88-pop .v88-pop-acts{position:sticky;bottom:-6px;z-index:2;background:#f8e9c8;padding:6px 0;box-shadow:0 -6px 8px #f8e9c8}
+.touch-ui .cmp-touch{margin:0 0 10px;padding:8px 10px;border:2px solid #b98750;border-radius:10px;background:#fffaec}
+.touch-ui .cmp-touch .cmp-vd{padding:5px 9px;margin-bottom:5px}
+.touch-ui .cmp-touch .cmp-vd>b{font-size:18px}
