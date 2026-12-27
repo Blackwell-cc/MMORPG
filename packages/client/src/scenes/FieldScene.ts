@@ -124,7 +124,7 @@ import { ClassChangeWatch, classGear, classKitGears, jobKeyOf, type ClassRun, ty
 import { StandStill } from "../logic/quiet-warm.ts";
 import { ClassChangeTitle } from "../art/world/class-change-title.ts";
 import { NOVICE } from "@upclass/shared/data/novice.ts";
-import { CLASS_CHOICE_LEVEL } from "../logic/novice-choice.ts";
+import { CLASS_CHOICE_LEVEL, classPointsReady } from "../logic/novice-choice.ts";
 import { WARRIOR_PATH } from "../ui/warrior-career.ts";
 import { ARCHER_PATH } from "../ui/archer-career.ts";
 import { CLASS_TRAINER_ID } from "@upclass/shared/data/class-path-quest.ts";
@@ -1065,6 +1065,8 @@ export class FieldScene extends Phaser.Scene {
         this.novicePanel?.result(e);this.classPathPage?.result(e);this.onGrowth(e.growth);
         // หน้าต่างเลือกอาชีพปิดเองใน result() · ไม่สำเร็จหรือซ้ำ = ไม่มีแสง เลิกค้างชุดเดิม
         if(!e.ok||e.repeated)this.classWatch.settle();
+        // (G5.108) แต้มสกิลที่ได้คืนพร้อมลงแล้ว · อยู่ในแชตด้วย ข้อความเด้งหายเร็วกว่าแสงเปลี่ยนอาชีพ
+        else{const text=classPointsReady(e.growth.skillPoints);this.hud.notice(text,"good");this.hud.addChat?.({kind:"system",text});}
       }),
       l.on("pickupResult", (e) => this.onPickupResult(e)),
       l.on("inventory", (e) => this.onInventory(e)),
@@ -4602,7 +4604,6 @@ export class FieldScene extends Phaser.Scene {
        */
       hotbar: {
         slots: () => this.potions.slots.entries(),
-        keepSkills: () => this.potions.slots.keepSkills,
         place: (key: string, skillId: string) => this.hotbar.place(key, skillId),
         drops: () => this.hotbar.dropLog,
         ranks: () => this.knownSkillRanks,

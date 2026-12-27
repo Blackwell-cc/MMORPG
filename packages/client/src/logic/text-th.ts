@@ -731,11 +731,10 @@ export const TH = {
   hotbar: {
     dashLabel: "พุ่ง",
     basicLabel: "โจมตี",
-    skillHint: (n: string) => `กด ${n} เพื่อใช้ · ลากไปช่องอื่นได้`,
+    skillHint: (n: string) => `กด ${n} เพื่อใช้ · ลากออกเพื่อเอาออก`,
     emptyHint: (_n: string) => "ลากยาจากกระเป๋าหรือสกิลจากหน้าต่างสกิล (K) มาวาง",
     potionKeys: "ยาวางได้ที่ช่อง 1–8",
-    skillHere: "ช่องนี้มีสกิลอยู่ · ย้ายสกิลไปช่องอื่นก่อน",
-    skillKept: "ยังเอาสกิลออกจากแถบไม่ได้ (รอหน้าต่างสกิล) · ลากไปช่องอื่นได้",
+    skillCleared: (n: string) => `เอาสกิลออกจากช่อง ${n} · กด K ลากกลับมาได้`,
     skillSet: (name: string, n: string) => `วาง${name}ที่ช่อง ${n}`,
     skillCannot: "สกิลนี้วางบนแถบลัดไม่ได้",
     notLearned: (name: string) => `ยังไม่ได้เรียน${name}`,

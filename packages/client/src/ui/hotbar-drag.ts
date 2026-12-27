@@ -7,6 +7,7 @@ import { pickItemIcon } from "../art/ui/item-art.ts";
 
 const DRAG_START_PX = 6;
 const GHOST_PX = 52;
+const NATIVE_DRAG = ["dragstart", "selectstart", "contextmenu"] as const;
 
 /**
  * ลากมาจากไหน: กระเป๋า หรือช่องลัดที่มียาอยู่
@@ -84,12 +85,17 @@ export class HotbarDrag {
 
   /** เรียกจาก pointerdown ของช่องกระเป๋าหรือช่องลัด (ปุ่มซ้ายเท่านั้น) */
   begin(e: PointerEvent, source: DragSource): void {
-    if (e.button !== 0 || this.live) return;
+    // (G2.20) นิ้วที่สองไม่แทรกลากของนิ้วแรก · กดหลักใหม่ = ลากเก่าจบแล้วแน่ (ปล่อยนอกหน้าต่างหรือ pointerup หาย) ทิ้งแล้วเริ่มใหม่
+    if (e.button !== 0 || (this.live && e.isPrimary === false)) return;
+    this.cancel();
     this.live = { source, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY };
     document.addEventListener("mousemove", this.hideMoveFromGame, true);
     document.addEventListener("pointermove", this.onMove, true);
     document.addEventListener("pointerup", this.onUp, true);
     document.addEventListener("pointercancel", this.onUp, true);
+    for (const type of NATIVE_DRAG) document.addEventListener(type, this.stopNative, true);
+    document.addEventListener("visibilitychange", this.onLost);
+    window.addEventListener("blur", this.onLost);
   }
 
   cancel(): void {
@@ -100,6 +106,9 @@ export class HotbarDrag {
     document.removeEventListener("pointermove", this.onMove, true);
     document.removeEventListener("pointerup", this.onUp, true);
     document.removeEventListener("pointercancel", this.onUp, true);
+    for (const type of NATIVE_DRAG) document.removeEventListener(type, this.stopNative, true);
+    document.removeEventListener("visibilitychange", this.onLost);
+    window.removeEventListener("blur", this.onLost);
   }
 
   /**
@@ -110,9 +119,19 @@ export class HotbarDrag {
     e.preventDefault();
   };
 
+  /** (G2.20) เบราว์เซอร์ลากรูปเอง เลือกตัวหนังสือ หรือเปิดเมนูกดค้าง = แย่งนิ้ว/เมาส์ไปกลางทาง */
+  private readonly stopNative = (e: Event): void => {
+    e.preventDefault();
+  };
+
+  /** (G2.20) สลับหน้าต่างหรือแท็บกลางทาง: ไม่มี pointerup ตามมา ยกเลิก ไม่มีอะไรเปลี่ยน */
+  private readonly onLost = (): void => this.cancel();
+
   private readonly onMove = (e: PointerEvent): void => {
     const d = this.live;
     if (!d || e.pointerId !== d.pointerId) return;
+    // (G2.20) ปุ่มไม่ได้กดอยู่แล้ว = ปล่อยไปตอนอยู่นอกหน้าต่าง
+    if (e.buttons === 0) return this.cancel();
     if (!d.ghost) {
       if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < DRAG_START_PX) return;
       d.ghost = this.makeGhost(d.source);

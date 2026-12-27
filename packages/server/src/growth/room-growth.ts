@@ -109,7 +109,7 @@ export class GrowthSeat {
     const maxSpend=[...MAGE_SKILL_BOOK.values()].reduce((sum,skill)=>sum+skill.maxRank-skill.startRank,0);
     return Math.max(0,maxSpend-skillPointsEarned(this.jobLevel)-this.classPoints);
   }
-  /** (G5.92) แต้มตั้งต้นของผังอาชีพ (5) · ผัง Novice 0 · คิดทุกครั้งจากผังปัจจุบัน ไม่บันทึก */
+  /** (G5.92) แต้มตั้งต้นของผังอาชีพ (9 · G5.108) · ผัง Novice 0 · คิดทุกครั้งจากผังปัจจุบัน ไม่บันทึก */
   get classPoints(): number { return classStartPoints(this.noviceTree); }
   mageSkillRank(id: string): number {
     const skill=MAGE_SKILL_BOOK.get(id);

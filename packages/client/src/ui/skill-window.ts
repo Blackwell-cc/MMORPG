@@ -774,7 +774,7 @@ export function ensureStyle(): void {
 .skw[data-tree=novice] .skw-info{top:190px!important}
 .skw[data-tree=novice] .skw-levels{top:241px!important}
 .skw[data-tree=novice] .skw-detail>:is(.skw-section,.skw-chain){display:none}
-.skw-node{cursor:pointer;border:0;padding:0}
+.skw-node{touch-action:none;cursor:pointer;border:0;padding:0}
 .skw-art{background:#233331;border-radius:10px;box-shadow:0 2px 4px #3d231a44}
 .skw-art .skw-node-ico{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);border-radius:7px;pointer-events:none}
 .skw-art::before,.skw-art::after{content:"";position:absolute;pointer-events:none}

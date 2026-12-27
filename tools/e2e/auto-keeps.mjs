@@ -243,7 +243,7 @@ const ground = { x: Math.round(W * 0.62), y: Math.round(H * 0.42) };
 
 async function warrior(page) {
   await join(page, "w");
-  // (G5.92) สกิลอาชีพเริ่ม 0 และแถบลัดว่าง: ลง 3 จาก 5 แต้มตั้งต้น แล้ววางดาบกวาดช่อง 1 เอง (ระดับ 1 ทั้งสามท่า)
+  // (G5.92) สกิลอาชีพเริ่ม 0 และแถบลัดว่าง: ลง 3 จาก 9 แต้มตั้งต้น แล้ววางดาบกวาดช่อง 1 เอง (ระดับ 1 ทั้งสามท่า)
   const ranks = () => page.read("__upclass.hotbar.ranks()");
   await waitFor("รู้ระดับสกิลตั้งต้น", async () => { const r = await ranks(); return r && "warrior.skill1" in r ? r : undefined; }, 15_000);
   if (!((await ranks())["warrior.skill1"] > 0)) await page.eval(`__upclass.growth().requestLearn({ "warrior.thrust": 1, "warrior.bash": 1, "warrior.skill1": 1 })`);

@@ -169,9 +169,9 @@ export class PotionControl {
     } else if (d.from === "bag") {
       if (this.slots.assign(d.to, d.itemTypeId)) hud.notice(TH.potion.slotSet(itemName(d.itemTypeId), d.to), "info");
       else {
-        // (ลูกทีม ง เฟส 2) บอกเหตุผล: ช่องนี้มีสกิล · ของนี้ไม่ใช่ยา
+        // (ลูกทีม ง เฟส 2) บอกเหตุผล: ของนี้ไม่ใช่ยา
         const why = this.slots.assignBlock(d.to, d.itemTypeId);
-        hud.notice(why === "potion-keys" ? TH.hotbar.potionKeys : why === "skill-kept" ? TH.hotbar.skillHere : TH.potion.slotOnlyUsable, "warn");
+        hud.notice(why === "potion-keys" ? TH.hotbar.potionKeys : TH.potion.slotOnlyUsable, "warn");
       }
     } else if (!this.slots.move(d.from, d.to) && d.from !== d.to) {
       // ย้าย/สลับไม่ได้ (ช่องต้นทางว่าง)

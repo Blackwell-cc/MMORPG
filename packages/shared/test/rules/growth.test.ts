@@ -115,7 +115,7 @@ test("ลงแต้มสกิล: ระบุระดับเป้าห
   assert.equal(skip.ok && skip.spent, 1);
 });
 
-test("(G5.92) ผังอาชีพเริ่ม 0 ทุกท่า ได้ 5 แต้มตั้งแต่ Job 1 · เรียนท่าที่เคยฟรีคืนได้ครบทั้งสามอาชีพ · ผัง Novice ไม่ได้ 5 แต้มนี้", () => {
+test("(G5.92) ผังอาชีพเริ่ม 0 ทุกท่า (G5.108) ได้ 9 แต้มตั้งแต่ Job 1 = ครบเท่าที่ Novice เก็บได้ · เรียนท่าที่เคยฟรีคืนได้ครบทั้งสามอาชีพ · ผัง Novice ไม่ได้ 5 แต้มนี้", () => {
   const trees = { warrior: SKILL_BY_ID, archer: ARCHER_SKILL_BOOK as ReadonlyMap<string, SkillDef>, mage: MAGE_SKILL_BOOK as ReadonlyMap<string, SkillDef> };
   assert.equal(classStartPoints(true), 0);
   for (const [job, table] of Object.entries(trees)) {
@@ -126,7 +126,8 @@ test("(G5.92) ผังอาชีพเริ่ม 0 ทุกท่า ไ�
     assert.ok(d.spent <= 5, `${job} ${d.spent}`);
     assert.equal(decideLearn(1, {}, free, table).ok, false, "ไม่มีแต้มอาชีพ = ลงไม่ได้");
   }
-  assert.deepEqual([skillPointsLeft(1, {}, classStartPoints(false)), skillPointsLeft(GROWTH.job.maxLevel, {}, classStartPoints(false))], [5, 14]);
+  assert.deepEqual([skillPointsLeft(1, {}, classStartPoints(false)), skillPointsLeft(GROWTH.job.maxLevel, {}, classStartPoints(false))], [9, 18]);
+  assert.equal(classStartPoints(false), skillPointsLeft(GROWTH.job.expToNext.length + 1, {}), "Novice Job 10 ได้คืนครบ");
 });
 
 test("ลงแต้มสกิล: ปฏิเสธรูปผิด สกิลไม่รู้จัก ยังไม่มีในเกม ลดระดับ เกินสูงสุด แต้มไม่พอ", () => {

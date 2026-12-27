@@ -60,10 +60,7 @@ export class HotbarControl {
       hud.notice(isPlaceableSkill(skillId,undefined,slots.archer) ? TH.hotbar.notLearned(name) : TH.hotbar.skillCannot, "warn");
       return false;
     }
-    if (!slots.placeSkill(key, skillId, ranks)) {
-      hud.notice(TH.hotbar.skillHere, "warn");
-      return false;
-    }
+    if (!slots.placeSkill(key, skillId, ranks)) return false;
     hud.notice(TH.hotbar.skillSet(name, key), "info");
     this.update();
     return true;
@@ -79,10 +76,9 @@ export class HotbarControl {
     const { hud, slots } = this.host;
     let ok: boolean;
     if (d.to === undefined) {
-      // ลากจากหน้าต่างแล้วปล่อยนอกช่อง = ไม่มีอะไรเปลี่ยน · ลากออกจากช่อง = เอาออก (ยังไม่มีหน้าต่างสกิล = ไม่ให้เอาออก)
+      // ลากจากหน้าต่างแล้วปล่อยนอกช่อง = ไม่มีอะไรเปลี่ยน · ลากออกจากช่อง = เอาออก (ทุกอาชีพ · G2.20)
       ok = d.from !== "skill" && slots.clear(d.from);
-      if (ok) hud.notice(TH.potion.slotCleared(d.from), "info");
-      else if (d.from !== "skill" && slots.keepSkills) hud.notice(TH.hotbar.skillKept, "warn");
+      if (ok) hud.notice(TH.hotbar.skillCleared(d.from), "info");
     } else if (d.from === "skill") {
       ok = this.place(d.to, d.skillId);
     } else {

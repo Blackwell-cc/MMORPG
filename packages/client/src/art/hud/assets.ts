@@ -105,6 +105,7 @@ function hudCss(): string {
 .ahud-anchor{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
 .ahud-anchor>canvas{position:absolute;display:block}
 .ahud-hit{position:absolute;padding:0;margin:0;background:transparent;border:0;border-radius:14%;pointer-events:auto;cursor:pointer;touch-action:manipulation}
+.ahud-hit[data-key]{touch-action:none;-webkit-touch-callout:none}
 .ahud-hit:hover,.ahud-hit:focus-visible{outline:3px solid #fff2ad;box-shadow:0 0 0 5px #1b5146}
 .ahud-guard-buff{position:absolute;box-sizing:border-box;width:54px;height:54px;border:3px solid #f4d48a;border-radius:9px;box-shadow:0 0 0 2px #244955,0 0 10px #63dcff;background:#123344;pointer-events:auto;cursor:help;color:white;font:800 27px/1 system-ui}
 .ahud-guard-buff img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:6px}

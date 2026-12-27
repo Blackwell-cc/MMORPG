@@ -8,7 +8,7 @@ import { playerSlot } from "./player-slot.ts";
 // - สกิลที่วางได้ = เรียนแล้ว เป็นท่ากดใช้ (active / buff ไม่ใช่ติดตัว) และมีในเกมแล้ว (วันนี้มีแค่ดาบกวาด)
 // - ค่าเริ่มต้น (G2.12 เจ้าของสั่ง 25 ธ.ค.): ช่อง 1 = ฟันฉับ (Warrior ได้ดาบกวาดเมื่อรู้ผัง) · 7 = ยาฟื้นพลังขวดเล็ก · 8 = ยาฟื้นมานาขวดเล็ก
 //   ผู้เล่นที่มีที่เก็บเดิม (ร้านยารอบ 2 ช่อง 3–7) ได้ยาที่เคยวางไว้ ไม่ได้ยาค่าเริ่มต้นเพิ่ม · กดเลข 1 ใช้ช่อง 1 (เลิกปุ่ม Q)
-// - ยังไม่มีหน้าต่างสกิลให้ลากกลับ (ทีม ค ทำ) จึงกันสกิลหลุดออกจากแถบ (keepSkills) ไม่งั้นผู้เล่นเสียท่าไปถาวรในเครื่องนี้
+// - (G2.20 เจ้าของสั่ง 27 ธ.ค.) ทุกอาชีพลากสกิลออกจากแถบ และวางยาหรือสกิลอื่นทับสกิลได้ · เอาออกแล้วไม่กลับมาเอง ลากกลับจากหน้าต่างสกิล (K)
 import { consumableOf } from "@upclass/shared/data/consumables.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { NOVICE_PUSH, NOVICE_SLASH } from "@upclass/shared/rules/novice-skills.ts";
@@ -103,7 +103,7 @@ export function hotbarJob(
 export type HotbarLayout = Partial<Record<HotbarKey, HotbarEntry>>;
 
 /** ทำไมวางยาที่ช่องนี้ไม่ได้ (ให้ฉากเลือกข้อความ) */
-export type AssignBlock = "not-usable" | "potion-keys" | "skill-kept";
+export type AssignBlock = "not-usable" | "potion-keys";
 
 /** หน้าช่องที่ HUD วาด */
 export interface ItemSlotFace {
@@ -168,7 +168,6 @@ export class HotbarItems {
     if (!job || this.rangedSlot || this.job === job) return false;
     const carried = this.slots;
     this.job = job;
-    if (job === "archer") this.keepSkills = false;
     this.introduced.clear();
     let raw: string | null | undefined;
     try {
@@ -249,12 +248,12 @@ export class HotbarItems {
    * ผัง Novice: ดาบกวาด → ฟันฉับ กระแทกโล่ → โล่ผลัก ในช่องเดิม · สกิล Warrior อื่นใช้ไม่ได้ (class-locked) เอาออก
    *   ยังไม่มีฟันฉับบนแถบ = ฟันฉับลงช่องแรกที่เพิ่งว่าง (Novice เก่าที่สกิล Warrior ค้างในช่องได้ฟันฉับแทน)
    * ผัง Warrior: (G5.92) สกิล Novice ทุกท่าออกจากแถบ ช่องว่างไว้ ไม่แปลงเป็นสกิล Warrior และไม่วางดาบกวาดให้ (เดิมแปลงกลับกัน)
-   * ไม่ดู keepSkills (เกมเปลี่ยนให้ ไม่ใช่ผู้เล่นลากออก) · ไม่แตะยา · คืน true เมื่อแถบเปลี่ยน (บันทึกแล้ว)
+   * ไม่แตะยา · คืน true เมื่อแถบเปลี่ยน (บันทึกแล้ว)
    * (G2.13 หัวหน้าสั่ง) แถบเก็บต่อเบราว์เซอร์ ไม่ใช่ต่อตัวละคร: Warrior กับ Novice ในเบราว์เซอร์เดียวเคยลบสกิลของกันจนเหลือแค่คู่ที่แปลงได้
    *   ก่อนเอาสกิลของผังที่ออกไปออก: จำช่องสกิลของผังนั้นไว้ (HOTBAR_TREE_KEY ต่อผัง) · กลับเข้าผังเดิม: คืนสกิลที่จำไว้
    *   เฉพาะช่องที่ว่าง สกิลที่ยังไม่อยู่บนแถบ และเรียนแล้วตาม ranks (ไม่รู้ ranks = ไม่ดูข้อนี้) · ไม่ทับของที่ผู้เล่นวางใหม่
    *   สลับผังจริง = ผังล่าสุดที่จำไว้ (HOTBAR_TREE_LAST_KEY) ต่างจากตอนนี้ · ไม่เคยจำ (แถบก่อน G2.13) = มีสกิลของอีกผังบนแถบ
-   *   สกิลที่ผู้เล่นเอาออกเองในผังเดียวกันไม่กลับมาเอง · สกิลของอีกผังที่หลงมาในผังเดียวกัน: เอาออกและเติมลงที่จำ (ไม่ทับที่จำเดิม)
+   *   สกิลที่ผู้เล่นเอาออกเองไม่กลับมาเอง (G2.20 รวมฟันฉับ โล่ผลักตอนสลับผังกลับมา: มีที่จำของ Novice แล้ว = แปลงและวางเฉพาะท่าที่จำไว้) · สกิลของอีกผังที่หลงมาในผังเดียวกัน: เอาออกและเติมลงที่จำ (ไม่ทับที่จำเดิม)
    *   ไม่มีที่จำ (เปลี่ยนอาชีพ Novice → Warrior ครั้งแรก) = แบบเดิม · ที่เก็บเสียหรือเต็ม = ใช้ได้ต่อ แค่ไม่จำ
    */
   syncTree(tree: string | undefined, ranks?: Readonly<Record<string, number>>): boolean {
@@ -268,6 +267,9 @@ export class HotbarItems {
     const main = NOVICE_SLASH;
     const back = novice ? "novice" : "warrior";
     const other = novice ? "warrior" : "novice";
+    // (G2.20) เคยจัดแถบผัง Novice แล้ว: วางให้เฉพาะท่าที่อยู่บนแถบตอนออกจากผัง ท่าที่ผู้เล่นลากออกไม่กลับมา
+    const mine = novice && this.knowsTree("novice") ? Object.values(this.readTree("novice")) : undefined;
+    const wanted = (id: string) => !mine || mine.includes(id);
     const leaving: Partial<Record<HotbarKey, string>> = {};
     for (const k of HOTBAR_KEYS) {
       const e = this.slots[k];
@@ -287,7 +289,7 @@ export class HotbarItems {
     for (const k of Object.keys(leaving) as HotbarKey[]) {
       const to = swap[leaving[k]!];
       delete this.slots[k];
-      if (to && !this.keyOfSkill(to)) this.slots[k] = { kind: "skill", id: to };
+      if (to && wanted(to) && !this.keyOfSkill(to)) this.slots[k] = { kind: "skill", id: to };
       else freed.push(k);
     }
     // ผังที่กลับเข้ามา: ช่องเดิมของสกิลที่จำไว้ (ช่องว่างเท่านั้น) · ใช้แล้วลบที่จำ (ครั้งหน้าที่ออกจากผังนี้จำใหม่)
@@ -300,7 +302,7 @@ export class HotbarItems {
       this.writeTree(back, {});
     }
     const empty = freed.find((k) => !this.slots[k]);
-    if (novice && empty && !this.keyOfSkill(main)) this.slots[empty] = { kind: "skill", id: main };
+    if (novice && empty && wanted(main) && !this.keyOfSkill(main)) this.slots[empty] = { kind: "skill", id: main };
     if (JSON.stringify(this.slots) === before) return false;
     this.save();
     return true;
@@ -321,6 +323,15 @@ export class HotbarItems {
       this.storage?.setItem(HOTBAR_TREE_LAST_KEY, tree);
     } catch {
       // ไม่จำ: ครั้งหน้าดูจากสกิลบนแถบแบบเดิม
+    }
+  }
+
+  /** (G2.20) เคยจำแถบของผังนี้ไหม ({} = เคย และไม่มีสกิล) */
+  private knowsTree(tree: "warrior" | "novice"): boolean {
+    try {
+      return parseObject(this.storage?.getItem(HOTBAR_TREE_KEY(tree))) !== undefined;
+    } catch {
+      return false;
     }
   }
 
@@ -389,18 +400,11 @@ export class HotbarItems {
     }
   }
 
-  /**
-   * ยังไม่มีหน้าต่างสกิล: สกิลออกจากแถบไม่ได้ (ลากออก วางยาทับ) ย้าย/สลับช่องได้
-   * ทีม ค ตั้งเป็น false เมื่อหน้าต่างสกิลลากสกิลกลับมาวางได้แล้ว
-   */
-  keepSkills = true;
-
   constructor(
     private readonly storage: Storage | undefined = defaultStorage(),
     private readonly slot = typeof location === "undefined" ? "" : playerSlot(),
   ) {
     this.slots = this.load();
-    if (this.archer) this.keepSkills = false;
   }
 
   /** รหัสยาในช่อง (ช่องสกิล/ว่าง = undefined) · แบบเดิมของร้านยารอบ 2 */
@@ -444,7 +448,6 @@ export class HotbarItems {
   assignBlock(key: string, itemTypeId: string | undefined): AssignBlock | undefined {
     if (typeof itemTypeId !== "string" || consumableOf(itemTypeId) === undefined) return "not-usable";
     if (!isItemSlotKey(key)) return "potion-keys";
-    if (this.keepSkills && this.slots[key]?.kind === "skill") return "skill-kept";
     return undefined;
   }
 
@@ -460,14 +463,12 @@ export class HotbarItems {
 
   /**
    * (เฟส 2) วางสกิลที่ช่อง (ลากจากหน้าต่างสกิล หรือ hook ทดสอบ) · สกิลนี้อยู่ช่องอื่น = ย้ายมา
-   * ทับยาในช่องได้ · ทับสกิลอื่นได้เมื่อ keepSkills ปิด · ranks ดูหัวข้อ isPlaceableSkill
+   * ทับยาหรือสกิลอื่นในช่องได้ · ranks ดูหัวข้อ isPlaceableSkill
    */
   placeSkill(key: string, skillId: string, ranks?: Readonly<Record<string, number>>): boolean {
     if (!isHotbarKey(key) || !isPlaceableSkill(skillId, ranks, this.archer)) return false;
     const e: HotbarEntry = { kind: "skill", id: skillId };
-    const here = this.slots[key];
-    if (sameEntry(here, e)) return true;
-    if (this.keepSkills && here?.kind === "skill") return false;
+    if (sameEntry(this.slots[key], e)) return true;
     for (const k of HOTBAR_KEYS) if (sameEntry(this.slots[k], e)) delete this.slots[k];
     this.slots[key] = e;
     this.save();
@@ -488,11 +489,10 @@ export class HotbarItems {
     return true;
   }
 
-  /** เอาของออกจากช่อง · สกิลเอาออกไม่ได้ตอน keepSkills */
+  /** เอาของออกจากช่อง (ยาหรือสกิล ทุกอาชีพ · G2.20) */
   clear(key: string): boolean {
     if (!isHotbarKey(key)) return false;
-    const e = this.slots[key];
-    if (!e || (e.kind === "skill" && this.keepSkills)) return false;
+    if (!this.slots[key]) return false;
     delete this.slots[key];
     this.save();
     return true;
