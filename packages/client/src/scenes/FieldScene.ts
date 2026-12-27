@@ -896,6 +896,7 @@ export class FieldScene extends Phaser.Scene {
       friends: () => this.social.open(),
     });
     this.social = new SocialControl({
+      onDuel: () => this.auto.stop("เริ่มประลองฝึกฝน"),
       link: this.link,
       hud: this.hud,
       host,

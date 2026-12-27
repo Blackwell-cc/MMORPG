@@ -497,6 +497,13 @@ export class FriendMenu {
     this.root.setAttribute("role", "menu");
     keepInside(this.root);
     this.root.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        e.stopPropagation();
+        const list = Array.from(this.root.querySelectorAll("button"));
+        const index = list.findIndex(b=>b===document.activeElement);
+        list[(index + (e.key === "ArrowUp" ? -1 : 1) + list.length) % list.length]?.focus();
+      }
       if (e.key === "Escape") {
         e.stopPropagation();
         this.close();
@@ -510,6 +517,7 @@ export class FriendMenu {
 
   open(f: FriendView, items: FriendMenuId[], anchor: HTMLElement, pick: (id: FriendMenuId) => void): void {
     this.close();
+    this.root.classList.remove("world-actions");
     const nodes: HTMLElement[] = [];
     for (const id of items) {
       const b = el("button", `frd-pop-item ${id === "remove" || id === "block" || id === "unblock" ? "danger" : ""}`);
@@ -555,9 +563,10 @@ export class FriendMenu {
   }
 
   /** G11.42: เปิดเมนูชื่อผู้เล่นจากตำแหน่งคลิกบนฉาก ใช้กรอบเดียวกับรายชื่อเพื่อน */
-  openPlayer(name: string, items: ReadonlyArray<{ id: ChatNameMenuId; label: string; onPress(): void }>, clientX: number, clientY: number, zoom: number): void {
+  openPlayer(name: string, items: ReadonlyArray<{ id: ChatNameMenuId | "trade" | "duel"; label: string; onPress(): void }>, clientX: number, clientY: number, zoom: number): void {
     this.close();
     if (!items.length) return;
+    this.root.classList.add("world-actions");
     const title = el("div", "frd-pop-title");
     title.textContent = name;
     const nodes: HTMLElement[] = [title];
@@ -566,8 +575,8 @@ export class FriendMenu {
       b.type = "button";
       b.setAttribute("role", "menuitem");
       b.dataset.id = item.id;
-      if (item.id === "invite") icon(ICON.party, "frd-pop-icon", b);
-      else svgSpan(item.id === "profile" ? PROFILE : ADD_FRIEND, "frd-pop-icon", b);
+      const glyph = {profile:ICON.scroll,add:ICON.mail,invite:ICON.party,trade:ICON.market,duel:ICON.crossedSwords};
+      icon(glyph[item.id], "frd-pop-icon", b);
       el("span", "", b).textContent = item.label;
       b.addEventListener("click", () => {
         this.close();
@@ -586,7 +595,8 @@ export class FriendMenu {
     this.root.style.setProperty("--zoom", String(zoom));
     const w = this.root.offsetWidth * zoom;
     const h = this.root.offsetHeight * zoom;
-    const x = (clientX - (bounds?.left ?? 0)) / scale + 8;
+    const pointer = (clientX - (bounds?.left ?? 0)) / scale;
+    const x = pointer + w + 32 > (host?.offsetWidth ?? window.innerWidth) ? pointer - w - 24 : pointer + 24;
     const y = (clientY - (bounds?.top ?? 0)) / scale + 8;
     this.root.style.left = `${Math.max(8, Math.min(x, (host?.offsetWidth ?? window.innerWidth) - w - 8))}px`;
     this.root.style.top = `${Math.max(8, Math.min(y, (host?.offsetHeight ?? window.innerHeight) - h - 8))}px`;
@@ -673,17 +683,10 @@ export class SocialDialogs {
   invite(target: Who, party: PartyBrief | null): void {
     this.build("invite", T.inviteTitle, "", (body) => {
       const head = el("div", "frd-target", body);
-      face("frd-mid", head);
-      const who = el("div", "", head);
-      el("strong", "frd-ask", who).textContent = T.inviteAsk(target.name);
-      el("span", "frd-job", who).textContent = target.level ? jobLine(target.level) : FRIENDS_TH.className;
+      el("strong", "frd-ask", head).textContent = T.inviteAsk(target.name);
       const size = party?.size ?? 1;
       const max = party?.max ?? 5;
       const team = el("div", "frd-team", body);
-      for (let i = 0; i < max; i++) {
-        if (i < size) face("frd-tiny", team);
-        else el("i", "frd-vacant", team).textContent = "+";
-      }
       el("b", "frd-team-count", team).textContent = T.members(size, max);
       if (party) {
         const rules = el("div", "frd-rules", body);
@@ -728,7 +731,7 @@ export class SocialDialogs {
 
   private fit(): void {
     const [css, w, h] = this.zoomArgs;
-    this.box.style.setProperty("--zoom", String(modalZoom(css, w, h, 540, 380)));
+    this.box.style.setProperty("--zoom", String(this.box.dataset.kind==="invite" ? Math.min(1, (w-24)/344, (h-24)/240) : modalZoom(css, w, h, 540, 380)));
   }
 }
 
@@ -995,6 +998,13 @@ function css(): string {
 .frd-ban:after{content:"";width:21px;height:3px;transform:rotate(45deg);background:#ba422d}
 .frd-minus{font:700 21px/18px Arial;border-color:#cc8249}
 .frd-pop{position:absolute;z-index:46;width:208px;background:#fff1cd;border-radius:12px;padding:6px;box-shadow:0 0 0 2px #dfab55,0 0 0 4px #40301d,0 6px 14px #281c0db3;transform:scale(var(--zoom,1));transform-origin:0 0}
+.frd-pop.world-actions{width:170px;padding:5px;border:1px solid #e5b765;border-radius:11px;background:linear-gradient(145deg,#244f40fa,#102f2dfc 70%);box-shadow:0 0 0 2px #152720,inset 0 0 0 2px #fff5ac12,0 5px 15px #06171088;color:#fff5da;font-size:14px}
+.world-actions .frd-pop-title{display:flex;align-items:center;gap:8px;color:#ffe296;padding:4px 9px 7px;margin-bottom:3px;border-color:#d8ae5866}
+.world-actions .frd-pop-title:before{content:"";flex:none;background:#70edaf;width:6px;height:6px;transform:rotate(45deg);border:1px solid #ffde88;box-shadow:0 0 6px #64ffc070}
+.world-actions .frd-pop-item{height:32px;gap:9px;padding:0 8px!important;border-radius:6px;font-weight:500!important}
+.world-actions .frd-pop-item:hover,.world-actions .frd-pop-item:focus-visible{background:linear-gradient(100deg,#ffda8060,#f7d8891a)!important;color:#ffe498;outline:1px solid #f9ce7655;outline-offset:-1px}
+.world-actions .frd-pop-icon{width:21px;height:21px}
+.world-actions .frd-pop-item[data-id=duel]{color:#ffc596}
 .frd-pop hr{border:0;border-top:1px solid #cfaa74;margin:5px 0}
 .frd-pop-item{width:100%;display:flex;align-items:center;gap:13px;height:46px;padding:0 12px!important;font-weight:600!important;border-radius:8px}
 .frd-pop-item:hover,.frd-pop-item:focus-visible{background:#f7d889!important;color:#5e390d}
@@ -1007,7 +1017,17 @@ function css(): string {
 .frd-dialog,.frd-profile{border-radius:17px;background:linear-gradient(120deg,#fff4d8,#f7e7bd);border:2px solid #e7b363;box-shadow:0 0 0 4px #142723,0 5px 0 4px #3d271f,0 15px 32px #0c1a19aa;overflow:hidden;transform:scale(var(--zoom,1))}
 .frd-dialog{width:520px;text-align:center}
 .frd-dialog[data-kind="remove"]{width:462px}
-.frd-dialog[data-kind="invite"]{width:530px;text-align:left}
+.frd-dialog[data-kind="invite"]{width:344px;border-radius:12px;text-align:center;font-size:14px}
+.frd-dialog[data-kind="invite"] .frd-dialog-head{height:40px;font-size:17px}
+.frd-dialog[data-kind="invite"] .frd-head-icon{width:23px;height:23px}
+.frd-dialog[data-kind="invite"] .frd-dialog-body{padding:14px}
+.frd-dialog[data-kind="invite"] .frd-target{justify-content:center;margin:0}
+.frd-dialog[data-kind="invite"] .frd-ask{font-size:16px;overflow-wrap:anywhere}
+.frd-dialog[data-kind="invite"] .frd-team{border:0;padding:4px 0 0}
+.frd-dialog[data-kind="invite"] .frd-team-count{margin:auto;font-weight:500;color:#745635}
+.frd-dialog[data-kind="invite"] .frd-rules{font-size:13px;justify-content:center;margin-top:6px}
+.frd-dialog[data-kind="invite"] .frd-dialog-foot{height:56px}
+.frd-dialog[data-kind="invite"] button{width:124px;height:33px}
 .frd-dialog-head{display:flex;align-items:center;justify-content:center;gap:10px;height:54px;padding:0 22px;position:relative;background:linear-gradient(#245549,#133a36);color:#fff4d9;font-size:23px;font-weight:600;border-bottom:2px solid #cb9550}
 .frd-head-svg{display:inline-flex}.frd-head-icon{width:32px;height:32px;order:-1}
 .frd-dialog-head .frd-x{position:absolute;right:17px;top:11px;width:28px;height:28px;font-size:21px!important}

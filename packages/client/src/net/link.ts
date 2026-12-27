@@ -1,3 +1,4 @@
+import type { InteractionEvent as PlayerInteractionEvent, InteractionRequest } from "@upclass/shared/player-interaction.ts";
 import type { ForgeResult, ForgeMessage } from "@upclass/shared/data/forge.ts";
 import type { MapsSeenEvent } from "@upclass/shared";
 import type { WarpMessage, WarpResult } from "@upclass/shared/data/warp.ts";
@@ -68,6 +69,7 @@ export interface FieldStateLike {
 }
 
 export interface LinkEvents {
+  playerInteraction: (e: PlayerInteractionEvent) => void;
   fieldPatch: () => void;
   mainQuest: (view: MainQuestView) => void;
   /** (G10.65) เซิร์ฟเวอร์บอกว่าคุยกับครูนาเดียแล้วหรือยัง */
@@ -230,6 +232,7 @@ export interface GameLink {
    */
   sendParty?(action: PartyAction, msg: { requestId: string } & Record<string, unknown>): boolean;
   /** (G11.17 G11.19 แชมป์ ทีม E) คำขอเพื่อน (C2S.friend) · requestId เดิมได้ผลเดิม ไม่ทำซ้ำ · ไม่มี = โหมดจำลอง (ปิดปุ่มเพื่อน) */
+  sendInteraction?(msg: InteractionRequest): boolean;
   sendFriend?(msg: FriendMessage): boolean;
   /** (G11.16) ดูโปรไฟล์ (C2S.profile) */
   sendProfile?(msg: ProfileMessage): boolean;
