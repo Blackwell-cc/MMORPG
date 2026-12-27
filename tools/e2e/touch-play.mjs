@@ -405,7 +405,7 @@ async function main() {
         learn.rank = await waitFor("เรียนสกิล", () => page.read('(__upclass.scene.knownSkillRanks?.["' + learn.id + '"] ?? 0)'), 8_000).catch(() => 0);
         await sleep(400);
         // ค่าของระดับนี้และระดับถัดไปต้องเห็นเหนือปุ่มโดยไม่ต้องเลื่อน
-        learn.seen = await page.eval('(() => { const d = [...document.querySelectorAll(".skw-detail")].find((e) => e.getClientRects().length); const v = d?.querySelector(".skw-levels .skw-value")?.getBoundingClientRect(), b = d?.querySelector(".skw-up")?.getBoundingClientRect(); return !!v && !!b && v.height > 10 && (Math.abs(v.left - b.left) > innerWidth / 2 || v.bottom <= b.top + 1); })()');
+        learn.seen = await page.eval('(() => { const d = [...document.querySelectorAll(".skw-detail")].find((e) => e.getClientRects().length); const v = d?.querySelector(".skw-levels :is(.skw-value,.mage-compare)")?.getBoundingClientRect(), b = d?.querySelector(".skw-up")?.getBoundingClientRect(); return !!v && !!b && v.height > 10 && (Math.abs(v.left - b.left) > innerWidth / 2 || v.bottom <= b.top + 1); })()');
         await page.shot(name("learned"));
       }
       const pick = await page.eval(`(() => { const want = ${JSON.stringify(id ?? null)}; for (const n of document.querySelectorAll(".skw-node[data-skill]")) { if ((want ? n.dataset.skill === want : n.dataset.state === "learned") && n.getClientRects().length) { n.scrollIntoView({ block: "center", inline: "center" }); return n.dataset.skill; } } return null; })()`);

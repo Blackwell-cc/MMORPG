@@ -18,6 +18,10 @@ import {
 } from "../src/logic/skill-tree.ts";
 import { GrowthControl } from "../src/scenes/growth-control.ts";
 import { TH } from "../src/logic/text-th.ts";
+import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
+import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
+import { NOVICE_SKILL_BOOK } from "@upclass/shared/data/novice-skills.ts";
+import { skillNameOf } from "../src/scenes/hotbar-control.ts";
 
 // (G5.92) ทุกท่าเริ่ม 0: ตัวอย่างเรียนระดับเท่าระดับฟรีเดิมไว้แล้ว (ดาบกวาด 2 แทงเปิดทาง กระแทกโล่ ตั้งหลัก 1)
 // (G5.111) เงื่อนไขทุกขั้นเป็นระดับ 5: ตัวอย่างมีแทงเปิดทาง 5
@@ -168,6 +172,13 @@ test("learn result: server growth replaces ours, outcome once, the rank shown is
       ["skills", true, true],
     ],
   );
+});
+
+test("the learned notice names the skill of every class, never its code", () => {
+  const ids = [...SKILL_BY_ID.keys(), ...ARCHER_SKILL_BOOK.keys(), ...MAGE_SKILL_BOOK.keys(), ...NOVICE_SKILL_BOOK.keys()];
+  assert.ok(ids.length > 40, String(ids.length));
+  for (const id of ids) assert.notEqual(skillNameOf(id), id, id);
+  assert.equal(TH.skills.learned(skillNameOf("mage541.fire.1"), 1), "Fire Ball เป็น Lv. 1 แล้ว");
 });
 
 test("learn failure and early reject: Thai reason, outcome false, button free again", () => {

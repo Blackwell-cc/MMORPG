@@ -4,14 +4,12 @@
 // (G4.8) ปุ่มรีเซ็ตแต้มเรียก ShopActions.resetSkills → C2S.resetSkills ครั้งละ 1 คำขอ (ไม่ส่งซ้อนกับการอัปสกิล) ผลจริงจาก ResetSkillsResult.growth
 // (G4.6) หน้าต่างสกิลเรียก ShopActions.learnSkills → C2S.learnSkills ครั้งละ 1 คำขอ กติกาเดียวกัน แยกคิวจากสเตตัส
 import type { AllocateStatsResult, GrowthSnapshot, LearnSkillsResult, RejectedEvent, ResetSkillsResult, StatBlock } from "@upclass/shared";
-import { NOVICE_SKILL_BOOK } from "@upclass/shared/data/novice-skills.ts";
-import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
-import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { TUNING } from "../config/tuning.ts";
 import { SeenOnce } from "../logic/dedupe.ts";
 import { PendingRequests } from "../logic/requests.ts";
 import { planToAdd } from "../logic/stat-plan.ts";
 import { QUIET_REJECTS, rejectText, TH } from "../logic/text-th.ts";
+import { skillNameOf } from "./hotbar-control.ts";
 import type { GameLink } from "../net/link.ts";
 import type { HudView } from "../view/renderer.ts";
 
@@ -191,7 +189,7 @@ export class GrowthControl {
       return;
     }
     const [skillId, lv] = entries[0] ?? [];
-    if (skillId !== undefined && lv !== undefined) hud.notice(TH.skills.learned(SKILL_BY_ID.get(skillId)?.name ?? ARCHER_SKILL_BOOK.get(skillId)?.name ?? NOVICE_SKILL_BOOK.get(skillId)?.name ?? skillId, lv), "good");
+    if (skillId !== undefined && lv !== undefined) hud.notice(TH.skills.learned(skillNameOf(skillId), lv), "good");
   }
 
   // ---------- ร่วมกัน ----------
