@@ -40,6 +40,8 @@ const opt = (name, fallback) => {
 const CLIENT = opt("client", "http://localhost:5301").replace(/\/+$/, "");
 const GAME_PORT = Number(opt("port", "2801"));
 const WORLD_INVITE = args.includes("--world-invite");
+// For focused retries, include the setup checks needed by the selected cases.
+const SELECTED_CHECKS = new Set(opt("checks", "").split(",").filter(Boolean));
 const [W, H] = opt("size", "1366x768").split("x").map(Number);
 const BOOT_MS = Number(opt("boot-timeout", "150")) * 1000;
 const GL = opt("gl", process.platform === "win32" ? "d3d11" : "swiftshader");
@@ -393,6 +395,7 @@ function record(no, name, pass, detail) {
   log(`${pass ? "ผ่าน" : "ไม่ผ่าน"} ${no}. ${name} · ${detail}`);
 }
 async function check(no, name, fn) {
+  if (SELECTED_CHECKS.size && !SELECTED_CHECKS.has(String(no))) return;
   try {
     const r = await fn();
     record(no, name, r.pass, r.detail);
@@ -421,6 +424,7 @@ async function killOne(page, timeoutMs = 120_000) {
   const hits0 = await page.eval("__upclass.hits.length");
   while (Date.now() < end) {
     const v = await page.view();
+    if (v?.mapId && v.mapId !== MEADOW_01.id) return undefined;
     const self = me(v);
     if (!self?.drawn || v.pose?.kind !== "alive") {
       await sleep(400);
