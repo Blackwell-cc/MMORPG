@@ -3749,7 +3749,7 @@ export class FieldScene extends Phaser.Scene {
     const point = pointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
     const candidates: ContextPlayer[] = [];
     const selfId = this.link.sessionId;
-    this.link.state?.players.forEach((player, key) => {
+    this.link.state?.players?.forEach((player, key) => {
       if (!player.id || player.disconnected || player.pageClosed) return;
       const self = key === selfId;
       const pos = self ? this.selfPos() : this.remotePos(this.others.get(key));

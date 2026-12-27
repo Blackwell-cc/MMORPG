@@ -8,12 +8,13 @@ test("SQLite checks its stored level and changes class without modifying investe
  const p=await save.loadOrCreatePlayer("novice-sql-one","ทดลอง");
  assert.equal((await save.changeFirstClass!({playerId:p.playerId,jobId:"warrior",level:99})).reason,"not-ready");
  await save.applyKillReward({rewardId:"level10",playerId:p.playerId,expGained:4240,newLevel:10,newExp:0,newJobLevel:7,newJobExp:0,rewardJobId:"hunter-trainee"});
- await save.commitStats({playerId:p.playerId,requestId:"allocate",decide:r=>allocateNovice(10,"novice",r.statsAdded,{str:17,vit:11,dex:4})});
+ await save.commitStats({playerId:p.playerId,requestId:"allocate",decide:r=>allocateNovice(10,"novice",r.statsAdded,{str:10,vit:8,dex:2})});
  const before=await save.loadGrowth(p.playerId);
+ assert.equal(before.record.statsAdded.vit,8,"points really spent (G4.35 costs)");
  const result=await save.changeFirstClass!({playerId:p.playerId,jobId:"warrior",level:10});
  assert.equal(result.ok,true);assert.equal(result.repeated,false);assert.equal(result.growth.jobLevel,1);
  assert.deepEqual(result.growth.record.statsAdded,before.record.statsAdded);
- assert.equal(noviceCombat(10,"warrior",result.growth.record.statsAdded).maxHp,220);
+ assert.equal(noviceCombat(10,"warrior",result.growth.record.statsAdded).maxHp,208);
  await save.applyKillReward({rewardId:"late-old-job",playerId:p.playerId,expGained:1,newLevel:10,newExp:0,newJobLevel:9,newJobExp:50,rewardJobId:"hunter-trainee"});
  assert.equal((await save.loadGrowth(p.playerId)).jobLevel,1,"old queued Job EXP cannot overwrite the new class");
  await save.applyKillReward({rewardId:"new-job",playerId:p.playerId,expGained:1,newLevel:10,newExp:0,newJobLevel:2,newJobExp:0,rewardJobId:"warrior"});
