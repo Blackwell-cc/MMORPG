@@ -15,7 +15,9 @@ import {
   MEADOW_CROWD_RESPAWN_MS, MEADOW_LOOSE_RULES, MEADOW_LOOSE_SITES, MEADOW_PACK_RULES, MEADOW_PACK_SITES, MEADOW_PACKS, MEADOW_QUEST_TALK_POINTS,
   meadowCrowdPlans, meadowLooseInput, meadowRoadGap, meadowStart,
 } from "@upclass/shared/data/meadow-crowd.ts";
-import { PACK_PLAN_SIGHT } from "@upclass/shared/data/monster-pack.ts";
+import { PACK_DEFAULT, PACK_PLAN_SIGHT } from "@upclass/shared/data/monster-pack.ts";
+import { PINES_OPEN } from "@upclass/shared/data/west-access.ts";
+import { FIELD_LINKS } from "@upclass/shared/data/meadow-gates.ts";
 import { WILD_CROWD, wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
 import { WILD_PACKS } from "@upclass/shared/data/wild-packs-data.ts";
 import { currentFieldRoomConfig } from "../../src/rooms/config.ts";
@@ -87,7 +89,16 @@ test("(G6.100) ทุ่งใบอ่อน: ใกล้ประตูหม
   }
   for (const q of MAIN_QUEST_SITES) assert.equal(MEADOW_PACK_SITES.filter((s) => s.id === q.id).length, 1, q.id);
   assert.ok(!MEADOW_LOOSE_SITES.some((s) => MAIN_QUEST_SITES.some((q) => q.id === s.id)));
-  assert.deepEqual(planLoose(meadowLooseInput(currentFieldRoomConfig().collision)), FIELD_LOOSE[MEADOW], "รันใหม่ node --import tsx tools/map-packs-plan.mts");
+  // (G6.108) รายการวางตอนด่านเหนือยังปิดทั้งแถบ · เปิดหุบสนแล้วด่านกลายเป็นประตูสองเสา (meadow-gates.ts) ที่ว่างเปลี่ยน ลำดับสุ่มจึงเลื่อน
+  // เปิดหุบสน = จุดเดิมต้องยังยืนได้ทุกจุด · ไม่เปิด = รันตัววางใหม่ต้องได้ไฟล์เดิม
+  // l38 ตัวเดียวห่างจุดโผล่จากหุบสน 338 px (กติกาวางใหม่ 380) แต่ยังไกลกว่าระยะที่มอนเห็นผู้เล่น จึงไม่ย้าย
+  const input = meadowLooseInput(currentFieldRoomConfig().collision);
+  if (PINES_OPEN) {
+    const tight = MEADOW_LOOSE_SITES.filter((s) => !input.open(s));
+    assert.deepEqual(tight.map((s) => s.id), ["l38"]);
+    for (const s of tight) assert.ok(d(s, FIELD_LINKS.find((g) => g.id === "reserve-gate")!.arrive) > PACK_DEFAULT.aggroRadius, s.id);
+  }
+  else assert.deepEqual(planLoose(input), FIELD_LOOSE[MEADOW], "รันใหม่ node --import tsx tools/map-packs-plan.mts");
 });
 
 test("(G6.100) ค่ามอนในห้อง: ตัวเดี่ยว loose เกิดใหม่ 4 วินาที เดินเล่น 150 ในทุ่ง 120 นอกทุ่ง · ตัวในฝูงไม่ใช่ loose · รหัส <ชนิด>-l…", () => {
