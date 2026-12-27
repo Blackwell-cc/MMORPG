@@ -2048,6 +2048,7 @@
 | S17 | ตั้งทีม Marketing และจัดทำแผนโปรโมต Closed Beta | — | เสร็จ | Codex | สาขา `codex/marketing-launch` · c97f7b54 · [โครงทีม](coord/marketing-team.md) · [Strategy](docs/marketing/strategy.md) · [Art Direction](docs/marketing/art-direction.md) ตรวจลิงก์และหลักฐาน build แล้ว รอเจ้าของเลือกภาพ/ช่องทางและยืนยันเงื่อนไขรอบทดสอบ G18.8 ยังไม่เผยแพร่จริง |
 | S18 | ออกแบบภาพ Key Visual เปิดตัว UPCLASS Online 3 แบบให้เจ้าของเลือก | — | เสร็จ | Codex | สาขา `codex/marketing-key-visuals` · ffdda638 · [ภาพ A/B/C และ exact prompts](art/proposals/marketing-key-visuals/) PNG 1122×1402 ทั้งสาม ตรวจ copy/ภาพ/แหล่งอ้างอิงแล้ว เจ้าของเลือกแนว C วันที่ 27 ธ.ค. · ต่อ S19 · ไม่มีงานต่อฝั่ง game/เซฟ/เซิร์ฟเวอร์ ไม่มีการโพสต์จริง |
 | S19 | ปรับ Key Visual แบบ C ตามเจ้าของเลือก ทำแนวนอนและแนวตั้ง | — | เสร็จ | Codex | สาขา `codex/marketing-key-visual-c-v2` · fb73fe96 · [ภาพ C revised 16:9/9:16](art/proposals/marketing-key-visuals/v2/) · PNG 1672×941 / 941×1672 เทียบสีโลโก้และตรวจ copy ครบ · รอเจ้าของรับภาพ · ไม่มีงานต่อระบบเกมและยังไม่โพสต์จริง |
+| S20 | ผลิต Signature Teaser คลาสปกรณัมและดันเจี้ยนต้องห้าม 3 แบบ | — | กำลังทำ | Codex | สาขา `codex/marketing-signature-teasers` · Marketing Strategy + Art Direction Lead · จอง `art/proposals/marketing-signature-teasers/` และ `docs/marketing/art-direction.md` · ภาพแนวคิด 16:9 รอเจ้าของเลือก · G5.12/G4.9/G13.1–3 เป็นระบบช่วงหลัง ไม่มีการเปลี่ยนโค้ด/โพสต์จริง |
 
 ---
 
