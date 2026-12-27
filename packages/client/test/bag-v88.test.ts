@@ -6,6 +6,8 @@ import { FIRST_MAP, ROOM_FIELD } from "@upclass/shared/constants.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { SELL_PRICES } from "@upclass/shared/data/shop.ts";
 import { FIELD_MONSTER_TYPE_IDS, FIELD_SLIME_COUNT, SLIME_LEAF } from "@upclass/shared/data/slime.ts";
+import { DROP_RATE } from "@upclass/shared/data/drop-rate.ts";
+import { dropOdds } from "@upclass/shared/rules/combat.ts";
 import { MAP_ROOMS } from "@upclass/shared/data/world.ts";
 import {
   barFraction,
@@ -90,8 +92,10 @@ test("item info comes from real data: jelly name, stack size, sell price and sou
   assert.equal(info.sellPrice, SELL_PRICES[ITEM.slimeJelly]);
   assert.equal(info.sellPrice, 2);
   const drop = SLIME_LEAF.drops.find((d) => d.itemTypeId === ITEM.slimeJelly)!;
-  assert.deepEqual(info.sources, [{ monsterTypeId: SLIME_LEAF.typeId, monsterName: SLIME_LEAF.name, mapIds: [FIRST_MAP.id], chance: drop.winnerChance, min: 1, max: 1 }]);
-  assert.equal(chanceText(.0005), "0.05%");
+  assert.deepEqual(info.sources, [{ monsterTypeId: SLIME_LEAF.typeId, monsterName: SLIME_LEAF.name, mapIds: [FIRST_MAP.id], chance: dropOdds(SLIME_LEAF.drops).get(ITEM.slimeJelly), min: 1, max: 1 }]);
+  // (G6.109) หน้าจอบอกโอกาสจริงหลังลดอัตรา ไม่ใช่ค่าในตารางเดิมของ Codex
+  assert.ok(Math.abs(info.sources[0]!.chance - drop.winnerChance! * DROP_RATE.material!) < 1e-12);
+  assert.deepEqual([.8, .218, .0127, .00773, .0005, .0001].map(chanceText), ["80%", "21.8%", "1.3%", "0.77%", "0.05%", "0.01%"]);
   assert.equal(rangeText(drop.min, drop.max), "1–2");
   assert.equal(rangeText(3, 3), "3");
   // ของที่ไม่มีใครดรอปและร้านไม่รับซื้อ

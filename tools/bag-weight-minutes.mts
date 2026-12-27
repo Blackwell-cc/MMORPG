@@ -5,7 +5,7 @@ import { FOREST_TYPES, STAIRS_TYPES } from "../packages/shared/src/data/forest-m
 import { ITEM } from "../packages/shared/src/data/items.ts";
 import { YOUNGLEAF_TYPES } from "../packages/shared/src/data/youngleaf.ts";
 import { autoStopWeight, bagCapacity, bagWeight, itemWeight, BAG_WEIGHT } from "../packages/shared/src/rules/bag-weight.ts";
-import { dropOdds } from "./farm-crowd-income.mts";
+import { dropOdds } from "../packages/shared/src/rules/combat.ts";
 
 const at = process.argv.indexOf("--base");
 const base = at > 0 ? Number(process.argv[at + 1]) : BAG_WEIGHT.base;

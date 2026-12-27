@@ -4,6 +4,8 @@ import { crystalMonsterUrl,pollenMonsterUrl } from "../art/world/forest-view.ts"
 import { FOREST_TYPES,STAIRS_TYPES,TOWER_TYPES,CAMP_TYPES,MILL_TYPES,AMBER_TYPES } from "@upclass/shared/data/forest-monsters.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
+import { dropOdds } from "@upclass/shared/rules/combat.ts";
+import { chanceText } from "../logic/bag-v88.ts";
 import { elementArt } from "../art/world/monster-mark.ts";
 import { pickItemIcon } from "../art/ui/item-art.ts";
 import { mapPicture } from "../art/ui/v71-art.ts";
@@ -88,7 +90,7 @@ export function meadowCard(box:HTMLElement, current:boolean, risk:string, route:
       const qty=1;
       get("#detail").innerHTML=`<div><strong>${ITEM_TYPES[d.itemTypeId]!.name}</strong>
         <small>${groups[d.pool??""]??"ไอเทม"} · ${qty} ชิ้น</small></div>
-        <div class="chance"><small>โอกาสได้รับ</small><b>${pollen?profiles.flatMap(p=>p.drops.filter(o=>o.itemTypeId===d.itemTypeId).map(o=>"Lv."+p.level+" "+ +(100*(o.winnerChance??o.chance)).toFixed(5)+"%")).join(" · "):+(100*(d.winnerChance ?? d.chance)).toFixed(5)+"%"}</b></div>`;
+        <div class="chance"><small>โอกาสได้รับ</small><b>${pollen?profiles.filter(p=>dropOdds(p.drops).has(d.itemTypeId)).map(p=>"Lv."+p.level+" "+chanceText(dropOdds(p.drops).get(d.itemTypeId)!)).join(" · "):chanceText(dropOdds(m.drops).get(d.itemTypeId)??0)}</b></div>`;
     };
     loot.replaceChildren(...choices);
     loot.onpointerleave=()=>inspect(selected);

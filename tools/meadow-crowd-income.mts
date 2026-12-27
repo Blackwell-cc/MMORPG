@@ -15,6 +15,7 @@
 import { MAIN_QUEST_SITES } from "../packages/shared/src/data/main-quests.ts";
 import { MEADOW_CROWD_RESPAWN_MS, MEADOW_LOOSE_SITES, MEADOW_PACK_SITES, meadowSiteDef, meadowStart, type MeadowSite } from "../packages/shared/src/data/meadow-crowd.ts";
 import { GROUP_HITS } from "../packages/shared/src/data/group-combat.ts";
+import { dropOdds } from "../packages/shared/src/rules/combat.ts";
 import { EXP_TO_NEXT, levelGapPct } from "../packages/shared/src/data/progression.ts";
 import { PLAYER } from "../packages/shared/src/data/player.ts";
 
@@ -48,7 +49,7 @@ function monsters(sites: readonly MeadowSite[], respawnMs?: number): Mon[] {
   return sites.map((site) => {
     const def = meadowSiteDef(site, respawnMs);
     // ได้ของ 1 ชิ้นต่อตัวเมื่อติดอย่างน้อยหนึ่งแถว (rollDrops G6.46)
-    const items = 1 - def.drops.reduce((p, d) => p * (1 - d.chance), 1);
+    const items = [...dropOdds(def.drops).values()].reduce((n, p) => n + p, 0);
     return { site, hp: def.maxHp + (def.shield?.max ?? 0), exp: def.exp, items, respawnS: def.respawnMs / 1000, readyAt: 0 };
   });
 }

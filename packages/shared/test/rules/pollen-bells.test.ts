@@ -6,8 +6,8 @@ import {POLLEN_ITEMS,POLLEN_GEAR} from "../../src/data/pollen-gear.ts";
 import {wildCrowdPlans} from "../../src/data/wild-crowd.ts";
 import {MONSTER_TYPES} from "../../src/data/slime.ts";
 import {ITEM_TYPES} from "../../src/data/items.ts";
-import {SELL_PRICES} from "../../src/data/shop.ts";
-import {rollDrops} from "../../src/rules/combat.ts";
+import {SELL_PRICES,lootPrice} from "../../src/data/shop.ts";
+import {pickDrop} from "../../src/rules/combat.ts";
 import {rollForestQuality} from "../../src/data/meadow-quality.ts";
 const catalog=JSON.parse(readFileSync(new URL("../../../../coord/pollen-bells-review/catalog.json",import.meta.url),"utf8"));
 test("G6.47 · 103 existing spawns, 8 profiles and 121 exact approved rolls",()=>{
@@ -25,11 +25,11 @@ test("G6.47 · 103 existing spawns, 8 profiles and 121 exact approved rolls",()=
   let boundary=0;
   for(const [i,r] of expected.entries()){
    const drop=def.drops[i]!;assert.equal(drop.itemTypeId,r.id);assert.equal(drop.chance,r.probability);
-   assert.ok(ITEM_TYPES[r.id]);assert.equal(SELL_PRICES[r.id],r.sell);
-   assert.deepEqual(rollDrops(def.drops,()=>boundary+drop.chance/2),[{itemTypeId:r.id,qty:1}]);boundary+=drop.chance;
+   assert.ok(ITEM_TYPES[r.id]);assert.equal(SELL_PRICES[r.id],lootPrice(r.id,drop.pool!,r.sell)); // (G6.109)
+   assert.equal(pickDrop(def.drops,()=>boundary+drop.chance/2),drop);boundary+=drop.chance;
   }
   assert.ok(Math.abs(1-boundary-p.noDropAfter)<1e-10);
-  assert.deepEqual(rollDrops(def.drops,()=>1-p.noDropAfter/2),[]);
+  assert.equal(pickDrop(def.drops,()=>1-p.noDropAfter/2),undefined);
   assert.ok(def.attackCycle.every(a=>POLLEN_MOVES.includes(a.move)));
  }
  assert.equal(rows,121);
