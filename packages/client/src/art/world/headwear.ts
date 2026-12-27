@@ -5,7 +5,7 @@ import { afterCover, onPicturesPaused } from "../ui/board-picture.ts";
 
 export const hats = ["wizard", "steel", "hood"] as const;
 export type Hat = (typeof hats)[number];
-export type Cover = Hat | "hat.hw-mage" | "hat.hw-helm" | "hat.hw-hood" | "hat.oak-guard" | "hat.spore-sage" | "hat.ranger-leaf" | "ag-crest" | "wt-crest" | "wb-crest" | "fs-slate-helm";
+export type Cover = Hat | "hat.field-helm" | "hat.field-brim" | "hat.lined-hood" | "hat.hw-mage" | "hat.hw-helm" | "hat.hw-hood" | "hat.oak-guard" | "hat.spore-sage" | "hat.ranger-leaf" | "ag-crest" | "wt-crest" | "wb-crest" | "fs-slate-helm";
 type C = CanvasRenderingContext2D;
 type Pass = (c: C) => void;
 // (G9.80 ต่อ 2 · แชมป์ ทีม G 23 ธ.ค. 2026 · หัวหน้าสั่ง) แผ่นหมวก 1.5 MB (หมวกฝึก หมวกพ่อมด ฮู้ด) ไม่โหลดตอนโหลดโมดูลแล้ว
@@ -119,6 +119,10 @@ const items = { wizard: equipment("wizard"), steel: equipment("steel"), hood: eq
 // The crimson crest and steel helmet expose the same hair at the temples and nape.
 const steelOpening = new Path2D("M-98 -57 Q-40 -124 85 -105 Q94 -74 93 -40 Q84 -5 62 34 L-84 35 Q-106 -11 -98 -57Z");
 const windows = {
+  // Keep long locks tucked at the nape without cropping a straight line across the tips.
+  "hat.field-helm":new Path2D("M-79 -71 Q-34 -127 69 -108 L93 -54 Q91 -5 53 11 Q10 21 -18 9 Q-72 -6 -79 -71Z"),
+  "hat.field-brim":new Path2D("M-104 -76 Q-64 -118 53 -122 Q98 -106 101 -52 L87 -12 Q43 13 16 26 Q-16 11 -48 26 L-70 39 Q-67 32 -66 24 L-86 30 Q-80 20 -82 15 L-101 21 Q-92 5 -98 -7 L-110 -2Z"),
+  "hat.lined-hood":new Path2D("M-47 -76 Q16 -147 87 -103 Q107 -64 94 -18 L67 17 L10 26 L-44 5Z"),
   "hat.hw-mage":new Path2D("M-111 -83 Q-61 -124 43 -148 L79 -141 Q103 -84 101 -37 L75 12 L44 35 L-104 33Z"),
   "hat.hw-helm":new Path2D("M-83 -59 Q-50 -131 75 -106 L93 -56 L80 -4 L34 20 H-68Z"),
   "hat.hw-hood":new Path2D("M-94 -75 Q18 -158 95 -97 L102 -24 Q58 21 10 38 L-66 19Z"),
@@ -220,7 +224,9 @@ export async function createFitting(key: string, base: Portrait): Promise<Charac
             : "M-92 -88 Q0 -155 88 -99 L76 -38 L62 -6 L-79 -11Z"));
         }
         c.clip(bounds);
-        if(long) { c.translate(0,-9); c.scale(.85,.73); }
+        if(long && hat==="hat.field-helm"){ c.translate(2,-21); c.scale(.62,.56); }
+        else if(long && hat==="hat.field-brim"){ c.translate(0,-6); c.scale(.73,.62); }
+        else if(long) { c.translate(0,-9); c.scale(.85,.73); }
         hair(c, "back");
         c.restore();
         return;
