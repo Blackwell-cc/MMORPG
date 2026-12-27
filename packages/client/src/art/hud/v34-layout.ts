@@ -2,6 +2,7 @@
 // พิกัดทุกตัวเป็นพิกัดภาพ 1920 × 1080 ของแบบ แต่ละกลุ่มยึดมุมของตัวเองแล้วขยายรอบจุดยึด (anchor ใน hud32.mjs)
 // ไฟล์นี้คำนวณอย่างเดียว ไม่แตะหน้าเว็บ จึงทดสอบได้ว่ากลุ่มไม่ทับกันทุกขนาดจอและทุกขนาด HUD
 import { hudScale, type HudScale } from "./hud-math.ts";
+import { touchHud, touchInsets, touchZones } from "../../logic/touch-hud.ts";
 
 export interface Box {
   x: number;
@@ -118,6 +119,12 @@ export function chatWidth(width: number, L: Pick<HudLayout, "margin" | "bottom" 
 }
 
 export function hudLayout(width: number, height: number, percent: number): HudLayout {
+  // (G15.51) จอสัมผัสใช้ผังของตัวเอง (logic/touch-hud.ts)
+  const inset = touchInsets();
+  if (inset) {
+    const T = touchHud(width, height, percent, inset);
+    return { canvas: T.statusScale, css: 0.85 * T.u, margin: T.status.x, bottom: 0.9 * T.u, combat: 0.6 * T.u, stacked: false, topY: T.status.y, shortcutsX: width, dockY: T.chat.y + T.chat.h };
+  }
   const s = hudScale(width, height, percent);
   const stacked = width < 980 && height >= 540 && height > width * 0.78;
   const margin = Math.min(s.margin, Math.round(width * 0.025));
@@ -144,6 +151,15 @@ export function toScreen(b: Box, anchor: Anchor, ax: number, ay: number, scale: 
 
 /** กล่องบนจอของทั้งแปดกลุ่ม ใช้ทั้งในเทสต์และตอนจัดตำแหน่งข้อความช่วยเหลือ */
 export function blockRects(width: number, height: number, percent: number): Record<"status" | "shortcuts" | "minimap" | "chat" | "hotbar" | "menu", Box> {
+  const inset = touchInsets();
+  if (inset) {
+    const T = touchHud(width, height, percent, inset);
+    // แถบลัดเดิมและปุ่มลัดบนซ่อน · hotbar = มุมปุ่มตีและสกิลของทีม D
+    return {
+      status: T.status, shortcuts: { x: T.monster.x, y: T.monster.y, w: 0, h: 0 }, minimap: T.minimap, chat: T.chat, menu: T.buttons,
+      hotbar: touchZones(width, height, inset)[1]!,
+    };
+  }
   const L = hudLayout(width, height, percent);
   const m = L.margin;
   const sc = V34.shortcuts;

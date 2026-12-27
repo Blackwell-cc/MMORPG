@@ -1,3 +1,4 @@
+import { touchMode } from "../logic/touch-mode.ts";
 import { paintQuality } from "./gear-quality.ts";
 // หน้าต่างคลังแบบ A "คลังคู่กระเป๋า" (G8.19 · แชมป์ 16 ธันวาคม 2026) · ต่อจากหน้าต่างชั่วคราวของ will (N10 N19 14 ธ.ค.)
 // ภาพที่เจ้าของเลือก 16 ธ.ค.: previews/storage-ui/A.jpg · สเปก coord/visual-handoff-storage.md · ขนาดและสีคัดจาก previews/storage-ui/style.css
@@ -231,9 +232,12 @@ export class StorageWindow {
       img(d2Art("badge-locked"), "sta-badge", foot);
       el("span", "", foot).textContent = TH.storage.lockedHint;
     } else {
-      el("span", "", foot).textContent = TH.storage.tipMove;
-      el("kbd", "", foot).textContent = "Shift";
-      el("span", "", foot).textContent = TH.storage.tipOne;
+      if (touchMode()) this.touchAmount(foot);
+      else {
+        el("span", "", foot).textContent = TH.storage.tipMove;
+        el("kbd", "", foot).textContent = "Shift";
+        el("span", "", foot).textContent = TH.storage.tipOne;
+      }
     }
 
     const parts: SideParts = { panel, bar, used, max, search, category, grid, empty, label, labelText, all, filter: { ...NO_FILTER } };
@@ -356,7 +360,7 @@ export class StorageWindow {
       const n = slot.dataset.slot;
       // อ่านคลังตอนคลิก (ตัวจัดการนี้สร้างครั้งเดียว ห้ามใช้ view ของรอบวาดนั้น)
       const st = n === undefined ? undefined : this.view?.storage.stacks.find((x) => x.slot === Number(n));
-      if (st && !this.busy && !this.slotGuarded()) this.deps.onWithdraw(st.slot, moveQty(st.qty, undefined, e.shiftKey));
+      if (st && !this.busy && !this.slotGuarded()) this.deps.onWithdraw(st.slot, moveQty(st.qty, undefined, e.shiftKey || this.oneByOne));
     }, (slot) => {
       const n = slot.dataset.slot;
       const st = n === undefined ? undefined : this.view?.storage.stacks.find((x) => x.slot === Number(n));
@@ -373,11 +377,29 @@ export class StorageWindow {
     }, (slot, e) => {
       const id = slot.dataset.stack;
       const l = id === undefined ? undefined : this.bag.find((x) => x.stackId === id);
-      if (l && !this.busy && !this.slotGuarded()) this.deps.onDeposit(l.stackId, moveQty(l.qty, undefined, e.shiftKey));
+      if (l && !this.busy && !this.slotGuarded()) this.deps.onDeposit(l.stackId, moveQty(l.qty, undefined, e.shiftKey || this.oneByOne));
     }, (slot) => {
       const id = slot.dataset.stack;
       return id === undefined ? undefined : this.bag.find((x) => x.stackId === id);
     });
+  }
+
+  /** (G15.51) จอสัมผัสไม่มี Shift: ปุ่มสลับ แตะ = ทั้งกอง หรือทีละ 1 ชิ้น */
+  private oneByOne = false;
+  private touchAmount(foot: HTMLElement): void {
+    const whole = el("button", "sta-amount", foot);
+    const one = el("button", "sta-amount", foot);
+    whole.type = one.type = "button";
+    whole.textContent = "แตะ = ทั้งกอง";
+    one.textContent = "แตะ = 1 ชิ้น";
+    const set = (v: boolean) => {
+      this.oneByOne = v;
+      whole.setAttribute("aria-pressed", String(!v));
+      one.setAttribute("aria-pressed", String(v));
+    };
+    whole.addEventListener("click", () => set(false));
+    one.addEventListener("click", () => set(true));
+    set(false);
   }
 
   private capacity(p: SideParts, used: number, max: number, unit?: string): void {

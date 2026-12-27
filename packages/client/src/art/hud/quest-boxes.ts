@@ -2,6 +2,7 @@
 // - แตะตัวกล่อง = เปิดสมุดเควสเหมือนเดิม · กดปุ่มในกล่อง = นำทาง/คุย/หยุดนำทาง ของเควสนั้นเท่านั้น
 // - ปุ่มกล่องกับปุ่มนำทางเป็นพี่น้องกัน (ปุ่มซ้อนในปุ่มไม่ได้) ปุ่มนำทางลอยมุมขวาบน ชื่อเควสเว้นที่ให้ (.has-go)
 // - ทั้งสองปุ่มกันคลิกไม่ให้ทะลุไปเดิน/ตีในเกม · ใช้กรอบ ไอคอน และสีปุ่มเดิมของ HUD (v71) ไม่มีภาพใหม่
+import { tapWords } from "../../logic/touch-text.ts";
 import { nameRuns, partText } from "../../logic/quest-box.ts";
 import { TH } from "../../logic/text-th.ts";
 import type { QuestLine } from "../../view/renderer.ts";
@@ -84,7 +85,7 @@ export function questBox(q: QuestLine, index: number, act: QuestBoxActions): HTM
     }
   } else {
     const row = el("div", q.completed ? "ahud-tracker-line done" : "ahud-tracker-line", card);
-    el("span", "", row).textContent = q.objective;
+    el("span", "", row).textContent = tapWords(q.objective);
     const status = el("b", "", row);
     if (q.completed) {
       const check = el("img", "", status);

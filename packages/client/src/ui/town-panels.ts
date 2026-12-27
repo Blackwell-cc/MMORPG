@@ -1,3 +1,4 @@
+import { tapWords } from "../logic/touch-text.ts";
 import type { JournalEntry } from "../logic/quest-journal.ts";
 import { offerButtonLabel, type TalkAction } from "../logic/quest-offer.ts";
 import { talkStep, type TalkStep } from "../logic/talk-step.ts";
@@ -447,7 +448,7 @@ export class QuestBoard {
         img(questArt(QUEST_UI.notice), "tboard-notice", row);
         const text = el("div", "", row);
         el("b", "", text).textContent = q.title;
-        el("span", "", text).textContent = q.objective;
+        el("span", "", text).textContent = tapWords(q.objective);
         const status = el("strong", "", row);
         if (q.completed) img(questArt(QUEST_UI.stamp), "", status);
         status.append(q.completed ? TH.town.questDone : TH.town.questProgress(q.progress, q.goal));

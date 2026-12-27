@@ -8,6 +8,7 @@
 // ตัววาดห้ามคำนวณดาเมจ ตำแหน่ง หรือผลใด ๆ เอง ทำหน้าที่วาดอย่างเดียว
 import type { ChatEvent } from "@upclass/shared";
 import type { ChatPanel } from "../ui/chat-panel.ts";
+import type { HudTouch } from "../ui/touch-controls.ts";
 import type { ReviveView } from "../logic/field-revive.ts";
 import type Phaser from "phaser";
 import type { AreaShape, AttackKind, CombatStatsView, MonsterMode, StatBlock } from "@upclass/shared";
@@ -644,6 +645,8 @@ export interface HudView {
   onSkillSlotDrop?(handler: (drop: { from: string; skillId: string; to: string | undefined }) => void): void;
   /** (ลูกทีม ง เฟส 2) เริ่มลากสกิลจาก pointerdown นี้ (หน้าต่างสกิลของทีม ค และ hook ทดสอบตอน dev) */
   beginSkillDrag?(skillId: string, e: PointerEvent): void;
+  /** (G2.21) แถบลัดให้ปุ่มบนจอมือถือใช้ */
+  readonly touch?: HudTouch;
   /** (ลูกทีม ค เพิ่ม r8) มีหน้าต่างของ HUD เปิดอยู่ (กระเป๋า ร้าน ตั้งค่า) ฉากใช้ตัดสินว่า Esc ปิดอะไร */
   windowOpen?(): boolean;
   /** (G11.12 แชมป์ ทีม E) ขนาด HUD ที่ผู้เล่นเลือกตอนนี้ (75–110) ให้กรอบปาร์ตี้ย่อ/ขยายตาม */

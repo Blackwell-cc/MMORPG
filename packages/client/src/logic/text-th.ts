@@ -2,6 +2,7 @@
 import type { BuybackFailReason, LockFailReason, PickupFailReason, SellCartFailReason } from "@upclass/shared";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { NOVICE } from "@upclass/shared/data/novice.ts";
+import { handWords } from "./touch-mode.ts";
 import { noviceStatCost } from "@upclass/shared/rules/novice.ts";
 
 /** (G4.35) ค่าที่ราคาแต้มขึ้นสองขั้นแรก (10 และ 20) คิดจากกฎจริง ข้อความจึงตรงกับราคาเสมอ */
@@ -330,6 +331,27 @@ export const TH = {
    * ข้อความทุกบรรทัดในส่วนนี้เป็นข้อเสนอ รอเจ้าของอนุมัติ · describe = คำอธิบายสั้นตามข้อมูลจริงเท่านั้น
    */
   /** (G7.126 เจ้าของสั่ง 27 ธ.ค.) กล่องรายละเอียดไอเทมแบบแบ่งช่อง (logic/item-card.ts · ui/item-card-view.ts) */
+  /** (G2.21 เจ้าของสั่ง 28 ธ.ค.) เล่นด้วยนิ้ว · ข้อความเป็นข้อเสนอ */
+  touch: {
+    move: "แป้นเดิน",
+    use: "แตะเพื่อใช้ · ย้ายช่องได้ในหน้าสกิล",
+    talk: "คุย",
+    check: "ตรวจ",
+    fullscreen: "เต็มจอ",
+    buttons: {
+      attack: "ตี", skill1: "สกิลปุ่ม 1", skill2: "สกิลปุ่ม 2", skill3: "สกิลปุ่ม 3", skill4: "สกิลปุ่ม 4",
+      dash: "พุ่ง", swap: "สลับชุดสกิล", potion1: "ยาปุ่ม 1", potion2: "ยาปุ่ม 2", auto: "AUTO กดค้างเพื่อตั้งค่า", talk: "คุยหรือตรวจ",
+    },
+    slots: {
+      title: "จัดช่องลัด",
+      idle: "แตะช่องเพื่อย้ายหรือเอาออก",
+      put: (name: string) => `แตะช่องที่จะใส่ ${name}`,
+      move: (name: string) => `แตะช่องใหม่เพื่อย้าย ${name}`,
+      remove: "เอาออก",
+      close: "ปิดแถบจัดช่อง",
+      slot: (key: string, name: string | undefined) => `ช่อง ${key}${name ? ` มี ${name}` : " ว่าง"}`,
+    },
+  },
   /** (G9.107 เจ้าของสั่ง 27 ธ.ค.) แผนที่โลก: แมพที่ยังไม่เคยไปเป็นขาวดำ */
   atlas: {
     unseen: "ยังไม่เคยไป",
@@ -601,7 +623,7 @@ export const TH = {
       "no-data": "รอข้อมูลจากเซิร์ฟเวอร์",
       unknown: "ไม่มีสกิลนี้",
     } as Record<string, string>,
-    dragTip: "ลากสกิลที่เรียนแล้วไปวางที่แถบลัดด้านล่าง",
+    dragTip: handWords("ลากสกิลที่เรียนแล้วไปวางที่แถบลัดด้านล่าง", "แตะสกิลที่เรียนแล้ว แล้วแตะช่องที่จะวาง"),
     learned: (name: string, lv: number) => `${name} เป็น Lv. ${lv} แล้ว`,
     fail: "อัปสกิลไม่สำเร็จ",
     reasons: {

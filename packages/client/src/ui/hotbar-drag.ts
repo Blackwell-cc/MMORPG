@@ -4,6 +4,8 @@
 // (ลูกทีม ง เฟส 2) ลากสกิลได้ด้วย: จากหน้าต่างสกิล (ทีม ค ทำ เรียก beginSkillDrag) หรือจากช่องลัดที่มีสกิล
 // ภาพที่ลากของสกิล = ไอคอนเดิมบนแผ่นไอคอน HUD ที่ HUD วาดให้ (host.ghostFor) ไม่มีภาพใหม่
 import { pickItemIcon } from "../art/ui/item-art.ts";
+import { touchMode } from "../logic/touch-mode.ts";
+import { TAP } from "../logic/touch-tap.ts";
 
 const DRAG_START_PX = 6;
 const GHOST_PX = 52;
@@ -31,6 +33,8 @@ export interface HotbarDragHost {
   drop(source: DragSource, to: string | undefined): void;
   /** (เฟส 2) ภาพที่ลากของสกิล (ไอคอนจากแผ่นไอคอน HUD) · ไม่มี = กล่องว่าง */
   ghostFor?(source: DragSource, px: number): HTMLElement | undefined;
+  /** (G2.21) จอสัมผัส: แตะแทนการลาก (เลือกช่องต่อใน ui/touch-slots.ts) */
+  tapped?(source: DragSource): void;
 }
 
 /** D2 owns pointer capture and the single item ghost. Share hit testing and the drop callback with V88. */
@@ -88,6 +92,7 @@ export class HotbarDrag {
     // (G2.20) นิ้วที่สองไม่แทรกลากของนิ้วแรก · กดหลักใหม่ = ลากเก่าจบแล้วแน่ (ปล่อยนอกหน้าต่างหรือ pointerup หาย) ทิ้งแล้วเริ่มใหม่
     if (e.button !== 0 || (this.live && e.isPrimary === false)) return;
     this.cancel();
+    if (e.pointerType === "touch" && this.host.tapped && touchMode()) return this.watchTap(e, source);
     this.live = { source, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY };
     document.addEventListener("mousemove", this.hideMoveFromGame, true);
     document.addEventListener("pointermove", this.onMove, true);
@@ -96,6 +101,21 @@ export class HotbarDrag {
     for (const type of NATIVE_DRAG) document.addEventListener(type, this.stopNative, true);
     document.addEventListener("visibilitychange", this.onLost);
     window.addEventListener("blur", this.onLost);
+  }
+
+  /** (G2.21) นิ้วแตะแล้วปล่อยที่เดิมไม่นาน = เลือก · เลื่อนหน้าหรือกดค้างดูรายละเอียด = ไม่ใช่ */
+  private watchTap(e: PointerEvent, source: DragSource): void {
+    const at = performance.now();
+    const done = (u: PointerEvent) => {
+      if (u.pointerId !== e.pointerId) return;
+      document.removeEventListener("pointerup", done, true);
+      document.removeEventListener("pointercancel", done, true);
+      if (u.type !== "pointerup" || performance.now() - at >= TAP.holdMs || Math.hypot(u.clientX - e.clientX, u.clientY - e.clientY) > TAP.slop) return;
+      // หลังคลิกของหน้าต่าง: รายละเอียดเปิดก่อน แล้วแถบช่องขึ้นทับด้านล่าง
+      setTimeout(() => this.host.tapped?.(source), 0);
+    };
+    document.addEventListener("pointerup", done, true);
+    document.addEventListener("pointercancel", done, true);
   }
 
   cancel(): void {
