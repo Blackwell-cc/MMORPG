@@ -13,12 +13,15 @@ import { NOVICE_BREATH } from "@upclass/shared/rules/novice-skills.ts";
 import type { HotbarLayout } from "./hotbar-items.ts";
 import { STEP_BACK, STEP_BACK_ID, lootHeld, stepBackPoint, type StepBack } from "./auto-step-back.ts";
 import { questCounts, type QuestHunt } from "./quest-hunt.ts";
+import { LOOT_AFTER, lootPhase, type LootPhase } from "./auto-loot-after.ts";
 
 export type Point = { x: number; y: number };
 export type AutoChoice = {
   targets: string[]; skills: string[]; basic: boolean; fair: boolean;
   radius: number; roam: boolean; back: boolean; loot: boolean; gear: boolean;
   hp: number; mp: number; follow: boolean; leave: boolean;
+  /** (G12.27) false = เก็บทันทีที่ตก (แบบเดิม) · true = ตีมอนใกล้ตัวให้หมดก่อน แล้วค่อยเดินเก็บรวดเดียว */
+  lootAfter: boolean;
 };
 /** สกิลของรหัสนี้ (Warrior / Mage / Archer / G2.12 Novice) · ไม่มี = undefined */
 export const skillDef = (id: string) => SKILL_BY_ID.get(id) ?? MAGE_SKILL_BOOK.get(id) ?? ARCHER_SKILL_BOOK.get(id) ?? NOVICE_SKILL_BOOK.get(id);
@@ -73,7 +76,7 @@ export const AUTO_DEFAULT: AutoChoice = {
   // (G12.9) ค่าเริ่มต้นติ๊กมอนทุกชนิดในแมพ = ตีทุกตัว
   targets: [...FIELD_MONSTER_TYPE_IDS], skills: [...AUTO_DEFAULT_SKILLS], basic: true, fair: true,
   radius: 15, roam: false, back: true, loot: true, gear: true, hp: 55, mp: 30,
-  follow: false, leave: true,
+  follow: false, leave: true, lootAfter: false,
 };
 /** ระยะล่าที่เลือกได้ (เมตร) */
 export const AUTO_RADIUS = { min: 5, max: 30, step: 5 } as const;
@@ -220,7 +223,7 @@ export function autoChoice(value: unknown, allowed: readonly string[] = FIELD_MO
     const n = input[k];
     if (typeof n === "number" && n % 5 === 0 && (k === "radius" ? n >= AUTO_RADIUS.min && n <= AUTO_RADIUS.max : n >= 0 && n <= 95)) result[k] = n;
   }
-  for (const k of ["basic","fair","roam","back","loot","gear","follow","leave"] as const) {
+  for (const k of ["basic","fair","roam","back","loot","gear","follow","leave","lootAfter"] as const) {
     if (typeof input[k] === "boolean") result[k] = input[k];
   }
   // (G12.9) ไม่จำกัดจำนวน · ค่าเก่าที่บันทึกไว้ (สูงสุด 4 ชนิด) ใช้ตามเดิม · ว่างหรือไม่มีชนิดที่รู้จัก = ทุกตัว
@@ -281,7 +284,7 @@ export function huntSupplies(
 }
 
 type Mob = Point & { id: string; typeId: string; level?: number | undefined; hp: number; maxHp: number; shield?: number; shieldMax?: number; mode?: string };
-type Drop = Point & { id:string; gear:boolean };
+type Drop = Point & { id: string; gear: boolean; left?: number };
 type PlanInput = {
   /** (G12.22) ตัวเราบนจอ (นำหน้าตำแหน่งที่ห้องรู้เล็กน้อย) ใช้เลือกของที่จะเดินไปเก็บ · ไม่ส่งมา = me */
   feet?: Point | undefined;
@@ -302,10 +305,13 @@ type PlanInput = {
   stepBack?: StepBack | undefined;
   /** (G12.20) เป้าล่าของเควสหลักที่ตามอยู่ · มีในวงและติ๊กชนิดนั้นไว้ = ตีก่อนตัวใกล้สุด · ไม่ส่งมา = เลือกตัวใกล้สุดเหมือนเดิม */
   quest?: QuestHunt | undefined;
+  /** (G12.27) รอบก่อนกำลังเดินเก็บอยู่แบบไหน (HuntOrder.loot) · เริ่มเก็บแล้วเก็บต่อจนหมดแถวนั้น */
+  collecting?: LootPhase | undefined;
 };
 export type HuntOrder =
   | {kind:"pickup"; id:string}
-  | {kind:"approach"; id:string; point:Point; gap:number}
+  /** loot (G12.27) = เดินไปเก็บของในโหมดตีให้หมดก่อน */
+  | {kind:"approach"; id:string; point:Point; gap:number; loot?: LootPhase}
   | {kind:"attack"; target:Mob; skill?:string}
   /** (G12.23) ร่ายบัฟใส่ตัวเอง (AutoControl เลือกจาก dueBuff ไม่ได้มาจาก huntOrder) */
   | {kind:"buff"; skill:string}
@@ -339,7 +345,19 @@ export function huntOrder(input: PlanInput): HuntOrder {
   // (G12.20) ตัวที่สู้อยู่ตีต่อจนจบ · ไม่มีแล้วเลือกมอนที่นับให้เควสก่อน (เฉพาะในวงและชนิดที่ติ๊ก) · ไม่มีเลยตีตัวใกล้สุดเหมือนเดิม
   const mob = candidates.find(m => m.id === focus) ?? candidates.filter(m => questCounts(input.quest, m)).sort(nearest)[0] ?? candidates.sort(nearest)[0];
   // (G6.85) พักหลังถอยและยังมีมอนไล่อยู่: ไม่เดินไปเก็บของ (ยิงต่อก่อน) · ของในระยะเก็บด้านบนยังเก็บได้
-  if (drop && (!mob || mob.id !== focus) && distance(me,drop) < 500 && !lootHeld(me, input.mobs, input.stepBack))
+  if (config.lootAfter) {
+    // (G12.27) ตีมอนที่ AUTO ตีได้และอยู่ใกล้ให้หมดก่อน แล้วเดินเก็บรวดเดียว · ตัวที่กำลังตีอยู่ตีให้จบเสมอ
+    const wanted = input.drops.filter(d => inside(d) && !avoid(d.id) && (d.gear ? config.gear : config.loot) && distance(me,d) < LOOT_AFTER.reach);
+    const fight = candidates.some(m => distance(me,m) <= LOOT_AFTER.near);
+    const phase = !mob || mob.id !== focus ? lootPhase(input.collecting, fight, wanted) : undefined;
+    if (phase && !lootHeld(me, input.mobs, input.stepBack)) {
+      // ของใกล้หายก่อน แล้วชิ้นใกล้เท้าสุด
+      const urgent = wanted.filter(d => (d.left ?? Infinity) <= LOOT_AFTER.hurryMs);
+      const next = (urgent.length ? urgent : wanted).sort((a,b) => distance(feet,a)-distance(feet,b))[0]!;
+      return {kind:"approach",id:next.id,point:next,gap:CONTACT_RADIUS * .6,loot:phase};
+    }
+  }
+  else if (drop && (!mob || mob.id !== focus) && distance(me,drop) < 500 && !lootHeld(me, input.mobs, input.stepBack))
     return {kind:"approach",id:drop.id, point:drop,gap:CONTACT_RADIUS * .6};
   if (!mob) {
     // (G18.69) เดินอิสระ (ไม่ได้ติดตามสมาชิก) แล้วไม่เห็นเป้า: ไปจุดเกิดของชนิดที่ติ๊กไว้ที่ใกล้สุด แล้วยืนรอที่นั่น

@@ -214,7 +214,12 @@ export interface LootService {
     dropId: string;
     now: number;
   }): Promise<PickupResult>;
-  /** ลบของที่หมดเวลา คืนรหัสของที่ลบ */
-  expire(now: number): string[];
+  /**
+   * ลบของที่หมดเวลา คืนรหัสของที่ลบ
+   * own (G6.110) = ของของห้องที่เรียก: ลบเฉพาะของห้องนั้น ห้องอื่นจึงไม่แย่งลบของบทสอนที่ต้องวางใหม่ · ของห้องที่ปิดไปแล้วลบให้เมื่อเกินเวลามา 1 นาที
+   */
+  expire(now: number, own?: ReadonlySet<string>): string[];
+  /** (G6.110) ในรหัสเหล่านี้มีของทั่วไปเกิน max: ลบชิ้นเก่าสุดจนเหลือ max · ไม่แตะอุปกรณ์ ของหายาก และของสงวนให้คนเดียว · คืนรหัสของที่ลบ */
+  crowdOut?(ids: ReadonlySet<string>, max: number): string[];
   listDrops(): DropRecord[];
 }

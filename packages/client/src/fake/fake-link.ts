@@ -3,8 +3,8 @@
 // ก่อนห้องจริงของลูกทีม ก มีมอน · ไม่ใช่กติกาเกมจริง ตัวเลขทุกตัวในนี้เป็นค่าสมมติ
 // มีของที่ตั้งใจทำให้ยาก: นาฬิกาเซิร์ฟเวอร์เร็วกว่าเครื่อง 7.8 วินาที, ส่งผลการโดนซ้ำบางครั้ง,
 // และกด F9 เพื่อจำลองเน็ตหลุด
+import { dropLifetimeMs } from "@upclass/shared/rules/drop-lifetime.ts";
 import {
-  DROP_LIFETIME_MS,
   FIRST_MAP,
   LOOT_PRIORITY_MS,
   PICKUP_RANGE,
@@ -935,8 +935,9 @@ class FakeServer {
         y: m.y + rand(-18, 18),
         priorityOwnerId: top ?? "",
         priorityUntil: top ? now + LOOT_PRIORITY_MS : 0,
+        expiresAt: now + dropLifetimeMs(drop.itemTypeId),
       });
-      this.dropExpiry.set(dropId, now + DROP_LIFETIME_MS);
+      this.dropExpiry.set(dropId, now + dropLifetimeMs(drop.itemTypeId));
     }
     if (brain.damageBy.has(SELF_ID)) this.giveExp(id, 15);
     this.respawns.push({ at: now + 6000, id });

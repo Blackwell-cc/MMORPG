@@ -47,6 +47,8 @@
 .au-targets [aria-pressed=true]::after { content:"✓"; position:absolute; right:-4px; top:-6px; color:#704512; font-weight:bold; width:23px; line-height:19px; background:linear-gradient(#fff4bf,#f7bb45); border:2px solid; border-radius:50%; }
 .auto-window .au-mode { display:flex; background:#e1c89c; padding:3px; border:1px solid #bc8742; border-radius:12px; }
 .au-mode button { flex:1; color:#674b2f; min-height:42px; }
+.auto-window .au-when { margin-top:10px; }
+.au-when button:disabled { opacity:.56; cursor:default; }
 .auto-window :is(.au-mode button[aria-pressed=true],.au-more,.au-range-row,.au-party-button) {
   color:#fff2cc; border-radius:10px; background:linear-gradient(#386f5d,#113d36); box-shadow:inset 0 0 0 2px #f5bc56,0 0 0 1px #60442a;
 }

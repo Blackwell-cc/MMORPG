@@ -26,6 +26,7 @@ import { ArrivalGuard, guardArrivalMessages } from "./arrival-guard.ts";
 import {
   C2S,
   CLOSE_CODE_MOVED,
+  DROP_ROOM_MAX,
   REJECT_TRANSFERRING,
   S2C,
   SERVER_TICK_MS,
@@ -2433,6 +2434,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         s.priorityUntil = d.priorityUntil;
         s.priorityParty = d.priorityParty ?? "";
         s.personal = d.personal === true;
+        s.expiresAt = d.priorityUntil === Number.MAX_SAFE_INTEGER ? 0 : d.expiresAt;
         this.state.drops.set(d.dropId, s);
         this.visibleDrops.add(d.dropId);
         continue;
@@ -2466,7 +2468,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     for (const m of this.monsterBrains.values()) m.update(this, dt);
     if (this.now >= this.nextLootSweepAt) {
       this.nextLootSweepAt = this.now + LOOT_SWEEP_MS;
-      const expired=getServices().loot.expire(this.now);
+      const expired=getServices().loot.expire(this.now, this.spawnedDrops);
+      // (G6.110) ของที่หมดเวลาแล้วเลิกจำ (ของสงวนถูกวางใหม่ด้านล่าง) และของทั่วไปเกินเพดานห้อง ชิ้นเก่าสุดหายก่อน
+      for (const id of expired) if (!id.startsWith("tutorial-jelly:")) this.spawnedDrops.delete(id);
+      for (const id of getServices().loot.crowdOut?.(this.spawnedDrops, DROP_ROOM_MAX) ?? []) this.spawnedDrops.delete(id);
       for(const id of expired)if(id.startsWith("tutorial-jelly:")){const rt=this.runtimeByPlayerId(id.slice("tutorial-jelly:".length));if(rt)rt.saves=rt.saves.then(async()=>{this.spawnTutorialJelly(rt,await getServices().tutorial?.pendingLoot(rt.playerId));});}
       this.syncDrops();
     }
