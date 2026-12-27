@@ -1,4 +1,4 @@
-import type { SparMove, SparState } from "./sparring.ts";
+import type { SparState } from "./sparring.ts";
 
 export const INTERACT = "playerInteraction";
 export const INTERACTION_STATE = "playerInteractionState";
@@ -12,8 +12,7 @@ export type InteractionRequest =
   | { action: "invite"; targetId: string; kind: InteractionKind }
   | { action: "accept" | "cancel"; id: string }
   | { action: "offer"; id: string; lines: Line[]; revision: number }
-  | { action: "confirm"; id: string; revision: number }
-  | { action: "move"; id: string; move: SparMove };
+  | { action: "confirm"; id: string; revision: number };
 
 export type InteractionView = {
   id: string;

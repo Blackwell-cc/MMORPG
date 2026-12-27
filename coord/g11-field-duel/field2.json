@@ -1,0 +1,6 @@
+{
+  "checks": [
+    "field duel with movement, dash, edge and surrender"
+  ],
+  "errors": []
+}
