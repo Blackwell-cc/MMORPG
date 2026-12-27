@@ -94,11 +94,14 @@ export class PlayerInteractions {
       !usable(a) ||
       !usable(b) ||
       !near(a, b) ||
-      (s.kind === "trade" && Math.min(a.level, b.level) < TRADE_MIN_LEVEL) ||
       this.deps.blocked(a.playerId, b.playerId) ||
       this.deps.blocked(b.playerId, a.playerId)
     ) {
       this.close(s, "ยุติรายการแล้ว • ผู้เล่นไม่อยู่ใกล้กันหรือไม่พร้อม");
+      return false;
+    }
+    if (s.kind === "trade" && Math.min(a.level, b.level) < TRADE_MIN_LEVEL) {
+      this.close(s, "ทั้งสองคนต้องมีเลเวล " + TRADE_MIN_LEVEL + " ขึ้นไปจึงจะแลกของได้");
       return false;
     }
     return true;

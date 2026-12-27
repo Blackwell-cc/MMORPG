@@ -84,6 +84,22 @@ test("direct trade unlocks only for two players at or above level 30", async (t)
     assert.equal(x.last().phase, "invite");
   }
 });
+test("level checked again at accept and submit, before credit", async (t) => {
+  for (const action of ["accept", "confirm"]) {
+    const x = setup(t);
+    await x.invite();
+    if (action === "confirm") {
+      await x.send("b", "accept");
+      await x.send("a", "offer", { revision: 0, lines: [{ itemTypeId: "jelly", qty: 1 }] });
+      await x.send("a", "confirm", { revision: 1 });
+    }
+    x.seats[0]!.level = 29;
+    await x.send("b", action, { revision: 1 });
+    const reply = x.last();
+    assert.ok(reply.phase === "end" && reply.text.includes("30"));
+    assert.equal(x.commits(), 0);
+  }
+});
 test("trade requires the actual recipient and two approvals on the same revision, commits only once", async (t) => {
   const x = setup(t);
   await x.invite();
