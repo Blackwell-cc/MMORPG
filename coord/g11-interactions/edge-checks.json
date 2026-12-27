@@ -1,0 +1,10 @@
+{
+  "checks": [
+    "recipient can decline trade",
+    "surrender closes both arenas",
+    "one-sided gift needs an extra confirmation",
+    "disconnect cancels before transfer",
+    "after reconnect no item lost"
+  ],
+  "errors": []
+}

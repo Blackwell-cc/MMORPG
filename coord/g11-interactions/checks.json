@@ -1,0 +1,11 @@
+{
+  "checks": [
+    "party accepted via world menu",
+    "offer change resets both approvals",
+    "both inventories updated",
+    "timed dodge avoids heavy",
+    "private damage synchronized",
+    "duel resolved for both"
+  ],
+  "errors": []
+}
