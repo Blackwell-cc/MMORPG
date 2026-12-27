@@ -1,0 +1,163 @@
+{
+  "naga": {
+    "file": "props/naga.webp",
+    "cell": [
+      451,
+      442
+    ]
+  },
+  "conductor": {
+    "file": "props/conductor.webp",
+    "cell": [
+      241,
+      384
+    ]
+  },
+  "waystone": {
+    "file": "props/waystone.webp",
+    "cell": [
+      273,
+      334
+    ]
+  },
+  "ice-pond": {
+    "file": "props/ice-pond.webp",
+    "cell": [
+      438,
+      306
+    ]
+  },
+  "snow-ridge": {
+    "file": "props/snow-ridge.webp",
+    "cell": [
+      459,
+      321
+    ]
+  },
+  "windbreak": {
+    "file": "props/windbreak.webp",
+    "cell": [
+      452,
+      277
+    ]
+  },
+  "fir": {
+    "file": "props/fir.webp",
+    "cell": [
+      184,
+      333
+    ]
+  },
+  "pine": {
+    "file": "props/pine.webp",
+    "cell": [
+      578,
+      520
+    ]
+  },
+  "mesa": {
+    "file": "props/mesa.webp",
+    "cell": [
+      575,
+      337
+    ]
+  },
+  "ridge": {
+    "file": "props/ridge.webp",
+    "cell": [
+      553,
+      344
+    ]
+  },
+  "rock": {
+    "file": "props/rock.webp",
+    "cell": [
+      496,
+      270
+    ]
+  },
+  "grass": {
+    "file": "props/grass.webp",
+    "cell": [
+      460,
+      368
+    ]
+  },
+  "flowers": {
+    "file": "props/flowers.webp",
+    "cell": [
+      427,
+      373
+    ]
+  },
+  "crystal": {
+    "file": "props/crystal.webp",
+    "cell": [
+      302,
+      453
+    ]
+  },
+  "plum": {
+    "file": "props/plum.webp",
+    "cell": [
+      491,
+      423
+    ]
+  },
+  "fir-shadow": {
+    "file": "props/fir-shadow.webp",
+    "cell": [
+      184,
+      333
+    ]
+  },
+  "pine-shadow": {
+    "file": "props/pine-shadow.webp",
+    "cell": [
+      578,
+      520
+    ]
+  },
+  "flowers-shadow": {
+    "file": "props/flowers-shadow.webp",
+    "cell": [
+      427,
+      373
+    ]
+  },
+  "rock-shadow": {
+    "file": "props/rock-shadow.webp",
+    "cell": [
+      496,
+      270
+    ]
+  },
+  "grass-shadow": {
+    "file": "props/grass-shadow.webp",
+    "cell": [
+      460,
+      368
+    ]
+  },
+  "crystal-shadow": {
+    "file": "props/crystal-shadow.webp",
+    "cell": [
+      302,
+      453
+    ]
+  },
+  "mesa-shadow": {
+    "file": "props/mesa-shadow.webp",
+    "cell": [
+      575,
+      337
+    ]
+  },
+  "ridge-shadow": {
+    "file": "props/ridge-shadow.webp",
+    "cell": [
+      553,
+      344
+    ]
+  }
+}

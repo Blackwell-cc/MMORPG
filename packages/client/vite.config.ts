@@ -181,6 +181,7 @@ const art = artVersions();
 export default defineConfig({
   plugins: [characterPicker(), gameFiles(art), art],
   define: {
+    "process.env.UPCLASS_WINTERSTORM_PASS": JSON.stringify(process.env.UPCLASS_WINTERSTORM_PASS === "1" ? "1" : "0"),
     "process.env.UPCLASS_SHADOWVEIL_PAVILION": JSON.stringify(process.env.UPCLASS_SHADOWVEIL_PAVILION === "1" ? "1" : "0"),
     "process.env.UPCLASS_EMBERCLIFF_FLATS": JSON.stringify(process.env.UPCLASS_EMBERCLIFF_FLATS === "1" ? "1" : "0"),
     "process.env.UPCLASS_FROSTGLASS_BASIN": JSON.stringify(process.env.UPCLASS_FROSTGLASS_BASIN === "1" ? "1" : "0"),

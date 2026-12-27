@@ -13,11 +13,11 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
-/** /health ของเกมออนไลน์ 23 ธ.ค. 2026 (เวอร์ชัน c62ce841 และ 92e36ef2 รายชื่อเดียวกัน) · อัปเดตเมื่อเปิดหรือปิดแมพบนเกมออนไลน์ */
+/** รายชื่อแผนที่ที่ใช้ตรวจการเปิดเบต้า G9.110 รวมพื้นที่ใหม่ · อัปเดตเมื่อเปิดหรือปิดแมพ */
 export const LIVE_MAPS: readonly string[] = [
-  "amber-root-01", "caravan-camp-01", "crystal-cavern-01", "embercliff-flats-01", "forest-stairs-01",
-  "frostglass-basin-01", "hollowwood-01", "ironwhorl-quarry-01", "meadow-01", "shadowveil-pavilion-01",
-  "spirit-wreck-01", "thunder-plateau-01", "town-01", "watchtower-01", "windmill-bluff-01",
+  "amber-root-01", "bell-pines-01", "caravan-camp-01", "crystal-cavern-01", "embercliff-flats-01", "forest-stairs-01",
+  "frostglass-basin-01", "hollowwood-01", "winterstorm-pass-01", "ironwhorl-quarry-01", "meadow-01", "moon-mirror-01", "plum-ridge-01", "pollen-bells-01", "shadowveil-pavilion-01",
+  "spirit-wreck-01", "sun-ruins-01", "thunder-plateau-01", "town-01", "watchtower-01", "wildwood-01", "wind-rise-01", "windmill-bluff-01",
 ];
 
 /** แมพที่เปิดอยู่เสมอ ไม่มีสวิตช์ */
@@ -42,6 +42,7 @@ export const SWITCH_MAPS: Readonly<Record<string, readonly string[]>> = {
   UPCLASS_SPIRIT_WRECK: ["spirit-wreck-01"],
   UPCLASS_FROSTGLASS_BASIN: ["frostglass-basin-01"],
   UPCLASS_SHADOWVEIL_PAVILION: ["shadowveil-pavilion-01"],
+  UPCLASS_WINTERSTORM_PASS: ["winterstorm-pass-01"],
   UPCLASS_AMBER_BRIDGE: ["amber-root-01"],
   UPCLASS_CRYSTAL_CAVERN: ["crystal-cavern-01"],
 };
@@ -92,7 +93,7 @@ async function main(): Promise<void> {
     maps = await mapsFromHealth(url);
     args.splice(at, 2);
   } else {
-    console.log("รายชื่อแมพที่เก็บไว้ (LIVE_MAPS: /health 23 ธ.ค. 2026 92e36ef2)");
+    console.log("รายชื่อแมพที่เก็บไว้ (LIVE_MAPS)");
   }
   const env = switchesFor(maps);
   const opened = openedMaps(env);
