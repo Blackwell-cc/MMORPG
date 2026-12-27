@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import type { ItemStack } from "@upclass/shared";
-import { GROWTH } from "@upclass/shared/data/growth.ts";
+import { SKILL_STEP_RANK, GROWTH } from "@upclass/shared/data/growth.ts";
 import { ITEM, MEADOW_LOOT_ITEM_IDS } from "@upclass/shared/data/items.ts";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import { SELL_PRICES } from "@upclass/shared/data/shop.ts";
@@ -179,11 +179,11 @@ test("ของใหม่ทั้ง 26 ชนิดบันทึกลง�
 
 // ---- โหมดทดลองเล่น (G18.10) ----
 
-test("โหมดทดลอง: Job Lv 10 พอเรียนสกิลกดใช้ 5 ท่า · ยา เหรียญ ครั้งเดียวต่อตัวละคร · เข้าซ้ำไม่ได้ซ้ำ", async (t) => {
+test("โหมดทดลอง: Job Lv 10 พอเรียนถึงสกิลที่ 2 · ยา เหรียญ ครั้งเดียวต่อตัวละคร · เข้าซ้ำไม่ได้ซ้ำ", async (t) => {
   const s = withPlaytestStart(memorySaves(t));
   // (G5.111) เงื่อนไขทุกขั้นเป็นระดับ 5: แทง 5 + ดาบกวาด 5 + ผ่าหนัก 1 + กระแทกโล่ 5 + ตั้งโล่ 5 + คำราม 1 = 22 แต้ม (เดิม 8)
   assert.equal(playtestSkillPointsNeeded(), 22);
-  assert.ok(playtestSkillPointsNeeded() <= skillPointsEarned(PLAYTEST_START.jobLevel), "แต้มพอ");
+  assert.ok(SKILL_STEP_RANK + 1 <= skillPointsEarned(PLAYTEST_START.jobLevel), "แต้มเริ่มพอถึงสกิลที่ 2 · ครบ 5 ท่าต้องเก็บ Job ต่อ (คำสั่งเจ้าของ G5.111)");
   assert.equal(PLAYTEST_START.jobLevel, GROWTH.job.maxLevel);
   const p1 = await s.save.loadOrCreatePlayer("yl-pt", "Tester");
   const g = await s.save.loadGrowth(p1.playerId);
