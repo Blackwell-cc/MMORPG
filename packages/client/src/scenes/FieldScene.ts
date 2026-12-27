@@ -1075,7 +1075,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("quest", (e) => this.onQuest(e)),
       l.on("transfer", (e) => this.onTransfer(e)),
       l.on("sellResult", (e) => { this.onSellResult(e); this.resultSound(e.ok, "sell", e.requestId); }),
-      l.on("sellCartResult", (e) => { this.shopReq.onSellCart(e); this.resultSound(e.ok, "sell", e.requestId); }),
+      l.on("sellCartResult", (e) => { if (this.shopReq.onSellCart(e)) this.resultSound(e.ok, "sell", e.requestId); }),
       l.on("buybackResult", (e) => { this.shopReq.onBuyback(e); this.resultSound(e.ok, "buy", e.requestId); }),
       l.on("lockResult", (e) => this.shopReq.onLock(e)),
       l.on("buyResult", (e) => { this.potions.onBuyResult(e); this.resultSound(e.ok, "buy", e.requestId); }),
