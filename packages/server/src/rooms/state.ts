@@ -114,6 +114,8 @@ export const DropState = schema({
   priorityParty: t.string().default(""),
   personal: t.boolean().default(false),
   grade: t.string().default(""),
+  /** (G6.110) เวลาห้องที่ของชิ้นนี้หาย จอใช้กะพริบก่อนหาย AUTO ใช้เก็บชิ้นใกล้หายก่อน · 0 = ไม่หาย (ของสงวนให้คนเดียว) */
+  expiresAt: t.number().default(0),
 });
 export type DropState = SchemaType<typeof DropState>;
 

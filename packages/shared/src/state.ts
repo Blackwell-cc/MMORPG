@@ -133,6 +133,8 @@ export interface DropView {
   priorityParty?: string;
   /** (G11.3) ของใครของมัน: ของนี้สุ่มให้ priorityOwnerId คนเดียว คนอื่นไม่ต้องเห็น */
   personal?: boolean;
+  /** (G6.110) เวลาเซิร์ฟเวอร์ที่ของชิ้นนี้หาย · 0 หรือไม่มี = ไม่บอกเวลา */
+  expiresAt?: number;
 }
 
 export interface FieldStateView {

@@ -1786,6 +1786,7 @@ export class FieldScene extends Phaser.Scene {
       sprite.setPosition(d.x, d.y);
       const claim = dropClaim(d, myId, serverNow, partyId);
       sprite.setClaim(claim);
+      sprite.setLeft?.(d.expiresAt ? d.expiresAt - serverNow : undefined);
       const pending = !!this.pendingPickups.find(p => p.dropId === key);
       sprite.setInRange(pending);
       if (canCollect && !pending && claim !== "other" && !this.claimedDrops.has(key)) {

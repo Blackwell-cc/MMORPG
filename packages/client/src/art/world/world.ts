@@ -23,6 +23,7 @@ import type { AreaShape, MonsterMode } from "@upclass/shared";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { DropGlowPainter, dropGlowTier, type DropTier } from "./drop-glow.ts";
+import { dropFade } from "./drop-fade.ts";
 import { drawElement, monsterCaption, monsterLevelCaption, monsterNameColor } from "./monster-mark.ts";
 import { LABEL_LAYOUT, MonsterLabelLayout, labelLines, type LabelBox, type LabelCandidate, type LabelMode, type LabelPlace } from "../../logic/monster-labels.ts";
 import { NUMBER_MAX_LIFT, NUMBER_RISE, liveNumberBox, numberKeepOutBoxes, numberSides, placeNumber, type NumberBox } from "../../logic/number-lift.ts";
@@ -235,6 +236,8 @@ interface DropView {
   bornAt: number;
   /** (G7.74) ระดับแสงตามเกรดของชนิดไอเทม คิดครั้งเดียวตอนของเกิด */
   tier: DropTier;
+  /** (G6.110) เหลือเวลาบนพื้นกี่มิลลิวินาที */
+  left?: number | undefined;
 }
 
 interface WarningView {
@@ -963,6 +966,9 @@ export class ArtWorld implements WorldRenderer {
       },
       setInRange: (r) => {
         d.inRange = r;
+      },
+      setLeft: (ms) => {
+        d.left = ms;
       },
       destroy: () => {
         this.drops.delete(init.id);
@@ -2349,7 +2355,7 @@ export class ArtWorld implements WorldRenderer {
       const settle = Math.max(0, age - 0.58);
       const bounce = 4 * u * (1 - u) * 60 + Math.abs(Math.sin(settle * 15)) * 11 * Math.exp(-settle * 7);
       ctx.save();
-      ctx.globalAlpha = d.claim === "other" ? 0.5 : 1;
+      ctx.globalAlpha = (d.claim === "other" ? 0.5 : 1) * dropFade(d.left, calm);
       const k = DROP_ART_SCALE;
       const ix = toDemo(d.wx);
       const iy = toDemo(d.wy) - (20 + bounce) * k;

@@ -114,6 +114,8 @@ export interface DropSprite {
   setClaim(claim: DropClaim): void;
   /** กำลังเก็บของชิ้นนี้ */
   setInRange(inRange: boolean): void;
+  /** (G6.110) เหลือเวลาบนพื้นกี่มิลลิวินาที · undefined = ไม่รู้ (ไม่กะพริบ) */
+  setLeft?(ms: number | undefined): void;
   destroy(): void;
 }
 

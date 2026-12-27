@@ -78,6 +78,7 @@ const panel = `
       <h3>เก็บของและหยุดล่า</h3>
       <label><i data-icon="0"></i>เก็บยา เหรียญ และวัตถุดิบ<input type="checkbox" name="loot"></label>
       <label><i data-icon="22"></i>เก็บอุปกรณ์<input type="checkbox" name="gear"></label>
+      <div class="au-mode au-when" role="group" aria-label="เก็บของเมื่อไร"><button type="button">เก็บทันที</button><button type="button">ตีให้หมดก่อน</button></div>
       <div class="au-stop"><i data-icon="19"></i><div>หยุดเมื่อน้ำหนักกระเป๋าถึง 90%<small>หรือเมื่อ HP ต่ำกว่าเกณฑ์แล้วไม่มียาฟื้น HP</small></div></div>
       <button class="au-more"><i data-icon="8"></i>ตั้งค่าเพิ่มเติม<small></small><b>›</b></button>
     </section>
@@ -301,8 +302,15 @@ export class AutoWindow {
     picked();
 
     const input = (key: keyof AutoChoice) => find<HTMLInputElement>(`input[name="${key}"]`);
-    const [local, roam] = d.querySelectorAll<HTMLButtonElement>(".au-mode button");
+    const [local, roam] = d.querySelectorAll<HTMLButtonElement>(".au-mode:not(.au-when) button");
+    // (G12.27) เก็บของเมื่อไร
+    const [atOnce, after] = d.querySelectorAll<HTMLButtonElement>(".au-when button");
+    atOnce!.title = "ของตกแล้วเดินไปเก็บเลย";
+    after!.title = "ตีมอนใกล้ตัวให้หมดก่อน แล้วเดินเก็บรวดเดียว · ของใกล้หายเก็บก่อนเสมอ";
     const update = () => {
+      atOnce!.setAttribute("aria-pressed", String(!draft.lootAfter));
+      after!.setAttribute("aria-pressed", String(draft.lootAfter));
+      atOnce!.disabled = after!.disabled = !draft.loot && !draft.gear;
       local!.setAttribute("aria-pressed", String(!draft.roam));
       roam!.setAttribute("aria-pressed", String(draft.roam));
       local!.textContent = draft.follow ? "รอบเพื่อนที่ติดตาม" : "รอบจุดที่ยืน";
@@ -332,6 +340,8 @@ export class AutoWindow {
         toggle.onchange = () => { draft[key] = toggle.checked; update(); apply(""); };
       }
     };
+    atOnce!.onclick = () => { draft.lootAfter = false; update(); apply("เก็บของทันทีที่ตก"); };
+    after!.onclick = () => { draft.lootAfter = true; update(); apply("ตีมอนใกล้ตัวให้หมดก่อน แล้วค่อยเก็บของ"); };
     local!.onclick = () => { draft.roam = false; update(); apply(""); };
     roam!.onclick = () => { draft.roam = true; draft.follow = false; update(); apply(""); };
 

@@ -5,7 +5,8 @@ import { PICKUP_RANGE } from "@upclass/shared";
 import { distance, type AutoChoice, type Point } from "./auto-hunt.ts";
 import { CONTACT_RADIUS } from "./walk-pickup.ts";
 
-export type AutoDrop = Point & { id: string; gear: boolean };
+/** left (G12.27) = เหลือเวลาบนพื้นกี่มิลลิวินาที · ไม่มี = ไม่รู้ */
+export type AutoDrop = Point & { id: string; gear: boolean; left?: number };
 
 /** ขอพร้อมกันได้ไม่เกินเท่านี้ชิ้นต่อครั้ง และเว้นระหว่างครั้งเท่านี้ = ไม่เกิน 50 คำขอต่อวินาที (ห้องรับทุกข้อความรวม 200 ต่อวินาที) */
 export const LOOT_BATCH = 5;
