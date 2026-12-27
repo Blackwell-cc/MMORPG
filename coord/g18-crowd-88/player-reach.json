@@ -1,0 +1,1262 @@
+{
+ "stamp": "20261227-095225",
+ "size": "1366x768",
+ "dpr": 1,
+ "crowd": [
+  {
+   "players": 9,
+   "inside": 2,
+   "cull": false,
+   "rate": 4,
+   "frames": 85,
+   "gapMean": 52.26,
+   "gapP95": 70.9,
+   "paintedMean": 9,
+   "taskMsPerFrame": 53.54
+  },
+  {
+   "players": 9,
+   "inside": 2,
+   "cull": true,
+   "rate": 4,
+   "frames": 135,
+   "gapMean": 29.85,
+   "gapP95": 58.5,
+   "paintedMean": 3,
+   "taskMsPerFrame": 30.18
+  },
+  {
+   "players": 9,
+   "inside": 2,
+   "cull": true,
+   "rate": 4,
+   "frames": 95,
+   "gapMean": 42.19,
+   "gapP95": 87.7,
+   "paintedMean": 3,
+   "taskMsPerFrame": 42.74
+  },
+  {
+   "players": 9,
+   "inside": 2,
+   "cull": false,
+   "rate": 4,
+   "frames": 54,
+   "gapMean": 74.07,
+   "gapP95": 108.5,
+   "paintedMean": 9,
+   "taskMsPerFrame": 75.15
+  },
+  {
+   "players": 31,
+   "inside": 5,
+   "cull": false,
+   "rate": 4,
+   "frames": 26,
+   "gapMean": 157.69,
+   "gapP95": 300.3,
+   "paintedMean": 31,
+   "taskMsPerFrame": 164.14
+  },
+  {
+   "players": 31,
+   "inside": 5,
+   "cull": true,
+   "rate": 4,
+   "frames": 88,
+   "gapMean": 49.01,
+   "gapP95": 62.5,
+   "paintedMean": 6,
+   "taskMsPerFrame": 49.56
+  },
+  {
+   "players": 31,
+   "inside": 5,
+   "cull": true,
+   "rate": 4,
+   "frames": 95,
+   "gapMean": 42.32,
+   "gapP95": 58.4,
+   "paintedMean": 6,
+   "taskMsPerFrame": 43.09
+  },
+  {
+   "players": 31,
+   "inside": 5,
+   "cull": false,
+   "rate": 4,
+   "frames": 39,
+   "gapMean": 102.56,
+   "gapP95": 162.7,
+   "paintedMean": 31,
+   "taskMsPerFrame": 105.68
+  }
+ ],
+ "profile": [
+  {
+   "players": 31,
+   "inside": 5,
+   "cull": true,
+   "rate": 4,
+   "frames": 153,
+   "gapMean": 52.97,
+   "gapP95": 79.3,
+   "paintedMean": 6,
+   "taskMsPerFrame": 53.77,
+   "busyMsPerFrame": 54.51,
+   "idleMsPerFrame": 0.2,
+   "groups": [
+    {
+     "group": "browser",
+     "name": "Chrome ที่ไม่ใช่ JS: style layout paint",
+     "ms": 2131,
+     "msPerFrame": 13.93,
+     "pct": 25.5
+    },
+    {
+     "group": "characters",
+     "name": "ตัวละคร: ผู้เล่น ชุด อาวุธ NPC",
+     "ms": 2032,
+     "msPerFrame": 13.28,
+     "pct": 24.4
+    },
+    {
+     "group": "monsters",
+     "name": "มอน: ตัวมอนและท่า",
+     "ms": 1947,
+     "msPerFrame": 12.73,
+     "pct": 23.4
+    },
+    {
+     "group": "world",
+     "name": "world.ts วาดเองในตัว (render)",
+     "ms": 567,
+     "msPerFrame": 3.71,
+     "pct": 6.8
+    },
+    {
+     "group": "ground",
+     "name": "พื้น: ภาพแมพ ของประกอบ เอฟเฟกต์ประจำแมพ",
+     "ms": 308,
+     "msPerFrame": 2.01,
+     "pct": 3.7
+    },
+    {
+     "group": "hud",
+     "name": "HUD และหน้าต่าง (JS)",
+     "ms": 281,
+     "msPerFrame": 1.84,
+     "pct": 3.4
+    },
+    {
+     "group": "gc",
+     "name": "เก็บขยะ (GC)",
+     "ms": 254,
+     "msPerFrame": 1.66,
+     "pct": 3
+    },
+    {
+     "group": "labels",
+     "name": "ป้าย: ชื่อ แถบเลือดเหนือหัว เลขดาเมจ ป้ายประตู",
+     "ms": 191,
+     "msPerFrame": 1.25,
+     "pct": 2.3
+    },
+    {
+     "group": "logic",
+     "name": "ตรรกะเกม: ฉาก AUTO ทางเดิน ทำนายตำแหน่ง",
+     "ms": 158,
+     "msPerFrame": 1.03,
+     "pct": 1.9
+    },
+    {
+     "group": "sound",
+     "name": "เสียง",
+     "ms": 149,
+     "msPerFrame": 0.97,
+     "pct": 1.8
+    },
+    {
+     "group": "otherGame",
+     "name": "โค้ดเกมอื่น",
+     "ms": 136,
+     "msPerFrame": 0.89,
+     "pct": 1.6
+    },
+    {
+     "group": "phaser",
+     "name": "Phaser (ไม่มีโค้ดเกมในสแต็ก)",
+     "ms": 78,
+     "msPerFrame": 0.51,
+     "pct": 0.9
+    },
+    {
+     "group": "effects",
+     "name": "เอฟเฟกต์: ท่า ประกาย การโดน วงเตือน",
+     "ms": 54,
+     "msPerFrame": 0.35,
+     "pct": 0.6
+    },
+    {
+     "group": "network",
+     "name": "เครือข่าย: ถอดข้อความ ตัวรับข้อความ",
+     "ms": 29,
+     "msPerFrame": 0.19,
+     "pct": 0.3
+    },
+    {
+     "group": "other",
+     "name": "อื่น ๆ",
+     "ms": 15,
+     "msPerFrame": 0.1,
+     "pct": 0.2
+    },
+    {
+     "group": "drops",
+     "name": "ของตก",
+     "ms": 8,
+     "msPerFrame": 0.05,
+     "pct": 0.1
+    },
+    {
+     "group": "warmup",
+     "name": "ตัวเตรียมใต้จอโหลด",
+     "ms": 1,
+     "msPerFrame": 0.01,
+     "pct": 0
+    }
+   ],
+   "keys": [
+    {
+     "label": "drawWarrior (ทุกผู้เล่น ทางวาดตัว)",
+     "msPerFrame": 13.56
+    },
+    {
+     "label": "ArcherArt.draw",
+     "msPerFrame": 2.22
+    },
+    {
+     "label": "MageArt.draw",
+     "msPerFrame": 2.31
+    },
+    {
+     "label": "warrior-rig draw",
+     "msPerFrame": 8.68
+    },
+    {
+     "label": "ป้ายชื่อ drawNameplates",
+     "msPerFrame": 1.76
+    },
+    {
+     "label": "การหลบกันของป้าย stackPlates",
+     "msPerFrame": 0.08
+    },
+    {
+     "label": "ป้ายมอน layoutMonsterLabels",
+     "msPerFrame": 0.7
+    },
+    {
+     "label": "คัดผู้เล่น playersOutside",
+     "msPerFrame": 0.05
+    },
+    {
+     "label": "แสงเลเวลอัป drawLevelUp",
+     "msPerFrame": 0.01
+    },
+    {
+     "label": "เวลาท่า emitActionEffects",
+     "msPerFrame": 0.01
+    },
+    {
+     "label": "WarriorView.tick",
+     "msPerFrame": 0.02
+    },
+    {
+     "label": "world.render ทั้งหมด",
+     "msPerFrame": 34.06
+    }
+   ],
+   "topFns": [
+    {
+     "group": "monsters",
+     "fn": "draw",
+     "path": "client/art/world/youngleaf-view.ts",
+     "line": 183,
+     "ms": 1173,
+     "msPerFrame": 7.66
+    },
+    {
+     "group": "characters",
+     "fn": "triangle",
+     "path": "client/art/world/novice-item-fit.mjs",
+     "line": 14,
+     "ms": 657,
+     "msPerFrame": 4.29
+    },
+    {
+     "group": "monsters",
+     "fn": "drawElement",
+     "path": "client/art/world/monster-mark.ts",
+     "line": 36,
+     "ms": 233,
+     "msPerFrame": 1.52
+    },
+    {
+     "group": "world",
+     "fn": "render",
+     "path": "client/art/world/world.ts",
+     "line": 1633,
+     "ms": 166,
+     "msPerFrame": 1.09
+    },
+    {
+     "group": "monsters",
+     "fn": "drawBar",
+     "path": "client/art/world/slime.ts",
+     "line": 309,
+     "ms": 157,
+     "msPerFrame": 1.03
+    },
+    {
+     "group": "monsters",
+     "fn": "bakePose",
+     "path": "client/art/world/youngleaf-view.ts",
+     "line": 90,
+     "ms": 136,
+     "msPerFrame": 0.89
+    },
+    {
+     "group": "world",
+     "fn": "v34Text",
+     "path": "client/art/world/world.ts",
+     "line": 3142,
+     "ms": 131,
+     "msPerFrame": 0.86
+    },
+    {
+     "group": "characters",
+     "fn": "insetNeck",
+     "path": "client/art/world/outfit03.mjs",
+     "line": 21,
+     "ms": 131,
+     "msPerFrame": 0.85
+    },
+    {
+     "group": "characters",
+     "fn": "itemLegs",
+     "path": "client/art/world/novice-outfit.mjs",
+     "line": 59,
+     "ms": 115,
+     "msPerFrame": 0.75
+    },
+    {
+     "group": "hud",
+     "fn": "vitalMeter",
+     "path": "client/art/vital-meter.ts",
+     "line": 21,
+     "ms": 104,
+     "msPerFrame": 0.68
+    },
+    {
+     "group": "ground",
+     "fn": "drawSprite",
+     "path": "client/art/world/map-art.ts",
+     "line": 1698,
+     "ms": 104,
+     "msPerFrame": 0.68
+    },
+    {
+     "group": "characters",
+     "fn": "sleeveImage",
+     "path": "client/art/world/novice-item-fit.mjs",
+     "line": 46,
+     "ms": 102,
+     "msPerFrame": 0.67
+    },
+    {
+     "group": "sound",
+     "fn": "flush",
+     "path": "client/ui/ui-sounds.ts",
+     "line": 139,
+     "ms": 94,
+     "msPerFrame": 0.61
+    },
+    {
+     "group": "ground",
+     "fn": "drawFlat",
+     "path": "client/art/world/map-art.ts",
+     "line": 1516,
+     "ms": 73,
+     "msPerFrame": 0.48
+    },
+    {
+     "group": "characters",
+     "fn": "itemArm",
+     "path": "client/art/world/novice-outfit.mjs",
+     "line": 44,
+     "ms": 71,
+     "msPerFrame": 0.46
+    },
+    {
+     "group": "characters",
+     "fn": "wornChest",
+     "path": "client/art/world/novice-outfit.mjs",
+     "line": 69,
+     "ms": 63,
+     "msPerFrame": 0.41
+    },
+    {
+     "group": "otherGame",
+     "fn": "target.getContext",
+     "path": "client/art/steady-canvas.ts",
+     "line": 18,
+     "ms": 58,
+     "msPerFrame": 0.38
+    },
+    {
+     "group": "characters",
+     "fn": "stripImage",
+     "path": "client/art/world/novice-item-fit.mjs",
+     "line": 36,
+     "ms": 56,
+     "msPerFrame": 0.37
+    },
+    {
+     "group": "world",
+     "fn": "shadow",
+     "path": "client/art/world/world.ts",
+     "line": 2304,
+     "ms": 55,
+     "msPerFrame": 0.36
+    },
+    {
+     "group": "hud",
+     "fn": "bannerTop",
+     "path": "client/scenes/party-control.ts",
+     "line": 293,
+     "ms": 49,
+     "msPerFrame": 0.32
+    },
+    {
+     "group": "otherGame",
+     "fn": "width",
+     "path": "client/art/world/text-widths.ts",
+     "line": 10,
+     "ms": 46,
+     "msPerFrame": 0.3
+    },
+    {
+     "group": "characters",
+     "fn": "out.hand",
+     "path": "client/art/world/novice-outfit.mjs",
+     "line": 95,
+     "ms": 45,
+     "msPerFrame": 0.29
+    },
+    {
+     "group": "monsters",
+     "fn": "draw",
+     "path": "client/art/world/slime.ts",
+     "line": 246,
+     "ms": 44,
+     "msPerFrame": 0.29
+    },
+    {
+     "group": "characters",
+     "fn": "leg",
+     "path": "client/art/world/codex/warrior-v99g/warrior-rig-v99/skeleton.mjs",
+     "line": 13,
+     "ms": 44,
+     "msPerFrame": 0.28
+    },
+    {
+     "group": "ground",
+     "fn": "depthSortables",
+     "path": "client/art/world/map-art.ts",
+     "line": 1542,
+     "ms": 39,
+     "msPerFrame": 0.25
+    }
+   ],
+   "nativeTop": {
+    "monsters": [
+     {
+      "name": "drawImage",
+      "msPerFrame": 9.2
+     },
+     {
+      "name": "scale",
+      "msPerFrame": 0.56
+     },
+     {
+      "name": "fill",
+      "msPerFrame": 0.34
+     },
+     {
+      "name": "roundRect",
+      "msPerFrame": 0.18
+     }
+    ],
+    "characters": [
+     {
+      "name": "drawImage",
+      "msPerFrame": 3.16
+     },
+     {
+      "name": "clip",
+      "msPerFrame": 1.07
+     },
+     {
+      "name": "save",
+      "msPerFrame": 0.84
+     },
+     {
+      "name": "Path2D",
+      "msPerFrame": 0.4
+     }
+    ],
+    "ground": [
+     {
+      "name": "drawImage",
+      "msPerFrame": 0.61
+     },
+     {
+      "name": "save",
+      "msPerFrame": 0.12
+     },
+     {
+      "name": "restore",
+      "msPerFrame": 0.03
+     },
+     {
+      "name": "scale",
+      "msPerFrame": 0.01
+     }
+    ],
+    "sound": [
+     {
+      "name": "querySelectorAll",
+      "msPerFrame": 0.56
+     },
+     {
+      "name": "checkVisibility",
+      "msPerFrame": 0.06
+     },
+     {
+      "name": "setTimeout",
+      "msPerFrame": 0.01
+     },
+     {
+      "name": "getAttribute",
+      "msPerFrame": 0.01
+     }
+    ],
+    "world": [
+     {
+      "name": "strokeText",
+      "msPerFrame": 0.35
+     },
+     {
+      "name": "set font",
+      "msPerFrame": 0.26
+     },
+     {
+      "name": "drawImage",
+      "msPerFrame": 0.22
+     },
+     {
+      "name": "save",
+      "msPerFrame": 0.19
+     }
+    ],
+    "otherGame": [
+     {
+      "name": "getContext",
+      "msPerFrame": 0.34
+     },
+     {
+      "name": "URL",
+      "msPerFrame": 0.02
+     }
+    ],
+    "hud": [
+     {
+      "name": "addColorStop",
+      "msPerFrame": 0.11
+     },
+     {
+      "name": "fill",
+      "msPerFrame": 0.1
+     },
+     {
+      "name": "clip",
+      "msPerFrame": 0.1
+     },
+     {
+      "name": "fillRect",
+      "msPerFrame": 0.1
+     }
+    ],
+    "labels": [
+     {
+      "name": "translate",
+      "msPerFrame": 0.05
+     },
+     {
+      "name": "scale",
+      "msPerFrame": 0.03
+     },
+     {
+      "name": "restore",
+      "msPerFrame": 0.03
+     },
+     {
+      "name": "save",
+      "msPerFrame": 0.02
+     }
+    ],
+    "logic": [
+     {
+      "name": "now",
+      "msPerFrame": 0.01
+     }
+    ]
+   },
+   "worldLines": [
+    {
+     "fn": "nowS",
+     "line": 132,
+     "msPerFrame": 0.14
+    },
+    {
+     "fn": "onRender",
+     "line": 358,
+     "msPerFrame": 0.07
+    },
+    {
+     "fn": "draw",
+     "line": 1844,
+     "msPerFrame": 0.07
+    },
+    {
+     "fn": "render",
+     "line": 1852,
+     "msPerFrame": 0.07
+    },
+    {
+     "fn": "v34Text",
+     "line": 3142,
+     "msPerFrame": 0.06
+    },
+    {
+     "fn": "draw",
+     "line": 1819,
+     "msPerFrame": 0.05
+    },
+    {
+     "fn": "render",
+     "line": 1719,
+     "msPerFrame": 0.05
+    },
+    {
+     "fn": "render",
+     "line": 1853,
+     "msPerFrame": 0.05
+    }
+   ],
+   "samples": 7970,
+   "intervalUs": 1018
+  },
+  {
+   "players": 31,
+   "inside": 5,
+   "cull": false,
+   "rate": 4,
+   "frames": 93,
+   "gapMean": 86.02,
+   "gapP95": 116.7,
+   "paintedMean": 31,
+   "taskMsPerFrame": 87.64,
+   "busyMsPerFrame": 89.12,
+   "idleMsPerFrame": 0.14,
+   "groups": [
+    {
+     "group": "characters",
+     "name": "ตัวละคร: ผู้เล่น ชุด อาวุธ NPC",
+     "ms": 4119,
+     "msPerFrame": 44.29,
+     "pct": 49.7
+    },
+    {
+     "group": "browser",
+     "name": "Chrome ที่ไม่ใช่ JS: style layout paint",
+     "ms": 1535,
+     "msPerFrame": 16.51,
+     "pct": 18.5
+    },
+    {
+     "group": "monsters",
+     "name": "มอน: ตัวมอนและท่า",
+     "ms": 1122,
+     "msPerFrame": 12.06,
+     "pct": 13.5
+    },
+    {
+     "group": "world",
+     "name": "world.ts วาดเองในตัว (render)",
+     "ms": 393,
+     "msPerFrame": 4.22,
+     "pct": 4.7
+    },
+    {
+     "group": "hud",
+     "name": "HUD และหน้าต่าง (JS)",
+     "ms": 270,
+     "msPerFrame": 2.91,
+     "pct": 3.3
+    },
+    {
+     "group": "ground",
+     "name": "พื้น: ภาพแมพ ของประกอบ เอฟเฟกต์ประจำแมพ",
+     "ms": 194,
+     "msPerFrame": 2.08,
+     "pct": 2.3
+    },
+    {
+     "group": "labels",
+     "name": "ป้าย: ชื่อ แถบเลือดเหนือหัว เลขดาเมจ ป้ายประตู",
+     "ms": 131,
+     "msPerFrame": 1.41,
+     "pct": 1.6
+    },
+    {
+     "group": "gc",
+     "name": "เก็บขยะ (GC)",
+     "ms": 123,
+     "msPerFrame": 1.32,
+     "pct": 1.5
+    },
+    {
+     "group": "logic",
+     "name": "ตรรกะเกม: ฉาก AUTO ทางเดิน ทำนายตำแหน่ง",
+     "ms": 97,
+     "msPerFrame": 1.05,
+     "pct": 1.2
+    },
+    {
+     "group": "effects",
+     "name": "เอฟเฟกต์: ท่า ประกาย การโดน วงเตือน",
+     "ms": 86,
+     "msPerFrame": 0.93,
+     "pct": 1
+    },
+    {
+     "group": "otherGame",
+     "name": "โค้ดเกมอื่น",
+     "ms": 85,
+     "msPerFrame": 0.91,
+     "pct": 1
+    },
+    {
+     "group": "sound",
+     "name": "เสียง",
+     "ms": 75,
+     "msPerFrame": 0.8,
+     "pct": 0.9
+    },
+    {
+     "group": "phaser",
+     "name": "Phaser (ไม่มีโค้ดเกมในสแต็ก)",
+     "ms": 25,
+     "msPerFrame": 0.26,
+     "pct": 0.3
+    },
+    {
+     "group": "network",
+     "name": "เครือข่าย: ถอดข้อความ ตัวรับข้อความ",
+     "ms": 20,
+     "msPerFrame": 0.21,
+     "pct": 0.2
+    },
+    {
+     "group": "warmup",
+     "name": "ตัวเตรียมใต้จอโหลด",
+     "ms": 6,
+     "msPerFrame": 0.07,
+     "pct": 0.1
+    },
+    {
+     "group": "other",
+     "name": "อื่น ๆ",
+     "ms": 5,
+     "msPerFrame": 0.05,
+     "pct": 0.1
+    },
+    {
+     "group": "drops",
+     "name": "ของตก",
+     "ms": 2,
+     "msPerFrame": 0.03,
+     "pct": 0
+    }
+   ],
+   "keys": [
+    {
+     "label": "drawWarrior (ทุกผู้เล่น ทางวาดตัว)",
+     "msPerFrame": 44.6
+    },
+    {
+     "label": "ArcherArt.draw",
+     "msPerFrame": 9.68
+    },
+    {
+     "label": "MageArt.draw",
+     "msPerFrame": 9.13
+    },
+    {
+     "label": "warrior-rig draw",
+     "msPerFrame": 25.02
+    },
+    {
+     "label": "ป้ายชื่อ drawNameplates",
+     "msPerFrame": 3.82
+    },
+    {
+     "label": "การหลบกันของป้าย stackPlates",
+     "msPerFrame": 0.07
+    },
+    {
+     "label": "ป้ายมอน layoutMonsterLabels",
+     "msPerFrame": 0.7
+    },
+    {
+     "label": "คัดผู้เล่น playersOutside",
+     "msPerFrame": 0
+    },
+    {
+     "label": "แสงเลเวลอัป drawLevelUp",
+     "msPerFrame": 0.05
+    },
+    {
+     "label": "เวลาท่า emitActionEffects",
+     "msPerFrame": 0.01
+    },
+    {
+     "label": "WarriorView.tick",
+     "msPerFrame": 0.03
+    },
+    {
+     "label": "world.render ทั้งหมด",
+     "msPerFrame": 67.02
+    }
+   ],
+   "topFns": [
+    {
+     "group": "characters",
+     "fn": "triangle",
+     "path": "client/art/world/novice-item-fit.mjs",
+     "line": 14,
+     "ms": 1462,
+     "msPerFrame": 15.72
+    },
+    {
+     "group": "monsters",
+     "fn": "draw",
+     "path": "client/art/world/youngleaf-view.ts",
+     "line": 183,
+     "ms": 701,
+     "msPerFrame": 7.54
+    },
+    {
+     "group": "characters",
+     "fn": "insetNeck",
+     "path": "client/art/world/outfit03.mjs",
+     "line": 21,
+     "ms": 223,
+     "msPerFrame": 2.4
+    },
+    {
+     "group": "characters",
+     "fn": "sleeveImage",
+     "path": "client/art/world/novice-item-fit.mjs",
+     "line": 46,
+     "ms": 202,
+     "msPerFrame": 2.17
+    },
+    {
+     "group": "characters",
+     "fn": "itemLegs",
+     "path": "client/art/world/novice-outfit.mjs",
+     "line": 59,
+     "ms": 181,
+     "msPerFrame": 1.94
+    },
+    {
+     "group": "hud",
+     "fn": "vitalMeter",
+     "path": "client/art/vital-meter.ts",
+     "line": 21,
+     "ms": 162,
+     "msPerFrame": 1.75
+    },
+    {
+     "group": "characters",
+     "fn": "brush",
+     "path": "client/art/world/codex/warrior-v99g/warrior-play-v99f/ink.mjs",
+     "line": 25,
+     "ms": 148,
+     "msPerFrame": 1.59
+    },
+    {
+     "group": "characters",
+     "fn": "itemArm",
+     "path": "client/art/world/novice-outfit.mjs",
+     "line": 44,
+     "ms": 133,
+     "msPerFrame": 1.43
+    },
+    {
+     "group": "characters",
+     "fn": "stripImage",
+     "path": "client/art/world/novice-item-fit.mjs",
+     "line": 36,
+     "ms": 128,
+     "msPerFrame": 1.38
+    },
+    {
+     "group": "characters",
+     "fn": "wornChest",
+     "path": "client/art/world/novice-outfit.mjs",
+     "line": 69,
+     "ms": 116,
+     "msPerFrame": 1.24
+    },
+    {
+     "group": "monsters",
+     "fn": "drawElement",
+     "path": "client/art/world/monster-mark.ts",
+     "line": 36,
+     "ms": 115,
+     "msPerFrame": 1.24
+    },
+    {
+     "group": "world",
+     "fn": "v34Text",
+     "path": "client/art/world/world.ts",
+     "line": 3142,
+     "ms": 103,
+     "msPerFrame": 1.11
+    },
+    {
+     "group": "world",
+     "fn": "render",
+     "path": "client/art/world/world.ts",
+     "line": 1633,
+     "ms": 97,
+     "msPerFrame": 1.04
+    },
+    {
+     "group": "monsters",
+     "fn": "drawBar",
+     "path": "client/art/world/slime.ts",
+     "line": 309,
+     "ms": 83,
+     "msPerFrame": 0.89
+    },
+    {
+     "group": "monsters",
+     "fn": "bakePose",
+     "path": "client/art/world/youngleaf-view.ts",
+     "line": 90,
+     "ms": 79,
+     "msPerFrame": 0.85
+    },
+    {
+     "group": "characters",
+     "fn": "starterHand",
+     "path": "client/art/world/novice-starter-hands.mjs",
+     "line": 31,
+     "ms": 79,
+     "msPerFrame": 0.85
+    },
+    {
+     "group": "characters",
+     "fn": "(anonymous)",
+     "path": "client/art/world/novice-outfit.mjs",
+     "line": 30,
+     "ms": 73,
+     "msPerFrame": 0.78
+    },
+    {
+     "group": "characters",
+     "fn": "actor",
+     "path": "client/art/world/codex/archer/archer.mjs",
+     "line": 1350,
+     "ms": 72,
+     "msPerFrame": 0.77
+    },
+    {
+     "group": "characters",
+     "fn": "(anonymous)",
+     "path": "client/art/world/novice-outfit.mjs",
+     "line": 81,
+     "ms": 71,
+     "msPerFrame": 0.76
+    },
+    {
+     "group": "ground",
+     "fn": "drawSprite",
+     "path": "client/art/world/map-art.ts",
+     "line": 1698,
+     "ms": 66,
+     "msPerFrame": 0.71
+    },
+    {
+     "group": "characters",
+     "fn": "head",
+     "path": "client/art/world/codex/mage/mage.mjs",
+     "line": 223,
+     "ms": 65,
+     "msPerFrame": 0.7
+    },
+    {
+     "group": "characters",
+     "fn": "part",
+     "path": "client/art/world/novice-outfit.mjs",
+     "line": 27,
+     "ms": 63,
+     "msPerFrame": 0.68
+    },
+    {
+     "group": "characters",
+     "fn": "legs",
+     "path": "client/art/world/novice-outfit.mjs",
+     "line": 106,
+     "ms": 60,
+     "msPerFrame": 0.65
+    },
+    {
+     "group": "sound",
+     "fn": "flush",
+     "path": "client/ui/ui-sounds.ts",
+     "line": 139,
+     "ms": 49,
+     "msPerFrame": 0.53
+    },
+    {
+     "group": "characters",
+     "fn": "draw",
+     "path": "client/art/world/warrior-rig.ts",
+     "line": 91,
+     "ms": 47,
+     "msPerFrame": 0.51
+    }
+   ],
+   "nativeTop": {
+    "monsters": [
+     {
+      "name": "drawImage",
+      "msPerFrame": 8.92
+     },
+     {
+      "name": "scale",
+      "msPerFrame": 0.52
+     },
+     {
+      "name": "fill",
+      "msPerFrame": 0.29
+     },
+     {
+      "name": "set fillStyle",
+      "msPerFrame": 0.18
+     }
+    ],
+    "characters": [
+     {
+      "name": "drawImage",
+      "msPerFrame": 7.98
+     },
+     {
+      "name": "clip",
+      "msPerFrame": 4.59
+     },
+     {
+      "name": "save",
+      "msPerFrame": 3.32
+     },
+     {
+      "name": "restore",
+      "msPerFrame": 1.83
+     }
+    ],
+    "ground": [
+     {
+      "name": "drawImage",
+      "msPerFrame": 0.78
+     },
+     {
+      "name": "save",
+      "msPerFrame": 0.05
+     },
+     {
+      "name": "restore",
+      "msPerFrame": 0.05
+     },
+     {
+      "name": "translate",
+      "msPerFrame": 0.03
+     }
+    ],
+    "sound": [
+     {
+      "name": "querySelectorAll",
+      "msPerFrame": 0.53
+     },
+     {
+      "name": "checkVisibility",
+      "msPerFrame": 0.1
+     },
+     {
+      "name": "setTimeout",
+      "msPerFrame": 0.04
+     }
+    ],
+    "world": [
+     {
+      "name": "strokeText",
+      "msPerFrame": 0.47
+     },
+     {
+      "name": "save",
+      "msPerFrame": 0.33
+     },
+     {
+      "name": "drawImage",
+      "msPerFrame": 0.19
+     },
+     {
+      "name": "fillText",
+      "msPerFrame": 0.19
+     }
+    ],
+    "otherGame": [
+     {
+      "name": "getContext",
+      "msPerFrame": 0.34
+     },
+     {
+      "name": "URL",
+      "msPerFrame": 0.01
+     }
+    ],
+    "hud": [
+     {
+      "name": "addColorStop",
+      "msPerFrame": 0.3
+     },
+     {
+      "name": "roundRect",
+      "msPerFrame": 0.23
+     },
+     {
+      "name": "clip",
+      "msPerFrame": 0.17
+     },
+     {
+      "name": "createLinearGradient",
+      "msPerFrame": 0.14
+     }
+    ],
+    "labels": [
+     {
+      "name": "now",
+      "msPerFrame": 0.07
+     },
+     {
+      "name": "save",
+      "msPerFrame": 0.07
+     },
+     {
+      "name": "scale",
+      "msPerFrame": 0.05
+     },
+     {
+      "name": "restore",
+      "msPerFrame": 0.03
+     }
+    ],
+    "effects": [
+     {
+      "name": "save",
+      "msPerFrame": 0.03
+     },
+     {
+      "name": "translate",
+      "msPerFrame": 0.02
+     },
+     {
+      "name": "restore",
+      "msPerFrame": 0.02
+     }
+    ],
+    "network": [
+     {
+      "name": "setItem",
+      "msPerFrame": 0.01
+     }
+    ],
+    "logic": [
+     {
+      "name": "now",
+      "msPerFrame": 0.01
+     }
+    ]
+   },
+   "worldLines": [
+    {
+     "fn": "nowS",
+     "line": 132,
+     "msPerFrame": 0.22
+    },
+    {
+     "fn": "",
+     "line": 2793,
+     "msPerFrame": 0.14
+    },
+    {
+     "fn": "draw",
+     "line": 1831,
+     "msPerFrame": 0.13
+    },
+    {
+     "fn": "render",
+     "line": 1853,
+     "msPerFrame": 0.12
+    },
+    {
+     "fn": "render",
+     "line": 1996,
+     "msPerFrame": 0.09
+    },
+    {
+     "fn": "render",
+     "line": 1987,
+     "msPerFrame": 0.05
+    },
+    {
+     "fn": "onRender",
+     "line": 358,
+     "msPerFrame": 0.04
+    },
+    {
+     "fn": "render",
+     "line": 1719,
+     "msPerFrame": 0.04
+    }
+   ],
+   "samples": 8004,
+   "intervalUs": 1014
+  }
+ ],
+ "pageErrors": []
+}

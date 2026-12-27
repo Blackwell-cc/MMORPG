@@ -14,3 +14,46 @@ G18.80 G18.88 G18.93 และ G18.94 มีขอบเขตทีม Claude �
 G18.91 ขยายเฉพาะ preview ต้นฉบับ light.mjs/quake.mjs คู่กับ runtime file และตัวตรวจ sync-visual-v103.mjs/SOURCE-v103.json ที่อ้าง revision จริง หัวหน้าทีมจะอัปเดต pin หลังมี commit จริง ไม่ข้าม check. ไม่มีการแตะไฟล์ active ของ Claude.
 27 ธ.ค. เจ้าของยืนยันให้รับช่วงส่วนทับ Claude โดยประสานและรักษาโค้ดเดิม. G18.93 นำ 0bd52945 2545134c 617c4d69 จาก origin/claude/window-pipelines-5 มาต่อบนฐาน main ล่าสุด แก้ conflict รักษาท่าเดิน leanStride และ class change fx. G18.80/94 ตรวจชุดวอร์มเดิมและแก้เฉพาะจุดที่พิสูจน์ได้ G18.88 วัดเพิ่มบนเครื่องโฮสต์โดยยังรอเครื่องสเปกต่ำจริง. ไม่ overwrite branch Claude.
 G18.94 ทีมเรนเดอร์จอง art/class-warm.ts กับ art/first-use-warm.ts เฉพาะ quietSkills/classJobs + targeted test ตามเจ้าของอนุมัติ: แยกงานหลาย pass ใน warm หลังเปลี่ยนอาชีพ คง initial loading และการต่อสู้ ไม่แตะ FieldScene.
+
+## ผลตรวจและขอบเขตส่งต่อ 27 ธ.ค. 2026
+
+ทดสอบด้วย Chrome/ANGLE D3D11 บนโฮสต์ RTX 2060 ใช้เซิร์ฟเวอร์ QA และฐานข้อมูลทดสอบแยกจากเซฟออนไลน์; การจำลอง CPU ช้า 4 เท่าเป็นการวัดภาระในเบราว์เซอร์ ไม่ใช่เครื่องสเปกต่ำจริง. ไม่เปลี่ยนข้อมูลผู้เล่นจริง. ผลการทดสอบและตัวอย่างภาพอยู่ใน [g18-performance-evidence](g18-performance-evidence/).
+
+### การแก้โค้ดที่ตรวจแล้ว
+
+- G18.89–90 `3f29ab51`: วาดช่วงแขน Novice ด้วย affine draw เดียวแทน 8 สามเหลี่ยมต่อช่วง และเก็บ Path2D 4 เส้นใช้ซ้ำ. เทสต์เฉพาะ 14 ข้อผ่าน; เปรียบเทียบภาพ 1,512 กรณี (126 ท่า/หลายชุดและขนาด). ค่าความต่างเฉลี่ยบนพื้นที่ที่วาด 0.65/255 ที่ scale 1 และ 2.71/255 ที่ scale .28. มีความต่างที่ขอบ anti-alias จากรอยต่อเดิม จึงแนบ [ภาพเปรียบเทียบ](g18-performance-evidence/sleeves-before-after.png) และ [ผลตัวเลข](g18-performance-evidence/sleeves-results.json).
+- G18.91 `441671da` + `5c0be442`: เก็บรูปทรงเอฟเฟกต์พื้น Warrior ที่สร้างซ้ำไว้ใช้ต่อ โดยแก้ต้นฉบับ preview และ sync runtime ตาม revision จริง. Chrome Canvas 144 กรณีตรงกันทุกพิกเซล. CPU×4 synthetic: fractures 14.60 → 5.35 ms, paintQuake 77.03 → 58.19 ms (ชุดวัดซ้ำ), rock ผลต่างน้อย/แกว่ง. 10 เทสต์ผ่าน. [ตัวเลขเต็ม](g18-performance-evidence/warrior-ground-effects.json).
+
+### เครือข่ายและการโหลด
+
+- G18.95: 30 บอทล่าจริง 45 วินาที warmup + 60 วินาทีวัด, 28 คนในทุ่งและ 2 คนเมือง. ข้อมูล 23.86 KB/s ต่อคน (เป้า ≤20) รวม 715.8 KB/s; tick p95 สูงสุด 8.52 ms (เป้า ≤16), max 15.95 ms. พบ event-loop spike เดี่ยว 144.6 ms, ไม่มี error บอท. [รายงานทีมเครือข่าย](g18-network-95.md). คงรูปแบบข้อมูลเดิมจนมีวิธีลดที่พิสูจน์ความถูกต้องของ state แล้ว; ยังไม่ผ่านเกณฑ์ bandwidth.
+- G18.98: วัด cold fetch+decode Chromium 5 Mbps/RTT 80 ms ของชิ้นพื้นที่มองเห็นเริ่มต้น 4 แมพ (รุ่นเดิม→ใหม่): ทุ่ง 3.00→4.83 s, เมือง 5.09→4.77 s, แอ่งเกลือเหมันต์ 1.22→3.11 s, ทุ่งกระดิ่งเกสร 2.13→4.27 s. วัดเฉพาะพื้นเริ่มต้น ไม่ใช่เวลาจอโหลดเกมทั้งหมด. ทดสอบ lossless แล้วไฟล์ใหญ่ขึ้น 9.54–10.20 เท่า จึงคงภาพที่อนุมัติ. [ผลทดสอบและแนวทางต่อ](g18-map-lossless-98.md), [ผลวัด browser](g18-performance-evidence/map-tile-browser.json), [ข้อมูล 22 แมพ](g18-performance-evidence/map-window-assets.json).
+
+### การทดสอบผู้เล่น
+
+- G18.3: Chrome สอง session อิสระร่วมเซิร์ฟเวอร์ QA, 19 มอนใกล้ตัว (7 ตัวอยู่ในจอช่วงเริ่ม), ต่อสู้ครั้งละ 5.8 วินาที 5 รอบ, hitDelta 105 ต่อคน, FPS เฉลี่ย 129.1/124.8, p95 12.6/12.6 ms, max 112.6/329.5 ms, เฟรม ≥50 ms 15/15. [ผลวัด](g18-performance-evidence/two-player-results.json) · [ภาพ](g18-performance-evidence/two-player.webp). ยังมีเฟรมสะดุดและต้องตรวจฉากเห็นมอนครบ 10 ตัว.
+- G18.2/4/5/6/96/97: ต้องมีเครื่อง Windows ที่เพิ่งตั้งค่า, การเล่นและฟีดแบคจากเจ้าของ/เพื่อนตามช่วงเวลาจริง, เทียบการเล่น Night Camp จริง และวัด progression หลังสมดุล EXP ล่าสุด. ไม่มีการปิดงานด้วยผลบอทแทนคน.
+
+### G18.93 การลงสีตัวละครเมื่อล้มและเมื่อถูกตี
+
+นำงาน Claude เดิม 0bd52945/2545134c/617c4d69 มาตรวจโดยใช้ตัววาดจริง ตรวจพบการใช้ filter กับภาพประกอบทั้งตัวแล้วค่อยลงสี ทำให้ brightness/sepia/saturate บางช่วงเปลี่ยนพิกเซลและขอบ clip. แก้เพิ่มเติม `6c997e50` ให้รวมแผ่นเฉพาะ grayscale ที่ทดสอบผ่าน และส่ง filter แบบ nonlinear ไปทางวาดเดิม. Mage/Archer ใช้ brightness สำหรับ hit flash จึงยังใช้ทางเดิม. ไม่เปิดตัวเลือก experimental เป็นค่าเริ่มต้น. 28 targeted tests ผ่าน.
+
+ทดสอบ Novice/Warrior hp0/falling/down (สวมอุปกรณ์) 142 ครั้ง, 142 flush, 0 clipFlush, ความต่าง RGB สูงสุด 3/255 และไม่มีค่าต่าง >16. Trace ABBA 8 วินาทีต่อรอบใน Chrome: GPU 996.4/999.8 → 505.5/471.4 ms/s (ประมาณ −51%), p95 12.6/12.6 → 8.4/12.5 ms, mean gaps 10.3/9.7 → 5.1/7.1 ms. พบ max gap 458.8 ms 1 ครั้งในรอบ plate ที่ยังไม่ทราบสาเหตุ. G18.93 จึงเปิดต่อเพื่อวัด spike และ filter hit flash ที่ยังใช้ทางเดิม. [รายละเอียด](g18-performance-evidence/filter-plate-grayscale.md) · [ตัวเลข ABBA](g18-performance-evidence/filter-plate-lie.txt).
+
+### G18.94 หลังเปลี่ยนอาชีพและใช้สกิลครั้งแรก
+
+สาเหตุที่ยืนยันได้ใน warm-up เดิม: สร้าง WarriorView จำลองสำหรับ Archer/Mage โดย `rigBits=0` จึงวาดท่าที่ไม่ถืออาวุธแทนท่าต่อสู้จริงในบาง pass. `49aa60ff` ใช้ `lookBits(classGear(...))` ตามชุดอาชีพจริง (Archer ธนู, Mage คทา+ตำรา) ก่อนวอร์มแต่ละท่า. regression test ที่ root 1/1 ผ่าน และ 3/3 ใน temp overlays. ยังไม่ได้ยืนยันผลเฟรมหลัง kit fix ด้วย A/B ที่เครื่องว่าง.
+
+ทดลองแบ่ง quiet jobs ย่อยและวัดหน้าเกมจริงก่อน kit fix แล้วไม่ผ่านครบ 13 checks: 7/13 ผ่าน; Mage ตอนสลับ 105 ms, idle 267 ms; Archer ตอน idle 477/340/306 ms และ Volley ครั้งแรก/สอง 133/269 ms. เดินทันทีหลังเปลี่ยนอาชีพผ่านในสองคลาส (ไม่มี quiet job ระหว่างเดิน). จึงเก็บ split ไว้เป็นหลักฐานทดลองและคืน scheduling เดิมในโค้ดที่จะส่งตรวจ. ไฟล์ [ผลทดสอบ](g18-performance-evidence/class-profile-split.json), [Mage frame log](g18-performance-evidence/mage-field-frames-split.json), [Archer frame log](g18-performance-evidence/archer-field-frames-split.json). Fixture telemetry ที่แก้การเริ่มจับเฟรมก่อน openChoose อยู่ `D:/upclass-tmp/g18-class-profile-fixture/class-change-live-telemetry.mjs` (syntax ผ่าน ยังไม่ได้รันวัดจริง); patch ทดสอบอยู่ `D:/upclass-tmp/g18-class-kit-patch/split/`. G18.94 ยังเปิดต่อ.
+
+### G18.88 ผู้เล่นจำนวนมากและภาระเครื่อง
+
+การวัด CPU×4 8 และ 30 ผู้เล่นจำลองครั้งใหม่เปิด fixture server ได้ แต่ Vite command lock พบตัว QA 5345 เปิดอยู่. ปรับ harness ชั่วคราวให้ใช้ QA Vite เดิมโดยไม่ปิดโปรเซสอื่นแล้ว; พบงาน typecheck/test จากทีมอื่นบนโฮสต์ทำให้ CPU 9–100% สลับกันตลอด 2 นาที (55 test/typecheck processes ในช่วงสูงสุด). ไม่ได้ผล FPS รอบใหม่ที่แยก workload ได้. [รายละเอียดและคำสั่งทดสอบต่อ](g18-crowd-88.md). ยังต้องวัดบน GPU อ่อนจริงและผู้เล่นจริง.
+
+รอบ G18.3 ซ้ำที่ 1920×1080 หลังใส่ kit fix: 2 Chrome sessions อิสระ, มอนใน state 19 ตัวและเห็นจริง 14/15 ตอนเข้า, 12 ทั้งสองจอหลังเดินรวมกัน. ต่อสู้ 3 รอบ (ประมาณ 17.4 s; จำนวนมอนที่เห็น 8–12 จากมอนตายระหว่างทดสอบ). FPS เฉลี่ย 125.2/124.0, p95 12.6 ms ทั้งคู่, max 46.0/45.9 ms, 0 เฟรม ≥50 ms จาก 2,215/2,267 เฟรม, hitDelta 43/45, browser error 0. ผ่านการวัดอัตราเฟรมร่วมฉากมอน ≥10 บนโฮสต์รอบนี้; รอรวม code branch และทดสอบผู้เล่นจริงตาม G18.4/5. [ผล](g18-performance-evidence/two-player-1920-results.json) · [ภาพ](g18-performance-evidence/two-player-1920.webp).
+
+เจ้าของยืนยันรอบนี้ให้ทำและทดสอบอัตโนมัติให้ครบก่อน เพราะยังไม่สะดวกนัดเจ้าของและเพื่อนทดลองตาม G18.4/5 หรือเครื่องสเปกต่ำจริง. เก็บ gate เหล่านั้นไว้ในกระดานจนมีหลักฐานคนจริง.
+
+รอบ G18.88 เมื่อเครื่องว่างรันซ้ำสำเร็จ 89.2 s ด้วย isolated fixture, Chrome CPU×4, 1366×768 DPR1. 8 ตัวจำลอง + ตัวเอง (เห็น 2+ตัวเอง): ABBA gap mean ปิดคัด 52.26/74.07 → เปิด 29.85/42.19 ms; วาด 9→3. 30 ตัวจำลอง + ตัวเอง (เห็น 5+ตัวเอง): 157.69/102.56 → 49.01/42.32 ms; วาด 31→6. CPU profile 30 ตัวปิด→เปิด: main busy 89.12→54.51 ms/frame, ตัวละคร 44.29→13.28, งาน Chrome นอก JS 16.51→13.93, มอน 12.06→12.73. ระหว่างรันไม่พบงาน Node typecheck/test อื่น; CPU รวม 24–88% รวมโปรแกรม QA เอง. ยืนยันว่าการคัดตัวนอกจอเดิมยังช่วยได้จริง; ฉาก 30 คน CPU×4 ยังต้องลดภาระเพิ่ม. [ผลวัด](g18-crowd-88/player-reach.json) · [รายงาน](g18-crowd-88.md). ยังขาดการ์ดจออ่อนจริงและกลุ่มผู้เล่นจริงตามเกณฑ์.
+
+นำ fixture telemetry patch ไปตรวจซ้ำได้จาก [class-change-telemetry.patch](g18-performance-evidence/class-change-telemetry.patch) (`git apply --unidiff-zero` บนฐานที่ตรงกัน).

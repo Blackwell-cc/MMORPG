@@ -1,0 +1,381 @@
+[
+  {
+    "map": "meadow-01",
+    "folder": "v64/",
+    "files": [
+      "ground/2-2.webp",
+      "ground/3-2.webp",
+      "ground/4-2.webp",
+      "ground/5-2.webp",
+      "ground/2-3.webp",
+      "ground/3-3.webp",
+      "ground/4-3.webp",
+      "ground/5-3.webp"
+    ],
+    "initialOld": 1748758,
+    "initialNew": 2888564,
+    "deltaSecondsAt5Mbps": 1.8236896
+  },
+  {
+    "map": "hollowwood-01",
+    "folder": "hollowwood/",
+    "files": [
+      "ground-2-2.webp",
+      "ground-3-2.webp",
+      "ground-4-2.webp",
+      "ground-5-2.webp",
+      "ground-2-3.webp",
+      "ground-3-3.webp",
+      "ground-4-3.webp",
+      "ground-5-3.webp"
+    ],
+    "initialOld": 580506,
+    "initialNew": 1651664,
+    "deltaSecondsAt5Mbps": 1.7138528
+  },
+  {
+    "map": "forest-stairs-01",
+    "folder": "forest-stairs-01/",
+    "files": [
+      "ground/1-1.webp",
+      "ground/2-1.webp",
+      "ground/3-1.webp",
+      "ground/4-1.webp",
+      "ground/1-2.webp",
+      "ground/2-2.webp",
+      "ground/3-2.webp",
+      "ground/4-2.webp",
+      "ground/1-3.webp",
+      "ground/2-3.webp",
+      "ground/3-3.webp",
+      "ground/4-3.webp"
+    ],
+    "initialOld": 3356270,
+    "initialNew": 4324884,
+    "deltaSecondsAt5Mbps": 1.5497824
+  },
+  {
+    "map": "windmill-bluff-01",
+    "folder": "windmill-bluff-01/",
+    "files": [
+      "ground/1-1.webp",
+      "ground/2-1.webp",
+      "ground/3-1.webp",
+      "ground/1-2.webp",
+      "ground/2-2.webp",
+      "ground/3-2.webp"
+    ],
+    "initialOld": 1697410,
+    "initialNew": 2189336,
+    "deltaSecondsAt5Mbps": 0.7870816
+  },
+  {
+    "map": "frostglass-basin-01",
+    "folder": "frostglass-basin-01/",
+    "files": [
+      "ground/0-2.webp",
+      "ground/1-2.webp",
+      "ground/0-3.webp",
+      "ground/1-3.webp",
+      "ground/0-4.webp",
+      "ground/1-4.webp"
+    ],
+    "initialOld": 644830,
+    "initialNew": 1790238,
+    "deltaSecondsAt5Mbps": 1.8326528
+  },
+  {
+    "map": "embercliff-flats-01",
+    "folder": "embercliff-flats-01/",
+    "files": [
+      "ground/6-1.webp",
+      "ground/7-1.webp",
+      "ground/6-2.webp",
+      "ground/7-2.webp",
+      "ground/6-3.webp",
+      "ground/7-3.webp"
+    ],
+    "initialOld": 1273994,
+    "initialNew": 2362876,
+    "deltaSecondsAt5Mbps": 1.7422112
+  },
+  {
+    "map": "spirit-wreck-01",
+    "folder": "spirit-wreck-01/",
+    "files": [
+      "ground/2-0.webp",
+      "ground/3-0.webp",
+      "ground/4-0.webp",
+      "ground/5-0.webp",
+      "ground/2-1.webp",
+      "ground/3-1.webp",
+      "ground/4-1.webp",
+      "ground/5-1.webp"
+    ],
+    "initialOld": 2259176,
+    "initialNew": 2873784,
+    "deltaSecondsAt5Mbps": 0.9833728
+  },
+  {
+    "map": "ironwhorl-quarry-01",
+    "folder": "ironwhorl-quarry-01/",
+    "files": [
+      "ground/2-0.webp",
+      "ground/3-0.webp",
+      "ground/4-0.webp",
+      "ground/5-0.webp",
+      "ground/2-1.webp",
+      "ground/3-1.webp",
+      "ground/4-1.webp",
+      "ground/5-1.webp"
+    ],
+    "initialOld": 2287830,
+    "initialNew": 3055328,
+    "deltaSecondsAt5Mbps": 1.2279968
+  },
+  {
+    "map": "thunder-plateau-01",
+    "folder": "thunder-plateau-01/",
+    "files": [
+      "ground/2-0.webp",
+      "ground/3-0.webp",
+      "ground/4-0.webp",
+      "ground/2-1.webp",
+      "ground/3-1.webp",
+      "ground/4-1.webp"
+    ],
+    "initialOld": 1478560,
+    "initialNew": 2244086,
+    "deltaSecondsAt5Mbps": 1.2248416
+  },
+  {
+    "map": "moon-mirror-01",
+    "folder": "moon-mirror-01/",
+    "files": [
+      "ground/3-2.webp",
+      "ground/4-2.webp",
+      "ground/5-2.webp",
+      "ground/3-3.webp",
+      "ground/4-3.webp",
+      "ground/5-3.webp"
+    ],
+    "initialOld": 638606,
+    "initialNew": 1717882,
+    "deltaSecondsAt5Mbps": 1.7268416
+  },
+  {
+    "map": "wind-rise-01",
+    "folder": "wind-rise-01/",
+    "files": [
+      "ground/2-1.webp",
+      "ground/3-1.webp",
+      "ground/4-1.webp",
+      "ground/2-2.webp",
+      "ground/3-2.webp",
+      "ground/4-2.webp",
+      "ground/2-3.webp",
+      "ground/3-3.webp",
+      "ground/4-3.webp"
+    ],
+    "initialOld": 1503826,
+    "initialNew": 2731408,
+    "deltaSecondsAt5Mbps": 1.9641312
+  },
+  {
+    "map": "pollen-bells-01",
+    "folder": "pollen-bells-01/",
+    "files": [
+      "ground/2-1.webp",
+      "ground/3-1.webp",
+      "ground/4-1.webp",
+      "ground/2-2.webp",
+      "ground/3-2.webp",
+      "ground/4-2.webp",
+      "ground/2-3.webp",
+      "ground/3-3.webp",
+      "ground/4-3.webp"
+    ],
+    "initialOld": 1180888,
+    "initialNew": 2554680,
+    "deltaSecondsAt5Mbps": 2.1980672
+  },
+  {
+    "map": "wildwood-01",
+    "folder": "wildwood-01/",
+    "files": [
+      "ground/3-3.webp",
+      "ground/4-3.webp",
+      "ground/5-3.webp",
+      "ground/3-4.webp",
+      "ground/4-4.webp",
+      "ground/5-4.webp",
+      "ground/3-5.webp",
+      "ground/4-5.webp",
+      "ground/5-5.webp"
+    ],
+    "initialOld": 1706132,
+    "initialNew": 2898242,
+    "deltaSecondsAt5Mbps": 1.907376
+  },
+  {
+    "map": "sun-ruins-01",
+    "folder": "sun-ruins-01/",
+    "files": [
+      "ground/2-1.webp",
+      "ground/3-1.webp",
+      "ground/4-1.webp",
+      "ground/2-2.webp",
+      "ground/3-2.webp",
+      "ground/4-2.webp",
+      "ground/2-3.webp",
+      "ground/3-3.webp",
+      "ground/4-3.webp"
+    ],
+    "initialOld": 2005522,
+    "initialNew": 3087154,
+    "deltaSecondsAt5Mbps": 1.7306112
+  },
+  {
+    "map": "plum-ridge-01",
+    "folder": "plum-ridge-01/",
+    "files": [
+      "ground/3-2.webp",
+      "ground/4-2.webp",
+      "ground/5-2.webp",
+      "ground/3-3.webp",
+      "ground/4-3.webp",
+      "ground/5-3.webp",
+      "ground/3-4.webp",
+      "ground/4-4.webp",
+      "ground/5-4.webp"
+    ],
+    "initialOld": 1857334,
+    "initialNew": 2864238,
+    "deltaSecondsAt5Mbps": 1.6110464
+  },
+  {
+    "map": "bell-pines-01",
+    "folder": "bell-pines-01/",
+    "files": [
+      "ground/2-2.webp",
+      "ground/3-2.webp",
+      "ground/4-2.webp",
+      "ground/2-3.webp",
+      "ground/3-3.webp",
+      "ground/4-3.webp",
+      "ground/2-4.webp",
+      "ground/3-4.webp",
+      "ground/4-4.webp"
+    ],
+    "initialOld": 1920882,
+    "initialNew": 3030460,
+    "deltaSecondsAt5Mbps": 1.7753248
+  },
+  {
+    "map": "crystal-cavern-01",
+    "folder": "crystal-cavern-01/",
+    "files": [
+      "ground/1-1.webp",
+      "ground/2-1.webp",
+      "ground/3-1.webp",
+      "ground/1-2.webp",
+      "ground/2-2.webp",
+      "ground/3-2.webp",
+      "ground/1-3.webp",
+      "ground/2-3.webp",
+      "ground/3-3.webp"
+    ],
+    "initialOld": 1683230,
+    "initialNew": 2853830,
+    "deltaSecondsAt5Mbps": 1.87296
+  },
+  {
+    "map": "amber-root-01",
+    "folder": "amber-root-01/",
+    "files": [
+      "ground/3-2.webp",
+      "ground/4-2.webp",
+      "ground/5-2.webp",
+      "ground/3-3.webp",
+      "ground/4-3.webp",
+      "ground/5-3.webp",
+      "ground/3-4.webp",
+      "ground/4-4.webp",
+      "ground/5-4.webp"
+    ],
+    "initialOld": 2460020,
+    "initialNew": 3551308,
+    "deltaSecondsAt5Mbps": 1.7460608
+  },
+  {
+    "map": "caravan-camp-01",
+    "folder": "caravan-camp-01/",
+    "files": [
+      "ground/3-2.webp",
+      "ground/4-2.webp",
+      "ground/5-2.webp",
+      "ground/3-3.webp",
+      "ground/4-3.webp",
+      "ground/5-3.webp",
+      "ground/3-4.webp",
+      "ground/4-4.webp",
+      "ground/5-4.webp"
+    ],
+    "initialOld": 2699554,
+    "initialNew": 3023290,
+    "deltaSecondsAt5Mbps": 0.5179776
+  },
+  {
+    "map": "watchtower-01",
+    "folder": "watchtower-01/",
+    "files": [
+      "ground/0-1.webp",
+      "ground/1-1.webp",
+      "ground/2-1.webp",
+      "ground/3-1.webp",
+      "ground/0-2.webp",
+      "ground/1-2.webp",
+      "ground/2-2.webp",
+      "ground/3-2.webp"
+    ],
+    "initialOld": 2301650,
+    "initialNew": 2864824,
+    "deltaSecondsAt5Mbps": 0.9010784
+  },
+  {
+    "map": "town-01",
+    "folder": "v69/",
+    "files": [
+      "ground/2-0.webp",
+      "ground/3-0.webp",
+      "ground/4-0.webp",
+      "ground/5-0.webp",
+      "ground/2-1.webp",
+      "ground/3-1.webp",
+      "ground/4-1.webp",
+      "ground/5-1.webp",
+      "ground/2-2.webp",
+      "ground/3-2.webp",
+      "ground/4-2.webp",
+      "ground/5-2.webp"
+    ],
+    "initialOld": 3050100,
+    "initialNew": 2870918,
+    "deltaSecondsAt5Mbps": -0.2866912
+  },
+  {
+    "map": "shadowveil-pavilion-01",
+    "folder": "shadowveil-pavilion-01/",
+    "files": [
+      "ground/3-5.webp",
+      "ground/4-5.webp",
+      "ground/5-5.webp",
+      "ground/3-6.webp",
+      "ground/4-6.webp",
+      "ground/5-6.webp"
+    ],
+    "initialOld": 903160,
+    "initialNew": 1614162,
+    "deltaSecondsAt5Mbps": 1.1376032
+  }
+]

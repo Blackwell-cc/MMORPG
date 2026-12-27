@@ -1,0 +1,15 @@
+diff --git a/tools/e2e/class-change-live.mjs b/tools/e2e/class-change-live.mjs
+index 13489f75..67612413 100644
+--- a/tools/e2e/class-change-live.mjs
++++ b/tools/e2e/class-change-live.mjs
+@@ -463 +463 @@ async function liveChange(page, obs, jobId, tag, holdMs) {
+-const FRAME_LOG = `(() => { const sc = __upclass.scene, k = sc.link.sessionId, runs = globalThis.__upclassFirstUse.runs; const L = (globalThis.__ccFrames = { rows: [], acts: [], run: null, on: true });
++const FRAME_LOG = `(() => { const sc = __upclass.scene, k = sc.link.sessionId, runs = globalThis.__upclassFirstUse.runs; const L = (globalThis.__ccFrames = { rows: [], acts: [], run: null, warmStart: runs.length, on: true });
+@@ -533 +533 @@ async function timeChange(page, jobId, tag, town) {
+-  await openChoose(page, jobId);
++  // Capture body prewarm that runs while the class selection panel is open.
+@@ -534,0 +535 @@ async function timeChange(page, jobId, tag, town) {
++  await openChoose(page, jobId);
+@@ -560 +561 @@ async function timeChange(page, jobId, tag, town) {
+-  const log = await page.eval("(() => { const L = globalThis.__ccFrames; L.on = false; return { rows: L.rows, acts: L.acts, run: L.run }; })()");
++  const log = await page.eval("(() => { const L = globalThis.__ccFrames; L.on = false; return { rows: L.rows, acts: L.acts, run: L.run, warmRuns: globalThis.__upclassFirstUse.runs.slice(L.warmStart) }; })()");
