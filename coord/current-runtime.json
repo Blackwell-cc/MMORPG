@@ -1,13 +1,13 @@
 {
-  "updatedAt": "2026-12-27T07:43:00.000Z",
+  "updatedAt": "2026-12-27T09:07:14.567Z",
   "canonicalBranch": "main",
-  "codeCommit": "6a357853",
-  "releasedAt": "2026-12-27T14:43:00+07:00",
-  "rollbackCommit": "5dcb4796",
+  "codeCommit": "c1dce5f5",
+  "releasedAt": "2026-12-27T16:07:14+07:00",
+  "rollbackCommit": "a75161de",
   "saveSchema": 14,
-  "mapCount": 22,
+  "mapCount": 24,
   "details": "coord/online-version.md",
-  "releaseLog": "coord/class-stride.md",
+  "releaseLog": "coord/whitecrown-glacier.md",
   "notes": "The play link and invite codes are not recorded here: this repository is public. Ask the owner. The online game must report this codeCommit in /health.",
   "previousSnapshot": {
     "updatedAt": "2026-12-21T19:53:32.716Z",
@@ -71,6 +71,6 @@
     ]
   },
   "levelCap": 49,
-  "sourceBranch": "codex/crystal-cavern-live",
-  "integrationPending": "https://github.com/Blackwell-cc/MMORPG/pull/13"
+  "sourceBranch": "codex/winterstorm-pass",
+  "integrationPending": null
 }
