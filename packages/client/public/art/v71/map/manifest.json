@@ -414,10 +414,10 @@
       "faces": "none",
       "keys": {},
       "status": "approved",
-      "source": "village-v69/minimap.png · original project map, unmodified extent.",
+      "source": "G9.109 · themed ground texture materials; existing map geography and props",
       "sourceId": "village-01",
       "sourceBytes": 5331500,
-      "bytes": 743948,
+      "bytes": 1134260,
       "quality": 80
     },
     "meadow-01": {
@@ -439,10 +439,10 @@
       "faces": "none",
       "keys": {},
       "status": "approved",
-      "source": "meadow-v64/minimap.png · original project map, unmodified extent.",
+      "source": "G9.109 · themed ground texture materials; existing map geography and props",
       "sourceId": "meadow-01",
       "sourceBytes": 4440653,
-      "bytes": 747760,
+      "bytes": 1083240,
       "quality": 90
     },
     "hollowwood-01": {
@@ -464,9 +464,9 @@
       "faces": "none",
       "keys": {},
       "status": "proposal",
-      "source": "G9.31 · art/final/hollowwood/layout.json",
+      "source": "G9.109 · themed ground texture materials; existing map geography and props",
       "sourceId": "hollowwood-01",
-      "bytes": 808698,
+      "bytes": 1086388,
       "quality": 92
     },
     "forest-stairs-01": {
@@ -488,9 +488,9 @@
       "faces": "none",
       "keys": {},
       "status": "proposal",
-      "source": "G9.49 · art/final/six-fields/forest-stairs-01/layout.json",
+      "source": "G9.109 · themed ground texture materials; existing map geography and props",
       "sourceId": "forest-stairs-01",
-      "bytes": 1040798,
+      "bytes": 1163690,
       "quality": 94
     },
     "watchtower-01": {
@@ -512,9 +512,9 @@
       "faces": "none",
       "keys": {},
       "status": "proposal",
-      "source": "G9.49 · art/final/six-fields/watchtower-01/layout.json",
+      "source": "G9.109 · themed ground texture materials; existing map geography and props",
       "sourceId": "watchtower-01",
-      "bytes": 1077674,
+      "bytes": 1169202,
       "quality": 94
     },
     "caravan-camp-01": {
@@ -536,9 +536,9 @@
       "faces": "none",
       "keys": {},
       "status": "proposal",
-      "source": "G9.49 · art/final/six-fields/caravan-camp-01/layout.json",
+      "source": "G9.109 · themed ground texture materials; existing map geography and props",
       "sourceId": "caravan-camp-01",
-      "bytes": 1078420,
+      "bytes": 1113682,
       "quality": 94
     },
     "windmill-bluff-01": {
@@ -560,9 +560,9 @@
       "faces": "none",
       "keys": {},
       "status": "proposal",
-      "source": "G9.49 · art/final/six-fields/windmill-bluff-01/layout.json",
+      "source": "G9.109 · themed ground texture materials; existing map geography and props",
       "sourceId": "windmill-bluff-01",
-      "bytes": 1080548,
+      "bytes": 1174822,
       "quality": 94
     },
     "amber-root-01": {
@@ -584,9 +584,9 @@
       "faces": "none",
       "keys": {},
       "status": "proposal",
-      "source": "G9.49 · art/final/six-fields/amber-root-01/layout.json",
+      "source": "G9.109 · themed ground texture materials; existing map geography and props",
       "sourceId": "amber-root-01",
-      "bytes": 1075638,
+      "bytes": 1217876,
       "quality": 94
     },
     "crystal-cavern-01": {
@@ -608,9 +608,9 @@
       "faces": "none",
       "keys": {},
       "status": "approved",
-      "source": "G9.49 · art/final/six-fields/crystal-cavern-01/layout.json",
+      "source": "G9.109 · themed ground texture materials; existing map geography and props",
       "sourceId": "crystal-cavern-01",
-      "bytes": 992418,
+      "bytes": 1142356,
       "quality": 94
     },
     "bell-pines-01": {
@@ -632,9 +632,9 @@
       "faces": "none",
       "keys": {},
       "status": "approved",
-      "source": "G9.58 · art/final/bell-pines/layout.json",
+      "source": "G9.109 · themed ground texture materials; existing map geography and props",
       "sourceId": "bell-pines-01",
-      "bytes": 957628,
+      "bytes": 1113586,
       "quality": 94
     },
     "meadow-pines": {
@@ -681,9 +681,9 @@
       "faces": "none",
       "keys": {},
       "status": "approved",
-      "source": "G9.60 · art/final/plum-ridge/layout.json",
+      "source": "G9.109 · themed ground texture materials; existing map geography and props",
       "sourceId": "plum-ridge-01",
-      "bytes": 959184,
+      "bytes": 1119466,
       "quality": 94
     },
     "hollowwood-plum": {
@@ -729,9 +729,9 @@
       "faces": "none",
       "keys": {},
       "status": "approved",
-      "source": "G9.64 · art/final/sun-ruins/layout.json",
+      "source": "G9.109 · themed ground texture materials; existing map geography and props",
       "sourceId": "sun-ruins-01",
-      "bytes": 1031820,
+      "bytes": 1111236,
       "quality": 94
     },
     "wildwood-01": {
@@ -753,9 +753,9 @@
       "faces": "none",
       "keys": {},
       "status": "approved",
-      "source": "G9.66 · art/final/wildwood/layout.json",
+      "source": "G9.109 · themed ground texture materials; existing map geography and props",
       "sourceId": "wildwood-01",
-      "bytes": 973906,
+      "bytes": 1150518,
       "quality": 94
     },
     "pollen-bells-01": {
@@ -777,9 +777,9 @@
       "faces": "none",
       "keys": {},
       "status": "approved",
-      "source": "G9.70 · art/final/pollen-bells/layout.json",
+      "source": "G9.109 · themed ground texture materials; existing map geography and props",
       "sourceId": "pollen-bells-01",
-      "bytes": 1014728,
+      "bytes": 1177016,
       "quality": 94
     },
     "wind-rise-01": {
@@ -801,9 +801,9 @@
       "faces": "none",
       "keys": {},
       "status": "approved",
-      "source": "G9.72 · art/final/wind-rise/layout.json",
+      "source": "G9.109 · themed ground texture materials; existing map geography and props",
       "sourceId": "wind-rise-01",
-      "bytes": 829450,
+      "bytes": 1087680,
       "quality": 94
     },
     "moon-mirror-01": {
@@ -825,9 +825,9 @@
       "faces": "none",
       "keys": {},
       "status": "approved",
-      "source": "G9.77 · art/final/moon-mirror/layout.json",
+      "source": "G9.109 · themed ground texture materials; existing map geography and props",
       "sourceId": "moon-mirror-01",
-      "bytes": 746296,
+      "bytes": 1033506,
       "quality": 94
     },
     "thunder-plateau-01": {
@@ -849,9 +849,9 @@
       "faces": "none",
       "keys": {},
       "status": "approved",
-      "source": "G9.79 · art/final/thunder-plateau/layout.json",
+      "source": "G9.109 · themed ground texture materials; existing map geography and props",
       "sourceId": "thunder-plateau-01",
-      "bytes": 1050740,
+      "bytes": 1147720,
       "quality": 94
     },
     "ironwhorl-quarry-01": {
@@ -873,9 +873,9 @@
       "faces": "none",
       "keys": {},
       "status": "approved",
-      "source": "G9.81 · art/final/ironwhorl-quarry/layout.json",
+      "source": "G9.109 · themed ground texture materials; existing map geography and props",
       "sourceId": "ironwhorl-quarry-01",
-      "bytes": 1159714,
+      "bytes": 1142542,
       "quality": 94
     },
     "spirit-wreck-01": {
@@ -897,9 +897,9 @@
       "faces": "none",
       "keys": {},
       "status": "approved",
-      "source": "G9.83 · art/final/spirit-wreck/layout.json",
+      "source": "G9.109 · themed ground texture materials; existing map geography and props",
       "sourceId": "spirit-wreck-01",
-      "bytes": 1128062,
+      "bytes": 1126270,
       "quality": 94
     },
     "frostglass-basin-01": {
@@ -921,9 +921,9 @@
       "faces": "none",
       "keys": {},
       "status": "approved",
-      "source": "G9.91 · art/final/frostglass-basin-v3/layout.json",
+      "source": "G9.109 · themed ground texture materials; existing map geography and props",
       "sourceId": "frostglass-basin-01",
-      "bytes": 1193354,
+      "bytes": 1285662,
       "quality": 94
     },
     "embercliff-flats-01": {
@@ -945,9 +945,9 @@
       "faces": "none",
       "keys": {},
       "status": "approved",
-      "source": "G9.93 · art/final/embercliff-flats/layout.json",
+      "source": "G9.109 · themed ground texture materials; existing map geography and props",
       "sourceId": "embercliff-flats-01",
-      "bytes": 1063840,
+      "bytes": 1137020,
       "quality": 94
     },
     "shadowveil-pavilion-01": {

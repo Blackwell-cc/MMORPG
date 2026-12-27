@@ -4283,5 +4283,6 @@
     "faces": "none",
     "status": "proposal",
     "source": "Composite of actual v64 terrain, bridge and depth layers without markers."
-  }
+  },
+  "groundPreview": "floor.webp"
 }
