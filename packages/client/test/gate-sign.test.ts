@@ -11,7 +11,7 @@ import { cameraScale } from "../src/logic/camera-zoom.ts";
 
 // แมพที่ยังล็อกเข้ามาอยู่ในรายการด้วยสวิตช์เดียวกับเซิร์ฟเวอร์ ต้องตั้งก่อนโหลดข้อมูลแมพ
 for (const name of ["HOLLOWWOOD", "WEST_FIELDS", "CARAVAN_CAMP", "WINDMILL", "AMBER_BRIDGE", "CRYSTAL_CAVERN", "BELL_PINES", "PLUM_RIDGE", "SUN_RUINS", "WILDWOOD", "POLLEN_BELLS", "WIND_RISE",
-  "MOON_MIRROR", "THUNDER_PLATEAU", "IRONWHORL_QUARRY", "SPIRIT_WRECK", "FROSTGLASS_BASIN", "EMBERCLIFF_FLATS", "SHADOWVEIL_PAVILION"]) process.env[`UPCLASS_${name}`] = "1";
+  "MOON_MIRROR", "THUNDER_PLATEAU", "IRONWHORL_QUARRY", "SPIRIT_WRECK", "FROSTGLASS_BASIN", "EMBERCLIFF_FLATS", "SHADOWVEIL_PAVILION", "WINTERSTORM_PASS", "WHITECROWN_GLACIER"]) process.env[`UPCLASS_${name}`] = "1";
 const { MAP_LAYOUTS } = await import("@upclass/shared/data/maps.ts");
 
 type Point = { x: number; y: number };
@@ -101,7 +101,7 @@ test("กฎเดียวทุกประตู: กลางวง ระ�
     }
     assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.w <= layout.width && box.y + box.h <= layout.height, `${name} ล้นแมพ`);
   }
-  assert.deepEqual(under.sort(), ["embercliff-flats-01/north-trail", "forest-stairs-01/moss-pass", "shadowveil-pavilion-01/north-trail"]);
+  assert.deepEqual(under.sort(), ["embercliff-flats-01/north-trail", "forest-stairs-01/moss-pass", "shadowveil-pavilion-01/north-trail", "winterstorm-pass-01/north-trail"]);
 });
 
 test("ยืนที่วง: ป้ายอยู่ในจอทั้งใบ ไม่อยู่ใต้กรอบ HUD ทุกประตู ทุกขนาดจอ", () => {

@@ -69,3 +69,11 @@ test("default place: UPCLASS_ONLINE_STATE, else the home folder, never AppData",
   assert.match(def, /[\\/]\.upclass[\\/]online-state\.json$/);
   assert.ok(!/appdata/i.test(def));
 });
+
+test("Winterstorm Pass switch can be remembered as a public boolean only",()=>{
+  const {state}=stateFrom({...base,sets:{UPCLASS_WINTERSTORM_PASS:"1"}});
+  assert.equal(state?.sets.UPCLASS_WINTERSTORM_PASS,"1");
+  assert.equal(stateFrom({...base,sets:{UPCLASS_WINTERSTORM_PASS:"0"}}).state?.sets.UPCLASS_WINTERSTORM_PASS,"0");
+  assert.match(stateFrom({...base,sets:{UPCLASS_WINTERSTORM_PASS:"secret-value"}}).problem??"",/รหัสลับ/);
+  assert.match(stateFrom({...base,sets:{UPCLASS_ACCOUNT_PASSWORD:"1"}}).problem??"",/รหัสลับ/);
+});

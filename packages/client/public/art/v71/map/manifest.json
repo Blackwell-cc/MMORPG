@@ -973,6 +973,54 @@
       "sourceId": "shadowveil-pavilion-01",
       "bytes": 1225772,
       "quality": 94
+    },
+    "winterstorm-pass-01": {
+      "file": "winterstorm-pass-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 8400,
+      "worldHeight": 4725,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "approved",
+      "source": "G9.110 · art/final/winterstorm-pass/layout.json",
+      "sourceId": "winterstorm-pass-01",
+      "bytes": 1199686,
+      "quality": 94
+    },
+    "whitecrown-glacier-01": {
+      "file": "whitecrown-glacier-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 12352,
+      "worldHeight": 6948,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "approved",
+      "source": "G9.111 · art/final/whitecrown-glacier/layout.json",
+      "sourceId": "whitecrown-glacier-01",
+      "bytes": 1107972,
+      "quality": 94
     }
   }
 }

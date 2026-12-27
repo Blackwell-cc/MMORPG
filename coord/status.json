@@ -1,4 +1,5 @@
 {
+  "winterstormPassRelease": {"version":"a75161de","date":"2026-12-27T15:32:00+07:00","previous":"6a357853","deployed":true,"onlineVerified":true,"savedPlayers":19,"mapCount":23,"review":16,"stateRemembered":true},
   "classStrideRelease": {"version":"6a357853","date":"2026-12-27T14:43:00+07:00","previous":"5dcb4796","deployed":true,"onlineVerified":true,"savedPlayers":19,"mapCount":22,"review":15},
   "worldGroundRelease": {"version":"443158f8","date":"2026-12-27T14:09:54+07:00","previous":"4b917e8e","deployed":true,"onlineVerified":true,"savedPlayers":19,"maps":22,"tiles":1082,"report":"coord/world-ground-detail.md"},
   "mageWalkRelease": {"version":"4b917e8e","date":"2026-12-27T13:58:00+07:00","previous":"390d6702","deployed":true,"onlineVerified":true,"savedPlayers":19,"maps":22,"review":14},
@@ -180,5 +181,20 @@
     "saveSchema": 14,
     "backedUpPlayers": 19,
     "rollbackCommit": "7bb2f959"
+  },
+  "whitecrownRelease": {
+    "task": "G9.111",
+    "version": "c1dce5f5",
+    "date": "2026-12-27T16:07:14+07:00",
+    "deployed": true,
+    "onlineVerified": true,
+    "playerSessionVerified": false,
+    "prototypePlayable": true,
+    "mainIntegration": "pending PR #18",
+    "mapCount": 24,
+    "saveSchema": 14,
+    "backedUpPlayers": 19,
+    "rollbackCommit": "a75161de",
+    "report": "coord/whitecrown-glacier.md"
   }
 }

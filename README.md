@@ -1,6 +1,6 @@
 # UPCLASS Online
 
-**🎮 ออนไลน์ล่าสุดคือรุ่น 6a357853 (27 ธ.ค. 2026 เวลา 14:43 น.)** ท่าเดินครบสี่อาชีพ · [PR #15](https://github.com/Blackwell-cc/MMORPG/pull/15) · [ดูว่ามีอะไรใหม่และอะไรรอขึ้น](coord/online-version.md)
+**🎮 ออนไลน์ล่าสุดคือรุ่น c1dce5f5 (27 ธ.ค. 2026 เวลา 16:07 น.)** เปิดธารน้ำแข็งมงกุฎขาว รวม 24 แมป · [PR #18](https://github.com/Blackwell-cc/MMORPG/pull/18) · [สถานะ](coord/online-version.md)
 
 **[ภาพที่เจ้าของเลือกและโค้ดที่ใช้ต่อได้](coord/approved-visuals.md)** · ดูตัวเลือกที่ผ่าน ไฟล์ต้นฉบับ และงานต่อก่อนเริ่มทำหน้าจอ
 

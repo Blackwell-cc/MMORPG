@@ -277,7 +277,7 @@ test("compare.mts G18.70: ชุดรอบ camp/farm × ใกล้ปิด/
   assert.deepEqual(mapSwitches(farm!), switchesFor(LIVE_MAPS));
   assert.ok(FARM_MAPS.every((m) => LIVE_MAPS.includes(m)), "ทั้ง 7 แมพอยู่ในเกมออนไลน์");
   assert.deepEqual(mapSwitches(parsePlan("10:C:on:map=windmill-bluff-01")[0]!), switchesFor(LIVE_MAPS));
-  assert.throws(() => mapSwitches(parsePlan("10:C:on:map=bell-pines-01")[0]!), /ไม่มีในเกมออนไลน์/);
+  assert.throws(() => mapSwitches(parsePlan("10:C:on:map=not-open-yet-01")[0]!), /ไม่มีในเกมออนไลน์/);
 
   const ok = {
     bots: 30, minutes: 1, tickAvgMs: 0.8, tickP95Ms: 3, tickMaxMs: 9, threadSharePct: 6, loopP99Ms: 22, loopMaxMs: 40, stallWindows: 0, pingP95Ms: 4,

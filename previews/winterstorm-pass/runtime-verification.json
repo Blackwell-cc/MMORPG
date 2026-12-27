@@ -1,0 +1,11 @@
+{
+  "requests": 87,
+  "boss": true,
+  "lightning": true,
+  "snow": true,
+  "roundtrip": true,
+  "return": [
+    4748,
+    4132
+  ]
+}
