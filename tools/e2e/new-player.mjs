@@ -352,7 +352,8 @@ async function enterGame(page, what) {
 /** ปุ่มนำทางใต้ตัวติดตาม (บทสอน) · คืนข้อความบนปุ่ม */
 async function pressGuide(page) {
   const label = await waitFor("ปุ่มนำทางขึ้น", () => boxOf(page, ".ahud-quest-go"), 10_000);
-  await page.click(label.x, label.y);
+  // เดินตามทางนำอยู่แล้ว (ต่อเนื่องข้ามแมพ) ปุ่มเป็น "หยุดนำทาง": กดซ้ำ = หยุดเดิน
+  if (!label.text.includes("หยุด")) await page.click(label.x, label.y);
   return label.text;
 }
 const dialog = (page) => page.read("__upclass.town.dialog() ?? false");
