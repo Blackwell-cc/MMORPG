@@ -1,3 +1,4 @@
+import { POLLEN_TYPES } from "../../src/data/pollen-monsters.generated.ts";
 import { CRYSTAL_TYPES } from "../../src/data/crystal-monsters.generated.ts";
 import { AMBER_SPECIES } from "../../src/data/amber.generated.ts";
 import { MILL_SPECIES } from "../../src/data/windmill.generated.ts";
@@ -16,8 +17,8 @@ import { ITEM, ITEM_TYPES } from "../../src/data/items.ts";
 import { NPC_BY_ID } from "../../src/data/npcs.ts";
 import { SELL_PRICES, SHOP_BUYS, SHOP_STOCK, buyPriceOf, sellPriceAt } from "../../src/data/shop.ts";
 
-test("อุปกรณ์ 143 ชิ้น: ชนิดไอเทม ซ้อนไม่ได้ · ช่อง · เลเวลต่ำสุดตามลุค · สถานะทดลอง", () => {
-  assert.equal(EQUIPMENT_ITEM_IDS.length, 143); // (G7.105) +ดาบเริ่มต้น +โล่เริ่มต้น
+test("อุปกรณ์ 154 ชิ้น: ชนิดไอเทม ซ้อนไม่ได้ · ช่อง · เลเวลต่ำสุดตามลุค · สถานะทดลอง", () => {
+  assert.equal(EQUIPMENT_ITEM_IDS.length, 154); // (G7.105) +ดาบเริ่มต้น +โล่เริ่มต้น
 
   const slotOf = { sword: "right-hand", shield: "left-hand", outfit: "body", pants: "legs", cap: "head" } as const;
   const levelOf = { traveler: 1, tracker: 5, "azure-wolf": 10, "moon-alpha": 15 } as const;
@@ -66,7 +67,7 @@ test("อุปกรณ์ 143 ชิ้น: ชนิดไอเทม ซ้
   }
   assert.equal(equipmentOf("mat.slime-jelly"), undefined);
   assert.equal(equipmentOf("toString"), undefined);
-  assert.equal(Object.keys(EQUIPMENT).length, 143);
+  assert.equal(Object.keys(EQUIPMENT).length, 154);
 
 });
 
@@ -80,7 +81,7 @@ test("ช่างตีเหล็ก: NPC ร้านในเมือง �
   const live = new Set(Object.values(MEADOW_DROPS).flatMap(rows => rows.map(r => r.itemTypeId)));
   const proposed = Object.values(PROPOSED_GEAR_DROPS).flatMap(rows => rows.map(r => r.itemTypeId));
   for (const id of proposed) assert.equal(live.has(id), false, `${id} ยังเป็นข้อเสนอ ไม่อยู่ในตารางจริง`);
-  const drops = new Set([...live, ...proposed,...[...FOREST_SPECIES,...STAIRS_SPECIES,...TOWER_SPECIES,...CAMP_SPECIES,...MILL_SPECIES,...AMBER_SPECIES,...CRYSTAL_TYPES].flatMap(s=>s.drops.map(d=>d.itemTypeId))]);
+  const drops = new Set([...live, ...proposed,...[...FOREST_SPECIES,...STAIRS_SPECIES,...TOWER_SPECIES,...CAMP_SPECIES,...MILL_SPECIES,...AMBER_SPECIES,...CRYSTAL_TYPES,...POLLEN_TYPES].flatMap(s=>s.drops.map(d=>d.itemTypeId))]);
   for (const id of EQUIPMENT_ITEM_IDS) {
     const training = TRAINING.some(t => t.id === id);
     const starter=id===ITEM.noviceShirt||id===ITEM.novicePants||id===ITEM.starterSword||id===ITEM.starterShield;

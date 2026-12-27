@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ลองชุดผลึกและเกสร · UPCLASS Online</title>
+<style>
+*{box-sizing:border-box}body{background:#091f1c;color:#f8efd9;font:16px/1.55 Tahoma,sans-serif;margin:auto;padding:26px;max-width:1190px}
+small{letter-spacing:2px;color:#efc578;font-weight:bold}h1{font-size:clamp(21px,3vw,34px);margin:8px 0 16px}
+section,nav,header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}
+button,select{font:inherit;cursor:pointer;padding:9px 16px;background:#173931;color:inherit;border:1px solid #476057;border-radius:9px}
+button:hover,select:hover{border-color:#ffda93}button[aria-pressed=true]{background:#f6cc82;color:#271908;border-color:#ffdb9a;font-weight:bold}
+main{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+article{position:relative;text-align:center;background:radial-gradient(ellipse at 50% 42%,#396653,#102c28 78%);padding:12px;border:1px solid #485d4d;border-radius:18px}
+canvas{display:block;width:100%;max-height:53vh;object-fit:contain}strong{font:700 21px Georgia;color:#fcd994}
+section{justify-content:center;gap:5px;margin:8px 0}section button{font-size:14px;padding:5px 10px;flex-grow:1}
+section span{width:4em;text-align:left;font-size:14px;color:#fff0d2}
+footer{margin:16px 0;color:#b7cbbd;font-size:14px}#status{color:#f9d298}
+@media(max-width:955px){main{grid-template-columns:repeat(auto-fit,minmax(285px,1fr))}body{padding:14px}}
+</style>
+<small>UPCLASS ONLINE　 /　 LV.10</small>
+<h1>นักสำรวจผลึก และ ผู้เฝ้าทุ่งเกสร</h1>
+<header><nav id="all"></nav><nav><label>ทรงผม <select id="style"></select></label><button id="flip">หันซ้าย</button></nav></header>
+<main></main>
+<footer>ลองเปลี่ยนทีละช่องใต้ตัวละครได้เลย การลองชุดในหน้านี้ไม่มีผลต่อเซฟออนไลน์　<span id="status"></span></footer>
+<script type="module">
+globalThis.process={env:{}};globalThis.__name=f=>f;
+const {MageArt}=await import('/src/art/world/mage-art.ts'),{ArcherArt}=await import('/src/art/world/archer-art.ts'),{CharacterLook}=await import('/src/art/world/character-look.ts'),{lookBits}=await import('/src/logic/warrior-look.ts'),{outfitReady}=await import('/src/art/world/outfit-layers.ts');
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function img(src){const i=new Image();i.src=src;await i.decode();return i;}
+try{
+ const [idle,rig,wolfShield]=await Promise.all([img('/art/v62/warrior/idle.png'),img('/art/v99g/rig.png'),img('/art/v93-extra/azure-wolf-shield.png')]);
+ const mage=new MageArt(),archer=new ArcherArt();mage.preload();archer.preload();
+
+ const {noviceReady}=await import('/src/art/world/novice-outfit.mjs');
+ const classes=[
+  ['Warrior','cv-explorer-helm','cv-crystal-longsword','cv-geode-shield','pb-sunbell-helm','pb-petal-longsword','pb-sunbell-shield'],
+  ['Mage','cv-prism-witch-hat','cv-prism-staff','cv-crystal-tome','pb-pollen-witch-hat','pb-bloom-staff','pb-bloom-tome'],
+  ['Archer','cv-cave-ranger-hood','cv-crystal-bow','cv-orewing-quiver','pb-pollen-hood','pb-goldwind-bow','pb-goldwind-quiver']
+ ];
+ const el=(tag,parent,label='')=>{const node=document.createElement(tag);parent.append(node);node.textContent=label;return node};
+ const find=id=>document.getElementById(id),style=find('style'),flip=find('flip'),status=find('status');
+ for(const prefix of ['M','F'])for(let i=1;i<=9;i++)style.add(new Option(prefix+'0'+i));
+ const look=new CharacterLook(),records=[],slots=['head','body','legs','right-hand','left-hand'];
+ const labels=['หมวก','เสื้อ','กางเกง','มือหลัก','มือรอง'];
+ let mirrored=false,epoch=0;
+ for(const [role,h,m,o,h2,m2,o2] of classes){
+   const card=el('article',document.querySelector('main'));
+   el('strong',card,role);
+   const c=el('canvas',card);c.width=388;c.height=524;
+   const choices=[[],[h,'cv-explorer-jacket','cv-explorer-trousers',m,o],[h2,'pb-meadow-coat','pb-meadow-trousers',m2,o2]];
+   const selected=[1,1,1,1,1],buttons=[];
+   for(const [i,label] of labels.entries()){
+     const row=el('section',card);el('span',row,label);
+     buttons.push(['ถอด','ผลึก','เกสร'].map((name,k)=>{
+       const b=el('button',row,name);b.setAttribute('aria-label',[role,label,name].join(' '));
+       b.onclick=()=>{selected[i]=k;refresh()};return b;
+     }));
+   }
+   records.push({role,choices,selected,buttons,c});
+ }
+ const presets=['ถอดทั้งหมด','ชุดผลึก','ชุดเกสร'].map((label,k)=>{
+   const b=el('button',find('all'),label);
+   b.onclick=()=>{for(const r of records)r.selected.fill(k);refresh()};return b;
+ });
+ style.onchange=()=>refresh();
+ flip.onclick=()=>{mirrored=!mirrored;flip.textContent=mirrored?'หันขวา':'หันซ้าย';refresh()};
+ async function refresh(){
+   const job=++epoch;document.documentElement.dataset.ready='';status.textContent='กำลังโหลดภาพ…';
+   look.set(style.value+':2:1');
+   presets.forEach((b,k)=>b.setAttribute('aria-pressed',records.every(r=>r.selected.every(s=>s===k))));
+   for(const r of records){
+     r.buttons.forEach((row,i)=>row.forEach((b,k)=>b.setAttribute('aria-pressed',r.selected[i]===k)));
+     r.bits=lookBits(Object.fromEntries(slots.map((s,i)=>[s,r.choices[r.selected[i]][i]])));
+   }
+   for(let n=0;n<300;n++){
+     if(job!==epoch)return;
+     if(look.head && mage.ready() && archer.ready() && records.every(r=>outfitReady(r.bits)&&noviceReady(r.bits))){
+       for(const {c,role,bits} of records){
+         const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.save();
+         if(mirrored){ctx.translate(c.width,0);ctx.scale(-1,1)}
+         if(role==='Archer')archer.drawPortrait(ctx,{idle,rig,wolfShield},bits,look.head);
+         else mage.drawPortrait(ctx,{idle,rig,wolfShield},bits,role==='Mage',look.head);
+         ctx.restore();
+       }
+       status.textContent='';document.documentElement.dataset.ready='yes';return;
+     }
+     await wait(35);
+   }
+   status.textContent='โหลดภาพไม่ครบ ลองเลือกชุดอีกครั้ง';document.documentElement.dataset.error='timeout';
+ }
+ await refresh();
+}catch(e){document.getElementById('status').textContent=String(e);document.documentElement.dataset.error=String(e)}
+</script></html>
