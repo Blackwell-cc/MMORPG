@@ -88,7 +88,13 @@ test("แมพว่าง: ชนิดที่มีอยู่ ค่า�
       const s = map.sites[i]!;
       assert.equal(p.def.respawnMs, FARM_CROWD_RESPAWN_MS, p.id);
       assert.deepEqual(p.home, xy(s), p.id);
-      if (isMeadowKey(s.key)) {
+      if (p.def.typeId.startsWith("hollow.cave-")) {
+        // (G6.103) ถ้ำผลึกมีมอนของตัวเอง: ชื่อ ภาพ และของดรอปใหม่ · เลือด EXP ดาเมจ และจังหวะโจมตีเท่ามอนเดิมของจุดนั้น
+        const old = isMeadowKey(s.key) ? meadowSiteDef(s, FARM_CROWD_RESPAWN_MS) : MONSTER_TYPES[`hollow.${s.key}.${s.level}`]!;
+        const fight = (d: typeof p.def) => ({ hp: d.maxHp, exp: d.exp, element: d.element, body: d.bodyRadius, chase: d.chaseSpeed, aggro: d.aggroRadius, shield: d.shield,
+          moves: d.attackCycle.map((a) => ({ ...a, move: { ...a.move, moveId: "", name: "", telegraphed: false } })) });
+        assert.deepEqual(fight(p.def), fight(old), `${p.id} ค่าสู้ไม่เท่ามอนเดิม`);
+      } else if (isMeadowKey(s.key)) {
         // แถวทุ่งใบอ่อน: ค่าเท่ากับมอนเลเวลนี้ในทุ่ง (HP ดาเมจ EXP ของดรอป)
         assert.deepEqual(p.def, packedDef(meadowSiteDef(s, FARM_CROWD_RESPAWN_MS)), p.id);
       } else {

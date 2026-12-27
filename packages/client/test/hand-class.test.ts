@@ -11,11 +11,11 @@ test("G7.61 outfit 03 and all current hand items obey the class matrix", () => {
       assert.equal(equipStateOf(id, 1, role).kind, "ok");
     }
     const hands = Object.values(EQUIPMENT).filter(e => e.slot.endsWith("-hand"));
-    assert.equal(hands.length, 67); // (G7.105) +ดาบเริ่มต้น +โล่เริ่มต้น
+    assert.equal(hands.length, 73); // (G7.105) +ดาบเริ่มต้น +โล่เริ่มต้น
     for (const def of hands) {
       const allowed = def.hand === "bow" || def.hand === "quiver" ? role === "archer"
         : def.hand === "staff" || def.hand === "spellbook" ? role === "mage"
-        : role === "warrior" || (role === "hunter-trainee" && def.hand === "sword" && def.itemTypeId !== "weapon.training-sword" && !def.itemTypeId.startsWith("hw-") && !def.itemTypeId.startsWith("fs-") && !def.itemTypeId.startsWith("wt-") && !def.itemTypeId.startsWith("cc-") && !def.itemTypeId.startsWith("wb-"));
+        : role === "warrior" || (role === "hunter-trainee" && def.hand === "sword" && def.itemTypeId !== "weapon.training-sword" && !def.itemTypeId.startsWith("hw-") && !def.itemTypeId.startsWith("fs-") && !def.itemTypeId.startsWith("wt-") && !def.itemTypeId.startsWith("cc-") && !def.itemTypeId.startsWith("wb-") && !def.itemTypeId.startsWith("cv-"));
       assert.equal(equipStateOf(def.itemTypeId, 99, role).kind, allowed ? "ok" : "restricted");
       assert.equal(activeEquipment(def.slot, def.itemTypeId, role), allowed);
     }

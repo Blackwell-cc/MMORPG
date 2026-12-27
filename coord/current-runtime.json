@@ -1,13 +1,13 @@
 {
-  "updatedAt": "2026-12-26T20:05:00.000Z",
+  "updatedAt": "2026-12-27T06:30:00.000Z",
   "canonicalBranch": "main",
-  "codeCommit": "33a7502c",
-  "releasedAt": "2026-12-27T03:05:00+07:00",
-  "rollbackCommit": "210f873b",
+  "codeCommit": "390d6702",
+  "releasedAt": "2026-12-27T13:30:00+07:00",
+  "rollbackCommit": "7bb2f959",
   "saveSchema": 14,
   "mapCount": 22,
   "details": "coord/online-version.md",
-  "releaseLog": "coord/claude-response.md",
+  "releaseLog": "coord/online-version.md",
   "notes": "The play link and invite codes are not recorded here: this repository is public. Ask the owner. The online game must report this codeCommit in /health.",
   "previousSnapshot": {
     "updatedAt": "2026-12-21T19:53:32.716Z",
@@ -70,5 +70,7 @@
       "G18.52–54 Node asset imports, quest-board asset provenance and legacy monster/drop tests"
     ]
   },
-  "levelCap": 49
+  "levelCap": 49,
+  "sourceBranch": "codex/crystal-cavern-live",
+  "integrationPending": "https://github.com/Blackwell-cc/MMORPG/pull/13"
 }

@@ -4,8 +4,10 @@ import {millIcons} from "./mill-icons.ts";
 import {campIcons} from "./camp-icons.ts";
 import {towerIcons} from "./tower-icons.ts";
 import {stairsIcons} from "./stairs-icons.ts";
+import {CRYSTAL_ITEMS} from "@upclass/shared/data/crystal-gear.generated.ts";
 export const forestIcons: Readonly<Record<string,string>> = {
   ...stairsIcons,...towerIcons,...campIcons,...millIcons,...amberIcons,
+  ...Object.fromEntries(CRYSTAL_ITEMS.map(i=>[i.id,`${import.meta.env?.BASE_URL ?? "/"}art/crystal-cavern/items/${i.id}.png`])),
   "hw-thorn-chestnut-material": new URL("../../../../../data/Monster/loot/hollowwood-01/review-v2/../art/icons/materials-01.png", import.meta.url).href,
   "hw-starbloom": new URL("../../../../../data/Monster/loot/hollowwood-01/review-v2/../art/icons/gear-11.png", import.meta.url).href,
   "hw-thorn-chestnut-trade": new URL("../../../../../data/Monster/loot/hollowwood-01/review-v2/../art/icons/materials-07.png", import.meta.url).href,
