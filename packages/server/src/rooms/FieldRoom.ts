@@ -95,7 +95,7 @@ import { seatHpRegen, seatMpRegen } from "../growth/combat-stats.ts";
 // (ลูกทีม ก 14 ธ.ค. ขั้น 2) มานาและ Job EXP จากการล่า · ตัวเลขอยู่ใน data/growth.ts
 import { bonusMove, bonusTier, guardSpeed, WARRIOR_BONUS_RULES as B } from "@upclass/shared/data/warrior-bonuses.ts";
 import { GROWTH, SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
-import { applyJobExpGain, jobExpFromBaseExp, skillRankOf, skillRanksOf, type JobLevelResult } from "@upclass/shared/rules/growth.ts";
+import { applyJobExpGain, jobExpFromBaseExp, jobMaxLevelOf, skillRankOf, skillRanksOf, type JobLevelResult } from "@upclass/shared/rules/growth.ts";
 import { canPayMp, huntRefund, mpAfterRespawn, regenMp, REJECT_NO_MP, skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
 import type { EquipDecision } from "../items/equipment-service.ts";
@@ -2328,7 +2328,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   /**
    * EXP และ Job EXP ของรางวัลเดียวกัน บันทึกในรายการเดียว (rewardId เดิมไม่บวกซ้ำ ค่าไม่ถอยหลัง)
-   * Job Lv ตันที่ GROWTH.job.maxLevel (applyJobExpGain) · Job ขึ้นได้แต้มสกิลเอง (คิดจาก Job Lv ใน S2C.growth)
+   * Job Lv ตันที่ jobMaxLevelOf (G4.34 อาชีพ 49 · ก่อนเปลี่ยนอาชีพ 10) · ตัวละคร Lv สูงสุดแล้วยังได้ Job EXP ต่อ · Job ขึ้นได้แต้มสกิลเอง (คิดจาก Job Lv ใน S2C.growth)
    */
   private grantKillExp(rt: PlayerRuntime, monsterId: string, rewardId: string, gained: number, jobGained: number, expPct = 100) {
     const p = rt.state;
@@ -2343,8 +2343,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       rt.growth.markDirty();
     }
     let job: JobLevelResult | undefined;
-    // Job เต็มแล้ว (ฮันเตอร์ฝึกหัด Job 10): ไม่ได้ Job EXP อีก รางวัลจึงไม่บอกและไม่บันทึกส่วน Job
-    if (jobGained > 0 && rt.growth.jobLevel < GROWTH.job.maxLevel) {
+    // Job เต็มแล้ว (ก่อนเปลี่ยนอาชีพ Job 10 · Warrior Mage Archer Job 49): ไม่ได้ Job EXP อีก รางวัลจึงไม่บอกและไม่บันทึกส่วน Job
+    if (jobGained > 0 && rt.growth.jobLevel < jobMaxLevelOf(rt.growth.jobId)) {
       job = applyJobExpGain(rt.growth.jobLevel, rt.growth.jobExp, jobGained, rt.growth.jobId);
       // ตั้ง Job Lv ในสถานะห้องด้วย (ทุกคนเห็น) และส่ง S2C.growth ท้ายรอบ
       rt.growth.applyJob(job, p);

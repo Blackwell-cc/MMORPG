@@ -138,9 +138,10 @@ export class GrowthSeat {
   }
   get mageBonusPoints(): number {
     if(!this.mageSkills) return 0;
-    if(!this.mageSkillTesting) return skillPointsEarned(this.jobLevel);
+    // (G4.34) สองเท่าถึง Job 10 เท่านั้น (แต้มที่มีอยู่ไม่ลด) หลังจากนั้น Job ละ 1 แต้มเท่าอาชีพอื่น
+    if(!this.mageSkillTesting) return skillPointsEarned(Math.min(this.jobLevel, GROWTH.skillPoints.mageExtraUntilJob), this.jobId);
     const maxSpend=[...MAGE_SKILL_BOOK.values()].reduce((sum,skill)=>sum+skill.maxRank-skill.startRank,0);
-    return Math.max(0,maxSpend-skillPointsEarned(this.jobLevel)-this.classPoints);
+    return Math.max(0,maxSpend-skillPointsEarned(this.jobLevel, this.jobId)-this.classPoints);
   }
   /** (G5.92) แต้มตั้งต้นของผังอาชีพ (9 · G5.108) · ผัง Novice 0 · คิดทุกครั้งจากผังปัจจุบัน ไม่บันทึก */
   get classPoints(): number { return classStartPoints(this.noviceTree); }
@@ -237,12 +238,12 @@ export class GrowthSeat {
       result.stats.dex += sight;
       if (this.noviceProfile) result.sightDex = sight;
       result.skillRanks = skillRanksOf(this.record.skillsLearned, ARCHER_SKILL_BOOK.values());
-      result.skillPoints = skillPointsLeft(this.jobLevel, archerLearned(this.record.skillsLearned), this.classPoints);
+      result.skillPoints = skillPointsLeft(this.jobLevel, archerLearned(this.record.skillsLearned), this.classPoints, this.jobId);
     }
     else if (this.mageSkills) {
       const learned=mageLearned(this.record.skillsLearned);
       result.skillRanks = skillRanksOf(learned, MAGE_SKILL_BOOK.values());
-      result.skillPoints=skillPointsLeft(this.jobLevel,learned,this.classPoints+this.mageBonusPoints);
+      result.skillPoints=skillPointsLeft(this.jobLevel,learned,this.classPoints+this.mageBonusPoints,this.jobId);
     }
     if (this.mageSkillTesting) {
       result.mageSkillReset=true;
@@ -411,7 +412,7 @@ async function decideGrowth(
       return decideLearn(jobLevel,noviceLearned(cur.skillsLearned),ranks,NOVICE_SKILL_BOOK);
     }
     return decideLearn(jobLevel,seat.archerTrial ? archerLearned(cur.skillsLearned) : seat.mageSkills ? mageLearned(cur.skillsLearned) : cur.skillsLearned,raw["ranks"],
-      seat.archerTrial ? ARCHER_SKILL_BOOK : seat.mageSkills ? MAGE_SKILL_BOOK : undefined,seat.classPoints+seat.mageBonusPoints);
+      seat.archerTrial ? ARCHER_SKILL_BOOK : seat.mageSkills ? MAGE_SKILL_BOOK : undefined,seat.classPoints+seat.mageBonusPoints,seat.jobId);
   }});
   seat.record = out.record;
   if (out.repeated) return { type: S2C.learnSkillsResult, ok: true, payload: { requestId, ok: true, ranks: out.applied, spent: out.spent, repeated: true } };

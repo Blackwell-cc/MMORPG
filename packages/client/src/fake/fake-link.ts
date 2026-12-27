@@ -47,6 +47,7 @@ import {
   freshGrowth,
   growthSnapshot,
   jobExpFromBaseExp,
+  jobMaxLevelOf,
   playerMaxMp,
   skillRanksOf,
 } from "@upclass/shared/rules/growth.ts";
@@ -960,7 +961,7 @@ class FakeServer {
     // (ลูกทีม ข 14 ธ.ค.) Job EXP จำลองตามอัตราในตาราง · เลเวลขึ้นได้แต้มสเตตัส · Job ขึ้นได้แต้มสกิล
     // (ลูกทีม ก 14 ธ.ค.) เหมือนห้องจริง: รางวัลบอก Job EXP ด้วย · Job เต็มแล้วไม่ได้เพิ่มและไม่บอก
     const jobGained = jobExpFromBaseExp(gained);
-    if (jobGained > 0 && this.jobLevel < GROWTH.job.maxLevel) {
+    if (jobGained > 0 && this.jobLevel < jobMaxLevelOf(GROWTH.job.startJobId)) {
       const job = applyJobExpGain(this.jobLevel, this.jobExp, jobGained, GROWTH.job.startJobId);
       this.jobLevel = job.jobLevel;
       this.jobExp = job.jobExp;
