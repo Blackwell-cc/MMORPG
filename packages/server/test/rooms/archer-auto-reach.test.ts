@@ -54,6 +54,10 @@ async function archer(slimes: P[], ranks: Record<string, number>, still = true) 
   const wing = async () => {
     await sendAndWait(room, p, C2S.attack, { kind: "skill", skillId: WING.id, requestId: newRequestId(), aimX: 0, aimY: 0 });
     assert.ok(me.wingUntil > room["now"], "ปีกหนุนศรทำงาน");
+    // ค่าบัฟที่เครื่องผู้เล่นได้รับจริง (AUTO อ่านจากตรงนี้) ต้องให้ระยะเท่าห้อง · รันซ้ำด้วย UPCLASS_OWNER_FIELDS=1 ได้
+    const mine = () => p.state.players.get(p.sessionId);
+    await until(() => mine()?.wingUntil === me.wingUntil && mine()?.wingRank === me.wingRank, "บัฟถึงเครื่องผู้เล่น");
+    assert.equal(archerRange(mine(), room["now"]), archerRange(me, room["now"]));
   };
   return { room, p, me, wing };
 }
