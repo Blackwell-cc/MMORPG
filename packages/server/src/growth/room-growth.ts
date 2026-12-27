@@ -140,7 +140,8 @@ export class GrowthSeat {
    * worn มาจาก activeGearTotals ตัวเดียวกับหน้าตัวละคร · ถอดของ = worn ว่าง = ค่าเดิมทุกตัว
    */
   noviceGear(): NoviceGear {
-    return { ...this.gearBonus, mp: this.worn.mp, mdef: this.worn.mdef, stats: { ...this.worn.stats } };
+    // (G4.37) bonus: โอกาสคริติคอลจากออปชั่นและโบนัสเซต · ดาเมจ ลดโล่ และ guard ห้องคิดเองตอนตีและโดนตี
+    return { ...this.gearBonus, mp: this.worn.mp, mdef: this.worn.mdef, stats: { ...this.worn.stats }, ...(this.worn.bonus && { bonus: this.worn.bonus }) };
   }
   /** งานลงแต้มต่อ "ชนิด:requestId" */
   readonly jobs = new Map<string, Promise<Decided>>();

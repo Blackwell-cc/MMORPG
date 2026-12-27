@@ -13,6 +13,7 @@ import { ARCHER_BASIC, ARCHER_SEED, ARCHER_VOLLEY, SEED, VOLLEY } from "@upclass
 import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
 import { trialMageAttack, trialMageCooldownId } from "@upclass/shared/data/mage-541.ts";
 import { monsterArmorFactor } from "@upclass/shared/rules/novice.ts";
+import { emptyGearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { higherMonsterDamagePct } from "@upclass/shared/data/group-combat.ts";
 import { SKILL_STUN_FALLBACK_MS } from "@upclass/shared/data/warrior.ts";
 import { createServer } from "../../src/app.ts";
@@ -45,9 +46,9 @@ type Job = "novice" | "warrior" | "archer" | "mage";
 const FAST: Partial<StatBlock> = { agi: 67 }; // 100 + min(40, 67 × 0.6) = 140%
 const near = (a: number, b: number, label: string) => assert.ok(Math.abs(a - b) < 1e-6, `${label}: ${a} ≠ ${b}`);
 
-async function hero(job: Job, opts: { added?: Partial<StatBlock>; random?: () => number; legacy?: boolean; stun?: boolean; skills?: Record<string, number> } = {}) {
+async function hero(job: Job, opts: { added?: Partial<StatBlock>; random?: () => number; legacy?: boolean; stun?: boolean; shield?: boolean; skills?: Record<string, number> } = {}) {
   if (opts.legacy) setNoviceMode(false);
-  const { room } = await makeRoom(server, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1000, y: 800 }, ...(opts.random ? { random: opts.random } : {}) });
+  const { room } = await makeRoom(server, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1000, y: 800 }, ...(opts.random ? { random: opts.random } : {}), ...(opts.shield ? { monsterBreak: true } : {}) });
   const p = await join(server, room, `g428-${job}-${newRequestId()}`, "ตีไว");
   await until(() => p.growths.length > 0, "growth แรก");
   const rt = () => room["runtimes"].get(p.sessionId)!;
@@ -351,4 +352,41 @@ test("G6.87 a goblin still reaches a sword fighter who swings 40% faster", async
   }
   assert.ok(attacks[0]! >= 5, `base speed: ${attacks[0]} attacks`);
   assert.ok(attacks[1]! >= attacks[0]! * 0.7, `+40% speed: ${attacks[1]} attacks against ${attacks[0]} at base speed`);
+});
+
+// (G4.37 แชมป์ 27 ธ.ค. 2026) ออปชั่นบนอุปกรณ์และโบนัสเซตมีผลกับตัวละครออนไลน์: ออนไลน์ปิดสวิตช์ผลอุปกรณ์ (UPCLASS_COMBAT_STATS=0)
+// เดิมดาเมจและลดโล่มอนถูกข้าม และคริติคอลจากอุปกรณ์ไม่เข้าสูตร Novice ทั้งที่ข้อความบนไอเทมบอกว่าได้
+for (const job of ["warrior", "archer", "mage"] as const) {
+  test(`G4.37 ${job}: damage and crit options on worn gear work with the gear switch off, like the live server`, async () => {
+    const { room, p, rt, combat } = await hero(job, { random: () => 0.5 });
+    const total = async () => {
+      const moves = await chain(room, p, 6, () => ({ kind: "basic", targetId: "slime-1" }));
+      return p.hits.filter((h) => h.targetKind === "monster" && moves.some((a) => a.actionId === h.actionId)).reduce((n, h) => n + h.damage, 0);
+    };
+    const plain = await total(), before = combat().critPct;
+    rt().growth.setGear({ ...emptyGearTotals(), bonus: { damage: 500, crit: 400 } });
+    assert.equal(combat().critPct, before + 4, "4% crit from gear");
+    const strong = await total();
+    assert.ok(Math.abs(strong - plain * 1.05) <= 1, `damage +5%: ${plain} → ${strong}`);
+    rt().growth.setGear(emptyGearTotals());
+    assert.equal(combat().critPct, before, "taking the gear off takes the crit off");
+    assert.ok(Math.abs((await total()) - plain) <= 1, "and the damage");
+  });
+}
+
+test("G4.37 the shield option takes more shield off a monster, never more HP", async () => {
+  const { room, p, rt, m } = await hero("warrior", { random: () => 0.5, shield: true });
+  const spent = async () => {
+    m.state.shield = m.state.shieldMax = 1_000_000;
+    const hp = m.state.hp;
+    await chain(room, p, 6, () => ({ kind: "basic", targetId: "slime-1" }));
+    return { shield: 1_000_000 - m.state.shield, hp: hp - m.state.hp };
+  };
+  const plain = await spent();
+  assert.ok(plain.shield > 0, "the test monster has a shield");
+  rt().growth.setGear({ ...emptyGearTotals(), bonus: { break: 650 } });
+  const strong = await spent();
+  assert.ok(strong.shield > plain.shield, `shield ${plain.shield} → ${strong.shield}`);
+  assert.ok(strong.shield <= Math.ceil(plain.shield * 1.065) + 6, "no more than the option says (rounding aside)");
+  assert.equal(strong.hp, plain.hp);
 });
