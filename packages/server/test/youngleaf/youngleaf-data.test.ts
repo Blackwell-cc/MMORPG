@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ITEM, ITEM_TYPES, MEADOW_LOOT_ITEM_IDS } from "@upclass/shared/data/items.ts";
 import { getMove, MOVES } from "@upclass/shared/data/moves.ts";
-import { SELL_PRICES, sellPriceAt } from "@upclass/shared/data/shop.ts";
+import { SELL_PRICES, lootPrice, sellPriceAt } from "@upclass/shared/data/shop.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES, SLIME_LEAF, type MonsterTypeDef } from "@upclass/shared/data/slime.ts";
 import {
   MEADOW_BASE_DROPS, MEADOW_DROPS,
@@ -51,8 +51,10 @@ test("ตารางต้นทางก่อนปรับเรท G7.68 �
       if (d.itemTypeId) assert.equal(o.itemTypeId, d.itemTypeId, `${key} แถว ${i}`);
       assert.equal(ITEM_TYPES[o.itemTypeId]?.name, o.itemTypeId === "weapon.tracker-sword" ? "ดาบยาวพรานป่า" : d.name, `${key} แถว ${i} ชื่อ`);
       assert.deepEqual([o.chance, o.min, o.max, o.pool], [d.chance, d.min, d.max, d.pool], `${key} แถว ${i}`);
-      assert.equal(SELL_PRICES[o.itemTypeId], d.sellPrice, `${key} ${d.name} ราคา`);
-      assert.equal(sellPriceAt("town-buyer", o.itemTypeId), d.sellPrice, `ร้านรับซื้อรับ ${d.name}`);
+      // (G6.109) ของทั่วไปรับซื้อแพงขึ้นเพราะตกน้อยลง · ส่วนผสมยาของพริมคงราคาของ Codex
+      const price = lootPrice(o.itemTypeId, d.pool, d.sellPrice);
+      assert.equal(SELL_PRICES[o.itemTypeId], price, `${key} ${d.name} ราคา`);
+      assert.equal(sellPriceAt("town-buyer", o.itemTypeId), price, `ร้านรับซื้อรับ ${d.name}`);
       assert.ok(d.max <= ITEM_TYPES[o.itemTypeId]!.maxStack);
     });
     // แหวนอำพันแถวเดียวต่อชนิด 0.05% (สุ่มครั้งเดียวต่อการตาย ห้ามสุ่มรอบแมพเพิ่ม)

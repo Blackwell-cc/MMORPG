@@ -336,8 +336,8 @@ test("G7.83 actual slime kill resolves a grade after the winning item, then pick
   await (sdk as any).waitForInitialState();
   const slime = room.monster("slime-1")!;
   slime.state.hp = 1;
-  // Force a drop only in this test. First call resolves the noncritical hit.
-  const draws = [.5,...MEADOW_DROPS["leaf-slime"]!.map(row => row.itemTypeId===ITEM.leafStaff ? 0 : .99999)];
+  // Force a drop only in this test. First call resolves the noncritical hit; the last one passes the G6.109 gear rate.
+  const draws = [.5,...MEADOW_DROPS["leaf-slime"]!.map(row => row.itemTypeId===ITEM.leafStaff ? 0 : .99999),0];
   room.rng = () => draws.shift() ?? .99;
   await sendAndWait(room,p,C2S.attack,{requestId:"slime-hit",kind:"basic",aimX:1050,aimY:800,targetId:"slime-1"});
   room.advance(800);

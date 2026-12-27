@@ -19,12 +19,12 @@ import { STAIRS_GEAR } from "@upclass/shared/data/stairs.generated.ts";
 import { FOREST_ITEMS, FOREST_GEAR } from "@upclass/shared/data/forest-loot.generated.ts";
 import { FOREST_SITES, FOREST_TYPES } from "@upclass/shared/data/forest-monsters.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
-import { SELL_PRICES } from "@upclass/shared/data/shop.ts";
+import { SELL_PRICES, lootPrice } from "@upclass/shared/data/shop.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
 import { PACK_RETURN } from "../../src/rooms/pack-return.ts";
 import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { rollForestQuality } from "@upclass/shared/data/meadow-quality.ts";
-import { rollDrops } from "@upclass/shared/rules/combat.ts";
+import { pickDrop } from "@upclass/shared/rules/combat.ts";
 import { compileCollision, isBlocked } from "@upclass/shared/rules/collision.ts";
 import { createDurableServices } from "../../src/persistence/index.ts";
 import { planYoungleaf } from "../../src/rooms/spawns.ts";
@@ -43,9 +43,9 @@ test("Hollowwood 36 homes, 18 profiles, approved one-winner probabilities and 58
  for(const p of plans)assert.ok(!isBlocked(world,p.home.x,p.home.y,p.def.bodyRadius));
  for(const def of FOREST_TYPES){
    const table=def.drops;
-   assert.equal(rollDrops(table,()=>0)[0]?.itemTypeId,"hw-moss-crown");
-   assert.equal(rollDrops(table,()=>.00055)[0]?.itemTypeId,"hw-gate-lantern");
-   assert.deepEqual(rollDrops(table,()=>.999),[]);
+   assert.equal(pickDrop(table,()=>0)?.itemTypeId,"hw-moss-crown");
+   assert.equal(pickDrop(table,()=>.00055)?.itemTypeId,"hw-gate-lantern");
+   assert.equal(pickDrop(table,()=>.999),undefined);
    let free=1-.0006;
    for(const d of table.filter(r=>r.pool!=="mapRare").sort((a,b)=>a.chance-b.chance)){
      assert.ok(Math.abs(d.winnerChance!-d.chance*free)<1e-10);
@@ -55,7 +55,7 @@ test("Hollowwood 36 homes, 18 profiles, approved one-winner probabilities and 58
  assert.equal(new Set(FOREST_TYPES.flatMap(i=>i.drops.map(d=>d.itemTypeId))).size,58);
  for(const i of FOREST_ITEMS){
     assert.equal(ITEM_TYPES[i.id]?.name,i.name);
-    assert.equal(SELL_PRICES[i.id],i.sell);
+    assert.equal(SELL_PRICES[i.id],lootPrice(i.id,i.pool,i.sell)); // (G6.109) ของทั่วไปรับซื้อแพงขึ้น
  }
  // (G4.27) Lv 10 → 15 = 2,800 + 3,600 + 4,400 + 5,200 + 6,200 (เดิม 4,750)
  if(HOLLOWWOOD_OPEN){assert.equal(applyExpGain(10,0,15399).level,14);assert.equal(applyExpGain(10,0,15400).level,15);}
@@ -161,7 +161,7 @@ test("G7.92 every Lv15 set, role, slot, and independent drop maps to real combat
         assert.equal(activeGearTotals([item],role).bonus,undefined);
         const table=FOREST_TYPES.find(m=>m.drops.some(x=>x.itemTypeId===item.itemTypeId))!.drops;
         const rolls=[.9,...table.filter(i=>i.pool!=="mapRare").map(i=>i.itemTypeId===item.itemTypeId?0:.9999)];
-        assert.equal(rollDrops(table,()=>rolls.shift()!)[0]?.itemTypeId,item.itemTypeId);
+        assert.equal(pickDrop(table,()=>rolls.shift()!)?.itemTypeId,item.itemTypeId);
         seen.add(item.itemTypeId);
       }
     }

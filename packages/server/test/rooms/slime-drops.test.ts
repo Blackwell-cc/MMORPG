@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { MONSTER_TYPES, SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import { MEADOW_DROPS } from "@upclass/shared/data/youngleaf.ts";
-import { rollDrops } from "@upclass/shared/rules/combat.ts";
+import { dropOdds, rollDrops } from "@upclass/shared/rules/combat.ts";
+import { DROP_RATE } from "@upclass/shared/data/drop-rate.ts";
 import { createRng } from "@upclass/shared/rules/random.ts";
 
 test("สไลม์ไม่ดรอปเหรียญ: ตารางไม่มีแถวเหรียญ สุ่ม 20,000 ตัวไม่มีเหรียญเลย · (G6.46) ตัวละไม่เกิน 1 ชิ้น · ชนิดเหรียญยังอยู่ให้ร้านจ่าย", () => {
@@ -29,13 +30,15 @@ test("สไลม์ไม่ดรอปเหรียญ: ตารางไ
   }
   assert.equal(coins, 0);
   // (G6.46) เยลลี่เป็นแถวที่ง่ายสุด ได้เมื่อแถวอื่นไม่ได้เลย: โอกาสแถวแรก × ผลคูณ (1 − โอกาสแถวอื่น) ≈ 51%
-  const expected = SLIME_LEAF.drops.slice(1).reduce((p, r) => p * (1 - r.chance), SLIME_LEAF.drops[0]!.chance);
-  assert.ok(Math.abs(expected - SLIME_LEAF.drops[0]!.winnerChance!) < 1e-12);
+  const winner = SLIME_LEAF.drops.slice(1).reduce((p, r) => p * (1 - r.chance), SLIME_LEAF.drops[0]!.chance);
+  assert.ok(Math.abs(winner - SLIME_LEAF.drops[0]!.winnerChance!) < 1e-12);
+  // (G6.109) วัตถุดิบเหลือตาม DROP_RATE
+  const expected = winner * DROP_RATE.material!;
   assert.ok(Math.abs(jelly / N - expected) < 0.02, `เยลลี่ตก ${((jelly / N) * 100).toFixed(1)}% (คาด ${(expected * 100).toFixed(1)}%)`);
   assert.equal(ITEM_TYPES[ITEM.coin]?.maxStack, 999_999, "ชนิดเหรียญยังอยู่ในตารางของ");
 });
 
-test("(G6.46) มอนทุกชนิด: ตัวละไม่เกิน 1 ชิ้น จำนวน 1 · ของที่หายากที่สุดตกในอัตราเดิมพอดี · ของง่ายและจำนวนลดลง", () => {
+test("(G6.46) มอนทุกชนิด: ตัวละไม่เกิน 1 ชิ้น จำนวน 1 · ของที่หายากที่สุดตกในอัตราเดิมพอดี (G6.109: ตามโอกาสจริงของ dropOdds) · ของง่ายและจำนวนลดลง", () => {
   for (const def of Object.values(MONSTER_TYPES)) {
     const table = def.drops;
     const rarest = [...table].sort((x, y) => x.chance - y.chance)[0]!;
@@ -55,15 +58,15 @@ test("(G6.46) มอนทุกชนิด: ตัวละไม่เกิ�
         if (d.itemTypeId === common.itemTypeId) easy++;
       }
     }
-    // (G6.103) Crystal Cavern marks its tables with selection: "exclusive" instead of a prefix.
-    // (G18.54) Same exclusive-draw prefixes as rollDrops (shared/rules/combat.ts): wb- Windmill Bluff (G6.68) and ag- Amber Root (G6.74) were missing.
-    const exclusive = table[0]?.selection === "exclusive" || ["fs-", "wt-", "cc-", "wb-", "ag-"].some((prefix) => table[0]?.itemTypeId.startsWith(prefix));
-    const none = exclusive ? table.reduce((p,r)=>p-r.chance,1) : table.reduce((p, r) => p * (1 - r.chance), 1);
+    // (G6.109) The expected numbers come from dropOdds (same rule as the screens), which drop-rate.test.ts checks against Codex's own final odds.
+    const odds = dropOdds(table);
+    const none = 1 - [...odds.values()].reduce((n, p) => n + p, 0);
+    assert.ok(none > 0.55 && none < 0.63, `${def.typeId} ไม่ต้องตกทุกตัว: ว่าง ${(none * 100).toFixed(1)}%`);
     assert.ok(Math.abs(empty / N - none) < 0.01, `${def.typeId} ไม่ดรอป ${((empty / N) * 100).toFixed(1)}% (คาด ${(none * 100).toFixed(1)}%)`);
     // ของหายากสุด: ±3 ส่วนเบี่ยงเบนมาตรฐานของการสุ่ม
-    const sd = Math.sqrt(N * rarest.chance * (1 - rarest.chance));
-    assert.ok(Math.abs(rare - N * rarest.chance) <= 3 * sd + 1, `${def.typeId} ${rarest.itemTypeId} ${rare}/${N} (โอกาส ${rarest.chance})`);
-    if(exclusive) assert.ok(Math.abs(easy/N-common.chance)<0.01,def.typeId);
-    else assert.ok(easy / N < common.chance - 0.15, `${def.typeId} ${common.itemTypeId} ลดลงจาก ${common.chance} เหลือ ${(easy / N).toFixed(3)}`);
+    const pRare = odds.get(rarest.itemTypeId)!;
+    const sd = Math.sqrt(N * pRare * (1 - pRare));
+    assert.ok(Math.abs(rare - N * pRare) <= 3 * sd + 1, `${def.typeId} ${rarest.itemTypeId} ${rare}/${N} (โอกาส ${pRare})`);
+    assert.ok(Math.abs(easy / N - odds.get(common.itemTypeId)!) < 0.01, `${def.typeId} ${common.itemTypeId} ${(easy / N).toFixed(3)}`);
   }
 });

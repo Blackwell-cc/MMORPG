@@ -10,7 +10,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { ItemStack } from "@upclass/shared";
 import { EQUIPMENT_ITEM_IDS } from "@upclass/shared/data/equipment.ts";
 import { ITEM, ITEM_TYPES, MEADOW_LOOT_ITEM_IDS } from "@upclass/shared/data/items.ts";
-import { SELL_PRICES, sellPriceOf } from "@upclass/shared/data/shop.ts";
+import { SELL_PRICES, lootPrice, sellPriceOf } from "@upclass/shared/data/shop.ts";
 import type { DurableServices } from "../../src/persistence/index.ts";
 import { migrate, SCHEMA_VERSION } from "../../src/persistence/schema.ts";
 import { WALLET_STACK_ID } from "../../src/persistence/sqlite-backend.ts";
@@ -47,8 +47,9 @@ test("ราคาที่เสนอ: เยลลี่ชิ้นละ 2 
   assert.deepEqual(
     // (G7.21 แชมป์ 15 ธ.ค. แก้ตั้งใจ) ของดรอปทุ่งใบอ่อน 26 ชิ้นตรวจราคาเทียบ JSON ของ Codex ใน test/youngleaf/youngleaf-data.test.ts
     Object.fromEntries(Object.entries(SELL_PRICES).filter(([id]) => !EQUIPMENT_ITEM_IDS.includes(id) && !MEADOW_LOOT_ITEM_IDS.includes(id))),
+    // (G6.109) ของทั่วไปของแมพนอกทุ่งรับซื้อแพงขึ้นตาม lootPrice
     // (รวมราคาของป่า G6.39) (ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP ขายคืน 2/9/21 ยา HP 4/9/21 (G4.26 ครึ่งราคาซื้อปัดลง)
-    { ...Object.fromEntries(FOREST_ITEMS.filter(i => !EQUIPMENT_ITEM_IDS.includes(i.id)).map(i => [i.id, i.sell])), [JELLY]: 2, [ITEM.hpPotionS]: 4, [ITEM.hpPotionM]: 9, [ITEM.hpPotionL]: 21, [ITEM.mpPotionS]: 2, [ITEM.mpPotionM]: 9, [ITEM.mpPotionL]: 21, [ITEM.dawnDrop]: 50, [ITEM.skillResetTicket]: 750 }, // (G7.117) หยาดรุ่งอรุณ (G7.125) ตั๋วคืนวิชา ครึ่งราคาซื้อ
+    { ...Object.fromEntries(FOREST_ITEMS.filter(i => !EQUIPMENT_ITEM_IDS.includes(i.id)).map(i => [i.id, lootPrice(i.id, i.pool, i.sell)])), [JELLY]: 2, [ITEM.hpPotionS]: 4, [ITEM.hpPotionM]: 9, [ITEM.hpPotionL]: 21, [ITEM.mpPotionS]: 2, [ITEM.mpPotionM]: 9, [ITEM.mpPotionL]: 21, [ITEM.dawnDrop]: 50, [ITEM.skillResetTicket]: 750 }, // (G7.117) หยาดรุ่งอรุณ (G7.125) ตั๋วคืนวิชา ครึ่งราคาซื้อ
   );
   assert.equal(Object.keys(SELL_PRICES).length, 9 + new Set([...EQUIPMENT_ITEM_IDS.filter(id=>id!==ITEM.noviceShirt&&id!==ITEM.novicePants&&id!==ITEM.starterSword&&id!==ITEM.starterShield), ...MEADOW_LOOT_ITEM_IDS, ...FOREST_ITEMS.map(i => i.id)]).size);
 

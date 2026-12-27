@@ -29,6 +29,7 @@ import { sellPriceOf } from "../packages/shared/src/data/shop.ts";
 import type { MonsterTypeDef } from "../packages/shared/src/data/slime.ts";
 import type { YoungleafSite } from "../packages/shared/src/data/youngleaf.ts";
 import { compileCollision } from "../packages/shared/src/rules/collision.ts";
+import { dropOdds } from "../packages/shared/src/rules/combat.ts";
 import { planYoungleaf } from "../packages/server/src/rooms/spawns.ts";
 import { pathToFileURL } from "node:url";
 
@@ -49,34 +50,7 @@ const HITS_PER_S = 3.5;
 const OVERHEAD_S = 1;
 const SPEED = PLAYER.walkSpeed / 1.25;
 
-/** โอกาสได้แต่ละชิ้นต่อการฆ่า 1 ตัว ตามกติกาของ rollDrops (packages/shared/src/rules/combat.ts) */
-export function dropOdds(table: MonsterTypeDef["drops"]): Map<string, number> {
-  const out = new Map<string, number>();
-  const add = (id: string, p: number) => out.set(id, (out.get(id) ?? 0) + p);
-  const first = table[0]?.itemTypeId ?? "";
-  // บันไดป่า หอคอย ค่ายกระโจม กังหัน รากอำพัน: สุ่มครั้งเดียว ชิ้นใดชิ้นหนึ่งตามโอกาสที่เก็บไว้
-  if (["fs-", "wt-", "cc-", "wb-", "ag-"].some((p) => first.startsWith(p))) {
-    for (const r of table) add(r.itemTypeId, r.chance);
-    return out;
-  }
-  let rest = 1;
-  let rows = table;
-  // ป่าโพรงไม้: ของหายากประจำแมพสุ่มก่อนครั้งเดียว แล้วจึงสุ่มแถวที่เหลือ
-  if (first.startsWith("hw-")) {
-    for (const r of table) if (r.pool === "mapRare") add(r.itemTypeId, r.chance);
-    rest = 1 - table.filter((r) => r.pool === "mapRare").reduce((t, r) => t + r.chance, 0);
-    rows = table.filter((r) => r.pool !== "mapRare");
-  }
-  // ทุกแถวสุ่มแยกกัน ได้ชิ้นที่โอกาสน้อยสุดในแถวที่ติด (เท่ากันได้แถวแรก)
-  const order = rows.map((r, i) => ({ r, i })).sort((a, b) => a.r.chance - b.r.chance || a.i - b.i);
-  let none = 1;
-  for (const { r } of order) {
-    add(r.itemTypeId, rest * none * r.chance);
-    none *= 1 - r.chance;
-  }
-  return out;
-}
-
+// (G6.109) โอกาสของแต่ละชิ้น = dropOdds ของ shared (ตัวเดียวกับหน้าจอและตรงกับ rollDrops ทุกแบบตาราง)
 /** เหรียญเฉลี่ยต่อการฆ่า 1 ตัว ถ้าขายของที่ได้ทุกชิ้นให้ร้าน */
 export function coinsPerKill(def: Pick<MonsterTypeDef, "drops">): number {
   let total = 0;

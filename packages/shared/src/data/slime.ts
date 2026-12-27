@@ -54,16 +54,16 @@ export const SLIME_SLAM: MoveDef = {
 
 export interface DropChance {
   itemTypeId: string;
-  /** โอกาสดรอป 0 ถึง 1 */
+  /** โอกาสในตารางของ Codex 0 ถึง 1 ก่อนลดอัตรา · โอกาสจริงต่อการล้ม 1 ตัว = rules/combat.ts dropOdds (G6.109) */
   chance: number;
-  /** G7.73 final probability after the one-drop priority rule, for display. */
+  /** G7.73 final probability after the one-drop priority rule, before the G6.109 rate. Screens use dropOdds. */
   winnerChance?: number;
   /** Explicit one-draw table. Rates are final probabilities, with any remainder being no drop. */
   selection?: "exclusive";
   /** (G6.46) ไม่ใช้แล้ว: มอน 1 ตัวดรอป 1 ชิ้นเสมอ (rules/combat.ts rollDrops) · เก็บไว้ตามตารางของ Codex */
   min: number;
   max: number;
-  /** (G7.21) กลุ่มของตามตาราง Codex: material herb trade collectible treasure equipment mapRare · ไม่มีผลกับการสุ่ม */
+  /** (G7.21) กลุ่มของตามตาราง Codex: material herb trade collectible treasure equipment mapRare · (G6.109) ใช้เลือกอัตราดรอป data/drop-rate.ts */
   pool?: string;
 }
 

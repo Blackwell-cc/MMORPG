@@ -3,6 +3,7 @@
 
 import type { DropSpec } from "../services.ts";
 import type { DropChance } from "../data/slime.ts";
+import { dropRateOf } from "../data/drop-rate.ts";
 import { playerAttackMultiplier } from "../data/progression.ts";
 import { distance, type Point } from "./geometry.ts";
 import type { Rng } from "./random.ts";
@@ -160,30 +161,80 @@ export function topDamagePlayer(shares: readonly DamageShare[]): string | null {
   return best?.playerId ?? null;
 }
 
+/** ตารางที่สุ่มครั้งเดียวได้แถวเดียว: chance = โอกาสสุดท้ายของแต่ละแถว ที่เหลือ = ไม่ดรอป */
+const ONE_DRAW_PREFIXES = ["fs-", "wt-", "cc-", "wb-", "ag-"];
+const isOneDraw = (table: readonly DropChance[]) =>
+  table[0]?.selection === "exclusive" || ONE_DRAW_PREFIXES.some((p) => table[0]?.itemTypeId.startsWith(p));
+/** ป่าโพรงไม้: ของหายากประจำแมพสุ่มก่อนครั้งเดียว แล้วจึงสุ่มแถวที่เหลือแยกกัน */
+const isRelicFirst = (table: readonly DropChance[]) => !isOneDraw(table) && table[0]?.itemTypeId.startsWith("hw-") === true;
+
 /**
- * สุ่มของดรอปจากตาราง · (G6.46 เจ้าของสั่ง 19 ธ.ค. 2026) มอน 1 ตัวได้ของ 1 ชิ้นเท่านั้น
+ * แถวที่ชนะตามกติกาของตารางเดิม ก่อนลดอัตรา · (G6.46 เจ้าของสั่ง 19 ธ.ค. 2026) มอน 1 ตัวได้ของ 1 ชิ้นเท่านั้น
  * - สุ่มทุกแถวแยกกันเหมือนเดิม (ใช้ rng แถวละ 1 ครั้งตามลำดับตาราง)
- * - ได้หลายแถว = เก็บแถวที่หายากที่สุด (โอกาสต่ำสุด เสมอกันเอาแถวที่มาก่อนในตาราง) · ของหายากจึงตกในอัตราเดิมพอดี
- * - จำนวน 1 เสมอ (min/max ในตารางไม่ใช้แล้ว ตารางของ Codex ไม่แก้) · ไม่ได้สักแถว = ไม่ดรอป
- * ปาร์ตี้แบบของใครของมัน: สมาชิกแต่ละคนเรียกครั้งละตัว จึงได้คนละไม่เกิน 1 ชิ้น
+ * - ได้หลายแถว = เก็บแถวที่หายากที่สุด (โอกาสต่ำสุด เสมอกันเอาแถวที่มาก่อนในตาราง) ของที่เหลือไม่ตก
  */
-export function rollDrops(table: readonly DropChance[], rng: Rng): DropSpec[] {
-  // Stairs tables store mutually exclusive final probabilities, including an empty tail.
-  if (table[0]?.selection === "exclusive" || table[0]?.itemTypeId.startsWith("fs-") || table[0]?.itemTypeId.startsWith("wt-") || table[0]?.itemTypeId.startsWith("cc-") || table[0]?.itemTypeId.startsWith("wb-") || table[0]?.itemTypeId.startsWith("ag-")) {
-    let u=rng();
-    for(const row of table) if((u-=row.chance)<0)return [{itemTypeId:row.itemTypeId,qty:1}];
-    return [];
+export function pickDrop(table: readonly DropChance[], rng: Rng): DropChance | undefined {
+  if (isOneDraw(table)) {
+    let u = rng();
+    for (const row of table) if ((u -= row.chance) < 0) return row;
+    return undefined;
   }
-  // Hollowwood: a single exclusive draw for the two relics, then rarest ordinary success.
-  if (table[0]?.itemTypeId.startsWith("hw-")) {
+  let rows = table;
+  if (isRelicFirst(table)) {
     let roll = rng();
-    for(const r of table) if(r.pool==="mapRare" && (roll-=r.chance)<0) return [{itemTypeId:r.itemTypeId,qty:1}];
-    table=table.filter(r=>r.pool!=="mapRare");
+    for (const r of table) if (r.pool === "mapRare" && (roll -= r.chance) < 0) return r;
+    rows = table.filter((r) => r.pool !== "mapRare");
   }
   let pick: DropChance | undefined;
-  for (const row of table) {
+  for (const row of rows) {
     if (rng() >= row.chance) continue;
     if (!pick || row.chance < pick.chance) pick = row;
   }
-  return pick ? [{ itemTypeId: pick.itemTypeId, qty: 1 }] : [];
+  return pick;
+}
+
+/**
+ * สุ่มของดรอปของมอน 1 ตัว: แถวที่ชนะตามตารางเดิม (pickDrop) แล้วเก็บไว้ตามอัตราของกลุ่ม (G6.109 data/drop-rate.ts)
+ * อัตราต่ำกว่า 1 ใช้ rng เพิ่ม 1 ครั้ง · ไม่ผ่าน = ไม่ดรอปเลย ไม่เลื่อนไปแถวถัดไป โอกาสของแถวอื่นจึงไม่เปลี่ยน
+ * จำนวน 1 เสมอ (min/max ในตารางไม่ใช้แล้ว ตารางของ Codex ไม่แก้)
+ * ปาร์ตี้แบบของใครของมัน: สมาชิกแต่ละคนเรียกครั้งละตัว จึงได้คนละไม่เกิน 1 ชิ้นต่อมอน
+ */
+export function rollDrops(table: readonly DropChance[], rng: Rng): DropSpec[] {
+  const row = pickDrop(table, rng);
+  if (!row) return [];
+  const keep = dropRateOf(row.pool);
+  if (keep < 1 && rng() >= keep) return [];
+  return [{ itemTypeId: row.itemTypeId, qty: 1 }];
+}
+
+const oddsOf = new WeakMap<readonly DropChance[], ReadonlyMap<string, number>>();
+/**
+ * (G6.109) โอกาสจริงที่จะได้แต่ละชิ้นต่อการล้ม 1 ตัว ตรงกับ rollDrops ทุกแบบตาราง (คำนวณ ไม่สุ่ม)
+ * ทุกที่ที่แสดงหรือคิดโอกาสดรอปใช้ฟังก์ชันนี้: สมุดมอน แผงไอเทม ร้านพริม เครื่องมือคิดรายได้
+ */
+export function dropOdds(table: readonly DropChance[]): ReadonlyMap<string, number> {
+  const known = oddsOf.get(table);
+  if (known) return known;
+  const out = new Map<string, number>();
+  const add = (row: DropChance, p: number) => out.set(row.itemTypeId, (out.get(row.itemTypeId) ?? 0) + p * dropRateOf(row.pool));
+  if (isOneDraw(table)) for (const row of table) add(row, row.chance);
+  else {
+    let left = 1;
+    let rows = table;
+    if (isRelicFirst(table)) {
+      for (const r of table) {
+        if (r.pool !== "mapRare") continue;
+        add(r, r.chance);
+        left -= r.chance;
+      }
+      rows = table.filter((r) => r.pool !== "mapRare");
+    }
+    // sort คงลำดับเดิมเมื่อโอกาสเท่ากัน = แถวที่มาก่อนชนะ เหมือน pickDrop
+    for (const row of [...rows].sort((a, b) => a.chance - b.chance)) {
+      add(row, left * row.chance);
+      left *= 1 - row.chance;
+    }
+  }
+  oddsOf.set(table, out);
+  return out;
 }

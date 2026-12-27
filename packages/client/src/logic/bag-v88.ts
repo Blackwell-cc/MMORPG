@@ -8,6 +8,7 @@ import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { SELL_PRICES } from "@upclass/shared/data/shop.ts";
 import { FIELD_MONSTER_TYPE_IDS, FIELD_SLIME_COUNT, MONSTER_TYPES, SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import { MAP_ROOMS } from "@upclass/shared/data/world.ts";
+import { dropOdds } from "@upclass/shared/rules/combat.ts";
 import { itemOrigins } from "@upclass/shared/data/item-origins.ts";
 import { SERVICE_NPC_NAMES, npcInSentence, npcLabel, type ServiceNpcId } from "@upclass/shared/data/npc-names.ts";
 import { TH } from "./text-th.ts";
@@ -92,7 +93,7 @@ export interface ItemSource {
   monsterName: string;
   /** แมพที่มอนชนิดนี้เกิด (ตาม MAP_ROOMS) */
   mapIds: string[];
-  /** โอกาสดรอปต่อการล้ม 0–1 และจำนวนต่อครั้ง */
+  /** โอกาสจริงต่อการล้ม 0–1 (rules/combat.ts dropOdds) และจำนวนต่อครั้ง */
   chance: number;
   min: number;
   max: number;
@@ -105,7 +106,7 @@ export function itemSources(itemTypeId: string): ItemSource[] {
       if (d.itemTypeId !== itemTypeId) continue;
       if(!m.typeId.startsWith("hollow.pb-") && m.typeId.startsWith("hollow.") && out.some(x=>x.monsterName===m.name))continue;
       const mapIds = m.typeId.startsWith("hollow.") ? [m.typeId.startsWith("hollow.pb-")?"pollen-bells-01":m.typeId.startsWith("hollow.cave-")?"crystal-cavern-01":m.typeId.startsWith("hollow.grove-")?"amber-root-01":m.typeId.startsWith("hollow.mill-")?"windmill-bluff-01":m.typeId.startsWith("hollow.camp-")?"caravan-camp-01":m.typeId.startsWith("hollow.tower-")?"watchtower-01":m.typeId.startsWith("hollow.stairs-")?"forest-stairs-01":"hollowwood-01"] : Object.keys(MAP_ROOMS).filter((mapId) => ROOM_MONSTERS[MAP_ROOMS[mapId]!]?.includes(m.typeId));
-      out.push({ monsterTypeId: m.typeId, monsterName: m.name, mapIds, chance: d.winnerChance ?? d.chance, min: 1, max: 1 });
+      out.push({ monsterTypeId: m.typeId, monsterName: m.name, mapIds, chance: dropOdds(m.drops).get(itemTypeId) ?? 0, min: 1, max: 1 });
     }
   }
   return out;
@@ -161,9 +162,9 @@ export function itemInfo(itemTypeId: string, fallbackName = itemTypeId): ItemInf
   };
 }
 
-/** "80%" · "1–2" */
+/** "80%" "1.3%" · ต่ำกว่า 1% ใช้สองตำแหน่ง "0.05%" (G6.109 เดิมยาวถึงห้าตำแหน่ง อ่านยาก) */
 export function chanceText(chance: number): string {
-  return `${+(chance * 100).toFixed(chance < .01 ? 5 : 1)}%`;
+  return `${+(chance * 100).toFixed(chance < .01 ? 2 : 1)}%`;
 }
 export function rangeText(min: number, max: number): string {
   return min === max ? `${min}` : `${min}–${max}`;

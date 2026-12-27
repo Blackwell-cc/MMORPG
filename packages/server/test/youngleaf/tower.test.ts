@@ -13,10 +13,10 @@ import { TOWER_GEAR, TOWER_ITEMS } from "@upclass/shared/data/tower.generated.ts
 
 import { TOWER_SITES, TOWER_TYPES } from "@upclass/shared/data/forest-monsters.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
-import { SELL_PRICES } from "@upclass/shared/data/shop.ts";
+import { SELL_PRICES, lootPrice } from "@upclass/shared/data/shop.ts";
 import { expectLevelAfterGain } from "./level-cap.ts"; // G18.71 เช็กเลเวลตามเพดาน MAX_LEVEL
 import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
-import { rollDrops } from "@upclass/shared/rules/combat.ts";
+import { pickDrop } from "@upclass/shared/rules/combat.ts";
 import { compileCollision, isBlocked } from "@upclass/shared/rules/collision.ts";
 import { createDurableServices } from "../../src/persistence/index.ts";
 import { planYoungleaf } from "../../src/rooms/spawns.ts";
@@ -39,18 +39,19 @@ test("G6.55 sites, drops, prices and level cap",()=>{
  const found=new Set<string>();
  for(const def of TOWER_TYPES){
    const table=def.drops;
-   assert.equal(rollDrops(table,()=>0)[0]?.itemTypeId,"wt-bell");
-   assert.equal(rollDrops(table,()=>.00055)[0]?.itemTypeId,"wt-diadem");
+   assert.equal(pickDrop(table,()=>0)?.itemTypeId,"wt-bell");
+   assert.equal(pickDrop(table,()=>.00055)?.itemTypeId,"wt-diadem");
    let cursor=0;
    for(const d of table){
      assert.ok(ITEM_TYPES[d.itemTypeId]);found.add(d.itemTypeId);
-     assert.equal(rollDrops(table,()=>cursor+d.chance/2)[0]?.itemTypeId,d.itemTypeId);
+     assert.equal(pickDrop(table,()=>cursor+d.chance/2)?.itemTypeId,d.itemTypeId);
      cursor+=d.chance;
    }
-   assert.ok(cursor<1);assert.deepEqual(rollDrops(table,()=>.99999),[]);
+   assert.ok(cursor<1);assert.equal(pickDrop(table,()=>.99999),undefined);
  }
  assert.equal(found.size,40);
- for(const i of TOWER_ITEMS)assert.equal(SELL_PRICES[i.id],i.sell);
+ // (G6.109) ตารางของ Codex ตรวจด้วย pickDrop (ก่อนลดอัตรา) · ราคาของทั่วไป = ราคา Codex × COMMON_PRICE_RATE
+ for(const i of TOWER_ITEMS)assert.equal(SELL_PRICES[i.id],lootPrice(i.id,i.pool,i.sell));
  if(WEST_OPEN)expectLevelAfterGain(22,63800,27); // G18.71 G4.33 ตามตาราง Lv 20–49 ใช้เมื่อเพดานถึง · ต่ำกว่าต้องหยุดที่เพดาน
 });
 test("real room: kill, break, collect, equip and respawn in tower",{skip:!WEST_OPEN},async()=>{
