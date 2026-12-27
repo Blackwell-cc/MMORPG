@@ -18,7 +18,7 @@
 // ต้องมีเซิร์ฟเวอร์ทดสอบและหน้าเว็บ vite dev รันอยู่ก่อน (ห้ามใช้พอร์ต 2567/5173 ของเจ้าของ):
 //   node --import tsx tools/e2e/test-server.mts --port 2801 --save <ไฟล์ทิ้งได้.sqlite>
 //   npm run dev -w @upclass/client -- --port 5301 --strictPort
-//   node tools/e2e/party.mjs --client http://localhost:5301 --port 2801 [--size 1366x768] [--out <โฟลเดอร์>]
+//   node tools/e2e/party.mjs --client http://localhost:5301 --port 2801 [--world-invite] [--size 1366x768] [--out <โฟลเดอร์>]
 // ผล: ตารางบนจอ + results.md/results.json + ภาพหน้าจอในโฟลเดอร์ผล · exit 0 = ผ่านทุกข้อ 1 = มีข้อไม่ผ่าน 2 = เตรียมไม่ได้
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -39,6 +39,9 @@ const opt = (name, fallback) => {
 };
 const CLIENT = opt("client", "http://localhost:5301").replace(/\/+$/, "");
 const GAME_PORT = Number(opt("port", "2801"));
+const WORLD_INVITE = args.includes("--world-invite");
+// For focused retries, include the setup checks needed by the selected cases.
+const SELECTED_CHECKS = new Set(opt("checks", "").split(",").filter(Boolean));
 const [W, H] = opt("size", "1366x768").split("x").map(Number);
 const BOOT_MS = Number(opt("boot-timeout", "150")) * 1000;
 const GL = opt("gl", process.platform === "win32" ? "d3d11" : "swiftshader");
@@ -278,7 +281,7 @@ async function waitFor(what, fn, timeoutMs = 20_000, every = 200) {
 
 async function open(page, map) {
   await page.send("Page.navigate", { url: gameUrl(page.label, map) });
-  await waitFor(`${page.label} หน้าเว็บโหลดเสร็จ`, () => page.eval("!!globalThis.__upclass?.link").catch(() => false), BOOT_MS, 300);
+  await waitFor(`${page.label} หน้าเว็บโหลดเสร็จ`, () => page.eval("typeof globalThis.__upclass?.view === 'function'").catch(() => false), BOOT_MS, 300);
   await waitFor(`${page.label} เข้าห้อง`, async () => {
     const v = await page.view();
     return v?.status === "connected" && v.players.some((p) => p.self) && (!map || v.mapId === map);
@@ -288,9 +291,27 @@ async function open(page, map) {
     const phase = await page.eval("globalThis.__upclass?.naming?.()?.flow.phase ?? 'hidden'").catch(() => "hidden");
     return phase === "hidden" || phase === "done";
   }, 20_000, 200);
+  await waitFor(`${page.label} หน้าจอโหลดปิด`, () => page.eval("!document.querySelector('#arrival:not([hidden]),.map-cover:not([hidden])')"), BOOT_MS, 250);
 }
 
 const me = (v) => v?.players.find((p) => p.self);
+
+/** G11.42: use the rendered body position and a real right-click, then the approved confirmation. */
+async function inviteFromWorld(page, name, shot) {
+  const point = await waitFor(`${page.label} เห็นตัวละคร ${name} บนจอ`, async () => {
+    const target = (await page.view())?.players.find((p) => p.name === name && !p.self);
+    const screen = target?.screen;
+    if (!screen || screen.x < 16 || screen.x > W - 16 || screen.y < 60 || screen.y > H - 16) return undefined;
+    return { x: screen.x, y: screen.y - 36 };
+  }, 20_000);
+  await page.click(point.x, point.y, "right");
+  await waitFor("เปิดเมนูผู้เล่นที่คลิก", () => page.where(".frd-pop-title", name));
+  await page.shot(`${shot}-world-menu`);
+  await page.press('.frd-pop [data-id="invite"]');
+  await waitFor("กล่องยืนยันชื่อผู้รับ", () => page.where('.frd-dialog[data-kind="invite"] .frd-ask', name));
+  await page.shot(`${shot}-world-confirm`);
+  await page.press('.frd-dialog[data-kind="invite"] .frd-gold');
+}
 
 // ---------- เดินตามทางด้วยปุ่มจริง (ย่อจาก walkTo ของ town.mjs) ----------
 // เซิร์ฟเวอร์ให้เข้าได้เฉพาะแมพล่าสุดหรือผ่านประตู (world/entry.ts) เปิด ?map=town-01 เฉย ๆ จะถูกส่งกลับทุ่ง ค จึงเดินเข้าประตูเมืองจริง
@@ -374,6 +395,7 @@ function record(no, name, pass, detail) {
   log(`${pass ? "ผ่าน" : "ไม่ผ่าน"} ${no}. ${name} · ${detail}`);
 }
 async function check(no, name, fn) {
+  if (SELECTED_CHECKS.size && !SELECTED_CHECKS.has(String(no))) return;
   try {
     const r = await fn();
     record(no, name, r.pass, r.detail);
@@ -402,6 +424,7 @@ async function killOne(page, timeoutMs = 120_000) {
   const hits0 = await page.eval("__upclass.hits.length");
   while (Date.now() < end) {
     const v = await page.view();
+    if (v?.mapId && v.mapId !== MEADOW_01.id) return undefined;
     const self = me(v);
     if (!self?.drawn || v.pose?.kind !== "alive") {
       await sleep(400);
@@ -450,7 +473,10 @@ async function main() {
 
     // ---------- 1 ----------
     await check(1, "สามคนเข้าทุ่งเห็นกัน", async () => {
-      await Promise.all([open(a), open(b), open(c)]);
+      // The current client has a heavier first-use load; new world-click QA
+      // opens one client at a time to avoid timing out three cold starts.
+      if (WORLD_INVITE) for (const page of [a, b, c]) await open(page);
+      else await Promise.all([open(a), open(b), open(c)]);
       const ok = await waitFor("เห็นกันครบ", async () => {
         const vs = await Promise.all([a.view(), b.view(), c.view()]);
         return vs.every((v) => Object.values(NAMES).every((n) => v?.players.some((p) => p.name === n && !p.disconnected))) ? vs : undefined;
@@ -459,13 +485,16 @@ async function main() {
     });
 
     // ---------- 2 ----------
-    await check(2, "ก เชิญ ข จากหน้าต่างปาร์ตี้ ข กดเข้าร่วม · กรอบ HUD C ซ้ายไม่ทับแชท", async () => {
-      await a.press('.ahud-hit[data-menu="party"]');
-      await waitFor("ก หน้าต่างปาร์ตี้เปิด", async () => (await a.party())?.windowOpen);
-      await a.shot("02a-window-empty");
-      await a.press(".pty-invite input");
-      await a.type(NAMES.b);
-      await a.press(".pty-invite .pty-gold");
+    await check(2, `ก เชิญ ข ${WORLD_INVITE ? "จากคลิกขวาตัวละคร" : "จากหน้าต่างปาร์ตี้"} ข กดเข้าร่วม · กรอบ HUD C ซ้ายไม่ทับแชท`, async () => {
+      if (WORLD_INVITE) await inviteFromWorld(a, NAMES.b, "02a");
+      else {
+        await a.press('.ahud-hit[data-menu="party"]');
+        await waitFor("ก หน้าต่างปาร์ตี้เปิด", async () => (await a.party())?.windowOpen);
+        await a.shot("02a-window-empty");
+        await a.press(".pty-invite input");
+        await a.type(NAMES.b);
+        await a.press(".pty-invite .pty-gold");
+      }
       await waitFor("ข เห็นการ์ดเชิญ", () => b.where(".pty-invite-card .pty-gold"), 8_000);
       await b.shot("02b-invite-card");
       await b.press(".pty-invite-card .pty-gold");
@@ -474,8 +503,9 @@ async function main() {
         return va?.members.length === 2 && vb?.members.length === 2 ? { va, vb } : undefined;
       }, 8_000).catch(() => undefined);
       await sleep(400);
+      if (WORLD_INVITE) await a.press('.ahud-hit[data-menu="party"]');
       await a.shot("02c-window-two");
-      await a.press(".pty-foot .pty-cream");
+      await a.press(".pty-foot .pty-cream:not(.pty-friends)");
       await sleep(300);
       const frame = await waitFor("ก กรอบ HUD", () => a.eval(FRAME_JS), 4_000).catch(() => null);
       await a.shot("02d-hud-frame");
@@ -508,12 +538,17 @@ async function main() {
     // ---------- 4 ----------
     await check(4, "ค ปฏิเสธแล้วรับคำเชิญรอบสอง · 3 คน · กรอบ ก 2 แถว", async () => {
       const invite = async () => {
+        if (WORLD_INVITE) {
+          await inviteFromWorld(a, NAMES.c, "04a");
+          await waitFor("ค เห็นการ์ดเชิญ", () => c.where(".pty-invite-card .pty-gold"), 8_000);
+          return;
+        }
         await a.press('.ahud-hit[data-menu="party"]');
         await a.press(".pty-invite input");
         await a.type(NAMES.c);
         await a.press(".pty-invite .pty-gold");
         await waitFor("ค เห็นการ์ดเชิญ", () => c.where(".pty-invite-card .pty-gold"), 8_000);
-        await a.press(".pty-foot .pty-cream");
+        await a.press(".pty-foot .pty-cream:not(.pty-friends)");
       };
       await invite();
       await c.shot("04a-invite-card");
@@ -640,7 +675,7 @@ async function main() {
         return leaderName(v) === NAMES.c ? v : undefined;
       }, 6_000).catch(() => undefined);
       const youEvent = ((await c.party())?.events ?? []).some((e) => e.kind === "leader" && e.you);
-      await a.press(".pty-foot .pty-cream");
+      await a.press(".pty-foot .pty-cream:not(.pty-friends)");
       return { pass: !!vc && youEvent, detail: `หัวหน้าใหม่ ${leaderName(vc)} · ค ได้แจ้ง ${youEvent ? "ใช่" : "ไม่"}` };
     });
 
@@ -657,7 +692,7 @@ async function main() {
       const kicked = ((await b.party())?.events ?? []).some((e) => e.kind === "kicked" && e.you);
       const vc = await partyOf(c);
       await c.shot("10-kicked");
-      await c.press(".pty-foot .pty-cream");
+      await c.press(".pty-foot .pty-cream:not(.pty-friends)");
       return { pass: gone && kicked && vc?.members.length === 2, detail: `ข ไม่มีปาร์ตี้ ${gone ? "ใช่" : "ไม่"} · ข ได้แจ้ง ${kicked ? "ใช่" : "ไม่"} · เหลือ ${memberIds(vc)}` };
     });
 
