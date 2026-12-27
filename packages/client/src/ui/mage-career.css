@@ -1,0 +1,51 @@
+/* Mage uses the same card paths, responsive sizing and dialog controls as Archer. */
+:is(.mc-map, .mc-page) [data-branch="academy"], .mc-page[data-branch="academy"] {
+  --ink: #175549;
+  --edge: #789454;
+}
+:is(.mc-map, .mc-page) [data-branch="frostfire"], .mc-page[data-branch="frostfire"] {
+  --ink: #90352c;
+  --edge: #b76447;
+}
+:is(.mc-map, .mc-page) [data-branch="thunderstone"], .mc-page[data-branch="thunderstone"] {
+  --ink: #154884;
+  --edge: #5883bb;
+}
+.mc-cover::before, .mc-cover::after { content: none; }
+.mc-cover img {
+  bottom: 3%;
+  transform: translateX(-50%);
+  width: var(--mc-width, 100%);
+  max-width: 100%;
+  max-height: 97%;
+  height: auto;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: none;
+  /* The approved concept contains soft scene art and a built-in ground shadow.
+     Feather only its outer edges into the parchment. */
+  mask-image: linear-gradient(to right, transparent, black 7%, black 93%, transparent),
+    linear-gradient(to bottom, transparent 3%, black 13%, black 97%, transparent);
+  mask-composite: intersect;
+}
+.wc-sheet:not(.wc-compact) .mc-map .ac-card:not([data-tier="1"]) > .mc-cover {
+  width: 48%;
+}
+.wc-sheet:not(.wc-compact) .mc-map .ac-card:not([data-tier="1"]) > .ac-label {
+  padding-left: 6px;
+  padding-right: 12px;
+}
+.mc-map .ac-card:not([data-tier="1"]) > .mc-cover {
+  background-image: radial-gradient(ellipse at 50% 0%, #a595a024, transparent 64%);
+  background-size: 100% 100%;
+  background-position: center;
+}
+.mc-page > .mc-cover img {
+  width: 100%;
+  bottom: 50%;
+  transform: translate(-50%, 50%);
+}
+@media (max-width: 700px) {
+  .wc-compact .mc-map .ac-card:not([data-tier="1"]) > .mc-cover { aspect-ratio: 1; }
+}
+.mc-page .ac-info > p { margin-top: 24px; }

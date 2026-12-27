@@ -502,15 +502,15 @@ async function talkPages(page, measure, base, { offer = false } = {}) {
   }
 }
 
-/** (G5.90) หน้าเลือกอาชีพ: กดที่ภาพการ์ด → แผนผังภาพ (Mage = หน้าข้อความ) · ready = ปุ่มเลือก → ยืนยัน / ยกเลิก (ไม่กดยืนยัน) */
+/** (G5.90/G5.88) หน้าเลือกอาชีพ: กดที่ภาพการ์ด → แผนผังภาพ · ready = ปุ่มเลือก → ยืนยัน / ยกเลิก (ไม่กดยืนยัน) */
 async function careerPages(page, measure, base, ready = false) {
   for (const job of ["warrior", "archer", "mage"]) {
     if (!(await page.clickEl(`.cp-class[data-career=${job}] .cp-face`))) throw new Error(`ไม่พบการ์ด ${job}`);
-    await waitOpen(page, job === "mage" ? ".cp-detail" : ".wc-choosing .wc-map", `แผนผัง ${job}`);
+    await waitOpen(page, ".wc-choosing .wc-map", `แผนผัง ${job}`);
     await sleep(400);
     await measure(`${base}-${job}`, F.career);
-    if (!ready && job !== "mage") {
-      // หน้าในของแผนผัง: สมุดสกิล (Warrior) หน้าตัวละคร (Archer) · Esc ถอยหนึ่งหน้า
+    if (!ready) {
+      // หน้าในของแผนผัง: สมุดสกิล (Warrior) หน้าตัวละคร (Archer/Mage) · Esc ถอยหนึ่งหน้า
       if (!(await page.clickEl(F.career + ` [data-career=${job}] button`))) throw new Error(`${job} ไม่มีปุ่มดูข้างใน`);
       await waitOpen(page, F.career + " :is(.wc-book, .ac-page)", `หน้าในของ ${job}`);
       await measure(`${base}-${job}-inside`, F.career);

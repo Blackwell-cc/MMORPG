@@ -127,6 +127,7 @@ import { NOVICE } from "@upclass/shared/data/novice.ts";
 import { CLASS_CHOICE_LEVEL } from "../logic/novice-choice.ts";
 import { WARRIOR_PATH } from "../ui/warrior-career.ts";
 import { ARCHER_PATH } from "../ui/archer-career.ts";
+import { MAGE_PATH } from "../ui/mage-career.ts";
 import { CLASS_TRAINER_ID } from "@upclass/shared/data/class-path-quest.ts";
 import type { MainQuestPoint } from "@upclass/shared/data/main-quests.ts";
 import { TutorialControl } from "./tutorial-control.ts";
@@ -1713,7 +1714,7 @@ export class FieldScene extends Phaser.Scene {
     this.classWatch.settle();
     this.liveClass = run.to;
     this.world.playSound?.("levelUp");
-    const path = classPaths({ warrior: WARRIOR_PATH, archer: ARCHER_PATH }).find((c) => c.id === run.to);
+    const path = classPaths({ warrior: WARRIOR_PATH, archer: ARCHER_PATH, mage: MAGE_PATH }).find((c) => c.id === run.to);
     if (path) this.classTitle?.show(run.to, path.name, path.english, performance.now() / 1000);
     if (!this.town) {
       const help = run.to === "archer" ? ARCHER_HELP : run.to === "mage" ? RANGED_HELP : TH.help;
@@ -2043,6 +2044,10 @@ export class FieldScene extends Phaser.Scene {
     if (!this.peaceful) this.releaseRanged();
     this.mage541Window=mage541Picker({
       canCast:!this.peaceful,
+      career:{
+        player:()=>{const me=this.link.state?.players?.get(this.link.sessionId);return me?{name:me.name,level:me.level}:undefined;},
+        growth:()=>this.lastGrowth,
+      },
       cast:id=>this.pressMage541(id),
       beginSkillDrag:(id,event)=>this.hud.beginSkillDrag?.(id,event),
       learn:ranks=>this.growthReq.requestLearn(ranks),
@@ -2687,7 +2692,7 @@ export class FieldScene extends Phaser.Scene {
     this.classPathPage??=new ClassPathPage(document.body,{
       player:()=>{const me=this.link.state?.players?.get(this.link.sessionId);return me?{name:me.name,level:me.level}:undefined;},
       growth:()=>this.lastGrowth,
-      paths:()=>classPaths({warrior:WARRIOR_PATH,archer:ARCHER_PATH}),
+      paths:()=>classPaths({warrior:WARRIOR_PATH,archer:ARCHER_PATH,mage:MAGE_PATH}),
       state:()=>{
         const level=this.link.state?.players?.get(this.link.sessionId)?.level??0;
         if(this.growthJob!=="novice")return "classed";
@@ -3066,7 +3071,7 @@ export class FieldScene extends Phaser.Scene {
             this.mage541Request=undefined;
             this.mage541Action=e.actionId;
             this.mage541Window?.showResult("เริ่มร่ายเวท");
-            if(this.mage541Window) this.mage541Window.panel.hidden=true;
+            this.mage541Window?.hide();
           }
         }
         if (e.moveId === THORNS.id) this.thornReady = e.startedAt + ARCHER_THORNS.cooldownMs;
