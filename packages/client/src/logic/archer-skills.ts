@@ -1,6 +1,6 @@
 // G5.34 • The planner and the live board share the first skill and its rank curve.
 import { meetsMastery } from "@upclass/shared/rules/growth.ts";
-import { ARCHER_SKILL_BOOK, PULSE, PULSE_MP, PULSE_TARGETS, pulseInterval, MARK, markPercent, SIGHT, ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, seedPercent, burstDurationMs, BURST, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainPercent, ARCHER_BRAND, BRAND, FIRE_BRAND, brandPercent, WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, TEMPEST, ARCHER_TEMPEST, STORM, tempestPercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
+import { ARCHER_SKILL_BOOK, ARCHER_VOLLEY, PULSE, PULSE_MP, PULSE_TARGETS, pulseInterval, MARK, markPercent, SIGHT, ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, seedPercent, burstDurationMs, BURST, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainPercent, ARCHER_BRAND, BRAND, FIRE_BRAND, brandPercent, WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, TEMPEST, ARCHER_TEMPEST, STORM, tempestPercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
 
 export const ARCHER_PATHS = [
   ["volley", "pierce", "wing", "tempest"],
@@ -44,7 +44,7 @@ export const ARCHER_SKILLS: Record<ArcherId, ArcherSkill> = {
   quiver: { ...passive, name:PULSE.name, max:PULSE.maxRank, cost:PULSE.mpCost,
     effect: `ศรผ่าแนว ฝนศรสีชาด หรือหนามบานสะพรั่ง โดนศัตรูต่างตัวอย่างน้อย ${PULSE_TARGETS} ตัว นับ 1 ชุด สลับธาตุได้`,
     value: r => `คืน ${PULSE_MP} MP ทุก ${pulseInterval(r)} ชุดที่เข้าเงื่อนไข` },
-  volley: { ...main, name: VOLLEY.name, max: VOLLEY.maxRank, cost: VOLLEY.mpCost,
+  volley: { ...main, name: VOLLEY.name, max: VOLLEY.maxRank, cost: VOLLEY.mpCost, cooldown: ARCHER_VOLLEY.cooldownMs / 1000,
     effect: `ยิง 3 ดอก ศรแรกแตกใส่อีก ${VOLLEY_ECHO.targets} ตัวในระยะ ${VOLLEY_ECHO.reach} ที่ยิงถึง ตัวละ ${VOLLEY_ECHO.fraction*100}% ของทั้งชุด`,
     value: r => `ดอกละ ${volleyPercent(r)}%  ·  รวม ${volleyPercent(r)*3}%` },
   pierce: { ...group, name: PIERCE.name, max: PIERCE.maxRank, cost: PIERCE.mpCost, cooldown: ARCHER_PIERCE.cooldownMs / 1000,

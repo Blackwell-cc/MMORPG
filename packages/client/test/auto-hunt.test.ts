@@ -77,18 +77,18 @@ test("G7.3 stop at 90% of the bag weight, exclude wallet and handle both potion 
   assert.deepEqual(huntSupplies({...AUTO_DEFAULT,hp:0,mp:0},p,0,100,[]),{});
 });
 
-test("G12.14 Archer hunts with every ticked, learned attack on its bar: cooldown skills first, Seed and Volley take turns",()=>{
+test("G12.14 Archer hunts with every ticked, learned attack on its bar: cooldown skills first (Volley too since G5.109), Seed last",()=>{
   const c=autoChoice(null);
-  assert.deepEqual(ARCHER_HUNT_SKILLS,["archer.tempest","archer.thorns","archer.brand","archer.rain","archer.pierce","archer.seed","archer.volley"]);
+  assert.deepEqual(ARCHER_HUNT_SKILLS,["archer.tempest","archer.thorns","archer.brand","archer.rain","archer.pierce","archer.volley","archer.seed"]);
   const bar={"1":{kind:"skill",id:"archer.volley"},"2":{kind:"skill",id:"archer.pierce"},"3":{kind:"skill",id:"archer.wing"},
     "5":{kind:"skill",id:"archer.brand"},"8":{kind:"skill",id:"archer.seed"}} as const;
   // (G5.92) every Archer skill starts at 0: only ranks from the server hunt (basic shots still do); the wing buff never hunts
   assert.deepEqual(huntingSkills(c,bar,{},true),[]);
   const L={"archer.volley":1,"archer.brand":1,"archer.seed":1};
-  assert.deepEqual(huntingSkills(c,bar,L,true),["archer.brand","archer.seed","archer.volley"]);
-  assert.deepEqual(huntingSkills(c,bar,{...L,"archer.pierce":2,"archer.wing":1},true),["archer.brand","archer.pierce","archer.seed","archer.volley"]);
-  assert.deepEqual(huntingSkills(c,bar,L,true,"archer.seed"),["archer.brand","archer.volley","archer.seed"], "the no-cooldown shot fired last goes behind the other");
-  assert.deepEqual(huntingSkills(c,bar,L,true,"archer.brand"),["archer.brand","archer.seed","archer.volley"], "cooldown skills keep their order");
+  assert.deepEqual(huntingSkills(c,bar,L,true),["archer.brand","archer.volley","archer.seed"]);
+  assert.deepEqual(huntingSkills(c,bar,{...L,"archer.pierce":2,"archer.wing":1},true),["archer.brand","archer.pierce","archer.volley","archer.seed"]);
+  assert.deepEqual(huntingSkills(c,bar,L,true,"archer.seed"),["archer.brand","archer.volley","archer.seed"], "Seed is the only shot without a cooldown: always last");
+  assert.deepEqual(huntingSkills(c,bar,L,true,"archer.brand"),["archer.brand","archer.volley","archer.seed"], "cooldown skills keep their order");
   assert.deepEqual(huntingSkills({...c,skills:["archer.volley"]},bar,{...L,"archer.pierce":2},true),["archer.volley"], "unticked = not used");
   assert.deepEqual(huntingSkills(c,{},{"archer.pierce":2},true),[], "not on the bar = not used, like Warrior and Mage");
   assert.equal(canHunt({...c,basic:false},["archer.volley"]),undefined);

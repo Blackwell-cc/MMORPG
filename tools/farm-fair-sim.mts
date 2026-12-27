@@ -59,7 +59,7 @@ const { equipmentOf } = await import(P("shared/src/data/equipment.ts"));
 const { averageLoot } = await import("./farm-crowd-income.mts");
 const { getMove } = await import(P("shared/src/data/moves.ts"));
 const { skillReach } = await import(P("shared/src/rules/combat.ts"));
-const { archerRange, ARCHER_SKILL_BOOK } = await import(P("shared/src/data/archer.ts"));
+const { archerRange, ARCHER_SKILL_BOOK, ARCHER_VOLLEY } = await import(P("shared/src/data/archer.ts"));
 const { MAGE_SKILL_BOOK } = await import(P("shared/src/data/mage-skills.ts"));
 const { trialMageAttack, trialMageCooldownId } = await import(P("shared/src/data/mage-541.ts"));
 const { canPayMp } = await import(P("shared/src/rules/mana.ts"));
@@ -142,6 +142,10 @@ const STEP = args.includes("--step-back");
  * --potions none: ไม่กดยาเลย · ค่าเดิมกดตามเส้นของ AUTO (HP 55% MP 30%)
  * --revive: ล้มแล้วนอนรอ --down-ms (20 วินาที แทนกลับเมืองแล้วเดินมาใหม่) แล้วลุกที่จุดเริ่ม นับจำนวนครั้งที่ล้ม
  */
+/** (G5.109) --skills archer.volley,archer.pierce: เรียนและใช้เฉพาะท่าเหล่านี้ (สายที่เน้นท่าเดียว) · ไม่ใส่ = ทุกท่า */
+const SKILLS = opt("skills", "").split(",").filter(Boolean);
+/** (G5.109) --volley-cooldown 0: คูลดาวน์สามศรไล่เงา (ms) แทนค่าจริง ไว้เทียบก่อนและหลัง */
+if (opt("volley-cooldown", "") !== "") ARCHER_VOLLEY.cooldownMs = Number(opt("volley-cooldown", ""));
 const FIGHT = opt("fight", "auto");
 const POTIONS = opt("potions", "bag");
 const LEARN = args.includes("--learn");
@@ -374,7 +378,7 @@ async function runOne(spec: Spec, index: number) {
     if (!results.alloc![0].ok) throw new Error(`ลงแต้มไม่ได้ ${JSON.stringify(results.alloc![0])}`);
   }
   // เรียนสกิล: ไล่ทีละ 1 ระดับตามลำดับท่าโจมตีของ AUTO วนจนแต้มหมด (เซิร์ฟเวอร์ตรวจเงื่อนไขเอง)
-  const list = huntList(spec.job);
+  const list = SKILLS.length ? huntList(spec.job).filter((id) => SKILLS.includes(id)) : huntList(spec.job);
   let ranks: Record<string, number> = { ...(p.growths.at(-1)!.skillRanks ?? {}) };
   for (let round = 0; round < 12 && (spec.load.tag !== "starter" || LEARN) && (p.growths.at(-1)!.skillPoints ?? 0) > 0; round++) {
     let any = false;
@@ -489,6 +493,7 @@ async function runOne(spec: Spec, index: number) {
   const bag0 = counts();
   const usedBy = new Map<string, number>();
   const hitsAt = p.hits.length;
+  const actionsAt = p.actions.length;
   const used = { hp: 0, mp: 0 };
   let usedSeen = 0;
   // ช่วงมานาไม่พอ: รอบ AUTO ที่เรียนท่าโจมตีไว้แต่ไม่มีท่าไหนจ่ายมานาไหวเลย (ไม่นับคูลดาวน์)
@@ -724,6 +729,10 @@ async function runOne(spec: Spec, index: number) {
   const dealt = hits.filter((h: any) => h.targetKind === "monster");
   if (process.env.FAIR_DEBUG) console.error(JSON.stringify({ taken: taken.slice(0, 5), dealt: dealt.slice(0, 8).map((h: any) => [h.actionId, h.damage, h.absorbed, h.hpAfter, h.shieldAfter]) }));
   const minutes = (diedAt ?? T) / 60_000;
+  // (G5.109) จำนวนครั้งต่อท่า และมานาที่ Archer จ่ายต่อนาที
+  const casts: Record<string, number> = {};
+  for (const a of p.actions.slice(actionsAt) as any[]) if (a.actorId === sid) casts[a.moveId] = (casts[a.moveId] ?? 0) + 1;
+  const mpSpent = Object.entries(casts).reduce((sum, [id, n]) => sum + n * (ARCHER_SKILL_BOOK.get(id)?.mpCost ?? 0), 0);
   const exp = rewards.reduce((s: number, r: any) => s + r.expGained, 0);
   await tick(4);
   const bag1 = counts();
@@ -746,6 +755,7 @@ async function runOne(spec: Spec, index: number) {
     lootCoinsPerMin: Math.round(lootValue / minutes), potionCoinsPerMin: Math.round(potionCost / minutes), netCoinsPerMin: Math.round((lootValue - potionCost) / minutes),
     avgLootPerKill: rewards.length ? Math.round(100 * avgLoot / rewards.length) / 100 : null, avgLootCoinsPerMin: Math.round(avgLoot / minutes), avgNetCoinsPerMin: Math.round((avgLoot - potionCost) / minutes),
     mpLine: config.mp, seed: SEED === undefined ? undefined : SEED + index, mpOutPct: autoTicks ? Math.round(1000 * mpOutTicks / autoTicks) / 10 : null,
+    casts, archerMpPerMin: spec.job === "archer" ? Math.round(mpSpent / minutes) : undefined,
     potionsUsed: Object.fromEntries([...usedBy].map(([id, n]) => [id.slice(7), n])), potionsLeft,
     kite: KITE, kiteSteps: kites, retreat: STEP ? "auto" : RETREAT?.join(",") ?? "", retreats,
     nearAttackerPx: nearTicks ? Math.round(nearSum / nearTicks) : null, attackerWithin200Pct: nearTicks ? Math.round(100 * nearInside / nearTicks) : null, hpPotions: used.hp, mpPotions: used.mp, engagedMax, engagedAvg: Math.round(10 * engagedSum / Math.max(1, engagedTicks)) / 10,

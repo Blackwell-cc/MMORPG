@@ -65,6 +65,7 @@ import { mage541Picker } from "./mage-541-picker.ts";
 import { ArcherSightMeter } from "../ui/archer-sight.ts";
 import { MARK, ROOTS, ROOT_GUARD, THORNS, ARCHER_THORNS, SEED, ARCHER_SEED, BURST, FIRE_BURST, ARCHER_RAIN, RAIN, BRAND, ARCHER_BRAND, ARCHER_SKILL_BOOK, WING_TIME, ARCHER_PIERCE, PIERCE, ARCHER_BASIC, WING, wingFactor, ARCHER_VOLLEY, VOLLEY, TEMPEST, ARCHER_TEMPEST, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { SHOT_INSIDE, shotLands, shotRange } from "../logic/archer-reach.ts";
+import { volleyReady, volleyTapUntil } from "../logic/archer-volley.ts";
 import { MAGE_BASIC, MAGE_PERIOD_MS, MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import { GAME_RULES, TUNING } from "../config/tuning.ts";
 import { reviveView } from "../logic/field-revive.ts";
@@ -1896,7 +1897,8 @@ export class FieldScene extends Phaser.Scene {
     if (skillId===PIERCE.id) return cooldownFace(this.pierceReady-this.serverNow,ARCHER_PIERCE.cooldownMs);
     if (skillId===RAIN.id) return cooldownFace(this.rainReady-this.serverNow,ARCHER_RAIN.cooldownMs);
     if (skillId===BRAND.id) return cooldownFace(this.brandReady-this.serverNow,ARCHER_BRAND.cooldownMs);
-    if (skillId===VOLLEY.id || skillId===SEED.id) return cooldownFace(this.selfAttackUntil-performance.now(),this.rangedPeriod);
+    if (skillId===VOLLEY.id) return cooldownFace(this.volleyReadyAt-this.serverNow,ARCHER_VOLLEY.cooldownMs);
+    if (skillId===SEED.id) return cooldownFace(this.selfAttackUntil-performance.now(),this.rangedPeriod);
     // (G2.12) สกิล Novice: พักหายใจลึกจากผลท่าของเรา · ฟันฉับ/โล่ผลัก ใช้คูลดาวน์ของท่าเดิมที่เซิร์ฟเวอร์ยืนยัน
     if (skillId === NOVICE_BREATH) return cooldownFace(this.breathReadyAt - this.serverNow, NOVICE_SKILL_BOOK.get(NOVICE_BREATH)?.cooldownMs ?? 0);
     const moveId = skillMoveOf(skillId);
@@ -1912,6 +1914,8 @@ export class FieldScene extends Phaser.Scene {
   private brandQueuedUntil = 0;
   private brandReady = 0;
   private volleyQueuedUntil = 0;
+  /** (G5.109) เวลาเซิร์ฟเวอร์ที่สามศรไล่เงายิงได้อีก */
+  private volleyReadyAt = 0;
   private pierceQueuedUntil = 0;
   private pierceReady = 0;
   private tempestQueuedUntil = 0;
@@ -1958,7 +1962,8 @@ export class FieldScene extends Phaser.Scene {
     this.seedQueuedUntil = id === SEED.id ? now + recovery + 850 : 0;
     this.rainQueuedUntil = id === RAIN.id ? now + recovery + 850 : 0;
     this.brandQueuedUntil = id === BRAND.id ? now + recovery + 850 : 0;
-    this.volleyQueuedUntil = id === VOLLEY.id ? now + 850 : 0;
+    // (G5.109) แตะระหว่างคูลดาวน์: ยิงปกติต่อ แล้วสามศรออกเองเมื่อพร้อม
+    this.volleyQueuedUntil = id === VOLLEY.id ? volleyTapUntil(now, this.serverNow, this.volleyReadyAt, ARCHER_BASIC.durationMs) : 0;
     return true;
   }
   private rangedLock?: string;
@@ -2131,6 +2136,7 @@ export class FieldScene extends Phaser.Scene {
       if (shot.kind !== "active" || (this.knownSkillRanks?.[id] ?? shot.startRank) <= 0 || mp < shot.mpCost) return false;
       if (id === TEMPEST.id) return this.serverNow >= this.tempestReady;
       const readyAt = id === PIERCE.id ? this.pierceReady : id === BRAND.id ? this.brandReady : id === RAIN.id ? this.rainReady : id === THORNS.id ? this.thornReady : 0;
+      if (id === VOLLEY.id) return volleyReady(this.serverNow, this.volleyReadyAt);
       const buffer = id === PIERCE.id ? Math.max(0, GAME_RULES.inputBufferMs - TUNING.sendSafetyMs) : GAME_RULES.inputBufferMs;
       return this.serverNow + buffer >= readyAt;
     }
@@ -2238,7 +2244,7 @@ export class FieldScene extends Phaser.Scene {
     const requested = thornsReady && now < this.thornQueuedUntil ? THORNS
       : wantsSeed && now < this.seedQueuedUntil ? SEED : wantsTempest ? TEMPEST
       : wantsPierce && this.serverNow + buffer >= this.pierceReady ? PIERCE
-      : fire && untilFire <= buffer ? fire : thornsReady ? THORNS : wantsVolley ? VOLLEY : wantsSeed ? SEED : undefined;
+      : fire && untilFire <= buffer ? fire : thornsReady ? THORNS : wantsVolley && volleyReady(this.serverNow, this.volleyReadyAt) ? VOLLEY : wantsSeed ? SEED : undefined;
     const shotMs = ARCHER_BASIC.durationMs / this.ownRate;
     if (wantsThorns && !requested && this.thornReady-this.serverNow < shotMs+buffer && (this.knownMp ?? 0)>=THORNS.mpCost) return;
     if (fire && !requested && untilFire < shotMs+buffer && (this.knownMp ?? 0) >= fire.mpCost) return;
@@ -2247,7 +2253,8 @@ export class FieldScene extends Phaser.Scene {
     if (requested && !skill) hint("มานาไม่พอ · ยิงปกติระหว่างรอฟื้น");
     if (this.link.sendAttack({kind:skill ? "skill" : "basic", ...(skill ? {skillId:skill.id} : {}),
       requestId,targetId:id,aimX:Math.round(target.rx),aimY:Math.round(target.ry)})) {
-      this.thornQueuedUntil = this.seedQueuedUntil = this.rainQueuedUntil = this.brandQueuedUntil = this.volleyQueuedUntil = 0;
+      this.thornQueuedUntil = this.seedQueuedUntil = this.rainQueuedUntil = this.brandQueuedUntil = 0;
+      if (requested === VOLLEY) this.volleyQueuedUntil = 0;
       if (skill === TEMPEST) this.tempestQueuedUntil = 0;
       if (skill === PIERCE) this.pierceQueuedUntil = 0;
       if (skill && archer) this.lastArcherSkill = skill.id;
@@ -3082,6 +3089,7 @@ export class FieldScene extends Phaser.Scene {
         if (e.moveId === RAIN.id) this.rainReady = e.startedAt + ARCHER_RAIN.cooldownMs;
         if (e.moveId === BRAND.id) this.brandReady = e.startedAt + ARCHER_BRAND.cooldownMs;
         if (e.moveId === TEMPEST.id) this.tempestReady = e.startedAt + ARCHER_TEMPEST.cooldownMs;
+        if (e.moveId === VOLLEY.id) this.volleyReadyAt = e.startedAt + ARCHER_VOLLEY.cooldownMs;
         if (e.moveId === PIERCE.id) this.pierceReady = e.startedAt + ARCHER_PIERCE.cooldownMs;
         this.rangedPeriod = duration;
         this.rangedRequest = undefined;
@@ -3510,7 +3518,7 @@ export class FieldScene extends Phaser.Scene {
 
   private clearWorld(): void {
     this.releaseRanged();
-    this.rangedReady = this.thornReady = this.rainReady = this.brandReady = this.pierceReady = this.tempestReady = 0;
+    this.rangedReady = this.thornReady = this.rainReady = this.brandReady = this.pierceReady = this.volleyReadyAt = this.tempestReady = 0;
     this.self?.sprite.destroy();
     this.self = undefined;
     for (const r of this.others.values()) r.sprite.destroy();

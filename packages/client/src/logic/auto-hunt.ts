@@ -41,12 +41,12 @@ export const autoSkillRank = (id: string, ranks: Readonly<Record<string, number>
   ranks?.[id] ?? (SKILL_BY_ID.has(id) ? 0 : skillDef(id)?.startRank ?? 0);
 /**
  * (G12.14 แชมป์) ท่าโจมตีของ Archer ที่ AUTO ใช้ เรียงตามลำดับที่ใช้ก่อน: ท่าที่มีคูลดาวน์ก่อน
- * (ศรพายุเวหา หนามบานสะพรั่ง ศรตีตรา ฝนศรสีชาด ศรผ่าแนว) แล้วท่าไม่มีคูลดาวน์ (ศรฝังเมล็ด สามศรไล่เงา) ผลัดกัน
+ * (ศรพายุเวหา หนามบานสะพรั่ง ศรตีตรา ฝนศรสีชาด ศรผ่าแนว สามศรไล่เงา G5.109) แล้วท่าไม่มีคูลดาวน์ (ศรฝังเมล็ด)
  * บัฟ (ปีกหนุนศร เพลิงส่งท้าย รากโอบกาย) แยกไปที่ autoBuffs (G12.23)
  */
-export const ARCHER_HUNT_SKILLS: readonly string[] = [TEMPEST.id, THORNS.id, BRAND.id, RAIN.id, PIERCE.id, SEED.id, VOLLEY.id];
+export const ARCHER_HUNT_SKILLS: readonly string[] = [TEMPEST.id, THORNS.id, BRAND.id, RAIN.id, PIERCE.id, VOLLEY.id, SEED.id];
 /** ท่าไม่มีคูลดาวน์ของ Archer: ผลัดกันยิง (ท่าที่ยิงไปล่าสุดไปไว้ท้าย) ไม่งั้นท่าแรกพร้อมตลอดและอีกท่าไม่ถูกใช้ */
-const ARCHER_FILLERS: readonly string[] = [SEED.id, VOLLEY.id];
+const ARCHER_FILLERS: readonly string[] = [SEED.id];
 /** ท่าที่หน้าต่าง AUTO รุ่นก่อน 5 ให้ Archer ติ๊กได้ (ปุ่ม 1 2 ตายตัว) */
 const ARCHER_V4_SKILLS: readonly string[] = [PIERCE.id, VOLLEY.id];
 

@@ -139,17 +139,17 @@ for (const speed of [{ label: "base AGI", added: {} as Partial<StatBlock>, fast:
       assert.equal(p.rejected.length, 0, JSON.stringify(p.rejected));
     });
   }
-  test(`G4.28 archer volley (no cooldown) at ${speed.label}: three beats ÷ rate, each lands once`, async () => {
-    const { room, p, combat } = await hero("archer", { added: speed.added, skills: { [VOLLEY.id]: 1 } });
+  test(`G4.28 archer seed (no cooldown) at ${speed.label}: hit time ÷ rate, lands once`, async () => {
+    const { room, p, combat } = await hero("archer", { added: speed.added, skills: { [SEED.id]: 1 } });
     const rate = expectRate(combat(), speed.fast);
-    const moves = await chain(room, p, 3, () => ({ kind: "skill", skillId: VOLLEY.id, targetId: "slime-1" }), ARCHER_VOLLEY.beats.length);
+    const moves = await chain(room, p, 3, () => ({ kind: "skill", skillId: SEED.id, targetId: "slime-1" }), ARCHER_SEED.beats.length);
     moves.forEach((a, i) => {
-      assert.equal(a.moveId, ARCHER_VOLLEY.moveId);
+      assert.equal(a.moveId, ARCHER_SEED.moveId);
       assert.equal(a.rate, rate === 1 ? undefined : rate);
-      near(a.resolvesAt - a.startedAt, ARCHER_VOLLEY.beats[0]!.atMs / rate, `first beat ${i}`);
-      if (i > 0) near(a.startedAt - moves[i - 1]!.startedAt, ARCHER_VOLLEY.durationMs / rate, `cadence ${i}`);
+      near(a.resolvesAt - a.startedAt, ARCHER_SEED.beats[0]!.atMs / rate, `first beat ${i}`);
+      if (i > 0) near(a.startedAt - moves[i - 1]!.startedAt, ARCHER_SEED.durationMs / rate, `cadence ${i}`);
       const hits = p.hits.filter((h) => h.actionId === a.actionId && h.targetKind === "monster");
-      assert.deepEqual(hits.map((h) => h.hitIndex).sort(), ARCHER_VOLLEY.beats.map((_, k) => k), `one hit per beat ${i}`);
+      assert.deepEqual(hits.map((h) => h.hitIndex).sort(), ARCHER_SEED.beats.map((_, k) => k), `one hit per beat ${i}`);
     });
     assert.equal(p.rejected.length, 0, JSON.stringify(p.rejected));
   });
@@ -170,11 +170,16 @@ test("G4.28 the rate is read once when the move starts: a stat change mid-swing 
   await until(() => p.hits.some((h) => h.actionId === a.actionId), "โดน");
 });
 
-test("G4.28 skills with a cooldown keep their timing (archer pierce)", async () => {
+test("G4.28 skills with a cooldown keep their timing (archer pierce, volley)", async () => {
   const { room, p } = await hero("archer", { added: FAST, skills: { "archer.pierce": 1 } });
   const [a] = await chain(room, p, 1, () => ({ kind: "skill", skillId: "archer.pierce", targetId: "slime-1" }));
   assert.equal(a!.rate, undefined);
   near(a!.resolvesAt - a!.startedAt, 305, "pierce hit time");
+  // (G5.109) the volley has a 2 s cooldown now, so it keeps its timing too
+  const fast = await hero("archer", { added: FAST, skills: { [VOLLEY.id]: 1 } });
+  const [v] = await chain(fast.room, fast.p, 1, () => ({ kind: "skill", skillId: VOLLEY.id, targetId: "slime-1" }), ARCHER_VOLLEY.beats.length);
+  assert.equal(v!.rate, undefined);
+  near(v!.resolvesAt - v!.startedAt, ARCHER_VOLLEY.beats[0]!.atMs, "volley first arrow");
 });
 
 async function oneHit(room: FieldRoom, p: TestPlayer, msg: Record<string, unknown> = { kind: "basic", targetId: "slime-1" }): Promise<HitEvent[]> {
