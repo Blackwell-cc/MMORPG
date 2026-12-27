@@ -7,6 +7,7 @@
 //   ปุ่มของระบบที่ยังไม่มี กดแล้วบอก "ยังไม่เปิด" สั้น ๆ ไม่ส่งอะไรไปเซิร์ฟเวอร์
 // วาดเป็นชั้น DOM ทับเกม: แผงรูปทรงวาดด้วย canvas 2D ตามโค้ดต้นฉบับของ Codex ข้อความแชทและหน้าต่างใช้ HTML
 // ชั้นนี้ไม่รับคลิก ยกเว้นปุ่มของ HUD เอง
+import { tapWords } from "../../logic/touch-text.ts";
 import { ON_GPU } from "../steady-canvas.ts";
 import { HpMotion } from "../../logic/hp-motion.ts";
 import { bagLimit, bagLoad, loadText, loadTone } from "../../logic/bag-room.ts";
@@ -1103,8 +1104,9 @@ export class ArtHud implements HudView {
     this.help.textContent = text;
   }
 
-  notice(text: string, tone: NoticeTone, ms: number = TUNING.noticeMs): void {
+  notice(said: string, tone: NoticeTone, ms: number = TUNING.noticeMs): void {
     if (this.destroyed) return;
+    const text = tapWords(said);
     const now = this.scene.time.now;
     // ข้อความเดิมที่ยังแสดงอยู่ ต่อเวลาแทนการซ้อนเพิ่ม · (G15.39) เรื่องเดียวกันคนละคำ (อยู่ไกลเกินไป) = แถวเดิมเปลี่ยนคำ
     const family = noticeFamily(text);

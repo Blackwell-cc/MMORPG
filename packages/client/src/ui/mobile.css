@@ -655,15 +655,21 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui .peer-card .peer-row button{min-width:44px;height:44px;min-height:44px}
 .touch-ui .peer-card .peer-columns{grid-template-columns:1fr 1fr}
 .touch-ui .peer-card footer{position:sticky;bottom:0;background:#163f34}
-.touch-ui .spar-buttons button{min-height:56px}
-.touch-ui .spar-buttons kbd{display:none}
-.touch-ui .spar-head button{min-height:44px;min-width:44px}
-.touch-ui .spar-name,.touch-ui .spar-action{font-size:12.5px}
-.short .spar-field{height:42vh}
+
 .touch-ui .itip{max-width:calc(100vw - 12px)}
 /* ป้ายทดลองและแถบคลาสไม่ทับมุมปุ่ม */
 .touch-ui .bg-tag{bottom:auto;top:calc(1px + var(--safe-t));font-size:10px;padding:0 7px;opacity:.75}
-.touch-ui .auto-range-bar{bottom:auto;top:104px;max-width:calc(100vw - 12px)}
+.touch-ui .auto-range{bottom:auto;top:calc(62px + var(--safe-t));grid-template-columns:auto minmax(70px,1fr) auto auto;gap:4px 8px;padding:6px 10px;font-size:14px;max-width:calc(100vw - 16px)}
+.portrait .auto-range{top:calc(128px + var(--safe-t))}
+.touch-ui .auto-range button{min-width:44px;min-height:44px;padding:0 8px}
+.touch-ui .auto-range small{font-size:12.5px}
 .touch-ui .wmap:not([hidden]){grid-template:minmax(0,1fr)/minmax(0,1fr)}
 .touch-ui .wmap-frame{min-width:0;min-height:0}
 .touch-ui .wmap-pan{min-width:0}
+.touch-ui .sta-amount{flex:1;min-height:44px;border-radius:9px;border:2px solid #865a31;background:#fff6df;color:#4a3017;font:600 14px Prompt,Tahoma,sans-serif}
+.touch-ui .sta-amount[aria-pressed=true]{background:linear-gradient(#2a6555,#113d36);color:#fff3cd}
+/* ประลองกลางทุ่ง: แถบเลือดสองฝั่งอยู่ใต้แถวบนของ HUD ไม่ทับปุ่มกระเป๋าและเมนู */
+.touch-ui .spar-ring{top:calc(62px + var(--safe-t));width:min(430px,calc(100vw - 16px))}
+.portrait .spar-ring{top:calc(128px + var(--safe-t))}
+.touch-ui .spar-name span{font-size:12.5px}
+.touch-ui .spar-foot button{min-height:44px;min-width:64px;font-size:13px}

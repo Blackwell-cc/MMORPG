@@ -1145,6 +1145,8 @@ export class D2Shop {
       if (!id) return;
       if (this.lockMode) return this.requestLock(id);
       if (this.mode === "shop" && this.tab === "sell") {
+        // (G15.51) จอสัมผัสไม่มีคลิกขวา: แตะ = ใส่หรือเอาออกจากตะกร้าขาย
+        if (touchMode()) return this.bagToCart(id, "toggle");
         this.selected.sell = id;
         this.renderShop();
       }

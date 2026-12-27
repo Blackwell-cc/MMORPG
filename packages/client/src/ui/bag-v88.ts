@@ -269,8 +269,8 @@ export class V88Windows {
 
   /** (G7.112) ปุ่มกระเป๋าในเมนูและปุ่ม I: เปิดกระเป๋าคู่หน้าตัวละคร · ครบสองบานแล้วกดซ้ำ = ปิดทั้งคู่ (logic v88BagKey) */
   toggle(): void {
-    if (touchMode()) return this.toggleBag();
     const next = v88BagKey({ character: this.isShown("character"), bag: this.isShown("bag") });
+    if (touchMode()) return this.toggleBag();
     if (!next.character && !next.bag) return this.close();
     for (const k of PANEL_KEYS) if (next[k]) this.open(k);
   }
@@ -288,9 +288,9 @@ export class V88Windows {
 
   open(key: PanelKey = "bag"): void {
     if (this.isShown(key)) return;
+    needWindowPictures();
     // (G15.51) จอสัมผัสเปิดทีละหน้าต่าง
     if (touchMode()) for (const k of PANEL_KEYS) if (k !== key && this.isShown(k)) this.hide(k);
-    needWindowPictures();
     if (!this.opened) {
       this.opened = true;
       // (G9.80 ต่อ 5 แก้ 2) ชุด V97 ที่ถือไว้ (ภาพร้าน ภาพหน้าต่างอื่น) เข้าคิว · ภาพของกระเป๋าบนจอมาจาก CSS/รูปบนจอเอง

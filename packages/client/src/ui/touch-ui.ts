@@ -4,6 +4,7 @@
 import { touchMode } from "../logic/touch-mode.ts";
 import { NO_INSETS, setTouchHud, type Insets } from "../logic/touch-hud.ts";
 import { initTouchPage } from "./touch-page.ts";
+import { applyTouchText } from "../logic/touch-text.ts";
 import "./mobile.css";
 
 /** หน้าต่างทุกบาน (ราก) · บานที่มองเห็นอย่างน้อยหนึ่ง = win-open */
@@ -11,6 +12,9 @@ const WINDOWS = [
   ".d2", ".pty-win", ".tboard", ".tdlg", ".wmap", ".sta-win", ".frd-panel", ".frd-shade", ".ccw", ".bg-root",
   ".un-root", ".un-window", ".auto-window", ".wc-dialog", ".peer-card", ".chat-a-layer", "dialog[open]", "[data-touch-window]",
 ].join(",");
+
+/** แตะนานกว่านี้ = ดูรายละเอียด ไม่ใช่กด */
+const HOLD_MS = 450;
 
 const holds = new Set<string>();
 let started = false;
@@ -44,6 +48,7 @@ export function initTouchUi(): boolean {
   if (started) return true;
   if (!touchMode()) return false;
   started = true;
+  applyTouchText();
   const probe = document.createElement("div");
   probe.className = "touch-safe-probe";
   probe.setAttribute("aria-hidden", "true");
@@ -63,6 +68,13 @@ export function initTouchUi(): boolean {
   document.addEventListener("contextmenu", (e) => {
     if (!(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) e.preventDefault();
   });
+  // แตะค้างดูรายละเอียดของ แล้วปล่อย = ไม่ย้ายหรือขายชิ้นนั้น
+  let pressed = 0;
+  document.addEventListener("pointerdown", () => (pressed = performance.now()), true);
+  document.addEventListener("click", (e) => {
+    if (!e.isTrusted || performance.now() - pressed < HOLD_MS) return;
+    if (e.target instanceof Element && e.target.closest(".sta-slot,.d2-slot,.d2-card")) e.stopPropagation();
+  }, true);
   document.addEventListener("gesturestart", (e) => e.preventDefault());
   setInterval(refreshOpen, 200);
   return true;
