@@ -1,13 +1,13 @@
 {
-  "updatedAt": "2026-12-27T08:33:00.000Z",
+  "updatedAt": "2026-12-27T09:27:14.690Z",
   "canonicalBranch": "main",
-  "codeCommit": "a75161de",
-  "releasedAt": "2026-12-27T15:32:00+07:00",
-  "rollbackCommit": "6a357853",
+  "codeCommit": "3433c654",
+  "releasedAt": "2026-12-27T16:25:00+07:00",
+  "rollbackCommit": "c1dce5f5",
   "saveSchema": 14,
-  "mapCount": 23,
+  "mapCount": 24,
   "details": "coord/online-version.md",
-  "releaseLog": "coord/winterstorm-pass.md",
+  "releaseLog": "coord/pollen-release.md",
   "notes": "The play link and invite codes are not recorded here: this repository is public. Ask the owner. The online game must report this codeCommit in /health.",
   "previousSnapshot": {
     "updatedAt": "2026-12-21T19:53:32.716Z",
@@ -71,6 +71,6 @@
     ]
   },
   "levelCap": 49,
-  "sourceBranch": "codex/winterstorm-pass",
-  "integrationPending": null
+  "sourceBranch": "codex/crystal-pollen-fit",
+  "integrationPending": "PR #17 (includes live Whitecrown base from PR #18)"
 }
