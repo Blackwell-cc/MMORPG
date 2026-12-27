@@ -1472,12 +1472,11 @@ function actor(c, img, id, k, x, y, size, side = 1, shadow = true, motion2) {
   if (motion2?.arrow) motion2.arrow(c, r);
   if (motion2?.drawHand) motion2.drawHand(c, r, k.wrists, glove3);
   else if (right === "staff") {
-    const grip = r.staffGrip ?? r.right.hand;
-    if (layers?.staff) joint(c, grip, () => {
+    if (layers?.staff) joint(c, r.right.hand, () => {
       c.scale(1, r.projection ?? 1);
       layers.staff(c);
     });
-    else staff(c, img, { hand: grip }, r.projection);
+    else staff(c, img, r.right, r.projection);
     glove3(r.right, true);
   } else {
     if (right === "blade" || right === "wolf") joint(c, r.right.hand, () => sword(c, right === "wolf"));

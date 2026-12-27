@@ -59,9 +59,9 @@ test("Mage staff follows the opposite foot without changing the shared jog or st
     assert.ok(p.head.a-original.head.a<7);
     assert.deepEqual(p.root,original.root);
     assert.ok(Math.abs(distance(p.chest,p.left.hand)-distance(original.chest,original.left.hand))<1e-6);
-    assert.ok(p.staffGrip && p.right.hand.a>58 && p.right.hand.a<72);
-    assert.ok(p.tip && p.tip.x>p.head.x+120 && p.tip.y<p.right.hand.y);
-    assert.ok(Math.abs(distance(p.staffGrip,p.right.hand)-85)<1e-6);
+    assert.ok(p.right.hand.a>58 && p.right.hand.a<72);
+    assert.ok(p.tip && p.tip.x>p.head.x+50 && p.tip.y<p.right.hand.y);
+    assert.ok(Math.abs(distance(p.tip,p.right.hand)-165)<1e-6);
     for(const leg of ["near","far"])assert.deepEqual(Reflect.get(p,leg),Reflect.get(original,leg));
     const {shoulder,elbow,hand}=p.right;
     assert.ok(Math.abs(distance(shoulder,elbow)-50)<1e-6);
@@ -100,10 +100,11 @@ test("Mage carries the staff clear of the ground through turns, starting, brakin
           assert.deepEqual(r.neck,rest.neck);
           assert.deepEqual(r.head,rest.head);
         }
-        if (!r.staffGrip) continue;
-        const g=r.staffGrip, h=r.right.hand, rad=h.a*Math.PI/180;
-        assert.ok(g.y+190*(r.projection??1)*Math.cos(rad)<1e-6);
-        assert.ok(Math.abs((g.x-h.x)*Math.cos(rad)+(g.y-h.y)*Math.sin(rad))<1e-6);
+        const h=r.right.hand, rad=h.a*Math.PI/180, scale=r.projection??1;
+        assert.ok(h.y+190*scale*Math.cos(rad)<1e-6);
+        assert.ok(r.tip && Math.abs(r.tip.x-h.x-165*scale*Math.sin(rad))<1e-6);
+        assert.ok(r.tip && Math.abs(r.tip.y-h.y+165*scale*Math.cos(rad))<1e-6);
+        assert.ok(Math.abs(Math.hypot(h.x-r.right.elbow.x,h.y-r.right.elbow.y)-47)<1e-6);
       }
     }
   }

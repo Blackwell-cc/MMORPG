@@ -40,17 +40,21 @@ export function carryWeight(previous:number, moving:boolean, dt:number) {
   return Math.max(0,Math.min(1,previous+Math.max(0,dt)*(moving ? 1/.22 : -1/.26)));
 }
 
-// Slide the shaft through the palm. The equipment renderer and forge glow
-// share this socket. Only the weapon moves, never the glove or wrist joint.
-function setStaffGrip(r:ReturnType<typeof skeleton>, slide:number) {
-  const hand=r.right.hand;
+// Keep the standing grip throughout the stride. During the lowest part of
+// the transition, lift the forearm just enough to keep the ferrule clear.
+function alignStaff(r:ReturnType<typeof skeleton>) {
+  const {elbow,hand}=r.right;
   const projection=r.projection ?? 1;
-  const vertical=Math.cos(hand.a*Math.PI/180);
-  const clearance=vertical>0 ? 190*projection+hand.y/vertical : 0;
-  r.staffGrip=at(hand,0,-Math.max(slide,clearance));
-  r.crystal=at(r.staffGrip,0,-111*projection);
-  r.tip=at(r.staffGrip,0,-165*projection);
-  return Object.assign(r,{butt:at(r.staffGrip,0,185*projection)});
+  const limit=-190*projection*Math.cos(hand.a*Math.PI/180);
+  if (hand.y>limit) {
+    const bend=Math.asin(Math.max(-1,Math.min(1,(limit-elbow.y)/sizes.fore)))*180/Math.PI;
+    elbow.a=hand.x<elbow.x ? 180-bend : bend;
+    r.right.hand=at(elbow,sizes.fore,0,hand.a-elbow.a);
+  }
+  const grip=r.right.hand;
+  r.crystal=at(grip,0,-111*projection);
+  r.tip=at(grip,0,-165*projection);
+  return Object.assign(r,{butt:at(grip,0,185*projection)});
 }
 
 function carryPose(studio:Studio, motion:Movement) {
@@ -84,7 +88,7 @@ function carryPose(studio:Studio, motion:Movement) {
   const elbow=at(shoulder,sizes.upper,0,lower-upper);
   const hand=at(elbow,sizes.fore,0,wrist-lower);
   r.right={shoulder,elbow,hand};
-  return setStaffGrip(r,85*w**3);
+  return alignStaff(r);
 }
 
 export function magePose(studio:Studio, motion:Movement, phase?:number) {
@@ -93,7 +97,7 @@ export function magePose(studio:Studio, motion:Movement, phase?:number) {
   const pose = skeleton({...motion,cast:true},phase);
   const edge = Math.min(phase,1250-phase);
   if (edge >= 106) {
-    if (edge<180 && motion.moving && motion.kit["right-hand"]==="staff") setStaffGrip(pose,0);
+    if (edge<180 && (motion.moving || motion.carry) && motion.kit["right-hand"]==="staff") alignStaff(pose);
     return pose;
   }
 
@@ -112,15 +116,11 @@ export function magePose(studio:Studio, motion:Movement, phase?:number) {
       a:mix(from.shoulder.a,to.shoulder.a)};
     const elbow = at(shoulder,sizes.upper,0,mix(from.elbow.a,to.elbow.a)-shoulder.a);
     // Dip the crystal under the face as the arm opens into the cast.
-    const dip=arm==="right" && rest.staffGrip
+    const dip=arm==="right" && motion.kit["right-hand"]==="staff"
       ? 38*Math.sin(Math.PI*weight)*(motion.carry ?? (motion.moving ? 1 : 0)) : 0;
     const hand = at(elbow,sizes.fore,0,mix(from.hand.a,to.hand.a)+dip-elbow.a);
     pose[arm] = {shoulder,elbow,hand};
   }
-  if(rest.staffGrip) {
-    const {x,y}=rest.right.hand;
-    const slide=Math.hypot(rest.staffGrip.x-x,rest.staffGrip.y-y);
-    setStaffGrip(pose,slide*(1-weight)**3);
-  }
+  if(motion.kit["right-hand"]==="staff") alignStaff(pose);
   return pose;
 }
