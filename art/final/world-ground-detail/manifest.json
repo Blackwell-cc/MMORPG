@@ -1,0 +1,339 @@
+{
+  "base": "c99199ae",
+  "license": "UPCLASS Online original project artwork",
+  "materialSources": [
+    "forest.png",
+    "civil.png",
+    "rock.png",
+    "cold.png",
+    "fantasy.png"
+  ],
+  "method": "world-aligned periodic Image Gen material detail blend with original terrain; original map layouts and objects unchanged",
+  "maps": [
+    {
+      "id": "meadow-01",
+      "runtime": "v64/",
+      "source": "meadow-v64",
+      "materials": [
+        "forest0",
+        "forest2",
+        "civil2"
+      ],
+      "tiles": 48,
+      "oldBytes": 9578668,
+      "newBytes": 17117526,
+      "maxTileBytes": 372964,
+      "minimumQuality": 68
+    },
+    {
+      "id": "hollowwood-01",
+      "runtime": "hollowwood/",
+      "source": "hollowwood/runtime",
+      "materials": [
+        "forest1",
+        "forest2",
+        "civil2"
+      ],
+      "tiles": 48,
+      "oldBytes": 4027728,
+      "newBytes": 10024286,
+      "maxTileBytes": 223930,
+      "minimumQuality": 80
+    },
+    {
+      "id": "forest-stairs-01",
+      "runtime": "forest-stairs-01/",
+      "source": "six-fields/forest-stairs-01",
+      "materials": [
+        "forest2",
+        "civil3",
+        "civil2"
+      ],
+      "tiles": 35,
+      "oldBytes": 7869468,
+      "newBytes": 11462932,
+      "maxTileBytes": 375960,
+      "minimumQuality": 68
+    },
+    {
+      "id": "windmill-bluff-01",
+      "runtime": "windmill-bluff-01/",
+      "source": "six-fields/windmill-bluff-01",
+      "materials": [
+        "forest2",
+        "rock3",
+        "rock1"
+      ],
+      "tiles": 30,
+      "oldBytes": 5907080,
+      "newBytes": 8128930,
+      "maxTileBytes": 424244,
+      "minimumQuality": 68
+    },
+    {
+      "id": "frostglass-basin-01",
+      "runtime": "frostglass-basin-01/",
+      "source": "frostglass-basin-v3",
+      "materials": [
+        "cold0",
+        "cold1",
+        "cold1"
+      ],
+      "tiles": 63,
+      "oldBytes": 5169854,
+      "newBytes": 16005796,
+      "maxTileBytes": 389974,
+      "minimumQuality": 68
+    },
+    {
+      "id": "embercliff-flats-01",
+      "runtime": "embercliff-flats-01/",
+      "source": "embercliff-flats",
+      "materials": [
+        "rock2",
+        "rock0",
+        "rock1"
+      ],
+      "tiles": 48,
+      "oldBytes": 7195856,
+      "newBytes": 15749292,
+      "maxTileBytes": 459478,
+      "minimumQuality": 68
+    },
+    {
+      "id": "spirit-wreck-01",
+      "runtime": "spirit-wreck-01/",
+      "source": "spirit-wreck",
+      "materials": [
+        "cold1",
+        "cold3",
+        "rock1"
+      ],
+      "tiles": 48,
+      "oldBytes": 10115764,
+      "newBytes": 15615234,
+      "maxTileBytes": 395556,
+      "minimumQuality": 68
+    },
+    {
+      "id": "ironwhorl-quarry-01",
+      "runtime": "ironwhorl-quarry-01/",
+      "source": "ironwhorl-quarry",
+      "materials": [
+        "rock1",
+        "civil2",
+        "rock1"
+      ],
+      "tiles": 48,
+      "oldBytes": 10468756,
+      "newBytes": 15818108,
+      "maxTileBytes": 455334,
+      "minimumQuality": 68
+    },
+    {
+      "id": "thunder-plateau-01",
+      "runtime": "thunder-plateau-01/",
+      "source": "thunder-plateau",
+      "materials": [
+        "rock0",
+        "rock1",
+        "civil2"
+      ],
+      "tiles": 48,
+      "oldBytes": 7137454,
+      "newBytes": 14717006,
+      "maxTileBytes": 444914,
+      "minimumQuality": 68
+    },
+    {
+      "id": "moon-mirror-01",
+      "runtime": "moon-mirror-01/",
+      "source": "moon-mirror",
+      "materials": [
+        "cold2",
+        "cold3",
+        "cold1"
+      ],
+      "tiles": 48,
+      "oldBytes": 3536020,
+      "newBytes": 13349148,
+      "maxTileBytes": 297018,
+      "minimumQuality": 68
+    },
+    {
+      "id": "wind-rise-01",
+      "runtime": "wind-rise-01/",
+      "source": "wind-rise",
+      "materials": [
+        "civil2",
+        "forest0",
+        "rock1"
+      ],
+      "tiles": 42,
+      "oldBytes": 4886092,
+      "newBytes": 10381034,
+      "maxTileBytes": 321224,
+      "minimumQuality": 68
+    },
+    {
+      "id": "pollen-bells-01",
+      "runtime": "pollen-bells-01/",
+      "source": "pollen-bells",
+      "materials": [
+        "fantasy0",
+        "forest0",
+        "civil2"
+      ],
+      "tiles": 35,
+      "oldBytes": 3327500,
+      "newBytes": 9387818,
+      "maxTileBytes": 351892,
+      "minimumQuality": 68
+    },
+    {
+      "id": "wildwood-01",
+      "runtime": "wildwood-01/",
+      "source": "wildwood",
+      "materials": [
+        "forest1",
+        "fantasy2",
+        "civil2"
+      ],
+      "tiles": 88,
+      "oldBytes": 12524678,
+      "newBytes": 25767084,
+      "maxTileBytes": 348584,
+      "minimumQuality": 68
+    },
+    {
+      "id": "sun-ruins-01",
+      "runtime": "sun-ruins-01/",
+      "source": "sun-ruins",
+      "materials": [
+        "fantasy3",
+        "forest2",
+        "civil3"
+      ],
+      "tiles": 48,
+      "oldBytes": 7992480,
+      "newBytes": 14391946,
+      "maxTileBytes": 365400,
+      "minimumQuality": 68
+    },
+    {
+      "id": "plum-ridge-01",
+      "runtime": "plum-ridge-01/",
+      "source": "plum-ridge",
+      "materials": [
+        "fantasy1",
+        "forest1",
+        "civil2"
+      ],
+      "tiles": 63,
+      "oldBytes": 9219504,
+      "newBytes": 16146610,
+      "maxTileBytes": 331854,
+      "minimumQuality": 68
+    },
+    {
+      "id": "bell-pines-01",
+      "runtime": "bell-pines-01/",
+      "source": "bell-pines",
+      "materials": [
+        "fantasy2",
+        "forest1",
+        "civil2"
+      ],
+      "tiles": 48,
+      "oldBytes": 8833786,
+      "newBytes": 15951878,
+      "maxTileBytes": 354706,
+      "minimumQuality": 68
+    },
+    {
+      "id": "crystal-cavern-01",
+      "runtime": "crystal-cavern-01/",
+      "source": "six-fields/crystal-cavern-01",
+      "materials": [
+        "cold3",
+        "cold2",
+        "cold1"
+      ],
+      "tiles": 30,
+      "oldBytes": 4290264,
+      "newBytes": 8365270,
+      "maxTileBytes": 326672,
+      "minimumQuality": 68
+    },
+    {
+      "id": "amber-root-01",
+      "runtime": "amber-root-01/",
+      "source": "six-fields/amber-root-01",
+      "materials": [
+        "forest3",
+        "forest2",
+        "civil2"
+      ],
+      "tiles": 63,
+      "oldBytes": 13242472,
+      "newBytes": 21925910,
+      "maxTileBytes": 404108,
+      "minimumQuality": 68
+    },
+    {
+      "id": "caravan-camp-01",
+      "runtime": "caravan-camp-01/",
+      "source": "six-fields/caravan-camp-01",
+      "materials": [
+        "civil2",
+        "civil1",
+        "rock1"
+      ],
+      "tiles": 63,
+      "oldBytes": 14761950,
+      "newBytes": 18992764,
+      "maxTileBytes": 380100,
+      "minimumQuality": 68
+    },
+    {
+      "id": "watchtower-01",
+      "runtime": "watchtower-01/",
+      "source": "six-fields/watchtower-01",
+      "materials": [
+        "civil3",
+        "forest2",
+        "civil2"
+      ],
+      "tiles": 20,
+      "oldBytes": 5406630,
+      "newBytes": 7016514,
+      "maxTileBytes": 419188,
+      "minimumQuality": 68
+    },
+    {
+      "id": "town-01",
+      "runtime": "v69/",
+      "source": "village-v69",
+      "materials": [
+        "civil1",
+        "forest0",
+        "civil0"
+      ],
+      "tiles": 48,
+      "oldBytes": 12422576,
+      "newBytes": 11642246,
+      "maxTileBytes": 270610,
+      "minimumQuality": 84
+    },
+    {
+      "id": "shadowveil-pavilion-01",
+      "runtime": "shadowveil-pavilion-01/",
+      "source": "shadowveil-pavilion",
+      "materials": [
+        "shadowveil-pavilion/floor-detail.png"
+      ],
+      "tiles": 70,
+      "status": "approved G9.108"
+    }
+  ]
+}

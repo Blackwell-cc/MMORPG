@@ -25,3 +25,6 @@ node --import tsx previews/shadowveil-pavilion/routes.mjs --locked
 ```
 
 สร้างชิ้นภาพซ้ำตาม sprites.py → terrain.mjs → compose.mjs → atlas.mjs → install.mjs กำหนด PLAYWRIGHT_DIR และ CHROME_PATH ตามเครื่อง มี play.mjs ทดสอบ Chrome บนเซฟแยก
+
+## ปรับพื้น 27 ธ.ค. 2026
+พื้นล่าสุดและขั้นสร้างซ้ำดู [G9.108](shadowveil-ground-detail.md) โดยใช้ terrain.mjs และ publish.mjs จาก previews/shadowveil-ground-detail หลังจากสร้างวัตถุเดิม

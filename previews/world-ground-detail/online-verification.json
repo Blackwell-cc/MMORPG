@@ -1,0 +1,115 @@
+{
+  "version": "443158f8",
+  "maps": [
+    {
+      "id": "meadow-01",
+      "bytes": 355508,
+      "matched": true
+    },
+    {
+      "id": "hollowwood-01",
+      "bytes": 206386,
+      "matched": true
+    },
+    {
+      "id": "forest-stairs-01",
+      "bytes": 351296,
+      "matched": true
+    },
+    {
+      "id": "windmill-bluff-01",
+      "bytes": 384678,
+      "matched": true
+    },
+    {
+      "id": "frostglass-basin-01",
+      "bytes": 311968,
+      "matched": true
+    },
+    {
+      "id": "embercliff-flats-01",
+      "bytes": 269448,
+      "matched": true
+    },
+    {
+      "id": "spirit-wreck-01",
+      "bytes": 320226,
+      "matched": true
+    },
+    {
+      "id": "ironwhorl-quarry-01",
+      "bytes": 309896,
+      "matched": true
+    },
+    {
+      "id": "thunder-plateau-01",
+      "bytes": 341840,
+      "matched": true
+    },
+    {
+      "id": "moon-mirror-01",
+      "bytes": 268794,
+      "matched": true
+    },
+    {
+      "id": "wind-rise-01",
+      "bytes": 281654,
+      "matched": true
+    },
+    {
+      "id": "pollen-bells-01",
+      "bytes": 258764,
+      "matched": true
+    },
+    {
+      "id": "wildwood-01",
+      "bytes": 311118,
+      "matched": true
+    },
+    {
+      "id": "sun-ruins-01",
+      "bytes": 327296,
+      "matched": true
+    },
+    {
+      "id": "plum-ridge-01",
+      "bytes": 308680,
+      "matched": true
+    },
+    {
+      "id": "bell-pines-01",
+      "bytes": 316958,
+      "matched": true
+    },
+    {
+      "id": "crystal-cavern-01",
+      "bytes": 318392,
+      "matched": true
+    },
+    {
+      "id": "amber-root-01",
+      "bytes": 400256,
+      "matched": true
+    },
+    {
+      "id": "caravan-camp-01",
+      "bytes": 328864,
+      "matched": true
+    },
+    {
+      "id": "watchtower-01",
+      "bytes": 328888,
+      "matched": true
+    },
+    {
+      "id": "town-01",
+      "bytes": 247862,
+      "matched": true
+    },
+    {
+      "id": "shadowveil-pavilion-01",
+      "bytes": 263930,
+      "matched": true
+    }
+  ]
+}
