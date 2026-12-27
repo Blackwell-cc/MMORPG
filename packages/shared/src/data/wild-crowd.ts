@@ -11,6 +11,7 @@ import type { Point } from "../rules/geometry.ts";
 import type { CrowdPlanInput, CrowdRules, CrowdSite } from "./field-crowd.ts";
 import { FARM_BASE_RULES, FARM_CROWD_RESPAWN_MS, FARM_PACK_WANDER, FARM_SPOTS_PER_MONSTER, farmSiteDef, habitatPick, looseDef, looseSitesOf, type FarmOldSite } from "./farm-crowd.ts";
 import { MEADOW_LEVEL_PROFILES } from "./meadow-levels.ts";
+import { crystalTypeFor } from "./crystal-monsters.generated.ts";
 import { meadowSiteDef } from "./meadow-crowd.ts";
 import type { MonsterTypeDef } from "./slime.ts";
 import { WILD_PACKS } from "./wild-packs-data.ts";
@@ -1972,15 +1973,16 @@ export function wildCrowdPlans(mapId: string): { id: string; def: MonsterTypeDef
   if (!map) return [];
   // (G6.100) แมพที่จัดฝูงแล้ว: ต่อด้วยตัวเดี่ยวและคู่ของ field-loose-data.ts (รหัส <typeId>-l1 … · looseDef)
   const loose = map.packed ? looseSitesOf(mapId) : [];
+  const localDef = (site: CrowdSite) => (mapId === "crystal-cavern-01" ? crystalTypeFor(site.key, site.level) : undefined) ?? wildSiteDef(site, FARM_CROWD_RESPAWN_MS);
   return [
     ...map.sites.map((site) => {
-      const base = wildSiteDef(site, FARM_CROWD_RESPAWN_MS);
+      const base = localDef(site);
       // (G6.95 รอบ 3) แมพที่จัดฝูงแล้วเดินเล่นไม่เกิน FARM_PACK_WANDER (ฝูงไม่แตก) · ค่าอื่นเท่าเดิม
       const def = map.packed ? { ...base, wanderRadius: Math.min(base.wanderRadius, FARM_PACK_WANDER) } : base;
       return { id: `${def.typeId}-${site.id}`, def, home: { x: site.x, y: site.y } };
     }),
     ...loose.map((site) => {
-      const def = looseDef(wildSiteDef(site, FARM_CROWD_RESPAWN_MS));
+      const def = looseDef(localDef(site));
       return { id: `${def.typeId}-${site.id}`, def, home: { x: site.x, y: site.y } };
     }),
   ];

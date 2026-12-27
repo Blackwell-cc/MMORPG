@@ -1,0 +1,53 @@
+// G6.103 · owner-approved Crystal Explorer data from coord/crystal-cavern-review/v3/equipment/catalog.json.
+export const CRYSTAL_ITEMS = [
+  {"id":"cv-moss-scarab-material","name":"เกล็ดมอสแร่","maxStack":99,"sell":5,"grade":"common","description":"เกล็ดมอสแร่ จากด้วงมอสแร่ ในถ้ำผลึก","pool":"material","sources":["ด้วงมอสแร่"]},
+  {"id":"cv-moss-scarab-trade","name":"ยางมอสเกาะหิน","maxStack":99,"sell":4,"grade":"common","description":"ยางมอสเกาะหิน จากด้วงมอสแร่ ในถ้ำผลึก","pool":"trade","sources":["ด้วงมอสแร่"]},
+  {"id":"cv-moss-scarab-collectible","name":"หนวดมอสหยก","maxStack":99,"sell":11,"grade":"uncommon","description":"หนวดมอสหยก จากด้วงมอสแร่ ในถ้ำผลึก","pool":"collectible","sources":["ด้วงมอสแร่"]},
+  {"id":"cv-moss-scarab-treasure","name":"แกนมอสผลึก","maxStack":99,"sell":55,"grade":"rare","description":"แกนมอสผลึก จากด้วงมอสแร่ ในถ้ำผลึก","pool":"treasure","sources":["ด้วงมอสแร่"]},
+  {"id":"cv-prism-bloom-material","name":"กลีบผลึกปริซึม","maxStack":99,"sell":5,"grade":"common","description":"กลีบผลึกปริซึม จากดอกปริซึมกลิ้ง ในถ้ำผลึก","pool":"material","sources":["ดอกปริซึมกลิ้ง"]},
+  {"id":"cv-prism-bloom-trade","name":"ผงปริซึม","maxStack":99,"sell":4,"grade":"common","description":"ผงปริซึม จากดอกปริซึมกลิ้ง ในถ้ำผลึก","pool":"trade","sources":["ดอกปริซึมกลิ้ง"]},
+  {"id":"cv-prism-bloom-collectible","name":"เกสรปริซึมใส","maxStack":99,"sell":11,"grade":"uncommon","description":"เกสรปริซึมใส จากดอกปริซึมกลิ้ง ในถ้ำผลึก","pool":"collectible","sources":["ดอกปริซึมกลิ้ง"]},
+  {"id":"cv-prism-bloom-treasure","name":"ปริซึมครามสมบูรณ์","maxStack":99,"sell":55,"grade":"rare","description":"ปริซึมครามสมบูรณ์ จากดอกปริซึมกลิ้ง ในถ้ำผลึก","pool":"treasure","sources":["ดอกปริซึมกลิ้ง"]},
+  {"id":"cv-geode-crab-material","name":"เศษกระดองจีโอด","maxStack":99,"sell":5,"grade":"common","description":"เศษกระดองจีโอด จากปูกระดองจีโอด ในถ้ำผลึก","pool":"material","sources":["ปูกระดองจีโอด"]},
+  {"id":"cv-geode-crab-trade","name":"กรวดแร่ริมน้ำ","maxStack":99,"sell":3,"grade":"common","description":"กรวดแร่ริมน้ำ จากปูกระดองจีโอด ในถ้ำผลึก","pool":"trade","sources":["ปูกระดองจีโอด"]},
+  {"id":"cv-geode-crab-collectible","name":"ก้ามจีโอด","maxStack":99,"sell":10,"grade":"uncommon","description":"ก้ามจีโอด จากปูกระดองจีโอด ในถ้ำผลึก","pool":"collectible","sources":["ปูกระดองจีโอด"]},
+  {"id":"cv-geode-crab-treasure","name":"แก้วน้ำในจีโอด","maxStack":99,"sell":45,"grade":"rare","description":"แก้วน้ำในจีโอด จากปูกระดองจีโอด ในถ้ำผลึก","pool":"treasure","sources":["ปูกระดองจีโอด"]},
+  {"id":"cv-lantern-mimic-material","name":"แผ่นทองเหลืองโคม","maxStack":99,"sell":6,"grade":"common","description":"แผ่นทองเหลืองโคม จากภูตโคมเหมือง ในถ้ำผลึก","pool":"material","sources":["ภูตโคมเหมือง"]},
+  {"id":"cv-lantern-mimic-trade","name":"โคมทองแดงเก่า","maxStack":99,"sell":5,"grade":"common","description":"โคมทองแดงเก่า จากภูตโคมเหมือง ในถ้ำผลึก","pool":"trade","sources":["ภูตโคมเหมือง"]},
+  {"id":"cv-lantern-mimic-collectible","name":"ไส้โคมเรืองแสง","maxStack":99,"sell":13,"grade":"uncommon","description":"ไส้โคมเรืองแสง จากภูตโคมเหมือง ในถ้ำผลึก","pool":"collectible","sources":["ภูตโคมเหมือง"]},
+  {"id":"cv-lantern-mimic-treasure","name":"แกนแสงโคมเงิน","maxStack":99,"sell":65,"grade":"rare","description":"แกนแสงโคมเงิน จากภูตโคมเหมือง ในถ้ำผลึก","pool":"treasure","sources":["ภูตโคมเหมือง"]},
+  {"id":"cv-quartz-mole-material","name":"ขนตุ่นแร่","maxStack":99,"sell":6,"grade":"common","description":"ขนตุ่นแร่ จากตุ่นหน้าผลึก ในถ้ำผลึก","pool":"material","sources":["ตุ่นหน้าผลึก"]},
+  {"id":"cv-quartz-mole-trade","name":"เศษเล็บศิลา","maxStack":99,"sell":5,"grade":"common","description":"เศษเล็บศิลา จากตุ่นหน้าผลึก ในถ้ำผลึก","pool":"trade","sources":["ตุ่นหน้าผลึก"]},
+  {"id":"cv-quartz-mole-collectible","name":"เขี้ยวตุ่นผลึก","maxStack":99,"sell":13,"grade":"uncommon","description":"เขี้ยวตุ่นผลึก จากตุ่นหน้าผลึก ในถ้ำผลึก","pool":"collectible","sources":["ตุ่นหน้าผลึก"]},
+  {"id":"cv-quartz-mole-treasure","name":"แผ่นควอตซ์หน้าผาก","maxStack":99,"sell":65,"grade":"rare","description":"แผ่นควอตซ์หน้าผาก จากตุ่นหน้าผลึก ในถ้ำผลึก","pool":"treasure","sources":["ตุ่นหน้าผลึก"]},
+  {"id":"cv-amber-seed-material","name":"กาบเมล็ดอำพัน","maxStack":99,"sell":7,"grade":"common","description":"กาบเมล็ดอำพัน จากเมล็ดอำพันตื่น ในถ้ำผลึก","pool":"material","sources":["เมล็ดอำพันตื่น"]},
+  {"id":"cv-amber-seed-trade","name":"เยื่อแกนอำพัน","maxStack":99,"sell":4,"grade":"common","description":"เยื่อแกนอำพัน จากเมล็ดอำพันตื่น ในถ้ำผลึก","pool":"trade","sources":["เมล็ดอำพันตื่น"]},
+  {"id":"cv-amber-seed-collectible","name":"เมล็ดผลึกแฝด","maxStack":99,"sell":12,"grade":"uncommon","description":"เมล็ดผลึกแฝด จากเมล็ดอำพันตื่น ในถ้ำผลึก","pool":"collectible","sources":["เมล็ดอำพันตื่น"]},
+  {"id":"cv-amber-seed-treasure","name":"แก่นผลึกอำพัน","maxStack":99,"sell":60,"grade":"rare","description":"แก่นผลึกอำพัน จากเมล็ดอำพันตื่น ในถ้ำผลึก","pool":"treasure","sources":["เมล็ดอำพันตื่น"]},
+  {"id":"cv-explorer-helm","name":"หมวกเกราะนักสำรวจผลึก","maxStack":1,"sell":45,"grade":"common","description":"อุปกรณ์นักสำรวจผลึก Lv.10 หมวกเกราะนักสำรวจผลึก","pool":"equipment","sources":["ปูกระดองจีโอด","ภูตโคมเหมือง"]},
+  {"id":"cv-crystal-longsword","name":"ดาบยาวคมผลึก","maxStack":1,"sell":75,"grade":"common","description":"อุปกรณ์นักสำรวจผลึก Lv.10 ดาบยาวคมผลึก","pool":"equipment","sources":["ปูกระดองจีโอด","ภูตโคมเหมือง"]},
+  {"id":"cv-geode-shield","name":"โล่ผลึกจีโอด","maxStack":1,"sell":60,"grade":"common","description":"อุปกรณ์นักสำรวจผลึก Lv.10 โล่ผลึกจีโอด","pool":"equipment","sources":["ปูกระดองจีโอด","ภูตโคมเหมือง"]},
+  {"id":"cv-prism-witch-hat","name":"หมวกเวทปริซึม","maxStack":1,"sell":45,"grade":"common","description":"อุปกรณ์นักสำรวจผลึก Lv.10 หมวกเวทปริซึม","pool":"equipment","sources":["ดอกปริซึมกลิ้ง","เมล็ดอำพันตื่น"]},
+  {"id":"cv-prism-staff","name":"คทาแกนปริซึม","maxStack":1,"sell":75,"grade":"common","description":"อุปกรณ์นักสำรวจผลึก Lv.10 คทาแกนปริซึม","pool":"equipment","sources":["ดอกปริซึมกลิ้ง","เมล็ดอำพันตื่น"]},
+  {"id":"cv-crystal-tome","name":"ตำราประกายผลึก","maxStack":1,"sell":60,"grade":"common","description":"อุปกรณ์นักสำรวจผลึก Lv.10 ตำราประกายผลึก","pool":"equipment","sources":["ดอกปริซึมกลิ้ง","เมล็ดอำพันตื่น"]},
+  {"id":"cv-cave-ranger-hood","name":"ฮู้ดพรานถ้ำผลึก","maxStack":1,"sell":45,"grade":"common","description":"อุปกรณ์นักสำรวจผลึก Lv.10 ฮู้ดพรานถ้ำผลึก","pool":"equipment","sources":["ด้วงมอสแร่","ตุ่นหน้าผลึก"]},
+  {"id":"cv-crystal-bow","name":"คันธนูสายผลึก","maxStack":1,"sell":75,"grade":"common","description":"อุปกรณ์นักสำรวจผลึก Lv.10 คันธนูสายผลึก","pool":"equipment","sources":["ด้วงมอสแร่","ตุ่นหน้าผลึก"]},
+  {"id":"cv-orewing-quiver","name":"ซองลูกธนูปีกแร่","maxStack":1,"sell":60,"grade":"common","description":"อุปกรณ์นักสำรวจผลึก Lv.10 ซองลูกธนูปีกแร่","pool":"equipment","sources":["ด้วงมอสแร่","ตุ่นหน้าผลึก"]},
+  {"id":"cv-explorer-jacket","name":"เสื้อนักสำรวจผลึก","maxStack":1,"sell":65,"grade":"common","description":"อุปกรณ์นักสำรวจผลึก Lv.10 เสื้อนักสำรวจผลึก","pool":"equipment","sources":["ด้วงมอสแร่","ดอกปริซึมกลิ้ง","ปูกระดองจีโอด","ภูตโคมเหมือง","ตุ่นหน้าผลึก","เมล็ดอำพันตื่น"]},
+  {"id":"cv-explorer-trousers","name":"กางเกงนักสำรวจผลึก","maxStack":1,"sell":55,"grade":"common","description":"อุปกรณ์นักสำรวจผลึก Lv.10 กางเกงนักสำรวจผลึก","pool":"equipment","sources":["ด้วงมอสแร่","ดอกปริซึมกลิ้ง","ปูกระดองจีโอด","ภูตโคมเหมือง","ตุ่นหน้าผลึก","เมล็ดอำพันตื่น"]}
+] as const;
+export const CRYSTAL_GEAR = [
+  {"id":"cv-explorer-helm","slot":"head","kind":null,"level":10,"stats":{"str":0,"agi":0,"vit":2,"int":0,"dex":0,"luk":0},"bonus":{"def":2}},
+  {"id":"cv-crystal-longsword","slot":"right-hand","kind":"sword","level":10,"stats":{"str":2,"agi":0,"vit":0,"int":0,"dex":1,"luk":0},"bonus":{"atk":8}},
+  {"id":"cv-geode-shield","slot":"left-hand","kind":"shield","level":10,"stats":{"str":0,"agi":0,"vit":2,"int":0,"dex":0,"luk":0},"bonus":{"def":6}},
+  {"id":"cv-prism-witch-hat","slot":"head","kind":null,"level":10,"stats":{"str":0,"agi":0,"vit":0,"int":2,"dex":0,"luk":0},"bonus":{"mp":8}},
+  {"id":"cv-prism-staff","slot":"right-hand","kind":"staff","level":10,"stats":{"str":0,"agi":0,"vit":0,"int":2,"dex":1,"luk":0},"bonus":{"matk":7}},
+  {"id":"cv-crystal-tome","slot":"left-hand","kind":"spellbook","level":10,"stats":{"str":0,"agi":0,"vit":1,"int":1,"dex":0,"luk":0},"bonus":{"mp":15}},
+  {"id":"cv-cave-ranger-hood","slot":"head","kind":null,"level":10,"stats":{"str":0,"agi":1,"vit":0,"int":0,"dex":1,"luk":0},"bonus":{"hp":6}},
+  {"id":"cv-crystal-bow","slot":"right-hand","kind":"bow","level":10,"stats":{"str":0,"agi":1,"vit":0,"int":0,"dex":2,"luk":0},"bonus":{"atk":8}},
+  {"id":"cv-orewing-quiver","slot":"left-hand","kind":"quiver","level":10,"stats":{"str":0,"agi":1,"vit":0,"int":0,"dex":1,"luk":0},"bonus":{"hp":8}},
+  {"id":"cv-explorer-jacket","slot":"body","kind":null,"level":10,"stats":{"str":0,"agi":0,"vit":2,"int":0,"dex":0,"luk":0},"bonus":{"def":3,"hp":5}},
+  {"id":"cv-explorer-trousers","slot":"legs","kind":null,"level":10,"stats":{"str":0,"agi":1,"vit":1,"int":0,"dex":0,"luk":0},"bonus":{"def":2}}
+] as const;
+export const CRYSTAL_SETS = { crystal: { name: "นักสำรวจผลึก", legacy: [], tiers: [{"count":2,"bonus":{"hp":8}},{"count":3,"bonus":{"damage":35,"break":50}}] } } as const;
+export const CRYSTAL_SET_BY_ID = Object.fromEntries(CRYSTAL_GEAR.map(g=>[g.id,"crystal" as const]));
