@@ -1,14 +1,91 @@
 <!doctype html>
 <html lang="th">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UPCLASS Online · Assassin Rig</title>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Assassin · ห้องลองชุด | UPCLASS Online</title>
 <style>
-@font-face{font-family:Prompt;src:url(__FONT__)}*{box-sizing:border-box}body{margin:0;background:#122d2c;color:#f9efd8;font-family:Prompt,Arial,sans-serif}header{padding:18px 30px;border-bottom:1px solid #b98a49;background:#17413d;display:flex;align-items:center;justify-content:space-between}header h1{font-size:25px;margin:0;color:#f8e6b6}header small{color:#d9c398}main{max-width:1360px;margin:22px auto;padding:0 22px}.work{display:grid;grid-template-columns:1fr 330px;gap:16px}.panel{border:1px solid #c6a66f;border-radius:12px;overflow:hidden;background:#fff2d5;color:#263f3c;box-shadow:0 4px 14px #071d1e50}.scene{position:relative;background:radial-gradient(ellipse at 50% 44%,#fff8e7,#efe0bb 78%);min-height:420px}.scene canvas{display:block;width:100%;height:430px}.tag{position:absolute;top:15px;left:18px;background:#1a4038;color:#f7ead0;border-radius:6px;padding:5px 12px;font-size:12px}.toolbar{padding:12px;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid #c6a66f;align-items:center}button,select{font:inherit;cursor:pointer;border:1px solid #af8646;border-radius:6px;padding:7px 12px;color:#46331c;background:linear-gradient(#ffe5a5,#e8b95b);box-shadow:0 1px 1px #67533350}button[aria-pressed=true]{background:#194a40;color:#fff4cc;border-color:#285b53}button:focus-visible,select:focus-visible{outline:3px solid #44a6b0}.info{padding:16px 18px}.info h2{margin:0 0 12px;font-size:20px}.sets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 17px}.slots{display:grid;gap:9px}.slots label{display:grid;grid-template-columns:91px 1fr;align-items:center;font-size:13px}.slots select{background:#fffaf0;width:100%;padding:7px 8px}.caption{font-size:12px;color:#6c5a43;padding:0 15px 14px}.compare{margin-top:16px;padding:14px 20px}.compare h2{font-size:18px;margin:0}.lineup{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:10px}.sample{background:#f9edd0;border:1px solid #c9aa78;border-radius:8px;text-align:center;overflow:hidden}.sample canvas{width:100%;height:170px;display:block}.sample span{display:block;padding:5px;border-top:1px solid #cfb68d;font-size:14px}.sample:hover{outline:2px solid #b28a46;cursor:pointer}.status{margin-top:12px;color:#e4d6ba;font-size:13px}@media(max-width:820px){.work{grid-template-columns:1fr}.scene canvas{height:360px}.lineup{grid-template-columns:repeat(2,1fr)}header{padding:12px 17px}header small{display:none}}
-</style></head>
-<body><header><h1>✦ UPCLASS ONLINE · Assassin</h1><small>SOP ขั้น 3 · โครงและอุปกรณ์</small></header>
-<main><div class="work">
-<section class="panel"><div class="scene"><canvas id="hero"></canvas><span class="tag" id="mode">ท่ายืน · หันขวา</span></div><div class="toolbar">
-<button id="idle" aria-pressed="true">ยืนพัก</button><button id="walk" aria-pressed="false">เดินวน</button><button id="left">← หันซ้าย</button><button id="right">หันขวา →</button><button id="zoom" aria-pressed="true">ขยาย 3×</button><button id="rig" aria-pressed="false">แสดงโครง</button></div><div class="caption">A / D หรือ ← / → เพื่อเดินและหัน · ปล่อยปุ่มเพื่อยืน · สลับชุดได้ระหว่างเดิน</div></section>
-<section class="panel info"><h2>ทดลองสวมอุปกรณ์</h2><div class="sets" id="sets"></div><div class="slots" id="slots"></div></section>
-</div><section class="panel compare"><h2>เทียบชุดบนโครง Assassin เดียวกัน · คลิกเพื่อสวม</h2><div class="lineup" id="lineup"></div></section><div class="status" id="status" role="status">กำลังเตรียมภาพและโครง</div></main>
-<script>window.artSources=__ART__;</script><script>__SCRIPT__</script></body></html>
+@font-face{font-family:Prompt;src:url(__FONT__)}
+*{box-sizing:border-box}
+:root{--green:#16433d;--ink:#193936;--gold:#c49b55;--paper:#fff4dc;--line:#d5bd90}
+body{margin:0;background:radial-gradient(ellipse at top,#285148,#0b2526 82%);color:var(--ink);font:15px Prompt,sans-serif;min-height:100vh;padding:clamp(8px,2.3vw,34px)}
+main{max-width:1290px;margin:auto;background:#f5e9cb;border:2px solid #cfa352;border-radius:16px;overflow:hidden;box-shadow:0 12px 38px #00181999,0 0 0 5px #0b2425}
+header,footer,.bar,.row,nav,.tools{display:flex;align-items:center;gap:9px}
+header{color:var(--paper);background:linear-gradient(#25564c,#123b37);padding:14px 24px;border-bottom:2px solid var(--gold)}
+.brand{font:bold 23px Georgia;color:#f9d38b;letter-spacing:1px}
+h1,h2{margin:0;font-size:21px;font-weight:500}
+h1{border-left:1px solid #e5ca9361;margin-left:10px;padding-left:20px}
+header small{margin-left:auto;color:#f3d397;letter-spacing:1px;font-size:14px}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 337px;gap:17px;padding:18px}
+section,aside{min-width:0}
+nav{gap:5px;flex-wrap:wrap;margin-bottom:10px}
+button,select{font:inherit;color:var(--ink);border:1px solid #c6a66c;border-radius:7px;padding:7px 14px;cursor:pointer;background:linear-gradient(#fffbeb,#f6e5be);box-shadow:0 1px 1px #68421035}
+button:hover,select:hover{border-color:#845718;filter:brightness(1.035)}
+button[aria-pressed=true]{color:#fff4d5;background:linear-gradient(#286052,#15403b);border-color:#123932}
+button:focus-visible,select:focus-visible{outline:3px solid #52a696;outline-offset:2px}
+#rig{margin-left:auto}
+.viewport{position:relative}.stage{background:#f7eac7;border:1px solid #b99759;border-radius:11px;overflow:hidden}
+#hero{display:block;width:100%;height:clamp(355px,48vh,505px);background:radial-gradient(ellipse at 50% 40%,#fffdf2,#f8e9c5 72%,#e0c38e)}
+#legend{position:absolute;left:0;right:0;bottom:7px;display:flex;justify-content:space-around;text-align:center;pointer-events:none}
+#legend span{background:#fff3d6e8;color:#66461d;font-size:14px;border:1px solid #c8a565;border-radius:6px;padding:3px 15px}
+.tools{background:#fffaec;gap:6px;padding:10px;border-top:1px solid var(--line);flex-wrap:wrap}
+.tools button{font-size:14px;padding:6px 12px}
+#pause{margin-left:auto}
+aside{background:var(--paper);border:1px solid #be985a;border-radius:11px;overflow:hidden;align-self:start}
+.bar{background:var(--green);color:#ffedc3;padding:11px 16px;justify-content:space-between}
+.bar h2{font-size:18px}
+#reset{font-size:13px;padding:4px 10px;background:transparent;color:#ffebbf}
+.controls{padding:14px 17px}
+.slot{display:grid;grid-template-columns:88px 1fr;align-items:center;margin-bottom:8px}
+select{width:100%;min-width:0;font-size:14px;padding:7px 8px;background:#fffcf3}
+.slot:nth-child(7),.exchange{border-top:1px solid var(--line);padding-top:13px;margin-top:13px}
+.row select{flex:1}
+.exchange h2{font-size:16px;margin-bottom:9px}
+#swap{width:100%;margin-top:9px;color:#452906;background:linear-gradient(#ffe6a4,#ddb059);border-color:#af762e}
+#sets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:12px}
+#sets button{padding:3px 4px 6px;min-width:0;display:flex;align-items:center;justify-content:center;gap:2px;background:#fff5dc;color:#274337;font-size:14px}
+#sets button[aria-pressed=true]{background:#f9e3ae;box-shadow:inset 0 0 0 2px #c68a31;border-color:#b57c2d}
+#sets canvas{width:48%;max-width:88px;height:105px}
+footer{justify-content:space-between;padding:12px 22px;background:#112f2e;color:#e7ddbe;font-size:13px;flex-wrap:wrap}
+#mode{color:#ffdb8d}
+@media(max-width:1050px){.work{grid-template-columns:minmax(0,1fr) 295px;padding:12px;gap:12px}.tools button,nav button{font-size:13px;padding:6px 9px}#sets button{flex-direction:column}#sets canvas{width:95%;height:88px}.controls{padding:11px}.slot{grid-template-columns:74px 1fr}}
+@media(max-width:810px){.work{grid-template-columns:1fr}header{padding:12px}header small{display:none}.brand{font-size:17px}h1{font-size:16px;padding-left:12px;margin-left:2px}#hero{height:360px}#rig,#pause{margin-left:0}#sets{gap:5px}#sets button{font-size:12px}.slot{grid-template-columns:90px 1fr}.tools{padding:7px}footer{padding:10px}}
+</style>
+</head>
+<body>
+<main>
+<header><span class="brand">UPCLASS</span><h1>ห้องลองชุด Assassin</h1><small>Assassin · มีดคู่</small></header>
+<div class="work">
+<section>
+<nav aria-label="มุมมอง">
+<button id="solo">เคลื่อนไหว</button><button id="original">เทียบภาพ A</button><button id="pair">เทียบอาชีพ</button>
+<button id="zoom">ในฉาก 100%</button><button id="rig">ดูข้อต่อ</button>
+</nav>
+<div class="stage">
+<div class="viewport"><canvas id="hero" aria-label="ตัวอย่างการเคลื่อนไหว Assassin"></canvas>
+<div id="legend"></div></div>
+<div class="tools">
+<button id="idle">ยืนพัก</button><button id="walk">เดินวน</button>
+<button id="left">← หันซ้าย</button><button id="right">หันขวา →</button>
+<button id="pause">หยุดภาพ</button><button id="slow">ช้า ¼×</button>
+</div>
+</div>
+<div id="sets" aria-label="เลือกชุดให้ Assassin"></div>
+</section>
+<aside>
+<div class="bar"><h2>อุปกรณ์ Assassin</h2><button id="reset">คืนค่าเริ่มต้น</button></div>
+<div class="controls">
+<div id="slots"></div>
+<div class="exchange">
+<h2>แลกเสื้อผ้ากับอีกอาชีพ</h2>
+<div class="row"><select id="partner" aria-label="อาชีพคู่เทียบ"></select><select id="part" aria-label="ชิ้นที่แลก"><option value="all">ทั้งชุด</option></select></div>
+<button id="swap">⇄ สลับชุด</button>
+</div>
+</div>
+</aside>
+</div>
+<footer><span id="mode" role="status">กำลังโหลดตัวละคร…</span><span>A / D เดินซ้ายขวา · W / S เดินในฉาก · ปล่อยเพื่อหยุด</span></footer>
+</main>
+<script>window.artSources=__ART__;</script>
+<script>__SCRIPT__</script>
+</body></html>

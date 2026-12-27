@@ -1,62 +1,258 @@
-import {load,draw,pose,screen,speed,sets,options} from './rig.mjs'
+import {load,draw,pose,screen,speed,stride,gaitScale,sets,options} from './rig.mjs'
+import {StrideLean} from '../../packages/client/src/art/world/stride-lean.ts'
+const strideLean=new StrideLean()
 const el=id=>document.getElementById(id)
-const names={assassin:'Assassin · แบบ A',warrior:'Warrior',archer:'Archer',mage:'Mage'}
-let kit={...sets.assassin},face=1,zoom=3,showRig=false,auto=false,amount=0,distance=0,x=0,previous=0
-const held=new Set(),selects={},samples={},buttons={}
+const names={assassin:'Assassin',warrior:'Warrior',archer:'Archer',mage:'Mage'}
 const img=await load(window.artSources)
-function apply(id){
- kit={...sets[id]};for(const [k,e] of Object.entries(selects))e.value=kit[k]
- for(const [k,e] of Object.entries(buttons))e.setAttribute('aria-pressed',String(id===k))
- el('status').textContent='กำลังสวมชุด '+names[id]+' · มีดทั้งสองมือแยกชิ้น'
+const kits=structuredClone(sets)
+const clothes=['body','cape','legs','boots','gloves','head']
+const held=new Set(), samples={}
+const views=['solo','original','pair','zoom']
+let view='solo',face=1,auto=false,paused=false,slow=false,guide=false
+let time=0,amount=0,distance=0,x=0,y=0,previous=0
+let phase=.47,lean=0,walking=false,start=0,legTime=0,scroll=0
+let chestAngle=0
+const partner=()=>el('partner').value
+const moving=()=>auto||held.size>0
+function pressed(id,on){el(id).setAttribute('aria-pressed',String(on))}
+function setView(id){
+ view=id
+ x=0
+ y=0
+ legTime=0
+ for(const key of views) pressed(key,view===key)
+ const labels=view==='original'?['ภาพ A ที่รับไว้','โครง Assassin']:view==='pair'?['Assassin',names[partner()]]:[]
+ el('legend').replaceChildren(...labels.map(label=>{
+  const span=document.createElement('span')
+  span.textContent=label
+  return span
+ }))
 }
-for(const [id,name] of Object.entries(names)){
- const b=document.createElement('button');b.textContent=name;b.id='set-'+id;b.onclick=()=>apply(id);buttons[id]=b;el('sets').append(b)
- const card=document.createElement('div');card.className='sample';card.tabIndex=0;card.setAttribute('role','button')
- const cv=document.createElement('canvas'),title=document.createElement('span');title.textContent=name;card.append(cv,title)
- card.onclick=()=>apply(id);card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();apply(id)}}
- el('lineup').append(card);samples[id]=cv
+function update(){
+ const kit=kits.assassin
+ for(const key in options) el('slot-'+key).value=kit[key]
+ for(const id in sets) pressed('set-'+id,clothes.every(key=>kit[key]===sets[id][key]))
+ pressed('walk',moving())
+ pressed('idle',!moving())
+ pressed('slow',slow)
+ pressed('pause',paused)
+ pressed('rig',guide)
+ pressed('left',face<0)
+ pressed('right',face>0)
+ el('pause').textContent=paused?'เล่นต่อ':'หยุดภาพ'
+ el('mode').textContent=(paused?'หยุดภาพ':moving()?'เดิน':'ยืนพัก')+' · หัน'+(face>0?'ขวา':'ซ้าย')+' · '+options.body[1][kit.body]
 }
-for(const [key,[title,choices]] of Object.entries(options)){
- const l=document.createElement('label');l.textContent=title;const s=document.createElement('select');s.id='slot-'+key
- for(const [v,n] of Object.entries(choices))s.add(new Option(n,v))
- s.onchange=()=>{kit[key]=s.value;Object.values(buttons).forEach(b=>b.setAttribute('aria-pressed','false'));el('status').textContent='เปลี่ยน '+title+' แล้ว'}
- l.append(s);el('slots').append(l);selects[key]=s
+for(const id in names){
+ const b=document.createElement('button')
+ b.id='set-'+id
+ samples[id]=document.createElement('canvas')
+ b.append(samples[id],names[id])
+ b.onclick=()=>{
+  for(const key of clothes) kits.assassin[key]=sets[id][key]
+  update()
+ }
+ el('sets').append(b)
+ if(id!=='assassin'){
+  el('partner').add(new Option(names[id],id))
+  kits[id].right=kits[id].left='none'
+ }
 }
-function toggleWalk(v){auto=v;el('walk').setAttribute('aria-pressed',String(v));el('idle').setAttribute('aria-pressed',String(!v))}
-el('walk').onclick=()=>toggleWalk(true);el('idle').onclick=()=>toggleWalk(false)
-el('left').onclick=()=>{face=-1};el('right').onclick=()=>{face=1}
-el('zoom').onclick=()=>{zoom=zoom===3?1:3;el('zoom').textContent=zoom===3?'ขยาย 3×':'กล้องเกม 100%';el('zoom').setAttribute('aria-pressed',String(zoom===3));x=0}
-el('rig').onclick=()=>{showRig=!showRig;el('rig').setAttribute('aria-pressed',String(showRig))}
-const keys={a:-1,ArrowLeft:-1,d:1,ArrowRight:1}
-window.addEventListener('keydown',e=>{if(!(e.key in keys)||['SELECT','INPUT','TEXTAREA'].includes(e.target.tagName))return;e.preventDefault();held.add(e.key);face=keys[e.key]})
-window.addEventListener('keyup',e=>held.delete(e.key));window.addEventListener('blur',()=>held.clear())
-function canvas(cv){
- const {width,height}=cv.getBoundingClientRect(),dpr=devicePixelRatio||1
- const w=Math.round(width*dpr),h=Math.round(height*dpr)
- if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
- const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,width,height);return {c,width,height}
+for(const [key,[label,choices]] of Object.entries(options)){
+ const row=document.createElement('label')
+ row.className='slot'
+ const select=document.createElement('select')
+ select.id='slot-'+key
+ for(const [value,name] of Object.entries(choices)) select.add(new Option(name,value))
+ select.onchange=()=>{
+  kits.assassin[key]=select.value
+  update()
+ }
+ row.append(label,select)
+ el('slots').append(row)
+ if(clothes.includes(key)) el('part').add(new Option(label,key))
 }
-function compare(ms){
+for(const v of views) el(v).onclick=()=>setView(v)
+el('partner').onchange=()=>setView('pair')
+el('part').onchange=()=>{
+ el('swap').textContent='⇄ สลับ'+(el('part').value==='all'?'ชุด':options[el('part').value][0])
+ setView('pair')
+}
+el('swap').onclick=()=>{
+ const a=kits.assassin,b=kits[partner()]
+ const part=el('part').value
+ for(const key of part==='all'?clothes:[part]) [a[key],b[key]]=[b[key],a[key]]
+ if(view!=='pair') setView('pair')
+ update()
+}
+el('reset').onclick=()=>{
+ for(const id in kits) for(const key of clothes) kits[id][key]=sets[id][key]
+ kits.assassin.left=kits.assassin.right='dagger'
+ update()
+}
+function motion(walk){
+ legTime=0
+ auto=walk
+ paused=false
+ held.clear()
+ update()
+}
+function turn(dir){
+ legTime=0
+ face=dir
+ update()
+}
+el('idle').onclick=()=>motion(false)
+el('walk').onclick=()=>motion(true)
+el('left').onclick=()=>turn(-1)
+el('right').onclick=()=>turn(1)
+el('rig').onclick=()=>{guide=!guide;update()}
+el('pause').onclick=()=>{paused=!paused;update()}
+el('slow').onclick=()=>{slow=!slow;update()}
+const keys={KeyA:-1,ArrowLeft:-1,KeyD:1,ArrowRight:1,KeyW:0,ArrowUp:0,KeyS:0,ArrowDown:0}
+window.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey) return
+ if(e.target.tagName==='SELECT' && !['KeyA','KeyD','KeyW','KeyS'].includes(e.code)) return
+ if(e.code==='Space' && e.target.tagName!=='BUTTON'){
+  e.preventDefault()
+  if(!e.repeat) el('pause').click()
+ }
+ if(!(e.code in keys)) return
+ e.preventDefault()
+ if(e.repeat) return
+ if(keys[e.code]===0 && view!=='zoom') setView('zoom')
+ held.add(e.code)
+ legTime=0
+ auto=paused=false
+ turn(keys[e.code]||face)
+})
+window.addEventListener('keyup',e=>{
+ if(!held.delete(e.code)) return
+ for(const code of held) if(keys[code]) face=keys[code]
+ update()
+})
+window.addEventListener('blur',()=>{held.clear();update()})
+
+function surface(cv){
+ const width=cv.clientWidth,height=cv.clientHeight
+ const density=Math.max(2,devicePixelRatio)
+ if(cv.width!==Math.round(width*density)||cv.height!==Math.round(height*density)){
+  cv.width=Math.round(width*density)
+  cv.height=Math.round(height*density)
+ }
+ const c=cv.getContext('2d')
+ c.setTransform(density,0,0,density,0,0)
+ c.clearRect(0,0,width,height)
+ c.imageSmoothingQuality='high'
+ return {c,width,height}
+}
+function thumbnails(){
  for(const [id,cv] of Object.entries(samples)){
-  const {c,width,height}=canvas(cv)
-  draw(c,img,sets[id],width*.5,height-11,screen*1.35,1,pose(ms,0,false),false)
+  const {c,width,height}=surface(cv)
+  draw(c,img,sets[id],width/2,height-5,Math.min((height-9)/530,width/340),1,pose(0,0))
  }
 }
-function frame(ms){
- const dt=Math.min(40,ms-previous||16)/1000;previous=ms
- const moving=auto||held.size>0
- amount=Math.max(0,Math.min(1,amount+(moving?1:-1)*dt*9))
- if(moving){distance+=speed*dt;const {width}=el('hero').getBoundingClientRect();x+=face*speed*.805*zoom*dt
-  const limit=Math.max(18,width*.5-85*zoom)
-  if(auto&&Math.abs(x)>limit){x=Math.sign(x)*limit;face*=-1}
-  else x=Math.max(-limit,Math.min(limit,x))
+function paint(dt){
+ const {c,width,height}=surface(el('hero'))
+ const pair=view==='original'||view==='pair'
+ const field=view==='zoom'
+ const column=pair?width/2:width
+ const ground=height*(field ? .64 : pair ? .85 : .91)
+ const size=field?screen:Math.min((ground-20)/515,column/465)
+ // In the magnified views the camera follows both heroes. At 100% walk
+ // across the field with the same world units per second as the client.
+ time+=dt
+ legTime+=dt
+ const limit=Math.max(0,width/2-203*size)
+ const key=(a,b)=>Number(held.has(a)||held.has(b))
+ const dx=auto?face:key('KeyD','ArrowRight')-key('KeyA','ArrowLeft')
+ const dy=field?key('KeyS','ArrowDown')-key('KeyW','ArrowUp'):0
+ const step=speed*dt/1000/Math.max(1,Math.hypot(dx,dy))
+ let travel=Math.hypot(dx,dy)*step
+ if(field){
+  const lastX=x,lastY=y
+  const px=screen/gaitScale
+  x=Math.min(limit,Math.max(-limit,x+dx*step*px))
+  y=Math.min(height-ground-12,Math.max(115-ground,y+dy*step*px))
+  travel=Math.hypot(x-lastX,y-lastY)/px
+  if(auto && x*face>=limit && dt>0) turn(-face)
+ }else{
+  scroll+=dx*step*size/gaitScale
+  if(auto && legTime>=2100) turn(-face)
  }
- const {c,width,height}=canvas(el('hero')),ground=height*.87
- c.strokeStyle='#ad946a45';c.lineWidth=1;c.beginPath();c.moveTo(20,ground);c.lineTo(width-20,ground);c.stroke()
- draw(c,img,kit,width*.5+x,ground,screen*zoom,face,pose(ms,distance,moving,amount),showRig)
- el('mode').textContent=(moving?'เดิน':'ยืนพัก')+' · หัน'+(face===1?'ขวา':'ซ้าย')
+ if(dt>0){
+  const stepping=travel>0
+  if(stepping!==walking){
+   walking=stepping
+   start=time
+   if(walking) phase=.47
+  }
+  amount=walking?Math.min(1,(time-start)/92):0
+  distance+=travel
+  phase=(phase+travel/stride)%1
+  lean=strideLean.sample(time/1000,walking)
+ }
+ if(field){
+  const factor=Math.max(width/img.field.width,height/img.field.height)
+  const w=img.field.width*factor,h=img.field.height*factor
+  c.drawImage(img.field,(width-w)/2,(height-h)*.64,w,h)
+ }else{
+  c.save()
+  c.globalAlpha=.06
+  c.drawImage(img.field,0,0,width,height)
+  c.restore()
+  c.strokeStyle='#b6995c77'
+  c.beginPath()
+  const interval=70*size
+  for(let i=interval-scroll%interval;i<width-22;i+=interval){
+   if(i<22) continue
+   c.moveTo(i,ground)
+   c.lineTo(i,ground+5)
+  }
+  c.moveTo(22,ground)
+  c.lineTo(width-22,ground)
+  if(pair){c.moveTo(column,20);c.lineTo(column,height-20)}
+  c.stroke()
+ }
+ const r=pose(time,phase*stride,amount,lean)
+ chestAngle=r.chest.a
+ if(view==='original'){
+  c.save()
+  c.translate(column/2,ground)
+  c.scale(size*face,size)
+  c.drawImage(img.shadow,-171,-34,355,69)
+  const unit=69.3/(screen*(1440-450))
+  c.scale(unit,unit)
+  c.drawImage(img.approved,-554,-1440)
+  c.restore()
+ }
+ const center=view==='original'?1.5*column:column/2
+ draw(c,img,kits.assassin,center+x,ground+y,size,face,r,guide)
+ if(view==='pair'){
+  const other=partner()==='archer'?pose(time,phase*stride,amount,lean,'archer'):r
+  draw(c,img,kits[partner()],column*1.5+x,ground,size,face,other,guide,partner())
+ }
+}
+
+function frame(ms){
+ const delta=previous?Math.min(65,ms-previous):0
+ previous=ms
+ paint(paused?0:delta*(slow ? .25 : 1))
  requestAnimationFrame(frame)
 }
-apply('assassin');compare(0);new ResizeObserver(()=>compare(0)).observe(el('lineup'));requestAnimationFrame(frame)
-window.preview={get kit(){return {...kit}},get face(){return face},get moving(){return auto||held.size>0},get distance(){return distance}}
-
+setView('pair')
+motion(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+new ResizeObserver(thumbnails).observe(el('sets'))
+thumbnails()
+requestAnimationFrame(frame)
+window.preview={
+ get kit(){return {...kits.assassin}},
+ get other(){return {...kits[partner()]}},
+ get face(){return face},
+ get moving(){return moving()},
+ get distance(){return distance},
+ get amount(){return amount},
+ get lean(){return lean},
+ get chestAngle(){return chestAngle},
+ get phase(){return phase},
+ get y(){return y}
+}
