@@ -1,5 +1,7 @@
 # UPCLASS Online — Facebook Closed Beta Registration 50 สิทธิ์
 
+**ฉบับถัดไป:** เจ้าของรับเลย์เอาต์ แต่ขอแก้เลข 50 ด้วย ImageGen ดู [โปสเตอร์ R2](../marketing-closed-beta-registration-r2/README.md) สำหรับตรวจรับแทนฉบับนี้
+
 27 ธันวาคม 2026 · S25 · โปสเตอร์และแคปชั่นสำหรับเจ้าของตรวจรับก่อนเผยแพร่โพสต์เปิดรับสมัคร
 
 ![โปสเตอร์ Closed Beta 50 สิทธิ์](facebook-closed-beta-50.png)
