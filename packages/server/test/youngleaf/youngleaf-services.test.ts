@@ -181,8 +181,8 @@ test("ของใหม่ทั้ง 26 ชนิดบันทึกลง�
 
 test("โหมดทดลอง: Job Lv 10 พอเรียนสกิลกดใช้ 5 ท่า · ยา เหรียญ ครั้งเดียวต่อตัวละคร · เข้าซ้ำไม่ได้ซ้ำ", async (t) => {
   const s = withPlaytestStart(memorySaves(t));
-  // (G5.92) ทุกท่าเริ่ม 0: แทง 1 + ฟันแรง 3 + ผ่าหนัก 1 + กระแทกโล่ 1 + ตั้งโล่ 1 + คำราม 1 = 8 แต้ม · Job 10 ได้ 9 แต้ม
-  assert.equal(playtestSkillPointsNeeded(), 8);
+  // (G5.111) เงื่อนไขทุกขั้นเป็นระดับ 5: แทง 5 + ดาบกวาด 5 + ผ่าหนัก 1 + กระแทกโล่ 5 + ตั้งโล่ 5 + คำราม 1 = 22 แต้ม (เดิม 8)
+  assert.equal(playtestSkillPointsNeeded(), 22);
   assert.ok(playtestSkillPointsNeeded() <= skillPointsEarned(PLAYTEST_START.jobLevel), "แต้มพอ");
   assert.equal(PLAYTEST_START.jobLevel, GROWTH.job.maxLevel);
   const p1 = await s.save.loadOrCreatePlayer("yl-pt", "Tester");
