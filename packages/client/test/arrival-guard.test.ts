@@ -49,7 +49,7 @@ function arrivalPage() {
   };
   const timers: { fn: () => void; ms: number }[] = [];
   const intervals: { fn: () => void; ms: number; cleared?: boolean }[] = [];
-  const observers = new Set<() => void>();
+  const observers = new Set<(url?: string) => void>();
   const reloads: number[] = [];
   const location = { reload: () => void reloads.push(1) };
   return { root, h1, button, doc, timers, intervals, observers, reloads, location };
@@ -120,12 +120,14 @@ function useGlobals(page: ReturnType<typeof arrivalPage>) {
   Object.assign(globalThis, { document: page.doc, window: win, location: page.location });
   // ไฟล์ของหน้าโหลดเสร็จ (Resource Timing): เทสต์เรียก page.observers เอง
   class FakeObserver {
-    constructor(private readonly cb: () => void) {
-      page.observers.add(cb);
+    private readonly notify: (url?: string) => void;
+    constructor(cb: (list: { getEntries: () => { name: string }[] }) => void) {
+      this.notify = (url = "/art/game-file.webp") => cb({ getEntries: () => [{ name: url }] });
+      page.observers.add(this.notify);
     }
     observe() {}
     disconnect() {
-      page.observers.delete(this.cb);
+      page.observers.delete(this.notify);
     }
   }
   Object.defineProperty(globalThis, "PerformanceObserver", { value: FakeObserver, configurable: true, writable: true });

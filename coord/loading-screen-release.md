@@ -4,7 +4,7 @@
 
 - โค้ด `06b3812a` ในสาขา `codex/approved-loading-screens` · [Logo Poster Match R3](../art/proposals/logo-reference-r3/README.md) · [Loading Screen รอบ 2](../art/proposals/loading-screens-round2/README.md) · เปลี่ยนไฟล์โลโก้ canonical เป็นไบต์เดียวกับ WebP ที่รับและแก้ intrinsic width/height (1837 × 856); หน้า login/register, เลือกตัวละคร, สร้างตัวละคร, เข้าเกม, เปลี่ยนแมพ และหน้าตัวอย่างตัวละครใช้ไฟล์เดียวกัน ยกเลิก shadow เพิ่มเฉพาะโลโก้ตามผลตรวจ R3
 - `LoadingPicture` ขอ WebP เมื่อทราบ mapId เท่านั้น (low priority, ไม่ preload ทั้งชุด) และวางภาพพร้อมตำแหน่ง UI เมื่อโหลดภาพเสร็จ ระหว่างรอ/ไฟล์เสีย/แมพที่ยังไม่มีภาพใช้ Loading A ภาพหมู่บ้านเดิมที่รับก่อนหน้า ป้องกันผลช้าจากแมพเก่าสลับภาพเมื่อเปลี่ยนปลายทาง ไม่มีการนำภาพ 01 รอบใหม่เข้ามา
-- รักษากฎนับเปอร์เซ็นต์และการเปิดแมพของ G9.77/G9.97/G18.98 เดิม ไม่มีการรอภาพประกอบเพื่อเปิด gameplay; ไม่แก้ข้อมูลเซิร์ฟเวอร์หรือเซฟ
+- รักษากฎนับเปอร์เซ็นต์และการเปิดแมพของ G9.77/G9.97/G18.98 เดิม ไม่มีการรอภาพประกอบเพื่อเปิด gameplay และ resource observer ไม่รีเซ็ต stall timer เมื่อภาพประกอบโหลดสำเร็จ; ไม่แก้ข้อมูลเซิร์ฟเวอร์หรือเซฟ
 
 | Map ID | ต้นฉบับที่รับ | WebP runtime | ขนาด (B) | Q / SSIM |
 |---|---|---|---:|---:|
@@ -19,5 +19,6 @@
 ## ผลทดสอบ ณ จุดส่งทีม
 
 - `npm run typecheck` ผ่านสาม workspaces
-- `node --import tsx --test --test-concurrency=1 packages/client/test/map-loading.test.ts packages/client/test/loading.test.ts packages/client/test/arrival-guard.test.ts` ผ่าน 60/60 ข้อ รวมตรวจ fallback, map redirect, โหลดล้มเหลว, เลือกครบ 5 ฉาก และไม่โหลดภาพที่ไม่ผ่าน
-- รอผล build / browser / ซ้อมสลับรุ่นก่อนปล่อย beta G17.23 และยืนยันสาธารณะ G17.3; ต้องให้ Claude Code ตรวจรวมโค้ดผ่าน GitHub
+- `node --import tsx --test --test-concurrency=1 packages/client/test/map-loading.test.ts packages/client/test/loading.test.ts packages/client/test/arrival-guard.test.ts` ผ่าน 61/61 ข้อ รวมตรวจ fallback, map redirect, โหลดล้มเหลว, เลือกครบ 5 ฉาก และไม่โหลดภาพที่ไม่ผ่าน
+- [ภาพตรวจ UI จริง](loading-screen-s24-ui.jpg) จาก Chrome CDP + Vite แยกที่ 1672 × 941 ใช้ `MapLoadingScreen` / CSS / WebP runtime จริง ตรวจครบ 5 แมพและ fallback โลโก้ 1837 × 856 decoded, ตำแหน่ง UI อ่านได้ครบและอยู่ในกรอบ · ป้ายแมพ Hollowwood ทดสอบซ้ำโหลดได้ 627 × 627
+- รอผล build และซ้อมสลับรุ่นก่อนปล่อย beta G17.23 และยืนยันสาธารณะ G17.3; ต้องให้ Claude Code ตรวจรวมโค้ดผ่าน GitHub

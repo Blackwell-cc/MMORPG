@@ -12,6 +12,7 @@ import { ARRIVAL_MAX_MS, ARRIVAL_TOWN_MAX_MS } from "../src/logic/loading.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { ARRIVAL_GUARD_MS } from "@upclass/shared";
 import { MAP_COVER_TEXT, MapLoadingScreen } from "../src/ui/map-loading.ts";
+import { isOptionalLoadingResource } from "../src/ui/loading-picture.ts";
 import { MapArt } from "../src/art/world/map-art.ts";
 import { SlimeView } from "../src/art/world/slime.ts";
 import { YoungleafView, retryYoungleafAtlas } from "../src/art/world/youngleaf-view.ts";
@@ -402,9 +403,11 @@ test("S24: destination art loads lazily at low priority, falls back on failures,
   const forest = pending("hollowwood");
   forest.onload?.();
   assert.match(scene.src, /hollowwood\.webp$/);
+  assert.equal(scene.fetchPriority, "low");
   assert.equal(root.getAttribute("data-loading-scene"), "hollowwood");
   screen.show("หมู่บ้านนักผจญภัย", "town-01");
   assert.match(scene.src, /village-clean\.webp$/);
+  assert.equal(scene.fetchPriority, "");
   assert.equal(root.getAttribute("data-loading-scene"), "");
   screen.show("ถ้ำผลึก", "crystal-cavern-01");
   pending("crystal-cavern").onerror?.();
@@ -418,6 +421,15 @@ test("S24: destination art loads lazily at low priority, falls back on failures,
   screen.show("อื่น ๆ", "unknown-map");
   assert.match(scene.src, /village-clean\.webp$/);
   assert.equal(created.some(n => /01-village|village-v2/.test(n.src)), false);
+});
+
+test("S24: only decorative destination images are excluded from loading progress resource timing", () => {
+  for (const key of ["youngleaf", "hollowwood", "crystal-cavern", "caravan-camp", "thunder-plateau"]) {
+    assert.equal(isOptionalLoadingResource(`https://example.test/game/art/loading/${key}.webp?v=1`), true);
+  }
+  assert.equal(isOptionalLoadingResource("/art/loading/village-clean.webp"), false);
+  assert.equal(isOptionalLoadingResource("/art/v71/map/thunder-plateau.webp"), false);
+  assert.equal(isOptionalLoadingResource("/art/loading/01-village-v2.webp"), false);
 });
 
 test("G9.77 screen: closes only when the arrival view is ready; real percent; keys blocked until then (keyup is never blocked)", () => {

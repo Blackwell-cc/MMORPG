@@ -11,13 +11,24 @@ const sceneKeys = new Map([
   ["thunder-plateau-01", "thunder-plateau"],
 ]);
 
+const optionalPicturePaths = [...sceneKeys.values()].map(key => `/art/loading/${key}.webp`);
+
+/** Decor finishing must not reset the actual game load's stall timer. */
+export function isOptionalLoadingResource(url: string): boolean {
+  const path = url.split(/[?#]/, 1)[0] ?? "";
+  return optionalPicturePaths.some(file => path.endsWith(file));
+}
+
 /** Optional loading art never participates in the map's readiness or progress calculation. */
 export class LoadingPicture {
   private requested: string | undefined;
   private displayed: string | undefined;
   private pending: HTMLImageElement | undefined;
+  private readonly fallbackPriority: HTMLImageElement["fetchPriority"];
 
-  constructor(private readonly root: HTMLElement, private readonly scene: HTMLImageElement) {}
+  constructor(private readonly root: HTMLElement, private readonly scene: HTMLImageElement) {
+    this.fallbackPriority = scene.fetchPriority;
+  }
 
   setMap(mapId?: string): void {
     const key = mapId ? sceneKeys.get(mapId) : undefined;
@@ -36,6 +47,7 @@ export class LoadingPicture {
       if (this.pending !== pending) return;
       this.pending = undefined;
       this.displayed = key;
+      this.scene.fetchPriority = "low";
       this.scene.src = url;
       this.root.setAttribute("data-loading-scene", key);
       this.root.style.setProperty("--loading-picture", `url("${url}")`);
@@ -68,6 +80,7 @@ export class LoadingPicture {
   private fallback(): void {
     if (!this.displayed) return;
     this.displayed = undefined;
+    this.scene.fetchPriority = this.fallbackPriority;
     this.scene.src = LOADING_PICTURE;
     this.root.setAttribute("data-loading-scene", "");
     this.root.style.setProperty("--loading-picture", `url("${LOADING_PICTURE}")`);

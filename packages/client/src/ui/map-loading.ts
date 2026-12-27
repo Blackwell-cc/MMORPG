@@ -8,7 +8,7 @@
 import { MAP_BADGES, mapUiArt } from "../art/ui/v71-art.ts";
 import { itemsCoverage, MapCoverGate, type ArrivalItems, type MapCoverOpen } from "../logic/map-loading.ts";
 import type { LinkStatus } from "../logic/text-th.ts";
-import { LOADING_PICTURE, LoadingPicture } from "./loading-picture.ts";
+import { isOptionalLoadingResource, LOADING_PICTURE, LoadingPicture } from "./loading-picture.ts";
 
 const SCENE = LOADING_PICTURE;
 /** โลโก้ไฟล์เดียวกับจอแรก (index.html) · new URL ให้ Vite ใส่ไฟล์ใน build และเทสต์ใน node อ่านได้ */
@@ -279,7 +279,9 @@ export class MapLoadingScreen {
     this.files = undefined;
     if (!on || typeof PerformanceObserver === "undefined") return;
     try {
-      this.files = new PerformanceObserver(() => this.gate?.touch(performance.now()));
+      this.files = new PerformanceObserver(list => {
+        if (list.getEntries().some(entry => !isOptionalLoadingResource(entry.name))) this.gate?.touch(performance.now());
+      });
       this.files.observe({ type: "resource" });
     } catch {
       this.files = undefined;

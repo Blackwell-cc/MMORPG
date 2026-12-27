@@ -1,7 +1,7 @@
 import { ARRIVAL_LOAD_TEXT_AFTER_MS, ARRIVAL_MAX_MS, ARRIVAL_READY_MS, arrivalOpen, arrivalPercent, arrivalRetryDue, loadFraction, loadingTitle } from "../logic/loading.ts";
 import { coverProgress, RestWait } from "../logic/entry-rest.ts";
 import type { LinkStatus } from "../logic/text-th.ts";
-import { LoadingPicture } from "./loading-picture.ts";
+import { isOptionalLoadingResource, LoadingPicture } from "./loading-picture.ts";
 
 /**
  * (G9.77 หัวหน้าสั่ง 23 ธ.ค.) หัวข้อเริ่มต้นของจอแรกใน index.html: ยังโหลดสคริปต์/ไฟล์เกม ยังไม่ได้ต่อเซิร์ฟเวอร์
@@ -128,7 +128,9 @@ export function startArrival() {
   // ไฟล์อื่นของหน้า (ฟอนต์ สคริปต์ JSON) โหลดเสร็จ = เน็ตยังมา · ไฟล์ที่ worker โหลดไม่เห็นตรงนี้ (ช่วงแผนที่ใช้ภาพในจอแทน)
   let files: PerformanceObserver | undefined;
   try {
-    files = new PerformanceObserver(() => progress());
+    files = new PerformanceObserver(list => {
+      if (list.getEntries().some(entry => !isOptionalLoadingResource(entry.name))) progress();
+    });
     files.observe({ type: "resource" });
   } catch {
     files = undefined;
