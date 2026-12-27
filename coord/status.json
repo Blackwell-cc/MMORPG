@@ -159,5 +159,23 @@
     ],
     "monsterConceptCount": 84,
     "monsterConceptOwnerApproval": "pending"
+  },
+  "crystalCavernRelease": {
+    "task": "G6.103",
+    "version": "390d6702",
+    "date": "2026-12-27T13:30:00+07:00",
+    "deployed": true,
+    "onlineVerified": true,
+    "playerSessionVerified": false,
+    "mainIntegration": "pending PR #13",
+    "mapCount": 22,
+    "monsterTypes": 6,
+    "spawnCount": 126,
+    "newItems": 35,
+    "newEquipment": 11,
+    "dropRows": 101,
+    "saveSchema": 14,
+    "backedUpPlayers": 19,
+    "rollbackCommit": "7bb2f959"
   }
 }
