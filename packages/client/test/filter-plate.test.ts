@@ -106,7 +106,7 @@ test("ชิ้นปกติลงแผ่น (ความจางที่
   s.main.translate(200, 100);
   s.main.globalAlpha = 0.4;
   const box = { left: -50, right: 50, top: -100, bottom: 20 };
-  drawFiltered(s.main as unknown as CanvasRenderingContext2D, "sepia(0.4)", box, (c) => {
+  drawFiltered(s.main as unknown as CanvasRenderingContext2D, "grayscale(1)", box, (c) => {
     for (let i = 0; i < 3; i++) c.fillRect(i, 0, 1, 1);
     c.save();
     c.globalCompositeOperation = "lighter";
@@ -119,15 +119,15 @@ test("ชิ้นปกติลงแผ่น (ความจางที่
     "plate.fillRect(0) op=source-over filter=none a=0.4 e=54",
     "plate.fillRect(1) op=source-over filter=none a=0.4 e=54",
     "plate.fillRect(2) op=source-over filter=none a=0.4 e=54",
-    "main.drawImage(plate) 0,0,108,124,146,0,108,124 filter=sepia(0.4) a=1 op=source-over",
-    "main.fillRect(9) op=lighter filter=sepia(0.4) a=0.4 e=200",
+    "main.drawImage(plate) 0,0,108,124,146,0,108,124 filter=grayscale(1) a=1 op=source-over",
+    "main.fillRect(9) op=lighter filter=grayscale(1) a=0.4 e=200",
     "plate.fillRect(5) op=source-over filter=none a=0.4 e=54",
-    "main.drawImage(plate) 0,0,108,124,146,0,108,124 filter=sepia(0.4) a=1 op=source-over",
+    "main.drawImage(plate) 0,0,108,124,146,0,108,124 filter=grayscale(1) a=1 op=source-over",
   ]);
   assert.equal(s.main.filter, "none", "คืน filter ของโลก");
   assert.equal(s.main.globalAlpha, 0.4);
   assert.equal(s.main.m.e, 200, "คืน transform ของโลก");
-  assert.deepEqual(plateStats, { uses: 1, flushes: 2, direct: 1, grows: 1, clipFlushes: 0 });
+  assert.deepEqual(plateStats, { uses: 1, flushes: 2, direct: 1, grows: 1, clipFlushes: 0, fallbacks: 0 });
 });
 
 test("clip วางแผ่นที่ค้างก่อน · setTransform ของตัววาดไปถึงโลกพร้อมระยะห่างของแผ่น · แผ่นแผ่นเดียวใช้ซ้ำ ขยายเมื่อไม่พอ", () => {
@@ -160,12 +160,13 @@ test("clip วางแผ่นที่ค้างก่อน · setTransfor
   assert.equal(s.made(), 1, "แผ่นเดียวทั้งหน้า");
   assert.equal(plateStats.grows, 2, "ขยายเฉพาะตอนเล็กไป (ครั้งแรก + ครั้งที่ใหญ่กว่า)");
   assert.equal(plateStats.uses, 4);
-  // ชิ้นปกติใน clip แล้วชิ้น lighter = วางแผ่นตอน clip ยังมีผล (นับ) · หลัง restore ไม่นับ
+  // Path2D ไม่มีใน fake canvas: เปลี่ยนไปวาดตรงก่อน clip เพื่อไม่ให้ขอบถูกเกลี่ยซ้ำ
   drawFiltered(ctx, "grayscale(1)", { left: 0, right: 50, top: 0, bottom: 50 }, (c) => {
     c.save(); c.clip(); c.fillRect(8, 0, 1, 1); c.globalCompositeOperation = "lighter"; c.fillRect(9, 0, 1, 1); c.restore();
     c.fillRect(10, 0, 1, 1);
   }, s.make);
-  assert.equal(plateStats.clipFlushes, 1);
+  assert.equal(plateStats.clipFlushes, 0);
+  assert.equal(plateStats.fallbacks, 2);
 });
 
 test("?plate=0: ทางเดิม (filter บนโลก วาดตรง ไม่มีแผ่น) ไว้เทียบภาพและเวลา", () => {
@@ -196,8 +197,18 @@ test("archer-art.ts mage-art.ts: แสงขาวตอนโดนผ่า�
     const src = readFileSync(new URL(`../src/art/world/${file}`, import.meta.url), "utf8");
     assert.doesNotMatch(src, /\.filter\s*=\s*"brightness\(1\.45\)"/, file);
     assert.match(src, /const flash = !calm && p\.hurt && now-p\.hurt\.time < \.1 \? "brightness\(1\.45\)" : undefined;/, file);
-    const nul = src.indexOf("if (isNullCanvas(");
-    const plate = src.indexOf("drawFiltered(", src.indexOf("const r = body.cast") >= 0 ? src.indexOf("const r = body.cast") : src.indexOf("const pose = posed();"));
-    assert.ok(nul > 0 && plate > nul, file + ": drawFiltered ของตัวอยู่หลังทางออก canvas เปล่า");
+    const draw = src.slice(src.indexOf("  draw("), src.indexOf("  front("));
+    const nul = draw.indexOf("if (isNullCanvas(");
+    const exit = draw.indexOf("return;", nul);
+    const plate = draw.indexOf("drawFiltered(", exit);
+    assert.ok(nul > 0 && exit > nul && plate > exit, file + ": drawFiltered ของตัวอยู่หลังทางออก canvas เปล่า");
+    assert.doesNotMatch(draw.slice(nul, exit), /drawFiltered\(/, file + ": null-canvas ไม่เปิดแผ่น");
+    const painter = file === "archer-art.ts" ? "player(c,images" : "studio.actor(ctx";
+    assert.ok(draw.indexOf(painter) > plate, file + ": ตัวจริงวาดผ่าน drawFiltered");
+    // Mage can draw a fallback stand before the posed-rig null-canvas exit;
+    // the drawFiltered(NULL_CTX, ...) contract tested above covers that path.
+    if (file === "mage-art.ts") {
+      assert.match(draw.slice(0, nul), /drawFiltered\(ctx, flash, box, \(c\) => \{\s*c\.scale\([^\n]+\);\s*c\.drawImage\(stand,/);
+    }
   }
 });

@@ -7,7 +7,8 @@
  *   ล้ม/เลือดหมดค้างได้นาน = หลายร้อยชั้นทุกเฟรมตลอดช่วงนั้น
  * วิธี: ชิ้นที่ผสมแบบปกติ (source-over) วาดลงแผ่น (ไม่มี filter · ความจางอยู่ที่ชิ้นเหมือนเดิม) แล้ววางแผ่นลงโลกด้วย filter ครั้งเดียว
  *   ชิ้นที่ผสมแบบอื่น (lighter ของแสงอาวุธ +7 ริบบิ้น แสงสกิล) วาดลงโลกตรงพร้อม filter แบบเดิม: ก่อนวาดชิ้นนั้นวางแผ่นที่ค้างก่อน
- *   ลำดับภาพจึงเหมือนเดิม (แสงที่บวกทับตัวยังบวกทับตัว) · clip ก็วางแผ่นก่อนเหมือนกัน (ชิ้นก่อน clip ไม่ถูกตัด)
+ *   clip ของตัวละครให้แผ่นจัดการครั้งเดียว · เมื่อต้องแสดงผลบนโลกตรง ให้เล่น clip ที่ยังมีผลอีกครั้ง
+ *   ใช้แผ่นเฉพาะ grayscale ที่ทดสอบภาพแล้ว · brightness/saturate/hue-rotate ใช้ตัววาดเดิมเพื่อคงสีเมื่อชิ้นโปร่งใสทับกัน
  * แผ่นใช้ร่วมกันแผ่นเดียว ขยายเมื่อไม่พอ ล้างทุกครั้งที่ใช้ · canvas เปล่าของผู้เล่นนอกจอ: วาดตรง ไม่มี filter ไม่มีแผ่น
  */
 import { isNullCanvas, NULL_CTX } from "./null-canvas.ts";
@@ -64,15 +65,27 @@ export function deviceRect(m: Matrix, box: LocalBox | undefined, width: number, 
 const DRAWS = new Set(["fill", "stroke", "fillRect", "strokeRect", "fillText", "strokeText", "drawImage", "putImageData", "clearRect"]);
 /** คำสั่งที่ส่งค่ากลับหรือไม่เปลี่ยนสถานะ: ถามแผ่นอย่างเดียว */
 const READS = new Set(["measureText", "isPointInPath", "isPointInStroke", "createLinearGradient", "createRadialGradient", "createConicGradient", "createPattern", "createImageData", "getImageData", "getLineDash", "getContextAttributes", "isContextLost"]);
+const PATHS = new Set(["moveTo", "lineTo", "bezierCurveTo", "quadraticCurveTo", "arc", "arcTo", "ellipse", "rect", "roundRect", "closePath"]);
+const TRANSFORMS = new Set(["translate", "scale", "rotate", "transform"]);
 
-/** ?plate=0 = ทางเดิม (ctx.filter ครอบทั้งตัว) ไว้วัดก่อน/หลังและถ่ายภาพคู่ในหน้าเดียวกัน (แบบ ?cull=0) · เทสต์ตั้งได้ */
-export const plateMode = { on: typeof location === "undefined" || new URLSearchParams(location.search).get("plate") !== "0" };
+/** ?plate=0 = ทางเดิม · ?plate=experimental = เปิดทดลอง filter ที่ยังไม่ยืนยันภาพคู่ (ไม่ใช้ค่าเริ่มต้น) */
+const plateQuery = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("plate");
+export const plateMode = { on: plateQuery !== "0", experimental: plateQuery === "experimental" };
+
+/** Grayscale is linear. Brightness above 1 and saturating colour matrices can clamp per draw,
+ * so composing the unfiltered layers before applying those filters changes overlapping colours. */
+export function canGroupFilter(filter: string): boolean {
+  if (plateMode.experimental) return true;
+  const match = /^grayscale\(([\d.]+(?:e[-+]?\d+)?)\)$/.exec(filter);
+  const amount = match ? Number(match[1]) : NaN;
+  return Number.isFinite(amount) && amount >= 0 && amount <= 1;
+}
 
 /** สถานะของโลกที่ลอกให้แผ่นก่อนวาด */
 const INHERIT = ["globalAlpha", "fillStyle", "strokeStyle", "lineWidth", "lineCap", "lineJoin", "miterLimit", "lineDashOffset", "font", "textAlign", "textBaseline", "direction", "letterSpacing", "wordSpacing", "fontKerning", "shadowBlur", "shadowColor", "shadowOffsetX", "shadowOffsetY", "imageSmoothingEnabled", "imageSmoothingQuality"] as const;
 
 /** นับไว้ให้เทสต์และหน้าตรวจ: ใช้แผ่นกี่ครั้ง วางแผ่นกี่ครั้ง ชิ้นที่วาดตรงกี่ชิ้น */
-export const plateStats = { uses: 0, flushes: 0, direct: 0, grows: 0, clipFlushes: 0 };
+export const plateStats = { uses: 0, flushes: 0, direct: 0, grows: 0, clipFlushes: 0, fallbacks: 0 };
 
 let shared: { canvas: HTMLCanvasElement; ctx: Ctx } | undefined;
 
@@ -109,7 +122,7 @@ export function drawFiltered(ctx: Ctx, filter: string | undefined, box: LocalBox
     draw(ctx);
     return;
   }
-  if (!plateMode.on) {
+  if (!plateMode.on || !canGroupFilter(filter)) {
     ctx.save();
     ctx.filter = filter;
     draw(ctx);
@@ -159,26 +172,57 @@ export function drawFiltered(ctx: Ctx, filter: string | undefined, box: LocalBox
  */
 export function plateTee(main: Ctx, plate: Ctx, rect: DeviceRect, filter: string): { ctx: Ctx; flush: () => void } {
   let dirty = false;
-  // clip ที่ตัววาดตั้งไว้ยังมีผลไหม (ตาม save/restore) · วางแผ่นตอนมี clip = ขอบนุ่มของ clip ถูกใช้ซ้ำสองชั้น
-  //   (drawImage ลงโลก และ clearRect ของแผ่นเหลือเศษจาง ๆ ที่ขอบ) · นับไว้ใน clipFlushes เพื่อตรวจว่าเกิดจริงไหม
-  let clipped = false;
-  const clips: boolean[] = [];
-  const flush = (): void => {
+  let directOnly = false;
+  // The plate rasterizes local clips. The world applies the same clip only to direct draws.
+  // A composed plate must never be drawn or cleared under a local clip.
+  const clips: { path: Path2D; matrix: Matrix; rule: CanvasFillRule }[] = [];
+  const clipStack: number[] = [];
+  let transformRevision = 0;
+  let pathRevision = -1;
+  let pathCommands: { name: string; args: unknown[] }[] | undefined;
+  const flush = (reusable = false): void => {
     if (!dirty) return;
     dirty = false;
     plateStats.flushes++;
-    if (clipped) plateStats.clipFlushes++;
     main.save();
     main.setTransform(1, 0, 0, 1, 0, 0);
     main.globalAlpha = 1;
     main.globalCompositeOperation = "source-over";
     main.filter = filter;
+    // No additional shadow: the original draw shadows are already inside the plate.
+    main.shadowColor = "transparent";
+    main.shadowBlur = 0;
     main.drawImage(plate.canvas, 0, 0, rect.w, rect.h, rect.x, rect.y, rect.w, rect.h);
     main.restore();
-    plate.save();
-    plate.setTransform(1, 0, 0, 1, 0, 0);
-    plate.clearRect(0, 0, rect.w, rect.h);
-    plate.restore();
+    if (reusable) {
+      plate.save();
+      plate.setTransform(1, 0, 0, 1, 0, 0);
+      plate.clearRect(0, 0, rect.w, rect.h);
+      plate.restore();
+    }
+  };
+  const switchToDirect = (): void => {
+    if (directOnly) return;
+    flush();
+    directOnly = true;
+    plateStats.fallbacks++;
+  };
+  const replayClip = (args: unknown[]): typeof clips[number] | undefined => {
+    if (typeof Path2D === "undefined") return undefined;
+    let path: Path2D;
+    let rule = args[0];
+    if (args[0] instanceof Path2D) {
+      path = new Path2D(args[0]);
+      rule = args[1];
+    } else {
+      // A Canvas default path stores the transform of each command as that command occurs.
+      // Path2D can reproduce it only when the whole path and clip share one transform.
+      if (!pathCommands || pathRevision !== transformRevision) return undefined;
+      path = new Path2D();
+      const methods = path as unknown as Record<string, (...a: unknown[]) => unknown>;
+      for (const command of pathCommands) methods[command.name]!.apply(path, command.args);
+    }
+    return { path, matrix: main.getTransform(), rule: rule === "evenodd" ? "evenodd" : "nonzero" };
   };
   const plain = (): boolean => plate.globalCompositeOperation === "source-over";
   const cache = new Map<string, unknown>();
@@ -190,13 +234,25 @@ export function plateTee(main: Ctx, plate: Ctx, rect: DeviceRect, filter: string
     let fn: (...a: unknown[]) => unknown;
     if (DRAWS.has(name)) {
       fn = (...a) => {
-        if (plain()) {
+        if (!directOnly && plain() && name !== "clearRect" && name !== "putImageData") {
           dirty = true;
           return p[name]!.apply(plate, a);
         }
-        flush();
+        if (clips.length || name === "clearRect" || name === "putImageData") switchToDirect();
+        else flush(true);
         plateStats.direct++;
-        return w[name]!.apply(main, a);
+        if (!clips.length || name === "putImageData") return w[name]!.apply(main, a);
+        const m = main.getTransform();
+        main.save();
+        try {
+          for (const clip of clips) {
+            const t = clip.matrix;
+            main.setTransform(t.a, t.b, t.c, t.d, t.e, t.f);
+            main.clip(clip.path, clip.rule);
+          }
+          main.setTransform(m.a, m.b, m.c, m.d, m.e, m.f);
+          return w[name]!.apply(main, a);
+        } finally { main.restore(); }
       };
     } else if (READS.has(name)) {
       fn = (...a) => p[name]!.apply(plate, a);
@@ -204,27 +260,44 @@ export function plateTee(main: Ctx, plate: Ctx, rect: DeviceRect, filter: string
       fn = () => main.getTransform();
     } else if (name === "setTransform" || name === "resetTransform") {
       fn = (...a) => {
+        transformRevision++;
         w[name]!.apply(main, a);
         const t = main.getTransform();
         plate.setTransform(t.a, t.b, t.c, t.d, t.e - rect.x, t.f - rect.y);
       };
     } else if (name === "save" || name === "restore") {
       fn = (...a) => {
-        if (name === "save") clips.push(clipped);
-        else clipped = clips.pop() ?? false;
+        if (name === "save") clipStack.push(clips.length);
+        else {
+          clips.length = clipStack.pop() ?? 0;
+          transformRevision++;
+        }
         w[name]!.apply(main, a);
         return p[name]!.apply(plate, a);
       };
     } else if (name === "clip") {
-      // ชิ้นที่ค้างวาดก่อน clip: วางก่อน ไม่ให้ clip ของโลกตัดชิ้นเหล่านั้น
       fn = (...a) => {
-        flush();
-        clipped = true;
+        const record = replayClip(a);
+        if (record) clips.push(record);
+        else {
+          switchToDirect();
+          w.clip!.apply(main, a);
+        }
         p.clip!.apply(plate, a);
-        return w.clip!.apply(main, a);
+      };
+    } else if (name === "beginPath" || PATHS.has(name)) {
+      fn = (...a) => {
+        if (name === "beginPath") {
+          pathCommands = [];
+          pathRevision = transformRevision;
+        } else if (pathRevision === transformRevision) pathCommands?.push({ name, args: a });
+        else pathCommands = undefined;
+        w[name]!.apply(main, a);
+        return p[name]!.apply(plate, a);
       };
     } else {
       fn = (...a) => {
+        if (TRANSFORMS.has(name)) transformRevision++;
         w[name]!.apply(main, a);
         return p[name]!.apply(plate, a);
       };
@@ -246,5 +319,5 @@ export function plateTee(main: Ctx, plate: Ctx, rect: DeviceRect, filter: string
       return true;
     },
   });
-  return { ctx, flush };
+  return { ctx, flush: () => flush() };
 }
