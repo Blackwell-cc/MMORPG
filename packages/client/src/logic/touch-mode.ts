@@ -13,5 +13,5 @@ export const handWords = (mouse: string, finger: string): string => (touchMode()
 
 export function touchMode(): boolean {
   if (typeof window === "undefined" || typeof matchMedia !== "function") return false;
-  return touchWanted(window.location.search, matchMedia("(pointer: coarse)").matches, navigator.maxTouchPoints);
+  return touchWanted(window.location?.search ?? "", matchMedia("(pointer: coarse)").matches, navigator.maxTouchPoints);
 }
