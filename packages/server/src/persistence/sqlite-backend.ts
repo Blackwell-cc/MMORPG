@@ -79,7 +79,8 @@ import type { BlockEntry, FriendCommit, FriendGraph, NameLookup, PlayerCard } fr
 import type { FriendStep } from "@upclass/shared/rules/friends.ts";
 import { killRewardRoom } from "./room-rewards.ts";
 import type { RewardPruneBatch } from "./reward-sweeper.ts";
-import { tombstoneKey, type DeleteCharacterInput } from "./deleted-character.ts";
+import { liveSql, tombstoneKey, type DeleteCharacterInput } from "./deleted-character.ts";
+import { validOffer, type ExchangeLine } from "../social/exchange.ts";
 import type {
   BagRules,
   BuybackCommit,
@@ -624,6 +625,65 @@ class SqliteSaveBackend implements SaveBackend {
   async chargeCoins(playerId: string, coins: number): Promise<boolean> {
     if (!Number.isInteger(coins) || coins <= 0) return false;
     return this.#transaction("chargeCoins", (): boolean => this.#q.chargeCoins.run(coins, Date.now(), playerId, coins).changes > 0);
+  }
+
+  /** G11.44: take from both live bags first. Neither side can pay with
+   * the other side's incoming goods. Check capacity after outgoing items
+   * have freed their slots and weight, rolling back even the final line. */
+  async commitExchange(a: string, b: string, left: readonly ExchangeLine[], right: readonly ExchangeLine[], rules: (id: string) => BagRules): Promise<boolean> {
+    if (!a || !b || a === b || !validOffer(left) || !validOffer(right) || !(left.length + right.length)) return false;
+    try {
+      return this.#transaction("commitExchange", () => {
+        const live = this.#db.prepare(`SELECT 1 FROM players WHERE player_id = ? AND ${liveSql()}`);
+        if (!live.get(a) || !live.get(b)) return false;
+        const stacks = this.#db.prepare(`
+          SELECT s.stack_id, s.qty, s.quality_json, f.level FROM item_stacks s
+          LEFT JOIN forge_levels f ON f.stack_id = s.stack_id
+          WHERE s.player_id = ? AND s.item_type_id = ? AND s.locked = 0
+          ORDER BY s.qty ASC, s.rowid ASC`);
+        for (const [owner, offer] of [[a, left], [b, right]] as const) {
+          for (const { itemTypeId, qty } of offer) {
+            let remaining = qty;
+            for (const row of stacks.all(owner, itemTypeId)) {
+              const id = str(row, "stack_id");
+              if (row.quality_json !== null || row.level !== null) continue;
+              const available = int(row, "qty");
+              const take = Math.min(remaining, available);
+              if (take === available) this.#q.deleteStack.run(id);
+              else this.#q.takeQty.run(take, id);
+              remaining -= take;
+              if (!remaining) break;
+            }
+            if (remaining) throw new Abort(false);
+          }
+        }
+        for (const [recipient, incoming] of [[a, right], [b, left]] as const) {
+          if (!incoming.length) continue;
+          if (this.#tooHeavy(recipient, incoming, rules(incoming[0]!.itemTypeId))) throw new Abort(false);
+          for (const { itemTypeId, qty } of incoming) {
+            const bag = rules(itemTypeId);
+            if (!bag.stackable || bag.maxStackQty <= 1) throw new Abort(false);
+            // Fill partial stacks first, even when no new slot is available.
+            let remaining = qty;
+            for (const row of stacks.all(recipient, itemTypeId)) {
+              const id = str(row, "stack_id");
+              if (row.quality_json !== null || row.level !== null) throw new Abort(false);
+              const room = bag.maxStackQty - int(row, "qty");
+              if (room <= 0) continue;
+              const add = Math.min(remaining, room);
+              this.#q.addQty.run(add, id);
+              remaining -= add;
+              if (!remaining) break;
+            }
+            if (remaining && !this.#addManyToBag(recipient, itemTypeId, remaining, bag)) throw new Abort(false);
+          }
+        }
+        return true;
+      });
+    } catch (error) {
+      if (error instanceof Abort) return false;
+      throw error;
+    }
   }
 
   async commitForge(playerId: string, msg: ForgeMessage): Promise<ForgeDecision> {

@@ -3,6 +3,7 @@
 // รายชื่อมาจาก S2C.friends ทั้งก้อนเสมอ ไม่เดาผลเอง · การบล็อกและกระซิบเป็นของแชตทีม ค (ต่อผ่าน setBlocks / setWhisper ตอนรวม)
 // ทางเข้า: ปุ่ม O · ปุ่มรายชื่อเพื่อนในหน้าต่างปาร์ตี้ · ดูโปรไฟล์จากเมนูสมาชิกปาร์ตี้ · เมนูชื่อในแชตเรียก openProfile / askAddFriend / askInvite
 import type { FriendAction, FriendEvent, FriendMessage, FriendResult, FriendsSnapshot, ProfileResult, ProfileView } from "@upclass/shared";
+import { InteractionPanel } from "../ui/player-interaction.ts";
 import { hudLayout } from "../art/hud/v34-layout.ts";
 import {
   FRIENDS_TH,
@@ -49,6 +50,7 @@ export class SocialControl {
   private readonly pending = new Map<string, Pending>();
   private readonly done = new Set<string>();
   private readonly busy = new Set<string>();
+  private readonly interaction: InteractionPanel;
   private readonly panel: FriendsPanel;
   private readonly menu: FriendMenu;
   private readonly dialogs: SocialDialogs;
@@ -77,6 +79,7 @@ export class SocialControl {
       inMyParty: (id) => host.party.isMember(id),
       selfName: () => host.selfName(),
     };
+    this.interaction = new InteractionPanel(host.host, host.link, text => host.hud.notice(text,"info"));
     this.menu = new FriendMenu(host.host);
     this.dialogs = new SocialDialogs(host.host, deps);
     this.panel = new FriendsPanel(host.host, deps, this.menu, this.dialogs);
@@ -121,8 +124,14 @@ export class SocialControl {
     if (!items.length) return false;
     const w = this.host.host.clientWidth || window.innerWidth;
     const h = this.host.host.clientHeight || window.innerHeight;
-    const zoom = Math.min(hudLayout(w, h, this.host.hudPercent()).css * 4 / 3, (w - 16) / 208, (h - 16) / 190);
-    this.menu.openPlayer(target.name, items, clientX, clientY, zoom);
+    const zoom = Math.min(1, Math.max(.85,hudLayout(w, h, this.host.hudPercent()).css), (w-16)/172, (h-16)/220);
+    const actions = [...items];
+    const extra = (["trade","duel"] as const).map(kind => ({
+      id:kind, label:kind==="trade" ? "แลกเปลี่ยนไอเทม" : "ท้าประลอง",
+      onPress:()=>this.interaction.invite(kind,target.playerId),
+    }));
+    const available = this.host.link.sendInteraction && !this.blocks?.isBlocked(target.playerId);
+    this.menu.openPlayer(target.name, available ? [...actions,...extra] : actions, clientX, clientY, zoom);
     return true;
   }
 
@@ -199,7 +208,7 @@ export class SocialControl {
 
   /** หน้าต่างใดของเพื่อนเปิดอยู่ (ฉากใช้กันคลิกทะลุ/ซูมกล้อง) */
   get anyOpen(): boolean {
-    return this.panel.isOpen || this.menu.isOpen || this.dialogs.isOpen || this.profile.isOpen;
+    return this.interaction.active || this.panel.isOpen || this.menu.isOpen || this.dialogs.isOpen || this.profile.isOpen;
   }
 
   /** ดูโปรไฟล์ (รหัสหรือชื่อ) */
@@ -235,6 +244,7 @@ export class SocialControl {
   /** Esc: ปิดชั้นบนสุดก่อน · คืน true = ใช้ Esc ไปแล้ว */
   escape(): boolean {
     if (this.menu.isOpen) this.menu.close();
+    else if (this.interaction.active) this.interaction.cancel();
     else if (this.dialogs.isOpen) this.dialogs.close();
     else if (this.profile.isOpen) this.profile.close();
     else if (this.panel.isOpen) this.panel.close();
@@ -260,6 +270,7 @@ export class SocialControl {
   }
 
   destroy(): void {
+    this.interaction.destroy();
     this.panel.destroy();
     this.menu.destroy();
     this.dialogs.destroy();

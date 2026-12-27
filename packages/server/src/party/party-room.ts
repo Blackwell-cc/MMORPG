@@ -3,6 +3,8 @@
 // ตะขอนี้รับข้อความ C2S.party* (ห้องที่ไม่มีตัวรับข้อความจะตัดการเชื่อมต่อ จึงต้องรับทุกห้อง) และอ่านที่นั่งจากสถานะห้อง
 // ไม่แตะ onJoin onLeave onDrop: บริการเห็นการเข้า ออก หลุด และย้ายแมพจาก state.players เอง
 // (G11.16 G11.17 G11.19 · 16 ธ.ค.) ตะขอเดียวกันลงทะเบียนห้องกับบริการเพื่อนด้วย (C2S.friend C2S.profile) ห้องไม่ต้องแก้เพิ่ม
+import { INTERACT } from "@upclass/shared/player-interaction.ts";
+import { PlayerInteractions } from "../social/player-interaction.ts";
 import { C2S, type PartyAction } from "@upclass/shared";
 import type { PartyOf } from "@upclass/shared/rules/party.ts";
 import { getPartyService, type PartyRoomLink, type PartyService, type SeatView } from "./party-service.ts";
@@ -11,6 +13,7 @@ import { getSocialService, type SocialService } from "../social/social-service.t
 /** ผู้เล่นในสถานะห้อง (PlayerState ของ rooms/state.ts) ส่วนที่ปาร์ตี้อ่าน */
 interface SeatState {
   id: string;
+  appearance?: string;
   name: string;
   level: number;
   jobLevel: number;
@@ -68,7 +71,7 @@ export function attachPartyRoom(room: PartyHostRoom, options: PartyRoomOptions =
     *seats(): Iterable<SeatView> {
       const out: SeatView[] = [];
       room.state.players.forEach((p, sessionId) => {
-        out.push({ sessionId, playerId: p.id, name: p.name, level: p.level, jobLevel: p.jobLevel, hp: p.hp, maxHp: p.maxHp, disconnected: p.disconnected, downAt: p.downAt, x: p.x, y: p.y });
+        out.push({ sessionId, ...(p.appearance ? { appearance:p.appearance } : {}), playerId: p.id, name: p.name, level: p.level, jobLevel: p.jobLevel, hp: p.hp, maxHp: p.maxHp, disconnected: p.disconnected, downAt: p.downAt, x: p.x, y: p.y });
       });
       yield* out;
     },
@@ -93,6 +96,10 @@ export function attachPartyRoom(room: PartyHostRoom, options: PartyRoomOptions =
     social.handleProfile(link, client.sessionId, message).catch((err) => console.error("[friends] profile ไม่สำเร็จ", err));
   });
   social.addRoom(link);
+  const interactions = new PlayerInteractions(link);
+  room.onMessage(INTERACT, (client, message) => {
+    interactions.handle(client.sessionId, message).catch(err => console.error("[interaction]", err));
+  });
   return {
     link,
     killPartyOf() {
@@ -107,6 +114,7 @@ export function attachPartyRoom(room: PartyHostRoom, options: PartyRoomOptions =
     },
     detach() {
       service.removeRoom(link);
+      interactions.dispose();
       social.removeRoom(link);
     },
   };

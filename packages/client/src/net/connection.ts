@@ -67,6 +67,7 @@ import {
 } from "@upclass/shared";
 import { ROOM_TOWN, roomForMap, TRANSFER_TICKET_MS } from "@upclass/shared/data/world.ts";
 import { TUNING } from "../config/tuning.ts";
+import { INTERACT, INTERACTION_STATE, type InteractionRequest } from "@upclass/shared/player-interaction.ts";
 import { TH, type LinkStatus } from "../logic/text-th.ts";
 import { readInviteReject, readServerFull, type BetaJoinOptions } from "@upclass/shared/beta.ts";
 import { INVITE_REFRESH_HINT, forgetInviteCode } from "../logic/invite-code.ts";
@@ -544,6 +545,10 @@ export class ColyseusLink implements GameLink {
   }
 
   /** (G11.17 G11.19 แชมป์ ทีม E) คำขอเพื่อน */
+  sendInteraction(msg: InteractionRequest): boolean {
+    return this.send(INTERACT, msg);
+  }
+
   sendFriend(msg: FriendMessage): boolean {
     return this.send(C2S.friend, msg);
   }
@@ -825,6 +830,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(TUTORIAL_MESSAGE, (e: TutorialEvent) => this.emitter.emit("tutorial", e));
     room.onMessage(TUTORIAL_RESULT_MESSAGE, (e: TutorialResult) => this.emitter.emit("tutorialResult", e));
     // (G11.16 G11.17 G11.19 แชมป์ ทีม E) เพื่อนและโปรไฟล์
+    room.onMessage(INTERACTION_STATE, (e) => this.emitter.emit("playerInteraction", e));
     room.onMessage(S2C.friends, (e) => this.emitter.emit("friends", e));
     room.onMessage(S2C.friendResult, (e) => this.emitter.emit("friendResult", e));
     room.onMessage(S2C.friendEvent, (e) => this.emitter.emit("friendEvent", e));

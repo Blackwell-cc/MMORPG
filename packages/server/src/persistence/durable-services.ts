@@ -62,9 +62,11 @@ export function createDurableServices(dbFile: string, options: DurableOptions = 
   const save = openSqliteBackend(dbFile, sqlite);
   if (sqlite.commitTiming) setActiveCommitTiming(sqlite.commitTiming);
   const loot = createLootService(save, options.loot);
+  const bagRules = bagRulesOf(options.loot);
   return {
     save,
     loot,
+    exchange: (a, b, left, right) => save.commitExchange(a, b, left, right, bagRules),
     forge: save,
     warp: save,
     world: save,
