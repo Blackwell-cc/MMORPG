@@ -933,7 +933,8 @@ export class FieldScene extends Phaser.Scene {
           state, me: state?.players && this.myView(state), ranks: this.knownSkillRanks,
           mp:this.knownMp, maxMp:this.maxMp, bag:this.bag.values(), serverNow:this.serverNow,
           connected: this.link.status === "connected" && this.transferTo === undefined,
-          blocked: !!(this.naming?.open || this.cameraZoomBlocked() || this.hud.windowOpen?.() || this.party.windowOpen),
+          blocked: !!(this.naming?.open || this.cameraZoomBlocked() || this.hud.windowOpen?.() || this.party.windowOpen
+            || document.documentElement.classList.contains("win-open")), // win-open: หน้าต่างบนจอเล็ก (G15.51)
         };
       },
       mapName: id => mapNameOf(id),
