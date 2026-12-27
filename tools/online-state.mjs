@@ -74,6 +74,21 @@ export function rollbackSets(remembered, oldVersion, sets) {
   return { ...state.sets, ...Object.fromEntries(links) };
 }
 
+const QUICK_LINK = /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/;
+/**
+ * (G17.41) ที่อยู่เว็บที่ต้องแก้ให้ตรงลิงก์ที่เปิดอยู่ · ไฟล์ค่าตั้งหรือ --set เป็นลิงก์ชั่วคราวเก่า = หน้าเว็บเปิดได้แต่เข้าสู่ระบบไม่ได้ (403)
+ * แตะเฉพาะลิงก์ชั่วคราวของ Cloudflare · เว็บถาวรหรือที่อยู่ในเครื่องไม่แตะ · ไม่มีลิงก์ = ไม่แก้
+ */
+export function liveOrigins(fileEnv, sets, hostname) {
+  const link = `https://${hostname}`;
+  if (!hostname || !QUICK_LINK.test(link)) return {};
+  const wrong = ORIGIN_SETTINGS.filter((name) => {
+    const value = String(sets[name] ?? fileEnv[name] ?? "").trim().replace(/\/$/, "");
+    return QUICK_LINK.test(value) && value !== link;
+  });
+  return Object.fromEntries(wrong.map((name) => [name, link]));
+}
+
 export function writeState(file, state) {
   mkdirSync(dirname(file), { recursive: true });
   const part = `${file}.part`;

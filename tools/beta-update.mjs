@@ -31,7 +31,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs, parseEnv } from "node:util";
 import { clientSwitchNames, clientSwitches, mapDiff, sameMaps, serverVars, switchDiff } from "./beta-client-build.mjs";
 import { portOwner, wmiStart } from "./beta-win.mjs";
-import { defaultStateFile, readState, rollbackSets, stateFrom, writeState } from "./online-state.mjs";
+import { defaultStateFile, liveOrigins, readState, rollbackSets, stateFrom, writeState } from "./online-state.mjs";
 
 const here = fileURLToPath(new URL("..", import.meta.url));
 const MODES = ["check", "build", "rehearse", "go", "rollback", "start", "remember"];
@@ -159,15 +159,39 @@ function inspect(file) {
   }
 }
 
-/** ลิงก์สาธารณะของ tunnel (อ่านจากตัวเลขของ cloudflared ในเครื่อง) แล้วถาม /health ผ่านลิงก์นั้น */
-async function publicHealth() {
-  let hostname;
+/** ชื่อลิงก์ชั่วคราวที่เปิดอยู่ (อ่านจากตัวเลขของ cloudflared ในเครื่อง) · ไม่มี = null */
+async function tunnelHost() {
   try {
     const r = await fetch(`http://${metrics}/quicktunnel`, { signal: AbortSignal.timeout(1500) });
-    hostname = (await r.json()).hostname;
+    return (await r.json()).hostname || null;
   } catch {
-    return { hostname: null, health: null };
+    return null;
   }
+}
+
+/** (G17.41) ที่อยู่เว็บในค่าตั้งเป็นลิงก์ชั่วคราวเก่า: ใช้ลิงก์ที่เปิดอยู่แทน (ก่อนอ่านค่าตั้งของรุ่นใหม่) */
+async function useLiveOrigins() {
+  const fixed = liveOrigins(parseEnv(readFileSync(envFile, "utf8")), extraSets, await tunnelHost());
+  Object.assign(extraSets, fixed);
+  if (Object.keys(fixed).length) say(`ที่อยู่เว็บในค่าตั้งเป็นลิงก์เก่า ใช้ลิงก์ที่เปิดอยู่แทน: ${Object.keys(fixed).join(" ")}`);
+}
+
+/** (G17.41) ด่านเข้าสู่ระบบต้องรับลิงก์ที่เปิดอยู่: ส่งคำขอเปล่าผ่านลิงก์ · 403 = ผู้เล่นเข้าสู่ระบบไม่ได้ */
+async function loginGateOpen(hostname) {
+  try {
+    const link = `https://${hostname}`;
+    const r = await fetch(`${link}/account-api/ticket`, { method: "POST", headers: { origin: link, "content-type": "application/json" }, body: "{}", signal: AbortSignal.timeout(8000) });
+    say(`ด่านเข้าสู่ระบบผ่านลิงก์ตอบ ${r.status}`);
+    return r.status !== 403;
+  } catch (err) {
+    say(`ตรวจด่านเข้าสู่ระบบผ่านลิงก์ไม่ได้: ${err instanceof Error ? err.message : err}`);
+    return true;
+  }
+}
+
+/** ลิงก์สาธารณะของ tunnel (อ่านจากตัวเลขของ cloudflared ในเครื่อง) แล้วถาม /health ผ่านลิงก์นั้น */
+async function publicHealth() {
+  const hostname = await tunnelHost();
   if (!hostname) return { hostname: null, health: null };
   for (let i = 0; i < 6; i++) {
     try {
@@ -312,6 +336,7 @@ const freeGB = (path) => {
 async function check() {
   need(envFile && existsSync(envFile), `ไม่พบไฟล์ค่าตั้ง ${envFile ?? "(ใส่ --env)"}`);
   need(newRoot && existsSync(join(newRoot, "tools/beta-start.mjs")), `ไม่พบรุ่นใหม่ที่ ${newRoot ?? "(ใส่ --new)"}`);
+  await useLiveOrigins();
   const fileEnv = parseEnv(readFileSync(envFile, "utf8"));
   const shown = Object.entries(fileEnv).map(([k, v]) => (/(_FILE|_DIR|_EVERY_HOURS|_KEEP|_MAX_PLAYERS|^PORT|_PORT|_HOST)$/.test(k) || v === "1" ? `${k}=${v}` : `${k}=<ซ่อน>`));
   say(`ไฟล์ค่าตั้ง ${envFile}: ${shown.join(" · ")}`);
@@ -466,6 +491,7 @@ async function main() {
 
   if (mode === "rollback") {
     need(envFile && existsSync(envFile) && oldRoot, "ใส่ --old และ --env");
+    await useLiveOrigins();
     const old = configOf(oldRoot);
     old.sets = rollbackSets(readState(stateFile), old.version, extraSets);
     await rollback(old, old.port, values.restore ? resolve(values.restore) : undefined);
@@ -581,6 +607,10 @@ async function main() {
     const pub = await publicHealth();
     if (!pub.hostname) say(`ยังไม่มีลิงก์สาธารณะ (${metrics} ไม่ตอบ): เปิด cloudflared tunnel --url http://127.0.0.1:${c.fresh.port} --metrics ${metrics} แล้วสั่ง check`);
     else say(`ลิงก์สาธารณะ https://${pub.hostname} ${pub.health?.version === c.fresh.version ? `ตอบรุ่น ${pub.health.version}` : "ยังไม่ตอบรุ่นนี้"}`);
+    if (pub.health && !(await loginGateOpen(pub.hostname))) {
+      say("ผู้เล่นเข้าสู่ระบบผ่านลิงก์ไม่ได้: ที่อยู่เว็บในค่าตั้งไม่ตรงลิงก์ที่เปิดอยู่");
+      process.exitCode = 2;
+    }
     return;
   }
 
@@ -628,6 +658,10 @@ async function main() {
   if (pub.health?.version === c.fresh.version) say(`ลิงก์สาธารณะ https://${pub.hostname} ตอบรุ่น ${pub.health.version} · อัปเดตเสร็จ`);
   else {
     say(`ในเครื่องผ่านแต่ลิงก์สาธารณะ${pub.hostname ? ` https://${pub.hostname} ตอบ ${pub.health ? `รุ่น ${pub.health.version}` : "ไม่ได้"}` : "หาไม่เจอ"}: ตรวจ tunnel (ไม่ถอยกลับเอง เพราะเซิร์ฟเวอร์ใหม่ในเครื่องผ่านแล้ว)`);
+    process.exitCode = 2;
+  }
+  if (pub.health && !(await loginGateOpen(pub.hostname))) {
+    say("ผู้เล่นเข้าสู่ระบบผ่านลิงก์ไม่ได้: ที่อยู่เว็บในค่าตั้งไม่ตรงลิงก์ที่เปิดอยู่");
     process.exitCode = 2;
   }
   if (switchWarnings.length) {
