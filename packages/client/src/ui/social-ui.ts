@@ -18,6 +18,7 @@ import {
   profileFriendButton,
   requestBadge,
   requestLists,
+  type ChatNameMenuId,
   type FriendMenuId,
   type FriendTab,
 } from "../logic/friends.ts";
@@ -553,6 +554,45 @@ export class FriendMenu {
     (this.root.querySelector("button") as HTMLButtonElement | null)?.focus();
   }
 
+  /** G11.42: เปิดเมนูชื่อผู้เล่นจากตำแหน่งคลิกบนฉาก ใช้กรอบเดียวกับรายชื่อเพื่อน */
+  openPlayer(name: string, items: ReadonlyArray<{ id: ChatNameMenuId; label: string; onPress(): void }>, clientX: number, clientY: number, zoom: number): void {
+    this.close();
+    if (!items.length) return;
+    const title = el("div", "frd-pop-title");
+    title.textContent = name;
+    const nodes: HTMLElement[] = [title];
+    for (const item of items) {
+      const b = el("button", "frd-pop-item");
+      b.type = "button";
+      b.setAttribute("role", "menuitem");
+      b.dataset.id = item.id;
+      if (item.id === "invite") icon(ICON.party, "frd-pop-icon", b);
+      else svgSpan(item.id === "profile" ? PROFILE : ADD_FRIEND, "frd-pop-icon", b);
+      el("span", "", b).textContent = item.label;
+      b.addEventListener("click", () => {
+        this.close();
+        item.onPress();
+      });
+      nodes.push(b);
+    }
+    this.root.replaceChildren(...nodes);
+    this.root.setAttribute("aria-label", name);
+    this.root.hidden = false;
+    this.opened = true;
+    document.addEventListener("pointerdown", this.outside, true);
+    const host = this.root.offsetParent as HTMLElement | null;
+    const bounds = host?.getBoundingClientRect();
+    const scale = bounds && host!.offsetWidth > 0 ? bounds.width / host!.offsetWidth : 1;
+    this.root.style.setProperty("--zoom", String(zoom));
+    const w = this.root.offsetWidth * zoom;
+    const h = this.root.offsetHeight * zoom;
+    const x = (clientX - (bounds?.left ?? 0)) / scale + 8;
+    const y = (clientY - (bounds?.top ?? 0)) / scale + 8;
+    this.root.style.left = `${Math.max(8, Math.min(x, (host?.offsetWidth ?? window.innerWidth) - w - 8))}px`;
+    this.root.style.top = `${Math.max(8, Math.min(y, (host?.offsetHeight ?? window.innerHeight) - h - 8))}px`;
+    this.root.querySelector("button")?.focus({ preventScroll: true });
+  }
+
   close(): void {
     if (!this.opened) return;
     this.opened = false;
@@ -960,6 +1000,7 @@ function css(): string {
 .frd-pop-item:hover,.frd-pop-item:focus-visible{background:#f7d889!important;color:#5e390d}
 .frd-pop-item.danger{color:#8c3827}
 .frd-pop-icon{display:inline-flex;width:29px;justify-content:center}
+.frd-pop-title{padding:4px 10px 6px;border-bottom:1px solid #d2a15b;font-weight:700;overflow:hidden;text-overflow:ellipsis;color:#1b3733}
 .frd-menu-star svg{width:25px;height:25px}.frd-menu-star.off{filter:grayscale(1);opacity:.7}
 .frd-shade{position:absolute;inset:0;z-index:47;background:#0b1e1a73;display:grid;place-items:center}
 .frd-profile-shade{z-index:45}

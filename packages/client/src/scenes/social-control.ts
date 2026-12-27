@@ -12,6 +12,7 @@ import {
   friendsPanelPlace,
   profileFailText,
   relationFromSnapshot,
+  type ChatNameMenuId,
   type FriendTab,
 } from "../logic/friends.ts";
 import type { GameLink } from "../net/link.ts";
@@ -102,16 +103,27 @@ export class SocialControl {
   }
 
   /** (G11.39 G11.31) คำสั่งในเมนูชื่อแชต (ChatControl nameMenuExtras) · ตัวเองไม่มี · ผลจริงมาจากเซิร์ฟเวอร์ */
-  chatMenu(target: { playerId: string; name: string }): Array<{ label: string; onPress(): void }> {
+  chatMenu(target: Who): Array<{ id: ChatNameMenuId; label: string; onPress(): void }> {
     const T = FRIENDS_TH;
-    const who: Who = { playerId: target.playerId, name: target.name };
+    const who: Who = { ...target };
     return chatNameMenu(this.snap, target.playerId, this.host.selfId(), this.host.party.isMember(target.playerId)).map((id) =>
       id === "profile"
-        ? { label: T.viewProfile, onPress: () => this.openProfile(who) }
+        ? { id, label: T.viewProfile, onPress: () => this.openProfile(who) }
         : id === "add"
-          ? { label: T.add, onPress: () => this.askAddFriend(who) }
-          : { label: T.invite, onPress: () => this.askInvite(who) },
+          ? { id, label: T.add, onPress: () => this.askAddFriend(who) }
+          : { id, label: T.invite, onPress: () => this.askInvite(who) },
     );
+  }
+
+  /** G11.42: คำสั่งเดียวกับเมนูแชตจากตัวละครที่คลิกจริง */
+  openPlayerMenu(target: Who, clientX: number, clientY: number): boolean {
+    const items = this.chatMenu(target);
+    if (!items.length) return false;
+    const w = this.host.host.clientWidth || window.innerWidth;
+    const h = this.host.host.clientHeight || window.innerHeight;
+    const zoom = Math.min(hudLayout(w, h, this.host.hudPercent()).css * 4 / 3, (w - 16) / 208, (h - 16) / 190);
+    this.menu.openPlayer(target.name, items, clientX, clientY, zoom);
+    return true;
   }
 
   // ---------- จากเซิร์ฟเวอร์ ----------
