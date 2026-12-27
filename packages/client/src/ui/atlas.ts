@@ -264,8 +264,8 @@ export class Atlas {
         <p class="ua-how">${TH.atlas.unseenHow}</p>${route}<h4>${TH.atlas.ways} · ${routes.length} ประตู</h4>${row}</div>`;
       return;
     }
-    if(k==="e" || k==="ne" || k==="n" || k==="nw" || k==="w" || k==="sw" || k==="s" || k==="se"){
-      meadowCard(box,this.current===k,risk,route,spots??"",row,routes.length,k==="e"||k==="n"||k==="nw"||k==="w"||k==="sw"||k==="s"||k==="se",k==="nw",k==="w",k==="sw",k==="s",k==="se",k==="e");
+    if(k===pollen || k==="e" || k==="ne" || k==="n" || k==="nw" || k==="w" || k==="sw" || k==="s" || k==="se"){
+      meadowCard(box,this.current===k,risk,route,spots??"",row,routes.length,k===pollen||k==="e"||k==="n"||k==="nw"||k==="w"||k==="sw"||k==="s"||k==="se",k==="nw",k==="w",k==="sw",k==="s",k==="se",k==="e",k===pollen);
       return;
     }
     const picture=mapPicture(ids[k]);
@@ -273,7 +273,7 @@ export class Atlas {
         <strong class="ua-tag">${this.current===k?"◎ คุณอยู่ที่นี่":"✓ เปิดแล้ว"}</strong></div>
       <div class="ua-info"><h3>${name(k)}</h3><div class="ua-lv"><b>${caption(k)}</b>${risk}</div>
       ${route}<h4>จุดสำคัญ</h4><p>${spots??"กำลังสำรวจ"}</p>
-      ${k==="c"?"":k===whitecrown?"<p class='ua-note'>ธาตุเด่น · น้ำแข็ง</p><p class='ua-note'>ลานบอสเตรียมไว้ · มอนสเตอร์รอออกแบบ</p>":k===winterstorm?"<p class='ua-note'>ธาตุเด่น · น้ำแข็งและสายฟ้า</p><p class='ua-note'>ลานบอสเตรียมไว้ · มอนสเตอร์รอออกแบบ</p>":k===shadow?"<p class='ua-note'>ธาตุเด่น · ความมืด</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===ember?"<p class='ua-note'>ธาตุเด่น · ไฟ</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===frost?"<p class='ua-note'>ธาตุเด่น · น้ำแข็ง</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===wreck?"<p class='ua-note'>ธาตุเด่น · โกสต์</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===iron?"<p class='ua-note'>ธาตุเด่น · เหล็กและดิน</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===thunder?"<p class='ua-note'>ธาตุเด่น · สายฟ้า</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===moon?"<p class='ua-note'>ธาตุเด่น · น้ำ</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===wind?"<p class='ua-note'>ธาตุเด่น · ลม</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===pollen?"<p class='ua-note'>ธาตุเด่น · แฟรี่</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":"<p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>"}
+      ${k==="c"?"":k===whitecrown?"<p class='ua-note'>ธาตุเด่น · น้ำแข็ง</p><p class='ua-note'>ลานบอสเตรียมไว้ · มอนสเตอร์รอออกแบบ</p>":k===winterstorm?"<p class='ua-note'>ธาตุเด่น · น้ำแข็งและสายฟ้า</p><p class='ua-note'>ลานบอสเตรียมไว้ · มอนสเตอร์รอออกแบบ</p>":k===shadow?"<p class='ua-note'>ธาตุเด่น · ความมืด</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===ember?"<p class='ua-note'>ธาตุเด่น · ไฟ</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===frost?"<p class='ua-note'>ธาตุเด่น · น้ำแข็ง</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===wreck?"<p class='ua-note'>ธาตุเด่น · โกสต์</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===iron?"<p class='ua-note'>ธาตุเด่น · เหล็กและดิน</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===thunder?"<p class='ua-note'>ธาตุเด่น · สายฟ้า</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===moon?"<p class='ua-note'>ธาตุเด่น · น้ำ</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===wind?"<p class='ua-note'>ธาตุเด่น · ลม</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":"<p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>"}
       <h4>ทางเชื่อม · ${routes.length} ประตู</h4>${row}</div>`;
   }
 }
