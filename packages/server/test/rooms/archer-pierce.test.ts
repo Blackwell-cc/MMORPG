@@ -681,7 +681,7 @@ test("Ember adds a normal-arrow share to repeat Brand before refresh, never to a
   assert.equal(p.hits[2]!.damage,71); // 34 × 190% + 34 × 20%
   assert.equal(p.hits[2]!.emberPct,20);
   assert.ok(p.hits[2]!.brand!.until>first);
-  assert.equal(p.hits[3]!.damage,Math.round(brandDamage(5,true)*2));
+  assert.equal(p.hits[3]!.damage,38); // ตัวเพิ่งเกิด: ส่วนกระจายระดับ 5 ไม่มีของแถมเชื้อใต้เถ้า
   assert.equal(p.hits[3]!.emberPct,undefined);
 });
 
