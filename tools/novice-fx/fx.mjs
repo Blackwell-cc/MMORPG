@@ -8,8 +8,8 @@ import { LEAF, WOOD, CREAM, MINT, DARK, TAU, clamp, ease, fbm, lerp, mix, rand, 
 const DEG = Math.PI / 180;
 
 // ---------- ฟันฉับ: หันขวา เท้าคนฟันอยู่ที่ (0, 0) ดาบปาดจากบนลงล่าง ----------
-/** ต้องเท่ากับ WARRIOR_SKILL1: reach 320 พัด 164 องศา (ทดสอบใน novice-fx.test.ts) */
-export const SLASH = { reach: 320, spread: 164, lead: 0.06, step: 0.03, frames: 11 };
+/** ต้องเท่ากับ NOVICE_SLASH_AREA: reach 210 พัด 110 องศา (ทดสอบใน novice-fx.test.ts) */
+export const SLASH = { reach: 210, spread: 110, lead: 0.06, step: 0.03, frames: 14 };
 const SLASH_R = SLASH.reach * 0.955, HALF = (SLASH.spread / 2) * DEG;
 
 function crescent(s, R, W, tail, head, age, a, rim) {
@@ -40,39 +40,47 @@ function crescent(s, R, W, tail, head, age, a, rim) {
 }
 
 export function slash(s, t) {
-  const u = t + SLASH.lead, sweep = SLASH.lead + 0.02, hold = 0.05, trail = 0.2;
+  const u = t + SLASH.lead, sweep = SLASH.lead + 0.02, hold = 0.05, trail = 0.17;
   if (u < 0) return;
-  // เริ่มที่ปลายดาบ (ราว 95 จากเท้า) แล้วพุ่งออกถึงสุดระยะหลังจังหวะโดนไม่ถึงหนึ่งในยี่สิบวินาที
-  const far = lerp(0.3, 1, ease.outQuad(clamp(u / 0.1))), R = SLASH_R * far;
+  // เริ่มที่ปลายดาบ (ราว 95 จากเท้า) แล้วพุ่งออกถึงสุดระยะหลังจังหวะโดนไม่ถึงหนึ่งในยี่สิบวินาที (เซิร์ฟเวอร์ตัดสินทั้งพัดตอนโดน)
+  const far = lerp(0.46, 1, ease.outQuad(clamp(u / 0.1))), R = SLASH_R * far;
   const head = -HALF + 2 * HALF * ease.outQuad(clamp(u / sweep)), tailK = smooth(sweep + hold * 0.4, sweep + hold + trail, u);
-  const tail = -HALF + 2 * HALF * tailK * 0.93, age = clamp(u / 0.33), fade = 1 - smooth(0.17, 0.33, u);
+  const tail = -HALF + 2 * HALF * tailK * 0.93, age = clamp(u / 0.29), fade = 1 - smooth(0.15, 0.29, u);
   // เส้นลมด้านใน ตามหลังดาบหนึ่งจังหวะ
-  for (const [k, w, lag, a] of [[0.83, 7, 0.1, 0.72], [0.7, 4, 0.2, 0.5], [0.55, 3, 0.3, 0.34]]) {
+  for (const [k, w, lag, a] of [[0.82, 5.5, 0.12, 0.7], [0.68, 3.2, 0.24, 0.48]]) {
     const h = lerp(-HALF, head, 1 - lag * 0.5), l = lerp(tail, h, lag);
     if (h - l < 0.08) continue;
-    const pts = Array.from({ length: 34 }, (_, i) => { const g = lerp(l, h, i / 33), r = SLASH.reach * far * (k - 0.02 * (i / 33)); return [Math.cos(g) * r, Math.sin(g) * r]; });
+    const pts = Array.from({ length: 26 }, (_, i) => { const g = lerp(l, h, i / 25), r = SLASH.reach * far * (k - 0.02 * (i / 25)); return [Math.cos(g) * r, Math.sin(g) * r]; });
     s.stroke(pts, w, (v) => mix(LEAF[3], CREAM[3], v), (v) => a * fade * Math.min(1, v * 2.2));
   }
-  crescent(s, R, 40 * (0.62 + 0.38 * far) * (1 - tailK * 0.5), tail, head, age, fade, 0.24);
+  crescent(s, R, 27 * (0.62 + 0.38 * far) * (1 - tailK * 0.5), tail, head, age, fade, 0.2);
   // ประกายที่ปลายดาบตอนถึงขอบ
   const g = u - sweep * 0.7;
-  if (g > 0 && g < 0.2) {
-    const x = Math.cos(HALF * 0.93) * (R - 9), y = Math.sin(HALF * 0.93) * (R - 9), k = Math.sin(Math.PI * (g / 0.2) ** 0.6);
-    s.glow(x, y, 24 * k + 2, CREAM[2], 0.5 * k);
-    s.star(x, y, 21 * k + 1, CREAM[4], 0.95 * k, 0.4, 0.2);
+  if (g > 0 && g < 0.18) {
+    const x = Math.cos(HALF * 0.93) * (R - 7), y = Math.sin(HALF * 0.93) * (R - 7), k = Math.sin(Math.PI * (g / 0.18) ** 0.6);
+    s.glow(x, y, 18 * k + 2, LEAF[4], 0.5 * k);
+    s.star(x, y, 15 * k + 1, CREAM[4], 0.95 * k, 0.4, 0.2);
   }
-  // ใบไม้อ่อนปลิวออกตามทางดาบ
-  for (let i = 0; i < 7; i++) {
-    const at = -HALF * 0.7 + (i / 6) * HALF * 1.5, t0 = sweep * clamp((at + HALF) / (2 * HALF)) * 0.8, age2 = u - t0, life = 0.24 + rand(i, 3) * 0.1;
-    if (age2 < 0 || age2 > life) continue;
-    const k = age2 / life, e = ease.outQuad(k), r = R - 34 - rand(i, 5) * 30 + e * (14 + rand(i, 7) * 22), g2 = at + e * (0.1 + 0.1 * rand(i, 9));
-    s.leaf(Math.cos(g2) * r, Math.sin(g2) * r, 22 + rand(i, 11) * 9, g2 + 1.2 + rand(i, 13) + k * 2.4, 1 - smooth(0.6, 1, k), LEAF, Math.cos(k * 5 + i));
-  }
+  // (G5.110 เจ้าของสั่ง 28 ธ.ค.) ใบไม้หลุดจากคมดาบ ปลิวออกไปข้างหน้าแล้วหมุนร่วง: ใบใหญ่ 10 ใบ ใบเล็ก 9 ใบ
+  const leaves = (n, seed, size, reachOut, life0) => {
+    for (let i = 0; i < n; i++) {
+      const q = n > 1 ? i / (n - 1) : 0.5, at = lerp(-HALF * 0.88, HALF * 0.92, q) + (rand(i, seed) - 0.5) * 0.12;
+      const t0 = sweep * clamp((at + HALF) / (2 * HALF)) * 0.75, life = life0 + rand(i, seed + 1) * 0.1, k = (u - t0) / life;
+      if (k <= 0 || k >= 1) continue;
+      const e = ease.outQuad(k), r = R - 14 - rand(i, seed + 2) * 30 + e * reachOut * (0.5 + 0.5 * rand(i, seed + 3));
+      const swing = at + e * (0.05 + 0.15 * rand(i, seed + 4)) + Math.sin(k * 6 + i * 1.7) * 0.035;
+      const spin = swing + 0.9 + rand(i, seed + 5) * 2.2 + k * (2.6 + 1.8 * rand(i, seed + 6)) * (i % 2 ? 1 : -1);
+      const len = size * (0.82 + 0.4 * rand(i, seed + 7)) * (1 - 0.22 * k), a = Math.min(1, k * 9) * (1 - smooth(0.68, 1, k));
+      s.leaf(Math.cos(swing) * r, Math.sin(swing) * r, len, spin, a, LEAF, Math.cos(k * 7 + i * 1.3));
+    }
+  };
+  leaves(10, 31, 35, 88, 0.29);
+  leaves(9, 47, 18, 70, 0.22);
   for (let i = 0; i < 12; i++) {
     const at = -HALF * 0.85 + rand(i, 21) * HALF * 1.8, t0 = 0.05 + rand(i, 22) * 0.06, k = (u - t0) / (0.16 + 0.1 * rand(i, 23));
     if (k < 0 || k > 1) continue;
-    const r = R - 6 + ease.outQuad(k) * 9 - rand(i, 24) * 30;
-    s.disc(Math.cos(at + k * 0.08) * r, Math.sin(at + k * 0.08) * r, 2.6 * (1 - k * 0.6), 2.6 * (1 - k * 0.6), i % 3 ? CREAM[3] : LEAF[4], 0.95 * (1 - k), 0.6);
+    const r = R - 5 + ease.outQuad(k) * 14 - rand(i, 24) * 22;
+    s.disc(Math.cos(at + k * 0.08) * r, Math.sin(at + k * 0.08) * r, 2.1 * (1 - k * 0.6), 2.1 * (1 - k * 0.6), i % 3 ? CREAM[3] : LEAF[4], 0.95 * (1 - k), 0.6);
   }
 }
 

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { getMove } from "@upclass/shared/data/moves.ts";
-import { NOVICE_SKILLS, noviceSkillDamage, noviceSkillEffect } from "@upclass/shared/data/novice-skills.ts";
+import { moveForClass, NOVICE_SKILLS, noviceSkillDamage, noviceSkillEffect } from "@upclass/shared/data/novice-skills.ts";
 import { noviceFacts, noviceLevelText, noviceLore, noviceTip } from "../src/logic/novice-lore.ts";
 import { skillDetails } from "../src/logic/skill-details.ts";
 
@@ -19,7 +19,7 @@ test("ครบหกสกิล: มีคำเล่าคนละแบบ
     assert.deepEqual(numbers(lore), [], s.id);
     const facts = noviceFacts(s.id)!;
     assert.ok(facts.type.startsWith(s.kind === "passive" ? "ติดตัว" : "กดใช้"), s.id);
-    const reach = s.move ? getMove(s.move)!.beats[0]!.reach : undefined;
+    const reach = s.move ? moveForClass(getMove(s.move)!, true).beats[0]!.reach : undefined;
     assert.deepEqual(numbers(facts.target), reach ? [reach] : [], `${s.id} ระยะจากตารางท่า ไม่บอกจำนวนตัวตายตัว`);
   }
   assert.equal(noviceLore("warrior.skill1"), "");

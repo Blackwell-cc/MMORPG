@@ -89,7 +89,7 @@ import { noviceDefenseFactor, noviceClassOf, monsterArmorFactor } from "@upclass
 import { attackRate, castTimeFactor, speedsUp } from "@upclass/shared/rules/attack-speed.ts";
 import { changeFirstClass } from "../growth/change-job.ts";
 import { resetSkillPoints } from "../growth/skill-reset.ts";
-import { NOVICE_SKILL_BOOK, noviceSkillDamage } from "@upclass/shared/data/novice-skills.ts";
+import { moveForClass, NOVICE_SKILL_BOOK, noviceSkillDamage } from "@upclass/shared/data/novice-skills.ts";
 import { isClassSkill, NOVICE_BREATH, NOVICE_SLASH, NOVICE_VIGOR, noviceSkillForMove } from "@upclass/shared/rules/novice-skills.ts";
 import { seatHpRegen, seatMpRegen } from "../growth/combat-stats.ts";
 // (ลูกทีม ก 14 ธ.ค. ขั้น 2) มานาและ Job EXP จากการล่า · ตัวเลขอยู่ใน data/growth.ts
@@ -1352,10 +1352,12 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     } else {
       const base = WARRIOR_SKILLS[msg.skillId ?? WARRIOR_SKILL1.moveId]!;
       const rank = this.skillRank(rt, base.moveId);
-      const cast = new CastProgress(bonusTier(rank));
+      // (G5.110) Novice ไม่ได้โบนัสระดับ 5/10 ของ Warrior (กวาด 190 องศา คลื่นซ้ำ) และฟันฉับใช้พัดเล็กของตัวเอง
+      const starter = rt.growth.noviceTree;
+      const cast = new CastProgress(starter ? 0 : bonusTier(rank));
       const wave = base.moveId === WARRIOR_SKILL1.moveId && cast.tier === 2 && ++rt.sweeps === B.sweep.interval;
       if (wave) rt.sweeps = 0;
-      const move = bonusMove(base, rank, wave);
+      const move = starter ? moveForClass(base, true) : bonusMove(base, rank, wave);
       // (ลูกทีม ง 14 ธ.ค. เจ้าของสั่ง) สกิลหันหามอนที่ใกล้ตัวที่สุดในระยะสกิล ไม่ดูเมาส์ · เป้าที่เครื่องผู้เล่นเสนอตรวจซ้ำที่นี่
       // ไม่มีมอนในระยะ = ไปทางเมาส์เหมือนเดิม · เลือกแค่ทิศของพัด ระยะ ความกว้าง ดาเมจ และเวลาเท่าเดิม
       // (G5.13–G5.16 แชมป์) ดาบกวาด กระแทกโล่ ผ่าหนัก: หันหาตัวใกล้สุดในระยะ · แทงเปิดทาง ตั้งโล่ คำราม: ทางเล็ง
@@ -1367,7 +1369,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         skillReach(move) + (bash ? SHIELD_ADVANCE.distance : 0), msg.targetId,
         bash ? 0 : WARRIOR_COMBAT.reachTolerance) : undefined;
       const angle = target ? angleTo(p, target) : aimAngle;
-      const novice = rt.growth.noviceTree ? noviceSkillForMove(move.moveId) : undefined;
+      const novice = starter ? noviceSkillForMove(move.moveId) : undefined;
       // (G5.81) ฟันฉับ/โล่ผลัก: ดาเมจตามตาราง Novice (ฟังก์ชันเดียวกับที่หน้าต่างสกิลโชว์)
       const baseDamage = novice ? noviceSkillDamage(novice.id, rank) ?? 0
         : warriorSkillDamage(move.moveId, rank, move.beats[0]?.damage ?? 0);

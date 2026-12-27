@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { NOVICE_SLASH_AREA, NOVICE_SLASH_MOVE } from "@upclass/shared/data/novice-skills.ts";
 import { WARRIOR_BASH, WARRIOR_SKILL1 } from "@upclass/shared/data/warrior.ts";
 import { WORLD_ART, type WorldArtName } from "../src/art/world/assets.ts";
 import { NOVICE_BREATH_S, NOVICE_SHEETS, NOVICE_SLASH_LEAD_S, NOVICE_SLASH_S, paintNoviceBreath, paintNoviceSlash, type NoviceFxArt } from "../src/art/world/novice-fx.ts";
@@ -71,7 +72,9 @@ test("ฟันฉับ: เริ่มก่อนจังหวะโดน
   assert.ok(NOVICE_SLASH_LEAD_S * 1000 <= beat.atMs - beat.swingAtMs! + 1, "เสี้ยวไม่ออกก่อนดาบเหวี่ยง");
   assert.ok(beat.atMs + NOVICE_SLASH_S * 1000 < 1280);
   const [l, t, r, b] = NOVICE_SHEETS.slash.box;
-  assert.ok(r >= 320 && b >= 320 && t <= -320 && l >= 0, "กรอบภาพถึงสุดระยะ");
+  const side = NOVICE_SLASH_AREA.reach * Math.sin((NOVICE_SLASH_AREA.degrees / 2) * Math.PI / 180);
+  assert.ok(r >= NOVICE_SLASH_AREA.reach && b >= side && t <= -side && l >= 0, "กรอบภาพถึงสุดระยะ");
+  assert.match(fs.readFileSync(path.join(root, "../../tools/novice-fx/fx.mjs"), "utf8"), new RegExp(`SLASH = \\{ reach: ${NOVICE_SLASH_AREA.reach}, spread: ${NOVICE_SLASH_AREA.degrees},`), "ตัวสร้างภาพวาดเท่าพัดที่เซิร์ฟเวอร์ตัดสิน");
   for (const [age, drawn] of [[-0.07, 0], [-0.05, 1], [0, 1], [NOVICE_SLASH_S - 0.001, 1], [NOVICE_SLASH_S, 0]] as const) {
     const f = fakeCtx();
     paintNoviceSlash(f.ctx, art as NoviceFxArt, age, 0, 0, 0, false);
@@ -164,4 +167,14 @@ test("ต่อสายในเกม: อาชีพมาจากสถา
   // (G5.89) ใบไม้ตัดสินจากท่าของผลโดนนั้นเอง (hit-cast.ts) ไม่ใช่ท่าที่ทำอยู่ตอนนี้
   assert.match(world, /const leaf = look\?\.effect === "leaf";/, "ประกายใบไม้เฉพาะสกิลของมือใหม่");
   assert.match(read("src/art/world/hit-cast.ts"), /effect: novice && cast\.skill \? "leaf" : cast\.kind/);
+});
+
+test("G5.110 ฟันฉับใช้พัดเล็กของตัวเอง ดาบกวาดของ Warrior ไม่เปลี่ยน", () => {
+  const cast = (novice: boolean) => makeAction({ moveId: WARRIOR_SKILL1.moveId, kind: "skill", angle: 0, startAt: 1, own: false, novice })!;
+  assert.equal(cast(true).move, NOVICE_SLASH_MOVE);
+  assert.equal(cast(false).move, WARRIOR_SKILL1);
+  assert.deepEqual([WARRIOR_SKILL1.beats[0]!.reach, Math.round(WARRIOR_SKILL1.spread! * 180 / Math.PI)], [320, 164]);
+  assert.ok(NOVICE_SLASH_AREA.reach < 320 * 0.7 && NOVICE_SLASH_AREA.degrees < 164 * 0.7, "สั้นและแคบลงอย่างน้อย 30%");
+  for (const k of ["durationMs", "cooldownMs", "moveId"] as const) assert.equal(NOVICE_SLASH_MOVE[k], WARRIOR_SKILL1[k], k);
+  assert.match(read("src/art/world/world.ts"), /novice: view\.novice,/, "ท่าของทุกคนเลือกพัดจากอาชีพคนฟัน");
 });

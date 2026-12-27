@@ -55,7 +55,7 @@ import { attackRate, eventRate, spellTimeOf } from "@upclass/shared/rules/attack
 import { WARRIOR_THRUST, WARRIOR_BASH, SHIELD_ADVANCE } from "@upclass/shared/data/warrior.ts";
 import { REJECT_NO_MP } from "@upclass/shared/rules/mana.ts";
 import { NOVICE_BREATH } from "@upclass/shared/rules/novice-skills.ts";
-import { NOVICE_SKILL_BOOK } from "@upclass/shared/data/novice-skills.ts";
+import { moveForClass, NOVICE_SKILL_BOOK } from "@upclass/shared/data/novice-skills.ts";
 import { skillMoveOf, skillMpOf } from "../logic/novice-tree.ts";
 import { countNear } from "@upclass/shared/rules/near-box.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
@@ -2518,13 +2518,18 @@ export class FieldScene extends Phaser.Scene {
    * (G5.19) เฉพาะท่าที่หันหาตัวใกล้สุด (ดาบกวาด กระแทกโล่ ผ่าหนัก) ในระยะของท่านั้น · แทง ตั้งโล่ คำราม ไปทางเมาส์เสมอ
    */
   private skillTargetFrom(me: Vec2, skillId: string = GAME_RULES.skillMoveId): string | undefined {
-    const move = getMove(skillId);
+    const move = moveForClass(getMove(skillId), this.isNovice(this.self?.key));
     if (!move || !facesNearest(move)) return undefined;
     const bash = skillId === WARRIOR_BASH.moveId;
-    const reach = (skillId === GAME_RULES.skillMoveId ? GAME_RULES.skillLockReach : skillReach(move)) + (bash ? SHIELD_ADVANCE.distance : 0);
+    const reach = skillReach(move) + (bash ? SHIELD_ADVANCE.distance : 0);
     const list = [...this.targetCandidates()].map((c) => ({ id: c.id, x: c.x, y: c.y, hp: c.alive ? 1 : 0 }));
     const current = this.meleeTarget && this.meleeTarget.until > performance.now() ? this.meleeTarget.id : undefined;
     return pickNearestInReach(me, list, reach, bash ? current : undefined)?.id;
+  }
+
+  /** (G5.110) ผู้เล่นคนนี้เป็น Novice ไหม (สถานะที่เซิร์ฟเวอร์ส่งให้ทุกคน) */
+  private isNovice(id: string | undefined): boolean {
+    return id !== undefined && !!this.link.state?.players?.get(id)?.novice;
   }
 
   private isAliveMonster(id: string): boolean {
@@ -3015,7 +3020,7 @@ export class FieldScene extends Phaser.Scene {
       this.skillLockId = targetId;
       this.skillLockUntil = this.selfAttackUntil;
     }
-    this.queueSwing({ at: startLocal, requestId, angle, spec: this.swingSpecFor(plan.move, plan, plan.rate), ...(targetId ? { targetId } : {}) }, now);
+    this.queueSwing({ at: startLocal, requestId, angle, spec: this.swingSpecFor(moveForClass(plan.move, this.isNovice(this.self?.key)), plan, plan.rate), ...(targetId ? { targetId } : {}) }, now);
     return true;
   }
 
@@ -3192,7 +3197,7 @@ export class FieldScene extends Phaser.Scene {
     const angle = target
       ? aimAngle(from, target, fallback)
       : (e.angle ?? (e.area && "angle" in e.area ? e.area.angle : fallback));
-    const move = getMove(e.moveId, e.comboIndex ?? 0);
+    const move = moveForClass(getMove(e.moveId, e.comboIndex ?? 0), this.isNovice(e.actorId));
     if (!move) return;
     const kind: AttackKind = isSkillMove(e.moveId) ? "skill" : "basic";
     const spec = this.swingSpecFor(move, { kind, comboIndex: kind === "basic" ? (e.comboIndex ?? 0) : null }, eventRate(e));
@@ -3220,7 +3225,7 @@ export class FieldScene extends Phaser.Scene {
     const q = this.queuedSwing;
     if (q && q.requestId === e.requestId) {
       const kind: AttackKind = isSkillMove(e.moveId) ? "skill" : "basic";
-      q.spec = this.swingSpecFor(move, { kind, comboIndex: kind === "basic" ? (e.comboIndex ?? 0) : null }, eventRate(e));
+      q.spec = this.swingSpecFor(moveForClass(move, this.isNovice(e.actorId)), { kind, comboIndex: kind === "basic" ? (e.comboIndex ?? 0) : null }, eventRate(e));
       if (e.angle !== undefined) q.hitAngle = e.angle;
     } else if (matched && e.angle !== undefined) {
       // (G16.8) ภาพเริ่มไปแล้ว: พัดดาบกวาดใช้มุมที่เซิร์ฟเวอร์ตรวจโดน
