@@ -1,0 +1,57 @@
+{
+  "version": "cc45d7cb",
+  "players": 0,
+  "mapCount": 25,
+  "healthStatus": 200,
+  "files": [
+    {
+      "file": "art/loading/youngleaf.webp",
+      "status": 200,
+      "bytes": 358468,
+      "sha256": "9013cf3f9c05fa3cccf37740bdb3d97b12e3f95d9d2d2bd3e2459a90358fd65f",
+      "matches": true
+    },
+    {
+      "file": "art/loading/hollowwood.webp",
+      "status": 200,
+      "bytes": 331268,
+      "sha256": "f6c3604fa7622440a580a996843100a1ec7b24d1d17f31ad205143cd7748cefa",
+      "matches": true
+    },
+    {
+      "file": "art/loading/crystal-cavern.webp",
+      "status": 200,
+      "bytes": 335846,
+      "sha256": "d0e57d8ace95bebfd618f5af4cdb4dc1f714d01819e4795b1ec8a7fe9bf916ec",
+      "matches": true
+    },
+    {
+      "file": "art/loading/caravan-camp.webp",
+      "status": 200,
+      "bytes": 353816,
+      "sha256": "ae5edf1e3a6fb95dd1c4d2ab87976e07929665231f61e4d7b0ce8d22fe0f50f3",
+      "matches": true
+    },
+    {
+      "file": "art/loading/thunder-plateau.webp",
+      "status": 200,
+      "bytes": 322912,
+      "sha256": "fd271fb1993b1ae47ceefe17390fbdb39dfe5cf8380d58e7f426e4fc64c50578",
+      "matches": true
+    },
+    {
+      "file": "assets/upclass-online-GnQGKzEA.webp",
+      "status": 200,
+      "bytes": 501944,
+      "sha256": "74b33361987be6033f3e2a3e8a78c96c452ecb86e6fd93c4760fa4f45fb9940f",
+      "matches": true
+    },
+    {
+      "file": "build-info.json",
+      "status": 200,
+      "bytes": 1424,
+      "sha256": "6883983a9faefda33d5208f8021efd8be6517ca8861f5e3e30bd23919dcb6082",
+      "matches": true
+    }
+  ]
+}
