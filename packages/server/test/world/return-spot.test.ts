@@ -109,6 +109,7 @@ function spyWorld() {
     getLastMap: (id) => real.getLastMap(id),
     visitedMaps: (id) => real.visitedMaps(id),
     getLastSpot: (id) => real.getLastSpot(id),
+    getLastVitals: (id) => real.getLastVitals(id),
     getQuests: (id) => real.getQuests(id),
     advanceQuest: (i) => real.advanceQuest(i),
     saveSpots: async (mapId, spots) => {
@@ -120,6 +121,52 @@ function spyWorld() {
   setServices({ ...services, world });
   return spy;
 }
+
+const vitalsOf = async (playerKey: string) => services.world.getLastVitals(await idOf(playerKey));
+const mpOf = (room: FieldRoom, p: Page) => (room as any).runtimes.get(p.sessionId).growth as { mp: number; maxMp: number };
+
+test("G1.31 ออกจากทุ่งแล้วเข้าใหม่: เลือดและมานาเท่าตอนออก ทั้งออกเอง หลุดจนหมดเวลา และย้ายไปแมพอื่นแล้วกลับมาเต็มเหมือนเดิม", async () => {
+  const first = await field();
+  const a = await enter(first.room, "vitals-leave");
+  assert.equal(me(first.room, a).hp, me(first.room, a).maxHp, "ตัวใหม่เริ่มเต็ม");
+  put(first.room, a, SPOT);
+  me(first.room, a).hp = 37;
+  mpOf(first.room, a).mp = 11;
+  await a.sdk.leave();
+  await gone(first.room, a);
+  await untilAsync(async () => (await vitalsOf("vitals-leave"))?.hp === 37, "จดเลือดตอนออก");
+  const second = await field();
+  const b = await enter(second.room, "vitals-leave");
+  assert.deepEqual({ ...at(second.room, b), hp: me(second.room, b).hp, mp: mpOf(second.room, b).mp }, { ...SPOT, hp: 37, mp: 11 });
+  // หลุด (ปิดแท็บ เน็ตขาด) แล้วไม่กลับภายในเวลารอ
+  me(second.room, b).hp = 21;
+  mpOf(second.room, b).mp = 5;
+  await cutLine(second.room, b);
+  assert.deepEqual(await vitalsOf("vitals-leave"), { mapId: FIRST_MAP.id, hp: 21, mp: 5 }, "จดทันทีที่หลุด");
+  // เปิดหน้าใหม่ระหว่างรอ = ตัวเดิม ค่าเดิม
+  const c = await enter(second.room, "vitals-leave");
+  assert.deepEqual([me(second.room, c).hp, mpOf(second.room, c).mp], [21, 5]);
+  await c.sdk.leave();
+  await gone(second.room, c);
+  // แมพล่าสุดกลายเป็นเมือง: ค่าของทุ่งใช้ไม่ได้แล้ว
+  await services.world.setLastMap(await idOf("vitals-leave"), TOWN_MAP_ID, TOWN_SPOT);
+  assert.equal(await vitalsOf("vitals-leave"), null);
+});
+
+test("G1.31 เข้าใหม่แล้วไม่มีวันเจอตัวเองล้ม และค่าที่จดเกินเพดานถูกตัดลงเท่าเพดานปัจจุบัน", async () => {
+  const id = await idOf("vitals-cap");
+  await services.world.setLastMap(id, FIRST_MAP.id, { ...SPOT, hp: 99_999, mp: 99_999 });
+  const { room } = await field();
+  const a = await enter(room, "vitals-cap");
+  assert.equal(me(room, a).hp, me(room, a).maxHp);
+  assert.equal(mpOf(room, a).mp, mpOf(room, a).maxMp);
+  await a.sdk.leave();
+  await gone(room, a);
+  await services.world.saveSpots(FIRST_MAP.id, [{ playerId: id, ...SPOT, hp: 0.2, mp: 0 }]);
+  const again = await field();
+  const b = await enter(again.room, "vitals-cap");
+  assert.deepEqual([me(again.room, b).hp, mpOf(again.room, b).mp], [1, 0]);
+});
 
 test("ออกจากทุ่งแล้วเข้าใหม่ (ห้องใหม่ เหมือนเปิดเซิร์ฟเวอร์ใหม่): ยืนที่เดิมเป๊ะ · ตัวละครใหม่ยังเกิดที่จุดเกิด", async () => {
   const first = await field();
@@ -298,6 +345,6 @@ test("กลับมายืนข้างมอน: ช่วงกันโ
   room.advance(5000);
   assert.deepEqual([slime.targetSession, me(room, a).hp], [null, me(room, a).maxHp]);
   await sendAndWait(room, a as never, C2S.arrived, {});
-  room.advance(200);
+  room.advance(5200); // (G1.31) 5 วินาทีตั้งตัว + มอนมองหา
   assert.equal(slime.targetSession, a.sessionId);
 });

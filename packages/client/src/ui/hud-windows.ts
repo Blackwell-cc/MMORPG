@@ -4,7 +4,8 @@
 // กับไอคอนจาก icons.png ของ HUD V34 · หน้าตาเดียวกับกระดานภารกิจที่เจ้าของอนุมัติ (คลาส tboard-*)
 import { fetchBetaInfo } from "../logic/invite-code.ts";
 import { accountStatus } from "../logic/account.ts";
-import { gameExits } from "../logic/account-exit.ts";
+import { ACCOUNT_CSS, AccountCard } from "./settings-account.ts";
+import type { PlayerStats } from "../view/renderer.ts";
 import { defaultEndpoint } from "../net/connection.ts";
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { HUD_PERCENT, hudRail } from "../art/hud/hud-math.ts";
@@ -264,6 +265,7 @@ export class SettingsWindow extends HudWindow {
   private readonly offDisplay: () => void;
   private readonly onResize = () => this.fit();
   private readonly selectAbort = new AbortController();
+  private readonly account: AccountCard;
 
   constructor(
     host: HTMLElement,
@@ -272,11 +274,19 @@ export class SettingsWindow extends HudWindow {
     private readonly store: SoundStore = soundSettings,
     private readonly preview?: BarPreview,
     private readonly display: DisplayStore = displaySettings,
+    /** ตัวละครที่กำลังเล่น (ชื่อ เลเวล รูป) ของการ์ดบัญชี */
+    player: () => PlayerStats | undefined = () => undefined,
   ) {
     super(host, "settings", ICON.settings, TH.r8.settingsTitle);
     this.frame.tabIndex = -1;
     // คีย์ที่กดในแผง (ลูกศร Tab Space ตัวอักษร) ไม่ไปถึงเกมที่ฟังที่ window · Esc ปล่อยให้ปิดหน้าต่าง
     this.root.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && this.account.isAsking) {
+        // (G15.50) Esc ในหน้ายืนยัน = ปิดหน้ายืนยันอย่างเดียว
+        e.stopPropagation();
+        this.account.close();
+        return;
+      }
       if (e.key === "Tab") this.trapTab(e);
       if (e.key !== "Escape" && e.code !== "F7") e.stopPropagation();
     });
@@ -302,7 +312,9 @@ export class SettingsWindow extends HudWindow {
       b.addEventListener("keydown", (e) => this.tabKey(e, t));
       this.tabButtons.set(t, b);
     }
-    el("div", "set-forest set-art", aside);
+    // (G15.50 เจ้าของสั่ง 27 ธ.ค.) ช่องภาพทุ่งเป็นการ์ดบัญชี: ตัวที่เล่นอยู่ เปลี่ยนตัวละคร ออกจากระบบ (ui/settings-account.ts)
+    this.account = new AccountCard(el("div", "set-forest set-art", aside), this.frame, player, this.selectAbort.signal);
+    void this.account.load(fetchBetaInfo(defaultEndpoint()), accountStatus());
     // (G15.33) คอลัมน์ขวา = หน้าของหมวด + แถวปุ่มในพื้นครีม · แถบเขียวล่างของกรอบสูงแค่ 41 พิกเซล ใส่ปุ่มไม่พอดี
     const main = el("div", "set-main", this.body);
     const pageOf = (t: SettingsTab): HTMLElement => {
@@ -440,40 +452,6 @@ export class SettingsWindow extends HudWindow {
     el("div", "set-h3", play).textContent = SET.combatInfo;
     for (const s of SWITCHES) if (s.tab === "gameplay") this.switchRow(play, s);
 
-    const exitRow = el("div", "set-exits", play);
-    const choose = el("button", "set-btn set-character", exitRow);
-    choose.type = "button";
-    choose.textContent = "กลับหน้าเลือกตัวละคร";
-    choose.hidden = true;
-    // (G1.27 แชมป์ ทีม G) เข้าเกมผ่านบัญชีก็มีทางออก: กลับหน้าเลือกตัวละคร (บัญชีที่มีหน้าแท่น) และออกจากระบบ · คลาสทดลองเหมือนเดิม
-    const logout = el("button", "set-btn set-logout", exitRow);
-    logout.type = "button";
-    logout.textContent = "ออกจากระบบ";
-    logout.hidden = true;
-    void Promise.all([fetchBetaInfo(defaultEndpoint()), accountStatus().catch(() => undefined)]).then(([info, account]) => {
-      const exits = gameExits(info, account);
-      choose.hidden = !exits.select;
-      logout.hidden = !exits.logout;
-    });
-    logout.addEventListener("click", () => {
-      logout.disabled = true;
-      logout.textContent = "กำลังออกจากระบบ…";
-      window.dispatchEvent(new Event("upclass:logout"));
-    });
-    window.addEventListener("upclass:logout-failed", () => {
-      logout.disabled = false;
-      logout.textContent = "ออกจากระบบไม่สำเร็จ · ลองอีกครั้ง";
-    }, { signal: this.selectAbort.signal });
-    choose.addEventListener("click", () => {
-      choose.disabled = true;
-      choose.textContent = "กำลังออกจากเกม…";
-      window.dispatchEvent(new Event("upclass:select-character"));
-    });
-    window.addEventListener("upclass:select-character-failed", () => {
-      choose.disabled = false;
-      choose.textContent = "เชื่อมต่อขัดข้อง · ลองกลับหน้าเลือกอีกครั้ง";
-    }, { signal: this.selectAbort.signal });
-
     // ---- แถบล่าง: บันทึกอัตโนมัติ · Esc ปิด ----
     this.noteLeft.classList.add("snd-note");
     glyph("save", this.noteLeft);
@@ -573,6 +551,7 @@ export class SettingsWindow extends HudWindow {
   open(returnTo?: HTMLElement | null): void {
     if (this.isOpen) return;
     this.returnFocus = returnTo ?? document.activeElement;
+    this.account.refresh();
     this.sync();
     this.show();
     this.fit();
@@ -649,6 +628,7 @@ export class SettingsWindow extends HudWindow {
   /** ปิดแล้วคืนโฟกัสที่เดิม (ปุ่มเฟืองของ HUD วาดบนผืนผ้าใบ จึงคืนให้หน้าเกม ให้คีย์ลัดใช้ได้ทันที) */
   override close(): void {
     if (!this.isOpen) return;
+    this.account.close();
     super.close();
     globalThis.removeEventListener("resize", this.onResize);
     const to = this.returnFocus;
@@ -658,15 +638,16 @@ export class SettingsWindow extends HudWindow {
   }
 
   private trapTab(e: KeyboardEvent): void {
-    const items = [...this.frame.querySelectorAll<HTMLElement>("button,input")].filter((n) => !(n as HTMLButtonElement).disabled && n.offsetParent !== null && n.tabIndex >= 0);
+    const inside = (this.account.isAsking ? this.frame.querySelector<HTMLElement>(".set-leave") : undefined) ?? this.frame;
+    const items = [...inside.querySelectorAll<HTMLElement>("button,input")].filter((n) => !(n as HTMLButtonElement).disabled && n.offsetParent !== null && n.tabIndex >= 0);
     if (items.length === 0) return;
     const first = items[0]!;
     const last = items[items.length - 1]!;
     const at = document.activeElement;
-    if (e.shiftKey && (at === first || !this.frame.contains(at))) {
+    if (e.shiftKey && (at === first || !inside.contains(at))) {
       e.preventDefault();
       last.focus();
-    } else if (!e.shiftKey && (at === last || !this.frame.contains(at))) {
+    } else if (!e.shiftKey && (at === last || !inside.contains(at))) {
       e.preventDefault();
       first.focus();
     }
@@ -850,10 +831,6 @@ function ensureStyle(): void {
 .set-pref-text{display:flex;flex-direction:column}
 .set-pref-text small{margin-top:3px;color:#72532f;font:500 15px Prompt,Tahoma,sans-serif}
 .set-gameplay .set-pref{height:62px;padding:0 7px}
-.set-exits{display:flex;gap:14px;margin:8px 7px 0}
-.set-exits .set-btn{flex:1;min-width:0;height:42px;padding:0 14px;color:#ffe4a5;background:#173d31;border:1px solid #b79452;box-shadow:none}
-.set-exits .set-logout{color:#173d31;background:transparent}
-.set-exits .set-btn[hidden]{display:none}
 .set-pair{display:grid;grid-template-columns:1fr 1fr;column-gap:36px}
 .set-pair .set-row+.set-row{border-top:0}
 .set-banner{height:84px;margin:6px 0 4px;padding:0 25px;display:flex;align-items:center;gap:12px;border:2px solid #b48846;border-radius:14px;box-shadow:inset 0 0 0 2px #184039;color:#ffe9b0;font-size:26px;font-weight:600}
@@ -911,6 +888,6 @@ function ensureStyle(): void {
 .set-feedback-ico{width:26px;height:26px}
 .set-reset,.set-done{width:178px}
 .set-done{background:linear-gradient(#ffe58d,#e89c33);box-shadow:inset 0 0 0 2px #ffefbb,0 2px #784412}
-`;
+${ACCOUNT_CSS}`;
   document.head.append(style);
 }

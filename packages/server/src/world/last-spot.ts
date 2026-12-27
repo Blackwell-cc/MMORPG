@@ -8,6 +8,7 @@ import { PLAYER } from "@upclass/shared/data/player.ts";
 import { nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { clamp, type Point } from "@upclass/shared/rules/geometry.ts";
 import { checkLinks } from "./links.ts";
+import type { SavedVitals, SpotToSave } from "@upclass/shared";
 import { recordArrival, worldStore } from "./world-services.ts";
 
 /** จดคนที่ขยับทุกเท่านี้ (เซิร์ฟเวอร์ดับกะทันหัน = ย้อนไม่เกินเท่านี้) */
@@ -20,11 +21,15 @@ export interface SpotPlayer {
   readonly x: number;
   readonly y: number;
   readonly hp: number;
+  /** (G1.31) ห้องทุ่งส่งมานามาด้วย: จดเลือดและมานาคู่กับจุดยืน · เมืองไม่ส่ง */
+  readonly mp?: number;
 }
+
+const toSave = (p: SpotPlayer): SpotToSave => (p.mp === undefined || !Number.isFinite(p.hp) || !Number.isFinite(p.mp) ? { x: p.x, y: p.y } : { x: p.x, y: p.y, hp: p.hp, mp: p.mp });
 
 export class SpotKeeper {
   /** จุดที่จดล่าสุดของคนในห้อง */
-  readonly #saved = new Map<string, Point>();
+  readonly #saved = new Map<string, SpotToSave>();
   #nextAt: number | null = null;
 
   constructor(private readonly mapId: string, private readonly room: string) {}
@@ -32,8 +37,8 @@ export class SpotKeeper {
   /** เข้าห้องใหม่ หรือลุกตรงที่ล้ม: แมพล่าสุดเป็นแมพนี้พร้อมจุดยืน (เขียนรายการเดียว) */
   arrive(p: SpotPlayer): Promise<void> {
     if (!known(p)) return recordArrival(p.id, this.mapId);
-    this.#saved.set(p.id, { x: p.x, y: p.y });
-    return recordArrival(p.id, this.mapId, { x: p.x, y: p.y });
+    this.#saved.set(p.id, toSave(p));
+    return recordArrival(p.id, this.mapId, toSave(p));
   }
 
   /** จดตอนนี้ (หลุด) */
@@ -48,7 +53,7 @@ export class SpotKeeper {
     return work;
   }
 
-  /** ท้ายทุกรอบคำนวณ: ครบเวลาแล้วจดคนที่ขยับทั้งห้องในรายการเดียว */
+  /** ท้ายทุกรอบคำนวณ: ครบเวลาแล้วจดคนที่ขยับ หรือเลือดมานาเปลี่ยน ทั้งห้องในรายการเดียว */
   tick(now: number, players: Iterable<SpotPlayer>): void {
     this.#nextAt ??= now + SPOT_SAVE_MS;
     if (now < this.#nextAt) return;
@@ -58,13 +63,14 @@ export class SpotKeeper {
 
   /** ไม่ล้ม: จดไม่ได้ = log แล้วลองใหม่รอบหน้า (ไม่ขวางการเล่นหรือการออก) */
   async #write(players: Iterable<SpotPlayer>): Promise<void> {
-    const moved: { playerId: string; x: number; y: number }[] = [];
+    const moved: ({ playerId: string } & SpotToSave)[] = [];
     for (const p of players) {
       if (p.hp <= 0 || !known(p)) continue;
       const last = this.#saved.get(p.id);
-      if (last && Math.hypot(p.x - last.x, p.y - last.y) < SPOT_MOVED_PX) continue;
-      this.#saved.set(p.id, { x: p.x, y: p.y });
-      moved.push({ playerId: p.id, x: p.x, y: p.y });
+      const now = toSave(p);
+      if (last && Math.hypot(p.x - last.x, p.y - last.y) < SPOT_MOVED_PX && last.hp === now.hp && last.mp === now.mp) continue;
+      this.#saved.set(p.id, now);
+      moved.push({ playerId: p.id, ...now });
     }
     if (moved.length === 0) return;
     try {
@@ -87,6 +93,17 @@ export async function loadLastSpot(playerId: string, mapId: string): Promise<Poi
     return s && s.mapId === mapId && Number.isFinite(s.x) && Number.isFinite(s.y) ? { x: s.x, y: s.y } : null;
   } catch (err) {
     console.error(`[world] อ่านจุดยืนล่าสุดของ ${playerId} ไม่สำเร็จ`, err);
+    return null;
+  }
+}
+
+/** (G1.31) เลือดและมานาตอนออกจากแมพนี้ · null = เข้าแบบเต็ม (มาจากแมพอื่น เมือง หรืออ่านไม่ได้) */
+export async function loadLastVitals(playerId: string, mapId: string): Promise<SavedVitals | null> {
+  try {
+    const v = await worldStore().getLastVitals(playerId);
+    return v && v.mapId === mapId && Number.isFinite(v.hp) && Number.isFinite(v.mp) ? v : null;
+  } catch (err) {
+    console.error(`[world] อ่านเลือดและมานาล่าสุดของ ${playerId} ไม่สำเร็จ`, err);
     return null;
   }
 }

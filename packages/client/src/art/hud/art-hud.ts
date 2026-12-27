@@ -716,6 +716,8 @@ export class ArtHud implements HudView {
       (p) => this.setPercent(p),
       undefined,
       { box: BAR_PREVIEW_BOX, paint: (c) => this.paintBar(c) },
+      undefined,
+      () => this.stats,
     );
 
     this.images.icons = hudImage(scene, HUD_ASSETS.icons, (img) => this.imageArrived("icons", img));
