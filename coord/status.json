@@ -1,4 +1,5 @@
 {
+  "mageCareer": {"task":"G5.88","branch":"codex/mage-career-concept","version":"43bb1ea9","artApproved":true,"prototypePlayable":true,"onlineVerified":false,"deployed":false,"claudeAcknowledged":false,"report":"coord/mage-career-concept.md","verificationScope":"Mage skill and Novice career UI component preview, six screen sizes, no live accounts"},
   "classStrideRelease": {"version":"6a357853","date":"2026-12-27T14:43:00+07:00","previous":"5dcb4796","deployed":true,"onlineVerified":true,"savedPlayers":19,"mapCount":22,"review":15},
   "worldGroundRelease": {"version":"443158f8","date":"2026-12-27T14:09:54+07:00","previous":"4b917e8e","deployed":true,"onlineVerified":true,"savedPlayers":19,"maps":22,"tiles":1082,"report":"coord/world-ground-detail.md"},
   "mageWalkRelease": {"version":"4b917e8e","date":"2026-12-27T13:58:00+07:00","previous":"390d6702","deployed":true,"onlineVerified":true,"savedPlayers":19,"maps":22,"review":14},
