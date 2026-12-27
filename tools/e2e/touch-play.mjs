@@ -201,7 +201,12 @@ async function touch(page, type) {
 }
 async function down(page, id, x, y) { fingers.set(id, { x, y }); await touch(page, "touchStart"); }
 async function move(page, id, x, y) { fingers.set(id, { x, y }); await touch(page, "touchMove"); }
-async function up(page, id) { fingers.delete(id); await touch(page, "touchEnd"); }
+// CDP: touchEnd ยกเฉพาะนิ้วที่ใส่ในรายการ (ลองกับหน้าเปล่าแล้ว) · ว่าง = ยกทุกนิ้ว
+async function up(page, id) {
+  const p = fingers.get(id);
+  fingers.delete(id);
+  await page.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: fingers.size && p ? [{ id, x: p.x, y: p.y }] : [] });
+}
 async function tapAt(page, x, y, ms = 60) { await down(page, 9, x, y); await sleep(ms); await up(page, 9); }
 async function drag(page, id, x, y, dx, dy) {
   await down(page, id, x, y);
@@ -263,7 +268,14 @@ async function nearMob(page, within) {
 const NAMING = "(() => { setInterval(() => { try { const n = globalThis.__upclass?.naming?.(); if (!n || n.flow.phase !== 'editing') return; if (n.flow.error === 'taken') n.flow.setText(n.flow.text + Math.floor(Math.random() * 10)); n.submit(); } catch {} }, 150); })()";
 /** ผู้เล่นคนที่สองในแท็บใหม่ (คู่ประลอง) */
 async function rivalPage(br, label) {
-  const t = await (await fetch(`http://127.0.0.1:${br.debugPort}/json/new?about:blank`, { method: "PUT" })).json();
+  // หน้าต่างของตัวเอง: แท็บที่สองในหน้าต่างเดียวทำให้แท็บแรกหยุดวาด
+  const top = await (await fetch(`http://127.0.0.1:${br.debugPort}/json/version`)).json(), bs = new WebSocket(top.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => (bs.addEventListener("open", resolve, { once: true }), bs.addEventListener("error", reject, { once: true })));
+  const made = new Promise((resolve) => bs.addEventListener("message", (e) => resolve(JSON.parse(e.data)), { once: true }));
+  bs.send(JSON.stringify({ id: 1, method: "Target.createTarget", params: { url: "about:blank", newWindow: true } }));
+  const id = (await made).result.targetId;
+  bs.close();
+  const t = (await (await fetch(`http://127.0.0.1:${br.debugPort}/json/list`)).json()).find((x) => x.id === id);
   const ws = new WebSocket(t.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => (ws.addEventListener("open", resolve, { once: true }), ws.addEventListener("error", reject, { once: true })));
   const p = new Page(ws);
@@ -271,7 +283,7 @@ async function rivalPage(br, label) {
   await p.send("Runtime.enable");
   await p.send("Emulation.setDeviceMetricsOverride", { width: 640, height: 360, deviceScaleFactor: 1, mobile: false });
   await p.send("Page.addScriptToEvaluateOnNewDocument", { source: NAMING });
-  await p.send("Page.navigate", { url: CLIENT + "/?" + new URLSearchParams({ mute: "1", touch: "1", novicelab: "1", port: String(GAME_PORT), slot: "tpb" + JOB + RUN, name: label }) });
+  await p.send("Page.navigate", { url: CLIENT + "/?" + new URLSearchParams({ mute: "1", touch: "1", port: String(GAME_PORT), slot: "tpb" + JOB + RUN, name: label }) });
   await inMap(p, "town-01", 170_000);
   await p.eval('(() => { const s = __upclass.scene; s.link.sendNoviceLab({ requestId: s.newRequestId(), action: "to10" }); return true; })()');
   return p;
@@ -283,7 +295,7 @@ async function main() {
   const name = (s) => `${JOB}-${s}`;
   try {
     await page.send("Page.addScriptToEvaluateOnNewDocument", { source: NAMING });
-    await page.send("Page.navigate", { url: CLIENT + "/?" + new URLSearchParams({ mute: "1", novicelab: "1", port: String(GAME_PORT), slot: "tp" + JOB + RUN, name: "Tp" + RUN.slice(-4) }) });
+    await page.send("Page.navigate", { url: CLIENT + "/?" + new URLSearchParams({ mute: "1", port: String(GAME_PORT), slot: "tp" + JOB + RUN, name: "Tp" + RUN.slice(-4) }) });
     await inMap(page, "town-01", 170_000);
     await sleep(1500);
     await page.eval(RECORD);
@@ -295,6 +307,9 @@ async function main() {
     if (has("t")) {
       const n = await page.eval('(() => { const s = __upclass.scene, me = __upclass.predicted(); return s.npcs.filter((n) => n.role !== "ambient").map((n) => ({ id: n.id, x: n.x, y: n.y, d: Math.round(Math.hypot(n.x - me.x, n.y - me.y)) })).sort((a, b) => a.d - b.d); })()');
       let hit;
+      // แนวตั้งจอแคบ: เดินเข้าไปอีกนิดให้ NPC อยู่ในจอ
+      const near = n.filter((c) => c.d > 150)[0];
+      if (near && !(await screenOf(page, near.x, near.y - 30)).free) { await stickTo(page, near, 190); await sleep(400); }
       for (const c of n.filter((c) => c.d > 150)) { const at = await screenOf(page, c.x, c.y - 30); if (at.free) { hit = { ...c, at }; break; } }
       if (!hit) check("t", "แตะ NPC ไกล เดินไปคุย", false, { why: "ไม่มี NPC ไกลบนจอ", n });
       else {
@@ -348,7 +363,7 @@ async function main() {
       await stopped("blur", () => page.eval("window.dispatchEvent(new Event('blur'))"));
       await stopped("hidden", () => page.eval("document.dispatchEvent(new Event('visibilitychange'))"));
       await stopped("cancel", async () => { fingers.clear(); await page.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] }); });
-      await stopped("window", () => page.eval("(__upclass.scene.hud.openBag(), true)"), async () => { for (let i = 0; i < 4 && !(await state(page)).shown; i++) await closeAll(page); });
+      await stopped("window", () => page.eval("(__upclass.scene.hud.openBag(), true)"), async () => { const x = await page.eval('(() => { for (const e of document.querySelectorAll(".d2-close")) { const r = e.getBoundingClientRect(); if (r.width > 10 && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest(".d2-close") === e) return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; } return null; })()'); if (x) await tapAt(page, x.x, x.y); await waitFor("ปิดกระเป๋า", async () => (await state(page)).shown, 5_000); });
       await stopped("rotate", () => page.send("Emulation.setDeviceMetricsOverride", { width: H, height: W, deviceScaleFactor: DPR, mobile: true }), async () => { await sleep(500); await page.shot(name("rotated")); await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: DPR, mobile: true }); await sleep(600); });
       for (let i = 0; i < 3 && !(await state(page)).shown; i++) await closeAll(page);
       check("b", "สลับแอป นิ้วหลุด เปิดหน้าต่าง หมุนจอ ระหว่างเดิน = หยุดทันที", Object.values(out).every((v) => v.before === 1 && v.dir.x === 0 && v.drift <= 3) && (await state(page)).shown, out);
@@ -370,6 +385,27 @@ async function main() {
       if (id) { await page.eval('(__upclass.scene.growthReq.requestLearn({ "' + id + '": 1 }), true)'); await waitFor("เรียนสกิล", () => page.read('(__upclass.scene.knownSkillRanks?.["' + id + '"] ?? 0) > 0'), 8_000).catch(() => undefined); }
       await page.eval('(() => { const h = __upclass.scene.hud; h.pressMenu(1); return true; })()');
       await sleep(900);
+      // อาชีพใหม่ยังไม่มีสกิล: เรียนด้วยนิ้วเหมือนผู้เล่น แตะสกิล → วางแต้ม → ยืนยัน
+      const learn = { id: null };
+      if (JOB !== "novice") {
+        const tapText = async (re) => {
+          const p = await page.eval('(() => { for (const b of document.querySelectorAll("button")) { const r = b.getBoundingClientRect(); if (!b.disabled && ' + re + '.test(b.textContent.trim()) && r.width > 10 && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest("button") === b) return { x: r.x + r.width / 2, y: r.y + r.height / 2, h: r.height, text: b.textContent.trim() }; } return null; })()');
+          if (p) await tapAt(page, p.x, p.y);
+          await sleep(500);
+          return p && { text: p.text, h: Math.round(p.h) };
+        };
+        learn.id = await page.eval('(() => { for (const n of document.querySelectorAll(".skw-node[data-skill]")) if (n.dataset.state === "ready" && n.getClientRects().length && /กดใช้/.test(n.parentElement.textContent + n.textContent)) { n.scrollIntoView({ block: "center", inline: "center" }); return n.dataset.skill; } return null; })()');
+        await sleep(300);
+        if (learn.id) await tapEl(page, '.skw-node[data-skill="' + learn.id + '"]');
+        await sleep(400);
+        learn.states = await page.eval('[...new Set([...document.querySelectorAll(".skw-node[data-skill]")].map((n) => n.dataset.state))]');
+        learn.stripEarly = await page.eval('(() => { const t = document.querySelector(".tslots"); return !!t && !t.hidden; })()');
+        learn.plus = await tapText("/วางแต้ม/");
+        learn.ok = await tapText("/^ยืนยันอัปสกิล/");
+        learn.rank = await waitFor("เรียนสกิล", () => page.read('(__upclass.scene.knownSkillRanks?.["' + learn.id + '"] ?? 0)'), 8_000).catch(() => 0);
+        await sleep(400);
+        await page.shot(name("learned"));
+      }
       const pick = await page.eval(`(() => { const want = ${JSON.stringify(id ?? null)}; for (const n of document.querySelectorAll(".skw-node[data-skill]")) { if ((want ? n.dataset.skill === want : n.dataset.state === "learned") && n.getClientRects().length) { n.scrollIntoView({ block: "center", inline: "center" }); return n.dataset.skill; } } return null; })()`);
       await sleep(300);
       await page.shot(name("skills"));
@@ -381,6 +417,7 @@ async function main() {
       if (size) await tapEl(page, '[data-touch-slot="3"]');
       await sleep(300);
       const put = await slotOf("3");
+      const covered = await page.eval('(() => { const t = document.querySelector(".tslots")?.getBoundingClientRect(); return [...document.querySelectorAll("button")].filter((b) => /ยืนยัน|วางแต้ม|ล้างแผน/.test(b.textContent) && b.getClientRects().length && !b.closest(".tslots")).filter((b) => { const r = b.getBoundingClientRect(); return t && r.left < t.right && r.right > t.left && r.top < t.bottom && r.bottom > t.top; }).map((b) => b.textContent.trim()); })()');
       await page.shot(name("skill-put"));
       if (node) await tapEl(page, '.skw-node[data-skill="' + pick + '"]').catch(() => undefined);
       await sleep(300);
@@ -391,18 +428,25 @@ async function main() {
       await sleep(300);
       if (size) await tapEl(page, '[data-touch-slot="2"]');
       await sleep(300);
-      check("s", "แตะสกิลแล้วแตะช่อง 3 = วาง · แตะซ้ำ = เอาออก · วางช่อง 2", !!put && put !== out && !out && !!(await slotOf("2")), { pick, node, size, put, out, slot2: await slotOf("2") });
+      check("s", "แตะสกิลแล้วแตะช่อง 3 = วาง · แตะซ้ำ = เอาออก · วางช่อง 2", !!put && put !== out && !out && !covered.length && !!(await slotOf("2")), { learn, pick, covered, node, size, put, out, slot2: await slotOf("2") });
       for (let i = 0; i < 4 && !(await state(page)).shown; i++) { await page.eval('(() => { const h = __upclass.scene.hud; if (h.windowOpen()) h.pressMenu(1); return true; })()'); await sleep(300); if (!(await state(page)).shown) await closeAll(page); }
     }
-    if (has("v")) {
+    if (has("v")) try {
       const label = "Rv" + RUN.slice(-4), b = await rivalPage(br, label);
       await sleep(1500);
       const rival = await waitFor("เห็นคู่", () => page.read('(() => { for (const [id, p] of __upclass.scene.link.state.players) if (p.name === "' + label + '") return id; })()'), 20_000);
       const at = () => page.eval('(() => { const r = __upclass.scene.others.get("' + rival + '"); return r && { x: r.rx, y: r.ry }; })()');
       const hp = () => page.eval('(() => { const d = __upclass.scene.social.duel; return d ? d.spar.fighters.find((f) => f.sid === "' + rival + '").hp : null; })()');
-      // เมืองมี NPC ติดกัน: พาตัวเองห่างออกมาให้แตะโดนคู่ ไม่โดนอย่างอื่น
-      const r0 = await at(), me0 = await state(page);
-      if (Math.hypot(r0.x - me0.x, r0.y - me0.y) < 110) { const c = stick(); await drag(page, 1, c.x, c.y, -45, 0); await sleep(600); await up(page, 1); await sleep(400); }
+      // ไปยืนข้างคู่ ห่างพอให้แตะโดนคู่ ไม่โดนตัวเอง
+      for (const [dx, dy] of [[130, 0], [-130, 0], [0, 130], [0, -130]]) {
+        const r = await waitFor("คู่บนฉาก", at, 15_000);
+        await page.eval(`(() => { __upclass.scene.rightClick = { x: ${r.x + dx}, y: ${r.y + dy} }; return true; })()`);
+        await sleep(400);
+        await waitFor("เดินถึงคู่", async () => !(await state(page)).walk, 15_000).catch(() => undefined);
+        await sleep(400);
+        const m = await state(page), d = Math.hypot(r.x - m.x, r.y - m.y);
+        if (d > 80 && d < 190 && (await screenOf(page, r.x, r.y - 30)).free) break;
+      }
       const r1 = await at(), s1 = await screenOf(page, r1.x, r1.y - 30);
       await tapAt(page, s1.x, s1.y, 650);
       await sleep(300);
@@ -415,31 +459,43 @@ async function main() {
       const shownIn = (await state(page)).shown;
       await waitFor("เริ่มสู้", () => page.read("(() => { const d = __upclass.scene.social.duel; return d && d.now >= d.spar.start; })()"), 12_000);
       await sleep(300);
-      const full = await hp(), p2 = await at(), s2 = await screenOf(page, p2.x, p2.y - 30), t = await nowJs(page);
-      await tapAt(page, s2.x, s2.y);
-      await sleep(200);
-      const locked = await page.eval("__upclass.scene.clickAttack.target ?? __upclass.scene.rangedLock ?? null");
-      const afterTap = await waitFor("แตะคู่แล้วเลือดลด", async () => { const h = await hp(); return h !== null && h < full ? h : undefined; }, 10_000).catch(() => null);
-      await page.shot(name("duel"));
-      const c = stick();
-      await drag(page, 1, c.x, c.y, -45, 0);
-      await sleep(700);
-      await up(page, 1);
-      await sleep(250);
-      const before = await hp(), gone = await page.eval("__upclass.scene.clickAttack.target ?? null");
-      const atk = await press(page, "attack");
-      const afterButton = await waitFor("ปุ่มตีแล้วเลือดลด", async () => { const h = await hp(); return h === null || h < before ? h ?? "จบ" : undefined; }, 10_000).catch(() => "ไม่ลด");
+      const full = await hp(), t = await nowJs(page), c = stick(), hits = {};
+      const fell = async (from) => await waitFor("เลือดคู่ลด", async () => { const h = await hp(); return h === null ? "จบ" : h < from ? h : undefined; }, 10_000).catch(() => "ไม่ลด");
+      // ถอยไปด้านข้าง คู่ยังอยู่กลางจอ (เดินขึ้นแล้วคู่ไปอยู่หลังกล่องแชต นิ้วไปโดนแชตแทน)
+      const pause = async () => { const m = await state(page), r = await at(); await drag(page, 1, c.x, c.y, (r?.x ?? m.x) <= m.x ? 45 : -45, 0); await sleep(300); await up(page, 1); await sleep(700); return hp(); };
+      // สกิลก่อน อาชีพแรง ๆ ล้มคู่ได้ในสองสามที
       const skill = (await button(page, "skill1")) ? await press(page, "skill1") : null;
-      await sleep(900);
+      hits.skill = await fell(full);
+      await page.shot(name("duel"));
+      let before = await pause();
+      if (before !== null) {
+        const p2 = await at(), s2 = await screenOf(page, p2.x, p2.y - 30);
+        const look = () => page.eval('(() => { const s = __upclass.scene, me = s.selfPos(), r = s.others.get(s.rivalId); return { rivalId: !!s.rivalId, peaceful: s.peaceful, auto: s.auto.active, pose: s.selfPose.kind, blocked: s.touchBlocked(), lock: !!s.rangedLock, chase: !!s.clickAttack.target, d: r && Math.round(Math.hypot(r.rx - me.x, r.ry - me.y)), cands: [...s.targetCandidates()].map((t) => t.alive), ready: Math.round(s.rangedReady - s.serverNow), walk: s.clickMove.active }; })()');
+        hits.at = [Math.round(s2.x), Math.round(s2.y), s2.free];
+        hits.look0 = await look();
+        await tapAt(page, s2.x, s2.y);
+        await sleep(150);
+        hits.look1 = await look();
+        await page.shot(name("duel-tap"));
+        hits.locked = (await page.eval("__upclass.scene.clickAttack.target ?? __upclass.scene.rangedLock ?? null")) === rival;
+        hits.tap = await fell(before);
+        before = await pause();
+      }
+      if (before !== null) { await press(page, "attack"); hits.button = await fell(before); }
+      await sleep(400);
       const log2 = await since(page, t);
       const only = log2.sends.filter((x) => x.target).every((x) => x.target === rival);
       const skillSent = log2.sends.some((x) => x.kind === "skill");
       await b.eval('(document.querySelector("[data-spar=leave]")?.click(), true)').catch(() => undefined);
       await waitFor("จบประลอง", () => page.read('!document.querySelector(".spar-ring")'), 75_000).catch(() => undefined);
-      check("v", "กดค้างผู้เล่น = เมนู · ประลอง: แตะคู่ ปุ่มตี และสกิล โดนคู่ประลอง", menu && shownIn && locked === rival && afterTap !== null && afterTap < full && afterButton !== "ไม่ลด" && skillSent && only,
-        { menu, shownIn, locked: locked === rival, full, afterTap, before, gone, afterButton, atk: !!atk, skill: !!skill, skillSent, only, sends: log2.sends.length, notes: log2.notes.slice(0, 4) });
+      // คู่ล้มก่อนครบสามแบบ = แบบที่เหลือไม่มีค่าในผล (บอกตรง ๆ ว่าไม่ได้ลอง)
+      check("v", "กดค้างผู้เล่น = เมนู · ประลอง: สกิล แตะคู่ และปุ่มตี โดนคู่ประลอง", menu && shownIn && skillSent && only && hits.locked !== false && ![hits.skill, hits.tap, hits.button].includes("ไม่ลด"),
+        { menu, hidden: await page.eval("document.hidden"), shownIn, full, hits, skill: !!skill, skillSent, only, sends: log2.sends.length, notes: log2.notes.slice(0, 4) });
       await b.send("Page.navigate", { url: "about:blank" }).catch(() => undefined);
       await sleep(500);
+    } catch (err) {
+      await page.shot(name("duel-error")).catch(() => undefined);
+      check("v", "ประลองสองคน", false, String(err?.message ?? err).slice(0, 300));
     }
     if (has("c")) {
       for (let i = 0; i < 4 && !(await state(page)).shown; i++) await closeAll(page);
@@ -469,21 +525,25 @@ async function main() {
     if (has("m")) {
       let hit;
       for (let i = 0; i < 6 && !hit; i++) {
-        for (const m of await mobs(page)) { if (m.d < 90) continue; const at = await screenOf(page, m.x, m.y - 20); if (at.free) { hit = { ...m, at }; break; } }
-        if (!hit) await nearMob(page, 200);
+        for (const m of await mobs(page)) { if (m.d < 60) continue; const at = await screenOf(page, m.x, m.y - 20); if (at.free) { hit = { ...m, at }; break; } }
+        if (hit) break;
+        // ชิดตัวเกินไป (ตัวเราบัง) ถอยหนึ่งก้าว · ไกลเกินจอ เดินเข้าไป
+        if (((await mobs(page))[0]?.d ?? 999) < 60) { const c = stick(); await drag(page, 1, c.x, c.y, 0, 45); await sleep(500); await up(page, 1); await sleep(300); } else await nearMob(page, 150);
       }
       const t = await nowJs(page);
       if (hit) await tapAt(page, hit.at.x, hit.at.y);
       await sleep(200);
       const st = await state(page);
+      const lock = st.target ?? (await page.eval("__upclass.scene.rangedLock ?? null"));
       const first = hit && (await waitFor("โดนมอน", async () => (await since(page, t)).hits[0], 15_000, 80).catch(() => undefined));
-      check("m", "แตะมอน = ล็อกและเข้าไปตี", !!first && !!st.target, { hit, locked: st.target, first });
+      check("m", "แตะมอน = ล็อกและเข้าไปตี", !!first && !!lock, { hit, locked: lock, first, near: (await mobs(page)).slice(0, 3).map((m) => m.d) });
       await waitFor("จบสู้", async () => ((await state(page)).target ? undefined : true), 20_000).catch(() => undefined);
     }
     if (has("k")) {
       await waitFor("มานา", () => page.read("(__upclass.scene.knownMp ?? 0) >= 12"), 30_000).catch(() => undefined);
       await nearMob(page, 140);
       const b = await button(page, "skill1"), c = stick(), t = await nowJs(page), p = await state(page);
+      await page.eval('(() => { window.__ups = []; for (const t of ["pointerdown", "pointerup", "pointercancel"]) window.addEventListener(t, (e) => __ups.push([t, e.pointerId, String(e.target.className || e.target.tagName)]), true); return true; })()');
       await drag(page, 1, c.x, c.y, 0, 45);
       await sleep(150);
       await down(page, 2, b.x, b.y);
@@ -492,11 +552,11 @@ async function main() {
       await page.shot(name("two-fingers"));
       await up(page, 2);
       await sleep(400);
-      const still = await state(page);
+      const still = await state(page), ups = await page.eval("window.__ups");
       await up(page, 1);
       await sleep(300);
       const s = await since(page, t);
-      check("k", "เดินด้วยนิ้วซ้ายพร้อมกดสกิลนิ้วขวา เดินไม่หลุด", s.sends.some((x) => x.kind === "skill") && both.dir.y === 1 && still.dir.y === 1 && far(p, still) > 40, { key: b.key, sends: s.sends, both: both.dir, still: still.dir, moved: far(p, still), notes: s.notes.slice(0, 3) });
+      check("k", "เดินด้วยนิ้วซ้ายพร้อมกดสกิลนิ้วขวา เดินไม่หลุด", s.sends.some((x) => x.kind === "skill") && ups.filter((u) => u[0] === "pointerup").length === 1 && both.dir.y === 1 && still.dir.y === 1 && far(p, still) > 40, { key: b.key, sends: s.sends, ups, both: both.dir, still: still.dir, moved: far(p, still), notes: s.notes.slice(0, 3) });
     }
     if (has("d")) {
       const c = stick();

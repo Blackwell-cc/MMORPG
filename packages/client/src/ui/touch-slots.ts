@@ -16,7 +16,7 @@ export interface TouchPickHost {
 
 const STYLE_ID = "upclass-touch-slots-style";
 const CSS = `
-.tslots{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);transform:translateX(-50%);z-index:2147483600;box-sizing:border-box;max-width:calc(100vw - 12px);padding:8px 10px 10px;border:2px solid #dfb463;border-radius:14px;background:#102b2df5;box-shadow:0 0 0 2px #152923,0 6px 18px #000a;color:#fff1ce;font:500 14px Prompt,"Leelawadee UI",Tahoma,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.tslots{position:fixed;left:calc(env(safe-area-inset-left,0px) + 6px);bottom:calc(env(safe-area-inset-bottom,0px) + 6px);z-index:2147483600;box-sizing:border-box;max-width:calc(100vw - 12px);padding:8px 10px 10px;border:2px solid #dfb463;border-radius:14px;background:#102b2df5;box-shadow:0 0 0 2px #152923,0 6px 18px #000a;color:#fff1ce;font:500 14px Prompt,"Leelawadee UI",Tahoma,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .tslots[hidden]{display:none}
 .tslots-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .tslots-top span{flex:1;min-width:0;line-height:1.3}
@@ -24,7 +24,9 @@ const CSS = `
 .tslots-top button{padding:0 12px}
 .tslots button:focus-visible{outline:3px solid #fff2ad;outline-offset:2px}
 .tslots-row{display:grid;grid-template-columns:repeat(8,46px);gap:6px;justify-content:center}
-@media (max-width:460px){.tslots-row{grid-template-columns:repeat(4,56px)}}
+@media (max-width:840px){.tslots-row{grid-template-columns:repeat(4,56px)}}
+/* แนวนอนอยู่ซ้ายบนผังสกิล แนวตั้งอยู่เหนือปุ่มวางแต้มและยืนยัน: ไม่บังปุ่มอัปสกิล */
+@media (orientation:portrait){.tslots{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 114px)}}
 .tslots-row button{height:46px;overflow:hidden}
 .tslots-row button.on{border-color:#b8ff9c;box-shadow:0 0 10px 2px #8fe36c}
 .tslots-row img,.tslots-row canvas{position:absolute;inset:2px;width:calc(100% - 4px)!important;height:calc(100% - 4px)!important;object-fit:contain}
