@@ -1,6 +1,6 @@
 # UPCLASS Online
 
-**🎮 ออนไลน์ล่าสุดคือรุ่น a75161de (27 ธ.ค. 2026 เวลา 15:32 น.)** เปิดช่องผาพายุเหมันต์ รวม 23 แมป · [PR #16](https://github.com/Blackwell-cc/MMORPG/pull/16) · [สถานะ](coord/online-version.md)
+**🎮 ออนไลน์ล่าสุดคือรุ่น 7eebb6ae (27 ธ.ค. 2026 เวลา 16:43 น.)** เปิดหุบเขาศิลาหยก รวม 25 แมป · [PR #20](https://github.com/Blackwell-cc/MMORPG/pull/20) · [สถานะ](coord/online-version.md)
 
 **[ภาพที่เจ้าของเลือกและโค้ดที่ใช้ต่อได้](coord/approved-visuals.md)** · ดูตัวเลือกที่ผ่าน ไฟล์ต้นฉบับ และงานต่อก่อนเริ่มทำหน้าจอ
 

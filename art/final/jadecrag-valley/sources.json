@@ -1,0 +1,492 @@
+{
+  "license": "UPCLASS Online original project artwork",
+  "source": "Approved Jadecrag Valley; six original Image Gen props and reused alpine/Bell Pines materials",
+  "files": [
+    {
+      "file": "props/hamlet.webp",
+      "source": "prop-source.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/spring.webp",
+      "source": "prop-source.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/ridge.webp",
+      "source": "prop-source.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/jade.webp",
+      "source": "prop-source.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/arena.webp",
+      "source": "prop-source.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/jadecrag.webp",
+      "source": "jade-source.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/fir.webp",
+      "source": "six-fields\\props\\fir.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/pine.webp",
+      "source": "six-fields\\props\\spruce.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/mesa.webp",
+      "source": "six-fields\\props\\crag.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/rock.webp",
+      "source": "six-fields\\props\\rock.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/grass.webp",
+      "source": "six-fields\\props\\bracken.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/flowers.webp",
+      "source": "six-fields\\props\\daisy.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/crystal.webp",
+      "source": "six-fields\\props\\crystal.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/snow-ridge.webp",
+      "source": "winterstorm-pass\\props\\snow-ridge.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/cairn.webp",
+      "source": "six-fields\\props\\cairn.webp",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/0-0.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/1-0.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/2-0.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/3-0.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/4-0.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/5-0.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/6-0.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/7-0.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/8-0.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/0-1.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/1-1.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/2-1.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/3-1.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/4-1.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/5-1.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/6-1.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/7-1.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/8-1.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/0-2.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/1-2.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/2-2.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/3-2.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/4-2.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/5-2.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/6-2.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/7-2.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/8-2.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/0-3.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/1-3.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/2-3.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/3-3.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/4-3.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/5-3.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/6-3.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/7-3.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/8-3.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/0-4.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/1-4.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/2-4.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/3-4.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/4-4.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/5-4.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/6-4.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/7-4.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/8-4.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/0-5.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/1-5.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/2-5.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/3-5.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/4-5.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/5-5.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/6-5.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/7-5.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/8-5.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/0-6.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/1-6.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/2-6.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/3-6.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/4-6.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/5-6.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/6-6.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/7-6.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ground/8-6.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "floor.webp",
+      "source": "floor.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "map.webp",
+      "source": "layout.json",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "world.webp",
+      "source": "atlas-source.png",
+      "license": "UPCLASS Online original project artwork",
+      "technical_checks_passed": true
+    }
+  ]
+}

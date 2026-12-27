@@ -48,7 +48,7 @@ import {
   type ReviveResult,
 } from "@upclass/shared";
 import { consumableOf, restoresMp } from "@upclass/shared/data/consumables.ts";
-import { WINTERSTORM_PASS, SHADOWVEIL_PAVILION, EMBERCLIFF_FLATS, FROSTGLASS_BASIN, SPIRIT_WRECK, IRONWHORL_QUARRY, THUNDER_PLATEAU, MOON_MIRROR, WIND_RISE, POLLEN, WILDWOOD, SUN_RUINS, PLUM_RIDGE, BELL_PINES, CRYSTAL_CAVERN, AMBER_ROOT, WINDMILL_BLUFF, CARAVAN_CAMP, FOREST_STAIRS, WATCHTOWER, HOLLOWWOOD_01, MEADOW_01, type MapLayout } from "@upclass/shared/data/maps.ts";
+import { JADECRAG_VALLEY, WHITE_CROWN_GLACIER, WINTERSTORM_PASS, SHADOWVEIL_PAVILION, EMBERCLIFF_FLATS, FROSTGLASS_BASIN, SPIRIT_WRECK, IRONWHORL_QUARRY, THUNDER_PLATEAU, MOON_MIRROR, WIND_RISE, POLLEN, WILDWOOD, SUN_RUINS, PLUM_RIDGE, BELL_PINES, CRYSTAL_CAVERN, AMBER_ROOT, WINDMILL_BLUFF, CARAVAN_CAMP, FOREST_STAIRS, WATCHTOWER, HOLLOWWOOD_01, MEADOW_01, type MapLayout } from "@upclass/shared/data/maps.ts";
 import { WARRIOR_BASH, SHIELD_ADVANCE } from "@upclass/shared/data/warrior.ts";
 import type { MoveBeat, MoveDef } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
@@ -2300,7 +2300,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         if (remaining.length === 0) return;
         const spots = layoutDrops(this.cfg.collision, at, remaining.length);
         const drops = remaining.map((d, i) => {
-          const quality = this.fieldLayout.id===CRYSTAL_CAVERN.id && d.qty===1 ? (rollForestQuality(d.itemTypeId,newGearId(),this.rng) ?? rollMeadowQuality(d.itemTypeId,newGearId(),this.rng)) : (this.fieldLayout.id===HOLLOWWOOD_01.id || this.fieldLayout.id===FOREST_STAIRS.id || this.fieldLayout.id===WATCHTOWER.id || this.fieldLayout.id===CARAVAN_CAMP.id || this.fieldLayout.id===WINDMILL_BLUFF.id || this.fieldLayout.id===AMBER_ROOT.id) && d.qty===1 ? rollForestQuality(d.itemTypeId,newGearId(),this.rng) : this.fieldLayout.id === MEADOW_01.id && d.qty === 1 && Object.hasOwn(MEADOW_ATTRIBUTES, d.itemTypeId)
+          const quality = (this.fieldLayout.id===CRYSTAL_CAVERN.id || this.fieldLayout.id===POLLEN.id) && d.qty===1 ? (rollForestQuality(d.itemTypeId,newGearId(),this.rng) ?? rollMeadowQuality(d.itemTypeId,newGearId(),this.rng)) : (this.fieldLayout.id===HOLLOWWOOD_01.id || this.fieldLayout.id===FOREST_STAIRS.id || this.fieldLayout.id===WATCHTOWER.id || this.fieldLayout.id===CARAVAN_CAMP.id || this.fieldLayout.id===WINDMILL_BLUFF.id || this.fieldLayout.id===AMBER_ROOT.id) && d.qty===1 ? rollForestQuality(d.itemTypeId,newGearId(),this.rng) : this.fieldLayout.id === MEADOW_01.id && d.qty === 1 && Object.hasOwn(MEADOW_ATTRIBUTES, d.itemTypeId)
             ? rollMeadowQuality(d.itemTypeId, newGearId(), this.rng) : undefined;
           return { ...d, ...(quality && {quality}), x: spots[i]!.x, y: spots[i]!.y };
         });
@@ -3087,6 +3087,12 @@ export class CrystalCavernRoom extends EmptyHuntingField {
   protected override readonly fieldLayout = CRYSTAL_CAVERN;
 }
 
+export class JadecragValleyRoom extends EmptyHuntingField {
+  protected override readonly fieldLayout = JADECRAG_VALLEY;
+}
+export class WhitecrownGlacierRoom extends EmptyHuntingField {
+  protected override readonly fieldLayout = WHITE_CROWN_GLACIER;
+}
 export class WinterstormPassRoom extends EmptyHuntingField {
   protected override readonly fieldLayout = WINTERSTORM_PASS;
 }

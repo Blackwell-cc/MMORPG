@@ -32,4 +32,6 @@ export function checkState(raw: unknown): { state: OnlineState; problem?: undefi
 export function readState(file: string): { state?: OnlineState; problem?: string; missing?: boolean };
 /** (G17.38) the switches to open the old version with when an update goes back */
 export function rollbackSets(remembered: { state?: OnlineState; problem?: string; missing?: boolean } | undefined, oldVersion: string, sets: Record<string, string>): Record<string, string>;
+/** (G17.41) origin settings that still hold an old quick link, with the link that is open now */
+export function liveOrigins(fileEnv: Record<string, string | undefined>, sets: Record<string, string>, hostname: string | null | undefined): Record<string, string>;
 export function writeState(file: string, state: OnlineState): void;

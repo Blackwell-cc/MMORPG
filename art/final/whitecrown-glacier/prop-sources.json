@@ -1,0 +1,18 @@
+{
+  "props/crown.webp": "crown-source.png",
+  "props/frozen-falls.webp": "falls-source.png",
+  "props/expedition.webp": "prop-source.png",
+  "props/crescent-tarn.webp": "prop-source.png",
+  "props/ice-slab.webp": "prop-source.png",
+  "props/ice-boulders.webp": "prop-source.png",
+  "props/fir.webp": "winterstorm-pass\\props\\fir.webp",
+  "props/pine.webp": "winterstorm-pass\\props\\pine.webp",
+  "props/mesa.webp": "winterstorm-pass\\props\\mesa.webp",
+  "props/ridge.webp": "winterstorm-pass\\props\\ridge.webp",
+  "props/rock.webp": "winterstorm-pass\\props\\rock.webp",
+  "props/grass.webp": "winterstorm-pass\\props\\grass.webp",
+  "props/flowers.webp": "winterstorm-pass\\props\\flowers.webp",
+  "props/crystal.webp": "winterstorm-pass\\props\\crystal.webp",
+  "props/waystone.webp": "winterstorm-pass\\props\\waystone.webp",
+  "props/snow-ridge.webp": "winterstorm-pass\\props\\snow-ridge.webp"
+}

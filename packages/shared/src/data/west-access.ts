@@ -1,5 +1,6 @@
 // North of the meadow. Both ends depend on the same switch, independent of the western chain.
 export const PINES_OPEN = process.env.UPCLASS_BELL_PINES === "1";
+export const JADECRAG_OPEN = PINES_OPEN && process.env.UPCLASS_JADECRAG_VALLEY === "1";
 export const HOLLOWWOOD_OPEN = process.env.UPCLASS_HOLLOWWOOD === "1";
 export const PLUM_OPEN = PINES_OPEN && HOLLOWWOOD_OPEN && process.env.UPCLASS_PLUM_RIDGE === "1";
 
@@ -23,5 +24,6 @@ export const SPIRIT_OPEN = MILL_OPEN && IRON_OPEN && process.env.UPCLASS_SPIRIT_
 export const FROST_OPEN = SPIRIT_OPEN && process.env.UPCLASS_FROSTGLASS_BASIN === "1";
 export const SHADOW_OPEN = FROST_OPEN && process.env.UPCLASS_SHADOWVEIL_PAVILION === "1";
 export const WINTERSTORM_OPEN = SHADOW_OPEN && process.env.UPCLASS_WINTERSTORM_PASS === "1";
+export const WHITE_CROWN_OPEN = WINTERSTORM_OPEN && process.env.UPCLASS_WHITECROWN_GLACIER === "1";
 export const AMBER_OPEN = MILL_OPEN && process.env.UPCLASS_AMBER_BRIDGE === "1";
 export const CRYSTAL_OPEN = AMBER_OPEN && process.env.UPCLASS_CRYSTAL_CAVERN === "1";

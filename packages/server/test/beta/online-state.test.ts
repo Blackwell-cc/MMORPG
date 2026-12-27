@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkState, defaultStateFile, ORIGIN_SETTINGS, readState, rollbackSets, stateFrom, writeState } from "../../../../tools/online-state.mjs";
+import { checkState, defaultStateFile, liveOrigins, ORIGIN_SETTINGS, readState, rollbackSets, stateFrom, writeState } from "../../../../tools/online-state.mjs";
 
 const base = { version: "abc12345", folder: "D:/release", env: "D:/conf/account.env", tmp: "D:/tmp-release", port: 8097, tunnelMetrics: "127.0.0.1:20249", by: "beta-update start", at: new Date("2026-12-24T15:00:00Z") };
 
@@ -27,6 +27,19 @@ test("G17.38 going back opens the old version with its own switches and today's 
   assert.deepEqual(rollbackSets({ state }, "ffff0000", next), next, "the file is about another version: use this round's switches");
   assert.deepEqual(rollbackSets({ problem: "no file", missing: true }, base.version, next), next);
   assert.deepEqual(rollbackSets(undefined, base.version, {}), {});
+});
+
+test("G17.41 an old quick link in the settings is replaced by the link that is open now", () => {
+  const host = "new-link.trycloudflare.com";
+  const link = `https://${host}`;
+  const old = "https://old-link.trycloudflare.com";
+  const both = { UPCLASS_PUBLIC_ORIGIN: link, UPCLASS_ACCOUNT_ORIGIN: link };
+  assert.deepEqual(liveOrigins({ UPCLASS_PUBLIC_ORIGIN: old, UPCLASS_ACCOUNT_ORIGIN: `${old}/` }, {}, host), both, "from the settings file");
+  assert.deepEqual(liveOrigins({ UPCLASS_PUBLIC_ORIGIN: old, UPCLASS_ACCOUNT_ORIGIN: old }, { UPCLASS_PUBLIC_ORIGIN: link }, host), { UPCLASS_ACCOUNT_ORIGIN: link }, "--set wins over the file");
+  assert.deepEqual(liveOrigins({}, both, host), {}, "already right");
+  assert.deepEqual(liveOrigins({ UPCLASS_PUBLIC_ORIGIN: "https://play.example.com", UPCLASS_ACCOUNT_ORIGIN: "http://127.0.0.1:8097" }, {}, host), {}, "a permanent site or a local address is left alone");
+  assert.deepEqual(liveOrigins({ UPCLASS_PUBLIC_ORIGIN: old }, {}, null), {}, "no link open: nothing to compare with");
+  assert.deepEqual(liveOrigins({ UPCLASS_PUBLIC_ORIGIN: old }, {}, "evil.example.com"), {}, "only a quick link of our own tunnel");
 });
 
 test("refuse to write a secret-looking name, any other link, or a version that is not a clean commit", () => {

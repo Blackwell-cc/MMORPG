@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UPCLASS Online — Loading Screen Review</title>
+<link rel="stylesheet" href="../../../packages/client/src/ui/loading.css">
+<style>
+@font-face{font-family:Arrival;font-weight:600;font-display:swap;src:url("../../../packages/client/public/art/v62/fonts/Prompt-SemiBold.ttf") format("truetype")}
+:root{color-scheme:dark;font-family:Arrival,system-ui,sans-serif;background:#0b211c;color:#f6e8c8}
+*{box-sizing:border-box}body{margin:0}
+#arrival{--progress:55%}
+#arrival .arrival-logo{left:var(--logo-x);top:var(--logo-y);width:var(--logo-w);max-width:46vw;filter:drop-shadow(0 2px 3px #0a130b) drop-shadow(0 0 9px #08190fa0)}
+#arrival .arrival-caption{left:var(--caption-x);bottom:var(--caption-bottom)}
+#arrival .arrival-landscape::after{background:radial-gradient(ellipse 32% 19% at var(--caption-x) 92%,#120e08b0 24%,transparent)}
+#arrival .arrival-scene{object-position:var(--landscape-focus) center}
+@media(max-aspect-ratio:31/20){#arrival .arrival-logo{width:min(var(--logo-w),28vw);max-width:none}#arrival .arrival-landscape::after{background:radial-gradient(ellipse 42% 20% at var(--caption-x) 93%,#241304ab,transparent)}}
+@media(orientation:portrait){#arrival .arrival-logo{width:76vw;left:12vw;top:2vh}#arrival .arrival-scene{object-position:var(--portrait-focus) center}#arrival .arrival-caption{width:76vw;left:50%;bottom:6vh}#arrival .arrival-landscape::after{background:radial-gradient(ellipse 60% 20% at 50% 93%,#241304ab,transparent)}#arrival .arrival-caption h1::before,#arrival .arrival-caption h1::after{display:none}}
+@media(min-aspect-ratio:21/10){.arrival-landscape::before{background-image:var(--review-scene)}}
+.arrival-fill::before{animation:none}
+.debug-note{display:none}
+.review{max-width:1560px;margin:auto;padding:24px}
+.review header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px}
+.review h1{font-size:clamp(18px,3vw,27px);margin:0;color:#f9e8b9}.review p{margin:4px 0 0;font-size:14px;color:#b9c9bf}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button{border:1px solid #537263;border-radius:8px;background:#163e32;color:#f6e8c8;font:600 14px Arrival,system-ui,sans-serif;padding:8px 12px;cursor:pointer}
+button[aria-pressed="true"]{border-color:#d8a446;background:#324a32;color:#ffe99d}
+.layout{display:grid;grid-template-columns:minmax(165px,240px) minmax(0,1fr);gap:16px;align-items:start}
+.choices{display:grid;gap:10px}
+.scene{padding:6px;text-align:left;width:100%;background:#102a23;border-color:#345246}
+.scene img{aspect-ratio:16/9;width:100%;object-fit:cover;display:block;border-radius:4px}
+.scene span{display:block;padding:6px 5px 3px;line-height:1.3}
+.scene[aria-pressed="true"]{outline:2px solid #efcf86}
+.stage-shell{background:#07140f;border:1px solid #58715f;border-radius:10px;padding:10px;min-width:0}
+.stage{width:100%;aspect-ratio:16/9;border:0;display:block;background:#07180f;margin:auto}
+.stage[data-format="portrait"]{width:min(100%,390px);aspect-ratio:390/844}
+@media(max-width:750px){.review{padding:12px}.review header{align-items:flex-start;flex-direction:column}.layout{display:flex;flex-direction:column-reverse}.choices{grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.stage-shell{width:100%}}
+</style>
+</head>
+<body>
+<script>
+const sceneList=[
+ {name:"หมู่บ้านนักผจญภัย",file:"01-village-v2.png",status:"แก้ภาพ",layout:["69%","4%","27vw","62%","5%","left","18%"]},
+ {name:"ทุ่งใบอ่อน",file:"../loading-screens-round1/02-youngleaf.png",status:"ผ่านภาพแล้ว",layout:["4%","4%","27vw","35%","5%","right","92%"]},
+ {name:"ป่าโพรงไม้",file:"03-hollowwood-v2.png",status:"แก้ภาพ",layout:["47%","1%","24vw","31%","5%","right","87%"]},
+ {name:"ถ้ำผลึก",file:"../loading-screens-round1/04-crystal-cavern.png",status:"ผ่านภาพแล้ว",layout:["4%","15%","23vw","50%","5%","right","95%"]},
+ {name:"ค่ายกระโจม",file:"../loading-screens-round1/05-caravan-camp.png",status:"ผ่านภาพแล้ว",layout:["4%","54%","24vw","50%","5%","right","80%"]},
+ {name:"ลานสายฟ้า",file:"06-thunder-plateau-v2.png",status:"แก้ภาพ",layout:["68%","4%","27vw","65%","5%","30%","18%"]}
+];
+const params=new URLSearchParams(location.search);
+const index=Math.max(0,Math.min(sceneList.length-1,Math.trunc(Number(params.get("scene"))||0)));
+const current=sceneList[index];
+if(params.get("screen")==="1"){
+ document.body.innerHTML='<section id="arrival" aria-label="ภาพจำลองหน้าโหลด"><div class="arrival-landscape"><img class="arrival-scene" alt="" draggable="false"></div><img class="arrival-logo" src="../../../packages/client/src/art/brand/upclass-online-champagne.webp" alt="UPCLASS ONLINE"><div class="arrival-caption"><h1></h1><div class="arrival-track" role="progressbar" aria-label="ตัวอย่างหลอดโหลด" aria-valuemin="0" aria-valuemax="100" aria-valuenow="55"><i aria-hidden="true"></i><div class="arrival-fill"></div><i aria-hidden="true"></i></div><div class="arrival-readout"><span>กำลังโหลดแผนที่</span><strong>55%</strong></div></div></section>';
+ const art=document.querySelector(".arrival-scene");art.src=current.file;
+ document.querySelector("#arrival").style.setProperty("--review-scene",'url("'+current.file+'")');
+ const root=document.querySelector("#arrival");
+ ["--logo-x","--logo-y","--logo-w","--caption-x","--caption-bottom","--landscape-focus","--portrait-focus"].forEach((key,i)=>root.style.setProperty(key,current.layout[i]));
+ document.querySelector(".arrival-caption h1").textContent=current.name;
+}else{
+ document.body.innerHTML='<main class="review"><header><div><h1>UPCLASS Online — ตัวอย่างหน้าโหลด รอบแก้ไข</h1><p>โลโก้ทองแชมเปญใหม่ • จัดองค์ประกอบแยกฉาก • หลอดโหลดจำลอง 55%</p></div><div class="controls"><button id="desktop" aria-pressed="true">แนวนอน PC</button><button id="portrait" aria-pressed="false">แนวตั้ง (ครอป)</button><button id="open">เปิดเต็มจอ</button></div></header><div class="layout"><div class="choices" aria-label="เลือกฉาก"></div><div class="stage-shell"><iframe class="stage" title="ตัวอย่าง Loading Screen" data-format="desktop"></iframe></div></div></main>';
+ const choices=document.querySelector(".choices"),stage=document.querySelector(".stage");
+ let active=0;
+ const select=(next)=>{
+  active=next;stage.src="?screen=1&scene="+next;
+  [...choices.children].forEach((btn,i)=>btn.setAttribute("aria-pressed",String(i===active)));
+ };
+ sceneList.forEach((item,i)=>{const btn=document.createElement("button");btn.className="scene";btn.type="button";const img=document.createElement("img");img.src=item.file;img.alt="";const name=document.createElement("span");name.textContent=String(i+1).padStart(2,"0")+" · "+item.name+" · "+item.status;btn.append(img,name);btn.addEventListener("click",()=>select(i));choices.append(btn);});
+ select(index);
+ const format=(mode)=>{stage.dataset.format=mode;document.querySelector("#desktop").setAttribute("aria-pressed",String(mode==="desktop"));document.querySelector("#portrait").setAttribute("aria-pressed",String(mode==="portrait"));};
+ document.querySelector("#desktop").addEventListener("click",()=>format("desktop"));document.querySelector("#portrait").addEventListener("click",()=>format("portrait")); document.querySelector("#open").addEventListener("click",()=>open("?screen=1&scene="+active,"_blank"));
+}
+</script>
+</body>
+</html>

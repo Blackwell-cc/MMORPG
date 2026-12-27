@@ -34,6 +34,7 @@ const MEADOW_HATS = {
 } as const;
 export const CLASS_HATS = {
   ...MEADOW_HATS,
+  "pb-sunbell-helm":"warrior","pb-pollen-witch-hat":"mage","pb-pollen-hood":"archer",
   "cv-explorer-helm":"warrior","cv-prism-witch-hat":"mage","cv-cave-ranger-hood":"archer",
   "cc-guard-helm":"warrior","cc-guard-hat":"mage","cc-guard-hood":"archer",
   "wt-guard-helm":"warrior","wt-guard-hat":"mage","wt-guard-hood":"archer",
@@ -50,7 +51,7 @@ export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { ite
   const hatRole = classHatRole(def.itemTypeId);
   if (hatRole) return def.slot === "head" && role === hatRole;
   if (def.slot !== "left-hand" && def.slot !== "right-hand") return !def.hand;
-  if (role === "hunter-trainee" && (def.itemTypeId?.startsWith("hw-") || def.itemTypeId?.startsWith("fs-") || def.itemTypeId?.startsWith("wt-") || def.itemTypeId?.startsWith("cc-") || def.itemTypeId?.startsWith("wb-") || def.itemTypeId?.startsWith("cv-"))) return false;
+  if (role === "hunter-trainee" && (def.itemTypeId?.startsWith("hw-") || def.itemTypeId?.startsWith("fs-") || def.itemTypeId?.startsWith("wt-") || def.itemTypeId?.startsWith("cc-") || def.itemTypeId?.startsWith("wb-") || def.itemTypeId?.startsWith("cv-") || def.itemTypeId?.startsWith("pb-"))) return false;
   if (!def.hand || (role === "hunter-trainee" && def.itemTypeId === "weapon.training-sword")) return false;
   const rule = HAND_RULES[def.hand];
   return rule.slot === def.slot && (rule.roles as readonly EquipmentClass[]).includes(role);

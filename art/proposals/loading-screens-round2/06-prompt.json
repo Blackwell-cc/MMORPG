@@ -1,0 +1,77 @@
+{
+  "status": "R4 final candidate, independent visual QC passed; owner review pending",
+  "output": "06-thunder-plateau-v2.png",
+  "sha256": "11388AC680C064A792069F6A8CC49CB343A89C245A78E0B68C6A19ECEB210544",
+  "initial": {
+    "revision": "S24 Thunder Plateau loading art, 06 second owner review",
+    "method": "Built-in ImageGen; new composition",
+    "output": "generated-intermediate/exec-62bf5050-7f7d-43bf-af4b-7338ff135681.png",
+    "dimensions": [
+      1672,
+      941
+    ],
+    "sha256": "0C3F6EDFFA5D716528A7FA90B30FD8C882C6F0BE94EB3F78737EBC1001A92394",
+    "bytes": 2873544,
+    "references": [
+      "art/proposals/loading-screens-round1/06-thunder-plateau.png",
+      "art/raw/characters/warrior/warrior-visual-anchor-v1.png",
+      "previews/world-ground-detail/samples/thunder-plateau-01.jpg",
+      "art/proposals/loading-screens-round1/02-youngleaf.png",
+      "art/proposals/loading-screens-round1/04-crystal-cavern.png"
+    ],
+    "prompt": "Use case: stylized-concept. Produce a new revised 16:9 landscape 1672 x 941 clean UPCLASS Online GAME LOADING SCREEN illustration, S24 Thunder Plateau. Image 1 is the old illustration for the scenic identity and dramatic ochre plateau only; completely redesign the character pose and rearrange the composition. Image 2 is the approved Warrior's actual character identity and exact face/eyes/nose/jaw/hair/proportions, sword-and-shield anchor; follow this especially closely, including the blue scarf/tunic, silver breastplate/arm guards, brown gloves and boots, brown hair and amber eyes. Image 3 is the actual plateau in-game terrain color and texture. Images 4 and 5 are owner-approved loading picture rendering examples, lighting, contours and high-end chibi JRPG adventure aesthetic. \n\nA beautiful grand windswept continental highland vista, rocky ochre terraces above mist, distant blue mountain ranges, yellow dry grass, weathered ancient masonry arches with turquoise-gold detailing, amber mineral clusters, small distant lightning conductor monuments and a storm front. Natural lightning in distant clouds on left/middle horizon, warm golden shafts of late-afternoon light on the central ruins. Epic inviting adventure and discovery. \n\nCritically: ONE single Warrior on LEFT foreground, centered about x=380 to 440 of a 1672px page. Full-body clear readable design, around 460–480 pixels tall. Redraw him very faithfully to reference image 2 in a natural planted, poised, relaxed three-quarter stance facing SCREEN RIGHT, with both brown eyes visible, pupils looking slightly right, shoulders torso hips and foot stance all pointing diagonally screen-right in the same direction. Mild confident smile, youthful rounded cheek jaw and chin just like anchor; correct nose angle, proportionate eyes and natural ear and neck placement. Three-quarter face, NOT profile and NOT head twisted back; the close eye and far eye align along a natural perspective guideline. Chin and scarf meet naturally with no exaggerated neck tilt. The camera sees the FRONT of the character as in the provided Warrior anchor; imagine the character has pivoted his entire body toward the right and is looking forward where his feet point. Keep the exact same friendly chibi face as the anchor, no realism or angular adult face. His short straight sword in anatomically right gloved hand hangs low at a natural diagonal; normal single continuous silver double-edged blade, hilt crossguard perpendicular to centerline, handle aligned with blade, proper grip/pommel, no bending or kink. Left arm with oval-round wooden shield, silver rim, slight correct ellipse due perspective, a coherent shield handle and arm contact. Clean foot contact shadows. Carefully render eyes, jaw, fingers and weapon geometry and dimensions. \n\nPlace ancient stone gateway at x~1000–1150, y~330–600; keep gate visually to right toward which warrior looks, somewhat midground on the same sweeping stone path. Hero's gaze and sword/feet should not imply twisting toward/away from camera. Keep composition uncluttered. Upper RIGHT (x=1150–1672, y=0–265) clear and naturally dark muted storm-cloud sky negative space, ready for gold gold logo added later. Do not put lightning or bright glare across this logo area. Lower center (x=480–1220, y=700–940) quiet dark/mid-brown continuous natural rocky road, low-detail negative space for loading bar and caption to fit; no character, major props or contrasting blades across this road. Let rocky shells, yellow grass and foreground silhouettes frame outer corners. Breathtaking painterly scenery with crisp expressive cel-shaded chibi RPG character integrated naturally via lighting. High-detail illustration, soft atmosphere, confident clean linework, controlled colors like approved images. Seamless single screen no panels or collages. DO NOT include any logo, text, watermark, UI, loading bar, progress percent, creatures, spellcast effects, HUD, overlays, border.",
+    "qa": {
+      "face": "Two visible amber eyes, far eye smaller in perspective, aligned pupils pointing screen-right. Rounded jaw, compact nose and smile match character anchor. Ear and neck/scarf naturally aligned. Head, shoulders, hips and foot stance face right.",
+      "weapons": "Straight single silver sword with aligned pommel/hilt/guard/blade, credible closed grip. Shield slight perspective ellipse with uninterrupted rim, hand gripping handle.",
+      "layout": "Clean dark right-top cloud logo space. Road in lower center and bottom free of major subjects. Hero left; boots reach x~560 y~800, check actual caption and loading overlay geometry before release."
+    }
+  },
+  "refinements": {
+    "revision": "S24 Thunder Plateau loading art 06, refinement after independent QA",
+    "method": "Built-in ImageGen precise edits",
+    "versions": [
+      {
+        "name": "R3 shield correction",
+        "output": "generated-intermediate/exec-bbd9efbc-58be-49fb-a630-36b6f5f285ed.png",
+        "dimensions": [
+          1672,
+          941
+        ],
+        "sha256": "8769BAD23DA15DE6B1C09F9926812C1580FE2EAC2D6DF9FFD4454812BC13C60B",
+        "bytes": 2786337,
+        "references": [
+          "generated-intermediate/exec-62bf5050-7f7d-43bf-af4b-7338ff135681.png",
+          "packages/client/public/art/novice-b-items/starterSword.png",
+          "packages/client/public/art/novice-b-items/starterShield.png",
+          "art/raw/characters/warrior/warrior-visual-anchor-v1.png"
+        ],
+        "prompt": "Use case: precise-object-edit. Edit the existing first image only, a clean wide landscape 1672x941 game loading art. PRESERVE its exact entire painting, camera crop and composition, the face, neck, hair, stance, shoulder alignment, boots, outfit, palette, lighting, shadows and all scenery exactly as they are. Do not redraw the composition, do not change the size of the character or face, do not add anything elsewhere. Images 2 and 3 are the actual game's starter sword and shield geometry references; image 4 is Warrior identity. Restrict your changes to the equipment and small portions of gloves/forearms around x=250–604, y=455–724 in image 1.\n\n1. Correct the sword in his right gloved hand. Keep its location and angle diagonally down towards screen right. Build the sword in one unbroken collinear axis, using image 2 as the exact structural model. The center of the pommel, grip axis, crossguard center, blade ridge and blade tip lie on ONE precisely straight imaginary diagonal guideline, approximately from x=284,y=566 through x=343,y=616 to x=468,y=720 (down-right). The straight gold guard crosses at 90 degrees; a small brown cylindrical grip wrapped in the glove should visibly follow this exact same axis so the handle clearly continues seamlessly into the blade. Natural enclosed fingers and thumb around the grip. Straight symmetrical taper short sword, crisp polished silver, no bent/kinked blade, no off-axis pommel, no disconnected parts. The original blade size remains similar, gold hilt and brown leather grip. No fantasy glow. The character's stance and expression remain identical.\n\n2. Correct the left arm and wood shield. Use the correct starter shield design in image 3, oval wood face with silver rim and center metal boss and three brass rivets. Keep the shield at its original left-arm side (screen right) roughly x=495-602. Angle the shield face naturally outward so the left hand is positioned behind the shield and RESTS SECURELY ON ITS REAR GRIP; let the silver rim visibly occlude the left hand and wrist naturally. A trace of the attached sleeve/gauntlet entering from behind the rim is sufficient; avoid floating fingers in front of the shield, exposed unmotivated grip or extra fingers. Realistic shield attachment with arm braced behind it. Maintain left shoulder and arm geometry and the same relaxed pose.\n\nImportant: Preserve all other pixels and visual features of the original to the fullest extent. No change to the approved beautiful friendly expressive face or hairstyle, no modifications to the stormy mountains, ruins, lightning, grass, sky, ground, palette or layout. Maintain matching warm sunlight and contour quality, preserve natural ground shadows. No text, logos, or graphics. Output full landscape image exactly same framing.",
+        "qa": "Shield convincingly covers arm and has a plausible central boss and rim; face preserved. Sword axis guide exposes pommel offset about 8-10 native pixels; not approved for hand-held sword final."
+      },
+      {
+        "name": "Attempted axis-only targeted edit",
+        "references": [
+          "generated-intermediate/exec-bbd9efbc-58be-49fb-a630-36b6f5f285ed.png",
+          "packages/client/public/art/novice-b-items/starterSword.png"
+        ],
+        "prompt": "Use case: precise-object-edit. First input is final scene, landscape 1672x941. Keep it pixel-faithful everywhere except small area of the Warrior's anatomically right glove and sword on viewer's left. Keep new oval wooden boss shield and all its details exactly as in first input. Keep exact wonderful approved character face, body stance, feet, clothing, camera and scene, lighting and negative-space precisely aligned. Do not recompose or redraw other content. Only replace the right-hand sword/grip and adjust glove slightly to accurately hold it. Second reference is the actual game sword model, which has a perfectly straight common axis through brass pommel, brown wrapped leather grip, crossguard center, silver blade spine and tip. Draw the weapon as a single rigid object from reference, then let character's right hand grasp the handle (the hand is gripping the middle of the hilt). Keep the short silver sword hanging diagonally down-right and visible in front of his legs. The tip may be shifted a little further down and left, to roughly x=440,y=745, to make geometry read cleanly. Choose a single straight line from pommel x=295,y=564 through crossguard center x=342,y=623 to blade tip x=440,y=745. The visible exact center of pommel, grip before and after fingers, guard and ridge all continue on this same line, slope approximately 1.25. Pommel should be raised toward the wrist and shifted a bit right of the previous position, not stick horizontally out to the left. Imagine the blade's spine extends in a perfectly straight rigid line back through the crossguard and grip into the middle of the pommel. Make the gold guard perpendicular to the shaft, center exactly on the blade axis. Visible wraps on the grip follow the straight cylinder. Make the hand's fingers naturally enclose the grip, with its joints clearly and anatomically simplified. No kink or optical discontinuity. Same gold and steel, brown glove, warm rim highlights, proportions and line style. This is an equipment anatomy polish only. Do not alter shield, face or background. No text, no line guide, no logos, no UI, no watermark.",
+        "status": "ImageGen input safety moderation_blocked [violence], no generated output."
+      },
+      {
+        "name": "R4 peaceful exploration (recommended)",
+        "output": "06-thunder-plateau-v2.png",
+        "dimensions": [
+          1672,
+          941
+        ],
+        "sha256": "11388AC680C064A792069F6A8CC49CB343A89C245A78E0B68C6A19ECEB210544",
+        "bytes": 2769439,
+        "references": [
+          "generated-intermediate/exec-bbd9efbc-58be-49fb-a630-36b6f5f285ed.png"
+        ],
+        "prompt": "Use case: precise-object-edit. This is a family-friendly peaceful fantasy travel/loading illustration of a chibi adventurer. The first image is the exact edit target. Keep the entire landscape, fantasy scenery, dramatic lighting, camera framing, architecture, sky, clothing, boots, and the wonderful smiling friendly face identical to the original. Keep his oval wooden shield exactly as shown. Change only his travel equipment and relaxed hand on the left side of the picture: he is peacefully sightseeing, so put his sword securely away in a straight dark brown LEATHER SHEATH suspended at his right hip from the existing brown belt, angled naturally down and behind him toward the left edge of the image. Show a simple short brass pommel and wrapped grip projecting above the sheath mouth, with the sheath strapped to that belt. The entire sword is stowed; no metal blade visible. Have the right gloved hand relaxed open loosely at his side, natural rounded fingers, in a comfortable upright idle stance as he enjoys the view of the mountain ruins. Clear contour separation of arm, belt, sheath and legs. Same friendly adventurous anime-chibi proportions and detailed finish. Keep the same pose and exact face, hairstyle, lighting, setting and all other features. No words, UI or logos. Full landscape widescreen matching edit target.",
+        "qa": "Face and pose remain faithful. Sheathed sword hilt and sheath visually align, belt loop reads, no exposed blade or floating guard. Relaxed right hand shows silhouette of fingers and thumb; shield remains coherent, no front fist. Logo and UI negative space preserved. Recommended for review."
+      }
+    ]
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "version": "7eebb6ae",
+  "mapCount": 25,
+  "map": "jadecrag-valley-01",
+  "bellPinesOpen": true,
+  "jadecragOpen": true,
+  "backedUpPlayers": 19,
+  "saveSchema": 14,
+  "rollbackVersion": "3433c654",
+  "publicHealthVerified": true,
+  "publicAssets": [
+    {
+      "path": "art/atlas/world-v9.webp",
+      "sha256": "81ee564b26d58785cdc128214083638c6860836a8cd58e9d8f14bf4f4a55d99d",
+      "bytes": 846952
+    },
+    {
+      "path": "art/v71/map/jadecrag-valley-01.webp",
+      "sha256": "a0169b0e4dc902370236d11d9c2ad4bd8e280712696a8dc78fa5e351b5fb312c",
+      "bytes": 1229136
+    },
+    {
+      "path": "art/jadecrag-valley-01/manifest.json",
+      "sha256": "60894bb03970828cbba5672d179318950b49f8d3336a86a7023249094badaae2",
+      "bytes": 49881
+    },
+    {
+      "path": "art/jadecrag-valley-01/ground/0-0.webp",
+      "sha256": "172312a0390f120d561482bbf0ae26b1e3011426ebb114d81b2394db5dc321da",
+      "bytes": 325832
+    },
+    {
+      "path": "art/jadecrag-valley-01/props/jadecrag.webp",
+      "sha256": "2e9c47b439d6900f3444374b54496e5f25c03bd99dbb3232b0d11083c641ce98",
+      "bytes": 441062
+    },
+    {
+      "path": "art/jadecrag-valley-01/props/arena.webp",
+      "sha256": "3660c97229626c939b97b6fe8b1474ab182e3d0b265196c795e0649a40adf994",
+      "bytes": 77052
+    },
+    {
+      "path": "art/jadecrag-valley-01/props/cairn.webp",
+      "sha256": "f6a762a36904b456aed319952ff54a43818d3e9105c6e2cae05d9e5a58d3fde8",
+      "bytes": 22730
+    }
+  ],
+  "recordedAt": "2026-12-27T09:43:36.754Z"
+}

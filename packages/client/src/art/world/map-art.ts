@@ -1,6 +1,7 @@
 import { paintFrost, saltWind } from "./paint-frost.ts";
 import { paintEmber } from "./paint-ember.ts";
 import { paintShadow, shadowMist } from "./paint-shadow.ts";
+import { glacierGlint } from "./paint-whitecrown.ts";
 import { winterSnow, winterLightning } from "./paint-winterstorm.ts";
 import { drift, paintSpirit } from "./paint-spirit.ts";
 import { cartOffset, paintSparks, railAngle } from "./paint-iron.ts";
@@ -51,6 +52,8 @@ const MAP_ART_DIRS: Readonly<Record<string, string>> = {
   "embercliff-flats-01": "art/embercliff-flats-01/",
   "shadowveil-pavilion-01": "art/shadowveil-pavilion-01/",
   "winterstorm-pass-01": "art/winterstorm-pass-01/",
+  "jadecrag-valley-01": "art/jadecrag-valley-01/",
+  "whitecrown-glacier-01": "art/whitecrown-glacier-01/",
   "spirit-wreck-01": "art/spirit-wreck-01/",
   "ironwhorl-quarry-01": "art/ironwhorl-quarry-01/",
   "thunder-plateau-01": "art/thunder-plateau-01/",
@@ -860,6 +863,9 @@ export class MapArt {
         "salt-lamp":{id:"salt-lamp",file:"../spirit-wreck-01/props/lamp.webp",cell:[329,436],
           anchor:[171,392],worldHeight:203,worldWidth:203*329/436,layer:"depth",shadow:[53,14]},
       });
+      if(this.layout.defs?.["whitecrown-waystone"]) Object.assign(m.sprites, {
+        "whitecrown-waystone": {id:"whitecrown-waystone",file:"../whitecrown-glacier-01/props/waystone.webp",cell:[273,334],anchor:[137,327],worldWidth:300*273/334,worldHeight:300,layer:"depth",shadow:[45,12]},
+      });
       if(this.layout.defs?.["winterstorm-waystone"]) Object.assign(m.sprites, {
         "winterstorm-waystone": { id:"winterstorm-waystone",file:"../winterstorm-pass-01/props/waystone.webp",cell:[273,334],anchor:[137,327],worldWidth:300*273/334,worldHeight:300,layer:"depth",shadow:[45,12] },
       });
@@ -911,7 +917,7 @@ export class MapArt {
       }
       // One cache entry per file. Tiny meadow blooms must not set the
       // decode resolution of the same flower used as the main landmark.
-      if (this.layout.id === "winterstorm-pass-01" || this.layout.id === "shadowveil-pavilion-01" || this.layout.id === "embercliff-flats-01" || this.layout.id === "frostglass-basin-01" || this.layout.id === "spirit-wreck-01" || this.layout.id === "ironwhorl-quarry-01" || this.layout.id === "thunder-plateau-01" || this.layout.id === "moon-mirror-01" || this.layout.id === "wind-rise-01" || this.layout.id === "pollen-bells-01") {
+      if (this.layout.id === "jadecrag-valley-01" || this.layout.id === "whitecrown-glacier-01" || this.layout.id === "winterstorm-pass-01" || this.layout.id === "shadowveil-pavilion-01" || this.layout.id === "embercliff-flats-01" || this.layout.id === "frostglass-basin-01" || this.layout.id === "spirit-wreck-01" || this.layout.id === "ironwhorl-quarry-01" || this.layout.id === "thunder-plateau-01" || this.layout.id === "moon-mirror-01" || this.layout.id === "wind-rise-01" || this.layout.id === "pollen-bells-01") {
         for (const spec of Object.values(m.sprites)) {
           const largest = this.decodeSize.get(spec.file);
           if (!largest || largest.worldHeight < spec.worldHeight) this.decodeSize.set(spec.file, spec);
@@ -1474,6 +1480,7 @@ export class MapArt {
       }
     }
     for (const o of this.deck) this.drawSprite(ctx, o, view, 1);
+    if(this.layout.id==="whitecrown-glacier-01") winterSnow(ctx,view,CALM?0:performance.now()/1000,CALM,1.6);
     if(this.layout.id==="winterstorm-pass-01") {
       const t=CALM?0:performance.now()/1000;
       winterSnow(ctx,view,t,CALM);winterLightning(ctx,view,t);
@@ -1675,6 +1682,7 @@ export class MapArt {
       ctx.drawImage(img, f.sx * kx, f.sy * ky, f.sw * kx, f.sh * ky, -o.ax, -o.ay, s.worldWidth, s.worldHeight);
     } else ctx.drawImage(img, -o.ax, -o.ay, s.worldWidth, s.worldHeight);
     if(mine && s.file==="props/anvil.webp" && !CALM)paintSparks(ctx,s.worldHeight,performance.now());
+    if(this.layout.id==="whitecrown-glacier-01"&&!CALM)glacierGlint(ctx,s.file,s.worldWidth,s.worldHeight,o.ax,o.ay,performance.now()/1000);
     if(this.layout.id==="shadowveil-pavilion-01")paintShadow(ctx,s.file,s.worldWidth,s.worldHeight,o.ax,o.ay,CALM?0:performance.now()/1000);
     if(this.layout.id==="embercliff-flats-01")paintEmber(ctx,s.file,s.worldWidth,s.worldHeight,o.ax,o.ay,CALM?0:performance.now()/1000);
     if(this.layout.id==="frostglass-basin-01")paintFrost(ctx,s.file,o.p.x,s.worldWidth,s.worldHeight,o.ax,o.ay,CALM?0:performance.now()/1000);

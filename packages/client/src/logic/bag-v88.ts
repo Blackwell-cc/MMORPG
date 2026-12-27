@@ -103,8 +103,8 @@ export function itemSources(itemTypeId: string): ItemSource[] {
   for (const m of Object.values(MONSTER_TYPES)) {
     for (const d of m.drops ?? []) {
       if (d.itemTypeId !== itemTypeId) continue;
-      if(m.typeId.startsWith("hollow.") && out.some(x=>x.monsterName===m.name))continue;
-      const mapIds = m.typeId.startsWith("hollow.") ? [m.typeId.startsWith("hollow.cave-")?"crystal-cavern-01":m.typeId.startsWith("hollow.grove-")?"amber-root-01":m.typeId.startsWith("hollow.mill-")?"windmill-bluff-01":m.typeId.startsWith("hollow.camp-")?"caravan-camp-01":m.typeId.startsWith("hollow.tower-")?"watchtower-01":m.typeId.startsWith("hollow.stairs-")?"forest-stairs-01":"hollowwood-01"] : Object.keys(MAP_ROOMS).filter((mapId) => ROOM_MONSTERS[MAP_ROOMS[mapId]!]?.includes(m.typeId));
+      if(!m.typeId.startsWith("hollow.pb-") && m.typeId.startsWith("hollow.") && out.some(x=>x.monsterName===m.name))continue;
+      const mapIds = m.typeId.startsWith("hollow.") ? [m.typeId.startsWith("hollow.pb-")?"pollen-bells-01":m.typeId.startsWith("hollow.cave-")?"crystal-cavern-01":m.typeId.startsWith("hollow.grove-")?"amber-root-01":m.typeId.startsWith("hollow.mill-")?"windmill-bluff-01":m.typeId.startsWith("hollow.camp-")?"caravan-camp-01":m.typeId.startsWith("hollow.tower-")?"watchtower-01":m.typeId.startsWith("hollow.stairs-")?"forest-stairs-01":"hollowwood-01"] : Object.keys(MAP_ROOMS).filter((mapId) => ROOM_MONSTERS[MAP_ROOMS[mapId]!]?.includes(m.typeId));
       out.push({ monsterTypeId: m.typeId, monsterName: m.name, mapIds, chance: d.winnerChance ?? d.chance, min: 1, max: 1 });
     }
   }

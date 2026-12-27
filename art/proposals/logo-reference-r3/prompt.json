@@ -1,0 +1,63 @@
+{
+  "mode": "built-in ImageGen",
+  "status": "owner review",
+  "owner_preference": "AI recreation anchored to poster, confirmed 27 Dec 2026",
+  "reference": "art/proposals/marketing-first-post/facebook-closed-beta-50.png",
+  "reference_sha256": "C80ED6EAAAE26878D751D3D7C0FA7AE3B4005BBE5AAACE3D149478EDF54E29A3",
+  "reference_display_crop": "reference-crop.png",
+  "reference_display_crop_coordinates": {
+    "x": 60,
+    "y": 12,
+    "width": 380,
+    "height": 177,
+    "display_scale": 3
+  },
+  "selected": "R3A",
+  "png": "upclass-online-poster-match.png",
+  "webp": "packages/client/src/art/brand/upclass-online-poster-match.webp",
+  "dimensions": [
+    1837,
+    856
+  ],
+  "png_sha256": "22689B82635D6CB00E5B7F1F7AB84DC191D7D166BEA40BC30F0D029B20908D1F",
+  "webp_sha256": "74B33361987BE6033F3E2A3E8A78C96C452ECB86E6FD93C4760FA4F45FB9940F",
+  "alpha_range": [
+    0,
+    253
+  ],
+  "webp_alpha_exact": true,
+  "qa": {
+    "ref_example_face_rgb": [
+      250,
+      235,
+      183
+    ],
+    "ref_example_highlight_rgb": [
+      252,
+      247,
+      211
+    ],
+    "r2_filtered_warm_face_median_rgb": [
+      251,
+      233,
+      180
+    ],
+    "r3a_filtered_warm_face_median_rgb": [
+      252,
+      236,
+      185
+    ],
+    "r3b_filtered_warm_face_median_rgb": [
+      252,
+      231,
+      172
+    ],
+    "r3c_filtered_warm_face_median_rgb": [
+      253,
+      236,
+      182
+    ],
+    "note": "Source sample and candidate filtered median are different statistics; visual comparison is decisive. R3A retained closest cream, depth and spacing. R3B flatter and yellower; R3C shadow lighter, more flattened. R3A outer shadow slightly darker on light scenes. No CSS recoloring or extra shadow in comparison."
+  },
+  "prompt": "BACKGROUND REMOVAL / EXACT LOGO ISOLATION, not a new design. The first reference is an enlarged crop of the owner's actual existing UPCLASS ONLINE logo in the second full poster. The user rejected a previous redraw because the gold color, drop shadows and spacing did not match the poster. Isolate ONLY the precise logo visible in reference 1, keeping its proportions, original letter outlines, exact kerning and layout, bevel/shading, gold/ivory tones, green shield and gaps. Remove all the dark forest/foliage behind the logo, from between letters, wings, below ONLINE and inside every letter counter. Retain the shield's own deep emerald interior. Keep a very soft subtle dark cast shadow like the original, with natural transparency. Do not redraw with a different font, weight or geometry. Match the tall curving serif U (long sweeping left terminal), separately sized uppercase PCLASS, narrow elegant bracketed serifs, thinner letter strokes, the exact slim golden/brown outer rim and narrow white-ivory highlight. The gold face is pale softly glowing warm cream with gentle pearlescent fine mottling, with a distinct slim ochre edge and warm dark brown underside; DO NOT use thick rounded bubblelike bevels, very strong gold, metallic orange, thick glossy 3D edges, extra brightness or oversimplified flat lettering. Wing feathers are sleek thin horizontal curved layered gold and white-cream, not thick padded wings; shield is tall and narrow, deep green with a slender five-leaf sprout matching the reference. In the source proportions, the full wordmark extends ~360 units across, shield is ~82 wide (23% width), wings span ~265 (74%), and ONLINE letters are only ~18 units high (5% total width) with generous separate tracking and short thin tapered flanking lines. Match precisely especially the small ONLINE letter spacing and small distance below UPCLASS, crest nearly touches top of letter L. In source, wordmark face is around ivory #ffedb4, mid bevel is #e9b958, narrow shadow #6b401c, green #0b4329; visually prioritize exact sampled appearance of first reference rather than a new interpretation of gold. No extra artwork, no background plaque, no outline around whole mark. High-resolution faithful isolated asset on true RGBA transparent canvas, wide roughly 2.15:1 silhouette, only small even transparent margins, centered complete logo, all parts visible. Must read exactly UPCLASS then ONLINE, preserve the reference's finer structure and shade rather than inventing a logo."
+}
