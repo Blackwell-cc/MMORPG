@@ -1,0 +1,48 @@
+{
+  "mode": "built-in ImageGen edit, ordered references: prior full poster, prior clean artwork",
+  "status": "owner review",
+  "references": [
+    "art/proposals/marketing-closed-beta-registration/facebook-closed-beta-50.png",
+    "art/proposals/marketing-closed-beta-registration/key-art.png"
+  ],
+  "imagegen_file": "imagegen-poster-without-logo.png",
+  "source_dimensions": [
+    1671,
+    941
+  ],
+  "source_sha256": "3F26497B2B0AF68B513C728DDB4BCF1F57915403602CD65AB64DB94CC20E3CA1",
+  "overlay": {
+    "logo": "art/proposals/logo-reference-r3/upclass-online-poster-match.png",
+    "logo_sha256": "22689B82635D6CB00E5B7F1F7AB84DC191D7D166BEA40BC30F0D029B20908D1F",
+    "left": 141,
+    "top": 43,
+    "width": 430,
+    "filter": "none"
+  },
+  "render": "facebook-closed-beta-50-r2.png",
+  "render_dimensions": [
+    1672,
+    941
+  ],
+  "render_sha256": "46E6E1AC5F914624E47505EA4A223CC2DC3DDF7AE6FDA84EF3954B777115C5B6",
+  "qc": {
+    "prior_digit_5_gold_y": [
+      500,
+      610
+    ],
+    "prior_digit_0_gold_y": [
+      497,
+      588
+    ],
+    "r2_digit_5_gold_y": [
+      479,
+      591
+    ],
+    "r2_digit_0_gold_y": [
+      479,
+      591
+    ],
+    "method": "threshold warm gold pixels in digit ROIs for comparison; visual inspection of Thai text, art, 50 and CTA at full size and feed 680x383"
+  },
+  "prompt": "Precise image edit / premium graphic design: revise FIRST reference, an already approved 1672x941 widescreen Facebook 16:9 poster promoting our original 2D fantasy MMORPG Closed Beta. Keep the exact visual language and approximate composition/layout: dark lush green leafy forest text column on the left 37-39%, gorgeous approved chibi Warrior with sword+shield and bright golden slash, Archer with correctly strung bow, Mage with staff+book, cute mushroom and turquoise slime on the right, sunlit forest and distant village/ruins. Use the SECOND reference as the exact underlying art, preserve its characters' facial expressions, sword straightness and equipment geometry, and do not introduce new visual subjects. A premium elegant forest green/champagne-gold graphic typography poster. CRITICAL CHANGE: REMOVE THE UPCLASS LOGO COMPLETELY from the first reference and leave the same dark forest empty region at top left (roughly x55–650 and y20–250 in 1672x941 coordinates) unobstructed; we will overlay the exact approved raster logo ourselves afterward. Do NOT generate any crest, brand text, logo or placeholder in this empty area. Keep the rest of the text layout as it was approved, but REBUILD the key number '50' so it is beautifully formed, fully visible and entirely within the left column. Use elegant bold classic gold LINING NUMERALS with both 5 and 0 sitting on the very same horizontal baseline; make 5 complete with a non-descending bottom curve, 0 complete oval, both digits identical height and no clipping or overlap, no excessive shadow. Give the number a clean 20–30px negative space below and adequate room above, particularly ensure bottom of 5 never bumps the next Thai line. Keep it a strong focal point without being too large. A softly embossed gold champagne gradient and restrained dark shadow, premium design, not bulky. Exact visible typography, render correctly in Thai with no missing diacritics, no typos, no duplicate lines. In this order: (small tagline below empty logo area) 'ออกผจญภัย สร้างตำนานของคุณ'; (spaced small heading, with thin gold rules) 'CLOSED BETA'; (large header) 'เปิดรับนักผจญภัยรุ่นแรก'; (large fully visible centered) '50' with 'สิทธิ์' and small 'เท่านั้น' to its right, with spacious baseline; (one small line) 'ล่ามอนสเตอร์ • เก็บเลเวล • เปลี่ยนอาชีพ'; (next line) 'เล่นฟรีผ่านเว็บ PC'; (clear gold-bordered forest green CTA) 'สมัครผ่าน Discord'; (very small footer) 'ร่วมทดสอบและพัฒนาเกมไปด้วยกัน'. Place all copy within safe margins and keep ample visual breathing room. Use premium stylish Thai sans with coherent proportional spacing and gold/cream lettering. No other text, no watermarks, no UI beyond left graphic text, no logo. Preserve a refined subtle gold border as reference. Ensure the entire artwork and all lettering is uncut and contained inside exact widescreen composition with safe margins."
+}
