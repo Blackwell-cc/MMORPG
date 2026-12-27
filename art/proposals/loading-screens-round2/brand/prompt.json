@@ -1,0 +1,15 @@
+{
+  "mode": "built-in ImageGen",
+  "status": "proposed; poster style selected by owner, new asset pending visual review",
+  "reference": "art/proposals/marketing-first-post/facebook-closed-beta-50.png",
+  "reference_sha256": "C80ED6EAAAE26878D751D3D7C0FA7AE3B4005BBE5AAACE3D149478EDF54E29A3",
+  "source": "brand/upclass-online-champagne.png",
+  "game_asset": "packages/client/src/art/brand/upclass-online-champagne.webp",
+  "width": 1774,
+  "height": 887,
+  "png_sha256": "CA5B5FA9329CED1827EE9886F0AD8232229004CC81F5883331793705398058B2",
+  "webp_sha256": "F382AC509B9C4E6ED09B2D5FAF7A98A37B7EE99654527141D891CBEFFBB4DE95",
+  "format": "RGBA",
+  "alpha_unchanged": true,
+  "prompt": "Create a production-ready isolated UPCLASS ONLINE game logo asset closely matching EXACTLY the logo visible in the TOP LEFT of the supplied owner-approved marketing poster. Output logo alone on a TRUE TRANSPARENT background, no poster or backdrop, no clouds, no characters, no dark rectangular plate, no foliage. Match the distinctive shape and proportions: oversized U with sweeping elegant serif, the other uppercase serif letters reading exactly UPCLASS (one word), then smaller widely tracked uppercase ONLINE centered below, small thin tapered gold lines on each side of ONLINE. Centered above the wordmark is the same heraldic emerald green shield with thin pale champagne-gold border and elegant three-leaf sprout, flanked by wide detailed symmetrical horizontal feather wings in pale gold. CRITICAL COLOR: the face of the original poster wordmark is warm ivory/cream champagne gold, finely subtly grain-textured, pale golden bevels with understated caramel bronze inner shadow and thin warm dark stroke, gold with light ivory highlight; avoid saturated orange/copper or shiny orange-yellow metal. Dark forest emerald in shield interior only. Strong legible lettering, carefully formed U P C L A S S, O N L I N E. High craft faithful to supplied poster mark; no extra icons, no redesign. Center the entire complete logo, wide 1.9–2.1:1 logo silhouette, generous transparent 5% padding; keep all wings, text and decorative elements inside frame. Output high resolution RGBA with clean antialiased alpha edges, game UI usable on varied backgrounds. Typography, logo geometry and color should match the approved poster to the closest extent possible."
+}
