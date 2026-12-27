@@ -18,50 +18,52 @@ const press = (src: StatSource, plan: StatPlan, id: StatId, times: number): Stat
   return plan;
 };
 
-test("G4.29 19 → 20 costs 1, the next step 20 → 21 costs 2", () => {
-  const src = novice({ str: 14 }, 3); // STR 5 + 14 = 19
-  assert.equal(stepCost(src, emptyPlan(), "str"), 1);
+test("G4.35 19 → 20 costs 2, the next step 20 → 21 costs 3", () => {
+  const src = novice({ str: 14 }, 5); // STR 5 + 14 = 19
+  assert.equal(stepCost(src, emptyPlan(), "str"), 2);
   let plan = addPoint(src, emptyPlan(), "str");
   assert.equal(plan.str, 1);
-  assert.equal(planCost(src, plan), 1);
-  assert.equal(stepCost(src, plan, "str"), 2, "now at 20: the next + uses 2");
-  assert.equal(planLeft(src, plan), 2);
+  assert.equal(planCost(src, plan), 2);
+  assert.equal(stepCost(src, plan, "str"), 3, "now at 20: the next + uses 3");
+  assert.equal(planLeft(src, plan), 3);
   plan = addPoint(src, plan, "str");
   assert.equal(plan.str, 2);
-  assert.equal(planCost(src, plan), 3, "1 + 2");
+  assert.equal(planCost(src, plan), 5, "2 + 3");
   assert.equal(planLeft(src, plan), 0);
   assert.equal(canAdd(src, plan, "agi"), false, "nothing left, even for a cheap stat");
 });
 
-test("G4.29 29 → 30 costs 2, then 3; 39 → 40 costs 3, then 4", () => {
-  const a = novice({ agi: 24 }, 10); // AGI 29
-  assert.equal(stepCost(a, emptyPlan(), "agi"), 2);
+test("G4.35 9 → 10 costs 1, then 2; 29 → 30 costs 3, then 4; 39 → 40 costs 4, then 5", () => {
+  const low = novice({ vit: 4 }, 5); // VIT 9
+  assert.deepEqual([stepCost(low, emptyPlan(), "vit"), stepCost(low, { ...emptyPlan(), vit: 1 }, "vit")], [1, 2]);
+  const a = novice({ agi: 24 }, 11); // AGI 29
+  assert.equal(stepCost(a, emptyPlan(), "agi"), 3);
   const plan = addPoint(a, emptyPlan(), "agi");
-  assert.equal(stepCost(a, plan, "agi"), 3);
-  assert.equal(planCost(a, press(a, emptyPlan(), "agi", 3)), 2 + 3 + 3);
+  assert.equal(stepCost(a, plan, "agi"), 4);
+  assert.equal(planCost(a, press(a, emptyPlan(), "agi", 3)), 3 + 4 + 4);
   const b = novice({ luk: 34 }, 20); // LUK 39
-  assert.deepEqual([stepCost(b, emptyPlan(), "luk"), stepCost(b, { ...emptyPlan(), luk: 1 }, "luk")], [3, 4]);
+  assert.deepEqual([stepCost(b, emptyPlan(), "luk"), stepCost(b, { ...emptyPlan(), luk: 1 }, "luk")], [4, 5]);
 });
 
 test("G4.29 cost counts only the base 5 and points put in, not the class bonus", () => {
   // Warrior: STR shown 5 + 5 (class) + 14 = 24, but the cost looks at 5 + 14 = 19
   const w = novice({ str: 14 }, 5, "warrior");
   assert.equal(w.stats.str, 24);
-  assert.equal(stepCost(w, emptyPlan(), "str"), 1);
+  assert.equal(stepCost(w, emptyPlan(), "str"), 2);
 });
 
 test("G4.29 several stats together cost the same as the server charges", () => {
   const added = { str: 14, agi: 0, vit: 10, int: 0, dex: 0, luk: 24 };
-  const level = 20;
+  const level = 40;
   const left = novicePointsLeft(level, added);
   const src = novice(added, left);
   let plan = emptyPlan();
-  plan = press(src, plan, "str", 2); // 19→20 (1) 20→21 (2)
+  plan = press(src, plan, "str", 2); // 19→20 (2) 20→21 (3)
   plan = press(src, plan, "agi", 1); // 5→6 (1)
-  plan = press(src, plan, "vit", 1); // 15→16 (1)
-  plan = press(src, plan, "luk", 2); // 29→30 (2) 30→31 (3)
+  plan = press(src, plan, "vit", 1); // 15→16 (2)
+  plan = press(src, plan, "luk", 2); // 29→30 (3) 30→31 (4)
   assert.deepEqual(planToAdd(plan), { str: 2, agi: 1, vit: 1, luk: 2 });
-  assert.equal(planCost(src, plan), 1 + 2 + 1 + 1 + 2 + 3);
+  assert.equal(planCost(src, plan), 2 + 3 + 1 + 2 + 3 + 4);
   assert.equal(planCost(src, plan), novicePlanCost(plan, added));
   const server = allocateNovice(level, "novice", { ...zero(), ...added }, planToAdd(plan));
   assert.equal(server.ok, true);
@@ -71,7 +73,8 @@ test("G4.29 several stats together cost the same as the server charges", () => {
 
 test("G4.29 every plan the + buttons allow, the server accepts with the same cost", () => {
   // walk + in a fixed order until nothing more fits, at several levels
-  for (const level of [2, 5, 10, 15, 20, 40]) {
+  let checked = 0;
+  for (const level of [2, 5, 10, 15, 20, 25, 30, 40, 49]) {
     const added = { str: 12, agi: 3, vit: 8, int: 0, dex: 20, luk: 1 };
     const src = novice(added, novicePointsLeft(level, added));
     let plan = emptyPlan();
@@ -81,6 +84,7 @@ test("G4.29 every plan the + buttons allow, the server accepts with the same cos
       if (plan === before || JSON.stringify(plan) === JSON.stringify(before)) break;
     }
     if (planCost(src, plan) === 0) continue;
+    checked++;
     const server = allocateNovice(level, "novice", { ...zero(), ...added }, planToAdd(plan));
     assert.equal(server.ok, true, `Lv ${level}: ${JSON.stringify(plan)}`);
     assert.equal(server.ok && server.spent, planCost(src, plan));
@@ -91,16 +95,17 @@ test("G4.29 every plan the + buttons allow, the server accepts with the same cos
       assert.equal(allocateNovice(level, "novice", { ...zero(), ...added }, planToAdd({ ...plan, [id]: plan[id] + 1 })).ok, false, "the server agrees it does not fit");
     }
   }
+  assert.ok(checked >= 4, `only ${checked} levels had points to plan`);
 });
 
 test("G4.29 not enough points: + is off and says how many are missing", () => {
-  const src = novice({ str: 15 }, 1); // STR 20: next + costs 2, only 1 left
+  const src = novice({ str: 15 }, 2); // STR 20: next + costs 3, only 2 left
   assert.equal(canAdd(src, emptyPlan(), "str"), false);
-  assert.deepEqual(nextStep(src, emptyPlan(), "str"), { cost: 2, missing: 1, atCap: false, cap: NOVICE.statCap, counted: 20 });
+  assert.deepEqual(nextStep(src, emptyPlan(), "str"), { cost: 3, missing: 1, atCap: false, cap: NOVICE.statCap, counted: 20 });
   assert.equal(addPoint(src, emptyPlan(), "str").str, 0, "pressing does nothing");
   assert.equal(canAdd(src, emptyPlan(), "agi"), true, "a cheap stat still fits");
   const afterAgi = addPoint(src, emptyPlan(), "agi");
-  assert.deepEqual(nextStep(src, afterAgi, "str"), { cost: 2, missing: 2, atCap: false, cap: NOVICE.statCap, counted: 20 }, "the plan already used the last point");
+  assert.deepEqual(nextStep(src, afterAgi, "str"), { cost: 3, missing: 2, atCap: false, cap: NOVICE.statCap, counted: 20 }, "the plan already used one point");
 });
 
 test("G4.29 at the cap the + is off and the step says so", () => {
@@ -120,35 +125,35 @@ test("G4.29 at the cap the + is off and the step says so", () => {
 });
 
 test("G4.29 − takes back the most expensive step first", () => {
-  const src = novice({ str: 14 }, 6);
-  let plan = press(src, emptyPlan(), "str", 3); // 19→20 (1) 20→21 (2) 21→22 (2)
-  assert.equal(planCost(src, plan), 5);
+  const src = novice({ str: 14 }, 9);
+  let plan = press(src, emptyPlan(), "str", 3); // 19→20 (2) 20→21 (3) 21→22 (3)
+  assert.equal(planCost(src, plan), 8);
   const costs: number[] = [];
   while (plan.str > 0) {
     const before = planCost(src, plan);
     plan = removePoint(plan, "str");
     costs.push(before - planCost(src, plan));
   }
-  assert.deepEqual(costs, [2, 2, 1], "back in reverse: 2, 2, then 1");
-  assert.equal(planLeft(src, plan), 6);
+  assert.deepEqual(costs, [3, 3, 2], "back in reverse: 3, 3, then 2");
+  assert.equal(planLeft(src, plan), 9);
 });
 
 test("G4.29 new data from the server cuts the plan until its cost fits", () => {
   const plan = { ...emptyPlan(), str: 2, luk: 2 };
-  // STR 19: 1 + 2 = 3 · LUK 29: 2 + 3 = 5 · total 8
-  const full = novice({ str: 14, luk: 24 }, 8);
-  assert.equal(planCost(full, plan), 8);
+  // STR 19: 2 + 3 = 5 · LUK 29: 3 + 4 = 7 · total 12
+  const full = novice({ str: 14, luk: 24 }, 12);
+  assert.equal(planCost(full, plan), 12);
   assert.deepEqual(fitPlan(full, plan), plan, "fits = unchanged");
-  // fewer points left: cut LUK first, one step at a time (its last step costs 3), then STR
-  assert.deepEqual(fitPlan(novice({ str: 14, luk: 24 }, 5), plan), { ...emptyPlan(), str: 2, luk: 1 }, "1 + 2 + 2 = 5");
-  assert.deepEqual(fitPlan(novice({ str: 14, luk: 24 }, 4), plan), { ...emptyPlan(), str: 2, luk: 0 }, "1 + 2 = 3");
-  assert.deepEqual(fitPlan(novice({ str: 14, luk: 24 }, 2), plan), { ...emptyPlan(), str: 1, luk: 0 }, "1");
+  // fewer points left: cut LUK first, one step at a time (its last step costs 4), then STR
+  assert.deepEqual(fitPlan(novice({ str: 14, luk: 24 }, 8), plan), { ...emptyPlan(), str: 2, luk: 1 }, "2 + 3 + 3 = 8");
+  assert.deepEqual(fitPlan(novice({ str: 14, luk: 24 }, 7), plan), { ...emptyPlan(), str: 2, luk: 0 }, "2 + 3 = 5");
+  assert.deepEqual(fitPlan(novice({ str: 14, luk: 24 }, 4), plan), { ...emptyPlan(), str: 1, luk: 0 }, "2");
   // the same points confirmed in another window: STR is now 21 (added 16), so the plan costs more
-  const moved = novice({ str: 16, luk: 24 }, 6);
-  assert.equal(planCost(moved, plan), 2 + 2 + 2 + 3);
+  const moved = novice({ str: 16, luk: 24 }, 9);
+  assert.equal(planCost(moved, plan), 3 + 3 + 3 + 4);
   const cut = fitPlan(moved, plan);
-  assert.ok(planCost(moved, cut) <= 6, JSON.stringify(cut));
-  assert.deepEqual(cut, { ...emptyPlan(), str: 2, luk: 1 }, "2 + 2 + 2 = 6");
+  assert.ok(planCost(moved, cut) <= 9, JSON.stringify(cut));
+  assert.deepEqual(cut, { ...emptyPlan(), str: 2, luk: 1 }, "3 + 3 + 3 = 9");
   assert.deepEqual(fitPlan(novice({ str: 14 }, 0), plan), emptyPlan());
   assert.deepEqual(fitPlan(novice({ luk: NOVICE.statCap - 5 }, 50), plan).luk, 0, "already at the cap");
 });
@@ -183,20 +188,20 @@ const previewOf = (added: Partial<StatBlock>, level = 10, job: "novice" | "warri
 };
 
 test("G4.29 + text: cost, effect, missing points and the cap", () => {
-  const src = novice({ str: 15 }, 3); // STR 20: next + costs 2
+  const src = novice({ str: 15 }, 3); // STR 20: next + costs 3
   const p = previewOf({ str: 15 });
   const effect = previewText("str", statPreview(p, { str: 1 }));
   // (G4.32) STR ยังเพิ่มน้ำหนักที่แบกได้ด้วย (rules/bag-weight.ts)
   assert.equal(effect, "STR +1 → พลังโจมตี +1 · น้ำหนักที่แบกได้ +50 WT");
   const dear = plusView("STR", nextStep(src, emptyPlan(), "str"), effect, true);
-  assert.deepEqual([dear.off, dear.badge, dear.tone, dear.hint], [false, "2", "dear", `ใช้ 2 แต้ม · ${effect}`]);
+  assert.deepEqual([dear.off, dear.badge, dear.tone, dear.hint], [false, "3", "dear", `ใช้ 3 แต้ม · ${effect}`]);
   assert.deepEqual(plusView("STR", nextStep(src, emptyPlan(), "str"), { effect, short: "โจมตี +1", shown: 20 }, true).hints,
-    [`ใช้ 2 แต้ม · ${effect}`, "ใช้ 2 แต้ม · โจมตี +1", "ใช้ 2 แต้ม"], "long to short; the window uses the first that fits");
-  assert.equal(dear.aria, `เพิ่ม STR · ใช้ 2 แต้ม · ${effect}`);
+    [`ใช้ 3 แต้ม · ${effect}`, "ใช้ 3 แต้ม · โจมตี +1", "ใช้ 3 แต้ม"], "long to short; the window uses the first that fits");
+  assert.equal(dear.aria, `เพิ่ม STR · ใช้ 3 แต้ม · ${effect}`);
   const cheap = plusView("AGI", nextStep(src, emptyPlan(), "agi"), "", true);
   assert.deepEqual([cheap.badge, cheap.tone, cheap.hint], ["1", "cheap", "ใช้ 1 แต้ม"]);
   const short = plusView("STR", nextStep(novice({ str: 15 }, 1), emptyPlan(), "str"), "", true);
-  assert.deepEqual([short.off, short.badge, short.tone, short.hint], [true, "2", "short", "ใช้ 2 แต้ม · ขาดอีก 1 แต้ม"]);
+  assert.deepEqual([short.off, short.badge, short.tone, short.hint], [true, "3", "short", "ใช้ 3 แต้ม · ขาดอีก 2 แต้ม"]);
   const cap = plusView("DEX", nextStep(novice({ dex: NOVICE.statCap - 5 }, 9), emptyPlan(), "dex"), "", true);
   assert.deepEqual([cap.off, cap.badge, cap.tone, cap.hint], [true, "", "cap", `DEX สูงสุดแล้ว (${NOVICE.statCap})`]);
   assert.deepEqual(plusView("STR", undefined, "", true), { off: true, badge: "", tone: "", hint: "", hints: [], title: "", aria: "เพิ่ม STR" });
@@ -268,24 +273,24 @@ test("G4.29 details sheet: new rows with a one-line note and planned values; Mag
 });
 
 test("G4.29 the cost counts only the player's own points: the hint says so when the shown value is in another cost step", () => {
-  // Warrior: STR shown 22 = 5 + 12 put in + 5 from the class; the cost counts 5 + 12 = 17 → 1 point, though 22 looks like a 2-point value
+  // Warrior: STR shown 22 = 5 + 12 put in + 5 from the class; the cost counts 5 + 12 = 17 → 2 points, though 22 looks like a 3-point value
   const w = novice({ str: 12 }, 4, "warrior");
   assert.equal(w.stats.str, 22);
   const next = nextStep(w, emptyPlan(), "str")!;
-  assert.deepEqual([next.cost, next.counted], [1, 17]);
+  assert.deepEqual([next.cost, next.counted], [2, 17]);
   const v = plusView("STR", next, { effect: "STR +1 → พลังโจมตี +1", short: "โจมตี +1", shown: 22 }, true);
-  assert.equal(v.hint, "ใช้ 1 แต้ม (นับที่ลงเอง 17) · STR +1 → พลังโจมตี +1");
-  assert.equal(v.hints.at(-1), "ใช้ 1 แต้ม (นับที่ลงเอง 17)", "even the shortest line keeps the counted value");
+  assert.equal(v.hint, "ใช้ 2 แต้ม (นับที่ลงเอง 17) · STR +1 → พลังโจมตี +1");
+  assert.equal(v.hints.at(-1), "ใช้ 2 แต้ม (นับที่ลงเอง 17)", "even the shortest line keeps the counted value");
   // same cost step (shown 17, counted 17): no extra words
-  assert.equal(plusView("STR", nextStep(novice({ str: 12 }, 4), emptyPlan(), "str"), { effect: "STR +1 → พลังโจมตี +1", shown: 17 }, true).hint, "ใช้ 1 แต้ม · STR +1 → พลังโจมตี +1");
+  assert.equal(plusView("STR", nextStep(novice({ str: 12 }, 4), emptyPlan(), "str"), { effect: "STR +1 → พลังโจมตี +1", shown: 17 }, true).hint, "ใช้ 2 แต้ม · STR +1 → พลังโจมตี +1");
   // not enough points with a class bonus: still the counted value
-  const wShort = novice({ str: 15 }, 1, "warrior"); // shown 25, counted 20 → 2 points, 1 left
-  assert.equal(plusView("STR", nextStep(wShort, emptyPlan(), "str"), { effect: "", shown: 25 }, true).hint, "ใช้ 2 แต้ม · ขาดอีก 1 แต้ม", "25 and 20 are both 2-point values");
-  const wFar = novice({ str: 25 }, 1, "warrior"); // shown 35 (3-point look), counted 30 → 3 points
-  assert.equal(plusView("STR", nextStep(wFar, emptyPlan(), "str"), { effect: "", shown: 35 }, true).hint, "ใช้ 3 แต้ม · ขาดอีก 2 แต้ม");
-  const wMix = novice({ str: 14 }, 0, "warrior"); // shown 24 (2-point look), counted 19 → 1 point, 0 left
-  assert.equal(plusView("STR", nextStep(wMix, emptyPlan(), "str"), { effect: "", shown: 24 }, true).hint, "ใช้ 1 แต้ม (นับที่ลงเอง 19) · ขาดอีก 1 แต้ม");
-  assert.equal(TH.v88.statCostRule, "นับแต้มที่ลงเอง · ถึง 20 ใช้ 2 · ถึง 30 ใช้ 3");
+  const wShort = novice({ str: 15 }, 1, "warrior"); // shown 25, counted 20 → 3 points, 1 left
+  assert.equal(plusView("STR", nextStep(wShort, emptyPlan(), "str"), { effect: "", shown: 25 }, true).hint, "ใช้ 3 แต้ม · ขาดอีก 2 แต้ม", "25 and 20 are both 3-point values");
+  const wFar = novice({ str: 25 }, 1, "warrior"); // shown 35, counted 30 → 4 points
+  assert.equal(plusView("STR", nextStep(wFar, emptyPlan(), "str"), { effect: "", shown: 35 }, true).hint, "ใช้ 4 แต้ม · ขาดอีก 3 แต้ม");
+  const wMix = novice({ str: 14 }, 0, "warrior"); // shown 24 (3-point look), counted 19 → 2 points, 0 left
+  assert.equal(plusView("STR", nextStep(wMix, emptyPlan(), "str"), { effect: "", shown: 24 }, true).hint, "ใช้ 2 แต้ม (นับที่ลงเอง 19) · ขาดอีก 2 แต้ม");
+  assert.equal(TH.v88.statCostRule, "นับแต้มที่ลงเอง · ถึง 10 ใช้ 2 · ถึง 20 ใช้ 3", "built from the same constants the server charges with");
 });
 
 test("G4.29 the details sheet names a Novice as Novice, not as the Warrior whose sword moves it uses", () => {

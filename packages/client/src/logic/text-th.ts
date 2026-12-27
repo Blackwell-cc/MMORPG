@@ -1,6 +1,11 @@
 // ข้อความภาษาไทยทั้งหมดที่ขึ้นบนจอ รวมไว้ที่เดียวเพื่อแก้คำได้ง่าย
 import type { BuybackFailReason, LockFailReason, PickupFailReason, SellCartFailReason } from "@upclass/shared";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
+import { NOVICE } from "@upclass/shared/data/novice.ts";
+import { noviceStatCost } from "@upclass/shared/rules/novice.ts";
+
+/** (G4.35) ค่าที่ราคาแต้มขึ้นสองขั้นแรก (10 และ 20) คิดจากกฎจริง ข้อความจึงตรงกับราคาเสมอ */
+const COST_STEPS = [1, 2].map((n) => n * NOVICE.statCostStep);
 
 /** transferring = ได้ตั๋วย้ายแมพแล้ว กำลังออกห้องเดิมไปเข้าห้องของแมพใหม่ */
 export type LinkStatus = "connecting" | "connected" | "reconnecting" | "offline" | "transferring" | "moved" | "stopped";
@@ -446,7 +451,9 @@ export const TH = {
     statMissing: (n: number) => `ขาดอีก ${n} แต้ม`,
     statAtCap: (key: string, cap: number) => `${key} สูงสุดแล้ว (${cap})`,
     // (G4.29) ค่าที่ใช้คิดแต้ม = 5 + แต้มที่ลงเอง ไม่นับโบนัสอาชีพและอุปกรณ์ (ค่าที่หน้าต่างแสดงรวมทั้งหมด)
-    statCostRule: "นับแต้มที่ลงเอง · ถึง 20 ใช้ 2 · ถึง 30 ใช้ 3",
+    statCostRule: ["นับแต้มที่ลงเอง", ...COST_STEPS.map((v) => `ถึง ${v} ใช้ ${noviceStatCost(v)}`)].join(" · "),
+    // (G4.35 เจ้าของสั่ง 27 ธ.ค.) บอกครั้งเดียวหลังจอโหลดปิด เมื่อเซิร์ฟเวอร์คืนแต้มทั้งหมดให้ (S2C.growth.statsRefunded)
+    statRefunded: "ปรับสมดุลสเตตัสใหม่ · คืนแต้มทั้งหมดให้ลงใหม่ที่หน้าตัวละคร",
     statCounted: (n: number) => `นับที่ลงเอง ${n}`,
     statNames: { str: "พลัง", agi: "ว่องไว", vit: "ความอึด", int: "ปัญญา", dex: "แม่นยำ", luk: "โชค" } as Record<string, string>,
     statLess: (key: string) => `ลด ${key}`,

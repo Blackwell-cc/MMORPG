@@ -149,8 +149,8 @@ test("Novice Lv10 becomes Archer with 5 points and nothing learned, earns Job 10
 // ตัว Novice จึงได้ค่าพลังแบบ progression ไม่มี profile novice ไคลเอนต์ไม่สร้างแผงเลือกอาชีพ · เปิดสมดุลคลาสด้วย
 // (UPCLASS_CLASS_BALANCE) เพราะเดิมตัว Novice ได้คลาสตั้งต้นทดลองไปด้วย (MP ของ Mage ถูกทับตอนเข้าเกมใหม่)
 for(const row of [
-  {job:"archer" as const,add:{dex:17,agi:11,vit:4},hp:170,mp:76},
-  {job:"mage" as const,add:{int:17,dex:11,vit:4},hp:160,mp:130},
+  {job:"archer" as const,add:{dex:11,agi:6,vit:4},hp:170,mp:76},
+  {job:"mage" as const,add:{int:11,dex:6,vit:4},hp:160,mp:118},
 ])test(`G1.26 with gear effects and class balance on, a Novice keeps the Novice formula and changes into ${row.job} at Lv10`,async()=>{
   const prior=setGearEffects(true);setClassTrial(true);
   try{
@@ -163,7 +163,7 @@ for(const row of [
     assert.equal(start.jobId,"novice");assert.equal(start.combat!.maxHp,novice.maxHp);assert.equal(start.maxMp,novice.maxMp);
     assert.equal(room.state.players.get(p.sessionId)!.maxHp,novice.maxHp);
     p.sdk.send(C2S.noviceLab,{requestId:newRequestId(),action:"to10"});
-    await until(()=>room.state.players.get(p.sessionId)!.level===10&&p.growths.at(-1)?.statPoints===34,"Lv10 34 แต้ม");
+    await until(()=>room.state.players.get(p.sessionId)!.level===10&&p.growths.at(-1)?.statPoints===28,"Lv10 28 แต้ม");
     assert.equal(p.growths.at(-1)!.combat?.profile,"novice");
     const allocations:AllocateStatsResult[]=[];p.sdk.onMessage(S2C.allocateStatsResult,(m:AllocateStatsResult)=>allocations.push(m));
     p.sdk.send(C2S.allocateStats,{requestId:newRequestId(),add:row.add});

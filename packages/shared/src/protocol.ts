@@ -1088,6 +1088,11 @@ export interface GrowthSnapshot {
    * หน้าตัวละครใช้ค่านี้ค่าเดียวหักออกตอนคิดเพดานลงแต้ม · ไม่มี = Archer ทางเดิม ใช้ระดับสกิลแทนเหมือนเดิม
    */
   sightDex?: number;
+  /**
+   * (G4.35 แชมป์ ทีม H 27 ธ.ค.) แต้มสเตตัสที่เพิ่งคืนให้ทั้งหมดเพราะราคาแต้มเปลี่ยน · มีในข้อความแรกหลังคืนครั้งเดียว
+   * ไคลเอนต์ใช้บอกผู้เล่นครั้งเดียว (แต้มจริงคือ statPoints)
+   */
+  statsRefunded?: number;
 }
 
 /**
@@ -1120,6 +1125,8 @@ export interface CombatStatsView {
   critDamagePct?: number;
   penetrationPct?: number;
   castSpeedPct?: number;
+  /** (G4.36) สาย Novice เท่านั้น: เลือดที่ฟื้นต่อวินาทีระหว่างสู้ (ตอนพัก × NOVICE.hpRegenRest) */
+  hpRegen?: number;
   live: boolean;
 }
 

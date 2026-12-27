@@ -7,10 +7,16 @@ export const NOVICE = {
   base: { str: 5, agi: 5, vit: 5, int: 5, dex: 5, luk: 5 } satisfies StatBlock,
   hp: 80, mp: 30, power: 10, hpPerLevel: 6, mpPerLevel: 4,
   hpPerVit: 4, mpPerInt: 2, pointsAtStart: 0, pointsPerLevel: 3,
-  /** (G4.29) +1 extra point per level-up for every 5 levels reached: Lv 5 gives 4, Lv 20 gives 7. */
-  pointsBonusEvery: 5,
-  /** (G4.29) Raising a stat from v to v+1 costs floor(v / 10) points, at least 1. */
+  /** (G4.35 owner 27 Dec: stats were too high) +1 extra point per level-up for every 10 levels reached: Lv 9 gives 3, Lv 10 gives 4, Lv 40 gives 7. Was every 5 (G4.29). */
+  pointsBonusEvery: 10,
+  /** (G4.35) Raising a stat from v to v+1 costs 1 + floor(v / 10) points: 5-9 cost 1, 10-19 cost 2, 20-29 cost 3. Was one less from 10 up (G4.29). */
   statCostStep: 10,
+  /**
+   * (G4.36 owner 27 Dec: HP comes back during a fight too, slower and by level) HP per second while alive:
+   * hpRegen + hpRegenPerLevel per level + hpRegenPerVit per VIT above 5 (class, points and gear).
+   * At rest (5 s without attacking or being hit, the MP rule) hpRegenRest times that: about 60 s from empty to full at every level.
+   */
+  hpRegen: .4, hpRegenPerLevel: .03, hpRegenPerVit: .04, hpRegenRest: 3,
   changeLevel: 10, statCap: 99, defenseK: 100,
   /** (G4.28) Percent per point. Attack speed, crit, penetration and cast speed count points above 5; dodge counts the whole stat. */
   attackSpeedPerAgi: .6, attackSpeedCap: 40, dodgePerAgi: .3, dodgeCap: 15,

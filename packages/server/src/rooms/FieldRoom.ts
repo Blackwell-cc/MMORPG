@@ -90,7 +90,7 @@ import { changeFirstClass } from "../growth/change-job.ts";
 import { resetSkillPoints } from "../growth/skill-reset.ts";
 import { NOVICE_SKILL_BOOK, noviceSkillDamage } from "@upclass/shared/data/novice-skills.ts";
 import { isClassSkill, NOVICE_BREATH, NOVICE_SLASH, NOVICE_VIGOR, noviceSkillForMove } from "@upclass/shared/rules/novice-skills.ts";
-import { seatMpRegen } from "../growth/combat-stats.ts";
+import { seatHpRegen, seatMpRegen } from "../growth/combat-stats.ts";
 // (ลูกทีม ก 14 ธ.ค. ขั้น 2) มานาและ Job EXP จากการล่า · ตัวเลขอยู่ใน data/growth.ts
 import { bonusMove, bonusTier, guardSpeed, WARRIOR_BONUS_RULES as B } from "@upclass/shared/data/warrior-bonuses.ts";
 import { GROWTH, SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
@@ -116,9 +116,9 @@ import { answerRevive, backWhileDown, DeathSeat, fallDown, isSafe, leaveWhileDow
 import { tutorialFact } from "../tutorial/room-tutorial.ts";
 import { TUTORIAL_LOOT_ITEM } from "@upclass/shared/data/tutorial.ts";
 // (ลูกทีม ข 14 ธ.ค.) ระบบเติบโต: มานา Job สเตตัส แต้มสกิล ดู ../growth/room-growth.ts
-import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, refuseForeignMageSkill, sendGrowth } from "../growth/room-growth.ts";
+import { flushGrowth, GrowthSeat, handleGrowthRequest, loadEntryGrowth, loadGrowthFor, refuseForeignMageSkill, sendGrowth } from "../growth/room-growth.ts";
 import { seatCombatStats } from "../growth/combat-stats.ts";
-import type { GrowthLoad } from "../persistence/types.ts";
+import type { EntryGrowth } from "../growth/room-growth.ts";
 import { killRewardId, roomClosed, roomOpened } from "../persistence/room-rewards.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
 import { firePierce, pierceContacts, type PierceFlight } from "./pierce.ts";
@@ -162,7 +162,7 @@ type UseDecision = Omit<UseItemResult, "inventory">;
 
 /** client.auth ของห้องนี้: ตัวละครที่โหลดแล้ว + ตั๋วย้ายแมพจากตัวเลือกตอนเข้า (ยังไม่ตรวจ) */
 /** (G7.16) equipped = ของที่สวมที่บันทึกไว้ ใช้ตั้ง PlayerState.gear ก่อนผู้เล่นอื่นเห็นตัวละคร */
-type FieldAuth = PlayerProgress & { mageTrial: boolean; archerTrial: boolean; transferTicket: string | null; growth: GrowthLoad; equipped: EquippedItem[]; /** (G1.30) จุดยืนล่าสุดในแมพนี้ */ spot: Point | null; /** (G1.31) เลือดและมานาตอนออกจากแมพนี้ */ vitals: SavedVitals | null };
+type FieldAuth = PlayerProgress & { mageTrial: boolean; archerTrial: boolean; transferTicket: string | null; growth: EntryGrowth; equipped: EquippedItem[]; /** (G1.30) จุดยืนล่าสุดในแมพนี้ */ spot: Point | null; /** (G1.31) เลือดและมานาตอนออกจากแมพนี้ */ vitals: SavedVitals | null };
 
 /** ข้อมูลของผู้เล่น 1 คนที่อยู่ฝั่งเซิร์ฟเวอร์เท่านั้น */
 /**
@@ -522,7 +522,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const released = await admitToMap({ playerId: progress.playerId, mapId: this.fieldLayout.id, roomId: this.roomId, ticketId: transferTicket, now: this.readClock() });
     // ห้องเก่าเพิ่งปล่อยตัวละคร (บันทึกที่ค้างเสร็จแล้ว): อ่านค่าล่าสุดอีกครั้ง
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
-    const growth=await loadGrowthFor(progress.playerId), job=noviceClassOf(growth.jobId);
+    // (G4.35) ตัวละครยังอยู่ในห้องนี้ (เปิดหน้าใหม่) = ไม่ตรวจคืนแต้ม ค่าในห้องคือค่าจริงและผ่านการตรวจตอนเข้ามาแล้ว
+    const growth=await (this.runtimeByPlayerId(progress.playerId) ? loadGrowthFor(progress.playerId) : loadEntryGrowth(progress.playerId, progress.level, "FieldRoom")), job=noviceClassOf(growth.jobId);
     return { ...progress, mageTrial: noviceModeOn() ? job==="mage" : mageTrial, archerTrial: noviceModeOn() ? job==="archer" : archerTrial, transferTicket, growth, equipped: await loadEquipped(getServices(), progress.playerId), spot: await loadLastSpot(progress.playerId, this.fieldLayout.id), vitals: await loadLastVitals(progress.playerId, this.fieldLayout.id) };
   }
 
@@ -2566,8 +2567,12 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       rt.lastBreath = this.now;
       p.hp = Math.min(p.maxHp, p.hp + Math.ceil(p.maxHp * traitValue("breather", breath) / 100));
     }
-    if (p.hp < p.maxHp && this.now - rt.lastDamagedAt >= PLAYER.regenDelayMs) {
-      rt.regenCarry += p.maxHp * PLAYER.regenPerSecond * dt;
+    // (G4.36 แชมป์ ทีม H 27 ธ.ค. เจ้าของสั่ง) ทาง Novice ทุกอาชีพ: เลือดฟื้นตลอดเวลาที่ยังไม่ล้ม รวมตอนโดนตีและตอนสู้ ตามเลเวลและ VIT
+    // ไม่ตีและไม่โดน 5 วินาที (กติกาเดียวกับมานา) = ฟื้นเร็วขึ้น · ตัวละครแบบเดิม: 3% ต่อวินาทีหลังไม่โดนตี 4 วินาที
+    const perSecond = seatHpRegen(rt.growth, p.level, this.now - rested >= 5000);
+    if (p.hp >= p.maxHp) rt.regenCarry = 0;
+    else if (perSecond !== undefined || this.now - rt.lastDamagedAt >= PLAYER.regenDelayMs) {
+      rt.regenCarry += (perSecond ?? p.maxHp * PLAYER.regenPerSecond) * dt;
       const whole = Math.floor(rt.regenCarry);
       if (whole > 0) {
         rt.regenCarry -= whole;
@@ -2997,7 +3002,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const dealt = Math.min(amount - absorbed, p.hp);
     p.hp -= dealt;
     rt.lastDamagedAt = this.now;
-    rt.regenCarry = 0;
+    if (!rt.growth.noviceProfile) rt.regenCarry = 0; // (G4.36) ทาง Novice ฟื้นระหว่างสู้: โดนตีแล้วเศษที่ฟื้นไว้ไม่หาย
     const killed = p.hp <= 0;
     const hit: HitEvent = {
       actionId: attack.actionId,
