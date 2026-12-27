@@ -152,7 +152,7 @@ export function mage541Picker(options:{
       const middle=[{x:320,y:y-27},{x:320,y:y+27}];
       for(const [i,s] of [attack,passive].entries()) {
         const m=middle[i]!;
-        drawSkillLink(ui.links,root,m,tone,s.id,"Lv. 5",unlocked(s));
+        drawSkillLink(ui.links,root,m,tone,s.id,`Lv. ${s.needs!.rank}`,unlocked(s));
         add(s,m,true);
       }
       const sum=total(final);

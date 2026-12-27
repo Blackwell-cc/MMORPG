@@ -18,7 +18,7 @@ import { noBonus, type BonusTotals } from "@upclass/shared/data/training.ts";
 
 import { randomUUID } from "node:crypto";
 import { ARCHER_SKILL_BOOK, SIGHT, sightBonus } from "@upclass/shared/data/archer.ts";
-import { classStartPoints, skillPointsEarned, skillPointsLeft, skillRankOf, skillRanksOf } from "@upclass/shared/rules/growth.ts";
+import { classStartPoints, skillPointsEarned, skillPointsLeft, skillRankOf, skillRanksOf, sumLearned } from "@upclass/shared/rules/growth.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 import { REJECT_TRANSFERRING, S2C, type AllocateStatsResult, type GrowthSnapshot, type LearnSkillsResult, type RejectedEvent } from "@upclass/shared";
 import {
@@ -71,8 +71,42 @@ export function loadGrowthFor(playerId: string): Promise<GrowthLoad> {
   return growthLedger().loadGrowth(playerId);
 }
 
-/** (G4.35) ข้อมูลเติบโตตอนเข้าห้อง · statsRefunded = แต้มสเตตัสที่เพิ่งคืนให้ในการโหลดครั้งนี้ */
-export type EntryGrowth = GrowthLoad & { statsRefunded?: number };
+/**
+ * (G4.35) ข้อมูลเติบโตตอนเข้าห้อง · statsRefunded = แต้มสเตตัสที่เพิ่งคืนให้ในการโหลดครั้งนี้
+ * (G5.111) skillsRefunded = แต้มสกิลที่เพิ่งคืนให้ในการโหลดครั้งนี้
+ */
+export type EntryGrowth = GrowthLoad & { statsRefunded?: number; skillsRefunded?: number };
+
+/** โหลดตอนเข้าห้อง แล้วคืนแต้มที่ค้างจากการเปลี่ยนกติกา (สเตตัส G4.35 · สกิล G5.111) · ห้องเรียกเฉพาะตัวละครที่ยังไม่อยู่ในห้องนั้น */
+export async function loadEntryGrowth(playerId: string, level: number, room: string): Promise<EntryGrowth> {
+  const load = await loadGrowthFor(playerId);
+  if (!noviceModeOn()) return load;
+  return refundSkills(await refundStats(load, playerId, level, room), playerId, room);
+}
+
+/**
+ * (G5.111 เจ้าของสั่ง 28 ธ.ค. 2026) ผังสกิลใหม่ทุกอาชีพ: ตัวละครเดิมได้แต้มสกิลคืนทั้งหมดฟรี 1 ครั้งต่อตัว
+ * ใช้รายการรีเซ็ตสกิลเดิม (skill_reset_requests) ด้วยรหัสคงที่ จึงไม่เปลี่ยนรุ่นฐานข้อมูล ไม่ใช้ตั๋ว และทำซ้ำไม่ได้ทั้งเข้าใหม่ ย้ายแมพ และสองหน้าพร้อมกัน
+ * ยังไม่ได้ลงแต้ม = จดไว้เฉย ๆ ไม่บอกอะไร (ตัวละครใหม่จึงไม่ถูกคืนแต้มทีหลัง) · บันทึกไม่ได้ = เข้าเกมด้วยผังเดิม แล้วลองใหม่ครั้งหน้า
+ */
+export const SKILL_TREE_REFUND = "skill-refund:tree-5-10:v1";
+async function refundSkills(load: EntryGrowth, playerId: string, room: string): Promise<EntryGrowth> {
+  const ledger = growthLedger();
+  if (!ledger.resetSkills) return load;
+  try {
+    const out = await ledger.resetSkills({
+      playerId,
+      requestId: SKILL_TREE_REFUND,
+      decide: (current) => ({ ok: true, refunded: sumLearned(current.skillsLearned) }),
+    });
+    if (out.repeated || !out.decision.ok || !out.decision.refunded) return { ...load, record: out.record };
+    console.info(`[${room}] skill refund ${playerId}: ${out.decision.refunded} points back`);
+    return { ...load, record: out.record, skillsRefunded: out.decision.refunded };
+  } catch (err) {
+    console.error(`[${room}] คืนแต้มสกิลไม่สำเร็จ (ระบบบันทึก)`, err);
+    return load;
+  }
+}
 
 /**
  * (G4.35 แชมป์ ทีม H 27 ธ.ค. 2026) โหลดตอนเข้าห้อง: ตัวละครที่ลงแต้มไว้เกินแต้มของเลเวลตามราคาใหม่ ได้แต้มสเตตัสคืนทั้งหมด 1 ครั้ง
@@ -80,9 +114,8 @@ export type EntryGrowth = GrowthLoad & { statsRefunded?: number };
  * คืนแล้วลงเกินไม่ได้อีก (allocateNovice) จึงไม่ต้องมีเครื่องหมายในเซฟ · ห้องเรียกเฉพาะตัวละครที่ยังไม่อยู่ในห้อง (ตัวที่เล่นอยู่ผ่านทางนี้มาแล้ว)
  * บันทึกไม่ได้ = เข้าเกมได้ตามปกติด้วยค่าเดิม (แต้มเหลือ 0) แล้วลองใหม่ครั้งหน้า
  */
-export async function loadEntryGrowth(playerId: string, level: number, room: string): Promise<EntryGrowth> {
-  const load = await loadGrowthFor(playerId);
-  if (!noviceModeOn() || !noviceOverspent(level, load.record.statsAdded)) return load;
+async function refundStats(load: EntryGrowth, playerId: string, level: number, room: string): Promise<EntryGrowth> {
+  if (!noviceOverspent(level, load.record.statsAdded)) return load;
   try {
     const out = await growthLedger().commitStats({
       playerId,
@@ -119,6 +152,8 @@ export class GrowthSeat {
   dirty = false;
   /** (G4.35) แต้มที่เพิ่งคืนตอนเข้าห้อง ยังไม่ได้บอกผู้เล่น (sendGrowth บอกครั้งเดียวแล้วล้าง) */
   statsRefunded = 0;
+  /** (G5.111) แต้มสกิลที่เพิ่งคืนตอนเข้าห้อง ยังไม่ได้บอกผู้เล่น (แบบเดียวกัน) */
+  skillsRefunded = 0;
   /** (G4.20 ทีม H) ตัวละคร Mage และ Archer ทดลอง: ค่าพลัง Warrior ไม่ใช้ แม้สวิตช์ UPCLASS_COMBAT_STATS เปิด (ห้องตั้งตอนสร้างตัวละคร) */
   trialRanged = false;
   /** (G8.33 · G7.75) ค่าจากอุปกรณ์ที่สวมและใช้ได้จริง · ห้องตั้งผ่าน rooms/gear.ts syncGearBonus เท่านั้น */
@@ -183,6 +218,7 @@ export class GrowthSeat {
 
   constructor(load: EntryGrowth, level: number) {
     this.statsRefunded = load.statsRefunded ?? 0;
+    this.skillsRefunded = load.skillsRefunded ?? 0;
     this.jobId = load.jobId;
     this.jobLevel = load.jobLevel;
     this.jobExp = load.jobExp;
@@ -298,7 +334,8 @@ export function sendGrowth(client: Sendable, seat: GrowthSeat, level: number): v
   seat.dirty = false;
   const growth = seat.snapshot(level);
   if (seat.statsRefunded) growth.statsRefunded = seat.statsRefunded;
-  seat.statsRefunded = 0;
+  if (seat.skillsRefunded) growth.skillsRefunded = seat.skillsRefunded;
+  seat.statsRefunded = seat.skillsRefunded = 0;
   client.send(S2C.growth, growth);
 }
 

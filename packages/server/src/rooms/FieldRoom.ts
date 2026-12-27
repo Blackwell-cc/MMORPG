@@ -66,6 +66,7 @@ import {
   guardedDamage,
   warriorGuardBuff,
   warriorSkillDamage,
+  WARRIOR_RALLY, warriorTauntMs,
 } from "@upclass/shared/data/warrior.ts";
 import { inCorridor, lineOfSight, skillArea, thrustProgress, thrustTravelLimit } from "@upclass/shared/rules/skill-area.ts";
 import {
@@ -127,7 +128,7 @@ import { firePierce, pierceContacts, type PierceFlight } from "./pierce.ts";
 import { handsAllowCast } from "@upclass/shared/data/equipment.ts";
 import { countPulse, startPulse, type PulseSeries, type PulseShot } from "./archer-pulse.ts";
 import { aimMark, contactMark, missMark, resetMark, type MarkAttempt, type MarkFocus } from "./archer-mark.ts";
-import { PULSE, PULSE_MOVES, PULSE_MP, MARK, ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, ARCHER_SEED, SEED_POD, seedPercent, BURST, burstDurationMs, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, archerRangeFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
+import { PULSE, PULSE_MOVES, MARK, ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, ARCHER_SEED, SEED_POD, seedPercent, BURST, burstDurationMs, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, archerRangeFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { AIM_HEIGHT, MAGE_BASIC } from "@upclass/shared/data/mage.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 import { mageBonus, isEarthCast, ICE_LANCE, FROST_NOVA, CHAIN_LIGHTNING, CHAIN_LIMIT, CHAIN_INTERVAL, THUNDER_SPEAR, FIRE_BALL, FLAME_PILLAR, PILLAR_BURN_BONUS, trialMageAttack, trialMageCooldownId, trialMageTargets, type TrialMageAttack } from "@upclass/shared/data/mage-541.ts";
@@ -1988,8 +1989,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const step = countPulse(rt,h.cast,m.id);
       if (step) {
         const mp = rt.growth.mp;
-        if (step.count === step.every) this.restoreMp(rt,PULSE_MP);
-        hit.hunterPulse = {casterId:rt.sessionId,...step,mp:rt.growth.mp-mp};
+        if (step.count === step.every) this.restoreMp(rt,step.mp);
+        hit.hunterPulse = {casterId:rt.sessionId,count:step.count,every:step.every,mp:rt.growth.mp-mp};
       }
     }
     if (h.thornOrigin && hit.damage>0) {
@@ -2086,11 +2087,12 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (rt.state.guardDefPct !== 0) rt.state.guardDefPct = 0;
   }
 
-  /** (G5.16) คำรามท้ารบ: มอนในวงรีรอบตัวหันมาไล่ผู้ใช้ taunt.durationMs (ไม่ตรวจของกั้น · ไม่มีดาเมจ) */
+  /** (G5.16) คำรามท้ารบ: มอนในวงรีรอบตัวหันมาไล่ผู้ใช้นานตามระดับ warriorTauntMs (ไม่ตรวจของกั้น · ไม่มีดาเมจ) */
   private rally(rt: PlayerRuntime, h: PendingHit) {
     const area = skillArea(h.move, rt.state, h.angle);
     if (!area || !h.move.taunt) return;
-    const until = h.at + h.move.taunt.durationMs;
+    // (G5.111) นานขึ้นทุกระดับ · อย่างน้อยเท่าระดับ 1
+    const until = h.at + warriorTauntMs(Math.max(1, this.skillRank(rt, WARRIOR_RALLY.moveId)));
     if (h.cast.tier === 2) {
       rt.rallyUntil = h.at + B.rally.seconds * 1000;
       rt.state.rallyShield = Math.ceil(rt.state.maxHp * B.rally.shieldPct / 100);

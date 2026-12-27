@@ -494,6 +494,9 @@ export const TH = {
     statCostRule: ["นับแต้มที่ลงเอง", ...COST_STEPS.map((v) => `ถึง ${v} ใช้ ${noviceStatCost(v)}`)].join(" · "),
     // (G4.35 เจ้าของสั่ง 27 ธ.ค.) บอกครั้งเดียวหลังจอโหลดปิด เมื่อเซิร์ฟเวอร์คืนแต้มทั้งหมดให้ (S2C.growth.statsRefunded)
     statRefunded: "ปรับสมดุลสเตตัสใหม่ · คืนแต้มทั้งหมดให้ลงใหม่ที่หน้าตัวละคร",
+    // (G5.111 เจ้าของสั่ง 28 ธ.ค.) ผังสกิลใหม่: คืนแต้มสกิลทั้งหมดฟรีครั้งเดียว (S2C.growth.skillsRefunded)
+    skillRefunded: (n: number) => `ผังสกิลใหม่ · คืนแต้มสกิล ${n} แต้มให้แล้ว ลงใหม่ได้ที่หน้าต่างสกิล`,
+    bothRefunded: (n: number) => `ปรับสเตตัสและผังสกิลใหม่ · คืนแต้มสเตตัสทั้งหมดและแต้มสกิล ${n} แต้มให้ลงใหม่`,
     statCounted: (n: number) => `นับที่ลงเอง ${n}`,
     statNames: { str: "พลัง", agi: "ว่องไว", vit: "ความอึด", int: "ปัญญา", dex: "แม่นยำ", luk: "โชค" } as Record<string, string>,
     statLess: (key: string) => `ลด ${key}`,

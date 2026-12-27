@@ -347,7 +347,7 @@ const traceOf = async (p, t0, t1) => {
 };
 /** Archer/Mage: ลงแต้มสกิลและวางช่องลัดแบบ p1-playtest (G12.17) · คืนช่องที่ให้ AUTO ใช้ */
 const arm = async (p, cls) => {
-  const plan = cls === "archer" ? { learn: { "archer.volley": 2, "archer.pierce": 1 }, slots: [["1", "archer.pierce"], ["2", "archer.volley"]] }
+  const plan = cls === "archer" ? { learn: { "archer.volley": 5, "archer.pierce": 1 }, slots: [["1", "archer.pierce"], ["2", "archer.volley"]] }
     : cls === "mage" ? { learn: { "mage541.fire.1": 5, "mage541.fire.2": 1, "mage541.fire.advanced": 1 }, slots: [["1", "mage541.fire.2"], ["2", "mage541.fire.advanced"]] } : null;
   if (!plan) return { keys: undefined, cls };
   const n0 = await p.eval("__upclass.growth().log.length");

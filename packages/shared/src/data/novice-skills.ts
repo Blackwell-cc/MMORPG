@@ -24,7 +24,7 @@ export interface NoviceSkill extends SkillDef {
   cooldownMs: number;
   /**
    * คำอธิบายสั้นสำหรับหน้าต่างสกิล ({v} = ผลของระดับนั้น) · ไม่อ้างชื่อท่าอื่น (ผู้เล่นใหม่ไม่รู้จัก)
-   * ฟันฉับ โล่ผลัก ไม่มี {v}: หน้าจอโชว์ดาเมจเป็นตัวเลขจาก noviceSkillDamage (60 / 69 / 78)
+   * ฟันฉับ โล่ผลัก ไม่มี {v}: หน้าจอโชว์ดาเมจเป็นตัวเลขจาก noviceSkillDamage (60 ถึง 78)
    */
   detail: string;
 }
@@ -32,20 +32,20 @@ export interface NoviceSkill extends SkillDef {
 const skill = (s: Omit<NoviceSkill, "codexId" | "inGame" | "needs"> & { needs?: SkillDef["needs"] }): NoviceSkill =>
   ({ ...s, codexId: s.id, needs: s.needs ?? null, inGame: true });
 
-/** ผัง Novice 6 สกิล · ระดับสูงสุดท่าละ 3 · ท่ากดใช้ใช้มานาอย่างน้อย 6 (เจ้าของกำหนด 23 ธ.ค.) */
+/** ผัง Novice 6 สกิล · ระดับสูงสุดท่าละ 5 (G5.111 28 ธ.ค. เดิม 3 · ระดับ 5 แรงเท่าระดับ 3 เดิม) · ท่ากดใช้ใช้มานาอย่างน้อย 6 (เจ้าของกำหนด 23 ธ.ค.) */
 export const NOVICE_SKILLS: readonly NoviceSkill[] = [
-  skill({ id: "novice.slash", name: "ฟันฉับ", kind: "active", startRank: 1, maxRank: 3, mpCost: 6, cooldownMs: 1280,
-    move: "warrior.skill1", effect: [100, 115, 130], detail: "ฟันกวาดเป็นพัดด้านหน้า" }),
-  skill({ id: "novice.push", name: "โล่ผลัก", kind: "active", startRank: 0, maxRank: 3, mpCost: 8, cooldownMs: 6000,
-    move: "warrior.bash", effect: [100, 120, 140], detail: "ใช้โล่ดันศัตรูด้านหน้า ผลักถอยและทำให้ชะงัก" }),
-  skill({ id: "novice.breath", name: "พักหายใจลึก", kind: "active", startRank: 0, maxRank: 3, mpCost: 10, cooldownMs: 15000,
-    effect: [15, 20, 25], detail: "หายใจลึกฟื้นเลือด {v}% ของ HP สูงสุด" }),
-  skill({ id: "novice.vigor", name: "มือใหม่ไฟแรง", kind: "passive", startRank: 0, maxRank: 3, mpCost: 0, cooldownMs: 0,
-    effect: [5, 10, 15], detail: "ตีธรรมดาแรงขึ้น {v}%" }),
-  skill({ id: "novice.body", name: "ร่างกายแข็งแรง", kind: "passive", startRank: 0, maxRank: 3, mpCost: 0, cooldownMs: 0,
-    effect: [6, 12, 18], detail: "HP สูงสุดเพิ่ม {v}%" }),
-  skill({ id: "novice.calm", name: "ใจนิ่ง", kind: "passive", startRank: 0, maxRank: 3, mpCost: 0, cooldownMs: 0,
-    effect: [25, 50, 75], detail: "มานาฟื้นไวขึ้น {v}%" }),
+  skill({ id: "novice.slash", name: "ฟันฉับ", kind: "active", startRank: 1, maxRank: 5, mpCost: 6, cooldownMs: 1280,
+    move: "warrior.skill1", effect: [100, 107, 115, 122, 130], detail: "ฟันกวาดเป็นพัดด้านหน้า" }),
+  skill({ id: "novice.push", name: "โล่ผลัก", kind: "active", startRank: 0, maxRank: 5, mpCost: 8, cooldownMs: 6000,
+    move: "warrior.bash", effect: [100, 110, 120, 130, 140], detail: "ใช้โล่ดันศัตรูด้านหน้า ผลักถอยและทำให้ชะงัก" }),
+  skill({ id: "novice.breath", name: "พักหายใจลึก", kind: "active", startRank: 0, maxRank: 5, mpCost: 10, cooldownMs: 15000,
+    effect: [15, 18, 20, 23, 25], detail: "หายใจลึกฟื้นเลือด {v}% ของ HP สูงสุด" }),
+  skill({ id: "novice.vigor", name: "มือใหม่ไฟแรง", kind: "passive", startRank: 0, maxRank: 5, mpCost: 0, cooldownMs: 0,
+    effect: [5, 8, 10, 13, 15], detail: "ตีธรรมดาแรงขึ้น {v}%" }),
+  skill({ id: "novice.body", name: "ร่างกายแข็งแรง", kind: "passive", startRank: 0, maxRank: 5, mpCost: 0, cooldownMs: 0,
+    effect: [6, 9, 12, 15, 18], detail: "HP สูงสุดเพิ่ม {v}%" }),
+  skill({ id: "novice.calm", name: "ใจนิ่ง", kind: "passive", startRank: 0, maxRank: 5, mpCost: 0, cooldownMs: 0,
+    effect: [25, 38, 50, 63, 75], detail: "มานาฟื้นไวขึ้น {v}%" }),
 ];
 
 export const NOVICE_SKILL_BOOK: ReadonlyMap<string, NoviceSkill> = new Map(NOVICE_SKILLS.map((s) => [s.id, s]));
@@ -59,7 +59,7 @@ export function noviceSkillEffect(id: string, rank: number): number {
 
 /**
  * (G5.81) ดาเมจพื้นฐานของสกิล Novice ที่ระดับ rank (ก่อนคูณเลเวลและค่าพลัง เหมือนตัวเลขดาเมจในหน้าต่างสกิล Warrior)
- * ฟันฉับ 60 / 69 / 78 · โล่ผลัก 50 / 60 / 70 · ระดับ 0 = 0 · สกิลที่ไม่ได้ตีมอน (ฟื้นเลือด ติดตัว) = undefined
+ * ฟันฉับ 60 64 69 73 78 · โล่ผลัก 50 55 60 65 70 · ระดับ 0 = 0 · สกิลที่ไม่ได้ตีมอน (ฟื้นเลือด ติดตัว) = undefined
  * เซิร์ฟเวอร์ใช้ฟังก์ชันนี้ตัดสินดาเมจจริง: ตัวเลขบนหน้าจอกับที่โดนจริงจึงตรงกันเสมอ
  */
 export function noviceSkillDamage(id: string, rank: number): number | undefined {

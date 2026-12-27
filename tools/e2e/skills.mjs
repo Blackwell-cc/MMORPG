@@ -3,7 +3,7 @@
 // เปิด Chrome แบบไม่มีหน้าจอ 2 ตัว (ก ข) เงียบ (--mute-audio และ ?mute=1) กับเซิร์ฟเวอร์ทดสอบโหมดทดลองเล่น:
 //   node --import tsx tools/e2e/test-server.mts --port 2723 --save <ไฟล์ทิ้งได้> --playtest
 //   node tools/e2e/skills.mjs --client http://localhost:5229 --port 2723 --size 1366x768 --out <โฟลเดอร์> [--shots]
-// โหมดทดลองให้ Job Lv สูงสุด (14 แต้มสกิล · G5.92 ทุกท่าเริ่ม 0) · ก ลงตั้งโล่ระดับ 5 และสกิลครบ 5 ปุ่ม · ข ลงตั้งโล่ระดับ 1
+// โหมดทดลองให้ Job Lv สูงสุด (18 แต้มสกิล · G5.92 ทุกท่าเริ่ม 0 · G5.111 เงื่อนไขทุกขั้นระดับ 5 จึงไม่พอลงผ่าหนัก) · ก ลงตั้งโล่ระดับ 5 และสกิลครบ 5 ปุ่ม · ข ลงตั้งโล่ระดับ 1
 // ตรวจ:
 //   s1. ทั้งคู่เข้าทุ่งเดียวกัน ลงแต้มสกิลผ่านคำขอจริง (learnSkills) เซิร์ฟเวอร์ยืนยัน
 //   s2. ก กดเลข 1–6 ครั้งแรกของหน้า (ห่าง 3.2 วินาที) ทุกปุ่มออกท่า · เฟรมช้าสุดใน 1.8 วินาทีหลังกด < 50 ms · ข เห็นท่าเดียวกัน
@@ -59,7 +59,6 @@ const KEYS = [
   ["1", "Digit1", 49, "warrior.skill1"],
   ["2", "Digit2", 50, "warrior.thrust"],
   ["3", "Digit3", 51, "warrior.bash"],
-  ["4", "Digit4", 52, "warrior.cleave"],
   ["5", "Digit5", 53, "warrior.guard"],
   ["6", "Digit6", 54, "warrior.rally"],
 ];
@@ -68,8 +67,8 @@ const GUARD_KEY = ["Digit5", 53];
 /** วางสกิลที่เรียนแล้วลงช่องของตัวเอง · ท่าที่ยังไม่เรียนวางไม่ได้ (ข้าม) */
 const placeAll = (page) => page.read(`${JSON.stringify(KEYS.map(([slot, , , id]) => [slot, id]))}.map(([slot, id]) => __upclass.hotbar.place(slot, id))`);
 const GUARD = "warrior.guard";
-/** (G5.92) ทุกท่าเริ่ม 0 แถบลัดว่าง: ลงแทงเปิดทางและกระแทกโล่ก่อน (รวม 12 จาก 14 แต้ม) แล้ววางดาบกวาดช่อง 1 เอง */
-const LEARN_STEPS = [{ "warrior.thrust": 1, "warrior.bash": 1, "warrior.skill1": 3, [GUARD]: 1 }, { "warrior.cleave": 1, "warrior.rally": 1, [GUARD]: 5 }];
+/** (G5.92) ทุกท่าเริ่ม 0 แถบลัดว่าง: ลงแทงเปิดทางและกระแทกโล่ก่อน (รวม 17 จาก 18 แต้ม · G5.111) แล้ววางดาบกวาดช่อง 1 เอง */
+const LEARN_STEPS = [{ "warrior.thrust": 5, "warrior.bash": 5, "warrior.skill1": 1, [GUARD]: 1 }, { "warrior.rally": 1, [GUARD]: 5 }];
 
 const results = [];
 function check(id, title, ok, detail) {
@@ -305,7 +304,7 @@ async function soloRun(run) {
   try {
     await joinMeadow(a, `s${run}`, `เฟรม-${SLOT.slice(-3)}${run}`);
     for (const st of LEARN_STEPS) await learn(a, st);
-    await waitRanks(a, { "warrior.cleave": 1, "warrior.rally": 1, [GUARD]: 5 });
+    await waitRanks(a, { "warrior.rally": 1, [GUARD]: 5 });
     await placeAll(a);
     await sleep(3000);
     const out = [];
@@ -370,11 +369,11 @@ async function main() {
       const vb = await b.read("__upclass.view()");
       return va?.players.length >= 2 && vb?.players.length >= 2;
     });
-    // ทีละขั้นตามเงื่อนไขก่อนหน้า (ดาบกวาด 3 → ผ่าหนัก · กระแทกโล่ 1 → ตั้งโล่ → คำราม)
+    // ทีละขั้นตามเงื่อนไขก่อนหน้า (แทงเปิดทาง 5 → ดาบกวาด · กระแทกโล่ 5 → ตั้งโล่ 5 → คำราม)
     const learnA = [];
     for (const s of LEARN_STEPS) learnA.push(await learn(a, s));
-    const learnB = await learn(b, { "warrior.bash": 1, [GUARD]: 1 });
-    const ranksA = await waitRanks(a, { "warrior.cleave": 1, "warrior.rally": 1, [GUARD]: 5 }).catch(() => undefined);
+    const learnB = await learn(b, { "warrior.bash": 5, [GUARD]: 1 });
+    const ranksA = await waitRanks(a, { "warrior.rally": 1, [GUARD]: 5 }).catch(() => undefined);
     const ranksB = await waitRanks(b, { [GUARD]: 1 }).catch(() => undefined);
     await placeAll(b);
     await placeAll(a);

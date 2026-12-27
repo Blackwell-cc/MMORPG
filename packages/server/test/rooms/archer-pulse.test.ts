@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import { C2S, FIRST_MAP } from "@upclass/shared";
-import { PIERCE, PULSE, VOLLEY, WING, pulseInterval } from "@upclass/shared/data/archer.ts";
+import { PIERCE, PULSE, VOLLEY, WING, pulseInterval, pulseMp } from "@upclass/shared/data/archer.ts";
 import { emptyCollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { createServer } from "../../src/app.ts";
 import { createDurableServices } from "../../src/persistence/index.ts";
@@ -16,7 +16,8 @@ import { makeRoom, watch, newRequestId, sendAndWait, until } from "./helpers.ts"
 
 test("Hunter Pulse in normal class selection with SQLite, no playtest starter grant", async t=>{
   assert.equal(playtestOn(),false);
-  assert.deepEqual([0,1,2,3].map(pulseInterval),[0,4,3,2]);
+  // (G5.111) five ranks, each one returns more MP per set than the one before
+  assert.deepEqual([0,1,2,3,4,5].map(r=>[pulseInterval(r),pulseMp(r)]),[[0,0],[4,1],[4,2],[3,2],[3,3],[2,3]]);
   setTrialClasses(true);
   const services=createDurableServices(":memory:",{sqlite:{checkpointWorker:false}});
   const server=await bootFreePort(createServer(services));
@@ -51,7 +52,7 @@ test("Hunter Pulse in normal class selection with SQLite, no playtest starter gr
   const observer=watch(await server.sdk.joinById(room.roomId,{playerKey:"pulse-viewer-01",name:"Watcher"}));
   const p=await join();
   assert.equal(p.growths[0]!.skillPoints,17); // Job 9 = 8 + 9 แต้มของอาชีพ (G5.108)
-  const ranks={[VOLLEY.id]:3,[PIERCE.id]:3,[WING.id]:2,[PULSE.id]:1};
+  const ranks={[VOLLEY.id]:5,[PIERCE.id]:5,[WING.id]:5,[PULSE.id]:1};
   await sendAndWait(room,p,C2S.learnSkills,{ranks,requestId:newRequestId()});
   await until(()=>p.growths.at(-1)?.skillRanks[PULSE.id]===1);
   const fire=async(who:typeof p)=>{
@@ -68,34 +69,34 @@ test("Hunter Pulse in normal class selection with SQLite, no playtest starter gr
   await reward(10);
   const back=await join();
   assert.equal(back.growths[0]!.skillRanks[PULSE.id],1);
-  assert.equal(back.growths[0]!.skillPoints,9); // 9 + 9 − 9 ที่ลงไป
+  assert.equal(back.growths[0]!.skillPoints,2); // 9 + 9 − 16 ที่ลงไป
   const now=room["runtimes"].get(back.sessionId)!;
   assert.ok(!now.pulse);
   await fire(back);
-  await sendAndWait(room,back,C2S.learnSkills,{ranks:{[PULSE.id]:2},requestId:newRequestId()});
-  await until(()=>back.growths.at(-1)?.skillRanks[PULSE.id]===2);
+  await sendAndWait(room,back,C2S.learnSkills,{ranks:{[PULSE.id]:3},requestId:newRequestId()});
+  await until(()=>back.growths.at(-1)?.skillRanks[PULSE.id]===3);
   assert.equal(now.pulse,undefined);
   for(let i=0;i<3;i++) await fire(back);
   assert.deepEqual(back.hits.flatMap(h=>h.hunterPulse?[h.hunterPulse]:[]).map(h=>[h.count,h.every,h.mp]),
-    [[1,4,0],[1,3,0],[2,3,0],[3,3,1]]);
+    [[1,4,0],[1,3,0],[2,3,0],[3,3,2]]);
   assert.equal(room["runtimes"].get(observer.sessionId)!.pulse,undefined);
 });
 
-test("Hunter Pulse rank 3 counts overlapping casts independently and cannot reuse an old bow series",()=>{
+test("Hunter Pulse rank 5 counts overlapping casts independently and cannot reuse an old bow series",()=>{
   const owner={state:new PlayerState()};
   owner.state.archerTrial=true;
   owner.state.hp=100;
-  const shot=()=>({pulse:startPulse(owner,3)});
+  const shot=()=>({pulse:startPulse(owner,5)});
   const first=shot(), second=shot(), stale=shot();
   for(const cast of [first,second]) {
     for(const target of ["a","a","b","b"]) assert.equal(countPulse(owner,cast,target),undefined);
   }
-  assert.deepEqual(countPulse(owner,second,"c"),{count:1,every:2});
+  assert.deepEqual(countPulse(owner,second,"c"),{count:1,every:2,mp:3});
   assert.equal(countPulse(owner,second,"d"),undefined);
-  assert.deepEqual(countPulse(owner,first,"d"),{count:2,every:2});
+  assert.deepEqual(countPulse(owner,first,"d"),{count:2,every:2,mp:3});
   owner.state.gear.set("left-hand","new-bow");
   const fresh=shot();
   for (const target of ["a","b","c"]) assert.equal(countPulse(owner,stale,target),undefined);
   for (const target of ["a","b"]) assert.equal(countPulse(owner,fresh,target),undefined);
-  assert.deepEqual(countPulse(owner,fresh,"c"),{count:1,every:2});
+  assert.deepEqual(countPulse(owner,fresh,"c"),{count:1,every:2,mp:3});
 });

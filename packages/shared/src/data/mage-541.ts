@@ -8,7 +8,8 @@ export const FIRE_CAST_MS = 800;
 export const PILLAR_CAST_MS = 900;
 export const PILLAR_BURN_BONUS = 0.15;
 export function pillarPercent(rank:number) {
-  return 75 + 10 * (Math.min(5, Math.max(1,rank)) - 1);
+  // (G4.38 28 ธ.ค. 2026) เดิม 75 + 10: ระดับ 1–3 คุ้มมานาน้อยกว่า Fire Ball ระดับเดียวกัน
+  return 95 + 8 * (Math.min(5, Math.max(1,rank)) - 1);
 }
 export const ICE_LANCE = "mage541.ice.1";
 export const FROST_NOVA = "mage541.ice.2";
@@ -17,6 +18,10 @@ export const THUNDER_SPEAR = "mage541.lightning.2";
 export const EARTH_SPIKE = "mage541.earth.1";
 export const EARTH_CRUSH = "mage541.earth.2";
 export const EARTH_CAST_MS = 500;
+/** (G5.111 28 ธ.ค. 2026) ท่าใหญ่ 4 ธาตุ: 5 ระดับ ดาเมจต่อระลอกเพิ่ม 20% ของ MATK ต่อระดับ */
+export const ULTIMATE_RANKS = 5;
+export const ultimatePower = (element:string,rank:number) =>
+  (element==="fire"?16:14) + 2*(Math.max(1,Math.min(ULTIMATE_RANKS,rank))-1);
 export const isEarthCast = (id:string) => id===EARTH_SPIKE || id===EARTH_CRUSH;
 export const CHAIN_LIMIT = 5;
 export const CHAIN_INTERVAL = 90;
@@ -34,7 +39,7 @@ export function mageBonus(id:string,rank:number) {
 
 const elements = new Map([
   [ICE_LANCE, {name:"Ice Lance", cast:600, cooldown:1800, mp:11, size:38, power:[100,110,120,130,140,150,160,170,180,190]}],
-  [FROST_NOVA, {name:"Frost Nova", cast:300, cooldown:5000, mp:18, size:184, power:[145,165,185,205,225]}],
+  [FROST_NOVA, {name:"Frost Nova", cast:300, cooldown:5000, mp:18, size:184, power:[165,185,205,225,245]}],
   [CHAIN_LIGHTNING, {name:"Chain Lightning", cast:400, cooldown:1500, mp:10, size:162, power:[90,100,110,120,130,140,150,160,170,180]}],
   [THUNDER_SPEAR, {name:"Thunder Spear", cast:600, cooldown:3500, mp:17, size:47, power:[135,155,175,195,215]}],
 ]);
@@ -83,11 +88,12 @@ export function trialMageAttack(id: string | undefined, learned?: number): Trial
   if (!id) return;
   const final=/^mage541\.(fire|ice|lightning|earth)\.advanced$/.exec(id)?.[1];
   if (final) {
+    const rank=Math.max(1,Math.min(ULTIMATE_RANKS,learned??1));
     const status=final==="ice"?"chill":final==="lightning"?"shock":final==="earth"?"stagger":undefined;
     return {
-      shape:"disk",size:142,mp:28,rank:1,status,
+      shape:"disk",size:142,mp:28,rank,status,
       move:{...MAGE_BASIC,moveId:id,name:final+" ultimate",durationMs:1250,cooldownMs:8000,
-        beats:[1000,1350,1700].map(atMs=>({atMs,damage:final==="fire"?16:14,reach:MAGE_RANGE,push:0,hitStopMs:0,lunge:0}))},
+        beats:[1000,1350,1700].map(atMs=>({atMs,damage:ultimatePower(final,rank),reach:MAGE_RANGE,push:0,hitStopMs:0,lunge:0}))},
     };
   }
   if (id!==FIRE_BALL && !isEarthCast(id)) return;

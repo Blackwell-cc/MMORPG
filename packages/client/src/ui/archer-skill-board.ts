@@ -334,7 +334,7 @@ export class ArcherSkillBoard {
       const rules = requirements(to, this.plan);
       rules.forEach((rule, i) => {
         const y = point.y + (rules.length === 1 ? 0 : i ? 16 : -16);
-        const label = rule.candidates[0] === "sight" ? "เนตรเวหา Lv.3" : rule.label;
+        const label = rule.candidates[0] === "sight" ? rule.text : rule.label;
         drawSkillLink(links, {x:502, y}, point, "#956a2c",
           `${rule.candidates.join("|")}>${to}`, label, rule.met, { join: true, group: true, allMet: rules.every(r => r.met) });
       });
@@ -447,17 +447,8 @@ export class ArcherSkillBoard {
       : id === ROOTS.codexId && rank ? "ลากไอคอนไปช่อง 1–8 ได้ · กดได้ทันทีรอบตัว"
       : rank ? "ลากไอคอนไปช่อง 1–8 แล้วกดเลขช่อง" + (skill.kind==="บัฟ" ? " · บัฟไม่ต้องเลือกเป้า" : id==="tempest" ? "" : " · กดค้างยิงต่อเนื่อง")
       : available(plan,id) ? "กด + เพื่อเรียน"+skill.name
-      : id === PULSE.codexId ? "ท่าหมู่ Lv.3 และสกิลเสริม Lv.2 ข้ามธาตุได้"
-      : id === MARK.codexId ? "เนตรเวหา Lv.3 และท่าหลัก Lv.5 หรือสองสาย Lv.3"
-      : id === SIGHT.codexId ? "อัปท่าหลักสายใดก็ได้ถึง Lv. 2 · ยืนยันพร้อมกันได้"
-      : id === ROOTS.codexId ? "ต้องมีหนามบานสะพรั่งและน้ำค้างเลี้ยงชีพอย่างละ Lv. 1"
-      : id === BURST.codexId ? "ต้องมีฝนศรสีชาดและเชื้อใต้เถ้าอย่างละ Lv. 1"
-      : id === EMBER.codexId ? `อัป${BRAND.name}เป็น Lv. ${EMBER.needs.rank} ก่อน · ยืนยันพร้อมกันได้`
-      : id === DEW.codexId ? `อัป${SEED.name}เป็น Lv. ${DEW.needs.rank} ก่อน · ยืนยันพร้อมกันได้`
-      : id === THORNS.codexId ? `อัป${SEED.name}เป็น Lv. ${THORNS.needs.rank} ก่อน · ยืนยันพร้อมกันได้`
-      : id === "rain" ? `อัป${BRAND.name}เป็น Lv. ${RAIN.needs.rank} ก่อน · ยืนยันพร้อมกันได้`
-      : id === "tempest" ? "ต้องมีศรผ่าแนวและปีกหนุนศรอย่างละ Lv. 1"
-      : "อัปสามศรไล่เงาเป็น Lv. " + (id==="wing" ? 3 : 2) + " ก่อน · ยืนยันพร้อมกันได้");
+      // (G5.111) เงื่อนไขอ่านจากตารางเดียวกับเซิร์ฟเวอร์ (requirements) ทุกสกิล
+      : `ต้องมี ${requirements(id, plan).filter(r => !r.met).map(r => r.text).join(" และ ")} ก่อน · ยืนยันพร้อมกันได้`);
     dt.btnMain.textContent = addBlock || `+ วางแต้ม Lv. ${rank + 1}`;
     dt.btnCost.textContent = addBlock ? "" : "ใช้ 1 แต้ม";
     dt.btn.disabled = this.pending || !!addBlock;

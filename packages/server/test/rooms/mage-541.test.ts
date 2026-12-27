@@ -62,7 +62,7 @@ test("Fire Ball unlocks burn at 5 and Flame Pillar scales all three pulses",()=>
   for(const rank of [1,2,3,4,5]){
     const next=trialMageAttack("mage541.fire.2",rank)!;
     assert.deepEqual(next.move.beats.map(b=>b.atMs),[900,1280,1660]);
-    assert.ok(next.move.beats.every(b=>b.damage===6.5+rank));
+    assert.ok(next.move.beats.every(b=>Math.abs(b.damage-(9.5+.8*(rank-1)))<1e-9),String(next.move.beats[0]!.damage));
     assert.equal(next.status,undefined);
     assert.equal(next.mp,19);
     assert.equal(next.move.cooldownMs,4000);

@@ -149,6 +149,13 @@ if (opt("volley-cooldown", "") !== "") ARCHER_VOLLEY.cooldownMs = Number(opt("vo
 const FIGHT = opt("fight", "auto");
 const POTIONS = opt("potions", "bag");
 const LEARN = args.includes("--learn");
+/**
+ * (G4.38 แชมป์ ทีม H 28 ธ.ค. 2026) --skill-plan แผน.json: ลงแต้มสกิลตามแผนแทนการไล่ทีละระดับ {"warrior":[["warrior.thrust",5],["warrior.skill1",5]],…}
+ * ลงตามลำดับจนแต้มจริงของเลเวลนั้นหมด (เซิร์ฟเวอร์ตรวจเงื่อนไข แผนผิดเงื่อนไข = หยุดด้วยข้อความ) และร่ายบัฟที่เรียนแบบ AUTO ของเกม (auto-buff.ts)
+ * ไม่ใส่ = แบบเดิมทุกอย่าง (ไล่ทีละระดับตามท่าโจมตีของ AUTO ไม่ร่ายบัฟ)
+ */
+const PLAN_FILE = opt("skill-plan", "");
+const SKILL_BUILD = PLAN_FILE ? JSON.parse((await import("node:fs")).readFileSync(PLAN_FILE, "utf8")) as Record<string, [string, number][]> : undefined;
 /** (G6.96) --spend: ของตั้งต้นแต่ลงแต้มสเตตัสแบบ --build (ค่าเริ่ม main:2,vit:1) */
 const SPEND = args.includes("--spend");
 const REVIVE = args.includes("--revive");
@@ -195,6 +202,8 @@ const BEFORE_G310 = args.includes("--before-g310");
 const SHIELD_SPLIT = opt("shield-split", "") === "" ? undefined : Number(opt("shield-split", ""));
 const { SHIELD_FLOW } = await import(P("shared/src/data/group-combat.ts"));
 if (BEFORE_G310) (SHIELD_FLOW as any).refillAfterStunMs = 1e12;
+const { BuffClock, dueBuff, instantBuff } = await import(P("client/src/logic/auto-buff.ts"));
+const { isAutoBuff } = await import(P("client/src/logic/auto-hunt.ts"));
 const { NOVICE_SKILL_BOOK } = await import(P("shared/src/data/novice-skills.ts"));
 const { recordClassPathTalk } = await import(P("server/src/world/world-services.ts"));
 const STEP_MS = 50;
@@ -380,7 +389,19 @@ async function runOne(spec: Spec, index: number) {
   // เรียนสกิล: ไล่ทีละ 1 ระดับตามลำดับท่าโจมตีของ AUTO วนจนแต้มหมด (เซิร์ฟเวอร์ตรวจเงื่อนไขเอง)
   const list = SKILLS.length ? huntList(spec.job).filter((id) => SKILLS.includes(id)) : huntList(spec.job);
   let ranks: Record<string, number> = { ...(p.growths.at(-1)!.skillRanks ?? {}) };
-  for (let round = 0; round < 12 && (spec.load.tag !== "starter" || LEARN) && (p.growths.at(-1)!.skillPoints ?? 0) > 0; round++) {
+  for (const [id, to] of SKILL_BUILD?.[spec.job] ?? []) {
+    const left = p.growths.at(-1)!.skillPoints ?? 0, now = ranks[id] ?? 0, want = Math.min(to, now + left);
+    if (left <= 0) break;
+    if (want <= now) continue;
+    const before = results.learn!.length;
+    sdk.send(C2S.learnSkills, { requestId: rid("learn"), ranks: { [id]: want } });
+    await until(() => results.learn!.length > before, "เรียนสกิลตามแผน", 5000);
+    const r = results.learn!.at(-1);
+    if (!r.ok) throw new Error(`แผนสกิลผิด ${id} ${want}: ${r.reason}`);
+    ranks = { ...r.growth.skillRanks };
+    await until(() => (p.growths.at(-1)!.skillRanks?.[id] ?? 0) === ranks[id], "growth หลังเรียน", 5000);
+  }
+  for (let round = 0; !SKILL_BUILD && round < 12 && (spec.load.tag !== "starter" || LEARN) && (p.growths.at(-1)!.skillPoints ?? 0) > 0; round++) {
     let any = false;
     for (const id of list) {
       if ((p.growths.at(-1)!.skillPoints ?? 0) <= 0) break;
@@ -474,6 +495,8 @@ async function runOne(spec: Spec, index: number) {
   room.state.monsters.forEach((m: any) => types.add(m.typeId));
   const config = { ...AUTO_DEFAULT, ...(MP_LINE !== undefined ? { mp: MP_LINE } : {}), targets: [...types] };
   const job = spec.job;
+  const buffClock = new BuffClock(), buffsCast: Record<string, number> = {};
+  const buffIds = SKILL_BUILD ? Object.keys(ranks).filter((id) => ranks[id]! > 0 && isAutoBuff(id)) : [];
   const backoff = new Map<string, number>();
   let focus: string | undefined;
   let follower: InstanceType<typeof RouteFollower> | undefined;
@@ -676,6 +699,18 @@ async function runOne(spec: Spec, index: number) {
         }
         if (retreatGoal) order = { kind: "approach", id: "retreat", point: retreatGoal, gap: 24 };
       }
+      if (buffIds.length) {
+        const foe = order.kind === "attack" ? order.target : order.kind === "approach" ? mobs.find((m: any) => m.id === order.id) : undefined;
+        const buff = dueBuff(buffIds, { now, serverNow: now, me, mp, rank: (id: string) => ranks[id] ?? 0, foe: foe && Math.hypot(foe.x - me.x, foe.y - me.y), clock: buffClock,
+          ready: (id: string) => now >= (rt.skillReadyAt.get(id) ?? 0) && now >= (id === "archer.burst" ? me.burstReadyAt : id === "archer.roots" ? me.rootsReadyAt : id === "archer.wing" ? me.wingReadyAt : 0) });
+        if (buff) {
+          sdk.send(C2S.attack, { requestId: rid("buff"), kind: "skill", skillId: buff, aimX: foe?.x ?? me.x + 50, aimY: foe?.y ?? me.y });
+          buffClock.asked(buff, now);
+          buffClock.acted({ moveId: buff, resolvesAt: now }, ranks[buff]);
+          buffsCast[buff] = (buffsCast[buff] ?? 0) + 1;
+          if (!instantBuff(buff)) { sendInput(0, 0); goal = undefined; follower = undefined; await tick(1); continue; }
+        }
+      }
       if (order.kind === "attack") {
         focus = order.target.id;
         goal = undefined; follower = undefined; sendInput(0, 0);
@@ -759,6 +794,7 @@ async function runOne(spec: Spec, index: number) {
     lootCoinsPerMin: Math.round(lootValue / minutes), potionCoinsPerMin: Math.round(potionCost / minutes), netCoinsPerMin: Math.round((lootValue - potionCost) / minutes),
     killedTypes, avgLootPerKill: rewards.length ? Math.round(100 * avgLoot / rewards.length) / 100 : null, avgLootCoinsPerMin: Math.round(avgLoot / minutes), avgNetCoinsPerMin: Math.round((avgLoot - potionCost) / minutes),
     mpLine: config.mp, seed: SEED === undefined ? undefined : SEED + index, mpOutPct: autoTicks ? Math.round(1000 * mpOutTicks / autoTicks) / 10 : null,
+    ...(SKILL_BUILD ? { build: Object.fromEntries(Object.entries(ranks).filter(([, n]) => n > 0)), buffsCast, pointsLeft: p.growths.at(-1)!.skillPoints, jobLevel: rt.growth.jobLevel } : {}),
     casts, archerMpPerMin: spec.job === "archer" ? Math.round(mpSpent / minutes) : undefined,
     potionsUsed: Object.fromEntries([...usedBy].map(([id, n]) => [id.slice(7), n])), potionsLeft,
     kite: KITE, kiteSteps: kites, retreat: STEP ? "auto" : RETREAT?.join(",") ?? "", retreats,
