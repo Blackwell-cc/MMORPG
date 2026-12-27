@@ -53,7 +53,7 @@
 
 <a id="follow-ups"></a>
 
-- S25 → เจ้าของรับ [โปสเตอร์ ImageGen R2 แก้เลข 50](art/proposals/marketing-closed-beta-registration-r2/README.md) แล้ว · S26 เปิดระบบสมัครจริงผ่าน Discord และ Google Forms ส่วนตัว [ขั้นตอนคัดเลือก](docs/marketing/discord-closed-beta-registration.md) · G18.8/G18.5/G17.3/G17.32 ตรวจรุ่น ขอบเขต ความจุ กำหนดการและรายงานจริงก่อนเริ่มแจกสิทธิ์ · รางวัลแจ้งชื่อ/เงื่อนไขเมื่อเจ้าของกำหนด · ยังไม่เผยแพร่ Facebook · S26 ไอคอน V2 รอรับ [QC 32/48px](art/proposals/discord-closed-beta/server-icon-v2-scale-qa.png)
+- S25 → เจ้าของรับ [โปสเตอร์ ImageGen R2 แก้เลข 50](art/proposals/marketing-closed-beta-registration-r2/README.md) แล้ว · S26 เปิดระบบสมัครจริงผ่าน Discord และ Google Forms ส่วนตัว [ขั้นตอนคัดเลือก](docs/marketing/discord-closed-beta-registration.md) · G18.8/G18.5/G17.3/G17.32 ตรวจรุ่น ขอบเขต ความจุ กำหนดการและรายงานจริงก่อนเริ่มแจกสิทธิ์ · รางวัลแจ้งชื่อ/เงื่อนไขเมื่อเจ้าของกำหนด · ยังไม่เผยแพร่ Facebook · S26 ไอคอน V2 รอรับ [QC 32/48px](art/proposals/discord-closed-beta/server-icon-v2-scale-qa.png) · S27 [ชุดแคมเปญ 28 ธ.ค.–10 ม.ค.](docs/marketing/facebook-beta-campaign.md) พร้อมภาพ/ข้อความ/คิวกลุ่ม รอเจ้าของลงโพสต์และตรวจเงื่อนไข G18.8
 
 - S24 → [โหลดและโลโก้ที่รับขึ้นเบต้า cc45d7cb](coord/loading-screen-online.md) · R3 ใช้ master เดียว, ภาพ 02/03/04/05/06 ตาม mapId, ตัด 01 ใช้ Loading A เมืองเดิม fallback · [PR #21](https://github.com/Blackwell-cc/MMORPG/pull/21) รอหัวหน้า Claude ตรวจรวม · G9.52/G9.77/G9.97 รักษา gate และ progress, G18.98 วัดผลความเร็วเน็ตช้า, G17.3 รอเจ้าของเล่นจริง, G17.23 สำรอง/ซ้อม/ตรวจออนไลน์ผ่าน
 
@@ -2129,7 +2129,7 @@
 | S24 | เชื่อมภาพหน้าโหลดและโลโก้ที่เจ้าของรับเข้ากับเกม | — | เสร็จ | Codex | เจ้าของรับ Logo Poster Match R3 และภาพ 02/03/04/05/06; ตัด 01 รอบแก้ · [ออนไลน์ cc45d7cb](coord/loading-screen-online.md) 27 ธ.ค. 17:09 · ทดสอบ 61/61, Chrome 5+fallback, สำรองเซฟ 19 ผู้เล่น, hash HTTPS 7/7 · [PR #21](https://github.com/Blackwell-cc/MMORPG/pull/21) รวมเข้า main แล้ว · G18.98 วัดโหลดเน็ตช้าต่อ |
 | S25 | เตรียมโปสเตอร์และ Caption Facebook เปิดรับ Closed Beta 50 สิทธิ์ด้วยโลโก้ R3 | — | เสร็จ | Codex | เจ้าของรับเลย์เอาต์รอบ 1 แต่เลข 50 ดูตกขอบ · [โปสเตอร์ ImageGen R2](art/proposals/marketing-closed-beta-registration-r2/README.md) `4f91736f` · ใช้โลโก้ R3 จริงวางแยก ตรวจฐานเลข 5/0 เท่ากัน y591, ข้อความไทย/อังกฤษและ feed 680×383 ผ่าน · [Caption เดิม](art/proposals/marketing-closed-beta-registration/facebook-caption.txt) · เจ้าของรับ R2 แล้ว ยังไม่ได้โพสต์ Facebook |
 | S26 | เตรียมระบบสมัคร Closed Beta 50 คนใน Discord, เก็บข้อมูลและปรับภาพชุมชน | — | ทำบางส่วน | Codex | [ระบบสมัครจริง](docs/marketing/discord-closed-beta-registration.md) · Google Forms + Sheets ส่วนตัว ทดสอบส่ง QA แล้วล้างออก โควตา 50, ช่องสมัครและช่องคัดเลือกทีม, ประกาศ/ต้อนรับ, invite ตรงช่องสมัครไม่หมดอายุ, โปรไฟล์เขียวและหมวด · เจ้าของไม่รับ V1 เพราะย่อแล้วไม่เด่น · [ไอคอน V2](art/proposals/discord-closed-beta/server-icon-v2.png) โล่เด่นในวงกลม [QC 32/48px](art/proposals/discord-closed-beta/server-icon-v2-scale-qa.png) · รอรับแบบก่อนอัปโหลด · S23/S25 G17.32 G18.8 |
-| S27 | ชุดแคมเปญ Facebook รับสมัคร Closed Beta 50 คน และคอนเทนต์ 28 ธ.ค.–10 ม.ค. | — | กำลังทำ | Codex | สาขา `codex/facebook-beta-campaign` · docs/marketing/facebook-beta-campaign.md · ตรวจกลุ่มและกติกาจริง, ปฏิทิน, caption, ภาพพร้อมโพสต์และติดตามผล · S25/S26, G18.8 · ยังไม่เผยแพร่ภายนอก |
+| S27 | ชุดแคมเปญ Facebook รับสมัคร Closed Beta 50 คน และคอนเทนต์ 28 ธ.ค.–10 ม.ค. | — | เสร็จ | Codex | [แผนแคมเปญ](docs/marketing/facebook-beta-campaign.md) · ตรวจ About/Rules กลุ่ม FB 9 แห่ง ปฏิทิน 10 หัวข้อและเวอร์ชันกลุ่ม · [ภาพใหม่ 03/08 + Meteor QA](art/proposals/marketing-facebook-beta-campaign/) · ใช้ R2 ที่รับแล้วและภาพเกมจริง แยกแนวคิดอนาคต · ชุด HTML/ภาพ/แคปชั่น/CSV ส่งเจ้าของ · ยังไม่เผยแพร่หรือเข้ากลุ่มจริง · S25/S26 G18.8 G17.32 |
 
 ---
 
@@ -3214,3 +3214,4 @@ D22 (เสียงต่อสู้) ตัดสินแล้ว 16 ธ.�
 
 | 28 ธ.ค. 2026 | Codex | จอง G7.130 ปรับชุดผู้เฝ้าทุ่งเกสรให้ใส่ได้ทั้งชายและหญิง · จัดทำภาพตรวจรับ |
 | 28 ธ.ค. 2026 | Codex | ส่ง G7.130 ภาพแก้เซ็ตผู้เฝ้าทุ่งเกสร 12 ไอคอนและสวม 6 ตัวละคร รอเจ้าของตรวจรับ |
+| 28 ธ.ค. 2026 | Codex | เตรียม [แคมเปญ Facebook 14 วัน](docs/marketing/facebook-beta-campaign.md) · ตรวจหน้า About/Rules กลุ่มจริง 9 แห่ง, 10 หัวข้อพร้อมแคปชั่น/ภาพ, ImageGen 03/08 พร้อมตรา R3 จริง และเฟรม Meteor Fall QA · HTML/CSV/ชุดภาพส่งเจ้าของ รอเผยแพร่และผลคัดเลือก | S27 → S25 S26 G18.8 G17.32 |
