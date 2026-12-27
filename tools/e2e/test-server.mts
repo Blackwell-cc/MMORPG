@@ -159,6 +159,7 @@ function startingIn(base: WorldStore, mapId: string): WorldStore {
     setLastMap: (playerId, m, spot) => base.setLastMap(playerId, m, spot),
     saveSpots: (m, spots) => base.saveSpots(m, spots),
     getLastSpot: (playerId) => base.getLastSpot(playerId),
+    visitedMaps: (playerId) => base.visitedMaps(playerId),
     getLastMap: async (playerId) => (await base.getLastMap(playerId)) ?? mapId,
     getQuests: (playerId) => base.getQuests(playerId),
     advanceQuest: (input) => base.advanceQuest(input),

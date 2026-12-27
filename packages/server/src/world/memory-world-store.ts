@@ -12,6 +12,7 @@ interface QuestRow {
 export function createMemoryWorldStore(): WorldStore {
   const lastMap = new Map<string, string>();
   const lastSpot = new Map<string, SavedSpot>();
+  const visited = new Map<string, Set<string>>();
   const quests = new Map<string, Map<string, QuestRow>>();
   const view = (questId: string, r: QuestRow): QuestRecord => ({
     questId,
@@ -23,6 +24,7 @@ export function createMemoryWorldStore(): WorldStore {
   return {
     async setLastMap(playerId, mapId, spot) {
       lastMap.set(playerId, mapId);
+      visited.set(playerId, (visited.get(playerId) ?? new Set()).add(mapId));
       if (spot) lastSpot.set(playerId, { mapId, x: spot.x, y: spot.y });
       else lastSpot.delete(playerId);
     },
@@ -32,6 +34,9 @@ export function createMemoryWorldStore(): WorldStore {
     async getLastSpot(playerId) {
       const s = lastSpot.get(playerId);
       return s ? { ...s } : null;
+    },
+    async visitedMaps(playerId) {
+      return [...(visited.get(playerId) ?? [])];
     },
     async getLastMap(playerId) {
       return lastMap.get(playerId) ?? null;

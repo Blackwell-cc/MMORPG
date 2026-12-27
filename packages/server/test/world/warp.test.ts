@@ -9,6 +9,7 @@ import { setServices, type ServerServices } from "../../src/services.ts";
 import { LinkWatcher } from "../../src/world/links.ts";
 import { TransferDesk } from "../../src/world/transfer-desk.ts";
 import { performWarp } from "../../src/world/warp.ts";
+import { worldStore } from "../../src/world/world-services.ts";
 
 const NOW = 9_000_000;
 const watcher = (mapId: string, layout: typeof MEADOW_01) => new LinkWatcher(mapId, layout, new TransferDesk());
@@ -81,9 +82,29 @@ test("คำขอชนกันสองครั้งหักครั้�
   } finally { restore(); }
 });
 
+test("G9.107 แมพที่ยังไม่เคยไปวาร์ปไม่ได้ ไม่หักเหรียญ ไม่ติดตั๋วค้าง · ไปถึงเองแล้ววาร์ปได้ · เมืองไปได้เสมอ", async () => {
+  const { bank, restore } = withCoins(500);
+  try {
+    const exits = watcher(TOWN_MAP_ID, TOWN_01);
+    const go = (requestId: string, toMapId: string) => performWarp({ raw: { requestId, toMapId }, playerId: "walker", alive: true, exits, now: NOW });
+    const first = await go("v1", FIRST_MAP.id);
+    assert.deepEqual(first, { result: { requestId: "v1", ok: false, reason: "not-visited", cost: 0 } });
+    assert.equal(bank.charges, 0);
+    assert.equal(exits.isFrozen("walker", NOW + 1), false);
+    assert.equal((await go("v2", "no-such-map")).result.reason, "bad-map", "แมพที่ไม่มีจริงยังบอกเหตุเดิม");
+    await worldStore().setLastMap("walker", FIRST_MAP.id);
+    await worldStore().setLastMap("walker", TOWN_MAP_ID);
+    assert.equal((await go("v3", FIRST_MAP.id)).result.ok, true, "เคยไปแล้ว กลับมาเมืองก็ยังวาร์ปได้");
+    assert.equal(bank.coins, 400);
+    const back = await performWarp({ raw: { requestId: "v4", toMapId: TOWN_MAP_ID }, playerId: "never-in-town", alive: true, exits: watcher(FIRST_MAP.id, MEADOW_01), now: NOW });
+    assert.equal(back.result.ok, true);
+  } finally { restore(); }
+});
+
 test("วาร์ปจากเมืองไปทุ่ง", async () => {
   const { bank, restore } = withCoins(100);
   try {
+    await worldStore().setLastMap("p3", FIRST_MAP.id);
     const out = await performWarp({ raw: { requestId: "t", toMapId: FIRST_MAP.id }, playerId: "p3", alive: true, exits: watcher(TOWN_MAP_ID, TOWN_01), now: NOW });
     assert.equal(out.result.ok, true);
     assert.equal(out.transfer?.toMapId, FIRST_MAP.id);

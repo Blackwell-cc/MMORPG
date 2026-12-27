@@ -30,4 +30,6 @@ export function stateFrom(input: {
 }): { state: OnlineState; problem?: undefined } | { state?: undefined; problem: string };
 export function checkState(raw: unknown): { state: OnlineState; problem?: undefined } | { state?: undefined; problem: string };
 export function readState(file: string): { state?: OnlineState; problem?: string; missing?: boolean };
+/** (G17.38) the switches to open the old version with when an update goes back */
+export function rollbackSets(remembered: { state?: OnlineState; problem?: string; missing?: boolean } | undefined, oldVersion: string, sets: Record<string, string>): Record<string, string>;
 export function writeState(file: string, state: OnlineState): void;

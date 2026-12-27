@@ -633,14 +633,14 @@ try {
     await page.move(Math.round(W * 0.5), Math.round(H * 0.3));
     await sleep(200);
     const tip = await hoverAt(page, center(slot.box), () => itip(page), "กล่องยาในช่องลัด");
-    const potionLore = tip ? await page.eval("document.querySelector('.itip-lore')?.textContent ?? ''") : "";
+    const potionLore = tip ? await page.eval("document.querySelector('.itip .icb-lore')?.textContent ?? ''") : "";
     const small = await visible(page, ".ahud-tip");
     const bar = (await hud(page, "blocks()"))?.hotbar;
     await page.shot("h3-hotbar-hover.png");
     await page.move(Math.round(W * 0.5), Math.round(H * 0.3));
     await sleep(300);
     const gone = await itip(page);
-    check("l1", "(G7.115) กล่องยา: บอกฟื้นเท่าไรและใช้ซ้ำได้ทุกกี่วินาที ไม่ใช่ ยังไม่มีคำอธิบาย", /^ฟื้น HP 40 · ใช้ซ้ำได้ทุก 3 วินาที$/.test(potionLore), { lore: potionLore });
+    check("l1", "(G7.115) กล่องยา: บอกฟื้นเท่าไรและใช้ซ้ำได้ทุกกี่วินาที ไม่ใช่ ยังไม่มีคำอธิบาย", /^ฟื้น HP 40 · ใช้ซ้ำได้ทุก 2\.5 วินาที$/.test(potionLore), { lore: potionLore });
     check("h3", "ชี้ยาในช่องลัด 3: กล่องรายละเอียดชุดเดียวกัน (ชื่อ ราคาขาย ปุ่มที่กด) อยู่เหนือแถบลัด ไม่รับคลิก · ป้ายเล็กไม่ซ้อน · ออกแล้วปิด",
       !!tip && tip.name === name(POTION) && /กด 3/.test(tip.hint) && tip.pe === "none" && !overlap(tip.box, slot.box) && inView(tip.box) && !!bar && !overlap(tip.box, bar) && !small && !gone,
       { tip: tip && { name: tip.name, hint: tip.hint, sell: tip.sell, box: tip.box }, hotbar: bar, smallTip: small, afterLeave: !!gone });
@@ -697,19 +697,20 @@ try {
       await sleep(200);
       await page.move(center(card.box).x, center(card.box).y);
       await sleep(500);
-      const bron = await visible(page, ".bron-tip");
+      // (G7.113) ร้านบรอนใช้กล่องลอยเดียวกับร้านอื่น (กล่องเก่าของร้านถูกเอาออกแล้ว G7.126)
+      const boxes = await page.eval("[...document.querySelectorAll('.itip')].filter((e) => !e.hidden && e.getBoundingClientRect().width > 0).length");
       const tip = await itip(page);
       await page.shot("h6-bron-card-hover.png");
       detail.card = card.key;
-      detail.bronTip = bron;
+      detail.boxes = boxes;
       detail.itip = tip?.name ?? null;
       await closeAll(page);
-      ok = bron && !tip;
+      ok = boxes === 1 && !!tip?.name;
     } catch (err) {
       detail.error = String(err?.message ?? err);
       await page.shot("h6-fail.png").catch(() => undefined);
     }
-    check("h6", "ร้านบรอน: การ์ดอุปกรณ์ขึ้นกล่องเดิมของบรอนกล่องเดียว", ok, detail);
+    check("h6", "ร้านบรอน: การ์ดอุปกรณ์ขึ้นกล่องรายละเอียดกล่องเดียว", ok, detail);
   }
 
   // ---------- h4 (G7.113) คลังทั้งสองฝั่ง ----------
@@ -789,7 +790,7 @@ try {
       await page.move(off.x, off.y);
       await sleep(200);
       const tip = await hoverAt(page, center(tiles[0]), () => itip(page), "กล่องของรางวัล");
-      const lore = tip ? await page.eval("document.querySelector('.itip-lore')?.textContent ?? ''") : "";
+      const lore = tip ? await page.eval("document.querySelector('.itip .icb-lore')?.textContent ?? ''") : "";
       await page.shot("h8-quest-reward-hover.png");
       await page.move(off.x, off.y);
       await sleep(300);

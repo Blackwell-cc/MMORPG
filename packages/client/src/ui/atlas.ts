@@ -65,13 +65,14 @@ function exits(k:Key){
     return [{next,label,side}];
   }).sort((a,b)=>a.side-b.side);
 }
-export function atlasRoute(from:Key,to:Key):Key[]{
+/** ทางสั้นสุดผ่านประตู · pass = ผ่านได้เฉพาะแมพไหน (ปลายทางไม่ต้องผ่านเงื่อนไข) */
+export function atlasRoute(from:Key,to:Key,pass:(k:Key)=>boolean=()=>true):Key[]{
   const queue:Key[][]=[[from]],seen=new Set([from]);
   for(const path of queue){
     const k=path.at(-1)!;
     if(k===to)return path;
     // Prefer the safe village when two routes have equal length.
-    for(const {next} of exits(k).sort((a,b)=>Number(b.next==="c")-Number(a.next==="c")))if(!seen.has(next)){
+    for(const {next} of exits(k).sort((a,b)=>Number(b.next==="c")-Number(a.next==="c")))if(!seen.has(next)&&(next===to||pass(next))){
       seen.add(next);queue.push([...path,next]);
     }
   }
@@ -86,6 +87,9 @@ export class Atlas {
   private current:Key="c";
   private selected="c";
   private level=0;
+  /** (G9.107) แมพที่เคยไป · null = เซิร์ฟเวอร์ยังไม่บอก (ถือว่าเคยไปทุกแมพ เซิร์ฟเวอร์ตรวจตอนวาร์ปอยู่แล้ว) */
+  private visited:ReadonlySet<string>|null=null;
+  private seen=(k:Key)=>!this.visited||k===this.current||this.visited.has(ids[k]);
   private get<T extends Element=HTMLElement>(sel:string){return this.panel.querySelector<T>(sel)!}
   constructor(host:HTMLElement,private back:()=>void,private close:()=>void,private travel:(path:string[])=>boolean,private warp:(mapId:string)=>void){
     const el=this.panel;
@@ -97,7 +101,7 @@ export class Atlas {
       </header>
       <div class="ua-body"><div class="ua-left">
         <div class="ua-window"><svg class="ua-land far" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="เลือกเขตบนแผนที่"></svg></div>
-        <footer><button class="ua-home">◎ <span></span></button><span class="ua-key">เลือกเขตแล้วกด เดินไป หรือคลิกขวาที่เขต　<img src="${MAP_UI_ART}lock.png" alt=""> ยังไม่เปิด</span></footer>
+        <footer><button class="ua-home">◎ <span></span></button><span class="ua-key">เลือกเขตแล้วกด เดินไป หรือคลิกขวาที่เขต　<i class="ua-grey"></i> ${TH.atlas.unseen}　<img src="${MAP_UI_ART}lock.png" alt=""> ยังไม่เปิด</span></footer>
       </div><aside aria-live="polite"></aside></div><div class="ua-tip" hidden></div>`;
     host.append(el);
     this.get(".ua-back").onclick=()=>this.hide();
@@ -123,7 +127,7 @@ export class Atlas {
       const tip=this.get(".ua-tip");
       tip.hidden=!key;
       if(!key)return;
-      const text=title(key)+"  ·  "+(inside(key)&&live(key)?caption(key)+(key===this.current?"":" · คลิกขวาเพื่อเดินไป"):"ยังไม่เปิด");
+      const text=title(key)+"  ·  "+(inside(key)&&live(key)?caption(key)+(key===this.current?"":this.seen(key)?" · คลิกขวาเพื่อเดินไป":" · "+TH.atlas.unseen):"ยังไม่เปิด");
       if(tip.textContent!==text)tip.textContent=text;
       const b=el.getBoundingClientRect();
       tip.style.left=Math.max(4,Math.min(b.width-tip.offsetWidth-6,e.clientX-b.left+12))+"px";
@@ -156,6 +160,10 @@ export class Atlas {
     if(this.panel.hidden)return;
     this.panel.hidden=true;this.get(".ua-tip").hidden=true;this.back();
   }
+  setVisited(maps:readonly string[]|undefined){
+    this.visited=maps?new Set(maps):null;
+    if(!this.panel.hidden){this.draw();this.card()}
+  }
   setLevel(level:number){this.level=level;if(!this.panel.hidden)this.card()}
   private pick(key:string){
     if(!inside(key)&&!outer(key))return;
@@ -168,12 +176,16 @@ export class Atlas {
     this.get(".ua-tip").hidden=true;
     const svg=this.get<SVGSVGElement>(".ua-land");
     svg.setAttribute("viewBox","0 0 1672 941");
-    const zone=(k:string,d:string)=>`<path class="ua-zone" role="button" tabindex="0" aria-label="${title(k)} · ${inside(k)&&live(k)?"เปิดแล้ว":"ยังไม่เปิด"}" aria-pressed="${k===this.selected}" d="${d}" data-key="${k}"/>`;
+    const zone=(k:string,d:string)=>`<path class="ua-zone" role="button" tabindex="0" aria-label="${title(k)} · ${inside(k)&&live(k)?this.seen(k)?"เปิดแล้ว":TH.atlas.unseen:"ยังไม่เปิด"}" aria-pressed="${k===this.selected}" d="${d}" data-key="${k}"/>`;
     const line=(d:string,w:number)=>`<path d="${d}" stroke="#142628" stroke-width="${w+1.5}" opacity=".7"/><path d="${d}" stroke="#fff2c6" stroke-width="${w}"/>`;
     const factor=1.52;
-    svg.innerHTML=`<defs><clipPath id="ua-open">${core.filter(live).map(k=>'<path d="'+zonePath(k)+'"/>').join("")}</clipPath>
+    const shapes=(list:Key[])=>list.map(k=>'<path d="'+zonePath(k)+'"/>').join("");
+    // (G9.107) เคยไปแล้ว = สีเต็ม · เปิดแล้วแต่ยังไม่เคยไป = ขาวดำ · ยังไม่เปิด = มืด มีแม่กุญแจ
+    svg.innerHTML=`<defs><clipPath id="ua-open">${shapes(core.filter(k=>live(k)&&this.seen(k)))}</clipPath>
+      <clipPath id="ua-unseen">${shapes(core.filter(k=>live(k)&&!this.seen(k)))}</clipPath>
       <image id="ua-earth" href="${terrain}" width="1672" height="941"/></defs>
       <use href="#ua-earth" style="filter:grayscale(.88) brightness(.71)"/>
+      <g clip-path="url(#ua-unseen)"><use href="#ua-earth" style="filter:grayscale(1) brightness(.86)"/></g>
       <use href="#ua-earth" clip-path="url(#ua-open)"/>
       <g fill="none" stroke-dasharray="8 8" stroke-linecap="round" pointer-events="none">
         <g opacity=".67">${line(g.rest,1.3*factor)}</g>${line(g.borders,1.65*factor)}
@@ -184,32 +196,37 @@ export class Atlas {
       ${outside.map(o=>`<g transform="translate(${o.anchor}) scale(1.32)">${lock}</g>`).join("")}
       ${core.map(k=>{
         const [x,y]=anchors[k] as [number,number];
-        const current=this.current===k,opened=live(k);
+        const current=this.current===k,opened=live(k),grey=opened&&!this.seen(k);
         const label=k==="c"?"หมู่บ้าน":name(k);
         const w=[...label].filter(c=>!/[ัิ-ฺ็-๎]/.test(c)).length*9.4+26;
         const scale=1.55;
         return `<g transform="translate(${x} ${y}) scale(${scale})">
           ${current?'<g transform="translate(0 -30)">'+personGlyph+'</g>':!opened?'<g transform="translate(0 -30)">'+lock+'</g>':""}
-          <rect x="${-w/2}" y="-14" width="${w}" height="27" rx="13" fill="${current?"#005955":"#0a2326ed"}" stroke="${current?"#affff1":"#ecd299"}" stroke-width="1.25"/>
-          <text fill="${current?"#c6fff5":"#fff3d5"}" y="5" font-size="15" text-anchor="middle">${label}</text></g>`;
+          <rect x="${-w/2}" y="-14" width="${w}" height="27" rx="13" fill="${current?"#005955":grey?"#2b2b2bed":"#0a2326ed"}" stroke="${current?"#affff1":grey?"#a9a9a9":"#ecd299"}" stroke-width="1.25"/>
+          <text fill="${current?"#c6fff5":grey?"#dcdcdc":"#fff3d5"}" y="5" font-size="15" text-anchor="middle">${label}</text></g>`;
       }).join("")}</g>`;
   }
   /** เดินไปเขตนี้เองผ่านประตูทีละแมพ (ปุ่มเดินไป และคลิกขวาที่เขต) แล้วปิดแผนที่ให้เห็นทาง */
   private walk(k:Key){
-    if(!live(k)||k===this.current)return;
-    const path=atlasRoute(this.current,k);
+    if(!live(k)||k===this.current||!this.seen(k))return;
+    const path=this.route(k);
     if(path.length>1&&this.travel(path.map(key=>ids[key])))this.close();
+  }
+  /** ทางที่ผ่านแต่แมพที่เคยไป · ไม่มีทางแบบนั้น = ทางสั้นสุด (เคยวาร์ปมาก่อนมีกติกานี้) */
+  private route(k:Key){
+    const known=atlasRoute(this.current,k,this.seen);
+    return known.length?known:atlasRoute(this.current,k);
   }
   /** (G8.18 G2.19) ปุ่มเดินไปและวาร์ปใต้การ์ดของเขตที่เลือก: เฉพาะเขตที่เปิดแล้วและไม่ใช่ที่ที่ยืนอยู่ */
   private card(){
     this.paintCard();
     const k=this.selected;
-    if(!inside(k)||!live(k)||k===this.current)return;
+    if(!inside(k)||!live(k)||k===this.current||!this.seen(k))return;
     const box=this.get("aside");
     const row=document.createElement("div");
     row.className="ua-warp";
     // (G2.19) เดินไปเองไม่เสียเหรียญ · ปุ่มอยู่ใต้ชื่อเขต ไม่ต้องเลื่อนการ์ดลงไปหา
-    const gates=atlasRoute(this.current,k).length-1;
+    const gates=this.route(k).length-1;
     row.innerHTML=`${gates>0?`<button type="button" class="ua-walk-go" title="เดินไป${name(k)}เอง ผ่าน ${gates} ประตู">เดินไป · ฟรี</button>`:""}<button type="button" class="ua-warp-go" title="วาร์ปไป${name(k)}">✦ วาร์ป · ${WARP_COST} เหรียญ</button>`;
     row.querySelector(".ua-walk-go")?.addEventListener("click",()=>this.walk(k));
     row.querySelector(".ua-warp-go")!.addEventListener("click",()=>this.warp(ids[k]));
@@ -231,12 +248,20 @@ export class Atlas {
         <button class="ua-row" data-key="${this.current}">กลับไปดูตำแหน่งของฉัน <b>›</b></button></div>`;
       return;
     }
-    const layout=layoutForMap(ids[k])!,routes=exits(k),path=atlasRoute(this.current,k);
+    const layout=layoutForMap(ids[k])!,routes=exits(k),path=this.seen(k)?this.route(k):atlasRoute(this.current,k);
     const status=gateStatus(this.level,range(k));
     const risk=this.level>0&&k!=="c"?`<span style="color:${status.ink}">${status.key==="danger"?"⚠ ":""}${status.text}</span>`:"";
     const row=routes.map(({next,label,side})=>`<button class="ua-row" data-key="${next}"><i>${["↑","→","↓","←"][side]}</i><span>${name(next)}<small>${sides[side]} · ${label}</small></span><b>›</b></button>`).join("");
     const spots=layout.landmarks?.filter(l=>!layout.links?.some(gate=>!gate.to&&gate.label===l.name)).slice(0,3).map(l=>l.name).join(" · ");
     const route=path.length>1?`<h4>เส้นทางจากจุดที่อยู่ · ${path.length-1} ประตู</h4><p>${path.map(p=>p==="c"?"หมู่บ้าน":name(p)).join("  →  ")}</p>`:"";
+    if(!this.seen(k)){
+      // (G9.107) ยังไม่เคยไป: ภาพขาวดำ บอกวิธีเปิดและทางเข้า ไม่มีปุ่มวาร์ปหรือเดินไป
+      const view=mapPicture(ids[k]);
+      box.innerHTML=`<div class="ua-cover ua-unseen">${view?'<img src="'+view+'" alt="">':""}<strong class="ua-tag">${TH.atlas.unseen}</strong></div>
+        <div class="ua-info"><h3>${name(k)}</h3><div class="ua-lv"><b>${caption(k)}</b>${risk}</div>
+        <p class="ua-how">${TH.atlas.unseenHow}</p>${route}<h4>${TH.atlas.ways} · ${routes.length} ประตู</h4>${row}</div>`;
+      return;
+    }
     if(k==="ne" || k==="n" || k==="nw" || k==="w" || k==="sw" || k==="s" || k==="se"){
       meadowCard(box,this.current===k,risk,route,spots??"",row,routes.length,k==="n"||k==="nw"||k==="w"||k==="sw"||k==="s"||k==="se",k==="nw",k==="w",k==="sw",k==="s",k==="se");
       return;

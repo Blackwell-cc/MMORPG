@@ -318,6 +318,39 @@ export const TH = {
    * (ลูกทีม ค รอบ 12) หน้าต่างตัวละคร + กระเป๋า V88 ที่เปิดจากเมนู (ในร้านยังใช้กระเป๋า D2)
    * ข้อความทุกบรรทัดในส่วนนี้เป็นข้อเสนอ รอเจ้าของอนุมัติ · describe = คำอธิบายสั้นตามข้อมูลจริงเท่านั้น
    */
+  /** (G7.126 เจ้าของสั่ง 27 ธ.ค.) กล่องรายละเอียดไอเทมแบบแบ่งช่อง (logic/item-card.ts · ui/item-card-view.ts) */
+  /** (G9.107 เจ้าของสั่ง 27 ธ.ค.) แผนที่โลก: แมพที่ยังไม่เคยไปเป็นขาวดำ */
+  atlas: {
+    unseen: "ยังไม่เคยไป",
+    unseenHow: "เดินไปที่นี่เองหนึ่งครั้ง แล้วแผนที่จะเป็นสี ใช้วาร์ปและเดินไปอัตโนมัติได้",
+    notVisited: "ยังไม่เคยไปแมพนี้ ต้องเดินไปเองก่อนหนึ่งครั้ง จึงจะวาร์ปได้",
+    opened: (name: string) => `เปิดแมพ${name}แล้ว · ใช้วาร์ปและเดินมาที่นี่อัตโนมัติจากแผนที่โลกได้`,
+    ways: "ทางเข้า",
+  },
+  itemCard: {
+    power: "ค่าพลัง",
+    attrs: "สเตตัส",
+    options: "ออปชั่นเสริม",
+    set: (name: string) => `เซต ${name}`,
+    setTitle: "ไอเทมเซต",
+    setHave: (n: number, need: number) => `ใส่แล้ว ${n}/${need}`,
+    tier: (n: number) => `ครบ ${n}`,
+    tierOn: "ได้แล้ว",
+    more: (n: number) => `+${n} แบบ`,
+    setOther: (name: string) => `ตอนนี้ใช้โบนัสเซต${name}อยู่ (ได้ทีละเซต)`,
+    noSet: (level: number) => `ชิ้นนี้ไม่อยู่ในเซต · ของเซตเริ่มที่ Lv. ${level}`,
+    none: "ไม่มี",
+    noOption: "ชิ้นนี้ไม่มีออปชั่นเสริม",
+    noOptionGrade: (a: string, n: number, b: string, m: number) => `ระดับ${a}มี ${n} อย่าง · ระดับ${b}มี ${m} อย่าง`,
+    forged: (n: number) => `ตีบวก +${n}`,
+    level: (n: number) => `Lv. ${n} ขึ้นไป`,
+    anyClass: "ทุกอาชีพ",
+    classes: { novice: "Novice", warrior: "Warrior", mage: "Mage", archer: "Archer" },
+    hands: { sword: "ดาบ · มือหลัก", shield: "โล่ · มือรอง", staff: "คทา · มือหลัก", spellbook: "ตำราเวท · มือรอง", bow: "ธนู · มือหลัก", quiver: "ซองลูกธนู · มือรอง" },
+    parts: { hand: "มือ", head: "หมวก", body: "เสื้อ", legs: "กางเกง" },
+    weight: (each: string) => `น้ำหนัก ${each} WT`,
+    weightAll: (each: string, all: string) => `น้ำหนัก ${each} WT · รวม ${all} WT`,
+  },
   v88: {
     bagTitle: "กระเป๋า",
     charTitle: "ตัวละคร",

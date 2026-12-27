@@ -1064,6 +1064,11 @@ export class FieldScene extends Phaser.Scene {
       l.on("buyResult", (e) => { this.potions.onBuyResult(e); this.resultSound(e.ok, "buy", e.requestId); }),
       l.on("useItemResult", (e) => { this.potions.onUseItemResult(e); this.auto.used(e); this.resultSound(e.ok, "potion", e.requestId); }),
       l.on("warpResult", (e) => this.onWarpResult(e)),
+      l.on("mapsSeen", (e) => {
+        this.worldMap?.setVisited(e.maps);
+        // (G9.107) มาถึงครั้งแรก: บอกว่าแมพนี้เปิดแล้ว · อยู่ในแชตด้วย ข้อความเด้งอาจหายไประหว่างจอโหลด
+        if (e.opened) this.hud.addChat?.({ kind: "system", text: TH.atlas.opened(mapNameOf(e.opened)) });
+      }),
       l.on("reviveResult", (e) => {
         const lost = this.reviveChoice.onResult(e);
         // แจ้งในแชตด้วย: ข้อความแจ้งเตือนอาจหายไประหว่างย้ายไปเมือง
@@ -2248,7 +2253,7 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
-  /** (G2.17) ธนูและเวทยิงลมไปทางเมาส์ (คลิกพื้นว่าง) · เซิร์ฟเวอร์ปล่อยลูกให้เห็น ไม่มีดาเมจ จังหวะเท่ายิงปกติ */
+  /** (G2.17) ธนูและเวทยิงลมไปทางเมาส์ (คลิกพื้นว่าง) · เซิร์ฟเวอร์ปล่อยลูกและตัดสิน บินผ่านมอนตัวแรก = โดน (G3.14) จังหวะเท่ายิงปกติ */
   private shootAir(now: number, me: Vec2, mouse: Vec2, hint: (message: string) => void): void {
     const archer = this.rangedPlayer()?.archerTrial;
     const gear: Partial<Record<string, string>> = this.activeGear();
@@ -2783,7 +2788,7 @@ export class FieldScene extends Phaser.Scene {
     }
     const why: Record<string, string> = {
       coins: `เหรียญไม่พอ ต้องใช้ ${WARP_COST} เหรียญ`, busy: "กำลังย้ายแมพอยู่", dead: "ตัวละครล้มอยู่ วาร์ปไม่ได้",
-      "same-map": "อยู่ที่แมพนี้แล้ว", "bad-map": "วาร์ปไปที่นี่ไม่ได้", unavailable: "ระบบวาร์ปยังใช้ไม่ได้",
+      "same-map": "อยู่ที่แมพนี้แล้ว", "bad-map": "วาร์ปไปที่นี่ไม่ได้", "not-visited": TH.atlas.notVisited, unavailable: "ระบบวาร์ปยังใช้ไม่ได้",
     };
     this.hud.notice(why[e.reason ?? ""] ?? "วาร์ปไม่สำเร็จ", "info");
   }

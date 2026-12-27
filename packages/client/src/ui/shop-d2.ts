@@ -2,7 +2,7 @@ import { smoothPanels } from "./panel-surface.ts";
 import { fitNames } from "./fit-names.ts";
 import { paintQuality } from "./gear-quality.ts";
 import { BronForge } from "./bron-forge.ts";
-import { bronHeader, bronGroup, bronInfo } from "./bron-shop.ts";
+import { bronHeader, bronGroup } from "./bron-shop.ts";
 // ร้านค้า D2 และกระเป๋าแบบ D2 · เจ้าของไฟล์: ลูกทีม ค (รอบ 11 · 13 ธ.ค. 2026)
 // แบบที่เจ้าของเลือก: coord/visual-handoff-v86.md + coord/screens-v86/D2-{sell,buy,buyback}.png (สาขา codex/visual-team-v71)
 // ภาพทุกชิ้นมาจากชุดที่อนุมัติ (public/art/v86/shop · v71/quest · v62/hud/icons.png) ตัวอักษร ตัวเลข และพื้นที่กดวางด้วยโค้ด
@@ -372,7 +372,6 @@ export class D2Shop {
     bronHeader(this.shopPanel, active => {
       if (!this.isBron || this.pending() || this.view?.forgePending || this.forge.busy) return;
       this.cancelDrag();
-      this.stage.querySelector(".bron-tip")?.remove();
       this.setPopover(false);
       this.forge.active = active;
       this.bagShown = true;
@@ -452,7 +451,6 @@ export class D2Shop {
   close(): void {
     if (this.mode === "closed") return;
     this.cancelDrag();
-    this.stage.querySelector(".bron-tip")?.remove();
     this.forge.reset();
     this.prim.dismiss();
     this.setPopover(false);
@@ -1250,7 +1248,6 @@ export class D2Shop {
       this.selected.buy = list[0]?.key;
       this.buyQty = 1;
     }
-    this.stage.querySelector(".bron-tip")?.remove();
     const grid = this.el.catalog;
     // (G8.40) วาดการ์ดใหม่ทั้งรายการแล้วรายการเด้งขึ้นบน: รายการเดิมกลับไปที่เดิม · เปลี่ยนแท็บ หมวด คำค้น หรือการเรียง = เริ่มที่บนสุด
     const listKey = JSON.stringify([tab, this.category, this.query, this.sorts[tab]]);
@@ -1285,14 +1282,8 @@ export class D2Shop {
       el("span", "d2-card-qty", card).textContent = tab === "buy" ? "" : `×${formatCount(s.max)}`;
       if (state === "locked") sprite("badge-locked", card, 97.5, 5.5, "d2-badge");
       else if (inCart) sprite("badge-checked", card, 97.5, 5.5, "d2-badge");
-      let bronTip = false;
-      if (this.isBron) {
-        const level = tab === "sell" ? this.bag.find(l => l.stackId === s.key)?.forgeLevel
-          : tab === "buyback" ? this.view?.buyback?.find(b => b.entryId === s.key)?.forgeLevel : undefined;
-        bronTip = bronInfo(this.stage, card, s.itemTypeId, s.price, tab !== "sell", level);
-      }
-      // (G7.113) ชี้การ์ดค้าง = กล่องรายละเอียดชุดเดียวกับกระเป๋า (อุปกรณ์ร้านบรอนใช้กล่องของบรอนที่มีอยู่แล้ว)
-      if (!bronTip) hoverItem(card, () => (tab === "buy" ? { itemTypeId: s.itemTypeId, name: s.name } : { ...source, itemTypeId: s.itemTypeId, name: s.name, qty: s.max }));
+      // (G7.113 G7.126) ชี้การ์ดค้าง = กล่องรายละเอียดชุดเดียวกับกระเป๋า ทุกร้านรวมร้านบรอน
+      hoverItem(card, () => (tab === "buy" ? { itemTypeId: s.itemTypeId, name: s.name } : { ...source, itemTypeId: s.itemTypeId, name: s.name, qty: s.max }));
       itemIcon(s.itemTypeId, card, this.isBron ? (tab === "buy" ? 72 : 61) : this.isPrim ? 61 : 48, "d2-card-ico", 48);
       if (preview) {
         const active = s.key === this.selected.buy;

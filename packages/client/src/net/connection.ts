@@ -1,5 +1,6 @@
 import { C2S as ForgeC2S, S2C as ForgeS2C } from "@upclass/shared";
 import type { ForgeResult, ForgeMessage } from "@upclass/shared/data/forge.ts";
+import type { MapsSeenEvent } from "@upclass/shared";
 import type { WarpMessage, WarpResult } from "@upclass/shared/data/warp.ts";
 // การเชื่อมต่อเซิร์ฟเวอร์จริงด้วย @colyseus/sdk 0.18 · ฐานจากหัวหน้า ลูกทีม ค เป็นเจ้าของต่อ
 //
@@ -829,6 +830,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.friendEvent, (e) => this.emitter.emit("friendEvent", e));
     room.onMessage(S2C.profileResult, (e) => this.emitter.emit("profileResult", e));
     room.onMessage(S2C.warpResult, (e: WarpResult) => this.emitter.emit("warpResult", e));
+    room.onMessage(S2C.mapsSeen, (e: MapsSeenEvent) => this.emitter.emit("mapsSeen", e));
     room.onMessage(S2C.reviveResult, (e: ReviveResult) => this.emitter.emit("reviveResult", e));
     room.onMessage(S2C.monsterSitesResult, (e: MonsterSitesEvent) => this.emitter.emit("monsterSites", e));
     room.onMessage(S2C.dummyMeter, (e) => this.emitter.emit("dummyMeter", e));

@@ -84,12 +84,9 @@ const { TOWN_01, TOWN_01_SPOTS } = await import("@upclass/shared/data/town-01.ts
 const { PLAYER } = await import("@upclass/shared/data/player.ts");
 const { NPC_BY_ID, TALK_RANGE, npcsOnMap } = await import("@upclass/shared/data/npcs.ts");
 const { TOWN_V69_ACTORS } = await import("@upclass/shared/data/town-v69.generated.ts");
-// (G18.49) 1b: ช่อง "ที่มา" ในกล่องรายละเอียดกระเป๋าสร้างจากข้อมูลเดียวกับที่กระเป๋าใช้ (itemInfo → ตารางดรอปใน shared)
-// ไม่เขียนเลขหรือชื่อตายตัว · ตั้งแต่ G7.101 กระเป๋าแสดงชื่อมอนที่ดรอป (ไม่ซ้ำ) อย่างเดียว ไม่มีแผนที่/อัตรา (ui/bag-v88.ts)
+// (G7.126) 1b: กล่องรายละเอียดไม่บอกที่มาแล้ว (เจ้าของสั่ง 27 ธ.ค.) มีน้ำหนักท้ายกล่องแทน · ชื่อของอ่านจากตารางเดียวกับที่กระเป๋าใช้
 const { itemInfo } = await import("../../packages/client/src/logic/bag-v88.ts");
 const JELLY = itemInfo("mat.slime-jelly");
-const JELLY_FROM = [...new Set(JELLY.sources.map((src) => src.monsterName))];
-if (JELLY_FROM.length === 0) throw new Error("เยลลี่สไลม์ไม่มีแหล่งดรอปในตาราง shared (1b ตรวจไม่ได้)");
 // (G5.19 · แชมป์ 16 ธ.ค.) จำนวนสกิลที่ยังไม่อยู่ในเกม (ผังสีเทา) อ่านจากตารางสกิล ไม่ตายตัว: G5.19 เปิด 5 ปุ่มแล้ว 10 → 5
 const { SKILLS: SKILL_TABLE } = await import("@upclass/shared/data/growth.ts");
 const NOT_IN_GAME = SKILL_TABLE.filter((s) => !s.inGame).length;
@@ -1155,7 +1152,7 @@ async function stepBag(page, playerName) {
     const slot5 = p1.slots.find((s) => s.stackId === s5.stackId);
     const bag = p1.panels.bag;
     const inBag = (b) => b.x >= bag.x - 1 && b.x + b.w <= bag.x + bag.w + 1;
-    const info = (p) => p.name === JELLY.name && p.sub.startsWith("ของดรอป · ") && JELLY_FROM.every((line) => p.from.includes(line)) && /ชิ้นละ 2 เหรียญ/.test(p.sell) && p.desc.length > 0 && p.icon === "art";
+    const info = (p) => p.name === JELLY.name && p.sub.startsWith("ของดรอป · ") && !/ได้จาก/.test(p.desc) && /น้ำหนัก/.test(p.sell) && /ชิ้นละ 2 เหรียญ/.test(p.sell) && p.desc.length > 0 && p.icon === "art";
     const first = {
       side: p1.popup.side,
       arrow: arrowAt(p1, slot5),
@@ -1304,7 +1301,7 @@ async function stepBag(page, playerName) {
       "1b",
       NAME,
       pass,
-      `ปุ่มกระเป๋าเปิดคู่หน้าตัวละคร ${bagBoth} ตัวละครเปิดอยู่ ${bothOpen} ปุ่มเมนูไม่โดนบัง ${menuCover.free} กดซ้ำปิด ${menuToggle} · ภาพครบ ${artOk} · ช่อง ${r.slots.length} ตรงเซิร์ฟเวอร์ ${sameSlots} (${items.length} กอง จำนวน ${items.map((s) => s.qty).join(",")}) · เหรียญไม่กินช่อง ${noCoinSlot} ป้ายเงิน "${r.wallet}" เซิร์ฟเวอร์ ${coins} · "${r.capacity}" · ไอคอน V93 ${jellyArt} · พลังต่อสู้ V109 ${combatOk ? "ครบ" : JSON.stringify(combat)} · แถวที่เห็น ${rows.size} · ตัวละคร ${JSON.stringify({ name: ch.name, cls: ch.cls, hp: ch.hp, lv: ch.lv, pct: ch.lvPct })} ช่องอุปกรณ์ว่าง ${ch.equip.filter((e) => e.empty).length}/7 · V97 ${JSON.stringify(v97)} ช่องเหรียญ ${JSON.stringify(r.walletBox)} · ปุ่มเปิดกระเป๋าในเมนู ${JSON.stringify(menuCover)} · ซ่อน ${hiddenShown.length ? "หลุด " + hiddenShown.join(",") : "ครบ"} · แถวแรก ${JSON.stringify(first)} ปุ่มปิด ${closedByButton} · แถว ${last.row} ${JSON.stringify(last)} Esc ปิดกล่อง ${escPopup} · ที่มา "${p1.popup.from}" ราคา "${p1.popup.sell}" · ล็อก: โหมด ${lockMode} เซิร์ฟเวอร์ล็อก ${!!locked} ไม่เปิดกล่อง ${noPopupInLockMode} ออกโหมด ${lockModeOff} กล่อง ${lockedPopup} ปลดจากกล่อง ${!!unlocked} ${unlockedPopup} · หมวด ${JSON.stringify(cats)} ค้นหา ${searchNone}/${searchJelly} เรียงจำนวน ${sorted.slice(0, 3).join(",")}… · ล้อ+คลิกขวา กระเป๋า ${pokedBag.ok} (คลิกขวาเปิดกล่อง ${rightOpens}) ตัวละคร ${pokedChar.ok} ลาก ${dragOk} · Esc ปิด ${closed} · เปิดจากเมนูอีกครั้ง ${reopened} ปุ่ม X ปิดแค่กระเป๋า ${toggledClosed} · ส่งออก ${diff.join(", ") || "ไม่มี"}`,
+      `ปุ่มกระเป๋าเปิดคู่หน้าตัวละคร ${bagBoth} ตัวละครเปิดอยู่ ${bothOpen} ปุ่มเมนูไม่โดนบัง ${menuCover.free} กดซ้ำปิด ${menuToggle} · ภาพครบ ${artOk} · ช่อง ${r.slots.length} ตรงเซิร์ฟเวอร์ ${sameSlots} (${items.length} กอง จำนวน ${items.map((s) => s.qty).join(",")}) · เหรียญไม่กินช่อง ${noCoinSlot} ป้ายเงิน "${r.wallet}" เซิร์ฟเวอร์ ${coins} · "${r.capacity}" · ไอคอน V93 ${jellyArt} · พลังต่อสู้ V109 ${combatOk ? "ครบ" : JSON.stringify(combat)} · แถวที่เห็น ${rows.size} · ตัวละคร ${JSON.stringify({ name: ch.name, cls: ch.cls, hp: ch.hp, lv: ch.lv, pct: ch.lvPct })} ช่องอุปกรณ์ว่าง ${ch.equip.filter((e) => e.empty).length}/7 · V97 ${JSON.stringify(v97)} ช่องเหรียญ ${JSON.stringify(r.walletBox)} · ปุ่มเปิดกระเป๋าในเมนู ${JSON.stringify(menuCover)} · ซ่อน ${hiddenShown.length ? "หลุด " + hiddenShown.join(",") : "ครบ"} · แถวแรก ${JSON.stringify(first)} ปุ่มปิด ${closedByButton} · แถว ${last.row} ${JSON.stringify(last)} Esc ปิดกล่อง ${escPopup} · ท้ายกล่อง "${p1.popup.sell}" · ล็อก: โหมด ${lockMode} เซิร์ฟเวอร์ล็อก ${!!locked} ไม่เปิดกล่อง ${noPopupInLockMode} ออกโหมด ${lockModeOff} กล่อง ${lockedPopup} ปลดจากกล่อง ${!!unlocked} ${unlockedPopup} · หมวด ${JSON.stringify(cats)} ค้นหา ${searchNone}/${searchJelly} เรียงจำนวน ${sorted.slice(0, 3).join(",")}… · ล้อ+คลิกขวา กระเป๋า ${pokedBag.ok} (คลิกขวาเปิดกล่อง ${rightOpens}) ตัวละคร ${pokedChar.ok} ลาก ${dragOk} · Esc ปิด ${closed} · เปิดจากเมนูอีกครั้ง ${reopened} ปุ่ม X ปิดแค่กระเป๋า ${toggledClosed} · ส่งออก ${diff.join(", ") || "ไม่มี"}`,
     );
   } catch (err) {
     await page.shot("01b-fail");
@@ -2507,7 +2504,7 @@ async function stepEquip(page) {
       const from = stackOf(bag, type);
       await page.click(center(from.box).x, center(from.box).y);
       const pop = await v88Wait(page, `กล่องรายละเอียด ${type}`, (r) => r.popup.open && r.popup.equip.shown, 3_000);
-      const info = { text: pop.popup.equip.text, disabled: pop.popup.equip.disabled, note: pop.popup.equip.note, from: pop.popup.equip.from };
+      const info = { text: pop.popup.equip.text, disabled: pop.popup.equip.disabled, note: pop.popup.equip.note };
       const b = center(pop.popup.equip.box);
       await page.click(b.x, b.y);
       bag = await v88Wait(page, `${slotId} มีของ`, (r) => r.character.equip.find((e) => e.id === slotId)?.itemTypeId === type && !stackOf(r, type), 5_000);

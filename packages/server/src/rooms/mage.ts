@@ -28,6 +28,8 @@ export function mageTrial(options: unknown): boolean {
 export interface MageFlight {
   spawn: number;
   shot?: Point & { lastAt: number; traveled: number };
+  /** (G3.14) จุดยืนของผู้ยิงตอนปล่อยลูก: ปลายหนึ่งของแนวพื้นที่ใช้ดูว่ามีตัวขวางไหม */
+  from?: Point;
 }
 
 export function canCast(p: PlayerState, m: MonsterBrain | undefined, sight: CollisionWorld, now: number): m is MonsterBrain {

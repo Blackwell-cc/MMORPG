@@ -1,4 +1,5 @@
 import type { ForgeResult, ForgeMessage } from "@upclass/shared/data/forge.ts";
+import type { MapsSeenEvent } from "@upclass/shared";
 import type { WarpMessage, WarpResult } from "@upclass/shared/data/warp.ts";
 // ช่องทางคุยกับเซิร์ฟเวอร์ที่ฉากใช้ มีสองตัว: ColyseusLink (ของจริง) และ FakeLink (โหมดจำลอง ?fake=1)
 // ฉากอ่านสถานะผ่าน state เท่านั้น และอ่านใหม่ทุกเฟรมด้วยรหัส ไม่เก็บอ้างอิงวัตถุในสถานะไว้ข้ามเฟรม
@@ -111,6 +112,8 @@ export interface LinkEvents {
   buyCartResult: (e: BuyCartResult) => void;
   forgeResult: (e: ForgeResult) => void;
   warpResult: (e: WarpResult) => void;
+  /** (G9.107) แมพที่เคยไป */
+  mapsSeen: (e: MapsSeenEvent) => void;
   /** (G3.7 แชมป์) ผลการเลือกตอนล้ม หรือเซิร์ฟเวอร์ส่งกลับเมืองเอง (S2C.reviveResult) */
   reviveResult: (e: import("@upclass/shared").ReviveResult) => void;
   brewPotionResult: (e: BrewPotionResult) => void;

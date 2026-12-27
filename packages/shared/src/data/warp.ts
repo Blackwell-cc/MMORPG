@@ -2,7 +2,7 @@
 /** ค่าวาร์ปต่อครั้ง (เหรียญ) · ค่าทดลอง */
 export const WARP_COST = 100;
 
-export type WarpFailure = "bad-request" | "bad-map" | "same-map" | "coins" | "busy" | "dead" | "unavailable";
+export type WarpFailure = "bad-request" | "bad-map" | "same-map" | "coins" | "busy" | "dead" | "unavailable" | "not-visited";
 
 export interface WarpMessage {
   requestId: string;

@@ -1,0 +1,1650 @@
+{
+  "status": "proposed-equipment-awaiting-owner",
+  "source": "Crystal Cavern V3 approved identity and material design",
+  "map": "crystal-cavern-01",
+  "level": 10,
+  "population": 126,
+  "set": {
+    "id": "crystal-explorer",
+    "name": "นักสำรวจผลึก",
+    "grouping": "head, body, legs, hands (main and off hand count as one group)",
+    "tiers": [
+      {
+        "count": 2,
+        "bonus": {
+          "hp": 8
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "damage": 35,
+          "break": 50
+        }
+      }
+    ]
+  },
+  "quality": {
+    "common": 0.6,
+    "uncommon": 0.25,
+    "rare": 0.15,
+    "options": [
+      0,
+      1,
+      2
+    ],
+    "existingOptionPoolAndCaps": true
+  },
+  "items": [
+    {
+      "id": "cv-explorer-helm",
+      "name": "หมวกเกราะนักสำรวจผลึก",
+      "role": "warrior",
+      "kind": "head",
+      "slot": "head",
+      "stats": {
+        "vit": 2
+      },
+      "bonus": {
+        "def": 2
+      },
+      "sell": 45,
+      "level": 10,
+      "maxStack": 1,
+      "set": "crystal-explorer",
+      "grades": {
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
+      },
+      "mapAverageProbability": 0.0012,
+      "visual": {
+        "sheet": "class-gear.png",
+        "row": 0,
+        "column": 0
+      },
+      "sources": [
+        {
+          "monsterId": "cave-geode-crab",
+          "name": "ปูกระดองจีโอด",
+          "index": 3,
+          "probability": 0.0035999999999999995
+        },
+        {
+          "monsterId": "cave-lantern-mimic",
+          "name": "ภูตโคมเหมือง",
+          "index": 4,
+          "probability": 0.0035999999999999995
+        }
+      ],
+      "icon": {
+        "file": "icons/cv-explorer-helm.png",
+        "width": 256,
+        "height": 256,
+        "alpha": true,
+        "sha256": "a760cf483e2e8c19dcfce624541319c8d1429c49543edcf7d3257657c591ea76"
+      },
+      "allowedRoles": [
+        "warrior"
+      ]
+    },
+    {
+      "id": "cv-crystal-longsword",
+      "name": "ดาบยาวคมผลึก",
+      "role": "warrior",
+      "kind": "main",
+      "hand": "sword",
+      "slot": "right-hand",
+      "stats": {
+        "str": 2,
+        "dex": 1
+      },
+      "bonus": {
+        "atk": 8
+      },
+      "sell": 75,
+      "level": 10,
+      "maxStack": 1,
+      "set": "crystal-explorer",
+      "grades": {
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
+      },
+      "mapAverageProbability": 0.0015,
+      "visual": {
+        "sheet": "class-gear.png",
+        "row": 0,
+        "column": 1
+      },
+      "sources": [
+        {
+          "monsterId": "cave-geode-crab",
+          "name": "ปูกระดองจีโอด",
+          "index": 3,
+          "probability": 0.0045
+        },
+        {
+          "monsterId": "cave-lantern-mimic",
+          "name": "ภูตโคมเหมือง",
+          "index": 4,
+          "probability": 0.0045
+        }
+      ],
+      "icon": {
+        "file": "icons/cv-crystal-longsword.png",
+        "width": 256,
+        "height": 256,
+        "alpha": true,
+        "sha256": "3fddcb414054a652d89e1c0c123d231992072a4a124320c683d8d715d76984e3"
+      },
+      "allowedRoles": [
+        "novice",
+        "warrior"
+      ]
+    },
+    {
+      "id": "cv-geode-shield",
+      "name": "โล่ผลึกจีโอด",
+      "role": "warrior",
+      "kind": "off",
+      "hand": "shield",
+      "slot": "left-hand",
+      "stats": {
+        "vit": 2
+      },
+      "bonus": {
+        "def": 6
+      },
+      "sell": 60,
+      "level": 10,
+      "maxStack": 1,
+      "set": "crystal-explorer",
+      "grades": {
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
+      },
+      "mapAverageProbability": 0.0017,
+      "visual": {
+        "sheet": "class-gear.png",
+        "row": 0,
+        "column": 2
+      },
+      "sources": [
+        {
+          "monsterId": "cave-geode-crab",
+          "name": "ปูกระดองจีโอด",
+          "index": 3,
+          "probability": 0.0051
+        },
+        {
+          "monsterId": "cave-lantern-mimic",
+          "name": "ภูตโคมเหมือง",
+          "index": 4,
+          "probability": 0.0051
+        }
+      ],
+      "icon": {
+        "file": "icons/cv-geode-shield.png",
+        "width": 256,
+        "height": 256,
+        "alpha": true,
+        "sha256": "fcca813455bc3d3bd747863b9c30d5fd7769018fc632aa38447616246fea7384"
+      },
+      "allowedRoles": [
+        "novice",
+        "warrior"
+      ]
+    },
+    {
+      "id": "cv-prism-witch-hat",
+      "name": "หมวกเวทปริซึม",
+      "role": "mage",
+      "kind": "head",
+      "slot": "head",
+      "stats": {
+        "int": 2
+      },
+      "bonus": {
+        "mp": 8
+      },
+      "sell": 45,
+      "level": 10,
+      "maxStack": 1,
+      "set": "crystal-explorer",
+      "grades": {
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
+      },
+      "mapAverageProbability": 0.0012,
+      "visual": {
+        "sheet": "class-gear.png",
+        "row": 1,
+        "column": 0
+      },
+      "sources": [
+        {
+          "monsterId": "cave-prism-bloom",
+          "name": "ดอกปริซึมกลิ้ง",
+          "index": 2,
+          "probability": 0.003217021276595744
+        },
+        {
+          "monsterId": "cave-amber-seed",
+          "name": "เมล็ดอำพันตื่น",
+          "index": 6,
+          "probability": 0.003217021276595744
+        }
+      ],
+      "icon": {
+        "file": "icons/cv-prism-witch-hat.png",
+        "width": 256,
+        "height": 256,
+        "alpha": true,
+        "sha256": "2b1cab28e0ee78c9f620b5a2bf43444faaaa7453db0317c38b888733728a9247"
+      },
+      "allowedRoles": [
+        "mage"
+      ]
+    },
+    {
+      "id": "cv-prism-staff",
+      "name": "คทาแกนปริซึม",
+      "role": "mage",
+      "kind": "main",
+      "hand": "staff",
+      "slot": "right-hand",
+      "stats": {
+        "int": 2,
+        "dex": 1
+      },
+      "bonus": {
+        "matk": 7
+      },
+      "sell": 75,
+      "level": 10,
+      "maxStack": 1,
+      "set": "crystal-explorer",
+      "grades": {
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
+      },
+      "mapAverageProbability": 0.0015,
+      "visual": {
+        "sheet": "class-gear.png",
+        "row": 1,
+        "column": 1
+      },
+      "sources": [
+        {
+          "monsterId": "cave-prism-bloom",
+          "name": "ดอกปริซึมกลิ้ง",
+          "index": 2,
+          "probability": 0.004021276595744681
+        },
+        {
+          "monsterId": "cave-amber-seed",
+          "name": "เมล็ดอำพันตื่น",
+          "index": 6,
+          "probability": 0.004021276595744681
+        }
+      ],
+      "icon": {
+        "file": "icons/cv-prism-staff.png",
+        "width": 256,
+        "height": 256,
+        "alpha": true,
+        "sha256": "6647621deecc013a321065ca9a343c9937ded0ce8dcede18d53a9015531cc9ca"
+      },
+      "allowedRoles": [
+        "mage"
+      ]
+    },
+    {
+      "id": "cv-crystal-tome",
+      "name": "ตำราประกายผลึก",
+      "role": "mage",
+      "kind": "off",
+      "hand": "spellbook",
+      "slot": "left-hand",
+      "stats": {
+        "int": 1,
+        "vit": 1
+      },
+      "bonus": {
+        "mp": 15
+      },
+      "sell": 60,
+      "level": 10,
+      "maxStack": 1,
+      "set": "crystal-explorer",
+      "grades": {
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
+      },
+      "mapAverageProbability": 0.0017,
+      "visual": {
+        "sheet": "class-gear.png",
+        "row": 1,
+        "column": 2
+      },
+      "sources": [
+        {
+          "monsterId": "cave-prism-bloom",
+          "name": "ดอกปริซึมกลิ้ง",
+          "index": 2,
+          "probability": 0.004557446808510638
+        },
+        {
+          "monsterId": "cave-amber-seed",
+          "name": "เมล็ดอำพันตื่น",
+          "index": 6,
+          "probability": 0.004557446808510638
+        }
+      ],
+      "icon": {
+        "file": "icons/cv-crystal-tome.png",
+        "width": 256,
+        "height": 256,
+        "alpha": true,
+        "sha256": "dedefa6e405330cd5a8616a58eb2ebfc441afed05f28d250d489715c6b178ad8"
+      },
+      "allowedRoles": [
+        "mage"
+      ]
+    },
+    {
+      "id": "cv-cave-ranger-hood",
+      "name": "ฮู้ดพรานถ้ำผลึก",
+      "role": "archer",
+      "kind": "head",
+      "slot": "head",
+      "stats": {
+        "agi": 1,
+        "dex": 1
+      },
+      "bonus": {
+        "hp": 6
+      },
+      "sell": 45,
+      "level": 10,
+      "maxStack": 1,
+      "set": "crystal-explorer",
+      "grades": {
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
+      },
+      "mapAverageProbability": 0.0012,
+      "visual": {
+        "sheet": "class-gear.png",
+        "row": 2,
+        "column": 0
+      },
+      "sources": [
+        {
+          "monsterId": "cave-moss-scarab",
+          "name": "ด้วงมอสแร่",
+          "index": 1,
+          "probability": 0.004086486486486486
+        },
+        {
+          "monsterId": "cave-quartz-mole",
+          "name": "ตุ่นหน้าผลึก",
+          "index": 5,
+          "probability": 0.004086486486486486
+        }
+      ],
+      "icon": {
+        "file": "icons/cv-cave-ranger-hood.png",
+        "width": 256,
+        "height": 256,
+        "alpha": true,
+        "sha256": "c9d11b11ae26159dd7ea915ac8acd0daa02db98bc4f662a1e715f6ec32f32f65"
+      },
+      "allowedRoles": [
+        "archer"
+      ]
+    },
+    {
+      "id": "cv-crystal-bow",
+      "name": "คันธนูสายผลึก",
+      "role": "archer",
+      "kind": "main",
+      "hand": "bow",
+      "slot": "right-hand",
+      "stats": {
+        "dex": 2,
+        "agi": 1
+      },
+      "bonus": {
+        "atk": 8
+      },
+      "sell": 75,
+      "level": 10,
+      "maxStack": 1,
+      "set": "crystal-explorer",
+      "grades": {
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
+      },
+      "mapAverageProbability": 0.0015,
+      "visual": {
+        "sheet": "class-gear.png",
+        "row": 2,
+        "column": 1
+      },
+      "sources": [
+        {
+          "monsterId": "cave-moss-scarab",
+          "name": "ด้วงมอสแร่",
+          "index": 1,
+          "probability": 0.0051081081081081085
+        },
+        {
+          "monsterId": "cave-quartz-mole",
+          "name": "ตุ่นหน้าผลึก",
+          "index": 5,
+          "probability": 0.0051081081081081085
+        }
+      ],
+      "icon": {
+        "file": "icons/cv-crystal-bow.png",
+        "width": 256,
+        "height": 256,
+        "alpha": true,
+        "sha256": "6db3a707ad0d13f7b63afae5cf48cedd44c149eb4b3d5599d8591fd5b96793fb"
+      },
+      "allowedRoles": [
+        "archer"
+      ]
+    },
+    {
+      "id": "cv-orewing-quiver",
+      "name": "ซองลูกธนูปีกแร่",
+      "role": "archer",
+      "kind": "off",
+      "hand": "quiver",
+      "slot": "left-hand",
+      "stats": {
+        "agi": 1,
+        "dex": 1
+      },
+      "bonus": {
+        "hp": 8
+      },
+      "sell": 60,
+      "level": 10,
+      "maxStack": 1,
+      "set": "crystal-explorer",
+      "grades": {
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
+      },
+      "mapAverageProbability": 0.0017,
+      "visual": {
+        "sheet": "class-gear.png",
+        "row": 2,
+        "column": 2
+      },
+      "sources": [
+        {
+          "monsterId": "cave-moss-scarab",
+          "name": "ด้วงมอสแร่",
+          "index": 1,
+          "probability": 0.00578918918918919
+        },
+        {
+          "monsterId": "cave-quartz-mole",
+          "name": "ตุ่นหน้าผลึก",
+          "index": 5,
+          "probability": 0.00578918918918919
+        }
+      ],
+      "icon": {
+        "file": "icons/cv-orewing-quiver.png",
+        "width": 256,
+        "height": 256,
+        "alpha": true,
+        "sha256": "90e5e9e520c67afd1d87284ceb8ce3b540431b498ceea68fb53df91e0fe0af82"
+      },
+      "allowedRoles": [
+        "archer"
+      ]
+    },
+    {
+      "id": "cv-explorer-jacket",
+      "name": "เสื้อนักสำรวจผลึก",
+      "role": "all",
+      "kind": "body",
+      "slot": "body",
+      "stats": {
+        "vit": 2
+      },
+      "bonus": {
+        "def": 3,
+        "hp": 5
+      },
+      "sell": 65,
+      "level": 10,
+      "maxStack": 1,
+      "set": "crystal-explorer",
+      "grades": {
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
+      },
+      "mapAverageProbability": 0.0025,
+      "visual": {
+        "sheet": "shared-armor.png",
+        "row": 0,
+        "column": 0
+      },
+      "sources": [
+        {
+          "monsterId": "cave-moss-scarab",
+          "name": "ด้วงมอสแร่",
+          "index": 1,
+          "probability": 0.0025
+        },
+        {
+          "monsterId": "cave-prism-bloom",
+          "name": "ดอกปริซึมกลิ้ง",
+          "index": 2,
+          "probability": 0.0025
+        },
+        {
+          "monsterId": "cave-geode-crab",
+          "name": "ปูกระดองจีโอด",
+          "index": 3,
+          "probability": 0.0025
+        },
+        {
+          "monsterId": "cave-lantern-mimic",
+          "name": "ภูตโคมเหมือง",
+          "index": 4,
+          "probability": 0.0025
+        },
+        {
+          "monsterId": "cave-quartz-mole",
+          "name": "ตุ่นหน้าผลึก",
+          "index": 5,
+          "probability": 0.0025
+        },
+        {
+          "monsterId": "cave-amber-seed",
+          "name": "เมล็ดอำพันตื่น",
+          "index": 6,
+          "probability": 0.0025
+        }
+      ],
+      "icon": {
+        "file": "icons/cv-explorer-jacket.png",
+        "width": 256,
+        "height": 256,
+        "alpha": true,
+        "sha256": "f02702d7b7f71e819d5288dfe0bc230aaabdb70a71c4dce38883042bd0cd1688"
+      },
+      "allowedRoles": [
+        "novice",
+        "warrior",
+        "mage",
+        "archer"
+      ]
+    },
+    {
+      "id": "cv-explorer-trousers",
+      "name": "กางเกงนักสำรวจผลึก",
+      "role": "all",
+      "kind": "legs",
+      "slot": "legs",
+      "stats": {
+        "agi": 1,
+        "vit": 1
+      },
+      "bonus": {
+        "def": 2
+      },
+      "sell": 55,
+      "level": 10,
+      "maxStack": 1,
+      "set": "crystal-explorer",
+      "grades": {
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
+      },
+      "mapAverageProbability": 0.0025,
+      "visual": {
+        "sheet": "shared-armor.png",
+        "row": 0,
+        "column": 1
+      },
+      "sources": [
+        {
+          "monsterId": "cave-moss-scarab",
+          "name": "ด้วงมอสแร่",
+          "index": 1,
+          "probability": 0.0025
+        },
+        {
+          "monsterId": "cave-prism-bloom",
+          "name": "ดอกปริซึมกลิ้ง",
+          "index": 2,
+          "probability": 0.0025
+        },
+        {
+          "monsterId": "cave-geode-crab",
+          "name": "ปูกระดองจีโอด",
+          "index": 3,
+          "probability": 0.0025
+        },
+        {
+          "monsterId": "cave-lantern-mimic",
+          "name": "ภูตโคมเหมือง",
+          "index": 4,
+          "probability": 0.0025
+        },
+        {
+          "monsterId": "cave-quartz-mole",
+          "name": "ตุ่นหน้าผลึก",
+          "index": 5,
+          "probability": 0.0025
+        },
+        {
+          "monsterId": "cave-amber-seed",
+          "name": "เมล็ดอำพันตื่น",
+          "index": 6,
+          "probability": 0.0025
+        }
+      ],
+      "icon": {
+        "file": "icons/cv-explorer-trousers.png",
+        "width": 256,
+        "height": 256,
+        "alpha": true,
+        "sha256": "ad1b317f7d3283594bd38a4d1f96514aaa3d78d4a0c450ec1cd63797499504f6"
+      },
+      "allowedRoles": [
+        "novice",
+        "warrior",
+        "mage",
+        "archer"
+      ]
+    }
+  ],
+  "creatures": [
+    {
+      "id": "cave-moss-scarab",
+      "name": "ด้วงมอสแร่",
+      "level": 8,
+      "count": 15,
+      "original": [
+        {
+          "itemTypeId": "cv-moss-scarab-material",
+          "oldItemTypeId": "meadow.acorn-husk",
+          "name": "เกล็ดมอสแร่",
+          "pool": "material",
+          "probability": 0.428402658742523,
+          "sell": 5
+        },
+        {
+          "itemTypeId": "herb.bluebell",
+          "oldItemTypeId": "herb.bluebell",
+          "name": "ดอกระฆังฟ้า",
+          "pool": "herb",
+          "probability": 0.25846314252942565,
+          "sell": 2
+        },
+        {
+          "itemTypeId": "cv-moss-scarab-trade",
+          "oldItemTypeId": "meadow.resin",
+          "name": "ยางมอสเกาะหิน",
+          "pool": "trade",
+          "probability": 0.14253482124784503,
+          "sell": 4
+        },
+        {
+          "itemTypeId": "cv-moss-scarab-collectible",
+          "oldItemTypeId": "meadow.jade-wing",
+          "name": "หนวดมอสหยก",
+          "pool": "collectible",
+          "probability": 0.0293886229377,
+          "sell": 11
+        },
+        {
+          "itemTypeId": "cv-moss-scarab-treasure",
+          "oldItemTypeId": "meadow.gold-acorn",
+          "name": "แกนมอสผลึก",
+          "pool": "treasure",
+          "probability": 0.0029985000000000007,
+          "sell": 55
+        },
+        {
+          "itemTypeId": "offhand.tracker-shield",
+          "oldItemTypeId": "offhand.tracker-shield",
+          "name": "โล่พรานป่า",
+          "pool": "equipment",
+          "probability": 0.0009581745192307693,
+          "sell": 62
+        },
+        {
+          "itemTypeId": "weapon.tracker-sword",
+          "oldItemTypeId": "weapon.tracker-sword",
+          "name": "ดาบยาวพรานป่า",
+          "pool": "equipment",
+          "probability": 0.0018537153494168925,
+          "sell": 75
+        },
+        {
+          "itemTypeId": "weapon.acorn-bow",
+          "oldItemTypeId": "weapon.acorn-bow",
+          "name": "ธนูปีกด้วงลูกโอ๊ก",
+          "pool": "equipment",
+          "probability": 0.0018537153494168927,
+          "sell": 50
+        },
+        {
+          "itemTypeId": "weapon.leaf-staff",
+          "oldItemTypeId": "weapon.leaf-staff",
+          "name": "คทาหยดใบอ่อน",
+          "pool": "equipment",
+          "probability": 0.001853715349416893,
+          "sell": 30
+        },
+        {
+          "itemTypeId": "offhand.traveler-shield",
+          "oldItemTypeId": "offhand.traveler-shield",
+          "name": "โล่นักเดินทาง",
+          "pool": "equipment",
+          "probability": 0.0015330792307692307,
+          "sell": 25
+        },
+        {
+          "itemTypeId": "offhand.puffcap-book",
+          "oldItemTypeId": "offhand.puffcap-book",
+          "name": "ตำราสปอร์ปุ๊กปิ๊ก",
+          "pool": "equipment",
+          "probability": 0.0024912537500000006,
+          "sell": 25
+        },
+        {
+          "itemTypeId": "offhand.oakwing-quiver",
+          "oldItemTypeId": "offhand.oakwing-quiver",
+          "name": "ซองลูกธนูปีกโอ๊ก",
+          "pool": "equipment",
+          "probability": 0.0024912537500000006,
+          "sell": 25
+        },
+        {
+          "itemTypeId": "ring.amber",
+          "oldItemTypeId": "ring.amber",
+          "name": "แหวนอำพัน",
+          "pool": "mapRare",
+          "probability": 0.0005,
+          "sell": 150
+        }
+      ],
+      "newGear": [
+        {
+          "itemTypeId": "cv-cave-ranger-hood",
+          "name": "ฮู้ดพรานถ้ำผลึก",
+          "pool": "equipment",
+          "probability": 0.004086486486486486,
+          "sell": 45
+        },
+        {
+          "itemTypeId": "cv-crystal-bow",
+          "name": "คันธนูสายผลึก",
+          "pool": "equipment",
+          "probability": 0.0051081081081081085,
+          "sell": 75
+        },
+        {
+          "itemTypeId": "cv-orewing-quiver",
+          "name": "ซองลูกธนูปีกแร่",
+          "pool": "equipment",
+          "probability": 0.00578918918918919,
+          "sell": 60
+        },
+        {
+          "itemTypeId": "cv-explorer-jacket",
+          "name": "เสื้อนักสำรวจผลึก",
+          "pool": "equipment",
+          "probability": 0.0025,
+          "sell": 65
+        },
+        {
+          "itemTypeId": "cv-explorer-trousers",
+          "name": "กางเกงนักสำรวจผลึก",
+          "pool": "equipment",
+          "probability": 0.0025,
+          "sell": 55
+        }
+      ],
+      "added": 0.019983783783783782,
+      "noDrop": 0.10469356346047183,
+      "expectedCoinsBefore": 4.301893583698703,
+      "expectedCoinsAfter": 5.516244935050055,
+      "total": 1
+    },
+    {
+      "id": "cave-prism-bloom",
+      "name": "ดอกปริซึมกลิ้ง",
+      "level": 9,
+      "count": 13,
+      "original": [
+        {
+          "itemTypeId": "cv-prism-bloom-material",
+          "oldItemTypeId": "meadow.acorn-husk",
+          "name": "กลีบผลึกปริซึม",
+          "pool": "material",
+          "probability": 0.428402658742523,
+          "sell": 5
+        },
+        {
+          "itemTypeId": "herb.bluebell",
+          "oldItemTypeId": "herb.bluebell",
+          "name": "ดอกระฆังฟ้า",
+          "pool": "herb",
+          "probability": 0.25846314252942565,
+          "sell": 2
+        },
+        {
+          "itemTypeId": "cv-prism-bloom-trade",
+          "oldItemTypeId": "meadow.resin",
+          "name": "ผงปริซึม",
+          "pool": "trade",
+          "probability": 0.14253482124784503,
+          "sell": 4
+        },
+        {
+          "itemTypeId": "cv-prism-bloom-collectible",
+          "oldItemTypeId": "meadow.jade-wing",
+          "name": "เกสรปริซึมใส",
+          "pool": "collectible",
+          "probability": 0.0293886229377,
+          "sell": 11
+        },
+        {
+          "itemTypeId": "cv-prism-bloom-treasure",
+          "oldItemTypeId": "meadow.gold-acorn",
+          "name": "ปริซึมครามสมบูรณ์",
+          "pool": "treasure",
+          "probability": 0.0029985000000000007,
+          "sell": 55
+        },
+        {
+          "itemTypeId": "offhand.tracker-shield",
+          "oldItemTypeId": "offhand.tracker-shield",
+          "name": "โล่พรานป่า",
+          "pool": "equipment",
+          "probability": 0.0009581745192307693,
+          "sell": 62
+        },
+        {
+          "itemTypeId": "weapon.tracker-sword",
+          "oldItemTypeId": "weapon.tracker-sword",
+          "name": "ดาบยาวพรานป่า",
+          "pool": "equipment",
+          "probability": 0.0018537153494168925,
+          "sell": 75
+        },
+        {
+          "itemTypeId": "weapon.acorn-bow",
+          "oldItemTypeId": "weapon.acorn-bow",
+          "name": "ธนูปีกด้วงลูกโอ๊ก",
+          "pool": "equipment",
+          "probability": 0.0018537153494168927,
+          "sell": 50
+        },
+        {
+          "itemTypeId": "weapon.leaf-staff",
+          "oldItemTypeId": "weapon.leaf-staff",
+          "name": "คทาหยดใบอ่อน",
+          "pool": "equipment",
+          "probability": 0.001853715349416893,
+          "sell": 30
+        },
+        {
+          "itemTypeId": "offhand.traveler-shield",
+          "oldItemTypeId": "offhand.traveler-shield",
+          "name": "โล่นักเดินทาง",
+          "pool": "equipment",
+          "probability": 0.0015330792307692307,
+          "sell": 25
+        },
+        {
+          "itemTypeId": "offhand.puffcap-book",
+          "oldItemTypeId": "offhand.puffcap-book",
+          "name": "ตำราสปอร์ปุ๊กปิ๊ก",
+          "pool": "equipment",
+          "probability": 0.0024912537500000006,
+          "sell": 25
+        },
+        {
+          "itemTypeId": "offhand.oakwing-quiver",
+          "oldItemTypeId": "offhand.oakwing-quiver",
+          "name": "ซองลูกธนูปีกโอ๊ก",
+          "pool": "equipment",
+          "probability": 0.0024912537500000006,
+          "sell": 25
+        },
+        {
+          "itemTypeId": "ring.amber",
+          "oldItemTypeId": "ring.amber",
+          "name": "แหวนอำพัน",
+          "pool": "mapRare",
+          "probability": 0.0005,
+          "sell": 150
+        }
+      ],
+      "newGear": [
+        {
+          "itemTypeId": "cv-prism-witch-hat",
+          "name": "หมวกเวทปริซึม",
+          "pool": "equipment",
+          "probability": 0.003217021276595744,
+          "sell": 45
+        },
+        {
+          "itemTypeId": "cv-prism-staff",
+          "name": "คทาแกนปริซึม",
+          "pool": "equipment",
+          "probability": 0.004021276595744681,
+          "sell": 75
+        },
+        {
+          "itemTypeId": "cv-crystal-tome",
+          "name": "ตำราประกายผลึก",
+          "pool": "equipment",
+          "probability": 0.004557446808510638,
+          "sell": 60
+        },
+        {
+          "itemTypeId": "cv-explorer-jacket",
+          "name": "เสื้อนักสำรวจผลึก",
+          "pool": "equipment",
+          "probability": 0.0025,
+          "sell": 65
+        },
+        {
+          "itemTypeId": "cv-explorer-trousers",
+          "name": "กางเกงนักสำรวจผลึก",
+          "pool": "equipment",
+          "probability": 0.0025,
+          "sell": 55
+        }
+      ],
+      "added": 0.016795744680851064,
+      "noDrop": 0.10788160256340454,
+      "expectedCoinsBefore": 4.301893583698703,
+      "expectedCoinsAfter": 5.3217020943370015,
+      "total": 1
+    },
+    {
+      "id": "cave-geode-crab",
+      "name": "ปูกระดองจีโอด",
+      "level": 8,
+      "count": 28,
+      "original": [
+        {
+          "itemTypeId": "cv-geode-crab-material",
+          "oldItemTypeId": "meadow.shell-shard",
+          "name": "เศษกระดองจีโอด",
+          "pool": "material",
+          "probability": 0.4336026434393921,
+          "sell": 5
+        },
+        {
+          "itemTypeId": "herb.hibiscus",
+          "oldItemTypeId": "herb.hibiscus",
+          "name": "กลีบชบาแดง",
+          "pool": "herb",
+          "probability": 0.24451276885680004,
+          "sell": 2
+        },
+        {
+          "itemTypeId": "cv-geode-crab-trade",
+          "oldItemTypeId": "meadow.wave-pebble",
+          "name": "กรวดแร่ริมน้ำ",
+          "pool": "trade",
+          "probability": 0.14383104050400003,
+          "sell": 3
+        },
+        {
+          "itemTypeId": "cv-geode-crab-collectible",
+          "oldItemTypeId": "meadow.rainbow-shell",
+          "name": "ก้ามจีโอด",
+          "pool": "collectible",
+          "probability": 0.029655884640000005,
+          "sell": 10
+        },
+        {
+          "itemTypeId": "cv-geode-crab-treasure",
+          "oldItemTypeId": "meadow.stream-pearl",
+          "name": "แก้วน้ำในจีโอด",
+          "pool": "treasure",
+          "probability": 0.0029985000000000003,
+          "sell": 45
+        },
+        {
+          "itemTypeId": "offhand.traveler-shield",
+          "oldItemTypeId": "offhand.traveler-shield",
+          "name": "โล่นักเดินทาง",
+          "pool": "equipment",
+          "probability": 0.0024529267692307696,
+          "sell": 25
+        },
+        {
+          "itemTypeId": "weapon.tracker-sword",
+          "oldItemTypeId": "weapon.tracker-sword",
+          "name": "ดาบยาวพรานป่า",
+          "pool": "equipment",
+          "probability": 0.001692659213145671,
+          "sell": 75
+        },
+        {
+          "itemTypeId": "weapon.acorn-bow",
+          "oldItemTypeId": "weapon.acorn-bow",
+          "name": "ธนูปีกด้วงลูกโอ๊ก",
+          "pool": "equipment",
+          "probability": 0.001692659213145671,
+          "sell": 50
+        },
+        {
+          "itemTypeId": "weapon.leaf-staff",
+          "oldItemTypeId": "weapon.leaf-staff",
+          "name": "คทาหยดใบอ่อน",
+          "pool": "equipment",
+          "probability": 0.0016926592131456708,
+          "sell": 30
+        },
+        {
+          "itemTypeId": "offhand.tracker-shield",
+          "oldItemTypeId": "offhand.tracker-shield",
+          "name": "โล่พรานป่า",
+          "pool": "equipment",
+          "probability": 0.0015330792307692309,
+          "sell": 62
+        },
+        {
+          "itemTypeId": "offhand.puffcap-book",
+          "oldItemTypeId": "offhand.puffcap-book",
+          "name": "ตำราสปอร์ปุ๊กปิ๊ก",
+          "pool": "equipment",
+          "probability": 0.003986006000000001,
+          "sell": 25
+        },
+        {
+          "itemTypeId": "offhand.oakwing-quiver",
+          "oldItemTypeId": "offhand.oakwing-quiver",
+          "name": "ซองลูกธนูปีกโอ๊ก",
+          "pool": "equipment",
+          "probability": 0.003986006000000001,
+          "sell": 25
+        },
+        {
+          "itemTypeId": "ring.amber",
+          "oldItemTypeId": "ring.amber",
+          "name": "แหวนอำพัน",
+          "pool": "mapRare",
+          "probability": 0.0005,
+          "sell": 150
+        }
+      ],
+      "newGear": [
+        {
+          "itemTypeId": "cv-explorer-helm",
+          "name": "หมวกเกราะนักสำรวจผลึก",
+          "pool": "equipment",
+          "probability": 0.0035999999999999995,
+          "sell": 45
+        },
+        {
+          "itemTypeId": "cv-crystal-longsword",
+          "name": "ดาบยาวคมผลึก",
+          "pool": "equipment",
+          "probability": 0.0045,
+          "sell": 75
+        },
+        {
+          "itemTypeId": "cv-geode-shield",
+          "name": "โล่ผลึกจีโอด",
+          "pool": "equipment",
+          "probability": 0.0051,
+          "sell": 60
+        },
+        {
+          "itemTypeId": "cv-explorer-jacket",
+          "name": "เสื้อนักสำรวจผลึก",
+          "pool": "equipment",
+          "probability": 0.0025,
+          "sell": 65
+        },
+        {
+          "itemTypeId": "cv-explorer-trousers",
+          "name": "กางเกงนักสำรวจผลึก",
+          "pool": "equipment",
+          "probability": 0.0025,
+          "sell": 55
+        }
+      ],
+      "added": 0.018199999999999997,
+      "noDrop": 0.10966316692037092,
+      "expectedCoinsBefore": 4.213059782398602,
+      "expectedCoinsAfter": 5.318559782398602,
+      "total": 1
+    },
+    {
+      "id": "cave-lantern-mimic",
+      "name": "ภูตโคมเหมือง",
+      "level": 9,
+      "count": 14,
+      "original": [
+        {
+          "itemTypeId": "cv-lantern-mimic-material",
+          "oldItemTypeId": "meadow.old-cloth",
+          "name": "แผ่นทองเหลืองโคม",
+          "pool": "material",
+          "probability": 0.4185637935699199,
+          "sell": 6
+        },
+        {
+          "itemTypeId": "herb.bluebell",
+          "oldItemTypeId": "herb.bluebell",
+          "name": "ดอกระฆังฟ้า",
+          "pool": "herb",
+          "probability": 0.29430266735384997,
+          "sell": 2
+        },
+        {
+          "itemTypeId": "cv-lantern-mimic-trade",
+          "oldItemTypeId": "meadow.copper-button",
+          "name": "โคมทองแดงเก่า",
+          "pool": "trade",
+          "probability": 0.14426601340874995,
+          "sell": 5
+        },
+        {
+          "itemTypeId": "cv-lantern-mimic-collectible",
+          "oldItemTypeId": "meadow.camp-pin",
+          "name": "ไส้โคมเรืองแสง",
+          "pool": "collectible",
+          "probability": 0.029745569775,
+          "sell": 13
+        },
+        {
+          "itemTypeId": "cv-lantern-mimic-treasure",
+          "oldItemTypeId": "meadow.silver-badge",
+          "name": "แกนแสงโคมเงิน",
+          "pool": "treasure",
+          "probability": 0.0029985,
+          "sell": 65
+        },
+        {
+          "itemTypeId": "weapon.tracker-sword",
+          "oldItemTypeId": "weapon.tracker-sword",
+          "name": "ดาบยาวพรานป่า",
+          "pool": "equipment",
+          "probability": 0.00225624202337909,
+          "sell": 75
+        },
+        {
+          "itemTypeId": "weapon.acorn-bow",
+          "oldItemTypeId": "weapon.acorn-bow",
+          "name": "ธนูปีกด้วงลูกโอ๊ก",
+          "pool": "equipment",
+          "probability": 0.00225624202337909,
+          "sell": 50
+        },
+        {
+          "itemTypeId": "weapon.leaf-staff",
+          "oldItemTypeId": "weapon.leaf-staff",
+          "name": "คทาหยดใบอ่อน",
+          "pool": "equipment",
+          "probability": 0.00225624202337909,
+          "sell": 30
+        },
+        {
+          "itemTypeId": "hat.oak-guard",
+          "oldItemTypeId": "hat.oak-guard",
+          "name": "หมวกเกราะอัศวินโอ๊ก",
+          "pool": "equipment",
+          "probability": 0.003,
+          "sell": 40
+        },
+        {
+          "itemTypeId": "hat.spore-sage",
+          "oldItemTypeId": "hat.spore-sage",
+          "name": "หมวกเวทสปอร์คราม",
+          "pool": "equipment",
+          "probability": 0.003,
+          "sell": 40
+        },
+        {
+          "itemTypeId": "hat.ranger-leaf",
+          "oldItemTypeId": "hat.ranger-leaf",
+          "name": "หมวกพรานปีกใบ",
+          "pool": "equipment",
+          "probability": 0.003,
+          "sell": 40
+        },
+        {
+          "itemTypeId": "ring.amber",
+          "oldItemTypeId": "ring.amber",
+          "name": "แหวนอำพัน",
+          "pool": "mapRare",
+          "probability": 0.0005,
+          "sell": 150
+        }
+      ],
+      "newGear": [
+        {
+          "itemTypeId": "cv-explorer-helm",
+          "name": "หมวกเกราะนักสำรวจผลึก",
+          "pool": "equipment",
+          "probability": 0.0035999999999999995,
+          "sell": 45
+        },
+        {
+          "itemTypeId": "cv-crystal-longsword",
+          "name": "ดาบยาวคมผลึก",
+          "pool": "equipment",
+          "probability": 0.0045,
+          "sell": 75
+        },
+        {
+          "itemTypeId": "cv-geode-shield",
+          "name": "โล่ผลึกจีโอด",
+          "pool": "equipment",
+          "probability": 0.0051,
+          "sell": 60
+        },
+        {
+          "itemTypeId": "cv-explorer-jacket",
+          "name": "เสื้อนักสำรวจผลึก",
+          "pool": "equipment",
+          "probability": 0.0025,
+          "sell": 65
+        },
+        {
+          "itemTypeId": "cv-explorer-trousers",
+          "name": "กางเกงนักสำรวจผลึก",
+          "pool": "equipment",
+          "probability": 0.0025,
+          "sell": 55
+        }
+      ],
+      "added": 0.018199999999999997,
+      "noDrop": 0.07565472982234323,
+      "expectedCoinsBefore": 5.187630583869729,
+      "expectedCoinsAfter": 6.293130583869729,
+      "total": 1
+    },
+    {
+      "id": "cave-quartz-mole",
+      "name": "ตุ่นหน้าผลึก",
+      "level": 10,
+      "count": 22,
+      "original": [
+        {
+          "itemTypeId": "cv-quartz-mole-material",
+          "oldItemTypeId": "meadow.old-cloth",
+          "name": "ขนตุ่นแร่",
+          "pool": "material",
+          "probability": 0.4185637935699199,
+          "sell": 6
+        },
+        {
+          "itemTypeId": "herb.bluebell",
+          "oldItemTypeId": "herb.bluebell",
+          "name": "ดอกระฆังฟ้า",
+          "pool": "herb",
+          "probability": 0.29430266735384997,
+          "sell": 2
+        },
+        {
+          "itemTypeId": "cv-quartz-mole-trade",
+          "oldItemTypeId": "meadow.copper-button",
+          "name": "เศษเล็บศิลา",
+          "pool": "trade",
+          "probability": 0.14426601340874995,
+          "sell": 5
+        },
+        {
+          "itemTypeId": "cv-quartz-mole-collectible",
+          "oldItemTypeId": "meadow.camp-pin",
+          "name": "เขี้ยวตุ่นผลึก",
+          "pool": "collectible",
+          "probability": 0.029745569775,
+          "sell": 13
+        },
+        {
+          "itemTypeId": "cv-quartz-mole-treasure",
+          "oldItemTypeId": "meadow.silver-badge",
+          "name": "แผ่นควอตซ์หน้าผาก",
+          "pool": "treasure",
+          "probability": 0.0029985,
+          "sell": 65
+        },
+        {
+          "itemTypeId": "weapon.tracker-sword",
+          "oldItemTypeId": "weapon.tracker-sword",
+          "name": "ดาบยาวพรานป่า",
+          "pool": "equipment",
+          "probability": 0.00225624202337909,
+          "sell": 75
+        },
+        {
+          "itemTypeId": "weapon.acorn-bow",
+          "oldItemTypeId": "weapon.acorn-bow",
+          "name": "ธนูปีกด้วงลูกโอ๊ก",
+          "pool": "equipment",
+          "probability": 0.00225624202337909,
+          "sell": 50
+        },
+        {
+          "itemTypeId": "weapon.leaf-staff",
+          "oldItemTypeId": "weapon.leaf-staff",
+          "name": "คทาหยดใบอ่อน",
+          "pool": "equipment",
+          "probability": 0.00225624202337909,
+          "sell": 30
+        },
+        {
+          "itemTypeId": "hat.oak-guard",
+          "oldItemTypeId": "hat.oak-guard",
+          "name": "หมวกเกราะอัศวินโอ๊ก",
+          "pool": "equipment",
+          "probability": 0.003,
+          "sell": 40
+        },
+        {
+          "itemTypeId": "hat.spore-sage",
+          "oldItemTypeId": "hat.spore-sage",
+          "name": "หมวกเวทสปอร์คราม",
+          "pool": "equipment",
+          "probability": 0.003,
+          "sell": 40
+        },
+        {
+          "itemTypeId": "hat.ranger-leaf",
+          "oldItemTypeId": "hat.ranger-leaf",
+          "name": "หมวกพรานปีกใบ",
+          "pool": "equipment",
+          "probability": 0.003,
+          "sell": 40
+        },
+        {
+          "itemTypeId": "ring.amber",
+          "oldItemTypeId": "ring.amber",
+          "name": "แหวนอำพัน",
+          "pool": "mapRare",
+          "probability": 0.0005,
+          "sell": 150
+        }
+      ],
+      "newGear": [
+        {
+          "itemTypeId": "cv-cave-ranger-hood",
+          "name": "ฮู้ดพรานถ้ำผลึก",
+          "pool": "equipment",
+          "probability": 0.004086486486486486,
+          "sell": 45
+        },
+        {
+          "itemTypeId": "cv-crystal-bow",
+          "name": "คันธนูสายผลึก",
+          "pool": "equipment",
+          "probability": 0.0051081081081081085,
+          "sell": 75
+        },
+        {
+          "itemTypeId": "cv-orewing-quiver",
+          "name": "ซองลูกธนูปีกแร่",
+          "pool": "equipment",
+          "probability": 0.00578918918918919,
+          "sell": 60
+        },
+        {
+          "itemTypeId": "cv-explorer-jacket",
+          "name": "เสื้อนักสำรวจผลึก",
+          "pool": "equipment",
+          "probability": 0.0025,
+          "sell": 65
+        },
+        {
+          "itemTypeId": "cv-explorer-trousers",
+          "name": "กางเกงนักสำรวจผลึก",
+          "pool": "equipment",
+          "probability": 0.0025,
+          "sell": 55
+        }
+      ],
+      "added": 0.019983783783783782,
+      "noDrop": 0.07387094603855944,
+      "expectedCoinsBefore": 5.187630583869729,
+      "expectedCoinsAfter": 6.40198193522108,
+      "total": 1
+    },
+    {
+      "id": "cave-amber-seed",
+      "name": "เมล็ดอำพันตื่น",
+      "level": 10,
+      "count": 34,
+      "original": [
+        {
+          "itemTypeId": "cv-amber-seed-material",
+          "oldItemTypeId": "hw-thorn-chestnut-material",
+          "name": "กาบเมล็ดอำพัน",
+          "pool": "material",
+          "probability": 0.4156745770751,
+          "sell": 7
+        },
+        {
+          "itemTypeId": "hw-starbloom",
+          "oldItemTypeId": "hw-starbloom",
+          "name": "ดอกดาวชาด",
+          "pool": "herb",
+          "probability": 0.24403595523000002,
+          "sell": 2
+        },
+        {
+          "itemTypeId": "cv-amber-seed-trade",
+          "oldItemTypeId": "hw-thorn-chestnut-trade",
+          "name": "เยื่อแกนอำพัน",
+          "pool": "trade",
+          "probability": 0.1435505619,
+          "sell": 4
+        },
+        {
+          "itemTypeId": "cv-amber-seed-collectible",
+          "oldItemTypeId": "hw-thorn-chestnut-collectible",
+          "name": "เมล็ดผลึกแฝด",
+          "pool": "collectible",
+          "probability": 0.029598054000000002,
+          "sell": 12
+        },
+        {
+          "itemTypeId": "cv-amber-seed-treasure",
+          "oldItemTypeId": "hw-thorn-chestnut-treasure",
+          "name": "แก่นผลึกอำพัน",
+          "pool": "treasure",
+          "probability": 0.0029982000000000003,
+          "sell": 60
+        },
+        {
+          "itemTypeId": "hw-burr-knees",
+          "oldItemTypeId": "hw-burr-knees",
+          "name": "กางเกงสนับหนาม",
+          "pool": "equipment",
+          "probability": 0.0098,
+          "sell": 120
+        },
+        {
+          "itemTypeId": "hw-moss-crown",
+          "oldItemTypeId": "hw-moss-crown",
+          "name": "มงกุฎตอไม้ตื่น",
+          "pool": "mapRare",
+          "probability": 0.0005,
+          "sell": 250
+        },
+        {
+          "itemTypeId": "hw-gate-lantern",
+          "oldItemTypeId": "hw-gate-lantern",
+          "name": "คทาโคมปากโพรง",
+          "pool": "mapRare",
+          "probability": 0.0001,
+          "sell": 450
+        }
+      ],
+      "newGear": [
+        {
+          "itemTypeId": "cv-prism-witch-hat",
+          "name": "หมวกเวทปริซึม",
+          "pool": "equipment",
+          "probability": 0.003217021276595744,
+          "sell": 45
+        },
+        {
+          "itemTypeId": "cv-prism-staff",
+          "name": "คทาแกนปริซึม",
+          "pool": "equipment",
+          "probability": 0.004021276595744681,
+          "sell": 75
+        },
+        {
+          "itemTypeId": "cv-crystal-tome",
+          "name": "ตำราประกายผลึก",
+          "pool": "equipment",
+          "probability": 0.004557446808510638,
+          "sell": 60
+        },
+        {
+          "itemTypeId": "cv-explorer-jacket",
+          "name": "เสื้อนักสำรวจผลึก",
+          "pool": "equipment",
+          "probability": 0.0025,
+          "sell": 65
+        },
+        {
+          "itemTypeId": "cv-explorer-trousers",
+          "name": "กางเกงนักสำรวจผลึก",
+          "pool": "equipment",
+          "probability": 0.0025,
+          "sell": 55
+        }
+      ],
+      "added": 0.016795744680851064,
+      "noDrop": 0.13694690711404892,
+      "expectedCoinsBefore": 5.8530648455857,
+      "expectedCoinsAfter": 6.872873356223998,
+      "total": 1
+    }
+  ],
+  "gearTotals": {
+    "warrior": {
+      "pieces": 5,
+      "stats": {
+        "vit": 7,
+        "str": 2,
+        "dex": 1,
+        "agi": 1
+      },
+      "baseAttributeTotal": 11,
+      "bonus": {
+        "def": 13,
+        "atk": 8,
+        "hp": 5
+      }
+    },
+    "mage": {
+      "pieces": 5,
+      "stats": {
+        "int": 5,
+        "dex": 1,
+        "vit": 4,
+        "agi": 1
+      },
+      "baseAttributeTotal": 11,
+      "bonus": {
+        "mp": 23,
+        "matk": 7,
+        "def": 5,
+        "hp": 5
+      }
+    },
+    "archer": {
+      "pieces": 5,
+      "stats": {
+        "agi": 4,
+        "dex": 4,
+        "vit": 3
+      },
+      "baseAttributeTotal": 11,
+      "bonus": {
+        "hp": 19,
+        "atk": 8,
+        "def": 5
+      }
+    }
+  },
+  "balance": {
+    "mapAverageNewGear": 0.018199999999999997,
+    "mapAverageNoDropBefore": 0.12442186374000394,
+    "mapAverageNoDropAfter": 0.10622186374000395,
+    "coinPerKillBefore": 4.953790476348798,
+    "coinPerKillAfter": 6.059290476348799,
+    "mapAverageMain": 0.0015,
+    "mapAverageOff": 0.0017,
+    "mapAverageHead": 0.0012,
+    "mainAtLeastOneIn192": 0.25040050087157617
+  },
+  "rollContract": "Choose one item or none. New equipment probabilities consume only the existing no-drop share. Maintain original effective probabilities for all 71 existing rows including rare items. Suggested explicit exclusive table for this map; do not rely on first item prefix to choose drop mode. Implement after owner approves art and stats; test original final probabilities and new quality rates.",
+  "art": {
+    "tool": "Image Gen built-in",
+    "classGear": {
+      "file": "class-gear.png",
+      "width": 1254,
+      "height": 1254,
+      "alpha": true,
+      "sha256": "84d3fff45cf4eaf2070de942852e752ee037465b283d27ee7135cd2006286f03"
+    },
+    "sharedArmor": {
+      "file": "shared-armor.png",
+      "width": 1774,
+      "height": 887,
+      "alpha": true,
+      "sha256": "0b96754ade8665c8ca28bc26c0fdeb37c29010ed0474557f688a7d1f82f8f9bb"
+    },
+    "fitting": {
+      "file": "fitting.png",
+      "width": 1536,
+      "height": 1024,
+      "alpha": false,
+      "sha256": "6ef187b8c625165780562d846e3ab5c34a9a17d340adcf149567c9c040764386"
+    },
+    "prompt": "prompts.txt",
+    "review": "review.png",
+    "approval": "proposed"
+  },
+  "integration": {
+    "status": "held-for-owner-review-of-equipment",
+    "approved": "V3 monsters, scales and material item visuals per owner approval",
+    "remaining": [
+      "equipment icon and fitting concept approval",
+      "create individual wearable artwork with approved rig anchors and neck/waist layering",
+      "register cv- monster/material/equipment IDs and explicit cave drop selection mode; quality/gear set integration",
+      "lead review and integrated beta verification, then roll out all at once"
+    ],
+    "noDropRule": "new added gear consumes only prior no-drop outcomes; original 71 winner probabilities exact",
+    "roleRules": "Headgear restricted to role. Sword and shield use existing Novice permissions when the wearer meets Lv10. Shared body and legs for playable classes. No separate footwear."
+  }
+}

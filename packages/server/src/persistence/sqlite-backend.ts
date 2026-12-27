@@ -1444,6 +1444,7 @@ class SqliteSaveBackend implements SaveBackend {
         const now = Date.now();
         const saved = this.#q.setLastMap.run(mapId, now, playerId);
         if (Number(saved.changes) !== 1) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+        this.#q.seeMap.run(playerId, mapId, now); // (G9.107)
         if (spot) this.#q.putSpot.run(spot.x, spot.y, now, playerId, mapId);
         else this.#q.dropSpot.run(playerId);
       }),
@@ -1470,6 +1471,11 @@ class SqliteSaveBackend implements SaveBackend {
     this.#assertOpen();
     const row = this.#q.spotOf.get(playerId);
     return row ? { mapId: str(row, "map_id"), x: Number(row["x"]), y: Number(row["y"]) } : null;
+  }
+
+  async visitedMaps(playerId: string): Promise<string[]> {
+    this.#assertOpen();
+    return this.#q.mapsOf.all(playerId).map((r) => str(r, "map_id"));
   }
 
   async getLastMap(playerId: string): Promise<string | null> {
@@ -1773,6 +1779,8 @@ interface Statements {
   insertPickup: StatementSync;
   setLastMap: StatementSync;
   lastMapOf: Query;
+  seeMap: StatementSync;
+  mapsOf: Query;
   putSpot: StatementSync;
   dropSpot: StatementSync;
   spotOf: Query;
@@ -1885,6 +1893,8 @@ function prepareStatements(db: DatabaseSync): Statements {
     ),
     setLastMap: db.prepare("UPDATE players SET last_map_id = ?, updated_at = ? WHERE player_id = ?"),
     lastMapOf: q("SELECT last_map_id FROM players WHERE player_id = ?"),
+    seeMap: db.prepare("INSERT OR IGNORE INTO player_maps (player_id, map_id, first_at) VALUES (?, ?, ?)"),
+    mapsOf: q("SELECT map_id FROM player_maps WHERE player_id = ? ORDER BY first_at, map_id"),
     // (G1.30) เขียนเฉพาะเมื่อแมพล่าสุดของคนนี้คือแมพของจุดนั้น
     putSpot: db.prepare(
       "INSERT INTO player_spots (player_id, map_id, x, y, saved_at) SELECT player_id, last_map_id, ?, ?, ? FROM players WHERE player_id = ? AND last_map_id = ?" +

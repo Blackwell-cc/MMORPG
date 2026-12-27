@@ -110,7 +110,7 @@ async function ranged(room: FieldRoom, key: string, role: "archer" | "mage"): Pr
   return p;
 }
 
-for (const role of ["archer", "mage"] as const) {
+for (const role of ["mage"] as const) {
   test(`G3.9 ${role}: ตีปกติกระจายรอบจุดโดน ${GROUP_HITS.ranged.radius} px ตัวข้าง 50% · นอกวงไม่โดน`, async () => {
     const main = { x: 1300, y: 800 };
     const { room } = await makeRoom(colyseus, {
@@ -130,6 +130,69 @@ for (const role of ["archer", "mage"] as const) {
     assert.equal(slime(room, 3).state.hp, 1000, "ห่างจุดโดน 150 ไม่โดน");
   });
 }
+
+// (G3.14 เจ้าของสั่ง 27 ธ.ค.) ลูกธนูโดนตัวหน้าสุดตัวเดียว · ยิงที่ว่างก็โดนมอนที่ลูกบินผ่าน
+const shoot = (room: FieldRoom, p: TestPlayer, aim: Point, targetId?: string) =>
+  sendAndWait(room, p, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: aim.x, aimY: aim.y, ...(targetId ? { targetId } : {}) });
+const pathRoom = async (slimes: Point[]) => {
+  const { room } = await makeRoom(colyseus, { slimes, spawn: SPAWN, sight: emptyCollisionWorld(FIRST_MAP.width, FIRST_MAP.height) });
+  slimes.forEach((_, i) => { slime(room, i + 1).state.hp = 1000; });
+  return room;
+};
+/** ปล่อยให้ลูกบินจนจบ (ระยะยิงสุดของทั้งสองอาชีพ < 1.5 วินาที) */
+const fly = (room: FieldRoom) => { for (let t = 0; t < 1500; t += 50) room.advance(50); };
+const hurt = (room: FieldRoom, n: number) => Array.from({ length: n }, (_, i) => i + 1).filter((i) => slime(room, i).state.hp < 1000);
+
+test("G3.14 ธนูตีปกติ: โดนตัวเดียว ตัวที่ยืนชิดเป้าไม่โดนด้วย", async () => {
+  const room = await pathRoom([{ x: 1300, y: 800 }, { x: 1340, y: 830 }, { x: 1300, y: 760 }]);
+  const p = await ranged(room, "key-arrow-one", "archer");
+  await shoot(room, p, { x: 1300, y: 800 }, "slime-1");
+  fly(room);
+  await until(() => monsterHits(p).length > 0, "โดนเป้า");
+  assert.deepEqual(hurt(room, 3), [1]);
+  assert.equal(monsterHits(p).length, 1);
+});
+
+test("G3.14 ธนูตีปกติล็อกตัวหลัง: ตัวที่ยืนขวางแนวข้างหน้ารับแทน · ตัวที่ยืนเยื้องไม่รับ", async () => {
+  const blocked = await pathRoom([{ x: 1350, y: 800 }, { x: 1200, y: 802 }]);
+  const a = await ranged(blocked, "key-arrow-block", "archer");
+  await shoot(blocked, a, { x: 1350, y: 800 }, "slime-1");
+  fly(blocked);
+  await until(() => monsterHits(a).length > 0, "โดนตัวขวาง");
+  assert.deepEqual(hurt(blocked, 2), [2]);
+  const clear = await pathRoom([{ x: 1350, y: 800 }, { x: 1200, y: 850 }]);
+  const b = await ranged(clear, "key-arrow-clear", "archer");
+  await shoot(clear, b, { x: 1350, y: 800 }, "slime-1");
+  fly(clear);
+  await until(() => monsterHits(b).length > 0, "โดนเป้าที่ล็อก");
+  assert.deepEqual(hurt(clear, 2), [1]);
+});
+
+for (const role of ["archer", "mage"] as const) test(`G3.14 ${role} ยิงที่ว่าง (ไม่ส่งเป้า): โดนตัวแรกที่ลูกบินผ่าน${role === "mage" ? " และแตกโดนตัวข้าง" : " ตัวเดียว"} · ตัวหลังแนวไม่โดน`, async () => {
+  // แนวยิงไปทางขวา: ตัว 1 อยู่ไกล ตัว 2 อยู่หน้าสุด ตัว 3 ชิดตัว 2 นอกแนว ตัว 4 อยู่ข้างหลังผู้ยิง
+  const room = await pathRoom([{ x: 1420, y: 800 }, { x: 1200, y: 800 }, { x: 1200, y: 862 }, { x: 850, y: 800 }]);
+  const p = await ranged(room, `key-air-${role}`, role);
+  await shoot(room, p, { x: 1700, y: 800 });
+  fly(room);
+  await until(() => monsterHits(p).length > 0, "โดนตัวหน้า");
+  assert.deepEqual(hurt(room, 4), role === "mage" ? [2, 3] : [2]);
+  assert.equal(monsterHits(p)[0]!.targetId, "slime-2");
+});
+
+test("G3.14 ยิงที่ว่างไม่มีมอนในแนว: ไม่โดนใคร · มีของบังระหว่างทาง: ไม่ทะลุ", async () => {
+  const room = await pathRoom([{ x: 1300, y: 930 }]);
+  const p = await ranged(room, "key-air-miss", "archer");
+  await shoot(room, p, { x: 1700, y: 800 });
+  fly(room);
+  assert.deepEqual(hurt(room, 1), []);
+  const sight = { ...emptyCollisionWorld(FIRST_MAP.width, FIRST_MAP.height), circles: [{ x: 1130, y: 800, r: 60 }] };
+  const { room: walled } = await makeRoom(colyseus, { slimes: [{ x: 1250, y: 800 }], spawn: SPAWN, sight });
+  slime(walled, 1).state.hp = 1000;
+  const q = await ranged(walled, "key-air-wall", "archer");
+  await shoot(walled, q, { x: 1700, y: 800 });
+  fly(walled);
+  assert.deepEqual(hurt(walled, 1), []);
+});
 
 // (G3.10) ชุด BREAK เดิม (monster-break.test.ts) ใช้ shieldSplitPct 100 · ที่นี่ใช้ค่าเริ่ม
 const breakRoom = () => makeRoom(colyseus, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1050, y: 800 }, monsterBreak: true });

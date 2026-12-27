@@ -53,6 +53,8 @@ function img(src: string, className: string, parent?: HTMLElement): HTMLImageEle
 export class WorldMap {
   private readonly root: HTMLDivElement;
   private atlas?: Atlas;
+  /** (G9.107) แมพที่เคยไป · undefined = เซิร์ฟเวอร์ยังไม่บอก */
+  private visited: readonly string[] | undefined;
   private level = 0;
   private readonly frame: HTMLDivElement;
   private readonly title: HTMLHeadingElement;
@@ -143,6 +145,7 @@ export class WorldMap {
           this.frame.hidden = false;
           continent.focus();
         }, () => this.close(), path => this.onTravel?.(path) ?? false, mapId => this.onWarp?.(mapId));
+        this.atlas.setVisited(this.visited);
         this.atlas.open(this.view.mapId, this.level);
         this.frame.hidden = true;
       } catch {
@@ -241,6 +244,12 @@ export class WorldMap {
   toggle(view: WorldMapView): void {
     if (this.isOpen) this.close();
     else this.open(view);
+  }
+
+  /** (G9.107) แมพที่เคยไป (S2C.mapsSeen) */
+  setVisited(maps: readonly string[]): void {
+    this.visited = maps;
+    this.atlas?.setVisited(maps);
   }
 
   /** ตำแหน่งตัวเราและผู้เล่นอื่น เรียกได้ทุกเฟรม ไม่เปิดอยู่ก็ไม่ทำอะไร */
