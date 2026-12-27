@@ -51,13 +51,13 @@ test("G7.115 ทุกของที่ผู้เล่นได้ตอน�
 test("G7.115 ของดรอปที่เคยไม่มีคำอธิบาย: บรรทัดเดียวจากตารางดรอป (กลุ่มของ แมพ ใช้ปรุงที่พริมไหม) ไม่แต่งเรื่อง", () => {
   assert.equal(dropPoolOf(ITEM.hibiscus), "herb");
   assert.equal(itemLore(ITEM.hibiscus), "สมุนไพรจากทุ่งใบอ่อน และอีก 1 แมพ · ใช้ปรุงยาที่พริม");
-  assert.equal(itemLore(ITEM.bluebell), "สมุนไพรจากทุ่งใบอ่อน และอีก 1 แมพ · ใช้ปรุงยาที่พริม");
+  assert.equal(itemLore(ITEM.bluebell), "สมุนไพรจากทุ่งใบอ่อน และอีก 2 แมพ · ใช้ปรุงยาที่พริม");
   assert.equal(itemLore(ITEM.purpleMushroom), "วัตถุดิบหลักจากทุ่งใบอ่อน · ใช้ปรุงยาที่พริม");
   assert.equal(itemLore(ITEM.youngLeaf), "วัตถุดิบหลักจากทุ่งใบอ่อน");
   assert.equal(itemLore(ITEM.clearSeed), "ของขายทั่วไปจากทุ่งใบอ่อน");
   assert.equal(itemLore(ITEM.dew), "ของขายราคาดีจากทุ่งใบอ่อน");
   assert.equal(itemLore(ITEM.jellyPearl), "ของสะสมจากทุ่งใบอ่อน");
-  assert.equal(itemLore(ITEM.amberRing), "ของหายากจากทุ่งใบอ่อน และอีก 1 แมพ");
+  assert.equal(itemLore(ITEM.amberRing), "ของหายากจากทุ่งใบอ่อน และอีก 2 แมพ");
   // ของที่มีคำอธิบายอยู่แล้วไม่เปลี่ยน
   assert.equal(itemLore(ITEM.slimeJelly), TH.v88.describe[ITEM.slimeJelly]);
   assert.equal(itemLore(ITEM.starterSword), TH.v88.describe[ITEM.starterSword]);
@@ -142,3 +142,4 @@ test("G7.115 พื้นหลังหน้าตัวละคร (glade 70
   // แถบโหลดจอแรกไม่รอภาพนี้ (ไม่ใส่ในตัวโหลด Phaser)
   assert.doesNotMatch(src("art/hud/assets.ts"), /glade|v97/);
 });
+

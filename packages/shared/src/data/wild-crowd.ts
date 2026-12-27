@@ -1,3 +1,4 @@
+import { pollenTypeFor } from "./pollen-monsters.generated.ts";
 // (G6.79 แชมป์ ทีม H 24 ธ.ค. 2026) เจ้าของสั่ง 23 ธ.ค.: มอนครบทุกแมพที่เหลือ เยอะพอฟาร์มหลายสิบคน · หัวหน้าเลือกยืมมอนที่มีอยู่แล้ว
 // (เจ้าของยังไม่ตอบข้อเสนอ ใช้เป็นค่าตั้งต้น อยู่บนสาขาจนกว่าเจ้าของรับ) · แมพที่ยังไม่มีมอนเลย (ห้อง EmptyHuntingField)
 // ยืมเฉพาะชนิดที่มีภาพ ค่าสู้ และของดรอปในเกมแล้ว: แถว hollow.<ชนิด>.<เลเวล> ของ Codex หรือแถวเลเวลทุ่งใบอ่อน (meadow-levels.ts)
@@ -1973,7 +1974,7 @@ export function wildCrowdPlans(mapId: string): { id: string; def: MonsterTypeDef
   if (!map) return [];
   // (G6.100) แมพที่จัดฝูงแล้ว: ต่อด้วยตัวเดี่ยวและคู่ของ field-loose-data.ts (รหัส <typeId>-l1 … · looseDef)
   const loose = map.packed ? looseSitesOf(mapId) : [];
-  const localDef = (site: CrowdSite) => (mapId === "crystal-cavern-01" ? crystalTypeFor(site.key, site.level) : undefined) ?? wildSiteDef(site, FARM_CROWD_RESPAWN_MS);
+  const localDef = (site: CrowdSite) => (mapId === "crystal-cavern-01" ? crystalTypeFor(site.key, site.level) : mapId === "pollen-bells-01" ? pollenTypeFor(site.key, site.level) : undefined) ?? wildSiteDef(site, FARM_CROWD_RESPAWN_MS);
   return [
     ...map.sites.map((site) => {
       const base = localDef(site);

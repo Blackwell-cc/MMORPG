@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { POLLEN_TYPES } from "../../src/data/pollen-monsters.generated.ts";
 import { CRYSTAL_TYPES } from "../../src/data/crystal-monsters.generated.ts";
 import { AMBER_SPECIES } from "../../src/data/amber.generated.ts";
 import { MILL_SPECIES } from "../../src/data/windmill.generated.ts";
@@ -81,10 +81,7 @@ test("ช่างตีเหล็ก: NPC ร้านในเมือง �
   const live = new Set(Object.values(MEADOW_DROPS).flatMap(rows => rows.map(r => r.itemTypeId)));
   const proposed = Object.values(PROPOSED_GEAR_DROPS).flatMap(rows => rows.map(r => r.itemTypeId));
   for (const id of proposed) assert.equal(live.has(id), false, `${id} ยังเป็นข้อเสนอ ไม่อยู่ในตารางจริง`);
-  // G7.128 has fittings only. The proposed Pollen Bells sources are still outside live loot.
-  const pollen=JSON.parse(readFileSync(new URL("../../../../coord/pollen-bells-review/catalog.json",import.meta.url),"utf8")).gear.map((g:{id:string})=>g.id);
-  const drops = new Set([...live, ...proposed,...[...FOREST_SPECIES,...STAIRS_SPECIES,...TOWER_SPECIES,...CAMP_SPECIES,...MILL_SPECIES,...AMBER_SPECIES,...CRYSTAL_TYPES].flatMap(s=>s.drops.map(d=>d.itemTypeId))]);
-  for (const id of pollen){assert.ok(!drops.has(id),id);drops.add(id);}
+  const drops = new Set([...live, ...proposed,...[...FOREST_SPECIES,...STAIRS_SPECIES,...TOWER_SPECIES,...CAMP_SPECIES,...MILL_SPECIES,...AMBER_SPECIES,...CRYSTAL_TYPES,...POLLEN_TYPES].flatMap(s=>s.drops.map(d=>d.itemTypeId))]);
   for (const id of EQUIPMENT_ITEM_IDS) {
     const training = TRAINING.some(t => t.id === id);
     const starter=id===ITEM.noviceShirt||id===ITEM.novicePants||id===ITEM.starterSword||id===ITEM.starterShield;
