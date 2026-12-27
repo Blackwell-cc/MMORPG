@@ -21,7 +21,8 @@ import type { StorageView } from "../scenes/storage-control.ts";
 import type { BagLine } from "../view/renderer.ts";
 import type { ItemCardLine } from "../logic/item-card.ts";
 import { itemIcon } from "./item-icon.ts";
-import { hoverItem, itemTip } from "./item-hover.ts";
+import { hoverItem, isUpgrade, itemTip } from "./item-hover.ts";
+import { upgradeMark } from "./upgrade-mark.ts";
 import { keepInside } from "./shop-d2.ts";
 import { el, img } from "./town-panels.ts";
 
@@ -403,7 +404,8 @@ export class StorageWindow {
   }
 
   private paint(slot: HTMLElement, item: { quality?: BagLine["quality"]; key: string; itemTypeId: string; qty: number; name: string; level?: number; locked?: boolean } | undefined): void {
-    const key = item ? `${item.key}|${item.quality?.instanceId}|${item.level ?? 0}|${item.itemTypeId}|${item.qty}|${item.locked ? 1 : 0}` : "";
+    const better = isUpgrade(item && { itemTypeId: item.itemTypeId, name: item.name, quality: item.quality, forgeLevel: item.level }); // (G7.129) ▲ มุมช่อง
+    const key = item ? `${item.key}|${item.quality?.instanceId}|${item.level ?? 0}|${item.itemTypeId}|${item.qty}|${item.locked ? 1 : 0}|${better ? 1 : 0}` : "";
     if (slot.dataset.key === key) return;
     slot.dataset.key = key;
     slot.replaceChildren();
@@ -420,7 +422,8 @@ export class StorageWindow {
     if (item.level) el("strong", "", slot).textContent = "+" + item.level;
     else if (item.qty > 1) el("strong", "", slot).textContent = formatCount(item.qty);
     if (item.locked) img(d2Art("badge-locked"), "sta-badge", slot);
-    const label = `${item.name} ${formatCount(item.qty)}`;
+    if (better) upgradeMark(slot);
+    const label = `${item.name} ${formatCount(item.qty)}${better ? ` ${TH.compare.mark}` : ""}`;
     slot.setAttribute("aria-label", label);
     // (G7.113) ชื่อ ระดับ ออปชัน อยู่ในกล่องที่ขึ้นตอนชี้แล้ว ไม่ให้ป้ายของเบราว์เซอร์ขึ้นซ้อน
     slot.removeAttribute("title");

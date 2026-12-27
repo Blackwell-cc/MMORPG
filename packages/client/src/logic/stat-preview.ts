@@ -5,6 +5,7 @@
 // และเมื่อค่าปัจจุบันที่คิดในเครื่องตรงกับที่เซิร์ฟเวอร์ส่งมา ไม่ตรง = ไม่แสดง (กันตัวเลขคลาดจากของจริง)
 
 import { progressionCombat, warriorCombatStats, type CombatStatsView, type GearStats } from "@upclass/shared/rules/derived-stats.ts";
+import { gearCombat, type GearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import type { StatBlock, StatId } from "@upclass/shared";
 import { COMBAT_ROW_LABELS, type CombatRowId } from "./combat-stats-view.ts";
@@ -100,6 +101,14 @@ function calc(src: PreviewSource, stats: StatBlock): CombatStatsView {
   if (src.combat.progression) return progressionCombat({ ...src, stats }, src.combat.progression);
 
   return warriorCombatStats({ level: src.level, jobId: src.jobId, stats, skillRanks: src.skillRanks, gear: src.gear }, true);
+}
+
+/**
+ * (G7.129) ค่าพลังเมื่อของที่สวมเปลี่ยนเป็นชุดที่รวมได้ gear · stats = สเตตัสที่แสดง (รวมสเตตัสจากของชุดใหม่แล้ว)
+ * สูตรเดียวกับการดูผลก่อนกด + จึงไม่มีสูตรที่สองให้คลาดกัน
+ */
+export function combatWithGear(src: Omit<PreviewSource, "gear">, stats: StatBlock, gear: GearTotals): CombatStatsView {
+  return calc({ ...src, gear: gearCombat(gear) }, stats);
 }
 
 /** ค่าปัจจุบันที่คิดในเครื่องตรงกับเซิร์ฟเวอร์ (atk def matk mdef maxHp) */

@@ -3,9 +3,14 @@
 // - ItemTip: กล่องลอยสำหรับร้าน คลัง และแถบลัด · ข้อมูลชุดเดียวกับกล่องในกระเป๋า (logic/item-card.ts)
 //   หน้าตาแบบกล่องชี้ของในร้านบรอน (bron-tip) ที่มีในเกมแล้ว ไม่มีภาพใหม่ · pointer-events:none จึงไม่บังคลิก
 //   วางข้างของ (ขวาก่อน ไม่พอ = ซ้าย) ไม่ทับของใต้เมาส์
+// - (G7.129) ชี้อุปกรณ์ที่อาชีพเราใส่ได้ = สองกล่องเทียบกับชิ้นที่ใส่อยู่ (logic/gear-compare.ts · ui/item-compare-view.ts)
+//   จอเล็ก: กล่องซ้ายเหลือชื่อกับแถวค่าก่อน แล้วค่อยย่อ · เล็กจนอ่านไม่ออก = กล่องเดียวแบบเดิม
+import { GearComparer, type CompareLine, type GearCompare } from "../logic/gear-compare.ts";
 import { HoverGate, tipScale } from "../logic/hover-gate.ts";
-import { itemCardData, type ItemCardContext, type ItemCardLine } from "../logic/item-card.ts";
+import { itemCardData, type ItemCardContext, type ItemCardData } from "../logic/item-card.ts";
+import { placeTip } from "../logic/tip-place.ts";
 import { itemCardBody } from "./item-card-view.ts";
+import { itemCompareBody } from "./item-compare-view.ts";
 import { itemIcon } from "./item-icon.ts";
 
 export function bindHover(node: HTMLElement, show: () => void, hide: () => void, delayMs?: number | (() => number)): HoverGate {
@@ -26,6 +31,18 @@ let context: () => ItemCardContext = () => ({ equipped: [] });
 export function setItemCardContext(fn: () => ItemCardContext): void {
   context = fn;
 }
+
+/** (G7.129) ตัวเทียบของชุดที่ใส่อยู่ · หน้าต่างตัวละครตั้งให้ (bag-v88 รู้ของที่สวม เลเวล อาชีพ และสเตตัส) */
+let comparer: () => GearComparer = () => new GearComparer({ equipped: [] });
+export function setGearComparer(fn: () => GearComparer): void {
+  comparer = fn;
+}
+/** ของชิ้นนี้ใส่ได้ตอนนี้และดีกว่าที่ใส่อยู่ไหม (เครื่องหมาย ▲ ในรายการของ · จำผลไว้ต่อชิ้น) */
+export function isUpgrade(line: CompareLine | undefined): boolean {
+  return comparer().upgrade(line);
+}
+/** จอเล็กจนไม่มีที่พอที่ขนาดปกติ: ย่อกล่องเทียบได้ถึงเท่านี้ */
+const COMPARE_MIN_SCALE = 0.75;
 
 const STYLE_ID = "upclass-item-tip-style";
 const GAP = 10;
@@ -66,9 +83,10 @@ export class ItemTip {
 
   /**
    * แสดงข้อมูลของ line ข้าง anchor · hint = บรรทัดวิธีใช้ท้ายกล่อง (ช่องลัด)
+   * อุปกรณ์ที่ใส่ได้ = สองกล่องเทียบกับชิ้นที่ใส่อยู่ (G7.129)
    * where: "side" = ขวาของช่อง (ไม่พอไปซ้าย) · { above: y } = เหนือเส้น y กึ่งกลางตรงช่อง (แถบลัดล่างจอ · ที่ไม่พอไปข้าง)
    */
-  show(anchor: HTMLElement, line: ItemCardLine, hint?: string, where: TipSide = "side"): void {
+  show(anchor: HTMLElement, line: CompareLine, hint?: string, where: TipSide = "side"): void {
     if (!anchor.isConnected) return;
     ensureStyle();
     const root = (this.root ??= (() => {
@@ -82,6 +100,11 @@ export class ItemTip {
     const host = anchor.closest("dialog") ?? document.body;
     if (root.parentElement !== host) host.append(root);
     const card = itemCardData(line, context());
+    const cmp = where === "side" ? comparer().compare(line) : undefined;
+    this.anchor = anchor;
+    this.where = where;
+    if (cmp && this.showCompare(cmp, card)) return;
+    root.classList.remove("cmp");
     root.replaceChildren();
     const top = add(root, "div", "itip-top");
     const ico = add(top, "span", "itip-ico");
@@ -92,10 +115,31 @@ export class ItemTip {
     if (card.subColor) sub.style.color = card.subColor;
     root.append(itemCardBody(card));
     if (hint) add(root, "div", "itip-hint", hint);
-    this.anchor = anchor;
-    this.where = where;
     root.hidden = false;
     this.place();
+  }
+
+  /** (G7.129) สองกล่องเทียบ · false = จอนี้ไม่มีที่พอ ให้แสดงกล่องเดียวแบบเดิม */
+  private showCompare(cmp: GearCompare, pointed: ItemCardData): boolean {
+    const root = this.root!;
+    const worn = cmp.worn && itemCardData(cmp.worn, context());
+    const r = this.anchor!.getBoundingClientRect();
+    const view = { w: window.innerWidth, h: window.innerHeight };
+    const scale = tipScale(view.h);
+    root.classList.add("cmp");
+    root.style.transform = "none";
+    root.style.left = root.style.top = "0px";
+    root.hidden = false;
+    for (const small of [false, true]) {
+      root.replaceChildren(itemCompareBody(cmp, worn, pointed, small));
+      const at = placeTip({ x: r.left, y: r.top, w: r.width, h: r.height }, root.offsetWidth, root.offsetHeight, view, scale, small ? COMPARE_MIN_SCALE : scale);
+      if (!at) continue;
+      root.style.transform = `scale(${at.scale})`;
+      root.style.left = `${Math.round(at.x)}px`;
+      root.style.top = `${Math.round(at.y)}px`;
+      return true;
+    }
+    return false;
   }
 
   /** ปิดถ้าเปิดอยู่ (anchor ไม่ใส่ = ปิดเสมอ · ใส่ = ปิดเฉพาะเมื่อกล่องชี้ของชิ้นนั้น) */
@@ -150,7 +194,7 @@ export function itemTip(): ItemTip {
 }
 
 /** ผูกกล่องลอยกับช่อง: line() คืนของในช่องตอนจะแสดง (ไม่มี = ไม่แสดง) */
-export function hoverItem(node: HTMLElement, line: () => ItemCardLine | undefined): HoverGate {
+export function hoverItem(node: HTMLElement, line: () => CompareLine | undefined): HoverGate {
   return bindHover(
     node,
     () => {

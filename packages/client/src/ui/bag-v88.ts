@@ -5,7 +5,7 @@ import { itemCardData } from "../logic/item-card.ts";
 import { hoverDelay, isDoubleClick } from "../logic/hover-gate.ts";
 import { whenIdle } from "../logic/idle.ts";
 import { itemCardBody } from "./item-card-view.ts";
-import { bindHover, setItemCardContext } from "./item-hover.ts";
+import { bindHover, itemTip, setGearComparer, setItemCardContext } from "./item-hover.ts";
 // หน้าต่างตัวละคร + กระเป๋า V88 ที่เปิดจากเมนู (ลูกทีม ค รอบ 12)
 // ผังตาม coord/screens-v93/V88-shield.png (ผังเท่านั้น) · วาดด้วยชิ้น V86/V71 ที่คัดไว้แล้ว ไม่มีภาพใหม่
 // ข้อมูลจริงเท่านั้น: ของ เงิน และสถานะล็อกมาจากเซิร์ฟเวอร์ · ชื่อ ราคา ที่มา มาจาก packages/shared (logic/bag-v88.ts)
@@ -52,6 +52,7 @@ import {
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import type { StatId } from "@upclass/shared";
 import { equipStateOf } from "../logic/equip.ts";
+import { GearComparer, compareKey, type CompareContext } from "../logic/gear-compare.ts";
 import { addPoint, canAdd, canRemove, capStats, sightDexOf, emptyPlan, fitPlan, nextStep, planCost, planLeft, planToAdd, planTotal, removePoint, type StatPlan, type StatSource } from "../logic/stat-plan.ts";
 import { plusView, type PlusView } from "../logic/stat-cost-view.ts";
 import { fromGearText, PREVIEW_ROW, previewShort, previewText, signed, statPreview, type PreviewSource } from "../logic/stat-preview.ts";
@@ -61,6 +62,7 @@ import { bagSlotCount } from "../logic/shop-cart.ts";
 import { TH } from "../logic/text-th.ts";
 import type { BagLine, EquippedLine, GrowthOutcome, GrowthView, NoticeTone, PlayerStats, ShopActions, ShopOutcome } from "../view/renderer.ts";
 import { itemIcon } from "./item-icon.ts";
+import { upgradeMark } from "./upgrade-mark.ts";
 import { boxOf, ensureStyle as ensureD2Style, hudIcon, infoDot, keepInside, place, setWallet, skin, sprite, tabButton, walletPill } from "./shop-d2.ts";
 import { el, img } from "./town-panels.ts";
 
@@ -196,6 +198,11 @@ export class V88Windows {
   private detail: { stackId: string; rect: Rect; bounds: { x: number; w: number }; at: PopupPlace; scrollTop: number; equippedSlot?: string; h: number; peek?: boolean } | undefined;
   /** (อุปกรณ์ขั้น B) ของที่สวมอยู่ตามที่เซิร์ฟเวอร์ยืนยัน */
   private equipped: EquippedLine[] = [];
+  /** (G7.129) ตัวเทียบของชุดที่ใส่อยู่ · สร้างใหม่เฉพาะเมื่อ comparerKey เปลี่ยน */
+  private comparer = new GearComparer({ equipped: [] });
+  private comparerKey = "";
+  /** (G7.129) ช่องที่กล่องเทียบกำลังชี้ */
+  private compared: { slot: HTMLElement; stackId: string } | undefined;
   private fit: V88Fit = v88Fit(1440, 810);
   private readonly offset: Record<PanelKey, { x: number; y: number }> = { character: { x: 0, y: 0 }, bag: { x: 0, y: 0 } };
   private readonly ui: BagUi;
@@ -234,6 +241,8 @@ export class V88Windows {
     this.pu = this.buildPopup();
     // (G7.113) กล่องลอยในร้านและคลังนับชิ้นเซ็ตจากของที่สวมอยู่จริงเหมือนกล่องในกระเป๋า
     setItemCardContext(() => ({ equipped: this.equipped, equipmentClass: this.stats?.equipmentClass, level: this.stats?.level }));
+    // (G7.129) ตัวเทียบชิ้นที่ชี้กับที่ใส่อยู่: กระเป๋า คลัง ร้าน และรางวัลเควสใช้ตัวเดียวกัน
+    setGearComparer(() => this.comparer);
   }
 
   // ---------- เปิด ปิด ----------
@@ -315,7 +324,10 @@ export class V88Windows {
     if (!this.opened) return;
     const d = this.detail;
     if (d && (key === "character") === (d.equippedSlot !== undefined)) this.closeDetail();
-    if (key === "bag") this.lockMode = false;
+    if (key === "bag") {
+      this.lockMode = false;
+      this.hideCompare();
+    }
     if (key === "character") this.hoverStat = this.hintStat = undefined;
     if (key === "character") this.closeSheet();
     this.shown[key] = false;
@@ -405,12 +417,30 @@ export class V88Windows {
     for (const url of wornIconUrls(lines.map((l) => l.itemTypeId))) if (!this.wornArt.has(url)) this.wornArt.set(url, preloadImage(url));
     const d = this.detail;
     if (d?.equippedSlot && !this.equipped.some((e) => e.slot === d.equippedSlot && e.stackId === d.stackId)) this.closeDetail();
+    this.refreshComparer();
     if (this.opened) this.render();
   }
 
   setStats(s: PlayerStats): void {
+    const before = this.stats;
     this.stats = { ...s };
     if (this.opened) this.renderCharacter();
+    // HP เปลี่ยนบ่อย: ผลเทียบเปลี่ยนเฉพาะเมื่อเลเวลหรืออาชีพเปลี่ยน
+    if ((before?.level !== s.level || before?.equipmentClass !== s.equipmentClass) && this.refreshComparer() && this.opened) this.renderBag();
+  }
+
+  /** (G7.129) ตัวเทียบของชุดและสเตตัสตอนนี้ · true = ข้อมูลเปลี่ยน ผลเดิมใช้ไม่ได้แล้ว */
+  private refreshComparer(): boolean {
+    const g = this.growth, s = this.stats;
+    const ctx: CompareContext = { equipped: this.equipped, equipmentClass: s?.equipmentClass, level: s?.level };
+    if (g?.combat && g.stats && g.jobId && s) {
+      ctx.source = { level: s.level, jobId: g.jobId, stats: g.stats, skillRanks: g.skillRanks ?? {}, combat: g.combat, sightDex: g.sightDex };
+    }
+    const key = compareKey(ctx);
+    if (key === this.comparerKey) return false;
+    this.comparerKey = key;
+    this.comparer = new GearComparer(ctx);
+    return true;
   }
 
   /** (G4.4) ข้อมูลเติบโตทั้งก้อน (แทนที่ของเดิม) · ตัดแต้มที่จัดไว้ให้ไม่เกินที่เหลือ */
@@ -418,6 +448,7 @@ export class V88Windows {
     this.growth = { ...g, ...(g.stats ? { stats: { ...g.stats } } : {}), ...(g.statsAdded ? { statsAdded: { ...g.statsAdded } } : {}) };
     this.plan = fitPlan(this.statSource(), this.plan);
     if (this.opened) this.renderCharacter();
+    if (this.refreshComparer() && this.opened) this.renderBag();
   }
 
   /** (G4.4) ผลคำขอลงแต้ม: เลิกรอ · สำเร็จ = ล้างที่จัดไว้ (ค่าใหม่มากับข้อมูลเติบโตแล้ว) */
@@ -941,7 +972,10 @@ export class V88Windows {
     const slot = this.slotOf(stackId);
     if (!slot) return;
     // (G7.113) ชี้เฉย ๆ ไม่เลื่อนรายการ (ของใต้เมาส์จะเลื่อนหนี) · วางกล่องตามที่ช่องโผล่อยู่
-    if (peek) return this.placeDetail(slot, this.panels.bag, { stackId, peek });
+    if (peek) {
+      if (this.peekCompare(slot, stackId)) return;
+      return this.placeDetail(slot, this.panels.bag, { stackId, peek });
+    }
     // ช่องที่โผล่ไม่เต็ม (เลื่อนค้างครึ่งแถว) เลื่อนรายการให้เห็นทั้งช่องก่อน กล่องจะได้ชี้ตรงช่อง
     // เลื่อนเฉพาะรายการเอง ไม่ใช้ scrollIntoView (มันเลื่อนทั้งหน้าเว็บไปด้วย 4 px ทำให้ฉากเกมขยับ)
     const s = this.fit.scale;
@@ -954,6 +988,25 @@ export class V88Windows {
     this.placeDetail(slot, this.panels.bag, { stackId });
   }
 
+  /**
+   * (G7.129) ชี้อุปกรณ์ที่อาชีพเราใส่ได้: สองกล่องเทียบกับชิ้นที่ใส่อยู่ (กล่องลอยตัวเดียวกับร้านและคลัง)
+   * คลิก = กล่องปักหมุดแบบเดิม · false = ของชิ้นนี้ไม่มีอะไรให้เทียบ ใช้กล่องเดียวแบบเดิม
+   */
+  private peekCompare(slot: HTMLElement, stackId: string): boolean {
+    const line = this.bag.find((l) => l.stackId === stackId);
+    if (!line || !this.comparer.compare(line)) return false;
+    this.closeDetail();
+    this.compared = { slot, stackId };
+    itemTip().show(slot, line);
+    return true;
+  }
+
+  private hideCompare(): void {
+    if (!this.compared) return;
+    itemTip().hide(this.compared.slot);
+    this.compared = undefined;
+  }
+
   /** (อุปกรณ์ขั้น B) คลิกช่องในหน้าต่างตัวละครที่มีของ: รายละเอียด + ปุ่มถอด */
   private openEquippedDetail(slotId: string, peek = false): void {
     const slot = this.cu.equip.find((e) => e.dataset.slot === slotId);
@@ -964,6 +1017,7 @@ export class V88Windows {
 
   /** วางกล่องรายละเอียดชี้ที่ช่อง (ช่องกระเป๋าหรือช่องอุปกรณ์) แล้ววาดใหม่ */
   private placeDetail(slot: HTMLElement, within: HTMLElement, who: { stackId: string; equippedSlot?: string; peek?: boolean }): void {
+    this.hideCompare();
     // (G7.113) กล่องที่ขึ้นตอนชี้ไม่ปิดแผ่นค่าพลังที่เปิดอยู่ · คลิกปักหมุดแล้วค่อยปิดเหมือนเดิม
     if (!who.peek) this.closeSheet();
     const s = this.fit.scale;
@@ -1005,6 +1059,7 @@ export class V88Windows {
   }
 
   private closeDetail(): void {
+    this.hideCompare();
     if (!this.detail) return;
     this.detail = undefined;
     this.pu.pop.hidden = true;
@@ -1108,6 +1163,7 @@ export class V88Windows {
 
   /** (G7.113) เมาส์ออกจากช่อง: ปิดเฉพาะกล่องที่ขึ้นตอนชี้ (กล่องที่คลิกปักหมุดไว้อยู่ต่อ) */
   private unpeek(): void {
+    this.hideCompare();
     if (this.detail?.peek) this.closeDetail();
   }
 
@@ -1396,6 +1452,8 @@ export class V88Windows {
     while (grid.childElementCount < count) this.makeSlot(grid);
     while (grid.childElementCount > count) grid.lastElementChild?.remove();
     [...grid.children].forEach((node, i) => this.fillSlot(node as HTMLElement, shown[i]));
+    // (G7.129) ของในช่องที่กล่องเทียบชี้อยู่เปลี่ยนแล้ว (สวม ขาย เรียงใหม่): ปิดกล่อง
+    if (this.compared && this.compared.slot.dataset.stack !== this.compared.stackId) this.hideCompare();
     grid.classList.toggle("lock-mode", this.lockMode);
     this.renderDetail();
   }
@@ -1422,7 +1480,8 @@ export class V88Windows {
   private fillSlot(slot: HTMLElement, line: BagLine | undefined): void {
     const open = line !== undefined && this.detail?.stackId === line.stackId;
     const pending = line !== undefined && this.lockPending.has(line.stackId);
-    const key = line ? `${line.stackId}|${line.itemTypeId}|${line.qty}|${line.forgeLevel ?? 0}|${line.locked ? 1 : 0}|${pending ? 1 : 0}|${open ? 1 : 0}` : "";
+    const better = this.comparer.upgrade(line);
+    const key = line ? `${line.stackId}|${line.itemTypeId}|${line.qty}|${line.forgeLevel ?? 0}|${line.locked ? 1 : 0}|${pending ? 1 : 0}|${open ? 1 : 0}|${better ? 1 : 0}` : "";
     if (slot.dataset.key === key) return;
     slot.dataset.key = key;
     slot.replaceChildren();
@@ -1446,7 +1505,8 @@ export class V88Windows {
     else if (!line.quality) el("span", "v88-qty", slot).textContent = formatCount(line.qty);
     // (G7.126 เจ้าของสั่ง 27 ธ.ค.) ไม่มีเลขน้ำหนักบนไอคอนแล้ว อยู่ในกล่องรายละเอียด
     if (line.locked) sprite("badge-locked", slot, 49, -4, "d2-badge");
-    slot.setAttribute("aria-label", `${line.name} ${formatCount(line.qty)}${line.locked ? ` ${TH.v88.lockedTag}` : ""}`);
+    if (better) upgradeMark(slot);
+    slot.setAttribute("aria-label", `${line.name} ${formatCount(line.qty)}${line.locked ? ` ${TH.v88.lockedTag}` : ""}${better ? ` ${TH.compare.mark}` : ""}`);
   }
 
   // ---------- สำหรับสคริปต์ทดสอบ ----------
