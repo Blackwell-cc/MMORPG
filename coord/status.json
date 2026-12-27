@@ -191,11 +191,26 @@
     "onlineVerified": true,
     "playerSessionVerified": false,
     "prototypePlayable": true,
-    "mainIntegration": "pending PR #18",
+    "mainIntegration": "merged PR #18",
     "mapCount": 24,
     "saveSchema": 14,
     "backedUpPlayers": 19,
     "rollbackCommit": "a75161de",
     "report": "coord/whitecrown-glacier.md"
+  },
+  "jadecragRelease": {
+    "task": "G9.112",
+    "version": "7eebb6ae",
+    "date": "2026-12-27T16:43:36+07:00",
+    "deployed": true,
+    "onlineVerified": true,
+    "playerSessionVerified": false,
+    "prototypePlayable": true,
+    "mainIntegration": "pending PR #20",
+    "mapCount": 25,
+    "saveSchema": 14,
+    "backedUpPlayers": 19,
+    "rollbackCommit": "3433c654",
+    "report": "coord/jadecrag-valley.md"
   }
 }
