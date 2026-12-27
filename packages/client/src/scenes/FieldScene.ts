@@ -1,5 +1,5 @@
 import type { ForgeDecision, ForgeMessage } from "@upclass/shared/data/forge.ts";
-import { WARP_COST, type WarpResult } from "@upclass/shared/data/warp.ts";
+import { WARP_CALM_MS, WARP_COST, type WarpResult } from "@upclass/shared/data/warp.ts";
 // ฉากทุ่งล่า · ฐานจากหัวหน้า ลูกทีม ค เป็นเจ้าของต่อ
 // ฉากนี้รวมตรรกะฝั่งผู้เล่น: อ่านสถานะจากเซิร์ฟเวอร์ รับปุ่ม ส่งคำขอ และสั่งตัววาดผ่าน interface ใน src/view/
 // ฉากไม่สร้างรูปทรงเอง (ยกเว้นจุดที่กล้องตามซึ่งมองไม่เห็น) Codex จึงเปลี่ยนภาพได้โดยไม่แตะไฟล์นี้
@@ -136,6 +136,7 @@ import { MonsterPanelTracker, numberKeepOut } from "../logic/monster-panel.ts";
 import { hotbarWarmCooldown, panelWarmTypes, panelWarmView } from "../logic/window-warm.ts";
 import { MonsterPanel } from "../ui/monster-panel.ts";
 import { DummyPanel } from "../ui/dummy-panel.ts";
+import { WarpCalm } from "../logic/warp-calm.ts";
 import { dummyClickCounts, dummyMeterView } from "../logic/dummy-meter.ts";
 import { TOWN_DUMMY, isTownDummy, nearDummy, type DummyRound } from "@upclass/shared/data/town-dummy.ts";
 import { readShop, sellInventory, type SellResult, type ShopInfo } from "../net/shop-protocol.ts";
@@ -1376,6 +1377,7 @@ export class FieldScene extends Phaser.Scene {
   private applyMap(mapId: string): void {
     if (this.mapId && this.mapId !== mapId) this.auto.stop("เปลี่ยนแผนที่");
     this.mapId = mapId;
+    this.warpCalm.reset();
     this.autoWalk.onMapChanged(mapId, performance.now());
     const collision = collisionFor(mapId, FIRST_MAP);
     this.predictor.setWorld(collision, GAME_RULES.bodyRadius);
@@ -2772,9 +2774,15 @@ export class FieldScene extends Phaser.Scene {
     return { up: this.keys.W.isDown, down: this.keys.S.isDown, left: this.keys.A.isDown, right: this.keys.D.isDown };
   }
 
+  /** (G8.42) เวลาที่เหลือก่อนวาร์ปได้ */
+  private readonly warpCalm = new WarpCalm();
+
   /** (G8.18) กดวาร์ปในหน้าแผนที่โลก */
   private requestWarp(mapId: string): void {
     if (this.link.status !== "connected" || this.transferTo !== undefined) return this.hud.notice("รอสักครู่ แล้วลองใหม่", "info");
+    // (G8.42) ยังสู้อยู่: บอกเวลา ไม่หยุด AUTO หรือนำทางทิ้งเปล่า ๆ
+    const wait = this.warpCalm.text(performance.now(), this.auto.active);
+    if (wait) return this.hud.notice(wait, "info");
     this.cancelJourney();
     this.auto.stop("วาร์ป");
     if (!this.link.sendWarp?.({ requestId: this.newRequestId(), toMapId: mapId })) this.hud.notice("วาร์ปไม่ได้ในตอนนี้", "info");
@@ -2784,6 +2792,12 @@ export class FieldScene extends Phaser.Scene {
     if (e.ok) {
       this.worldMap?.close();
       this.hud.notice(`วาร์ปแล้ว · -${e.cost} เหรียญ`, "info");
+      return;
+    }
+    if (e.reason === "in-combat") {
+      const now = performance.now();
+      this.warpCalm.refused(e.leftMs ?? WARP_CALM_MS, now);
+      this.hud.notice(this.warpCalm.text(now, this.auto.active) ?? TH.atlas.fighting(1), "info");
       return;
     }
     const why: Record<string, string> = {
@@ -3040,6 +3054,8 @@ export class FieldScene extends Phaser.Scene {
     if (this.actionMoves.size > ACTION_ACTORS_MAX) this.actionMoves.delete(this.actionMoves.keys().next().value!);
     const own = e.actorId === this.link.sessionId;
     if (own) this.auto.acted(e);
+    // (G8.42) ในเมืองมีแต่หุ่นซ้อม ไม่นับว่าสู้
+    if (own && !this.town) this.warpCalm.acted(e.moveId, performance.now());
     // (G9.95) เราออกท่า หรือมอนออกท่าใส่เรา = กำลังสู้: โหลดแมพข้างเคียงล่วงหน้าพัก (พักหายใจลึกไม่นับ)
     if (e.moveId !== NOVICE_BREATH && (own || (e.actorKind === "monster" && e.targetId === this.link.sessionId))) this.lineCalm.fight(performance.now());
     // (G2.12) พักหายใจลึก: ไม่มีท่าให้เล่น · ของเรา = คูลดาวน์บนแถบ + บอก HP ที่ฟื้น (HP บนจอมาจากสถานะของเซิร์ฟเวอร์)
@@ -3180,6 +3196,8 @@ export class FieldScene extends Phaser.Scene {
     }
     // (G3.12) ในเมืองมีแต่หุ่นวัดดาเมจ ซึ่งมีกรอบของตัวเอง
     if (!this.town) this.monsterTrack.hit(e, performance.now(), this.actionActors.get(e.actionId) === this.link.sessionId);
+    // (G8.42) มอนตีเรา (รวมหลบได้) หรือลูกและไฟไหม้ของเราเพิ่งโดนมอน = ยังสู้อยู่
+    if (!this.town && (e.targetId === this.link.sessionId || (e.targetKind === "monster" && this.actionActors.get(e.actionId) === this.link.sessionId))) this.warpCalm.fought(performance.now());
     if (e.huntMark && e.huntMark.casterId === this.link.sessionId && !document.hidden) {
       this.world.confirmMark?.(e.targetId,e.huntMark);
     }
@@ -3562,6 +3580,7 @@ export class FieldScene extends Phaser.Scene {
     if (esc) map.close();
     if (!map.isOpen || now - this.lastWorldMapAt < 100) return;
     this.lastWorldMapAt = now;
+    map.setFight(this.warpCalm.text(performance.now(), this.auto.active));
     const sid = this.link.sessionId;
     const others: WorldMapDot[] = [];
     state?.players?.forEach((p, key) => {
