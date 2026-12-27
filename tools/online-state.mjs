@@ -11,6 +11,8 @@ export const STATE_V = 1;
 /** ค่าตั้งที่ต้องเป็นลิงก์ที่เปิดอยู่: open-online ใส่ลิงก์ใหม่ให้ทุกครั้ง (ไฟล์เก็บแค่ชื่อ) */
 export const ORIGIN_SETTINGS = ["UPCLASS_PUBLIC_ORIGIN", "UPCLASS_ACCOUNT_ORIGIN"];
 const SECRET_NAME = /INVITE|SECRET|TOKEN|PASS|KEY|CODE/;
+// Map Pass is a public on/off feature flag, never a password.
+const PUBLIC_BOOLEAN_FLAGS = new Set(["UPCLASS_WINTERSTORM_PASS"]);
 
 export function defaultStateFile(env = process.env) {
   return env.UPCLASS_ONLINE_STATE || join(homedir(), ".upclass", "online-state.json");
@@ -25,7 +27,7 @@ export function stateFrom({ version, folder, env, sets = {}, tmp, port, tunnelMe
   const origins = [];
   for (const [name, value] of Object.entries(sets)) {
     if (ORIGIN_SETTINGS.includes(name)) origins.push(name);
-    else if (SECRET_NAME.test(name)) return { problem: `--set ${name} ดูเป็นรหัสลับ ไม่จดลงไฟล์` };
+    else if (SECRET_NAME.test(name) && !(PUBLIC_BOOLEAN_FLAGS.has(name) && /^[01]$/.test(String(value)))) return { problem: `--set ${name} ดูเป็นรหัสลับ ไม่จดลงไฟล์` };
     else if (/:\/\//.test(String(value))) return { problem: `--set ${name} เป็นลิงก์ ไม่จดลงไฟล์ (ลิงก์จดได้แค่ ${ORIGIN_SETTINGS.join(" ")})` };
     else keep[name] = String(value);
   }

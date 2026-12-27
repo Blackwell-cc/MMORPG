@@ -86,6 +86,7 @@ export const TH = {
     "frostglass-basin-01": "แอ่งเกลือเหมันต์",
     "embercliff-flats-01": "ลานผาอัคนี",
     "shadowveil-pavilion-01": "ศาลาม่านเงา",
+    "winterstorm-pass-01": "ช่องผาพายุเหมันต์",
     "spirit-wreck-01": "สุสานเรือวิญญาณ",
     "ironwhorl-quarry-01": "เหมืองเกลียวเหล็ก",
     "thunder-plateau-01": "ที่ราบอัสนีบาต",
