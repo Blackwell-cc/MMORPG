@@ -2095,6 +2095,7 @@
 | S22 | เตรียมภาพและแคปชั่น Facebook โพสต์แรก (Closed Beta 50 สิทธิ์) | — | เสร็จ | Codex | สาขา `codex/marketing-first-post-discord` · f1e794c6 · [โปสเตอร์และ caption](art/proposals/marketing-first-post/) PNG 1672×941 ตรวจข้อความ/claim ผ่าน เจ้าของยืนยัน 50 ผู้ทดสอบรวม มีของขอบคุณเมื่อเปิดจริง รอเลือกชนิด/เงื่อนไข · ยังไม่โพสต์ |
 | S23 | สร้าง Discord ชุมชน UPCLASS Online พร้อมช่องรับ Feedback | — | เสร็จ | Codex | สาขา `codex/marketing-discord-live` · [ผลตั้งค่าและทดสอบสิทธิ์](docs/marketing/discord-community.md) · Server จริง 6 ช่องข้อความ + roles; ทดสอบ View as @everyone/Beta Tester/Developer ผ่าน · กติกาและฟอร์ม feedback ปักหมุด · invite ชุมชนไม่หมดอายุส่งเจ้าของ · ยังไม่ได้แจก role, รหัสเกม หรือเปิดรับผู้ทดสอบ |
 | S24 | เชื่อมภาพหน้าโหลดและโลโก้ที่เจ้าของรับเข้ากับเกม | — | เสร็จ | Codex | เจ้าของรับ Logo Poster Match R3 และภาพ 02/03/04/05/06; ตัด 01 รอบแก้ · [ออนไลน์ cc45d7cb](coord/loading-screen-online.md) 27 ธ.ค. 17:09 · ทดสอบ 61/61, Chrome 5+fallback, สำรองเซฟ 19 ผู้เล่น, hash HTTPS 7/7 · [PR #21](https://github.com/Blackwell-cc/MMORPG/pull/21) รอหัวหน้า Claude ตรวจรวม · G18.98 วัดโหลดเน็ตช้าต่อ |
+| S25 | เตรียมโปสเตอร์และ Caption Facebook เปิดรับ Closed Beta 50 สิทธิ์ด้วยโลโก้ R3 | — | กำลังทำ | Codex | `codex/closed-beta-registration-post` · Director Marketing/Art Direction · จอง `art/proposals/marketing-closed-beta-registration/` · จำนวน 50 ผู้ทดสอบรวม, เล่นฟรีผ่านเว็บ PC, CTA ตามเจ้าของ · รอตรวจรับก่อนโพสต์จริง S22/S23 |
 
 ---
 
