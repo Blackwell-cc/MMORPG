@@ -113,7 +113,22 @@ const mageBrims:Record<string,[number,number,number,number,string]>={
   "hw-maple-hat":[-151,-234,315,211,"M0 0H512V291L481 290 C466 222 397 274 336 324 S231 408 139 395 Q66 385 42 403 H0Z"],
   "hw-slate-hat":[-152,-239,318,218,"M0 0H418V235L389 233 C381 165 329 214 281 265 Q202 332 55 329 L37 332H0Z"],
 };
+// G6.103: the Crystal Explorer icons are normalized 256px artwork. Position
+// them in the existing neck-space coordinate system, with the lining on the
+// rear layer and only the wearable rim/plates on the front layer.
+const crystalHeadFits:Record<string,{x:number;y:number;w:number;h:number;front:string;hole?:string}>={
+  "cv-explorer-helm":{x:136,y:-201,w:-265,h:229,front:"M0 0H256V256H0Z",hole:"M49 130 Q70 117 86 129 L141 132 L145 152 Q131 175 120 199 L119 256 H57 L62 174 Q47 159 49 130Z"},
+  "cv-prism-witch-hat":{x:-155,y:-242,w:310,h:238,front:"M0 0H256V164 Q229 151 205 156 Q153 171 102 197 Q55 217 16 202 H0Z"},
+  "cv-cave-ranger-hood":{x:160,y:-195,w:-280,h:270,front:"M0 0H256V256H0Z",hole:"M60 83 Q75 74 97 81 Q128 95 151 137 L150 157 Q121 164 100 178 L88 187 Q75 170 52 159 Q47 147 54 133Z"},
+};
+function crystalHead(c:Ctx,crown:Sprite,back:boolean){
+  const f=crystalHeadFits[crown.id]!;
+  c.save();c.translate(f.x,f.y);c.scale(f.w/256,f.h/256);
+  if(!back){c.clip(new Path2D(f.front+(f.hole?" "+f.hole:"")),f.hole?"evenodd":"nonzero");}
+  c.drawImage(crown.image,0,0,256,256);c.restore();
+}
 export function forestHatBack(crown:Sprite){
+  if(crystalHeadFits[crown.id])return (c:Ctx)=>crystalHead(c,crown,true);
   // The open ends must curl behind short hair at the temples.
   if(crown.id==="fs-sun-band")return (c:Ctx)=>project(c,crown.image,profiles["fs-sun-band"]!,true);
   if(crown.id==="wb-crest")return (c:Ctx)=>c.drawImage(crown.image,18,60,388,303,-147,-218,284,173);
@@ -190,6 +205,7 @@ function project(c:Ctx, image:HTMLImageElement, fit:typeof profiles[string],back
   c.drawImage(tex,-180,-250,320,300);
 }
 export function forestCrown(c:Ctx, crown:Sprite) {
+  if(crystalHeadFits[crown.id])return crystalHead(c,crown,false);
   if(crown.id==="ag-crest" || crown.id==="ag-diadem" || crown.id==="wb-diadem")return fittedShell(c,crown.image,crown.id);
   const profile=profiles[crown.id];
   if(profile)return project(c,crown.image,profile);
@@ -318,6 +334,7 @@ export function forestJacket(top:Sprite, base:Base,tone=0) {
   const source=base;
   if(tone)base={...source,arm:(c,b,j,on,wrap)=>source.arm(c,b,j,on,wrap,tone)};
   if(top.id==="top.training-shirt")return withNeck(trainingCoat(top.image,base,tone),tone);
+  if(top.id==="cv-explorer-jacket")return withNeck(crystalCoat(top.image,base,tone),tone);
   if(top.id==="hw-slate-body")return withNeck(cliffCoat(top.image,base,tone),tone);
   if(top.id==="ag-coat")return withNeck(rootwatchCoat(top.image,base,tone),tone);
   if(top.id==="wb-coat")return withNeck(wardenCoat(top.image,base,tone),tone);
@@ -372,6 +389,7 @@ export function forestJacket(top:Sprite, base:Base,tone=0) {
 }
 
 export function forestTrousers(legs:Sprite,base:Base,top:boolean) {
+  if(legs.id==="cv-explorer-trousers")return crystalLegs(legs.image,base,top);
   if(legs.id==="bottom.training-pants")return trainingLegs(legs.image,base,top);
   if(legs.id==="hw-maple-legs"||legs.id==="hw-slate-legs")return hollowLegs(legs,base,top);
   if(legs.id==="ag-legs"||legs.id==="wb-legs"||legs.id==="cc-legs"||legs.id.startsWith("fs-")||legs.id==="wt-legs")return stairsLegs(legs,base,top);
@@ -586,6 +604,50 @@ function rootwatchCoat(image:HTMLImageElement,base:Base,tone:number){
       coatSleeve(c,r,side,base,["#123c36","#397a64","#205047"], "#b68c48");
       if(side==="right")pad(c,r,false);
     }
+  };
+}
+
+// Crystal Explorer: the collar, chest and belt stay on the torso. The near
+// and far shoulder pieces use their own joint and the original forearms and
+// gloves retain the same pivots on every class.
+function crystalCoat(image:HTMLImageElement,base:Base,tone:number){
+  const panel=new Path2D("M84 13 H174 L178 69 L156 87 L169 121 L165 164 L197 228 L137 245 L66 228 L92 167 L91 121 L100 86 L82 70Z");
+  function pad(c:Ctx,r:Rig,far:boolean){
+    const joint=far?r.left.shoulder:r.right.shoulder;
+    c.save();c.translate(joint.x,joint.y);c.rotate(r.chest.a*deg);
+    c.scale(far?.68:.82,.70);c.translate(far?-190:-66,-85);
+    c.clip(new Path2D(far?"M154 55 L206 59 L229 111 L194 121 L161 96Z":"M27 107 L48 61 L89 54 L104 90 L80 114 L39 126Z"));
+    c.drawImage(image,0,0);c.restore();
+  }
+  return {
+    chest(c:Ctx,r:Rig){
+      pad(c,r,true);pivot(c,r.chest);
+      fill(c,"M-42 -68 L-29 -105 H30 L43 -68 L38 15 H-38Z","#244a50");
+      fill(c,"M-40 -18 L-60 32 L-28 37 L0 27 L29 37 L60 32 L38 -18Z","#254b4b");
+      c.scale(.74,.67);c.translate(-128,-189);
+      c.save();c.clip(panel);c.drawImage(image,0,0);c.restore();
+      insetNeck(c,tone,"M96 7 H159 L155 40 L137 60 L121 72 L103 42Z",96,159,17);
+      c.restore();
+    },
+    arm(c:Ctx,r:Rig,side:"left"|"right"){
+      coatSleeve(c,r,side,base,["#163d47","#3f7578","#254d58"],"#af8551",false,.76);
+      if(side==="right")pad(c,r,false);
+    }
+  };
+}
+
+function crystalLegs(image:HTMLImageElement,base:Base,top:boolean){
+  return (c:Ctx,r:Rig)=>{
+    for(const j of [1,0] as const){
+      const leg=j?r.far:r.near;
+      base.lower(c,leg,j,false);pivot(c,leg.hip,90);
+      fill(c,"M-21 2 Q-9 -15 21 3 L25 54 Q20 70 0 71 Q-22 70 -25 54Z","#664633");
+      c.drawImage(image,j?128:24,65,104,174,-32,-6,64,91);
+      c.restore();
+    }
+    pivot(c,r.root);fill(c,"M-44 0 Q0 -24 44 0 L44 15 H-44Z","#664633",false);
+    if(!top)c.drawImage(image,43,20,168,48,-46,-12,92,28);
+    c.restore();
   };
 }
 

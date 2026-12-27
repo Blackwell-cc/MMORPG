@@ -262,8 +262,8 @@ export class Atlas {
         <p class="ua-how">${TH.atlas.unseenHow}</p>${route}<h4>${TH.atlas.ways} · ${routes.length} ประตู</h4>${row}</div>`;
       return;
     }
-    if(k==="ne" || k==="n" || k==="nw" || k==="w" || k==="sw" || k==="s" || k==="se"){
-      meadowCard(box,this.current===k,risk,route,spots??"",row,routes.length,k==="n"||k==="nw"||k==="w"||k==="sw"||k==="s"||k==="se",k==="nw",k==="w",k==="sw",k==="s",k==="se");
+    if(k==="e" || k==="ne" || k==="n" || k==="nw" || k==="w" || k==="sw" || k==="s" || k==="se"){
+      meadowCard(box,this.current===k,risk,route,spots??"",row,routes.length,k==="e"||k==="n"||k==="nw"||k==="w"||k==="sw"||k==="s"||k==="se",k==="nw",k==="w",k==="sw",k==="s",k==="se",k==="e");
       return;
     }
     const picture=mapPicture(ids[k]);

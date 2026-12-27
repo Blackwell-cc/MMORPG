@@ -1,4 +1,5 @@
 import { FOREST_TYPES,STAIRS_TYPES,TOWER_TYPES,CAMP_TYPES,MILL_TYPES,AMBER_TYPES } from "./forest-monsters.ts";
+import { CRYSTAL_TYPES } from "./crystal-monsters.generated.ts";
 // สไลม์ใบไม้ มอนชนิดเดียวของวง 1 · เจ้าของไฟล์: ลูกทีม ก
 // ค่าทุกตัวเป็น **ค่าทดลอง** ระยะเป็นพิกเซลในโลก เวลาเป็นมิลลิวินาที
 // อ้างอิง: sim.mjs ของ Codex (commit 825ab39) สไลม์เดินเข้าหา 67 หน่วยต่อวินาที เตือน 0.6 วินาที ทุบ 8 ดาเมจ
@@ -56,6 +57,8 @@ export interface DropChance {
   chance: number;
   /** G7.73 final probability after the one-drop priority rule, for display. */
   winnerChance?: number;
+  /** Explicit one-draw table. Rates are final probabilities, with any remainder being no drop. */
+  selection?: "exclusive";
   /** (G6.46) ไม่ใช้แล้ว: มอน 1 ตัวดรอป 1 ชิ้นเสมอ (rules/combat.ts rollDrops) · เก็บไว้ตามตารางของ Codex */
   min: number;
   max: number;
@@ -171,7 +174,7 @@ export const SLIME_LEAF: MonsterTypeDef = {
 export const MONSTER_TYPES: Readonly<Record<string, MonsterTypeDef>> = {
   [SLIME_LEAF.typeId]: SLIME_LEAF,
   // (G6.3 แชมป์ 15 ธ.ค.) มอนทุ่งใบอ่อน 5 ชนิด · data/youngleaf.ts
-  ...Object.fromEntries([...YOUNGLEAF_TYPES,...FOREST_TYPES,...STAIRS_TYPES,...TOWER_TYPES,...CAMP_TYPES,...MILL_TYPES,...AMBER_TYPES].map((t) => [t.typeId, t])),
+  ...Object.fromEntries([...YOUNGLEAF_TYPES,...FOREST_TYPES,...STAIRS_TYPES,...TOWER_TYPES,...CAMP_TYPES,...MILL_TYPES,...AMBER_TYPES,...CRYSTAL_TYPES].map((t) => [t.typeId, t])),
 };
 
 /** (G6.3) ชนิดมอนที่ห้องทุ่ง (meadow-01) วาง: สไลม์ FIELD_SLIME_COUNT ตัว + มอนทุ่งใบอ่อนชนิดละ 3 (YOUNGLEAF_SITES) */
