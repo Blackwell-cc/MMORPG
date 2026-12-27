@@ -29,7 +29,7 @@ export function validOffer(lines: readonly ExchangeLine[]): boolean {
 }
 
 /** Only the server may call this, once per consumed, mutually confirmed session. */
-export async function exchange(a: string, b: string, left: ExchangeLine[], right: ExchangeLine[]): Promise<boolean> {
+export async function exchange(a: string, b: string, left: ExchangeLine[], right: ExchangeLine[], requestId: string): Promise<boolean> {
   const commit = getServices().exchange;
-  return commit ? commit(a, b, left, right) : false;
+  return commit ? commit(a, b, left, right, requestId) : false;
 }

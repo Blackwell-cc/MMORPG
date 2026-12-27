@@ -81,6 +81,7 @@ import { killRewardRoom } from "./room-rewards.ts";
 import type { RewardPruneBatch } from "./reward-sweeper.ts";
 import { liveSql, tombstoneKey, type DeleteCharacterInput } from "./deleted-character.ts";
 import { validOffer, type ExchangeLine } from "../social/exchange.ts";
+import { TRADE_MIN_LEVEL } from "@upclass/shared/player-interaction.ts";
 import type {
   BagRules,
   BuybackCommit,
@@ -630,12 +631,27 @@ class SqliteSaveBackend implements SaveBackend {
   /** G11.44: take from both live bags first. Neither side can pay with
    * the other side's incoming goods. Check capacity after outgoing items
    * have freed their slots and weight, rolling back even the final line. */
-  async commitExchange(a: string, b: string, left: readonly ExchangeLine[], right: readonly ExchangeLine[], rules: (id: string) => BagRules): Promise<boolean> {
+  async commitExchange(a: string, b: string, left: readonly ExchangeLine[], right: readonly ExchangeLine[], requestId: string, rules: (id: string) => BagRules): Promise<boolean> {
+    if (typeof requestId !== "string" || !requestId.trim() || requestId.length > 128) return false;
     if (!a || !b || a === b || !validOffer(left) || !validOffer(right) || !(left.length + right.length)) return false;
     try {
       return this.#transaction("commitExchange", () => {
-        const live = this.#db.prepare(`SELECT 1 FROM players WHERE player_id = ? AND ${liveSql()}`);
-        if (!live.get(a) || !live.get(b)) return false;
+        // Additive ledger created only on first trade. Old releases can open
+        // the same save and ignore the receipts without changing user_version.
+        this.#db.exec(`CREATE TABLE IF NOT EXISTS player_exchanges (
+          request_id TEXT PRIMARY KEY,
+          player_a TEXT NOT NULL,
+          player_b TEXT NOT NULL,
+          offer_a TEXT NOT NULL,
+          offer_b TEXT NOT NULL,
+          committed_at INTEGER NOT NULL
+        ) STRICT`);
+        const encode = (offer: readonly ExchangeLine[]) => JSON.stringify(offer.map(({ itemTypeId, qty }) => ({ itemTypeId, qty })));
+        const offerA = encode(left), offerB = encode(right);
+        const prior = this.#db.prepare("SELECT * FROM player_exchanges WHERE request_id = ?").get(requestId);
+        if (prior) return prior.player_a === a && prior.player_b === b && prior.offer_a === offerA && prior.offer_b === offerB;
+        const eligible = this.#db.prepare(`SELECT 1 FROM players WHERE player_id = ? AND level >= ? AND ${liveSql()}`);
+        if (!eligible.get(a, TRADE_MIN_LEVEL) || !eligible.get(b, TRADE_MIN_LEVEL)) return false;
         const stacks = this.#db.prepare(`
           SELECT s.stack_id, s.qty, s.quality_json, f.level FROM item_stacks s
           LEFT JOIN forge_levels f ON f.stack_id = s.stack_id
@@ -678,6 +694,8 @@ class SqliteSaveBackend implements SaveBackend {
             if (remaining && !this.#addManyToBag(recipient, itemTypeId, remaining, bag)) throw new Abort(false);
           }
         }
+        this.#db.prepare(`INSERT INTO player_exchanges(request_id,player_a,player_b,offer_a,offer_b,committed_at)
+          VALUES (?,?,?,?,?,?)`).run(requestId, a, b, offerA, offerB, Date.now());
         return true;
       });
     } catch (error) {

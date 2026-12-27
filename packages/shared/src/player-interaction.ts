@@ -2,6 +2,7 @@ import type { SparMove, SparState } from "./sparring.ts";
 
 export const INTERACT = "playerInteraction";
 export const INTERACTION_STATE = "playerInteractionState";
+export const TRADE_MIN_LEVEL = 30;
 export const TRADE_LINES = 4;
 export const TRADE_QTY = 99;
 export type InteractionKind = "trade" | "duel";

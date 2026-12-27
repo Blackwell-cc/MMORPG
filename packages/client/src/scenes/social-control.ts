@@ -3,6 +3,7 @@
 // รายชื่อมาจาก S2C.friends ทั้งก้อนเสมอ ไม่เดาผลเอง · การบล็อกและกระซิบเป็นของแชตทีม ค (ต่อผ่าน setBlocks / setWhisper ตอนรวม)
 // ทางเข้า: ปุ่ม O · ปุ่มรายชื่อเพื่อนในหน้าต่างปาร์ตี้ · ดูโปรไฟล์จากเมนูสมาชิกปาร์ตี้ · เมนูชื่อในแชตเรียก openProfile / askAddFriend / askInvite
 import type { FriendAction, FriendEvent, FriendMessage, FriendResult, FriendsSnapshot, ProfileResult, ProfileView } from "@upclass/shared";
+import { TRADE_MIN_LEVEL } from "@upclass/shared/player-interaction.ts";
 import { InteractionPanel } from "../ui/player-interaction.ts";
 import { hudLayout } from "../art/hud/v34-layout.ts";
 import {
@@ -27,6 +28,7 @@ export interface SocialHost {
   /** แม่ของหน้าต่าง DOM (กล่องของ canvas) */
   readonly host: HTMLElement;
   readonly party: PartyControl;
+  onDuel?(): void;
   newRequestId(): string;
   selfId(): string | undefined;
   selfName(): string;
@@ -79,7 +81,7 @@ export class SocialControl {
       inMyParty: (id) => host.party.isMember(id),
       selfName: () => host.selfName(),
     };
-    this.interaction = new InteractionPanel(host.host, host.link, text => host.hud.notice(text,"info"));
+    this.interaction = new InteractionPanel(host.host, host.link, text => host.hud.notice(text,"info"), () => host.onDuel?.());
     this.menu = new FriendMenu(host.host);
     this.dialogs = new SocialDialogs(host.host, deps);
     this.panel = new FriendsPanel(host.host, deps, this.menu, this.dialogs);
@@ -127,7 +129,7 @@ export class SocialControl {
     const zoom = Math.min(1, Math.max(.85,hudLayout(w, h, this.host.hudPercent()).css), (w-16)/172, (h-16)/220);
     const actions = [...items];
     const extra = (["trade","duel"] as const).map(kind => ({
-      id:kind, label:kind==="trade" ? "แลกเปลี่ยนไอเทม" : "ท้าประลอง",
+      id:kind, label:kind==="trade" ? "แลกของ · Lv. "+TRADE_MIN_LEVEL : "ท้าประลอง",
       onPress:()=>this.interaction.invite(kind,target.playerId),
     }));
     const available = this.host.link.sendInteraction && !this.blocks?.isBlocked(target.playerId);

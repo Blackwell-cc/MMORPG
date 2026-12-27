@@ -13,7 +13,7 @@ function setup(t: TestContext) {
     sessionId: id,
     playerId: id,
     name: id,
-    level: 1,
+    level: 30,
     jobLevel: 1,
     hp: 100,
     maxHp: 100,
@@ -72,6 +72,18 @@ function setup(t: TestContext) {
     },
   };
 }
+test("direct trade unlocks only for two players at or above level 30", async (t) => {
+  for (const index of [0, 1]) {
+    const x = setup(t);
+    x.seats[index]!.level = 29;
+    await x.invite();
+    const reply = x.last();
+    assert.ok(reply.phase === "notice" && reply.text.includes("30"));
+    x.seats[index]!.level = 30;
+    await x.invite();
+    assert.equal(x.last().phase, "invite");
+  }
+});
 test("trade requires the actual recipient and two approvals on the same revision, commits only once", async (t) => {
   const x = setup(t);
   await x.invite();
@@ -128,7 +140,7 @@ test("practice requires town and consent, outsider cannot play, surrender leaves
   x.step(1500);
   const hit = x.last();
   assert.ok(hit.phase === "duel");
-  assert.equal(hit.spar.fighters[1].hp, 64);
+  assert.equal(hit.spar.fighters[1].hp, 65);
   await x.send("b", "cancel");
   assert.equal(x.last().phase, "end");
   assert.equal(x.seats[1]!.hp, 100);

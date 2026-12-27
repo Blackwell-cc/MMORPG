@@ -1,5 +1,5 @@
 // npm install playwright outside the project, use NODE_PATH. Run against a disposable local server only.
-// node --import tsx tools/e2e/test-server.mts --port 2952 --start-map town-01 --give mat.slime-jelly:5,herb.hibiscus:4
+// node --import tsx tools/e2e/test-server.mts --port 2952 --start-map town-01 --level-for QA=30 --give mat.slime-jelly:5,herb.hibiscus:4
 // npm run dev -w @upclass/client -- --port 5352 --strictPort
 const { chromium } = require("playwright");
 const fs = require("node:fs");
@@ -8,7 +8,7 @@ const path = require("node:path");
 const out = process.argv[2] || path.join(require("node:os").tmpdir(), "peer-qa");
 fs.mkdirSync(out, { recursive: true });
 const stamp = Date.now().toString().slice(-6);
-const names = ["Aster" + stamp, "Mira" + stamp];
+const names = ["QAAster" + stamp, "QAMira" + stamp];
 const errors = [],
   checks = [];
 (async () => {
@@ -64,6 +64,53 @@ const errors = [],
       assert.equal(await a.locator(".frd-pop-title").innerText(), names[1]);
       if (id === "invite") await shot(a, "menu");
       await click(a, ".frd-pop [data-id=" + id + "]");
+    }
+    if (process.argv.includes("--edge-cases")) {
+      await a.setViewportSize({ width: 1280, height: 720 });
+      await b.setViewportSize({ width: 1024, height: 600 });
+      await a.waitForTimeout(600);
+      const gone = async () => Promise.all(pages.map((p) => p.locator(".peer-card").waitFor({ state: "hidden" })));
+      await menu("trade");
+      await act(b, "cancel");
+      await gone();
+      checks.push("recipient can decline trade");
+      await a.waitForTimeout(5100);
+      await menu("duel");
+      await act(b, "accept");
+      await a.locator(".spar-ring").waitFor();
+      await click(b, "[data-spar=leave]");
+      await Promise.all(pages.map((p) => p.locator(".spar-ring").waitFor({ state: "detached" })));
+      checks.push("surrender closes both arenas");
+      await a.waitForTimeout(5100);
+      await menu("trade");
+      await act(b, "accept");
+      await a.locator(".peer-bag [data-action=max]").first().click();
+      await b.locator(".peer-offer .peer-row").waitFor();
+      await act(a, "confirm");
+      assert.equal(await a.locator(".peer-card [data-action=confirm]").innerText(), "ยืนยันให้ฟรี");
+      await act(a, "confirm");
+      await b.locator(".peer-ready").waitFor();
+      await shot(b, "gift");
+      checks.push("one-sided gift needs an extra confirmation");
+      await b.close();
+      await a.locator(".peer-card").waitFor({ state: "hidden" });
+      const getJelly = () =>
+        a.evaluate(() => __upclass.view().bag.find((i) => i.itemTypeId === "mat.slime-jelly")?.qty);
+      assert.equal(await getJelly(), 5);
+      checks.push("disconnect cancels before transfer");
+      await a.reload({ timeout: 90000 });
+      await a.waitForFunction(
+        () =>
+          window.__upclass?.view?.().status === "connected" &&
+          __upclass.view().bag.some((i) => i.itemTypeId === "mat.slime-jelly"),
+        null,
+        { timeout: 120000 },
+      );
+      assert.equal(await getJelly(), 5);
+      checks.push("after reconnect no item lost");
+      assert.deepEqual(errors, []);
+      console.log("PASS", checks);
+      return;
     }
     await menu("invite");
     await shot(a, "party-send");

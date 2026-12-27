@@ -3,6 +3,7 @@ import { S2C, type InventorySnapshot } from "@upclass/shared";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import {
   INTERACTION_STATE,
+  TRADE_MIN_LEVEL,
   TRADE_LINES,
   TRADE_QTY,
   type Pair,
@@ -93,6 +94,7 @@ export class PlayerInteractions {
       !usable(a) ||
       !usable(b) ||
       !near(a, b) ||
+      (s.kind === "trade" && Math.min(a.level, b.level) < TRADE_MIN_LEVEL) ||
       this.deps.blocked(a.playerId, b.playerId) ||
       this.deps.blocked(b.playerId, a.playerId)
     ) {
@@ -150,6 +152,8 @@ export class PlayerInteractions {
         this.deps.blocked(other.playerId, p.playerId)
       )
         return notice("ผู้เล่นไม่พร้อมในขณะนี้");
+      if (m.kind === "trade" && Math.min(p.level, other.level) < TRADE_MIN_LEVEL)
+        return notice("ทั้งสองคนต้องมีเลเวล " + TRADE_MIN_LEVEL + " ขึ้นไปจึงจะแลกของได้");
       if (!near(p, other)) return notice("เดินเข้าใกล้ผู้เล่นอีกนิด");
       for (const [id, until] of this.cooldown) if (until <= now) this.cooldown.delete(id);
       if (this.cooldown.has(p.playerId)) return notice("กรุณารอสักครู่ก่อนส่งคำเชิญใหม่");
@@ -227,7 +231,7 @@ export class PlayerInteractions {
     // Consume both confirmations before awaiting the single atomic exchange.
     s.phase = "committing";
     const [a, b] = s.players;
-    const ok = await this.deps.exchange(a.playerId, b.playerId, ...s.offers).catch(() => false);
+    const ok = await this.deps.exchange(a.playerId, b.playerId, ...s.offers, s.id).catch(() => false);
     this.close(s, ok ? "แลกเปลี่ยนสำเร็จ" : "ไม่ได้แลกของ • ตรวจจำนวน ของล็อก และพื้นที่กระเป๋า");
     if (ok)
       await Promise.all(

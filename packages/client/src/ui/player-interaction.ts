@@ -40,6 +40,7 @@ export class InteractionPanel {
     private host: HTMLElement,
     private link: GameLink,
     private notice: (t: string) => void,
+    private onDuel: () => void,
   ) {
     this.root = el("section", "peer-card", host);
     this.root.hidden = true;
@@ -93,6 +94,7 @@ export class InteractionPanel {
     this.current = v;
     if (v.phase === "duel") {
       if (!this.spar) {
+        this.onDuel();
         window.clearInterval(this.timer);
         this.root.hidden = true;
         this.spar = new Sparring(

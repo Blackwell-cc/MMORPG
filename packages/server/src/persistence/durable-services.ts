@@ -66,7 +66,7 @@ export function createDurableServices(dbFile: string, options: DurableOptions = 
   return {
     save,
     loot,
-    exchange: (a, b, left, right) => save.commitExchange(a, b, left, right, bagRules),
+    exchange: (a, b, left, right, requestId) => save.commitExchange(a, b, left, right, requestId, bagRules),
     forge: save,
     warp: save,
     world: save,

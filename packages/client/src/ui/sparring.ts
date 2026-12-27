@@ -1,12 +1,12 @@
-import { SPAR, type SparFighter, type SparMove, type SparState } from "@upclass/shared/sparring.ts";
+import { SPAR, sparDamage, type SparFighter, type SparMove, type SparState } from "@upclass/shared/sparring.ts";
 import { HUD_ASSETS } from "../art/hud/assets.ts";
 import { el, img, keepFromGame } from "./town-panels.ts";
 
 const ART = (import.meta.env?.BASE_URL ?? "/") + "art/";
 const moves: SparMove[] = ["slash", "heavy", "guard", "dodge"];
 const captions = {
-  slash: ["ฟันไว", "thrust", "ฟัน 16 หน่วยใน 0.55 วินาที"],
-  heavy: ["ฟันหนัก", "cleave", "ฟัน 36 หน่วยใน 1.05 วินาที"],
+  slash: ["ฟันไว", "thrust", `ฟัน ${sparDamage("slash")} หน่วยใน 0.55 วินาที`],
+  heavy: ["ฟันหนัก", "cleave", `ฟัน ${sparDamage("heavy")} หน่วยใน 1.05 วินาที`],
   guard: ["ตั้งการ์ด", "guard", "กันฟันไว ลดฟันหนักเหลือ 12 นาน 0.85 วินาที"],
   dodge: ["หลบ", "pace", "หลบได้ทุกท่า นาน 0.55 วินาที"],
 } as const;
@@ -112,7 +112,7 @@ export class Sparring {
       button.onclick = () => { if (button.getAttribute("aria-disabled") === "false") send(move); };
       return { button, move, cd };
     });
-    el("div", "spar-hint", card).textContent = "กันฟันไว • หลบฟันหนัก • หมดเวลาเลือดมากกว่าชนะ";
+    el("div", "spar-hint", card).textContent = `เหลือ ${SPAR.hpFloor} HP แพ้ • หมดเวลาเลือดมากกว่าชนะ`;
     card.tabIndex = -1;
     card.focus({ preventScroll: true });
     window.addEventListener("keydown", this.key, true);

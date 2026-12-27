@@ -24,8 +24,8 @@ test("spar ignores early, unknown and forged input and enforces separate action 
 
 test("defense is evaluated at impact, even when a tick covers multiple events", () => {
   for (const [move, delay, hp] of [
-    ["guard", 0, 64], ["guard", 200, 88], ["guard", 500, 88],
-    ["dodge", 400, 64], ["dodge", 700, 100], ["dodge", 1060, 64],
+    ["guard", 0, 65], ["guard", 200, 88], ["guard", 500, 88],
+    ["dodge", 400, 65], ["dodge", 700, 100], ["dodge", 1060, 65],
   ] as const) {
     const s = createSpar(0);
     advanceSpar(s, s.start, 0, "heavy");
@@ -41,6 +41,18 @@ test("defense is evaluated at impact, even when a tick covers multiple events", 
   assert.equal(s.fighters[0].hp, 100);
 });
 
+test("PvP reduces each hit to 40%, caps heavy at 35% max HP, then stops at 1 HP", () => {
+  const s = createSpar(0);
+  for (const [i, expected, final] of [[0, 35, 65], [1, 35, 30], [2, 29, 1]] as const) {
+    const now = s.start + i * 3000;
+    advanceSpar(s, now, 0, "heavy");
+    advanceSpar(s, now + 1050);
+    assert.equal(s.fighters[1].lastHit?.damage, expected);
+    assert.equal(s.fighters[1].hp, final);
+    assert.equal(s.winner, i === 2 ? 0 : null);
+  }
+});
+
 test("simultaneous knockout draws and an earlier knockout prevents retaliation on a delayed tick", () => {
   for (const [delay, winner] of [[0, "draw"], [1, 0]] as const) {
     const s = createSpar(0);
@@ -51,7 +63,8 @@ test("simultaneous knockout draws and an earlier knockout prevents retaliation o
     }
     advanceSpar(s, s.start + 8000);
     assert.equal(s.winner, winner);
-    assert.equal(s.fighters[0].hp, delay ? 28 : 0);
+    assert.equal(s.fighters[0].hp, delay ? 30 : 1);
+    assert.equal(s.fighters[1].hp, 1);
     const final = structuredClone(s);
     advanceSpar(s, s.end, 1, "slash");
     assert.deepEqual(s, final);

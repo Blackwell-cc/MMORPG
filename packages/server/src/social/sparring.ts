@@ -1,4 +1,4 @@
-import { SPAR, type SparFighter, type SparMove, type SparState } from "@upclass/shared/sparring.ts";
+import { SPAR, sparDamage, type SparFighter, type SparMove, type SparState } from "@upclass/shared/sparring.ts";
 import { isAppearance } from "@upclass/shared/rules/appearance.ts";
 
 export function createSpar(now: number, looks?: [string, string]): SparState {
@@ -17,10 +17,12 @@ export function createSpar(now: number, looks?: [string, string]): SparState {
 function strike(attacker: SparFighter, defender: SparFighter, at: number) {
   if (attacker.until !== at || (attacker.move !== "slash" && attacker.move !== "heavy")) return;
   const defense = defender.move === "guard" || defender.move === "dodge" ? defender.move : null;
-  const damage = defense === "dodge" ? 0 : defense === "guard"
-    ? (attacker.move === "heavy" ? 12 : 0) : SPAR.moves[attacker.move].damage;
+  const hit = sparDamage(attacker.move);
+  const defended = defense === "dodge" ? 0 : defense === "guard"
+    ? (attacker.move === "heavy" ? Math.min(12, hit) : 0) : hit;
+  const damage = Math.min(defended, defender.hp - SPAR.hpFloor);
   defender.lastHit = { at, damage, defense };
-  defender.hp = Math.max(0, defender.hp - damage);
+  defender.hp -= damage;
 }
 
 /** Resolve in server time, including both blows at the same instant, even on a late tick.
@@ -35,9 +37,9 @@ export function advanceSpar(s: SparState, now: number, actor?: 0 | 1, move?: unk
     strike(b, a, at);
     if (a.until === at) a.move = null;
     if (b.until === at) b.move = null;
-    if (!a.hp || !b.hp) break;
+    if (a.hp <= SPAR.hpFloor || b.hp <= SPAR.hpFloor) break;
   }
-  if (now >= s.end || !a.hp || !b.hp) {
+  if (now >= s.end || a.hp <= SPAR.hpFloor || b.hp <= SPAR.hpFloor) {
     s.winner = a.hp === b.hp ? "draw" : a.hp > b.hp ? 0 : 1;
     return;
   }

@@ -5,14 +5,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { ITEM } from "@upclass/shared/data/items.ts";
-import { createDurableServices, type DurableOptions } from "../../src/persistence/index.ts";
+import { createDurableServices, SCHEMA_VERSION, type DurableOptions } from "../../src/persistence/index.ts";
 import { setServices } from "../../src/services.ts";
 import { exchange, tradable, validOffer } from "../../src/social/exchange.ts";
 
 const jelly = ITEM.slimeJelly, herb = ITEM.hibiscus;
 const line = (itemTypeId: string, qty = 1) => ({ itemTypeId, qty });
 
-async function fixture(t: TestContext, loot: DurableOptions["loot"] = {}) {
+async function fixture(t: TestContext, loot: DurableOptions["loot"] = {}, levels: [number, number] = [30, 30]) {
   const dir = mkdtempSync(join(tmpdir(), "upclass-exchange-"));
   const file = join(dir, "qa.sqlite");
   const open = () => createDurableServices(file, { loot, sqlite: { checkpointWorker: false } });
@@ -24,10 +24,15 @@ async function fixture(t: TestContext, loot: DurableOptions["loot"] = {}) {
   });
   const a = (await s.save.loadOrCreatePlayer("a", "Aster")).playerId;
   const b = (await s.save.loadOrCreatePlayer("b", "Mira")).playerId;
+  const level = (playerId: string, newLevel: number) => s.save.applyKillReward({
+    playerId, rewardId: `xp-${playerId}-${newLevel}`, newLevel, newExp: 0, expGained: 1,
+  });
+  await level(a, levels[0]);
+  await level(b, levels[1]);
   const bag = (id: string) => s.save.getInventory(id);
   let seq = 0;
   return {
-    a, b, file, save: s.save, bag,
+    a, b, file, save: s.save, bag, level,
     both: () => Promise.all([bag(a), bag(b)]),
     async reopen() {
       await s.save.close();
@@ -59,7 +64,7 @@ test("two full bags swap items using outgoing slots and weight, persisted after 
   const { a, b, give, both, reopen } = await fixture(t, { maxBagStacks: 1, maxBagWeight: 3 });
   await give(a, jelly, 3);
   await give(b, herb, 3);
-  assert.equal(await exchange(a, b, [line(jelly, 3)], [line(herb, 3)]), true);
+  assert.equal(await exchange(a, b, [line(jelly, 3)], [line(herb, 3)], "full-bags"), true);
   const after = await both();
   assert.deepEqual(after.map(bag => bag.map(({ itemTypeId, qty }) => ({ itemTypeId, qty }))), [[line(herb, 3)], [line(jelly, 3)]]);
   await reopen();
@@ -72,15 +77,16 @@ test("locked, missing or already spent goods never debit the other player", asyn
   const id = await give(b, herb, 3);
   await save.setLocked(b, id, true);
   const before = await both();
-  assert.equal(await exchange(a, b, [line(jelly)], [line(herb)]), false);
-  assert.equal(await exchange(a, b, [line(jelly)], [line(jelly)]), false);
-  assert.equal(await exchange(a, b, [], []), false);
-  assert.equal(await exchange(a, a, [line(jelly)], []), false);
-  assert.equal(await exchange(a, "missing", [line(jelly)], []), false);
+  assert.equal(await exchange(a, b, [line(jelly)], [line(herb)], "locked"), false);
+  assert.equal(await exchange(a, b, [line(jelly)], [line(jelly)], "borrow"), false);
+  assert.equal(await exchange(a, b, [], [], "empty"), false);
+  assert.equal(await exchange(a, a, [line(jelly)], [], "self"), false);
+  assert.equal(await exchange(a, "missing", [line(jelly)], [], "missing"), false);
+  assert.equal(await exchange(a, b, [line(jelly)], [], ""), false);
   assert.deepEqual(await both(), before);
   await save.setLocked(b, id, false);
-  const swap = () => exchange(a, b, [line(jelly, 2)], [line(herb, 3)]);
-  assert.deepEqual(await Promise.all([swap(), swap()]), [true, false]);
+  const swap = (id: string) => exchange(a, b, [line(jelly, 2)], [line(herb, 3)], id);
+  assert.deepEqual(await Promise.all([swap("first"), swap("spent")]), [true, false]);
 });
 
 test("a gift fills partial stacks, leaving locked stacks untouched", async t => {
@@ -91,7 +97,7 @@ test("a gift fills partial stacks, leaving locked stacks untouched", async t => 
   await give(b, jelly, 93);
   const id = await give(b, jelly, 2);
   await save.setLocked(b, id, true);
-  assert.equal(await exchange(a, b, [line(jelly, 15)], []), true);
+  assert.equal(await exchange(a, b, [line(jelly, 15)], [], "gift"), true);
   assert.deepEqual(await bag(a), []);
   const result = await bag(b);
   assert.deepEqual(result.map(s => s.qty), [99, 99, 2]);
@@ -104,7 +110,7 @@ for (const limit of [{ maxBagStacks: 1 }, { maxBagWeight: 2 }]) {
     await give(a, jelly, 2);
     await give(b, herb, 2);
     const before = await both();
-    assert.equal(await exchange(a, b, [line(jelly, 2)], [line(herb)]), false);
+    assert.equal(await exchange(a, b, [line(jelly, 2)], [line(herb)], "full"), false);
     assert.deepEqual(await both(), before);
   });
 }
@@ -115,8 +121,8 @@ test("a deleted character cannot receive or send a gift", async t => {
   await give(b, herb);
   const before = await both();
   assert.ok(await save.deleteCharacter({ playerId: b, playerKey: "b", now: Date.now() }));
-  assert.equal(await exchange(a, b, [line(jelly)], []), false);
-  assert.equal(await exchange(a, b, [], [line(herb)]), false);
+  assert.equal(await exchange(a, b, [line(jelly)], [], "deleted-a"), false);
+  assert.equal(await exchange(a, b, [], [line(herb)], "deleted-b"), false);
   assert.deepEqual(await both(), before);
 });
 
@@ -132,7 +138,52 @@ test("SQLite failure on final credit restores original stack IDs, including afte
   } finally {
     db.close();
   }
-  await assert.rejects(exchange(a, b, [line(jelly, 2)], [line(herb)]), /trade test interruption/);
+  await assert.rejects(exchange(a, b, [line(jelly, 2)], [line(herb)], "failed"), /trade test interruption/);
   await reopen();
   assert.deepEqual(await both(), before);
+});
+
+test("both characters must have reached Lv.30, even for gifts", async t => {
+  const { a, b, give, both, level } = await fixture(t, {}, [29, 30]);
+  await give(a, jelly);
+  await give(b, herb);
+  const before = await both();
+  assert.equal(await exchange(a, b, [line(jelly)], [], "sender29"), false);
+  assert.equal(await exchange(b, a, [line(herb)], [], "receiver29"), false);
+  assert.deepEqual(await both(), before);
+  await level(a, 30);
+  assert.equal(await exchange(a, b, [line(jelly)], [], "both30"), true);
+});
+
+test("one receipt per request, replay after restart cannot change either side or trade twice", async t => {
+  const { a, b, give, both, reopen, file } = await fixture(t);
+  await give(a, jelly, 10);
+  await give(b, herb, 10);
+  const send = () => exchange(a, b, [line(jelly, 2)], [line(herb)], "receipt");
+  assert.deepEqual(await Promise.all([send(), send()]), [true, true]);
+  const after = await both();
+  assert.deepEqual(after.map(bag => bag.map(stack => stack.qty)), [[8, 1], [9, 2]]);
+  await reopen();
+  assert.equal(await send(), true);
+  assert.equal(await exchange(b, a, [line(herb)], [line(jelly, 2)], "receipt"), false);
+  assert.equal(await exchange(a, b, [line(jelly)], [line(herb)], "receipt"), false);
+  assert.equal(await exchange(a, b, [line(jelly, 2)], [], "receipt"), false);
+  assert.deepEqual(await both(), after);
+  const db = new DatabaseSync(file);
+  try {
+    assert.equal(db.prepare("PRAGMA user_version").get()?.user_version, SCHEMA_VERSION);
+    const rows = db.prepare("SELECT * FROM player_exchanges").all();
+    assert.equal(rows.length, 1);
+    const r = rows[0]!;
+    assert.deepEqual([r.request_id, r.player_a, r.player_b], ["receipt", a, b]);
+    assert.deepEqual(JSON.parse(String(r.offer_a)), [line(jelly, 2)]);
+    assert.deepEqual(JSON.parse(String(r.offer_b)), [line(herb)]);
+    assert.ok(Number(r.committed_at) > 0);
+    db.exec("CREATE TRIGGER fail_receipt BEFORE INSERT ON player_exchanges BEGIN SELECT RAISE(ABORT, 'receipt interrupted'); END;");
+  } finally {
+    db.close();
+  }
+  await assert.rejects(exchange(a, b, [line(jelly)], [], "new"), /receipt interrupted/);
+  await reopen();
+  assert.deepEqual(await both(), after);
 });
