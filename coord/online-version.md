@@ -15,8 +15,13 @@
 
 ## เพิ่งขึ้นออนไลน์ (27 ธ.ค. 16:25)
 
-- G6.47/G7.128 ทุ่งกระดิ่งเกสร มอน 6 ชนิด 103 จุด 8 โปรไฟล์ ไอเทม 36 ชิ้น ดรอป 121 แถว ชุดผลึกและเกสรปรับเลเยอร์สามอาชีพ · [ผลปล่อยรุ่น](pollen-release.md) · [PR #17](https://github.com/Blackwell-cc/MMORPG/pull/17) รอตรวจรวม
-- คงฐาน Whitecrown Glacier จากรุ่น c1dce5f5 · [PR #18](https://github.com/Blackwell-cc/MMORPG/pull/18) รอตรวจรวม
+- G6.47/G7.128 ทุ่งกระดิ่งเกสร มอน 6 ชนิด 103 จุด 8 โปรไฟล์ ไอเทม 36 ชิ้น ดรอป 121 แถว ชุดผลึกและเกสรปรับเลเยอร์สามอาชีพ · [ผลปล่อยรุ่น](pollen-release.md) · [PR #17](https://github.com/Blackwell-cc/MMORPG/pull/17) รวมเข้า main แล้ว
+- คงฐาน Whitecrown Glacier จากรุ่น c1dce5f5 · [PR #18](https://github.com/Blackwell-cc/MMORPG/pull/18) รวมเข้า main แล้ว
+
+## ขึ้นออนไลน์รอบก่อน (27 ธ.ค. 16:07)
+
+- G9.111 ธารน้ำแข็งมงกุฎขาว N-03 เชื่อมช่องผาพายุเหมันต์สองทิศ เพิ่มหิมะและลานสำรองบอส · [ใบส่งงาน](whitecrown-glacier.md) · [PR #18](https://github.com/Blackwell-cc/MMORPG/pull/18) รวมเข้า main แล้ว
+- ซ้อมเปิดและย้อนกลับด้วยสำเนาเซฟสำเร็จ สำรองก่อนเปิดจริง ผู้เล่นในเซฟครบ 19 คน ตรวจลิงก์และ SHA-256 ของภาพจริง 7 ไฟล์ · [หลักฐาน](../previews/whitecrown-glacier/online-verification.json)
 
 ## ขึ้นออนไลน์รอบก่อน (27 ธ.ค. 15:32)
 

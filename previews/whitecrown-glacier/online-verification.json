@@ -1,0 +1,49 @@
+{
+  "version": "c1dce5f5",
+  "mapCount": 24,
+  "map": "whitecrown-glacier-01",
+  "winterstormOpen": true,
+  "whitecrownOpen": true,
+  "backedUpPlayers": 19,
+  "saveSchema": 14,
+  "rollbackVersion": "a75161de",
+  "publicHealthVerified": true,
+  "publicAssets": [
+    {
+      "bytes": 848740,
+      "path": "art/atlas/world-v8.webp",
+      "sha256": "ce093d7b33ad23afe576e2afedec3be650aabf38bb7cc9c6786498daae99354d"
+    },
+    {
+      "bytes": 1107972,
+      "path": "art/v71/map/whitecrown-glacier-01.webp",
+      "sha256": "c33b1bf1769a27606c68519cbfbe71ce3a2b611f55525e72015a67f7b5355184"
+    },
+    {
+      "bytes": 70444,
+      "path": "art/whitecrown-glacier-01/manifest.json",
+      "sha256": "a9f3a25789a4538528bf3eb268565f7bc1320fd6032ddc0ae265c359f72056c7"
+    },
+    {
+      "bytes": 139614,
+      "path": "art/whitecrown-glacier-01/ground/0-0.webp",
+      "sha256": "75691e5f50aa3e9562bd49525ccaf683e88067657a42a9ab7c9a0628fddd35c8"
+    },
+    {
+      "bytes": 462804,
+      "path": "art/whitecrown-glacier-01/props/crown.webp",
+      "sha256": "5ed3589c6b982b3c5fc642f6739052906837ea74bd208cb1bf725ee0de514f7a"
+    },
+    {
+      "bytes": 377994,
+      "path": "art/whitecrown-glacier-01/props/frozen-falls.webp",
+      "sha256": "1d9ec69394b600a0a65b97bed8166578b4f647acd93aa4fc2f3d90633778fdbd"
+    },
+    {
+      "bytes": 28208,
+      "path": "art/whitecrown-glacier-01/props/waystone.webp",
+      "sha256": "78d7be4ea3daca7103846e2d7962781a923063fecc8402c7e7016a2cfdef7a99"
+    }
+  ],
+  "recordedAt": "2026-12-27T09:07:14.567Z"
+}
