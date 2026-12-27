@@ -14,7 +14,7 @@
 //         l ยืนนิ่งจนเตรียมสกิลเสร็จ · n ลงแต้มท่าแรก วางช่อง 1 กดเลข 1 ใกล้มอน (ครั้งแรกเทียบครั้งที่สอง)
 //         ในเมืองใช้สกิลไม่ได้ และจอโหลดตอนออกจากเมืองจะเตรียมภาพแทน จึงเปลี่ยนอาชีพในทุ่งให้ครบทุกช่วงในหน้าเดียวไม่มีจอโหลดคั่น
 //         --map town-01 = วัดในเมือง (ข้าม n)
-//       o (ทั้งสองโหมด) เริ่มอาชีพตาม G5.92/G7.120: สวมชุด 4 ชิ้น หมวกอยู่ในกระเป๋า ทุกสกิลระดับ 0 มี 5 แต้ม · โค้ดที่ยังไม่มี CLASS_KITS = ข้าม
+//       o (ทั้งสองโหมด) เริ่มอาชีพตาม G5.92/G7.120: สวมชุด 4 ชิ้น หมวกอยู่ในกระเป๋า ทุกสกิลระดับ 0 มี 9 แต้ม · โค้ดที่ยังไม่มี CLASS_KITS = ข้าม
 //       อาชีพเดียวต่อครั้ง = --only warrior (หรือ mage archer) · เซิร์ฟเวอร์ --start-map town-01 ไม่ต้องเดินเข้าเมืองก่อน
 // ใช้: node tools/e2e/class-change-live.mjs --client http://localhost:5231 --port 2735 --out <โฟลเดอร์> [--only mage,archer] [--profile]
 // เซิร์ฟเวอร์ทดสอบชุดเดียวกับ step-back-check.mjs (--level-for ทด=20 --start-map town-01 UPCLASS_ACCOUNTS=1 UPCLASS_NOVICE_ENTRY=1 UPCLASS_TRIAL_CLASSES=0)
@@ -597,8 +597,8 @@ async function classStart(page, jobId) {
 const GROWTH_LOG = `(() => { __upclass.scene.link.on("changeJobResult", (e) => { if (e.ok) globalThis.__ccGrowth = { skillPoints: e.growth?.skillPoints }; }); return true; })()`;
 function checkStart(tag, job, st) {
   if (!st.kit) return log(`ข้าม ${tag}-o: โค้ดชุดนี้ยังไม่มี CLASS_KITS (G7.120)`);
-  check(`${tag}-o`, `${job}: สวมชุดอาชีพครบ หมวกอยู่ในกระเป๋า ทุกสกิลเริ่ม 0 มี 5 แต้ม`,
-    st.kit.length === 4 && st.kit.every(([slot, id]) => st.worn[slot] === id) && st.bag.includes(st.hat) && !Object.values(st.worn).includes(st.hat) && st.learned.length === 0 && st.points === 5, st);
+  check(`${tag}-o`, `${job}: สวมชุดอาชีพครบ หมวกอยู่ในกระเป๋า ทุกสกิลเริ่ม 0 มี 9 แต้ม`,
+    st.kit.length === 4 && st.kit.every(([slot, id]) => st.worn[slot] === id) && st.bag.includes(st.hat) && !Object.values(st.worn).includes(st.hat) && st.learned.length === 0 && st.points === 9, st);
 }
 
 /**

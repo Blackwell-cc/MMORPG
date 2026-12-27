@@ -86,24 +86,20 @@ test("วางสกิล: ช่องไหนก็ได้ 1–8 · ม�
   assert.deepEqual(h.entries(), { "3": skill(SWEEP) });
 });
 
-test("(G2.12) ยา: ทุกช่อง 1–8 · ช่องที่มีสกิล วางยาทับไม่ได้ (keepSkills) · บอกเหตุผล", () => {
+test("(G2.12) · G2.20 ยา: ทุกช่อง 1–8 วางทับสกิลได้ · วางไม่ได้บอกเหตุผล", () => {
   const h = new HotbarItems(memory());
-  assert.equal(h.assignBlock("1", S), "skill-kept", "ช่อง 1 มีดาบกวาด");
+  assert.equal(h.assignBlock("1", S), undefined, "ช่อง 1 มีดาบกวาด วางทับได้");
   assert.equal(h.assignBlock("2", S), undefined);
   assert.equal(h.assignBlock("8", S), undefined);
   assert.equal(h.assignBlock("9", S), "potion-keys");
   assert.equal(h.assignBlock("3", ITEM.slimeJelly), "not-usable");
   assert.equal(h.assignBlock("3", S), undefined);
-  assert.equal(h.assign("1", S), false);
   assert.ok(h.assign("2", S), "ยาลงช่อง 2 ได้");
   assert.ok(h.assign("8", M), "ยาลงช่อง 8 ได้");
   assert.ok(h.clear("2") && h.clear("8"));
   assert.ok(h.move("1", "5"));
-  assert.equal(h.assignBlock("5", S), "skill-kept");
-  assert.equal(h.assign("5", S), false);
   assert.deepEqual(h.entries(), { "5": skill(SWEEP) });
-  h.keepSkills = false;
-  assert.equal(h.assign("5", S), true, "หน้าต่างสกิลมาแล้ว ทับได้");
+  assert.equal(h.assign("5", S), true, "ยาทับสกิล");
   assert.deepEqual(h.entries(), { "5": item(S) });
 });
 
@@ -130,15 +126,18 @@ test("(G2.12) ลากช่องต่อช่อง: ย้าย/สลั
   assert.deepEqual(h.entries(), { "2": skill(SWEEP), "4": item(S), "5": item(M) });
 });
 
-test("ลากออก: ยาออกได้ · สกิลออกไม่ได้จนกว่าจะมีหน้าต่างสกิล (keepSkills) ไม่งั้นเสียท่าไปถาวร", () => {
-  const h = new HotbarItems(memory());
+test("(G2.20) ลากออก: ทั้งยาและสกิลออกได้ เปิดเกมใหม่แล้วไม่กลับมา · สกิลทับสกิลได้", () => {
+  const store = memory();
+  const h = new HotbarItems(store);
   h.assign("6", S);
   assert.equal(h.clear("6"), true);
-  assert.equal(h.clear("1"), false);
-  assert.deepEqual(h.entries(), { "1": skill(SWEEP) });
-  h.keepSkills = false;
+  assert.equal(h.placeSkill("2", "warrior.thrust"), true);
+  assert.equal(h.placeSkill("1", "warrior.thrust"), true, "ทับดาบกวาด");
+  assert.deepEqual(h.entries(), { "1": skill("warrior.thrust") });
   assert.equal(h.clear("1"), true);
+  assert.equal(h.clear("1"), false, "ช่องว่างแล้ว");
   assert.deepEqual(h.entries(), {});
+  assert.deepEqual(new HotbarItems(store).entries(), {}, "แถบว่างจำไว้ ไม่ใช้ค่าเริ่มต้น");
   assert.equal(h.keyOfSkill(SWEEP), undefined);
 });
 

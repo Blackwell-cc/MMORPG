@@ -25,7 +25,7 @@ test("ข้อความผู้เล่นไม่มีปุ่ม Q: �
   for (const text of [TH.help, TH.skillReady, TH.skillWait("1.0"), TH.hud.skillKey, TH.hud.skillHint, TH.hotbar.skillHint("1")]) {
     assert.doesNotMatch(text, LONE_Q, text);
   }
-  assert.equal(TH.hotbar.skillHint("1"), "กด 1 เพื่อใช้ · ลากไปช่องอื่นได้");
+  assert.equal(TH.hotbar.skillHint("1"), "กด 1 เพื่อใช้ · ลากออกเพื่อเอาออก");
   assert.ok(!("qEmpty" in TH.hotbar), "ไม่มีข้อความ Q ตอนช่อง 1 ว่าง");
   assert.ok(!("sweepKey" in TH.r8), "ไม่มีป้าย Q มุมช่อง 1");
 });

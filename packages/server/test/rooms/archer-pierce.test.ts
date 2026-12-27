@@ -849,7 +849,7 @@ test("Burst lasts 5/6/7/8/10 seconds at cast rank, with 16 seconds between activ
   for(const [i,seconds] of [5,6,7,8,10].entries()){
     const r=await p.learn({...burstRanks,[BURST.id]:i+1});
     assert.ok(r.ok);
-    assert.equal(r.growth.skillPoints,6-i); // (G5.92) 9 + 5 แต้ม − ท่าตั้งต้น 3
+    assert.equal(r.growth.skillPoints,10-i); // (G5.108) 9 + 9 แต้ม − ท่าตั้งต้น 3
     await kindle(room,p);
     const start=room["now"];
     assert.equal(me.burstRank,i+1);
@@ -1349,7 +1349,7 @@ test("Mark accepts either mastery path, requires Sight 3 and rejects passive cas
   assert.equal(first.spent,8);
   assert.equal((await p.learn(markBuild,id)).repeated,true);
   assert.equal((await p.learn({[MARK.id]:4})).reason,"over-cap");
-  assert.equal((await p.learn({[SIGHT.id]:5})).spent,2); // (G5.92) เหลือ 1 แต้ม
+  assert.equal((await p.learn({[SIGHT.id]:5,[VOLLEY.id]:7})).spent,6); // (G5.108) เหลือ 1 แต้ม
   assert.equal((await p.learn({[MARK.id]:3})).reason,"not-enough-points");
   const other=await join(room);
   assert.equal((await other.learn({[SEED.id]:5,[SIGHT.id]:3,[MARK.id]:2})).spent,9);

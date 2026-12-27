@@ -347,7 +347,7 @@ class FakeServer {
           payload: d.ok ? { ...base, ok: true, added: d.added, spent: d.spent } : { ...base, ok: false, reason: d.reason, ...(d.stat ? { stat: d.stat } : {}), spent: 0 },
         };
       } else {
-        // (G5.92) ผัง Warrior ได้ 5 แต้มตั้งต้นเหมือนเซิร์ฟเวอร์
+        // (G5.92) ผัง Warrior ได้แต้มตั้งต้นเหมือนเซิร์ฟเวอร์
         const d = decideLearn(this.jobLevel, this.growth.skillsLearned, (msg as LearnSkillsMessage).ranks, undefined, classStartPoints(false));
         if (d.ok) this.growth = { ...this.growth, skillsLearned: d.skillsLearned };
         const base = { requestId, growth: this.growthView() };
