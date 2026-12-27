@@ -1,0 +1,57 @@
+{
+  "size": "1366x768",
+  "results": [
+    {
+      "no": 1,
+      "name": "สามคนเข้าทุ่งเห็นกัน",
+      "pass": true,
+      "detail": "แมพ meadow-01/meadow-01/meadow-01"
+    },
+    {
+      "no": 2,
+      "name": "ก เชิญ ข จากคลิกขวาตัวละคร ข กดเข้าร่วม · กรอบ HUD C ซ้ายไม่ทับแชท",
+      "pass": true,
+      "detail": "สมาชิก ปาร์ก-8672, ปาร์ข-8672 · หัวหน้า ปาร์ก-8672 · กรอบ x 25 y 231–398 กว้าง 296 แถว 1 แชทเริ่ม 528"
+    },
+    {
+      "no": 4,
+      "name": "ค ปฏิเสธแล้วรับคำเชิญรอบสอง · 3 คน · กรอบ ก 2 แถว",
+      "pass": true,
+      "detail": "ปฏิเสธแจ้ง ใช่ · สมาชิก ปาร์ก-8672, ปาร์ข-8672, ปาร์ค-8672 · กรอบ ก 2 แถว"
+    },
+    {
+      "no": 7,
+      "name": "ข้ามแมพ: ค เดินเข้าประตูเมือง ยังอยู่ปาร์ตี้ · ก เห็น ค อยู่เมือง",
+      "pass": true,
+      "detail": "ค เมือง สมาชิก ปาร์ก-8672, ปาร์ข-8672, ปาร์ค-8672 · ก เห็นสถานะ away \"หมู่บ้านนักผจญภัย\""
+    },
+    {
+      "no": "7b",
+      "name": "ส่วนแบ่งข้ามแมพ: ก ฆ่าในทุ่ง ข (ทุ่ง) ได้ EXP ค (เมือง) ไม่ได้",
+      "pass": true,
+      "detail": "ข EXP 0 → 11 · ค (เมือง) EXP 0 → 0 · กติกา: ห้องเดียวกันทุกระยะ แมพอื่นไม่ได้"
+    },
+    {
+      "no": "x",
+      "name": "ไม่มีข้อผิดพลาดในหน้าเว็บ",
+      "pass": true,
+      "detail": "ไม่มี"
+    }
+  ],
+  "shots": [
+    "D:\\upclass-tmp\\g11-party-crossmap-retry\\02a-world-menu-a.png",
+    "D:\\upclass-tmp\\g11-party-crossmap-retry\\02a-world-confirm-a.png",
+    "D:\\upclass-tmp\\g11-party-crossmap-retry\\02b-invite-card-b.png",
+    "D:\\upclass-tmp\\g11-party-crossmap-retry\\02c-window-two-a.png",
+    "D:\\upclass-tmp\\g11-party-crossmap-retry\\02d-hud-frame-a.png",
+    "D:\\upclass-tmp\\g11-party-crossmap-retry\\04a-world-menu-a.png",
+    "D:\\upclass-tmp\\g11-party-crossmap-retry\\04a-world-confirm-a.png",
+    "D:\\upclass-tmp\\g11-party-crossmap-retry\\04a-invite-card-c.png",
+    "D:\\upclass-tmp\\g11-party-crossmap-retry\\04a-world-menu-a.png",
+    "D:\\upclass-tmp\\g11-party-crossmap-retry\\04a-world-confirm-a.png",
+    "D:\\upclass-tmp\\g11-party-crossmap-retry\\04b-hud-three-a.png",
+    "D:\\upclass-tmp\\g11-party-crossmap-retry\\04c-hud-three-c.png",
+    "D:\\upclass-tmp\\g11-party-crossmap-retry\\07a-hud-away-a.png",
+    "D:\\upclass-tmp\\g11-party-crossmap-retry\\07b-town-c.png"
+  ]
+}
