@@ -210,8 +210,9 @@ export class SocialControl {
   }
 
   /** หน้าต่างใดของเพื่อนเปิดอยู่ (ฉากใช้กันคลิกทะลุ/ซูมกล้อง) */
+  get duel(){return this.interaction.duel}
   get anyOpen(): boolean {
-    return this.interaction.active || this.panel.isOpen || this.menu.isOpen || this.dialogs.isOpen || this.profile.isOpen;
+    return (this.interaction.active && !this.duel) || this.panel.isOpen || this.menu.isOpen || this.dialogs.isOpen || this.profile.isOpen;
   }
 
   /** ดูโปรไฟล์ (รหัสหรือชื่อ) */
@@ -247,7 +248,7 @@ export class SocialControl {
   /** Esc: ปิดชั้นบนสุดก่อน · คืน true = ใช้ Esc ไปแล้ว */
   escape(): boolean {
     if (this.menu.isOpen) this.menu.close();
-    else if (this.interaction.active) this.interaction.cancel();
+    else if (this.interaction.active && !this.duel) this.interaction.cancel();
     else if (this.dialogs.isOpen) this.dialogs.close();
     else if (this.profile.isOpen) this.profile.close();
     else if (this.panel.isOpen) this.panel.close();

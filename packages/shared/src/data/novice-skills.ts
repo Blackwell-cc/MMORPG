@@ -9,7 +9,8 @@
 
 import type { SkillDef } from "./growth.ts";
 import { ITEM } from "./items.ts";
-import { WARRIOR_SKILLS, warriorSkillDamage } from "./warrior.ts";
+import type { MoveDef } from "./moves.ts";
+import { WARRIOR_SKILL1, WARRIOR_SKILLS, warriorSkillDamage } from "./warrior.ts";
 
 export interface NoviceSkill extends SkillDef {
   /** ท่าเดิมที่สกิลนี้ใช้ท่าและภาพ (moveId ในตารางท่า) · ไม่มี = ติดตัว หรือแสงฟื้นเลือด */
@@ -49,6 +50,23 @@ export const NOVICE_SKILLS: readonly NoviceSkill[] = [
 ];
 
 export const NOVICE_SKILL_BOOK: ReadonlyMap<string, NoviceSkill> = new Map(NOVICE_SKILLS.map((s) => [s.id, s]));
+
+/**
+ * (G5.110 เจ้าของสั่ง 28 ธ.ค. 2026) ฟันฉับสั้นและแคบกว่าดาบกวาดของ Warrior (320 หน่วย 164 องศา) ให้ดูเป็นสกิลเริ่มต้น
+ * ยาวกว่าตีปกติ (165–194) นิดเดียว · ท่าทาง เวลา และคูลดาวน์เดิม · เซิร์ฟเวอร์ใช้ตัดสิน หน้าจอใช้วาดและเลือกเป้า
+ */
+export const NOVICE_SLASH_AREA = { reach: 210, degrees: 110, push: 48 } as const;
+export const NOVICE_SLASH_MOVE: MoveDef = {
+  ...WARRIOR_SKILL1,
+  name: "ฟันฉับ",
+  spread: (NOVICE_SLASH_AREA.degrees * Math.PI) / 180,
+  beats: WARRIOR_SKILL1.beats.map((b) => ({ ...b, reach: NOVICE_SLASH_AREA.reach, push: NOVICE_SLASH_AREA.push })),
+};
+
+/** ท่าที่ตัวนี้เล่นจริง: Novice ฟันดาบกวาด = ฟันฉับ (พัดเล็ก) · ท่าอื่นและอาชีพอื่นได้ท่าเดิม */
+export function moveForClass<T extends MoveDef | undefined>(move: T, novice: boolean | undefined): T {
+  return novice && move?.moveId === NOVICE_SLASH_MOVE.moveId ? (NOVICE_SLASH_MOVE as T) : move;
+}
 
 /** ผลของสกิล Novice ที่ระดับ rank · ยังไม่เรียน (0) หรือไม่ใช่สกิล Novice = 0 · เกินระดับสูงสุดใช้ค่าระดับสูงสุด */
 export function noviceSkillEffect(id: string, rank: number): number {

@@ -2,6 +2,7 @@
 // วิธีวาดและตัวเลขตัดภาพมาจาก previews/warrior-wide-sweep/app.mjs ของ Codex (drawWarrior, currentBlade)
 // เวลาท่า: ลำดับภาพของเดโมถูกยืด/หดให้จังหวะเหวี่ยง โดน และจบท่า ตรงกับตารางท่าของเซิร์ฟเวอร์ (shared/data)
 // (G16.8 แชมป์ 15 ธ.ค.) ค่าเริ่มวาดด้วยโครงข้อต่อ V99g (warrior-rig.ts) · ภาพเดิมข้างล่างใช้เมื่อเปิด ?warrior=old
+import { moveForClass } from "@upclass/shared/data/novice-skills.ts";
 import { CharacterLook } from "./character-look.ts";
 import { HpMotion } from "../../logic/hp-motion.ts";
 import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
@@ -88,9 +89,11 @@ export function makeAction(spec: {
   own: boolean;
   /** (G4.28) ตีไว: เวลาท่าทุกช่วงหารด้วยค่านี้ · โครง V99g ของ Codex อ่านเวลาจาก action.move จึงได้ท่าที่เร็วขึ้นโดยไม่แก้ตัวท่า */
   rate?: number;
+  /** (G5.110) คนฟันเป็น Novice: ฟันฉับใช้พัดเล็กของตัวเอง */
+  novice?: boolean | undefined;
 }): WarriorAction | undefined {
   const combo = spec.kind === "basic" ? (spec.comboIndex ?? 0) : 0;
-  const table = getMove(spec.moveId, combo);
+  const table = moveForClass(getMove(spec.moveId, combo), spec.novice);
   if (!table) return undefined;
   const move = scaleMove(table, spec.rate ?? 1);
   const timeline: DemoTimeline =

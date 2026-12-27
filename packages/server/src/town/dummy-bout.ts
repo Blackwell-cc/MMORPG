@@ -110,6 +110,8 @@ export interface DummyFighter {
 
 /** ของห้องเมืองที่สนามยืมใช้ */
 export interface DummyGround {
+  duelOf?(sid:string):import("../social/sparring.ts").DuelSeat|undefined;
+  opponent?(sid:string): DummyBout|undefined;
   readonly dummy: Point;
   readonly layout: MapLayout;
   readonly collision: CollisionWorld;
@@ -156,6 +158,9 @@ export class DummyBout extends FieldRoom {
   }
 
   /** ตีหุ่น (กติกาของ C2S.attack ในทุ่งทั้งหมด) */
+  protected override duelOf(sid:string){return this.ground.duelOf?.(sid)}
+  protected override duelist(sid:string){return this.ground.opponent?.(sid)?.rt}
+
   attack(client: Client, msg: unknown): void {
     this.messages[C2S.attack](client, msg);
   }
@@ -182,7 +187,7 @@ export class DummyBout extends FieldRoom {
     this.updatePlayer(this.rt, dt);
     this.resolveDueHits();
     // เดินออกนอกระยะ: ท่าที่รอคิวไม่เริ่มกลางเมือง
-    if (this.rt.buffered && !nearDummy(this.rt.state, now, this.ground.dummy)) this.rt.buffered = null;
+    if (this.rt.buffered && !this.duelOf(this.rt.sessionId) && !nearDummy(this.rt.state, now, this.ground.dummy)) this.rt.buffered = null;
   }
 
   override broadcast(type: any, msg?: any): void {

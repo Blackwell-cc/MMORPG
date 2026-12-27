@@ -1012,6 +1012,7 @@ export class ArtWorld implements WorldRenderer {
       startAt: nowS() - (spec.elapsedMs ?? 0) / 1000,
       own: spec.own,
       ...(spec.rate !== undefined ? { rate: spec.rate } : {}),
+      novice: view.novice,
     });
     if (!a) return;
     view.startAction(a);
