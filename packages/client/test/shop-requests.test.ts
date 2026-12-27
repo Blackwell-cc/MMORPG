@@ -2,8 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ITEM } from "@upclass/shared/data/items.ts";
+import { SELL_CART_MAX_LINES } from "@upclass/shared/data/shop.ts";
 import type { BuybackEntry, BuybackResult, ItemStack, LockResult, SellCartResult } from "@upclass/shared";
-import { ShopRequests, type ShopRequestHost } from "../src/logic/shop-requests.ts";
+import { CHAT_KINDS, ShopRequests, type ShopRequestHost } from "../src/logic/shop-requests.ts";
 import type { ShopOutcome } from "../src/view/renderer.ts";
 import type { LinkStatus } from "../src/logic/text-th.ts";
 import { TH } from "../src/logic/text-th.ts";
@@ -156,4 +157,94 @@ test("S2C.rejected ของคำขอร้าน: ปลดสถานะ�
   const off = setup({ status: "reconnecting" });
   assert.equal(off.req.sellCart([{ stackId: "a", qty: 1 }]), false);
   assert.equal(off.notices.at(-1)?.text, TH.notConnected);
+});
+
+// ---------- (G8.43 เจ้าของแจ้ง 27 ธ.ค.) ตะกร้าเกิน 50 รายการ ----------
+
+const bigCart = (n: number) => Array.from({ length: n }, (_, i) => ({ stackId: `s${i}`, qty: 1 }));
+/** ตอบชุดที่ส่งไปล่าสุดแบบขายครบ ชิ้นละ 10 เหรียญ */
+function answerLast(s: ReturnType<typeof setup>, over: Partial<SellCartResult> = {}): SellCartResult {
+  const msg = s.sent.at(-1)!.msg as { requestId: string; lines: { stackId: string; qty: number }[] };
+  const sold = msg.lines.map((l) => ({ stackId: l.stackId, itemTypeId: ITEM.slimeJelly, qty: l.qty, price: 10 }));
+  const r: SellCartResult = { requestId: msg.requestId, ok: true, sold, coinsGained: sold.length * 10, inventory: inv([{ stackId: "wallet", itemTypeId: ITEM.coin, qty: 1 }]), buyback: [], ...over };
+  s.req.onSellCart(r);
+  return r;
+}
+const sentLines = (s: ReturnType<typeof setup>) => s.sent.map((m) => (m.msg.lines as unknown[]).length);
+
+test("(G8.43) 52 รายการตามภาพของเจ้าของ: กดครั้งเดียวขายครบ ไม่มีของหายหรือซ้ำ ผลบอกครั้งเดียว", () => {
+  const s = setup();
+  const lines = bigCart(52);
+  assert.equal(s.req.sellCart(lines), true);
+  assert.deepEqual(sentLines(s), [50], "ส่งทีละชุด รอผลก่อนส่งชุดต่อไป");
+  answerLast(s);
+  assert.deepEqual(sentLines(s), [50, 2]);
+  assert.equal(s.req.cartPending, true, "ระหว่างชุดยังรออยู่ กดขายซ้ำไม่ได้");
+  assert.equal(s.req.sellCart(bigCart(1)), false);
+  assert.equal(s.outcomes.length + s.notices.length + s.chats.length, 0, "ยังไม่ครบ ยังไม่แจ้ง");
+  answerLast(s);
+  assert.equal(s.req.cartPending, false);
+  assert.deepEqual(s.sent.flatMap((m) => m.msg.lines as unknown[]), lines);
+  assert.equal(new Set(s.sent.map((m) => m.msg.requestId)).size, 2, "แต่ละชุดมีรหัสของตัวเอง");
+  assert.deepEqual(s.outcomes, [{ kind: "sell", ok: true }]);
+  assert.deepEqual(s.notices.map((n) => n.text), [TH.d2.sold("520")]);
+  assert.deepEqual(s.chats, [TH.d2.chatSoldCart("เยลลี่สไลม์ ×52", "520")]);
+});
+
+test("(G8.43) พอดีเพดานส่งชุดเดียว · หลายร้อยรายการก็ขายครบ · ผลซ้ำของชุดก่อนไม่ทำให้ส่งเพิ่ม", () => {
+  const one = setup();
+  one.req.sellCart(bigCart(SELL_CART_MAX_LINES));
+  answerLast(one);
+  assert.deepEqual(sentLines(one), [50]);
+  const s = setup();
+  s.req.sellCart(bigCart(230));
+  const first = answerLast(s);
+  s.req.onSellCart(first);
+  assert.deepEqual(sentLines(s), [50, 50], "ผลซ้ำไม่ส่งชุดซ้ำ");
+  for (let i = 0; i < 4; i++) answerLast(s);
+  assert.deepEqual(sentLines(s), [50, 50, 50, 50, 30]);
+  assert.deepEqual(s.notices.map((n) => n.text), [TH.d2.sold("2,300")]);
+});
+
+test("(G8.43) หยุดกลางทาง: บอกว่าขายได้บางส่วน ได้เท่าไร เพราะอะไร และไม่ส่งชุดที่เหลือ", () => {
+  const s = setup();
+  s.req.sellCart(bigCart(120));
+  answerLast(s);
+  answerLast(s, { ok: false, reason: "too-far", sold: [], coinsGained: 0 });
+  assert.deepEqual(sentLines(s), [50, 50]);
+  assert.equal(s.req.cartPending, false);
+  assert.deepEqual(s.outcomes, [{ kind: "sell", ok: false }]);
+  assert.deepEqual(s.notices, [{ text: TH.d2.soldPart("500", TH.d2.cartReasons["too-far"]!), tone: "warn" }]);
+  assert.deepEqual(s.chats, [TH.d2.chatSoldCart("เยลลี่สไลม์ ×50", "500")]);
+  // หมดเวลาหรือเซิร์ฟเวอร์ปฏิเสธระหว่างชุดก็ยังลงแชตส่วนที่ขายแล้ว
+  const late = setup();
+  late.req.sellCart(bigCart(60));
+  answerLast(late);
+  late.advance(60_000);
+  late.req.expire(61_000, 5_000);
+  assert.equal(late.chats.length, 1);
+  assert.equal(late.req.cartPending, false);
+});
+
+test("(G8.43) หลุดระหว่างชุด: กลับเข้าห้องแล้วส่งชุดที่ค้างด้วยรหัสเดิม", () => {
+  const s = setup();
+  s.req.sellCart(bigCart(60));
+  s.link.sendSellCart = () => false;
+  answerLast(s);
+  assert.equal(s.req.cartPending, true);
+  s.link.sendSellCart = (msg) => (s.sent.push({ type: "sellCart", msg }), true);
+  s.req.resend();
+  s.req.resend();
+  assert.deepEqual(sentLines(s), [50, 10, 10]);
+  assert.equal(s.sent[1]!.msg.requestId, s.sent[2]!.msg.requestId);
+  answerLast(s);
+  assert.deepEqual(s.notices.map((n) => n.text), [TH.d2.sold("600")]);
+});
+
+test("(G8.43) แชตรวมชนิดเดียวกัน และบอกชนิดที่เหลือเป็นจำนวน", () => {
+  const s = setup();
+  s.req.sellCart(bigCart(14));
+  answerLast(s, { sold: bigCart(14).map((l, i) => ({ stackId: l.stackId, itemTypeId: `kind${i % 12}`, qty: 1, price: 10 })), coinsGained: 140 });
+  assert.match(s.chats[0]!, /kind0 ×2, kind1 ×2, kind2 ×1/);
+  assert.ok(s.chats[0]!.includes(`และอีก ${12 - CHAT_KINDS} ชนิด`), s.chats[0]);
 });

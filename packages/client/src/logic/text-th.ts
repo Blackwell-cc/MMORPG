@@ -275,6 +275,9 @@ export const TH = {
     menuTip: "กด ล็อกไอเทม แล้วคลิกช่องเพื่อล็อกหรือปลดล็อก",
     sold: (coins: string) => `ขายแล้ว ได้ ${coins} เหรียญ`,
     boughtBack: (coins: string) => `ซื้อคืนแล้ว จ่าย ${coins} เหรียญ`,
+    /** (G8.43) ตะกร้าใหญ่ส่งหลายชุด แล้วหยุดกลางทาง */
+    soldPart: (coins: string, why: string) => `ขายได้บางส่วน ได้ ${coins} เหรียญ · ${why}`,
+    moreKinds: (text: string, more: string) => `${text} และอีก ${more} ชนิด`,
     chatSoldCart: (lines: string, coins: string) => `ขาย ${lines} ได้ ${coins} เหรียญ`,
     chatBoughtBack: (lines: string, coins: string) => `ซื้อคืน ${lines} จ่าย ${coins} เหรียญ`,
     locked: (name: string) => `ล็อก${name}แล้ว`,
