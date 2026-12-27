@@ -2070,7 +2070,7 @@
 | S21 | ผลิตโปสเตอร์แนะนำเกมครบทุกจุดขายในภาพเดียว 3 แบบ | — | เสร็จ | Codex | สาขา `codex/marketing-game-overview` · 3239269b · [โปสเตอร์ A/B/C พร้อม copy และ prompt](art/proposals/marketing-game-overview/) · 1672×941 PNG ทั้งสาม ตรวจภาพ/ข้อความ/claim แล้ว แยกคลาสลับ/ดันเจี้ยนเป็นแผนพัฒนา · รอเจ้าของเลือก · ไม่มีการแก้เกม/โพสต์จริง |
 | S22 | เตรียมภาพและแคปชั่น Facebook โพสต์แรก (Closed Beta 50 สิทธิ์) | — | เสร็จ | Codex | สาขา `codex/marketing-first-post-discord` · f1e794c6 · [โปสเตอร์และ caption](art/proposals/marketing-first-post/) PNG 1672×941 ตรวจข้อความ/claim ผ่าน เจ้าของยืนยัน 50 ผู้ทดสอบรวม มีของขอบคุณเมื่อเปิดจริง รอเลือกชนิด/เงื่อนไข · ยังไม่โพสต์ |
 | S23 | สร้าง Discord ชุมชน UPCLASS Online พร้อมช่องรับ Feedback | — | เสร็จ | Codex | สาขา `codex/marketing-discord-live` · [ผลตั้งค่าและทดสอบสิทธิ์](docs/marketing/discord-community.md) · Server จริง 6 ช่องข้อความ + roles; ทดสอบ View as @everyone/Beta Tester/Developer ผ่าน · กติกาและฟอร์ม feedback ปักหมุด · invite ชุมชนไม่หมดอายุส่งเจ้าของ · ยังไม่ได้แจก role, รหัสเกม หรือเปิดรับผู้ทดสอบ |
-| S24 | ชุดภาพหน้าคั่นโหลดเกม 6 แนวสำหรับเจ้าของเลือก | — | กำลังทำ | Codex | สาขา `codex/loading-screen-art-round1` · Director Marketing/Art Design และฝ่ายผลิตภาพ · จอง `art/proposals/loading-screens-round1/` · ตีความคำขอหน้าขั้นดาวน์โหลดเป็น Loading Screen · ภาพ clean background 16:9 + preview logo/หลอดจริงแยก layer ต่อ G9.52 · ไม่แก้ระบบโหลดหรือเปิด beta จริง |
+| S24 | ชุดภาพหน้าคั่นโหลดเกม 6 แนวสำหรับเจ้าของเลือก | — | เสร็จ | Codex | เจ้าของยืนยัน Loading Screen ระหว่างเข้าเกม/เปลี่ยนแมพ · [ภาพ 6 ฉากและพรีวิว](art/proposals/loading-screens-round1/README.md) `7bc5d7fb` · ตรวจ 6 ฉากแนวนอน 1672×941 และแนวตั้ง 390×844 พร้อม UI จริง (55% จำลอง) · รอเจ้าของเลือกภาพ · ยังไม่แก้ runtime; ถ้ารับประสาน G9.52 G9.77 G9.97 G18.98 |
 
 ---
 
@@ -3129,3 +3129,4 @@ D22 (เสียงต่อสู้) ตัดสินแล้ว 16 ธ.�
 
 | 27 ธ.ค. 2026 | Codex | G6.47/G6.103 เสนอทุ่งกระดิ่งเกสร 6 ตัว 103 จุดเกิด 8 โปรไฟล์ Lv.8–12 · 24 ไอเทมมอน + เซ็ต Lv.10 11 ชิ้น + สมบัติแรร์ 1 · ภาพ Image Gen 3 แผ่น คง 81 เรทเดิมและเพิ่ม 40 แถวจากโอกาสไม่ได้ของ · รอเจ้าของตรวจรับ | G6.47 G6.103 → G6.80 G7.15 G7.86 |
 | 27 ธ.ค. 2026 | Codex | สร้าง Discord UPCLASS Online จริง 6 ช่องข้อความ 3 หมวดและ Role Beta Tester/Developer ตรวจ @everyone, tester และ dev ผ่านตามสิทธิ์ ปักหมุดกติกาและรายงาน/feedback สร้างลิงก์ชุมชนส่งเจ้าของ · เปิดรับ 50 ผู้ทดสอบเมื่อ gate ที่เหลือผ่าน | S23 → G18.8 G17.3 G17.32 |
+| 27 ธ.ค. 2026 | Codex | [ชุด Loading Screen 6 ฉาก](art/proposals/loading-screens-round1/README.md) `7bc5d7fb` · ภาพพื้นแยกโลโก้/หลอด โหลดจำลอง ตรวจแนวนอนและแนวตั้งแล้ว รอเจ้าของเลือก | S24 → G9.52 G9.77 G9.97 G18.98 เมื่ออนุมัติ |
