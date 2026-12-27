@@ -1,3 +1,4 @@
+import { crystalTypeFor } from "@upclass/shared/data/crystal-monsters.generated.ts";
 // (G6.79 แชมป์ ทีม H 24 ธ.ค. 2026) แมพที่ไม่มีมอนของ Codex (wild-crowd.ts): ยืมชนิดที่มีอยู่ ค่ามอนเท่าเดิม เกิดใหม่ 7 วินาที
 // ไม่โผล่ทับผู้เล่นหรือของบนพื้น · จุดวางได้ทั้งตอนไม่เปิดสวิตช์ ชุดของลิงก์ออนไลน์ และเปิดทุกแมพ · ทุกจุดอยู่ในป้ายเลเวลของแมพ
 // ทางเข้าออกจริงในห้อง (ได้ตั๋ว ย้ายห้อง ยืนที่จุดลง เดินกลับ) ทดสอบเมื่อสวิตช์แมพเปิด: npm run test:live-maps หรือเปิดทุกสวิตช์เอง
@@ -88,7 +89,11 @@ test("แมพว่าง: ชนิดที่มีอยู่ ค่า�
       const s = map.sites[i]!;
       assert.equal(p.def.respawnMs, FARM_CROWD_RESPAWN_MS, p.id);
       assert.deepEqual(p.home, xy(s), p.id);
-      if (isMeadowKey(s.key)) {
+      if (layout.id === "crystal-cavern-01") {
+        const approved = crystalTypeFor(s.key, s.level);
+        assert.ok(approved, p.id);
+        assert.deepEqual(p.def, packedDef(approved), p.id);
+      } else if (isMeadowKey(s.key)) {
         // แถวทุ่งใบอ่อน: ค่าเท่ากับมอนเลเวลนี้ในทุ่ง (HP ดาเมจ EXP ของดรอป)
         assert.deepEqual(p.def, packedDef(meadowSiteDef(s, FARM_CROWD_RESPAWN_MS)), p.id);
       } else {
