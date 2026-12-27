@@ -11,7 +11,7 @@ for (const role of ["novice","warrior","archer"] as const) {
     for(let i=-40; i<=40; i++) {
       const phase = i/40, walked=profiles.jog.stride*scale*phase;
       const base=role==="archer"
-        ? hunter.skeleton({kit:hunter.defaults.archer, moving:true, walked, time:0, gait:"jog"})
+        ? hunter.skeleton({kit:hunter.defaults.archer, moving:true, walked, time:0, gait:"jog"},0)
         : locomotion("jog",walked);
       const before=structuredClone(base);
       const adjusted=leanStride(base,role,phase,1);
