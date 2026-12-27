@@ -499,9 +499,9 @@ export class ArtHud implements HudView {
         this.mageSkillAtlases.set(sprite.src,atlas);
       }
       if(atlas.complete && atlas.naturalWidth) {
-        const w=atlas.naturalWidth/3, h=atlas.naturalHeight/sprite.rows;
+        const w=atlas.naturalWidth/sprite.columns, h=atlas.naturalHeight/sprite.rows;
         const source=atlas;
-        P.clip(x+2,y+2,64,64,11,()=>c.drawImage(source,sprite.cell%3*w,Math.floor(sprite.cell/3)*h,w,h,x+2,y+2,64,64));
+        P.clip(x+2,y+2,64,64,11,()=>c.drawImage(source,sprite.cell%sprite.columns*w,Math.floor(sprite.cell/sprite.columns)*h,w,h,x+2,y+2,64,64));
         return;
       }
     }
@@ -577,7 +577,8 @@ export class ArtHud implements HudView {
       status.style.left=(1118 + offset - V34.hotbar.anchor.x) + "px";
       status.style.top=(V34.hotbar.buffs.y - V34.hotbar.anchor.y) + "px";
       keepClickFromGame(status);
-      setArcherIcon(el("span","as-art",status),id);
+      const art=el("span","as-art",status);
+      setArcherIcon(art,id);
       el("b","",status);
       el("span","ahud-buff-tip",status).setAttribute("role","tooltip");
       return status;
@@ -774,6 +775,7 @@ export class ArtHud implements HudView {
     this.guardStatus.setAttribute("aria-label",tip);
     this.guardStatus.querySelector("span")!.textContent=tip;
   }
+
 
   setWingStatus(rank:number, activeMs:number) {
     this.buffStatus(this.wingStatus, WING.name, rank, activeMs, WING_TIME.durationMs,

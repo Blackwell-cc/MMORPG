@@ -8,7 +8,6 @@ import { CONTACT_RADIUS } from "./walk-pickup.ts";
 import { ARCHER_RANGE, ARCHER_SKILL_BOOK, BRAND, PIERCE, RAIN, SEED, TEMPEST, THORNS, VOLLEY } from "@upclass/shared/data/archer.ts";
 import { MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import { MAGE_SKILL_BOOK, MAGE_SKILLS } from "@upclass/shared/data/mage-skills.ts";
-import { trialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import { NOVICE_SKILL_BOOK, NOVICE_SKILLS } from "@upclass/shared/data/novice-skills.ts";
 import { NOVICE_BREATH } from "@upclass/shared/rules/novice-skills.ts";
 import type { HotbarLayout } from "./hotbar-items.ts";
@@ -27,7 +26,7 @@ export const skillDef = (id: string) => SKILL_BY_ID.get(id) ?? MAGE_SKILL_BOOK.g
 export function isHuntSkill(id: string): boolean {
   const def = skillDef(id);
   // (G2.12) พักหายใจลึกของ Novice ฟื้นเลือด ไม่ใช่ท่าตีมอน
-  return !!def?.inGame && def.kind === "active" && id !== "warrior.rally" && id !== NOVICE_BREATH && !trialMageAttack(id)?.support;
+  return !!def?.inGame && def.kind === "active" && id !== "warrior.rally" && id !== NOVICE_BREATH;
 }
 /** (G12.23) บัฟที่ AUTO ร่ายเองได้ทุกอาชีพ: ท่าชนิดบัฟ และพักหายใจลึกของ Novice · ร่ายเมื่อไรอยู่ที่ auto-buff.ts */
 export function isAutoBuff(id: string): boolean {

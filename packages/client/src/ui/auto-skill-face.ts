@@ -1,7 +1,7 @@
 // (G12.13 แชมป์) ภาพสกิล Mage และ Archer ในช่องแถบลัดของหน้าต่าง AUTO: ใช้ภาพชุดเดียวกับแถบลัดและหน้าต่างสกิล (ไม่มีภาพใหม่)
 // Mage = แผ่นไอคอนเวท 541 (mageSkillSprite) · Archer = ภาพกระดานสกิล board.png ตามกรอบ ART และ tempest.svg
 import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
-import { mageSkillSprite } from "../scenes/mage-541-picker.ts";
+import { applyMageSprite, mageSkillSprite } from "../scenes/mage-541-picker.ts";
 import { setArcherIcon } from "./archer-skill-board.ts";
 import { el } from "./town-panels.ts";
 
@@ -12,9 +12,7 @@ export function autoSkillFace(id: string, face: HTMLElement): boolean {
   const mage = mageSkillSprite(id);
   if (mage) {
     const art = el("i", "au-skill-art", face);
-    art.style.backgroundImage = `url(${mage.src})`;
-    art.style.backgroundSize = `300% ${mage.rows * 100}%`;
-    art.style.backgroundPosition = `${(mage.cell % 3) * 50}% ${(Math.floor(mage.cell / 3) * 100) / (mage.rows - 1)}%`;
+    applyMageSprite(art,mage);
     return true;
   }
   const archer = ARCHER_SKILL_BOOK.get(id);

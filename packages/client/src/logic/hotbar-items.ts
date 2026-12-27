@@ -180,11 +180,11 @@ export class HotbarItems {
       this.slots = job === "archer" ? this.readArcher(raw) : this.readMage(raw);
       return true;
     }
-    const book: ReadonlyMap<string, unknown> = job === "archer" ? ARCHER_SKILL_BOOK : MAGE_SKILL_BOOK;
+    const book = job === "archer" ? ARCHER_SKILL_BOOK : MAGE_SKILL_BOOK;
     const next: HotbarLayout = {};
     for (const k of HOTBAR_KEYS) {
       const e = carried[k];
-      if (e && (e.kind === "item" || book.has(e.id))) next[k] = e;
+      if (e && (e.kind === "item" || (book.has(e.id) && book.get(e.id)?.kind!=="passive"))) next[k] = e;
     }
     this.slots = next;
     this.save();
@@ -217,16 +217,21 @@ export class HotbarItems {
    */
   // (G5.92 เจ้าของสั่ง 25 ธ.ค. 2026) ยกเลิกการวางเอง: สกิลอาชีพเริ่มที่ 0 ผู้เล่นลงแต้มแล้วลากไอคอนลงช่อง 1–8 เอง
   syncMage(ranks: Readonly<Record<string, number>>): boolean {
-    // Only the local G5.97 and G5.100 previews use this temporary shortcut. Do not save the preview layout.
+    // Only the local Mage previews use this temporary shortcut. Do not save the preview layout.
     if (import.meta.env?.DEV && typeof location !== "undefined") {
       const params = new URLSearchParams(location.search);
       const review=params.get("fireReview");
-      const single=review==="1" && params.get("port")==="2681";
+      const single=(review==="1" && params.get("port")==="2681") || (params.get("board")==="1" && params.get("port")==="2686");
       const pillar=review==="pillar" && params.get("port")==="2683";
-      if (params.get("mage")==="1" && (single || pillar)) {
+      const earth=params.get("earth")==="1" && params.get("port")==="2685";
+      const showcase=params.get("showcase")==="1" && params.get("port")==="2687";
+      const elements=params.get("elements")==="1" && params.get("port")==="2684";
+      if (params.get("mage")==="1" && (single || pillar || elements || earth || showcase)) {
         let changed=false;
-        for(const key of HOTBAR_KEYS.slice(0,pillar ? 2 : 1)) {
-          const id="mage541.fire."+key;
+        const spells=showcase ? ["fire.advanced","ice.advanced","lightning.advanced","earth.advanced","fire.1","ice.1","lightning.1","earth.1"] : earth ? ["earth.1","earth.2"] : elements ? ["ice.1","ice.2","lightning.1","lightning.2"] : pillar ? ["fire.1","fire.2"] : ["fire.1"];
+        for(const [index,spell] of spells.entries()) {
+          const key=HOTBAR_KEYS[index]!;
+          const id="mage541."+spell;
           if (!ranks[id] || this.slots[key] || this.keyOfSkill(id) || this.introduced.has(id)) continue;
           this.slots[key]={kind:"skill",id};
           this.introduced.add(id);
